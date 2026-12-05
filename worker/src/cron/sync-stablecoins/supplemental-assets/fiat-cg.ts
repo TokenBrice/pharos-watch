@@ -111,6 +111,7 @@ export async function fetchFiatCoinGeckoTokens(
   reportPartitionSummary?: (summary: OnchainPartitionSummary) => void,
   syncStartSec?: number,
   replayPriceCache?: Map<string, PriceCacheEntry> | null,
+  partitionStageGate?: Promise<void>,
 ): Promise<PeggedAsset[]> {
   throwIfAborted(signal);
   const summary: OnchainPartitionSummary = {
@@ -527,6 +528,12 @@ export async function fetchFiatCoinGeckoTokens(
     const assetsById = new Map(results.filter((token): token is PeggedAsset => token !== null)
       .map((token) => [String(token.id), token]));
     // Other supplemental reads must settle before the partition clock starts.
+    // The stage peaks at four reads, so it also waits for the caller's
+    // overlapping intake read (sync-stablecoins' DL list) to settle.
+    if (partitionReads.size > 0 && partitionStageGate) {
+      await partitionStageGate;
+      throwIfAborted(signal);
+    }
     await mapWithConcurrency(orderedCandidates, FIAT_CG_TOKEN_CONCURRENCY, async (meta) => {
       const read = partitionReads.get(meta.id);
       if (read) assetsById.set(meta.id, await read());

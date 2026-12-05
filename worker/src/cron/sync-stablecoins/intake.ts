@@ -285,6 +285,12 @@ export async function loadStablecoinsIntake(
 
   const replayPriceCache = await loadReplayPriceCacheForTrustedContinuity(input.db, true).catch(() => null);
   const previousTrustedPrices = buildPreviousTrustedPriceLookup(previousAssetsById, input.syncStartSec, replayPriceCache ?? undefined);
+  // The DL list read (one connection) overlaps the supplemental families, whose
+  // pre-partition peak is three. The partition stage alone opens four (two
+  // candidates x two legs), so it waits for the DL read to settle; this keeps
+  // intake within the slot's four-connection declaration.
+  const dlFetchPromise = fetchDefillamaStablecoinsPayload(input.signal);
+  const dlFetchSettled = dlFetchPromise.then(() => undefined, () => undefined);
   const supplementalTokensPromise = fetchSupplementalTrackedTokens(
     cgData,
     input.signal,
@@ -301,10 +307,11 @@ export async function loadStablecoinsIntake(
       validationReferences,
       previousTrustedPrices,
     },
+    dlFetchSettled,
   );
 
   const [dlFetchResult, supplementalTokens] = await Promise.all([
-    fetchDefillamaStablecoinsPayload(input.signal),
+    dlFetchPromise,
     supplementalTokensPromise,
   ]);
   const { goldTokens, silverTokens, fiatCgTokens } = supplementalTokens;

@@ -92,6 +92,13 @@ function parseSubgraphInteger(value: unknown): number {
   return Number.isSafeInteger(parsed) ? parsed : Number.NaN;
 }
 
+/** The page's `_meta.block.timestamp` (Unix seconds), or null when absent, invalid, or future-dated. */
+function readSubgraphBlockTimestamp(data: unknown, receivedAtSec: number): number | null {
+  const meta = (data as { _meta?: { block?: { timestamp?: unknown } | null } | null } | null | undefined)?._meta;
+  const timestamp = parseSubgraphInteger(meta?.block?.timestamp);
+  return timestamp > 0 && timestamp <= receivedAtSec ? timestamp : null;
+}
+
 function parseRawTokenAmount(raw: unknown, decimals: number): number {
   if (typeof raw !== "string" || !/^[0-9]+$/.test(raw.trim())) return Number.NaN;
   return Number(raw.trim()) / Math.pow(10, decimals);
@@ -198,6 +205,8 @@ export async function fetchUniV3Data(
     buildConfig: (chain, subgraphUrl, combinedSignal, lookups) => {
       const messariSchema = UNIV3_MESSARI_SCHEMA_CHAINS[chain] === true;
       const trackedCurrencies = trackedCurrenciesByChain.get(chain);
+      // Each page is read at its own indexed block; set before that page's rows map.
+      let pageObservedAt: number | null = null;
       return {
         subgraphUrl,
         sourceLabel: "Uni V3 subgraph",
@@ -211,6 +220,7 @@ export async function fetchUniV3Data(
         // Messari rows normalize 1:1 (null when unreadable) so the page length
         // still drives pagination.
         extractEntities: (data) => {
+          pageObservedAt = readSubgraphBlockTimestamp(data, Math.floor(Date.now() / 1000));
           if (!messariSchema) return (data as { pools?: UniV3SubgraphPool[] } | undefined)?.pools;
           const pools = (data as { liquidityPools?: unknown } | undefined)?.liquidityPools;
           return Array.isArray(pools) ? pools.map((pool: unknown) => normalizeMessariUniV3Pool(pool)) : undefined;
@@ -311,8 +321,9 @@ export async function fetchUniV3Data(
               stablecoinId: resolved.stablecoinId,
               obs: {
                 price: usdPrice,
-                // These queries expose current state, but no upstream quote timestamp.
-                observedAt: Math.floor(Date.now() / 1000),
+                // The page's indexed block clock, never the local fetch time: a
+                // lagging subgraph must age out, and a missing clock stays null (R6).
+                observedAt: pageObservedAt,
                 tvl,
                 chain,
                 protocol: "uniswap-v3",

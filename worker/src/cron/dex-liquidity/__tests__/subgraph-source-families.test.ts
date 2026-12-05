@@ -429,6 +429,7 @@ describe("subgraph source families", () => {
     expect(buildUniV3PoolQuery(0)).toContain(`first: ${UNIV3_POOL_PAGE_SIZE}`);
     expect(buildUniV3PoolQuery(0)).toContain("skip: 0");
     expect(buildUniV3PoolQuery(2000)).toContain("skip: 2000");
+    for (const query of [buildUniV3PoolQuery(0), buildUniV3MessariPoolQuery(0)]) expect(query).toContain("_meta { block { timestamp } }");
   });
 
   it("queries the bounded six-chain Uni V3 family and preserves BSC execution-only candidates", async () => {
@@ -538,15 +539,20 @@ describe("subgraph source families", () => {
     const token1 = "0x2222222222222222222222222222222222222222";
     const fullPage = Array.from({ length: UNIV3_POOL_PAGE_SIZE }, (_, i) => (uniV3Pool(`0x${(i + 1).toString(16).padStart(40, "0")}`, token0, token1)));
 
+    const ethBlocks: unknown[] = [1_790_000_000, "1790000001", 0, Math.floor(Date.now() / 1000) + 3600, 1_790_000_002];
+    let ethPage = 0;
     const fetchMock = mockFetch([{
       match: (request) => request.url.endsWith(UNIV3_SUBGRAPHS.base),
       respond: () => ({ body: { data: { pools: fullPage } } }),
     }, {
       match: (request) => request.url.endsWith(UNIV3_SUBGRAPHS.ethereum),
-      respond: () => ({ body: { data: { pools: fullPage } } }),
+      respond: () => ({ body: { data: { pools: fullPage, _meta: { block: { timestamp: ethBlocks[ethPage++] } } } } }),
     }, graphResponse(() => ({ body: { data: { pools: [], liquidityPools: [] } } }))], { requireMatch: true });
 
-    const result = await fetchUniV3Data("graph-key", new Map(), new Map());
+    const result = await fetchUniV3Data("graph-key", new Map(), new Map(["ethereum", "base"].map((chain) => [`${chain}:${token0}`, "usdc-circle"])));
+    // Each page uses its indexed block (numeric or string); missing, zero, and future clocks stay null (R6).
+    const clocks = new Set(result.uniV3PriceObs.get("usdc-circle")!.map((obs) => `${obs.chain}:${obs.observedAt}`));
+    expect(clocks).toEqual(new Set(["base:null", "ethereum:1790000000", "ethereum:1790000001", "ethereum:null", "ethereum:1790000002"]));
 
     expect(result.failedChains).toEqual([]);
     // Base answers a full 1000-pool page in a measured ~8s, and the family's

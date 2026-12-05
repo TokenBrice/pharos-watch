@@ -278,22 +278,15 @@ export const DOC_CONTRACT_BLOCKS: readonly DocContractBlock[] = [
 
 /** The example selects the shared runtime controls, not routes, secrets or bindings. */
 function renderWorkerRuntimeSnippet(toml: string): string {
-  const assignments = parseAssignments(toml);
-  const config = buildAssignmentMap(assignments);
+  const config = buildAssignmentMap(parseAssignments(toml));
   const field = (section: string, key: string) => {
     const value = config.get(assignmentKey(section, key));
     if (value === undefined) throw new Error(`worker/wrangler.toml: missing runtime configuration ${section}.${key}`);
     return `${key} = ${value}`;
   };
-  const rules = assignments.filter(({ section }) => section === "rules");
-  const textStart = rules.findIndex(({ key, value }) => key === "type" && value === '"Text"');
-  if (textStart < 0) throw new Error("worker/wrangler.toml: missing Text module rule");
-  const textEnd = rules.findIndex(({ key }, index) => index > textStart && key === "type");
-  const textRule = rules.slice(textStart, textEnd < 0 ? undefined : textEnd);
   return [
     "\n```toml",
     ...["compatibility_date", "compatibility_flags", "workers_dev", "preview_urls", "minify", "keep_names", "upload_source_maps"].map((key) => field("root", key)),
-    "", "[[rules]]", ...textRule.map(({ key, value }) => `${key} = ${value}`),
     "", "[limits]", field("limits", "cpu_ms"),
     "", "[observability]", field("observability", "enabled"), field("observability", "head_sampling_rate"),
     "", "[observability.logs]", field("observability.logs", "enabled"), field("observability.logs", "invocation_logs"),

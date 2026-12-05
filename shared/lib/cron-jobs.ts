@@ -127,8 +127,9 @@ export const CRON_SCHEDULE_DEFINITIONS = {
   twoHourlyDexDiscovery: { cpuPlacement: "sub-hourly-allowed", schedule: "6 */6 * * *", ...CRON_SCHEDULE_CADENCES.twoHourlyDexDiscovery },
   // Keep the minute-long extended scan clear of the DEX/V9 publication chain.
   // One hourly expression receives Cloudflare's hourly Cron CPU class. The
-  // former combined sub-hourly expression repeatedly exhausted its 30-second
-  // CPU class and was reconciled as platform-abandoned on 2026-09-01.
+  // former combined sub-hourly expression was reconciled as platform-abandoned
+  // on 2026-09-01; Workers analytics attributed those outcomes to memory (196),
+  // not CPU (0), so CPU-class exhaustion was never proven.
   halfHourlyMintBurnExtended: {
     cpuPlacement: "hourly-physical-required",
     schedule: "18 * * * *",
@@ -225,17 +226,19 @@ export const CRON_CONNECTION_BUDGET = {
  * deliberately not a count of logical lanes. Splitting one sub-hourly comma
  * expression into several single-minute hourly expressions adds physical
  * triggers without adding any scheduled work, connection pressure, or fetch
- * surface: it only moves those invocations from Cloudflare's 30-second
- * sub-hourly Cron CPU class into the 15-minute hourly class. ADR-20 raised the
+ * surface: it only moves those invocations from Cloudflare's sub-hourly Cron
+ * CPU class (30 s default, 5 min maximum on Paid) into the 15-minute hourly
+ * class; both Workers configure `cpu_ms = 300000`. ADR-20 raised the
  * gate from 25 to 34 for quarterHourly, v9SupplyAttributionOffset, and
  * statusSelfCheckOffset; ADR-21 raised it to 35 for the missed one-shot
  * v9PublicationOffset writer. Removing the neutral DEX `:40` trigger lowered
  * the reviewed topology to 34; ADR-22 raises it to 38 to isolate the zero-fetch
  * DDR heap from supply attribution; the same review pairs the existing mint/
  * burn cadence for one net expression, bringing the topology to 39. ADR-23
- * pairs the extended mint/burn cadence after same-version production runs
- * proved the same CPU-class fault, bringing the topology to 40 without adding
- * logical work, fetch surface, or connection pressure.
+ * pairs the extended mint/burn cadence after same-version production runs were
+ * platform-abandoned (attributed to CPU then; analytics later showed memory
+ * outcomes, not CPU), bringing the topology to 40 without adding logical work,
+ * fetch surface, or connection pressure.
  *
  * Dated note (2026-09-17, P2-09, 80aa18d0b): the hourly-alias split of the
  * RPC-heavy measured-execution lane moved the physical count from 40 to 41.
@@ -243,7 +246,7 @@ export const CRON_CONNECTION_BUDGET = {
  * pressure. Per ADR-10, such alias/accounting-only changes are recorded as a
  * dated note here, not a new ADR. The binding constraints remain the
  * fetch-capable-entry and per-trigger connection limits below, plus
- * Cloudflare's 250-Cron-Triggers-per-account platform ceiling.
+ * Cloudflare's 1,000-Cron-Triggers-per-account (Workers Paid) platform ceiling.
  *
  * Dated note (2026-10-23, WS8 slower non-price cadences): hourly V9
  * publication and hourly extended mint/burn retire the `:52` and `:48`

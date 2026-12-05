@@ -18,7 +18,8 @@ describe("check-cron-connection-budget", () => {
     expect(reviewedReport.nonCronReports.find((surface) => surface.surface === "v9-continuation")).toEqual({
       surface: "v9-continuation",
       worker: "heavy",
-      totalConnections: 1,
+      // A Commit archive put handed to waitUntil can overlap the send.
+      totalConnections: 2,
       postSettlementSendConnections: 1,
     });
     for (const surface of reviewedReport.nonCronReports) {
@@ -32,8 +33,9 @@ describe("check-cron-connection-budget", () => {
     ["quarterHourly", ["sync-fx-rates", "sync-stablecoins", "sync-yield-supplemental", "snapshot-supply", "snapshot-chain-supply", "snapshot-psi", "snapshot-public-dataset"], 4, 4],
     ["v9SupplyAttributionOffset", ["sync-v9-supply-attribution"], 3, 3],
     ["depegResolverOffset", ["compute-depeg-resolver"], 0, 0],
-    // Zero external fetches during compute; 1/6 serialized post-lease Queue send on heavy.
-    ["v9PublicationOffset", ["compute-safety-score-v9"], 0, 1],
+    // Zero external fetches during compute; the post-lease Queue send can
+    // overlap a `:52` inline Commit's handed-off R2 archive put (2/6 on heavy).
+    ["v9PublicationOffset", ["compute-safety-score-v9"], 0, 2],
     // The D1-only consumer's bounded inline stage-recovery re-run reuses the
     // stage job's Curve/subgraph peak, so the serial chain peaks at 4.
     ["halfHourlyChartsOffset", ["sync-dex-liquidity", "cron-sentinel", "prepare-safety-score-v9-input", "sync-stablecoin-charts"], 4, 4],

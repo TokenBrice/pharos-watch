@@ -87,6 +87,26 @@ describe("stablecoin intake admission", () => {
     });
   });
 
+  it("holds the partition stage until the overlapping DL read settles", async () => {
+    const { db } = fixtures.open();
+    const body = JSON.stringify({ peggedAssets: intakeRows() });
+    let releaseDl = () => {};
+    vi.spyOn(transport, "fetchTextWithRetry").mockReturnValue(new Promise((done) => {
+      releaseDl = () => done({ response: new Response(body), body });
+    }));
+    const order: string[] = [];
+    vi.mocked(supplemental.fetchSupplementalTrackedTokens).mockImplementation(async (...args) => {
+      void args[12]!.then(() => order.push("gate"));
+      await new Promise((done) => setTimeout(done, 0));
+      order.push("dl");
+      releaseDl();
+      await args[12];
+      return { goldTokens: [], silverTokens: [], fiatCgTokens: [] };
+    });
+    await mainIntake(db, 1_777_000_000);
+    expect(order).toEqual(["dl", "gate"]);
+  });
+
   it("keeps a reported DefiLlama USD cap when the same-packet quote cannot value its units", async () => {
     const nowSec = 1_777_000_000;
     const { db } = fixtures.open();
@@ -276,7 +296,7 @@ describe("stablecoin intake admission", () => {
     expect(events).toEqual(["fx", "Loading DefiLlama stablecoin intake", "Loaded DefiLlama stablecoin intake"]);
     expect(supplemental.fetchSupplementalTrackedTokens).toHaveBeenCalledWith(
       cgData, undefined, undefined, undefined, fxFallbackRates, db, expect.any(Map), undefined, undefined, 1_777_000_000, result.replayPriceCache,
-      { validationReferences, previousTrustedPrices: expect.any(Map) },
+      { validationReferences, previousTrustedPrices: expect.any(Map) }, expect.any(Promise),
     );
     expect(result.fxFallbackRates).toBe(fxFallbackRates);
     expect(result.validationReferences).toBe(validationReferences);

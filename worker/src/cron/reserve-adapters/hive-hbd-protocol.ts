@@ -10,6 +10,8 @@ import {
   reserveInfoWarning,
 } from "./helpers";
 import { fetchJsonPostWithRetry } from "./request";
+import { createAdapterIoLimiter, RESERVE_ADAPTER_MAX_PARALLEL_IO } from "./concurrency";
+import { mapWithConcurrency } from "../../lib/concurrency";
 
 const ADAPTER_KEY = "hive-hbd-protocol";
 const HIVE_PERCENT_SCALE = 10_000n;
@@ -20,6 +22,8 @@ const MAX_FUTURE_HEAD_SKEW_SEC = 60;
 const MAX_HEAD_DISTANCE = 3;
 const MATERIAL_TOLERANCE_BPS = 2n;
 const MAX_RESAMPLES = 12;
+// One in-flight bracket per corroborating node (primary + fallback).
+const NODE_SNAPSHOT_CONCURRENCY = 2;
 
 // These values are pinned to the reviewed HF26+ mainnet consensus regime. The
 // runtime DGP start/stop fields are still checked against the pin; get_config
@@ -553,9 +557,16 @@ async function fetchHiveHbdProtocolState(
     for (let sample = 0; sample <= MAX_RESAMPLES; sample += 1) {
       attempt.signal.throwIfAborted();
       // Drain all active brackets before retrying, preserving the two-I/O limit.
-      const snapshots = await Promise.allSettled(urls.map((url, index) =>
-        retained[index] ?? fetchNodeSnapshot(url, params.treasuryAccount, attempt.signal, requestContext, params, nowSec),
-      ));
+      // Each node settles independently so one failure never orphans its peer.
+      const snapshots = await mapWithConcurrency(urls, NODE_SNAPSHOT_CONCURRENCY,
+        async (url, index): Promise<PromiseSettledResult<HiveNodeSnapshot>> => {
+          try {
+            return { status: "fulfilled", value: retained[index]
+              ?? await fetchNodeSnapshot(url, params.treasuryAccount, attempt.signal, requestContext, params, nowSec) };
+          } catch (reason) {
+            return { status: "rejected", reason };
+          }
+        });
       attempt.signal.throwIfAborted();
       for (const [index, snapshot] of snapshots.entries()) {
         if (snapshot.status === "fulfilled") {
@@ -600,8 +611,13 @@ async function fetchHiveHbdProtocolState(
 export async function fetchHiveHbdProtocolSupply(
   config: LiveReservesConfig,
   signal: AbortSignal,
+  ctx?: Pick<AdapterContext, "ioLimiter">,
 ): Promise<{ supply: number; observedAt: number }> {
-  const [primary] = await fetchHiveHbdProtocolState(config, signal);
+  // sync-stablecoins calls this outside the reserve runner, so bound its I/O
+  // with the same reserve-adapter limiter instead of relying on call shape.
+  const [primary] = await fetchHiveHbdProtocolState(config, signal, {
+    ioLimiter: ctx?.ioLimiter ?? createAdapterIoLimiter(RESERVE_ADAPTER_MAX_PARALLEL_IO),
+  });
   const milliunits = Number(primary.ratio.adjustedHbdSupply);
   if (!Number.isSafeInteger(milliunits) || milliunits < 0) {
     throw new Error(`${ADAPTER_KEY}: non-treasury HBD supply is outside the safe integer range`);

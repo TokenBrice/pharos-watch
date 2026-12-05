@@ -10,7 +10,7 @@ import { API_CACHE_PROFILES as CACHE_PROFILES } from "@shared/lib/api-cache-prof
 import { advancePublicHealthSnapshot, loadStatusPublicHealthSnapshot } from "../lib/status/public-health-snapshot";
 import { loadSchedulerLiveness, schedulerLivenessImpactStatus, schedulerLivenessWarnings } from "../lib/status/scheduler-liveness";
 import { getPublicMintBurnStatus, getPublicSafetyScoreStatus, maxPublicStatus } from "@shared/lib/public-health";
-import { holdPublicStatusAtReadTime, projectPublicStatus } from "@shared/lib/public-status-components";
+import { buildPublicHeadline, holdPublicStatusAtReadTime, projectPublicStatus } from "@shared/lib/public-status-components";
 import { getCacheFreshnessStatus } from "@shared/lib/cache-health";
 import { buildCacheStatuses } from "../lib/status/cache-freshness";
 import { listFreshnessSentinelBackedCacheKeys } from "../lib/freshness-sentinels";
@@ -110,8 +110,9 @@ function projectOverSnapshot(body: HealthResponse, cachedHealth: HealthResponse,
   // widest normal gap in seven days was ~1,020 s) missed a publication (ADR-42).
   if (!servesSnapshotEvaluation || body.timestamp - assessedAt <= STATUS_SNAPSHOT_OVERDUE_SEC) return projection;
   const expired = body.timestamp - assessedAt > STATUS_SYSTEM_FRESHNESS_SEC;
-  return { ...projection, components: projection.components.map((component) => component.held ? component
-    : { ...component, held: { since: assessedAt, confirmedAt: assessedAt, sections: ["database"], expired } }) };
+  const components = projection.components.map((component) => component.held ? component
+    : { ...component, held: { since: assessedAt, confirmedAt: assessedAt, sections: ["database"], expired } });
+  return { headline: buildPublicHeadline(components), components };
 }
 
 /**

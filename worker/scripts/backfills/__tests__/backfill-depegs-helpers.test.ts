@@ -1,8 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   buildHistoricalReferenceLookup,
+  COMMODITY_MEDIAN_FETCH_CONCURRENCY,
   findHistoricalFxValuationRate,
   fetchHistoricalSecondaryFxRates,
+  SECONDARY_FX_FETCH_CONCURRENCY,
 } from "../../../src/lib/backfill-fx";
 import {
   extractDepegEvents,
@@ -569,12 +571,13 @@ describe("fetchHistoricalSecondaryFxRates", () => {
     expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining("secondary FX returned non-JSON"));
   });
 
-  it("caps secondary FX fetches at six concurrent requests", async () => {
+  it("caps secondary FX fetches below the six-connection ceiling", async () => {
+    expect([SECONDARY_FX_FETCH_CONCURRENCY, COMMODITY_MEDIAN_FETCH_CONCURRENCY]).toEqual([4, 4]);
     let active = 0;
     let peak = 0;
-    let markSixStarted!: () => void;
-    const sixStarted = new Promise<void>((resolve) => {
-      markSixStarted = resolve;
+    let markCapStarted!: () => void;
+    const capStarted = new Promise<void>((resolve) => {
+      markCapStarted = resolve;
     });
     let releaseFetches!: () => void;
     const release = new Promise<void>((resolve) => {
@@ -586,7 +589,7 @@ describe("fetchHistoricalSecondaryFxRates", () => {
         respond: async (request) => {
           active++;
           peak = Math.max(peak, active);
-          if (active === 6) markSixStarted();
+          if (active === SECONDARY_FX_FETCH_CONCURRENCY) markCapStarted();
           await release;
           active--;
           const date = request.url.match(/currency-api@(\d{4}-\d{2}-\d{2})/)?.[1];
@@ -604,10 +607,10 @@ describe("fetchHistoricalSecondaryFxRates", () => {
     ]);
 
     const fetchPromise = fetchHistoricalSecondaryFxRates(db, ["ARS"], "2025-06-14", "2025-06-20");
-    await sixStarted;
-    expect(peak).toBe(6);
+    await capStarted;
     releaseFetches();
     await fetchPromise;
+    expect(peak).toBe(SECONDARY_FX_FETCH_CONCURRENCY);
   });
 });
 

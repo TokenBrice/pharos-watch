@@ -1,6 +1,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it, vi } from "vitest";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
+import { ENDPOINT_DEFINITIONS } from "@shared/lib/api-endpoints";
 import type { FullRouteContext, StaticRouteDefinition } from "../shared";
 import { runAdminJob } from "../../lib/admin-job";
 
@@ -28,6 +29,7 @@ vi.mock("../../api/remediate-blacklist-amount-gaps", () => {
 });
 
 import { ADMIN_STATIC_ROUTES } from "../admin-routes";
+import { getRouteMatch } from "../registry";
 
 const execCtx = {
   waitUntil: (_promise: Promise<unknown>) => {},
@@ -75,40 +77,26 @@ async function expectNoStoreJson(response: Response, status: number, body: unkno
 }
 
 describe("admin route boundary contract", () => {
-  it("rejects an idempotent route before importing its endpoint module", async () => {
-    vi.resetModules();
-    moduleLoads.remediate.mockClear();
-    const { ADMIN_STATIC_ROUTES } = await import("../admin-routes");
-    const route = ADMIN_STATIC_ROUTES.find((candidate) => candidate.endpoint.key === "remediate-blacklist-amount-gaps");
-    if (!route) throw new Error("Missing route remediate-blacklist-amount-gaps");
-
-    const response = await route.handler(makeContext(route, { method: "POST" }));
-
-    await expectNoStoreJson(response, 401, { error: "Unauthorized" });
-    expect(moduleLoads.remediate).not.toHaveBeenCalled();
-  });
-
-  it("rejects a conditional-idempotency route before importing its endpoint module", async () => {
-    vi.resetModules();
-    moduleLoads.dews.mockClear();
-    const { ADMIN_STATIC_ROUTES } = await import("../admin-routes");
-    const route = ADMIN_STATIC_ROUTES.find((candidate) => candidate.endpoint.key === "backfill-dews");
-    if (!route) throw new Error("Missing route backfill-dews");
-
-    const response = await route.handler(makeContext(route, { method: "POST" }));
-
-    await expectNoStoreJson(response, 401, { error: "Unauthorized" });
-    expect(moduleLoads.dews).not.toHaveBeenCalled();
-  });
-
   it.each([
-    ["always-idempotent", "remediate-blacklist-amount-gaps", "POST"],
-    ["conditional-idempotency mutation", "backfill-dews", "POST"],
-    ["conditional-idempotency read", "backfill-dews", "GET"],
-  ] as const)("preserves the exact unauthorized response for %s routes", async (_routeClass, key, method) => {
-    const route = findRoute(key);
+    ["an idempotent", "remediate-blacklist-amount-gaps", "remediate"],
+    ["a conditional-idempotency", "backfill-dews", "dews"],
+  ] as const)("rejects %s route with the exact 401 before importing its endpoint module", async (_routeClass, key, load) => {
+    vi.resetModules();
+    moduleLoads[load].mockClear();
+    const { ADMIN_STATIC_ROUTES } = await import("../admin-routes");
+    const route = ADMIN_STATIC_ROUTES.find((candidate) => candidate.endpoint.key === key);
+    if (!route) throw new Error(`Missing route ${key}`);
 
-    const response = await route.handler(makeContext(route, { method }));
+    const response = await route.handler(makeContext(route, { method: "POST" }));
+
+    await expectNoStoreJson(response, 401, { error: "Unauthorized" });
+    expect(moduleLoads[load]).not.toHaveBeenCalled();
+  });
+
+  it("preserves the exact unauthorized response for conditional-idempotency reads", async () => {
+    const route = findRoute("backfill-dews");
+
+    const response = await route.handler(makeContext(route, { method: "GET" }));
 
     await expectNoStoreJson(response, 401, { error: "Unauthorized" });
   });
@@ -143,38 +131,47 @@ describe("admin route boundary contract", () => {
     await expectNoStoreJson(response, 500, { error: "Internal Server Error" });
   });
 
-  it("replays an always-idempotent route without invoking its handler twice", async () => {
+  // ADR-27: every mutatingAdmin endpoint reserves a distinct idempotency action
+  // before any other D1 statement; the refusing D1 stops before any handler body.
+  it("reserves an idempotency key first on every mutatingAdmin endpoint", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("offline"); }));
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+    const mutating = ENDPOINT_DEFINITIONS.filter((endpoint) => endpoint.mutatingAdmin);
+    const actions = new Set<unknown>();
+    try {
+      for (const { key, path } of mutating) {
+        const calls: unknown[][] = [];
+        const refuse = () => { throw new Error("refused"); };
+        const db = { prepare: (sql: string) => ({ bind: (...args: unknown[]) => {
+          calls.push([sql.trim(), ...args]);
+          return { run: refuse, first: refuse, all: refuse };
+        } }) } as unknown as D1Database;
+        const url = new URL(`https://ops-api.pharos.watch${path}`);
+        const request = new Request(url, { method: "POST", headers: { "X-Pharos-Admin": "1", "Idempotency-Key": key }, body: "{}" });
+        await getRouteMatch(path)!.handle({ db, execCtx, request, trustedAdmin: true, url });
+        expect([String(calls[0]?.[0]).split("\n")[0], calls[0]?.[2]], key)
+          .toEqual(["INSERT OR IGNORE INTO admin_idempotency_keys", key]);
+        actions.add(calls[0]?.[1]);
+      }
+      expect(actions.size).toBe(mutating.length);
+    } finally {
+      quiet.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("replays an always-idempotent route once with X-Idempotent-Replay and no-store", async () => {
     const route = findRoute("remediate-blacklist-amount-gaps");
-    // `runIdempotentAction` touches only admin_idempotency_keys, so the replay
-    // needs that table's schema rather than the full migration template.
     const sqlite = new DatabaseSync(":memory:");
     try {
-      sqlite.exec(`CREATE TABLE admin_idempotency_keys (
-        action TEXT NOT NULL,
-        idempotency_key TEXT NOT NULL,
-        request_hash TEXT NOT NULL,
-        response_status INTEGER NOT NULL,
-        response_body TEXT NOT NULL,
-        created_at INTEGER NOT NULL, reservation_owner TEXT, reservation_generation INTEGER NOT NULL DEFAULT 0, execution_started_at INTEGER,
-        PRIMARY KEY (action, idempotency_key)
-      )`);
-      const db = createSqliteD1(sqlite);
-      const callsBefore = handlers.remediate.mock.calls.length;
-      const options = { db, trustedAdmin: true, idempotencyKey: "route-replay-contract" } as const;
-
-      const first = await route.handler(makeContext(route, options));
-      const replay = await route.handler(makeContext(route, options));
-
-      expect(first.status).toBe(200);
-      expect(first.headers.get("X-Idempotent-Replay")).toBe("false");
-      expect(first.headers.get("Cache-Control")).toBe("no-store");
-      expect(replay.status).toBe(200);
-      expect(replay.headers.get("X-Idempotent-Replay")).toBe("true");
-      expect(replay.headers.get("Cache-Control")).toBe("no-store");
-      expect(handlers.remediate).toHaveBeenCalledTimes(callsBefore + 1);
-    } finally {
-      sqlite.close();
-    }
+      sqlite.exec("CREATE TABLE admin_idempotency_keys (action TEXT NOT NULL, idempotency_key TEXT NOT NULL, request_hash TEXT NOT NULL, response_status INTEGER NOT NULL, response_body TEXT NOT NULL, created_at INTEGER NOT NULL, reservation_owner TEXT, reservation_generation INTEGER NOT NULL DEFAULT 0, execution_started_at INTEGER, PRIMARY KEY (action, idempotency_key))");
+      const opts = { db: createSqliteD1(sqlite), trustedAdmin: true, idempotencyKey: "route-replay-contract" } as const;
+      const before = handlers.remediate.mock.calls.length;
+      const [first, replay] = [await route.handler(makeContext(route, opts)), await route.handler(makeContext(route, opts))];
+      expect([first.status, first.headers.get("X-Idempotent-Replay"), first.headers.get("Cache-Control")]).toEqual([200, "false", "no-store"]);
+      expect([replay.status, replay.headers.get("X-Idempotent-Replay"), replay.headers.get("Cache-Control")]).toEqual([200, "true", "no-store"]);
+      expect(handlers.remediate).toHaveBeenCalledTimes(before + 1);
+    } finally { sqlite.close(); }
   });
 
   it("applies no-store to successful conditional-idempotency reads", async () => {

@@ -19,9 +19,9 @@ export const SQL_INTERPOLATION_PATTERN = /`\s*(?:(?:SELECT|DELETE|UPDATE|INSERT)
 export const SQL_SAFETY_PATTERN = /\/\/\s*SAFETY:/;
 export const SQL_SAFETY_EXTENSIONS = new Set([".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts"]);
 
-const ALLOW_D1_OVERLOAD_PATTERN = /\/\/\s*pharos-allow-d1-overload:\s*(\S[\s\S]*)/;
-const ALLOW_D1_SCAN_PATTERN = /\/\/\s*pharos-allow-d1-scan:\s*(\S[\s\S]*)/;
-const ALLOW_D1_LOOP_WRITE_PATTERN = /\/\/\s*pharos-allow-d1-loop-write:\s*(\S[\s\S]*)/;
+const ALLOW_D1_OVERLOAD_PATTERN = /^\/\/\s*pharos-allow-d1-overload:\s*(\S[\s\S]*)/;
+const ALLOW_D1_SCAN_PATTERN = /^\/\/\s*pharos-allow-d1-scan:\s*(\S[\s\S]*)/;
+const ALLOW_D1_LOOP_WRITE_PATTERN = /^\/\/\s*pharos-allow-d1-loop-write:\s*(\S[\s\S]*)/;
 const MIN_ESCAPE_REASON_LEN = 8;
 
 const INSERT_PATTERN =
@@ -840,7 +840,7 @@ export function printSqlInterpolationSafetyReport(report: SqlSafetyReport): numb
     heading: "SQL interpolation, INSERT arity, or D1 query/write-cost safety violations",
     violations: report.violations.map((violation) =>
       `${violation.file}:${violation.line}: ${violation.rule === "interpolation" ? "" : `[${violation.rule}] `}${violation.text}`),
-    hint: "Fix: guard SQL interpolations with an allowlist or // SAFETY:, wrap D1 calls in high-overload lanes with runWithOverloadRetry/batchExecute, parenthesize OR predicates beside AND, keep compound SELECT <= 5 terms, bound heavy-table scans/deletes, batch loop writes, or annotate with // pharos-allow-d1-*: <reason> (>= 8 chars). Shrink .ci/static-guard-baselines.json when fixing baselined sites.",
+    hint: "Fix: guard SQL interpolations with an allowlist or // SAFETY:, wrap D1 calls in high-overload lanes with runWithOverloadRetry/batchExecute, parenthesize OR predicates beside AND, keep compound SELECT <= 5 terms, bound heavy-table scans/deletes, and batch loop writes. Shrink .ci/static-guard-baselines.json when fixing baselined sites (inline // pharos-allow-* escapes are capped by the shrink-only inline-escape-comments section).",
     scannedCount: report.scannedFiles.length,
   });
 }

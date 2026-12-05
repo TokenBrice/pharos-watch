@@ -12,7 +12,7 @@ import {
   verifyStaticGuardBaselineRatchet,
 } from "../lib/static-guard-baseline.mjs";
 
-const USAGE = "Usage: npm run check:fetch-body-timeouts [-- --write-baseline]\nReject raw body reads after fetchWithRetry and new concrete fetchJson*<T> generics; --write-baseline rewrites the G4 static guard baseline from the current scan.";
+const USAGE = "Usage: npm run check:fetch-body-timeouts [-- --write-baseline]\nReject raw body reads after fetchWithRetry, new concrete fetchJson*<T> generics, new JSON.parse(...) as <T> assertions and new inline // pharos-allow-*: escapes; --write-baseline rewrites G4 and inline-escape-comments sections of the static guard baseline from the current scan.";
 const SOURCE_EXTENSIONS = new Set([".ts", ".tsx"]);
 const DEFAULT_ROOTS = ["worker/src/api", "worker/src/cron", "worker/src/lib"];
 const EXCLUDED_DIRS = new Set(["__tests__", "__mocks__", "test-helpers"]);
@@ -25,9 +25,13 @@ const UNICODE_ESCAPE = /\\u(?:[0-9a-f]{4}|\{[0-9a-f]{1,6}\})/i;
 // schema-validating `fetchJsonWithSchema` (and `JsonRequestExecutor.get/post`)
 // returns the parsed body unchecked, so an explicit concrete type argument is
 // an unverified cast. Legacy sites burn down through the shrink-only G4 entries
-// of the static guard baseline.
+// of the static guard baseline. `JSON.parse(...) as T` (or `<T>JSON.parse(...)`)
+// is the same unverified cast spelled as an assertion and burns down under its
+// own rule id; `as unknown` and enclosing type parameters stay allowed.
 const UNVALIDATED_JSON_GUARD = "g4-unvalidated-json-generics";
+const JSON_PARSE_ASSERTION_GUARD = "g4-json-parse-assertions";
 const UNVALIDATED_JSON_RULE = "concrete-json-generic";
+const JSON_PARSE_ASSERTION_RULE = "concrete-json-parse-assertion";
 const UNVALIDATED_JSON_ROOTS = ["worker/src"];
 const UNVALIDATED_JSON_CALLEE = /^fetchJson(?!WithSchema$)\w*$/;
 const JSON_EXECUTOR_VALUE_NAMES = new Set(["jsonRequestExecutor"]);
@@ -35,12 +39,28 @@ const JSON_EXECUTOR_FACTORY_NAMES = new Set(["getChainObservationRequests", "cre
 const JSON_EXECUTOR_TYPE_NAMES = new Set(["JsonRequestExecutor"]);
 const JSON_EXECUTOR_WRAPPER_TYPES = new Set(["Readonly", "Required", "Partial", "NonNullable", "Pick", "Omit"]);
 const JSON_EXECUTOR_METHODS = new Set(["get", "post"]);
-const UNVALIDATED_JSON_PREFILTER = /fetchJson|JsonRequestExecutor|jsonRequestExecutor|getChainObservationRequests|createAdapterJsonRequestExecutor|\\u/i;
+const UNVALIDATED_JSON_PREFILTER = /fetchJson|JsonRequestExecutor|jsonRequestExecutor|getChainObservationRequests|createAdapterJsonRequestExecutor|JSON|\\u/i;
+
+// Inline `// pharos-allow-<kind>: <reason>` escapes waive G1-G3 findings
+// without a baseline entry. Their per-file counts are a shrink-only section of
+// the same baseline, covering the union of G1-G3 roots.
+const INLINE_ESCAPE_GUARD = "inline-escape-comments";
+const INLINE_ESCAPE_ROOTS = ["worker/src", "worker/scripts", "shared/lib", "shared/contracts", "src", "functions", "scripts"];
+const INLINE_ESCAPE_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".cts", ".mjs", ".cjs", ".js", ".jsx"]);
+const INLINE_ESCAPE_EXCLUDED_DIRS = new Set([...EXCLUDED_DIRS, "test-utils", "fixtures", "node_modules"]);
+const INLINE_ESCAPE_PATTERN = /^\/\/\s*(pharos-allow-[a-z0-9-]+)\s*:/;
+
+interface InlineEscapeCommentSite {
+  file: string;
+  line: number;
+  rule: string;
+  text: string;
+}
 
 interface UnvalidatedJsonGenericSite {
   file: string;
   line: number;
-  rule: typeof UNVALIDATED_JSON_RULE;
+  rule: typeof UNVALIDATED_JSON_RULE | typeof JSON_PARSE_ASSERTION_RULE;
   text: string;
 }
 
@@ -287,6 +307,41 @@ function propertyTypeInTypeNode(typeNode: ts.TypeNode | undefined, prop: string)
   return undefined;
 }
 
+function isTypeAssertionNode(node: ts.Node): node is ts.AsExpression | ts.TypeAssertion {
+  return ts.isAsExpression(node) || ts.isTypeAssertionExpression(node);
+}
+
+function skipParenthesesUp(node: ts.Node): ts.Node {
+  let current = node;
+  while (ts.isParenthesizedExpression(current) || ts.isNonNullExpression(current)) current = current.parent;
+  return current;
+}
+
+function isLocallyDeclaredIdentifier(ident: ts.Identifier, sourceFile: ts.SourceFile, checker: ts.TypeChecker): boolean {
+  const symbol = checker.getSymbolAtLocation(ident);
+  return symbol?.declarations?.some((decl) => decl.getSourceFile() === sourceFile && !ts.isModuleDeclaration(decl)) ?? false;
+}
+
+function isJsonParseCall(expr: ts.Expression, sourceFile: ts.SourceFile, checker: ts.TypeChecker): boolean {
+  if (!ts.isCallExpression(expr)) return false;
+  const callee = unwrapExpression(expr.expression);
+  if (!ts.isPropertyAccessExpression(callee) && !ts.isElementAccessExpression(callee)) return false;
+  const target = unwrapExpression(callee.expression);
+  let owner: string | null = null;
+  if (ts.isIdentifier(target)) {
+    if (isLocallyDeclaredIdentifier(target, sourceFile, checker)) return false;
+    owner = target.text;
+  } else if (
+    ts.isPropertyAccessExpression(target)
+    && ts.isIdentifier(target.expression)
+    && target.expression.text === "globalThis"
+    && !isLocallyDeclaredIdentifier(target.expression, sourceFile, checker)
+  ) {
+    owner = target.name.text;
+  }
+  return owner === "JSON" && staticMemberName(callee) === "parse";
+}
+
 function collectUnvalidatedJsonGenericSites(
   sourceFile: ts.SourceFile,
   checker: ts.TypeChecker,
@@ -433,6 +488,26 @@ function collectUnvalidatedJsonGenericSites(
 
   const sites: UnvalidatedJsonGenericSite[] = [];
   function visit(node: ts.Node): void {
+    if (isTypeAssertionNode(node) && !isTypeAssertionNode(skipParenthesesUp(node.parent))) {
+      // Inspect each assertion chain once, from its outermost node, so
+      // `JSON.parse(x) as unknown as T` reports one site.
+      const assertedTypes: ts.TypeNode[] = [];
+      let inner: ts.Expression = node;
+      while (isTypeAssertionNode(inner) || ts.isParenthesizedExpression(inner) || ts.isNonNullExpression(inner)) {
+        if (isTypeAssertionNode(inner)) assertedTypes.push(inner.type);
+        inner = inner.expression;
+      }
+      const concrete = assertedTypes.find((type) => !isPassThroughTypeArgument(type));
+      if (concrete && isJsonParseCall(inner, sourceFile, checker)) {
+        const typeText = concrete.getText(sourceFile).replace(/\s+/g, " ");
+        sites.push({
+          file,
+          line: sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1,
+          rule: JSON_PARSE_ASSERTION_RULE,
+          text: `JSON.parse(...) as ${typeText.length > 60 ? `${typeText.slice(0, 57)}...` : typeText}`,
+        });
+      }
+    }
     if (ts.isCallExpression(node) && node.typeArguments?.length) {
       const label = calleeLabel(node.expression);
       if (label && !isPassThroughTypeArgument(node.typeArguments[0])) {
@@ -486,50 +561,138 @@ function scanUnvalidatedJsonGenerics(cwd = process.cwd()): UnvalidatedJsonGeneri
   return sites;
 }
 
-/** Rewrites only the G4 section from the current scan; the PR_BASE_SHA ratchet
- * rejects any count above the base, so a rewrite can only shrink it in CI. */
-function writeUnvalidatedJsonBaseline(sites: readonly UnvalidatedJsonGenericSite[], cwd: string): void {
-  const doc = loadStaticGuardBaselines(cwd);
+function countSitesByFile(sites: readonly { file: string; rule: string }[]): Record<string, Record<string, number>> {
   const counts: Record<string, Record<string, number>> = {};
   for (const site of [...sites].sort((left, right) => (left.file < right.file ? -1 : left.file > right.file ? 1 : 0))) {
     const rules = (counts[site.file] ??= {});
     rules[site.rule] = (rules[site.rule] ?? 0) + 1;
   }
-  doc.guards[UNVALIDATED_JSON_GUARD] = counts;
+  return counts;
+}
+
+/** Rewrites G4 and inline-escape sections from the current scan; the PR_BASE_SHA ratchet
+ * rejects any count above the base, so a rewrite can only shrink it in CI. */
+function writeUnvalidatedJsonBaseline(
+  sites: readonly UnvalidatedJsonGenericSite[],
+  escapes: readonly InlineEscapeCommentSite[],
+  cwd: string,
+): void {
+  const doc = loadStaticGuardBaselines(cwd);
+  const genericSites = sites.filter((site) => site.rule === UNVALIDATED_JSON_RULE);
+  const parseSites = sites.filter((site) => site.rule === JSON_PARSE_ASSERTION_RULE);
+  doc.guards[UNVALIDATED_JSON_GUARD] = countSitesByFile(genericSites);
+  doc.guards[JSON_PARSE_ASSERTION_GUARD] = countSitesByFile(parseSites);
+  doc.guards[INLINE_ESCAPE_GUARD] = countSitesByFile(escapes);
   writeFileSync(resolve(cwd, STATIC_GUARD_BASELINE_PATH), `${JSON.stringify(doc, null, 2)}\n`);
-  console.log(`Wrote ${sites.length} ${UNVALIDATED_JSON_GUARD} site(s) across ${Object.keys(counts).length} file(s) to ${STATIC_GUARD_BASELINE_PATH}.`);
+  console.log(
+    `Wrote ${genericSites.length} ${UNVALIDATED_JSON_GUARD}, ${parseSites.length} ${JSON_PARSE_ASSERTION_GUARD}, and ${escapes.length} ${INLINE_ESCAPE_GUARD} site(s) to ${STATIC_GUARD_BASELINE_PATH}.`,
+  );
 }
 
 function checkUnvalidatedJsonGenerics(cwd: string, writeBaseline: boolean): number {
   const sites = scanUnvalidatedJsonGenerics(cwd);
   if (writeBaseline) {
-    writeUnvalidatedJsonBaseline(sites, cwd);
+    writeUnvalidatedJsonBaseline(sites, scanInlineEscapeComments(cwd), cwd);
     return 0;
   }
   const hasBaselineFile = existsSync(resolve(cwd, STATIC_GUARD_BASELINE_PATH));
-  const { violations, stale } = applyGuardBaselineToViolations(UNVALIDATED_JSON_GUARD, sites, {
+  const genericSites = sites.filter((site) => site.rule === UNVALIDATED_JSON_RULE);
+  const parseSites = sites.filter((site) => site.rule === JSON_PARSE_ASSERTION_RULE);
+  const genericResult = applyGuardBaselineToViolations(UNVALIDATED_JSON_GUARD, genericSites, {
     cwd,
     checkStale: hasBaselineFile,
     required: hasBaselineFile,
   });
+  const parseResult = applyGuardBaselineToViolations(JSON_PARSE_ASSERTION_GUARD, parseSites, {
+    cwd,
+    checkStale: hasBaselineFile,
+    required: hasBaselineFile,
+  });
+  const violations = [...genericResult.violations, ...parseResult.violations];
+  const stale = [...genericResult.stale, ...parseResult.stale];
   const ratchet = hasBaselineFile
-    ? verifyStaticGuardBaselineRatchet({ cwd }).filter((error) => error.includes(`[${UNVALIDATED_JSON_GUARD}]`))
+    ? verifyStaticGuardBaselineRatchet({ cwd }).filter(
+        (error) => error.includes(`[${UNVALIDATED_JSON_GUARD}]`) || error.includes(`[${JSON_PARSE_ASSERTION_GUARD}]`),
+      )
     : [];
   if (violations.length === 0 && stale.length === 0 && ratchet.length === 0) {
-    console.log(`Unvalidated JSON generic check passed (${sites.length} baselined ${UNVALIDATED_JSON_GUARD} site(s)).`);
+    console.log(
+      `Unvalidated JSON generic check passed (${genericSites.length} ${UNVALIDATED_JSON_GUARD}, ${parseSites.length} ${JSON_PARSE_ASSERTION_GUARD} baselined site(s)).`,
+    );
     return 0;
   }
   console.error(
-    "Concrete fetchJson*<T> type arguments cast upstream JSON without validation. Use fetchJsonWithSchema or "
-      + `fetch as unknown and parse; shrink ${STATIC_GUARD_BASELINE_PATH} with --write-baseline when fixing baselined sites:`,
+    "Concrete fetchJson*<T> type arguments and JSON.parse(...) as <T> assertions cast upstream JSON without validation. "
+      + "Use fetchJsonWithSchema / a schema decoder, or read as unknown and parse; "
+      + `shrink ${STATIC_GUARD_BASELINE_PATH} with --write-baseline when fixing baselined sites:`,
   );
   for (const site of [...violations, ...stale]) console.error(`  - ${site.file}:${site.line} ${site.text}`);
   for (const error of ratchet) console.error(`  - ${error}`);
   return 1;
 }
 
+export function scanInlineEscapeComments(cwd = process.cwd()): InlineEscapeCommentSite[] {
+  const sites: InlineEscapeCommentSite[] = [];
+  for (const file of collectSourceFilesUnderRoots(INLINE_ESCAPE_ROOTS, cwd, {
+    extensions: INLINE_ESCAPE_EXTENSIONS,
+    excludedDirs: INLINE_ESCAPE_EXCLUDED_DIRS,
+  })) {
+    if (/\.(?:test|spec)\.[cm]?[jt]sx?$/.test(file) || /\.test-support\./.test(file)) continue;
+    const source = readFileSync(resolve(cwd, file), "utf8");
+    if (!source.includes("pharos-allow-")) continue;
+    const scriptKind = file.endsWith(".tsx") ? ts.ScriptKind.TSX
+      : file.endsWith(".jsx") ? ts.ScriptKind.JSX
+      : /\.[cm]?js$/.test(file) ? ts.ScriptKind.JS : ts.ScriptKind.TS;
+    const sourceFile = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, scriptKind);
+    const seen = new Set<number>();
+    const collectRanges = (ranges: readonly ts.CommentRange[] | undefined) => {
+      if (!ranges) return;
+      for (const range of ranges) {
+        if (range.kind !== ts.SyntaxKind.SingleLineCommentTrivia || seen.has(range.pos)) continue;
+        seen.add(range.pos);
+        const text = source.slice(range.pos, range.end);
+        const match = INLINE_ESCAPE_PATTERN.exec(text);
+        if (match) {
+          const line = sourceFile.getLineAndCharacterOfPosition(range.pos).line + 1;
+          sites.push({ file, line, rule: match[1]!, text: text.trim() });
+        }
+      }
+    };
+    const walk = (node: ts.Node) => {
+      collectRanges(ts.getLeadingCommentRanges(source, node.pos));
+      collectRanges(ts.getTrailingCommentRanges(source, node.end));
+      for (const child of node.getChildren(sourceFile)) walk(child);
+    };
+    walk(sourceFile);
+  }
+  return sites;
+}
+
+function checkInlineEscapeComments(cwd: string): number {
+  if (!existsSync(resolve(cwd, STATIC_GUARD_BASELINE_PATH))) return 0;
+  const sites = scanInlineEscapeComments(cwd);
+  const { violations, stale } = applyGuardBaselineToViolations(INLINE_ESCAPE_GUARD, sites, {
+    cwd,
+    coveredRoots: INLINE_ESCAPE_ROOTS,
+    checkStale: true,
+    required: true,
+  });
+  const ratchet = verifyStaticGuardBaselineRatchet({ cwd }).filter((error) => error.includes(`[${INLINE_ESCAPE_GUARD}]`));
+  if (violations.length === 0 && stale.length === 0 && ratchet.length === 0) {
+    console.log(`Inline escape comment check passed (${sites.length} baselined // pharos-allow-* escape(s)).`);
+    return 0;
+  }
+  console.error(
+    "Unbaselined inline // pharos-allow-*: escapes bypass static guards. Fix the site instead of adding an inline escape; "
+      + `"${INLINE_ESCAPE_GUARD}" in ${STATIC_GUARD_BASELINE_PATH} is shrink-only (lower stale counts with --write-baseline):`,
+  );
+  for (const site of [...violations, ...stale]) console.error(`  - ${site.file}:${site.line} [${site.rule}] ${site.text}`);
+  for (const error of ratchet) console.error(`  - ${error}`);
+  return 1;
+}
+
 export function main({ writeBaseline = false, cwd = process.cwd() }: { writeBaseline?: boolean; cwd?: string } = {}): number {
-  const jsonStatus = checkUnvalidatedJsonGenerics(cwd, writeBaseline);
+  const jsonStatus = Math.max(checkUnvalidatedJsonGenerics(cwd, writeBaseline), checkInlineEscapeComments(cwd));
   const violations = scanFetchBodyTimeouts({ cwd });
   if (violations.length === 0) {
     console.log("Fetch body timeout check passed (no raw body reads after fetchWithRetry).");

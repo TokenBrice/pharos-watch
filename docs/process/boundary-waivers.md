@@ -4,7 +4,7 @@ Pharos enforces a strict layering rule: code under `worker/src/` must not import
 
 Enforcement is part of the ESLint configuration and runs on every changed file:
 
-- **frontend→worker** — `no-restricted-imports` handles static imports/re-exports and `pharos/frontend-dynamic-import-boundaries` handles literal dynamic imports in `eslint.config.mjs`; both run through `lint:changed`, even when no Worker file changes.
+- **frontend→worker** — `no-restricted-imports` handles static imports/re-exports and `pharos/frontend-dynamic-import-boundaries` handles literal dynamic imports, `require()`, `import("…").T` type queries and `import x = require()` in `eslint.config.mjs`; both run through `lint:changed`, even when no Worker file changes.
 - **worker→frontend** — the `pharos/worker-import-boundaries` custom rule (defined in `scripts/lib/eslint-architecture-rules.mjs`, configured in `eslint.config.mjs`), which bans frontend specifiers from `worker/src/`.
 - **worker lib→cron** — the same rule rejects value imports and re-exports from production `worker/src/lib/**` into `worker/src/cron/**` (type-only imports stay allowed). Remaining legacy sites live in the reviewed shrink-only `WORKER_LIB_TO_CRON_VALUE_IMPORT_BASELINE` per-file counts in `eslint.config.mjs` (31 declarations after the PR 5.2a/5.4 inversion and checkpoint move); a count above its entry fails, and so does an unused allowance, so entries only shrink. Retire a site by moving the helper into `worker/src/lib/` or `shared/`, never by raising the baseline.
 

@@ -136,12 +136,16 @@ export function getPublicStaleBudgetMs(entry: Pick<DataHealthInfo, "staleTime" |
   return getDegradedBudgetMs(entry.staleTime, entry.meta);
 }
 
+/**
+ * The producer clock in ms, or 0 when unknown. Only absent metadata (a legacy
+ * endpoint without server freshness) may age from the browser receipt; served
+ * metadata without a valid clock (null, warning-only, non-finite or non-positive)
+ * is unknown and never borrows the fetch time (R3/R6).
+ */
 function getUpdatedAtMs(input: QueryHealthInput): number {
-  return input.meta?.updatedAt === null
-    ? 0
-    : input.meta?.updatedAt != null && input.meta.updatedAt > 0
-      ? input.meta.updatedAt * 1000
-      : input.dataUpdatedAt;
+  if (input.meta == null) return input.dataUpdatedAt;
+  const updatedAt = input.meta.updatedAt;
+  return typeof updatedAt === "number" && Number.isFinite(updatedAt) && updatedAt > 0 ? updatedAt * 1000 : 0;
 }
 
 /**

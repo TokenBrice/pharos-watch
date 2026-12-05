@@ -19,11 +19,13 @@ export async function settleMeasuredExecutionLane(name: string, run: Promise<Cro
   try {
     return await run;
   } catch (error) {
+    // `metadata.reason` names the failure for cron history (R4), not `unspecified-error`.
+    const reason = `${name}-measured-execution-failed`;
     return {
       status: "error",
       itemCount: 0,
-      metadata: JSON.stringify({ lane: name, error: toErrorMessage(error).slice(0, 500) }),
-      productivity: { productive: false, reason: `${name}-measured-execution-failed` },
+      metadata: JSON.stringify({ reason, lane: name, error: toErrorMessage(error).slice(0, 500) }),
+      productivity: { productive: false, reason },
     };
   }
 }

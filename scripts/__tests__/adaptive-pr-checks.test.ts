@@ -538,6 +538,19 @@ describe("adaptive PR checks", () => {
     expect(prStaticLeafArgs({ name: "lint:typed:changed" }, { base: "B", head: "H" })).toEqual(["--base=B", "--head=H"]);
   });
 
+  it("selects full lint and owner-triggered config, freeze and scenario guards", () => {
+    expect(staticNames(["scripts/lib/eslint-architecture-rules.mjs"])).toContain("lint");
+    for (const [check, file] of [
+      ["check:worker-config", ".github/workflows/production-canaries.yml"],
+      ["check:frozen-invariants", "shared/data/stablecoins/coins/usdt-tether.json"],
+      ["check:frozen-invariants", "shared/lib/blacklist-contract-specs.ts"],
+      ["check:frozen-invariants", "src/lib/compare-pairs.ts"],
+      ["check:cron-connections", "src/components/depeg/depeg-control-board.tsx"],
+      ["check:failure-scenarios", "data/failure-scenarios.json"],
+    ]) expect(staticNames([file]), file).toContain(check);
+    expect(staticNames(["shared/lib/stablecoins/__tests__/registry.test.ts"])).not.toContain("check:frozen-invariants");
+  });
+
   it("selects sql-safety, cron-connections, and lint for script/baseline triggers", () => {
     const g = { group: "guards" } as const, s = "check:sql-safety", c = "check:cron-connections";
     expect(staticNames(["scripts/maintenance/worker-incident-bundle.mjs"], g)).toEqual(expect.arrayContaining([s, c]));

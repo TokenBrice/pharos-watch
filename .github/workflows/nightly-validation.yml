@@ -51,9 +51,23 @@ jobs:
       - run: npm run typecheck:tests
         id: typecheck-tests
         if: ${{ !cancelled() && steps.workspace.outcome == 'success' }}
+      - name: Resolve the static-guard ratchet base
+        # A schedule has no PR base, so the static-guard baseline ratchet compares
+        # main against its first parent. Full history (fetch-depth: 0) makes
+        # HEAD~1 resolvable; a root commit leaves it empty and skips the ratchet.
+        id: ratchet-base
+        if: ${{ !cancelled() && steps.workspace.outcome == 'success' }}
+        run: |
+          base="$(git rev-parse --verify --quiet 'HEAD~1^{commit}' || true)"
+          if [[ -z "$base" ]]; then
+            echo "::warning::HEAD~1 is unavailable; the static-guard baseline ratchet is skipped."
+          fi
+          echo "sha=$base" >> "$GITHUB_OUTPUT"
       - run: npm run check:structural
         id: structural
         if: ${{ !cancelled() && steps.workspace.outcome == 'success' }}
+        env:
+          PR_BASE_SHA: ${{ steps.ratchet-base.outputs.sha }}
       - run: npm run check:unused-code
         id: unused-code
         if: ${{ !cancelled() && steps.workspace.outcome == 'success' }}
@@ -63,8 +77,15 @@ jobs:
       - run: npm run check:cron-connections
         id: cron-connections
         if: ${{ !cancelled() && steps.workspace.outcome == 'success' }}
+        env:
+          PR_BASE_SHA: ${{ steps.ratchet-base.outputs.sha }}
       - run: npm run check:sql-safety
         id: sql-safety
+        if: ${{ !cancelled() && steps.workspace.outcome == 'success' }}
+        env:
+          PR_BASE_SHA: ${{ steps.ratchet-base.outputs.sha }}
+      - run: npm run check:worker-config
+        id: worker-config
         if: ${{ !cancelled() && steps.workspace.outcome == 'success' }}
       - name: Check test corpus budget (H2)
         # The PR gate runs H2/H3 against a frozen base; a schedule has none, so
@@ -86,6 +107,7 @@ jobs:
           SENSITIVE_COPY_OUTCOME: ${{ steps.sensitive-page-copy.outcome }}
           CRON_CONNECTIONS_OUTCOME: ${{ steps.cron-connections.outcome }}
           SQL_SAFETY_OUTCOME: ${{ steps.sql-safety.outcome }}
+          WORKER_CONFIG_OUTCOME: ${{ steps.worker-config.outcome }}
           TEST_CORPUS_BUDGET_OUTCOME: ${{ steps.test-corpus-budget.outcome }}
         run: |
           failed=()
@@ -100,6 +122,7 @@ jobs:
             "check:sensitive-page-copy:$SENSITIVE_COPY_OUTCOME" \
             "check:cron-connections:$CRON_CONNECTIONS_OUTCOME" \
             "check:sql-safety:$SQL_SAFETY_OUTCOME" \
+            "check:worker-config:$WORKER_CONFIG_OUTCOME" \
             "check:test-corpus-budget -- --metrics-only:$TEST_CORPUS_BUDGET_OUTCOME"; do
             outcome="${leaf##*:}"
             command="${leaf%:*}"

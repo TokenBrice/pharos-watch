@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { evaluateCadenceFreshnessAuthority, evaluateCronScheduleSync, parseWranglerCronTriggers, scanFreshnessClockSource } from "../ci/check-cron-schedule-sync";
+import { DEFAULT_FRESHNESS_HYGIENE_ROOTS, evaluateCadenceFreshnessAuthority, evaluateCronScheduleSync, parseWranglerCronTriggers, scanFreshnessClockSource } from "../ci/check-cron-schedule-sync";
 import { compareBaselineRatchet } from "../lib/static-guard-baseline.mjs";
 
 import { replaceWranglerCronTriggers, syncWranglerCronTriggers } from "../maintenance/generate-wrangler-cron-triggers";
@@ -188,6 +188,8 @@ describe("check-cron-schedule-sync", () => {
     ["unknownRuntimeJobs", { cronJobDefinitions: [] }, "job-a"],
     ["missingBudgetJobs", { cronConnectionBudgetEntries: [{ job: "job-a" }, { job: "missing" }] }, "missing"],
     ["unknownBudgetJobs", { cronConnectionBudgetEntries: [] }, "job-a"],
+    ["missingWranglerSchedules", { wranglerCronTriggers: { public: [], heavy: [] } }, "1 * * * *"],
+    ["extraWranglerSchedules", { wranglerCronTriggers: { public: ["1 * * * *", "9 * * * *"], heavy: [] } }, "9 * * * *"],
   ] as const)("fails independently for %s", (field, mutation, offender) => {
     const valid = {
       cronSchedules: { slotA: "1 * * * *" },
@@ -204,23 +206,24 @@ describe("check-cron-schedule-sync", () => {
     for (const other of [
       "duplicateSlotPlanSchedules", "duplicateWranglerSchedules", "missingPlanKeys",
       "extraPlanKeys", "missingRuntimeJobs", "unknownRuntimeJobs", "missingBudgetJobs",
-      "unknownBudgetJobs",
+      "unknownBudgetJobs", "missingWranglerSchedules", "extraWranglerSchedules",
       "onlyInSlotPlanSchedules", "missingSlotPlanSchedules",
     ] as const) {
       if (other !== field) expect(report[other]).toEqual([]);
     }
   });
 
-  it("rejects wrong-owner triggers", () => {
-    const report = evaluateCronScheduleSync({
+  it("rejects wrong-owner and substituted triggers", () => {
+    const input = {
       cronSchedules: { slot: "1 * * * *" },
-      scheduledSlotPlans: { slot: { worker: "public", jobChains: [] } },
+      scheduledSlotPlans: { slot: { worker: "public" as const, jobChains: [] } },
       cronJobDefinitions: [],
       cronConnectionBudgetEntries: [],
       wranglerCronTriggers: { public: [], heavy: ["1 * * * *"] },
-    });
-    expect(report.failed).toBe(true);
-    expect(report.misownedWranglerSchedules).toEqual(["heavy:1 * * * *"]);
+    };
+    expect(evaluateCronScheduleSync(input)).toMatchObject({ failed: true, misownedWranglerSchedules: ["heavy:1 * * * *"] });
+    expect(evaluateCronScheduleSync({ ...input, wranglerCronTriggers: { public: ["9 * * * *"], heavy: [] } }))
+      .toMatchObject({ failed: true, missingWranglerSchedules: ["1 * * * *"], extraWranglerSchedules: ["9 * * * *"] });
   });
 
   it("enforces G2 authority, hygiene, and ratchet", () => {
@@ -229,6 +232,7 @@ describe("check-cron-schedule-sync", () => {
     expect(ev({ extraConsumerBudgets: [{ consumer: "t", producerJob: "sync-stablecoins", maxAgeSec: 300 }] }).violations[0]?.rule).toBe(sub);
     expect(ev({ sourceOverrides: { "worker/src/lib/safety-score-v9/supply-attribution-capture.ts": "export const x = 1;" } }).violations[0]?.rule).toBe(sub);
     expect(scanFreshnessClockSource("worker/src/cron/s.ts", `const a=Math.max(0,nowSec-r.updatedAt),b=Math.max(0,observedAt-prevObservedAt),c=Math.max(0,Date.now()-startedAtMs),e=API_FRESHNESS_MAX_AGE_SEC.stablecoins,f=API_FRESHNESS_MAX_AGE_SEC["mintBurnEvents"];\n// pharos-allow-freshness-clamp: telemetry\nconst d=Math.max(0,nowSec-q.createdAt),g=API_FRESHNESS_MAX_AGE_SEC.mintBurnEvents,i=API_FRESHNESS_MAX_AGE_SEC["mintBurnEvents"],h={"X-Data-Freshness":"stale"};`).map((v) => v.rule)).toEqual([r, "advisory-budget-as-admission", "advisory-budget-as-admission", "hardcoded-stale-header"]);
+    expect(DEFAULT_FRESHNESS_HYGIENE_ROOTS).toContain("src");
     const g = { "g1-fail-open-reads": {}, [k]: { a: { [r]: 1 } }, "g3-sql-d1-safety": {} };
     expect(compareBaselineRatchet({ schemaVersion: 1, guards: g }, { schemaVersion: 1, guards: { ...g, [k]: { a: { [r]: 2 } } } })).toHaveLength(1);
     expect(compareBaselineRatchet({ schemaVersion: 1, guards: g }, { schemaVersion: 1, guards: { ...g, [k]: {} } })).toEqual([]);

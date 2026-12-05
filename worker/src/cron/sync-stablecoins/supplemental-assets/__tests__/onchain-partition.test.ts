@@ -566,7 +566,7 @@ describe("CoinGecko on-chain share partitions", () => {
         }))));
   });
 
-  it("gives four multi-leg candidates their full budget after slow fallback work at the four-read bound", async () => {
+  it("gives four multi-leg candidates their full budget after slow fallback and DL work at the four-read bound", async () => {
     const fixtureChains = ["ethereum", "base", "arbitrum", "optimism"];
     const metas = Array.from({ length: 4 }, (_unused, index) => ({
       ...ftMeta,
@@ -602,23 +602,29 @@ describe("CoinGecko on-chain share partitions", () => {
       }
     });
     const report = vi.fn<(summary: OnchainPartitionSummary) => void>();
+    // Intake's overlapping DL read holds one connection until it settles.
+    const dlLatencyMs = fallbackLatencyMs + 2_000;
+    peakInFlight = ++inFlight;
+    const dlSettled = new Promise<void>((done) => setTimeout(() => { inFlight--; done(); }, dlLatencyMs));
     // Four legs per candidate: serial legs take 16 s per candidate, so the
     // second candidate pair would exceed the 30 s budget; one probe leg then
     // paired legs take 12 s per candidate.
     const pending = fetchFiatCoinGeckoTokens(
       Object.assign({}, ...metas.map((meta) => cgData(100, 1, meta))),
       new AbortController().signal, undefined, undefined, undefined, undefined, undefined, report,
+      undefined, undefined, dlSettled,
     );
-    await vi.advanceTimersByTimeAsync(fallbackLatencyMs - 1);
-    expect(mocks.partitionRead).not.toHaveBeenCalled();
-    await vi.advanceTimersByTimeAsync(1);
+    await vi.advanceTimersByTimeAsync(fallbackLatencyMs);
+    expect(mocks.partitionRead).not.toHaveBeenCalled(); // Fallback done; DL still holds the gate.
+    expect(peakInFlight).toBe(2);
+    await vi.advanceTimersByTimeAsync(dlLatencyMs - fallbackLatencyMs);
     expect(mocks.partitionRead).toHaveBeenCalledTimes(2);
     await vi.advanceTimersByTimeAsync(ONCHAIN_PARTITION_STAGE_BUDGET_MS);
     const assets = await pending;
     expect(report).toHaveBeenLastCalledWith(expect.objectContaining({
       candidates: metas.length, entered: metas.length, deadlineSkipped: 0, unreadable: 0,
     }));
-    expect(peakInFlight).toBe(4); // Two candidate slots, two legs each.
+    expect(peakInFlight).toBe(4); // Two candidate slots, two legs each, never stacked on DL.
     expect(assets.map(({ id }) => id)).toEqual([fallbackMeta.id, ...metas.map(({ id }) => id)]);
     expect(assets[0]).toMatchObject({ circulating: { peggedUSD: 100 }, supplySource: "onchain-total-supply" });
     for (const asset of assets.slice(1)) {

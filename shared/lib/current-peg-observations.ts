@@ -187,10 +187,14 @@ export function deriveCurrentPegObservationMap(options: {
           ? deriveDexDeviationBps(dexRow.dex_price_usd, null, pegRates, meta.commodityOunces, currentDeviationBps, dexRow.deviation_from_primary_bps)
           : null);
       const quoteDifference = dexAdmission && observedAsset ? relativeBps(dexRow.dex_price_usd, observedAsset.price) : null;
-      if (dexBps != null && (!dexAdmission || (dexAdmission.status === "admitted" && quoteDifference))) dexPriceCheck = {
+      const comparableToPrimary = quoteDifference != null || navToken || currentDeviationBps != null;
+      if (dexBps != null && comparableToPrimary && (!dexAdmission || (dexAdmission.status === "admitted" && quoteDifference))) dexPriceCheck = {
         dexPrice: dexRow.dex_price_usd, dexDeviationBps: dexBps,
+        // NAV dexBps is already relative to the primary price; otherwise an
+        // admitted primary deviation is required (R1), never defaulted to par.
         agrees: quoteDifference ? quoteDifference.absRawBps < 50
-          : Math.abs(dexBps - (currentDeviationBps ?? 0)) < 50,
+          : navToken ? Math.abs(dexBps) < 50
+            : Math.abs(dexBps - currentDeviationBps!) < 50,
         sourcePools: dexRow.source_pool_count, sourceTvl: dexRow.source_total_tvl,
         ...(dexRow.observedAtSec != null ? { observedAtSec: dexRow.observedAtSec } : {}),
         ...(dexAdmission ? { referenceAdmission: dexAdmission } : {}),

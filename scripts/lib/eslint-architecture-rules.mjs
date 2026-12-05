@@ -85,23 +85,35 @@ export const architectureBoundaryRules = {
         ExportNamedDeclaration: check,
         ExportAllDeclaration: check,
         ImportExpression: check,
+        // staticImportSpecifier() returns null for every call except require().
+        CallExpression: check,
+        TSImportType: check,
+        TSExternalModuleReference: check,
       };
     },
   },
   "frontend-dynamic-import-boundaries": {
     meta: { type: "problem", schema: [], messages: { worker: "ADR-2: non-Worker code must not import worker/src/**." } },
     create(context) {
+      // Static declarations are covered by no-restricted-imports; this rule owns
+      // the forms that rule cannot see: import(), require(), import("...").T and
+      // `import x = require(...)`.
+      function check(node) {
+        const specifier = staticImportSpecifier(node);
+        if (!specifier) return;
+        const target = specifier.startsWith(".")
+          ? resolve(dirname(context.filename), specifier)
+          : resolve(process.cwd(), specifier);
+        if (isWithinPath(resolve(process.cwd(), "worker/src"), target)) {
+          context.report({ node, messageId: "worker" });
+        }
+      }
+
       return {
-        ImportExpression(node) {
-          const specifier = staticImportSpecifier(node);
-          if (!specifier) return;
-          const target = specifier.startsWith(".")
-            ? resolve(dirname(context.filename), specifier)
-            : resolve(process.cwd(), specifier);
-          if (isWithinPath(resolve(process.cwd(), "worker/src"), target)) {
-            context.report({ node, messageId: "worker" });
-          }
-        },
+        ImportExpression: check,
+        CallExpression: check,
+        TSImportType: check,
+        TSExternalModuleReference: check,
       };
     },
   },
@@ -126,7 +138,7 @@ export const architectureBoundaryRules = {
     },
     create(context) {
       const filename = context.filename;
-      const normalizedFilename = filename.replaceAll("\\\\", "/");
+      const normalizedFilename = filename.replaceAll("\\", "/");
       const workerRoot = resolve(process.cwd(), "worker/src");
       const apiRoot = resolve(workerRoot, "api");
       const cronRoot = resolve(workerRoot, "cron");
@@ -137,6 +149,10 @@ export const architectureBoundaryRules = {
       const libCronNodes = [];
 
       function isTypeOnly(node) {
+        if (node.type === "TSImportType") return true;
+        if (node.type === "TSExternalModuleReference") {
+          return node.parent?.type === "TSImportEqualsDeclaration" && node.parent.importKind === "type";
+        }
         if (node.importKind === "type" || node.exportKind === "type") return true;
         const specifiers = node.specifiers ?? [];
         return specifiers.length > 0
@@ -162,6 +178,9 @@ export const architectureBoundaryRules = {
         ExportNamedDeclaration: check,
         ExportAllDeclaration: check,
         ImportExpression: check,
+        CallExpression: check,
+        TSImportType: check,
+        TSExternalModuleReference: check,
         "Program:exit"(programNode) {
           for (const node of libCronNodes.slice(allowedLibCron)) context.report({ node, messageId: "libCron" });
           if (libCronNodes.length < allowedLibCron) {

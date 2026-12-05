@@ -73,8 +73,10 @@ const nextUtcMonth = (period: string) => new Date(Date.UTC(Number(period.slice(0
 /** "YYYY-MM-DD" of the period's last UTC day. */
 const lastUtcDayOfMonth = (period: string) => new Date(Date.UTC(Number(period.slice(0, 4)), Number(period.slice(5, 7)), 0)).toISOString().slice(0, 10);
 
-const SECONDARY_FX_FETCH_CONCURRENCY = 6;
-const COMMODITY_MEDIAN_FETCH_CONCURRENCY = 6;
+// Cloudflare caps six requests awaiting headers per invocation; keep headroom
+// for the caller's D1/cache and sidecar work instead of sitting at the ceiling.
+export const SECONDARY_FX_FETCH_CONCURRENCY = 4;
+export const COMMODITY_MEDIAN_FETCH_CONCURRENCY = 4;
 const SECONDARY_FX_PUBLICATION_GRACE_SEC = 7 * DAY_SECONDS;
 export const HISTORICAL_INTRADAY_PAIRING_SEC = 2 * HOUR_SECONDS;
 

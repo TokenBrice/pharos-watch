@@ -18,8 +18,13 @@ export const WORKER_MEMORY_TELEMETRY_POLICY = {
   cpuMatchToleranceUsExclusive: 2,
   telemetryRowLimit: 2000, logsRetentionSec: 7 * 86400,
 } as const;
-/** Cloudflare's Cron CPU-class ceilings; the configured Worker cpu_ms can only lower them. */
-const PLATFORM_CPU_CLASS_LIMIT_US = { "sub-hourly": 30_000_000, "hourly-or-longer": 900_000_000 } as const;
+/**
+ * Cloudflare's Workers Paid Cron CPU-class ceilings (5 min below a one-hour
+ * interval, 15 min hourly-or-longer); the configured Worker cpu_ms can only
+ * lower them. The 30 s platform default applies only when cpu_ms is unset,
+ * and both Wrangler configs set it explicitly.
+ */
+const PLATFORM_CPU_CLASS_LIMIT_US = { "sub-hourly": 300_000_000, "hourly-or-longer": 900_000_000 } as const;
 const WORKER_CPU_LIMIT_CONFIGS = ["../../worker/wrangler.toml", "../../worker/wrangler.heavy.toml"] as const;
 function readConfiguredCpuLimitUs(): number {
   return Math.min(...WORKER_CPU_LIMIT_CONFIGS.map((path) => {
@@ -36,7 +41,7 @@ const configuredLogSampling = Object.fromEntries(WORKER_CPU_LIMIT_CONFIGS.map((p
 ]));
 /**
  * One authority for resource limits and the headroom threshold. CPU classes are
- * Cloudflare's Cron ceilings (30 s below a one-hour interval, 15 min
+ * Cloudflare's Paid Cron ceilings (5 min below a one-hour interval, 15 min
  * hourly-or-longer; docs/worker-and-api-limits.md#per-job-resource-evidence),
  * bounded by the lower configured `[limits] cpu_ms`; the isolate memory limit
  * is 128 MiB per isolate.

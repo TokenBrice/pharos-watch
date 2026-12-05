@@ -75,6 +75,9 @@ describe("HTTP Warning presentation", () => {
 });
 
 describe("deriveDataHealth", () => {
+  const served = (overrides: Partial<ApiMeta>, dataUpdatedAt = NOW) =>
+    ({ label: "Prices", dataUpdatedAt, staleTime: STALE_TIME, hasData: true, meta: meta(overrides) });
+
   it.each([
     [new ApiFetchError("/api/prices", 503, '{"error":"Data not yet available"}'), false, "unavailable", "Data is not yet available.", undefined],
     [new ApiFetchError("/api/prices", 503, '{"error":"maintenance"}'), false, "error", "Failed to load data.", undefined],
@@ -107,22 +110,9 @@ describe("deriveDataHealth", () => {
   });
 
   it("uses exact fresh, degraded, and stale threshold boundaries", () => {
-    const stateAtAge = (ageMs: number) =>
-      deriveDataHealth(
-        {
-          label: "Prices",
-          dataUpdatedAt: NOW - ageMs,
-          staleTime: STALE_TIME,
-          hasData: true,
-        },
-        NOW,
-      ).state;
-
-    expect(stateAtAge(0)).toBe("fresh");
-    expect(stateAtAge(8 * STALE_TIME)).toBe("fresh");
-    expect(stateAtAge(8 * STALE_TIME + 1)).toBe("degraded");
-    expect(stateAtAge(12 * STALE_TIME)).toBe("degraded");
-    expect(stateAtAge(12 * STALE_TIME + 1)).toBe("stale");
+    const stateAt = (ageMs: number) => deriveDataHealth({ label: "Prices", dataUpdatedAt: NOW - ageMs, staleTime: STALE_TIME, hasData: true }, NOW).state;
+    expect([0, 8 * STALE_TIME, 8 * STALE_TIME + 1, 12 * STALE_TIME, 12 * STALE_TIME + 1].map(stateAt))
+      .toEqual(["fresh", "fresh", "degraded", "degraded", "stale"]);
   });
 
   it.each([[7200, "degraded"], [7200.001, "stale"]] as const)("caps catch-up at 2x the stale budget (age %ss)", (ageSeconds, state) => {
@@ -151,33 +141,11 @@ describe("deriveDataHealth", () => {
   });
 
   it("keeps stale yield publications stale and ages hydrated generations under served budgets", () => {
-    const intervalSec = 3600;
-    const input = {
-      label: "Yield Rankings",
-      dataUpdatedAt: NOW,
-      staleTime: intervalSec * 1000,
-      hasData: true,
-      meta: meta({
-        updatedAt: NOW / 1000 - 2 * intervalSec,
-        freshBudgetSec: 2 * intervalSec,
-        degradedBudgetSec: 4 * intervalSec,
-      }),
-    };
-    expect(deriveDataHealth(input, NOW).state).toBe("fresh");
-    expect(deriveDataHealth(input, NOW + 1).state).toBe("degraded");
-    expect(deriveDataHealth(input, NOW + 2 * intervalSec * 1000).state).toBe("degraded");
-    expect(deriveDataHealth(input, NOW + 2 * intervalSec * 1000 + 1).state).toBe("stale");
-    expect(deriveDataHealth({
-      ...input,
-      meta: meta({
-        updatedAt: NOW / 1000 - 5 * intervalSec,
-        ageSeconds: 5 * intervalSec,
-        freshBudgetSec: 2 * intervalSec,
-        degradedBudgetSec: 4 * intervalSec,
-        status: "stale",
-        warning: '110 - "Response is stale"',
-      }),
-    }, NOW).state).toBe("stale");
+    const H = 3_600_000, budgets = { freshBudgetSec: 7200, degradedBudgetSec: 14_400 };
+    const input = { label: "Yield Rankings", dataUpdatedAt: NOW, staleTime: H, hasData: true, meta: meta({ updatedAt: (NOW - 2 * H) / 1000, ...budgets }) };
+    expect([NOW, NOW + 1, NOW + 2 * H, NOW + 2 * H + 1].map((t) => deriveDataHealth(input, t).state)).toEqual(["fresh", "degraded", "degraded", "stale"]);
+    const stale = meta({ updatedAt: (NOW - 5 * H) / 1000, ageSeconds: 18_000, ...budgets, status: "stale", warning: '110 - "Response is stale"' });
+    expect(deriveDataHealth({ ...input, meta: stale }, NOW).state).toBe("stale");
   });
 
   it.each(["stale", "degraded"] as const)("preserves the server %s floor independently of producer age", (status) => {
@@ -206,249 +174,75 @@ describe("deriveDataHealth", () => {
   });
 
   it("uses server warnings as a degradation floor", () => {
-    const health = deriveDataHealth(
-      {
-        label: "Prices",
-        dataUpdatedAt: NOW - 2 * 60_000,
-        staleTime: STALE_TIME,
-        hasData: true,
-        meta: meta({
-          updatedAt: Math.floor((NOW - 2 * 60_000) / 1000),
-          ageSeconds: 120,
-          warning: '110 - "Response is stale"',
-        }),
-      },
-      NOW,
-    );
-
-    expect(health.state).toBe("degraded");
+    const input = served({ updatedAt: (NOW - 120_000) / 1000, ageSeconds: 120, warning: '110 - "Response is stale"' });
+    expect(deriveDataHealth(input, NOW).state).toBe("degraded");
   });
 
   it("distinguishes age, source, and refresh degradation reasons", () => {
-    const degradedByAge = deriveDataHealth(
-      { label: "Prices", dataUpdatedAt: NOW - 9 * STALE_TIME, staleTime: STALE_TIME, hasData: true },
-      NOW,
-    );
-    const degradedByCacheWarning = deriveDataHealth(
-      {
-        label: "Prices",
-        dataUpdatedAt: NOW,
-        staleTime: STALE_TIME,
-        hasData: true,
-        meta: meta({ warning: '110 - "Response is stale"' }),
-      },
-      NOW,
-    );
-    const degradedBySource = deriveDataHealth(
-      {
-        label: "Prices",
-        dataUpdatedAt: NOW,
-        staleTime: STALE_TIME,
-        hasData: true,
-        meta: meta({ warning: "upstream provider incomplete" }),
-      },
-      NOW,
-    );
-    const degradedByDependency = deriveDataHealth(
-      {
-        label: "Prices",
-        dataUpdatedAt: NOW,
-        staleTime: STALE_TIME,
-        hasData: true,
-        meta: meta({ dependencies: { reportCards: { status: "degraded", ageSeconds: 0 } } }),
-      },
-      NOW,
-    );
-    const degradedByAgeAndDependency = deriveDataHealth(
-      {
-        label: "Prices",
-        dataUpdatedAt: NOW - 9 * STALE_TIME,
-        staleTime: STALE_TIME,
-        hasData: true,
-        meta: meta({
-          updatedAt: Math.floor((NOW - 9 * STALE_TIME) / 1000),
-          dependencies: { reportCards: { status: "degraded", ageSeconds: 0 } },
-        }),
-      },
-      NOW,
-    );
-    const failedRefresh = deriveDataHealth(
-      {
-        label: "Prices",
-        dataUpdatedAt: NOW,
-        staleTime: STALE_TIME,
-        hasData: true,
-        error: new Error("network"),
-      },
-      NOW,
-    );
-
-    expect(degradedByAge.degradationReason).toBe("age");
-    expect(degradedByCacheWarning.degradationReason).toBe("age");
-    expect(degradedBySource.degradationReason).toBe("source");
-    expect(degradedByDependency.degradationReason).toBe("source");
-    expect(degradedByAgeAndDependency.degradationReason).toBe("age");
-    expect(failedRefresh.degradationReason).toBe("refresh");
+    const reason = (input: Parameters<typeof deriveDataHealth>[0]) => deriveDataHealth(input, NOW).degradationReason;
+    const dependency = { reportCards: { status: "degraded" as const, ageSeconds: 0 } };
+    expect([
+      reason({ label: "Prices", dataUpdatedAt: NOW - 9 * STALE_TIME, staleTime: STALE_TIME, hasData: true }),
+      reason(served({ warning: '110 - "Response is stale"' })),
+      reason(served({ warning: "upstream provider incomplete" })),
+      reason(served({ dependencies: dependency })),
+      reason(served({ updatedAt: Math.floor((NOW - 9 * STALE_TIME) / 1000), dependencies: dependency })),
+      reason({ label: "Prices", dataUpdatedAt: NOW, staleTime: STALE_TIME, hasData: true, error: new Error("network") }),
+    ]).toEqual(["age", "age", "source", "source", "age", "refresh"]);
   });
 
   it("classifies producer updatedAt instead of backend status or browser fetch time", () => {
-    const producerUpdatedAtSec = Math.floor((NOW - 5 * 60 * 60_000) / 1000);
-    const health = deriveDataHealth(
-      {
-        label: "Depeg Events",
-        dataUpdatedAt: NOW - 30_000,
-        staleTime: STALE_TIME,
-        hasData: true,
-        meta: meta({ updatedAt: producerUpdatedAtSec, ageSeconds: 18_000 }),
-      },
-      NOW,
-    );
-
-    expect(health.state).toBe("stale");
-    expect(health.ageMs).toBe(NOW - producerUpdatedAtSec * 1000);
-    expect(health.dataUpdatedAt).toBe(producerUpdatedAtSec * 1000);
+    const updatedAtSec = (NOW - 18_000_000) / 1000;
+    expect(deriveDataHealth(served({ updatedAt: updatedAtSec, ageSeconds: 18_000 }, NOW - 30_000), NOW))
+      .toMatchObject({ state: "stale", ageMs: 18_000_000, dataUpdatedAt: updatedAtSec * 1000 });
   });
 
   it("preserves backend stale status as a floor without using it as a second clock", () => {
-    const health = deriveDataHealth(
-      {
-        label: "Prices",
-        dataUpdatedAt: NOW,
-        staleTime: STALE_TIME,
-        hasData: true,
-        meta: meta({ updatedAt: (NOW - 60_000) / 1000, ageSeconds: 13 * 15 * 60, status: "stale" }),
-      },
-      NOW,
-    );
-
-    expect(health.state).toBe("stale");
-    expect(health.ageMs).toBe(60_000);
+    expect(deriveDataHealth(served({ updatedAt: (NOW - 60_000) / 1000, ageSeconds: 11_700, status: "stale" }), NOW))
+      .toMatchObject({ state: "stale", ageMs: 60_000 });
   });
 
   it("reclassifies hydrated data as time passes without a refetch", () => {
-    const updatedAt = NOW - 8 * STALE_TIME;
-    const input = {
-      label: "Prices",
-      dataUpdatedAt: NOW,
-      staleTime: STALE_TIME,
-      hasData: true,
-      meta: meta({ updatedAt: updatedAt / 1000 }),
-    };
-
-    expect(deriveDataHealth(input, NOW).state).toBe("fresh");
-    expect(deriveDataHealth(input, NOW + 1).state).toBe("degraded");
+    const input = served({ updatedAt: (NOW - 8 * STALE_TIME) / 1000 });
+    expect([NOW, NOW + 1].map((t) => deriveDataHealth(input, t).state)).toEqual(["fresh", "degraded"]);
   });
 
   it("clamps slight producer clock skew to zero age", () => {
-    const health = deriveDataHealth(
-      {
-        label: "Chains",
-        dataUpdatedAt: NOW,
-        staleTime: STALE_TIME,
-        hasData: true,
-        meta: meta({ updatedAt: (NOW + 5_000) / 1000 }),
-      },
-      NOW,
-    );
-
-    expect(health.state).toBe("fresh");
-    expect(health.ageMs).toBe(0);
+    expect(deriveDataHealth(served({ updatedAt: (NOW + 5_000) / 1000 }), NOW)).toMatchObject({ state: "fresh", ageMs: 0 });
   });
 
   it("uses a degraded dependency as a floor without overriding stale producer age", () => {
-    const buildHealth = (ageMs: number) =>
-      deriveDataHealth(
-        {
-          label: "Chains",
-          dataUpdatedAt: NOW,
-          staleTime: STALE_TIME,
-          hasData: true,
-          meta: meta({
-            updatedAt: (NOW - ageMs) / 1000,
-            dependencies: { reportCards: { status: "stale", ageSeconds: 0 } },
-          }),
-        },
-        NOW,
-      );
-
-    expect(buildHealth(60_000).state).toBe("degraded");
-    expect(buildHealth(13 * STALE_TIME).state).toBe("stale");
+    const at = (ageMs: number) => deriveDataHealth(served({
+      updatedAt: (NOW - ageMs) / 1000, dependencies: { reportCards: { status: "stale", ageSeconds: 0 } },
+    }), NOW).state;
+    expect([at(60_000), at(13 * STALE_TIME)]).toEqual(["degraded", "stale"]);
   });
 
-  it("preserves warning-only degraded state without inventing an age", () => {
-    const health = deriveDataHealth(
-      {
-        label: "Daily Digest",
-        dataUpdatedAt: 0,
-        staleTime: 24 * 60 * 60_000,
-        hasData: true,
-        meta: { status: "degraded", warning: '110 - "Response is degraded"' } as ApiMeta,
-      },
-      NOW,
-    );
-
-    expect(health).toMatchObject({
-      state: "degraded",
-      dataUpdatedAt: 0,
-      ageMs: null,
-      meta: {
-        status: "degraded",
-        warning: '110 - "Response is degraded"',
-      },
-    });
+  it("never ages served metadata without a valid producer clock from the browser receipt (R3/R6)", () => {
+    const warningOnly = { ...served({}, NOW - 1_000), meta: { status: "degraded", warning: "x" } as ApiMeta };
+    for (const input of [warningOnly, ...[Number.NaN, Infinity, 0].map((updatedAt) => served({ updatedAt }, NOW - 1_000))]) {
+      expect(deriveDataHealth(input, NOW)).toMatchObject({ dataUpdatedAt: 0, ageMs: null, state: input === warningOnly ? "degraded" : "unavailable" });
+      expect(getDataHealthBoundaries(input)).toEqual([]);
+    }
+    expect(deriveDataHealth({ ...warningOnly, meta: undefined }, NOW)).toMatchObject({ state: "fresh", ageMs: 1_000 });
   });
+
+  const retrying = "Using last successful data while refresh retries.";
 
   it("surfaces a refresh failure while preserving backend-fresh cached data", () => {
-    const updatedAtMs = NOW - 2 * 60_000;
-    const health = deriveDataHealth(
-      {
-        label: "Mint/Burn Flows",
-        dataUpdatedAt: updatedAtMs,
-        staleTime: 60 * 60_000,
-        error: new Error("network"),
-        hasData: true,
-        meta: meta({ updatedAt: Math.floor(updatedAtMs / 1000), ageSeconds: 120 }),
-      },
-      NOW,
-    );
-
-    expect(health.state).toBe("degraded");
-    expect(health.message).toBe("Using last successful data while refresh retries.");
-    expect(health.dataUpdatedAt).toBe(Math.floor(updatedAtMs / 1000) * 1000);
+    const input = { ...served({ updatedAt: (NOW - 120_000) / 1000, ageSeconds: 120 }, NOW - 120_000), error: new Error("network") };
+    expect(deriveDataHealth(input, NOW)).toMatchObject({ state: "degraded", message: retrying, dataUpdatedAt: NOW - 120_000 });
   });
 
   it("keeps stale cached data stale when a refresh fails instead of lowering it to degraded", () => {
-    const health = deriveDataHealth(
-      {
-        label: "Prices",
-        dataUpdatedAt: NOW - 13 * STALE_TIME,
-        staleTime: STALE_TIME,
-        error: new Error("network"),
-        hasData: true,
-      },
-      NOW,
-    );
-
-    expect(health.state).toBe("stale");
-    expect(health.degradationReason).toBe("refresh");
-    expect(health.message).toBe("Using last successful data while refresh retries.");
+    const input = { label: "Prices", dataUpdatedAt: NOW - 13 * STALE_TIME, staleTime: STALE_TIME, error: new Error("network"), hasData: true };
+    expect(deriveDataHealth(input, NOW)).toMatchObject({ state: "stale", degradationReason: "refresh", message: retrying });
   });
 
   it("returns error on non-503 error with no data", () => {
-    const health = deriveDataHealth(
-      {
-        label: "Prices",
-        dataUpdatedAt: 0,
-        staleTime: STALE_TIME,
-        error: new ApiFetchError("/api/stablecoins", 500, null),
-        hasData: false,
-      },
-      NOW,
-    );
-
-    expect(health.state).toBe("error");
+    const error = new ApiFetchError("/api/stablecoins", 500, null);
+    expect(deriveDataHealth({ label: "Prices", dataUpdatedAt: 0, staleTime: STALE_TIME, error, hasData: false }, NOW).state).toBe("error");
   });
-
 });
 
 describe("mergeHealthStates", () => {

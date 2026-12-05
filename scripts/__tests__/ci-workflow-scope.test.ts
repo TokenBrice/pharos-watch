@@ -165,9 +165,11 @@ describe("CI workflow scope", () => {
     for (const command of ["lint", "typecheck", "typecheck:worker"]) {
       expect(staticSteps.findIndex((step) => step.run === `npm run ${command}`)).toBeLessThan(save);
     }
-    for (const command of ["lint:typed", "typecheck:tests", "check:structural", "check:unused-code", "check:sensitive-page-copy", "check:cron-connections", "check:sql-safety"]) {
+    for (const command of ["lint:typed", "typecheck:tests", "check:structural", "check:unused-code", "check:sensitive-page-copy", "check:cron-connections", "check:sql-safety", "check:worker-config"]) {
       expect(staticSteps.findIndex((step) => step.run === `npm run ${command}`)).toBeGreaterThan(save);
     }
+    expect(stepById(staticSteps, "ratchet-base")?.run).toContain("HEAD~1^{commit}");
+    for (const id of ["structural", "cron-connections", "sql-safety"]) expect(stepById(staticSteps, id)?.env?.PR_BASE_SHA, id).toContain("ratchet-base");
     expect(staticSteps[save]["continue-on-error"]).toBeUndefined();
     expect(staticSteps[save].if).toContain("!cancelled()");
     for (const command of ["lint", "typecheck", "typecheck:worker"]) {
@@ -180,7 +182,7 @@ describe("CI workflow scope", () => {
     expect(aggregate!.if).toContain("steps.workspace.outcome == 'success'");
     expect(staticSteps.indexOf(aggregate!)).toBeGreaterThan(staticSteps.findIndex((step) => step.run === "npm run check:structural"));
     const outcomeEnv = Object.entries(aggregate!.env ?? {});
-    expect(outcomeEnv).toHaveLength(11);
+    expect(outcomeEnv).toHaveLength(12);
     for (const failedExpression of [undefined, ...outcomeEnv.map(([, expression]) => expression)]) {
       const env: NodeJS.ProcessEnv = { NODE_ENV: "test", PATH: process.env.PATH ?? "" };
       for (const [key, expression] of outcomeEnv) env[key] = expression === failedExpression ? "failure" : "success";

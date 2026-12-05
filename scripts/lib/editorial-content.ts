@@ -22,22 +22,25 @@ export function validateMethodologyVersion(config: MethodologyVersionConfig): vo
   });
   let highestActivatedVersion = windows[0]?.version;
   for (const window of windows.slice(1)) {
-    if (
-      highestActivatedVersion &&
-      compareMethodologyVersions(window.version, highestActivatedVersion) < 0
-    ) {
+    const growth = highestActivatedVersion
+      ? compareMethodologyVersions(window.version, highestActivatedVersion)
+      : 1;
+    if (growth < 0) {
       throw new Error(
         `Methodology activation chronology drift for ${changelogPath}: ` +
           `v${window.version} at ${window.effectiveAt} follows newer v${highestActivatedVersion}. ` +
           "Fix effectiveAt so activated versions never regress.",
       );
     }
-    if (
-      !highestActivatedVersion ||
-      compareMethodologyVersions(window.version, highestActivatedVersion) > 0
-    ) {
-      highestActivatedVersion = window.version;
+    // 5.9 -> 5.90 is the same number: every activation must strictly advance.
+    if (growth === 0) {
+      throw new Error(
+        `Methodology version growth drift for ${changelogPath}: ` +
+          `v${window.version} at ${window.effectiveAt} does not advance past numerically equal v${highestActivatedVersion}. ` +
+          "Bump to a strictly greater version.",
+      );
     }
+    highestActivatedVersion = window.version;
   }
 }
 

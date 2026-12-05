@@ -1,12 +1,24 @@
 {
   "extends": "../tsconfig.base.json",
   "compilerOptions": {
-    "lib": ["ES2021"],
+    "lib": ["ES2022"],
     "types": ["@cloudflare/workers-types", "node"],
     "paths": {
       "@shared/*": ["../shared/*"]
     }
   },
-  "include": ["src/**/*.ts", "src/**/*.tsx", "scripts/**/*.ts"],
-  "exclude": ["node_modules"]
+  "include": [
+    "src/**/*.ts",
+    "src/**/*.tsx",
+    "scripts/**/*.ts",
+    "../shared/lib/**/*.ts",
+    "../shared/lib/**/*.mts",
+    "../shared/contracts/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "../shared/**/__tests__/**",
+    "../shared/**/*.test.ts",
+    "../shared/**/*.spec.ts"
+  ]
 }
