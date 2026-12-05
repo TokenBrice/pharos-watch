@@ -229,6 +229,8 @@ The short historical landing below describes only the retired standalone engine.
 
 ## Historical purpose
 
+Safety Score V9's one-engine rule ([ADR-19](./architecture.md#adr-19)) followed divergent Mint copies; Exit's duplicated tables were a drift risk, not demonstrated drift (`1477934f6` found none). The retired route-family pricing is not added again where `capSemantics` already prices that risk.
+
 The standalone score reviewed privileged durable-supply creation and routing. It began as a display/coverage methodology, fed V8 Decentralization through a 35% penalty-only blend from Safety `8.0`, and retired at Safety `9.1`. The [structured Mint Authority changelog](../shared/data/methodology-changelogs/mint-authority/v1.json) owns its release history; later mint changes belong to the Safety Score changelog (`shared/data/methodology-changelogs/safety-score/`).
 
 ## Inputs

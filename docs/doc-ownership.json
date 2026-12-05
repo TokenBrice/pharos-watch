@@ -151,7 +151,7 @@
           ]
         }
       ],
-      "background": ["docs/listing-policy.md", "docs/about-page.md", "docs/shadow-stablecoins.md", "docs/freezing-stablecoins.md"],
+      "background": [{ "path": "docs/architecture.md", "anchor": "adr-49" }, "docs/listing-policy.md", "docs/about-page.md", "docs/shadow-stablecoins.md", "docs/freezing-stablecoins.md"],
       "alsoRead": ["shared/data/stablecoins/AGENTS.md"],
       "checks": [
         "npx vitest run shared/lib/stablecoins shared/lib/__tests__/stablecoin-id-registry.test.ts shared/lib/__tests__/ai-summary-claims.test.ts",
@@ -233,10 +233,10 @@
         }
       ],
       "background": [
+        { "path": "docs/architecture.md", "anchor": "adr-45" },
         { "path": "docs/architecture.md", "anchor": "adr-8" },
         { "path": "docs/architecture.md", "anchor": "adr-28" },
         { "path": "docs/architecture.md", "anchor": "adr-35" },
-        { "path": "docs/architecture.md", "anchor": "adr-43" },
         "docs/about-page.md",
         {"path": "docs/data-flow-map.md", "anchor": "market-and-supply-flows"},
         {"path": "docs/process/pricing-pipeline-appendix.md", "anchor": "active-price-coverage-health"},
@@ -537,6 +537,7 @@
       ],
       "docs": [{ "path": "docs/api-reference-admin.md", "anchor": "admin-auth-and-idempotency" }],
       "background": [
+        { "path": "docs/architecture.md", "anchor": "adr-48" },
         { "path": "docs/runbooks/one-shot-backfills.md", "anchor": "operator-contract", "runbook": { "label": "One-shot historical backfill contract", "kind": "procedure" } },
         { "path": "docs/runbooks/partner-key-issuance.md", "runbook": { "label": "Partner API key issuance", "kind": "procedure" } }
       ],
@@ -713,6 +714,9 @@
         { "sources": ["worker/src/telegram/admin/**"], "required": [{ "path": "docs/api-reference-admin.md", "anchor": "post-apiadmin-telegram-broadcast" }] }
       ],
       "background": [
+        { "path": "docs/architecture.md", "anchor": "adr-4" },
+        { "path": "docs/architecture.md", "anchor": "adr-48" },
+        { "path": "docs/architecture.md", "anchor": "adr-51" },
         "docs/security-governance.md",
         { "path": "docs/operator-origin-access.md", "anchor": "repo-side-changes" },
         { "path": "docs/architecture.md", "anchor": "adr-7" },
@@ -788,15 +792,14 @@
         }
       ],
       "background": [
+        { "path": "docs/architecture.md", "anchor": "adr-4" },
+        { "path": "docs/architecture.md", "anchor": "adr-49" },
+        { "path": "docs/architecture.md", "anchor": "adr-50" },
         { "path": "docs/architecture.md", "anchor": "adr-7" },
         { "path": "docs/architecture.md", "anchor": "adr-10" },
-        { "path": "docs/architecture.md", "anchor": "adr-20" },
-        { "path": "docs/architecture.md", "anchor": "adr-24" },
-        { "path": "docs/architecture.md", "anchor": "adr-25" },
         { "path": "docs/architecture.md", "anchor": "adr-26" },
         { "path": "docs/architecture.md", "anchor": "adr-38" },
-        { "path": "docs/architecture.md", "anchor": "adr-39" },
-        { "path": "docs/architecture.md", "anchor": "adr-41" },
+        { "path": "docs/architecture.md", "anchor": "adr-45" },
         "docs/process/adr-20-25-cron-incident-evidence.md",
         {"path": "docs/worker-and-api-limits.md", "anchor": "connection-budget-operating-assumption"},
         {"path": "docs/data-flow-map.md", "anchor": "risk-and-reserve-flows"},
@@ -997,6 +1000,7 @@
         "docs/process/d1-migrations.md"
       ],
       "background": [
+        { "path": "docs/architecture.md", "anchor": "adr-50" },
         { "path": "docs/architecture.md", "anchor": "adr-6" },
         {"path": "worker/migrations/MANIFEST.md", "anchor": "individual-migrations-current-active-files"},
         "docs/process/d1-baseline-squash-plan.md",
@@ -1029,9 +1033,13 @@
         "shared/lib/methodology-versions/**",
         "shared/lib/report-card*.ts",
         "shared/lib/peg-score.ts",
+        "shared/lib/peg-rates.ts",
         "shared/lib/reference-market-hours.ts",
         "shared/lib/reference-admission.ts",
         "shared/types/reference-admission.ts",
+        "worker/src/lib/fx-admission-coverage.ts",
+        "worker/src/lib/fx-observations.ts",
+        "worker/src/lib/fx-rate-state.ts",
         "shared/lib/dews-config.ts",
         "shared/lib/liquidity-score-weights.ts",
         "shared/lib/depeg-resolver/**",
@@ -1071,7 +1079,7 @@
       "docs": [{ "path": "docs/methodology-page.md", "anchor": "methodology-editing-entry" }, { "path": "docs/report-cards.md", "anchor": "methodology-identity" }],
       "reading": [
         {
-          "sources": ["shared/lib/reference-market-hours.ts", "shared/lib/reference-admission.ts", "shared/types/reference-admission.ts"],
+          "sources": ["shared/lib/peg-rates.ts", "shared/lib/reference-market-hours.ts", "shared/lib/reference-admission.ts", "shared/types/reference-admission.ts", "worker/src/lib/fx-admission-coverage.ts", "worker/src/lib/fx-observations.ts", "worker/src/lib/fx-rate-state.ts"],
           "local": [
             { "path": "docs/architecture.md", "anchor": "adr-45" },
             { "path": "docs/depeg-detection.md", "anchor": "reference-admission-and-calibration" }
@@ -1111,6 +1119,7 @@
       ],
       "background": [
         { "path": "docs/architecture.md", "anchor": "adr-3" },
+        { "path": "docs/architecture.md", "anchor": "adr-45" },
         {"path": "docs/depeg-detection.md", "anchor": "thresholds--constants"},
         {"path": "docs/dews.md", "anchor": "score-formula"},
         {"path": "docs/dews.md", "anchor": "threat-bands"},
@@ -1317,6 +1326,7 @@
         }
       ],
       "background": [
+        { "path": "docs/architecture.md", "anchor": "adr-36" },
         {"path": "docs/digest-pipeline.md", "anchor": "generation-implementation-appendix"},
         { "path": "docs/architecture.md", "anchor": "adr-19" },
         { "path": "docs/architecture.md", "anchor": "adr-26" },
@@ -1467,8 +1477,8 @@
         }
       ],
       "background": [
+        { "path": "docs/architecture.md", "anchor": "adr-45" },
         { "path": "docs/status-dashboard.md", "anchor": "cron-metadata-persistence-budget" },
-        { "path": "docs/architecture.md", "anchor": "adr-9" },
         { "path": "docs/architecture.md", "anchor": "adr-28" },
         { "path": "docs/architecture.md", "anchor": "adr-29" },
         { "path": "docs/architecture.md", "anchor": "adr-30" },
@@ -1476,7 +1486,6 @@
         { "path": "docs/architecture.md", "anchor": "adr-32" },
         { "path": "docs/architecture.md", "anchor": "adr-33" },
         { "path": "docs/architecture.md", "anchor": "adr-34" },
-        { "path": "docs/architecture.md", "anchor": "adr-43" },
         { "path": "docs/runbooks/blacklist-sync.md", "anchor": "first-checks", "runbook": { "label": "Blacklist gap checks", "kind": "symptom" } },
         { "path": "docs/runbooks/blacklist-sync.md", "anchor": "symptom" },
         { "path": "docs/runbooks/blacklist-sync.md", "anchor": "remediation" },
@@ -1604,7 +1613,7 @@
           ]
         }
       ],
-      "background": [{ "path": "docs/testing.md", "anchor": "ci-pipeline" }, { "path": "docs/testing.md", "anchor": "critical-coverage-gate" }, { "path": "docs/deployment-process.md", "anchor": "ci-deploy-sequence" }, { "path": "docs/scripts.md", "anchor": "pr-and-release-gates" }, {"path": "docs/architecture.md", "anchor": "file-tree-guide"}, "docs/process/feature-flags.md", "docs/process/boundary-waivers.md", { "path": "docs/runbooks/workflow-incidents.md", "runbook": { "label": "Workflow failure triage", "kind": "symptom" } }],
+      "background": [{ "path": "docs/architecture.md", "anchor": "adr-4" }, { "path": "docs/architecture.md", "anchor": "adr-6" }, { "path": "docs/architecture.md", "anchor": "adr-48" }, { "path": "docs/architecture.md", "anchor": "adr-51" }, { "path": "docs/testing.md", "anchor": "ci-pipeline" }, { "path": "docs/testing.md", "anchor": "critical-coverage-gate" }, { "path": "docs/deployment-process.md", "anchor": "ci-deploy-sequence" }, { "path": "docs/scripts.md", "anchor": "pr-and-release-gates" }, {"path": "docs/architecture.md", "anchor": "file-tree-guide"}, "docs/process/feature-flags.md", "docs/process/boundary-waivers.md", { "path": "docs/runbooks/workflow-incidents.md", "runbook": { "label": "Workflow failure triage", "kind": "symptom" } }],
       "checks": ["npx vitest run scripts/__tests__"],
       "rules": [
         "Keep deploy-surface classification aligned with GitHub deploy behavior.",
@@ -1790,7 +1799,7 @@
         "docs/design-language.md"
       ],
       "docs": [{ "path": "docs/depeg-page.md", "anchor": "route-shape" }],
-      "background": [{ "path": "docs/design-language.md", "anchor": "context" }],
+      "background": [{ "path": "docs/architecture.md", "anchor": "adr-45" }, { "path": "docs/design-language.md", "anchor": "context" }],
       "alsoRead": ["src/app/AGENTS.md"],
       "rules": [
         "The hero block is the sole owner of the route's headline figures; no module below it restates the active count, worst live move, at-peg split, or tracked DEWS alert count.",
@@ -1918,6 +1927,8 @@
         }
       ],
       "background": [
+        { "path": "docs/architecture.md", "anchor": "adr-50" },
+        { "path": "docs/architecture.md", "anchor": "adr-51" },
         {"path": "docs/design-language.md", "anchor": "context"},
         {"path": "docs/architecture.md", "anchor": "adr-42"},
         {"path": "docs/alt-pegs-page.md", "anchor": "data-contract"},
@@ -2033,7 +2044,10 @@
         }
       ],
       "background": [
-        { "path": "docs/architecture.md", "anchor": "adr-40" },
+        { "path": "docs/architecture.md", "anchor": "adr-4" },
+        { "path": "docs/architecture.md", "anchor": "adr-6" },
+        { "path": "docs/architecture.md", "anchor": "adr-48" },
+        { "path": "docs/architecture.md", "anchor": "adr-50" },
         { "path": "docs/worker-infrastructure.md", "anchor": "runtime-feature-contracts" },
         {"path": "docs/worker-and-api-limits.md", "anchor": "connection-budget-operating-assumption"},
         {"path": "docs/process/worker-infrastructure-appendix.md", "anchor": "binding-inventory"},
@@ -2080,10 +2094,11 @@
         }
       ],
       "background": [
+        { "path": "docs/architecture.md", "anchor": "adr-48" },
+        { "path": "docs/architecture.md", "anchor": "adr-49" },
         { "path": "docs/architecture.md", "anchor": "adr-1" },
         { "path": "docs/architecture.md", "anchor": "adr-2" },
         { "path": "docs/architecture.md", "anchor": "adr-32" },
-        { "path": "docs/architecture.md", "anchor": "adr-40" },
         "docs/process/architecture-appendix.md",
         { "path": "docs/data-flow-map.md", "anchor": "publication-and-consumer-flows" }
       ],

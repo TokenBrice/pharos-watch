@@ -153,7 +153,7 @@ describe("runtime reachability policies", () => {
     });
   });
 
-  it("pins the ADR-24 full V9 snapshot boundary on the Telegram lane", () => {
+  it("pins the ADR-37 full V9 snapshot boundary on the Telegram lane", () => {
     const telegramPolicy = policy("mint-burn");
     expect(telegramPolicy.entrypoints).toMatchObject({
       kind: "paths",
@@ -166,7 +166,7 @@ describe("runtime reachability policies", () => {
         "worker/src/lib/report-cards-v9-cache.ts",
       ]),
     });
-    expect(telegramPolicy.remediation).toContain("ADR-24");
+    expect(telegramPolicy.remediation).toContain("ADR-37");
   });
 
   it.each([

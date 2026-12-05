@@ -8,6 +8,7 @@ import { GENERATED_ARTIFACT_REGISTRY } from "../lib/automation-registry.mjs";
 import { reportViolations } from "../lib/report-violations.mts";
 import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 import { collectMarkdownReferences, requiresDocNavigation } from "../lib/doc-markdown.mts";
+import { ADR_ACTIVE_STATUS_PREFIXES, ADR_METADATA_KEYS, matchesAdrStatusPrefix, parseArchitectureAdrDocument } from "../lib/architecture-adrs.mts";
 import { PUBLIC_DOC_BY_SLUG, preparePublicDocMarkdown } from "../../shared/lib/public-docs.ts";
 
 const USAGE = `Usage: node --import tsx scripts/ci/check-verified-doc-links.ts [--skills-only]
@@ -180,17 +181,17 @@ function resolveDocTarget(sourceFile: string, target: string, repoRoot: string):
 }
 
 export function collectAdrNavigationViolations(content: string): string[] {
-  const headings: string[] = [];
+  const { adrs, malformedHeadings, quickNavLines } = parseArchitectureAdrDocument(content);
+  const headings = adrs.map((adr) => String(adr.id));
   const navigation: string[] = [];
-  for (const line of splitLines(content)) {
-    const heading = /^#### ADR-(\d+)\s*$/.exec(line);
-    if (heading) headings.push(heading[1]);
-    if (line.startsWith("Read an individual decision rather than the entire record collection:")) {
-      for (const entry of line.matchAll(/\(#adr-(\d+)\)/g)) navigation.push(entry[1]);
-    }
+  for (const { text } of quickNavLines) {
+    for (const entry of text.matchAll(/\(#adr-(\d+)\)/g)) navigation.push(entry[1]);
   }
 
   const violations: string[] = [];
+  for (const { line, text } of malformedHeadings) {
+    violations.push(`docs/architecture.md:${line}: malformed ADR heading "${text}" (must be "#### ADR-N")`);
+  }
   const headingIds = new Set(headings);
   const navigationIds = new Set(navigation);
   for (const id of headingIds) {
@@ -203,6 +204,9 @@ export function collectAdrNavigationViolations(content: string): string[] {
       violations.push(`docs/architecture.md: ADR-${id} quick-nav entry has no heading`);
     }
   }
+  for (const id of new Set([...headings, ...navigation])) {
+    if (Number(id) >= 11 && Number(id) <= 18) violations.push(`docs/architecture.md: ADR-${id} is a reserved never-used ID`);
+  }
   for (const [label, ids] of [["heading", headings], ["quick-nav entry", navigation]] as const) {
     const seen = new Set<string>();
     const duplicates = new Set<string>();
@@ -212,6 +216,128 @@ export function collectAdrNavigationViolations(content: string): string[] {
     }
     for (const id of duplicates) {
       violations.push(`docs/architecture.md: duplicate ADR-${id} ${label}`);
+    }
+  }
+  return violations;
+}
+
+export interface AdrReferenceCatalog {
+  npmScripts: ReadonlySet<string>;
+  eslintRules: ReadonlySet<string>;
+  exists(path: string): boolean;
+}
+
+function loadAdrReferenceCatalog(repoRoot: string): AdrReferenceCatalog {
+  const eslint = readFileSync(resolve(repoRoot, "eslint.config.mjs"), "utf8");
+  return {
+    npmScripts: loadSkillReferenceCatalog(repoRoot).npmScripts,
+    eslintRules: new Set([...eslint.matchAll(/["'](pharos\/[\w-]+)["']/g)].map((match) => match[1])),
+    exists: (path) => {
+      const full = resolve(repoRoot, path);
+      return existsSync(full) && statSync(full).isFile();
+    },
+  };
+}
+
+/** true: verified; string: violation; null: not a checkable reference. */
+function verifyEnforcementToken(token: string, catalog: AdrReferenceCatalog): true | string | null {
+  const trimmed = token.trim();
+  if (trimmed.startsWith("npm run ")) {
+    const parts = trimmed.split(/\s+/);
+    const script = parts[2] ?? "";
+    const rest = parts.slice(3);
+    const validArgs = rest.length === 0 || (rest[0] === "--" && rest.slice(1).every((arg) => !/[&|;]/.test(arg)));
+    if (parts[0] !== "npm" || parts[1] !== "run" || !/^[\w:.-]+$/.test(script) || !validArgs) return `invalid npm run command "${trimmed}"`;
+    return catalog.npmScripts.has(script) || `npm script ${script} does not exist`;
+  }
+  if (/^[a-z][\w-]*:[\w:.-]+$/.test(trimmed)) return catalog.npmScripts.has(trimmed) || `npm script ${trimmed} does not exist`;
+  if (trimmed.startsWith("pharos/")) return catalog.eslintRules.has(trimmed) || `ESLint rule ${trimmed} is not configured`;
+  const path = normalizeCandidate(trimmed);
+  return path === null ? null : catalog.exists(path) || `${path} does not exist`;
+}
+
+const RECIPROCAL_RELATIONS: Readonly<Record<string, string>> = {
+  supersedes: "superseded by", "superseded by": "supersedes",
+  consolidates: "consolidated into", "consolidated into": "consolidates",
+  falsifies: "falsified by", "falsified by": "falsifies",
+  narrows: "narrowed by", "narrowed by": "narrows",
+};
+const hasRelativeMarkdownLink = (markdown: string) =>
+  collectMarkdownReferences(markdown).links.some((target) => target.length > 0 && !isExternalTarget(target) && !target.startsWith("//"));
+const RECIPROCAL_VERB_RE = /\b(?:supersedes|superseded by|consolidates|consolidated into|falsifies|falsified by|narrows|narrowed by)\b/i;
+
+/** Charter metadata grammar: docs/process/agent-artifacts.md#architectural-decisions. */
+export function collectAdrMetadataViolations(content: string, catalog: AdrReferenceCatalog): string[] {
+  const violations: string[] = [];
+  const { adrs } = parseArchitectureAdrDocument(content);
+  const ids = new Set(adrs.map((adr) => adr.id));
+  const edges = new Set<string>();
+  for (const adr of adrs) {
+    const report = (message: string) => violations.push(`docs/architecture.md:${adr.line}: ADR-${adr.id} ${message}`);
+    if (adr.metadata === null) report("needs a metadata line immediately after its heading");
+    const late = adr.body.find((entry) => !entry.fenced && /^\*\*(?:Status|Relations|Enforcement|Evidence|Acceptance|Approval):\*\*/.test(entry.text));
+    if (late) report(`has a late metadata line ${late.line}`);
+    const seen = new Set<string>();
+    for (const { key, value } of adr.segments) {
+      if (key === "Acceptance" || key === "Approval") report(`uses retired ${key}: metadata`);
+      else if (!(ADR_METADATA_KEYS as readonly string[]).includes(key)) report(`has unknown metadata segment "${key || value}"`);
+      if (/\*\*[A-Za-z]+:\*\*/.test(value)) report(`${key || "metadata"}: has an unsplit metadata segment (separate with " · ")`);
+      if (seen.has(key)) report(`repeats ${key}:`);
+      seen.add(key);
+      if (!value) report(`has an empty ${key}:`);
+      if ((key === "Status" || key === "Relations") && value.includes(`](#adr-${adr.id})`)) report(`links itself in ${key}:`);
+    }
+    const value = (key: string) => adr.segments.find((segment) => segment.key === key)?.value;
+    const status = adr.status;
+    if (status !== undefined && !adr.tombstone && !ADR_ACTIVE_STATUS_PREFIXES.some((prefix) => matchesAdrStatusPrefix(status, prefix))) {
+      report(`has unknown Status "${status}"`);
+    }
+    const plainBody = adr.body.filter((entry) => !entry.fenced);
+    if (adr.tombstone) {
+      if (status !== undefined && (status.startsWith("Consolidated into ") || status.startsWith("Demoted to ")) && !hasRelativeMarkdownLink(status)) {
+        report("Status: tombstone target needs a relative Markdown link");
+      }
+      const text = plainBody.map((entry) => entry.text).join("\n");
+      if (!hasRelativeMarkdownLink(text)) report("tombstone needs a relative Markdown link");
+      const words = text.replace(/\]\([^)]*\)/g, "]").split(/\s+/).filter((word) => /[\p{L}\p{N}]/u.test(word)).length;
+      if (words > 40) report(`tombstone has ${words} words (max 40)`);
+    } else {
+      if (!plainBody.some((entry) => /^ {0,3}- \S/.test(entry.text))) report("needs a decision bullet");
+      const enforcement = value("Enforcement") ?? "";
+      let verified = 0;
+      for (const [, token = ""] of enforcement.matchAll(/`([^`]+)`/g)) {
+        const result = verifyEnforcementToken(token, catalog);
+        if (result === true) verified += 1;
+        else if (result) report(`Enforcement: ${result}`);
+      }
+      if (verified === 0) report("needs an Enforcement: naming a verified npm script, pharos/* rule or repo path");
+    }
+    const relations = value("Relations");
+    const clauses = (relations ?? "").split(";").map((entry) => entry.trim()).filter(Boolean);
+    if (relations && clauses.length === 0) report("Relations: has no clauses");
+    for (const clause of clauses) {
+      if (/\)\s*[–—-]\s*\[|ADR-\d+\s*[–—]\s*\d/.test(clause)) report(`Relations: "${clause}" uses an ADR range`);
+      const verb = clause.split("[", 1)[0]!.trim();
+      const links = [...clause.matchAll(/\[([^\]]*)\]\(([^)]*)\)/g)];
+      if (links.length === 0) report(`Relations: "${clause}" names no ADR link`);
+      else if (!verb) report(`Relations: "${clause}" needs a leading relation verb`);
+      const firstLinkEnd = links[0] ? (links[0].index ?? 0) + links[0][0].length : clause.length;
+      const trailing = clause.slice(firstLinkEnd).replace(/\[[^\]]*\]\([^)]*\)|\([^)]*\)/g, " ");
+      if (RECIPROCAL_VERB_RE.test(trailing)) report(`Relations: "${clause}" mixes multiple verbs (separate clauses with ";")`);
+      const normVerb = verb.toLowerCase();
+      for (const [, label, target = ""] of links) {
+        const id = /^#adr-(\d+)$/.exec(target)?.[1];
+        if (!id || label !== `ADR-${id}`) report(`Relations: [${label}](${target}) must be [ADR-N](#adr-n)`);
+        else if (!ids.has(Number(id))) report(`Relations: ADR-${id} has no heading`);
+        else if (RECIPROCAL_RELATIONS[normVerb]) edges.add(`${adr.id}|${normVerb}|${id}`);
+      }
+    }
+  }
+  for (const edge of edges) {
+    const [from, verb = "", to] = edge.split("|");
+    const reciprocal = RECIPROCAL_RELATIONS[verb];
+    if (!edges.has(`${to}|${reciprocal}|${from}`)) {
+      violations.push(`docs/architecture.md: ADR-${from} "${verb}" ADR-${to} lacks the reciprocal "${reciprocal}" ADR-${from}`);
     }
   }
   return violations;
@@ -228,6 +354,7 @@ export function collectNavigationBlockViolations(
     const lines = splitLines(content);
     if (relative(repoRoot, filePath).replaceAll("\\", "/") === "docs/architecture.md") {
       violations.push(...collectAdrNavigationViolations(content));
+      violations.push(...collectAdrMetadataViolations(content, loadAdrReferenceCatalog(repoRoot)));
     }
     if (!requiresDocNavigation(content)) continue;
 
