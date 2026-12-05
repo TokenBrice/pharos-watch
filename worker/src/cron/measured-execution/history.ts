@@ -89,14 +89,22 @@ export function summarizeDexMeasuredExecutionHistory(input: {
   cycles: readonly DexMeasuredExecutionHistoryCycle[];
   nowSec: number;
   freshnessMaxSec: number;
+  minTargetCapturedAtSec?: number;
 }): DexMeasuredExecutionObservationHistory | null {
   const windowStart = input.nowSec - input.freshnessMaxSec;
+  const inSession = (cycle: DexMeasuredExecutionHistoryCycle): boolean => {
+    if (input.minTargetCapturedAtSec == null) return true;
+    // Integrity barriers have no parsed targetCapturedAt; keep them when published in-session.
+    if (cycle.targetCapturedAt != null) return cycle.targetCapturedAt >= input.minTargetCapturedAtSec;
+    return cycle.publishedAt >= input.minTargetCapturedAtSec;
+  };
   const sortedCycles = [...input.cycles]
     .filter(
       (cycle) =>
         Number.isInteger(cycle.publishedAt) &&
         cycle.publishedAt >= windowStart &&
-        cycle.publishedAt <= input.nowSec,
+        cycle.publishedAt <= input.nowSec &&
+        inSession(cycle),
     )
     .sort(
       (left, right) =>
@@ -120,6 +128,10 @@ export function summarizeDexMeasuredExecutionHistory(input: {
     Number.isFinite(cycle.profile.quotedAt) &&
     cycle.profile.quotedAt <= input.nowSec + 60 &&
     input.nowSec - cycle.profile.quotedAt <= getDexMeasuredExecutionFreshnessMaxSec() &&
+    // Only the target capture bounds the session: a post-close target quoted at a
+    // lagging pre-close block must stay visible so valuation admission rejects it.
+    (input.minTargetCapturedAtSec == null ||
+      (cycle.targetCapturedAt != null && cycle.targetCapturedAt >= input.minTargetCapturedAtSec)) &&
     hasCurveFiatMarketValuation(cycle.profile, cycle.targetCapturedAt ?? cycle.profile.quotedAt, cycle.profile.quotedAt);
   const successful = activeCycles.filter(isEligibleSuccess);
   if (successful.length === 0) return null;

@@ -236,11 +236,12 @@ describe("P4 route observation persistence envelope", () => {
       poolReasons: new Map([[poolKey, DEX_MEASURED_CLOSURE_VALUATION_UNAVAILABLE]]) };
     const closedAt = Date.parse(closed) / 1000;
     const reopenedAt = Date.parse(reopened) / 1000;
-    const hold = (raw: string, evidence = valuation, at = closedAt) =>
+    const hold = (raw: string, evidence: Parameters<typeof selectStillFreshDexRouteSetHold>[4] = valuation, at = closedAt) =>
       selectStillFreshDexRouteSetHold(candidate, raw, at, undefined, evidence);
     for (const raw of [encodeCurrentRouteSet(details), JSON.stringify(details)]) {
       expect(hold(raw)?.observations).toEqual([previous]);
       expect(hold(raw, rejectedQuoteHistory)?.observations).toEqual([previous]);
+      for (const r of ["token-reference-price-mismatch", "pool-revert"]) expect(hold(raw, { ...valuation, poolReasons: new Map([[poolKey, r]]) })).toBeNull();
       expect(hold(raw, { ...valuation, rejectedAssetIds: new Set(["tgbp-token"]) })).toBeNull();
       expect(hold(raw, valuation, reopenedAt)).toBeNull();
     }

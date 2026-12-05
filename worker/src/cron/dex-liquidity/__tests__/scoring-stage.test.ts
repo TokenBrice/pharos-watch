@@ -25,11 +25,14 @@ import { makeNoopD1 } from "../../../test-helpers/noop-d1";
 import archivedSolidly from "./fixtures/solidly-v2-2026-10-05-archive.json";
 import * as measuredExecutionJoin from "../../measured-execution/join";
 import { computeStablecoinScores } from "../scoring";
+import { selectStillFreshDexRouteSetHold } from "../persistence";
 import { mergeUniV3CandidateSnapshot } from "../univ3-candidate-snapshot";
 import { buildUniV3MeasuredExecutionTarget, type UniV3ExecutionCandidate } from "../../measured-execution/inventory";
 import { materializeEvmQuotePoint } from "../../measured-execution/evm-quote-plan";
 import { encodeQuoterV2ExactInputSingle } from "../../measured-execution/quoter-v2";
 import { decideDexLiquiditySourceSlot, dexLiquidityStageSourceSlotForConsumerSlot } from "../lifecycle/source-slot";
+import { makeV3Target } from "../../measured-execution/__tests__/measured-execution.test-support";
+import { makeDexRouteHoldFixture } from "../../__tests__/dex-liquidity-persistence.test-support";
 
 const openDatabases: ReturnType<typeof createLatestSchemaSqlite>["sqlite"][] = [];
 const textEncoder = new TextEncoder();
@@ -326,9 +329,37 @@ describe("DEX liquidity scoring stage", () => {
       );
       expect(loadEvidence).toHaveBeenCalledWith(db, 20_999, signal, {
         publishedAtCeilingSec: 20_999,
+        getClosedSessionStartSec: expect.any(Function),
       });
     } finally {
       loadEvidence.mockRestore();
+    }
+  });
+
+  it("vetoes carry on revert or drift", async () => {
+    const { db } = openDatabase(), at = Date.parse("2026-11-14T01:00:00Z") / 1000, eur = "eurc-circle", pr = "pool-revert", mm = "token-reference-price-mismatch";
+    const mk = { stablecoinId: eur, priceUsd: 1, observedAtSec: at - 60, source: "coinbase+coingecko", observedAtMode: "upstream" as const };
+    const t = makeV3Target({ stablecoinId: eur, capturedAt: at, tokenIn: { ...makeV3Target().tokenIn, trackedAssetId: eur } }), adm = { ...t, tokenIn: { ...t.tokenIn, marketMark: mk } };
+    const { candidate: cand, observation: obs, coverage } = makeDexRouteHoldFixture();
+    cand.exitRouteObservations = [obs("thin", 1e3, at)];
+    const prev = JSON.stringify({ exitRouteAdmissionPolicyVersion: 1, exitRouteObservationCoverage: coverage, exitRouteObservations: [{ ...obs("v3", 24.6e6, at - 600), evidenceKind: "measured-executable-depth", scope: { kind: "chain-contract", chain: "ethereum", protocol: "uniswap-v3", contractOrPoolId: t.poolId.slice(9) } }] });
+    const hold = (m: Map<string, string>) => { let d = ""; return [selectStillFreshDexRouteSetHold(cand, prev, at, (x) => { d = x; }, { stablecoinId: eur, rejectedAssetIds: new Set(), poolReasons: m }), d] as const; };
+    expect(hold(new Map())[1]).toBe("held");
+    const qm = { quoteGenerationId: "q", targetGenerationId: "tg" };
+    for (const [x, inG, st, p, want, inv] of [
+      [t, 1, "failed", 0, pr, 0], [t, 1, "measured", 1.08, mm, 0], [adm, 1, "failed", 1, pr, 1],
+      [t, 0, "failed", 1, pr, 0], [t, 0, "measured", 1.08, mm, 0], [t, 0, "hist", 1, pr, 0],
+    ] as const) {
+      const g = initSourcePoolGraph(eur, "EURC"), evData = st === "hist"
+        ? { byTargetId: new Map(), historicalDeterministicFailuresByStablecoin: new Map([[eur, new Map([[x.poolId, pr]])]]) }
+        : { byTargetId: new Map([[x.targetId, { quotedTarget: x, status: st, failureReason: st === "failed" ? pr : null, latestFailureReason: null, profile: null, ...qm, resolution: "latest" as const }]]) };
+      if (inG) g.pools.push({ poolId: x.poolId, project: "uniswap-v3", chain: "ethereum", tvlUsd: 1e6, symbol: "E-U", volumeUsd1d: 1e5, poolType: "uniswap-v3", source: "dl", price: 1, extra: { measuredExecutionTarget: x } });
+      const spy = vi.spyOn(measuredExecutionJoin, "loadDexMeasuredExecutionJoinEvidence").mockResolvedValue({ ...qm, publishedAt: at, ...evData });
+      try {
+        const r = await computeStablecoinScores(db, new Map([[eur, g]]), new Map(), new Map(), at, new Map(), undefined, new Map(), "active", at, new Set(), p ? new Map([[eur, { ...mk, priceUsd: p }]]) : new Map());
+        const ev = r.diagnostics.routeRemovalEvidence.get(eur)!, ur = (r.scores.get(eur) as typeof cand).exitRouteObservationCoverage?.unsupportedReasons;
+        expect([r.measuredTargetInventory.active.length, ev.poolReasons.get(x.poolId), ...hold(ev.poolReasons), inG && !inv ? ur?.[want] : 1]).toEqual([inv, want, null, want, 1]);
+      } finally { spy.mockRestore(); }
     }
   });
 

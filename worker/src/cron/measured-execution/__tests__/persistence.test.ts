@@ -32,7 +32,7 @@ import {
 } from "../persistence";
 import { buildDexMeasuredExecutionProfile } from "../profiles";
 import { makeV3Target } from "./measured-execution.test-support";
-import { makeJoinPool } from "./join.test-support";
+import { makeJoinPool, makeObservationHistory } from "./join.test-support";
 import { databases, evidenceDb, seedGeneration, seedMeasuredProducerAttempt } from "./persistence.test-support";
 
 afterEach(() => databases.closeAll());
@@ -155,7 +155,7 @@ describe("measured execution durable publication", () => {
   it("matches a closed-session leg from inventory through published quote history before scoring", async () => {
     const { db } = databases.open();
     const at = Date.parse("2026-11-14T01:00:00Z") / 1000;
-    const mark = { source: "kraken", priceUsd: 1, observedAtSec: at - 60, observedAtMode: "upstream" as const };
+    const mark = { source: "coingecko+kraken", priceUsd: 1, observedAtSec: at - 60, observedAtMode: "upstream" as const };
     const marketMarks = new Map([["eurc-circle", mark]]);
     const prices = Object.assign(new Map([["eurc-circle", 1]]), { marketMarks });
     const base = fixtureTarget("ethereum");
@@ -448,6 +448,73 @@ describe("measured execution durable publication", () => {
     expect(sqlite.prepare("SELECT state FROM surface_publication_generations WHERE generation_id = 'broken-quotes'").get()).toEqual({ state: "failed" });
     expect(sqlite.prepare("SELECT COUNT(*) AS count FROM dex_measured_execution_targets").get()).toEqual({ count: 1 });
     expect(sqlite.prepare("SELECT COUNT(*) AS count FROM dex_measured_execution_quotes").get()).toEqual({ count: 1 });
+  });
+});
+
+describe("closed-session valuation", () => {
+  const iso = (s: string) => Date.parse(s) / 1000, at = iso("2026-11-14T01:00:00Z"), close = iso("2026-11-13T22:00:00Z");
+  const eur = "eurc-circle", ck = "coingecko+kraken", bd = "business-daily" as const, cd = "calendar-daily" as const, ms = "multi-source" as const, gb = "peggedGBP", px = "paxg-paxos";
+  type Mark = NonNullable<DexMeasuredExecutionTarget["tokenIn"]["marketMark"]>;
+  const mk = (source = ck, id = eur, priceUsd = 1): Mark => ({ stablecoinId: id, priceUsd, observedAtSec: at - 60, source, observedAtMode: "upstream" });
+  const fx = (cadence: typeof bd | typeof cd, pegKey = "peggedEUR", id = eur): Mark => ({ stablecoinId: id, priceUsd: 1.09, observedAtSec: iso("2026-11-13T13:10:00Z"), source: `fx-reference:${pegKey}`, fxReference: { pegKey, cadence, mode: "live" } });
+  const out = makeV3Target().tokenOut, leg = (m: Mark, capturedAt = at) => makeV3Target({ capturedAt, tokenOut: { ...out, trackedAssetId: m.stablecoinId, referencePriceUsd: m.priceUsd, marketMark: m } });
+  const h = (id: string, tokenOut: Mark, quotedAt = at + 60, targetCapturedAt = at) =>
+    makeObservationHistory(fixtureProfile(fixtureTarget("ethereum")), { completeProducerCycleCount: 1, successfulObservationCount: 1, consecutiveSuccessCount: 1, valuationObservations: [{ quoteGenerationId: id, quotedAt, targetCapturedAt, tokenOut }] });
+  const adm = (now: number, xs: Array<[string, Mark]>) => createDexMeasuredValuationAdmission(now, new Set(), new Map(xs));
+  const rej = (c: Mark, p: Mark) => adm(at + 90, [[c.stablecoinId, c]]).rejectsQuotedTarget(leg(c), h("p", p));
+
+  it("admits switches & rejects bad marks", () => {
+    const cur = mk("coinbase+" + ck);
+    for (const s of [ck, "binance+kraken"]) expect(adm(at + 90, [[eur, cur]]).rejectsQuotedTarget(leg(cur), h("p", { ...mk(s), priceUsd: 1.01, observedAtSec: at - 600, corroboration: ms }, at - 540, at - 560))).toBe(false);
+    for (const cad of [bd, cd]) {
+      const f = fx(cad, "peggedEUR", "eurcv-societe-generale-forge"), m: Mark = { ...mk(ck, f.stablecoinId, 1.09), corroboration: ms };
+      expect([rej(f, m), rej(m, f)]).toEqual([false, false]);
+    }
+    for (const b of [
+      ...["", "binance+", "coingecko-low-volume+", "cg-ticker+", "cached+"].map((p) => mk(p + "kraken")), mk("coingecko+defillama"),
+      { ...mk(), valuationPolicy: "independent-token-market-v1" as const }, fx(bd, gb), { ...fx(bd), source: `fx-reference:${gb}` },
+      { ...fx(bd), corroboration: ms }, fx(bd, "peggedGOLD", px), fx(bd, "peggedCNH", "axcnh-anchorx"),
+    ]) expect(rej(mk(ck, b.stablecoinId), b)).toBe(true);
+  });
+
+  it("fences current, gen, start, drift & dual-market", () => {
+    const cur = mk("coinbase+" + ck), lc = leg(cur), obs = h("cur", cur), { rejectsQuotedTarget: rq, rejectsStagedTarget: rs, getQuotedTargetRejectionReason: rr } = adm(at + 90, [[eur, cur]]);
+    for (const bad of [mk("kraken"), fx(bd, gb), null]) {
+      const v = adm(at + 90, bad ? [[bad.stablecoinId, bad]] : []);
+      expect([v.rejectedQuoteAssetIds.has(eur), v.rejectsQuotedTarget(lc, obs), v.rejectsStagedTarget(lc)]).toEqual([true, true, true]);
+    }
+    expect([rq(lc, obs, "cur"), rq(lc, obs, "other"), rq(lc, h("lag", cur, close - 1, close + 60), "lag"),
+      rq(leg({ ...cur, priceUsd: 1.019 }), obs), rs(lc), rs(leg(mk())), rs(leg(cur, close - 1)),
+      rr(lc, h("pre", fx(bd), close - 1, close - 60)), rr(leg({ ...cur, priceUsd: 1.021 }), obs),
+    ]).toEqual([false, true, true, false, false, true, true, "reference-market-closed-valuation-unavailable", "token-reference-price-mismatch"]);
+    const bf = iso("2026-11-27T22:30:00Z"), bm = (id: string): Mark => ({ ...mk(ck, id), observedAtSec: bf - 600 });
+    const g = leg(bm(px), bf), start = adm(bf, [[eur, bm(eur)], [px, bm(px)]]).getClosedSessionStartSec;
+    expect([start(g), start({ ...g, tokenIn: { ...g.tokenIn, address: "0x1abaea1f7c830bd89acc67ec4af516284b1bc33c", trackedAssetId: undefined } }),
+      start({ ...leg(bm("cjpy-yamato"), bf), adapterProfileId: CURVE_CRYPTOSWAP_ADAPTER_PROFILE_ID, poolId: "ethereum:0xca546ae6c3b2bb9fba2b6e5eeb0881097cece5b0" })])
+      .toEqual([iso("2026-11-27T19:45:00Z"), iso("2026-11-27T22:00:00Z"), null]);
+  });
+
+  it("admits Friday close & retains historical revert", async () => {
+    const { db } = databases.open(), t = (c: string) => iso(`2026-11-13T${c}Z`), shut = t("22:16:00"), load = loadLatestPublishedDexMeasuredQuoteEvidence;
+    const stage = async (x: DexMeasuredExecutionTarget, qs: Array<[string, number, string?]>) => {
+      const inv = { ...await publishDexMeasuredTargetInventory({ db, targets: [x], capturedAt: x.capturedAt }), targets: [x], publishedAt: x.capturedAt };
+      for (const [id, q, fail] of qs) await publishDexMeasuredQuoteGeneration({ db, targetGeneration: inv, generationId: id, quotedAt: q, outcomes: [fail ? { target: x, status: "failed", failureReason: fail } : { target: x, status: "measured", profile: fixtureProfile(x, quoteIdentity(inv.generationId, id, q)) }] });
+    };
+    const read = async (now: number, m: Mark) => {
+      const a = adm(now, [[eur, m]]), r = (await load(db, now, undefined, { getClosedSessionStartSec: a.getClosedSessionStartSec }))!.byTargetId.values().next().value!;
+      return [a.rejectsQuotedTarget(r.quotedTarget, r.observationHistory, r.quoteGenerationId), r.observationHistory];
+    };
+    const o = { ...mk(), observedAtSec: t("21:00:00") }, c = { ...o, source: "coinbase+coingecko", observedAtSec: t("22:10:00") }, x = leg(c, shut), end = t("23:16:00");
+    await stage(leg(o, t("21:16:00")), [["o1", t("21:50:00")], ["o2", t("22:05:00")]]);
+    expect(await read(shut, c)).toEqual([true, undefined]);
+    await stage(x, [["c1", t("22:20:00")], ["c2", t("22:35:00")]]);
+    expect(await read(end, { ...o, observedAtSec: t("23:00:00") })).toMatchObject([false, { successfulObservationCount: 2, valuationObservations: ["c2", "c1"].map((g) => ({ quoteGenerationId: g, targetCapturedAt: shut })) }]);
+    const hf = async () => (await load(db, end))?.historicalDeterministicFailuresByStablecoin;
+    await stage(x, [["rev", t("22:45:00"), "pool-revert"]]);
+    await stage({ ...fixtureTarget("arbitrum"), capturedAt: t("22:55:00") }, [["omit", t("22:55:00")]]);
+    expect((await hf())?.get(x.stablecoinId)?.get(x.poolId)).toBe("pool-revert");
+    await stage(x, [["rec", t("23:05:00")]]);
+    expect(await hf()).toBeUndefined();
   });
 });
 

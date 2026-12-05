@@ -1,3 +1,4 @@
+import { canonicalExitRouteScopedKey } from "@shared/types/exit-route-identity";
 import {
   DEX_MEASURED_FRESHNESS_MAX_SEC,
   DexMeasuredExecutionProfileSchema,
@@ -79,6 +80,12 @@ export interface LoadedDexMeasuredQuoteEvidence {
   targetGenerationId: string;
   publishedAt: number;
   byTargetId: Map<string, DexMeasuredQuoteEvidenceEntry>;
+  /**
+   * Per-coin (`stablecoinId -> (canonicalPoolKey -> failureReason)`) deterministic
+   * failures from in-window superseded quote generations whose pool had no strictly
+   * newer measured quote (e.g. target omitted or operationally failed in the latest cohort).
+   */
+  historicalDeterministicFailuresByStablecoin?: Map<string, Map<string, string>>;
 }
 
 const OPERATIONAL_DEX_MEASURED_FAILURE_REASONS = new Set([
@@ -456,6 +463,7 @@ export async function loadLatestPublishedDexMeasuredQuoteEvidence(
     deferProfiles?: boolean;
     targetIds?: readonly string[];
     publishedAtCeilingSec?: number;
+    getClosedSessionStartSec?: (target: DexMeasuredExecutionTarget) => number | null;
   } = {},
 ): Promise<LoadedDexMeasuredQuoteEvidence | null> {
   const currentEvidence = await loadCurrentEvmMeasuredQuoteEvidence({
@@ -480,6 +488,23 @@ export async function loadLatestPublishedDexMeasuredQuoteEvidence(
   const historyCyclesByTargetId = new Map<string, DexMeasuredExecutionHistoryCycle[]>();
   const currentProfileJsonByTargetId = new Map<string, string>();
   const historyFinalizedTargetIds = new Set<string>();
+  type PoolRecency = { publishedAt: number; current: boolean; generationId: string };
+  const isStrictlyNewer = (left: PoolRecency, right: PoolRecency) =>
+    left.publishedAt !== right.publishedAt
+      ? left.publishedAt > right.publishedAt
+      : left.current !== right.current
+        ? left.current
+        : left.generationId > right.generationId;
+  const newestMeasuredByPool = new Map<string, PoolRecency>();
+  const newestDeterministicFailureByPool = new Map<
+    string,
+    PoolRecency & { stablecoinId: string; poolKey: string; reason: string }
+  >();
+  const recordMeasuredRecency = (target: DexMeasuredExecutionTarget, recency: PoolRecency) => {
+    const scopedKey = `${target.stablecoinId}:${canonicalExitRouteScopedKey(target.chain, target.poolId)}`;
+    const prior = newestMeasuredByPool.get(scopedKey);
+    if (!prior || isStrictlyNewer(recency, prior)) newestMeasuredByPool.set(scopedKey, recency);
+  };
   for (const [targetId, current] of currentEvidence.byTargetId) {
     const entry = {
       ...current,
@@ -489,6 +514,13 @@ export async function loadLatestPublishedDexMeasuredQuoteEvidence(
       latestFailureReason: current.failureReason,
     } as const;
     byTargetId.set(targetId, entry);
+    if (current.status === "measured") {
+      recordMeasuredRecency(current.quotedTarget, {
+        publishedAt: latestPublishedAt,
+        current: true,
+        generationId: quoteGenerationId,
+      });
+    }
     if (current.deferredProfileJson) {
       currentProfileJsonByTargetId.set(targetId, current.deferredProfileJson);
     }
@@ -634,8 +666,36 @@ export async function loadLatestPublishedDexMeasuredQuoteEvidence(
             operationalFailure: row.status === "failed" && isOperationalDexMeasuredFailure(row.failure_reason),
             profile: admittedProfile,
           });
+          if (row.status === "measured" && admittedProfile !== null) {
+            recordMeasuredRecency(quotedTarget, {
+              publishedAt: row.quote_published_at,
+              current: false,
+              generationId: row.generation_id,
+            });
+          }
           if (row.status === "failed" && !isOperationalDexMeasuredFailure(row.failure_reason)) {
             lkgBlockedTargetIds.add(row.target_id);
+            if (
+              row.quote_published_at <= assessmentAtSec &&
+              assessmentAtSec - row.quote_published_at <= getDexMeasuredHistoryFreshnessSec()
+            ) {
+              const poolKey = canonicalExitRouteScopedKey(quotedTarget.chain, quotedTarget.poolId);
+              const scopedKey = `${quotedTarget.stablecoinId}:${poolKey}`;
+              const recency: PoolRecency = {
+                publishedAt: row.quote_published_at,
+                current: false,
+                generationId: row.generation_id,
+              };
+              const prior = newestDeterministicFailureByPool.get(scopedKey);
+              if (!prior || isStrictlyNewer(recency, prior)) {
+                newestDeterministicFailureByPool.set(scopedKey, {
+                  ...recency,
+                  stablecoinId: quotedTarget.stablecoinId,
+                  poolKey,
+                  reason: row.failure_reason?.trim() || "quote-failed",
+                });
+              }
+            }
           }
 
           const latest = byTargetId.get(row.target_id);
@@ -671,10 +731,12 @@ export async function loadLatestPublishedDexMeasuredQuoteEvidence(
           const entry = byTargetId.get(targetId);
           const profile = entry ? materializeDexMeasuredQuoteProfile(entry) : null;
           if (entry?.status === "measured" && profile !== null) {
+            const closedSessionStartSec = options.getClosedSessionStartSec?.(entry.quotedTarget) ?? null;
             const observationHistory = summarizeDexMeasuredExecutionHistory({
               cycles: historyCyclesByTargetId.get(targetId) ?? [],
               nowSec: assessmentAtSec,
               freshnessMaxSec: getDexMeasuredHistoryFreshnessSec(),
+              ...(closedSessionStartSec != null ? { minTargetCapturedAtSec: closedSessionStartSec } : {}),
             });
             if (observationHistory) {
               byTargetId.set(targetId, { ...entry, observationHistory });
@@ -705,10 +767,12 @@ export async function loadLatestPublishedDexMeasuredQuoteEvidence(
       historyCyclesByTargetId.delete(targetId);
       continue;
     }
+    const closedSessionStartSec = options.getClosedSessionStartSec?.(entry.quotedTarget) ?? null;
     const observationHistory = summarizeDexMeasuredExecutionHistory({
       cycles: historyCyclesByTargetId.get(targetId) ?? [],
       nowSec: assessmentAtSec,
       freshnessMaxSec: getDexMeasuredHistoryFreshnessSec(),
+      ...(closedSessionStartSec != null ? { minTargetCapturedAtSec: closedSessionStartSec } : {}),
     });
     if (observationHistory) {
       byTargetId.set(targetId, { ...entry, observationHistory });
@@ -716,10 +780,22 @@ export async function loadLatestPublishedDexMeasuredQuoteEvidence(
     historyCyclesByTargetId.delete(targetId);
   }
 
+  const historicalDeterministicFailuresByStablecoin = new Map<string, Map<string, string>>();
+  for (const [scopedKey, failure] of newestDeterministicFailureByPool) {
+    const measured = newestMeasuredByPool.get(scopedKey);
+    if (measured && isStrictlyNewer(measured, failure)) continue;
+    const byPool = historicalDeterministicFailuresByStablecoin.get(failure.stablecoinId) ?? new Map<string, string>();
+    byPool.set(failure.poolKey, failure.reason);
+    historicalDeterministicFailuresByStablecoin.set(failure.stablecoinId, byPool);
+  }
+
   return {
     quoteGenerationId,
     targetGenerationId,
     publishedAt: latestPublishedAt,
     byTargetId,
+    ...(historicalDeterministicFailuresByStablecoin.size > 0
+      ? { historicalDeterministicFailuresByStablecoin }
+      : {}),
   };
 }

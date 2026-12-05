@@ -9,8 +9,13 @@ import type { DexApiPool, DexApiPoolToken } from "../dex-api-types";
 import { aggregateProtocolPrices, computeWeightedMedianPrice } from "../dex-price-estimators";
 import {
   buildFxReferenceClosureMarks, derivePoolVolume24hUsd, deriveTokenUsdObservation, getAdmittedDexMarketMark,
-  getClosedReferenceDexValuation, getTokenReferenceUsdPrice, isClosureValuationMark,
+  getClosedReferenceDexValuation, getTokenReferenceUsdPrice, isClosureValuationMark, isEligibleDexMarketMarkSource,
 } from "../dex-api-token-pricing";
+
+it.each([
+  ["coinbase", true], ["coingecko", true], ["curve-onchain", false], ["coingecko-low-volume", false],
+  ["defillama-contract", false], ["cg-ticker", false], ["geckoterminal", false], ["cached", false], ["unknown", false],
+] as const)("market-mark source eligibility: %s", (s, ok) => expect(isEligibleDexMarketMarkSource(s)).toBe(ok));
 
 function makeDirectPool(overrides: Partial<DexApiPool>): DexApiPool {
   return {

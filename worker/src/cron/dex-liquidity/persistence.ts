@@ -37,6 +37,7 @@ import { canonicalExitRouteScopedKey } from "@shared/types/exit-route-identity";
 import {
   DEX_MEASURED_CLOSURE_VALUATION_UNAVAILABLE, DEX_MEASURED_CURVE_FIAT_VALUATION_UNAVAILABLE, getCurveFiatMarketAssetId,
 } from "../measured-execution/valuation-admission";
+import { isOperationalDexMeasuredFailure } from "../measured-execution/evidence-reader";
 import { buildStoredChallengerPoolsJson, evaluateDexPriceChallengerPoolAdmission } from "./challenger-publish";
 import { DEX_VOLUME_OBSERVATION_MAX_AGE_SEC } from "@shared/lib/dex-volume-availability";
 import { toErrorMessage } from "@shared/lib/error-utils";
@@ -443,6 +444,20 @@ export function selectStillFreshDexRouteSetHold(
     route.scope.kind === "chain-contract" &&
     valuation?.poolReasons?.get(canonicalExitRouteScopedKey(route.scope.chain, route.scope.contractOrPoolId)) ===
       DEX_MEASURED_CURVE_FIAT_VALUATION_UNAVAILABLE;
+  const isCarryVetoedPoolReason = (reason: string | undefined): boolean =>
+    reason === "token-reference-price-mismatch" ||
+    (reason != null &&
+      reason !== DEX_MEASURED_CLOSURE_VALUATION_UNAVAILABLE &&
+      reason !== DEX_MEASURED_CURVE_FIAT_VALUATION_UNAVAILABLE &&
+      reason !== "target-missing" &&
+      reason !== "quote-stale" &&
+      !reason.startsWith("invalid-model:") &&
+      !isOperationalDexMeasuredFailure(reason));
+  const isCarryVetoedPool = (route: ExitRouteObservation) =>
+    route.scope.kind === "chain-contract" &&
+    isCarryVetoedPoolReason(
+      valuation?.poolReasons?.get(canonicalExitRouteScopedKey(route.scope.chain, route.scope.contractOrPoolId)),
+    );
   const cannotCarryFiatRoute = (route: ExitRouteObservation) => {
     if (route.scope.kind !== "chain-contract") return false;
     const { chain, contractOrPoolId: poolId } = route.scope;
@@ -463,7 +478,7 @@ export function selectStillFreshDexRouteSetHold(
     let hasClosureAffectedRoute = false;
     const budget = getDexMeasuredExecutionFreshnessMaxSec();
     for (const route of previous.observations) {
-      if (route.evidenceKind !== "measured-executable-depth" || cannotCarryFiatRoute(route)) continue;
+      if (route.evidenceKind !== "measured-executable-depth" || cannotCarryFiatRoute(route) || isCarryVetoedPool(route)) continue;
       const poolReason = route.scope.kind === "chain-contract" ? valuation.poolReasons?.get(
         canonicalExitRouteScopedKey(route.scope.chain, route.scope.contractOrPoolId),
       ) : undefined;
@@ -492,9 +507,13 @@ export function selectStillFreshDexRouteSetHold(
       return { observations, coverage, previousBestCapacityUsd, candidateBestCapacityUsd };
     }
   }
-  const carriedNonFiat = previous.observations.filter((route) => !cannotCarryFiatRoute(route));
+  const carriedNonFiat = previous.observations.filter((route) => !cannotCarryFiatRoute(route) && !isCarryVetoedPool(route));
   if (carriedNonFiat.length === 0) {
-    onDecision?.(DEX_MEASURED_CURVE_FIAT_VALUATION_UNAVAILABLE);
+    const vetoed = previous.observations.find(isCarryVetoedPool);
+    const vetoReason = vetoed?.scope.kind === "chain-contract"
+      ? valuation?.poolReasons?.get(canonicalExitRouteScopedKey(vetoed.scope.chain, vetoed.scope.contractOrPoolId))
+      : undefined;
+    onDecision?.(vetoReason ?? DEX_MEASURED_CURVE_FIAT_VALUATION_UNAVAILABLE);
     return null;
   }
   if ((candidate.effectiveDepth?.unknownPoolCount ?? 0) > 0) {
@@ -525,8 +544,12 @@ export function selectStillFreshDexRouteSetHold(
     onDecision?.("newly-admitted-fiat-route");
     return null;
   }
-  // Never carry a prior Curve fiat observation: replace same-ID fiat routes in place or drop absent ones.
+  // Never carry a prior Curve fiat or vetoed observation: replace same-ID routes in place or drop absent ones.
   const heldObservations = previous.observations.flatMap((route) => {
+    if (isCarryVetoedPool(route)) {
+      const current = candidateById.get(route.routeId);
+      return current ? [current] : [];
+    }
     if (!cannotCarryFiatRoute(route)) return [route];
     const current = candidateById.get(route.routeId);
     return current && !isRejectedFiatPool(route) ? [current] : [];

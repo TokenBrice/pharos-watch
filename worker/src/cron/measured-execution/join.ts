@@ -159,14 +159,15 @@ export async function loadDexMeasuredExecutionJoinEvidence(
   db: D1Database,
   assessmentAtSec: number,
   signal?: AbortSignal,
-  options: { publishedAtCeilingSec?: number } = {},
+  options: {
+    publishedAtCeilingSec?: number;
+    getClosedSessionStartSec?: (target: DexMeasuredExecutionTarget) => number | null;
+  } = {},
 ): Promise<LoadedDexMeasuredQuoteEvidence | null> {
   try {
     return await loadLatestPublishedDexMeasuredQuoteEvidence(db, assessmentAtSec, signal, {
       deferProfiles: true,
-      ...(options.publishedAtCeilingSec === undefined
-        ? {}
-        : { publishedAtCeilingSec: options.publishedAtCeilingSec }),
+      ...options,
     });
   } catch (error) {
     logWorkerEvent({
@@ -341,7 +342,11 @@ export function buildDexMeasuredExecutionRetainedRoutePools(input: {
   poolsByStablecoin: ReadonlyMap<string, readonly PoolEntry[]>;
   evidence: LoadedDexMeasuredQuoteEvidence | null;
   nowSec: number;
-  rejectsQuotedTarget?: (target: DexMeasuredExecutionTarget, history?: LoadedDexMeasuredQuote["observationHistory"]) => boolean;
+  rejectsQuotedTarget?: (
+    target: DexMeasuredExecutionTarget,
+    history?: LoadedDexMeasuredQuote["observationHistory"],
+    selectedQuoteGenerationId?: string,
+  ) => boolean;
 }): DexMeasuredExecutionRetainedRoutePools {
   const retained = new Map<string, PoolEntry[]>();
   if (!input.evidence) return retained;
@@ -365,13 +370,7 @@ export function buildDexMeasuredExecutionRetainedRoutePools(input: {
       currentTargetIds.has(targetId) ||
       quote.resolution !== "last-known-good" ||
       quote.status !== "measured" ||
-      !isMatureFreshCurveQuote(
-        quote,
-        input.nowSec,
-        CURVE_STABLESWAP_ADAPTER_PROFILE_ID,
-        CURVE_STABLESWAP_MIN_COMPLETE_CYCLES,
-        CURVE_STABLESWAP_MIN_SUCCESSFUL_OBSERVATIONS,
-      ) ||
+      target.adapterProfileId !== CURVE_STABLESWAP_ADAPTER_PROFILE_ID ||
       !input.poolsByStablecoin.has(target.stablecoinId)
     ) {
       continue;
@@ -428,7 +427,14 @@ export function buildDexMeasuredExecutionRetainedRoutePools(input: {
     const physicalPoolKey =
       `${stablecoinId}:${profile.chain.toLowerCase()}:${canonicalExitRouteScopedId(profile.chain, profile.poolId)}`;
     if (currentPoolKeys.has(physicalPoolKey) || retainedPoolKeys.has(physicalPoolKey) ||
-      packet.some(({ quote }) => input.rejectsQuotedTarget?.(quote.quotedTarget, quote.observationHistory))) continue;
+      packet.some(({ quote }) => input.rejectsQuotedTarget?.(quote.quotedTarget, quote.observationHistory, quote.quoteGenerationId))) continue;
+    if (packet.some(({ quote }) => !isMatureFreshCurveQuote(
+      quote,
+      input.nowSec,
+      CURVE_STABLESWAP_ADAPTER_PROFILE_ID,
+      CURVE_STABLESWAP_MIN_COMPLETE_CYCLES,
+      CURVE_STABLESWAP_MIN_SUCCESSFUL_OBSERVATIONS,
+    ))) continue;
     retainedPoolKeys.add(physicalPoolKey);
     const pools = retained.get(stablecoinId) ?? [];
     pools.push({
@@ -477,17 +483,6 @@ export function buildDexMeasuredExecutionRetainedRoutePools(input: {
     ) {
       continue;
     }
-    const historyMature =
-      target.adapterProfileId === CURVE_STABLESWAP_NG_ADAPTER_PROFILE_ID
-        ? isMatureFreshCurveQuote(
-            quote,
-            input.nowSec,
-            CURVE_STABLESWAP_NG_ADAPTER_PROFILE_ID,
-            CURVE_STABLESWAP_NG_MIN_COMPLETE_CYCLES,
-            CURVE_STABLESWAP_NG_MIN_SUCCESSFUL_OBSERVATIONS,
-          )
-        : isDexMeasuredExecutionObservationHistoryMature(quote.observationHistory);
-    if (!historyMature) continue;
     const profile = materializeDexMeasuredQuoteProfile(quote);
     if (profile === null) continue;
     if (
@@ -511,7 +506,18 @@ export function buildDexMeasuredExecutionRetainedRoutePools(input: {
       `${target.stablecoinId}:${profile.chain.toLowerCase()}:${canonicalExitRouteScopedId(profile.chain, profile.poolId)}`;
     if (currentPoolKeys.has(physicalPoolKey) || retainedPoolKeys.has(physicalPoolKey) ||
       !hasCurveFiatMarketValuation(target, target.capturedAt) ||
-      input.rejectsQuotedTarget?.(target, quote.observationHistory)) continue;
+      input.rejectsQuotedTarget?.(target, quote.observationHistory, quote.quoteGenerationId)) continue;
+    const historyMature =
+      target.adapterProfileId === CURVE_STABLESWAP_NG_ADAPTER_PROFILE_ID
+        ? isMatureFreshCurveQuote(
+            quote,
+            input.nowSec,
+            CURVE_STABLESWAP_NG_ADAPTER_PROFILE_ID,
+            CURVE_STABLESWAP_NG_MIN_COMPLETE_CYCLES,
+            CURVE_STABLESWAP_NG_MIN_SUCCESSFUL_OBSERVATIONS,
+          )
+        : isDexMeasuredExecutionObservationHistoryMature(quote.observationHistory);
+    if (!historyMature) continue;
     retainedPoolKeys.add(physicalPoolKey);
     const pools = retained.get(target.stablecoinId) ?? [];
     pools.push({
@@ -558,7 +564,11 @@ export function joinDexMeasuredExecutionEvidence(input: {
   poolsByStablecoin: Map<string, PoolEntry[]>;
   evidence: LoadedDexMeasuredQuoteEvidence | null;
   nowSec: number;
-  rejectsQuotedTarget?: (target: DexMeasuredExecutionTarget, history?: LoadedDexMeasuredQuote["observationHistory"]) => boolean;
+  rejectsQuotedTarget?: (
+    target: DexMeasuredExecutionTarget,
+    history?: LoadedDexMeasuredQuote["observationHistory"],
+    selectedQuoteGenerationId?: string,
+  ) => boolean;
   onCurveFiatValuationRejected?: (target: DexMeasuredExecutionTarget) => void;
 }): DexMeasuredExecutionJoinDiagnostics {
   const diagnostics: DexMeasuredExecutionJoinDiagnostics = {
@@ -622,10 +632,6 @@ export function joinDexMeasuredExecutionEvidence(input: {
           failPacket("quote-missing", "atomic-direction-missing");
           continue;
         }
-        if (packet.some(({ quote }) => input.rejectsQuotedTarget?.(quote!.quotedTarget, quote!.observationHistory))) {
-          failPacket("invalid-observation", DEX_MEASURED_CLOSURE_VALUATION_UNAVAILABLE);
-          continue;
-        }
         for (const entry of packet) {
           entry.profile = entry.quote ? materializeDexMeasuredQuoteProfile(entry.quote) : null;
         }
@@ -667,6 +673,10 @@ export function joinDexMeasuredExecutionEvidence(input: {
           new Set(profiles.map((profile) => profile.tokenIn.address)).size !== 1
         ) {
           failPacket("generation-mismatch", "atomic-direction-generation-mismatch");
+          continue;
+        }
+        if (packet.some(({ quote }) => input.rejectsQuotedTarget?.(quote!.quotedTarget, quote!.observationHistory, quote!.quoteGenerationId))) {
+          failPacket("invalid-observation", DEX_MEASURED_CLOSURE_VALUATION_UNAVAILABLE);
           continue;
         }
         pool.extra.measuredExecutions = packet.map(({ quote, profile }) =>
@@ -723,10 +733,6 @@ export function joinDexMeasuredExecutionEvidence(input: {
         else fail("quote-missing");
         continue;
       }
-      if (input.rejectsQuotedTarget?.(quote.quotedTarget, quote.observationHistory)) {
-        fail("invalid-observation", DEX_MEASURED_CLOSURE_VALUATION_UNAVAILABLE);
-        continue;
-      }
       const profile = materializeDexMeasuredQuoteProfile(quote);
       if (quote.status !== "measured" || !profile) {
         if (fiatMarketAssetId &&
@@ -770,6 +776,10 @@ export function joinDexMeasuredExecutionEvidence(input: {
       const issues = [...genericIssues, ...adapterIssues];
       if (issues.length > 0) {
         fail(mapValidationGate(issues), issues.join(","), genericIssues);
+        continue;
+      }
+      if (input.rejectsQuotedTarget?.(quote.quotedTarget, quote.observationHistory, quote.quoteGenerationId)) {
+        fail("invalid-observation", DEX_MEASURED_CLOSURE_VALUATION_UNAVAILABLE);
         continue;
       }
       pool.extra.measuredExecution = toDexMeasuredExecutionPublicProfile(profile, {

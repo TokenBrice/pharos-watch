@@ -9,15 +9,57 @@ import {
 } from "@shared/lib/pricing-provider-config";
 import { isCanonicalPricePoolKey } from "@shared/lib/pricing-source-pool-provenance";
 import { getPricingSourceRegistryEntry } from "@shared/lib/pricing-source-registry";
+import { normalizePricingSourceKeys } from "@shared/lib/pricing-sources";
 import { getReferenceMarketClosureStart } from "@shared/lib/reference-market-hours";
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import type { DexMeasuredExecutionTarget, DexMeasuredExecutionProfile, DexMeasuredExecutionObservationHistory } from "@shared/types/measured-execution";
-import { getClosedReferenceDexValuation, isClosureValuationMark, type DexMarketMark } from "../../lib/dex-api-token-pricing";
+import {
+  getClosedReferenceDexValuation,
+  isClosureValuationMark,
+  isEligibleDexMarketMarkSource,
+  type DexMarketMark,
+} from "../../lib/dex-api-token-pricing";
+import { getNaturalFxCadence } from "../../lib/fx-cadence";
+import { buildPriceValidationContext } from "../../lib/price-validation";
 import { canonicalExitRouteAssetKey as buildChainAddressKey } from "@shared/types/exit-route-identity";
 import { CURVE_CRYPTOSWAP_ADAPTER_PROFILE_ID, getCurveCryptoSwapReviewedPolicy } from "./curve-cryptoswap";
 
 export const DEX_MEASURED_CLOSURE_VALUATION_UNAVAILABLE = "reference-market-closed-valuation-unavailable";
 export const DEX_MEASURED_CURVE_FIAT_VALUATION_UNAVAILABLE = "curve-fiat-token-market-valuation-unavailable";
+const DEX_MEASURED_REFERENCE_PRICE_MAX_REL_DIFF = 0.02;
+
+type StoredExecutionMark = DexMeasuredExecutionTarget["tokenIn"]["marketMark"];
+
+function relativeDifference(left: number, right: number): number {
+  if (!Number.isFinite(left) || !Number.isFinite(right) || left <= 0 || right <= 0) return Infinity;
+  return Math.abs(left / right - 1);
+}
+
+/**
+ * A stored closed-session mark must prove its own admission: the asset's own FX reference on its
+ * natural cadence, or a market consensus of at least two independent families (one hard market)
+ * observed after the close. Quote-time labels never override the registry or the tracked identity.
+ */
+function isEligibleClosedSessionMark(id: string, stored: NonNullable<StoredExecutionMark>): boolean {
+  if (stored.stablecoinId !== id || !Number.isFinite(stored.priceUsd) || stored.priceUsd <= 0) return false;
+  if (WORKER_TRACKED_META_BY_ID.get(id)?.flags.navToken === true) return false;
+  if (stored.fxReference) {
+    if (stored.observedAtMode !== undefined || stored.corroboration !== undefined || stored.valuationPolicy !== undefined) return false;
+    const expectedPegKey = buildPriceValidationContext({ stablecoinId: id }).pegType;
+    if (!expectedPegKey || stored.fxReference.pegKey !== expectedPegKey || stored.source !== `fx-reference:${expectedPegKey}`) return false;
+    const naturalCadence = getNaturalFxCadence(expectedPegKey);
+    const { cadence } = stored.fxReference;
+    return cadence === "intraday" || (naturalCadence !== null && (cadence === naturalCadence || cadence === "calendar-daily"));
+  }
+  if (stored.valuationPolicy !== undefined) return false;
+  const sources = normalizePricingSourceKeys(stored.source);
+  if (sources.length === 0 || !sources.every(isEligibleDexMarketMarkSource)) return false;
+  const entries = sources.map((source) => getPricingSourceRegistryEntry(source)!);
+  const families = new Set(entries.map((entry) => entry.depegSourceFamily));
+  if (families.size < 2 || !entries.some((entry) => entry.trustTier === "hard_market")) return false;
+  return stored.corroboration === "multi-source" ||
+    (stored.observedAtMode === "upstream" && entries.some((entry) => entry.supportsUpstreamObservedAt));
+}
 
 function directHardMarketUsdVenueKeys(source: string, symbol: string | undefined, stablecoinId: string): string[] | undefined {
   const normalized = symbol?.trim().toUpperCase();
@@ -121,8 +163,11 @@ export function createDexMeasuredValuationAdmission(
   for (const id of marketMarks ? WORKER_TRACKED_META_BY_ID.keys() : []) {
     const valuation = getClosedReferenceDexValuation(prices, id, nowSec);
     if (valuation) {
-      closedAssets.set(id, valuation);
-      if (!valuation.mark) rejectedQuoteAssetIds.add(id);
+      const validMark = valuation.mark && isEligibleClosedSessionMark(id, { stablecoinId: id, ...valuation.mark })
+        ? valuation.mark
+        : null;
+      closedAssets.set(id, { ...valuation, mark: validMark });
+      if (!validMark) rejectedQuoteAssetIds.add(id);
     }
   }
   const affectedContracts = new Map<string, string[]>();
@@ -149,45 +194,115 @@ export function createDexMeasuredValuationAdmission(
 
   function rejectsMark(
     id: string,
-    stored: DexMeasuredExecutionTarget["tokenIn"]["marketMark"],
+    stored: StoredExecutionMark,
     valuedAt: number,
     quotedAt = valuedAt,
   ): boolean {
     const closure = closedAssets.get(id);
     if (!closure) return false;
-    return !closure.mark || !isClosureValuationMark(stored, closure.closureStart, valuedAt) || stored.stablecoinId !== id ||
-      stored.source !== closure.mark.source ||
+    if (!closure.mark || !stored) return true;
+    if (valuedAt < closure.closureStart || quotedAt < closure.closureStart) return true;
+    return !isClosureValuationMark(stored, closure.closureStart, valuedAt) || !isEligibleClosedSessionMark(id, stored) ||
       stored.observedAtSec > valuedAt || (!stored.fxReference && valuedAt - stored.observedAtSec > DEPEG_PRIMARY_PRICE_MAX_AGE_SEC) ||
       valuedAt > quotedAt || quotedAt > nowSec;
   }
 
-  function rejectsLeg(id: string, token: DexMeasuredExecutionTarget["tokenIn"], capturedAt: number) {
-    if (rejectedQuoteAssetIds.has(id)) return true;
-    if (!closedAssets.has(id)) return false;
-    return token.trackedAssetId !== id || token.marketMark?.priceUsd !== token.referencePriceUsd ||
-      rejectsMark(id, token.marketMark, capturedAt);
+  type QuotedTargetRejectionReason =
+    | typeof DEX_MEASURED_CLOSURE_VALUATION_UNAVAILABLE
+    | "token-reference-price-mismatch";
+
+  function legRejectionReason(
+    id: string,
+    token: DexMeasuredExecutionTarget["tokenIn"],
+    capturedAt: number,
+  ): QuotedTargetRejectionReason | null {
+    if (rejectedQuoteAssetIds.has(id)) return DEX_MEASURED_CLOSURE_VALUATION_UNAVAILABLE;
+    const closure = closedAssets.get(id);
+    if (!closure) return null;
+    if (
+      closure.mark &&
+      relativeDifference(token.referencePriceUsd, closure.mark.priceUsd) > DEX_MEASURED_REFERENCE_PRICE_MAX_REL_DIFF
+    ) {
+      return "token-reference-price-mismatch";
+    }
+    if (
+      token.trackedAssetId !== id || !closure.mark || !token.marketMark ||
+      token.marketMark.priceUsd !== token.referencePriceUsd ||
+      rejectsMark(id, token.marketMark, capturedAt)
+    ) {
+      return DEX_MEASURED_CLOSURE_VALUATION_UNAVAILABLE;
+    }
+    return null;
+  }
+
+  function getQuotedTargetRejectionReason(
+    target: DexMeasuredExecutionTarget,
+    history?: DexMeasuredExecutionObservationHistory | null,
+    selectedQuoteGenerationId?: string,
+  ): QuotedTargetRejectionReason | null {
+    const fiatMarketAssetId = getCurveFiatMarketAssetId(target);
+    let closureUnavailable = false;
+    for (const [id, token] of legs(target)) {
+      if (id == null || id === fiatMarketAssetId) continue;
+      const legReason = legRejectionReason(id, token, target.capturedAt);
+      if (legReason === "token-reference-price-mismatch") return legReason;
+      if (legReason === DEX_MEASURED_CLOSURE_VALUATION_UNAVAILABLE) {
+        closureUnavailable = true;
+        continue;
+      }
+      if (!closedAssets.has(id)) continue;
+      const observations = history?.valuationObservations;
+      if (!observations?.length || observations.length !== history?.successfulObservationCount ||
+        new Set(observations.map((row) => row.quoteGenerationId)).size !== observations.length) {
+        closureUnavailable = true;
+        continue;
+      }
+      if (selectedQuoteGenerationId !== undefined &&
+        !observations.some((row) => row.quoteGenerationId === selectedQuoteGenerationId)) {
+        closureUnavailable = true;
+        continue;
+      }
+      const leg = token === target.tokenIn ? "tokenIn" : "tokenOut";
+      if (observations.some((row) => rejectsMark(id, row[leg], row.targetCapturedAt ?? row.quotedAt, row.quotedAt))) {
+        closureUnavailable = true;
+      }
+    }
+    return closureUnavailable ? DEX_MEASURED_CLOSURE_VALUATION_UNAVAILABLE : null;
   }
 
   return {
     rejectedQuoteAssetIds,
-    rejectsQuotedTarget(target: DexMeasuredExecutionTarget, history?: DexMeasuredExecutionObservationHistory | null): boolean {
+    getQuotedTargetRejectionReason,
+    rejectsQuotedTarget(
+      target: DexMeasuredExecutionTarget,
+      history?: DexMeasuredExecutionObservationHistory | null,
+      selectedQuoteGenerationId?: string,
+    ): boolean {
+      return getQuotedTargetRejectionReason(target, history, selectedQuoteGenerationId) !== null;
+    },
+    rejectsStagedTarget(target: DexMeasuredExecutionTarget): boolean {
       const fiatMarketAssetId = getCurveFiatMarketAssetId(target);
       return legs(target).some(([id, token]) => {
         if (id == null || id === fiatMarketAssetId) return false;
-        if (rejectsLeg(id, token, target.capturedAt)) return true;
-        if (!closedAssets.has(id)) return false;
-        const observations = history?.valuationObservations;
-        if (!observations?.length || observations.length !== history?.successfulObservationCount ||
-          new Set(observations.map((row) => row.quoteGenerationId)).size !== observations.length) return true;
-        const leg = token === target.tokenIn ? "tokenIn" : "tokenOut";
-        return observations.some((row) => rejectsMark(id, row[leg], row.targetCapturedAt ?? row.quotedAt, row.quotedAt));
+        // Same-stage evidence must equal the mark this run closed on; later quotes may carry their own.
+        const closure = closedAssets.get(id);
+        if (closure && (!closure.mark || token.marketMark?.source !== closure.mark.source || token.marketMark?.priceUsd !== closure.mark.priceUsd)) {
+          return true;
+        }
+        return legRejectionReason(id, token, target.capturedAt) !== null || rejectsMark(id, token.marketMark, nowSec);
       });
     },
-    rejectsStagedTarget(target: DexMeasuredExecutionTarget): boolean {
-      // These fiat legs have their own proof and quote-time admission policy.
+    getClosedSessionStartSec: (target: DexMeasuredExecutionTarget): number | null => {
       const fiatMarketAssetId = getCurveFiatMarketAssetId(target);
-      return legs(target).some(([id, token]) => id != null && id !== fiatMarketAssetId &&
-        (rejectsLeg(id, token, target.capturedAt) || rejectsMark(id, token.marketMark, nowSec)));
+      let latestClosureStart: number | null = null;
+      for (const [id] of legs(target)) {
+        if (id == null || id === fiatMarketAssetId) continue;
+        const closure = closedAssets.get(id);
+        if (closure && (latestClosureStart === null || closure.closureStart > latestClosureStart)) {
+          latestClosureStart = closure.closureStart;
+        }
+      }
+      return latestClosureStart;
     },
   };
 }
