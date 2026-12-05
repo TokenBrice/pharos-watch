@@ -487,9 +487,10 @@ describe("reading selectors and context modes", () => {
     const frontend = "src/lib/status-dashboard-model.ts", loader = "worker/src/lib/status/derived-data.ts";
     for (const [file, id, path, local, extra] of [
       ["src/components/ui/button.tsx", "frontend-routes", FR, [], []],
-      ["src/app/error.tsx", "frontend-routes", FR, ["chrome-and-loading", "runtime-host-and-env-rules", "standalone-pharosville"], []],
-      ["src/app/layout.tsx", "frontend-routes", FR, ["metadata-and-crawl-ownership"], []],
-      ["src/app/feed/blog.xml/route.ts", "frontend-routes", FR, ["static-feed-route-handlers", "metadata-and-crawl-ownership"], []],
+      ["src/app/error.tsx", "frontend-routes", FR, ["chrome-and-loading", "runtime-host-and-env-rules"], []],
+      ["src/app/layout.tsx", "frontend-routes", FR, ["chrome-and-loading", "runtime-host-and-env-rules", "metadata-and-crawl-ownership"], []],
+      ["src/components/breadcrumb-json-ld.tsx", "frontend-routes", FR, ["metadata-and-crawl-ownership"], []],
+      ["src/lib/rss.ts", "frontend-routes", FR, ["static-feed-route-handlers", "metadata-and-crawl-ownership"], []],
       [frontend, "status-and-runbooks", "docs/status-dashboard.md", ["frontend-flow", "public-status-projection", "rendering-and-refresh-contract"], ["backend-contract-get-apistatus", "timestamp-admission", "overall-status"]],
       [loader, "status-and-runbooks", "docs/status-dashboard.md", ["backend-contract-get-apistatus", "timestamp-admission", "mintburn-reconciliation-card"], ["public-status-projection"]],
     ] as const) {

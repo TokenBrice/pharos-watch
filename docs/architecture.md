@@ -44,11 +44,9 @@ The private source-only `shared/contracts/` workspace exports only `@pharos/cont
 Domain schema splits, catalog merging, numeric/display admission, reserve/dependency helpers and their exact source owners are in the [shared implementation boundaries](process/architecture-appendix.md#shared-implementation-boundaries). These domain contracts remain applicable when changing their owners; the layer and import boundaries above apply to all shared work.
 
 ## Frontend Runtime And SEO Surface
-
 Moved to [Frontend Runtime And SEO](./frontend-runtime-and-seo.md): [chrome/loading](./frontend-runtime-and-seo.md#chrome-and-loading), [runtime host/env](./frontend-runtime-and-seo.md#runtime-host-and-env-rules), [metadata/crawl](./frontend-runtime-and-seo.md#metadata-and-crawl-ownership), [standalone PharosVille](./frontend-runtime-and-seo.md#standalone-pharosville) and [static feeds](./frontend-runtime-and-seo.md#static-feed-route-handlers).
 
 ### Pages Function endpoints (not Worker API)
-
 Moved to [Pages Function Endpoints](./frontend-runtime-and-seo.md#pages-function-endpoints).
 
 ---

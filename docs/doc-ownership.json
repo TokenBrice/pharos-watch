@@ -612,10 +612,25 @@
           ]
         },
         {
-          "sources": ["shared/lib/runtime-origins.ts", "shared/lib/site-csp.ts", "public/_headers", "public/_routes.json", "functions/_middleware.ts", "functions/_site-data/**", "docs/security-governance.md", "docs/operator-origin-access.md"],
+          "sources": ["shared/lib/runtime-origins.ts", "shared/lib/site-csp.ts", "functions/_middleware.ts", "functions/_site-data/**", "docs/security-governance.md", "docs/operator-origin-access.md"],
           "required": [
             { "path": "docs/security-governance.md", "anchor": "csp-posture" },
             { "path": "docs/operator-origin-access.md", "anchor": "repo-side-changes" }
+          ]
+        },
+        {
+          "sources": ["public/_headers", "public/_routes.json"],
+          "local": [{ "path": "docs/frontend-runtime-and-seo.md", "anchor": "runtime-host-and-env-rules" }],
+          "required": [
+            { "path": "docs/security-governance.md", "anchor": "csp-posture" },
+            { "path": "docs/operator-origin-access.md", "anchor": "repo-side-changes" }
+          ]
+        },
+        {
+          "sources": ["public/_redirects"],
+          "local": [
+            { "path": "docs/frontend-runtime-and-seo.md", "anchor": "metadata-and-crawl-ownership" },
+            { "path": "docs/frontend-runtime-and-seo.md", "anchor": "standalone-pharosville" }
           ]
         },
         { "sources": ["worker/src/api/events.ts", "worker/src/api/__tests__/events*.ts"], "required": [{ "path": "docs/api-reference.md", "anchor": "get-apievents" }] },
@@ -1566,6 +1581,14 @@
           ]
         },
         {
+          "sources": ["functions/_middleware.ts", "functions/stablecoin/**"],
+          "local": [
+            { "path": "docs/frontend-runtime-and-seo.md", "anchor": "pages-function-endpoints" },
+            { "path": "docs/frontend-runtime-and-seo.md", "anchor": "metadata-and-crawl-ownership" },
+            { "path": "docs/worker-infrastructure.md", "anchor": "http-request-handling-entry" }
+          ]
+        },
+        {
           "sources": ["functions/admin/**", "functions/admin-api/**", "functions/api/**", "functions/_site-data/**", "functions/_middleware.ts", "functions/lib/**"],
           "required": [{ "path": "docs/operator-origin-access.md", "anchor": "pages-functions-proxy" }]
         },
@@ -1848,8 +1871,7 @@
       ],
       "docs": [
         { "path": "docs/frontend-runtime-and-seo.md", "anchor": "chrome-and-loading" },
-        { "path": "docs/frontend-runtime-and-seo.md", "anchor": "runtime-host-and-env-rules" },
-        { "path": "docs/frontend-runtime-and-seo.md", "anchor": "standalone-pharosville" }
+        { "path": "docs/frontend-runtime-and-seo.md", "anchor": "runtime-host-and-env-rules" }
       ],
       "reading": [
         {
@@ -1872,11 +1894,19 @@
           ]
         },
         {
-          "sources": ["src/app/layout.tsx", "src/app/sitemap.ts", "src/app/robots.ts", "src/lib/page-metadata.ts", "src/lib/site-identity.ts", "src/lib/public-route-inventory.ts", "src/lib/*json-ld.ts", "src/lib/*json-ld.tsx"],
+          "sources": ["src/app/layout.tsx"],
+          "local": [
+            { "path": "docs/frontend-runtime-and-seo.md", "anchor": "chrome-and-loading" },
+            { "path": "docs/frontend-runtime-and-seo.md", "anchor": "runtime-host-and-env-rules" },
+            { "path": "docs/frontend-runtime-and-seo.md", "anchor": "metadata-and-crawl-ownership" }
+          ]
+        },
+        {
+          "sources": ["src/app/sitemap.ts", "src/app/robots.ts", "src/lib/page-metadata.ts", "src/lib/site-identity.ts", "src/lib/public-route-inventory.ts", "src/lib/chain-indexing.ts", "src/lib/*json-ld.ts", "src/lib/*json-ld.tsx", "src/app/**/*json-ld.*", "src/components/*json-ld.*"],
           "local": [{ "path": "docs/frontend-runtime-and-seo.md", "anchor": "metadata-and-crawl-ownership" }]
         },
         {
-          "sources": ["src/app/feed/**"],
+          "sources": ["src/app/feed/**", "src/lib/rss.ts"],
           "local": [
             { "path": "docs/frontend-runtime-and-seo.md", "anchor": "static-feed-route-handlers" },
             { "path": "docs/frontend-runtime-and-seo.md", "anchor": "metadata-and-crawl-ownership" }
@@ -2040,6 +2070,15 @@
       "risk": "medium",
       "sources": ["shared/**"],
       "docs": [{ "path": "docs/architecture.md", "anchor": "file-tree-guide" }],
+      "reading": [
+        {
+          "sources": ["shared/lib/pharosville*.ts", "shared/types/pharosville*.ts"],
+          "local": [
+            { "path": "docs/architecture.md", "anchor": "file-tree-guide" },
+            { "path": "docs/frontend-runtime-and-seo.md", "anchor": "standalone-pharosville" }
+          ]
+        }
+      ],
       "background": [
         { "path": "docs/architecture.md", "anchor": "adr-1" },
         { "path": "docs/architecture.md", "anchor": "adr-2" },
