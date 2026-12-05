@@ -127,8 +127,8 @@ describe("PR lane manifest", () => {
       "static-guards": 120,
       "og-render-check": 120,
       tests: 200,
-      "static-compile": 150,
-      "pages-artifact": 250,
+      "static-compile": 140,
+      "pages-artifact": 200,
       gate: null,
     });
     expect(PR_LANES.map((lane) => lane.timeoutMinutes)).toEqual([15, 8, 8, 20, 10, 15, 20, 20, 5]);

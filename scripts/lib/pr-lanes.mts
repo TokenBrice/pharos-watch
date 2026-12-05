@@ -165,14 +165,14 @@ export const PR_LANES: readonly PrLaneDefinition[] = [
   {
     id: "static-compile",
     selector: "code",
-    budgetSeconds: 150,
+    budgetSeconds: 140,
     timeoutMinutes: 20,
     commands: [{ id: "pr-static-compile", program: "npm", args: ["run", "check:pr:static", "--", "--group=compile"] }],
   },
   {
     id: "pages-artifact",
     selector: "pages-artifact",
-    budgetSeconds: 250,
+    budgetSeconds: 200,
     get timeoutMinutes() { return hostedTimeoutMinutes("pages-artifact"); },
     commands: [{ id: "pages-artifact", program: "npm", args: ["run", "check:pages-artifact"] }],
   },
