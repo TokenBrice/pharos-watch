@@ -225,5 +225,5 @@ v10.43 extends the three-witness incident join to a global-scope bridge fact onl
 
 `snapshot-safety-grade-history` appends identified V9 organic transitions only when not held; partial publication suppresses quarantined assets/dependents and their recovery. V2 rows record model, methodology, policy, evaluation-build, base-input, publication generation and transition kind. Compare publication identities, never capture `v9-input`: producer-only changes create no boundary; build rotation writes one `methodology-boundary-baseline` per asset, not organic transitions.
 
-`GET /api/safety-score-history` remains the per-asset timeline; V8/activation boundaries are archive-only. Grade History combines it with `/api/safety-score-history-v2`, collapses consecutive same-grade baselines and labels changed-grade boundaries methodology baselines, retaining current grade/first-seen date without comparing incompatible identities.
+`GET /api/safety-score-history` remains the public V8 compatibility timeline; V8/activation boundaries are archive-only. Grade History reads only `/api/safety-score-history-v2`, merging its `history` with the additive `legacyHistory` archive rows; it collapses consecutive same-grade baselines and labels changed-grade boundaries methodology baselines, retaining current grade/first-seen date without comparing incompatible identities.
 

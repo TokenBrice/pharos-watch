@@ -12,7 +12,6 @@ import {
   type ReportCardsV9CurrentResponse,
 } from "@shared/types/report-cards-v9-current";
 import {
-  type SafetyScoreHistoryResponse,
   type SafetyScoreHistoryV2Response,
 } from "@shared/types/safety-score-history";
 import {
@@ -293,13 +292,6 @@ export const useDepegResolverReview = bindRegisteredApiQuery(FRONTEND_API_QUERY_
   keepPreviousData: true,
 });
 export const useRedemptionBackstops = bindRegisteredApiQuery(FRONTEND_API_QUERY_DESCRIPTORS.redemptionBackstops, undefined);
-
-export function useSafetyScoreHistory(stablecoinId: string, days = 3650) {
-  return useRegisteredApiQuery<SafetyScoreHistoryResponse>(
-    FRONTEND_API_QUERY_DESCRIPTORS.safetyScoreHistory(stablecoinId, days),
-    { enabled: !!stablecoinId },
-  );
-}
 
 export function useSafetyScoreHistoryV2(stablecoinId: string, days = 3650) {
   return useRegisteredApiQuery<SafetyScoreHistoryV2Response>(
