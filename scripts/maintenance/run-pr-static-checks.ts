@@ -57,6 +57,42 @@ const STRUCTURAL_TEST_PATH_PATTERNS = [
   /(^|\/)fixtures(?:\/|$)/,
 ];
 const DEFAULT_STRUCTURAL_CONCURRENCY = 3;
+// Full ESLint runs when a file that defines the flat config's rules changes;
+// `lint:changed` would only re-lint the config module itself.
+const FULL_LINT_TRIGGER_PATHS = new Set([
+  "eslint.config.mjs",
+  "scripts/lib/eslint-architecture-rules.mjs",
+  ".ci/static-guard-baselines.json",
+]);
+// `check:worker-config` also pins the workflow origin literals it cannot import
+// to `runtime-origins.json`, so those inputs select it outside Worker changes.
+const WORKER_CONFIG_TRIGGER_PATHS = new Set([
+  ".github/workflows/pages-release.yml",
+  ".github/workflows/production-canaries.yml",
+  "shared/lib/runtime-origins.json",
+  "shared/lib/runtime-origins.ts",
+  "scripts/ci/check-worker-wrangler-config.ts",
+  "scripts/lib/wrangler-toml.mjs",
+]);
+// Registries the frozen-invariant guard cross-checks; lifecycle state lives in
+// the catalog data and its registry owner.
+const FROZEN_INVARIANT_TRIGGER_PATHS = new Set([
+  "scripts/ci/check-frozen-invariants.ts",
+  "shared/data/dead-stablecoins.json",
+  "shared/lib/dead-stablecoins.ts",
+  "shared/lib/blacklist-contract-specs.ts",
+  "worker/src/lib/mint-burn-contracts-data.ts",
+  "worker/src/lib/blacklist-contracts.ts",
+  "src/lib/compare-pages.ts",
+  "src/lib/compare-pairs.ts",
+]);
+const FROZEN_INVARIANT_TRIGGER_PREFIXES = ["shared/lib/stablecoins/", "shared/data/stablecoins/"];
+const FAILURE_SCENARIO_TRIGGER_PATHS = new Set([
+  "scripts/ci/check-failure-scenarios.ts",
+  "data/failure-scenarios.json",
+  "shared/lib/failure-scenarios.ts",
+  "shared/types/failure-scenarios.ts",
+]);
 // The typed config, its parser projects' tsconfig chain, the manifest and
 // lockfile that define `lint:typed` and pin its parser and rules, and the
 // contracts manifest whose exports in-scope consumers resolve can move the
@@ -153,7 +189,9 @@ const PARALLEL_STATIC_CHECK_WEIGHTS = new Map<string, number>([
   ["check:html-fixture-metadata", 1],
   ["check:sensitive-page-copy", 1],
   ["check:homepage-health-copy", 1],
+  ["check:frozen-invariants", 3],
   ["check:worker-config", 1],
+  ["check:failure-scenarios", 1],
   ["check:cron-connections", 1],
   ["check:site-csp-sync", 1],
 ]);
@@ -345,9 +383,7 @@ export function buildPrStaticCheckPlan(
   const { classification, commands: baselineChecks } = selectPrBaselineChecks(changedFiles);
   const commands: PrStaticCheckCommand[] = [
     {
-      name: changedFiles.some((file) =>
-        file === "eslint.config.mjs" || file === ".ci/static-guard-baselines.json"
-      )
+      name: changedFiles.some((file) => FULL_LINT_TRIGGER_PATHS.has(file))
         ? "lint"
         : "lint:changed",
     },
@@ -414,7 +450,8 @@ export function buildPrStaticCheckPlan(
     || file === "scripts/lib/static-guard-baseline.d.mts"
     || file === ".ci/static-guard-baselines.json"
     || hasStaticGuardBaselineEntry(file, cwd)
-    || (file.startsWith("scripts/maintenance/")
+    || ((file.startsWith("scripts/maintenance/") || file.startsWith("src/"))
+      && ROOT_TYPECHECK_SOURCE_EXTENSIONS.test(file)
       && !STRUCTURAL_TEST_PATH_PATTERNS.some((pattern) => pattern.test(file))),
   );
   if (hasCronGuardScriptTrigger && !baselineChecks.some((command) => command.name === "check:cron-connections")) {
@@ -473,6 +510,18 @@ export function selectPrBaselineChecks(changedFiles: readonly string[]) {
       { name: "check:worker-config" },
       { name: "check:worker-package" },
     );
+  } else if (changedFiles.some((file) => WORKER_CONFIG_TRIGGER_PATHS.has(file))) {
+    commands.push({ name: "check:worker-config" });
+  }
+  const isProductionInput = (file: string) => !STRUCTURAL_TEST_PATH_PATTERNS.some((pattern) => pattern.test(file));
+  if (changedFiles.some((file) => isProductionInput(file) && (
+    FROZEN_INVARIANT_TRIGGER_PATHS.has(file) ||
+    FROZEN_INVARIANT_TRIGGER_PREFIXES.some((prefix) => file.startsWith(prefix))
+  ))) {
+    commands.push({ name: "check:frozen-invariants" });
+  }
+  if (changedFiles.some((file) => FAILURE_SCENARIO_TRIGGER_PATHS.has(file))) {
+    commands.push({ name: "check:failure-scenarios" });
   }
   return { classification, commands };
 }

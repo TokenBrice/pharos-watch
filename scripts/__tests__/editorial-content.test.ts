@@ -20,32 +20,13 @@ const load = (path: string): unknown => JSON.parse(readFileSync(path, "utf8"));
 describe("methodology declaration validation", () => {
   const entry = (version: string, effectiveAt: number) => ({ version, effectiveAt, title: "", date: "", summary: "", impact: [], commits: [], reconstructed: false });
 
-  it("rejects an activation timeline that rolls back to an older version", () => {
-    expect(() =>
-      validateMethodologyVersion({
-        currentVersion: "2.0",
-        changelogPath: "/methodology/chronology-drift-test/",
-        changelog: [
-          entry("2.0", 1000),
-          entry("1.9", 2000),
-        ],
-      }),
-    ).toThrow(/activation chronology drift/i);
+  it("rejects 5.9 -> 5.90 as a numerically equal version", () => {
+    const declare = (next: string) => () => validateMethodologyVersion({ currentVersion: next, changelogPath: "/eq/", changelog: [entry("5.9", 1), entry(next, 2)] });
+    expect(declare("5.90")).toThrow(/numerically equal v5\.9\b/);
+    expect(declare("5.91")).not.toThrow();
   });
 
-  it("rejects even in production when currentVersion drifts from the latest changelog entry", () => {
-    expect(() =>
-      validateMethodologyVersion({
-        currentVersion: "1.0",
-        changelogPath: "/methodology/drift-test/",
-        changelog: [
-          entry("2.0", 1000),
-        ],
-      }),
-    ).toThrow(/drift/i);
-  });
-
-  it("validates current/latest and activation chronology in production mode", () => {
+  it("validates current/latest and activation chronology in any runtime mode, including production", () => {
     vi.stubEnv("NODE_ENV", "production");
     try {
       expect(() => validateMethodologyVersion({ currentVersion: "1.0", changelogPath: "/drift/", changelog: [entry("2.0", 1000)] })).toThrow(/version drift/i);

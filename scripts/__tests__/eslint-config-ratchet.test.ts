@@ -178,6 +178,8 @@ describe("ESLint config ratchets", () => {
       ["G1-c ok", "function hasInvalid() { try { return 0; } catch { return true; } } export const x = xs.some(() => { try { return 0; } catch { return true; } });", 0],
       ["G1-d ui", 'export const s = formatCurrency(v ?? 0), g = r ?? "NR";', 2, "src/lib/__f.ts"],
       ["G1-d prose", 'export const s = x ?? "None", g = y ?? "NR";', 0, "worker/src/cron/daily-digest/__f.ts"],
+      ["G1 functions", 'export const a = tryParseJson(x) ?? {}, r = fetch(u, { redirect: "error" });', 2, "functions/__f.ts"],
+      ["G1-e shared", 'fetch(u, { redirect: "error" });', 1, "shared/lib/__f.ts"],
       ["G1 allow", "// pharos-allow-fail-open: bounded default\nexport const a = tryParseJson(x) ?? {};\n// pharos-allow-fail-open: bad\nexport const b = parseJsonObject(x) ?? {};", 1],
     ] satisfies Array<[string, string, number, string?]>).map(([name, source, count, filePath]) => ({
       rule: "pharos/no-fail-open-reads", name, source, count, filePath: filePath ?? "worker/src/lib/__f.ts",
@@ -291,33 +293,38 @@ tester.run("pharos/shared-types-imports", pharos("shared-types-imports"), {
 tester.run("pharos/require-shared-alias", pharos("require-shared-alias"), {
   valid: at("src/a/b.ts", 'import x from "@shared/lib/x";', 'import x from "../lib/x";'),
   invalid: [
-    ...bad("alias", "src/a.ts", 'import x from "../shared/lib/x";', 'const x = import("../shared/types/x");'),
+    ...bad("alias", "src/a.ts", ...forms(["../shared/lib/x"], IMPORT, DYNAMIC, REQUIRE, EQUALS, TYPEOF)),
     ...bad("alias", "worker/src/a.ts", 'export * from "../../shared/lib/x";'),
   ],
 });
 tester.run("pharos/frontend-dynamic-import-boundaries", pharos("frontend-dynamic-import-boundaries"), {
-  valid: at("src/a.ts", 'const x = import("./x");', 'import x from "../worker/src/x";'),
-  invalid: bad("worker", "scripts/a.ts", 'const x = import("../worker/src/x");', 'const x = import("worker/src/lib/x");'),
+  valid: at("src/a.ts", ...forms(["./x"], DYNAMIC, REQUIRE, TYPEOF), 'import x from "../worker/src/x";'),
+  invalid: bad("worker", "scripts/a.ts", ...forms(["../worker/src/x"], DYNAMIC, REQUIRE, EQUALS, TYPEOF), 'import("worker/src/lib/x");'),
 });
 const lib = "worker/src/lib/a.ts";
 const capped = <T extends object>(cases: T[]) => cases.map((c) => ({ ...c, options: [{ libCronValueImportBaseline: { [lib]: 1 } }] }));
 tester.run("pharos/worker-import-boundaries", pharos("worker-import-boundaries"), {
   valid: [
-    ...at(lib, 'import type { X } from "../cron/x";', 'import { type X } from "../cron/x";', 'export type { X } from "../cron/x";'),
+    ...at(lib, ...forms(["../cron/x"], TYPE, TYPEOF), 'import { type X } from "../cron/x";', 'export type { X } from "../cron/x";', 'import type C = require("../cron/x");'),
     ...at("worker/src/lib/__tests__/a.test.ts", 'import { x } from "../../cron/x";'),
     ...at("worker/src/api/__tests__/a.test.ts", 'import { x } from "../../cron/x";'),
     ...capped(at(lib, 'import { x } from "../cron/x";')),
   ],
   invalid: [
-    ...bad("workerFrontend", lib, 'import x from "@/lib/x";'),
+    ...bad("workerFrontend", lib, ...forms(["@/lib/x"], IMPORT, REQUIRE, TYPEOF)),
     ...bad("apiCron", "worker/src/api/a.ts", 'import { x } from "../cron/x";'),
     ...bad("apiCron", "worker/src/cron/a.ts", 'import type { X } from "../api/x";'),
     ...bad("libCron", lib, 'import { x, type Y } from "../cron/x";', 'export { x } from "../cron/x";',
-      'export * from "../cron/x";', 'const x = import("../cron/x");', 'import "../cron/x";',
+      'export * from "../cron/x";', 'const x = import("../cron/x");', 'import "../cron/x";', 'require("../cron/x");',
       'const y = import("../cron/" + "sync-redemption-backstops");', 'const z = import(`../cron/${"x"}`);'),
     ...capped([...bad("libCron", lib, 'import { x } from "../cron/x"; import { y } from "../cron/y";'),
       ...bad("staleLibCron", lib, 'import type { X } from "../cron/x";')]),
   ],
+});
+tester.run("pharos/no-zero-coercing-supply-helpers", pharos("no-zero-coercing-supply-helpers"), {
+  valid: at("src/a.ts", "getPrevMonthRawOrNull(c);", 'supply["getPrevDayRawOrNull"](c);'),
+  invalid: ["getCirculatingRaw", "getPrevDayRaw", "getPrevWeekRaw", "getPrevMonthRaw", "sumPegBuckets"]
+    .flatMap((n) => bad("unavailable", "src/a.ts", `${n}(c);`, `supply["${n}"](c);`)),
 });
 it("keeps the lib -> cron value-import baseline shrink-only", async () => {
   const [, options] = (await eslint.calculateConfigForFile(lib)).rules["pharos/worker-import-boundaries"];

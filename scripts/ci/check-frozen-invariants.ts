@@ -1,6 +1,7 @@
 #!/usr/bin/env tsx
 /**
- * Asserts cross-layer frozen-coin cleanup not owned by schema and runtime tests.
+ * Asserts cross-layer frozen-coin cleanup not owned by schema and runtime tests,
+ * and keeps quarantined/delisted IDs out of the mint/burn and blacklist producers.
  * Run through the focused freeze validation gate.
  *
  * Failures here usually indicate a half-applied freeze procedure — fix
@@ -13,7 +14,7 @@
  * See `docs/process/boundary-waivers.md` for rationale, mitigations, and the
  * retirement assessment.
  */
-import { FROZEN_IDS, FROZEN_STABLECOINS } from "@shared/lib/stablecoins/registry";
+import { DELISTED_IDS, FROZEN_IDS, FROZEN_STABLECOINS, QUARANTINED_IDS } from "@shared/lib/stablecoins/registry";
 import { DEAD_STABLECOINS } from "@shared/lib/dead-stablecoins";
 // Independent registries that the freeze runbook requires us to clean up.
 import { MINT_BURN_CONFIG_SPECS } from "../../worker/src/lib/mint-burn-contracts-data";
@@ -32,11 +33,21 @@ for (const id of FROZEN_IDS) {
   }
 }
 
-// Independent mint/burn, blacklist and compare registries exclude frozen IDs.
+// Independent mint/burn and blacklist producers exclude every withheld lifecycle:
+// listing policy keeps quarantined and delisted rows out of ordinary live producers.
+const WITHHELD_LIFECYCLES = [
+  ["frozen", FROZEN_IDS, "freeze runbook"],
+  ["quarantined", QUARANTINED_IDS, "listing policy"],
+  ["delisted", DELISTED_IDS, "listing policy"],
+] as const;
+function withheldLifecycle(id: string) {
+  return WITHHELD_LIFECYCLES.find(([, ids]) => ids.has(id));
+}
 for (const config of MINT_BURN_CONFIG_SPECS) {
-  if (FROZEN_IDS.has(config.stablecoinId)) {
+  const lifecycle = withheldLifecycle(config.stablecoinId);
+  if (lifecycle) {
     failures.push(
-      `${config.stablecoinId}: still in MINT_BURN_CONFIG_SPECS (worker/src/lib/mint-burn-contracts-data.ts) — remove per freeze runbook`,
+      `${config.stablecoinId}: ${lifecycle[0]} but still in MINT_BURN_CONFIG_SPECS (worker/src/lib/mint-burn-contracts-data.ts) — remove per ${lifecycle[2]}`,
     );
   }
 }
@@ -46,10 +57,13 @@ for (const config of CONTRACT_CONFIGS) {
     failures.push(
       "CONTRACT_CONFIGS entry is missing stablecoinId (worker/src/lib/blacklist-contracts.ts) — restore the required registry key",
     );
-  } else if (FROZEN_IDS.has(id)) {
-    failures.push(
-      `${id}: still in CONTRACT_CONFIGS (worker/src/lib/blacklist-contracts.ts) — remove per freeze runbook`,
-    );
+  } else {
+    const lifecycle = withheldLifecycle(id);
+    if (lifecycle) {
+      failures.push(
+        `${id}: ${lifecycle[0]} but still in CONTRACT_CONFIGS (worker/src/lib/blacklist-contracts.ts) — remove per ${lifecycle[2]}`,
+      );
+    }
   }
 }
 assertStaticComparePairs();
@@ -59,4 +73,6 @@ if (failures.length > 0) {
   for (const f of failures) console.error(` - ${f}`);
   process.exit(1);
 }
-console.log(`Frozen-invariant checks passed (${FROZEN_STABLECOINS.length} frozen coin(s)).`);
+console.log(
+  `Frozen-invariant checks passed (${FROZEN_STABLECOINS.length} frozen, ${QUARANTINED_IDS.size} quarantined, ${DELISTED_IDS.size} delisted coin(s)).`,
+);

@@ -60,6 +60,10 @@ export default tseslint.config(
       "worker/src/cron/**/*.tsx",
       "worker/src/telegram/**/*.ts",
       "worker/src/telegram/**/*.tsx",
+      "worker/src/handlers/**/*.ts",
+      "worker/src/handlers/**/*.tsx",
+      "worker/src/routes/**/*.ts",
+      "worker/src/routes/**/*.tsx",
     ],
     ignores: IGNORES,
     languageOptions: {

@@ -43,7 +43,7 @@ The digest is SHA-256 of UTF-8 canonical JSON for the complete record **minus `r
 
 Malformed, edited, future-dated, or falsified approvals return no scenario, no dossier navigation pill, and no `/learn/scenarios/` or `/portfolio/` entry. Preview permission does not rescue an invalid approved record, and `/learn/scenarios/` and `/portfolio/` never include drafts even in development. A met falsifier also suppresses a draft preview. Unverified falsifiers remain visibly qualified evidence gaps; they are not silently treated as verified negative findings.
 
-`npm run check:failure-scenarios` uses the same publication conditions for every approved record and exits nonzero on any violation. Its focused registration in `docs/doc-ownership.json` selects this gate and the behavior tests for scenario data/logic changes without adding unrelated release gates.
+`npm run check:failure-scenarios` uses the same publication conditions for every approved record and exits nonzero on any violation. Its focused registration in `docs/doc-ownership.json` selects this gate and the behavior tests for scenario data/logic changes without adding unrelated release gates; the PR static-check plan (`selectPrBaselineChecks`) also runs it in CI when `data/failure-scenarios.json`, `shared/lib/failure-scenarios.ts` or `shared/types/failure-scenarios.ts` changes.
 
 ## Monthly re-verification and falsifier suspension
 

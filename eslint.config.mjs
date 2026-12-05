@@ -101,7 +101,7 @@ const FRONTEND_TO_WORKER_WAIVED_FILES = [
 
 // ADR-2 lib -> cron inversion (PR 5.2a): reviewed shrink-only baseline of
 // remaining worker/src/lib -> worker/src/cron value-import declarations per
-// file (32 total). New edges fail; lower or delete an entry when a site moves
+// file (31 total). New edges fail; lower or delete an entry when a site moves
 // into worker/src/lib or shared/ (stale allowances fail too). Type-only imports
 // are exempt. Documented in docs/process/boundary-waivers.md.
 const WORKER_LIB_TO_CRON_VALUE_IMPORT_BASELINE = {
@@ -161,6 +161,7 @@ function physicalImportTarget(filename, specifier) {
 const retiredSupplyHelperNames = {
   "getCirculatingRaw": true,
   "getPrevDayRaw": true,
+  "getPrevMonthRaw": true,
   "getPrevWeekRaw": true,
   "sumPegBuckets": true,
 };
@@ -529,11 +530,11 @@ const pharosBoundaryPlugin = {
           },
         ],
         messages: {
-          jsonEmptyFallback: "ADR-28/29: do not coerce {{callee}}() failure to an empty collection; preserve unavailable state or annotate with // pharos-allow-fail-open: <reason>.",
-          jsonStringArrayFallback: "ADR-28/29: parseJsonStringArray() silently defaults corrupt/absent JSON to []; decode via parseJson/parseJsonObjectWithSchema or annotate with // pharos-allow-fail-open: <reason>.",
-          catchFailOpenReturn: "ADR-28/29: catch handler returns fail-open literal {{literal}}; propagate failure or return an explicit unavailable state, or annotate with // pharos-allow-fail-open: <reason>.",
-          formatterZeroFallback: "ADR-28: do not coalesce unavailable value to 0 inside {{callee}}(); render an unavailable state instead, or annotate with // pharos-allow-fail-open: <reason>.",
-          placeholderFallback: "ADR-28/29: do not coalesce unavailable value to semantic placeholder {{literal}}; preserve explicit unavailable state or annotate with // pharos-allow-fail-open: <reason>.",
+          jsonEmptyFallback: "ADR-28/29: do not coerce {{callee}}() failure to an empty collection; preserve unavailable state instead.",
+          jsonStringArrayFallback: "ADR-28/29: parseJsonStringArray() silently defaults corrupt/absent JSON to []; decode via parseJson/parseJsonObjectWithSchema instead.",
+          catchFailOpenReturn: "ADR-28/29: catch handler returns fail-open literal {{literal}}; propagate failure or return an explicit unavailable state instead.",
+          formatterZeroFallback: "ADR-28: do not coalesce unavailable value to 0 inside {{callee}}(); render an unavailable state instead.",
+          placeholderFallback: "ADR-28/29: do not coalesce unavailable value to semantic placeholder {{literal}}; preserve explicit unavailable state instead.",
           workerRedirectError: "Cloudflare Workers throws TypeError on redirect: \"error\" before issuing the request; use redirect: \"manual\" with bounded non-2xx rejection.",
           missingEscapeReason: "pharos-allow-fail-open annotation requires an explicit reason of at least 8 characters.",
           staleBaseline: "Shrink-only baseline in .ci/static-guard-baselines.json allows {{allowed}} {{rule}} site(s) here, but only {{actual}} remain; lower or remove the entry.",
@@ -544,6 +545,11 @@ const pharosBoundaryPlugin = {
         const isWorkerShared = scope === "worker-shared";
         const relPath = relative(repoRoot, context.filename).replaceAll("\\", "/");
         const isWorkerSrc = relPath.startsWith("worker/src/");
+        // Code that ships to the Workers runtime: the Worker, Pages Functions,
+        // and runtime-neutral shared/lib (scripts/ runs on Node and is exempt).
+        const isWorkersRuntime = isWorkerSrc
+          || relPath.startsWith("functions/")
+          || relPath.startsWith("shared/lib/");
         const isProseSurface =
           relPath.startsWith("worker/src/cron/daily-digest/")
           || relPath.startsWith("worker/src/cron/telegram/")
@@ -772,7 +778,7 @@ const pharosBoundaryPlugin = {
           },
           Property(node) {
             // G1-e: Cloudflare Workers unsupported redirect: "error"
-            if (!isWorkerShared || !isWorkerSrc) return;
+            if (!isWorkerShared || !isWorkersRuntime) return;
             const isRedirectKey =
               (!node.computed && node.key?.type === "Identifier" && node.key.name === "redirect")
               || (node.key?.type === "Literal" && node.key.value === "redirect");
@@ -949,7 +955,7 @@ const eslintConfig = defineConfig([
     // silent JSON defaults, formatter zero-coercion, semantic placeholders, and
     // Workers-unsupported redirect:"error". Pre-existing HEAD sites live in the
     // shrink-only baseline ratchet (.ci/static-guard-baselines.json).
-    files: ["worker/src/**/*.{ts,tsx}", "shared/lib/**/*.{ts,tsx}"],
+    files: ["worker/src/**/*.{ts,tsx}", "shared/lib/**/*.{ts,tsx}", "functions/**/*.{ts,tsx}"],
     ignores: [
       "**/__tests__/**", "**/*.{test,spec}.{ts,tsx}",
       "**/test-helpers/**", "**/test-utils/**", "**/fixtures/**", "**/__mocks__/**",
@@ -1147,8 +1153,8 @@ const eslintConfig = defineConfig([
         "error",
         ...apiPathRestrictedSyntax,
         ...[
-          "CallExpression[callee.object.name='Promise'][callee.property.name='all'] > CallExpression.arguments[callee.property.name='map']",
-          "CallExpression[callee.object.name='Promise'][callee.property.name='all'] > ArrayExpression > SpreadElement > CallExpression[callee.property.name='map']",
+          "CallExpression[callee.object.name='Promise'][callee.property.name=/^all(Settled)?$/] > CallExpression.arguments[callee.property.name='map']",
+          "CallExpression[callee.object.name='Promise'][callee.property.name=/^all(Settled)?$/] > ArrayExpression > SpreadElement > CallExpression[callee.property.name='map']",
         ].map((selector) => ({
           selector,
           message: "Bound reserve-adapter fan-outs with mapWithConcurrency(items, 4, fn) from worker/src/lib/concurrency.ts.",

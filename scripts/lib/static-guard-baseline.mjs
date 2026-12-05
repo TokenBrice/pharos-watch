@@ -7,8 +7,13 @@ export const STATIC_GUARD_BASELINE_PATH = ".ci/static-guard-baselines.json";
 export const STATIC_GUARD_IDS = [
   "g1-fail-open-reads",
   "g2-freshness-clock-hygiene",
+  "g2-freshness-clock-hygiene-frontend",
   "g3-sql-d1-safety",
   "g4-unvalidated-json-generics",
+  "g4-json-parse-assertions",
+  // Per-file counts of inline `// pharos-allow-<kind>: <reason>` escapes that
+  // bypass G1-G3 without a baseline entry (owned by check:fetch-body-timeouts).
+  "inline-escape-comments",
 ];
 
 const ZERO_SHA_PATTERN = /^0+$/;
@@ -200,7 +205,7 @@ export function compareBaselineRatchet(baseDoc, currentDoc) {
         const baseCount = baseRules[ruleId] ?? 0;
         if (count > baseCount) {
           errors.push(
-            `${STATIC_GUARD_BASELINE_PATH}: [${guardId}] ${file} (${ruleId}) increased from ${baseCount} to ${count} — baseline is shrink-only; fix the site or add an inline // pharos-allow-*: <reason> comment instead of raising the baseline.`,
+            `${STATIC_GUARD_BASELINE_PATH}: [${guardId}] ${file} (${ruleId}) increased from ${baseCount} to ${count} — baseline is shrink-only; fix the site instead of raising the baseline${guardId === "inline-escape-comments" ? " or adding an inline // pharos-allow-* escape" : " (inline // pharos-allow-* escapes are capped by the shrink-only inline-escape-comments section too)"}.`,
           );
         }
       }

@@ -7,12 +7,17 @@ import { API_HOSTNAME, OPS_API_HOSTNAME, SITE_API_HOSTNAME, API_ORIGIN, SITE_API
 import { parse as parseYaml } from "yaml";
 
 const EXPECTED_CUSTOM_DOMAINS = [API_HOSTNAME, OPS_API_HOSTNAME, SITE_API_HOSTNAME].sort();
-const EXPECTED_RULE_GLOBS: Record<string, string> = {
+const SHARED_RULE_GLOBS: Record<string, string> = {
   CompiledWasm: "**/*.wasm",
   Data: "**/*.ttf",
-  Text: "**/coins.worker-full.generated.json",
 };
-const EXPECTED_RULE_TYPES = Object.keys(EXPECTED_RULE_GLOBS).sort();
+// Only Heavy reaches the packed lossless catalog (`#pharos-full-catalog`), so
+// only Heavy ships it as a Text module; on public the rule could only mask a
+// regression that `check:worker-package` proves absent.
+const EXPECTED_RULE_GLOBS_BY_ROLE: Record<ScheduledWorkerRole, Record<string, string>> = {
+  public: SHARED_RULE_GLOBS,
+  heavy: { ...SHARED_RULE_GLOBS, Text: "**/coins.worker-full.generated.json" },
+};
 const EXPECTED_ADDRESS_PRICE_PROVIDER_SETTING = "coingecko-onchain-address";
 const PAIRED_RUNTIME_FIELDS = [
   { section: "root", key: "compatibility_date" },
@@ -214,6 +219,8 @@ export function evaluateWorkerWranglerConfig(
     currentRule?.push(assignment);
   }
 
+  const expectedRuleGlobs = EXPECTED_RULE_GLOBS_BY_ROLE[role];
+  const expectedRuleTypes = Object.keys(expectedRuleGlobs).sort();
   const ruleTypes: string[] = [];
   for (const rule of ruleSections) {
     const type = unquote(rule.find(({ key }) => key === "type")?.value);
@@ -222,7 +229,7 @@ export function evaluateWorkerWranglerConfig(
       issues.push("Every [[rules]] entry must declare a string type.");
       continue;
     }
-    const expectedGlob = EXPECTED_RULE_GLOBS[type];
+    const expectedGlob = Object.hasOwn(expectedRuleGlobs, type) ? expectedRuleGlobs[type] : undefined;
     const globs = rule.find(({ key }) => key === "globs")?.value.match(/^\[\s*(["'])([^"']*)\1\s*,?\s*\]$/);
     if (expectedGlob && globs?.[2] !== expectedGlob) {
       issues.push(`[[rules]] entry ${type} must set globs = ["${expectedGlob}"].`);
@@ -234,9 +241,9 @@ export function evaluateWorkerWranglerConfig(
   }
 
   const actualRuleTypes = [...ruleTypes].sort();
-  if (JSON.stringify(actualRuleTypes) !== JSON.stringify(EXPECTED_RULE_TYPES)) {
+  if (JSON.stringify(actualRuleTypes) !== JSON.stringify(expectedRuleTypes)) {
     issues.push(
-      `Asset rules must be exactly ${EXPECTED_RULE_TYPES.join(", ")}; found ${actualRuleTypes.join(", ") || "none"}.`,
+      `${role} asset rules must be exactly ${expectedRuleTypes.join(", ")}; found ${actualRuleTypes.join(", ") || "none"}.`,
     );
   }
 

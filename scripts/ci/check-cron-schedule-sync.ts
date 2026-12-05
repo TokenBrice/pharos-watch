@@ -64,7 +64,9 @@ export interface CronScheduleSyncReport {
   growthPolicy: CronGrowthTopologyPolicyForCheck;
   duplicateSlotPlanSchedules: string[];
   duplicateWranglerSchedules: string[];
+  extraWranglerSchedules: string[];
   misownedWranglerSchedules: string[];
+  missingWranglerSchedules: string[];
   workerTriggerCounts: Record<ScheduledWorkerRole, number>;
   extraPlanKeys: string[];
   failed: boolean;
@@ -191,6 +193,10 @@ export function evaluateCronScheduleSync(input: {
       return key != null && scheduledSlotPlans[key]?.worker !== role;
     }).map((expression) => `${role}:${expression}`),
   );
+  // Deployed triggers must match the shared authority exactly: a removed or
+  // substituted Wrangler expression would otherwise pass every slot-plan check.
+  const missingWranglerSchedules = [...sharedCrons].filter((schedule) => !wranglerCrons.has(schedule));
+  const extraWranglerSchedules = [...wranglerCrons].filter((schedule) => !sharedCrons.has(schedule));
   const onlyInSlotPlanSchedules = [...slotPlanCrons].filter((schedule) => !sharedCrons.has(schedule));
   const missingSlotPlanSchedules = [...sharedCrons].filter((schedule) => !slotPlanCrons.has(schedule));
 
@@ -215,6 +221,8 @@ export function evaluateCronScheduleSync(input: {
 
   const failed = Boolean(
     duplicateWranglerSchedules.length ||
+    missingWranglerSchedules.length ||
+    extraWranglerSchedules.length ||
     misownedWranglerSchedules.length ||
     duplicateSlotPlanSchedules.length ||
     onlyInSlotPlanSchedules.length ||
@@ -234,7 +242,9 @@ export function evaluateCronScheduleSync(input: {
     extraPlanKeys,
     duplicateSlotPlanSchedules,
     duplicateWranglerSchedules,
+    extraWranglerSchedules,
     misownedWranglerSchedules,
+    missingWranglerSchedules,
     workerTriggerCounts: { public: workerTriggers.public.length, heavy: workerTriggers.heavy.length },
     failed,
     missingBudgetJobs,
@@ -274,6 +284,22 @@ export function printCronScheduleSyncReport(report: CronScheduleSyncReport): voi
   if (report.duplicateWranglerSchedules.length) {
     console.error(`\nDuplicate raw schedules in ${SOURCE_OWNER.wrangler}:`);
     console.error(formatList(report.duplicateWranglerSchedules).join("\n"));
+  }
+
+  if (report.missingWranglerSchedules.length || report.extraWranglerSchedules.length) {
+    console.error(`\nWrangler trigger drift (${SOURCE_OWNER.wrangler} <-> ${SOURCE_OWNER.schedules}):`);
+    if (report.missingWranglerSchedules.length) {
+      console.error(`Missing trigger in ${SOURCE_OWNER.wrangler}; owned by ${SOURCE_OWNER.schedules}:`);
+      console.error(
+        formatList(report.missingWranglerSchedules, (schedule) =>
+          formatSchedule(schedule, report.scheduleKeyByExpression),
+        ).join("\n"),
+      );
+    }
+    if (report.extraWranglerSchedules.length) {
+      console.error(`Extra trigger in ${SOURCE_OWNER.wrangler}; no owner in ${SOURCE_OWNER.schedules}:`);
+      console.error(formatList(report.extraWranglerSchedules, (schedule) => `"${schedule}"`).join("\n"));
+    }
   }
 
   if (report.duplicateSlotPlanSchedules.length) {
@@ -361,6 +387,7 @@ export const DEFAULT_FRESHNESS_HYGIENE_ROOTS = [
   "worker/src",
   "shared/lib",
   "scripts/maintenance",
+  "src",
 ] as const;
 
 const FRESHNESS_HYGIENE_EXTENSIONS = new Set([".ts", ".tsx", ".mjs", ".mts"]);
@@ -1171,17 +1198,33 @@ export function scanFreshnessClockHygiene(
     && DEFAULT_FRESHNESS_HYGIENE_ROOTS.every((root, index) => roots[index] === root);
   const hasBaselineFile = existsSync(resolve(cwd, STATIC_GUARD_BASELINE_PATH));
   const coveredRoots = roots.map((root) => normalizeBaselineFilePath(root));
+  const isFrontendPath = (path: string) => path === "src" || path.startsWith("src/");
+  const coreRoots = coveredRoots.filter((root) => !isFrontendPath(root));
+  const frontendRoots = coveredRoots.filter(isFrontendPath);
+  const coreRaw = raw.violations.filter((v) => !isFrontendPath(normalizeBaselineFilePath(v.file)));
+  const frontendRaw = raw.violations.filter((v) => isFrontendPath(normalizeBaselineFilePath(v.file)));
 
-  const { violations, stale } = applyGuardBaselineToViolations("g2-freshness-clock-hygiene", raw.violations, {
-    cwd,
-    coveredRoots,
-    checkStale: hasBaselineFile,
-    required: isDefaultScan && hasBaselineFile,
-  });
+  const coreResult = coreRoots.length > 0 || coreRaw.length > 0
+    ? applyGuardBaselineToViolations("g2-freshness-clock-hygiene", coreRaw, {
+        cwd,
+        coveredRoots: coreRoots,
+        checkStale: hasBaselineFile,
+        required: isDefaultScan && hasBaselineFile,
+      })
+    : { violations: [], stale: [] };
+  const frontendResult = frontendRoots.length > 0 || frontendRaw.length > 0
+    ? applyGuardBaselineToViolations("g2-freshness-clock-hygiene-frontend", frontendRaw, {
+        cwd,
+        coveredRoots: frontendRoots,
+        checkStale: hasBaselineFile,
+        required: isDefaultScan && hasBaselineFile,
+      })
+    : { violations: [], stale: [] };
 
   const combined: FreshnessHygieneViolation[] = [
-    ...violations,
-    ...stale.map((item) => ({ ...item, rule: "stale-baseline" as const })),
+    ...coreResult.violations,
+    ...frontendResult.violations,
+    ...[...coreResult.stale, ...frontendResult.stale].map((item) => ({ ...item, rule: "stale-baseline" as const })),
   ];
 
   const shouldCheckRatchet = options.checkRatchet ?? (isDefaultScan && hasBaselineFile);
@@ -1225,7 +1268,7 @@ export function printCadenceFreshnessReports(
     label: "Freshness clock hygiene",
     heading: "Freshness clock hygiene violations",
     violations: hygiene.violations.map((v) => `${v.file}:${v.line}: [${v.rule}] ${v.text}`),
-    hint: "Fix: route age checks through assessFreshnessTimestamp / classifyFreshness (or annotate with // pharos-allow-freshness-clamp: <reason>), use consumer admission constants instead of tighter advisory API budgets, and use buildFreshnessMeta instead of hardcoded X-Data-Freshness: stale. Shrink .ci/static-guard-baselines.json when fixing baselined sites.",
+    hint: "Fix: route age checks through assessFreshnessTimestamp / classifyFreshness, use consumer admission constants instead of tighter advisory API budgets, and use buildFreshnessMeta instead of hardcoded X-Data-Freshness: stale. Shrink .ci/static-guard-baselines.json when fixing baselined sites (inline // pharos-allow-* escapes are capped by the shrink-only inline-escape-comments section).",
     scannedCount: hygiene.scannedFiles.length,
   });
   if (hygieneStatus !== 0) exitCode = 1;

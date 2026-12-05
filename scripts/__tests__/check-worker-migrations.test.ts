@@ -117,13 +117,17 @@ None. The next migration starts at sequence 0228.
     ).toThrow("active manifest rows without migration files: 0073_price_cache_provenance.sql");
   });
 
-  it("fails when a retired migration file remains checked in", () => {
+  it("fails when a retired migration file remains checked in or its prefix is reused", () => {
     expect(() =>
       validateManifestMigrationParity(
         [...activeFiles, "0086_treasury_stable_exposure_history.sql"],
         manifestText,
       ),
     ).toThrow("retired manifest rows still have checked-in migration files");
+    expect(() => validateManifestMigrationParity(
+      [...activeFiles, "0086_reused.sql"],
+      manifestText.replace(retiredHeader, `| 0086 | \`0086_reused.sql\` | Reuse |\n\n${retiredHeader}`),
+    )).toThrow("active migrations reuse a squashed or retired sequence prefix: 0086_reused.sql");
   });
 
   it("requires the baseline independently of post-baseline parity", () => {

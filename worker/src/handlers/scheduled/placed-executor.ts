@@ -121,7 +121,7 @@ function guardedProjectorDatabase(db: D1Database, payload: PlacedProjectTapeRequ
         // Projector first/raw calls are reads; their following write still has an atomic guard.
         const value: unknown = Reflect.get(target, property, target);
         if (typeof value !== "function") return value;
-        return (...args: unknown[]) => { checkpoint(); return Reflect.apply(value, target, args); };
+        return (...args: unknown[]): unknown => { checkpoint(); return Reflect.apply(value, target, args) as unknown; };
       },
     });
     originals.set(wrapped, statement);
@@ -132,7 +132,7 @@ function guardedProjectorDatabase(db: D1Database, payload: PlacedProjectTapeRequ
       if (property === "prepare") return (sql: string) => { checkpoint(); return wrap(target.prepare(sql)); };
       if (property === "batch") return batch;
       const value: unknown = Reflect.get(target, property, target);
-      return typeof value === "function" ? value.bind(target) : value;
+      return typeof value === "function" ? value.bind(target) as unknown : value;
     },
   });
 }

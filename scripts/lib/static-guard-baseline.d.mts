@@ -1,8 +1,11 @@
 export type StaticGuardId =
   | "g1-fail-open-reads"
   | "g2-freshness-clock-hygiene"
+  | "g2-freshness-clock-hygiene-frontend"
   | "g3-sql-d1-safety"
-  | "g4-unvalidated-json-generics";
+  | "g4-unvalidated-json-generics"
+  | "g4-json-parse-assertions"
+  | "inline-escape-comments";
 
 export type GuardBaselineMap = Record<string, Record<string, number>>;
 

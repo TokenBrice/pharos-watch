@@ -303,6 +303,21 @@ export function validateManifestMigrationParity(
     errors.push(`migration rows listed as both active and retired: ${activeRowsListedAsRetired.join(", ")}`);
   }
 
+  // Squashed and retired sequences stay in the production ledger history, so an
+  // active file must not reuse one even under a different filename.
+  const historicalPrefixes = new Set(
+    [...squashedRows, ...retiredRows].flatMap((row) => [row.sequence, row.filename.match(/^(\d{4})/)?.[1] ?? row.sequence]),
+  );
+  const activeFilesReusingHistoricalPrefix = [...new Set([...activeFiles, ...activeManifestFiles])].filter((file) => {
+    const prefix = file.match(/^(\d{4})/)?.[1];
+    return prefix !== undefined && historicalPrefixes.has(prefix);
+  });
+  if (activeFilesReusingHistoricalPrefix.length > 0) {
+    errors.push(
+      `active migrations reuse a squashed or retired sequence prefix: ${activeFilesReusingHistoricalPrefix.join(", ")}`,
+    );
+  }
+
   if (errors.length > 0) {
     throw new Error(`worker/migrations/MANIFEST.md is out of sync with worker/migrations:\n- ${errors.join("\n- ")}`);
   }
