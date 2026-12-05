@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { CronProgressReporter, CronResult } from "../../../lib/cron-logger";
+import { resolveCronDegradedReason, type CronProgressReporter, type CronResult } from "../../../lib/cron-logger";
 import { runHalfHourlyMeasuredExecutionSlot, runSupplementalMeasuredExecutionSlot, settleMeasuredExecutionLane } from "../half-hourly-measured-execution";
 import type { ScheduledRuntimeContext } from "../context";
 
@@ -84,7 +84,7 @@ it("records supplemental EVM failure without starting native collectors", async 
   runners.evm.mockRejectedValue(new Error("supplemental-rpc-failed"));
   await runSupplementalMeasuredExecutionSlot({ db: {}, chainRpcs: new Map() } as ScheduledRuntimeContext);
   expect(runners.result).toMatchObject({ status: "error", itemCount: 0 });
-  expect(JSON.parse(runners.result!.metadata!)).toEqual({ lane: "evm", error: "supplemental-rpc-failed" });
+  expect(JSON.parse(runners.result!.metadata!)).toEqual({ reason: "evm-measured-execution-failed", lane: "evm", error: "supplemental-rpc-failed" });
   expect(runners.orca).not.toHaveBeenCalled();
   expect(runners.raydium).not.toHaveBeenCalled();
   expect(runners.sui).not.toHaveBeenCalled();
@@ -101,13 +101,11 @@ describe("half-hourly measured execution lane settlement", () => {
 
     expect(settled.status).toBe("error");
     expect(settled.itemCount).toBe(0);
-    expect(JSON.parse(settled.metadata!)).toEqual({
-      lane: "evm-shadow",
-      error: "rpc unavailable",
-    });
-    expect(settled.productivity).toEqual({
-      productive: false,
-      reason: "evm-shadow-measured-execution-failed",
-    });
+    const reason = "evm-shadow-measured-execution-failed";
+    const metadata = JSON.parse(settled.metadata!);
+    expect(metadata).toEqual({ reason, lane: "evm-shadow", error: "rpc unavailable" });
+    expect(settled.productivity).toEqual({ productive: false, reason });
+    // Cron history names the failed lane, not `unspecified-error` (R4).
+    expect(resolveCronDegradedReason("sync-cl-exit-depth", "error", settled, metadata)).toBe(reason);
   });
 });

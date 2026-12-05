@@ -464,7 +464,7 @@ export interface PublicStatusProjection {
 }
 
 export function buildPublicHeadline(
-  components: readonly (Pick<PublicStatusComponent, "id" | "state"> & Partial<Pick<PublicStatusComponent, "reasons">>)[],
+  components: readonly (Pick<PublicStatusComponent, "id" | "state"> & Partial<Pick<PublicStatusComponent, "reasons" | "held">>)[],
 ): PublicStatusHeadline {
   const affected = components
     .filter((component) => component.state !== "operational"
@@ -490,7 +490,9 @@ export function buildPublicHeadline(
   if (affected.length > 0) {
     return { state: "delayed", title: `Updates delayed: ${names(affected)}`, affected: ids };
   }
-  const notices = components.filter((component) => component.reasons?.length);
+  // A held component (ADR-42) republishes its last state and reasons, so its
+  // failed read is a notice even when those reasons are empty (R2).
+  const notices = components.filter((component) => component.reasons?.length || component.held);
   return {
     state: "operational",
     title: notices.length > 0 ? "Systems operational with notices" : "All systems operational",

@@ -213,6 +213,15 @@ function normalizeApiDependencyMeta(value: unknown): ApiDependencyMeta | null {
   return parsed.success ? parsed.data : null;
 }
 
+const FRESHNESS_META_STATUS_VALUES = new Set(["fresh", "degraded", "stale", "unknown"]);
+
+function looksLikeFreshnessMetaEnvelope(value: unknown): boolean {
+  if (!isRecord(value)) return false;
+  return "updatedAt" in value
+    || "ageSeconds" in value
+    || (typeof value.status === "string" && FRESHNESS_META_STATUS_VALUES.has(value.status));
+}
+
 function normalizeApiMeta(value: unknown): ApiMeta | null {
   if (!isRecord(value)) return null;
 
@@ -386,6 +395,15 @@ export async function apiFetchWithMeta<T>(
     if (normalizedMeta) {
       const { _meta, ...rest } = record;
       meta = normalizedMeta;
+      data = rest;
+    } else if (looksLikeFreshnessMetaEnvelope(record._meta)) {
+      const { _meta, ...rest } = record;
+      meta = {
+        updatedAt: null,
+        ageSeconds: null,
+        status: "unknown",
+        reason: "invalid-freshness-meta",
+      };
       data = rest;
     }
   }

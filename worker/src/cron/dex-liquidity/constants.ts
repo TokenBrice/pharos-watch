@@ -135,6 +135,7 @@ export const SUBGRAPH_PAGE_MAX_RESPONSE_BYTES = 8 * 1024 * 1024;
 /** TVL floor for Uni V3 subgraph rows (native query filter; Messari rows client-side). */
 export const UNIV3_POOL_MIN_TVL_USD = 10_000;
 
+// `_meta.block.timestamp` is the indexed head block, the page's upstream state clock.
 // Graph Node rejects column predicates alongside `or` at the same level.
 // Distribute the admission floor into every branch so it applies to both sides.
 export const buildUniV3PoolQuery = (skip: number, trackedCurrencies?: readonly string[]): string => `{
@@ -158,6 +159,7 @@ export const buildUniV3PoolQuery = (skip: number, trackedCurrencies?: readonly s
     totalValueLockedToken0
     totalValueLockedToken1
   }
+  _meta { block { timestamp } }
 }`;
 
 /**
@@ -194,6 +196,7 @@ export const buildUniV3MessariPoolQuery = (skip: number, trackedCurrencies?: rea
     tick
     totalValueLockedUSD
   }
+  _meta { block { timestamp } }
 }`;
 
 /**

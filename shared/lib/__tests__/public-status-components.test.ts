@@ -349,12 +349,16 @@ describe("public status components", () => {
     ["alternating failed reads never clear", "ok open open cx ok cx ok", "ooddddd", "---h-h-"],
     ["colour kept past expiry", "ok open open cx cx cx cx", "ooddddd", "---hhnn"],
     ["a clear read resets a pending worsening", "ok open ok+sx open open", "ooood", "--h--"],
+    ["an operational hold stays a headline notice past expiry", "ok cx cx cx cx cx", "oooooo", "-hhnnn"],
   ])("holds what it could not read: %s", (_label, runs, states, holds) => {
     let prior: Parameters<typeof stepPublicHold>[0] = new Map();
     const seen = runs.split(" ").map((run, index) => {
       const out = stepPublicHold(prior, makeHoldRunHealth(run), NOW + index * 900);
       prior = out.next;
-      return out.projection.components.find((item) => item.id === "data-refresh")!;
+      const item = out.projection.components.find((component) => component.id === "data-refresh")!;
+      // A held component is never "All systems operational" (R2).
+      if (item.held) expect(out.projection.headline.affected).toContain("data-refresh");
+      return item;
     });
     expect(seen.map((item) => item.state[0]).join("")).toBe(states);
     expect(seen.map((item) => !item.held ? "-" : item.held.expired ? "n" : "h").join("")).toBe(holds);

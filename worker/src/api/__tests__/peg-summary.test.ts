@@ -372,15 +372,16 @@ describe("handlePegSummary", () => {
     expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining("[peg-summary] DEX price query failed, serving degraded response:"));
   });
 
-  it("keeps dexPriceCheck when the primary price is temporarily missing", async () => {
+  it("omits dexPriceCheck when the primary price is temporarily missing (R1)", async () => {
     const noPrim = await readSummary(makePegSummaryDbWithDexPrice([usdt({ price: null })], nowSec - 1800));
-    expect(coinOf(noPrim, "usdt-tether")?.dexPriceCheck).toEqual({ observedAtSec: nowSec - 1800, dexPrice: 1.0002, dexDeviationBps: 2, agrees: true, sourcePools: 4, sourceTvl: 10_000_000 });
+    expect(coinOf(noPrim, "usdt-tether")?.dexPriceCheck).toBeUndefined();
   });
 
-  it("keeps a fresh fixed-USD DEX check when the publication marks the primary unavailable", async () => {
+  it("omits dexPriceCheck when the publication marks a fixed-USD primary unavailable (R1)", async () => {
     const at = nowSec - 60;
     const fixedUsd = await readSummary(makePegSummaryDbWithDexPrice([usdt({ price: null, currentPeg: { currentDeviationBps: null, pegReference: null, pegReferenceUnavailable: false, currentPriceUnavailable: true, primaryTrust: "unusable", dexPriceCheck: null } })], at, 10_000_000, at, 0.96, -400));
-    expect(coinOf(fixedUsd, "usdt-tether")).toMatchObject({ price: null, currentDeviationBps: null, currentPriceUnavailable: true, dexPriceCheck: { observedAtSec: at, dexPrice: 0.96, dexDeviationBps: -400, agrees: false, sourcePools: 4, sourceTvl: 10_000_000 } });
+    expect(coinOf(fixedUsd, "usdt-tether")).toMatchObject({ price: null, currentDeviationBps: null, currentPriceUnavailable: true });
+    expect(coinOf(fixedUsd, "usdt-tether")?.dexPriceCheck).toBeUndefined();
   });
 
   it("measures a NAV token against its own reference price", async () => {
@@ -407,14 +408,20 @@ describe("handlePegSummary", () => {
     expect((await dexCoinFor(makeAsset({ price }), price))?.dexPriceCheck).toMatchObject({ dexDeviationBps: bps, agrees: true });
   });
 
-  it("derives secondary FX DEX deviation from tracked peg metadata when cache pegType is empty", async () => {
+  it("derives secondary FX peg unit from tracked metadata and omits uncompared DEX check when primary is absent", async () => {
     const at = nowSec - 60;
     const fxSpecs = [["kgst-kyrgyz-som", "KGST", "peggedKGS", 1 / 87], ["cngn-compliant-naira", "cNGN", "peggedNGN", 1 / 1370], ["xofm-mento", "XOFm", "peggedXOF", 1 / 600]] as const;
+    const rates = Object.fromEntries(fxSpecs.map(([, , peg, r]) => [peg, r]));
     const fxBody = await readRaw(mockD1([
-      cacheTable("stablecoins", { peggedAssets: fxSpecs.map(([id, symbol, peg]) => makeAsset({ id, symbol, pegType: "", price: null, circulating: { [peg]: 2_000_000 } })), fxFallbackRates: Object.fromEntries(fxSpecs.map(([, , peg, r]) => [peg, r])) }, nowSec, false),
+      cacheTable("stablecoins", { peggedAssets: fxSpecs.map(([id, symbol, peg]) => makeAsset({ id, symbol, pegType: "", price: null, circulating: { [peg]: 2_000_000 } })), fxFallbackRates: rates }, nowSec, false),
       { match: "depeg_events", rows: [] }, { match: "dex_prices", rows: fxSpecs.map(([id, , , r]) => dexPriceRow(id, r, at, { tvl: 2_000_000, pools: 2, arrayFormat: true })) }, { match: "supply_history", rows: [] },
     ]));
-    for (const [id] of fxSpecs) expect(coinOf(fxBody, id)?.dexPriceCheck).toMatchObject({ dexDeviationBps: 0, agrees: true });
+    for (const [id, , peg, r] of fxSpecs) {
+      const coin = coinOf(fxBody, id);
+      expect(coin?.pegType).toBe(peg);
+      expect(coin?.dexPriceCheck).toBeUndefined();
+      expect(__pegSummaryTestHooks.deriveDexDeviationBps(r, peg, rates, undefined, null, null)).toBe(0);
+    }
   });
 
   it.each([[OPEN_FX_QUOTE_AT, 1], [1_794_758_400, 0]])("uses the live peg unit for the DEX cross-check and legacy at-peg threshold (%s)", async (t, atPeg) => {
