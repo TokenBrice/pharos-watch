@@ -830,6 +830,7 @@ export async function fetchCuratedAggregateOnChainMcap(
   const representations = new Map<string, ContractOnChainMcapResult>();
   let canonicalResult: ContractOnChainMcapResult | null = null;
   let representationMcap = 0;
+  const representationLegs: ContractOnChainMcapResult[] = [];
   // Read a bounded batch of legs before opening the next one; bodies drain
   // inside each reader. The first leg stays alone so an unreadable roster
   // still fails before spending a second read; later legs overlap in pairs
@@ -870,6 +871,7 @@ export async function fetchCuratedAggregateOnChainMcap(
           canonicalResult = result;
         } else {
           representationMcap += result.mcap;
+          representationLegs.push(result);
           if (escrowRoutes) {
             if (representations.has(result.chain)) {
               onFailure?.("partition-invalid");
@@ -945,13 +947,30 @@ export async function fetchCuratedAggregateOnChainMcap(
         canonicalMcap = valueRaw(canonicalRaw - escrowRaw);
         unattributedMcap = valueRaw(residualRaw);
       } else {
-        const escrowMcap = valueRaw(escrowRaw);
-        if (!Number.isFinite(escrowMcap) || escrowMcap < representationMcap || escrowMcap >= canonicalResult.mcap) {
+        // Compare raw stock, never separately priced floats: an exactly conserved
+        // lock/mint (escrow equal to the represented remote supply) is valid, and
+        // IEEE-754 rounding of the summed legs must not fail it closed. Legs are
+        // scaled up to the widest decimals, which is exact.
+        const canonicalRaw = canonicalResult.rawSupply;
+        if (canonicalRaw == null || representationLegs.some((leg) => leg.rawSupply == null || leg.decimals == null)) {
           onFailure?.("partition-invalid");
           return null;
         }
-        canonicalMcap = canonicalResult.mcap - escrowMcap;
-        unattributedMcap = escrowMcap - representationMcap;
+        const commonDecimals = Math.max(decimals, ...representationLegs.map((leg) => leg.decimals!));
+        const scaleRaw = (raw: bigint, from: number) => raw * 10n ** BigInt(commonDecimals - from);
+        const escrowScaled = scaleRaw(escrowRaw, decimals);
+        const representationScaled = representationLegs
+          .reduce((total, leg) => total + scaleRaw(leg.rawSupply!, leg.decimals!), 0n);
+        if (escrowScaled < representationScaled || escrowRaw >= canonicalRaw) {
+          onFailure?.("partition-invalid");
+          return null;
+        }
+        canonicalMcap = valueRaw(canonicalRaw - escrowRaw);
+        unattributedMcap = (Number(escrowScaled - representationScaled) / 10 ** commonDecimals) * priceUsd;
+        if (!Number.isFinite(canonicalMcap) || !Number.isFinite(unattributedMcap)) {
+          onFailure?.("partition-invalid");
+          return null;
+        }
       }
 
       chainCirculating[canonicalResult.chainLabel] = {

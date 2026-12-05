@@ -1073,12 +1073,14 @@ describe("chain dropout guard", () => {
     ["usdglo-glo", "base", 1_018_000, 91_319.484821, "2026-11-04T09:03:51Z"],
     ["xusd-straitsx", "ethereum", 12_144_969.806298984, 2_148_027.40, "2026-12-04T10:45:00Z"],
     ["m-m0", "ethereum", 248_092_006.84381402, 113_885_228.02, "2026-12-04T10:45:00Z"],
+    ["fusd-finchain", "ethereum", 3_680_000, 502_758.15, "2026-12-05T16:01:00Z"],
+    ["pathusd-bridge", "tempo", 30_117_926.12, 2_114_434.24, "2026-12-05T16:01:00Z"],
   ] as const)("accepts only dated reviewed %s / %s reductions, not omitted or later incidents", async (assetId, chainId, baselineUsd, current, reviewDate) => {
     const chainLabel = CHAIN_META[chainId].name;
     const pegKey = pegTypeFromCurrency(ACTIVE_META_BY_ID.get(assetId)!.flags.pegCurrency)!;
     const reviewedAt = Date.parse(reviewDate) / 1000;
     expect(REVIEWED_CHAIN_SUPPLY_COLLAPSES).toContainEqual(expect.objectContaining({ assetId, chainId, reviewedAt }));
-    const entry = REVIEWED_CHAIN_SUPPLY_COLLAPSES.find((r) => r.assetId === assetId && r.chainId === chainId);
+    const entry = REVIEWED_CHAIN_SUPPLY_COLLAPSES.find((r) => r.assetId === assetId && r.chainId === chainId && r.policy !== "retire-baseline");
     const range = entry?.policy === "accept-observed-collapse" ? entry.reviewedChainUsdRange : undefined;
     const key = pairKey(assetId, chainId);
     const makeState = (since = reviewedAt - DAY) => savedState(assetId, {

@@ -642,15 +642,15 @@ describe("syncStablecoinCharts", () => {
     expect(getCacheInsert(nextRunDb)).toBeUndefined();
   });
 
-  it("preserves the cache for damaged ARS re-baseline candidates and advances it for a healthy one", async () => {
-    const nowSec = Date.UTC(2026, 10, 28, 19) / 1000;
-    const chartDate = Date.UTC(2026, 10, 28) / 1000;
-    const previousUsd = 7_923_631.28;
-    const baselineUsd = 17_365_259.28;
-    const rebaselineDrift = ["bucket-value-drift", previousUsd, baselineUsd, "peggedARS"];
+  it("preserves the cache for damaged CAD re-baseline candidates and advances it for a healthy one", async () => {
+    const nowSec = Date.UTC(2026, 11, 5, 17) / 1000;
+    const chartDate = Date.UTC(2026, 11, 5) / 1000;
+    const previousUsd = 16_042_762.22;
+    const baselineUsd = 7_791_627.45;
+    const rebaselineDrift = ["bucket-value-drift", previousUsd, baselineUsd, "peggedCAD"];
     const previousPoints = makeRawChartPoints(120, chartDate).map((point) => ({
       date: point.date,
-      totalCirculatingUSD: { ...point.totalCirculatingUSD, peggedARS: previousUsd },
+      totalCirculatingUSD: { ...point.totalCirculatingUSD, peggedCAD: previousUsd },
     }));
     const { db, sqlite } = sqliteFixtures.open();
     const seed = sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)");
@@ -671,7 +671,7 @@ describe("syncStablecoinCharts", () => {
       [previousPoints.length - 1, 1_090_000, []],
     ] as const) {
       const candidate = previousPoints.slice(0, count - 1);
-      const buckets = { peggedUSD, peggedARS: baselineUsd };
+      const buckets = { peggedUSD, peggedCAD: baselineUsd };
       candidate.push({
         date: previousPoints[count - 1].date,
         totalCirculatingUSD: buckets,
@@ -692,7 +692,7 @@ describe("syncStablecoinCharts", () => {
       const runSec = nowSec + runOffset;
       vi.setSystemTime(new Date(runSec * 1000));
       const date = chartDate + runOffset;
-      const buckets = { peggedUSD: 1_090_000, peggedARS: nextUsd };
+      const buckets = { peggedUSD: 1_090_000, peggedCAD: nextUsd };
       upstreamPoints.push({ date, totalCirculatingUSD: buckets });
       mockFetch([{ match: "stablecoincharts/all", body: upstreamPoints }]);
       const result = await syncStablecoinCharts(db);
@@ -706,7 +706,7 @@ describe("syncStablecoinCharts", () => {
         : undefined);
       const storedChart = readChart.get() as { value: string; updated_at: number };
       expect(storedChart.updated_at).toBe(runSec);
-      expect(JSON.parse(storedChart.value).at(-1).totalCirculatingUSD.peggedARS).toBe(nextUsd);
+      expect(JSON.parse(storedChart.value).at(-1).totalCirculatingUSD.peggedCAD).toBe(nextUsd);
     }
   });
 

@@ -37,17 +37,18 @@ export interface ReviewedChartBucketRebaseline {
 
 export const REVIEWED_CHART_BUCKET_REBASELINES: readonly ReviewedChartBucketRebaseline[] = [
   {
-    bucket: "peggedARS",
-    previousUsd: 7_923_631.28,
-    baselineUsd: 17_365_259.28,
-    reviewedAt: Date.UTC(2026, 10, 28, 18) / 1000,
-    expiresAt: Date.UTC(2026, 11, 5, 18) / 1000,
+    bucket: "peggedCAD",
+    previousUsd: 16_042_762.22,
+    baselineUsd: 7_791_627.45,
+    reviewedAt: Date.UTC(2026, 11, 5, 16, 1) / 1000,
+    expiresAt: Date.UTC(2026, 11, 19, 16, 1) / 1000,
     evidenceUrls: [
-      "https://github.com/DefiLlama/peggedassets-server/pull/964",
-      "https://stablecoins.llama.fi/stablecoin/451",
+      "https://stablecoins.llama.fi/stablecoin/387",
       "https://stablecoins.llama.fi/stablecoincharts/all",
+      "https://basescan.org/token/0x16f93ebc5320c89efc8701577efe49d14a276a06",
+      "https://etherscan.io/token/0x16f93ebc5320c89efc8701577efe49d14a276a06",
     ],
-    reason: "DefiLlama PR #964 added existing Twin Finance ARGt supply (16.326B ARGt at Arbitrum block 528341872), raising peggedARS from $7,923,631.28 to $17,365,259.28.",
+    reason: "CAD Digital (CADD, DefiLlama 387) supply fell from 17.93M to 6.24M CADD: totalSupply() reads 5,301,105.03 at Base block 66480549 and 942,038.10 at Ethereum block 26565035, matching the list. peggedCAD fell from $16,042,762.22 (2026-12-04) to $7,791,627.45 (2026-12-05).",
   },
 ];
 

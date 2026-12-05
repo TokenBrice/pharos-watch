@@ -71,16 +71,129 @@ export const REVIEWED_SUPPLY_VALUE_REBASELINES: readonly ReviewedSupplyValueReba
     reason: "The Morpho vault withdrawal on 2026-11-25 at 12:32:35 UTC paid 527,373.44 PYUSD and burned 524,312.35 shares. At Ethereum block 26,515,221, totalAssets read 197,374.48 PYUSD worth $197,379.81 at $1.000027 per PYUSD.",
   },
   {
-    stablecoinId: "gtusdtp-gauntlet",
-    baselineUsd: 1_016_375.97,
-    reviewedAt: Date.UTC(2026, 10, 30, 7, 19) / 1000,
-    expiresAt: Date.UTC(2026, 11, 14, 7, 19) / 1000,
+    stablecoinId: "senpathusd-sentora",
+    baselineUsd: 276_147.07,
+    reviewedAt: Date.UTC(2026, 11, 5, 16, 3) / 1000,
+    expiresAt: Date.UTC(2026, 11, 19, 16, 3) / 1000,
     evidenceUrls: [
-      "https://etherscan.io/block/26526451",
+      "https://explore.tempo.xyz/block/52380100",
+      "https://explore.tempo.xyz/token/0x9a044ae05e5e6290dcf56afd69548565e957a626",
+      "https://explore.tempo.xyz/token/0x20c0000000000000000000000000000000000000",
+    ],
+    reason: "Real withdrawal from the ~$22.4M daily level. Tempo block 52,380,100 reads totalAssets 276,285.83 pathUSD over 138,168.74 shares; at the $1.99862 NAV share price that is $276,147.07. pathUSD totalSupply fell 93% to 2,116,180.52 at the same block.",
+  },
+  {
+    stablecoinId: "sparkusdtbc-spark",
+    baselineUsd: 936_110.40,
+    reviewedAt: Date.UTC(2026, 11, 5, 16, 3) / 1000,
+    expiresAt: Date.UTC(2026, 11, 19, 16, 3) / 1000,
+    evidenceUrls: [
+      "https://etherscan.io/block/26565035",
+      "https://etherscan.io/token/0xb0c424116172b55cbb6dd3136f5989f7959e5b91",
+    ],
+    reason: "Real withdrawal from the ~$67.25M daily level. Ethereum block 26,565,035 reads totalAssets 936,914.52 USDT over 917,875.77 shares; at the $1.01987 NAV share price that is $936,110.40.",
+  },
+  {
+    stablecoinId: "sparkusdc-spark",
+    baselineUsd: 3_294_699.80,
+    reviewedAt: Date.UTC(2026, 11, 5, 16, 3) / 1000,
+    expiresAt: Date.UTC(2026, 11, 19, 16, 3) / 1000,
+    evidenceUrls: [
+      "https://basescan.org/block/66480549",
+      "https://basescan.org/token/0x7bfa7c4f149e7415b73bdedfe609237e29cbf34a",
+    ],
+    reason: "The ~$93.2M 2026-12-04 level was a transient deposit since withdrawn. Base block 66,480,549 reads totalAssets 3,296,285.69 USDC over 3,026,343.34 shares; at the $1.08867 NAV share price that is $3,294,699.80.",
+  },
+  {
+    stablecoinId: "autousd-auto-finance",
+    baselineUsd: 2_541_640.94,
+    reviewedAt: Date.UTC(2026, 11, 5, 16, 3) / 1000,
+    expiresAt: Date.UTC(2026, 11, 19, 16, 3) / 1000,
+    evidenceUrls: [
+      "https://etherscan.io/block/26565035",
+      "https://etherscan.io/token/0xa7569a44f348d3d70d8ad5889e50f78e33d80d35",
+    ],
+    reason: "Real withdrawal from the ~$8.02M daily level. Ethereum block 26,565,035 reads totalAssets 2,542,580.92 USDC over 2,276,533.08 shares; at the $1.11645 NAV share price that is $2,541,640.94.",
+  },
+  {
+    stablecoinId: "usdglo-glo",
+    baselineUsd: 839_707.26,
+    reviewedAt: Date.UTC(2026, 11, 5, 16, 3) / 1000,
+    expiresAt: Date.UTC(2026, 11, 19, 16, 3) / 1000,
+    evidenceUrls: [
+      "https://basescan.org/block/66480549",
+      "https://basescan.org/token/0x4f604735c1cf31399c6e711d5962b2b3e0225ad3",
+      "https://stablecoins.llama.fi/stablecoin/155",
+    ],
+    reason: "A transient Base mint (2026-12-01 to 12-04, ~$1.75M daily level) was burned back. Base block 66,480,549 reads 91,375.55 USDGLO totalSupply; Ethereum 146,559.32, Celo 131,870.10, Optimism 82,904.70, Arbitrum 69,797.71 and Polygon 54,483.02 are unchanged. DefiLlama 155 lists $839,707.26 with Stellar and VeChain.",
+  },
+  {
+    stablecoinId: "moveusd-cfx",
+    baselineUsd: 12_827_010.01,
+    reviewedAt: Date.UTC(2026, 11, 5, 16, 3) / 1000,
+    expiresAt: Date.UTC(2026, 11, 19, 16, 3) / 1000,
+    evidenceUrls: [
+      "https://explorer.solana.com/address/3AdhVEX6k85yNivHVXDEiY3WyP2WgFQTUZCahGaeC2qm",
+      "https://stablecoins.llama.fi/stablecoin/389",
+    ],
+    reason: "Real multi-week redemption (~$115M on 2026-11-15, $42.9M held level). Finalized Solana getTokenSupply at context slot 477,836,892 reads 12,827,010.009254 MOVEUSD, matching DefiLlama 389's $12,827,010.01.",
+  },
+  {
+    stablecoinId: "ethenausdc-steakhouse",
+    baselineUsd: 69_214.72,
+    reviewedAt: Date.UTC(2026, 11, 5, 16, 3) / 1000,
+    expiresAt: Date.UTC(2026, 11, 19, 16, 3) / 1000,
+    evidenceUrls: [
+      "https://basescan.org/block/66480549",
+      "https://basescan.org/token/0xbeeff0be997cca5b1c13a7433c2004637975739e",
+    ],
+    reason: "Real withdrawal on 2026-12-04 from the ~$4.54M level. Base block 66,480,549 reads totalAssets 69,248.00 USDC over 68,039.49 shares; at the $1.01727 NAV share price that is $69,214.72.",
+  },
+  {
+    stablecoinId: "chfau-allunity",
+    baselineUsd: 89_733_092.88,
+    reviewedAt: Date.UTC(2026, 11, 5, 16, 3) / 1000,
+    expiresAt: Date.UTC(2026, 11, 19, 16, 3) / 1000,
+    evidenceUrls: [
+      "https://etherscan.io/block/26565035",
+      "https://etherscan.io/token/0xbd4dfc058eb95b8de5ceaf39966a1a70f5556f78",
+      "https://www.coingecko.com/en/coins/allunity-chf",
+    ],
+    reason: "Real mint on 2026-12-03 (34.7M to 76.6M CHFAU; held level $40.63M). Ethereum block 26,565,035 reads 76,637,539.85 CHFAU totalSupply; at $1.17089 per CHF that is $89.73M, matching the CoinGecko cap published as $89,733,092.88.",
+  },
+  {
+    stablecoinId: "steakusdc-steakhouse-base",
+    baselineUsd: 106_551_522.84,
+    reviewedAt: Date.UTC(2026, 11, 5, 16, 3) / 1000,
+    expiresAt: Date.UTC(2026, 11, 19, 16, 3) / 1000,
+    evidenceUrls: [
+      "https://basescan.org/block/66480549",
+      "https://basescan.org/token/0xbeef0e0834849acc03f0089f01f4f1eeb06873c9",
+    ],
+    reason: "Real withdrawal from the ~$249.9M level (~$126M on 2026-12-04). Base block 66,480,549 reads totalAssets 106,602,812.98 USDC over 101,379,695.73 shares; at the $1.05101 NAV share price that is $106,551,522.84.",
+  },
+  {
+    stablecoinId: "stusd-stoneyield",
+    baselineUsd: 2_864_327.80,
+    reviewedAt: Date.UTC(2026, 11, 5, 16, 3) / 1000,
+    expiresAt: Date.UTC(2026, 11, 19, 16, 3) / 1000,
+    evidenceUrls: [
+      "https://bscscan.com/block/137599401",
+      "https://bscscan.com/token/0x806dd21af6de051fb811760a5768d04a99160eb9",
+    ],
+    reason: "Clears a held baseline pinned to the 2026-12-02 daily row ($977,222), a one-day valuation glitch (quote $0.342) between ~$2.85-2.89M days. BSC block 137,599,401 reads 2,894,754.27 stUSD totalSupply; at the $0.989489 valuation that is $2,864,327.80.",
+  },
+  {
+    stablecoinId: "gtusdtp-gauntlet",
+    baselineUsd: 223_451.14,
+    reviewedAt: Date.UTC(2026, 11, 5, 16, 3) / 1000,
+    expiresAt: Date.UTC(2026, 11, 19, 16, 3) / 1000,
+    evidenceUrls: [
+      "https://etherscan.io/block/26565035",
       "https://etherscan.io/token/0xf3557ad5e984211ac8a0874a670344f2c3376471",
       "https://app.morpho.org/ethereum/vault/0xf3557ad5e984211ac8a0874a670344f2c3376471",
     ],
-    reason: "Ethereum block 26,526,451 confirms 986,318.033143897907074648 issued vault shares. The observed $1.0304748943353939 quote values the stock at $1,016,375.97. Vault totalAssets at block 26,526,483 independently reads 1,017,131.447275 USDT, consistent with that level.",
+    reason: "Replaces the 2026-11-30 review, which accepted a one-day ~$1.02M spike; the vault held ~$0.22-0.25M on every other day since 2026-11-21. Ethereum block 26,565,035 reads totalAssets 226,747.11 USDT over 219,771.60 shares (~$226.55K at $1.03083), within 2% of the CoinGecko-cap publication of $223,451.14.",
   },
   {
     stablecoinId: "sbc-brale",
@@ -380,6 +493,26 @@ function unknownSnapshotIntegrity(reason: string, expectedDate: number, due: boo
   };
 }
 
+function isWithinValueBand(ratio: number): boolean {
+  return ratio >= STATUS_SUPPLY_VALUE_THRESHOLDS.perAssetRatioFloor
+    && ratio <= STATUS_SUPPLY_VALUE_THRESHOLDS.perAssetRatioCeiling;
+}
+
+function medianOf(values: readonly number[]): number {
+  const sorted = [...values].sort((a, b) => a - b);
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 1 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2;
+}
+
+/** A daily row's value when its provenance matches the current source and it was not guard-repaired. */
+function comparableHistoryUsd(row: SupplyHistoryRow, supplySource: string): number | null {
+  const parsed = parseSupplyObservationProvenance(row.supply_provenance);
+  const provenance = parsed.provenance;
+  if (parsed.invalid || provenance == null || provenance.supplyChainGuard != null
+    || provenance.supplySource !== supplySource) return null;
+  return Number.isFinite(row.circulating_usd) && row.circulating_usd > 0 ? row.circulating_usd : null;
+}
+
 /**
  * Compare each active cached `circulating` value with the latest daily
  * `supply_history` row. Only rows with matching, non-repair provenance enter
@@ -398,25 +531,28 @@ async function loadSupplyValueIntegrity(
 
   const today = startOfUtcDaySec(new Date(nowSec * 1000));
   const fromDate = today - STATUS_SUPPLY_VALUE_THRESHOLDS.historyWindowDays * 24 * 3600;
-  let previousByAsset: Map<string, SupplyHistoryRow> | null = null;
+  // Newest first per asset: the latest daily row is the comparison baseline and
+  // its in-window predecessors decide whether that row is itself an outlier.
+  let previousByAsset: Map<string, SupplyHistoryRow[]> | null = null;
   try {
     const rows = await runWithOverloadRetry(() =>
       db
         .prepare(
           `SELECT /* supply-integrity-previous-rows */
                   stablecoin_id, snapshot_date, circulating_usd, supply_provenance
-             FROM (
-               SELECT stablecoin_id, snapshot_date, circulating_usd, supply_provenance,
-                      ROW_NUMBER() OVER (PARTITION BY stablecoin_id ORDER BY snapshot_date DESC) AS row_number
-                 FROM supply_history
-                WHERE snapshot_date >= ? AND snapshot_date < ?
-             )
-            WHERE row_number = 1`,
+             FROM supply_history
+            WHERE snapshot_date >= ? AND snapshot_date < ?`,
         )
         .bind(fromDate, today)
         .all<SupplyHistoryRow>(),
     );
-    previousByAsset = new Map((rows.results ?? []).map((row) => [row.stablecoin_id, row]));
+    previousByAsset = new Map();
+    for (const row of rows.results ?? []) {
+      const assetRows = previousByAsset.get(row.stablecoin_id) ?? [];
+      assetRows.push(row);
+      previousByAsset.set(row.stablecoin_id, assetRows);
+    }
+    for (const assetRows of previousByAsset.values()) assetRows.sort((a, b) => b.snapshot_date - a.snapshot_date);
   } catch {
     // The carry signal comes from the cache and survives a history read
     // failure; the value comparison itself stays unknown (R2/R7).
@@ -475,8 +611,9 @@ async function loadSupplyValueIntegrity(
       && typeof asset.supplySource === "string" && asset.supplySource.length > 0) {
       currentValues[asset.id] = currentUsd;
     }
-    const previous = previousByAsset?.get(asset.id);
-    if (currentUsd === null || previous == null) {
+    const previousRows = previousByAsset?.get(asset.id);
+    const previous = previousRows?.[0];
+    if (currentUsd === null || previousRows == null || previous == null) {
       excludedCount++;
       continue;
     }
@@ -489,15 +626,9 @@ async function loadSupplyValueIntegrity(
       excludedCount++;
       continue;
     }
-    const parsedProvenance = parseSupplyObservationProvenance(previous.supply_provenance);
-    const provenance = parsedProvenance.provenance;
-    if (parsedProvenance.invalid || provenance == null || provenance.supplyChainGuard != null
-      || provenance.supplySource !== asset.supplySource) {
-      excludedCount++;
-      continue;
-    }
-    const previousUsd = previous.circulating_usd;
-    if (!Number.isFinite(previousUsd) || previousUsd <= 0) {
+    const supplySource = asset.supplySource;
+    const previousUsd = comparableHistoryUsd(previous, supplySource);
+    if (previousUsd == null) {
       excludedCount++;
       continue;
     }
@@ -505,11 +636,21 @@ async function loadSupplyValueIntegrity(
     checkedCount++;
     currentSum += currentUsd;
     previousSum += previousUsd;
-    const ratio = currentUsd / previousUsd;
-    if ((ratio < STATUS_SUPPLY_VALUE_THRESHOLDS.perAssetRatioFloor
-      || ratio > STATUS_SUPPLY_VALUE_THRESHOLDS.perAssetRatioCeiling)
-      && !isReviewedValueRebaseline(asset.id, currentUsd, nowSec, rebaselines)) {
-      driftFindings.push({ stablecoinId: asset.id, currentUsd, previousUsd, ratio });
+    // A latest daily row outside the band of its comparable predecessors'
+    // median is itself an outlier (e.g. a bad valuation at snapshot time).
+    // Comparing against it would raise a finding on the recovery and seed the
+    // outlier as the held baseline, pinning the drift forever; compare with
+    // the established level instead. A real move still breaches that level.
+    const predecessorUsd = previousRows.slice(1)
+      .map((row) => comparableHistoryUsd(row, supplySource))
+      .filter((value): value is number => value != null);
+    const establishedUsd = predecessorUsd.length > 0 ? medianOf(predecessorUsd) : null;
+    const baselineUsd = establishedUsd != null && !isWithinValueBand(previousUsd / establishedUsd)
+      ? establishedUsd
+      : previousUsd;
+    const ratio = currentUsd / baselineUsd;
+    if (!isWithinValueBand(ratio) && !isReviewedValueRebaseline(asset.id, currentUsd, nowSec, rebaselines)) {
+      driftFindings.push({ stablecoinId: asset.id, currentUsd, previousUsd: baselineUsd, ratio });
     }
   }
 

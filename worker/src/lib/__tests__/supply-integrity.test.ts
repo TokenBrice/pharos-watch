@@ -43,6 +43,8 @@ interface AssetInput {
   previousSource?: string;
   previousGuard?: boolean;
   guard?: boolean;
+  /** Older comparable daily rows, newest first, before the latest `previous` row. */
+  history?: number[];
 }
 
 function asset(input: AssetInput) {
@@ -60,11 +62,15 @@ function asset(input: AssetInput) {
   };
 }
 
-function historyRow(input: AssetInput) {
+function historyRows(input: AssetInput) {
+  return [input.previous, ...(input.history ?? [])].map((value, index) => historyRow(input, value, index + 1));
+}
+
+function historyRow(input: AssetInput, value = input.previous, daysAgo = 1) {
   return {
     stablecoin_id: input.id,
-    snapshot_date: TODAY - 86_400,
-    circulating_usd: input.previous ?? 0,
+    snapshot_date: TODAY - daysAgo * 86_400,
+    circulating_usd: value ?? 0,
     supply_provenance: JSON.stringify({
       supplySource: input.previousSource ?? SUPPLY_SOURCE,
       supplyObservedAt: NOW - 90_000,
@@ -119,7 +125,7 @@ function database(options: {
       ...(options.marker === null ? [] : [row("snapshot-supply:last-write", options.marker ?? marker())]),
       ...(options.confirmState === undefined ? [] : [row(SUPPLY_INTEGRITY_CONFIRM_KEY, options.confirmState)]),
     ], ...(options.cacheThrows ? { throwError: new Error("D1_ERROR") } : {}) },
-    { match: "supply-integrity-previous-rows", rows: options.assets.map(historyRow),
+    { match: "supply-integrity-previous-rows", rows: options.assets.flatMap(historyRows),
       ...(options.historyThrows ? { throwError: new Error("D1_ERROR") } : {}) },
     { match: "WHERE job = 'sync-stablecoins'", rows: options.syncRuns ?? [] },
     { match: "WHERE job = 'sync-stablecoin-charts'", rows: [] },
@@ -347,10 +353,7 @@ describe("supply integrity", () => {
   });
 
   it("keeps every dimension unknown when the source reads fail", async () => {
-    const report = await loadReport({
-      assets: normalAssets(),
-      cacheThrows: true,
-    });
+    const report = await loadReport({ assets: normalAssets(), cacheThrows: true });
     expect(report.value.status).toBe("unknown");
     expect(report.snapshot.status).toBe("unknown");
     for (const id of ["value-drift", "carry", "snapshot-overdue"] as const) {
@@ -375,9 +378,7 @@ describe("supply integrity", () => {
     Object.assign(base.snapshot, { snapshotDate: TODAY - 86_400, due: true, current: false, persistedRows: null });
     const assessment = assessSupplyIntegrityQuality(base);
     expect(assessment.status).toBe("degraded");
-    expect(codes(base)).toEqual(
-      expect.arrayContaining(["supply_value_drift", "supply_snapshot_overdue"]),
-    );
+    expect(codes(base)).toEqual(expect.arrayContaining(["supply_value_drift", "supply_snapshot_overdue"]));
     expect(assessSupplyIntegrityQuality(null).causes[0].code).toBe("supply_integrity_unknown");
     Object.assign(base.snapshot, { due: false });
     base.value.expectedActiveCount = 400;
@@ -393,10 +394,7 @@ describe("supply integrity", () => {
       unacknowledgedCarryIds: CARRIES, unacknowledgedCarryOldestAgeSec: 5 * 86_400,
     });
     const assessment = assessSupplyIntegrityQuality(base);
-    expect(codes(base)).toEqual(expect.arrayContaining([
-      "supply_carry_stale",
-      "supply_integrity_unknown",
-    ]));
+    expect(codes(base)).toEqual(expect.arrayContaining(["supply_carry_stale", "supply_integrity_unknown"]));
     expect(assessment.status).toBe("degraded");
   });
 
@@ -420,30 +418,20 @@ describe("supply integrity", () => {
   it("persists held baselines with the confirmation state", async () => {
     const { db, sqlite } = timedDatabase();
     const condition = {
-      id: "value-drift" as const,
-      label: "drift",
-      active: true,
-      unknown: false,
-      signature: "value-drift",
-      held: { "coin-a": 100 },
+      id: "value-drift" as const, label: "drift", active: true, unknown: false, signature: "value-drift", held: { "coin-a": 100 },
     };
     await confirmSupplyIntegrityConditions(db, [condition]);
     await confirmSupplyIntegrityConditions(db, [condition]);
     const stored = sqlite.prepare("SELECT value FROM cache WHERE key = ?")
       .get(SUPPLY_INTEGRITY_CONFIRM_KEY) as { value: string };
-    expect(JSON.parse(stored.value)["value-drift"]).toMatchObject({
-      runs: 2,
-      held: { "coin-a": 100 },
-    });
+    expect(JSON.parse(stored.value)["value-drift"]).toMatchObject({ runs: 2, held: { "coin-a": 100 } });
   });
 
   it("holds drift across rollover, clearing only when the observed value returns", async () => {
     for (const current of [13, 100]) {
       const assets = normalAssets(), id = assets[0].id, active = current === 13;
       assets[0] = { ...assets[0], current, previous: 13 };
-      const r = await loadReport({ assets, confirmState: {
-        "value-drift": { signature: "value-drift", runs: 3, held: { [id]: 100 } },
-      } });
+      const r = await loadReport({ assets, confirmState: { "value-drift": { signature: "value-drift", runs: 3, held: { [id]: 100 } } } });
       expect(r.value.driftFindings).toEqual([]);
       expect(r.value.heldDriftFindings.map(f => f.stablecoinId)).toEqual(active ? [id] : []);
       expect(r.value.heldDriftBaselines).toEqual(active ? { [id]: 100 } : {});
@@ -451,6 +439,25 @@ describe("supply integrity", () => {
       const assessment = assessSupplyIntegrityQuality(r);
       if (active) expect(assessment.status).toBe("degraded");
       expect(codes(r).includes("supply_value_drift")).toBe(active);
+    }
+  });
+
+  it("compares against the established level, not an outlier latest daily row", async () => {
+    // stusd-stoneyield: the 2026-12-02 row was a one-day 0.34x valuation glitch.
+    const established = [2_852_036, 2_886_706, 2_878_862, 2_887_245], level = (2_878_862 + 2_886_706) / 2;
+    for (const [current, previous, history, baseline] of [
+      [2_880_000, 977_222, established, null], // recovery from the glitch row: nothing fresh, nothing held
+      [636_728, 977_222, established, level], // glitch persists: held at the established level
+      [2_880_000, 977_222, [], 977_222], // no predecessors: the latest row stays the baseline
+      [13, 100, [100, 100], 100], // a real drop still holds its pre-move baseline
+      [13, 13, [100, 100, 100], 100], // ... including one first seen after the rollover
+      [13, 13, [13, 13, 100], null], // the new level is established; any held baseline owns it
+    ] as const) {
+      const assets = normalAssets(), id = assets[0].id;
+      assets[0] = { ...assets[0], current, previous, history: [...history] };
+      const report = await loadReport({ assets });
+      expect(report.value.driftFindings.map((finding) => finding.previousUsd)).toEqual(baseline == null ? [] : [baseline]);
+      expect(conditionOf(report, "value-drift")?.held).toEqual(baseline == null ? {} : { [id]: baseline });
     }
   });
 
@@ -486,7 +493,17 @@ describe("supply integrity", () => {
   it.each([
     ["onyc-onre", 262_539_136.15],
     ["senpyusdmwin-sentora", 197_382.88],
-    ["gtusdtp-gauntlet", 1_016_376.16],
+    ["senpathusd-sentora", 276_147.41],
+    ["sparkusdtbc-spark", 936_084.72],
+    ["sparkusdc-spark", 3_294_740.07],
+    ["autousd-auto-finance", 2_541_396.54],
+    ["usdglo-glo", 839_707.26],
+    ["moveusd-cfx", 12_827_010.01],
+    ["ethenausdc-steakhouse", 69_216.19],
+    ["chfau-allunity", 89_734_335.05],
+    ["steakusdc-steakhouse-base", 106_585_355.58],
+    ["stusd-stoneyield", 2_864_327.80],
+    ["gtusdtp-gauntlet", 226_547.60],
     ["sbc-brale", 8_802_421.12],
     ["dola-inverse-finance", 57_048_227.13],
   ] as const)("clears the held drift at %s's reviewed cache level", async (id, current) => {
@@ -539,21 +556,16 @@ describe("supply integrity", () => {
       "supply_availability_degraded",
       "supply_snapshot_partial",
     ]));
-    expect(assessSupplyIntegrityQuality({
-      ...report,
-      snapshot: { ...report.snapshot, band: "systemic" },
-    }).status).toBe("degraded");
+    expect(assessSupplyIntegrityQuality({ ...report, snapshot: { ...report.snapshot, band: "systemic" } }).status).toBe("degraded");
   });
 });
 
 const SNAPSHOT_DATE = Date.UTC(2026, 6, 10) / 1000;
 
+const markerDb = (value: Record<string, unknown>) => mockD1([{ match: "cache", matchBinds: ["snapshot-supply:last-write"], rows: [markerRow(value)] }]);
+
 function markerRow(value: Record<string, unknown>) {
-  return {
-    key: "snapshot-supply:last-write",
-    value: JSON.stringify(value),
-    updated_at: SNAPSHOT_DATE + 60,
-  };
+  return { key: "snapshot-supply:last-write", value: JSON.stringify(value), updated_at: SNAPSHOT_DATE + 60 };
 }
 
 describe("supply snapshot completion identity", () => {
@@ -574,10 +586,7 @@ describe("supply snapshot completion identity", () => {
         maxCacheAgeSec: 1800,
         requiredActiveIds: ["usdt-tether"],
         publicationWaivers: [],
-        deriveCoverage: (payload) => ({
-          accountedIds: payload.peggedAssets.map((asset) => asset.id),
-          context: null,
-        }),
+        deriveCoverage: (payload) => ({ accountedIds: payload.peggedAssets.map((asset) => asset.id), context: null }),
       });
       expect(result).toMatchObject({
         kind: "ready", cacheAgeSec: 1800, snapshotDate: SNAPSHOT_DATE,
@@ -602,39 +611,20 @@ describe("supply snapshot completion identity", () => {
 
   it("binds an applied waiver's stablecoin identity, owner, and expiry", () => {
     const waiver: StablecoinPublicationWaiver = {
-      stablecoinId: "coin-b",
-      owner: "data-platform",
-      reason: "upstream unavailable",
-      expiresAt: SNAPSHOT_DATE + 3600,
+      stablecoinId: "coin-b", owner: "data-platform", reason: "upstream unavailable", expiresAt: SNAPSHOT_DATE + 3600,
     };
     const baseline = buildSupplySnapshotCoverageExpectation(["coin-a", "coin-b"], [waiver]);
 
-    expect(buildSupplySnapshotCoverageExpectation(
-      ["coin-a", "coin-b"],
-      [{ ...waiver, owner: "data-operations" }],
-    ).coverageDigest).not.toBe(baseline.coverageDigest);
-    expect(buildSupplySnapshotCoverageExpectation(
-      ["coin-a", "coin-b"],
-      [{ ...waiver, expiresAt: waiver.expiresAt + 1 }],
-    ).coverageDigest).not.toBe(baseline.coverageDigest);
-    expect(buildSupplySnapshotCoverageExpectation(
-      ["coin-a", "coin-b"],
-      [{ ...waiver, stablecoinId: "coin-a" }],
-    ).coverageDigest).not.toBe(baseline.coverageDigest);
+    for (const changed of [{ owner: "data-operations" }, { expiresAt: waiver.expiresAt + 1 }, { stablecoinId: "coin-a" }]) {
+      expect(buildSupplySnapshotCoverageExpectation(["coin-a", "coin-b"], [{ ...waiver, ...changed }]).coverageDigest)
+        .not.toBe(baseline.coverageDigest);
+    }
   });
 
   it("keeps v1 markers readable but never treats their count equality as exact", async () => {
-    const db = mockD1([{
-      match: "cache",
-      matchBinds: ["snapshot-supply:last-write"],
-      rows: [markerRow({
-        snapshotDate: SNAPSHOT_DATE,
-        coverageVersion: 1,
-        expectedActiveCount: 2,
-        accountedActiveCount: 2,
-        ownedRowIds: ["coin-a", "coin-b"],
-      })],
-    }]);
+    const db = markerDb({
+        snapshotDate: SNAPSHOT_DATE, coverageVersion: 1, expectedActiveCount: 2, accountedActiveCount: 2, ownedRowIds: ["coin-a", "coin-b"],
+      });
 
     await expect(getCompletedSupplySnapshot(db)).resolves.toMatchObject({
       snapshotDate: SNAPSHOT_DATE,
@@ -645,17 +635,9 @@ describe("supply snapshot completion identity", () => {
 
   it("requires the current exact expectation and canonical ownership proof", async () => {
     const expectedCoverage = buildSupplySnapshotCoverageExpectation(["coin-a", "coin-b"], []);
-    const db = mockD1([{
-      match: "cache",
-      matchBinds: ["snapshot-supply:last-write"],
-      rows: [markerRow({
-        snapshotDate: SNAPSHOT_DATE,
-        coverageVersion: 2,
-        ...expectedCoverage,
-        accountedActiveCount: 2,
-        ownedRowIds: ["coin-a", "coin-b"],
-      })],
-    }]);
+    const db = markerDb({
+        snapshotDate: SNAPSHOT_DATE, coverageVersion: 2, ...expectedCoverage, accountedActiveCount: 2, ownedRowIds: ["coin-a", "coin-b"],
+      });
 
     await expect(getCompletedSupplySnapshot(db, { expectedCoverage })).resolves.toMatchObject({
       exactCoverageVerified: true,
@@ -671,21 +653,14 @@ describe("supply snapshot completion identity", () => {
   it("keeps a truthful partial v2 marker identity-verifiable but never exact", async () => {
     const expectedCoverage = buildSupplySnapshotCoverageExpectation(["coin-a", "coin-b"], []);
     const marker = buildSupplySnapshotCompletionMarker({
-      snapshotDate: SNAPSHOT_DATE,
-      coverage: expectedCoverage,
-      accountedActiveCount: 1,
-      ownedRowIds: ["coin-a"],
+      snapshotDate: SNAPSHOT_DATE, coverage: expectedCoverage, accountedActiveCount: 1, ownedRowIds: ["coin-a"],
       missingActiveIds: ["coin-b"],
     });
     expect(marker).toMatchObject({
       coverageVersion: 2, expectedActiveCount: 2, accountedActiveCount: 1,
       missingActiveIds: ["coin-b"], ownedRowIds: ["coin-a"],
     });
-    const db = mockD1([{
-      match: "cache",
-      matchBinds: ["snapshot-supply:last-write"],
-      rows: [markerRow(marker)],
-    }]);
+    const db = markerDb(marker);
     await expect(getCompletedSupplySnapshot(db, { expectedCoverage })).resolves.toMatchObject({
       exactCoverageVerified: false, coverageIdentityVerified: true,
       ownedRowIds: ["coin-a"], missingActiveIds: ["coin-b"],
@@ -708,11 +683,7 @@ describe("supply snapshot completion identity", () => {
     { ownedRowIds: ["coin-a"], accountedActiveCount: 3, missingActiveIds: [] },
   ])("rejects malformed v2 ownership $ownedRowIds / $accountedActiveCount", async (proof) => {
     const expectedCoverage = buildSupplySnapshotCoverageExpectation(["coin-a", "coin-b"], []);
-    const db = mockD1([{
-      match: "cache",
-      matchBinds: ["snapshot-supply:last-write"],
-      rows: [markerRow({ snapshotDate: SNAPSHOT_DATE, coverageVersion: 2, ...expectedCoverage, ...proof })],
-    }]);
+    const db = markerDb({ snapshotDate: SNAPSHOT_DATE, coverageVersion: 2, ...expectedCoverage, ...proof });
     await expect(getCompletedSupplySnapshot(db, { expectedCoverage })).resolves.toMatchObject({
       exactCoverageVerified: false,
       ownedRowIds: null,

@@ -179,9 +179,9 @@ describe("stablecoin chart continuity", () => {
       nextUniverse: CORE_STABLECOIN_AGGREGATE_UNIVERSE,
       nowSec: review.reviewedAt,
     };
-    const previous = points(60, NOW - 60 * DAY, { peggedUSD: 100, peggedARS: 7_923_631.28 });
-    const next = points(61, NOW - 60 * DAY, { peggedUSD: 101, peggedARS: 17_365_125.02 });
-    const drift = { code: "bucket-value-drift", bucket: "peggedARS", previous: 7_923_631.28, next: 17_365_125.02 };
+    const previous = points(60, NOW - 60 * DAY, { peggedUSD: 100, peggedCAD: 16_042_762.22 });
+    const next = points(61, NOW - 60 * DAY, { peggedUSD: 101, peggedCAD: 7_798_805.11 });
+    const drift = { code: "bucket-value-drift", bucket: "peggedCAD", previous: 16_042_762.22, next: 7_798_805.11 };
     expect(assessStablecoinChartContinuityWithCutover(previous, next, options)).toEqual({
       blockingFindings: [],
       acceptedCutoverFindings: [],
@@ -199,8 +199,8 @@ describe("stablecoin chart continuity", () => {
         acceptedRebaselineFindings: [],
       });
     }
-    const truncated = points(10, NOW - 10 * DAY, { peggedUSD: 40, peggedARS: drift.next });
-    const otherBucket = points(60, NOW - 60 * DAY, { peggedUSD: 100, peggedARS: drift.previous, peggedEUR: 50 });
+    const truncated = points(10, NOW - 10 * DAY, { peggedUSD: 40, peggedCAD: drift.next });
+    const otherBucket = points(60, NOW - 60 * DAY, { peggedUSD: 100, peggedCAD: drift.previous, peggedEUR: 50 });
     expect(assessStablecoinChartContinuityWithCutover(otherBucket, truncated, {
       ...options,
       rebaselines: [review, { ...review, bucket: "peggedUSD", previousUsd: 100, baselineUsd: 40 }],
@@ -216,7 +216,7 @@ describe("stablecoin chart continuity", () => {
     });
     expect(assessStablecoinChartContinuityWithCutover(
       otherBucket,
-      points(61, NOW - 60 * DAY, { peggedUSD: 100, peggedARS: drift.next, peggedEUR: null }),
+      points(61, NOW - 60 * DAY, { peggedUSD: 100, peggedCAD: drift.next, peggedEUR: null }),
       options,
     )).toMatchObject({
       blockingFindings: [drift],
