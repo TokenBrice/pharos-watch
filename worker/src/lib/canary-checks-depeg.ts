@@ -98,13 +98,13 @@ export const DEPEG_NO_PARITY_QUOTE_REVIEWS: readonly StablecoinPriceGapReview[] 
   {
     stablecoinId: "susd-solayer",
     owner: "ops",
-    reason: "Re-reviewed 2026-11-25 10:33 UTC: Solayer sUSD publishes an upstream-clocked protocol-redeem valuation of accrued USD per raw token ($1.1814, priceObservedAt 2026-11-25T10:32:20Z, high confidence) and depeg-detection-census (evaluated 2026-11-25T10:17:33Z) acknowledges susd-solayer under noParityQuoteByDesign (observedNonParityProtocolRedeem: true). The selected mark supplies no accrued-token market parity quote. Solayer announced sUSD wind-down on 2026-07-22 with self-serve withdrawal ending 2026-12-31; owner ops tracks the separate lifecycle/sunset decision, unchanged by this 7-day source review.",
+    reason: "Re-reviewed 2026-12-04 21:23 UTC: Solayer sUSD still publishes an upstream-clocked protocol-redeem valuation of accrued USD per raw token ($1.181400, priceObservedAt 2026-12-04T21:17:22Z, high confidence), and the sync-stablecoins depeg census evaluated at 2026-12-04T21:17:30Z records susd-solayer as primary-unusable with observedNonParityProtocolRedeem: true. The selected mark supplies no accrued-token market parity quote. Solayer announced sUSD wind-down on 2026-07-22 with self-serve withdrawal ending 2026-12-31; owner ops tracks that separate lifecycle/sunset decision and deadline, unchanged by this 7-day source review.",
     sources: [
       "https://api.pharos.watch/api/stablecoins",
       "https://x.com/solayer_labs/status/2080010441087222114",
     ],
-    reviewedAt: Date.UTC(2026, 10, 25, 10, 33) / 1000,
-    expiresAt: Date.UTC(2026, 11, 2, 10, 33) / 1000,
+    reviewedAt: Date.UTC(2026, 11, 4, 21, 23) / 1000,
+    expiresAt: Date.UTC(2026, 11, 11, 21, 23) / 1000,
   },
 ];
 

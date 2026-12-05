@@ -1,12 +1,15 @@
 import { buildYieldDegradationReasons } from "../yield-sync/health-policy";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { COMPARISON_ANCHOR_STALE_THRESHOLD_MS } from "../../lib/yield-ranking-helpers";
 import { buildHardcodedUsdBenchmark } from "../yield-sync/benchmarks";
 import { buildComparisonAnchorFreshnessMeta, buildYieldSafetySnapshotMeta, buildYieldSyncMetadata } from "../yield-sync/run-result";
 import type { EvaluatedYieldSource } from "../yield-sync/evaluation";
-import { YIELD_OPPORTUNITY_EXCLUSIONS } from "../../lib/yield-config/yield-opportunity-exclusions";
 import type { YieldEnvelopeRejection } from "../yield-sync/types";
 import { makeReportCardsV9Response } from "../../test-helpers/report-cards-v9";
+
+vi.mock("../../lib/yield-config/yield-opportunity-exclusions", () => ({
+  YIELD_OPPORTUNITY_EXCLUSIONS: [{ projects: ["k3"], nextReviewAt: "2026-12-18" }],
+}));
 
 const START_SEC = 1_800_000_000;
 const STALE_THRESHOLD_SEC = COMPARISON_ANCHOR_STALE_THRESHOLD_MS / 1000;
@@ -290,8 +293,8 @@ describe("buildYieldSyncMetadata", () => {
   it.each([
     ["pendle", "2026-11-20T23:59:59Z"],
     ["aaveV3", "2026-11-20T23:59:59Z"],
-    ["exclusion-due", "2026-12-11T23:59:59Z"],
-    ["exclusion-due", "2026-12-12T00:00:00Z"],
+    ["exclusion-due", "2026-12-17T23:59:59Z"],
+    ["exclusion-due", "2026-12-18T00:00:00Z"],
   ] as const)("preserves %s quality diagnostics at %s separately from publication health and bounded telemetry", (family, startedAt) => {
     const comparisonAnchorFreshness = buildComparisonAnchorFreshnessMeta({
       startSec: START_SEC,
@@ -383,15 +386,9 @@ describe("buildYieldSyncMetadata", () => {
         comparisonAnchorFreshness,
         previousTvlRowsTruncated: true,
         publicationStats: {
-          cacheValueChars: 812_345,
-          yieldDataRowsChars: 120_000,
-          historyRowsChars: 90_000,
-          decisionRowsChars: 60_000,
-          decisionAlternativeRowsChars: 10_000,
-          largestPayloadChars: 812_345,
-          oversize: false,
-          pysInputsPersistedCount: 154,
-          pysInputsNullCount: 3,
+          cacheValueChars: 812_345, yieldDataRowsChars: 120_000, historyRowsChars: 90_000,
+          decisionRowsChars: 60_000, decisionAlternativeRowsChars: 10_000,
+          largestPayloadChars: 812_345, oversize: false, pysInputsPersistedCount: 154, pysInputsNullCount: 3,
         },
       }),
     ) as {
@@ -418,11 +415,11 @@ describe("buildYieldSyncMetadata", () => {
     };
 
     const reason = `yield-supplemental:family-degraded:${family}:upstream-unavailable`;
+    const due = family === "exclusion-due" && startedAt >= "2026-12-18T00:00:00Z";
     expect(metadata.quality).toEqual({
-      degraded: family !== "pendle",
+      degraded: family === "exclusion-due" ? due : family !== "pendle",
       reasons: family === "exclusion-due"
-        ? YIELD_OPPORTUNITY_EXCLUSIONS.filter(({ projects }) => startedAt === "2026-12-12T00:00:00Z" || projects.includes("k3"))
-          .map((entry) => `yield-opportunity-exclusion-review-due:${entry.projects[0]}`)
+        ? (due ? ["yield-opportunity-exclusion-review-due:k3"] : [])
         : family === "pendle" ? [] : [reason],
       advisoryReasons: family === "pendle" ? ["safety-snapshot-held", reason] : ["safety-snapshot-held"],
     });

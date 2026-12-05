@@ -241,7 +241,7 @@ describe("depeg canary checks", () => {
   });
 
   it("limits the authored sUSD review to seven days", () => {
-    expect(susdReview.reviewedAt).toBe(Date.UTC(2026, 10, 25, 10, 33) / 1000);
+    expect(susdReview.reviewedAt).toBe(Date.UTC(2026, 11, 4, 21, 23) / 1000);
     expect(susdReview.expiresAt - susdReview.reviewedAt).toBeLessThanOrEqual(7 * 86_400);
   });
 
