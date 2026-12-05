@@ -1,5 +1,19 @@
 [
   {
+    "version": "4.67",
+    "title": "Wave-2A Ethereum coverage for Usual USD0",
+    "date": "2026-12-05",
+    "effectiveAt": 1796428800,
+    "summary": "Adds Ethereum FreezeWatch event scanning for Usual USD0 (usd0-usual) through the new usual-blacklist event family, with bounded bootstrap windows that checkpoint the scan cursor across the March 12, 2026 blacklist range.",
+    "impact": [
+      "Adds Ethereum scanning for Usual USD0 (usd0-usual, ledger symbol USD0, startBlock 19932960 at contract creation) using the usual-blacklist family: Blacklist(address) maps to blacklist and UnBlacklist(address) to unblacklist, with the unindexed account read only from data word 0. Neither event carries an amount; USD0 values at 1:1 USD par.",
+      "A config may declare contiguous bootstrap windows from its startBlock. EVM scans stop at each window end and, between windows, once either the per-config runtime reserve or the subrequest budget is reached. The resumable frontier is the last contiguous block proven for every topic, persisted at config finalization: a hard crash before finalization replays from the prior durable cursor, while a handled provider gap or budget stop after proving a prefix checkpoints that frontier instead of rescanning. USD0 uses five windows through block 26499592; blocks 24641012-24642775 hold 2,200 Blacklist logs, which an unbounded explorer scan cannot split under the 1,000-result cap.",
+      "USD0 deployments on Arbitrum, Base and BSC are declared deferred in the coverage manifest pending their own event and creation-block review."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "4.66",
     "title": "Reviewed block intervals and USDS revert verdicts",
     "date": "2026-12-04",

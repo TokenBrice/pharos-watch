@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildBlacklistEventsPath } from "../blacklist-api";
-import { BLACKLIST_STABLECOINS, BlacklistChartPointSchema, BlacklistSummaryResponseSchema } from "@shared/types/blacklist";
+import { BLACKLIST_ROLLOUT_OPTIONAL_CHART_SYMBOLS, BLACKLIST_STABLECOINS, BlacklistChartPointSchema, BlacklistSummaryResponseSchema } from "@shared/types/blacklist";
 import type { BlacklistStablecoin, BlacklistSummaryResponse } from "@shared/types/blacklist";
 
 type QuarterlyEventPoint =
@@ -114,10 +114,10 @@ describe("blacklist-api", () => {
   it("accepts cached summary payloads from before the current-freshness split and pre-pilot chart points", () => {
     const prePilotPoint = {
       quarter: "Q4 '25",
-      ...Object.fromEntries(BLACKLIST_STABLECOINS.filter((s) => s !== "USDF" && s !== "USDGO").map((s) => [s, s === "USDC" ? 10 : 0])),
+      ...Object.fromEntries(BLACKLIST_STABLECOINS.filter((s) => !BLACKLIST_ROLLOUT_OPTIONAL_CHART_SYMBOLS.includes(s)).map((s) => [s, s === "USDC" ? 10 : 0])),
       total: 10,
     };
-    expect(BlacklistChartPointSchema.parse(prePilotPoint)).toMatchObject({ quarter: "Q4 '25", USDC: 10, USDF: 0, USDGO: 0, total: 10 });
+    expect(BlacklistChartPointSchema.parse(prePilotPoint)).toMatchObject({ quarter: "Q4 '25", USDC: 10, USDF: 0, USDGO: 0, USD0: 0, total: 10 });
     const result = BlacklistSummaryResponseSchema.parse({ ...makeLegacySummaryWithoutCurrentFreshness(), chart: [prePilotPoint] });
 
     expect(result.stats.trackedFrozenTotal).toBe(10_000);

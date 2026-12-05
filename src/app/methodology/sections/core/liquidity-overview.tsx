@@ -19,7 +19,8 @@ export function LiquidityOverview() {
           pools, with fail-closed below-floor twin guards and a &lt;2h neutral outage hold while keeping DeFiLlama Yields
           as the measurement authority. Each physical pool contributes once, even when Curve omits a twin&apos;s
           valuation. TVL trends compare observations within the same measurement epoch so this cutover cannot appear as a
-          market move.
+          market move. Since v7.60 the two Curve pools reviewed by hand in v7.51 also resolve only through this general
+          identification.
         </p>
         <p>
           Dead or explicitly blocked DEX slugs such as Bunni are excluded upstream from crawl intake, retained pools,

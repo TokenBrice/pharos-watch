@@ -341,4 +341,5 @@ export const BLACKLIST_CHART_COLORS: Record<BlacklistStablecoin, string> = {
   FIDD: "#166534",
   USDF: "#4f46e5",
   USDGO: "#0d9488",
+  USD0: "#4d7c0f",
 };

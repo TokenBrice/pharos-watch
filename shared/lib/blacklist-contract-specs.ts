@@ -46,7 +46,8 @@ export type BlacklistEventFamilyId =
   | "fidelity-restriction"
   | "trueusd"
   | "centre-blocklisted"
-  | "falcon-restriction";
+  | "falcon-restriction"
+  | "usual-blacklist";
 
 export interface BlacklistContractSpec {
   chainId: BlacklistTrackedChainId;
@@ -56,6 +57,13 @@ export interface BlacklistContractSpec {
   contractAddressOverride?: string;
   decimalsOverride?: number;
   startBlock?: number;
+  /**
+   * Inclusive contiguous `[from, to]` block windows starting at `startBlock`.
+   * Bootstrap scans stop at each window end so dense ranges stay under the
+   * explorer's per-call cap; config finalization persists the last contiguous
+   * block proven for every topic as the resumable cursor.
+   */
+  bootstrapWindows?: readonly (readonly [number, number])[];
   eventFamily: BlacklistEventFamilyId;
 }
 
@@ -237,6 +245,19 @@ export const BLACKLIST_CONTRACT_SPECS: readonly BlacklistContractSpec[] = [
   // Reuses Anchorage batch AccountsBlocked(address[]) / AccountsUnblocked(address[])
   // event family (3 historical block logs, 0 releases through 26499592).
   { chainId: "ethereum", stablecoinId: "usdgo-osl", stablecoin: "USDGO", startBlock: 26_000_413, eventFamily: "usdtb" },
+
+  // USD0 (Usual) -- Ethereum Wave-2A (pinned block 26499592). Contract created at
+  // 19932960; emits Blacklist(address) / UnBlacklist(address) with the account
+  // unindexed in data word 0 (3,331 historical logs through 26499592). Blocks
+  // 24641012-24642775 hold 2,200 Blacklist logs, so an unbounded explorer bootstrap
+  // stops at max-recursion-depth; each bounded window stays under 1,000 logs per topic.
+  {
+    chainId: "ethereum", stablecoinId: "usd0-usual", stablecoin: "USD0", startBlock: 19_932_960, eventFamily: "usual-blacklist",
+    bootstrapWindows: [
+      [19_932_960, 24_641_011], [24_641_012, 24_641_525], [24_641_526, 24_642_026],
+      [24_642_027, 24_642_775], [24_642_776, 26_499_592],
+    ],
+  },
 ];
 
 /** Retired FreezeWatch identities that retain historical ledger rows without live contract scans. */

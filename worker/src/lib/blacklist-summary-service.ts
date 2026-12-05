@@ -16,6 +16,7 @@ import { getDeferredBlacklistCoverage } from "./blacklist-coverage-manifest";
 import { loadBlacklistCurrentBalanceMap } from "./blacklist-current-balances";
 import { queryBlacklistGapMetrics, type BlacklistGapMetrics } from "./blacklist-gaps";
 import {
+  BLACKLIST_ROLLOUT_OPTIONAL_CHART_SYMBOLS,
   BLACKLIST_STABLECOINS,
   BlacklistSummaryResponseSchema,
   type BlacklistChartPoint,
@@ -532,11 +533,8 @@ function isBlacklistSummaryPayload(value: unknown): value is BlacklistSummaryPay
   return BlacklistSummaryCachePayloadSchema.safeParse(value).success;
 }
 
-// Rollout-only compatibility: pre-pilot cached snapshots written right before
-// Wave-1 ETH pilot expansion omit only these two newly added pilot keys.
-// Historical symbols remain strictly required so damaged chart rows still fail.
-const BLACKLIST_ROLLOUT_OPTIONAL_CHART_SYMBOLS: readonly BlacklistStablecoin[] = ["USDF", "USDGO"];
-
+// Rollout-only compatibility: pre-pilot cached snapshots omit only the shared
+// rollout-optional pilot keys; historical symbols stay required so damaged rows fail.
 function hydratePrePilotChartPoints(payload: unknown): unknown {
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) return payload;
   const record = payload as Record<string, unknown>;

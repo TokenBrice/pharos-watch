@@ -1,5 +1,18 @@
 [
   {
+    "version": "7.60",
+    "title": "Retire the reviewed sUSDat Curve address fallback",
+    "date": "2026-12-05",
+    "effectiveAt": 1796428800,
+    "summary": "The two Ethereum Curve USDC/sUSDat pools reviewed in #2142 now resolve their physical addresses only through general poolsPro Curve identity attachment.",
+    "impact": [
+      "The hard-coded DeFiLlama pool-ID to Curve-address map added in v7.51 is removed. The 7-day v7.56 soak recorded 175 ok, 7 partial and 0 unavailable poolsPro runs; at verification the larger pool's Curve identity resolved directly through its poolsPro pool_old address, while the smaller pool's UUID was absent from the DeFiLlama Yields list. General attachment rewrites each attached row to the same address the map supplied, so attached rows keep their pool keys and values.",
+      "Both pools now follow the general Curve path. A partially matched poolsPro response leaves unattached pools on the v7.56 fail-closed twin guards. The under-2-hour generation hold applies only when the lookup is unavailable and an eligible prior publication exists, and is bypassed on critical source failures. A pool absent from the Yields list is outside the attachment count altogether. The release keeps the existing retained-TVL comparison epoch."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "7.59",
     "title": "Curve census isolation, organic APY and exact 200 bps execution boundary",
     "date": "2026-12-04",

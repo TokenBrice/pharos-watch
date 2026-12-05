@@ -85,7 +85,6 @@ export interface ResolvedPoolIdentity {
   poolType: string;
   protocol: string;
   chainNorm: string;
-  reviewedCurveAddress?: string;
   exactCurveAddress?: string;
   addrCurveKey: string;
   fpCurveKey: string | null;

@@ -38,6 +38,7 @@ export const BLACKLIST_STABLECOINS = [
   "FIDD",
   "USDF",
   "USDGO",
+  "USD0",
 ] as const;
 
 export type BlacklistStablecoin = (typeof BLACKLIST_STABLECOINS)[number];
@@ -97,17 +98,17 @@ export const BlacklistResponseSchema = z.object({
 });
 export type BlacklistResponse = z.infer<typeof BlacklistResponseSchema>;
 
-// Rollout-only compatibility: default ONLY the two newly added Wave-1 ETH pilot
-// keys so pre-pilot cached snapshots parse cleanly during rollout while damaged
+// Rollout-only compatibility: default ONLY the newly added FreezeWatch pilot keys
+// so pre-pilot cached snapshots parse cleanly during rollout while damaged
 // historical chart rows missing any existing symbol still fail validation.
-const BLACKLIST_ROLLOUT_OPTIONAL_CHART_SYMBOLS = new Set<BlacklistStablecoin>(["USDF", "USDGO"]);
+export const BLACKLIST_ROLLOUT_OPTIONAL_CHART_SYMBOLS: readonly BlacklistStablecoin[] = ["USDF", "USDGO", "USD0"];
 
 export const BlacklistChartPointSchema = z.object({
   quarter: z.string(),
   ...(Object.fromEntries(
     BLACKLIST_STABLECOINS.map((s) => [
       s,
-      BLACKLIST_ROLLOUT_OPTIONAL_CHART_SYMBOLS.has(s) ? z.number().optional().default(0) : z.number(),
+      BLACKLIST_ROLLOUT_OPTIONAL_CHART_SYMBOLS.includes(s) ? z.number().optional().default(0) : z.number(),
     ]),
   ) as Record<BlacklistStablecoin, z.ZodNumber | z.ZodDefault<z.ZodOptional<z.ZodNumber>>>),
   total: z.number(),

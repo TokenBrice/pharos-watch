@@ -34,6 +34,8 @@ const REVIEWER = "Codex blacklist coverage pass";
 const REVIEWED_AT = "2026-05-12";
 const WAVE1_PILOT_REVIEWER = "FreezeWatch Wave-1 Ethereum pilot review";
 const WAVE1_PILOT_REVIEWED_AT = "2026-11-26";
+const WAVE2A_REVIEWER = "FreezeWatch Wave-2A Ethereum review";
+const WAVE2A_REVIEWED_AT = "2026-12-04";
 
 const DEFERRED_BLACKLIST_COVERAGE_MANIFEST = [
   { symbol: "AID", stablecoinId: "aid-gaib", chainId: "base", reason: "deferred_contract_creation_verification" },
@@ -56,6 +58,10 @@ const DEFERRED_BLACKLIST_COVERAGE_MANIFEST = [
   { symbol: "USDF", stablecoinId: "usdf-falcon", chainId: "solana", reason: "deferred_unsupported_chain_scanner", reviewer: WAVE1_PILOT_REVIEWER, reviewedAt: WAVE1_PILOT_REVIEWED_AT },
   { symbol: "USDGO", stablecoinId: "usdgo-osl", chainId: "solana", reason: "deferred_unsupported_chain_scanner", reviewer: WAVE1_PILOT_REVIEWER, reviewedAt: WAVE1_PILOT_REVIEWED_AT },
   { symbol: "USDGO", stablecoinId: "usdgo-osl", chainId: "morph-l2", reason: "deferred_unsupported_chain_scanner", reviewer: WAVE1_PILOT_REVIEWER, reviewedAt: WAVE1_PILOT_REVIEWED_AT },
+  // Wave-2A usd0-usual ships Ethereum only; L2/BSC deployments need their own event and creation-block review.
+  { symbol: "USD0", stablecoinId: "usd0-usual", chainId: "arbitrum", reason: "deferred_contract_creation_verification", reviewer: WAVE2A_REVIEWER, reviewedAt: WAVE2A_REVIEWED_AT },
+  { symbol: "USD0", stablecoinId: "usd0-usual", chainId: "base", reason: "deferred_contract_creation_verification", reviewer: WAVE2A_REVIEWER, reviewedAt: WAVE2A_REVIEWED_AT },
+  { symbol: "USD0", stablecoinId: "usd0-usual", chainId: "bsc", reason: "deferred_contract_creation_verification", reviewer: WAVE2A_REVIEWER, reviewedAt: WAVE2A_REVIEWED_AT },
 ] as const satisfies ReadonlyArray<{
   symbol: BlacklistStablecoin;
   stablecoinId: string;

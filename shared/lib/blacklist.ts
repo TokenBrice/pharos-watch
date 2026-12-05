@@ -51,6 +51,7 @@ const BLACKLIST_ASSETS: Record<BlacklistStablecoin, { priceAssetId: string | nul
   // USD-par valuation consistent with USDX/USDA precedent.
   USDF: { priceAssetId: null, commodity: null },
   USDGO: { priceAssetId: null, commodity: null },
+  USD0: { priceAssetId: null, commodity: null },
 };
 
 export function isGoldBlacklistStablecoin(symbol: string): symbol is "PAXG" | "XAUT" | "XAUM" {
