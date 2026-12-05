@@ -390,7 +390,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/redemption-backstop-configs/stablecoin-redeem/configs.ts",
-      "sha256": "956c23406ddbd687ae41ebd33444064f26d09f67315a2fa352441045c7ccf081"
+      "sha256": "c7280b28337603be225a6f6ca1a0551e8723f7290cf090cff73a0ab6bf6b12fd"
     },
     {
       "path": "shared/lib/redemption-backstop-configs/stablecoin-redeem/discovery-wave.ts",
@@ -1411,7 +1411,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
       "r2Key": "captures/lusd-liquity/2026-12-05-block-26563931-shock-coverage.json.gz"
     }
   ],
-  "digest": "8eddb697e234969f6d0bde7dd6ed1417da1b0e40d069a68527be12aa9ad37edf"
+  "digest": "bbc82c8fe36b57eccd3236c9c1039a295f1aaf8f9f70a49c81ebe34389501dc7"
 } as const;
 
 export const SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST =

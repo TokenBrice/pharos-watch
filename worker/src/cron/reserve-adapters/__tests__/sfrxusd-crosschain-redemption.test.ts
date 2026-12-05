@@ -510,11 +510,12 @@ describe("observeSfrxusdCrosschainRedemptionRoute", () => {
       ).v9SfrxusdCrosschainRouteState,
     ).toBeNull();
     const config = getRedemptionBackstopConfig("sfrxusd-frax");
-    expect(config).toBeDefined();
+    // D8 (#2480) parks the registry route as unquantified; keep the re-admission path covered.
+    expect(config?.capacityModel).toEqual({ kind: "unquantified" });
     const entry = await buildRedemptionBackstopEntry(
       {} as D1Database,
       "sfrxusd-frax",
-      config!,
+      { ...config!, capacityModel: { kind: "reserve-sync-metadata", basis: "live-direct-telemetry" } },
       10_000_000,
       null,
       NOW,
