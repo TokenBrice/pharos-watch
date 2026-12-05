@@ -54,6 +54,13 @@ export function LiquidityOverview() {
           zero capacity. Carried spots cannot manufacture current output value.
         </p>
         <p>
+          Liquidity v7.61 makes closed-session mark eligibility self-verifying. Each current and historical mark
+          qualifies on its own as multi-family hard-market consensus or a matching-peg FX reference within its allowed
+          cadence, instead of requiring the same source string across the three-hour history window. Observation history
+          partitions at the latest active closure start, selected closed legs keep the 2% current-mark price bound
+          including retained routes, and quote failure and profile validation gates run ahead of closure carries.
+        </p>
+        <p>
           Liquidity v7.59 quarantines a malformed Curve or Horizon row without discarding the rest of its response.
           While a chain&apos;s Curve census is incomplete, no pool there is matched by coin-set fingerprint. Organic
           fraction uses any positive total APY. A measured quote at exactly 200 bps execution cost now passes the

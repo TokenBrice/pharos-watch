@@ -1,5 +1,19 @@
 [
   {
+    "version": "7.61",
+    "title": "Self-verifying closed-session DEX valuation and session-boundary history",
+    "date": "2026-12-05",
+    "effectiveAt": 1796457600,
+    "summary": "Closed-session measured DEX admission validates each current and historical mark independently against Pharos registry and FX cadence rules instead of requiring exact composite source string equality across the 3-hour history window, and partitions closed-session observation history at the reference-market closure boundary.",
+    "impact": [
+      "Closed-session mark admission checks both the current scoring mark and every historical quote mark independently: multi-family market consensus with at least one hard-market venue (excluding single-source, list-aggregator-only, slow-budget fallback, DEX, retired, or policy-tagged marks) or a matching-peg FX reference within its allowed cadence (including calendar-daily live fallbacks on primary fiat pegs while keeping commodities intraday-only). Staged targets retain strict same-stage source and price equality, and selected closed legs enforce the 2% current-mark price bound including rotated-out retained routes.",
+      "Closed-session history partitions at the latest active closure start across a pool's closed-market legs (`targetCapturedAt >= closureStart`), retaining post-close integrity and deterministic failure barriers and requiring the selected quote generation to appear in admitted history. This eliminates the Friday close blackout cliff where pre-close quotes poisoned post-close history after the 3-hour carry-hold expired.",
+      "Quote failure and profile validation checks run before closed-session valuation admission, so deterministic pool reverts or reference-price mismatches keep their failure gate instead of triggering closure carry-holds. Curve fiat token-market policy (v7.58), scoring-stage payload v12, and the retained-TVL comparison epoch are unchanged."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "7.60",
     "title": "Retire the reviewed sUSDat Curve address fallback",
     "date": "2026-12-05",

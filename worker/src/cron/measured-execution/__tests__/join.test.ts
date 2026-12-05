@@ -857,6 +857,27 @@ describe("measured execution join activation", () => {
   });
 });
 
+describe("closed-session join", () => {
+  it.each(["latest", "last-known-good"] as const)("orders %s valuation & forwards gen", (res) => {
+    const { measuredTarget: t, profile: p } = makeV3LkgRoute([[1e3, 1e3], [1e5, 99e3]]), q = makeJoinQuote(t, p, { resolution: res, observationHistory: makeObservationHistory(p) }), pool = makeJoinPool(t), lkg = res === "last-known-good";
+    const ev = { quoteGenerationId: "l", targetGenerationId: "t", publishedAt: 1060, byTargetId: new Map([[t.targetId, q]]) };
+    const rej = vi.fn((..._: unknown[]) => false), ret = (fn: typeof rej) => buildDexMeasuredExecutionRetainedRoutePools({ poolsByStablecoin: new Map([[t.stablecoinId, []]]), evidence: ev, nowSec: 1060, rejectsQuotedTarget: fn }).size;
+    const jn = (fn: typeof rej) => joinDexMeasuredExecutionEvidence({ poolsByStablecoin: new Map([["s", [pool]]]), evidence: ev, nowSec: 1060, rejectsQuotedTarget: fn });
+    expect([ret(rej), jn(rej).measuredCount, rej.mock.calls.length, rej.mock.calls.every((c) => c[2] === p.quoteGenerationId)]).toEqual([lkg ? 1 : 0, 1, lkg ? 2 : 1, true]);
+    if (lkg) {
+      ev.byTargetId.set(t.targetId, { ...q, observationHistory: undefined });
+      const imm = vi.fn(() => false);
+      expect(ret(imm)).toBe(0);
+      expect(imm).toHaveBeenCalledWith(t, undefined, p.quoteGenerationId);
+    }
+    ev.byTargetId.set(t.targetId, { ...q, status: "failed", failureReason: "pool-revert", profile: null });
+    const fail = vi.fn(() => true);
+    ret(fail); jn(fail);
+    expect(fail).not.toHaveBeenCalled();
+    expect(pool.extra).toMatchObject({ executionCapabilityGate: { reason: "quote-failed" }, measuredExecutionDiagnostic: { detail: "pool-revert" } });
+  });
+});
+
 describe("measured execution join AMM invariants", () => {
   it("keeps an independent exact AMM fallback available after a quote failure", () => {
     const measuredTarget = makeV3Target();

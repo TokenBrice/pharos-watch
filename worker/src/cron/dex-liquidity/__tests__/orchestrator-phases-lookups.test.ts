@@ -102,6 +102,8 @@ describe("loadTrackedStablecoinMaps", () => {
     ["market", "kraken+coinbase", NOW_SEC - 60, true],
     ["clockless", "kraken+coinbase", null, false],
     ["promoted DEX", "kraken+curve-dex", NOW_SEC - 60, false],
+    ["slow CG", "coingecko-low-volume+kraken", NOW_SEC - 60, false],
+    ["DL contract", "defillama-contract+kraken", NOW_SEC - 60, false],
   ] as const)("keeps original evidence only for a dated independent %s quote", async (_, source, priceObservedAt, admitted) => {
     loadStablecoinsCache.mockResolvedValue({
       kind: "ok", updatedAt: NOW_SEC,

@@ -12,7 +12,7 @@ import { createDexMeasuredValuationAdmission, DEX_MEASURED_CLOSURE_VALUATION_UNA
 import { isCurveCompositeAdapterProfileId, matchesCurveCompositeTarget } from "@shared/lib/curve-composite-policies";
 import { buildMeasuredPoolDirectionKey } from "../measured-execution/inventory";
 import { applyDexMeasuredExecutionGate, buildDexMeasuredExecutionRetainedRoutePools, joinDexMeasuredExecutionEvidence, loadDexMeasuredExecutionJoinEvidence, releaseDexMeasuredExecutionProofFields, stripDexMeasuredExecutionInternalFields, type DexMeasuredExecutionJoinDiagnostics } from "../measured-execution/join";
-import { publishDexMeasuredTargetInventory, publishDexShadowMeasuredTargetInventory } from "../measured-execution/persistence";
+import { isOperationalDexMeasuredFailure, publishDexMeasuredTargetInventory, publishDexShadowMeasuredTargetInventory } from "../measured-execution/persistence";
 import { isDexMeasuredExecutionTargetScoreEligible } from "../measured-execution/sync";
 import { buildDexMeasuredTargetFingerprintIndex, resolveDexMeasuredTargetForRetainedPool } from "../measured-execution/retained-target-resolution";
 import { computeDurabilityScore, computeLiquidityScore, initLiquidityFallbackCounters } from "./pool-helpers";
@@ -199,6 +199,12 @@ export async function computeStablecoinScores(
   const routeObservedAt = Math.max(0, Math.floor(routeObservedAtSec));
   const valuation = createDexMeasuredValuationAdmission(routeObservedAt, closureValuationRejectedAssetIds, closureValuationMarketMarks);
   const valuationRejections = new Map<string, Map<string, string>>();
+  const stagedValuationRejectedPools: Array<{
+    stablecoinId: string;
+    pool: LiquidityMetrics["topPools"][number];
+    poolKey: string;
+    targetIds: string[];
+  }> = [];
   function rememberValuationRejection(target: DexMeasuredExecutionTarget, reason = DEX_MEASURED_CLOSURE_VALUATION_UNAVAILABLE): true {
     const pools = valuationRejections.get(target.stablecoinId) ?? new Map<string, string>();
     pools.set(canonicalExitRouteScopedKey(target.chain, target.poolId), reason);
@@ -207,8 +213,14 @@ export async function computeStablecoinScores(
   }
   const rejectsStagedTarget = (target: DexMeasuredExecutionTarget) =>
     valuation.rejectsStagedTarget(target) && rememberValuationRejection(target);
-  const rejectsQuotedTarget = (target: DexMeasuredExecutionTarget, history?: Parameters<typeof valuation.rejectsQuotedTarget>[1]) =>
-    valuation.rejectsQuotedTarget(target, history) && rememberValuationRejection(target);
+  const rejectsQuotedTarget = (
+    target: DexMeasuredExecutionTarget,
+    history?: Parameters<typeof valuation.rejectsQuotedTarget>[1],
+    selectedQuoteGenerationId?: string,
+  ) => {
+    const reason = valuation.getQuotedTargetRejectionReason(target, history, selectedQuoteGenerationId);
+    return reason !== null && rememberValuationRejection(target, reason);
+  };
   // The stage pins registry admission and every coin/global volume summary to
   // the same read-consumption basis, independently of quote no-lookahead.
   const volumeClock: DexVolumeClock = {
@@ -351,7 +363,17 @@ export async function computeStablecoinScores(
           delete pool.extra.measuredExecutions;
           delete pool.extra.measuredExecutionProfiles;
           delete pool.extra.measuredExecutionDiagnostics;
-          if (valuationRejected) applyDexMeasuredExecutionGate(pool, "invalid-observation");
+          if (valuationRejected) {
+            applyDexMeasuredExecutionGate(pool, "invalid-observation");
+            if (existingPacketTargets.length > 0) {
+              stagedValuationRejectedPools.push({
+                stablecoinId: id,
+                pool,
+                poolKey: canonicalExitRouteScopedKey(existingPacketTargets[0]!.chain, existingPacketTargets[0]!.poolId),
+                targetIds: existingPacketTargets.map((target) => target.targetId),
+              });
+            }
+          }
         } else {
           pool.extra.measuredExecutionTargets = existingPacketTargets.map((target) => ({
             ...target,
@@ -413,6 +435,14 @@ export async function computeStablecoinScores(
         pool.extra.measuredExecutionDiagnostic = {
           adapterProfileId, ...(valuationRejected ? { detail: DEX_MEASURED_CLOSURE_VALUATION_UNAVAILABLE } : {}),
         };
+        if (valuationRejected && candidate) {
+          stagedValuationRejectedPools.push({
+            stablecoinId: id,
+            pool,
+            poolKey: canonicalExitRouteScopedKey(candidate.chain, candidate.poolId),
+            targetIds: [candidate.targetId],
+          });
+        }
         incrementReason(getMeasuredTargetFunnelGroup(targetFunnelGroups, adapterProfileId, pool.chain).dropReasons,
           valuationRejected ? DEX_MEASURED_CLOSURE_VALUATION_UNAVAILABLE : !candidate ? unresolvedReason : "invalid-descriptor");
         continue;
@@ -511,7 +541,29 @@ export async function computeStablecoinScores(
   // genuinely future source evidence without refreshing any evidence clock.
   const joinEvidence = await loadDexMeasuredExecutionJoinEvidence(db, routeObservedAt, signal, {
     publishedAtCeilingSec: routeObservedAt,
+    getClosedSessionStartSec: valuation.getClosedSessionStartSec,
   });
+  for (const rejected of stagedValuationRejectedPools) {
+    const quotes = rejected.targetIds.map((targetId) => joinEvidence?.byTargetId.get(targetId));
+    const deterministicFailure = quotes.find(
+      (quote) => quote?.status === "failed" && !isOperationalDexMeasuredFailure(quote.failureReason),
+    );
+    if (deterministicFailure) {
+      const failureReason = deterministicFailure.failureReason?.trim() || "quote-failed";
+      valuationRejections.get(rejected.stablecoinId)?.set(rejected.poolKey, failureReason);
+      applyDexMeasuredExecutionGate(rejected.pool, "quote-failed");
+      continue;
+    }
+    const priceMismatch = quotes.some(
+      (quote) => quote?.status === "measured" &&
+        valuation.getQuotedTargetRejectionReason(quote.quotedTarget, quote.observationHistory, quote.quoteGenerationId) ===
+          "token-reference-price-mismatch",
+    );
+    if (priceMismatch) {
+      valuationRejections.get(rejected.stablecoinId)?.set(rejected.poolKey, "token-reference-price-mismatch");
+    }
+  }
+  stagedValuationRejectedPools.length = 0;
   const measuredExecutionJoin = joinDexMeasuredExecutionEvidence({
     poolsByStablecoin: preparedRetainedPools,
     evidence: joinEvidence,
@@ -525,13 +577,55 @@ export async function computeStablecoinScores(
     nowSec: routeObservedAt,
     rejectsQuotedTarget,
   });
-  for (const pools of preparedRetainedPools.values()) {
+  const measuredCarryVetoReasons = new Map<string, Map<string, string>>();
+  const recordCarryVeto = (stablecoinId: string, poolKey: string, reason: string) => {
+    const reasons = measuredCarryVetoReasons.get(stablecoinId) ?? new Map<string, string>();
+    reasons.set(poolKey, reason);
+    measuredCarryVetoReasons.set(stablecoinId, reasons);
+  };
+  const admittedMeasuredPoolKeys = new Map<string, Set<string>>();
+  const markAdmittedPool = (stablecoinId: string, pool: LiquidityMetrics["topPools"][number]) => {
+    const poolKey = canonicalExitRouteScopedKey(pool.chain, pool.extra?.measuredExecutionPhysicalPoolId ?? pool.poolId);
+    const keys = admittedMeasuredPoolKeys.get(stablecoinId) ?? new Set<string>();
+    keys.add(poolKey);
+    admittedMeasuredPoolKeys.set(stablecoinId, keys);
+  };
+  for (const [stablecoinId, pools] of preparedRetainedPools) {
+    for (const pool of pools) {
+      if (pool.extra?.measuredExecution || pool.extra?.measuredExecutions?.length) {
+        markAdmittedPool(stablecoinId, pool);
+      }
+    }
     releaseDexMeasuredExecutionProofFields(pools);
   }
-  for (const pools of retainedMeasuredRoutePools.values()) {
+  for (const [stablecoinId, pools] of retainedMeasuredRoutePools) {
+    for (const pool of pools) markAdmittedPool(stablecoinId, pool);
     releaseDexMeasuredExecutionProofFields(pools);
+  }
+  for (const quote of joinEvidence?.byTargetId.values() ?? []) {
+    const target = quote.quotedTarget;
+    const poolKey = canonicalExitRouteScopedKey(target.chain, target.poolId);
+    if (admittedMeasuredPoolKeys.get(target.stablecoinId)?.has(poolKey)) continue;
+    if (quote.status === "failed" && !isOperationalDexMeasuredFailure(quote.failureReason)) {
+      recordCarryVeto(target.stablecoinId, poolKey, quote.failureReason?.trim() || "quote-failed");
+    } else if (
+      quote.status === "measured" &&
+      valuation.getQuotedTargetRejectionReason(target, quote.observationHistory, quote.quoteGenerationId) ===
+        "token-reference-price-mismatch"
+    ) {
+      recordCarryVeto(target.stablecoinId, poolKey, "token-reference-price-mismatch");
+    }
+  }
+  for (const [stablecoinId, failures] of joinEvidence?.historicalDeterministicFailuresByStablecoin ?? []) {
+    for (const [poolKey, reason] of failures) {
+      if (admittedMeasuredPoolKeys.get(stablecoinId)?.has(poolKey)) continue;
+      if (!measuredCarryVetoReasons.get(stablecoinId)?.has(poolKey)) {
+        recordCarryVeto(stablecoinId, poolKey, reason);
+      }
+    }
   }
   joinEvidence?.byTargetId.clear();
+  joinEvidence?.historicalDeterministicFailuresByStablecoin?.clear();
 
   // Resolve staged Curve StableSwap-NG active-NAV spot quote candidates AFTER
   // `measuredExecution` joins onto corroborator pools and BEFORE top-pool projection.
@@ -566,9 +660,13 @@ export async function computeStablecoinScores(
         pinnedCurveStableSwapPools.add(canonicalExitRouteScopedKey(pool.chain, pool.poolId));
       }
       const gate = pool.extra?.executionCapabilityGate;
-      if (gate?.family === "measured-execution" && (gate.reason === "target-unresolved" || gate.reason === "stale-observation")) {
-        removalEvidence.poolReasons.set(canonicalExitRouteScopedKey(pool.chain, pool.extra?.measuredExecutionPhysicalPoolId ?? pool.poolId),
-          gate.reason === "target-unresolved" ? "target-missing" : "quote-stale");
+      if (gate?.family === "measured-execution") {
+        const poolKey = canonicalExitRouteScopedKey(pool.chain, pool.extra?.measuredExecutionPhysicalPoolId ?? pool.poolId);
+        if (gate.reason === "target-unresolved" || gate.reason === "stale-observation") {
+          removalEvidence.poolReasons.set(poolKey, gate.reason === "target-unresolved" ? "target-missing" : "quote-stale");
+        } else if (gate.reason === "invalid-observation" && gate.validationIssues?.includes("token-reference-price-mismatch")) {
+          removalEvidence.poolReasons.set(poolKey, "token-reference-price-mismatch");
+        }
       }
     }
     const baseRouteResult = buildP4DexExitRouteObservations({
@@ -581,6 +679,10 @@ export async function computeStablecoinScores(
       incrementReason(baseRouteResult.coverage.unsupportedReasons, reason);
       removalEvidence.poolReasons.set(key, reason);
     }
+    for (const [poolKey, reason] of measuredCarryVetoReasons.get(id) ?? []) {
+      removalEvidence.poolReasons.set(poolKey, reason);
+    }
+    measuredCarryVetoReasons.delete(id);
     for (const route of baseRouteResult.observations) {
       if (route.evidenceKind !== "reserve-based-amm-simulation" || route.scope.kind !== "chain-contract" ||
         !pinnedCurveStableSwapPools.has(canonicalExitRouteScopedKey(route.scope.chain, route.scope.contractOrPoolId))) continue;

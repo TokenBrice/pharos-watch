@@ -3,14 +3,14 @@ import { hasUsableStablecoinsPayload, loadStablecoinsCache } from "../../../lib/
 import { getCirculatingRawOrNull } from "@shared/lib/supply";
 import { CURVE_POOL_CONFIGS } from "@shared/lib/curve-pool-configs";
 import { DEPEG_PRIMARY_PRICE_MAX_AGE_SEC } from "@shared/lib/depeg-config";
-import { getPricingSourceRegistryEntry, isPricingSourceProtocolOverride } from "@shared/lib/pricing-source-registry";
+import { isPricingSourceProtocolOverride } from "@shared/lib/pricing-source-registry";
 import { isObservedPrice } from "@shared/lib/pricing-source-policy";
 import { normalizePricingSourceKeys } from "@shared/lib/pricing-sources";
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { configuredPrimaryUpstreamKeys, readDexPriceLineage } from "../price-lineage";
 import type { DexAmmExecutionToken } from "@shared/types/dex-execution";
 import type { StablecoinData } from "@shared/types/supply";
-import type { DexMarketMark, DexValuationPrices } from "../../../lib/dex-api-token-pricing";
+import { isEligibleDexMarketMarkSource, type DexMarketMark, type DexValuationPrices } from "../../../lib/dex-api-token-pricing";
 import {
   classifyPrimaryDepegTrust,
   hasFreshMultiSourcePrimaryAgreement,
@@ -28,10 +28,7 @@ function marketMarkSourceScope(asset: StablecoinData): "market" | "curve-pools" 
   const sources = normalizePricingSourceKeys([asset.priceSource, ...(asset.agreeSources ?? [])]);
   const eligible = sources.length > 0 && sources.every((source) => {
     if (source === "curve-onchain") return CURVE_POOL_CONFIGS.some((config) => config.stablecoinId === asset.id);
-    const entry = getPricingSourceRegistryEntry(source);
-    return entry != null && !entry.isRetired &&
-      (entry.trustTier === "hard_market" || entry.trustTier === "soft_aggregator") &&
-      !entry.depegSourceFamily.startsWith("dex:");
+    return isEligibleDexMarketMarkSource(source);
   });
   if (!eligible) return null;
   return sources.includes("curve-onchain") ? "curve-pools" : "market";

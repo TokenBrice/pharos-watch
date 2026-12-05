@@ -3,6 +3,7 @@ import type { FxSourceCadence } from "@shared/types/fx-reference";
 import type { FxRateSourceMode } from "./fx-rate-state";
 import { inferFxSourceCadence } from "./fx-cadence";
 import { DEPEG_PRIMARY_PRICE_MAX_AGE_SEC, DEX_FRESHNESS_SEC } from "@shared/lib/depeg-config";
+import { getPricingSourceRegistryEntry } from "@shared/lib/pricing-source-registry";
 import { getReferenceMarket, getReferenceMarketClosureStart } from "@shared/lib/reference-market-hours";
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { buildPriceValidationContext, getFreshReferencePriceForContext, getReferencePriceForContext } from "./price-validation";
@@ -31,6 +32,21 @@ export type DexValuationPrices = ReadonlyMap<string, number> & {
   readonly curveExecutionMarks?: ReadonlyMap<string, DexMarketMark>;
   readonly closureValuationRejectedAssetIds?: Set<string>;
 };
+
+/** A market mark may only be carried by a live market/aggregator lane that is independent of DEX pools
+ *  and trusted no longer than the primary depeg freshness budget. */
+export function isEligibleDexMarketMarkSource(source: string): boolean {
+  if (source === "curve-onchain") return false;
+  const entry = getPricingSourceRegistryEntry(source);
+  return (
+    entry != null &&
+    !entry.isRetired &&
+    (entry.trustTier === "hard_market" || entry.trustTier === "soft_aggregator") &&
+    !entry.depegSourceFamily.startsWith("dex:") &&
+    entry.maxTrustedAgeSec != null &&
+    entry.maxTrustedAgeSec <= DEPEG_PRIMARY_PRICE_MAX_AGE_SEC
+  );
+}
 
 export function getAdmittedDexMarketMark(
   prices: DexValuationPrices | undefined,

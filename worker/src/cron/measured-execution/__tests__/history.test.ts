@@ -283,4 +283,16 @@ describe("summarizeDexMeasuredExecutionHistory", () => {
       consecutiveSuccessCount: 1,
     });
   });
+
+  it("partitions closed-session cycles, barriers & lagging blocks", () => {
+    type C = DexMeasuredExecutionHistoryCycle;
+    const f = (p: number, c?: number): C => ({ generationId: `g${p}`, publishedAt: p, ...(c != null ? { targetCapturedAt: c } : {}), status: "failed", operationalFailure: false, profile: null });
+    const ok = (p: number, targetCapturedAt: number): C => ({ ...measured(`g${p}`, p, [1e5, 9e5, 8e6, 9e6]), targetCapturedAt });
+    const sum = (cycles: C[]) => summarizeDexMeasuredExecutionHistory({ nowSec: 2000, freshnessMaxSec: 1000, minTargetCapturedAtSec: 1750, cycles });
+    expect([ok(1700, 1600), ok(1900, 1749), ok(1900, 1750), f(1900), f(1749)].map((c) => sum([ok(1950, 1940), c])?.completeProducerCycleCount)).toEqual([1, 1, 2, 2, 1]);
+    expect([f(1900, 1750), f(1900, 1749), f(1740)].map((b) => sum([ok(1950, 1940), b, ok(1800, 1780)])?.successfulObservationCount)).toEqual([1, 2, 2]);
+    const lag = ok(1900, 1800);
+    lag.profile!.quotedAt = 1700;
+    expect(sum([lag])).toMatchObject({ successfulObservationCount: 1, valuationObservations: [{ targetCapturedAt: 1800, quotedAt: 1700 }] });
+  });
 });
