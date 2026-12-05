@@ -65,13 +65,13 @@ export function parseArchitectureAdrDocument(content: string): ParsedArchitectur
       continue;
     }
     if (text.startsWith(QUICK_NAV_PREFIX)) quickNavLines.push({ text, line });
-    if (/^#{1,6}\s/.test(text)) {
+    if (/^ {0,3}#{1,6}\s/.test(text)) {
       const heading = /^#### ADR-(\d+)\s*$/.exec(text);
       if (heading) {
         current = { id: Number(heading[1]), line, lines: [] };
         sections.push(current);
       } else {
-        if (/^#{1,6}\s+ADR-(\d+)\b/.test(text)) malformedHeadings.push({ text, line });
+        if (/^ {0,3}#{1,6}\s+ADR-(\d+)\b/.test(text)) malformedHeadings.push({ text, line });
         current = null;
       }
       continue;

@@ -262,7 +262,8 @@ const RECIPROCAL_RELATIONS: Readonly<Record<string, string>> = {
   falsifies: "falsified by", "falsified by": "falsifies",
   narrows: "narrowed by", "narrowed by": "narrows",
 };
-const RELATIVE_MD_LINK_RE = /\[[^\]]+\]\((?![a-z][a-z0-9+.-]*:|\/\/)[^)\s]+\)/i;
+const hasRelativeMarkdownLink = (markdown: string) =>
+  collectMarkdownReferences(markdown).links.some((target) => target.length > 0 && !isExternalTarget(target) && !target.startsWith("//"));
 const RECIPROCAL_VERB_RE = /\b(?:supersedes|superseded by|consolidates|consolidated into|falsifies|falsified by|narrows|narrowed by)\b/i;
 
 /** Charter metadata grammar: docs/process/agent-artifacts.md#architectural-decisions. */
@@ -293,15 +294,15 @@ export function collectAdrMetadataViolations(content: string, catalog: AdrRefere
     }
     const plainBody = adr.body.filter((entry) => !entry.fenced);
     if (adr.tombstone) {
-      if (status !== undefined && (status.startsWith("Consolidated into ") || status.startsWith("Demoted to ")) && !RELATIVE_MD_LINK_RE.test(status)) {
+      if (status !== undefined && (status.startsWith("Consolidated into ") || status.startsWith("Demoted to ")) && !hasRelativeMarkdownLink(status)) {
         report("Status: tombstone target needs a relative Markdown link");
       }
-      const text = plainBody.map((entry) => entry.text).join(" ");
-      if (!RELATIVE_MD_LINK_RE.test(text)) report("tombstone needs a relative Markdown link");
+      const text = plainBody.map((entry) => entry.text).join("\n");
+      if (!hasRelativeMarkdownLink(text)) report("tombstone needs a relative Markdown link");
       const words = text.replace(/\]\([^)]*\)/g, "]").split(/\s+/).filter((word) => /[\p{L}\p{N}]/u.test(word)).length;
       if (words > 40) report(`tombstone has ${words} words (max 40)`);
     } else {
-      if (!plainBody.some((entry) => /^- \S/.test(entry.text.trim()))) report("needs a decision bullet");
+      if (!plainBody.some((entry) => /^ {0,3}- \S/.test(entry.text))) report("needs a decision bullet");
       const enforcement = value("Enforcement") ?? "";
       let verified = 0;
       for (const [, token = ""] of enforcement.matchAll(/`([^`]+)`/g)) {
@@ -311,7 +312,10 @@ export function collectAdrMetadataViolations(content: string, catalog: AdrRefere
       }
       if (verified === 0) report("needs an Enforcement: naming a verified npm script, pharos/* rule or repo path");
     }
-    for (const clause of (value("Relations") ?? "").split(";").map((entry) => entry.trim()).filter(Boolean)) {
+    const relations = value("Relations");
+    const clauses = (relations ?? "").split(";").map((entry) => entry.trim()).filter(Boolean);
+    if (relations && clauses.length === 0) report("Relations: has no clauses");
+    for (const clause of clauses) {
       if (/\)\s*[–—-]\s*\[|ADR-\d+\s*[–—]\s*\d/.test(clause)) report(`Relations: "${clause}" uses an ADR range`);
       const verb = clause.split("[", 1)[0]!.trim();
       const links = [...clause.matchAll(/\[([^\]]*)\]\(([^)]*)\)/g)];

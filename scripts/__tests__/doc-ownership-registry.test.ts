@@ -239,10 +239,10 @@ describe("doc-ownership registry integrity", () => {
     const anchors = new Set(routed.filter((r) => r.path === "docs/architecture.md").map((r) => r.anchor));
     const adrs = parseArchitectureAdrs(readFileSync(resolve(REPO_ROOT, "docs/architecture.md"), "utf8"));
     const ids = new Set(adrs.map((a) => a.id));
-    expect(Array.from({ length: Math.max(...ids) }, (_, i) => i + 1).filter((n) => (n < 11 || n > 18) && !ids.has(n)), "missing ADR IDs").toEqual([]);
+    expect(Array.from({ length: Math.max(51, ...ids) }, (_, i) => i + 1).filter((n) => (n < 11 || n > 18) && !ids.has(n)), "missing ADR IDs").toEqual([]);
     expect(adrs.filter((a) => !a.tombstone && !anchors.has(`adr-${a.id}`)).map((a) => a.id), "unrouted active ADRs").toEqual([]);
     expect(adrs.filter((a) => a.tombstone && anchors.has(`adr-${a.id}`)).map((a) => a.id), "routed tombstones").toEqual([]);
-    for (const [file, req] of [["functions/api/admin/[[path]].ts", ["adr-4", "adr-48"]], ["worker/src/cron/stability-index.ts", ["adr-45"]], [".github/workflows/deploy-cloudflare.yml", ["adr-6"]]] as const) {
+    for (const [file, req] of [["functions/api/admin/[[path]].ts", ["adr-4", "adr-48"]], ["worker/src/cron/stability-index.ts", ["adr-45"]], ["worker/src/lib/fx-admission-coverage.ts", ["adr-45"]], [".github/workflows/deploy-cloudflare.yml", ["adr-6"]]] as const) {
       const hit = new Set(mappings.filter((m) => matchesAny(file, m.sources)).flatMap((m) => enumerateDocReferences(m)).filter((r) => r.path === "docs/architecture.md").map((r) => r.anchor));
       for (const a of req) expect(hit.has(a), `${file} -> ${a}`).toBe(true);
     }
