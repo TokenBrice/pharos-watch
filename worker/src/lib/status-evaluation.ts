@@ -17,6 +17,7 @@ import {
   countStatusDiagnosticIssues,
   deriveStatusAssessmentInputs,
   loadSupplementalStatusSections,
+  type ReserveCompositionQueryErrorClass,
 } from "./status/evaluation-context";
 import type { StatusHealthValue } from "@shared/types/status/core";
 import { maxStatus } from "./status-reliability-shared";
@@ -40,6 +41,8 @@ export interface RawStatusComputation {
   evidenceReadFailures?: string[];
   /** Self-check metadata only: true read failures, not stored in the raw snapshot. */
   confirmedReadFailures?: string[];
+  /** Self-check metadata only: sanitized class of a failed reserve overview read. */
+  reserveCompositionQueryErrorClass?: ReserveCompositionQueryErrorClass;
   availabilityStatus: StatusResponse["availabilityStatus"];
   dataQualityStatus: StatusResponse["dataQualityStatus"];
   rawOverallStatus: StatusHealthValue;
@@ -302,6 +305,8 @@ export async function computeRawStatus(
     confidence,
     evidenceReadFailures,
     confirmedReadFailures,
+    ...(supplements.reserveCompositionQueryErrorClass
+      ? { reserveCompositionQueryErrorClass: supplements.reserveCompositionQueryErrorClass } : {}),
     causes: {
       availability: availabilityCauses,
       dataQuality: dataQualityCauses,

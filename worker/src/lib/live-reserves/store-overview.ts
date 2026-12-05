@@ -18,6 +18,7 @@ import {
 import { loadReserveCompositionRowMap, loadReserveSyncStateMap } from "./store-read";
 import { loadReserveSyncReliabilityRollup } from "./store-history-read";
 import { logWorkerEvent } from "../structured-log";
+import { runWithOverloadRetry } from "../d1-overload-retry";
 import {
   hasConsistentSnapshotState,
   evaluateLiveReserveAdmission,
@@ -329,12 +330,16 @@ export async function computeReserveCompositionOverview(
     return { ...emptyReserveCompositionOverview(), adapterReliabilityAvailability: { status: "available" } };
   }
 
+  // Five concurrent reads: a transient D1 overload on any one used to fail the
+  // whole overview (and the self-check's reserve evidence) unretried.
   const [syncById, compositionById, checkpoint, cohortCompletions, adapterReliability] = await Promise.all([
-    loadReserveSyncStateMap(db),
-    loadReserveCompositionRowMap(db),
-    loadLatestLiveReserveResumePointer(db),
-    loadReserveCohortCompletions(db, now),
-    options.adapterReliability === false ? { rows: [], availability: undefined } : loadReserveSyncReliabilityRollup(db, now).then(({ rows, computedAt }) => ({
+    runWithOverloadRetry(() => loadReserveSyncStateMap(db)),
+    runWithOverloadRetry(() => loadReserveCompositionRowMap(db)),
+    runWithOverloadRetry(() => loadLatestLiveReserveResumePointer(db)),
+    runWithOverloadRetry(() => loadReserveCohortCompletions(db, now)),
+    options.adapterReliability === false ? { rows: [], availability: undefined } : runWithOverloadRetry(
+      () => loadReserveSyncReliabilityRollup(db, now),
+    ).then(({ rows, computedAt }) => ({
       rows,
       availability: { status: "available" as const, computedAt },
     })).catch((error) => {

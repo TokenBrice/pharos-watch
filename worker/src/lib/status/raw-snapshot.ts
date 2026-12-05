@@ -147,7 +147,10 @@ export async function writeStatusRawSnapshot(
   raw: RawStatusComputation,
   options: StatusRawSnapshotWriteOptions = {},
 ): Promise<boolean> {
-  const { crons, confirmedReadFailures: _confirmedReadFailures, ...assessment } = raw;
+  const {
+    crons, confirmedReadFailures: _confirmedReadFailures,
+    reserveCompositionQueryErrorClass: _reserveCompositionQueryErrorClass, ...assessment
+  } = raw;
   return writeStatusSnapshotPayload(db, STATUS_RAW_SNAPSHOT_CACHE_KEY, now, {
     version: STATUS_RAW_SNAPSHOT_PAYLOAD_VERSION,
     producedAt: now,

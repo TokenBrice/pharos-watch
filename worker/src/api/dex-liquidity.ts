@@ -36,6 +36,9 @@ import { readCoinProjectionId } from "../lib/api-coin-projection";
 import type { DexLiquidityData, DexLiquidityTableMap } from "@shared/types/dex-liquidity";
 import { getDexPriceSourceEntries } from "../lib/depeg-trust-policy";
 
+/** Per-coin history lookback before the coin's own published `updated_at`. */
+const DEX_HISTORY_READ_WINDOW_SEC = 10 * DAY_SECONDS;
+
 export const handleDexLiquidity = async (
   db: D1Database,
   stablecoinId?: string,
@@ -57,18 +60,25 @@ export const handleDexLiquidity = async (
        ORDER BY liquidity_score DESC`,
     )
     .bind(...coinBindings);
+  // Each published coin reads only its own 10-day window before its own
+  // `updated_at` (the 7d baseline needs observedAt - 7d - 36h tolerance).
+  // A cohort-wide MIN(updated_at) let one stale published row drag every
+  // request back months; CROSS JOIN keeps the published rows as the outer
+  // loop so each window seeks idx_dex_hist_coin_date.
   const historyRead = db
     .prepare(
-      `SELECT stablecoin_id, total_tvl_usd, snapshot_date, coverage_class, coverage_confidence, methodology_version, volume_availability_json
-       ${stablecoinId ? `, CASE WHEN snapshot_date = (
+      `SELECT h.stablecoin_id, h.total_tvl_usd, h.snapshot_date, h.coverage_class, h.coverage_confidence,
+              h.methodology_version, h.volume_availability_json
+       ${stablecoinId ? `, CASE WHEN h.snapshot_date = (
          SELECT updated_at / ${DAY_SECONDS} * ${DAY_SECONDS} - ${WEEK_SECONDS} FROM dex_liquidity
          WHERE stablecoin_id = ? AND ${DEX_LIQUIDITY_PUBLISHED_ROW_FILTER}
-       ) THEN exit_route_summary_json END AS exit_route_summary_json` : ""}
-       FROM dex_liquidity_history
-       WHERE snapshot_date >= (
-         SELECT MIN(updated_at) - 864000 FROM dex_liquidity WHERE ${DEX_LIQUIDITY_PUBLISHED_ROW_FILTER}
-       )${coinFilter}
-       ORDER BY snapshot_date DESC, stablecoin_id`,
+       ) THEN h.exit_route_summary_json END AS exit_route_summary_json` : ""}
+       FROM dex_liquidity d
+       CROSS JOIN dex_liquidity_history h
+       WHERE ${dexLiquidityPublishedRowFilter("d")}${stablecoinId ? " AND d.stablecoin_id = ?" : ""}
+         AND h.stablecoin_id = d.stablecoin_id
+         AND h.snapshot_date >= d.updated_at - ${DEX_HISTORY_READ_WINDOW_SEC}
+       ORDER BY h.snapshot_date DESC, h.stablecoin_id`,
     )
     .bind(...coinBindings, ...coinBindings);
   const priceRead = db
@@ -127,8 +137,7 @@ export const handleDexLiquidity = async (
   }
 
   // Build historical TVL lookup: stablecoin_id → sorted snapshots (newest first).
-  // The read is date-ordered so the bounded history window seeks idx_dex_hist_snapshot_date;
-  // a coin-first ORDER BY walked the whole history index on every request.
+  // Rows arrive date-ordered (newest first) from per-coin bounded windows.
   const histByCoin = new Map<string, DexHistoryRow[]>();
   for (const row of histResult.results ?? []) {
     const arr = histByCoin.get(row.stablecoin_id) ?? [];

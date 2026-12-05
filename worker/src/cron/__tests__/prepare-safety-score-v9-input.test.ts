@@ -26,25 +26,14 @@ const mockObserveTransferMateriality = vi.fn();
 vi.mock("@shared/lib/stablecoins/registry", async (importOriginal) => {
   const original = await importOriginal<typeof import("@shared/lib/stablecoins/registry")>();
   const meta = original.ACTIVE_STABLECOINS.find((coin) => coin.id === ASSET_ID)!;
-  return {
-    ...original,
-    ACTIVE_STABLECOINS: [meta],
-    ACTIVE_IDS: new Set([ASSET_ID]),
-    ACTIVE_META_BY_ID: new Map([[ASSET_ID, meta]]),
-  };
+  return { ...original, ACTIVE_STABLECOINS: [meta], ACTIVE_IDS: new Set([ASSET_ID]), ACTIVE_META_BY_ID: new Map([[ASSET_ID, meta]]) };
 });
 
-vi.mock("../../lib/report-cards-snapshot-inputs", () => ({
-  loadReportCardsSnapshotInputs: mockLoadInputs,
-}));
+vi.mock("../../lib/report-cards-snapshot-inputs", () => ({ loadReportCardsSnapshotInputs: mockLoadInputs }));
 
-vi.mock("../../lib/peg-analytics", () => ({
-  derivePegAnalyticsSnapshot: mockDerivePegAnalytics,
-}));
+vi.mock("../../lib/peg-analytics", () => ({ derivePegAnalyticsSnapshot: mockDerivePegAnalytics }));
 
-vi.mock("../../lib/peg-analytics-cache", () => ({
-  publishPegAnalyticsCache: mockPublishPegAnalytics,
-}));
+vi.mock("../../lib/peg-analytics-cache", () => ({ publishPegAnalyticsCache: mockPublishPegAnalytics }));
 
 vi.mock("../../lib/report-cards-snapshot", () => ({
   loadExactDexPublicationGeneration: mockLoadExactDexGeneration,
@@ -53,18 +42,14 @@ vi.mock("../../lib/report-cards-snapshot", () => ({
   resolveExactRedemptionPublicationGeneration: () => "redemption-backstops-unavailable",
 }));
 
-vi.mock("../../lib/db-cache", () => ({
-  getCacheUpdatedAt: mockGetCacheUpdatedAt,
-}));
+vi.mock("../../lib/db-cache", () => ({ getCacheUpdatedAt: mockGetCacheUpdatedAt }));
 
 vi.mock("../../lib/safety-score-v9/capture-control", async (importOriginal) => ({
   ...await importOriginal<typeof import("../../lib/safety-score-v9/capture-control")>(),
   commitCaptureControl: mockCommitCaptureControl,
 }));
 
-vi.mock("../../lib/stablecoins-cache", () => ({
-  loadStablecoinsCache: mockLoadStablecoinsCache,
-}));
+vi.mock("../../lib/stablecoins-cache", () => ({ loadStablecoinsCache: mockLoadStablecoinsCache }));
 
 vi.mock("../../lib/safety-score-v9/peg-provenance", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../lib/safety-score-v9/peg-provenance")>()),
@@ -76,14 +61,9 @@ vi.mock("../../lib/safety-score-v9/transfer-materiality-observer", () => ({
   observeSafetyScoreV9TransferMaterialityGeneration: mockObserveTransferMateriality,
 }));
 
-vi.mock("../../lib/report-card-evidence-journal-store", () => ({
-  loadReportCardEvidenceJournalByIdV1: async () => ({}),
-}));
+vi.mock("../../lib/report-card-evidence-journal-store", () => ({ loadReportCardEvidenceJournalByIdV1: async () => ({}) }));
 
-const {
-  prepareSafetyScoreV9Input,
-  V9_INPUT_STABLECOINS_SETTLE_MAX_WAIT_MS,
-} = await import("../prepare-safety-score-v9-input");
+const { prepareSafetyScoreV9Input, V9_INPUT_STABLECOINS_SETTLE_MAX_WAIT_MS } = await import("../prepare-safety-score-v9-input");
 const { buildNativeSafetyScoreV9Capture } = await import("../../lib/__tests__/safety-score-v9-capture.test-support");
 const { NativeSafetyScoreV9InputSchema } = await import("../../lib/safety-score-v9/native-input");
 
@@ -95,10 +75,7 @@ type ProgressRow = {
   lease_until: number;
 } | null;
 
-function makeDb(
-  progressRows: ProgressRow[] = [null],
-  publicationRows: ({ published_at: number } | null)[] = [null],
-): D1Database {
+function makeDb(progressRows: ProgressRow[] = [null], publicationRows: ({ published_at: number } | null)[] = [null]): D1Database {
   let progressIndex = 0;
   let publicationIndex = 0;
   return makeNoopD1({
@@ -147,12 +124,7 @@ function snapshotInputs() {
     dexLiquiditySnapshot: {
       map: {
         [ASSET_ID]: {
-          liquidityScore: 80,
-          concentrationHhi: 0.2,
-          poolCount: 4,
-          chainCount: 2,
-          methodologyVersion: "1.0",
-          updatedAt: DEX_UPDATED_AT,
+          liquidityScore: 80, concentrationHhi: 0.2, poolCount: 4, chainCount: 2, methodologyVersion: "1.0", updatedAt: DEX_UPDATED_AT,
         },
       },
       latestUpdatedAt: DEX_UPDATED_AT,
@@ -184,14 +156,7 @@ function stablecoinsCache(updatedAt = STABLECOINS_UPDATED_AT) {
         {
           id: ASSET_ID,
           circulating: { peggedUSD: 1_000 },
-          chainCirculating: {
-            ethereum: {
-              current: 1_000,
-              circulatingPrevDay: 900,
-              circulatingPrevWeek: 800,
-              circulatingPrevMonth: 700,
-            },
-          },
+          chainCirculating: { ethereum: { current: 1_000, circulatingPrevDay: 900, circulatingPrevWeek: 800, circulatingPrevMonth: 700 } },
           supplyObservedAt: updatedAt,
         },
       ],
@@ -199,6 +164,11 @@ function stablecoinsCache(updatedAt = STABLECOINS_UPDATED_AT) {
     },
   };
 }
+
+const FIXED_INPUT_KEYS = ["report-cards:fixed-input:exact", "safety-score-v9:supply-attribution-source:v1", "report-cards:v9-peg-provenance-seed:exact"];
+const metadataOf = (result: { metadata?: string | null }) => JSON.parse(result.metadata ?? "{}");
+const prepareDueSlot = (db: Parameters<typeof prepareSafetyScoreV9Input>[0], deadline?: Parameters<typeof prepareSafetyScoreV9Input>[5]) =>
+  prepareSafetyScoreV9Input(db, undefined, undefined, new Map(), undefined, deadline, undefined, 900);
 
 describe("prepareSafetyScoreV9Input", () => {
   beforeEach(() => {
@@ -219,16 +189,10 @@ describe("prepareSafetyScoreV9Input", () => {
     }
     mockLoadInputs.mockResolvedValue(snapshotInputs());
     mockDerivePegAnalytics.mockResolvedValue({
-      nowSec: CLOCK_SEC,
-      allEvents: [],
-      eventsByCoin: new Map(),
-      pegDataById: new Map([[ASSET_ID, pegSummary()]]),
+      nowSec: CLOCK_SEC, allEvents: [], eventsByCoin: new Map(), pegDataById: new Map([[ASSET_ID, pegSummary()]]),
     });
     mockPublishPegAnalytics.mockResolvedValue(true);
-    mockLoadExactDexGeneration.mockResolvedValue({
-      generationId: DEX_GENERATION_ID,
-      updatedAt: DEX_UPDATED_AT,
-    });
+    mockLoadExactDexGeneration.mockResolvedValue({ generationId: DEX_GENERATION_ID, updatedAt: DEX_UPDATED_AT });
     mockCommitCaptureControl.mockResolvedValue(undefined);
     mockGetCacheUpdatedAt.mockResolvedValue(STABLECOINS_UPDATED_AT);
     mockLoadStablecoinsCache.mockResolvedValue(stablecoinsCache());
@@ -261,12 +225,7 @@ describe("prepareSafetyScoreV9Input", () => {
 
     expect(mockCommitCaptureControl).toHaveBeenCalledTimes(1);
     const [, entries] = mockCommitCaptureControl.mock.calls[0]!;
-    expect(entries.map((entry: { key: string }) => entry.key)).toEqual([
-      "report-cards:fixed-input:exact",
-      "safety-score-v9:supply-attribution-source:v1",
-      "report-cards:v9-peg-provenance-seed:exact",
-      "safety-score-v9:transfer-materiality-generation:v1",
-    ]);
+    expect(entries.map((entry: { key: string }) => entry.key)).toEqual([...FIXED_INPUT_KEYS, "safety-score-v9:transfer-materiality-generation:v1"]);
 
     const envelope = JSON.parse(entries[0].value) as Record<string, unknown>;
     expect(envelope.schemaVersion).toBe(2);
@@ -281,9 +240,7 @@ describe("prepareSafetyScoreV9Input", () => {
     );
 
     expect(mockBuildV9PegProvenanceSeed).toHaveBeenCalledTimes(1);
-    expect(mockBuildV9PegProvenanceSeed.mock.calls[0]![0].safetyScoreIdentity).toEqual(
-      envelope.safetyScoreIdentity,
-    );
+    expect(mockBuildV9PegProvenanceSeed.mock.calls[0]![0].safetyScoreIdentity).toEqual(envelope.safetyScoreIdentity);
     const observedTransferInput = mockObserveTransferMateriality.mock.calls[0]![0];
     expect(JSON.parse(entries[1].value)).toMatchObject({
       schemaVersion: 1,
@@ -310,15 +267,10 @@ describe("prepareSafetyScoreV9Input", () => {
     expect(metadata.pegAnalyticsPublished).toBe(true);
     expect(metadata.dexGenerationId).toBe(DEX_GENERATION_ID);
     expect(metadata.transferMateriality).toMatchObject({
-      status: "published",
-      generationId: transferMateriality.generationId,
-      observedAssetCount: 0,
-      acceptedAssetCount: 0,
+      status: "published", generationId: transferMateriality.generationId, observedAssetCount: 0, acceptedAssetCount: 0,
       rejectedAssetCount: 0,
     });
-    expect(metadata.stablecoinsCacheReadiness).toMatchObject({
-      pendingStartedAt: null,
-    });
+    expect(metadata.stablecoinsCacheReadiness).toMatchObject({ pendingStartedAt: null });
     expect(result.itemCount).toBe(1);
   });
 
@@ -341,15 +293,8 @@ describe("prepareSafetyScoreV9Input", () => {
 
     expect(mockCommitCaptureControl).toHaveBeenCalledTimes(1);
     const [, entries] = mockCommitCaptureControl.mock.calls[0]!;
-    expect(entries.map((entry: { key: string }) => entry.key)).toEqual([
-      "report-cards:fixed-input:exact",
-      "safety-score-v9:supply-attribution-source:v1",
-      "report-cards:v9-peg-provenance-seed:exact",
-    ]);
-    expect(result).toMatchObject({
-      status: "degraded",
-      itemCount: 1,
-    });
+    expect(entries.map((entry: { key: string }) => entry.key)).toEqual(FIXED_INPUT_KEYS);
+    expect(result).toMatchObject({ status: "degraded", itemCount: 1 });
     expect(result.productivity).toEqual({
       productive: true,
       reason: "safety-score-v9-input-published-with-transfer-materiality-unavailable",
@@ -368,9 +313,7 @@ describe("prepareSafetyScoreV9Input", () => {
       throw new Error("observer stopped");
     });
 
-    await expect(
-      prepareSafetyScoreV9Input(makeDb(), controller.signal),
-    ).rejects.toThrow("observer cancelled");
+    await expect(prepareSafetyScoreV9Input(makeDb(), controller.signal)).rejects.toThrow("observer cancelled");
     expect(mockCommitCaptureControl).not.toHaveBeenCalled();
   });
 
@@ -409,22 +352,14 @@ describe("prepareSafetyScoreV9Input", () => {
     mockLoadStablecoinsCache.mockResolvedValueOnce(settledCache);
     await prepareSafetyScoreV9Input(makeDb());
 
-    expect(mockLoadInputs).toHaveBeenCalledWith(expect.anything(), {
-      preloadedStablecoinsCache: settledCache,
-    });
+    expect(mockLoadInputs).toHaveBeenCalledWith(expect.anything(), { preloadedStablecoinsCache: settledCache });
   });
 
   it("waits for an active stablecoins run before capturing V9 input", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(0);
     const settledCache = stablecoinsCache(200);
-    const activeProgress = {
-      started_at: 200,
-      updated_at: 201,
-      stage: "pricing",
-      lease_owner: "lease-a",
-      lease_until: 999,
-    };
+    const activeProgress = { started_at: 200, updated_at: 201, stage: "pricing", lease_owner: "lease-a", lease_until: 999 };
     mockGetCacheUpdatedAt
       .mockResolvedValueOnce(100)
       .mockResolvedValueOnce(200);
@@ -433,58 +368,61 @@ describe("prepareSafetyScoreV9Input", () => {
     const promise = prepareSafetyScoreV9Input(makeDb([activeProgress, activeProgress]));
     await Promise.resolve();
     await Promise.resolve();
-    await vi.advanceTimersByTimeAsync(2_500);
+    await vi.advanceTimersByTimeAsync(5_000);
     const result = await promise;
 
     expect(result.status).toBeUndefined();
-    expect(mockLoadInputs).toHaveBeenCalledWith(expect.anything(), {
-      preloadedStablecoinsCache: settledCache,
+    expect(mockLoadInputs).toHaveBeenCalledWith(expect.anything(), { preloadedStablecoinsCache: settledCache });
+    expect(metadataOf(result)).toMatchObject({ stablecoinsCacheReadiness: { waitedMs: 5000, pendingStartedAt: 200 } });
+  });
+
+  it.each([1, Infinity])("polls through %s overloaded readiness read(s) instead of failing the run", async (overloads) => {
+    vi.useFakeTimers();
+    vi.setSystemTime(0);
+    const overload = new Error("D1_ERROR: D1 DB is overloaded. Too many resources consumed within a 10 second window.");
+    if (overloads === 1) mockGetCacheUpdatedAt.mockRejectedValueOnce(overload);
+    else mockGetCacheUpdatedAt.mockRejectedValue(overload);
+    const promise = prepareSafetyScoreV9Input(makeDb());
+    await vi.advanceTimersByTimeAsync(V9_INPUT_STABLECOINS_SETTLE_MAX_WAIT_MS);
+    const result = await promise;
+    if (overloads === 1) {
+      expect(result.status).toBeUndefined();
+      expect(metadataOf(result).stablecoinsCacheReadiness).toMatchObject({ waitedMs: 5_000 });
+      return;
+    }
+    // Unconfirmed readiness preserves the prior fixed input; it is never a terminal error.
+    expect(result).toMatchObject({ status: "degraded", productivity: { reason: "safety-score-v9-input-source-unavailable" } });
+    expect(metadataOf(result)).toMatchObject({
+      reason: "stablecoins-generation-pending", cacheUpdatedAt: null,
+      readinessOverloadedPolls: V9_INPUT_STABLECOINS_SETTLE_MAX_WAIT_MS / 5_000 + 1, readinessLastPollReadFailure: "d1-overloaded",
     });
-    expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({
-      stablecoinsCacheReadiness: {
-        waitedMs: 2500,
-        pendingStartedAt: 200,
-      },
-    });
+    expect(mockCommitCaptureControl).not.toHaveBeenCalled();
   });
 
   it("waits for a due stablecoins slot whose lease has not appeared yet", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(960_000);
-    const activeProgress = {
-      started_at: 963, updated_at: 964, stage: "pricing", lease_owner: "due-slot", lease_until: 1200,
-    };
+    const activeProgress = { started_at: 963, updated_at: 964, stage: "pricing", lease_owner: "due-slot", lease_until: 1200 };
     const settledCache = stablecoinsCache(966);
     mockGetCacheUpdatedAt.mockResolvedValueOnce(850).mockResolvedValueOnce(850).mockResolvedValue(966);
     mockLoadStablecoinsCache.mockResolvedValue(settledCache);
-    const promise = prepareSafetyScoreV9Input(
-      makeDb([null, activeProgress, null], [null, null, { published_at: 966 }]),
-      undefined, undefined, new Map(), undefined, undefined, undefined, 900,
-    );
+    const promise = prepareDueSlot(makeDb([null, activeProgress, null], [null, null, { published_at: 966 }]));
     await vi.advanceTimersByTimeAsync(0);
     expect(mockLoadStablecoinsCache).not.toHaveBeenCalled();
-    await vi.advanceTimersByTimeAsync(2_500);
+    await vi.advanceTimersByTimeAsync(5_000);
     expect(mockLoadInputs).not.toHaveBeenCalled();
-    await vi.advanceTimersByTimeAsync(2_500);
+    await vi.advanceTimersByTimeAsync(5_000);
     const result = await promise;
     expect(mockLoadInputs).toHaveBeenCalledWith(expect.anything(), { preloadedStablecoinsCache: settledCache });
-    expect(JSON.parse(result.metadata ?? "{}").stablecoinsCacheReadiness).toEqual({
-      expectedSlotStartedAt: 900, waitedMs: 5_000, pendingStartedAt: 963,
-    });
+    expect(metadataOf(result).stablecoinsCacheReadiness).toEqual({ expectedSlotStartedAt: 900, waitedMs: 10_000, pendingStartedAt: 963 });
   });
 
   it.each([false, true])("admits an already-published due generation with active lease=%s", async (active) => {
     mockGetCacheUpdatedAt.mockResolvedValue(966);
     mockLoadStablecoinsCache.mockResolvedValue(stablecoinsCache(966));
-    await prepareSafetyScoreV9Input(
-      makeDb([active ? {
-        started_at: 963, updated_at: 966, stage: "published", lease_owner: "due-slot", lease_until: 1200,
-      } : null], [{ published_at: 966 }]),
-      undefined, undefined, new Map(), undefined, undefined, undefined, 900,
-    );
-    expect(mockLoadInputs).toHaveBeenCalledExactlyOnceWith(expect.anything(), {
-      preloadedStablecoinsCache: stablecoinsCache(966),
-    });
+    const lease = { started_at: 963, updated_at: 966, stage: "published", lease_owner: "due-slot", lease_until: 1200 };
+    await prepareDueSlot(makeDb([active ? lease : null], [{ published_at: 966 }]));
+    expect(mockLoadInputs).toHaveBeenCalledExactlyOnceWith(expect.anything(), { preloadedStablecoinsCache: stablecoinsCache(966) });
   });
 
   it.each(["failed", "skipped", "never-started"] as const)(
@@ -496,19 +434,15 @@ describe("prepareSafetyScoreV9Input", () => {
       const started = outcome === "failed" ? {
         started_at: 963, updated_at: 964, stage: "pricing", lease_owner: "due-slot", lease_until: 1200,
       } : null;
-      const promise = prepareSafetyScoreV9Input(
-        makeDb([started, null]), undefined, undefined, new Map(), undefined, undefined, undefined, 900,
-      );
+      const promise = prepareDueSlot(makeDb([started, null]));
       await vi.advanceTimersByTimeAsync(V9_INPUT_STABLECOINS_SETTLE_MAX_WAIT_MS);
       const result = await promise;
       expect(result).toMatchObject({
         status: "degraded", itemCount: 0,
         productivity: { productive: false, reason: "safety-score-v9-input-source-unavailable" },
       });
-      expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({
-        reason: "stablecoins-generation-pending",
-        expectedStablecoinsSlotStartedAt: 900,
-        waitedMs: V9_INPUT_STABLECOINS_SETTLE_MAX_WAIT_MS,
+      expect(metadataOf(result)).toMatchObject({
+        reason: "stablecoins-generation-pending", expectedStablecoinsSlotStartedAt: 900, waitedMs: V9_INPUT_STABLECOINS_SETTLE_MAX_WAIT_MS,
         pendingStablecoinsStartedAt: started?.started_at ?? null,
       });
       expect(mockLoadStablecoinsCache).not.toHaveBeenCalled();
@@ -520,9 +454,7 @@ describe("prepareSafetyScoreV9Input", () => {
     vi.useFakeTimers();
     vi.setSystemTime(960_000);
     const deadline = createSlotDeadline(950_000, 965_000);
-    const promise = prepareSafetyScoreV9Input(
-      makeDb(), undefined, undefined, new Map(), undefined, deadline, undefined, 900,
-    );
+    const promise = prepareDueSlot(makeDb(), deadline);
     await vi.advanceTimersByTimeAsync(5_000);
     expect(JSON.parse((await promise).metadata ?? "{}").waitedMs).toBe(5_000);
     expect(mockCommitCaptureControl).not.toHaveBeenCalled();
@@ -533,10 +465,7 @@ describe("prepareSafetyScoreV9Input", () => {
     vi.setSystemTime(960_000);
     mockGetCacheUpdatedAt.mockResolvedValue(966);
     mockLoadStablecoinsCache.mockResolvedValue(stablecoinsCache(967));
-    const promise = prepareSafetyScoreV9Input(
-      makeDb([null], [{ published_at: 966 }]),
-      undefined, undefined, new Map(), undefined, undefined, undefined, 900,
-    );
+    const promise = prepareDueSlot(makeDb([null], [{ published_at: 966 }]));
     await vi.advanceTimersByTimeAsync(V9_INPUT_STABLECOINS_SETTLE_MAX_WAIT_MS);
     expect((await promise).status).toBe("degraded");
     expect(mockLoadInputs).not.toHaveBeenCalled();
@@ -546,13 +475,7 @@ describe("prepareSafetyScoreV9Input", () => {
   it("does not overwrite the fixed input while a newer stablecoins generation remains pending", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(0);
-    const activeProgress = {
-      started_at: 200,
-      updated_at: 201,
-      stage: "pricing",
-      lease_owner: "lease-a",
-      lease_until: 999,
-    };
+    const activeProgress = { started_at: 200, updated_at: 201, stage: "pricing", lease_owner: "lease-a", lease_until: 999 };
     mockGetCacheUpdatedAt.mockResolvedValue(100);
 
     const promise = prepareSafetyScoreV9Input(makeDb([activeProgress]));
@@ -564,15 +487,10 @@ describe("prepareSafetyScoreV9Input", () => {
     expect(result).toMatchObject({
       status: "degraded",
       itemCount: 0,
-      productivity: {
-        productive: false,
-        reason: "safety-score-v9-input-source-unavailable",
-      },
+      productivity: { productive: false, reason: "safety-score-v9-input-source-unavailable" },
     });
-    expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({
-      stage: "stablecoins-cache-readiness",
-      reason: "stablecoins-generation-pending",
-      pendingStablecoinsStartedAt: 200,
+    expect(metadataOf(result)).toMatchObject({
+      stage: "stablecoins-cache-readiness", reason: "stablecoins-generation-pending", pendingStablecoinsStartedAt: 200,
       pendingStablecoinsStage: "pricing",
     });
     expect(mockLoadInputs).not.toHaveBeenCalled();

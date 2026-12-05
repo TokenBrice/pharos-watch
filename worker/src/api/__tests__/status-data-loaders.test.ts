@@ -780,5 +780,7 @@ describe("handleStatus", () => {
       body.causes.dataQuality.some((cause) => cause.code === "reserve_sync_query_failed" && cause.severity === "warning"),
     ).toBe(true);
     expect(body.sectionErrors).toHaveProperty("reserveComposition");
+    // The sanitized error class is self-check metadata only, never a served field.
+    expect(body).not.toHaveProperty("reserveCompositionQueryErrorClass");
   });
 });
