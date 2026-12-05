@@ -213,19 +213,25 @@ export async function buildResourceProbe(
     plugins: [
       ...buildSettings.plugins,
       ...(mode === "live" ? [instrumentation(root)] : []),
-      ...(mode === "queue" ? [instrumentation(root, QUEUE_SITES), {
-        name: "queue-probe-capacity-caps",
+      ...(mode === "queue" ? [instrumentation(root, QUEUE_SITES)] : []),
+      {
+        // Probe-only: monolithic compute (guard, setup, queue parity) admits up to the
+        // probe's active cap (450; queue probe 640) while production "off" stays at 397 (A6).
+        name: "resource-probe-capacity-caps",
         setup(build) {
-          build.onLoad({ filter: /safety-score-v9-capacity-limits\.ts$/ }, ({ path }) => {
-            const source = readFileSync(path, "utf8");
-            const catalogCap = /SAFETY_SCORE_V9_CATALOG_MAX_ASSETS = \d+;/u;
-            const activeCap = /SAFETY_SCORE_V9_ACTIVE_MAX_ASSETS = \d+;/u;
-            if (!catalogCap.test(source) || !activeCap.test(source)) throw new Error("Queue probe missing capacity caps");
-            return { contents: source.replace(catalogCap, "SAFETY_SCORE_V9_CATALOG_MAX_ASSETS = 640;")
-              .replace(activeCap, "SAFETY_SCORE_V9_ACTIVE_MAX_ASSETS = SAFETY_SCORE_V9_CATALOG_MAX_ASSETS;"), loader: "ts" };
-          });
+          const rewrite = (path: string, caps: Record<string, string>) => {
+            const missing = new Set(Object.keys(caps));
+            const contents = readFileSync(path, "utf8").replace(/\b(SAFETY_SCORE_V9_\w+_MAX_ASSETS) = \d+;/gu,
+              (match, name: string) => missing.delete(name) ? `${name} = ${caps[name]};` : match);
+            if (missing.size) throw new Error(`Resource probe missing ${[...missing].join(", ")}`);
+            return { contents, loader: "ts" as const };
+          };
+          build.onLoad({ filter: /safety-score-v9[/\\]resource-budget\.ts$/ }, ({ path }) => rewrite(path,
+            { SAFETY_SCORE_V9_MONOLITHIC_ACTIVE_MAX_ASSETS: "SAFETY_SCORE_V9_ACTIVE_MAX_ASSETS" }));
+          if (mode === "queue") build.onLoad({ filter: /safety-score-v9-capacity-limits\.ts$/ }, ({ path }) => rewrite(path,
+            { SAFETY_SCORE_V9_CATALOG_MAX_ASSETS: "640", SAFETY_SCORE_V9_ACTIVE_MAX_ASSETS: "SAFETY_SCORE_V9_CATALOG_MAX_ASSETS" }));
         },
-      } satisfies Plugin] : []),
+      } satisfies Plugin,
     ],
   } as BuildOptions);
   const metafile = result.metafile!;
@@ -769,6 +775,7 @@ export const SAFETY_SCORE_V9_CONTAGION_PROBE_SOURCE = `
           if (!capturePath) {
             const admission = assessSafetyScoreV9ResourceBudget({
               catalogAssets: TRACKED_SOURCE_COINS.length, activeAssets: input.activeAssetIds.length, inputBytes: null,
+              queueMode: "on", // admit the production listing cap (450); this call selects no compute path
             });
             if (!admission.admitted) throw new Error(admission.reason);
             const base = input;

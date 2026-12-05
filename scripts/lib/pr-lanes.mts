@@ -100,8 +100,8 @@ export const PR_LOCAL_V9_RESOURCE_COMMAND: PrLaneCommandDefinition = {
 
 /**
  * Lane budgets are the owner's measured PR targets (test shard 200 s, Pages
- * 250 s, V9 guard 180 s, V9 queue 200 s, guards 120 s, OG render 120 s,
- * compile 150 s), not timeouts. `preflight` and `gate` are seconds-long
+ * 200 s, V9 guard 180 s, V9 queue 200 s, guards 120 s, OG render 120 s,
+ * compile 140 s), not timeouts. `preflight` and `gate` are seconds-long
  * bookkeeping jobs and carry none.
  */
 export const PR_LANES: readonly PrLaneDefinition[] = [
