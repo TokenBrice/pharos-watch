@@ -352,13 +352,14 @@ describe("capacity headroom against platform limits", () => {
     expect(classifyCronCpuClass(expression)).toBeNull();
   });
   it("bounds the CPU class limits by the configured Worker cpu_ms", () => {
-    expect(WORKER_CAPACITY_POLICY.cpuLimitUs["sub-hourly"]).toBe(30_000_000);
+    // Both classes resolve to the explicit 300000 ms cpu_ms, not the 30 s unset-default.
+    expect(WORKER_CAPACITY_POLICY.cpuLimitUs["sub-hourly"]).toBe(300_000_000);
     expect(WORKER_CAPACITY_POLICY.cpuLimitUs["hourly-or-longer"]).toBe(300_000_000);
   });
   it("warns strictly above 70% of the class limit", () => {
     const at = (cpuTimeUs: number) => headroom(scheduledRows("*/5 * * * *", 100, cpuTimeUs)).triggers[0]!;
-    expect(at(21_000_000)).toMatchObject({ cpuClass: "sub-hourly", limitUs: 30_000_000, samples: 100, status: "ok", reason: null });
-    expect(at(21_000_001)).toMatchObject({ status: "warn", reason: "cpu-p99-over-warn-threshold" });
+    expect(at(210_000_000)).toMatchObject({ cpuClass: "sub-hourly", limitUs: 300_000_000, samples: 100, status: "ok", reason: null });
+    expect(at(210_000_001)).toMatchObject({ status: "warn", reason: "cpu-p99-over-warn-threshold" });
     expect(headroom(scheduledRows("16 * * * *", 100, 210_000_001)).triggers[0]).toMatchObject({
       cpuClass: "hourly-or-longer", limitUs: 300_000_000, p99Ratio: 210_000_001 / 300_000_000, status: "warn",
     });

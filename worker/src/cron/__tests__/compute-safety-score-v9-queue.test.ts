@@ -27,6 +27,8 @@ import { withNormalizedV9JournalProjections } from "../../lib/safety-score-v9/na
 import { loadSafetyScoreV9PublicationHealth } from "../../lib/safety-score-v9/publication-health";
 import { loadSafetyScoreV9Publication } from "../../lib/safety-score-v9/publication-store";
 import * as supplyAttrGen from "../../lib/safety-score-v9/supply-attribution-generation";
+import * as captureArchive from "../../lib/safety-score-v9/capture-archive";
+import { V9_CONTINUATION_CONNECTION_BUDGET } from "@shared/lib/v9-continuation-budget";
 import {
   countRows, deliverV9Continuation, insertSyntheticV9Exec, insertSyntheticV9Run, makePublishableV9Input,
   prepareV9SeedPayload, seedPreparedV9Db, V9_QUEUE_TEST_WORKER_META, V9_QUEUE_TEST_WORKER_VERSION,
@@ -197,6 +199,23 @@ describe("Safety Score V9 ADR-26 chunked Queue evaluation", () => {
     const stored = await db.prepare("SELECT json_extract(value, '$.payloadSha256') AS sha FROM cache WHERE key = ?")
       .bind(SAFETY_SCORE_V9_CACHE_KEYS.publication).first<{ sha: string }>();
     expect(run).toMatchObject({ state: "completed", publication_generation_id: accepted!.publicationGenerationId, payload_sha256: stored!.sha });
+  });
+
+  it("budgets a Commit archive put handed to waitUntil beside the next Queue send", async () => {
+    const { db } = fixtures.open();
+    await seedDb(db);
+    const { first } = await seedRun(db, COHORT_IDS.length, "test:archive-handoff");
+    const commit = (await deliverV9Continuation(db, first)).sent[0]!;
+    let open = 0, openAtSend = 0, release = () => {};
+    const put = () => { open++; return new Promise((done) => { release = () => { open--; done({}); }; }); };
+    // Shrink only the local wait so the unresolved put is handed off.
+    const archive = captureArchive.archiveSafetyScoreCapture;
+    vi.spyOn(captureArchive, "archiveSafetyScoreCapture").mockImplementation((input) => archive({ ...input, deadlineMs: Date.now() + 2_200 }));
+    const out = await deliverV9Continuation(db, commit, { captureArchive: { put } as unknown as R2Bucket,
+      onSend: () => { openAtSend = open + 1; release(); } });
+    expect(out.sent[0]?.stage).toBe("materialize");
+    const { maxConnections, archiveHandoffConnections: handoff, postSettlementSendConnections: send } = V9_CONTINUATION_CONNECTION_BUDGET;
+    expect([openAtSend, maxConnections]).toEqual([handoff + send, 2]);
   });
 
   it("handles R8 quarantine escalation, N5 failed/evicted reclaim, held cron_runs, and duplicate/stale rejection", async () => {

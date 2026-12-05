@@ -96,6 +96,8 @@ export async function deliverV9Continuation(
     mode?: "on" | "off";
     workerVersion?: string | null;
     onBeforeEvaluateAsset?: (assetId: string, index: number, quarantineEpoch: number) => void;
+    captureArchive?: R2Bucket;
+    onSend?: (body: V9ContinuationMessage) => void;
   } = {},
 ) {
   const sent: V9ContinuationMessage[] = [];
@@ -105,7 +107,8 @@ export async function deliverV9Continuation(
     CF_VERSION_METADATA: ver === null ? undefined : { id: ver, tag: "", timestamp: "2026-11-25T12:00:00Z" },
     WORKER_V9_QUEUE_MODE: opts.mode ?? "on",
     SAFETY_V9_DEFERRED_MATERIALIZATION: "on",
-    V9_CONTINUATION_QUEUE: { send: async (body: V9ContinuationMessage) => { sent.push(body); } },
+    V9_CONTINUATION_QUEUE: { send: async (body: V9ContinuationMessage) => { opts.onSend?.(body); sent.push(body); } },
+    SAFETY_CAPTURE_ARCHIVE: opts.captureArchive,
   } as unknown as HeavyEnv;
   let acked = false;
   let retried = false;

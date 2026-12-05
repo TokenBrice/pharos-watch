@@ -90,8 +90,9 @@ export const ONCHAIN_PARTITION_POLICY = {
   entry: { minRatio: 0.90, maxRatio: 1.10 },
   retain: { minRatio: 0.85, maxRatio: 1.15 },
 } as const;
-// Two legs per candidate; fiat-cg keeps token concurrency two, so the partition
-// stage stays within the sync-stablecoins four-connection slot declaration.
+// Two legs per candidate; fiat-cg keeps token concurrency two and starts the
+// stage only after intake's DL list read settles, so the partition stage stays
+// within the sync-stablecoins four-connection slot declaration.
 export const ONCHAIN_PARTITION_LEG_CONCURRENCY = 2;
 
 type PartitionReadFailure = "legs-unreadable" | "partition-invalid";

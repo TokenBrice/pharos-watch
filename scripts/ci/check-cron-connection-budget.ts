@@ -170,8 +170,10 @@ export function evaluateCronConnectionBudget(input: {
     const sendConnections = Math.max(
       RESERVE_CONTINUATION_CONNECTION_BUDGET.producerScheduleKeys.some((key) => key === scheduleKey)
         ? RESERVE_CONTINUATION_CONNECTION_BUDGET.postSettlementSendConnections : 0,
+      // A `:52` inline Commit can hand its archive put to waitUntil before the send.
       V9_CONTINUATION_CONNECTION_BUDGET.producerScheduleKeys.some((key) => key === scheduleKey)
-        ? V9_CONTINUATION_CONNECTION_BUDGET.postSettlementSendConnections : 0,
+        ? V9_CONTINUATION_CONNECTION_BUDGET.archiveHandoffConnections
+          + V9_CONTINUATION_CONNECTION_BUDGET.postSettlementSendConnections : 0,
     );
     const totalConnections = Math.max(parallelConnections, budgetOnlyChain?.peak ?? 0, sendConnections);
     const triggerReport = {

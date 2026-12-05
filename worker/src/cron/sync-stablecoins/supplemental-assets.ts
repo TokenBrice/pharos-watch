@@ -94,6 +94,7 @@ export async function fetchSupplementalTrackedTokens(
   syncStartSec?: number,
   replayPriceCache?: Map<string, PriceCacheEntry> | null,
   commodityValuationEvidence?: CommodityValuationEvidence,
+  partitionStageGate?: Promise<void>,
 ): Promise<{
   goldTokens: PeggedAsset[];
   silverTokens: PeggedAsset[];
@@ -103,9 +104,11 @@ export async function fetchSupplementalTrackedTokens(
   // Keep supplemental families serial. This path overlaps with the main
   // DefiLlama stablecoins fetch, so gold's batched protocol reads, silver's CG
   // pair, and fiat-cg's on-chain fallbacks must not stack in one trigger.
+  // `partitionStageGate` holds fiat-cg's four-read partition stage until the
+  // overlapping DefiLlama read settles.
   const goldTokens = await fetchGoldTokens(cgData, signal, db, chainRpcs, dwellirNative, commodityValuationEvidence);
   const silverTokens = await fetchSilverTokens(cgData, signal, coingeckoApiKey, db, chainRpcs, dwellirNative, commodityValuationEvidence);
-  const fiatCgTokens = await fetchFiatCoinGeckoTokens(cgData, signal, chainRpcs, fxFallbackRates, db, previousAssetsById, dwellirNative, reportPartitionSummary, syncStartSec, replayPriceCache);
+  const fiatCgTokens = await fetchFiatCoinGeckoTokens(cgData, signal, chainRpcs, fxFallbackRates, db, previousAssetsById, dwellirNative, reportPartitionSummary, syncStartSec, replayPriceCache, partitionStageGate);
 
   return { goldTokens, silverTokens, fiatCgTokens };
 }

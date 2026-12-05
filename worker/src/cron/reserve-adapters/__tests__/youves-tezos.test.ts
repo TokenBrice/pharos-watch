@@ -466,12 +466,19 @@ describe("hive-hbd-protocol adapter", () => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW_SEC * 1_000);
     const account = { ...baseAccount(), savings_hbd_balance: "1000000.000 HBD" };
-    const network = installAdapterNetwork(hiveNetwork({ primary: { account }, fallback: { account } }));
-    const supply = await fetchHiveHbdProtocolSupply(
-      ACTIVE_META_BY_ID.get("hbd-hive")!.liveReservesConfig!, new AbortController().signal,
-    );
+    let active = 0, peak = 0;
+    const network = installAdapterNetwork(hiveNetwork({ primary: { account }, fallback: { account } }, async () => {
+      peak = Math.max(peak, ++active);
+      await Promise.resolve();
+      active--;
+    }));
+    const config = ACTIVE_META_BY_ID.get("hbd-hive")!.liveReservesConfig!;
+    const supply = await fetchHiveHbdProtocolSupply(config, new AbortController().signal);
     expect(supply).toEqual({ supply: 9_075_557.616, observedAt: NOW_SEC - 30 });
-    expect(network.requests).toHaveLength(6);
+    expect([network.requests.length, peak]).toEqual([6, 2]);
+    peak = 0; // A caller's limiter bounds the supply read.
+    await fetchHiveHbdProtocolSupply(config, new AbortController().signal, { ioLimiter: createAdapterIoLimiter(1) });
+    expect(peak).toBe(1);
   });
 
   it("accepts a bracketed two-node agreement and emits the reviewed protocol slice", async () => {

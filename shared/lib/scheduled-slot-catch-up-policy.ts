@@ -32,11 +32,13 @@ export function deriveSlotCatchUpPolicy(scheduleKey: CronScheduleKey): SlotCatch
 /**
  * Opt-in lanes for the one-shot missed-slot catch-up. The executor is the
  * public Queue consumer (configured 300 s CPU), never a sub-hourly cron lane:
- * these runners are measured to exceed Cloudflare's 30-second sub-hourly class.
+ * these runners were measured above Cloudflare's 30-second default sub-hourly
+ * CPU class.
  * `fourHourlyReserveSync` is deliberately absent: the five-minute
  * reserve-recovery lane already sweeps its abandoned slot and replays the
  * checkpoint under the same slot identity, so a catch-up reopen would race it.
- * Heavy-Worker lanes are absent because the heavy Worker has no Queue.
+ * Heavy-Worker lanes are absent: the heavy Worker's only Queue consumer is
+ * `pharos-v9-continuation`, which runs V9 stages, not slot catch-ups.
  */
 export const SLOT_CATCH_UP_SCHEDULE_KEYS = getScheduledQueueCatchUpSlotKeys();
 

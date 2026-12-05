@@ -29,9 +29,11 @@ function messageMatchesActiveRun(
 }
 
 /**
- * Post-settlement heavy Queue handoff (1/6 serialized connection budget).
- * Called ONLY after the shared memory-lane lease and slot/execution accounting
- * settle. A send failure only loses latency; `:52` stage resume remains authority.
+ * Post-settlement heavy Queue handoff. Called ONLY after the shared
+ * memory-lane lease and slot/execution accounting settle; after Commit it may
+ * overlap a capture-archive R2 put handed to `waitUntil()` (2/6 consumer peak
+ * in `V9_CONTINUATION_CONNECTION_BUDGET`). A send failure only loses latency;
+ * `:52` stage resume remains authority.
  */
 export async function sendV9Continuation(
   env: ScheduledEnv,
