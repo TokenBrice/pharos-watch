@@ -219,6 +219,9 @@ function looksLikeFreshnessMetaEnvelope(value: unknown): boolean {
   if (!isRecord(value)) return false;
   return "updatedAt" in value
     || "ageSeconds" in value
+    || "assessedAt" in value
+    || "freshBudgetSec" in value
+    || "degradedBudgetSec" in value
     || (typeof value.status === "string" && FRESHNESS_META_STATUS_VALUES.has(value.status));
 }
 

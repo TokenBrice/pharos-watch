@@ -12,7 +12,7 @@ import {
   verifyStaticGuardBaselineRatchet,
 } from "../lib/static-guard-baseline.mjs";
 
-const USAGE = "Usage: npm run check:fetch-body-timeouts [-- --write-baseline]\nReject raw body reads after fetchWithRetry, new concrete fetchJson*<T> generics, new JSON.parse(...) as <T> assertions and new inline // pharos-allow-*: escapes; --write-baseline rewrites the G4 static guard baseline from the current scan.";
+const USAGE = "Usage: npm run check:fetch-body-timeouts [-- --write-baseline]\nReject raw body reads after fetchWithRetry, new concrete fetchJson*<T> generics, new JSON.parse(...) as <T> assertions and new inline // pharos-allow-*: escapes; --write-baseline rewrites G4 and inline-escape-comments sections of the static guard baseline from the current scan.";
 const SOURCE_EXTENSIONS = new Set([".ts", ".tsx"]);
 const DEFAULT_ROOTS = ["worker/src/api", "worker/src/cron", "worker/src/lib"];
 const EXCLUDED_DIRS = new Set(["__tests__", "__mocks__", "test-helpers"]);
@@ -640,25 +640,30 @@ export function scanInlineEscapeComments(cwd = process.cwd()): InlineEscapeComme
     if (/\.(?:test|spec)\.[cm]?[jt]sx?$/.test(file) || /\.test-support\./.test(file)) continue;
     const source = readFileSync(resolve(cwd, file), "utf8");
     if (!source.includes("pharos-allow-")) continue;
-    const variant = file.endsWith("x") ? ts.LanguageVariant.JSX : ts.LanguageVariant.Standard;
-    const scanner = ts.createScanner(ts.ScriptTarget.Latest, false, variant, source);
-    let line = 1;
-    let cursor = 0;
-    const advanceLineTo = (pos: number) => {
-      while (cursor < pos) {
-        if (source.charCodeAt(cursor) === 10) line += 1;
-        cursor += 1;
+    const scriptKind = file.endsWith(".tsx") ? ts.ScriptKind.TSX
+      : file.endsWith(".jsx") ? ts.ScriptKind.JSX
+      : /\.[cm]?js$/.test(file) ? ts.ScriptKind.JS : ts.ScriptKind.TS;
+    const sourceFile = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, scriptKind);
+    const seen = new Set<number>();
+    const collectRanges = (ranges: readonly ts.CommentRange[] | undefined) => {
+      if (!ranges) return;
+      for (const range of ranges) {
+        if (range.kind !== ts.SyntaxKind.SingleLineCommentTrivia || seen.has(range.pos)) continue;
+        seen.add(range.pos);
+        const text = source.slice(range.pos, range.end);
+        const match = INLINE_ESCAPE_PATTERN.exec(text);
+        if (match) {
+          const line = sourceFile.getLineAndCharacterOfPosition(range.pos).line + 1;
+          sites.push({ file, line, rule: match[1]!, text: text.trim() });
+        }
       }
-      return line;
     };
-    while (scanner.scan() !== ts.SyntaxKind.EndOfFileToken) {
-      if (scanner.getToken() !== ts.SyntaxKind.SingleLineCommentTrivia) continue;
-      const text = scanner.getTokenText();
-      const match = INLINE_ESCAPE_PATTERN.exec(text);
-      if (match) {
-        sites.push({ file, line: advanceLineTo(scanner.getTokenStart()), rule: match[1]!, text: text.trim() });
-      }
-    }
+    const walk = (node: ts.Node) => {
+      collectRanges(ts.getLeadingCommentRanges(source, node.pos));
+      collectRanges(ts.getTrailingCommentRanges(source, node.end));
+      for (const child of node.getChildren(sourceFile)) walk(child);
+    };
+    walk(sourceFile);
   }
   return sites;
 }

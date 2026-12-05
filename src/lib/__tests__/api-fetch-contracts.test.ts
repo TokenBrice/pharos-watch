@@ -72,12 +72,14 @@ describe("api contract validation policy", () => {
     mockJsonOnce({ _meta: { ...M200, dependencies: { bad: { status: "offline", ageSeconds: 50 }, price } }, ok: true });
     expect((await fetchMeta("/api/chains", OK, undefined, "warn")).meta).toEqual({ ...M200, dependencies: { price } });
 
-    mockJsonOnce({ _meta: { status: "fresh", ageSeconds: 18000 }, ok: true });
-    const badMeta = await fetchMeta("/api/chains", OK);
-    expect(badMeta.meta).toMatchObject({ status: "unknown", updatedAt: null, ageSeconds: null, reason: "invalid-freshness-meta" });
-    expect(deriveDataHealth({
-      ...DATA_HEALTH_PRESETS.stablecoins, dataUpdatedAt: Date.now(), meta: badMeta.meta, error: null, hasData: true,
-    }).state).toBe("unavailable");
+    for (const bad of [{ status: "fresh", ageSeconds: 18000 }, { assessedAt: 220, freshBudgetSec: 1800, degradedBudgetSec: 3600, status: "bad" }]) {
+      mockJsonOnce({ _meta: bad, ok: true });
+      const badMeta = await fetchMeta("/api/chains", OK);
+      expect(badMeta.meta).toMatchObject({ status: "unknown", updatedAt: null, ageSeconds: null, reason: "invalid-freshness-meta" });
+      expect(deriveDataHealth({
+        ...DATA_HEALTH_PRESETS.stablecoins, dataUpdatedAt: Date.now(), meta: badMeta.meta, error: null, hasData: true,
+      }).state).toBe("unavailable");
+    }
   });
 
   it("validates meta-aware response schemas and preserves endpoint-owned _meta without a schema", async () => {

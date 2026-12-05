@@ -445,7 +445,7 @@ const REVIEWED_CAPTURE_CLOCK_FEEDS: Readonly<Record<string, { maxAgeSec: number;
 };
 
 const WEEKEND_CLOSURE_MIN_SEC = 72 * 3600;
-const ALLOW_FRESHNESS_CLAMP_PATTERN = /\/\/\s*pharos-allow-freshness-clamp:\s*(\S[\s\S]*)/;
+const ALLOW_FRESHNESS_CLAMP_PATTERN = /^\/\/\s*pharos-allow-freshness-clamp:\s*(\S[\s\S]*)/;
 const MIN_FRESHNESS_ESCAPE_REASON_LEN = 8;
 
 const CURRENT_CLOCK_IDENTIFIERS = new Set([

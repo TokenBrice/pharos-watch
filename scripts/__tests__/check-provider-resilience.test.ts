@@ -288,8 +288,8 @@ function f<T>(e: JsonRequestExecutor, { get: load, post: save }: JsonRequestExec
     const esc = "// pharos-allow-fail-open: reviewed\n";
     const repo = { ".ci/static-guard-baselines.json": doc(1), "worker/src/a.ts": `${esc}const s = "// pharos-allow-d1-scan: doc example";\n`, "src/x.test.ts": esc };
     expect(runMain(repo)).toEqual([0, []]);
-    expect(runMain({ ...repo, "worker/scripts/b.ts": "// pharos-allow-d1-scan: reviewed\n" }))
-      .toEqual([1, ["  - worker/scripts/b.ts:1 [pharos-allow-d1-scan] // pharos-allow-d1-scan: reviewed"]]);
+    expect(runMain({ ...repo, "worker/scripts/b.ts": "const t = `a ${1} b`;\n// pharos-allow-d1-scan: reviewed\n" }))
+      .toEqual([1, ["  - worker/scripts/b.ts:2 [pharos-allow-d1-scan] // pharos-allow-d1-scan: reviewed"]]);
     expect(runMain({ ...repo, "worker/src/a.ts": "" })[1]).toEqual([expect.stringContaining("[stale-baseline]")]);
     expect(compareBaselineRatchet(base, JSON.parse(doc(1, true)))).toEqual([]);
     expect(compareBaselineRatchet(JSON.parse(doc(1)), JSON.parse(doc(2)))).toHaveLength(1);

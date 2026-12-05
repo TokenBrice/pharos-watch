@@ -19,9 +19,9 @@ export const SQL_INTERPOLATION_PATTERN = /`\s*(?:(?:SELECT|DELETE|UPDATE|INSERT)
 export const SQL_SAFETY_PATTERN = /\/\/\s*SAFETY:/;
 export const SQL_SAFETY_EXTENSIONS = new Set([".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts"]);
 
-const ALLOW_D1_OVERLOAD_PATTERN = /\/\/\s*pharos-allow-d1-overload:\s*(\S[\s\S]*)/;
-const ALLOW_D1_SCAN_PATTERN = /\/\/\s*pharos-allow-d1-scan:\s*(\S[\s\S]*)/;
-const ALLOW_D1_LOOP_WRITE_PATTERN = /\/\/\s*pharos-allow-d1-loop-write:\s*(\S[\s\S]*)/;
+const ALLOW_D1_OVERLOAD_PATTERN = /^\/\/\s*pharos-allow-d1-overload:\s*(\S[\s\S]*)/;
+const ALLOW_D1_SCAN_PATTERN = /^\/\/\s*pharos-allow-d1-scan:\s*(\S[\s\S]*)/;
+const ALLOW_D1_LOOP_WRITE_PATTERN = /^\/\/\s*pharos-allow-d1-loop-write:\s*(\S[\s\S]*)/;
 const MIN_ESCAPE_REASON_LEN = 8;
 
 const INSERT_PATTERN =
