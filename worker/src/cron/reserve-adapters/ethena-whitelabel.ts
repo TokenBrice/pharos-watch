@@ -28,18 +28,20 @@ const EthenaWhitelabelStablecoinSchema = z.object({
   collateralizationRatio: AmountSchema.optional(),
   lastUpdated: AmountSchema.optional(),
   custodians: z.array(z.object({
-    custodian: z.string().optional(),
-    network: z.string().optional(),
-    address: z.string().optional(),
-    asset: z.string().optional(),
+    custodian: z.string().nullish(),
+    network: z.string().nullish(),
+    address: z.string().nullish(),
+    asset: z.string().nullish(),
     amount: AmountSchema.optional(),
   })).optional(),
 });
 
-const EthenaWhitelabelPayloadSchema = z.object({
-  data: z.array(EthenaWhitelabelStablecoinSchema).optional(),
+const EthenaWhitelabelEnvelopeSchema = z.object({
+  data: z.array(z.unknown()).optional(),
 });
-export type EthenaWhitelabelPayload = z.output<typeof EthenaWhitelabelPayloadSchema>;
+export interface EthenaWhitelabelPayload {
+  data?: Array<z.output<typeof EthenaWhitelabelStablecoinSchema>>;
+}
 
 interface AssetConfig {
   name: string;
@@ -231,10 +233,28 @@ export async function fetchEthenaWhitelabelReserves(
     12_000,
     ctx,
   );
-  const parsed = EthenaWhitelabelPayloadSchema.safeParse(rawPayload);
-  if (!parsed.success) {
-    const issue = parsed.error.issues[0];
+  const envelope = EthenaWhitelabelEnvelopeSchema.safeParse(rawPayload);
+  if (!envelope.success) {
+    const issue = envelope.error.issues[0];
     throw new Error(`${ADAPTER_KEY} payload failed schema validation at ${issue?.path.join(".") || "root"}: ${issue?.message}`);
   }
-  return adaptEthenaWhitelabel(parsed.data, params.stablecoin);
+  const rawRows = envelope.data.data;
+  if (!Array.isArray(rawRows) || rawRows.length === 0) {
+    throw new Error("ethena-whitelabel payload missing data[]");
+  }
+  const rawEntry = rawRows.find(
+    (row): row is Record<string, unknown> =>
+      row != null && typeof row === "object" && !Array.isArray(row)
+      && "stablecoin" in row && typeof row.stablecoin === "string"
+      && row.stablecoin.trim() === params.stablecoin,
+  );
+  if (!rawEntry) {
+    throw new Error(`ethena-whitelabel payload has no entry for stablecoin ${params.stablecoin}`);
+  }
+  const parsedEntry = EthenaWhitelabelStablecoinSchema.safeParse(rawEntry);
+  if (!parsedEntry.success) {
+    const issue = parsedEntry.error.issues[0];
+    throw new Error(`${ADAPTER_KEY} entry failed schema validation at ${issue?.path.join(".") || "root"}: ${issue?.message}`);
+  }
+  return adaptEthenaWhitelabel({ data: [parsedEntry.data] }, params.stablecoin);
 }

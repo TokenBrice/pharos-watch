@@ -38,7 +38,7 @@ const CurveMarketsPayloadSchema = z.object({
   chains: z.object({
     ethereum: z.object({
       data: z.array(z.object({
-        collateral_amount_usd: z.union([z.number(), z.string()]).optional(),
+        collateral_amount_usd: z.union([z.number(), z.string()]).nullish(),
         collateral_token: z.object({ symbol: z.string().optional() }).optional(),
       })).optional(),
     }).optional(),

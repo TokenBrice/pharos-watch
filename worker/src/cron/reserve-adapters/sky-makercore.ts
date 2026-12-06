@@ -33,7 +33,7 @@ const SkyGroupResultSchema = z.object({
   group_name: z.string().optional(),
   debt: z.union([z.string(), z.number()]).optional(),
   collateral: z.string().optional(),
-  datetime: z.string().optional(),
+  datetime: z.string().nullish(),
 });
 export type SkyGroupResult = z.infer<typeof SkyGroupResultSchema>;
 

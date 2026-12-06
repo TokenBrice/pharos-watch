@@ -20,11 +20,12 @@ const USDC_ETHEREUM_ADDRESS = "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48";
 const SUPERSTATE_REDEMPTION_IDLE_ADDRESS = "0x4c21b7577c8fe8b0b0669165ee7c8f67fa1454cf";
 const USDC_DECIMALS = 6;
 
-const SuperstateLiquidityResponseSchema = z.record(z.string(), z.object({
-  circle_usd_available_amount: z.union([z.string(), z.number()]).optional(),
-  usdc_redemption_idle_balance: z.union([z.string(), z.number()]).optional(),
-}));
-type SuperstateLiquidityResponse = z.infer<typeof SuperstateLiquidityResponseSchema>;
+const SuperstateLiquidityEntrySchema = z.object({
+  circle_usd_available_amount: z.union([z.string(), z.number()]).nullish(),
+  usdc_redemption_idle_balance: z.union([z.string(), z.number()]).nullish(),
+});
+const SuperstateLiquidityEnvelopeSchema = z.record(z.string(), z.unknown());
+type SuperstateLiquidityResponse = Record<string, z.infer<typeof SuperstateLiquidityEntrySchema> | undefined>;
 
 function parseAmount(value: unknown, label: string): number {
   try {
@@ -133,13 +134,20 @@ export async function fetchSuperstateLiquidityReserves(
       signal,
       12_000,
       ctx,
-    ).then((payload) => {
-      const parsed = SuperstateLiquidityResponseSchema.safeParse(payload);
-      if (!parsed.success) {
-        const issue = parsed.error.issues[0];
-        throw new Error(`superstate-liquidity payload invalid${issue?.path.length ? `.${issue.path.join(".")}` : ""}: ${issue?.message}`);
+    ).then((payload): SuperstateLiquidityResponse => {
+      const parsedEnvelope = SuperstateLiquidityEnvelopeSchema.safeParse(payload);
+      if (!parsedEnvelope.success) {
+        const issue = parsedEnvelope.error.issues[0];
+        throw new Error(`superstate-liquidity payload invalid: ${issue?.message ?? "expected object"}`);
       }
-      return parsed.data;
+      const rawEntry = parsedEnvelope.data[ticker];
+      if (rawEntry === undefined) return {};
+      const parsedEntry = SuperstateLiquidityEntrySchema.safeParse(rawEntry);
+      if (!parsedEntry.success) {
+        const issue = parsedEntry.error.issues[0];
+        throw new Error(`superstate-liquidity ${ticker} entry invalid${issue?.path.length ? `.${issue.path.join(".")}` : ""}: ${issue?.message}`);
+      }
+      return { [ticker]: parsedEntry.data };
     }).catch((error) => {
       if (signal.aborted) throw error;
       warnings.push(reserveInfoWarning(

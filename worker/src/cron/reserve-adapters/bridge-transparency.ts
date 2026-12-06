@@ -55,7 +55,7 @@ const BridgeTransparencyPayloadSchema = z.object({
   total_onchain_amount: BridgeAmountSchema.optional(),
   total_reserve_amount: BridgeAmountSchema.optional(),
   reserves: z.array(BridgeReserveComponentSchema).optional(),
-  collateralization_ratio: BridgeAmountSchema.optional(),
+  collateralization_ratio: BridgeAmountSchema.nullish(),
 });
 
 export type BridgeTransparencyPayload = z.output<typeof BridgeTransparencyPayloadSchema>;

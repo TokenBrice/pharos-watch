@@ -47,19 +47,22 @@ const PositionDetailsEntrySchema = z.object({
   positions: z.array(z.object({
     closed: z.boolean().optional(),
     denied: z.boolean().optional(),
-    collateralBalance: z.string().optional(),
+    // Keep amount fields lenient here so closed/denied rows are filtered first
+    // and open rows preserve independent `unparseable-collateral-balance` (fatal)
+    // vs `unparseable-minted-balance` (liability warning) behavior.
+    collateralBalance: z.unknown().optional(),
     /** Frankencoin: minted ZCHF debt of this position, raw integer in zchfDecimals. */
-    minted: z.string().optional(),
+    minted: z.unknown().optional(),
     /** Frankencoin: the ZCHF token this position mints. */
-    zchf: z.string().optional(),
-    zchfDecimals: z.number().optional(),
+    zchf: z.string().nullish(),
+    zchfDecimals: z.unknown().optional(),
     /** dEURO: outstanding principal (`Position.principal()`), raw integer in deuroDecimals. */
-    principal: z.string().optional(),
+    principal: z.unknown().optional(),
     /** dEURO: outstanding interest (`Position.getInterest()`), raw integer in deuroDecimals. */
-    interest: z.string().optional(),
+    interest: z.unknown().optional(),
     /** dEURO: the dEURO token this position mints. */
-    deuro: z.string().optional(),
-    deuroDecimals: z.number().optional(),
+    deuro: z.string().nullish(),
+    deuroDecimals: z.unknown().optional(),
   })),
 });
 type PositionDetailsEntry = z.output<typeof PositionDetailsEntrySchema>;
@@ -191,7 +194,7 @@ function inferDepType(symbol: string): ReserveSlice["depType"] | undefined {
   return inferCoinId(symbol) ? "collateral" : undefined;
 }
 
-function parseCollateralBalance(raw: string | undefined, decimals: number): bigint | null {
+function parseCollateralBalance(raw: unknown, decimals: number): bigint | null {
   if (typeof raw !== "string" || !/^\d+$/.test(raw)) return null;
   if (parseBoundedDecimals(decimals) == null) return null;
   return BigInt(raw);
@@ -222,17 +225,17 @@ function parsePositionLiability(position: PositionDetailsEntry["positions"][numb
     position.minted !== undefined;
   if (hasDeuroFields === hasZchfFields) return null;
   if (hasDeuroFields) {
-    const decimals = parseBoundedDecimals(position.deuroDecimals);
+    const decimals = typeof position.deuroDecimals === "number" ? parseBoundedDecimals(position.deuroDecimals) : null;
     if (decimals == null) return null;
     const principal = parseCollateralBalance(position.principal, decimals);
     const interest = parseCollateralBalance(position.interest, decimals);
     if (principal == null || interest == null) return null;
-    return { raw: principal + interest, decimals, token: position.deuro };
+    return { raw: principal + interest, decimals, token: position.deuro ?? undefined };
   }
-  const decimals = parseBoundedDecimals(position.zchfDecimals);
+  const decimals = typeof position.zchfDecimals === "number" ? parseBoundedDecimals(position.zchfDecimals) : null;
   const minted = decimals == null ? null : parseCollateralBalance(position.minted, decimals);
   if (decimals == null || minted == null) return null;
-  return { raw: minted, decimals, token: position.zchf };
+  return { raw: minted, decimals, token: position.zchf ?? undefined };
 }
 
 export function adaptCollateralPositions(

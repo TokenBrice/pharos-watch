@@ -379,8 +379,9 @@ describe("fetchDolaInverseReserves PSM redemption telemetry", () => {
   const balanceData = `0x70a08231${address.slice(2).padStart(64, "0")}`;
 
   it("repairs the issuer's invalid-feed zero debt and omitted inventory using both contract reads", async () => {
+    const { borrowPaused: _omittedBorrowPaused, ...maskedMarket } = makeMarket("yv-DOLA-USR", 0);
     const { result } = await runDola({
-      markets: [{ ...makeMarket("yv-DOLA-USR", 0), address, hasNowInvalidFeed: true, dolaLiquidity: undefined }],
+      markets: [{ ...maskedMarket, address, hasNowInvalidFeed: true, dolaLiquidity: undefined }],
       marketRpc: {
         [`${address}:0xfc7b9c18`]: 88_012207824144463745n,
         [`${DOLA_ADDRESS}:${balanceData}`]: 919_458840034266274740n,

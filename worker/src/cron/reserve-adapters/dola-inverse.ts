@@ -32,7 +32,7 @@ const FirmMarketSchema = z.object({
   name: z.string(),
   underlying: z.object({ symbol: z.string(), isLP: z.boolean().optional() }),
   totalDebt: z.number(),
-  borrowPaused: z.boolean(),
+  borrowPaused: z.boolean().optional(),
   address: z.string().optional(),
   dolaLiquidity: z.number().optional(),
   hasNowInvalidFeed: z.boolean().optional(),

@@ -297,7 +297,8 @@ export async function fetchFalconReserves(
   const parsed = FalconTransparencyResponseSchema.safeParse(rawPayload);
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
-    throw new Error(`falcon transparency payload failed schema validation at ${issue?.path.join(".") || "root"}: ${issue?.message}`);
+    const safePath = issue?.path.slice(0, 2).map((segment) => (typeof segment === "number" ? `[${segment}]` : String(segment).slice(0, 24))).join(".") || "root";
+    throw new Error(`falcon transparency payload invalid at ${safePath}: ${issue?.message}`);
   }
   return adaptFalconTransparency(parsed.data);
 }

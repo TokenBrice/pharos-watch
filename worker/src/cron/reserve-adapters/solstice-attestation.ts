@@ -24,15 +24,18 @@ const SolsticeTimelinePointSchema = z.object({
 type SolsticeTimelinePoint = z.infer<typeof SolsticeTimelinePointSchema>;
 
 const SolsticeZkpSideSchema = z.object({
-  params: z.unknown(),
+  params: z.unknown().optional(),
 });
 type SolsticeZkpSide = z.infer<typeof SolsticeZkpSideSchema>;
 
 const SolsticeAttestationsBlockSchema = z.object({
-  sev: z.object({ addr: z.unknown() }).nullable().optional(),
-  merkle_root: z.object({ rootHash: z.unknown(), ts: SolsticeTimestampSchema.optional() }).nullable().optional(),
+  sev: z.object({ addr: z.unknown().optional() }).nullable().optional(),
+  merkle_root: z.object({ rootHash: z.unknown().optional(), ts: SolsticeTimestampSchema.optional() }).nullable().optional(),
   snapshot: z.object({ ts: SolsticeTimestampSchema.optional() }).nullable().optional(),
-  zkp: z.object({ liabilities: SolsticeZkpSideSchema.optional(), collateral: SolsticeZkpSideSchema.optional() }).nullable().optional(),
+  zkp: z.object({
+    liabilities: SolsticeZkpSideSchema.nullable().optional(),
+    collateral: SolsticeZkpSideSchema.nullable().optional(),
+  }).nullable().optional(),
 });
 type SolsticeAttestationsBlock = z.infer<typeof SolsticeAttestationsBlockSchema>;
 
@@ -46,8 +49,8 @@ const SolsticeDashboardPayloadSchema = z.object({
       verifiability: z.union([z.string(), z.number()]).optional(),
       interval: z.string().optional(),
       timeline: z.array(SolsticeTimelinePointSchema).optional(),
-      total_reserves: z.object({ value: z.unknown() }).nullable().optional(),
-      total_supply: z.object({ value: z.unknown() }).nullable().optional(),
+      total_reserves: z.object({ value: z.unknown().optional() }).nullable().optional(),
+      total_supply: z.object({ value: z.unknown().optional() }).nullable().optional(),
     }).optional(),
   }).optional(),
 });
@@ -68,7 +71,7 @@ export interface SolsticeEvidenceBasis {
   sevAttestation: string | null;
 }
 
-function zkpDataHash(side: SolsticeZkpSide | undefined): string | null {
+function zkpDataHash(side: SolsticeZkpSide | null | undefined): string | null {
   if (typeof side?.params !== "string") return null;
   try {
     const params = JSON.parse(side.params) as { dataHash?: unknown } | null;

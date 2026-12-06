@@ -39,8 +39,8 @@ import { buildBrowserHeaders } from "./request";
 const EthenaCollateralResponseSchema = z.object({
   collateral: z.array(z.object({
     asset: z.string(),
-    exchange: z.string(),
-    timestamp: z.number(),
+    exchange: z.string().nullish(),
+    timestamp: z.number().nullish(),
     usdAmount: z.number(),
   })),
   totalBackingAssetsInUsd: z.number(),

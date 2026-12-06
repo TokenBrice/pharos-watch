@@ -434,7 +434,10 @@ async function fetchLayerZeroMetadata(signal: AbortSignal, ctx?: AdapterContext)
     { headers: { Accept: "application/json" }, maxRetries: 0, maxResponseBytes: 64 * 1024 },
   );
   const parsed = LayerZeroMetadataSchema.safeParse(rawResponse);
-  if (!parsed.success) throw new Error(`${ADAPTER_KEY} LayerZero metadata failed schema validation`);
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    throw new Error(`${ADAPTER_KEY} LayerZero metadata failed schema validation (invalid payload): ${issue?.message ?? "schema mismatch"}`);
+  }
   const response = parsed.data;
   const entry = response.USDz;
   if (entry.length !== 1) throw new Error(`${ADAPTER_KEY} LayerZero USDz topology is ambiguous`);

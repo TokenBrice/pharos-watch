@@ -28,20 +28,20 @@ const AccountableTimelinePointSchema = z.object({
 
 const AccountableReservesSchema = z.object({
   interval: z.string().optional(),
-  verifiability: z.string().optional(),
+  verifiability: z.union([z.string(), z.number()]).optional(),
   total_reserves: z.unknown().optional(),
   total_supply: z.unknown().optional(),
   inventory: z.unknown().optional(),
   pol: z.unknown().optional(),
-  type: z.record(z.string(), z.unknown()).optional(),
+  type: z.record(z.string(), z.unknown()).nullish(),
   reserves_split: z.unknown().optional(),
-  deployment: z.record(z.string(), z.unknown()).optional(),
-  type_split: z.record(z.string(), z.unknown()).optional(),
-  stablecoin_split: z.record(z.string(), z.unknown()).optional(),
-  exposure_split: z.record(z.string(), z.unknown()).optional(),
+  deployment: z.record(z.string(), z.unknown()).nullish(),
+  type_split: z.record(z.string(), z.unknown()).nullish(),
+  stablecoin_split: z.record(z.string(), z.unknown()).nullish(),
+  exposure_split: z.record(z.string(), z.unknown()).nullish(),
   exposure_split_ts: z.unknown().optional(),
-  protocol_split: z.record(z.string(), z.unknown()).optional(),
-  nested_split: z.record(z.string(), z.unknown()).optional(),
+  protocol_split: z.record(z.string(), z.unknown()).nullish(),
+  nested_split: z.record(z.string(), z.unknown()).nullish(),
   timeline: z.array(AccountableTimelinePointSchema).optional(),
 });
 
@@ -50,13 +50,13 @@ const AccountableReservesSchema = z.object({
 const AccountableDashboardResponseSchema = z.object({
   res: z.string(),
   data: z.object({
-    collateralization: z.number().optional(),
+    collateralization: z.union([z.number(), z.string()]).nullish(),
     ts: z.union([z.string(), z.number()]).optional(),
     reserves: AccountableReservesSchema.optional(),
     /** Root-level category breakdown used by the `asset-breakdown` layout. Each key is a
      *  strategy/custody category whose value is an object whose nested entries sum to the
      *  category's USD value (e.g. Tori's four categories). */
-    assetBreakdown: z.record(z.string(), z.unknown()).optional(),
+    assetBreakdown: z.record(z.string(), z.unknown()).nullish(),
   }).optional(),
 });
 type AccountableDashboardResponse = z.output<typeof AccountableDashboardResponseSchema>;
@@ -121,7 +121,7 @@ function requireAccountableBucketValue(name: string, value: unknown, bucket: str
 }
 
 function extractRecordBucketEntries(
-  entries: Record<string, unknown> | undefined,
+  entries: Record<string, unknown> | null | undefined,
   bucket: string,
 ): Array<{ name: string; value: number }> {
   return Object.entries(entries ?? {}).map(([name, value]) => ({
@@ -574,8 +574,12 @@ export function adaptAccountableDashboard(
   if (params.accountingMode && (layout !== APYX_SOURCE_PROFILE.layout || bucket !== APYX_SOURCE_PROFILE.bucket || totalReservesExcludeBuckets.size > 0)) {
     throw new Error("Accountable Apyx accounting requires an unmodified reserves_split");
   }
+  const collateralizationRatio = coerceFiniteNumber(payload.data.collateralization);
+  if (collateralizationRatio == null || collateralizationRatio < 0) {
+    throw new Error(`Accountable dashboard returned invalid collateralization: ${String(payload.data.collateralization)}`);
+  }
   const selfIssuedAccounting = params.accountingMode
-    ? reconcileApyxExternalReserves(payload.data.reserves, breakdown, payload.data.collateralization ?? Number.NaN)
+    ? reconcileApyxExternalReserves(payload.data.reserves, breakdown, collateralizationRatio)
     : null;
   const ownClaimNames = new Set<string>(selfIssuedAccounting?.excludedSelfClaims.map((row) => row.name) ?? []);
   const signedBuckets = breakdown.filter((entry) => entry.value < 0);
@@ -643,10 +647,6 @@ export function adaptAccountableDashboard(
   const signedBucketWarning = signedBuckets.length > 0
     ? buildSignedBucketWarning(signedBuckets, totalValue, reconciliationResidual)
     : null;
-  const collateralizationRatio = coerceFiniteNumber(payload.data.collateralization);
-  if (collateralizationRatio == null || collateralizationRatio < 0) {
-    throw new Error(`Accountable dashboard returned invalid collateralization: ${String(payload.data.collateralization)}`);
-  }
   const derivedReconciliation = reconcileCollateralization(
     collateralizationRatio,
     totalReserves,

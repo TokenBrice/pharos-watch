@@ -121,7 +121,8 @@ export async function fetchCustodyInventoryReserves(
   const parsed = BackingAndSupplyPayloadSchema.safeParse(rawPayload);
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
-    throw new Error(`${key} payload failed schema validation at ${issue?.path.join(".") || "root"}: ${issue?.message}`);
+    const safePath = issue?.path.slice(0, 1).map((segment) => String(segment).slice(0, 24)).join(".") || "root";
+    throw new Error(`${key} payload invalid at ${safePath}: ${issue?.message}`);
   }
   return adaptCustodyInventory(key, parsed.data);
 }

@@ -641,17 +641,17 @@ describe("fetchCrvUsdReserves", () => {
     expect(bandMembers.filter((call) => call.selector === BANDS_X_SELECTOR).map(bandOf)).toEqual([0, 1, 2, 3, 4]);
   });
 
-  it("fails closed with a fatal completeness warning when the Curve payload's collateral amounts are unreadable", async () => {
-    // Upstream drift: collateral_amount_usd renamed/dropped must not publish a
+  it.each([
+    { collateralUsd: 100, collateral_token: { symbol: "WBTC" } },
+    { collateral_amount_usd: null, collateral_token: { symbol: "WBTC" } },
+  ])("fails closed with a fatal completeness warning when a Curve market collateral amount is unreadable %j", async (badMarket) => {
+    // Upstream drift: collateral_amount_usd renamed/dropped/null must not publish a
     // silently empty collateral mix.
     const { result } = await runCrvUsd({
       curvePayload: {
         chains: {
           ethereum: {
-            data: [
-              { collateralUsd: 100, collateral_token: { symbol: "WBTC" } },
-              { collateral_amount_usd: "100", collateral_token: { symbol: "WETH" } },
-            ],
+            data: [badMarket, { collateral_amount_usd: "100", collateral_token: { symbol: "WETH" } }],
           },
         },
       },
