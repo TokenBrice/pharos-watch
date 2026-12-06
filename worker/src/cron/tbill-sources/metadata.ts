@@ -1,6 +1,7 @@
 import type { YieldBenchmarkKey } from "@shared/types/yield";
 import { YIELD_BENCHMARK_RECORD_MAX_AGE_SEC, YIELD_BENCHMARK_RETAINED_RETRY_SEC, benchmarkRecordAgeSeconds } from "@shared/lib/yield-benchmark-freshness";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
+import { assessFreshnessTimestamp } from "../../lib/api-freshness-age";
 import type { ParsedYieldBenchmarkMeta, ParsedYieldBenchmarkRegistry } from "../yield-sync/benchmarks";
 import type { BenchmarkProviderKey } from "./shared";
 import { BENCHMARK_METADATA_DESCRIPTORS, BENCHMARK_DEGRADATION_DESCRIPTORS } from "./providers";
@@ -77,8 +78,9 @@ export function resolveBenchmarkRefreshNeed(params: {
     if (benchmark.key === "USD") usdMarketFetchedAt = benchmark.lastMarketFetchedAt;
   }
   const newest = marketFetchedAt.length > 0 ? Math.max(...marketFetchedAt) : null;
-  const newestMarketAgeSec = newest == null ? null : Math.max(0, nowSec - newest);
-  const usdMarketAgeSec = usdMarketFetchedAt == null ? null : Math.max(0, nowSec - usdMarketFetchedAt);
+  // A future-dated market clock is inadmissible (null), which fails closed into refreshAll.
+  const newestMarketAgeSec = assessFreshnessTimestamp(nowSec, newest).ageSeconds;
+  const usdMarketAgeSec = assessFreshnessTimestamp(nowSec, usdMarketFetchedAt).ageSeconds;
   const refreshAll =
       expiredUsdObservation
       || nearingRecordBound

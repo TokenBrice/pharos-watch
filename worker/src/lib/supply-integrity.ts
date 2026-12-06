@@ -18,6 +18,7 @@ import {
   loadStablecoinsCache,
 } from "./stablecoins-cache";
 import { getCompletedSupplySnapshot } from "./supply-snapshot-completion";
+import { assessFreshnessTimestamp } from "./api-freshness-age";
 
 /** Confirmation memory for the operator watchdog: a finding must persist across two runs. */
 export const SUPPLY_INTEGRITY_CONFIRM_KEY = "cron-staleness-watchdog:supply-confirm:v1";
@@ -501,8 +502,12 @@ async function loadSupplyValueIntegrity(
         }
       }
       const observedAt = asset.supplyObservedAt;
-      if (typeof observedAt === "number" && Number.isSafeInteger(observedAt) && observedAt > 0) {
-        const ageSec = Math.max(0, nowSec - observedAt);
+      // A future-dated observation has no admissible age: it counts as unclocked
+      // rather than clamping the skew to a brand-new carry.
+      const ageSec = typeof observedAt === "number" && Number.isSafeInteger(observedAt) && observedAt > 0
+        ? assessFreshnessTimestamp(nowSec, observedAt).ageSeconds
+        : null;
+      if (ageSec != null) {
         carryOldestAgeSec = carryOldestAgeSec == null ? ageSec : Math.max(carryOldestAgeSec, ageSec);
         if (!acknowledged) report.unacknowledgedCarryOldestAgeSec = Math.max(report.unacknowledgedCarryOldestAgeSec ?? 0, ageSec);
       } else {

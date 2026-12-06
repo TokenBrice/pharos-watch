@@ -15,6 +15,7 @@ import { DEFILLAMA_BASE, USER_AGENT } from "../../lib/constants";
 import { fetchTextWithRetry } from "../../lib/fetch-retry";
 import { throwIfAborted } from "../../lib/abort";
 import { logWorkerEvent } from "../../lib/structured-log";
+import { assessFreshnessTimestamp } from "../../lib/api-freshness-age";
 import { validatePricingSourceFreshness } from "../../lib/pricing-source-freshness";
 import type { PeggedAsset } from "./enrich-prices";
 import { fetchCuratedAggregateOnChainMcap, toPublicChainCirculating } from "./supplemental-assets/onchain-supply";
@@ -922,7 +923,7 @@ export async function reconcileTrackedSupplyGaps(
         fromSource,
         toValue: onChainMcap.mcap,
         observedAt: onChainMcap.observedAt,
-        observedAgeSec: Math.max(0, nowSec - onChainMcap.observedAt),
+        observedAgeSec: assessFreshnessTimestamp(nowSec, onChainMcap.observedAt).ageSeconds,
       });
       byReason["onchain-total-supply"] += 1;
       continue;

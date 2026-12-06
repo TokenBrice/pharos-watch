@@ -4,6 +4,7 @@ import { assessYieldBenchmarkRate, isYieldBenchmarkFixingEffective } from "@shar
 import type { YieldBenchmarkKey } from "@shared/types/yield";
 import type { Env } from "../../lib/env";
 import { throwIfAborted } from "../../lib/abort";
+import { assessFreshnessTimestamp } from "../../lib/api-freshness-age";
 import { buildHardcodedUsdBenchmark, withYieldBenchmarkStaticMeta, type ParsedYieldBenchmarkMeta, type ParsedYieldBenchmarkRegistry } from "../yield-sync/benchmarks";
 import { type BenchmarkFetchResult, type BenchmarkProviderAttemptDiagnostic } from "./shared";
 import { BENCHMARK_FETCH_DESCRIPTORS, type BenchmarkResolutionPolicy } from "./providers";
@@ -59,10 +60,7 @@ function buildRetainedBenchmark(
       rate: previous.lastMarketRate,
       recordDate: previous.lastMarketRecordDate,
       fetchedAt: previous.lastMarketFetchedAt,
-      ageSeconds:
-        previous.lastMarketFetchedAt != null
-          ? Math.max(0, Math.floor(Date.now() / 1000) - previous.lastMarketFetchedAt)
-          : null,
+      ageSeconds: assessFreshnessTimestamp(Math.floor(Date.now() / 1000), previous.lastMarketFetchedAt).ageSeconds,
       source: retainedSource,
       isFallback: true,
       fallbackMode: `${fallbackMode}-retained`,

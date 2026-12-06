@@ -1,5 +1,6 @@
 import { blacklistEventOrderSql } from "@shared/lib/blacklist-event-order";
 import { buildCronFreshnessHeaders, getLatestSuccessfulCronTimestampResult, type CronTimestampLookupResult } from "./api-freshness";
+import { assessFreshnessTimestamp } from "./api-freshness-age";
 import { buildMethodologyEnvelope } from "./api-methodology";
 import { errorResponse, jsonResponseWithHeaders } from "./api-response";
 import { API_CACHE_PROFILES as CACHE_PROFILES } from "@shared/lib/api-cache-profiles";
@@ -218,8 +219,8 @@ function buildCoverage() {
 }
 
 function classifyLedgerFreshness(observedAt: number | null | undefined, now: number): FreshnessStatus {
-  if (observedAt == null) return "stale";
-  const ageSec = Math.max(0, now - observedAt);
+  const ageSec = assessFreshnessTimestamp(now, observedAt).ageSeconds;
+  if (ageSec == null) return "stale";
   if (ageSec <= API_FRESHNESS_MAX_AGE_SEC.blacklistSummary) return "fresh";
   if (ageSec <= API_FRESHNESS_MAX_AGE_SEC.blacklistSummary * 2) return "degraded";
   return "stale";
@@ -357,8 +358,8 @@ function buildFreezeLedgerMeta(
     legacyRows,
     oldestObservedAt,
     newestObservedAt,
-    oldestAgeSec: oldestObservedAt == null ? null : Math.max(0, now - oldestObservedAt),
-    newestAgeSec: newestObservedAt == null ? null : Math.max(0, now - newestObservedAt),
+    oldestAgeSec: assessFreshnessTimestamp(now, oldestObservedAt).ageSeconds,
+    newestAgeSec: assessFreshnessTimestamp(now, newestObservedAt).ageSeconds,
     statusDistribution,
     sourceDistribution,
     freshnessDistribution,
