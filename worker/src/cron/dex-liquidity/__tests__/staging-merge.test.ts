@@ -34,6 +34,7 @@ import {
   createKnownPoolIdentityIndex,
   registerKnownPoolExactStablecoin,
   registerKnownPoolIdentity,
+  createConcentratedFeeTierIndex,
   registerConcentratedFeeTier,
   type ConcentratedFeeTierIndex,
   type KnownPoolIdentityIndex,
@@ -423,7 +424,7 @@ describe("mergeStagedPools", () => {
     const dl = { pool: "037ed84a-815a-478f-a4c8-e54f375372ea", chain: "Ethereum", project: "uniswap-v3", symbol: "EUROC-EURCV",
       poolMeta, tvlUsd: 5_424_633, volumeUsd1d: 0, volumeUsd7d: 0, underlyingTokens: [BASE_TOKEN, QUOTE_TOKEN],
       stablecoin, apyBase: null, apyReward: null, apy: 0, sigma: 0, exposure: "multi", count: 1 };
-    const feeTiers: ConcentratedFeeTierIndex = new Map();
+    const feeTiers: ConcentratedFeeTierIndex = createConcentratedFeeTierIndex();
     registerConcentratedFeeTier(feeTiers, primaryCoin, dl);
     const { metrics } = await runMerge(tiers.map(([fee, feeTier, isStable], index) => staged({
       stablecoin_id: "eurc-circle", source: "cg_onchain", protocol: "uniswap-v3", dex_id: "uniswap_v3", is_stable: isStable ?? null,

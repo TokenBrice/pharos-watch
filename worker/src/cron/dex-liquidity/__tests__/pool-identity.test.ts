@@ -9,6 +9,7 @@ import {
   countPoolIdentityKeys,
   createKnownPoolIdentityIndex,
   getIdentityDedupReason,
+  createConcentratedFeeTierIndex,
   matchConcentratedFeeTier,
   parseTrailingFeePips,
   registerConcentratedFeeTier,
@@ -433,7 +434,7 @@ describe("staged concentrated fee-tier identity", () => {
       registerKnownPoolIdentity(known, pool());
       expect(getIdentityDedupReason(pool(1), known, { derived: 1, wildcard: 1 }, { allowOptionalWildcard: true })).toBeNull();
     }
-    const index = new Map();
+    const index = createConcentratedFeeTierIndex();
     const pairKey = buildConcentratedFeeTierPairKey("ethereum", "uniswap_v3_arbitrum", tokens);
     const dl = (pool: string) => ({ chain: "Ethereum", project: "uniswap-v3", pool, poolMeta: "0.02%", underlyingTokens: tokens });
     registerConcentratedFeeTier(index, "usdt", dl("uuid-a"));

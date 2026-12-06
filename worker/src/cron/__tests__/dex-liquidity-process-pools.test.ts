@@ -223,7 +223,7 @@ describe("processPoolMetrics", () => {
       curvePoolMap: new Map(), ...noV3(),
     });
     expect(rejections).toMatchObject([{ reason: "invalid-pool-volume" }]);
-    expect([...concentratedFeeTiers].map(([key, tiers]) => [key.split("|")[0], [...tiers]]))
+    expect([...concentratedFeeTiers.byCoinPair].map(([key, tiers]) => [key.split("|")[0], [...tiers]]))
       .toEqual(["usdc-circle", "usdt-tether"].map((id) => [id, [[100, [null]]]]));
   });
 

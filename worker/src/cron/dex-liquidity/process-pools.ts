@@ -1,5 +1,6 @@
 import {
   buildPrimaryPoolKey,
+  createConcentratedFeeTierIndex,
   registerConcentratedFeeTier,
   samePrimaryPoolObservation,
   type ConcentratedFeeTierIndex,
@@ -335,7 +336,7 @@ export function processPoolMetrics(
   // Resolve the whole batch before accumulation: a later conflict retracts every
   // observation of that identity, rather than selecting the first arriving row.
   const seenPools = new Set<string>();
-  const concentratedFeeTiers: ConcentratedFeeTierIndex = new Map();
+  const concentratedFeeTiers: ConcentratedFeeTierIndex = createConcentratedFeeTierIndex();
   for (const { identity, enrichment, key, providerKey } of observations) {
     if (conflictingKeys.has(key) || conflictingKeys.has(providerKey)) {
       recordPoolRejection(rejectionMap, identity.pool, new ExpectedPoolInputError("conflicting-pool-observations"), context);

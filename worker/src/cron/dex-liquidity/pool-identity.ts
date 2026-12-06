@@ -440,8 +440,14 @@ const CANONICAL_UNISWAP_V3_SLUGS: ReadonlySet<string> = new Set([
   "uniswap-v3-zksync",
 ]);
 /** Coin | pair key -> exact fee pips -> exact pool key of each admitted primary row (null: opaque provider id). */
-export type ConcentratedFeeTierIndex = Map<string, Map<number, (string | null)[]>>;
-const indexedFeeTierPairs = new WeakMap<ConcentratedFeeTierIndex, Set<string>>();
+export interface ConcentratedFeeTierIndex {
+  byCoinPair: Map<string, Map<number, (string | null)[]>>;
+  indexedPairs: Set<string>;
+}
+
+export function createConcentratedFeeTierIndex(): ConcentratedFeeTierIndex {
+  return { byCoinPair: new Map(), indexedPairs: new Set() };
+}
 
 /** Exact pips from a standalone trailing percentage ("EUROC / EURCV 0.01%", poolMeta "0.05%"); no float rounding. */
 export function parseTrailingFeePips(text: unknown): number | null {
@@ -481,12 +487,10 @@ export function registerConcentratedFeeTier(
   const feePips = parseTrailingFeePips(pool.poolMeta);
   if (pairKey == null || feePips == null) return;
   const { exactPoolKey } = buildPoolIdentity({ chain: pool.chain, protocol: pool.project, poolAddressOrId: pool.pool, tokenAddresses: [] });
-  const tiers = index.get(`${stablecoinId}|${pairKey}`) ?? new Map<number, (string | null)[]>();
+  const tiers = index.byCoinPair.get(`${stablecoinId}|${pairKey}`) ?? new Map<number, (string | null)[]>();
   tiers.set(feePips, [...(tiers.get(feePips) ?? []), exactPoolKey]);
-  index.set(`${stablecoinId}|${pairKey}`, tiers);
-  const seenPairs = indexedFeeTierPairs.get(index) ?? new Set<string>();
-  seenPairs.add(pairKey);
-  indexedFeeTierPairs.set(index, seenPairs);
+  index.byCoinPair.set(`${stablecoinId}|${pairKey}`, tiers);
+  index.indexedPairs.add(pairKey);
 }
 
 /**
@@ -505,8 +509,8 @@ export function matchConcentratedFeeTier(
   exactPoolKey: string | null,
 ): "match" | "veto" | null {
   if (!index || pairKey == null) return null;
-  const tiers = index.get(`${stablecoinId}|${pairKey}`);
-  if (!tiers) return indexedFeeTierPairs.get(index)?.has(pairKey) ? "veto" : null;
+  const tiers = index.byCoinPair.get(`${stablecoinId}|${pairKey}`);
+  if (!tiers) return index.indexedPairs.has(pairKey) ? "veto" : null;
   if (feePips == null) return "veto";
   const primaryKeys = tiers.get(feePips) ?? [];
   const [primaryKey] = primaryKeys;
