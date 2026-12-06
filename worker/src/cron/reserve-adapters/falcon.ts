@@ -1,3 +1,4 @@
+import { z } from "zod";
 import type { ReserveSlice } from "@shared/types/reserves";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
@@ -16,23 +17,22 @@ import {
 } from "./helpers";
 import { accumulateBucketedExposure } from "./classification";
 
-interface FalconBreakdownAsset {
-  label: string;
-  [venue: string]: string | number;
-}
+const FalconBreakdownAssetSchema = z.object({
+  label: z.string(),
+}).catchall(z.union([z.string(), z.number()]));
+type FalconBreakdownAsset = z.output<typeof FalconBreakdownAssetSchema>;
 
-export interface FalconTransparencyResponse {
-  snapshot_date: number;
+const FalconTransparencyResponseSchema = z.object({
+  snapshot_date: z.number(),
   /** Issuer headline for the asset book; required for breakdown reconciliation. */
-  tvl?: string | number;
-  usdf?: {
-    supply: string;
-    insurance_fund: string | number;
-    breakdown?: {
-      assets?: FalconBreakdownAsset[];
-    };
-  };
-}
+  tvl: z.union([z.string(), z.number()]).optional(),
+  usdf: z.object({
+    supply: z.string(),
+    insurance_fund: z.union([z.string(), z.number()]),
+    breakdown: z.object({ assets: z.array(FalconBreakdownAssetSchema).optional() }).optional(),
+  }).optional(),
+});
+export type FalconTransparencyResponse = z.output<typeof FalconTransparencyResponseSchema>;
 
 type FalconBucket = "stable" | "btc" | "eth" | "rwa" | "other";
 
@@ -287,12 +287,17 @@ export async function fetchFalconReserves(
   signal: AbortSignal,
   ctx?: AdapterContext,
 ): Promise<AdapterResult> {
-  const payload = await fetchJsonAdapterInput<FalconTransparencyResponse>(
+  const rawPayload = await fetchJsonAdapterInput<unknown>(
     config,
     "falcon",
     signal,
     12_000,
     ctx,
   );
-  return adaptFalconTransparency(payload);
+  const parsed = FalconTransparencyResponseSchema.safeParse(rawPayload);
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    throw new Error(`falcon transparency payload failed schema validation at ${issue?.path.join(".") || "root"}: ${issue?.message}`);
+  }
+  return adaptFalconTransparency(parsed.data);
 }

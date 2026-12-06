@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { pinnedBlockPlan } from "./evm-observation-plan";
 import type { ReserveSlice } from "@shared/types/reserves";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
@@ -30,20 +31,20 @@ import {
 import type { OnchainMulticall3Call } from "./helpers";
 import { validateDecimals, worseRisk } from "./slice-math";
 
-interface CurveMarketEntry {
-  collateral_amount_usd?: number;
-  collateral_token?: {
-    symbol?: string;
-  };
-}
-
-interface CurveMarketsPayload {
-  chains?: {
-    ethereum?: {
-      data?: CurveMarketEntry[];
-    };
-  };
-}
+// The adapter's own completeness gate turns renamed, missing or stringified
+// collateral amounts into a fatal `curve-markets-incomplete` warning, so the
+// boundary schema must let those rows through instead of rejecting them.
+const CurveMarketsPayloadSchema = z.object({
+  chains: z.object({
+    ethereum: z.object({
+      data: z.array(z.object({
+        collateral_amount_usd: z.union([z.number(), z.string()]).optional(),
+        collateral_token: z.object({ symbol: z.string().optional() }).optional(),
+      })).optional(),
+    }).optional(),
+  }).optional(),
+});
+type CurveMarketsPayload = z.output<typeof CurveMarketsPayloadSchema>;
 
 interface YieldBasisMarketExposure {
   marketId: number;
@@ -914,7 +915,9 @@ export function adaptCrvUsd(
     ...markets.map((market) => ({
       source: "direct" as const,
       symbol: market.collateral_token?.symbol,
-      usd: market.collateral_amount_usd!,
+      // The completeness gate above guarantees a number; NaN keeps the bucket
+      // summarizer fail-closed if that invariant ever breaks.
+      usd: typeof market.collateral_amount_usd === "number" ? market.collateral_amount_usd : NaN,
       unknownWarning: (symbol: string) => `Unmapped crvUSD collateral market: ${symbol}`,
     })),
     ...yieldBasisMarkets.map((market) => ({
@@ -1016,10 +1019,17 @@ export async function fetchCrvUsdReserves(
   }
 
   const input = requireJsonInput(config.inputs.primary, "crvusd");
-  const [payload, yieldBasis] = await Promise.all([
-    fetchJsonWithRetry<CurveMarketsPayload>(input.url, signal, 12_000, ctx),
+  const [rawPayload, yieldBasis] = await Promise.all([
+    fetchJsonWithRetry<unknown>(input.url, signal, 12_000, ctx),
     fetchYieldBasisOutcome(signal, ctx),
   ]);
-  const result = adaptCrvUsd(payload, yieldBasis);
+  const parsedPayload = CurveMarketsPayloadSchema.safeParse(rawPayload);
+  if (!parsedPayload.success) {
+    const issue = parsedPayload.error.issues[0];
+    throw new Error(
+      `crvusd Curve markets payload failed schema validation at ${issue?.path.join(".") || "root"}: ${issue?.message}`,
+    );
+  }
+  const result = adaptCrvUsd(parsedPayload.data, yieldBasis);
   return { ...result, metadata: { ...result.metadata, observedBlock: plan.observedBlock } };
 }

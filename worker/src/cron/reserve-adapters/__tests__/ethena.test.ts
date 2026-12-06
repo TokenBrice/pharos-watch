@@ -277,6 +277,12 @@ describe("fetchEthenaReserves backing total reconciliation", () => {
       expect.objectContaining({ code: "source-total-reconciliation-mismatch", effect: "degraded" }),
     ]));
   });
+
+  it("falls back on a malformed status payload", async () => {
+    const network = installAdapterNetwork({ json: { [POSITIONS_URL]: payload, [STATUS_URL]: {} } });
+    const { result } = await runAdapter("ethena", "usde-ethena", { network, nowSec: 1_100 });
+    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "source-total-reconciliation-fetch-failed" }));
+  });
 });
 
 // Fixtures mirror the mainnet reads observed on 2026-08-12:

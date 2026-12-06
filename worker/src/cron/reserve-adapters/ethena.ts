@@ -1,3 +1,4 @@
+import { z } from "zod";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type {
   LiveReserveRedemptionTelemetry,
@@ -35,22 +36,22 @@ import {
 import { accumulateBucketedExposure } from "./classification";
 import { buildBrowserHeaders } from "./request";
 
-interface EthenaCollateralRow {
-  asset: string;
-  exchange: string;
-  timestamp: number;
-  usdAmount: number;
-}
+const EthenaCollateralResponseSchema = z.object({
+  collateral: z.array(z.object({
+    asset: z.string(),
+    exchange: z.string(),
+    timestamp: z.number(),
+    usdAmount: z.number(),
+  })),
+  totalBackingAssetsInUsd: z.number(),
+});
+export type EthenaCollateralResponse = z.output<typeof EthenaCollateralResponseSchema>;
 
-export interface EthenaCollateralResponse {
-  collateral: EthenaCollateralRow[];
-  totalBackingAssetsInUsd: number;
-}
-
-export interface EthenaCollateralizationStatusResponse {
-  timestamp: string;
-  totalBackingAssetsInUsd: number;
-}
+const EthenaCollateralizationStatusResponseSchema = z.object({
+  timestamp: z.string(),
+  totalBackingAssetsInUsd: z.number(),
+});
+export type EthenaCollateralizationStatusResponse = z.output<typeof EthenaCollateralizationStatusResponseSchema>;
 
 export interface EthenaBackingTotalReconciliation {
   status: "reconciled" | "mismatch";
@@ -447,24 +448,40 @@ export async function fetchEthenaReserves(
   ctx?: AdapterContext,
 ): Promise<AdapterResult> {
   const primaryInput = requireJsonInputFromConfig(config, "ethena");
-  const payload = await fetchJsonWithRetry<EthenaCollateralResponse>(
+  const rawPayload = await fetchJsonWithRetry<unknown>(
     primaryInput.url,
     signal,
     12_000,
     ctx,
     { headers: ETHENA_BROWSER_HEADERS },
   );
+  const parsedPayload = EthenaCollateralResponseSchema.safeParse(rawPayload);
+  if (!parsedPayload.success) {
+    const issue = parsedPayload.error.issues[0];
+    throw new Error(
+      `Ethena collateral payload failed schema validation at ${issue?.path.join(".") || "root"}: ${issue?.message}`,
+    );
+  }
+  const payload = parsedPayload.data;
 
   let issuerStatus: EthenaCollateralizationStatusResponse | null = null;
   const statusWarnings: LiveReserveWarning[] = [];
   try {
-    issuerStatus = await fetchJsonWithRetry<EthenaCollateralizationStatusResponse>(
+    const rawStatus = await fetchJsonWithRetry<unknown>(
       ETHENA_PROTOCOL_API_URLS.collateralizationStatus,
       signal,
       8_000,
       ctx,
       { headers: ETHENA_BROWSER_HEADERS },
     );
+    const parsedStatus = EthenaCollateralizationStatusResponseSchema.safeParse(rawStatus);
+    if (!parsedStatus.success) {
+      const issue = parsedStatus.error.issues[0];
+      throw new Error(
+        `Ethena collateralization status payload failed schema validation at ${issue?.path.join(".") || "root"}: ${issue?.message}`,
+      );
+    }
+    issuerStatus = parsedStatus.data;
     if (!Number.isFinite(issuerStatus.totalBackingAssetsInUsd) || issuerStatus.totalBackingAssetsInUsd <= 0) {
       throw new Error("Ethena collateralization status has invalid totalBackingAssetsInUsd");
     }
