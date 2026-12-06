@@ -430,11 +430,13 @@ export const handleYieldHistory = async (db: D1Database, url: URL): Promise<Resp
           status: "stale" as const,
         }
       : buildFreshnessMeta(publishedCutoff, interval, "yield-data", { assessedAt: assessedAtSec });
+    const futureSkewed = !clockUnavailable && freshness.ageSeconds == null;
     const freshnessMeta = {
       ...freshness,
       status: authorityUnavailable || clockUnavailable ? "stale" as const : freshness.status,
       reason: authorityUnavailable || clockUnavailable ? "publication-cutoff-unavailable"
-        : freshness.status !== "fresh" ? "yield-publication-age" : null,
+        : futureSkewed ? "future-timestamp"
+          : freshness.status !== "fresh" ? "yield-publication-age" : null,
     };
     const responseHeaders = clockUnavailable
       ? {
@@ -447,7 +449,7 @@ export const handleYieldHistory = async (db: D1Database, url: URL): Promise<Resp
         }
       : addFreshnessHeaders({
           "Cache-Control": freshnessMeta.status !== "fresh" ? "no-store" : CACHE_PROFILES.slow,
-          ...(freshnessMeta.status !== "fresh" ? {
+          ...(freshnessMeta.status !== "fresh" && !futureSkewed ? {
             Warning: `110 - "Yield publication ${freshnessMeta.status} (${freshnessMeta.reason})"`,
           } : {}),
         }, publishedCutoff, interval, freshness);

@@ -615,6 +615,38 @@ describe("handleYieldHistory", () => {
     expect(body._meta).toMatchObject({ status: "fresh", reason: null, updatedAt: nowSec });
     expect(res.headers.get("Cache-Control")).not.toBe("no-store");
   });
+
+  it("reports future-timestamp reason and 199 warning when published cutoff is skewed ahead", async () => {
+    const nowSec = 1_800_000_000;
+    const clock = vi.spyOn(Date, "now").mockReturnValue(nowSec * 1_000);
+    try {
+      const futureCutoff = nowSec + 120;
+      const db = mockD1([
+        rankingsCacheRows([publishedYieldCache(futureCutoff, [{
+          id: "usdt-tether",
+          publicationGenerationId: SOURCE_RISK_GOLDEN_PUBLICATION_GENERATION_ID,
+          provenance: { sourceKey: "aave-v3:usdt" },
+        }], SOURCE_RISK_GOLDEN_PUBLICATION_GENERATION_ID)]),
+        { match: "yield_history", rows: [makeYieldHistoryRow({ recorded_at: nowSec - 60 })] },
+      ]);
+      const res = await usdtYieldHistory(db);
+      const body = await readJsonResponse<YieldHistoryResponse>(res, 200);
+      expect(body._meta).toMatchObject({
+        status: "degraded",
+        reason: "future-timestamp",
+        ageSeconds: null,
+        updatedAt: futureCutoff,
+      });
+      expect(res.headers.get("X-Data-Age")).toBe("unavailable");
+      expect(res.headers.get("X-Data-Freshness")).toBe("degraded");
+      expect(res.headers.get("X-Data-Freshness-Reason")).toBe("future-timestamp");
+      expect(res.headers.get("Warning")).toBe('199 - "Response timestamp is 120s in the future"');
+      expect(res.headers.get("Cache-Control")).toBe("no-store");
+      expect(() => YieldHistoryResponseSchema.parse(body)).not.toThrow();
+    } finally {
+      clock.mockRestore();
+    }
+  });
 });
 
 registerStablecoinParameterContract({
