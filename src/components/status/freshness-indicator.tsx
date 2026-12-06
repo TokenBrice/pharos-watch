@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { RefreshCw } from "lucide-react";
+import { assessFreshnessTimestampMs } from "@shared/lib/api-freshness-age";
 import { formatWholeUnitDurationSeconds } from "@shared/lib/relative-time";
 import { cn } from "@/lib/utils";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -47,6 +48,14 @@ function formatAge(ageMs: number): string {
   return `${Math.floor(ageMs / 3_600_000)}h ago`;
 }
 
+/** A producer clock beyond the tolerated future skew never reads as a fresh "0s ago": it is labelled and treated as stale. */
+function measureIndicatorAge(updatedAtMs: number, staleAfterMs: number) {
+  if (updatedAtMs <= 0) return { ageMs: null, label: "not loaded", stale: false };
+  const assessment = assessFreshnessTimestampMs(Date.now(), updatedAtMs);
+  if (assessment.ageMs == null) return { ageMs: null, label: "clock skewed", stale: true };
+  return { ageMs: assessment.ageMs, label: formatAge(assessment.ageMs), stale: assessment.ageMs > staleAfterMs };
+}
+
 function nextFreshnessUpdateDelay(ageMs: number, staleAfterMs: number): number {
   const labelStepMs = ageMs < 60_000 ? 1_000 : ageMs < 3_600_000 ? 60_000 : 3_600_000;
   const nextLabelBoundaryMs = labelStepMs - (ageMs % labelStepMs);
@@ -67,10 +76,8 @@ export function FreshnessIndicator({
     ? getPublicStaleBudgetMs(health)
     : compact ? staleAfterMsProp * CONTENT_STALE_GRACE_FACTOR : staleAfterMsProp;
   const isUnavailable = updatedAtMs <= 0 || health?.state === "unavailable";
-  const [label, setLabel] = useState(() =>
-    updatedAtMs <= 0 ? "not loaded" : formatAge(Math.max(0, Date.now() - updatedAtMs)),
-  );
-  const [timerStale, setIsStale] = useState(() => updatedAtMs > 0 && Math.max(0, Date.now() - updatedAtMs) > staleAfterMs);
+  const [label, setLabel] = useState(() => measureIndicatorAge(updatedAtMs, staleAfterMs).label);
+  const [timerStale, setIsStale] = useState(() => measureIndicatorAge(updatedAtMs, staleAfterMs).stale);
   const isStale = health ? !isUnavailable && isPublicWarning(health) : timerStale;
   // Retained degradation below the public band is a neutral timestamp, never a fresh claim.
   const isRetained = health != null && !isUnavailable && !isStale && health.state !== "fresh";
@@ -80,24 +87,16 @@ export function FreshnessIndicator({
     let timeoutId: ReturnType<typeof setTimeout> | null = null;
 
     const recompute = () => {
-      if (updatedAtMs <= 0) {
-        setLabel("not loaded");
-        setIsStale(false);
-        return 0;
-      }
-      const ageMs = Math.max(0, Date.now() - updatedAtMs);
-      setLabel((prev) => {
-        const next = formatAge(ageMs);
-        return next === prev ? prev : next;
-      });
-      setIsStale(ageMs > staleAfterMs);
-      return ageMs;
+      const next = measureIndicatorAge(updatedAtMs, staleAfterMs);
+      setLabel((prev) => (next.label === prev ? prev : next.label));
+      setIsStale(next.stale);
+      return next.ageMs;
     };
 
     const schedule = () => {
       if (document.visibilityState === "hidden") return;
       const ageMs = recompute();
-      if (updatedAtMs <= 0) return;
+      if (ageMs == null) return;
       timeoutId = setTimeout(schedule, nextFreshnessUpdateDelay(ageMs, staleAfterMs));
     };
 

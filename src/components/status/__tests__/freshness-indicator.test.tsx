@@ -84,6 +84,13 @@ describe("FreshnessIndicator", () => {
     expect(screen.getByRole("time").querySelector(".sr-only")?.textContent).toBe("Dashboard fetch has not loaded");
   });
 
+  it("future clock is skewed and stale", () => {
+    vi.setSystemTime(1e12);
+    render(<FreshnessIndicator updatedAtMs={1e12 + 120_000} staleAfterMs={600_000} />);
+    expect(screen.getByText("clock skewed")).toBeTruthy();
+    expect(screen.getByRole("time").dataset.stale).toBe("true");
+  });
+
   it("gives compact chips the public stale band and noncompact chips the exact budget", () => {
     vi.setSystemTime(new Date(1_700_000_000_000));
     const updatedAtMs = 1_700_000_000_000 - 90_000;

@@ -1,3 +1,4 @@
+import { assessFreshnessTimestamp } from "@shared/lib/api-freshness-age";
 import { formatElapsedSeconds } from "@shared/lib/format";
 import type { StatusDiscrepancyReason } from "@shared/types/status/core";
 import type { StatusResponse, StatusSectionError } from "@shared/types/status/response";
@@ -23,6 +24,11 @@ function discrepancyReasonLabel(reason: StatusDiscrepancyReason): string {
     case "status-unreadable":
       return "status authority unreadable";
   }
+}
+
+/** A producer clock beyond the tolerated future skew reads as skewed, never as a fresh "0s ago". */
+function formatAgeSince(ageSeconds: number | null): string {
+  return ageSeconds == null ? "clock skewed" : `${formatElapsedSeconds(ageSeconds)} ago`;
 }
 
 interface SystemDiagnosticsProps {
@@ -51,8 +57,12 @@ export function SystemDiagnostics({
 }: SystemDiagnosticsProps) {
   const evalAge = state != null && state.lastEvaluatedAt > 0 ? Math.max(0, nowSeconds - state.lastEvaluatedAt) : null;
   const changedAge = state != null && state.lastChangedAt > 0 ? Math.max(0, nowSeconds - state.lastChangedAt) : null;
-  const browserProbeAgeSeconds =
-    browserProbe?.updatedAt != null ? Math.max(0, nowSeconds - browserProbe.updatedAt) : null;
+  const browserProbeAgeSeconds = browserProbe?.updatedAt != null
+    ? assessFreshnessTimestamp(nowSeconds, browserProbe.updatedAt).ageSeconds
+    : null;
+  const probeAgeSeconds = probe.timestamp
+    ? assessFreshnessTimestamp(nowSeconds, probe.timestamp).ageSeconds
+    : null;
 
   return (
     // Flat diagnostic bands (not nested cards): this grid renders inside the
@@ -98,7 +108,7 @@ export function SystemDiagnostics({
           p95 {probe.p95LatencyMs != null ? `${probe.p95LatencyMs}ms` : "—"}
         </div>
         <div className="text-xs text-muted-foreground">
-          {probe.timestamp ? `${formatElapsedSeconds(Math.max(0, nowSeconds - probe.timestamp))} ago` : "no probe yet"}
+          {probe.timestamp ? formatAgeSince(probeAgeSeconds) : "no probe yet"}
         </div>
         {probe.bootstrapMissCount != null && probe.bootstrapMissCount > 0 && (
           <div className="text-xs text-muted-foreground">bootstrap misses {probe.bootstrapMissCount}</div>
@@ -113,7 +123,7 @@ export function SystemDiagnostics({
           p95 {browserProbe?.p95LatencyMs != null ? `${browserProbe.p95LatencyMs}ms` : "—"}
         </div>
         <div className="text-xs text-muted-foreground">
-          {browserProbeAgeSeconds != null ? `${formatElapsedSeconds(browserProbeAgeSeconds)} ago` : "not sampled yet"}
+          {browserProbe?.updatedAt != null ? formatAgeSince(browserProbeAgeSeconds) : "not sampled yet"}
         </div>
         {browserProbe && browserProbe.failCount > 0 && (
           <div className="text-xs text-muted-foreground">

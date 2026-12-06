@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { formatElapsedSeconds } from "@shared/lib/format";
 import { OPERATOR_VERDICT_TONE } from "@shared/lib/classification";
+import { assessFreshnessTimestamp } from "@shared/lib/api-freshness-age";
 import type { StatusCause } from "@shared/types/status/core";
 import { ResourcePressureSchema } from "@shared/types/status/cron";
 import { CronInFlightProgress } from "@/components/status/cron-in-flight-progress";
@@ -136,6 +137,9 @@ export function CronDetailPanel({
   const runbooks = getCronRunbooks(row, causes);
   const actions = getCronActions(row, causes);
   const historyHref = jobCauses[0] ? `/admin/history/?cause=${encodeURIComponent(jobCauses[0].code)}` : "/admin/history/";
+  const heartbeatAgeSeconds = row.cron.inFlight
+    ? assessFreshnessTimestamp(nowSeconds, row.cron.inFlight.updatedAt).ageSeconds
+    : null;
 
   return (
     <aside
@@ -226,7 +230,7 @@ export function CronDetailPanel({
           <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
             <span className="font-medium">{row.cron.inFlight.stale ? "Stale heartbeat" : "Running now"}</span>
             <span>started {formatElapsedSeconds(Math.max(0, nowSeconds - row.cron.inFlight.startedAt))} ago</span>
-            <span>heartbeat {formatElapsedSeconds(Math.max(0, nowSeconds - row.cron.inFlight.updatedAt))} ago</span>
+            <span>heartbeat {heartbeatAgeSeconds == null ? "clock skewed" : `${formatElapsedSeconds(heartbeatAgeSeconds)} ago`}</span>
           </div>
           <dl className="mt-2 grid min-w-0 grid-cols-2 gap-2">
             <div className="min-w-0">

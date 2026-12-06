@@ -9,6 +9,7 @@ import { UniverseChip } from "@/components/universe-chip";
 import { RailHeroFigureTransition } from "@/components/view-transitions";
 import { useBlacklistEventsPage, useBlacklistSummary } from "@/hooks/use-blacklist-events";
 import { useStablecoins } from "@/hooks/use-stablecoins";
+import { assessFreshnessTimestamp } from "@shared/lib/api-freshness-age";
 import { buildBlacklistStatusBuckets } from "@shared/lib/blacklist-status-buckets";
 import { computeFreezableSummary, formatShare } from "@shared/lib/freezewatch/freezable-summary";
 import { CLIENT_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/client-registry";
@@ -29,7 +30,7 @@ interface RecentFreezeEvent {
   stablecoinId: string;
   symbol: string;
   amountUsdAtEvent: number | null;
-  ageSec: number;
+  ageSec: number | null;
   eventType: "blacklist" | "destroy";
 }
 
@@ -60,7 +61,7 @@ function buildRecentRows(
         stablecoinId: ev.stablecoinId ?? resolveId(ev.stablecoin),
         symbol: ev.stablecoin,
         amountUsdAtEvent: ev.amountUsdAtEvent,
-        ageSec: Math.max(0, nowSeconds - ev.timestamp),
+        ageSec: assessFreshnessTimestamp(nowSeconds, ev.timestamp).ageSeconds,
         eventType: ev.eventType,
       });
       if (recent.length === MAX_RECENT) break;
@@ -213,7 +214,9 @@ export function RecentFreezesCard(): React.JSX.Element {
                       ·
                     </span>
                     <span className="pharos-numeric text-muted-foreground/80">
-                      {formatRelativeDurationSeconds(ev.ageSec, { nowLabel: "now" })}
+                      {ev.ageSec == null
+                        ? "unavailable"
+                        : formatRelativeDurationSeconds(ev.ageSec, { nowLabel: "now" })}
                     </span>
                   </span>
                 </Link>
