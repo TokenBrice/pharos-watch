@@ -322,77 +322,7 @@
         "d1-heavy-table-scan": 1
       }
     },
-    "g4-unvalidated-json-generics": {
-      "worker/src/api/stablecoin-detail/coingecko-only.ts": {
-        "concrete-json-generic": 1
-      },
-      "worker/src/api/stablecoin-detail/commodity.ts": {
-        "concrete-json-generic": 1
-      },
-      "worker/src/cron/dex-discovery/crawl-coingecko-tickers.ts": {
-        "concrete-json-generic": 1
-      },
-      "worker/src/cron/dex-discovery/crawl-curve-pools.ts": {
-        "concrete-json-generic": 1
-      },
-      "worker/src/cron/dex-liquidity/fetch-primary.ts": {
-        "concrete-json-generic": 2
-      },
-      "worker/src/cron/dex-liquidity/geckoterminal-shared.ts": {
-        "concrete-json-generic": 1
-      },
-      "worker/src/cron/dex-liquidity/subgraph-helpers.ts": {
-        "concrete-json-generic": 1
-      },
-      "worker/src/cron/sync-stablecoins/supplemental-assets/sui-vault-supply.ts": {
-        "concrete-json-generic": 1
-      },
-      "worker/src/cron/yield-sync/sources-dl.ts": {
-        "concrete-json-generic": 1
-      },
-      "worker/src/cron/yield-sync/sources-optional-nav.ts": {
-        "concrete-json-generic": 2
-      },
-      "worker/src/cron/yield-sync/sources-optional-onchain.ts": {
-        "concrete-json-generic": 1
-      },
-      "worker/src/cron/yield-sync/sources-optional-royco.ts": {
-        "concrete-json-generic": 2
-      },
-      "worker/src/cron/yield-sync/sources-optional-vaults.ts": {
-        "concrete-json-generic": 6
-      },
-      "worker/src/lib/authoritative-price-sources/susd-solayer.ts": {
-        "concrete-json-generic": 1
-      },
-      "worker/src/lib/blacklist/amount-recovery.ts": {
-        "concrete-json-generic": 1
-      },
-      "worker/src/lib/blacklist/balance-providers.ts": {
-        "concrete-json-generic": 2
-      },
-      "worker/src/lib/evm-logs.ts": {
-        "concrete-json-generic": 2
-      },
-      "worker/src/lib/evm-rpc.ts": {
-        "concrete-json-generic": 7
-      },
-      "worker/src/lib/historical-market-prices.ts": {
-        "concrete-json-generic": 1
-      },
-      "worker/src/lib/mint-burn-historical-price-repair.ts": {
-        "concrete-json-generic": 2
-      },
-      "worker/src/lib/native-token-supply.ts": {
-        "concrete-json-generic": 9
-      },
-      "worker/src/lib/safety-score-v9/supply-observation-primitives.ts": {
-        "concrete-json-generic": 1
-      },
-      "worker/src/lib/yield-source-adapters/zephyr.ts": {
-        "concrete-json-generic": 1
-      }
-    },
+    "g4-unvalidated-json-generics": {},
     "g4-json-parse-assertions": {
       "worker/src/api/backfill-dews.ts": {
         "concrete-json-parse-assertion": 1
