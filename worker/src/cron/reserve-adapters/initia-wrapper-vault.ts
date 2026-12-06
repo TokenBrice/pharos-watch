@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { LIVE_RESERVE_FRESHNESS_SEC } from "../../lib/live-reserve-policy";
 import type { ReserveSlice } from "@shared/types/reserves";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
@@ -56,21 +57,23 @@ const DUST_TOLERANCE_TOKENS = 5;
  */
 const REPEAT_READ_OPTIONS = { onResponse: () => undefined } as const;
 
-interface InitiaViewResponse {
-  data?: unknown;
-}
+const initiaViewResponseSchema = z.object({ data: z.string() });
+type InitiaViewResponse = z.output<typeof initiaViewResponseSchema>;
 
-interface InitiaSupplyResponse {
-  amount?: unknown;
-}
+const initiaSupplyResponseSchema = z.object({
+  amount: z.object({ denom: z.string(), amount: z.string() }),
+});
+type InitiaSupplyResponse = z.output<typeof initiaSupplyResponseSchema>;
 
-interface InitiaResourceEnvelope {
-  resource?: {
-    address?: unknown;
-    struct_tag?: unknown;
-    move_resource?: unknown;
-  };
-}
+const initiaResourceEnvelopeSchema = z.object({
+  resource: z.object({ address: z.string(), struct_tag: z.string(), move_resource: z.string() }),
+});
+type InitiaResourceEnvelope = z.output<typeof initiaResourceEnvelopeSchema>;
+
+const initiaTableEntriesSchema = z.object({
+  table_entries: z.array(z.object({ address: z.string(), key: z.string() })),
+  pagination: z.object({ next_key: z.string().nullable() }).optional(),
+});
 
 interface ParsedMoveResource {
   type: string;
@@ -128,10 +131,18 @@ function requireRecord(value: unknown, label: string): Record<string, unknown> {
   return value as Record<string, unknown>;
 }
 
-function parseMoveResource(value: unknown, label: string): ParsedMoveResource {
-  if (typeof value !== "string") {
-    throw new Error(`${ADAPTER}: ${label} move_resource is missing or malformed`);
+function parseWithSchema<T extends z.ZodType>(schema: T, raw: unknown, label: string): z.output<T> {
+  const parsed = schema.safeParse(raw);
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    throw new Error(
+      `${ADAPTER}: ${label} failed schema validation at ${issue?.path.join(".") || "root"}: ${issue?.message}`,
+    );
   }
+  return parsed.data;
+}
+
+function parseMoveResource(value: string, label: string): ParsedMoveResource {
   let decoded: unknown;
   try {
     decoded = JSON.parse(value);
@@ -153,7 +164,7 @@ function assertResourceIdentity(
   expectedStructTag: string,
   label: string,
 ): ParsedMoveResource {
-  const resource = requireRecord(response.resource, `${label} resource`);
+  const resource = response.resource;
   if (resource.address !== expectedAddress) {
     throw new Error(
       `${ADAPTER}: ${label} address mismatch (expected ${expectedAddress}, got ${String(resource.address)})`,
@@ -186,10 +197,6 @@ function parseRawUnsigned(value: unknown, label: string): bigint {
 
 /** Initia's JSON view wraps the u64 return value in an escaped JSON string. */
 function parseViewBalance(response: InitiaViewResponse): bigint {
-  if (typeof response.data !== "string") {
-    throw new Error(`${ADAPTER}: view response data is missing or malformed`);
-  }
-
   let value: unknown = response.data;
   try {
     const decoded: unknown = JSON.parse(response.data);
@@ -204,7 +211,7 @@ function parseViewBalance(response: InitiaViewResponse): bigint {
 }
 
 function parseBankSupply(response: InitiaSupplyResponse, expectedDenom: string): bigint {
-  const amount = requireRecord(response.amount, "bank supply amount");
+  const amount = response.amount;
   if (amount.denom !== expectedDenom) {
     throw new Error(
       `${ADAPTER}: iUSD denom mismatch (expected ${expectedDenom}, got ${String(amount.denom)})`,
@@ -432,19 +439,23 @@ async function readEndpointBatch(
   // Keep reads sequential to stay within the trigger-wide connection budget.
   async function readVaultBalance(metadataAddress: string): Promise<bigint> {
     throwIfAborted(signal);
-    const response = await fetchJsonPostWithRetry<InitiaViewResponse>(
-      `${provider}${MOVE_VIEW_URL}`,
-      {
-        address: "0x1",
-        module_name: "primary_fungible_store",
-        function_name: "balance",
-        type_args: [MOVE_METADATA_TYPE],
-        args: [JSON.stringify(params.vaultOwnerAddress), JSON.stringify(metadataAddress)],
-      },
-      signal,
-      REQUEST_TIMEOUT_MS,
-      ctx,
-      refreshOptions,
+    const response = parseWithSchema(
+      initiaViewResponseSchema,
+      await fetchJsonPostWithRetry<unknown>(
+        `${provider}${MOVE_VIEW_URL}`,
+        {
+          address: "0x1",
+          module_name: "primary_fungible_store",
+          function_name: "balance",
+          type_args: [MOVE_METADATA_TYPE],
+          args: [JSON.stringify(params.vaultOwnerAddress), JSON.stringify(metadataAddress)],
+        },
+        signal,
+        REQUEST_TIMEOUT_MS,
+        ctx,
+        refreshOptions,
+      ),
+      "vault balance view response",
     );
     return parseViewBalance(response);
   }
@@ -452,22 +463,30 @@ async function readEndpointBatch(
   const vaultBalanceRaw = await readVaultBalance(params.collateralMetadataAddress);
 
   throwIfAborted(signal);
-  const supplyResponse = await fetchJsonWithRetry<InitiaSupplyResponse>(
-    `${provider}${BANK_SUPPLY_URL}?denom=${encodeURIComponent(params.iusdDenom)}`,
-    signal,
-    REQUEST_TIMEOUT_MS,
-    ctx,
-    refreshOptions,
+  const supplyResponse = parseWithSchema(
+    initiaSupplyResponseSchema,
+    await fetchJsonWithRetry<unknown>(
+      `${provider}${BANK_SUPPLY_URL}?denom=${encodeURIComponent(params.iusdDenom)}`,
+      signal,
+      REQUEST_TIMEOUT_MS,
+      ctx,
+      refreshOptions,
+    ),
+    "iUSD bank supply response",
   );
   const iusdSupplyRaw = parseBankSupply(supplyResponse, params.iusdDenom);
 
   throwIfAborted(signal);
-  const iusdIdentity = await fetchJsonWithRetry<InitiaResourceEnvelope>(
-    `${provider}${RESOURCES_BY_STRUCT_TAG_URL}/${params.iusdMetadataAddress}/resources/by_struct_tag?struct_tag=${encodeURIComponent(MOVE_OBJECT_CORE_TYPE)}`,
-    signal,
-    REQUEST_TIMEOUT_MS,
-    ctx,
-    refreshOptions,
+  const iusdIdentity = parseWithSchema(
+    initiaResourceEnvelopeSchema,
+    await fetchJsonWithRetry<unknown>(
+      `${provider}${RESOURCES_BY_STRUCT_TAG_URL}/${params.iusdMetadataAddress}/resources/by_struct_tag?struct_tag=${encodeURIComponent(MOVE_OBJECT_CORE_TYPE)}`,
+      signal,
+      REQUEST_TIMEOUT_MS,
+      ctx,
+      refreshOptions,
+    ),
+    "iUSD ObjectCore resource response",
   );
   const iusdObjectCore = assertResourceIdentity(
     iusdIdentity,
@@ -484,12 +503,16 @@ async function readEndpointBatch(
   throwIfAborted(signal);
   const moduleStoreType = `${params.vaultModuleAddress}::vault::ModuleStore`;
   const moduleStore = assertResourceIdentity(
-    await fetchJsonWithRetry<InitiaResourceEnvelope>(
-      `${provider}${RESOURCES_BY_STRUCT_TAG_URL}/${params.vaultModuleAddress}/resources/by_struct_tag?struct_tag=${encodeURIComponent(moduleStoreType)}`,
-      signal,
-      REQUEST_TIMEOUT_MS,
-      ctx,
-      refreshOptions,
+    parseWithSchema(
+      initiaResourceEnvelopeSchema,
+      await fetchJsonWithRetry<unknown>(
+        `${provider}${RESOURCES_BY_STRUCT_TAG_URL}/${params.vaultModuleAddress}/resources/by_struct_tag?struct_tag=${encodeURIComponent(moduleStoreType)}`,
+        signal,
+        REQUEST_TIMEOUT_MS,
+        ctx,
+        refreshOptions,
+      ),
+      "vault ModuleStore resource response",
     ),
     params.vaultModuleAddress,
     moduleStoreType,
@@ -507,21 +530,22 @@ async function readEndpointBatch(
     throw new Error(`${ADAPTER}: vault base_tokens table handle is missing or malformed`);
   }
   throwIfAborted(signal);
-  const roster = await fetchJsonWithRetry<{ table_entries?: unknown; pagination?: { next_key?: unknown } }>(
-    `${provider}/initia/move/v1/tables/${handle}/entries?pagination.limit=${params.expectedBaseTokenCount + 1}`,
-    signal,
-    REQUEST_TIMEOUT_MS,
-    ctx,
-    refreshOptions,
+  const roster = parseWithSchema(
+    initiaTableEntriesSchema,
+    await fetchJsonWithRetry<unknown>(
+      `${provider}/initia/move/v1/tables/${handle}/entries?pagination.limit=${params.expectedBaseTokenCount + 1}`,
+      signal,
+      REQUEST_TIMEOUT_MS,
+      ctx,
+      refreshOptions,
+    ),
+    "vault base_tokens table entries response",
   );
   const expected = new Set<string>([params.collateralMetadataAddress, ...params.secondaryBaseTokenMetadataAddresses]);
   if (
-    !Array.isArray(roster.table_entries) ||
     roster.table_entries.length !== expected.size ||
     roster.pagination?.next_key !== null ||
-    !roster.table_entries.every((entry: unknown) => {
-      const row = requireRecord(entry, "vault base_tokens entry");
-      if (typeof row.key !== "string") return false;
+    !roster.table_entries.every((row) => {
       let parsedKey: unknown;
       try {
         parsedKey = JSON.parse(row.key);
@@ -549,12 +573,16 @@ async function readEndpointBatch(
 
   // This identifies the local voucher. IBC trace and escrow reconciliation are dated research.
   throwIfAborted(signal);
-  const collateralMetadataResponse = await fetchJsonWithRetry<InitiaResourceEnvelope>(
-    `${provider}${RESOURCES_BY_STRUCT_TAG_URL}/${params.collateralMetadataAddress}/resources/by_struct_tag?struct_tag=${encodeURIComponent(MOVE_METADATA_TYPE)}`,
-    signal,
-    REQUEST_TIMEOUT_MS,
-    ctx,
-    refreshOptions,
+  const collateralMetadataResponse = parseWithSchema(
+    initiaResourceEnvelopeSchema,
+    await fetchJsonWithRetry<unknown>(
+      `${provider}${RESOURCES_BY_STRUCT_TAG_URL}/${params.collateralMetadataAddress}/resources/by_struct_tag?struct_tag=${encodeURIComponent(MOVE_METADATA_TYPE)}`,
+      signal,
+      REQUEST_TIMEOUT_MS,
+      ctx,
+      refreshOptions,
+    ),
+    "USDC.inj metadata resource response",
   );
   const collateralMetadata = readCollateralMetadata(collateralMetadataResponse, params);
 
@@ -630,11 +658,15 @@ async function readCorroboratingSupply(
       `${ADAPTER}: node info chain id does not match the reviewed ${chainId} (got ${network})`,
     );
   }
-  const supplyResponse = await fetchJsonWithRetry<InitiaSupplyResponse>(
-    `${provider}${BANK_SUPPLY_URL}?denom=${encodeURIComponent(params.iusdDenom)}`,
-    signal,
-    REQUEST_TIMEOUT_MS,
-    ctx,
+  const supplyResponse = parseWithSchema(
+    initiaSupplyResponseSchema,
+    await fetchJsonWithRetry<unknown>(
+      `${provider}${BANK_SUPPLY_URL}?denom=${encodeURIComponent(params.iusdDenom)}`,
+      signal,
+      REQUEST_TIMEOUT_MS,
+      ctx,
+    ),
+    "iUSD bank supply response",
   );
   return { provider, supplyRaw: parseBankSupply(supplyResponse, params.iusdDenom) };
 }

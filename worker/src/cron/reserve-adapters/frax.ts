@@ -1,3 +1,4 @@
+import { z } from "zod";
 import type { ReserveSlice } from "@shared/types/reserves";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
@@ -50,6 +51,25 @@ export interface FraxBalanceSheetResponse {
   totalAssets?: number;
   assets?: BalanceSheetAsset[];
 }
+
+const fraxBalanceSheetSchema = z.object({
+  asOfBlock: z.record(z.string(), z.number()).optional(),
+  asOfTimestamp: z.string().optional(),
+  tokenPriceUsd: z.record(z.string(), z.number()).optional(),
+  totalAssets: z.number().optional(),
+  assets: z.array(z.object({
+    tokenSymbol: z.string({ error: "asset identity is unavailable" }),
+    totalValueUsd: z.number({ error: "asset amount is unavailable" }),
+    tokenQuantity: z.number().optional(),
+    tokenQuantityE18: z.string().optional(),
+    description: z.string().optional(),
+    category: z.string().optional(),
+    chain: z.string().optional(),
+    address: z.string().optional(),
+    contractAddress: z.string().optional(),
+    tokenAddress: z.string().optional(),
+  })),
+});
 
 interface TokenDisplayConfig {
   label: string;
@@ -1090,10 +1110,6 @@ function nonnegativeFinite(value: unknown): number | undefined {
   return typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : undefined;
 }
 
-function isBalanceSheetResponse(payload: unknown): payload is FraxBalanceSheetResponse {
-  return Array.isArray((payload as FraxBalanceSheetResponse)?.assets);
-}
-
 /**
  * Dedicated balance-sheet adapter entrypoint for coins using the Frax v2
  * balance-sheet API with independent evidence class (e.g. frxUSD).
@@ -1104,11 +1120,16 @@ export async function fetchFraxBalanceSheetReserves(
   signal: AbortSignal,
   ctx?: AdapterContext,
 ): Promise<AdapterResult> {
-  const payload = await fetchJsonAdapterInput<FraxBalanceSheetResponse>(config, "frax-balance-sheet", signal, 12_000, ctx);
-
-  if (!isBalanceSheetResponse(payload)) {
-    throw new Error("frax-balance-sheet adapter requires a v2 balance-sheet API response");
+  const rawPayload = await fetchJsonAdapterInput<unknown>(config, "frax-balance-sheet", signal, 12_000, ctx);
+  const parsed = fraxBalanceSheetSchema.safeParse(rawPayload);
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    throw new Error(
+      `frax-balance-sheet payload failed schema validation at ${issue?.path.join(".") || "root"}: ${issue?.message}`,
+    );
   }
+  const payload: FraxBalanceSheetResponse = parsed.data;
+
   const recovery = coin.id === "frax-frax"
     ? await recoverErroredReviewedRows(payload, signal, ctx)
     : undefined;

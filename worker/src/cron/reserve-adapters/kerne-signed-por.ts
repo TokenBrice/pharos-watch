@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { getCanonicalReserveAssetRisk } from "@shared/lib/reserve-asset-risk";
 import {
   parseLiveReserveAdapterParams,
@@ -37,13 +38,16 @@ const ONCHAIN_MATCH_TOLERANCE_USD = 0.01;
 
 type KerneSignedPorParams = LiveReserveAdapterParamsByKey[typeof ADAPTER_KEY];
 
-interface KerneSignedPorPayload {
-  schema_version?: number;
-  signer?: string;
-  signature?: string;
-  attestation_hash?: string;
-  signed_payload_canonical?: string;
-}
+/** Only the fields the signature check reads. The envelope's `signer` and
+ *  `schema_version` are unconsumed: the signer is pinned from params and the
+ *  schema version is read from the signed canonical payload. */
+const kerneSignedPorEnvelopeSchema = z.object({
+  signature: z.string(),
+  attestation_hash: z.string(),
+  signed_payload_canonical: z.string(),
+});
+
+type KerneSignedPorPayload = z.output<typeof kerneSignedPorEnvelopeSchema>;
 
 interface KerneSignedCanonical {
   schema_version?: number;
@@ -212,15 +216,16 @@ export async function fetchKerneSignedPorReserves(
   ctx?: AdapterContext,
 ): Promise<AdapterResult> {
   const params = parseLiveReserveAdapterParams(ADAPTER_KEY, config.params);
-  const payload = await fetchJsonAdapterInput<KerneSignedPorPayload>(
-    config,
-    ADAPTER_KEY,
-    signal,
-    12_000,
-    ctx,
-  );
+  const rawPayload = await fetchJsonAdapterInput<unknown>(config, ADAPTER_KEY, signal, 12_000, ctx);
+  const parsedPayload = kerneSignedPorEnvelopeSchema.safeParse(rawPayload);
+  if (!parsedPayload.success) {
+    const issue = parsedPayload.error.issues[0];
+    throw new Error(
+      `${ADAPTER_KEY} payload failed schema validation at ${issue?.path.join(".") || "root"}: ${issue?.message}`,
+    );
+  }
 
-  const { canonical } = await verifySignedAttestation(payload, params.signerAddress);
+  const { canonical } = await verifySignedAttestation(parsedPayload.data, params.signerAddress);
 
   // Cross-check the PSM USDC balance on Base in the same run. One Multicall3
   // aggregate reads every pinned PSM's balanceOf; each call is allowFailure so
