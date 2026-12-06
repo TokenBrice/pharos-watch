@@ -89,6 +89,7 @@ export async function fanOutPlanningTelegramJobs(
     jobsCancelled: 0,
     cappedRows: 0,
   };
+  if (options.signal?.aborted) return result;
   result.jobsCancelled += await batchExecute(db, PLANNING_TABLES.map((table) =>
     db.prepare(
       // SAFETY: table is a static planning table name.
