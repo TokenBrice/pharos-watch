@@ -1377,19 +1377,11 @@
   },
   "buidl-blackrock": {
     "title": "BlackRock's tokenized Treasury fund",
-    "text": "BUIDL is BlackRock's tokenized institutional {{term:money-market-fund}}money-market fund{{/term}}, a Reg D share priced at a $1 NAV and backed by U.S. {{term:treasury}}Treasury{{/term}} bills and overnight tri-party repo, custodied by BNY Mellon and administered by Securitize. Chronicle's Proof of Asset feed reports the NAV daily, and Pharos's last retained holdings snapshot, from August 2026, showed five repo positions and thirteen T-bills; Chronicle describes its role as technical verification rather than an audit. That evidence is what the backing pillar on the {{grade}} card rests on. Exit runs through Securitize's transfer-agent process for eligible purchasers, and Pharos has established neither what it costs nor how much it can absorb. Control is where the infrastructure shows. Issuance is uncapped on every reviewed deployment: seven EVM token and trust-service pairs share one immediate EOA master and upgrader, and the Solana issuance programs share a separate immediate EOA upgrade key that also sits behind other tokenized liabilities Pharos tracks, which triggers a dependency cap on the card. Yield is NAV income passed through as a rebase. Eight chain deployments widen the footprint, with Wormhole carrying issuer-controlled burn-and-reissue transfers rather than wrapped supply. Holders therefore depend on the transfer agent for exit and on those immediate EOA keys for issuance integrity.",
-    "updatedAt": "2026-11-14",
+    "text": "BUIDL is BlackRock's tokenized institutional {{term:money-market-fund}}money-market fund{{/term}}, a Reg D share priced at a $1 NAV and backed by U.S. {{term:treasury}}Treasury{{/term}} bills and overnight tri-party repo, custodied and administered by BNY Mellon, with Securitize serving as tokenization platform and transfer agent. Chronicle's Proof of Asset feed reports the NAV daily, and Pharos's last retained holdings snapshot, from August 2026, showed five repo positions and thirteen T-bills; Chronicle describes its role as technical verification rather than an audit. Pharos tracks BUIDL as a tokenized fund because tracked stablecoins link it as reserve backing, and does not assign it a Safety Score letter grade. Exit runs through Securitize's transfer-agent process for eligible purchasers, and Pharos has established neither what it costs nor how much it can absorb. Control is where the infrastructure shows. Issuance is uncapped on every reviewed deployment: seven EVM token and trust-service pairs share one immediate EOA master and upgrader, and the Solana issuance programs share a separate immediate EOA upgrade key that also sits behind other tokenized liabilities Pharos tracks. Yield is NAV income passed through as a rebase. Nine chain deployments widen the footprint, with Wormhole carrying issuer-controlled burn-and-reissue transfers rather than wrapped supply. Holders therefore depend on the transfer agent for exit and on those immediate EOA keys for issuance integrity.",
+    "updatedAt": "2026-12-06",
     "authoredBy": "ai",
-    "model": "deepseek-v4.1-flash",
-    "factsAsOf": "2026-11-14",
-    "claimTokens": [
-      {
-        "token": "grade",
-        "placeholder": "{{grade}}",
-        "source": "report-card.grade",
-        "factsAsOf": "2026-11-14"
-      }
-    ]
+    "model": "glm-5.4",
+    "factsAsOf": "2026-12-06"
   },
   "btcusd-btcfi": {
     "title": "A Bifrost CDP dollar with a yen sleeve",
@@ -1713,19 +1705,11 @@
   },
   "usyc-hashnote": {
     "title": "Circle's tokenized T-bill fund share",
-    "text": "USYC is a share in Hashnote's short-duration yield fund, which Circle acquired in January 2025 and now distributes as Circle USYC. The fund holds short-term {{term:treasury}}T-bills{{/term}} and reverse repos, and the token accrues at NAV rather than holding a fixed dollar. Circle publishes no durable split between bills and repo, or the repo counterparties, so Pharos carries the reserve as one aggregate row priced by a Chainlink NAV feed. Access is eligibility-gated: subscriptions and {{term:redemption}}redemptions{{/term}} run in USDC through issuer-operated Teller contracts, settling in one block up to the instant-redemption capacity and T+0 or T+1 above it. Most measured supply sits on BSC as a Teller-minted representation of the Ethereum fund share, so issuer-controlled bridge minting carries much of the token's footprint. Exit on the {{grade}} card runs through the issuer alone, because Pharos maps no route beyond Circle that absorbs size at NAV, so on either chain USYC's liquidity is Circle's redemption capacity.",
-    "updatedAt": "2026-11-14",
+    "text": "USYC is a share in Hashnote's short-duration yield fund, which Circle acquired in January 2025 and now distributes as Circle USYC. The fund holds short-term {{term:treasury}}T-bills{{/term}} and reverse repos, and the token accrues at NAV rather than holding a fixed dollar. Circle publishes no durable split between bills and repo, or the repo counterparties, so Pharos carries the reserve as one aggregate row priced by a Chainlink NAV feed. Access is eligibility-gated: subscriptions and {{term:redemption}}redemptions{{/term}} run in USDC through issuer-operated Teller contracts, settling in one block up to the instant-redemption capacity and T+0 or T+1 above it. Most measured supply sits on BSC as a Teller-minted representation of the Ethereum fund share, so issuer-controlled bridge minting carries much of the token's footprint. Pharos tracks USYC as a tokenized fund because tracked stablecoins link it as reserve backing, and does not assign it a Safety Score letter grade. Exit runs through the issuer alone, because Pharos maps no route beyond Circle that absorbs size at NAV, so on either chain USYC's liquidity is Circle's redemption capacity.",
+    "updatedAt": "2026-12-06",
     "authoredBy": "ai",
-    "model": "deepseek-v4.1-flash",
-    "factsAsOf": "2026-11-14",
-    "claimTokens": [
-      {
-        "token": "grade",
-        "placeholder": "{{grade}}",
-        "source": "report-card.grade",
-        "factsAsOf": "2026-11-14"
-      }
-    ]
+    "model": "glm-5.4",
+    "factsAsOf": "2026-12-06"
   },
   "eurr-stablr": {
     "title": "A MiCA euro frozen by a mint-key breach",
@@ -2513,19 +2497,11 @@
   },
   "reusd-re-protocol": {
     "title": "Senior reinsurance tranche via notes",
-    "text": "Re Protocol's reUSD is the senior NAV-appreciating tranche of a reinsurance-capital structure, issued by Resilience (BVI) Ltd. Holders get off-chain exposure through principal-at-risk notes rather than a direct legal claim on the Regulation 114 trust assets behind the reinsurance contracts. Re Metrics shows the protocol's pooled book dominated by that off-chain capital, with most of the on-chain remainder in sUSDe {{term:delta-neutral}}delta-neutral{{/term}} {{term:basis-trade}}basis-trade{{/term}} exposure, but it publishes no reUSD-specific denominator or tranche waterfall, so Pharos cannot attribute those percentages to reUSD. The token price is recalculated daily from a blend of the off-chain SOFR-based return and the trailing sUSDe basis rate plus a fixed spread, so the yield is governance-set rather than passed through. The {{grade}} overall grade is set by economic control, the weakest of the three pillars: issuance has no economic cap, Safes on two chains keep an immediate admin bypass over the deposit contracts, and an Ethereum admin EOA can grant a minter role that burns holder balances without allowance. Instant {{term:redemption}}redemption{{/term}} is liquidity-limited and falls back to a quarterly queue. The Network Firm's daily observations rest on one full report covering October 2025, which excludes reUSD backing and liability reconciliation. Holders underwrite reinsurance risk through notes they cannot look through.",
-    "updatedAt": "2026-10-19",
+    "text": "Re Protocol's reUSD is the senior NAV-appreciating tranche of a reinsurance-capital structure, issued by Resilience (BVI) Ltd. Holders get off-chain exposure through principal-at-risk notes rather than a direct legal claim on the Regulation 114 trust assets behind the reinsurance contracts. Pharos tracks reUSD as a tokenized fund because tracked stablecoins link it as reserve backing, and does not assign it a Safety Score letter grade. Re Metrics shows the protocol's pooled book dominated by that off-chain capital, with most of the on-chain remainder in sUSDe {{term:delta-neutral}}delta-neutral{{/term}} {{term:basis-trade}}basis-trade{{/term}} exposure, but it publishes no reUSD-specific denominator or tranche waterfall, so Pharos cannot attribute those percentages to reUSD. The token price is recalculated daily from a blend of the off-chain SOFR-based return and the trailing sUSDe basis rate plus a fixed spread, so the yield is governance-set rather than passed through. Issuance has no economic cap, Safes on two chains keep an immediate admin bypass over the deposit contracts, and an Ethereum admin EOA can grant a minter role that burns holder balances without allowance. Instant {{term:redemption}}redemption{{/term}} is liquidity-limited and falls back to a quarterly queue. The Network Firm's daily observations rest on one full report covering October 2025, which excludes reUSD backing and liability reconciliation. Holders underwrite reinsurance risk through notes they cannot look through.",
+    "updatedAt": "2026-12-06",
     "authoredBy": "ai",
-    "model": "claude-opus-5-5",
-    "factsAsOf": "2026-10-19",
-    "claimTokens": [
-      {
-        "token": "grade",
-        "placeholder": "{{grade}}",
-        "source": "report-card.grade",
-        "factsAsOf": "2026-10-19"
-      }
-    ]
+    "model": "glm-5.4",
+    "factsAsOf": "2026-12-06"
   },
   "rwausdi-multipli": {
     "title": "Multipli's KYB-gated credit dollar",
@@ -2857,19 +2833,11 @@
   },
   "ustb-superstate": {
     "title": "Invesco's tokenized T-bill fund",
-    "text": "USTB is a tokenized short-duration government-securities fund managed by Invesco and held at BNY Mellon, structured as a private fund open only to qualified purchasers and accredited investors. The share price accrues with daily NAV rather than maintaining a fixed dollar, and qualified purchasers subscribe or redeem in USD or USDC on business days. Public holdings, daily NAV disclosure, and institutional {{term:custody}}custody{{/term}} make the underlying {{term:treasury}}Treasury{{/term}} exposure unusually legible; the restricted investor base makes open DEX liquidity beside the point. Pharos reserve data also places USTB inside the backing of other tracked tokens, including Midas's mTBILL, Frax's frxUSD, and the retired USDH, so its liquidity terms matter to those tokens as well. The same structure sets its weakest pillar on the {{grade}} card: beyond Superstate's own redemption window, Pharos maps no route that absorbs size at NAV, and instant USDC redemptions depend on available liquidity.",
-    "updatedAt": "2026-10-19",
+    "text": "USTB is a tokenized short-duration government-securities fund managed by Invesco and held at BNY Mellon, structured as a private fund open only to qualified purchasers and accredited investors. The share price accrues with daily NAV rather than maintaining a fixed dollar, and qualified purchasers subscribe or redeem in USD or USDC on business days. Public holdings, daily NAV disclosure, and institutional {{term:custody}}custody{{/term}} make the underlying {{term:treasury}}Treasury{{/term}} exposure unusually legible; the restricted investor base makes open DEX liquidity beside the point. Pharos tracks USTB as a tokenized fund outside core stablecoin totals and Safety Score grades. Pharos reserve data also places USTB inside the backing of other tracked tokens, including Midas's mTBILL, Frax's frxUSD, and the retired USDH, so its liquidity terms matter to those tokens as well. The same structure sets the exit constraint: beyond Superstate's own redemption window, Pharos maps no route that absorbs size at NAV, and instant USDC redemptions depend on available liquidity.",
+    "updatedAt": "2026-12-06",
     "authoredBy": "ai",
-    "model": "claude-opus-5-5",
-    "factsAsOf": "2026-10-19",
-    "claimTokens": [
-      {
-        "token": "grade",
-        "placeholder": "{{grade}}",
-        "source": "report-card.grade",
-        "factsAsOf": "2026-10-19"
-      }
-    ]
+    "model": "glm-5.4",
+    "factsAsOf": "2026-12-06"
   },
   "ousg-ondo-finance": {
     "title": "Ondo's qualified-purchaser Treasury share",
@@ -2995,19 +2963,11 @@
   },
   "thbill-theo": {
     "title": "Treasury basket, weights undisclosed",
-    "text": "thBILL is Theo's NAV-accreting tokenized Treasury product. Its reserve is a basket of two institutional funds, Wellington/Libeara ULTRA and Fidelity International FILQ, held through tokenized wrappers, with Theo managing the allocation and publishing no current weights. FILQ may hold asset-backed commercial paper as well as government securities, and holders have no claim on the underlying fund units, so Pharos treats the basket as an opaque fund-share exposure rather than direct T-bill ownership.  Governance upgrades on the Ethereum vault sit behind a two-day timelock, but the accepted tULTRA receipt lets Theo's service router and a delegated signing account issue shares before underlying assets arrive, and that path has no timelock. Backing sits just above it, because the composition is missing and no dated basket-to-supply reconciliation is published. Mint and {{term:redemption}}redemption{{/term}} are KYC-gated and limited to institutional and non-U.S. accredited investors, and Theo's own sources disagree on whether redemption settles T+0 or T+1. LayerZero carries the token to four other chains. The {{grade}} overall grade reflects institutional underlying assets behind disclosure that stops one layer above them, and a mint path that does not wait for them.",
-    "updatedAt": "2026-10-27",
+    "text": "thBILL is Theo's NAV-accreting tokenized Treasury product. Its reserve is a basket of two institutional funds, Wellington/Libeara ULTRA and Fidelity International FILQ, held through tokenized wrappers, with Theo managing the allocation and publishing no current weights. FILQ may hold asset-backed commercial paper as well as government securities, and holders have no claim on the underlying fund units, so Pharos treats the basket as an opaque fund-share exposure rather than direct T-bill ownership. Governance upgrades on the Ethereum vault sit behind a two-day timelock, but the accepted tULTRA receipt lets Theo's service router and a delegated signing account issue shares before underlying assets arrive, and that path has no timelock. No dated basket-to-supply reconciliation is published either. Mint and {{term:redemption}}redemption{{/term}} are KYC-gated and limited to institutional and non-U.S. accredited investors, and Theo's own sources disagree on whether redemption settles T+0 or T+1. LayerZero carries the token to four other chains. Pharos tracks thBILL as a tokenized fund because tracked stablecoins link it as reserve backing, and does not assign it a Safety Score letter grade. The durable constraint is a mint path that issues against receipts before assets arrive, behind disclosure that stops one layer above the funds.",
+    "updatedAt": "2026-12-06",
     "authoredBy": "ai",
-    "model": "claude-opus-5-5",
-    "factsAsOf": "2026-10-19",
-    "claimTokens": [
-      {
-        "token": "grade",
-        "placeholder": "{{grade}}",
-        "source": "report-card.grade",
-        "factsAsOf": "2026-10-19"
-      }
-    ]
+    "model": "glm-5.4",
+    "factsAsOf": "2026-12-06"
   },
   "thusd-theo": {
     "title": "A dollar running a gold carry trade",
@@ -4770,19 +4730,11 @@
   },
   "onyc-onre": {
     "title": "The reinsurance NAV token",
-    "text": "ONYC is a Solana NAV token tied to OnRe-managed structured insurance and reinsurance yield rather than a par-value payment stablecoin with cash in a bank account. Its value is meant to accrue from insurance-market collateral returns, with monthly Apex agreed-upon-procedures NAV statements and OnRe's Bermuda segregated-account licensing providing the institutional wrapper. The reserve picture is more conventional than the reinsurance label suggests: OnRe's October 2026 schedule of assets puts more than half the collateral in short-term Treasury bills and just under a quarter in USDG, with the remainder spread across sUSDS, syrupUSDC, Kamino lending positions, sUSDe, USCC and smaller stablecoin and cash balances, while the bound reinsurance contracts sit on top as contingent obligations rather than extra assets. The mint surface runs through an upgradeable Solana program whose upgrade authority is a 4-of-7 Squads multisig with a six-hour timelock. The {{grade}} overall grade is set by the exit pillar, the weakest of the three: whitelisted holders can redeem on-chain into USDG atomically, but neither the vault's available balance nor the size-dependent liquidity haircut is measured, so Pharos cannot establish a same-notional exit. The durable constraint is an exit that settles instantly but has no measured depth.",
-    "updatedAt": "2026-10-19",
+    "text": "ONYC is a Solana NAV token tied to OnRe-managed structured insurance and reinsurance yield rather than a par-value payment stablecoin with cash in a bank account. Its value is meant to accrue from insurance-market collateral returns, with monthly Apex agreed-upon-procedures NAV statements and OnRe's Bermuda segregated-account licensing providing the institutional wrapper. The reserve picture is more conventional than the reinsurance label suggests: OnRe's October 2026 schedule of assets puts more than half the collateral in short-term Treasury bills and just under a quarter in USDG, with the remainder spread across sUSDS, syrupUSDC, Kamino lending positions, sUSDe, USCC and smaller stablecoin and cash balances, while the bound reinsurance contracts sit on top as contingent obligations rather than extra assets. The mint surface runs through an upgradeable Solana program whose upgrade authority is a 4-of-7 Squads multisig with a six-hour timelock. Pharos tracks ONYC as a tokenized fund because tracked stablecoins link it as reserve backing, and does not assign it a Safety Score letter grade. Redemption runs through OnRe's platform terms at the program's internal NAV, and the Apex report recomputes that NAV from management-provided amounts without verifying the complete native mint or funded redemption capacity, so Pharos cannot establish a same-notional exit. The durable constraint is an issuer-priced exit with no measured redemption depth.",
+    "updatedAt": "2026-12-06",
     "authoredBy": "ai",
-    "model": "claude-opus-5-5",
-    "factsAsOf": "2026-10-19",
-    "claimTokens": [
-      {
-        "token": "grade",
-        "placeholder": "{{grade}}",
-        "source": "report-card.grade",
-        "factsAsOf": "2026-10-19"
-      }
-    ]
+    "model": "glm-5.4",
+    "factsAsOf": "2026-12-06"
   },
   "apyusd-apyx": {
     "title": "Apyx savings share",
@@ -5162,19 +5114,11 @@
   },
   "vbill-vaneck": {
     "title": "VanEck's Securitize-administered Treasury share",
-    "text": "VBILL is the on-chain share token for VanEck's Treasury Fund, a BVI Professional Fund advised by Van Eck Absolute Return Advisers, with State Street as custodian and Securitize handling fund administration, tokenization, transfer agency and KYC. The fund holds short-duration U.S. {{term:treasury}}Treasury{{/term}} bills and Treasury-collateralized repos, though current weights across bills, repos and cash are not published. The token seeks a stable $1.00 NAV and pays yield as newly issued tokens rather than accreting in price; Pharos reads the live NAV from the Chainlink NAVLink feed. The public disclosures stop short of the fund's legal terms: no holder loss waterfall, liquidation priority or account-segregation mechanics are published. Primary access runs through Securitize Markets for institutional investors, and newly issued tokens cannot be transferred or redeemed for 72 hours. The Ethereum, Avalanche, BNB Chain and Solana supplies are each issued natively by Securitize. On the EVM chains one owner key holds uncapped mint authority; on Solana the controller's upgrade authority is a single plain key shared with the controller that mints STAC, and no threshold or timelock protects any of these surfaces. Exit runs only through the institutional Securitize window, and on the {{grade}} card Pharos has not established who qualifies for it, what it costs or how much it can absorb. The Treasury assets are conventional; the constraints are single-key issuance control, unpublished loss terms and an exit only eligible investors can use.",
-    "updatedAt": "2026-11-14",
+    "text": "VBILL is the on-chain share token for VanEck's Treasury Fund, a BVI Professional Fund advised by Van Eck Absolute Return Advisers, with State Street as custodian and Securitize handling fund administration, tokenization, transfer agency and KYC. The fund holds short-duration U.S. {{term:treasury}}Treasury{{/term}} bills and Treasury-collateralized repos, though current weights across bills, repos and cash are not published. The token seeks a stable $1.00 NAV and pays yield as newly issued tokens rather than accreting in price; Pharos reads the live NAV from the Chainlink NAVLink feed. The public disclosures stop short of the fund's legal terms: no holder loss waterfall, liquidation priority or account-segregation mechanics are published. Primary access runs through Securitize Markets for institutional investors, and newly issued tokens cannot be transferred or redeemed for 72 hours. The Ethereum, Avalanche, BNB Chain and Solana supplies are each issued natively by Securitize. On the EVM chains one owner key holds uncapped mint authority; on Solana the controller's upgrade authority is a single plain key shared with the controller that mints STAC, and no threshold or timelock protects any of these surfaces. Pharos tracks VBILL as a tokenized fund outside core stablecoin totals and Safety Score grades. Exit runs only through the institutional Securitize Markets window, and Pharos has not established what it costs or how much it can absorb. The constraints are single-key issuance control, unpublished loss terms and an exit only eligible investors can use.",
+    "updatedAt": "2026-12-06",
     "authoredBy": "ai",
-    "model": "deepseek-v4.1-flash",
-    "factsAsOf": "2026-11-14",
-    "claimTokens": [
-      {
-        "token": "grade",
-        "placeholder": "{{grade}}",
-        "source": "report-card.grade",
-        "factsAsOf": "2026-11-14"
-      }
-    ]
+    "model": "glm-5.4",
+    "factsAsOf": "2026-12-06"
   },
   "acred-apollo-securitize": {
     "title": "Private credit, not Treasuries",
@@ -5194,35 +5138,19 @@
   },
   "eutbl-spiko": {
     "title": "Spiko's euro T-bill fund share",
-    "text": "EUTBL is a tokenised share of Spiko's EU T-Bills Money Market Fund, an AMF-authorised UCITS short-term VNAV sub-fund of Spiko SICAV that holds Eurozone government bonds and money-market instruments. The mandate caps weighted average maturity at 60 days and any single instrument at six months, and the token accretes value as that portfolio earns rather than holding a fixed euro. Twenty First Capital manages the fund and CACEIS Bank is depositary, with fund assets legally segregated from both. Pharos reads the reserve as one fund-share identity priced by a Chainlink NAV feed; that feed does not publish current security weights, and no dated PwC audit report was obtained in Pharos's review. Backing and economic control both grade well, but the {{grade}} overall grade is held down by exit, the weakest pillar. Subscriptions, redemptions and even transfers run through Spiko Finance's permissioned shareholder register, with an 11:30 Paris cutoff and execution at the last known NAV, and Pharos has not established a settlement term for that route. The fund underneath is conservative; the constraint is that only investors inside Spiko's register can reach it directly.",
-    "updatedAt": "2026-10-19",
+    "text": "EUTBL is a tokenised share of Spiko's EU T-Bills Money Market Fund, an AMF-authorised UCITS short-term VNAV sub-fund of Spiko SICAV that holds Eurozone government bonds and money-market instruments. The mandate caps weighted average maturity at 60 days and any single instrument at six months, and the token accretes value as that portfolio earns rather than holding a fixed euro. Twenty First Capital manages the fund and CACEIS Bank is depositary, with fund assets legally segregated from both. Pharos reads the reserve as one fund-share identity priced by a Chainlink NAV feed; that feed does not publish current security weights, and no dated PwC audit report was obtained in Pharos's review. Pharos tracks EUTBL as a tokenized fund because tracked stablecoins link it as reserve backing, and does not assign it a Safety Score letter grade. Subscriptions, redemptions and even transfers run through Spiko Finance's permissioned shareholder register, with an 11:30 Paris cutoff and execution at the last known NAV, and Pharos has not established a settlement term for that route. The fund underneath is conservative; the constraint is that only investors inside Spiko's register can reach it directly.",
+    "updatedAt": "2026-12-06",
     "authoredBy": "ai",
-    "model": "claude-opus-5-5",
-    "factsAsOf": "2026-10-19",
-    "claimTokens": [
-      {
-        "token": "grade",
-        "placeholder": "{{grade}}",
-        "source": "report-card.grade",
-        "factsAsOf": "2026-10-19"
-      }
-    ]
+    "model": "glm-5.4",
+    "factsAsOf": "2026-12-06"
   },
   "ustbl-spiko": {
     "title": "Spiko's USD Treasury bill fund share",
-    "text": "USTBL is the USD-denominated sibling of Spiko's EUTBL: a share in an AMF-authorized UCITS short-term {{term:money-market-fund}}money-market fund{{/term}} holding short-dated U.S. {{term:treasury}}Treasury{{/term}} bills and operational bank balances instead of Eurozone sovereigns. The prospectus lists issuer-native deployments on Ethereum, Arbitrum, Polygon, Base, Etherlink, Stellar, Starknet and Solana; Spiko announced Chainlink CCIP for cross-chain movement, but no production adapter has been identified. The VNAV share accretes value as T-bill yield compounds, so USTBL behaves as a {{term:yield-bearing}}yield-bearing{{/term}} fund share rather than a par stablecoin. CACEIS Bank is custodian, BNY Mellon sub-custodian for the bills, and the prospectus names PwC as statutory auditor certifying annual accounts rather than issuing a periodic {{term:attestation}}attestation{{/term}}. Pharos has not verified a current dated annual audit report; the latest semiannual report names PwC but carries no audit opinion. Exit is the weakest pillar on the {{grade}} card. Subscriptions and redemptions run only through Spiko's transfer agent for KYC-cleared, allowlisted wallets at a daily 11:30 Paris cutoff, and the management company can gate redemptions once they pass 10% of net assets. A holder outside that allowlist has no issuer-side route out, and the fund's regulated wrapper does not change that.",
-    "updatedAt": "2026-10-19",
+    "text": "USTBL is the USD-denominated sibling of Spiko's EUTBL: a share in an AMF-authorized UCITS short-term {{term:money-market-fund}}money-market fund{{/term}} holding short-dated U.S. {{term:treasury}}Treasury{{/term}} bills and operational bank balances instead of Eurozone sovereigns. The prospectus lists issuer-native deployments on Ethereum, Arbitrum, Polygon, Base, Etherlink, Stellar, Starknet and Solana; Spiko announced Chainlink CCIP for cross-chain movement, but no production adapter has been identified. The VNAV share accretes value as T-bill yield compounds, so USTBL behaves as a {{term:yield-bearing}}yield-bearing{{/term}} fund share rather than a par stablecoin. CACEIS Bank is custodian, BNY Mellon sub-custodian for the bills, and the prospectus names PwC as statutory auditor certifying annual accounts rather than issuing a periodic {{term:attestation}}attestation{{/term}}. Pharos has not verified a current dated annual audit report; the latest semiannual report names PwC but carries no audit opinion. Pharos tracks USTBL as a tokenized fund because tracked stablecoins link it as reserve backing, and does not assign it a Safety Score letter grade. Subscriptions and redemptions run only through Spiko's transfer agent for KYC-cleared, allowlisted wallets at a daily 11:30 Paris cutoff, and the management company can gate redemptions once they pass 10% of net assets. A holder outside that allowlist has no issuer-side route out, and the fund's regulated wrapper does not change that.",
+    "updatedAt": "2026-12-06",
     "authoredBy": "ai",
-    "model": "claude-opus-5-5",
-    "factsAsOf": "2026-10-19",
-    "claimTokens": [
-      {
-        "token": "grade",
-        "placeholder": "{{grade}}",
-        "source": "report-card.grade",
-        "factsAsOf": "2026-10-19"
-      }
-    ]
+    "model": "glm-5.4",
+    "factsAsOf": "2026-12-06"
   },
   "jtrsy-anemoy": {
     "title": "Janus Henderson's tokenised T-bill fund",
@@ -6426,17 +6354,23 @@
   },
   "fliteusd-fluid": {
     "title": "Administered NAV vault over Fluid strategies",
-    "text": "fLiteUSD is Fluid's UUPS-upgradeable ERC-4626 strategy vault over Ethereum USDC, reporting $40.98M in accounted vault assets. Incoming USDC routes straight into Fluid fUSDC, where $11.55M (28.17% of vault assets) stood available for instant withdrawals at review, while the remaining 71.83% ($29.44M net) sits in StrategyHandler deployments across Ethereum and Solana proxies; StrategyHandler's total gross reported balances ($53.52M, including the $11.60M idle fUSDC and USDC buffer) exceed vault totalAssets by $12.54M while getNetAssets reverts. Unlike mark-to-market lending vaults, fLiteUSD prices shares from an internal auto-accruing exchange price set to the higher of a 6.00% fixed rate or $3M in annual rewards, reconciled upward only by StrategyHandler. Redemptions draw on-chain from the fUSDC buffer for a 0.05% exit fee, configurable up to 0.50%, and revert when that buffer runs dry or withdrawals are paused. Governance sits with a 24-hour timelock proposed by a 6-of-12 Avocado multisig and executed by a 3-of-5 Safe with overlapping signers, earning {{grade}} due to governance and strategy-opacity constraints.",
-    "updatedAt": "2026-11-27",
+    "text": "fLiteUSD is Fluid's UUPS-upgradeable ERC-4626 strategy vault over Ethereum USDC, a tracked USDC variant with {{supplyUsd}} in circulation. Incoming USDC routes straight into Fluid fUSDC, where just over a quarter of vault assets stood available for instant withdrawals at the November 2026 review, while the remaining share sits in StrategyHandler deployments across Ethereum and Solana proxies; StrategyHandler's gross reported balances, idle plus strategies, exceeded vault totalAssets by about 30% at that read while getNetAssets reverted. Unlike mark-to-market lending vaults, fLiteUSD prices shares from an internal auto-accruing exchange price set to the higher of a configurable fixed rate or an annual reward amount, reconciled upward only by StrategyHandler. Redemptions draw on-chain from the fUSDC buffer for a 0.05% exit fee, configurable up to 0.50%, and revert when that buffer runs dry or withdrawals are paused. Governance sits with a 24-hour timelock proposed by a 6-of-12 Avocado multisig and executed by a 3-of-5 Safe with overlapping signers, earning {{grade}} due to governance and strategy-opacity constraints.",
+    "updatedAt": "2026-12-06",
     "authoredBy": "ai",
-    "model": "gemini-4-neon",
-    "factsAsOf": "2026-11-27",
+    "model": "glm-5.4",
+    "factsAsOf": "2026-12-06",
     "claimTokens": [
       {
         "token": "grade",
         "placeholder": "{{grade}}",
         "source": "report-card.grade",
-        "factsAsOf": "2026-11-27"
+        "factsAsOf": "2026-12-06"
+      },
+      {
+        "token": "supplyUsd",
+        "placeholder": "{{supplyUsd}}",
+        "source": "stablecoin.circulating-usd",
+        "factsAsOf": "2026-12-06"
       }
     ]
   },
