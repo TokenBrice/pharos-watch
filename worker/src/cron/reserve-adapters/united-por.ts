@@ -1,3 +1,4 @@
+import { z } from "zod";
 import type { ReserveSlice } from "@shared/types/reserves";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReservesConfig, LiveReserveWarning } from "@shared/types/live-reserves";
@@ -19,8 +20,18 @@ export interface UnitedPorPayload {
   totalToken: string;
   updatedAt: string;
   ripcord: boolean;
-  ripcordDetails: string[];
+  /** Optional alarm detail; any shape is normalized to the disclosed strings. */
+  ripcordDetails?: unknown;
 }
+
+const UnitedPorPayloadSchema: z.ZodType<UnitedPorPayload> = z.object({
+  accountName: z.string(),
+  totalReserve: z.string(),
+  totalToken: z.string(),
+  updatedAt: z.string(),
+  ripcord: z.boolean(),
+  ripcordDetails: z.unknown().optional(),
+});
 
 interface UnitedPorSliceConfig {
   name: ReserveSlice["name"];
@@ -146,6 +157,12 @@ export async function fetchUnitedPorReserves(
 ): Promise<AdapterResult> {
   const input = requireJsonInput(config.inputs.primary, "united-por");
   const params = parseLiveReserveAdapterParams("united-por", config.params);
-  const payload = await fetchJsonWithRetry<UnitedPorPayload>(input.url, signal, 12_000, ctx);
-  return adaptUnitedPorPayload(payload, params.slice);
+  const parsed = UnitedPorPayloadSchema.safeParse(
+    await fetchJsonWithRetry<unknown>(input.url, signal, 12_000, ctx),
+  );
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    throw new Error(`united-por payload failed schema validation at ${issue?.path.join(".") || "root"}: ${issue?.message}`);
+  }
+  return adaptUnitedPorPayload(parsed.data, params.slice);
 }

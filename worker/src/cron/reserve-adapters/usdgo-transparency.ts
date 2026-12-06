@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { parseLiveReserveAdapterParams, type LiveReserveAdapterParamsByKey } from "@shared/lib/live-reserve-adapters";
 import { getIndependentAssuranceManifest } from "@shared/lib/independent-assurance";
@@ -66,6 +67,13 @@ interface UsdgoIssuerCrossCheckPayload {
   data?: Record<string, unknown>;
 }
 
+// `data` stays an open record: requireIssuerData fails closed on any unknown
+// numeric key, so nothing may be stripped before that check runs.
+const UsdgoIssuerCrossCheckPayloadSchema: z.ZodType<UsdgoIssuerCrossCheckPayload> = z.object({
+  ok: z.boolean().optional(),
+  data: z.record(z.string(), z.unknown()).optional(),
+});
+
 
 function parseMillionUsd(value: unknown, label: string): number {
   const parsed = typeof value === "number" ? value : typeof value === "string" ? Number(value) : Number.NaN;
@@ -122,8 +130,14 @@ async function readIssuerCrossCheck(
   signal: AbortSignal,
   ctx?: AdapterContext,
 ): Promise<{ sourceTimestamp: number; values: Record<string, number>; source: string }> {
-  const payload = await fetchJsonWithRetry<UsdgoIssuerCrossCheckPayload>(url, signal, 8_000, ctx);
-  const data = requireIssuerData(payload);
+  const parsed = UsdgoIssuerCrossCheckPayloadSchema.safeParse(
+    await fetchJsonWithRetry<unknown>(url, signal, 8_000, ctx),
+  );
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    throw new Error(`${ADAPTER_KEY}: issuer cross-check response failed schema validation at ${issue?.path.join(".") || "root"}: ${issue?.message}`);
+  }
+  const data = requireIssuerData(parsed.data);
   const assetValues = parseIssuerAssets(data.assets);
   const values = {
     ...assetValues,

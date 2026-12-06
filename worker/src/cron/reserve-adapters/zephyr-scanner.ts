@@ -1,3 +1,4 @@
+import { z } from "zod";
 import type { ReserveSlice } from "@shared/types/reserves";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
@@ -106,6 +107,50 @@ interface ZephyrSnapshotPayload {
   order?: string;
   results?: ZephyrSnapshotResult[];
 }
+
+const ZephyrPricingRecordSchema = z.object({
+  spot: z.number().optional(),
+  timestamp: z.number().optional(),
+  reserve_ratio: z.number().optional(),
+  reserve_ratio_ma: z.number().optional(),
+  yield_price: z.number().optional(),
+});
+
+const ZephyrSnapshotPayloadSchema: z.ZodType<ZephyrSnapshotPayload> = z.object({
+  total: z.number().optional(),
+  limit: z.number().optional(),
+  order: z.string().optional(),
+  results: z.array(z.object({
+    captured_at: z.string().optional(),
+    reserve_height: z.number().optional(),
+    previous_height: z.number().optional(),
+    hf_version: z.number().optional(),
+    on_chain: z.object({
+      zeph_reserve_atoms: z.string().optional(),
+      zeph_reserve: z.number().optional(),
+      zsd_circ_atoms: z.string().optional(),
+      zsd_circ: z.number().optional(),
+      reserve_ratio: z.number().optional(),
+      reserve_ratio_ma: z.number().optional(),
+      zsd_yield_reserve_atoms: z.string().optional(),
+      zsd_yield_reserve: z.number().optional(),
+      zys_circ_atoms: z.string().optional(),
+      zys_circ: z.number().optional(),
+    }).optional(),
+    pricing_record: ZephyrPricingRecordSchema.optional(),
+    raw: z.object({
+      assets: z.string().optional(),
+      liabilities: z.string().optional(),
+      zeph_reserve: z.string().optional(),
+      num_stables: z.string().optional(),
+      num_zyield: z.string().optional(),
+      zyield_reserve: z.string().optional(),
+      reserve_ratio: z.string().optional(),
+      reserve_ratio_ma: z.string().optional(),
+      pr: ZephyrPricingRecordSchema.optional(),
+    }).optional(),
+  })).optional(),
+});
 
 function positiveDecimalAtoms(value: unknown, decimals: number): number | null {
   const parsed = decimalFromDigitString(value, decimals);
@@ -367,12 +412,12 @@ export async function fetchZephyrScannerReserves(
   signal: AbortSignal,
   ctx?: AdapterContext,
 ): Promise<AdapterResult> {
-  const payload = await fetchJsonAdapterInput<ZephyrSnapshotPayload>(
-    config,
-    "zephyr-scanner",
-    signal,
-    12_000,
-    ctx,
+  const parsed = ZephyrSnapshotPayloadSchema.safeParse(
+    await fetchJsonAdapterInput<unknown>(config, "zephyr-scanner", signal, 12_000, ctx),
   );
-  return adaptZephyrScanner(payload, coin.id);
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    throw new Error(`zephyr-scanner payload failed schema validation at ${issue?.path.join(".") || "root"}: ${issue?.message}`);
+  }
+  return adaptZephyrScanner(parsed.data, coin.id);
 }

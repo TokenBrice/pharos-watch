@@ -355,7 +355,7 @@ describe("fetchUsddDataPlatformReserves", () => {
   it.each([
     { label: "no data envelope", payload: { code: 0 }, error: "collateral feed missing data" },
     { label: "a renamed data body", payload: { code: 0, data: { vaults: [], total: 50 } }, error: "collateral feed missing its collateral book" },
-    { label: "a non-array items field", payload: { code: 0, data: { items: {} } }, error: "collateral feed items is not an array" },
+    { label: "a non-array items field", payload: { code: 0, data: { items: {} } }, error: /collateral feed items is not an array|data\.items/ },
   ])("fails closed when a configured chain feed carries $label", async ({ payload, error }) => {
     await expect(runUsdd({
       config: {

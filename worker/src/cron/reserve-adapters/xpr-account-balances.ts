@@ -1,3 +1,4 @@
+import { z } from "zod";
 import {
   parseLiveReserveAdapterParams,
   type LiveReserveAdapterParamsByKey,
@@ -31,6 +32,28 @@ interface XprChainInfoPayload {
   head_block_num?: unknown;
   head_block_id?: unknown;
   head_block_time?: unknown;
+}
+
+// Field values stay `unknown`: requireString / requireHeadBlockNumber / the
+// asset-string parser below are the authority for each value, with the labels
+// the failover path rethrows. The schemas only assert each body is the kind of
+// container the reader indexes into.
+const XprChainInfoPayloadSchema: z.ZodType<XprChainInfoPayload> = z.object({
+  chain_id: z.unknown().optional(),
+  head_block_num: z.unknown().optional(),
+  head_block_id: z.unknown().optional(),
+  head_block_time: z.unknown().optional(),
+});
+const XprCurrencyStatsPayloadSchema = z.record(z.string(), z.unknown());
+const XprCurrencyBalancesPayloadSchema = z.array(z.unknown());
+
+function parseXprPayload<T>(schema: z.ZodType<T>, payload: unknown, action: string): T {
+  const parsed = schema.safeParse(payload);
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    throw new Error(`${ADAPTER_KEY}: ${action} response failed schema validation at ${issue?.path.join(".") || "root"}: ${issue?.message}`);
+  }
+  return parsed.data;
 }
 
 interface XprReadBatch {
@@ -96,22 +119,22 @@ async function readBatch(
   signal: AbortSignal,
   ctx?: AdapterContext,
 ): Promise<XprReadBatch> {
-  const [infoPayload, statsPayload, balancesPayload] = await Promise.all([
-    fetchJsonPostWithRetry<XprChainInfoPayload>(
+  const [rawInfo, rawStats, rawBalances] = await Promise.all([
+    fetchJsonPostWithRetry<unknown>(
       endpoint(baseUrl, "get_info"),
       {},
       signal,
       REQUEST_TIMEOUT_MS,
       ctx,
     ),
-    fetchJsonPostWithRetry<Record<string, unknown>>(
+    fetchJsonPostWithRetry<unknown>(
       endpoint(baseUrl, "get_currency_stats"),
       { code: params.supplyCode, symbol: params.supplySymbol },
       signal,
       REQUEST_TIMEOUT_MS,
       ctx,
     ),
-    fetchJsonPostWithRetry<unknown[]>(
+    fetchJsonPostWithRetry<unknown>(
       endpoint(baseUrl, "get_currency_balance"),
       { code: params.balanceCode, account: params.treasuryAccount },
       signal,
@@ -119,6 +142,9 @@ async function readBatch(
       ctx,
     ),
   ]);
+  const infoPayload = parseXprPayload(XprChainInfoPayloadSchema, rawInfo, "get_info");
+  const statsPayload = parseXprPayload(XprCurrencyStatsPayloadSchema, rawStats, "get_currency_stats");
+  const balancesPayload = parseXprPayload(XprCurrencyBalancesPayloadSchema, rawBalances, "get_currency_balance");
 
   const chainInfo = {
     chainId: requireString(infoPayload.chain_id, "chain_id"),
