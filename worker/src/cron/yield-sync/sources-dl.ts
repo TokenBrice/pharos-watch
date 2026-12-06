@@ -1,3 +1,4 @@
+import { z } from "zod";
 import type {
   YieldSourceInputMeta,
 } from "@shared/types/yield";
@@ -31,6 +32,8 @@ import type {
 } from "./types";
 
 const DL_YIELDS_URL = "https://yields.llama.fi/pools";
+/** Rows stay opaque here; `filterValidDlPools` validates each one and reports rejects. */
+const DlYieldsEnvelopeSchema = z.object({ data: z.array(z.unknown()) });
 /**
  * DeFiLlama /pools omits per-pool timestamps. Batch age is transport evidence only;
  * past this budget, try a direct fetch without manufacturing a new observation clock.
@@ -145,25 +148,27 @@ export async function loadDlStablecoinPools(
 
   if (dlPools.length === 0 && (await shouldAttemptFetch(db, CIRCUIT_SOURCE.DL_YIELDS))) {
     try {
-      const result = await fetchJsonWithRetry<{ data?: unknown }>(DL_YIELDS_URL, {
+      const result = await fetchJsonWithRetry<unknown>(DL_YIELDS_URL, {
         headers: { "User-Agent": USER_AGENT },
         signal,
       });
       if (result?.response.ok) {
-        const body = result.body;
-        if (!Array.isArray(body.data)) {
+        const payload = DlYieldsEnvelopeSchema.safeParse(result.body);
+        if (!payload.success) {
+          const issue = payload.error.issues[0];
           logWorkerEvent({
             scope: "lib",
             job: "sync-yield-data",
             level: "warn",
             event: "dl-yields-invalid-payload",
             message: "DL yields direct fetch returned an invalid payload shape",
+            metadata: { issue: issue ? `${issue.path.join(".") || "root"}: ${issue.message}` : "unknown" },
           });
           await recordOutcome(db, CIRCUIT_SOURCE.DL_YIELDS, false);
           fallbackMode = "direct-fetch-invalid-payload";
           return unavailableResult();
         }
-        const validated = filterValidDlPools(body.data, "direct DeFiLlama yields fetch");
+        const validated = filterValidDlPools(payload.data.data, "direct DeFiLlama yields fetch");
         envelopeRejectedCount = validated.envelopeRejectedCount;
         envelopeRejectedPoolIds = validated.envelopeRejectedPoolIds;
         rejectedPoolIds = validated.rejectedPoolIds;

@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
 import { bucketUnixSecondsToUtcDay } from "@shared/lib/time-buckets";
@@ -180,6 +181,13 @@ interface DefiLlamaChartWindow {
   spanDays: number;
 }
 
+// Point arrays stay opaque: normalizePricePoints/normalizeDefiLlamaPoints keep
+// every valid point and skip malformed siblings instead of discarding the window.
+const DefiLlamaChartEnvelopeSchema = z.object({
+  coins: z.record(z.string(), z.object({ prices: z.unknown() }).optional()).optional(),
+});
+const CoinGeckoMarketChartEnvelopeSchema = z.object({ prices: z.unknown() });
+
 function buildDefiLlamaChartWindows(
   startSec: number,
   endSec: number,
@@ -210,7 +218,7 @@ async function loadDefiLlamaChartWindow(input: {
   source: string;
   window: DefiLlamaChartWindow;
 }): Promise<HistoricalPriceSeriesResult> {
-  const result = await fetchJsonWithRetry<{ coins?: Record<string, { prices?: unknown }> }>(
+  const result = await fetchJsonWithRetry<unknown>(
     `${DEFILLAMA_COINS}/chart/${input.coinId}?start=${input.window.startSec}&span=${input.window.spanDays}&period=1d`,
     { headers: { "User-Agent": USER_AGENT } },
     1,
@@ -228,10 +236,11 @@ async function loadDefiLlamaChartWindow(input: {
       detail: `http-${result.response.status}`,
     };
   }
-  if (!result.body || typeof result.body !== "object") {
+  const payload = DefiLlamaChartEnvelopeSchema.safeParse(result.body);
+  if (!payload.success) {
     return { source: input.source, status: "unavailable", points: [], detail: "invalid-payload" };
   }
-  const points = normalizeDefiLlamaPoints(result.body.coins?.[input.coinId]?.prices);
+  const points = normalizeDefiLlamaPoints(payload.data.coins?.[input.coinId]?.prices);
   return { source: input.source, status: points.length > 0 ? "available" : "empty", points };
 }
 
@@ -241,7 +250,7 @@ export const productionHistoricalMintPriceSourceLoader: HistoricalMintPriceSourc
     if (!meta.geckoId) {
       return { source, status: "empty", points: [], detail: "missing-gecko-id" };
     }
-    const result = await fetchJsonWithRetry<{ prices?: unknown }>(
+    const result = await fetchJsonWithRetry<unknown>(
       cgUrl(
         `/coins/${meta.geckoId}/market_chart/range?vs_currency=usd&from=${startSec}&to=${endSec}&precision=full`,
         coingeckoApiKey,
@@ -262,10 +271,11 @@ export const productionHistoricalMintPriceSourceLoader: HistoricalMintPriceSourc
         detail: `http-${result.response.status}`,
       };
     }
-    if (!result.body || typeof result.body !== "object") {
+    const payload = CoinGeckoMarketChartEnvelopeSchema.safeParse(result.body);
+    if (!payload.success) {
       return { source, status: "unavailable", points: [], detail: "invalid-payload" };
     }
-    const points = normalizePricePoints(result.body.prices);
+    const points = normalizePricePoints(payload.data.prices);
     return {
       source,
       status: points.length > 0 ? "available" : "empty",

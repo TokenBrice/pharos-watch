@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { getCronJobMeta } from "@shared/lib/cron-jobs";
 import { WORKER_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { numberValue as finiteNumber } from "@shared/lib/type-guards";
@@ -17,7 +18,50 @@ import {
 import type { ResolvedYieldCandidate } from "./types";
 
 import { buildTrancheCandidate, type RoycoMarket } from "./optional-royco-model";
-interface RoycoExploreResponse { data?: RoycoMarket[]; count?: number }
+
+const RoycoTokenSchema = z.object({
+  symbol: z.string().nullable().optional(),
+  chainId: z.number().nullable().optional(),
+  contractAddress: z.string().nullable().optional(),
+});
+const RoycoVaultSchema = z.object({
+  address: z.string().nullable().optional(),
+  name: z.string().nullable().optional(),
+  apy: z.number().nullable().optional(),
+  apy7d: z.number().nullable().optional(),
+  apyInfo: z.object({
+    duration: z.object({
+      end: z.object({ blockTimestamp: z.number().nullable().optional() }).optional(),
+    }).optional(),
+  }).nullable().optional(),
+  tvl: z.object({ tokenAmountUsd: z.number().nullable().optional() }).nullable().optional(),
+  depositToken: RoycoTokenSchema.nullable().optional(),
+  shareToken: RoycoTokenSchema.nullable().optional(),
+});
+const RoycoRatioPairSchema = z.object({
+  currentRatio: z.number().nullable().optional(),
+  requiredRatio: z.number().nullable().optional(),
+});
+const RoycoMarketSchema = z.object({
+  majorType: z.string().nullable().optional(),
+  chainId: z.number().nullable().optional(),
+  marketId: z.string().nullable().optional(),
+  name: z.string().nullable().optional(),
+  listingType: z.string().nullable().optional(),
+  status: z.string().nullable().optional(),
+  tvlUsd: z.number().nullable().optional(),
+  coverage: RoycoRatioPairSchema.nullable().optional(),
+  utilization: RoycoRatioPairSchema.nullable().optional(),
+  drawdown: z.object({ ratio: z.number().nullable().optional() }).nullable().optional(),
+  totalDrawdowns: z.number().nullable().optional(),
+  juniorRedemptionDelay: z.number().nullable().optional(),
+  seniorVault: RoycoVaultSchema.nullable().optional(),
+  juniorVault: RoycoVaultSchema.nullable().optional(),
+});
+const RoycoExploreResponseSchema = z.object({
+  data: z.array(RoycoMarketSchema).optional(),
+  count: z.number().optional(),
+});
 
 const ROYCO_DAWN_EXPLORE_URL = "https://dawn.royco.org/api/v1/ecosystem/explore";
 const ROYCO_DAWN_PAGE_SIZE = 100;
@@ -66,7 +110,7 @@ export async function fetchRoycoDawnSources(signal?: AbortSignal): Promise<Royco
     let pageIndex = 1;
     while (!budget.budgetController.signal.aborted) {
       throwIfAborted(budget.budgetController.signal);
-      const result = await fetchJsonWithRetry<RoycoExploreResponse>(
+      const result = await fetchJsonWithRetry<unknown>(
         ROYCO_DAWN_EXPLORE_URL,
         {
           method: "POST",
@@ -83,7 +127,9 @@ export async function fetchRoycoDawnSources(signal?: AbortSignal): Promise<Royco
       );
       if (!result?.response.ok) return { candidates: results, degraded: true };
 
-      const body = result.body;
+      const payload = RoycoExploreResponseSchema.safeParse(result.body);
+      if (!payload.success) return { candidates: results, degraded: true };
+      const body = payload.data;
       if (!Array.isArray(body.data)) return { candidates: results, degraded: true };
       const markets = body.data;
       if (markets.length === 0) break;
@@ -103,7 +149,7 @@ export async function fetchRoycoDawnSources(signal?: AbortSignal): Promise<Royco
           detailTargets.slice(offset, offset + ROYCO_DAWN_DETAIL_CONCURRENCY).map(async ({ discovery, chain, marketId }) => {
             // The ecosystem snapshot mixes Day and Dawn and reports TVL in native NAV units.
             // Use it only for discovery; the detail endpoint preserves Dawn's USD/risk schema.
-            const detail = await fetchJsonWithRetry<RoycoMarket>(
+            const detail = await fetchJsonWithRetry<unknown>(
               `https://dawn.royco.org/api/v1/market/info/${discovery.chainId}/${encodeURIComponent(marketId)}`,
               { headers: { Accept: "application/json", "User-Agent": USER_AGENT }, signal: budget.signal },
               0,
@@ -115,7 +161,9 @@ export async function fetchRoycoDawnSources(signal?: AbortSignal): Promise<Royco
 
         for (const { discovery, chain, marketId, detail } of details) {
           if (!detail?.response.ok) return { candidates: results, degraded: true };
-          const market = detail.body;
+          const parsedDetail = RoycoMarketSchema.safeParse(detail.body);
+          if (!parsedDetail.success) return { candidates: results, degraded: true };
+          const market = parsedDetail.data;
           if (
             market.chainId !== discovery.chainId ||
             market.marketId?.toLowerCase() !== marketId.toLowerCase() ||

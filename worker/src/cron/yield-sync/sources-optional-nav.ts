@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
 import { getUsycNavFreshness, OPTIONAL_YIELD_SOURCES, USYC_NAV_FUTURE_SKEW_SEC } from "@shared/lib/yield-source-cadence";
 import { USER_AGENT } from "../../lib/constants";
@@ -13,24 +14,23 @@ function annualizeNavReturn(rateNow: number, ratePrev: number, days: number) {
     ? -100 : apy;
 }
 
-interface HashnoteReport {
-  roundId: string;
-  price: string;
-  timestamp: string;
-}
+const HashnotePriceReportSchema = z.object({
+  price: z.string(),
+  timestamp: z.string(),
+});
+const HashnotePriceReportsSchema = z.object({
+  data: z.array(HashnotePriceReportSchema).optional(),
+});
 
-interface RePriceObservation {
-  apy?: number;
-  date?: string;
-  price?: number;
-}
-
-interface RePriceResponse {
-  success?: boolean;
-  data?: {
-    reUSD?: RePriceObservation[];
-  };
-}
+const RePriceObservationSchema = z.object({
+  apy: z.number().optional(),
+  date: z.string().optional(),
+  price: z.number().optional(),
+});
+const RePriceResponseSchema = z.object({
+  success: z.boolean().optional(),
+  data: z.object({ reUSD: z.array(RePriceObservationSchema).optional() }).optional(),
+});
 
 const HASHNOTE_PRICE_REPORTS_URL = "https://usyc.hashnote.com/api/price-reports";
 const HASHNOTE_TARGET_LOOKBACK_SEC = 7 * DAY_SECONDS;
@@ -42,7 +42,7 @@ const RE_REUSD_MIN_APY_PERCENT = -100;
 const RE_REUSD_MAX_APY_PERCENT = 500;
 
 export async function fetchHashnoteUsycSource(signal?: AbortSignal): Promise<ResolvedYield | null> {
-  const result = await fetchJsonWithRetry<{ entity?: string; data?: HashnoteReport[] }>(
+  const result = await fetchJsonWithRetry<unknown>(
     HASHNOTE_PRICE_REPORTS_URL,
     {
       headers: { Accept: "application/json", "User-Agent": USER_AGENT },
@@ -53,8 +53,9 @@ export async function fetchHashnoteUsycSource(signal?: AbortSignal): Promise<Res
   );
   if (!result?.response.ok) return null;
 
-  const body = result.body;
-  const reports = body.data;
+  const payload = HashnotePriceReportsSchema.safeParse(result.body);
+  if (!payload.success) return null;
+  const reports = payload.data.data;
   if (!Array.isArray(reports) || reports.length < 2) return null;
 
   const nowSec = Math.floor(Date.now() / 1000);
@@ -108,7 +109,7 @@ export async function fetchHashnoteUsycSource(signal?: AbortSignal): Promise<Res
 }
 
 export async function fetchReProtocolReusdSource(signal?: AbortSignal): Promise<ResolvedYield | null> {
-  const result = await fetchJsonWithRetry<RePriceResponse>(
+  const result = await fetchJsonWithRetry<unknown>(
     RE_REUSD_PRICE_URL,
     {
       headers: { Accept: "application/json", "User-Agent": USER_AGENT },
@@ -117,9 +118,11 @@ export async function fetchReProtocolReusdSource(signal?: AbortSignal): Promise<
     0,
     { timeoutMs: OPTIONAL_PROTOCOL_REQUEST_TIMEOUT_MS },
   );
-  if (!result?.response.ok || result.body.success !== true) return null;
+  if (!result?.response.ok) return null;
+  const payload = RePriceResponseSchema.safeParse(result.body);
+  if (!payload.success || payload.data.success !== true) return null;
 
-  const observations = result.body.data?.reUSD;
+  const observations = payload.data.data?.reUSD;
   if (!Array.isArray(observations) || observations.length === 0) return null;
 
   const parsed = observations
