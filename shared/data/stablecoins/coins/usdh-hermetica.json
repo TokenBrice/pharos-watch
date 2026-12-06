@@ -2,13 +2,13 @@
   "id": "usdh-hermetica",
   "name": "Hermetica USDh",
   "symbol": "USDh",
-  "oneLiner": "Hermetica's synthetic dollar on Stacks now has predominantly tokenized STRC digital-credit backing; docs describe a BTC spot-and-short-perpetual basis strategy",
+  "oneLiner": "Hermetica's synthetic dollar on Stacks is backed by Clear Street STRC/SATA preferreds, unitemized Copper assets, STRCx, and Reserve Fund USDC.",
   "flags": {
     "backing": "crypto-backed",
     "governance": "centralized"
   },
-  "collateral": "At the 2026-09-30 14:00 UTC snapshot, Hermetica reported $1,396,969.74 STRCx in a $1,501,041.77 Ethereum Settlement Wallet, $472,573.22 with Copper, $0.00 with Ceffu, $8,036.50 in the Stacks Redeeming Reserve and $100,148.12 Reserve Fund USDC, $2,081,799.60 total vs $1,981,448.18 USDh. On 2026-10-05 it said Clear Street, a U.S. broker-dealer, now executes, settles and custodies reserve securities starting with STRC, per its Transparency Dashboard; report not fully itemized.",
-  "pegMechanism": "Approved participants mint and redeem USDh against USDC or USDT through Hermetica's KYC-gated primary market. Documentation describes BTC spot and short-perpetual hedging; the September 30, 2026 reserve report also identifies substantial STRCx backing. Redemption can pause for unreliable valuation feeds, but current public disclosures do not establish the exact price-source topology.",
+  "collateral": "At the 2026-11-30 23:59 UTC snapshot (published 2026-12-03), Hermetica reported $2,764,999.44 total backing against $2,703,225.17 USDh across Clear Street ($1,082,965.43 net: $871,666.00 STRC, $324,936.00 SATA, and -$113,636.57 USD margin debit), Copper ($1,029,457.67 unitemized including unrealized P&L), Ethereum Settlement Wallet ($494,846.75 STRCx plus $52,405.15 unitemized), Reserve Fund ($100,105.95 USDC), and Stacks Redeeming Reserve ($5,218.50 unitemized); 39.32% remains unitemized.",
+  "pegMechanism": "Approved participants mint and redeem USDh against USDC or USDT through Hermetica's KYC-gated primary market. Documentation describes BTC spot and short-perpetual hedging, while recent monthly reserve reports identify substantial STRC/SATA and STRCx digital-credit exposure alongside unitemized Copper positions. Redemption can pause for unreliable valuation feeds, but current public disclosures do not establish the exact price-source topology.",
   "mechanismArchetype": "synthetic-delta-neutral",
   "implementationLaunchDate": "2024-09-19",
   "mechanismArchetypeReview": {

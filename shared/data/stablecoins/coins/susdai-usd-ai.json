@@ -14,7 +14,7 @@
   "variantOf": "usdai-usd-ai",
   "variantKind": "strategy-vault",
   "pegReferenceId": "usdai-usd-ai",
-  "collateral": "Yield-bearing USD.AI position backed by a mixed reserve stack that currently pairs a large PYUSD liquid sleeve with GPU-backed infrastructure loans financing AI compute; current issuer materials describe value-warranty coverage on new GPU loans",
+  "collateral": "Yield-bearing USD.AI strategy vault position backed on a vault basis by idle USDai, escrowed USDai receivables (custody unverified on-chain), and GPU-backed AI-compute infrastructure loans; underlying USDai itself carries issuer-level PYUSD reserve backing, and current issuer materials describe value-warranty coverage on new GPU loans",
   "pegMechanism": "Stake USDai to receive sUSDai at the current share price. Unstaking enters a FIFO redemption queue processed in global 30-day epochs from available USDai; unfulfilled requests carry into later epochs, and holders cannot force immediate protocol liquidity.",
   "mechanismArchetype": "rwa-credit-fund",
   "archetypeOverride": true,

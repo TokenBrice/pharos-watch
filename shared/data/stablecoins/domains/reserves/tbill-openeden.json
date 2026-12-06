@@ -21,8 +21,17 @@
       "liquidityHorizon": "one-day"
     },
     {
-      "name": "Coinbase USDC and cash equivalents",
-      "pct": 0.0001618,
+      "name": "Coinbase Prime USD cash",
+      "pct": 0.00016133,
+      "risk": "very-low",
+      "assetClass": "bank-deposit",
+      "issuerOrObligor": "Coinbase, Inc. (USD cash balance)",
+      "riskFactors": ["counterparty", "custody", "liquidity"],
+      "liquidityHorizon": "immediate"
+    },
+    {
+      "name": "Coinbase Prime USDC",
+      "pct": 0.00000047,
       "risk": "low",
       "coinId": "usdc-circle",
       "depType": "collateral",
@@ -59,7 +68,7 @@
         "url": "https://docs.openeden.com/tbill/trust-and-transparency"
       }
     ],
-    "rationale": "OpenEden's December 02, 2026 daily NAV balance sheet, the newest report listed by the issuer's report API on 2026-12-06, reports USD 309,880,922.06 of assets: USD 309,106,675.00 of direct Treasury bills across 14 holdings, USD 773,578.36 in the Dreyfus Treasury money-market fund, USD 501.38 of Coinbase Prime cash/USDC balances (USD 499.94 cash, USD 0.01 USDC and USD 0.01 on-chain USDC in cash equivalents plus USD 1.42 USDC securities), and USD 167.32 of accrued interest receivable. The four amounts sum exactly to the reported total, and the four normalized weights replace the stale October 28 pin while reconciling to the same four categories.",
+    "rationale": "OpenEden's December 02, 2026 daily NAV balance sheet, the newest report listed by the issuer's report API on 2026-12-06, reports USD 309,880,922.06 of assets: USD 309,106,675.00 of direct Treasury bills across 14 holdings, USD 773,578.36 in the Dreyfus Treasury money-market fund, USD 501.38 of Coinbase Prime cash/USDC balances (USD 499.94 cash, USD 0.01 USDC and USD 0.01 on-chain USDC in cash equivalents plus USD 1.42 USDC securities), and USD 167.32 of accrued interest receivable. The four reported balance-sheet buckets sum exactly to the reported total, with the Coinbase Prime bucket separated into USD 499.94 fiat cash and USD 1.44 USDC so only the USDC portion links to usdc-circle.",
     "compositionBasis": "Pinned OpenEden TBILL daily NAV balance sheet",
     "compositionAsOf": "2026-12-02",
     "scope": "full-composition",
@@ -81,7 +90,14 @@
         "rationale": "The Dreyfus Treasury money-market fund is an external reserve asset rather than a tracked stablecoin dependency."
       },
       {
-        "reserveIndex": 3,
+        "reserveIndex": 2,
+        "reserveName": "Coinbase Prime USD cash",
+        "pct": 0.00016133,
+        "disposition": "untracked-exogenous-asset",
+        "rationale": "Coinbase Prime USD fiat cash is an external cash balance, not a tracked stablecoin dependency."
+      },
+      {
+        "reserveIndex": 4,
         "reserveName": "Accrued interest receivable",
         "pct": 0.00005399,
         "disposition": "untracked-exogenous-asset",

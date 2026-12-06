@@ -193,18 +193,19 @@
       "liquidityHorizon": "one-day"
     },
     {
-      "name": "USDT",
+      "name": "USDT (Curve LP)",
       "risk": "low",
       "coinId": "usdt-tether",
       "depType": "collateral",
-      "assetClass": "stablecoin",
-      "issuerOrObligor": "Tether (USDT)",
+      "assetClass": "protocol-position",
+      "issuerOrObligor": "Tether (USDT) via Curve Finance liquidity pool",
       "riskFactors": [
         "credit",
         "liquidity",
-        "counterparty"
+        "counterparty",
+        "smart-contract"
       ],
-      "liquidityHorizon": "immediate",
+      "liquidityHorizon": "unknown",
       "sourceKey": "frax-balance-sheet:usdt",
       "pct": 0.33745361383546235
     },
@@ -516,19 +517,19 @@
       "liquidityHorizon": "one-day"
     },
     {
-      "name": "axlUSDC",
+      "name": "axlUSDC (RA LP #36)",
       "risk": "medium",
       "coinId": "usdc-circle",
       "depType": "collateral",
-      "assetClass": "stablecoin",
-      "issuerOrObligor": "Circle (USDC) via the Axelar Gateway representation on Fraxtal",
+      "assetClass": "protocol-position",
+      "issuerOrObligor": "Circle (USDC) via Axelar Gateway on Fraxtal and RA LP #36",
       "riskFactors": [
         "credit",
         "liquidity",
         "counterparty",
         "smart-contract"
       ],
-      "liquidityHorizon": "one-day",
+      "liquidityHorizon": "unknown",
       "sourceKey": "frax-balance-sheet:axlusdc",
       "pct": 0.033369338489376885
     },
@@ -557,18 +558,19 @@
       "issuerOrObligor": "Axelar Gateway frxETH representation and Frax Protocol"
     },
     {
-      "name": "DAI",
+      "name": "DAI (sDAI in Curve/Convex and Balancer)",
       "risk": "low",
       "coinId": "dai-makerdao",
       "depType": "collateral",
-      "assetClass": "stablecoin",
-      "issuerOrObligor": "Sky Protocol (DAI)",
+      "assetClass": "protocol-position",
+      "issuerOrObligor": "Sky Protocol (DAI/sDAI) via Curve/Convex and Balancer pools",
       "riskFactors": [
         "credit",
         "liquidity",
-        "counterparty"
+        "counterparty",
+        "smart-contract"
       ],
-      "liquidityHorizon": "immediate",
+      "liquidityHorizon": "unknown",
       "sourceKey": "frax-balance-sheet:dai",
       "pct": 0.009139129658647107
     },
@@ -883,7 +885,7 @@
         "url": "https://api.frax.finance/v2/frax/balance-sheet/latest"
       }
     ],
-    "rationale": "Re-verified 2026-12-06 against the live Frax balance-sheet API (production adapter capture 2026-12-06T20:13:56Z; independent HTTP 200 re-read with asOfTimestamp 2026-12-06T20:43:47Z and totalAssets $257,130,221.52). The adapter now maps every positive source row to a keyed token, so the former 'Other reported Frax assets' insufficient-evidence remainder is withdrawn and replaced by the keyed rows it stood for: USDT 0.33745361383546235%, axlUSDC 0.033369338489376885%, DAI 0.009139129658647107%, sDAI 0.0000069052671843053445% and PYUSD 0.0000000017542459787948494%, each linked to its tracked stablecoin with a stablecoin (or sDAI protocol-position) class; axlUSDC is an Axelar Gateway representation on Fraxtal and carries the one-day bridge horizon used for the sibling axlfrxETH row. All other keyed rows keep their reviewed identities, classes, liquidity tiers and pinned lock research, with weights re-measured to this capture: WTGXX 26.437351091677293%, frxUSD 15.033286552241426%, sFRAX 14.617687590702788%, Legacy FRAX (ethereum) 14.46486167213427%, sfrxUSD 12.278158475023682%, BUIDL 6.198605998265219%, USDe 2.7929125670919226% and USTB 1.7812785172124597%. Own-liability self-reserve dispositions for the Legacy FRAX deployments, sFRAX and LFRAX are re-indexed to this row order at their measured weights; FRAX and the locked VELO veNFT remain keyed zero-percent identity rows because the adapter omits zero-value keys. No favorable re-dating is applied to any standing claim: only this dated issuer capture moves compositionAsOf. Prior review (2026-11-20 and earlier, retained as history): The corrected issuer asset rows sum to totalAssets within source rounding. The mixed FRAX ticker includes $4,179,456.67 of frxUSD on Fraxtal (0xfc00000000000000000000000000000000000001). That amount joins the frxUSD row. Legacy FRAX uses one source key per verified chain and token contract. Legacy FRAX is 15.2369%, sFRAX is 14.2856%, and bridged LFRAX is 0.7391%. FPI is a distinct token. Its dependency-cycle disposition remains independent of own-liability treatment. The prior report returned errors for the Ethereum and Polygon zkEVM Ferries. The corrected rows agree with balanceOf reads of 7,085.77478002 FRAX at Ethereum block 26452796 and 5,603.41599996 FRAX at Polygon zkEVM block 33391890. Exact-key metadata for older live observations remains available. The earlier locked-position research stays scoped to its original pins. W3R04 fetched the 2026-10-04T23:23:47Z API position census and pinned exact escrow state: Velodrome V2 NFT 4976 at Optimism 157779268 is normal, non-permanent, voted and locked until 2028-11-16; Thena NFT 20521 at BSC 125766088 is voted, unattached and locked until 2027-01-28; at Arbitrum 511756169, Ramses NFT 14 is voted with two attachments and expires 2027-03-11, while NFT 1906 is not voted with zero attachments and expires 2027-04-15. Ramses EIP-1967 implementation matches the verified implementation source. The exact withdrawal code requires expiry and clearing vote/attachment restrictions. Every inventoried position in each of these three source-keyed slices is locked beyond seven days, so only the adverse over-seven-days liquidity tier is authored; it is not a promise of realization at expiry or proof of an NFT secondary-market buyer. Other whole-position liquidation routes remain unresolved; no scalar maturity or immediate liquidity is inferred.",
+    "rationale": "Re-verified 2026-12-06 against the live Frax balance-sheet API (production adapter capture 2026-12-06T20:13:56Z; independent HTTP 200 re-read with asOfTimestamp 2026-12-06T20:43:47Z and totalAssets $257,130,221.52). The adapter now maps every positive source row to a keyed token, so the former 'Other reported Frax assets' insufficient-evidence remainder is withdrawn and replaced by the keyed rows it stood for: USDT (Curve LP) 0.33745361383546235%, axlUSDC (RA LP #36) 0.033369338489376885%, DAI (sDAI in Curve/Convex and Balancer) 0.009139129658647107%, sDAI 0.0000069052671843053445% and PYUSD 0.0000000017542459787948494%, each linked to its tracked stablecoin while classifying the LP-intermediated USDT, axlUSDC, and DAI rows as protocol-position with unknown liquidityHorizon because intervening LP/bridge exit timing is not established for the full grouped rows. All other keyed rows keep their reviewed identities, classes, liquidity tiers and pinned lock research, with weights re-measured to this capture: WTGXX 26.437351091677293%, frxUSD 15.033286552241426%, sFRAX 14.617687590702788%, Legacy FRAX (ethereum) 14.46486167213427%, sfrxUSD 12.278158475023682%, BUIDL 6.198605998265219%, USDe 2.7929125670919226% and USTB 1.7812785172124597%. Own-liability self-reserve dispositions for the Legacy FRAX deployments, sFRAX and LFRAX are re-indexed to this row order at their measured weights; FRAX and the locked VELO veNFT remain keyed zero-percent identity rows because the adapter omits zero-value keys. No favorable re-dating is applied to any standing claim: only this dated issuer capture moves compositionAsOf. Prior review (2026-11-20 and earlier, retained as history): The corrected issuer asset rows sum to totalAssets within source rounding. The mixed FRAX ticker includes $4,179,456.67 of frxUSD on Fraxtal (0xfc00000000000000000000000000000000000001). That amount joins the frxUSD row. Legacy FRAX uses one source key per verified chain and token contract. Legacy FRAX is 15.2369%, sFRAX is 14.2856%, and bridged LFRAX is 0.7391%. FPI is a distinct token. Its dependency-cycle disposition remains independent of own-liability treatment. The prior report returned errors for the Ethereum and Polygon zkEVM Ferries. The corrected rows agree with balanceOf reads of 7,085.77478002 FRAX at Ethereum block 26452796 and 5,603.41599996 FRAX at Polygon zkEVM block 33391890. Exact-key metadata for older live observations remains available. The earlier locked-position research stays scoped to its original pins. W3R04 fetched the 2026-10-04T23:23:47Z API position census and pinned exact escrow state: Velodrome V2 NFT 4976 at Optimism 157779268 is normal, non-permanent, voted and locked until 2028-11-16; Thena NFT 20521 at BSC 125766088 is voted, unattached and locked until 2027-01-28; at Arbitrum 511756169, Ramses NFT 14 is voted with two attachments and expires 2027-03-11, while NFT 1906 is not voted with zero attachments and expires 2027-04-15. Ramses EIP-1967 implementation matches the verified implementation source. The exact withdrawal code requires expiry and clearing vote/attachment restrictions. Every inventoried position in each of these three source-keyed slices is locked beyond seven days, so only the adverse over-seven-days liquidity tier is authored; it is not a promise of realization at expiry or proof of an NFT secondary-market buyer. Other whole-position liquidation routes remain unresolved; no scalar maturity or immediate liquidity is inferred.",
     "compositionBasis": "Frax issuer balance sheet as of 2026-12-06T20:13:56Z (production adapter capture). Net issuer USD row values by chain and token contract divided by totalAssets of $257,130,221.52 (independent re-read asOfTimestamp 2026-12-06T20:43:47Z). Every positive source row maps to a keyed token.",
     "compositionAsOf": "2026-12-06",
     "scope": "full-composition",

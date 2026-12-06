@@ -47,7 +47,7 @@
     "compositionBasis": "Quantoz transparency published reserve snapshot dated 31 October 2026 (EURQ cash 37%, government bonds 63%); no separate underlying balance date is disclosed",
     "compositionAsOf": "2026-10-31",
     "scope": "full-composition",
-    "knownUnknownExposure": "The published percentages are complete at 100%, but Quantoz does not identify individual banking partners, bond security identifiers, country weights or a maximum maturity, and the government-bond liquidity horizon remains unknown. The 100.47% reserve ratio and the token circulation figure are issuer self-reporting, not independent assurance or a complete reserve-to-liability reconciliation.",
+    "knownUnknownExposure": "The published percentages are complete at 100%, but Quantoz does not identify individual banking partners, bond security identifiers, country weights or a maximum maturity, and the government-bond liquidity horizon remains unknown. The 100.17% reserve ratio and the token circulation figure are issuer self-reporting, not independent assurance or a complete reserve-to-liability reconciliation.",
     "knownUnknownExposurePct": 0
   },
   "custodyProfile": {

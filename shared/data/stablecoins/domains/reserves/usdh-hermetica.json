@@ -84,7 +84,8 @@
         "market",
         "counterparty",
         "custody",
-        "concentration"
+        "concentration",
+        "leverage"
       ],
       "liquidityHorizon": "unknown"
     }
@@ -119,7 +120,7 @@
     "compositionBasis": "November 30, 2026 Hermetica report (23:59 UTC snapshot): itemized STRCx, the net Clear Street STRC/SATA position, and Reserve Fund USDC plus explicit unclassified settlement-wallet, Copper and Stacks residuals; six-decimal shares of the reported $2,764,999.44 backing",
     "compositionAsOf": "2026-11-30",
     "scope": "full-composition",
-    "knownUnknownExposure": "39.315788% instrument composition remains unknown: 1.895304% other Ethereum Settlement Wallet assets, 37.231750% unitemized Copper custodied assets, and 0.188734% Stacks Redeeming Reserve. Location totals do not prove instrument weights, delta neutrality, liquidity or holder safeguards.",
+    "knownUnknownExposure": "39.315788% instrument composition remains unknown: 1.895304% other Ethereum Settlement Wallet assets, 37.231750% unitemized Copper custodied assets, and 0.188734% Stacks Redeeming Reserve. Additionally, the Clear Street brokerage account carries a -$113,636.57 USD margin debit (4.11% of reported backing) netted against $1,196,602.00 of gross STRC and SATA perpetual preferred shares; margin terms and liquidation triggers are undisclosed. Location totals do not prove instrument weights, delta neutrality, liquidity or holder safeguards.",
     "knownUnknownExposurePct": 39.315788,
     "nonLinkDispositions": [
       {
