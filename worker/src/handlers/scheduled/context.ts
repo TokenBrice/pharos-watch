@@ -193,13 +193,11 @@ export function parseStablecoinsCapabilities(
   // Older cron rows and human-readable metadata strings parse to null.
   const parsed = parseJsonObjectWithSchema(result.metadata, StablecoinsCapabilitiesMetadataSchema);
   const capabilities = isRecord(parsed?.capabilities) ? parsed.capabilities : null;
-  const stablecoinsCache = typeof capabilities?.stablecoinsCache === "boolean"
-    ? capabilities.stablecoinsCache
-    : null;
+  const rawStablecoinsCache = capabilities?.stablecoinsCache;
   return {
     stablecoinsCache:
-      stablecoinsCache === true ||
-      (stablecoinsCache == null && parsed?.downstreamSafe === true),
+      rawStablecoinsCache === true ||
+      (rawStablecoinsCache == null && parsed?.downstreamSafe === true),
     depegPipeline: capabilities?.depegPipeline === true,
   };
 }

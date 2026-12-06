@@ -1098,4 +1098,21 @@ describe("weekly recap empty risk leaderboard", () => {
     expect(prompt).not.toContain("Degraded inputs this week");
     expect(prompt).toContain("No material risk signals reconstructed from daily inputs.");
   });
+
+  it("quarantines rows with malformed collection containers or null array entries instead of crashing", () => {
+    const malformedContainer: DailyDigestSourceRow = {
+      generated_at: START_SEC,
+      digest_title: "Malformed container",
+      digest_text: "Bad row",
+      input_data: JSON.stringify({ gradeTransitions: {} }),
+    };
+    const malformedElement: DailyDigestSourceRow = {
+      generated_at: START_SEC + 86_400,
+      digest_title: "Malformed element",
+      digest_text: "Bad row",
+      input_data: JSON.stringify({ gradeTransitions: [null] }),
+    };
+    const weekly = buildWeeklyInputData([malformedContainer, malformedElement, row(2), row(3), row(4), row(5), row(6)])!;
+    expect(weekly.dailyDigests).toHaveLength(5);
+  });
 });

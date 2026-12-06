@@ -1,7 +1,7 @@
 import { makeScheduledEnv } from "../../../test-helpers/scheduled-runtime.test-support";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createScheduledRuntimeContext, getRuntimeProducerIdentity } from "../context";
+import { createScheduledRuntimeContext, getRuntimeProducerIdentity, parseStablecoinsCapabilities } from "../context";
 import { createSlotDeadline } from "../../../lib/cron-timeouts";
 import { makeCaptureDb, type DbCall } from "../../../lib/__tests__/cron-progress.test-support";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
@@ -271,5 +271,17 @@ describe("scheduled runtime context", () => {
       vi.doUnmock("../../../handlers/scheduled/heavy-runners");
       vi.resetModules();
     }
+  });
+
+  it("reads capabilities independently and only falls back to downstreamSafe when stablecoinsCache is nullish", () => {
+    expect(parseStablecoinsCapabilities({
+      itemCount: 1,
+      metadata: JSON.stringify({ downstreamSafe: true, capabilities: null }),
+    })).toEqual({ stablecoinsCache: true, depegPipeline: false });
+
+    expect(parseStablecoinsCapabilities({
+      itemCount: 1,
+      metadata: JSON.stringify({ downstreamSafe: true, capabilities: { stablecoinsCache: "bad", depegPipeline: true } }),
+    })).toEqual({ stablecoinsCache: false, depegPipeline: true });
   });
 });

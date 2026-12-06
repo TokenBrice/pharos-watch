@@ -363,57 +363,76 @@ function quarantineRetractedSignals(
   };
 }
 
-const DIGEST_OPTIONAL_ARRAY_FIELDS = [
-  "topDepegs",
-  "resolvedDepegs",
-  "editorialCandidates",
-  "nextTriggers",
-  "liquidityShifts",
-  "degradedSources",
-  "gradeTransitions",
-  "standingConditions",
-  "supplyVelocity",
-  "yieldAnomalies",
-  "forwardLookOutcomes",
-] as const;
+function isOptionalArrayOf<T>(value: unknown, check: (entry: unknown) => entry is T): boolean {
+  return value == null || (Array.isArray(value) && value.every(check));
+}
 
-function isOptionalArray(value: unknown): boolean {
-  return value == null || Array.isArray(value);
+function isString(value: unknown): value is string {
+  return typeof value === "string";
+}
+
+function isRecordWithStringField(field: string): (value: unknown) => value is Record<string, unknown> {
+  return (value): value is Record<string, unknown> => isRecord(value) && typeof value[field] === "string";
+}
+
+const isSymbolRecord = isRecordWithStringField("symbol");
+const isIdRecord = isRecordWithStringField("id");
+const isCoinRecord = isRecordWithStringField("coin");
+
+function isYieldAnomalyRecord(value: unknown): value is Record<string, unknown> {
+  return isRecord(value) && typeof value.symbol === "string" && Array.isArray(value.warnings) && value.warnings.every(isString);
 }
 
 function isValidDigestInputDataEnvelope(value: unknown): value is DigestInputData {
   if (!isRecord(value)) return false;
-  for (const field of DIGEST_OPTIONAL_ARRAY_FIELDS) {
-    if (!isOptionalArray(value[field])) return false;
+  if (!isOptionalArrayOf(value.topDepegs, isSymbolRecord)) return false;
+  if (!isOptionalArrayOf(value.resolvedDepegs, isSymbolRecord)) return false;
+  if (!isOptionalArrayOf(value.editorialCandidates, isIdRecord)) return false;
+  if (!isOptionalArrayOf(value.nextTriggers, isRecord)) return false;
+  if (!isOptionalArrayOf(value.liquidityShifts, isSymbolRecord)) return false;
+  if (!isOptionalArrayOf(value.degradedSources, isString)) return false;
+  if (!isOptionalArrayOf(value.gradeTransitions, isRecord)) return false;
+  if (!isOptionalArrayOf(value.standingConditions, isRecord)) return false;
+  if (!isOptionalArrayOf(value.supplyVelocity, isCoinRecord)) return false;
+  if (!isOptionalArrayOf(value.yieldAnomalies, isYieldAnomalyRecord)) return false;
+  if (!isOptionalArrayOf(value.forwardLookOutcomes, isRecord)) return false;
+  if (value.biggestSupplyChange != null && !isSymbolRecord(value.biggestSupplyChange)) return false;
+  if (value.stabilityIndex != null && !isRecord(value.stabilityIndex)) return false;
+  if (value.supplyCoverage != null && !isRecord(value.supplyCoverage)) return false;
+  if (value.dataQuality != null && !isRecord(value.dataQuality)) return false;
+  if (value.safetyScores != null && !isRecord(value.safetyScores)) return false;
+  if (value.blacklistActivity != null) {
+    if (!isRecord(value.blacklistActivity) || !isOptionalArrayOf(value.blacklistActivity.topEvents, isRecord)) return false;
   }
   if (value.mintBurnFlows != null) {
-    if (!isRecord(value.mintBurnFlows) || !isOptionalArray(value.mintBurnFlows.topPressure)) return false;
+    if (!isRecord(value.mintBurnFlows) || !isOptionalArrayOf(value.mintBurnFlows.topPressure, isSymbolRecord)) return false;
   }
   if (value.dewsStress != null) {
-    if (!isRecord(value.dewsStress) || !isOptionalArray(value.dewsStress.bandChanges)) return false;
+    if (!isRecord(value.dewsStress) || !isOptionalArrayOf(value.dewsStress.bandChanges, isSymbolRecord)) return false;
   }
   if (value.changeSummary != null) {
     if (!isRecord(value.changeSummary)) return false;
     for (const key of ["newSignals", "worsenedSignals", "improvedSignals", "resolvedSignals", "repeatedSignals"] as const) {
-      if (!Array.isArray(value.changeSummary[key])) return false;
+      if (!Array.isArray(value.changeSummary[key]) || !value.changeSummary[key].every(isRecord)) return false;
     }
   }
   if (value.editorialAudit != null) {
     if (!isRecord(value.editorialAudit)) return false;
     for (const key of ["topCandidateIds", "usableCandidateIds", "suppressedCandidateIds", "momentumCandidateIds"] as const) {
-      if (!Array.isArray(value.editorialAudit[key])) return false;
+      if (!Array.isArray(value.editorialAudit[key]) || !value.editorialAudit[key].every(isString)) return false;
     }
     for (const key of ["requiredLeadCandidateIds", "usedCandidateIds", "modelSuppressedCandidateIds"] as const) {
-      if (!isOptionalArray(value.editorialAudit[key])) return false;
+      if (!isOptionalArrayOf(value.editorialAudit[key], isString)) return false;
     }
   }
   return true;
 }
 
 /**
- * A persisted `daily_digest.input_data` row. Validates the root object and
- * every consumed collection shape inside the per-row error boundary so a
- * malformed row is quarantined instead of crashing weekly aggregation.
+ * A persisted `daily_digest.input_data` row. Validates the root object,
+ * consumed collection shapes, and consumed entry records inside the per-row
+ * error boundary so a malformed row is quarantined instead of crashing weekly
+ * aggregation.
  */
 const DigestInputDataRowSchema = z.custom<DigestInputData>(isValidDigestInputDataEnvelope);
 
