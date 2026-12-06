@@ -2,7 +2,7 @@
   "id": "brlv-crown",
   "reserves": [
     {
-      "name": "Brazilian public securities and sovereign debt (Títulos Públicos e Dívida Soberana)",
+      "name": "Brazilian federal government bonds",
       "pct": 99.99974069,
       "risk": "low",
       "assetClass": "government-security",
@@ -11,7 +11,7 @@
       "liquidityHorizon": "unknown"
     },
     {
-      "name": "Cash and equivalents (Caixa e Equivalentes de Caixa)",
+      "name": "Cash and equivalents",
       "pct": 0.00025931,
       "risk": "medium",
       "assetClass": "cash",
@@ -43,14 +43,14 @@
     "nonLinkDispositions": [
       {
         "reserveIndex": 0,
-        "reserveName": "Brazilian public securities and sovereign debt (Títulos Públicos e Dívida Soberana)",
+        "reserveName": "Brazilian federal government bonds",
         "pct": 99.99974069,
         "disposition": "untracked-exogenous-asset",
         "rationale": "Brazilian public securities and sovereign debt are external reserve assets rather than tracked stablecoin dependencies."
       },
       {
         "reserveIndex": 1,
-        "reserveName": "Cash and equivalents (Caixa e Equivalentes de Caixa)",
+        "reserveName": "Cash and equivalents",
         "pct": 0.00025931,
         "disposition": "untracked-exogenous-asset",
         "rationale": "Reported BRL cash and equivalents are external reserve assets, not tracked stablecoin dependencies; the reserve-account institution is undisclosed."

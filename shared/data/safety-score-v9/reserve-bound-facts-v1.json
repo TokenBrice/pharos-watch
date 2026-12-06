@@ -1582,30 +1582,32 @@
         "allInScope": true
       },
       {
-        "factKey": "usdh-hermetica:reserve:4ff56f62e56392a4dd42b92b:open-ended-maturity",
+        "factKey": "usdh-hermetica:reserve:f1c28c3de6ee7001d4e34d8a:open-ended-maturity",
         "kind": "maturity-applicability",
         "scope": {
           "kind": "exposure",
-          "exposureKey": "reserve:4ff56f62e56392a4dd42b92b"
+          "exposureKey": "reserve:f1c28c3de6ee7001d4e34d8a"
         },
-        "asOfSec": 1793491140,
-        "publisher": "MicroStrategy Incorporated (d/b/a Strategy), SEC Form 8-K Exhibit 3.1 (July 29, 2025) and Form 424B5 (July 25, 2025)",
+        "asOfSec": 1796083140,
+        "publisher": "MicroStrategy Incorporated (d/b/a Strategy), SEC Form 8-K Exhibit 3.1 (July 29, 2025) and Form 424B5 (July 25, 2025); Strive, Inc., SEC Form 8-A12B Exhibit 4.1 (November 10, 2025) and Form 424B5 (November 7, 2025)",
         "sourceUrls": [
           "https://www.sec.gov/Archives/edgar/data/1050446/000119312525167987/d43815dex31.htm",
           "https://www.sec.gov/Archives/edgar/data/1050446/000119312525165531/d852456d424b5.htm",
-          "https://blog.hermetica.fi/p/custodian-attestations-of-assets-backing-usdh-october-2026"
+          "https://www.sec.gov/Archives/edgar/data/1920406/000114036125041210/ny20056805x9_ex4-1.htm",
+          "https://www.sec.gov/Archives/edgar/data/1920406/000114036125041154/ny20056805x7_424b5.htm",
+          "https://blog.hermetica.fi/p/custodian-attestations-of-assets-backing-usdh-november-2026"
         ],
-        "assertion": "Strategy Inc. (MicroStrategy Incorporated) Certificate of Designations for Variable Rate Series A Perpetual Stretch Preferred Stock (STRC, ISIN US5949728530), filed as Exhibit 3.1 to Form 8-K on July 29, 2025 (Sections 3 and 7) and Prospectus Supplement Form 424B5 dated July 25, 2025, establishes STRC as perpetual preferred stock with no fixed or scheduled maturity date; Section 7 grants only optional Company redemption (Optional, Clean-Up, and Tax Redemption). Hermetica's October 31, 2026 attestation (published November 5, 2026) identifies the exact Clear Street holding as 5,000 STRC shares ($495,650.00 at $99.13/share). Therefore the complete Clear Street custodied STRC exposure has open-ended duration with no finite contractual maturity maximum. Optional issuer redemption is not a maturity maximum; no liquidity bound is asserted.",
-        "contentDigest": "06369c3dbd5c45bdb8f87c50f09790b3e77e1b6e369fcb8b6871925052fe28d3",
+        "assertion": "Strategy Inc. (MicroStrategy Incorporated) Certificate of Designations for Variable Rate Series A Perpetual Stretch Preferred Stock (STRC, ISIN US5949728530), filed as Exhibit 3.1 to Form 8-K on July 29, 2025 (Sections 3 and 7) and Form 424B5 dated July 25, 2025, establishes STRC as perpetual preferred stock with no fixed or scheduled maturity date (Section 7 grants only optional Company redemption). Strive, Inc. Certificate of Designation for Variable Rate Series A Perpetual Preferred Stock (SATA), filed as Exhibit 4.1 to Form 8-A12B on November 10, 2025 (Sections 3, 7, and 8) and Form 424B5 dated November 7, 2025, likewise establishes SATA as perpetual preferred stock with no scheduled maturity date (Section 7 grants only optional Company redemption; Section 8 grants only conditional Fundamental Change repurchase). Hermetica's November 30, 2026 attestation (published December 3, 2026) itemizes Clear Street holdings as 8,900 STRC shares ($871,666.00) and 3,600 SATA shares ($324,936.00) net of a -$113,636.57 USD margin debit ($1,082,965.43 net). Therefore the complete Clear Street custodied STRC and SATA exposure has open-ended duration with no finite contractual maturity maximum. Optional issuer redemption and conditional fundamental-change repurchase are not finite maturity maxima; no liquidity bound is asserted.",
+        "contentDigest": "98f352287d3368b55bea02dc5d55e92c55617fa62e7474d34e8675efb95fc075",
         "provenance": {
           "kind": "reviewed-research",
-          "reviewedAt": "2026-11-23",
-          "reviewer": "Night run 2026-11-23 (RESV resv-3)",
+          "reviewedAt": "2026-12-06",
+          "reviewer": "PR-2B-RESV renewal 2026-12-06",
           "confidence": "high"
         },
-        "claimId": "Strategy Inc. Variable Rate Series A Perpetual Stretch Preferred Stock (STRC, ISIN US5949728530), 5,000 shares held at Clear Street",
+        "claimId": "Strategy Inc. STRC (8,900 shares) and Strive, Inc. SATA (3,600 shares) perpetual preferred stocks held at Clear Street, net of -$113,636.57 USD margin debit",
         "conclusion": "open-ended",
-        "governingInstrument": "MicroStrategy Incorporated Certificate of Designations of Variable Rate Series A Perpetual Stretch Preferred Stock (July 29, 2025, SEC Form 8-K Exhibit 3.1, Sections 3 and 7); Form 424B5 Prospectus Supplement (July 25, 2025)",
+        "governingInstrument": "MicroStrategy Incorporated Certificate of Designations of Variable Rate Series A Perpetual Stretch Preferred Stock (July 29, 2025, SEC Form 8-K Exhibit 3.1, Sections 3 and 7) and Strive, Inc. Certificate of Designation of Variable Rate Series A Perpetual Preferred Stock (November 10, 2025, SEC Form 8-A12B Exhibit 4.1, Sections 3, 7, and 8)",
         "allInScope": true
       }
     ],
