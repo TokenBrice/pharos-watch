@@ -3,6 +3,7 @@ import { setCache } from "../../lib/db-cache";
 import { buildPerCoinCacheControl, PER_COIN_CACHE_TTL_SECONDS, API_CACHE_PROFILES as CACHE_PROFILES } from "@shared/lib/api-cache-profiles";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
 import { DETAIL_WRITE_FAILURE_KEY_PREFIX } from "../../lib/detail-cache-generation";
+import { parseJsonObject } from "../../lib/json-parse";
 import { errorResponse, jsonResponse } from "../../lib/api-response";
 import { claimDetailCacheGeneration, publishDetailCacheGeneration } from "../../lib/detail-cache-generation";
 import { logWorkerEvent } from "../../lib/structured-log";
@@ -48,12 +49,8 @@ export function hasCurrentCommodityHistory(id: string, detail: Record<string, un
 
 export function admitCommodityDetailCache(id: string, cached: DetailCacheEntry): DetailCacheEntry {
   if (!cached || commodityHistoryVersion(id) === undefined) return cached;
-  try {
-    const detail = JSON.parse(cached.value) as Record<string, unknown> | null;
-    return detail && hasCurrentCommodityHistory(id, detail) ? cached : null;
-  } catch {
-    return null;
-  }
+  const detail = parseJsonObject(cached.value);
+  return detail && hasCurrentCommodityHistory(id, detail) ? cached : null;
 }
 
 type DetailCacheEntry = { value: string; updatedAt: number } | null;

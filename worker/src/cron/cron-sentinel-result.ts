@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { CRON_SCHEDULE_CADENCES } from "@shared/lib/cron-cadences";
 import { getCaches, setCacheIfNewer } from "../lib/db-cache";
@@ -6,6 +7,7 @@ import { stripSensitive } from "../lib/safe-error-message";
 import { sanitizeBoundedMetadata } from "../lib/sensitive-metadata";
 import { isRetriableD1OverloadError } from "../lib/d1-overload-retry";
 import type { CronResult } from "../lib/cron-logger";
+import { parseJsonObjectWithSchema } from "../lib/json-parse";
 import { CRON_SENTINEL_RULE_IDS, type CronSentinelRuleSource } from "./cron-sentinel-rules";
 
 /**
@@ -101,19 +103,22 @@ function parseMetadata(metadata: string | undefined): unknown {
   }
 }
 
+const StoredSourceResultSchema = z.object({
+  status: z.enum(["ok", "degraded", "error"]),
+  itemCount: z.number(),
+  attempt: z.object({
+    count: z.int().positive(),
+    attemptedAt: z.number(),
+    mode: z.custom<CronSentinelMode>((mode) => typeof mode === "string"
+      && Object.prototype.hasOwnProperty.call(SOURCES_BY_MODE, mode)),
+    // Only the retry-clock fields are load-bearing; the attempt status passes through unvalidated.
+    status: z.custom<NonNullable<StoredSourceResult["attempt"]>["status"]>(),
+  }).optional(),
+}).passthrough();
+
 function parseSourceResult(value: string): StoredSourceResult {
-  try {
-    const result = JSON.parse(value) as StoredSourceResult;
-    if (!result || !["ok", "degraded", "error"].includes(result.status ?? "") ||
-      typeof result.itemCount !== "number" || !Number.isFinite(result.itemCount)) throw new Error("Invalid source state");
-    if (result.attempt && (!Number.isSafeInteger(result.attempt.count) || result.attempt.count < 1
-      || !Number.isFinite(result.attempt.attemptedAt) || !Object.prototype.hasOwnProperty.call(SOURCES_BY_MODE, result.attempt.mode))) {
-      throw new Error("Invalid source attempt");
-    }
-    return result;
-  } catch {
-    return { status: "error", itemCount: 0, error: "Invalid persisted sentinel source state" };
-  }
+  return parseJsonObjectWithSchema(value, StoredSourceResultSchema)
+    ?? { status: "error", itemCount: 0, error: "Invalid persisted sentinel source state" };
 }
 
 function lastAttemptAt(result: StoredSourceResult, observedAt: number): number {
@@ -259,7 +264,7 @@ export async function runCronSentinelSources(
       ORDER BY started_at DESC LIMIT 1
     `).bind(`$.sources."${source}"`).first<{ source_result: string; started_at: number }>();
     if (!previous) continue;
-    const result = JSON.parse(previous.source_result) as CronResult & { observedAt?: number };
+    const result = StoredSourceResultSchema.parse(JSON.parse(previous.source_result) as unknown);
     const observedAt = typeof result.observedAt === "number" && Number.isFinite(result.observedAt)
       ? Math.min(result.observedAt, previous.started_at)
       : previous.started_at;

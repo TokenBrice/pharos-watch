@@ -15,6 +15,7 @@ import type { CronResult } from "../lib/cron-logger";
 import { buildInClause, chunkArray, D1_MAX_BOUND_PARAMETERS, keyPrefixRange, runChunkedInFilter } from "../lib/db";
 import { buildCacheStatuses } from "../lib/status/cache-freshness";
 import { getCache, setCache } from "../lib/db-cache";
+import { parseJsonObject } from "../lib/json-parse";
 import { escapeHtml, type TelegramCreds } from "../telegram/delivery/telegram";
 import {
   classifyFreshness,
@@ -230,13 +231,9 @@ export async function loadDetailWriteFailures(
   return unresolvedMarkers.map((row) => {
     let reason = "unknown";
     let bytes: number | null = null;
-    try {
-      const parsed = JSON.parse(row.value) as { reason?: unknown; bytes?: unknown };
-      if (typeof parsed.reason === "string") reason = parsed.reason;
-      if (typeof parsed.bytes === "number") bytes = parsed.bytes;
-    } catch {
-      // keep defaults
-    }
+    const parsed = parseJsonObject(row.value);
+    if (typeof parsed?.reason === "string") reason = parsed.reason;
+    if (typeof parsed?.bytes === "number") bytes = parsed.bytes;
     return {
       stablecoinId: row.key.slice(DETAIL_WRITE_FAILURE_KEY_PREFIX.length),
       reason,
@@ -494,16 +491,12 @@ function sectionOfKey(key: string): OperatorWatchSection {
 }
 
 function parseProducerFreshnessState(value: string | null | undefined): ProducerFreshnessState {
-  if (!value) return {};
-  try {
-    const parsed = JSON.parse(value) as Record<string, unknown>;
-    return Object.fromEntries(
-      Object.entries(parsed).filter((entry): entry is [string, "ok" | "stale"] =>
-        entry[1] === "ok" || entry[1] === "stale"),
-    );
-  } catch {
-    return {};
-  }
+  const parsed = parseJsonObject(value);
+  if (!parsed) return {};
+  return Object.fromEntries(
+    Object.entries(parsed).filter((entry): entry is [string, "ok" | "stale"] =>
+      entry[1] === "ok" || entry[1] === "stale"),
+  );
 }
 
 export interface CronStalenessWatchdogOptions {
