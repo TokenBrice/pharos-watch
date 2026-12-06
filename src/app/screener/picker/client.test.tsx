@@ -122,34 +122,42 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.unstubAllGlobals();
   cleanupFrontendTest();
 });
-
-// Tests
 
 const treasuryResult = "p=treasury&h=6mplus&d=zero&v=custody&step=result";
 const tradingResult = "p=trading&h=1to7d&d=tight&v=cex&u=24h&step=result";
 const savedSnapshot = "sid=00112233445566778899aabbccddeeff";
-const renderPicker = () => render(<SelectorClient />);
+const renderAt = (search = "") => {
+  setUrlSearch(search);
+  return render(<SelectorClient />);
+};
+type Rec = ReturnType<typeof mockSelectorOutput>["recommended"][number];
+type TreasuryRec = Extract<Rec, { profile: "treasury" }>;
+const treasuryRec = (overrides: Partial<TreasuryRec>): TreasuryRec => ({
+  ...baseRecommendation,
+  profile: "treasury",
+  recommendedSource: null,
+  perInputStaleness: null,
+  ...overrides,
+});
 
-function renderTrading(perInputStaleness: NonNullable<ReturnType<typeof mockSelectorOutput>["recommended"][number]["perInputStaleness"]>) {
+function renderTrading(perInputStaleness: NonNullable<Rec["perInputStaleness"]>) {
   runSelectorMock.mockImplementation((input: SelectorInput) => mockSelectorOutput({
     profile: "trading", input,
     recommended: [{ ...baseRecommendation, profile: "trading", recommendedSource: null, perInputStaleness }],
   }));
-  setUrlSearch(tradingResult);
-  return renderPicker();
+  return renderAt(tradingResult);
 }
 
 describe("SelectorClient — state machine", () => {
-
   it.each(["aborted", "superseded"] as const)("preserves %s share POST cancellation", async (kind) => {
     const error = new request.RequestFailure(kind, "/selector-snapshot/", "Cancelled share");
     const post = vi.spyOn(request, "requestJson").mockRejectedValue(error);
     const pane = vi.spyOn(resultPane, "ResultPane").mockReturnValue(<></>);
     try {
-      setUrlSearch(treasuryResult);
-      renderPicker();
+      renderAt(treasuryResult);
       await act(async () => { await expect(pane.mock.lastCall![0].onCopyShareLink()).rejects.toBe(error); });
     } finally {
       post.mockRestore();
@@ -164,8 +172,7 @@ describe("SelectorClient — state machine", () => {
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
     installSnapshotFetch({ sid: "a".repeat(32) });
     const search = "p=treasury&h=6mplus&d=zero&v=custody&u=any&step=result";
-    setUrlSearch(search);
-    renderPicker();
+    renderAt(search);
     let pending!: Promise<void>;
     try {
       await act(async () => { pending = pane.mock.lastCall![0].onCopyShareLink().catch(() => {}); });
@@ -202,8 +209,7 @@ describe("SelectorClient — state machine", () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
     try {
-      setUrlSearch("p=treasury&h=6mplus&d=zero&v=custody&u=any&step=result");
-      renderPicker();
+      renderAt("p=treasury&h=6mplus&d=zero&v=custody&u=any&step=result");
       fireEvent.click(await screen.findByRole("button", { name: /Copy share link/i }));
       act(() => pane.mock.lastCall![0].onRelax("depegTolerance"));
       await act(async () => { finish(); await response; });
@@ -216,54 +222,31 @@ describe("SelectorClient — state machine", () => {
   });
 
   it("rehydrates down when URL claims a step beyond what's answerable", () => {
-    setUrlSearch("p=treasury&step=5");
-    renderPicker();
-    // p=treasury only; USD peg is the default, so it lands on horizon post-rehydrate.
+    renderAt("p=treasury&step=5");
     expect(screen.getAllByText(/How long do you plan to hold this position/i).length).toBeGreaterThan(0);
   });
 
   it("records a selected peg in the URL before moving to horizon", async () => {
-    renderPicker();
-
+    renderAt();
     fireEvent.click(screen.getByLabelText(/Hold under Treasury constraints/i));
     fireEvent.click(screen.getByRole("button", { name: /Next/i }));
     expect((await screen.findAllByText(/Which peg currency should it target/i)).length).toBeGreaterThan(0);
 
     fireEvent.click(screen.getByLabelText(/EUR/i));
     fireEvent.click(screen.getByRole("button", { name: /Next/i }));
-
     expect(window.location.search).toContain("peg=EUR");
     expect(screen.getAllByText(/How long do you plan to hold this position/i).length).toBeGreaterThan(0);
   });
 
   it.each(["unsafe token", "all", "freeze"])("uses canonical ids regardless of the %s display symbol", async (symbol) => {
-    runSelectorMock.mockImplementation((input: SelectorInput) =>
-      mockSelectorOutput({
-        input,
-        recommended: [
-          {
-            ...baseRecommendation,
-            id: "all depeg-step 100 usd-top25",
-            symbol: "$USDC",
-            profile: "treasury",
-            recommendedSource: null,
-            perInputStaleness: null,
-          },
-          {
-            ...baseRecommendation,
-            id: "safe-fallback",
-            symbol,
-            name: "Safe Fallback",
-            rank: 2,
-            profile: "treasury",
-            recommendedSource: null,
-            perInputStaleness: null,
-          },
-        ],
-      }),
-    );
-    setUrlSearch(treasuryResult);
-    renderPicker();
+    runSelectorMock.mockImplementation((input: SelectorInput) => mockSelectorOutput({
+      input,
+      recommended: [
+        treasuryRec({ id: "all depeg-step 100 usd-top25", symbol: "$USDC" }),
+        treasuryRec({ id: "safe-fallback", symbol, name: "Safe Fallback", rank: 2 }),
+      ],
+    }));
+    renderAt(treasuryResult);
     expect(await screen.findByText("/subscribe dews, depeg, safety safe-fallback")).toBeTruthy();
     expect(screen.queryByText(/all depeg-step 100 usd-top25/)).toBeNull();
   });
@@ -272,16 +255,11 @@ describe("SelectorClient — state machine", () => {
     const ids = ["dusd-alto", "dusd-standx"];
     runSelectorMock.mockImplementation((input: SelectorInput) => mockSelectorOutput({
       input,
-      recommended: ids.map((id, index) => ({
-        ...baseRecommendation, id, symbol: "DUSD", name: id, rank: index === 0 ? 1 : 2,
-        profile: "treasury", recommendedSource: null, perInputStaleness: null,
-      })),
+      recommended: ids.map((id, i) => treasuryRec({ id, symbol: "DUSD", name: id, rank: i === 0 ? 1 : 2 })),
     }));
-    setUrlSearch(treasuryResult);
-    renderPicker();
+    renderAt(treasuryResult);
     const command = await screen.findByText("/subscribe dews, depeg, safety dusd-alto, dusd-standx");
-    const targets = command.textContent!.replace("/subscribe dews, depeg, safety ", "").split(", ");
-    expect(targets).toEqual(ids);
+    expect(command.textContent!.replace("/subscribe dews, depeg, safety ", "").split(", ")).toEqual(ids);
     const clipboard = { writeText: vi.fn().mockResolvedValue(undefined) };
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: clipboard });
     fireEvent.click(command.parentElement!.querySelector("button")!);
@@ -290,25 +268,14 @@ describe("SelectorClient — state machine", () => {
 
   it("shows near misses even when a shortlist is present", async () => {
     const mod = await import("@shared/lib/selector");
-    (mod.runSelector as ReturnType<typeof vi.fn>).mockImplementation((input: SelectorInput) =>
-      mockSelectorOutput({
-        input,
-        closestSurvivors: [
-          {
-            id: "near",
-            symbol: "NEAR",
-            failingDimension: "liquidity-floor",
-            liveReading: "Liquidity 42",
-            reason: "liquidity-floor",
-            hypotheticalScore: 74.5,
-          },
-        ],
-      }),
-    );
-
-    setUrlSearch(treasuryResult);
-    renderPicker();
-
+    (mod.runSelector as ReturnType<typeof vi.fn>).mockImplementation((input: SelectorInput) => mockSelectorOutput({
+      input,
+      closestSurvivors: [{
+        id: "near", symbol: "NEAR", failingDimension: "liquidity-floor",
+        liveReading: "Liquidity 42", reason: "liquidity-floor", hypotheticalScore: 74.5,
+      }],
+    }));
+    renderAt(treasuryResult);
     expect(await screen.findByText(/Near misses \/ why not shown/i)).toBeTruthy();
     expect(screen.getByText(/NEAR/)).toBeTruthy();
     expect(screen.getByText(/missed on liquidity/i)).toBeTruthy();
@@ -316,9 +283,7 @@ describe("SelectorClient — state machine", () => {
   });
 
   it("does not advance desktop depeg, venue, or exit choices until Next", async () => {
-    setUrlSearch("p=treasury&h=1to6m&d=tight&v=custody&u=24h&step=4");
-    renderPicker();
-
+    renderAt("p=treasury&h=1to6m&d=tight&v=custody&u=24h&step=4");
     fireEvent.click(await screen.findByLabelText(/Moderate/i));
     expect(window.location.search).toContain("step=4");
     expect(screen.getAllByText(/How tight does the peg need to hold/i).length).toBeGreaterThan(0);
@@ -342,19 +307,8 @@ describe("SelectorClient — state machine", () => {
   });
 
   it("keeps mobile answer handlers local until the sticky CTA commits results", async () => {
-    (window.matchMedia as ReturnType<typeof vi.fn>).mockImplementation((query: string) => ({
-      matches: true,
-      media: query,
-      onchange: null,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-      addListener: vi.fn(),
-      removeListener: vi.fn(),
-      dispatchEvent: vi.fn(),
-    }));
-
-    setUrlSearch("p=trading&step=2");
-    renderPicker();
+    installMatchMediaMock(true);
+    renderAt("p=trading&step=2");
 
     fireEvent.click(await screen.findByLabelText(/1 – 7 days/i));
     fireEvent.click(screen.getByLabelText(/Within 1%/i));
@@ -368,56 +322,33 @@ describe("SelectorClient — state machine", () => {
     expect(await screen.findByText(/in scope USD stablecoins/i)).toBeTruthy();
   });
 
-  it("keeps Trading share links enabled at the ADR-42 stale band", async () => {
-    renderTrading({ pegSummary: 10_800, dexTvl: 43_200, dews: 21_600 });
-
-    const copy = await screen.findByRole("button", { name: /Copy share link/i });
-    expect(copy.hasAttribute("disabled")).toBe(false);
-  });
-
   it.each([
-    ["pegSummary", 10_801],
-    ["dexTvl", 43_201],
-    ["dews", 21_601],
-  ])("blocks Trading share links when %s crosses the ADR-42 stale band", async (key, ageSeconds) => {
-    // The other two required clocks stay under their own bands.
-    renderTrading({ pegSummary: 10_799, dexTvl: 43_199, dews: 21_599, [key]: ageSeconds });
-
+    ["enabled at the ADR-42 stale band", { pegSummary: 10_800, dexTvl: 43_200, dews: 21_600 }, false, false],
+    ["blocked when pegSummary crosses band", { pegSummary: 10_801, dexTvl: 43_199, dews: 21_599 }, true, true],
+    ["blocked when dexTvl crosses band", { pegSummary: 10_799, dexTvl: 43_201, dews: 21_599 }, true, true],
+    ["blocked when dews crosses band", { pegSummary: 10_799, dexTvl: 43_199, dews: 21_601 }, true, true],
+    ["blocked when freshness timestamps are missing", {}, true, false],
+  ] as const)("Trading share link is %s", async (_label, staleness, disabled, expectBanner) => {
+    renderTrading(staleness);
     const copy = await screen.findByRole("button", { name: /Copy share link/i });
-    expect(copy.hasAttribute("disabled")).toBe(true);
-    expect(screen.getByText(/share-link freshness limit/i)).toBeTruthy();
-  });
-
-  it("blocks Trading share links when required freshness timestamps are missing", async () => {
-    renderTrading({});
-
-    const copy = await screen.findByRole("button", { name: /Copy share link/i });
-    expect(copy.hasAttribute("disabled")).toBe(true);
+    expect(copy.hasAttribute("disabled")).toBe(disabled);
+    if (expectBanner) expect(screen.getByText(/share-link freshness limit/i)).toBeTruthy();
   });
 
   it("jumps directly to an answer step from result edit chips and clears snapshot state", async () => {
     installSnapshotFetch(mockSelectorOutput());
+    renderAt(`${treasuryResult}&${savedSnapshot}`);
 
-    setUrlSearch(`${treasuryResult}&${savedSnapshot}`);
-    renderPicker();
-
-    const pegEdit = await screen.findByRole("button", { name: /Edit peg:/i });
-    fireEvent.click(pegEdit);
-
+    fireEvent.click(await screen.findByRole("button", { name: /Edit peg:/i }));
     expect(window.location.search).not.toContain("sid=");
     expect(screen.getAllByText(/Which peg currency should it target/i).length).toBeGreaterThan(0);
-
-    vi.unstubAllGlobals();
   });
 
   it.each([false, true])("restores live answers and reevaluates current data with legacy output=%s", async (legacyOutput) => {
-    setUrlSearch(treasuryResult);
-    renderPicker();
+    renderAt(treasuryResult);
     expect(await screen.findByText("USDC")).toBeTruthy();
 
-    await act(async () => {
-      await Promise.resolve();
-    });
+    await act(async () => { await Promise.resolve(); });
     const storageKey = "pharos.selector.sessionResult.v1";
     const stored = JSON.parse(window.sessionStorage.getItem(storageKey)!);
     expect(stored).toEqual({
@@ -427,8 +358,7 @@ describe("SelectorClient — state machine", () => {
     if (legacyOutput) window.sessionStorage.setItem(storageKey, JSON.stringify({ ...stored, output: mockSelectorOutput() }));
     cleanup();
     runSelectorMock.mockClear();
-    setUrlSearch("");
-    renderPicker();
+    renderAt();
 
     const restore = await screen.findByRole("button", { name: /Restore previous result/i });
     expect(runSelectorMock).not.toHaveBeenCalled();
@@ -440,20 +370,12 @@ describe("SelectorClient — state machine", () => {
   });
 });
 
-
 describe("selector-state input adapter", () => {
   it("persists exact venue preferences into SelectorInput", () => {
-    expect(
-      toSelectorInput({
-        ...SELECTOR_STATE_DEFAULTS,
-        profile: "yield",
-        pegCurrency: "USD",
-        horizon: "1to4w",
-        depegTolerance: "tight",
-        venue: ["dex"],
-        exitSpeed: "24h",
-      })?.venuePreferences,
-    ).toEqual(["dex"]);
+    expect(toSelectorInput({
+      ...SELECTOR_STATE_DEFAULTS, profile: "yield", pegCurrency: "USD",
+      horizon: "1to4w", depegTolerance: "tight", venue: ["dex"], exitSpeed: "24h",
+    })?.venuePreferences).toEqual(["dex"]);
   });
 
   it.each([
@@ -461,13 +383,8 @@ describe("selector-state input adapter", () => {
     ["maps Treasury regulated custody rail preference to regulated custody intent", "custody", "regulated-only", "any"],
   ] as const)("%s", (_name, venue, custody, decentralization) => {
     const input = toSelectorInput({
-      ...SELECTOR_STATE_DEFAULTS,
-      profile: "treasury",
-      pegCurrency: "USD",
-      horizon: "1to6m",
-      depegTolerance: "tight",
-      venue: [venue],
-      exitSpeed: "any",
+      ...SELECTOR_STATE_DEFAULTS, profile: "treasury", pegCurrency: "USD",
+      horizon: "1to6m", depegTolerance: "tight", venue: [venue], exitSpeed: "any",
     });
     expect(input?.custodyOk).toBe(custody);
     expect(input?.decentralization).toBe(decentralization);
@@ -477,9 +394,7 @@ describe("selector-state input adapter", () => {
 describe("SelectorClient — snapshot recall", () => {
   it("renders sid-only share links from the frozen snapshot output", async () => {
     const fetchMock = installSnapshotFetch(mockSelectorOutput());
-
-    setUrlSearch(savedSnapshot);
-    renderPicker();
+    renderAt(savedSnapshot);
 
     expect((await screen.findAllByText(/Shortlist/i)).length).toBeGreaterThan(0);
     expect(screen.getByText("USDC")).toBeTruthy();
@@ -488,121 +403,70 @@ describe("SelectorClient — snapshot recall", () => {
       "/selector-snapshot/00112233445566778899aabbccddeeff",
       expect.objectContaining({ method: "GET" }),
     );
-
-    vi.unstubAllGlobals();
   });
 
   it("renders server-recomputed replay output as Pharos-verified", async () => {
     installSnapshotFetch(createVerifiedSelectorSnapshot(mockSelectorOutput()));
-
-    setUrlSearch(savedSnapshot);
-    renderPicker();
+    renderAt(savedSnapshot);
 
     expect(await screen.findByText("Pharos-verified snapshot")).toBeTruthy();
     expect(screen.getByText(/recomputed this snapshot from canonical source data/i)).toBeTruthy();
     expect(screen.queryByText("Unverified client snapshot")).toBeNull();
-
-    vi.unstubAllGlobals();
   });
 
   it("shows a snapshot-miss banner when a missing snapshot is recomputed from current data", async () => {
     installSnapshotFetch({}, 404);
-
-    setUrlSearch("p=treasury&h=6mplus&d=zero&v=custody&step=result&sid=ffffffffffffffffffffffffffffffff");
-    renderPicker();
-
-    await act(async () => {
-      // Allow the async snapshot fetch to settle.
-      await Promise.resolve();
-      await Promise.resolve();
-    });
+    renderAt("p=treasury&h=6mplus&d=zero&v=custody&step=result&sid=ffffffffffffffffffffffffffffffff");
+    await act(async () => { await Promise.resolve(); await Promise.resolve(); });
 
     expect(await screen.findByText(/Original snapshot no longer cached/i)).toBeTruthy();
     expect(screen.getByText("USDC")).toBeTruthy();
-
-    vi.unstubAllGlobals();
   });
 
   it.each(["timestamp", "recommended"])("rejects a corrupt required snapshot field: %s", async (field) => {
     installSnapshotFetch({ ...mockSelectorOutput(), [field]: "invalid" });
-    setUrlSearch(savedSnapshot);
-    renderPicker();
-
+    renderAt(savedSnapshot);
     expect(await screen.findByText(/snapshot data is corrupt/i)).toBeTruthy();
-
-    vi.unstubAllGlobals();
   });
 
   it("does not fetch malformed snapshot ids and shows the invalid-link error", async () => {
     const fetchMock = mockFetch([], { requireMatch: true });
-
-    setUrlSearch("sid=not-a-valid-sid");
-    renderPicker();
-
-    await act(async () => {
-      await Promise.resolve();
-    });
+    renderAt("sid=not-a-valid-sid");
+    await act(async () => { await Promise.resolve(); });
 
     expect(fetchMock).not.toHaveBeenCalled();
     expect(await screen.findByText(/snapshot id is invalid/i)).toBeTruthy();
-
-    vi.unstubAllGlobals();
   });
 
   it("keeps a frozen snapshot visible and compares it to current data", async () => {
     installSnapshotFetch(mockSelectorOutput());
+    renderAt(savedSnapshot);
 
-    setUrlSearch(savedSnapshot);
-    renderPicker();
-
-    const compare = await screen.findByRole("button", { name: /Compare to today/i });
-    fireEvent.click(compare);
-
+    fireEvent.click(await screen.findByRole("button", { name: /Compare to today/i }));
     expect(screen.getByText(/Showing snapshot/i)).toBeTruthy();
     expect(screen.getByText(/Current shortlist comparison/i)).toBeTruthy();
-
-    vi.unstubAllGlobals();
   });
 
   it("clears the snapshot id when adjusting a frozen result", async () => {
     installSnapshotFetch(mockSelectorOutput());
+    renderAt(savedSnapshot);
 
-    setUrlSearch(savedSnapshot);
-    renderPicker();
-
-    const adjust = await screen.findByText(/Adjust answers/i);
-    fireEvent.click(adjust);
-
+    fireEvent.click(await screen.findByText(/Adjust answers/i));
     expect(window.location.search).not.toContain("sid=");
     expect(screen.getAllByText(/What are you using this stablecoin for/i).length).toBeGreaterThan(0);
-
-    vi.unstubAllGlobals();
   });
 
   it("keeps progress trail steps disabled on error snapshots and derives profile/steps from loaded ?sid= output", async () => {
-    // Error snapshot: renderResult is true and output is null — steps must not be clickable.
-    setUrlSearch("sid=not-a-valid-sid");
-    const { unmount } = renderPicker();
+    const { unmount } = renderAt("sid=not-a-valid-sid");
     expect(await screen.findByText(/snapshot id is invalid/i)).toBeTruthy();
-    const errorTrail = screen.getByRole("navigation", { name: "Picker progress" });
-    expect(errorTrail.querySelectorAll("button")).toHaveLength(0);
+    expect(screen.getByRole("navigation", { name: "Picker progress" }).querySelectorAll("button")).toHaveLength(0);
     unmount();
 
-    // Loaded sid-only Treasury 5-step snapshot: trail uses output.profile ("Rails") and 5 steps,
-    // and clicking a completed step hydrates state from output.input instead of blanking the page.
-    installSnapshotFetch(
-      mockSelectorOutput({
-        profile: "treasury",
-        input: {
-          ...mockSelectorOutput().input,
-          profile: "treasury",
-          horizon: "6mplus",
-          depegTolerance: "zero",
-        },
-      }),
-    );
-    setUrlSearch(savedSnapshot);
-    renderPicker();
+    installSnapshotFetch(mockSelectorOutput({
+      profile: "treasury",
+      input: { ...mockSelectorOutput().input, profile: "treasury", horizon: "6mplus", depegTolerance: "zero" },
+    }));
+    renderAt(savedSnapshot);
 
     expect(await screen.findByText("USDC")).toBeTruthy();
     const trail = screen.getByRole("navigation", { name: "Picker progress" });
@@ -614,55 +478,34 @@ describe("SelectorClient — snapshot recall", () => {
     expect(window.location.search).not.toContain("sid=");
     expect(window.location.search).toContain("p=treasury");
     expect((await screen.findAllByText(/Which peg currency should it target/i)).length).toBeGreaterThan(0);
-
-    vi.unstubAllGlobals();
   });
 });
 
 describe("SelectorClient — adjust flow", () => {
   it("Adjust answers returns to Q1 with answers preserved in URL", async () => {
-    setUrlSearch(treasuryResult);
-    renderPicker();
-
-    const adjust = await screen.findByText(/Adjust answers/i);
-    fireEvent.click(adjust);
+    renderAt(treasuryResult);
+    fireEvent.click(await screen.findByText(/Adjust answers/i));
     expect(screen.getAllByText(/What are you using this stablecoin for/i).length).toBeGreaterThan(0);
-    // Existing answers preserved in URL params.
     expect(window.location.search).toContain("p=treasury");
   });
 });
 
 describe("SelectorClient — Q4 multi-select", () => {
-  // Regression: ticking a Yield venue checkbox previously auto-advanced,
-  // making multi-select impossible. The reducer split (`set-venue` vs
-  // `answer-venue`) keeps the user on venue step until they press Next.
   it("does not advance to exit when ticking a Yield venue checkbox", async () => {
-    setUrlSearch("p=yield&h=1to4w&d=tight&step=5");
-    renderPicker();
-
-    // Venue prompt visible (text appears both in the legend and the aria-live
-    // announcement region; either presence proves the step rendered).
+    renderAt("p=yield&h=1to4w&d=tight&step=5");
     expect((await screen.findAllByText(/Where will you put it to work/i)).length).toBeGreaterThan(0);
 
-    // Tick a checkbox; the URL stays on step 5 and the exit prompt does NOT appear.
-    const checkbox = screen.getByLabelText(/Lending and structured opportunities/i);
-    fireEvent.click(checkbox);
-
+    fireEvent.click(screen.getByLabelText(/Lending and structured opportunities/i));
     expect(screen.queryByText(/how fast do you need to be out/i)).toBeNull();
     expect(window.location.search).toContain("step=5");
   });
 
   it("renders a compact progress trail reflecting 5-step vs 6-step flow and jumps back on completed steps", async () => {
-    setUrlSearch("p=treasury&h=6mplus&d=zero&step=5");
-    renderPicker();
-
+    renderAt("p=treasury&h=6mplus&d=zero&step=5");
     const progress = screen.getByRole("navigation", { name: "Picker progress" });
-    const items = progress.querySelectorAll("li");
-    // Treasury + 6m+ + zero tolerance skips Exit, producing a 5-step trail.
-    expect(items).toHaveLength(5);
+    expect(progress.querySelectorAll("li")).toHaveLength(5);
     expect(progress.querySelector('[aria-current="step"]')?.textContent).toContain("Rails");
 
-    // Clicking a completed step jumps back cleanly.
     fireEvent.click(screen.getByRole("button", { name: /Step 2: Peg \(completed\)/i }));
     expect((await screen.findAllByText(/Which peg currency should it target/i)).length).toBeGreaterThan(0);
   });

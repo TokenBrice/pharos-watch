@@ -106,6 +106,8 @@ vi.mock("@/components/yield/coin-index", () => ({
   YieldCoinIndex: () => <div data-testid="yield-coin-index" />,
 }));
 
+const NOW = 1_776_000_000;
+
 const rows = [
   makeYieldRanking({
     id: "usdc-circle",
@@ -125,33 +127,61 @@ const rows = [
   }),
 ];
 
-function makeResponse(): YieldRankingsSummaryResponse {
+type SummaryInput = Parameters<typeof projectYieldRankingsSummary>[0];
+
+function makeResponse(
+  rankings = rows,
+  overrides: Partial<Omit<SummaryInput, "rankings">> = {},
+): YieldRankingsSummaryResponse {
   return projectYieldRankingsSummary({
-    rankings: rows,
+    rankings,
     riskFreeRate: 4.25,
     scalingFactor: 1,
     medianApy: 5,
-    updatedAt: 1_776_000_000,
+    updatedAt: NOW,
     warnings: [],
+    ...overrides,
   });
+}
+
+function mockRankings(
+  rankings = rows,
+  dataOverrides: Partial<Omit<SummaryInput, "rankings">> = {},
+  hookOverrides: Record<string, unknown> = {},
+) {
+  const result = {
+    data: makeResponse(rankings, dataOverrides),
+    meta: null,
+    isLoading: false,
+    error: null,
+    dataUpdatedAt: NOW,
+    refetch: vi.fn(),
+    ...hookOverrides,
+  };
+  useYieldRankingsSummaryMock.mockReturnValue(result);
+  return result;
+}
+
+function latestProps<T>(mock: ReturnType<typeof vi.fn>): T {
+  return mock.mock.calls.at(-1)?.[0] as T;
+}
+
+function applyParamUpdate(): URLSearchParams {
+  const update = replaceParamsMock.mock.calls[0]?.[0] as (params: URLSearchParams) => void;
+  const params = new URLSearchParams(searchParamsMock);
+  update(params);
+  return params;
 }
 
 describe("YieldClient", () => {
   beforeEach(() => {
     [...searchParamsMock.keys()].forEach((key) => searchParamsMock.delete(key));
-    useYieldRankingsSummaryMock.mockReturnValue({
-      data: makeResponse(),
-      meta: null,
-      isLoading: false,
-      error: null,
-      dataUpdatedAt: 1_776_000_000,
-      refetch: vi.fn(),
-    });
+    mockRankings();
     useYieldAdapterManifestMock.mockReturnValue({
-      data: { methodologyVersion: "v1", updatedAt: 1_776_000_000, entries: [] },
+      data: { methodologyVersion: "v1", updatedAt: NOW, entries: [] },
       isLoading: false,
       error: null,
-      dataUpdatedAt: 1_776_000_000,
+      dataUpdatedAt: NOW,
       refetch: vi.fn(),
     });
   });
@@ -166,10 +196,10 @@ describe("YieldClient", () => {
   it("passes over a paused coin's best-paid row", () => {
     coinStatesByIdMock.current = new Map([["usdc-circle", [{ kind: "paused", notice: { type: "warning", title: "Deposits disabled", kind: "paused" } }]]]);
     searchParamsMock.set("risk", "any");
-    useYieldRankingsSummaryMock.mockReturnValue({ ...useYieldRankingsSummaryMock(), data: projectYieldRankingsSummary({
-      rankings: [makeYieldRanking({ id: "usdc-circle", symbol: "USDC", apy30d: 9, pharosYieldScore: 91 }), makeYieldRanking({ id: "usdt-tether", symbol: "USDT", apy30d: 5, pharosYieldScore: 78 })],
-      riskFreeRate: 4.25, scalingFactor: 1, medianApy: 5, updatedAt: 1_776_000_000, warnings: [],
-    }) });
+    mockRankings([
+      makeYieldRanking({ id: "usdc-circle", symbol: "USDC", apy30d: 9, pharosYieldScore: 91 }),
+      makeYieldRanking({ id: "usdt-tether", symbol: "USDT", apy30d: 5, pharosYieldScore: 78 }),
+    ]);
     render(<YieldClient />);
     const hero = screen.getByRole("group", { name: "Yield landscape overview" });
     within(hero).getByText((_, node) => node?.textContent === "Best-paid risk in view · USDT");
@@ -181,23 +211,30 @@ describe("YieldClient", () => {
 
   it("withdraws a delivery-only score during a refresh and keeps it withheld on failure", () => {
     vi.useFakeTimers();
-    const now = 1_776_000_000;
     const budget = 6 * 3600;
-    vi.setSystemTime(now * 1000);
+    vi.setSystemTime(NOW * 1000);
     searchParamsMock.set("risk", "any");
-    const ready = { ...useYieldRankingsSummaryMock(), dataUpdatedAt: now * 1000, isFetching: true,
-      data: projectYieldRankingsSummary({ ...makeResponse(), rankings: [
-        { ...rows[0], dataSource: "defillama", pharosYieldScore: 91, warningSignals: ["data-freshness-unknown"],
-          provenance: makeYieldProvenance({ sourceObservedAt: null, sourceAgeSeconds: null, sourceFreshness: "unknown", sourceMaxAgeSeconds: budget }) },
+    const ready = mockRankings(
+      [
+        {
+          ...rows[0],
+          dataSource: "defillama",
+          pharosYieldScore: 91,
+          warningSignals: ["data-freshness-unknown"],
+          provenance: makeYieldProvenance({ sourceObservedAt: null, sourceAgeSeconds: null, sourceFreshness: "unknown", sourceMaxAgeSeconds: budget }),
+        },
         rows[1],
-      ], provenance: {
-        selectionMethod: "confidence-weighted",
-        benchmark: { rate: 4.25, recordDate: null, fetchedAt: now, ageSeconds: 0, source: "test", isFallback: false, fallbackMode: null },
-        dlPools: { mode: "dex-cache", updatedAt: now - budget + 2, ageSeconds: budget - 2, poolCount: 1, fallbackMode: null },
-        safetySnapshot: { kind: "ok", coverageRatio: 1, coveredCount: 2, trackedCount: 2, reason: null },
-      } }),
-    };
-    useYieldRankingsSummaryMock.mockReturnValue(ready);
+      ],
+      {
+        provenance: {
+          selectionMethod: "confidence-weighted",
+          benchmark: { rate: 4.25, recordDate: null, fetchedAt: NOW, ageSeconds: 0, source: "test", isFallback: false, fallbackMode: null },
+          dlPools: { mode: "dex-cache", updatedAt: NOW - budget + 2, ageSeconds: budget - 2, poolCount: 1, fallbackMode: null },
+          safetySnapshot: { kind: "ok", coverageRatio: 1, coveredCount: 2, trackedCount: 2, reason: null },
+        },
+      },
+      { dataUpdatedAt: NOW * 1000, isFetching: true },
+    );
     const { rerender } = render(<YieldClient />);
     const hero = within(screen.getByRole("group", { name: "Yield landscape overview" }));
     const bestPaid = (symbol: string) => hero.getByText((_, node) => node?.textContent === `Best-paid risk in view · ${symbol}`);
@@ -208,8 +245,8 @@ describe("YieldClient", () => {
     useYieldRankingsSummaryMock.mockReturnValue({ ...ready, isFetching: false, error: new Error("Refresh failed") });
     rerender(<YieldClient />);
     expect(bestPaid("USDT")).toBeTruthy();
-    const comparison = leaderboardPropsMock.mock.lastCall?.[0].comparisonRows;
-    expect(comparison.find((row: { id: string }) => row.id === "usdc-circle")).toMatchObject({
+    const comparison = latestProps<{ comparisonRows: Array<{ id: string }> }>(leaderboardPropsMock).comparisonRows;
+    expect(comparison.find((row) => row.id === "usdc-circle")).toMatchObject({
       pharosYieldScore: null, pysNullReason: "source-stale", currentApy: rows[0].currentApy,
     });
     expect(ready.refetch).not.toHaveBeenCalled();
@@ -219,22 +256,7 @@ describe("YieldClient", () => {
     { provenance: "opportunity-safety" as const, label: "B\u2020", explained: true },
     { provenance: "live-report-card" as const, label: "· B ·", explained: false },
   ])("marks hero opportunity safety provenance without replacing the underlying score ($provenance)", ({ provenance, label, explained }) => {
-    const ready = useYieldRankingsSummaryMock();
-    useYieldRankingsSummaryMock.mockReturnValue({
-      ...ready,
-      data: projectYieldRankingsSummary({
-        rankings: [makeYieldRanking({
-          safetyScore: 72,
-          safetyGrade: "B",
-          provenance: makeYieldProvenance({ safetyProvenance: provenance }),
-        })],
-        riskFreeRate: 4.25,
-        scalingFactor: 1,
-        medianApy: 5,
-        updatedAt: 1_776_000_000,
-        warnings: [],
-      }),
-    });
+    mockRankings([makeYieldRanking({ safetyScore: 72, safetyGrade: "B", provenance: makeYieldProvenance({ safetyProvenance: provenance }) })]);
     render(<YieldClient />);
     const hero = screen.getByRole("group", { name: "Yield landscape overview" });
     expect(within(hero).getAllByText((text) => text.includes(label)).length).toBeGreaterThan(0);
@@ -242,47 +264,29 @@ describe("YieldClient", () => {
   });
 
   it("co-headlines PYS alongside APY and local currency spread pill for a non-USD leader like ZCHF", () => {
-    const zchf = makeYieldRanking({
-      id: "zchf-frankencoin",
-      symbol: "ZCHF",
-      name: "Frankencoin",
-      apy30d: 3.5,
-      currentApy: 3.5,
-      pharosYieldScore: 83,
-      safetyScore: 82,
-      safetyGrade: "A",
-      benchmarkKey: "CHF",
-      benchmarkLabel: "CHF 3M compounded SARON",
-      benchmarkRate: -0.05,
-      provenance: makeYieldProvenance({ safetyProvenance: "opportunity-safety" }),
-    });
-    const usdRow = makeYieldRanking({
-      id: "usdc-circle",
-      symbol: "USDC",
-      name: "USD Coin",
-      apy30d: 4.86,
-      pharosYieldScore: 71,
-      safetyScore: 86,
-      safetyGrade: "A",
-      benchmarkKey: "USD",
-      benchmarkLabel: "USD 3M T-Bill",
-      benchmarkRate: 4.39,
-    });
-    useYieldRankingsSummaryMock.mockReturnValue({
-      ...useYieldRankingsSummaryMock(),
-      data: projectYieldRankingsSummary({
-        rankings: [zchf, usdRow],
+    mockRankings(
+      [
+        makeYieldRanking({
+          id: "zchf-frankencoin", symbol: "ZCHF", name: "Frankencoin",
+          apy30d: 3.5, currentApy: 3.5, pharosYieldScore: 83, safetyScore: 82, safetyGrade: "A",
+          benchmarkKey: "CHF", benchmarkLabel: "CHF 3M compounded SARON", benchmarkRate: -0.05,
+          provenance: makeYieldProvenance({ safetyProvenance: "opportunity-safety" }),
+        }),
+        makeYieldRanking({
+          id: "usdc-circle", symbol: "USDC", name: "USD Coin",
+          apy30d: 4.86, pharosYieldScore: 71, safetyScore: 86, safetyGrade: "A",
+          benchmarkKey: "USD", benchmarkLabel: "USD 3M T-Bill", benchmarkRate: 4.39,
+        }),
+      ],
+      {
         riskFreeRate: 4.39,
-        scalingFactor: 1,
         medianApy: 4.1,
-        updatedAt: 1_776_000_000,
-        warnings: [],
         benchmarks: {
-          USD: { key: "USD", label: "USD 3M T-Bill", currency: "USD", rate: 4.39, recordDate: "2026-11-20", fetchedAt: 1_776_000_000, ageSeconds: 0, source: "fred", isFallback: false, fallbackMode: null },
-          CHF: { key: "CHF", label: "CHF 3M compounded SARON", currency: "CHF", rate: -0.05, recordDate: "2026-11-20", fetchedAt: 1_776_000_000, ageSeconds: 0, source: "snb", isFallback: false, fallbackMode: null },
+          USD: { key: "USD", label: "USD 3M T-Bill", currency: "USD", rate: 4.39, recordDate: "2026-11-20", fetchedAt: NOW, ageSeconds: 0, source: "fred", isFallback: false, fallbackMode: null },
+          CHF: { key: "CHF", label: "CHF 3M compounded SARON", currency: "CHF", rate: -0.05, recordDate: "2026-11-20", fetchedAt: NOW, ageSeconds: 0, source: "snb", isFallback: false, fallbackMode: null },
         },
-      }),
-    });
+      },
+    );
 
     render(<YieldClient />);
     const hero = screen.getByRole("group", { name: "Yield landscape overview" });
@@ -299,19 +303,14 @@ describe("YieldClient", () => {
 
   it("wires scatter click-to-row to highlight the selected leaderboard row", () => {
     render(<YieldClient />);
-    const scatterProps = scatterPropsMock.mock.calls.at(-1)?.[0] as {
-      onSelectRow?: (id: string) => void;
-    };
+    const scatterProps = latestProps<{ onSelectRow?: (id: string) => void }>(scatterPropsMock);
     expect(typeof scatterProps.onSelectRow).toBe("function");
 
     act(() => {
       scatterProps.onSelectRow?.("usdt-tether");
     });
 
-    const leaderboardProps = leaderboardPropsMock.mock.calls.at(-1)?.[0] as {
-      highlightedRowId?: string | null;
-    };
-    expect(leaderboardProps.highlightedRowId).toBe("usdt-tether");
+    expect(latestProps<{ highlightedRowId?: string | null }>(leaderboardPropsMock).highlightedRowId).toBe("usdt-tether");
   });
 
   it("preserves a valid incoming yield-type filter while ranking options load", () => {
@@ -342,38 +341,25 @@ describe("YieldClient", () => {
 
   it("resolves comparison rows independently of the current filters", () => {
     searchParamsMock.set("q", "zzzz-no-match");
-
     render(<YieldClient />);
 
-    const props = leaderboardPropsMock.mock.calls.at(-1)?.[0] as {
-      rows: unknown[];
-      comparisonRows: Array<{ id: string }>;
-    };
+    const props = latestProps<{ rows: unknown[]; comparisonRows: Array<{ id: string }> }>(leaderboardPropsMock);
     expect(props.rows).toHaveLength(0);
     expect(props.comparisonRows.map((row) => row.id)).toEqual(["usdc-circle", "usdt-tether"]);
   });
 
   it("hands the leaderboard the benchmark registry and methodology version the payload carries", () => {
     const response = makeResponse();
-    useYieldRankingsSummaryMock.mockReturnValue({
+    mockRankings(rows, {}, {
       data: {
         ...response,
-        benchmarks: { USD: { key: "USD", rate: 4.25, source: "test", fetchedAt: 1_776_000_000, isFallback: false, fallbackMode: null } },
+        benchmarks: { USD: { key: "USD", rate: 4.25, source: "test", fetchedAt: NOW, isFallback: false, fallbackMode: null } },
         methodology: { ...response.methodology, version: "8.43" },
       },
-      meta: null,
-      isLoading: false,
-      error: null,
-      dataUpdatedAt: 1_776_000_000,
-      refetch: vi.fn(),
     });
-
     render(<YieldClient />);
 
-    const props = leaderboardPropsMock.mock.calls.at(-1)?.[0] as {
-      benchmarks: Record<string, { rate: number }> | null;
-      methodologyVersion: string | undefined;
-    };
+    const props = latestProps<{ benchmarks: Record<string, { rate: number }> | null; methodologyVersion: string | undefined }>(leaderboardPropsMock);
     expect(props.benchmarks?.USD?.rate).toBe(4.25);
     expect(props.methodologyVersion).toBe("8.43");
   });
@@ -381,56 +367,21 @@ describe("YieldClient", () => {
   it("counts hidden-peg benchmark currencies from the row universe", () => {
     // SGD and MXN have no individual peg filter pill, but the reference-rates
     // table ships benchmark rows for both and must not read "Tracked 0".
-    useYieldRankingsSummaryMock.mockReturnValue({
-      data: projectYieldRankingsSummary({
-        rankings: [
-          makeYieldRanking({ id: "xsgd-straitsx", symbol: "XSGD", name: "XSGD" }),
-          makeYieldRanking({ id: "mxnb-juno", symbol: "MXNB", name: "MXNB" }),
-        ],
-        riskFreeRate: 4.25,
-        scalingFactor: 1,
-        medianApy: 5,
-        updatedAt: 1_776_000_000,
-        warnings: [],
-      }),
-      meta: null,
-      isLoading: false,
-      error: null,
-      dataUpdatedAt: 1_776_000_000,
-      refetch: vi.fn(),
-    });
-
+    mockRankings([
+      makeYieldRanking({ id: "xsgd-straitsx", symbol: "XSGD", name: "XSGD" }),
+      makeYieldRanking({ id: "mxnb-juno", symbol: "MXNB", name: "MXNB" }),
+    ]);
     render(<YieldClient />);
-
-    const props = referenceRatesPropsMock.mock.calls.at(-1)?.[0] as {
-      currencyCounts?: Record<string, number>;
-    };
-    expect(props.currencyCounts).toMatchObject({ SGD: 1, MXN: 1 });
+    expect(latestProps<{ currencyCounts?: Record<string, number> }>(referenceRatesPropsMock).currencyCounts).toMatchObject({ SGD: 1, MXN: 1 });
   });
 
   it("shows the top three PYS rows as a ranked hero podium", () => {
-    const podiumRows = [
+    mockRankings([
       makeYieldRanking({ id: "rank-three", name: "Third Coin", symbol: "THREE", pharosYieldScore: 63 }),
       makeYieldRanking({ id: "rank-one", name: "First Coin", symbol: "ONE", pharosYieldScore: 91 }),
       makeYieldRanking({ id: "rank-four", name: "Fourth Coin", symbol: "FOUR", pharosYieldScore: 42 }),
       makeYieldRanking({ id: "rank-two", name: "Second Coin", symbol: "TWO", pharosYieldScore: 78 }),
-    ];
-    useYieldRankingsSummaryMock.mockReturnValue({
-      data: projectYieldRankingsSummary({
-        rankings: podiumRows,
-        riskFreeRate: 4.25,
-        scalingFactor: 1,
-        medianApy: 5,
-        updatedAt: 1_776_000_000,
-        warnings: [],
-      }),
-      meta: null,
-      isLoading: false,
-      error: null,
-      dataUpdatedAt: 1_776_000_000,
-      refetch: vi.fn(),
-    });
-
+    ]);
     render(<YieldClient />);
 
     const podium = screen.getByRole("group", { name: "Top three Pharos Yield Scores" });
@@ -441,103 +392,56 @@ describe("YieldClient", () => {
   });
 
   it("passes every filtered opportunity to the scatter plot", () => {
-    const manyRows = Array.from({ length: 60 }, (_, index) =>
-      makeYieldRanking({
-        id: `test-yield-${index}`,
-        symbol: `T${index}`,
-        name: `Test Yield ${index}`,
-        currentApy: 5 + index / 10,
-        apy30d: 5 + index / 10,
-        safetyScore: 40 + (index % 55),
-      }),
+    mockRankings(
+      Array.from({ length: 60 }, (_, index) => makeYieldRanking({
+        id: `test-yield-${index}`, symbol: `T${index}`, name: `Test Yield ${index}`,
+        currentApy: 5 + index / 10, apy30d: 5 + index / 10, safetyScore: 40 + (index % 55),
+      })),
+      { medianApy: 8 },
     );
-    useYieldRankingsSummaryMock.mockReturnValue({
-      data: projectYieldRankingsSummary({
-        rankings: manyRows,
-        riskFreeRate: 4.25,
-        scalingFactor: 1,
-        medianApy: 8,
-        updatedAt: 1_776_000_000,
-        warnings: [],
-      }),
-      meta: null,
-      isLoading: false,
-      error: null,
-      dataUpdatedAt: 1_776_000_000,
-      refetch: vi.fn(),
-    });
-
     searchParamsMock.set("risk", "any");
     render(<YieldClient />);
-
-    const props = scatterPropsMock.mock.calls.at(-1)?.[0] as { rankings: unknown[] };
-    expect(props.rankings).toHaveLength(60);
+    expect(latestProps<{ rankings: unknown[] }>(scatterPropsMock).rankings).toHaveLength(60);
   });
 
   it("relabells the largest-market tile as tracked and footnotes the unmeasured-TVL rows", () => {
-    useYieldRankingsSummaryMock.mockReturnValue({
-      data: projectYieldRankingsSummary({
-        rankings: [
-          makeYieldRanking({ id: "usdc-circle", symbol: "USDC", name: "USD Coin", sourceTvlUsd: 5_000_000 }),
-          makeYieldRanking({ id: "usdt-tether", symbol: "USDT", name: "Tether USD", sourceTvlUsd: 10_000_000 }),
-          makeYieldRanking({ id: "usde-ethena", symbol: "USDE", name: "Ethena USDe", sourceTvlUsd: null }),
-        ],
-        riskFreeRate: 4.25,
-        scalingFactor: 1,
-        medianApy: 5,
-        updatedAt: 1_776_000_000,
-        warnings: [],
-      }),
-      meta: null,
-      isLoading: false,
-      error: null,
-      dataUpdatedAt: 1_776_000_000,
-      refetch: vi.fn(),
-    });
-
+    mockRankings([
+      makeYieldRanking({ id: "usdc-circle", symbol: "USDC", name: "USD Coin", sourceTvlUsd: 5_000_000 }),
+      makeYieldRanking({ id: "usdt-tether", symbol: "USDT", name: "Tether USD", sourceTvlUsd: 10_000_000 }),
+      makeYieldRanking({ id: "usde-ethena", symbol: "USDE", name: "Ethena USDe", sourceTvlUsd: null }),
+    ]);
     render(<YieldClient />);
-
     expect(screen.getByText("Largest tracked market")).toBeTruthy();
     expect(screen.getByText(/1 of 3 rows publish no source TVL/)).toBeTruthy();
   });
 
   it("hands the hero scatter the registry and the reference benchmark's age evidence", () => {
     render(<YieldClient />);
-
-    const props = scatterPropsMock.mock.calls.at(-1)?.[0] as {
-      benchmarks: unknown;
-      benchmarkAgeEvidence: unknown;
-    };
+    const props = latestProps<{ benchmarks: unknown; benchmarkAgeEvidence: unknown }>(scatterPropsMock);
     expect(props).toHaveProperty("benchmarks");
     expect(props).toHaveProperty("benchmarkAgeEvidence");
   });
 
   it.each([false, true])("uses an effective Treasury comparison only when a comparable row is visible (xGLD only=%s)", (xgldOnly) => {
     const response = makeResponse();
-    const xgld = projectYieldRankingsSummary({
-      ...response,
-      rankings: [makeYieldRanking({
-        id: "xgld-unitas", safetyScore: 80,
-        provenance: makeYieldProvenance({ sourceKey: "onchain:xgld-unitas" }),
-      })],
-    }).rankings[0];
-    useYieldRankingsSummaryMock.mockReturnValue({
+    const xgld = makeResponse([
+      makeYieldRanking({ id: "xgld-unitas", safetyScore: 80, provenance: makeYieldProvenance({ sourceKey: "onchain:xgld-unitas" }) }),
+    ]).rankings[0];
+    mockRankings(rows, {}, {
       data: {
         ...response,
         rankings: xgldOnly ? [xgld] : [xgld, ...response.rankings],
         riskFreeRate: 4.04,
         benchmarks: { USD: { key: "USD", rate: 4, source: "fred-dgs3mo", isFallback: false } },
       },
-      meta: null, isLoading: false, error: null, dataUpdatedAt: 1_776_000_000, refetch: vi.fn(),
     });
     render(<YieldClient />);
-    expect(scatterPropsMock.mock.calls.at(-1)?.[0]).toMatchObject({ benchmarkRate: xgldOnly ? null : 4.04 });
+    expect(latestProps(scatterPropsMock)).toMatchObject({ benchmarkRate: xgldOnly ? null : 4.04 });
   });
 
   it("keeps the build-static adapter manifest out of live freshness aggregation", () => {
     render(<YieldClient />);
-
-    const queries = staleQueriesMock.mock.calls.at(-1)?.[0] as Array<{ label?: string; preset?: string }>;
+    const queries = latestProps<Array<{ label?: string; preset?: string }>>(staleQueriesMock);
     expect(queries).toEqual([expect.objectContaining({ preset: "yieldRankings" })]);
     expect(queries.some((query) => query.label === "Yield source roster")).toBe(false);
   });
@@ -545,58 +449,37 @@ describe("YieldClient", () => {
   it("preserves a retryable error notice when the static adapter manifest fails", () => {
     const refetch = vi.fn();
     useYieldAdapterManifestMock.mockReturnValue({
-      data: undefined,
-      isLoading: false,
-      error: new Error("Manifest unavailable"),
-      dataUpdatedAt: 0,
-      refetch,
+      data: undefined, isLoading: false, error: new Error("Manifest unavailable"), dataUpdatedAt: 0, refetch,
     });
-
     render(<YieldClient />);
-
     expect(screen.getByText("Manifest unavailable")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(refetch).toHaveBeenCalledOnce();
   });
 
   it("risk budget changes preserve non-risk research filters", () => {
-    searchParamsMock.set("peg", "USD");
-    searchParamsMock.set("q", "coin");
-    searchParamsMock.set("minSafety", "65");
-    searchParamsMock.set("depth", "thin");
-    searchParamsMock.set("sourcePosture", "speculative");
-    searchParamsMock.set("sourceConfidence", "curated");
-    searchParamsMock.set("warnings", "only");
+    for (const [k, v] of [
+      ["peg", "USD"], ["q", "coin"], ["minSafety", "65"], ["depth", "thin"],
+      ["sourcePosture", "speculative"], ["sourceConfidence", "curated"], ["warnings", "only"],
+    ]) searchParamsMock.set(k, v);
 
     render(<YieldClient />);
-
     fireEvent.click(screen.getByRole("button", { name: /Conservative/ }));
-
     expect(replaceParamsMock).toHaveBeenCalledTimes(1);
-    const update = replaceParamsMock.mock.calls[0]?.[0] as (params: URLSearchParams) => void;
-    const params = new URLSearchParams(searchParamsMock);
-    update(params);
 
+    const params = applyParamUpdate();
     expect(params.get("peg")).toBe("USD");
     expect(params.get("q")).toBe("coin");
     expect(params.get("risk")).toBe("conservative");
-    expect(params.get("minSafety")).toBeNull();
-    expect(params.get("depth")).toBeNull();
-    expect(params.get("sourcePosture")).toBeNull();
-    expect(params.get("sourceConfidence")).toBeNull();
-    expect(params.get("warnings")).toBeNull();
+    for (const cleared of ["minSafety", "depth", "sourcePosture", "sourceConfidence", "warnings"]) {
+      expect(params.get(cleared)).toBeNull();
+    }
   });
 
   it("selecting the all risk-budget stop writes the neutral any param", () => {
     render(<YieldClient />);
-
     const riskBands = screen.getByRole("group", { name: "Risk tolerance bands" });
     fireEvent.click(within(riskBands).getByRole("button", { name: /^All/ }));
-
-    const update = replaceParamsMock.mock.calls[0]?.[0] as (params: URLSearchParams) => void;
-    const params = new URLSearchParams(searchParamsMock);
-    update(params);
-
-    expect(params.get("risk")).toBe("any");
+    expect(applyParamUpdate().get("risk")).toBe("any");
   });
 });

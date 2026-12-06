@@ -208,82 +208,49 @@ describe("SEO render audit fixture collection", () => {
 });
 
 describe("SEO render audit sentinels", () => {
+  const expectSentinel = (sentinels: ReturnType<typeof evaluateSentinels>, id: string, match: Record<string, unknown>) =>
+    expect(byId(sentinels, id)).toMatchObject(match);
+
   it("accepts bounded pool facts inside a closed disclosure and a deferred chart", () => {
     const snapshot = makeSnapshot(poolSection({ rows: 5 }));
     const sentinels = evaluate(snapshot, { raw: snapshot });
-
-    expect(byId(sentinels, "profile.dex-pool-table")).toMatchObject({ status: "present", observedCount: 5 });
-    expect(byId(sentinels, "profile.dex-chart-deferral")).toMatchObject({ status: "present" });
-    expect(byId(sentinels, "href.retention")).toMatchObject({ status: "present" });
+    expectSentinel(sentinels, "profile.dex-pool-table", { status: "present", observedCount: 5 });
+    expectSentinel(sentinels, "profile.dex-chart-deferral", { status: "present" });
+    expectSentinel(sentinels, "href.retention", { status: "present" });
   });
 
-  it("diagnoses an over-bound or empty pool table", () => {
-    const overBound = evaluate(makeSnapshot(poolSection({ rows: 6 })));
-    const empty = evaluate(makeSnapshot(poolSection({ rows: 2, factual: false })));
-
-    expect(byId(overBound, "profile.dex-pool-table")).toMatchObject({
-      status: "missing",
-      reason: "pool-table-row-bound-exceeded",
-      observedCount: 6,
-    });
-    expect(byId(empty, "profile.dex-pool-table")).toMatchObject({
-      status: "missing",
-      reason: "pool-table-without-factual-rows",
-    });
-  });
-
-  it("diagnoses a TVL chart mounted before the fold opens", () => {
-    const sentinels = evaluate(makeSnapshot(poolSection({ rows: 5, chart: true })));
-
-    expect(byId(sentinels, "profile.dex-chart-deferral")).toMatchObject({
-      status: "missing",
-      reason: "tvl-chart-mounted-before-first-open",
-    });
-  });
-
-  it("keeps an unreached lazy wrapper and a failed DEX read distinct from an empty table", () => {
-    const notMounted = evaluate(makeSnapshot(poolSection({ wrapper: false })));
-    const unavailable = evaluate(makeSnapshot(poolSection({ rows: 0, wrapper: false, alert: true })));
-
-    expect(byId(notMounted, "profile.dex-pool-table")).toMatchObject({
-      status: "not-observed",
-      reason: "outer-lazy-section-not-mounted",
-    });
-    expect(byId(unavailable, "profile.dex-pool-table")).toMatchObject({
-      status: "not-observed",
-      reason: "dex-data-unavailable",
-    });
+  it.each([
+    ["over-bound pool table", { rows: 6 }, "profile.dex-pool-table", { status: "missing", reason: "pool-table-row-bound-exceeded", observedCount: 6 }],
+    ["empty skeleton pool table", { rows: 2, factual: false }, "profile.dex-pool-table", { status: "missing", reason: "pool-table-without-factual-rows" }],
+    ["early-mounted TVL chart", { rows: 5, chart: true }, "profile.dex-chart-deferral", { status: "missing", reason: "tvl-chart-mounted-before-first-open" }],
+    ["unreached lazy wrapper", { wrapper: false }, "profile.dex-pool-table", { status: "not-observed", reason: "outer-lazy-section-not-mounted" }],
+    ["failed DEX read", { rows: 0, wrapper: false, alert: true }, "profile.dex-pool-table", { status: "not-observed", reason: "dex-data-unavailable" }],
+  ] as const)("diagnoses %s distinctly", (_label, opts, id, expected) => {
+    expectSentinel(evaluate(makeSnapshot(poolSection(opts))), id, expected);
   });
 
   it("diagnoses an empty inactive history panel and accepts populated panels", () => {
     const nav = historyPanel("nav", "Nav facts", false);
-    const emptyInactive = evaluate(makeSnapshot(main("USDT", historyPanel("peg", "") + nav)));
-    const populated = evaluate(makeSnapshot(main("USDT", historyPanel("peg", "Peg facts") + nav)));
-    const unmounted = evaluate(makeSnapshot(main("USDT")));
-
-    expect(byId(emptyInactive, "profile.history-panel-facts")).toMatchObject({
-      status: "missing",
-      reason: "inactive-history-panel-without-facts",
-      observedCount: 1,
+    expectSentinel(evaluate(makeSnapshot(main("USDT", historyPanel("peg", "") + nav))), "profile.history-panel-facts", {
+      status: "missing", reason: "inactive-history-panel-without-facts", observedCount: 1,
     });
-    expect(byId(populated, "profile.history-panel-facts")).toMatchObject({ status: "present", observedCount: 2 });
-    expect(byId(unmounted, "profile.history-panel-facts")).toMatchObject({
-      status: "not-observed",
-      reason: "history-panels-not-mounted",
+    expectSentinel(evaluate(makeSnapshot(main("USDT", historyPanel("peg", "Peg facts") + nav))), "profile.history-panel-facts", {
+      status: "present", observedCount: 2,
+    });
+    expectSentinel(evaluate(makeSnapshot(main("USDT"))), "profile.history-panel-facts", {
+      status: "not-observed", reason: "history-panels-not-mounted",
     });
   });
 
   it("enrolls the five-pilot inactive depeg preview, its links and the replay snapshot", () => {
     const previewPanel = ({ rows = 6, hrefs = 0, caption = true, scope = true } = {}) => {
-      const links = Array.from({ length: hrefs }, (_, index) => `<a href="/depeg/usdt-2023-0${index + 1}-01/">Event record</a>`).join("");
-      const rowsHtml = Array.from({ length: rows }, (_, index) =>
-        `<tr><td>2023-01-0${index + 1}</td><td>+1${index} bps</td><td>1h</td><td>Recovered</td><td>Historical backfill</td></tr>`).join("");
+      const links = Array.from({ length: hrefs }, (_, i) => `<a href="/depeg/usdt-2023-0${i + 1}-01/">Event record</a>`).join("");
+      const rowsHtml = Array.from({ length: rows }, (_, i) =>
+        `<tr><td>2023-01-0${i + 1}</td><td>+1${i} bps</td><td>1h</td><td>Recovered</td><td>Historical backfill</td></tr>`).join("");
       const captionHtml = caption
         ? `<caption>Latest ${rows} of 248 archived incidents · as of 2026-10-17 UTC. ${scope ? "Recorded history; coverage may be incomplete." : ""}</caption>`
         : "";
-      return `<main><h1>USDT</h1><div id="grade-history" data-history-tab="grade"></div>`
-        + `<div id="depeg-history" data-history-tab="depeg" hidden><div data-testid="depeg-history-preview">`
-        + `<table>${captionHtml}<tbody>${rowsHtml}</tbody></table>${links}</div></div></main>`;
+      return `<main><h1>USDT</h1><div id="grade-history" data-history-tab="grade"></div><div id="depeg-history" data-history-tab="depeg" hidden><div data-testid="depeg-history-preview"><table>${captionHtml}<tbody>${rowsHtml}</tbody></table>${links}</div></div></main>`;
     };
     const expectations = getRouteExpectations("/stablecoin/usdt-tether/");
     expect(expectations).toEqual({ panels: { required: ["depeg"] }, depegHistoryPreview: true, deploymentFacts: true });
@@ -295,28 +262,20 @@ describe("SEO render audit sentinels", () => {
     const raw = makeSnapshot(html);
     const mobile = makeSnapshot(html);
     const present = evaluate(mobile, { raw, expectations });
-    expect(byId(present, "profile.depeg-history-preview")).toMatchObject({ status: "present", observedCount: 6 });
-    expect(byId(present, "profile.depeg-preview-hrefs")).toMatchObject({ status: "present", observedCount: 1 });
-    expect(byId(present, "profile.history-initial-scroll")).toMatchObject({ status: "present" });
-
-    const replay = evaluate(mobile, { raw, replay: true, baseline: { mobile: raw }, expectations });
-    expect(byId(replay, "profile.depeg-history-preview")).toMatchObject({ status: "present" });
+    expectSentinel(present, "profile.depeg-history-preview", { status: "present", observedCount: 6 });
+    expectSentinel(present, "profile.depeg-preview-hrefs", { status: "present", observedCount: 1 });
+    expectSentinel(present, "profile.history-initial-scroll", { status: "present" });
+    expectSentinel(evaluate(mobile, { raw, replay: true, baseline: { mobile: raw }, expectations }), "profile.depeg-history-preview", { status: "present" });
 
     for (const [options, reason] of [
       [{ rows: 7 }, "depeg-preview-row-bound-exceeded"],
       [{ caption: false }, "depeg-preview-capture-date-missing"],
       [{ scope: false }, "depeg-preview-scope-missing"],
     ] as const) {
-      const sentinels = evaluate(makeSnapshot(previewPanel(options)), { expectations });
-      expect(byId(sentinels, "profile.depeg-history-preview")).toMatchObject({ status: "missing", reason });
+      expectSentinel(evaluate(makeSnapshot(previewPanel(options)), { expectations }), "profile.depeg-history-preview", { status: "missing", reason });
     }
-
-    const withoutLinks = evaluate(makeSnapshot(previewPanel({ hrefs: 0 })), { raw, expectations });
-    expect(byId(withoutLinks, "profile.depeg-preview-hrefs"))
-      .toMatchObject({ status: "missing", reason: "depeg-preview-destination-lost" });
-    const scrolled = evaluate(mobile, { raw: makeSnapshot(html, { scrollY: 120 }), expectations });
-    expect(byId(scrolled, "profile.history-initial-scroll"))
-      .toMatchObject({ status: "missing", reason: "initial-scroll-offset" });
+    expectSentinel(evaluate(makeSnapshot(previewPanel({ hrefs: 0 })), { raw, expectations }), "profile.depeg-preview-hrefs", { status: "missing", reason: "depeg-preview-destination-lost" });
+    expectSentinel(evaluate(mobile, { raw: makeSnapshot(html, { scrollY: 120 }), expectations }), "profile.history-initial-scroll", { status: "missing", reason: "initial-scroll-offset" });
     expect(evaluate(mobile).map((entry: { id: string }) => entry.id)).not.toContain("profile.depeg-history-preview");
   });
 
@@ -324,102 +283,58 @@ describe("SEO render audit sentinels", () => {
     const peg = historyPanel("peg", "Peg facts");
     const expectations = { panels: { required: ["peg"], notApplicable: ["depeg"] } };
     const sentinels = evaluate(makeSnapshot(main("USDT", peg)), { expectations });
-    const withDepeg = evaluate(makeSnapshot(main("USDT", peg + historyPanel("depeg", "Depeg facts"))), { expectations });
-
-    expect(byId(sentinels, "profile.history-panel.peg")).toMatchObject({ status: "present" });
-    expect(byId(sentinels, "profile.history-panel.depeg")).toMatchObject({
-      status: "not-applicable",
-      reason: "panel-not-applicable-for-route-fixture",
-    });
-    expect(byId(withDepeg, "profile.history-panel.depeg")).toMatchObject({ status: "present" });
-    expect(byId(evaluate(makeSnapshot(main("USDT", historyPanel("nav", "Nav facts"))), {
-      expectations: { panels: { required: ["peg"] } },
-    }), "profile.history-panel.peg")).toMatchObject({
-      status: "missing",
-      reason: "required-panel-without-facts",
+    expectSentinel(sentinels, "profile.history-panel.peg", { status: "present" });
+    expectSentinel(sentinels, "profile.history-panel.depeg", { status: "not-applicable", reason: "panel-not-applicable-for-route-fixture" });
+    expectSentinel(evaluate(makeSnapshot(main("USDT", peg + historyPanel("depeg", "Depeg facts"))), { expectations }), "profile.history-panel.depeg", { status: "present" });
+    expectSentinel(evaluate(makeSnapshot(main("USDT", historyPanel("nav", "Nav facts"))), { expectations: { panels: { required: ["peg"] } } }), "profile.history-panel.peg", {
+      status: "missing", reason: "required-panel-without-facts",
     });
   });
 
   it("diagnoses a blanket audit claim while accepting method-specific static answers", () => {
-    expect(byId(evaluate(assuranceFixture("Independent Audit")), "profile.static-assurance-answer")).toMatchObject({
-      status: "missing",
-      reason: "blanket-audit-claim",
-    });
+    expectSentinel(evaluate(assuranceFixture("Independent Audit")), "profile.static-assurance-answer", { status: "missing", reason: "blanket-audit-claim" });
     for (const label of ["Examination", "Audit", "Independent Report"]) {
-      expect(byId(evaluate(assuranceFixture(label)), "profile.static-assurance-answer")).toMatchObject({ status: "present" });
+      expectSentinel(evaluate(assuranceFixture(label)), "profile.static-assurance-answer", { status: "present" });
     }
-    expect(byId(evaluate(makeSnapshot(main("USDT"))), "profile.static-assurance-answer")).toMatchObject({
-      status: "not-observed",
-      reason: "static-assurance-answer-not-found",
-    });
+    expectSentinel(evaluate(makeSnapshot(main("USDT"))), "profile.static-assurance-answer", { status: "not-observed", reason: "static-assurance-answer-not-found" });
   });
 
   it("retains Alt-Pegs directory destinations and diagnoses a replay loss", () => {
     const altPegs = (links = "") => makeSnapshot(main("Alt pegs", links), { url: "https://pharos.watch/alt-pegs/" });
     const eur = '<a href="/stablecoins/eur/">EUR</a>';
     const directory = altPegs(eur + '<a href="/stablecoins/gbp/">GBP</a>');
-    const reduced = altPegs(eur);
-
     expect(collectDirectoryHrefs(directory)).toEqual(["/stablecoins/eur/", "/stablecoins/gbp/"]);
-    expect(byId(evaluate(directory, { surface: "alt-pegs" }), "alt-pegs.directory")).toMatchObject({
-      status: "present",
-      observedCount: 2,
-    });
-    expect(byId(evaluate(altPegs(), { surface: "alt-pegs" }), "alt-pegs.directory")).toMatchObject({
-      status: "missing",
-      reason: "currency-hub-directory-empty",
-    });
-    expect(byId(evaluate(reduced, {
-      surface: "alt-pegs",
-      replay: true,
-      baseline: { mobile: directory },
-    }), "alt-pegs.directory")).toMatchObject({
-      status: "missing",
-      reason: "currency-hub-destination-lost",
-      observedCount: 1,
+    expectSentinel(evaluate(directory, { surface: "alt-pegs" }), "alt-pegs.directory", { status: "present", observedCount: 2 });
+    expectSentinel(evaluate(altPegs(), { surface: "alt-pegs" }), "alt-pegs.directory", { status: "missing", reason: "currency-hub-directory-empty" });
+    expectSentinel(evaluate(altPegs(eur), { surface: "alt-pegs", replay: true, baseline: { mobile: directory } }), "alt-pegs.directory", {
+      status: "missing", reason: "currency-hub-destination-lost", observedCount: 1,
     });
   });
 
-  it("reports Safety Scores card facts, unavailable cards and missing data sections distinctly", () => {
-    const scores = (body = "") => makeSnapshot(main("Safety Scores", body), { url: "https://pharos.watch/safety-scores/" });
-    const data = (body: string) => `<section id="data">${body}</section>`;
-    const cards = scores(data('<a href="/stablecoin/usdt-tether/">USDT A+ 92</a>'));
-    const unavailable = scores(data('<p role="alert">Ratings are temporarily unavailable.</p>'));
-    const missingSection = scores();
-
-    expect(byId(evaluate(cards, { surface: "safety-scores" }), "safety-scores.card-facts")).toMatchObject({
-      status: "present",
-      observedCount: 1,
-    });
-    expect(byId(evaluate(unavailable, { surface: "safety-scores" }), "safety-scores.card-facts")).toMatchObject({
-      status: "not-observed",
-      reason: "report-cards-unavailable",
-    });
-    expect(byId(evaluate(missingSection, { surface: "safety-scores" }), "safety-scores.card-facts")).toMatchObject({
-      status: "not-observed",
-      reason: "safety-scores-data-section-not-found",
-    });
+  it.each([
+    ["safety-scores", "https://pharos.watch/safety-scores/", "Safety Scores", "safety-scores.card-facts", [
+      ['<section id="data"><a href="/stablecoin/usdt-tether/">USDT A+ 92</a></section>', { status: "present", observedCount: 1 }],
+      ['<section id="data"><p role="alert">Ratings are temporarily unavailable.</p></section>', { status: "not-observed", reason: "report-cards-unavailable" }],
+      ["", { status: "not-observed", reason: "safety-scores-data-section-not-found" }],
+    ]],
+    ["compliance", "https://pharos.watch/compliance/", "Compliance", "compliance.overview-rows", [
+      ['<div data-table-id="compliance-overview"><table><tbody><tr><td>MiCA</td><td>Authorised</td></tr></tbody></table></div>', { status: "present", observedCount: 1 }],
+      ['<div data-table-id="compliance-overview"><table><tbody></tbody></table></div>', { status: "missing", reason: "compliance-overview-without-factual-rows" }],
+      ["", { status: "not-observed", reason: "compliance-overview-not-mounted" }],
+    ]],
+  ] as const)("reports %s surface states distinctly", (surface, url, heading, sentinelId, cases) => {
+    for (const [body, expected] of cases) {
+      expectSentinel(evaluate(makeSnapshot(main(heading, body), { url }), { surface }), sentinelId, expected);
+    }
   });
 
   it("enrolls the B1 dated preview and keeps it under an API-failure replay", () => {
-    const preview = ({
-      cards = 2,
-      date = true,
-      caption = true,
-      badges = 2,
-      rowsShown = null,
-    }: { cards?: number; date?: boolean; caption?: boolean; badges?: number; rowsShown?: number | null } = {}) => {
-      const anchors = Array.from({ length: cards }, (_, index) =>
-        `<a href="/stablecoin/coin-${index}/">Coin ${index}${index < badges ? ' <span aria-label="Safety grade A">A</span>' : ""}</a>`).join("");
-      const captionText = caption
-        ? `<span>Top ${rowsShown ?? cards} of 394 rated active stablecoins by Safety Score</span>`
-        : "";
-      return "<main><h1>Safety Scores</h1>"
-        + '<section id="data" aria-label="Safety score cards">'
+    const preview = ({ cards = 2, date = true, caption = true, badges = 2, rowsShown = null }: { cards?: number; date?: boolean; caption?: boolean; badges?: number; rowsShown?: number | null } = {}) => {
+      const anchors = Array.from({ length: cards }, (_, i) => `<a href="/stablecoin/coin-${i}/">Coin ${i}${i < badges ? ' <span aria-label="Safety grade A">A</span>' : ""}</a>`).join("");
+      const captionText = caption ? `<span>Top ${rowsShown ?? cards} of 394 rated active stablecoins by Safety Score</span>` : "";
+      return '<main><h1>Safety Scores</h1><section id="data" aria-label="Safety score cards">'
         + (date ? '<a href="/datasets/scores-latest/2026-10-28.json"><time datetime="2026-10-28T07:18:26.000Z">Grades as of 2026-10-28</time></a>' : "")
-        + captionText
-        + anchors
-        + "</section></main>";
+        + captionText + anchors + "</section></main>";
     };
     const surface = "safety-scores";
     const snapshot = (options?: Parameters<typeof preview>[0], mode?: SnapshotOptions["mode"]) =>
@@ -428,64 +343,38 @@ describe("SEO render audit sentinels", () => {
     const healthyRaw = snapshot(undefined, "raw");
     const sentinel = "safety-scores.dated-preview";
 
-    // The preview unmounts after live data lands, so healthy evidence comes from the raw parse.
-    expect(byId(evaluate(healthy, { surface, raw: healthyRaw }), sentinel))
-      .toMatchObject({ status: "present", observedCount: 2 });
-    expect(byId(evaluate(healthy, { surface }), sentinel))
-      .toMatchObject({ status: "not-observed", reason: "raw-snapshot-unavailable" });
+    expectSentinel(evaluate(healthy, { surface, raw: healthyRaw }), sentinel, { status: "present", observedCount: 2 });
+    expectSentinel(evaluate(healthy, { surface }), sentinel, { status: "not-observed", reason: "raw-snapshot-unavailable" });
     for (const [options, reason] of [
       [{ date: false }, "grade-date-time-missing"],
       [{ caption: false }, "preview-caption-missing"],
       [{ rowsShown: 21 }, "preview-row-bound-exceeded"],
       [{ badges: 0 }, "preview-grade-facts-missing"],
     ] as const) {
-      const raw = snapshot(options, "raw");
-      expect(byId(evaluate(healthy, { surface, raw }), sentinel)).toMatchObject({ status: "missing", reason });
+      expectSentinel(evaluate(healthy, { surface, raw: snapshot(options, "raw") }), sentinel, { status: "missing", reason });
     }
 
-    const retained = evaluate(healthy, {
-      surface,
-      replay: true,
-      raw: healthyRaw,
-      baseline: { mobile: healthy },
-    });
-    expect(byId(retained, sentinel)).toMatchObject({ status: "present", observedCount: 2 });
-    expect(byId(retained, "safety-scores.card-facts")).toMatchObject({ status: "present" });
+    const replayOpts = { surface, replay: true, raw: healthyRaw, baseline: { mobile: healthy } };
+    const retained = evaluate(healthy, replayOpts);
+    expectSentinel(retained, sentinel, { status: "present", observedCount: 2 });
+    expectSentinel(retained, "safety-scores.card-facts", { status: "present" });
 
-    const lost = evaluate(snapshot({ date: false }), {
-      surface,
-      replay: true,
-      raw: healthyRaw,
-      baseline: { mobile: healthy },
-    });
-    expect(byId(lost, sentinel)).toMatchObject({
-      status: "missing",
-      reason: "dated-preview-lost-under-api-failure",
-    });
-    expect(byId(lost, "safety-scores.card-facts")).toMatchObject({ status: "present" });
+    const lost = evaluate(snapshot({ date: false }), replayOpts);
+    expectSentinel(lost, sentinel, { status: "missing", reason: "dated-preview-lost-under-api-failure" });
+    expectSentinel(lost, "safety-scores.card-facts", { status: "present" });
   });
 
   it("enrolls the C3 contract fold from its plain row text", () => {
-    const profile = ({
-      rows = 3,
-      duplicate = false,
-      fold = true,
-      label = "Contract addresses",
-    }: { rows?: number; duplicate?: boolean; fold?: boolean; label?: string } = {}) => {
-      const items = Array.from({ length: rows }, (_, index) => `<li>Ethereum 0xabc${index}</li>`);
+    const profile = ({ rows = 3, duplicate = false, fold = true, label = "Contract addresses" }: { rows?: number; duplicate?: boolean; fold?: boolean; label?: string } = {}) => {
+      const items = Array.from({ length: rows }, (_, i) => `<li>Ethereum 0xabc${i}</li>`);
       if (duplicate) items.push(items[0]);
-      return "<main><h1>USDT (USDT)</h1>"
-        + (fold
-          ? `<details data-module-fold=""><summary>${label} (${rows})</summary><ul>${items.join("")}</ul></details>`
-          : "")
-        + "</main>";
+      return `<main><h1>USDT (USDT)</h1>${fold ? `<details data-module-fold=""><summary>${label} (${rows})</summary><ul>${items.join("")}</ul></details>` : ""}</main>`;
     };
     const expectations = { deploymentFacts: true };
     const sentinel = "profile.deployment-facts";
     const current = makeSnapshot(profile());
 
     expect(current.deploymentFold).toMatchObject({ folds: 1, rows: 3 });
-    // Plain rows only: no per-deployment ids are required.
     for (const [options, expected] of [
       [{}, { status: "present", observedCount: 3 }],
       [{ duplicate: true }, { status: "present", observedCount: 4 }],
@@ -493,98 +382,47 @@ describe("SEO render audit sentinels", () => {
       [{ rows: 0 }, { status: "missing", reason: "contract-fold-without-address-text" }],
     ] as const) {
       const html = profile(options);
-      const raw = makeSnapshot(html);
-      expect(byId(evaluate(makeSnapshot(html), { raw, expectations }), sentinel)).toMatchObject(expected);
+      expectSentinel(evaluate(makeSnapshot(html), { raw: makeSnapshot(html), expectations }), sentinel, expected);
     }
-    expect(byId(evaluate(makeSnapshot(profile({ fold: false })), { raw: current, expectations }), sentinel))
-      .toMatchObject({ status: "missing", reason: "deployment-fold-lost-after-hydration" });
-    expect(byId(evaluate(current, { expectations }), sentinel))
-      .toMatchObject({ status: "not-observed", reason: "raw-snapshot-unavailable" });
+    expectSentinel(evaluate(makeSnapshot(profile({ fold: false })), { raw: current, expectations }), sentinel, { status: "missing", reason: "deployment-fold-lost-after-hydration" });
+    expectSentinel(evaluate(current, { expectations }), sentinel, { status: "not-observed", reason: "raw-snapshot-unavailable" });
     expect(makeSnapshot(profile({ label: "Review notes" })).deploymentFold.folds).toBe(0);
-  });
-
-  it("reports Compliance overview rows, empty rows and an unmounted overview distinctly", () => {
-    const compliance = (body = "") => makeSnapshot(main("Compliance", body), { url: "https://pharos.watch/compliance/" });
-    const table = (row = "") => `<div data-table-id="compliance-overview"><table><tbody>${row}</tbody></table></div>`;
-    const rows = compliance(table("<tr><td>MiCA</td><td>Authorised</td></tr>"));
-    const empty = compliance(table());
-    const unmounted = compliance();
-
-    expect(byId(evaluate(rows, { surface: "compliance" }), "compliance.overview-rows")).toMatchObject({
-      status: "present",
-      observedCount: 1,
-    });
-    expect(byId(evaluate(empty, { surface: "compliance" }), "compliance.overview-rows")).toMatchObject({
-      status: "missing",
-      reason: "compliance-overview-without-factual-rows",
-    });
-    expect(byId(evaluate(unmounted, { surface: "compliance" }), "compliance.overview-rows")).toMatchObject({
-      status: "not-observed",
-      reason: "compliance-overview-not-mounted",
-    });
   });
 
   it("reports a swapped destination even when the total link count is unchanged", () => {
     const raw = makeSnapshot('<main><h1>Home</h1><a href="/a/">A</a><a href="/b/">B</a></main>');
     const mobile = makeSnapshot('<main><h1>Home</h1><a href="/a/">A</a><a href="/c/">C</a></main>');
-
     expect(raw.internalHrefs).toHaveLength(mobile.internalHrefs.length);
     const hrefLoss = { mobile: diffInternalHrefs(raw.internalHrefs, mobile.internalHrefs), tall: [] as string[] };
     expect(hrefLoss.mobile).toEqual(["/b/"]);
-    expect(byId(evaluate(mobile, { raw, hrefLoss }), "href.retention")).toMatchObject({
-      status: "missing",
-      reason: "internal-destinations-lost",
-      observedCount: 1,
-    });
+    expectSentinel(evaluate(mobile, { raw, hrefLoss }), "href.retention", { status: "missing", reason: "internal-destinations-lost", observedCount: 1 });
   });
 
   it("keeps unavailable main content unavailable rather than a successful zero", () => {
-    const snapshot = makeSnapshot("<h1>No main element</h1>");
-    const sentinels = evaluate(snapshot, { surface: "generic" });
-
-    expect(byId(sentinels, "main.dom-text")).toMatchObject({
-      status: "not-observed",
-      reason: "main-element-missing",
-      observedCount: null,
-    });
-    expect(byId(sentinels, "document.h1")).toMatchObject({ status: "present" });
+    const sentinels = evaluate(makeSnapshot("<h1>No main element</h1>"), { surface: "generic" });
+    expectSentinel(sentinels, "main.dom-text", { status: "not-observed", reason: "main-element-missing", observedCount: null });
+    expectSentinel(sentinels, "document.h1", { status: "present" });
   });
 
   it("keeps an unknown route generic without fabricating template expectations", () => {
-    const sentinels = evaluate(makeSnapshot("<main><h1>Home</h1><p>Facts</p></main>", { url: "https://pharos.watch/" }), {
-      surface: classifyRouteSurface("/"),
-    });
-
+    const sentinels = evaluate(makeSnapshot("<main><h1>Home</h1><p>Facts</p></main>", { url: "https://pharos.watch/" }), { surface: classifyRouteSurface("/") });
     expect(sentinels.map((entry) => entry.id)).toEqual(["document.h1", "main.dom-text", "href.retention"]);
   });
 
   it("lists only unenrolled later-wave expectations and evaluates the enrolled ones", () => {
-    expect(UNENROLLED_SENTINEL_EXPECTATIONS.map((entry: { ownerItem: string }) => entry.ownerItem))
-      .toEqual(["C4", "B2"]);
+    expect(UNENROLLED_SENTINEL_EXPECTATIONS.map((entry: { ownerItem: string }) => entry.ownerItem)).toEqual(["C4", "B2"]);
     const unenrolledIds = UNENROLLED_SENTINEL_EXPECTATIONS.map((entry: { id: string }) => entry.id);
     expect(unenrolledIds).not.toContain("safety-scores.dated-preview");
     expect(unenrolledIds).not.toContain("profile.deployment-facts");
-
-    const plainProfile = evaluate(makeSnapshot(poolSection({ rows: 5 })));
-    expect(plainProfile.map((entry: { id: string }) => entry.id)).not.toEqual(
-      expect.arrayContaining(unenrolledIds),
-    );
+    expect(evaluate(makeSnapshot(poolSection({ rows: 5 }))).map((entry: { id: string }) => entry.id)).not.toEqual(expect.arrayContaining(unenrolledIds));
   });
 
   it("records capture failures as not-observed and propagates observed generation", () => {
-    const failed = evaluateSentinels({
-      surface: "profile",
-      snapshots: { raw: null, mobile: null, tall: null },
-      hrefLoss: { mobile: null, tall: null },
-      captureStatus: "failed",
-      sourceGeneration: null,
-    });
-    expect(failed).toEqual([
-      { id: "capture.snapshot", status: "not-observed", reason: "capture-failed", observedCount: null, sourceGeneration: null },
-    ]);
-
-    const generated = evaluate(makeSnapshot(poolSection({ rows: 5 })), { sourceGeneration: "gen-42" });
-    expect(generated.every((entry) => entry.sourceGeneration === "gen-42")).toBe(true);
+    expect(evaluateSentinels({
+      surface: "profile", snapshots: { raw: null, mobile: null, tall: null },
+      hrefLoss: { mobile: null, tall: null }, captureStatus: "failed", sourceGeneration: null,
+    })).toEqual([{ id: "capture.snapshot", status: "not-observed", reason: "capture-failed", observedCount: null, sourceGeneration: null }]);
+    expect(evaluate(makeSnapshot(poolSection({ rows: 5 })), { sourceGeneration: "gen-42" }).every((e) => e.sourceGeneration === "gen-42")).toBe(true);
   });
 });
 
@@ -685,22 +523,41 @@ describe("SEO render audit API-failure replay", () => {
   function makeFakeRoute(url: string) {
     const fulfill = vi.fn(async () => undefined);
     const fallback = vi.fn(async () => undefined);
+    return { route: { request: () => ({ url: () => url }), fulfill, fallback }, fulfill, fallback };
+  }
+
+  function makeMockBrowser(evalResult: (arg: unknown) => unknown) {
+    const calls: string[] = [];
+    const routeCalls: Array<{ pattern: unknown; handler: (route: unknown) => Promise<void> }> = [];
+    const page = {
+      route: vi.fn(async (pattern: unknown, handler: (route: unknown) => Promise<void>) => { routeCalls.push({ pattern, handler }); calls.push("route"); }),
+      on: vi.fn(),
+      setContent: vi.fn(async () => { calls.push("setContent"); }),
+      goto: vi.fn(async () => { calls.push("goto"); }),
+      waitForTimeout: vi.fn(async () => { calls.push("wait"); }),
+      evaluate: vi.fn(async (arg: unknown) => { calls.push("evaluate"); return evalResult(arg); }),
+      setViewportSize: vi.fn(async (size: { width: number; height: number }) => { calls.push(`viewport:${size.width}x${size.height}`); }),
+      title: vi.fn(async () => "Title"),
+    };
+    const context = { newPage: async () => page, close: async () => { calls.push("close"); } };
+    const browser = { newContext: vi.fn(async (options: unknown) => { calls.push(`newContext:${JSON.stringify(options)}`); return context; }) };
+    return { browser, page, calls, routeCalls };
+  }
+
+  function replayCheck(origin: string) {
+    const failures = makeFailures();
+    const intentional = { replayUrls: new Set<string>() };
+    const handler = createApiFailureReplayHandler({ origin, failures, intentional });
     return {
-      route: { request: () => ({ url: () => url }), fulfill, fallback },
-      fulfill,
-      fallback,
+      failures, intentional,
+      run: async (url: string) => { const fake = makeFakeRoute(url); await handler(fake.route); return fake; },
     };
   }
 
   it("injects 503 data reads with no-store while letting HTML and assets through", async () => {
-    const failures = makeFailures();
-    const intentional = { replayUrls: new Set<string>() };
-    const handler = createApiFailureReplayHandler({ origin: "https://pharos.watch", failures, intentional });
-
+    const { failures, intentional, run } = replayCheck("https://pharos.watch");
     for (const url of ["https://pharos.watch/_site-data/stablecoins", "https://pharos.watch/api/reference/coins"]) {
-      const fake = makeFakeRoute(url);
-      await handler(fake.route);
-      expect(fake.fulfill).toHaveBeenCalledWith(expect.objectContaining({
+      expect((await run(url)).fulfill).toHaveBeenCalledWith(expect.objectContaining({
         status: 503,
         headers: expect.objectContaining({ "cache-control": "no-store", "x-pharos-seo-audit-injection": "api-failure-replay" }),
       }));
@@ -709,64 +566,30 @@ describe("SEO render audit API-failure replay", () => {
     expect(intentional.replayUrls.size).toBe(2);
 
     for (const url of ["https://pharos.watch/stablecoin/usdt-tether/", "https://pharos.watch/_next/static/app.js", "https://cdn.example/app.css"]) {
-      const fake = makeFakeRoute(url);
-      await handler(fake.route);
+      const fake = await run(url);
       expect(fake.fallback).toHaveBeenCalledTimes(1);
       expect(fake.fulfill).not.toHaveBeenCalled();
     }
   });
 
   it("blocks both B1 score-seed reads and follows an API-base override", async () => {
-    const failures = makeFailures();
-    const intentional = { replayUrls: new Set<string>() };
-    const handler = createApiFailureReplayHandler({ origin: "https://staging.example.test", failures, intentional });
-
+    const { intentional, run } = replayCheck("https://staging.example.test");
     for (const url of [
       "https://staging.example.test/_site-data/report-cards/v9-table",
       "https://staging.example.test/_site-data/stablecoins",
       "https://staging.example.test/api/report-cards/v9-table",
     ]) {
-      const fake = makeFakeRoute(url);
-      await handler(fake.route);
-      expect(fake.fulfill, url).toHaveBeenCalledWith(expect.objectContaining({ status: 503 }));
+      expect((await run(url)).fulfill, url).toHaveBeenCalledWith(expect.objectContaining({ status: 503 }));
     }
     expect(intentional.replayUrls.size).toBe(3);
 
-    const foreign = makeFakeRoute("https://api.example.test/_site-data/stablecoins");
-    await handler(foreign.route);
+    const foreign = await run("https://api.example.test/_site-data/stablecoins");
     expect(foreign.fallback).toHaveBeenCalledTimes(1);
     expect(foreign.fulfill).not.toHaveBeenCalled();
   });
 
   it("parses already-fetched bytes in a JS-disabled page with every request blocked before content", async () => {
-    const calls: string[] = [];
-    let routeHandler: ((route: { abort: () => Promise<void> }) => Promise<void>) | null = null;
-    const page = {
-      route: vi.fn(async (_pattern: string, handler: typeof routeHandler) => {
-        calls.push("route");
-        routeHandler = handler;
-      }),
-      setContent: vi.fn(async () => {
-        calls.push("setContent");
-      }),
-      evaluate: vi.fn(async () => {
-        calls.push("evaluate");
-        return { internalHrefs: ["/a/"] };
-      }),
-    };
-    const context = {
-      newPage: async () => page,
-      close: async () => {
-        calls.push("close");
-      },
-    };
-    const browser = {
-      newContext: vi.fn(async (options: unknown) => {
-        calls.push(`newContext:${JSON.stringify(options)}`);
-        return context;
-      }),
-    };
-
+    const { browser, calls, routeCalls } = makeMockBrowser(() => ({ internalHrefs: ["/a/"] }));
     const result = await captureRawSnapshot(browser, PROFILE_URL, "<main></main>");
     expect(result).toEqual({ snapshot: { internalHrefs: ["/a/"] }, blockedRequests: 0 });
     expect(calls.slice(0, 3)).toEqual([
@@ -777,97 +600,34 @@ describe("SEO render audit API-failure replay", () => {
     expect(calls).toContain("close");
 
     const abort = vi.fn(async () => undefined);
-    await routeHandler!({ abort });
+    await routeCalls[0]!.handler({ abort });
     expect(abort).toHaveBeenCalledTimes(1);
   });
 
   it("retains static assurance answers and reviewed reference destinations under injected failures", () => {
     const baseline = assuranceFixture("Examination by Deloitte");
-    const retained = evaluate(assuranceFixture("Examination by Deloitte"), {
-      replay: true,
-      baseline: { mobile: baseline },
-    });
+    const retained = evaluate(assuranceFixture("Examination by Deloitte"), { replay: true, baseline: { mobile: baseline } });
+    expect(byId(retained, "profile.static-assurance-answer")).toMatchObject({ status: "present", observedCount: 1 });
 
-    expect(byId(retained, "profile.static-assurance-answer")).toMatchObject({
-      status: "present",
-      observedCount: 1,
-    });
-
-    for (const replay of [
-      assuranceFixture("Independent Audit"),
-      assuranceFixture("Examination by Deloitte", false),
-      makeSnapshot(main("USDT")),
-    ]) {
-      const sentinels = evaluate(replay, { replay: true, baseline: { mobile: baseline } });
-      expect(byId(sentinels, "profile.static-assurance-answer").status).toBe("missing");
+    for (const replay of [assuranceFixture("Independent Audit"), assuranceFixture("Examination by Deloitte", false), makeSnapshot(main("USDT"))]) {
+      expect(byId(evaluate(replay, { replay: true, baseline: { mobile: baseline } }), "profile.static-assurance-answer").status).toBe("missing");
     }
   });
 
   it("does not require pool rows or chart data when the API-failed DEX card stays unavailable", () => {
     const baseline = makeSnapshot(poolSection({ rows: 5 }));
-    const replay = makeSnapshot(
-      '<main><h1>USDT</h1><section id="dex-liquidity"><div data-lazy-section=""><div role="alert">DEX liquidity data is temporarily unavailable.</div></div></section></main>',
-    );
+    const replay = makeSnapshot('<main><h1>USDT</h1><section id="dex-liquidity"><div data-lazy-section=""><div role="alert">DEX liquidity data is temporarily unavailable.</div></div></section></main>');
     const sentinels = evaluate(replay, { replay: true, baseline: { mobile: baseline } });
-
-    expect(byId(sentinels, "profile.dex-pool-table")).toMatchObject({
-      status: "not-observed",
-      reason: "api-failure-replay-pool-data-unavailable",
-    });
-    expect(byId(sentinels, "profile.dex-chart-deferral")).toMatchObject({
-      status: "not-observed",
-      reason: "api-failure-replay-no-live-dex-read",
-    });
+    expect(byId(sentinels, "profile.dex-pool-table")).toMatchObject({ status: "not-observed", reason: "api-failure-replay-pool-data-unavailable" });
+    expect(byId(sentinels, "profile.dex-chart-deferral")).toMatchObject({ status: "not-observed", reason: "api-failure-replay-no-live-dex-read" });
   });
 
   it("installs replay interception in a fresh context before navigation", async () => {
-    const calls: string[] = [];
-    const routeCalls: Array<{ pattern: unknown; handler: (route: unknown) => Promise<void> }> = [];
     const snapshot = { internalHrefs: [], h1: { count: 1, text: "x" }, mainDomTextChars: 1, panels: [], surfaces: {}, assuranceAnswers: [], observedDates: [], mainInternalHrefs: [] };
-    const page = {
-      route: vi.fn(async (pattern: unknown, handler: (route: unknown) => Promise<void>) => {
-        routeCalls.push({ pattern, handler });
-        calls.push("route");
-      }),
-      on: vi.fn(),
-      goto: vi.fn(async () => {
-        calls.push("goto");
-      }),
-      waitForTimeout: vi.fn(async () => {
-        calls.push("wait");
-      }),
-      evaluate: vi.fn(async (arg: unknown) => {
-        calls.push("evaluate");
-        return typeof arg === "string" ? snapshot : [];
-      }),
-      setViewportSize: vi.fn(async (size: { width: number; height: number }) => {
-        calls.push(`viewport:${size.width}x${size.height}`);
-      }),
-      title: vi.fn(async () => "Title"),
-    };
-    const context = {
-      newPage: async () => page,
-      close: async () => {
-        calls.push("close");
-      },
-    };
-    const browser = {
-      newContext: vi.fn(async (options: unknown) => {
-        calls.push(`newContext:${JSON.stringify(options)}`);
-        return context;
-      }),
-    };
-    const counters = makeCounters();
-    const failures = makeFailures();
-    const provenance = { sourceGeneration: null, source: null };
-
+    const { browser, page, calls, routeCalls } = makeMockBrowser((arg) => (typeof arg === "string" ? snapshot : []));
     const result = await capturePageSnapshots(browser, PROFILE_URL, {
-      waitMs: 0,
-      counters,
-      failures,
-      provenance,
-      replay: true,
-      origin: "https://pharos.watch",
+      waitMs: 0, counters: makeCounters(), failures: makeFailures(),
+      provenance: { sourceGeneration: null, source: null }, replay: true, origin: "https://pharos.watch",
     });
 
     expect(calls.indexOf("route")).toBeLessThan(calls.indexOf("goto"));
@@ -883,35 +643,25 @@ describe("SEO render audit API-failure replay", () => {
 describe("SEO render audit route orchestration", () => {
   const rawSnapshot = () => makeSnapshot(poolSection({ rows: 5 }), { mode: "raw" });
   const mobileSnapshot = () => makeSnapshot(poolSection({ rows: 5 }));
-
-  const htmlResponse = {
-    html: "<main></main>", status: 200, htmlBytes: 13, cdnCacheControl: "", contentType: "text/html",
-  };
+  const htmlResponse = { html: "<main></main>", status: 200, htmlBytes: 13, cdnCacheControl: "", contentType: "text/html" };
   const capture = (mobile: ReturnType<typeof makeSnapshot>, title: string, timing: unknown = null) => ({
-    mobile, tall: mobile, timing, title,
-    intentional: { analyticsUrls: new Set(), replayUrls: new Set() },
+    mobile, tall: mobile, timing, title, intentional: { analyticsUrls: new Set(), replayUrls: new Set() },
+  });
+  const auditDeps = (overrides: Record<string, unknown> = {}) => ({
+    waitMs: 0,
+    fetchHtmlImpl: async () => ({ ...htmlResponse, cacheControl: "", cfCacheStatus: "" }),
+    captureRawSnapshotImpl: async () => ({ snapshot: rawSnapshot(), blockedRequests: 0 }),
+    capturePageSnapshotsImpl: async () => ({ ...capture(mobileSnapshot(), "T"), tall: mobileSnapshot() }),
+    ...overrides,
   });
 
   it("collects raw, mobile and tall observations and reports partial evidence", async () => {
-    const raw = rawSnapshot();
-    const mobile = mobileSnapshot();
-    const row = await auditRoute({}, "https://pharos.watch/", "/stablecoin/usdt-tether/", {
-      waitMs: 0,
+    const row = await auditRoute({}, "https://pharos.watch/", "/stablecoin/usdt-tether/", auditDeps({
       fetchHtmlImpl: async () => ({ ...htmlResponse, cacheControl: "public", cfCacheStatus: "HIT" }),
-      captureRawSnapshotImpl: async () => ({ snapshot: raw, blockedRequests: 3 }),
-      capturePageSnapshotsImpl: async () => capture(mobile, "USDT", {
-        domContentLoadedMs: 1, loadMs: 2, responseStartMs: 0,
-      }),
-    });
-
-    expect(row).toMatchObject({
-      route: "/stablecoin/usdt-tether/",
-      captureStatus: "complete",
-      captureReason: null,
-      status: 200,
-      cfCacheStatus: "HIT",
-      title: "USDT",
-    });
+      captureRawSnapshotImpl: async () => ({ snapshot: rawSnapshot(), blockedRequests: 3 }),
+      capturePageSnapshotsImpl: async () => capture(mobileSnapshot(), "USDT", { domContentLoadedMs: 1, loadMs: 2, responseStartMs: 0 }),
+    }));
+    expect(row).toMatchObject({ route: "/stablecoin/usdt-tether/", captureStatus: "complete", captureReason: null, status: 200, cfCacheStatus: "HIT", title: "USDT" });
     expect(row.hrefLoss).toEqual({ mobile: [], tall: [] });
     expect(row.failures.intentionalBlocks).toContainEqual({ kind: "offline-raw-parser", count: 3 });
     expect(row.apiFailureReplay).toBeNull();
@@ -922,12 +672,10 @@ describe("SEO render audit route orchestration", () => {
     let calls = 0;
     const result = await collectAuditRows({}, "https://pharos.watch/", ["/stablecoin/a/", "/stablecoin/b/"], {}, {
       auditRouteImpl: (async () => {
-        calls += 1;
-        if (calls === 1) throw new Error("navigation timeout");
+        if (++calls === 1) throw new Error("navigation timeout");
         return { route: "/stablecoin/b/", captureStatus: "complete" };
       }) as never,
     });
-
     expect(result.unrecoverable).toBe(true);
     expect(result.rows).toHaveLength(2);
     expect(result.rows[0]).toMatchObject({ route: "/stablecoin/a/", captureStatus: "failed" });
@@ -938,33 +686,16 @@ describe("SEO render audit route orchestration", () => {
   it("raises the runtime failure signal only for unrecoverable captures, not diagnostics", async () => {
     let call = 0;
     const result = await collectAuditRows({}, "https://pharos.watch/", ["/a/", "/b/"], {}, {
-      auditRouteImpl: (async () => {
-        call += 1;
-        if (call === 1) {
-          return {
-            route: "/a/",
-            captureStatus: "failed",
-            apiFailureReplay: null,
-            sentinels: [{ id: "capture.snapshot", status: "not-observed" }],
-          };
-        }
-        return {
-          route: "/b/",
-          captureStatus: "complete",
-          apiFailureReplay: null,
-          sentinels: [{ id: "profile.dex-pool-table", status: "missing" }],
-        };
-      }) as never,
+      auditRouteImpl: (async () => (++call === 1
+        ? { route: "/a/", captureStatus: "failed", apiFailureReplay: null, sentinels: [{ id: "capture.snapshot", status: "not-observed" }] }
+        : { route: "/b/", captureStatus: "complete", apiFailureReplay: null, sentinels: [{ id: "profile.dex-pool-table", status: "missing" }] })) as never,
     });
-
     expect(result.unrecoverable).toBe(true);
     expect(result.rows).toHaveLength(2);
 
     const advisory = await collectAuditRows({}, "https://pharos.watch/", ["/b/"], {}, {
       auditRouteImpl: (async () => ({
-        route: "/b/",
-        captureStatus: "complete",
-        apiFailureReplay: { status: "complete", reason: null },
+        route: "/b/", captureStatus: "complete", apiFailureReplay: { status: "complete", reason: null },
         sentinels: [{ id: "profile.dex-pool-table", status: "missing" }],
       })) as never,
     });
@@ -974,34 +705,20 @@ describe("SEO render audit route orchestration", () => {
   it("returns partial evidence instead of throwing when both acquires fail", async () => {
     const row = await auditRoute({}, "https://pharos.watch/", "/stablecoin/usdt-tether/", {
       waitMs: 0,
-      fetchHtmlImpl: async () => {
-        throw new Error("fetch timeout");
-      },
-      capturePageSnapshotsImpl: async () => {
-        throw new Error("navigation timeout");
-      },
+      fetchHtmlImpl: async () => { throw new Error("fetch timeout"); },
+      capturePageSnapshotsImpl: async () => { throw new Error("navigation timeout"); },
     });
-
     expect(row.captureStatus).toBe("failed");
     expect(row.captureReason).toContain("raw-fetch-failed");
     expect(row.captureReason).toContain("browser-capture-failed");
     expect(row.failures.httpData).toEqual([]);
-    expect(row.sentinels).toEqual([
-      { id: "capture.snapshot", status: "not-observed", reason: "capture-failed", observedCount: null, sourceGeneration: null },
-    ]);
+    expect(row.sentinels).toEqual([{ id: "capture.snapshot", status: "not-observed", reason: "capture-failed", observedCount: null, sourceGeneration: null }]);
   });
 
   it("appends at most one replay only for eligible selected routes", async () => {
     const replayResult = { status: "complete", reason: null, sentinels: [] };
     const replayImpl = vi.fn(async () => replayResult);
-    const deps = {
-      waitMs: 0,
-      apiFailureReplay: true,
-      fetchHtmlImpl: async () => ({ ...htmlResponse, cacheControl: "", cfCacheStatus: "" }),
-      captureRawSnapshotImpl: async () => ({ snapshot: rawSnapshot(), blockedRequests: 0 }),
-      capturePageSnapshotsImpl: async () => ({ ...capture(mobileSnapshot(), "T"), tall: mobileSnapshot() }),
-      runApiFailureReplayImpl: replayImpl,
-    };
+    const deps = auditDeps({ apiFailureReplay: true, runApiFailureReplayImpl: replayImpl });
 
     const profileRow = await auditRoute({}, "https://pharos.watch/", "/stablecoin/usdt-tether/", deps);
     const homeRow = await auditRoute({}, "https://pharos.watch/", "/", deps);

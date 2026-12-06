@@ -169,7 +169,36 @@ function apply(
 const fixtureLedger = (overrides?: Record<string, unknown>) => makeLedger([fixtureDecision(overrides)]);
 const fixtureRegistry = (overrides: Omit<Parameters<typeof makeRegistry>[0][number], "assetId"> = {}, schema?: 2 | 3) =>
   makeRegistry([{ assetId: "fixture", ...overrides }], schema);
-const sweep = (ledger: CurationLedger, registry: Record<string, unknown>) => apply(ledger, registry, check(ledger, registry));
+
+function expectBooked(
+  ledger: CurationLedger,
+  registry: Record<string, unknown>,
+  recordMatch: Record<string, unknown>,
+  verdictMatch?: Record<string, unknown>,
+) {
+  const artifact = check(ledger, registry);
+  if (verdictMatch) expect(checkerRow(artifact)).toMatchObject(verdictMatch);
+  const result = apply(ledger, registry, artifact);
+  expect(result.skipped).toEqual([]);
+  expect(result.booked).toHaveLength(1);
+  expect(result.booked[0]!.decisionRecord).toMatchObject(recordMatch);
+  return result;
+}
+
+function expectSkipped(
+  ledger: CurationLedger,
+  registry: Record<string, unknown>,
+  skipMatch: Record<string, unknown>,
+  verdictMatch?: Record<string, unknown>,
+  tamper?: { markAbsent?: boolean },
+) {
+  const artifact = check(ledger, registry);
+  if (verdictMatch) expect(checkerRow(artifact)).toMatchObject(verdictMatch);
+  const result = apply(ledger, registry, tamper ? markArtifactClosed(artifact, tamper.markAbsent) : artifact);
+  expect(result.booked).toEqual([]);
+  expect(result.skipped[0]).toMatchObject(skipMatch);
+  return result;
+}
 
 function expectApplyReason(run: () => unknown, reason: SentinelApplyFailureReason): void {
   try {
@@ -189,15 +218,9 @@ describe("sentinel closure applier", () => {
     const registrySha256 = sha256Hex(registryBytes(registry));
     const artifact = check(ledger, registry);
 
-    // The artifact is the checker's real shape: groups[], verdict/admission axes,
-    // per-row decision index, and the registry file digest under inputs.
     expect(checkerRow(artifact)).toMatchObject({
-      claimGroupId: FIXTURE_GROUP,
-      verdict: "closed",
-      reason: "sentinels-absent-group-clear",
-      admission: "not-applicable",
-      ledgerDecisionIndex: 0,
-      openItemCount: 0,
+      claimGroupId: FIXTURE_GROUP, verdict: "closed", reason: "sentinels-absent-group-clear",
+      admission: "not-applicable", ledgerDecisionIndex: 0, openItemCount: 0,
     });
     expect((artifact.inputs as Record<string, unknown>).closureEvidence).toBe("replay-verified");
 
@@ -209,13 +232,8 @@ describe("sentinel closure applier", () => {
     expect(result.booked).toHaveLength(1);
     const record = result.booked[0]!.decisionRecord;
     expect(record).toMatchObject({
-      claimGroupId: FIXTURE_GROUP,
-      decision: "promote",
-      taskIds: [],
-      sentinels: [],
-      factsClosed: 2,
-      reviewer: `sentinel-sweep/${CLOCK}`,
-      reviewedAt: REVIEWED_AT,
+      claimGroupId: FIXTURE_GROUP, decision: "promote", taskIds: [], sentinels: [],
+      factsClosed: 2, reviewer: `sentinel-sweep/${CLOCK}`, reviewedAt: REVIEWED_AT,
     });
     expect(record.evidence[0]).toContain(`registry ${registrySha256} @ ${CLOCK}`);
     expect(record.evidence[0]).toContain(`missing-data identity ${parsed.identityFingerprint}`);
@@ -225,12 +243,7 @@ describe("sentinel closure applier", () => {
   });
 
   it("books a closed verdict from a schema-3 missing-data registry", () => {
-    const ledger = fixtureLedger();
-    const registry = fixtureRegistry({}, 3);
-    const result = sweep(ledger, registry);
-    expect(result.skipped).toEqual([]);
-    expect(result.booked).toHaveLength(1);
-    expect(result.booked[0]!.decisionRecord.factsClosed).toBe(2);
+    expectBooked(fixtureLedger(), fixtureRegistry({}, 3), { factsClosed: 2 });
   });
 
   it("refuses registry-snapshot artifacts that no replay verified", () => {
@@ -238,7 +251,6 @@ describe("sentinel closure applier", () => {
     const registry = fixtureRegistry();
     const artifact = check(ledger, registry, false);
     expect((artifact.inputs as Record<string, unknown>).closureEvidence).toBe("registry-snapshot");
-
     expectApplyReason(() => parseSentinelResolutions(artifact), "closure-evidence-insufficient");
     expectApplyReason(() => apply(ledger, registry, artifact), "closure-evidence-insufficient");
   });
@@ -248,9 +260,6 @@ describe("sentinel closure applier", () => {
     const registry = fixtureRegistry();
     const artifact = check(ledger, registry);
     expect((artifact.inputs as Record<string, unknown>).checkerVersion).toBe(SENTINEL_CHECKER_VERSION);
-
-    // The archived November 17 shape: replay-verified, right registry, but no
-    // checker version stamp — its verdicts predate the fixed closure rules.
     const { checkerVersion: _omitted, ...archivedInputs } = artifact.inputs as Record<string, unknown>;
     const archived = { ...artifact, inputs: archivedInputs };
     expectApplyReason(() => parseSentinelResolutions(archived), "checker-version-mismatch");
@@ -259,142 +268,80 @@ describe("sentinel closure applier", () => {
 
   it("skips structured-pending-production admission failures as a wait state, never a reject", () => {
     const openRegistry = fixtureRegistry({ items: [fixtureItem({ gapId: "fixture:gap:1", taskId: PRIMARY_TASK })] });
-    const spp = fixtureDecision({ deferState: "structured-pending-production" });
-    const ledger = makeLedger([spp]);
-    const stillOpen = check(ledger, openRegistry);
-    expect(checkerRow(stillOpen)).toMatchObject({ verdict: "still-open", admission: "failed" });
-
-    const blocked = apply(ledger, openRegistry, stillOpen);
-    expect(blocked.booked).toEqual([]);
+    const blocked = expectSkipped(
+      fixtureLedger({ deferState: "structured-pending-production" }),
+      openRegistry,
+      { reason: "spp-admission-failed", verdict: "still-open" },
+      { verdict: "still-open", admission: "failed" },
+    );
     expect(blocked.skipped).toHaveLength(1);
-    expect(blocked.skipped[0]).toMatchObject({ reason: "spp-admission-failed", verdict: "still-open" });
     expect(blocked.ledger.decisions).toHaveLength(1);
 
-    // The split shape (one sentinel absent, one open) is still an SPP admission
-    // failure, so it must wait rather than book a partial promote.
-    const splitSpp = fixtureLedger({
-        deferState: "structured-pending-production",
-        sentinels: [GAP_ONE, { doneWhenGapIdAbsent: "fixture:gap:2" }],
-      });
-    const splitArtifact = check(splitSpp, openRegistry);
-    expect(checkerRow(splitArtifact)).toMatchObject({ verdict: "still-open", reason: "sentinels-partially-absent", admission: "failed" });
-    const splitBlocked = apply(splitSpp, openRegistry, splitArtifact);
-    expect(splitBlocked.booked).toEqual([]);
-    expect(splitBlocked.skipped[0]!.reason).toBe("spp-admission-failed");
+    expectSkipped(
+      fixtureLedger({ deferState: "structured-pending-production", sentinels: [GAP_ONE, { doneWhenGapIdAbsent: "fixture:gap:2" }] }),
+      openRegistry,
+      { reason: "spp-admission-failed" },
+      { verdict: "still-open", reason: "sentinels-partially-absent", admission: "failed" },
+    );
 
-    // A verified admission on a closed SPP decision does book.
-    const cleanSpp = fixtureLedger({ deferState: "structured-pending-production" });
-    const verified = check(cleanSpp, fixtureRegistry());
-    expect(checkerRow(verified)).toMatchObject({ verdict: "closed", admission: "verified" });
-    const admitted = apply(cleanSpp, fixtureRegistry(), verified);
-    expect(admitted.booked).toHaveLength(1);
-    expect(admitted.booked[0]!.decisionRecord.decision).toBe("promote");
+    expectBooked(
+      fixtureLedger({ deferState: "structured-pending-production" }),
+      fixtureRegistry(),
+      { decision: "promote" },
+      { verdict: "closed", admission: "verified" },
+    );
   });
 
   it("books a still-open split as a partial promote that carries the outstanding sentinels", () => {
-    const ledger = fixtureLedger({ sentinels: [GAP_ONE, { doneWhenGapIdAbsent: "fixture:gap:2" }] });
-    const registry = fixtureRegistry({ items: [fixtureItem()] });
-    const artifact = check(ledger, registry);
-    expect(checkerRow(artifact)).toMatchObject({
-      verdict: "still-open",
-      reason: "sentinels-partially-absent",
-      admission: "not-applicable",
-      openItemCount: 1,
-    });
-
-    const result = apply(ledger, registry, artifact);
-    expect(result.skipped).toEqual([]);
-    expect(result.booked).toHaveLength(1);
-    expect(result.booked[0]!.decisionRecord).toMatchObject({
-      decision: "promote",
-      taskIds: [SECONDARY_TASK],
-      factsClosed: 1,
-      sentinels: [{ doneWhenGapIdAbsent: "fixture:gap:2", doneWhenScoreReasonAbsent: null }],
-    });
+    expectBooked(
+      fixtureLedger({ sentinels: [GAP_ONE, { doneWhenGapIdAbsent: "fixture:gap:2" }] }),
+      fixtureRegistry({ items: [fixtureItem()] }),
+      { decision: "promote", taskIds: [SECONDARY_TASK], factsClosed: 1, sentinels: [{ doneWhenGapIdAbsent: "fixture:gap:2", doneWhenScoreReasonAbsent: null }] },
+      { verdict: "still-open", reason: "sentinels-partially-absent", admission: "not-applicable", openItemCount: 1 },
+    );
   });
 
   it("skips a closure whose recorded task stays open on an unmapped obligation", () => {
-    // One recorded task, one absent sentinel, counts and identities agree — but
-    // the task is still open on a different gap. Booking would drop the only
-    // sentinel while factsClosed claims a closed fact.
-    const ledger = fixtureLedger({ taskIds: [PRIMARY_TASK], sentinels: [GAP_ONE] });
-    const registry = fixtureRegistry({ items: [fixtureItem({ taskId: PRIMARY_TASK, gapId: "fixture:gap:2" })] });
-    const artifact = check(ledger, registry);
-    expect(checkerRow(artifact)).toMatchObject({ verdict: "closed", reason: "sentinels-absent" });
-
-    const result = apply(ledger, registry, artifact);
-    expect(result.booked).toEqual([]);
-    expect(result.skipped[0]).toMatchObject({ reason: "ambiguous-task-mapping", verdict: "closed" });
+    expectSkipped(
+      fixtureLedger({ taskIds: [PRIMARY_TASK], sentinels: [GAP_ONE] }),
+      fixtureRegistry({ items: [fixtureItem({ taskId: PRIMARY_TASK, gapId: "fixture:gap:2" })] }),
+      { reason: "ambiguous-task-mapping", verdict: "closed" },
+      { verdict: "closed", reason: "sentinels-absent" },
+    );
   });
 
   it("carries a projection-backed split on the projection's single covering task", () => {
-    // Schema-3 shape: the projection lost its supplemental task row, so only
-    // scoreProjectionGaps still lists it; without the projection's
-    // coveredByTaskIds the booked split carries its sentinel with zero task
-    // rows and the next sweep dead-ends on no-derived-closure.
     const compiled = { taskId: TERTIARY_TASK, gapId: "fixture:gap:compiled", reasonCode: "compiled-cause" };
     const ledger = fixtureLedger({ sentinels: [GAP_ONE, RESERVE_PROJECTION] });
     const registry = fixtureRegistry({ items: [fixtureItem(compiled)], projectionGaps: [reserveProjection([TERTIARY_TASK])] }, 3);
-    const artifact = check(ledger, registry);
-    expect(checkerRow(artifact)).toMatchObject({ verdict: "still-open", reason: "sentinels-partially-absent" });
+    const result = expectBooked(ledger, registry, { factsClosed: 1, taskIds: [TERTIARY_TASK], sentinels: [RESERVE_PROJECTION] }, { verdict: "still-open", reason: "sentinels-partially-absent" });
+    expectBooked(result.ledger, fixtureRegistry({}, 3), { decision: "promote", factsClosed: 1, taskIds: [] }, { verdict: "closed" });
 
-    const result = apply(ledger, registry, artifact);
-    expect(result.skipped).toEqual([]);
-    expect(result.booked[0]!.decisionRecord).toMatchObject({ factsClosed: 1, taskIds: [TERTIARY_TASK], sentinels: [RESERVE_PROJECTION] });
+    expectSkipped(ledger, fixtureRegistry({
+      items: [fixtureItem(compiled), fixtureItem({ ...compiled, taskId: SECONDARY_TASK, gapId: "fixture:gap:compiled2" })],
+      projectionGaps: [reserveProjection([TERTIARY_TASK, SECONDARY_TASK])],
+    }, 3), { reason: "ambiguous-task-mapping" });
 
-    const cleared = fixtureRegistry({}, 3);
-    const second = check(result.ledger, cleared);
-    expect(checkerRow(second)).toMatchObject({ verdict: "closed" });
-    const closed = apply(result.ledger, cleared, second);
-    expect(closed.skipped).toEqual([]);
-    expect(closed.booked[0]!.decisionRecord).toMatchObject({ decision: "promote", factsClosed: 1, taskIds: [] });
-
-    // Two covering tasks cannot establish the carried mapping, so the split skips.
-    const ambiguous = fixtureRegistry({
-          items: [fixtureItem(compiled), fixtureItem({ ...compiled, taskId: SECONDARY_TASK, gapId: "fixture:gap:compiled2" })],
-          projectionGaps: [reserveProjection([TERTIARY_TASK, SECONDARY_TASK])],
-        }, 3);
-    const refused = sweep(ledger, ambiguous);
-    expect(refused.booked).toEqual([]);
-    expect(refused.skipped[0]!.reason).toBe("ambiguous-task-mapping");
-
-    // A successor reason that moved paths maps through the successor
-    // projection's single covering task, not the retired path.
     const movedSentinel = { doneWhenScoreReasonAbsent: { reasonCode: RESERVE_REASON, path: "reserveCompositionRetired" } };
-    const movedLedger = fixtureLedger({ taskIds: [PRIMARY_TASK, SECONDARY_TASK, TERTIARY_TASK], sentinels: [GAP_ONE, GAP_TWO, movedSentinel] });
-    const movedRegistry = fixtureRegistry({
-          items: [fixtureItem(compiled), fixtureItem()],
-          projectionGaps: [reserveProjection([TERTIARY_TASK], "reserveCompositionMoved")],
-        }, 3);
-    const moved = sweep(movedLedger, movedRegistry);
-    expect(moved.skipped).toEqual([]);
-    expect(moved.booked[0]!.decisionRecord).toMatchObject({
-      factsClosed: 1,
-      taskIds: [SECONDARY_TASK, TERTIARY_TASK],
-      sentinels: [GAP_TWO, movedSentinel],
-    });
+    expectBooked(
+      fixtureLedger({ taskIds: [PRIMARY_TASK, SECONDARY_TASK, TERTIARY_TASK], sentinels: [GAP_ONE, GAP_TWO, movedSentinel] }),
+      fixtureRegistry({ items: [fixtureItem(compiled), fixtureItem()], projectionGaps: [reserveProjection([TERTIARY_TASK], "reserveCompositionMoved")] }, 3),
+      { factsClosed: 1, taskIds: [SECONDARY_TASK, TERTIARY_TASK], sentinels: [GAP_TWO, movedSentinel] },
+    );
   });
 
   it("skips a split whose successor scopes share one task and one reason spans two", () => {
-    // Two retired child gaps share a single successor task while a
-    // path-agnostic reason matches two other rows: three carried sentinels,
-    // three live tasks, and no one-to-one assignment — counts alone must not
-    // book it, and successor scopes must match per sentinel.
     const childOne = "fixture:gap:route:a:field";
     const childTwo = "fixture:gap:route:b:field";
     const reasonRow = (taskId: string, scorePath: string) =>
       fixtureItem({ taskId, gapId: null, reasonCode: "shared-reason-code", path: { kind: "score-projection", scorePath } });
     const ledger = fixtureLedger({
-        taskIds: [PRIMARY_TASK, SECONDARY_TASK, TERTIARY_TASK, "V9G-dddddddddddddddd"],
-        sentinels: [gapSentinel(childOne), gapSentinel(childTwo), { doneWhenScoreReasonAbsent: "shared-reason-code" }, GAP_ONE],
-      });
+      taskIds: [PRIMARY_TASK, SECONDARY_TASK, TERTIARY_TASK, "V9G-dddddddddddddddd"],
+      sentinels: [gapSentinel(childOne), gapSentinel(childTwo), { doneWhenScoreReasonAbsent: "shared-reason-code" }, GAP_ONE],
+    });
     const registry = fixtureRegistry({
-        items: [
-          fixtureItem({ taskId: "V9G-successor", gapId: "fixture:gap:route", reasonCode: "route-cause" }),
-          reasonRow("V9G-reasonone", "alpha"),
-          reasonRow("V9G-reasontwo", "beta"),
-        ],
-      });
+      items: [fixtureItem({ taskId: "V9G-successor", gapId: "fixture:gap:route", reasonCode: "route-cause" }), reasonRow("V9G-reasonone", "alpha"), reasonRow("V9G-reasontwo", "beta")],
+    });
     const artifact = check(ledger, registry);
     expect(checkerRow(artifact).matches).toEqual([
       expect.objectContaining({ identity: childOne, status: "successor" }),
@@ -402,160 +349,75 @@ describe("sentinel closure applier", () => {
       expect.objectContaining({ identity: "shared-reason-code|*", status: "present" }),
       expect.objectContaining({ identity: "fixture:gap:1", status: "absent" }),
     ]);
-
     const result = apply(ledger, registry, artifact);
     expect(result.booked).toEqual([]);
     expect(result.skipped[0]).toMatchObject({ reason: "ambiguous-task-mapping", verdict: "still-open" });
   });
 
   it("carries a split on a covering task the decision already records", () => {
-    // The projection's single covering task is not a replacement id here: the
-    // decision recorded it earlier, so the split must accept it through the
-    // same projection mapping instead of skipping as ambiguous.
-    const ledger = fixtureLedger({ taskIds: [PRIMARY_TASK, TERTIARY_TASK], sentinels: [GAP_ONE, RESERVE_PROJECTION] });
-    const registry = fixtureRegistry({
-          items: [fixtureItem({ taskId: TERTIARY_TASK, gapId: "fixture:gap:compiled", reasonCode: "compiled-cause" })],
-          projectionGaps: [reserveProjection([TERTIARY_TASK])],
-        }, 3);
-    const artifact = check(ledger, registry);
-    expect(checkerRow(artifact)).toMatchObject({ verdict: "still-open", reason: "sentinels-partially-absent" });
-
-    const result = apply(ledger, registry, artifact);
-    expect(result.skipped).toEqual([]);
-    expect(result.booked[0]!.decisionRecord).toMatchObject({ factsClosed: 1, taskIds: [TERTIARY_TASK], sentinels: [RESERVE_PROJECTION] });
+    expectBooked(
+      fixtureLedger({ taskIds: [PRIMARY_TASK, TERTIARY_TASK], sentinels: [GAP_ONE, RESERVE_PROJECTION] }),
+      fixtureRegistry({ items: [fixtureItem({ taskId: TERTIARY_TASK, gapId: "fixture:gap:compiled", reasonCode: "compiled-cause" })], projectionGaps: [reserveProjection([TERTIARY_TASK])] }, 3),
+      { factsClosed: 1, taskIds: [TERTIARY_TASK], sentinels: [RESERVE_PROJECTION] },
+      { verdict: "still-open", reason: "sentinels-partially-absent" },
+    );
   });
 
   it("resolves a projection's covering task across work types and carries it on later sweeps", () => {
-    // 341 archived-registry projections are covered by a single task row that
-    // lives in another work type's group on the same asset: the covering-task
-    // lookup and the carried-ID filter are asset-scoped, never group-scoped.
     const foreignTask = "V9G-foreignworktype";
-    const foreignItem = fixtureItem({
-      taskId: foreignTask,
-      claimGroupId: "DEPLOYMENT_CONTROLS:fixture",
-      workType: "DEPLOYMENT_CONTROLS",
-      gapId: "fixture:gap:controls",
-      reasonCode: "compiled-cause",
-    });
-    const ledger = fixtureLedger({
-        taskIds: [PRIMARY_TASK, SECONDARY_TASK, TERTIARY_TASK],
-        sentinels: [GAP_ONE, GAP_TWO, RESERVE_PROJECTION],
-      });
-    const sweepOne = fixtureRegistry({ items: [fixtureItem(), foreignItem], projectionGaps: [reserveProjection([foreignTask])] }, 3);
-    const first = sweep(ledger, sweepOne);
-    expect(first.skipped).toEqual([]);
-    expect(first.booked[0]!.decisionRecord).toMatchObject({
-      factsClosed: 1,
-      taskIds: [SECONDARY_TASK, foreignTask],
-      sentinels: [GAP_TWO, RESERVE_PROJECTION],
-    });
-
-    // Later sweep: both carried sentinels cleared but the foreign covering task
-    // is still live on the asset, so the decision's carried row cannot close.
-    const stillLive = fixtureRegistry({ items: [foreignItem] }, 3);
-    const stillLiveArtifact = check(first.ledger, stillLive);
-    expect(checkerRow(stillLiveArtifact)).toMatchObject({ verdict: "closed" });
-    const second = apply(first.ledger, stillLive, stillLiveArtifact);
-    expect(second.booked).toEqual([]);
-    expect(second.skipped[0]).toMatchObject({ reason: "ambiguous-task-mapping" });
-
-    // Once the foreign task retires, the group closes instead of dead-ending.
-    const cleared = fixtureRegistry({}, 3);
-    const third = sweep(first.ledger, cleared);
-    expect(third.skipped).toEqual([]);
-    expect(third.booked[0]!.decisionRecord).toMatchObject({ factsClosed: 2, taskIds: [] });
+    const foreignItem = fixtureItem({ taskId: foreignTask, claimGroupId: "DEPLOYMENT_CONTROLS:fixture", workType: "DEPLOYMENT_CONTROLS", gapId: "fixture:gap:controls", reasonCode: "compiled-cause" });
+    const first = expectBooked(
+      fixtureLedger({ taskIds: [PRIMARY_TASK, SECONDARY_TASK, TERTIARY_TASK], sentinels: [GAP_ONE, GAP_TWO, RESERVE_PROJECTION] }),
+      fixtureRegistry({ items: [fixtureItem(), foreignItem], projectionGaps: [reserveProjection([foreignTask])] }, 3),
+      { factsClosed: 1, taskIds: [SECONDARY_TASK, foreignTask], sentinels: [GAP_TWO, RESERVE_PROJECTION] },
+    );
+    expectSkipped(first.ledger, fixtureRegistry({ items: [foreignItem] }, 3), { reason: "ambiguous-task-mapping" }, { verdict: "closed" });
+    expectBooked(first.ledger, fixtureRegistry({}, 3), { factsClosed: 2, taskIds: [] });
   });
 
   it("skips partial promotions on assets the checker holds not rated", () => {
-    const ledger = fixtureLedger();
-    const registry = fixtureRegistry({ ratingStatus: "not-rated", items: [fixtureItem()] });
-    const artifact = check(ledger, registry);
-    expect(checkerRow(artifact)).toMatchObject({ verdict: "still-open", reason: "sentinels-partially-absent" });
-
-    const result = apply(ledger, registry, artifact);
-    expect(result.booked).toEqual([]);
-    expect(result.skipped[0]).toMatchObject({ reason: "asset-not-rated" });
+    expectSkipped(
+      fixtureLedger(),
+      fixtureRegistry({ ratingStatus: "not-rated", items: [fixtureItem()] }),
+      { reason: "asset-not-rated" },
+      { verdict: "still-open", reason: "sentinels-partially-absent" },
+    );
   });
 
   it("derives factsClosed from verified-absent sentinels and carries rotated task ids forward", () => {
-    // Wyoming shape: the open sentinel's gap persists under a re-issued task id,
-    // so raw task-id absence must not count as a closed fact.
-    const ledger = fixtureLedger();
-    const registry = fixtureRegistry({ items: [fixtureItem({ taskId: "V9G-rotated" })] });
-    const artifact = check(ledger, registry);
-    expect(checkerRow(artifact)).toMatchObject({ verdict: "still-open", reason: "sentinels-partially-absent" });
-
-    const result = apply(ledger, registry, artifact);
-    expect(result.skipped).toEqual([]);
-    expect(result.booked[0]!.decisionRecord).toMatchObject({ factsClosed: 1, taskIds: ["V9G-rotated"], sentinels: [GAP_TWO] });
+    const result = expectBooked(
+      fixtureLedger(),
+      fixtureRegistry({ items: [fixtureItem({ taskId: "V9G-rotated" })] }),
+      { factsClosed: 1, taskIds: ["V9G-rotated"], sentinels: [GAP_TWO] },
+      { verdict: "still-open", reason: "sentinels-partially-absent" },
+    );
     expect(result.booked[0]!.decisionRecord.evidence[0]).toContain("1 of 2 recorded task rows map to verified-absent sentinels");
   });
 
   it("matches the checker's path-agnostic identity for a reason object without a path", () => {
-    // The checker emits `reason|*` for `{reasonCode, path: null}`; the applier
-    // must look up the same identity or a valid closure skips as still-open.
-    const ledger = fixtureLedger({ taskIds: [SECONDARY_TASK], sentinels: [PATHLESS_RESERVE] });
-    const registry = fixtureRegistry();
-    const artifact = check(ledger, registry);
-    expect(checkerRow(artifact)).toMatchObject({ verdict: "closed" });
-
-    const result = apply(ledger, registry, artifact);
-    expect(result.skipped).toEqual([]);
-    expect(result.booked).toHaveLength(1);
-    expect(result.booked[0]!.decisionRecord).toMatchObject({ factsClosed: 1, taskIds: [] });
-
-    // Schema-2 split: the same path-agnostic reason keeps a live supplemental
-    // task at a named path open, so the split carries it instead of skipping
-    // as ambiguous.
-    const openLedger = fixtureLedger({ sentinels: [GAP_ONE, PATHLESS_RESERVE] });
-    const openRegistry = fixtureRegistry({
-        items: [
-          fixtureItem({
-            taskId: SECONDARY_TASK,
-            gapId: null,
-            reasonCode: RESERVE_REASON,
-            path: { kind: "score-projection", scorePath: "reserveComposition" },
-            doneWhenScoreReasonAbsent: RESERVE_SENTINEL,
-          }),
-        ],
-      });
-    const open = sweep(openLedger, openRegistry);
-    expect(open.skipped).toEqual([]);
-    expect(open.booked[0]!.decisionRecord).toMatchObject({ factsClosed: 1, taskIds: [SECONDARY_TASK], sentinels: [PATHLESS_RESERVE] });
+    expectBooked(fixtureLedger({ taskIds: [SECONDARY_TASK], sentinels: [PATHLESS_RESERVE] }), fixtureRegistry(), { factsClosed: 1, taskIds: [] }, { verdict: "closed" });
+    expectBooked(
+      fixtureLedger({ sentinels: [GAP_ONE, PATHLESS_RESERVE] }),
+      fixtureRegistry({ items: [fixtureItem({ taskId: SECONDARY_TASK, gapId: null, reasonCode: RESERVE_REASON, path: { kind: "score-projection", scorePath: "reserveComposition" }, doneWhenScoreReasonAbsent: RESERVE_SENTINEL })] }),
+      { factsClosed: 1, taskIds: [SECONDARY_TASK], sentinels: [PATHLESS_RESERVE] },
+    );
   });
 
   it("skips scoped closures whose task rows cannot be mapped one-to-one to sentinels", () => {
-    // JPYT shape: two recorded task rows, one scoped sentinel, checker closed.
-    const ledger = fixtureLedger({ sentinels: [GAP_ONE] });
-    const registry = fixtureRegistry();
-    const artifact = check(ledger, registry);
-    expect(checkerRow(artifact).verdict).toBe("closed");
-
-    const result = apply(ledger, registry, artifact);
-    expect(result.booked).toEqual([]);
-    expect(result.skipped[0]).toMatchObject({ reason: "ambiguous-task-mapping", verdict: "closed" });
-
-    // Equal counts are not a mapping: two task rows with two copies of the same
-    // absent sentinel would book two facts closed while a third obligation
-    // (gap 3) stays open, so the duplicate identity stays ambiguous.
-    const dupLedger = fixtureLedger({ sentinels: [GAP_ONE, GAP_ONE] });
-    const dupRegistry = fixtureRegistry({ items: [fixtureItem({ gapId: "fixture:gap:3", taskId: TERTIARY_TASK })] });
-    const dupArtifact = check(dupLedger, dupRegistry);
-    expect(checkerRow(dupArtifact)).toMatchObject({ verdict: "closed", reason: "sentinels-absent" });
-    const dupResult = apply(dupLedger, dupRegistry, dupArtifact);
-    expect(dupResult.booked).toEqual([]);
-    expect(dupResult.skipped[0]).toMatchObject({ reason: "ambiguous-task-mapping", verdict: "closed" });
+    expectSkipped(fixtureLedger({ sentinels: [GAP_ONE] }), fixtureRegistry(), { reason: "ambiguous-task-mapping", verdict: "closed" }, { verdict: "closed" });
+    expectSkipped(
+      fixtureLedger({ sentinels: [GAP_ONE, GAP_ONE] }),
+      fixtureRegistry({ items: [fixtureItem({ gapId: "fixture:gap:3", taskId: TERTIARY_TASK })] }),
+      { reason: "ambiguous-task-mapping", verdict: "closed" },
+      { verdict: "closed", reason: "sentinels-absent" },
+    );
   });
 
   it("requires a checker-confirmed absent match for a split and preserves successor obligations", () => {
     const concentrationGap = "fixture:gap:reserve:slice:obligorConcentration";
-    const ledger = fixtureLedger({
-        taskIds: [PRIMARY_TASK, SECONDARY_TASK, TERTIARY_TASK],
-        sentinels: [GAP_ONE, gapSentinel(concentrationGap), GAP_TWO],
-      });
-    // The concentration gap's parent scope re-opened (checker: sibling
-    // successor) beside a still-present gap; the split must keep both carried.
-    const registry = fixtureRegistry({ items: [fixtureItem({ taskId: "V9G-successor", gapId: "fixture:gap:reserve:slice" }), fixtureItem()] });
+    const items = [fixtureItem({ taskId: "V9G-successor", gapId: "fixture:gap:reserve:slice" }), fixtureItem()];
+    const ledger = fixtureLedger({ taskIds: [PRIMARY_TASK, SECONDARY_TASK, TERTIARY_TASK], sentinels: [GAP_ONE, gapSentinel(concentrationGap), GAP_TWO] });
+    const registry = fixtureRegistry({ items });
     const artifact = check(ledger, registry);
     expect(checkerRow(artifact)).toMatchObject({ verdict: "still-open", reason: "sentinels-partially-absent" });
     expect(checkerRow(artifact).matches).toEqual([
@@ -566,50 +428,23 @@ describe("sentinel closure applier", () => {
 
     const result = apply(ledger, registry, artifact);
     expect(result.skipped).toEqual([]);
-    expect(result.booked[0]!.decisionRecord).toMatchObject({
-      factsClosed: 1,
-      // The successor obligation's current task id rides along, keeping the
-      // booked split at one task row per carried sentinel.
-      taskIds: [SECONDARY_TASK, "V9G-successor"],
-      sentinels: [gapSentinel(concentrationGap), GAP_TWO],
-    });
+    expect(result.booked[0]!.decisionRecord).toMatchObject({ factsClosed: 1, taskIds: [SECONDARY_TASK, "V9G-successor"], sentinels: [gapSentinel(concentrationGap), GAP_TWO] });
+    expectBooked(result.ledger, fixtureRegistry(), { decision: "promote", factsClosed: 2, taskIds: [] }, { verdict: "closed" });
 
-    // Second sweep: both carried gaps clear, so the split must close instead of
-    // dead-ending on ambiguous-task-mapping.
-    const clearedRegistry = fixtureRegistry();
-    const secondSweep = check(result.ledger, clearedRegistry);
-    expect(checkerRow(secondSweep)).toMatchObject({ verdict: "closed" });
-    const closed = apply(result.ledger, clearedRegistry, secondSweep);
-    expect(closed.skipped).toEqual([]);
-    expect(closed.booked).toHaveLength(1);
-    expect(closed.booked[0]!.decisionRecord).toMatchObject({ decision: "promote", factsClosed: 2, taskIds: [] });
-
-    // Infinifi shape: no checker-confirmed absent match, only successors and
-    // present sentinels, never books.
-    const noAbsent = fixtureLedger({ sentinels: [gapSentinel(concentrationGap), GAP_TWO] });
-    const noAbsentRegistry = fixtureRegistry({ items: [fixtureItem({ taskId: "V9G-successor", gapId: "fixture:gap:reserve:slice" }), fixtureItem()] });
-    const noAbsentArtifact = check(noAbsent, noAbsentRegistry);
-    expect(checkerRow(noAbsentArtifact)).toMatchObject({ verdict: "still-open", reason: "sentinels-partially-absent" });
-    const refused = apply(noAbsent, noAbsentRegistry, noAbsentArtifact);
-    expect(refused.booked).toEqual([]);
-    expect(refused.skipped[0]!.reason).toBe("sentinel-still-open");
+    expectSkipped(
+      fixtureLedger({ sentinels: [gapSentinel(concentrationGap), GAP_TWO] }),
+      fixtureRegistry({ items }),
+      { reason: "sentinel-still-open" },
+      { verdict: "still-open", reason: "sentinels-partially-absent" },
+    );
   });
 
   it("selects the latest decision by reviewedAt like the checker, not by append order", () => {
-    // A backdated defer appended last must not shadow the newer decision the
-    // checker evaluated: the applier uses the same max-reviewedAt selection.
     const ledger = makeLedger([
       fixtureDecision({ reviewedAt: "2026-10-05", evidence: ["newer source"] }),
       fixtureDecision({ reviewedAt: "2026-10-01", taskIds: [PRIMARY_TASK], evidence: ["backdated source"] }),
     ]);
-    const registry = fixtureRegistry();
-    const artifact = check(ledger, registry);
-    expect(checkerRow(artifact)).toMatchObject({ ledgerDecisionIndex: 0, verdict: "closed" });
-
-    const result = apply(ledger, registry, artifact);
-    expect(result.skipped).toEqual([]);
-    expect(result.booked).toHaveLength(1);
-    expect(result.booked[0]!.decisionRecord).toMatchObject({ factsClosed: 2, reviewer: `sentinel-sweep/${CLOCK}` });
+    expectBooked(ledger, fixtureRegistry(), { factsClosed: 2, reviewer: `sentinel-sweep/${CLOCK}` }, { ledgerDecisionIndex: 0, verdict: "closed" });
   });
 
   it("is idempotent across repeat runs and refuses a stale ledger basis", () => {
@@ -625,91 +460,54 @@ describe("sentinel closure applier", () => {
     expect(second.skipped.map((entry) => entry.reason)).toEqual(["already-applied"]);
     expect(second.ledger.decisions).toHaveLength(first.ledger.decisions.length);
 
-    const grown = makeLedger([
-      fixtureDecision(),
-      fixtureDecision({ claimGroupId: "MINT_AUTHORITY:another", workType: "MINT_AUTHORITY", taskIds: [] }),
-    ]);
+    const grown = makeLedger([fixtureDecision(), fixtureDecision({ claimGroupId: "MINT_AUTHORITY:another", workType: "MINT_AUTHORITY", taskIds: [] })]);
     const stale = apply(grown, registry, artifact);
     expect(stale.booked).toEqual([]);
     expect(stale.skipped[0]!.reason).toBe("stale-ledger-basis");
   });
 
   it("re-verifies the artifact against the registry instead of trusting its verdicts", () => {
-    const ledger = fixtureLedger();
-    const openRegistry = fixtureRegistry({ items: [fixtureItem({ gapId: "fixture:gap:1", taskId: PRIMARY_TASK })] });
-    const stillOpen = check(ledger, openRegistry);
-    expect(checkerRow(stillOpen).verdict).toBe("still-open");
-
-    // A tampered artifact that claims a closure cannot book against rows that
-    // still hold its sentinel.
-    const tampered = markArtifactClosed(stillOpen);
-    const refused = apply(ledger, openRegistry, tampered);
-    expect(refused.booked).toEqual([]);
-    expect(refused.skipped[0]!.reason).toBe("sentinel-still-open");
-
-    // The same holds when the ledger sentinel is prose: no prose closure.
-    const proseLedger = fixtureLedger({ sentinels: ["watch the next filing"] });
-    const proseArtifact = check(proseLedger, fixtureRegistry());
-    const proseTampered = markArtifactClosed(proseArtifact);
-    const prose = apply(proseLedger, fixtureRegistry(), proseTampered);
-    expect(prose.booked).toEqual([]);
-    expect(prose.skipped[0]!.reason).toBe("non-machine-sentinel");
+    expectSkipped(
+      fixtureLedger(),
+      fixtureRegistry({ items: [fixtureItem({ gapId: "fixture:gap:1", taskId: PRIMARY_TASK })] }),
+      { reason: "sentinel-still-open" },
+      { verdict: "still-open" },
+      { markAbsent: false },
+    );
+    expectSkipped(
+      fixtureLedger({ sentinels: ["watch the next filing"] }),
+      fixtureRegistry(),
+      { reason: "non-machine-sentinel" },
+      undefined,
+      { markAbsent: false },
+    );
   });
 
-  it("refuses a claimed reason absence the registry's scoreProjectionGaps still lists", () => {
-    // A current-version artifact that wrongly marks a projection-only reason
-    // absent must not book: task rows alone cannot prove absence while the
-    // schema-3 registry still projects the reason (exact pair, path-agnostic,
-    // or the reason surviving at another path — a successor, never closed).
-    const cases = [
-      {
-        sentinel: RESERVE_PROJECTION,
-        projectionPath: "reserveComposition",
-        openVerdict: "still-open",
-        openReason: "sentinels-still-present",
-      },
-      {
-        sentinel: PATHLESS_RESERVE,
-        projectionPath: "reserveComposition",
-        openVerdict: "still-open",
-        openReason: "sentinels-still-present",
-      },
-      {
-        sentinel: { doneWhenScoreReasonAbsent: { reasonCode: RESERVE_REASON, path: "reserveCompositionRetired" } },
-        projectionPath: "reserveCompositionMoved",
-        openVerdict: "replaced-adversely",
-        openReason: "sibling-sentinel-successor",
-      },
-    ];
-    for (const { sentinel, projectionPath, openVerdict, openReason } of cases) {
-      const ledger = fixtureLedger({ taskIds: [PRIMARY_TASK], sentinels: [sentinel] });
-      const registry = fixtureRegistry({ projectionGaps: [reserveProjection([TERTIARY_TASK], projectionPath)] }, 3);
-      const artifact = check(ledger, registry);
-      expect(checkerRow(artifact)).toMatchObject({ verdict: openVerdict, reason: openReason });
-      const tampered = markArtifactClosed(artifact, true);
-      const refused = apply(ledger, registry, tampered);
-      expect(refused.booked).toEqual([]);
-      expect(refused.skipped[0]!.reason).toBe("sentinel-still-open");
-      expect(refused.skipped[0]!.detail).toContain("scoreProjectionGaps");
-    }
+  it.each([
+    [RESERVE_PROJECTION, "reserveComposition", "still-open", "sentinels-still-present"],
+    [PATHLESS_RESERVE, "reserveComposition", "still-open", "sentinels-still-present"],
+    [{ doneWhenScoreReasonAbsent: { reasonCode: RESERVE_REASON, path: "reserveCompositionRetired" } }, "reserveCompositionMoved", "replaced-adversely", "sibling-sentinel-successor"],
+  ] as const)("refuses a claimed reason absence scoreProjectionGaps still lists (%s -> %s)", (sentinel, projectionPath, openVerdict, openReason) => {
+    const refused = expectSkipped(
+      fixtureLedger({ taskIds: [PRIMARY_TASK], sentinels: [sentinel] }),
+      fixtureRegistry({ projectionGaps: [reserveProjection([TERTIARY_TASK], projectionPath)] }, 3),
+      { reason: "sentinel-still-open", detail: expect.stringContaining("scoreProjectionGaps") },
+      { verdict: openVerdict, reason: openReason },
+      { markAbsent: true },
+    );
+    expect(refused.skipped[0]!.detail).toContain("scoreProjectionGaps");
   });
 
   it("refuses a claimed gap absence whose scope a rotated child gap still occupies", () => {
-    // The retired parent's exact id is gone, but a live child under a rotated
-    // route generation holds the same scope; the checker calls it a successor,
-    // and an artifact claiming absent must not book.
     const parent = "fixture:gap:route:redemption:11111111-1111-4111-8111-111111111111:output";
     const child = "fixture:gap:route:redemption:22222222-2222-4222-8222-222222222222:output:refined";
-    const ledger = fixtureLedger({ taskIds: [PRIMARY_TASK], sentinels: [gapSentinel(parent)] });
-    const registry = fixtureRegistry({ items: [fixtureItem({ taskId: SECONDARY_TASK, gapId: child, reasonCode: "route-cause" })] });
-    const artifact = check(ledger, registry);
-    expect(checkerRow(artifact)).toMatchObject({ verdict: "replaced-adversely", reason: "sibling-sentinel-successor" });
-
-    const tampered = markArtifactClosed(artifact, true);
-    const refused = apply(ledger, registry, tampered);
-    expect(refused.booked).toEqual([]);
-    expect(refused.skipped[0]).toMatchObject({ reason: "sentinel-still-open" });
-    expect(refused.skipped[0]!.detail).toContain("occupied");
+    expectSkipped(
+      fixtureLedger({ taskIds: [PRIMARY_TASK], sentinels: [gapSentinel(parent)] }),
+      fixtureRegistry({ items: [fixtureItem({ taskId: SECONDARY_TASK, gapId: child, reasonCode: "route-cause" })] }),
+      { reason: "sentinel-still-open", detail: expect.stringContaining("occupied") },
+      { verdict: "replaced-adversely", reason: "sibling-sentinel-successor" },
+      { markAbsent: true },
+    );
   });
 
   it("refuses artifacts with the wrong registry, clock or ledger basis and unbookable rows", () => {
@@ -720,50 +518,21 @@ describe("sentinel closure applier", () => {
     const inputs = artifact.inputs as Record<string, unknown>;
     const registryBinding = inputs.registry as Record<string, unknown>;
     const shiftedGroup = { ...checkerRow(artifact), asOfSec: CLOCK - 1 };
-    const withRegistryBinding = (overrides: Record<string, unknown>) => ({
-      ...artifact,
-      inputs: { ...inputs, registry: { ...registryBinding, ...overrides } },
-    });
+    const withRegistryBinding = (overrides: Record<string, unknown>) => ({ ...artifact, inputs: { ...inputs, registry: { ...registryBinding, ...overrides } } });
     const shiftedClock = { ...withRegistryBinding({ binding: { asOfSec: CLOCK - 1 } }), groups: [shiftedGroup] };
-    const invalid: [() => unknown, SentinelApplyFailureReason][] = [
+    for (const [run, reason] of [
       [() => apply(ledger, registry, artifact, "b".repeat(64)), "registry-fingerprint-mismatch"],
       [() => parseSentinelResolutions({ ...artifact, groups: [shiftedGroup] }), "resolutions-schema-invalid"],
       [() => apply(ledger, registry, shiftedClock), "capture-clock-mismatch"],
       [() => parseSentinelResolutions(withRegistryBinding({ registrySha256: undefined })), "resolutions-schema-invalid"],
-    ];
-    for (const [run, reason] of invalid) expectApplyReason(run, reason);
+    ] as [() => unknown, SentinelApplyFailureReason][]) expectApplyReason(run, reason);
 
-    // Replaced-adverse and narrative-only verdicts are reported, never booked.
-    const adverseRegistry = fixtureRegistry({ items: [fixtureItem({ gapId: "fixture:gap:1", taskId: PRIMARY_TASK, cause: "D" })] });
-    const adverse = check(ledger, adverseRegistry);
-    expect(checkerRow(adverse)).toMatchObject({ verdict: "replaced-adversely", reason: "measured-adverse-successor" });
-    const adverseResult = apply(ledger, adverseRegistry, adverse);
-    expect(adverseResult.booked).toEqual([]);
-    expect(adverseResult.skipped[0]!.reason).toBe("verdict-not-bookable");
-
-    const narrative = fixtureLedger({ sentinels: ["watch the next filing"] });
-    const narrativeArtifact = check(narrative, registry);
-    expect(checkerRow(narrativeArtifact)).toMatchObject({ verdict: "unverifiable", reason: "narrative-only-sentinels" });
-    expect(apply(narrative, registry, narrativeArtifact).skipped[0]!.reason).toBe("verdict-not-bookable");
-
-    // Quarantine, a missing asset and an admission axis that disagrees with the
-    // ledger are all fail-closed skips.
-    const quarantined = fixtureRegistry({ ratingStatus: "pipeline-gap" });
-    const quarantinedArtifact = check(ledger, quarantined);
-    expect(apply(ledger, quarantined, quarantinedArtifact).skipped[0]!.reason).toBe("quarantined-or-missing-asset");
-
-    const foreignLedger = fixtureLedger({ claimGroupId: "RESERVE_SLICE:another", reviewedAt: "2026-10-01" });
-    const foreignArtifact = check(foreignLedger, registry);
-    expect(apply(foreignLedger, registry, foreignArtifact).skipped[0]!.reason).toBe("quarantined-or-missing-asset");
-
-    const mismatchedAdmission = { ...artifact, groups: [{ ...checkerRow(artifact), admission: "verified" }] };
-    expect(apply(ledger, registry, mismatchedAdmission).skipped[0]!.reason).toBe("spp-state-mismatch");
-
-    const emptyTasks = fixtureLedger({ taskIds: [] });
-    const emptyArtifact = check(emptyTasks, registry);
-    const noClosure = apply(emptyTasks, registry, emptyArtifact);
-    expect(noClosure.booked).toEqual([]);
-    expect(noClosure.skipped[0]!.reason).toBe("no-derived-closure");
+    expectSkipped(ledger, fixtureRegistry({ items: [fixtureItem({ gapId: "fixture:gap:1", taskId: PRIMARY_TASK, cause: "D" })] }), { reason: "verdict-not-bookable" }, { verdict: "replaced-adversely", reason: "measured-adverse-successor" });
+    expectSkipped(fixtureLedger({ sentinels: ["watch the next filing"] }), registry, { reason: "verdict-not-bookable" }, { verdict: "unverifiable", reason: "narrative-only-sentinels" });
+    expectSkipped(ledger, fixtureRegistry({ ratingStatus: "pipeline-gap" }), { reason: "quarantined-or-missing-asset" });
+    expectSkipped(fixtureLedger({ claimGroupId: "RESERVE_SLICE:another", reviewedAt: "2026-10-01" }), registry, { reason: "quarantined-or-missing-asset" });
+    expect(apply(ledger, registry, { ...artifact, groups: [{ ...checkerRow(artifact), admission: "verified" }] }).skipped[0]!.reason).toBe("spp-state-mismatch");
+    expectSkipped(fixtureLedger({ taskIds: [] }), registry, { reason: "no-derived-closure" });
   });
 
   it("applies once through the checker's reader for single-file and segmented ledgers", () => {

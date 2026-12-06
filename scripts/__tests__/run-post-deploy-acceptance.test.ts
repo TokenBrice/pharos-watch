@@ -80,20 +80,25 @@ function summaryDir(): string {
   return dir;
 }
 
+const workerOpts = (overrides: Record<string, unknown> = {}) => ({
+  workerDeployed: true,
+  expectedWorkerVersion: WORKER_VERSION,
+  observedWorkerVersion: WORKER_VERSION,
+  apiKey: "ci-key",
+  ...overrides,
+});
+
+const runWorker = (opts: Record<string, unknown> = {}, depOpts?: Parameters<typeof dependencies>[0]) =>
+  runPostDeployAcceptance({ ...dependencies(depOpts), ...workerOpts(opts) });
+
+const runPages = (depOpts?: Parameters<typeof dependencies>[0], opts: Record<string, unknown> = {}) =>
+  runPostDeployAcceptance({ ...dependencies(depOpts), pagesDeployed: true, expectedPagesCommit: RELEASE_COMMIT, ...opts });
+
 describe("runPostDeployAcceptance", () => {
   afterEach(resetAcceptanceFixtures);
 
   it("passes when both deployed surfaces answer their read-only probes", async () => {
-    const run = await runPostDeployAcceptance({
-      ...dependencies(),
-      pagesDeployed: true,
-      workerDeployed: true,
-      expectedPagesCommit: RELEASE_COMMIT,
-      expectedWorkerVersion: WORKER_VERSION,
-      observedWorkerVersion: WORKER_VERSION,
-      apiKey: "ci-key",
-    });
-
+    const run = await runWorker({ pagesDeployed: true, expectedPagesCommit: RELEASE_COMMIT });
     expect(run.acceptance.outcome).toBe("passed");
     expect(run.exitCode).toBe(0);
     expect(run.probes.map((probe) => [probe.id, probe.surface, probe.outcome])).toEqual([
@@ -107,12 +112,7 @@ describe("runPostDeployAcceptance", () => {
 
   it("probes only the Pages shell for a Pages-only release", async () => {
     const deps = dependencies();
-    const run = await runPostDeployAcceptance({
-      ...deps,
-      pagesDeployed: true,
-      expectedPagesCommit: RELEASE_COMMIT,
-    });
-
+    const run = await runPostDeployAcceptance({ ...deps, pagesDeployed: true, expectedPagesCommit: RELEASE_COMMIT });
     expect(deps.fetchJson).toHaveBeenCalledWith({ apiUrl: PAGES_SHELL_URL }, "/__pharos_release.json");
     expect(deps.collectWorkerProbes).not.toHaveBeenCalled();
     expect(run.probes.map((probe) => probe.id)).toEqual(["pages-shell"]);
@@ -122,13 +122,7 @@ describe("runPostDeployAcceptance", () => {
   it("probes Worker health and sweeps public routes with the CI key for a Worker-only release", async () => {
     const deps = dependencies();
     deps.fetchJson.mockRejectedValueOnce(new Error("cold Worker"));
-    const run = await runPostDeployAcceptance({
-      ...deps,
-      workerDeployed: true,
-      expectedWorkerVersion: WORKER_VERSION,
-      observedWorkerVersion: WORKER_VERSION,
-      apiKey: "ci-key",
-    });
+    const run = await runPostDeployAcceptance({ ...deps, ...workerOpts() });
 
     expect(deps.collectWorkerProbes).toHaveBeenCalledWith({ apiUrl: WORKER_API_URL }, { includeHealth: true });
     expect(deps.fetchJson).toHaveBeenCalledWith(
@@ -136,8 +130,7 @@ describe("runPostDeployAcceptance", () => {
       "/api/stablecoins",
     );
     expect(run.probes.map((probe) => probe.id)).toEqual(["worker-health", "worker-route-sweep"]);
-    const warmup = deps.fetchJson.mock.calls.slice(0, 3);
-    expect(warmup).toEqual(["stablecoin-charts", "report-cards/v9", "redemption-backstops"].map((route) => [
+    expect(deps.fetchJson.mock.calls.slice(0, 3)).toEqual(["stablecoin-charts", "report-cards/v9", "redemption-backstops"].map((route) => [
       { apiUrl: WORKER_API_URL, apiKey: "ci-key", timeoutMs: 20_000, noCache: true }, `/api/${route}`,
     ]));
     expect(run.acceptance.outcome).toBe("passed");
@@ -158,13 +151,7 @@ describe("runPostDeployAcceptance", () => {
   });
 
   it("fails a healthy Worker when the active deployment version is stale", async () => {
-    const run = await runPostDeployAcceptance({
-      ...dependencies(),
-      workerDeployed: true,
-      expectedWorkerVersion: WORKER_VERSION,
-      observedWorkerVersion: "worker-version-1",
-    });
-
+    const run = await runWorker({ observedWorkerVersion: "worker-version-1", apiKey: undefined });
     expect(run.probes[0]).toMatchObject({ outcome: "failed" });
     expect(run.acceptance.failureKind).toBe("deployment");
     expect(run.acceptance.reason).toContain("worker active version");
@@ -174,11 +161,7 @@ describe("runPostDeployAcceptance", () => {
   it("reports pending without probing when no surface completed deployment", async () => {
     const deps = dependencies();
     const run = await runPostDeployAcceptance(deps);
-
-    expect(run.acceptance).toEqual({
-      outcome: "pending",
-      reason: "No production surface completed deployment.",
-    });
+    expect(run.acceptance).toEqual({ outcome: "pending", reason: "No production surface completed deployment." });
     expect(run.exitCode).toBe(0);
     expect(run.probes).toEqual([]);
     expect(run.summary).not.toContain("| pages-shell |");
@@ -187,40 +170,21 @@ describe("runPostDeployAcceptance", () => {
   });
 
   it("fails the acceptance job when Pages serves a stale release marker", async () => {
-    const run = await runPostDeployAcceptance({
-      ...dependencies({ shell: pagesRelease({ payload: { commit: "prior-release" } }) }),
-      pagesDeployed: true,
-      expectedPagesCommit: RELEASE_COMMIT,
-    });
-
-    expect(run.probes.map((probe) => [probe.id, probe.outcome])).toEqual([
-      ["pages-shell", "failed"],
-    ]);
+    const run = await runPages({ shell: pagesRelease({ payload: { commit: "prior-release" } }) });
+    expect(run.probes.map((probe) => [probe.id, probe.outcome])).toEqual([["pages-shell", "failed"]]);
     expect(run.acceptance.outcome).toBe("failed");
     expect(run.acceptance.failureKind).toBe("deployment");
     expect(run.exitCode).toBe(1);
   });
 
   it("fails when the Pages release marker responds with an error status", async () => {
-    const run = await runPostDeployAcceptance({
-      ...dependencies({ shell: pagesRelease({ ok: false, status: 503 }) }),
-      pagesDeployed: true,
-      expectedPagesCommit: RELEASE_COMMIT,
-    });
-
+    const run = await runPages({ shell: pagesRelease({ ok: false, status: 503 }) });
     expect(run.probes[0]).toMatchObject({ detail: `GET ${RELEASE_URL} returned 503; release commit ${RELEASE_COMMIT}.`, outcome: "failed" });
     expect(run.exitCode).toBe(1);
   });
 
   it("passes a reachable Worker whose health is degraded and records its warnings", async () => {
-    const run = await runPostDeployAcceptance({
-      ...dependencies({ health: workerHealth({ payload: { status: "degraded", warnings: ["cache-quality-degraded: yield-data:producer-degraded-since-last-clean-run"] } }) }),
-      workerDeployed: true,
-      expectedWorkerVersion: WORKER_VERSION,
-      observedWorkerVersion: WORKER_VERSION,
-      apiKey: "ci-key",
-    });
-
+    const run = await runWorker({}, { health: workerHealth({ payload: { status: "degraded", warnings: ["cache-quality-degraded: yield-data:producer-degraded-since-last-clean-run"] } }) });
     expect(run.probes[0]).toMatchObject({
       detail: `GET ${HEALTH_URL} returned 200 (degraded); active version ${WORKER_VERSION}. Warnings: cache-quality-degraded: yield-data:producer-degraded-since-last-clean-run`,
       outcome: "passed",
@@ -229,54 +193,26 @@ describe("runPostDeployAcceptance", () => {
   });
 
   it("fails a reachable Worker whose health endpoint reports the surface stale", async () => {
-    const run = await runPostDeployAcceptance({
-      ...dependencies({ health: workerHealth({ payload: { status: "stale" } }) }),
-      workerDeployed: true,
-      expectedWorkerVersion: WORKER_VERSION,
-      observedWorkerVersion: WORKER_VERSION,
-      apiKey: "ci-key",
-    });
-
-    expect(run.probes[0]).toMatchObject({
-      detail: `GET ${HEALTH_URL} returned 200 (stale); active version ${WORKER_VERSION}.`,
-      outcome: "failed",
-    });
+    const run = await runWorker({}, { health: workerHealth({ payload: { status: "stale" } }) });
+    expect(run.probes[0]).toMatchObject({ detail: `GET ${HEALTH_URL} returned 200 (stale); active version ${WORKER_VERSION}.`, outcome: "failed" });
     expect(run.acceptance).toMatchObject({ outcome: "failed", failureKind: "operational" });
     expect(run.acceptance.reason.startsWith("activated; operational acceptance failed")).toBe(true);
-    expect(run.acceptance.reason).toContain("worker-health");
-    expect(run.acceptance.reason).toContain("stale");
-    expect(run.acceptance.reason).toContain("200");
+    for (const token of ["worker-health", "stale", "200"]) expect(run.acceptance.reason).toContain(token);
     expect(run.exitCode).toBe(1);
   });
 
   it("fails with a zero status when the Worker health probe never completed", async () => {
-    const run = await runPostDeployAcceptance({
-      ...dependencies({ health: null }),
-      workerDeployed: true,
-      expectedWorkerVersion: WORKER_VERSION,
-      observedWorkerVersion: WORKER_VERSION,
-      apiKey: "ci-key",
-    });
-
-    expect(run.probes[0]).toMatchObject({
-      detail: `GET ${HEALTH_URL} returned 0; active version ${WORKER_VERSION}.`,
-      outcome: "failed",
-    });
+    const run = await runWorker({}, { health: null });
+    expect(run.probes[0]).toMatchObject({ detail: `GET ${HEALTH_URL} returned 0; active version ${WORKER_VERSION}.`, outcome: "failed" });
     expect(run.exitCode).toBe(1);
   });
+
   it("names health components without confusing successful markers with deployment failure", async () => {
     const warnings = ["db-unhealthy", "yield-data:coverage", "prices:stale", "DEWS sentinel:future"];
-    const run = await runPostDeployAcceptance({
-      ...dependencies({ health: workerHealth({ payload: { status: "stale", warnings } }) }),
-      pagesDeployed: true,
-      workerDeployed: true,
-      expectedPagesCommit: RELEASE_COMMIT,
-      expectedWorkerVersion: WORKER_VERSION,
-      observedWorkerVersion: WORKER_VERSION,
-      expectedHeavyWorkerVersion: "heavy-version",
-      observedHeavyWorkerVersion: "heavy-version",
-      apiKey: "ci-key",
-    });
+    const run = await runWorker(
+      { pagesDeployed: true, expectedPagesCommit: RELEASE_COMMIT, expectedHeavyWorkerVersion: "heavy-version", observedHeavyWorkerVersion: "heavy-version" },
+      { health: workerHealth({ payload: { status: "stale", warnings } }) },
+    );
     expect(run.acceptance).toMatchObject({ outcome: "failed", failureKind: "operational" });
     expect(run.exitCode).toBe(1);
     for (const warning of warnings) expect(run.summary).toContain(warning);
@@ -285,14 +221,10 @@ describe("runPostDeployAcceptance", () => {
   });
 
   it("classifies a heavy identity mismatch as deployment failure even if health is stale", async () => {
-    const run = await runPostDeployAcceptance({
-      ...dependencies({ health: workerHealth({ payload: { status: "stale" } }) }),
-      workerDeployed: true,
-      expectedWorkerVersion: WORKER_VERSION,
-      observedWorkerVersion: WORKER_VERSION,
-      expectedHeavyWorkerVersion: "heavy-version",
-      observedHeavyWorkerVersion: "prior-heavy-version",
-    });
+    const run = await runWorker(
+      { apiKey: undefined, expectedHeavyWorkerVersion: "heavy-version", observedHeavyWorkerVersion: "prior-heavy-version" },
+      { health: workerHealth({ payload: { status: "stale" } }) },
+    );
     expect(run.acceptance).toMatchObject({ outcome: "failed", failureKind: "deployment" });
     expect(run.acceptance.reason).toContain("heavy worker active version");
     expect(run.exitCode).toBe(1);
@@ -302,19 +234,9 @@ describe("runPostDeployAcceptance", () => {
   it.each([503, 0])("retries status %s once before passing the route sweep", async (status) => {
     const deps = dependencies();
     let attempts = 0;
-    deps.fetchJson.mockImplementation(async (_args: unknown, path: string) => {
-      if (path !== "/api/depeg-events") return routeResponse(path);
-      attempts += 1;
-      return routeResponse(path, attempts === 1 ? status : 200);
-    });
-    const run = await runPostDeployAcceptance({
-      ...deps,
-      workerDeployed: true,
-      expectedWorkerVersion: WORKER_VERSION,
-      observedWorkerVersion: WORKER_VERSION,
-      apiKey: "ci-key",
-    });
-
+    deps.fetchJson.mockImplementation(async (_args: unknown, path: string) =>
+      path !== "/api/depeg-events" ? routeResponse(path) : routeResponse(path, ++attempts === 1 ? status : 200));
+    const run = await runPostDeployAcceptance({ ...deps, ...workerOpts() });
     expect(attempts).toBe(2);
     expect(run.probes.find((probe) => probe.id === "worker-route-sweep")).toMatchObject({ outcome: "passed" });
     expect(run.acceptance.outcome).toBe("passed");
@@ -329,19 +251,9 @@ describe("runPostDeployAcceptance", () => {
       if (path !== "/api/blacklist-summary" && path !== "/api/depeg-events") return routeResponse(path);
       const count = (attemptsByPath.get(path) ?? 0) + 1;
       attemptsByPath.set(path, count);
-      return count === 1
-        ? { ...routeResponse(path, 503), retryAfterSec: path === "/api/blacklist-summary" ? 5 : 60 }
-        : routeResponse(path, 200);
+      return count === 1 ? { ...routeResponse(path, 503), retryAfterSec: path === "/api/blacklist-summary" ? 5 : 60 } : routeResponse(path, 200);
     });
-    const run = await runPostDeployAcceptance({
-      ...deps,
-      sleep,
-      workerDeployed: true,
-      expectedWorkerVersion: WORKER_VERSION,
-      observedWorkerVersion: WORKER_VERSION,
-      apiKey: "ci-key",
-    });
-
+    const run = await runPostDeployAcceptance({ ...deps, sleep, ...workerOpts() });
     expect(sleep.mock.calls.map(([ms]) => ms).sort((a, b) => a - b)).toEqual([5_000, 10_000]);
     expect(run.acceptance.outcome).toBe("passed");
     expect(run.exitCode).toBe(0);
@@ -355,13 +267,7 @@ describe("runPostDeployAcceptance", () => {
   ] as const)("reports a required route's HTTP %s", async (status, attempts, outcome, exit, reason) => {
     const path = "/api/depeg-events";
     const deps = dependencies({ routes: { [path]: routeResponse(path, status) } });
-    const run = await runPostDeployAcceptance({
-      ...deps,
-      workerDeployed: true,
-      expectedWorkerVersion: WORKER_VERSION,
-      observedWorkerVersion: WORKER_VERSION,
-      apiKey: "ci-key",
-    });
+    const run = await runPostDeployAcceptance({ ...deps, ...workerOpts() });
 
     expect(deps.fetchJson.mock.calls.filter(([, route]) => route === path)).toHaveLength(attempts);
     expect(run.probes[0].outcome).toBe("passed");
@@ -372,9 +278,7 @@ describe("runPostDeployAcceptance", () => {
     expect(run.summary).toContain(`${path} (${reason}, HTTP ${status})`);
     if (outcome === "failed") {
       expect(run.acceptance.failureKind).toBe("operational");
-      expect(run.acceptance.reason).toContain(path);
-      expect(run.acceptance.reason).toContain(reason);
-      expect(run.acceptance.reason).toContain(`HTTP ${status}`);
+      for (const token of [path, reason, `HTTP ${status}`]) expect(run.acceptance.reason).toContain(token);
     }
   });
 
@@ -383,17 +287,11 @@ describe("runPostDeployAcceptance", () => {
     let now = 0;
     vi.spyOn(Date, "now").mockImplementation(() => now);
     deps.fetchJson.mockImplementation(async (_args, path) => {
-      if (path === "/api/redemption-backstops") {
-        await Promise.resolve();
-        now += 20_000;
-      }
+      if (path === "/api/redemption-backstops") { await Promise.resolve(); now += 20_000; }
       if (path === "/api/stablecoins") now += 85_000;
       return routeResponse(path, 503);
     });
-    const run = await runPostDeployAcceptance({
-      ...deps, workerDeployed: true, apiKey: "ci-key",
-      expectedWorkerVersion: WORKER_VERSION, observedWorkerVersion: WORKER_VERSION,
-    });
+    const run = await runPostDeployAcceptance({ ...deps, ...workerOpts() });
     expect(deps.fetchJson).toHaveBeenCalledTimes(4);
     expect(run.acceptance.reason).toContain("/api/stablecoins (http-5xx, HTTP 503)");
     expect(run.acceptance.reason).toContain("sweep-not-run");
@@ -402,13 +300,7 @@ describe("runPostDeployAcceptance", () => {
 
   it("fails the route sweep when the CI API key is missing instead of treating anonymous 401s as healthy", async () => {
     const deps = dependencies();
-    const run = await runPostDeployAcceptance({
-      ...deps,
-      workerDeployed: true,
-      expectedWorkerVersion: WORKER_VERSION,
-      observedWorkerVersion: WORKER_VERSION,
-    });
-
+    const run = await runPostDeployAcceptance({ ...deps, ...workerOpts({ apiKey: undefined }) });
     expect(run.acceptance).toMatchObject({ outcome: "failed", failureKind: "operational" });
     expect(run.acceptance.reason).toContain("missing PHAROS_API_KEY");
     expect(deps.fetchJson).not.toHaveBeenCalled();
@@ -426,23 +318,15 @@ describe("run-post-deploy-acceptance CLI", () => {
     ["active API version changed", WORKER_VERSION, "another-version", 1],
   ])("preserves the Worker identity gate when %s", async (_case, expected, observed, expectedExit) => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
-    const exitCode = await runPostDeployAcceptanceCli(
-      {
-        NODE_ENV: "test",
-        PAGES_DEPLOYED: "false",
-        WORKER_DEPLOYED: "true",
-        EXPECTED_WORKER_VERSION: expected,
-        OBSERVED_WORKER_VERSION: observed,
-        PHAROS_API_KEY: "ci-key",
-      },
-      dependencies(),
-    );
+    const exitCode = await runPostDeployAcceptanceCli({
+      NODE_ENV: "test", PAGES_DEPLOYED: "false", WORKER_DEPLOYED: "true",
+      EXPECTED_WORKER_VERSION: expected, OBSERVED_WORKER_VERSION: observed, PHAROS_API_KEY: "ci-key",
+    }, dependencies());
     expect(exitCode).toBe(expectedExit);
     const { acceptance } = JSON.parse(String(log.mock.calls[0][0]));
     expect(acceptance.outcome).toBe(expectedExit === 0 ? "passed" : "failed");
-    if (expectedExit === 0) {
-      expect(acceptance.failureKind).toBeUndefined();
-    } else {
+    if (expectedExit === 0) expect(acceptance.failureKind).toBeUndefined();
+    else {
       expect(acceptance.failureKind).toBe("deployment");
       expect(acceptance.reason).toContain("worker active version");
     }
@@ -459,22 +343,20 @@ describe("run-post-deploy-acceptance CLI", () => {
         EXPECTED_WORKER_VERSION: WORKER_VERSION, OBSERVED_WORKER_VERSION: WORKER_VERSION, PHAROS_API_KEY: "ci-key" },
       dependencies({ health: workerHealth({ ok: false, payload: null, status: 502 }) }),
     );
-
     expect(exitCode).toBe(1);
     expect(existsSync(outputPath)).toBe(false);
     const summary = readFileSync(summaryPath, "utf8");
-    expect(summary).toContain("- Outcome: failed");
-    expect(summary).toContain("activated; operational acceptance failed");
-    expect(summary).toContain("worker-health");
-    expect(summary).toContain("unreadable");
-    expect(summary).toContain("502");
-    expect(summary).toContain("| Probe | Surface | Outcome | Evidence |");
+    for (const token of ["- Outcome: failed", "activated; operational acceptance failed", "worker-health", "unreadable", "502", "| Probe | Surface | Outcome | Evidence |"]) {
+      expect(summary).toContain(token);
+    }
   });
 });
 
 describe("post-deploy acceptance outcomes", () => {
   it.each([
+    ["passed", "passed", "passed"],
     ["passed", "pending", "pending"],
+    ["failed", "passed", "failed"],
     ["failed", "pending", "failed"],
     ["pending", "failed", "failed"],
   ] as const)("summarizes %s plus %s as %s", (first, second, outcome) => {
@@ -482,33 +364,14 @@ describe("post-deploy acceptance outcomes", () => {
       { id: "pages-shell", outcome: first },
       { id: "worker-health", outcome: second },
     ]).outcome).toBe(outcome);
+    expect(POST_DEPLOY_ACCEPTANCE_OUTCOMES).toEqual(["passed", "failed", "pending"]);
   });
 
   it("rejects invalid outcomes with the responsible probe identity", () => {
     expect(() => summarizePostDeployAcceptance([
       { id: "pages-shell", outcome: "failed" },
-      // Exercise malformed runtime input despite the typed producer contract.
       { id: "worker-health", outcome: "invalid" as "passed" },
     ])).toThrow(/worker-health.*invalid outcome/);
-  });
-
-  it("makes a failed smoke probe dominate other outcomes", () => {
-    expect(
-      summarizePostDeployAcceptance([
-        { id: "pages-shell", outcome: "failed" },
-        { id: "worker-health", outcome: "passed" },
-      ]),
-    ).toMatchObject({ outcome: "failed" });
-  });
-
-  it("passes only when every selected probe passed", () => {
-    expect(
-      summarizePostDeployAcceptance([
-        { id: "pages-shell", outcome: "passed" },
-        { id: "worker-health", outcome: "passed" },
-      ]),
-    ).toMatchObject({ outcome: "passed" });
-    expect(POST_DEPLOY_ACCEPTANCE_OUTCOMES).toEqual(["passed", "failed", "pending"]);
   });
 });
 
@@ -520,11 +383,8 @@ describe("post-deploy route sweep", () => {
   });
 
   it("selects the sweep only for a deployed Worker", () => {
-    expect(selectPostDeployProbes({ pagesDeployed: true }).map((probe) => probe.id)).toEqual(["pages-shell"]);
-    expect(selectPostDeployProbes({ workerDeployed: true }).map((probe) => probe.id)).toEqual([
-      "worker-health",
-      "worker-route-sweep",
-    ]);
+    expect(selectPostDeployProbes({ pagesDeployed: true }).map((p) => p.id)).toEqual(["pages-shell"]);
+    expect(selectPostDeployProbes({ workerDeployed: true }).map((p) => p.id)).toEqual(["worker-health", "worker-route-sweep"]);
   });
 
   it.each([
@@ -546,11 +406,9 @@ describe("post-deploy route sweep", () => {
   });
 
   it("records a 429 as unknown, neither a pass nor a release failure", () => {
-    const probes = POST_DEPLOY_ROUTE_SWEEP_PATHS.map((path) => ({
-      path,
-      status: path === "/api/telegram-pulse" ? 429 : 200,
-    }));
-    const result = summarizePostDeployRouteSweep(probes);
+    const result = summarizePostDeployRouteSweep(
+      POST_DEPLOY_ROUTE_SWEEP_PATHS.map((path) => ({ path, status: path === "/api/telegram-pulse" ? 429 : 200 })),
+    );
     expect(result.outcome).toBe("pending");
     expect(result.failures).toEqual([{ path: "/api/telegram-pulse", status: 429, reason: "rate-limited" }]);
     expect(result.detail).toContain("rate-limited");
@@ -558,20 +416,14 @@ describe("post-deploy route sweep", () => {
   });
 
   it("fails a 5xx, an auth rejection, a transport failure and a route that never ran", () => {
-    const probes: { path: string; status: number; error?: string }[] =
-      POST_DEPLOY_ROUTE_SWEEP_PATHS.map((path) => ({ path, status: 200 }));
+    const probes: { path: string; status: number; error?: string }[] = POST_DEPLOY_ROUTE_SWEEP_PATHS.map((path) => ({ path, status: 200 }));
     probes[0] = { path: probes[0]!.path, status: 503 };
     probes[1] = { path: probes[1]!.path, status: 401 };
     probes[2] = { path: probes[2]!.path, status: 0, error: "offline" };
     probes.splice(3, 1);
     const result = summarizePostDeployRouteSweep(probes);
     expect(result.outcome).toBe("failed");
-    expect(result.failures.map((failure) => failure.reason)).toEqual([
-      "http-5xx",
-      "auth-rejected",
-      "transport-error",
-      "sweep-not-run",
-    ]);
+    expect(result.failures.map((f) => f.reason)).toEqual(["http-5xx", "auth-rejected", "transport-error", "sweep-not-run"]);
     expect(result.detail).toContain("503");
   });
 });
@@ -584,81 +436,38 @@ const args = {
 };
 
 describe("worker HTTP probes", () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
+  afterEach(() => { vi.unstubAllGlobals(); });
+  const mockHealthFetch = (route: Record<string, unknown>, path = "/api/health") => {
+    mockFetch([{ match: `https://api.example.test${path}`, ...route } as NonNullable<Parameters<typeof mockFetch>[0]>[number]], { requireMatch: true });
+    return fetchJsonProbe(args, path);
+  };
 
   it("adds Access headers only when both service-token credentials are present", () => {
-    expect(accessHeaders(args)).toEqual({
-      "CF-Access-Client-Id": "client-id",
-      "CF-Access-Client-Secret": "client-secret",
-    });
+    expect(accessHeaders(args)).toEqual({ "CF-Access-Client-Id": "client-id", "CF-Access-Client-Secret": "client-secret" });
     expect(accessHeaders({ ...args, cfAccessClientSecret: "" })).toEqual({});
   });
 
   it("adds the public API key only when configured", () => {
     expect(accessHeaders({ apiUrl: "https://api.example.test" })).toEqual({});
-    expect(accessHeaders({ apiUrl: "https://api.example.test", apiKey: "key-1" })).toEqual({
-      "X-API-Key": "key-1",
-    });
-    expect(accessHeaders({ apiUrl: "https://api.example.test", noCache: true })).toEqual({
-      "Cache-Control": "no-cache",
-    });
+    expect(accessHeaders({ apiUrl: "https://api.example.test", apiKey: "key-1" })).toEqual({ "X-API-Key": "key-1" });
+    expect(accessHeaders({ apiUrl: "https://api.example.test", noCache: true })).toEqual({ "Cache-Control": "no-cache" });
   });
 
   it("reads the producer clock header when the route publishes one", async () => {
-    mockFetch([{
-      match: "https://api.example.test/api/stablecoins",
-      body: { peggedAssets: [] },
-      headers: { "X-Data-Updated-At": "1799999000" },
-    }], { requireMatch: true });
-    await expect(fetchJsonProbe(args, "/api/stablecoins")).resolves.toMatchObject({
-      status: 200,
-      ok: true,
-      updatedAt: 1_799_999_000,
-    });
+    await expect(mockHealthFetch({ body: { peggedAssets: [] }, headers: { "X-Data-Updated-At": "1799999000" } }, "/api/stablecoins"))
+      .resolves.toMatchObject({ status: 200, ok: true, updatedAt: 1_799_999_000 });
   });
-
 
   it("returns bounded text payloads and network errors without throwing", async () => {
     const text = "not-json:".repeat(150);
-    mockFetch([{
-      match: "https://api.example.test/api/health",
-      body: text,
-      status: 502,
-    }], { requireMatch: true });
-    await expect(fetchJsonProbe(args, "/api/health")).resolves.toMatchObject({
-      status: 502,
-      ok: false,
-      payload: text.slice(0, 1000),
-    });
-
-    mockFetch([{
-      match: "https://api.example.test/api/health",
-      outcomes: [new Error("offline")],
-    }], { requireMatch: true });
-    await expect(fetchJsonProbe(args, "/api/health")).resolves.toMatchObject({
-      status: 0,
-      ok: false,
-      error: "offline",
-    });
+    await expect(mockHealthFetch({ body: text, status: 502 })).resolves.toMatchObject({ status: 502, ok: false, payload: text.slice(0, 1000) });
+    await expect(mockHealthFetch({ outcomes: [new Error("offline")] })).resolves.toMatchObject({ status: 0, ok: false, error: "offline" });
   });
 
   it("normalizes unsuccessful JSON and empty responses", async () => {
-    mockFetch([{
-      match: "https://api.example.test/api/health",
-      respond: () => Response.json({ error: "unavailable" }, { status: 503, headers: { "Retry-After": "5" } }),
-    }], { requireMatch: true });
-    await expect(fetchJsonProbe(args, "/api/health")).resolves.toMatchObject({
-      status: 503, ok: false, payload: { error: "unavailable" }, retryAfterSec: 5,
-    });
-    mockFetch([{
-      match: "https://api.example.test/api/health",
-      respond: () => new Response(null, { status: 204 }),
-    }], { requireMatch: true });
-    await expect(fetchJsonProbe(args, "/api/health")).resolves.toMatchObject({
-      status: 204, ok: true, payload: null, retryAfterSec: null,
-    });
+    await expect(mockHealthFetch({ respond: () => Response.json({ error: "unavailable" }, { status: 503, headers: { "Retry-After": "5" } }) }))
+      .resolves.toMatchObject({ status: 503, ok: false, payload: { error: "unavailable" }, retryAfterSec: 5 });
+    await expect(mockHealthFetch({ respond: () => new Response(null, { status: 204 }) }))
+      .resolves.toMatchObject({ status: 204, ok: true, payload: null, retryAfterSec: null });
   });
-
 });

@@ -26,253 +26,119 @@ vi.mock("../../lib/abort", async (importOriginal) => ({
   sleepWithSignal: vi.fn(async () => undefined),
 }));
 
+const CURATED_ADDR = "0x57ab1e0003f623289cd798b1824be09a793e4bec";
+const STALE_ADDR = "0x4274cd7277c7bb0806bd5fe84b9adae466a8da0a";
+const CURATED_CONTRACTS = [{ chain: "ethereum", address: CURATED_ADDR, decimals: 18 }];
+const T0 = 1_700_000_000;
+const DL_URL = (id: string) => `https://stablecoins.llama.fi/stablecoin/${id}`;
+const usdBody = (date = Math.floor(Date.now() / 1000)) => ({ tokens: [{ date, circulating: { peggedUSD: 100 } }], price: 1 });
+
+function normalizeBody(body: Record<string, unknown>, pegOrMeta: string | Parameters<typeof normalizeDefiLlamaDetailBody>[1] = "USD") {
+  const meta = typeof pegOrMeta === "string" ? { flags: { pegCurrency: pegOrMeta } } : pegOrMeta;
+  return JSON.parse(normalizeDefiLlamaDetailBody(JSON.stringify(body), meta));
+}
+
 describe("applyCuratedDetailAddress", () => {
   it.each([
     {
       name: "adds the curated address to token-built cached bodies",
       body: { tokens: [{ totalCirculatingUSD: { peggedUSD: 100 } }] },
-      expected: {
-        tokens: [{ totalCirculatingUSD: { peggedUSD: 100 } }],
-        address: "0x57ab1e0003f623289cd798b1824be09a793e4bec",
-      },
+      expected: { tokens: [{ totalCirculatingUSD: { peggedUSD: 100 } }], address: CURATED_ADDR },
     },
     {
       name: "overrides stale cached addresses when the curated address is absent",
-      body: {
-        address: "0x4274cd7277c7bb0806bd5fe84b9adae466a8da0a",
-        tokens: [{ totalCirculatingUSD: { peggedUSD: 100 } }],
-      },
-      expected: {
-        address: "0x57ab1e0003f623289cd798b1824be09a793e4bec",
-        tokens: [{ totalCirculatingUSD: { peggedUSD: 100 } }],
-      },
+      body: { address: STALE_ADDR, tokens: [{ totalCirculatingUSD: { peggedUSD: 100 } }] },
+      expected: { address: CURATED_ADDR, tokens: [{ totalCirculatingUSD: { peggedUSD: 100 } }] },
     },
     {
       name: "overrides stale cached addresses when a nested address matches the curated address",
-      body: {
-        address: "0x4274cd7277c7bb0806bd5fe84b9adae466a8da0a",
-        tokens: [{ address: "0x57ab1e0003f623289cd798b1824be09a793e4bec", totalCirculatingUSD: { peggedUSD: 100 } }],
-      },
-      expected: {
-        address: "0x57ab1e0003f623289cd798b1824be09a793e4bec",
-        tokens: [{ address: "0x57ab1e0003f623289cd798b1824be09a793e4bec", totalCirculatingUSD: { peggedUSD: 100 } }],
-      },
+      body: { address: STALE_ADDR, tokens: [{ address: CURATED_ADDR, totalCirculatingUSD: { peggedUSD: 100 } }] },
+      expected: { address: CURATED_ADDR, tokens: [{ address: CURATED_ADDR, totalCirculatingUSD: { peggedUSD: 100 } }] },
     },
   ])("$name", ({ body, expected }) => {
-    expect(JSON.parse(applyCuratedDetailAddress(JSON.stringify(body), {
-      contracts: [{ chain: "ethereum", address: "0x57ab1e0003f623289cd798b1824be09a793e4bec", decimals: 18 }],
-    }))).toEqual(expected);
+    expect(JSON.parse(applyCuratedDetailAddress(JSON.stringify(body), { contracts: CURATED_CONTRACTS }))).toEqual(expected);
   });
 });
 
 describe("normalizeDefiLlamaDetailBody", () => {
   it("preserves non-USD native history without inventing USD values from today's quote", () => {
-    const body = JSON.stringify({
+    expect(normalizeBody({ price: 1.25, tokens: [{ date: T0, circulating: { peggedEUR: 80 } }] }, "EUR")).toEqual({
       price: 1.25,
-      tokens: [
-        {
-          date: 1_700_000_000,
-          circulating: {
-            peggedEUR: 80,
-          },
-        },
-      ],
-    });
-
-    const normalized = normalizeDefiLlamaDetailBody(body, {
-      flags: { pegCurrency: "EUR" },
-    });
-
-    expect(JSON.parse(normalized)).toEqual({
-      price: 1.25,
-      tokens: [
-        {
-          date: 1_700_000_000,
-          totalCirculating: {
-            peggedEUR: 80,
-          },
-          circulating: {
-            peggedEUR: 80,
-          },
-        },
-      ],
+      tokens: [{ date: T0, totalCirculating: { peggedEUR: 80 }, circulating: { peggedEUR: 80 } }],
     });
   });
 
   it.each(["circulating", "totalCirculating"])("preserves historical USD observations beside %s despite current FX changes", (field) => {
     const tokens = [
-      { date: 1_700_000_000, [field]: { peggedEUR: 100 }, totalCirculatingUSD: { peggedEUR: 110 } },
-      { date: 1_700_086_400, [field]: { peggedEUR: 100 }, totalCirculatingUSD: { peggedEUR: 115 } },
-      { date: 1_700_172_800, [field]: { peggedEUR: 0 }, totalCirculatingUSD: { peggedEUR: 0 } },
+      { date: T0, [field]: { peggedEUR: 100 }, totalCirculatingUSD: { peggedEUR: 110 } },
+      { date: T0 + 86_400, [field]: { peggedEUR: 100 }, totalCirculatingUSD: { peggedEUR: 115 } },
+      { date: T0 + 172_800, [field]: { peggedEUR: 0 }, totalCirculatingUSD: { peggedEUR: 0 } },
     ];
-    const normalized = JSON.parse(normalizeDefiLlamaDetailBody(
-      JSON.stringify({ price: 1.25, tokens }), { flags: { pegCurrency: "EUR" } },
-    ));
-    expect(normalized.tokens).toEqual(tokens.map((row) => ({
-      ...row, totalCirculating: row[field as keyof typeof row],
-    })));
+    expect(normalizeBody({ price: 1.25, tokens }, "EUR").tokens)
+      .toEqual(tokens.map((row) => ({ ...row, totalCirculating: row[field as keyof typeof row] })));
   });
 
   it("materializes consistent fields for USD pegs", () => {
-    const body = JSON.stringify({
+    expect(normalizeBody({ price: 0.99, tokens: [{ date: T0, circulating: { peggedUSD: 100 }, totalCirculatingUSD: { peggedUSD: 100 } }] })).toEqual({
       price: 0.99,
-      tokens: [
-        {
-          date: 1_700_000_000,
-          circulating: { peggedUSD: 100 },
-          totalCirculatingUSD: { peggedUSD: 100 },
-        },
-      ],
-    });
-
-    expect(
-      JSON.parse(
-        normalizeDefiLlamaDetailBody(body, {
-          flags: { pegCurrency: "USD" },
-        }),
-      ),
-    ).toEqual({
-      price: 0.99,
-      tokens: [
-        {
-          date: 1_700_000_000,
-          totalCirculatingUSD: { peggedUSD: 100 },
-          totalCirculating: { peggedUSD: 100 },
-          circulating: { peggedUSD: 100 },
-        },
-      ],
+      tokens: [{ date: T0, totalCirculatingUSD: { peggedUSD: 100 }, totalCirculating: { peggedUSD: 100 }, circulating: { peggedUSD: 100 } }],
     });
   });
 
   it.each(["circulating", "totalCirculating"])("preserves native-only USD history from %s despite today's depeg", (field) => {
-    const body = JSON.stringify({
+    const input = {
       price: 0.99,
-      tokens: [
-        { date: 1_700_000_000, [field]: { peggedUSD: 100 } },
-        { date: 1_700_086_400, [field]: { peggedUSD: 200 } },
-        { date: 1_700_172_800, [field]: { peggedUSD: 0 } },
-      ],
-    });
-
-    const normalized = JSON.parse(normalizeDefiLlamaDetailBody(body, { flags: { pegCurrency: "USD" } }));
-    expect(normalized.tokens).toEqual([100, 200, 0].map((supply, index) => ({
-      date: 1_700_000_000 + index * 86_400,
-      [field]: { peggedUSD: supply },
-      totalCirculating: { peggedUSD: supply },
+      tokens: [100, 200, 0].map((supply, i) => ({ date: T0 + i * 86_400, [field]: { peggedUSD: supply } })),
+    };
+    const normalized = normalizeBody(input);
+    expect(normalized.tokens).toEqual([100, 200, 0].map((supply, i) => ({
+      date: T0 + i * 86_400, [field]: { peggedUSD: supply }, totalCirculating: { peggedUSD: supply },
     })));
-    const repriced = JSON.parse(normalizeDefiLlamaDetailBody(
-      JSON.stringify({ ...JSON.parse(body), price: 0.5 }), { flags: { pegCurrency: "USD" } },
-    ));
-    expect(repriced.tokens).toEqual(normalized.tokens);
+    expect(normalizeBody({ ...input, price: 0.5 }).tokens).toEqual(normalized.tokens);
   });
 
   it.each([undefined, 0, "1"])("does not invent USD totals with invalid price %s", (price) => {
-    const body = JSON.stringify({ price, tokens: [{ date: 1_700_000_000, circulating: { peggedUSD: 100 } }] });
-    const normalized = JSON.parse(normalizeDefiLlamaDetailBody(body, { flags: { pegCurrency: "USD" } }));
-    expect(normalized.tokens[0].totalCirculatingUSD).toBeUndefined();
+    expect(normalizeBody({ price, tokens: [{ date: T0, circulating: { peggedUSD: 100 } }] }).tokens[0].totalCirculatingUSD).toBeUndefined();
   });
 
   it("preserves explicit zero USD totals", () => {
-    const body = JSON.stringify({
-      price: 0.99,
-      tokens: [{ date: 1_700_000_000, circulating: { peggedUSD: 100 }, totalCirculatingUSD: { peggedUSD: 0 } }],
-    });
-    const normalized = JSON.parse(normalizeDefiLlamaDetailBody(body, { flags: { pegCurrency: "USD" } }));
-    expect(normalized.tokens[0].totalCirculatingUSD).toEqual({ peggedUSD: 0 });
+    expect(normalizeBody({
+      price: 0.99, tokens: [{ date: T0, circulating: { peggedUSD: 100 }, totalCirculatingUSD: { peggedUSD: 0 } }],
+    }).tokens[0].totalCirculatingUSD).toEqual({ peggedUSD: 0 });
   });
 
   it("overrides stale DefiLlama top-level address with the curated registry contract", () => {
-    const body = JSON.stringify({
-      address: "0x4274cd7277c7bb0806bd5fe84b9adae466a8da0a",
-      price: 0.99,
-      tokens: [
-        {
-          date: 1_700_000_000,
-          circulating: { peggedUSD: 100 },
-          totalCirculatingUSD: { peggedUSD: 100 },
-        },
-      ],
-    });
-
-    expect(
-      JSON.parse(
-        normalizeDefiLlamaDetailBody(body, {
-          flags: { pegCurrency: "USD" },
-          contracts: [
-            {
-              chain: "ethereum",
-              address: "0x57ab1e0003f623289cd798b1824be09a793e4bec",
-              decimals: 18,
-            },
-          ],
-        }),
-      ),
-    ).toMatchObject({
-      address: "0x57ab1e0003f623289cd798b1824be09a793e4bec",
-      tokens: [
-        {
-          date: 1_700_000_000,
-          totalCirculatingUSD: { peggedUSD: 100 },
-          totalCirculating: { peggedUSD: 100 },
-          circulating: { peggedUSD: 100 },
-        },
-      ],
+    expect(normalizeBody(
+      { address: STALE_ADDR, price: 0.99, tokens: [{ date: T0, circulating: { peggedUSD: 100 }, totalCirculatingUSD: { peggedUSD: 100 } }] },
+      { flags: { pegCurrency: "USD" }, contracts: CURATED_CONTRACTS },
+    )).toMatchObject({
+      address: CURATED_ADDR,
+      tokens: [{ date: T0, totalCirculatingUSD: { peggedUSD: 100 }, totalCirculating: { peggedUSD: 100 }, circulating: { peggedUSD: 100 } }],
     });
   });
 
   it.each(["USD", "EUR"])("preserves %s USD-only history without inventing native units from today's quote", (pegCurrency) => {
-    const pegType = `pegged${pegCurrency}`;
-    const body = JSON.stringify({
-      price: 2,
-      tokens: [
-        {
-          date: 1_700_000_000,
-          totalCirculatingUSD: { [pegType]: 120 },
-        },
-      ],
-    });
-
-    expect(
-      JSON.parse(
-        normalizeDefiLlamaDetailBody(body, {
-          flags: { pegCurrency },
-        }),
-      ),
-    ).toEqual({
-      price: 2,
-      tokens: [
-        {
-          date: 1_700_000_000,
-          totalCirculatingUSD: { [pegType]: 120 },
-        },
-      ],
-    });
+    const payload = { price: 2, tokens: [{ date: T0, totalCirculatingUSD: { [`pegged${pegCurrency}`]: 120 } }] };
+    expect(normalizeBody(payload, pegCurrency)).toEqual(payload);
   });
 
   it("strips the chainBalances blob while preserving other passthrough fields", () => {
-    // chainBalances is ~98% of the upstream payload for large coins and once
-    // pushed cached rows past D1's 2 MiB value cap (silently freezing them).
-    const body = JSON.stringify({
-      price: 1,
-      pegMechanism: "fiat-backed",
+    // chainBalances is ~98% of the upstream payload for large coins and once pushed cached rows past D1's 2 MiB cap.
+    const normalized = normalizeBody({
+      price: 1, pegMechanism: "fiat-backed",
       currentChainBalances: { Ethereum: { peggedUSD: 50 } },
       chainBalances: { Ethereum: { tokens: [{ date: 1, circulating: { peggedUSD: 100 } }] } },
-      tokens: [{ date: 1_700_000_000, totalCirculating: { peggedUSD: 100 } }],
-    });
-
-    const normalized = JSON.parse(
-      normalizeDefiLlamaDetailBody(body, { flags: { pegCurrency: "USD" } }),
-    ) as Record<string, unknown>;
-
+      tokens: [{ date: T0, totalCirculating: { peggedUSD: 100 } }],
+    }) as Record<string, unknown>;
     expect(normalized.chainBalances).toBeUndefined();
     expect(normalized.pegMechanism).toBe("fiat-backed");
     expect(normalized.currentChainBalances).toEqual({ Ethereum: { peggedUSD: 50 } });
   });
 
   it("rejects missing required history even when optional passthrough data exists", () => {
-    expect(() => normalizeDefiLlamaDetailBody(JSON.stringify({
-      price: 1, chainBalances: { Ethereum: { tokens: [] } },
-    }), undefined)).toThrow("Invalid DefiLlama detail history");
+    expect(() => normalizeDefiLlamaDetailBody(
+      JSON.stringify({ price: 1, chainBalances: { Ethereum: { tokens: [] } } }), undefined,
+    )).toThrow("Invalid DefiLlama detail history");
   });
 });
 
@@ -284,11 +150,20 @@ function makeDetailHelpers(): DetailResponseHelpers {
     createFallbackResponseFromTokens: vi.fn((tokens) => new Response(JSON.stringify({ tokens }))),
     createResponseFromResolvedTokens: vi.fn((history, body) => new Response(JSON.stringify({ ...body, tokens: history.tokens }))),
     resolveTokensWithSupplyHistoryFallback: vi.fn(async (tokens) => ({ tokens, observedAt: null, fallback: false })),
-    staleCacheOrError: vi.fn((status: number, message: string) =>
-      new Response(JSON.stringify({ error: message }), { status })),
+    staleCacheOrError: vi.fn((status: number, message: string) => new Response(JSON.stringify({ error: message }), { status })),
     trySupplyHistoryFallback: vi.fn(async () => null),
     serveWrapperHistory: async () => Response.json({ tokens: [] }),
   };
+}
+
+function callDetail(
+  db: D1Database,
+  stablecoinId: string,
+  llamaId: string,
+  detail: DetailResponseHelpers = makeDetailHelpers(),
+  meta?: Parameters<typeof handleDefiLlamaDetail>[0]["meta"],
+) {
+  return handleDefiLlamaDetail({ db, stablecoinId, llamaId, meta }, detail);
 }
 
 function detailCircuitWrites(db: MockD1Database): Array<Record<string, unknown>> {
@@ -306,43 +181,23 @@ describe("DefiLlama detail bounded materialization", () => {
   it("consumes a flagship-sized body above the shared default and closes a due half-open probe", async () => {
     const now = Math.floor(Date.now() / 1000);
     const db = mockD1([{
-      match: "cache",
-      rows: [],
+      match: "cache", rows: [],
       first: {
-        value: JSON.stringify({
-          state: "open",
-          consecutiveFailures: 5,
-          lastFailureAt: now - 1801,
-          lastSuccessAt: now - 3600,
-          openedAt: now - 1801,
-        }),
+        value: JSON.stringify({ state: "open", consecutiveFailures: 5, lastFailureAt: now - 1801, lastSuccessAt: now - 3600, openedAt: now - 1801 }),
         updated_at: now - 1801,
       },
     }]);
-    const body = JSON.stringify({
-      id: "2",
-      price: 1,
-      tokens: [{ date: now, circulating: { peggedUSD: 100 } }],
-      chainBalances: { unusedHistory: "x".repeat(23 * 1024 * 1024) },
-    });
+    const body = JSON.stringify({ id: "2", ...usdBody(now), chainBalances: { unusedHistory: "x".repeat(23 * 1024 * 1024) } });
     expect(new TextEncoder().encode(body).byteLength).toBeGreaterThan(DEFAULT_FETCH_RETRY_MAX_RESPONSE_BYTES);
     expect(DEFILLAMA_DETAIL_MAX_RESPONSE_BYTES).toBe(32 * 1024 * 1024);
-    const fetch = mockFetch([{ match: "https://stablecoins.llama.fi/stablecoin/2", respond: () => new Response(body) }]);
-    const detail = makeDetailHelpers();
+    const fetch = mockFetch([{ match: DL_URL("2"), respond: () => new Response(body) }]);
 
-    const response = await handleDefiLlamaDetail({
-      db, stablecoinId: "usdc-circle", llamaId: "2", meta: { flags: { pegCurrency: "USD" } },
-    }, detail);
-
+    const response = await callDetail(db, "usdc-circle", "2", makeDetailHelpers(), { flags: { pegCurrency: "USD" } });
     expect(response.status).toBe(200);
     expect(fetch).toHaveBeenCalledTimes(1);
     const normalized = await response.json() as Record<string, unknown>;
     expect(normalized.chainBalances).toBeUndefined();
-    expect(normalized.tokens).toEqual([{
-      date: now,
-      circulating: { peggedUSD: 100 },
-      totalCirculating: { peggedUSD: 100 },
-    }]);
+    expect(normalized.tokens).toEqual([{ date: now, circulating: { peggedUSD: 100 }, totalCirculating: { peggedUSD: 100 } }]);
     expect(detailCircuitWrites(db)).toEqual([
       expect.objectContaining({ state: "half-open" }),
       expect.objectContaining({ state: "closed", consecutiveFailures: 0, openedAt: null }),
@@ -354,17 +209,15 @@ describe("DefiLlama detail bounded materialization", () => {
     {},
     { tokens: [{ circulating: { peggedUSD: 100 } }] },
     { tokens: [{ date: "yesterday", circulating: { peggedUSD: 100 } }] },
-    { tokens: [{ date: 1_700_000_000, circulating: { peggedUSD: -1 } }] },
-    { tokens: [{ date: 1_700_000_000, totalCirculatingUSD: { peggedUSD: "100" } }] },
-    { tokens: [{ date: 1_700_000_000, totalCirculatingUSD: {} }] },
-    { tokens: [{ date: 1_700_000_000 }] },
+    { tokens: [{ date: T0, circulating: { peggedUSD: -1 } }] },
+    { tokens: [{ date: T0, totalCirculatingUSD: { peggedUSD: "100" } }] },
+    { tokens: [{ date: T0, totalCirculatingUSD: {} }] },
+    { tokens: [{ date: T0 }] },
   ])("rejects malformed required history before success or publication: %j", async (upstream) => {
     const db = mockD1([{ match: "cache", rows: [] }]);
-    mockFetch([{ match: "https://stablecoins.llama.fi/stablecoin/1", body: upstream }]);
+    mockFetch([{ match: DL_URL("1"), body: upstream }]);
     const detail = makeDetailHelpers();
-    const response = await handleDefiLlamaDetail({
-      db, stablecoinId: "usdt-tether", llamaId: "1", meta: undefined,
-    }, detail);
+    const response = await callDetail(db, "usdt-tether", "1", detail);
     expect(response.status).toBe(502);
     expect(detail.trySupplyHistoryFallback).toHaveBeenCalledWith("defillama-parse-failure");
     expect(detail.createFreshResponseFromBody).not.toHaveBeenCalled();
@@ -377,20 +230,14 @@ describe("DefiLlama detail bounded materialization", () => {
     const cancellations = vi.fn();
     const chunk = new Uint8Array(1024 * 1024);
     const fetch = mockFetch([{
-      match: "https://stablecoins.llama.fi/stablecoin/1",
+      match: DL_URL("1"),
       respond: () => new Response(new ReadableStream<Uint8Array>({
         pull(controller) { controller.enqueue(chunk); },
         cancel: cancellations,
-      }, { highWaterMark: 0 }), mode === "declared" ? {
-        headers: { "Content-Length": String(DEFILLAMA_DETAIL_MAX_RESPONSE_BYTES + 1) },
-      } : undefined),
+      }, { highWaterMark: 0 }), mode === "declared" ? { headers: { "Content-Length": String(DEFILLAMA_DETAIL_MAX_RESPONSE_BYTES + 1) } } : undefined),
     }]);
     const detail = makeDetailHelpers();
-
-    const response = await handleDefiLlamaDetail({
-      db, stablecoinId: "usdt-tether", llamaId: "1", meta: undefined,
-    }, detail);
-
+    const response = await callDetail(db, "usdt-tether", "1", detail);
     expect(response.status).toBe(502);
     expect(fetch).toHaveBeenCalledTimes(3);
     expect(cancellations).toHaveBeenCalledTimes(3);
@@ -401,20 +248,12 @@ describe("DefiLlama detail bounded materialization", () => {
   it("isolates repeated missing-id 404s without hiding the unavailable asset or blocking another coin", async () => {
     const db = mockD1([{ match: "cache", rows: [] }]);
     const fetch = mockFetch([
-      { match: "https://stablecoins.llama.fi/stablecoin/missing", status: 404, body: "Not Found" },
-      { match: "https://stablecoins.llama.fi/stablecoin/118", body: { tokens: [{ date: Math.floor(Date.now() / 1000), circulating: { peggedUSD: 100 } }], price: 1 } },
+      { match: DL_URL("missing"), status: 404, body: "Not Found" },
+      { match: DL_URL("118"), body: usdBody() },
     ]);
-    for (let index = 0; index < 4; index++) {
-      const response = await handleDefiLlamaDetail({
-        db, stablecoinId: "missing-asset", llamaId: "missing", meta: undefined,
-      }, makeDetailHelpers());
-      expect(response.status).toBe(502);
-    }
+    for (let index = 0; index < 4; index++) expect((await callDetail(db, "missing-asset", "missing")).status).toBe(502);
     expect(detailCircuitWrites(db)).toEqual([]);
-    const response = await handleDefiLlamaDetail({
-      db, stablecoinId: "gho-aave", llamaId: "118", meta: undefined,
-    }, makeDetailHelpers());
-    expect(response.status).toBe(200);
+    expect((await callDetail(db, "gho-aave", "118")).status).toBe(200);
     expect(fetch).toHaveBeenCalledTimes(5);
     expect(detailCircuitWrites(db)).toEqual([expect.objectContaining({ state: "closed", consecutiveFailures: 0 })]);
   });
@@ -422,18 +261,12 @@ describe("DefiLlama detail bounded materialization", () => {
   it("releases materialization after a parse failure and retains provider failure accounting", async () => {
     const db = mockD1([{ match: "cache", rows: [] }]);
     const fetch = mockFetch([
-      { match: "https://stablecoins.llama.fi/stablecoin/1", respond: () => new Response("{") },
-      { match: "https://stablecoins.llama.fi/stablecoin/118", body: { tokens: [{ date: Math.floor(Date.now() / 1000), circulating: { peggedUSD: 100 } }], price: 1 } },
+      { match: DL_URL("1"), respond: () => new Response("{") },
+      { match: DL_URL("118"), body: usdBody() },
     ], { strictUrl: true });
-    const invalid = await handleDefiLlamaDetail({
-      db, stablecoinId: "usdt-tether", llamaId: "1", meta: undefined,
-    }, makeDetailHelpers());
-    expect(invalid.status).toBe(502);
+    expect((await callDetail(db, "usdt-tether", "1")).status).toBe(502);
     expect(detailCircuitWrites(db)).toEqual([expect.objectContaining({ consecutiveFailures: 1 })]);
-    const recovered = await handleDefiLlamaDetail({
-      db, stablecoinId: "gho-aave", llamaId: "118", meta: undefined,
-    }, makeDetailHelpers());
-    expect(recovered.status).toBe(200);
+    expect((await callDetail(db, "gho-aave", "118")).status).toBe(200);
     expect(fetch).toHaveBeenCalledTimes(2);
     const circuitWrites = detailCircuitWrites(db);
     expect(circuitWrites[circuitWrites.length - 1]).toMatchObject({ state: "closed", consecutiveFailures: 0 });
@@ -444,30 +277,18 @@ describe("DefiLlama detail bounded materialization", () => {
     let finishBody!: () => void;
     const firstBody = new ReadableStream<Uint8Array>({
       start(controller) {
-        finishBody = () => {
-          controller.enqueue(new TextEncoder().encode(JSON.stringify({
-            tokens: [{ date: Math.floor(Date.now() / 1000), circulating: { peggedUSD: 100 } }], price: 1,
-          })));
-          controller.close();
-        };
+        finishBody = () => { controller.enqueue(new TextEncoder().encode(JSON.stringify(usdBody()))); controller.close(); };
       },
     });
     let firstFetched!: () => void;
     const firstStarted = new Promise<void>((resolve) => { firstFetched = resolve; });
     const fetch = mockFetch([
-      {
-        match: "https://stablecoins.llama.fi/stablecoin/1",
-        respond: () => { firstFetched(); return new Response(firstBody); },
-      },
-      { match: "https://stablecoins.llama.fi/stablecoin/2", body: { tokens: [{ date: Math.floor(Date.now() / 1000), circulating: { peggedUSD: 100 } }], price: 1 } },
+      { match: DL_URL("1"), respond: () => { firstFetched(); return new Response(firstBody); } },
+      { match: DL_URL("2"), body: usdBody() },
     ]);
-    const first = handleDefiLlamaDetail({
-      db, stablecoinId: "usdt-tether", llamaId: "1", meta: undefined,
-    }, makeDetailHelpers());
+    const first = callDetail(db, "usdt-tether", "1");
     await firstStarted;
-    const second = handleDefiLlamaDetail({
-      db, stablecoinId: "usdc-circle", llamaId: "2", meta: undefined,
-    }, makeDetailHelpers());
+    const second = callDetail(db, "usdc-circle", "2");
     try {
       await Promise.resolve();
       expect(fetch).toHaveBeenCalledTimes(1);
@@ -485,19 +306,14 @@ describe("DefiLlama detail bounded materialization", () => {
       { match: "INSERT", rows: [], delayMs: 2 * DETAIL_UPSTREAM_TIMEOUT_MS },
     ]);
     const fetch = mockFetch([
-      { match: "https://stablecoins.llama.fi/stablecoin/1", body: { tokens: [{ date: Math.floor(Date.now() / 1000), circulating: { peggedUSD: 100 } }], price: 1 } },
-      { match: "https://stablecoins.llama.fi/stablecoin/118", body: { tokens: [{ date: Math.floor(Date.now() / 1000), circulating: { peggedUSD: 100 } }], price: 1 } },
+      { match: DL_URL("1"), body: usdBody() },
+      { match: DL_URL("118"), body: usdBody() },
     ]);
-    const first = handleDefiLlamaDetail({
-      db, stablecoinId: "usdt-tether", llamaId: "1", meta: undefined,
-    }, makeDetailHelpers());
-    // The provider body is complete, but the first operation still holds its
-    // allocation while its circuit write awaits D1.
+    const first = callDetail(db, "usdt-tether", "1");
+    // The provider body is complete, but the first operation still holds its allocation while its circuit write awaits D1.
     await vi.advanceTimersByTimeAsync(0);
     const detail = makeDetailHelpers();
-    const queued = handleDefiLlamaDetail({
-      db, stablecoinId: "usdc-circle", llamaId: "2", meta: undefined,
-    }, detail);
+    const queued = callDetail(db, "usdc-circle", "2", detail);
     try {
       await vi.advanceTimersByTimeAsync(DETAIL_UPSTREAM_TIMEOUT_MS);
       expect((await queued).status).toBe(503);
@@ -508,9 +324,7 @@ describe("DefiLlama detail bounded materialization", () => {
       await vi.advanceTimersByTimeAsync(DETAIL_UPSTREAM_TIMEOUT_MS);
       await first;
     }
-    const next = handleDefiLlamaDetail({
-      db, stablecoinId: "gho-aave", llamaId: "118", meta: undefined,
-    }, makeDetailHelpers());
+    const next = callDetail(db, "gho-aave", "118");
     await vi.advanceTimersByTimeAsync(2 * DETAIL_UPSTREAM_TIMEOUT_MS);
     expect((await next).status).toBe(200);
     expect(fetch).toHaveBeenCalledTimes(2);
@@ -519,11 +333,13 @@ describe("DefiLlama detail bounded materialization", () => {
 
 const detailFixtures = createLatestSchemaFixtureTracker();
 
-function storedDetailCircuitRecord(sqlite: DatabaseSync): { state: string; consecutiveFailures: number } | null {
+function expectCircuitClosed(sqlite: DatabaseSync) {
   const row = sqlite
     .prepare("SELECT value FROM cache WHERE key = ?")
     .get(`circuit:${CIRCUIT_SOURCE.DL_STABLECOIN_DETAIL}`) as { value?: string } | undefined;
-  return row?.value ? JSON.parse(row.value) as { state: string; consecutiveFailures: number } : null;
+  const record = row?.value ? JSON.parse(row.value) as { state: string; consecutiveFailures: number } : null;
+  expect({ state: record?.state ?? "closed", consecutiveFailures: record?.consecutiveFailures ?? 0 })
+    .toEqual({ state: "closed", consecutiveFailures: 0 });
 }
 
 describe("DefiLlama detail source circuit attribution", () => {
@@ -536,11 +352,7 @@ describe("DefiLlama detail source circuit attribution", () => {
   it("does not report a source-wide provider outage when the local supply-history read fails", async () => {
     const now = Math.floor(Date.now() / 1000);
     const { sqlite } = detailFixtures.open();
-
-    // The provider keeps returning valid history older than the 72-hour detail
-    // budget, so every refresh resolves it against the local supply_history
-    // table. That local read is the failing step: the first supply_history
-    // statement of each request rejects like a transient D1 overload.
+    // Local supply_history reads fail with a transient D1 overload; the provider succeeded.
     let failNextSupplyHistoryRead = false;
     const db = createSqliteD1(sqlite, {
       onAll(sql) {
@@ -549,12 +361,9 @@ describe("DefiLlama detail source circuit attribution", () => {
         throw new Error("D1_ERROR: D1 DB is overloaded");
       },
     });
-    const providerBody = {
-      price: 1,
-      tokens: [{ date: now - 5 * DAY_SECONDS, totalCirculatingUSD: { peggedUSD: 118_000_000_000 } }],
-    };
+    const providerBody = { price: 1, tokens: [{ date: now - 5 * DAY_SECONDS, totalCirculatingUSD: { peggedUSD: 118_000_000_000 } }] };
     const fetch = mockFetch([{
-      match: "https://stablecoins.llama.fi/stablecoin/1",
+      match: DL_URL("1"),
       respond: () => {
         failNextSupplyHistoryRead = true;
         return new Response(JSON.stringify(providerBody), { headers: { "Content-Type": "application/json" } });
@@ -562,76 +371,35 @@ describe("DefiLlama detail source circuit attribution", () => {
     }]);
 
     for (let attempt = 0; attempt < CIRCUIT_OPEN_THRESHOLD; attempt += 1) {
-      await handleDefiLlamaDetail({
-        db,
-        stablecoinId: "usdt-tether",
-        llamaId: "1",
-        meta: { flags: { pegCurrency: "USD" } },
-      }, createDetailResponseHelpers({
-        db,
-        stablecoinId: "usdt-tether",
-        pegType: "peggedUSD",
-        cached: null,
+      await callDetail(db, "usdt-tether", "1", createDetailResponseHelpers({
+        db, stablecoinId: "usdt-tether", pegType: "peggedUSD", cached: null,
         execCtx: { waitUntil: (promise: Promise<unknown>) => { void promise; } } as unknown as ExecutionContext,
-      }));
+      }), { flags: { pegCurrency: "USD" } });
     }
-
-    // Every request consumed its injected local-read failure, so the failing
-    // step really was the D1 supply_history read and not the provider call.
     expect(failNextSupplyHistoryRead).toBe(false);
     fetch.assertAllRoutesUsed();
-
-    // The provider answered and parsed on every request, so /api/health must not
-    // report this as an open DefiLlama detail source-wide circuit.
-    expect({
-      state: storedDetailCircuitRecord(sqlite)?.state ?? "closed",
-      consecutiveFailures: storedDetailCircuitRecord(sqlite)?.consecutiveFailures ?? 0,
-    }).toEqual({ state: "closed", consecutiveFailures: 0 });
+    expectCircuitClosed(sqlite);
   });
 
   it("does not open the source-wide circuit for a parsed 200 with no history", async () => {
     const now = Math.floor(Date.now() / 1000);
     const { db, sqlite } = detailFixtures.open();
     const pendingWrites: Promise<unknown>[] = [];
-    const execCtx = {
-      waitUntil: (promise: Promise<unknown>) => { pendingWrites.push(promise); },
-    } as unknown as ExecutionContext;
-    const helpersFor = (stablecoinId: string) => createDetailResponseHelpers({
-      db, stablecoinId, pegType: "peggedUSD", cached: null, execCtx,
-    });
+    const execCtx = { waitUntil: (promise: Promise<unknown>) => { pendingWrites.push(promise); } } as unknown as ExecutionContext;
+    const helpersFor = (stablecoinId: string) => createDetailResponseHelpers({ db, stablecoinId, pegType: "peggedUSD", cached: null, execCtx });
     mockFetch([
-      { match: "https://stablecoins.llama.fi/stablecoin/1", body: { tokens: [] } },
-      {
-        match: "https://stablecoins.llama.fi/stablecoin/118",
-        body: { price: 1, tokens: [{ date: now, circulating: { peggedUSD: 100 } }] },
-      },
+      { match: DL_URL("1"), body: { tokens: [] } },
+      { match: DL_URL("118"), body: usdBody(now) },
     ], { strictUrl: true });
 
-    // DefiLlama answers 200 with a schema-valid empty history: the documented
-    // empty-history fallback case. It is an asset-local data gap, not a provider outage.
     for (let attempt = 0; attempt < CIRCUIT_OPEN_THRESHOLD; attempt += 1) {
-      const response = await handleDefiLlamaDetail(
-        { db, stablecoinId: "usdt-tether", llamaId: "1", meta: undefined },
-        helpersFor("usdt-tether"),
-      );
-      expect(response.status).toBe(502);
+      expect((await callDetail(db, "usdt-tether", "1", helpersFor("usdt-tether"))).status).toBe(502);
     }
+    expectCircuitClosed(sqlite);
 
-    expect({
-      state: storedDetailCircuitRecord(sqlite)?.state ?? "closed",
-      consecutiveFailures: storedDetailCircuitRecord(sqlite)?.consecutiveFailures ?? 0,
-    }).toEqual({ state: "closed", consecutiveFailures: 0 });
-
-    // A source-wide breaker opened by id-local empties would deny fresh provider
-    // history to every other DefiLlama coin.
-    const healthy = await handleDefiLlamaDetail(
-      { db, stablecoinId: "gho-aave", llamaId: "118", meta: undefined },
-      helpersFor("gho-aave"),
-    );
+    const healthy = await callDetail(db, "gho-aave", "118", helpersFor("gho-aave"));
     expect(healthy.status).toBe(200);
-    expect(await healthy.json()).toMatchObject({
-      tokens: [{ date: now, circulating: { peggedUSD: 100 }, totalCirculating: { peggedUSD: 100 } }],
-    });
+    expect(await healthy.json()).toMatchObject({ tokens: [{ date: now, circulating: { peggedUSD: 100 }, totalCirculating: { peggedUSD: 100 } }] });
     await Promise.all(pendingWrites);
   });
 });

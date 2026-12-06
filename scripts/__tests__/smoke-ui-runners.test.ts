@@ -160,100 +160,57 @@ function makeEventsFetch(win: Window, body: string) {
 }
 
 describe("smoke-ui homepage runner", () => {
+  async function runHome(html: string, body: string) {
+    const { dom, page, win } = makeFixture(html);
+    try {
+      const requestedUrls = makeEventsFetch(win, body);
+      const result = await runSmokeRun(page as never, HOME_CONFIG as never, homepageDeps(win) as never);
+      return { requestedUrls, result };
+    } finally {
+      dom.window.close();
+    }
+  }
+
   it("captures a valid recent-events payload with count and ok state", async () => {
-    const { dom, page, win } = makeFixture(ROW_HTML);
-    const requestedUrls = makeEventsFetch(win, JSON.stringify({ events: [{ id: "a" }, { id: "b" }] }));
-
-    const result = await runSmokeRun(page as never, HOME_CONFIG as never, homepageDeps(win) as never);
-
+    const { requestedUrls, result } = await runHome(ROW_HTML, JSON.stringify({ events: [{ id: "a" }, { id: "b" }] }));
     expect(requestedUrls).toEqual([HOMEPAGE_RECENT_EVENTS_SMOKE_PATH]);
     expect(result.homepage?.timedOut).toBe(false);
     expect(result.homepage?.rows).toBe(1);
-    expect(result.homepage?.recentEvents).toMatchObject({
-      ok: true,
-      status: 200,
-      count: 2,
-      error: null,
-    });
-    dom.window.close();
+    expect(result.homepage?.recentEvents).toMatchObject({ ok: true, status: 200, count: 2, error: null });
   });
 
-  it("reports invalid JSON as a failed events contract", async () => {
-    const { dom, page, win } = makeFixture(ROW_HTML);
-    makeEventsFetch(win, "not-json{");
-
-    const result = await runSmokeRun(page as never, HOME_CONFIG as never, homepageDeps(win) as never);
-
-    expect(result.homepage?.recentEvents).toMatchObject({
-      ok: false,
-      status: 200,
-      count: null,
-      error: "invalid JSON",
-    });
-    dom.window.close();
-  });
-
-  it("reports a payload missing the events array as a failed contract", async () => {
-    const { dom, page, win } = makeFixture(ROW_HTML);
-    makeEventsFetch(win, JSON.stringify({ other: true }));
-
-    const result = await runSmokeRun(page as never, HOME_CONFIG as never, homepageDeps(win) as never);
-
-    expect(result.homepage?.recentEvents).toMatchObject({
-      ok: false,
-      status: 200,
-      count: null,
-      error: "missing events[]",
-    });
-    dom.window.close();
+  it.each([
+    ["invalid JSON", "not-json{", "invalid JSON"],
+    ["payload missing events[]", JSON.stringify({ other: true }), "missing events[]"],
+  ])("reports %s as a failed events contract", async (_label, body, error) => {
+    const { result } = await runHome(ROW_HTML, body);
+    expect(result.homepage?.recentEvents).toMatchObject({ ok: false, status: 200, count: null, error });
   });
 
   it("waits for a real row instead of reporting one that never appears", async () => {
-    const { dom, page, win } = makeFixture(`<table><tbody></tbody></table>`);
-    makeEventsFetch(win, JSON.stringify({ events: [] }));
-
-    const result = await runSmokeRun(page as never, HOME_CONFIG as never, homepageDeps(win) as never);
-
+    const { result } = await runHome("<table><tbody></tbody></table>", JSON.stringify({ events: [] }));
     expect(result.homepage?.timedOut).toBe(true);
     expect(result.homepage?.rows).toBe(0);
-    dom.window.close();
   });
 });
 
 describe("smoke-mobile-ui table scan", () => {
   const SKELETON_ROW = `<tr data-slot="skeleton"><td data-rect="0,0,100,20"></td></tr>`;
-
   const overlappingTable = (bodyRows: string) => `
-    <div class="sr-only">
-      <table data-rect="0,0,500,120">
-        <thead>
-          <tr><th data-rect="0,0,90,20">Hidden A</th><th data-rect="80,0,170,20">Hidden B</th><th data-rect="160,0,250,20">Hidden C</th></tr>
-        </thead>
-        <tbody>${bodyRows}</tbody>
-      </table>
-    </div>
-    <table id="visible" data-rect="0,0,500,120">
-      <thead>
-        <tr><th data-rect="0,0,90,20">Market cap</th><th data-rect="80,0,170,20">Peg</th><th data-rect="160,0,250,20">Reserves</th></tr>
-      </thead>
-      <tbody>${bodyRows}</tbody>
-    </table>`;
+    <div class="sr-only"><table data-rect="0,0,500,120"><thead><tr><th data-rect="0,0,90,20">Hidden A</th><th data-rect="80,0,170,20">Hidden B</th><th data-rect="160,0,250,20">Hidden C</th></tr></thead><tbody>${bodyRows}</tbody></table></div>
+    <table id="visible" data-rect="0,0,500,120"><thead><tr><th data-rect="0,0,90,20">Market cap</th><th data-rect="80,0,170,20">Peg</th><th data-rect="160,0,250,20">Reserves</th></tr></thead><tbody>${bodyRows}</tbody></table>`;
 
-  const runTableScan = (win: Window) =>
+  const runTableScan = (win: Window, opts: { table?: boolean; touch?: boolean } = {}) =>
     ROUTE_CAPTURE_FN({
-      scanTableGeometry: true,
-      scanTouchTargets: false,
-      touchHardFloorPx: 24,
-      touchTargetPx: 44,
+      scanTableGeometry: opts.table ?? true, scanTouchTargets: opts.touch ?? false,
+      touchHardFloorPx: 24, touchTargetPx: 44,
       deps: { document: win.document, window: win, getComputedStyle: win.getComputedStyle },
     });
 
   it("treats a skeleton-only table as unmeasurable and skips it", async () => {
     const { dom, win } = makeFixture(overlappingTable(SKELETON_ROW), { stubGeometry: true });
     win.innerWidth = 390;
-
     const summary = await runTableScan(win);
-
     expect(summary.tableScan.checked).toBe(0);
     expect(summary.tableScan.issues).toEqual([]);
     dom.window.close();
@@ -262,15 +219,10 @@ describe("smoke-mobile-ui table scan", () => {
   it("detects overlapping headers once real rows replace the skeleton, excluding sr-only tables", async () => {
     const { dom, win } = makeFixture(overlappingTable(SKELETON_ROW), { stubGeometry: true });
     win.innerWidth = 390;
-
-    // Replace the skeleton-only tbody of both tables with a real data row: the
-    // visible table becomes measurable while the sr-only wrapper stays excluded.
     for (const tbody of Array.from(win.document.querySelectorAll("tbody"))) {
       tbody.innerHTML = `<tr data-rect="0,20,500,40"><td data-rect="0,20,90,40">USDT</td><td data-rect="80,20,170,40">1.00</td><td data-rect="160,20,250,40">over</td></tr>`;
     }
-
     const summary = await runTableScan(win);
-
     expect(summary.tableScan.checked).toBe(1);
     expect(summary.tableScan.issues).toHaveLength(1);
     expect(summary.tableScan.issues[0].kind).toBe("header-overlap");
@@ -279,55 +231,17 @@ describe("smoke-mobile-ui table scan", () => {
   });
 
   it("catches wide fixed-table cell overflow and hard clipping without ellipsis, while allowing ellipsis", async () => {
-    const html = `
-      <table id="fixed-visible" class="table-fixed" data-table-layout="fixed" data-rect="0,0,500,80">
-        <thead>
-          <tr><th data-rect="0,0,120,20">Coin</th><th data-rect="120,0,260,20">Peg</th><th data-rect="260,0,400,20">MCap</th></tr>
-        </thead>
-        <tbody>
-          <tr data-rect="0,20,500,40">
-            <td data-rect="0,20,120,40">XAUT</td>
-            <td id="wide-overflow" data-rect="120,20,260,40">Reference mark stale</td>
-            <td data-rect="260,20,400,40">$2.66B</td>
-          </tr>
-        </tbody>
-      </table>
-      <table id="fixed-clip" class="table-fixed" data-table-layout="fixed" data-rect="0,100,500,180">
-        <thead>
-          <tr><th data-rect="0,100,120,120">Coin</th><th data-rect="120,100,260,120">Peg</th><th data-rect="260,100,400,120">MCap</th></tr>
-        </thead>
-        <tbody>
-          <tr data-rect="0,120,500,140">
-            <td data-rect="0,120,120,140">XAUT</td>
-            <td id="clipped-no-ellipsis" data-overflow-x="hidden" data-text-overflow="clip" data-rect="120,120,260,140">Reference mark stale</td>
-            <td data-rect="260,120,400,140">$2.66B</td>
-          </tr>
-        </tbody>
-      </table>
-      <table id="fixed-ellipsis" class="table-fixed" data-table-layout="fixed" data-rect="0,200,500,280">
-        <thead>
-          <tr><th data-rect="0,200,120,220">Coin</th><th data-rect="120,200,260,220">Peg</th><th data-rect="260,200,400,220">MCap</th></tr>
-        </thead>
-        <tbody>
-          <tr data-rect="0,220,500,240">
-            <td data-rect="0,220,120,240">XAUT</td>
-            <td id="clipped-ellipsis" data-overflow-x="hidden" data-text-overflow="ellipsis" data-rect="120,220,260,240">Reference mark stale</td>
-            <td data-rect="260,220,400,240">$2.66B</td>
-          </tr>
-        </tbody>
-      </table>
-      <table id="child-spill" data-rect="0,300,500,380">
-        <thead>
-          <tr><th data-rect="0,300,120,320">Coin</th><th data-rect="120,300,260,320">Peg</th><th data-rect="260,300,400,320">MCap</th></tr>
-        </thead>
-        <tbody>
-          <tr data-rect="0,320,500,340">
-            <td data-rect="0,320,120,340">XAUT</td>
-            <td data-rect="120,320,260,340"><span data-rect="120,320,290,340">Reference mark stale</span></td>
-            <td data-rect="260,320,400,340">$2.66B</td>
-          </tr>
-        </tbody>
+    const fixedTable = (id: string, top: number, midCell: string, fixed = true) => `
+      <table id="${id}"${fixed ? ' class="table-fixed" data-table-layout="fixed"' : ""} data-rect="0,${top},500,${top + 80}">
+        <thead><tr><th data-rect="0,${top},120,${top + 20}">Coin</th><th data-rect="120,${top},260,${top + 20}">Peg</th><th data-rect="260,${top},400,${top + 20}">MCap</th></tr></thead>
+        <tbody><tr data-rect="0,${top + 20},500,${top + 40}"><td data-rect="0,${top + 20},120,${top + 40}">XAUT</td>${midCell}<td data-rect="260,${top + 20},400,${top + 40}">$2.66B</td></tr></tbody>
       </table>`;
+    const html = [
+      fixedTable("fixed-visible", 0, `<td id="wide-overflow" data-rect="120,20,260,40">Reference mark stale</td>`),
+      fixedTable("fixed-clip", 100, `<td id="clipped-no-ellipsis" data-overflow-x="hidden" data-text-overflow="clip" data-rect="120,120,260,140">Reference mark stale</td>`),
+      fixedTable("fixed-ellipsis", 200, `<td id="clipped-ellipsis" data-overflow-x="hidden" data-text-overflow="ellipsis" data-rect="120,220,260,240">Reference mark stale</td>`),
+      fixedTable("child-spill", 300, `<td data-rect="120,320,260,340"><span data-rect="120,320,290,340">Reference mark stale</span></td>`, false),
+    ].join("");
     const { dom, win } = makeFixture(html, { stubGeometry: true });
     win.innerWidth = 500;
     for (const id of ["wide-overflow", "clipped-no-ellipsis", "clipped-ellipsis"]) {
@@ -335,7 +249,6 @@ describe("smoke-mobile-ui table scan", () => {
       Object.defineProperty(cell, "clientWidth", { configurable: true, value: 140 });
       Object.defineProperty(cell, "scrollWidth", { configurable: true, value: 165 });
     }
-
     const summary = await runTableScan(win);
     expect(summary.tableScan.checked).toBe(4);
     expect(summary.tableScan.issues.map((issue: { kind: string; selector: string }) => [issue.kind, issue.selector])).toEqual([
@@ -350,19 +263,10 @@ describe("smoke-mobile-ui table scan", () => {
     const html = `
       <button id="small-btn" class="px-2 py-1" data-rect="0,0,64,32">Filter</button>
       <div id="role-btn" role="button" tabindex="0" data-rect="0,40,64,72">Tab</div>
-      <button id="allowed-btn" data-mobile-smoke-allow-small-target data-rect="0,80,32,112">Info</button>
-    `;
+      <button id="allowed-btn" data-mobile-smoke-allow-small-target data-rect="0,80,32,112">Info</button>`;
     const { dom, win } = makeFixture(html, { stubGeometry: true });
     win.innerWidth = 390;
-
-    const summary = await ROUTE_CAPTURE_FN({
-      scanTableGeometry: false,
-      scanTouchTargets: true,
-      touchHardFloorPx: 24,
-      touchTargetPx: 44,
-      deps: { document: win.document, window: win, getComputedStyle: win.getComputedStyle },
-    });
-
+    const summary = await runTableScan(win, { table: false, touch: true });
     expect(summary.touchScan.allowedSmallTargets).toBe(1);
     expect(summary.touchScan.violations).toHaveLength(2);
     expect(summary.touchScan.violations.every((entry: { strictRequired: boolean }) => entry.strictRequired === true)).toBe(true);
@@ -466,50 +370,38 @@ describe("getMobileWorkerCount", () => {
   });
 });
 
+const routeSummary = (overrides: Record<string, unknown> = {}) => ({
+  routeUrl: "https://pharos.watch/cemetery/",
+  finalUrl: "https://pharos.watch/cemetery/",
+  status: 200,
+  textLength: 100,
+  hasFrameworkOverlay: false,
+  overflowDelta: 0,
+  tableScan: { checked: 0, issues: [] },
+  touchScan: { violations: [] },
+  ...overrides,
+});
+
 describe("console and table scan outcomes", () => {
-  it.each([
-    { status: 400 },
-    { textLength: 19 },
-    { overflowDelta: 2 },
-    { hasFrameworkOverlay: true },
-  ])("rejects each boundary independently: %j", (invalid) => {
-    const valid = {
-      routeUrl: "https://pharos.watch/cemetery/",
-      finalUrl: "https://pharos.watch/cemetery/",
-      status: 399,
-      textLength: 20,
-      hasFrameworkOverlay: false,
-      overflowDelta: 1,
-      scrollWidth: 392,
-      innerWidth: 390,
-      tableScan: { checked: 0, issues: [] },
-      touchScan: { violations: [] },
-    };
+  it.each([{ status: 400 }, { textLength: 19 }, { overflowDelta: 2 }, { hasFrameworkOverlay: true }])("rejects each boundary independently: %j", (invalid) => {
+    const valid = routeSummary({ status: 399, textLength: 20, overflowDelta: 1, scrollWidth: 392, innerWidth: 390 });
     expect(assertRouteSummary(valid, { strictTouchTargets: true })).toEqual([]);
     expect(assertRouteSummary({ ...valid, ...invalid }, { strictTouchTargets: true })).toHaveLength(1);
   });
+
   it("surfaces table geometry issues as route failures", () => {
     const failures = assertRouteSummary(
-      {
-        routeUrl: "https://pharos.watch/flows/",
-        finalUrl: "https://pharos.watch/flows/",
-        status: 200,
-        textLength: 100,
-        hasFrameworkOverlay: false,
-        overflowDelta: 0,
-        tableScan: {
-          checked: 1,
-          issues: [{ kind: "header-text-overflow", detail: "Name overlaps Score" }],
-        },
-        touchScan: { violations: [] },
-      },
+      routeSummary({
+        routeUrl: "https://pharos.watch/flows/", finalUrl: "https://pharos.watch/flows/",
+        tableScan: { checked: 1, issues: [{ kind: "header-text-overflow", detail: "Name overlaps Score" }] },
+      }),
       { strictTouchTargets: true },
     );
-
     expect(getTableScanOutcome({ issues: [{ kind: "header-overlap" }] }).failCount).toBe(1);
     expect(failures.join("\n")).toContain("table geometry failures=1");
   });
 });
+
 describe("getTouchScanOutcome", () => {
   const scan = {
     violations: [
@@ -526,35 +418,19 @@ describe("getTouchScanOutcome", () => {
     });
   });
 
-  it("can fail all sub-44px target findings in strict mode", () => {
-    expect(getTouchScanOutcome(scan, { strictTouchTargets: true }).failCount).toBe(2);
-  });
-
-  it("keeps non-common sub-44px target findings advisory in strict mode", () => {
-    expect(
-      getTouchScanOutcome(
-        {
-          violations: [
-            { selector: "a.footer-pill", severity: "target", strictRequired: false, height: 28 },
-            { selector: "tr.row", severity: "target", strictRequired: true, height: 41 },
-          ],
-        },
-        { strictTouchTargets: true },
-      ).failCount,
-    ).toBe(1);
-  });
-
-  it("also fails strict targets whose width is under 44px even when height meets 44px", () => {
-    expect(
-      getTouchScanOutcome(
-        {
-          violations: [
-            { selector: "button.narrow", severity: "target", strictRequired: true, width: 32, height: 44 },
-          ],
-        },
-        { strictTouchTargets: true },
-      ).failCount,
-    ).toBe(1);
+  it.each([
+    ["all sub-44px target findings in strict mode", scan, 2],
+    ["advisory non-common sub-44px target findings in strict mode", {
+      violations: [
+        { selector: "a.footer-pill", severity: "target", strictRequired: false, height: 28 },
+        { selector: "tr.row", severity: "target", strictRequired: true, height: 41 },
+      ],
+    }, 1],
+    ["strict targets whose width is under 44px even when height meets 44px", {
+      violations: [{ selector: "button.narrow", severity: "target", strictRequired: true, width: 32, height: 44 }],
+    }, 1],
+  ])("handles %s", (_label, input, failCount) => {
+    expect(getTouchScanOutcome(input, { strictTouchTargets: true }).failCount).toBe(failCount);
   });
 });
 describe("smoke-mobile-ui defaults and theme/tablet options", () => {
@@ -730,35 +606,19 @@ describe("Pages asset-coherence smoke helpers", () => {
 });
 
 describe("mobile route identity", () => {
-  const healthy = {
-    routeUrl: "https://pharos.watch/cemetery/",
-    finalUrl: "https://pharos.watch/cemetery/",
-    status: 200,
-    textLength: 100,
-    hasFrameworkOverlay: false,
-    overflowDelta: 0,
-    tableScan: { checked: 0, issues: [] },
-    touchScan: { violations: [] },
-  };
+  const healthy = routeSummary();
 
   it("accepts canonical slash normalization but rejects healthy wrong routes and origins", () => {
-    expect(assertRouteSummary({ ...healthy, finalUrl: "https://pharos.watch/cemetery" }, { strictTouchTargets: true }))
-      .toEqual([]);
+    expect(assertRouteSummary({ ...healthy, finalUrl: "https://pharos.watch/cemetery" }, { strictTouchTargets: true })).toEqual([]);
     for (const finalUrl of ["https://pharos.watch/", "https://example.com/cemetery/"]) {
-      expect(assertRouteSummary({ ...healthy, finalUrl }, { strictTouchTargets: true }))
-        .toEqual([expect.stringContaining("unexpected destination")]);
+      expect(assertRouteSummary({ ...healthy, finalUrl }, { strictTouchTargets: true })).toEqual([expect.stringContaining("unexpected destination")]);
     }
   });
 
   it("accepts only the documented coin-preserving yield fallback", () => {
     const routeUrl = "https://pharos.watch/stablecoin/usdc-circle/yield/";
-    expect(assertRouteSummary({
-      ...healthy, routeUrl,
-      finalUrl: "https://pharos.watch/yield/coin/?id=usdc-circle",
-    }, { strictTouchTargets: true })).toEqual([]);
-    expect(assertRouteSummary({
-      ...healthy, routeUrl, finalUrl: "https://pharos.watch/yield/",
-    }, { strictTouchTargets: true })).toHaveLength(1);
+    expect(assertRouteSummary({ ...healthy, routeUrl, finalUrl: "https://pharos.watch/yield/coin/?id=usdc-circle" }, { strictTouchTargets: true })).toEqual([]);
+    expect(assertRouteSummary({ ...healthy, routeUrl, finalUrl: "https://pharos.watch/yield/" }, { strictTouchTargets: true })).toHaveLength(1);
   });
 
   it("captures and rejects a local cemetery redirect to a healthy homepage", async () => {
@@ -777,64 +637,60 @@ describe("mobile route identity", () => {
       };
       const summary = await captureRoute(page, {
         route: "/cemetery/", url, waitMs: 0, timeoutMs: 1000,
-        scanTableGeometry: false, scanTouchTargets: false,
-        viewport: { width: 390, height: 844 },
+        scanTableGeometry: false, scanTouchTargets: false, viewport: { width: 390, height: 844 },
       });
       expect(summary.finalUrl).toBe(`${url}/`);
-      expect(assertRouteSummary(summary, { strictTouchTargets: true }))
-        .toEqual([expect.stringContaining("unexpected destination")]);
+      expect(assertRouteSummary(summary, { strictTouchTargets: true })).toEqual([expect.stringContaining("unexpected destination")]);
     });
   });
 });
 
-
 describe("mobile hydration signals", () => {
-  const healthy = {
+  const healthy = routeSummary({
     routeUrl: "https://pharos.watch/stablecoin/usdt-tether/",
     finalUrl: "https://pharos.watch/stablecoin/usdt-tether/",
-    status: 200, textLength: 100, hasFrameworkOverlay: false, overflowDelta: 0,
-    tableScan: { checked: 0, issues: [] }, touchScan: { violations: [] },
-  };
+  });
 
   function fakePage() {
     const handlers = new Map<string, Set<(arg: unknown) => void>>();
     return {
-      on: (event: string, handler: (arg: unknown) => void) => {
-        handlers.set(event, (handlers.get(event) ?? new Set()).add(handler));
-      },
+      on: (event: string, handler: (arg: unknown) => void) => { handlers.set(event, (handlers.get(event) ?? new Set()).add(handler)); },
       off: (event: string, handler: (arg: unknown) => void) => { handlers.get(event)?.delete(handler); },
       emit: (event: string, arg: unknown) => handlers.get(event)?.forEach((handler) => handler(arg)),
       count: (event: string) => handlers.get(event)?.size ?? 0,
     };
   }
   const consoleMessage = (type: string, text: string) => ({ type: () => type, text: () => text });
-
-  it("fails on fatal hydration console and page errors even though the HTML is readable", () => {
+  const captureMessages = (emit: (page: ReturnType<typeof fakePage>) => void) => {
     const page = fakePage();
     const sink: Array<{ type: string; text: string; fatal: boolean }> = [];
     attachRuntimeMessageListeners(page, sink);
-    page.emit("console", consoleMessage("error", "Hydration failed because the server rendered HTML didn't match"));
-    page.emit("pageerror", new Error("Minified React error #418"));
-    const failures = assertRouteSummary(healthy, { consoleMessages: sink, strictTouchTargets: true });
-    expect(failures).toEqual([expect.stringContaining("fatal runtime errors=2")]);
+    emit(page);
+    return sink;
+  };
+
+  it("fails on fatal hydration console and page errors even though the HTML is readable", () => {
+    const sink = captureMessages((page) => {
+      page.emit("console", consoleMessage("error", "Hydration failed because the server rendered HTML didn't match"));
+      page.emit("pageerror", new Error("Minified React error #418"));
+    });
+    expect(assertRouteSummary(healthy, { consoleMessages: sink, strictTouchTargets: true })).toEqual([expect.stringContaining("fatal runtime errors=2")]);
   });
 
   it("keeps ordinary warnings and API 503 messages advisory", () => {
-    const page = fakePage();
-    const sink: Array<{ type: string; text: string; fatal: boolean }> = [];
-    attachRuntimeMessageListeners(page, sink);
-    page.emit("console", consoleMessage("warning", "deprecated API"));
-    page.emit("console", consoleMessage("error", "API request returned 503"));
-    page.emit("pageerror", new Error("ordinary uncaught"));
+    const sink = captureMessages((page) => {
+      page.emit("console", consoleMessage("warning", "deprecated API"));
+      page.emit("console", consoleMessage("error", "API request returned 503"));
+      page.emit("pageerror", new Error("ordinary uncaught"));
+    });
     expect(assertRouteSummary(healthy, { consoleMessages: sink, strictTouchTargets: true })).toEqual([]);
     expect(getConsoleScanOutcome(sink).errors).toHaveLength(2);
   });
 
   it("classifies the complete text before truncating the displayed copy", () => {
-    const page = fakePage();
-    const sink: Array<{ type: string; text: string; fatal: boolean }> = [];
-    attachRuntimeMessageListeners(page, sink);
-    page.emit("console", consoleMessage("error", `${"x".repeat(400)} ChunkLoadError: Loading chunk 7 failed`));
+    const sink = captureMessages((page) => {
+      page.emit("console", consoleMessage("error", `${"x".repeat(400)} ChunkLoadError: Loading chunk 7 failed`));
+    });
     expect(sink[0].text).toHaveLength(240);
     expect(sink[0].fatal).toBe(true);
     expect(assertRouteSummary(healthy, { consoleMessages: sink, strictTouchTargets: true })).toHaveLength(1);
@@ -920,37 +776,25 @@ describe("representative profile interaction", () => {
 });
 
 describe("Cemetery email-decoder incompatibility", () => {
-  const cemetery = {
-    routeUrl: "https://pharos.watch/cemetery/",
-    finalUrl: "https://pharos.watch/cemetery/",
-    status: 200,
-    textLength: 100,
-    hasFrameworkOverlay: false,
-    overflowDelta: 0,
-    tableScan: { checked: 0, issues: [] },
-    touchScan: { violations: [] },
-  };
-  // The page error Cloudflare's injected decoder throws on SVG grave anchors,
-  // with a long stack so the signature sits beyond any display truncation.
+  const cemetery = routeSummary();
   const decoderError = classifyRuntimeMessage(
     "pageerror",
     `TypeError: o.href.indexOf is not a function\n${"    at frame (https://pharos.watch/_next/x.js:1:1)\n".repeat(8)}` +
       "    at https://pharos.watch/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js:1:120",
   );
+  const checkSummary = (summary: ReturnType<typeof routeSummary>, consoleMessages: ReturnType<typeof classifyRuntimeMessage>[]) =>
+    assertRouteSummary(summary, { consoleMessages, strictTouchTargets: true });
 
   it("passes a healthy Cemetery capture with ordinary advisory console noise", () => {
-    const consoleMessages = [
+    expect(checkSummary(cemetery, [
       classifyRuntimeMessage("warning", "Image with src /chains/foo.png has either width or height modified"),
       classifyRuntimeMessage("error", "Failed to load resource: the server responded with a status of 503 ()"),
-    ];
-    expect(assertRouteSummary(cemetery, { consoleMessages, strictTouchTargets: true })).toEqual([]);
+    ])).toEqual([]);
   });
 
   it("fails an injected decoder error, including when it surfaces only as a console warning", () => {
-    expect(assertRouteSummary(cemetery, { consoleMessages: [decoderError], strictTouchTargets: true }))
-      .toEqual([expect.stringContaining("fatal runtime errors=1")]);
-    const warningOnly = classifyRuntimeMessage("warning", "Uncaught TypeError: e.href.indexOf is not a function");
-    expect(assertRouteSummary(cemetery, { consoleMessages: [warningOnly], strictTouchTargets: true }))
+    expect(checkSummary(cemetery, [decoderError])).toEqual([expect.stringContaining("fatal runtime errors=1")]);
+    expect(checkSummary(cemetery, [classifyRuntimeMessage("warning", "Uncaught TypeError: e.href.indexOf is not a function")]))
       .toEqual([expect.stringContaining("href.indexOf is not a function")]);
   });
 
@@ -963,27 +807,24 @@ describe("Cemetery email-decoder incompatibility", () => {
   });
 
   it("collapses duplicate decoder errors into one fatal entry", () => {
-    expect(assertRouteSummary(cemetery, { consoleMessages: [decoderError, decoderError], strictTouchTargets: true }))
-      .toEqual([expect.stringContaining("fatal runtime errors=1")]);
+    expect(checkSummary(cemetery, [decoderError, decoderError])).toEqual([expect.stringContaining("fatal runtime errors=1")]);
   });
 
   it("keeps the generic fatal matcher and leaves non-Cemetery nonfatal errors advisory", () => {
-    const flows = { ...cemetery, routeUrl: "https://pharos.watch/flows/", finalUrl: "https://pharos.watch/flows/" };
-    expect(assertRouteSummary(flows, {
-      consoleMessages: [classifyRuntimeMessage("error", "TypeError: Cannot read properties of undefined (reading 'map')")],
-      strictTouchTargets: true,
-    })).toEqual([]);
-    expect(assertRouteSummary(flows, {
-      consoleMessages: [classifyRuntimeMessage("error", "Uncaught Error: Minified React error #418; visit https://react.dev")],
-      strictTouchTargets: true,
-    })).toEqual([expect.stringContaining("fatal runtime errors=1")]);
+    const flows = routeSummary({ routeUrl: "https://pharos.watch/flows/", finalUrl: "https://pharos.watch/flows/" });
+    expect(checkSummary(flows, [classifyRuntimeMessage("error", "TypeError: Cannot read properties of undefined (reading 'map')")])).toEqual([]);
+    expect(checkSummary(flows, [classifyRuntimeMessage("error", "Uncaught Error: Minified React error #418; visit https://react.dev")]))
+      .toEqual([expect.stringContaining("fatal runtime errors=1")]);
   });
 });
 
 describe("smoke-runtime CLI helpers", () => {
+  const mockServer = () => Object.assign(new EventEmitter(), {
+    stdout: new PassThrough(), stderr: new PassThrough(), exitCode: null, signalCode: null,
+  });
+
   it("rejects imports and missing argv paths", () => {
     const argvPath = "/tmp/pharos-watch/scripts/maintenance/build-annotation-candidates.ts";
-
     expect(isDirectRun("file:///tmp/pharos-watch/other.ts", argvPath)).toBe(false);
     expect(isDirectRun(pathToFileURL(argvPath).href, undefined)).toBe(false);
   });
@@ -1009,18 +850,14 @@ describe("smoke-runtime CLI helpers", () => {
     if (!address || typeof address === "string") throw new Error("Missing listener address");
     try {
       expect((await fetch(`http://127.0.0.1:${address.port}/`)).status).toBe(200);
-      await expect(resolveStaticExportPort("127.0.0.1", {
-        env: { STATIC_EXPORT_PORT: String(address.port) },
-      })).rejects.toThrow("already in use");
+      await expect(resolveStaticExportPort("127.0.0.1", { env: { STATIC_EXPORT_PORT: String(address.port) } })).rejects.toThrow("already in use");
     } finally {
       await new Promise<void>((resolve, reject) => listener.close((error) => error ? reject(error) : resolve()));
     }
   });
 
   it.each(["error", "exit"])("fails owned-server readiness on early child %s without probing another listener", async (event) => {
-    const server = Object.assign(new EventEmitter(), {
-      stdout: new PassThrough(), stderr: new PassThrough(), exitCode: null, signalCode: null,
-    });
+    const server = mockServer();
     const fetchImpl = vi.fn(async () => new Response("unrelated", { status: 200 }));
     const waiting = waitForStaticExportServer(server, "http://127.0.0.1:4173", {
       fetchImpl, sleepImpl: async () => {
@@ -1033,9 +870,7 @@ describe("smoke-runtime CLI helpers", () => {
   });
 
   it("requires the owned server startup marker before HTTP readiness", async () => {
-    const server = Object.assign(new EventEmitter(), {
-      stdout: new PassThrough(), stderr: new PassThrough(), exitCode: null, signalCode: null,
-    });
+    const server = mockServer();
     const fetchImpl = vi.fn(async () => new Response("current artifact", { status: 200 }));
     const baseUrl = "http://127.0.0.1:4173";
     const sleepImpl = vi.fn(async () => {
@@ -1054,9 +889,7 @@ describe("smoke-runtime CLI helpers", () => {
     const failure = new Error("original failure");
     const operation = vi.fn().mockRejectedValue(failure);
     const sleepImpl = vi.fn().mockResolvedValue(undefined);
-    await expect(retrySmokeOperation(operation, {
-      retries: 2, shouldRetry: (() => retryable) as () => true, sleepImpl,
-    })).rejects.toBe(failure);
+    await expect(retrySmokeOperation(operation, { retries: 2, shouldRetry: (() => retryable) as () => true, sleepImpl })).rejects.toBe(failure);
     expect(operation).toHaveBeenCalledTimes(attempts);
     expect(sleepImpl).toHaveBeenCalledTimes(sleeps);
   });
@@ -1066,9 +899,15 @@ const loc = "https://pharos.watch/stablecoin/usdt-tether/";
 const selfCanonicalHtml = `<html><head><link rel="canonical" href="${loc}"></head><body>Stablecoin</body></html>`;
 
 describe("live sitemap document admission", () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
+  afterEach(() => { vi.unstubAllGlobals(); });
+
+  async function runSitemapCheck(response: Response) {
+    const fetchMock = vi.fn(async () => response);
+    vi.stubGlobal("fetch", fetchMock);
+    const errors: string[] = [];
+    await checkSitemapUrls([loc], Number.POSITIVE_INFINITY, errors);
+    return { errors, fetchMock };
+  }
 
   it.each([["", 6], ["Allow: /api/og/\nAllow: /api/badge/\n", 0]])("checks API image crawl rules %s", async (allow, count) => {
     vi.stubGlobal("fetch", async () => new Response(`User-agent: *\n${allow}Disallow: /\n`));
@@ -1085,70 +924,40 @@ describe("live sitemap document admission", () => {
     await checkSitemapCrawl(new URL(loc), [loc, blocked], errors);
     expect(errors).toEqual([`robots.txt blocks Googlebot from 1 sitemap resources: ${blocked}`]);
   });
+
   it.each([
     ["JSON error", "application/json", '{"error":"unavailable"}'],
     ["missing Content-Type", null, selfCanonicalHtml],
     ["HTML-like media type", "text/html-error", selfCanonicalHtml],
   ])("rejects HTTP-200 %s documents and cancels their bodies", async (_name, contentType, body) => {
-    const response = new Response(new TextEncoder().encode(body), {
-      headers: contentType ? { "Content-Type": contentType } : {},
-    });
+    const response = new Response(new TextEncoder().encode(body), { headers: contentType ? { "Content-Type": contentType } : {} });
     const cancel = vi.spyOn(response.body!, "cancel");
-    vi.stubGlobal("fetch", vi.fn(async () => response));
-    const errors: string[] = [];
-
-    await checkSitemapUrls([loc], Number.POSITIVE_INFINITY, errors);
-
+    const { errors } = await runSitemapCheck(response);
     expect(errors).toEqual([`${loc}: sitemap URL has unexpected Content-Type (${contentType ?? "missing"})`]);
     expect(cancel).toHaveBeenCalledOnce();
   });
 
   it.each(["text/html", "Text/HTML; charset=utf-8"])("accepts indexable self-canonical %s", async (contentType) => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(selfCanonicalHtml, {
-      headers: { "Content-Type": contentType },
-    })));
-    const errors: string[] = [];
-
-    await checkSitemapUrls([loc], Number.POSITIVE_INFINITY, errors);
-
+    const { errors } = await runSitemapCheck(new Response(selfCanonicalHtml, { headers: { "Content-Type": contentType } }));
     expect(errors).toEqual([]);
   });
 
   it.each(["meta", "header"])("rejects HTML noindexed by %s", async (source) => {
-    const html = source === "meta"
-      ? selfCanonicalHtml.replace("</head>", '<meta name="robots" content="noindex"></head>')
-      : selfCanonicalHtml;
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(html, {
-      headers: { "Content-Type": "text/html", ...(source === "header" ? { "X-Robots-Tag": "noindex" } : {}) },
-    })));
-    const errors: string[] = [];
-
-    await checkSitemapUrls([loc], Number.POSITIVE_INFINITY, errors);
-
+    const html = source === "meta" ? selfCanonicalHtml.replace("</head>", '<meta name="robots" content="noindex"></head>') : selfCanonicalHtml;
+    const { errors } = await runSitemapCheck(new Response(html, { headers: { "Content-Type": "text/html", ...(source === "header" ? { "X-Robots-Tag": "noindex" } : {}) } }));
     expect(errors).toHaveLength(1);
     expect(errors[0]).toContain("noindexed");
   });
 
   it("rejects HTML whose canonical does not match its sitemap URL", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(selfCanonicalHtml.replace(loc, "https://pharos.watch/"), {
-      headers: { "Content-Type": "text/html" },
-    })));
-    const errors: string[] = [];
-
-    await checkSitemapUrls([loc], Number.POSITIVE_INFINITY, errors);
-
+    const { errors } = await runSitemapCheck(new Response(selfCanonicalHtml.replace(loc, "https://pharos.watch/"), { headers: { "Content-Type": "text/html" } }));
     expect(errors).toEqual([`${loc}: sitemap URL canonical must match itself (got https://pharos.watch/)`]);
   });
 
   it("rejects redirects without following them and cancels their bodies", async () => {
     const response = new Response("Moved", { status: 301, headers: { Location: "https://pharos.watch/" } });
     const cancel = vi.spyOn(response.body!, "cancel");
-    const fetchMock = vi.fn(async () => response);
-    vi.stubGlobal("fetch", fetchMock);
-    const errors: string[] = [];
-
-    await checkSitemapUrls([loc], Number.POSITIVE_INFINITY, errors);
-
+    const { errors, fetchMock } = await runSitemapCheck(response);
     expect(errors).toEqual([`${loc}: sitemap URL redirects with 301`]);
     expect(fetchMock).toHaveBeenCalledWith(loc, expect.objectContaining({ redirect: "manual" }));
     expect(cancel).toHaveBeenCalledOnce();

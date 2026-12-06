@@ -1,5 +1,5 @@
 import{execFileSync,spawnSync} from "node:child_process"
-import{chmodSync,mkdirSync,readFileSync as r,readlinkSync,renameSync,rmSync,symlinkSync,utimesSync,writeFileSync as put} from "node:fs"
+import{chmodSync,cpSync,mkdirSync,readFileSync as r,readlinkSync,renameSync,rmSync,statSync,symlinkSync,utimesSync,writeFileSync as put} from "node:fs"
 import{join as j,resolve} from "node:path"
 import{afterAll,afterEach,beforeAll,expect as e,it,vi} from "vitest"
 import{buildLandingPlan as plan,parseAgentLandArgs as parse,runAgentLand as run} from "../maintenance/agent-land"
@@ -26,8 +26,10 @@ const git=(cwd:string,...args:string[])=>execFileSync("git",["-c","core.hooksPat
 const identity=["-c","user.name=F","-c","user.email=f@x","-c","commit.gpgSign=false"]
 const planIds=[[],[late],["leaf",late],["live"]]
 const fixtureBranch=(ids:string[])=>`fixture-${planIds.findIndex(row=>row.join()===ids.join())}`
-const stores=createTempRepoTracker("land-objects")
+const stores=createTempRepoTracker("land-objects"),tpls=new Map<string,string>()
 let objectStore:string
+let sharedReject:ReturnType<typeof setup>,sharedRejectRoot:string,sharedRejectReview:string
+let sharedRejectMode:number
 beforeAll(()=>{
 objectStore=j(stores.makeRoot(),"objects.git")
 withTempRepo("land-seed",{a:base,del:"old","module/index.ts":"old",".gitignore":"node_modules\ni\nv\n.cache/\n*.tsbuildinfo\n",
@@ -48,28 +50,47 @@ git(root,"clone","-q","--bare",root,objectStore)
 })
 })
 afterAll(stores.cleanup)
+function template(ids:string[]){
+const branch=fixtureBranch(ids),cached=tpls.get(branch)
+if(cached) return cached
+const root=stores.makeRoot(),t=j(root,"t"),l=j(root,"l")
+git(root,"clone","-q","--shared","--single-branch","--branch",branch,...identity,objectStore,t)
+git(t,"worktree","add","--detach",l,"HEAD")
+for(const cwd of [t,l]) git(cwd,"update-index","--refresh")
+put(j(t,"v"),"same")
+symlinkSync(resolve("node_modules"),j(t,"node_modules"))
+put(j(l,"a"),lane)
+tpls.set(branch,root)
+return root
+}
+beforeAll(()=>{
+sharedRejectRoot=stores.makeRoot()
+put(j(sharedRejectRoot,"msg"),"x\n")
+sharedReject=setup(sharedRejectRoot,[])
+sharedRejectReview=JSON.stringify(plan(parse(sharedReject.av),sharedReject.rt).review)
+put(sharedReject.av[5],sharedRejectReview)
+sharedRejectMode=statSync(j(sharedReject.l,"a")).mode&0o777
+})
 function repo(run:(f:ReturnType<typeof setup>)=>void,ids:string[]=[]){
 withTempRepo("land",{msg:"x\n"},root=>run(setup(root,ids)))
 }
 function setup(root:string,ids:string[]){
 const t=j(root,"t"),l=j(root,"l"),msg=j(root,"msg")
-git(root,"clone","-q","--shared","--single-branch","--branch",fixtureBranch(ids),...identity,objectStore,t)
+cpSync(template(ids),root,{recursive:true,verbatimSymlinks:true})
+put(j(l,".git"),`gitdir: ${j(t,".git","worktrees","l")}\n`)
+put(j(t,".git","worktrees","l","gitdir"),`${j(l,".git")}\n`)
 const commit=(c=t)=>{git(c,"add",".");git(c,"commit","-qm","f");}
-git(t,"worktree","add","--detach",l,"HEAD")
-for(const cwd of [t,l]) git(cwd,"update-index","--refresh")
-put(j(t,"v"),"same")
-symlinkSync(resolve("node_modules"),j(t,"node_modules"))
 const av=["--lane",l,"--target",t,"--review",j(root,"review"),"--message-file",msg]
 const w=(name:string,text:string|Buffer,cwd=l)=>put(j(cwd,name),text)
-const rt={planArtifacts:()=>empty,runCommand:vi.fn(),log:vi.fn()}
+const rt={planArtifacts:(_r?:string,_p?:string[])=>empty,runCommand:vi.fn(),log:vi.fn()}
 const save=()=>{const p=plan(parse(av),rt);put(av[5],JSON.stringify(p.review));return p.review.paths;}
+const fastSave=()=>{const rev=JSON.parse(sharedRejectReview.replaceAll(sharedRejectRoot,root));rev.artifacts=rt.planArtifacts(t,rev.paths);put(av[5],JSON.stringify(rev));return rev.paths;}
 const apply=()=>run([...av,"--apply"],rt)
-const index=(cwd:string)=>git(cwd,"rev-parse","--path-format=absolute","--git-path","index").trim()
-w("a",lane)
+const index=(cwd:string)=>cwd===l?j(t,".git","worktrees","l","index"):j(cwd,".git","index")
 const sha=(c=t)=>git(c,"rev-parse","HEAD")
 const snap=()=>[av[1],av[3]].map(c=>[sha(c),r(index(c)),git(c,"diff","--binary","HEAD"),
 git(c,"ls-files","-o","--exclude-standard","-z").split("\0").filter(Boolean).map(p=>[p,r(j(c,p))])])
-return{t,l,msg,git,av,w,rt,save,apply,index,sha,commit,snap}
+return{t,l,msg,git,av,w,rt,save,fastSave,apply,index,sha,commit,snap}
 }
 it.each([false,true,"i","fd","df","fl",cache,"cold","worker","shim"])("land %s",g=>repo(f=>{
 const o=g==="i"?"i" :"out"
@@ -95,8 +116,8 @@ if(g==="fd"){mkdirSync(j(f.l,"del"));f.w("del/index.ts","n");}
 if(g==="df"){rmSync(j(f.l,"module"),{recursive:true});f.w("module","n");}
 for(const c of [f.l,f.t]) utimesSync(j(c,"bin"),1,1)
 const index=f.index(f.l),old=r(index)
-run(f.av,f.rt);e(r(index)).toEqual(old);e(f.rt.runCommand).not.toHaveBeenCalled()
-const ps=f.save();f.apply();vi.unstubAllEnvs()
+const p=run(f.av,f.rt) as ReturnType<typeof plan>;e(r(index)).toEqual(old);e(f.rt.runCommand).not.toHaveBeenCalled()
+put(f.av[5],JSON.stringify(p.review));const ps=p.review.paths;f.apply();vi.unstubAllEnvs()
 e(f.rt.runCommand).toHaveBeenCalledWith({stage:focused,executable:"npm",cwd:f.t,args:["run","check:focused","--",
 ...[...ps,...(g?[o] :[])].sort().flatMap(p=>["--file",p])]})
 e(r(j(f.t,"a"),"utf8")).toBe(lane.replace("f","t"))
@@ -108,39 +129,52 @@ if(g==="fl") e(readlinkSync(j(f.t,"del"))).toBe("a")
 if(g==="fd") e(r(j(f.t,"del/index.ts"),"utf8")).toBe("n")
 if(g==="df") e(r(j(f.t,"module"),"utf8")).toBe("n")
 }))
+const fastReject=new Set(["content","path","mode","message","same","dirty","untracked",
+...["MERGE_HEAD","CHERRY_PICK_HEAD","rebase-merge","rebase-apply"].flatMap(m=>["l:"+m,"t:"+m])])
 it.each(["content","path","mode","message","head","branch","remote","detach","index","lane-index","same","other","ahead","empty","dirty","untracked",
-...["MERGE_HEAD","CHERRY_PICK_HEAD","rebase-merge","rebase-apply"].flatMap(m=>["l:"+m,"t:"+m])])("reject %s",k=>repo(f=>{
+...["MERGE_HEAD","CHERRY_PICK_HEAD","rebase-merge","rebase-apply"].flatMap(m=>["l:"+m,"t:"+m])])("reject %s",k=>{
+const check=(f:ReturnType<typeof setup>,shared:boolean)=>{
+let undo:(()=>void)|undefined
+try{
+if(!shared){
 if(k==="remote") f.git(f.t,"checkout","-qb","origin/main")
 if(k==="empty") f.git(f.t,"config","diff.autoRefreshIndex","true")
 f.save()
+}
 if(k==="remote"){
 const ref="refs/remotes/origin/main"
 f.git(f.t,"update-ref",ref,"HEAD")
 f.git(f.t,"symbolic-ref","HEAD",ref)
 }
-if(k==="content"||k==="path") f.w(k==="content"?"a" :"extra","n")
-if(k==="mode") chmodSync(j(f.l,"a"),0o755)
-if(k==="message") put(f.msg,"y\n")
+if(k==="content"){f.w("a","n");undo=()=>f.w("a",lane)}
+if(k==="path"){f.w("extra","n");undo=()=>rmSync(j(f.l,"extra"))}
+if(k==="mode"){chmodSync(j(f.l,"a"),0o755);undo=()=>chmodSync(j(f.l,"a"),sharedRejectMode)}
+if(k==="message"){put(f.msg,"y\n");undo=()=>put(f.msg,"x\n")}
 if(k==="head") f.git(f.t,"commit","--allow-empty","-qm","moved")
 if(k==="branch"||k==="detach") f.git(f.t,"checkout",...(k==="branch"?["-qb","other"]:["--detach"]))
 if(k.endsWith("index")){
 const cwd=k==="index"?f.t :f.l
 f.w("a","s",cwd);f.git(cwd,"add","a");f.w("a",cwd===f.t?base :lane,cwd)
 }
-if(k==="same") f.av[3]=f.l
+if(k==="same"){f.av[3]=f.l;undo=()=>{f.av[3]=f.t}}
 if(k==="other"){const p=j(f.t,"..","o");f.git(f.t,"clone","-q",f.t,p);f.av[3]=p;}
 if(k==="ahead"){f.commit(f.l);f.w("a","n");}
 if(k==="empty"){
 f.w("a",base);for(const cwd of [f.l,f.t]) utimesSync(j(cwd,"a"),1,1)
 vi.stubEnv("GIT_OPTIONAL_LOCKS","1")
 }
-if(k==="dirty"||k==="untracked") f.w(k==="dirty"?"a" :"u","x",f.t)
-if(k.includes(":")){const [x,m]=k.split(":"),p=j(f.index(x==="l"?f.l :f.t),"..",m);if(m.startsWith("rebase")) mkdirSync(p);else put(p,f.sha());}
+if(k==="dirty"){f.w("a","x",f.t);undo=()=>f.w("a",base,f.t)}
+if(k==="untracked"){f.w("u","x",f.t);undo=()=>rmSync(j(f.t,"u"))}
+if(k.includes(":")){const [x,m]=k.split(":"),p=j(f.index(x==="l"?f.l :f.t),"..",m);if(m.startsWith("rebase")) mkdirSync(p);else put(p,f.sha());undo=()=>rmSync(p,{recursive:true})}
 const old=f.snap(),why=k.endsWith("index")?"git diff" :k==="same"||k==="other"?"Require distinct" :k==="ahead"?"git merge-base"
 :k==="remote"?"Expected local branch":k==="empty"?"Empty lane" :k.includes(":")?"In-progress" :k==="dirty"||k==="untracked"?"Target must be clean" :"Review"
 e(f.apply).toThrow(why);e(f.rt.runCommand).not.toHaveBeenCalled();e(f.snap()).toEqual(old)
 e(child.mock.calls.every(([, ,opts])=>opts?.env?.GIT_OPTIONAL_LOCKS==="0")).toBe(true)
-}))
+}finally{if(shared) undo?.()}
+}
+if(fastReject.has(k)) check(sharedReject,true)
+else repo(f=>check(f,false))
+})
 it("conflict",()=>repo(f=>{
 f.w("a","t\n",f.t);f.commit()
 f.save();e(f.apply).toThrow(/cherry-pick/)
@@ -170,7 +204,8 @@ it.each([
 ] as const)("child %s/%s/%s/%s/%s",(stage,cmd,skip,status,signal)=>repo(f=>{
 if(cmd===node) f.rt.planArtifacts=()=>({...empty,ids:["f"],checkIds:["f"]})
 if(cmd==="git") f.w("extra","n")
-f.save();const sha=f.sha()
+if(cmd==="git") f.save();else f.fastSave()
+const sha=f.sha()
 child.mockImplementation((exe,args,opts)=>exe.endsWith("/git")&&!(cmd==="git"&&args?.includes("--no-index"))?real(exe,args,opts)
 :{pid:0,output:[],stdout:Buffer.alloc(0),stderr:Buffer.from("x"),status:skip-- > 0?0 :status,
 signal,error:status===0&&!signal?Error() :undefined})
@@ -208,7 +243,8 @@ else put(path,k==="review"?"{}" :"mutated")
 kept=state()
 })
 if(k==="ignored-write") f.w(cache,"old",f.t)
-f.save();const sha=f.sha()
+if(k==="attrs"||k==="plan"||k==="ignored-write") f.save();else f.fastSave()
+const sha=f.sha()
 e(f.apply).toThrow(["gen-branch","filter","attrs"].includes(k)?"Target identity after generation":gen?"Reviewed source after generation":k==="plan"?"Combined artifact ownership" :k==="output"||k==="ignored-write"?"Undeclared output write" :k==="v"?"Validator artifact content" :undefined)
 if(scope) e(f.rt.runCommand).toHaveBeenCalledTimes(k==="plan"?0 :1)
 if(k==="async") e(n).toBeGreaterThan(0)

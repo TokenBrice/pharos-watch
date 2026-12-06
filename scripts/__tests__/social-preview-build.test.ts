@@ -22,10 +22,12 @@ import type { SocialCardDossier } from "../../shared/lib/social-card/spec";
 import { createTempRepoTracker } from "./helpers/test-state";
 
 // Keeps every catalog entry unless a case samples it: the full catalog makes path-parity runs registry-wide.
-const catalogSample = vi.hoisted(() => ({ every: 1 }));
+const catalogSample = vi.hoisted(() => ({ every: 1, paths: null as readonly string[] | null }));
 vi.mock("../lib/social-card-catalog", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../lib/social-card-catalog")>();
-  const sample = <T,>(items: readonly T[]) => items.filter((_, index) => index % catalogSample.every === 0);
+  const sample = <T extends { path: string }>(items: readonly T[]) =>
+    catalogSample.paths ? items.filter((item) => catalogSample.paths!.includes(item.path))
+      : items.filter((_, index) => index % catalogSample.every === 0);
   return {
     ...actual,
     buildSocialCardCatalog: (paths: readonly string[]) => {
@@ -103,7 +105,9 @@ describe("evergreen destination previews", () => {
     for (const [f, c] of Object.entries(files)) { mkdirSync(join(sh, f, ".."), { recursive: true }); writeFileSync(join(sh, f), c); }
     const [s0, s1] = await Promise.all([0, 1].map((index) => buildSocialPreviewImages({ repoRoot: sh, mode: "render", load: async () => ({ entries, fonts: ["font.ttf"], background: "#101e2b" }), shard: { index, count: 2 } })));
     expect([s0.rendered + s1.rendered, existsSync(join(sh, SOCIAL_PREVIEW_MAP_PATH))]).toEqual([4, false]);
-    const noise = await sharp(randomBytes(1200 * 630 * 3), { raw: { width: 1200, height: 630, channels: 3 } }).png().toBuffer();
+    const idx = randomBytes(1200 * 630), raw = Buffer.allocUnsafe(1200 * 630 * 3);
+    for (let i = 0; i < idx.length; i += 1) { const v = idx[i]!; raw[i * 3] = v; raw[i * 3 + 1] = (v * 37) & 255; raw[i * 3 + 2] = (v * 97) & 255; }
+    const noise = await sharp(raw, { raw: { width: 1200, height: 630, channels: 3 } }).png().toBuffer();
     writeFileSync(join(root, "public/cover.png"), noise);
     await expect(build("check")).rejects.toThrow("Social preview exceeds 500 KB: public/cover.png");
   });
@@ -131,11 +135,16 @@ describe("evergreen destination previews", () => {
     const previewMap = JSON.parse(readFileSync(join(process.cwd(), SOCIAL_PREVIEW_MAP_PATH), "utf8")) as Record<string, { url: string }>;
     const drawnKey = socialPreviewAssetIdentity(previewMap["/about/"]!.url)!.key;
     const authoredKey = socialPreviewAssetIdentity(previewMap["/cemetery/"]!.url)!.key;
-    const buffers = await renderMissingSocialPreviewBuffers(process.cwd(), new Set([drawnKey, authoredKey]), { workers: 1 });
-    expect([...buffers.keys()].sort()).toEqual([authoredKey, drawnKey].sort());
-    for (const buf of buffers.values()) expect(() => assertSocialPreviewPng(buf)).not.toThrow();
-    await expect(renderMissingSocialPreviewBuffers(process.cwd(), new Set([`evergreen/v2/image-${"0".repeat(64)}.png`])))
-      .rejects.toThrow("unknown social preview identities");
+    catalogSample.paths = ["/about/", "/cemetery/"];
+    try {
+      const buffers = await renderMissingSocialPreviewBuffers(process.cwd(), new Set([drawnKey, authoredKey]), { workers: 1 });
+      expect([...buffers.keys()].sort()).toEqual([authoredKey, drawnKey].sort());
+      for (const buf of buffers.values()) expect(() => assertSocialPreviewPng(buf)).not.toThrow();
+      await expect(renderMissingSocialPreviewBuffers(process.cwd(), new Set([`evergreen/v2/image-${"0".repeat(64)}.png`])))
+        .rejects.toThrow("unknown social preview identities");
+    } finally {
+      catalogSample.paths = null;
+    }
   });
 
   it("keeps WebP logos visible and matches worker_threads and validation-only mode", async () => {
@@ -154,7 +163,13 @@ describe("evergreen destination previews", () => {
     await expect(renderSocialPreviewCards({ repoRoot: out, tasks, renderAssets: assets, workerCount: 2 })).resolves.toEqual({ rendered: 2 });
     expect(Buffer.compare(readFileSync(join(out, "public/og/v2/w1.png")), Buffer.from(bytes))).toBe(0);
     await expect(renderSocialPreviewCards({ repoRoot: out, tasks: [tasks[0]!, { url: "/og/v2/wb.png", spec: { ...card, headline: "≠" } }], renderAssets: assets, workerCount: 2 })).rejects.toThrow('no glyph for "≠"');
-    const drawn = (await loadSocialPreviewEntries(process.cwd(), { includePngBuffers: false })).entries.find((e): e is Extract<SocialPreviewEntry, { drawn: unknown }> => "drawn" in e)!;
+    catalogSample.paths = ["/about/"];
+    let drawn: Extract<SocialPreviewEntry, { drawn: unknown }>;
+    try {
+      drawn = (await loadSocialPreviewEntries(process.cwd(), { includePngBuffers: false })).entries.find((e): e is Extract<SocialPreviewEntry, { drawn: unknown }> => "drawn" in e)!;
+    } finally {
+      catalogSample.paths = null;
+    }
     expect(() => drawn.validate()).not.toThrow();
     expect(() => drawn.svg()).toThrow(/logo PNG buffers were not loaded/);
     mkdirSync(join(out, "public/logos"), { recursive: true });

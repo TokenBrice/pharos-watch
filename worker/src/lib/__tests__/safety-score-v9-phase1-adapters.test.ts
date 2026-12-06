@@ -80,6 +80,12 @@ function eligibleReserveMeta(overrides: Partial<V9ExtensionRegistryMeta> = {}): 
   };
 }
 
+const withIssuer = (id: string, issuerEntity: string): [string, V9ExtensionRegistryMeta] =>
+  [id, mintMeta(id, { genius: { issuerEntity } as V9ExtensionRegistryMeta["genius"] })];
+
+const issuerMembers = (assetIds: readonly string[], pathKey: string, byId: ReadonlyMap<string, V9ExtensionRegistryMeta>) =>
+  assetIds.map((assetId) => ({ assetId, pathKey, assetIssuerKey: resolveSafetyScoreV9AssetIssuerKey(assetId, byId) }));
+
 describe("shared extension evidence helpers", () => {
   it("keeps limited reviews bounded and resolves year-only evidence through year end", () => {
     expect(reviewedObservationState("limited")).toBe("bounded-unknown");
@@ -89,71 +95,26 @@ describe("shared extension evidence helpers", () => {
 });
 
 function usdgReserveRows(): ReserveSlice[] {
+  const mmf = (name: string, pct: number, issuerOrObligor: string): ReserveSlice => ({
+    name, pct, risk: "low", assetClass: "money-market-fund", issuerOrObligor,
+    riskFactors: ["counterparty", "duration", "liquidity", "custody"], liquidityHorizon: "one-day",
+  });
   return [
-    {
-      name: "BNY Dreyfus Government Cash Management Institutional Shares",
-      pct: 53.21,
-      risk: "low",
-      assetClass: "money-market-fund",
-      issuerOrObligor: "BNY Dreyfus Government Cash Management",
-      riskFactors: ["counterparty", "duration", "liquidity", "custody"],
-      liquidityHorizon: "one-day",
-    },
-    {
-      name: "BNY Mellon U.S. Treasury Fund Advantage Shares",
-      pct: 0.09,
-      risk: "low",
-      assetClass: "money-market-fund",
-      issuerOrObligor: "BNY Mellon Liquidity Funds plc",
-      riskFactors: ["counterparty", "duration", "liquidity", "custody"],
-      liquidityHorizon: "one-day",
-    },
-    {
-      name: "BlackRock ICS U.S. Treasury Fund Banking Circle Dis USD",
-      pct: 0.08,
-      risk: "low",
-      assetClass: "money-market-fund",
-      issuerOrObligor: "Institutional Cash Series plc",
-      riskFactors: ["counterparty", "duration", "liquidity", "custody"],
-      liquidityHorizon: "one-day",
-    },
-    {
-      name: "U.S. Treasury bills",
-      pct: 41.8,
-      risk: "very-low",
-      assetClass: "treasury-bill",
-      issuerOrObligor: "United States Treasury",
-      riskFactors: ["duration", "liquidity", "custody"],
-      liquidityHorizon: "one-day",
-      maturityDaysMax: 48,
-    },
-    {
-      name: "Cash in demand deposit accounts",
-      pct: 4.83,
-      risk: "very-low",
-      assetClass: "bank-deposit",
-      issuerOrObligor: "Undisclosed commercial banks",
-      riskFactors: ["counterparty", "custody", "concentration"],
-      liquidityHorizon: "immediate",
-    },
+    mmf("BNY Dreyfus Government Cash Management Institutional Shares", 53.21, "BNY Dreyfus Government Cash Management"),
+    mmf("BNY Mellon U.S. Treasury Fund Advantage Shares", 0.09, "BNY Mellon Liquidity Funds plc"),
+    mmf("BlackRock ICS U.S. Treasury Fund Banking Circle Dis USD", 0.08, "Institutional Cash Series plc"),
+    { name: "U.S. Treasury bills", pct: 41.8, risk: "very-low", assetClass: "treasury-bill", issuerOrObligor: "United States Treasury", riskFactors: ["duration", "liquidity", "custody"], liquidityHorizon: "one-day", maturityDaysMax: 48 },
+    { name: "Cash in demand deposit accounts", pct: 4.83, risk: "very-low", assetClass: "bank-deposit", issuerOrObligor: "Undisclosed commercial banks", riskFactors: ["counterparty", "custody", "concentration"], liquidityHorizon: "immediate" },
   ];
 }
 
 describe("Phase 1 D2 issuer identity adapter", () => {
   it("preserves legal-name normalization, inheritance, and slug fallback", () => {
     const byId = new Map<string, V9ExtensionRegistryMeta>([
-      [
-        "usdp-paxos",
-        mintMeta("usdp-paxos", {
-          genius: {
-            issuerEntity: "Paxos Trust Company, N.A.",
-          } as V9ExtensionRegistryMeta["genius"],
-        }),
-      ],
+      withIssuer("usdp-paxos", "Paxos Trust Company, N.A."),
       ["pyusd-paypal", mintMeta("pyusd-paypal", { variantOf: "usdp-paxos" })],
       ["wrapper-family-slug", mintMeta("wrapper-family-slug")],
     ]);
-
     expect(resolveSafetyScoreV9AssetIssuerKey("usdp-paxos", byId)).toBe("paxos");
     expect(resolveSafetyScoreV9AssetIssuerKey("pyusd-paypal", byId)).toBe("paxos");
     expect(resolveSafetyScoreV9AssetIssuerKey("wrapper-family-slug", byId)).toBe("family-slug");
@@ -161,15 +122,9 @@ describe("Phase 1 D2 issuer identity adapter", () => {
 
   it("keeps ordinary same-prefix issuers distinct and legal-name punctuation equivalent", () => {
     const byId = new Map<string, V9ExtensionRegistryMeta>([
-      ["alpha-finance", mintMeta("alpha-finance", {
-        genius: { issuerEntity: "Alpha Finance Ltd." } as V9ExtensionRegistryMeta["genius"],
-      })],
-      ["alpha-payments", mintMeta("alpha-payments", {
-        genius: { issuerEntity: "Alpha Payments LLC" } as V9ExtensionRegistryMeta["genius"],
-      })],
-      ["paxos-alternate", mintMeta("paxos-alternate", {
-        genius: { issuerEntity: "Paxos Trust Company N.A." } as V9ExtensionRegistryMeta["genius"],
-      })],
+      withIssuer("alpha-finance", "Alpha Finance Ltd."),
+      withIssuer("alpha-payments", "Alpha Payments LLC"),
+      withIssuer("paxos-alternate", "Paxos Trust Company N.A."),
     ]);
     expect(resolveSafetyScoreV9AssetIssuerKey("alpha-finance", byId)).toBe("alpha finance");
     expect(resolveSafetyScoreV9AssetIssuerKey("alpha-payments", byId)).toBe("alpha payments");
@@ -187,44 +142,23 @@ describe("Phase 1 D2 issuer identity adapter", () => {
       ["d4-four", mintMeta("d4-four", { variantOf: "d5-five" })],
       ["d5-five", mintMeta("d5-five")],
     ]);
-
     expect(resolveSafetyScoreV9AssetIssuerKey("missing-asset", byId)).toBeNull();
     expect(resolveSafetyScoreV9AssetIssuerKey("a-one", byId)).toBeNull();
     expect(resolveSafetyScoreV9AssetIssuerKey("d0-zero", byId)).toBeNull();
   });
 
   it("resolves the reviewed Mento issuer instead of inferring issuer keys from id suffixes", () => {
-    const reviewedMentoAssets = [
-      ceurComplianceSource,
-      cusdComplianceSource,
-      gbpmComplianceSource,
-      jpymComplianceSource,
-    ];
+    const reviewedMentoAssets = [ceurComplianceSource, cusdComplianceSource, gbpmComplianceSource, jpymComplianceSource];
     const byId = new Map<string, V9ExtensionRegistryMeta>(
-      reviewedMentoAssets.map((source) => [
-        source.id,
-        mintMeta(source.id, {
-          genius: source.genius as V9ExtensionRegistryMeta["genius"],
-        }),
-      ]),
+      reviewedMentoAssets.map((s) => [s.id, mintMeta(s.id, { genius: s.genius as V9ExtensionRegistryMeta["genius"] })]),
     );
-    const issuerKeys = reviewedMentoAssets.map((source) =>
-      resolveSafetyScoreV9AssetIssuerKey(source.id, byId),
-    );
-
-    expect(issuerKeys).toEqual(["mento protocol", "mento protocol", "mento protocol", "mento protocol"]);
+    const ids = reviewedMentoAssets.map((s) => s.id);
+    expect(ids.map((id) => resolveSafetyScoreV9AssetIssuerKey(id, byId))).toEqual(["mento protocol", "mento protocol", "mento protocol", "mento protocol"]);
     expect(resolveSafetyScoreV9AssetIssuerKey("ceur-celo", byId)).not.toBe("celo");
-    const members = reviewedMentoAssets.map((source) => ({
-      assetId: source.id,
-      pathKey: "mint-control:safe:celo:0x58099b74f4acd642da77b4b7966b4138ec5ba458",
-      assetIssuerKey: resolveSafetyScoreV9AssetIssuerKey(source.id, byId),
-    }));
-    expect(
-      resolveV9MintControlGroupSeverity({
-        controllerIssuerKey: "mento protocol",
-        members,
-      }),
-    ).toBe("low");
+    expect(resolveV9MintControlGroupSeverity({
+      controllerIssuerKey: "mento protocol",
+      members: issuerMembers(ids, "mint-control:safe:celo:0x58099b74f4acd642da77b4b7966b4138ec5ba458", byId),
+    })).toBe("low");
   });
 
   it.each(["mint-control", "upgrade-control"] as const)(
@@ -237,37 +171,21 @@ describe("Phase 1 D2 issuer identity adapter", () => {
         [xsgdComplianceSource.genius.issuerEntity, xusdComplianceSource.genius.issuerEntity, "low"],
         [xsgdComplianceSource.genius.issuerEntity, "StraitsX Payment Services Pte. Ltd.", "high"],
       ] as const) {
-        const byId = new Map<string, V9ExtensionRegistryMeta>([
-          ["beta", mintMeta("beta", { genius: { issuerEntity: betaIssuer } as V9ExtensionRegistryMeta["genius"] })],
-          ["gamma", mintMeta("gamma", { genius: { issuerEntity: gammaIssuer } as V9ExtensionRegistryMeta["genius"] })],
-        ]);
-        const members = ["beta", "gamma"].map(assetId => ({
-          assetId,
-          pathKey: `${kind}:shared:issuer-controller`,
-          assetIssuerKey: resolveSafetyScoreV9AssetIssuerKey(assetId, byId),
-        }));
-        // Identity classifies the shared-controller diagnostic. Serial children
-        // collapse to their root claim and must not manufacture another group.
-        expect(resolveV9MintControlGroupSeverity({
-          controllerIssuerKey: members[0]!.assetIssuerKey,
-          members,
-        })).toBe(severity);
+        const byId = new Map<string, V9ExtensionRegistryMeta>([withIssuer("beta", betaIssuer), withIssuer("gamma", gammaIssuer)]);
+        const members = issuerMembers(["beta", "gamma"], `${kind}:shared:issuer-controller`, byId);
+        expect(resolveV9MintControlGroupSeverity({ controllerIssuerKey: members[0]!.assetIssuerKey, members })).toBe(severity);
       }
     },
   );
 });
 
 describe("Phase 1 D2 reviewed StraitsX issuer-group alias", () => {
-  const reviewedSources = [xsgdComplianceSource, xusdComplianceSource];
   const byId = new Map<string, V9ExtensionRegistryMeta>([
-    ...reviewedSources.map((source): [string, V9ExtensionRegistryMeta] => [
-      source.id,
-      mintMeta(source.id, { genius: source.genius as V9ExtensionRegistryMeta["genius"] }),
+    ...[xsgdComplianceSource, xusdComplianceSource].map((s): [string, V9ExtensionRegistryMeta] => [
+      s.id, mintMeta(s.id, { genius: s.genius as V9ExtensionRegistryMeta["genius"] }),
     ]),
     ["wrapped-xsgd", mintMeta("wrapped-xsgd", { variantOf: "xsgd-straitsx" })],
-    ["unlisted-straitsx", mintMeta("unlisted-straitsx", {
-      genius: { issuerEntity: "StraitsX Payment Services Pte. Ltd." } as V9ExtensionRegistryMeta["genius"],
-    })],
+    withIssuer("unlisted-straitsx", "StraitsX Payment Services Pte. Ltd."),
   ]);
 
   it("groups only the reviewed SGD/USD entities and inherited variants without merging legal names", () => {
@@ -281,92 +199,50 @@ describe("Phase 1 D2 reviewed StraitsX issuer-group alias", () => {
   it.each(["mint-control", "upgrade-control"] as const)(
     "keeps reviewed shared %s diagnostic without admitting unlisted group entities",
     (kind) => {
-      const members = ["xsgd-straitsx", "xusd-straitsx", "wrapped-xsgd"].map((assetId) => ({
-        assetId,
-        pathKey: `${kind}:shared:straitsx-controller`,
-        assetIssuerKey: resolveSafetyScoreV9AssetIssuerKey(assetId, byId),
-      }));
+      const pathKey = `${kind}:shared:straitsx-controller`;
+      const members = issuerMembers(["xsgd-straitsx", "xusd-straitsx", "wrapped-xsgd"], pathKey, byId);
+      expect(resolveV9MintControlGroupSeverity({ controllerIssuerKey: "straitsx", members })).toBe("low");
       expect(resolveV9MintControlGroupSeverity({
         controllerIssuerKey: "straitsx",
-        members,
-      })).toBe("low");
-      expect(resolveV9MintControlGroupSeverity({
-        controllerIssuerKey: "straitsx",
-        members: [...members, {
-          assetId: "unlisted-straitsx",
-          pathKey: `${kind}:shared:straitsx-controller`,
-          assetIssuerKey: resolveSafetyScoreV9AssetIssuerKey("unlisted-straitsx", byId),
-        }],
+        members: [...members, ...issuerMembers(["unlisted-straitsx"], pathKey, byId)],
       })).toBe("high");
     },
   );
 });
 
 describe("Phase 1 D2 curated issuer-identity alias (MakerDAO / Sky)", () => {
-  // Sky is the rebranded MakerDAO, governed by the same PauseProxy. DAI declares
-  // "MakerDAO / Sky Protocol governance"; USDS/sUSDS declare "Sky Protocol
-  // governance". Without the curated alias these normalize to different full
-  // phrases, so the PauseProxy same-issuer group fails closed.
   const skyById = new Map<string, V9ExtensionRegistryMeta>([
-    ["dai-makerdao", mintMeta("dai-makerdao", {
-      genius: { issuerEntity: "MakerDAO / Sky Protocol governance" } as V9ExtensionRegistryMeta["genius"],
-    })],
-    ["usds-sky", mintMeta("usds-sky", {
-      genius: { issuerEntity: "Sky Protocol governance" } as V9ExtensionRegistryMeta["genius"],
-    })],
-    // No genius entity: the issuer key resolves by walking variantOf to usds-sky.
+    withIssuer("dai-makerdao", "MakerDAO / Sky Protocol governance"),
+    withIssuer("usds-sky", "Sky Protocol governance"),
     ["susds-sky", mintMeta("susds-sky", { variantOf: "usds-sky" })],
   ]);
 
   it("canonicalizes DAI, USDS, and sUSDS to a single issuer key", () => {
-    const dai = resolveSafetyScoreV9AssetIssuerKey("dai-makerdao", skyById);
-    const usds = resolveSafetyScoreV9AssetIssuerKey("usds-sky", skyById);
-    const susds = resolveSafetyScoreV9AssetIssuerKey("susds-sky", skyById);
-    expect(dai).toBe("makerdao");
-    expect(usds).toBe("makerdao");
-    expect(susds).toBe("makerdao");
-    expect(new Set([dai, usds, susds]).size).toBe(1);
+    const keys = ["dai-makerdao", "usds-sky", "susds-sky"].map((id) => resolveSafetyScoreV9AssetIssuerKey(id, skyById));
+    expect(keys).toEqual(["makerdao", "makerdao", "makerdao"]);
+    expect(new Set(keys).size).toBe(1);
   });
 
   it("grades the shared PauseProxy mint-control group as diagnostic (low)", () => {
-    const members = ["dai-makerdao", "usds-sky", "susds-sky"].map((assetId) => ({
-      assetId,
-      pathKey: "mint-control:ethereum:0xbe8e3e3618f7474f8cb1d074a26affef007e98fb",
-      assetIssuerKey: resolveSafetyScoreV9AssetIssuerKey(assetId, skyById),
-    }));
-    expect(
-      resolveV9MintControlGroupSeverity({
-        controllerIssuerKey: members[0]!.assetIssuerKey,
-        members,
-      }),
-    ).toBe("low");
+    const members = issuerMembers(["dai-makerdao", "usds-sky", "susds-sky"], "mint-control:ethereum:0xbe8e3e3618f7474f8cb1d074a26affef007e98fb", skyById);
+    expect(resolveV9MintControlGroupSeverity({ controllerIssuerKey: members[0]!.assetIssuerKey, members })).toBe("low");
   });
 
   it("does NOT merge an unrelated issuer that only shares a leading token", () => {
-    // "Sky Mavis" (Ronin/Axie) shares a leading token, but not the aliased
-    // "sky protocol governance" phrase, so it keeps its full distinct identity.
     const byId = new Map<string, V9ExtensionRegistryMeta>([
-      ["skygold-mavis", mintMeta("skygold-mavis", {
-        genius: { issuerEntity: "Sky Mavis" } as V9ExtensionRegistryMeta["genius"],
-      })],
-      ["usds-sky", mintMeta("usds-sky", {
-        genius: { issuerEntity: "Sky Protocol governance" } as V9ExtensionRegistryMeta["genius"],
-      })],
+      withIssuer("skygold-mavis", "Sky Mavis"),
+      withIssuer("usds-sky", "Sky Protocol governance"),
     ]);
     const unrelated = resolveSafetyScoreV9AssetIssuerKey("skygold-mavis", byId);
     expect(unrelated).toBe("sky mavis");
     expect(unrelated).not.toBe(resolveSafetyScoreV9AssetIssuerKey("usds-sky", byId));
-
-    // A cross-issuer group therefore stays fail-closed (high).
-    expect(
-      resolveV9MintControlGroupSeverity({
-        controllerIssuerKey: "makerdao",
-        members: [
-          { assetId: "usds-sky", pathKey: "mint-control:x", assetIssuerKey: "makerdao" },
-          { assetId: "skygold-mavis", pathKey: "mint-control:x", assetIssuerKey: unrelated },
-        ],
-      }),
-    ).toBe("high");
+    expect(resolveV9MintControlGroupSeverity({
+      controllerIssuerKey: "makerdao",
+      members: [
+        { assetId: "usds-sky", pathKey: "mint-control:x", assetIssuerKey: "makerdao" },
+        { assetId: "skygold-mavis", pathKey: "mint-control:x", assetIssuerKey: unrelated },
+      ],
+    })).toBe("high");
   });
 });
 
@@ -383,69 +259,55 @@ describe("Phase 1 R5 V9-only peg adapter", () => {
   });
 
   it("preserves absent peg scores", () => {
-    expect(
-      deriveSafetyScoreV9PegScore({ pegScore: null, activeDepeg: false, lastEventAt: null }, CLOCK_SEC),
-    ).toBeNull();
+    expect(deriveSafetyScoreV9PegScore({ pegScore: null, activeDepeg: false, lastEventAt: null }, CLOCK_SEC)).toBeNull();
   });
 });
 
-const POR_BASE = {
-  type: "self-reported",
-  url: "https://example.invalid/por",
-} as const;
+const POR_BASE = { type: "self-reported", url: "https://example.invalid/por" } as const;
+
+type LatestReportPatch = Partial<NonNullable<NonNullable<V9ExtensionRegistryMeta["proofOfReserves"]>["latestReport"]>>;
+function withLatestReport(reportPatch: LatestReportPatch, metaOverrides: Partial<V9ExtensionRegistryMeta> = {}): V9ExtensionRegistryMeta {
+  const base = eligibleReserveMeta();
+  return eligibleReserveMeta({
+    ...metaOverrides,
+    proofOfReserves: { ...base.proofOfReserves!, ...metaOverrides.proofOfReserves, latestReport: { ...base.proofOfReserves!.latestReport!, ...reportPatch } },
+  });
+}
+
+function unsupervisedMeta(overrides: Partial<V9ExtensionRegistryMeta> = {}): V9ExtensionRegistryMeta {
+  const base = eligibleReserveMeta();
+  return eligibleReserveMeta({ mintAuthority: { ...base.mintAuthority!, supervision: "attestation-only" }, ...overrides });
+}
+
+function collectReserveEvidence(meta: V9ExtensionRegistryMeta, clockSec = CLOCK_SEC) {
+  const evidence = new ReviewEvidenceBuilder(meta.id, clockSec);
+  addReviewedStaticReserveEvidence(resolveReviewedReserveAdmission({ meta, clockSec, liveReserveRows: [] }), evidence);
+  return evidence.finish();
+}
 
 describe("Phase 1 D6 issuer-attested reserve admission", () => {
   it("retains issuer publisher and publication dates for an otherwise-admissible expired reserve report", () => {
-    const clockSec = Date.UTC(2027, 7, 1) / 1_000;
-    const metadata = eligibleReserveMeta();
-    const admitted = buildSafetyScoreV9ReviewedStaticReserveRows(metadata, clockSec);
-    const evidence = new ReviewEvidenceBuilder(metadata.id, clockSec);
-
-    expect(admitted).toBeNull();
-    addReviewedStaticReserveEvidence(resolveReviewedReserveAdmission({ meta: metadata, clockSec, liveReserveRows: [] }), evidence);
-    const compiled = evidence.finish();
-    const issuerReport = compiled.researchEvidence.find(
-      (entry) => entry.publishedAtSec === Date.parse("2026-07-10T00:00:00.000Z") / 1_000,
-    );
+    const clockSec = Date.UTC(2027, 7, 1) / 1_000, metadata = eligibleReserveMeta();
+    expect(buildSafetyScoreV9ReviewedStaticReserveRows(metadata, clockSec)).toBeNull();
+    const compiled = collectReserveEvidence(metadata, clockSec);
+    const issuerReport = compiled.researchEvidence.find((e) => e.publishedAtSec === Date.parse("2026-07-10T00:00:00.000Z") / 1_000);
     expect(issuerReport).toMatchObject({
       observedAtSec: Date.parse("2026-06-30T00:00:00.000Z") / 1_000,
-      publishedAtSec: Date.parse("2026-07-10T00:00:00.000Z") / 1_000,
-      publishedBy: "issuer",
+      publishedAtSec: Date.parse("2026-07-10T00:00:00.000Z") / 1_000, publishedBy: "issuer",
     });
-    expect(compiled.componentEvidence).toContainEqual({
-      componentKey: "reserve-composition-history",
-      evidenceKeys: expect.arrayContaining([issuerReport!.evidenceKey]),
-    });
+    expect(compiled.componentEvidence).toContainEqual({ componentKey: "reserve-composition-history", evidenceKeys: expect.arrayContaining([issuerReport!.evidenceKey]) });
   });
 
   it("rejects an independent audit reviewed before its composition date", () => {
     const base = eligibleReserveMeta();
-    const metadata = eligibleReserveMeta({
-      reserveReview: {
-        ...base.reserveReview!,
-        reviewedAt: "2026-06-29",
-      },
-    });
-
-    const admitted = buildSafetyScoreV9ReviewedStaticReserveRows(metadata, CLOCK_SEC);
-    expect(admitted).toBeNull();
-
-    const expiredClockSec = Date.UTC(2027, 7, 1) / 1_000;
-    const evidence = new ReviewEvidenceBuilder(metadata.id, expiredClockSec);
-    addReviewedStaticReserveEvidence(resolveReviewedReserveAdmission({ meta: metadata, clockSec: expiredClockSec, liveReserveRows: [] }), evidence);
-    expect(evidence.finish().componentEvidence).not.toContainEqual(
-      expect.objectContaining({ componentKey: "reserve-composition-history" }),
-    );
+    const metadata = eligibleReserveMeta({ reserveReview: { ...base.reserveReview!, reviewedAt: "2026-06-29" } });
+    expect(buildSafetyScoreV9ReviewedStaticReserveRows(metadata, CLOCK_SEC)).toBeNull();
+    expect(collectReserveEvidence(metadata, Date.UTC(2027, 7, 1) / 1_000).componentEvidence)
+      .not.toContainEqual(expect.objectContaining({ componentKey: "reserve-composition-history" }));
   });
 
   it("admits an unsupervised issuer's audited composition one rung down, never at independent strength", () => {
-    // Tether's shape: an independently attested full composition from an issuer
-    // with no prudential supervision. Discarding it entirely reported the asset
-    // as having no reserve composition at all, which is a worse claim than the
-    // evidence supports; crediting it fully would erase the supervision gap.
-    const unsupervised = eligibleReserveMeta({
-      mintAuthority: { ...eligibleReserveMeta().mintAuthority!, supervision: "attestation-only" },
-    });
+    const unsupervised = unsupervisedMeta();
     expect(buildSafetyScoreV9ReviewedStaticReserveRows(unsupervised, CLOCK_SEC)).toBeNull();
     const admitted = buildSafetyScoreV9ReviewedAuditedFallbackReserveRows(unsupervised, CLOCK_SEC);
     expect(admitted).toMatchObject({ evidenceClass: "static-validated" });
@@ -453,396 +315,182 @@ describe("Phase 1 D6 issuer-attested reserve admission", () => {
   });
 
   it("keeps direct independent assurance from lifting an unsupervised issuer to independent strength", () => {
-    // Direct assurance describes the reserves; supervision describes the
-    // issuer. The rung must be pinned before any strength test runs, otherwise
-    // a strong attestation silently restores full credit through the fallback.
     const base = eligibleReserveMeta();
-    const reportSource = base.proofOfReserves!.latestReport!.sources[0]!;
-    const directlyAssuredButUnsupervised = eligibleReserveMeta({
+    const directlyAssured = withLatestReport({ assuranceMethod: "examination" }, {
       mintAuthority: { ...base.mintAuthority!, supervision: "attestation-only" },
-      reserveReview: { ...base.reserveReview!, sources: [reportSource] },
-      proofOfReserves: {
-        ...base.proofOfReserves!,
-        latestReport: { ...base.proofOfReserves!.latestReport!, assuranceMethod: "examination" },
-      },
+      reserveReview: { ...base.reserveReview!, sources: [base.proofOfReserves!.latestReport!.sources[0]!] },
     });
-
-    const supervised = buildSafetyScoreV9ReviewedStaticReserveRows(
-      { ...directlyAssuredButUnsupervised, mintAuthority: base.mintAuthority },
-      CLOCK_SEC,
-    );
-    expect(supervised).toMatchObject({ evidenceClass: "independent" });
-
-    const admitted = buildSafetyScoreV9ReviewedAuditedFallbackReserveRows(directlyAssuredButUnsupervised, CLOCK_SEC);
-    expect(admitted).toMatchObject({ evidenceClass: "static-validated" });
+    expect(buildSafetyScoreV9ReviewedStaticReserveRows({ ...directlyAssured, mintAuthority: base.mintAuthority }, CLOCK_SEC))
+      .toMatchObject({ evidenceClass: "independent" });
+    expect(buildSafetyScoreV9ReviewedAuditedFallbackReserveRows(directlyAssured, CLOCK_SEC))
+      .toMatchObject({ evidenceClass: "static-validated" });
   });
 
   it("refuses the audited fallback for a prudential issuer, which owns the higher rung", () => {
-    // The two builders partition on supervision, so a supervised issuer must
-    // never reach the lower rung and quietly lose its ceiling.
     expect(buildSafetyScoreV9ReviewedAuditedFallbackReserveRows(eligibleReserveMeta(), CLOCK_SEC)).toBeNull();
   });
 
   it.each(["independent-audit", "agreed-upon-procedures", "attestation"] as const)(
     "admits %s only when the dated signed report identifies its independent firm",
     (type) => {
-      const base = eligibleReserveMeta();
-      const supervised = eligibleReserveMeta({
-        proofOfReserves: { ...base.proofOfReserves!, type },
-      });
-      const unsupervised = eligibleReserveMeta({
-        mintAuthority: { ...base.mintAuthority!, supervision: "attestation-only" },
-        proofOfReserves: { ...base.proofOfReserves!, type },
-      });
-
+      const por = { ...eligibleReserveMeta().proofOfReserves!, type };
+      const supervised = eligibleReserveMeta({ proofOfReserves: por });
+      const unsupervised = unsupervisedMeta({ proofOfReserves: por });
       const audited = type === "independent-audit" || type === "attestation";
-      const admitted = buildSafetyScoreV9ReviewedStaticReserveRows(supervised, CLOCK_SEC);
-      const fallback = buildSafetyScoreV9ReviewedAuditedFallbackReserveRows(unsupervised, CLOCK_SEC);
-      expect(admitted !== null).toBe(audited);
-      expect(fallback !== null).toBe(audited);
-
-      const evidence = new ReviewEvidenceBuilder(supervised.id, CLOCK_SEC);
-      addReviewedStaticReserveEvidence(resolveReviewedReserveAdmission({ meta: supervised, clockSec: CLOCK_SEC, liveReserveRows: [] }), evidence);
-      expect(evidence.finish().componentEvidence.some(
-        (entry) => entry.componentKey === "reviewed-static-reserves",
-      )).toBe(audited);
+      expect(buildSafetyScoreV9ReviewedStaticReserveRows(supervised, CLOCK_SEC) !== null).toBe(audited);
+      expect(buildSafetyScoreV9ReviewedAuditedFallbackReserveRows(unsupervised, CLOCK_SEC) !== null).toBe(audited);
+      expect(collectReserveEvidence(supervised).componentEvidence.some((e) => e.componentKey === "reviewed-static-reserves")).toBe(audited);
     },
   );
 
   it("keeps the issuer and report dates on audited fallback evidence", () => {
-    // This is what makes an expired composition resolve to
-    // `published-evidence-expired` rather than `issuer-undisclosed`: emitting
-    // it as an anonymous standalone review would drop the publisher and blame
-    // the issuer for a document they did publish.
-    const metadata = eligibleReserveMeta({
-      mintAuthority: { ...eligibleReserveMeta().mintAuthority!, supervision: "attestation-only" },
+    const metadata = unsupervisedMeta();
+    expect(buildSafetyScoreV9ReviewedAuditedFallbackReserveRows(metadata, CLOCK_SEC))
+      .toMatchObject({ evidenceClass: "static-validated", provenance: "audited-fallback" });
+    const compiled = collectReserveEvidence(metadata);
+    expect(compiled.researchEvidence.find((e) => e.sourceId === "stablecoin-meta.reviewed-audited-fallback-reserves")).toMatchObject({
+      publishedBy: "issuer", observedAtSec: Date.parse("2026-06-30T00:00:00.000Z") / 1_000, publishedAtSec: Date.parse("2026-07-10T00:00:00.000Z") / 1_000,
     });
-    const admitted = buildSafetyScoreV9ReviewedAuditedFallbackReserveRows(metadata, CLOCK_SEC);
-    expect(admitted).toMatchObject({ evidenceClass: "static-validated", provenance: "audited-fallback" });
-
-    const evidence = new ReviewEvidenceBuilder(metadata.id, CLOCK_SEC);
-    addReviewedStaticReserveEvidence(resolveReviewedReserveAdmission({ meta: metadata, clockSec: CLOCK_SEC, liveReserveRows: [] }), evidence);
-    const compiled = evidence.finish();
-    const emitted = compiled.researchEvidence.find(
-      (entry) => entry.sourceId === "stablecoin-meta.reviewed-audited-fallback-reserves",
-    );
-    expect(emitted).toMatchObject({
-      publishedBy: "issuer",
-      observedAtSec: Date.parse("2026-06-30T00:00:00.000Z") / 1_000,
-      publishedAtSec: Date.parse("2026-07-10T00:00:00.000Z") / 1_000,
-    });
-    expect(compiled.componentEvidence).toContainEqual(
-      expect.objectContaining({ componentKey: "reviewed-static-reserves" }),
-    );
+    expect(compiled.componentEvidence).toContainEqual(expect.objectContaining({ componentKey: "reviewed-static-reserves" }));
   });
 
   it("keeps partial, probable, attestation, and separately sourced reviews at issuer-attested confidence", () => {
     const base = eligibleReserveMeta();
-    const reportSource = base.proofOfReserves!.latestReport!.sources[0]!;
-    const directlySourced = {
-      ...base.reserveReview!,
-      sources: [reportSource],
-    };
-    const cases = [
-      eligibleReserveMeta({
-        reserveReview: directlySourced,
-        proofOfReserves: {
-          ...base.proofOfReserves!,
-          latestReport: {
-            ...base.proofOfReserves!.latestReport!,
-            liabilityReconciliation: "partial",
-          },
-        },
-      }),
-      eligibleReserveMeta({
-        reserveReview: {
-          ...directlySourced,
-          confidence: "probable",
-        },
-      }),
-      eligibleReserveMeta({
-        reserveReview: directlySourced,
-        proofOfReserves: {
-          ...base.proofOfReserves!,
-          latestReport: {
-            ...base.proofOfReserves!.latestReport!,
-            assuranceMethod: "attestation",
-          },
-        },
-      }),
+    const directlySourced = { ...base.reserveReview!, sources: [base.proofOfReserves!.latestReport!.sources[0]!] };
+    for (const meta of [
+      withLatestReport({ liabilityReconciliation: "partial" }, { reserveReview: directlySourced }),
+      eligibleReserveMeta({ reserveReview: { ...directlySourced, confidence: "probable" } }),
+      withLatestReport({ assuranceMethod: "attestation" }, { reserveReview: directlySourced }),
       eligibleReserveMeta(),
-    ];
-
-    for (const meta of cases) {
-      expect(buildSafetyScoreV9ReviewedStaticReserveRows(meta, CLOCK_SEC)).toMatchObject({
-        evidenceClass: "issuer-attested",
-      });
+    ]) {
+      expect(buildSafetyScoreV9ReviewedStaticReserveRows(meta, CLOCK_SEC)).toMatchObject({ evidenceClass: "issuer-attested" });
     }
   });
 
   it("does not admit an issuer transparency index as a signed named-firm report", () => {
     const base = eligibleReserveMeta();
-    const indexOnly = eligibleReserveMeta({
-      reserveReview: {
-        ...base.reserveReview!,
-        sources: [{ label: "Transparency index", url: base.proofOfReserves!.url }],
-      },
-      proofOfReserves: {
-        ...base.proofOfReserves!,
-        latestReport: {
-          ...base.proofOfReserves!.latestReport!,
-          sources: [{ label: "Transparency index", url: base.proofOfReserves!.url }],
-        },
-      },
-    });
+    const indexSource = [{ label: "Transparency index", url: base.proofOfReserves!.url }];
+    const indexOnly = withLatestReport({ sources: indexSource }, { reserveReview: { ...base.reserveReview!, sources: indexSource } });
     expect(buildSafetyScoreV9ReviewedStaticReserveRows(indexOnly, CLOCK_SEC)).toBeNull();
   });
 
   it("normalizes the real USDG-shaped 100.01% rounded composition before fact compilation", () => {
-    const admitted = buildSafetyScoreV9ReviewedStaticReserveRows(
-      eligibleReserveMeta({ id: "usdg-paxos", reserves: usdgReserveRows() }),
-      CLOCK_SEC,
-    );
-
-    expect(usdgReserveRows().reduce((sum, row) => sum + row.pct, 0)).toBeCloseTo(100.01, 8);
+    const admitted = buildSafetyScoreV9ReviewedStaticReserveRows(eligibleReserveMeta({ id: "usdg-paxos", reserves: usdgReserveRows() }), CLOCK_SEC);
+    expect(usdgReserveRows().reduce((sum, r) => sum + r.pct, 0)).toBeCloseTo(100.01, 8);
     expect(admitted).not.toBeNull();
-    expect(admitted!.rows.reduce((sum, row) => sum + row.pct, 0)).toBeCloseTo(100, 12);
-    expect(admitted!.rows.reduce((sum, row) => sum + row.pct / 100, 0)).toBeLessThanOrEqual(1.000001);
+    expect(admitted!.rows.reduce((sum, r) => sum + r.pct, 0)).toBeCloseTo(100, 12);
+    expect(admitted!.rows.reduce((sum, r) => sum + r.pct / 100, 0)).toBeLessThanOrEqual(1.000001);
   });
 
   it("fails closed for self-attested, onchain-only, or unsourced reports", () => {
-    // Absent supervision is no longer in this list: it selects the rung rather
-    // than refusing admission, and is pinned separately above. What still fails
-    // closed is the absence of independent attestation itself.
     const base = eligibleReserveMeta();
-    const selfAttested = eligibleReserveMeta({
-      proofOfReserves: { ...base.proofOfReserves!, attestorTier: "self" },
-    });
-    const onchainOnly = eligibleReserveMeta({
-      proofOfReserves: {
-        ...base.proofOfReserves!,
-        latestReport: { ...base.proofOfReserves!.latestReport!, assuranceMethod: "onchain-proof" },
-      },
-    });
-    const unsourced = eligibleReserveMeta({
-      proofOfReserves: {
-        ...base.proofOfReserves!,
-        latestReport: { ...base.proofOfReserves!.latestReport!, sources: [] },
-      },
-    });
-
-    expect(buildSafetyScoreV9ReviewedStaticReserveRows(selfAttested, CLOCK_SEC)).toBeNull();
-    expect(buildSafetyScoreV9ReviewedStaticReserveRows(onchainOnly, CLOCK_SEC)).toBeNull();
-    expect(buildSafetyScoreV9ReviewedStaticReserveRows(unsourced, CLOCK_SEC)).toBeNull();
+    for (const meta of [
+      eligibleReserveMeta({ proofOfReserves: { ...base.proofOfReserves!, attestorTier: "self" } }),
+      withLatestReport({ assuranceMethod: "onchain-proof" }),
+      withLatestReport({ sources: [] }),
+    ]) {
+      expect(buildSafetyScoreV9ReviewedStaticReserveRows(meta, CLOCK_SEC)).toBeNull();
+    }
   });
 
   it("scores `undisclosed` exactly like `none`, so reclassifying a curated tier cannot move a grade", () => {
-    // The independence gate is a whitelist (big4/regional/niche), so the
-    // display-only split of "no attestor" into `none` (reviewed negative) and
-    // `undisclosed` (absence of evidence) is score-neutral by construction.
     const base = eligibleReserveMeta();
-    const noneTier = eligibleReserveMeta({
-      proofOfReserves: { ...base.proofOfReserves!, attestorTier: "none" },
-    });
-    const undisclosedTier = eligibleReserveMeta({
-      proofOfReserves: { ...base.proofOfReserves!, attestorTier: "undisclosed" },
-    });
-
+    const noneTier = eligibleReserveMeta({ proofOfReserves: { ...base.proofOfReserves!, attestorTier: "none" } });
+    const undisclosedTier = eligibleReserveMeta({ proofOfReserves: { ...base.proofOfReserves!, attestorTier: "undisclosed" } });
     expect(buildSafetyScoreV9ReviewedStaticReserveRows(noneTier, CLOCK_SEC)).toBeNull();
-    expect(buildSafetyScoreV9ReviewedStaticReserveRows(undisclosedTier, CLOCK_SEC)).toEqual(
-      buildSafetyScoreV9ReviewedStaticReserveRows(noneTier, CLOCK_SEC),
-    );
+    expect(buildSafetyScoreV9ReviewedStaticReserveRows(undisclosedTier, CLOCK_SEC))
+      .toEqual(buildSafetyScoreV9ReviewedStaticReserveRows(noneTier, CLOCK_SEC));
   });
 
   it("does not infer a periodic reconciliation from a `none` or `undisclosed` cadence", () => {
-    // Regression: `cadence` was read for truthiness, and both sentinels are
-    // non-empty strings, so an issuer publishing no reconciliation at all was
-    // inferred to reconcile `periodic`ally. Absence must not flatter.
-    expect(hasPublishedReserveReconciliationEvidence({ ...POR_BASE, cadence: "none" })).toBe(false);
-    expect(hasPublishedReserveReconciliationEvidence({ ...POR_BASE, cadence: "undisclosed" })).toBe(false);
-    expect(hasPublishedReserveReconciliationEvidence({ ...POR_BASE, cadence: undefined })).toBe(false);
-    expect(hasPublishedReserveReconciliationEvidence(undefined)).toBe(false);
+    for (const por of [{ ...POR_BASE, cadence: "none" as const }, { ...POR_BASE, cadence: "undisclosed" as const }, { ...POR_BASE, cadence: undefined }, undefined]) {
+      expect(hasPublishedReserveReconciliationEvidence(por)).toBe(false);
+    }
   });
 
   it("still infers a periodic reconciliation from a real cadence or a dated report", () => {
     expect(hasPublishedReserveReconciliationEvidence({ ...POR_BASE, cadence: "monthly" })).toBe(true);
     expect(hasPublishedReserveReconciliationEvidence({ ...POR_BASE, cadence: "real-time" })).toBe(true);
-    // A dated report stands on its own even when the rhythm is undisclosed.
-    expect(
-      hasPublishedReserveReconciliationEvidence({
-        ...POR_BASE,
-        cadence: "none",
-        latestReport: {
-          periodEnd: "2026-07-31",
-          publishedAt: "2026-08-05",
-          assuranceMethod: "attestation",
-          scope: "assets-and-liabilities",
-          liabilityReconciliation: "full",
-          reviewer: "fixture",
-          confidence: "verified",
-          sources: [{ label: "Fixture report", url: "https://example.invalid/report" }],
-        },
-      }),
-    ).toBe(true);
+    expect(hasPublishedReserveReconciliationEvidence({
+      ...POR_BASE, cadence: "none",
+      latestReport: {
+        periodEnd: "2026-07-31", publishedAt: "2026-08-05", assuranceMethod: "attestation", scope: "assets-and-liabilities",
+        liabilityReconciliation: "full", reviewer: "fixture", confidence: "verified",
+        sources: [{ label: "Fixture report", url: "https://example.invalid/report" }],
+      },
+    })).toBe(true);
   });
 
   it("keeps a USDai-shaped issuer excluded even if curated rows later appear", () => {
     const eligible = eligibleReserveMeta();
     const usdai = eligibleReserveMeta({
-      id: "usdai-usd-ai",
-      mintAuthority: { ...eligible.mintAuthority!, supervision: "none", reconciliation: "unknown" },
-      proofOfReserves: undefined,
+      id: "usdai-usd-ai", mintAuthority: { ...eligible.mintAuthority!, supervision: "none", reconciliation: "unknown" }, proofOfReserves: undefined,
     });
-
     expect(buildSafetyScoreV9ReviewedStaticReserveRows(usdai, CLOCK_SEC)).toBeNull();
   });
 
   it("fails closed when rows are not bound to the signed period or report dates are invalid", () => {
     const base = eligibleReserveMeta();
-    const mismatchedPeriod = eligibleReserveMeta({
-      reserveReview: { ...base.reserveReview!, compositionAsOf: "2026-06-29" },
-    });
-    const futurePeriod = eligibleReserveMeta({
-      reserveReview: { ...base.reserveReview!, compositionAsOf: "2027-06-30" },
-      proofOfReserves: {
-        ...base.proofOfReserves!,
-        latestReport: {
-          ...base.proofOfReserves!.latestReport!,
-          periodEnd: "2027-06-30",
-          publishedAt: "2027-07-10",
-        },
-      },
-    });
-    const staleReport = eligibleReserveMeta({
-      reserveReview: { ...base.reserveReview!, compositionAsOf: "2024-06-30" },
-      proofOfReserves: {
-        ...base.proofOfReserves!,
-        latestReport: {
-          ...base.proofOfReserves!.latestReport!,
-          periodEnd: "2024-06-30",
-          publishedAt: "2026-07-10",
-        },
-      },
-    });
-
-    expect(buildSafetyScoreV9ReviewedStaticReserveRows(mismatchedPeriod, CLOCK_SEC)).toBeNull();
-    expect(buildSafetyScoreV9ReviewedStaticReserveRows(futurePeriod, CLOCK_SEC)).toBeNull();
-    expect(buildSafetyScoreV9ReviewedStaticReserveRows(staleReport, CLOCK_SEC)).toBeNull();
+    for (const meta of [
+      eligibleReserveMeta({ reserveReview: { ...base.reserveReview!, compositionAsOf: "2026-06-29" } }),
+      withLatestReport({ periodEnd: "2027-06-30", publishedAt: "2027-07-10" }, { reserveReview: { ...base.reserveReview!, compositionAsOf: "2027-06-30" } }),
+      withLatestReport({ periodEnd: "2024-06-30", publishedAt: "2026-07-10" }, { reserveReview: { ...base.reserveReview!, compositionAsOf: "2024-06-30" } }),
+    ]) {
+      expect(buildSafetyScoreV9ReviewedStaticReserveRows(meta, CLOCK_SEC)).toBeNull();
+    }
   });
-
 });
 
 describe("Phase 1 D6 reviewed curated fallback admission", () => {
-  it("fails closed for stale, probable, partial, unsourced, or incomplete compositions", () => {
-    const base = eligibleReserveMeta({
-      proofOfReserves: undefined,
-      liveReservesConfig: LIVE_RESERVES_CONFIG,
-    });
-    const cases = [
-      eligibleReserveMeta({
-        proofOfReserves: undefined,
-        liveReservesConfig: LIVE_RESERVES_CONFIG,
-        // 46 days before CLOCK_SEC: outside the 31-day composition window and
-        // outside the 7-day reporting grace that now follows it.
-        reserveReview: { ...base.reserveReview!, compositionAsOf: "2026-06-01" },
-      }),
-      eligibleReserveMeta({
-        proofOfReserves: undefined,
-        liveReservesConfig: LIVE_RESERVES_CONFIG,
-        reserveReview: { ...base.reserveReview!, confidence: "probable" },
-      }),
-      eligibleReserveMeta({
-        proofOfReserves: undefined,
-        liveReservesConfig: LIVE_RESERVES_CONFIG,
-        reserveReview: { ...base.reserveReview!, scope: "selected-slices" },
-      }),
-      eligibleReserveMeta({
-        proofOfReserves: undefined,
-        liveReservesConfig: LIVE_RESERVES_CONFIG,
-        reserveReview: { ...base.reserveReview!, sources: [] },
-      }),
-      eligibleReserveMeta({
-        proofOfReserves: undefined,
-        liveReservesConfig: LIVE_RESERVES_CONFIG,
-        reserves: [{ ...base.reserves![0]!, pct: 50 }],
-      }),
-    ];
+  const fallbackMeta = (overrides: Partial<V9ExtensionRegistryMeta> = {}) =>
+    eligibleReserveMeta({ proofOfReserves: undefined, liveReservesConfig: LIVE_RESERVES_CONFIG, ...overrides });
 
-    for (const meta of cases) {
+  it("fails closed for stale, probable, partial, unsourced, or incomplete compositions", () => {
+    const base = fallbackMeta();
+    const withReview = (patch: Partial<NonNullable<V9ExtensionRegistryMeta["reserveReview"]>>) =>
+      fallbackMeta({ reserveReview: { ...base.reserveReview!, ...patch } });
+    for (const meta of [
+      withReview({ compositionAsOf: "2026-06-01" }),
+      withReview({ confidence: "probable" }),
+      withReview({ scope: "selected-slices" }),
+      withReview({ sources: [] }),
+      fallbackMeta({ reserves: [{ ...base.reserves![0]!, pct: 50 }] }),
+    ]) {
       expect(buildSafetyScoreV9ReviewedCuratedFallbackReserveRows(meta, CLOCK_SEC)).toBeNull();
     }
   });
 
   it("requires a configured producer for fallback provenance", () => {
-    expect(
-      buildSafetyScoreV9ReviewedCuratedFallbackReserveRows(
-        eligibleReserveMeta({ proofOfReserves: undefined }),
-        CLOCK_SEC,
-      ),
-    ).toBeNull();
+    expect(buildSafetyScoreV9ReviewedCuratedFallbackReserveRows(eligibleReserveMeta({ proofOfReserves: undefined }), CLOCK_SEC)).toBeNull();
   });
 });
 
 describe("Phase 1 D6 reviewed standalone reserve admission", () => {
-  it("admits a current verified full composition at static-validated confidence", () => {
-    const admitted = buildSafetyScoreV9ReviewedStandaloneReserveRows(
-      eligibleReserveMeta({ proofOfReserves: undefined }),
-      CLOCK_SEC,
-    );
+  const standaloneMeta = (overrides: Partial<V9ExtensionRegistryMeta> = {}) =>
+    eligibleReserveMeta({ proofOfReserves: undefined, ...overrides });
 
-    expect(admitted).toMatchObject({
-      evidenceClass: "static-validated",
-      provenance: "curated",
-    });
+  it("admits a current verified full composition at static-validated confidence", () => {
+    const admitted = buildSafetyScoreV9ReviewedStandaloneReserveRows(standaloneMeta(), CLOCK_SEC);
+    expect(admitted).toMatchObject({ evidenceClass: "static-validated", provenance: "curated" });
     expect(admitted?.rows).toHaveLength(2);
   });
 
   it("fails closed for producer-backed assets, wrappers, invalid dates, and incomplete reviews", () => {
-    const base = eligibleReserveMeta({ proofOfReserves: undefined });
-    const cases = [
-      eligibleReserveMeta({
-        proofOfReserves: undefined,
-        liveReservesConfig: LIVE_RESERVES_CONFIG,
-      }),
-      eligibleReserveMeta({
-        proofOfReserves: undefined,
-        variantOf: "usdc-circle",
-      }),
-      eligibleReserveMeta({
-        proofOfReserves: undefined,
-        reserveReview: { ...base.reserveReview!, compositionAsOf: "2026-07-18" },
-      }),
-      eligibleReserveMeta({
-        proofOfReserves: undefined,
-        reserveReview: { ...base.reserveReview!, compositionAsOf: undefined },
-      }),
-      eligibleReserveMeta({
-        proofOfReserves: undefined,
-        reserveReview: { ...base.reserveReview!, reviewedAt: "2026-06-29" },
-      }),
-      eligibleReserveMeta({
-        proofOfReserves: undefined,
-        reserveReview: { ...base.reserveReview!, reviewedAt: "2026-07-18" },
-      }),
-      eligibleReserveMeta({
-        proofOfReserves: undefined,
-        reserveReview: { ...base.reserveReview!, confidence: "probable" },
-      }),
-      eligibleReserveMeta({
-        proofOfReserves: undefined,
-        reserveReview: { ...base.reserveReview!, scope: "selected-slices" },
-      }),
-      eligibleReserveMeta({
-        proofOfReserves: undefined,
-        reserveReview: { ...base.reserveReview!, sources: [] },
-      }),
-      eligibleReserveMeta({
-        proofOfReserves: undefined,
-        reserves: [{ ...base.reserves![0]!, pct: 50 }],
-      }),
-    ];
-
-    for (const meta of cases) {
+    const base = standaloneMeta();
+    const withReview = (patch: Partial<NonNullable<V9ExtensionRegistryMeta["reserveReview"]>>) =>
+      standaloneMeta({ reserveReview: { ...base.reserveReview!, ...patch } });
+    for (const meta of [
+      standaloneMeta({ liveReservesConfig: LIVE_RESERVES_CONFIG }),
+      standaloneMeta({ variantOf: "usdc-circle" }),
+      withReview({ compositionAsOf: "2026-07-18" }),
+      withReview({ compositionAsOf: undefined }),
+      withReview({ reviewedAt: "2026-06-29" }),
+      withReview({ reviewedAt: "2026-07-18" }),
+      withReview({ confidence: "probable" }),
+      withReview({ scope: "selected-slices" }),
+      withReview({ sources: [] }),
+      standaloneMeta({ reserves: [{ ...base.reserves![0]!, pct: 50 }] }),
+    ]) {
       expect(buildSafetyScoreV9ReviewedStandaloneReserveRows(meta, CLOCK_SEC)).toBeNull();
     }
   });
@@ -852,12 +500,9 @@ const EVIDENCE_CLOCK_SEC = Date.parse("2026-09-21T00:00:00.000Z") / 1_000;
 
 describe("transfer material scope", () => {
   it("retains exact unresolved chain and deployment identities for an unknown own-contract chain", () => {
-    const fixed = makeV9FixedInput({ clockSec: EVIDENCE_CLOCK_SEC });
-    const scope = transferMaterialScope(fixed, "alpha", {
-      id: "alpha",
-      contracts: [{ chain: "Future Network", address: "0xABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCD", decimals: 18 }],
+    const scope = transferMaterialScope(makeV9FixedInput({ clockSec: EVIDENCE_CLOCK_SEC }), "alpha", {
+      id: "alpha", contracts: [{ chain: "Future Network", address: "0xABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCD", decimals: 18 }],
     }, null, undefined, null);
-
     expect(scope.unresolvedMaterialChainIds).toEqual(["future network"]);
     expect(scope.unresolvedDeclaredDeploymentKeys).toEqual(["future network:0xabcdefabcdefabcdefabcdefabcdefabcdefabcd"]);
   });
@@ -872,8 +517,7 @@ describe("review evidence timestamp admission", () => {
   it("preserves identical evidence identity with portable and Worker-native streaming hashing", () => {
     const portable = new ReviewEvidenceBuilder("alpha", EVIDENCE_CLOCK_SEC);
     const native = new ReviewEvidenceBuilder("alpha", EVIDENCE_CLOCK_SEC, sha256HexFromUtf8Chunks);
-    const args = { ...base, sources: [{ label: "Unicode review 🔒", url: "https://example.test/review" }],
-      payload: { z: ["🔒", "é", "a".repeat(200000)], a: { reviewed: true } } };
+    const args = { ...base, sources: [{ label: "Unicode review 🔒", url: "https://example.test/review" }], payload: { z: ["🔒", "é", "a".repeat(200000)], a: { reviewed: true } } };
     expect(portable.add(args)).toEqual(native.add(args));
     expect(portable.finish()).toEqual(native.finish());
   });
@@ -918,18 +562,13 @@ describe("review evidence timestamp admission", () => {
     const builder = new ReviewEvidenceBuilder("alpha", EVIDENCE_CLOCK_SEC);
     const args = {
       ...base, componentKeys: ["wrapper-local:leverage", "dependencies"] as const,
-      sources: [
-        { label: "Z report", url: "https://example.test/z" },
-        { label: "A report", url: "https://example.test/a" },
-      ],
-      publishedAt: "2026-09-19", publishedBy: "issuer" as const,
-      confidence: "verified" as const, maxAgeSec: 300,
+      sources: [{ label: "Z report", url: "https://example.test/z" }, { label: "A report", url: "https://example.test/a" }],
+      publishedAt: "2026-09-19", publishedBy: "issuer" as const, confidence: "verified" as const, maxAgeSec: 300,
     };
     const keys = builder.add(args);
-    const repeatedKeys = builder.add({ ...args, sources: [...args.sources].reverse() });
-    expect(repeatedKeys).toEqual(keys);
+    expect(builder.add({ ...args, sources: [...args.sources].reverse() })).toEqual(keys);
     const result = builder.finish();
-    expect(result.researchEvidence.map((entry) => [entry.url, entry.observedAtSec, entry.publishedAtSec, entry.publishedBy, entry.maxAgeSec])).toEqual([
+    expect(result.researchEvidence.map((e) => [e.url, e.observedAtSec, e.publishedAtSec, e.publishedBy, e.maxAgeSec])).toEqual([
       ["https://example.test/a", EVIDENCE_CLOCK_SEC - 20, Date.parse("2026-09-19T00:00:00Z") / 1000, "issuer", 300],
       ["https://example.test/z", EVIDENCE_CLOCK_SEC - 20, Date.parse("2026-09-19T00:00:00Z") / 1000, "issuer", 300],
     ]);
@@ -937,34 +576,27 @@ describe("review evidence timestamp admission", () => {
       { componentKey: "dependencies", evidenceKeys: [...keys].sort() },
       { componentKey: "wrapper-local:leverage", evidenceKeys: [...keys].sort() },
     ]);
-    const changed = builder.add({ ...args, payload: { scope: "legal" }, componentKeys: ["dependencies"] });
-    expect(changed.every((key) => !keys.includes(key))).toBe(true);
+    expect(builder.add({ ...args, payload: { scope: "legal" }, componentKeys: ["dependencies"] }).every((k) => !keys.includes(k))).toBe(true);
   });
 
   it("uses the review clock only when no observation clock is recorded, and retains unsourced evidence honestly", () => {
     const builder = new ReviewEvidenceBuilder("alpha", EVIDENCE_CLOCK_SEC);
     const numericKeys = builder.add({ ...base, observedAtSec: undefined });
-    const datedKeys = builder.add({
-      componentKeys: ["wrapper-local:custodyEscrow"], sourceId: "fixture:dated", reviewedAt: "2026-09-20",
-      observedAt: "2026-09-19", payload: {},
-    });
+    const datedKeys = builder.add({ componentKeys: ["wrapper-local:custodyEscrow"], sourceId: "fixture:dated", reviewedAt: "2026-09-20", observedAt: "2026-09-19", payload: {} });
     const result = builder.finish();
-    expect(result.researchEvidence.find((entry) => entry.evidenceKey === numericKeys[0])).toMatchObject({
+    expect(result.researchEvidence.find((e) => e.evidenceKey === numericKeys[0])).toMatchObject({
       observedAtSec: EVIDENCE_CLOCK_SEC - 10, publishedAtSec: null, url: null, confidence: "manual-review", maxAgeSec: null,
     });
-    expect(result.researchEvidence.find((entry) => entry.evidenceKey === datedKeys[0])).toMatchObject({
-      observedAtSec: Date.parse("2026-09-19T00:00:00Z") / 1000,
-      publishedAtSec: null, url: null,
+    expect(result.researchEvidence.find((e) => e.evidenceKey === datedKeys[0])).toMatchObject({
+      observedAtSec: Date.parse("2026-09-19T00:00:00Z") / 1000, publishedAtSec: null, url: null,
     });
   });
 });
 
 describe("conservative observation clocks", () => {
   it.each([
-    ["2024-Q1", "2024-03-31T23:59:59Z"],
-    ["2024", "2024-12-31T23:59:59Z"],
-    ["2024-02", "2024-02-29T23:59:59Z"],
-    ["2024-02-03", "2024-02-03T00:00:00Z"],
+    ["2024-Q1", "2024-03-31T23:59:59Z"], ["2024", "2024-12-31T23:59:59Z"],
+    ["2024-02", "2024-02-29T23:59:59Z"], ["2024-02-03", "2024-02-03T00:00:00Z"],
   ])("uses the end of a partially disclosed period %s", (value, expected) => {
     expect(conservativeDateEndSec(value, EVIDENCE_CLOCK_SEC)).toBe(Date.parse(expected) / 1000);
   });
@@ -990,8 +622,7 @@ describe("conservative observation clocks", () => {
     ["access", accessEvidenceObservationState, V9_ACCESS_EVIDENCE_MAX_AGE_SEC],
     ["research", researchReviewObservationState, V9_REVIEW_EVIDENCE_MAX_AGE_SEC],
   ] as const)("admits the exact %s evidence-age limit but not a stale or invalid review", (_, resolve, maxAge) => {
-    const reviewedAt = "2026-09-20";
-    const reviewSec = Date.parse(`${reviewedAt}T00:00:00Z`) / 1000;
+    const reviewedAt = "2026-09-20", reviewSec = Date.parse(`${reviewedAt}T00:00:00Z`) / 1000;
     expect(resolve(reviewedAt, reviewSec + maxAge)).toBe("current");
     expect(resolve(reviewedAt, reviewSec + maxAge + 1)).toBe("stale");
     expect(() => resolve(reviewedAt, reviewSec - 1)).toThrow(/later than the scoring clock/);
@@ -1025,15 +656,9 @@ describe("evidence disposition", () => {
     expect(reviewedObservationState(confidenceForResearch(undefined))).toBe("known");
     expect(reviewedObservationState(confidenceForResearch("limited"))).toBe("bounded-unknown");
     expect(reviewedObservationState(confidenceForResearch("unknown"))).toBe("missing");
-    expect(requiredStatus("rule", "missing", "allocation", ["evidence"])).toMatchObject({
-      evidenceRefIds: [], gapIds: ["extension-gap:allocation"],
-    });
-    expect(requiredStatus("rule", "stale", "allocation", ["evidence"])).toMatchObject({
-      evidenceRefIds: ["evidence"], gapIds: ["extension-gap:allocation"],
-    });
-    expect(requiredStatus("rule", "known", "allocation", ["evidence"])).toMatchObject({
-      evidenceRefIds: ["evidence"], gapIds: [],
-    });
+    expect(requiredStatus("rule", "missing", "allocation", ["evidence"])).toMatchObject({ evidenceRefIds: [], gapIds: ["extension-gap:allocation"] });
+    expect(requiredStatus("rule", "stale", "allocation", ["evidence"])).toMatchObject({ evidenceRefIds: ["evidence"], gapIds: ["extension-gap:allocation"] });
+    expect(requiredStatus("rule", "known", "allocation", ["evidence"])).toMatchObject({ evidenceRefIds: ["evidence"], gapIds: [] });
     expect(notApplicableStatus("rule", "No addressable surface", [])).toMatchObject({
       applicability: { state: "not-applicable", rationale: "No addressable surface" },
       observationState: "known", evidenceRefIds: ["extension-evidence:rule"], gapIds: [],
@@ -1057,8 +682,7 @@ describe("conservative hardware-wallet custody", () => {
   it("requires a dated substantive source-bound review", () => {
     expect(MintAuthorityProfileSchema.safeParse(profile).success).toBe(true);
     for (const key of ["reviewedAt", "reviewer", "confidence", "rationale", "sources"] as const) {
-      const missing = { ...attestation, [key]: undefined };
-      expect(MintAuthorityProfileSchema.safeParse({ ...profile, controls: [{ ...profile.controls[0], keyCustodyAttestation: missing }] }).success).toBe(false);
+      expect(MintAuthorityProfileSchema.safeParse({ ...profile, controls: [{ ...profile.controls[0], keyCustodyAttestation: { ...attestation, [key]: undefined } }] }).success).toBe(false);
     }
   });
   it("does not read future or expired storage reviews as known", () => {
@@ -1070,74 +694,48 @@ describe("conservative hardware-wallet custody", () => {
   });
   it("does not substitute storage hardware for an independently enforced quorum", () => {
     const control = makeDeploymentControl("storage", "mint", { authority: { authorityKey: "issuer-key", model: "eoa", threshold: null }, keyCustody: "hardware-wallet" });
-    const semantic = V9_CANDIDATE_POLICY_V1.policy.semantic;
-    const mint = makeReviewedMintInput(control.controlKey);
-    expect(gradeEconomicControlAuthority(control, mint, semantic)).toBe(50);
-    expect(gradeEconomicControlAuthority({ ...control, keyCustody: "unknown" }, mint, semantic)).toBe(50);
-    expect(gradeEconomicControlAuthority({ ...control, keyCustody: "hsm" }, mint, semantic)).toBe(50);
+    const semantic = V9_CANDIDATE_POLICY_V1.policy.semantic, mint = makeReviewedMintInput(control.controlKey);
+    for (const keyCustody of ["hardware-wallet", "unknown", "hsm"] as const) {
+      expect(gradeEconomicControlAuthority({ ...control, keyCustody }, mint, semantic)).toBe(50);
+    }
   });
 });
 
 const IMPLEMENTATION_CLOCK_SEC = Date.UTC(2026, 9, 10, 12) / 1_000;
 const AS_OF_DATE_SEC = Date.UTC(2026, 9, 10) / 1_000;
 
-function compileLaunchDate(
-  alpha: Partial<V9ExtensionRegistryMeta>,
-  beta: Partial<V9ExtensionRegistryMeta> = {},
-  gamma: Partial<V9ExtensionRegistryMeta> = {},
-) {
+function compileLaunchDate(alpha: Partial<V9ExtensionRegistryMeta>, beta: Partial<V9ExtensionRegistryMeta> = {}, gamma: Partial<V9ExtensionRegistryMeta> = {}) {
   const fixedInput = normalizeSafetyScoreV9CompilerInput(makeV9TwoAssetFixedInput({ clockSec: IMPLEMENTATION_CLOCK_SEC }));
   const metaById = new Map<string, V9ExtensionRegistryMeta>([
     ["alpha", { id: "alpha", mechanismArchetype: "tbill", launchDate: "2020-01-01", ...alpha }],
     ["beta", { id: "beta", mechanismArchetype: "tbill", launchDate: "2019-01-01", ...beta }],
     ["gamma", { id: "gamma", mechanismArchetype: "tbill", launchDate: "2018-01-01", ...gamma }],
   ]);
-  const extension = buildSafetyScoreV9BaselineExtensionFromNormalizedInput(fixedInput, { metaById });
-  const asset = extension.assets.find((row) => row.assetId === "alpha");
+  const asset = buildSafetyScoreV9BaselineExtensionFromNormalizedInput(fixedInput, { metaById }).assets.find((r) => r.assetId === "alpha");
   expect(asset).toBeDefined();
   return asset!.launchedAtSec;
 }
 
 describe("production implementation-age compilation", () => {
-  it.each([
-    ["2025-H1", "2025-06-30"],
-    ["2025-H2", "2025-12-31"],
-  ])("resolves half-year implementation date %s to its inclusive end", (date, expected) => {
+  it.each([["2025-H1", "2025-06-30"], ["2025-H2", "2025-12-31"]])("resolves half-year implementation date %s to its inclusive end", (date, expected) => {
     expect(compileLaunchDate({ implementationLaunchDate: date })).toBe(Date.parse(`${expected}T00:00:00Z`) / 1_000);
   });
 
-  it.each(["2026", "2026-10", "2026-Q4", "2026-H2"])(
-    "clamps future fuzzy period %s to the fixed scoring UTC date",
-    (date) => {
-      expect(compileLaunchDate({ implementationLaunchDate: date })).toBe(AS_OF_DATE_SEC);
-    },
-  );
+  it.each(["2026", "2026-10", "2026-Q4", "2026-H2"])("clamps future fuzzy period %s to the fixed scoring UTC date", (date) => {
+    expect(compileLaunchDate({ implementationLaunchDate: date })).toBe(AS_OF_DATE_SEC);
+  });
 
   it("walks the full variant chain and retains the newest layer rather than the final parent", () => {
-    expect(compileLaunchDate(
-      { variantOf: "beta", variantKind: "pure-wrapper" },
-      { implementationLaunchDate: "2025-08-19", variantOf: "gamma", variantKind: "pure-wrapper" },
-      { implementationLaunchDate: "2022-04-01" },
-    )).toBe(Date.UTC(2025, 7, 19) / 1_000);
-    expect(compileLaunchDate(
-      { variantOf: "beta", variantKind: "pure-wrapper" },
-      { variantOf: "gamma", variantKind: "pure-wrapper" },
-      { implementationLaunchDate: "2025-H1" },
-    )).toBe(Date.UTC(2025, 5, 30) / 1_000);
+    expect(compileLaunchDate({ variantOf: "beta", variantKind: "pure-wrapper" }, { implementationLaunchDate: "2025-08-19", variantOf: "gamma", variantKind: "pure-wrapper" }, { implementationLaunchDate: "2022-04-01" })).toBe(Date.UTC(2025, 7, 19) / 1_000);
+    expect(compileLaunchDate({ variantOf: "beta", variantKind: "pure-wrapper" }, { variantOf: "gamma", variantKind: "pure-wrapper" }, { implementationLaunchDate: "2025-H1" })).toBe(Date.UTC(2025, 5, 30) / 1_000);
   });
 
   it("terminates a variant cycle and uses the newest visited implementation layer", () => {
-    expect(compileLaunchDate(
-      { variantOf: "beta", variantKind: "pure-wrapper" },
-      { implementationLaunchDate: "2025-08-19", variantOf: "alpha", variantKind: "pure-wrapper" },
-    )).toBe(Date.UTC(2025, 7, 19) / 1_000);
+    expect(compileLaunchDate({ variantOf: "beta", variantKind: "pure-wrapper" }, { implementationLaunchDate: "2025-08-19", variantOf: "alpha", variantKind: "pure-wrapper" })).toBe(Date.UTC(2025, 7, 19) / 1_000);
   });
 
   it("keeps a newer child layer and falls back to launchDate when no implementation date is authored", () => {
-    expect(compileLaunchDate(
-      { launchDate: "2025-09-01", variantOf: "beta", variantKind: "pure-wrapper" },
-      { implementationLaunchDate: "2022-04-01" },
-    )).toBe(Date.UTC(2025, 8, 1) / 1_000);
+    expect(compileLaunchDate({ launchDate: "2025-09-01", variantOf: "beta", variantKind: "pure-wrapper" }, { implementationLaunchDate: "2022-04-01" })).toBe(Date.UTC(2025, 8, 1) / 1_000);
   });
 
   it("keeps missing and invalid launch dates unavailable", () => {
@@ -1169,10 +767,11 @@ function roleFixture(anchorWeight = 0.001) {
 }
 
 describe("reserve basket and reviewed role coexistence", () => {
+  const compileAlphaDeps = (fixture: ReturnType<typeof roleFixture>) =>
+    buildSafetyScoreV9BaselineExtensionFromNormalizedInput(fixture.fixedInput, { metaById: fixture.metaById }).assets.find((a) => a.assetId === "alpha")!.dependencies!;
+
   it("keeps measured reserve shares and the independently anchored role", () => {
-    const fixture = roleFixture();
-    const extension = buildSafetyScoreV9BaselineExtensionFromNormalizedInput(fixture.fixedInput, { metaById: fixture.metaById });
-    const dependency = extension.assets.find((asset) => asset.assetId === "alpha")!.dependencies!;
+    const dependency = compileAlphaDeps(roleFixture());
     expect(dependency.edges).toEqual(expect.arrayContaining([
       expect.objectContaining({ upstreamAssetId: "beta", economicRole: "basket-exposure", weight: 0.7 }),
       expect.objectContaining({ upstreamAssetId: "gamma", economicRole: "basket-exposure", weight: 0.3 }),
@@ -1182,19 +781,14 @@ describe("reserve basket and reviewed role coexistence", () => {
   });
 
   it("does not duplicate anchored un-roled reviews over a live reserve base", () => {
-    const fixture = roleFixture();
-    const alpha = fixture.metaById.get("alpha")!;
-    alpha.dependencies = [
-      { id: "beta", type: "collateral", weight: 0.7 },
-      { id: "gamma", type: "collateral", weight: 0.3 },
-    ];
+    const fixture = roleFixture(), alpha = fixture.metaById.get("alpha")!;
+    alpha.dependencies = [{ id: "beta", type: "collateral", weight: 0.7 }, { id: "gamma", type: "collateral", weight: 0.3 }];
     alpha.dependencyReview!.relationships = [
       { id: "beta", type: "collateral", weight: 0.7, reason: "Reviewed reserve identity." },
       { id: "gamma", type: "collateral", weight: 0.3, reason: "Reviewed reserve identity." },
     ];
-    const extension = buildSafetyScoreV9BaselineExtensionFromNormalizedInput(fixture.fixedInput, { metaById: fixture.metaById });
-    const dependency = extension.assets.find((asset) => asset.assetId === "alpha")!.dependencies!;
-    expect(dependency.edges.map((edge) => ({ id: edge.upstreamAssetId, type: edge.dependencyType, role: edge.economicRole, weight: edge.weight }))).toEqual([
+    const dependency = compileAlphaDeps(fixture);
+    expect(dependency.edges.map((e) => ({ id: e.upstreamAssetId, type: e.dependencyType, role: e.economicRole, weight: e.weight }))).toEqual([
       { id: "beta", type: "collateral", role: "basket-exposure", weight: 0.7 },
       { id: "gamma", type: "collateral", role: "basket-exposure", weight: 0.3 },
     ]);
@@ -1202,12 +796,10 @@ describe("reserve basket and reviewed role coexistence", () => {
   });
 
   it("does not admit a subset role review whose authored weight differs", () => {
-    const fixture = roleFixture(0.002);
-    const extension = buildSafetyScoreV9BaselineExtensionFromNormalizedInput(fixture.fixedInput, { metaById: fixture.metaById });
-    const dependency = extension.assets.find((asset) => asset.assetId === "alpha")!.dependencies!;
+    const dependency = compileAlphaDeps(roleFixture(0.002));
     expect(dependency.diagnostics.issueCodes).toContain("dependency-review-mismatch");
-    expect(dependency.edges.some((edge) => edge.economicRole === "control-operator")).toBe(false);
-    expect(dependency.edges.filter((edge) => edge.economicRole === "basket-exposure").map((edge) => edge.weight)).toEqual([0.7, 0.3]);
+    expect(dependency.edges.some((e) => e.economicRole === "control-operator")).toBe(false);
+    expect(dependency.edges.filter((e) => e.economicRole === "basket-exposure").map((e) => e.weight)).toEqual([0.7, 0.3]);
   });
 });
 
@@ -1216,20 +808,14 @@ const CLOCK = 1791184659;
 
 function compileTransport(clockSec = CLOCK) {
   const bridgeRouteRisk = BridgeRouteRiskProfileSchema.parse(feusdRisk.bridgeRouteRisk);
-  const fixed = makeV9FixedInput({ assetId: "feusd-felix", clockSec, chainSupplyByChain: {
-    hyperevm: { current: 9_000_000, circulatingPrevDay: 9_000_000, circulatingPrevWeek: 9_000_000, circulatingPrevMonth: 9_000_000 },
-    hyperliquid: { current: 1_000_000, circulatingPrevDay: 1_000_000, circulatingPrevWeek: 1_000_000, circulatingPrevMonth: 1_000_000 },
-  } });
-  // This transport fixture is independent of later ordinary-transfer research.
-  const extension = buildSafetyScoreV9BaselineExtension(fixed, { reviewedTransferFacts: new Map(), metaById: new Map([["feusd-felix", {
-    id: "feusd-felix", bridgeRouteRisk, mechanismArchetype: "fiat-cash" as const,
-    contracts: [{ chain: "hyperevm", address: "0x02c6a2fa58cc01a18b8d9e00ea48d65e4df26c70", decimals: 18 }],
-  }]]) });
-  const compiled = compileSafetyScoreV9FactSetFromNormalizedInput(normalizeFixedInput(fixed), extension);
-  return {
-    asset: compiled.assets[0]!,
-    control: compiled.assets[0]!.controls.find((control) => control.deploymentKey === CORE_ROUTE),
-  };
+  const flat = (c: number) => ({ current: c, circulatingPrevDay: c, circulatingPrevWeek: c, circulatingPrevMonth: c });
+  const fixed = makeV9FixedInput({ assetId: "feusd-felix", clockSec, chainSupplyByChain: { hyperevm: flat(9_000_000), hyperliquid: flat(1_000_000) } });
+  const extension = buildSafetyScoreV9BaselineExtension(fixed, {
+    reviewedTransferFacts: new Map(),
+    metaById: new Map([["feusd-felix", { id: "feusd-felix", bridgeRouteRisk, mechanismArchetype: "fiat-cash" as const, contracts: [{ chain: "hyperevm", address: "0x02c6a2fa58cc01a18b8d9e00ea48d65e4df26c70", decimals: 18 }] }]]),
+  });
+  const asset = compileSafetyScoreV9FactSetFromNormalizedInput(normalizeFixedInput(fixed), extension).assets[0]!;
+  return { asset, control: asset.controls.find((c) => c.deploymentKey === CORE_ROUTE) };
 }
 
 describe("same-chain HyperCore system transport", () => {
@@ -1239,22 +825,17 @@ describe("same-chain HyperCore system transport", () => {
     if (!control) return;
     expect(control.status.observationState).toBe("bounded-unknown");
     expect(control.incidentState).toBe("unknown");
-    expect(control.factorStatuses?.incidentState).toMatchObject({
-      observationState: "missing",
-      gapIds: [`feusd-felix:gap:control:${control.controlKey}:incidentState`],
-    });
+    expect(control.factorStatuses?.incidentState).toMatchObject({ observationState: "missing", gapIds: [`feusd-felix:gap:control:${control.controlKey}:incidentState`] });
     expect(control.authority).toMatchObject({
       authorityKey: "consensus:hyperliquid", model: "chain-consensus", threshold: null,
-      sameChainSystemTransport: { family: "hypercore-evm-spot", tokenIndex: 241,
-        systemAddress: "0x20000000000000000000000000000000000000f1" },
+      sameChainSystemTransport: { family: "hypercore-evm-spot", tokenIndex: 241, systemAddress: "0x20000000000000000000000000000000000000f1" },
     });
     expect(control.capabilities).toEqual(["custody-transfer"]);
     expect(control.capSemantics).toEqual({ kind: "not-applicable", bound: null });
     expect(control.claimImpairment).toBe("bounded");
     expect(control.economicLossScope).toBe("deployment");
     expect(effectiveAuthoritySignatureRequirement(control.authority)).toBeNull();
-    expect(gradeEconomicControlAuthority(control, makeReviewedMintInput(control.controlKey), V9_CANDIDATE_POLICY_V1.policy.semantic))
-      .toBe(60);
+    expect(gradeEconomicControlAuthority(control, makeReviewedMintInput(control.controlKey), V9_CANDIDATE_POLICY_V1.policy.semantic)).toBe(60);
     expect(control.failureDomains).toContainEqual({ kind: "bridge-route", key: "consensus:hyperliquid" });
   });
 
@@ -1267,9 +848,9 @@ describe("same-chain HyperCore system transport", () => {
   it("admits escrow-only same-chain coverage but rejects an invalid family bypass", () => {
     const bridgeRouteRisk = BridgeRouteRiskProfileSchema.parse(feusdRisk.bridgeRouteRisk);
     const metadata = { id: "feusd-felix", bridgeRouteRisk, contracts: [] };
-    expect(validateMintBridgeOwnership(metadata).some((row) => row.code === "representation-route-without-bridge-mint")).toBe(false);
+    expect(validateMintBridgeOwnership(metadata).some((r) => r.code === "representation-route-without-bridge-mint")).toBe(false);
     bridgeRouteRisk.controls![0]!.sameChainSystemTransport!.tokenIndex = 242;
-    expect(validateMintBridgeOwnership(metadata).some((row) => row.code === "representation-route-without-bridge-mint")).toBe(true);
+    expect(validateMintBridgeOwnership(metadata).some((r) => r.code === "representation-route-without-bridge-mint")).toBe(true);
   });
 
   it.each([
@@ -1280,15 +861,15 @@ describe("same-chain HyperCore system transport", () => {
     ["wrong route", { routeRefs: ["hyperliquid:0x11111111111111111111111111111111"] }],
     ["missing evidence pin", { observedBlock: undefined }],
   ])("rejects %s rather than guessing family semantics", (_name, override) => {
-    const profile = structuredClone(feusdRisk.bridgeRouteRisk);
-    Object.assign(profile.controls[0]!, override);
-    expect(BridgeRouteRiskProfileSchema.safeParse(profile).success).toBe(false);
+    const p = structuredClone(feusdRisk.bridgeRouteRisk);
+    Object.assign(p.controls[0]!, override);
+    expect(BridgeRouteRiskProfileSchema.safeParse(p).success).toBe(false);
   });
 
   it("rejects an unjoined linked EVM identity", () => {
-    const profile = structuredClone(feusdRisk.bridgeRouteRisk);
-    profile.controls[0]!.sameChainSystemTransport.evmToken = "hyperevm:0x1111111111111111111111111111111111111111";
-    expect(BridgeRouteRiskProfileSchema.safeParse(profile).success).toBe(false);
+    const p = structuredClone(feusdRisk.bridgeRouteRisk);
+    p.controls[0]!.sameChainSystemTransport.evmToken = "hyperevm:0x1111111111111111111111111111111111111111";
+    expect(BridgeRouteRiskProfileSchema.safeParse(p).success).toBe(false);
   });
 
   it("does not derive a known consensus authority from a bare label", () => {
@@ -1301,166 +882,104 @@ const ASSET_ID = "fixture-mint-authored";
 const SOURCE = { label: "Fixture review", url: "https://example.com/review" };
 const LABEL = "Fixture native minter";
 
-function mintControl(overrides: Partial<MintAuthorityControl> = {}): MintAuthorityControl {
-  return {
-    chain: "arbitrum",
-    address: "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-    label: LABEL,
-    role: "direct-minter",
-    authorityType: "contract",
-    directMintAbility: "direct",
-    sources: [SOURCE],
-    ...overrides,
-  };
-}
+const mintControl = (overrides: Partial<MintAuthorityControl> = {}): MintAuthorityControl => ({
+  chain: "arbitrum", address: "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", label: LABEL,
+  role: "direct-minter", authorityType: "contract", directMintAbility: "direct", sources: [SOURCE], ...overrides,
+});
 
-function mintProfile(overrides: Partial<MintAuthorityProfile> = {}): MintAuthorityProfile {
-  return {
-    mintPath: "issuer-direct-mint",
-    authorityPosture: "partially-bounded-admin",
-    confidence: "verified",
-    summary: "The fixture has a reviewed native issuance authority.",
-    controls: [mintControl()],
-    review: {
-      sources: [SOURCE],
-      evidence: "The fixture review identifies the native issuance authority.",
-      reviewer: "Fixture reviewer",
-      reviewedAt: "2026-10-01",
-      disposition: "unresolved",
-    },
-    ...overrides,
-  };
-}
+const mintProfile = (overrides: Partial<MintAuthorityProfile> = {}): MintAuthorityProfile => ({
+  mintPath: "issuer-direct-mint", authorityPosture: "partially-bounded-admin", confidence: "verified",
+  summary: "The fixture has a reviewed native issuance authority.", controls: [mintControl()],
+  review: { sources: [SOURCE], evidence: "The fixture review identifies the native issuance authority.", reviewer: "Fixture reviewer", reviewedAt: "2026-10-01", disposition: "unresolved" },
+  ...overrides,
+});
 
-function meta(overrides: Partial<V9ExtensionRegistryMeta> = {}): V9ExtensionRegistryMeta {
-  return { id: ASSET_ID, mechanismArchetype: "fiat-cash", ...overrides };
-}
+const meta = (overrides: Partial<V9ExtensionRegistryMeta> = {}): V9ExtensionRegistryMeta => ({ id: ASSET_ID, mechanismArchetype: "fiat-cash", ...overrides });
 
 function compileFixture(metadata: V9ExtensionRegistryMeta) {
   const fixed = makeV9FixedInput({ assetId: metadata.id, clockSec: MINT_CLOCK });
-  const extension = buildSafetyScoreV9BaselineExtension(fixed, {
-    metaById: new Map([[metadata.id, metadata]]),
-  });
-  const compiled = compileSafetyScoreV9FactSetFromNormalizedInput(normalizeFixedInput(fixed), extension);
-  return { extension, compiled };
+  const extension = buildSafetyScoreV9BaselineExtension(fixed, { metaById: new Map([[metadata.id, metadata]]) });
+  return { extension, compiled: compileSafetyScoreV9FactSetFromNormalizedInput(normalizeFixedInput(fixed), extension) };
 }
 
-/** The documented `mint-meta:` digest payload, recomputed from the authored control. */
-function mintControlKey(assetId: string, control: MintAuthorityControl): string {
-  return `mint-meta:${assetId}:${domainDigest("safety-score-v9.mint-control-key.v1", {
-    chain: control.chain ?? null,
-    address: control.address?.toLowerCase() ?? null,
-    label: control.label,
-    role: control.role,
-    authorityType: control.authorityType,
-    directMintAbility: control.directMintAbility,
+const mintControlKey = (assetId: string, control: MintAuthorityControl): string =>
+  `mint-meta:${assetId}:${domainDigest("safety-score-v9.mint-control-key.v1", {
+    chain: control.chain ?? null, address: control.address?.toLowerCase() ?? null, label: control.label,
+    role: control.role, authorityType: control.authorityType, directMintAbility: control.directMintAbility,
     deploymentRefs: [...(control.deploymentRefs ?? [])].map(normalizeDeploymentId).sort(compareText),
   }).slice(0, 20)}`;
-}
 
-function reviewPayload(scope: { kind: "control"; controlId: string } | { kind: "control"; controlKey: string }) {
-  return {
-    reviewId: `fixture-negative:${ASSET_ID}`,
-    assetId: ASSET_ID,
-    scope,
-    reviewedAt: "2026-10-07T14:00:00Z",
-    reviewer: "Fixture researcher",
-    windowStartSec: Date.parse("2024-01-01T00:00:00Z") / 1_000,
-    windowEndSec: MINT_CLOCK,
-    conclusion: "no-known-incident",
-    searchedSurfaces: [
-      { kind: "issuer-status", url: "https://example.com/issuer-status", finding: "Issuer status and announcements searched for this asset and chain; no known control incident." },
-      { kind: "explorer-events", url: "https://example.com/explorer-events", finding: "Exact deployment's displayed events tab shows no Pause/EmergencyStop events; paused()=false at pinned block 123 with timestamp 2026-10-07T13:00:00Z." },
-      { kind: "incident-tracker", url: "https://example.com/incident-tracker", finding: "DefiLlama hacks, rekt.news and rail-provider security disclosures searched by issuer, asset, rail and chain; no known affected control." },
-    ],
-    sources: [
-      { label: "Primary status", url: "https://example.com/issuer-status", observedAt: "2026-10-07T14:00:00Z", location: "Status archive", excerpt: "Operational" },
-      { label: "Exact explorer and pinned emergency read", url: "https://example.com/explorer-events", observedAt: "2026-10-07T14:00:00Z", location: "Creation timestamp 2024-01-01; events tab; block 123", excerpt: "No displayed emergency event; paused=false." },
-      { label: "Incident and rail searches", url: "https://example.com/incident-tracker", observedAt: "2026-10-07T14:00:00Z", location: "Issuer/asset/rail/chain search results", excerpt: "No known affected control found." },
-    ],
-  };
-}
+const reviewPayload = (scope: { kind: "control"; controlId: string } | { kind: "control"; controlKey: string }) => ({
+  reviewId: `fixture-negative:${ASSET_ID}`, assetId: ASSET_ID, scope, reviewedAt: "2026-10-07T14:00:00Z", reviewer: "Fixture researcher",
+  windowStartSec: Date.parse("2024-01-01T00:00:00Z") / 1_000, windowEndSec: MINT_CLOCK, conclusion: "no-known-incident",
+  searchedSurfaces: [
+    { kind: "issuer-status", url: "https://example.com/issuer-status", finding: "Issuer status and announcements searched for this asset and chain; no known control incident." },
+    { kind: "explorer-events", url: "https://example.com/explorer-events", finding: "Exact deployment's displayed events tab shows no Pause/EmergencyStop events; paused()=false at pinned block 123 with timestamp 2026-10-07T13:00:00Z." },
+    { kind: "incident-tracker", url: "https://example.com/incident-tracker", finding: "DefiLlama hacks, rekt.news and rail-provider security disclosures searched by issuer, asset, rail and chain; no known affected control." },
+  ],
+  sources: [
+    { label: "Primary status", url: "https://example.com/issuer-status", observedAt: "2026-10-07T14:00:00Z", location: "Status archive", excerpt: "Operational" },
+    { label: "Exact explorer and pinned emergency read", url: "https://example.com/explorer-events", observedAt: "2026-10-07T14:00:00Z", location: "Creation timestamp 2024-01-01; events tab; block 123", excerpt: "No displayed emergency event; paused=false." },
+    { label: "Incident and rail searches", url: "https://example.com/incident-tracker", observedAt: "2026-10-07T14:00:00Z", location: "Issuer/asset/rail/chain search results", excerpt: "No known affected control found." },
+  ],
+});
 
 describe("Safety Score v9 authored mint-control identity (IR-1d)", () => {
+  const routedIncidentState = (
+    controls: Parameters<typeof routeSafetyScoreV9NegativeIncidentReviews>[0],
+    authored: Parameters<typeof routeSafetyScoreV9NegativeIncidentReviews>[3],
+  ) => routeSafetyScoreV9NegativeIncidentReviews(controls, ASSET_ID, MINT_CLOCK, authored, [])[0]!.incidentState;
+
   it("carries the authored label into the compiled control fact and leaves the digest key unchanged", () => {
     const control = mintControl();
-    const { compiled } = compileFixture(meta({ mintAuthority: mintProfile({ controls: [control] }) }));
-    const asset = compiled.assets[0]!;
+    const asset = compileFixture(meta({ mintAuthority: mintProfile({ controls: [control] }) })).compiled.assets[0]!;
     expect(asset.controls).toHaveLength(1);
     const fact = asset.controls[0]!;
     expect(fact.authoredControlId).toBe(LABEL);
     expect(fact).not.toHaveProperty("authoredControlIds");
     expect(fact.deploymentKey).toBe(`asset:${ASSET_ID}`);
-    // The digest payload is the pre-IR-1d payload: recompute it and compare.
     expect(fact.controlKey).toBe(mintControlKey(ASSET_ID, control));
-    // Gap ids still embed `controlKey` only, and never the authored label.
     const wholeControlGap = `${ASSET_ID}:gap:deployment-control:${fact.controlKey}`;
     const incidentGap = `${ASSET_ID}:gap:control:${fact.controlKey}:incidentState`;
     expect(fact.status.gapIds).toEqual([wholeControlGap]);
     expect(fact.factorStatuses?.incidentState?.gapIds).toEqual([incidentGap]);
-    expect(asset.gaps.map((gap) => gap.gapId).filter((gapId) => gapId.includes("mint"))).toEqual(
-      expect.arrayContaining([wholeControlGap, incidentGap]),
-    );
-    expect(asset.gaps.some((gap) => gap.gapId.includes(LABEL))).toBe(false);
+    expect(asset.gaps.map((g) => g.gapId).filter((id) => id.includes("mint"))).toEqual(expect.arrayContaining([wholeControlGap, incidentGap]));
+    expect(asset.gaps.some((g) => g.gapId.includes(LABEL))).toBe(false);
   });
 
   it("propagates the authored label onto every derived execution-path row", () => {
     const control = mintControl();
-    const scope = reviewedScope({
-      controllerDeployment: `${control.chain}:${control.address}`,
-      inventory: "complete",
-      confidence: "verified",
-    });
-    const { compiled } = compileFixture(meta({
-      mintAuthority: mintProfile({ controls: [{ ...control, executionScope: scope }] }),
-    }));
-    const asset = compiled.assets[0]!;
+    const scope = reviewedScope({ controllerDeployment: `${control.chain}:${control.address}`, inventory: "complete", confidence: "verified" });
+    const asset = compileFixture(meta({ mintAuthority: mintProfile({ controls: [{ ...control, executionScope: scope }] }) })).compiled.assets[0]!;
     expect(asset.controls).toHaveLength(1);
     const fact = asset.controls[0]!;
-    // The digest key keeps its documented `:path:<id>` suffix; only the
-    // authored carrier is added, so the base digest recomputes unchanged.
     expect(fact.controlKey).toBe(`${mintControlKey(ASSET_ID, control)}:path:${scope.paths[0]!.id}`);
     expect(fact.deploymentKey).toBe(`asset:${ASSET_ID}`);
     expect(fact.authoredControlId).toBe(LABEL);
-    const authoredReview = V9AuthoredNegativeIncidentReviewSchema.parse(
-      reviewPayload({ kind: "control", controlId: LABEL }),
-    );
-    expect(routeSafetyScoreV9NegativeIncidentReviews(asset.controls, ASSET_ID, MINT_CLOCK, [authoredReview], [])[0]!.incidentState).toBe("none");
+    const authoredReview = V9AuthoredNegativeIncidentReviewSchema.parse(reviewPayload({ kind: "control", controlId: LABEL }));
+    expect(routedIncidentState(asset.controls, [authoredReview])).toBe("none");
   });
 
   it("keeps the authored identity while the digest churns, and resolves one review onto both facts", () => {
     const correctedAddress = "0xcccccccccccccccccccccccccccccccccccccccc";
     const original = compileFixture(meta({ mintAuthority: mintProfile() })).compiled.assets[0]!;
-    const reKeyed = compileFixture(meta({
-      mintAuthority: mintProfile({ controls: [mintControl({ address: correctedAddress })] }),
-    })).compiled.assets[0]!;
-    const originalFact = original.controls[0]!;
-    const reKeyedFact = reKeyed.controls[0]!;
+    const reKeyed = compileFixture(meta({ mintAuthority: mintProfile({ controls: [mintControl({ address: correctedAddress })] }) })).compiled.assets[0]!;
+    const originalFact = original.controls[0]!, reKeyedFact = reKeyed.controls[0]!;
 
     expect(originalFact.controlKey).toBe(mintControlKey(ASSET_ID, mintControl()));
     expect(reKeyedFact.controlKey).toBe(mintControlKey(ASSET_ID, mintControl({ address: correctedAddress })));
     expect(reKeyedFact.controlKey).not.toBe(originalFact.controlKey);
     expect(originalFact.authoredControlId).toBe(LABEL);
     expect(reKeyedFact.authoredControlId).toBe(LABEL);
-    expect(reKeyedFact.factorStatuses?.incidentState?.gapIds).toEqual([
-      `${ASSET_ID}:gap:control:${reKeyedFact.controlKey}:incidentState`,
-    ]);
+    expect(reKeyedFact.factorStatuses?.incidentState?.gapIds).toEqual([`${ASSET_ID}:gap:control:${reKeyedFact.controlKey}:incidentState`]);
 
-    const authoredReview = V9AuthoredNegativeIncidentReviewSchema.parse(
-      reviewPayload({ kind: "control", controlId: LABEL }),
-    );
-    const routedOriginal = routeSafetyScoreV9NegativeIncidentReviews(original.controls, ASSET_ID, MINT_CLOCK, [authoredReview], []);
-    const routedReKeyed = routeSafetyScoreV9NegativeIncidentReviews(reKeyed.controls, ASSET_ID, MINT_CLOCK, [authoredReview], []);
+    const authoredReview = V9AuthoredNegativeIncidentReviewSchema.parse(reviewPayload({ kind: "control", controlId: LABEL }));
     expect(originalFact.incidentState).toBe("unknown");
-    expect(routedOriginal[0]!.incidentState).toBe("none");
-    expect(routedReKeyed[0]!.incidentState).toBe("none");
+    expect(routedIncidentState(original.controls, [authoredReview])).toBe("none");
+    expect(routedIncidentState(reKeyed.controls, [authoredReview])).toBe("none");
 
-    // Legacy digest rows keep exact-key matching: the pre-churn key closes only
-    // the fact it names, so today's digest data resolves exactly as before.
-    const digestReview = V9NegativeIncidentReviewSchema.parse(
-      reviewPayload({ kind: "control", controlKey: originalFact.controlKey }),
-    );
-    expect(routeSafetyScoreV9NegativeIncidentReviews(original.controls, ASSET_ID, MINT_CLOCK, [digestReview], [])[0]!.incidentState).toBe("none");
-    expect(routeSafetyScoreV9NegativeIncidentReviews(reKeyed.controls, ASSET_ID, MINT_CLOCK, [digestReview], [])[0]!.incidentState).toBe("unknown");
+    const digestReview = V9NegativeIncidentReviewSchema.parse(reviewPayload({ kind: "control", controlKey: originalFact.controlKey }));
+    expect(routedIncidentState(original.controls, [digestReview])).toBe("none");
+    expect(routedIncidentState(reKeyed.controls, [digestReview])).toBe("unknown");
   });
 });

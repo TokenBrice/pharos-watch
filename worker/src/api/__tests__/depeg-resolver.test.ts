@@ -28,145 +28,80 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+const INCIDENT_1 = "ddr2:11111111111111111111111111111111";
+const INCIDENT_2 = "ddr2:22222222222222222222222222222222";
+const EMPTY_RELATED_CONTEXT = {
+  dewsBand: null, dewsScore: null, liquidityScore: null, safetyGrade: null, safetyScore: null,
+  supplyChange7dPct: null, supplyChange30dPct: null, mintSurge: null,
+};
+
+function atTime(sec: number) {
+  vi.useFakeTimers();
+  vi.setSystemTime(sec * 1000);
+}
+
+async function getResolver(db: D1Database) {
+  const res = await handleDepegResolver(db);
+  return { res, body: await readJsonResponse<DdrResponse>(res, 200) };
+}
+
 function basePredictionMeta(computedAt: number, overrides: Partial<DdrPredictionMeta> = {}): DdrPredictionMeta {
   return {
-    state: "frozen",
-    publicPredictionId: 7,
-    incidentKey: "ddr2:11111111111111111111111111111111",
+    state: "frozen", publicPredictionId: 7, incidentKey: INCIDENT_1,
     predictionPolicyVersion: DDR_PREDICTION_POLICY_VERSION,
     predictionMethodologyVersion: DDR_METHODOLOGY_VERSION,
     predictionMethodologyVersionLabel: DDR_METHODOLOGY_VERSION_LABEL,
-    resolutionRubricVersion: "resolution-rubric-v1",
-    durationModelVersion: "duration-landmark-v1",
-    incidentGroupingVersion: "incident-group-v1",
-    supportRulesVersion: "support-rules-v1",
-    eligibleAt: computedAt - 24 * 3600,
-    policyDelaySec: 24 * 3600,
-    lockedAt: computedAt - 23 * 3600,
-    publishedAt: computedAt - 22 * 3600,
-    publicationSnapshotToken: "ddrpub_001",
-    snapshotGeneration: DDR_PUBLIC_SNAPSHOT_CACHE_GENERATION,
-    eventAgeAtLockSec: 24 * 3600,
-    lockTiming: "on_time",
-    lockTrigger: "scheduled_24h",
-    readiness: null,
-    backstop: null,
-    source: "public_prediction",
-    deferralReason: null,
-    deferralCount: null,
-    rowHash: null,
-    lineage: null,
-    modelAsOf: computedAt,
-    latestErratum: null,
-    errataCount: 0,
-    errataHistory: [],
+    resolutionRubricVersion: "resolution-rubric-v1", durationModelVersion: "duration-landmark-v1",
+    incidentGroupingVersion: "incident-group-v1", supportRulesVersion: "support-rules-v1",
+    eligibleAt: computedAt - 24 * 3600, policyDelaySec: 24 * 3600,
+    lockedAt: computedAt - 23 * 3600, publishedAt: computedAt - 22 * 3600,
+    publicationSnapshotToken: "ddrpub_001", snapshotGeneration: DDR_PUBLIC_SNAPSHOT_CACHE_GENERATION,
+    eventAgeAtLockSec: 24 * 3600, lockTiming: "on_time", lockTrigger: "scheduled_24h",
+    readiness: null, backstop: null, source: "public_prediction",
+    deferralReason: null, deferralCount: null, rowHash: null, lineage: null,
+    modelAsOf: computedAt, latestErratum: null, errataCount: 0, errataHistory: [],
     ...overrides,
   };
 }
 
 function live(computedAt: number, overrides: Partial<DdrV2LiveOverlay> = {}): DdrV2LiveOverlay {
   return {
-    currentEventId: 1,
-    ageSec: 3600,
-    peakDeviationBps: -300,
-    currentDeviationBps: -250,
-    eventState: "active",
-    updatedAt: computedAt,
-    stale: false,
-    degradedReason: null,
-    ...overrides,
+    currentEventId: 1, ageSec: 3600, peakDeviationBps: -300, currentDeviationBps: -250,
+    eventState: "active", updatedAt: computedAt, stale: false, degradedReason: null, ...overrides,
   };
 }
 
 function predictionRow(computedAt: number): DdrV2PredictionRow & { live: DdrV2LiveOverlay } {
-  const prediction = {
-    ...basePredictionMeta(computedAt),
-    state: "frozen" as const,
+  const baseDuration = {
+    suppressed: false, suppressedReason: null, stratum: "below - moderate - robust - USD",
+    medianSec: 3600, iqrSec: [1800, 7200] as [number, number], ageStatus: "ordinary" as const,
+  };
+  const identity = {
+    stablecoinId: "lusd-liquity", symbol: "LUSD", name: "Liquity USD", pegCurrency: "USD",
+    governance: "decentralized" as const, status: null, eventId: 1, startedAt: computedAt - 27 * 3600, direction: "below" as const,
   };
   const row: DdrV2PredictionRow & { live: DdrV2LiveOverlay } = {
-    stablecoinId: "lusd-liquity",
-    symbol: "LUSD",
-    name: "Liquity USD",
-    pegCurrency: "USD",
-    governance: "decentralized",
-    status: null,
-    eventId: 1,
-    incidentKey: "ddr2:11111111111111111111111111111111",
-    startedAt: computedAt - 27 * 3600,
-    direction: "below",
-    kind: "prediction",
-    prediction,
+    ...identity, incidentKey: INCIDENT_1, kind: "prediction",
+    prediction: { ...basePredictionMeta(computedAt), state: "frozen" as const },
     frozen: {
       resolution: { tier: "at_risk", factors: [] },
       duration: {
-        suppressed: false,
-        suppressedReason: null,
-        stratum: "below - moderate - robust - USD",
-        medianSec: 3600,
-        iqrSec: [1800, 7200],
-        ageStatus: "ordinary",
-        remainingAsOf: computedAt - 23 * 3600,
-        medianResolveAt: computedAt - 22 * 3600,
+        ...baseDuration,
+        remainingAsOf: computedAt - 23 * 3600, medianResolveAt: computedAt - 22 * 3600,
         iqrResolveAt: [computedAt - 22.5 * 3600, computedAt - 21 * 3600],
-        horizons: [
-          {
-            horizon: "6h",
-            state: "thin_support",
-            probability: 0.5,
-            probabilityDisplay: "35-65%",
-            probabilityInterval: { lower: 0.35, upper: 0.65 },
-            rawAtRisk: 12,
-            uniqueCoins: 6,
-            intervalClosures: 6,
-            intervalNonClosures: 6,
-            horizonEndAt: computedAt - 17 * 3600,
-            anchoredLabel: "within 6h of lock",
-          },
-        ],
+        horizons: [{
+          horizon: "6h", state: "thin_support", probability: 0.5, probabilityDisplay: "35-65%",
+          probabilityInterval: { lower: 0.35, upper: 0.65 }, rawAtRisk: 12, uniqueCoins: 6,
+          intervalClosures: 6, intervalNonClosures: 6, horizonEndAt: computedAt - 17 * 3600,
+          anchoredLabel: "within 6h of lock",
+        }],
       },
-      relatedContext: {
-        dewsBand: null,
-        dewsScore: null,
-        liquidityScore: null,
-        safetyGrade: null,
-        safetyScore: null,
-        supplyChange7dPct: null,
-        supplyChange30dPct: null,
-        mintSurge: null,
-      },
+      relatedContext: { ...EMPTY_RELATED_CONTEXT },
       sourceRow: {
-        stablecoinId: "lusd-liquity",
-        symbol: "LUSD",
-        name: "Liquity USD",
-        pegCurrency: "USD",
-        governance: "decentralized",
-        status: null,
-        eventId: 1,
-        startedAt: computedAt - 27 * 3600,
-        ageSec: 24 * 3600,
-        direction: "below",
-        peakDeviationBps: -300,
-        currentDeviationBps: -250,
+        ...identity, ageSec: 24 * 3600, peakDeviationBps: -300, currentDeviationBps: -250,
         resolution: { tier: "at_risk", factors: [] },
-        duration: {
-          suppressed: false,
-          suppressedReason: null,
-          stratum: "below - moderate - robust - USD",
-          medianSec: 3600,
-          iqrSec: [1800, 7200],
-          ageStatus: "ordinary",
-          horizons: [],
-        },
-        relatedContext: {
-          dewsBand: null,
-          dewsScore: null,
-          liquidityScore: null,
-          safetyGrade: null,
-          safetyScore: null,
-          supplyChange7dPct: null,
-          supplyChange30dPct: null,
-          mintSurge: null,
-        },
+        duration: { ...baseDuration, horizons: [] },
+        relatedContext: { ...EMPTY_RELATED_CONTEXT },
       },
     },
     live: live(computedAt),
@@ -175,108 +110,104 @@ function predictionRow(computedAt: number): DdrV2PredictionRow & { live: DdrV2Li
   return row;
 }
 
-function snapshot(
+type PendingPredictionMeta = Extract<DdrV2ResponseRow, { kind: "pending" }>["prediction"];
+
+function pendingPredictionRow(
   computedAt: number,
-  expiresAt: number,
-  rows: DdrResponse["rows"] = [predictionRow(computedAt)],
-): DdrResponse {
+  predOverrides: Partial<PendingPredictionMeta> = {},
+  rowOverrides: Partial<Extract<DdrV2ResponseRow, { kind: "pending" }>> = {},
+): DdrV2ResponseRow {
+  const base = predictionRow(computedAt);
+  return {
+    ...base,
+    kind: "pending",
+    frozen: null,
+    prediction: {
+      ...basePredictionMeta(computedAt),
+      state: "pending_lock", publicPredictionId: null, rowHash: null, source: "pending",
+      lockedAt: null, publishedAt: null, eventAgeAtLockSec: null,
+      ...predOverrides,
+    } as PendingPredictionMeta,
+    ...rowOverrides,
+  };
+}
+
+function lockStateRow(overrides: Record<string, unknown> = {}) {
+  return {
+    incident_key: INCIDENT_2, stablecoin_id: "lusd-liquity", peg_currency: "USD", direction: "below",
+    current_started_at: 1_910_000, current_event_id: 2, eligible_at: 1_999_500, deferral_count: 3,
+    last_deferral_reason: "stablecoins-cache-unsafe", last_attempted_at: 1_999_500, updated_at: 1_999_500,
+    symbol: "LUSD", peg_type: "peggedUSD", peak_deviation_bps: -420, started_at: 1_910_000, ended_at: null,
+    ...overrides,
+  };
+}
+
+function snapshot(computedAt: number, expiresAt: number, rows: DdrResponse["rows"] = [predictionRow(computedAt)]): DdrResponse {
   const publicPredictionIds = rows
     .map((row) => row.prediction.publicPredictionId)
     .filter((id): id is number => id != null)
     .sort((left, right) => left - right);
   const publicPredictionRowHashes = Object.fromEntries(
     rows
-      .map((row) =>
-        row.prediction.publicPredictionId != null && row.prediction.rowHash
-          ? ([String(row.prediction.publicPredictionId), row.prediction.rowHash] as const)
-          : null,
-      )
+      .map((row) => row.prediction.publicPredictionId != null && row.prediction.rowHash
+        ? ([String(row.prediction.publicPredictionId), row.prediction.rowHash] as const) : null)
       .filter((entry): entry is readonly [string, string] => entry != null)
       .sort(([left], [right]) => Number(left) - Number(right)),
   );
   const payload: DdrResponse = {
     _meta: {
-      schemaVersion: 2,
-      dataAsOf: computedAt,
-      modelAsOf: computedAt,
-      computedAt,
-      expiresAt,
-      snapshotToken: "ddrpub_001",
-      snapshotGeneration: DDR_PUBLIC_SNAPSHOT_CACHE_GENERATION,
-      publicPredictionIds,
-      publicPredictionRowHashes,
-      basePayloadHash: null,
-      readOverlay: {
-        degradedLockDeferralIncidentKeys: [],
-        closedPendingReviewIncidentKeys: [],
-        suppressedIncidentKeys: [],
-      },
-      degraded: false,
-      degradedReason: null,
-      publicWarning: "warning",
-      resolutionRubricVersion: "resolution-rubric-v1",
-      durationModelVersion: "duration-landmark-v1",
-      durationBand: DDR_DURATION_BAND_META,
-      incidentGroupingVersion: "incident-group-v1",
-      supportRulesVersion: "support-rules-v1",
-      lineage: null,
+      schemaVersion: 2, dataAsOf: computedAt, modelAsOf: computedAt, computedAt, expiresAt,
+      snapshotToken: "ddrpub_001", snapshotGeneration: DDR_PUBLIC_SNAPSHOT_CACHE_GENERATION,
+      publicPredictionIds, publicPredictionRowHashes, basePayloadHash: null,
+      readOverlay: { degradedLockDeferralIncidentKeys: [], closedPendingReviewIncidentKeys: [], suppressedIncidentKeys: [] },
+      degraded: false, degradedReason: null, publicWarning: "warning",
+      resolutionRubricVersion: "resolution-rubric-v1", durationModelVersion: "duration-landmark-v1",
+      durationBand: DDR_DURATION_BAND_META, incidentGroupingVersion: "incident-group-v1",
+      supportRulesVersion: "support-rules-v1", lineage: null,
     },
     rows,
     methodology: {
-      version: DDR_METHODOLOGY_VERSION,
-      versionLabel: DDR_METHODOLOGY_VERSION_LABEL,
-      currentVersion: DDR_METHODOLOGY_VERSION,
-      currentVersionLabel: DDR_METHODOLOGY_VERSION_LABEL,
-      changelogPath: "/methodology/depeg-resolver-changelog/",
-      asOf: computedAt,
-      isCurrent: true,
+      version: DDR_METHODOLOGY_VERSION, versionLabel: DDR_METHODOLOGY_VERSION_LABEL,
+      currentVersion: DDR_METHODOLOGY_VERSION, currentVersionLabel: DDR_METHODOLOGY_VERSION_LABEL,
+      changelogPath: "/methodology/depeg-resolver-changelog/", asOf: computedAt, isCurrent: true,
     },
   };
   payload._meta.basePayloadHash = computeDdrManifestBasePayloadHash(payload);
   return payload;
 }
 
+const EMPTY_SECONDARY_TABLES = [
+  { match: "FROM depeg_resolver_publication_snapshots", rows: [] },
+  { match: "FROM depeg_resolver_publication_snapshot_refs", rows: [] },
+  { match: "FROM depeg_resolver_prediction_errata", rows: [] },
+  { match: "FROM depeg_resolver_prediction_lock_state", rows: [] },
+  { match: "FROM depeg_events WHERE id IN", rows: [] },
+];
+
 function cacheRows(payload: DdrResponse) {
   return [
     {
       match: "FROM cache WHERE key = ?",
-      rows: [
-        {
-          key: "depeg-resolver:snapshot",
-          value: JSON.stringify({
-            generation: DDR_CACHE_ENVELOPE_GENERATION,
-            methodologyVersion: DDR_METHODOLOGY_VERSION,
-            payload,
-          }),
-          updated_at: payload._meta.computedAt,
-        },
-      ],
+      rows: [{
+        key: "depeg-resolver:snapshot",
+        value: JSON.stringify({ generation: DDR_CACHE_ENVELOPE_GENERATION, methodologyVersion: DDR_METHODOLOGY_VERSION, payload }),
+        updated_at: payload._meta.computedAt,
+      }],
     },
-    { match: "FROM depeg_resolver_publication_snapshots", rows: [] },
-    { match: "FROM depeg_resolver_publication_snapshot_refs", rows: [] },
-    { match: "FROM depeg_resolver_prediction_errata", rows: [] },
-    { match: "FROM depeg_resolver_prediction_lock_state", rows: [] },
-    { match: "FROM depeg_events WHERE id IN", rows: [] },
+    ...EMPTY_SECONDARY_TABLES,
   ];
 }
 
 function manifestRow(payload: DdrResponse, sequence = 1) {
   return {
-    snapshot_token: payload._meta.snapshotToken,
-    snapshot_kind: "ddr_public",
-    snapshot_sequence: sequence,
-    snapshot_generation: payload._meta.snapshotGeneration,
-    published_at: payload._meta.computedAt,
-    base_payload_hash: payload._meta.basePayloadHash,
-    public_prediction_ids_hash: "a".repeat(64),
+    snapshot_token: payload._meta.snapshotToken, snapshot_kind: "ddr_public", snapshot_sequence: sequence,
+    snapshot_generation: payload._meta.snapshotGeneration, published_at: payload._meta.computedAt,
+    base_payload_hash: payload._meta.basePayloadHash, public_prediction_ids_hash: "a".repeat(64),
     public_prediction_ids_json: JSON.stringify(payload._meta.publicPredictionIds),
     public_prediction_row_hashes_json: JSON.stringify(payload._meta.publicPredictionRowHashes),
     base_payload_json: JSON.stringify(buildDdrManifestBasePayload(payload)),
-    base_row_count: payload.rows.length,
-    public_prediction_count: payload._meta.publicPredictionIds.length,
-    created_at: payload._meta.computedAt,
-    finalized_at: payload._meta.computedAt,
-    validator_version: "vitest",
+    base_row_count: payload.rows.length, public_prediction_count: payload._meta.publicPredictionIds.length,
+    created_at: payload._meta.computedAt, finalized_at: payload._meta.computedAt, validator_version: "vitest",
   };
 }
 
@@ -289,8 +220,7 @@ function snapshotResolvingAt(computedAt: number, medianResolveAt: number): DdrRe
 
 describe("handleDepegResolver", () => {
   it.each([[NaN, "invalid-timestamp"], [2_001_000, "future-timestamp"]] as const)("rejects cache clock %s", async (updatedAt, reason) => {
-    vi.useFakeTimers();
-    vi.setSystemTime(2_000_000 * 1000);
+    atTime(2_000_000);
     const row = cacheRows(snapshot(1_998_000, 2_001_000))[0];
     row.rows[0].updated_at = updatedAt;
     const db = mockD1([row]);
@@ -302,20 +232,16 @@ describe("handleDepegResolver", () => {
     ["FROM depeg_resolver_prediction_errata", "errata-overlay-read-failed"],
     ["FROM depeg_resolver_prediction_lock_state", "lock-deferral-overlay-read-failed"],
   ])("retains frozen history after failed read %s", async (match, reason) => {
-    vi.useFakeTimers();
     const now = 2_000_000;
-    vi.setSystemTime(now * 1000);
+    atTime(now);
     const payload = snapshotResolvingAt(now, now + 3600);
-    const db = mockD1([
+    const { res, body: raw } = await getResolver(mockD1([
       { match, rows: [], throwError: new Error("secondary dependency read failed") },
       ...cacheRows(payload),
-    ]);
-    const res = await handleDepegResolver(db);
-    const body = DdrResponseSchema.parse(await readJsonResponse(res, 200));
-    expect(body._meta.degraded).toBe(true);
-    expect(body._meta.degradedReason).toBe("secondary-overlay-unavailable");
+    ]));
+    const body = DdrResponseSchema.parse(raw);
+    expect(body._meta).toMatchObject({ degraded: true, degradedReason: "secondary-overlay-unavailable", computedAt: now });
     expect(body._meta.degradedReasonDetail).toContain(reason);
-    expect(body._meta.computedAt).toBe(now);
     expect(body.rows[0].live.degradedReason).toBe(reason);
     expect(body.rows[0].kind).toBe("prediction");
     if (body.rows[0].kind === "prediction") expect(body.rows[0].frozen).toEqual(payload.rows[0].kind === "prediction" ? payload.rows[0].frozen : null);
@@ -323,12 +249,10 @@ describe("handleDepegResolver", () => {
   });
 
   it("keeps successful empty errata and deferral reads current", async () => {
-    vi.useFakeTimers();
     const now = 2_000_000;
-    vi.setSystemTime(now * 1000);
-    const payload = snapshotResolvingAt(now, now + 3600);
-    const res = await handleDepegResolver(mockD1(cacheRows(payload)));
-    const body = DdrResponseSchema.parse(await readJsonResponse(res, 200));
+    atTime(now);
+    const { res, body: raw } = await getResolver(mockD1(cacheRows(snapshotResolvingAt(now, now + 3600))));
+    const body = DdrResponseSchema.parse(raw);
     expect(body._meta.degraded).toBe(false);
     expect(body._meta.degradedReasonDetail ?? null).toBeNull();
     expect(body.rows[0].kind).toBe("prediction");
@@ -336,26 +260,19 @@ describe("handleDepegResolver", () => {
   });
 
   it("retains frozen duration in degraded stale snapshots", async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(2_000_000 * 1000);
+    atTime(2_000_000);
     const payload = snapshot(1_998_000, 1_999_000);
-    payload._meta.degraded = true;
-    payload._meta.degradedReason = "stale-cache";
-    payload._meta.degradedReasonDetail = "stablecoins-cache-unsafe";
-    payload._meta.lastRefreshAttemptAt = 1_999_900;
-    const db = mockD1(cacheRows(payload));
-
-    const res = await handleDepegResolver(db);
-    const body = (await readJsonResponse(res, 200)) as DdrResponse;
+    Object.assign(payload._meta, {
+      degraded: true, degradedReason: "stale-cache", degradedReasonDetail: "stablecoins-cache-unsafe", lastRefreshAttemptAt: 1_999_900,
+    });
+    const { res, body } = await getResolver(mockD1(cacheRows(payload)));
     const parsed = DdrResponseSchema.parse(body);
 
     expect(res.headers.get("Cache-Control")).toBe("no-store");
-    expect(parsed._meta.schemaVersion).toBe(2);
-    expect(parsed._meta.degraded).toBe(true);
-    expect(parsed._meta.degradedReason).toBe("stale-cache");
-    expect(parsed._meta.degradedReasonDetail).toBe("stablecoins-cache-unsafe");
-    expect(parsed._meta.lastRefreshAttemptAt).toBe(1_999_900);
-    expect(parsed._meta.computedAt).toBe(1_998_000);
+    expect(parsed._meta).toMatchObject({
+      schemaVersion: 2, degraded: true, degradedReason: "stale-cache",
+      degradedReasonDetail: "stablecoins-cache-unsafe", lastRefreshAttemptAt: 1_999_900, computedAt: 1_998_000,
+    });
     expect(body.rows[0].kind).toBe("prediction");
     expect(body.rows[0].live.stale).toBe(true);
     expect(body._meta.durationBand).toEqual(DDR_DURATION_BAND_META);
@@ -366,13 +283,8 @@ describe("handleDepegResolver", () => {
 
   it.each([[59, false], [61, true]] as const)("checks frozen duration at %ss", async (age, stale) => {
     const computedAt = 1_998_000;
-    const payload = snapshotResolvingAt(computedAt, computedAt + 60);
-    vi.useFakeTimers();
-    vi.setSystemTime((computedAt + age) * 1000);
-    const db = mockD1(cacheRows(payload));
-
-    const body = (await readJsonResponse(await handleDepegResolver(db), 200)) as DdrResponse;
-
+    atTime(computedAt + age);
+    const { body } = await getResolver(mockD1(cacheRows(snapshotResolvingAt(computedAt, computedAt + 60))));
     expect(body._meta.degradedReason).toBeNull();
     expect(body.rows[0].live.stale).toBe(stale);
     expect(body.rows[0].live.degradedReason).toBe(stale ? "duration-exceeded" : null);
@@ -381,213 +293,97 @@ describe("handleDepegResolver", () => {
   });
 
   it("marks stale closed rows as awaiting DDRR handoff", async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(2_000_000 * 1000);
-    const payload = snapshot(1_998_000, 1_999_000);
-    const db = mockD1([
+    atTime(2_000_000);
+    const { body } = await getResolver(mockD1([
       { match: "FROM depeg_events WHERE id IN", rows: [{ id: 1, ended_at: 1_999_500 }] },
-      ...cacheRows(payload),
-    ]);
-
-    const res = await handleDepegResolver(db);
-    const body = (await readJsonResponse(res, 200)) as DdrResponse;
-
+      ...cacheRows(snapshot(1_998_000, 1_999_000)),
+    ]));
     expect(body.rows[0].live.eventState).toBe("closed_pending_review");
-    expect(body._meta.readOverlay.closedPendingReviewIncidentKeys).toContain("ddr2:11111111111111111111111111111111");
+    expect(body._meta.readOverlay.closedPendingReviewIncidentKeys).toContain(INCIDENT_1);
   });
 
   it("overlays append-only errata as invalidated public rows", async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(2_000_000 * 1000);
+    atTime(2_000_000);
     const payload = snapshot(1_998_000, 2_001_000);
-    const rowHash = payload.rows[0].prediction.rowHash;
-    const db = mockD1([
+    const { body } = await getResolver(mockD1([
       {
         match: "FROM depeg_resolver_prediction_errata",
-        rows: [
-          {
-            id: 11,
-            public_prediction_id: 7,
-            incident_key: "ddr2:11111111111111111111111111111111",
-            event_id: 1,
-            assessment_id: 17,
-            reason: "input_corruption",
-            operator_note: "source input corrected",
-            replacement_assessment_id: null,
-            replacement_row_hash: null,
-            row_hash_before: rowHash,
-            created_at: 1_999_500,
-            created_by: "operator",
-          },
-        ],
+        rows: [{
+          id: 11, public_prediction_id: 7, incident_key: INCIDENT_1, event_id: 1, assessment_id: 17,
+          reason: "input_corruption", operator_note: "source input corrected",
+          replacement_assessment_id: null, replacement_row_hash: null,
+          row_hash_before: payload.rows[0].prediction.rowHash, created_at: 1_999_500, created_by: "operator",
+        }],
       },
       ...cacheRows(payload),
-    ]);
-
-    const res = await handleDepegResolver(db);
-    const body = (await readJsonResponse(res, 200)) as DdrResponse;
-
+    ]));
     expect(body.rows[0].kind).toBe("invalidated_prediction");
     if (body.rows[0].kind !== "invalidated_prediction") throw new Error("expected invalidated row");
     expect(body.rows[0].originalKind).toBe("prediction");
-    expect(body.rows[0].prediction.state).toBe("invalidated");
-    expect(body.rows[0].prediction.source).toBe("erratum");
+    expect(body.rows[0].prediction).toMatchObject({ state: "invalidated", source: "erratum", errataCount: 1 });
     expect(body.rows[0].prediction.latestErratum?.reason).toBe("input_corruption");
-    expect(body.rows[0].prediction.errataCount).toBe(1);
     expect(body.rows[0].originalOutcome).toEqual(body.rows[0].frozen);
     expect(body._meta.basePayloadHash).toBeNull();
   });
 
   it("overlays v3 lock deferrals and clears the base hash", async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(2_000_000 * 1000);
+    atTime(2_000_000);
     const computedAt = 1_998_000;
-    const pendingPrediction: Extract<DdrV2ResponseRow, { kind: "pending" }>["prediction"] = {
-      ...basePredictionMeta(computedAt),
-      state: "pending_lock",
-      publicPredictionId: null,
-      incidentKey: "ddr2:22222222222222222222222222222222",
-      predictionMethodologyVersion: null,
-      predictionMethodologyVersionLabel: null,
-      resolutionRubricVersion: null,
-      durationModelVersion: null,
-      incidentGroupingVersion: null,
-      supportRulesVersion: null,
-      eligibleAt: 2_169_200,
-      policyDelaySec: 259200,
-      lockedAt: null,
-      publishedAt: null,
-      publicationSnapshotToken: null,
-      snapshotGeneration: null,
-      eventAgeAtLockSec: null,
-      lockTiming: null,
-      source: "pending",
-      rowHash: null,
-      readiness: {
-        version: "readiness-72h-v1",
-        score: 0.82,
-        threshold: 0.75,
-        strictEarlyLockReady: true,
-        reasons: [],
-        components: [],
-      },
-      backstop: {
-        version: "readiness-72h-v1",
-        delaySec: 259200,
-        backstopAt: 2_169_200,
-        reached: false,
-      },
-    };
-    const pendingRow: DdrV2ResponseRow = {
-      ...predictionRow(computedAt),
-      eventId: 2,
-      incidentKey: "ddr2:22222222222222222222222222222222",
-      startedAt: 1_910_000,
-      kind: "pending",
-      prediction: pendingPrediction,
-      frozen: null,
-      live: live(computedAt, { currentEventId: 2 }),
-    };
-    const payload = snapshot(computedAt, 2_001_000, [pendingRow]);
-    const db = mockD1([
+    const pendingRow = pendingPredictionRow(computedAt, {
+      incidentKey: INCIDENT_2, predictionMethodologyVersion: null, predictionMethodologyVersionLabel: null,
+      resolutionRubricVersion: null, durationModelVersion: null, incidentGroupingVersion: null, supportRulesVersion: null,
+      eligibleAt: 2_169_200, policyDelaySec: 259200, publicationSnapshotToken: null, snapshotGeneration: null, lockTiming: null,
+      readiness: { version: "readiness-72h-v1", score: 0.82, threshold: 0.75, strictEarlyLockReady: true, reasons: [], components: [] },
+      backstop: { version: "readiness-72h-v1", delaySec: 259200, backstopAt: 2_169_200, reached: false },
+    }, { eventId: 2, incidentKey: INCIDENT_2, startedAt: 1_910_000, live: live(computedAt, { currentEventId: 2 }) });
+    const { body } = await getResolver(mockD1([
       {
         match: "FROM depeg_resolver_prediction_lock_state",
-        rows: [
-          {
-            incident_key: "ddr2:22222222222222222222222222222222",
-            stablecoin_id: "lusd-liquity",
-            peg_currency: "USD",
-            direction: "below",
-            current_started_at: 1_910_000,
-            current_event_id: 2,
-            prediction_policy_version: DDR_PREDICTION_POLICY_VERSION,
-            eligible_at: 1_999_500,
-            deferral_count: 3,
-            last_deferral_reason: "stablecoins-cache-unsafe",
-            last_attempted_at: 1_999_500,
-            updated_at: 1_999_500,
-            lock_trigger: "forecast_readiness",
-            forecast_readiness_score: 0.82,
-            forecast_readiness_version: "readiness-72h-v1",
-            readiness_threshold: 0.75,
-            backstop_at: 2_169_200,
-            backstop_delay_sec: 259200,
-            symbol: "LUSD",
-            peg_type: "peggedUSD",
-            peak_deviation_bps: -420,
-            started_at: 1_910_000,
-            ended_at: null,
-          },
-        ],
+        rows: [lockStateRow({
+          prediction_policy_version: DDR_PREDICTION_POLICY_VERSION,
+          lock_trigger: "forecast_readiness", forecast_readiness_score: 0.82, forecast_readiness_version: "readiness-72h-v1",
+          readiness_threshold: 0.75, backstop_at: 2_169_200, backstop_delay_sec: 259200,
+        })],
       },
-      ...cacheRows(payload),
-    ]);
+      ...cacheRows(snapshot(computedAt, 2_001_000, [pendingRow])),
+    ]));
 
-    const res = await handleDepegResolver(db);
-    const body = (await readJsonResponse(res, 200)) as DdrResponse;
-
-    expect(body._meta.basePayloadHash).toBeNull();
-    expect(body._meta.degraded).toBe(false);
-    expect(body._meta.degradedReason).toBeNull();
-    expect(body._meta.readOverlay.degradedLockDeferralIncidentKeys).toContain("ddr2:22222222222222222222222222222222");
+    expect(body._meta).toMatchObject({ basePayloadHash: null, degraded: false, degradedReason: null });
+    expect(body._meta.readOverlay.degradedLockDeferralIncidentKeys).toContain(INCIDENT_2);
     expect(body.rows[0].kind).toBe("pending");
     if (body.rows[0].kind !== "pending") throw new Error("expected pending row");
-    expect(body.rows[0].prediction.state).toBe("lock_deferred");
-    expect(body.rows[0].prediction.lockTrigger).toBe("forecast_readiness");
-    expect(body.rows[0].prediction.eligibleAt).toBe(1_999_500);
+    expect(body.rows[0].prediction).toMatchObject({
+      state: "lock_deferred", lockTrigger: "forecast_readiness", eligibleAt: 1_999_500, deferralCount: 3,
+    });
     expect(body.rows[0].prediction.backstop?.backstopAt).toBe(2_169_200);
-    expect(body.rows[0].prediction.deferralCount).toBe(3);
   });
 
   it("falls back to the latest finalized manifest when cache metadata is behind", async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(2_000_000 * 1000);
+    atTime(2_000_000);
     const cached = snapshot(1_998_000, 2_001_000);
     const latest = snapshot(1_999_000, 2_002_000);
     latest._meta.snapshotToken = "ddrpub_002";
     latest.rows[0].prediction.publicationSnapshotToken = "ddrpub_002";
     latest._meta.basePayloadHash = computeDdrManifestBasePayloadHash(latest);
-    const db = mockD1([
+    const { res, body } = await getResolver(mockD1([
       { match: "FROM depeg_resolver_publication_snapshots", rows: [manifestRow(latest, 2)] },
       { match: "FROM depeg_resolver_publication_snapshot_refs", rows: [] },
       ...cacheRows(cached),
-    ]);
-
-    const res = await handleDepegResolver(db);
-    const body = (await readJsonResponse(res, 200)) as DdrResponse;
-
+    ]));
     expect(res.headers.get("Cache-Control")).toBe("no-store");
-    expect(body._meta.snapshotToken).toBe("ddrpub_002");
-    expect(body._meta.degradedReason).toBe("manifest-fallback:cache-manifest-token-behind");
-    expect(body.rows[0].live.currentEventId).toBeNull();
-    expect(body.rows[0].live.eventState).toBe("source_event_missing");
-    expect(body.rows[0].live.ageSec).toBeNull();
-    expect(body.rows[0].live.peakDeviationBps).toBe(-300);
-    expect(body._meta.expiresAt).toBe(latest._meta.computedAt + API_FRESHNESS_MAX_AGE_SEC.depegResolver);
+    expect(body._meta).toMatchObject({
+      snapshotToken: "ddrpub_002", degradedReason: "manifest-fallback:cache-manifest-token-behind",
+      expiresAt: latest._meta.computedAt + API_FRESHNESS_MAX_AGE_SEC.depegResolver,
+    });
+    expect(body.rows[0].live).toMatchObject({
+      currentEventId: null, eventState: "source_event_missing", ageSec: null, peakDeviationBps: -300,
+    });
   });
 
   it.each([null, 1_999_500])("keeps unavailable manifest facts and original expiry (%s) on an invalid cache contract", async (persistedExpiry) => {
-    vi.useFakeTimers();
-    vi.setSystemTime(2_010_000 * 1000);
+    atTime(2_010_000);
     const computedAt = 1_999_000;
-    const source = predictionRow(computedAt);
-    const pending: DdrV2ResponseRow = {
-      ...source,
-      kind: "pending",
-      frozen: null,
-      prediction: {
-        ...source.prediction,
-        state: "pending_lock",
-        publicPredictionId: null,
-        rowHash: null,
-        source: "pending",
-        lockedAt: null,
-        publishedAt: null,
-        eventAgeAtLockSec: null,
-      },
-    };
-    const payload = snapshot(computedAt, computedAt + 900, [pending]);
-    const manifest = manifestRow(payload);
+    const manifest = manifestRow(snapshot(computedAt, computedAt + 900, [pendingPredictionRow(computedAt)]));
     if (persistedExpiry != null) {
       const base = JSON.parse(manifest.base_payload_json);
       base._meta.expiresAt = persistedExpiry;
@@ -595,110 +391,59 @@ describe("handleDepegResolver", () => {
     }
     const cached = snapshot(computedAt, computedAt + 900);
     cached._meta.basePayloadHash = "0".repeat(64);
-    const db = mockD1([
+    const { body } = await getResolver(mockD1([
       { match: "FROM depeg_resolver_publication_snapshots", rows: [manifest] },
       ...cacheRows(cached),
-    ]);
-    const body = (await readJsonResponse(await handleDepegResolver(db), 200)) as DdrResponse;
+    ]));
     expect(body.rows[0].live).toMatchObject({
-      ageSec: null,
-      peakDeviationBps: null,
-      currentDeviationBps: null,
-      updatedAt: computedAt,
-      stale: true,
-      eventState: "source_event_missing",
+      ageSec: null, peakDeviationBps: null, currentDeviationBps: null,
+      updatedAt: computedAt, stale: true, eventState: "source_event_missing",
     });
     expect(body._meta.computedAt).toBe(computedAt);
     expect(body._meta.expiresAt).toBe(persistedExpiry ?? computedAt + API_FRESHNESS_MAX_AGE_SEC.depegResolver);
   });
 
   it("returns degraded when the cache base payload hash does not match", async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(2_000_000 * 1000);
+    atTime(2_000_000);
     const payload = snapshot(1_998_000, 1_999_000);
     payload._meta.basePayloadHash = "0".repeat(64);
-    const db = mockD1(cacheRows(payload));
-
-    const res = await handleDepegResolver(db);
-    const body = (await readJsonResponse(res, 200)) as DdrResponse;
-
+    const { res, body } = await getResolver(mockD1(cacheRows(payload)));
     expect(res.headers.get("Cache-Control")).toBe("no-store");
-    expect(body._meta.degraded).toBe(true);
-    expect(body._meta.degradedReason).toBe("base-payload-hash-mismatch");
+    expect(body._meta).toMatchObject({ degraded: true, degradedReason: "base-payload-hash-mismatch" });
     expect(body.rows).toEqual([]);
   });
 
   it("appends degraded lock-deferral rows when no usable cache exists", async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(2_000_000 * 1000);
-    const db = mockD1([
+    atTime(2_000_000);
+    const { res, body } = await getResolver(mockD1([
       {
         match: "FROM depeg_resolver_prediction_lock_state",
-        rows: [
-          {
-            incident_key: "ddr2:22222222222222222222222222222222",
-            stablecoin_id: "lusd-liquity",
-            peg_currency: "USD",
-            direction: "below",
-            current_started_at: 1_910_000,
-            current_event_id: 2,
-            eligible_at: 1_996_400,
-            deferral_count: 2,
-            last_deferral_reason: "stablecoins-cache-unsafe",
-            last_attempted_at: 1_999_000,
-            updated_at: 1_999_000,
-            symbol: "LUSD",
-            peg_type: "peggedUSD",
-            peak_deviation_bps: -420,
-            started_at: 1_910_000,
-            ended_at: null,
-          },
-        ],
+        rows: [lockStateRow({ eligible_at: 1_996_400, deferral_count: 2, last_attempted_at: 1_999_000, updated_at: 1_999_000 })],
       },
       { match: "FROM cache WHERE key = ?", rows: [], first: null },
-      { match: "FROM depeg_resolver_publication_snapshots", rows: [] },
-      { match: "FROM depeg_resolver_publication_snapshot_refs", rows: [] },
-      { match: "FROM depeg_resolver_prediction_errata", rows: [] },
-      { match: "FROM depeg_events WHERE id IN", rows: [] },
-    ]);
-
-    const res = await handleDepegResolver(db);
-    const body = (await readJsonResponse(res, 200)) as DdrResponse;
-
+      ...EMPTY_SECONDARY_TABLES,
+    ]));
     expect(res.headers.get("Cache-Control")).toBe("no-store");
     expect(body._meta.degraded).toBe(true);
-    expect(body._meta.readOverlay.degradedLockDeferralIncidentKeys).toContain("ddr2:22222222222222222222222222222222");
+    expect(body._meta.readOverlay.degradedLockDeferralIncidentKeys).toContain(INCIDENT_2);
     expect(body.rows[0].kind).toBe("pending");
     if (body.rows[0].kind !== "pending") throw new Error("expected pending row");
-    expect(body.rows[0].prediction.state).toBe("lock_deferred");
-    expect(body.rows[0].prediction.deferralCount).toBe(2);
+    expect(body.rows[0].prediction).toMatchObject({ state: "lock_deferred", deferralCount: 2 });
     expect(body.rows[0].frozen).toBeNull();
     expect(body.rows[0].live.degradedReason).toBe("stablecoins-cache-unsafe");
   });
 
   it("keeps publication-retry-pending placeholders free of frozen payloads", async () => {
     const computedAt = 1_998_000;
-    vi.useFakeTimers();
-    vi.setSystemTime(computedAt * 1000);
-    const prediction = {
-      ...basePredictionMeta(computedAt),
-      state: "publication_retry_pending" as const,
-      publicPredictionId: null,
-      publishedAt: null,
+    atTime(computedAt);
+    const pendingRow = pendingPredictionRow(computedAt, {
+      state: "publication_retry_pending",
+      lockedAt: computedAt - 23 * 3600,
+      eventAgeAtLockSec: 24 * 3600,
       publicationSnapshotToken: null,
       snapshotGeneration: null,
-      rowHash: null,
-      source: "pending" as const,
-    };
-    const pendingRow: DdrV2ResponseRow = {
-      ...predictionRow(computedAt),
-      kind: "pending",
-      prediction,
-      frozen: null,
-    };
-
-    const response = await handleDepegResolver(mockD1(cacheRows(snapshot(computedAt, computedAt + 3600, [pendingRow]))));
-    const body = await readJsonResponse<DdrResponse>(response, 200);
+    });
+    const { body } = await getResolver(mockD1(cacheRows(snapshot(computedAt, computedAt + 3600, [pendingRow]))));
     expect(body.rows).toHaveLength(1);
     expect(body.rows[0].kind).toBe("pending");
     expect(body.rows[0].prediction.state).toBe("publication_retry_pending");

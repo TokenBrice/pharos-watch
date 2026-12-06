@@ -10,21 +10,21 @@ vi.mock("node:fs/promises", () => ({ readFile: vi.fn(async () => "") }));
 
 const KEY = "test-header-only-key";
 const HASH = `0x${"a".repeat(64)}`;
+const ADDR = "0x1111111111111111111111111111111111111111";
+const SOL_KEY = "11111111111111111111111111111111";
+const SOL_BLOCK = { blockhash: "1".repeat(32), blockTime: 1700000000 };
 const originalExitCode = process.exitCode;
 let stdout: string[];
 let fetchMock: Mock<(url: string | URL, init: RequestInit) => Promise<Response>>;
 
-function rpcResponse(id: number, result: unknown) {
-  return new Response(JSON.stringify({ jsonrpc: "2.0", id, result }));
-}
+const jsonRes = (body: unknown, status?: number) => new Response(JSON.stringify(body), status ? { status } : undefined);
+const rpcResponse = (id: number, result: unknown) => jsonRes({ jsonrpc: "2.0", id, result });
+const rpcError = (id: number, code: number, message: string, status?: number) =>
+  jsonRes({ jsonrpc: "2.0", id, error: { code, message } }, status);
+const header = (number: string) => ({ number, hash: HASH, timestamp: "0x6553f100" });
+const hederaBlock = (hash = HASH) => ({ number: 1000, hash, timestamp: { to: "1700000000.123456789" } });
 
-const latestCallParams = '[{"to":"0x1111111111111111111111111111111111111111"},"latest"]';
-
-function header(number: string) {
-  return { number, hash: HASH, timestamp: "0x6553f100" };
-}
-
-async function invoke(extra: string[], chain = "ethereum", method = "eth_call", params = '[{"to":"0x1111111111111111111111111111111111111111","data":"0x18160ddd"}]') {
+async function invoke(extra: string[], chain = "ethereum", method = "eth_call", params = `[{"to":"${ADDR}","data":"0x18160ddd"}]`) {
   await main(["--chain", chain, "--method", method, "--params", params, ...extra]);
   return JSON.parse(stdout.join(""));
 }
@@ -34,7 +34,8 @@ const transactionBlock = (identityField: string, hash: string, blockNumber: stri
 const PIN = "1000";
 const invokeAt = (block: string, method?: string, params?: string) => invoke(["--block", block], "ethereum", method, params);
 const alchemyBlock = (params: string) => invoke(["--provider", "alchemy", "--block", PIN], "solana", "getBlock", params);
-const cornBlock = () => invoke(["--provider", "public", "--block", "1711897"], "corn");
+const hedera = (extra: string[] = ["--provider", "public", "--block", PIN], method?: string, params?: string) =>
+  invoke(extra, "hedera", method, params);
 const logsThrough = (toBlock: string) => invokeAt(toBlock, "eth_getLogs", JSON.stringify([{ fromBlock: PIN, toBlock }]));
 
 beforeEach(() => {
@@ -42,15 +43,11 @@ beforeEach(() => {
   process.exitCode = undefined;
   vi.stubEnv("DWELLIR_API_KEY", KEY);
   vi.stubEnv("ALCHEMY_API_KEY", "alchemy-test-key");
-  vi.spyOn(process.stdout, "write").mockImplementation((chunk) => {
-    stdout.push(String(chunk));
-    return true;
-  });
+  vi.spyOn(process.stdout, "write").mockImplementation((chunk) => { stdout.push(String(chunk)); return true; });
   fetchMock = vi.fn(async (_url: string | URL, init: RequestInit) => {
     const body = JSON.parse(String(init.body));
     return rpcResponse(body.id, body.method === "eth_getBlockByNumber" || body.method === "eth_getBlockByHash"
-      ? header(body.method === "eth_getBlockByHash" ? "0x3e8" : body.params[0])
-      : "0x1");
+      ? header(body.method === "eth_getBlockByHash" ? "0x3e8" : body.params[0]) : "0x1");
   });
   vi.stubGlobal("fetch", fetchMock);
 });
@@ -62,15 +59,25 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-/** Answers every JSON-RPC POST from its parsed request body. */
 function onRpc(respond: (body: ReturnType<typeof JSON.parse>) => Promise<Response>): void {
   fetchMock.mockImplementation(async (_url: string | URL, init: RequestInit) => respond(JSON.parse(String(init.body))));
 }
 
 const requestedMethods = () => fetchMock.mock.calls.map(([, init]) => JSON.parse(String(init.body)).method);
-
-function expectRpcError(record: unknown, reason: string, details: object = {}) {
+const expectRpcError = (record: unknown, reason: string, details: object = {}) =>
   expect(record).toMatchObject({ state: "error", reason, result: null, ...details });
+
+function mockCappedLogs(onOverCap: (start: bigint) => string, okResult: (fromBlock: string) => unknown[]) {
+  const ranges: string[][] = [];
+  onRpc(async (body) => {
+    if (body.method !== "eth_getLogs") return rpcResponse(body.id, header(body.params[0]));
+    const { fromBlock, toBlock } = body.params[0];
+    const [start, end] = [BigInt(fromBlock), BigInt(toBlock)];
+    ranges.push([start.toString(), end.toString()]);
+    if (end - start > 1n) return rpcError(body.id, -32602, onOverCap(start));
+    return rpcResponse(body.id, okResult(fromBlock));
+  });
+  return ranges;
 }
 
 describe("pinned supplemental research RPC", () => {
@@ -79,8 +86,7 @@ describe("pinned supplemental research RPC", () => {
     { name: "latest", extra: ["--block", "latest"] },
     { name: "pending", extra: ["--block", "pending"] },
   ])("rejects an absent or symbolic state pin before fetching: $name", async ({ extra }) => {
-    const record = await invoke(extra);
-    expectRpcError(record, "invalid-arguments", { block: null });
+    expectRpcError(await invoke(extra), "invalid-arguments", { block: null });
     expect(process.exitCode).toBe(2);
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -88,9 +94,7 @@ describe("pinned supplemental research RPC", () => {
   it("reports output-write failure in stdout and exit status without publishing the result", async () => {
     const directory = mkdtempSync(join(tmpdir(), "dwellir-rpc-output-"));
     try {
-      const record = await invoke(["--block", "1000", "--out", directory]);
-      expectRpcError(record, "output-write-failed", {
-        error: { message: "Cannot write --out provenance file" } });
+      expectRpcError(await invoke(["--block", PIN, "--out", directory]), "output-write-failed", { error: { message: "Cannot write --out provenance file" } });
       expect(process.exitCode).toBe(1);
       expect(stdout.join("")).not.toContain(KEY);
     } finally {
@@ -109,60 +113,44 @@ describe("pinned supplemental research RPC", () => {
   });
 
   it("refuses latest in state parameters rather than silently replacing it", async () => {
-    const record = await invokeAt(PIN, "eth_call", latestCallParams);
-    expectRpcError(record, "invalid-arguments");
+    expectRpcError(await invokeAt(PIN, "eth_call", `[{"to":"${ADDR}"},"latest"]`), "invalid-arguments");
     expect(requestedMethods()).not.toContain("eth_call");
   });
 
   it.each(["eth_call", "batch"])("preserves a pinned %s state override and labels simulation evidence", async (method) => {
-    const params = [{ to: "0x1111111111111111111111111111111111111111" }, "1000",
-      { "0x1111111111111111111111111111111111111111": { balance: "0x25" } }];
+    const params = [{ to: ADDR }, PIN, { [ADDR]: { balance: "0x25" } }];
     onRpc(async (body) => {
       if (Array.isArray(body)) {
         expect(body[0].params).toEqual([params[0], "0x3e8", params[2]]);
-        return new Response(JSON.stringify(body.map((item) => ({ jsonrpc: "2.0", id: item.id, result: "0x25" }))));
+        return jsonRes(body.map((item) => ({ jsonrpc: "2.0", id: item.id, result: "0x25" })));
       }
       if (body.method === "eth_call") expect(body.params).toEqual([params[0], "0x3e8", params[2]]);
       return rpcResponse(body.id, body.method === "eth_call" ? "0x25" : header(body.params[0]));
     });
-    const record = await invokeAt(PIN, method,
-      JSON.stringify(method === "batch" ? [{ method: "eth_call", params }] : params));
-    expect(record).toMatchObject({ state: "ok", simulation: true, block: { number: "1000" } });
+    const record = await invokeAt(PIN, method, JSON.stringify(method === "batch" ? [{ method: "eth_call", params }] : params));
+    expect(record).toMatchObject({ state: "ok", simulation: true, block: { number: PIN } });
     if (method === "batch") expect(record.result[0]).toMatchObject({ result: "0x25", simulation: true });
     else expect(record.result).toBe("0x25");
   });
 
   it.each([
-    [{}, "latest", {}],
-    [{}, "1001", {}],
-    [{}, "1000", []],
-    [{}, "1000", null],
+    [{}, "latest", {}], [{}, "1001", {}], [{}, PIN, []], [{}, PIN, null],
   ])("rejects unpinned or malformed overrides without an execution request: %j", async (...params) => {
-    const record = await invokeAt(PIN, "eth_call", JSON.stringify(params));
-    expectRpcError(record, "invalid-arguments");
+    expectRpcError(await invokeAt(PIN, "eth_call", JSON.stringify(params)), "invalid-arguments");
     expect(requestedMethods()).not.toContain("eth_call");
   });
 
   it("withholds simulation results when a provider rejects state overrides", async () => {
-    onRpc(async (body) => {
-      return body.method === "eth_call"
-        ? new Response(JSON.stringify({ jsonrpc: "2.0", id: body.id, error: { code: -32602, message: "state override unsupported" } }))
-        : rpcResponse(body.id, header(body.params[0]));
-    });
-    const record = await invokeAt(PIN, "eth_call", '[{},"1000",{}]');
-    expectRpcError(record, "rpc-error", { simulation: true });
+    onRpc(async (body) => body.method === "eth_call" ? rpcError(body.id, -32602, "state override unsupported") : rpcResponse(body.id, header(body.params[0])));
+    expectRpcError(await invokeAt(PIN, "eth_call", '[{},"1000",{}]'), "rpc-error", { simulation: true });
   });
 
   it("captures block provenance and scopes the secret to the header, including provider echoes", async () => {
-    onRpc(async (body) => {
-      return rpcResponse(body.id, body.method === "eth_call" ? { echo: KEY } : header(body.params[0]));
-    });
+    onRpc(async (body) => rpcResponse(body.id, body.method === "eth_call" ? { echo: KEY } : header(body.params[0])));
     const record = await invokeAt(PIN);
     expect(record).toMatchObject({
-      chain: "ethereum", state: "ok", reason: null,
-      endpoint: "https://api-ethereum-mainnet.n.dwellir.com",
-      block: { number: "1000", hash: HASH, timestamp: "2023-11-14T22:13:20.000Z" },
-      result: { echo: "[REDACTED]" },
+      chain: "ethereum", state: "ok", reason: null, endpoint: "https://api-ethereum-mainnet.n.dwellir.com",
+      block: { number: PIN, hash: HASH, timestamp: "2023-11-14T22:13:20.000Z" }, result: { echo: "[REDACTED]" },
     });
     expect(record.params[1]).toBe("0x3e8");
     expect(record.observedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
@@ -177,23 +165,17 @@ describe("pinned supplemental research RPC", () => {
 
   it("resolves a hash pin to numeric state params with the recorded header hash", async () => {
     const record = await invokeAt(HASH);
-    expect(record).toMatchObject({ state: "ok", requestedBlock: HASH, block: { number: "1000", hash: HASH } });
+    expect(record).toMatchObject({ state: "ok", requestedBlock: HASH, block: { number: PIN, hash: HASH } });
     expect(record.params[1]).toBe("0x3e8");
   });
 
   describe.each(["eth_getBlockByNumber", "eth_getBlockByHash"])("%s block-result admission", (method) => {
-    it.each(["1000", HASH])("accepts matching standalone and batch headers at pin %s", async (block) => {
+    it.each([PIN, HASH])("accepts matching standalone and batch headers at pin %s", async (block) => {
       const result = header("0x3e8");
-      onRpc(async (body) => {
-        return Array.isArray(body)
-          ? new Response(JSON.stringify(body.map((item) => ({ jsonrpc: "2.0", id: item.id, result }))))
-          : rpcResponse(body.id, result);
-      });
-      const standalone = await invokeAt(block, method, "[]");
-      expect(standalone).toMatchObject({ state: "ok", result });
+      onRpc(async (body) => Array.isArray(body) ? jsonRes(body.map((item) => ({ jsonrpc: "2.0", id: item.id, result }))) : rpcResponse(body.id, result));
+      expect(await invokeAt(block, method, "[]")).toMatchObject({ state: "ok", result });
       stdout = [];
-      const batch = await invokeAt(block, "batch", JSON.stringify([{ method, params: [] }]));
-      expect(batch).toMatchObject({ state: "ok", result: [{ method, result, state: "ok" }] });
+      expect(await invokeAt(block, "batch", JSON.stringify([{ method, params: [] }]))).toMatchObject({ state: "ok", result: [{ method, result, state: "ok" }] });
       expect(process.exitCode).toBeUndefined();
     });
 
@@ -208,19 +190,12 @@ describe("pinned supplemental research RPC", () => {
         { name: "malformed timestamp", result: { ...header("0x3e8"), timestamp: "invalid" }, reason: "invalid-block-header" },
       ])("withholds the whole result for a $name", async ({ result, reason }) => {
         let headerReads = 0;
-        onRpc(async (body) => {
-          if (Array.isArray(body)) {
-            return new Response(JSON.stringify(body.map((item) => ({
-              jsonrpc: "2.0", id: item.id, result: item.method === method ? result : "0x25",
-            }))));
-          }
-          headerReads++;
-          return rpcResponse(body.id, mode === "standalone" && headerReads === 2 ? result : header("0x3e8"));
-        });
+        onRpc(async (body) => Array.isArray(body)
+          ? jsonRes(body.map((item) => ({ jsonrpc: "2.0", id: item.id, result: item.method === method ? result : "0x25" })))
+          : rpcResponse(body.id, mode === "standalone" && ++headerReads === 2 ? result : header("0x3e8")));
         const record = await invokeAt(HASH, mode === "batch" ? "batch" : method,
-          mode === "batch" ? JSON.stringify([{ method: "eth_getBalance", params: ["0x1111111111111111111111111111111111111111"] },
-            { method, params: [] }]) : "[]");
-        expect(record).toMatchObject({ state: "error", reason, result: null });
+          mode === "batch" ? JSON.stringify([{ method: "eth_getBalance", params: [ADDR] }, { method, params: [] }]) : "[]");
+        expectRpcError(record, reason);
         expect(process.exitCode).toBe(1);
       });
     });
@@ -231,130 +206,95 @@ describe("pinned supplemental research RPC", () => {
     const params = JSON.stringify([transactionHash]);
     const identityField = method === "eth_getTransactionReceipt" ? "transactionHash" : "hash";
 
-    it.each(["1000", HASH])("accepts execution evidence matching the numeric and canonical hash pin %s", async (block) => {
+    it.each([PIN, HASH])("accepts execution evidence matching the numeric and canonical hash pin %s", async (block) => {
       const result = transactionBlock(identityField, transactionHash, "0x3e8", HASH);
       onRpc(async (body) => {
         if (body.method === method) expect(body.params).toEqual([transactionHash]);
         return rpcResponse(body.id, body.method === method ? result : header("0x3e8"));
       });
-      const record = await invokeAt(block, method, params);
-      expect(record).toMatchObject({ state: "ok", reason: null, result, block: { number: "1000", hash: HASH } });
-      expect(requestedMethods()).toEqual([
-        block === HASH ? "eth_getBlockByHash" : "eth_getBlockByNumber", method, "eth_getBlockByNumber",
-      ]);
+      expect(await invokeAt(block, method, params)).toMatchObject({ state: "ok", reason: null, result, block: { number: PIN, hash: HASH } });
+      expect(requestedMethods()).toEqual([block === HASH ? "eth_getBlockByHash" : "eth_getBlockByNumber", method, "eth_getBlockByNumber"]);
     });
 
     it.each([
-      { block: "1000", blockNumber: "0x3e9", blockHash: HASH },
-      { block: "1000", blockNumber: "0x3e8", blockHash: `0x${"c".repeat(64)}` },
+      { block: PIN, blockNumber: "0x3e9", blockHash: HASH },
+      { block: PIN, blockNumber: "0x3e8", blockHash: `0x${"c".repeat(64)}` },
       { block: HASH, blockNumber: "0x3e8", blockHash: `0x${"c".repeat(64)}` },
     ])("withholds execution evidence with a mismatched block: %j", async ({ block, blockNumber, blockHash }) => {
-      onRpc(async (body) => {
-        return rpcResponse(body.id, body.method === method ? { [identityField]: transactionHash, blockNumber, blockHash } : header("0x3e8"));
-      });
-      const record = await invokeAt(block, method, params);
-      expectRpcError(record, "block-pin-mismatch");
+      onRpc(async (body) => rpcResponse(body.id, body.method === method ? { [identityField]: transactionHash, blockNumber, blockHash } : header("0x3e8")));
+      expectRpcError(await invokeAt(block, method, params), "block-pin-mismatch");
       expect(process.exitCode).toBe(1);
     });
 
     it("withholds execution evidence if the canonical header changes after the read", async () => {
       let headerReads = 0;
-      onRpc(async (body) => {
-        if (body.method === method) return rpcResponse(body.id, transactionBlock(identityField, transactionHash, "0x3e8", HASH));
-        headerReads++;
-        return rpcResponse(body.id, { ...header("0x3e8"), hash: headerReads === 1 ? HASH : `0x${"c".repeat(64)}` });
-      });
-      const record = await invokeAt(HASH, method, params);
-      expectRpcError(record, "block-changed");
+      onRpc(async (body) => body.method === method
+        ? rpcResponse(body.id, transactionBlock(identityField, transactionHash, "0x3e8", HASH))
+        : rpcResponse(body.id, { ...header("0x3e8"), hash: ++headerReads === 1 ? HASH : `0x${"c".repeat(64)}` }));
+      expectRpcError(await invokeAt(HASH, method, params), "block-changed");
       expect(process.exitCode).toBe(1);
     });
 
     it("records a null result as empty, never proof of absence", async () => {
-      onRpc(async (body) => {
-        return rpcResponse(body.id, body.method === method ? null : header("0x3e8"));
-      });
-      const record = await invokeAt(PIN, method, params);
-      expect(record).toMatchObject({ state: "empty", reason: "empty-result-not-proof-of-absence", result: null });
+      onRpc(async (body) => rpcResponse(body.id, body.method === method ? null : header("0x3e8")));
+      expect(await invokeAt(PIN, method, params)).toMatchObject({ state: "empty", reason: "empty-result-not-proof-of-absence", result: null });
       expect(fetchMock).toHaveBeenCalledTimes(3);
     });
 
     it.each([
-      { name: "wrong", identity: `0x${"c".repeat(64)}` },
-      { name: "missing", identity: undefined },
-      { name: "null", identity: null },
-      { name: "short", identity: "0x1234" },
-      { name: "nonhex", identity: `0x${"g".repeat(64)}` },
-      { name: "nonstring", identity: 42 },
+      { name: "wrong", identity: `0x${"c".repeat(64)}` }, { name: "missing", identity: undefined },
+      { name: "null", identity: null }, { name: "short", identity: "0x1234" },
+      { name: "nonhex", identity: `0x${"g".repeat(64)}` }, { name: "nonstring", identity: 42 },
     ])("withholds a $name transaction identity even with the correct block and alternate field", async ({ identity }) => {
-      onRpc(async (body) => {
-        return rpcResponse(body.id, body.method === method
-          ? { hash: transactionHash, transactionHash, [identityField]: identity, blockNumber: "0x3e8", blockHash: HASH }
-          : header("0x3e8"));
-      });
-      const record = await invokeAt(PIN, method, params);
-      expectRpcError(record, "transaction-pin-mismatch");
+      onRpc(async (body) => rpcResponse(body.id, body.method === method
+        ? { hash: transactionHash, transactionHash, [identityField]: identity, blockNumber: "0x3e8", blockHash: HASH }
+        : header("0x3e8")));
+      expectRpcError(await invokeAt(PIN, method, params), "transaction-pin-mismatch");
       expect(process.exitCode).toBe(1);
     });
 
     it.each([false, true])("compares transaction identity case-insensitively without rewriting it: uppercase request %s", async (uppercaseRequest) => {
       const requestHash = uppercaseRequest ? transactionHash.toUpperCase() : transactionHash;
       const identity = uppercaseRequest ? transactionHash : transactionHash.toUpperCase();
-      onRpc(async (body) => {
-        return rpcResponse(body.id, body.method === method
-          ? transactionBlock(identityField, identity, "0x3e8", HASH) : header("0x3e8"));
-      });
-      const record = await invokeAt(PIN, method, JSON.stringify([requestHash]));
-      expect(record).toMatchObject({ state: "ok", reason: null, result: { [identityField]: identity } });
+      onRpc(async (body) => rpcResponse(body.id, body.method === method ? transactionBlock(identityField, identity, "0x3e8", HASH) : header("0x3e8")));
+      expect(await invokeAt(PIN, method, JSON.stringify([requestHash]))).toMatchObject({ state: "ok", reason: null, result: { [identityField]: identity } });
       expect(process.exitCode).toBeUndefined();
     });
 
     it.each([[], ["0x1234"], [`0x${"g".repeat(64)}`], [42], [transactionHash, transactionHash]])(
       "rejects malformed transaction hash parameters without requesting execution evidence: %j", async (...hashes) => {
-        const record = await invokeAt(PIN, method, JSON.stringify(hashes));
-        expectRpcError(record, "invalid-arguments");
+        expectRpcError(await invokeAt(PIN, method, JSON.stringify(hashes)), "invalid-arguments");
         expect(process.exitCode).toBe(2);
         expect(requestedMethods()).not.toContain(method);
       },
     );
 
     it("requires --block before fetching", async () => {
-      const record = await invoke([], "ethereum", method, params);
-      expectRpcError(record, "invalid-arguments");
+      expectRpcError(await invoke([], "ethereum", method, params), "invalid-arguments");
       expect(fetchMock).not.toHaveBeenCalled();
     });
 
     it("rejects transaction reads inside a batch", async () => {
-      const record = await invokeAt(PIN, "batch",
-        JSON.stringify([{ method, params: [transactionHash] }]));
-      expectRpcError(record, "invalid-arguments");
+      expectRpcError(await invokeAt(PIN, "batch", JSON.stringify([{ method, params: [transactionHash] }])), "invalid-arguments");
       expect(fetchMock.mock.calls.every(([, init]) => !Array.isArray(JSON.parse(String(init.body))))).toBe(true);
     });
   });
 
   it.each([
-    { chain: "ethereum", span: 10_000, provider: "dwellir" },
-    { chain: "monad", span: 10_000, provider: "dwellir" },
-    { chain: "astar", span: 1_024, provider: "dwellir" },
-    { chain: "base", span: 10_000, provider: "dwellir" },
-    { chain: "arc", span: 10_000, provider: "dwellir" },
-    { chain: "ethereum", span: 500, provider: "public" },
+    { chain: "ethereum", span: 10_000, provider: "dwellir" }, { chain: "monad", span: 10_000, provider: "dwellir" },
+    { chain: "astar", span: 1_024, provider: "dwellir" }, { chain: "base", span: 10_000, provider: "dwellir" },
+    { chain: "arc", span: 10_000, provider: "dwellir" }, { chain: "ethereum", span: 500, provider: "public" },
     { chain: "zksync", span: 500, provider: "dwellir" },
   ])("splits $provider $chain log ranges at its inclusive $span-block span", async ({ chain, span, provider }) => {
-    onRpc(async (body) => {
-      return rpcResponse(body.id, body.method === "eth_getLogs" ? [] : header(body.params[0]));
-    });
+    onRpc(async (body) => rpcResponse(body.id, body.method === "eth_getLogs" ? [] : header(body.params[0])));
     const end = 1_000 + span;
-    const record = await invoke(["--provider", provider, "--block", String(end)], chain, "eth_getLogs",
-      JSON.stringify([{ fromBlock: "1000", toBlock: String(end) }]));
-    const calls = fetchMock.mock.calls.map(([, init]) => JSON.parse(String(init.body))).filter((body) => body.method === "eth_getLogs");
-    expect(calls.map((body) => body.params[0])).toEqual([
+    const record = await invoke(["--provider", provider, "--block", String(end)], chain, "eth_getLogs", JSON.stringify([{ fromBlock: PIN, toBlock: String(end) }]));
+    const calls = fetchMock.mock.calls.map(([, init]) => JSON.parse(String(init.body))).filter((b) => b.method === "eth_getLogs");
+    expect(calls.map((b) => b.params[0])).toEqual([
       { fromBlock: "0x3e8", toBlock: `0x${(end - 1).toString(16)}` },
       { fromBlock: `0x${end.toString(16)}`, toBlock: `0x${end.toString(16)}` },
     ]);
-    expect(record).toMatchObject({
-      state: "empty", reason: "empty-result-not-proof-of-absence", result: [],
-      range: { fromBlock: "1000", toBlock: String(end) },
-    });
+    expect(record).toMatchObject({ state: "empty", reason: "empty-result-not-proof-of-absence", result: [], range: { fromBlock: PIN, toBlock: String(end) } });
     expect(record.chunks).toHaveLength(2);
   });
 
@@ -362,9 +302,7 @@ describe("pinned supplemental research RPC", () => {
     let logCalls = 0;
     onRpc(async (body) => {
       if (body.method !== "eth_getLogs") return rpcResponse(body.id, header(body.params[0]));
-      logCalls++;
-      if (logCalls === 2) return new Response(JSON.stringify({ jsonrpc: "2.0", id: body.id, error: { code: -32005, message: KEY } }));
-      return rpcResponse(body.id, [{ blockNumber: "0x3e8", blockHash: HASH, logIndex: "0x0" }]);
+      return ++logCalls === 2 ? rpcError(body.id, -32005, KEY) : rpcResponse(body.id, [{ blockNumber: "0x3e8", blockHash: HASH, logIndex: "0x0" }]);
     });
     const record = await logsThrough("11000");
     expectRpcError(record, "rpc-error", { error: { rpcCode: -32005 } });
@@ -374,22 +312,9 @@ describe("pinned supplemental research RPC", () => {
   });
 
   it("splits result-capped log chunks at the provider's suggested bound and preserves order", async () => {
-    const ranges: string[][] = [];
-    onRpc(async (body) => {
-      if (body.method !== "eth_getLogs") return rpcResponse(body.id, header(body.params[0]));
-      const { fromBlock, toBlock } = body.params[0];
-      const start = BigInt(fromBlock);
-      const end = BigInt(toBlock);
-      ranges.push([start.toString(), end.toString()]);
-      if (end - start > 1n) {
-        return new Response(JSON.stringify({ jsonrpc: "2.0", id: body.id, error: {
-          code: -32602, message: `query exceeds max results 10000, retry with the range ${start}-${start}`,
-        } }));
-      }
-      return rpcResponse(body.id, [{ blockNumber: fromBlock, blockHash: HASH }]);
-    });
+    const ranges = mockCappedLogs((start) => `query exceeds max results 10000, retry with the range ${start}-${start}`, (fromBlock) => [{ blockNumber: fromBlock, blockHash: HASH }]);
     const record = await logsThrough("1003");
-    expect(ranges).toEqual([["1000", "1003"], ["1000", "1000"], ["1001", "1003"], ["1001", "1001"], ["1002", "1003"]]);
+    expect(ranges).toEqual([[PIN, "1003"], [PIN, PIN], ["1001", "1003"], ["1001", "1001"], ["1002", "1003"]]);
     expect(record).toMatchObject({ state: "ok", reason: null });
     expect(record.result.map((log: { blockNumber: string }) => log.blockNumber)).toEqual(["0x3e8", "0x3e9", "0x3ea"]);
     expect(record.chunks.filter((chunk: { state: string }) => chunk.state === "split")).toHaveLength(2);
@@ -400,22 +325,9 @@ describe("pinned supplemental research RPC", () => {
     { name: "no suggested range", suffix: "" },
     { name: "out-of-range suggestion", suffix: ", retry with the range 1000-9999999" },
   ])("bisects capped log chunks with $name", async ({ suffix }) => {
-    const ranges: string[][] = [];
-    onRpc(async (body) => {
-      if (body.method !== "eth_getLogs") return rpcResponse(body.id, header(body.params[0]));
-      const { fromBlock, toBlock } = body.params[0];
-      const start = BigInt(fromBlock);
-      const end = BigInt(toBlock);
-      ranges.push([start.toString(), end.toString()]);
-      if (end - start > 1n) {
-        return new Response(JSON.stringify({ jsonrpc: "2.0", id: body.id, error: {
-          code: -32602, message: `query exceeds max results 10000${suffix}`,
-        } }));
-      }
-      return rpcResponse(body.id, []);
-    });
+    const ranges = mockCappedLogs(() => `query exceeds max results 10000${suffix}`, () => []);
     const record = await logsThrough("1003");
-    expect(ranges).toEqual([["1000", "1003"], ["1000", "1001"], ["1002", "1003"]]);
+    expect(ranges).toEqual([[PIN, "1003"], [PIN, "1001"], ["1002", "1003"]]);
     expect(record).toMatchObject({ state: "empty", reason: "empty-result-not-proof-of-absence", result: [] });
   });
 
@@ -423,59 +335,46 @@ describe("pinned supplemental research RPC", () => {
     onRpc(async (body) => {
       if (body.method !== "eth_getLogs") return rpcResponse(body.id, header(body.params[0]));
       const { fromBlock, toBlock } = body.params[0];
-      if (fromBlock === "0x3e8" && toBlock === "0x3e8") {
-        return rpcResponse(body.id, [{ blockNumber: fromBlock, blockHash: HASH }]);
-      }
-      return new Response(JSON.stringify({ jsonrpc: "2.0", id: body.id, error: {
-        code: -32602, message: `query exceeds max results 10000 ${KEY}`,
-      } }));
+      return fromBlock === "0x3e8" && toBlock === "0x3e8"
+        ? rpcResponse(body.id, [{ blockNumber: fromBlock, blockHash: HASH }])
+        : rpcError(body.id, -32602, `query exceeds max results 10000 ${KEY}`);
     });
     const record = await logsThrough("1001");
-    expect(record).toMatchObject({
-      state: "error", reason: "result-cap", result: null,
-      error: { rpcCode: -32602, message: "query exceeds max results 10000 [REDACTED]", rpcMessage: "query exceeds max results 10000 [REDACTED]" },
-    });
-    expect(record.chunks.map((chunk: { state: string }) => chunk.state)).toEqual(["split", "ok", "error"]);
+    expectRpcError(record, "result-cap", { error: { rpcCode: -32602, message: "query exceeds max results 10000 [REDACTED]", rpcMessage: "query exceeds max results 10000 [REDACTED]" } });
+    expect(record.chunks.map((c: { state: string }) => c.state)).toEqual(["split", "ok", "error"]);
     expect(stdout.join("")).not.toContain(KEY);
     expect(process.exitCode).toBe(1);
   });
 
   it("withholds results when the pinned block changes during the read", async () => {
     let headers = 0;
-    onRpc(async (body) => {
-      if (body.method === "eth_call") return rpcResponse(body.id, "0x1");
-      headers++;
-      return rpcResponse(body.id, { ...header(body.params[0]), hash: headers === 1 ? HASH : `0x${"b".repeat(64)}` });
-    });
-    const record = await invokeAt(PIN);
-    expectRpcError(record, "block-changed");
+    onRpc(async (body) => body.method === "eth_call" ? rpcResponse(body.id, "0x1")
+      : rpcResponse(body.id, { ...header(body.params[0]), hash: ++headers === 1 ? HASH : `0x${"b".repeat(64)}` }));
+    expectRpcError(await invokeAt(PIN), "block-changed");
   });
 
   it("matches batch responses by ID and records member-level empty states", async () => {
-    onRpc(async (body) => {
-      if (!Array.isArray(body)) return rpcResponse(body.id, header(body.params[0]));
-      return new Response(JSON.stringify(body.map((item, index) => ({ jsonrpc: "2.0", id: item.id, result: index === 0 ? "0x" : "0x1" })).reverse()));
-    });
-    const record = await invokeAt(PIN, "batch", '[{"method":"eth_getCode","params":["0x1111111111111111111111111111111111111111"]},{"method":"eth_getBalance","params":["0x1111111111111111111111111111111111111111"]}]');
+    onRpc(async (body) => !Array.isArray(body) ? rpcResponse(body.id, header(body.params[0]))
+      : jsonRes(body.map((item, i) => ({ jsonrpc: "2.0", id: item.id, result: i === 0 ? "0x" : "0x1" })).reverse()));
+    const record = await invokeAt(PIN, "batch", JSON.stringify([{ method: "eth_getCode", params: [ADDR] }, { method: "eth_getBalance", params: [ADDR] }]));
     expect(record.result.map((item: { result: unknown; state: string }) => [item.result, item.state])).toEqual([["0x", "empty"], ["0x1", "ok"]]);
   });
 
   it("rejects a batch exceeding 100 members", async () => {
-    const params = JSON.stringify(Array.from({ length: 101 }, () => ({ method: "eth_getCode", params: ["0x1111111111111111111111111111111111111111"] })));
-    const record = await invokeAt(PIN, "batch", params);
-    expectRpcError(record, "invalid-arguments");
+    const params = JSON.stringify(Array.from({ length: 101 }, () => ({ method: "eth_getCode", params: [ADDR] })));
+    expectRpcError(await invokeAt(PIN, "batch", params), "invalid-arguments");
   });
 
   it.each(["aptos", "movement"])("pins %s account reads by ledger version and records containing block provenance", async (chain) => {
     fetchMock.mockImplementation(async (url: string | URL) => {
       if (String(url).includes("blocks/by_version/1000")) {
-        return new Response(JSON.stringify({ block_height: "123", block_hash: HASH, block_timestamp: "1700000000000000", first_version: "990", last_version: "1010" }));
+        return jsonRes({ block_height: "123", block_hash: HASH, block_timestamp: "1700000000000000", first_version: "990", last_version: "1010" });
       }
       expect(String(url)).toContain("ledger_version=1000");
-      return new Response(JSON.stringify({ type: "0x1::fungible_asset::Metadata", data: { decimals: 6 } }));
+      return jsonRes({ type: "0x1::fungible_asset::Metadata", data: { decimals: 6 } });
     });
-    const record = await invoke(["--block", "1000"], chain, "GET /accounts/0x1/resource/0x1::fungible_asset::Metadata", "{}");
-    expect(record).toMatchObject({ state: "ok", ledgerVersion: "1000", block: { number: "123", hash: HASH, timestamp: "2023-11-14T22:13:20.000Z" } });
+    const record = await invoke(["--block", PIN], chain, "GET /accounts/0x1/resource/0x1::fungible_asset::Metadata", "{}");
+    expect(record).toMatchObject({ state: "ok", ledgerVersion: PIN, block: { number: "123", hash: HASH, timestamp: "2023-11-14T22:13:20.000Z" } });
     expect(record.requestUrl).toContain("/v1/accounts/");
   });
 
@@ -484,35 +383,31 @@ describe("pinned supplemental research RPC", () => {
       expect(body.params.block_id).toEqual({ block_number: 1000 });
       return rpcResponse(body.id, body.method === "starknet_call" ? ["0x1"] : { block_number: 1000, block_hash: "0x123", timestamp: 1700000000 });
     });
-    const record = await invoke(["--block", "1000"], "starknet", "starknet_call", '{"request":{"contract_address":"0x1","entry_point_selector":"0x2","calldata":[]}}');
-    expect(record).toMatchObject({ state: "ok", block: { number: "1000", hash: "0x123", timestamp: "2023-11-14T22:13:20.000Z" }, result: ["0x1"] });
+    const record = await invoke(["--block", PIN], "starknet", "starknet_call", '{"request":{"contract_address":"0x1","entry_point_selector":"0x2","calldata":[]}}');
+    expect(record).toMatchObject({ state: "ok", block: { number: PIN, hash: "0x123", timestamp: "2023-11-14T22:13:20.000Z" }, result: ["0x1"] });
   });
 
   it("refuses to fabricate TRON historical provenance without sending a read", async () => {
-    const record = await invoke(["--block", "1000"], "tron", "triggerconstantcontract", "{}");
-    expect(record).toMatchObject({ state: "unsupported", reason: "unsupported-pinned-state", result: null, block: null });
+    expect(await invoke(["--block", PIN], "tron", "triggerconstantcontract", "{}")).toMatchObject({ state: "unsupported", reason: "unsupported-pinned-state", result: null, block: null });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("pins transaction-count reads for BSC nonce evidence", async () => {
-    const record = await invoke(["--block", "1000"], "bsc", "eth_getTransactionCount", '["0x1111111111111111111111111111111111111111"]');
-    expect(record).toMatchObject({ state: "ok", params: ["0x1111111111111111111111111111111111111111", "0x3e8"], result: "0x1" });
+    expect(await invoke(["--block", PIN], "bsc", "eth_getTransactionCount", `["${ADDR}"]`)).toMatchObject({ state: "ok", params: [ADDR, "0x3e8"], result: "0x1" });
   });
 
   it("returns unsupported for an unregistered network without sending a read", async () => {
-    const record = await invoke(["--block", "1000"], "not-a-network");
-    expect(record).toMatchObject({ state: "unsupported", reason: "unsupported-chain-provider", result: null });
+    expect(await invoke(["--block", PIN], "not-a-network")).toMatchObject({ state: "unsupported", reason: "unsupported-chain-provider", result: null });
     expect(fetchMock).not.toHaveBeenCalled();
     expect(process.exitCode).toBe(1);
   });
 
   it.each([
-    ["solana", "getAccountInfo", '["11111111111111111111111111111111",{"minContextSlot":1000}]'],
-    ["solana", "getTokenSupply", '["11111111111111111111111111111111"]'],
-    ["solana", "getProgramAccounts", '["11111111111111111111111111111111"]'],
+    ["solana", "getAccountInfo", `["${SOL_KEY}",{"minContextSlot":1000}]`],
+    ["solana", "getTokenSupply", `["${SOL_KEY}"]`],
+    ["solana", "getProgramAccounts", `["${SOL_KEY}"]`],
   ])("refuses fabricated %s state provenance for %s before any fetch", async (chain, method, params) => {
-    const record = await invoke(["--provider", "drpc", "--block", "1000"], chain, method, params);
-    expect(record).toMatchObject({ state: "unsupported", reason: "unsupported-pinned-state", block: null, result: null });
+    expect(await invoke(["--provider", "drpc", "--block", PIN], chain, method, params)).toMatchObject({ state: "unsupported", reason: "unsupported-pinned-state", block: null, result: null });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -520,10 +415,11 @@ describe("pinned supplemental research RPC", () => {
     onRpc(async (body) => {
       expect(body.params[0]).toBe(1000);
       expect(body.params[1].commitment).toBe("finalized");
-      return rpcResponse(body.id, { blockhash: "1".repeat(32), blockTime: 1700000000, transactions: [] });
+      return rpcResponse(body.id, { ...SOL_BLOCK, transactions: [] });
     });
-    const record = await alchemyBlock('[1000,{"transactionDetails":"full","maxSupportedTransactionVersion":0}]');
-    expect(record).toMatchObject({ state: "ok", slot: "1000", block: { number: "1000", hash: "1".repeat(32), timestamp: "2023-11-14T22:13:20.000Z" } });
+    expect(await alchemyBlock('[1000,{"transactionDetails":"full","maxSupportedTransactionVersion":0}]')).toMatchObject({
+      state: "ok", slot: PIN, block: { number: PIN, hash: SOL_BLOCK.blockhash, timestamp: "2023-11-14T22:13:20.000Z" },
+    });
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 
@@ -532,14 +428,11 @@ describe("pinned supplemental research RPC", () => {
     fetchMock.mockImplementation(async (url: string | URL, init: RequestInit) => {
       expect(String(url)).toBe("https://lb.drpc.live/solana");
       expect(init.headers).toMatchObject({ "Drpc-Key": "drpc-secret" });
-      const body = JSON.parse(String(init.body));
-      return new Response(JSON.stringify({ jsonrpc: "2.0", id: body.id,
-        error: { code: 35, message: "chain is not available on free plan drpc-secret" } }), { status: 400 });
+      return rpcError(JSON.parse(String(init.body)).id, 35, "chain is not available on free plan drpc-secret", 400);
     });
-    const record = await invoke(["--provider", "drpc", "--block", "1000"], "solana", "getBlock", "[1000]");
-    expectRpcError(record, "rpc-error", { block: null,
-      endpoint: "https://lb.drpc.live/solana", error: { httpStatus: 400, rpcCode: 35,
-        rpcMessage: "chain is not available on free plan [REDACTED]" } });
+    expectRpcError(await invoke(["--provider", "drpc", "--block", PIN], "solana", "getBlock", "[1000]"), "rpc-error", {
+      block: null, endpoint: "https://lb.drpc.live/solana", error: { httpStatus: 400, rpcCode: 35, rpcMessage: "chain is not available on free plan [REDACTED]" },
+    });
     expect(process.exitCode).toBe(1);
     expect(stdout.join("")).not.toContain("drpc-secret");
   });
@@ -548,24 +441,17 @@ describe("pinned supplemental research RPC", () => {
     { jsonrpc: "2.0", id: 1, result: "0x1" },
     { jsonrpc: "2.0", id: 99, error: { code: 35, message: "wrong response" } },
   ])("never accepts a non-error or mismatched envelope on HTTP 400: %j", async (payload) => {
-    fetchMock.mockResolvedValue(new Response(JSON.stringify(payload), { status: 400 }));
-    const record = await invokeAt(PIN);
-    expectRpcError(record, "http-error", { block: null,
-      error: { httpStatus: 400 } });
+    fetchMock.mockResolvedValue(jsonRes(payload, 400));
+    expectRpcError(await invokeAt(PIN), "http-error", { block: null, error: { httpStatus: 400 } });
   });
 
   it("withholds a Solana transaction from another slot", async () => {
-    onRpc(async (body) => {
-      return rpcResponse(body.id, body.method === "getTransaction" ? { slot: 999 } : { blockhash: "1".repeat(32), blockTime: 1700000000 });
-    });
-    const record = await invoke(["--provider", "alchemy", "--block", "1000"], "solana", "getTransaction", '["signature"]');
-    expectRpcError(record, "block-pin-mismatch");
+    onRpc(async (body) => rpcResponse(body.id, body.method === "getTransaction" ? { slot: 999 } : SOL_BLOCK));
+    expectRpcError(await invoke(["--provider", "alchemy", "--block", PIN], "solana", "getTransaction", '["signature"]'), "block-pin-mismatch");
   });
 
   it("retains Solana produced-slot range chunks, not an invented account census", async () => {
-    onRpc(async (body) => {
-      return rpcResponse(body.id, body.method === "getBlocks" ? [body.params[0], body.params[1]] : { blockhash: "1".repeat(32), blockTime: 1700000000 });
-    });
+    onRpc(async (body) => rpcResponse(body.id, body.method === "getBlocks" ? [body.params[0], body.params[1]] : SOL_BLOCK));
     const record = await invoke(["--provider", "alchemy", "--block", "1001"], "solana", "getBlocks", "[500,1001]");
     expect(record).toMatchObject({ state: "ok", range: { fromSlot: "500", toSlot: "1001" }, result: [500, 999, 1000, 1001] });
     expect(record.chunks).toHaveLength(2);
@@ -578,40 +464,29 @@ describe("pinned supplemental research RPC", () => {
     ["sui_tryGetPastObject", '["0x1","1000"]'],
   ])("reports retired Dwellir Sui %s unsupported before any fetch", async (method, params) => {
     vi.stubEnv("DWELLIR_API_KEY", "");
-    const record = await invoke(["--block", "1000"], "sui", method, params);
-    expect(record).toMatchObject({ state: "unsupported", reason: "unsupported-chain-provider", endpoint: null, block: null, result: null });
+    expect(await invoke(["--block", PIN], "sui", method, params)).toMatchObject({ state: "unsupported", reason: "unsupported-chain-provider", endpoint: null, block: null, result: null });
     expect(fetchMock).not.toHaveBeenCalled();
     expect(process.exitCode).toBe(1);
   });
 
   it.each(["public", "drpc"])("keeps missing Filecoin MsgMeta on %s unavailable without archive fallback", async (provider) => {
-    onRpc(async (body) => {
-      return new Response(JSON.stringify({ jsonrpc: "2.0", id: body.id,
-        error: { code: 1, message: "failed to create Ethereum block from Filecoin tipset: failed to load msgmeta: ipld: could not find" } }));
+    onRpc(async (body) => rpcError(body.id, 1, "failed to create Ethereum block from Filecoin tipset: failed to load msgmeta: ipld: could not find"));
+    expectRpcError(await invoke(["--provider", provider, "--block", "6429411"], "filecoin", "eth_getBlockByNumber", '["0x621ae3",false]'), "rpc-error", {
+      block: null, error: { rpcCode: 1, rpcMessage: expect.stringContaining("failed to load msgmeta") },
     });
-    const record = await invoke(["--provider", provider, "--block", "6429411"], "filecoin",
-      "eth_getBlockByNumber", '["0x621ae3",false]');
-    expect(record).toMatchObject({ state: "error", reason: "rpc-error", block: null, result: null,
-      error: { rpcCode: 1, rpcMessage: expect.stringContaining("failed to load msgmeta") } });
     expect(process.exitCode).toBe(1);
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it.each([
-    ["corn", "https://maizenet-rpc.usecorn.com"],
-    ["abstract", "https://api.mainnet.abs.xyz"],
-    ["aurora", "https://mainnet.aurora.dev"],
-    ["citrea", "https://rpc.mainnet.citrea.xyz"],
-    ["soneium", "https://rpc.soneium.org"],
-    ["mezo", "https://mezo-mainnet.boar.network"],
-    ["redbelly", "https://governors.mainnet.redbelly.network"],
-    ["flare", "https://flare-api.flare.network/ext/C/rpc"],
-    ["exsat", "https://evm.exsat.network"],
-    ["lisk", "https://rpc.api.lisk.com"],
+    ["corn", "https://maizenet-rpc.usecorn.com"], ["abstract", "https://api.mainnet.abs.xyz"],
+    ["aurora", "https://mainnet.aurora.dev"], ["citrea", "https://rpc.mainnet.citrea.xyz"],
+    ["soneium", "https://rpc.soneium.org"], ["mezo", "https://mezo-mainnet.boar.network"],
+    ["redbelly", "https://governors.mainnet.redbelly.network"], ["flare", "https://flare-api.flare.network/ext/C/rpc"],
+    ["exsat", "https://evm.exsat.network"], ["lisk", "https://rpc.api.lisk.com"],
     ["assetchain", "https://mainnet-rpc.assetchain.org"],
   ])("registers %s research reads without leaking a keyed provider credential", async (chain, endpoint) => {
-    const record = await invoke(["--provider", "public", "--block", "1711897"], chain);
-    expect(record).toMatchObject({ state: "ok", endpoint, block: { number: "1711897" } });
+    expect(await invoke(["--provider", "public", "--block", "1711897"], chain)).toMatchObject({ state: "ok", endpoint, block: { number: "1711897" } });
     for (const [url, init] of fetchMock.mock.calls) {
       expect(String(url)).toBe(endpoint);
       expect(init.headers).not.toHaveProperty("Authorization");
@@ -622,15 +497,12 @@ describe("pinned supplemental research RPC", () => {
 
   it("leaves failed Corn transport unavailable rather than zero or unsupported", async () => {
     fetchMock.mockRejectedValue(new TypeError("DNS unavailable"));
-    const record = await cornBlock();
-    expectRpcError(record, "transport-error", { block: null,
-      endpoint: "https://maizenet-rpc.usecorn.com" });
+    expectRpcError(await invoke(["--provider", "public", "--block", "1711897"], "corn"), "transport-error", { block: null, endpoint: "https://maizenet-rpc.usecorn.com" });
   });
 
   it("uses Alchemy bearer authentication and never records its key", async () => {
     vi.stubEnv("ALCHEMY_API_KEY", "alchemy-secret");
-    const record = await invoke(["--provider", "alchemy", "--block", "1000"], "bsc");
-    expect(record).toMatchObject({ provider: "alchemy", endpoint: "https://bnb-mainnet.g.alchemy.com/v2/", state: "ok" });
+    expect(await invoke(["--provider", "alchemy", "--block", PIN], "bsc")).toMatchObject({ provider: "alchemy", endpoint: "https://bnb-mainnet.g.alchemy.com/v2/", state: "ok" });
     for (const [url, init] of fetchMock.mock.calls) {
       expect(String(url)).not.toContain("alchemy-secret");
       expect(init.headers).toMatchObject({ Authorization: "Bearer alchemy-secret" });
@@ -641,11 +513,8 @@ describe("pinned supplemental research RPC", () => {
 
   it("uses dRPC header authentication on a keyless network URL and redacts provider echoes", async () => {
     vi.stubEnv("DRPC_API_KEY", "drpc-secret");
-    onRpc(async (body) => {
-      return rpcResponse(body.id, body.method === "eth_call" ? { echo: "drpc-secret" } : header(body.params[0]));
-    });
-    const record = await invoke(["--provider", "drpc", "--block", "1000"], "bsc");
-    expect(record).toMatchObject({ provider: "drpc", endpoint: "https://lb.drpc.org/ogrpc?network=bsc", state: "ok", result: { echo: "[REDACTED]" } });
+    onRpc(async (body) => rpcResponse(body.id, body.method === "eth_call" ? { echo: "drpc-secret" } : header(body.params[0])));
+    expect(await invoke(["--provider", "drpc", "--block", PIN], "bsc")).toMatchObject({ provider: "drpc", endpoint: "https://lb.drpc.org/ogrpc?network=bsc", state: "ok", result: { echo: "[REDACTED]" } });
     for (const [url, init] of fetchMock.mock.calls) {
       expect(String(url)).not.toContain("drpc-secret");
       expect(init.headers).toMatchObject({ "Drpc-Key": "drpc-secret" });
@@ -656,72 +525,53 @@ describe("pinned supplemental research RPC", () => {
 
   it("pins Hedera mirror contract reads and preserves the consensus timestamp", async () => {
     fetchMock.mockImplementation(async (url: string | URL, init: RequestInit) => {
-      if (String(url).includes("/blocks/1000")) {
-        return new Response(JSON.stringify({ number: 1000, hash: HASH, timestamp: { to: "1700000000.123456789" } }));
-      }
+      if (String(url).includes("/blocks/1000")) return jsonRes(hederaBlock());
       expect(String(url)).toMatch(/\/contracts\/call$/);
       expect(JSON.parse(String(init.body))).toMatchObject({ block: "0x3e8", estimate: false });
-      return new Response(JSON.stringify({ result: "0x1" }));
+      return jsonRes({ result: "0x1" });
     });
-    const record = await invoke(["--provider", "public", "--block", "1000"], "hedera");
-    expect(record).toMatchObject({ state: "ok", consensusTimestamp: "1700000000.123456789", result: "0x1", block: { number: "1000", hash: HASH } });
+    expect(await hedera()).toMatchObject({ state: "ok", consensusTimestamp: "1700000000.123456789", result: "0x1", block: { number: PIN, hash: HASH } });
   });
 
-  it.each([64, 96])("accepts exactly %i hexadecimal digits in a Hedera pinned hash", async length => {
+  it.each([64, 96])("accepts exactly %i hexadecimal digits in a Hedera pinned hash", async (length) => {
     const hash = `0x${"A".repeat(length)}`;
-    fetchMock.mockImplementation(async (url: string | URL) => new Response(JSON.stringify(
-      String(url).includes("/blocks/")
-        ? { number: 1000, hash, timestamp: { to: "1700000000.123456789" } }
-        : { result: "0x1" },
-    )));
-    const record = await invoke(["--provider", "public", "--block", "1000"], "hedera");
-    expect(record).toMatchObject({ state: "ok", result: "0x1", block: { hash: hash.toLowerCase() } });
+    fetchMock.mockImplementation(async (url: string | URL) => jsonRes(String(url).includes("/blocks/") ? hederaBlock(hash) : { result: "0x1" }));
+    expect(await hedera()).toMatchObject({ state: "ok", result: "0x1", block: { hash: hash.toLowerCase() } });
   });
 
-  it.each([63, 65, 95, 97, 128])("keeps a %i-digit Hedera hash unavailable", async length => {
-    fetchMock.mockResolvedValue(new Response(JSON.stringify({
-      number: 1000, hash: `0x${"a".repeat(length)}`, timestamp: { to: "1700000000.123456789" },
-    })));
-    const record = await invoke(["--provider", "public", "--block", "1000"], "hedera");
-    expectRpcError(record, "missing-block-header", { block: null });
+  it.each([63, 65, 95, 97, 128])("keeps a %i-digit Hedera hash unavailable", async (length) => {
+    fetchMock.mockResolvedValue(jsonRes(hederaBlock(`0x${"a".repeat(length)}`)));
+    expectRpcError(await hedera(), "missing-block-header", { block: null });
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it("keeps non-hexadecimal Hedera hashes unavailable", async () => {
-    fetchMock.mockResolvedValue(new Response(JSON.stringify({
-      number: 1000, hash: `0x${"a".repeat(63)}g`, timestamp: { to: "1700000000.123456789" },
-    })));
-    const record = await invoke(["--provider", "public", "--block", "1000"], "hedera");
-    expectRpcError(record, "missing-block-header", { block: null });
+    fetchMock.mockResolvedValue(jsonRes(hederaBlock(`0x${"a".repeat(63)}g`)));
+    expectRpcError(await hedera(), "missing-block-header", { block: null });
   });
 
   it("does not turn a pruned Hedera call into an empty or positive result", async () => {
-    fetchMock.mockImplementation(async (url: string | URL) => String(url).includes("/blocks/")
-      ? new Response(JSON.stringify({ number: 1000, hash: HASH, timestamp: { to: "1700000000.123456789" } }))
-      : new Response(JSON.stringify({ _status: { messages: [{ message: "historical state unavailable" }] } })));
-    const record = await invoke(["--provider", "public", "--block", "1000"], "hedera");
-    expectRpcError(record, "native-api-error");
+    fetchMock.mockImplementation(async (url: string | URL) => jsonRes(String(url).includes("/blocks/") ? hederaBlock() : { _status: { messages: [{ message: "historical state unavailable" }] } }));
+    expectRpcError(await hedera(), "native-api-error");
   });
 
   it("scopes public Sui object state through Checkpoint.query, never current root state", async () => {
     onRpc(async (body) => {
       expect(body.variables.cp).toBe(1000);
-      const checkpoint = { sequenceNumber: "1000", digest: "1".repeat(32), timestamp: "2023-11-14T22:13:20Z" };
+      const checkpoint = { sequenceNumber: PIN, digest: "1".repeat(32), timestamp: "2023-11-14T22:13:20Z" };
       if (body.variables.address) {
         expect(body.query).toContain("query { object(address: $address)");
-        return new Response(JSON.stringify({ data: { checkpoint: { ...checkpoint, query: { object: { address: "0x1", version: "99", digest: "2".repeat(32) } } } } }));
+        return jsonRes({ data: { checkpoint: { ...checkpoint, query: { object: { address: "0x1", version: "99", digest: "2".repeat(32) } } } } });
       }
-      return new Response(JSON.stringify({ data: { checkpoint } }));
+      return jsonRes({ data: { checkpoint } });
     });
-    const record = await invoke(["--provider", "public", "--block", "1000"], "sui", "sui_getObject", '["0x1"]');
-    expect(record).toMatchObject({ state: "ok", checkpoint: "1000", result: { address: "0x1", version: "99" } });
+    expect(await invoke(["--provider", "public", "--block", PIN], "sui", "sui_getObject", '["0x1"]')).toMatchObject({ state: "ok", checkpoint: PIN, result: { address: "0x1", version: "99" } });
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 
   it("withholds partial GraphQL data when the historical checkpoint is outside retention", async () => {
-    fetchMock.mockResolvedValue(new Response(JSON.stringify({ data: { checkpoint: null }, errors: [{ message: "outside retention" }] })));
-    const record = await invoke(["--provider", "public", "--block", "1000"], "sui", "suix_getBalance", '["0x1","0x2::sui::SUI"]');
-    expectRpcError(record, "graphql-error");
+    fetchMock.mockResolvedValue(jsonRes({ data: { checkpoint: null }, errors: [{ message: "outside retention" }] }));
+    expectRpcError(await invoke(["--provider", "public", "--block", PIN], "sui", "suix_getBalance", '["0x1","0x2::sui::SUI"]'), "graphql-error");
   });
 
   it.each([1000, 1001])("requires Alchemy account-archive context to equal the requested slot (returned %s)", async (contextSlot) => {
@@ -730,9 +580,9 @@ describe("pinned supplemental research RPC", () => {
         expect(body.params[1]).toMatchObject({ slot: 1000, commitment: "finalized" });
         return rpcResponse(body.id, { context: { slot: contextSlot }, value: { owner: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA", data: ["AA==", "base64"] } });
       }
-      return rpcResponse(body.id, { blockhash: "1".repeat(32), blockTime: 1700000000 });
+      return rpcResponse(body.id, SOL_BLOCK);
     });
-    const record = await invoke(["--provider", "alchemy", "--block", "1000"], "solana", "getAccountInfo", '["11111111111111111111111111111111",{"encoding":"base64"}]');
+    const record = await invoke(["--provider", "alchemy", "--block", PIN], "solana", "getAccountInfo", `["${SOL_KEY}",{"encoding":"base64"}]`);
     expect(record.state).toBe(contextSlot === 1000 ? "ok" : "error");
     expect(record.endpoint).toBe("https://solana-mainnet.g.alchemy.com/v2/");
     for (const [url, init] of fetchMock.mock.calls) {
@@ -743,17 +593,14 @@ describe("pinned supplemental research RPC", () => {
   });
 
   it("rejects minContextSlot instead of treating it as an Alchemy archive pin", async () => {
-    onRpc(async (body) => {
-      return rpcResponse(body.id, { blockhash: "1".repeat(32), blockTime: 1700000000 });
-    });
-    const record = await invoke(["--provider", "alchemy", "--block", "1000"], "solana", "getAccountInfo", '["11111111111111111111111111111111",{"minContextSlot":1000}]');
-    expectRpcError(record, "invalid-arguments");
+    onRpc(async (body) => rpcResponse(body.id, SOL_BLOCK));
+    expectRpcError(await invoke(["--provider", "alchemy", "--block", PIN], "solana", "getAccountInfo", `["${SOL_KEY}",{"minContextSlot":1000}]`), "invalid-arguments");
     expect(requestedMethods()).not.toContain("getAccountInfo");
   });
 
   it("explicitly reports unsupported for the retained Hedera bytecode read before fetching", async () => {
-    const record = await invoke(["--provider", "public", "--block", "100919357"], "hedera", "eth_getCode", '["0xf07781182b47e728b040f9e35321260e359ff9f7"]');
-    expect(record).toMatchObject({ state: "unsupported", reason: "unsupported-pinned-state", result: null, block: null });
+    expect(await hedera(["--provider", "public", "--block", "100919357"], "eth_getCode", '["0xf07781182b47e728b040f9e35321260e359ff9f7"]'))
+      .toMatchObject({ state: "unsupported", reason: "unsupported-pinned-state", result: null, block: null });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });

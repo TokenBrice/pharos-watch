@@ -1,7 +1,8 @@
-import { execFileSync } from "node:child_process";
+import { execFile } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { promisify } from "node:util";
 import { describe, expect, it } from "vitest";
 import { PR_PREPARE_BUDGET_SECONDS, PR_LANES } from "../../lib/pr-lanes.mts";
 import {
@@ -345,14 +346,15 @@ describe("weekly CI report", () => {
     }
   });
 
-  it("measures the reporting checkout and publishes through parser failures", () => {
+  it("measures the reporting checkout and publishes through parser failures", async () => {
+    const execFileAsync = promisify(execFile);
     const root = mkdtempSync(join(tmpdir(), "pharos-ci-weekly-"));
     const input = join(root, "empty.json");
     const args = ["--experimental-strip-types", "scripts/maintenance/report-ci-weekly.ts",
       "--runs", input, "--jobs", input, "--since", "2026-10-26T00:00:00Z"];
-    const run = (extra: Record<string, string> = {}) => execFileSync(process.execPath, args, {
+    const run = async (extra: Record<string, string> = {}) => (await execFileAsync(process.execPath, args, {
       encoding: "utf8", env: { ...process.env, ROUTE_PARSER_INSTALL_OUTCOME: "", ...extra },
-    });
+    })).stdout;
     try {
       writeFileSync(input, "[]");
       const without = (name: string) => `--import=data:text/javascript,${encodeURIComponent(`import { registerHooks } from 'node:module';
@@ -361,21 +363,25 @@ describe("weekly CI report", () => {
           return next(specifier, context);
         } });`)}`;
       const withoutYaml = { NODE_OPTIONS: without("yaml") };
-      expect(run(withoutYaml)).toMatch(/\d+ of [1-9]\d* tracked single-file route signatures[\s\S]+\| worker-api \| 76000 \| \d+ \| [1-9]\d* \|/);
-      expect(run({ ...withoutYaml, ROUTE_PARSER_INSTALL_OUTCOME: "failure" })).toContain("`route-context:unavailable:parser-install-failed`");
-      expect(run({ NODE_OPTIONS: without("remark-gfm") }))
-        .toContain("`route-context:unavailable:measurement-failed`");
       const stalledMeasurement = `import childProcess from 'node:child_process';
         import { syncBuiltinESMExports } from 'node:module';
         if (process.argv.includes('--measure-route-budgets')) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10_000);
         const { spawnSync } = childProcess;
         childProcess.spawnSync = (command, args, options) => {
           if (options.timeout !== 60_000 || options.killSignal !== 'SIGKILL') throw new Error('Missing measurement deadline');
-          return spawnSync(command, args, { ...options, timeout: 500 });
+          return spawnSync(command, args, { ...options, timeout: 50 });
         };
         syncBuiltinESMExports();`;
-      expect(run({ NODE_OPTIONS: `--import=data:text/javascript,${encodeURIComponent(stalledMeasurement)}` }))
-        .toContain("`route-context:unavailable:measurement-timeout`");
+      const [measured, installFailed, missingGfm, timedOut] = await Promise.all([
+        run(withoutYaml),
+        run({ ...withoutYaml, ROUTE_PARSER_INSTALL_OUTCOME: "failure" }),
+        run({ NODE_OPTIONS: without("remark-gfm") }),
+        run({ NODE_OPTIONS: `--import=data:text/javascript,${encodeURIComponent(stalledMeasurement)}` }),
+      ]);
+      expect(measured).toMatch(/\d+ of [1-9]\d* tracked single-file route signatures[\s\S]+\| worker-api \| 76000 \| \d+ \| [1-9]\d* \|/);
+      expect(installFailed).toContain("`route-context:unavailable:parser-install-failed`");
+      expect(missingGfm).toContain("`route-context:unavailable:measurement-failed`");
+      expect(timedOut).toContain("`route-context:unavailable:measurement-timeout`");
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

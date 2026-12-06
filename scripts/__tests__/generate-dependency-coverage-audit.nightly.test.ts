@@ -4,223 +4,106 @@ import { describe, expect, it } from "vitest";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReserveAdapterKey, LiveReservesConfig } from "@shared/types/live-reserves";
 import type { SafetyScoreV9CurrentCard } from "@shared/types/safety-score-v9-public";
-import { SAFETY_SCORE_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
+import { SAFETY_SCORE_METHODOLOGY_VERSION as METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
 import {
-  makeReportCardsV9Card,
-  makeReportCardsV9PartialCard,
-  makeReportCardsV9Pillars,
-  makeReportCardsV9ArchivedResponse,
-  makeReportCardsV9Response,
+  makeReportCardsV9Card as mkCard, makeReportCardsV9PartialCard as mkPartial, makeReportCardsV9Pillars as mkPillars,
+  makeReportCardsV9ArchivedResponse as mkArchived, makeReportCardsV9Response as mkResp,
   type ReportCardsV9ResponseFixturePreset,
 } from "@shared/test-utils/report-cards-v9";
 import { makeCoverageCoin as coin } from "./helpers/coverage-coin";
 import { dependencyReview, reserveReview, targetDisposition } from "./generate-dependency-coverage-audit.test-support";
-import {
-  buildDependencyCoverageAudit,
-  evaluateDependencyCoverageStructure,
-} from "../lib/dependency-coverage-audit";
+import { buildDependencyCoverageAudit as runAudit, evaluateDependencyCoverageStructure as evalStruct } from "../lib/dependency-coverage-audit";
 import { runCli } from "../maintenance/generate-dependency-coverage-audit";
-import {
-  reconcileDependencyGraph, renderDependencyGraphReconciliationMarkdown,
-} from "../maintenance/reconcile-dependency-graph";
+import { reconcileDependencyGraph, renderDependencyGraphReconciliationMarkdown } from "../maintenance/reconcile-dependency-graph";
 
-function liveConfig(adapter: LiveReserveAdapterKey): LiveReservesConfig {
-  return {
-    adapter,
-    version: 1,
-    semantics: "collateral-mix",
-    inputs: { primary: { kind: "http-json", url: `https://example.test/${adapter}.json` } },
-  };
-}
-
-const REPORT_CARD_PRESET = {
+const liveConfig = (adapter: LiveReserveAdapterKey): LiveReservesConfig => ({
+  adapter, version: 1, semantics: "collateral-mix",
+  inputs: { primary: { kind: "http-json", url: `https://example.test/${adapter}.json` } },
+});
+const PRESET = {
   safetyScoreIdentity: {
-    model: "v9",
-    schemaVersion: 1,
-    methodologyVersion: SAFETY_SCORE_METHODOLOGY_VERSION,
-    policyId: "safety-score-v9",
-    policyDigest: "a".repeat(64),
-    evaluationBuildDigest: "b".repeat(64),
-    baseInputGenerationId: `report-cards-input:v1:${"c".repeat(64)}`,
-    publicationGenerationId: "v9-publication-audit-test",
+    model: "v9", schemaVersion: 1, methodologyVersion: METHODOLOGY_VERSION, policyId: "safety-score-v9",
+    policyDigest: "a".repeat(64), evaluationBuildDigest: "b".repeat(64),
+    baseInputGenerationId: `report-cards-input:v1:${"c".repeat(64)}`, publicationGenerationId: "v9-publication-audit-test",
   },
-  defaultUpdatedAt: 1_752_534_060,
-  asOfSec: 1_752_534_000,
-  source: {
-    candidateId: "safety-score-v9:v1:audit-test",
-    factSetDigest: "c".repeat(64),
-    resultDigest: "d".repeat(64),
-    sourceGenerations: { reportCards: "source-1" },
-  },
+  defaultUpdatedAt: 1_752_534_060, asOfSec: 1_752_534_000,
+  source: { candidateId: "safety-score-v9:v1:audit-test", factSetDigest: "c".repeat(64), resultDigest: "d".repeat(64), sourceGenerations: { reportCards: "source-1" } },
 } satisfies ReportCardsV9ResponseFixturePreset;
 
-interface ReportCardInput {
-  id: string;
-  score?: number | null;
-  overallScore?: number | null;
-  backingFromLiveReserves?: boolean;
-  dependencyCoverage?: SafetyScoreV9CurrentCard["dependencyCoverage"];
-}
-
-interface ReportCardEdgeInput {
-  from: string;
-  to: string;
-  kind?: "serial" | "basket";
+interface CardIn { id: string; score?: number | null; overallScore?: number | null; backingFromLiveReserves?: boolean; dependencyCoverage?: SafetyScoreV9CurrentCard["dependencyCoverage"]; }
+interface EdgeIn {
+  from: string; to: string; kind?: "serial" | "basket";
   materiality?: "serial" | "serial-blocked" | "basket-weighted" | "basket-bounded-unknown";
-  weight: number | null;
-  type?: "collateral" | "mechanism";
+  weight: number | null; type?: "collateral" | "mechanism";
   provenance?: SafetyScoreV9CurrentCard["dependencies"]["serial"][number]["provenance"];
 }
+const sc = (id: string, score: number | null): CardIn => ({ id, score });
+const prov = (source: "variant" | "manual" | "live-reserve") => ({ source, evidenceAsOf: null, intermediary: null });
+const adapterRev = (adapter: string, extra: Record<string, unknown> = {}) => ({
+  adapter, reviewer: "reviewer", reviewedAt: "2026-07-12",
+  sourceFiles: [`worker/src/cron/reserve-adapters/${adapter}.ts`], rationale: "Fixture adapter mapping review.", ...extra,
+});
 
-const scoredCard = (id: string, score: number | null): ReportCardInput => ({ id, score });
-
-function reportCardFixture(
-  inputCards: ReportCardInput[],
-  edges: ReportCardEdgeInput[] = [],
-  options: { methodologyVersion?: string; version?: "report9" } = {},
-) {
-  function parentEvidence(edge: ReportCardEdgeInput, localCauseGaps: string[]) {
+function reportCardFixture(inputCards: CardIn[], edges: EdgeIn[] = [], opts: { methodologyVersion?: string; version?: "report9" } = {}) {
+  const scoreById = new Map(inputCards.map((c) => [c.id, c.score ?? c.overallScore ?? null]));
+  const parentEv = (edge: EdgeIn, gaps: string[]) => {
     const score = scoreById.get(edge.from) ?? null;
     return {
-      upstreamAssetId: edge.from,
-      score,
-      ratingStatus: score == null ? "not-rated" as const : "rated" as const,
-      partialEvidence: null,
-      causeGapRefs: score == null ? [localCauseGaps.indexOf(`parent:${edge.from}:unknown`)] : [],
-      limitedEvidenceCauses: score == null ? ["U" as const] : [],
-      ...(edge.provenance ? { provenance: edge.provenance } : {}),
+      upstreamAssetId: edge.from, score, ratingStatus: score == null ? "not-rated" as const : "rated" as const,
+      partialEvidence: null, causeGapRefs: score == null ? [gaps.indexOf(`parent:${edge.from}:unknown`)] : [],
+      limitedEvidenceCauses: score == null ? ["U" as const] : [], ...(edge.provenance ? { provenance: edge.provenance } : {}),
     };
-  }
-  const scoreById = new Map(inputCards.map((card) => [card.id, card.score ?? card.overallScore ?? null]));
-  const cards = inputCards
-    .map((inputCard): SafetyScoreV9CurrentCard => {
-      const score = scoreById.get(inputCard.id) ?? null;
-      const localCauseGaps = [...new Set(edges
-        .filter((edge) => edge.to === inputCard.id && scoreById.get(edge.from) == null)
-        .map((edge) => `parent:${edge.from}:unknown`))].sort();
-      const serial = edges
-        .filter((edge) => edge.to === inputCard.id && (edge.kind === "serial" || edge.type === "mechanism"))
-        .map((edge) => ({
-          ...parentEvidence(edge, localCauseGaps),
-          blocked: edge.materiality === "serial-blocked",
-        }))
-        .sort((left, right) => left.upstreamAssetId.localeCompare(right.upstreamAssetId));
-      const basket = edges
-        .filter((edge) => edge.to === inputCard.id && edge.kind !== "serial" && edge.type !== "mechanism")
-        .map((edge) => ({
-          ...parentEvidence(edge, localCauseGaps),
-          weight: edge.weight ?? 0,
-          boundedUnknown: edge.materiality === "basket-bounded-unknown",
-        }))
-        .sort((left, right) => left.upstreamAssetId.localeCompare(right.upstreamAssetId));
-      const unrated = score === null;
-      return makeReportCardsV9Card({
-        id: inputCard.id,
-        localCauseGaps,
-        score,
-        backingFromLiveReserves: inputCard.backingFromLiveReserves,
-        dependencyCoverage: inputCard.dependencyCoverage,
-        ...(unrated ? {
-          grade: "NR",
-          ratingStatus: "not-rated",
-          qualityScore: null,
-          pegMultiplier: null,
-          pegAdjustedScore: null,
-          pillars: makeReportCardsV9Pillars({ backing: null, exit: null, control: null }),
-          weakestPillar: null,
-          nrReasons: [{
-            code: "missing-pillar",
-            message: "Required pillar evidence is missing.",
-            field: "backing",
-            origin: "asset",
-          }],
-          breakdowns: null,
-        } : {}),
-        dependencies: { serial, basket, cycleBlocked: false, reasonCodes: [] },
-      });
-    })
-    .sort((left, right) => left.id.localeCompare(right.id));
-  const preset = {
-    ...REPORT_CARD_PRESET,
-    safetyScoreIdentity: {
-      ...REPORT_CARD_PRESET.safetyScoreIdentity,
-      methodologyVersion: options.methodologyVersion ?? SAFETY_SCORE_METHODOLOGY_VERSION,
-    },
   };
-  const makeResponse = options.version === "report9" ? makeReportCardsV9Response : makeReportCardsV9ArchivedResponse;
-  return makeResponse(preset, () => makeReportCardsV9Card(), { cards });
+  const cards = inputCards.map((c): SafetyScoreV9CurrentCard => {
+    const score = scoreById.get(c.id) ?? null;
+    const gaps = [...new Set(edges.filter((e) => e.to === c.id && scoreById.get(e.from) == null).map((e) => `parent:${e.from}:unknown`))].sort();
+    const serial = edges.filter((e) => e.to === c.id && (e.kind === "serial" || e.type === "mechanism"))
+      .map((e) => ({ ...parentEv(e, gaps), blocked: e.materiality === "serial-blocked" })).sort((a, b) => a.upstreamAssetId.localeCompare(b.upstreamAssetId));
+    const basket = edges.filter((e) => e.to === c.id && e.kind !== "serial" && e.type !== "mechanism")
+      .map((e) => ({ ...parentEv(e, gaps), weight: e.weight ?? 0, boundedUnknown: e.materiality === "basket-bounded-unknown" })).sort((a, b) => a.upstreamAssetId.localeCompare(b.upstreamAssetId));
+    return mkCard({
+      id: c.id, localCauseGaps: gaps, score, backingFromLiveReserves: c.backingFromLiveReserves, dependencyCoverage: c.dependencyCoverage,
+      ...(score === null ? {
+        grade: "NR", ratingStatus: "not-rated", qualityScore: null, pegMultiplier: null, pegAdjustedScore: null,
+        pillars: mkPillars({ backing: null, exit: null, control: null }), weakestPillar: null,
+        nrReasons: [{ code: "missing-pillar", message: "Required pillar evidence is missing.", field: "backing", origin: "asset" }], breakdowns: null,
+      } : {}),
+      dependencies: { serial, basket, cycleBlocked: false, reasonCodes: [] },
+    });
+  }).sort((a, b) => a.id.localeCompare(b.id));
+  const preset = { ...PRESET, safetyScoreIdentity: { ...PRESET.safetyScoreIdentity, methodologyVersion: opts.methodologyVersion ?? METHODOLOGY_VERSION } };
+  return (opts.version === "report9" ? mkResp : mkArchived)(preset, () => mkCard(), { cards });
 }
 
-const upstreamMechanism = () => ({
-  name: "Mechanism claim", pct: 100, risk: "low", coinId: "upstream", depType: "mechanism",
-} as const);
+const upstreamMechanism = () => ({ name: "Mechanism claim", pct: 100, risk: "low", coinId: "upstream", depType: "mechanism" } as const);
 const usdcCollateral = () => ({ name: "USDC", pct: 100, risk: "low", coinId: "usdc-circle", depType: "collateral" } as const);
-const parentEdge = (from: string, weight: number, type: ReportCardEdgeInput["type"]): ReportCardEdgeInput =>
-  ({ from, to: "dependent", weight, type });
-const basketEdge = (weight: number): ReportCardEdgeInput => ({ from: "upstream", to: "dependent", kind: "basket", weight });
-const upstreamReport = (edges: ReportCardEdgeInput[], options?: Parameters<typeof reportCardFixture>[2]) =>
-  reportCardFixture([scoredCard("upstream", 80), scoredCard("dependent", 70)], edges, options);
-const usdcReport = () => reportCardFixture([scoredCard("usdc-circle", 80)]);
+const parentEdge = (from: string, weight: number, type: EdgeIn["type"]): EdgeIn => ({ from, to: "dependent", weight, type });
+const basketEdge = (weight: number): EdgeIn => ({ from: "upstream", to: "dependent", kind: "basket", weight });
+const upstreamReport = (edges: EdgeIn[], opts?: Parameters<typeof reportCardFixture>[2]) => reportCardFixture([sc("upstream", 80), sc("dependent", 70)], edges, opts);
+const usdcReport = () => reportCardFixture([sc("usdc-circle", 80)]);
 
 const activeCoins: StablecoinMeta[] = [
   coin({ id: "usdc-circle", symbol: "USDC", name: "USD Coin" }),
   coin({ id: "usdt-tether", symbol: "USDT", name: "Tether USD" }),
-  coin({
-    id: "wrap-usdc",
-    symbol: "wUSDC",
-    reserves: [usdcCollateral()],
-  }),
-  coin({
-    id: "manual-usdt",
-    symbol: "mUSDT",
-    dependencies: [{ id: "usdt-tether", weight: 0.5, type: "mechanism" }],
-    dependencyReview: dependencyReview([{
-      id: "usdt-tether",
-      type: "mechanism",
-      weight: 0.5,
-      reason: "Fixture mechanism dependency.",
-    }]),
-  }),
-  coin({
-    id: "cash-only",
-    symbol: "CASH",
-    reserves: [
-      { name: "Cash", pct: 90, risk: "very-low" },
-      { name: "Stablecoin basket", pct: 10, risk: "low", depType: "mechanism" },
-    ],
-  }),
-  coin({
-    id: "lone-high",
-    symbol: "LONE",
-    name: "Lone High",
-    contracts: [{ chain: "base", address: "0x0000000000000000000000000000000000000001", decimals: 18 }],
-  }),
+  coin({ id: "wrap-usdc", symbol: "wUSDC", reserves: [usdcCollateral()] }),
+  coin({ id: "manual-usdt", symbol: "mUSDT", dependencies: [{ id: "usdt-tether", weight: 0.5, type: "mechanism" }], dependencyReview: dependencyReview([{ id: "usdt-tether", type: "mechanism", weight: 0.5, reason: "Fixture mechanism dependency." }]) }),
+  coin({ id: "cash-only", symbol: "CASH", reserves: [{ name: "Cash", pct: 90, risk: "very-low" }, { name: "Stablecoin basket", pct: 10, risk: "low", depType: "mechanism" }] }),
+  coin({ id: "lone-high", symbol: "LONE", name: "Lone High", contracts: [{ chain: "base", address: "0x0000000000000000000000000000000000000001", decimals: 18 }] }),
 ];
 
 describe("generate-dependency-coverage-audit", () => {
   it("reconciles published dependency origins independently of live backing and retains unknown set-level facts", () => {
     const runtimeCoins = ["parent", "variant", "manual", "live", "mixed", "legacy"].map((id) => coin({ id }));
-    const reportCards = reportCardFixture(
-      runtimeCoins.map(({ id }) => ({ id, score: 80, backingFromLiveReserves: true })),
-      [
-        { from: "parent", to: "variant", kind: "serial", weight: null,
-          provenance: { source: "variant", evidenceAsOf: null, intermediary: null } },
-        { from: "parent", to: "manual", kind: "serial", weight: null,
-          provenance: { source: "manual", evidenceAsOf: null, intermediary: null } },
-        { from: "parent", to: "live", kind: "basket", weight: 0.4,
-          provenance: { source: "live-reserve", evidenceAsOf: null, intermediary: null } },
-        { from: "parent", to: "mixed", kind: "serial", weight: null,
-          provenance: { source: "variant", evidenceAsOf: null, intermediary: null } },
-        { from: "parent", to: "mixed", kind: "basket", weight: 0.2,
-          provenance: { source: "live-reserve", evidenceAsOf: null, intermediary: null } },
-        { from: "parent", to: "legacy", kind: "basket", weight: 0.3 },
-      ],
-    );
-    const audit = buildDependencyCoverageAudit({ activeCoins: runtimeCoins, reportCards });
-    expect(audit.dependencyProvenance.map((row) => ({
-      coinId: row.coinId, source: row.source, dependencyFromLive: row.dependencyFromLive,
-      publishedSources: row.publishedSources, unknownSourceCount: row.unknownSourceCount,
-    }))).toEqual([
+    const reportCards = reportCardFixture(runtimeCoins.map(({ id }) => ({ id, score: 80, backingFromLiveReserves: true })), [
+      { from: "parent", to: "variant", kind: "serial", weight: null, provenance: prov("variant") },
+      { from: "parent", to: "manual", kind: "serial", weight: null, provenance: prov("manual") },
+      { from: "parent", to: "live", kind: "basket", weight: 0.4, provenance: prov("live-reserve") },
+      { from: "parent", to: "mixed", kind: "serial", weight: null, provenance: prov("variant") },
+      { from: "parent", to: "mixed", kind: "basket", weight: 0.2, provenance: prov("live-reserve") },
+      { from: "parent", to: "legacy", kind: "basket", weight: 0.3 },
+    ]);
+    const audit = runAudit({ activeCoins: runtimeCoins, reportCards });
+    expect(audit.dependencyProvenance.map(({ coinId, source, dependencyFromLive, publishedSources, unknownSourceCount }) => ({ coinId, source, dependencyFromLive, publishedSources, unknownSourceCount }))).toEqual([
       { coinId: "parent", source: null, dependencyFromLive: null, publishedSources: [], unknownSourceCount: 0 },
       { coinId: "variant", source: "variant", dependencyFromLive: false, publishedSources: ["variant"], unknownSourceCount: 0 },
       { coinId: "manual", source: "manual", dependencyFromLive: false, publishedSources: ["manual"], unknownSourceCount: 0 },
@@ -229,495 +112,225 @@ describe("generate-dependency-coverage-audit", () => {
       { coinId: "legacy", source: null, dependencyFromLive: null, publishedSources: [], unknownSourceCount: 1 },
     ]);
     for (const row of audit.dependencyProvenance) {
-      expect(row).toMatchObject({ baseSource: null, fallbackReason: null, backingFromLiveReserves: true,
-        availableWeight: null, unavailableWeight: null, mappedLiveReserveShare: null, unmappedLiveReserveShare: null });
+      expect(row).toMatchObject({ baseSource: null, fallbackReason: null, backingFromLiveReserves: true, availableWeight: null, unavailableWeight: null, mappedLiveReserveShare: null, unmappedLiveReserveShare: null });
     }
-    expect(audit.dependencyEdges.find((edge) => edge.to === "variant")?.dependencySource).toBe("variant");
-    expect(audit.dependencyEdges.find((edge) => edge.to === "live")?.weight).toBe(0.4);
+    expect(audit.dependencyEdges.find((e) => e.to === "variant")?.dependencySource).toBe("variant");
+    expect(audit.dependencyEdges.find((e) => e.to === "live")?.weight).toBe(0.4);
   });
 
   it("classifies the consumed parent lane and keeps dispositions while any graph or role input is unavailable", () => {
-    const parent = makeReportCardsV9PartialCard("backing", "A", { id: "parent" });
-    const partialEvidence = {
-      reasonCode: parent.partialEvidence!.reasonCode,
-      excludedPillars: parent.partialEvidence!.excludedPillars,
-      causes: parent.partialEvidence!.causes,
-    };
-    const child = makeReportCardsV9Card({
+    const parent = mkPartial("backing", "A", { id: "parent" });
+    const pe = { reasonCode: parent.partialEvidence!.reasonCode, excludedPillars: parent.partialEvidence!.excludedPillars, causes: parent.partialEvidence!.causes };
+    const baseRole = { upstreamAssetId: "parent", weight: 1, targetPillar: "control" as const, ratingStatus: "rated" as const, limitedEvidenceCauses: [], cycleBlocked: false, evidenceRefIds: [], failureDomains: [] };
+    const child = mkCard({
       id: "child", localCauseGaps: ["parent-backing", "parent-oracle"],
       dependencies: {
-        serial: [{ upstreamAssetId: "parent", score: 80, ratingStatus: "rated", partialEvidence,
-          causeGapRefs: [], limitedEvidenceCauses: [], blocked: false }],
-        basket: [{ upstreamAssetId: "parent", weight: 0.35, score: null, ratingStatus: "pipeline-gap",
-          partialEvidence: null, causeGapRefs: [0], limitedEvidenceCauses: [], boundedUnknown: true }],
+        serial: [{ upstreamAssetId: "parent", score: 80, ratingStatus: "rated", partialEvidence: pe, causeGapRefs: [], limitedEvidenceCauses: [], blocked: false }],
+        basket: [{ upstreamAssetId: "parent", weight: 0.35, score: null, ratingStatus: "pipeline-gap", partialEvidence: null, causeGapRefs: [0], limitedEvidenceCauses: [], boundedUnknown: true }],
         roles: [
-          { edgeKey: "control", exposureKey: "control", riskEventKey: "control", upstreamAssetId: "parent",
-            role: "control-operator", weight: 1, targetPillar: "control",
-            inheritedDimensions: ["control"], unavailableDimensions: [], score: 80, ratingStatus: "rated",
-            partialEvidence: null, causeGapRefs: [], limitedEvidenceCauses: [], boundedUnknown: false,
-            cycleBlocked: false, evidenceRefIds: [], failureDomains: [] },
-          { edgeKey: "oracle", exposureKey: "oracle", riskEventKey: "oracle", upstreamAssetId: "parent",
-            role: "oracle-nav", weight: 1, targetPillar: "control",
-            inheritedDimensions: ["oracle-nav"], unavailableDimensions: ["oracle-nav"], score: null, ratingStatus: "rated",
-            partialEvidence, causeGapRefs: [1], limitedEvidenceCauses: [], boundedUnknown: true,
-            cycleBlocked: false, evidenceRefIds: [], failureDomains: [] },
+          { ...baseRole, edgeKey: "control", exposureKey: "control", riskEventKey: "control", role: "control-operator", inheritedDimensions: ["control"], unavailableDimensions: [], score: 80, partialEvidence: null, causeGapRefs: [], boundedUnknown: false },
+          { ...baseRole, edgeKey: "oracle", exposureKey: "oracle", riskEventKey: "oracle", role: "oracle-nav", inheritedDimensions: ["oracle-nav"], unavailableDimensions: ["oracle-nav"], score: null, partialEvidence: pe, causeGapRefs: [1], boundedUnknown: true },
         ],
         cycleBlocked: false, reasonCodes: [],
       },
     });
-    const activeCoins = [coin({ id: "parent" }), coin({ id: "child" })];
-    const targetDispositions = [targetDisposition("parent", "active")];
-    const auditCards = (card: SafetyScoreV9CurrentCard) => buildDependencyCoverageAudit({
-      activeCoins, targetDispositions,
-      reportCards: makeReportCardsV9Response(REPORT_CARD_PRESET, makeReportCardsV9Card, { cards: [card, parent] }),
-    });
+    const coins = [coin({ id: "parent" }), coin({ id: "child" })], dispositions = [targetDisposition("parent", "active")];
+    const auditCards = (card: SafetyScoreV9CurrentCard) => runAudit({ activeCoins: coins, targetDispositions: dispositions, reportCards: mkResp(PRESET, mkCard, { cards: [card, parent] }) });
     const audit = auditCards(child);
-    expect(audit.dependencyEdges.map((edge) => [edge.reportKind, edge.targetScoreability, edge.reportedWeight])).toEqual([
-      ["basket", "pipeline-gap", 0.35], ["serial", "scoreable", null],
-    ]);
-    expect(audit.summary.unavailableTargetEdgeCount).toBe(1);
-    expect(audit.summary.unavailableTargetDispositionGapCount).toBe(0);
-    expect(audit.targetDispositionValidationIssues).toEqual([]);
+    expect(audit.dependencyEdges.map((e) => [e.reportKind, e.targetScoreability, e.reportedWeight])).toEqual([["basket", "pipeline-gap", 0.35], ["serial", "scoreable", null]]);
+    expect([audit.summary.unavailableTargetEdgeCount, audit.summary.unavailableTargetDispositionGapCount, audit.targetDispositionValidationIssues]).toEqual([1, 0, []]);
 
-    // A scored serial lane cannot retire a target disposition covering a role gap.
-    const roleOnlyGap = makeReportCardsV9Card({ ...child, localCauseGaps: ["parent-oracle"], dependencies: {
-      ...child.dependencies, basket: [],
-      roles: child.dependencies.roles!.map((role) => ({ ...role, causeGapRefs: role.score === null ? [0] : [] })),
-    } });
+    const roleOnlyGap = mkCard({ ...child, localCauseGaps: ["parent-oracle"], dependencies: { ...child.dependencies, basket: [], roles: child.dependencies.roles!.map((r) => ({ ...r, causeGapRefs: r.score === null ? [0] : [] })) } });
     expect(auditCards(roleOnlyGap).targetDispositionValidationIssues).toEqual([]);
-    const rolesOnly = makeReportCardsV9Card({ ...roleOnlyGap, dependencies: { ...roleOnlyGap.dependencies, serial: [] } });
-    expect(auditCards(rolesOnly).targetDispositionValidationIssues).toEqual([]);
-    const allAvailable = makeReportCardsV9Card({ ...child, localCauseGaps: [], dependencies: {
-      ...child.dependencies, basket: [], roles: child.dependencies.roles!.filter((role) => role.score !== null),
-    } });
-    expect(auditCards(allAvailable).targetDispositionValidationIssues).toContainEqual(
-      expect.objectContaining({ targetId: "parent", reason: "target-now-scoreable" }),
-    );
+    expect(auditCards(mkCard({ ...roleOnlyGap, dependencies: { ...roleOnlyGap.dependencies, serial: [] } })).targetDispositionValidationIssues).toEqual([]);
+    const allAvailable = mkCard({ ...child, localCauseGaps: [], dependencies: { ...child.dependencies, basket: [], roles: child.dependencies.roles!.filter((r) => r.score !== null) } });
+    expect(auditCards(allAvailable).targetDispositionValidationIssues).toContainEqual(expect.objectContaining({ targetId: "parent", reason: "target-now-scoreable" }));
   });
 
   it("propagates older held publication provenance separately from newer capture and checkout", () => {
-    const reportCards = usdcReport();
-    reportCards.publicationHealth = {
-      ...reportCards.publicationHealth, status: "held",
-      attemptedAtSec: reportCards.updatedAt + 60, heldSinceSec: reportCards.updatedAt + 60,
-      reasons: [{ code: "dex-stale" }],
-    };
-    const audit = buildDependencyCoverageAudit({
-      activeCoins, reportCards, generatedAt: "2026-10-08T12:00:00Z", checkoutRevision: "a".repeat(40),
-    });
-    expect(audit.provenance.publication).toEqual({
-      safetyScoreIdentity: reportCards.safetyScoreIdentity,
-      asOfSec: reportCards.asOfSec, updatedAt: reportCards.updatedAt,
-      source: reportCards.source, publicationHealth: reportCards.publicationHealth,
-    });
-    const serialized = JSON.parse(JSON.stringify(audit));
-    const report = reconcileDependencyGraph(serialized, "b".repeat(40));
-    expect(report.provenance).toEqual({
-      publication: audit.provenance.publication,
-      auditCheckoutRevision: "a".repeat(40), checkoutRevision: "b".repeat(40),
-      publicationComparisonStatus: audit.summary.publicationComparisonStatus,
-    });
-    const markdown = renderDependencyGraphReconciliationMarkdown(report);
-    expect(markdown).toContain("Audit capture: 2026-10-08T12:00:00Z");
-    expect(markdown).toContain(`As of: ${reportCards.asOfSec}; updated: ${reportCards.updatedAt}; health: held`);
-    expect(markdown).toContain("sourceGenerations");
+    const rc = usdcReport();
+    rc.publicationHealth = { ...rc.publicationHealth, status: "held", attemptedAtSec: rc.updatedAt + 60, heldSinceSec: rc.updatedAt + 60, reasons: [{ code: "dex-stale" }] };
+    const audit = runAudit({ activeCoins, reportCards: rc, generatedAt: "2026-10-08T12:00:00Z", checkoutRevision: "a".repeat(40) });
+    expect(audit.provenance.publication).toEqual({ safetyScoreIdentity: rc.safetyScoreIdentity, asOfSec: rc.asOfSec, updatedAt: rc.updatedAt, source: rc.source, publicationHealth: rc.publicationHealth });
+    const report = reconcileDependencyGraph(JSON.parse(JSON.stringify(audit)), "b".repeat(40));
+    expect(report.provenance).toEqual({ publication: audit.provenance.publication, auditCheckoutRevision: "a".repeat(40), checkoutRevision: "b".repeat(40), publicationComparisonStatus: audit.summary.publicationComparisonStatus });
+    const md = renderDependencyGraphReconciliationMarkdown(report);
+    for (const frag of ["Audit capture: 2026-10-08T12:00:00Z", `As of: ${rc.asOfSec}; updated: ${rc.updatedAt}; health: held`, "sourceGenerations"]) expect(md).toContain(frag);
   });
 
   it("keeps absent legacy provenance unknown and rejects malformed provided provenance", () => {
-    const reportCards = usdcReport();
-    const audit = buildDependencyCoverageAudit({ activeCoins, reportCards });
-    const nextAudit = buildDependencyCoverageAudit({
-      activeCoins,
-      reportCards: reportCardFixture([scoredCard("usdc-circle", 80)], [], { version: "report9" }),
-    });
-    expect(nextAudit.summary).toEqual(audit.summary);
-    expect(nextAudit.provenance).toEqual(audit.provenance);
+    const audit = runAudit({ activeCoins, reportCards: usdcReport() });
+    const next = runAudit({ activeCoins, reportCards: reportCardFixture([sc("usdc-circle", 80)], [], { version: "report9" }) });
+    expect([next.summary, next.provenance]).toEqual([audit.summary, audit.provenance]);
     const legacy = JSON.parse(JSON.stringify(audit));
     delete legacy.provenance;
     const report = reconcileDependencyGraph(legacy, null);
-    expect(report.provenance.publication).toBeNull();
-    expect(report.provenance.auditCheckoutRevision).toBeNull();
+    expect([report.provenance.publication, report.provenance.auditCheckoutRevision]).toEqual([null, null]);
     expect(renderDependencyGraphReconciliationMarkdown(report)).toContain("Publication identity and clocks: unknown / legacy capture.");
     const malformed = JSON.parse(JSON.stringify(audit));
     malformed.provenance.publication.source.sourceGenerations = { reserves: 42 };
     expect(() => reconcileDependencyGraph(malformed, null)).toThrow();
     const invalidClock = usdcReport();
     invalidClock.updatedAt = invalidClock.asOfSec - 1;
-    expect(() => buildDependencyCoverageAudit({ activeCoins, reportCards: invalidClock })).toThrow();
-    expect(buildDependencyCoverageAudit({ activeCoins }).provenance).toEqual({
-      publication: null, checkoutRevision: null,
-    });
+    expect(() => runAudit({ activeCoins, reportCards: invalidClock })).toThrow();
+    expect(runAudit({ activeCoins }).provenance).toEqual({ publication: null, checkoutRevision: null });
   });
+
   it("warns on publication skew while retaining provenance failures and deferring authored-kind checks", () => {
-    const activeCoins = [
-      coin({ id: "upstream" }),
-      coin({ id: "dependent", reserves: [
-        upstreamMechanism(),
-      ] }),
-    ];
-    const reportCards = upstreamReport([basketEdge(1)], { methodologyVersion: `${SAFETY_SCORE_METHODOLOGY_VERSION}.1` });
-    const audit = buildDependencyCoverageAudit({
-      activeCoins, reportCards,
-      targetDispositions: [targetDisposition("upstream", "active", { reviewer: "" })],
-    });
-    expect(audit.summary.publicationComparisonStatus).toBe("checkout-production-skew");
-    expect(audit.summary.publishedKindMismatchCount).toBe(1);
-    expect(audit.warnings.some((warning) => warning.startsWith("checkout-production-skew:"))).toBe(true);
-    expect(evaluateDependencyCoverageStructure(audit, { publishedOnly: true })).toEqual([
-      "target disposition validation issue invariant failed with 1 finding",
-    ]);
-    expect(evaluateDependencyCoverageStructure(audit)).toContain(
-      "published kind mismatch invariant failed with 1 finding",
-    );
-    const matched = buildDependencyCoverageAudit({ activeCoins, reportCards: upstreamReport([basketEdge(1)]) });
+    const coins = [coin({ id: "upstream" }), coin({ id: "dependent", reserves: [upstreamMechanism()] })];
+    const rc = upstreamReport([basketEdge(1)], { methodologyVersion: `${METHODOLOGY_VERSION}.1` });
+    const audit = runAudit({ activeCoins: coins, reportCards: rc, targetDispositions: [targetDisposition("upstream", "active", { reviewer: "" })] });
+    expect([audit.summary.publicationComparisonStatus, audit.summary.publishedKindMismatchCount, audit.warnings.some((w) => w.startsWith("checkout-production-skew:"))]).toEqual(["checkout-production-skew", 1, true]);
+    expect(evalStruct(audit, { publishedOnly: true })).toEqual(["target disposition validation issue invariant failed with 1 finding"]);
+    expect(evalStruct(audit)).toContain("published kind mismatch invariant failed with 1 finding");
+    const matched = runAudit({ activeCoins: coins, reportCards: upstreamReport([basketEdge(1)]) });
     expect(matched.summary.publicationComparisonStatus).toBe("matched");
-    expect(evaluateDependencyCoverageStructure(matched, { publishedOnly: true })).toEqual([
-      "published kind mismatch invariant failed with 1 finding",
-    ]);
+    expect(evalStruct(matched, { publishedOnly: true })).toEqual(["published kind mismatch invariant failed with 1 finding"]);
   });
 
   it("accepts several unit-weight serial parents while rejecting overweight baskets and partial serial claims", () => {
-    const audit = buildDependencyCoverageAudit({ activeCoins: [
+    const audit = runAudit({ activeCoins: [
       coin({ id: "parent-a" }), coin({ id: "parent-b" }),
-      coin({ id: "serial", dependencies: [
-        { id: "parent-a", weight: 1, type: "wrapper" },
-        { id: "parent-b", weight: 1, type: "mechanism" },
-      ] }),
-      coin({ id: "basket", dependencies: [
-        { id: "parent-a", weight: 0.6, type: "collateral" },
-        { id: "parent-b", weight: 0.6, type: "collateral" },
-      ] }),
+      coin({ id: "serial", dependencies: [{ id: "parent-a", weight: 1, type: "wrapper" }, { id: "parent-b", weight: 1, type: "mechanism" }] }),
+      coin({ id: "basket", dependencies: [{ id: "parent-a", weight: 0.6, type: "collateral" }, { id: "parent-b", weight: 0.6, type: "collateral" }] }),
       coin({ id: "partial-serial", dependencies: [{ id: "parent-a", weight: 0.9, type: "mechanism" }] }),
     ] });
-    expect(audit.overweightEffectiveSets).toEqual([
-      expect.objectContaining({ coinId: "basket", totalWeight: 1.2 }),
-    ]);
+    expect(audit.overweightEffectiveSets).toEqual([expect.objectContaining({ coinId: "basket", totalWeight: 1.2 })]);
     expect(audit.summary.invalidSerialDependencyWeightCount).toBe(1);
-    expect(evaluateDependencyCoverageStructure(audit)).toContain(
-      "invalid serial dependency weight invariant failed with 1 finding",
-    );
+    expect(evalStruct(audit)).toContain("invalid serial dependency weight invariant failed with 1 finding");
   });
 
   it("gates missing authored types and published kind disagreements", () => {
-    const upstream = coin({ id: "upstream" });
-    const dependent = coin({ id: "dependent", reserves: [
-      { name: "Legacy untyped", pct: 20, risk: "low", coinId: "upstream" },
-      { name: "Reviewed mechanism", pct: 80, risk: "low", coinId: "upstream", depType: "mechanism" },
-    ] });
-    const reportCards = upstreamReport([basketEdge(0.8)]);
-    const audit = buildDependencyCoverageAudit({ activeCoins: [upstream, dependent], reportCards });
-    expect(audit.summary.coinIdWithoutDepTypeCount).toBe(1);
-    expect(audit.summary.publishedKindMismatchCount).toBe(1);
-    expect(evaluateDependencyCoverageStructure(audit, { publishedOnly: true })).toEqual([
-      "published kind mismatch invariant failed with 1 finding",
-      "coinId without depType invariant failed with 1 finding",
-    ]);
-    const staticAudit = buildDependencyCoverageAudit({ activeCoins: [upstream, dependent] });
+    const coins = [coin({ id: "upstream" }), coin({ id: "dependent", reserves: [{ name: "Legacy untyped", pct: 20, risk: "low", coinId: "upstream" }, { name: "Reviewed mechanism", pct: 80, risk: "low", coinId: "upstream", depType: "mechanism" }] })];
+    const audit = runAudit({ activeCoins: coins, reportCards: upstreamReport([basketEdge(0.8)]) });
+    expect([audit.summary.coinIdWithoutDepTypeCount, audit.summary.publishedKindMismatchCount]).toEqual([1, 1]);
+    expect(evalStruct(audit, { publishedOnly: true })).toEqual(["published kind mismatch invariant failed with 1 finding", "coinId without depType invariant failed with 1 finding"]);
+    const staticAudit = runAudit({ activeCoins: coins });
     expect(staticAudit.summary.publishedKindMismatchCount).toBeNull();
-    expect(evaluateDependencyCoverageStructure(staticAudit)).toEqual([
-      "invalid serial dependency weight invariant failed with 1 finding",
-      "coinId without depType invariant failed with 1 finding",
-    ]);
+    expect(evalStruct(staticAudit)).toEqual(["invalid serial dependency weight invariant failed with 1 finding", "coinId without depType invariant failed with 1 finding"]);
   });
 
   it.each(["serial", "basket"] as const)("compares published %s edges with variant precedence over reserve slices", (kind) => {
-    const activeCoins = [coin({ id: "upstream" }), coin({
-      id: "dependent", variantOf: "upstream",
-      reserves: [{ name: "Parent shares", pct: 100, risk: "low", coinId: "upstream", depType: "collateral" }],
-    })];
-    const audit = buildDependencyCoverageAudit({
-      activeCoins,
-      reportCards: upstreamReport([{ from: "upstream", to: "dependent", kind, weight: kind === "serial" ? null : 1 }]),
-    });
+    const coins = [coin({ id: "upstream" }), coin({ id: "dependent", variantOf: "upstream", reserves: [{ name: "Parent shares", pct: 100, risk: "low", coinId: "upstream", depType: "collateral" }] })];
+    const audit = runAudit({ activeCoins: coins, reportCards: upstreamReport([{ from: "upstream", to: "dependent", kind, weight: kind === "serial" ? null : 1 }]) });
     expect(audit.summary.publishedKindMismatchCount).toBe(kind === "serial" ? 0 : 1);
   });
 
   it("gates untyped published runtime coverage even when authored reserves are typed", () => {
-    const activeCoins = [
-      coin({ id: "upstream" }),
-      coin({ id: "dependent", reserves: [
-        { name: "USDC", pct: 100, risk: "low", coinId: "upstream", depType: "collateral" },
-      ] }),
-    ];
-    const cards: ReportCardInput[] = [{ id: "upstream", score: 80 }, {
-      id: "dependent", score: 70, dependencyCoverage: [{
-        upstreamLabel: "USDC", upstreamAssetId: "upstream", share: 1,
-        reason: "coinId-without-depType", sourceAsOf: null, identityVerified: true,
-      }],
-    }];
-    const audit = buildDependencyCoverageAudit({
-      activeCoins, reportCards: reportCardFixture(cards),
-    });
-    expect(audit.summary.coinIdWithoutDepTypeCount).toBe(0);
-    expect(audit.summary.publishedCoinIdWithoutDepTypeCount).toBe(1);
-    expect(evaluateDependencyCoverageStructure(audit, { publishedOnly: true })).toEqual([
-      "published runtime coinId without depType invariant failed with 1 finding",
-    ]);
-    const skewedAudit = buildDependencyCoverageAudit({
-      activeCoins, reportCards: reportCardFixture(cards, [], { methodologyVersion: "0.0" }),
-    });
-    expect(skewedAudit.summary.publicationComparisonStatus).toBe("checkout-production-skew");
-    expect(skewedAudit.summary.publishedCoinIdWithoutDepTypeCount).toBe(1);
-    expect(evaluateDependencyCoverageStructure(skewedAudit, { publishedOnly: true })).toEqual([]);
+    const coins = [coin({ id: "upstream" }), coin({ id: "dependent", reserves: [{ name: "USDC", pct: 100, risk: "low", coinId: "upstream", depType: "collateral" }] })];
+    const cards: CardIn[] = [{ id: "upstream", score: 80 }, { id: "dependent", score: 70, dependencyCoverage: [{ upstreamLabel: "USDC", upstreamAssetId: "upstream", share: 1, reason: "coinId-without-depType", sourceAsOf: null, identityVerified: true }] }];
+    const audit = runAudit({ activeCoins: coins, reportCards: reportCardFixture(cards) });
+    expect([audit.summary.coinIdWithoutDepTypeCount, audit.summary.publishedCoinIdWithoutDepTypeCount]).toEqual([0, 1]);
+    expect(evalStruct(audit, { publishedOnly: true })).toEqual(["published runtime coinId without depType invariant failed with 1 finding"]);
+    const skewed = runAudit({ activeCoins: coins, reportCards: reportCardFixture(cards, [], { methodologyVersion: "0.0" }) });
+    expect([skewed.summary.publicationComparisonStatus, skewed.summary.publishedCoinIdWithoutDepTypeCount, evalStruct(skewed, { publishedOnly: true })]).toEqual(["checkout-production-skew", 1, []]);
   });
 
   it("counts manual collateral omitted by the linked reserve identity set", () => {
-    const audit = buildDependencyCoverageAudit({ activeCoins: [
+    const audit = runAudit({ activeCoins: [
       coin({ id: "represented" }), coin({ id: "omitted" }),
-      coin({ id: "dependent", reserves: [
-        { name: "Represented reserve", pct: 80, risk: "low", coinId: "represented", depType: "collateral" },
-      ], dependencies: [{ id: "omitted", type: "collateral", weight: 0.2 }],
-      dependencyReview: dependencyReview([{ id: "omitted", type: "collateral", weight: 0.2, reason: "Manual holding." }]) }),
+      coin({ id: "dependent", reserves: [{ name: "Represented reserve", pct: 80, risk: "low", coinId: "represented", depType: "collateral" }], dependencies: [{ id: "omitted", type: "collateral", weight: 0.2 }], dependencyReview: dependencyReview([{ id: "omitted", type: "collateral", weight: 0.2, reason: "Manual holding." }]) }),
     ] });
     expect(audit.summary.mixedSourceGuardCount).toBe(1);
-    expect(evaluateDependencyCoverageStructure(audit)).toContain(
-      "mixed-source authoring guard invariant failed with 1 finding",
-    );
+    expect(evalStruct(audit)).toContain("mixed-source authoring guard invariant failed with 1 finding");
   });
 
   it("preserves blocked and bounded lanes and unwraps site-data payloads", () => {
-    const coins = [coin({ id: "upstream" }), coin({ id: "dependent" })];
-    const reportCards = reportCardFixture([scoredCard("upstream", null), scoredCard("dependent", 70)], [
-        { from: "upstream", to: "dependent", kind: "serial", materiality: "serial-blocked", weight: null },
-        { from: "upstream", to: "dependent", kind: "basket", materiality: "basket-bounded-unknown", weight: 0.3 },
-      ]);
-    const input = { activeCoins: coins, generatedAt: "2026-09-01T00:00:00.000Z" };
-    const audit = buildDependencyCoverageAudit({ ...input, reportCards });
+    const reportCards = reportCardFixture([sc("upstream", null), sc("dependent", 70)], [
+      { from: "upstream", to: "dependent", kind: "serial", materiality: "serial-blocked", weight: null },
+      { from: "upstream", to: "dependent", kind: "basket", materiality: "basket-bounded-unknown", weight: 0.3 },
+    ]);
+    const input = { activeCoins: [coin({ id: "upstream" }), coin({ id: "dependent" })], generatedAt: "2026-09-01T00:00:00.000Z" };
+    const audit = runAudit({ ...input, reportCards });
     expect(audit.dependencyEdges).toEqual(expect.arrayContaining([
       expect.objectContaining({ reportMateriality: "serial-blocked", reportedWeight: null, targetScoreability: "active-nr" }),
       expect.objectContaining({ reportMateriality: "basket-bounded-unknown", reportedWeight: 0.3, targetScoreability: "active-nr" }),
     ]));
-    expect(buildDependencyCoverageAudit({ ...input, reportCards: { payload: reportCards } })).toEqual(audit);
+    expect(runAudit({ ...input, reportCards: { payload: reportCards } })).toEqual(audit);
   });
 
   it("rejects legacy and malformed report-card inputs through the canonical schema", () => {
-    expect(() => buildDependencyCoverageAudit({
-      activeCoins: [],
-      reportCards: {
-        cards: [{ id: "dependent", overallScore: 70 }],
-        dependencyGraph: { edges: [] },
-      },
-    })).toThrow("Report-card input is malformed");
-    expect(() => buildDependencyCoverageAudit({
-      activeCoins: [],
-      reportCards: {
-        ...reportCardFixture([scoredCard("dependent", 70)]),
-        model: "v8",
-      },
-    })).toThrow("model");
+    expect(() => runAudit({ activeCoins: [], reportCards: { cards: [{ id: "dependent", overallScore: 70 }], dependencyGraph: { edges: [] } } })).toThrow("Report-card input is malformed");
+    expect(() => runAudit({ activeCoins: [], reportCards: { ...reportCardFixture([sc("dependent", 70)]), model: "v8" } })).toThrow("model");
   });
 
   it("finds raw-suppressed self edges, effective duplicates, SCCs, authored repeats, and true overweight sets", () => {
-    const defectCoins = [
+    const audit = runAudit({ activeCoins: [
       coin({ id: "self", dependencies: [{ id: "self", weight: 1, type: "collateral" }] }),
       coin({ id: "cycle-a", dependencies: [{ id: "cycle-b", weight: 1, type: "mechanism" }] }),
       coin({ id: "cycle-b", dependencies: [{ id: "cycle-a", weight: 1, type: "mechanism" }] }),
       coin({ id: "dup-target" }),
-      coin({
-        id: "duplicate",
-        dependencies: [
-          { id: "dup-target", weight: 0.25, type: "collateral" },
-          { id: "dup-target", weight: 0.25, type: "collateral" },
-        ],
-      }),
-      coin({ id: "target-a" }),
-      coin({ id: "target-b" }),
-      coin({
-        id: "overweight",
-        dependencies: [
-          { id: "target-a", weight: 0.7, type: "collateral" },
-          { id: "target-b", weight: 0.5, type: "collateral" },
-        ],
-      }),
-      coin({
-        id: "floating-one",
-        dependencies: [
-          { id: "target-a", weight: 0.1, type: "collateral" },
-          { id: "target-b", weight: 0.2, type: "mechanism" },
-          { id: "dup-target", weight: 0.7, type: "wrapper" },
-        ],
-      }),
-      coin({
-        id: "split-reserve",
-        reserves: [
-          { name: "Route one", pct: 40, risk: "low", coinId: "target-a", depType: "collateral" },
-          { name: "Route two", pct: 30, risk: "medium", coinId: "target-a", depType: "collateral" },
-        ],
-      }),
-    ];
-    const audit = buildDependencyCoverageAudit({ activeCoins: defectCoins });
-
-    expect(audit.summary).toMatchObject({
-      staticSelfEdgeCount: 1,
-      staticDuplicateEdgeCount: 1,
-      staticStronglyConnectedComponentCount: 1,
-      rawAuthoredDuplicateCount: 1,
-      overweightEffectiveSetCount: 1,
-    });
+      coin({ id: "duplicate", dependencies: [{ id: "dup-target", weight: 0.25, type: "collateral" }, { id: "dup-target", weight: 0.25, type: "collateral" }] }),
+      coin({ id: "target-a" }), coin({ id: "target-b" }),
+      coin({ id: "overweight", dependencies: [{ id: "target-a", weight: 0.7, type: "collateral" }, { id: "target-b", weight: 0.5, type: "collateral" }] }),
+      coin({ id: "floating-one", dependencies: [{ id: "target-a", weight: 0.1, type: "collateral" }, { id: "target-b", weight: 0.2, type: "mechanism" }, { id: "dup-target", weight: 0.7, type: "wrapper" }] }),
+      coin({ id: "split-reserve", reserves: [{ name: "Route one", pct: 40, risk: "low", coinId: "target-a", depType: "collateral" }, { name: "Route two", pct: 30, risk: "medium", coinId: "target-a", depType: "collateral" }] }),
+    ] });
+    expect(audit.summary).toMatchObject({ staticSelfEdgeCount: 1, staticDuplicateEdgeCount: 1, staticStronglyConnectedComponentCount: 1, rawAuthoredDuplicateCount: 1, overweightEffectiveSetCount: 1 });
     expect(audit.staticGraphDiagnostics.stronglyConnectedComponents).toEqual([["cycle-a", "cycle-b"]]);
     expect(audit.rawAuthoredDuplicates).toEqual(expect.arrayContaining([
       expect.objectContaining({ coinId: "duplicate", source: "dependencies", indices: [0, 1] }),
       expect.objectContaining({ coinId: "split-reserve", source: "reserves", classification: "split positions", indices: [0, 1] }),
     ]));
-    expect(audit.overweightEffectiveSets.map((row) => row.coinId)).toEqual(["overweight"]);
+    expect(audit.overweightEffectiveSets.map((r) => r.coinId)).toEqual(["overweight"]);
   });
 
   it("reports runtime lifecycle, scoreability, canonical provenance, availability, and adapter review", () => {
     const runtimeCoins = [
-      coin({ id: "scoreable", symbol: "GOOD" }),
-      coin({ id: "active-nr", symbol: "NR" }),
-      coin({ id: "dependent", symbol: "DEP", liveReservesConfig: liveConfig("accountable") }),
-      coin({ id: "legacy", symbol: "LEG" }),
+      coin({ id: "scoreable", symbol: "GOOD" }), coin({ id: "active-nr", symbol: "NR" }),
+      coin({ id: "dependent", symbol: "DEP", liveReservesConfig: liveConfig("accountable") }), coin({ id: "legacy", symbol: "LEG" }),
     ];
-    const trackedCoins = [
-      ...runtimeCoins,
-      coin({ id: "prelaunch", symbol: "PRE", status: "pre-launch" }),
-      coin({ id: "frozen", symbol: "FRZ", status: "frozen" }),
-    ];
-    const reportCards = reportCardFixture([
-        scoredCard("scoreable", 82),
-        scoredCard("active-nr", null),
-        scoredCard("dependent", 70),
-        scoredCard("legacy", 60),
-      ], [
-          parentEdge("scoreable", 0.5, "collateral"),
-          parentEdge("active-nr", 0.2, "mechanism"),
-          parentEdge("prelaunch", 0.1, "collateral"),
-          parentEdge("frozen", 0.1, "collateral"),
-          parentEdge("missing", 0.1, "collateral"),
-        ]);
-    const targetDispositions = [
-      targetDisposition("active-nr", "active" as const),
-      targetDisposition("prelaunch", "pre-launch" as const),
-      targetDisposition("frozen", "frozen" as const),
-    ];
-    const adapterMappingReviews = [{
-      adapter: "accountable",
-      reviewer: "reviewer",
-      reviewedAt: "2026-07-12",
-      sourceFiles: ["worker/src/cron/reserve-adapters/accountable.ts"],
-      rationale: "Fixture adapter mapping review.",
-    }];
-    const audit = buildDependencyCoverageAudit({
-      activeCoins: runtimeCoins,
-      trackedCoins,
-      reportCards,
-      targetDispositions,
-      adapterMappingReviews,
-    });
-
-    expect(audit.dependencyEdges.map((row) => [row.from, row.targetLifecycle, row.targetScoreability])).toEqual([
-      ["active-nr", "active", "active-nr"],
-      ["frozen", "frozen", "frozen"],
-      ["missing", "unknown", "unknown-target"],
-      ["prelaunch", "pre-launch", "pre-launch"],
-      ["scoreable", "active", "scoreable"],
+    const trackedCoins = [...runtimeCoins, coin({ id: "prelaunch", symbol: "PRE", status: "pre-launch" }), coin({ id: "frozen", symbol: "FRZ", status: "frozen" })];
+    const reportCards = reportCardFixture([sc("scoreable", 82), sc("active-nr", null), sc("dependent", 70), sc("legacy", 60)], [
+      parentEdge("scoreable", 0.5, "collateral"), parentEdge("active-nr", 0.2, "mechanism"),
+      parentEdge("prelaunch", 0.1, "collateral"), parentEdge("frozen", 0.1, "collateral"), parentEdge("missing", 0.1, "collateral"),
     ]);
-    expect(audit.dependencyProvenance.find((row) => row.coinId === "dependent")).toMatchObject({
-      source: null,
-      baseSource: null,
-      availableWeight: null,
-      unavailableWeight: null,
-      mappedLiveReserveShare: null,
-      unmappedLiveReserveShare: null,
+    const audit = runAudit({
+      activeCoins: runtimeCoins, trackedCoins, reportCards,
+      targetDispositions: [targetDisposition("active-nr", "active"), targetDisposition("prelaunch", "pre-launch"), targetDisposition("frozen", "frozen")],
+      adapterMappingReviews: [adapterRev("accountable")],
     });
-    expect(audit.dependencyProvenance.find((row) => row.coinId === "legacy")).toMatchObject({
-      source: null,
-      availableWeight: null,
-      mappedLiveReserveShare: null,
-    });
+    expect(audit.dependencyEdges.map((r) => [r.from, r.targetLifecycle, r.targetScoreability])).toEqual([
+      ["active-nr", "active", "active-nr"], ["frozen", "frozen", "frozen"], ["missing", "unknown", "unknown-target"],
+      ["prelaunch", "pre-launch", "pre-launch"], ["scoreable", "active", "scoreable"],
+    ]);
+    expect(audit.dependencyProvenance.find((r) => r.coinId === "dependent")).toMatchObject({ source: null, baseSource: null, availableWeight: null, unavailableWeight: null, mappedLiveReserveShare: null, unmappedLiveReserveShare: null });
+    expect(audit.dependencyProvenance.find((r) => r.coinId === "legacy")).toMatchObject({ source: null, availableWeight: null, mappedLiveReserveShare: null });
     expect(audit.adapterMappingReviewGaps).toEqual([]);
-    expect(audit.summary).toMatchObject({
-      unknownTargetEdgeCount: 1,
-      unavailableTargetEdgeCount: 4,
-      unavailableTargetDispositionGapCount: 1,
-      adapterMappingReviewGapCount: 0,
-    });
+    expect(audit.summary).toMatchObject({ unknownTargetEdgeCount: 1, unavailableTargetEdgeCount: 4, unavailableTargetDispositionGapCount: 1, adapterMappingReviewGapCount: 0 });
   });
 
   it("uses delimiter matchers, preserves ambiguous candidates, excludes generic symbols, and validates reserve dispositions", () => {
     const subject = coin({
-      id: "subject",
-      symbol: "SUB",
+      id: "subject", symbol: "SUB",
       reserves: [
-        { name: "USDC vault", pct: 20, risk: "low" },
-        { name: "CASH reserve", pct: 20, risk: "very-low" },
-        { name: "MUSDCX strategy", pct: 15, risk: "medium" },
-        { name: "Stablecoin basket", pct: 15, risk: "low" },
-        { name: "External CDP position", pct: 10, risk: "medium" },
-        { name: "Mystery dependency", pct: 10, risk: "high", depType: "mechanism" },
+        { name: "USDC vault", pct: 20, risk: "low" }, { name: "CASH reserve", pct: 20, risk: "very-low" },
+        { name: "MUSDCX strategy", pct: 15, risk: "medium" }, { name: "Stablecoin basket", pct: 15, risk: "low" },
+        { name: "External CDP position", pct: 10, risk: "medium" }, { name: "Mystery dependency", pct: 10, risk: "high", depType: "mechanism" },
         { name: "USDC changed slice", pct: 10, risk: "low" },
       ],
       reserveReview: reserveReview({ confidence: "manual-review", knownUnknownExposurePct: 20, nonLinkDispositions: [
-        {
-          reserveIndex: 0,
-          reserveName: "USDC vault",
-          pct: 20,
-          disposition: "insufficient-evidence",
-          rationale: "The label alone is not enough to prove the upstream claim.",
-          candidateCoinIds: ["usdc-circle", "usdc-other"],
-        },
-        {
-          reserveIndex: 6,
-          reserveName: "Old USDC slice",
-          pct: 10,
-          disposition: "not-applicable",
-          rationale: "This fingerprint is intentionally stale for the audit fixture.",
-        },
-        {
-          reserveIndex: 0,
-          reserveName: "USDC vault",
-          pct: 20,
-          disposition: "not-applicable",
-          rationale: "This duplicate fingerprint is intentionally stale for the audit fixture.",
-        },
+        { reserveIndex: 0, reserveName: "USDC vault", pct: 20, disposition: "insufficient-evidence", rationale: "The label alone is not enough to prove the upstream claim.", candidateCoinIds: ["usdc-circle", "usdc-other"] },
+        { reserveIndex: 6, reserveName: "Old USDC slice", pct: 10, disposition: "not-applicable", rationale: "This fingerprint is intentionally stale for the audit fixture." },
+        { reserveIndex: 0, reserveName: "USDC vault", pct: 20, disposition: "not-applicable", rationale: "This duplicate fingerprint is intentionally stale for the audit fixture." },
       ] }),
     });
-    const audit = buildDependencyCoverageAudit({
-      activeCoins: [subject],
-      trackedCoins: [
-        subject,
-        coin({ id: "usdc-circle", symbol: "USDC" }),
-        coin({ id: "usdc-other", symbol: "USDC" }),
-        coin({ id: "cash-generic", symbol: "CASH" }),
-        coin({ id: "cdp-generic", symbol: "CDP" }),
-      ],
-    });
-
-    expect(audit.materialUnlinkedReserveSlices.map((row) => row.reserveIndex)).toEqual([5, 0, 3, 6]);
-    expect(audit.materialUnlinkedReserveSlices.find((row) => row.reserveIndex === 0)).toMatchObject({
-      candidateCoinIds: ["usdc-circle", "usdc-other"],
-      matchedSymbols: ["USDC"],
-      reviewStatus: "unresolved",
-      disposition: "insufficient-evidence",
-    });
-    expect(audit.materialUnlinkedReserveSlices.find((row) => row.reserveIndex === 6)?.reviewStatus).toBe("unreviewed");
+    const audit = runAudit({ activeCoins: [subject], trackedCoins: [subject, coin({ id: "usdc-circle", symbol: "USDC" }), coin({ id: "usdc-other", symbol: "USDC" }), coin({ id: "cash-generic", symbol: "CASH" }), coin({ id: "cdp-generic", symbol: "CDP" })] });
+    expect(audit.materialUnlinkedReserveSlices.map((r) => r.reserveIndex)).toEqual([5, 0, 3, 6]);
+    expect(audit.materialUnlinkedReserveSlices.find((r) => r.reserveIndex === 0)).toMatchObject({ candidateCoinIds: ["usdc-circle", "usdc-other"], matchedSymbols: ["USDC"], reviewStatus: "unresolved", disposition: "insufficient-evidence" });
+    expect(audit.materialUnlinkedReserveSlices.find((r) => r.reserveIndex === 6)?.reviewStatus).toBe("unreviewed");
     expect(audit.reserveDispositions).toEqual(expect.arrayContaining([
       expect.objectContaining({ reserveIndex: 0, reviewStatus: "unresolved" }),
       expect.objectContaining({ reserveIndex: 0, reviewStatus: "stale" }),
       expect.objectContaining({ reserveIndex: 6, reviewStatus: "stale", currentReserveName: "USDC changed slice" }),
     ]));
-    expect(audit.summary).toMatchObject({
-      materialUnlinkedReserveSliceCount: 4,
-      unresolvedMaterialReserveSliceCount: 4,
-      staleReserveDispositionCount: 2,
-    });
+    expect(audit.summary).toMatchObject({ materialUnlinkedReserveSliceCount: 4, unresolvedMaterialReserveSliceCount: 4, staleReserveDispositionCount: 2 });
   });
 
   it("surfaces exact manual dependency review gaps and stale relationships", () => {
-    const missing = coin({
-      id: "missing-review",
-      dependencies: [{ id: "upstream", weight: 1, type: "mechanism" }],
-    });
-    const stale = coin({
-      id: "stale-review",
-      dependencies: [{ id: "upstream", weight: 1, type: "collateral" }],
-      dependencyReview: dependencyReview([{ id: "different", type: "collateral", weight: 1, reason: "Stale fixture row." }]),
-    });
-    const audit = buildDependencyCoverageAudit({
-      activeCoins: [coin({ id: "upstream" }), coin({ id: "different" }), missing, stale],
-    });
-
+    const missing = coin({ id: "missing-review", dependencies: [{ id: "upstream", weight: 1, type: "mechanism" }] });
+    const stale = coin({ id: "stale-review", dependencies: [{ id: "upstream", weight: 1, type: "collateral" }], dependencyReview: dependencyReview([{ id: "different", type: "collateral", weight: 1, reason: "Stale fixture row." }]) });
+    const audit = runAudit({ activeCoins: [coin({ id: "upstream" }), coin({ id: "different" }), missing, stale] });
     expect(audit.manualDependencyReviewGaps).toEqual([
       expect.objectContaining({ coinId: "missing-review", dependencyId: "upstream", reason: "missing-review" }),
       expect.objectContaining({ coinId: "stale-review", dependencyId: "different", reason: "stale-relationship" }),
@@ -727,158 +340,66 @@ describe("generate-dependency-coverage-audit", () => {
   });
 
   it("still reports a relationship that names neither a manual, reserve, nor variant edge", () => {
-    const variant = coin({
-      id: "vault-variant",
-      variantOf: "parent-asset",
-      dependencyReview: dependencyReview([
-        { id: "unrelated", type: "wrapper", weight: 1, reason: "Stale fixture row." },
-      ]),
-    });
-    const audit = buildDependencyCoverageAudit({
-      activeCoins: [coin({ id: "parent-asset" }), coin({ id: "unrelated" }), variant],
-    });
-
-    expect(audit.manualDependencyReviewGaps).toEqual([
-      expect.objectContaining({ coinId: "vault-variant", dependencyId: "unrelated", reason: "stale-relationship" }),
-    ]);
+    const variant = coin({ id: "vault-variant", variantOf: "parent-asset", dependencyReview: dependencyReview([{ id: "unrelated", type: "wrapper", weight: 1, reason: "Stale fixture row." }]) });
+    const audit = runAudit({ activeCoins: [coin({ id: "parent-asset" }), coin({ id: "unrelated" }), variant] });
+    expect(audit.manualDependencyReviewGaps).toEqual([expect.objectContaining({ coinId: "vault-variant", dependencyId: "unrelated", reason: "stale-relationship" })]);
   });
 
   it("validates unavailable-target and dynamic adapter registries against current runtime facts", () => {
-    const mapped = coin({ id: "mapped", liveReservesConfig: liveConfig("accountable") });
-    const upstream = coin({ id: "upstream" });
-    const orphan = coin({ id: "orphan" });
-    const audit = buildDependencyCoverageAudit({
-      activeCoins: [mapped, upstream, orphan],
-      trackedCoins: [mapped, upstream, orphan],
+    const coins = [coin({ id: "mapped", liveReservesConfig: liveConfig("accountable") }), coin({ id: "upstream" }), coin({ id: "orphan" })];
+    const audit = runAudit({
+      activeCoins: coins, trackedCoins: coins, adapterMappingReviews: [],
       targetDispositions: [targetDisposition("upstream", "pre-launch"), targetDisposition("orphan", "pre-launch")],
-      adapterMappingReviews: [],
-      reportCards: reportCardFixture([
-          scoredCard("upstream", 80),
-          { id: "mapped", score: 70, backingFromLiveReserves: true },
-        ], [{ from: "upstream", to: "mapped", weight: 1, type: "collateral",
-            provenance: { source: "live-reserve", evidenceAsOf: null, intermediary: null } }]),
+      reportCards: reportCardFixture([sc("upstream", 80), { id: "mapped", score: 70, backingFromLiveReserves: true }], [{ from: "upstream", to: "mapped", weight: 1, type: "collateral", provenance: prov("live-reserve") }]),
     });
-
     expect(audit.targetDispositionValidationIssues).toEqual(expect.arrayContaining([
       expect.objectContaining({ targetId: "upstream", reason: "lifecycle-mismatch" }),
       expect.objectContaining({ targetId: "upstream", reason: "target-now-scoreable" }),
       expect.objectContaining({ targetId: "orphan", reason: "lifecycle-mismatch" }),
       expect.objectContaining({ targetId: "orphan", reason: "no-current-edge" }),
     ]));
-    expect(audit.adapterMappingReviewGaps).toEqual([
-      expect.objectContaining({ coinId: "mapped", adapter: "accountable", reason: "missing-review" }),
-    ]);
-    expect(audit.summary).toMatchObject({
-      adapterMappingReviewCoverageEvaluated: true,
-      adapterMappingReviewCoverageStatus: "evaluated-with-gaps",
-    });
+    expect(audit.adapterMappingReviewGaps).toEqual([expect.objectContaining({ coinId: "mapped", adapter: "accountable", reason: "missing-review" })]);
+    expect(audit.summary).toMatchObject({ adapterMappingReviewCoverageEvaluated: true, adapterMappingReviewCoverageStatus: "evaluated-with-gaps" });
   });
 
   it("fails the structural evaluator for a malformed target disposition", () => {
-    const upstream = coin({ id: "upstream" });
-    const dependent = coin({
-      id: "dependent",
-      reserves: [{ name: "Upstream", pct: 100, risk: "low", coinId: "upstream", depType: "collateral" }],
-    });
-    const audit = buildDependencyCoverageAudit({
-      activeCoins: [upstream, dependent],
-      trackedCoins: [upstream, dependent],
-      targetDispositions: [targetDisposition("upstream", "active", { reviewer: "" })],
-    });
-
-    expect(audit.targetDispositionValidationIssues).toEqual([
-      expect.objectContaining({ targetId: "upstream", reason: "invalid-provenance" }),
-    ]);
-    expect(evaluateDependencyCoverageStructure(audit)).toEqual([
-      "target disposition validation issue invariant failed with 1 finding",
-    ]);
+    const coins = [coin({ id: "upstream" }), coin({ id: "dependent", reserves: [{ name: "Upstream", pct: 100, risk: "low", coinId: "upstream", depType: "collateral" }] })];
+    const audit = runAudit({ activeCoins: coins, trackedCoins: coins, targetDispositions: [targetDisposition("upstream", "active", { reviewer: "" })] });
+    expect(audit.targetDispositionValidationIssues).toEqual([expect.objectContaining({ targetId: "upstream", reason: "invalid-provenance" })]);
+    expect(evalStruct(audit)).toEqual(["target disposition validation issue invariant failed with 1 finding"]);
   });
 
   it("does not require adapter mapping review for live backing without a published mapped dependency", () => {
-    const upstream = coin({ id: "upstream" });
-    const mapped = coin({
-      id: "mapped",
-      reserves: [{ name: "Upstream", pct: 100, risk: "low", coinId: "upstream", depType: "collateral" }],
-      liveReservesConfig: liveConfig("accountable"),
-    });
+    const coins = [coin({ id: "upstream" }), coin({ id: "mapped", reserves: [{ name: "Upstream", pct: 100, risk: "low", coinId: "upstream", depType: "collateral" }], liveReservesConfig: liveConfig("accountable") })];
     const reportCards = reportCardFixture([{ id: "mapped", score: 70, backingFromLiveReserves: true }]);
-    const review = {
-      adapter: "accountable" as const,
-      reviewer: "reviewer",
-      reviewedAt: "2026-09-01",
-      sourceFiles: ["worker/src/cron/reserve-adapters/accountable.ts"],
-      rationale: "Fixture adapter mapping review.",
-    };
-
-    const evaluatedClean = buildDependencyCoverageAudit({
-      activeCoins: [upstream, mapped],
-      reportCards,
-      adapterMappingReviews: [review],
-    });
-    const reportCardGap = buildDependencyCoverageAudit({
-      activeCoins: [upstream, mapped],
-      reportCards,
-      adapterMappingReviews: [],
-    });
-    const staticGap = buildDependencyCoverageAudit({
-      activeCoins: [upstream, mapped],
-      adapterMappingReviews: [],
-    });
-
-    expect(evaluatedClean.summary).toMatchObject({
-      adapterMappingReviewGapCount: 0,
-      adapterMappingReviewCoverageEvaluated: true,
-      adapterMappingReviewCoverageStatus: "evaluated-clean",
-    });
-    expect(reportCardGap.summary).toMatchObject({
-      adapterMappingReviewGapCount: 0,
-      adapterMappingReviewCoverageEvaluated: true,
-      adapterMappingReviewCoverageStatus: "evaluated-clean",
-    });
-    expect(staticGap.summary).toMatchObject({
-      adapterMappingReviewGapCount: 1,
-      adapterMappingReviewCoverageEvaluated: true,
-      adapterMappingReviewCoverageStatus: "evaluated-with-gaps",
-    });
-    expect(evaluateDependencyCoverageStructure(evaluatedClean)).toEqual([]);
-    expect(evaluateDependencyCoverageStructure(reportCardGap)).toEqual([]);
-    expect(evaluateDependencyCoverageStructure(staticGap, {
-      requireAdapterMappingCoverage: true,
-    })).toEqual(["adapter mapping review gap invariant failed with 1 finding"]);
+    const clean = runAudit({ activeCoins: coins, reportCards, adapterMappingReviews: [adapterRev("accountable", { reviewedAt: "2026-09-01" })] });
+    const rcGap = runAudit({ activeCoins: coins, reportCards, adapterMappingReviews: [] });
+    const staticGap = runAudit({ activeCoins: coins, adapterMappingReviews: [] });
+    expect(clean.summary).toMatchObject({ adapterMappingReviewGapCount: 0, adapterMappingReviewCoverageEvaluated: true, adapterMappingReviewCoverageStatus: "evaluated-clean" });
+    expect(rcGap.summary).toMatchObject({ adapterMappingReviewGapCount: 0, adapterMappingReviewCoverageEvaluated: true, adapterMappingReviewCoverageStatus: "evaluated-clean" });
+    expect(staticGap.summary).toMatchObject({ adapterMappingReviewGapCount: 1, adapterMappingReviewCoverageEvaluated: true, adapterMappingReviewCoverageStatus: "evaluated-with-gaps" });
+    expect([evalStruct(clean), evalStruct(rcGap), evalStruct(staticGap, { requireAdapterMappingCoverage: true })])
+      .toEqual([[], [], ["adapter mapping review gap invariant failed with 1 finding"]]);
   });
 
   it.each(["suspended", "staged"] as const)("retains explicit %s provenance only for all-suspended authored bindings", (status) => {
-    const config = { ...liveConfig("sodax-sonic"), suspended: { reason: "Wrong liability identity", since: "2026-10-08" } };
-    const source = coin({ id: "legacy", liveReservesConfig: config });
-    const review = {
-      adapter: "sodax-sonic", reviewer: "reviewer", reviewedAt: "2026-10-08",
-      sourceFiles: ["worker/src/cron/reserve-adapters/sodax-sonic.ts"], rationale: "New-token census cannot attest legacy liabilities.",
-      retainedBinding: { status, reason: "The only authored binding is suspended for wrong identity." },
-    };
-    const audit = buildDependencyCoverageAudit({
-      activeCoins: [], sourceCoins: [source], adapterMappingReviews: [review],
-    });
-    expect(audit.adapterMappingReviewGaps).toEqual([]);
-    expect(evaluateDependencyCoverageStructure(audit, { requireAdapterMappingCoverage: true })).toEqual([]);
-    expect(audit.dependencyEdges).toEqual([]);
-
-    const { retainedBinding: _retention, ...unmarked } = review;
-    const unmarkedAudit = buildDependencyCoverageAudit({
-      activeCoins: [], sourceCoins: [source], adapterMappingReviews: [unmarked],
-    });
-    expect(unmarkedAudit.adapterMappingReviewGaps).toEqual([
-      expect.objectContaining({ adapter: "sodax-sonic", reason: "stale-review" }),
-    ]);
-    for (const sourceCoins of [[], [coin({ id: "new", liveReservesConfig: liveConfig("sodax-sonic") })], [source, coin({ id: "new", liveReservesConfig: liveConfig("sodax-sonic") })]]) {
-      const invalid = buildDependencyCoverageAudit({ activeCoins: [], sourceCoins, adapterMappingReviews: [review] });
-      expect(invalid.adapterMappingReviewGaps).toContainEqual(expect.objectContaining({ reason: "stale-review" }));
-      expect(invalid.adapterMappingReviewGaps).toContainEqual(expect.objectContaining({ reason: "invalid-provenance" }));
+    const source = coin({ id: "legacy", liveReservesConfig: { ...liveConfig("sodax-sonic"), suspended: { reason: "Wrong liability identity", since: "2026-10-08" } } });
+    const review = adapterRev("sodax-sonic", { reviewedAt: "2026-10-08", rationale: "New-token census cannot attest legacy liabilities.", retainedBinding: { status, reason: "The only authored binding is suspended for wrong identity." } });
+    const audit = runAudit({ activeCoins: [], sourceCoins: [source], adapterMappingReviews: [review] });
+    expect([audit.adapterMappingReviewGaps, evalStruct(audit, { requireAdapterMappingCoverage: true }), audit.dependencyEdges]).toEqual([[], [], []]);
+    const { retainedBinding: _r, ...unmarked } = review as typeof review & { retainedBinding?: unknown };
+    void _r;
+    expect(runAudit({ activeCoins: [], sourceCoins: [source], adapterMappingReviews: [unmarked] }).adapterMappingReviewGaps)
+      .toEqual([expect.objectContaining({ adapter: "sodax-sonic", reason: "stale-review" })]);
+    const live = coin({ id: "new", liveReservesConfig: liveConfig("sodax-sonic") });
+    for (const [sourceCoins, reviews] of [
+      [[], [review]], [[live], [review]], [[source, live], [review]],
+      [[source], [{ ...review, retainedBinding: { status, reason: " " } }]],
+    ] as const) {
+      const gaps = runAudit({ activeCoins: [], sourceCoins: [...sourceCoins], adapterMappingReviews: [...reviews] }).adapterMappingReviewGaps;
+      expect(gaps).toContainEqual(expect.objectContaining({ reason: "stale-review" }));
+      expect(gaps).toContainEqual(expect.objectContaining({ reason: "invalid-provenance" }));
     }
-    const blankReason = buildDependencyCoverageAudit({
-      activeCoins: [], sourceCoins: [source], adapterMappingReviews: [{ ...review, retainedBinding: { status, reason: " " } }],
-    });
-    expect(blankReason.adapterMappingReviewGaps).toContainEqual(expect.objectContaining({ reason: "stale-review" }));
-    expect(blankReason.adapterMappingReviewGaps).toContainEqual(expect.objectContaining({ reason: "invalid-provenance" }));
   });
 
   it.each([
@@ -887,81 +408,40 @@ describe("generate-dependency-coverage-audit", () => {
     { identityVerified: true, upstreamAssetId: null, reason: "outside-active-set:upstream", referenced: false },
     { identityVerified: true, upstreamAssetId: "upstream", reason: "unresolved", referenced: false },
   ])("requires verified withheld references for target dispositions: $identityVerified/$upstreamAssetId/$reason", ({ referenced, ...coverage }) => {
-    const upstream = coin({ id: "upstream", status: "quarantined" });
-    const dependent = coin({ id: "dependent" });
-    const audit = buildDependencyCoverageAudit({
-      activeCoins: [dependent], trackedCoins: [upstream, dependent],
-      targetDispositions: [targetDisposition("upstream", "quarantined")],
-      reportCards: reportCardFixture([{ id: "dependent", score: 70, dependencyCoverage: [{
-          upstreamLabel: "Upstream", share: 0.12, sourceAsOf: null, ...coverage,
-        }] }]),
+    const upstream = coin({ id: "upstream", status: "quarantined" }), dependent = coin({ id: "dependent" });
+    const audit = runAudit({
+      activeCoins: [dependent], trackedCoins: [upstream, dependent], targetDispositions: [targetDisposition("upstream", "quarantined")],
+      reportCards: reportCardFixture([{ id: "dependent", score: 70, dependencyCoverage: [{ upstreamLabel: "Upstream", share: 0.12, sourceAsOf: null, ...coverage }] }]),
     });
-    expect(audit.targetDispositionValidationIssues.map((issue) => issue.reason)).toEqual(referenced ? [] : ["no-current-edge"]);
+    expect(audit.targetDispositionValidationIssues.map((i) => i.reason)).toEqual(referenced ? [] : ["no-current-edge"]);
     expect(audit.dependencyEdges).toEqual([]);
   });
 
   it("reports a retained link missing from the current report even when the static registry still has it", () => {
-    const upstream = coin({ id: "upstream", symbol: "UP" });
-    const dependent = coin({
-      id: "dependent",
-      symbol: "DEP",
-      dependencies: [{ id: "upstream", weight: 1, type: "collateral" }],
-    });
-    const audit = buildDependencyCoverageAudit({
-      activeCoins: [upstream, dependent],
+    const audit = runAudit({
+      activeCoins: [coin({ id: "upstream", symbol: "UP" }), coin({ id: "dependent", symbol: "DEP", dependencies: [{ id: "upstream", weight: 1, type: "collateral" }] })],
       targetDispositions: [targetDisposition("upstream", "active")],
-      reportCards: reportCardFixture([scoredCard("upstream", null), scoredCard("dependent", 70)]),
+      reportCards: reportCardFixture([sc("upstream", null), sc("dependent", 70)]),
     });
-
-    expect(audit.targetDispositionValidationIssues).toContainEqual(expect.objectContaining({
-      targetId: "upstream",
-      reason: "no-current-edge",
-    }));
+    expect(audit.targetDispositionValidationIssues).toContainEqual(expect.objectContaining({ targetId: "upstream", reason: "no-current-edge" }));
   });
 
   it("enforces zero-tolerance graph invariants and review gaps without requiring edge-count growth", () => {
-    const withEdge = buildDependencyCoverageAudit({
-      activeCoins: [
-        coin({ id: "upstream", symbol: "UP" }),
-        coin({ id: "dependent", symbol: "DEP", reserves: [{ name: "UP", pct: 100, risk: "low", coinId: "upstream", depType: "collateral" }] }),
-      ],
-    });
-    const withoutWrongEdge = buildDependencyCoverageAudit({
-      activeCoins: [coin({ id: "upstream", symbol: "UP" }), coin({ id: "dependent", symbol: "DEP" })],
-    });
-    expect(withEdge.summary.staticEdgeCount).toBe(1);
-    expect(withoutWrongEdge.summary.staticEdgeCount).toBe(0);
-    expect(evaluateDependencyCoverageStructure(withEdge)).toEqual([]);
-    expect(evaluateDependencyCoverageStructure(withoutWrongEdge)).toEqual([]);
-
-    const linkageFailure = buildDependencyCoverageAudit({
-      activeCoins: [coin({
-        id: "broken",
-        reserves: [{ name: "Stablecoin basket", pct: 100, risk: "low", depType: "mechanism" }],
-      })],
-    });
-    // Reserve-slice backlog counters stay out of the gate; the linkage
-    // invariant is the only failure this audit shape is allowed to raise.
-    expect(evaluateDependencyCoverageStructure(linkageFailure)).toEqual([
-      "depType without coinId invariant failed with 1 finding",
-    ]);
+    const withEdge = runAudit({ activeCoins: [coin({ id: "upstream", symbol: "UP" }), coin({ id: "dependent", symbol: "DEP", reserves: [{ name: "UP", pct: 100, risk: "low", coinId: "upstream", depType: "collateral" }] })] });
+    const withoutEdge = runAudit({ activeCoins: [coin({ id: "upstream", symbol: "UP" }), coin({ id: "dependent", symbol: "DEP" })] });
+    expect([withEdge.summary.staticEdgeCount, withoutEdge.summary.staticEdgeCount, evalStruct(withEdge), evalStruct(withoutEdge)]).toEqual([1, 0, [], []]);
+    const linkageFailure = runAudit({ activeCoins: [coin({ id: "broken", reserves: [{ name: "Stablecoin basket", pct: 100, risk: "low", depType: "mechanism" }] })] });
+    expect(evalStruct(linkageFailure)).toEqual(["depType without coinId invariant failed with 1 finding"]);
     expect(linkageFailure.summary.reserveSlicesMissingCoinId).toBe(1);
   });
 
   it("fails on explicit missing input files", async () => {
-    await expect(
-      runCli(["--report-cards", "agents/missing-report-cards.json"], process.cwd()),
-    ).rejects.toThrow("--report-cards file not found");
-    await expect(
-      runCli(["--stablecoins", "agents/missing-stablecoins.json"], process.cwd()),
-    ).rejects.toThrow("--stablecoins file not found");
+    await expect(runCli(["--report-cards", "agents/missing-report-cards.json"], process.cwd())).rejects.toThrow("--report-cards file not found");
+    await expect(runCli(["--stablecoins", "agents/missing-stablecoins.json"], process.cwd())).rejects.toThrow("--stablecoins file not found");
   });
 
   it("rejects empty report-card input while preserving static mode", () => {
-    expect(() => buildDependencyCoverageAudit({
-      activeCoins: [],
-      reportCards: reportCardFixture([]),
-    })).toThrow("Report-card input is malformed at cards: expected at least one card.");
-    expect(() => buildDependencyCoverageAudit({ activeCoins: [] })).not.toThrow();
+    expect(() => runAudit({ activeCoins: [], reportCards: reportCardFixture([]) })).toThrow("Report-card input is malformed at cards: expected at least one card.");
+    expect(() => runAudit({ activeCoins: [] })).not.toThrow();
   });
 });

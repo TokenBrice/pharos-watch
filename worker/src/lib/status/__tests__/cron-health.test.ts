@@ -4,8 +4,11 @@ import { createMockD1Preset } from "@shared/test-utils/mock-d1";
 import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
 import { loadCronHealth } from "../cron-health";
 
-function openSqliteFixture() {
-  const fixture = createLatestSchemaSqlite();
+const NOW = 1_775_890_000;
+const EMPTY_SLOTS = { runningSlots: 0, staleCandidateSlots: 0, oldestRunningAgeSec: null, oldestStaleAgeSec: null };
+
+function openSqliteFixture(opts?: Parameters<typeof createLatestSchemaSqlite>[0]) {
+  const fixture = createLatestSchemaSqlite(opts);
   onTestFinished(() => fixture.sqlite.close());
   return fixture;
 }
@@ -61,8 +64,27 @@ function seedWithOverrides(now: number, overrides: SeedRun[]): Record<string, un
 // Present in every per-job history subquery, whether or not a batch needs a UNION.
 const CRON_HISTORY_MATCH = "FROM cron_runs\n          WHERE job = ?\n            AND NOT (";
 
-function makeDb(_now: number, rows: Record<string, unknown>[]) {
-  return mockD1([{ match: CRON_HISTORY_MATCH, rows }]);
+function makeDb(rows: Record<string, unknown>[], extra: Parameters<typeof mockD1>[0] = []) {
+  return mockD1([...extra, { match: CRON_HISTORY_MATCH, rows }]);
+}
+
+function loadHealth(
+  rows: Record<string, unknown>[],
+  extra: Parameters<typeof mockD1>[0] = [],
+  opts?: Parameters<typeof loadCronHealth>[2],
+) {
+  return loadCronHealth(makeDb(rows, extra), NOW, opts);
+}
+
+function insertSlotExecution(
+  sqlite: ReturnType<typeof createLatestSchemaSqlite>["sqlite"],
+  state: string,
+  jobs: unknown[],
+) {
+  sqlite.prepare(`INSERT INTO cron_slot_executions
+    (slot_key, slot_started_at, state, result_status, execution_owner, started_at, finished_at, updated_at, metadata)
+    VALUES ('quarterHourly', ?, ?, 'ok', 'fixture', ?, ?, ?, ?)`)
+    .run(NOW - 600, state, NOW - 600, NOW - 100, NOW - 100, JSON.stringify({ jobs }));
 }
 
 describe("loadCronHealth optional reads", () => {
@@ -72,21 +94,20 @@ describe("loadCronHealth optional reads", () => {
     ["degraded", 55 * 60, true, true, false],
     ["error", 55 * 60, false, false, true],
   ] as const)("inherits the required attribution run through consecutive reference deferrals (%s, %ss)", async (status, ageSec, healthy, degraded, error) => {
-    const now = 1_775_890_000;
     const job = "sync-v9-supply-attribution";
-    const rows = seedWithOverrides(now, [
+    const rows = seedWithOverrides(NOW, [
       { job, status: "skipped_neutral", ageSec: 60 },
       { job, status: "skipped_neutral", ageSec: 16 * 60 },
       { job, status: "skipped_neutral", ageSec: 31 * 60 },
       { job, status, ageSec },
     ]);
-    for (const row of rows.filter(row => row.job === job && row.status === "skipped_neutral")) {
+    for (const row of rows.filter(r => r.job === job && r.status === "skipped_neutral")) {
       row.metadata = JSON.stringify({ reason: "supply-attribution-input-stale-for-reference" });
     }
     if (status === "degraded") {
-      rows.find(row => row.job === job && row.status === status)!.metadata = JSON.stringify({ outputPublishedAt: now - ageSec });
+      rows.find(r => r.job === job && r.status === status)!.metadata = JSON.stringify({ outputPublishedAt: NOW - ageSec });
     }
-    const snapshot = await loadCronHealth(makeDb(now, rows), now);
+    const snapshot = await loadHealth(rows);
     expect(snapshot.crons[job].healthy).toBe(healthy);
     expect(snapshot.crons[job].bootstrap).toBeUndefined();
     expect(snapshot.cronFindingJobs.degraded.includes(job)).toBe(degraded);
@@ -94,13 +115,12 @@ describe("loadCronHealth optional reads", () => {
   });
 
   it("does not let repeated attribution deferrals bootstrap without any required run", async () => {
-    const now = 1_775_890_000;
     const job = "sync-v9-supply-attribution";
-    const rows = seedWithOverrides(now, [
+    const rows = seedWithOverrides(NOW, [
       { job, status: "skipped_neutral", ageSec: 60 },
       { job, status: "skipped_neutral", ageSec: 16 * 60 },
     ]);
-    const snapshot = await loadCronHealth(makeDb(now, rows), now);
+    const snapshot = await loadHealth(rows);
     expect(snapshot.crons[job].healthy).toBe(false);
     expect(snapshot.crons[job].bootstrap).toBeUndefined();
   });
@@ -114,12 +134,10 @@ describe("loadCronHealth optional reads", () => {
   ])("isolates failed optional evidence and preserves log identity (%s)", async (match, event, source) => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {
-      const now = 1_775_890_000;
-      const db = mockD1([
-        ...(match ? [{ match, rows: [], throwError: new Error("optional-read-failed") }] : []),
-        { match: CRON_HISTORY_MATCH, rows: seedWithOverrides(now, []) },
-      ]);
-      const snapshot = await loadCronHealth(db, now);
+      const snapshot = await loadHealth(
+        seedWithOverrides(NOW, []),
+        match ? [{ match, rows: [], throwError: new Error("optional-read-failed") }] : [],
+      );
       expect([
         snapshot.cronLeaseQueryFailed, snapshot.cronProgressQueryFailed,
         snapshot.scheduledSlotEventMarkerQueryFailed, snapshot.scheduledSlots.queryFailed,
@@ -138,20 +156,21 @@ describe("loadCronHealth optional reads", () => {
 });
 
 describe("loadCronHealth scheduled delivery lag", () => {
-  const NOW = 1_775_890_000;
-
   it("counts slots that started in the trailing hour more than five minutes after their planned dispatch", async () => {
     const { db, sqlite } = openSqliteFixture();
     const insert = sqlite.prepare(`INSERT INTO cron_slot_executions
-        (slot_key, slot_started_at, state, execution_owner, started_at, updated_at) VALUES (?, ?, 'finished', 'owner', ?, ?)`);
-    insert.run("quarterHourly", NOW - 3_000, NOW - 3_000 + 300, NOW);
-    insert.run("hourlyYieldSync", NOW - 2_400, NOW - 2_400 + 301, NOW);
-    insert.run("statusSelfCheckOffset", NOW - 6_000, NOW - 1_800, NOW);
-    insert.run("fiveMinuteTelegramAlerts", NOW - 7_000, NOW - 4_000, NOW);
-    // :00/:30 slots dispatched at :05/:35 by design: on time at +300s plus a
-    // 200s delivery delay; late only beyond the five-minute planned offset.
-    insert.run("halfHourlyMeasuredExecution", NOW - 1_800, NOW - 1_800 + 500, NOW);
-    insert.run("halfHourlyMeasuredExecutionSupplemental", NOW - 900, NOW - 900 + 601, NOW);
+      (slot_key, slot_started_at, state, execution_owner, started_at, updated_at) VALUES (?, ?, 'finished', 'owner', ?, ?)`);
+    for (const [key, startOffset, startedOffset] of [
+      ["quarterHourly", 3_000, 2_700],
+      ["hourlyYieldSync", 2_400, 2_099],
+      ["statusSelfCheckOffset", 6_000, 1_800],
+      ["fiveMinuteTelegramAlerts", 7_000, 4_000],
+      // :00/:30 slots dispatched at :05/:35 by design: late only beyond +300s planned offset + 300s grace.
+      ["halfHourlyMeasuredExecution", 1_800, 1_300],
+      ["halfHourlyMeasuredExecutionSupplemental", 900, 299],
+    ] as const) {
+      insert.run(key, NOW - startOffset, NOW - startedOffset, NOW);
+    }
     const snapshot = await loadCronHealth(db, NOW);
     expect(snapshot.scheduledDeliveryLag).toEqual({ startedSlots: 5, lateSlots: 3, maxLagSec: 4_200, queryFailed: false });
   });
@@ -159,11 +178,10 @@ describe("loadCronHealth scheduled delivery lag", () => {
   it("keeps an unreadable lag window unknown instead of zero", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {
-      const db = mockD1([
-        { match: "AS started_slots", rows: [], throwError: new Error("lag-read-failed") },
-        { match: CRON_HISTORY_MATCH, rows: seedWithOverrides(NOW, []) },
-      ]);
-      const snapshot = await loadCronHealth(db, NOW);
+      const snapshot = await loadHealth(
+        seedWithOverrides(NOW, []),
+        [{ match: "AS started_slots", rows: [], throwError: new Error("lag-read-failed") }],
+      );
       expect(snapshot.scheduledDeliveryLag).toEqual({ startedSlots: null, lateSlots: null, maxLagSec: null, queryFailed: true });
       expect(snapshot.scheduledSlots.queryFailed).toBe(false);
     } finally { warn.mockRestore(); }
@@ -171,10 +189,6 @@ describe("loadCronHealth scheduled delivery lag", () => {
 });
 
 describe("loadCronHealth — availabilityImpactingConsecutiveCronErrors", () => {
-  // Fixed epoch-seconds value so test assertions are deterministic and do not
-  // drift with wall-clock time. Matches the production `now` argument shape
-  // (Math.floor(Date.now() / 1000)).
-  const NOW = 1_775_890_000;
   it.each([
     { status: "ok", ageSec: 30, condition: "next-slot-lookahead", healthy: true },
     { status: "ok", ageSec: 30, condition: "heavy-slot-running", healthy: true },
@@ -189,7 +203,7 @@ describe("loadCronHealth — availabilityImpactingConsecutiveCronErrors", () => 
     const row = rows.find((run) => run.job === job)!;
     row.item_count = 0;
     row.metadata = JSON.stringify({ outputPublishedAt: null, producerPriority: { condition } });
-    const snapshot = await loadCronHealth(makeDb(NOW, rows), NOW);
+    const snapshot = await loadHealth(rows);
     expect(snapshot.crons[job].healthy).toBe(healthy);
     expect(snapshot.cronFindingJobs.availabilityImpactingUnhealthy.includes(job)).toBe(!healthy);
   });
@@ -205,7 +219,7 @@ describe("loadCronHealth — availabilityImpactingConsecutiveCronErrors", () => 
       row.metadata = JSON.stringify({ outputPublishedAt: null, reason: "producer-slot-priority",
         producerPriority: { condition: "current-slot-unfinished", slotStartedAt: 1791907860 } });
     }
-    const snapshot = await loadCronHealth(makeDb(NOW, rows), NOW);
+    const snapshot = await loadHealth(rows);
     expect(snapshot.crons[job].healthy).toBe(false);
     expect(snapshot.cronFindingJobs.availabilityImpactingUnhealthy).toContain(job);
   });
@@ -216,7 +230,7 @@ describe("loadCronHealth — availabilityImpactingConsecutiveCronErrors", () => 
     { older: "error", latest: "error", proven: true, expected: 0 },
   ])("retains required-attempt streak behind neutral display eviction ($older/$latest, proven=$proven)", async ({ older, latest, proven, expected }) => {
     const { db, sqlite } = openSqliteFixture();
-    const insert = sqlite.prepare(`INSERT INTO cron_runs (job, started_at, duration_ms, status, metadata) VALUES (?, ?, 100, ?, ?)`);
+    const insert = sqlite.prepare("INSERT INTO cron_runs (job, started_at, duration_ms, status, metadata) VALUES (?, ?, 100, ?, ?)");
     insert.run("sync-stablecoins", NOW - 300, older, null);
     insert.run("sync-stablecoins", NOW - 200, latest, null);
     if (proven) insert.run("sync-stablecoins", NOW - 150, "skipped_neutral", JSON.stringify({ reason: "same_day_snapshot_exists" }));
@@ -226,54 +240,45 @@ describe("loadCronHealth — availabilityImpactingConsecutiveCronErrors", () => 
     expect(snapshot.crons["sync-stablecoins"].runs.filter((run) => run.status !== "skipped_neutral")).toHaveLength(2);
   });
 
+  function seedStablecoinFailures(
+    sqlite: ReturnType<typeof createLatestSchemaSqlite>["sqlite"],
+    opts: { freshOkOutput?: boolean; lockedCount: number },
+  ) {
+    const insert = sqlite.prepare(
+      "INSERT INTO cron_runs (job, started_at, duration_ms, status, error, item_count, metadata, degraded_reason) VALUES (?, ?, 100, ?, ?, ?, ?, ?)",
+    );
+    const job = "sync-stablecoins";
+    if (opts.freshOkOutput) insert.run(job, NOW - 1_800, "ok", null, 1, null, null);
+    for (const age of [1_200, 600]) {
+      insert.run(job, NOW - age, "error", "provider request failed", 0, JSON.stringify({ reason: "source-failure" }), "source-failure");
+    }
+    for (let i = 0; i < opts.lockedCount; i++) {
+      insert.run(job, opts.lockedCount === 1 ? NOW - 60 : NOW - 400 + i, "skipped_locked", null, 0, JSON.stringify({ reason: "lease-locked" }), "lease-locked");
+    }
+  }
+
   it.each([
     { freshOkOutput: false, healthy: false },
     { freshOkOutput: true, healthy: true },
   ])("keeps fresh errors countable behind a lease-locked skip (fresh ok output: $freshOkOutput)", async ({ freshOkOutput, healthy }) => {
     const { db, sqlite } = openSqliteFixture();
-    const insert = sqlite.prepare(
-      `INSERT INTO cron_runs (job, started_at, duration_ms, status, error, item_count, metadata, degraded_reason)
-         VALUES (?, ?, 100, ?, ?, ?, ?, ?)`,
-    );
-    const job = "sync-stablecoins";
-    if (freshOkOutput) insert.run(job, NOW - 1_800, "ok", null, 1, null, null);
-    insert.run(job, NOW - 1_200, "error", "provider request failed", 0, JSON.stringify({ reason: "source-failure" }), "source-failure");
-    insert.run(job, NOW - 600, "error", "provider request failed", 0, JSON.stringify({ reason: "source-failure" }), "source-failure");
-    // A contending invocation lost the lease; no progress row proves recovery.
-    insert.run(job, NOW - 60, "skipped_locked", null, 0, JSON.stringify({ reason: "lease-locked" }), "lease-locked");
-
+    seedStablecoinFailures(sqlite, { freshOkOutput, lockedCount: 1 });
     const snapshot = await loadCronHealth(db, NOW);
-
+    const job = "sync-stablecoins";
     expect(snapshot.cronErrorCount).toBe(1);
     expect(snapshot.availabilityImpactingCronErrors).toBe(1);
     expect(snapshot.availabilityImpactingConsecutiveCronErrors).toBe(1);
     expect(snapshot.cronFindingJobs.availabilityImpactingErrors).toContain(job);
     expect(snapshot.cronFindingJobs.availabilityImpactingConsecutiveErrors).toContain(job);
-    expect(snapshot.crons[job].runs.map((run) => run.status)).toEqual([
-      "skipped_locked",
-      "error",
-      "error",
-      ...(freshOkOutput ? ["ok"] : []),
-    ]);
+    expect(snapshot.crons[job].runs.map((run) => run.status)).toEqual(["skipped_locked", "error", "error", ...(freshOkOutput ? ["ok"] : [])]);
     expect(snapshot.crons[job].healthy).toBe(healthy);
   });
 
   it("recovers executed errors behind a locked-skip display window", async () => {
     const { db, sqlite } = openSqliteFixture();
-    const insert = sqlite.prepare(
-      `INSERT INTO cron_runs (job, started_at, duration_ms, status, error, item_count, metadata, degraded_reason)
-         VALUES (?, ?, 100, ?, ?, 0, ?, ?)`,
-    );
-    const job = "sync-stablecoins";
-    insert.run(job, NOW - 1_200, "error", "provider request failed", JSON.stringify({ reason: "source-failure" }), "source-failure");
-    insert.run(job, NOW - 600, "error", "provider request failed", JSON.stringify({ reason: "source-failure" }), "source-failure");
-    for (let index = 0; index < 12; index++) {
-      insert.run(job, NOW - 400 + index, "skipped_locked", null, JSON.stringify({ reason: "lease-locked" }), "lease-locked");
-    }
-
+    seedStablecoinFailures(sqlite, { lockedCount: 12 });
     const snapshot = await loadCronHealth(db, NOW);
-    const runs = snapshot.crons[job].runs;
-
+    const runs = snapshot.crons["sync-stablecoins"].runs;
     expect(runs.filter((run) => run.status === "skipped_locked")).toHaveLength(10);
     expect(runs.filter((run) => run.status === "error")).toHaveLength(2);
     expect(snapshot.cronErrorCount).toBe(1);
@@ -287,7 +292,7 @@ describe("loadCronHealth — availabilityImpactingConsecutiveCronErrors", () => 
       { job, status: "degraded", ageSec: 60 },
       { job, status: "ok", ageSec: 30 * 60 * 3 },
     ]);
-    const db = makeDb(NOW, rows);
+    const db = makeDb(rows);
     const snapshot = await loadCronHealth(db, NOW);
     expect(snapshot.crons).not.toHaveProperty(job);
     expect(snapshot.watchUnhealthyCrons).toBe(0);
@@ -295,7 +300,6 @@ describe("loadCronHealth — availabilityImpactingConsecutiveCronErrors", () => 
     expect(snapshot.degradedCronRuns).toBe(0);
     expect(db.getHistory().some((entry) => entry.binds.includes(job))).toBe(false);
   });
-
 
   it("projects reasons for all retained rows and ignores ok quality-only findings", async () => {
     const rows = seedWithOverrides(NOW, [
@@ -306,12 +310,13 @@ describe("loadCronHealth — availabilityImpactingConsecutiveCronErrors", () => 
     runs[0].metadata = JSON.stringify({ quality: { reason: "probe-finding" }, reason: "legacy" });
     runs[0].degraded_reason = " observation-reason ";
     runs[1].degraded_reason = "required-stage-failed";
-    const snapshot = await loadCronHealth(makeDb(NOW, rows), NOW);
+    const snapshot = await loadHealth(rows);
     expect(snapshot.degradedCronRuns).toBe(0);
     expect(snapshot.crons["status-self-check"].runs[0]?.degradedReason).toBe("observation-reason");
     expect(snapshot.crons["status-self-check"].runs[1].degradedReason).toBe("required-stage-failed");
     expect(snapshot.crons["sync-stablecoins"].runs[0]?.degradedReason).toBeUndefined();
   });
+
   it.each([
     ["returns 0 when a critical cron has only one error run followed by ok", ["error", "ok"], [30, 900], ["sync-stablecoins"], 1, 0],
     ["returns 1 when exactly one critical cron has 2 consecutive errors", ["error", "error", "ok"], [30, 900, 1800], ["sync-stablecoins"], 1, 1],
@@ -321,78 +326,59 @@ describe("loadCronHealth — availabilityImpactingConsecutiveCronErrors", () => 
     ["resets the streak when the previous run was not an error", ["error", "ok", "error"], [30, 900, 1800], ["sync-stablecoins"], null, 0],
   ] as const)("%s", async (_name, statuses, ages, jobs, errors, streaks) => {
     const rows = seedWithOverrides(NOW, jobs.flatMap(job => statuses.map((status, index) => ({ job, status, ageSec: ages[index] }))));
-    const snapshot = await loadCronHealth(makeDb(NOW, rows), NOW);
+    const snapshot = await loadHealth(rows);
     if (errors != null) expect(snapshot.availabilityImpactingCronErrors).toBe(errors);
     expect(snapshot.availabilityImpactingConsecutiveCronErrors).toBe(streaks);
   });
 
-  it("treats a fresh neutral skipped run as healthy after a fresh required ok run", async () => {
+  it.each([
+    { label: "healthy after a fresh required ok run", job: "weekly-recap", skipAge: 30, reqStatus: "ok", reqAge: 86_400, reason: null, healthy: true, watchUnhealthy: 0, degraded: 0, errors: 0 },
+    { label: "does not mask a fresh failed required weekly run", job: "weekly-recap", skipAge: 30, reqStatus: "error", reqAge: 86_400, reason: null, healthy: false, watchUnhealthy: 1, degraded: 0, errors: 1 },
+    { label: "does not let a generic same-day skip mask a failed run", job: "snapshot-public-dataset", skipAge: 300, reqStatus: "error", reqAge: 20_000, reason: "before_daily_slot", healthy: false, watchUnhealthy: null, degraded: null, errors: 1 },
+    { label: "does not let a supplemental marker-only skip prove recovery", job: "sync-yield-supplemental", skipAge: 300, reqStatus: "error", reqAge: 3_600, reason: "supplemental-catch-up-marker-not-due", healthy: false, watchUnhealthy: null, degraded: null, errors: 1 },
+    { label: "keeps counting an inherited degraded run behind a proven same-day skip", job: "snapshot-public-dataset", skipAge: 300, reqStatus: "degraded", reqAge: 20_000, reason: "same_day_snapshot_exists", healthy: true, watchUnhealthy: null, degraded: 1, errors: 0 },
+  ] as const)("neutral skip masking ($label)", async ({ job, skipAge, reqStatus, reqAge, reason, healthy, watchUnhealthy, degraded, errors }) => {
     const rows = seedWithOverrides(NOW, [
-      { job: "weekly-recap", status: "skipped_neutral", ageSec: 30 },
-      { job: "weekly-recap", status: "ok", ageSec: 86_400 },
+      { job, status: "skipped_neutral", ageSec: skipAge },
+      { job, status: reqStatus, ageSec: reqAge },
     ]);
-    const snapshot = await loadCronHealth(makeDb(NOW, rows), NOW);
-    expect(snapshot.crons["weekly-recap"]?.healthy).toBe(true);
-    expect(snapshot.watchUnhealthyCrons).toBe(0);
-    expect(snapshot.degradedCronRuns).toBe(0);
-  });
-
-  it("does not let a neutral weekly skip mask a fresh failed required run", async () => {
-    const rows = seedWithOverrides(NOW, [
-      { job: "weekly-recap", status: "skipped_neutral", ageSec: 30 },
-      { job: "weekly-recap", status: "error", ageSec: 86_400 },
-    ]);
-    const snapshot = await loadCronHealth(makeDb(NOW, rows), NOW);
-    expect(snapshot.crons["weekly-recap"]?.healthy).toBe(false);
-    expect(snapshot.watchUnhealthyCrons).toBe(1);
-    expect(snapshot.cronErrorCount).toBe(1);
+    if (reason) rows.find((r) => r.job === job && r.status === "skipped_neutral")!.metadata = JSON.stringify({ reason });
+    const snapshot = await loadHealth(rows);
+    expect(snapshot.crons[job]?.healthy).toBe(healthy);
+    if (watchUnhealthy != null) expect(snapshot.watchUnhealthyCrons).toBe(watchUnhealthy);
+    if (degraded != null) expect(snapshot.degradedCronRuns).toBe(degraded);
+    expect(snapshot.cronErrorCount).toBe(errors);
   });
 
   it.each([
     { job: "snapshot-public-dataset", reason: "same_day_snapshot_exists" },
     { job: "snapshot-psi", reason: "same_day_snapshot_exists" },
     { job: "sync-yield-supplemental", reason: "supplemental-catch-up-not-due" },
-  ])(
-    "recovers $job availability from a proven artifact skip after a transient precheck error",
-    async ({ job, reason }) => {
-      // Production shape 2026-09-23: the 08:00 run wrote the day's artifact,
-      // one 09:31 precheck read failed on a transient D1 internal error, and
-      // every later quarter-hourly run recorded a fresh skip whose reason
-      // proves the artifact exists. The write-once artifact's producer must
-      // not stay red until the next day's real run.
-      const rows = seedWithOverrides(NOW, [
-        { job, status: "skipped_neutral", ageSec: 300 },
-        { job, status: "error", ageSec: 20_000 },
-        { job, status: "ok", ageSec: 30_000 },
-      ]);
-      const skipRow = rows.find((row) => row.job === job && row.status === "skipped_neutral");
-      skipRow!.metadata = JSON.stringify({ reason, snapshotDate: "2026-09-23" });
-
-      const snapshot = await loadCronHealth(makeDb(NOW, rows), NOW);
-
-      expect(snapshot.crons[job]?.healthy).toBe(true);
-      expect(snapshot.unhealthyCrons).toBe(0);
-      expect(snapshot.cronErrorCount).toBe(0);
-      expect(snapshot.degradedCronRuns).toBe(0);
-    },
-  );
+  ])("recovers $job availability from a proven artifact skip after a transient precheck error", async ({ job, reason }) => {
+    const rows = seedWithOverrides(NOW, [
+      { job, status: "skipped_neutral", ageSec: 300 },
+      { job, status: "error", ageSec: 20_000 },
+      { job, status: "ok", ageSec: 30_000 },
+    ]);
+    rows.find((row) => row.job === job && row.status === "skipped_neutral")!.metadata = JSON.stringify({ reason, snapshotDate: "2026-09-23" });
+    const snapshot = await loadHealth(rows);
+    expect(snapshot.crons[job]?.healthy).toBe(true);
+    expect(snapshot.unhealthyCrons).toBe(0);
+    expect(snapshot.cronErrorCount).toBe(0);
+    expect(snapshot.degradedCronRuns).toBe(0);
+  });
 
   it.each(["snapshot-psi", "snapshot-public-dataset"])(
     "recovers %s from a parent admission readback without child or lease rows",
     async (job) => {
       const { sqlite, db } = openSqliteFixture();
       const outputAt = NOW - 30_000;
-      const insert = sqlite.prepare(`INSERT INTO cron_runs
-          (job, started_at, duration_ms, status, item_count, metadata) VALUES (?, ?, 100, ?, ?, ?)`);
+      const insert = sqlite.prepare("INSERT INTO cron_runs (job, started_at, duration_ms, status, item_count, metadata) VALUES (?, ?, 100, ?, ?, ?)");
       insert.run(job, outputAt, "ok", 1, JSON.stringify({ outputPublishedAt: outputAt }));
       insert.run(job, NOW - 20_000, "error", 0, JSON.stringify({ reason: "precheck-read-failed" }));
-      sqlite.prepare(`INSERT INTO cron_slot_executions
-          (slot_key, slot_started_at, state, result_status, execution_owner, started_at, finished_at, updated_at, metadata)
-          VALUES ('quarterHourly', ?, 'finished', 'ok', 'fixture', ?, ?, ?, ?)`)
-        .run(NOW - 600, NOW - 600, NOW - 100, NOW - 100, JSON.stringify({ jobs: [{
-          job, outcome: "skipped", status: "skipped_neutral", neutral: true,
-          reason: "same_day_snapshot_exists", observedAt: NOW - 300,
-        }] }));
+      insertSlotExecution(sqlite, "finished", [{
+        job, outcome: "skipped", status: "skipped_neutral", neutral: true, reason: "same_day_snapshot_exists", observedAt: NOW - 300,
+      }]);
 
       const snapshot = await loadCronHealth(db, NOW);
       expect(snapshot.crons[job].healthy).toBe(true);
@@ -400,8 +386,7 @@ describe("loadCronHealth — availabilityImpactingConsecutiveCronErrors", () => 
       expect(sqlite.prepare("SELECT COUNT(*) AS count FROM cron_runs WHERE job = ?").get(job)).toEqual({ count: 2 });
       expect(sqlite.prepare("SELECT COUNT(*) AS count FROM scheduled_child_attempts").get()).toEqual({ count: 0 });
       expect(sqlite.prepare("SELECT COUNT(*) AS count FROM cron_leases").get()).toEqual({ count: 0 });
-      expect(sqlite.prepare(`SELECT json_extract(metadata, '$.outputPublishedAt') AS output_at
-          FROM cron_runs WHERE job = ? AND status = 'ok'`).get(job)).toEqual({ output_at: outputAt });
+      expect(sqlite.prepare("SELECT json_extract(metadata, '$.outputPublishedAt') AS output_at FROM cron_runs WHERE job = ? AND status = 'ok'").get(job)).toEqual({ output_at: outputAt });
     },
   );
 
@@ -413,30 +398,24 @@ describe("loadCronHealth — availabilityImpactingConsecutiveCronErrors", () => 
   ])("rejects non-authoritative parent readback ($reason/$state/$observationAge/$errorAge)", async ({
     reason, errorAge, observationAge, state,
   }) => {
-    const { sqlite, db } = createLatestSchemaSqlite();
+    const { sqlite, db } = openSqliteFixture();
     const job = "snapshot-psi";
-    try {
-      sqlite.prepare(`INSERT INTO cron_runs (job, started_at, duration_ms, status, metadata)
-        VALUES (?, ?, 100, 'error', ?)`).run(job, NOW - errorAge, JSON.stringify({ reason: "precheck-read-failed" }));
-      sqlite.prepare(`INSERT INTO cron_slot_executions
-        (slot_key, slot_started_at, state, result_status, execution_owner, started_at, finished_at, updated_at, metadata)
-        VALUES ('quarterHourly', ?, ?, 'ok', 'fixture', ?, ?, ?, ?)`)
-        .run(NOW - 600, state, NOW - 600, NOW - 100, NOW - 100, JSON.stringify({ jobs: [
-          "malformed-job-entry",
-          { job, outcome: "skipped", status: "skipped_neutral", neutral: true, reason, observedAt: NOW - observationAge },
-        ] }));
-      const snapshot = await loadCronHealth(db, NOW);
-      expect(snapshot.crons[job].healthy).toBe(false);
-      expect(snapshot.cronErrorCount).toBe(1);
-    } finally { sqlite.close(); }
+    sqlite.prepare("INSERT INTO cron_runs (job, started_at, duration_ms, status, metadata) VALUES (?, ?, 100, 'error', ?)")
+      .run(job, NOW - errorAge, JSON.stringify({ reason: "precheck-read-failed" }));
+    insertSlotExecution(sqlite, state, [
+      "malformed-job-entry",
+      { job, outcome: "skipped", status: "skipped_neutral", neutral: true, reason, observedAt: NOW - observationAge },
+    ]);
+    const snapshot = await loadCronHealth(db, NOW);
+    expect(snapshot.crons[job].healthy).toBe(false);
+    expect(snapshot.cronErrorCount).toBe(1);
   });
 
   it("keeps snapshot telemetry unknown when parent admission evidence cannot be read", async () => {
-    const db = mockD1([
-      { match: "WITH finished_slots", rows: [], throwError: new Error("parent evidence unavailable") },
-      { match: CRON_HISTORY_MATCH, rows: seedWithOverrides(NOW, []) },
-    ]);
-    const snapshot = await loadCronHealth(db, NOW);
+    const snapshot = await loadHealth(
+      seedWithOverrides(NOW, []),
+      [{ match: "WITH finished_slots", rows: [], throwError: new Error("parent evidence unavailable") }],
+    );
     expect(snapshot.crons["snapshot-psi"].healthy).toBeNull();
     expect(snapshot.crons["snapshot-psi"].telemetryUnknown).toBe(true);
   });
@@ -445,77 +424,20 @@ describe("loadCronHealth — availabilityImpactingConsecutiveCronErrors", () => 
     { order: "readback newer than the error", provenAgeSec: 26_000, errorAgeSec: 49_000, healthy: true },
     { order: "error newer than the readback", provenAgeSec: 49_000, errorAgeSec: 26_000, healthy: false },
   ])("resolves an inherited error against a proven skip beyond ten generic skips: $order", async ({ provenAgeSec, errorAgeSec, healthy }) => {
-    // Production shape 2026-09-28/29: an abandoned 17:15 quarter-hourly slot
-    // wrote a synthetic not_started error for snapshot-psi after the 08:00
-    // run published; the evening catch-ups proved the artifact with
-    // `same_day_snapshot_exists`, then post-midnight `before_daily_slot`
-    // skips filled the ten-run display window.
     const { sqlite, db } = openSqliteFixture();
-    const insert = sqlite.prepare(
-      "INSERT INTO cron_runs(job,started_at,duration_ms,status,item_count,metadata) VALUES ('snapshot-psi',?,0,?,0,?)",
-    );
+    const insert = sqlite.prepare("INSERT INTO cron_runs(job,started_at,duration_ms,status,item_count,metadata) VALUES ('snapshot-psi',?,0,?,0,?)");
     insert.run(NOW - errorAgeSec, "error", JSON.stringify({ reason: "stale-slot-reconciled", childDisposition: "not_started" }));
     insert.run(NOW - provenAgeSec, "skipped_neutral", JSON.stringify({ reason: "same_day_snapshot_exists" }));
     for (let index = 0; index < 12; index++) {
       insert.run(NOW - 300 - index * 900, "skipped_neutral", JSON.stringify({ reason: "before_daily_slot" }));
     }
-
     const snapshot = await loadCronHealth(db, NOW);
     const cron = snapshot.crons["snapshot-psi"];
-
     expect(cron.healthy).toBe(healthy);
     expect(snapshot.cronErrorCount).toBe(healthy ? 0 : 1);
-    // The served history carries whichever evidence decided the verdict so
-    // the admin lane resolves it the same way.
     expect(cron.runs.slice(10).map((run) => [run.status, run.metadata?.reason])).toEqual(healthy
       ? [["skipped_neutral", "same_day_snapshot_exists"], ["error", "stale-slot-reconciled"]]
       : [["error", "stale-slot-reconciled"]]);
-  });
-
-  it("does not let a generic same-day skip reason mask a fresh failed required run", async () => {
-    // `before_daily_slot` says the period is not due yet; it proves nothing
-    // about the artifact, so the earlier error stays the health evidence.
-    const rows = seedWithOverrides(NOW, [
-      { job: "snapshot-public-dataset", status: "skipped_neutral", ageSec: 300 },
-      { job: "snapshot-public-dataset", status: "error", ageSec: 20_000 },
-    ]);
-    const skipRow = rows.find((row) => row.job === "snapshot-public-dataset" && row.status === "skipped_neutral");
-    skipRow!.metadata = JSON.stringify({ reason: "before_daily_slot" });
-
-    const snapshot = await loadCronHealth(makeDb(NOW, rows), NOW);
-
-    expect(snapshot.crons["snapshot-public-dataset"]?.healthy).toBe(false);
-    expect(snapshot.cronErrorCount).toBe(1);
-  });
-
-  it("does not let a supplemental marker-only skip prove recovery after a failed run", async () => {
-    const job = "sync-yield-supplemental";
-    const rows = seedWithOverrides(NOW, [
-      { job, status: "skipped_neutral", ageSec: 300 },
-      { job, status: "error", ageSec: 3600 },
-    ]);
-    rows.find((row) => row.job === job && row.status === "skipped_neutral")!.metadata =
-      JSON.stringify({ reason: "supplemental-catch-up-marker-not-due" });
-    const snapshot = await loadCronHealth(makeDb(NOW, rows), NOW);
-    expect(snapshot.crons[job]?.healthy).toBe(false);
-    expect(snapshot.cronErrorCount).toBe(1);
-  });
-
-  it("keeps counting an inherited degraded run behind a proven same-day skip", async () => {
-    // The artifact existing proves availability, not that the producing run's
-    // inputs were clean: a degraded required run stays a visible warning.
-    const rows = seedWithOverrides(NOW, [
-      { job: "snapshot-public-dataset", status: "skipped_neutral", ageSec: 300 },
-      { job: "snapshot-public-dataset", status: "degraded", ageSec: 20_000 },
-    ]);
-    const skipRow = rows.find((row) => row.job === "snapshot-public-dataset" && row.status === "skipped_neutral");
-    skipRow!.metadata = JSON.stringify({ reason: "same_day_snapshot_exists" });
-
-    const snapshot = await loadCronHealth(makeDb(NOW, rows), NOW);
-
-    expect(snapshot.crons["snapshot-public-dataset"]?.healthy).toBe(true);
-    expect(snapshot.degradedCronRuns).toBe(1);
-    expect(snapshot.cronErrorCount).toBe(0);
   });
 
   it.each([
@@ -528,192 +450,88 @@ describe("loadCronHealth — availabilityImpactingConsecutiveCronErrors", () => 
     insert.run(NOW - ageSec, status);
     for (let hour = 0; hour < 11; hour++) insert.run(NOW - 30 - hour * 3600, "skipped_neutral");
     const snapshot = await loadCronHealth(db, NOW);
-    expect(snapshot.crons["fetch-tbill-rate"].healthy).toBe(healthy);
-    expect(snapshot.crons["fetch-tbill-rate"].runs[0]?.status).toBe("skipped_neutral");
-    // The required attempt beyond the display window is served as an
-    // eleventh run so the inherited outcome stays attributable in the
-    // admin cron table instead of counting silently in the summary.
-    expect(snapshot.crons["fetch-tbill-rate"].runs).toHaveLength(11);
-    expect(snapshot.crons["fetch-tbill-rate"].runs.slice(0, 10).every((run) => run.status === "skipped_neutral"))
-      .toBe(true);
-    expect(snapshot.crons["fetch-tbill-rate"].runs[10]?.status).toBe(status);
+    const cron = snapshot.crons["fetch-tbill-rate"];
+    expect(cron.healthy).toBe(healthy);
+    expect(cron.runs[0]?.status).toBe("skipped_neutral");
+    expect(cron.runs).toHaveLength(11);
+    expect(cron.runs.slice(0, 10).every((run) => run.status === "skipped_neutral")).toBe(true);
+    expect(cron.runs[10]?.status).toBe(status);
   });
 
   it("serves inherited required runs so degradedCronRuns stays attributable to visible evidence", async () => {
-    // Live 2026-09-22 discrepancy: summary.degradedCrons reported 8 while the
-    // admin cron table showed 6 "Run warning" rows. snapshot-psi and
-    // snapshot-public-dataset each counted via a degraded daily required run
-    // hidden behind a display window filled with quarter-hourly neutral
-    // admission skips. The served runs must carry that inherited run so
-    // the count equals what the cron UI can attribute.
-    const psiOverrides = [
-      { job: "snapshot-psi", status: "degraded" as const, ageSec: 20_000 },
-      ...Array.from({ length: 10 }, (_, index) => ({
-        job: "snapshot-psi",
-        status: "skipped_neutral" as const,
-        ageSec: 300 + index * 300,
-      })),
+    const hiddenDegraded = (job: string, ageSec: number): SeedRun[] => [
+      { job, status: "degraded", ageSec },
+      ...Array.from({ length: 10 }, (_, index) => ({ job, status: "skipped_neutral" as const, ageSec: 300 + index * 300 })),
     ];
     const rows = seedWithOverrides(NOW, [
-      ...psiOverrides,
-      { job: "snapshot-public-dataset", status: "degraded" as const, ageSec: 20_500 },
-      ...Array.from({ length: 10 }, (_, index) => ({
-        job: "snapshot-public-dataset",
-        status: "skipped_neutral" as const,
-        ageSec: 300 + index * 300,
-      })),
-      { job: "cron-sentinel", status: "degraded" as const, ageSec: 30 },
+      ...hiddenDegraded("snapshot-psi", 20_000),
+      ...hiddenDegraded("snapshot-public-dataset", 20_500),
+      { job: "cron-sentinel", status: "degraded", ageSec: 30 },
     ]);
-    const snapshot = await loadCronHealth(makeDb(NOW, rows), NOW);
-
-    // 3 counted jobs: one visible degraded last run plus the two hidden
-    // inherited ones reproduced above.
+    const snapshot = await loadHealth(rows);
     expect(snapshot.degradedCronRuns).toBe(3);
-
     for (const job of ["snapshot-psi", "snapshot-public-dataset"]) {
       expect(snapshot.crons[job].runs[0]?.status).toBe("skipped_neutral");
       expect(snapshot.crons[job].runs).toHaveLength(11);
       expect(snapshot.crons[job].runs[10]?.status).toBe("degraded");
     }
-
-    // Parity invariant: every counted degraded job is derivable from the
-    // served records using the admin table's classification rule (fresh
-    // degraded last run, or a neutral last run inheriting a degraded
-    // required run from runs).
     const visibleDegraded = Object.values(snapshot.crons).filter((cron) => {
       if (cron.telemetryUnknown || cron.runs[0] == null) return false;
       if (cron.runs[0].status === "degraded") return true;
       if (cron.runs[0].status !== "skipped_neutral") return false;
-      const requiredRun = cron.runs.find((run) => run.status !== "skipped_neutral");
-      return requiredRun?.status === "degraded";
+      return cron.runs.find((run) => run.status !== "skipped_neutral")?.status === "degraded";
     });
     expect(visibleDegraded).toHaveLength(3);
     expect(snapshot.degradedCronRuns).toBe(visibleDegraded.length);
   });
 
+  function makeDigestInserter(sqlite: ReturnType<typeof createLatestSchemaSqlite>["sqlite"]) {
+    const stmt = sqlite.prepare(
+      "INSERT INTO cron_runs (job, started_at, duration_ms, status, error, item_count, metadata, schedule_key) VALUES ('daily-digest', ?, 100, ?, ?, 1, ?, ?)",
+    );
+    return (ageSec: number, status: string, error: string | null, metadata: Record<string, unknown>, scheduleKey: string | null) =>
+      stmt.run(NOW - ageSec, status, error, JSON.stringify(metadata), scheduleKey);
+  }
+
   it("filters legacy idle-poll failures before the history limit without hiding a real forced run", async () => {
     const { sqlite, db } = openSqliteFixture();
-    const insert = sqlite.prepare(
-      `INSERT INTO cron_runs
-           (job, started_at, duration_ms, status, error, item_count, metadata, schedule_key)
-         VALUES (?, ?, 100, ?, ?, 1, ?, ?)`,
-    );
+    const insertRun = makeDigestInserter(sqlite);
     for (let offset = 1; offset <= 11; offset++) {
-      insert.run(
-        "daily-digest",
-        NOW - offset,
-        "error",
-        "scheduled slot abandoned before child job started",
-        JSON.stringify({
-          reason: "stale-slot-reconciled",
-          childDisposition: "not_started",
-          slotKey: "digestTriggerPoll",
-        }),
-        "digestTriggerPoll",
-      );
+      insertRun(offset, "error", "scheduled slot abandoned before child job started",
+        { reason: "stale-slot-reconciled", childDisposition: "not_started", slotKey: "digestTriggerPoll" }, "digestTriggerPoll");
     }
-    insert.run(
-      "daily-digest",
-      NOW - 20,
-      "degraded",
-      null,
-      JSON.stringify({ forced: true, requestId: "request-a" }),
-      "digestTriggerPoll",
-    );
-    insert.run(
-      "daily-digest",
-      NOW - 19,
-      "error",
-      "scheduled slot abandoned while daily-digest was running",
-      JSON.stringify({
-        reason: "stale-slot-reconciled",
-        failureCategory: "platform-abandoned",
-        progressStage: "generation",
-      }),
-      "digestTriggerPoll",
-    );
-    insert.run(
-      "daily-digest",
-      NOW - 30,
-      "ok",
-      null,
-      JSON.stringify({ edition: "daily" }),
-      "daily0805Utc",
-    );
+    insertRun(20, "degraded", null, { forced: true, requestId: "request-a" }, "digestTriggerPoll");
+    insertRun(19, "error", "scheduled slot abandoned while daily-digest was running",
+      { reason: "stale-slot-reconciled", failureCategory: "platform-abandoned", progressStage: "generation" }, "digestTriggerPoll");
+    insertRun(30, "ok", null, { edition: "daily" }, "daily0805Utc");
 
     const snapshot = await loadCronHealth(db, NOW);
-
     expect(snapshot.crons["daily-digest"]?.runs[0]?.status).toBe("error");
-    expect(snapshot.crons["daily-digest"]?.runs.map((run) => run.status)).toEqual([
-      "error",
-      "degraded",
-      "ok",
-    ]);
+    expect(snapshot.crons["daily-digest"]?.runs.map((run) => run.status)).toEqual(["error", "degraded", "ok"]);
     expect(snapshot.crons["daily-digest"]?.healthy).toBe(false);
   });
 
   it("preserves legacy daily-digest failures without a schedule key", async () => {
     const { sqlite, db } = openSqliteFixture();
-    const insert = sqlite.prepare(
-      `INSERT INTO cron_runs
-           (job, started_at, duration_ms, status, error, item_count, metadata, schedule_key)
-         VALUES (?, ?, 100, ?, ?, 1, ?, ?)`,
-    );
-    insert.run(
-      "daily-digest",
-      NOW - 10,
-      "error",
-      "scheduled slot abandoned before child job started",
-      JSON.stringify({
-        reason: "stale-slot-reconciled",
-        childDisposition: "not_started",
-      }),
-      null,
-    );
-    insert.run(
-      "daily-digest",
-      NOW - 30,
-      "ok",
-      null,
-      JSON.stringify({ edition: "daily" }),
-      "daily0805Utc",
-    );
+    const insertRun = makeDigestInserter(sqlite);
+    insertRun(10, "error", "scheduled slot abandoned before child job started",
+      { reason: "stale-slot-reconciled", childDisposition: "not_started" }, null);
+    insertRun(30, "ok", null, { edition: "daily" }, "daily0805Utc");
 
     const snapshot = await loadCronHealth(db, NOW);
-
     expect(snapshot.crons["daily-digest"]?.runs[0]?.status).toBe("error");
-    expect(snapshot.crons["daily-digest"]?.runs.map((run) => run.status)).toEqual([
-      "error",
-      "ok",
-    ]);
+    expect(snapshot.crons["daily-digest"]?.runs.map((run) => run.status)).toEqual(["error", "ok"]);
     expect(snapshot.crons["daily-digest"]?.healthy).toBe(false);
   });
 });
 
-// 2026-04-13 status-stability hardening: watch-tier cron bootstrap handling.
-//
-// A watch-tier cron with zero historical cron_runs rows is in bootstrap mode,
-// not unhealthy. This mirrors the reserveComposition bootstrap pattern and
-// eliminates the persistent watch_unhealthy_crons_present info cause driven
-// by yield-coverage-audit having no runs on prod (its monthly trigger was
-// added on 2026-03-26 but the Apr 1 06:00 UTC window produced no row).
-// Critical-tier crons with zero runs still count as unhealthy.
 describe("loadCronHealth — watch-tier bootstrap guard", () => {
-  const NOW = 1_775_890_000;
-
-  /** Seed every cron with a baseline ok row, except for the jobs named in
-   *  `clearedJobs` which are left entirely absent from the cron_runs rows. */
-  function seedWithClearedJobs(now: number, clearedJobs: string[]): Record<string, unknown>[] {
-    return seedWithOverrides(now, []).filter(row => !clearedJobs.includes(row.job as string));
+  function seedWithClearedJobs(clearedJobs: string[]): Record<string, unknown>[] {
+    return seedWithOverrides(NOW, []).filter(row => !clearedJobs.includes(row.job as string));
   }
 
   it("does not count a never-ran watch-tier cron as unhealthy", async () => {
-    // yield-coverage-audit is a monthly watch-tier cron. On the current prod
-    // deploy it has zero rows in cron_runs despite its trigger being
-    // registered. Under the bootstrap guard it should not contribute to
-    // watchUnhealthyCrons.
-    const rows = seedWithClearedJobs(NOW, ["yield-coverage-audit"]);
-    const snapshot = await loadCronHealth(makeDb(NOW, rows), NOW);
+    const snapshot = await loadHealth(seedWithClearedJobs(["yield-coverage-audit"]));
     expect(snapshot.watchUnhealthyCrons).toBe(0);
     expect(snapshot.availabilityImpactingUnhealthyCrons).toBe(0);
     expect(snapshot.crons["yield-coverage-audit"]?.bootstrap).toBe(true);
@@ -722,82 +540,36 @@ describe("loadCronHealth — watch-tier bootstrap guard", () => {
   });
 
   it("still counts a critical-tier cron with no runs as unhealthy", async () => {
-    // sync-stablecoins is critical. Its absence must flag the availability
-    // lane — the system cannot credibly claim healthy operation without
-    // the critical data feed having ever run.
-    const rows = seedWithClearedJobs(NOW, ["sync-stablecoins"]);
-    const snapshot = await loadCronHealth(makeDb(NOW, rows), NOW);
+    const snapshot = await loadHealth(seedWithClearedJobs(["sync-stablecoins"]));
     expect(snapshot.availabilityImpactingUnhealthyCrons).toBeGreaterThanOrEqual(1);
     expect(snapshot.crons["sync-stablecoins"]?.healthy).toBe(false);
-    // bootstrap field is not set for critical crons (only watch-tier get the flag)
     expect(snapshot.crons["sync-stablecoins"]?.bootstrap).toBeUndefined();
   });
 
-  it("keeps a watch-tier cron in bootstrap through neutral-only admission history", async () => {
-    const rows = seedWithClearedJobs(NOW, [
-      "compute-safety-score-v9",
-    ]);
-    rows.push(
-      makeCronRow(
-        "compute-safety-score-v9",
-        "skipped_neutral",
-        30,
-        NOW,
-      ),
-    );
-    const snapshot = await loadCronHealth(makeDb(NOW, rows), NOW);
-
-    expect(snapshot.crons["compute-safety-score-v9"]?.bootstrap).toBe(
-      true,
-    );
-    expect(snapshot.crons["compute-safety-score-v9"]?.healthy).toBe(
-      true,
-    );
-    expect(snapshot.watchUnhealthyCrons).toBe(0);
-  });
-
-  it("ends watch-tier bootstrap after repeated neutral-only admissions", async () => {
-    const rows = seedWithClearedJobs(NOW, [
-      "compute-safety-score-v9",
-    ]);
-    rows.push(
-      makeCronRow(
-        "compute-safety-score-v9",
-        "skipped_neutral",
-        30,
-        NOW,
-      ),
-      makeCronRow(
-        "compute-safety-score-v9",
-        "skipped_neutral",
-        900,
-        NOW,
-      ),
-    );
-    const snapshot = await loadCronHealth(makeDb(NOW, rows), NOW);
-
-    expect(
-      snapshot.crons["compute-safety-score-v9"]?.bootstrap,
-    ).toBeUndefined();
-    expect(snapshot.crons["compute-safety-score-v9"]?.healthy).toBe(
-      false,
-    );
-    expect(snapshot.watchUnhealthyCrons).toBe(1);
+  it.each([
+    { label: "keeps a watch-tier cron in bootstrap through neutral-only admission history", ages: [30], bootstrap: true, healthy: true, watchUnhealthy: 0 },
+    { label: "ends watch-tier bootstrap after repeated neutral-only admissions", ages: [30, 900], bootstrap: undefined, healthy: false, watchUnhealthy: 1 },
+  ])("$label", async ({ ages, bootstrap, healthy, watchUnhealthy }) => {
+    const job = "compute-safety-score-v9";
+    const rows = seedWithClearedJobs([job]);
+    for (const age of ages) rows.push(makeCronRow(job, "skipped_neutral", age, NOW));
+    const snapshot = await loadHealth(rows);
+    expect(snapshot.crons[job]?.bootstrap).toBe(bootstrap);
+    expect(snapshot.crons[job]?.healthy).toBe(healthy);
+    expect(snapshot.watchUnhealthyCrons).toBe(watchUnhealthy);
   });
 
   it("does not set bootstrap for a watch-tier cron that has required history", async () => {
-    // If a watch-tier cron has at least one historical run (even very old or
-    // failed), it is NOT in bootstrap — regular health rules apply.
-    const rows = seedWithClearedJobs(NOW, ["sync-dex-liquidity"]);
+    const rows = seedWithClearedJobs(["sync-dex-liquidity"]);
     rows.push(makeCronRow("sync-dex-liquidity", "error", 30, NOW));
-    const snapshot = await loadCronHealth(makeDb(NOW, rows), NOW);
+    const snapshot = await loadHealth(rows);
     expect(snapshot.crons["sync-dex-liquidity"]?.bootstrap).toBeUndefined();
   });
 });
 
 describe("loadCronHealth — progress timestamp admission", () => {
-  const NOW = 1_775_890_000;
   const job = "sync-stablecoins";
+  const liveLease = { match: "FROM cron_leases", rows: [{ job, lease_owner: "owner", lease_until: NOW + 300 }] };
 
   it.each([
     ["future heartbeat", NOW - 30, NOW + 61, "future-timestamp"],
@@ -812,30 +584,22 @@ describe("loadCronHealth — progress timestamp admission", () => {
     for (const priorStatus of [null, "error"] as const) {
       const rows = seedWithOverrides(NOW, []).filter((row) => row.job !== job);
       if (priorStatus) rows.push(makeCronRow(job, priorStatus, 60, NOW));
-      const snapshot = await loadCronHealth(mockD1([
-        { match: CRON_HISTORY_MATCH, rows },
-        { match: "FROM cron_leases", rows: [{ job, lease_owner: "owner", lease_until: NOW + 300 }] },
-        { match: "FROM cron_run_progress", rows: [{
-          job, started_at: startedAt, updated_at: updatedAt, stage: "recovery", lease_owner: "owner",
-        }] },
-      ]), NOW);
+      const snapshot = await loadHealth(rows, [
+        liveLease,
+        { match: "FROM cron_run_progress", rows: [{ job, started_at: startedAt, updated_at: updatedAt, stage: "recovery", lease_owner: "owner" }] },
+      ]);
       expect(snapshot.crons[job].healthy).toBe(false);
       expect(snapshot.crons[job].inFlight).toBeNull();
-      expect(snapshot.crons[job].inFlightUnavailable).toMatchObject({
-        timestampReason: reason, stale: true, stage: "recovery",
-      });
+      expect(snapshot.crons[job].inFlightUnavailable).toMatchObject({ timestampReason: reason, stale: true, stage: "recovery" });
       expect(snapshot.availabilityImpactingCronErrors).toBe(priorStatus ? 1 : 0);
     }
   });
 
   it("admits the inclusive future-skew allowance for live recovery", async () => {
-    const snapshot = await loadCronHealth(mockD1([
-      { match: CRON_HISTORY_MATCH, rows: seedWithOverrides(NOW, [{ job, status: "error", ageSec: 60 }]) },
-      { match: "FROM cron_leases", rows: [{ job, lease_owner: "owner", lease_until: NOW + 300 }] },
-      { match: "FROM cron_run_progress", rows: [{
-        job, started_at: NOW + 60, updated_at: NOW + 60, lease_owner: "owner",
-      }] },
-    ]), NOW);
+    const snapshot = await loadHealth(seedWithOverrides(NOW, [{ job, status: "error", ageSec: 60 }]), [
+      liveLease,
+      { match: "FROM cron_run_progress", rows: [{ job, started_at: NOW + 60, updated_at: NOW + 60, lease_owner: "owner" }] },
+    ]);
     expect(snapshot.crons[job].healthy).toBe(true);
     expect(snapshot.crons[job].inFlight?.stale).toBe(false);
     expect(snapshot.crons[job].inFlightUnavailable).toBeUndefined();
@@ -846,13 +610,10 @@ describe("loadCronHealth — progress timestamp admission", () => {
     ["error", NOW + 120, true, false],
     ["ok", NOW, false, true],
   ] as const)("keeps %s terminal evidence independent of the actual heartbeat read clock", async (status, readNow, live, unavailable) => {
-    const snapshot = await loadCronHealth(mockD1([
-      { match: CRON_HISTORY_MATCH, rows: seedWithOverrides(NOW, [{ job, status, ageSec: 60 }]) },
-      { match: "FROM cron_leases", rows: [{ job, lease_owner: "owner", lease_until: NOW + 300 }] },
-      { match: "FROM cron_run_progress", rows: [{
-        job, started_at: NOW + 120, updated_at: NOW + 120, lease_owner: "owner",
-      }] },
-    ]), NOW, { readNow });
+    const snapshot = await loadHealth(seedWithOverrides(NOW, [{ job, status, ageSec: 60 }]), [
+      liveLease,
+      { match: "FROM cron_run_progress", rows: [{ job, started_at: NOW + 120, updated_at: NOW + 120, lease_owner: "owner" }] },
+    ], { readNow });
     expect(snapshot.crons[job].healthy).toBe(true);
     expect(snapshot.crons[job].inFlight != null).toBe(live);
     expect(snapshot.crons[job].inFlightUnavailable != null).toBe(unavailable);
@@ -860,287 +621,107 @@ describe("loadCronHealth — progress timestamp admission", () => {
 });
 
 describe("loadCronHealth — stale cron artifact readout", () => {
-  const NOW = 1_775_890_000;
+  const progressRow = (patch: Record<string, unknown>) => ({
+    job: "sync-yield-data", started_at: NOW - 3_600, updated_at: NOW - 1_800, stage: "evaluation",
+    items_done: null, items_total: null, message: null, lease_owner: null, metadata: null, slot_started_at: NOW - 3_600,
+    ...patch,
+  });
 
   it("surfaces expired leases and orphaned progress without treating them as in-flight", async () => {
-    const rows = seedWithOverrides(NOW, []);
-    const db = mockD1([
-      { match: CRON_HISTORY_MATCH, rows },
-      {
-        match: "FROM cron_leases",
-        rows: [{
-          job: "sync-yield-data",
-          lease_owner: "yield-owner-a",
-          lease_until: NOW - 60,
-        }],
-      },
-      {
-        match: "FROM cron_run_progress",
-        rows: [{
-          job: "sync-yield-data",
-          started_at: NOW - 3_600,
-          updated_at: NOW - 1_800,
-          stage: "evaluation",
-          items_done: 10,
-          items_total: 20,
-          message: "Evaluating",
-          lease_owner: "yield-owner-a",
-          metadata: null,
-          slot_started_at: NOW - 3_600,
-        }],
-      },
+    const snapshot = await loadHealth(seedWithOverrides(NOW, []), [
+      { match: "FROM cron_leases", rows: [{ job: "sync-yield-data", lease_owner: "yield-owner-a", lease_until: NOW - 60 }] },
+      { match: "FROM cron_run_progress", rows: [progressRow({ items_done: 10, items_total: 20, message: "Evaluating", lease_owner: "yield-owner-a" })] },
     ]);
-
-    const snapshot = await loadCronHealth(db, NOW);
-
     expect(snapshot.expiredCronLeases).toBe(1);
     expect(snapshot.orphanedCronProgressRows).toBe(1);
     expect(snapshot.staleCronArtifacts).toBe(2);
     expect(snapshot.crons["sync-yield-data"]?.inFlight).toBeNull();
     expect(snapshot.crons["sync-yield-data"]?.staleArtifacts).toEqual([
-      expect.objectContaining({
-        kind: "orphaned-progress",
-        leaseOwner: "yield-owner-a",
-        progressStage: "evaluation",
-        slotStartedAt: NOW - 3_600,
-      }),
-      expect.objectContaining({
-        kind: "expired-lease",
-        leaseOwner: "yield-owner-a",
-        leaseUntil: NOW - 60,
-      }),
+      expect.objectContaining({ kind: "orphaned-progress", leaseOwner: "yield-owner-a", progressStage: "evaluation", slotStartedAt: NOW - 3_600 }),
+      expect.objectContaining({ kind: "expired-lease", leaseOwner: "yield-owner-a", leaseUntil: NOW - 60 }),
     ]);
   });
 
   it("treats progress without a lease owner as orphaned when lease reads succeed", async () => {
-    const rows = seedWithOverrides(NOW, []);
-    const db = mockD1([
-      { match: CRON_HISTORY_MATCH, rows },
-      { match: "FROM cron_leases", rows: [] },
-      {
-        match: "FROM cron_run_progress",
-        rows: [{
-          job: "sync-yield-data",
-          started_at: NOW - 3_600,
-          updated_at: NOW - 120,
-          stage: "started",
-          items_done: null,
-          items_total: null,
-          message: null,
-          lease_owner: null,
-          metadata: null,
-          slot_started_at: NOW - 3_600,
-        }],
-      },
+    const snapshot = await loadHealth(seedWithOverrides(NOW, []), [
+      { match: "FROM cron_run_progress", rows: [progressRow({ updated_at: NOW - 120, stage: "started" })] },
     ]);
-
-    const snapshot = await loadCronHealth(db, NOW);
-
     expect(snapshot.orphanedCronProgressRows).toBe(1);
     expect(snapshot.staleCronArtifacts).toBe(1);
     expect(snapshot.crons["sync-yield-data"]?.inFlight).toBeNull();
     expect(snapshot.crons["sync-yield-data"]?.staleArtifacts).toEqual([
-      expect.objectContaining({
-        kind: "orphaned-progress",
-        job: "sync-yield-data",
-        progressStage: "started",
-        slotStartedAt: NOW - 3_600,
-      }),
+      expect.objectContaining({ kind: "orphaned-progress", job: "sync-yield-data", progressStage: "started", slotStartedAt: NOW - 3_600 }),
     ]);
   });
 });
 
-describe("loadCronHealth — running scheduled slot telemetry", () => {
-  const NOW = 1_775_890_000;
-
+describe("loadCronHealth — running scheduled slot telemetry & event markers", () => {
   it("executes full-population scheduled slot counts against SQLite beyond the detail cap", async () => {
     let runningSlotSql = "";
-    const { sqlite, db } = createLatestSchemaSqlite({
-      onAll: (sql) => {
-        if (sql.includes("WHERE state = 'running'")) runningSlotSql = sql;
-      },
+    const { sqlite, db } = openSqliteFixture({
+      onAll: (sql) => { if (sql.includes("WHERE state = 'running'")) runningSlotSql = sql; },
     });
-    try {
-      const insert = sqlite.prepare(
-        `INSERT INTO cron_slot_executions
-           (slot_key, slot_started_at, state, execution_owner, started_at, updated_at)
-         VALUES (?, ?, 'running', ?, ?, ?)`,
-      );
-      for (let index = 0; index < 30; index++) {
-        const ageSec = index < 27 ? 2_400 - index * 60 : (index - 27) * 60;
-        insert.run(`slot-${index}`, NOW - 3_000, `slot-owner-${index}`, NOW - 3_000, NOW - ageSec);
-      }
-
-      const snapshot = await loadCronHealth(db, NOW);
-
-      expect(snapshot.scheduledSlots).toEqual({
-        runningSlots: 30,
-        staleCandidateSlots: 27,
-        oldestRunningAgeSec: 2_400,
-        oldestStaleAgeSec: 2_400,
-        queryFailed: false,
-      });
-      // Inspect the exact SQL executed by the summary path, without maintaining
-      // a second copy of the production query just to check its detail cap.
-      expect(runningSlotSql).not.toBe("");
-      const details = await db.prepare(runningSlotSql).bind(NOW - 600).all<{ slot_key: string }>();
-      expect(details.results).toHaveLength(25);
-      expect(details.results.map((row) => row.slot_key)).toEqual(
-        Array.from({ length: 25 }, (_, index) => `slot-${index}`),
-      );
-    } finally { sqlite.close(); }
-  });
-
-  it("surfaces running-slot query failures distinctly from event-marker failures", async () => {
-    const rows = seedWithOverrides(NOW, []);
-    const db = mockD1([
-      { match: CRON_HISTORY_MATCH, rows },
-      { match: "FROM cron_leases", rows: [] },
-      { match: "FROM cron_run_progress", rows: [] },
-      { match: "FROM cache", rows: [] },
-      {
-        match: "WHERE state = 'running'",
-        rows: [],
-        throwError: new Error("cron_slot_executions unavailable"),
-      },
-    ]);
+    const insert = sqlite.prepare(
+      "INSERT INTO cron_slot_executions (slot_key, slot_started_at, state, execution_owner, started_at, updated_at) VALUES (?, ?, 'running', ?, ?, ?)",
+    );
+    for (let index = 0; index < 30; index++) {
+      const ageSec = index < 27 ? 2_400 - index * 60 : (index - 27) * 60;
+      insert.run(`slot-${index}`, NOW - 3_000, `slot-owner-${index}`, NOW - 3_000, NOW - ageSec);
+    }
 
     const snapshot = await loadCronHealth(db, NOW);
-
     expect(snapshot.scheduledSlots).toEqual({
-      runningSlots: 0,
-      staleCandidateSlots: 0,
-      oldestRunningAgeSec: null,
-      oldestStaleAgeSec: null,
-      queryFailed: true,
+      runningSlots: 30, staleCandidateSlots: 27, oldestRunningAgeSec: 2_400, oldestStaleAgeSec: 2_400, queryFailed: false,
     });
-    expect(snapshot.scheduledSlotEventMarkerQueryFailed).toBe(false);
+    expect(runningSlotSql).not.toBe("");
+    const details = await db.prepare(runningSlotSql).bind(NOW - 600).all<{ slot_key: string }>();
+    expect(details.results).toHaveLength(25);
+    expect(details.results.map((row) => row.slot_key)).toEqual(Array.from({ length: 25 }, (_, index) => `slot-${index}`));
   });
-});
-
-describe("loadCronHealth — cron event markers", () => {
-  const NOW = 1_775_890_000;
 
   it("surfaces the latest scheduled-slot abandonment marker on child crons", async () => {
-    const rows = seedWithOverrides(NOW, []);
     const event = {
-      event: "cron_event",
-      job: "hourlyYieldSync",
-      eventType: "scheduled-slot-abandoned",
-      severity: "error",
+      event: "cron_event", job: "hourlyYieldSync", eventType: "scheduled-slot-abandoned", severity: "error",
       message: "Scheduled slot hourlyYieldSync stopped heartbeating and was reconciled as abandoned.",
       metadata: {
-        slotKey: "hourlyYieldSync",
-        slotStartedAt: NOW - 3600,
-        slotOwner: "slot-owner-a",
-        staleSlotReconciliation: {
-          abandonedJobs: [{
-            job: "sync-yield-data",
-            progressStage: "evaluation",
-            leaseOwner: "yield-owner-a",
-          }],
-        },
+        slotKey: "hourlyYieldSync", slotStartedAt: NOW - 3600, slotOwner: "slot-owner-a",
+        staleSlotReconciliation: { abandonedJobs: [{ job: "sync-yield-data", progressStage: "evaluation", leaseOwner: "yield-owner-a" }] },
       },
       recordedAt: NOW - 60,
     };
-    const db = mockD1([
-      { match: CRON_HISTORY_MATCH, rows },
-      { match: "FROM cron_leases", rows: [] },
-      { match: "FROM cron_run_progress", rows: [] },
-      {
-        match: "FROM cache",
-        rows: [{
-          key: "cron:event:hourlyyieldsync:scheduled-slot-abandoned",
-          value: JSON.stringify(event),
-          updated_at: NOW - 60,
-        }],
-      },
-    ]);
-
-    const snapshot = await loadCronHealth(db, NOW);
-
+    const snapshot = await loadHealth(seedWithOverrides(NOW, []), [{
+      match: "FROM cache",
+      rows: [{ key: "cron:event:hourlyyieldsync:scheduled-slot-abandoned", value: JSON.stringify(event), updated_at: NOW - 60 }],
+    }]);
     expect(snapshot.crons["sync-yield-data"]?.latestEvent).toMatchObject({
-      eventType: "scheduled-slot-abandoned",
-      severity: "error",
-      metadata: {
-        slotKey: "hourlyYieldSync",
-        slotOwner: "slot-owner-a",
-      },
+      eventType: "scheduled-slot-abandoned", severity: "error", metadata: { slotKey: "hourlyYieldSync", slotOwner: "slot-owner-a" },
     });
     expect(snapshot.crons["sync-stablecoins"]?.latestEvent).toBeUndefined();
     expect(snapshot.scheduledSlotEventMarkerQueryFailed).toBe(false);
   });
 
-  it("surfaces event-marker query failures distinctly from running-slot failures", async () => {
-    const rows = seedWithOverrides(NOW, []);
-    const db = mockD1([
-      { match: CRON_HISTORY_MATCH, rows },
-      { match: "FROM cron_leases", rows: [] },
-      { match: "FROM cron_run_progress", rows: [] },
-      {
-        match: "FROM cache",
-        rows: [],
-        throwError: new Error("cache unavailable"),
-      },
-      { match: "WHERE state = 'running'", rows: [] },
-    ]);
-
-    const snapshot = await loadCronHealth(db, NOW);
-
-    expect(snapshot.scheduledSlots).toEqual({
-      runningSlots: 0,
-      staleCandidateSlots: 0,
-      oldestRunningAgeSec: null,
-      oldestStaleAgeSec: null,
-      queryFailed: false,
-    });
-    expect(snapshot.scheduledSlotEventMarkerQueryFailed).toBe(true);
-  });
-
-  it("surfaces both scheduled-slot query failure paths when both reads fail", async () => {
-    const rows = seedWithOverrides(NOW, []);
-    const db = mockD1([
-      { match: CRON_HISTORY_MATCH, rows },
-      { match: "FROM cron_leases", rows: [] },
-      { match: "FROM cron_run_progress", rows: [] },
-      {
-        match: "FROM cache",
-        rows: [],
-        throwError: new Error("cache unavailable"),
-      },
-      {
-        match: "WHERE state = 'running'",
-        rows: [],
-        throwError: new Error("cron_slot_executions unavailable"),
-      },
-    ]);
-
-    const snapshot = await loadCronHealth(db, NOW);
-
-    expect(snapshot.scheduledSlots).toEqual({
-      runningSlots: 0,
-      staleCandidateSlots: 0,
-      oldestRunningAgeSec: null,
-      oldestStaleAgeSec: null,
-      queryFailed: true,
-    });
-    expect(snapshot.scheduledSlotEventMarkerQueryFailed).toBe(true);
+  it.each([
+    { label: "running-slot failures distinctly from event-marker failures", failRunning: true, failEvents: false },
+    { label: "event-marker failures distinctly from running-slot failures", failRunning: false, failEvents: true },
+    { label: "both scheduled-slot query failure paths when both reads fail", failRunning: true, failEvents: true },
+  ])("surfaces $label", async ({ failRunning, failEvents }) => {
+    const extra: Parameters<typeof mockD1>[0] = [];
+    if (failEvents) extra.push({ match: "FROM cache", rows: [], throwError: new Error("cache unavailable") });
+    if (failRunning) extra.push({ match: "WHERE state = 'running'", rows: [], throwError: new Error("cron_slot_executions unavailable") });
+    const snapshot = await loadHealth(seedWithOverrides(NOW, []), extra);
+    expect(snapshot.scheduledSlots).toEqual({ ...EMPTY_SLOTS, queryFailed: failRunning });
+    expect(snapshot.scheduledSlotEventMarkerQueryFailed).toBe(failEvents);
   });
 });
 
-
 describe("corroboration event visibility and chronology", () => {
-  const now = 1_775_890_000;
   const corroboration = { event: "cron_event", job: "sync-stablecoins", eventType: "price-corroboration",
-    severity: "warning", message: "Corroboration response", recordedAt: now - 60,
-    metadata: { slotStartedAt: now - 120, workerVersion: "worker-v1", providerDiagnostics: [{ source: "dexscreener-exact", status: 429 }] } };
-  async function snapshot(events: Array<{ key: string; event: unknown }>) {
-    return loadCronHealth(mockD1([
-      { match: CRON_HISTORY_MATCH, rows: seedWithOverrides(now, []) },
-      { match: "FROM cron_leases", rows: [] }, { match: "FROM cron_run_progress", rows: [] },
-      { match: "FROM cache", rows: events.map(({ key, event }) => ({ key, value: JSON.stringify(event), updated_at: now })) },
-    ]), now);
-  }
+    severity: "warning", message: "Corroboration response", recordedAt: NOW - 60,
+    metadata: { slotStartedAt: NOW - 120, workerVersion: "worker-v1", providerDiagnostics: [{ source: "dexscreener-exact", status: 429 }] } };
+  const snapshot = (events: Array<{ key: string; event: unknown }>) =>
+    loadHealth(seedWithOverrides(NOW, []), [{
+      match: "FROM cache", rows: events.map(({ key, event }) => ({ key, value: JSON.stringify(event), updated_at: NOW })),
+    }]);
   const key = "cron:event:sync-stablecoins:price-corroboration";
   it("exposes bounded diagnostics only on the owning stablecoin job", async () => {
     const result = await snapshot([{ key, event: corroboration }]);
@@ -1150,7 +731,7 @@ describe("corroboration event visibility and chronology", () => {
   });
   it.each([-30, -60])("preserves newer or equally timed critical slot errors (%s)", async (offset) => {
     const abandoned = { ...corroboration, job: "quarterHourly", eventType: "scheduled-slot-abandoned",
-      severity: "error", recordedAt: now + offset };
+      severity: "error", recordedAt: NOW + offset };
     for (const reversed of [false, true]) {
       const events = [{ key, event: corroboration }, { key: "cron:event:quarterhourly:scheduled-slot-abandoned", event: abandoned }];
       const result = await snapshot(reversed ? events.reverse() : events);

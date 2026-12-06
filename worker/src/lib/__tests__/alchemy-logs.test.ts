@@ -17,28 +17,59 @@ import * as rpcCredits from "../rpc-provider-budget";
 import * as evmRpc from "../evm-rpc";
 import { withRpcRequestObserver } from "../rpc-request-observer";
 
-function wideRangeError() {
-  return JSON.stringify({ jsonrpc: "2.0", id: 1, error: { code: -32005, message: "block range is too wide" } });
-}
+const jsonResp = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+const rpcRes = (result: unknown, status = 200) => jsonResp({ jsonrpc: "2.0", id: 1, result }, status);
+const rpcErr = (code: number, message: string, status = 200) => jsonResp({ jsonrpc: "2.0", id: 1, error: { code, message } }, status);
+const wideRangeResp = () => rpcErr(-32005, "block range is too wide", 400);
+const batchNotExecuted = (n: number, message = "batch not executed") =>
+  jsonResp(Array.from({ length: n }, (_, id) => ({ id, error: { code: -32000, message } })));
 
 let fetchMock: ReturnType<typeof mockFetch>;
 const url = "https://eth-mainnet.g.alchemy.com/v2/key";
+const USDC_ADDR = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48";
+const TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
 
 function makeLog(txHash: string, blockNumber = 0x176f050) {
   return {
-    address: "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+    address: USDC_ADDR,
     topics: ["0xddf252ad...", "0x0000..."],
     data: "0x00000000000000000000000000000000000000000000000000000002540be400",
     blockNumber: "0x" + blockNumber.toString(16),
-    transactionHash: txHash,
-    transactionIndex: "0x0",
-    blockHash: "0xdef456",
-    logIndex: "0x0",
-    removed: false,
+    transactionHash: txHash, transactionIndex: "0x0", blockHash: "0xdef456", logIndex: "0x0", removed: false,
   };
 }
 
+function stallOnce(matchBody: string) {
+  const controller = new AbortController();
+  let markStarted!: () => void;
+  const fetchStarted = new Promise<void>((resolve) => { markStarted = resolve; });
+  fetchMock = mockFetch([{ match: url, matchBody, respond: async () => { markStarted(); return { stall: true }; } }], { requireMatch: true });
+  return { controller, fetchStarted };
+}
+
+const fetchLogs = (
+  opts: {
+    contract?: string;
+    topics?: Parameters<typeof fetchAlchemyLogs>[2];
+    from?: number;
+    to?: number;
+    budget?: ReturnType<typeof createBudget>;
+    signal?: AbortSignal;
+    extra?: Parameters<typeof fetchAlchemyLogs>[7];
+  } = {},
+) => fetchAlchemyLogs(
+  url, opts.contract ?? "0xcontract", opts.topics ?? [{ index: 0, value: "0xtopic" }],
+  opts.from ?? 100, opts.to ?? 200, opts.budget ?? createBudget(100), opts.signal, opts.extra,
+);
+
 const timestampFixtures = createLatestSchemaFixtureTracker();
+
+afterEach(() => {
+  timestampFixtures.closeAll();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 function makeDbForTimestampCache(
   opts: {
@@ -61,120 +92,62 @@ function makeDbForTimestampCache(
 
 
 describe("buildAlchemyUrl", () => {
-  afterEach(() => { timestampFixtures.closeAll(); vi.useRealTimers(); });
-
-
   it("returns null for unknown chains", () => {
     expect(buildAlchemyUrl("tron", "test-key")).toBeNull();
     expect(buildAlchemyUrl("solana", "test-key")).toBeNull();
   });
 });
 
-
 describe("getAlchemyBlockNumber", () => {
-  afterEach(() => { timestampFixtures.closeAll(); vi.useRealTimers(); });
-
-  beforeEach(() => {
-    fetchMock = mockFetch([], { requireMatch: true });
-  });
-
+  beforeEach(() => { fetchMock = mockFetch([], { requireMatch: true }); });
 
   it("attaches the Alchemy bearer token without putting it in the URL", async () => {
-    fetchMock = mockFetch([
-      {
-        match: "https://eth-mainnet.g.alchemy.com/v2/",
-        matchHeaders: { Authorization: "Bearer test-key" },
-        body: { jsonrpc: "2.0", id: 1, result: "0x176f12d" },
-      },
-    ], { requireMatch: true, strictUrl: true });
-
+    fetchMock = mockFetch([{
+      match: "https://eth-mainnet.g.alchemy.com/v2/",
+      matchHeaders: { Authorization: "Bearer test-key" },
+      body: { jsonrpc: "2.0", id: 1, result: "0x176f12d" },
+    }], { requireMatch: true, strictUrl: true });
     const alchemyUrl = buildAlchemyUrl("ethereum", "test-key");
     expect(alchemyUrl).toBe("https://eth-mainnet.g.alchemy.com/v2/");
-    const result = await getAlchemyBlockNumber(alchemyUrl!, createBudget(100));
-
-    expect(result).toBe(0x176f12d);
+    expect(await getAlchemyBlockNumber(alchemyUrl!, createBudget(100))).toBe(0x176f12d);
     expect(fetchMock.getHistory()[0]).toMatchObject({
-      url: "https://eth-mainnet.g.alchemy.com/v2/",
-      headers: { authorization: "Bearer test-key" },
+      url: "https://eth-mainnet.g.alchemy.com/v2/", headers: { authorization: "Bearer test-key" },
     });
   });
 
   it("returns null on 5xx HTTP error", async () => {
     fetchMock.mockResolvedValueOnce(new Response("error", { status: 500 }));
-
     const budget = createBudget(100);
-    const result = await getAlchemyBlockNumber(url, budget);
-
-    expect(result).toBeNull();
+    expect(await getAlchemyBlockNumber(url, budget)).toBeNull();
     expect(budget.count).toBe(1);
   });
 
   it("emits structured JSON-RPC error metadata", async () => {
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    fetchMock.mockResolvedValueOnce(
-      new Response(
-        JSON.stringify({ jsonrpc: "2.0", id: 1, error: { code: -32005, message: "request limit exceeded" } }),
-        { status: 429 },
-      ),
-    );
-
-    const budget = createBudget(100);
-    const result = await getAlchemyBlockNumber(url, budget);
-
-    expect(result).toBeNull();
+    fetchMock.mockResolvedValueOnce(rpcErr(-32005, "request limit exceeded", 429));
+    expect(await getAlchemyBlockNumber(url, createBudget(100))).toBeNull();
     expect(JSON.parse(String(warnSpy.mock.calls[0]?.[0]))).toMatchObject({
-      scope: "lib",
-      level: "warn",
-      event: "alchemy_json_rpc_error",
-      provider: "alchemy",
-      status: 429,
-      metadata: {
-        method: "eth_blockNumber",
-        rpcErrorCode: -32005,
-        rpcErrorMessage: "request limit exceeded",
-      },
+      scope: "lib", level: "warn", event: "alchemy_json_rpc_error", provider: "alchemy", status: 429,
+      metadata: { method: "eth_blockNumber", rpcErrorCode: -32005, rpcErrorMessage: "request limit exceeded" },
     });
-    warnSpy.mockRestore();
   });
 
   it("returns null when budget exhausted", async () => {
-    const budget = createBudget(0);
-    const result = await getAlchemyBlockNumber(url, budget);
-
-    expect(result).toBeNull();
+    expect(await getAlchemyBlockNumber(url, createBudget(0))).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("propagates caller cancellation instead of reporting an unread head", async () => {
-    const controller = new AbortController();
-    let markFetchStarted!: () => void;
-    const fetchStarted = new Promise<void>((resolve) => {
-      markFetchStarted = resolve;
-    });
-    fetchMock = mockFetch([
-      {
-        match: url,
-        matchBody: "eth_blockNumber",
-        respond: async () => {
-          markFetchStarted();
-          return { stall: true };
-        },
-      },
-    ], { requireMatch: true });
-
+    const { controller, fetchStarted } = stallOnce("eth_blockNumber");
     const head = getAlchemyBlockNumber(url, createBudget(100), controller.signal);
     await fetchStarted;
     controller.abort(new Error("cron slot abandoned"));
-
     await expect(head).rejects.toThrow("cron slot abandoned");
   });
 });
 
 describe("single-URL JSON-RPC transport contracts", () => {
-  afterEach(() => { timestampFixtures.closeAll(); vi.useRealTimers(); });
-
   beforeEach(() => { fetchMock = mockFetch([], { requireMatch: true }); });
-  afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
 
   it.each(["generic", "alchemy"] as const)("retains authenticated payloads and rejects wrong identities for %s reads", async consumer => {
     const url = buildAlchemyUrl("ethereum", "contract-key")!;
@@ -290,43 +263,22 @@ describe("single-URL JSON-RPC transport contracts", () => {
 });
 
 describe("fetchAlchemyLogs runtime deadline", () => {
-  afterEach(() => { timestampFixtures.closeAll(); vi.useRealTimers(); });
-
-  beforeEach(() => {
-    fetchMock = mockFetch([], { requireMatch: true });
-  });
+  beforeEach(() => { fetchMock = mockFetch([], { requireMatch: true }); });
 
   it("does not start eth_getLogs when the run deadline is already exhausted", async () => {
     const budget = createBudget(10);
-    const result = await fetchAlchemyLogs(
-      url,
-      "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
-      [{ index: 0, value: "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef" }],
-      22_000_000,
-      22_000_100,
-      budget,
-      undefined,
-      { deadlineMs: Date.now() - 1 },
-    );
-
-    expect(result).toMatchObject({
-      logs: [],
-      complete: false,
-      scannedToBlock: 21_999_999,
-      calls: 0,
+    const result = await fetchLogs({
+      contract: USDC_ADDR, topics: [{ index: 0, value: TRANSFER_TOPIC }],
+      from: 22_000_000, to: 22_000_100, budget, extra: { deadlineMs: Date.now() - 1 },
     });
+    expect(result).toMatchObject({ logs: [], complete: false, scannedToBlock: 21_999_999, calls: 0 });
     expect(budget.count).toBe(0);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });
 
-
 describe("getAlchemyTransactionContextBatchMany", () => {
-  afterEach(() => { timestampFixtures.closeAll(); vi.useRealTimers(); });
-
-  beforeEach(() => {
-    fetchMock = mockFetch([], { requireMatch: true });
-  });
+  beforeEach(() => { fetchMock = mockFetch([], { requireMatch: true }); });
 
   it("returns named unavailable contexts when circuit admission denies a batch", async () => {
     const onOutcome = vi.fn();
@@ -347,15 +299,9 @@ describe("getAlchemyTransactionContextBatchMany", () => {
   });
 
   it("returns unavailable contexts for a transport error carrying an exception", async () => {
-    const request = vi.spyOn(evmRpc, "requestJsonRpcAtUrl").mockResolvedValueOnce({
-      status: "transport-error", error: new Error("socket closed"),
-    });
-    try {
-      const result = await getAlchemyTransactionContextBatchMany("https://rpc.invalid", ["0xaaa"], createBudget(10));
-      expect(result.get("0xaaa")).toEqual({ tx: null, receipt: null });
-    } finally {
-      request.mockRestore();
-    }
+    vi.spyOn(evmRpc, "requestJsonRpcAtUrl").mockResolvedValueOnce({ status: "transport-error", error: new Error("socket closed") });
+    const result = await getAlchemyTransactionContextBatchMany("https://rpc.invalid", ["0xaaa"], createBudget(10));
+    expect(result.get("0xaaa")).toEqual({ tx: null, receipt: null });
   });
 
   it("keeps member-retry transport errors unavailable instead of aborting the batch", async () => {
@@ -367,35 +313,20 @@ describe("getAlchemyTransactionContextBatchMany", () => {
     fetchMock.mockResolvedValueOnce(Response.json([
       { id: 0, error: { code: -32000, message: "batch not executed" } }, { id: 1, result: receipt },
     ]));
-    try {
-      const result = await getAlchemyTransactionContextBatchMany("https://rpc.invalid", ["0xaaa"], createBudget(10));
-      expect(result.get("0xaaa")).toEqual({ tx: null, receipt });
-      expect(request).toHaveBeenCalledTimes(2);
-    } finally {
-      request.mockRestore();
-    }
+    const result = await getAlchemyTransactionContextBatchMany("https://rpc.invalid", ["0xaaa"], createBudget(10));
+    expect(result.get("0xaaa")).toEqual({ tx: null, receipt });
+    expect(request).toHaveBeenCalledTimes(2);
   });
 
   it("batches transaction and receipt lookups into one HTTP request", async () => {
-    fetchMock.mockResolvedValueOnce(
-      new Response(
-        JSON.stringify([
-          { jsonrpc: "2.0", id: 0, result: { hash: "0xaaa", to: "0xrouter", input: "0x12345678" } },
-          { jsonrpc: "2.0", id: 1, result: { transactionHash: "0xaaa", to: "0xrouter", logs: [] } },
-          { jsonrpc: "2.0", id: 2, result: { hash: "0xbbb", to: "0xrouter", input: "0x87654321" } },
-          { jsonrpc: "2.0", id: 3, result: { transactionHash: "0xbbb", to: "0xrouter", logs: [] } },
-        ]),
-        { status: 200 },
-      ),
-    );
-
+    fetchMock.mockResolvedValueOnce(jsonResp([
+      { jsonrpc: "2.0", id: 0, result: { hash: "0xaaa", to: "0xrouter", input: "0x12345678" } },
+      { jsonrpc: "2.0", id: 1, result: { transactionHash: "0xaaa", to: "0xrouter", logs: [] } },
+      { jsonrpc: "2.0", id: 2, result: { hash: "0xbbb", to: "0xrouter", input: "0x87654321" } },
+      { jsonrpc: "2.0", id: 3, result: { transactionHash: "0xbbb", to: "0xrouter", logs: [] } },
+    ]));
     const budget = createBudget(100);
-    const result = await getAlchemyTransactionContextBatchMany(
-      url,
-      ["0xaaa", "0xbbb"],
-      budget,
-    );
-
+    const result = await getAlchemyTransactionContextBatchMany(url, ["0xaaa", "0xbbb"], budget);
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(budget.count).toBe(1);
     expect(result.get("0xaaa")?.tx?.hash).toBe("0xaaa");
@@ -405,171 +336,68 @@ describe("getAlchemyTransactionContextBatchMany", () => {
   it("rejects duplicate context identities while retaining uniquely identified peers", async () => {
     const tx = { hash: "0xaaa", to: null, input: "0x" };
     const receipt = { transactionHash: "0xaaa", to: null, logs: [] };
-    fetchMock.mockResolvedValueOnce(Response.json([
-      { id: 0, result: tx }, { id: 0, result: tx }, { id: 1, result: receipt },
-    ]));
+    fetchMock.mockResolvedValueOnce(Response.json([{ id: 0, result: tx }, { id: 0, result: tx }, { id: 1, result: receipt }]));
     const result = await getAlchemyTransactionContextBatchMany("https://rpc.invalid", ["0xaaa"], createBudget(1));
     expect(result.get("0xaaa")).toEqual({ tx: null, receipt });
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it("quarantines malformed transaction-context peers without dropping valid peers", async () => {
-    fetchMock.mockResolvedValueOnce(
-      new Response(
-        JSON.stringify([
-          { jsonrpc: "2.0", id: 0, result: { hash: "0xaaa", to: "0xrouter", input: 42 } },
-          { jsonrpc: "2.0", id: 1, result: { transactionHash: "0xaaa", to: "0xrouter", logs: {} } },
-          { jsonrpc: "2.0", id: 2, result: { hash: "0xbbb", to: "0xrouter", input: "0x87654321" } },
-          { jsonrpc: "2.0", id: 3, result: { transactionHash: "0xbbb", to: "0xrouter", logs: [] } },
-        ]),
-        { status: 200 },
-      ),
-    );
+    fetchMock.mockResolvedValueOnce(jsonResp([
+      { jsonrpc: "2.0", id: 0, result: { hash: "0xaaa", to: "0xrouter", input: 42 } },
+      { jsonrpc: "2.0", id: 1, result: { transactionHash: "0xaaa", to: "0xrouter", logs: {} } },
+      { jsonrpc: "2.0", id: 2, result: { hash: "0xbbb", to: "0xrouter", input: "0x87654321" } },
+      { jsonrpc: "2.0", id: 3, result: { transactionHash: "0xbbb", to: "0xrouter", logs: [] } },
+    ]));
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
-
-    try {
-      const result = await getAlchemyTransactionContextBatchMany(
-        url,
-        ["0xaaa", "0xbbb"],
-        createBudget(100),
-      );
-
-      expect(result.get("0xaaa")).toEqual({ tx: null, receipt: null });
-      expect(result.get("0xbbb")?.tx?.hash).toBe("0xbbb");
-      expect(result.get("0xbbb")?.receipt?.transactionHash).toBe("0xbbb");
-      expect(warnSpy).toHaveBeenCalledTimes(2);
-    } finally {
-      warnSpy.mockRestore();
-    }
+    const result = await getAlchemyTransactionContextBatchMany(url, ["0xaaa", "0xbbb"], createBudget(100));
+    expect(result.get("0xaaa")).toEqual({ tx: null, receipt: null });
+    expect(result.get("0xbbb")?.tx?.hash).toBe("0xbbb");
+    expect(result.get("0xbbb")?.receipt?.transactionHash).toBe("0xbbb");
+    expect(warnSpy).toHaveBeenCalledTimes(2);
   });
 
   it("returns null contexts without fetching when budget is exhausted", async () => {
-    const budget = createBudget(0);
-    const result = await getAlchemyTransactionContextBatchMany(
-      url,
-      ["0xaaa"],
-      budget,
-    );
-
+    const result = await getAlchemyTransactionContextBatchMany(url, ["0xaaa"], createBudget(0));
     expect(fetchMock).not.toHaveBeenCalled();
     expect(result.get("0xaaa")).toEqual({ tx: null, receipt: null });
   });
 });
 
-
 describe("fetchAlchemyLogs", () => {
-  afterEach(() => { timestampFixtures.closeAll(); vi.useRealTimers(); });
-
-  beforeEach(() => {
-    fetchMock = mockFetch([], { requireMatch: true });
-  });
-
+  beforeEach(() => { fetchMock = mockFetch([], { requireMatch: true }); });
 
   it("returns incomplete coverage when budget is exhausted before the call starts", async () => {
-    const budget = createBudget(0);
-    const result = await fetchAlchemyLogs(
-      url,
-      "0xcontract",
-      [{ index: 0, value: "0xtopic" }],
-      100,
-      200,
-      budget,
-    );
-
-    expect(result).toEqual({
-      logs: [],
-      complete: false,
-      scannedToBlock: 99,
-      calls: 0,
-      maxDepth: 0,
-      failureReason: "subrequest-budget-exhausted",
+    expect(await fetchLogs({ budget: createBudget(0) })).toEqual({
+      logs: [], complete: false, scannedToBlock: 99, calls: 0, maxDepth: 0, failureReason: "subrequest-budget-exhausted",
     });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("bounds recursive split calls independently of the global subrequest budget", async () => {
-    fetchMock.mockImplementation(
-      async () =>
-        new Response(
-          wideRangeError(),
-          { status: 400 },
-        ),
-    );
-
+    fetchMock.mockImplementation(async () => wideRangeResp());
     const budget = createBudget(100);
-    const result = await fetchAlchemyLogs(
-      url,
-      "0xcontract",
-      [{ index: 0, value: ["0xtopic-a", "0xtopic-b"] }],
-      100,
-      10_000,
-      budget,
-      undefined,
-      { maxSplitCalls: 2 },
-    );
-
-    expect(result).toMatchObject({
-      complete: false,
-      scannedToBlock: 99,
-      calls: 2,
-      failureReason: "split-call-cap",
+    const result = await fetchLogs({
+      topics: [{ index: 0, value: ["0xtopic-a", "0xtopic-b"] }], to: 10_000, budget, extra: { maxSplitCalls: 2 },
     });
+    expect(result).toMatchObject({ complete: false, scannedToBlock: 99, calls: 2, failureReason: "split-call-cap" });
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(budget.count).toBe(2);
   });
 
   it("passes OR-topic arrays through to eth_getLogs", async () => {
-    fetchMock.mockResolvedValueOnce(
-      new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result: [] }), { status: 200 }),
-    );
-
-    await fetchAlchemyLogs(
-      url,
-      "0xcontract",
-      [{ index: 0, value: ["0xtopic-a", "0xtopic-b"] }],
-      100,
-      200,
-      createBudget(10),
-    );
-
-    const request = fetchMock.mock.calls[0]?.[1] as RequestInit;
-    const body = JSON.parse(String(request.body)) as { params: Array<{ topics: unknown[] }> };
+    fetchMock.mockResolvedValueOnce(rpcRes([]));
+    await fetchLogs({ topics: [{ index: 0, value: ["0xtopic-a", "0xtopic-b"] }], budget: createBudget(10) });
+    const body = JSON.parse(String((fetchMock.mock.calls[0]?.[1] as RequestInit).body)) as { params: Array<{ topics: unknown[] }> };
     expect(body.params[0]?.topics[0]).toEqual(["0xtopic-a", "0xtopic-b"]);
   });
 
-
   it("returns partial result when one split branch fails", async () => {
     fetchMock
-      .mockResolvedValueOnce(
-        new Response(
-          wideRangeError(),
-          { status: 400 },
-        ),
-      )
-      .mockResolvedValueOnce(
-        new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result: [makeLog("0xleft")] }), { status: 200 }),
-      )
-      .mockResolvedValueOnce(
-        new Response(
-          JSON.stringify({
-            jsonrpc: "2.0",
-            id: 1,
-            error: { code: -32602, message: "invalid filter" },
-          }),
-          { status: 400 },
-        ),
-      );
-
-    const budget = createBudget(100);
-    const result = await fetchAlchemyLogs(
-      url,
-      "0xcontract",
-      [{ index: 0, value: "0xtopic" }],
-      100,
-      200,
-      budget,
-    );
-
+      .mockResolvedValueOnce(wideRangeResp())
+      .mockResolvedValueOnce(rpcRes([makeLog("0xleft")]))
+      .mockResolvedValueOnce(rpcErr(-32602, "invalid filter", 400));
+    const result = await fetchLogs();
     expect(result).not.toBeNull();
     expect(result?.complete).toBe(false);
     expect(result?.scannedToBlock).toBe(150);
@@ -579,46 +407,21 @@ describe("fetchAlchemyLogs", () => {
   it("processes split branches sequentially to avoid concurrent log fan-out", async () => {
     let releaseLeft!: () => void;
     let markLeftStarted!: () => void;
-    const leftStarted = new Promise<void>((resolve) => {
-      markLeftStarted = resolve;
-    });
-
+    const leftStarted = new Promise<void>((resolve) => { markLeftStarted = resolve; });
     fetchMock
-      .mockResolvedValueOnce(
-        new Response(
-          wideRangeError(),
-          { status: 400 },
-        ),
-      )
+      .mockResolvedValueOnce(wideRangeResp())
       .mockImplementationOnce(async () => {
         markLeftStarted();
-        await new Promise<void>((resolve) => {
-          releaseLeft = resolve;
-        });
-        return new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result: [makeLog("0xleft")] }), { status: 200 });
+        await new Promise<void>((resolve) => { releaseLeft = resolve; });
+        return rpcRes([makeLog("0xleft")]);
       })
-      .mockResolvedValueOnce(
-        new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result: [makeLog("0xright", 0x176f051)] }), {
-          status: 200,
-        }),
-      );
+      .mockResolvedValueOnce(rpcRes([makeLog("0xright", 0x176f051)]));
 
-    const budget = createBudget(100);
-    const pending = fetchAlchemyLogs(
-      url,
-      "0xcontract",
-      [{ index: 0, value: "0xtopic" }],
-      100,
-      200,
-      budget,
-    );
-
+    const pending = fetchLogs();
     await leftStarted;
     expect(fetchMock).toHaveBeenCalledTimes(2);
-
     releaseLeft();
     const result = await pending;
-
     expect(fetchMock).toHaveBeenCalledTimes(3);
     expect(result?.complete).toBe(true);
     expect(result?.scannedToBlock).toBe(200);
@@ -626,78 +429,37 @@ describe("fetchAlchemyLogs", () => {
   });
 
   it("builds correct sparse topic array for multi-topic filters", async () => {
-    fetchMock = mockFetch([
-      { match: () => true, body: { jsonrpc: "2.0", id: 1, result: [] } },
-    ]);
-
-    const budget = createBudget(100);
-    await fetchAlchemyLogs(
-      url,
-      "0xcontract",
-      [
+    fetchMock = mockFetch([{ match: () => true, body: { jsonrpc: "2.0", id: 1, result: [] } }]);
+    await fetchLogs({
+      topics: [
         { index: 0, value: "0xddf252ad..." },
         { index: 2, value: "0x0000000000000000000000000000000000000000000000000000000000000000" },
       ],
-      100,
-      200,
-      budget,
-    );
-
+    });
     const body = JSON.parse(fetchMock.getHistory()[0]?.body ?? "");
     expect(body.params[0].topics).toEqual([
-      "0xddf252ad...",
-      null,
-      "0x0000000000000000000000000000000000000000000000000000000000000000",
+      "0xddf252ad...", null, "0x0000000000000000000000000000000000000000000000000000000000000000",
     ]);
   });
 
   it("propagates caller cancellation instead of republishing it as an exception-shaped failed read", async () => {
-    const controller = new AbortController();
-    let markFetchStarted!: () => void;
-    const fetchStarted = new Promise<void>((resolve) => {
-      markFetchStarted = resolve;
+    const { controller, fetchStarted } = stallOnce("eth_getLogs");
+    const run = fetchLogs({
+      contract: USDC_ADDR, topics: [{ index: 0, value: TRANSFER_TOPIC }],
+      from: 22_000_000, to: 22_000_100, budget: createBudget(10), signal: controller.signal,
     });
-    fetchMock = mockFetch([
-      {
-        match: url,
-        matchBody: "eth_getLogs",
-        respond: async () => {
-          markFetchStarted();
-          return { stall: true };
-        },
-      },
-    ], { requireMatch: true });
-
-    const run = fetchAlchemyLogs(
-      url,
-      "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
-      [{ index: 0, value: "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef" }],
-      22_000_000,
-      22_000_100,
-      createBudget(10),
-      controller.signal,
-    );
-
     await fetchStarted;
     controller.abort(new Error("cron slot abandoned"));
-
     await expect(run).rejects.toThrow("cron slot abandoned");
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
 
-
 describe("resolveBlockTimestamps", () => {
-  afterEach(() => { timestampFixtures.closeAll(); vi.useRealTimers(); });
-
-  beforeEach(() => {
-    fetchMock = mockFetch([], { requireMatch: true });
-  });
+  beforeEach(() => { fetchMock = mockFetch([], { requireMatch: true }); });
 
   const hash = `0x${"a".repeat(64)}`;
-  const header = (number: number, timestamp: string) => ({
-    number: `0x${number.toString(16)}`, timestamp, hash,
-  });
+  const header = (number: number, timestamp: string) => ({ number: `0x${number.toString(16)}`, timestamp, hash });
 
   it.each([
     ["duplicate", [{ id: 0, result: { number: "0x64", timestamp: "0xc8", hash } }]],
@@ -706,18 +468,12 @@ describe("resolveBlockTimestamps", () => {
   ])("never caches ambiguous %s timestamp evidence", async (_label, extra) => {
     const db = makeDbForTimestampCache();
     const localCache = new Map<string, number>();
-    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify([
-      { id: 0, result: header(100, "0x64") }, ...extra,
-    ])));
-    const options = { localCache, blockHashes: new Map([[100, hash]]),
-      persistentCache: { db, chainId: "ethereum" } };
+    fetchMock.mockResolvedValueOnce(jsonResp([{ id: 0, result: header(100, "0x64") }, ...extra]));
+    const options = { localCache, blockHashes: new Map([[100, hash]]), persistentCache: { db, chainId: "ethereum" } };
     const result = await resolveBlockTimestamps("https://rpc.invalid", [100], createBudget(1), options);
-    // Out-of-range peers are ignored; duplicate IDs invalidate both candidates.
     const expected = _label === "out-of-range" ? [[100, 100]] : [];
     expect([...result]).toEqual(expected);
-    expect([...await resolveBlockTimestamps("https://rpc.invalid", [100], createBudget(0), {
-      ...options, localCache: new Map(),
-    })]).toEqual(expected);
+    expect([...await resolveBlockTimestamps("https://rpc.invalid", [100], createBudget(0), { ...options, localCache: new Map() })]).toEqual(expected);
     expect([...localCache.values()]).toEqual(_label === "out-of-range" ? [100] : []);
   });
 
@@ -728,46 +484,33 @@ describe("resolveBlockTimestamps", () => {
     { number: "0x64", timestamp: "0x20000000000000", hash },
     { number: "0x64", timestamp: "0x64", hash: "0x1234" },
   ])("retries malformed complete headers without caching their timestamp: %j", async result => {
-    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify([{ id: 0, result }])))
-      .mockResolvedValueOnce(new Response(JSON.stringify([{ id: 0, result: header(100, "0xc8") }])));
+    fetchMock.mockResolvedValueOnce(jsonResp([{ id: 0, result }]))
+      .mockResolvedValueOnce(jsonResp([{ id: 0, result: header(100, "0xc8") }]));
     const db = makeDbForTimestampCache();
     const options = { blockHashes: new Map([[100, hash]]), persistentCache: { db, chainId: "ethereum" } };
-    expect([...await resolveBlockTimestamps("https://rpc.invalid", [100], createBudget(2), options)])
-      .toEqual([[100, 200]]);
-    expect([...await resolveBlockTimestamps("https://rpc.invalid", [100], createBudget(0), options)])
-      .toEqual([[100, 200]]);
+    expect([...await resolveBlockTimestamps("https://rpc.invalid", [100], createBudget(2), options)]).toEqual([[100, 200]]);
+    expect([...await resolveBlockTimestamps("https://rpc.invalid", [100], createBudget(0), options)]).toEqual([[100, 200]]);
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it("retries duplicate members while retaining unique complete peers", async () => {
-    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify([
+    fetchMock.mockResolvedValueOnce(jsonResp([
       { id: 0, result: header(100, "0x64") },
       { id: 0, result: { number: "0x64", timestamp: "0xc8" } },
       { id: 1, result: header(101, "0x65") },
-    ]))).mockResolvedValueOnce(new Response(JSON.stringify([{ id: 0, result: header(100, "0x12c") }])));
+    ])).mockResolvedValueOnce(jsonResp([{ id: 0, result: header(100, "0x12c") }]));
     expect([...await resolveBlockTimestamps("https://rpc.invalid", [100, 101], createBudget(2))])
       .toEqual([[101, 101], [100, 300]]);
     expect(JSON.parse(String(fetchMock.mock.calls[1][1]?.body))[0].params).toEqual(["0x64", false]);
   });
 
   it("batch-fetches timestamps for multiple blocks", async () => {
-    fetchMock.mockResolvedValueOnce(
-      new Response(
-        JSON.stringify([
-          { jsonrpc: "2.0", id: 0, result: header(0x176f050, "0x6651a2c0") },
-          { jsonrpc: "2.0", id: 1, result: header(0x176f051, "0x6651a2cc") },
-        ]),
-        { status: 200 },
-      ),
-    );
-
+    fetchMock.mockResolvedValueOnce(jsonResp([
+      { jsonrpc: "2.0", id: 0, result: header(0x176f050, "0x6651a2c0") },
+      { jsonrpc: "2.0", id: 1, result: header(0x176f051, "0x6651a2cc") },
+    ]));
     const budget = createBudget(100);
-    const result = await resolveBlockTimestamps(
-      url,
-      [0x176f050, 0x176f051],
-      budget,
-    );
-
+    const result = await resolveBlockTimestamps(url, [0x176f050, 0x176f051], budget);
     expect(result.get(0x176f050)).toBe(0x6651a2c0);
     expect(result.get(0x176f051)).toBe(0x6651a2cc);
     expect(budget.count).toBe(1);
@@ -775,26 +518,13 @@ describe("resolveBlockTimestamps", () => {
 
   it("retries missing timestamp items with smaller batches", async () => {
     fetchMock
-      .mockResolvedValueOnce(
-        new Response(
-          JSON.stringify([
-            { jsonrpc: "2.0", id: 0, result: header(0x176f050, "0x6651a2c0") },
-            { jsonrpc: "2.0", id: 2, result: header(0x176f052, "0x6651a2e4") },
-          ]),
-          { status: 200 },
-        ),
-      )
-      .mockResolvedValueOnce(
-        new Response(JSON.stringify([{ jsonrpc: "2.0", id: 0, result: header(0x176f051, "0x6651a2cc") }]), { status: 200 }),
-      );
-
+      .mockResolvedValueOnce(jsonResp([
+        { jsonrpc: "2.0", id: 0, result: header(0x176f050, "0x6651a2c0") },
+        { jsonrpc: "2.0", id: 2, result: header(0x176f052, "0x6651a2e4") },
+      ]))
+      .mockResolvedValueOnce(jsonResp([{ jsonrpc: "2.0", id: 0, result: header(0x176f051, "0x6651a2cc") }]));
     const budget = createBudget(100);
-    const result = await resolveBlockTimestamps(
-      url,
-      [0x176f050, 0x176f051, 0x176f052],
-      budget,
-    );
-
+    const result = await resolveBlockTimestamps(url, [0x176f050, 0x176f051, 0x176f052], budget);
     expect(result.get(0x176f050)).toBe(0x6651a2c0);
     expect(result.get(0x176f051)).toBe(0x6651a2cc);
     expect(result.get(0x176f052)).toBe(0x6651a2e4);
@@ -804,12 +534,9 @@ describe("resolveBlockTimestamps", () => {
 
   it("uses local cache before fetching", async () => {
     const budget = createBudget(100);
-    const local = new Map<string, number>([[`${0x176f050}:unverified`, 0x6651a2c0]]);
-
     const result = await resolveBlockTimestamps(url, [0x176f050], budget, {
-      localCache: local,
+      localCache: new Map([[`${0x176f050}:unverified`, 0x6651a2c0]]),
     });
-
     expect(result.get(0x176f050)).toBe(0x6651a2c0);
     expect(fetchMock).not.toHaveBeenCalled();
     expect(budget.count).toBe(0);
@@ -821,9 +548,7 @@ describe("resolveBlockTimestamps", () => {
     const error = new Error("D1 DB is overloaded. Too many resources consumed within a 10 second window");
     const db = makeDbForTimestampCache({
       cachedRows: [{ block_number: 100, timestamp: 200 }],
-      onCacheReadBindCount: () => {
-        if (++reads === 1 && mode !== "ok") throw error;
-      },
+      onCacheReadBindCount: () => { if (++reads === 1 && mode !== "ok") throw error; },
     });
     const controller = new AbortController();
     const budget = createBudget(100);
@@ -852,7 +577,7 @@ describe("resolveBlockTimestamps", () => {
     vi.useFakeTimers();
     const fail = () => { throw new Error(message); };
     const db = makeDbForTimestampCache(side === "read" ? { onCacheReadBindCount: fail } : { onCacheWrite: fail });
-    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify([{ id: 0, result: header(100, "0x12c") }])));
+    fetchMock.mockResolvedValueOnce(jsonResp([{ id: 0, result: header(100, "0x12c") }]));
     const pending = resolveBlockTimestamps(url, [100], createBudget(1), { persistentCache: { db, chainId: "ethereum" } });
     await vi.runAllTimersAsync();
     expect([...await pending]).toEqual([[100, 300]]);
@@ -867,107 +592,64 @@ describe("resolveBlockTimestamps", () => {
         { block_number: 102, timestamp: 1700000102 },
       ],
     });
-    const result = await resolveBlockTimestamps(url, [100, 101], createBudget(0), {
-      persistentCache: { db, chainId: "ethereum" },
-    });
+    const result = await resolveBlockTimestamps(url, [100, 101], createBudget(0), { persistentCache: { db, chainId: "ethereum" } });
     expect([...result]).toEqual([[100, 1700000100]]);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("writes fetched timestamps into persistent cache", async () => {
-    fetchMock.mockResolvedValueOnce(
-      new Response(JSON.stringify([{ jsonrpc: "2.0", id: 0, result: header(0x176f050, "0x6651a2c0") }]), { status: 200 }),
-    );
-
+    fetchMock.mockResolvedValueOnce(jsonResp([{ jsonrpc: "2.0", id: 0, result: header(0x176f050, "0x6651a2c0") }]));
     const db = makeDbForTimestampCache();
-
-    const budget = createBudget(100);
-    const result = await resolveBlockTimestamps(url, [0x176f050], budget, {
-      persistentCache: { db, chainId: "ethereum" },
-    });
-
+    const persistentCache = { db, chainId: "ethereum" };
+    const result = await resolveBlockTimestamps(url, [0x176f050], createBudget(100), { persistentCache });
     expect(result.get(0x176f050)).toBe(0x6651a2c0);
-    const cached = await resolveBlockTimestamps(url, [0x176f050], createBudget(0), {
-      persistentCache: { db, chainId: "ethereum" },
-    });
-    expect([...cached]).toEqual([[0x176f050, 0x6651a2c0]]);
+    expect([...await resolveBlockTimestamps(url, [0x176f050], createBudget(0), { persistentCache })]).toEqual([[0x176f050, 0x6651a2c0]]);
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it("refetches replacement-block timestamps and never accepts orphan or unknown hashes", async () => {
-    const orphan = "0x" + "a".repeat(64);
-    const replacement = "0x" + "b".repeat(64);
+    const replacement = `0x${"b".repeat(64)}`;
     const db = makeDbForTimestampCache({
-      cachedRows: [{ block_number: 100, timestamp: 1, block_hash: orphan }, { block_number: 101, timestamp: 2 }],
+      cachedRows: [{ block_number: 100, timestamp: 1, block_hash: hash }, { block_number: 101, timestamp: 2 }],
     });
-    const local = new Map<string, number>([[`100:${orphan}`, 1]]);
-    const hashes = new Map([[100, replacement], [101, replacement]]);
-    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify([
+    fetchMock.mockResolvedValueOnce(jsonResp([
       { jsonrpc: "2.0", id: 0, result: { ...header(100, "0x64"), hash: replacement } },
       { jsonrpc: "2.0", id: 1, result: { ...header(101, "0x65"), hash: replacement } },
-    ])));
-    const options = { localCache: local, blockHashes: hashes, persistentCache: { db, chainId: "ethereum" } };
-    expect([...await resolveBlockTimestamps("https://rpc.invalid", [100, 101], createBudget(1), options)])
-      .toEqual([[100, 100], [101, 101]]);
-    expect([...await resolveBlockTimestamps("https://rpc.invalid", [100, 101], createBudget(0), {
-      ...options, localCache: new Map(),
-    })]).toEqual([[100, 100], [101, 101]]);
+    ]));
+    const options = {
+      localCache: new Map([[`100:${hash}`, 1]]),
+      blockHashes: new Map([[100, replacement], [101, replacement]]),
+      persistentCache: { db, chainId: "ethereum" },
+    };
+    expect([...await resolveBlockTimestamps("https://rpc.invalid", [100, 101], createBudget(1), options)]).toEqual([[100, 100], [101, 101]]);
+    expect([...await resolveBlockTimestamps("https://rpc.invalid", [100, 101], createBudget(0), { ...options, localCache: new Map() })]).toEqual([[100, 100], [101, 101]]);
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it("withholds timestamps when returned blocks disagree with the scanned hash or logs mix forks", async () => {
-    const hash = "0x" + "a".repeat(64);
-    const replacement = "0x" + "b".repeat(64);
-    fetchMock.mockImplementation(async () => new Response(JSON.stringify([
-      { jsonrpc: "2.0", id: 0, result: { ...header(100, "0x64"), hash: replacement } },
-    ])));
-    expect(await resolveBlockTimestamps("https://rpc.invalid", [100], createBudget(1), {
-      blockHashes: new Map([[100, hash]]),
-    })).toEqual(new Map());
-    const hashes = blockHashesForLogs([
-      { blockNumber: "0x64", blockHash: hash }, { blockNumber: "0x64", blockHash: replacement },
-    ]);
+    const replacement = `0x${"b".repeat(64)}`;
+    fetchMock.mockImplementation(async () => jsonResp([{ jsonrpc: "2.0", id: 0, result: { ...header(100, "0x64"), hash: replacement } }]));
+    expect(await resolveBlockTimestamps("https://rpc.invalid", [100], createBudget(1), { blockHashes: new Map([[100, hash]]) })).toEqual(new Map());
+    const hashes = blockHashesForLogs([{ blockNumber: "0x64", blockHash: hash }, { blockNumber: "0x64", blockHash: replacement }]);
     expect(await resolveBlockTimestamps("https://rpc.invalid", [100], createBudget(1), { blockHashes: hashes })).toEqual(new Map());
   });
 
   it("returns partial map when budget exhausted mid-batch", async () => {
     const blocks = Array.from({ length: 60 }, (_, idx) => 1000 + idx);
-    fetchMock.mockResolvedValueOnce(
-      new Response(
-        JSON.stringify(
-          Array.from({ length: 50 }, (_, idx) => ({
-            jsonrpc: "2.0",
-            id: idx,
-            result: header(1000 + idx, "0x" + (1700000000 + idx).toString(16)),
-          })),
-        ),
-        { status: 200 },
-      ),
-    );
-
-    const budget = createBudget(1);
-    const result = await resolveBlockTimestamps(url, blocks, budget);
-
-    expect(result.size).toBe(50);
+    fetchMock.mockResolvedValueOnce(jsonResp(Array.from({ length: 50 }, (_, idx) => ({
+      jsonrpc: "2.0", id: idx, result: header(1000 + idx, `0x${(1700000000 + idx).toString(16)}`),
+    }))));
+    expect((await resolveBlockTimestamps(url, blocks, createBudget(1))).size).toBe(50);
   });
 
   it("chunks persistent cache reads to stay under SQL variable limits", async () => {
     const blocks = Array.from({ length: 220 }, (_, idx) => 2000 + idx);
-    let cacheReadQueries = 0;
-    let maxBindCount = 0;
+    let cacheReadQueries = 0, maxBindCount = 0;
     const db = makeDbForTimestampCache({
       cachedRows: blocks.map((block) => ({ block_number: block, timestamp: 1700000000 + block })),
-      onCacheReadBindCount: (count) => {
-        cacheReadQueries++;
-        maxBindCount = Math.max(maxBindCount, count);
-      },
+      onCacheReadBindCount: (count) => { cacheReadQueries++; maxBindCount = Math.max(maxBindCount, count); },
     });
-
-    const budget = createBudget(100);
-    const result = await resolveBlockTimestamps(url, blocks, budget, {
-      persistentCache: { db, chainId: "ethereum" },
-    });
-
+    const result = await resolveBlockTimestamps(url, blocks, createBudget(100), { persistentCache: { db, chainId: "ethereum" } });
     expect([...result]).toEqual(blocks.map((block) => [block, 1700000000 + block]));
     expect(fetchMock).not.toHaveBeenCalled();
     expect(cacheReadQueries).toBeGreaterThan(1);
@@ -977,19 +659,17 @@ describe("resolveBlockTimestamps", () => {
 
 const endpoint: RpcEndpoint = { url: "https://logs-test.dwellir.com", operator: "dwellir", keyed: true,
   position: "registry", stateHistory: "archive", logsHistory: "full", maxLogBlockSpan: 10_000 };
-const response = (result: unknown) => new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result }));
-const error = (code: number, message: string) => new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, error: { code, message } }));
+const dwellirLogs = (from: number, to: number, extra: Parameters<typeof fetchAlchemyLogs>[7] = { endpoint }) =>
+  fetchAlchemyLogs(endpoint.url, "0xabc", [], from, to, createBudget(20), undefined, extra);
 
 describe("Dwellir raw log transport", () => {
   beforeEach(() => { registerRpcAuth("dwellir", endpoint.url, { "X-Api-Key": "test-key" }); });
-  afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
   it("clamps inclusive pages and meters/authenticates every physical request", async () => {
     const meter = vi.spyOn(rpcCredits, "recordDwellirCredits");
-    const fetcher = vi.fn().mockImplementation(() => Promise.resolve(response([])));
+    const fetcher = vi.fn().mockImplementation(() => Promise.resolve(rpcRes([])));
     vi.stubGlobal("fetch", fetcher);
-    const result = await fetchAlchemyLogs(endpoint.url, "0xabc", [], 1, 20_001, createBudget(20), undefined, { endpoint });
-    expect(result).toMatchObject({ complete: true, scannedToBlock: 20_001, calls: 3 });
+    expect(await dwellirLogs(1, 20_001)).toMatchObject({ complete: true, scannedToBlock: 20_001, calls: 3 });
     expect(fetcher.mock.calls.map((call) => JSON.parse(call[1].body).params[0])).toEqual([
       { address: "0xabc", topics: [], fromBlock: "0x1", toBlock: "0x2710" },
       { address: "0xabc", topics: [], fromBlock: "0x2711", toBlock: "0x4e20" },
@@ -1000,52 +680,41 @@ describe("Dwellir raw log transport", () => {
   });
 
   it.each([-32005, -32000])("splits HTTP-200 %s range failures sequentially", async (code) => {
-    const fetcher = vi.fn().mockResolvedValueOnce(error(code, "block range limit exceeded"))
-      .mockResolvedValueOnce(response([])).mockResolvedValueOnce(response([]));
-    vi.stubGlobal("fetch", fetcher);
-    expect(await fetchAlchemyLogs(endpoint.url, "0xabc", [], 1, 100, createBudget(20), undefined, { endpoint }))
-      .toMatchObject({ complete: true, scannedToBlock: 100, calls: 3 });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(rpcErr(code, "block range limit exceeded"))
+      .mockResolvedValueOnce(rpcRes([])).mockResolvedValueOnce(rpcRes([])));
+    expect(await dwellirLogs(1, 100)).toMatchObject({ complete: true, scannedToBlock: 100, calls: 3 });
   });
 
   it("does not advance the proven frontier over a failed page", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(response([])).mockResolvedValueOnce(error(-32602, "invalid filter")));
-    expect(await fetchAlchemyLogs(endpoint.url, "0xabc", [], 1, 20_000, createBudget(20), undefined, { endpoint }))
-      .toMatchObject({ complete: false, scannedToBlock: 10_000 });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(rpcRes([])).mockResolvedValueOnce(rpcErr(-32602, "invalid filter")));
+    expect(await dwellirLogs(1, 20_000)).toMatchObject({ complete: false, scannedToBlock: 10_000 });
   });
 
   it.each([undefined, null, ""])("holds the frontier when a log omits its block hash (%s)", async (blockHash) => {
     const log = { address: "0xabc", topics: [], data: "0x", blockNumber: "0x2711", transactionHash: "0xa",
       transactionIndex: "0x0", logIndex: "0x0", removed: false, blockHash };
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(response([])).mockResolvedValueOnce(response([log])));
-    expect(await fetchAlchemyLogs(endpoint.url, "0xabc", [], 1, 20_000, createBudget(20), undefined, { endpoint }))
-      .toMatchObject({ complete: false, scannedToBlock: 10_000, logs: [], failureReason: "invalid-log-payload" });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(rpcRes([])).mockResolvedValueOnce(rpcRes([log])));
+    expect(await dwellirLogs(1, 20_000)).toMatchObject({ complete: false, scannedToBlock: 10_000, logs: [], failureReason: "invalid-log-payload" });
   });
 
   it("rejects retained history before issuing requests", async () => {
-    const fetcher = vi.fn().mockResolvedValue(response(null));
+    const fetcher = vi.fn().mockResolvedValue(rpcRes(null));
     vi.stubGlobal("fetch", fetcher);
     const retained = { ...endpoint, logsHistory: { retainedBlocks: 100 } };
-    expect(await fetchAlchemyLogs(endpoint.url, "0xabc", [], 899, 950, createBudget(20), undefined,
-      { endpoint: retained, headBlock: 1000 })).toMatchObject({ complete: false, scannedToBlock: 898, calls: 0 });
+    expect(await dwellirLogs(899, 950, { endpoint: retained, headBlock: 1000 }))
+      .toMatchObject({ complete: false, scannedToBlock: 898, calls: 0 });
     expect(fetcher).not.toHaveBeenCalled();
   });
 
-  // `retainedBlocks` is a retained-block count, so the oldest retained block is
-  // `head - retainedBlocks + 1` (worker/src/lib/evm-rpc.ts). One block earlier is
-  // a pruned page that Dwellir's `-full` nodes answer with HTTP-200 `[]`; that is
-  // not evidence the range was read, so it must not become a complete scan.
   it("refuses a retained-tail page that starts one block before the evm-rpc floor", async () => {
     const retained = { ...endpoint, logsHistory: { retainedBlocks: 100 } };
-    const fetcher = vi.fn().mockResolvedValue(response([]));
+    const fetcher = vi.fn().mockResolvedValue(rpcRes([]));
     vi.stubGlobal("fetch", fetcher);
-    expect(await fetchAlchemyLogs(endpoint.url, "0xabc", [], 900, 950, createBudget(20), undefined,
-      { endpoint: retained, headBlock: 1000 })).toMatchObject({
-      logs: [], complete: false, scannedToBlock: 899, calls: 0, failureReason: "log-history-unavailable",
-    });
+    expect(await dwellirLogs(900, 950, { endpoint: retained, headBlock: 1000 }))
+      .toMatchObject({ logs: [], complete: false, scannedToBlock: 899, calls: 0, failureReason: "log-history-unavailable" });
     expect(fetcher).not.toHaveBeenCalled();
-
-    expect(await fetchAlchemyLogs(endpoint.url, "0xabc", [], 901, 950, createBudget(20), undefined,
-      { endpoint: retained, headBlock: 1000 })).toMatchObject({ logs: [], complete: true, scannedToBlock: 950 });
+    expect(await dwellirLogs(901, 950, { endpoint: retained, headBlock: 1000 }))
+      .toMatchObject({ logs: [], complete: true, scannedToBlock: 950 });
   });
 
   it("meters receipt batch members individually", async () => {
@@ -1059,13 +728,12 @@ describe("Dwellir raw log transport", () => {
     const meter = vi.spyOn(rpcCredits, "recordDwellirCredits");
     const tx = { hash: "0xa", to: null, input: "0x" };
     const receipt = { transactionHash: "0xa", to: null, logs: [] };
-    const fetcher = vi.fn().mockResolvedValueOnce(new Response(JSON.stringify([0, 1].map((id) => ({
-      id, error: { code: -32000, message: "batch not executed: member 1 (eth_getLogs) violated the log range policy" },
-    }))))).mockResolvedValueOnce(response(tx)).mockResolvedValueOnce(response(receipt));
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(batchNotExecuted(2, "batch not executed: member 1 (eth_getLogs) violated the log range policy"))
+      .mockResolvedValueOnce(rpcRes(tx)).mockResolvedValueOnce(rpcRes(receipt));
     vi.stubGlobal("fetch", fetcher);
     const budget = createBudget(20);
-    expect((await getAlchemyTransactionContextBatchMany(endpoint.url, ["0xa"], budget)).get("0xa"))
-      .toEqual({ tx, receipt });
+    expect((await getAlchemyTransactionContextBatchMany(endpoint.url, ["0xa"], budget)).get("0xa")).toEqual({ tx, receipt });
     expect(budget.count).toBe(3);
     expect(meter.mock.calls).toEqual([[2], [1], [1]]);
     expect(fetcher.mock.calls.slice(1).every((call) => !Array.isArray(JSON.parse(call[1].body)))).toBe(true);
@@ -1073,9 +741,7 @@ describe("Dwellir raw log transport", () => {
 
   it("caps unexecuted member retries at eight and leaves excess contexts unavailable", async () => {
     const txHashes = Array.from({ length: 6 }, (_, index) => `0x${index}`);
-    const fetcher = vi.fn().mockResolvedValueOnce(new Response(JSON.stringify(
-      Array.from({ length: 12 }, (_, id) => ({ id, error: { code: -32000, message: "batch not executed" } })),
-    ))).mockImplementation(() => Promise.resolve(response(null)));
+    const fetcher = vi.fn().mockResolvedValueOnce(batchNotExecuted(12)).mockImplementation(() => Promise.resolve(rpcRes(null)));
     vi.stubGlobal("fetch", fetcher);
     const budget = createBudget(100);
     const result = await getAlchemyTransactionContextBatchMany(endpoint.url, txHashes, budget);
@@ -1086,11 +752,9 @@ describe("Dwellir raw log transport", () => {
 
   it("stops member retries when the caller deadline expires", async () => {
     const clock = vi.spyOn(Date, "now").mockReturnValue(1000);
-    const fetcher = vi.fn().mockResolvedValueOnce(new Response(JSON.stringify(
-      [0, 1].map((id) => ({ id, error: { code: -32000, message: "batch not executed" } })),
-    ))).mockImplementation(() => {
+    const fetcher = vi.fn().mockResolvedValueOnce(batchNotExecuted(2)).mockImplementation(() => {
       clock.mockReturnValue(2000);
-      return Promise.resolve(response({ hash: "0xa", to: null, input: "0x" }));
+      return Promise.resolve(rpcRes({ hash: "0xa", to: null, input: "0x" }));
     });
     vi.stubGlobal("fetch", fetcher);
     const result = await getAlchemyTransactionContextBatchMany(endpoint.url, ["0xa"], createBudget(100), undefined, 30_000, 2000);
@@ -1100,11 +764,9 @@ describe("Dwellir raw log transport", () => {
 
   it("honors abort before another member retry", async () => {
     const controller = new AbortController();
-    const fetcher = vi.fn().mockResolvedValueOnce(new Response(JSON.stringify(
-      [0, 1].map((id) => ({ id, error: { code: -32000, message: "batch not executed" } })),
-    ))).mockImplementation(() => {
+    const fetcher = vi.fn().mockResolvedValueOnce(batchNotExecuted(2)).mockImplementation(() => {
       controller.abort();
-      return Promise.resolve(response(null));
+      return Promise.resolve(rpcRes(null));
     });
     vi.stubGlobal("fetch", fetcher);
     await expect(getAlchemyTransactionContextBatchMany(endpoint.url, ["0xa"], createBudget(100), controller.signal)).rejects.toThrow();
@@ -1112,23 +774,19 @@ describe("Dwellir raw log transport", () => {
   });
 
   it("fails closed on an error without a message", async () => {
-    const fetcher = vi.fn().mockResolvedValue(new Response(JSON.stringify([{ id: 0, error: { code: -32000 } }])));
+    const fetcher = vi.fn().mockResolvedValue(jsonResp([{ id: 0, error: { code: -32000 } }]));
     vi.stubGlobal("fetch", fetcher);
-    expect((await getAlchemyTransactionContextBatchMany(endpoint.url, ["0xa"], createBudget(20))).get("0xa"))
-      .toEqual({ tx: null, receipt: null });
+    expect((await getAlchemyTransactionContextBatchMany(endpoint.url, ["0xa"], createBudget(20))).get("0xa")).toEqual({ tx: null, receipt: null });
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
 
   it("retries unexecuted timestamp batch members rather than accepting error rows", async () => {
     const meter = vi.spyOn(rpcCredits, "recordDwellirCredits");
-    const fetcher = vi.fn().mockResolvedValueOnce(new Response(JSON.stringify([
-      { id: 0, error: { code: -32000, message: "batch not executed: member 1 (eth_getLogs) violated the log range policy" } },
-    ]))).mockResolvedValueOnce(new Response(JSON.stringify([{
-      id: 0, result: { number: "0xa", timestamp: "0x64", hash: `0x${"a".repeat(64)}` },
-    }])));
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(batchNotExecuted(1, "batch not executed: member 1 (eth_getLogs) violated the log range policy"))
+      .mockResolvedValueOnce(jsonResp([{ id: 0, result: { number: "0xa", timestamp: "0x64", hash: `0x${"a".repeat(64)}` } }]));
     vi.stubGlobal("fetch", fetcher);
-    const result = await resolveBlockTimestamps(endpoint.url, [10], createBudget(20));
-    expect(result.get(10)).toBe(100);
+    expect((await resolveBlockTimestamps(endpoint.url, [10], createBudget(20))).get(10)).toBe(100);
     expect(meter.mock.calls).toEqual([[1], [1]]);
   });
 });
