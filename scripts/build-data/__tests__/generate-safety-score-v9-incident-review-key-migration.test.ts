@@ -36,7 +36,7 @@ describe("incident review key migration", () => {
     expect(generated.counts.skipped).toBe(registry.negativeReviews.length - subjects.length);
     expect(generated.counts.total + generated.counts.skipped).toBe(registry.negativeReviews.length);
     expect(generated.counts.orphans).toBe(23);
-    expect(generated.counts.authoredRetired).toBe(5);
+    expect(generated.counts.authoredRetired).toBe(19);
     expect(generated.counts.orphans + generated.counts.authoredRetired).toBe(generated.counts.retired);
     expect(generated.counts.mapped + generated.counts.retired).toBe(generated.counts.total);
   });
@@ -59,7 +59,7 @@ describe("incident review key migration", () => {
       new Set(Object.keys(INCIDENT_REVIEW_ORPHAN_ADJUDICATIONS)),
     );
     expect(adjudicated).toHaveLength(23);
-    expect(retired).toHaveLength(28);
+    expect(retired).toHaveLength(42);
     expect(retired.filter((row) => row.collidesWithCurrentCandidate)).toHaveLength(11);
     expect(retired.every((row) => row.authored === null && row.reason.length > 0 && row.applied === "retired")).toBe(true);
     expect(retired.find((row) => row.reviewId === "i203-cngn-compliant-naira-3ed94b7a7d58976299ac-20261011"))
@@ -87,10 +87,24 @@ describe("incident review key migration", () => {
       review.retired?.reviewedAt === REVIEW_KEY_MIGRATION_RETIRED_AT && review.retired.reason.length > 0)).toBe(true);
     expect(authoredRetirements.map((r) => r.reviewId)).toEqual([
       "i04usatb-pyusd-paypal-60fb9286ab31a208f644-20261011",
+      "j37cngn-cngn-compliant-naira-3f951830830ae9d95d3a-20261011",
+      "j37cngn-cngn-compliant-naira-416147044d1f1f58f782-20261011",
+      "j37cngn-cngn-compliant-naira-60b1b3744ac9e05cb3a0-20261011",
       "j14susde-susde-ethena-4757f6af08b19cd8b007-20261011",
       "j04usdg-idrx-idrx-909755b8ac65ffca9f7d-20261011",
       "i203-cngn-compliant-naira-3ed94b7a7d58976299ac-20261011",
       "ir-iss-m-fusd-finchain-solana-mint-authority-20261030",
+      "inc3-jaaa-janus-henderson-anemoy-xlayer-20261124",
+      "inc5-stcusd-cap-megaeth-20261124",
+      "inc2-wclp-ripio-tempo-20261123",
+      "inc6-wars-argentine-peso-tempo-20261124",
+      "inc6-idrx-idrx-celo-20261124",
+      "inc6-sfrax-frax-arbitrum-20261124",
+      "inc6-sfrax-frax-optimism-20261124",
+      "inc6-sfrax-frax-bsc-20261124",
+      "inc6-sfrax-frax-avalanche-20261124",
+      "inc7-audf-forte-arc-20261124",
+      "inc7-cngn-compliant-naira-bsc-20261124",
     ]);
     // Only the adjudicated orphan rows keep the digest scope they were retired under.
     expect(legacyDigests).toHaveLength(adjudicatedRetirements.length);
