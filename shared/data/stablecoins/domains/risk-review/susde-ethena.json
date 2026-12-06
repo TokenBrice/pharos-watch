@@ -102,7 +102,8 @@
         "bridgeTypes": [
           "oft",
           "lockOrBurnAndMint"
-        ]
+        ],
+        "providerKey": "layerzero"
       }
     ],
     "sources": [
@@ -139,7 +140,7 @@
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-10-01",
         "observedBlock": 26095796,
-        "reviewNote": "Pinned ethereum block 26095796: symbol() = sUSDe; decimals() = 18; asset() = USDe 0x4c9edd5852cd905f086c759e8383e09bff1e68b3; owner() = 0xe8dc0fab349ea169283c48ccfd09d797e6db7c94. Canonical staking shares; the separate Ethereum OFT adapter token() returns this vault address. Supplementary escrow review by Sol curation campaign 2026-10-11 (C19SUSDe), observed 2026-10-11T00:54:51Z: Ethereum block 26160000, hash 0x2d90aeb4d9d143f85dde7c5f8f230072c6f3dcab7879cbdbf5ef9b9458470820, timestamp 2026-10-10T05:40:35Z, confirms adapter 0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2 token() = this vault, owner() = 0xe8dc0fab349ea169283c48ccfd09d797e6db7c94 and endpoint() = 0x1a44076050125825900e736c501f859c50fe728c. Vault balanceOf(adapter) = 300651242718604000000000000 raw 18-decimal shares; vault totalSupply() = 969312041424878458344856558 raw shares. Verified inherited OFTAdapter._debit locks these shares by safeTransferFrom and _credit unlocks them; independent-liability total-supply summation would double-count escrow-backed receipts. RateLimiter.amountInFlight decays with time and is not an authenticated undelivered-message balance. These point observations establish neither exhaustive escrow/receipt coverage nor any materialSupplyShare; prior route and whole-profile observation clocks remain unchanged. Supplementary 2026-11-22 adapter peer census at Ethereum block 26471602 (hash 0x721c4070de036bc8800296dd9f7bd5412f1476a968e69407bde6cc717de78c9e, 2026-11-22T15:37:59.000Z): vault totalSupply=909241392900628292095867149, adapter escrow balance=145395311047621000000000000; 16 active peered EIDs (bsc, avalanche, aptos [30108->0xa84fcc...], arbitrum, optimism, solana, mantle, base, fraxtal, xlayer, morph-l2, berachain, hyperevm, plasma, monad, tempo [30410->0x100c1237...]) and 10 unpeered EIDs (swellchain, metis, zksync, kava, scroll, manta, mode, linea, zircuit, blast). Prior route and whole-profile observation clocks remain unchanged; TON/Aptos/Tempo OFT escrow fail-closed guard remains strictly intact.",
+        "reviewNote": "Pinned ethereum block 26095796: symbol() = sUSDe; decimals() = 18; asset() = USDe 0x4c9edd5852cd905f086c759e8383e09bff1e68b3; owner() = 0xe8dc0fab349ea169283c48ccfd09d797e6db7c94. Canonical staking shares; the separate Ethereum OFT adapter token() returns this vault address. Supplementary escrow review by Sol curation campaign 2026-10-11 (C19SUSDe), observed 2026-10-11T00:54:51Z: Ethereum block 26160000, hash 0x2d90aeb4d9d143f85dde7c5f8f230072c6f3dcab7879cbdbf5ef9b9458470820, timestamp 2026-10-10T05:40:35Z, confirms adapter 0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2 token() = this vault, owner() = 0xe8dc0fab349ea169283c48ccfd09d797e6db7c94 and endpoint() = 0x1a44076050125825900e736c501f859c50fe728c. Vault balanceOf(adapter) = 300651242718604000000000000 raw 18-decimal shares; vault totalSupply() = 969312041424878458344856558 raw shares. Verified inherited OFTAdapter._debit locks these shares by safeTransferFrom and _credit unlocks them; independent-liability total-supply summation would double-count escrow-backed receipts. RateLimiter.amountInFlight decays with time and is not an authenticated undelivered-message balance. These point observations establish neither exhaustive escrow/receipt coverage nor any materialSupplyShare; prior route and whole-profile observation clocks remain unchanged. Supplementary 2026-11-22 adapter peer census at Ethereum block 26471602 (hash 0x721c4070de036bc8800296dd9f7bd5412f1476a968e69407bde6cc717de78c9e, 2026-11-22T15:37:59.000Z): vault totalSupply=909241392900628292095867149, adapter escrow balance=145395311047621000000000000; 16 active peered EIDs (bsc, avalanche, aptos [30108->0xa84fcc...], arbitrum, optimism, solana, mantle, base, fraxtal, xlayer, morph-l2, berachain, hyperevm, plasma, monad, tempo [30410->0x100c1237...]) and 10 unpeered EIDs (swellchain, metis, zksync, kava, scroll, manta, mode, linea, zircuit, blast). Supplementary 2026-12-06 adapter peer census at Ethereum finalized block 26573987 (hash 0x4f5ee8ad53f4c7a526df230bafbdd9d8d6690609c842f69c347e5826f52c9207, 2026-12-06T21:55:35.000Z): vault totalSupply=777960295544556873383700101, adapter escrow balance=110330669937492000000000000; confirms the same 16 active peered EIDs (including Aptos 30108->0xa84fcc40... and Solana 30168->0xb2953a74...aafe [D27Yp9iR2UAgD8BkBbWrHeK6MooSQu353NJm3SVmEvXw]), all 10 retired EVM EIDs remain unpeered (0x0), and TON EID 30343 returns 0x0. Prior route and whole-profile observation clocks remain unchanged; TON/Aptos/Tempo OFT escrow fail-closed guard remains strictly intact.",
         "sources": [
           {
             "label": "Ethena key addresses",
@@ -181,7 +182,7 @@
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-10-01",
+        "observedAt": "2026-12-06",
         "sources": [
           {
             "label": "Ethena key addresses",
@@ -198,9 +199,17 @@
           {
             "label": "Plasmascan verified sUSDe token contract",
             "url": "https://plasmascan.to/address/0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2"
+          },
+          {
+            "label": "Plasma pinned finalized OFT, Timelock, rate-limit and DVN reads (block 39619598)",
+            "url": "https://rpc.plasma.to"
+          },
+          {
+            "label": "Ethereum pinned StakedUSDeOFTAdapter reciprocal peering read (block 26573987)",
+            "url": "https://eth-mainnet.g.alchemy.com/v2/"
           }
         ],
-        "reviewNote": "Historical 2026-07-20 review reported a 5-of-10 Safe owner. Current owner differs. Pinned plasma block 33896578: symbol() = sUSDe; decimals() = 18; endpoint() = 0x6f475642a6e85809b1c36fa62763669b1b48dd5b; owner() = 0xabd3645ba0bb60c238bede64378826e1206f5072. getMinDelay() = 86400 seconds. This does not prove every operation is delayed; whitelist bypass and messaging configuration remain unverified.",
+        "reviewNote": "Pinned plasma block 39619598 (hash 0x4a91a0818a54004f9c120514ffbddfe18612f4e0de37662e6bc8a4d187094b07, 2026-12-06T22:14:29.000Z): reciprocally peered with Ethereum StakedUSDeOFTAdapter (EID 30101 -> 0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2, verified at Ethereum block 26573987); endpoint()=0x6f475642a6e85809b1c36fa62763669b1b48dd5b; owner()=delegate()=0xabd3645ba0bb60c238bede64378826e1206f5072 (getMinDelay()=86400s); blackList(self)=false; totalSupply=85,798,058 sUSDe; rateLimits(30101) limit=10,000,000 sUSDe / 3600s; ULN EID 30101 (receiveLib 0xe1844c5d63a9543023008d332bd3d2e6f1fe1043, conf=15) requires 2 required DVNs (0x282b3386571f7f794450d5789911a9804fa346b4, 0xfc9f1c561aef95cd4b8d4621f85bdf374fde2e6d) + 2-of-3 optional DVNs (0x0ad6c9eb13e373154bfb303561b979bac5fa2302, 0xa51ce237fafa3052d5d3308df38a024724bb1274, 0xd4ce45957fbcb88b868ad2c759c7db9bc2741e56). Timelock role-holder / whitelist-bypass enumeration, signer custody independence, and full supply reconciliation remain unresolved.",
         "controllerChain": "plasma",
         "controllerAddress": "0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2",
         "failureDomainKeys": [
@@ -208,7 +217,7 @@
           "contract:ethereum:0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2",
           "contract:plasma:0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2"
         ],
-        "observedBlock": 33896578,
+        "observedBlock": 39619598,
         "providerKeys": [
           "layerzero"
         ]
@@ -273,9 +282,9 @@
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-10-01",
-        "observedBlock": 42013426,
-        "reviewNote": "Pinned fraxtal block 42013426: symbol() = sUSDe; decimals() = 18; endpoint() = 0x1a44076050125825900e736c501f859c50fe728c; owner() = 0xc66bbbf821f2cfb3a85683acf0326eac92c160bd. getThreshold() = 5; getOwners() returns 10 owners. Modules, guards, signer custody and complete messaging configuration remain unverified. Supplementary 2026-11-22 check at Fraxtal block 44275378: still reciprocally peered with Ethereum, and owner() migrated from 5-of-10 Safe 0xc66bbbf821f2cfb3a85683acf0326eac92c160bd to EthenaTimelockController 0xbb4db1dd2851a4c06afbc2c115de874d103090b4.",
+        "observedAt": "2026-12-06",
+        "observedBlock": 44891596,
+        "reviewNote": "Pinned fraxtal block 44891596 (hash 0x937a488a9a3d18864ad8a798e2860ef4da57f98f005527547cd02d3dc2942da1, 2026-12-06T21:51:43.000Z): reciprocally peered with Ethereum StakedUSDeOFTAdapter (EID 30101 -> 0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2, verified at Ethereum block 26573987); endpoint()=0x1a44076050125825900e736c501f859c50fe728c; owner()=delegate()=0xbb4db1dd2851a4c06afbc2c115de874d103090b4 (EthenaTimelockController, getMinDelay()=86400s, migrated from prior 5-of-10 Safe 0xc66bbbf821f2cfb3a85683acf0326eac92c160bd); blackList(self)=false; totalSupply=228,432 sUSDe; rateLimits(30101) limit=10,000,000 sUSDe / 3600s; ULN EID 30101 (receiveLib 0x8bc1e36f015b9902b54b1387a4d733cebc2f5a4e, conf=15) requires 2 required DVNs (0x1176b42a5c76b41e0895705af028ff8a75c08156, 0xcce466a522984415bc91338c232d98869193d46e) + 2-of-3 optional DVNs (0x47fe112e334f5f766db3c44f7c1813468240ede9, 0xa7b5189bca84cd304d8553977c7c614329750d99, 0xdd7b5e1db4aafd5c8ec3b764efb8ed265aa5445b). Timelock role-holder / whitelist-bypass enumeration, signer custody independence, and full supply reconciliation remain unresolved.",
         "sources": [
           {
             "label": "Ethena key addresses",
@@ -292,6 +301,14 @@
           {
             "label": "LayerZero OFT reference",
             "url": "https://docs.layerzero.network/v2/concepts/technical-reference/oft-reference"
+          },
+          {
+            "label": "Fraxtal pinned finalized OFT, Timelock, rate-limit and DVN reads (block 44891596)",
+            "url": "https://frax-mainnet.g.alchemy.com/v2/"
+          },
+          {
+            "label": "Ethereum pinned StakedUSDeOFTAdapter reciprocal peering read (block 26573987)",
+            "url": "https://eth-mainnet.g.alchemy.com/v2/"
           }
         ],
         "controllerChain": "fraxtal",
@@ -319,9 +336,9 @@
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-10-01",
-        "observedBlock": 47357391,
-        "reviewNote": "Pinned hyperevm block 47357391: symbol() = sUSDe; decimals() = 18; endpoint() = 0x3a73033c0b1407574c76bdbac67f126f6b4a9aa9; owner() = 0x0b10127af7a839a89c0083986a8cd68d82d33379. getMinDelay() = 86400 seconds. This does not prove every operation is delayed; whitelist bypass and messaging configuration remain unverified.",
+        "observedAt": "2026-12-06",
+        "observedBlock": 53210450,
+        "reviewNote": "Pinned hyperevm block 53210450 (hash 0x0368d02e5bd516d3dd047070eadc59b38ed7f371db91eb33c9c071a8d7a83606, 2026-12-06T22:14:31.000Z): reciprocally peered with Ethereum StakedUSDeOFTAdapter (EID 30101 -> 0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2, verified at Ethereum block 26573987); endpoint()=0x3a73033c0b1407574c76bdbac67f126f6b4a9aa9; owner()=delegate()=0x0b10127af7a839a89c0083986a8cd68d82d33379 (getMinDelay()=86400s confirmed on prior pin); rateLimits(30101) limit=10,000,000 sUSDe / 3600s; ULN EID 30101 (conf=15) requires 2 required DVNs (0x705d38395b0a3757ca399b047e9f5934c0530ca4, 0xc097ab8cd7b053326dfe9fb3e3a31a0cce3b526f) + 2-of-3 optional DVNs (0x69610f5d788c56b4f313f4a94bc2625f9b5bd8e4, 0x8e49ef1dfae17e547ca0e7526ffda81fbaca810a, 0xbb83ecf372cbb6daa629ea9a9a53bec6d601f229). Timelock role-holder / whitelist-bypass enumeration, signer custody independence, and full supply reconciliation remain unresolved.",
         "sources": [
           {
             "label": "Ethena key addresses",
@@ -338,6 +355,14 @@
           {
             "label": "LayerZero OFT reference",
             "url": "https://docs.layerzero.network/v2/concepts/technical-reference/oft-reference"
+          },
+          {
+            "label": "HyperEVM pinned finalized OFT, peer, rate-limit and DVN reads (block 53210450)",
+            "url": "https://hyperliquid.drpc.org"
+          },
+          {
+            "label": "Ethereum pinned StakedUSDeOFTAdapter reciprocal peering read (block 26573987)",
+            "url": "https://eth-mainnet.g.alchemy.com/v2/"
           }
         ],
         "controllerChain": "hyperevm",
@@ -931,9 +956,9 @@
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-10-01",
-        "observedBlock": 101353627,
-        "reviewNote": "Pinned mantle block 101353627: symbol() = sUSDe; decimals() = 18; endpoint() = 0x1a44076050125825900e736c501f859c50fe728c; owner() = 0xcd4769571095e66c96d9c86b16610217b4184a0b. getMinDelay() = 86400 seconds. This does not prove every operation is delayed; whitelist bypass and messaging configuration remain unverified.",
+        "observedAt": "2026-12-06",
+        "observedBlock": 104231824,
+        "reviewNote": "Pinned mantle block 104231824 (hash 0x10938276f2ac0a43ee0886f65a6b1f5b527140a8d5466da9b49103b180894435, 2026-12-06T21:52:40.000Z): reciprocally peered with Ethereum StakedUSDeOFTAdapter (EID 30101 -> 0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2, verified at Ethereum block 26573987); endpoint()=0x1a44076050125825900e736c501f859c50fe728c; owner()=delegate()=0xcd4769571095e66c96d9c86b16610217b4184a0b (getMinDelay()=86400s confirmed on prior pin); rateLimits(30101) limit=10,000,000 sUSDe / 3600s; ULN EID 30101 (conf=15) requires 2 required DVNs (0x28b6140ead70cb2fb669705b3598ffb4beaa060b, 0x6de158a8df33b336d2bdb39d07c13bb791af74c4) + 2-of-3 optional DVNs (0x7fe673201724925b5c477d4e1a4bd3e954688cf5, 0xa450ed8a358249727232918ef5b2eaafcf130ba5, 0xb19a9370d404308040a9760678c8ca28affbbb76). Timelock role-holder / whitelist-bypass enumeration, signer custody independence, and full supply reconciliation remain unresolved.",
         "sources": [
           {
             "label": "Ethena key addresses",
@@ -950,6 +975,14 @@
           {
             "label": "LayerZero OFT reference",
             "url": "https://docs.layerzero.network/v2/concepts/technical-reference/oft-reference"
+          },
+          {
+            "label": "Mantle pinned finalized OFT, peer, rate-limit and DVN reads (block 104231824)",
+            "url": "https://rpc.mantle.xyz"
+          },
+          {
+            "label": "Ethereum pinned StakedUSDeOFTAdapter reciprocal peering read (block 26573987)",
+            "url": "https://eth-mainnet.g.alchemy.com/v2/"
           }
         ],
         "controllerChain": "mantle",
@@ -977,9 +1010,9 @@
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-10-01",
-        "observedBlock": 510584105,
-        "reviewNote": "Pinned arbitrum block 510584105: symbol() = sUSDe; decimals() = 18; endpoint() = 0x1a44076050125825900e736c501f859c50fe728c; owner() = 0x89bad41d3307072cfd3118b5fd08101e23b2e129. getMinDelay() = 86400 seconds. This does not prove every operation is delayed; whitelist bypass and messaging configuration remain unverified.",
+        "observedAt": "2026-12-06",
+        "observedBlock": 530906580,
+        "reviewNote": "Pinned arbitrum block 530906580 (hash 0xcea56d8a0e3d647149e216e6b5d596f21c7fe09ba8bf96ca4cc2a110660963ff, 2026-12-06T21:54:01.000Z): reciprocally peered with Ethereum StakedUSDeOFTAdapter (EID 30101 -> 0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2, verified at Ethereum block 26573987); endpoint()=0x1a44076050125825900e736c501f859c50fe728c; owner()=delegate()=0x89bad41d3307072cfd3118b5fd08101e23b2e129 (getMinDelay()=86400s); blackList(self)=false; totalSupply=1,584,033 sUSDe; rateLimits(30101) limit=10,000,000 sUSDe / 3600s; ULN EID 30101 (receiveLib 0x7b9e184e07a6ee1ac23eae0fe8d6be2f663f05e6, conf=15) requires 2 required DVNs (0x2f55c492897526677c5b68fb199ea31e2c126416, 0x4b61abbf0248a564c02fc252a22739d33b76dcf6) + 2-of-3 optional DVNs (0x19670df5e16bea2ba9b9e68b48c054c5baea06b8, 0x790a1946893df8cf85412e9b088c66c3ee1f5747, 0xa7b5189bca84cd304d8553977c7c614329750d99). Timelock role-holder / whitelist-bypass enumeration, signer custody independence, and full supply reconciliation remain unresolved.",
         "sources": [
           {
             "label": "Ethena key addresses",
@@ -996,6 +1029,14 @@
           {
             "label": "LayerZero OFT reference",
             "url": "https://docs.layerzero.network/v2/concepts/technical-reference/oft-reference"
+          },
+          {
+            "label": "Arbitrum pinned finalized OFT, Timelock, rate-limit and DVN reads (block 530906580)",
+            "url": "https://arb-mainnet.g.alchemy.com/v2/"
+          },
+          {
+            "label": "Ethereum pinned StakedUSDeOFTAdapter reciprocal peering read (block 26573987)",
+            "url": "https://eth-mainnet.g.alchemy.com/v2/"
           }
         ],
         "controllerChain": "arbitrum",
@@ -1115,9 +1156,9 @@
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-10-01",
-        "observedBlock": 157619394,
-        "reviewNote": "Pinned optimism block 157619394: symbol() = sUSDe; decimals() = 18; endpoint() = 0x1a44076050125825900e736c501f859c50fe728c; owner() = 0xbb4db1dd2851a4c06afbc2c115de874d103090b4. getMinDelay() = 86400 seconds. This does not prove every operation is delayed; whitelist bypass and messaging configuration remain unverified.",
+        "observedAt": "2026-12-06",
+        "observedBlock": 160497651,
+        "reviewNote": "Pinned optimism block 160497651 (hash 0x413d49960ed27b41bca2ea8950e5f9af75a65c524107165797e5a62732255672, 2026-12-06T21:54:39.000Z): reciprocally peered with Ethereum StakedUSDeOFTAdapter (EID 30101 -> 0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2, verified at Ethereum block 26573987); endpoint()=0x1a44076050125825900e736c501f859c50fe728c; owner()=delegate()=0xbb4db1dd2851a4c06afbc2c115de874d103090b4 (getMinDelay()=86400s); blackList(self)=false; totalSupply=341 sUSDe; rateLimits(30101) limit=10,000,000 sUSDe / 3600s; ULN EID 30101 (receiveLib 0x3c4962ff6258dcfcafd23a814237b7d6eb712063, conf=15) requires 2 required DVNs (0x6a02d83e8d433304bba74ef1c427913958187142, 0xf7859b3ada3b2fcb60202f1bed0bf58a3e74f67e) + 2-of-3 optional DVNs (0x8381c626542b06963ef33dea9f47e80bf5574480, 0x9e930731cb4a6bf7ecc11f695a295c60bdd212eb, 0xa7b5189bca84cd304d8553977c7c614329750d99). Timelock role-holder / whitelist-bypass enumeration, signer custody independence, and full supply reconciliation remain unresolved.",
         "sources": [
           {
             "label": "Ethena key addresses",
@@ -1134,6 +1175,14 @@
           {
             "label": "LayerZero OFT reference",
             "url": "https://docs.layerzero.network/v2/concepts/technical-reference/oft-reference"
+          },
+          {
+            "label": "Optimism pinned finalized OFT, Timelock, rate-limit and DVN reads (block 160497651)",
+            "url": "https://opt-mainnet.g.alchemy.com/v2/"
+          },
+          {
+            "label": "Ethereum pinned StakedUSDeOFTAdapter reciprocal peering read (block 26573987)",
+            "url": "https://eth-mainnet.g.alchemy.com/v2/"
           }
         ],
         "controllerChain": "optimism",
@@ -1184,7 +1233,7 @@
             "url": "https://tonapi.io/v2/blockchain/accounts/0:1f6277c3ca382dc81b90c8a29d4656d6416b79680ba1188bc64027e434f27bfc/methods/get_multisig_data"
           }
         ],
-        "reviewNote": "TON API queried 2026-10-01 reports the Ethena tsUSDe jetton (6 decimals) mintable=true with admin 0:1f6277c3ca382dc81b90c8a29d4656d6416b79680ba1188bc64027e434f27bfc. TONviewer identifies this admin as multisig_v2. The admin get_multisig_data getter returned success=true, threshold=5 and 11 enumerated signer addresses, correcting the earlier claim that signers were not publicly enumerable. These explorer reads do not expose a pinned block; bridge internals and signer custody remain unverified.",
+        "reviewNote": "TON API queried 2026-10-01 reports the Ethena tsUSDe jetton (6 decimals) mintable=true with admin 0:1f6277c3ca382dc81b90c8a29d4656d6416b79680ba1188bc64027e434f27bfc. TONviewer identifies this admin as multisig_v2. The admin get_multisig_data getter returned success=true, threshold=5 and 11 enumerated signer addresses, correcting the earlier claim that signers were not publicly enumerable. Supplementary 2026-12-06 check: TON API still reports mintable=true, total_supply=885,312.282505 tsUSDe, and the same 5-of-11 multisig_v2 admin, while Ethereum StakedUSDeOFTAdapter at block 26573987 returns peers(30343)=0x0 and TON is absent from the LayerZero sUSDe OFT metadata list, so providerKeys is intentionally omitted. These explorer reads do not expose a pinned TON block; bridge internals, incident state, and signer custody remain unverified.",
         "controllerChain": "ton",
         "controllerAddress": "EQAfYnfDyjgtyBuQyKKdRlbWQWt5aAuhGIvGQCfkNPJ7_Ni5",
         "failureDomainKeys": [
@@ -1207,9 +1256,9 @@
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-10-01",
-        "observedBlock": 452212860,
-        "reviewNote": "Finalized Solana getAccountInfo context slot 452212860: SPL mint decimals = 9, mintAuthority = D27Yp9iR2UAgD8BkBbWrHeK6MooSQu353NJm3SVmEvXw and freezeAuthority = EWZCJs2JRo3tMKgDt8FGx7MccD8sKv4QEcdsY9ZhVKZA. Slot records the returned account observation, not an historical-request parameter. Program upgrade and messaging configuration remain unverified.",
+        "observedAt": "2026-12-06",
+        "observedBlock": 478346368,
+        "reviewNote": "Pinned finalized Solana slot 478346368 (hash 5NVe1tuoVqVniAdNmZ9bEfAgg2RN6HwP4fRnPwNR3yEx, 2026-12-06T22:14:31.000Z): SPL mint Eh6XEPhSwoLv5wFApukmnaVSHQ6sAnoD9BmgmwQoN2sN (decimals=9, supply=4,825,636.567862140 sUSDe) has mintAuthority=D27Yp9iR2UAgD8BkBbWrHeK6MooSQu353NJm3SVmEvXw and freezeAuthority=EWZCJs2JRo3tMKgDt8FGx7MccD8sKv4QEcdsY9ZhVKZA. Ethereum StakedUSDeOFTAdapter at block 26573987 confirms peers(30168)=0xb2953a744464aac979ffe7b20a9612cc33e9ba1c687e5eb7336f8e5c9c89aafe (exact base58 decode: D27Yp9iR2UAgD8BkBbWrHeK6MooSQu353NJm3SVmEvXw). D27Yp9iR... is the 179-byte OFTStore PDA owned by LayerZero V2 OFT program CKsfN2UvdF6BxWmt12576GN4EtLynA7MxSqEm6jrCqMh (endpoint_program=76y77prsiCMvXMjuoZ5VRrhG5qYBrUMYTE5WgHqgjEn6, ld2sd_rate=1000, paused=false, admin=pauser=EWZCJs2JRo3tMKgDt8FGx7MccD8sKv4QEcdsY9ZhVKZA); ProgramData DKLZakHHZGehaiyqxiaQ2tBawJ1Z3cAwC3QNV9t2gzg5 (deployed slot 334012089) has upgrade authority EWZCJs2JRo3tMKgDt8FGx7MccD8sKv4QEcdsY9ZhVKZA (SystemProgram-owned, space=0). Solana ULN DVN history (KelpDAO archive exclusion), EWZCJs2J... signer/vault custody, and non-EVM incident screening remain unresolved.",
         "sources": [
           {
             "label": "Ethena key addresses",
@@ -1226,6 +1275,14 @@
           {
             "label": "LayerZero OFT reference",
             "url": "https://docs.layerzero.network/v2/concepts/technical-reference/oft-reference"
+          },
+          {
+            "label": "Solana pinned finalized OFTStore, mint and ProgramData reads (slot 478346368)",
+            "url": "https://solana-mainnet.g.alchemy.com/v2/"
+          },
+          {
+            "label": "Ethereum pinned StakedUSDeOFTAdapter Solana peer(30168) read (block 26573987)",
+            "url": "https://eth-mainnet.g.alchemy.com/v2/"
           }
         ],
         "controllerChain": "solana",
@@ -1234,6 +1291,9 @@
           "protocol:layerzero-v2",
           "contract:ethereum:0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2",
           "contract:solana:D27Yp9iR2UAgD8BkBbWrHeK6MooSQu353NJm3SVmEvXw"
+        ],
+        "providerKeys": [
+          "layerzero"
         ]
       },
       {
@@ -1296,9 +1356,9 @@
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-10-01",
-        "observedBlock": 96511161,
-        "reviewNote": "Pinned avalanche block 96511161: symbol() = sUSDe; decimals() = 18; endpoint() = 0x1a44076050125825900e736c501f859c50fe728c; owner() = 0x33038a97ed7e407914e23b67234728a965645cd4. getMinDelay() = 86400 seconds. This does not prove every operation is delayed; whitelist bypass and messaging configuration remain unverified.",
+        "observedAt": "2026-12-06",
+        "observedBlock": 102423062,
+        "reviewNote": "Pinned avalanche block 102423062 (hash 0x5d2cc7835de10ee49250ca0766ff060c9bcb55a1bfc7b2dc52354a65b42f6b8a, 2026-12-06T22:14:21.000Z): reciprocally peered with Ethereum StakedUSDeOFTAdapter (EID 30101 -> 0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2, verified at Ethereum block 26573987); endpoint()=0x1a44076050125825900e736c501f859c50fe728c; owner()=delegate()=0x33038a97ed7e407914e23b67234728a965645cd4 (getMinDelay()=86400s); blackList(self)=false; totalSupply=10,146 sUSDe; rateLimits(30101) limit=10,000,000 sUSDe / 3600s; ULN EID 30101 (receiveLib 0xbf3521d309642fa9b1c91a08609505ba09752c61, conf=15) requires 2 required DVNs (0x962f502a63f5fbeb44dc9ab932122648e8352959, 0xe057124bb34312127730d968923a5407435945e6) + 2-of-3 optional DVNs (0x07c05eab7716acb6f83ebf6268f8eecda8892ba1, 0xa59ba433ac34d2927232918ef5b2eaafcf130ba5, 0xcf4e975c0da5d1c6d9e5f16285cbb921a685023d). Timelock role-holder / whitelist-bypass enumeration, signer custody independence, and full supply reconciliation remain unresolved.",
         "sources": [
           {
             "label": "Ethena key addresses",
@@ -1315,6 +1375,14 @@
           {
             "label": "LayerZero OFT reference",
             "url": "https://docs.layerzero.network/v2/concepts/technical-reference/oft-reference"
+          },
+          {
+            "label": "Avalanche pinned finalized OFT, Timelock, rate-limit and DVN reads (block 102423062)",
+            "url": "https://avax-mainnet.g.alchemy.com/v2/"
+          },
+          {
+            "label": "Ethereum pinned StakedUSDeOFTAdapter reciprocal peering read (block 26573987)",
+            "url": "https://eth-mainnet.g.alchemy.com/v2/"
           }
         ],
         "controllerChain": "avalanche",
@@ -1342,9 +1410,9 @@
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-10-01",
-        "observedBlock": 7436594254,
-        "reviewNote": "Aptos resources pinned to ledger version 7436594254 report Staked USDe, symbol sUSDe, decimals 6 and ObjectCore owner 0xa84fcc405fa7e5415f02f50167aac3d4ec2947187aabb9087f6b16d31c8715e5. observedBlock records the Aptos ledger version. Mint capability, adapter admin and messaging configuration remain unverified.",
+        "observedAt": "2026-12-06",
+        "observedBlock": 8394266200,
+        "reviewNote": "Aptos resources pinned to ledger version 8394266200 (2026-12-06T22:14:31.848Z) confirm Staked USDe (symbol=sUSDe, decimals=6, ConcurrentSupply=320,253.331192 sUSDe) owned by LayerZero V2 OFT object 0xa84fcc405fa7e5415f02f50167aac3d4ec2947187aabb9087f6b16d31c8715e5 (oft_fa::OftImpl with mint_ref/burn_ref, oft_store::OftStore shared_decimals=6, oapp_store::OAppStore, and LayerZero V2 endpoint 0xe1dc2a62b445403bea0dbd73df8cee03b3ead0a06b003e72e401c030a810a133::contract_identity::SignerCreated). Ethereum StakedUSDeOFTAdapter at block 26573987 confirms peers(30108)=0xa84fcc405fa7e5415f02f50167aac3d4ec2947187aabb9087f6b16d31c8715e5. OFT ObjectCore owner, OAppStore admin and delegate all resolve to 0x84c7ac376914733149586b28acf837f3ef20eee7fe8e28a19e1a135ffca676b9, a 4-of-9 Aptos native 0x1::multisig_account::MultisigAccount (authentication_key=0x0). observedBlock records the Aptos ledger version. Aptos ULN DVN archive history (KelpDAO exclusion), signer custody independence, non-EVM incident screening, and full OFT escrow reconciliation remain unresolved.",
         "sources": [
           {
             "label": "Ethena key addresses",
@@ -1361,6 +1429,14 @@
           {
             "label": "LayerZero OFT reference",
             "url": "https://docs.layerzero.network/v2/concepts/technical-reference/oft-reference"
+          },
+          {
+            "label": "Aptos pinned OFT object and 4-of-9 MultisigAccount reads (ledger version 8394266200)",
+            "url": "https://fullnode.mainnet.aptoslabs.com/v1"
+          },
+          {
+            "label": "Ethereum pinned StakedUSDeOFTAdapter Aptos peer(30108) read (block 26573987)",
+            "url": "https://eth-mainnet.g.alchemy.com/v2/"
           }
         ],
         "controllerChain": "aptos",
@@ -1369,6 +1445,9 @@
           "protocol:layerzero-v2",
           "contract:ethereum:0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2",
           "contract:aptos:0xa84fcc405fa7e5415f02f50167aac3d4ec2947187aabb9087f6b16d31c8715e5"
+        ],
+        "providerKeys": [
+          "layerzero"
         ]
       },
       {
