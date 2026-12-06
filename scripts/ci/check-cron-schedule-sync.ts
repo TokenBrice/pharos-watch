@@ -393,6 +393,7 @@ export const DEFAULT_FRESHNESS_HYGIENE_ROOTS = [
 const FRESHNESS_HYGIENE_EXTENSIONS = new Set([".ts", ".tsx", ".mjs", ".mts"]);
 
 const CANONICAL_FRESHNESS_AUTHORITY_FILES = new Set([
+  "shared/lib/api-freshness-age.ts",
   "worker/src/lib/api-freshness-age.ts",
   "worker/src/lib/status/freshness-oracle.ts",
   "shared/lib/relative-time.ts",
