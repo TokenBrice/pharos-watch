@@ -148,25 +148,36 @@ export function hasQuotedCurveFiatMarketValuation(
     hasCurveFiatMarketValuation(profile, target.capturedAt, profile.quotedAt);
 }
 
+/**
+ * `marksAssessedAtSec` is the clock at which the source stage admitted `marketMarks`. Session detection
+ * stays at `nowSec` (ADR-45); mark coherence uses the stage clock only when it is a valid past clock inside
+ * the same reference closure, otherwise `nowSec` (fail-closed, legacy stages included).
+ */
 export function createDexMeasuredValuationAdmission(
   nowSec: number,
   sourceRejectedAssetIds: ReadonlySet<string>,
   marketMarks?: ReadonlyMap<string, DexMarketMark>,
+  marksAssessedAtSec?: number,
 ) {
   const prices = marketMarks && Object.assign(
     new Map([...marketMarks].map(([id, mark]) => [id, mark.priceUsd])),
     { marketMarks },
   );
-  const closedAssets = new Map<string, NonNullable<ReturnType<typeof getClosedReferenceDexValuation>>>();
+  const closedAssets = new Map<string, NonNullable<ReturnType<typeof getClosedReferenceDexValuation>> & { markClockSec: number }>();
   const rejectedQuoteAssetIds = new Set(sourceRejectedAssetIds);
+  const stageClockSec = marksAssessedAtSec !== undefined && Number.isSafeInteger(marksAssessedAtSec) &&
+    marksAssessedAtSec > 0 && marksAssessedAtSec <= nowSec ? marksAssessedAtSec : null;
   // A stage built while open can reach scoring after the market closes.
   for (const id of marketMarks ? WORKER_TRACKED_META_BY_ID.keys() : []) {
-    const valuation = getClosedReferenceDexValuation(prices, id, nowSec);
-    if (valuation) {
+    const session = getClosedReferenceDexValuation(prices, id, nowSec);
+    if (session) {
+      const markClockSec = stageClockSec !== null &&
+        getReferenceMarketClosureStart(session.market, stageClockSec) === session.closureStart ? stageClockSec : nowSec;
+      const valuation = markClockSec === nowSec ? session : getClosedReferenceDexValuation(prices, id, markClockSec)!;
       const validMark = valuation.mark && isEligibleClosedSessionMark(id, { stablecoinId: id, ...valuation.mark })
         ? valuation.mark
         : null;
-      closedAssets.set(id, { ...valuation, mark: validMark });
+      closedAssets.set(id, { ...valuation, mark: validMark, markClockSec });
       if (!validMark) rejectedQuoteAssetIds.add(id);
     }
   }
@@ -289,7 +300,7 @@ export function createDexMeasuredValuationAdmission(
         if (closure && (!closure.mark || token.marketMark?.source !== closure.mark.source || token.marketMark?.priceUsd !== closure.mark.priceUsd)) {
           return true;
         }
-        return legRejectionReason(id, token, target.capturedAt) !== null || rejectsMark(id, token.marketMark, nowSec);
+        return legRejectionReason(id, token, target.capturedAt) !== null || rejectsMark(id, token.marketMark, closure?.markClockSec ?? nowSec);
       });
     },
     getClosedSessionStartSec: (target: DexMeasuredExecutionTarget): number | null => {

@@ -178,6 +178,7 @@ export async function computeStablecoinScores(
   registryEvaluatedAtSec = routeObservedAtSec,
   closureValuationRejectedAssetIds: ReadonlySet<string> = new Set(),
   closureValuationMarketMarks?: ReadonlyMap<string, DexMarketMark>,
+  closureValuationAssessedAtSec?: number,
 ): Promise<{
   scores: Map<string, FullScoreResult>;
   scoredMetrics: Map<string, LiquidityMetrics>;
@@ -197,7 +198,9 @@ export async function computeStablecoinScores(
   const initiallyResolvedPools = new WeakSet<LiquidityMetrics["topPools"][number]>();
   const routeRemovalEvidence = new Map<string, DexRouteRemovalEvidence>();
   const routeObservedAt = Math.max(0, Math.floor(routeObservedAtSec));
-  const valuation = createDexMeasuredValuationAdmission(routeObservedAt, closureValuationRejectedAssetIds, closureValuationMarketMarks);
+  const valuation = createDexMeasuredValuationAdmission(
+    routeObservedAt, closureValuationRejectedAssetIds, closureValuationMarketMarks, closureValuationAssessedAtSec,
+  );
   const valuationRejections = new Map<string, Map<string, string>>();
   const stagedValuationRejectedPools: Array<{
     stablecoinId: string;

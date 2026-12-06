@@ -834,12 +834,17 @@ describe("DEX liquidity scoring stage", () => {
     const pool = {
       ...poolState(0), closureValuationRejectedAssetIds: ["cadc-cad-coin"],
       closureValuationMarketMarks: [["eurc-circle", { priceUsd: 1.13, observedAtSec: 19_980, source: "kraken" }]] as NonNullable<PoolState["closureValuationMarketMarks"]>,
+      closureValuationAssessedAtSec: 20_100,
     };
     const chunks = encode(sourceState(), pool);
     expect(decode(chunks).poolState).toMatchObject({
       closureValuationRejectedAssetIds: pool.closureValuationRejectedAssetIds,
       closureValuationMarketMarks: pool.closureValuationMarketMarks,
+      closureValuationAssessedAtSec: 20_100,
     });
+    for (const bad of [-1, 1.5, "x"]) {
+      expect(() => decode(encode(sourceState(), { ...pool, closureValuationAssessedAtSec: bad as number }))).toThrow("invalid closure valuation assessment clock");
+    }
     await expect(loadAt(harness.db, sourceSlotStartedAt, 20_360)).resolves.toMatchObject({ generationId: stored.generationId });
     const current = JSON.parse(chunks[0]!.payload.split("\n")[0]!).schemaVersion;
     const bytesRemoved = String(current).length - String(legacy).length;

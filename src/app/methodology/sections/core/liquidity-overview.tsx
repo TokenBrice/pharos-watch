@@ -54,6 +54,12 @@ export function LiquidityOverview() {
           zero capacity. Carried spots cannot manufacture current output value.
         </p>
         <p>
+          Liquidity v7.63 checks the closed-session market marks a source stage admitted at the time the stage valued
+          them, as long as scoring runs in the same FX or metal closure. A mark that was fresh when the stage valued its
+          pools no longer expires in the minutes before scoring and withdraws the asset&apos;s measured exit routes.
+          Quotes are still judged at their own clocks, and the 30-minute mark budget is unchanged.
+        </p>
+        <p>
           Liquidity v7.62 stops counting Balancer v3 pools on chains where the Balancer winddown paused the v3 Vault
           (Arbitrum, Avalanche, Base, Gnosis, HyperEVM, Monad, Optimism and Plasma), because swaps there revert even
           though indexers still report reserves. Ethereum v3, Beets on Sonic and Balancer v2 pools stay admitted. The

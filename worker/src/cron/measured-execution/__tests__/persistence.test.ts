@@ -494,6 +494,14 @@ describe("closed-session valuation", () => {
       .toEqual([iso("2026-11-27T19:45:00Z"), iso("2026-11-27T22:00:00Z"), null]);
   });
 
+  it("judges staged marks at the stage clock only inside the same closure", () => {
+    const m = { ...mk("coinbase+" + ck), observedAtSec: at }, now = at + 1_900, ok = leg(m, at + 600), late = leg(m, at + 1_850);
+    const v = (assessedAt?: number) => createDexMeasuredValuationAdmission(now, new Set(), new Map([[eur, m]]), assessedAt);
+    expect([at + 600, close - 60, now + 1, at + 600.5, -1, undefined].map((a) => v(a).rejectsStagedTarget(ok))).toEqual([false, true, true, true, true, true]);
+    const { rejectsQuotedTarget: rq, rejectsStagedTarget: rs } = v(at + 600);
+    expect([rq(ok, h("q", m, at + 660, at + 600)), rq(late, h("q", m, at + 1_860, at + 1_850)), rs(late)]).toEqual([false, true, true]);
+  });
+
   it("admits Friday close & retains historical revert", async () => {
     const { db } = databases.open(), t = (c: string) => iso(`2026-11-13T${c}Z`), shut = t("22:16:00"), load = loadLatestPublishedDexMeasuredQuoteEvidence;
     const stage = async (x: DexMeasuredExecutionTarget, qs: Array<[string, number, string?]>) => {

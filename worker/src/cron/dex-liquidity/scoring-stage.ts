@@ -525,6 +525,10 @@ function decodeScoringStageRecord(decoder: ScoringStageDecoder, record: ScoringS
         new Set(marks.map(([id]) => id)).size !== marks.length)) {
         throw new Error("DEX liquidity scoring stage contains invalid closure valuation market marks");
       }
+      const assessedAt = record.pool.closureValuationAssessedAtSec;
+      if (assessedAt !== undefined && (!Number.isSafeInteger(assessedAt) || assessedAt <= 0)) {
+        throw new Error("DEX liquidity scoring stage contains an invalid closure valuation assessment clock");
+      }
       decoder.sourceHeader = record.source;
       decoder.poolHeader = record.pool;
       return;

@@ -1,5 +1,19 @@
 [
   {
+    "version": "7.63",
+    "title": "Closed-session staged marks judged at the stage assessment clock",
+    "date": "2026-12-06",
+    "effectiveAt": 1796572800,
+    "summary": "Scoring judges the closed-session market marks a source stage admitted at the clock at which that stage valued them, instead of the later consumption clock, so a mark that was fresh when the :10 stage valued its targets no longer expires by the :16 or :46 scoring run and drops every leg of the asset (#2232).",
+    "impact": [
+      "The source stage records `closureValuationAssessedAtSec`, the clock at which it admitted `closureValuationMarketMarks`. Scoring still detects the reference-market session at consumption (ADR-45), but checks each closed asset's mark and same-stage targets against that stage clock when it is a positive integer, not in the future, and inside the same reference-market closure as the consumption clock. Otherwise, including for stages written before this release, scoring keeps judging the mark at consumption and fails closed.",
+      "Before this release a consensus mark is often already 10 to 15 minutes old when sync-stablecoins publishes it, because consensus keeps its oldest source clock. Re-judging it at :16 or :46 pushed it past the 30-minute mark budget and rejected every measured leg of an EUR, GBP, CHF or gold asset as `invalid-observation` during FX and metal closures, even though the stage had valued those legs with a fresh mark.",
+      "Evidence freshness is unchanged: the 30-minute mark budget, the 55-minute source-stage age limit and the three-hour quote history stay the only bounds, and quoted legs are still judged at their own capture and quote clocks. A quote captured more than 30 minutes after its mark is still rejected. No threshold, payload version or TVL basis changes."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "7.62",
     "title": "Retire Balancer API, exclude paused Balancer v3 venues, and trade-clock contributor price refreshes",
     "date": "2026-12-05",
