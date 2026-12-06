@@ -22,7 +22,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "issuer-native-burn-mint",
-    "summary": "JAAA represents fund shares issued natively by the Janus Henderson/Anemoy/Centrifuge tokenization stack. Native issuance is distinct from cross-chain transport. The separately dated October 20 review records the documented Centrifuge EVM share-transfer messaging rail on the five already-reviewed EVM deployments; it does not certify Solana transport, an exhaustive expanded deployment census, current adapter quorum, or supply conservation.",
+    "summary": "JAAA represents fund shares issued natively by the Janus Henderson/Anemoy/Centrifuge tokenization stack. Native issuance is distinct from cross-chain transport. The separately dated October 20 review records the documented Centrifuge EVM share-transfer messaging rail on the five already-reviewed EVM deployments; it does not certify Solana transport, an exhaustive expanded deployment census, current adapter quorum, or supply conservation. Route re-review 2026-12-06: arbitrum, X Layer and Arc were pinned-read and classified as native Centrifuge issuer-stack deployments (wards() = 1 for BalanceSheet and Spoke, zero outstanding shares at the pins) and added to the EVM share-transfer rail review; the Stellar escrow-backed deployment stays unresolved because no archive-pinned Soroban observation is obtainable. This does not refresh the aggregate review date.",
     "reviewedAt": "2026-07-20",
     "reviewer": "Codex bridge route review; Kimi P2 control cohort dc-3 (lead usds-sky) (2026-07-20)",
     "confidence": "verified",
@@ -185,19 +185,19 @@
         "id": "arbitrum:0x58f93d6b1ef2f44ec379cb975657c132cbed3b6b",
         "destinationChain": "arbitrum",
         "contractAddress": "0x58f93d6b1ef2f44ec379cb975657c132cbed3b6b",
-        "protocol": "Centrifuge V3 deployment; route review pending",
-        "issuanceModel": "unknown",
-        "routeClass": "unknown",
-        "riskTier": "opaque-or-unknown",
-        "semantics": "unknown",
-        "scope": "unknown",
-        "reviewDisposition": "unresolved",
-        "reviewNote": "Deployment verified 2026-10-25 against the official Centrifuge registry. At arbitrum block 518259378 the exact token returned JAAA/6 decimals and 3553 shares. All nine EVM source registers sum to 548,473,703.864156 shares, exactly the issuer total-issuance API; Centrifuge documents native EVM burn/mint transfers. Zero is only the observed stock at this pin. Controller closure, adapter quorum, caps, incident state and route risk remain unreviewed; no Safety certification is implied.",
+        "protocol": "Centrifuge V3 issuer-native fund shares",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Native JAAA issuance on arbitrum: at arbitrum block 530579456 (hash 0xc266d18803e8f0c3f267905dd750cf8b0aa29f7273493b8b3133dda2ee857089, 2026-12-05T22:02:49Z) the exact token returns Janus Henderson AAA CLO Fund / JAAA / 6 decimals, wards() returns 1 for the Centrifuge V3 BalanceSheet 0x12a110cE5f0FC871cC72Bc7ECaF35cf39DD0f43e and Spoke 0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB (17,675-byte runtime, SHA-256 8d8dfbf9c792fe53bc229d1b366f96daec165c0ad2c3017712c6d0da679df881; BalanceSheet SHA-256 7195983e7091fc2005f9b5c3dbb4ecf1e87f7055765d1ea58ea8d73a836cc190), wards(Root 0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f) is 1 and the Root is deployed (2,618-byte runtime), and wards() is 0 for Gateway 0x19a524D03aA94ECEe41a80341537BCFCb47D3172 and Hub 0xA4A7Bb3831958463b3FE3E27A6a160F764341953, so mint authority is the Centrifuge issuer stack on the same CREATE2 identities as the reviewed Ethereum, Base, BSC, Avalanche, Monad and Pharos deployments. Observed totalSupply is 0 shares at this pin; zero is only the observed stock, not a claim of no authority. The earlier 2026-10-25 registry verification and 3,553-share observation at block 518259378 are preserved. Cross-chain share transfers are covered under jaaa-centrifuge-evm-share-transfer-rail; controller independence, adapter quorum, caps and incident history remain uncertified.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-10-25",
+        "observedAt": "2026-12-05",
         "sources": [
           {
-            "label": "Centrifuge exact JAAA deployment registry",
+            "label": "Centrifuge exact JAAA deployment registry (retrieved 2026-12-06: Core Spoke 0xEC3582fc…, Balance Sheet 0x12a110cE…, Admin Root 0x7Ed48C31…)",
             "url": "https://docs.centrifuge.io/developer/protocol/deployments/"
           },
           {
@@ -209,11 +209,12 @@
             "url": "https://api.centrifuge.io/tokens/0x5a0f93d040de44e78f251b03c43be9cf317dcf64/total-issuance"
           },
           {
-            "label": "Pinned arbitrum supply endpoint",
-            "url": "https://arb1.arbitrum.io/rpc"
+            "label": "Pinned arbitrum wards() and share reads at block 530579456 (2026-12-05T22:02:49Z)",
+            "url": "https://arb-mainnet.g.alchemy.com/v2/"
           }
         ],
-        "observedBlock": 518259378
+        "observedBlock": 530579456,
+        "canonicalChain": "arbitrum"
       },
       {
         "id": "pharos:0xad48f183e586e92a591a610397ebf534609df797",
@@ -254,19 +255,19 @@
         "id": "xlayer:0xad48f183e586e92a591a610397ebf534609df797",
         "destinationChain": "xlayer",
         "contractAddress": "0xad48f183e586e92a591a610397ebf534609df797",
-        "protocol": "Centrifuge V3 deployment; route review pending",
-        "issuanceModel": "unknown",
-        "routeClass": "unknown",
-        "riskTier": "opaque-or-unknown",
-        "semantics": "unknown",
-        "scope": "unknown",
-        "reviewDisposition": "unresolved",
-        "reviewNote": "Deployment verified 2026-10-25 against the official Centrifuge registry. At xlayer block 74197064 the exact token returned JAAA/6 decimals and 0 shares. All nine EVM source registers sum to 548,473,703.864156 shares, exactly the issuer total-issuance API; Centrifuge documents native EVM burn/mint transfers. Zero is only the observed stock at this pin. Controller closure, adapter quorum, caps, incident state and route risk remain unreviewed; no Safety certification is implied.",
+        "protocol": "Centrifuge V3 issuer-native fund shares",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Native JAAA issuance on xlayer: at xlayer block 77791232 (hash 0xa8eb477b950bdd2656a0fdf556fdee7b8a02dd4d04fb7533839439cf23040794, 2026-12-06T12:31:08Z) the exact token returns Janus Henderson AAA CLO Fund / JAAA / 6 decimals, wards() returns 1 for the Centrifuge V3 BalanceSheet 0x12a110cE5f0FC871cC72Bc7ECaF35cf39DD0f43e and Spoke 0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB (17,675-byte runtime, SHA-256 8d8dfbf9c792fe53bc229d1b366f96daec165c0ad2c3017712c6d0da679df881; BalanceSheet SHA-256 d8d1514d5956b4d434e8d70f294a34eb3432cdfd5e3ede20731f0f36042dd176), wards(Root 0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f) is 0 and no Root contract is deployed on X Layer, matching the reviewed Monad and Pharos pattern, and wards() is 0 for Gateway 0x19a524D03aA94ECEe41a80341537BCFCb47D3172 and Hub 0xA4A7Bb3831958463b3FE3E27A6a160F764341953, so mint authority is the Centrifuge issuer stack on the same CREATE2 identities as the reviewed Ethereum, Base, BSC, Avalanche, Monad and Pharos deployments. Observed totalSupply is 0 shares at this pin; zero is only the observed stock, not a claim of no authority. The earlier 2026-10-25 registry verification and zero-share observation at block 74197064 are preserved. Cross-chain share transfers are covered under jaaa-centrifuge-evm-share-transfer-rail; controller independence, adapter quorum, caps and incident history remain uncertified.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-10-25",
+        "observedAt": "2026-12-06",
         "sources": [
           {
-            "label": "Centrifuge exact JAAA deployment registry",
+            "label": "Centrifuge exact JAAA deployment registry (retrieved 2026-12-06: Core Spoke 0xEC3582fc…, Balance Sheet 0x12a110cE…, Admin Root 0x7Ed48C31…)",
             "url": "https://docs.centrifuge.io/developer/protocol/deployments/"
           },
           {
@@ -278,29 +279,30 @@
             "url": "https://api.centrifuge.io/tokens/0x5a0f93d040de44e78f251b03c43be9cf317dcf64/total-issuance"
           },
           {
-            "label": "Pinned xlayer supply endpoint",
+            "label": "Pinned xlayer wards() and share reads at block 77791232 (2026-12-06T12:31:08Z)",
             "url": "https://rpc.xlayer.tech"
           }
         ],
-        "observedBlock": 74197064
+        "observedBlock": 77791232,
+        "canonicalChain": "xlayer"
       },
       {
         "id": "arc:0xad48f183e586e92a591a610397ebf534609df797",
         "destinationChain": "arc",
         "contractAddress": "0xad48f183e586e92a591a610397ebf534609df797",
-        "protocol": "Centrifuge V3 deployment; route review pending",
-        "issuanceModel": "unknown",
-        "routeClass": "unknown",
-        "riskTier": "opaque-or-unknown",
-        "semantics": "unknown",
-        "scope": "unknown",
-        "reviewDisposition": "unresolved",
-        "reviewNote": "Deployment verified 2026-10-25 against the official Centrifuge registry. At arc block 27863106 the exact token returned JAAA/6 decimals and 0 shares. All nine EVM source registers sum to 548,473,703.864156 shares, exactly the issuer total-issuance API; Centrifuge documents native EVM burn/mint transfers. Zero is only the observed stock at this pin. Controller closure, adapter quorum, caps, incident state and route risk remain unreviewed; no Safety certification is implied.",
+        "protocol": "Centrifuge V3 issuer-native fund shares",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Native JAAA issuance on arc: at arc block 34996224 (hash 0xc23179097fe4e5345fd95b72b625871833e196948450621fc5fd70f008ff8c6b, 2026-12-06T19:28:00Z) the exact token returns Janus Henderson AAA CLO Fund / JAAA / 6 decimals, wards() returns 1 for the Centrifuge V3 BalanceSheet 0x12a110cE5f0FC871cC72Bc7ECaF35cf39DD0f43e and Spoke 0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB (17,675-byte runtime, SHA-256 8d8dfbf9c792fe53bc229d1b366f96daec165c0ad2c3017712c6d0da679df881; BalanceSheet SHA-256 d8d1514d5956b4d434e8d70f294a34eb3432cdfd5e3ede20731f0f36042dd176), wards(Root 0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f) is 0 and no Root contract is deployed on Arc, matching the reviewed Monad and Pharos pattern, and wards() is 0 for Gateway 0x19a524D03aA94ECEe41a80341537BCFCb47D3172 and Hub 0xA4A7Bb3831958463b3FE3E27A6a160F764341953, so mint authority is the Centrifuge issuer stack on the same CREATE2 identities as the reviewed Ethereum, Base, BSC, Avalanche, Monad and Pharos deployments. Observed totalSupply is 0 shares at this pin; zero is only the observed stock, not a claim of no authority. The earlier 2026-10-25 registry verification and zero-share observation at block 27863106 are preserved. Cross-chain share transfers are covered under jaaa-centrifuge-evm-share-transfer-rail; controller independence, adapter quorum, caps and incident history remain uncertified.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-10-25",
+        "observedAt": "2026-12-06",
         "sources": [
           {
-            "label": "Centrifuge exact JAAA deployment registry",
+            "label": "Centrifuge exact JAAA deployment registry (retrieved 2026-12-06: Core Spoke 0xEC3582fc…, Balance Sheet 0x12a110cE…, Admin Root 0x7Ed48C31…)",
             "url": "https://docs.centrifuge.io/developer/protocol/deployments/"
           },
           {
@@ -312,11 +314,12 @@
             "url": "https://api.centrifuge.io/tokens/0x5a0f93d040de44e78f251b03c43be9cf317dcf64/total-issuance"
           },
           {
-            "label": "Pinned arc supply endpoint",
+            "label": "Pinned arc wards() and share reads at block 34996224 (2026-12-06T19:28:00Z)",
             "url": "https://rpc.mainnet.arc.io"
           }
         ],
-        "observedBlock": 27863106
+        "observedBlock": 34996224,
+        "canonicalChain": "arc"
       },
       {
         "id": "stellar:CDV6U7OEVY6KUEJ4WNS63AYB6RFU3BAE7AZJOQ7LPH447C6NWUXEZZSO",
@@ -329,7 +332,7 @@
         "semantics": "unknown",
         "scope": "unknown",
         "reviewDisposition": "unresolved",
-        "reviewNote": "Deployment verified 2026-10-25 against the official Centrifuge registry. Soroban simulateTransaction returned name JanusHendersonAnemoyAAACLOFund, symbol JAAA, decimals 18 and total_supply 4860312028809000000000000 at ledger 65136067. Ethereum JAAA balanceOf(0xf26efa5b4a207f63fdd8bb881ca789ded2ab4836) at block 26272579 reads exactly 4,860,312.028809 shares. Official issuer pool metadata ipfs://bafkreihnac3pa5qpp2f2xfdpd5qp2xxmdimajkvkduokn6ue7bmacufq5m labels that exact Ethereum address Stellar Escrow JAAA. Supply accounting therefore excludes this representation from additive source-register stock and retains its custody in Ethereum. This is a current simulation and asynchronous custody comparison, not an archive-pinned Stellar observation, current controller review, legal backing certification or complete geographical partition.",
+        "reviewNote": "Deployment verified 2026-10-25 against the official Centrifuge registry. Soroban simulateTransaction returned name JanusHendersonAnemoyAAACLOFund, symbol JAAA, decimals 18 and total_supply 4860312028809000000000000 at ledger 65136067. Ethereum JAAA balanceOf(0xf26efa5b4a207f63fdd8bb881ca789ded2ab4836) at block 26272579 reads exactly 4,860,312.028809 shares. Official issuer pool metadata ipfs://bafkreihnac3pa5qpp2f2xfdpd5qp2xxmdimajkvkduokn6ue7bmacufq5m labels that exact Ethereum address Stellar Escrow JAAA. Supply accounting therefore excludes this representation from additive source-register stock and retains its custody in Ethereum. This is a current simulation and asynchronous custody comparison, not an archive-pinned Stellar observation, current controller review, legal backing certification or complete geographical partition. Re-attempted 2026-12-06: public Soroban RPC exposes no archive-pinned ledger-entry read (getLedgerEntries and simulateTransaction are latest-state only, and the pinned research helper rejects non-finalized or lower-bound Solana/Soroban reads), so the earlier ledger-65136067 simulation cannot be reproduced as an exact-ledger observation and no current pinned Stellar controller, admin or supply read was obtainable. The Ethereum escrow address 0xf26efa5b4a207f63fdd8bb881ca789ded2ab4836 is still named Stellar Escrow JAAA by the issuer pool metadata, but the Soroban contract's administrator, mint/burn authorization and upgrade path remain unread. Escrow-backed lock-mint classification is therefore not promoted; the route stays unresolved.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-10-25",
         "sources": [
@@ -344,6 +347,10 @@
           {
             "label": "JAAA Stellar contract",
             "url": "https://stellar.expert/explorer/public/contract/CDV6U7OEVY6KUEJ4WNS63AYB6RFU3BAE7AZJOQ7LPH447C6NWUXEZZSO"
+          },
+          {
+            "label": "Public Soroban RPC surface checked 2026-12-06: latest-state simulation and ledger-entry reads only",
+            "url": "https://mainnet.sorobanrpc.com"
           }
         ]
       }
@@ -357,12 +364,15 @@
           "bsc:0x58f93d6b1ef2f44ec379cb975657c132cbed3b6b",
           "avalanche:0x58f93d6b1ef2f44ec379cb975657c132cbed3b6b",
           "monad:0xad48f183e586e92a591a610397ebf534609df797",
-          "pharos:0xad48f183e586e92a591a610397ebf534609df797"
+          "pharos:0xad48f183e586e92a591a610397ebf534609df797",
+          "arbitrum:0x58f93d6b1ef2f44ec379cb975657c132cbed3b6b",
+          "xlayer:0xad48f183e586e92a591a610397ebf534609df797",
+          "arc:0xad48f183e586e92a591a610397ebf534609df797"
         ],
         "tier": "external-validated-network",
-        "reviewedAt": "2026-10-20",
-        "reviewer": "C20 bottom-up refinement 2026-10-21",
-        "rationale": "The current issuer JAAA page describes native share issuance and multichain investor support. Centrifuge's exact token deployment registry names these five JAAA EVM identities, matching the existing reviewed-native routes. Its current bridge guide explicitly permits native mint-and-burn share transfers for any share token between supported EVM networks through Spoke.crosschainTransferShares. The protocol messaging specification routes cross-chain messages through Gateway and pool adapters, with configured confirmation thresholds and recovery index, and defines InitiateTransferShares/ExecuteTransferShares messages. The documented external validation rail therefore remains applicable despite native issuance. This records external-validated-network transport only, not an independently verified current JAAA adapter/validator quorum, immutable amount cap, absence of incidents, or conserved material supply. Solana is explicitly excluded as a bridge target by the guide and is outside this review. Newly listed additional JAAA networks are discovery candidates, not silently admitted routes. Sources retrieved 2026-10-20; the original route observations and aggregate review start are preserved.",
+        "reviewedAt": "2026-12-06",
+        "reviewer": "C20 bottom-up refinement 2026-10-21; W2B-BRDG-UNRES-1 2026-12-06",
+        "rationale": "The current issuer JAAA page describes native share issuance and multichain investor support. Centrifuge's exact token deployment registry names these nine JAAA EVM identities, matching the reviewed-native routes. Its current bridge guide explicitly permits native mint-and-burn share transfers for any share token between supported EVM networks through Spoke.crosschainTransferShares. The protocol messaging specification routes cross-chain messages through Gateway and pool adapters, with configured confirmation thresholds and recovery index, and defines InitiateTransferShares/ExecuteTransferShares messages. The documented external validation rail therefore remains applicable despite native issuance. This records external-validated-network transport only, not an independently verified current JAAA adapter/validator quorum, immutable amount cap, absence of incidents, or conserved material supply. Solana is explicitly excluded as a bridge target by the guide and is outside this review. Newly listed additional JAAA networks are discovery candidates, not silently admitted routes. Sources retrieved 2026-10-20; the original route observations and aggregate review start are preserved. Re-reviewed 2026-12-06: arbitrum, xlayer and arc were added after exact-registry identity checks and pinned wards() reads at arbitrum block 530579456, xlayer block 77791232 and arc block 34996224 confirmed the same Centrifuge V3 BalanceSheet/Spoke mint pattern on these registry-listed networks; the guide's any-EVM-network share transfer rail therefore covers them on the same external-validated-network terms and with the same uncertified adapter/validator caveats.",
         "sources": [
           {
             "label": "Anemoy JAAA native issuance and multichain access",
@@ -379,6 +389,10 @@
           {
             "label": "Centrifuge Gateway, pool adapters and share-transfer message specification",
             "url": "https://docs.centrifuge.io/developer/protocol/architecture/messaging/"
+          },
+          {
+            "label": "Centrifuge exact JAAA deployment registry (retrieved 2026-12-06: Core Spoke 0xEC3582fc…, Balance Sheet 0x12a110cE…, Admin Root 0x7Ed48C31…)",
+            "url": "https://docs.centrifuge.io/developer/protocol/deployments/"
           }
         ]
       }

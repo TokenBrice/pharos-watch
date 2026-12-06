@@ -26,7 +26,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "issuer-native-lock-mint",
-    "summary": "cNGN is canonically issued on Bantu and distributed to destination networks through the issuer's bridge architecture. The Bantu Foundation describes Bantu as the single source of truth and states that bridge contracts lock Bantu cNGN and mint equivalent destination representations; cNGN's official API exposes swaps between supported networks. The Ethereum, Base, BSC, Polygon, and Celo deployments are therefore bridge representations, not independent native liabilities. Solana is conservatively classified as a bridge representation because independent native issuance and per-chain reconciliation are unproven, while its exact AMTP relationship remains an evidence gap. Destination owner Safes, the Base proxy upgrade owner, and Solana mint/program authorities remain scoreable under Bridge Risk; Polygon and Celo cap administration is resolved through their reviewed 2-of-2 Safes plus AdminOperations, but AMTP validator, peer, rate-limit, and adapter identities were not disclosed in the reviewed primary sources. CTRL is blocked/source-enriched because AMTP validation remains unknown. BRDG is blocked/producer because bridge materiality remains producer-owned and unresolved.",
+    "summary": "cNGN is canonically issued on Bantu and distributed to destination networks through the issuer's Bantu AMTP lock-and-mint bridge architecture; cNGN's official API exposes swaps between supported networks. The Ethereum, Base, BSC, Polygon, Celo, and Asset Chain deployments are issuer-operated bridge representations (not Across or Celo Canonical bridge tokens; L2BEAT advisory leads rejected). Solana is conservatively classified as a bridge representation because independent native issuance and per-chain reconciliation are unproven. Pinned 2026-12-06 reads confirm that all six EVM deployments share EIP-1967 ProxyAdmins owned by the same EOA 0xdd3446ce5aa397fd957460ba03e4538caeeff22e (no timelock) and 2-of-2 consortium Safes with zero modules and zero guard (including Asset Chain Safe v1.4.1 0xe0c474bc...). Asset Chain proxy-admin and AMTP validation controls are now linked alongside its Safe; AMTP validator membership, peer/adapter identities, and bridge materiality remain unresolved.",
     "reviewedAt": "2026-08-28",
     "reviewer": "Codex",
     "confidence": "manual-review",
@@ -68,16 +68,17 @@
         "destinationChain": "ethereum",
         "contractAddress": "0x17cdb2a01e7a34cbb3dd4b83260b05d0274c8dab",
         "protocol": "Bantu AMTP / cNGN issuer bridge",
+        "rail": "issuer-operated",
         "issuanceModel": "bridge-representation",
         "routeClass": "canonical",
         "riskTier": "issuer-native-lock-mint",
         "semantics": "lock-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "The cNGN FAQ says cNGN is natively issued on Bantu, and the Bantu Foundation states that Bantu is the source of truth while bridge contracts lock Bantu cNGN and mint equivalent destination representations. This Ethereum deployment is therefore a Bantu AMTP bridge representation, not an independent Ethereum liability chain. At Ethereum block 25,770,803 on 2026-08-16, symbol() returned cNGN and owner() returned 0x57da45ee907f9d58d781c6ed5abf730eb6673d80; the fixed Safe read recorded a 2/2 owner with the consortium signer pair. No Ethereum-local deposit, collateral, or per-chain reserve reconciliation was evidenced.",
+        "reviewNote": "The cNGN FAQ says cNGN is natively issued on Bantu, and the Bantu Foundation states that Bantu is the source of truth while bridge contracts lock Bantu cNGN and mint equivalent destination representations. This Ethereum deployment is therefore an issuer-operated Bantu AMTP bridge representation, not an independent Ethereum liability chain. Pinned Ethereum block 26573987 (hash 0x4f5ee8ad53f4c7a526df230bafbdd9d8d6690609c842f69c347e5826f52c9207, 2026-12-06T21:55:35.000Z) confirms EIP-1967 implementation 0x78c6853fa93c0b52ffe099b392edfa2ea4e5a47d, AdminOperations 0x1cbd1a27237fefe017ecd49a50df5777eaaeaa45, ProxyAdmin 0xd39d3b09b279c5b402482ccbea1e06bebbc623d5 owned by EOA 0xdd3446ce5aa397fd957460ba03e4538caeeff22e (zero code, no timelock), live supply 23,540,244.33 cNGN, and owner Safe v1.3.0 0x57da45ee907f9d58d781c6ed5abf730eb6673d80 (2-of-2, enabledModules=[], guard=0x0). No Ethereum-local deposit, collateral, or per-chain reserve reconciliation was evidenced.",
         "mappingVersion": "bridge-route-facts-v2",
-        "observedAt": "2026-08-16",
-        "observedBlock": 25770803,
+        "observedAt": "2026-12-06",
+        "observedBlock": 26573987,
         "sources": [
           {
             "label": "Bantu Foundation cNGN case study",
@@ -86,6 +87,10 @@
           {
             "label": "cNGN Ethereum explorer",
             "url": "https://etherscan.io/address/0x17cdb2a01e7a34cbb3dd4b83260b05d0274c8dab"
+          },
+          {
+            "label": "Ethereum pinned finalized cNGN proxy, ProxyAdmin and Safe reads (block 26573987)",
+            "url": "https://eth-mainnet.g.alchemy.com/v2/"
           }
         ]
       },
@@ -94,16 +99,17 @@
         "destinationChain": "base",
         "contractAddress": "0x46c85152bfe9f96829aa94755d9f915f9b10ef5f",
         "protocol": "Bantu AMTP / cNGN issuer bridge",
+        "rail": "issuer-operated",
         "issuanceModel": "bridge-representation",
         "routeClass": "canonical",
         "riskTier": "issuer-native-lock-mint",
         "semantics": "lock-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "The cNGN FAQ and Bantu Foundation case study establish Bantu as the native ledger and describe destination bridge contracts that lock Bantu cNGN and mint equivalent representations. This Base deployment is consequently a bridge representation, not independent Base issuance. At Base block 50,066,095 on 2026-08-16, symbol() returned cNGN and owner() returned 0xc3ebca72b6e3c06833ba81c824de685eb2eff21e; the fixed Safe read recorded the same 2/2 consortium signer pair. The token is an EIP-1967 proxy with implementation 0x941360b66ccb94012e85225639476b43999c6cf3; ProxyAdmin 0x639e6756f129b3bb67961488e10dad3a3380af83 is owned by EOA 0xdd3446ce5aa397fd957460ba03e4538caeeff22e. No Base-local collateral or reserve reconciliation was evidenced.",
+        "reviewNote": "The cNGN FAQ and Bantu Foundation case study establish Bantu as the native ledger and describe destination bridge contracts that lock Bantu cNGN and mint equivalent representations. This Base deployment is consequently an issuer-operated bridge representation, not independent Base issuance. Pinned Base block 67018680 (hash 0xe6bf69eb48ef4c4e394518a06de4c7646c8964e2a65e3ed5c17412d4e28620ec, 2026-12-06T21:55:11.000Z) confirms EIP-1967 implementation 0x941360b66ccb94012e85225639476b43999c6cf3, AdminOperations 0x2a7483194a651b398582c9a935f793ec2dee2fa7, ProxyAdmin 0x639e6756f129b3bb67961488e10dad3a3380af83 owned by EOA 0xdd3446ce5aa397fd957460ba03e4538caeeff22e (zero code, no timelock), live supply 2,286,417,629.61 cNGN, and owner Safe v1.3.0 0xc3ebca72b6e3c06833ba81c824de685eb2eff21e (2-of-2, enabledModules=[], guard=0x0). No Base-local collateral or reserve reconciliation was evidenced.",
         "mappingVersion": "bridge-route-facts-v2",
-        "observedAt": "2026-08-16",
-        "observedBlock": 50066095,
+        "observedAt": "2026-12-06",
+        "observedBlock": 67018680,
         "sources": [
           {
             "label": "Bantu Foundation cNGN case study",
@@ -112,6 +118,10 @@
           {
             "label": "cNGN Base explorer",
             "url": "https://basescan.org/address/0x46c85152bfe9f96829aa94755d9f915f9b10ef5f"
+          },
+          {
+            "label": "Base pinned finalized cNGN proxy, ProxyAdmin and Safe reads (block 67018680)",
+            "url": "https://base-mainnet.g.alchemy.com/v2/"
           }
         ]
       },
@@ -120,16 +130,17 @@
         "destinationChain": "bsc",
         "contractAddress": "0xa8aea66b361a8d53e8865c62d142167af28af058",
         "protocol": "Bantu AMTP / cNGN issuer bridge",
+        "rail": "issuer-operated",
         "issuanceModel": "bridge-representation",
         "routeClass": "canonical",
         "riskTier": "issuer-native-lock-mint",
         "semantics": "lock-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "The Bantu Foundation identifies cNGN as natively minted on Bantu and bridged to other chains through lock-and-mint contracts. This BSC deployment is therefore a Bantu AMTP bridge representation, not independent BSC issuance. At BSC block 116,357,377 on 2026-08-16, symbol() returned cNGN and owner() returned 0x555ad4b8aacdb16afd2ed4d334f51614222a9f0b; the fixed Safe read recorded a 2/2 Safe with the same consortium signer pair. No BSC-local deposit, collateral, or per-chain reserve reconciliation was evidenced.",
+        "reviewNote": "The Bantu Foundation identifies cNGN as natively minted on Bantu and bridged to other chains through lock-and-mint contracts. This BSC deployment is therefore an issuer-operated Bantu AMTP bridge representation, not independent BSC issuance. Pinned BSC block 137841038 (hash 0x6e9879b5f244acdd15065a0cb640c15d0ae8edc82b4b90207e945589ce191754, 2026-12-06T22:14:30.000Z) confirms EIP-1967 implementation 0x69f7d646114a92b7c4bccad80854082727846e2e, AdminOperations 0x079bf085c7fca523d04445cc0f276d93fb587223, ProxyAdmin 0xd461a6d3cbca4372eb3f82e66a4587cfee700852 owned by EOA 0xdd3446ce5aa397fd957460ba03e4538caeeff22e (zero code, no timelock), live supply 1,692,636,375.17 cNGN, and owner Safe v1.3.0 0x555ad4b8aacdb16afd2ed4d334f51614222a9f0b (2-of-2, enabledModules=[], guard=0x0). No BSC-local deposit, collateral, or per-chain reserve reconciliation was evidenced.",
         "mappingVersion": "bridge-route-facts-v2",
-        "observedAt": "2026-08-16",
-        "observedBlock": 116357377,
+        "observedAt": "2026-12-06",
+        "observedBlock": 137841038,
         "sources": [
           {
             "label": "Bantu Foundation cNGN case study",
@@ -138,6 +149,10 @@
           {
             "label": "cNGN BSC explorer",
             "url": "https://bscscan.com/address/0xa8aea66b361a8d53e8865c62d142167af28af058"
+          },
+          {
+            "label": "BSC pinned finalized cNGN proxy, ProxyAdmin and Safe reads (block 137841038)",
+            "url": "https://bnb-mainnet.g.alchemy.com/v2/"
           }
         ]
       },
@@ -146,16 +161,17 @@
         "destinationChain": "polygon",
         "contractAddress": "0x52828daa48c1a9a06f37500882b42daf0be04c3b",
         "protocol": "Bantu AMTP / cNGN issuer bridge",
+        "rail": "issuer-operated",
         "issuanceModel": "bridge-representation",
         "routeClass": "canonical",
         "riskTier": "issuer-native-lock-mint",
         "semantics": "lock-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "The cNGN FAQ and Bantu Foundation case study establish Bantu as the native source of truth and destination chains as bridge distributions. This Polygon deployment is therefore a Bantu AMTP bridge representation. At Polygon block 92,151,009 on 2026-08-16, symbol() returned cNGN and owner() returned 0xce6720dd9076aa67053abb27ecbd613a5867d1ba; the fixed Safe read recorded a 2/2 Safe with the consortium signer pair. No Polygon-local deposit, collateral, or per-chain reserve reconciliation was evidenced.",
+        "reviewNote": "The cNGN FAQ and Bantu Foundation case study establish Bantu as the native source of truth and destination chains as bridge distributions. This Polygon deployment is therefore an issuer-operated Bantu AMTP bridge representation. Pinned Polygon block 98593180 (hash 0x71c0887cdc88e8d6866981388e0a6dd43a7a9b4989aca06b01560723a9faefb8, 2026-12-06T22:14:26.000Z) confirms EIP-1967 implementation 0x47189a325fb47fe2ab7d70b9691eaea73640d4f6, AdminOperations 0x50a1b2d9583cc12daaed29c91c2e767e4316fefd, ProxyAdmin 0xd461a6d3cbca4372eb3f82e66a4587cfee700852 owned by EOA 0xdd3446ce5aa397fd957460ba03e4538caeeff22e (zero code, no timelock), live supply 21,015.95 cNGN, and owner Safe v1.3.0 0xce6720dd9076aa67053abb27ecbd613a5867d1ba (2-of-2, enabledModules=[], guard=0x0). No Polygon-local deposit, collateral, or per-chain reserve reconciliation was evidenced.",
         "mappingVersion": "bridge-route-facts-v2",
-        "observedAt": "2026-08-16",
-        "observedBlock": 92151009,
+        "observedAt": "2026-12-06",
+        "observedBlock": 98593180,
         "sources": [
           {
             "label": "Bantu Foundation cNGN case study",
@@ -164,6 +180,10 @@
           {
             "label": "cNGN Polygon explorer",
             "url": "https://polygonscan.com/address/0x52828daa48c1a9a06f37500882b42daf0be04c3b"
+          },
+          {
+            "label": "Polygon pinned finalized cNGN proxy, ProxyAdmin and Safe reads (block 98593180)",
+            "url": "https://polygon-mainnet.g.alchemy.com/v2/"
           }
         ]
       },
@@ -172,16 +192,17 @@
         "destinationChain": "celo",
         "contractAddress": "0xf6829d7393dae24509eb1e52ee8e572e2e271a4f",
         "protocol": "Bantu AMTP / cNGN issuer bridge",
+        "rail": "issuer-operated",
         "issuanceModel": "bridge-representation",
         "routeClass": "canonical",
         "riskTier": "issuer-native-lock-mint",
         "semantics": "lock-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "The cNGN FAQ and Bantu Foundation case study establish Bantu as the native source of truth and destination chains as bridge distributions. This Celo deployment is therefore a Bantu AMTP bridge representation, not independent Celo issuance. At Celo block 75,053,963 on 2026-08-17, the live cNGN contract had owner Safe 0xe8c11f6168aa035620f7f14efba0c86d3b11c047 with threshold 2 and the same consortium signer pair as the other reviewed EVM destinations. No Celo-local deposit, collateral, or per-chain reserve reconciliation was evidenced.",
+        "reviewNote": "The cNGN FAQ and Bantu Foundation case study establish Bantu as the native source of truth and destination chains as bridge distributions. This Celo deployment is therefore an issuer-operated Bantu AMTP bridge representation, not independent Celo issuance, and not a Celo Canonical OP-Stack bridge or Across intent token (L2BEAT advisory leads rejected). Pinned Celo block 84693351 (hash 0x46d06060d5bf6e975aabd189ad7c6746aa47711ab898df70b6a574b7a8b94a3f, 2026-12-06T21:55:09.000Z) confirms EIP-1967 implementation 0xee2455e4973d6a58ab9991bbdbb7abe0633ecb01 (Cngn3), AdminOperations 0x41f870ddc2a827f7b2c2bce2c479c2e34fa27575, ProxyAdmin 0x0e1027c17a7256ac316515355c95b94d7a82e334 owned by EOA 0xdd3446ce5aa397fd957460ba03e4538caeeff22e (zero code, no timelock), live supply 243,940,607.04 cNGN, and owner Safe 0xe8c11f6168aa035620f7f14efba0c86d3b11c047. No Celo-local deposit, collateral, or per-chain reserve reconciliation was evidenced.",
         "mappingVersion": "bridge-route-facts-v2",
-        "observedAt": "2026-08-17",
-        "observedBlock": 75053963,
+        "observedAt": "2026-12-06",
+        "observedBlock": 84693351,
         "sources": [
           {
             "label": "Bantu Foundation cNGN case study",
@@ -190,6 +211,10 @@
           {
             "label": "cNGN Celo explorer",
             "url": "https://celoscan.io/address/0xf6829d7393dae24509eb1e52ee8e572e2e271a4f"
+          },
+          {
+            "label": "Celo pinned finalized cNGN proxy, ProxyAdmin and Safe reads (block 84693351)",
+            "url": "https://forno.celo.org"
           }
         ]
       },
@@ -198,6 +223,7 @@
         "destinationChain": "solana",
         "contractAddress": "3jiqwBQVRC5zRwHyqvnkQurebJ5RNxg3F5fXMwaxgkv8",
         "protocol": "cNGN Solana issuance program / Bantu route under review",
+        "rail": "issuer-operated",
         "issuanceModel": "bridge-representation",
         "routeClass": "canonical",
         "riskTier": "issuer-native-lock-mint",
@@ -227,16 +253,17 @@
         "destinationChain": "assetchain",
         "contractAddress": "0x7923c0f6fa3d1ba6eafcaedaad93e737fd22fc4f",
         "protocol": "Bantu AMTP / cNGN issuer bridge",
+        "rail": "issuer-operated",
         "issuanceModel": "bridge-representation",
         "routeClass": "canonical",
         "riskTier": "issuer-native-lock-mint",
         "semantics": "lock-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Conservative representation classification matching the reviewed destination architecture: the cNGN FAQ and Bantu Foundation case study establish Bantu as the native source of truth with destination deployments minted through the issuer's lock-and-mint bridge, and the issuer's contract registry lists this Asset Chain deployment as a supported mainnet network. At Asset Chain block 1,854,354 on 2026-09-05, name() and symbol() returned cNGN with 6 decimals and live supply, and owner() returned 0xe0c474bc3442024bb161ce819d19f2254a14661d. The Asset Chain-specific AMTP adapter, peers, and burn/lock reconciliation remain undisclosed, so this route is scoreable as a representation while its exact bridge implementation remains an evidence gap.",
+        "reviewNote": "Issuer-operated representation classification matching the reviewed destination architecture: the cNGN FAQ and Bantu Foundation case study establish Bantu as the native source of truth with destination deployments minted through the issuer's lock-and-mint bridge, and the issuer's contract registry lists this Asset Chain deployment as a supported mainnet network. Pinned Asset Chain block 2170469 (hash 0x000015a100000dcc5ea3d9891346eee68a5934687af18ed1facc0150e3ca5890, 2026-12-06T22:06:29.000Z) confirms verified Cngn3 implementation 0x9c54ea48a14f3e4e670fa44bc1ebce3b590e82c8, AdminOperations 0xc930784d6e14e2fc2a1f49be1068dc40f24762d3 (Admin2 impl 0x1bcb47411cd4df4f42911c946e01b912f57e0872), shared ProxyAdmin 0xd461a6d3cbca4372eb3f82e66a4587cfee700852 owned by EOA 0xdd3446ce5aa397fd957460ba03e4538caeeff22e (zero code, no timelock), live supply 99,834,217.03 cNGN, paused()=false, and token/AdminOperations owner Safe v1.4.1 0xe0c474bc3442024bb161ce819d19f2254a14661d (2-of-2 consortium signers, enabledModules=[], guard=0x0, fallbackHandler=0x1e0ee52246b487eedd8dc23cca8d2bd03f1731c5). AMTP validator membership, peer bindings, and per-chain reserve reconciliation remain undisclosed.",
         "mappingVersion": "bridge-route-facts-v2",
-        "observedAt": "2026-09-05",
-        "observedBlock": 1854354,
+        "observedAt": "2026-12-06",
+        "observedBlock": 2170469,
         "sources": [
           {
             "label": "cNGN contract addresses",
@@ -249,6 +276,10 @@
           {
             "label": "cNGN Asset Chain explorer",
             "url": "https://scan.assetchain.org/token/0x7923C0f6FA3d1BA6EAFCAedAaD93e737Fd22FC4F"
+          },
+          {
+            "label": "Asset Chain pinned cNGN proxy, ProxyAdmin, AdminOperations and Safe reads (block 2170469)",
+            "url": "https://mainnet-rpc.assetchain.org"
           }
         ]
       }
@@ -618,7 +649,8 @@
           "bsc:0xa8aea66b361a8d53e8865c62d142167af28af058",
           "polygon:0x52828daa48c1a9a06f37500882b42daf0be04c3b",
           "celo:0xf6829d7393dae24509eb1e52ee8e572e2e271a4f",
-          "solana:3jiqwBQVRC5zRwHyqvnkQurebJ5RNxg3F5fXMwaxgkv8"
+          "solana:3jiqwBQVRC5zRwHyqvnkQurebJ5RNxg3F5fXMwaxgkv8",
+          "assetchain:0x7923c0f6fa3d1ba6eafcaedaad93e737fd22fc4f"
         ],
         "capabilities": [
           "validator"
@@ -665,18 +697,24 @@
         "threshold": 2,
         "signerCount": 2,
         "safe": {
+          "version": "1.4.1",
           "owners": [
             "0x7493c024aa7cc32cd87d265c7158dfa9e30ffc2f",
             "0x98cf8488fe12879ad6a99ddbbb7a2c8c122f178a"
           ],
           "threshold": 2,
-          "observedBlock": 1952353,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "fallbackHandler": "0x1e0ee52246b487eedd8dc23cca8d2bd03f1731c5",
+          "observedBlock": 2170469,
+          "observedAt": "2026-12-06",
           "source": "onchain"
         },
+        "modulesOrGuardsStatus": "none-detected",
         "canRaiseCap": true,
         "capDescription": "The Safe owns AdminOperations 0xc930784d6e14e2fc2a1f49be1068dc40f24762d3. Its verified Admin2 implementation permits the owner to assign an authorized minter an arbitrary uint256 mintAmount; the token requires that exact amount and revokes authorization after minting. This is destination authorization, not a native Bantu supply cap.",
-        "observedAt": "2026-10-01",
-        "observedBlock": 1952353,
+        "observedAt": "2026-12-06",
+        "observedBlock": 2170469,
         "sources": [
           {
             "label": "cNGN official deployment registry",
@@ -689,9 +727,168 @@
           {
             "label": "Asset Chain verified Admin2 implementation",
             "url": "https://scan.assetchain.org/api/v2/smart-contracts/0x1bcb47411cd4df4f42911c946e01b912f57e0872"
+          },
+          {
+            "label": "Asset Chain pinned Safe v1.4.1, Cngn3 and AdminOperations reads (block 2170469)",
+            "url": "https://mainnet-rpc.assetchain.org"
           }
         ],
-        "evidence": "Pinned Asset Chain block 1952353: owner() of both the official token and AdminOperations returned this Safe. getOwners() returned the two listed consortium signers and getThreshold() returned 2. The token EIP-1967 implementation was 0x9c54ea48a14f3e4e670fa44bc1ebce3b590e82c8; storage slot 207 identified AdminOperations, whose implementation was 0x1bcb47411cd4df4f42911c946e01b912f57e0872. Verified mint() checks canMint and mintAmount, and verified addMintAmount(address,uint256) is onlyOwner with no numeric maximum. AMTP validator, peer and reserve reconciliation evidence remains unresolved."
+        "evidence": "Pinned Asset Chain block 2170469 (hash 0x000015a100000dcc5ea3d9891346eee68a5934687af18ed1facc0150e3ca5890, 2026-12-06T22:06:29.000Z): owner() of both the official token and AdminOperations 0xc930784d6e14e2fc2a1f49be1068dc40f24762d3 returned Safe v1.4.1 0xe0c474bc3442024bb161ce819d19f2254a14661d. getOwners() returned the two listed consortium signers, getThreshold() returned 2, getModulesPaginated returned no enabled modules, guard storage slot was zero, and fallbackHandler storage slot returned 0x1e0ee52246b487eedd8dc23cca8d2bd03f1731c5. Token EIP-1967 implementation remains 0x9c54ea48a14f3e4e670fa44bc1ebce3b590e82c8 and AdminOperations implementation remains 0x1bcb47411cd4df4f42911c946e01b912f57e0872. Verified mint() checks canMint and mintAmount, and verified addMintAmount(address,uint256) is onlyOwner with no numeric maximum. AMTP validator, peer and reserve reconciliation evidence remains unresolved."
+      },
+      {
+        "id": "cngn-assetchain-proxy-admin",
+        "label": "cNGN Asset Chain destination representation ProxyAdmin owner EOA",
+        "routeRefs": [
+          "assetchain:0x7923c0f6fa3d1ba6eafcaedaad93e737fd22fc4f"
+        ],
+        "capabilities": [
+          "upgrade",
+          "admin"
+        ],
+        "controllerChain": "assetchain",
+        "controllerAddress": "0xdd3446ce5aa397fd957460ba03e4538caeeff22e",
+        "failureDomainKeys": [
+          "eoa:assetchain:0xdd3446ce5aa397fd957460ba03e4538caeeff22e"
+        ],
+        "authorityType": "eoa",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-06",
+        "observedBlock": 2170469,
+        "sources": [
+          {
+            "label": "cNGN Asset Chain explorer",
+            "url": "https://scan.assetchain.org/token/0x7923C0f6FA3d1BA6EAFCAedAaD93e737Fd22FC4F"
+          },
+          {
+            "label": "Asset Chain pinned EIP-1967 ProxyAdmin and EOA owner reads (block 2170469)",
+            "url": "https://mainnet-rpc.assetchain.org"
+          }
+        ],
+        "evidence": "Pinned Asset Chain block 2170469 (hash 0x000015a100000dcc5ea3d9891346eee68a5934687af18ed1facc0150e3ca5890, 2026-12-06T22:06:29.000Z): EIP-1967 admin slot on both cNGN proxy 0x7923c0f6fa3d1ba6eafcaedaad93e737fd22fc4f and AdminOperations proxy 0xc930784d6e14e2fc2a1f49be1068dc40f24762d3 resolved to ProxyAdmin 0xd461a6d3cbca4372eb3f82e66a4587cfee700852. ProxyAdmin owner() returned EOA 0xdd3446ce5aa397fd957460ba03e4538caeeff22e with zero bytecode (eth_getCode=0x), matching the ProxyAdmin owner across all other reviewed EVM cNGN deployments. The EOA can replace mint-critical destination logic without a contract-enforced delay."
+      },
+      {
+        "id": "cngn-ethereum-proxy-admin",
+        "label": "cNGN Ethereum destination representation ProxyAdmin owner EOA",
+        "routeRefs": [
+          "ethereum:0x17cdb2a01e7a34cbb3dd4b83260b05d0274c8dab"
+        ],
+        "capabilities": [
+          "upgrade",
+          "admin"
+        ],
+        "controllerChain": "ethereum",
+        "controllerAddress": "0xdd3446ce5aa397fd957460ba03e4538caeeff22e",
+        "failureDomainKeys": [
+          "eoa:ethereum:0xdd3446ce5aa397fd957460ba03e4538caeeff22e"
+        ],
+        "authorityType": "eoa",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-06",
+        "observedBlock": 26573987,
+        "sources": [
+          {
+            "label": "cNGN Ethereum explorer",
+            "url": "https://etherscan.io/address/0x17cdb2a01e7a34cbb3dd4b83260b05d0274c8dab"
+          },
+          {
+            "label": "Pinned Ethereum EIP-1967 ProxyAdmin and EOA owner reads (block 26573987)",
+            "url": "https://api-ethereum-mainnet.n.dwellir.com"
+          }
+        ],
+        "evidence": "Pinned Ethereum block 26573987 (hash 0x4f5ee8ad53f4c7a526df230bafbdd9d8d6690609c842f69c347e5826f52c9207, 2026-12-06T21:55:35.000Z): EIP-1967 admin slot on cNGN proxy 0x17cdb2a01e7a34cbb3dd4b83260b05d0274c8dab resolved to ProxyAdmin 0xd39d3b09b279c5b402482ccbea1e06bebbc623d5, whose owner() returned EOA 0xdd3446ce5aa397fd957460ba03e4538caeeff22e with zero bytecode and no timelock. The EOA can unilaterally replace mint-critical destination logic without destination Safe signatures."
+      },
+      {
+        "id": "cngn-bsc-proxy-admin",
+        "label": "cNGN BSC destination representation ProxyAdmin owner EOA",
+        "routeRefs": [
+          "bsc:0xa8aea66b361a8d53e8865c62d142167af28af058"
+        ],
+        "capabilities": [
+          "upgrade",
+          "admin"
+        ],
+        "controllerChain": "bsc",
+        "controllerAddress": "0xdd3446ce5aa397fd957460ba03e4538caeeff22e",
+        "failureDomainKeys": [
+          "eoa:bsc:0xdd3446ce5aa397fd957460ba03e4538caeeff22e"
+        ],
+        "authorityType": "eoa",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-06",
+        "observedBlock": 137841038,
+        "sources": [
+          {
+            "label": "cNGN BSC explorer",
+            "url": "https://bscscan.com/address/0xa8aea66b361a8d53e8865c62d142167af28af058"
+          },
+          {
+            "label": "Pinned BSC EIP-1967 ProxyAdmin and EOA owner reads (block 137841038)",
+            "url": "https://api-bsc-mainnet.n.dwellir.com"
+          }
+        ],
+        "evidence": "Pinned BSC block 137841038 (hash 0x6e9879b5f244acdd15065a0cb640c15d0ae8edc82b4b90207e945589ce191754, 2026-12-06T22:14:30.000Z): EIP-1967 admin slot on cNGN proxy 0xa8aea66b361a8d53e8865c62d142167af28af058 resolved to ProxyAdmin 0xd461a6d3cbca4372eb3f82e66a4587cfee700852, whose owner() returned EOA 0xdd3446ce5aa397fd957460ba03e4538caeeff22e with zero bytecode and no timelock. The EOA can unilaterally replace mint-critical destination logic without destination Safe signatures."
+      },
+      {
+        "id": "cngn-polygon-proxy-admin",
+        "label": "cNGN Polygon destination representation ProxyAdmin owner EOA",
+        "routeRefs": [
+          "polygon:0x52828daa48c1a9a06f37500882b42daf0be04c3b"
+        ],
+        "capabilities": [
+          "upgrade",
+          "admin"
+        ],
+        "controllerChain": "polygon",
+        "controllerAddress": "0xdd3446ce5aa397fd957460ba03e4538caeeff22e",
+        "failureDomainKeys": [
+          "eoa:polygon:0xdd3446ce5aa397fd957460ba03e4538caeeff22e"
+        ],
+        "authorityType": "eoa",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-06",
+        "observedBlock": 98593180,
+        "sources": [
+          {
+            "label": "cNGN Polygon explorer",
+            "url": "https://polygonscan.com/address/0x52828daa48c1a9a06f37500882b42daf0be04c3b"
+          },
+          {
+            "label": "Pinned Polygon EIP-1967 ProxyAdmin and EOA owner reads (block 98593180)",
+            "url": "https://api-polygon-mainnet.n.dwellir.com"
+          }
+        ],
+        "evidence": "Pinned Polygon block 98593180 (hash 0x71c0887cdc88e8d6866981388e0a6dd43a7a9b4989aca06b01560723a9faefb8, 2026-12-06T22:14:26.000Z): EIP-1967 admin slot on cNGN proxy 0x52828daa48c1a9a06f37500882b42daf0be04c3b resolved to ProxyAdmin 0xd461a6d3cbca4372eb3f82e66a4587cfee700852, whose owner() returned EOA 0xdd3446ce5aa397fd957460ba03e4538caeeff22e with zero bytecode and no timelock. The EOA can unilaterally replace mint-critical destination logic without destination Safe signatures."
+      },
+      {
+        "id": "cngn-celo-proxy-admin",
+        "label": "cNGN Celo destination representation ProxyAdmin owner EOA",
+        "routeRefs": [
+          "celo:0xf6829d7393dae24509eb1e52ee8e572e2e271a4f"
+        ],
+        "capabilities": [
+          "upgrade",
+          "admin"
+        ],
+        "controllerChain": "celo",
+        "controllerAddress": "0xdd3446ce5aa397fd957460ba03e4538caeeff22e",
+        "failureDomainKeys": [
+          "eoa:celo:0xdd3446ce5aa397fd957460ba03e4538caeeff22e"
+        ],
+        "authorityType": "eoa",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-06",
+        "observedBlock": 84693351,
+        "sources": [
+          {
+            "label": "cNGN Celo explorer",
+            "url": "https://celoscan.io/address/0xf6829d7393dae24509eb1e52ee8e572e2e271a4f"
+          },
+          {
+            "label": "Pinned Celo EIP-1967 ProxyAdmin and EOA owner reads (block 84693351)",
+            "url": "https://forno.celo.org"
+          }
+        ],
+        "evidence": "Pinned Celo block 84693351 (hash 0x46d06060d5bf6e975aabd189ad7c6746aa47711ab898df70b6a574b7a8b94a3f, 2026-12-06T21:55:09.000Z): EIP-1967 admin slot on cNGN proxy 0xf6829d7393dae24509eb1e52ee8e572e2e271a4f resolved to ProxyAdmin 0x0e1027c17a7256ac316515355c95b94d7a82e334, whose owner() returned EOA 0xdd3446ce5aa397fd957460ba03e4538caeeff22e with zero bytecode and no timelock. The EOA can unilaterally replace mint-critical destination logic without destination Safe signatures."
       }
     ]
   }

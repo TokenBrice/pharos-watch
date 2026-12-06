@@ -82,6 +82,7 @@
         "source": "l2beat",
         "name": "LayerZero",
         "slug": "layerzero",
+        "providerKey": "layerzero",
         "url": "https://l2beat.com/interop/protocols/layerzero",
         "bridgeTypes": [
           "oft",
@@ -181,6 +182,9 @@
         "canonicalChain": "ethereum",
         "contractAddress": "0xca2671dcd031a72359f456c212f62a9bda737cd7",
         "protocol": "LayerZero OFT (Aegis)",
+        "providerKeys": [
+          "layerzero"
+        ],
         "issuanceModel": "bridge-representation",
         "routeClass": "third-party",
         "riskTier": "external-validated-network",
@@ -219,6 +223,9 @@
         "canonicalChain": "ethereum",
         "contractAddress": "0xca2671dcd031a72359f456c212f62a9bda737cd7",
         "protocol": "LayerZero OFT (Aegis)",
+        "providerKeys": [
+          "layerzero"
+        ],
         "issuanceModel": "bridge-representation",
         "routeClass": "third-party",
         "riskTier": "external-validated-network",
@@ -261,6 +268,9 @@
         "canonicalChain": "ethereum",
         "contractAddress": "0xf07781182b47e728b040f9e35321260e359ff9f7",
         "protocol": "LayerZero OFT (Aegis)",
+        "providerKeys": [
+          "layerzero"
+        ],
         "issuanceModel": "bridge-representation",
         "routeClass": "third-party",
         "riskTier": "external-validated-network",
@@ -299,6 +309,9 @@
         "canonicalChain": "ethereum",
         "contractAddress": "0xca2671dcd031a72359f456c212f62a9bda737cd7",
         "protocol": "LayerZero OFT (Aegis)",
+        "providerKeys": [
+          "layerzero"
+        ],
         "issuanceModel": "bridge-representation",
         "routeClass": "third-party",
         "riskTier": "external-validated-network",
@@ -337,6 +350,9 @@
         "canonicalChain": "ethereum",
         "contractAddress": "0xca2671dcd031a72359f456c212f62a9bda737cd7",
         "protocol": "LayerZero OFT (Aegis)",
+        "providerKeys": [
+          "layerzero"
+        ],
         "issuanceModel": "bridge-representation",
         "routeClass": "third-party",
         "riskTier": "external-validated-network",
@@ -375,6 +391,9 @@
         "canonicalChain": "ethereum",
         "contractAddress": "0xf07781182b47e728b040f9e35321260e359ff9f7",
         "protocol": "LayerZero OFT (Aegis)",
+        "providerKeys": [
+          "layerzero"
+        ],
         "issuanceModel": "bridge-representation",
         "routeClass": "third-party",
         "riskTier": "external-validated-network",
@@ -413,6 +432,9 @@
         "canonicalChain": "ethereum",
         "contractAddress": "0x01a507e10aa772ee87bf0d075aee6c5420deaad03731789b9d0b8c7b63ebce86",
         "protocol": "LayerZero OFTMintBurnAdapter (Aegis Starknet)",
+        "providerKeys": [
+          "layerzero"
+        ],
         "issuanceModel": "bridge-representation",
         "routeClass": "third-party",
         "riskTier": "external-validated-network",
@@ -459,10 +481,10 @@
         "semantics": "unknown",
         "scope": "unknown",
         "reviewDisposition": "unresolved",
-        "reviewNote": "Sol curation campaign 2026-10-11 (C35YUSD), observed 2026-10-11T00:51:12Z: the public Mirror helper now successfully reads historical views at block 100919357, hash 0x4511296fa5c67db7ef77394585d9cea9c984cf8ab69b59707ac06fcbe187ee870847865e128327d4fa2c7999ebdd9da5, UTC timestamp 2026-10-09T15:19:42.000Z, exact consensus timestamp 1791559182.971207716. owner() returned 0x84fe172c15bb030baa0dd497d30dd436c6b750e9, token() returned this deployment, endpoint() returned issuer-listed 0x3a73033c0b1407574c76bdbac67f126f6b4a9aa9, and totalSupply() returned explicit zero at this pin. No asset-wide denominator, current materialSupplyShare, Safe authority or incident-free state follows from these views. The historical eth_getCode helper retry is unsupported-pinned-state with null result. Current Mirror runtime bytes match verified Base YUSDOFT outside compiler-reported immutables, but that unpinned metadata is not substituted for historical bytecode provenance; Hedera Sourcify source retrieval returned 404. Exact deployment source/runtime, controller execution, cap, impairment and incident closure remain unresolved. Earlier Hashio identity/runtime observations are retained as secondary leads, not helper provenance or issuer non-disclosure.",
+        "reviewNote": "Sol curation campaign 2026-10-11 (C35YUSD), observed 2026-10-11T00:51:12Z: the public Mirror helper read historical views at block 100919357. Wave 2B re-pin on 2026-12-06 at Hedera Mirror Node block 103212520 (hash 0x60f1cd8c9d8d85a9d3da3ca6f275d2d3d1fde162e9289973e53d671d06783fa0470bfb0decc197a94b0ea1af445c49c4, 2026-12-06T22:11:54Z) confirms unchanged view state: owner()=0x84fe172c15bb030baa0dd497d30dd436c6b750e9, token()=self, endpoint()=0x3a73033c0b1407574c76bdbac67f126f6b4a9aa9, totalSupply()=0, and peers(uint32) for Ethereum (30101), BSC (30102), Avalanche (30106), Arbitrum (30110), Base (30184), Plasma (30383), and Monad (30390) all return zero (0x00...00). Both Sourcify (chainId 295) and HashScan Sourcify still return 404, and Hedera Mirror still does not support pinned historical eth_getCode/storage parity. No asset-wide denominator, active peer lane, Safe authority, or incident-free state follows from these views; exact deployment source/runtime, controller execution, cap, impairment, and incident closure remain unresolved.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-10-11",
-        "observedBlock": 100919357,
+        "observedAt": "2026-12-06",
+        "observedBlock": 103212520,
         "sources": [
           {
             "label": "Issuer Hedera YUSDOFT deployment manifest",
@@ -477,7 +499,7 @@
             "url": "https://docs.hedera.com/evm/development/json-rpc"
           },
           {
-            "label": "Pinned public Mirror helper views: block 100919357, consensus timestamp 1791559182.971207716; observed 2026-10-11T00:48:53Z and 2026-10-11T00:50:51Z",
+            "label": "Pinned public Mirror helper views: block 103212520 (2026-12-06T22:11:54Z)",
             "url": "https://mainnet-public.mirrornode.hedera.com/api/v1/contracts/call"
           },
           {

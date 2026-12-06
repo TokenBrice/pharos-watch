@@ -15465,7 +15465,12 @@
         "source:ac7cb674e603a5533888273a",
         "source:a3b622c18e2c41a0850c5195",
         "source:cf0c1ebc36fe3b1e7b1da0f9"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-06",
+        "reviewer": "PR-2B-BRDG Wave 2B bridge-route and control refresh",
+        "reason": "Superseded by w2b-r2-cngn-compliant-naira-celo-20261206 after Wave 2B bridge-control expansion on celo:0xf6829d7393dae24509eb1e52ee8e572e2e271a4f."
+      }
     },
     {
       "reviewId": "j37cngn-cngn-compliant-naira-416147044d1f1f58f782-20261011",
@@ -15501,7 +15506,12 @@
         "source:b723165854eec69772707af0",
         "source:a3b622c18e2c41a0850c5195",
         "source:cf0c1ebc36fe3b1e7b1da0f9"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-06",
+        "reviewer": "PR-2B-BRDG Wave 2B bridge-route and control refresh",
+        "reason": "Superseded by w2b-r2-cngn-compliant-naira-ethereum-20261206 after Wave 2B bridge-control expansion on ethereum:0x17cdb2a01e7a34cbb3dd4b83260b05d0274c8dab."
+      }
     },
     {
       "reviewId": "j37cngn-cngn-compliant-naira-60b1b3744ac9e05cb3a0-20261011",
@@ -15537,7 +15547,12 @@
         "source:920d7189840707bbf749ec4e",
         "source:bfa2f698f4a7ad8d20d41254",
         "source:cf0c1ebc36fe3b1e7b1da0f9"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-06",
+        "reviewer": "PR-2B-BRDG Wave 2B bridge-route and control refresh",
+        "reason": "Superseded by w2b-r2-cngn-compliant-naira-polygon-20261206 after Wave 2B bridge-control expansion on polygon:0x52828daa48c1a9a06f37500882b42daf0be04c3b."
+      }
     },
     {
       "reviewId": "j37cngn-wmxn-ripio-173efbe2b09e53fa5046-20261011",
@@ -28834,7 +28849,12 @@
         "source:b54bc920bda8a483f14a26b8",
         "source:7a317ceb345884ddb0f6c037",
         "source:dc76562a1bac81256e869c1c"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-06",
+        "reviewer": "PR-2B-BRDG Wave 2B bridge-route and control refresh",
+        "reason": "X Layer route resolved as canonical issuer-native issuance at pinned block 77791232 under the global Centrifuge V3 share-transfer rail; no deployment-scoped unresolved control remains."
+      }
     },
     {
       "reviewId": "inc5-savusd-avant-bsc-20261124",
@@ -29007,7 +29027,12 @@
         "source:73f9690ceac113c13c2788cb",
         "source:e430dc43f4c6e425d6098aff",
         "source:3a8428117281ed3f5c0ec225"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-06",
+        "reviewer": "PR-2B-BRDG Wave 2B bridge-route and control refresh",
+        "reason": "Superseded by w2b-r2-stcusd-cap-megaeth-20261206 after Wave 2B bridge-control expansion on megaeth:0x88887be419578051ff9f4eb6c858a951921d8888."
+      }
     },
     {
       "reviewId": "inc5-susdai-usd-ai-solana-20261124",
@@ -29658,7 +29683,12 @@
         "source:e470c6d0d71c932a8529059d",
         "source:1f5d2659f3581cd6326ec037",
         "source:b437ac151240aec6618b3988"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-06",
+        "reviewer": "PR-2B-BRDG Wave 2B bridge-route and control refresh",
+        "reason": "Superseded by w2b-r2-wclp-ripio-tempo-20261206 after Wave 2B bridge-control expansion on tempo:0x20c000000000000000000000f6af9c68e4c4b6e5."
+      }
     },
     {
       "reviewId": "inc2-wm-m0-bsc-20261123",
@@ -30736,7 +30766,12 @@
         "source:adf79e1ff69d3414d3ff8e97",
         "source:a8da2f8c2cd24ce5e315b5ae",
         "source:d64d9cd5ea7d9c69207e1392"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-06",
+        "reviewer": "PR-2B-BRDG Wave 2B bridge-route and control refresh",
+        "reason": "Superseded by w2b-r2-wars-argentine-peso-tempo-20261206 after Wave 2B bridge-control expansion on tempo:0x20c0000000000000000000009ebea3d43a08bad1."
+      }
     },
     {
       "reviewId": "inc6-wars-argentine-peso-bsc-20261124",
@@ -30891,7 +30926,12 @@
         "source:ea5f75a5aa8cae3bc0322f40",
         "source:b2a200257a08d38962eecfd8",
         "source:3653f8519f9f610b7492c6b1"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-06",
+        "reviewer": "PR-2B-BRDG Wave 2B bridge-route and control refresh",
+        "reason": "Superseded by w2b-r2-idrx-idrx-celo-20261206 after Wave 2B bridge-control expansion on celo:0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22."
+      }
     },
     {
       "reviewId": "inc6-usdnr-nerona-ethereum-20261124",
@@ -31005,7 +31045,12 @@
         "source:1e42566d45bc77229bf0f8c1",
         "source:a1c1c2b91e7d3eb09136e505",
         "source:38cd78df82651cfd62daf818"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-06",
+        "reviewer": "PR-2B-BRDG Wave 2B bridge-route and control refresh",
+        "reason": "Superseded by w2b-r2-sfrax-frax-arbitrum-20261206 after Wave 2B bridge-control expansion on arbitrum:0xe3b3fe7bca19ca77ad877a5bebab186becfad906."
+      }
     },
     {
       "reviewId": "inc6-sfrax-frax-optimism-20261124",
@@ -31031,7 +31076,12 @@
         "source:1e42566d45bc77229bf0f8c1",
         "source:a1c1c2b91e7d3eb09136e505",
         "source:08e3d51bc5c17c86b733b279"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-06",
+        "reviewer": "PR-2B-BRDG Wave 2B bridge-route and control refresh",
+        "reason": "Superseded by w2b-r2-sfrax-frax-optimism-20261206 after Wave 2B bridge-control expansion on optimism:0x2dd1b4d4548accea497050619965f91f78b3b532."
+      }
     },
     {
       "reviewId": "inc6-sfrax-frax-bsc-20261124",
@@ -31057,7 +31107,12 @@
         "source:1e42566d45bc77229bf0f8c1",
         "source:a1c1c2b91e7d3eb09136e505",
         "source:ada7e544c87dbf30a3e4dc11"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-06",
+        "reviewer": "PR-2B-BRDG Wave 2B bridge-route and control refresh",
+        "reason": "Superseded by w2b-r2-sfrax-frax-bsc-20261206 after Wave 2B bridge-control expansion on bsc:0xa63f56985f9c7f3bc9ffc5685535649e0c1a55f3."
+      }
     },
     {
       "reviewId": "inc6-sfrax-frax-avalanche-20261124",
@@ -31083,7 +31138,12 @@
         "source:1e42566d45bc77229bf0f8c1",
         "source:a1c1c2b91e7d3eb09136e505",
         "source:246c1f537758bc3c041c1624"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-06",
+        "reviewer": "PR-2B-BRDG Wave 2B bridge-route and control refresh",
+        "reason": "Superseded by w2b-r2-sfrax-frax-avalanche-20261206 after Wave 2B bridge-control expansion on avalanche:0x3405e88af759992937b84e58f2fe691ef0eea320."
+      }
     },
     {
       "reviewId": "inc7-xo-exodus-solana-20261124",
@@ -31146,7 +31206,12 @@
         "source:45aef7228fd931319c58ebbe",
         "source:b54bc920bda8a483f14a26b8",
         "source:b061ab4b40531c76d34158b5"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-06",
+        "reviewer": "PR-2B-BRDG Wave 2B bridge-route and control refresh",
+        "reason": "Arc route resolved as canonical issuer-native issuance at pinned block 35015654; no deployment bridge-control lane remains."
+      }
     },
     {
       "reviewId": "inc7-audf-forte-redbelly-20261124",
@@ -31205,7 +31270,12 @@
         "source:ddb87e096c9151ccb6863f30",
         "source:e0e6948049ee4d7fa81c4e3d",
         "source:036436ec5a139fa473f663db"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-06",
+        "reviewer": "PR-2B-BRDG Wave 2B bridge-route and control refresh",
+        "reason": "Superseded by w2b-r2-cngn-compliant-naira-bsc-20261206 after Wave 2B bridge-control expansion on bsc:0xa8aea66b361a8d53e8865c62d142167af28af058."
+      }
     },
     {
       "reviewId": "inc7-cngn-compliant-naira-base-20261124",
@@ -32005,6 +32075,673 @@
         "source:bf581746de2cef6e2a71d5ac",
         "source:44b8a5a227b03507f1b7ecb7",
         "source:12ef3479675e5fd512c3bb6e"
+      ]
+    },
+    {
+      "reviewId": "w2b-brdg-xaut-xaut-tether-bsc-owner-20261206",
+      "assetId": "xaut-tether",
+      "scope": {
+        "kind": "control",
+        "routeId": "bsc:0x21caef8a43163eea865baee23b9c2e327696a3bf",
+        "controlId": "xaut0-bsc-owner"
+      },
+      "reviewedAt": "2026-12-06T22:00:31Z",
+      "reviewer": "Pharos W2B-BRDG-XAUT exact-lane negative review, 2026-12-06 (glm-acp-agent; primary surfaces read 2026-12-06T20:50Z-21:52Z)",
+      "windowStartSec": 1773745963,
+      "windowEndSec": 1796594431,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:75cdaf8956c57db735327f81",
+        "surface:c9909d3033e5194d24dc5e69",
+        "surface:14653113407874b870e3d971",
+        "surface:58bf3800cae15d92855e5247",
+        "surface:242abb09da194a191468366e",
+        "surface:8e5a9038d85a6f80c37d74cb",
+        "surface:7264f0b1e2919cb05cf55207",
+        "surface:b44e2eadd7c5e5fe4e3c7f65",
+        "surface:c3687834cb148e25c778cbc5",
+        "surface:9c6748e826ad7f4feff99f4b"
+      ],
+      "sourcesRefs": [
+        "source:732b20d193f71762a91e82aa",
+        "source:1620d762cfda0287934747da",
+        "source:3ea91d94d19301ff4209ca9d",
+        "source:030d50276179cc753c92c8f4",
+        "source:969c4d2cff8a56b7390a5b99",
+        "source:8a363d2e373b84d4cce35454",
+        "source:f328ea17ff814734c0daa7d6",
+        "source:4fcb1985309d7a5c29b65d31",
+        "source:b03f5d489e15f2148eefea18",
+        "source:676681424f6c983d7b96bc4f",
+        "source:e955de6c05aaceb9d9072dbe"
+      ]
+    },
+    {
+      "reviewId": "w2b-brdg-xaut-xaut-tether-conflux-owner-20261206",
+      "assetId": "xaut-tether",
+      "scope": {
+        "kind": "control",
+        "routeId": "conflux:0xacc6efbe554397b741baadecf0120780b858f5f4",
+        "controlId": "xaut0-conflux-owner"
+      },
+      "reviewedAt": "2026-12-06T22:00:31Z",
+      "reviewer": "Pharos W2B-BRDG-XAUT exact-lane negative review, 2026-12-06 (glm-acp-agent; primary surfaces read 2026-12-06T20:50Z-21:52Z)",
+      "windowStartSec": 1775059711,
+      "windowEndSec": 1796594431,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:75cdaf8956c57db735327f81",
+        "surface:c9909d3033e5194d24dc5e69",
+        "surface:14653113407874b870e3d971",
+        "surface:6f37154052f54887818fb3eb",
+        "surface:9264f4c02839d810d58670d9",
+        "surface:8e5a9038d85a6f80c37d74cb",
+        "surface:7264f0b1e2919cb05cf55207",
+        "surface:b44e2eadd7c5e5fe4e3c7f65",
+        "surface:c3687834cb148e25c778cbc5",
+        "surface:9c6748e826ad7f4feff99f4b"
+      ],
+      "sourcesRefs": [
+        "source:732b20d193f71762a91e82aa",
+        "source:1620d762cfda0287934747da",
+        "source:3ea91d94d19301ff4209ca9d",
+        "source:030d50276179cc753c92c8f4",
+        "source:6fbae129f53284eb58220308",
+        "source:4fcb1985309d7a5c29b65d31",
+        "source:b03f5d489e15f2148eefea18",
+        "source:676681424f6c983d7b96bc4f",
+        "source:e955de6c05aaceb9d9072dbe"
+      ]
+    },
+    {
+      "reviewId": "w2b-brdg-xaut-xaut-tether-solana-mint-authority-20261206",
+      "assetId": "xaut-tether",
+      "scope": {
+        "kind": "control",
+        "routeId": "solana:AymATz4TCL9sWNEEV9Kvyz45CHVhDZ6kUgjTJPzLpU9P",
+        "controlId": "xaut0-solana-mint-authority"
+      },
+      "reviewedAt": "2026-12-06T22:00:31Z",
+      "reviewer": "Pharos W2B-BRDG-XAUT exact-lane negative review, 2026-12-06 (glm-acp-agent; primary surfaces read 2026-12-06T20:50Z-21:52Z)",
+      "windowStartSec": 1757586201,
+      "windowEndSec": 1796594431,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:75cdaf8956c57db735327f81",
+        "surface:c9909d3033e5194d24dc5e69",
+        "surface:14653113407874b870e3d971",
+        "surface:1c0a7271a22126f798a79be8",
+        "surface:8e5a9038d85a6f80c37d74cb",
+        "surface:7264f0b1e2919cb05cf55207",
+        "surface:b44e2eadd7c5e5fe4e3c7f65",
+        "surface:c3687834cb148e25c778cbc5",
+        "surface:9c6748e826ad7f4feff99f4b"
+      ],
+      "sourcesRefs": [
+        "source:732b20d193f71762a91e82aa",
+        "source:1620d762cfda0287934747da",
+        "source:3ea91d94d19301ff4209ca9d",
+        "source:030d50276179cc753c92c8f4",
+        "source:11f502cb93dc240232eba141",
+        "source:4fcb1985309d7a5c29b65d31",
+        "source:b03f5d489e15f2148eefea18",
+        "source:676681424f6c983d7b96bc4f",
+        "source:e955de6c05aaceb9d9072dbe"
+      ]
+    },
+    {
+      "reviewId": "w2b-brdg-xaut-xaut-tether-ton-lane-20261206",
+      "assetId": "xaut-tether",
+      "scope": {
+        "kind": "control",
+        "routeId": "ton:EQA1R_LuQCLHlMgOo1S4G7Y7W1cd0FrAkbA10Zq7rddKxi9k",
+        "controlIds": [
+          "xaut0-ton-admin",
+          "xaut0-ton-oft"
+        ]
+      },
+      "reviewedAt": "2026-12-06T22:00:31Z",
+      "reviewer": "Pharos W2B-BRDG-XAUT exact-lane negative review, 2026-12-06 (glm-acp-agent; primary surfaces read 2026-12-06T20:50Z-21:52Z)",
+      "windowStartSec": 1747251479,
+      "windowEndSec": 1796594431,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:75cdaf8956c57db735327f81",
+        "surface:c9909d3033e5194d24dc5e69",
+        "surface:14653113407874b870e3d971",
+        "surface:6efb2a3884981e141ca9eaa3",
+        "surface:284f7ef741c4489acdfbb59b",
+        "surface:8e5a9038d85a6f80c37d74cb",
+        "surface:7264f0b1e2919cb05cf55207",
+        "surface:b44e2eadd7c5e5fe4e3c7f65",
+        "surface:c3687834cb148e25c778cbc5",
+        "surface:9c6748e826ad7f4feff99f4b"
+      ],
+      "sourcesRefs": [
+        "source:732b20d193f71762a91e82aa",
+        "source:1620d762cfda0287934747da",
+        "source:3ea91d94d19301ff4209ca9d",
+        "source:030d50276179cc753c92c8f4",
+        "source:4698b80ede0ba3624c36b7df",
+        "source:4fcb1985309d7a5c29b65d31",
+        "source:b03f5d489e15f2148eefea18",
+        "source:676681424f6c983d7b96bc4f",
+        "source:e955de6c05aaceb9d9072dbe"
+      ]
+    },
+    {
+      "reviewId": "w2b-brdg-xaut-xaut-tether-hypercore-lane-20261206",
+      "assetId": "xaut-tether",
+      "scope": {
+        "kind": "control",
+        "routeId": "hyperliquid:0xfd61ec89811ba3cf2ae12d0ed8ef1afd",
+        "controlIds": [
+          "xaut0-hypercore-linked-evm-owner",
+          "xaut0-hypercore-system-transport"
+        ]
+      },
+      "reviewedAt": "2026-12-06T22:00:31Z",
+      "reviewer": "Pharos W2B-BRDG-XAUT exact-lane negative review, 2026-12-06 (glm-acp-agent; primary surfaces read 2026-12-06T20:50Z-21:52Z)",
+      "windowStartSec": 1745858940,
+      "windowEndSec": 1796594431,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:75cdaf8956c57db735327f81",
+        "surface:c9909d3033e5194d24dc5e69",
+        "surface:14653113407874b870e3d971",
+        "surface:9981c9617a9c48c5c6c3256e",
+        "surface:eeda79cbb7ae109a0fff58bd",
+        "surface:8e5a9038d85a6f80c37d74cb",
+        "surface:7264f0b1e2919cb05cf55207",
+        "surface:b44e2eadd7c5e5fe4e3c7f65",
+        "surface:c3687834cb148e25c778cbc5",
+        "surface:9c6748e826ad7f4feff99f4b"
+      ],
+      "sourcesRefs": [
+        "source:732b20d193f71762a91e82aa",
+        "source:1620d762cfda0287934747da",
+        "source:3ea91d94d19301ff4209ca9d",
+        "source:030d50276179cc753c92c8f4",
+        "source:b8b8fb61edae1afd4150d799",
+        "source:4fcb1985309d7a5c29b65d31",
+        "source:b03f5d489e15f2148eefea18",
+        "source:676681424f6c983d7b96bc4f",
+        "source:e955de6c05aaceb9d9072dbe"
+      ]
+    },
+    {
+      "reviewId": "w2b-ctrl-a-cngn-compliant-naira-assetchain-20261206",
+      "assetId": "cngn-compliant-naira",
+      "scope": {
+        "kind": "control",
+        "routeId": "assetchain:0x7923c0f6fa3d1ba6eafcaedaad93e737fd22fc4f",
+        "controlIds": [
+          "cngn-amtp-validation-domain",
+          "cngn-assetchain-owner-safe",
+          "cngn-assetchain-proxy-admin"
+        ]
+      },
+      "reviewedAt": "2026-12-06T22:25:00Z",
+      "reviewer": "Pharos W2B-BRDG-CTRL-A negative incident review 2026-12-06",
+      "windowStartSec": 1736772749,
+      "windowEndSec": 1796594789,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:7b8ee17e9d48bf2e58c80388",
+        "surface:29868d635683c22594346ff9",
+        "surface:cbb1525b9ad2e281d7bff903",
+        "surface:55c3fffc744168e8a6c8f3d4"
+      ],
+      "sourcesRefs": [
+        "source:6d367dc5f02b27f0353d90ae",
+        "source:b1224a3994958fa26d7cc8aa",
+        "source:64df7ee6ac6891538c7ad4fe",
+        "source:9a893a594394cf47af201304"
+      ]
+    },
+    {
+      "reviewId": "w2b-ctrl-b-frxusd-frax-ethereum-20261206",
+      "assetId": "frxusd-frax",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0xcacd6fd266af91b8aed52accc382b4e165586e29",
+        "controlIds": [
+          "ethereum-frxusd-fraxtal-lockbox",
+          "fraxtal-frxusd-lockbox",
+          "fraxtal-l2-standard-bridge"
+        ]
+      },
+      "reviewedAt": "2026-12-06T22:25:00Z",
+      "reviewer": "Pharos W2B-BRDG-CTRL-B negative incident review 2026-12-06",
+      "windowStartSec": 1706810713,
+      "windowEndSec": 1796593903,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:928992ecbbb7cadd5d6f24d0",
+        "surface:3ba61b5a0cef83b88640f311",
+        "surface:3df0bfc2a9c99c7acd067822",
+        "surface:8e23e999f1a6015b692f281c",
+        "surface:db873a113428f3b4169c2394"
+      ],
+      "sourcesRefs": [
+        "source:9f6c3eeb0e1a97a11e4acf1e",
+        "source:5dcc342122f4b80da6576ef8",
+        "source:616b7d61305eed9bb3c9da3c",
+        "source:55ef8e458c38d8b39cb27815",
+        "source:b1328a9426202b10056a23f7",
+        "source:37b2982fecffb6f4c55a1c87",
+        "source:a793e111a243aab440617824",
+        "source:93fdde990064d1954e97e631",
+        "source:cdb4aa3f056ebcddab6b10aa"
+      ]
+    },
+    {
+      "reviewId": "w2b-ctrl-b-frxusd-frax-fraxtal-20261206",
+      "assetId": "frxusd-frax",
+      "scope": {
+        "kind": "control",
+        "routeId": "fraxtal:0xfc00000000000000000000000000000000000001",
+        "controlIds": [
+          "ethereum-frxusd-fraxtal-lockbox",
+          "fraxtal-frxusd-lockbox",
+          "fraxtal-l2-standard-bridge"
+        ]
+      },
+      "reviewedAt": "2026-12-06T22:25:00Z",
+      "reviewer": "Pharos W2B-BRDG-CTRL-B negative incident review 2026-12-06",
+      "windowStartSec": 1706810713,
+      "windowEndSec": 1796593903,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:928992ecbbb7cadd5d6f24d0",
+        "surface:3ba61b5a0cef83b88640f311",
+        "surface:3df0bfc2a9c99c7acd067822",
+        "surface:8e23e999f1a6015b692f281c",
+        "surface:db873a113428f3b4169c2394"
+      ],
+      "sourcesRefs": [
+        "source:9f6c3eeb0e1a97a11e4acf1e",
+        "source:5dcc342122f4b80da6576ef8",
+        "source:616b7d61305eed9bb3c9da3c",
+        "source:55ef8e458c38d8b39cb27815",
+        "source:b1328a9426202b10056a23f7",
+        "source:37b2982fecffb6f4c55a1c87",
+        "source:a793e111a243aab440617824",
+        "source:93fdde990064d1954e97e631",
+        "source:cdb4aa3f056ebcddab6b10aa"
+      ]
+    },
+    {
+      "reviewId": "w2b-extra-busd0-usual-eth-adapter-20261206",
+      "assetId": "busd0-usual",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0x35d8949372d46b7a3d5a56006ae77b215fc69bc0",
+        "controlId": "busd0-ethereum-layerzero-adapter-owner"
+      },
+      "reviewedAt": "2026-12-06T22:25:00Z",
+      "reviewer": "Wave 2B W2B-BRDG-EXTRA negative incident review",
+      "windowStartSec": 1728498395,
+      "windowEndSec": 1796594891,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:0ffbcba6e085dd5db4d9a0b5",
+        "source:d8bf372a9ffef4c3d11f91dd"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:1830cefb80ace8e12689b0dd",
+        "surface:25a86f409059cb765156a330",
+        "surface:e80b74cdede16a7386ec048b"
+      ]
+    },
+    {
+      "reviewId": "w2b-extra-busd0-usual-arb-route-20261206",
+      "assetId": "busd0-usual",
+      "scope": {
+        "kind": "control",
+        "routeId": "arbitrum:0x2b65f9d2e4b84a2df6ff0525741b75d1276a9c2f",
+        "controlIds": [
+          "busd0-arbitrum-layerzero-adapter-owner",
+          "busd0-arbitrum-representation-adapter-minter",
+          "busd0-arbitrum-representation-proxy-admin-safe"
+        ]
+      },
+      "reviewedAt": "2026-12-06T22:25:00Z",
+      "reviewer": "Wave 2B W2B-BRDG-EXTRA negative incident review",
+      "windowStartSec": 1728498476,
+      "windowEndSec": 1796595233,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:70d25c7f2dfcdac2aea9f8ee",
+        "source:d47c1375496ca4809b48f6b4"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9ccdac874aa47a220a14d302",
+        "surface:894f9b8f80fc24054e7f5556",
+        "surface:3f4bab7eb3b9bfddcaa51803"
+      ]
+    },
+    {
+      "reviewId": "w2b-r2-cngn-compliant-naira-ethereum-20261206",
+      "assetId": "cngn-compliant-naira",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0x17cdb2a01e7a34cbb3dd4b83260b05d0274c8dab",
+        "controlIds": [
+          "cngn-amtp-validation-domain",
+          "cngn-ethereum-owner-safe",
+          "cngn-ethereum-proxy-admin"
+        ]
+      },
+      "reviewedAt": "2026-12-06T23:15:00Z",
+      "reviewer": "Wave 2B PR-2B-BRDG refreshed multi-control incident review (2026-12-06)",
+      "windowStartSec": 1736570939,
+      "windowEndSec": 1796594135,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:18299134491bbde6a26e87ab",
+        "surface:1d54be7afddba9537cd16050",
+        "surface:eced96168e5513cc3a6d90ca"
+      ],
+      "sourcesRefs": [
+        "source:a78779f7198fedde5b714f69",
+        "source:83b4d9abddb00fca78b6855b"
+      ]
+    },
+    {
+      "reviewId": "w2b-r2-cngn-compliant-naira-bsc-20261206",
+      "assetId": "cngn-compliant-naira",
+      "scope": {
+        "kind": "control",
+        "routeId": "bsc:0xa8aea66b361a8d53e8865c62d142167af28af058",
+        "controlIds": [
+          "cngn-amtp-validation-domain",
+          "cngn-bsc-owner-safe",
+          "cngn-bsc-proxy-admin"
+        ]
+      },
+      "reviewedAt": "2026-12-06T23:15:00Z",
+      "reviewer": "Wave 2B PR-2B-BRDG refreshed multi-control incident review (2026-12-06)",
+      "windowStartSec": 1734328324,
+      "windowEndSec": 1796595270,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:fa0a7baf038e00d89e608aae",
+        "surface:d207a52893efcb380a9a9ffd",
+        "surface:02134c1fc47b7c7f2fa8e64d"
+      ],
+      "sourcesRefs": [
+        "source:bf5edc3e79d966262bf72e4e",
+        "source:166afd79d0da05cb77571006"
+      ]
+    },
+    {
+      "reviewId": "w2b-r2-cngn-compliant-naira-polygon-20261206",
+      "assetId": "cngn-compliant-naira",
+      "scope": {
+        "kind": "control",
+        "routeId": "polygon:0x52828daa48c1a9a06f37500882b42daf0be04c3b",
+        "controlIds": [
+          "cngn-amtp-validation-domain",
+          "cngn-polygon-owner-safe",
+          "cngn-polygon-proxy-admin"
+        ]
+      },
+      "reviewedAt": "2026-12-06T23:15:00Z",
+      "reviewer": "Wave 2B PR-2B-BRDG refreshed multi-control incident review (2026-12-06)",
+      "windowStartSec": 1736572683,
+      "windowEndSec": 1796595266,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:ac72bf73cd3eefaafe6b0ffc",
+        "surface:f8a9035a66843e791f2d0780",
+        "surface:ab05c65259e328b47e44077d"
+      ],
+      "sourcesRefs": [
+        "source:924fb2f76ec167d849337a7d",
+        "source:25d0792092b8dfd6945058d0"
+      ]
+    },
+    {
+      "reviewId": "w2b-r2-cngn-compliant-naira-celo-20261206",
+      "assetId": "cngn-compliant-naira",
+      "scope": {
+        "kind": "control",
+        "routeId": "celo:0xf6829d7393dae24509eb1e52ee8e572e2e271a4f",
+        "controlIds": [
+          "cngn-amtp-validation-domain",
+          "cngn-celo-owner-safe",
+          "cngn-celo-proxy-admin"
+        ]
+      },
+      "reviewedAt": "2026-12-06T23:15:00Z",
+      "reviewer": "Wave 2B PR-2B-BRDG refreshed multi-control incident review (2026-12-06)",
+      "windowStartSec": 1785773485,
+      "windowEndSec": 1796594109,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:c87619276fd4cfc1811c9c6e",
+        "surface:57e954bef2e5caa66258a744",
+        "surface:9ccdc8534f22cb6bdfe8ed6b"
+      ],
+      "sourcesRefs": [
+        "source:5e399f42d4621abd8f5face0",
+        "source:7583006149b9a5bd5c153bac"
+      ]
+    },
+    {
+      "reviewId": "w2b-r2-sfrax-frax-arbitrum-20261206",
+      "assetId": "sfrax-frax",
+      "scope": {
+        "kind": "control",
+        "routeId": "arbitrum:0xe3b3fe7bca19ca77ad877a5bebab186becfad906",
+        "controlIds": [
+          "arbitrum-legacy-sfrax-bridge-governor",
+          "arbitrum-sfrax-fraxferry-operator"
+        ]
+      },
+      "reviewedAt": "2026-12-06T23:15:00Z",
+      "reviewer": "Wave 2B PR-2B-BRDG refreshed multi-control incident review (2026-12-06)",
+      "windowStartSec": 1699754685,
+      "windowEndSec": 1796591000,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:b287edcce93017f6d8deee93",
+        "surface:c66afc1240e1557274b2904a",
+        "surface:668f2776a59c1e7ad24e5499"
+      ],
+      "sourcesRefs": [
+        "source:c5d6d2bfec1f52a0d4d4df64",
+        "source:d8aa3ff389fcb8caf18eb294"
+      ]
+    },
+    {
+      "reviewId": "w2b-r2-sfrax-frax-optimism-20261206",
+      "assetId": "sfrax-frax",
+      "scope": {
+        "kind": "control",
+        "routeId": "optimism:0x2dd1b4d4548accea497050619965f91f78b3b532",
+        "controlIds": [
+          "optimism-legacy-sfrax-bridge-governor",
+          "optimism-sfrax-fraxferry-operator"
+        ]
+      },
+      "reviewedAt": "2026-12-06T23:15:00Z",
+      "reviewer": "Wave 2B PR-2B-BRDG refreshed multi-control incident review (2026-12-06)",
+      "windowStartSec": 1699755595,
+      "windowEndSec": 1796591000,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:b440596f3a588913c77b9722",
+        "surface:9aaad8ef7b3d29684857970a",
+        "surface:5f0d4163e0d9ba2e3c626af4"
+      ],
+      "sourcesRefs": [
+        "source:aad3b3b714f5da9f972252e5",
+        "source:bf04814747a64f6b9aefd097"
+      ]
+    },
+    {
+      "reviewId": "w2b-r2-sfrax-frax-bsc-20261206",
+      "assetId": "sfrax-frax",
+      "scope": {
+        "kind": "control",
+        "routeId": "bsc:0xa63f56985f9c7f3bc9ffc5685535649e0c1a55f3",
+        "controlIds": [
+          "bsc-legacy-sfrax-bridge-governor",
+          "bsc-sfrax-fraxferry-operator"
+        ]
+      },
+      "reviewedAt": "2026-12-06T23:15:00Z",
+      "reviewer": "Wave 2B PR-2B-BRDG refreshed multi-control incident review (2026-12-06)",
+      "windowStartSec": 1699755972,
+      "windowEndSec": 1796591000,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:b348bb36275bbce365c36441",
+        "surface:8fc67b6daed6793bb4d175e0",
+        "surface:3fb662049b249517c8d06fd5"
+      ],
+      "sourcesRefs": [
+        "source:0e0105fdca0d8bbed3bd89ee",
+        "source:ba3f3c65aeb649745bae1423"
+      ]
+    },
+    {
+      "reviewId": "w2b-r2-sfrax-frax-avalanche-20261206",
+      "assetId": "sfrax-frax",
+      "scope": {
+        "kind": "control",
+        "routeId": "avalanche:0x3405e88af759992937b84e58f2fe691ef0eea320",
+        "controlIds": [
+          "avalanche-legacy-sfrax-bridge-governor",
+          "avalanche-sfrax-fraxferry-operator"
+        ]
+      },
+      "reviewedAt": "2026-12-06T23:15:00Z",
+      "reviewer": "Wave 2B PR-2B-BRDG refreshed multi-control incident review (2026-12-06)",
+      "windowStartSec": 1699755258,
+      "windowEndSec": 1796591000,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:4e741ed511205a7e64317794",
+        "surface:aa2572b260418b4e752f69e7",
+        "surface:eff8da58f52a0e6222fe8b95"
+      ],
+      "sourcesRefs": [
+        "source:bb06bf9f11f7b87f63a3bb5c",
+        "source:655fc2d01a6202ea94d9525b"
+      ]
+    },
+    {
+      "reviewId": "w2b-r2-idrx-idrx-celo-20261206",
+      "assetId": "idrx-idrx",
+      "scope": {
+        "kind": "control",
+        "routeId": "celo:0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22",
+        "controlIds": [
+          "idrx-celo-bridge-admin-eoa",
+          "idrx-celo-bridge-admin-safe",
+          "idrx-celo-bridge-minter-safe-a",
+          "idrx-celo-bridge-minter-safe-b",
+          "idrx-celo-bridge-minter-safe-c",
+          "idrx-celo-bridge-minter-safe-d",
+          "idrx-celo-bridge-upgrader-timelock",
+          "idrx-evm-burnbridge-entrypoint"
+        ]
+      },
+      "reviewedAt": "2026-12-06T23:15:00Z",
+      "reviewer": "Wave 2B PR-2B-BRDG refreshed multi-control incident review (2026-12-06)",
+      "windowStartSec": 1788919886,
+      "windowEndSec": 1796595101,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:4aef5ef88a5f2a5d6f6432b5",
+        "surface:17f685912a1b7d37c4decbb3",
+        "surface:348ef87a9e39b7b359699516"
+      ],
+      "sourcesRefs": [
+        "source:fa1f2d1fa3c66f1b066c6b9b",
+        "source:b7f0e310d49254cfe66bde23"
+      ]
+    },
+    {
+      "reviewId": "w2b-r2-stcusd-cap-megaeth-20261206",
+      "assetId": "stcusd-cap",
+      "scope": {
+        "kind": "control",
+        "routeId": "megaeth:0x88887be419578051ff9f4eb6c858a951921d8888",
+        "controlIds": [
+          "stcusd-ethereum-oft-lockbox-timelock",
+          "stcusd-megaeth-oft-delegate-safe",
+          "stcusd-megaeth-oft-timelock"
+        ]
+      },
+      "reviewedAt": "2026-12-06T23:15:00Z",
+      "reviewer": "Wave 2B PR-2B-BRDG refreshed multi-control incident review (2026-12-06)",
+      "windowStartSec": 1767034035,
+      "windowEndSec": 1796595211,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:cd3433fe2b594a28a4721f0e",
+        "surface:2054ff1b81461d76fee1a33f",
+        "surface:c6228e28d80e91bb86997c71"
+      ],
+      "sourcesRefs": [
+        "source:4e4fa573c729534da965455e",
+        "source:08cd92bfaab438e26d1d78fd"
+      ]
+    },
+    {
+      "reviewId": "w2b-r2-wars-argentine-peso-tempo-20261206",
+      "assetId": "wars-argentine-peso",
+      "scope": {
+        "kind": "control",
+        "routeId": "tempo:0x20c0000000000000000000009ebea3d43a08bad1",
+        "controlIds": [
+          "wars-tempo-bridge-deposit",
+          "wars-tempo-limited-minter-bridge"
+        ]
+      },
+      "reviewedAt": "2026-12-06T23:15:00Z",
+      "reviewer": "Wave 2B PR-2B-BRDG refreshed multi-control incident review (2026-12-06)",
+      "windowStartSec": 1784909878,
+      "windowEndSec": 1796595150,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:2f9f42ba12e3646068ea9d1f",
+        "surface:23a617587fd8e5263c74ae9d",
+        "surface:887c878f53f99db592c13ce0"
+      ],
+      "sourcesRefs": [
+        "source:9691b67fc91b14ac4400863a",
+        "source:c7655f0ea49e731626154f11"
+      ]
+    },
+    {
+      "reviewId": "w2b-r2-wclp-ripio-tempo-20261206",
+      "assetId": "wclp-ripio",
+      "scope": {
+        "kind": "control",
+        "routeId": "tempo:0x20c000000000000000000000f6af9c68e4c4b6e5",
+        "controlIds": [
+          "wclp-tempo-bridge-deposit",
+          "wclp-tempo-limited-minter-bridge"
+        ]
+      },
+      "reviewedAt": "2026-12-06T23:15:00Z",
+      "reviewer": "Wave 2B PR-2B-BRDG refreshed multi-control incident review (2026-12-06)",
+      "windowStartSec": 1784909294,
+      "windowEndSec": 1796595150,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:4ddbfe36826c62ccabbc5c85",
+        "surface:23a617587fd8e5263c74ae9d",
+        "surface:8186ef3eca02b5e03da2f411"
+      ],
+      "sourcesRefs": [
+        "source:d94215dd64d4af61bd6878d2",
+        "source:735550128e3847f1e0a08190"
       ]
     }
   ],
@@ -75718,6 +76455,586 @@
         "location": "getSignaturesForAddress for mint 2zMqyX4AYCk6mgy5UZ2S7zUaLxwERhK5WjqDzkPPbSpW, OFT Store 9hbekmg6j6YFpuYcDoJJovndnNkBaVayzKZuAWaX6dLb, multisig 3NsEdxXZX6QXNtZT2prWQF2c8VFznc9zK1A2BjzAMyjs and ProgramData 7fQxz4rpgF4CHKynjBstoLevN2UhZqozyRrr4tydjGsP",
         "excerpt": "Finalized signature queries returned two successful ProgramData records (slots 371390344 and 425144655) and bounded pages of 100 records each for the mint, multisig and OFT Store. The ProgramData records are the program deployment and a signed authority change. The retained pins bind the tGBP 1-of-2 mint/freeze multisig and OFT Store bridge signer at slot 439747729, the Store at slot 439748066 and the OFT program with upgrade authority Chf6s8wPRzhXtjqcNNqye4e8JTFU8ntSQA6CScvSuajH at slot 439748101. This bounded screen disclosed no confirmed control incident."
       }
+    },
+    {
+      "id": "source:732b20d193f71762a91e82aa",
+      "value": {
+        "label": "Tether transparency disclosure (XAUt row)",
+        "url": "https://app.tether.to/transparency.json",
+        "observedAt": "2026-12-06T21:20:41Z",
+        "location": "data_formatted[] iso=xaut; Ethereum blockChains row",
+        "excerpt": "id 1796346001 (2026-12-04T01:00:01Z): totalAuthorized \"827417.63\", notIssued \"77994.065468\", quarantined 0; total_assets = total_liabilities = 827417.63"
+      }
+    },
+    {
+      "id": "source:1620d762cfda0287934747da",
+      "value": {
+        "label": "Tether Gold Q3-2026 attestation press release",
+        "url": "https://tether.io/news/tether-gold-reserves-grow-59-since-year-end-as-xaut-backing-reaches-record-us-3-44-billion",
+        "observedAt": "2026-12-06T21:50:00Z",
+        "location": "Key metrics at the end of Q3 2026",
+        "excerpt": "Total XAUt Tokens in Circulation: 827,417.630000 XAUt; Total Physical Gold Reserves: 827,417.630 fine troy ounces; dated 4 November 2026"
+      }
+    },
+    {
+      "id": "source:3ea91d94d19301ff4209ca9d",
+      "value": {
+        "label": "Official USDT0/XAUt0 deployment registry (JSON)",
+        "url": "https://docs.usdt0.to/api/deployments",
+        "observedAt": "2026-12-06T21:18:00Z",
+        "location": "xaut0.native[]",
+        "excerpt": "Ethereum source OFT Adapter 0xb9c2321BB7D0Db468f570D10A424d1Cc8EFd696C with Source Token XAUT 0x68749665FF8D2d112Fa859AA293F07A622782F38; per-chain Token and OFT pairs incl. TON (lzEid 30343) and Solana (lzEid 30168); a Zero [EVM Zone] entry (chainId 33002, lzEid 33002) is listed beyond the reviewed route inventory"
+      }
+    },
+    {
+      "id": "source:030d50276179cc753c92c8f4",
+      "value": {
+        "label": "USDT0 Network security documentation",
+        "url": "https://docs.usdt0.to/technical-documentation/security",
+        "observedAt": "2026-12-06T21:40:00Z",
+        "location": "Shared Security Infrastructure; Bug Bounty; Security Audit Reports",
+        "excerpt": "Triple-DVN Verification (3/3): LayerZero DVN, USDT0 DVN and Canary DVN must confirm each cross-chain transaction; Immunefi bug bounty up to $6,000,000; Guardian, ChainSecurity and Paladin audit reports; security@usdt0.to"
+      }
+    },
+    {
+      "id": "source:676681424f6c983d7b96bc4f",
+      "value": {
+        "label": "LayerZero Labs KelpDAO incident report",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "observedAt": "2026-12-06T21:47:00Z",
+        "location": "Executive Summary",
+        "excerpt": "On April 18, 2026 the KelpDAO rsETH bridge was attacked (116,500 rsETH); the breach began March 6, 2026 when an attacker socially engineered a LayerZero Labs developer; the impact was made possible by the affected OApp's single-verifier configuration; No other OApps, channels or transactions were compromised; the LayerZero Labs DVN will refuse to sign as the sole required attestor on any channel"
+      }
+    },
+    {
+      "id": "source:4fcb1985309d7a5c29b65d31",
+      "value": {
+        "label": "DeFiLlama incident tracker (hacks API)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-12-06T21:46:00Z",
+        "location": "all 1,395 records; name/technique/chain search",
+        "excerpt": "No record names XAUt0, USDT0, Tether Gold, Everdawn or an XAUt0 contract. Related entries: Kelp 2026-04-18 (Ethereum, Arbitrum; Cross-Chain Message Spoofing), Aethir 2026-04-09 (BSC; Improper Access Control), Binance CEX 2026-10-29 (Key Leaked via Infrastructure), Bitget 2026-09-24 (Hot Wallet Key Compromised)."
+      }
+    },
+    {
+      "id": "source:b03f5d489e15f2148eefea18",
+      "value": {
+        "label": "rekt.news leaderboard",
+        "url": "https://rekt.news/leaderboard/",
+        "observedAt": "2026-12-06T21:47:30Z",
+        "location": "leaderboard page",
+        "excerpt": "No entry names XAUt0, USDT0, Tether Gold, Everdawn or any XAUt0 contract address."
+      }
+    },
+    {
+      "id": "source:0ea9796875294f13c1e2c902",
+      "value": {
+        "label": "USDT0 Immunefi bug bounty program",
+        "url": "https://immunefi.com/bug-bounty/usdt0/information/",
+        "observedAt": "2026-12-06T21:48:00Z",
+        "location": "program page",
+        "excerpt": "Bug bounty program covering USDT0 smart contracts and infrastructure; no published advisory naming XAUt0 is listed on the page"
+      }
+    },
+    {
+      "id": "source:70a2adb92e38dad9a3c14196",
+      "value": {
+        "label": "Everdawn USDT0 audit report repository",
+        "url": "https://github.com/Everdawn-Labs/usdt0-audit-reports",
+        "observedAt": "2026-12-06T21:48:30Z",
+        "location": "repository contents via api.github.com",
+        "excerpt": "Audit report directories only (ChainSecurity, Guardian, Paladin); no published security advisory for XAUt0"
+      }
+    },
+    {
+      "id": "source:e955de6c05aaceb9d9072dbe",
+      "value": {
+        "label": "Halborn: Binance hack report, the signing service answered",
+        "url": "https://www.halborn.com/blog/post/binance-hack-report-signing-service-eip-7702-mpc",
+        "observedAt": "2026-12-06T21:52:30Z",
+        "location": "Three things Binance confirmed",
+        "excerpt": "On October 29, 2026 the attacker exploited unauthorized access to an internal wallet signing service to initiate transactions outside the normal withdrawal process; frozen funds stay frozen until an issuer burns and reissues them"
+      }
+    },
+    {
+      "id": "source:969c4d2cff8a56b7390a5b99",
+      "value": {
+        "label": "BSC pinned owner/OFT/ProxyAdmin/Safe reads (Dwellir current pin, Alchemy archive pins)",
+        "url": "https://api-bsc-mainnet-full.n.dwellir.com",
+        "observedAt": "2026-12-06T21:36:47Z",
+        "location": "blocks 87140000, 111359969, 125838000, 137835374, 137836011",
+        "excerpt": "token owner()=0x4dff9b5b0143e642a3f63a5bcf2d1c328e600bf8; oftContract()=0x53c3a64c8942288e12813c1f8457db45980bcfc2; OFT endpoint()=0x1a44076050125825900e736c501f859c50fe728c; Safe nonce 1->11->11->12, threshold 3, five owners"
+      }
+    },
+    {
+      "id": "source:8a363d2e373b84d4cce35454",
+      "value": {
+        "label": "BSC owner Safe executed-transaction history (Safe transaction service)",
+        "url": "https://safe-transaction-bsc.safe.global/api/v1/safes/0x4DFF9b5b0143E642a3F63a5bcf2d1C328e600bf8/multisig-transactions/?executed=true&limit=100",
+        "observedAt": "2026-12-06T21:31:00Z",
+        "location": "12 executed multisig transactions, nonce 0-11",
+        "excerpt": "nonce 0 2026-03-17T11:12:43Z setup; nonces 1-10 2026-04-09/04-24/05-13 LayerZero peer/library/config calls 3/3; nonce 11 2026-11-30T12:34:52Z multiSend 3/3 adding eid 33002 peer 0x21caef8a43163eea865baee23b9c2e327696a3bf"
+      }
+    },
+    {
+      "id": "source:f328ea17ff814734c0daa7d6",
+      "value": {
+        "label": "Sourcify verified BSC XAUt0 token implementation (TetherTokenOFTExtension)",
+        "url": "https://sourcify.dev/server/v2/contract/56/0x9151434b16b9763660705744891fa906f660ecc5?fields=compilation,abi,deployment",
+        "observedAt": "2026-12-06T21:34:00Z",
+        "location": "compilation.name and abi events/functions",
+        "excerpt": "TetherTokenOFTExtension solc 0.8.4; events BlockPlaced, BlockReleased, DestroyedBlockedFunds, LogSetOFTContract, OwnershipTransferred, Mint, CrosschainMint, CrosschainBurn; functions addToBlockedList, setOFTContract, mint, crosschainMint; no pause function"
+      }
+    },
+    {
+      "id": "source:6fbae129f53284eb58220308",
+      "value": {
+        "label": "Conflux eSpace pinned owner/OFT/Safe reads and roster-swap isolation",
+        "url": "https://evm.confluxrpc.com",
+        "observedAt": "2026-12-06T21:52:00Z",
+        "location": "blocks 144427875, 144428600, 144429000, 152600257, 158347678, 162001630, 162081541",
+        "excerpt": "token owner() deployer 0x1a6362ad... -> Safe 0x789498616f3bb9f8df52288a9311247028872105 by block 152600257; OFT endpoint()=0x1a44076050125825900e736c501f859c50fe728c; Safe nonce 95->109->110->117 threshold 3; execTransaction 0xf518f761540e13fb5663d14d243acf4460d1108d52972a463e761ed5c9fb4aa0 at block 162001630 swapped 0x1a6362ad... for 0x00f6d2b4..."
+      }
+    },
+    {
+      "id": "source:11f502cb93dc240232eba141",
+      "value": {
+        "label": "Solana finalized mint/multisig/OFT Store reads and OFT program data",
+        "url": "https://solana-rpc.publicnode.com",
+        "observedAt": "2026-12-06T21:42:55Z",
+        "location": "slots 478332725 and 478337481; signatures via api.mainnet-beta.solana.com",
+        "excerpt": "mintAuthority=freezeAuthority=9FJsE8HkoJgxbbydk2R1Gc3hUruNJWwXR6AKYZWWY7Sy (1-of-2: XWxJJE6Dq8EgdnhMWYU587f7St4HJuWbBHPstV2GtKR, 51XXg9grz3dofW32uGC67wTuFsvMYRg62A4SVthG7JjT); OFT program 9zWqf5jhauvxMc9RETXD9xbaMBrJpzPzGB6PR34Ksq6Z upgradeAuthority=51XXg9grz..., ProgramData 2p17acXAg6t6YTPiHiQf4Zg6umLgqUbDkLj5g4ZCpbGe last deploy slot 366086321; multisig created slot 366091907 (2025-09-11T10:23:21Z)"
+      }
+    },
+    {
+      "id": "source:4698b80ede0ba3624c36b7df",
+      "value": {
+        "label": "TON jetton master, OFT account and admin multisig reads (tonapi v2)",
+        "url": "https://tonapi.io/v2/jettons/EQA1R_LuQCLHlMgOo1S4G7Y7W1cd0FrAkbA10Zq7rddKxi9k",
+        "observedAt": "2026-12-06T21:27:00Z",
+        "location": "jetton master, account transactions, multisig",
+        "excerpt": "total_supply 4790657104, mintable true, admin 0:024e04d3582c1609a4d20c9498de29c92f448a27f97f9b88f618d50f5728c7bd, metadata uri https://metadata.layerzero-api.com/v1/metadata/ton/ofts/XAUt; 600 txs 2025-11-19..2026-12-06: 296 OFT-sourced jetton_mint, 0 change_admin/change_metadata, 0 from admin; multisig threshold 3, 44 orders 2025-05-14..2025-11-06"
+      }
+    },
+    {
+      "id": "source:b8b8fb61edae1afd4150d799",
+      "value": {
+        "label": "HyperEVM pinned owner/OFT/Safe/system-address reads and Hyperliquid tokenDetails",
+        "url": "https://api-hyperliquid-mainnet-evm.n.dwellir.com",
+        "observedAt": "2026-12-06T21:16:19Z",
+        "location": "blocks 3104098, 3104200, 41089320, 52072732, 53206900; POST tokenDetails",
+        "excerpt": "token owner 0x565786abe5ba0f9d307adfa681379f0788bedef7 -> 0xb64a89ad247a2d691a728bb6822a85eedd7fc541; token impl/admin 0x4bb13347.../0x6d205337... unchanged; OFT endpoint()=0x3a73033c0b1407574c76bdbac67f126f6b4a9aa9; Safe nonce 0->158->167->170 threshold 3; system address balance 0xd9af57fc; XAUT0 deployTime 2025-06-06T08:22:52Z"
+      }
+    },
+    {
+      "id": "source:6d367dc5f02b27f0353d90ae",
+      "value": {
+        "label": "DefiLlama hacks feed full-text search for cNGN / Compliant Naira / Bantu / Asset Chain (1,395 rows)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-12-06T22:22:45Z",
+        "location": "Full serialized JSON array (1,395 hack records)",
+        "excerpt": "Zero cNGN, WrappedCBDC, Bantu AMTP, or Asset Chain bridge incidents across all 1,395 records (Patricia 2023 is an unrelated third-party exchange)."
+      }
+    },
+    {
+      "id": "source:b1224a3994958fa26d7cc8aa",
+      "value": {
+        "label": "Rekt leaderboard incident screen for cNGN / Compliant Naira / Bantu / Asset Chain",
+        "url": "https://rekt.news/leaderboard/",
+        "observedAt": "2026-12-06T22:22:45Z",
+        "location": "Published leaderboard HTML (306,364 bytes)",
+        "excerpt": "Zero cNGN, WrappedCBDC, Bantu, or Asset Chain entries across the published rekt.news leaderboard."
+      }
+    },
+    {
+      "id": "source:64df7ee6ac6891538c7ad4fe",
+      "value": {
+        "label": "cNGN official documentation changelog",
+        "url": "https://docs.cngn.co/changelog.md",
+        "observedAt": "2026-12-06T22:22:45Z",
+        "location": "docs.cngn.co/changelog.md (5,938 bytes, entries through 2026-11-02)",
+        "excerpt": "Changelog entries through 2026-11-02 cover flat bridge fees, customer metadata webhooks, and bridge completion webhooks; zero exploit, unbacked mint, or active bridge pause disclosed."
+      }
+    },
+    {
+      "id": "source:9a893a594394cf47af201304",
+      "value": {
+        "label": "Pinned Asset Chain cNGN creation, pause state, ProxyAdmin/Safe state, and 50k-block log scan",
+        "url": "https://mainnet-rpc.assetchain.org",
+        "observedAt": "2026-12-06T22:22:45Z",
+        "location": "Asset Chain creation block 29826, pin block 2170469, and logs [2120470, 2170469]",
+        "excerpt": "cNGN 0x7923c0f6fa3d1ba6eafcaedaad93e737fd22fc4f created at block 29826 (2025-01-13T12:52:29Z, hash 0x000005820000009fb0ab76855d403805c49aa5b97f2cf4998a453c5e7a2c8ce0); at block 2170469 (2026-12-06T22:06:29Z, hash 0x000015a100000dcc5ea3d9891346eee68a5934687af18ed1facc0150e3ca5890) paused()=false, supply=99,834,217.03 cNGN, Safe v1.4.1 2-of-2 owner 0xe0c474bc..., ProxyAdmin 0xd461a6d3... owner EOA 0xdd3446ce..., and 50,000-block admin log scan returned 0 events."
+      }
+    },
+    {
+      "id": "source:9f6c3eeb0e1a97a11e4acf1e",
+      "value": {
+        "label": "DefiLlama hacks feed full-text search (1,395 rows through 2026-12-06)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-12-06T22:21:00Z",
+        "location": "Full serialized JSON array (1,395 hack records)",
+        "excerpt": "Zero frxUSD or FraxZero bridge incidents across all 1,395 records; KelpDAO (2026-04-18) excluded by 4-point 3-of-3 -> 5-of-5 required DVN reads on both Ethereum and Fraxtal lockboxes."
+      }
+    },
+    {
+      "id": "source:5dcc342122f4b80da6576ef8",
+      "value": {
+        "label": "Frax Governance Forum latest topics index",
+        "url": "https://gov.frax.finance/latest.json",
+        "observedAt": "2026-12-06T22:21:00Z",
+        "location": "topic_list.topics (30 recent topics)",
+        "excerpt": "Zero disclosed Ethereum/Fraxtal canonical lockbox or L2StandardBridge compromises or pauses; FIP-445 addresses discontinuing OFT support on deprecated/inactive peripheral chains only."
+      }
+    },
+    {
+      "id": "source:616b7d61305eed9bb3c9da3c",
+      "value": {
+        "label": "Rekt.news leaderboard search",
+        "url": "https://rekt.news/leaderboard/",
+        "observedAt": "2026-12-06T22:21:00Z",
+        "location": "Published leaderboard HTML",
+        "excerpt": "Zero Frax, frxUSD, or FraxZero entries; KelpDAO entry concerns rsETH single-DVN LayerZero Labs forgery, excluded by pinned 3-of-3 -> 5-of-5 DVN reads."
+      }
+    },
+    {
+      "id": "source:55ef8e458c38d8b39cb27815",
+      "value": {
+        "label": "LayerZero Labs primary KelpDAO incident report",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "observedAt": "2026-12-06T22:21:00Z",
+        "location": "May 20 2026 KelpDAO incident report blast-radius section",
+        "excerpt": "Disclosed rsETH compromise depended on a compromised-only LayerZero Labs DVN quorum; pinned 3-of-3 -> 5-of-5 required DVN stacks on Ethereum and Fraxtal frxUSD lockboxes exclude that blast radius."
+      }
+    },
+    {
+      "id": "source:b1328a9426202b10056a23f7",
+      "value": {
+        "label": "Pinned Ethereum frxUSD lockbox state, v1.2.0 upgrade receipt, and 4-point ULN DVN reads (Dwellir RPC)",
+        "url": "https://api-ethereum-mainnet.n.dwellir.com",
+        "observedAt": "2026-12-06T22:18:00Z",
+        "location": "Ethereum blocks 24601854, 24906616, 25129129, 26537404, and finalized 26574019 (hash 0xcb05459463ac519e19b4db5001d604d27012928296715b821df23e16ef101ec4, 2026-12-06T22:01:59Z)",
+        "excerpt": "ETH lockbox 0x566a6442... (created blk 21772623, 2025-02-04T10:45:23Z) upgraded to verified FraxOFTMintableAdapterUpgradeable v1.2.0 0x765d9cac... at blk 26537404 (2026-12-01T19:38:23Z, tx 0xf53cc706... via 4-of-7 Safe + 24h Timelock 0xb898ad29...). At blk 26574019: owner=0xffffff4f..., delegate=0xb1748c79..., peers(30255)=0x96a39405..., frxUSD.balanceOf=0, rateLimitGlobalConfig=0, rateLimitConfig(30255)=0; pause probes revert. EID 30255 receive ULN config: 3-of-3 required DVNs on Mar 6 & Apr 18, hardened to 5-of-5 by May 19 and still 5-of-5 on Dec 6."
+      }
+    },
+    {
+      "id": "source:37b2982fecffb6f4c55a1c87",
+      "value": {
+        "label": "Pinned Ethereum lockbox creation & 50,000-block log scans (Alchemy RPC)",
+        "url": "https://eth-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-12-06T22:20:49Z",
+        "location": "Ethereum block 21772623 creation and logs [26524020, 26574019] on lockbox 0x566a6442... and ProxyAdmin 0x223a681f...",
+        "excerpt": "Creation binary-searched to block 21772623 (2025-02-04T10:45:23Z, hash 0x82bf69aeb3addd0249b2cbfe782b8cf39231d32c6b4b1c0a09aa69ed626bc1fa). 50,000-block admin/upgrade/peer/pause log scan returned only scheduled v1.2.0 Upgraded at block 26537404 on lockbox and 0 logs on ProxyAdmin 0x223a681f...."
+      }
+    },
+    {
+      "id": "source:a793e111a243aab440617824",
+      "value": {
+        "label": "Pinned Fraxtal frxUSD lockbox, Safe, and L2StandardBridge state reads (rpc.frax.com)",
+        "url": "https://rpc.frax.com",
+        "observedAt": "2026-12-06T22:18:00Z",
+        "location": "Fraxtal finalized block 44891596 (hash 0x937a488a9a3d18864ad8a798e2860ef4da57f98f005527547cd02d3dc2942da1, 2026-12-06T21:51:43Z)",
+        "excerpt": "Fraxtal lockbox 0x96a39405... resolved impl 0xee5cad1f... (v1.2.0), owner=delegate=3-of-6 Safe v1.3.0 0x5f25218e... (0 modules, zero guard/moduleGuard/fallbackHandler), ProxyAdmin 0x223a681f... owner=3-of-5 Safe 0xc4eb45d8..., peers(30101)=0x566a6442..., rateLimitGlobalConfig=0, rateLimitConfig(30101)=0, pause probes revert. L2StandardBridge 0x4200...0010 resolved impl 0xf2c542d2... (v1.11.1-beta.3), ProxyAdmin 0x4200...0018 owner=0xc4eb45d8..., MESSENGER=0x4200...0007, OTHER_BRIDGE=0x34C0bD58...."
+      }
+    },
+    {
+      "id": "source:93fdde990064d1954e97e631",
+      "value": {
+        "label": "Pinned Fraxtal lockbox creation, 4-point ULN DVN reads, and 50,000-block log scans (Alchemy RPC)",
+        "url": "https://frax-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-12-06T22:20:49Z",
+        "location": "Fraxtal blocks 1, 14088904, 33015445, 34851445, 36190645, 44891596 and logs [44841597, 44891596]",
+        "excerpt": "Fraxtal lockbox created block 14088904 (2024-12-23T21:15:19Z, hash 0xbdc2c8c6...); L2StandardBridge active since block 1 (2024-02-01T18:05:13Z, hash 0xd80adebe...). EID 30101 receive ULN config: 3-of-3 required DVNs on Mar 7 & Apr 18, hardened to 5-of-5 by May 19 and still 5-of-5 on Dec 6. Bounded 50,000-block log scans returned 0 admin/upgrade/peer/pause events on both Fraxtal lockbox and L2StandardBridge."
+      }
+    },
+    {
+      "id": "source:cdb4aa3f056ebcddab6b10aa",
+      "value": {
+        "label": "Verified Ethereum FraxOFTMintableAdapterUpgradeable v1.2.0 implementation source/ABI (Blockscout)",
+        "url": "https://eth.blockscout.com/address/0x765d9cacf678e1a7c3530f84871cedd155608d75?tab=contract",
+        "observedAt": "2026-12-06T22:17:30Z",
+        "location": "Verified contract ABI (96 entries, v0.8.22)",
+        "excerpt": "Verified FraxOFTMintableAdapterUpgradeable v1.2.0 ABI exposes version, rateLimitGlobalConfig, rateLimitConfig, inboundRateLimitAvailable, outboundRateLimitAvailable, and peers; exposes no paused/isPaused/frozen getters."
+      }
+    },
+    {
+      "id": "source:0ffbcba6e085dd5db4d9a0b5",
+      "value": {
+        "label": "DefiLlama hacks API full 1,395-row query (2026-12-06)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-12-06T22:24:00Z",
+        "location": "Full 1,395-row search for Usual / bUSD0 / 0xd155d91009cbe9b0204b06ce1b62bf1d793d3111",
+        "excerpt": "Only Usual entry is 2025-05-27 USD0++ Investment vault $43K arbitrage (bridgeHack=false); 0 bUSD0 LayerZero bridge adapter hits."
+      }
+    },
+    {
+      "id": "source:d8bf372a9ffef4c3d11f91dd",
+      "value": {
+        "label": "Pinned Ethereum Dwellir RPC conservation & deployment check (blocks 20929821 and 26574050)",
+        "url": "https://api-ethereum-mainnet.n.dwellir.com",
+        "observedAt": "2026-12-06T22:20:48Z",
+        "location": "Ethereum block 26574050 (hash 0x8ceb13724421436158b629797fdb4fbf7d73fbe88952b2056100bfe94fc68363)",
+        "excerpt": "L1OFTAdapter balance = 2,839.122186 bUSD0, owner = 8-of-15 Safe 0x6e9d65ec... (zero modules, zero guard), 2-of-2 required DVNs."
+      }
+    },
+    {
+      "id": "source:70d25c7f2dfcdac2aea9f8ee",
+      "value": {
+        "label": "DefiLlama hacks API full 1,395-row query (2026-12-06)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-12-06T22:24:00Z",
+        "location": "Full 1,395-row search for Usual / bUSD0 / 0x2b65f9d2e4b84a2df6ff0525741b75d1276a9c2f",
+        "excerpt": "Zero Arbitrum bUSD0 bridge-route or ProxyAdmin incident hits."
+      }
+    },
+    {
+      "id": "source:d47c1375496ca4809b48f6b4",
+      "value": {
+        "label": "Pinned Arbitrum Dwellir Archive RPC conservation & Safe check (blocks 262091056 and 530910750)",
+        "url": "https://api-arbitrum-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-12-06T22:19:53Z",
+        "location": "Arbitrum block 530910750 (hash 0xb9aa14222cd259fc6d5e3ba2ce15f8963107bb87f28489c5183ee2ab3c5fb526)",
+        "excerpt": "Arbitrum bUSD0 totalSupply = 2,839.122186 bUSD0, 2-of-2 required DVNs, both 5-of-9 Safes have zero modules and zero guards."
+      }
+    },
+    {
+      "id": "source:a78779f7198fedde5b714f69",
+      "value": {
+        "label": "DefiLlama hacks API full 1,395-row query (cngn-compliant-naira, 2026-12-06)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-12-06T23:13:00Z",
+        "location": "Full 1,395-row search for cNGN / Bantu / 0x17cdb2a01e7a34cbb3dd4b83260b05d0274c8dab / 0xd39d3b09b279c5b402482ccbea1e06bebbc623d5",
+        "excerpt": "Zero matching bridge-control or upgrade compromise records in DefiLlama 1,395-row hacks registry as of 2026-12-06T23:13:00Z."
+      }
+    },
+    {
+      "id": "source:83b4d9abddb00fca78b6855b",
+      "value": {
+        "label": "Pinned Ethereum cNGN Safe & ProxyAdmin read (block 26573987, 2026-12-06T21:55:35Z)",
+        "url": "https://api-ethereum-mainnet.n.dwellir.com",
+        "observedAt": "2026-12-06T23:15:00Z",
+        "location": "Ethereum block 26573987 (hash 0x4f5ee8ad53f4c7a526df230bafbdd9d8d6690609c842f69c347e5826f52c9207)",
+        "excerpt": "cNGN proxy 0x17cdb2a0... impl=0x78c6853f..., ProxyAdmin 0xd39d3b09... owner=EOA 0xdd3446ce..., owner Safe 0x57da45ee... (2-of-2, zero modules, zero guard), live supply 23,540,244.33 cNGN."
+      }
+    },
+    {
+      "id": "source:bf5edc3e79d966262bf72e4e",
+      "value": {
+        "label": "DefiLlama hacks API full 1,395-row query (cngn-compliant-naira, 2026-12-06)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-12-06T23:13:00Z",
+        "location": "Full 1,395-row search for cNGN / Bantu / 0xa8aea66b361a8d53e8865c62d142167af28af058 / 0xd461a6d3cbca4372eb3f82e66a4587cfee700852",
+        "excerpt": "Zero matching bridge-control or upgrade compromise records in DefiLlama 1,395-row hacks registry as of 2026-12-06T23:13:00Z."
+      }
+    },
+    {
+      "id": "source:166afd79d0da05cb77571006",
+      "value": {
+        "label": "Pinned BSC cNGN Safe & ProxyAdmin read (block 137841038, 2026-12-06T22:14:30Z)",
+        "url": "https://api-bsc-mainnet.n.dwellir.com",
+        "observedAt": "2026-12-06T23:15:00Z",
+        "location": "BSC block 137841038 (hash 0x6e9879b5f244acdd15065a0cb640c15d0ae8edc82b4b90207e945589ce191754)",
+        "excerpt": "cNGN proxy 0xa8aea66b... impl=0x69f7d646..., ProxyAdmin 0xd461a6d3... owner=EOA 0xdd3446ce..., owner Safe 0x555ad4b8... (2-of-2, zero modules, zero guard), live supply 1,692,636,375.17 cNGN."
+      }
+    },
+    {
+      "id": "source:924fb2f76ec167d849337a7d",
+      "value": {
+        "label": "DefiLlama hacks API full 1,395-row query (cngn-compliant-naira, 2026-12-06)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-12-06T23:13:00Z",
+        "location": "Full 1,395-row search for cNGN / Bantu / 0x52828daa48c1a9a06f37500882b42daf0be04c3b / 0xd461a6d3cbca4372eb3f82e66a4587cfee700852",
+        "excerpt": "Zero matching bridge-control or upgrade compromise records in DefiLlama 1,395-row hacks registry as of 2026-12-06T23:13:00Z."
+      }
+    },
+    {
+      "id": "source:25d0792092b8dfd6945058d0",
+      "value": {
+        "label": "Pinned Polygon cNGN Safe & ProxyAdmin read (block 98593180, 2026-12-06T22:14:26Z)",
+        "url": "https://api-polygon-mainnet.n.dwellir.com",
+        "observedAt": "2026-12-06T23:15:00Z",
+        "location": "Polygon block 98593180 (hash 0x71c0887cdc88e8d6866981388e0a6dd43a7a9b4989aca06b01560723a9faefb8)",
+        "excerpt": "cNGN proxy 0x52828daa... impl=0x47189a32..., ProxyAdmin 0xd461a6d3... owner=EOA 0xdd3446ce..., owner Safe 0xce6720dd... (2-of-2, zero modules, zero guard), live supply 21,015.95 cNGN."
+      }
+    },
+    {
+      "id": "source:5e399f42d4621abd8f5face0",
+      "value": {
+        "label": "DefiLlama hacks API full 1,395-row query (cngn-compliant-naira, 2026-12-06)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-12-06T23:13:00Z",
+        "location": "Full 1,395-row search for cNGN / Bantu / 0xf6829d7393dae24509eb1e52ee8e572e2e271a4f / 0x0e1027c17a7256ac316515355c95b94d7a82e334",
+        "excerpt": "Zero matching bridge-control or upgrade compromise records in DefiLlama 1,395-row hacks registry as of 2026-12-06T23:13:00Z."
+      }
+    },
+    {
+      "id": "source:7583006149b9a5bd5c153bac",
+      "value": {
+        "label": "Pinned Celo cNGN Safe & ProxyAdmin read (block 84693351, 2026-12-06T21:55:09Z)",
+        "url": "https://forno.celo.org",
+        "observedAt": "2026-12-06T23:15:00Z",
+        "location": "Celo block 84693351 (hash 0x46d06060d5bf6e975aabd189ad7c6746aa47711ab898df70b6a574b7a8b94a3f)",
+        "excerpt": "cNGN proxy 0xf6829d73... impl=0xee2455e4..., ProxyAdmin 0x0e1027c1... owner=EOA 0xdd3446ce..., owner Safe 0xe8c11f61..., live supply 243,940,607.04 cNGN."
+      }
+    },
+    {
+      "id": "source:c5d6d2bfec1f52a0d4d4df64",
+      "value": {
+        "label": "DefiLlama hacks API full 1,395-row query (sfrax-frax, 2026-12-06)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-12-06T23:13:00Z",
+        "location": "Full 1,395-row search for sFRAX / Fraxferry / 0xe3b3fe7bca19ca77ad877a5bebab186becfad906",
+        "excerpt": "Zero matching bridge-control or upgrade compromise records in DefiLlama 1,395-row hacks registry as of 2026-12-06T23:13:00Z."
+      }
+    },
+    {
+      "id": "source:d8aa3ff389fcb8caf18eb294",
+      "value": {
+        "label": "Pinned Arbitrum sFRAX Fraxferry & governor read (2026-12-06)",
+        "url": "https://api-arbitrum-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-12-06T23:15:00Z",
+        "location": "Arbitrum sFRAX 0xe3b3fe7bca19ca77ad877a5bebab186becfad906 and Fraxferry operator",
+        "excerpt": "Arbitrum sFRAX totalSupply=30,000, Fraxferry balance=24,110.636, legacy governor and Fraxferry operator controls intact with no reported compromise."
+      }
+    },
+    {
+      "id": "source:aad3b3b714f5da9f972252e5",
+      "value": {
+        "label": "DefiLlama hacks API full 1,395-row query (sfrax-frax, 2026-12-06)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-12-06T23:13:00Z",
+        "location": "Full 1,395-row search for sFRAX / Fraxferry / 0x2dd1b4d4548accea497050619965f91f78b3b532",
+        "excerpt": "Zero matching bridge-control or upgrade compromise records in DefiLlama 1,395-row hacks registry as of 2026-12-06T23:13:00Z."
+      }
+    },
+    {
+      "id": "source:bf04814747a64f6b9aefd097",
+      "value": {
+        "label": "Pinned Optimism sFRAX Fraxferry & governor read (2026-12-06)",
+        "url": "https://api-optimism-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-12-06T23:15:00Z",
+        "location": "Optimism sFRAX 0x2dd1b4d4548accea497050619965f91f78b3b532 and Fraxferry operator",
+        "excerpt": "Optimism sFRAX legacy governor and Fraxferry operator controls verified on-chain on 2026-12-06 with no reported bridge exploit."
+      }
+    },
+    {
+      "id": "source:0e0105fdca0d8bbed3bd89ee",
+      "value": {
+        "label": "DefiLlama hacks API full 1,395-row query (sfrax-frax, 2026-12-06)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-12-06T23:13:00Z",
+        "location": "Full 1,395-row search for sFRAX / Fraxferry / 0xa63f56985f9c7f3bc9ffc5685535649e0c1a55f3",
+        "excerpt": "Zero matching bridge-control or upgrade compromise records in DefiLlama 1,395-row hacks registry as of 2026-12-06T23:13:00Z."
+      }
+    },
+    {
+      "id": "source:ba3f3c65aeb649745bae1423",
+      "value": {
+        "label": "Pinned BSC sFRAX Fraxferry & governor read (2026-12-06)",
+        "url": "https://api-bsc-mainnet.n.dwellir.com",
+        "observedAt": "2026-12-06T23:15:00Z",
+        "location": "BSC sFRAX 0xa63f56985f9c7f3bc9ffc5685535649e0c1a55f3 and Fraxferry operator",
+        "excerpt": "BSC sFRAX legacy governor and Fraxferry operator controls verified on-chain on 2026-12-06 with no reported bridge exploit."
+      }
+    },
+    {
+      "id": "source:bb06bf9f11f7b87f63a3bb5c",
+      "value": {
+        "label": "DefiLlama hacks API full 1,395-row query (sfrax-frax, 2026-12-06)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-12-06T23:13:00Z",
+        "location": "Full 1,395-row search for sFRAX / Fraxferry / 0x3405e88af759992937b84e58f2fe691ef0eea320",
+        "excerpt": "Zero matching bridge-control or upgrade compromise records in DefiLlama 1,395-row hacks registry as of 2026-12-06T23:13:00Z."
+      }
+    },
+    {
+      "id": "source:655fc2d01a6202ea94d9525b",
+      "value": {
+        "label": "Pinned Avalanche sFRAX Fraxferry & governor read (2026-12-06)",
+        "url": "https://api-avalanche-mainnet.n.dwellir.com",
+        "observedAt": "2026-12-06T23:15:00Z",
+        "location": "Avalanche sFRAX 0x3405e88af759992937b84e58f2fe691ef0eea320 and Fraxferry operator",
+        "excerpt": "Avalanche sFRAX legacy governor and Fraxferry operator controls verified on-chain on 2026-12-06 with no reported bridge exploit."
+      }
+    },
+    {
+      "id": "source:fa1f2d1fa3c66f1b066c6b9b",
+      "value": {
+        "label": "DefiLlama hacks API full 1,395-row query (idrx-idrx, 2026-12-06)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-12-06T23:13:00Z",
+        "location": "Full 1,395-row search for IDRX / 0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22 / burnBridge",
+        "excerpt": "Zero matching bridge-control or upgrade compromise records in DefiLlama 1,395-row hacks registry as of 2026-12-06T23:13:00Z."
+      }
+    },
+    {
+      "id": "source:b7f0e310d49254cfe66bde23",
+      "value": {
+        "label": "Pinned Celo IDRX role & Safe reads (block 84694343, 2026-12-06T22:11:41Z)",
+        "url": "https://forno.celo.org",
+        "observedAt": "2026-12-06T23:15:00Z",
+        "location": "Celo block 84694343 (hash 0xe3f627af5b1957efc482d69daa31a1d17bfcb739750a98cdb34822b52fe8ed38)",
+        "excerpt": "IDRX UUPS impl 0x36aa37a2..., paused()=false, totalSupply=1,698,542,276.77 IDRX; DEFAULT_ADMIN, 172800s UPGRADER Timelock, and all 4 MINTER Safes (A 2-of-7, B 2-of-5, C 2-of-6, D 2-of-7) verified live."
+      }
+    },
+    {
+      "id": "source:4e4fa573c729534da965455e",
+      "value": {
+        "label": "DefiLlama hacks API full 1,395-row query (stcusd-cap, 2026-12-06)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-12-06T23:13:00Z",
+        "location": "Full 1,395-row search for stcUSD / Cap / 0x88887be419578051ff9f4eb6c858a951921d8888 / 0x983aeaaa0d0426839158435c43725ea7f45d4137",
+        "excerpt": "Zero matching bridge-control or upgrade compromise records in DefiLlama 1,395-row hacks registry as of 2026-12-06T23:13:00Z."
+      }
+    },
+    {
+      "id": "source:08cd92bfaab438e26d1d78fd",
+      "value": {
+        "label": "Pinned MegaETH & Ethereum stcUSD OFT lockbox/delegate reads (2026-12-06)",
+        "url": "https://mainnet.megaeth.com/rpc",
+        "observedAt": "2026-12-06T23:15:00Z",
+        "location": "MegaETH block 33798200 & Ethereum block 26574050 (hash 0x8ceb13724421436158b629797fdb4fbf7d73fbe88952b2056100bfe94fc68363)",
+        "excerpt": "Ethereum OFTLockboxUpgradeable 0x983aeaaa... locks 1,280,829.27 stcUSD under 86,400s TimelockController (3-of-5 Cap Safe); MegaETH OFT enforces 3-of-3 DVNs with 3-of-5 delegate Safe and 86,400s owner Timelock."
+      }
+    },
+    {
+      "id": "source:9691b67fc91b14ac4400863a",
+      "value": {
+        "label": "DefiLlama hacks API full 1,395-row query (wars-argentine-peso, 2026-12-06)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-12-06T23:13:00Z",
+        "location": "Full 1,395-row search for wARS / Ripio / 0x20c0000000000000000000009ebea3d43a08bad1 / 0xba370290e94af389284fca4afc5dc6fcdbf3a2fc",
+        "excerpt": "Zero matching bridge-control or upgrade compromise records in DefiLlama 1,395-row hacks registry as of 2026-12-06T23:13:00Z."
+      }
+    },
+    {
+      "id": "source:c7655f0ea49e731626154f11",
+      "value": {
+        "label": "Pinned Tempo wARS Tip20BridgeDeposit & LimitedMinter reads (block 52582024, 2026-12-06)",
+        "url": "https://rpc.tempo.xyz",
+        "observedAt": "2026-12-06T23:15:00Z",
+        "location": "Tempo block 52582024",
+        "excerpt": "Tip20BridgeDeposit 0xba370290... paused()=false, DEFAULT_ADMIN_ROLE held solely by Ripio 4-of-7 Safe 0x2b839174...; Tip20LimitedMinterBridge roles verified live."
+      }
+    },
+    {
+      "id": "source:d94215dd64d4af61bd6878d2",
+      "value": {
+        "label": "DefiLlama hacks API full 1,395-row query (wclp-ripio, 2026-12-06)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-12-06T23:13:00Z",
+        "location": "Full 1,395-row search for wCLP / Ripio / 0x20c000000000000000000000f6af9c68e4c4b6e5 / 0xba370290e94af389284fca4afc5dc6fcdbf3a2fc",
+        "excerpt": "Zero matching bridge-control or upgrade compromise records in DefiLlama 1,395-row hacks registry as of 2026-12-06T23:13:00Z."
+      }
+    },
+    {
+      "id": "source:735550128e3847f1e0a08190",
+      "value": {
+        "label": "Pinned Tempo wCLP Tip20BridgeDeposit & LimitedMinter reads (block 52582024, 2026-12-06)",
+        "url": "https://rpc.tempo.xyz",
+        "observedAt": "2026-12-06T23:15:00Z",
+        "location": "Tempo block 52582024",
+        "excerpt": "Tip20BridgeDeposit 0xba370290... paused()=false, DEFAULT_ADMIN_ROLE held solely by Ripio 4-of-7 Safe 0x2b839174...; Tip20LimitedMinterBridge roles verified live."
+      }
     }
   ],
   "searchedSurfaceObservations": [
@@ -94535,6 +95852,542 @@
         "kind": "explorer-events",
         "url": "https://api.mainnet-beta.solana.com",
         "finding": "Finalized signature queries returned two successful ProgramData records (slots 371390344 and 425144655) and bounded pages of 100 records each for the mint, multisig and OFT Store. The ProgramData records are the program deployment and a signed authority change. The retained pins bind the tGBP 1-of-2 mint/freeze multisig and OFT Store bridge signer at slot 439747729, the Store at slot 439748066 and the OFT program with upgrade authority Chf6s8wPRzhXtjqcNNqye4e8JTFU8ntSQA6CScvSuajH at slot 439748101. This bounded screen disclosed no confirmed control incident."
+      }
+    },
+    {
+      "id": "surface:75cdaf8956c57db735327f81",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://app.tether.to/transparency.json",
+        "finding": "XAUt transparency row read 2026-12-06T21:20:41Z: id 1796346001 (2026-12-04T01:00:01Z), Ethereum totalAuthorized 827,417.63, notIssued 77,994.065468, quarantined 0; total_assets equal total_liabilities. notIssued equals the pinned treasury balance 0x1228cefe3c raw (77,994.065468 XAUt) read at Ethereum block 26573700, so the issuer disclosure reconciles with the canonical token; the row is about 2.8 days old at review, beyond the 48h V9 disclosure budget, a freshness condition recorded for the supply lane and not a control-domain incident."
+      }
+    },
+    {
+      "id": "surface:c9909d3033e5194d24dc5e69",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://tether.io/news/tether-gold-reserves-grow-59-since-year-end-as-xaut-backing-reaches-record-us-3-44-billion",
+        "finding": "Tether's 2026-11-04 XAUt attestation release states 827,417.630000 XAUt in circulation, equal to the pinned canonical totalSupply (827,417.63 at Ethereum block 26573700). No XAUt0 incident, pause, upgrade, unbacked mint or freeze announcement appears on the issuer news surface; the release concerns reserve backing only."
+      }
+    },
+    {
+      "id": "surface:14653113407874b870e3d971",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://docs.usdt0.to/technical-documentation/security",
+        "finding": "USDT0/XAUT0 issuer documentation describes a 3/3 DVN design (LayerZero DVN, USDT0 DVN, Canary DVN) so that no single DVN compromise can affect message validity, lists Guardian, ChainSecurity and Paladin audits and a $6M Immunefi bounty. No incident advisory, pause or emergency notice for XAUt0 is published there; the per-pathway DVN configuration itself is a provider-screening fact outside this control review."
+      }
+    },
+    {
+      "id": "surface:c3687834cb148e25c778cbc5",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "finding": "Primary provider disclosure (2026-05-20): the LayerZero Labs DVN was compromised from 2026-03-06 and produced one forged attestation for KelpDAO rsETH on 2026-04-18 because that OApp ran a single-verifier configuration; the report states no other OApps, channels or transactions were compromised and that the LayerZero Labs DVN now refuses to sign as the sole required attestor. The XAUt0 owner Safes executed LayerZero setConfig updates on BSC on 2026-04-09, 2026-04-24 and 2026-05-13 (3/3 confirmations each) inside and after that exposure window; XAUt0 is not named in the disclosure, and no unbacked XAUt0 representation is evidenced by the pinned lock-mint reconciliation (31,187.040536 XAUt locked in the Ethereum adapter at block 26573700 versus 31,178.272701 XAUt0 summed across the 14 reviewed representations pinned 2026-12-06T20:56Z-21:26Z, a residual of 8.767835 XAUt or 0.00106% of canonical supply, locked exceeding minted as on 2026-07-21)."
+      }
+    },
+    {
+      "id": "surface:7264f0b1e2919cb05cf55207",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "All 1,395 DeFiLlama records searched for XAUt0, XAUt, USDT0, Tether Gold, Everdawn and the exact XAUt0 contract addresses: zero matches. Nearest records are the exchange hot-wallet incidents Binance CEX 2026-10-29 and Bitget 2026-09-24 (issuer freeze responses concerned canonical XAUt and USDT0 per secondary coverage; no XAUt0 freeze or control event is disclosed) and the provider/third-party events Kelp 2026-04-18 and Aethir 2026-04-09."
+      }
+    },
+    {
+      "id": "surface:b44e2eadd7c5e5fe4e3c7f65",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/leaderboard/",
+        "finding": "Leaderboard and targeted searches returned no XAUt0, USDT0, Tether Gold or Everdawn incident."
+      }
+    },
+    {
+      "id": "surface:9c6748e826ad7f4feff99f4b",
+      "value": {
+        "kind": "social",
+        "url": "https://x.com/Tether",
+        "finding": "No authenticated X archive was accessed. Index-limited web queries for XAUt0, USDT0 and Tether Gold with exploit, hack, incident, freeze, unbacked and pause returned exchange-hack coverage (Binance 2026-10-29, Bitget 2026-09-24) and the aUSDT wind-down, not an XAUt0 control incident. Binance's initial-findings post (HTTP 202 challenge) and The Defiant's USDT0-freeze article (HTTP 403) could not be read and are recorded as unreadable surfaces, not clean searches."
+      }
+    },
+    {
+      "id": "surface:8e5a9038d85a6f80c37d74cb",
+      "value": {
+        "kind": "governance",
+        "url": "https://docs.usdt0.to/technical-documentation/security",
+        "finding": "USDT0/XAUT0 runs no DAO, forum or on-chain governance; authority is the issuer-administered owner Safes and the LayerZero delegate configuration. The audit-report repository publishes no advisory. Governance-channel incident disclosure for this asset is an absent surface; the owner-Safe execution record is read under explorer events."
+      }
+    },
+    {
+      "id": "surface:58bf3800cae15d92855e5247",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-bsc-mainnet-full.n.dwellir.com",
+        "finding": "BSC pins 87140000 (0x53f161d0d037003b9370a0f5b600ec1b1f13376695cb8842e0061dbbf956cacc, 2026-03-17T15:17:16Z), 111359969 (0x184712b76255685f3e20c208f59a44d956c092e27855f896343ec1997e620761, 2026-07-21T22:06:11Z), 125838000 (0x871af39caa570f30debb6141cc6fac90ed386db5c33b73641c18c8eb90955a9c, 2026-10-05T08:42:20Z) and 137836011 (0x441b27c1581d0e5c777fc59b52e0e66880ba1dc82315405ef84ad3306a375eee, 2026-12-06T21:36:47Z): token 0x21caef8a43163eea865baee23b9c2e327696a3bf owner() and OFT 0x53c3a64c8942288e12813c1f8457db45980bcfc2 owner() returned the owner Safe 0x4dff9b5b0143e642a3f63a5bcf2d1c328e600bf8 at every pin, token oftContract() = the OFT, OFT endpoint() = 0x1a44076050125825900e736c501f859c50fe728c, OFT token() = the token; at block 137835374 (0x77f4c4f11d01f2a9adb20f4ff3d0c9efeb0e4071f18c0024b58b647ec250b501) the token EIP-1967 slots read implementation 0x9151434b16b9763660705744891fa906f660ecc5 / admin 0xedaba024be4d87974d5ab11c6dd586963cccb027 and the OFT slots 0xded1660192d4d82e7c0b628ba556861edbb5cada / 0x01bff41798a0bcf287b996046ca68b395dbc1071, whose owner() is the Safe. Safe nonce advanced 1 to 11 to 11 to 12 with threshold 3 and the same five owners at every pin. The Sourcify-verified TetherTokenOFTExtension implementation exposes no pause function; blacklist events are holder-level (BlockPlaced/BlockReleased) and were not enumerated."
+      }
+    },
+    {
+      "id": "surface:242abb09da194a191468366e",
+      "value": {
+        "kind": "governance",
+        "url": "https://safe-transaction-bsc.safe.global/api/v1/safes/0x4DFF9b5b0143E642a3F63a5bcf2d1C328e600bf8/multisig-transactions/?executed=true&limit=100",
+        "finding": "Safe transaction service lists all 12 executed transactions (nonce 0-11): nonce 0 on 2026-03-17T11:12:43Z (1/1 setup: swapOwner from deployer 0x1a6362ad64ccff5902d46d875b36e8798267d154 and three addOwnerWithThreshold calls, threshold 3); nonces 1-6 on 2026-04-09 (setPeer 30212, setSendLibrary, setReceiveLibrary, setConfig x2 on Endpoint 0x1a44076050125825900e736c501f859c50fe728c, setEnforcedOptions); nonces 7-8 on 2026-04-24 and 9-10 on 2026-05-13 (Endpoint setConfig); nonce 11 on 2026-11-30T12:34:52Z (multiSend adding the Zero [EVM Zone] eid 33002 send/receive libraries, config, enforced options and peer 0x21caef8a43163eea865baee23b9c2e327696a3bf). Every transaction after setup carries 3/3 confirmations; none changes Safe owners or threshold, token ownership, the ProxyAdmin or implementations after setup. The new Zero peer is an unreviewed XAUt0 deployment outside the current route inventory."
+      }
+    },
+    {
+      "id": "surface:6f37154052f54887818fb3eb",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://evm.confluxrpc.com",
+        "finding": "Conflux eSpace archive pins 144429000 (0x8702b5189074357bab2fbb8a35b32674109df282e7e7bafa99177e683c6e355e, 2026-04-01T16:30:48Z), 152600257 (0xd1db5da36eef84cbbd5da869936f7b6025916d5764b103eaf0fb21b21a23ed8f, 2026-07-21T22:08:57Z), 158347678 (0x661951e6bfef7481386ab2c80a82975e71f767998857e31e7468b57a76e361d1, 2026-10-05T08:43:51Z) and 162081541 (0x59a96e60fc8051f7c5f3811b8b19d694d66599c201239f4f75925509910e1ff4, 2026-12-06T21:07:44Z): at the creation-era pin the token 0xacc6efbe554397b741baadecf0120780b858f5f4 and OFT 0x06d886ff518b5e642e7e6aad3ce797b7dabd8e9a were owned by deployer 0x1a6362ad64ccff5902d46d875b36e8798267d154 with oftContract() unset; from 2026-07-21 both owner() reads return Safe 0x789498616f3bb9f8df52288a9311247028872105, oftContract() = the OFT and OFT endpoint() = 0x1a44076050125825900e736c501f859c50fe728c; token implementation/admin slots stayed 0x407cea8bc0b1c42a72a1f38e3c8e60a3929f7422 / 0xd2ab3c9a02dbbab236bfec45d1d755df4267f771 and OFT slots 0x207059273474e6226a2e68085439015ad5fd7e4c / 0x357ee22278c922e1d36cfe6b899269b161880c4 at every pin; Safe nonce 95 -> 109 -> 110 -> 117 at threshold 3. The token proxy first appeared at block 144427875 (2026-04-01T16:08:31Z) and the OFT at 144428600 (2026-04-01T16:23:00Z)."
+      }
+    },
+    {
+      "id": "surface:9264f4c02839d810d58670d9",
+      "value": {
+        "kind": "governance",
+        "url": "https://evm.confluxrpc.com",
+        "finding": "Owner Safe 0x789498616f3bb9f8df52288a9311247028872105 roster change isolated by binary search: at block 162001630 (0xdcdd270d3d6aab767563074c8e5a9f705a3cab3689a00abc1b26b5a9e3b391b3, 2026-12-03T20:37:10Z) execTransaction 0xf518f761540e13fb5663d14d243acf4460d1108d52972a463e761ed5c9fb4aa0 from owner 0x7d8e979dcc6ec933c70fbe28b2b7700907d2afea replaced former deployer 0x1a6362ad64ccff5902d46d875b36e8798267d154 with 0x00f6d2b4b69ce697f913da16a9d73283dc4c78f2 (Safe nonce 116 to 117), a threshold-approved rotation that makes the Conflux roster identical to the shared Tether/Everdawn five-owner set; threshold stayed 3. Between 2026-10-05 and 2026-12-06 the nonce advanced 110 to 117 (seven executions); the roster swap is the only owner-set change."
+      }
+    },
+    {
+      "id": "surface:1c0a7271a22126f798a79be8",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://solana-rpc.publicnode.com",
+        "finding": "Finalized getMultipleAccounts at slot 478332725 (blockhash 7s7kKR9c4EiFdtNiEZacpRfGD7DB3QGST1NxwQo41Jj4, 2026-12-06T21:26:01Z): XAUt0 mint AymATz4TCL9sWNEEV9Kvyz45CHVhDZ6kUgjTJPzLpU9P (supply 2,323.706619, 6 decimals, initialized) carries mintAuthority and freezeAuthority = Tokenkeg multisig 9FJsE8HkoJgxbbydk2R1Gc3hUruNJWwXR6AKYZWWY7Sy (numRequiredSigners 1, numValidSigners 2, signers XWxJJE6Dq8EgdnhMWYU587f7St4HJuWbBHPstV2GtKR and 51XXg9grz3dofW32uGC67wTuFsvMYRg62A4SVthG7JjT), unchanged from the 2026-10-05 slot 453528868 observation; the OFT Store XWxJJE6... stores the LayerZero Endpoint V2 program 76y77prsiCMvXMjuoZ5VRrhG5qYBrUMYTE5WgHqgjEn6 as its endpoint and the mint as its token, and at slot 478337481 its program 9zWqf5jhauvxMc9RETXD9xbaMBrJpzPzGB6PR34Ksq6Z carried upgrade authority 51XXg9grz... (ProgramData 2p17acXAg6t6YTPiHiQf4Zg6umLgqUbDkLj5g4ZCpbGe, last deploy slot 366086321 = 2025-09-11T09:46:04Z), so one external key is both a 1-of-2 mint/freeze signer and the OFT program's upgrade authority. Bounded history: the multisig's three most recent signatures (2026-12-05T13:22:34Z to 2026-12-06T11:13:43Z) and the OFT Store's seven were parsed; every mintTo was signed by the multisig through LayerZero Executor/OFT/Endpoint flows and every burn was an OFT outbound send; no setAuthority or non-OFT mint appeared. A full-history sweep of the 1,623 multisig signatures was rate-limited (api.mainnet-beta.solana.com HTTP 429; 30 of 1,623 parsed) and is not claimed."
+      }
+    },
+    {
+      "id": "surface:6efb2a3884981e141ca9eaa3",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://tonapi.io/v2",
+        "finding": "Jetton master EQA1R_LuQCLHlMgOo1S4G7Y7W1cd0FrAkbA10Zq7rddKxi9k read between masterchain seqno 110141899 (gen_utime 1796592372, 2026-12-06T21:26:12Z) and 110142056: total_supply 4,790.657104 XAUt0 (6 decimals), mintable true, admin_address 0:024e04d3582c1609a4d20c9498de29c92f448a27f97f9b88f618d50f5728c7bd (multisig, threshold 3 of 5 signers, proposers none), metadata URI https://metadata.layerzero-api.com/v1/metadata/ton/ofts/XAUt, verification whitelist, 17,267 holders. OFT EQCQ2f8ceBRwX8x0-LdZhHbWXzuVNvwTJymwYG8L6C5hf_5V active. The 600 most recent jetton-master transactions (2025-11-19T09:53:45Z to 2026-12-06T08:35:44Z) contain 296 jetton_mint (0x642b7d07) internal messages sourced only from the OFT, 228 internal transfers, 58 burn notifications, 11 transfer notifications and 7 non-standard third-party operations (0x00000000, 0xa1b21e8b, 0x05138d91), none from the admin and none a change_admin (0x6501f354) or change_metadata (0xcb86a904) opcode. Admin-multisig account history (40 most recent): OFT-directed execute calls (0x75097f5d) on 2025-12-01 (lt 64189846000006 to 64190024000006) and no successful transaction after 2026-08-26."
+      }
+    },
+    {
+      "id": "surface:284f7ef741c4489acdfbb59b",
+      "value": {
+        "kind": "governance",
+        "url": "https://tonapi.io/v2/multisig/0:024e04d3582c1609a4d20c9498de29c92f448a27f97f9b88f618d50f5728c7bd",
+        "finding": "Multisig 0:024e04d3... lists threshold 3, five signers, no proposers and 44 orders dated 2025-05-14T19:37:59Z to 2025-11-06T00:00:00Z (39 executed with 3 approvals, 5 left unexecuted with 2 approvals; each carried a 3 TON transfer risk with no jetton or NFT movement). The jetton admin_address still resolves to this multisig at seqno 110141899, so no admin transfer occurred; mint authority is exercised only by the OFT in the 600-transaction window."
+      }
+    },
+    {
+      "id": "surface:9981c9617a9c48c5c6c3256e",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-hyperliquid-mainnet-evm.n.dwellir.com",
+        "finding": "HyperEVM archive pins 3104200 (0x2308810199edaecef3342c7308027470bd34d0766987c0eb930189185d7fa4d1, 2025-04-28T16:52:18Z), 41089320 (0xbb90adffc8f3a70721618bae5f3da68c797dd59103ca60f1d6590a9cef09670e, 2026-07-21T22:06:00Z), 52072732 (0xa4343e37a57345d8a182dcfb7c31ec43c20e3c00043ebc25a21733b36eb2bf02, 2026-11-23T23:21:36Z) and 53206900 (0xe28d7114f87ac2c27165767c07b4c8b9e6569f72b6955f315b1da6cfe07f1c92, 2026-12-06T21:16:19Z): token 0xf4d9235269a96aadafc9adae454a0618ebe37949 owner() moved from deployer 0x565786abe5ba0f9d307adfa681379f0788bedef7 to Safe 0xb64a89ad247a2d691a728bb6822a85eedd7fc541 before 2026-07-21 and stayed there; token implementation/admin slots stayed 0x4bb13347ce7cbf8884adb137aeda0355ef61b259 / 0x6d205337f45d6850c3c3006e28d5b52c8a432c35 since creation; OFT 0x4e41cfc3f3b19e29e323d2c36f8f202a1e151daf owner() = the Safe, endpoint() = 0x3a73033c0b1407574c76bdbac67f126f6b4a9aa9, token() = the token, implementation/admin 0x8edcd01b9a196668e1d2692cb7d751cb0d2ff9c6 / 0xfc061c6b31a03e84c741e6a41ba07fd7094519ad unchanged at the three pins where it exists; Safe nonce 0 -> 158 -> 167 -> 170 with threshold 3 and a stable five-owner roster (deployer removed by 2026-07-21); system address 0x2000000000000000000000000000000000000129 balance 3,341.461557 -> 3,810.411118 -> 3,652.147196 XAUt0. Hyperliquid info API tokenDetails for 0xfd61ec89811ba3cf2ae12d0ed8ef1afd: XAUT0 deployed 2025-06-06T08:22:52Z by 0xbb3791c5ede3eb0cfd3caa7b39de98d754cc14ca, genesis 100% to the system address, blacklistUsers empty, futureEmissions 0. The public rpc.hyperliquid.xyz/evm endpoint returned current state for historical block tags and was not used as evidence."
+      }
+    },
+    {
+      "id": "surface:eeda79cbb7ae109a0fff58bd",
+      "value": {
+        "kind": "governance",
+        "url": "https://api.hyperliquid.xyz/info",
+        "finding": "No Safe transaction service exists for HyperEVM and Hyperliquid publishes no token governance forum; authority is the owner Safe and the HyperCore spot deployment. The Safe nonce advanced 0 to 170 over the window at an unchanged threshold of 3 and owner count of 5 (158 at 2026-07-21, 167 at 2026-11-23, 170 at 2026-12-06), so 12 threshold-approved executions occurred in the last 4.5 months; none changed the roster, the token implementation or the OFT implementation."
+      }
+    },
+    {
+      "id": "surface:7b8ee17e9d48bf2e58c80388",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://docs.cngn.co/changelog.md",
+        "finding": "cNGN official documentation changelog (5,938 bytes, entries through 2026-11-02) fetched on 2026-12-06T22:22:45Z. Zero Bantu AMTP or Asset Chain bridge compromises, unbacked mints, or active pauses disclosed; public docs are not a complete private incident archive."
+      }
+    },
+    {
+      "id": "surface:29868d635683c22594346ff9",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full 1,395-row DefiLlama hacks feed searched on 2026-12-06T22:22:45Z for cNGN, WrappedCBDC, Naira, Bantu, and Asset Chain. Zero cNGN, Bantu, or Asset Chain bridge incidents (Patricia 2023 is an unrelated third-party exchange)."
+      }
+    },
+    {
+      "id": "surface:cbb1525b9ad2e281d7bff903",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/leaderboard/",
+        "finding": "Published rekt.news leaderboard (306,364 bytes) searched on 2026-12-06T22:22:45Z for cNGN, WrappedCBDC, Bantu, Asset Chain, and Compliant Naira. Zero matching entries."
+      }
+    },
+    {
+      "id": "surface:55c3fffc744168e8a6c8f3d4",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://scan.assetchain.org/token/0x7923C0f6FA3d1BA6EAFCAedAaD93e737Fd22FC4F",
+        "finding": "Asset Chain cNGN 0x7923c0f6fa3d1ba6eafcaedaad93e737fd22fc4f creation pinned at block 29826 (2025-01-13T12:52:29.000Z, hash 0x000005820000009fb0ab76855d403805c49aa5b97f2cf4998a453c5e7a2c8ce0, tx 0x78abf4969c1da1e85119c41881b06bdaa1e60c0050f7e72dfb50356f7d1806f1). At pinned block 2170469 (2026-12-06T22:06:29.000Z, hash 0x000015a100000dcc5ea3d9891346eee68a5934687af18ed1facc0150e3ca5890): paused()=false, totalSupply=99,834,217.03 cNGN, owner()=Safe v1.4.1 0xe0c474bc3442024bb161ce819d19f2254a14661d (2-of-2, enabledModules=[], guard=0x0), ProxyAdmin 0xd461a6d3cbca4372eb3f82e66a4587cfee700852 owned by EOA 0xdd3446ce5aa397fd957460ba03e4538caeeff22e (last ProxyAdmin upgrade 2026-03-09 at block 1144955). Bounded 50,000-block eth_getLogs over [2120470, 2170469] across token, AdminOperations 0xc930784d..., and ProxyAdmin returned 0 Paused/Unpaused/Upgraded/AdminChanged/OwnershipTransferred/RoleGranted/RoleRevoked logs (bounded recent scan, not lifetime proof)."
+      }
+    },
+    {
+      "id": "surface:928992ecbbb7cadd5d6f24d0",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://gov.frax.finance/latest.json",
+        "finding": "Frax Governance Forum (gov.frax.finance/latest.json, 30 recent topics) fetched on 2026-12-06 and searched for frxUSD, FraxZero, LayerZero, Ethereum lockbox, Fraxtal lockbox, L2StandardBridge, pause, exploit, or bridge incidents. Zero active bridge compromises or pauses disclosed on Ethereum/Fraxtal canonical lanes (FIP-445 covers discontinuing OFT support on deprecated/inactive peripheral chains only); public forum index is not represented as a complete private incident archive."
+      }
+    },
+    {
+      "id": "surface:3ba61b5a0cef83b88640f311",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "All 1,395 serialized DefiLlama hacks records through 2026-12-06 searched for Frax, frxUSD, FraxZero, LayerZero, and exact contract addresses. Zero frxUSD/FraxZero bridge incidents (TempleDAO/Convergence/UwU Lend are unrelated historical third-party DeFi protocol exploits); KelpDAO (2026-04-18) excluded by pinned 3-bracket 3-of-3 -> 5-of-5 DVN reads on both Ethereum and Fraxtal frxUSD lockboxes."
+      }
+    },
+    {
+      "id": "surface:3df0bfc2a9c99c7acd067822",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/leaderboard/",
+        "finding": "Published rekt.news leaderboard searched on 2026-12-06 for Frax, frxUSD, FraxZero, and LayerZero. Zero Frax/frxUSD matches; KelpDAO excluded by pinned 3-bracket 3-of-3 -> 5-of-5 required DVN reads."
+      }
+    },
+    {
+      "id": "surface:8e23e999f1a6015b692f281c",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "finding": "LayerZero Labs primary KelpDAO incident report reviewed alongside pinned historical ULN receive-config reads on 2026-03-06/07, 2026-04-18, 2026-05-19, and 2026-12-06 confirming neither Ethereum nor Fraxtal frxUSD lockbox ever relied on a LayerZero-Labs-only DVN quorum."
+      }
+    },
+    {
+      "id": "surface:db873a113428f3b4169c2394",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://etherscan.io/address/0x566a6442a5a6e9895b9dca97cc7879d632c6e4b0#events",
+        "finding": "Ethereum frxUSD lockbox 0x566a6442a5a6e9895b9dca97cc7879d632c6e4b0 created ETH block 21772623 (2025-02-04T10:45:23Z, hash 0x82bf69ae...); Fraxtal frxUSD lockbox 0x96a394058e2b84a89bac9667b19661ed003cf5d4 created Fraxtal block 14088904 (2024-12-23T21:15:19Z, hash 0xbdc2c8c6...); Fraxtal L2StandardBridge predeploy 0x4200000000000000000000000000000000000010 active since Fraxtal block 1 (2024-02-01T18:05:13Z, hash 0xd80adebe...). Bounded 50,000-block eth_getLogs scans returned: 1 scheduled upgrade event on ETH lockbox [26524020, 26574019] (block 26537404, 2026-12-01T19:38:23Z, tx 0xf53cc706... executed by 4-of-7 Safe via 24h Timelock 0xb898ad29... upgrading to verified FraxOFTMintableAdapterUpgradeable v1.2.0 0x765d9cac...), and 0 admin/upgrade/peer/pause logs on ETH ProxyAdmin 0x223a681f... [26524020, 26574019], Fraxtal frxUSD lockbox [44841597, 44891596], and Fraxtal L2StandardBridge [44841597, 44891596] (bounded results, not lifetime proof). Four-point ULN receive-config reads on ETH (24601854, 24906616, 25129129, 26574019; EID 30255) and Fraxtal (33015445, 34851445, 36190645, 44891596; EID 30101) confirm 3-of-3 required DVNs hardened to 5-of-5 required DVNs by May 19, 2026 and still 5-of-5 on Dec 6, 2026."
+      }
+    },
+    {
+      "id": "surface:1830cefb80ace8e12689b0dd",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Queried full 1,395-row DefiLlama hacks registry on 2026-12-06 for Usual, bUSD0, USD0, and exact contract addresses (0xd155d91009cbe9b0204b06ce1b62bf1d793d3111, 0x35d8949372d46b7a3d5a56006ae77b215fc69bc0). The single Usual entry (2025-05-27, $43K USD0++ Investment vault unwrapping input-validation arbitrage, bridgeHack=false) did not involve the LayerZero L1OFTAdapter or bridge escrow; zero bridge-control compromise records matched from deployment (Ethereum block 20929821, 2024-10-09T18:26:35Z) through pin block 26574050 (2026-12-06T22:08:11Z)."
+      }
+    },
+    {
+      "id": "surface:25a86f409059cb765156a330",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-ethereum-mainnet.n.dwellir.com",
+        "finding": "Pinned Ethereum block 26574050 (2026-12-06T22:08:11Z, hash 0x8ceb13724421436158b629797fdb4fbf7d73fbe88952b2056100bfe94fc68363) confirms immutable L1OFTAdapter 0xd155d91009cbe9b0204b06ce1b62bf1d793d3111 holds 2,839.122186 bUSD0 matching Arbitrum supply to the wei, under 8-of-15 Safe 0x6e9d65ec80d69b1f508560bc7aea5003db1f7fb7 (zero modules, zero guard) with 2-of-2 required DVNs."
+      }
+    },
+    {
+      "id": "surface:e80b74cdede16a7386ec048b",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://tech.usual.money/smart-contracts/contract-deployments",
+        "finding": "Usual official deployment docs and public security search (2026-12-06) report no compromise, unauthorized unlock, or governance hijack of the bUSD0 Ethereum LayerZero L1OFTAdapter or owner Safe."
+      }
+    },
+    {
+      "id": "surface:9ccdac874aa47a220a14d302",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Queried full 1,395-row DefiLlama hacks registry on 2026-12-06 for Usual, bUSD0, Arbitrum adapter 0xd155d91009cbe9b0204b06ce1b62bf1d793d3111, and representation token 0x2b65f9d2e4b84a2df6ff0525741b75d1276a9c2f; zero Arbitrum bUSD0 bridge or ProxyAdmin compromise records matched from adapter deployment (Arbitrum block 262091056, 2024-10-09T18:27:56Z) through pin block 530910750 (2026-12-06T22:13:53Z)."
+      }
+    },
+    {
+      "id": "surface:894f9b8f80fc24054e7f5556",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-arbitrum-mainnet-archive.n.dwellir.com",
+        "finding": "Pinned Arbitrum block 530910750 (2026-12-06T22:13:53Z, hash 0xb9aa14222cd259fc6d5e3ba2ce15f8963107bb87f28489c5183ee2ab3c5fb526) confirms totalSupply=2,839.122186 bUSD0 matching Ethereum lockbox balance, 2-of-2 required DVNs, 5M/24h outbound rate limit, and both adapter-owner Safe (0x192482...) and ProxyAdmin owner Safe (0xab81df...) remain 5-of-9 SafeL2 1.4.1 with zero enabled modules and zero guards."
+      }
+    },
+    {
+      "id": "surface:3f4bab7eb3b9bfddcaa51803",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://tech.usual.money/smart-contracts/contract-deployments",
+        "finding": "Usual official deployment docs and public security search (2026-12-06) report no compromise, unbacked mint, or unauthorized upgrade of the Arbitrum bUSD0 OFTMintAndBurnAdapter or representation token."
+      }
+    },
+    {
+      "id": "surface:18299134491bbde6a26e87ab",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Queried full 1,395-row DefiLlama hacks registry at 2026-12-06T23:13:00Z for cNGN / Bantu / 0x17cdb2a01e7a34cbb3dd4b83260b05d0274c8dab / 0xd39d3b09b279c5b402482ccbea1e06bebbc623d5; zero bridge-control, minter, or upgrade compromise records matched across [cngn-amtp-validation-domain, cngn-ethereum-owner-safe, cngn-ethereum-proxy-admin]."
+      }
+    },
+    {
+      "id": "surface:1d54be7afddba9537cd16050",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-ethereum-mainnet.n.dwellir.com",
+        "finding": "cNGN proxy 0x17cdb2a0... impl=0x78c6853f..., ProxyAdmin 0xd39d3b09... owner=EOA 0xdd3446ce..., owner Safe 0x57da45ee... (2-of-2, zero modules, zero guard), live supply 23,540,244.33 cNGN."
+      }
+    },
+    {
+      "id": "surface:eced96168e5513cc3a6d90ca",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://docs.cngn.co/guides/contract-addresses",
+        "finding": "Official cNGN contract registry continues to publish the Ethereum token and governance architecture with no disclosed bridge or ProxyAdmin upgrade compromise."
+      }
+    },
+    {
+      "id": "surface:fa0a7baf038e00d89e608aae",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Queried full 1,395-row DefiLlama hacks registry at 2026-12-06T23:13:00Z for cNGN / Bantu / 0xa8aea66b361a8d53e8865c62d142167af28af058 / 0xd461a6d3cbca4372eb3f82e66a4587cfee700852; zero bridge-control, minter, or upgrade compromise records matched across [cngn-amtp-validation-domain, cngn-bsc-owner-safe, cngn-bsc-proxy-admin]."
+      }
+    },
+    {
+      "id": "surface:d207a52893efcb380a9a9ffd",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-bsc-mainnet.n.dwellir.com",
+        "finding": "cNGN proxy 0xa8aea66b... impl=0x69f7d646..., ProxyAdmin 0xd461a6d3... owner=EOA 0xdd3446ce..., owner Safe 0x555ad4b8... (2-of-2, zero modules, zero guard), live supply 1,692,636,375.17 cNGN."
+      }
+    },
+    {
+      "id": "surface:02134c1fc47b7c7f2fa8e64d",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://docs.cngn.co/guides/contract-addresses",
+        "finding": "Official cNGN contract registry continues to publish the BSC token and governance architecture with no disclosed bridge or ProxyAdmin upgrade compromise."
+      }
+    },
+    {
+      "id": "surface:ac72bf73cd3eefaafe6b0ffc",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Queried full 1,395-row DefiLlama hacks registry at 2026-12-06T23:13:00Z for cNGN / Bantu / 0x52828daa48c1a9a06f37500882b42daf0be04c3b / 0xd461a6d3cbca4372eb3f82e66a4587cfee700852; zero bridge-control, minter, or upgrade compromise records matched across [cngn-amtp-validation-domain, cngn-polygon-owner-safe, cngn-polygon-proxy-admin]."
+      }
+    },
+    {
+      "id": "surface:f8a9035a66843e791f2d0780",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-polygon-mainnet.n.dwellir.com",
+        "finding": "cNGN proxy 0x52828daa... impl=0x47189a32..., ProxyAdmin 0xd461a6d3... owner=EOA 0xdd3446ce..., owner Safe 0xce6720dd... (2-of-2, zero modules, zero guard), live supply 21,015.95 cNGN."
+      }
+    },
+    {
+      "id": "surface:ab05c65259e328b47e44077d",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://docs.cngn.co/guides/contract-addresses",
+        "finding": "Official cNGN contract registry continues to publish the Polygon token and governance architecture with no disclosed bridge or ProxyAdmin upgrade compromise."
+      }
+    },
+    {
+      "id": "surface:c87619276fd4cfc1811c9c6e",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Queried full 1,395-row DefiLlama hacks registry at 2026-12-06T23:13:00Z for cNGN / Bantu / 0xf6829d7393dae24509eb1e52ee8e572e2e271a4f / 0x0e1027c17a7256ac316515355c95b94d7a82e334; zero bridge-control, minter, or upgrade compromise records matched across [cngn-amtp-validation-domain, cngn-celo-owner-safe, cngn-celo-proxy-admin]."
+      }
+    },
+    {
+      "id": "surface:57e954bef2e5caa66258a744",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://forno.celo.org",
+        "finding": "cNGN proxy 0xf6829d73... impl=0xee2455e4..., ProxyAdmin 0x0e1027c1... owner=EOA 0xdd3446ce..., owner Safe 0xe8c11f61..., live supply 243,940,607.04 cNGN."
+      }
+    },
+    {
+      "id": "surface:9ccdc8534f22cb6bdfe8ed6b",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://docs.cngn.co/guides/contract-addresses",
+        "finding": "Official cNGN contract registry continues to publish the Celo token and governance architecture with no disclosed bridge or ProxyAdmin upgrade compromise."
+      }
+    },
+    {
+      "id": "surface:b287edcce93017f6d8deee93",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Queried full 1,395-row DefiLlama hacks registry at 2026-12-06T23:13:00Z for sFRAX / Fraxferry / 0xe3b3fe7bca19ca77ad877a5bebab186becfad906; zero bridge-control, minter, or upgrade compromise records matched across [arbitrum-legacy-sfrax-bridge-governor, arbitrum-sfrax-fraxferry-operator]."
+      }
+    },
+    {
+      "id": "surface:c66afc1240e1557274b2904a",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-arbitrum-mainnet-archive.n.dwellir.com",
+        "finding": "Arbitrum sFRAX totalSupply=30,000, Fraxferry balance=24,110.636, legacy governor and Fraxferry operator controls intact with no reported compromise."
+      }
+    },
+    {
+      "id": "surface:668f2776a59c1e7ad24e5499",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://docs.frax.com/protocol/crosschain/fraxferry",
+        "finding": "DefiLlama 1,395-row hacks query (2026-12-06T23:13Z) shows 0 Fraxferry or sFRAX Arbitrum bridge incidents (only unrelated TempleDAO/Convergence/UwU Lend entries, bridgeHack=false)."
+      }
+    },
+    {
+      "id": "surface:b440596f3a588913c77b9722",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Queried full 1,395-row DefiLlama hacks registry at 2026-12-06T23:13:00Z for sFRAX / Fraxferry / 0x2dd1b4d4548accea497050619965f91f78b3b532; zero bridge-control, minter, or upgrade compromise records matched across [optimism-legacy-sfrax-bridge-governor, optimism-sfrax-fraxferry-operator]."
+      }
+    },
+    {
+      "id": "surface:9aaad8ef7b3d29684857970a",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-optimism-mainnet-archive.n.dwellir.com",
+        "finding": "Optimism sFRAX legacy governor and Fraxferry operator controls verified on-chain on 2026-12-06 with no reported bridge exploit."
+      }
+    },
+    {
+      "id": "surface:5f0d4163e0d9ba2e3c626af4",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://docs.frax.com/protocol/crosschain/fraxferry",
+        "finding": "DefiLlama 1,395-row hacks query (2026-12-06T23:13Z) shows 0 Fraxferry or sFRAX Optimism bridge incidents."
+      }
+    },
+    {
+      "id": "surface:b348bb36275bbce365c36441",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Queried full 1,395-row DefiLlama hacks registry at 2026-12-06T23:13:00Z for sFRAX / Fraxferry / 0xa63f56985f9c7f3bc9ffc5685535649e0c1a55f3; zero bridge-control, minter, or upgrade compromise records matched across [bsc-legacy-sfrax-bridge-governor, bsc-sfrax-fraxferry-operator]."
+      }
+    },
+    {
+      "id": "surface:8fc67b6daed6793bb4d175e0",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-bsc-mainnet.n.dwellir.com",
+        "finding": "BSC sFRAX legacy governor and Fraxferry operator controls verified on-chain on 2026-12-06 with no reported bridge exploit."
+      }
+    },
+    {
+      "id": "surface:3fb662049b249517c8d06fd5",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://docs.frax.com/protocol/crosschain/fraxferry",
+        "finding": "DefiLlama 1,395-row hacks query (2026-12-06T23:13Z) shows 0 Fraxferry or sFRAX BSC bridge incidents."
+      }
+    },
+    {
+      "id": "surface:4e741ed511205a7e64317794",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Queried full 1,395-row DefiLlama hacks registry at 2026-12-06T23:13:00Z for sFRAX / Fraxferry / 0x3405e88af759992937b84e58f2fe691ef0eea320; zero bridge-control, minter, or upgrade compromise records matched across [avalanche-legacy-sfrax-bridge-governor, avalanche-sfrax-fraxferry-operator]."
+      }
+    },
+    {
+      "id": "surface:aa2572b260418b4e752f69e7",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-avalanche-mainnet.n.dwellir.com",
+        "finding": "Avalanche sFRAX legacy governor and Fraxferry operator controls verified on-chain on 2026-12-06 with no reported bridge exploit."
+      }
+    },
+    {
+      "id": "surface:eff8da58f52a0e6222fe8b95",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://docs.frax.com/protocol/crosschain/fraxferry",
+        "finding": "DefiLlama 1,395-row hacks query (2026-12-06T23:13Z) shows 0 Fraxferry or sFRAX Avalanche bridge incidents."
+      }
+    },
+    {
+      "id": "surface:4aef5ef88a5f2a5d6f6432b5",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Queried full 1,395-row DefiLlama hacks registry at 2026-12-06T23:13:00Z for IDRX / 0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22 / burnBridge; zero bridge-control, minter, or upgrade compromise records matched across [idrx-celo-bridge-admin-eoa, idrx-celo-bridge-admin-safe, idrx-celo-bridge-minter-safe-a, idrx-celo-bridge-minter-safe-b, idrx-celo-bridge-minter-safe-c, idrx-celo-bridge-minter-safe-d, idrx-celo-bridge-upgrader-timelock, idrx-evm-burnbridge-entrypoint]."
+      }
+    },
+    {
+      "id": "surface:17f685912a1b7d37c4decbb3",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://forno.celo.org",
+        "finding": "IDRX UUPS impl 0x36aa37a2..., paused()=false, totalSupply=1,698,542,276.77 IDRX; DEFAULT_ADMIN, 172800s UPGRADER Timelock, and all 4 MINTER Safes (A 2-of-7, B 2-of-5, C 2-of-6, D 2-of-7) verified live."
+      }
+    },
+    {
+      "id": "surface:348ef87a9e39b7b359699516",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://docs.idrx.co/introduction/supported-chain-and-contract-address",
+        "finding": "Official IDRX documentation lists Celo 0x18bc5bcc... as supported native deployment with 0 incidents in DefiLlama 1,395-row hacks query (2026-12-06T23:13Z)."
+      }
+    },
+    {
+      "id": "surface:cd3433fe2b594a28a4721f0e",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Queried full 1,395-row DefiLlama hacks registry at 2026-12-06T23:13:00Z for stcUSD / Cap / 0x88887be419578051ff9f4eb6c858a951921d8888 / 0x983aeaaa0d0426839158435c43725ea7f45d4137; zero bridge-control, minter, or upgrade compromise records matched across [stcusd-ethereum-oft-lockbox-timelock, stcusd-megaeth-oft-delegate-safe, stcusd-megaeth-oft-timelock]."
+      }
+    },
+    {
+      "id": "surface:2054ff1b81461d76fee1a33f",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://mainnet.megaeth.com/rpc",
+        "finding": "Ethereum OFTLockboxUpgradeable 0x983aeaaa... locks 1,280,829.27 stcUSD under 86,400s TimelockController (3-of-5 Cap Safe); MegaETH OFT enforces 3-of-3 DVNs with 3-of-5 delegate Safe and 86,400s owner Timelock."
+      }
+    },
+    {
+      "id": "surface:c6228e28d80e91bb86997c71",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://docs.layerzero.network/v2/developers/evm/oapp/overview",
+        "finding": "DefiLlama 1,395-row hacks query (2026-12-06T23:13Z) shows 0 Cap / stcUSD / MegaETH LayerZero OFT bridge incidents."
+      }
+    },
+    {
+      "id": "surface:2f9f42ba12e3646068ea9d1f",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Queried full 1,395-row DefiLlama hacks registry at 2026-12-06T23:13:00Z for wARS / Ripio / 0x20c0000000000000000000009ebea3d43a08bad1 / 0xba370290e94af389284fca4afc5dc6fcdbf3a2fc; zero bridge-control, minter, or upgrade compromise records matched across [wars-tempo-bridge-deposit, wars-tempo-limited-minter-bridge]."
+      }
+    },
+    {
+      "id": "surface:23a617587fd8e5263c74ae9d",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://rpc.tempo.xyz",
+        "finding": "Tip20BridgeDeposit 0xba370290... paused()=false, DEFAULT_ADMIN_ROLE held solely by Ripio 4-of-7 Safe 0x2b839174...; Tip20LimitedMinterBridge roles verified live."
+      }
+    },
+    {
+      "id": "surface:887c878f53f99db592c13ce0",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://github.com/ripio/latam-stables",
+        "finding": "DefiLlama 1,395-row hacks query (2026-12-06T23:13Z) shows 0 Ripio / wARS / Tempo bridge incidents."
+      }
+    },
+    {
+      "id": "surface:4ddbfe36826c62ccabbc5c85",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Queried full 1,395-row DefiLlama hacks registry at 2026-12-06T23:13:00Z for wCLP / Ripio / 0x20c000000000000000000000f6af9c68e4c4b6e5 / 0xba370290e94af389284fca4afc5dc6fcdbf3a2fc; zero bridge-control, minter, or upgrade compromise records matched across [wclp-tempo-bridge-deposit, wclp-tempo-limited-minter-bridge]."
+      }
+    },
+    {
+      "id": "surface:8186ef3eca02b5e03da2f411",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://github.com/ripio/latam-stables",
+        "finding": "DefiLlama 1,395-row hacks query (2026-12-06T23:13Z) shows 0 Ripio / wCLP / Tempo bridge incidents."
       }
     }
   ]

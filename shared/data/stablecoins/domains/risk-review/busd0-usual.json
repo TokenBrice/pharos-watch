@@ -77,20 +77,25 @@
   },
   "bridgeRouteRisk": {
     "tier": "external-validated-network",
-    "summary": "bUSD0 has a reviewed Ethereum native bond-wrapper route and a distinct Ethereum-to-Arbitrum LayerZero V2 burn/mint representation route. The Ethereum L1OFTAdapter locks/releases canonical bUSD0, while the Arbitrum OFTMintAndBurnAdapter is the authenticated local token minter/burner. Adapter owners, endpoint peers, representation-token upgrades, and the LayerZero validation boundary are scored here; inherited USD0 routes are not substituted for bUSD0 evidence.",
-    "reviewedAt": "2026-08-16",
-    "reviewer": "Codex busd0-usual mint/bridge boundary review",
+    "summary": "bUSD0 has a reviewed Ethereum native bond-wrapper route and a distinct Ethereum-to-Arbitrum LayerZero V2 burn/mint representation route. The immutable Ethereum L1OFTAdapter locks/releases canonical bUSD0 (2,839.12 bUSD0 locked at block 26574050, matching Arbitrum supply 2,839.12 bUSD0 at block 530910750, 0.00059% of 483.32M total supply), while the Arbitrum OFTMintAndBurnAdapter is the authenticated local token minter/burner. Both sides enforce 2-of-2 required DVNs and 5,000,000 bUSD0 / 86,400s outbound rate limits, and all three adapter/ProxyAdmin Safes (8-of-15 on Ethereum, two 5-of-9 Safes on Arbitrum) have zero enabled modules and zero guards. Inherited USD0 routes are not substituted for bUSD0 evidence.",
+    "reviewedAt": "2026-12-06",
+    "reviewer": "Codex busd0-usual mint/bridge boundary review; Wave 2B bridge-route review 2026-12-06",
     "confidence": "verified",
     "protocols": [
       {
         "source": "docs",
         "name": "LayerZero V2 / Usual bUSD0 adapters",
         "slug": "layerzero",
+        "providerKey": "layerzero",
+        "providerSurfaces": [
+          "dvn-set",
+          "endpoint"
+        ],
         "url": "https://tech.usual.money/smart-contracts/contract-deployments",
         "bridgeTypes": [
           "oft"
         ],
-        "note": "Usual's deployment directory identifies the Ethereum bUSD0 L1OFTAdapter and Arbitrum bUSD0 OFTMintAndBurnAdapter; current endpoint and peer reads establish the route."
+        "note": "Usual's deployment directory identifies the Ethereum bUSD0 L1OFTAdapter and Arbitrum bUSD0 OFTMintAndBurnAdapter; pinned Ethereum (26574050) and Arbitrum (530910750) endpoint, peer, 2-of-2 DVN ULN, and 5M/24h rate-limit reads establish the route."
       }
     ],
     "sources": [
@@ -109,6 +114,14 @@
       {
         "label": "LayerZero V2 overview",
         "url": "https://docs.layerzero.network/v2/get-started/overview"
+      },
+      {
+        "label": "Pinned Ethereum Dwellir RPC reads at block 26574050 (2026-12-06T22:08:11Z, hash 0x8ceb13724421436158b629797fdb4fbf7d73fbe88952b2056100bfe94fc68363)",
+        "url": "https://api-ethereum-mainnet.n.dwellir.com"
+      },
+      {
+        "label": "Pinned Arbitrum Dwellir Archive RPC reads at block 530910750 (2026-12-06T22:13:53Z, hash 0xb9aa14222cd259fc6d5e3ba2ce15f8963107bb87f28489c5183ee2ab3c5fb526)",
+        "url": "https://api-arbitrum-mainnet-archive.n.dwellir.com"
       }
     ],
     "routes": [
@@ -132,10 +145,10 @@
           "safe:ethereum:0x6e9d65ec80d69b1f508560bc7aea5003db1f7fb7"
         ],
         "reviewDisposition": "reviewed",
-        "reviewNote": "Reviewed at Ethereum block 25771035 on 2026-08-16: Ethereum is the primary bUSD0 bond-leg deployment and its local issuance is the locked-USD0 wrapper path. The canonical-side LayerZero L1OFTAdapter at 0xd155d91009cbe9b0204b06ce1b62bf1d793d3111 is immutable, uses endpoint 0x1a44076050125825900e736c501f859c50fe728c, and locks/releases canonical bUSD0; its peer for endpoint ID 30110 is the Arbitrum adapter. This route is native issuance, while the adapter's transfer-rail controls are separately authored below.",
+        "reviewNote": "Re-verified at Ethereum block 26574050 (2026-12-06T22:08:11Z, hash 0x8ceb13724421436158b629797fdb4fbf7d73fbe88952b2056100bfe94fc68363): canonical bUSD0 totalSupply is 483,318,168.033850 bUSD0, and the immutable Ethereum L1OFTAdapter 0xd155d91009cbe9b0204b06ce1b62bf1d793d3111 locks 2,839.122186 bUSD0 (matching Arbitrum supply). Endpoint 0x1a44076050125825900e736c501f859c50fe728c sets delegate=0x6e9d65ec80d69b1f508560bc7aea5003db1f7fb7 (8-of-15 Safe 1.3.0, zero modules, zero guard), peer for EID 30110 is the Arbitrum adapter, send/recv ULNs require 2-of-2 DVNs (0x589dEDbD617e0CBcB916A9223F4d1300c294236b and 0xD56e4eAb23cb81f43168F9F45211Eb027b9aC7cc; 15/20 confirmations), and rateLimits(30110) enforces 5,000,000 bUSD0 per 86,400s window. This route is native issuance, while the adapter's transfer-rail controls are separately authored below.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-08-16",
-        "observedBlock": 25771035,
+        "observedAt": "2026-12-06",
+        "observedBlock": 26574050,
         "sources": [
           {
             "label": "Usual bUSD0 factsheet",
@@ -152,6 +165,10 @@
           {
             "label": "LayerZero V2 overview",
             "url": "https://docs.layerzero.network/v2/get-started/overview"
+          },
+          {
+            "label": "Pinned Ethereum Dwellir RPC reads at block 26574050 (2026-12-06T22:08:11Z)",
+            "url": "https://api-ethereum-mainnet.n.dwellir.com"
           }
         ]
       },
@@ -162,6 +179,9 @@
         "canonicalChain": "ethereum",
         "contractAddress": "0x2b65f9d2e4b84a2df6ff0525741b75d1276a9c2f",
         "protocol": "LayerZero V2 / Usual bUSD0 OFTMintAndBurnAdapter",
+        "providerKeys": [
+          "layerzero"
+        ],
         "issuanceModel": "bridge-representation",
         "routeClass": "third-party",
         "riskTier": "external-validated-network",
@@ -182,10 +202,10 @@
           "safe:arbitrum:0xab81dfc22d7be807efd0944c9c975cbbbaea7683"
         ],
         "reviewDisposition": "reviewed",
-        "reviewNote": "Reviewed at Arbitrum block 495301927 on 2026-08-16: the official deployment directory labels the local route OFTMintAndBurnAdapter 0xd155d91009cbe9b0204b06ce1b62bf1d793d3111. Its LayerZero endpoint is 0x1a44076050125825900e736c501f859c50fe728c, its peer for endpoint ID 30101 is the Ethereum adapter, and the route burns/mints the Arbitrum bUSD0 representation against the Ethereum lock/release side. eth_call mint(address,uint256) succeeded from the adapter and reverted from an unrelated EOA, so local token-level bridge mint authority is recorded as Bridge Risk. Current DVN/ULN configuration and numeric rate limits remain an evidence gap.",
+        "reviewNote": "Re-verified at Arbitrum block 530910750 (2026-12-06T22:13:53Z, hash 0xb9aa14222cd259fc6d5e3ba2ce15f8963107bb87f28489c5183ee2ab3c5fb526): Arbitrum bUSD0 totalSupply is 2,839.122186 bUSD0 (matching Ethereum L1OFTAdapter lockbox balance, 0.00059% of total supply). OFTMintAndBurnAdapter 0xd155d91009cbe9b0204b06ce1b62bf1d793d3111 uses endpoint 0x1a44076050125825900e736c501f859c50fe728c (delegate=0x192482bdb33b670ac7da705cef9e98c93abeec9a, 5-of-9 Safe 1.4.1, zero modules, zero guard), peer for EID 30101 is the Ethereum adapter, send/recv ULNs require 2-of-2 DVNs (0x2f55C492897526677C5B68fb199ea31E2c126416 and 0xD56e4eAb23cb81f43168F9F45211Eb027b9aC7cc; 20/15 confirmations), and outbound rateLimits(30101) is 5,000,000 bUSD0 per 86,400s window (owner-adjustable). Prior block 495301927 eth_call proved authenticated local mint authority from the adapter. ProxyAdmin 0x583823069903ae1f55623401bea173efa2873ffa is owned by 5-of-9 Safe 1.4.1 0xab81dfc22d7be807efd0944c9c975cbbbaea7683 (zero modules, zero guard).",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-08-16",
-        "observedBlock": 495301927,
+        "observedAt": "2026-12-06",
+        "observedBlock": 530910750,
         "sources": [
           {
             "label": "Usual bUSD0 factsheet",
@@ -206,6 +226,10 @@
           {
             "label": "LayerZero V2 overview",
             "url": "https://docs.layerzero.network/v2/get-started/overview"
+          },
+          {
+            "label": "Pinned Arbitrum Dwellir Archive RPC reads at block 530910750 (2026-12-06T22:13:53Z)",
+            "url": "https://api-arbitrum-mainnet-archive.n.dwellir.com"
           }
         ]
       }
@@ -220,7 +244,8 @@
         "capabilities": [
           "admin",
           "escrow",
-          "peer-config"
+          "peer-config",
+          "rate-limit"
         ],
         "controllerChain": "ethereum",
         "controllerAddress": "0x6e9d65ec80d69b1f508560bc7aea5003db1f7fb7",
@@ -234,34 +259,63 @@
         "threshold": 8,
         "signerCount": 15,
         "safe": {
+          "version": "1.3.0",
+          "owners": [
+            "0xebc9b8f11da82cc17ffec763de7eb1daa735bb3c",
+            "0x72e581d9ac8e98e7732d6e656636db0c61702fc0",
+            "0x8d08338c592cf18c586c43d6b567cb938614f6b8",
+            "0x6bc737ad5213ea26a3a1bb73431598af2167cdbd",
+            "0x23f3967415290fbf7ec6768f562128cdbd351bee",
+            "0xfe45baf0f18c207152a807c1b05926583cfe2e4b",
+            "0x533c0b7959eb6f042e19ca40700a7af22f69e2d8",
+            "0x75a10a47f4fbd2e1255c35be123e30b38abc2798",
+            "0x118d6dcf55a0dfbc3d1052fbd41a483f8a6a68b3",
+            "0x3b9eaf01facee23846cea722a92e853bee064d69",
+            "0xda1a7e2d400f09292f22d02343e9bf8445eaa71c",
+            "0x91c5da0cefc781545b6b9ad0438d1a944b6ddc52",
+            "0x1f7f8786d8699cc4d722aeaed5797a6d8a6815d5",
+            "0xd0f657d3cebb51ceea20dfb3af6213fa1cecd5a7",
+            "0x2881eddf8635e6dde17d971ff05f934b67aa9ad1"
+          ],
           "threshold": 8,
-          "observedAt": "2026-08-16",
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "fallbackHandler": "0xf48f2b2d2a534e402487b3ee7c18c33aec0fe5e4",
+          "masterCopy": "0xd9db270c1b5e3bd161e8c8503c55ceabee709552",
+          "observedBlock": 26574050,
+          "observedAt": "2026-12-06",
           "source": "onchain"
         },
-        "modulesOrGuardsStatus": "unknown",
+        "modulesOrGuardsStatus": "none-detected",
+        "canRaiseCap": true,
         "routeChecks": {
-          "lockboxOrEscrow": "The immutable Ethereum L1OFTAdapter locks/releases canonical bUSD0 for the LayerZero route; it is not a second native bUSD0 issuer.",
-          "trustedPeerOrRemote": "At Ethereum block 25771035, endpoint 0x1a44076050125825900e736c501f859c50fe728c reported the Arbitrum adapter as the peer for endpoint ID 30110.",
-          "rateLimits": "The current LayerZero DVN/ULN configuration and numeric adapter rate limits were not independently decoded in this pass.",
-          "pausersAdminsUpgraders": "The adapter is immutable with no EIP-1967 implementation or admin slot; its owner Safe administers the adapter's bridge configuration. The Ethereum bUSD0 wrapper ProxyAdmin is a separate Mint Authority control."
+          "lockboxOrEscrow": "At Ethereum block 26574050, the immutable L1OFTAdapter 0xd155d91009cbe9b0204b06ce1b62bf1d793d3111 held 2,839.122186 canonical bUSD0, matching Arbitrum supply; it is not a second native bUSD0 issuer.",
+          "trustedPeerOrRemote": "At Ethereum block 26574050, endpoint 0x1a44076050125825900e736c501f859c50fe728c returned delegate 0x6e9d65ec80d69b1f508560bc7aea5003db1f7fb7 and peers(30110) returned the Arbitrum adapter 0xd155d91009cbe9b0204b06ce1b62bf1d793d3111.",
+          "attestorQuorum": "At Ethereum block 26574050, sendLib 0xbb2ea70c9e858123480642cf96acbcce1372dce1 (15 confirmations) and recvLib 0xc02ab410f0734efa3f14628780e6e695156024c2 (20 confirmations) both require 2-of-2 DVNs: 0x589dEDbD617e0CBcB916A9223F4d1300c294236b and 0xD56e4eAb23cb81f43168F9F45211Eb027b9aC7cc (0 optional DVNs).",
+          "rateLimits": "At Ethereum block 26574050, rateLimits(30110) returned limit=5,000,000 bUSD0, window=86,400s, amountInFlight=0; verified L1OFTAdapter source exposes owner-only setRateLimits() with no timelock.",
+          "pausersAdminsUpgraders": "The adapter is immutable with no EIP-1967 implementation or admin slot; its owner/delegate Safe (8-of-15 GnosisSafe 1.3.0, zero modules, zero guard) administers peers, DVN config, and rate limits with zero delay. The Ethereum bUSD0 wrapper ProxyAdmin is a separate Mint Authority control."
         },
-        "observedAt": "2026-08-16",
-        "observedBlock": 25771035,
+        "observedAt": "2026-12-06",
+        "observedBlock": 26574050,
         "sources": [
           {
             "label": "Usual contract deployments",
             "url": "https://tech.usual.money/smart-contracts/contract-deployments"
           },
           {
-            "label": "Ethereum bUSD0 LayerZero adapter",
-            "url": "https://etherscan.io/address/0xd155d91009cbe9b0204b06ce1b62bf1d793d3111"
+            "label": "Ethereum bUSD0 LayerZero adapter (verified L1OFTAdapter)",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xd155d91009cbe9b0204b06ce1b62bf1d793d3111"
+          },
+          {
+            "label": "Pinned Ethereum Dwellir RPC reads at block 26574050 (2026-12-06T22:08:11Z)",
+            "url": "https://api-ethereum-mainnet.n.dwellir.com"
           },
           {
             "label": "LayerZero V2 overview",
             "url": "https://docs.layerzero.network/v2/get-started/overview"
           }
         ],
-        "evidence": "At Ethereum block 25771035, the immutable L1OFTAdapter 0xd155d91009cbe9b0204b06ce1b62bf1d793d3111 held the canonical bUSD0 token, used LayerZero endpoint 0x1a44076050125825900e736c501f859c50fe728c, and was owned by 0x6e9d65ec80d69b1f508560bc7aea5003db1f7fb7, observed as an 8-of-15 Safe. The adapter peer bound endpoint ID 30110 to the Arbitrum adapter. Safe module/guard state and current DVN/rate-limit values remain unverified."
+        "evidence": "At Ethereum block 26574050 (2026-12-06T22:08:11Z, hash 0x8ceb13724421436158b629797fdb4fbf7d73fbe88952b2056100bfe94fc68363), the immutable verified L1OFTAdapter 0xd155d91009cbe9b0204b06ce1b62bf1d793d3111 held 2,839.122186 bUSD0, bound EID 30110 to the Arbitrum adapter with 2-of-2 required DVNs and a 5,000,000 bUSD0 / 86,400s outbound rate limit, and was owned/delegated by Safe 0x6e9d65ec80d69b1f508560bc7aea5003db1f7fb7 (GnosisSafe 1.3.0, 8-of-15, zero enabled modules via getModulesPaginated, zero guard slot)."
       },
       {
         "id": "busd0-arbitrum-layerzero-adapter-owner",
@@ -271,7 +325,8 @@
         ],
         "capabilities": [
           "admin",
-          "peer-config"
+          "peer-config",
+          "rate-limit"
         ],
         "controllerChain": "arbitrum",
         "controllerAddress": "0x192482bdb33b670ac7da705cef9e98c93abeec9a",
@@ -286,18 +341,37 @@
         "threshold": 5,
         "signerCount": 9,
         "safe": {
+          "version": "1.4.1",
+          "owners": [
+            "0x10dceb0d2717f0efa9524d2109567526c9374b26",
+            "0x0f68a0bfdfb70da2b4786fdaef46c95c7934bea3",
+            "0x118d6dcf55a0dfbc3d1052fbd41a483f8a6a68b3",
+            "0x5e12f699ccdf2a37923c23d195b2142493dd2b1a",
+            "0xe8437ee826b4403452ad83b60e9c20deee072f91",
+            "0xa28e3764ebe33cd666dca7ea14555366cd9a85e1",
+            "0x1f7f8786d8699cc4d722aeaed5797a6d8a6815d5",
+            "0xd0f657d3cebb51ceea20dfb3af6213fa1cecd5a7",
+            "0xfeb3723077284c4cf017781359607faba18bdf8f"
+          ],
           "threshold": 5,
-          "observedAt": "2026-08-16",
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
+          "masterCopy": "0x29fcb43b46531bca003ddc8fcb67ffe91900c762",
+          "observedBlock": 530910750,
+          "observedAt": "2026-12-06",
           "source": "onchain"
         },
-        "modulesOrGuardsStatus": "unknown",
+        "modulesOrGuardsStatus": "none-detected",
+        "canRaiseCap": true,
         "routeChecks": {
-          "trustedPeerOrRemote": "At Arbitrum block 495301927, the adapter used LayerZero endpoint 0x1a44076050125825900e736c501f859c50fe728c and its peer for endpoint ID 30101 was the Ethereum adapter.",
-          "rateLimits": "The current LayerZero DVN/ULN configuration and numeric adapter rate limits were not independently decoded in this pass.",
-          "pausersAdminsUpgraders": "The immutable Arbitrum OFTMintAndBurnAdapter is owned by this Safe for bridge configuration; the adapter's authenticated token mint/burn entry point and the representation-token ProxyAdmin are recorded as separate controls."
+          "trustedPeerOrRemote": "At Arbitrum block 530910750, the adapter used LayerZero endpoint 0x1a44076050125825900e736c501f859c50fe728c (delegate 0x192482bdb33b670ac7da705cef9e98c93abeec9a) and its peer for EID 30101 was the Ethereum adapter 0xd155d91009cbe9b0204b06ce1b62bf1d793d3111.",
+          "attestorQuorum": "At Arbitrum block 530910750, sendLib 0x975bcd720be66659e3eb3c0e4f1866a3020e493a (20 confirmations) and recvLib 0x7b9e184e07a6ee1ac23eae0fe8d6be2f663f05e6 (15 confirmations) both require 2-of-2 DVNs: 0x2f55C492897526677C5B68fb199ea31E2c126416 and 0xD56e4eAb23cb81f43168F9F45211Eb027b9aC7cc (0 optional DVNs).",
+          "rateLimits": "At Arbitrum block 530910750, rateLimits(30101) returned limit=5,000,000 bUSD0, window=86,400s (owner-adjustable with zero timelock).",
+          "pausersAdminsUpgraders": "The immutable Arbitrum OFTMintAndBurnAdapter is owned and delegated by this 5-of-9 Safe 1.4.1 (zero modules, zero guard) for bridge configuration; the adapter's authenticated token mint/burn entry point and the representation-token ProxyAdmin are recorded as separate controls."
         },
-        "observedAt": "2026-08-16",
-        "observedBlock": 495301927,
+        "observedAt": "2026-12-06",
+        "observedBlock": 530910750,
         "sources": [
           {
             "label": "Usual contract deployments",
@@ -308,11 +382,15 @@
             "url": "https://arbiscan.io/address/0xd155d91009cbe9b0204b06ce1b62bf1d793d3111"
           },
           {
+            "label": "Pinned Arbitrum Dwellir Archive RPC reads at block 530910750 (2026-12-06T22:13:53Z)",
+            "url": "https://api-arbitrum-mainnet-archive.n.dwellir.com"
+          },
+          {
             "label": "LayerZero V2 overview",
             "url": "https://docs.layerzero.network/v2/get-started/overview"
           }
         ],
-        "evidence": "At Arbitrum block 495301927, the immutable OFTMintAndBurnAdapter 0xd155d91009cbe9b0204b06ce1b62bf1d793d3111 used the reviewed LayerZero endpoint and Ethereum peer and was owned by Safe 0x192482bdb33b670ac7da705cef9e98c93abeec9a, observed as 5-of-9. The distinct Arbitrum representation-token ProxyAdmin owner Safe is not collapsed into this adapter-owner control."
+        "evidence": "At Arbitrum block 530910750 (2026-12-06T22:13:53Z, hash 0xb9aa14222cd259fc6d5e3ba2ce15f8963107bb87f28489c5183ee2ab3c5fb526), the immutable OFTMintAndBurnAdapter 0xd155d91009cbe9b0204b06ce1b62bf1d793d3111 used endpoint 0x1a44076050125825900e736c501f859c50fe728c with 2-of-2 required DVNs, 5,000,000 bUSD0 / 86,400s rate limits, and Ethereum peer 0xd155d910..., and was owned and delegated by Safe 0x192482bdb33b670ac7da705cef9e98c93abeec9a (SafeL2 1.4.1, 5-of-9, zero enabled modules, zero guard). The distinct Arbitrum representation-token ProxyAdmin owner Safe shares the same 9 signer addresses and is recorded separately below."
       },
       {
         "id": "busd0-arbitrum-representation-adapter-minter",
@@ -333,11 +411,11 @@
         ],
         "authorityType": "contract",
         "modulesOrGuardsStatus": "not-applicable",
-        "capDescription": "The Arbitrum adapter is an authenticated token-level mint/burn caller. No independent token-level aggregate or per-call cap was evidenced; the documented route is supply-conserving only when Ethereum lock/release, Arbitrum burn/mint accounting, peer validation, and LayerZero validation remain correct.",
+        "capDescription": "The Arbitrum adapter is an authenticated token-level mint/burn caller. Outbound rateLimits(30101) is 5,000,000 bUSD0 per 86,400s window (owner-adjustable via setRateLimits), and no independent inbound token-level aggregate mint cap was evidenced; the documented route is supply-conserving only when Ethereum lock/release, Arbitrum burn/mint accounting, peer validation, and LayerZero 2-of-2 DVN validation remain correct.",
         "canRaiseCap": "unknown",
         "routeChecks": {
           "trustedPeerOrRemote": "The adapter's LayerZero peer is the Ethereum adapter for endpoint ID 30101; peer and endpoint administration is separately scored under the adapter-owner Safe.",
-          "onchainAmountBounds": "At Arbitrum block 495301927, mint(address,uint256) returned successfully when called from the local adapter 0xd155d91009cbe9b0204b06ce1b62bf1d793d3111 and reverted from 0x0000000000000000000000000000000000000001. This proves authenticated representation mint authority; the route-level lock/release plus burn/mint conservation is not an independent native mint bound.",
+          "onchainAmountBounds": "At Arbitrum block 495301927, mint(address,uint256) returned successfully when called from the local adapter 0xd155d91009cbe9b0204b06ce1b62bf1d793d3111 and reverted from 0x0000000000000000000000000000000000000001. At block 530910750, Arbitrum totalSupply()=2,839.122186 bUSD0 matched Ethereum lockbox balance, and outbound rateLimits(30101)=5,000,000 bUSD0 / 86,400s.",
           "pausersAdminsUpgraders": "The representation token accepts the reviewed adapter as its privileged mint caller. Representation-token upgrade administration is separately recorded under the Arbitrum ProxyAdmin owner Safe."
         },
         "observedAt": "2026-08-16",
@@ -354,9 +432,13 @@
           {
             "label": "Usual contract deployments",
             "url": "https://tech.usual.money/smart-contracts/contract-deployments"
+          },
+          {
+            "label": "Pinned Arbitrum Dwellir Archive RPC reads at block 530910750 (2026-12-06T22:13:53Z)",
+            "url": "https://api-arbitrum-mainnet-archive.n.dwellir.com"
           }
         ],
-        "evidence": "At Arbitrum block 495301927, eth_call to the bUSD0 representation's mint(address,uint256) succeeded from the local OFTMintAndBurnAdapter 0xd155d91009cbe9b0204b06ce1b62bf1d793d3111 and reverted from unrelated EOA 0x0000000000000000000000000000000000000001. This local token-level bridge mint/burn capability is representation risk and is intentionally absent from Mint Authority."
+        "evidence": "At Arbitrum block 495301927, eth_call to the bUSD0 representation's mint(address,uint256) succeeded from the local OFTMintAndBurnAdapter 0xd155d91009cbe9b0204b06ce1b62bf1d793d3111 and reverted from unrelated EOA 0x0000000000000000000000000000000000000001. Re-verified at Arbitrum block 530910750: totalSupply()=2,839.122186 bUSD0 matches Ethereum L1OFTAdapter balance. This local token-level bridge mint/burn capability is representation risk and is intentionally absent from Mint Authority."
       },
       {
         "id": "busd0-arbitrum-representation-proxy-admin-safe",
@@ -380,19 +462,36 @@
         "threshold": 5,
         "signerCount": 9,
         "safe": {
+          "version": "1.4.1",
+          "owners": [
+            "0x10dceb0d2717f0efa9524d2109567526c9374b26",
+            "0x0f68a0bfdfb70da2b4786fdaef46c95c7934bea3",
+            "0x118d6dcf55a0dfbc3d1052fbd41a483f8a6a68b3",
+            "0x5e12f699ccdf2a37923c23d195b2142493dd2b1a",
+            "0xe8437ee826b4403452ad83b60e9c20deee072f91",
+            "0xa28e3764ebe33cd666dca7ea14555366cd9a85e1",
+            "0x1f7f8786d8699cc4d722aeaed5797a6d8a6815d5",
+            "0xd0f657d3cebb51ceea20dfb3af6213fa1cecd5a7",
+            "0xfeb3723077284c4cf017781359607faba18bdf8f"
+          ],
           "threshold": 5,
-          "observedAt": "2026-08-16",
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
+          "masterCopy": "0x29fcb43b46531bca003ddc8fcb67ffe91900c762",
+          "observedBlock": 530910750,
+          "observedAt": "2026-12-06",
           "source": "onchain"
         },
-        "modulesOrGuardsStatus": "unknown",
-        "capDescription": "The Arbitrum bUSD0 ProxyAdmin can replace the representation-token implementation, so it can change the local bridge mint/burn authorization and any representation cap or pause constraints. This is not native Ethereum issuance authority.",
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "The Arbitrum bUSD0 ProxyAdmin can replace the representation-token implementation with zero timelock, so it can change the local bridge mint/burn authorization and any representation cap or pause constraints. This is not native Ethereum issuance authority.",
         "canRaiseCap": true,
         "routeChecks": {
-          "pausersAdminsUpgraders": "At Arbitrum block 495301927, the representation token proxy used ProxyAdmin 0x583823069903ae1f55623401bea173efa2873ffa, whose owner Safe 0xab81dfc22d7be807efd0944c9c975cbbbaea7683 was observed as 5-of-9. A completed ProxyAdmin upgrade can replace mint-critical representation logic.",
-          "caps": "No independent representation-token cap or upgrade delay was evidenced in this pass; any cap or authentication constraint introduced by the current implementation remains upgrade-dependent."
+          "pausersAdminsUpgraders": "At Arbitrum block 530910750, the representation token proxy used ProxyAdmin 0x583823069903ae1f55623401bea173efa2873ffa, whose owner Safe 0xab81dfc22d7be807efd0944c9c975cbbbaea7683 was verified as 5-of-9 SafeL2 1.4.1 with zero enabled modules and zero guard. A completed ProxyAdmin upgrade can replace mint-critical representation logic with zero delay.",
+          "caps": "No independent representation-token cap or upgrade delay was evidenced; any cap or authentication constraint introduced by the current implementation remains upgrade-dependent."
         },
-        "observedAt": "2026-08-16",
-        "observedBlock": 495301927,
+        "observedAt": "2026-12-06",
+        "observedBlock": 530910750,
         "sources": [
           {
             "label": "Arbitrum bUSD0 proxy",
@@ -405,9 +504,13 @@
           {
             "label": "Arbitrum representation ProxyAdmin owner Safe",
             "url": "https://arbiscan.io/address/0xab81dfc22d7be807efd0944c9c975cbbbaea7683"
+          },
+          {
+            "label": "Pinned Arbitrum Dwellir Archive RPC reads at block 530910750 (2026-12-06T22:13:53Z)",
+            "url": "https://api-arbitrum-mainnet-archive.n.dwellir.com"
           }
         ],
-        "evidence": "At Arbitrum block 495301927, bUSD0 representation proxy 0x2b65f9d2e4b84a2df6ff0525741b75d1276a9c2f resolved to implementation 0x1eacc08c0a4a059d1567a587ed9d0a52eac2a88f and ProxyAdmin 0x583823069903ae1f55623401bea173efa2873ffa. ProxyAdmin.owner() returned Safe 0xab81dfc22d7be807efd0944c9c975cbbbaea7683, observed as 5-of-9. This bridge-route upgrade domain remains separate from the Ethereum wrapper ProxyAdmin in Mint Authority."
+        "evidence": "At Arbitrum block 530910750 (2026-12-06T22:13:53Z, hash 0xb9aa14222cd259fc6d5e3ba2ce15f8963107bb87f28489c5183ee2ab3c5fb526), ProxyAdmin 0x583823069903ae1f55623401bea173efa2873ffa owner() returned Safe 0xab81dfc22d7be807efd0944c9c975cbbbaea7683 (SafeL2 1.4.1, 5-of-9, zero enabled modules, zero guard). This bridge-route upgrade domain remains separate from the Ethereum wrapper ProxyAdmin in Mint Authority."
       }
     ]
   }

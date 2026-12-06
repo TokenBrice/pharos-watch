@@ -30,15 +30,15 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/data/safety-score-v9/incident-reviews-v1.json",
-      "sha256": "f12080f735e7645e3fc6edb428d503f5d8e42d44752e854f93506abd197f04a5"
+      "sha256": "0c0617a8e8b3da5456204a6615cb9ca31e26dd554501cbd3d43502903dade1b8"
     },
     {
       "path": "shared/data/safety-score-v9/incident-runtime-v1.generated.json",
-      "sha256": "84c613e9616190f7c4b7ff14fed286615a17c3fa7dd6cfddca9d749ddd2076b8"
+      "sha256": "3286a169fbc6991c9995cc1ec5eaf51d63c286717303e0f91252af551ccc2c5d"
     },
     {
       "path": "shared/data/safety-score-v9/lane-emitter-descriptors-v1.generated.json",
-      "sha256": "661c76f473124dec1906cc6a5c72e01d65b2a04984a6e0c77ac04948835a2f5d"
+      "sha256": "99076f6b58c6f08235736cac46105dcb71c2ff8c65a6a362ec913dc7ab93776c"
     },
     {
       "path": "shared/data/safety-score-v9/lane-screening-emitter-inventory-v1.json",
@@ -82,15 +82,15 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/data/stablecoins/coins.generated.json",
-      "sha256": "4d9685dd0bd8bd2641f2889c7401593f2a3d5a53f54fb24acf6a632a074dbca9"
+      "sha256": "679ae8ee5b2fe1b723d9492cf0b716a9c4a645c2c0e08e70a4dcf561f0ddc9cf"
     },
     {
       "path": "shared/data/stablecoins/coins.worker-full.generated.json",
-      "sha256": "4261907f360ee9404f94944832b1d8373b118d437935441de72c38aea811cfb8"
+      "sha256": "d06c254ea3cf7495885ce28d146aa11f1b5702caa245546de394c83e76c2a4ca"
     },
     {
       "path": "shared/data/stablecoins/coins.worker-runtime.generated.json",
-      "sha256": "db0ce803a2f8129643c9521d243e4b157fc121225942c91b3c420ea6428b39e2"
+      "sha256": "a0af5737e2576c0d8be95779bcd77f8f34c191a9c49335722bdbd9bd8c945c4c"
     },
     {
       "path": "shared/data/stablecoins/listing-decisions.json",
@@ -1411,7 +1411,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
       "r2Key": "captures/lusd-liquity/2026-12-06-block-26571112-shock-coverage.json.gz"
     }
   ],
-  "digest": "36f501fea2c119f2a8da045c36154b7f3abff345095cb88aa04617fdf76a58ca"
+  "digest": "f3c99db40185cb37d74e38108bc03c2a8532bac71fb12785fb5648086fe1cb41"
 } as const;
 
 export const SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST =

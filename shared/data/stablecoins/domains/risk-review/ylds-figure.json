@@ -73,38 +73,13 @@
   },
   "bridgeRouteRisk": {
     "tier": "issuer-native-burn-mint",
-    "summary": "Figure's current developer inventory explicitly lists exactly two live YLDS chains: Provenance and Stellar, both permissioned FCC certificates. The June 30, 2026 prospectus supplement permits other chains on request; approval is not a live deployment. The two exact native identities below cover the published live inventory. FCC's transfer agent conserves the official certificate ownership record across issuer-controlled burn-or-vault/mint moves; this is not an independently validated third-party bridge. Hastra wYLDS remains a distinct instrument.",
+    "summary": "YLDS has two authored issuer-native deployments in the tracked contract roster — Provenance (uylds.fcc marker) and Stellar (FCC issuer account GAC7...AVH3) — plus a third live Tempo TIP-20 deployment (0x20c0000000000000000000003337951a5a9d94b2, integrated into Tempo Earn and listed separately from Hastra wYLDS 0x20c0...3fcf on the official Tempo Mainnet token list) carrying 25,077,034.707645 YLDS (8.05% of tracked supply) at pinned Tempo block 52582230 (2026-12-06T22:13:47Z, hash 0x7ea80f4a7fa3b140d57830bf0f5765ff8747b39ee4b0c3f48d6ade459c885a00). Creation-to-pin RoleMembershipUpdated census (blocks 38627382..52582230) proves creator 0x81471d31... transferred DEFAULT_ADMIN_ROLE, ISSUER_ROLE, PAUSE_ROLE, UNPAUSE_ROLE, and BURN_BLOCKED_ROLE to EOA 0xba423a8fb0af94a1cc751224201a56a5475794f0 (empty bytecode at pin) and revoked its own admin role at block 38790409, with no bridge adapter holding ISSUER_ROLE. The Tempo deployment is not yet registered in the tracked contract roster; because its share exceeds the 1e-5 dust ceiling, the prior two-chain exhaustive nativeInventoryReview was retired. FCC's transfer agent conserves official certificate ownership across issuer-controlled moves; this is not an independently validated third-party bridge. Hastra wYLDS remains a distinct instrument.",
     "reviewedAt": "2026-10-03",
-    "reviewer": "W2R21 official live-native inventory review",
+    "reviewer": "W2R21 official live-native inventory review; Wave 2B Tempo TIP-20 native-issuance review 2026-12-06",
     "confidence": "verified",
-    "nativeInventoryReview": {
-      "kind": "exhaustive-material-native-census",
-      "exhaustive": true,
-      "reviewedAt": "2026-10-05",
-      "reviewer": "Pharos engineering W4-D5 primary native census review",
-      "routeIds": [
-        "provenance:uylds.fcc",
-        "stellar:YLDS-GAC7MOPTQLQUM3KC24AW4GHS3RLF72LPEZO54AH7EZ6TSMGRB5SOAVH3"
-      ],
-      "rationale": "Figure's current Where YLDS lives today inventory explicitly lists two live permissioned YLDS chains: Provenance and Stellar. Exact issuer identities retain their source-bound marker and Stellar observations below. The nonzero supplier Tempo row is not authenticated as an FCC certificate and remains unmatched, never reclassified native or removed; this review admits only material native applicability while its live share remains at or below the policy dust limit. Hastra wYLDS remains a separate claim.",
-      "sources": [
-        {
-          "label": "Figure two-chain live YLDS inventory, reviewed 2026-10-05",
-          "url": "https://www.ylds.com/developers-and-ecosystems/"
-        },
-        {
-          "label": "FCC Stellar issuer identity",
-          "url": "https://www.ylds.com/.well-known/stellar.toml"
-        },
-        {
-          "label": "Provenance native YLDS marker identity",
-          "url": "https://api.provenance.io/cosmos/bank/v1beta1/denoms_metadata/uylds.fcc"
-        }
-      ]
-    },
     "sources": [
       {
-        "label": "Figure current developer inventory: Where YLDS lives today lists only Provenance and Stellar as Live, accessed 2026-10-03",
+        "label": "Figure current developer inventory (Provenance and Stellar)",
         "url": "https://www.ylds.com/developers-and-ecosystems/"
       },
       {
@@ -122,6 +97,18 @@
       {
         "label": "Figure Certificate Company Stellar YLDS issuer declaration",
         "url": "https://www.ylds.com/.well-known/stellar.toml"
+      },
+      {
+        "label": "Official Tempo Mainnet token list (lists YLDS 0x20c0...94b2 separately from Hastra wYLDS)",
+        "url": "https://tokenlist.tempo.xyz/list/4217"
+      },
+      {
+        "label": "Tempo Earn product page (Figure YLDS integration)",
+        "url": "https://tempo.com/earn/"
+      },
+      {
+        "label": "Pinned Tempo RPC read and RoleMembershipUpdated census at block 52582230 (2026-12-06T22:13:47Z)",
+        "url": "https://rpc.tempo.xyz"
       },
       {
         "label": "Hastra terms: wYLDS backing and distinct PRIME staking interests",

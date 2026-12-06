@@ -50,9 +50,9 @@
   },
   "bridgeRouteRisk": {
     "tier": "issuer-native-burn-mint",
-    "summary": "WCLP now has ten registered issuer-listed deployments. Eight are reviewed native local-mint/burn liabilities, including newly registered Arc; the existing HyperEVM review and Celo issuer-operated direct-burn/mint representation are preserved. Local native issuance and Ripio's reviewed BridgeDeposit/LimitedMinterBridge rail do not conserve canonical escrow. The issuer-listed zero-supply Tempo TIP-20 token is registered but its exact issuer/bridge liability relationship remains unresolved, so exhaustive independent-liability transfer-census re-admission is withheld. No static supply shares or favorable zero-supply exclusions are authored.",
-    "reviewedAt": "2026-10-09",
-    "reviewer": "Sol curation campaign 2026-10-09 (W3ReadmitRipio)",
+    "summary": "WCLP now has ten registered issuer-listed deployments. Nine are reviewed native local-mint/burn liabilities, including Arc, HyperEVM, and the newly promoted Tempo TIP-20 deployment; the Celo issuer-operated direct-burn/mint representation is preserved. Local native issuance and Ripio's reviewed BridgeDeposit/LimitedMinterBridge (Tip20BridgeDeposit/Tip20LimitedMinterBridge on Tempo) rail do not conserve canonical escrow. Tempo's Tip20BridgeDeposit and Tip20LimitedMinterBridge controls are structured below; no static supply shares or favorable zero-supply exclusions are authored.",
+    "reviewedAt": "2026-12-06",
+    "reviewer": "Wave 2B bridge-route curation 2026-12-06 (W2B-BRDG-UNRES-2); prior census: Sol curation campaign 2026-10-09 (W3ReadmitRipio)",
     "confidence": "probable",
     "protocols": [
       {
@@ -105,6 +105,10 @@
       {
         "label": "Celo WCLP BridgeDeposit",
         "url": "https://celo.blockscout.com/address/0x465e642387d3d73a57cdc1368ffa53a800ba5d47"
+      },
+      {
+        "label": "Ripio bridge deployment directory (Tempo chainId 4217 Tip20BridgeDeposit and Tip20LimitedMinterBridge; rechecked 2026-12-06)",
+        "url": "https://bridge.ripio.com/developers"
       }
     ],
     "routes": [
@@ -422,27 +426,28 @@
       {
         "id": "tempo:0x20c000000000000000000000f6af9c68e4c4b6e5",
         "destinationChain": "tempo",
+        "canonicalChain": "tempo",
         "contractAddress": "0x20c000000000000000000000f6af9c68e4c4b6e5",
-        "protocol": "Ripio issuer-listed Tempo TIP-20 deployment; liability route not established",
-        "issuanceModel": "unknown",
-        "routeClass": "unknown",
-        "riskTier": "opaque-or-unknown",
-        "semantics": "unknown",
-        "scope": "unknown",
+        "protocol": "Ripio Tempo TIP-20 issuer-native deployment with issuer-operated burn/mint bridge",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "canonical",
         "controllerChain": "tempo",
         "controllerAddress": "0x2b839174fe62466067c22e2a4c8054071f9d8d68",
-        "reviewDisposition": "unresolved",
-        "reviewNote": "At Tempo block 45094963 (0xbbac3f5f063c2311872b576bbc54447dfdd3193851c69570deac93d347a121d6, 2026-10-20T22:14:39Z), exact native ABI reads identify Peso Chileno / wCLP, six decimals, currency CLP, zero supply, paused false and transferPolicyId 1. Ripio Safe 0x2b839174fe62466067c22e2a4c8054071f9d8d68 holds DEFAULT_ADMIN_ROLE, although it and the issuer EOA do not hold ISSUER_ROLE or PAUSE_ROLE. The same-chain deployed Safe reports VERSION 1.4.1, threshold 4 and seven owners; DEFAULT_ADMIN_ROLE administers ISSUER_ROLE, PAUSE_ROLE and UNPAUSE_ROLE and may change the transfer policy and supply cap under the TIP-20 specification. This establishes the token administrator, not its complete execution scope, key custody, incident absence or cross-chain liability relationship. The issuer bridge directory still omits Tempo, so independent native liability versus conserved representation and canonical escrow/in-flight obligations remain unresolved. Zero supply does not remove the deployment or establish materiality. Observed 2026-10-20T22:18:34Z to 22:19:25Z.",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Promoted on 2026-12-06. Ripio's official bridge directory (https://bridge.ripio.com/developers) now explicitly lists Tempo (chainId 4217) with 6-decimal TIP-20 wCLP 0x20c000000000000000000000f6af9c68e4c4b6e5, Tip20BridgeDeposit 0xba370290e94af389284fca4afc5dc6fcdbf3a2fc, and Tip20LimitedMinterBridge 0x854e404902a24557d9a2aadc8e05b2c502c12fd8. At pinned Tempo block 52582024 (hash 0x59522b243aa7940d65ce006a17897567ded8c395edd8335992e185c6a42d5364, 2026-12-06T22:11:57Z), totalSupply()=0 and paused()=false. TIP-20 hasRole(address,bytes32) confirms Ripio 4-of-7 Safe 0x2b839174fe62466067c22e2a4c8054071f9d8d68 holds DEFAULT_ADMIN_ROLE, while fixed-destination native minter 0xfbab5dcb1647787ec8402a6509add256fa6c7f9d (daily limit 28,000,000 wCLP/day to fixed recipient 0xb6c9e6451a4b4f65249f60de4fd12da1088a2807, MINTER_ROLE EOA 0x9e6475c19da6c1e3eb8e9d408cefd1fb511e1d8b), Tip20BridgeDeposit 0xba370290..., and Tip20LimitedMinterBridge 0x854e4049... all hold ISSUER_ROLE. Native TIP-20 minting and issuer-operated burn/mint bridging are established; Tempo bridge-contract source is not yet Sourcify-verified on chainId 4217 and those bridge controls are structured separately below. Zero supply does not exclude the deployment.",
         "mappingVersion": "bridge-route-facts-v2",
-        "observedAt": "2026-10-20",
-        "observedBlock": 45094963,
+        "observedAt": "2026-12-06",
+        "observedBlock": 52582024,
         "sources": [
           {
             "label": "Ripio current issuer deployment roster",
             "url": "https://www.ripio.com/en/cryptos/local-stablecoins"
           },
           {
-            "label": "Ripio bridge deployment directory; Tempo not in published bridge roster",
+            "label": "Ripio bridge deployment directory (Tempo chainId 4217 Tip20BridgeDeposit and Tip20LimitedMinterBridge)",
             "url": "https://bridge.ripio.com/developers"
           },
           {
@@ -450,7 +455,7 @@
             "url": "https://tempo.xyz/developers/docs/protocol/tip20/spec"
           },
           {
-            "label": "Tempo pinned identity, role-admin and same-chain Safe reads at block 45094963 (2026-10-20T22:14:39Z)",
+            "label": "Tempo pinned identity, TIP-20 role, and bridge-contract reads at block 52582024 (2026-12-06T22:11:57Z)",
             "url": "https://api-tempo-mainnet.n.dwellir.com"
           }
         ]
@@ -971,6 +976,86 @@
           }
         ],
         "evidence": "At the Celo fixed blocks reviewed on 2026-08-28, 0x2b839174fe62466067c22e2a4c8054071f9d8d68 was a 4-of-7 Safe and held the enumerated token, adapter, BridgeDeposit, and LimitedMinter roles. This exact multisig is recorded alongside the weaker direct EOA callers; it does not replace them in route-authority assessment."
+      },
+      {
+        "id": "wclp-tempo-bridge-deposit",
+        "label": "Ripio WCLP Tempo Tip20BridgeDeposit burn and fulfillment rail",
+        "routeRefs": [
+          "tempo:0x20c000000000000000000000f6af9c68e4c4b6e5"
+        ],
+        "capabilities": [
+          "bridge-burn",
+          "bridge-mint"
+        ],
+        "controllerChain": "tempo",
+        "controllerAddress": "0xba370290e94af389284fca4afc5dc6fcdbf3a2fc",
+        "failureDomainKeys": [
+          "protocol:ripio-bridge-deposit",
+          "contract:tempo:0xba370290e94af389284fca4afc5dc6fcdbf3a2fc",
+          "safe:tempo:0x2b839174fe62466067c22e2a4c8054071f9d8d68"
+        ],
+        "authorityType": "contract",
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "Tip20BridgeDeposit is Ripio's issuer-listed Tempo bridge deposit and fulfillment contract; it holds ISSUER_ROLE directly on Tempo wCLP and MINTER_ROLE on Tip20LimitedMinterBridge.",
+        "canRaiseCap": "unknown",
+        "routeChecks": {
+          "lockboxOrEscrow": "Ripio's developer directory publishes Tip20BridgeDeposit 0xba370290e94af389284fca4afc5dc6fcdbf3a2fc as the Tempo burn/mint bridge entrypoint; standard EVM BridgeDeposit 0x465e6423... has empty code on Tempo.",
+          "pausersAdminsUpgraders": "At Tempo block 52582024, paused()=false and getRoleMembers(DEFAULT_ADMIN_ROLE) returned solely Ripio 4-of-7 Safe 0x2b839174fe62466067c22e2a4c8054071f9d8d68. Contract source is not yet Sourcify-verified on chainId 4217."
+        },
+        "observedAt": "2026-12-06",
+        "observedBlock": 52582024,
+        "sources": [
+          {
+            "label": "Ripio bridge deployment directory (Tempo Tip20BridgeDeposit)",
+            "url": "https://bridge.ripio.com/developers"
+          },
+          {
+            "label": "Tempo pinned Tip20BridgeDeposit reads at block 52582024 (2026-12-06T22:11:57Z)",
+            "url": "https://api-tempo-mainnet.n.dwellir.com"
+          }
+        ],
+        "evidence": "At pinned Tempo block 52582024 (hash 0x59522b243aa7940d65ce006a17897567ded8c395edd8335992e185c6a42d5364, 2026-12-06T22:11:57Z), issuer-listed Tip20BridgeDeposit 0xba370290e94af389284fca4afc5dc6fcdbf3a2fc carries live bytecode, holds TIP-20 ISSUER_ROLE on Tempo wCLP, holds MINTER_ROLE on Tip20LimitedMinterBridge, is unpaused, and has Ripio Safe 0x2b839174fe62466067c22e2a4c8054071f9d8d68 as sole DEFAULT_ADMIN_ROLE member. Source code is not yet verified on Sourcify chainId 4217, so exact operator enumeration and fee/route caps remain unverified."
+      },
+      {
+        "id": "wclp-tempo-limited-minter-bridge",
+        "label": "Ripio WCLP Tempo Tip20LimitedMinterBridge destination adapter",
+        "routeRefs": [
+          "tempo:0x20c000000000000000000000f6af9c68e4c4b6e5"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "rate-limit",
+          "pause"
+        ],
+        "controllerChain": "tempo",
+        "controllerAddress": "0x854e404902a24557d9a2aadc8e05b2c502c12fd8",
+        "failureDomainKeys": [
+          "protocol:ripio-limited-minter-bridge",
+          "contract:tempo:0x854e404902a24557d9a2aadc8e05b2c502c12fd8",
+          "contract:tempo:0xba370290e94af389284fca4afc5dc6fcdbf3a2fc",
+          "safe:tempo:0x2b839174fe62466067c22e2a4c8054071f9d8d68"
+        ],
+        "authorityType": "contract",
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "Tip20LimitedMinterBridge is Ripio's Tempo destination bridge-mint adapter; it holds TIP-20 ISSUER_ROLE on Tempo wCLP and grants MINTER_ROLE to Ripio Safe 0x2b839174... and Tip20BridgeDeposit 0xba370290....",
+        "canRaiseCap": true,
+        "routeChecks": {
+          "trustedPeerOrRemote": "At Tempo block 52582024, getRoleMembers(MINTER_ROLE) returned Ripio Safe 0x2b839174fe62466067c22e2a4c8054071f9d8d68 and Tip20BridgeDeposit 0xba370290e94af389284fca4afc5dc6fcdbf3a2fc.",
+          "pausersAdminsUpgraders": "paused()=false, and both DEFAULT_ADMIN_ROLE and role 0x8f40ae53... are held solely by Ripio 4-of-7 Safe 0x2b839174fe62466067c22e2a4c8054071f9d8d68. Source code is not yet Sourcify-verified on chainId 4217."
+        },
+        "observedAt": "2026-12-06",
+        "observedBlock": 52582024,
+        "sources": [
+          {
+            "label": "Ripio bridge deployment directory (Tempo Tip20LimitedMinterBridge)",
+            "url": "https://bridge.ripio.com/developers"
+          },
+          {
+            "label": "Tempo pinned Tip20LimitedMinterBridge reads at block 52582024 (2026-12-06T22:11:57Z)",
+            "url": "https://api-tempo-mainnet.n.dwellir.com"
+          }
+        ],
+        "evidence": "At pinned Tempo block 52582024 (hash 0x59522b243aa7940d65ce006a17897567ded8c395edd8335992e185c6a42d5364, 2026-12-06T22:11:57Z), issuer-listed Tip20LimitedMinterBridge 0x854e404902a24557d9a2aadc8e05b2c502c12fd8 carries live bytecode, holds TIP-20 ISSUER_ROLE on Tempo wCLP, is unpaused, has Ripio Safe 0x2b839174fe62466067c22e2a4c8054071f9d8d68 as DEFAULT_ADMIN_ROLE, and grants MINTER_ROLE to the Safe and Tip20BridgeDeposit 0xba370290e94af389284fca4afc5dc6fcdbf3a2fc. Standard EVM LimitedMinterBridge 0x46167cb0... has empty code on Tempo. Source code is not yet verified on Sourcify chainId 4217."
       }
     ]
   }

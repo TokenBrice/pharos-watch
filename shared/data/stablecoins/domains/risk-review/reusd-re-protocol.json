@@ -93,7 +93,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "external-validated-network",
-    "summary": "reUSD supports both local collateral-backed ICL deposits and Chainlink CCIP transfers. Issuer documentation and pinned minter-role reads identify native deposit paths on Ethereum, Avalanche, Arbitrum and Base, alongside their CCIP transfer pools. Reviewed CCIP controls retain Safe ownership, router/RMN validation, peer mappings and configurable rate limits. Solana's 1-of-2 mint multisig additionally permits its second member to authorize minting independently of the CCIP PDA. The legacy Tempo receive path is unresolved after pool-sender mint simulations revert Unauthorized; the current issuer-listed Tempo and MegaETH tokens also disagree with Ethereum's configured peers.",
+    "summary": "reUSD supports both local collateral-backed ICL deposits and Chainlink CCIP transfers. Issuer documentation and pinned minter-role reads identify native deposit paths on Ethereum, Avalanche, Arbitrum and Base, alongside their CCIP transfer pools. Reviewed CCIP controls retain Safe ownership, router/RMN validation, peer mappings and configurable rate limits. Solana's 1-of-2 mint multisig additionally permits its second member to authorize minting independently of the CCIP PDA. The legacy Tempo receive path is unresolved after pool-sender mint simulations revert Unauthorized; the current issuer-listed Tempo and MegaETH tokens also disagree with Ethereum's configured peers. Route re-review 2026-12-06: the issuer-listed Tempo TIP-20 token was classified as local-collateral native issuance through a DepositProcessor under the Re Safe's DEFAULT_ADMIN_ROLE and is currently paused with deposits disabled; the legacy Tempo token is now paused with no identifiable role holder, and the MegaETH token has zero supply, a 48-hour timelock admin and no identified minter, so both stay unresolved. This does not refresh the aggregate review date.",
     "reviewedAt": "2026-10-01",
     "reviewer": "Sol curation pass 2026-10-01 (CurA41reUSD)",
     "confidence": "verified",
@@ -435,7 +435,7 @@
         "semantics": "unknown",
         "scope": "unknown",
         "reviewDisposition": "unresolved",
-        "reviewNote": "Historical July 2026 review identified CCIP pool 0x258feb106e6d9ba23d61a1ec0f59fade3aaba89e and this token mapping. At Tempo block 42130411, its getToken() still returns the legacy token, but mint(Safe,1) simulated from that pool reverts Unauthorized on both the legacy token and issuer-listed replacement 0x20c000000000000000000000383a23bacb546ab9. A complete RoleMembershipUpdated log scan from token creation block 12906370 through 42130411, in 293 successful public-RPC ranges of at most 100000 blocks, found five grants and no revocations. The actual ISSUER_ROLE holders are contracts 0x2ba8aa49603958b78eb23968039417cd1552ab86 and 0xbb631b504d3d30ee89948afb97b74c1c7eedfeb0; pinned hasRole calls confirm both, while the recorded CCIP pool and Safe lack ISSUER_ROLE. Mint calls impersonating either actual holder succeed, establishing token-level authorization but not a publicly callable contract mint path. The second holder has EIP-1967 implementation 0x6530660eb4834d8758e5c12946a8d0420af45fd7. Neither implementation was source-verified by the attempted Sourcify or explorer reads. At pinned Tempo block 42696278 (hash 0x6b54edd7272abaf2ac2bf8ca177933cebbe3b1a5b792058794e75839e2fdfb06), independent 2026-10-05 calls confirm legacy symbol reUSD, supplyCap 340282366920938463463374607431768211455 base units (uint128 maximum), and paused false. setSupplyCap(uint128 maximum) and grantRole(ISSUER_ROLE,Safe) simulations from governance Safe 0x8eec10616802ef639ca55c98ac856553fadefbad succeed. The TIP-20 specification makes the supply ceiling admin-configurable; the numerical type maximum is not collateral or reserve reconciliation. Mint simulations from both recorded holder contracts still succeed and the historical CCIP pool still reverts Unauthorized. New Sourcify exact-address queries and explorer smart-contract API requests for both holder contracts return 404; their upstream reachable callers and source-backed economic constraints remain unresolved. Failed unsupported hasRole selector probes are not treated as role revocations. The current native-versus-bridge issuance model and privileged caller reach therefore remain unresolved; no deployment is retired, no complete bridge review or incident-free conclusion is inferred, and no alternative route is invented. Sol curation campaign 2026-10-11 (L69ReUSD), observed 2026-10-10T23:32:13Z: independent Dwellir reads at block 42696278 (2026-10-05T08:19:56Z; same block hash) return the uint128-maximum supplyCap, paused false and hasRole(address,bytes32) true for the governance Safe and DEFAULT_ADMIN_ROLE. The TIP-20 specification assigns setSupplyCap to that role, establishing the token-level cap administrator at this pin. This bounded observation does not authenticate either issuer contract's upstream callers, resolve native-versus-bridge issuance, establish complete claim-impairment semantics or attest an incident-free history. Historical route review and observation dates remain unchanged.",
+        "reviewNote": "Historical July 2026 review identified CCIP pool 0x258feb106e6d9ba23d61a1ec0f59fade3aaba89e and this token mapping. At Tempo block 42130411, its getToken() still returns the legacy token, but mint(Safe,1) simulated from that pool reverts Unauthorized on both the legacy token and issuer-listed replacement 0x20c000000000000000000000383a23bacb546ab9. A complete RoleMembershipUpdated log scan from token creation block 12906370 through 42130411, in 293 successful public-RPC ranges of at most 100000 blocks, found five grants and no revocations. The actual ISSUER_ROLE holders are contracts 0x2ba8aa49603958b78eb23968039417cd1552ab86 and 0xbb631b504d3d30ee89948afb97b74c1c7eedfeb0; pinned hasRole calls confirm both, while the recorded CCIP pool and Safe lack ISSUER_ROLE. Mint calls impersonating either actual holder succeed, establishing token-level authorization but not a publicly callable contract mint path. The second holder has EIP-1967 implementation 0x6530660eb4834d8758e5c12946a8d0420af45fd7. Neither implementation was source-verified by the attempted Sourcify or explorer reads. At pinned Tempo block 42696278 (hash 0x6b54edd7272abaf2ac2bf8ca177933cebbe3b1a5b792058794e75839e2fdfb06), independent 2026-10-05 calls confirm legacy symbol reUSD, supplyCap 340282366920938463463374607431768211455 base units (uint128 maximum), and paused false. setSupplyCap(uint128 maximum) and grantRole(ISSUER_ROLE,Safe) simulations from governance Safe 0x8eec10616802ef639ca55c98ac856553fadefbad succeed. The TIP-20 specification makes the supply ceiling admin-configurable; the numerical type maximum is not collateral or reserve reconciliation. Mint simulations from both recorded holder contracts still succeed and the historical CCIP pool still reverts Unauthorized. New Sourcify exact-address queries and explorer smart-contract API requests for both holder contracts return 404; their upstream reachable callers and source-backed economic constraints remain unresolved. Failed unsupported hasRole selector probes are not treated as role revocations. The current native-versus-bridge issuance model and privileged caller reach therefore remain unresolved; no deployment is retired, no complete bridge review or incident-free conclusion is inferred, and no alternative route is invented. Sol curation campaign 2026-10-11 (L69ReUSD), observed 2026-10-10T23:32:13Z: independent Dwellir reads at block 42696278 (2026-10-05T08:19:56Z; same block hash) return the uint128-maximum supplyCap, paused false and hasRole(address,bytes32) true for the governance Safe and DEFAULT_ADMIN_ROLE. The TIP-20 specification assigns setSupplyCap to that role, establishing the token-level cap administrator at this pin. This bounded observation does not authenticate either issuer contract's upstream callers, resolve native-versus-bridge issuance, establish complete claim-impairment semantics or attest an incident-free history. Historical route review and observation dates remain unchanged. Re-read 2026-12-06 at Tempo block 52559872 (hash 0xdc6635a45b77b4691c6b974f7f3ba5967b6e2c1985814ae0530038fbd8094bf0, 2026-12-06T18:53:14Z): the token now returns paused true (it was false at block 42696278), totalSupply 233.620851 shares down from 233.737470 and held entirely by EOA 0x25c4813ddba07db3aedd742b78dcaababdb5040f, supplyCap still the uint128 maximum, and hasRole(address,bytes32) false for every probed holder on both ISSUER_ROLE and DEFAULT_ADMIN_ROLE: DepositProcessors 0x2ba8aa49603958b78eb23968039417cd1552ab86 and 0xdde19a4c562069cb4136ccb0debcfbbd67aaf23f, 0xbb631b504d3d30ee89948afb97b74c1c7eedfeb0, the historical CCIP pool 0x258feb106e6d9ba23d61a1ec0f59fade3aaba89e, the Re Safe 0x8eec10616802ef639ca55c98ac856553fadefbad, the holder EOA and the Re timelock addresses. The historical pool still reports BurnMintTokenPool 2.0.0 with getToken() = this token and remote Ethereum token 0x5086bf358635b81d8c47c66d1c8b9e567db70c72, but it cannot mint. A failed or empty probe is not proof of absence: the current DEFAULT_ADMIN and ISSUER holders, who paused the token and burned roughly 0.116619 shares, and any current native-versus-bridge issuance path remain unidentified, so the route stays unresolved. The legacy DepositProcessor 0x2ba8aa49603958b78eb23968039417cd1552ab86 is now explorer-verified as exact-match source (deposit() transfers collateral into DepositVault before shareToken.mint), but it no longer holds ISSUER_ROLE here.",
         "mappingVersion": "bridge-route-facts-v1",
         "controllerChain": "tempo",
         "controllerAddress": "0x258feb106e6d9ba23d61a1ec0f59fade3aaba89e",
@@ -469,6 +469,14 @@
           {
             "label": "Independent Tempo cap-administrator observation at block 42696278, 2026-10-05T08:19:56Z; observed 2026-10-10T23:32:13Z by Sol curation campaign 2026-10-11 (L69ReUSD)",
             "url": "https://api-tempo-mainnet.n.dwellir.com"
+          },
+          {
+            "label": "Tempo block 52559872 (hash 0xdc6635a45b77b4691c6b974f7f3ba5967b6e2c1985814ae0530038fbd8094bf0, 2026-12-06T18:53:14Z): both reUSD TIP-20 tokens, their role holders and the DepositProcessor reads",
+            "url": "https://rpc.tempo.xyz"
+          },
+          {
+            "label": "Verified Tempo DepositProcessor source at the legacy processor (exact runtime match, verified 2026-04-04): deposit() transfers collateral into DepositVault then calls shareToken.mint; AccessManaged",
+            "url": "https://explore.tempo.xyz/api/code?address=0x2ba8aa49603958b78eb23968039417cd1552ab86&chainId=4217"
           }
         ]
       },
@@ -630,7 +638,7 @@
         "reviewDisposition": "unresolved",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-10-25",
-        "reviewNote": "Deployment verified 2026-10-25 against the issuer smart-contract inventory. At MegaETH block 30168945 (2026-10-25T22:05:56Z), this exact token returned Re Protocol reUSD/reUSD, 18 decimals and observed zero totalSupply. The prior Ethereum CCIP peer mapping names a different MegaETH token; that conflict is not resolved or overwritten by this identity addition. Native issuance, current transfer peers, controller closure, caps and incident state remain unresolved; observed zero is a stock observation, not a claim of no deployment or no authority.",
+        "reviewNote": "Deployment verified 2026-10-25 against the issuer smart-contract inventory. At MegaETH block 30168945 (2026-10-25T22:05:56Z), this exact token returned Re Protocol reUSD/reUSD, 18 decimals and observed zero totalSupply. The prior Ethereum CCIP peer mapping names a different MegaETH token; that conflict is not resolved or overwritten by this identity addition. Native issuance, current transfer peers, controller closure, caps and incident state remain unresolved; observed zero is a stock observation, not a claim of no deployment or no authority. Re-read 2026-12-06 at MegaETH block 33751040 (hash 0x0c93cfa2d627c99f87cda0e387e6759a9856b09d9b58984c90bc9d6f1cd08187, 2026-12-06T09:07:31Z): the token is a 268-byte EIP-1967 proxy to ShareToken implementation 0x0a790e1f85594e27d8eb26907fe280f0e0f166de returning Re Protocol reUSD / reUSD / 18 decimals and totalSupply 0. DEFAULT_ADMIN_ROLE and UPGRADER_ROLE are held by the 48-hour TimelockController 0xd2e52e2480f26869c032520769cc2aee6a0f5e75 (getMinDelay 172800), on which the Re 3-of-5 Safe 0x8eec10616802ef639ca55c98ac856553fadefbad holds PROPOSER_ROLE, EXECUTOR_ROLE and CANCELLER_ROLE but not admin; the issuer documentation's statement that the Safe itself holds the token roles is therefore not what the pin shows. No probed address holds MINTER_ROLE: the CCIP pool identities used on other chains have no pool code on MegaETH (0xf00b3b06…, 0x6530660e… and 0xd156a8e8… hold no code, 0xd2e52e24… is the timelock and 0x2ba4e08a… reverts every pool getter), and neither the Safe nor the timelock is a minter. The issuer inventory lists this token and CRE NAV oracles at 0x9fa87bdca3d28163bdeb14abcea4fc3cbe2a380f and 0x7cbeb68f3c257d310418fef27d0d3e67c55f1043, but no local deposit ICL and no CCIP pool. With zero supply and no identified mint path, the native-versus-bridge issuance model stays unresolved; no route is invented.",
         "observedBlock": 30168945,
         "sources": [
           {
@@ -644,6 +652,14 @@
           {
             "label": "Exact megaeth reUSD deployment",
             "url": "https://mega.etherscan.io/address/0xd25f563e12ff616262f8c947fec108db934f8059"
+          },
+          {
+            "label": "MegaETH block 33751040 (hash 0x0c93cfa2d627c99f87cda0e387e6759a9856b09d9b58984c90bc9d6f1cd08187, 2026-12-06T09:07:31Z): reUSD proxy, implementation, timelock roles and minter probes",
+            "url": "https://mainnet.megaeth.com/rpc"
+          },
+          {
+            "label": "Re Protocol exact reUSD deployment inventory and role model (retrieved 2026-12-06)",
+            "url": "https://docs.re.xyz/products/smart-contracts.md"
           }
         ]
       },
@@ -651,17 +667,17 @@
         "id": "tempo:0x20c000000000000000000000383a23bacb546ab9",
         "destinationChain": "tempo",
         "contractAddress": "0x20c000000000000000000000383a23bacb546ab9",
-        "protocol": "Re Protocol issuer-listed Tempo deployment; route review pending",
-        "issuanceModel": "unknown",
-        "routeClass": "unknown",
-        "riskTier": "opaque-or-unknown",
-        "semantics": "unknown",
-        "scope": "unknown",
-        "reviewDisposition": "unresolved",
+        "protocol": "Re Protocol Tempo reUSD (TIP-20) with local DepositProcessor issuance",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "single-chain-or-native",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-10-25",
-        "reviewNote": "Deployment and outstanding-stock accounting reviewed 2026-10-25; control assurance remains unresolved. This issuer-listed TIP-20 token is distinct from catalog token 0x20c000000000000000000000e09a4cfec804f102, which remains registered. At Tempo block 45882726 (2026-10-25T22:07:08Z), this token had six decimals, currency USD, 233.737470 shares and paused=true; both tokens shared Re Safe DEFAULT_ADMIN_ROLE and their full positive balances were held by EOA 0x25c4813ddba07db3aedd742b78dcaababdb5040f. Pinned receipts show independent local collateral deposits: block 12663353/tx 0x3b5793dbd4ab73e229991760ab83a07a4dc4c9046ffc0f407b45e42bfb3c5612 transfers 250 units of collateral token 0x20c000000000000000000000b9537d11c60e8b50 through DepositProcessor 0xdde19a4c562069cb4136ccb0debcfbbd67aaf23f into DepositVault 0x7cbeb68f3c257d310418fef27d0d3e67c55f1043 and mints this token; block 12909869/tx 0xf97159b6e36fd0086cfd0726d397ff1fb110e920296dbcba0be56945e92e7ac9 independently deposits another 250 units through processor 0x2ba8aa49603958b78eb23968039417cd1552ab86 into the same vault and mints the other token. Both processors shareToken() bind their respective tokens at block 45882726. Verified DepositProcessor source mints shares after transferring local collateral; its redeployment script corrects the TIP-20 shareToken without cancelling the older balance. Thus both outstanding registers are additive native stock, not one token escrowed for the other; paused status does not erase either liability. This limited accounting proof does not resolve upstream authorization, bridge peers, claim impairment, upgrade reach, caps or incident history.",
-        "observedBlock": 45882726,
+        "observedAt": "2026-12-06",
+        "reviewNote": "Deployment and outstanding-stock accounting reviewed 2026-10-25; control assurance remains unresolved. This issuer-listed TIP-20 token is distinct from catalog token 0x20c000000000000000000000e09a4cfec804f102, which remains registered. At Tempo block 45882726 (2026-10-25T22:07:08Z), this token had six decimals, currency USD, 233.737470 shares and paused=true; both tokens shared Re Safe DEFAULT_ADMIN_ROLE and their full positive balances were held by EOA 0x25c4813ddba07db3aedd742b78dcaababdb5040f. Pinned receipts show independent local collateral deposits: block 12663353/tx 0x3b5793dbd4ab73e229991760ab83a07a4dc4c9046ffc0f407b45e42bfb3c5612 transfers 250 units of collateral token 0x20c000000000000000000000b9537d11c60e8b50 through DepositProcessor 0xdde19a4c562069cb4136ccb0debcfbbd67aaf23f into DepositVault 0x7cbeb68f3c257d310418fef27d0d3e67c55f1043 and mints this token; block 12909869/tx 0xf97159b6e36fd0086cfd0726d397ff1fb110e920296dbcba0be56945e92e7ac9 independently deposits another 250 units through processor 0x2ba8aa49603958b78eb23968039417cd1552ab86 into the same vault and mints the other token. Both processors shareToken() bind their respective tokens at block 45882726. Verified DepositProcessor source mints shares after transferring local collateral; its redeployment script corrects the TIP-20 shareToken without cancelling the older balance. Thus both outstanding registers are additive native stock, not one token escrowed for the other; paused status does not erase either liability. This limited accounting proof does not resolve upstream authorization, bridge peers, claim impairment, upgrade reach, caps or incident history. Route classification resolved 2026-12-06 at Tempo block 52559872 (hash 0xdc6635a45b77b4691c6b974f7f3ba5967b6e2c1985814ae0530038fbd8094bf0, 2026-12-06T18:53:14Z): this TIP-20 token returns Re Protocol reUSD / reUSD / 6 decimals, totalSupply 233.737470 shares all held by EOA 0x25c4813ddba07db3aedd742b78dcaababdb5040f, paused true, supplyCap at the uint128 maximum, DEFAULT_ADMIN_ROLE held by the Re 3-of-5 Safe 0x8eec10616802ef639ca55c98ac856553fadefbad, and ISSUER_ROLE held only by DepositProcessor 0xdde19a4c562069cb4136ccb0debcfbbd67aaf23f among the probed addresses (shareToken() returns this token; depositsEnabled false; authority 0xe08853433fdbc504240455e295b644e0f44c3b29). No CCIP pool holds ISSUER_ROLE on this token: the historical BurnMintTokenPool 2.0.0 0x258feb106e6d9ba23d61a1ec0f59fade3aaba89e still returns the legacy token and the Ethereum remote 0x5086bf358635b81d8c47c66d1c8b9e567db70c72 but lacks the role. 0xdde19a4c562069cb4136ccb0debcfbbd67aaf23f is an 11,588-byte AccessManaged contract with the same authority, KYC registry, token registry, price calculator and deposit vault as the source-verified legacy processor 0x2ba8aa49603958b78eb23968039417cd1552ab86 (exact-match verification on the Tempo explorer), differing only in its immutable shareToken binding; 0xdde19a4c562069cb4136ccb0debcfbbd67aaf23f itself is not explorer-verified, so its mint-after-collateral logic rests on that code parity rather than its own verified source. The mint model is therefore local-collateral native issuance through the DepositProcessor, with the Safe able to grant ISSUER_ROLE and set the supply cap directly. The AccessManager 0xe08853433fdbc504240455e295b644e0f44c3b29 controller, the paused-state lifter, claim-impairment semantics, incident history and any future bridge peers remain unresolved; no CCIP representation route is inferred.",
+        "observedBlock": 52559872,
         "sources": [
           {
             "label": "Re Protocol exact reUSD deployment inventory",
@@ -686,7 +702,27 @@
           {
             "label": "Verified Tempo DepositProcessor and targeted TIP-20 redeployment source",
             "url": "https://explore.tempo.xyz/api/code?address=0x2ba8aa49603958b78eb23968039417cd1552ab86&chainId=4217"
+          },
+          {
+            "label": "Tempo block 52559872 (hash 0xdc6635a45b77b4691c6b974f7f3ba5967b6e2c1985814ae0530038fbd8094bf0, 2026-12-06T18:53:14Z): both reUSD TIP-20 tokens, their role holders and the DepositProcessor reads",
+            "url": "https://rpc.tempo.xyz"
+          },
+          {
+            "label": "Verified Tempo DepositProcessor source at the legacy processor (exact runtime match, verified 2026-04-04): deposit() transfers collateral into DepositVault then calls shareToken.mint; AccessManaged",
+            "url": "https://explore.tempo.xyz/api/code?address=0x2ba8aa49603958b78eb23968039417cd1552ab86&chainId=4217"
+          },
+          {
+            "label": "Re Protocol exact reUSD deployment inventory and role model (retrieved 2026-12-06)",
+            "url": "https://docs.re.xyz/products/smart-contracts.md"
           }
+        ],
+        "canonicalChain": "ethereum",
+        "controllerChain": "tempo",
+        "controllerAddress": "0xdde19a4c562069cb4136ccb0debcfbbd67aaf23f",
+        "failureDomainKeys": [
+          "contract:tempo:0xdde19a4c562069cb4136ccb0debcfbbd67aaf23f",
+          "contract:tempo:0xe08853433fdbc504240455e295b644e0f44c3b29",
+          "safe:tempo:0x8eec10616802ef639ca55c98ac856553fadefbad"
         ]
       }
     ],

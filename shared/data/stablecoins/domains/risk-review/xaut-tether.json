@@ -104,13 +104,14 @@
         "contractAddress": "0x40461291347e1ecbb09499f3371d3f17f10d7159",
         "representationId": "xaut0-omnichain",
         "protocol": "XAUt0 omnichain (Tether/Everdawn lock-mint)",
+        "providerKeys": ["layerzero"],
         "issuanceModel": "wrapped-representation",
         "routeClass": "third-party",
         "riskTier": "external-lock-mint",
         "semantics": "lock-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "On-chain 2026-07-20: XAUt0 (2227-byte EIP-1967 proxy, not an OFT, no endpoint() and no LayerZero endpoint baked into the implementation) with owner() = a 3-of-N team Safe 0x4dff9b5b0143e642a3f63a5bcf2d1c328e600bf8 that gates minting; XAUt0 is the omnichain wrapped version of XAUt backed by XAUt locked in the Ethereum adapter, minted by the Tether/Everdawn operator multisig. At Arbitrum block 486321936 on 2026-07-21, eth_call totalSupply() returned 167.465807 XAUt0, equal to 0.023661815% of the 707,747.089000 XAUT canonical Ethereum supply.",
+        "reviewNote": "On-chain 2026-07-20: XAUt0 (2227-byte EIP-1967 proxy, not an OFT, no endpoint() and no LayerZero endpoint baked into the implementation) with owner() = a 3-of-N team Safe 0x4dff9b5b0143e642a3f63a5bcf2d1c328e600bf8 that gates minting; XAUt0 is the omnichain wrapped version of XAUt backed by XAUt locked in the Ethereum adapter, minted by the Tether/Everdawn operator multisig. At Arbitrum block 486321936 on 2026-07-21, eth_call totalSupply() returned 167.465807 XAUt0, equal to 0.023661815% of the 707,747.089000 XAUT canonical Ethereum supply. Provider wiring reverified 2026-12-06: LayerZero OFT adapter 0xf40542a7b66ad7c68c459ee3679635d2fdb6df39: at Arbitrum block 530897000 (hash 0xf029f21ffab508bc69754796fe38127f5aa3924464f9a0f108710d075bacdf69, 2026-12-06T21:05:02.000Z) its endpoint() returned 0x1a44076050125825900e736c501f859c50fe728c, the LayerZero Endpoint V2, token() returned this route's token and owner() returned 0x4dff9b5b0143e642a3f63a5bcf2d1c328e600bf8; totalSupply() was 126.887906 XAUt0.",
         "mappingVersion": "bridge-route-facts-v1",
         "controllerChain": "arbitrum",
         "controllerAddress": "0x4dff9b5b0143e642a3f63a5bcf2d1c328e600bf8",
@@ -128,6 +129,14 @@
           {
             "label": "Tether Gold",
             "url": "https://gold.tether.to/"
+          },
+          {
+            "label": "Official XAUt0 deployment registry",
+            "url": "https://docs.usdt0.to/api/deployments"
+          },
+          {
+            "label": "Pinned OFT adapter and token reads, 2026-12-06",
+            "url": "https://api-arbitrum-mainnet-archive.n.dwellir.com"
           }
         ]
       },
@@ -139,13 +148,14 @@
         "contractAddress": "EQA1R_LuQCLHlMgOo1S4G7Y7W1cd0FrAkbA10Zq7rddKxi9k",
         "representationId": "xaut0-omnichain",
         "protocol": "XAUt0 omnichain (Tether/Everdawn lock-mint)",
+        "providerKeys": ["layerzero"],
         "issuanceModel": "wrapped-representation",
         "routeClass": "third-party",
         "riskTier": "external-lock-mint",
         "semantics": "lock-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "TON API reads 2026-07-20 (tonapi.io): jetton 'Tether Gold XAUt0' with admin 0:024e04d3582c1609a4d20c9498de29c92f448a27f97f9b88f618d50f5728c7bd, the Tether/Everdawn operator admin that gates minting of the omnichain wrapped XAUt representation on TON. At TON masterchain block 81195974 on 2026-07-21, the jetton supply was 4,788.190688 XAUt0, equal to 0.676539793% of the 707,747.089000 XAUT canonical Ethereum supply.",
+        "reviewNote": "TON API reads 2026-07-20 (tonapi.io): jetton 'Tether Gold XAUt0' with admin 0:024e04d3582c1609a4d20c9498de29c92f448a27f97f9b88f618d50f5728c7bd, the Tether/Everdawn operator admin that gates minting of the omnichain wrapped XAUt representation on TON. At TON masterchain block 81195974 on 2026-07-21, the jetton supply was 4,788.190688 XAUt0, equal to 0.676539793% of the 707,747.089000 XAUT canonical Ethereum supply. Provider wiring reverified 2026-12-06: LayerZero OFT EQCQ2f8ceBRwX8x0-LdZhHbWXzuVNvwTJymwYG8L6C5hf_5V (lzEid 30343): bracketed by TON masterchain seqno 110141899 (gen_utime 1796592372, 2026-12-06T21:26:12.000Z) and 110142056, the jetton master carried metadata URI https://metadata.layerzero-api.com/v1/metadata/ton/ofts/XAUt with total_supply 4790.657104 XAUt0 and admin_address 0:024e04d3582c1609a4d20c9498de29c92f448a27f97f9b88f618d50f5728c7bd; its 600 most recent transactions (2025-11-19 to 2026-12-06) contain 296 jetton_mint calls sourced only from this OFT, 0 change_admin or change_metadata opcodes and 0 messages from the admin multisig.",
         "mappingVersion": "bridge-route-facts-v1",
         "controllerChain": "ton",
         "controllerAddress": "0:024e04d3582c1609a4d20c9498de29c92f448a27f97f9b88f618d50f5728c7bd",
@@ -163,6 +173,14 @@
           {
             "label": "Tether Gold",
             "url": "https://gold.tether.to/"
+          },
+          {
+            "label": "Official XAUt0 deployment registry",
+            "url": "https://docs.usdt0.to/api/deployments"
+          },
+          {
+            "label": "Pinned OFT adapter and token reads, 2026-12-06",
+            "url": "https://tonapi.io/v2"
           }
         ]
       },
@@ -174,13 +192,14 @@
         "contractAddress": "0xf4d9235269a96aadafc9adae454a0618ebe37949",
         "representationId": "xaut0-omnichain",
         "protocol": "XAUt0 omnichain (Tether/Everdawn lock-mint)",
+        "providerKeys": ["layerzero"],
         "issuanceModel": "wrapped-representation",
         "routeClass": "third-party",
         "riskTier": "external-lock-mint",
         "semantics": "lock-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "On-chain 2026-07-20: XAUt0 (2227-byte EIP-1967 proxy, not an OFT, no endpoint() and no LayerZero endpoint baked into the implementation) with owner() = a 3-of-N team Safe 0xb64a89ad247a2d691a728bb6822a85eedd7fc541 that gates minting; XAUt0 is the omnichain wrapped version of XAUt backed by XAUt locked in the Ethereum adapter, minted by the Tether/Everdawn operator multisig. At HyperEVM block 41089320 on 2026-07-21, eth_call totalSupply() returned 3,579.246323 XAUt0 and balanceOf(0x2000000000000000000000000000000000000129), the official linked HyperCore system address for token index 297, returned 3,341.461557. The remaining 237.784766 XAUt0 is attributed to HyperEVM, equal to 0.033597421% of the 707,747.089000 XAUT canonical Ethereum supply; the system-address balance is attributed separately to HyperCore.",
+        "reviewNote": "On-chain 2026-07-20: XAUt0 (2227-byte EIP-1967 proxy, not an OFT, no endpoint() and no LayerZero endpoint baked into the implementation) with owner() = a 3-of-N team Safe 0xb64a89ad247a2d691a728bb6822a85eedd7fc541 that gates minting; XAUt0 is the omnichain wrapped version of XAUt backed by XAUt locked in the Ethereum adapter, minted by the Tether/Everdawn operator multisig. At HyperEVM block 41089320 on 2026-07-21, eth_call totalSupply() returned 3,579.246323 XAUt0 and balanceOf(0x2000000000000000000000000000000000000129), the official linked HyperCore system address for token index 297, returned 3,341.461557. The remaining 237.784766 XAUt0 is attributed to HyperEVM, equal to 0.033597421% of the 707,747.089000 XAUT canonical Ethereum supply; the system-address balance is attributed separately to HyperCore. Provider wiring reverified 2026-12-06: LayerZero OFT adapter 0x4e41cfc3f3b19e29e323d2c36f8f202a1e151daf: at HyperEVM block 53206900 (hash 0xe28d7114f87ac2c27165767c07b4c8b9e6569f72b6955f315b1da6cfe07f1c92, 2026-12-06T21:16:19.000Z) its endpoint() returned 0x3a73033c0b1407574c76bdbac67f126f6b4a9aa9, the LayerZero Endpoint V2 address listed for this chain by the official LayerZero deployments metadata (https://metadata.layerzero-api.com/v1/metadata/deployments), token() returned this route's token and owner() returned 0xb64a89ad247a2d691a728bb6822a85eedd7fc541; totalSupply() was 3969.638683 XAUt0 and balanceOf(0x2000000000000000000000000000000000000129) was 3652.147196 XAUt0.",
         "mappingVersion": "bridge-route-facts-v1",
         "controllerChain": "hyperevm",
         "controllerAddress": "0xb64a89ad247a2d691a728bb6822a85eedd7fc541",
@@ -198,6 +217,14 @@
           {
             "label": "Tether Gold",
             "url": "https://gold.tether.to/"
+          },
+          {
+            "label": "Official XAUt0 deployment registry",
+            "url": "https://docs.usdt0.to/api/deployments"
+          },
+          {
+            "label": "Pinned OFT adapter and token reads, 2026-12-06",
+            "url": "https://api-hyperliquid-mainnet-evm.n.dwellir.com"
           }
         ]
       },
@@ -209,13 +236,14 @@
         "contractAddress": "0xf1815bd50389c46847f0bda824ec8da914045d14",
         "representationId": "xaut0-omnichain",
         "protocol": "XAUt0 omnichain (Tether/Everdawn lock-mint)",
+        "providerKeys": ["layerzero"],
         "issuanceModel": "wrapped-representation",
         "routeClass": "third-party",
         "riskTier": "external-lock-mint",
         "semantics": "lock-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "On-chain 2026-07-20: XAUt0 (2227-byte EIP-1967 proxy, not an OFT, no endpoint() and no LayerZero endpoint baked into the implementation) with owner() = a 3-of-N team Safe 0x4dff9b5b0143e642a3f63a5bcf2d1c328e600bf8 that gates minting; XAUt0 is the omnichain wrapped version of XAUt backed by XAUt locked in the Ethereum adapter, minted by the Tether/Everdawn operator multisig. At Polygon block 90644383 on 2026-07-21, eth_call totalSupply() returned 3.221079 XAUt0, equal to 0.000455117% of the 707,747.089000 XAUT canonical Ethereum supply.",
+        "reviewNote": "On-chain 2026-07-20: XAUt0 (2227-byte EIP-1967 proxy, not an OFT, no endpoint() and no LayerZero endpoint baked into the implementation) with owner() = a 3-of-N team Safe 0x4dff9b5b0143e642a3f63a5bcf2d1c328e600bf8 that gates minting; XAUt0 is the omnichain wrapped version of XAUt backed by XAUt locked in the Ethereum adapter, minted by the Tether/Everdawn operator multisig. At Polygon block 90644383 on 2026-07-21, eth_call totalSupply() returned 3.221079 XAUt0, equal to 0.000455117% of the 707,747.089000 XAUT canonical Ethereum supply. Provider wiring reverified 2026-12-06: LayerZero OFT adapter 0x5421cf4288d8007d3c43ac4246eafce5b049e352: at Polygon block 98590500 (hash 0x543c52f5a2897cd2aa237b7000cb6a248935b047a9e12d3e35931fe98fc2a81f, 2026-12-06T21:07:26.000Z) its endpoint() returned 0x1a44076050125825900e736c501f859c50fe728c, the LayerZero Endpoint V2, token() returned this route's token and owner() returned 0x4dff9b5b0143e642a3f63a5bcf2d1c328e600bf8; totalSupply() was 6.521333 XAUt0.",
         "mappingVersion": "bridge-route-facts-v1",
         "controllerChain": "polygon",
         "controllerAddress": "0x4dff9b5b0143e642a3f63a5bcf2d1c328e600bf8",
@@ -233,6 +261,14 @@
           {
             "label": "Tether Gold",
             "url": "https://gold.tether.to/"
+          },
+          {
+            "label": "Official XAUt0 deployment registry",
+            "url": "https://docs.usdt0.to/api/deployments"
+          },
+          {
+            "label": "Pinned OFT adapter and token reads, 2026-12-06",
+            "url": "https://api-polygon-mainnet.n.dwellir.com"
           }
         ]
       },
@@ -244,13 +280,14 @@
         "contractAddress": "0x1b64b9025eebb9a6239575df9ea4b9ac46d4d193",
         "representationId": "xaut0-omnichain",
         "protocol": "XAUt0 omnichain (Tether/Everdawn lock-mint)",
+        "providerKeys": ["layerzero"],
         "issuanceModel": "wrapped-representation",
         "routeClass": "third-party",
         "riskTier": "external-lock-mint",
         "semantics": "lock-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "On-chain 2026-07-20: XAUt0 (2227-byte EIP-1967 proxy, not an OFT, no endpoint() and no LayerZero endpoint baked into the implementation) with owner() = a 3-of-N team Safe 0x4dff9b5b0143e642a3f63a5bcf2d1c328e600bf8 that gates minting; XAUt0 is the omnichain wrapped version of XAUt backed by XAUt locked in the Ethereum adapter, minted by the Tether/Everdawn operator multisig. At Plasma block 27731218 on 2026-07-21, eth_call totalSupply() returned 1,415.707714 XAUt0, equal to 0.200030171% of the 707,747.089000 XAUT canonical Ethereum supply.",
+        "reviewNote": "On-chain 2026-07-20: XAUt0 (2227-byte EIP-1967 proxy, not an OFT, no endpoint() and no LayerZero endpoint baked into the implementation) with owner() = a 3-of-N team Safe 0x4dff9b5b0143e642a3f63a5bcf2d1c328e600bf8 that gates minting; XAUt0 is the omnichain wrapped version of XAUt backed by XAUt locked in the Ethereum adapter, minted by the Tether/Everdawn operator multisig. At Plasma block 27731218 on 2026-07-21, eth_call totalSupply() returned 1,415.707714 XAUt0, equal to 0.200030171% of the 707,747.089000 XAUT canonical Ethereum supply. Provider wiring reverified 2026-12-06: LayerZero OFT adapter 0x63ab93cbc9d4ecd9c4947b1a38f458147c08e6f7: at Plasma block 39615500 (hash 0xc22cad4bcf7baff4aaa1fe13b847d8e2e061b9001eaaad3b732f92cb1e3779f7, 2026-12-06T21:06:11.000Z) its endpoint() returned 0x6f475642a6e85809b1c36fa62763669b1b48dd5b, the LayerZero Endpoint V2 address listed for this chain by the official LayerZero deployments metadata (https://metadata.layerzero-api.com/v1/metadata/deployments), token() returned this route's token and owner() returned 0x4dff9b5b0143e642a3f63a5bcf2d1c328e600bf8; totalSupply() was 264.779534 XAUt0.",
         "mappingVersion": "bridge-route-facts-v1",
         "controllerChain": "plasma",
         "controllerAddress": "0x4dff9b5b0143e642a3f63a5bcf2d1c328e600bf8",
@@ -268,6 +305,14 @@
           {
             "label": "Tether Gold",
             "url": "https://gold.tether.to/"
+          },
+          {
+            "label": "Official XAUt0 deployment registry",
+            "url": "https://docs.usdt0.to/api/deployments"
+          },
+          {
+            "label": "Pinned OFT adapter and token reads, 2026-12-06",
+            "url": "https://api-plasma-mainnet.n.dwellir.com"
           }
         ]
       },
@@ -279,13 +324,14 @@
         "contractAddress": "0xf50258d3c1dd88946c567920b986a12e65b50dac",
         "representationId": "xaut0-omnichain",
         "protocol": "XAUt0 omnichain (Tether/Everdawn lock-mint)",
+        "providerKeys": ["layerzero"],
         "issuanceModel": "wrapped-representation",
         "routeClass": "third-party",
         "riskTier": "external-lock-mint",
         "semantics": "lock-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "On-chain 2026-07-20: XAUt0 (2227-byte EIP-1967 proxy, not an OFT, no endpoint() and no LayerZero endpoint baked into the implementation) with owner() = a 3-of-N team Safe 0xc95de55ce5e93f788a1faab2a9c9503f51a5dae2 that gates minting; XAUt0 is the omnichain wrapped version of XAUt backed by XAUt locked in the Ethereum adapter, minted by the Tether/Everdawn operator multisig. At Ink block 51173158 on 2026-07-21, eth_call totalSupply() returned 3.076456 XAUt0, equal to 0.000434683% of the 707,747.089000 XAUT canonical Ethereum supply.",
+        "reviewNote": "On-chain 2026-07-20: XAUt0 (2227-byte EIP-1967 proxy, not an OFT, no endpoint() and no LayerZero endpoint baked into the implementation) with owner() = a 3-of-N team Safe 0xc95de55ce5e93f788a1faab2a9c9503f51a5dae2 that gates minting; XAUt0 is the omnichain wrapped version of XAUt backed by XAUt locked in the Ethereum adapter, minted by the Tether/Everdawn operator multisig. At Ink block 51173158 on 2026-07-21, eth_call totalSupply() returned 3.076456 XAUt0, equal to 0.000434683% of the 707,747.089000 XAUT canonical Ethereum supply. Provider wiring reverified 2026-12-06: LayerZero OFT adapter 0xa1be1572b4beef24f812efdc58bdc41d56a0dab2: at Ink block 63092800 (hash 0xc2728382987e82e261d4167e83c227fd2832e38072456bb0940711ff258cfdb2, 2026-12-06T21:06:51.000Z) its endpoint() returned 0xca29f3a6f966cb2fc0de625f8f325c0c46dbe958, the LayerZero Endpoint V2 address listed for this chain by the official LayerZero deployments metadata (https://metadata.layerzero-api.com/v1/metadata/deployments), token() returned this route's token and owner() returned 0xc95de55ce5e93f788a1faab2a9c9503f51a5dae2; totalSupply() was 351.004250 XAUt0.",
         "mappingVersion": "bridge-route-facts-v1",
         "controllerChain": "ink",
         "controllerAddress": "0xc95de55ce5e93f788a1faab2a9c9503f51a5dae2",
@@ -303,6 +349,14 @@
           {
             "label": "Tether Gold",
             "url": "https://gold.tether.to/"
+          },
+          {
+            "label": "Official XAUt0 deployment registry",
+            "url": "https://docs.usdt0.to/api/deployments"
+          },
+          {
+            "label": "Pinned OFT adapter and token reads, 2026-12-06",
+            "url": "https://api-ink-mainnet.n.dwellir.com"
           }
         ]
       },
@@ -314,13 +368,14 @@
         "contractAddress": "0x2775d5105276781b4b85ba6ea6a6653beed1dd32",
         "representationId": "xaut0-omnichain",
         "protocol": "XAUt0 omnichain (Tether/Everdawn lock-mint)",
+        "providerKeys": ["layerzero"],
         "issuanceModel": "wrapped-representation",
         "routeClass": "third-party",
         "riskTier": "external-lock-mint",
         "semantics": "lock-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "On-chain 2026-07-20: XAUt0 (2227-byte EIP-1967 proxy, not an OFT, no endpoint() and no LayerZero endpoint baked into the implementation) with owner() = a 3-of-N team Safe 0x4dff9b5b0143e642a3f63a5bcf2d1c328e600bf8 that gates minting; XAUt0 is the omnichain wrapped version of XAUt backed by XAUt locked in the Ethereum adapter, minted by the Tether/Everdawn operator multisig. At Avalanche block 90908211 on 2026-07-21, eth_call totalSupply() returned 450.638644 XAUt0, equal to 0.063672271% of the 707,747.089000 XAUT canonical Ethereum supply.",
+        "reviewNote": "On-chain 2026-07-20: XAUt0 (2227-byte EIP-1967 proxy, not an OFT, no endpoint() and no LayerZero endpoint baked into the implementation) with owner() = a 3-of-N team Safe 0x4dff9b5b0143e642a3f63a5bcf2d1c328e600bf8 that gates minting; XAUt0 is the omnichain wrapped version of XAUt backed by XAUt locked in the Ethereum adapter, minted by the Tether/Everdawn operator multisig. At Avalanche block 90908211 on 2026-07-21, eth_call totalSupply() returned 450.638644 XAUt0, equal to 0.063672271% of the 707,747.089000 XAUT canonical Ethereum supply. Provider wiring reverified 2026-12-06: LayerZero OFT adapter 0x7e7866bc840aff9f517a49afdbfc9e7c7aba9a68: at Avalanche block 102419000 (hash 0x58af16ec8306295ef84e26ffd3faec06af812e5e09f80ff90e1e4cfdfde5d243, 2026-12-06T21:05:43.000Z) its endpoint() returned 0x1a44076050125825900e736c501f859c50fe728c, the LayerZero Endpoint V2, token() returned this route's token and owner() returned 0x4dff9b5b0143e642a3f63a5bcf2d1c328e600bf8; totalSupply() was 366.051556 XAUt0.",
         "mappingVersion": "bridge-route-facts-v1",
         "controllerChain": "avalanche",
         "controllerAddress": "0x4dff9b5b0143e642a3f63a5bcf2d1c328e600bf8",
@@ -338,6 +393,14 @@
           {
             "label": "Tether Gold",
             "url": "https://gold.tether.to/"
+          },
+          {
+            "label": "Official XAUt0 deployment registry",
+            "url": "https://docs.usdt0.to/api/deployments"
+          },
+          {
+            "label": "Pinned OFT adapter and token reads, 2026-12-06",
+            "url": "https://api-avalanche-mainnet-archive.n.dwellir.com/ext/bc/C/rpc"
           }
         ]
       },
@@ -349,13 +412,14 @@
         "contractAddress": "0xaf37e8b6c9ed7f6318979f56fc287d76c30847ff",
         "representationId": "xaut0-omnichain",
         "protocol": "XAUt0 omnichain (Tether/Everdawn lock-mint)",
+        "providerKeys": ["layerzero"],
         "issuanceModel": "wrapped-representation",
         "routeClass": "third-party",
         "riskTier": "external-lock-mint",
         "semantics": "lock-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "On-chain 2026-07-20: XAUt0 (2227-byte EIP-1967 proxy, not an OFT, no endpoint() and no LayerZero endpoint baked into the implementation) with owner() = a 3-of-N team Safe 0x4dff9b5b0143e642a3f63a5bcf2d1c328e600bf8 that gates minting; XAUt0 is the omnichain wrapped version of XAUt backed by XAUt locked in the Ethereum adapter, minted by the Tether/Everdawn operator multisig. At Celo block 72770812 on 2026-07-21, eth_call totalSupply() returned 95.714900 XAUt0, equal to 0.013523885% of the 707,747.089000 XAUT canonical Ethereum supply.",
+        "reviewNote": "On-chain 2026-07-20: XAUt0 (2227-byte EIP-1967 proxy, not an OFT, no endpoint() and no LayerZero endpoint baked into the implementation) with owner() = a 3-of-N team Safe 0x4dff9b5b0143e642a3f63a5bcf2d1c328e600bf8 that gates minting; XAUt0 is the omnichain wrapped version of XAUt backed by XAUt locked in the Ethereum adapter, minted by the Tether/Everdawn operator multisig. At Celo block 72770812 on 2026-07-21, eth_call totalSupply() returned 95.714900 XAUt0, equal to 0.013523885% of the 707,747.089000 XAUT canonical Ethereum supply. Provider wiring reverified 2026-12-06: LayerZero OFT adapter 0x21caef8a43163eea865baee23b9c2e327696a3bf: at Celo block 84690500 (hash 0xdebb7537f9d900e3a5df6b9306d31ae02ddbad70e68339f3c007e88295f30692, 2026-12-06T21:07:38.000Z) its endpoint() returned 0x1a44076050125825900e736c501f859c50fe728c, the LayerZero Endpoint V2, token() returned this route's token and owner() returned 0x4dff9b5b0143e642a3f63a5bcf2d1c328e600bf8; totalSupply() was 84.726305 XAUt0.",
         "mappingVersion": "bridge-route-facts-v1",
         "controllerChain": "celo",
         "controllerAddress": "0x4dff9b5b0143e642a3f63a5bcf2d1c328e600bf8",
@@ -373,6 +437,14 @@
           {
             "label": "Tether Gold",
             "url": "https://gold.tether.to/"
+          },
+          {
+            "label": "Official XAUt0 deployment registry",
+            "url": "https://docs.usdt0.to/api/deployments"
+          },
+          {
+            "label": "Pinned OFT adapter and token reads, 2026-12-06",
+            "url": "https://api-celo-mainnet-archive.n.dwellir.com"
           }
         ]
       },
@@ -384,13 +456,14 @@
         "contractAddress": "AymATz4TCL9sWNEEV9Kvyz45CHVhDZ6kUgjTJPzLpU9P",
         "representationId": "xaut0-omnichain",
         "protocol": "XAUt0 omnichain (Tether/Everdawn lock-mint)",
+        "providerKeys": ["layerzero"],
         "issuanceModel": "wrapped-representation",
         "routeClass": "third-party",
         "riskTier": "external-lock-mint",
         "semantics": "lock-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Joint finalized Solana getMultipleAccounts at slot 453528868 on 2026-10-05 confirms the exact XAUt0 SPL mint's mintAuthority and freezeAuthority 9FJsE8HkoJgxbbydk2R1Gc3hUruNJWwXR6AKYZWWY7Sy. The authority is an initialized SPL Token multisig account, not a keypair: numRequiredSigners=1, numValidSigners=2, signers XWxJJE6Dq8EgdnhMWYU587f7St4HJuWbBHPstV2GtKR and 51XXg9grz3dofW32uGC67wTuFsvMYRg62A4SVthG7JjT. Signer custody, independence and recursive authority reach are not established. The reviewed lock-mint representation classification is unchanged; this observation does not make the heterogeneous omnichain group's authority homogeneous.",
+        "reviewNote": "Joint finalized Solana getMultipleAccounts at slot 453528868 on 2026-10-05 confirms the exact XAUt0 SPL mint's mintAuthority and freezeAuthority 9FJsE8HkoJgxbbydk2R1Gc3hUruNJWwXR6AKYZWWY7Sy. The authority is an initialized SPL Token multisig account, not a keypair: numRequiredSigners=1, numValidSigners=2, signers XWxJJE6Dq8EgdnhMWYU587f7St4HJuWbBHPstV2GtKR and 51XXg9grz3dofW32uGC67wTuFsvMYRg62A4SVthG7JjT. Signer custody, independence and recursive authority reach are not established. The reviewed lock-mint representation classification is unchanged; this observation does not make the heterogeneous omnichain group's authority homogeneous. Provider wiring reverified 2026-12-06: LayerZero OFT Store XWxJJE6Dq8EgdnhMWYU587f7St4HJuWbBHPstV2GtKR: at finalized slot 478332725 (blockhash 7s7kKR9c4EiFdtNiEZacpRfGD7DB3QGST1NxwQo41Jj4, 2026-12-06T21:26:01.000Z) the Store, a signer of the mint-authority multisig above, stored the LayerZero Endpoint V2 program 76y77prsiCMvXMjuoZ5VRrhG5qYBrUMYTE5WgHqgjEn6 as its endpoint and this mint as its token; the mint's supply was 2323.706619 XAUt0. The OFT program 9zWqf5jhauvxMc9RETXD9xbaMBrJpzPzGB6PR34Ksq6Z that owns the Store carried upgrade authority 51XXg9grz3dofW32uGC67wTuFsvMYRg62A4SVthG7JjT (ProgramData 2p17acXAg6t6YTPiHiQf4Zg6umLgqUbDkLj5g4ZCpbGe, last deploy slot 366086321), so one external key is both a 1-of-2 mint/freeze signer and the OFT program's upgrade authority; custody and signer independence remain unreviewed.",
         "mappingVersion": "bridge-route-facts-v1",
         "controllerChain": "solana",
         "controllerAddress": "9FJsE8HkoJgxbbydk2R1Gc3hUruNJWwXR6AKYZWWY7Sy",
@@ -412,6 +485,10 @@
           {
             "label": "Tether Gold",
             "url": "https://gold.tether.to/"
+          },
+          {
+            "label": "Official XAUt0 deployment registry",
+            "url": "https://docs.usdt0.to/api/deployments"
           }
         ]
       },
@@ -423,13 +500,14 @@
         "contractAddress": "0x01bff41798a0bcf287b996046ca68b395dbc1071",
         "representationId": "xaut0-omnichain",
         "protocol": "XAUt0 omnichain (Tether/Everdawn lock-mint)",
+        "providerKeys": ["layerzero"],
         "issuanceModel": "wrapped-representation",
         "routeClass": "third-party",
         "riskTier": "external-lock-mint",
         "semantics": "lock-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "On-chain 2026-07-20: XAUt0 (2227-byte EIP-1967 proxy, not an OFT, no endpoint() and no LayerZero endpoint baked into the implementation) with owner() = a 3-of-N team Safe 0x4dff9b5b0143e642a3f63a5bcf2d1c328e600bf8 that gates minting; XAUt0 is the omnichain wrapped version of XAUt backed by XAUt locked in the Ethereum adapter, minted by the Tether/Everdawn operator multisig. At Monad block 89293205 on 2026-07-21, eth_call totalSupply() returned 3,571.982389 XAUt0, equal to 0.504697574% of the 707,747.089000 XAUT canonical Ethereum supply.",
+        "reviewNote": "On-chain 2026-07-20: XAUt0 (2227-byte EIP-1967 proxy, not an OFT, no endpoint() and no LayerZero endpoint baked into the implementation) with owner() = a 3-of-N team Safe 0x4dff9b5b0143e642a3f63a5bcf2d1c328e600bf8 that gates minting; XAUt0 is the omnichain wrapped version of XAUt backed by XAUt locked in the Ethereum adapter, minted by the Tether/Everdawn operator multisig. At Monad block 89293205 on 2026-07-21, eth_call totalSupply() returned 3,571.982389 XAUt0, equal to 0.504697574% of the 707,747.089000 XAUT canonical Ethereum supply. Provider wiring reverified 2026-12-06: LayerZero OFT adapter 0x21caef8a43163eea865baee23b9c2e327696a3bf: at Monad block 128541000 (hash 0x5034e70a8fab512301f3c20a646d3bc5cc072aaa513871b3b2c2bb6fd8e70f29, 2026-12-06T21:12:40.000Z) its endpoint() returned 0x6f475642a6e85809b1c36fa62763669b1b48dd5b, the LayerZero Endpoint V2 address listed for this chain by the official LayerZero deployments metadata (https://metadata.layerzero-api.com/v1/metadata/deployments), token() returned this route's token and owner() returned 0x4dff9b5b0143e642a3f63a5bcf2d1c328e600bf8; totalSupply() was 3916.610593 XAUt0.",
         "mappingVersion": "bridge-route-facts-v1",
         "controllerChain": "monad",
         "controllerAddress": "0x4dff9b5b0143e642a3f63a5bcf2d1c328e600bf8",
@@ -447,6 +525,14 @@
           {
             "label": "Tether Gold",
             "url": "https://gold.tether.to/"
+          },
+          {
+            "label": "Official XAUt0 deployment registry",
+            "url": "https://docs.usdt0.to/api/deployments"
+          },
+          {
+            "label": "Pinned OFT adapter and token reads, 2026-12-06",
+            "url": "https://api-monad-mainnet-full.n.dwellir.com"
           }
         ]
       },
@@ -458,13 +544,14 @@
         "contractAddress": "0x21caef8a43163eea865baee23b9c2e327696a3bf",
         "representationId": "xaut0-omnichain",
         "protocol": "XAUt0 omnichain (LayerZero OFT lock-mint)",
+        "providerKeys": ["layerzero"],
         "issuanceModel": "wrapped-representation",
         "routeClass": "third-party",
         "riskTier": "external-lock-mint",
         "semantics": "lock-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "The official XAUt0 registry identifies the BNB Chain token and OFT. At BSC block 111359969 on 2026-07-21, eth_call totalSupply() returned 12,811.100422 XAUt0, equal to 1.810124071% of the 707,747.089000 XAUT canonical Ethereum supply. A follow-up owner() read at block 111360354 returned the same Tether/Everdawn operator Safe used by the reviewed XAUt0 routes.",
+        "reviewNote": "The official XAUt0 registry identifies the BNB Chain token and OFT. At BSC block 111359969 on 2026-07-21, eth_call totalSupply() returned 12,811.100422 XAUt0, equal to 1.810124071% of the 707,747.089000 XAUT canonical Ethereum supply. A follow-up owner() read at block 111360354 returned the same Tether/Everdawn operator Safe used by the reviewed XAUt0 routes. Provider wiring reverified 2026-12-06: LayerZero OFT adapter 0x53c3a64c8942288e12813c1f8457db45980bcfc2: at BSC block 137834259 (hash 0x132317132eb5ff8c51cb086e7275464c0e70da6124a5b8baebac7b9ba9a36b7d, 2026-12-06T21:23:39.000Z) its endpoint() returned 0x1a44076050125825900e736c501f859c50fe728c, the LayerZero Endpoint V2, token() returned this route's token and owner() returned 0x4dff9b5b0143e642a3f63a5bcf2d1c328e600bf8; totalSupply() was 14947.599223 XAUt0.",
         "mappingVersion": "bridge-route-facts-v1",
         "controllerChain": "bsc",
         "controllerAddress": "0x4dff9b5b0143e642a3f63a5bcf2d1c328e600bf8",
@@ -486,6 +573,10 @@
           {
             "label": "Pinned BSC block 111359969",
             "url": "https://bscscan.com/block/111359969"
+          },
+          {
+            "label": "Pinned OFT adapter and token reads, 2026-12-06",
+            "url": "https://api-bsc-mainnet-full.n.dwellir.com"
           }
         ]
       },
@@ -497,13 +588,14 @@
         "contractAddress": "0xacc6efbe554397b741baadecf0120780b858f5f4",
         "representationId": "xaut0-omnichain",
         "protocol": "XAUt0 omnichain (LayerZero OFT lock-mint)",
+        "providerKeys": ["layerzero"],
         "issuanceModel": "wrapped-representation",
         "routeClass": "third-party",
         "riskTier": "external-lock-mint",
         "semantics": "lock-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "The official XAUt0 registry identifies the Conflux eSpace token and OFT. At Conflux eSpace block 152600112 on 2026-07-21, eth_call totalSupply() returned 24.118685 XAUt0, equal to 0.003407811% of the 707,747.089000 XAUT canonical Ethereum supply. A follow-up owner() read at block 152600257 returned operator address 0x789498616f3bb9f8df52288a9311247028872105.",
+        "reviewNote": "The official XAUt0 registry identifies the Conflux eSpace token and OFT. At Conflux eSpace block 152600112 on 2026-07-21, eth_call totalSupply() returned 24.118685 XAUt0, equal to 0.003407811% of the 707,747.089000 XAUT canonical Ethereum supply. A follow-up owner() read at block 152600257 returned operator address 0x789498616f3bb9f8df52288a9311247028872105. Provider wiring reverified 2026-12-06: LayerZero OFT adapter 0x06d886ff518b5e642e7e6aad3ce797b7dabd8e9a: at Conflux eSpace block 162081289 (hash 0x1713ec7a2cf8c3d1a15242b14e4c437d9aa0eb8a0a20c343743fb4beb9535423, 2026-12-06T20:56:45.000Z) its endpoint() returned 0x1a44076050125825900e736c501f859c50fe728c, the LayerZero Endpoint V2, token() returned this route's token and owner() returned 0x789498616f3bb9f8df52288a9311247028872105; totalSupply() was 29.667077 XAUt0.",
         "mappingVersion": "bridge-route-facts-v1",
         "controllerChain": "conflux",
         "controllerAddress": "0x789498616f3bb9f8df52288a9311247028872105",
@@ -525,6 +617,10 @@
           {
             "label": "Pinned Conflux eSpace block 152600112",
             "url": "https://evm.confluxscan.org/block/152600112"
+          },
+          {
+            "label": "Pinned OFT adapter and token reads, 2026-12-06",
+            "url": "https://evm.confluxrpc.com"
           }
         ]
       },
@@ -576,13 +672,14 @@
         "contractAddress": "0xb8ce59fc3717ada4c02eadf9682a9e934f625ebb",
         "representationId": "xaut0-omnichain",
         "protocol": "XAUt0 omnichain (LayerZero OFT lock-mint)",
+        "providerKeys": ["layerzero"],
         "issuanceModel": "wrapped-representation",
         "routeClass": "third-party",
         "riskTier": "external-lock-mint",
         "semantics": "lock-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "The official XAUt0 registry identifies the Stable token and OFT. At Stable block 32623152 on 2026-07-21, eth_call totalSupply() returned 0.011322 XAUt0, equal to 0.000001600% of the 707,747.089000 XAUT canonical Ethereum supply; owner() returned the same Tether/Everdawn operator Safe used by the reviewed XAUt0 routes.",
+        "reviewNote": "The official XAUt0 registry identifies the Stable token and OFT. At Stable block 32623152 on 2026-07-21, eth_call totalSupply() returned 0.011322 XAUt0, equal to 0.000001600% of the 707,747.089000 XAUT canonical Ethereum supply; owner() returned the same Tether/Everdawn operator Safe used by the reviewed XAUt0 routes. Provider wiring reverified 2026-12-06: LayerZero OFT adapter 0xd8479f87686ed263d00ca7505f86327dbed4171a: at Stable block 49599600 (hash 0x8068a7622cc3b7d8364ebcf0db3ddae7a736fca0b9461adb7fbdfad10baa9875, 2026-12-06T21:11:16.000Z) its endpoint() returned 0x6f475642a6e85809b1c36fa62763669b1b48dd5b, the LayerZero Endpoint V2 address listed for this chain by the official LayerZero deployments metadata (https://metadata.layerzero-api.com/v1/metadata/deployments), token() returned this route's token and owner() returned 0x4dff9b5b0143e642a3f63a5bcf2d1c328e600bf8; totalSupply() was 0.422518 XAUt0.",
         "mappingVersion": "bridge-route-facts-v1",
         "controllerChain": "stable",
         "controllerAddress": "0x4dff9b5b0143e642a3f63a5bcf2d1c328e600bf8",
@@ -604,6 +701,10 @@
           {
             "label": "Pinned Stable block 32623152",
             "url": "https://stablescan.xyz/block/32623152"
+          },
+          {
+            "label": "Pinned OFT adapter and token reads, 2026-12-06",
+            "url": "https://api-stable-mainnet.n.dwellir.com"
           }
         ]
       }
@@ -754,10 +855,10 @@
         "authorityType": "multisig",
         "threshold": 3,
         "signerCount": 5,
-        "observedAt": "2026-10-05",
-        "observedBlock": 158347678,
-        "sources": [{"label": "Conflux RPC pinned owner and distinct signing roster", "url": "https://evm.confluxrpc.com"}],
-        "evidence": "R20 pin reverified at block hash 0x661951e6bfef7481386ab2c80a82975e71f767998857e31e7468b57a76e361d1: token owner(), owner getThreshold()=3 and getOwners()=5. Conflux has a distinct roster including 0x1a6362ad64ccff5902d46d875b36e8798267d154. This proves cryptographic topology only; modules, custody, signer independence and exhaustive upgrade reach remain unreviewed."
+        "observedAt": "2026-12-06",
+        "observedBlock": 162081541,
+        "sources": [{"label": "Conflux RPC pinned owner and signing roster, 2026-12-06", "url": "https://evm.confluxrpc.com"}],
+        "evidence": "R20 pin reverified at block hash 0x59a96e60fc8051f7c5f3811b8b19d694d66599c201239f4f75925509910e1ff4: token owner(), owner getThreshold()=3 and getOwners()=5 (0x00f6d2b4b69ce697f913da16a9d73283dc4c78f2, 0x7d8e979dcc6ec933c70fbe28b2b7700907d2afea, 0x488a3d37442f583c1c0a356118d1d6181b22434c, 0x4192d72c281db0ef10464dd274ee583c33256ac5, 0x5f0dca105195bd58277aa4b4cabc90a791e1b982). The roster is now identical to the shared Tether/Everdawn set: execTransaction 0xf518f761540e13fb5663d14d243acf4460d1108d52972a463e761ed5c9fb4aa0 at block 162001630 (2026-12-03T20:37:10Z) swapped former deployer 0x1a6362ad64ccff5902d46d875b36e8798267d154 for 0x00f6d2b4b69ce697f913da16a9d73283dc4c78f2 (Safe nonce 116 to 117). Across pins 144429000 (2026-04-01), 152600257 and 158347678 this Safe stayed at threshold 3 while its nonce advanced 95 to 117 and the token and OFT implementation/admin slots stayed 0x407cea8bc0b1c42a72a1f38e3c8e60a3929f7422 / 0xd2ab3c9a02dbbab236bfec45d1d755df4267f771 and 0x207059273474e6226a2e68085439015ad5fd7e4c / 0x357ee22278c922e1d36cfe6b899269b161880c4. This proves cryptographic topology only; modules, custody, signer independence and exhaustive upgrade reach remain unreviewed."
       },
       {
         "id": "xaut0-stable-owner",
@@ -784,10 +885,10 @@
         "authorityType": "multisig",
         "threshold": 1,
         "signerCount": 2,
-        "observedAt": "2026-10-05",
-        "observedBlock": 453528868,
-        "sources": [{"label": "Joint finalized Solana mint and multisig observation", "url": "https://solana-rpc.publicnode.com"}],
-        "evidence": "R20 finalized slot 453528868 jointly binds the exact SPL mint to initialized Tokenkeg multisig 9FJsE8HkoJgxbbydk2R1Gc3hUruNJWwXR6AKYZWWY7Sy: numRequiredSigners=1, numValidSigners=2, signers XWxJJE6Dq8EgdnhMWYU587f7St4HJuWbBHPstV2GtKR and 51XXg9grz3dofW32uGC67wTuFsvMYRg62A4SVthG7JjT. Rechecked unchanged jointly at finalized slot 453543085. One signature suffices; custody, independence and recursive authority/upgrade reach remain unreviewed."
+        "observedAt": "2026-12-06",
+        "observedBlock": 478337481,
+        "sources": [{"label": "Joint finalized Solana mint, multisig and OFT program observation, slots 478332725 and 478337481", "url": "https://solana-rpc.publicnode.com"}],
+        "evidence": "R20 finalized slot 478332725 (blockhash 7s7kKR9c4EiFdtNiEZacpRfGD7DB3QGST1NxwQo41Jj4) jointly rebinds the exact SPL mint AymATz4TCL9sWNEEV9Kvyz45CHVhDZ6kUgjTJPzLpU9P (supply 2323.706619 XAUt0, 6 decimals) to initialized Tokenkeg multisig 9FJsE8HkoJgxbbydk2R1Gc3hUruNJWwXR6AKYZWWY7Sy as both mintAuthority and freezeAuthority: numRequiredSigners=1, numValidSigners=2, signers XWxJJE6Dq8EgdnhMWYU587f7St4HJuWbBHPstV2GtKR (the LayerZero OFT Store, which stores the LayerZero Endpoint V2 program 76y77prsiCMvXMjuoZ5VRrhG5qYBrUMYTE5WgHqgjEn6 as its endpoint) and external key 51XXg9grz3dofW32uGC67wTuFsvMYRg62A4SVthG7JjT; unchanged from the 2026-10-05 slot 453528868 observation. At finalized slot 478337481 the OFT program 9zWqf5jhauvxMc9RETXD9xbaMBrJpzPzGB6PR34Ksq6Z (ProgramData 2p17acXAg6t6YTPiHiQf4Zg6umLgqUbDkLj5g4ZCpbGe, last deploy slot 366086321) carried upgrade authority 51XXg9grz3dofW32uGC67wTuFsvMYRg62A4SVthG7JjT, so one external key is simultaneously a 1-of-2 mint/freeze signer and the OFT program's upgrade authority. One signature suffices; key custody and signer independence remain unreviewed."
       },
       {
         "id": "xaut0-ton-admin",
@@ -806,8 +907,14 @@
           "contract:ton:0:024e04d3582c1609a4d20c9498de29c92f448a27f97f9b88f618d50f5728c7bd"
         ],
         "sources": [
-          {"label": "Toncenter v3 masterchain head and XAUt0 jetton master", "url": "https://toncenter.com/api/v3/jetton/masters?address=EQA1R_LuQCLHlMgOo1S4G7Y7W1cd0FrAkbA10Zq7rddKxi9k"},
-          {"label": "TONAPI multisig_v2 state for XAUt0 admin", "url": "https://tonapi.io/v2/multisig/0:024e04d3582c1609a4d20c9498de29c92f448a27f97f9b88f618d50f5728c7bd"}
+          {
+            "label": "Toncenter v3 masterchain head and XAUt0 jetton master",
+            "url": "https://toncenter.com/api/v3/jetton/masters?address=EQA1R_LuQCLHlMgOo1S4G7Y7W1cd0FrAkbA10Zq7rddKxi9k"
+          },
+          {
+            "label": "TONAPI multisig_v2 state for XAUt0 admin",
+            "url": "https://tonapi.io/v2/multisig/0:024e04d3582c1609a4d20c9498de29c92f448a27f97f9b88f618d50f5728c7bd"
+          }
         ],
         "evidence": "Observed on 2026-11-23 at TON masterchain seqno 107381404 (gen_utime 1795476035) via Toncenter v3 and TONAPI: jetton master EQA1R_LuQCLHlMgOo1S4G7Y7W1cd0FrAkbA10Zq7rddKxi9k (mintable=true, total_supply=4,768.031421 XAUt0) has admin_address 0:024e04d3582c1609a4d20c9498de29c92f448a27f97f9b88f618d50f5728c7bd (EQACTgTTWCwWCaTSDJSY3inJL0SKJ_l_m4j2GNUPVyjHvaLU), interface multisig_v2. get_multisig_data returned exit_code=0 with seqno=-1, threshold=3, five signers (0:5e4f80..., 0:b05466..., 0:e4064a..., 0:372790..., 0:38f92c...), and empty proposers. Proves cryptographic topology only; key custody, signer independence, and recursive upgrade reach remain unreviewed."
       },
@@ -828,9 +935,18 @@
           "contract:ton:0:90d9ff1c7814705fcc74f8b7598476d65f3b9536fc132729b0606f0be82e617f"
         ],
         "sources": [
-          {"label": "Official XAUt0 deployment registry (TON OFT, lzEid 30343)", "url": "https://docs.usdt0.to/api/deployments"},
-          {"label": "TONAPI XAUt0 jetton master transaction history", "url": "https://tonapi.io/v2/blockchain/accounts/EQA1R_LuQCLHlMgOo1S4G7Y7W1cd0FrAkbA10Zq7rddKxi9k/transactions?limit=5"},
-          {"label": "TONAPI XAUt0 TON OFT contract account", "url": "https://tonapi.io/v2/blockchain/accounts/EQCQ2f8ceBRwX8x0-LdZhHbWXzuVNvwTJymwYG8L6C5hf_5V"}
+          {
+            "label": "Official XAUt0 deployment registry (TON OFT, lzEid 30343)",
+            "url": "https://docs.usdt0.to/api/deployments"
+          },
+          {
+            "label": "TONAPI XAUt0 jetton master transaction history",
+            "url": "https://tonapi.io/v2/blockchain/accounts/EQA1R_LuQCLHlMgOo1S4G7Y7W1cd0FrAkbA10Zq7rddKxi9k/transactions?limit=5"
+          },
+          {
+            "label": "TONAPI XAUt0 TON OFT contract account",
+            "url": "https://tonapi.io/v2/blockchain/accounts/EQCQ2f8ceBRwX8x0-LdZhHbWXzuVNvwTJymwYG8L6C5hf_5V"
+          }
         ],
         "evidence": "Official XAUt0 registry lists TON OFT EQCQ2f8ceBRwX8x0-LdZhHbWXzuVNvwTJymwYG8L6C5hf_5V (0:90d9ff1c7814705fcc74f8b7598476d65f3b9536fc132729b0606f0be82e617f, lzEid 30343). TONAPI transaction history on 2026-11-23 confirms active jetton_mint calls on EQA1R_LuQCLHlMgOo1S4G7Y7W1cd0FrAkbA10Zq7rddKxi9k sourced directly from this OFT contract (e.g., lt 118505993000020 and 118497523000040), and admin multisig 0:024e04d3... has executed management calls to it (lt 64190024000006)."
       },
@@ -852,9 +968,18 @@
           "contract:hyperevm:0xf4d9235269a96aadafc9adae454a0618ebe37949"
         ],
         "sources": [
-          {"label": "Hyperliquid info API spotMeta and tokenDetails", "url": "https://api.hyperliquid.xyz/info"},
-          {"label": "HyperCore to HyperEVM transfer specification", "url": "https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/hyperevm/hypercore-less-than-greater-than-hyperevm-transfers"},
-          {"label": "Pinned HyperEVM block 52072732 system-address and balance reads", "url": "https://api-hyperliquid-mainnet-evm.n.dwellir.com"}
+          {
+            "label": "Hyperliquid info API spotMeta and tokenDetails",
+            "url": "https://api.hyperliquid.xyz/info"
+          },
+          {
+            "label": "HyperCore to HyperEVM transfer specification",
+            "url": "https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/hyperevm/hypercore-less-than-greater-than-hyperevm-transfers"
+          },
+          {
+            "label": "Pinned HyperEVM block 52072732 system-address and balance reads",
+            "url": "https://api-hyperliquid-mainnet-evm.n.dwellir.com"
+          }
         ],
         "evidence": "Hyperliquid /info spotMeta and tokenDetails on 2026-11-23 bind XAUT0 token index 297 (0xfd61ec89811ba3cf2ae12d0ed8ef1afd, 8 wei decimals) to HyperEVM 0xf4d9235269a96aadafc9adae454a0618ebe37949 (evm_extra_wei_decimals -2), with 100% of genesis maxSupply (184,467,440,737.0955200195) allocated to system address 0x2000000000000000000000000000000000000129, futureEmissions=0.0, and empty blacklistUsers. At pinned HyperEVM block 52072732 (2026-11-23T23:21:36Z, hash 0xa4343e37a57345d8a182dcfb7c31ec43c20e3c00043ebc25a21733b36eb2bf02), eth_getCode(0x2000...0129)=0x and balanceOf(0x2000...0129)=3,810.411118 of 4,064.912559 HyperEVM XAUt0. HyperBFT L1 consensus executes system-address transfers between HyperEVM and HyperCore."
       },
@@ -876,8 +1001,14 @@
           "contract:hyperevm:0xb64a89ad247a2d691a728bb6822a85eedd7fc541"
         ],
         "sources": [
-          {"label": "Hyperliquid info API spotMeta and tokenDetails", "url": "https://api.hyperliquid.xyz/info"},
-          {"label": "Pinned HyperEVM block 52072732 owner and Safe roster reads", "url": "https://api-hyperliquid-mainnet-evm.n.dwellir.com"}
+          {
+            "label": "Hyperliquid info API spotMeta and tokenDetails",
+            "url": "https://api.hyperliquid.xyz/info"
+          },
+          {
+            "label": "Pinned HyperEVM block 52072732 owner and Safe roster reads",
+            "url": "https://api-hyperliquid-mainnet-evm.n.dwellir.com"
+          }
         ],
         "evidence": "At pinned HyperEVM block 52072732 (2026-11-23T23:21:36Z, hash 0xa4343e37a57345d8a182dcfb7c31ec43c20e3c00043ebc25a21733b36eb2bf02), linked HyperEVM XAUt0 (0xf4d9235269a96aadafc9adae454a0618ebe37949) returned owner()=0xb64a89ad247a2d691a728bb6822a85eedd7fc541 with getThreshold()=3 and getOwners()=5. Because HyperCore spot XAUT0 balances are released 1:1 against HyperEVM XAUt0 deposited to system address 0x2000...0129, this owner Safe gates upstream supply entering HyperCore. Proves cryptographic topology only; modules, custody, signer independence and exhaustive upgrade reach remain unreviewed."
       }

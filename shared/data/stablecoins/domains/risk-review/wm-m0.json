@@ -85,7 +85,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "issuer-native-lock-mint",
-    "summary": "wM route evidence combines historical Ethereum, Arbitrum, Base, Plume and Solana observations with twelve unresolved Portal deployments (seven Portal V2 spokes added in October plus Optimism, Rise, 0G, Sei and Fluent added for the 17-chain native supply perimeter on 2026-11-25). Current M0 documentation describes Ethereum hub lock/release, spoke M mint/burn, SwapFacility extension conversion and modular Wormhole, Hyperlane and LayerZero adapters. The existing pinned controls and unresolved route classifications are retained: current documentation does not complete their historical ingress, remote-governance execution, incident or runtime supply-attribution evidence. Documentation observed 2026-10-09T10:31:18Z by Sol curation campaign 2026-10-09 (Lane03M0); this does not refresh the original on-chain checkpoints or aggregate review date.",
+    "summary": "wM route evidence combines historical Ethereum, Arbitrum, Base, Plume and Solana observations with twelve unresolved Portal deployments (seven Portal V2 spokes added in October plus Optimism, Rise, 0G, Sei and Fluent added for the 17-chain native supply perimeter on 2026-11-25). Current M0 documentation describes Ethereum hub lock/release, spoke M mint/burn, SwapFacility extension conversion and modular Wormhole, Hyperlane and LayerZero adapters. The existing pinned controls and unresolved route classifications are retained: current documentation does not complete their historical ingress, remote-governance execution, incident or runtime supply-attribution evidence. Documentation observed 2026-10-09T10:31:18Z by Sol curation campaign 2026-10-09 (Lane03M0); this does not refresh the original on-chain checkpoints or aggregate review date. Route re-review 2026-12-06: the ten directory-listed Portal V2 spokes (linea, bsc, hyperevm, soneium, plasma, citrea, monad, rise, 0g, fluent) were pinned-read and classified issuer-native burn-mint representations under the 3-of-5 M0 admin Safe and PAUSER EOA; the Hyperlane default adapter (LayerZero on Rise) is the only verification path read. Optimism and Sei carry genuine Wrapped M code but no Portal V2 spoke, adapters or admin Safe and stay unresolved; the current issuer directory omits both chains. This does not refresh the aggregate review date or the unreviewed routes' checkpoints.",
     "reviewedAt": "2026-08-16",
     "reviewer": "Codex mint-bridge-boundary migration",
     "confidence": "verified",
@@ -314,17 +314,17 @@
         "controllerChain": "linea",
         "controllerAddress": "0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
         "contractAddress": "0x437cc33344a0b27a429f795ff6b469c72698b291",
-        "protocol": "M0 Portal V2 (Hyperlane default adapter; route semantics unresolved)",
+        "protocol": "M0 Portal V2 (Hyperlane default adapter)",
         "providerKeys": ["hyperlane"],
-        "issuanceModel": "unknown",
-        "routeClass": "unknown",
-        "riskTier": "opaque-or-unknown",
-        "semantics": "unknown",
-        "scope": "unknown",
-        "reviewDisposition": "unresolved",
-        "reviewNote": "Control review at Linea block 32235398 on 2026-10-05: Hyperlane inherits default ISM 0xd9c340f695f4970db784a66e05e48df3c49fc4e2, requiring both unpaused PausableIsm 0x0cedb173a71139d0ff5ec08eadaf3eb5d6932aaf and routing ISM 0x729a93c47ef1115960cf0af49b5e696437eaea03. Mailbox/routing owner 0x999bd2da1f24aece8c558e54350fb06ef8cefe5c is an ICA account, not an EOA: reproduced account derivation binds Ethereum origin 1, router 0xc00b94c115742f711a6f9ea90373c33e9b72a4a9 and remote owner Safe 0x562dfaac27a84be6c96273f5c9594da1681c0da7 (6-of-10, no enabled modules at Ethereum block 26124934). All three historically configured origins remain supported: Ethereum uses two alternative 6-of-9 validator modules, BSC two 4-of-6 modules, and Monad two 2-of-2 modules. PausableIsm owner is separately 0x60cc386c85717cb51c2827a75e14826883df5da4. Indexed wM Transfer history returns no events and pinned wM supply is zero; neither revokes mint/validation powers. Earlier Portal role/send-path observations remain in adjacent controls. Remote-governance, all-origin receipts and OrderBook execution still lack complete coverage; no complete execution certificate or incident-free claim is made.",
+        "issuanceModel": "bridge-representation",
+        "routeClass": "canonical",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "burn-mint",
+        "scope": "peripheral",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Control review at Linea block 32235398 on 2026-10-05: Hyperlane inherits default ISM 0xd9c340f695f4970db784a66e05e48df3c49fc4e2, requiring both unpaused PausableIsm 0x0cedb173a71139d0ff5ec08eadaf3eb5d6932aaf and routing ISM 0x729a93c47ef1115960cf0af49b5e696437eaea03. Mailbox/routing owner 0x999bd2da1f24aece8c558e54350fb06ef8cefe5c is an ICA account, not an EOA: reproduced account derivation binds Ethereum origin 1, router 0xc00b94c115742f711a6f9ea90373c33e9b72a4a9 and remote owner Safe 0x562dfaac27a84be6c96273f5c9594da1681c0da7 (6-of-10, no enabled modules at Ethereum block 26124934). All three historically configured origins remain supported: Ethereum uses two alternative 6-of-9 validator modules, BSC two 4-of-6 modules, and Monad two 2-of-2 modules. PausableIsm owner is separately 0x60cc386c85717cb51c2827a75e14826883df5da4. Indexed wM Transfer history returns no events and pinned wM supply is zero; neither revokes mint/validation powers. Earlier Portal role/send-path observations remain in adjacent controls. Remote-governance, all-origin receipts and OrderBook execution still lack complete coverage; no complete execution certificate or incident-free claim is made. Route classification resolved 2026-12-06: at linea block 32768000 (hash 0xa83ccf93eebbbeea4ed73680e6f4395290685b6e376d864647d82f7e8155eab7, 2026-12-02T13:00:11Z) the Wrapped M token returned symbol wM, decimals 6, mToken() = local M 0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b, EIP-1967 implementation 0x813b926b1d096e117721bd1eb017fba122302da0, totalSupply 0 wM, and M held 0 wM; M.portal() = Spoke Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd whose hubChainId() is 1 and defaultBridgeAdapter(1) is the Hyperlane adapter. Portal V2 locks or burns on the source chain and mints or unlocks on the destination, so this spoke representation follows issuer-native burn-mint semantics with the 1:1 M lock on the Ethereum hub. The Portal (implementation 0xb1f6696e804777152c89dc6ab1aa6711055a3a59) is administered by the 3-of-5 Safe 0x48670b46380fe1645f0e3e821a25162db2589d19 (DEFAULT_ADMIN_ROLE) with 0xf2f1acbe0ba726fee8d75f3e32900526874740bb holding PAUSER_ROLE only; sendPaused and receivePaused are false. Configured adapters: Hyperlane adapter 0xfcc1d596ad6cab0b5394eaa447d8626813180f32 (implementation 0x248af94d8f8f7f37b9b2355c8ca46b19e7c7c6c2), Mailbox 0x02d16BC51af6BfD153d67CA61754cF912E82C4d9. The current issuer deployment directory lists this chain with the same Wrapped M, M and Spoke Portal identities. Only the default Hyperlane verification path was read; the other configured adapters' DVN, guardian, ISM validator sets and remote-governance execution remain unreviewed, and no incident-history claim is made.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-10-05",
+        "observedAt": "2026-12-02",
         "sources": [
           {
             "label": "Current M0 platform deployment directory",
@@ -341,9 +341,21 @@
           {
             "label": "Verified Hyperlane ICA execution source",
             "url": "https://soneium.blockscout.com/api/v2/smart-contracts/0xc08c1451979e9958458da3387e92c9feb1571f9c"
+          },
+          {
+            "label": "Pinned linea JSON-RPC (2026-12-02)",
+            "url": "https://rpc.linea.build"
+          },
+          {
+            "label": "Current M0 Portal V2 cross-chain overview",
+            "url": "https://docs.m0.org/raw/build/cross-chain.md"
+          },
+          {
+            "label": "M0 Portal V2 control source",
+            "url": "https://github.com/m0-platform/m-portal-v2/blob/27820ee62b2bedfdf089df96492aadf1976cdb47/evm/src/Portal.sol"
           }
         ],
-        "observedBlock": 32235398
+        "observedBlock": 32768000
       },
       {
         "id": "bsc:0x437cc33344a0b27a429f795ff6b469c72698b291",
@@ -353,17 +365,17 @@
         "controllerChain": "bsc",
         "controllerAddress": "0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
         "contractAddress": "0x437cc33344a0b27a429f795ff6b469c72698b291",
-        "protocol": "M0 Portal V2 (Hyperlane default adapter; route semantics unresolved)",
+        "protocol": "M0 Portal V2 (Hyperlane default adapter)",
         "providerKeys": ["hyperlane"],
-        "issuanceModel": "unknown",
-        "routeClass": "unknown",
-        "riskTier": "opaque-or-unknown",
-        "semantics": "unknown",
-        "scope": "unknown",
-        "reviewDisposition": "unresolved",
-        "reviewNote": "Control review at BSC block 125834170 on 2026-10-05: the Hyperlane adapter inherits Mailbox default ISM 0x9ec844699657b983c529382b0f00a605a53ed600, a 2-of-2 aggregation of PausableIsm 0x76cf9ddf1141806f40f73250d1e9d788ef3b045b and routing ISM 0xc4c211467af655e256b7e5f06f01cdb7b1722d75. Mailbox and routing owner 0x7379d7bb2cca68982e467632b6554fd4e72e9431 is a local 6-of-10 Safe with no enabled modules, distinct from M0's 3-of-5 Portal admin; signer independence and guard/fallback non-interference are not inferred. PausableIsm owner is 0x60cc386c85717cb51c2827a75e14826883df5da4 and the pause flag is false. Ethereum-origin routing selects aggregation 0x2457cc3ba3ebc56d25662efe32790d111bda4122. Authenticated pinned reads resolve these authorities after public endpoints lost the checkpoint. Earlier Portal roles, nonzero wM liabilities and disabled tested wM send paths do not establish complete ingress or receipt history. Full historical adapters, mutable Mailbox/routing configuration reach, legacy wrapper receipts and OrderBook execution remain required before route/incident admission. No complete execution certificate or incident-free claim is made.",
+        "issuanceModel": "bridge-representation",
+        "routeClass": "canonical",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "burn-mint",
+        "scope": "peripheral",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Control review at BSC block 125834170 on 2026-10-05: the Hyperlane adapter inherits Mailbox default ISM 0x9ec844699657b983c529382b0f00a605a53ed600, a 2-of-2 aggregation of PausableIsm 0x76cf9ddf1141806f40f73250d1e9d788ef3b045b and routing ISM 0xc4c211467af655e256b7e5f06f01cdb7b1722d75. Mailbox and routing owner 0x7379d7bb2cca68982e467632b6554fd4e72e9431 is a local 6-of-10 Safe with no enabled modules, distinct from M0's 3-of-5 Portal admin; signer independence and guard/fallback non-interference are not inferred. PausableIsm owner is 0x60cc386c85717cb51c2827a75e14826883df5da4 and the pause flag is false. Ethereum-origin routing selects aggregation 0x2457cc3ba3ebc56d25662efe32790d111bda4122. Authenticated pinned reads resolve these authorities after public endpoints lost the checkpoint. Earlier Portal roles, nonzero wM liabilities and disabled tested wM send paths do not establish complete ingress or receipt history. Full historical adapters, mutable Mailbox/routing configuration reach, legacy wrapper receipts and OrderBook execution remain required before route/incident admission. No complete execution certificate or incident-free claim is made. Route classification resolved 2026-12-06: at bsc block 137756672 (hash 0xe4fd2aa22b676c6a91b19853df1da78d86befbb1d1f58cf52491a5fa2b23b2bf, 2026-12-06T11:41:28Z) the Wrapped M token returned symbol wM, decimals 6, mToken() = local M 0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b, EIP-1967 implementation 0xc4f8649a5fa46f9566541e69d9d89cf7d708d897, totalSupply 1.199999 wM, and M held 1.30485 wM; M.portal() = Spoke Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd whose hubChainId() is 1 and defaultBridgeAdapter(1) is the Hyperlane adapter. Portal V2 locks or burns on the source chain and mints or unlocks on the destination, so this spoke representation follows issuer-native burn-mint semantics with the 1:1 M lock on the Ethereum hub. The Portal (implementation 0xccd749bd719460dd0647a9439de0fbfe739da649) is administered by the 3-of-5 Safe 0x48670b46380fe1645f0e3e821a25162db2589d19 (DEFAULT_ADMIN_ROLE) with 0xf2f1acbe0ba726fee8d75f3e32900526874740bb holding PAUSER_ROLE only; sendPaused and receivePaused are false. Configured adapters: Hyperlane adapter 0xfcc1d596ad6cab0b5394eaa447d8626813180f32 (implementation 0xca2b10bb6578cc68166e136e92346a690bcfdbf3), Mailbox 0x2971b9Aec44bE4eb673DF1B88cDB57b96eefe8a4. The current issuer deployment directory lists this chain with the same Wrapped M, M and Spoke Portal identities. Only the default Hyperlane verification path was read; the other configured adapters' DVN, guardian, ISM validator sets and remote-governance execution remain unreviewed, and no incident-history claim is made.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-10-05",
+        "observedAt": "2026-12-06",
         "sources": [
           {
             "label": "Current M0 platform deployment directory",
@@ -376,9 +388,21 @@
           {
             "label": "Pinned Hyperlane BSC deployment registry",
             "url": "https://raw.githubusercontent.com/hyperlane-xyz/hyperlane-registry/fe66faf5680744ff2f11254277aebb43c538db2e/chains/bsc/addresses.yaml"
+          },
+          {
+            "label": "Pinned BSC JSON-RPC (2026-12-06)",
+            "url": "https://bsc-mainnet.g.alchemy.com/v2/"
+          },
+          {
+            "label": "Current M0 Portal V2 cross-chain overview",
+            "url": "https://docs.m0.org/raw/build/cross-chain.md"
+          },
+          {
+            "label": "M0 Portal V2 control source",
+            "url": "https://github.com/m0-platform/m-portal-v2/blob/27820ee62b2bedfdf089df96492aadf1976cdb47/evm/src/Portal.sol"
           }
         ],
-        "observedBlock": 125834170
+        "observedBlock": 137756672
       },
       {
         "id": "hyperevm:0x437cc33344a0b27a429f795ff6b469c72698b291",
@@ -388,17 +412,17 @@
         "controllerChain": "hyperevm",
         "controllerAddress": "0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
         "contractAddress": "0x437cc33344a0b27a429f795ff6b469c72698b291",
-        "protocol": "M0 Portal V2 (Hyperlane default adapter; route semantics unresolved)",
+        "protocol": "M0 Portal V2 (Hyperlane default adapter)",
         "providerKeys": ["hyperlane"],
-        "issuanceModel": "unknown",
-        "routeClass": "unknown",
-        "riskTier": "opaque-or-unknown",
-        "semantics": "unknown",
-        "scope": "unknown",
-        "reviewDisposition": "unresolved",
-        "reviewNote": "Control review at HyperEVM block 47713601 on 2026-10-05: Hyperlane and LayerZero adapter 0x77ef4e9d37524069f81890c537a5c5d390bb4b4d both remain supported for origin 1. Hyperlane default ISM 0xcc8aaa232674c735f17015540e22e73854052ef5 requires unpaused PausableIsm 0x4ff6160bf045bf121ec022a73c5075691f87edc0 and routing ISM 0xe57058e711b1e774b7750f33272999e395df58e5; Ethereum routing selects two alternative 6-of-9 validator modules. Mailbox/routing owner 0xd50d4e42f41392d5c7e9526423d3dc38a8d1f875 is an ICA account: reproduced account derivation on router 0x1cf975c9bf2df76c43a14405066007f8393142e9 binds Ethereum Safe 0x562dfaac27a84be6c96273f5c9594da1681c0da7 (6-of-10, no enabled modules at Ethereum block 26124934). This does not establish signer independence or complete execution reach. PausableIsm owner is separately 0x60cc386c85717cb51c2827a75e14826883df5da4. Zero wM supply does not revoke these powers. Indexed explorer history is unavailable and prior RPC returned Portal code at block zero. Trustworthy deployment history, LayerZero DVN/delegate configuration, remote governance and receipts remain required; no complete execution certificate or incident-free claim is made.",
+        "issuanceModel": "bridge-representation",
+        "routeClass": "canonical",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "burn-mint",
+        "scope": "peripheral",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Control review at HyperEVM block 47713601 on 2026-10-05: Hyperlane and LayerZero adapter 0x77ef4e9d37524069f81890c537a5c5d390bb4b4d both remain supported for origin 1. Hyperlane default ISM 0xcc8aaa232674c735f17015540e22e73854052ef5 requires unpaused PausableIsm 0x4ff6160bf045bf121ec022a73c5075691f87edc0 and routing ISM 0xe57058e711b1e774b7750f33272999e395df58e5; Ethereum routing selects two alternative 6-of-9 validator modules. Mailbox/routing owner 0xd50d4e42f41392d5c7e9526423d3dc38a8d1f875 is an ICA account: reproduced account derivation on router 0x1cf975c9bf2df76c43a14405066007f8393142e9 binds Ethereum Safe 0x562dfaac27a84be6c96273f5c9594da1681c0da7 (6-of-10, no enabled modules at Ethereum block 26124934). This does not establish signer independence or complete execution reach. PausableIsm owner is separately 0x60cc386c85717cb51c2827a75e14826883df5da4. Zero wM supply does not revoke these powers. Indexed explorer history is unavailable and prior RPC returned Portal code at block zero. Trustworthy deployment history, LayerZero DVN/delegate configuration, remote governance and receipts remain required; no complete execution certificate or incident-free claim is made. Route classification resolved 2026-12-06: at hyperevm block 53149696 (hash 0xf9cb4660223900c211b3e39de89be9a622214aac04eec62f12c522069ece17f7, 2026-12-06T05:38:33Z) the Wrapped M token returned symbol wM, decimals 6, mToken() = local M 0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b, EIP-1967 implementation 0x813b926b1d096e117721bd1eb017fba122302da0, totalSupply 0 wM, and M held 0.00004 wM; M.portal() = Spoke Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd whose hubChainId() is 1 and defaultBridgeAdapter(1) is the Hyperlane adapter. Portal V2 locks or burns on the source chain and mints or unlocks on the destination, so this spoke representation follows issuer-native burn-mint semantics with the 1:1 M lock on the Ethereum hub. The Portal (implementation 0x065a618cd5f8a6875a7d7982d8b0d7a503cacf9c) is administered by the 3-of-5 Safe 0x48670b46380fe1645f0e3e821a25162db2589d19 (DEFAULT_ADMIN_ROLE) with 0xf2f1acbe0ba726fee8d75f3e32900526874740bb holding PAUSER_ROLE only; sendPaused and receivePaused are false. Configured adapters: Hyperlane adapter 0xfcc1d596ad6cab0b5394eaa447d8626813180f32 (implementation 0x21a657d7dae3f33548252d350ebbe48c82c23c3c), Mailbox 0x3a464f746D23Ab22155710f44dB16dcA53e0775E; LayerZero adapter 0x77ef4e9d37524069f81890c537a5c5d390bb4b4d (implementation 0xf9733d0bf530b02929ab81cf78e7d0befd3a2d7b). The current issuer deployment directory lists this chain with the same Wrapped M, M and Spoke Portal identities. Only the default Hyperlane verification path was read; the other configured adapters' DVN, guardian, ISM validator sets and remote-governance execution remain unreviewed, and no incident-history claim is made.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-10-05",
+        "observedAt": "2026-12-06",
         "sources": [
           {
             "label": "Current M0 platform deployment directory",
@@ -415,9 +439,21 @@
           {
             "label": "Verified Hyperlane ICA execution source",
             "url": "https://soneium.blockscout.com/api/v2/smart-contracts/0xc08c1451979e9958458da3387e92c9feb1571f9c"
+          },
+          {
+            "label": "Pinned hyperevm JSON-RPC (2026-12-06)",
+            "url": "https://hyperliquid.drpc.org"
+          },
+          {
+            "label": "Current M0 Portal V2 cross-chain overview",
+            "url": "https://docs.m0.org/raw/build/cross-chain.md"
+          },
+          {
+            "label": "M0 Portal V2 control source",
+            "url": "https://github.com/m0-platform/m-portal-v2/blob/27820ee62b2bedfdf089df96492aadf1976cdb47/evm/src/Portal.sol"
           }
         ],
-        "observedBlock": 47713601
+        "observedBlock": 53149696
       },
       {
         "id": "soneium:0x437cc33344a0b27a429f795ff6b469c72698b291",
@@ -427,17 +463,17 @@
         "controllerChain": "soneium",
         "controllerAddress": "0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
         "contractAddress": "0x437cc33344a0b27a429f795ff6b469c72698b291",
-        "protocol": "M0 Portal V2 (Hyperlane default adapter; route semantics unresolved)",
+        "protocol": "M0 Portal V2 (Hyperlane default adapter)",
         "providerKeys": ["hyperlane"],
-        "issuanceModel": "unknown",
-        "routeClass": "unknown",
-        "riskTier": "opaque-or-unknown",
-        "semantics": "unknown",
-        "scope": "unknown",
-        "reviewDisposition": "unresolved",
-        "reviewNote": "Control review at Soneium block 29026632 on 2026-10-05: indexed Portal V2 support history confirms only Hyperlane for origin 1. Default ISM 0x5f7d51ef1a99820dc37174aa276d86ff37c730f2 requires unpaused PausableIsm 0x304d0ba161d2d93adeb00c0c6ee70560f2ac5c2a and routing ISM 0xe57058e711b1e774b7750f33272999e395df58e5; Ethereum routing selects two alternative 6-of-9 validator modules. Mailbox/routing owner 0x6af23eb68a6223a4af9f056e10d93ef4d960da05 is an ICA account. Its creation event and reproduced account derivation bind origin 1, Ethereum router 0xc00b94c115742f711a6f9ea90373c33e9b72a4a9 and remote owner Safe 0x562dfaac27a84be6c96273f5c9594da1681c0da7 (6-of-10, no enabled modules at Ethereum block 26124934). PausableIsm owner is separately 0x60cc386c85717cb51c2827a75e14826883df5da4. Twenty-eight indexed wM Transfer events include a retrieved mint receipt at block 14919348, before Portal V2 creation at 21322419. The V2 adapter census cannot certify the extension's full incident history. Earlier M0 Portal roles remain in adjacent controls. Legacy wrapper/bridge migrations, remote-governance execution and OrderBook history remain unreviewed; no complete execution certificate or incident-free claim is made.",
+        "issuanceModel": "bridge-representation",
+        "routeClass": "canonical",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "burn-mint",
+        "scope": "peripheral",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Control review at Soneium block 29026632 on 2026-10-05: indexed Portal V2 support history confirms only Hyperlane for origin 1. Default ISM 0x5f7d51ef1a99820dc37174aa276d86ff37c730f2 requires unpaused PausableIsm 0x304d0ba161d2d93adeb00c0c6ee70560f2ac5c2a and routing ISM 0xe57058e711b1e774b7750f33272999e395df58e5; Ethereum routing selects two alternative 6-of-9 validator modules. Mailbox/routing owner 0x6af23eb68a6223a4af9f056e10d93ef4d960da05 is an ICA account. Its creation event and reproduced account derivation bind origin 1, Ethereum router 0xc00b94c115742f711a6f9ea90373c33e9b72a4a9 and remote owner Safe 0x562dfaac27a84be6c96273f5c9594da1681c0da7 (6-of-10, no enabled modules at Ethereum block 26124934). PausableIsm owner is separately 0x60cc386c85717cb51c2827a75e14826883df5da4. Twenty-eight indexed wM Transfer events include a retrieved mint receipt at block 14919348, before Portal V2 creation at 21322419. The V2 adapter census cannot certify the extension's full incident history. Earlier M0 Portal roles remain in adjacent controls. Legacy wrapper/bridge migrations, remote-governance execution and OrderBook history remain unreviewed; no complete execution certificate or incident-free claim is made. Route classification resolved 2026-12-06: at soneium block 31719424 (hash 0xf07a867c75561ac2211f76c270e9551af595763dbdc4be4bd2153065be4739f4, 2026-12-06T16:13:19Z) the Wrapped M token returned symbol wM, decimals 6, mToken() = local M 0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b, EIP-1967 implementation 0x813b926b1d096e117721bd1eb017fba122302da0, totalSupply 1 wM, and M held 1.04517 wM; M.portal() = Spoke Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd whose hubChainId() is 1 and defaultBridgeAdapter(1) is the Hyperlane adapter. Portal V2 locks or burns on the source chain and mints or unlocks on the destination, so this spoke representation follows issuer-native burn-mint semantics with the 1:1 M lock on the Ethereum hub. The Portal (implementation 0x46a8cfba44e5d29b6ee556277eac2c233cf52dda) is administered by the 3-of-5 Safe 0x8c645e201dd944677864479357f8255ea943b18b (DEFAULT_ADMIN_ROLE) with 0xf2f1acbe0ba726fee8d75f3e32900526874740bb holding PAUSER_ROLE only; sendPaused and receivePaused are false. Configured adapters: Hyperlane adapter 0xfcc1d596ad6cab0b5394eaa447d8626813180f32 (implementation 0xf9733d0bf530b02929ab81cf78e7d0befd3a2d7b), Mailbox 0x3a464f746D23Ab22155710f44dB16dcA53e0775E; LayerZero adapter 0x77ef4e9d37524069f81890c537a5c5d390bb4b4d (implementation 0x21a657d7dae3f33548252d350ebbe48c82c23c3c); LayerZero adapter is deployed but its origin-1 peer is unset (0x00). The current issuer deployment directory lists this chain with the same Wrapped M, M and Spoke Portal identities. Only the default Hyperlane verification path was read; the other configured adapters' DVN, guardian, ISM validator sets and remote-governance execution remain unreviewed, and no incident-history claim is made.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-10-05",
+        "observedAt": "2026-12-06",
         "sources": [
           {
             "label": "Current M0 platform deployment directory",
@@ -454,9 +490,21 @@
           {
             "label": "Verified Hyperlane ICA execution source",
             "url": "https://soneium.blockscout.com/api/v2/smart-contracts/0xc08c1451979e9958458da3387e92c9feb1571f9c"
+          },
+          {
+            "label": "Pinned soneium JSON-RPC (2026-12-06)",
+            "url": "https://soneium-rpc.publicnode.com"
+          },
+          {
+            "label": "Current M0 Portal V2 cross-chain overview",
+            "url": "https://docs.m0.org/raw/build/cross-chain.md"
+          },
+          {
+            "label": "M0 Portal V2 control source",
+            "url": "https://github.com/m0-platform/m-portal-v2/blob/27820ee62b2bedfdf089df96492aadf1976cdb47/evm/src/Portal.sol"
           }
         ],
-        "observedBlock": 29026632
+        "observedBlock": 31719424
       },
       {
         "id": "plasma:0x437cc33344a0b27a429f795ff6b469c72698b291",
@@ -466,17 +514,17 @@
         "controllerChain": "plasma",
         "controllerAddress": "0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
         "contractAddress": "0x437cc33344a0b27a429f795ff6b469c72698b291",
-        "protocol": "M0 Portal V2 (Hyperlane default adapter; route semantics unresolved)",
+        "protocol": "M0 Portal V2 (Hyperlane default adapter)",
         "providerKeys": ["hyperlane"],
-        "issuanceModel": "unknown",
-        "routeClass": "unknown",
-        "riskTier": "opaque-or-unknown",
-        "semantics": "unknown",
-        "scope": "unknown",
-        "reviewDisposition": "unresolved",
-        "reviewNote": "Control review at Plasma block 34246807 on 2026-10-05: indexed history identifies three Portal support changes, including LayerZero adapter 0x77ef4e9d37524069f81890c537a5c5d390bb4b4d enabled at 18757284 and disabled at 19721871. Current Hyperlane default ISM 0x3c1671770ccf6ec0fd18811ff2676e2b3aec7d04 requires unpaused PausableIsm 0x5ea855669fd4106e5427d83e6e25503a4b40bef8 and routing ISM 0x6edba216bec39639ca7a5ee7d0e064426ad395bc, with two alternative 6-of-9 Ethereum validator modules. Mailbox/routing owner 0xd7e64ba7bb6bee321d5e0c42a966fdc97f70a92f is an ICA account: creation event and reproduced account derivation bind Ethereum router 0xc00b94c115742f711a6f9ea90373c33e9b72a4a9 and remote owner Safe 0x562dfaac27a84be6c96273f5c9594da1681c0da7 (6-of-10, no enabled modules at Ethereum block 26124934). PausableIsm owner is separately 0x60cc386c85717cb51c2827a75e14826883df5da4. A retrieved wM mint at block 8895029 predates Portal V2 creation at 17650161. Complete legacy/LayerZero receipts, remote-governance execution and OrderBook history remain required; a disabled current send path is not incident absence. No complete execution certificate or incident-free claim is made.",
+        "issuanceModel": "bridge-representation",
+        "routeClass": "canonical",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "burn-mint",
+        "scope": "peripheral",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Control review at Plasma block 34246807 on 2026-10-05: indexed history identifies three Portal support changes, including LayerZero adapter 0x77ef4e9d37524069f81890c537a5c5d390bb4b4d enabled at 18757284 and disabled at 19721871. Current Hyperlane default ISM 0x3c1671770ccf6ec0fd18811ff2676e2b3aec7d04 requires unpaused PausableIsm 0x5ea855669fd4106e5427d83e6e25503a4b40bef8 and routing ISM 0x6edba216bec39639ca7a5ee7d0e064426ad395bc, with two alternative 6-of-9 Ethereum validator modules. Mailbox/routing owner 0xd7e64ba7bb6bee321d5e0c42a966fdc97f70a92f is an ICA account: creation event and reproduced account derivation bind Ethereum router 0xc00b94c115742f711a6f9ea90373c33e9b72a4a9 and remote owner Safe 0x562dfaac27a84be6c96273f5c9594da1681c0da7 (6-of-10, no enabled modules at Ethereum block 26124934). PausableIsm owner is separately 0x60cc386c85717cb51c2827a75e14826883df5da4. A retrieved wM mint at block 8895029 predates Portal V2 creation at 17650161. Complete legacy/LayerZero receipts, remote-governance execution and OrderBook history remain required; a disabled current send path is not incident absence. No complete execution certificate or incident-free claim is made. Route classification resolved 2026-12-06: at plasma block 39583744 (hash 0x337cccf1c6c6af578e256b9e43ae8da08690374257f4126f60af8bbc91085410, 2026-12-06T12:16:55Z) the Wrapped M token returned symbol wM, decimals 6, mToken() = local M 0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b, EIP-1967 implementation 0x813b926b1d096e117721bd1eb017fba122302da0, totalSupply 42.409987 wM, and M held 42.91549 wM; M.portal() = Spoke Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd whose hubChainId() is 1 and defaultBridgeAdapter(1) is the Hyperlane adapter. Portal V2 locks or burns on the source chain and mints or unlocks on the destination, so this spoke representation follows issuer-native burn-mint semantics with the 1:1 M lock on the Ethereum hub. The Portal (implementation 0x9c5e0f709ade610ad0fa1eea6e2b7756a3902adc) is administered by the 3-of-5 Safe 0x48670b46380fe1645f0e3e821a25162db2589d19 (DEFAULT_ADMIN_ROLE) with 0xf2f1acbe0ba726fee8d75f3e32900526874740bb holding PAUSER_ROLE only; sendPaused and receivePaused are false. Configured adapters: Hyperlane adapter 0xfcc1d596ad6cab0b5394eaa447d8626813180f32 (implementation 0x01ffa0003a21f14e039d249af4f4d770f8403b6d), Mailbox 0x3a464f746D23Ab22155710f44dB16dcA53e0775E; LayerZero adapter 0x77ef4e9d37524069f81890c537a5c5d390bb4b4d (implementation 0xf9733d0bf530b02929ab81cf78e7d0befd3a2d7b). The current issuer deployment directory lists this chain with the same Wrapped M, M and Spoke Portal identities. Only the default Hyperlane verification path was read; the other configured adapters' DVN, guardian, ISM validator sets and remote-governance execution remain unreviewed, and no incident-history claim is made.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-10-05",
+        "observedAt": "2026-12-06",
         "sources": [
           {
             "label": "Current M0 platform deployment directory",
@@ -493,9 +541,21 @@
           {
             "label": "Verified Hyperlane ICA execution source",
             "url": "https://soneium.blockscout.com/api/v2/smart-contracts/0xc08c1451979e9958458da3387e92c9feb1571f9c"
+          },
+          {
+            "label": "Pinned plasma JSON-RPC (2026-12-06)",
+            "url": "https://rpc.plasma.to"
+          },
+          {
+            "label": "Current M0 Portal V2 cross-chain overview",
+            "url": "https://docs.m0.org/raw/build/cross-chain.md"
+          },
+          {
+            "label": "M0 Portal V2 control source",
+            "url": "https://github.com/m0-platform/m-portal-v2/blob/27820ee62b2bedfdf089df96492aadf1976cdb47/evm/src/Portal.sol"
           }
         ],
-        "observedBlock": 34246807
+        "observedBlock": 39583744
       },
       {
         "id": "citrea:0x437cc33344a0b27a429f795ff6b469c72698b291",
@@ -505,17 +565,17 @@
         "controllerChain": "citrea",
         "controllerAddress": "0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
         "contractAddress": "0x437cc33344a0b27a429f795ff6b469c72698b291",
-        "protocol": "M0 Portal V2 (Hyperlane default adapter; route semantics unresolved)",
+        "protocol": "M0 Portal V2 (Hyperlane default adapter)",
         "providerKeys": ["hyperlane"],
-        "issuanceModel": "unknown",
-        "routeClass": "unknown",
-        "riskTier": "opaque-or-unknown",
-        "semantics": "unknown",
-        "scope": "unknown",
-        "reviewDisposition": "unresolved",
-        "reviewNote": "Control review at Citrea block 13542765 on 2026-10-05: indexed history contains six Portal support changes, including historical LayerZero 0x77ef4e9d37524069f81890c537a5c5d390bb4b4d and Wormhole 0xacffec28c4eee21c889a4e6c0704c540ed9d4fdd ingress, now disabled. Hyperlane support entries exist for origins 1 and 0, but origin 0 has zero bridge-domain/peer mappings and its routing ISM rejects with No ISM found for origin: 0; it is not established as executable ingress. Default ISM 0x1ebd3841770ff9e656c2eb6664f064d6aa199395 requires unpaused PausableIsm 0x81347d697bf42561f7de6fe10d9190b901e044ab and routing ISM 0xbb2719c78c0fefb8c48b33dd7fcbbac23e105c3c; Ethereum routing selects two alternative 6-of-9 validator modules. Mailbox/routing owner 0x4fc003a348d6b244b01170d08cf69373c11fbf01 is an ICA account: creation event and reproduced account derivation bind Ethereum Safe 0x562dfaac27a84be6c96273f5c9594da1681c0da7 (6-of-10, no enabled modules at Ethereum block 26124934). PausableIsm owner is separately 0x60cc386c85717cb51c2827a75e14826883df5da4. Sixteen indexed wM Transfer events include a retrieved mint at 2466737, before Portal V2 creation at 5447610. Legacy receipts, historical disabled-adapter implementation intervals and remote-governance/OrderBook history still lack complete coverage. Audit replay findings are not evidence of a deployed exploit or incident absence.",
+        "issuanceModel": "bridge-representation",
+        "routeClass": "canonical",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "burn-mint",
+        "scope": "peripheral",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Control review at Citrea block 13542765 on 2026-10-05: indexed history contains six Portal support changes, including historical LayerZero 0x77ef4e9d37524069f81890c537a5c5d390bb4b4d and Wormhole 0xacffec28c4eee21c889a4e6c0704c540ed9d4fdd ingress, now disabled. Hyperlane support entries exist for origins 1 and 0, but origin 0 has zero bridge-domain/peer mappings and its routing ISM rejects with No ISM found for origin: 0; it is not established as executable ingress. Default ISM 0x1ebd3841770ff9e656c2eb6664f064d6aa199395 requires unpaused PausableIsm 0x81347d697bf42561f7de6fe10d9190b901e044ab and routing ISM 0xbb2719c78c0fefb8c48b33dd7fcbbac23e105c3c; Ethereum routing selects two alternative 6-of-9 validator modules. Mailbox/routing owner 0x4fc003a348d6b244b01170d08cf69373c11fbf01 is an ICA account: creation event and reproduced account derivation bind Ethereum Safe 0x562dfaac27a84be6c96273f5c9594da1681c0da7 (6-of-10, no enabled modules at Ethereum block 26124934). PausableIsm owner is separately 0x60cc386c85717cb51c2827a75e14826883df5da4. Sixteen indexed wM Transfer events include a retrieved mint at 2466737, before Portal V2 creation at 5447610. Legacy receipts, historical disabled-adapter implementation intervals and remote-governance/OrderBook history still lack complete coverage. Audit replay findings are not evidence of a deployed exploit or incident absence. Route classification resolved 2026-12-06: at citrea block 16187392 (hash 0xa42945732c83686f4912e0f20b5a9170a3af98ca55ffc1b3e7bc97e842f483cb, 2026-12-05T13:29:08Z) the Wrapped M token returned symbol wM, decimals 6, mToken() = local M 0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b, EIP-1967 implementation 0x813b926b1d096e117721bd1eb017fba122302da0, totalSupply 6.72867 wM, and M held 6.871365 wM; M.portal() = Spoke Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd whose hubChainId() is 1 and defaultBridgeAdapter(1) is the Hyperlane adapter. Portal V2 locks or burns on the source chain and mints or unlocks on the destination, so this spoke representation follows issuer-native burn-mint semantics with the 1:1 M lock on the Ethereum hub. The Portal (implementation 0x7933191bfdbdc51f891d972e822880bcb3c98872) is administered by the 3-of-5 Safe 0x8c645e201dd944677864479357f8255ea943b18b (DEFAULT_ADMIN_ROLE) with 0xf2f1acbe0ba726fee8d75f3e32900526874740bb holding PAUSER_ROLE only; sendPaused and receivePaused are false. Configured adapters: Hyperlane adapter 0xfcc1d596ad6cab0b5394eaa447d8626813180f32 (implementation 0x07dd9e3b00002f9cb178670159d4e6fe0d8cd146), Mailbox 0x3a464f746D23Ab22155710f44dB16dcA53e0775E; LayerZero adapter 0x77ef4e9d37524069f81890c537a5c5d390bb4b4d (implementation 0xa7bdf17af97d06d674d03086e90a18c2d90732b6). The current issuer deployment directory lists this chain with the same Wrapped M, M and Spoke Portal identities. Only the default Hyperlane verification path was read; the other configured adapters' DVN, guardian, ISM validator sets and remote-governance execution remain unreviewed, and no incident-history claim is made.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-10-05",
+        "observedAt": "2026-12-05",
         "sources": [
           {
             "label": "Current M0 platform deployment directory",
@@ -532,9 +592,21 @@
           {
             "label": "Verified Hyperlane ICA execution source",
             "url": "https://soneium.blockscout.com/api/v2/smart-contracts/0xc08c1451979e9958458da3387e92c9feb1571f9c"
+          },
+          {
+            "label": "Pinned citrea JSON-RPC (2026-12-05)",
+            "url": "https://rpc.mainnet.citrea.xyz"
+          },
+          {
+            "label": "Current M0 Portal V2 cross-chain overview",
+            "url": "https://docs.m0.org/raw/build/cross-chain.md"
+          },
+          {
+            "label": "M0 Portal V2 control source",
+            "url": "https://github.com/m0-platform/m-portal-v2/blob/27820ee62b2bedfdf089df96492aadf1976cdb47/evm/src/Portal.sol"
           }
         ],
-        "observedBlock": 13542765
+        "observedBlock": 16187392
       },
       {
         "id": "monad:0x437cc33344a0b27a429f795ff6b469c72698b291",
@@ -544,17 +616,17 @@
         "controllerChain": "monad",
         "controllerAddress": "0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
         "contractAddress": "0x437cc33344a0b27a429f795ff6b469c72698b291",
-        "protocol": "M0 Portal V2 (Hyperlane default adapter; route semantics unresolved)",
+        "protocol": "M0 Portal V2 (Hyperlane default adapter)",
         "providerKeys": ["hyperlane"],
-        "issuanceModel": "unknown",
-        "routeClass": "unknown",
-        "riskTier": "opaque-or-unknown",
-        "semantics": "unknown",
-        "scope": "unknown",
-        "reviewDisposition": "unresolved",
-        "reviewNote": "Control review at Monad block 110701588 on 2026-10-05: Hyperlane and Wormhole adapter 0xacffec28c4eee21c889a4e6c0704c540ed9d4fdd both remain supported for origin 1. Hyperlane default ISM 0x2a3ec2f98ca5840061567fe38428bac697281fe1 requires unpaused PausableIsm 0x2e3049c52fa232ebff6ab0c1e2a4e48fcb629a1b and routing ISM 0x512a1ee58a5f0335ade0198646935b95cf142457; Ethereum routing selects two alternative 6-of-9 validator modules. Mailbox/routing owner 0x9126696d9c3c44dc1273352ce171e359b1802560 is an ICA account: reproduced account derivation on router 0x8452363d5c78bf95538614441dc8b465e03a89ca binds Ethereum origin 1, router 0xc00b94c115742f711a6f9ea90373c33e9b72a4a9 and remote owner Safe 0x562dfaac27a84be6c96273f5c9594da1681c0da7 (6-of-10, no enabled modules at Ethereum block 26124934). PausableIsm owner is separately 0x60cc386c85717cb51c2827a75e14826883df5da4. Earlier M0 Portal roles include a separately delegated EIP-7702 operator, not replaced by the Hyperlane governance Safe. Current/historical Wormhole execution, operator delegation, remote governance and complete legacy receipts remain unreviewed. Indexed explorer returned 403 and archive history remains incomplete. No complete execution certificate or incident-free claim is made.",
+        "issuanceModel": "bridge-representation",
+        "routeClass": "canonical",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "burn-mint",
+        "scope": "peripheral",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Control review at Monad block 110701588 on 2026-10-05: Hyperlane and Wormhole adapter 0xacffec28c4eee21c889a4e6c0704c540ed9d4fdd both remain supported for origin 1. Hyperlane default ISM 0x2a3ec2f98ca5840061567fe38428bac697281fe1 requires unpaused PausableIsm 0x2e3049c52fa232ebff6ab0c1e2a4e48fcb629a1b and routing ISM 0x512a1ee58a5f0335ade0198646935b95cf142457; Ethereum routing selects two alternative 6-of-9 validator modules. Mailbox/routing owner 0x9126696d9c3c44dc1273352ce171e359b1802560 is an ICA account: reproduced account derivation on router 0x8452363d5c78bf95538614441dc8b465e03a89ca binds Ethereum origin 1, router 0xc00b94c115742f711a6f9ea90373c33e9b72a4a9 and remote owner Safe 0x562dfaac27a84be6c96273f5c9594da1681c0da7 (6-of-10, no enabled modules at Ethereum block 26124934). PausableIsm owner is separately 0x60cc386c85717cb51c2827a75e14826883df5da4. Earlier M0 Portal roles include a separately delegated EIP-7702 operator, not replaced by the Hyperlane governance Safe. Current/historical Wormhole execution, operator delegation, remote governance and complete legacy receipts remain unreviewed. Indexed explorer returned 403 and archive history remains incomplete. No complete execution certificate or incident-free claim is made. Route classification resolved 2026-12-06: at monad block 128516096 (hash 0x3efa473be048535ff3abd5cad54a1b0a1b8307f2e6b5a047205d2131614cbb0f, 2026-12-06T19:07:28Z) the Wrapped M token returned symbol wM, decimals 6, mToken() = local M 0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b, EIP-1967 implementation 0x813b926b1d096e117721bd1eb017fba122302da0, totalSupply 1.399999 wM, and M held 1.429337 wM; M.portal() = Spoke Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd whose hubChainId() is 1 and defaultBridgeAdapter(1) is the Hyperlane adapter. Portal V2 locks or burns on the source chain and mints or unlocks on the destination, so this spoke representation follows issuer-native burn-mint semantics with the 1:1 M lock on the Ethereum hub. The Portal (implementation 0x6c0815281be10c9b929f6de50983fa0c61148da6) is administered by the 3-of-5 Safe 0x48670b46380fe1645f0e3e821a25162db2589d19 (DEFAULT_ADMIN_ROLE) with 0xf2f1acbe0ba726fee8d75f3e32900526874740bb holding PAUSER_ROLE only; sendPaused and receivePaused are false. Configured adapters: Hyperlane adapter 0xfcc1d596ad6cab0b5394eaa447d8626813180f32 (implementation 0x23d8162e084aa33d8ef6fcc0ab33f4028a53ee79), Mailbox 0x3a464f746D23Ab22155710f44dB16dcA53e0775E; Wormhole adapter 0xacffec28c4eee21c889a4e6c0704c540ed9d4fdd (implementation 0xd16e4025fd727429c4e64639152c993ca6e3b83b); LayerZero adapter 0x77ef4e9d37524069f81890c537a5c5d390bb4b4d (implementation 0xed89d19e662d13e032a63f2bc3ea11e8c425dd37). The current issuer deployment directory lists this chain with the same Wrapped M, M and Spoke Portal identities. Only the default Hyperlane verification path was read; the other configured adapters' DVN, guardian, ISM validator sets and remote-governance execution remain unreviewed, and no incident-history claim is made.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-10-05",
+        "observedAt": "2026-12-06",
         "sources": [
           {
             "label": "Current M0 platform deployment directory",
@@ -571,9 +643,21 @@
           {
             "label": "Verified Hyperlane ICA execution source",
             "url": "https://soneium.blockscout.com/api/v2/smart-contracts/0xc08c1451979e9958458da3387e92c9feb1571f9c"
+          },
+          {
+            "label": "Pinned monad JSON-RPC (2026-12-06)",
+            "url": "https://rpc.monad.xyz"
+          },
+          {
+            "label": "Current M0 Portal V2 cross-chain overview",
+            "url": "https://docs.m0.org/raw/build/cross-chain.md"
+          },
+          {
+            "label": "M0 Portal V2 control source",
+            "url": "https://github.com/m0-platform/m-portal-v2/blob/27820ee62b2bedfdf089df96492aadf1976cdb47/evm/src/Portal.sol"
           }
         ],
-        "observedBlock": 110701588
+        "observedBlock": 128516096
       },
       {
         "id": "optimism:0x437cc33344a0b27a429f795ff6b469c72698b291",
@@ -590,7 +674,7 @@
         "semantics": "unknown",
         "scope": "unknown",
         "reviewDisposition": "unresolved",
-        "reviewNote": "Added 2026-11-25 under #2306 Option A2 for the 17-chain wM native supply perimeter. Pinned EIP-1898 read at Optimism block 160005706 verified decimals()=6, mToken()=0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b, M.portal()=0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd, implementation 0x813b926b1d096e117721bd1eb017fba122302da0, and M.balanceOf(wM) >= wM.totalSupply() (4.200149 wM). Bridge adapter governance, remote execution, and incident history remain unreviewed; no complete execution certificate or incident-free claim is made.",
+        "reviewNote": "Added 2026-11-25 under #2306 Option A2 for the 17-chain wM native supply perimeter. Pinned EIP-1898 read at Optimism block 160005706 verified decimals()=6, mToken()=0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b, M.portal()=0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd, implementation 0x813b926b1d096e117721bd1eb017fba122302da0, and M.balanceOf(wM) >= wM.totalSupply() (4.200149 wM). Bridge adapter governance, remote execution, and incident history remain unreviewed; no complete execution certificate or incident-free claim is made. Re-read 2026-12-06 at optimism block 160432128 (hash 0x189f4d785c34cbb313256437a3065db2a2dc43983d66c72dba5f9d285060bbdb, 2026-12-05T09:30:33Z): the Wrapped M token is genuine M0 code (symbol wM, decimals 6, mToken() = 0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b, EIP-1967 implementation 0x813b926b1d096e117721bd1eb017fba122302da0, totalSupply 4.200149 wM, M held 4.319215 wM) and M.portal() still returns 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd, but that contract is not a Portal V2 spoke on this chain: every Portal V2 read (hubChainId, defaultBridgeAdapter, DEFAULT_ADMIN/OPERATOR/PAUSER roles, sendPaused, receivePaused) reverts and its EIP-1967 implementation slot is 0x6c196b31a311ecff00f0baba247c70f02cf7eaeb, unlike the Portal V2 implementations on the ten directory-listed spokes. No adapter code exists at the deterministic Hyperlane, Wormhole or LayerZero adapter addresses and no Safe exists at the two M0 admin Safe addresses. The current issuer deployment directory (observed 2026-12-06) does not list optimism. The transport, its controller and therefore the route classification remain unresolved; no Portal V2, Hyperlane, Wormhole or LayerZero route is inferred for this deployment.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-11-25",
         "observedBlock": 160005706,
@@ -602,6 +686,14 @@
           {
             "label": "Pinned Optimism mainnet JSON-RPC",
             "url": "https://mainnet.optimism.io"
+          },
+          {
+            "label": "Pinned Optimism mainnet JSON-RPC (2026-12-05)",
+            "url": "https://mainnet.optimism.io"
+          },
+          {
+            "label": "Current M0 platform deployment directory",
+            "url": "https://docs.m0.org/raw/resources/addresses/m0-platform.md"
           }
         ]
       },
@@ -613,17 +705,17 @@
         "controllerChain": "rise",
         "controllerAddress": "0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
         "contractAddress": "0x437cc33344a0b27a429f795ff6b469c72698b291",
-        "protocol": "M0 Portal V2 (route semantics unresolved)",
-        "issuanceModel": "unknown",
-        "routeClass": "unknown",
-        "riskTier": "opaque-or-unknown",
-        "semantics": "unknown",
-        "scope": "unknown",
-        "reviewDisposition": "unresolved",
-        "reviewNote": "Added 2026-11-25 under #2306 Option A2 for the 17-chain wM native supply perimeter. Pinned EIP-1898 read at Rise block 28004439 verified decimals()=6, mToken()=0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b, M.portal()=0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd, implementation 0x813b926b1d096e117721bd1eb017fba122302da0, and M.balanceOf(wM) >= wM.totalSupply() (1.100000 wM). Bridge adapter governance, remote execution, and incident history remain unreviewed; no complete execution certificate or incident-free claim is made.",
+        "protocol": "M0 Portal V2 (LayerZero default adapter)",
+        "issuanceModel": "bridge-representation",
+        "routeClass": "canonical",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "burn-mint",
+        "scope": "peripheral",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Added 2026-11-25 under #2306 Option A2 for the 17-chain wM native supply perimeter. Pinned EIP-1898 read at Rise block 28004439 verified decimals()=6, mToken()=0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b, M.portal()=0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd, implementation 0x813b926b1d096e117721bd1eb017fba122302da0, and M.balanceOf(wM) >= wM.totalSupply() (1.100000 wM). Bridge adapter governance, remote execution, and incident history remain unreviewed; no complete execution certificate or incident-free claim is made. Route classification resolved 2026-12-06: at rise block 28966912 (hash 0x1e40796f98070d72ed0cd52d38b566395c05c24e47818b028ee170c95c05bbfe, 2026-12-06T15:57:51Z) the Wrapped M token returned symbol wM, decimals 6, mToken() = local M 0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b, EIP-1967 implementation 0x813b926b1d096e117721bd1eb017fba122302da0, totalSupply 1.1 wM, and M held 1.125373 wM; M.portal() = Spoke Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd whose hubChainId() is 1 and defaultBridgeAdapter(1) is the LayerZero adapter. Portal V2 locks or burns on the source chain and mints or unlocks on the destination, so this spoke representation follows issuer-native burn-mint semantics with the 1:1 M lock on the Ethereum hub. The Portal (implementation 0x263bb40d7ec00c488c031d428f22fdc4bb482cef) is administered by the 3-of-5 Safe 0x8c645e201dd944677864479357f8255ea943b18b (DEFAULT_ADMIN_ROLE) with 0xf2f1acbe0ba726fee8d75f3e32900526874740bb holding PAUSER_ROLE only; sendPaused and receivePaused are false. Configured adapters: LayerZero adapter 0x77ef4e9d37524069f81890c537a5c5d390bb4b4d (implementation 0x93395d7fb4aa44481743a086b980d14f869326b2); no Hyperlane or Wormhole adapter code at the deterministic addresses. The current issuer deployment directory lists this chain with the same Wrapped M, M and Spoke Portal identities. Only the default LayerZero verification path was read; the other configured adapters' DVN, guardian, ISM validator sets and remote-governance execution remain unreviewed, and no incident-history claim is made.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-11-25",
-        "observedBlock": 28004439,
+        "observedAt": "2026-12-06",
+        "observedBlock": 28966912,
         "sources": [
           {
             "label": "Current M0 platform deployment directory",
@@ -632,8 +724,21 @@
           {
             "label": "Pinned Rise mainnet JSON-RPC",
             "url": "https://rpc.risechain.com"
+          },
+          {
+            "label": "Pinned Rise mainnet JSON-RPC (2026-12-06)",
+            "url": "https://rpc.risechain.com"
+          },
+          {
+            "label": "Current M0 Portal V2 cross-chain overview",
+            "url": "https://docs.m0.org/raw/build/cross-chain.md"
+          },
+          {
+            "label": "M0 Portal V2 control source",
+            "url": "https://github.com/m0-platform/m-portal-v2/blob/27820ee62b2bedfdf089df96492aadf1976cdb47/evm/src/Portal.sol"
           }
-        ]
+        ],
+        "providerKeys": ["layerzero"]
       },
       {
         "id": "0g:0x437cc33344a0b27a429f795ff6b469c72698b291",
@@ -643,17 +748,17 @@
         "controllerChain": "0g",
         "controllerAddress": "0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
         "contractAddress": "0x437cc33344a0b27a429f795ff6b469c72698b291",
-        "protocol": "M0 Portal V2 (route semantics unresolved)",
-        "issuanceModel": "unknown",
-        "routeClass": "unknown",
-        "riskTier": "opaque-or-unknown",
-        "semantics": "unknown",
-        "scope": "unknown",
-        "reviewDisposition": "unresolved",
-        "reviewNote": "Added 2026-11-25 under #2306 Option A2 for the 17-chain wM native supply perimeter. Pinned EIP-1898 read at 0G block 51347950 verified decimals()=6, mToken()=0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b, M.portal()=0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd, implementation 0x813b926b1d096e117721bd1eb017fba122302da0, and M.balanceOf(wM) >= wM.totalSupply() (1.099998 wM). Bridge adapter governance, remote execution, and incident history remain unreviewed; no complete execution certificate or incident-free claim is made.",
+        "protocol": "M0 Portal V2 (Hyperlane default adapter)",
+        "issuanceModel": "bridge-representation",
+        "routeClass": "canonical",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "burn-mint",
+        "scope": "peripheral",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Added 2026-11-25 under #2306 Option A2 for the 17-chain wM native supply perimeter. Pinned EIP-1898 read at 0G block 51347950 verified decimals()=6, mToken()=0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b, M.portal()=0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd, implementation 0x813b926b1d096e117721bd1eb017fba122302da0, and M.balanceOf(wM) >= wM.totalSupply() (1.099998 wM). Bridge adapter governance, remote execution, and incident history remain unreviewed; no complete execution certificate or incident-free claim is made. Route classification resolved 2026-12-06: at 0g block 52494336 (hash 0x04833429073509f028dd2e3867f5bd35a8c494d059b05361712ace0745307f22, 2026-12-06T13:39:54Z) the Wrapped M token returned symbol wM, decimals 6, mToken() = local M 0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b, EIP-1967 implementation 0x813b926b1d096e117721bd1eb017fba122302da0, totalSupply 1.099998 wM, and M held 1.128831 wM; M.portal() = Spoke Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd whose hubChainId() is 1 and defaultBridgeAdapter(1) is the Hyperlane adapter. Portal V2 locks or burns on the source chain and mints or unlocks on the destination, so this spoke representation follows issuer-native burn-mint semantics with the 1:1 M lock on the Ethereum hub. The Portal (implementation 0x8d01ee77f6f0d61e2795577ebe3c4ab787b67e57) is administered by the 3-of-5 Safe 0x48670b46380fe1645f0e3e821a25162db2589d19 (DEFAULT_ADMIN_ROLE) with 0xf2f1acbe0ba726fee8d75f3e32900526874740bb holding PAUSER_ROLE only; sendPaused and receivePaused are false. Configured adapters: Hyperlane adapter 0xfcc1d596ad6cab0b5394eaa447d8626813180f32 (implementation 0x6e205e3b05750de7a7686cd7c43dc655f22d6eb5), Mailbox 0x8428a1a7E97Fc75Fb7Ba5c4aec31B55e52bbe9D6; Wormhole adapter 0xacffec28c4eee21c889a4e6c0704c540ed9d4fdd (implementation 0xed1db1ed4185d2d5929839862b18fb0e9488cae5); LayerZero adapter 0x77ef4e9d37524069f81890c537a5c5d390bb4b4d (implementation 0x23e07a9353236d0367ea9c5d6481c39920c6984c). The current issuer deployment directory lists this chain with the same Wrapped M, M and Spoke Portal identities. Only the default Hyperlane verification path was read; the other configured adapters' DVN, guardian, ISM validator sets and remote-governance execution remain unreviewed, and no incident-history claim is made.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-11-25",
-        "observedBlock": 51347950,
+        "observedAt": "2026-12-06",
+        "observedBlock": 52494336,
         "sources": [
           {
             "label": "Current M0 platform deployment directory",
@@ -662,8 +767,21 @@
           {
             "label": "Pinned 0G mainnet JSON-RPC",
             "url": "https://evmrpc.0g.ai"
+          },
+          {
+            "label": "Pinned 0G mainnet JSON-RPC (2026-12-06)",
+            "url": "https://evmrpc.0g.ai"
+          },
+          {
+            "label": "Current M0 Portal V2 cross-chain overview",
+            "url": "https://docs.m0.org/raw/build/cross-chain.md"
+          },
+          {
+            "label": "M0 Portal V2 control source",
+            "url": "https://github.com/m0-platform/m-portal-v2/blob/27820ee62b2bedfdf089df96492aadf1976cdb47/evm/src/Portal.sol"
           }
-        ]
+        ],
+        "providerKeys": ["hyperlane"]
       },
       {
         "id": "sei:0x437cc33344a0b27a429f795ff6b469c72698b291",
@@ -680,7 +798,7 @@
         "semantics": "unknown",
         "scope": "unknown",
         "reviewDisposition": "unresolved",
-        "reviewNote": "Added 2026-11-25 under #2306 Option A2 for the 17-chain wM native supply perimeter. Pinned EIP-1898 read at Sei block 245288229 verified decimals()=6, mToken()=0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b, M.portal()=0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd, implementation 0x813b926b1d096e117721bd1eb017fba122302da0, and M.balanceOf(wM) >= wM.totalSupply() (0.999999 wM). Bridge adapter governance, remote execution, and incident history remain unreviewed; no complete execution certificate or incident-free claim is made.",
+        "reviewNote": "Added 2026-11-25 under #2306 Option A2 for the 17-chain wM native supply perimeter. Pinned EIP-1898 read at Sei block 245288229 verified decimals()=6, mToken()=0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b, M.portal()=0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd, implementation 0x813b926b1d096e117721bd1eb017fba122302da0, and M.balanceOf(wM) >= wM.totalSupply() (0.999999 wM). Bridge adapter governance, remote execution, and incident history remain unreviewed; no complete execution certificate or incident-free claim is made. Re-read 2026-12-06 at sei block 247332864 (hash 0x60c12fd4d907d7cfa792cbb834ae216685eaccf62ca91bb41f4282f70c6f0012, 2026-12-06T19:48:13Z): the Wrapped M token is genuine M0 code (symbol wM, decimals 6, mToken() = 0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b, EIP-1967 implementation 0x813b926b1d096e117721bd1eb017fba122302da0, totalSupply 0.999999 wM, M held 1.002717 wM) and M.portal() still returns 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd, but that contract is not a Portal V2 spoke on this chain: every Portal V2 read (hubChainId, defaultBridgeAdapter, DEFAULT_ADMIN/OPERATOR/PAUSER roles, sendPaused, receivePaused) reverts and its EIP-1967 implementation slot is 0xf7f9638cb444d65e5a40bf5ff98ebe4ff319f04e, unlike the Portal V2 implementations on the ten directory-listed spokes. No adapter code exists at the deterministic Hyperlane, Wormhole or LayerZero adapter addresses and no Safe exists at the two M0 admin Safe addresses. The current issuer deployment directory (observed 2026-12-06) does not list sei. The transport, its controller and therefore the route classification remain unresolved; no Portal V2, Hyperlane, Wormhole or LayerZero route is inferred for this deployment.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-11-25",
         "observedBlock": 245288229,
@@ -692,6 +810,14 @@
           {
             "label": "Pinned Sei EVM JSON-RPC",
             "url": "https://evm-rpc.sei-apis.com"
+          },
+          {
+            "label": "Pinned Sei EVM JSON-RPC (2026-12-06)",
+            "url": "https://evm-rpc.sei-apis.com"
+          },
+          {
+            "label": "Current M0 platform deployment directory",
+            "url": "https://docs.m0.org/raw/resources/addresses/m0-platform.md"
           }
         ]
       },
@@ -703,17 +829,17 @@
         "controllerChain": "fluent",
         "controllerAddress": "0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
         "contractAddress": "0x437cc33344a0b27a429f795ff6b469c72698b291",
-        "protocol": "M0 Portal V2 (route semantics unresolved)",
-        "issuanceModel": "unknown",
-        "routeClass": "unknown",
-        "riskTier": "opaque-or-unknown",
-        "semantics": "unknown",
-        "scope": "unknown",
-        "reviewDisposition": "unresolved",
-        "reviewNote": "Added 2026-11-25 under #2306 Option A2 for the 17-chain wM native supply perimeter. Pinned EIP-1898 read at Fluent block 21840370 verified decimals()=6, mToken()=0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b, M.portal()=0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd, implementation 0x813b926b1d096e117721bd1eb017fba122302da0, and observed zero wM totalSupply() (0.000000 wM). Bridge adapter governance, remote execution, and incident history remain unreviewed; no complete execution certificate or incident-free claim is made.",
+        "protocol": "M0 Portal V2 (Hyperlane default adapter)",
+        "issuanceModel": "bridge-representation",
+        "routeClass": "canonical",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "burn-mint",
+        "scope": "peripheral",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Added 2026-11-25 under #2306 Option A2 for the 17-chain wM native supply perimeter. Pinned EIP-1898 read at Fluent block 21840370 verified decimals()=6, mToken()=0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b, M.portal()=0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd, implementation 0x813b926b1d096e117721bd1eb017fba122302da0, and observed zero wM totalSupply() (0.000000 wM). Bridge adapter governance, remote execution, and incident history remain unreviewed; no complete execution certificate or incident-free claim is made. Route classification resolved 2026-12-06: at fluent block 22806528 (hash 0x19378692163fb025094cb133a6cb57a73788b22574d0d2af418acc31b9550e49, 2026-12-06T16:59:22Z) the Wrapped M token returned symbol wM, decimals 6, mToken() = local M 0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b, EIP-1967 implementation 0x813b926b1d096e117721bd1eb017fba122302da0, totalSupply 0 wM, and M held 0 wM; M.portal() = Spoke Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd whose hubChainId() is 1 and defaultBridgeAdapter(1) is the Hyperlane adapter. Portal V2 locks or burns on the source chain and mints or unlocks on the destination, so this spoke representation follows issuer-native burn-mint semantics with the 1:1 M lock on the Ethereum hub. The Portal (implementation 0x9be84b15e884c8a9e6be9e819db12d8d8b37ba4c) is administered by the 3-of-5 Safe 0x48670b46380fe1645f0e3e821a25162db2589d19 (DEFAULT_ADMIN_ROLE) with 0xf2f1acbe0ba726fee8d75f3e32900526874740bb holding PAUSER_ROLE only; sendPaused and receivePaused are false. Configured adapters: Hyperlane adapter 0xfcc1d596ad6cab0b5394eaa447d8626813180f32 (implementation 0x23d8162e084aa33d8ef6fcc0ab33f4028a53ee79), Mailbox 0x3a867fCfFeC2B790970eeBDC9023E75B0a172aa7. The current issuer deployment directory lists this chain with the same Wrapped M, M and Spoke Portal identities. Only the default Hyperlane verification path was read; the other configured adapters' DVN, guardian, ISM validator sets and remote-governance execution remain unreviewed, and no incident-history claim is made.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-11-25",
-        "observedBlock": 21840370,
+        "observedAt": "2026-12-06",
+        "observedBlock": 22806528,
         "sources": [
           {
             "label": "Current M0 platform deployment directory",
@@ -722,8 +848,21 @@
           {
             "label": "Pinned Fluent mainnet JSON-RPC",
             "url": "https://rpc.fluent.xyz"
+          },
+          {
+            "label": "Pinned Fluent mainnet JSON-RPC (2026-12-06)",
+            "url": "https://rpc.fluent.xyz"
+          },
+          {
+            "label": "Current M0 Portal V2 cross-chain overview",
+            "url": "https://docs.m0.org/raw/build/cross-chain.md"
+          },
+          {
+            "label": "M0 Portal V2 control source",
+            "url": "https://github.com/m0-platform/m-portal-v2/blob/27820ee62b2bedfdf089df96492aadf1976cdb47/evm/src/Portal.sol"
           }
-        ]
+        ],
+        "providerKeys": ["hyperlane"]
       }
     ],
     "controls": [
@@ -1248,8 +1387,7 @@
           "linea:0x437cc33344a0b27a429f795ff6b469c72698b291"
         ],
         "capabilities": [
-          "pause",
-          "peer-config"
+          "pause"
         ],
         "controllerChain": "linea",
         "controllerAddress": "0xf2f1acbe0ba726fee8d75f3e32900526874740bb",
@@ -1268,8 +1406,8 @@
           "rateLimits": "No quantitative aggregate mint/bridge limit was established. Adapter uses Mailbox default ISM (interchainSecurityModule() zero), whose current security controls are not reviewed here.",
           "pausersAdminsUpgraders": "Pinned block 32208392: Portal implementation 0xb1f6696e804777152c89dc6ab1aa6711055a3a59; DEFAULT_ADMIN_ROLE is held by 0x48670b46380fe1645f0e3e821a25162db2589d19, OPERATOR_ROLE/PAUSER_ROLE by 0xf2f1acbe0ba726fee8d75f3e32900526874740bb; sendPaused and receivePaused false."
         },
-        "observedAt": "2026-10-02",
-        "observedBlock": 32208392,
+        "observedAt": "2026-12-02",
+        "observedBlock": 32768000,
         "sources": [
           {
             "label": "M0 Portal V2 control source",
@@ -1280,7 +1418,7 @@
             "url": "https://api-linea-mainnet-archive.n.dwellir.com"
           }
         ],
-        "evidence": "Pinned block 32208392: hasRole(OPERATOR_ROLE,0xf2f1acbe0ba726fee8d75f3e32900526874740bb) and hasRole(PAUSER_ROLE,0xf2f1acbe0ba726fee8d75f3e32900526874740bb) were true on Portal; adapter OPERATOR_ROLE also true. Controller runtime code was 0x. Controller account code is empty at this pin."
+        "evidence": "Pinned block 32208392: hasRole(OPERATOR_ROLE,0xf2f1acbe0ba726fee8d75f3e32900526874740bb) and hasRole(PAUSER_ROLE,0xf2f1acbe0ba726fee8d75f3e32900526874740bb) were true on Portal; adapter OPERATOR_ROLE also true. Controller runtime code was 0x. Controller account code is empty at this pin. Re-checked 2026-12-06 at linea block 32768000 (hash 0xa83ccf93eebbbeea4ed73680e6f4395290685b6e376d864647d82f7e8155eab7, 2026-12-02T13:00:11Z): PAUSER_ROLE is still held by 0xf2f1acbe0ba726fee8d75f3e32900526874740bb, OPERATOR_ROLE is no longer held by this account, the controller still has no runtime code, and sendPaused and receivePaused are false. The current OPERATOR holder was not enumerated; no pause or peer change is claimed."
       },
       {
         "id": "wm-bsc-portal-v2-admin",
@@ -1356,8 +1494,7 @@
           "bsc:0x437cc33344a0b27a429f795ff6b469c72698b291"
         ],
         "capabilities": [
-          "pause",
-          "peer-config"
+          "pause"
         ],
         "controllerChain": "bsc",
         "controllerAddress": "0xf2f1acbe0ba726fee8d75f3e32900526874740bb",
@@ -1376,8 +1513,8 @@
           "rateLimits": "No quantitative aggregate mint/bridge limit was established. Adapter uses Mailbox default ISM (interchainSecurityModule() zero), whose current security controls are not reviewed here.",
           "pausersAdminsUpgraders": "Pinned block 125256534: Portal implementation 0xccd749bd719460dd0647a9439de0fbfe739da649; DEFAULT_ADMIN_ROLE is held by 0x48670b46380fe1645f0e3e821a25162db2589d19, OPERATOR_ROLE/PAUSER_ROLE by 0xf2f1acbe0ba726fee8d75f3e32900526874740bb; sendPaused and receivePaused false."
         },
-        "observedAt": "2026-10-02",
-        "observedBlock": 125256534,
+        "observedAt": "2026-12-06",
+        "observedBlock": 137756672,
         "sources": [
           {
             "label": "M0 Portal V2 control source",
@@ -1388,7 +1525,7 @@
             "url": "https://api-bsc-mainnet-full.n.dwellir.com"
           }
         ],
-        "evidence": "Pinned block 125256534: hasRole(OPERATOR_ROLE,0xf2f1acbe0ba726fee8d75f3e32900526874740bb) and hasRole(PAUSER_ROLE,0xf2f1acbe0ba726fee8d75f3e32900526874740bb) were true on Portal; adapter OPERATOR_ROLE also true. Controller runtime code was 0x. Controller account code is empty at this pin."
+        "evidence": "Pinned block 125256534: hasRole(OPERATOR_ROLE,0xf2f1acbe0ba726fee8d75f3e32900526874740bb) and hasRole(PAUSER_ROLE,0xf2f1acbe0ba726fee8d75f3e32900526874740bb) were true on Portal; adapter OPERATOR_ROLE also true. Controller runtime code was 0x. Controller account code is empty at this pin. Re-checked 2026-12-06 at bsc block 137756672 (hash 0xe4fd2aa22b676c6a91b19853df1da78d86befbb1d1f58cf52491a5fa2b23b2bf, 2026-12-06T11:41:28Z): PAUSER_ROLE is still held by 0xf2f1acbe0ba726fee8d75f3e32900526874740bb, OPERATOR_ROLE is no longer held by this account, the controller still has no runtime code, and sendPaused and receivePaused are false. The current OPERATOR holder was not enumerated; no pause or peer change is claimed."
       },
       {
         "id": "wm-hyperevm-portal-v2-admin",
@@ -1455,8 +1592,7 @@
           "hyperevm:0x437cc33344a0b27a429f795ff6b469c72698b291"
         ],
         "capabilities": [
-          "pause",
-          "peer-config"
+          "pause"
         ],
         "controllerChain": "hyperevm",
         "controllerAddress": "0xf2f1acbe0ba726fee8d75f3e32900526874740bb",
@@ -1475,8 +1611,8 @@
           "rateLimits": "No quantitative aggregate mint/bridge limit was established. Adapter uses Mailbox default ISM (interchainSecurityModule() zero), whose current security controls are not reviewed here.",
           "pausersAdminsUpgraders": "Pinned block 47449269: Portal implementation 0x065a618cd5f8a6875a7d7982d8b0d7a503cacf9c; DEFAULT_ADMIN_ROLE is held by 0x48670b46380fe1645f0e3e821a25162db2589d19, OPERATOR_ROLE/PAUSER_ROLE by 0xf2f1acbe0ba726fee8d75f3e32900526874740bb; sendPaused and receivePaused false."
         },
-        "observedAt": "2026-10-02",
-        "observedBlock": 47449269,
+        "observedAt": "2026-12-06",
+        "observedBlock": 53149696,
         "sources": [
           {
             "label": "M0 Portal V2 control source",
@@ -1487,7 +1623,7 @@
             "url": "https://api-hyperliquid-mainnet-evm.n.dwellir.com"
           }
         ],
-        "evidence": "Pinned block 47449269: hasRole(OPERATOR_ROLE,0xf2f1acbe0ba726fee8d75f3e32900526874740bb) and hasRole(PAUSER_ROLE,0xf2f1acbe0ba726fee8d75f3e32900526874740bb) were true on Portal; adapter OPERATOR_ROLE also true. Controller runtime code was 0x. Controller account code is empty at this pin."
+        "evidence": "Pinned block 47449269: hasRole(OPERATOR_ROLE,0xf2f1acbe0ba726fee8d75f3e32900526874740bb) and hasRole(PAUSER_ROLE,0xf2f1acbe0ba726fee8d75f3e32900526874740bb) were true on Portal; adapter OPERATOR_ROLE also true. Controller runtime code was 0x. Controller account code is empty at this pin. Re-checked 2026-12-06 at hyperevm block 53149696 (hash 0xf9cb4660223900c211b3e39de89be9a622214aac04eec62f12c522069ece17f7, 2026-12-06T05:38:33Z): PAUSER_ROLE is still held by 0xf2f1acbe0ba726fee8d75f3e32900526874740bb, OPERATOR_ROLE is no longer held by this account, the controller still has no runtime code, and sendPaused and receivePaused are false. The current OPERATOR holder was not enumerated; no pause or peer change is claimed."
       },
       {
         "id": "wm-soneium-portal-v2-admin",
@@ -1554,8 +1690,7 @@
           "soneium:0x437cc33344a0b27a429f795ff6b469c72698b291"
         ],
         "capabilities": [
-          "pause",
-          "peer-config"
+          "pause"
         ],
         "controllerChain": "soneium",
         "controllerAddress": "0xf2f1acbe0ba726fee8d75f3e32900526874740bb",
@@ -1574,8 +1709,8 @@
           "rateLimits": "No quantitative aggregate mint/bridge limit was established. Adapter uses Mailbox default ISM (interchainSecurityModule() zero), whose current security controls are not reviewed here.",
           "pausersAdminsUpgraders": "Pinned block 28896580: Portal implementation 0x46a8cfba44e5d29b6ee556277eac2c233cf52dda; DEFAULT_ADMIN_ROLE is held by 0x8c645e201dd944677864479357f8255ea943b18b, OPERATOR_ROLE/PAUSER_ROLE by 0xf2f1acbe0ba726fee8d75f3e32900526874740bb; sendPaused and receivePaused false."
         },
-        "observedAt": "2026-10-02",
-        "observedBlock": 28896580,
+        "observedAt": "2026-12-06",
+        "observedBlock": 31719424,
         "sources": [
           {
             "label": "M0 Portal V2 control source",
@@ -1586,7 +1721,7 @@
             "url": "https://rpc.soneium.org"
           }
         ],
-        "evidence": "Pinned block 28896580: hasRole(OPERATOR_ROLE,0xf2f1acbe0ba726fee8d75f3e32900526874740bb) and hasRole(PAUSER_ROLE,0xf2f1acbe0ba726fee8d75f3e32900526874740bb) were true on Portal; adapter OPERATOR_ROLE also true. Controller runtime code was 0x. Controller account code is empty at this pin."
+        "evidence": "Pinned block 28896580: hasRole(OPERATOR_ROLE,0xf2f1acbe0ba726fee8d75f3e32900526874740bb) and hasRole(PAUSER_ROLE,0xf2f1acbe0ba726fee8d75f3e32900526874740bb) were true on Portal; adapter OPERATOR_ROLE also true. Controller runtime code was 0x. Controller account code is empty at this pin. Re-checked 2026-12-06 at soneium block 31719424 (hash 0xf07a867c75561ac2211f76c270e9551af595763dbdc4be4bd2153065be4739f4, 2026-12-06T16:13:19Z): PAUSER_ROLE is still held by 0xf2f1acbe0ba726fee8d75f3e32900526874740bb, OPERATOR_ROLE is no longer held by this account, the controller still has no runtime code, and sendPaused and receivePaused are false. The current OPERATOR holder was not enumerated; no pause or peer change is claimed."
       },
       {
         "id": "wm-plasma-portal-v2-admin",
@@ -1673,8 +1808,8 @@
           "rateLimits": "No quantitative aggregate mint/bridge limit was established. Adapter uses Mailbox default ISM (interchainSecurityModule() zero), whose current security controls are not reviewed here.",
           "pausersAdminsUpgraders": "Pinned block 33986960: Portal implementation 0x9c5e0f709ade610ad0fa1eea6e2b7756a3902adc; DEFAULT_ADMIN_ROLE is held by 0x48670b46380fe1645f0e3e821a25162db2589d19, OPERATOR_ROLE/PAUSER_ROLE by 0xf2f1acbe0ba726fee8d75f3e32900526874740bb; sendPaused and receivePaused false."
         },
-        "observedAt": "2026-10-02",
-        "observedBlock": 33986960,
+        "observedAt": "2026-12-06",
+        "observedBlock": 39583744,
         "sources": [
           {
             "label": "M0 Portal V2 control source",
@@ -1685,7 +1820,7 @@
             "url": "https://api-plasma-mainnet.n.dwellir.com"
           }
         ],
-        "evidence": "Pinned block 33986960: hasRole(OPERATOR_ROLE,0xf2f1acbe0ba726fee8d75f3e32900526874740bb) and hasRole(PAUSER_ROLE,0xf2f1acbe0ba726fee8d75f3e32900526874740bb) were true on Portal; adapter OPERATOR_ROLE also true. Controller runtime code was 0x. Controller account code is empty at this pin."
+        "evidence": "Pinned block 33986960: hasRole(OPERATOR_ROLE,0xf2f1acbe0ba726fee8d75f3e32900526874740bb) and hasRole(PAUSER_ROLE,0xf2f1acbe0ba726fee8d75f3e32900526874740bb) were true on Portal; adapter OPERATOR_ROLE also true. Controller runtime code was 0x. Controller account code is empty at this pin. Re-checked 2026-12-06 at plasma block 39583744 (hash 0x337cccf1c6c6af578e256b9e43ae8da08690374257f4126f60af8bbc91085410, 2026-12-06T12:16:55Z): PAUSER_ROLE is still held by 0xf2f1acbe0ba726fee8d75f3e32900526874740bb, OPERATOR_ROLE remains held by this account on the Portal and on every configured adapter, the controller still has no runtime code, and sendPaused and receivePaused are false. The current OPERATOR holder was not enumerated; no pause or peer change is claimed."
       },
       {
         "id": "wm-citrea-portal-v2-admin",
@@ -1752,8 +1887,7 @@
           "citrea:0x437cc33344a0b27a429f795ff6b469c72698b291"
         ],
         "capabilities": [
-          "pause",
-          "peer-config"
+          "pause"
         ],
         "controllerChain": "citrea",
         "controllerAddress": "0xf2f1acbe0ba726fee8d75f3e32900526874740bb",
@@ -1772,8 +1906,8 @@
           "rateLimits": "No quantitative aggregate mint/bridge limit was established. Adapter uses Mailbox default ISM (interchainSecurityModule() zero), whose current security controls are not reviewed here.",
           "pausersAdminsUpgraders": "Pinned block 13412716: Portal implementation 0x7933191bfdbdc51f891d972e822880bcb3c98872; DEFAULT_ADMIN_ROLE is held by 0x8c645e201dd944677864479357f8255ea943b18b, OPERATOR_ROLE/PAUSER_ROLE by 0xf2f1acbe0ba726fee8d75f3e32900526874740bb; sendPaused and receivePaused false."
         },
-        "observedAt": "2026-10-02",
-        "observedBlock": 13412716,
+        "observedAt": "2026-12-05",
+        "observedBlock": 16187392,
         "sources": [
           {
             "label": "M0 Portal V2 control source",
@@ -1784,7 +1918,7 @@
             "url": "https://rpc.mainnet.citrea.xyz"
           }
         ],
-        "evidence": "Pinned block 13412716: hasRole(OPERATOR_ROLE,0xf2f1acbe0ba726fee8d75f3e32900526874740bb) and hasRole(PAUSER_ROLE,0xf2f1acbe0ba726fee8d75f3e32900526874740bb) were true on Portal; adapter OPERATOR_ROLE also true. Controller runtime code was 0x. Controller account code is empty at this pin."
+        "evidence": "Pinned block 13412716: hasRole(OPERATOR_ROLE,0xf2f1acbe0ba726fee8d75f3e32900526874740bb) and hasRole(PAUSER_ROLE,0xf2f1acbe0ba726fee8d75f3e32900526874740bb) were true on Portal; adapter OPERATOR_ROLE also true. Controller runtime code was 0x. Controller account code is empty at this pin. Re-checked 2026-12-06 at citrea block 16187392 (hash 0xa42945732c83686f4912e0f20b5a9170a3af98ca55ffc1b3e7bc97e842f483cb, 2026-12-05T13:29:08Z): PAUSER_ROLE is still held by 0xf2f1acbe0ba726fee8d75f3e32900526874740bb, OPERATOR_ROLE is no longer held by this account, the controller still has no runtime code, and sendPaused and receivePaused are false. The current OPERATOR holder was not enumerated; no pause or peer change is claimed."
       },
       {
         "id": "wm-monad-portal-v2-admin",
@@ -1851,8 +1985,7 @@
           "monad:0x437cc33344a0b27a429f795ff6b469c72698b291"
         ],
         "capabilities": [
-          "pause",
-          "peer-config"
+          "pause"
         ],
         "controllerChain": "monad",
         "controllerAddress": "0xf2f1acbe0ba726fee8d75f3e32900526874740bb",
@@ -1871,8 +2004,8 @@
           "rateLimits": "No quantitative aggregate mint/bridge limit was established. Adapter uses Mailbox default ISM (interchainSecurityModule() zero), whose current security controls are not reviewed here.",
           "pausersAdminsUpgraders": "Pinned block 109840715: Portal implementation 0x6c0815281be10c9b929f6de50983fa0c61148da6; DEFAULT_ADMIN_ROLE is held by 0x48670b46380fe1645f0e3e821a25162db2589d19, OPERATOR_ROLE/PAUSER_ROLE by 0xf2f1acbe0ba726fee8d75f3e32900526874740bb; sendPaused and receivePaused false."
         },
-        "observedAt": "2026-10-02",
-        "observedBlock": 109840715,
+        "observedAt": "2026-12-06",
+        "observedBlock": 128516096,
         "sources": [
           {
             "label": "M0 Portal V2 control source",
@@ -1887,7 +2020,298 @@
             "url": "https://monadscan.com/address/0x63c0c19a282a1b52b07dd5a65b58948a07dae32b#code"
           }
         ],
-        "evidence": "Pinned block 109840715: hasRole(OPERATOR_ROLE,0xf2f1acbe0ba726fee8d75f3e32900526874740bb) and hasRole(PAUSER_ROLE,0xf2f1acbe0ba726fee8d75f3e32900526874740bb) were true on Portal; adapter OPERATOR_ROLE also true. Controller runtime code was 0xef010063c0c19a282a1b52b07dd5a65b58948a07dae32b. Rechecked 2026-10-03 at Monad block 0x69345a7 (hash 0x32cfeffaa1226da69b6feea190b33773d01037e14e09d5c38d5ffb0481373a2c): the delegation designation is unchanged; entryPoint() returned 0x0000000071727de22e5e9d8baf0edac6f37da032 and delegationManager() returned 0xdb9b1e94b5b69df7e401ddbede43491141047db3. The addressed authority is therefore contract-mediated, not an ordinary EOA or an independently evidenced quorum. Signed off-chain permission contexts and mutable EIP-7702 redelegation are not exhaustively certified; no favorable execution restriction is inferred."
+        "evidence": "Pinned block 109840715: hasRole(OPERATOR_ROLE,0xf2f1acbe0ba726fee8d75f3e32900526874740bb) and hasRole(PAUSER_ROLE,0xf2f1acbe0ba726fee8d75f3e32900526874740bb) were true on Portal; adapter OPERATOR_ROLE also true. Controller runtime code was 0xef010063c0c19a282a1b52b07dd5a65b58948a07dae32b. Rechecked 2026-10-03 at Monad block 0x69345a7 (hash 0x32cfeffaa1226da69b6feea190b33773d01037e14e09d5c38d5ffb0481373a2c): the delegation designation is unchanged; entryPoint() returned 0x0000000071727de22e5e9d8baf0edac6f37da032 and delegationManager() returned 0xdb9b1e94b5b69df7e401ddbede43491141047db3. The addressed authority is therefore contract-mediated, not an ordinary EOA or an independently evidenced quorum. Signed off-chain permission contexts and mutable EIP-7702 redelegation are not exhaustively certified; no favorable execution restriction is inferred. Re-checked 2026-12-06 at monad block 128516096 (hash 0x3efa473be048535ff3abd5cad54a1b0a1b8307f2e6b5a047205d2131614cbb0f, 2026-12-06T19:07:28Z): PAUSER_ROLE is still held by 0xf2f1acbe0ba726fee8d75f3e32900526874740bb, OPERATOR_ROLE is no longer held by this account, the controller still has no runtime code, and sendPaused and receivePaused are false. The current OPERATOR holder was not enumerated; no pause or peer change is claimed."
+      },
+      {
+        "id": "wm-0g-portal-v2-admin",
+        "label": "wM 0g Portal V2 admin Safe",
+        "routeRefs": [
+          "0g:0x437cc33344a0b27a429f795ff6b469c72698b291"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "upgrade",
+          "admin"
+        ],
+        "controllerChain": "0g",
+        "controllerAddress": "0x48670b46380fe1645f0e3e821a25162db2589d19",
+        "failureDomainKeys": [
+          "protocol:m0-portal-v2-hyperlane",
+          "contract:0g:0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+          "contract:0g:0xfcc1d596ad6cab0b5394eaa447d8626813180f32",
+          "safe:0g:0x48670b46380fe1645f0e3e821a25162db2589d19"
+        ],
+        "authorityType": "safe",
+        "threshold": 3,
+        "signerCount": 5,
+        "safe": {
+          "owners": [
+            "0x9Ae9F1E2eB39604E77fc60B54646AB12b66B7fbB",
+            "0xa00Baef9aDb918bf57A124EC0CA469b68362Ee3a",
+            "0xA10f81bcAa44135fd15F15446B4e7531B753E698",
+            "0xcf4D90C0ce49E0DB337B3bd8042916145D5387Be",
+            "0x9cEd0724B8B93c2C7CE6c6C314d21CbF88d93687"
+          ],
+          "threshold": 3,
+          "version": "1.4.1",
+          "observedBlock": 52494336,
+          "source": "onchain",
+          "observedAt": "2026-12-06"
+        },
+        "modulesOrGuardsStatus": "unknown",
+        "capDescription": "DEFAULT_ADMIN administers the Portal and default bridge-adapter role graphs and authorizes UUPS replacement logic for the local M bridge representation. This is not native Ethereum M issuance. No immutable cap protection or Safe-extension non-interference is claimed.",
+        "canRaiseCap": "unknown",
+        "routeChecks": {
+          "trustedPeerOrRemote": "At 0g block 52494336: hubChainId 1; defaultBridgeAdapter(1) = 0xfcc1d596ad6cab0b5394eaa447d8626813180f32; its getPeer(1) is itself and getBridgeChainId(1) is 1 (Hyperlane Ethereum domain).",
+          "rateLimits": "No quantitative aggregate mint/bridge limit was established. The adapter's interchainSecurityModule() is zero where readable, so verification follows the Mailbox default ISM, whose current security controls are not reviewed here.",
+          "pausersAdminsUpgraders": "At 0g block 52494336: Portal implementation 0x8d01ee77f6f0d61e2795577ebe3c4ab787b67e57; DEFAULT_ADMIN_ROLE is held by 0x48670b46380fe1645f0e3e821a25162db2589d19, OPERATOR_ROLE is not held by 0xf2f1acbe0ba726fee8d75f3e32900526874740bb, PAUSER_ROLE is held by that account; sendPaused and receivePaused false."
+        },
+        "observedAt": "2026-12-06",
+        "observedBlock": 52494336,
+        "sources": [
+          {
+            "label": "M0 Portal V2 control source",
+            "url": "https://github.com/m0-platform/m-portal-v2/blob/27820ee62b2bedfdf089df96492aadf1976cdb47/evm/src/Portal.sol"
+          },
+          {
+            "label": "Pinned 0G mainnet JSON-RPC (2026-12-06)",
+            "url": "https://evmrpc.0g.ai"
+          },
+          {
+            "label": "Current M0 platform deployment directory",
+            "url": "https://docs.m0.org/raw/resources/addresses/m0-platform.md"
+          }
+        ],
+        "evidence": "At 0g block 52494336 (hash 0x04833429073509f028dd2e3867f5bd35a8c494d059b05361712ace0745307f22, 2026-12-06T13:39:54Z), hasRole(DEFAULT_ADMIN_ROLE,0x48670b46380fe1645f0e3e821a25162db2589d19) was true on the Portal and on every readable configured adapter; the Safe returned five owners, threshold 3 and VERSION 1.4.1 at the same pin. Guard/fallback/module non-interference and exhaustive role membership are not certified."
+      },
+      {
+        "id": "wm-0g-portal-v2-pauser",
+        "label": "wM 0g Portal V2 pauser",
+        "routeRefs": [
+          "0g:0x437cc33344a0b27a429f795ff6b469c72698b291"
+        ],
+        "capabilities": [
+          "pause"
+        ],
+        "controllerChain": "0g",
+        "controllerAddress": "0xf2f1acbe0ba726fee8d75f3e32900526874740bb",
+        "failureDomainKeys": [
+          "protocol:m0-portal-v2-hyperlane",
+          "contract:0g:0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+          "account:0g:0xf2f1acbe0ba726fee8d75f3e32900526874740bb"
+        ],
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "The addressed PAUSER can stop send and receive on the local Portal; it holds no OPERATOR_ROLE on this chain. It is a bridge-route halt control, not a native wM issuer.",
+        "canRaiseCap": "unknown",
+        "observedAt": "2026-12-06",
+        "observedBlock": 52494336,
+        "sources": [
+          {
+            "label": "M0 Portal V2 control source",
+            "url": "https://github.com/m0-platform/m-portal-v2/blob/27820ee62b2bedfdf089df96492aadf1976cdb47/evm/src/Portal.sol"
+          },
+          {
+            "label": "Pinned 0G mainnet JSON-RPC (2026-12-06)",
+            "url": "https://evmrpc.0g.ai"
+          }
+        ],
+        "evidence": "At 0g block 52494336: hasRole(PAUSER_ROLE,0xf2f1acbe0ba726fee8d75f3e32900526874740bb) was true and hasRole(OPERATOR_ROLE,0xf2f1acbe0ba726fee8d75f3e32900526874740bb) false on the Portal; the controller had no runtime code and sendPaused and receivePaused were false."
+      },
+      {
+        "id": "wm-rise-portal-v2-admin",
+        "label": "wM rise Portal V2 admin Safe",
+        "routeRefs": [
+          "rise:0x437cc33344a0b27a429f795ff6b469c72698b291"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "upgrade",
+          "admin"
+        ],
+        "controllerChain": "rise",
+        "controllerAddress": "0x8c645e201dd944677864479357f8255ea943b18b",
+        "failureDomainKeys": [
+          "protocol:m0-portal-v2-hyperlane",
+          "contract:rise:0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+          "contract:rise:0xfcc1d596ad6cab0b5394eaa447d8626813180f32",
+          "safe:rise:0x8c645e201dd944677864479357f8255ea943b18b"
+        ],
+        "authorityType": "safe",
+        "threshold": 3,
+        "signerCount": 5,
+        "safe": {
+          "owners": [
+            "0x9Ae9F1E2eB39604E77fc60B54646AB12b66B7fbB",
+            "0xa00Baef9aDb918bf57A124EC0CA469b68362Ee3a",
+            "0xA10f81bcAa44135fd15F15446B4e7531B753E698",
+            "0xcf4D90C0ce49E0DB337B3bd8042916145D5387Be",
+            "0x9cEd0724B8B93c2C7CE6c6C314d21CbF88d93687"
+          ],
+          "threshold": 3,
+          "version": "1.4.1",
+          "observedBlock": 28966912,
+          "source": "onchain",
+          "observedAt": "2026-12-06"
+        },
+        "modulesOrGuardsStatus": "unknown",
+        "capDescription": "DEFAULT_ADMIN administers the Portal and default bridge-adapter role graphs and authorizes UUPS replacement logic for the local M bridge representation. This is not native Ethereum M issuance. No immutable cap protection or Safe-extension non-interference is claimed.",
+        "canRaiseCap": "unknown",
+        "routeChecks": {
+          "trustedPeerOrRemote": "At rise block 28966912: hubChainId 1; defaultBridgeAdapter(1) = 0x77ef4e9d37524069f81890c537a5c5d390bb4b4d; its getPeer(1) is itself and getBridgeChainId(1) is 30101 (LayerZero Ethereum endpoint id).",
+          "rateLimits": "No quantitative aggregate mint/bridge limit was established. The adapter's interchainSecurityModule() is zero where readable, so verification follows the Mailbox default ISM, whose current security controls are not reviewed here.",
+          "pausersAdminsUpgraders": "At rise block 28966912: Portal implementation 0x263bb40d7ec00c488c031d428f22fdc4bb482cef; DEFAULT_ADMIN_ROLE is held by 0x8c645e201dd944677864479357f8255ea943b18b, OPERATOR_ROLE is not held by 0xf2f1acbe0ba726fee8d75f3e32900526874740bb, PAUSER_ROLE is held by that account; sendPaused and receivePaused false."
+        },
+        "observedAt": "2026-12-06",
+        "observedBlock": 28966912,
+        "sources": [
+          {
+            "label": "M0 Portal V2 control source",
+            "url": "https://github.com/m0-platform/m-portal-v2/blob/27820ee62b2bedfdf089df96492aadf1976cdb47/evm/src/Portal.sol"
+          },
+          {
+            "label": "Pinned Rise mainnet JSON-RPC (2026-12-06)",
+            "url": "https://rpc.risechain.com"
+          },
+          {
+            "label": "Current M0 platform deployment directory",
+            "url": "https://docs.m0.org/raw/resources/addresses/m0-platform.md"
+          }
+        ],
+        "evidence": "At rise block 28966912 (hash 0x1e40796f98070d72ed0cd52d38b566395c05c24e47818b028ee170c95c05bbfe, 2026-12-06T15:57:51Z), hasRole(DEFAULT_ADMIN_ROLE,0x8c645e201dd944677864479357f8255ea943b18b) was true on the Portal and on every readable configured adapter; the Safe returned five owners, threshold 3 and VERSION 1.4.1 at the same pin. Guard/fallback/module non-interference and exhaustive role membership are not certified."
+      },
+      {
+        "id": "wm-rise-portal-v2-pauser",
+        "label": "wM rise Portal V2 pauser",
+        "routeRefs": [
+          "rise:0x437cc33344a0b27a429f795ff6b469c72698b291"
+        ],
+        "capabilities": [
+          "pause"
+        ],
+        "controllerChain": "rise",
+        "controllerAddress": "0xf2f1acbe0ba726fee8d75f3e32900526874740bb",
+        "failureDomainKeys": [
+          "protocol:m0-portal-v2-hyperlane",
+          "contract:rise:0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+          "account:rise:0xf2f1acbe0ba726fee8d75f3e32900526874740bb"
+        ],
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "The addressed PAUSER can stop send and receive on the local Portal; it holds no OPERATOR_ROLE on this chain. It is a bridge-route halt control, not a native wM issuer.",
+        "canRaiseCap": "unknown",
+        "observedAt": "2026-12-06",
+        "observedBlock": 28966912,
+        "sources": [
+          {
+            "label": "M0 Portal V2 control source",
+            "url": "https://github.com/m0-platform/m-portal-v2/blob/27820ee62b2bedfdf089df96492aadf1976cdb47/evm/src/Portal.sol"
+          },
+          {
+            "label": "Pinned Rise mainnet JSON-RPC (2026-12-06)",
+            "url": "https://rpc.risechain.com"
+          }
+        ],
+        "evidence": "At rise block 28966912: hasRole(PAUSER_ROLE,0xf2f1acbe0ba726fee8d75f3e32900526874740bb) was true and hasRole(OPERATOR_ROLE,0xf2f1acbe0ba726fee8d75f3e32900526874740bb) false on the Portal; the controller had no runtime code and sendPaused and receivePaused were false."
+      },
+      {
+        "id": "wm-fluent-portal-v2-admin",
+        "label": "wM fluent Portal V2 admin Safe",
+        "routeRefs": [
+          "fluent:0x437cc33344a0b27a429f795ff6b469c72698b291"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "upgrade",
+          "admin"
+        ],
+        "controllerChain": "fluent",
+        "controllerAddress": "0x48670b46380fe1645f0e3e821a25162db2589d19",
+        "failureDomainKeys": [
+          "protocol:m0-portal-v2-hyperlane",
+          "contract:fluent:0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+          "contract:fluent:0xfcc1d596ad6cab0b5394eaa447d8626813180f32",
+          "safe:fluent:0x48670b46380fe1645f0e3e821a25162db2589d19"
+        ],
+        "authorityType": "safe",
+        "threshold": 3,
+        "signerCount": 5,
+        "safe": {
+          "owners": [
+            "0x9Ae9F1E2eB39604E77fc60B54646AB12b66B7fbB",
+            "0xa00Baef9aDb918bf57A124EC0CA469b68362Ee3a",
+            "0xA10f81bcAa44135fd15F15446B4e7531B753E698",
+            "0xcf4D90C0ce49E0DB337B3bd8042916145D5387Be",
+            "0x9cEd0724B8B93c2C7CE6c6C314d21CbF88d93687"
+          ],
+          "threshold": 3,
+          "version": "1.4.1",
+          "observedBlock": 22806528,
+          "source": "onchain",
+          "observedAt": "2026-12-06"
+        },
+        "modulesOrGuardsStatus": "unknown",
+        "capDescription": "DEFAULT_ADMIN administers the Portal and default bridge-adapter role graphs and authorizes UUPS replacement logic for the local M bridge representation. This is not native Ethereum M issuance. No immutable cap protection or Safe-extension non-interference is claimed.",
+        "canRaiseCap": "unknown",
+        "routeChecks": {
+          "trustedPeerOrRemote": "At fluent block 22806528: hubChainId 1; defaultBridgeAdapter(1) = 0xfcc1d596ad6cab0b5394eaa447d8626813180f32; its getPeer(1) is itself and getBridgeChainId(1) is 1 (Hyperlane Ethereum domain).",
+          "rateLimits": "No quantitative aggregate mint/bridge limit was established. The adapter's interchainSecurityModule() is zero where readable, so verification follows the Mailbox default ISM, whose current security controls are not reviewed here.",
+          "pausersAdminsUpgraders": "At fluent block 22806528: Portal implementation 0x9be84b15e884c8a9e6be9e819db12d8d8b37ba4c; DEFAULT_ADMIN_ROLE is held by 0x48670b46380fe1645f0e3e821a25162db2589d19, OPERATOR_ROLE is not held by 0xf2f1acbe0ba726fee8d75f3e32900526874740bb, PAUSER_ROLE is held by that account; sendPaused and receivePaused false."
+        },
+        "observedAt": "2026-12-06",
+        "observedBlock": 22806528,
+        "sources": [
+          {
+            "label": "M0 Portal V2 control source",
+            "url": "https://github.com/m0-platform/m-portal-v2/blob/27820ee62b2bedfdf089df96492aadf1976cdb47/evm/src/Portal.sol"
+          },
+          {
+            "label": "Pinned Fluent mainnet JSON-RPC (2026-12-06)",
+            "url": "https://rpc.fluent.xyz"
+          },
+          {
+            "label": "Current M0 platform deployment directory",
+            "url": "https://docs.m0.org/raw/resources/addresses/m0-platform.md"
+          }
+        ],
+        "evidence": "At fluent block 22806528 (hash 0x19378692163fb025094cb133a6cb57a73788b22574d0d2af418acc31b9550e49, 2026-12-06T16:59:22Z), hasRole(DEFAULT_ADMIN_ROLE,0x48670b46380fe1645f0e3e821a25162db2589d19) was true on the Portal and on every readable configured adapter; the Safe returned five owners, threshold 3 and VERSION 1.4.1 at the same pin. Guard/fallback/module non-interference and exhaustive role membership are not certified."
+      },
+      {
+        "id": "wm-fluent-portal-v2-pauser",
+        "label": "wM fluent Portal V2 pauser",
+        "routeRefs": [
+          "fluent:0x437cc33344a0b27a429f795ff6b469c72698b291"
+        ],
+        "capabilities": [
+          "pause"
+        ],
+        "controllerChain": "fluent",
+        "controllerAddress": "0xf2f1acbe0ba726fee8d75f3e32900526874740bb",
+        "failureDomainKeys": [
+          "protocol:m0-portal-v2-hyperlane",
+          "contract:fluent:0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+          "account:fluent:0xf2f1acbe0ba726fee8d75f3e32900526874740bb"
+        ],
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "The addressed PAUSER can stop send and receive on the local Portal; it holds no OPERATOR_ROLE on this chain. It is a bridge-route halt control, not a native wM issuer.",
+        "canRaiseCap": "unknown",
+        "observedAt": "2026-12-06",
+        "observedBlock": 22806528,
+        "sources": [
+          {
+            "label": "M0 Portal V2 control source",
+            "url": "https://github.com/m0-platform/m-portal-v2/blob/27820ee62b2bedfdf089df96492aadf1976cdb47/evm/src/Portal.sol"
+          },
+          {
+            "label": "Pinned Fluent mainnet JSON-RPC (2026-12-06)",
+            "url": "https://rpc.fluent.xyz"
+          }
+        ],
+        "evidence": "At fluent block 22806528: hasRole(PAUSER_ROLE,0xf2f1acbe0ba726fee8d75f3e32900526874740bb) was true and hasRole(OPERATOR_ROLE,0xf2f1acbe0ba726fee8d75f3e32900526874740bb) false on the Portal; the controller had no runtime code and sendPaused and receivePaused were false."
       }
     ]
   }

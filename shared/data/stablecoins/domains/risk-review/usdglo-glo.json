@@ -26,7 +26,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "issuer-native-burn-mint",
-    "summary": "USDGLO retains seven reviewed native-issuance routes: six EVM GloDollarV3 proxies and a native Stellar asset. Glo's dated November 18, 2025 notice states VeChain support ended January 1, 2026, although the address directory still lists 0x29c630cce4ddb23900f5fe66ab55e488c15b9f5e. This retirement disclosure supersedes the old unsupported-canonical-chain rationale, but proves neither zero residual liabilities nor complete transfer/control census. Brale documents issuer-native cross-chain burn/mint swaps, not USDGLO-specific LayerZero validation. Across remains a generic framework reference, not a reviewed USDGLO representation. Retirement status and conflicting directory evidence were observed 2026-10-10T23:44:47Z; existing route/control observations are not renewed.",
+    "summary": "USDGLO has eight reviewed native-issuance routes: seven EVM GloDollarV3 UUPS proxies (including the retired-support VeChain deployment) and a native Stellar asset. Glo's dated November 18, 2025 notice states VeChain support ended January 1, 2026, while Brale's September 30, 2026 management assertion still includes VeChain in total issued supply; pinned 2026-12-06 VeChain reads at block 26606220 confirm exact-match Sourcify-verified GloDollarV3 implementation 0xd9bcc3d3c72cd077d0e9c8f29c9bdcc438cdc1bc, 9,849.161150729824894976 USDGLO residual supply, and EOA role holders (0x195f06f3... DEFAULT_ADMIN_ROLE/MINTER_ROLE and 0x21424efd... DEFAULT_ADMIN_ROLE). Brale documents issuer-native cross-chain burn/mint swaps, not USDGLO-specific LayerZero validation. Across remains a generic framework reference, not a reviewed USDGLO representation.",
     "reviewedAt": "2026-10-10",
     "reviewer": "Sol curation campaign 2026-10-11 (K7NativeBridgeTier)",
     "confidence": "verified",
@@ -257,14 +257,35 @@
         "id": "vechain:0x29c630cce4ddb23900f5fe66ab55e488c15b9f5e",
         "destinationChain": "vechain",
         "contractAddress": "0x29c630cce4ddb23900f5fe66ab55e488c15b9f5e",
-        "protocol": "Glo Dollar on VeChain (support retired; residual route classification unresolved)",
-        "issuanceModel": "unknown",
-        "routeClass": "unknown",
-        "riskTier": "opaque-or-unknown",
-        "semantics": "unknown",
-        "scope": "unknown",
-        "reviewDisposition": "unresolved",
-        "reviewNote": "Identity researched 2026-10-20: Glo's official deployment directory and Brale's current USDGLO page still list this exact VeChain token; VeChainStats identifies Glo Dollar / USDGLO and eighteen decimals. The November 18, 2025 retirement notice ended support January 1, 2026, but the September 30, 2026 management assertion explicitly still includes VeChain in total issued supply. The explorer displays residual circulation and a UUPS proxy, not independently pinned current issuance, upgrade or cross-chain conservation evidence. Do not infer zero liabilities, immutability, or another chain's Brale controller from retirement or the explorer's Likely Immutable label. Current residual liability partition, representation/native classification, historical/pending transfers and route controls remain unresolved; the existing seven-route pins and review start are unchanged."
+        "protocol": "Glo issuer-native USDGLO (GloDollarV3; VeChain support retired)",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Pinned VeChain Thor reads at block 26606220 (id 0x0195fa8ce440178965def47c03d45cd62c165de822543bab9153369e13c39da9, 2026-12-06T22:12:00Z) confirm an issuer-native GloDollarV3 UUPS proxy (EIP-1967 admin slot zero) pointing to Sourcify exact-match verified GloDollarV3 implementation 0xd9bcc3d3c72cd077d0e9c8f29c9bdcc438cdc1bc: name 'Glo Dollar', symbol 'USDGLO', 18 decimals, totalSupply()=9,849.161150729824894976 USDGLO. Complete genesis-to-pin Upgraded/RoleGranted/RoleRevoked log replay (11 events from block 20157082 through 26606220) confirmed by pinned hasRole reads establishes: DEFAULT_ADMIN_ROLE held by EOAs 0x195f06f37ec43ec3803326da274b723fc664d0c1 (sole MINTER_ROLE) and 0x21424efd92a972a345079466f65dacee42659d0a; deployer EOA 0x7f40b5454eedb70ad9102d68fa5c3a50a188d1a2 holds only DENYLISTER_ROLE (revoked UPGRADER_ROLE at block 20157112 and DEFAULT_ADMIN_ROLE at block 21066275); UPGRADER_ROLE and PAUSER_ROLE are currently unassigned but grantable without delay by DEFAULT_ADMIN_ROLE. Although Glo retired active VeChain support on 2026-01-01, residual supply remains included in Brale's total issued supply; this is an issuer-native deployment, not a bridge representation. Key custody and incident closure remain unverified.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-06",
+        "observedBlock": 26606220,
+        "sources": [
+          {
+            "label": "Sourcify exact-match VeChain GloDollarV3 implementation 0xd9bcc3d3c72cd077d0e9c8f29c9bdcc438cdc1bc",
+            "url": "https://sourcify.dev/server/v2/contract/100009/0xd9bcc3d3c72cd077d0e9c8f29c9bdcc438cdc1bc"
+          },
+          {
+            "label": "Pinned VeChain Thor REST state and genesis-to-pin event reads at block 26606220 (2026-12-06T22:12:00Z)",
+            "url": "https://mainnet.vechain.org/blocks/26606220"
+          },
+          {
+            "label": "Glo VeChain support retirement notice (2025-11-18; effective 2026-01-01)",
+            "url": "https://www.glodollar.org/articles/glo-dollar-and-vechain"
+          },
+          {
+            "label": "USDGLO September 2026 management assertion (supply scope includes VeChain)",
+            "url": "https://brale.xyz/assets/reports/USDGLO-Glo-Dollar-Reserve-Attestation-Report-09-2026.pdf"
+          }
+        ]
       }
     ]
   }

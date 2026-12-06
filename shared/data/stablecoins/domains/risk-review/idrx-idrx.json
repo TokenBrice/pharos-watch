@@ -256,14 +256,31 @@
         "id": "celo:0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22",
         "destinationChain": "celo",
         "contractAddress": "0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22",
-        "protocol": "IDRX on Celo (current route/control reconciliation unresolved)",
-        "issuanceModel": "unknown",
-        "routeClass": "unknown",
-        "riskTier": "opaque-or-unknown",
-        "semantics": "unknown",
-        "scope": "unknown",
-        "reviewDisposition": "unresolved",
-        "reviewNote": "Identity researched 2026-10-20: the issuer supported-chain registry lists this exact Celo deployment with two decimals, independently corroborated by Celo Blockscout token metadata. The September 30 AUP also enumerates Celo circulation. This establishes an omitted deployment, not its current mint/upgrade authority, bridge conservation, emergency state or incident history. Those facts remain unresolved rather than inherited from the equal-address deployments on other chains. No explorer supply or price is substituted for runtime liabilities, and no existing review date is renewed."
+        "protocol": "IDRX (issuer-native multichain deployment by PT IDRX)",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "canonical",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Re-verified at pinned Celo block 84694343 (hash 0xe3f627af5b1957efc482d69daa31a1d17bfcb739750a98cdb34822b52fe8ed38, 2026-12-06T22:11:41Z): issuer-native UUPS IDRX proxy (admin slot zero) resolves to verified IDRX implementation 0x36aa37a29378cd3fe12fa67b7e1f0a7558ec8693 (same as Base), name/symbol 'IDRX', 2 decimals, paused()=false, totalSupply()=1,698,542,276.77 IDRX. Creation receipt pinned at block 77019128 (2026-09-09T02:11:26Z). Pinned hasRole confirms DEFAULT_ADMIN_ROLE on issuer ops EOA 0x5515be1db2a513888f5cf375bf5c7956ee93c779 (also PAUSER_ROLE and BLACKLIST_ROLE) and 2-of-2 Safe 1.4.1 0xa75d3393eb063bcea7f43fca0b9489c40cebe600; UPGRADER_ROLE on 172800s TimelockController 0x30d940c7b4a21e10f3fcaf4faabe8fe826a5b92d; and MINTER_ROLE on four issuer Safes (0x35c77bf6... 2-of-7, 0x9252fbbf... 2-of-5, plus newly observed v1.5.0 Safes 0x74fc44f2... 2-of-6 and 0x691e35e2... 2-of-7). Follows IDRX's issuer-operated burnBridge/API/mintBridge flow; generic mint() remains unbounded native issuance and incident/custody closure remain separately tracked.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-06",
+        "observedBlock": 84694343,
+        "sources": [
+          {
+            "label": "IDRX supported chains and contract addresses",
+            "url": "https://docs.idrx.co/introduction/supported-chain-and-contract-address"
+          },
+          {
+            "label": "Celo IDRX verified implementation 0x36aa37a29378cd3fe12fa67b7e1f0a7558ec8693",
+            "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x36aa37a29378cd3fe12fa67b7e1f0a7558ec8693"
+          },
+          {
+            "label": "Pinned Celo Dwellir RPC reads at block 84694343 (2026-12-06T22:11:41Z)",
+            "url": "https://api-celo-mainnet-archive.n.dwellir.com"
+          }
+        ]
       }
     ],
     "controls": [
@@ -273,6 +290,7 @@
         "routeRefs": [
           "base:0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22",
           "bsc:0x649a2da7b28e0d54c13d5eff95d3a660652742cc",
+          "celo:0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22",
           "etherlink:0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22",
           "gnosis:0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22",
           "klaytn:0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22",
@@ -285,6 +303,7 @@
         "failureDomainKeys": [
           "contract:base:0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22",
           "contract:bsc:0x649a2da7b28e0d54c13d5eff95d3a660652742cc",
+          "contract:celo:0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22",
           "contract:etherlink:0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22",
           "contract:gnosis:0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22",
           "contract:klaytn:0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22",
@@ -1495,6 +1514,107 @@
         "bypassSurfaces": [
           "Token DEFAULT_ADMIN_ROLE can immediately grant UPGRADER_ROLE to another account."
         ]
+      },
+      {
+        "id": "idrx-celo-bridge-minter-safe-c",
+        "label": "IDRX Celo bridge-mint Safe C (2-of-6, Safe 1.5.0)",
+        "routeRefs": [
+          "celo:0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22"
+        ],
+        "capabilities": [
+          "bridge-mint"
+        ],
+        "controllerChain": "celo",
+        "controllerAddress": "0x74fc44f2c470fe460f1943e83df689ef2ef2cdd2",
+        "failureDomainKeys": [
+          "safe:celo:0x74fc44f2c470fe460f1943e83df689ef2ef2cdd2"
+        ],
+        "authorityType": "safe",
+        "threshold": 2,
+        "signerCount": 6,
+        "safe": {
+          "version": "1.5.0",
+          "owners": [
+            "0x451dbfecb35bd6c5dbb8e274803e9f5277dea7b1",
+            "0xb894f7a6f6c25a0e10b61ee595b979bd80934ff3",
+            "0xcdeb29d4554b4ba8ce4937b4774e5ce2aeac3b01",
+            "0x989cce728f0c7a13412d48b03d19b986b44c0bd8",
+            "0x22c9ec74654841aa15be0e0ff7bdd7754bcee735",
+            "0x5515be1db2a513888f5cf375bf5c7956ee93c779"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedBlock": 84694343,
+          "observedAt": "2026-12-06",
+          "source": "onchain"
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-06",
+        "observedBlock": 84694343,
+        "sources": [
+          {
+            "label": "Pinned Celo Dwellir RPC reads at block 84694343 (hash 0xe3f627af5b1957efc482d69daa31a1d17bfcb739750a98cdb34822b52fe8ed38, 2026-12-06T22:11:41Z)",
+            "url": "https://api-celo-mainnet-archive.n.dwellir.com"
+          },
+          {
+            "label": "Celo IDRX verified implementation source",
+            "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x36aa37a29378cd3fe12fa67b7e1f0a7558ec8693"
+          }
+        ],
+        "evidence": "Verified at Celo block 84694343 (2026-12-06T22:11:41Z): hasRole(MINTER_ROLE, 0x74fc44f2c470fe460f1943e83df689ef2ef2cdd2)=true. Safe proxy returns VERSION 1.5.0, threshold 2 of 6 owners, empty enabledModules and zero guard slot. Can invoke unbounded mint() and mintBridge(); signer key custody and independence remain unverified."
+      },
+      {
+        "id": "idrx-celo-bridge-minter-safe-d",
+        "label": "IDRX Celo bridge-mint Safe D (2-of-7, Safe 1.5.0)",
+        "routeRefs": [
+          "celo:0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22"
+        ],
+        "capabilities": [
+          "bridge-mint"
+        ],
+        "controllerChain": "celo",
+        "controllerAddress": "0x691e35e2c120f0bb5df572ff6be59aff5950802a",
+        "failureDomainKeys": [
+          "safe:celo:0x691e35e2c120f0bb5df572ff6be59aff5950802a"
+        ],
+        "authorityType": "safe",
+        "threshold": 2,
+        "signerCount": 7,
+        "safe": {
+          "version": "1.5.0",
+          "owners": [
+            "0x451dbfecb35bd6c5dbb8e274803e9f5277dea7b1",
+            "0x3678718d01e37bfee1423f727e6238597a02c3d5",
+            "0xb894f7a6f6c25a0e10b61ee595b979bd80934ff3",
+            "0xcdeb29d4554b4ba8ce4937b4774e5ce2aeac3b01",
+            "0x3cd8edab9b98cfcba432e0993cf7d7650fa0c7b5",
+            "0x49b8342e23abeb8d497967c9216714586b521a8c",
+            "0x989cce728f0c7a13412d48b03d19b986b44c0bd8"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "observedBlock": 84694343,
+          "observedAt": "2026-12-06",
+          "source": "onchain"
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-06",
+        "observedBlock": 84694343,
+        "sources": [
+          {
+            "label": "Pinned Celo Dwellir RPC reads at block 84694343 (hash 0xe3f627af5b1957efc482d69daa31a1d17bfcb739750a98cdb34822b52fe8ed38, 2026-12-06T22:11:41Z)",
+            "url": "https://api-celo-mainnet-archive.n.dwellir.com"
+          },
+          {
+            "label": "Celo IDRX verified implementation source",
+            "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x36aa37a29378cd3fe12fa67b7e1f0a7558ec8693"
+          }
+        ],
+        "evidence": "Verified at Celo block 84694343 (2026-12-06T22:11:41Z): hasRole(MINTER_ROLE, 0x691e35e2c120f0bb5df572ff6be59aff5950802a)=true. Safe proxy returns VERSION 1.5.0, threshold 2 of 7 owners, empty enabledModules and zero guard slot. Can invoke unbounded mint() and mintBridge(); signer key custody and independence remain unverified."
       }
     ]
   }

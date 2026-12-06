@@ -46,7 +46,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "external-lock-mint",
-    "summary": "The 2026-09-21 review covered native sfrxUSD on Ethereum and Fraxtal, 25 other EVM OFTs, and Solana, Aptos and Movement OFT representations. That historical review identified FraxZero mint-on-receipt/burn-on-send semantics and unresolved DVN configuration, enforced options, rate limits and lockbox redemption caps. On 2026-10-09, W3ReadmitFrax added three independently verified 18-decimal deployments and route reviews: Blast, Tempo and Robinhood (including deployed zero-supply Robinhood), bringing the registered inventory to 33. The new pins prove direct OFT token-self/no-approval mechanics and per-chain owner/implementation/admin identities. Tempo and Robinhood point to the Fraxtal sfrxUSD mintable-adapter hub; Blast's probed Ethereum/Fraxtal/Base/Metis/Arbitrum/Optimism peers are zero, so no active Fraxtal route is asserted for Blast. Current issuer documentation calls the Ethereum and Fraxtal sfrxUSD counterparts no-balance mintable adapters, not standard balance-holding adapters; historical canonical control observations below were not re-pinned or date-bumped. Supplemental review by Sol curation campaign 2026-10-11 (C40SfrxUSD), observed 2026-10-11T00:51:50Z: the issuer's October 6 configuration discloses a required Frax-operated DVN (2-of-3), contradicting the overview's statement that no DVN is Frax-operated. Its current mesh omits eight registered chains (Mode, Aurora, Berachain, Polygon zkEVM, Scroll, Aptos, Movement and Blast); omission does not prove zero supply, retirement or a complete historical liability census. Issuer-listed Somnia remains unregistered but is now pinnable: block 428575187 (2026-10-03T07:05:37Z) returned 18 decimals, zero totalSupply and owner 0x9527e19f55d1afce9f1e9edcea79552bf41983f9 for 0x00000000fd8c4b8a413a06821456801295921a71. Ethereum block 26165300 and Fraxtal block 42431958 (both 2026-10-10T23:23:47Z) returned zero native sfrxUSD balances at the current Ethereum and Fraxtal mintable adapters and legacy Ethereum lockbox. These exact-account observations are not whole-history no-escrow proof, current deployment supply shares, route controls or authenticated in-flight accounting. Whole-asset independent-liability re-admission remains withheld; the issuer still disclaims native liability for OFTs, and local burn/mint proof is not an exhaustive no-escrow/census-completeness claim.",
+    "summary": "The 2026-09-21 review covered native sfrxUSD on Ethereum and Fraxtal, 25 other EVM OFTs, and Solana, Aptos and Movement OFT representations. That historical review identified FraxZero mint-on-receipt/burn-on-send semantics and unresolved DVN configuration, enforced options, rate limits and lockbox redemption caps. On 2026-10-09, W3ReadmitFrax added three independently verified 18-decimal deployments and route reviews: Blast, Tempo and Robinhood (including deployed zero-supply Robinhood), bringing the registered inventory to 33. The new pins prove direct OFT token-self/no-approval mechanics and per-chain owner/implementation/admin identities. Tempo and Robinhood point to the Fraxtal sfrxUSD mintable-adapter hub; Blast's probed Ethereum/Fraxtal/Base/Metis/Arbitrum/Optimism peers are zero, so no active Fraxtal route is asserted for Blast. Current issuer documentation calls the Ethereum and Fraxtal sfrxUSD counterparts no-balance mintable adapters, not standard balance-holding adapters; historical canonical control observations below were not re-pinned or date-bumped. Supplemental review by Sol curation campaign 2026-10-11 (C40SfrxUSD), observed 2026-10-11T00:51:50Z: the issuer's October 6 configuration discloses a required Frax-operated DVN (2-of-3), contradicting the overview's statement that no DVN is Frax-operated. Its current mesh omits eight registered chains (Mode, Aurora, Berachain, Polygon zkEVM, Scroll, Aptos, Movement and Blast); omission does not prove zero supply, retirement or a complete historical liability census. Issuer-listed Somnia remains unregistered but is now pinnable: block 428575187 (2026-10-03T07:05:37Z) returned 18 decimals, zero totalSupply and owner 0x9527e19f55d1afce9f1e9edcea79552bf41983f9 for 0x00000000fd8c4b8a413a06821456801295921a71. Ethereum block 26165300 and Fraxtal block 42431958 (both 2026-10-10T23:23:47Z) returned zero native sfrxUSD balances at the current Ethereum and Fraxtal mintable adapters and legacy Ethereum lockbox. These exact-account observations are not whole-history no-escrow proof, current deployment supply shares, route controls or authenticated in-flight accounting. Whole-asset independent-liability re-admission remains withheld; the issuer still disclaims native liability for OFTs, and local burn/mint proof is not an exhaustive no-escrow/census-completeness claim. W2B-BRDG-CTRL-B refresh (2026-12-06): added canonical providerKeys [\"layerzero\"] across all 31 verified LayerZero OFT routes and re-pinned Ethereum (block 26574019) and Fraxtal (block 44891596) canonical lockboxes, confirming both upgraded to FraxOFTMintableAdapterUpgradeable v1.2.0 (Ethereum impl 0x7786c1d1... via 24h timelock tx 0xf53cc706...; Fraxtal impl 0xc6d5da38... with 3-of-6 Safe owner/delegate 0x5f25218e... and Fraxtal 3-of-5 Safe ProxyAdmin owner). Cross-chain redemption capacity stays fail-closed under owner decision #2480 D8, and the 25 peripheral routes retaining active lane-wide incident reviews or researched-terminal classifications keep their existing route-level control boundaries to avoid digest churn.",
     "reviewedAt": "2026-09-21",
     "reviewer": "Claude curation campaign 2026-09-21 (Ctrl6)",
     "confidence": "verified",
@@ -71,6 +71,11 @@
         "bridgeTypes": [
           "messaging",
           "burn-and-mint"
+        ],
+        "providerKey": "layerzero",
+        "providerSurfaces": [
+          "dvn-set",
+          "endpoint"
         ]
       }
     ],
@@ -118,6 +123,14 @@
       {
         "label": "Somnia issuer-listed deployment reads, block 428575187; observed 2026-10-11T00:51:37Z",
         "url": "https://api.infra.mainnet.somnia.network"
+      },
+      {
+        "label": "Ethereum pinned Dwellir RPC (block 26574019, 2026-12-06T22:01:59Z)",
+        "url": "https://api-ethereum-mainnet.n.dwellir.com"
+      },
+      {
+        "label": "Fraxtal pinned RPC (block 44891596, 2026-12-06T21:51:43Z)",
+        "url": "https://rpc.frax.com"
       }
     ],
     "routes": [
@@ -208,6 +221,9 @@
             "label": "sfrxUSD Sei OFT explorer",
             "url": "https://seitrace.com/address/0x5bff88ca1442c2496f7e475e9e7786383bc070c0"
           }
+        ],
+        "providerKeys": [
+          "layerzero"
         ]
       },
       {
@@ -243,6 +259,9 @@
             "label": "sfrxUSD Mode OFT explorer",
             "url": "https://explorer.mode.network/address/0x5bff88ca1442c2496f7e475e9e7786383bc070c0"
           }
+        ],
+        "providerKeys": [
+          "layerzero"
         ]
       },
       {
@@ -278,6 +297,9 @@
             "label": "sfrxUSD X Layer OFT explorer",
             "url": "https://www.oklink.com/xlayer/address/0x5bff88ca1442c2496f7e475e9e7786383bc070c0"
           }
+        ],
+        "providerKeys": [
+          "layerzero"
         ]
       },
       {
@@ -313,6 +335,9 @@
             "label": "sfrxUSD Katana OFT explorer",
             "url": "https://katanascan.com/address/0x5bff88ca1442c2496f7e475e9e7786383bc070c0"
           }
+        ],
+        "providerKeys": [
+          "layerzero"
         ]
       },
       {
@@ -348,6 +373,9 @@
             "label": "sfrxUSD Sonic OFT explorer",
             "url": "https://sonicscan.org/address/0x5bff88ca1442c2496f7e475e9e7786383bc070c0"
           }
+        ],
+        "providerKeys": [
+          "layerzero"
         ]
       },
       {
@@ -383,6 +411,9 @@
             "label": "sfrxUSD Arbitrum OFT explorer",
             "url": "https://arbiscan.io/address/0x5bff88ca1442c2496f7e475e9e7786383bc070c0"
           }
+        ],
+        "providerKeys": [
+          "layerzero"
         ]
       },
       {
@@ -435,7 +466,10 @@
           "contract:aurora:0x73f365d34b81e731825a094c2e722a08574335cd",
           "contract:aurora:0x223a681fc5c5522c85c96157c0efa18cd6c5405c"
         ],
-        "observedBlock": 214405247
+        "observedBlock": 214405247,
+        "providerKeys": [
+          "layerzero"
+        ]
       },
       {
         "id": "avalanche:0x5bff88ca1442c2496f7e475e9e7786383bc070c0",
@@ -487,7 +521,10 @@
           "contract:avalanche:0xbf1ff4d8b05f0871ca3f49e49ff1ca8aeebd3b4b",
           "contract:avalanche:0x223a681fc5c5522c85c96157c0efa18cd6c5405c"
         ],
-        "observedBlock": 94541701
+        "observedBlock": 94541701,
+        "providerKeys": [
+          "layerzero"
+        ]
       },
       {
         "id": "berachain:0x5bff88ca1442c2496f7e475e9e7786383bc070c0",
@@ -539,7 +576,10 @@
           "contract:berachain:0x436b303daf4b95e94ad86ca3821d5e50eb0de3aa",
           "contract:berachain:0x223a681fc5c5522c85c96157c0efa18cd6c5405c"
         ],
-        "observedBlock": 25805245
+        "observedBlock": 25805245,
+        "providerKeys": [
+          "layerzero"
+        ]
       },
       {
         "id": "bsc:0x5bff88ca1442c2496f7e475e9e7786383bc070c0",
@@ -591,7 +631,10 @@
           "contract:bsc:0xb1eff95b323d60cc04b1a44ca1dbcbc935ae2c84",
           "contract:bsc:0x223a681fc5c5522c85c96157c0efa18cd6c5405c"
         ],
-        "observedBlock": 120141480
+        "observedBlock": 120141480,
+        "providerKeys": [
+          "layerzero"
+        ]
       },
       {
         "id": "hyperevm:0x5bff88ca1442c2496f7e475e9e7786383bc070c0",
@@ -643,7 +686,10 @@
           "contract:hyperevm:0x738ee62157f127c879ff5c4b7102eb0d166c7a6d",
           "contract:hyperevm:0x223a681fc5c5522c85c96157c0efa18cd6c5405c"
         ],
-        "observedBlock": 45108397
+        "observedBlock": 45108397,
+        "providerKeys": [
+          "layerzero"
+        ]
       },
       {
         "id": "ink:0x5bff88ca1442c2496f7e475e9e7786383bc070c0",
@@ -695,7 +741,10 @@
           "contract:ink:0x91ebc17cd330dd694225133455583fbca54b8ec8",
           "contract:ink:0x223a681fc5c5522c85c96157c0efa18cd6c5405c"
         ],
-        "observedBlock": 55126798
+        "observedBlock": 55126798,
+        "providerKeys": [
+          "layerzero"
+        ]
       },
       {
         "id": "optimism:0x5bff88ca1442c2496f7e475e9e7786383bc070c0",
@@ -747,7 +796,10 @@
           "contract:optimism:0x419e672d625f998dd07a7ecf2e06b896f8717cb2",
           "contract:optimism:0x223a681fc5c5522c85c96157c0efa18cd6c5405c"
         ],
-        "observedBlock": 156513216
+        "observedBlock": 156513216,
+        "providerKeys": [
+          "layerzero"
+        ]
       },
       {
         "id": "plume:0x5bff88ca1442c2496f7e475e9e7786383bc070c0",
@@ -799,7 +851,10 @@
           "contract:plume:0x77ddd3ec570eeaf2c513de3c833c5e82a721978b",
           "contract:plume:0x223a681fc5c5522c85c96157c0efa18cd6c5405c"
         ],
-        "observedBlock": 91588359
+        "observedBlock": 91588359,
+        "providerKeys": [
+          "layerzero"
+        ]
       },
       {
         "id": "polygon:0x5bff88ca1442c2496f7e475e9e7786383bc070c0",
@@ -851,7 +906,10 @@
           "contract:polygon:0xdbf59eda454679bb157b3b048ba54c4d762b559e",
           "contract:polygon:0x223a681fc5c5522c85c96157c0efa18cd6c5405c"
         ],
-        "observedBlock": 93280119
+        "observedBlock": 93280119,
+        "providerKeys": [
+          "layerzero"
+        ]
       },
       {
         "id": "polygon-zkevm:0x5bff88ca1442c2496f7e475e9e7786383bc070c0",
@@ -903,7 +961,10 @@
           "contract:polygon-zkevm:0x57445fd8d544e5d313e4f715220103b091814df4",
           "contract:polygon-zkevm:0x223a681fc5c5522c85c96157c0efa18cd6c5405c"
         ],
-        "observedBlock": 33391890
+        "observedBlock": 33391890,
+        "providerKeys": [
+          "layerzero"
+        ]
       },
       {
         "id": "stable:0x5bff88ca1442c2496f7e475e9e7786383bc070c0",
@@ -955,7 +1016,10 @@
           "contract:stable:0x0c46f54bf9ef8fd58e2d294b8cea488204ecb3d8",
           "contract:stable:0x223a681fc5c5522c85c96157c0efa18cd6c5405c"
         ],
-        "observedBlock": 38251144
+        "observedBlock": 38251144,
+        "providerKeys": [
+          "layerzero"
+        ]
       },
       {
         "id": "unichain:0x5bff88ca1442c2496f7e475e9e7786383bc070c0",
@@ -1007,7 +1071,10 @@
           "contract:unichain:0x6f8fddfd4f6a1456ba5632c919bef74b64dd032d",
           "contract:unichain:0x223a681fc5c5522c85c96157c0efa18cd6c5405c"
         ],
-        "observedBlock": 57876852
+        "observedBlock": 57876852,
+        "providerKeys": [
+          "layerzero"
+        ]
       },
       {
         "id": "worldchain:0x5bff88ca1442c2496f7e475e9e7786383bc070c0",
@@ -1059,7 +1126,10 @@
           "contract:worldchain:0xf57d47c3ea11c12253dbc0beaf097d5c206e8773",
           "contract:worldchain:0x223a681fc5c5522c85c96157c0efa18cd6c5405c"
         ],
-        "observedBlock": 34644787
+        "observedBlock": 34644787,
+        "providerKeys": [
+          "layerzero"
+        ]
       },
       {
         "id": "monad:0x137643f7b2c189173867b3391f6629cab46f0f1a",
@@ -1111,7 +1181,10 @@
           "contract:monad:0x47ff5bbab981ff022743aa4281d4d6dd7fb1a4d0",
           "contract:monad:0xc2871eae630640ce1a16b39a17c498f22d76c21a"
         ],
-        "observedBlock": 102230529
+        "observedBlock": 102230529,
+        "providerKeys": [
+          "layerzero"
+        ]
       },
       {
         "id": "base:0x91a3f8a8d7a881fbdfcfecd7a2dc92a46dcfa14e",
@@ -1167,7 +1240,10 @@
           "contract:base:0xcbfd4ef00a8cf91fd1e1fe97dc05910772c15e53",
           "contract:base:0xf59c41a57ab4565af7424f64981523dfd7a453c5"
         ],
-        "observedBlock": 50917934
+        "observedBlock": 50917934,
+        "providerKeys": [
+          "layerzero"
+        ]
       },
       {
         "id": "linea:0x592a48c0fb9c7f8bf1701cb0136b90dea2a5b7b6",
@@ -1219,7 +1295,10 @@
           "contract:linea:0x0e5a5284820e350ffce7fe7ba3364fac1c53eafd",
           "contract:linea:0x3cf371c128b092b085b7732069ceaf3fd863f270"
         ],
-        "observedBlock": 31942641
+        "observedBlock": 31942641,
+        "providerKeys": [
+          "layerzero"
+        ]
       },
       {
         "id": "scroll:0xc6b2be25d65760b826d0c852fd35f364250619c2",
@@ -1271,7 +1350,10 @@
           "contract:scroll:0x73f365d34b81e731825a094c2e722a08574335cd",
           "contract:scroll:0x8f1b9c1fd67136d525e14d96efb3887a33f16250"
         ],
-        "observedBlock": 34922412
+        "observedBlock": 34922412,
+        "providerKeys": [
+          "layerzero"
+        ]
       },
       {
         "id": "zksync:0x9f87fbb47c33cd0614e43500b9511018116f79ee",
@@ -1323,7 +1405,10 @@
           "contract:zksync:0x66716ae60898dd4479b52ac4d92ef16c1821f420",
           "contract:zksync:0xe59dcae52a4ffa39be99588486c84bc2dc1ba52f"
         ],
-        "observedBlock": 71855627
+        "observedBlock": 71855627,
+        "providerKeys": [
+          "layerzero"
+        ]
       },
       {
         "id": "abstract:0x9f87fbb47c33cd0614e43500b9511018116f79ee",
@@ -1375,7 +1460,10 @@
           "contract:abstract:0xcc20eae3cdc554e96291708b362df349cc443808",
           "contract:abstract:0xe59dcae52a4ffa39be99588486c84bc2dc1ba52f"
         ],
-        "observedBlock": 82612879
+        "observedBlock": 82612879,
+        "providerKeys": [
+          "layerzero"
+        ]
       },
       {
         "id": "solana:DUvWQMyASSkLNJFwsMDA4kwxEvmfaqpPGrvUVKtitX45",
@@ -1433,7 +1521,10 @@
           "program:solana:E1ht9dUh1ZkgWWRRPCuN3kExEoF2FXiyADXeN3XyMHaQ",
           "account:solana:FSRTW4KPGifKL8yKcZ8mfoR9mKtAjwZiTHbHwgix8AQo"
         ],
-        "observedBlock": 444567038
+        "observedBlock": 444567038,
+        "providerKeys": [
+          "layerzero"
+        ]
       },
       {
         "id": "aptos:0xc9bdfdc965bb7fcdcfa6b45870eab33bfaf8f4e8e3f6b89d3e0203aba634a1c9",
@@ -1486,7 +1577,10 @@
           "contract:aptos:0xc9bdfdc965bb7fcdcfa6b45870eab33bfaf8f4e8e3f6b89d3e0203aba634a1c9",
           "account:aptos:0x6f9e27569fb34873f13a6868b3732b384f81c89fb525a623a969fdba155de21c"
         ],
-        "observedBlock": 1023829314
+        "observedBlock": 1023829314,
+        "providerKeys": [
+          "layerzero"
+        ]
       },
       {
         "id": "movement:0xc9bdfdc965bb7fcdcfa6b45870eab33bfaf8f4e8e3f6b89d3e0203aba634a1c9",
@@ -1539,7 +1633,10 @@
           "contract:movement:0xc9bdfdc965bb7fcdcfa6b45870eab33bfaf8f4e8e3f6b89d3e0203aba634a1c9",
           "account:movement:0xda80fe6404a059e99569ba06f8d87814b3a9521c8d6c78ac5ed4ca75ad867ab3"
         ],
-        "observedBlock": 90566761
+        "observedBlock": 90566761,
+        "providerKeys": [
+          "layerzero"
+        ]
       },
       {
         "id": "blast:0x5bff88ca1442c2496f7e475e9e7786383bc070c0",
@@ -1581,6 +1678,9 @@
             "label": "Pinned Blast metadata, direct-OFT interface, proxy slots and peer reads at block 41374832",
             "url": "https://api-blast-mainnet-archive.n.dwellir.com"
           }
+        ],
+        "providerKeys": [
+          "layerzero"
         ]
       },
       {
@@ -1629,6 +1729,9 @@
             "label": "Pinned Tempo metadata, direct-OFT interface, proxy slots and Fraxtal peer at block 43354001",
             "url": "https://api-tempo-mainnet.n.dwellir.com"
           }
+        ],
+        "providerKeys": [
+          "layerzero"
         ]
       },
       {
@@ -1677,6 +1780,9 @@
             "label": "Pinned Robinhood metadata, direct-OFT interface, proxy slots and Fraxtal peer at block 84260119",
             "url": "https://api-robinhood-mainnet-archive.n.dwellir.com"
           }
+        ],
+        "providerKeys": [
+          "layerzero"
         ]
       }
     ],
@@ -1735,7 +1841,8 @@
             "url": "https://safe-transaction-mainnet.safe.global/api/v1/safes/0xB1748C79709f4Ba2Dd82834B8c82D4a505003f27/"
           }
         ],
-        "evidence": "At Ethereum block 25771126 (2026-08-16), the Ethereum sfrxUSD lockbox 0x7311cea93ccf5f4f7b789ee31eba5d9b9290e126 resolved to implementation 0xf07571bedb8cbd98e6ca43b5ee0fb178477d2219 and common ProxyAdmin 0x223a681fc5c5522c85c96157c0efa18cd6c5405c; owner() returned the Frax Comptroller Safe 0xB1748C79709f4Ba2Dd82834B8C82D4a505003f27. This is bridge-route administration and escrow ownership, not an independent native issuer."
+        "evidence": "At Ethereum block 25771126 (2026-08-16), the Ethereum sfrxUSD lockbox 0x7311cea93ccf5f4f7b789ee31eba5d9b9290e126 resolved to implementation 0xf07571bedb8cbd98e6ca43b5ee0fb178477d2219 and common ProxyAdmin 0x223a681fc5c5522c85c96157c0efa18cd6c5405c; owner() returned the Frax Comptroller Safe 0xB1748C79709f4Ba2Dd82834B8C82D4a505003f27. This is bridge-route administration and escrow ownership, not an independent native issuer.",
+        "providerKey": "layerzero"
       },
       {
         "id": "sfrxusd-ethereum-lockbox",
@@ -1757,15 +1864,15 @@
         ],
         "authorityType": "contract",
         "routeChecks": {
-          "lockboxOrEscrow": "The Ethereum lockbox is an authorized sfrxUSD minter on the canonical Ethereum route and provides the mintable adapter/lockbox path for cross-chain transfer.",
-          "trustedPeerOrRemote": "The lockbox's Fraxtal peer and endpoint configuration were not independently decoded in this pass.",
-          "rateLimits": "Lockbox redemption caps, rate limits, and supply-conservation accounting were not independently enumerated.",
-          "pausersAdminsUpgraders": "The current implementation and common ProxyAdmin were read at the fixed observation block; owner and proxy-admin powers remain separate bridge failure domains."
+          "lockboxOrEscrow": "The Ethereum lockbox 0x7311cea93ccf5f4f7b789ee31eba5d9b9290e126 is an authorized sfrxUSD minter on the canonical Ethereum route and was upgraded to FraxOFTMintableAdapterUpgradeable v1.2.0.",
+          "trustedPeerOrRemote": "At Ethereum block 26574019, peers(30255) returned Fraxtal sfrxUSD lockbox hub 0x88aa7854d3b2daa5e37e7ce73a1f39669623a361 and EndpointV2.delegates() returned 3-of-5 Frax Comptroller Safe 0xb1748c79709f4ba2dd82834b8c82d4a505003f27.",
+          "rateLimits": "Verified v1.2.0 FraxOFTMintableAdapterUpgradeable exposes configurable rate-limit getters; numeric per-route bounds and supply-conservation reconciliation are not asserted as an exit guarantee.",
+          "pausersAdminsUpgraders": "At Ethereum block 26574019, EIP-1967 implementation resolved to verified FraxOFTMintableAdapterUpgradeable v1.2.0 0x7786c1d12f0e5ef1c1ec47dc00faa846e6c84c68 (upgraded at block 26537404 via 24h timelock tx 0xf53cc706...); common ProxyAdmin 0x223a681fc5c5522c85c96157c0efa18cd6c5405c is owned by 24h timelock 0xb898ad2976b4d8f2e21521c9db16b7497825e503 (delay 86400s, admin 4-of-7 Safe)."
         },
         "capDescription": "The lockbox can mint and burn the canonical-side bridge representation; current numeric redemption and rate-limit bounds were not independently enumerated.",
         "canRaiseCap": "unknown",
-        "observedAt": "2026-08-16",
-        "observedBlock": 25771126,
+        "observedAt": "2026-12-06",
+        "observedBlock": 26574019,
         "sources": [
           {
             "label": "Frax official cross-chain addresses",
@@ -1778,9 +1885,18 @@
           {
             "label": "Ethereum JSON-RPC fixed-block reads",
             "url": "https://ethereum-rpc.publicnode.com"
+          },
+          {
+            "label": "Verified Ethereum sfrxUSD FraxOFTMintableAdapterUpgradeable v1.2.0 implementation (Blockscout)",
+            "url": "https://eth.blockscout.com/address/0x7786c1d12f0e5ef1c1ec47dc00faa846e6c84c68?tab=contract"
+          },
+          {
+            "label": "Ethereum pinned Dwellir RPC (block 26574019)",
+            "url": "https://api-ethereum-mainnet.n.dwellir.com"
           }
         ],
-        "evidence": "At Ethereum block 25771126, the sfrxUSD lockbox proxy resolved to implementation 0xf07571bedb8cbd98e6ca43b5ee0fb178477d2219 and common ProxyAdmin 0x223a681fc5c5522c85c96157c0efa18cd6c5405c. The live canonical token minter set separately confirmed this lockbox as the second authorized minter; its supply-conserving bridge accounting remains Bridge Risk evidence."
+        "evidence": "At pinned finalized Ethereum block 26574019 (2026-12-06T22:01:59Z, hash 0xcb05459463ac519e19b4db5001d604d27012928296715b821df23e16ef101ec4, Dwellir RPC), Ethereum sfrxUSD lockbox 0x7311cea93ccf5f4f7b789ee31eba5d9b9290e126 resolved to verified FraxOFTMintableAdapterUpgradeable v1.2.0 implementation 0x7786c1d12f0e5ef1c1ec47dc00faa846e6c84c68 (upgraded from 0xf07571be... at block 26537404 via 24h timelock tx 0xf53cc706164b70992e760026534115fb8a032fd2e8d433987caf51bbdeb0dfad), common ProxyAdmin 0x223a681fc5c5522c85c96157c0efa18cd6c5405c (owned by 24h timelock 0xb898ad29...), owner() and EndpointV2.delegates() 0xb1748c79709f4ba2dd82834b8c82d4a505003f27, and peers(30255) 0x88aa7854d3b2daa5e37e7ce73a1f39669623a361.",
+        "providerKey": "layerzero"
       },
       {
         "id": "sfrxusd-fraxtal-lockbox-hub",
@@ -1809,15 +1925,15 @@
         ],
         "authorityType": "contract",
         "routeChecks": {
-          "lockboxOrEscrow": "Frax's official cross-chain address inventory identifies 0x88aa7854d3b2daa5e37e7ce73a1f39669623a361 as the Fraxtal sfrxUSD lockbox hub.",
-          "trustedPeerOrRemote": "At the reviewed 2026-08-16 reads, every representation's LayerZero peers(30255) returned the Fraxtal lockbox and peers(30101) returned zero; this is the reviewed hub topology rather than six independent native mint paths.",
-          "rateLimits": "Fraxtal lockbox rate limits, redemption caps, and aggregate supply reconciliation were not independently enumerated.",
-          "pausersAdminsUpgraders": "The Fraxtal lockbox's owner, proxy-admin, pause, and upgrade configuration was not independently decoded; no governance or delay is inferred."
+          "lockboxOrEscrow": "Frax official cross-chain address inventory identifies 0x88aa7854d3b2daa5e37e7ce73a1f39669623a361 as the Fraxtal sfrxUSD mintable-adapter hub (upgraded to v1.2.0; cross-chain redemption observer remains fail-closed under owner decision #2480 D8 due to v1.2.0 implementation drift).",
+          "trustedPeerOrRemote": "At Fraxtal block 44891596, peers(30101) returned Ethereum sfrxUSD lockbox 0x7311cea93ccf5f4f7b789ee31eba5d9b9290e126; active peripheral OFT spokes bind peer ID 30255 to this Fraxtal hub.",
+          "rateLimits": "At Fraxtal block 44891596, v1.2.0 rateLimitGlobalConfig() returned 0; per-EID rate limits and tracked-supply guards are not read by the live redemption observer (held fail-closed per #2480 D8).",
+          "pausersAdminsUpgraders": "At Fraxtal block 44891596, EIP-1967 implementation resolved to v1.2.0 0xc6d5da387baf20931688e9a1116683a97fc5ae0c; owner() and EndpointV2.delegates() returned 3-of-6 Safe v1.3.0 0x5f25218ed9474b721d6a38c115107428e832fa2e (0 modules, zero guard/moduleGuard/fallbackHandler); ProxyAdmin 0x223a681fc5c5522c85c96157c0efa18cd6c5405c owner() returned Fraxtal 3-of-5 Safe 0xc4eb45d80dc1f079045e75d5d55de8ed1c1090e6 (no timelock contract on Fraxtal). isPaused()/paused() probes revert."
         },
         "capDescription": "The Fraxtal lockbox is the hub-side bridge mint/burn and peer path for the six external representations; route conservation depends on lockbox accounting and LayerZero message validation.",
         "canRaiseCap": "unknown",
-        "observedAt": "2026-08-16",
-        "observedBlock": 40057487,
+        "observedAt": "2026-12-06",
+        "observedBlock": 44891596,
         "sources": [
           {
             "label": "Frax official cross-chain addresses",
@@ -1836,7 +1952,8 @@
             "url": "https://rpc.frax.com"
           }
         ],
-        "evidence": "Frax's official cross-chain address page identifies the Fraxtal lockbox as the sfrxUSD hub. At the current representation reads on 2026-08-16, all six OFT peers bound their LayerZero peer ID 30255 to this lockbox and had no peer configured for 30101. The hub and peer facts remain bridge-route machinery, not local native issuance."
+        "evidence": "At pinned finalized Fraxtal block 44891596 (2026-12-06T21:51:43Z, hash 0x937a488a9a3d18864ad8a798e2860ef4da57f98f005527547cd02d3dc2942da1, rpc.frax.com), Fraxtal sfrxUSD lockbox hub 0x88aa7854d3b2daa5e37e7ce73a1f39669623a361 resolved implementation 0xc6d5da387baf20931688e9a1116683a97fc5ae0c (version()=\"1.2.0\", rateLimitGlobalConfig()=0), ProxyAdmin 0x223a681fc5c5522c85c96157c0efa18cd6c5405c (owned by Fraxtal 3-of-5 Safe 0xc4eb45d80dc1f079045e75d5d55de8ed1c1090e6), owner() and EndpointV2.delegates() 0x5f25218ed9474b721d6a38c115107428e832fa2e (3-of-6 Safe v1.3.0, 0 modules, zero guard/moduleGuard), and peers(30101) 0x7311cea93ccf5f4f7b789ee31eba5d9b9290e126. Cross-chain redemption capacity remains fail-closed under owner decision #2480 D8.",
+        "providerKey": "layerzero"
       },
       {
         "id": "sfrxusd-layerzero-common-proxy-admin",
@@ -1867,11 +1984,11 @@
         ],
         "authorityType": "contract",
         "routeChecks": {
-          "pausersAdminsUpgraders": "The common ProxyAdmin address 0x223a681fc5c5522c85c96157c0efa18cd6c5405c was observed for the Ethereum lockbox and all six representation proxies; it can replace bridge-route implementations. ProxyAdmin owner, delay, and emergency controls were not independently enumerated."
+          "pausersAdminsUpgraders": "The common ProxyAdmin address 0x223a681fc5c5522c85c96157c0efa18cd6c5405c is shared across the Ethereum lockbox and representation proxies. At Ethereum block 26574019, ProxyAdmin.owner() returned 24h timelock 0xb898ad2976b4d8f2e21521c9db16b7497825e503 (delay 86400s, admin 4-of-7 Safe 0xffffff4f...); at Fraxtal block 44891596, Fraxtal ProxyAdmin.owner() returned 3-of-5 Safe 0xc4eb45d80dc1f079045e75d5d55de8ed1c1090e6 (zero delay). Peripheral chain ProxyAdmins are owned by their chain-local 3-of-6 Frax Safes."
         },
         "capDescription": "The common ProxyAdmin is a shared bridge upgrade failure domain across the Ethereum lockbox and six representation proxies; it is not a native mint controller.",
         "canRaiseCap": "unknown",
-        "observedAt": "2026-08-16",
+        "observedAt": "2026-12-06",
         "sources": [
           {
             "label": "Ethereum sfrxUSD lockbox",
@@ -1880,9 +1997,19 @@
           {
             "label": "Frax official cross-chain addresses",
             "url": "https://docs.frax.com/protocol/crosschain/addresses"
+          },
+          {
+            "label": "Ethereum pinned Dwellir RPC (block 26574019)",
+            "url": "https://api-ethereum-mainnet.n.dwellir.com"
+          },
+          {
+            "label": "Fraxtal pinned RPC (block 44891596)",
+            "url": "https://rpc.frax.com"
           }
         ],
-        "evidence": "At the fixed 2026-08-16 route reads, the Ethereum lockbox and each Sei, Mode, XLayer, Katana, Sonic, and Arbitrum sfrxUSD OFT proxy resolved to common ProxyAdmin 0x223a681fc5c5522c85c96157c0efa18cd6c5405c. This shared bridge upgrade surface remains scoreable under Bridge Risk."
+        "evidence": "At pinned finalized Ethereum block 26574019 (2026-12-06T22:01:59Z) and Fraxtal block 44891596 (2026-12-06T21:51:43Z), common ProxyAdmin 0x223a681fc5c5522c85c96157c0efa18cd6c5405c resolved owner() = 24h timelock 0xb898ad2976b4d8f2e21521c9db16b7497825e503 (delay 86400s, admin 4-of-7 Safe) on Ethereum and 3-of-5 Safe 0xc4eb45d80dc1f079045e75d5d55de8ed1c1090e6 (zero delay) on Fraxtal. This shared bridge upgrade surface remains scoreable under Bridge Risk.",
+        "providerKey": "layerzero",
+        "observedBlock": 26574019
       },
       {
         "id": "sfrxusd-sei-oft-owner-safe",
@@ -1930,7 +2057,8 @@
             "url": "https://seitrace.com/address/0x5bff88ca1442c2496f7e475e9e7786383bc070c0"
           }
         ],
-        "evidence": "At Sei block 226794353 on 2026-08-16, the sfrxUSD OFT owner was Safe 0x0357d02fc95320b990322d3ff69204c3d251171b; the Safe was observed as 3-of-6 with six owners and no enabled modules. The OFT is a LayerZero representation routed through the Fraxtal lockbox, not a local native issuer."
+        "evidence": "At Sei block 226794353 on 2026-08-16, the sfrxUSD OFT owner was Safe 0x0357d02fc95320b990322d3ff69204c3d251171b; the Safe was observed as 3-of-6 with six owners and no enabled modules. The OFT is a LayerZero representation routed through the Fraxtal lockbox, not a local native issuer.",
+        "providerKey": "layerzero"
       },
       {
         "id": "sfrxusd-mode-oft-owner-safe",
@@ -1978,7 +2106,8 @@
             "url": "https://explorer.mode.network/address/0x5bff88ca1442c2496f7e475e9e7786383bc070c0"
           }
         ],
-        "evidence": "At Mode block 43379094 on 2026-08-16, the sfrxUSD OFT owner was Safe 0x6336cfa6edbec2a459d869031db77fc2770eaa66; the Safe was observed as 3-of-6 with six owners and no enabled modules. The OFT is a LayerZero representation routed through the Fraxtal lockbox, not a local native issuer."
+        "evidence": "At Mode block 43379094 on 2026-08-16, the sfrxUSD OFT owner was Safe 0x6336cfa6edbec2a459d869031db77fc2770eaa66; the Safe was observed as 3-of-6 with six owners and no enabled modules. The OFT is a LayerZero representation routed through the Fraxtal lockbox, not a local native issuer.",
+        "providerKey": "layerzero"
       },
       {
         "id": "sfrxusd-xlayer-oft-owner-safe",
@@ -2026,7 +2155,8 @@
             "url": "https://www.oklink.com/xlayer/address/0x5bff88ca1442c2496f7e475e9e7786383bc070c0"
           }
         ],
-        "evidence": "At XLayer block 68156736 on 2026-08-16, the sfrxUSD OFT owner was Safe 0xe7cc52f0c86f4fab6630f1e26167b487fbf66a61; the Safe was observed as 3-of-6 with six owners and no enabled modules. The OFT is a LayerZero representation routed through the Fraxtal lockbox, not a local native issuer."
+        "evidence": "At XLayer block 68156736 on 2026-08-16, the sfrxUSD OFT owner was Safe 0xe7cc52f0c86f4fab6630f1e26167b487fbf66a61; the Safe was observed as 3-of-6 with six owners and no enabled modules. The OFT is a LayerZero representation routed through the Fraxtal lockbox, not a local native issuer.",
+        "providerKey": "layerzero"
       },
       {
         "id": "sfrxusd-katana-oft-owner-safe",
@@ -2074,7 +2204,8 @@
             "url": "https://katanascan.com/address/0x5bff88ca1442c2496f7e475e9e7786383bc070c0"
           }
         ],
-        "evidence": "At Katana block 40182962 on 2026-08-16, the sfrxUSD OFT owner was Safe 0x19a90b0476cdc8ec1239266663ca820175b9b527; the Safe was observed as 3-of-6 with six owners and no enabled modules. The OFT is a LayerZero representation routed through the Fraxtal lockbox, not a local native issuer."
+        "evidence": "At Katana block 40182962 on 2026-08-16, the sfrxUSD OFT owner was Safe 0x19a90b0476cdc8ec1239266663ca820175b9b527; the Safe was observed as 3-of-6 with six owners and no enabled modules. The OFT is a LayerZero representation routed through the Fraxtal lockbox, not a local native issuer.",
+        "providerKey": "layerzero"
       },
       {
         "id": "sfrxusd-sonic-oft-owner-safe",
@@ -2122,7 +2253,8 @@
             "url": "https://sonicscan.org/address/0x5bff88ca1442c2496f7e475e9e7786383bc070c0"
           }
         ],
-        "evidence": "At Sonic block 77635306 on 2026-08-16, the sfrxUSD OFT owner was Safe 0x87c7a1ef67c67cd57cbf101522a0c3b19d2c3aac; the Safe was observed as 3-of-6 with six owners and no enabled modules. The OFT is a LayerZero representation routed through the Fraxtal lockbox, not a local native issuer."
+        "evidence": "At Sonic block 77635306 on 2026-08-16, the sfrxUSD OFT owner was Safe 0x87c7a1ef67c67cd57cbf101522a0c3b19d2c3aac; the Safe was observed as 3-of-6 with six owners and no enabled modules. The OFT is a LayerZero representation routed through the Fraxtal lockbox, not a local native issuer.",
+        "providerKey": "layerzero"
       },
       {
         "id": "sfrxusd-arbitrum-oft-owner-safe",
@@ -2170,7 +2302,8 @@
             "url": "https://arbiscan.io/address/0x5bff88ca1442c2496f7e475e9e7786383bc070c0"
           }
         ],
-        "evidence": "At Arbitrum block 495307503 on 2026-08-16, the sfrxUSD OFT owner was Safe 0x3da490b19f300e7cb2280426c8ad536db2df445c; the Safe was observed as 3-of-6 with six owners and no enabled modules. The OFT is a LayerZero representation routed through the Fraxtal lockbox, not a local native issuer."
+        "evidence": "At Arbitrum block 495307503 on 2026-08-16, the sfrxUSD OFT owner was Safe 0x3da490b19f300e7cb2280426c8ad536db2df445c; the Safe was observed as 3-of-6 with six owners and no enabled modules. The OFT is a LayerZero representation routed through the Fraxtal lockbox, not a local native issuer.",
+        "providerKey": "layerzero"
       }
     ]
   }
