@@ -159,16 +159,14 @@ describe("alert job fan-out", () => {
     addDirectFollower(sqlite, "200");
     const spec = await buildTelegramAlertJobSpec({ events: depegEvents(250), baselineDigestInput: "b", detectedAt: NOW });
     await enqueueTelegramJob(db, spec);
-    // The page's atomic row/cursor batch fails once.
-    let failNextBatch = true;
+    // The page's atomic row/cursor batch fails once; the expiry sweep's batch before it passes.
+    let batchCalls = 0;
     const flaky = new Proxy(db, {
       get(target, property, receiver) {
         if (property === "batch") {
           return async (statements: D1PreparedStatement[]) => {
-            if (failNextBatch) {
-              failNextBatch = false;
-              throw new Error("D1 batch unavailable");
-            }
+            batchCalls += 1;
+            if (batchCalls === 2) throw new Error("D1 batch unavailable");
             return target.batch(statements);
           };
         }

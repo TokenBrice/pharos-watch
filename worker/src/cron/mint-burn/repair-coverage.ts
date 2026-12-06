@@ -1,6 +1,6 @@
 import { COVERAGE_REPAIR_MAX_BLOCKS } from "./repair-policy";
 import { rethrowIfAborted, sleepWithSignal, throwIfAborted } from "../../lib/abort";
-import { D1_HEAVY_STATEMENT_IDLE_RATIO, D1_RESOURCE_WINDOW_MS, isD1ResourceWindowError } from "../../lib/d1-overload-retry";
+import { D1_HEAVY_STATEMENT_IDLE_RATIO, D1_RESOURCE_WINDOW_MS, isD1ResourceWindowError, runWithOverloadRetry } from "../../lib/d1-overload-retry";
 import { CRON_SCHEDULE_CADENCES } from "@shared/lib/cron-cadences";
 import { fetchConservationBoundaries, needsMintBurnConservationBoundaries } from "../../lib/mint-burn-conservation";
 import { mintBurnScanFingerprint, type MintBurnScanCoverage } from "../../lib/mint-burn-pipeline/scan-coverage";
@@ -58,7 +58,7 @@ export async function loadMintBurnCoverageGaps(
 ): Promise<MintBurnCoverageGap[]> {
   if (configs.length === 0) return [];
   const cutoff = mintBurnRetainedHourlyFloor(now);
-  const rows = await db.prepare(`
+  const rows = await runWithOverloadRetry(() => db.prepare(`
     WITH retained AS (
       SELECT chain_id, MIN(block_number) AS from_block FROM block_timestamp_cache
       WHERE timestamp >= ? GROUP BY chain_id
@@ -73,7 +73,7 @@ export async function loadMintBurnCoverageGaps(
     WHERE c.to_timestamp >= ?
     ORDER BY c.config_key, c.from_block
   `).bind(cutoff, JSON.stringify(configs.map((config) => [mintBurnConfigKey(config), config.chain.chainId])), cutoff)
-    .all<CoverageRow>();
+    .all<CoverageRow>());
   const receiptBlocks = new Map<string, number[]>();
   for (const receipt of await loadMintBurnDecodeQuarantineReceipts(db, new Set(configs.map(mintBurnConfigKey)))) {
     receiptBlocks.set(receipt.configKey, [...receiptBlocks.get(receipt.configKey) ?? [], receipt.blockNumber]);

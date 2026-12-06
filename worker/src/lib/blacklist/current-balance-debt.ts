@@ -4,6 +4,7 @@ import { computeBlacklistAmountUsdAtEvent } from "@shared/lib/blacklist";
 import { BLACKLIST_POST_WIPE_CONTRACT } from "@shared/lib/blacklist-active-records";
 import { BLACKLIST_POST_WIPE_BALANCE_PREFIX, BLACKLIST_POST_WIPE_MAX_AGE_SEC } from "../blacklist-cache-keys";
 import { fetchEvmBlockHeader } from "../evm-rpc";
+import { batchExecute } from "../db";
 import { fetchEvmTokenBalance } from "./balance-providers";
 import {
   CURRENT_BALANCE_DEBT_PREFIX,
@@ -73,28 +74,50 @@ async function refreshPostWipeBalances(db: D1Database, context: CurrentBalanceFe
   } : null;
 
   let attempted = 0;
-  for (const row of candidates.results) {
-    if (blacklistRuntimeBudgetReached(context.runBudget) || blacklistSubrequestBudgetReached(context.runBudget)) break;
-    let amount: number | null = null;
-    if (pin && pin.header.number >= row.block_number && pin.header.timestamp >= row.timestamp) {
-      attempted++;
-      amount = await fetchEvmTokenBalance(config, row.address, pin.header.number, context.etherscanApiKey,
-        context.drpcApiKey, context.etherscanLimiter, subrequestBudget, context.signal, context.chainRpcs,
-        { finalizedPin: pin, deadlineMs });
+  const writes: D1PreparedStatement[] = [];
+  let threw = false;
+  try {
+    for (const row of candidates.results) {
+      if (blacklistRuntimeBudgetReached(context.runBudget) || blacklistSubrequestBudgetReached(context.runBudget)) break;
+      let amount: number | null = null;
+      if (pin && pin.header.number >= row.block_number && pin.header.timestamp >= row.timestamp) {
+        attempted++;
+        amount = await fetchEvmTokenBalance(config, row.address, pin.header.number, context.etherscanApiKey,
+          context.drpcApiKey, context.etherscanLimiter, subrequestBudget, context.signal, context.chainRpcs,
+          { finalizedPin: pin, deadlineMs });
+      }
+      const attemptedAt = Math.floor(Date.now() / 1000);
+      const amountUsd = amount != null && Number.isFinite(amount) && amount >= 0
+        ? computeBlacklistAmountUsdAtEvent(config.stablecoin, amount) : null;
+      const value = amountUsd == null || !pin ? "null" : JSON.stringify({ amountUsd,
+        blockNumber: pin.header.number, blockHash: pin.header.hash, observedAt: pin.header.timestamp });
+      writes.push(db.prepare(`INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)
+        ON CONFLICT(key) DO UPDATE SET value = CASE
+          WHEN json_extract(excluded.value, '$.blockNumber') >= COALESCE(
+            json_extract(CASE WHEN json_valid(cache.value) THEN cache.value END, '$.blockNumber'), 0)
+            OR json_extract(CASE WHEN json_valid(cache.value) THEN cache.value END, '$.blockNumber') > ?
+          THEN excluded.value ELSE cache.value END,
+          updated_at = MAX(cache.updated_at, excluded.updated_at)`)
+        .bind(`${BLACKLIST_POST_WIPE_BALANCE_PREFIX}${row.id}`, value, attemptedAt, cursor));
     }
-    const attemptedAt = Math.floor(Date.now() / 1000);
-    const amountUsd = amount != null && Number.isFinite(amount) && amount >= 0
-      ? computeBlacklistAmountUsdAtEvent(config.stablecoin, amount) : null;
-    const value = amountUsd == null || !pin ? "null" : JSON.stringify({ amountUsd,
-      blockNumber: pin.header.number, blockHash: pin.header.hash, observedAt: pin.header.timestamp });
-    await db.prepare(`INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)
-      ON CONFLICT(key) DO UPDATE SET value = CASE
-        WHEN json_extract(excluded.value, '$.blockNumber') >= COALESCE(
-          json_extract(CASE WHEN json_valid(cache.value) THEN cache.value END, '$.blockNumber'), 0)
-          OR json_extract(CASE WHEN json_valid(cache.value) THEN cache.value END, '$.blockNumber') > ?
-        THEN excluded.value ELSE cache.value END,
-        updated_at = MAX(cache.updated_at, excluded.updated_at)`)
-      .bind(`${BLACKLIST_POST_WIPE_BALANCE_PREFIX}${row.id}`, value, attemptedAt, cursor).run();
+  } catch (error) {
+    threw = true;
+    throw error;
+  } finally {
+    // Persist completed captures even on abort or later balance failure without
+    // letting a secondary flush error mask the primary exception.
+    if (writes.length > 0) {
+      const flushOptions = context.signal?.aborted ? undefined : { signal: context.signal };
+      if (threw) {
+        try {
+          await batchExecute(db, writes, flushOptions);
+        } catch {
+          // Preserve the primary exception from the try block.
+        }
+      } else {
+        await batchExecute(db, writes, flushOptions);
+      }
+    }
   }
   return attempted;
 }
@@ -121,20 +144,42 @@ export async function reconcileCurrentBalanceDebt(
   const postWipeLimit = Math.max(RESERVED_POST_WIPE_CAPTURES, MAX_SCAN_PHASE_BALANCE_CAPTURES - debt.length);
   const postWipeAttempts = circuits.etherscanAllowed ? await refreshPostWipeBalances(db, context, postWipeLimit) : 0;
   const seen = new Set<string>();
-  for (const row of debt.slice(0, MAX_SCAN_PHASE_BALANCE_CAPTURES - postWipeAttempts)) {
-    if (blacklistRuntimeBudgetReached(context.runBudget) || blacklistSubrequestBudgetReached(context.runBudget)) break;
-    const identity = `${row.config_key}:${canonicalBlacklistAddress(row.chain_id, row.address)}`;
-    if (seen.has(identity)) continue;
-    seen.add(identity);
-    const config = CONTRACT_CONFIGS.find((candidate) => candidate.configKey === row.config_key);
-    if (!config) continue;
-    const history = await db.prepare(`SELECT * FROM blacklist_events
-      WHERE config_key = ? AND (LOWER(address) IN (?, ?) OR address = ?) AND suppression_reason IS NULL
-      ORDER BY ${blacklistEventOrderSql("ASC")}`)
-      .bind(config.configKey, ...await blacklistAddressSpellings(row.chain_id, row.address)).all<BlacklistRow>();
-    await syncCurrentBalanceCacheForRows(db, config, history.results ?? [], context);
-    // Rotate unresolved/provider-failed work behind untouched debt. No TTL.
-    await db.prepare(`UPDATE cache SET updated_at = ? WHERE key = ?`)
-      .bind(Math.floor(Date.now() / 1000), `${CURRENT_BALANCE_DEBT_PREFIX}${row.id}`).run();
+  const rotations: D1PreparedStatement[] = [];
+  let threw = false;
+  try {
+    for (const row of debt.slice(0, MAX_SCAN_PHASE_BALANCE_CAPTURES - postWipeAttempts)) {
+      if (blacklistRuntimeBudgetReached(context.runBudget) || blacklistSubrequestBudgetReached(context.runBudget)) break;
+      const identity = `${row.config_key}:${canonicalBlacklistAddress(row.chain_id, row.address)}`;
+      if (seen.has(identity)) continue;
+      seen.add(identity);
+      const config = CONTRACT_CONFIGS.find((candidate) => candidate.configKey === row.config_key);
+      if (!config) continue;
+      const history = await db.prepare(`SELECT * FROM blacklist_events
+        WHERE config_key = ? AND (LOWER(address) IN (?, ?) OR address = ?) AND suppression_reason IS NULL
+        ORDER BY ${blacklistEventOrderSql("ASC")}`)
+        .bind(config.configKey, ...await blacklistAddressSpellings(row.chain_id, row.address)).all<BlacklistRow>();
+      await syncCurrentBalanceCacheForRows(db, config, history.results ?? [], context);
+      // Rotate unresolved/provider-failed work behind untouched debt. No TTL.
+      rotations.push(db.prepare(`UPDATE cache SET updated_at = ? WHERE key = ?`)
+        .bind(Math.floor(Date.now() / 1000), `${CURRENT_BALANCE_DEBT_PREFIX}${row.id}`));
+    }
+  } catch (error) {
+    threw = true;
+    throw error;
+  } finally {
+    // Persist completed rotations even on abort or later failure so head rows
+    // do not starve the debt tail; never mask the primary exception.
+    if (rotations.length > 0) {
+      const flushOptions = context.signal?.aborted ? undefined : { signal: context.signal };
+      if (threw) {
+        try {
+          await batchExecute(db, rotations, flushOptions);
+        } catch {
+          // Preserve the primary exception from the try block.
+        }
+      } else {
+        await batchExecute(db, rotations, flushOptions);
+      }
+    }
   }
 }

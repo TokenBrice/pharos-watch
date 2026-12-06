@@ -43,14 +43,14 @@ export async function readMintBurnSyncStateBatch(
   for (let i = 0; i < configKeys.length; i += READ_SYNC_STATE_BATCH_SIZE) {
     const keyChunk = configKeys.slice(i, i + READ_SYNC_STATE_BATCH_SIZE);
     const inClause = buildInClause(keyChunk);
-    const rows = await db
+    const rows = await runWithOverloadRetry(() => db
       .prepare(
         `SELECT config_key, last_block
          FROM mint_burn_sync_state
          WHERE config_key IN (${inClause.sql})`,
       )
       .bind(...inClause.binds)
-      .all<{ config_key: string; last_block: number }>();
+      .all<{ config_key: string; last_block: number }>());
 
     for (const row of rows.results ?? []) {
       fetchedLastBlocks.set(row.config_key, row.last_block);

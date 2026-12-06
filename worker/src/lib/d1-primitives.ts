@@ -3,7 +3,11 @@ import { runWithOverloadRetry } from "./d1-overload-retry";
 
 export const D1_MAX_BOUND_PARAMETERS = 100;
 export const D1_SAFE_IN_CLAUSE_BIND_LIMIT = 90;
-export interface BatchExecuteOptions { chunkSize?: number; signal?: AbortSignal }
+export interface BatchExecuteOptions {
+  chunkSize?: number;
+  signal?: AbortSignal;
+  waitOutResourceWindow?: boolean;
+}
 
 /** Execute D1 prepared statements in chunks to stay within the batch limit */
 export async function batchExecute(
@@ -20,7 +24,12 @@ export async function batchExecute(
   let changes = 0;
   for (let index = 0; index < stmts.length; index += chunkSize) {
     if (signal?.aborted) throw signal.reason ?? new Error("aborted");
-    const results = await runWithOverloadRetry(() => db.batch(stmts.slice(index, index + chunkSize)), 3, signal);
+    const results = await runWithOverloadRetry(
+      () => db.batch(stmts.slice(index, index + chunkSize)),
+      3,
+      signal,
+      options.waitOutResourceWindow ? { waitOutResourceWindow: true } : undefined,
+    );
     if (signal?.aborted) throw signal.reason ?? new Error("aborted");
     for (const row of results) {
       changes += Number(row?.meta?.changes ?? 0);

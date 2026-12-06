@@ -4,6 +4,7 @@ import { normalizeStringSet } from "../../lib/normalizers";
 import type { MintBurnLane } from "../../lib/mint-burn-pipeline/types";
 import { rotateFromCursor } from "../shared/cursor-rotation";
 import { getCache, setCache } from "../../lib/db-cache";
+import { runWithOverloadRetry } from "../../lib/d1-overload-retry";
 import { logWorkerEvent } from "../../lib/structured-log";
 import { parseJsonObject } from "../../lib/json-parse";
 
@@ -53,10 +54,10 @@ export async function getMintBurnRunState(
   jobName: string,
 ): Promise<{ state: MintBurnRunStateRow; persistenceFailed: boolean }> {
   try {
-    const row = await db
+    const row = await runWithOverloadRetry(() => db
       .prepare("SELECT degraded_streak, last_config_key FROM mint_burn_run_state WHERE job = ?")
       .bind(jobName)
-      .first<{ degraded_streak: number; last_config_key: string | null }>();
+      .first<{ degraded_streak: number; last_config_key: string | null }>());
 
     return {
       state: {
@@ -82,7 +83,7 @@ export async function setMintBurnRunState(
 ): Promise<boolean> {
   try {
     const now = Math.floor(Date.now() / 1000);
-    await db
+    await runWithOverloadRetry(() => db
       .prepare(
         `INSERT INTO mint_burn_run_state (job, degraded_streak, last_config_key, updated_at)
          VALUES (?, ?, ?, ?)
@@ -92,7 +93,7 @@ export async function setMintBurnRunState(
            updated_at = excluded.updated_at`,
       )
       .bind(jobName, degradedStreak, resumeConfigKey, now)
-      .run();
+      .run());
     return true;
   } catch (error) {
     logWorkerEventArgs("handler", "warn", "[sync-mint-burn] Failed to persist run-state:", error);
@@ -108,10 +109,10 @@ export async function loadActiveConfigDeferrals(
   db: D1Database,
   nowSec: number,
 ): Promise<Map<string, number>> {
-  const rows = await db
+  const rows = await runWithOverloadRetry(() => db
     .prepare("SELECT config_key, deferred_until FROM mint_burn_config_deferral WHERE deferred_until > ?")
     .bind(nowSec)
-    .all<{ config_key: string; deferred_until: number }>();
+    .all<{ config_key: string; deferred_until: number }>());
   return new Map(rows.results.map((row) => [row.config_key, row.deferred_until]));
 }
 
@@ -127,14 +128,14 @@ export async function deferConfig(
   coverage: number | null,
   reason: string,
 ): Promise<void> {
-  await db
+  await runWithOverloadRetry(() => db
     .prepare(
       `INSERT OR REPLACE INTO mint_burn_config_deferral
          (config_key, deferred_until, reason, api_errors, coverage, created_at)
          VALUES (?, ?, ?, ?, ?, ?)`,
     )
     .bind(configKey, nowSec + DEFERRAL_GRACE_SEC, reason, apiErrors, coverage, nowSec)
-    .run();
+    .run());
 }
 
 export function shouldDeferConfig(apiErrors: number, coverage: number | null): boolean {

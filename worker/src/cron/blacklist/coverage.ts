@@ -3,6 +3,7 @@ import { CONTRACT_CONFIGS } from "../../lib/blacklist-contracts";
 import { fetchEvmBlockHeader } from "../../lib/evm-rpc";
 import type { ChainRpcConfig } from "../../lib/chain-registry";
 import { blacklistRuntimeBudgetReached, blacklistSubrequestBudgetReached, type BlacklistRunBudget } from "../../lib/blacklist/run-budget";
+import { runWithOverloadRetry } from "../../lib/d1-overload-retry";
 import { includeActiveTrackedIds } from "../shared/exclude-frozen";
 import { getBlacklistCoverageRosterFingerprint } from "../weekly-recap/blacklist";
 import type { BlacklistConfigScanSummary } from "./config-scan";
@@ -34,8 +35,12 @@ export async function publishBlacklistEventCoverage(
   const roster = includeActiveTrackedIds(CONTRACT_CONFIGS, (config) => config.stablecoinId);
   if (new Set(states.map((state) => state.configKey)).size !== roster.length ||
     roster.some((config) => !states.some((state) => state.configKey === config.configKey))) return;
-  const old = await db.prepare("SELECT value FROM cache WHERE key = ?").bind(BLACKLIST_EVENT_COVERAGE_PROGRESS_KEY)
-    .first<string>("value");
+  const old = await runWithOverloadRetry(
+    () => db.prepare("SELECT value FROM cache WHERE key = ?").bind(BLACKLIST_EVENT_COVERAGE_PROGRESS_KEY)
+      .first<string>("value"),
+    3,
+    signal,
+  );
   const prior = CoverageProgressSchema.safeParse(tryParseJson(old)).data;
   const spans = prior?.generation === generation && prior.rosterFingerprint === rosterFingerprint ? { ...prior.spans } : {};
   for (const state of states) {
@@ -124,14 +129,15 @@ export async function publishBlacklistEventCoverage(
         BLACKLIST_EVENT_COVERAGE_PROGRESS_KEY, old,
         JSON.stringify(states.map((state) => [state.configKey, state.attemptGeneration, state.cursorValue])));
   if (receipt == null && retainsPrior) {
-    await writeProgress.run();
+    await runWithOverloadRetry(() => writeProgress.run(), 3, signal);
     return;
   }
-  await db.batch([writeProgress, receipt == null
+  // The receipt statement chains on the progress write's changes(); keep both atomic in one batch.
+  await runWithOverloadRetry(() => db.batch([writeProgress, receipt == null
       ? db.prepare(`DELETE FROM cache WHERE key = ? AND changes() = 1`).bind(BLACKLIST_EVENT_COVERAGE_KEY)
       : db.prepare(`/* blacklist-event-coverage-receipt */ INSERT INTO cache (key, value, updated_at)
           SELECT ?, ?, ? WHERE changes() = 1
           ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`)
         .bind(BLACKLIST_EVENT_COVERAGE_KEY, receipt, now),
-  ]);
+  ]), 3, signal);
 }
