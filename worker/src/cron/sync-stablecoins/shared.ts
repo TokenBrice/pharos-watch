@@ -22,6 +22,7 @@ import {
   SUPPLEMENTAL_RESTORE_MAX_FUTURE_SKEW_SEC,
 } from "@shared/lib/supply";
 import { setCacheIfNewer, getCache } from "../../lib/db-cache";
+import { parseJsonObject } from "../../lib/json-parse";
 import { getPriceCache, type PriceCacheEntry } from "../../lib/price-cache";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import type { CronResult } from "../../lib/cron-logger";
@@ -80,16 +81,12 @@ interface SyncCapabilities {
 }
 
 function parseStablecoinsCachePayload(value: string): StablecoinsPayload | null {
-  try {
-    const parsed = JSON.parse(value) as { peggedAssets?: PeggedAsset[]; fxFallbackRates?: Record<string, number> };
-    if (!Array.isArray(parsed.peggedAssets)) return null;
-    return {
-      peggedAssets: parsed.peggedAssets,
-      fxFallbackRates: parsed.fxFallbackRates,
-    };
-  } catch {
-    return null;
-  }
+  const parsed = parseJsonObject(value);
+  if (!parsed || !Array.isArray(parsed.peggedAssets)) return null;
+  return {
+    peggedAssets: parsed.peggedAssets as PeggedAsset[],
+    fxFallbackRates: parsed.fxFallbackRates as Record<string, number> | undefined,
+  };
 }
 
 function resolveGeckoId(asset: PeggedAsset): string | undefined {

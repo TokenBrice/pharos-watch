@@ -91,8 +91,10 @@ function pairKey(assetId: string, identity: string): string {
   return JSON.stringify([assetId, identity]);
 }
 
+const PairKeySchema = z.tuple([z.string(), z.string()]);
+
 function pairIdentity(key: string): string {
-  return (JSON.parse(key) as [string, string])[1];
+  return PairKeySchema.parse(JSON.parse(key) as unknown)[1];
 }
 function warn(event: string, message: string, metadata: Record<string, unknown>, error?: unknown): void {
   logWorkerEvent({ scope: "lib", job: "sync-stablecoins", level: "warn", event, message, metadata, ...(error ? { error } : {}) });

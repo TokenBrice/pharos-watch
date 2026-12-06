@@ -3,6 +3,7 @@ import { isKinesisWrapperSupplyId } from "@shared/lib/onchain-supply-probe";
 import { isKinesisWrapperSupplyCutoverActive } from "@shared/lib/supply-perimeter-changes";
 import { WORKER_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { isDedicatedSingleTokenGoldProtocolSlug } from "@shared/lib/commodity-protocols";
+import { readRecord } from "@shared/lib/type-guards";
 import { fetchJsonWithRetry, fetchTextWithRetry } from "../../../lib/fetch-retry";
 import { CIRCUIT_SOURCE, DEFILLAMA_API, USER_AGENT } from "../../../lib/constants";
 import { throwIfAborted } from "../../../lib/abort";
@@ -163,8 +164,8 @@ export async function fetchGoldTokens(
               return;
             }
 
-            const data = JSON.parse(result.body) as { mcap?: unknown };
-            if (!data || typeof data !== "object" || Array.isArray(data)) {
+            const data = readRecord(JSON.parse(result.body));
+            if (!data) {
               logWorkerEventArgs("handler", "warn", `[sync-stablecoins] Protocol payload was malformed for ${token.protocolSlug}`);
               return;
             }

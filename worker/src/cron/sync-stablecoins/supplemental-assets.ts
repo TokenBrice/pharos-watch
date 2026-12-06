@@ -10,6 +10,7 @@ import type { ChainRpcConfig } from "../../lib/chain-registry";
 import type { DwellirNativeCapability } from "../../lib/dwellir-native";
 import type { PeggedAsset } from "./enrich-prices";
 import type { OnchainPartitionSummary } from "@shared/types/status/cron";
+import { readRecord } from "@shared/lib/type-guards";
 import { FIAT_CG_METAS, FIAT_CG_NAV_PARENT_METAS, fetchFiatCoinGeckoTokens } from "./supplemental-assets/fiat-cg";
 import { fetchGoldTokens } from "./supplemental-assets/gold";
 import { fetchSilverTokens } from "./supplemental-assets/silver";
@@ -70,9 +71,14 @@ export async function fetchCoinGeckoMarketData(db: D1Database, signal?: AbortSig
   }
 
   try {
-    const data = JSON.parse(result.body) as CoinGeckoMcapData;
+    const data = readRecord(JSON.parse(result.body));
+    if (!data) {
+      logWorkerEventArgs("handler", "error", "[sync-stablecoins] CoinGecko batch mcap payload is not an object");
+      await recordOutcomeSafe(db, CIRCUIT_SOURCE.CG_MCAP, false);
+      return {};
+    }
     await recordOutcomeSafe(db, CIRCUIT_SOURCE.CG_MCAP, true);
-    return data;
+    return data as CoinGeckoMcapData;
   } catch (err) {
     if (signal?.aborted) throw err instanceof Error ? err : new Error(String(err));
     logWorkerEventArgs("handler", "error", "[sync-stablecoins] CoinGecko batch mcap payload parse failed:", err);

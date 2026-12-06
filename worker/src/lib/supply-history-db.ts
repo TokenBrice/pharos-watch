@@ -2,11 +2,13 @@ import { isKinesisWrapperSupplyId } from "@shared/lib/onchain-supply-probe";
 import { isAmbiguousSupplyPerimeterDay, isKinesisWrapperSupplyCutoverActive } from "@shared/lib/supply-perimeter-changes";
 import { classifySupplyCoverage, parseSupplyObservationProvenance } from "@shared/lib/supply-provenance";
 import type { SupplyObservationProvenance } from "@shared/types/supply";
+import { readRecord } from "@shared/lib/type-guards";
 import { isDailyStockObservation } from "./dews/native-quantity";
 import { runWithOverloadRetry } from "./d1-overload-retry";
 import { readCacheWithPolicy, writeCacheWithPolicy, type CachePolicy } from "./db-cache";
 import { chunkArray, executeAtomicBatch } from "./db";
 import { D1_BATCH_SIZE } from "./constants";
+import { parseJsonObject } from "./json-parse";
 import { SNAPSHOT_SUPPLY_LAST_WRITE_KEY } from "./supply-snapshot-completion";
 
 /** Daily history must use the same program or wrapper perimeter as the current publication. */
@@ -139,22 +141,17 @@ interface FirstSeenCacheRead {
 }
 
 function parseFirstSeenCache(value: string): Map<string, number> | null {
-  try {
-    const payload = JSON.parse(value) as Partial<FirstSeenCachePayload>;
-    if (payload.version !== 1 || !payload.firstSeenById || typeof payload.firstSeenById !== "object") {
+  const payload = parseJsonObject(value);
+  const firstSeenById = payload?.version === 1 ? readRecord(payload.firstSeenById) : null;
+  if (!firstSeenById) return null;
+  const map = new Map<string, number>();
+  for (const [id, firstSeen] of Object.entries(firstSeenById)) {
+    if (typeof firstSeen !== "number" || !Number.isFinite(firstSeen)) {
       return null;
     }
-    const map = new Map<string, number>();
-    for (const [id, firstSeen] of Object.entries(payload.firstSeenById)) {
-      if (typeof id !== "string" || typeof firstSeen !== "number" || !Number.isFinite(firstSeen)) {
-        return null;
-      }
-      map.set(id, firstSeen);
-    }
-    return map;
-  } catch {
-    return null;
+    map.set(id, firstSeen);
   }
+  return map;
 }
 
 const FIRST_SEEN_CACHE_POLICY: CachePolicy<Map<string, number>> = {
