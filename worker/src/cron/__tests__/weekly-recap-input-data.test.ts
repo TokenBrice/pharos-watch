@@ -1099,7 +1099,7 @@ describe("weekly recap empty risk leaderboard", () => {
     expect(prompt).toContain("No material risk signals reconstructed from daily inputs.");
   });
 
-  it("quarantines rows with malformed collection containers or null array entries instead of crashing", () => {
+  it("quarantines rows with malformed collection containers, null entries, or incomplete editorial candidates instead of crashing", () => {
     const malformedContainer: DailyDigestSourceRow = {
       generated_at: START_SEC,
       digest_title: "Malformed container",
@@ -1112,7 +1112,14 @@ describe("weekly recap empty risk leaderboard", () => {
       digest_text: "Bad row",
       input_data: JSON.stringify({ gradeTransitions: [null] }),
     };
-    const weekly = buildWeeklyInputData([malformedContainer, malformedElement, row(2), row(3), row(4), row(5), row(6)])!;
-    expect(weekly.dailyDigests).toHaveLength(5);
+    const malformedCandidate: DailyDigestSourceRow = {
+      generated_at: START_SEC + 2 * 86_400,
+      digest_title: "Malformed editorial candidate",
+      digest_text: "Bad row",
+      input_data: JSON.stringify({ ...digestInput(), editorialCandidates: [{ id: "x", kind: "yield" }] }),
+    };
+    const sixValidRows = [row(3), row(4), row(5), row(6), row(7), row(8)];
+    const weekly = buildWeeklyInputData([malformedContainer, malformedElement, malformedCandidate, ...sixValidRows])!;
+    expect(weekly.dailyDigests).toHaveLength(6);
   });
 });

@@ -376,28 +376,56 @@ function isRecordWithStringField(field: string): (value: unknown) => value is Re
 }
 
 const isSymbolRecord = isRecordWithStringField("symbol");
-const isIdRecord = isRecordWithStringField("id");
 const isCoinRecord = isRecordWithStringField("coin");
 
+function isStringArray(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every(isString);
+}
+
+function isEditorialCandidateRecord(value: unknown): value is Record<string, unknown> {
+  return isRecord(value)
+    && typeof value.id === "string"
+    && typeof value.kind === "string"
+    && typeof value.title === "string"
+    && typeof value.impactScore === "number"
+    && Number.isFinite(value.impactScore)
+    && isStringArray(value.symbols)
+    && isStringArray(value.headlineFacts);
+}
+
+function isChangeSummarySignalRecord(value: unknown): value is Record<string, unknown> {
+  return isRecord(value) && typeof value.kind === "string" && isStringArray(value.symbols);
+}
+
+function isNextTriggerRecord(value: unknown): value is Record<string, unknown> {
+  return isRecord(value)
+    && (value.candidateId == null || typeof value.candidateId === "string")
+    && (value.symbol == null || typeof value.symbol === "string");
+}
+
+function isForwardLookOutcomeRecord(value: unknown): value is Record<string, unknown> {
+  return isRecord(value) && typeof value.status === "string";
+}
+
 function isYieldAnomalyRecord(value: unknown): value is Record<string, unknown> {
-  return isRecord(value) && typeof value.symbol === "string" && Array.isArray(value.warnings) && value.warnings.every(isString);
+  return isRecord(value) && typeof value.symbol === "string" && isStringArray(value.warnings);
 }
 
 function isValidDigestInputDataEnvelope(value: unknown): value is DigestInputData {
   if (!isRecord(value)) return false;
   if (!isOptionalArrayOf(value.topDepegs, isSymbolRecord)) return false;
   if (!isOptionalArrayOf(value.resolvedDepegs, isSymbolRecord)) return false;
-  if (!isOptionalArrayOf(value.editorialCandidates, isIdRecord)) return false;
-  if (!isOptionalArrayOf(value.nextTriggers, isRecord)) return false;
+  if (!isOptionalArrayOf(value.editorialCandidates, isEditorialCandidateRecord)) return false;
+  if (!isOptionalArrayOf(value.nextTriggers, isNextTriggerRecord)) return false;
   if (!isOptionalArrayOf(value.liquidityShifts, isSymbolRecord)) return false;
   if (!isOptionalArrayOf(value.degradedSources, isString)) return false;
   if (!isOptionalArrayOf(value.gradeTransitions, isRecord)) return false;
   if (!isOptionalArrayOf(value.standingConditions, isRecord)) return false;
   if (!isOptionalArrayOf(value.supplyVelocity, isCoinRecord)) return false;
   if (!isOptionalArrayOf(value.yieldAnomalies, isYieldAnomalyRecord)) return false;
-  if (!isOptionalArrayOf(value.forwardLookOutcomes, isRecord)) return false;
+  if (!isOptionalArrayOf(value.forwardLookOutcomes, isForwardLookOutcomeRecord)) return false;
   if (value.biggestSupplyChange != null && !isSymbolRecord(value.biggestSupplyChange)) return false;
-  if (value.stabilityIndex != null && !isRecord(value.stabilityIndex)) return false;
+  if (value.stabilityIndex != null && (!isRecord(value.stabilityIndex) || typeof value.stabilityIndex.score !== "number" || typeof value.stabilityIndex.band !== "string")) return false;
   if (value.supplyCoverage != null && !isRecord(value.supplyCoverage)) return false;
   if (value.dataQuality != null && !isRecord(value.dataQuality)) return false;
   if (value.safetyScores != null && !isRecord(value.safetyScores)) return false;
@@ -413,13 +441,13 @@ function isValidDigestInputDataEnvelope(value: unknown): value is DigestInputDat
   if (value.changeSummary != null) {
     if (!isRecord(value.changeSummary)) return false;
     for (const key of ["newSignals", "worsenedSignals", "improvedSignals", "resolvedSignals", "repeatedSignals"] as const) {
-      if (!Array.isArray(value.changeSummary[key]) || !value.changeSummary[key].every(isRecord)) return false;
+      if (!Array.isArray(value.changeSummary[key]) || !value.changeSummary[key].every(isChangeSummarySignalRecord)) return false;
     }
   }
   if (value.editorialAudit != null) {
     if (!isRecord(value.editorialAudit)) return false;
     for (const key of ["topCandidateIds", "usableCandidateIds", "suppressedCandidateIds", "momentumCandidateIds"] as const) {
-      if (!Array.isArray(value.editorialAudit[key]) || !value.editorialAudit[key].every(isString)) return false;
+      if (!isStringArray(value.editorialAudit[key])) return false;
     }
     for (const key of ["requiredLeadCandidateIds", "usedCandidateIds", "modelSuppressedCandidateIds"] as const) {
       if (!isOptionalArrayOf(value.editorialAudit[key], isString)) return false;
