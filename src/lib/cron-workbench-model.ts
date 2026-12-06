@@ -1,3 +1,4 @@
+import { assessFreshnessTimestamp } from "@shared/lib/api-freshness-age";
 import { CRON_CONNECTION_BUDGET_ENTRIES, CRON_JOB_DEFINITIONS, CRON_SCHEDULE_DEFINITIONS, CRON_TRIGGER_SCHEDULES, getCronJobMeta, getCronStatusImpact, isProvenSatisfiedNeutralSkipReason } from "@shared/lib/cron-jobs";
 import { SCHEDULED_SLOT_PLANS, type ScheduledWorkerRole } from "@shared/lib/scheduled-runner-registry";
 import type { OperatorVerdict } from "@shared/lib/classification";
@@ -620,11 +621,13 @@ export function formatCronRunTiming(run: CronRunSummary): FormattedCronRunTiming
     metadataActiveDurationMs
     ?? (progressUpdatedAt == null ? null : Math.max(0, progressUpdatedAt - run.startedAt) * 1000);
   const metadataReconciliationDelayMs = run.reconciliationDelayMs ?? null;
+  const fallbackReconciliationDelaySec =
+    progressUpdatedAt == null || reconciledAt == null
+      ? null
+      : assessFreshnessTimestamp(reconciledAt, progressUpdatedAt).ageSeconds;
   const reconciliationDelayMs =
     metadataReconciliationDelayMs
-    ?? (progressUpdatedAt == null || reconciledAt == null
-      ? null
-      : Math.max(0, reconciledAt - progressUpdatedAt) * 1000);
+    ?? (fallbackReconciliationDelaySec == null ? null : fallbackReconciliationDelaySec * 1000);
   const duration = formatCronDuration(activeDurationMs ?? run.durationMs);
   const reconciliationDelay =
     reconciliationDelayMs == null ? null : formatCronDuration(reconciliationDelayMs);

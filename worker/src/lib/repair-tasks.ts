@@ -12,6 +12,7 @@ import {
 } from "./depeg-resolver-incident-store";
 import { isMissingTableError } from "./db";
 import { runWithOverloadRetry } from "./d1-overload-retry";
+import { assessFreshnessTimestamp } from "./api-freshness-age";
 import {
   prepareRepairAuthorization,
   prepareRepairAuthorizationConsumption,
@@ -303,7 +304,7 @@ export async function loadRepairDebtSummary(
 
   const openCount = Math.max(0, Math.floor(Number(row?.open_count ?? 0)));
   const oldestCreatedAt = typeof row?.oldest_created_at === "number" ? row.oldest_created_at : null;
-  const oldestAgeSec = oldestCreatedAt != null ? Math.max(0, nowSec - oldestCreatedAt) : null;
+  const oldestAgeSec = assessFreshnessTimestamp(nowSec, oldestCreatedAt).ageSeconds;
   const nextRunnerDueAt = typeof row?.next_attempt_at === "number" ? row.next_attempt_at : null;
   const byKind: RepairDebtSummary["byKind"] = openCount > 0
     ? {

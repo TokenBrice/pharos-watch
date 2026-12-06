@@ -336,7 +336,11 @@ async function resolveSentinelBackedFreshness(params: {
   };
 
   if (sentinelValidation?.ok && sentinelValidation.payload) {
-    return freshnessOutcome(Math.max(0, params.now - sentinelValidation.payload.updatedAt), "freshness-sentinel");
+    const assessment = assessFreshnessTimestamp(params.now, sentinelValidation.payload.updatedAt);
+    if (assessment.reason != null) {
+      return { ...freshnessOutcome(null, "freshness-sentinel"), publishedAt: null, timestampReason: assessment.reason };
+    }
+    return freshnessOutcome(assessment.ageSeconds, "freshness-sentinel");
   }
 
   const sentinelFailureSource = params.cacheLookupFailed ? "cache-table" as const : undefined;

@@ -121,6 +121,10 @@ export const CRITICAL_COVERAGE_NON_CRITICAL_EXCLUSIONS = Object.freeze({
     reason: "One-line re-export of the canonical publication cache keys.",
     reviewAfter: "2027-03-03",
   },
+  "worker/src/lib/api-freshness-age.ts": {
+    reason: "Pure re-export barrel of shared/lib/api-freshness-age.ts (enrolled in critical coverage).",
+    reviewAfter: "2027-03-03",
+  },
   "worker/src/lib/safety-score-v9/lane-emitter-catalog.ts": {
     reason: "Loads the static generated JSON in one call to the shared catalog adapter.",
     reviewAfter: "2027-03-03",

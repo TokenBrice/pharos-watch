@@ -262,6 +262,17 @@ describe("runTelegramDegradationWatchdog · pending backlog", () => {
     expect(meta.pendingBacklog.nearTtl).toBe(1);
     expect(result.status).toBe("degraded");
   });
+
+  it("preserves an active backlog incident when a nonempty queue has a future-skewed timestamp", async () => {
+    const store = installCacheStore();
+    const nowSec = Math.floor(Date.now() / 1000);
+    seedOnset(store, WATCHDOG_KEYS.pendingSince, nowSec - PENDING_BACKLOG_SUSTAINED_SEC - 30);
+
+    const { meta } = await evaluate(makeDb({ pendingCount: 1, oldestPendingAgeSec: -61 }));
+
+    expect(meta.pendingBacklog).toMatchObject({ count: 1, oldestAgeSec: null, triggered: false, recovered: false });
+    expect(store.values.has(WATCHDOG_KEYS.pendingSince)).toBe(true);
+  });
 });
 
 describe("runTelegramDegradationWatchdog · safety source", () => {

@@ -130,7 +130,7 @@ export interface HydrationContext extends HydrationCallbacks {
 }
 
 function getRowAgeSec(updatedAt: number | null | undefined, nowSec: number): number | null {
-  return typeof updatedAt === "number" && Number.isFinite(updatedAt) ? Math.max(0, nowSec - updatedAt) : null;
+  return assessFreshnessTimestamp(nowSec, updatedAt).ageSeconds;
 }
 
 function isFreshAt(updatedAt: number | null | undefined, nowSec: number, maxAgeSec: number): boolean {
@@ -219,7 +219,7 @@ async function loadDexLiquidityPublicationDiagnostics(
       latestGenerationFailureReason: latestGeneration?.failure_reason ?? null,
       latestPublishedGenerationId: latestPublished?.generation_id ?? null,
       latestPublishedAt,
-      latestPublishedAgeSec: latestPublishedAt == null ? null : Math.max(0, ctx.nowSec - latestPublishedAt),
+      latestPublishedAgeSec: assessFreshnessTimestamp(ctx.nowSec, latestPublishedAt).ageSeconds,
     };
   } catch (error) {
     return {
@@ -270,7 +270,7 @@ export async function hydrateDexLiquidity(ctx: HydrationContext): Promise<DexLiq
     if (latest == null || row.updated_at > latest) return row.updated_at;
     return latest;
   }, null);
-  const dexLiquidityAgeSec = dexLiquidityUpdatedAt != null ? Math.max(0, ctx.nowSec - dexLiquidityUpdatedAt) : null;
+  const dexLiquidityAgeSec = assessFreshnessTimestamp(ctx.nowSec, dexLiquidityUpdatedAt).ageSeconds;
   if (dexLiquidityUpdatedAt != null && !isFreshAt(
     dexLiquidityUpdatedAt,
     ctx.nowSec,
@@ -278,7 +278,9 @@ export async function hydrateDexLiquidity(ctx: HydrationContext): Promise<DexLiq
   )) {
     ctx.registerSourceFailure(
       "dex-liquidity-freshness",
-      `dex_liquidity age ${dexLiquidityAgeSec}s exceeds ${DEWS_STALE_DEX_LIQUIDITY_SEC}s`,
+      dexLiquidityAgeSec == null
+        ? `dex_liquidity clock is future-dated or invalid; budget ${DEWS_STALE_DEX_LIQUIDITY_SEC}s`
+        : `dex_liquidity age ${dexLiquidityAgeSec}s exceeds ${DEWS_STALE_DEX_LIQUIDITY_SEC}s`,
     );
   }
   const dependencyDiagnostics = await loadDexLiquidityPublicationDiagnostics(ctx, {

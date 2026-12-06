@@ -61,6 +61,7 @@ export function safetyScoreSnapshotHeaders(
   const future = !(snapshot.updatedAt <= nowSec);
   return {
     ...headers,
+    ...(future ? { "X-Data-Age": "unavailable" } : {}),
     "X-Data-Freshness": "stale",
     "X-Data-Freshness-Reason": future ? "future-timestamp" : SAFETY_SCORE_PUBLICATION_AGE_REASON,
     // A future-dated publication at any skew is still a stale safety verdict;

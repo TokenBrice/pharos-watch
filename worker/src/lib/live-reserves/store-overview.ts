@@ -19,6 +19,7 @@ import { loadReserveCompositionRowMap, loadReserveSyncStateMap } from "./store-r
 import { loadReserveSyncReliabilityRollup } from "./store-history-read";
 import { logWorkerEvent } from "../structured-log";
 import { runWithOverloadRetry } from "../d1-overload-retry";
+import { assessFreshnessTimestamp } from "../api-freshness-age";
 import {
   hasConsistentSnapshotState,
   evaluateLiveReserveAdmission,
@@ -254,7 +255,7 @@ function countCoinsByStatus(
 
     const admission = evaluateLiveReserveAdmission(record, syncState, coin, now, freshnessSec);
     if (admission.eligible) independentFreshEligible++;
-    const ageSec = Math.max(0, now - record.fetchedAt);
+    const ageSec = assessFreshnessTimestamp(now, record.fetchedAt).ageSeconds;
     lastSuccessAt = lastSuccessAt == null ? record.fetchedAt : Math.max(lastSuccessAt, record.fetchedAt);
     if (syncState?.metadata.reason === "source-stale") {
       staleCoins++;
@@ -293,7 +294,9 @@ function countCoinsByStatus(
       weakProbeFresh++;
     }
 
-    oldestFreshAgeSec = oldestFreshAgeSec == null ? ageSec : Math.max(oldestFreshAgeSec, ageSec);
+    if (ageSec != null) {
+      oldestFreshAgeSec = oldestFreshAgeSec == null ? ageSec : Math.max(oldestFreshAgeSec, ageSec);
+    }
   }
 
   return {

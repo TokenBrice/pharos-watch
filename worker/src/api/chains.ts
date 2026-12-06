@@ -107,8 +107,9 @@ function buildChainsFreshnessMeta(
   const { ageSeconds } = freshness;
   let status = freshness.status;
 
+  const futureSkewed = ageSeconds == null;
   const warnings: string[] = [];
-  if (status !== "fresh") {
+  if (status !== "fresh" && !futureSkewed) {
     warnings.push(`110 - "Response is ${status} (${ageSeconds}s old, max ${CHAINS_FRESHNESS_MAX_AGE_SEC}s)"`);
   }
 
@@ -121,13 +122,16 @@ function buildChainsFreshnessMeta(
     warnings.push(`safety-score dependency ${reportCardReason}${reportCardAgeSuffix}`);
   }
 
-  const warning = warnings.length > 0 ? warnings.join("; ") : null;
+  const dependencyWarning = warnings.length > 0 ? warnings.join("; ") : null;
+  const headers = addFreshnessHeaders({
+    "Cache-Control": status === "fresh" ? CACHE_PROFILES.producerBacked : "no-store",
+    ...(dependencyWarning ? { Warning: dependencyWarning } : {}),
+  }, updatedAt, CHAINS_FRESHNESS_MAX_AGE_SEC, freshness);
+  const metaWarnings = futureSkewed && headers.Warning ? [headers.Warning, ...warnings] : warnings;
+  const warning = metaWarnings.length > 0 ? metaWarnings.join("; ") : null;
 
   return {
-    headers: addFreshnessHeaders({
-      "Cache-Control": status === "fresh" ? CACHE_PROFILES.producerBacked : "no-store",
-      ...(warning ? { Warning: warning } : {}),
-    }, updatedAt, CHAINS_FRESHNESS_MAX_AGE_SEC, freshness),
+    headers,
     meta: {
       ...freshness,
       status,

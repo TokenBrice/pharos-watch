@@ -1,5 +1,6 @@
 import type { ApiMeta } from "@/lib/api";
 import { isDatasetNotPopulatedError } from "@/lib/api";
+import { assessFreshnessTimestampMs } from "@shared/lib/api-freshness-age";
 import { FRESHNESS_RATIOS } from "@shared/lib/status-thresholds";
 
 type DataHealthState = "fresh" | "degraded" | "stale" | "unavailable" | "error";
@@ -200,7 +201,27 @@ export function deriveDataHealth(input: QueryHealthInput, nowMs = Date.now()): D
   const hasData = input.hasData ?? input.dataUpdatedAt > 0;
   const authorityUnavailable = input.meta?.updatedAt === null;
   const updatedAtMs = getUpdatedAtMs(input);
-  const ageMs = updatedAtMs > 0 ? Math.max(0, nowMs - updatedAtMs) : null;
+  // Pre-hydration callers pass `nowMs ?? dataUpdatedAt`, which is 0 when a query
+  // has server metadata before a browser receipt clock exists. Epoch 0 is not a
+  // real client wall clock and must not mark 202x timestamps as future-skewed.
+  const assessed = updatedAtMs > 0 && nowMs !== 0
+    ? assessFreshnessTimestampMs(nowMs, updatedAtMs)
+    : null;
+  const serverAgeMs =
+    typeof input.meta?.ageSeconds === "number"
+    && Number.isFinite(input.meta.ageSeconds)
+    && input.meta.ageSeconds >= 0
+      ? input.meta.ageSeconds * 1000
+      : null;
+  const ageMs = assessed
+    ? assessed.ageMs
+    : updatedAtMs > 0
+      ? input.meta?.ageSeconds === null
+        ? null
+        : (serverAgeMs ?? 0)
+      : null;
+  const clockRejected = assessed !== null && assessed.ageMs === null;
+  const clockUnavailable = authorityUnavailable || clockRejected;
   const classifiedState = authorityUnavailable
     ? input.meta?.status === "stale" ? "stale" : "unavailable"
     : pickBaseState(ageMs, input.staleTime, input.meta);
@@ -209,7 +230,7 @@ export function deriveDataHealth(input: QueryHealthInput, nowMs = Date.now()): D
     : input.meta?.status === "degraded" || hasServerDegradation(input.meta)
       ? "degraded"
       : null;
-  const baseState = authorityUnavailable || serverFloor === null
+  const baseState = clockUnavailable || serverFloor === null
     ? classifiedState
     : classifiedState === "unavailable" || STATE_PRIORITY[classifiedState] < STATE_PRIORITY[serverFloor]
       ? serverFloor
@@ -263,7 +284,7 @@ export function deriveDataHealth(input: QueryHealthInput, nowMs = Date.now()): D
     label: input.label,
     state,
     message,
-    dataUpdatedAt: updatedAtMs,
+    dataUpdatedAt: clockRejected ? 0 : updatedAtMs,
     ageMs,
     staleTime: input.staleTime,
     meta: input.meta ?? null,

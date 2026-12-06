@@ -457,8 +457,8 @@ export async function buildDailyDigestInput(db: D1Database): Promise<DailyDigest
     dataQuality: {
       generatedAt: nowSec,
       stablecoinsCacheUpdatedAt: stablecoinsCacheResult.updatedAt,
-      stablecoinsCacheAgeSec: stablecoinsCacheResult.updatedAt
-        ? Math.max(0, nowSec - stablecoinsCacheResult.updatedAt)
+      stablecoinsCacheAgeSec: stablecoinsCacheResult.updatedAt > 0
+        ? assessFreshnessTimestamp(nowSec, stablecoinsCacheResult.updatedAt).ageSeconds
         : null,
       // Intentional dual-write of the missing/degraded sources (mirrored at top
       // level below): this nested copy feeds the LLM prompt data-quality block

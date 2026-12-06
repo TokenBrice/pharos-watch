@@ -8,6 +8,7 @@ import { CRON_RUNS_RETENTION_SEC } from "@shared/lib/retention-policy";
 import { WORKER_ACTIVE_IDS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { TELEGRAM_MESSAGE_CHUNK_LIMIT } from "@shared/lib/telegram-delivery-policy";
 import type { CacheStatus } from "@shared/types/status";
+import { assessFreshnessTimestamp } from "../lib/api-freshness-age";
 import { runWithOverloadRetry } from "../lib/d1-overload-retry";
 import { DETAIL_WRITE_FAILURE_KEY_PREFIX } from "../lib/detail-cache-generation";
 import type { CronResult } from "../lib/cron-logger";
@@ -121,7 +122,7 @@ export interface DetailWriteFailureObservation {
   stablecoinId: string;
   reason: string;
   bytes: number | null;
-  ageSeconds: number;
+  ageSeconds: number | null;
 }
 
 export async function loadDetailWriteFailures(
@@ -240,7 +241,7 @@ export async function loadDetailWriteFailures(
       stablecoinId: row.key.slice(DETAIL_WRITE_FAILURE_KEY_PREFIX.length),
       reason,
       bytes,
-      ageSeconds: Math.max(0, nowSec - row.updated_at),
+      ageSeconds: assessFreshnessTimestamp(nowSec, row.updated_at).ageSeconds,
     };
   });
 }

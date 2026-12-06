@@ -33,6 +33,7 @@ export function addFreshnessHeaders(
   };
   if (Number.isFinite(updatedAt) && updatedAt >= 0) result["X-Data-Updated-At"] = String(updatedAt);
   if (futureSkewSeconds > API_FRESHNESS_ALLOWED_FUTURE_SKEW_SEC) {
+    result["X-Data-Age"] = "unavailable";
     result.Warning = `199 - "Response timestamp is ${futureSkewSeconds}s in the future"`;
     result["Cache-Control"] = "no-store";
     result["X-Data-Freshness"] = "degraded";

@@ -606,6 +606,24 @@ describe("fx-rate-state shared per-peg admission", () => {
       },
     });
   });
+
+  it("applies the shared 60s skew boundary to per-peg source clocks independently of publication time", () => {
+    const admissible = stateWith({
+      sourceUpdatedAtByPeg: { peggedEUR: NOW_SEC + 60 },
+      sourceModeByPeg: { peggedEUR: "live" },
+      sourceCadenceByPeg: { peggedEUR: "intraday" },
+    }, { peggedEUR: 1.08 });
+    expect(buildFxCacheStatus(admissible, 1800, NOW_SEC).cacheStatus)
+      .toMatchObject({ sourceStatus: "fresh", sourceAgeSeconds: 0 });
+
+    const skewed = stateWith({
+      sourceUpdatedAtByPeg: { peggedEUR: NOW_SEC + 61 },
+      sourceModeByPeg: { peggedEUR: "live" },
+      sourceCadenceByPeg: { peggedEUR: "intraday" },
+    }, { peggedEUR: 1.08 });
+    expect(buildFxCacheStatus(skewed, 1800, NOW_SEC).cacheStatus)
+      .toMatchObject({ sourceStatus: "degraded", sourceAgeSeconds: null, degradedReason: "fx-source-provenance-unknown:peggedEUR=source-time-future" });
+  });
 });
 
 describe("fx-rate-state pair publication on real SQLite", () => {

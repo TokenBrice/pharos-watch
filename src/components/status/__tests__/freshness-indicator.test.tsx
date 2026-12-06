@@ -84,6 +84,13 @@ describe("FreshnessIndicator", () => {
     expect(screen.getByRole("time").querySelector(".sr-only")?.textContent).toBe("Dashboard fetch has not loaded");
   });
 
+  it("future clock is skewed and stale", () => {
+    vi.setSystemTime(1e12);
+    render(<FreshnessIndicator updatedAtMs={1e12 + 120_000} staleAfterMs={600_000} />);
+    expect(screen.getByText("clock skewed")).toBeTruthy();
+    expect(screen.getByRole("time").dataset.stale).toBe("true");
+  });
+
   it("gives compact chips the public stale band and noncompact chips the exact budget", () => {
     vi.setSystemTime(new Date(1_700_000_000_000));
     const updatedAtMs = 1_700_000_000_000 - 90_000;
@@ -220,5 +227,20 @@ describe("FreshnessIndicator", () => {
       vi.advanceTimersByTime(60_000);
     });
     expect(screen.getByText("14m ago")).toBeTruthy();
+  });
+
+  it("exposes accessible skew copy and recovers automatically once real time enters the skew window", () => {
+    const baseMs = 1_700_000_000_000;
+    vi.setSystemTime(new Date(baseMs));
+    render(<FreshnessIndicator updatedAtMs={baseMs + 65_000} staleAfterMs={120_000} labelPrefix="Updated" />);
+    expect(screen.getByText("Updated: clock skewed")).toBeTruthy();
+    expect(screen.getByRole("time").getAttribute("data-stale")).toBe("true");
+    expect(screen.getByRole("time").textContent).toContain("ahead of the browser clock");
+
+    act(() => {
+      vi.advanceTimersByTime(6_000);
+    });
+    expect(screen.getByText("Updated: just now")).toBeTruthy();
+    expect(screen.getByRole("time").getAttribute("data-stale")).toBe("false");
   });
 });

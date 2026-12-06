@@ -363,6 +363,11 @@ describe("handleYieldRankings", () => {
     expect((await getJson(db)).rankings[0]).toMatchObject({ sourceRisk: { sourceAgeSeconds: 6 * 3600 + 1 }, pysNullReason: "source-stale" });
   });
 
+  it("a future source clock ages as unknown, not 0", async () => {
+    const at = nowS() - 30, row = await rowOf([ratedRow({ provenance: mkProv({ sourceObservedAt: at + 150 }) })], {}, at);
+    expect(row.provenance).toMatchObject({ sourceAgeSeconds: null, sourceFreshness: "unknown" });
+  });
+
   it.each(["live", "publish-time"] as const)("keeps rate product evidence independent of healthy EFFR with %s safety", async (br) => {
     const at = nowS(); if (br === "publish-time") failIdx();
     for (const st of ["healthy", "retained", "stale", "hardcoded"] as const) {
@@ -490,6 +495,25 @@ describe("handleYieldRankings", () => {
     const rm = await run(reb);
     expect(rm?.rankChangeAttribution?.pysDelta).not.toBeNull();
     expect(rm?.rankChangeAttribution).toMatchObject({ primaryDriver: "benchmark", driverContributions: { benchmark: rm?.rankChangeAttribution?.rankDelta, apy: null } });
+  });
+
+  it("grades a future-skewed comparison anchor unknown and preserves future-timestamp headers on skewed publications", async () => {
+    const now = nowS();
+    const at = now - 30;
+    const row = mkRank({
+      id: "skew-anchor", symbol: "SKW", name: "Skew Anchor",
+      provenance: mkProv({ sourceKey: "pool-skew", sourceObservedAt: at, sourceAgeSeconds: 30, comparisonAnchorObservedAt: now + 61, comparisonAnchorAgeSeconds: null }),
+    });
+    mIdx.mockImplementation(async () => idxSrc([["skew-anchor", 80, "A"]], curId, at));
+    const anchorBody = await getJson(dbWith([row], {}, at));
+    expect(anchorBody.rankings[0]?.provenance?.sourceFreshness).toBe("unknown");
+
+    const pubRes = await handle(dbWith([row], {}, now + 61));
+    expect(pubRes.headers.get("X-Data-Age")).toBe("unavailable");
+    expect(pubRes.headers.get("X-Data-Freshness-Reason")).toBe("future-timestamp");
+    expect(pubRes.headers.get("Warning")).toContain('199 - "Response timestamp is ');
+    const pubBody = (await pubRes.json()) as { _meta: { ageSeconds: number | null; reason: string | null } };
+    expect(pubBody._meta).toMatchObject({ ageSeconds: null, reason: "future-timestamp" });
   });
 });
 

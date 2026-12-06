@@ -33,7 +33,7 @@ export type ApiDependencyMeta = z.output<typeof ApiDependencyMetaSchema>;
 // assessment; readers preserve that absence rather than inventing policy.
 export const ApiMetaSchema = FreshnessAssessmentSchema.partial().extend({
   updatedAt: z.number(),
-  ageSeconds: z.number(),
+  ageSeconds: z.number().nullable(),
   status: FreshnessStatusSchema,
   warning: z.string().nullish(),
   dependencies: z.record(z.string(), ApiDependencyMetaSchema).nullish(),

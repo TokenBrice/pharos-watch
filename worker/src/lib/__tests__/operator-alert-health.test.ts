@@ -53,6 +53,8 @@ describe("operator alert delivery receipt", () => {
       }],
       [null, { status: "unavailable", unavailableReason: `operator-alert-receipt-missing:${producer}` }],
       ["{not-json", { status: "unavailable", unavailableReason: `operator-alert-receipt-invalid:${producer}` }],
+      [receipt(producer, { updatedAt: NOW + 61 }), { status: "unavailable", unavailableReason: `operator-alert-receipt-future-timestamp:${producer}` }],
+      [receipt(producer, { pendingSince: NOW + 61 }), { status: "unavailable", unavailableReason: `operator-alert-pending-future-timestamp:${producer}` }],
     ] as const) {
       await expect(loadOperatorAlertHealth(dbWith({ [producer]: value }), NOW)).resolves.toMatchObject(expected);
     }

@@ -505,6 +505,9 @@ describe("DEWS hydration timestamp admission", () => {
     });
     expect([...hydrated.dexLiqMap.keys()]).toEqual(["overlap", "allowed"]);
     expect([...hydrated.dexLiqStaleIds]).toEqual(["future"]);
+    // A future-dated clock has no admissible age (never a clamped 0).
+    expect(hydrated.freshnessAgeSec).toBeNull();
+    expect(hydrated.dexLiqAgeSecById.has("future")).toBe(false);
   });
 
   it.each([

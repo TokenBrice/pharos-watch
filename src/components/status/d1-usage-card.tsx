@@ -1,3 +1,4 @@
+import { assessFreshnessTimestamp } from "@shared/lib/api-freshness-age";
 import { formatElapsedSeconds } from "@shared/lib/format";
 import type { D1UsageSummary } from "@shared/types/status/operational";
 import type { StatusSectionError } from "@shared/types/status/response";
@@ -74,6 +75,9 @@ export function D1UsageCard({
 
   const checkedAgeSeconds = Math.max(0, nowSeconds - summary.checkedAt);
   const capacityForecast = summary.capacity ? formatCapacityForecast(summary.capacity) : null;
+  const capacityObservedAgeSeconds = summary.capacity
+    ? assessFreshnessTimestamp(nowSeconds, summary.capacity.observedAt).ageSeconds
+    : null;
   const growthWindows = summary.capacity?.growthWindows ?? [];
 
   return (
@@ -135,7 +139,10 @@ export function D1UsageCard({
           </div>
           {summary.capacity && summary.numTables != null ? (
             <div>
-              Tables: {formatCount(summary.numTables)} · capacity observed {formatElapsedSeconds(Math.max(0, nowSeconds - summary.capacity.observedAt))} ago
+              Tables: {formatCount(summary.numTables)} · capacity observed{" "}
+              {capacityObservedAgeSeconds == null
+                ? "clock skewed"
+                : `${formatElapsedSeconds(capacityObservedAgeSeconds)} ago`}
             </div>
           ) : null}
           <div>

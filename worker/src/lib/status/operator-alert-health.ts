@@ -1,6 +1,7 @@
 import { STATUS_OPERATOR_ALERT_PENDING_MAX_SEC } from "@shared/lib/status-thresholds";
 import type { OperatorAlertHealth } from "@shared/types/status/public-health";
 import { getCache, getCaches, setCache } from "../db-cache";
+import { assessFreshnessTimestamp } from "../api-freshness-age";
 
 /**
  * Receipts prove the operator-alert channel itself still evaluates and
@@ -119,18 +120,36 @@ export async function loadOperatorAlertHealth(
     if (invalid.length > 0) return unavailableHealth(`operator-alert-receipt-invalid:${invalid.join(",")}`);
     if (missing.length > 0) return unavailableHealth(`operator-alert-receipt-missing:${missing.join(",")}`);
 
+    const skewedReceipts: string[] = [];
+    const skewedPending: string[] = [];
+    const stoppedProducers: string[] = [];
+    for (const receipt of receipts) {
+      const updatedAssessment = assessFreshnessTimestamp(now, receipt.updatedAt);
+      if (updatedAssessment.reason != null) {
+        skewedReceipts.push(receipt.producer);
+      } else if (updatedAssessment.ageSeconds > STATUS_OPERATOR_ALERT_PENDING_MAX_SEC) {
+        stoppedProducers.push(receipt.producer);
+      }
+      if (receipt.pendingSince != null && assessFreshnessTimestamp(now, receipt.pendingSince).reason != null) {
+        skewedPending.push(receipt.producer);
+      }
+    }
+    if (skewedReceipts.length > 0) {
+      return unavailableHealth(`operator-alert-receipt-future-timestamp:${skewedReceipts.sort().join(",")}`);
+    }
+    if (skewedPending.length > 0) {
+      return unavailableHealth(`operator-alert-pending-future-timestamp:${skewedPending.sort().join(",")}`);
+    }
+
     const pending = receipts.filter((receipt) => receipt.pendingSince != null);
     const pendingSince = pending.length > 0
       ? Math.min(...pending.map((receipt) => receipt.pendingSince as number))
       : null;
     const delivered = receipts.flatMap((receipt) => receipt.lastDeliveredAt == null ? [] : [receipt.lastDeliveredAt]);
     const lastDeliveredAt = delivered.length > 0 ? Math.max(...delivered) : null;
-    const pendingAgeSec = pendingSince == null ? null : Math.max(0, now - pendingSince);
+    const pendingAgeSec = assessFreshnessTimestamp(now, pendingSince).ageSeconds;
     const operatorConfigured = receipts.every((receipt) => receipt.operatorConfigured);
-    const stoppedProducers = receipts
-      .filter((receipt) => now - receipt.updatedAt > STATUS_OPERATOR_ALERT_PENDING_MAX_SEC)
-      .map((receipt) => receipt.producer)
-      .sort();
+    stoppedProducers.sort();
     const reason = !operatorConfigured
       ? "operator-alert-credentials-missing"
       : pendingAgeSec != null && pendingAgeSec > STATUS_OPERATOR_ALERT_PENDING_MAX_SEC

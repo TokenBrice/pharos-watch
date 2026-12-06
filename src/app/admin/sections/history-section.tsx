@@ -1,3 +1,4 @@
+import { assessFreshnessTimestamp } from "@shared/lib/api-freshness-age";
 import { formatElapsedSeconds } from "@shared/lib/format";
 import type { StatusResponse } from "@shared/types/status/response";
 import { OperationalActivity, type OperationalActivityProps } from "@/components/status/operational-activity";
@@ -54,6 +55,7 @@ function PagesReleaseCorrelation({
 }) {
   const release = releaseMetadataState.metadata;
   const firstDegrade = findFirstDegradationAfter(transitions, release?.createdAtSec ?? null);
+  const releaseAgeSeconds = assessFreshnessTimestamp(nowSeconds, release?.createdAtSec).ageSeconds;
 
   return (
     <section aria-labelledby="pages-deployment-title" className="min-w-0 space-y-3">
@@ -86,7 +88,9 @@ function PagesReleaseCorrelation({
               <dd className="break-words text-foreground">
                 {release.createdAtSec == null
                   ? "Unknown"
-                  : `${formatElapsedSeconds(Math.max(0, nowSeconds - release.createdAtSec))} ago`}
+                  : releaseAgeSeconds == null
+                    ? "clock skewed"
+                    : `${formatElapsedSeconds(releaseAgeSeconds)} ago`}
               </dd>
             </div>
           </dl>

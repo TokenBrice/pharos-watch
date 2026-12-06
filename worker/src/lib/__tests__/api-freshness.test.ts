@@ -59,8 +59,8 @@ describe("public freshness clock skew", () => {
     const updatedAt = N + SKEW + 1;
     withNow(N, () => {
       expect(measureAge(N, updatedAt, SKEW)).toEqual({ ageSeconds: 0, futureSkewSeconds: SKEW + 1 });
-      expect(buildMeta(updatedAt, 60, "test-generic")).toMatchObject({ updatedAt, ageSeconds: 0, status: "degraded" });
-      expect(addHeaders({ "Cache-Control": "public, max-age=60" }, updatedAt, 60)).toEqual({ "Cache-Control": "no-store", "X-Data-Age": "0", "X-Data-Freshness-Budget": "480", "X-Data-Updated-At": String(updatedAt), "X-Data-Freshness": "degraded", "X-Data-Freshness-Reason": "future-timestamp", Warning: `199 - "Response timestamp is ${SKEW + 1}s in the future"` });
+      expect(buildMeta(updatedAt, 60, "test-generic")).toMatchObject({ updatedAt, ageSeconds: null, status: "degraded" });
+      expect(addHeaders({ "Cache-Control": "public, max-age=60" }, updatedAt, 60)).toEqual({ "Cache-Control": "no-store", "X-Data-Age": "unavailable", "X-Data-Freshness-Budget": "480", "X-Data-Updated-At": String(updatedAt), "X-Data-Freshness": "degraded", "X-Data-Freshness-Reason": "future-timestamp", Warning: `199 - "Response timestamp is ${SKEW + 1}s in the future"` });
     });
   });
 
@@ -87,8 +87,8 @@ describe("public freshness clock skew", () => {
 describe("self-describing freshness bands", () => {
   it.each([[480, "fresh"], [481, "degraded"], [720, "degraded"], [721, "stale"]] as const)("reconstructs the generic verdict at age %s", (age, exp) => {
     const m = buildMeta(N - age, 60, "test-generic", { assessedAt: N });
-    expect(m.assessedAt - m.updatedAt).toBe(m.ageSeconds); expect(m.freshBudgetSec).toBe(480); expect(m.degradedBudgetSec).toBe(720);
-    expect(m.status).toBe(exp); expect(m.status).toBe(m.ageSeconds <= m.freshBudgetSec ? "fresh" : m.ageSeconds <= m.degradedBudgetSec ? "degraded" : "stale");
+    expect(m.ageSeconds).toBe(age); expect(m.assessedAt - m.updatedAt).toBe(m.ageSeconds); expect(m.freshBudgetSec).toBe(480); expect(m.degradedBudgetSec).toBe(720);
+    expect(m.status).toBe(exp); expect(m.status).toBe(m.ageSeconds! <= m.freshBudgetSec ? "fresh" : m.ageSeconds! <= m.degradedBudgetSec ? "degraded" : "stale");
   });
 
   it.each([[1800, "fresh"], [1801, "degraded"], [3600, "degraded"], [3601, "stale"]] as const)("preserves explicit route bands at age %s", (age, exp) => {
@@ -160,6 +160,11 @@ describe("buildCacheStatuses sentinel validation", () => {
     const { caches } = await buildStatuses(db, N);
     expect(caches.dews).toMatchObject(off === 0 ? { freshnessSource: "freshness-sentinel", degraded: false, ageSeconds: 0 } : { degraded: true, degradedReason: "freshness-sentinel-invalid:future-updated-at" });
     expect(db.getHistory().some((e) => e.sql.includes("unixepoch() AS observed_at"))).toBe(true);
+  });
+
+  it("rejects a sentinel clock 120s ahead", async () => {
+    const at = N + 120, db = freshnessDb({ cacheRows: [{ ...sentinelRow("dews", at), observed_at: at }] });
+    expect((await buildStatuses(db, N)).caches.dews).toMatchObject({ ageSeconds: null, timestampReason: "future-timestamp" });
   });
 
   it("ignores newer non-best yield sources when measuring fallback freshness", async () => withSql(async ({ db, sqlite }) => {

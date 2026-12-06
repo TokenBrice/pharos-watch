@@ -34,6 +34,7 @@ import type { FxReferenceEvidenceMap } from "@shared/types/fx-reference";
 import { type FxRateState, loadFxRateState, getFxReferenceTypeFromState } from "../../lib/fx-rate-state";
 import { validateCompositePricingSourceFreshness, validatePricingSourceFreshness, type ValidatePricingSourceFreshnessInput } from "../../lib/pricing-source-freshness";
 import { chainlinkNavMaxOracleAgeSec } from "../../lib/chainlink-nav-freshness";
+import { assessFreshnessTimestamp } from "../../lib/api-freshness-age";
 
 const INVALID_STABLECOINS_CACHE_KEY = "stablecoins:invalid-last";
 const VALIDATION_ISSUES_MAX_CHARS = 400;
@@ -331,7 +332,8 @@ export function buildSyncMetadata(
 export async function getStablecoinsCacheAgeSec(db: D1Database): Promise<number | null> {
   const stablecoinsCache = await getCache(db, "stablecoins");
   if (!stablecoinsCache) return null;
-  return Math.max(0, Math.floor(Date.now() / 1000) - stablecoinsCache.updatedAt);
+  // Null (not 0) on a future-dated clock: skew must not read as "fresh".
+  return assessFreshnessTimestamp(Math.floor(Date.now() / 1000), stablecoinsCache.updatedAt).ageSeconds;
 }
 
 export async function writeInvalidStablecoinsDiagnostic(

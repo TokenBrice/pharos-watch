@@ -1,6 +1,7 @@
 import { logWorkerEventArgs } from "./structured-log";
 import { BLACKLIST_PROOF_CATCHUP_WINDOW_SEC, BLACKLIST_RECENT_WINDOW_SEC } from "@shared/lib/status-thresholds";
 import { API_FRESHNESS_MAX_AGE_SEC } from "@shared/lib/api-freshness";
+import { assessFreshnessTimestamp } from "./api-freshness-age";
 import { isBlacklistAmountGapStatus } from "@shared/lib/blacklist";
 import { BLACKLIST_AMOUNT_STATUS_VALUES } from "@shared/types/blacklist";
 import { BLACKLIST_PUBLIC_EVENT_SQL } from "./blacklist/shared";
@@ -114,11 +115,15 @@ function parseCachedMetrics(
   }
 }
 
-function ageCachedMetrics(metrics: BlacklistGapMetrics, cachedAt: number, now: number): BlacklistGapMetrics {
+function ageCachedMetrics(metrics: BlacklistGapMetrics, cachedAt: number, now: number): BlacklistGapMetrics | null {
+  // A future-dated cache clock cannot age the cached metrics: reject the entry
+  // so the caller recomputes live instead of publishing a clamped age.
+  const cachedAgeSec = assessFreshnessTimestamp(now, cachedAt).ageSeconds;
+  if (cachedAgeSec == null) return null;
   if (metrics.oldestRecoverableAgeSec == null) return metrics;
   return {
     ...metrics,
-    oldestRecoverableAgeSec: metrics.oldestRecoverableAgeSec + Math.max(0, now - cachedAt),
+    oldestRecoverableAgeSec: metrics.oldestRecoverableAgeSec + cachedAgeSec,
   };
 }
 

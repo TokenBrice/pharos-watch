@@ -1,5 +1,6 @@
 import { resolveOrReject, parseQueryParams } from "../lib/api-params";
 import { addFreshnessHeaders } from "../lib/api-freshness";
+import { assessFreshnessTimestamp } from "../lib/api-freshness-age";
 import { errorResponse, jsonResponse } from "../lib/api-response";
 import { safeJsonParse } from "../lib/api-cache-read";
 import { buildMethodologyEnvelope } from "../lib/api-methodology";
@@ -52,7 +53,8 @@ function classifyStressSignalAge(
     return "retainedLastValid";
   }
 
-  const ageSec = Math.max(0, nowSec - computedAt);
+  const ageSec = assessFreshnessTimestamp(nowSec, computedAt).ageSeconds;
+  if (ageSec == null) return "stale";
   if (ageSec <= STRESS_SIGNALS_MAX_AGE_SEC) return "fresh";
   if (ageSec <= STRESS_SIGNALS_DEGRADED_MAX_AGE_SEC) return "lagging";
   return "stale";

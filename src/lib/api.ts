@@ -1,6 +1,7 @@
 import { API_PATHS } from "@shared/lib/api-endpoints/paths";
 import { withPublicApiAcceptMarker } from "@/lib/api-request-policy";
 import { isRecord } from "@shared/lib/type-guards";
+import { assessFreshnessTimestamp } from "@shared/lib/api-freshness-age";
 import {
   ApiDependencyMetaSchema,
   ApiMetaEnvelopeSchema,
@@ -422,11 +423,11 @@ export async function apiFetchWithMeta<T>(
     && freshnessReason === SAFETY_SCORE_PUBLICATION_AGE_REASON
     ? "degraded"
     : freshnessHeader === "stale" || freshnessHeader === "degraded" ? freshnessHeader : "fresh";
-  const unknownClockMeta = (): ApiMeta => ({
+  const unknownClockMeta = (fallbackReason?: string): ApiMeta => ({
     updatedAt: null,
     ageSeconds: null,
     status: freshnessHeader === "stale" ? "stale" : "unknown",
-    reason: freshnessReason ?? "producer-timestamp-unavailable",
+    reason: freshnessReason ?? fallbackReason ?? "producer-timestamp-unavailable",
   });
 
   // Header-only responses name their absolute producer clock. A present but
@@ -436,14 +437,13 @@ export async function apiFetchWithMeta<T>(
       meta = unknownClockMeta();
     } else if (updatedAtHeader !== null) {
       const updatedAt = Number(updatedAtHeader);
-      meta = updatedAtHeader.trim() !== "" && Number.isFinite(updatedAt) && updatedAt > 0
-        ? {
-            ...meta,
-            updatedAt,
-            ageSeconds: Math.max(0, Math.floor(Date.now() / 1000) - updatedAt),
-            status: meta?.status ?? headerStatus,
-          }
-        : unknownClockMeta();
+      // A future-skewed producer clock (> allowed skew) is rejected, never clamped to a fresh age.
+      const clock = updatedAtHeader.trim() !== "" && Number.isFinite(updatedAt) && updatedAt > 0
+        ? assessFreshnessTimestamp(Math.floor(Date.now() / 1000), updatedAt)
+        : null;
+      meta = clock?.reason === null
+        ? { ...meta, updatedAt, ageSeconds: clock.ageSeconds, status: meta?.status ?? headerStatus }
+        : unknownClockMeta(clock?.reason === "future-timestamp" ? "producer-timestamp-future" : undefined);
     } else if (ageHeader !== null) {
       const age = Number(ageHeader);
       meta = ageHeader.trim() !== "" && Number.isFinite(age) && age >= 0

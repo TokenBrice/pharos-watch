@@ -461,6 +461,30 @@ describe("handleChains", () => {
     }
   });
 
+  it("emits 199 future-timestamp warning without nulls-old interpolation when stablecoins cache is skewed ahead", async () => {
+    const clock = vi.spyOn(Date, "now").mockReturnValue(1_800_000_000_000);
+    try {
+      vi.spyOn(activeSafetyScoreSource, "loadActiveSafetyScoreIndex").mockResolvedValue(activeV9({ held: true }));
+      const response = await handleChains(mockD1([
+        stablecoinsCache([asset("usdc-circle", { Ethereum: { current: 100 } })], -120),
+      ]));
+      const body = await response.json() as { _meta: { status: string; ageSeconds: number | null; warning?: string } };
+      expect(body._meta.status).toBe("degraded");
+      expect(body._meta.ageSeconds).toBeNull();
+      expect(body._meta.warning).toContain('199 - "Response timestamp is 120s in the future"');
+      expect(body._meta.warning).toContain("safety-score dependency publication held");
+      expect(body._meta.warning).not.toContain("null");
+      expect(body._meta.warning).not.toContain("110 -");
+      expect(response.headers.get("Warning")).toBe('199 - "Response timestamp is 120s in the future"');
+      expect(response.headers.get("X-Data-Age")).toBe("unavailable");
+      expect(response.headers.get("X-Data-Freshness")).toBe("degraded");
+      expect(response.headers.get("X-Data-Freshness-Reason")).toBe("future-timestamp");
+      expect(response.headers.get("Cache-Control")).toBe("no-store");
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
   it("publishes null totals for an admitted payload with no observed supply, never $0 (K-029)", async () => {
     mockActiveV9();
     const cache = stablecoinsCache([asset("usdc-circle", {}, { circulating: {} })]);
