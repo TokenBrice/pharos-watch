@@ -1,4 +1,8 @@
+import { z } from "zod";
+import { parseJsonObjectWithSchema } from "./json-parse";
 import type { CronResult } from "./cron-logger";
+
+const ProducerMetadataSchema = z.record(z.string(), z.unknown());
 
 /**
  * Normalizes a job's metadata and merges the bounded scheduler/lease identity
@@ -11,11 +15,9 @@ export function normalizeCronMetadataWithLease(
 ): string {
   const parsed: Record<string, unknown> = {};
   if (result?.metadata) {
-    try {
-      Object.assign(parsed, JSON.parse(result.metadata) as Record<string, unknown>);
-    } catch {
-      parsed.rawMetadata = result.metadata;
-    }
+    const metadata = parseJsonObjectWithSchema(result.metadata, ProducerMetadataSchema);
+    if (metadata) Object.assign(parsed, metadata);
+    else parsed.rawMetadata = result.metadata;
   }
 
   // Only producers can report measurements; itemCount is not a write count.

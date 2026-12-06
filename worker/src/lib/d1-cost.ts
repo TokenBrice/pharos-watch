@@ -1,3 +1,7 @@
+import { z } from "zod";
+
+const CronMetadataRecordSchema = z.record(z.string(), z.unknown());
+
 export interface D1Cost {
   queries: number;
   rowsRead: number;
@@ -19,7 +23,7 @@ export interface D1Cost {
 }
 
 export function withD1CostMetadata<T extends { metadata?: string | null }>(result: T, tracker: D1CostTracker): T {
-  const metadata = JSON.parse(result.metadata ?? "{}") as Record<string, unknown>;
+  const metadata = CronMetadataRecordSchema.parse(JSON.parse(result.metadata ?? "{}") as unknown);
   metadata.d1Cost = tracker.snapshot();
   return { ...result, metadata: JSON.stringify(metadata) };
 }

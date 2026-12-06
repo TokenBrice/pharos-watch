@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { canonicalExitRouteScopedKey, normalizeExitRouteCorrelationKey } from "@shared/types/exit-route-identity";
 import type { ExitRouteObservation } from "@shared/types/exit-route";
 import type { DexLiquidityCronMetadata } from "../../lib/schemas";
@@ -20,6 +21,7 @@ export interface DexRouteRemovalEvidence {
 }
 
 const telemetryEncoder = new TextEncoder();
+const CronMetadataRecordSchema = z.record(z.string(), z.unknown());
 
 /** A bounded prefix with explicit omissions; no capped count is published as a population total. */
 export function boundTelemetryEntries<T>(entries: readonly T[], maxEntries: number, maxBytes: number): T[] {
@@ -131,7 +133,7 @@ export function addDexRouteTurnover(summary: ExitRouteSelection, coin: ExitRoute
 
 /** Forward the recovered producer's diagnostic result, not its bulky persistence payload. */
 export function projectDexRecoveryStageResult(result: CronResult): DexRecoveryStageResult {
-  const raw = JSON.parse(result.metadata ?? "{}") as Record<string, unknown>;
+  const raw = CronMetadataRecordSchema.parse(JSON.parse(result.metadata ?? "{}") as unknown);
   const metadata: Record<string, unknown> = {};
   for (const key of ["generationId", "sourceSlotStartedAt", "syncStartSec", "registryEvaluation", "failedSources", "degradedSources", "uniV3CandidateCarryForward", "uniswapV4CandidateCarryForward", "subgraphFailures", "fallbackSignals", "targetEnrichment", "targetEnrichmentGroupsOmitted", "graphApiKeyConfigured", "d1Cost"]) {
     if (raw[key] !== undefined) metadata[key] = raw[key];

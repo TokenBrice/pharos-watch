@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { attachFluidSwapStatuses } from "./fluid-swap-status";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { logWorkerEventArgs } from "../../lib/structured-log";
@@ -114,6 +115,7 @@ import type { DexLiquidityStageRecoveryOutcome } from "./lifecycle/recovery";
 import { dexLiquidityStageReadyDeadlineMs } from "./lifecycle/source-slot";
 
 const DEX_LIQUIDITY_PERSISTENCE_BLOCKING_FAILURES = new Set(["defillama-yields", "defillama-protocols"]);
+const CronMetadataRecordSchema = z.record(z.string(), z.unknown());
 
 export function filterPrimaryPoolsPreferDirectApi(
   pools: LlamaPool[],
@@ -455,13 +457,13 @@ async function consumeLoadedDexLiquidityScoringStage(
       }));
     }
   }
-  const publicationMetadata = JSON.parse(result.metadata ?? "{}") as Record<string, unknown>;
+  const publicationMetadata = CronMetadataRecordSchema.parse(JSON.parse(result.metadata ?? "{}") as unknown);
   publicationMetadata.sourceSlotStartedAt = staged.sourceSlotStartedAt;
   publicationMetadata.sourceState = acceptedGeneration == null ? "ready" : "consumed";
   publicationMetadata.acceptedGeneration = acceptedGeneration;
   result.metadata = JSON.stringify(publicationMetadata);
   if (recovery != null) {
-    const metadata = JSON.parse(result.metadata ?? "{}") as Record<string, unknown>;
+    const metadata = CronMetadataRecordSchema.parse(JSON.parse(result.metadata ?? "{}") as unknown);
     metadata.stageRecovery = recovery;
     result.metadata = JSON.stringify(metadata);
   }
