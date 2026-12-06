@@ -9,6 +9,7 @@ import { getReferenceMarket, getReferenceSessionState } from "@shared/lib/refere
 import { isPairedDepegPeak, isNativeOriginPending, NATIVE_ORIGIN_PENDING_REASON_FLAG, type PendingDepegReason } from "./depeg-helpers";
 import { getDepegThresholdBps } from "./depeg-threshold-policy";
 import { isFreshDexPoolObservation } from "./depeg-trust-policy";
+import { parseJsonObject } from "./json-parse";
 
 export interface PendingDepegRow {
   id: number;
@@ -427,11 +428,7 @@ export function pendingClosureRevision(row: PendingDepegRow, heldAt = row.refere
 
 function storedPendingClosureRevision(row: PendingDepegRow): unknown {
   if (!row.peer_basis_json) return null;
-  try {
-    return (JSON.parse(row.peer_basis_json) as { closureRevision?: unknown } | null)?.closureRevision;
-  } catch {
-    return null;
-  }
+  return parseJsonObject<{ closureRevision?: unknown }>(row.peer_basis_json)?.closureRevision;
 }
 
 export function hasCurrentPendingClosureVerdict(row: PendingDepegRow): boolean {

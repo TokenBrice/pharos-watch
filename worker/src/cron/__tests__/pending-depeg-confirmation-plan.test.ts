@@ -561,6 +561,19 @@ describe("buildConfirmationPlan", () => {
     expect(readRow().reference_market_held_at).toBeNull();
   });
 
+  it("treats unreadable stored closure evidence as no current verdict", () => {
+    const { sqlite, db } = fixture();
+    const input = makeInput(db, PLAN_CASES.find((spec) => spec.row?.id === 15)!);
+    seed(sqlite, input.row);
+    const readRow = () => sqlite.prepare("SELECT * FROM depeg_pending WHERE id = ?").get(input.row.id) as unknown as PendingDepegRow;
+    sqlite.prepare("UPDATE depeg_pending SET reference_market_held_at = ? WHERE id = ?").run(input.now, input.row.id);
+    for (const unreadable of ["not-json", "null", "[]", '"text"']) {
+      sqlite.prepare("UPDATE depeg_pending SET peer_basis_json = ? WHERE id = ?").run(unreadable, input.row.id);
+      expect(hasCurrentPendingClosureVerdict(readRow())).toBe(false);
+      expect(buildPendingClosureHoldStatements(db, readRow(), input.now)).toHaveLength(1);
+    }
+  });
+
   it.each(PLAN_CASES)("$label", async (spec) => {
     const { sqlite, db } = fixture();
     const input = makeInput(db, spec);

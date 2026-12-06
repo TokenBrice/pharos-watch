@@ -2,6 +2,7 @@ import { logWorkerEventArgs } from "./structured-log";
 import { BLACKLIST_PROOF_CATCHUP_WINDOW_SEC, BLACKLIST_RECENT_WINDOW_SEC } from "@shared/lib/status-thresholds";
 import { API_FRESHNESS_MAX_AGE_SEC } from "@shared/lib/api-freshness";
 import { assessFreshnessTimestamp } from "./api-freshness-age";
+import { parseJsonObject } from "./json-parse";
 import { isBlacklistAmountGapStatus } from "@shared/lib/blacklist";
 import { BLACKLIST_AMOUNT_STATUS_VALUES } from "@shared/types/blacklist";
 import { BLACKLIST_PUBLIC_EVENT_SQL } from "./blacklist/shared";
@@ -94,25 +95,22 @@ function parseCachedMetrics(
   value: string,
   options: Required<BlacklistGapMetricsOptions>,
 ): { metrics: BlacklistGapMetrics; materializedAt: number | null } | null {
-  try {
-    const payload = JSON.parse(value) as Partial<CachedBlacklistGapMetricsPayload>;
-    if (
-      payload.version !== BLACKLIST_GAP_METRICS_CACHE_VERSION
-      || payload.includeDistributions !== options.includeDistributions
-      || payload.recentWindowSec !== options.recentWindowSec
-      || !isMetricsPayload(payload.metrics)
-    ) {
-      return null;
-    }
-    return {
-      metrics: payload.metrics,
-      materializedAt: typeof payload.materializedAt === "number" && Number.isFinite(payload.materializedAt)
-        ? payload.materializedAt
-        : null,
-    };
-  } catch {
+  const payload = parseJsonObject<Partial<CachedBlacklistGapMetricsPayload>>(value);
+  if (
+    !payload
+    || payload.version !== BLACKLIST_GAP_METRICS_CACHE_VERSION
+    || payload.includeDistributions !== options.includeDistributions
+    || payload.recentWindowSec !== options.recentWindowSec
+    || !isMetricsPayload(payload.metrics)
+  ) {
     return null;
   }
+  return {
+    metrics: payload.metrics,
+    materializedAt: typeof payload.materializedAt === "number" && Number.isFinite(payload.materializedAt)
+      ? payload.materializedAt
+      : null,
+  };
 }
 
 function ageCachedMetrics(metrics: BlacklistGapMetrics, cachedAt: number, now: number): BlacklistGapMetrics | null {

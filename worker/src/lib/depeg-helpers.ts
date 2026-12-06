@@ -22,6 +22,7 @@ import {
 } from "@shared/lib/depeg-signals";
 import { isMissingTableError } from "./db";
 import { logMalformedJsonPath } from "./json-decode-observability";
+import { parseJsonObject } from "./json-parse";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import {
   assessClockedCurveNavPayload,
@@ -605,13 +606,7 @@ export function readDepegReferenceHold(row: DepegRow): StoredReferenceHold | und
 }
 
 export function readDepegProvenanceJson(encoded: DepegRow["provenance_json"]): DepegEvent["provenance"] {
-  if (!encoded) return null;
-  try {
-    const parsed = JSON.parse(encoded) as DepegEvent["provenance"];
-    return parsed && typeof parsed === "object" ? parsed : null;
-  } catch {
-    return null;
-  }
+  return parseJsonObject<NonNullable<DepegEvent["provenance"]>>(encoded);
 }
 
 /** Convert a snake_case D1 row to a camelCase DepegEvent */

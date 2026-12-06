@@ -1,4 +1,5 @@
 import { getCache, setCache } from "../db-cache";
+import { parseJsonObject } from "../json-parse";
 import { chunkArray, executeAtomicBatch } from "../db";
 import { MINT_BURN_HOURLY_BUCKET_COLUMNS_SQL } from "../mint-burn-hourly-valuation";
 import { executeMintBurnMaintenanceMutations } from "./materialization-debt";
@@ -25,16 +26,12 @@ type PriceHealCursor = Pick<NullPriceEvent, "timestamp" | "id">;
 async function loadScanCursor(db: D1Database, cutoff: number): Promise<PriceHealCursor | null> {
   const cached = await getCache(db, SCAN_CURSOR_KEY);
   if (!cached) return null;
-  try {
-    const cursor: Partial<PriceHealCursor> | null = JSON.parse(cached.value) as Partial<PriceHealCursor> | null;
-    return cursor != null
-      && typeof cursor.timestamp === "number" && Number.isSafeInteger(cursor.timestamp) && cursor.timestamp >= cutoff
-      && typeof cursor.id === "string" && cursor.id.length > 0
-      ? { timestamp: cursor.timestamp, id: cursor.id }
-      : null;
-  } catch {
-    return null;
-  }
+  const cursor = parseJsonObject<Partial<PriceHealCursor>>(cached.value);
+  return cursor != null
+    && typeof cursor.timestamp === "number" && Number.isSafeInteger(cursor.timestamp) && cursor.timestamp >= cutoff
+    && typeof cursor.id === "string" && cursor.id.length > 0
+    ? { timestamp: cursor.timestamp, id: cursor.id }
+    : null;
 }
 
 interface NullPriceEvent {

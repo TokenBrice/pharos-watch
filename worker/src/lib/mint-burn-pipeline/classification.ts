@@ -25,6 +25,7 @@ import { decodeAddress, decodeUint256AtSlotOrNull, readDataWord } from "../evm-l
 import { updateEventClassifications } from "./persistence";
 import { throwIfAborted } from "../abort";
 import { getCache, setCache } from "../db-cache";
+import { parseJsonObject } from "../json-parse";
 import { mintBurnConfigKey } from "../mint-burn-contract-identity";
 import type {
   BurnClassificationCounters,
@@ -379,13 +380,12 @@ export async function reconcileReviewedSupplyBurns(
   const cached = await getCache(db, cursorKey);
   let cursor: Pick<MintBurnRow, "timestamp" | "id"> | null = null;
   if (cached) {
-    try {
-      const value = JSON.parse(cached.value) as Partial<MintBurnRow> | null;
-      if (value && Number.isSafeInteger(value.timestamp) && value.timestamp! >= retainedFromTimestamp
-        && typeof value.id === "string" && value.id.length > 0) {
-        cursor = { timestamp: value.timestamp!, id: value.id };
-      }
-    } catch { /* Invalid/expired cursors restart the retained sweep. */ }
+    // Invalid/expired cursors restart the retained sweep.
+    const value = parseJsonObject<Partial<MintBurnRow>>(cached.value);
+    if (value && Number.isSafeInteger(value.timestamp) && value.timestamp! >= retainedFromTimestamp
+      && typeof value.id === "string" && value.id.length > 0) {
+      cursor = { timestamp: value.timestamp!, id: value.id };
+    }
   }
   const candidates = await db.prepare(`SELECT * FROM mint_burn_events
     WHERE stablecoin_id = ? AND chain_id = ? AND direction = 'burn'

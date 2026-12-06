@@ -1,5 +1,6 @@
 import { logWorkerEventArgs } from "./structured-log";
 import { runWithOverloadRetry } from "./d1-overload-retry";
+import { parseJsonObject } from "./json-parse";
 import { BLACKLIST_DERIVED_GENERATION_KEY, BLACKLIST_SUMMARY_ROLLBACK_CACHE_KEY, BLACKLIST_SUMMARY_SNAPSHOT_CACHE_KEY, getBlacklistDerivedCacheKeys } from "./blacklist-cache-keys";
 
 export interface BlacklistSummaryFence {
@@ -52,7 +53,7 @@ export async function invalidateBlacklistDerivedCaches(
     ]), 3, undefined, { waitOutResourceWindow: true });
     if (ownRepairFence) {
       const value = results[1].results[0]?.value;
-      if (value && (JSON.parse(value) as { ownsFence: number }).ownsFence === 1) {
+      if (value && parseJsonObject<{ ownsFence: number }>(value)?.ownsFence === 1) {
         ownRepairFence.generation = value;
         ownRepairFence.summaryValue = null;
         ownRepairFence.rollbackValue = null;
