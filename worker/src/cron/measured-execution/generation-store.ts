@@ -6,7 +6,7 @@ export const DEX_MEASURED_QUOTE_SURFACE = "dex-measured-execution-quotes";
 export const DEX_SHADOW_MEASURED_TARGET_SURFACE = "dex-shadow-measured-execution-targets";
 export const DEX_SHADOW_MEASURED_QUOTE_SURFACE = "dex-shadow-measured-execution-quotes";
 
-export const MEASURED_EXECUTION_STORAGE_FORMATS = ["row", "cohort-json"] as const;
+const MEASURED_EXECUTION_STORAGE_FORMATS = ["row", "cohort-json"] as const;
 export type MeasuredExecutionStorageFormat = (typeof MEASURED_EXECUTION_STORAGE_FORMATS)[number];
 export const DEX_MEASURED_COHORT_STORAGE_FORMAT = "cohort-json" as const;
 

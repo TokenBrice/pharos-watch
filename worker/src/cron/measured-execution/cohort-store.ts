@@ -329,7 +329,9 @@ export function tryDecodeTargetCohortPayload(row: MeasuredCohortRow): unknown[] 
   if (!validateCohortEnvelopeMetadata(row)) return null;
   const parsed = parseJson(row.payload_json, { onFailure: () => undefined });
   if (!parsed.ok || !Array.isArray(parsed.value) || parsed.value.length !== row.record_count) return null;
-  return parsed.value;
+  const items: unknown[] = [];
+  for (const item of parsed.value) items.push(item);
+  return items;
 }
 
 export function tryDecodeQuoteCohortRow(row: MeasuredCohortRow): PersistedMeasuredQuoteCohortRecord[] | null {
