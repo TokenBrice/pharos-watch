@@ -49,9 +49,9 @@
   },
   "bridgeRouteRisk": {
     "tier": "single-chain-or-native",
-    "summary": "Flying Tulip contract docs list separate ftUSD core and mint/redeem contracts on Ethereum and Sonic, and sale docs note bridging is not necessary when assets are held on the right network. The row is reviewed as native per-chain issuance with no material bridge route.",
-    "reviewedAt": "2026-07-20",
-    "reviewer": "Codex bridge route review; Kimi P2 control cohort dc-3 (lead usds-sky) (2026-07-20)",
+    "summary": "Flying Tulip deploys separate native ftUSD token proxies and FtUSDCore minter contracts on Ethereum, Sonic, and BNB Smart Chain (BSC), all owned by the same 3-of-5 Safe (0x1118e1c057211306a40a4d7006c040dbfe1370cb). Ethereum and Sonic are authored in routes[]; BSC (0xf7d85ec4e7710f71992752eac2111312e73e9c9c) was independently pinned at block 137840950 (2026-12-06T22:13:50Z, hash 0x6d7ac1edcd3d0a9cc6784e86f96eac478e07b49025440baa18021fde25bf3d0f) confirming name()='Flying Tulip USD', symbol()='ftUSD', decimals()=6, totalSupply()=15,815.012983 ftUSD (0.3965% of tracked supply), EIP-1967 impl 0xf47bb65fb0886be183db541afce555345e3e1885 (zero admin slot), owner/masterMinter/blacklister/pauser = identical 3-of-5 Safe 0x1118e1c057211306a40a4d7006c040dbfe1370cb, and minter() = FtUSDCore proxy 0x56c5892b0cf41b792217ccdd208f0fa85b178ca9 (impl 0x986841b77f3aa934d315d48121842e3c622e5440, owner 0x1118e1c0..., paused=false). Adding bsc:0xf7d85ec4e7710f71992752eac2111312e73e9c9c to coins/ftusd-flying-tulip.json contracts[] is required before the BSC native route can be authored in routes[] under schema invariant.",
+    "reviewedAt": "2026-12-06",
+    "reviewer": "Codex bridge route review; Kimi P2 control cohort dc-3 (lead usds-sky) (2026-07-20); Wave 2B bridge-route review 2026-12-06",
     "confidence": "verified",
     "sources": [
       {
@@ -61,6 +61,14 @@
       {
         "label": "Flying Tulip sale process",
         "url": "https://docs.flyingtulip.com/guides/sale-process/"
+      },
+      {
+        "label": "Pinned BSC Alchemy RPC read at block 137840950 (2026-12-06T22:13:50Z, hash 0x6d7ac1edcd3d0a9cc6784e86f96eac478e07b49025440baa18021fde25bf3d0f)",
+        "url": "https://bnb-mainnet.g.alchemy.com"
+      },
+      {
+        "label": "ftUSD on BscScan",
+        "url": "https://bscscan.com/address/0xf7d85ec4e7710f71992752eac2111312e73e9c9c"
       }
     ],
     "routes": [

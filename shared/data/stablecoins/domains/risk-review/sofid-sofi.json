@@ -54,10 +54,39 @@
   },
   "bridgeRouteRisk": {
     "tier": "single-chain-or-native",
-    "summary": "SOFID has two reviewed canonical native-issuance deployments: SoFi Bank, N.A. issues the Ethereum ERC1967/UUPS token and the Solana Token-2022 mint, with direct bank-managed withdrawal to either network. Neither authored deployment is a bridge representation. No OFT/lockbox/escrow, adapter, peer/delegate, validator/DVN, rate-limit, or configured bridge-admin machinery was verified; any future BRIDGE_MINTER grant or transfer rail would be authored separately under Bridge Risk.",
-    "reviewedAt": "2026-08-16",
-    "reviewer": "Pharos P7 bridge review; Codex mint-bridge-boundary migration 2026-08-16",
+    "summary": "SOFID's two material deployments in the contract roster — Ethereum and Solana (99.999995% of tracked supply) — are reviewed canonical native-issuance deployments operated by SoFi Bank, N.A. with BitGo infrastructure. Three additional DefiLlama supply rows carrying zero or sub-dust supply at the 2026-12-06 capture (Polygon $19.09 = 4.72e-8 share, Monad $0, Tempo $0) were pinned on-chain and likewise verified as issuer-native deployments: Polygon (block 98593140) and Monad (block 128553180) run the identical verified UUPS Stablecoin implementation 0x69edf9fa820df057e493635ed1db6b9e5f8124a0 and owner/role-holder EOA topology as Ethereum, while Tempo (block 52582230, TIP-20 0x20c00000000000000000000050f1d06232a0290f) has DEFAULT_ADMIN_ROLE and ISSUER_ROLE held solely by issuer EOAs across its complete creation-to-pin RoleMembershipUpdated census. No bridge representation, OFT/lockbox/escrow, adapter, peer/delegate, validator/DVN, or configured bridge-minter machinery was verified; any future BRIDGE_MINTER grant or transfer rail would be authored separately under Bridge Risk.",
+    "reviewedAt": "2026-12-06",
+    "reviewer": "Pharos P7 bridge review; Codex mint-bridge-boundary migration 2026-08-16; Wave 2B bridge-route review 2026-12-06",
     "confidence": "verified",
+    "nativeInventoryReview": {
+      "kind": "exhaustive-material-native-census",
+      "exhaustive": true,
+      "reviewedAt": "2026-12-06",
+      "reviewer": "Wave 2B bridge-route review 2026-12-06",
+      "routeIds": [
+        "ethereum:0x0cb6d03b0ac88a463f67b7ad99f9f3ec4678092e",
+        "solana:APhcqtzE73es3KAGiVksZFMLGwJDiAey5qZKUrQHEHfS"
+      ],
+      "rationale": "Ethereum (0x0cb6d03b0ac88a463f67b7ad99f9f3ec4678092e) and Solana (APhcqtzE73es3KAGiVksZFMLGwJDiAey5qZKUrQHEHfS) account for 99.999995% of tracked SOFID supply and are both verified canonical issuer-native deployments. All three unmatched DefiLlama rows sit well below the 1e-5 nativeInventoryUnmatchedDustShareMax bar (Polygon $19.09 = 4.72e-8 share; Monad $0; Tempo $0) and were independently pinned on-chain as native SoFi/BitGo deployments (Polygon block 98593140 and Monad block 128553180: UUPS proxy 0x0cb6d03b... -> impl 0x69edf9fa..., owner 0xd84519fc...; Tempo block 52582230: TIP-20 0x20c00000000000000000000050f1d06232a0290f, totalSupply=0, complete blocks 32090351..52582230 RoleMembershipUpdated census proving EOA-only DEFAULT_ADMIN_ROLE 0x47fada58... and ISSUER_ROLE 0x091fec88.../0xaf44c6c2...).",
+      "sources": [
+        {
+          "label": "SoFiUSD product page",
+          "url": "https://www.sofi.com/crypto/sofiusd/"
+        },
+        {
+          "label": "Pinned Polygon Dwellir RPC read at block 98593140 (2026-12-06T22:13:26Z, hash 0x252e5b246615d10537a1fa9bbc297e437a42f96f809ed0ca1255f100de93d0fa)",
+          "url": "https://api-polygon-mainnet.n.dwellir.com"
+        },
+        {
+          "label": "Pinned Monad RPC read at block 128553180 (2026-12-06T22:13:54Z, hash 0x64c76fd2abf3e5df7975d6b63810738f8e552566c2f1d1c5d54a6de99128d893)",
+          "url": "https://rpc.monad.xyz"
+        },
+        {
+          "label": "Pinned Tempo RPC read and creation-to-pin RoleMembershipUpdated census at block 52582230 (2026-12-06T22:13:47Z, hash 0x7ea80f4a7fa3b140d57830bf0f5765ff8747b39ee4b0c3f48d6ade459c885a00)",
+          "url": "https://rpc.tempo.xyz"
+        }
+      ]
+    },
     "protocols": [
       {
         "source": "issuer",
@@ -76,6 +105,18 @@
       {
         "label": "SoFiUSD multi-chain launch announcement",
         "url": "https://investors.sofi.com/news/news-details/2026/SoFiUSD-Becomes-the-First-Stablecoin-Issued-by-a-US-National-Bank-to-Launch-on-a-Banking-Platform/default.aspx"
+      },
+      {
+        "label": "Pinned Polygon Dwellir RPC read at block 98593140 (2026-12-06T22:13:26Z, hash 0x252e5b246615d10537a1fa9bbc297e437a42f96f809ed0ca1255f100de93d0fa)",
+        "url": "https://api-polygon-mainnet.n.dwellir.com"
+      },
+      {
+        "label": "Pinned Monad RPC read at block 128553180 (2026-12-06T22:13:54Z, hash 0x64c76fd2abf3e5df7975d6b63810738f8e552566c2f1d1c5d54a6de99128d893)",
+        "url": "https://rpc.monad.xyz"
+      },
+      {
+        "label": "Pinned Tempo RPC read and creation-to-pin RoleMembershipUpdated census at block 52582230 (2026-12-06T22:13:47Z, hash 0x7ea80f4a7fa3b140d57830bf0f5765ff8747b39ee4b0c3f48d6ade459c885a00)",
+        "url": "https://rpc.tempo.xyz"
       }
     ],
     "routes": [

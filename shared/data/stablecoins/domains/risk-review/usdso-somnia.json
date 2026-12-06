@@ -185,10 +185,42 @@
   },
   "bridgeRouteRisk": {
     "tier": "external-validated-network",
-    "summary": "Twenty-one reviewed native USDso deployments mint against their local frxUSD custodians. Their exact mapped CrossChainRouters redeem USDso to frxUSD, transfer the parent through Frax RemoteHopV2/LayerZero, then deposit into the destination custodian to mint USDso. Chain-local Safes govern router beacons and router administration separately from native issuance. Complete peer, validator, role-history, limit, in-flight-liability and loss-scope inventories remain unresolved.",
+    "summary": "Twenty-one reviewed native USDso deployments mint against their local frxUSD custodians. Their exact mapped CrossChainRouters redeem USDso to frxUSD, transfer the parent through Frax RemoteHopV2/LayerZero, then deposit into the destination custodian to mint USDso. Chain-local Safes govern router beacons and router administration separately from native issuance. Separately, at pinned Somnia block 484386300 (2026-12-06T22:13:57Z), 2,171,099.57 USDso (80.20% of 2,707,231.01 Somnia USDso supply) is locked in unverified Transparent Proxy 0xcEa80aEb6ed4Ed526d71f34EfED047904C0e387a (impl 0x5ff90cadbd28ce1538ff7f9c273bb44aeb57c2bb, admin 0xa29c51f5602e51fe406ff0d3446f56d82619e2d9, owner 0xe4cb7f061cecf00fbce093c8e450b4882fb6e6d1), tracked by DefiLlama as a Hyperlane warp-route synthetic to unregistered chain 'Somnia Tokyo' (chainId 50321). Complete peer, validator/ISM, role-history, limit, Somnia Tokyo warp-route verification, in-flight-liability and loss-scope inventories remain unresolved.",
     "reviewedAt": "2026-10-15",
-    "reviewer": "FixR2_UsdsoSomnia primary-source deployment review",
+    "reviewer": "FixR2_UsdsoSomnia primary-source deployment review; Wave 2B Somnia Tokyo lockbox observation 2026-12-06",
     "confidence": "probable",
+    "protocols": [
+      {
+        "source": "docs",
+        "name": "Frax CrossChainRouter / LayerZero RemoteHopV2",
+        "slug": "layerzero",
+        "providerKey": "layerzero",
+        "providerSurfaces": [
+          "dvn-set",
+          "endpoint"
+        ],
+        "url": "https://docs.frax.com/fraxnet/branded-stablecoins/crossChainRouter",
+        "bridgeTypes": [
+          "burnAndMint"
+        ],
+        "note": "Frax CrossChainRouter redeems USDso to frxUSD, transports parent frxUSD over LayerZero RemoteHopV2, and re-mints USDso via the destination BrandedCustodian."
+      },
+      {
+        "source": "docs",
+        "name": "Somnia Tokyo Hyperlane Warp Route (unverified lockbox; unregistered destination chain)",
+        "slug": "hyperlane",
+        "providerKey": "hyperlane",
+        "providerSurfaces": [
+          "ism-validator-set",
+          "endpoint"
+        ],
+        "url": "https://explorer.somnia.network/address/0xcEa80aEb6ed4Ed526d71f34EfED047904C0e387a",
+        "bridgeTypes": [
+          "lockAndMint"
+        ],
+        "note": "Pinned Somnia block 484386300 (2026-12-06T22:13:57Z, hash 0x6a7c65df2892223671c6e70743406125fc37669ae0224213cb8339e44373053f) confirms 2,171,099.573565 USDso (80.20% of Somnia supply) locked in unverified Transparent Proxy 0xcEa80aEb6ed4Ed526d71f34EfED047904C0e387a; destination chain 'Somnia Tokyo' (chainId 50321) is not registered in Pharos chain identity and remains unresolved."
+      }
+    ],
     "sources": [
       {
         "label": "USD Somnia product documentation (accessed 2026-10-02)",

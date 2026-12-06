@@ -321,9 +321,9 @@
   },
   "bridgeRouteRisk": {
     "tier": "single-chain-or-native",
-    "summary": "Delpho USDV is issued solely on HyperEVM (0x8c6eb3c8d1fddc752684274fb4a3eb98dbe9cd26) with no cross-chain bridge representation or HyperCore spot-token linkage. HyperCore spotMeta token USDV (index 448) has evmContract null and is an unrelated token.",
-    "reviewedAt": "2026-11-27",
-    "reviewer": "Wave 1A HyperEVM addition review 2026-11-27",
+    "summary": "Delpho USDV is issued solely on HyperEVM (0x8c6eb3c8d1fddc752684274fb4a3eb98dbe9cd26; 185,076.851057 USDV at pinned HyperEVM block 53210400 on 2026-12-06T22:13:42Z, hash 0x75ce7155188bddd0be90653c19485c1293f4889baf3538ab6ac3189ec3b650f3) with no cross-chain bridge representation or HyperCore spot-token linkage. HyperCore spotMeta token USDV (index 448, queried 2026-12-06) still has evmContract null and is an unrelated token. DefiLlama peggedData.ts (llamaId 431) reports this HyperEVM ERC-20 deployment's supply under the 'Hyperliquid L1' chain key; registering usdv-delpho in DEFILLAMA_HYPEREVM_SUPPLY_IDENTITIES (worker/src/lib/safety-score-v9/extension-supply.ts) aligns DefiLlama's supply label with this verified HyperEVM native route.",
+    "reviewedAt": "2026-12-06",
+    "reviewer": "Wave 1A HyperEVM addition review 2026-11-27; Wave 2B bridge-route review 2026-12-06",
     "confidence": "verified",
     "sources": [
       {
@@ -335,8 +335,12 @@
         "url": "https://api.hyperliquid.xyz/info"
       },
       {
-        "label": "Pinned HyperEVM JSON-RPC read at block 52378604 (2026-11-27T10:55:54Z)",
-        "url": "https://rpc.hyperliquid.xyz/evm"
+        "label": "Pinned HyperEVM Dwellir RPC read at block 53210400 (2026-12-06T22:13:42Z, hash 0x75ce7155188bddd0be90653c19485c1293f4889baf3538ab6ac3189ec3b650f3)",
+        "url": "https://api-hyperliquid-mainnet-evm.n.dwellir.com"
+      },
+      {
+        "label": "DefiLlama delpho-usdv chainConfig (reports HyperEVM ERC-20 under hyperliquid chain key)",
+        "url": "https://github.com/DefiLlama/peggedassets-server/blob/master/src/peggedData/peggedData.ts"
       }
     ],
     "routes": [
@@ -352,10 +356,10 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Verified on-chain at HyperEVM block 52378604 (2026-11-27): name Delpho Stable Token, symbol USDV, 6 decimals, UUPS implementation 0xb4616e1814c74f9528aadddc23d45780fa453ccb. Sole native deployment; no bridge route or HyperCore linkage exists.",
+        "reviewNote": "Re-verified at pinned HyperEVM block 53210400 (2026-12-06T22:13:42Z, hash 0x75ce7155188bddd0be90653c19485c1293f4889baf3538ab6ac3189ec3b650f3): name()='Delpho Stable Token', symbol()='USDV', decimals()=6, totalSupply()=185,076.851057 USDV, UUPS implementation 0xb4616e1814c74f9528aadddc23d45780fa453ccb. HyperCore spotMeta (2026-12-06) still reports unrelated spot token USDV index 448 with evmContract=null. Sole native deployment; no bridge route or HyperCore linkage exists.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-11-27",
-        "observedBlock": 52378604,
+        "observedAt": "2026-12-06",
+        "observedBlock": 53210400,
         "sources": [
           {
             "label": "Delpho contract addresses",
@@ -364,6 +368,10 @@
           {
             "label": "Delpho USDV proxy on HyperEVMScan",
             "url": "https://hyperevmscan.io/address/0x8c6eb3c8d1fddc752684274fb4a3eb98dbe9cd26"
+          },
+          {
+            "label": "Pinned HyperEVM Dwellir RPC read at block 53210400 (2026-12-06T22:13:42Z)",
+            "url": "https://api-hyperliquid-mainnet-evm.n.dwellir.com"
           }
         ]
       }
