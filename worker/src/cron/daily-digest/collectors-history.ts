@@ -1,6 +1,10 @@
+import { z } from "zod";
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import type { DigestInputData } from "@shared/types/digest";
-import { CORE_STABLECOIN_AGGREGATE_UNIVERSE } from "@shared/lib/stablecoins/aggregate-universe";
+import {
+  CORE_STABLECOIN_AGGREGATE_UNIVERSE,
+  CoreStablecoinAggregateUniverseSchema,
+} from "@shared/lib/stablecoins/aggregate-universe";
 import { SUPPLY_PERIMETER_CHANGES, getLatestSupplyPerimeterChange, isAmbiguousSupplyPerimeterDay } from "@shared/lib/supply-perimeter-changes";
 import { round1 } from "@shared/lib/math";
 import { bucketUnixSecondsToUtcDay } from "@shared/lib/time-buckets";
@@ -15,6 +19,31 @@ import {
   type CollectorContext,
   type CollectorResult,
 } from "./collectors-shared";
+
+/**
+ * `stability_index_samples.input_snapshot` envelope. Entries are plain records
+ * so a malformed one can be admitted individually below without hiding its
+ * valid siblings; `id` and `ageDays` are not read by the digest.
+ */
+const PsiContributorSnapshotSchema = z.object({
+  contributors: z.array(z.record(z.string(), z.unknown())).optional(),
+});
+
+const PsiContributorSchema = z.object({
+  symbol: z.string(),
+  bps: z.number(),
+  mcapUsd: z.number().positive(),
+  factor: z.number().nonnegative(),
+});
+
+/** The `daily_digest.input_data` fields the cross-day trajectories read; no other field is consumed here. */
+const CrossDayTrendInputSchema = z.object({
+  aggregateUniverse: CoreStablecoinAggregateUniverseSchema.optional(),
+  totalMcapUsd: z.number(),
+  supplyCoverage: z.object({ complete: z.boolean() }).nullish(),
+  stabilityIndex: z.object({ score: z.number(), band: z.string() }).nullish(),
+  mintBurnFlows: z.object({ gaugeScore: z.number() }).nullish(),
+});
 
 export async function collectTotalMcapAth(
   ctx: CollectorContext,
@@ -63,20 +92,14 @@ export async function collectPsiContributors(
       return collectorResult(undefined, degradedReasons);
     }
 
-    const snapshot = JSON.parse(latestSample.input_snapshot) as {
-      contributors?: { id: string; symbol: string; bps: number; mcapUsd: number; ageDays: number; factor: number }[];
-    };
+    const snapshot = PsiContributorSnapshotSchema.parse(JSON.parse(latestSample.input_snapshot) as unknown);
     if (!snapshot.contributors || snapshot.contributors.length === 0) return collectorOk(undefined);
 
     return collectorResult(snapshot.contributors
-      .filter(
-        (contributor) =>
-          Number.isFinite(contributor.bps) &&
-          Number.isFinite(contributor.mcapUsd) &&
-          Number.isFinite(contributor.factor) &&
-          contributor.factor >= 0 &&
-          contributor.mcapUsd > 0,
-      )
+      .flatMap((contributor) => {
+        const admitted = PsiContributorSchema.safeParse(contributor);
+        return admitted.success ? [admitted.data] : [];
+      })
       .map((contributor) => ({
         symbol: contributor.symbol,
         bps: contributor.bps,
@@ -236,7 +259,7 @@ export async function collectCrossDayTrends(
 
     for (const row of entries) {
       try {
-        const data = JSON.parse(row.input_data) as DigestInputData;
+        const data = CrossDayTrendInputSchema.parse(JSON.parse(row.input_data) as unknown);
         const date = new Date(row.generated_at * 1000).toISOString().slice(0, 10);
 
         if (data.stabilityIndex) {

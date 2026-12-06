@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import { DigestResponseSchema } from "../../lib/schemas";
 import { validateDigestLeadRequirements, type DigestLeadRequirement } from "./lead-requirements";
@@ -29,6 +30,8 @@ const STYLE_GATE_MODE = DEFAULT_DIGEST_STYLE_GATE_MODE;
 
 const OPENING_FINGERPRINT_WINDOW = 7;
 const STRUCTURAL_REPETITION_WINDOW = 7;
+/** Every key the meta readers probe (`weekStart`, `coins`, `leadSignalId`, ...) stays visible. */
+const DigestMetaRecordSchema = z.record(z.string(), z.unknown());
 
 export interface ParsedDigestResponse {
   digestTitle: string;
@@ -349,7 +352,7 @@ export function validateDigestModelOutput(
   const maxWords = isDaily ? 280 : 400;
   const minParagraphs = isDaily ? 3 : 4;
   const maxParagraphs = isDaily ? 4 : 6;
-  const parsedMeta = parsed.digestMeta ? JSON.parse(parsed.digestMeta) as Record<string, unknown> : null;
+  const parsedMeta = parsed.digestMeta ? DigestMetaRecordSchema.parse(JSON.parse(parsed.digestMeta) as unknown) : null;
   const editorialFindings = parsed.editorialFindings ?? [
     ...scanEditorialText(parsed.digestTitle, { register: profile.kind, field: "title" }),
     ...scanEditorialText(parsed.digestText, { register: profile.kind, field: "text" }),

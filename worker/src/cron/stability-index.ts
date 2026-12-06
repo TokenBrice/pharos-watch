@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { getPublishedLegacyPegReference } from "@shared/lib/current-peg-observations";
 import { includePsiEventDeviation } from "../lib/psi-recompute";
 import { logWorkerEventArgs } from "../lib/structured-log";
@@ -75,6 +76,9 @@ interface PsiEventContribution {
   confidence?: "low";
 }
 
+/** `stability_index_samples.input_snapshot` envelope; each contributor entry is admitted by its own guard below. */
+const PreClosureSnapshotSchema = z.object({ contributors: z.array(z.unknown()).optional() });
+
 /** Contributor bps of the last sample published before the closure, within the replay-price budget; null when unreadable. */
 async function loadPreClosureContributorBps(
   db: D1Database,
@@ -85,11 +89,12 @@ async function loadPreClosureContributorBps(
       .prepare("SELECT stored_at, input_snapshot FROM stability_index_samples WHERE stored_at < ? AND stored_at >= ? ORDER BY stored_at DESC LIMIT 1")
       .bind(closedSince, closedSince - REPLAY_PRICE_CACHE_TTL_SEC)
       .first<{ stored_at: number; input_snapshot: string }>();
-    const contributors = row ? (JSON.parse(row.input_snapshot) as { contributors?: unknown }).contributors : null;
-    if (!row || !Array.isArray(contributors)) return null;
+    if (!row) return null;
+    const contributors = PreClosureSnapshotSchema.parse(JSON.parse(row.input_snapshot) as unknown).contributors;
+    if (!contributors) return null;
     const bpsById = new Map<string, number>();
-    for (const entry of contributors as Array<{ id?: unknown; bps?: unknown } | null>) {
-      if (typeof entry?.id === "string" && typeof entry.bps === "number" && Number.isFinite(entry.bps)) {
+    for (const entry of contributors) {
+      if (isRecord(entry) && typeof entry.id === "string" && typeof entry.bps === "number" && Number.isFinite(entry.bps)) {
         bpsById.set(entry.id, entry.bps);
       }
     }

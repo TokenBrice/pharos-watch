@@ -121,6 +121,32 @@ describe("accumulateAnthropicStream", () => {
     expect((await accumulateAnthropicStream(response)).text).toBe("retained");
   });
 
+  it("ignores a non-object data payload like an unparseable one instead of throwing", async () => {
+    const response = rawSseResponse(
+      [
+        "event: message_start",
+        "data: null",
+        "",
+        "event: content_block_delta",
+        "data: 5",
+        "",
+        "event: content_block_delta",
+        'data: {"type":"content_block_delta","delta":{"type":"text_delta","text":"retained"}}',
+        "",
+        "event: message_delta",
+        'data: {"type":"message_delta","delta":{"stop_reason":"end_turn"}}',
+        "",
+        "event: message_stop",
+        'data: {"type":"message_stop"}',
+        "",
+        "",
+      ].join("\n"),
+    );
+    const result = await accumulateAnthropicStream(response);
+    expect(result.text).toBe("retained");
+    expect(result.servedModel).toBeNull();
+  });
+
   it("joins multiple data lines in one SSE frame with newlines", async () => {
     const response = rawSseResponse(
       [

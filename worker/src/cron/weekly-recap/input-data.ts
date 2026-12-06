@@ -1,8 +1,10 @@
+import { z } from "zod";
 import { DigestSupplyQuantityEvidenceSchema } from "@shared/types/digest";
 import { getLatestSupplyPerimeterChange } from "@shared/lib/supply-perimeter-changes";
 import { CORE_STABLECOIN_AGGREGATE_UNIVERSE } from "@shared/lib/stablecoins/aggregate-universe";
 import { formatCurrency, formatIsoDate } from "@shared/lib/format";
 import { DAY_SECONDS, HOUR_SECONDS } from "@shared/lib/time-constants";
+import { isRecord } from "@shared/lib/type-guards";
 import { getDepegEditorialImpactScore, getDepegMarketImpactScore, isCriticalDepegRisk } from "@shared/lib/digest-risk";
 import { selectInvestmentWarningSignals } from "@shared/lib/yield-warning-signals";
 import {
@@ -361,6 +363,13 @@ function quarantineRetractedSignals(
   };
 }
 
+/**
+ * A persisted `daily_digest.input_data` row. The recap re-reads the whole
+ * object and `DigestInputData` has no canonical schema, so only the plain-object
+ * envelope is admitted here; every consumer keeps its own optional-field guards.
+ */
+const DigestInputDataRowSchema = z.custom<DigestInputData>((value) => isRecord(value));
+
 function parseDailyRows(
   dailyRows: DailyDigestSourceRow[],
 ): { parsed: WeeklyParsedRow[]; degradedSources: string[] } {
@@ -368,7 +377,7 @@ function parseDailyRows(
   const degradedSources = new Set<string>();
   for (const row of dailyRows) {
     try {
-      const rawInputData = JSON.parse(row.input_data) as DigestInputData;
+      const rawInputData = DigestInputDataRowSchema.parse(JSON.parse(row.input_data) as unknown);
       const quarantined = quarantineRetractedSignals(rawInputData, {
         ingestion: rawInputData.dataQuality?.generatedAt ?? row.generated_at,
         edition: row.generated_at,

@@ -1,6 +1,8 @@
+import { z } from "zod";
 import { throwIfAborted } from "./abort";
 import { runWithOverloadRetry } from "./d1-overload-retry";
 import { toErrorMessage } from "@shared/lib/error-utils";
+import { parseJsonObjectWithSchema } from "./json-parse";
 import { logWorkerEvent } from "./structured-log";
 
 const TWITTER_DIGEST_MAX_ATTEMPTS = 3;
@@ -34,6 +36,32 @@ interface TwitterDeliveryErrorShape {
   twitterDeliveryFailureKind?: unknown;
 }
 
+/**
+ * Persisted ledger record, admitted whole: a stored value that misses any
+ * declared field is unreadable, not a partial record. Records predating the
+ * edition number omit it, so it normalises to the type's own `null`. Unknown
+ * keys pass through because the claim path spreads a stored record into its
+ * successor.
+ */
+const TwitterDigestDeliveryRecordSchema = z.object({
+  schemaVersion: z.literal(1),
+  state: z.enum(["queued", "sending", "sent", "execution_unknown", "failed"]),
+  editionNumber: z.number().nullable().default(null),
+  attempts: z.number(),
+  createdAt: z.number(),
+  updatedAt: z.number(),
+  sendingAt: z.number().optional(),
+  completedAt: z.number().optional(),
+  tweetId: z.string().optional(),
+  lastError: z.string().optional(),
+  claimToken: z.string().optional(),
+}).passthrough();
+
+const TwitterLegacyDeliveryMarkerSchema = z.object({
+  state: z.unknown().optional(),
+  sentAt: z.unknown().optional(),
+});
+
 export interface TwitterDigestPostResult {
   tweetId: string;
   mediaAttached: boolean;
@@ -44,33 +72,15 @@ export type TwitterDigestLedgerResult =
   | { status: "skipped"; reason: "already-sent" | "execution-unknown" | "attempt-limit" | "in-flight" };
 
 function parseRecord(value: string): TwitterDigestDeliveryRecord | null {
-  try {
-    const parsed = JSON.parse(value) as Partial<TwitterDigestDeliveryRecord>;
-    if (
-      parsed.schemaVersion !== 1
-      || !["queued", "sending", "sent", "execution_unknown", "failed"].includes(String(parsed.state))
-      || typeof parsed.attempts !== "number"
-      || typeof parsed.createdAt !== "number"
-      || typeof parsed.updatedAt !== "number"
-    ) {
-      return null;
-    }
-    return parsed as TwitterDigestDeliveryRecord;
-  } catch {
-    return null;
-  }
+  return parseJsonObjectWithSchema(value, TwitterDigestDeliveryRecordSchema);
 }
 
 /** The pre-ledger same-day marker shapes are delivery evidence; anything else unreadable is not. */
 function isLegacyDeliveryMarker(value: string): boolean {
   if (value === "sent") return true;
-  try {
-    const parsed = JSON.parse(value) as { state?: unknown; sentAt?: unknown } | null;
-    return parsed != null && typeof parsed === "object"
-      && (parsed.state === "sent" || (parsed.state == null && typeof parsed.sentAt === "number"));
-  } catch {
-    return false;
-  }
+  const parsed = parseJsonObjectWithSchema(value, TwitterLegacyDeliveryMarkerSchema);
+  if (!parsed) return false;
+  return parsed.state === "sent" || (parsed.state == null && typeof parsed.sentAt === "number");
 }
 
 /** Existing editions need durable evidence before another attempt is allowed. */

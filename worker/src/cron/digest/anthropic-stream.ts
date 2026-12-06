@@ -19,50 +19,8 @@
 // content block and the `usage.iterations` list, which is also the only place
 // the declined attempt's billed tokens appear.
 
-interface AnthropicStreamErrorPayload {
-  error?: { type?: string; message?: string };
-}
-
-interface AnthropicContentBlockDelta {
-  delta?: { type?: string; text?: string };
-}
-
-interface AnthropicContentBlockStart {
-  content_block?: {
-    type?: string;
-    from?: { model?: string } | null;
-    to?: { model?: string } | null;
-  };
-}
-
-interface AnthropicUsageIterationPayload {
-  type?: string;
-  model?: string;
-  input_tokens?: number;
-  output_tokens?: number;
-  cache_creation_input_tokens?: number | null;
-  cache_read_input_tokens?: number | null;
-}
-
-interface AnthropicMessageDelta {
-  delta?: {
-    stop_reason?: string | null;
-    stop_sequence?: string | null;
-    stop_details?: AnthropicStopDetails | null;
-  };
-  usage?: { output_tokens?: number; iterations?: AnthropicUsageIterationPayload[] };
-}
-
-interface AnthropicMessageStart {
-  message?: {
-    model?: string;
-    usage?: {
-      input_tokens?: number;
-      cache_creation_input_tokens?: number | null;
-      cache_read_input_tokens?: number | null;
-    };
-  };
-}
+import { z } from "zod";
+import { parseJsonObjectWithSchema } from "../../lib/json-parse";
 
 export type AnthropicRefusalCategory =
   | "cyber"
@@ -71,10 +29,67 @@ export type AnthropicRefusalCategory =
   | "reasoning_extraction"
   | "general_harms";
 
-interface AnthropicStopDetails {
-  type?: string;
-  category?: AnthropicRefusalCategory | null;
-}
+/**
+ * Per-frame `data` payload envelopes. Each schema admits only the containers
+ * its handler dereferences, so any other shape ignores the frame exactly like
+ * invalid JSON already does. Leaf values the handler guards with `typeof` stay
+ * `unknown`, so one malformed leaf never discards its valid siblings.
+ */
+const AnthropicMessageStartSchema = z.object({
+  message: z
+    .object({
+      model: z.unknown().optional(),
+      usage: z
+        .object({
+          input_tokens: z.unknown().optional(),
+          cache_creation_input_tokens: z.unknown().optional(),
+          cache_read_input_tokens: z.unknown().optional(),
+        })
+        .nullish(),
+    })
+    .nullish(),
+});
+
+const AnthropicContentBlockDeltaSchema = z.object({
+  delta: z.object({ type: z.string().optional(), text: z.unknown().optional() }).nullish(),
+});
+
+const AnthropicContentBlockStartSchema = z.object({
+  content_block: z
+    .object({
+      type: z.unknown().optional(),
+      from: z.object({ model: z.unknown().optional() }).nullish(),
+      to: z.object({ model: z.unknown().optional() }).nullish(),
+    })
+    .nullish(),
+});
+
+const AnthropicMessageDeltaSchema = z.object({
+  delta: z
+    .object({
+      stop_reason: z.string().nullish(),
+      stop_details: z
+        .object({
+          type: z.unknown().optional(),
+          // The API may add categories; any string is carried through and named by the known union.
+          category: z
+            .custom<AnthropicRefusalCategory | null>((value) => value === null || typeof value === "string")
+            .optional(),
+        })
+        .nullish(),
+    })
+    .nullish(),
+  usage: z
+    .object({
+      output_tokens: z.unknown().optional(),
+      iterations: z.array(z.record(z.string(), z.unknown())).optional(),
+    })
+    .nullish(),
+});
+
+const AnthropicStreamErrorSchema = z.object({
+  error: z.object({ type: z.unknown().optional(), message: z.unknown().optional() }).nullish(),
+});
 
 /** A server-side fallback handoff, marked on the stream by a `fallback` content block. */
 export interface AnthropicFallbackHandoff {
@@ -316,12 +331,8 @@ function handleFrame(frame: string): FrameResult {
   const out: FrameResult = { eventType };
 
   if (eventType === "message_start") {
-    let parsed: AnthropicMessageStart;
-    try {
-      parsed = JSON.parse(dataStr) as AnthropicMessageStart;
-    } catch {
-      return out;
-    }
+    const parsed = parseJsonObjectWithSchema(dataStr, AnthropicMessageStartSchema);
+    if (!parsed) return out;
     if (typeof parsed.message?.model === "string") out.servedModel = parsed.message.model;
     if (typeof parsed.message?.usage?.input_tokens === "number") {
       out.inputTokens = parsed.message.usage.input_tokens;
@@ -336,12 +347,8 @@ function handleFrame(frame: string): FrameResult {
   }
 
   if (eventType === "content_block_delta") {
-    let parsed: AnthropicContentBlockDelta;
-    try {
-      parsed = JSON.parse(dataStr) as AnthropicContentBlockDelta;
-    } catch {
-      return out;
-    }
+    const parsed = parseJsonObjectWithSchema(dataStr, AnthropicContentBlockDeltaSchema);
+    if (!parsed) return out;
     if (parsed.delta?.type) out.deltaType = parsed.delta.type;
     if (parsed.delta?.type === "text_delta" && typeof parsed.delta.text === "string") {
       out.text = parsed.delta.text;
@@ -350,12 +357,8 @@ function handleFrame(frame: string): FrameResult {
   }
 
   if (eventType === "content_block_start") {
-    let parsed: AnthropicContentBlockStart;
-    try {
-      parsed = JSON.parse(dataStr) as AnthropicContentBlockStart;
-    } catch {
-      return out;
-    }
+    const parsed = parseJsonObjectWithSchema(dataStr, AnthropicContentBlockStartSchema);
+    if (!parsed) return out;
     const block = parsed.content_block;
     if (block?.type === "fallback" && typeof block.to?.model === "string") {
       out.fallback = {
@@ -367,18 +370,14 @@ function handleFrame(frame: string): FrameResult {
   }
 
   if (eventType === "message_delta") {
-    let parsed: AnthropicMessageDelta;
-    try {
-      parsed = JSON.parse(dataStr) as AnthropicMessageDelta;
-    } catch {
-      return out;
-    }
+    const parsed = parseJsonObjectWithSchema(dataStr, AnthropicMessageDeltaSchema);
+    if (!parsed) return out;
     if (parsed.delta?.stop_reason) out.stopReason = parsed.delta.stop_reason;
     if (parsed.delta?.stop_details?.type === "refusal") {
       out.refusalCategory = parsed.delta.stop_details.category ?? null;
     }
     if (typeof parsed.usage?.output_tokens === "number") out.outputTokens = parsed.usage.output_tokens;
-    if (Array.isArray(parsed.usage?.iterations)) {
+    if (parsed.usage?.iterations) {
       out.iterations = parsed.usage.iterations.map((iteration) => ({
         type: typeof iteration.type === "string" ? iteration.type : null,
         model: typeof iteration.model === "string" ? iteration.model : null,
@@ -392,10 +391,8 @@ function handleFrame(frame: string): FrameResult {
   }
 
   if (eventType === "error") {
-    let parsed: AnthropicStreamErrorPayload;
-    try {
-      parsed = JSON.parse(dataStr) as AnthropicStreamErrorPayload;
-    } catch {
+    const parsed = parseJsonObjectWithSchema(dataStr, AnthropicStreamErrorSchema);
+    if (!parsed) {
       out.error = new Error("Anthropic stream error (unparseable payload)");
       return out;
     }

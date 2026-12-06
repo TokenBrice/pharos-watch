@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { DigestKindSchema, type DigestKind } from "@shared/types/digest";
 // Digest trigger poll slot (every 5 minutes, cron "*/5 * * * *"):
@@ -21,6 +22,7 @@ import {
 } from "../../lib/runtime-credentials";
 import { drainTelegramDigestOutbox } from "../../telegram/outbox/digest-outbox";
 import { getCache, setCache } from "../../lib/db-cache";
+import { parseJsonObjectWithSchema } from "../../lib/json-parse";
 import { DIGEST_FORCE_RUN_CACHE_KEY } from "../../api/admin-actions";
 import { resolveDigestSafetyMap } from "../../lib/digest-safety-map";
 import { formatIsoDate } from "@shared/lib/format";
@@ -202,57 +204,57 @@ function isDigestForceRunState(value: unknown): value is DigestForceRunState {
     || value === "dead_letter";
 }
 
+/** Persisted request envelope; every field is checked by hand below because legacy payloads omit the retry fields. */
+const DigestForceRunPayloadSchema = z.object({
+  kind: z.unknown().optional(),
+  requestedAt: z.unknown().optional(),
+  requestId: z.unknown().optional(),
+  attempts: z.unknown().optional(),
+  nextAttemptAt: z.unknown().optional(),
+  state: z.unknown().optional(),
+  lastError: z.unknown().optional(),
+});
+
 function parseForceRunPayload(value: string): DigestForceRunRequest | null {
-  try {
-    const parsed = JSON.parse(value) as {
-      kind?: unknown;
-      requestedAt?: unknown;
-      requestId?: unknown;
-      attempts?: unknown;
-      nextAttemptAt?: unknown;
-      state?: unknown;
-      lastError?: unknown;
-    };
-    const kind = DigestKindSchema.safeParse(parsed.kind === undefined ? "daily" : parsed.kind);
-    if (!kind.success || typeof parsed.requestedAt !== "number"
-      || !Number.isFinite(parsed.requestedAt)
-      || typeof parsed.requestId !== "string"
-      || parsed.requestId.length === 0) {
-      return null;
-    }
-    if (parsed.attempts == null && parsed.nextAttemptAt == null && parsed.state == null && parsed.lastError == null) {
-      return {
-        kind: kind.data,
-        requestedAt: parsed.requestedAt,
-        requestId: parsed.requestId,
-        attempts: 0,
-        nextAttemptAt: parsed.requestedAt,
-        state: "pending",
-        lastError: null,
-      };
-    }
-    if (typeof parsed.attempts !== "number"
-      || !Number.isInteger(parsed.attempts)
-      || parsed.attempts < 0
-      || parsed.attempts > MAX_ATTEMPTS
-      || typeof parsed.nextAttemptAt !== "number"
-      || !Number.isFinite(parsed.nextAttemptAt)
-      || !isDigestForceRunState(parsed.state)
-      || (parsed.lastError !== null && typeof parsed.lastError !== "string")) {
-      return null;
-    }
+  const parsed = parseJsonObjectWithSchema(value, DigestForceRunPayloadSchema);
+  if (!parsed) return null;
+  const kind = DigestKindSchema.safeParse(parsed.kind === undefined ? "daily" : parsed.kind);
+  if (!kind.success || typeof parsed.requestedAt !== "number"
+    || !Number.isFinite(parsed.requestedAt)
+    || typeof parsed.requestId !== "string"
+    || parsed.requestId.length === 0) {
+    return null;
+  }
+  if (parsed.attempts == null && parsed.nextAttemptAt == null && parsed.state == null && parsed.lastError == null) {
     return {
       kind: kind.data,
       requestedAt: parsed.requestedAt,
       requestId: parsed.requestId,
-      attempts: parsed.attempts,
-      nextAttemptAt: parsed.nextAttemptAt,
-      state: parsed.state,
-      lastError: typeof parsed.lastError === "string" ? parsed.lastError : null,
+      attempts: 0,
+      nextAttemptAt: parsed.requestedAt,
+      state: "pending",
+      lastError: null,
     };
-  } catch {
+  }
+  if (typeof parsed.attempts !== "number"
+    || !Number.isInteger(parsed.attempts)
+    || parsed.attempts < 0
+    || parsed.attempts > MAX_ATTEMPTS
+    || typeof parsed.nextAttemptAt !== "number"
+    || !Number.isFinite(parsed.nextAttemptAt)
+    || !isDigestForceRunState(parsed.state)
+    || (parsed.lastError !== null && typeof parsed.lastError !== "string")) {
     return null;
   }
+  return {
+    kind: kind.data,
+    requestedAt: parsed.requestedAt,
+    requestId: parsed.requestId,
+    attempts: parsed.attempts,
+    nextAttemptAt: parsed.nextAttemptAt,
+    state: parsed.state,
+    lastError: typeof parsed.lastError === "string" ? parsed.lastError : null,
+  };
 }
 
 async function replaceForceRunRequest(
