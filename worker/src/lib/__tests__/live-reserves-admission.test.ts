@@ -784,6 +784,7 @@ describe("reviewed NAV source freshness", () => {
 
   it.each([
     ["usyc-hashnote", 4 * DAY],
+    ["tbill-openeden", 4 * DAY],
     ["buidl-blackrock", 4 * DAY],
     ["mf-one-midas", 4 * DAY],
     ["eutbl-spiko", 4 * DAY],
