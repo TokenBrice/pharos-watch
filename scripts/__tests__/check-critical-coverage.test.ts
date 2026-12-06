@@ -137,18 +137,18 @@ describe("critical coverage changed-file detection", () => {
   });
 
   it.each([
-    ["shared/lib/../lib/psi-beacon.ts", {}, "repo-relative and normalized"],
-    ["worker/src/lib/auth.ts", {}, "conflicts with a named floor, explicit candidate, or coverage waiver"],
-    ["worker/src/cron/detect-depegs.ts", {}, "conflicts with a named floor, explicit candidate, or coverage waiver"],
-    ["worker/src/lib/live-reserves/store.ts", {}, "conflicts with a named floor, explicit candidate, or coverage waiver"],
-    ["src/app/page.tsx", {}, "does not match any broad candidate rule"],
-    ["shared/lib/missing-psi-source.ts", {}, "source does not exist"],
-    ["shared/lib/psi-beacon.ts", { reason: " " }, "missing non-critical exclusion reason"],
-    ["shared/lib/psi-beacon.ts", { reviewAfter: "2027-02-29" }, "invalid non-critical exclusion reviewAfter"],
-  ] as const)("rejects an invalid non-critical exclusion for %s (%j)", (file, overrides, error) => {
+    ["shared/lib/../lib/psi-beacon.ts", {}, {}, "repo-relative and normalized"],
+    ["worker/src/lib/auth.ts", {}, {}, "conflicts with a named floor, explicit candidate, or coverage waiver"],
+    ["worker/src/cron/detect-depegs.ts", {}, {}, "conflicts with a named floor, explicit candidate, or coverage waiver"],
+    ["worker/src/lib/live-reserves/store.ts", {}, { waivers: { "worker/src/lib/live-reserves/store.ts": {} } }, "conflicts with a named floor, explicit candidate, or coverage waiver"],
+    ["src/app/page.tsx", {}, {}, "does not match any broad candidate rule"],
+    ["shared/lib/missing-psi-source.ts", {}, {}, "source does not exist"],
+    ["shared/lib/psi-beacon.ts", { reason: " " }, {}, "missing non-critical exclusion reason"],
+    ["shared/lib/psi-beacon.ts", { reviewAfter: "2027-02-29" }, {}, "invalid non-critical exclusion reviewAfter"],
+  ] as const)("rejects an invalid non-critical exclusion for %s (%j)", (file, overrides, options, error) => {
     expect(() => assertCriticalCoverageNonCriticalExclusionsValid({
       [file]: { reason: "Presentation only", reviewAfter: "2027-03-03", ...overrides },
-    })).toThrow(error);
+    }, options)).toThrow(error);
   });
 
   it("reports non-critical exclusion reviews without polluting standalone queue calls", () => {

@@ -76,6 +76,7 @@ import {
   filterStructurallyValidAssets,
   normalizeChainCirculating,
 } from "../sync-stablecoins/phase-helpers";
+import { TRACKED_ASSET_ADDRESS_OVERRIDES } from "../sync-stablecoins/tracked-asset-overrides";
 import { runStablecoinsPricingStage } from "../sync-stablecoins/stages";
 import type { PeggedAsset, PrimaryPriceResult } from "../sync-stablecoins/enrich-prices";
 import { makePrimaryPriceResultFixture } from "../sync-stablecoins/__tests__/_fixtures";
@@ -272,15 +273,18 @@ describe("sync-stablecoins stage helpers", () => {
   });
 
   it("applies curated metadata overrides and address patches", () => {
+    const existingAddress = "arbitrum:0x1111111111111111111111111111111111111111";
     const assets = [
       { id: "usdt-tether", geckoId: "wrong-id", cmcSlug: undefined, navToken: true },
       { id: "nav-token-test", geckoId: undefined, cmcSlug: undefined, navToken: false },
       { id: "m-m0", geckoId: undefined, cmcSlug: undefined, navToken: false, address: "" },
+      { id: "bean-beanstalk", geckoId: undefined, cmcSlug: undefined, navToken: false, address: "" },
+      { id: "bean-beanstalk", geckoId: undefined, cmcSlug: undefined, navToken: false, address: existingAddress },
     ] as unknown as never[];
 
     applyTrackedAssetOverrides(assets);
 
-    const [usdt, nav, patchedAddress] = assets as unknown as Array<{
+    const [usdt, nav, patchedAddress, beanPatched, beanPreserved] = assets as unknown as Array<{
       geckoId?: string;
       cmcSlug?: string;
       navToken?: boolean;
@@ -292,6 +296,13 @@ describe("sync-stablecoins stage helpers", () => {
     expect(usdt.cmcSlug).toBe("tether");
     expect(nav.navToken).toBe(true);
     expect(patchedAddress.address).toBe("0x866A2BF4E572CbcF37D5071A7a58503Bfb36be1b");
+    expect(beanPatched.address).toBe(TRACKED_ASSET_ADDRESS_OVERRIDES["bean-beanstalk"]);
+    expect(beanPreserved.address).toBe(existingAddress);
+    const overrideEntries = Object.entries(TRACKED_ASSET_ADDRESS_OVERRIDES);
+    expect(overrideEntries.length).toBeGreaterThan(0);
+    for (const [, address] of overrideEntries) {
+      expect(address.trim()).not.toBe("");
+    }
   });
 
   it("attaches curated contracts from active and frozen tracked metadata", () => {

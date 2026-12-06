@@ -77,32 +77,7 @@ export const CRITICAL_COVERAGE_LINE_FLOORS = {
 // contract. Runtime decisions belong in coverage even when extracted from a
 // previously excluded path. Review dates are not automatically renewed.
 /** @type {Record<string, { reviewAfter: string, reason: string, owner: string, ownerTest: string }>} */
-export const CRITICAL_COVERAGE_WAIVERS = {
-  "worker/src/cron/sync-stablecoins/tracked-asset-overrides.ts": {
-    reviewAfter: "2026-12-15",
-    reason: "Static reviewed address overrides only; phase-helpers applies them to admitted assets and its contract checks the m-m0 consumer override.",
-    owner: "worker/src/cron/sync-stablecoins/phase-helpers.ts",
-    ownerTest: "worker/src/cron/__tests__/sync-stablecoins-stages.test.ts",
-  },
-  "worker/src/lib/authoritative-price-sources.ts": {
-    reviewAfter: "2026-12-15",
-    reason: "One-line export facade with no local runtime decisions; historical provider replay directly exercises the defining index implementation.",
-    owner: "worker/src/lib/authoritative-price-sources/index.ts",
-    ownerTest: "worker/src/lib/__tests__/authoritative-price-sources-replay.test.ts",
-  },
-  "worker/src/lib/live-reserves/store.ts": {
-    reviewAfter: "2026-12-15",
-    reason: "Export-only reserve-store facade; overview and freshness admission are exercised through direct defining-module imports, with separate read/write/history contracts.",
-    owner: "worker/src/lib/live-reserves/store-overview.ts",
-    ownerTest: "worker/src/lib/__tests__/live-reserves-store.test.ts",
-  },
-  "shared/lib/psi-eligible-client.ts": {
-    reviewAfter: "2026-12-15",
-    reason: "Slim client metadata projection only, with no PSI scoring decisions; the eligibility contract checks exact parity with the server monitoring universe.",
-    owner: "shared/lib/psi-eligible.ts",
-    ownerTest: "shared/lib/__tests__/psi-eligible.test.ts",
-  },
-};
+export const CRITICAL_COVERAGE_WAIVERS = {};
 
 /** @type {Readonly<Record<string, { reason: string, reviewAfter: string }>>} */
 export const CRITICAL_COVERAGE_NON_CRITICAL_EXCLUSIONS = Object.freeze({
@@ -174,8 +149,17 @@ export const CRITICAL_FILES = collectCriticalCoverageCandidates()
   .filter((file) => (CRITICAL_OWNERSHIP.get(file)?.length ?? 0) > 0 && !Object.hasOwn(CRITICAL_COVERAGE_WAIVERS, file));
 assertCriticalCoverageLineFloorsEnrolled(CRITICAL_FILES);
 
-/** @param {Readonly<Record<string, { reason?: unknown, reviewAfter?: unknown }>>} [exclusions] */
-export function assertCriticalCoverageNonCriticalExclusionsValid(exclusions = CRITICAL_COVERAGE_NON_CRITICAL_EXCLUSIONS) {
+/**
+ * @param {Readonly<Record<string, { reason?: unknown, reviewAfter?: unknown }>>} [exclusions]
+ * @param {{ waivers?: Readonly<Record<string, unknown>>, ownershipWaivers?: Readonly<Record<string, unknown>> }} [options]
+ */
+export function assertCriticalCoverageNonCriticalExclusionsValid(
+  exclusions = CRITICAL_COVERAGE_NON_CRITICAL_EXCLUSIONS,
+  {
+    waivers = CRITICAL_COVERAGE_WAIVERS,
+    ownershipWaivers = CRITICAL_OWNERSHIP_WAIVERS,
+  } = {},
+) {
   for (const [file, exclusion] of Object.entries(exclusions)) {
     if (normalizePath(file) !== file || file.startsWith("/") || file.split("/").includes("..") || file.split("/").includes(".")) {
       throw new Error(`${file}: non-critical exclusion path must be repo-relative and normalized`);
@@ -183,8 +167,8 @@ export function assertCriticalCoverageNonCriticalExclusionsValid(exclusions = CR
     if (
       Object.hasOwn(CRITICAL_COVERAGE_LINE_FLOORS, file) ||
       HIGH_STAKES_COVERAGE_CANDIDATE_FILES.has(file) ||
-      Object.hasOwn(CRITICAL_COVERAGE_WAIVERS, file) ||
-      Object.hasOwn(CRITICAL_OWNERSHIP_WAIVERS, file)
+      Object.hasOwn(waivers, file) ||
+      Object.hasOwn(ownershipWaivers, file)
     ) {
       throw new Error(`${file}: non-critical exclusion conflicts with a named floor, explicit candidate, or coverage waiver`);
     }
