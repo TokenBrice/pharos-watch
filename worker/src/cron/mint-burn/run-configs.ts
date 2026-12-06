@@ -1,3 +1,4 @@
+import { CRON_SCHEDULE_CADENCES } from "@shared/lib/cron-cadences";
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import type { CronProgressReporter } from "../../lib/cron-logger";
 import { reportCronProgress } from "../../lib/cron-progress";
@@ -24,6 +25,7 @@ export const MINT_BURN_PENDING_RUNTIME_BUDGET_MS = 6 * 60_000;
 export const MINT_BURN_REQUEST_RESERVE = 10;
 const MINT_BURN_MIN_CONFIG_WINDOW_MS = 60_000;
 const MINT_BURN_PENDING_MAX_SCAN_RANGE = 500_000;
+const MINT_BURN_EXTENDED_PENDING_TURNS_PER_RUN = 1;
 
 function configCoverageRatio(summary: MintBurnConfigSummary): number | null {
   if (summary.eventCoverage.length === 0) return null;
@@ -145,13 +147,25 @@ export async function runMintBurnConfigPhase(input: {
   const extendedConfigs = admittedConfigs.filter((config) => configTier(config) === "extended");
   const halfExtended = Math.ceil(extendedConfigs.length / 2);
   const isReactivating = (config: MintBurnContractConfig) => input.reactivationKeys?.has(configKey(config)) === true;
-  // Give returning legs a bounded turn after the admitted half-pass, before its tail spends every request.
+  // The resume cursor skips pending keys, so rotate never-admitted legs by run hour over a key-sorted roster.
+  const neverAdmitted = pendingConfigs.filter((config) => !isReactivating(config))
+    .sort((a, b) => {
+      const ak = configKey(a);
+      const bk = configKey(b);
+      return ak < bk ? -1 : ak > bk ? 1 : 0;
+    });
+  const turnStart = neverAdmitted.length === 0 ? 0 : Math.floor(
+    input.runTimestamp / CRON_SCHEDULE_CADENCES.halfHourlyMintBurnExtended.intervalSec) % neverAdmitted.length;
+  const rotatedNeverAdmitted = [...neverAdmitted.slice(turnStart), ...neverAdmitted.slice(0, turnStart)];
+  // Give returning legs, then one never-admitted leg, a bounded turn after the admitted
+  // half-pass, before its tail spends every request.
   const configs = input.lane === "extended" ? [
     ...admittedConfigs.filter((config) => configTier(config) === "critical"),
     ...extendedConfigs.slice(0, halfExtended),
     ...pendingConfigs.filter(isReactivating),
+    ...rotatedNeverAdmitted.slice(0, MINT_BURN_EXTENDED_PENDING_TURNS_PER_RUN),
     ...extendedConfigs.slice(halfExtended),
-    ...pendingConfigs.filter((config) => !isReactivating(config)),
+    ...rotatedNeverAdmitted.slice(MINT_BURN_EXTENDED_PENDING_TURNS_PER_RUN),
   ] : [...admittedConfigs, ...pendingConfigs];
   const affectedHours = input.affectedHours;
   const deadlineMs = input.deadlineMs ?? Date.now() + MINT_BURN_RUNTIME_BUDGET_MS;
