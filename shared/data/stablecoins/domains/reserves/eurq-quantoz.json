@@ -4,7 +4,7 @@
     {
       "sourceKey": "quantoz-transparency:government-bonds",
       "name": "Government bonds (Netherlands and Germany)",
-      "pct": 65,
+      "pct": 63,
       "risk": "very-low",
       "assetClass": "government-security",
       "issuerOrObligor": "Sovereign issuers of the Netherlands and Germany",
@@ -18,7 +18,7 @@
     {
       "sourceKey": "quantoz-transparency:cash",
       "name": "Cash deposits at Tier 1 European banks",
-      "pct": 35,
+      "pct": 37,
       "risk": "very-low",
       "assetClass": "bank-deposit",
       "riskFactors": [
@@ -30,12 +30,12 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-10-21",
-    "reviewer": "NR-EURQ review 2026-10-21 of the Quantoz snapshot dated 2026-10-14",
+    "reviewedAt": "2026-12-06",
+    "reviewer": "GLM W2B-RESV-EXP-2 primary-source reserve renewal 2026-12-06",
     "confidence": "verified",
     "sources": [
       {
-        "label": "Quantoz transparency: published snapshot 14 October 2026",
+        "label": "Quantoz transparency: published snapshot 31 October 2026 (HTTP 200, retrieved 2026-12-06T21:15Z)",
         "url": "https://www.quantoz.com/transparency"
       },
       {
@@ -43,9 +43,9 @@
         "url": "https://www.quantoz.com/documents/eurq-wp-1.4-30-4-2026.pdf"
       }
     ],
-    "rationale": "Re-reviewed 2026-10-21 against Quantoz's transparency page, which now publishes a snapshot dated 14 October 2026 (time datetime 2026-10-14) reporting EURQ tokens in circulation of EUR 4,289,619, a 100.47% reserve ratio and a whole-number composition of 35% cash and 65% government bonds. The two published categories now total 100%, so the previous snapshot's unexplained percentage point is closed by the issuer's own figures rather than renormalised or inferred. The 30 August 2026 snapshot (33% cash, 66% bonds, 100.76%) is superseded as the current composition and is not carried forward. The reserve policy still identifies euro government bonds as Dutch and German; bank identities, bond security identifiers, country weights, maturities and independent assurance remain undisclosed.",
-    "compositionBasis": "Quantoz transparency published reserve snapshot dated 14 October 2026 (EURQ cash 35%, government bonds 65%); no separate underlying balance date is disclosed",
-    "compositionAsOf": "2026-10-14",
+    "rationale": "Re-opened 2026-12-06 against Quantoz's transparency page, which now publishes its snapshot as 31 October 2026 (time datetime 2026-10-31) reporting EURQ tokens in circulation of EUR 3,338,148, a 100.17% reserve ratio and a whole-number composition of 37% cash and 63% government bonds. The two published categories total 100%. The 14 October 2026 snapshot (35% cash, 65% bonds, 100.47%) is superseded as the current composition and is not carried forward. No later snapshot and no dated third-party attestation is published on the page; certificates and assurance reports are available only through the gated partner-due-diligence contact form, which was not bypassed. The reserve policy still identifies euro government bonds as Dutch and German; bank identities, bond security identifiers, country weights, maturities and independent assurance remain undisclosed, and the reserve ratio and circulation figures are issuer self-reporting. The base proofOfReserves.latestReport moves in lockstep with this snapshot date.",
+    "compositionBasis": "Quantoz transparency published reserve snapshot dated 31 October 2026 (EURQ cash 37%, government bonds 63%); no separate underlying balance date is disclosed",
+    "compositionAsOf": "2026-10-31",
     "scope": "full-composition",
     "knownUnknownExposure": "The published percentages are complete at 100%, but Quantoz does not identify individual banking partners, bond security identifiers, country weights or a maximum maturity, and the government-bond liquidity horizon remains unknown. The 100.47% reserve ratio and the token circulation figure are issuer self-reporting, not independent assurance or a complete reserve-to-liability reconciliation.",
     "knownUnknownExposurePct": 0

@@ -3,7 +3,7 @@
   "reserves": [
     {
       "name": "Native USDC held by pUSD BoringVaults on Ethereum and Plume",
-      "pct": 62.55434920,
+      "pct": 53.58394506,
       "risk": "low",
       "coinId": "usdc-circle",
       "depType": "wrapper",
@@ -14,7 +14,7 @@
     },
     {
       "name": "Bridged USDC.e held by the pUSD BoringVault on Plume",
-      "pct": 37.44565080,
+      "pct": 46.41605494,
       "risk": "medium",
       "coinId": "usdc-circle",
       "depType": "wrapper",
@@ -33,32 +33,32 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-10-29",
-    "reviewer": "Claude evidence renewal 2026-10-29 (R-COMP-6)",
+    "reviewedAt": "2026-12-06",
+    "reviewer": "GLM W2B-RESV-EXP-2 evidence renewal 2026-12-06",
     "confidence": "verified",
     "sources": [
       {
-        "label": "Plume USD documentation (accessed 2026-10-27)",
+        "label": "Plume USD documentation (HTTP 200, retrieved 2026-12-06)",
         "url": "https://docs.plume.org/plume/tokens/plume-usd"
       },
       {
-        "label": "Plume mainnet contract addresses (accessed 2026-10-27)",
+        "label": "Plume mainnet contract addresses (HTTP 200, retrieved 2026-12-06; native USDC 0x222365EF19F7947e5484218551B56bb3965Aa7aF and bridged USDC.e 0x78adD880A697070c1e765Ac44D65323a0DcCE913)",
         "url": "https://docs.plume.org/plume/developers/contract-addresses"
       },
       {
-        "label": "Ethereum block 26282959 (2026-10-27T08:50:47Z)",
-        "url": "https://etherscan.io/block/26282959"
+        "label": "Ethereum publicnode keyless RPC: pUSD totalSupply, decimals and USDC balanceOf(pUSD) pinned at finalized block 26573731, hash 0x975eecbe07c3e05f90925c035044e6dd7ae68306c98d5266039d1eb5cbdd8a31 (2026-12-06T21:04:23Z)",
+        "url": "https://ethereum-rpc.publicnode.com"
       },
       {
-        "label": "Plume block 101983754 (2026-10-27T08:50:51Z)",
-        "url": "https://explorer.plume.org/block/101983754"
+        "label": "Plume public keyless RPC: pUSD totalSupply, decimals, native USDC and USDC.e balanceOf(pUSD) pinned at finalized block 110583000, hash 0xa2625e82a0dc7bd3def82d4059ead5768d6c4dcb27e173140a9984948cd5dc14 (2026-12-06T20:55:13Z)",
+        "url": "https://rpc.plume.org"
       }
     ],
-    "rationale": "Plume's current documentation identifies pUSD as a 1:1 USDC wrapper and lists native USDC plus legacy USDC.e on Plume. Same-run reads at Ethereum block 26300200 (2026-10-29T18:29:47Z) found 13,786.516566 pUSD and 337,700.752390 native USDC in the BoringVault. At Plume block 102460000 (2026-10-29T18:21:26Z), the vault held 715,949.013836 native USDC and 630,725.148774 USDC.e against 1,670,618.400084 pUSD. Across both deployments, 1,684,374.915000 USDC claims against 1,684,404.916650 pUSD leave a 30.001650-token (0.0018%) shortfall that the two non-simultaneous reads do not resolve; the normalized mix of the measured claims is 62.55434920% native USDC and 37.44565080% bridged USDC.e. The bridged slice remains medium for the additional bridge contract path.",
-    "compositionBasis": "Issuer-documented USDC-only composition reconciled from pUSD totalSupply and BoringVault token balances at Ethereum block 26300200 (2026-10-29T18:29:47Z) and Plume block 102460000 (2026-10-29T18:21:26Z)",
-    "compositionAsOf": "2026-10-29",
+    "rationale": "Plume's current documentation identifies pUSD as a 1:1 USDC wrapper and lists native USDC plus legacy USDC.e on Plume. Same-run pinned reads at Ethereum block 26573731 (2026-12-06T21:04:23Z) found 14,847.238900 pUSD and 41,573.946175 native USDC in the BoringVault. At Plume block 110583000 (2026-12-06T20:55:13Z), the vault held 686,553.815608 native USDC and 630,726.575930 USDC.e against 1,344,007.100463 pUSD. Across both deployments, 1,358,854.337713 USDC claims against 1,358,854.339363 pUSD leave a 0.001650-token (0.00000012%) shortfall that the two non-simultaneous reads do not resolve; the normalized mix of the measured claims is 53.58394506% native USDC and 46.41605494% bridged USDC.e, moving from the October 29 split of 62.55% and 37.45% because native USDC fell while USDC.e was unchanged. The bridged slice remains medium for the additional bridge contract path.",
+    "compositionBasis": "Issuer-documented USDC-only composition reconciled from pUSD totalSupply and BoringVault token balances at Ethereum block 26573731 (2026-12-06T21:04:23Z) and Plume block 110583000 (2026-12-06T20:55:13Z)",
+    "compositionAsOf": "2026-12-06",
     "scope": "full-composition",
-    "knownUnknownExposure": "The dated reconciled composition maps USDC-only backing through a serial wrapper claim: 62.55434920% native USDC and 37.44565080% legacy Plume USDC.e on the October 29 basis. The legacy slice retains additional bridge risk; verification identifies the representation and its documented USDC lineage, without asserting current escrow solvency. The aggregate live row and synthetic structural wrapper edge cannot express this partial bridge exposure with their single-intermediary field, so their intermediary remains null rather than implying 100% bridged backing. This is a provenance limitation, not unidentified reserve constituents. Current balances are remeasured by the live producer rather than fixed by the dated split.",
+    "knownUnknownExposure": "The dated reconciled composition maps USDC-only backing through a serial wrapper claim: 53.58394506% native USDC and 46.41605494% legacy Plume USDC.e on the December 6 basis. The legacy slice retains additional bridge risk; verification identifies the representation and its documented USDC lineage, without asserting current escrow solvency. The aggregate live row and synthetic structural wrapper edge cannot express this partial bridge exposure with their single-intermediary field, so their intermediary remains null rather than implying 100% bridged backing. This is a provenance limitation, not unidentified reserve constituents. Current balances are remeasured by the live producer rather than fixed by the dated split.",
     "knownUnknownExposurePct": 0
   },
   "custodyProfile": {

@@ -40,7 +40,7 @@
     "attestorJurisdiction": "Netherlands",
     "attestorLicense": "EMI (MiCA)",
     "latestReport": {
-      "publishedAt": "2026-10-14",
+      "publishedAt": "2026-10-31",
       "reviewReference": {
         "date": "2026-06-30",
         "reviewedAt": "2026-08-14",
@@ -53,7 +53,7 @@
       "confidence": "unknown",
       "sources": [
         {
-          "label": "Quantoz transparency: snapshot published 14 October 2026",
+          "label": "Quantoz transparency: snapshot published 31 October 2026 (retrieved 2026-12-06)",
           "url": "https://www.quantoz.com/transparency"
         }
       ]

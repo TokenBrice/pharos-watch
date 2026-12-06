@@ -4,7 +4,7 @@
     {
       "sourceKey": "quantoz-transparency:government-bonds",
       "name": "US Treasuries",
-      "pct": 70,
+      "pct": 54,
       "risk": "very-low",
       "assetClass": "government-security",
       "issuerOrObligor": "United States Treasury",
@@ -18,7 +18,7 @@
     {
       "sourceKey": "quantoz-transparency:cash",
       "name": "Cash deposits at Tier 1 European banks",
-      "pct": 30,
+      "pct": 46,
       "risk": "very-low",
       "assetClass": "bank-deposit",
       "riskFactors": [
@@ -30,12 +30,12 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-10-30",
-    "reviewer": "Unknown wave W1R71 primary-source reserve review",
+    "reviewedAt": "2026-12-06",
+    "reviewer": "GLM W2B-RESV-EXP-2 primary-source reserve renewal 2026-12-06",
     "confidence": "verified",
     "sources": [
       {
-        "label": "Quantoz transparency",
+        "label": "Quantoz transparency: published snapshot 31 October 2026 (HTTP 200, retrieved 2026-12-06T21:15Z)",
         "url": "https://www.quantoz.com/transparency"
       },
       {
@@ -47,9 +47,9 @@
         "url": "https://www.dnb.nl/en/public-register/information-detail/?registerCode=WFTEG&relationNumber=R186418"
       }
     ],
-    "rationale": "The issuer snapshot published 14 October 2026 reports USDQ reserves at 30% cash and 70% government bonds with a 102.10% reserve ratio. The two published categories total 100%, closing the earlier 1% unclassified tail; the 30 August 2026 snapshot (33% cash, 66% bonds, 101.91%) is superseded and not carried forward. Bank identities, bond maturities and independent assurance remain undisclosed.",
-    "compositionBasis": "Issuer snapshot dated 14 October 2026: 30% cash + 70% government bonds (whole reserve)",
-    "compositionAsOf": "2026-10-14",
+    "rationale": "Re-opened 2026-12-06: the Quantoz transparency page now publishes its snapshot as 31 October 2026 (time datetime 2026-10-31), reporting USDQ tokens in circulation of $453,615, a 100.82% reserve ratio and a whole-number reported reserve composition of 46% cash and 54% government bonds. The two published categories total 100%. This supersedes the 14 October 2026 snapshot (30% cash, 70% bonds, 102.10%), which is not carried forward. No later snapshot and no dated third-party attestation is published on the page; its Documents section offers only MiCA whitepapers and terms, and certificates and assurance reports are available only through the gated partner-due-diligence contact form, which was not bypassed. Bank identities, bond security identifiers, maturities and independent assurance remain undisclosed, and the reserve ratio and circulation figures are issuer self-reporting.",
+    "compositionBasis": "Issuer snapshot published 31 October 2026: 46% cash + 54% government bonds (whole reserve); no separate underlying balance date is disclosed",
+    "compositionAsOf": "2026-10-31",
     "scope": "full-composition",
     "knownUnknownExposure": "The issuer does not name its deposit banks, give a maximum government-bond maturity or quantify bond realization time.",
     "knownUnknownExposurePct": 0
