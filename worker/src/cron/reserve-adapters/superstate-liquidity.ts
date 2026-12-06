@@ -1,3 +1,4 @@
+import { z } from "zod";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReservesConfig, LiveReserveWarning } from "@shared/types/live-reserves";
 import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
@@ -19,12 +20,11 @@ const USDC_ETHEREUM_ADDRESS = "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48";
 const SUPERSTATE_REDEMPTION_IDLE_ADDRESS = "0x4c21b7577c8fe8b0b0669165ee7c8f67fa1454cf";
 const USDC_DECIMALS = 6;
 
-interface SuperstateLiquidityEntry {
-  circle_usd_available_amount?: string | number;
-  usdc_redemption_idle_balance?: string | number;
-}
-
-type SuperstateLiquidityResponse = Record<string, SuperstateLiquidityEntry | undefined>;
+const SuperstateLiquidityResponseSchema = z.record(z.string(), z.object({
+  circle_usd_available_amount: z.union([z.string(), z.number()]).optional(),
+  usdc_redemption_idle_balance: z.union([z.string(), z.number()]).optional(),
+}));
+type SuperstateLiquidityResponse = z.infer<typeof SuperstateLiquidityResponseSchema>;
 
 function parseAmount(value: unknown, label: string): number {
   try {
@@ -128,12 +128,19 @@ export async function fetchSuperstateLiquidityReserves(
       signal,
       ctx,
     ),
-    fetchJsonWithRetry<SuperstateLiquidityResponse>(
+    fetchJsonWithRetry<unknown>(
       liquidityUrl,
       signal,
       12_000,
       ctx,
-    ).catch((error) => {
+    ).then((payload) => {
+      const parsed = SuperstateLiquidityResponseSchema.safeParse(payload);
+      if (!parsed.success) {
+        const issue = parsed.error.issues[0];
+        throw new Error(`superstate-liquidity payload invalid${issue?.path.length ? `.${issue.path.join(".")}` : ""}: ${issue?.message}`);
+      }
+      return parsed.data;
+    }).catch((error) => {
       if (signal.aborted) throw error;
       warnings.push(reserveInfoWarning(
         "superstate-liquidity-unavailable",

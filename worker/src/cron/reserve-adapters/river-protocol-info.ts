@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { mapWithConcurrency } from "../../lib/concurrency";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
@@ -21,19 +22,20 @@ import {
 import { decodeAbiWordAt, decodeStrictAddressWord, decodeStrictBoolWord, decodeUint256Word } from "../../lib/evm-abi-codec";
 import { executeEvmObservationPlan, pinnedBlockPlan, rawObservation } from "./evm-observation-plan";
 
-interface RiverTimeseriesPoint {
-  chainId?: number;
-  timestamp?: string | number;
-  value?: number;
-}
+const RiverTimeseriesPointSchema = z.object({
+  chainId: z.number().optional(),
+  timestamp: z.union([z.string(), z.number()]).optional(),
+  value: z.number().optional(),
+});
 
-interface RiverProtocolInfoPayload {
-  tvl?: number;
-  circulatingSupply?: number;
-  chainCirculating?: Array<{ chain?: string; circulating?: number }>;
-  tvlData?: RiverTimeseriesPoint[];
-  circulatingData?: RiverTimeseriesPoint[];
-}
+const RiverProtocolInfoPayloadSchema = z.object({
+  tvl: z.number().optional(),
+  circulatingSupply: z.number().optional(),
+  chainCirculating: z.array(z.object({ chain: z.string().optional(), circulating: z.number().optional() })).optional(),
+  tvlData: z.array(RiverTimeseriesPointSchema).optional(),
+  circulatingData: z.array(RiverTimeseriesPointSchema).optional(),
+});
+type RiverProtocolInfoPayload = z.infer<typeof RiverProtocolInfoPayloadSchema>;
 
 export function adaptRiverProtocolInfo(payload: RiverProtocolInfoPayload): AdapterResult {
   const totalReserveUsd = payload.tvl;
@@ -379,11 +381,16 @@ export async function fetchRiverProtocolInfoReserves(
   signal: AbortSignal,
   ctx?: AdapterContext,
 ): Promise<AdapterResult> {
-  const [payload, probe] = await Promise.all([
-    fetchJsonAdapterInput<RiverProtocolInfoPayload>(config, "river-protocol-info", signal, 12_000, ctx),
+  const [rawPayload, probe] = await Promise.all([
+    fetchJsonAdapterInput<unknown>(config, "river-protocol-info", signal, 12_000, ctx),
     probeRiverRedemption(coin, signal, ctx),
   ]);
-  const adapted = adaptRiverProtocolInfo(payload);
+  const parsed = RiverProtocolInfoPayloadSchema.safeParse(rawPayload);
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    throw new Error(`river-protocol-info payload invalid${issue?.path.length ? `.${issue.path.join(".")}` : ""}: ${issue?.message}`);
+  }
+  const adapted = adaptRiverProtocolInfo(parsed.data);
   if (probe == null) {
     return {
       ...adapted,

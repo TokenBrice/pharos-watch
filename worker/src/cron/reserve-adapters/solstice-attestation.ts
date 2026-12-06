@@ -1,3 +1,4 @@
+import { z } from "zod";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
 import type { AdapterContext, AdapterResult } from "./types";
@@ -10,63 +11,47 @@ import {
   reserveInfoWarning,
 } from "./helpers";
 
-interface SolsticeTimelinePoint {
-  ts?: string | number;
-  date?: string;
-  reserves?: number;
-  supply?: number;
-  delta_neutral?: boolean;
-  overcollateralized?: boolean;
-}
+const SolsticeTimestampSchema = z.union([z.string(), z.number()]);
 
-interface SolsticeReservesTotal {
-  value?: unknown;
-}
+const SolsticeTimelinePointSchema = z.object({
+  ts: SolsticeTimestampSchema.optional(),
+  date: z.string().optional(),
+  reserves: z.number().optional(),
+  supply: z.number().optional(),
+  delta_neutral: z.boolean().optional(),
+  overcollateralized: z.boolean().optional(),
+});
+type SolsticeTimelinePoint = z.infer<typeof SolsticeTimelinePointSchema>;
 
-interface SolsticeSevAttestation {
-  addr?: unknown;
-}
+const SolsticeZkpSideSchema = z.object({
+  params: z.unknown(),
+});
+type SolsticeZkpSide = z.infer<typeof SolsticeZkpSideSchema>;
 
-interface SolsticeMerkleRootAttestation {
-  rootHash?: unknown;
-  ts?: string | number;
-}
+const SolsticeAttestationsBlockSchema = z.object({
+  sev: z.object({ addr: z.unknown() }).nullable().optional(),
+  merkle_root: z.object({ rootHash: z.unknown(), ts: SolsticeTimestampSchema.optional() }).nullable().optional(),
+  snapshot: z.object({ ts: SolsticeTimestampSchema.optional() }).nullable().optional(),
+  zkp: z.object({ liabilities: SolsticeZkpSideSchema.optional(), collateral: SolsticeZkpSideSchema.optional() }).nullable().optional(),
+});
+type SolsticeAttestationsBlock = z.infer<typeof SolsticeAttestationsBlockSchema>;
 
-interface SolsticeSnapshotAttestation {
-  ts?: string | number;
-}
-
-interface SolsticeZkpSide {
-  params?: unknown;
-}
-
-interface SolsticeZkpAttestation {
-  liabilities?: SolsticeZkpSide;
-  collateral?: SolsticeZkpSide;
-}
-
-interface SolsticeAttestationsBlock {
-  sev?: SolsticeSevAttestation | null;
-  merkle_root?: SolsticeMerkleRootAttestation | null;
-  snapshot?: SolsticeSnapshotAttestation | null;
-  zkp?: SolsticeZkpAttestation | null;
-}
-
-interface SolsticeDashboardPayload {
-  res?: string;
-  data?: {
-    collateralization?: number;
-    ts?: string | number;
-    attestations?: SolsticeAttestationsBlock | null;
-    reserves?: {
-      verifiability?: string | number;
-      interval?: string;
-      timeline?: SolsticeTimelinePoint[];
-      total_reserves?: SolsticeReservesTotal | null;
-      total_supply?: SolsticeReservesTotal | null;
-    };
-  };
-}
+const SolsticeDashboardPayloadSchema = z.object({
+  res: z.string().optional(),
+  data: z.object({
+    collateralization: z.number().optional(),
+    ts: SolsticeTimestampSchema.optional(),
+    attestations: SolsticeAttestationsBlockSchema.nullable().optional(),
+    reserves: z.object({
+      verifiability: z.union([z.string(), z.number()]).optional(),
+      interval: z.string().optional(),
+      timeline: z.array(SolsticeTimelinePointSchema).optional(),
+      total_reserves: z.object({ value: z.unknown() }).nullable().optional(),
+      total_supply: z.object({ value: z.unknown() }).nullable().optional(),
+    }).optional(),
+  }).optional(),
+});
+type SolsticeDashboardPayload = z.infer<typeof SolsticeDashboardPayloadSchema>;
 
 /** Tolerance for the SO3 cross-check between the `reserves.total_*` headline
  *  totals and the values carried by the selected timeline point. */
@@ -266,12 +251,17 @@ export async function fetchSolsticeAttestationReserves(
   signal: AbortSignal,
   ctx?: AdapterContext,
 ): Promise<AdapterResult> {
-  const payload = await fetchJsonAdapterInput<SolsticeDashboardPayload>(
+  const rawPayload = await fetchJsonAdapterInput<unknown>(
     config,
     "solstice-attestation",
     signal,
     12_000,
     ctx,
   );
-  return adaptSolsticeAttestation(payload);
+  const parsed = SolsticeDashboardPayloadSchema.safeParse(rawPayload);
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    throw new Error(`solstice-attestation payload invalid${issue?.path.length ? `.${issue.path.join(".")}` : ""}: ${issue?.message}`);
+  }
+  return adaptSolsticeAttestation(parsed.data);
 }

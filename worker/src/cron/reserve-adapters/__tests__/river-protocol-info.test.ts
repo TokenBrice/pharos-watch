@@ -239,6 +239,11 @@ describe("adaptRiverProtocolInfo", () => {
 describe("fetchRiverProtocolInfoReserves branch redemption telemetry", () => {
   afterEach(() => vi.unstubAllGlobals());
 
+  it("rejects a string-typed tvl at the payload schema", async () => {
+    const network = riverNetwork({ ethereum: {}, base: {} }, { ...RIVER_PAYLOAD, tvl: String(RIVER_PAYLOAD.tvl) });
+    await expect(runRiver(network)).rejects.toThrow("river-protocol-info payload invalid.tvl: Invalid input: expected number, received string");
+  });
+
   it("ignores reverting unused manager slots while summing debt and bounding branch fees", async () => {
     const { result } = await runRiver(riverNetwork({ ethereum: {}, base: {} }));
 

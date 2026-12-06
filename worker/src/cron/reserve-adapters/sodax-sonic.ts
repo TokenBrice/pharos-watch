@@ -1,3 +1,4 @@
+import { z } from "zod";
 import type { ReserveSlice } from "@shared/types/reserves";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReservesConfig, LiveReserveWarning } from "@shared/types/live-reserves";
@@ -30,6 +31,7 @@ const POOL = "0x553434896d39f867761859d0fe7189d2af70514e";
 const PROVIDER = "0x036ade0abaa4c82445cb7597f2d6d6130c118c7b";
 const DEBT_RESERVE = "0x94dc79ce9c515ba4ae4d195da8e6ab86c69bfc38";
 const BORROWERS_URL = `https://api.sodax.com/v1/be/moneymarket/asset/${DEBT_RESERVE}/borrowers`;
+const BorrowerCandidatesSchema = z.object({ borrowers: z.array(z.string()), total: z.number() });
 const ZERO = `0x${"0".repeat(40)}`;
 // At most 128 active borrowers × 40 reserves plus timestamps: eight 650-call
 // pages, four two-operation waves. Discovery uses two preceding batches.
@@ -141,18 +143,24 @@ export async function fetchSodaxSonicReserves(
     }, { signal });
     return new Map(results.flat().filter((r) => r.success).map((r) => [r.label, r.returnData]));
   };
-  const [head, candidates] = await Promise.all([
+  const [head, rawCandidates] = await Promise.all([
     batch([
       query("reserves", POOL, "getReservesList()"),
       query("debtReserve", POOL, "getReserveData(address)", DEBT_RESERVE),
       query("oracle", PROVIDER, "getPriceOracle()"),
       query("sonicSupply", DEBT_RESERVE, "totalSupply()"),
     ]),
-    fetchJsonWithRetry<{ borrowers: string[]; total: number }>(`${BORROWERS_URL}?offset=0&limit=${MAX_BORROWERS}`, signal, 10_000, ctx),
+    fetchJsonWithRetry<unknown>(`${BORROWERS_URL}?offset=0&limit=${MAX_BORROWERS}`, signal, 10_000, ctx),
   ]);
-  if (!Array.isArray(candidates.borrowers) || !Number.isInteger(candidates.total)
+  const parsedCandidates = BorrowerCandidatesSchema.safeParse(rawCandidates);
+  if (!parsedCandidates.success) {
+    const issue = parsedCandidates.error.issues[0];
+    throw new Error(`${KEY}: borrower candidates payload${issue?.path.length ? `.${issue.path.join(".")}` : ""}: ${issue?.message}`);
+  }
+  const candidates = parsedCandidates.data;
+  if (!Number.isInteger(candidates.total)
       || candidates.total !== candidates.borrowers.length || candidates.total < 1 || candidates.total > MAX_BORROWERS
-      || candidates.borrowers.some((b) => typeof b !== "string" || !/^0x[0-9a-fA-F]{40}$/.test(b) || b.toLowerCase() === ZERO)) {
+      || candidates.borrowers.some((b) => !/^0x[0-9a-fA-F]{40}$/.test(b) || b.toLowerCase() === ZERO)) {
     throw new Error(`${KEY}: incomplete or oversized borrower candidate page`);
   }
   const borrowers = candidates.borrowers.map((b) => b.toLowerCase());
