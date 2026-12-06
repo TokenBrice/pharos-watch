@@ -2,18 +2,18 @@
   "id": "cetes-etherfuse",
   "reserves": [
     {
-      "name": "CETES Mexican federal government securities",
+      "name": "Mexican federal government bonds (CETES)",
       "pct": 100,
       "risk": "low",
       "assetClass": "government-security",
       "issuerOrObligor": "United Mexican States",
       "riskFactors": ["credit", "duration", "liquidity", "custody", "concentration"],
-      "liquidityHorizon": "unknown"
+      "liquidityHorizon": "seven-days"
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-11-27",
-    "reviewer": "Pharos PR-1B reserve verification",
+    "reviewedAt": "2026-12-06",
+    "reviewer": "Pharos W2B reserve-slice review 2026-12-06 (composition unchanged from the November 25 BHR examination; slice name aligned to the live single-asset adapter label and liquidity horizon added from issuer terms)",
     "confidence": "verified",
     "sources": [
       {
@@ -25,20 +25,24 @@
         "url": "https://api.etherfuse.com/statement/attestation"
       },
       {
+        "label": "Etherfuse Mexico market disclosure: CETES structure, weekly maturity roll and redemption terms (retrieved 2026-12-06)",
+        "url": "https://etherfuse.com/markets/mexico"
+      },
+      {
         "label": "Etherfuse CETES Stablebond disclosure",
         "url": "https://app.etherfuse.com/bonds/CETES7CKqqKQizuSN6iWQwmTeFRjbJR6Vw2XRKfEDR8f"
       }
     ],
-    "rationale": "BHR México's November 25, 2026 reasonable-assurance examination reports MXN 82,960,132.18 (printed rounded total MXN 82,960,132) of CETES reserve assets against MXN 79,465,425.40 of token value in circulation (66,588,691.43 net tokens at MXN 1.193377), a 104.40% reserve ratio. The PDF displays rounded custody balances of MXN 75,463,204 at BBVA, MXN 4,752,982 at BASE, and MXN 2,743,946 at Actinver; those rounded components sum exactly to the displayed rounded total.",
+    "rationale": "BHR México's November 25, 2026 reasonable-assurance examination reports MXN 82,960,132.18 (printed rounded total MXN 82,960,132) of CETES reserve assets against MXN 79,465,425.40 of token value in circulation (66,588,691.43 net tokens at MXN 1.193377), a 104.40% reserve ratio. The PDF displays rounded custody balances of MXN 75,463,204 at BBVA, MXN 4,752,982 at BASE, and MXN 2,743,946 at Actinver; those rounded components sum exactly to the displayed rounded total. The attestation index (retrieved 2026-12-06, HTTP 200) lists this November 25 report as the newest entry, so the composition and its date are unchanged. The slice is renamed to the live single-asset adapter label 'Mexican federal government bonds (CETES)' so the unkeyed live row joins this reviewed row by exact normalized name; the asset identity is unchanged. The issuer's Mexico market page (retrieved 2026-12-06) describes the backing as short-dated paper issued by the Mexican federal treasury whose certificates mature on a weekly cycle with proceeds rolled into newly issued paper, cites CETE 28d as the market reference rate, and states the liquidity terms: no lock-up, redemption instant within the liquidity float and T+1 beyond, during market hours. Because settlement is T+1 and processing is limited to market hours, a request outside a session can wait over a weekend before the next business day, so the conservative seven-days horizon is encoded rather than immediate or one-day. The issuer states no hard maximum residual maturity for the held certificates and the BHR report does not itemize security identifiers or maturities, so maturityDaysMax stays unset and the maturity factor remains open; the weekly roll and the CETE 28d reference rate are not a stated contractual maximum.",
     "compositionBasis": "Pinned BHR México assets-and-liabilities reasonable-assurance examination",
     "compositionAsOf": "2026-11-25",
     "scope": "full-composition",
-    "knownUnknownExposure": "The reserve asset class, liability value, and brokerage balances are disclosed; individual CETES security identifiers and maturities are not itemized.",
+    "knownUnknownExposure": "The reserve asset class, liability value, and brokerage balances are disclosed; individual CETES security identifiers and maturities are not itemized, and the issuer publishes no hard maximum residual maturity for the held certificates. The redemption horizon comes from issuer terms, not from the assurance report, which gives no assurance over settlement after its testing time.",
     "knownUnknownExposurePct": 0,
     "nonLinkDispositions": [
       {
         "reserveIndex": 0,
-        "reserveName": "CETES Mexican federal government securities",
+        "reserveName": "Mexican federal government bonds (CETES)",
         "pct": 100,
         "disposition": "untracked-exogenous-asset",
         "rationale": "Mexican federal government securities are external reserve assets rather than tracked stablecoin dependencies."

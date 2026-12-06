@@ -2,7 +2,7 @@
   "id": "idrt-rupiah-token",
   "reserves": [
     {
-      "name": "IDR bank accounts and time deposits",
+      "name": "IDR bank deposits",
       "pct": 100,
       "risk": "very-low",
       "assetClass": "bank-deposit",
@@ -18,8 +18,8 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-10-01",
-    "reviewer": "Sol curation pass 2026-10-01 (R2WMisc07)",
+    "reviewedAt": "2026-12-06",
+    "reviewer": "Pharos W2B reserve-slice review 2026-12-06 (composition unchanged from the August 31 AUP; slice name aligned to the live single-asset adapter label)",
     "confidence": "verified",
     "sources": [
       {
@@ -31,7 +31,7 @@
         "url": "https://rupiahtoken.com/"
       }
     ],
-    "rationale": "The August 31, 2026 independent accountant AUP (Johannes Juara & Rekan / Hari Manurung CPA), dated September 29, reconciles Rp74,085,663,766 of bank collateral to total circulating Rupiah Token at 1:1 and states that procedures inspected bank statements and time-deposit certificates for each collateral account. This new reporting period supersedes the July 2026 basis without changing the disclosed reserve category. Bank identities, account balances, the time-deposit share, maturity terms, and legal custody safeguards remain undisclosed; the engagement expressly provides no audit opinion or other assurance.",
+    "rationale": "The August 31, 2026 independent accountant AUP (Johannes Juara & Rekan / Hari Manurung CPA), dated September 29, reconciles Rp74,085,663,766 of bank collateral to total circulating Rupiah Token at 1:1 and states that procedures inspected bank statements and time-deposit certificates for each collateral account. This new reporting period supersedes the July 2026 basis without changing the disclosed reserve category. Bank identities, account balances, the time-deposit share, maturity terms, and legal custody safeguards remain undisclosed; the engagement expressly provides no audit opinion or other assurance. On 2026-12-06 the AUP PDF was re-read live (HTTP 200) and no later report was located on rupiahtoken.com or through search, so the composition and its date are unchanged. The slice is renamed to the live single-asset adapter label 'IDR bank deposits' so the unkeyed live row joins this reviewed row by exact normalized name; the asset identity, class and obligor are unchanged.",
     "compositionBasis": "Independent accountant agreed-upon procedures over Rupiah Token bank collateral as of August 31, 2026",
     "compositionAsOf": "2026-08-31",
     "scope": "full-composition",
@@ -40,7 +40,7 @@
     "nonLinkDispositions": [
       {
         "reserveIndex": 0,
-        "reserveName": "IDR bank accounts and time deposits",
+        "reserveName": "IDR bank deposits",
         "pct": 100,
         "disposition": "untracked-exogenous-asset",
         "rationale": "IDR bank deposits are external fiat reserve assets rather than a tracked stablecoin dependency; provider and maturity details remain custody and liquidity uncertainties."
