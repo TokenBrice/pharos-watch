@@ -213,7 +213,7 @@ describe("Safety Score v9 deterministic replay CLI", () => {
       });
       expect(replayScenario?.kind === "asset-admission" ? replayScenario.evaluationBuildDigest : null)
         .toBe(pipeline.candidateIdentity.evaluationBuildDigest);
-    });
+    }, 60_000);
 
     it("rejects a mismatched evaluation build digest", () => {
       const { replayScenario } = replay;

@@ -10,6 +10,7 @@ import { collectPrimaryProviderQuotes, type PrimaryPricePlan } from "../../cron/
 import { fetchFiatCoinGeckoTokens } from "../../cron/sync-stablecoins/supplemental-assets/fiat-cg";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import type * as StablecoinRegistry from "@shared/lib/stablecoins/registry";
+import type * as WorkerRuntimeRegistry from "@shared/lib/stablecoins/worker-runtime-registry";
 import type * as SupplementalShared from "../../cron/sync-stablecoins/supplemental-assets/shared";
 import type * as OnchainSupply from "../../cron/sync-stablecoins/supplemental-assets/onchain-supply";
 import { createDexPriceSourceLoadTelemetry } from "../depeg-helpers";
@@ -17,6 +18,11 @@ import { createDexPriceSourceLoadTelemetry } from "../depeg-helpers";
 vi.mock("@shared/lib/stablecoins/registry", async (importOriginal) => {
   const actual = await importOriginal<typeof StablecoinRegistry>();
   return { ...actual, ACTIVE_STABLECOINS: actual.ACTIVE_STABLECOINS.filter((coin) => ["usyc-hashnote", "ustb-superstate"].includes(coin.id)) };
+});
+// fiat-cg reads the Worker runtime roster; without this it fetches live Hive/Zephyr providers.
+vi.mock("@shared/lib/stablecoins/worker-runtime-registry", async (importOriginal) => {
+  const actual = await importOriginal<typeof WorkerRuntimeRegistry>();
+  return { ...actual, WORKER_ACTIVE_STABLECOINS: actual.WORKER_ACTIVE_STABLECOINS.filter((coin) => ["usyc-hashnote", "ustb-superstate"].includes(coin.id)) };
 });
 vi.mock("../../cron/sync-stablecoins/supplemental-assets/shared", async (importOriginal) => {
   const actual = await importOriginal<typeof SupplementalShared>();

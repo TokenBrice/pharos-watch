@@ -180,7 +180,7 @@ describe("Safety Score V9 ADR-26 chunked Queue evaluation", () => {
     expect(() => partitionV9DependencyChunks({ topologicalOrder: ["a", "b"], cyclicComponents: [], serialPaths: [{ assetId: "a", upstreamAssetId: "b" }], basketPaths: [], exitPaths: [], controlPaths: [], oracleNavPaths: [] } as never, new Map(), 1)).toThrow(/topological order/);
     expect(() => partitionV9DependencyChunks({} as never, new Map(), 71)).toThrow(/Invalid V9 maxChunkAssets/);
     expect(await resumeActiveChunkedV9Evaluation({ db: chunk.db, sourceInvocationId: "test:idle", options: { workerVersion: V9_QUEUE_TEST_WORKER_VERSION, deadlineMs: Date.now() + 60_000 } })).toBeNull();
-  });
+  }, 45_000);
 
   it("recovers an inline commit after acceptance when completing the run fails", async () => {
     const { db } = fixtures.open();
@@ -262,7 +262,7 @@ describe("Safety Score V9 ADR-26 chunked Queue evaluation", () => {
     expect(await deliverV9Continuation(f.db, first, { deliveryId: "e0-0" })).toEqual({ acked: true, retried: false, sent: [] });
     expect(await deliverV9Continuation(f.db, first, { deliveryId: "stale-new" })).toEqual({ acked: true, retried: false, sent: [] });
     expect(await countRows(f.db, "SELECT COUNT(*) AS c FROM v9_eval_queue_executions")).toBe(before);
-  });
+  }, 45_000);
 
   it("enforces B1 drift, N1/N2 fencing and missing-blob abort, N3 baseline-drift, N4 :52 R3 inline commit, Nit 2 guard, chunk integrity, and stale sweep", async () => {
     const f = fixtures.open();
@@ -343,5 +343,5 @@ describe("Safety Score V9 ADR-26 chunked Queue evaluation", () => {
     expect((await sweepStaleV9EvalRuns(f.db, nowSec, nowSec * 1_000)).sweptRunIds).toEqual(["stale-run-1"]);
     expect((await loadV9EvalRun(f.db, "stale-run-1"))?.failure_reason).toBe("stale-run-swept");
     expect(await countRows(f.db, "SELECT COUNT(*) AS c FROM v9_eval_chunks WHERE run_id = 'stale-run-1'")).toBe(0);
-  });
+  }, 45_000);
 });

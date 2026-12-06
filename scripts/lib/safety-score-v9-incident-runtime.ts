@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { z } from "zod";
 import {
   V9AuthoredIncidentRegistryEnvelopeSchema,
@@ -79,13 +80,18 @@ const AuthoredProviderReviewSchema = z.object({
   providerIncidents: z.array(V9ProviderIncidentDisclosureSchema).optional(),
 }).passthrough();
 
+// The builder's default digest hashes the concatenated text; native SHA-256 of
+// that text is byte-identical, while the JS rounds dominated this registry-wide
+// build (~20x slower under V8 coverage).
+const nativeChunkDigest = (chunks: Iterable<string>) => createHash("sha256").update([...chunks].join(""), "utf8").digest("hex");
+
 /**
  * Build-time projection: the full reviewed payload is hashed here, and the
  * runtime rebuilds each evidence row from its sorted-source URL and digest.
  */
 function projectReview(review: ProjectedReviewInput): ProjectedNegativeIncidentReview {
   const reviewedAtSec = v9NegativeIncidentReviewTimeSec(review.reviewedAt);
-  const builder = new ReviewEvidenceBuilder(review.assetId, reviewedAtSec);
+  const builder = new ReviewEvidenceBuilder(review.assetId, reviewedAtSec, nativeChunkDigest);
   builder.add({ componentKeys: ["control"], sourceId: `safety-score-v9.negative-incident-review.${review.reviewId}`,
     reviewedAtSec, observedAtSec: review.windowEndSec, confidence: "manual-review", sources: review.sources,
     payload: review.payload, maxAgeSec: V9_REVIEW_EVIDENCE_MAX_AGE_SEC });
