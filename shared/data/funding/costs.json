@@ -1,8 +1,8 @@
 {
-  "last_reviewed_at": 1796040000,
+  "last_reviewed_at": 1796547495,
   "items": [
     { "label": "Brice", "category": "team", "usd_per_month": 0, "note": "Uncompensated", "mark": "/media/brice.png" },
-    { "label": "CoinGecko API", "category": "infra", "usd_per_month": 129, "note": "Prices, market caps and pool data; Analyst plan", "mark": "/media/coingecko.svg" },
+    { "label": "CoinGecko API", "category": "infra", "usd_per_month": 103.16, "note": "Prices, market caps and pool data; Analyst plan (annual, Black Friday sale)", "mark": "/media/coingecko.svg" },
     { "label": "Alchemy", "category": "infra", "usd_per_month": 31.54, "note": "RPC and token prices; pay-as-you-go, Jul–Nov 2026 invoice average", "mark": "/media/alchemy.svg" },
     { "label": "Dwellir", "category": "infra", "usd_per_month": 0, "note": "Multi-chain RPC; Growth plan sponsored in kind", "sponsor": { "logo": "/media/dwellir.svg", "url": "https://www.dwellir.com", "blurb": "Dwellir sponsors Pharos's multi-chain RPC access on its Growth plan, including archive state and wide event-log windows. Thank you, Dwellir.", "announcement": "/blog/dwellir-in-kind-sponsorship/" } },
     { "label": "Claude API", "category": "infra", "usd_per_month": 0, "note": "Daily digest drafting; covered by TokenBrice's Claude Max credits", "mark": "/media/claude.svg" },
