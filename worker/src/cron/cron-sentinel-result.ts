@@ -103,6 +103,14 @@ function parseMetadata(metadata: string | undefined): unknown {
   }
 }
 
+const HistoricalSourceResultSchema = z.object({
+  status: z.enum(["ok", "degraded", "error"]),
+  itemCount: z.number().optional(),
+  observedAt: z.number().optional(),
+  error: z.string().optional(),
+  metadata: z.unknown().optional(),
+}).passthrough();
+
 const StoredSourceResultSchema = z.object({
   status: z.enum(["ok", "degraded", "error"]),
   itemCount: z.number(),
@@ -264,7 +272,8 @@ export async function runCronSentinelSources(
       ORDER BY started_at DESC LIMIT 1
     `).bind(`$.sources."${source}"`).first<{ source_result: string; started_at: number }>();
     if (!previous) continue;
-    const result = StoredSourceResultSchema.parse(JSON.parse(previous.source_result) as unknown);
+    const result = parseJsonObjectWithSchema(previous.source_result, HistoricalSourceResultSchema);
+    if (!result) continue;
     const observedAt = typeof result.observedAt === "number" && Number.isFinite(result.observedAt)
       ? Math.min(result.observedAt, previous.started_at)
       : previous.started_at;

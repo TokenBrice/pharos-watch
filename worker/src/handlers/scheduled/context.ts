@@ -41,11 +41,12 @@ import type { CronLeaseRunResult } from "../../lib/cron-lease-primitives";
 import type { ScheduledExecutionFence } from "../../lib/scheduled-execution-contract";
 import type { ScheduledSlotCatchUpRequest } from "../../lib/scheduled-slot-fence";
 import { parseJsonObjectWithSchema } from "../../lib/json-parse";
+import { isRecord } from "@shared/lib/type-guards";
 import { z } from "zod";
 
 const StablecoinsCapabilitiesMetadataSchema = z.object({
-  downstreamSafe: z.boolean().optional(),
-  capabilities: z.object({ stablecoinsCache: z.boolean().optional(), depegPipeline: z.boolean().optional() }).optional(),
+  downstreamSafe: z.unknown().optional(),
+  capabilities: z.unknown().optional(),
 });
 
 /** Bounded lease wait for non-status cron-sentinel modes (see the scheduled job lease options). */
@@ -191,11 +192,15 @@ export function parseStablecoinsCapabilities(
 
   // Older cron rows and human-readable metadata strings parse to null.
   const parsed = parseJsonObjectWithSchema(result.metadata, StablecoinsCapabilitiesMetadataSchema);
+  const capabilities = isRecord(parsed?.capabilities) ? parsed.capabilities : null;
+  const stablecoinsCache = typeof capabilities?.stablecoinsCache === "boolean"
+    ? capabilities.stablecoinsCache
+    : null;
   return {
     stablecoinsCache:
-      parsed?.capabilities?.stablecoinsCache === true ||
-      (parsed?.capabilities?.stablecoinsCache == null && parsed?.downstreamSafe === true),
-    depegPipeline: parsed?.capabilities?.depegPipeline === true,
+      stablecoinsCache === true ||
+      (stablecoinsCache == null && parsed?.downstreamSafe === true),
+    depegPipeline: capabilities?.depegPipeline === true,
   };
 }
 

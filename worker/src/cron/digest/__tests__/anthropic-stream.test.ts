@@ -402,4 +402,54 @@ describe("max_tokens truncation", () => {
     ];
     await expect(accumulateAnthropicStream(sseResponse(events))).rejects.toThrow(/max_tokens/);
   });
+
+  it("preserves max_tokens failure and output_tokens when usage.iterations is null", async () => {
+    const events: SseEvent[] = [
+      { event: "message_start", data: { type: "message_start", message: { id: "msg_test", role: "assistant", content: [] } } },
+      { event: "content_block_start", data: { type: "content_block_start", index: 0, content_block: { type: "text", text: "" } } },
+      {
+        event: "content_block_delta",
+        data: { type: "content_block_delta", index: 0, delta: { type: "text_delta", text: '{"title":"Truncated' } },
+      },
+      { event: "content_block_stop", data: { type: "content_block_stop", index: 0 } },
+      {
+        event: "message_delta",
+        data: { type: "message_delta", delta: { stop_reason: "max_tokens" }, usage: { output_tokens: 35, iterations: null } },
+      },
+      { event: "message_stop", data: { type: "message_stop" } },
+    ];
+    const err = await accumulateAnthropicStream(sseResponse(events)).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(AnthropicStreamFailure);
+    expect((err as AnthropicStreamFailure).kind).toBe("max-tokens");
+    expect((err as AnthropicStreamFailure).result).toMatchObject({ stopReason: "max_tokens", outputTokens: 35, iterations: null });
+  });
+
+  it("discards partial text on refusal when usage.iterations is null", async () => {
+    const events: SseEvent[] = [
+      { event: "message_start", data: { type: "message_start", message: { id: "msg_test", role: "assistant", content: [] } } },
+      { event: "content_block_start", data: { type: "content_block_start", index: 0, content_block: { type: "text", text: "" } } },
+      {
+        event: "content_block_delta",
+        data: { type: "content_block_delta", index: 0, delta: { type: "text_delta", text: "Partial before refusal" } },
+      },
+      { event: "content_block_stop", data: { type: "content_block_stop", index: 0 } },
+      {
+        event: "message_delta",
+        data: {
+          type: "message_delta",
+          delta: { stop_reason: "refusal", stop_details: { type: "refusal", category: "general_harms" } },
+          usage: { output_tokens: 12, iterations: null },
+        },
+      },
+      { event: "message_stop", data: { type: "message_stop" } },
+    ];
+    const result = await accumulateAnthropicStream(sseResponse(events));
+    expect(result).toMatchObject({
+      text: "",
+      stopReason: "refusal",
+      refusalCategory: "general_harms",
+      outputTokens: 12,
+      iterations: null,
+    });
+  });
 });

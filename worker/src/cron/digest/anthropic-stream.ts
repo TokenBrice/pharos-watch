@@ -82,7 +82,7 @@ const AnthropicMessageDeltaSchema = z.object({
   usage: z
     .object({
       output_tokens: z.unknown().optional(),
-      iterations: z.array(z.record(z.string(), z.unknown())).optional(),
+      iterations: z.array(z.record(z.string(), z.unknown())).nullish(),
     })
     .nullish(),
 });

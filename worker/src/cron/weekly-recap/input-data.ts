@@ -363,12 +363,59 @@ function quarantineRetractedSignals(
   };
 }
 
+const DIGEST_OPTIONAL_ARRAY_FIELDS = [
+  "topDepegs",
+  "resolvedDepegs",
+  "editorialCandidates",
+  "nextTriggers",
+  "liquidityShifts",
+  "degradedSources",
+  "gradeTransitions",
+  "standingConditions",
+  "supplyVelocity",
+  "yieldAnomalies",
+  "forwardLookOutcomes",
+] as const;
+
+function isOptionalArray(value: unknown): boolean {
+  return value == null || Array.isArray(value);
+}
+
+function isValidDigestInputDataEnvelope(value: unknown): value is DigestInputData {
+  if (!isRecord(value)) return false;
+  for (const field of DIGEST_OPTIONAL_ARRAY_FIELDS) {
+    if (!isOptionalArray(value[field])) return false;
+  }
+  if (value.mintBurnFlows != null) {
+    if (!isRecord(value.mintBurnFlows) || !isOptionalArray(value.mintBurnFlows.topPressure)) return false;
+  }
+  if (value.dewsStress != null) {
+    if (!isRecord(value.dewsStress) || !isOptionalArray(value.dewsStress.bandChanges)) return false;
+  }
+  if (value.changeSummary != null) {
+    if (!isRecord(value.changeSummary)) return false;
+    for (const key of ["newSignals", "worsenedSignals", "improvedSignals", "resolvedSignals", "repeatedSignals"] as const) {
+      if (!Array.isArray(value.changeSummary[key])) return false;
+    }
+  }
+  if (value.editorialAudit != null) {
+    if (!isRecord(value.editorialAudit)) return false;
+    for (const key of ["topCandidateIds", "usableCandidateIds", "suppressedCandidateIds", "momentumCandidateIds"] as const) {
+      if (!Array.isArray(value.editorialAudit[key])) return false;
+    }
+    for (const key of ["requiredLeadCandidateIds", "usedCandidateIds", "modelSuppressedCandidateIds"] as const) {
+      if (!isOptionalArray(value.editorialAudit[key])) return false;
+    }
+  }
+  return true;
+}
+
 /**
- * A persisted `daily_digest.input_data` row. The recap re-reads the whole
- * object and `DigestInputData` has no canonical schema, so only the plain-object
- * envelope is admitted here; every consumer keeps its own optional-field guards.
+ * A persisted `daily_digest.input_data` row. Validates the root object and
+ * every consumed collection shape inside the per-row error boundary so a
+ * malformed row is quarantined instead of crashing weekly aggregation.
  */
-const DigestInputDataRowSchema = z.custom<DigestInputData>((value) => isRecord(value));
+const DigestInputDataRowSchema = z.custom<DigestInputData>(isValidDigestInputDataEnvelope);
 
 function parseDailyRows(
   dailyRows: DailyDigestSourceRow[],

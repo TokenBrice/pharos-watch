@@ -43,8 +43,7 @@ export interface ShardedSafetyScoreV9Publication {
 
 /** Split a single-row stored envelope into a sharded envelope and its chunk rows. */
 export function shardSafetyScoreV9PublicationStoredValue(stored: string): ShardedSafetyScoreV9Publication {
-  const { payload, ...metadata } = z.object({ payload: z.unknown(), payloadSha256: z.unknown() }).passthrough()
-    .parse(JSON.parse(stored));
+  const { payload, ...metadata } = StoredEnvelopeSchema.parse(JSON.parse(stored));
   if (typeof payload !== "string" || payload.length === 0 || typeof metadata.payloadSha256 !== "string") {
     throw new Error("Safety Score v9 publication storage envelope has no inline payload to shard");
   }

@@ -69,10 +69,10 @@ interface DigestPublicationWatchdogState {
  */
 const DigestPublicationWatchdogStateSchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  weekDate: z.string().optional(),
+  weekDate: z.unknown().optional(),
   statuses: z.record(z.string(), z.unknown()),
   alerted: z.array(z.unknown()),
-  recovered: z.array(z.unknown()).optional(),
+  recovered: z.unknown().optional(),
 });
 
 /** Pre-ledger same-day Twitter marker: a delivery claim is read only from these two keys. */
@@ -103,8 +103,10 @@ function parseState(value: string | null | undefined): DigestPublicationWatchdog
     }
   }
   const alerted = parsed.alerted.filter(isDigestPublicationCondition);
-  const recovered = (parsed.recovered ?? []).filter(isDigestPublicationCondition);
-  const weekDate = parsed.weekDate && /^\d{4}-\d{2}-\d{2}$/.test(parsed.weekDate)
+  const recovered = Array.isArray(parsed.recovered)
+    ? parsed.recovered.filter(isDigestPublicationCondition)
+    : [];
+  const weekDate = typeof parsed.weekDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(parsed.weekDate)
     ? parsed.weekDate
     : parsed.date;
   return { date: parsed.date, weekDate, statuses, alerted, recovered };

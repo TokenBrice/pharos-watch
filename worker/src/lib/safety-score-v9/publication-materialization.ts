@@ -11,7 +11,7 @@ import { parseSafetyScoreV9Publication } from "./publication-codec";
 import { loadSafetyScoreV9PublicationHealth, resolveSafetyScoreV9EffectivePublicationHealth, SAFETY_SCORE_V9_CACHE_KEYS } from "./publication-health";
 import { safeFailure, SAFETY_SCORE_V9_PUBLICATION_DIAGNOSTIC_BUDGET_MS } from "./publication-failure";
 
-const StoredEnvelopePayloadSha256Schema = z.object({ payloadSha256: z.unknown() });
+const StoredEnvelopePayloadSha256Schema = z.object({ payloadSha256: z.unknown().optional() });
 
 export type SafetyScoreV9PublicMaterializationRunResult =
   | V9PublicMaterializationResult
