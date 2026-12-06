@@ -139,7 +139,8 @@ export async function stageYieldPublicationGeneration(
     const existing = await runWithOverloadRetry(
       () => db
         .prepare(
-          `SELECT state, started_at, ranking_count, source_row_count, best_row_count, metadata_json
+          `SELECT state, started_at, cache_key, ranking_updated_at, ranking_count,
+                  source_row_count, best_row_count, decision_count, metadata_json, created_at
              FROM yield_publication_generations
             WHERE generation_id = ?`,
         )
@@ -147,10 +148,14 @@ export async function stageYieldPublicationGeneration(
         .first<{
           state: string;
           started_at: number;
+          cache_key: string;
+          ranking_updated_at: number;
           ranking_count: number;
           source_row_count: number;
           best_row_count: number;
+          decision_count: number;
           metadata_json: string | null;
+          created_at: number;
         }>(),
       3,
       signal,
@@ -159,10 +164,14 @@ export async function stageYieldPublicationGeneration(
       existing
       && existing.state === "staged"
       && Number(existing.started_at) === params.startSec
+      && existing.cache_key === "yield-rankings"
+      && Number(existing.ranking_updated_at) === params.startSec
       && Number(existing.ranking_count) === params.rankingCount
       && Number(existing.source_row_count) === params.sourceRowCount
       && Number(existing.best_row_count) === params.bestRowCount
+      && Number(existing.decision_count) === params.bestRowCount
       && existing.metadata_json === metadataJson
+      && Number(existing.created_at) === params.startSec
     ) {
       return;
     }

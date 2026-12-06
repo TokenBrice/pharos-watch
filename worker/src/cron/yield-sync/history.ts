@@ -59,7 +59,7 @@ async function deleteStaleYieldRows(
         .bind(...staleRowInClause.binds, startSec, frozenIdsJson),
     );
   }
-  if (stmts.length > 0) await batchExecute(db, stmts, { signal });
+  if (stmts.length > 0) await batchExecute(db, stmts, { signal, ...PRUNE_RETRY_OPTIONS });
 }
 
 async function deleteOrphanYieldRows(
@@ -93,7 +93,7 @@ async function deleteOrphanYieldRows(
         .bind(...orphanInClause.binds),
     );
   }
-  if (stmts.length > 0) await batchExecute(db, stmts, { signal });
+  if (stmts.length > 0) await batchExecute(db, stmts, { signal, ...PRUNE_RETRY_OPTIONS });
 }
 
 /** Days to retain audit-only yield_source_decisions rows. Trend-tagged rows

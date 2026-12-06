@@ -110,7 +110,7 @@ export async function purgeYieldHistoryOwnershipHandoffs(
         .bind(stablecoinId, LEGACY_BEST_YIELD_SOURCE_KEY, ...inClause.binds),
     );
   }
-  if (dailyTierStmts.length > 0) await batchExecute(db, dailyTierStmts, { signal });
+  if (dailyTierStmts.length > 0) await batchExecute(db, dailyTierStmts, { signal, ...REPAIR_RETRY_OPTIONS });
 }
 
 /**
