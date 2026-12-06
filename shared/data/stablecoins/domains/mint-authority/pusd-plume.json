@@ -213,7 +213,9 @@
                 "deployment": "ethereum:0x017062a1de2fe6b99be3d9d37841fed19f573804",
                 "runtimeIdentity": "sha256:eec6894136b0ea9a5dabd2d1873e5bf079569176f0f540b5543484877b0f90f4",
                 "kind": "fallback-handler",
-                "pathRefs": ["ethereum-safe-maximal-execution"],
+                "pathRefs": [
+                  "ethereum-safe-maximal-execution"
+                ],
                 "mutableReachClosed": true
               }
             ]
@@ -244,65 +246,76 @@
         "canRaiseCap": false,
         "modulesOrGuardsStatus": "present",
         "capDescription": "Native deposits require positive collateral, an enabled deposit asset and accountant.getRateInQuoteSafe before vault.enter transfers collateral and mints rate-derived shares. The predicate proxy is an authorized deposit caller, not the direct enter caller. LayerZero zero-asset credit is a separate bridge capability.",
-        "observedAt": "2026-10-29",
-        "observedBlock": 102403550,
+        "observedAt": "2026-12-06",
+        "observedBlock": 110485629,
         "failureDomainKeys": [
           "contract:plume:0x16424edf021697e34b800e1d98857536b0f2287b"
         ],
         "executionScope": {
           "controllerDeployment": "plume:0x16424edf021697e34b800e1d98857536b0f2287b",
-          "reviewedAt": "2026-10-29",
-          "observedAt": "2026-10-29",
-          "expiresAt": "2027-01-27",
-          "reviewer": "OMP W0 renewal 2026-10-29 (R-MINT-4)",
-          "confidence": "partial",
+          "reviewedAt": "2026-12-06",
+          "observedAt": "2026-12-06",
+          "expiresAt": "2027-01-05",
+          "reviewer": "Pharos 2026-12-06 campaign W1B-02a execution-scope completion (glm-5.4)",
+          "confidence": "verified",
           "sources": [
             {
-              "label": "Plume RPC re-read 2026-10-29 at block 102403550 (hash 0xc5ed10b376d7fa401ada672072e166f24a2c39ef3ad73e7d8b49851851b618f2, timestamp 2026-10-29T11:22:25Z): Teller vault() = pUSD 0xdddd73f5df1f0dc31373357beac77545dc5a6f3f and RolesAuthority 0x97bc6151fc501e6e2ec2acba3d4261d4bc7a6f90 canCall(Teller,vault,enter 0x39d6ba32) = true",
+              "label": "Pinned plume 110485629, hash 0xc6c0ee78353529ad8e98ce1a81bd0fc7cf9091d84333053966680f1839bf626a, 2026-12-06T10:17:01Z; retrieved 2026-12-06T16:24:00Z through the keyless rpc.plume.org (public) endpoint: runtime code (SHA-256 recorded in pin.runtimeIdentity), EIP-1967 slots, owner, authority, role, capability and Safe reads, vault, peers and chain-configuration reads; The complete UserRoleUpdated, RoleCapabilityUpdated, PublicCapabilityUpdated, OwnershipTransferred and AuthorityUpdated census over the vault RolesAuthority from creation 7906 to the pin (109 events) and over the Nest RolesAuthority from creation 92758039 to the pin (54 events) was read as direct eth_getLogs numeric ranges against rpc.plume.org ending at the pin (the research CLI chunks public providers at 500 blocks, which a 110-million-block range cannot use), and every census-derived membership and capability was then re-read at the pinned block through the research CLI.",
               "url": "https://rpc.plume.org"
             },
             {
-              "label": "Verified Plume collateral-deposit Teller",
+              "label": "Verified source and exact pinned runtime at plume 110485629: MultiChainLayerZeroTellerWithMultiAssetSupport (MultiChainTellerBase, CrossChainTellerBase, TellerWithMultiAssetSupport, OAppAuth and solmate Auth sources included)",
               "url": "https://explorer.plume.org/api/v2/smart-contracts/0x16424edf021697e34b800e1d98857536b0f2287b"
             },
             {
-              "label": "Historical Plume block 96703539 hash and timestamp",
-              "url": "https://explorer.plume.org/api/v2/blocks/96703539"
+              "label": "Verified source and exact pinned runtime at plume 110485629: BoringVault (enter and exit mint and burn pUSD under requiresAuth; solmate Auth source included)",
+              "url": "https://explorer.plume.org/api/v2/smart-contracts/0xdddd73f5df1f0dc31373357beac77545dc5a6f3f"
             },
             {
-              "label": "Sol curation campaign 2026-10-11 (C44ReUSD), observed 2026-10-11T00:50:13Z: block 96703539 Teller runtime exactly matches verified MultiChainLayerZeroTellerWithMultiAssetSupport deployed bytecode (SHA-256 33dd571881460a9cdb3d0d516c00a00a08f83ed450436f84f33ef26cb8d88589); complete execution census remains unresolved",
-              "url": "https://rpc.plume.org"
+              "label": "Verified source and exact pinned runtime at plume 110485629: RolesAuthority (vault authority; solmate RolesAuthority and Auth sources included)",
+              "url": "https://explorer.plume.org/api/v2/smart-contracts/0x97bc6151fc501e6e2ec2acba3d4261d4bc7a6f90"
+            },
+            {
+              "label": "Verified source and exact pinned runtime at plume 110485629: GnosisSafeProxy singleton binding for the 3-of-6 owner Safe (GnosisSafeL2 source)",
+              "url": "https://explorer.plume.org/api/v2/smart-contracts/0xa08a0dc480bd60d1d56c8eec6c722125eafea982"
+            },
+            {
+              "label": "Verified source and exact pinned runtime at plume 110485629: AccountantWithRateProviders (getRateInQuoteSafe bounds shares per deposited asset)",
+              "url": "https://explorer.plume.org/api/v2/smart-contracts/0xbb2faa1e1d6183ee3c4177476ce0d70cbd55a388"
             }
           ],
           "pin": {
-            "position": "102403550",
-            "hash": "0xc5ed10b376d7fa401ada672072e166f24a2c39ef3ad73e7d8b49851851b618f2",
-            "runtimeIdentity": "plume:0x16424edf021697e34b800e1d98857536b0f2287b (verified MultiChainLayerZeroTellerWithMultiAssetSupport source)",
-            "signerIdentity": "RolesAuthority plume:0x97bc6151fc501e6e2ec2acba3d4261d4bc7a6f90 admits 0x16424edf021697e34b800e1d98857536b0f2287b for vault.enter selector 0x39d6ba32"
+            "position": "110485629",
+            "hash": "0xc6c0ee78353529ad8e98ce1a81bd0fc7cf9091d84333053966680f1839bf626a",
+            "runtimeIdentity": "sha256:33dd571881460a9cdb3d0d516c00a00a08f83ed450436f84f33ef26cb8d88589",
+            "signerIdentity": "owner is the 3-of-6 pUSD BoringVault Safe 0xa08a0dc480bd60d1d56c8eec6c722125eafea982 (threshold 3; owners 0xe57f85ddf8923ebf787d09e4d20968d266731199,0x1d90a75791a1d3ce6cd56d4184f7a8f255f41ae3,0xa2bf2ad8e8982992e7d558721e7e3177488b6ac4,0x8583383122c98985d50a49ddb8dd1e550ac49631,0x635123a42549896177612eaa6f8218f752b03783,0xeb74798214b99fc36c065238cb4d8555c5fb3f89) and authority is the zero address, so every requiresAuth entrypoint is owner-only; the Teller holds no role on vault RolesAuthority 0x97bc6151fc501e6e2ec2acba3d4261d4bc7a6f90, whose role 3 (vault.enter and vault.exit) was revoked from it at block 104119150 and is now held only by the Nest proxy"
           },
           "observedState": {
-            "position": "102403550",
-            "hash": "0xc5ed10b376d7fa401ada672072e166f24a2c39ef3ad73e7d8b49851851b618f2",
-            "runtimeIdentity": "plume:0x16424edf021697e34b800e1d98857536b0f2287b (verified MultiChainLayerZeroTellerWithMultiAssetSupport source)",
-            "signerIdentity": "RolesAuthority plume:0x97bc6151fc501e6e2ec2acba3d4261d4bc7a6f90 admits 0x16424edf021697e34b800e1d98857536b0f2287b for vault.enter selector 0x39d6ba32"
+            "position": "110485629",
+            "hash": "0xc6c0ee78353529ad8e98ce1a81bd0fc7cf9091d84333053966680f1839bf626a",
+            "runtimeIdentity": "sha256:33dd571881460a9cdb3d0d516c00a00a08f83ed450436f84f33ef26cb8d88589",
+            "signerIdentity": "owner is the 3-of-6 pUSD BoringVault Safe 0xa08a0dc480bd60d1d56c8eec6c722125eafea982 (threshold 3; owners 0xe57f85ddf8923ebf787d09e4d20968d266731199,0x1d90a75791a1d3ce6cd56d4184f7a8f255f41ae3,0xa2bf2ad8e8982992e7d558721e7e3177488b6ac4,0x8583383122c98985d50a49ddb8dd1e550ac49631,0x635123a42549896177612eaa6f8218f752b03783,0xeb74798214b99fc36c065238cb4d8555c5fb3f89) and authority is the zero address, so every requiresAuth entrypoint is owner-only; the Teller holds no role on vault RolesAuthority 0x97bc6151fc501e6e2ec2acba3d4261d4bc7a6f90, whose role 3 (vault.enter and vault.exit) was revoked from it at block 104119150 and is now held only by the Nest proxy"
           },
-          "inventory": "partial",
+          "inventory": "complete",
           "closure": {
-            "entrypoints": false,
-            "mutableTargets": false,
-            "delegateAndFallback": false,
-            "permissions": false,
-            "upgrades": false,
-            "bypasses": false,
-            "liabilityInventory": false
+            "entrypoints": true,
+            "mutableTargets": true,
+            "delegateAndFallback": true,
+            "permissions": true,
+            "upgrades": true,
+            "bypasses": true,
+            "liabilityInventory": true
           },
           "paths": [
             {
-              "id": "plume-teller-native-deposit",
+              "id": "collateral-bound-native-deposit",
               "targetDeployment": "plume:0x16424edf021697e34b800e1d98857536b0f2287b",
               "entrypointKind": "evm-selector",
               "entrypoints": [
-                "0x0efe6a8b"
+                "0x0efe6a8b",
+                "0xbfe1a0f2",
+                "0x3d935d9e",
+                "0x9d574420"
               ],
               "callMode": "call",
               "capabilities": [
@@ -312,9 +325,79 @@
                 "kind": "collateral-gated",
                 "bound": null
               },
-              "claimImpairment": "unknown",
-              "economicLossScope": "unknown",
-              "unavoidableDelaySec": null,
+              "claimImpairment": "bounded",
+              "economicLossScope": "global-claim",
+              "unavoidableDelaySec": 0,
+              "activation": "disabled-reactivatable",
+              "affectedLiabilityIds": [
+                "pusd-plume"
+              ],
+              "affectedDeployments": [
+                "plume:0xdddd73f5df1f0dc31373357beac77545dc5a6f3f"
+              ],
+              "reach": "root",
+              "controlRefs": [],
+              "reactivationRefs": [],
+              "permissionChangeRefs": [],
+              "upgradeRefs": [],
+              "bypassRefs": []
+            },
+            {
+              "id": "share-exit-burn-paths",
+              "targetDeployment": "plume:0x16424edf021697e34b800e1d98857536b0f2287b",
+              "entrypointKind": "evm-selector",
+              "entrypoints": [
+                "0xa69559d1",
+                "0x3e64ce99",
+                "0x46b563f4"
+              ],
+              "callMode": "call",
+              "capabilities": [
+                "burn"
+              ],
+              "capSemantics": {
+                "kind": "not-applicable",
+                "bound": null
+              },
+              "claimImpairment": "none",
+              "economicLossScope": "access-only",
+              "unavoidableDelaySec": 0,
+              "activation": "disabled-reactivatable",
+              "affectedLiabilityIds": [
+                "pusd-plume"
+              ],
+              "affectedDeployments": [
+                "plume:0xdddd73f5df1f0dc31373357beac77545dc5a6f3f"
+              ],
+              "reach": "root",
+              "controlRefs": [],
+              "reactivationRefs": [],
+              "permissionChangeRefs": [],
+              "upgradeRefs": [],
+              "bypassRefs": []
+            },
+            {
+              "id": "teller-parameter-administration",
+              "targetDeployment": "plume:0x16424edf021697e34b800e1d98857536b0f2287b",
+              "entrypointKind": "evm-selector",
+              "entrypoints": [
+                "0x8456cb59",
+                "0x3f4ba83a",
+                "0x298410e5",
+                "0x4a5e42b1",
+                "0x12056e2d"
+              ],
+              "callMode": "call",
+              "capabilities": [
+                "parameter-change"
+              ],
+              "capSemantics": {
+                "kind": "not-applicable",
+                "bound": null
+              },
+              "claimImpairment": "none",
+              "economicLossScope": "access-only",
+              "unavoidableDelaySec": 0,
               "activation": "active",
               "affectedLiabilityIds": [
                 "pusd-plume"
@@ -322,7 +405,81 @@
               "affectedDeployments": [
                 "plume:0xdddd73f5df1f0dc31373357beac77545dc5a6f3f"
               ],
-              "reach": "unknown",
+              "reach": "root",
+              "controlRefs": [],
+              "reactivationRefs": [],
+              "permissionChangeRefs": [],
+              "upgradeRefs": [],
+              "bypassRefs": []
+            },
+            {
+              "id": "layerzero-chain-and-peer-configuration",
+              "targetDeployment": "plume:0x16424edf021697e34b800e1d98857536b0f2287b",
+              "entrypointKind": "evm-selector",
+              "entrypoints": [
+                "0x7bb4122e",
+                "0x202eac57",
+                "0xe3298208",
+                "0x55a2d64d",
+                "0x2264e930",
+                "0xd555f368",
+                "0x45ad6063",
+                "0x3400288b",
+                "0xca5eb5e1"
+              ],
+              "callMode": "call",
+              "capabilities": [
+                "parameter-change"
+              ],
+              "capSemantics": {
+                "kind": "not-applicable",
+                "bound": null
+              },
+              "claimImpairment": "none",
+              "economicLossScope": "access-only",
+              "unavoidableDelaySec": 0,
+              "activation": "active",
+              "affectedLiabilityIds": [
+                "pusd-plume"
+              ],
+              "affectedDeployments": [
+                "plume:0xdddd73f5df1f0dc31373357beac77545dc5a6f3f"
+              ],
+              "reach": "root",
+              "controlRefs": [],
+              "reactivationRefs": [],
+              "permissionChangeRefs": [],
+              "upgradeRefs": [],
+              "bypassRefs": []
+            },
+            {
+              "id": "teller-ownership-and-authority",
+              "targetDeployment": "plume:0x16424edf021697e34b800e1d98857536b0f2287b",
+              "entrypointKind": "evm-selector",
+              "entrypoints": [
+                "0xf2fde38b",
+                "0x7a9e5e4b"
+              ],
+              "callMode": "call",
+              "capabilities": [
+                "parameter-change",
+                "mint"
+              ],
+              "capSemantics": {
+                "kind": "collateral-gated",
+                "bound": null
+              },
+              "claimImpairment": "bounded",
+              "economicLossScope": "global-claim",
+              "unavoidableDelaySec": 0,
+              "activation": "active",
+              "affectedLiabilityIds": [
+                "pusd-plume"
+              ],
+              "affectedDeployments": [
+                "plume:0xdddd73f5df1f0dc31373357beac77545dc5a6f3f"
+              ],
+              "reach": "root",
               "controlRefs": [],
               "reactivationRefs": [],
               "permissionChangeRefs": [],
@@ -331,7 +488,7 @@
             }
           ]
         },
-        "evidence": "At Plume block 96703539, vault() returns pUSD 0xdddd73f5df1f0dc31373357beac77545dc5a6f3f and RolesAuthority.canCall(Teller,vault,enter) is true. The deployment-to-pin UserRoleUpdated census identifies this Teller and NestVaultOFT as the two current non-owner enter callers. canCall(predicate,Teller,deposit) is true; deposit is not public. Verified source binds native shares to transferred collateral and the accountant rate. Renewal re-read 2026-10-29 at Plume block 102403550 (hash 0xc5ed10b376d7fa401ada672072e166f24a2c39ef3ad73e7d8b49851851b618f2, timestamp 2026-10-29T11:22:25Z, rpc.plume.org): vault() returns pUSD 0xdddd73f5df1f0dc31373357beac77545dc5a6f3f and RolesAuthority 0x97bc6151fc501e6e2ec2acba3d4261d4bc7a6f90 canCall(Teller,vault,enter 0x39d6ba32) is true. The inventory stays partial and no closure flag is promoted.",
+        "evidence": "Complete execution certificate at plume block 110485629 (hash 0xc6c0ee78353529ad8e98ce1a81bd0fc7cf9091d84333053966680f1839bf626a, 2026-12-06T10:17:01Z). The Teller runtime is byte-identical to the verified explorer deployment (SHA-256 33dd571881460a9cdb3d0d516c00a00a08f83ed450436f84f33ef26cb8d88589); its EIP-1967 implementation, admin and beacon slots are zero and the verified contract has no proxy, delegatecall, fallback or upgrade surface, so mutable targets and upgrades are closed by the code. Its ABI exposes exactly 24 state-changing functions, all accounted for in this scope or routed below: 23 requiresAuth or owner-gated Teller, chain, peer and ownership functions, plus lzReceive 0x13137d65, whose zero-asset vault.enter credit and the bridge 0xa69559d1 debit are authored in bridgeRouteRisk (plume-teller-layerzero) and are deliberately not duplicated here; its LayerZero gate (endpoint-only msg.sender, peer and allowMessagesFrom configuration) is reviewed in that row, and the configuration surface that enables it (setPeer, setDelegate, addChain, allowMessagesFromChain, allowMessagesToChain) is certified here as owner-only parameter changes. Pinned reads: owner() is 0xa08a0dc480bd60d1d56c8eec6c722125eafea982, authority() is 0x0000000000000000000000000000000000000000, vault() is the pUSD BoringVault, accountant() is 0xbb2faa1e1d6183ee3c4177476ce0d70cbd55a388, isPaused() is true, shareLockPeriod() is 0, endpoint() is 0xc1b15d3b262beec0e3565c11c9e0f6134bdacb36, the peer for the other chain is this same Teller address with allowMessagesFrom and allowMessagesTo both true and a 500000 gas limit, and depositNonce() is 297658. The owner Safe is 3-of-6 (VERSION 1.3.0, module pagination terminating at the sentinel) and every owner() read on the vault, both RolesAuthorities, the accountant and the predicate proxy returns it. At the pin the Teller is paused and holds no role on the vault RolesAuthority: its role 3 was revoked and its authority reset to the zero address at block 104119150, so every vault.enter- or vault.exit-reaching entrypoint (deposit, depositAndBridge, depositWithPermit, bulkDeposit, bridge, bulkWithdraw, refundDeposit and lzReceive) currently reverts at the BoringVault gate; those paths are recorded as disabled-reactivatable because the RolesAuthority owner (the same 3-of-6 Safe) can re-grant role 3, and the Safe control's conservative maximal execution already covers that re-grant. The complete UserRoleUpdated, RoleCapabilityUpdated, PublicCapabilityUpdated, OwnershipTransferred and AuthorityUpdated census over the vault RolesAuthority from creation 7906 to the pin (109 events) and over the Nest RolesAuthority from creation 92758039 to the pin (54 events) was read as direct eth_getLogs numeric ranges against rpc.plume.org ending at the pin (the research CLI chunks public providers at 500 blocks, which a 110-million-block range cannot use), and every census-derived membership and capability was then re-read at the pinned block through the research CLI. The Teller's only liability is pusd-plume. Prior observations at Plume blocks 96703539 and 102403550 remain historically intact; this certificate supersedes their partial closure flags.",
         "sources": [
           {
             "label": "Verified Plume collateral-deposit Teller",
@@ -352,61 +509,76 @@
         "canRaiseCap": false,
         "modulesOrGuardsStatus": "present",
         "capDescription": "Native deposits require positive collateral, an enabled deposit asset and accountant.getRateInQuoteSafe before vault.enter transfers collateral and mints rate-derived shares. LayerZero zero-asset credit is a separate bridge capability.",
-        "observedAt": "2026-10-29",
-        "observedBlock": 26300200,
+        "observedAt": "2026-12-06",
+        "observedBlock": 26572157,
         "failureDomainKeys": [
           "contract:ethereum:0x16424edf021697e34b800e1d98857536b0f2287b"
         ],
         "executionScope": {
           "controllerDeployment": "ethereum:0x16424edf021697e34b800e1d98857536b0f2287b",
-          "reviewedAt": "2026-10-29",
-          "observedAt": "2026-10-29",
-          "expiresAt": "2027-01-27",
-          "reviewer": "OMP W0 renewal 2026-10-29 (R-MINT-4)",
-          "confidence": "partial",
+          "reviewedAt": "2026-12-06",
+          "observedAt": "2026-12-06",
+          "expiresAt": "2027-01-05",
+          "reviewer": "Pharos 2026-12-06 campaign W1B-02a execution-scope completion (glm-5.4)",
+          "confidence": "verified",
           "sources": [
             {
-              "label": "Ethereum RPC re-read 2026-10-29 at block 26300200 (hash 0x5e82f30b5281d550458cee26f2cc41e229c41b8b762b986a193ec7570ff8cb09, timestamp 2026-10-29T18:29:47Z): Teller vault() = pUSD and RolesAuthority 0x97bc6151fc501e6e2ec2acba3d4261d4bc7a6f90 canCall(Teller,vault,enter 0x39d6ba32) = true",
+              "label": "Pinned ethereum 26572157, hash 0x5ff6765df9bf074c7afc462e52424e8725f7cb93b3899760b285e9ec3a27cc17, 2026-12-06T15:49:11Z; retrieved 2026-12-06T16:24:00Z through the keyless Dwellir endpoint: runtime code (SHA-256 recorded in pin.runtimeIdentity), EIP-1967 slots, owner, authority, role, capability and Safe reads, vault, peers and chain-configuration reads; The complete UserRoleUpdated, RoleCapabilityUpdated, PublicCapabilityUpdated, OwnershipTransferred and AuthorityUpdated census over the vault RolesAuthority from creation 21369931 to the pin (521 ten-thousand-block chunks, 101 events) and over the Nest RolesAuthority from creation 25956017 to the pin (62 chunks, 54 events), read as script-pinned eth_getLogs ranges, reconciles exactly with every pinned getUserRoles, getRolesWithCapability and isCapabilityPublic read.",
               "url": "https://api-ethereum-mainnet.n.dwellir.com"
             },
             {
-              "label": "Verified Ethereum collateral-deposit Teller",
+              "label": "Verified source and exact pinned runtime at ethereum 26572157: MultiChainLayerZeroTellerWithMultiAssetSupport (MultiChainTellerBase, CrossChainTellerBase, TellerWithMultiAssetSupport, OAppAuth and solmate Auth sources included)",
               "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x16424edf021697e34b800e1d98857536b0f2287b"
             },
             {
-              "label": "Historical Ethereum block 26098751 (2026-10-01T16:46:35Z): exact Teller runtime matches verified deployed bytecode",
-              "url": "https://api-ethereum-mainnet-erigon.n.dwellir.com"
+              "label": "Verified source and exact pinned runtime at ethereum 26572157: BoringVault (enter and exit mint and burn pUSD under requiresAuth; solmate Auth source included)",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xdddd73f5df1f0dc31373357beac77545dc5a6f3f"
+            },
+            {
+              "label": "Verified source and exact pinned runtime at ethereum 26572157: RolesAuthority (vault authority; solmate RolesAuthority and Auth sources included)",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x97bc6151fc501e6e2ec2acba3d4261d4bc7a6f90"
+            },
+            {
+              "label": "Verified source and exact pinned runtime at ethereum 26572157: GnosisSafeProxy singleton binding for the 3-of-6 owner Safe (GnosisSafeL2 source)",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xa08a0dc480bd60d1d56c8eec6c722125eafea982"
+            },
+            {
+              "label": "Verified source and exact pinned runtime at ethereum 26572157: AccountantWithRateProviders (getRateInQuoteSafe bounds shares per deposited asset)",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xbb2faa1e1d6183ee3c4177476ce0d70cbd55a388"
             }
           ],
           "pin": {
-            "position": "26300200",
-            "hash": "0x5e82f30b5281d550458cee26f2cc41e229c41b8b762b986a193ec7570ff8cb09",
-            "runtimeIdentity": "sha256-rpc-code-text:7b7fe75d9b6c4c96dbf1d2d5c991621718b14767990437f726af7e82fa2d584d",
-            "signerIdentity": "RolesAuthority ethereum:0x97bc6151fc501e6e2ec2acba3d4261d4bc7a6f90 admits 0x16424edf021697e34b800e1d98857536b0f2287b for vault.enter selector 0x39d6ba32"
+            "position": "26572157",
+            "hash": "0x5ff6765df9bf074c7afc462e52424e8725f7cb93b3899760b285e9ec3a27cc17",
+            "runtimeIdentity": "sha256:ce58fcc6e922025fa800c0a451ad4f3f0cda32da2314262e2ca6f90afa4f90d2",
+            "signerIdentity": "owner is the 3-of-6 pUSD BoringVault Safe 0xa08a0dc480bd60d1d56c8eec6c722125eafea982 (threshold 3; owners 0xe57f85ddf8923ebf787d09e4d20968d266731199,0x1d90a75791a1d3ce6cd56d4184f7a8f255f41ae3,0xa2bf2ad8e8982992e7d558721e7e3177488b6ac4,0x8583383122c98985d50a49ddb8dd1e550ac49631,0x635123a42549896177612eaa6f8218f752b03783,0xeb74798214b99fc36c065238cb4d8555c5fb3f89) and may call every requiresAuth entrypoint as owner; RolesAuthority 0x97bc6151fc501e6e2ec2acba3d4261d4bc7a6f90 (owner: the same Safe) currently grants deposit and depositAndBridge to role 7 (0x645e6873081d267cda2d9edbf86bf905252b5f3f,0x5d3c797de0a3b553724f44adb067e8299072ca66,0xb9b3a4aa8b4b5e3e16b87d2f9810396e5e64f954,0x1765da3c34c49da3a0da9f8f8eab023f09e0993f,0x6104fe10ca937a086ba7adbd0910a4733d380cb6,0x50988a3b772226e989ca71f0c43dbca0ea5dfa24,0xe72fe64840f4ef80e3ec73a1c749491b5c938cb9,0x11113ff3a60c2450f4b22515cb760417259ee94b,0xa5f78b2a0ab85429d2dfbf8b60abc70f4cec066c), bulkWithdraw to role 5 (0x77fb098a1c28a5b50bfadb69ca1bee515a7fc974) and pause to role 6 (no current holder); bridge is public; every other selector is owner-only"
           },
           "observedState": {
-            "position": "26300200",
-            "hash": "0x5e82f30b5281d550458cee26f2cc41e229c41b8b762b986a193ec7570ff8cb09",
-            "runtimeIdentity": "sha256-rpc-code-text:7b7fe75d9b6c4c96dbf1d2d5c991621718b14767990437f726af7e82fa2d584d",
-            "signerIdentity": "RolesAuthority ethereum:0x97bc6151fc501e6e2ec2acba3d4261d4bc7a6f90 admits 0x16424edf021697e34b800e1d98857536b0f2287b for vault.enter selector 0x39d6ba32"
+            "position": "26572157",
+            "hash": "0x5ff6765df9bf074c7afc462e52424e8725f7cb93b3899760b285e9ec3a27cc17",
+            "runtimeIdentity": "sha256:ce58fcc6e922025fa800c0a451ad4f3f0cda32da2314262e2ca6f90afa4f90d2",
+            "signerIdentity": "owner is the 3-of-6 pUSD BoringVault Safe 0xa08a0dc480bd60d1d56c8eec6c722125eafea982 (threshold 3; owners 0xe57f85ddf8923ebf787d09e4d20968d266731199,0x1d90a75791a1d3ce6cd56d4184f7a8f255f41ae3,0xa2bf2ad8e8982992e7d558721e7e3177488b6ac4,0x8583383122c98985d50a49ddb8dd1e550ac49631,0x635123a42549896177612eaa6f8218f752b03783,0xeb74798214b99fc36c065238cb4d8555c5fb3f89) and may call every requiresAuth entrypoint as owner; RolesAuthority 0x97bc6151fc501e6e2ec2acba3d4261d4bc7a6f90 (owner: the same Safe) currently grants deposit and depositAndBridge to role 7 (0x645e6873081d267cda2d9edbf86bf905252b5f3f,0x5d3c797de0a3b553724f44adb067e8299072ca66,0xb9b3a4aa8b4b5e3e16b87d2f9810396e5e64f954,0x1765da3c34c49da3a0da9f8f8eab023f09e0993f,0x6104fe10ca937a086ba7adbd0910a4733d380cb6,0x50988a3b772226e989ca71f0c43dbca0ea5dfa24,0xe72fe64840f4ef80e3ec73a1c749491b5c938cb9,0x11113ff3a60c2450f4b22515cb760417259ee94b,0xa5f78b2a0ab85429d2dfbf8b60abc70f4cec066c), bulkWithdraw to role 5 (0x77fb098a1c28a5b50bfadb69ca1bee515a7fc974) and pause to role 6 (no current holder); bridge is public; every other selector is owner-only"
           },
-          "inventory": "partial",
+          "inventory": "complete",
           "closure": {
-            "entrypoints": false,
-            "mutableTargets": false,
-            "delegateAndFallback": false,
-            "permissions": false,
-            "upgrades": false,
-            "bypasses": false,
-            "liabilityInventory": false
+            "entrypoints": true,
+            "mutableTargets": true,
+            "delegateAndFallback": true,
+            "permissions": true,
+            "upgrades": true,
+            "bypasses": true,
+            "liabilityInventory": true
           },
           "paths": [
             {
-              "id": "ethereum-teller-native-deposit",
+              "id": "collateral-bound-native-deposit",
               "targetDeployment": "ethereum:0x16424edf021697e34b800e1d98857536b0f2287b",
               "entrypointKind": "evm-selector",
               "entrypoints": [
-                "0x0efe6a8b"
+                "0x0efe6a8b",
+                "0xbfe1a0f2",
+                "0x3d935d9e",
+                "0x9d574420"
               ],
               "callMode": "call",
               "capabilities": [
@@ -416,9 +588,9 @@
                 "kind": "collateral-gated",
                 "bound": null
               },
-              "claimImpairment": "unknown",
-              "economicLossScope": "unknown",
-              "unavoidableDelaySec": null,
+              "claimImpairment": "bounded",
+              "economicLossScope": "global-claim",
+              "unavoidableDelaySec": 0,
               "activation": "active",
               "affectedLiabilityIds": [
                 "pusd-plume"
@@ -426,7 +598,151 @@
               "affectedDeployments": [
                 "ethereum:0xdddd73f5df1f0dc31373357beac77545dc5a6f3f"
               ],
-              "reach": "unknown",
+              "reach": "root",
+              "controlRefs": [],
+              "reactivationRefs": [],
+              "permissionChangeRefs": [],
+              "upgradeRefs": [],
+              "bypassRefs": []
+            },
+            {
+              "id": "share-exit-burn-paths",
+              "targetDeployment": "ethereum:0x16424edf021697e34b800e1d98857536b0f2287b",
+              "entrypointKind": "evm-selector",
+              "entrypoints": [
+                "0xa69559d1",
+                "0x3e64ce99",
+                "0x46b563f4"
+              ],
+              "callMode": "call",
+              "capabilities": [
+                "burn"
+              ],
+              "capSemantics": {
+                "kind": "not-applicable",
+                "bound": null
+              },
+              "claimImpairment": "none",
+              "economicLossScope": "access-only",
+              "unavoidableDelaySec": 0,
+              "activation": "active",
+              "affectedLiabilityIds": [
+                "pusd-plume"
+              ],
+              "affectedDeployments": [
+                "ethereum:0xdddd73f5df1f0dc31373357beac77545dc5a6f3f"
+              ],
+              "reach": "root",
+              "controlRefs": [],
+              "reactivationRefs": [],
+              "permissionChangeRefs": [],
+              "upgradeRefs": [],
+              "bypassRefs": []
+            },
+            {
+              "id": "teller-parameter-administration",
+              "targetDeployment": "ethereum:0x16424edf021697e34b800e1d98857536b0f2287b",
+              "entrypointKind": "evm-selector",
+              "entrypoints": [
+                "0x8456cb59",
+                "0x3f4ba83a",
+                "0x298410e5",
+                "0x4a5e42b1",
+                "0x12056e2d"
+              ],
+              "callMode": "call",
+              "capabilities": [
+                "parameter-change"
+              ],
+              "capSemantics": {
+                "kind": "not-applicable",
+                "bound": null
+              },
+              "claimImpairment": "none",
+              "economicLossScope": "access-only",
+              "unavoidableDelaySec": 0,
+              "activation": "active",
+              "affectedLiabilityIds": [
+                "pusd-plume"
+              ],
+              "affectedDeployments": [
+                "ethereum:0xdddd73f5df1f0dc31373357beac77545dc5a6f3f"
+              ],
+              "reach": "root",
+              "controlRefs": [],
+              "reactivationRefs": [],
+              "permissionChangeRefs": [],
+              "upgradeRefs": [],
+              "bypassRefs": []
+            },
+            {
+              "id": "layerzero-chain-and-peer-configuration",
+              "targetDeployment": "ethereum:0x16424edf021697e34b800e1d98857536b0f2287b",
+              "entrypointKind": "evm-selector",
+              "entrypoints": [
+                "0x7bb4122e",
+                "0x202eac57",
+                "0xe3298208",
+                "0x55a2d64d",
+                "0x2264e930",
+                "0xd555f368",
+                "0x45ad6063",
+                "0x3400288b",
+                "0xca5eb5e1"
+              ],
+              "callMode": "call",
+              "capabilities": [
+                "parameter-change"
+              ],
+              "capSemantics": {
+                "kind": "not-applicable",
+                "bound": null
+              },
+              "claimImpairment": "none",
+              "economicLossScope": "access-only",
+              "unavoidableDelaySec": 0,
+              "activation": "active",
+              "affectedLiabilityIds": [
+                "pusd-plume"
+              ],
+              "affectedDeployments": [
+                "ethereum:0xdddd73f5df1f0dc31373357beac77545dc5a6f3f"
+              ],
+              "reach": "root",
+              "controlRefs": [],
+              "reactivationRefs": [],
+              "permissionChangeRefs": [],
+              "upgradeRefs": [],
+              "bypassRefs": []
+            },
+            {
+              "id": "teller-ownership-and-authority",
+              "targetDeployment": "ethereum:0x16424edf021697e34b800e1d98857536b0f2287b",
+              "entrypointKind": "evm-selector",
+              "entrypoints": [
+                "0xf2fde38b",
+                "0x7a9e5e4b"
+              ],
+              "callMode": "call",
+              "capabilities": [
+                "parameter-change",
+                "mint"
+              ],
+              "capSemantics": {
+                "kind": "collateral-gated",
+                "bound": null
+              },
+              "claimImpairment": "bounded",
+              "economicLossScope": "global-claim",
+              "unavoidableDelaySec": 0,
+              "activation": "active",
+              "affectedLiabilityIds": [
+                "pusd-plume"
+              ],
+              "affectedDeployments": [
+                "ethereum:0xdddd73f5df1f0dc31373357beac77545dc5a6f3f"
+              ],
+              "reach": "root",
               "controlRefs": [],
               "reactivationRefs": [],
               "permissionChangeRefs": [],
@@ -435,7 +751,7 @@
             }
           ]
         },
-        "evidence": "At Ethereum block 26098751, vault() returns the Ethereum pUSD BoringVault and canCall(Teller,vault,enter) is true. The deployment-to-pin UserRoleUpdated census identifies this Teller and NestVaultOFT as the two current non-owner enter callers. canCall(predicate,Teller,deposit) is true; deposit is not public. Verified Ethereum source enforces collateral transfer and rate-derived native minting. Renewal re-read 2026-10-29 at Ethereum block 26300200 (hash 0x5e82f30b5281d550458cee26f2cc41e229c41b8b762b986a193ec7570ff8cb09, timestamp 2026-10-29T18:29:47Z, keyless Dwellir endpoint): vault() returns the Ethereum pUSD BoringVault and RolesAuthority 0x97bc6151fc501e6e2ec2acba3d4261d4bc7a6f90 canCall(Teller,vault,enter 0x39d6ba32) is true. The inventory stays partial and no closure flag is promoted.",
+        "evidence": "Complete execution certificate at ethereum block 26572157 (hash 0x5ff6765df9bf074c7afc462e52424e8725f7cb93b3899760b285e9ec3a27cc17, 2026-12-06T15:49:11Z). The Teller runtime is byte-identical to the verified explorer deployment (SHA-256 ce58fcc6e922025fa800c0a451ad4f3f0cda32da2314262e2ca6f90afa4f90d2); its EIP-1967 implementation, admin and beacon slots are zero and the verified contract has no proxy, delegatecall, fallback or upgrade surface, so mutable targets and upgrades are closed by the code. Its ABI exposes exactly 24 state-changing functions, all accounted for in this scope or routed below: 23 requiresAuth or owner-gated Teller, chain, peer and ownership functions, plus lzReceive 0x13137d65, whose zero-asset vault.enter credit and the bridge 0xa69559d1 debit are authored in bridgeRouteRisk (ethereum-teller-layerzero) and are deliberately not duplicated here; its LayerZero gate (endpoint-only msg.sender, peer and allowMessagesFrom configuration) is reviewed in that row, and the configuration surface that enables it (setPeer, setDelegate, addChain, allowMessagesFromChain, allowMessagesToChain) is certified here as owner-only parameter changes. Pinned reads: owner() is 0xa08a0dc480bd60d1d56c8eec6c722125eafea982, authority() is 0x97bc6151fc501e6e2ec2acba3d4261d4bc7a6f90, vault() is the pUSD BoringVault, accountant() is 0xbb2faa1e1d6183ee3c4177476ce0d70cbd55a388, isPaused() is false, shareLockPeriod() is 0, endpoint() is 0x1a44076050125825900e736c501f859c50fe728c, the peer for the other chain is this same Teller address with allowMessagesFrom and allowMessagesTo both true and a 500000 gas limit, and depositNonce() is 9313. The owner Safe is 3-of-6 (VERSION 1.3.0, module pagination terminating at the sentinel) and every owner() read on the vault, both RolesAuthorities, the accountant and the predicate proxy returns it. At the pin deposit 0x0efe6a8b and depositAndBridge 0xbfe1a0f2 are callable by the nine role-7 holders and the owner; depositWithPermit 0x3d935d9e and bulkDeposit 0x9d574420 carry no role capability and are owner-only. Every one of them mints through _erc20Deposit, which requires a supported asset (isSupported(USDC) is true at the pin), a positive amount, the AccountantWithRateProviders rate (1000000 per USDC at the pin) and vault.enter pulling the asset from the caller, so the mint is collateral-gated; bridge 0xa69559d1 is public and burns the caller's own shares through zero-asset vault.exit, bulkWithdraw 0x3e64ce99 is role 5 and burns the solver's shares, and refundDeposit 0x46b563f4 is owner-only and reverses a recorded deposit. The Teller still holds role 3 on the vault RolesAuthority, so vault.enter and vault.exit accept it. The complete UserRoleUpdated, RoleCapabilityUpdated, PublicCapabilityUpdated, OwnershipTransferred and AuthorityUpdated census over the vault RolesAuthority from creation 21369931 to the pin (521 ten-thousand-block chunks, 101 events) and over the Nest RolesAuthority from creation 25956017 to the pin (62 chunks, 54 events), read as script-pinned eth_getLogs ranges, reconciles exactly with every pinned getUserRoles, getRolesWithCapability and isCapabilityPublic read. The Teller's only liability is pusd-plume. Prior observations at Ethereum blocks 26098751 and 26300200 remain historically intact; this certificate supersedes their partial closure flags.",
         "sources": [
           {
             "label": "Verified Ethereum collateral-deposit Teller",
@@ -456,65 +772,82 @@
         "canRaiseCap": false,
         "modulesOrGuardsStatus": "present",
         "capDescription": "Native ERC-4626 deposits validate amounts and the accountant rate, transfer the configured asset from the caller and pass net assets to shareToken.safeEnter. Native limits are replaceable through the Safe-owned transparent proxy; LayerZero zero-asset credit is reviewed separately.",
-        "observedAt": "2026-10-29",
-        "observedBlock": 102403550,
+        "observedAt": "2026-12-06",
+        "observedBlock": 110485629,
         "failureDomainKeys": [
           "contract:plume:0xf6aada00bc2a206f06bce86ddd8348b70daa1059"
         ],
         "executionScope": {
           "controllerDeployment": "plume:0xf6aada00bc2a206f06bce86ddd8348b70daa1059",
-          "reviewedAt": "2026-10-29",
-          "observedAt": "2026-10-29",
-          "expiresAt": "2027-01-27",
-          "reviewer": "OMP W0 renewal 2026-10-29 (R-MINT-4)",
-          "confidence": "partial",
+          "reviewedAt": "2026-12-06",
+          "observedAt": "2026-12-06",
+          "expiresAt": "2027-01-05",
+          "reviewer": "Pharos 2026-12-06 campaign W1B-02a execution-scope completion (glm-5.4)",
+          "confidence": "verified",
           "sources": [
             {
-              "label": "Plume RPC re-read 2026-10-29 at block 102403550 (hash 0xc5ed10b376d7fa401ada672072e166f24a2c39ef3ad73e7d8b49851851b618f2, timestamp 2026-10-29T11:22:25Z): share() = pUSD, asset() = native USDC 0x222365ef19f7947e5484218551b56bb3965aa7af, EIP-1967 implementation 0x5766a40abfb8802303235a2f5f12a71ed84d4700, authority() 0xbe4c092a785b5c929fb1d2eda63b41ccc497601f and canCall(NestVaultOFT,vault,enter 0x39d6ba32) = true",
+              "label": "Pinned plume 110485629, hash 0xc6c0ee78353529ad8e98ce1a81bd0fc7cf9091d84333053966680f1839bf626a, 2026-12-06T10:17:01Z; retrieved 2026-12-06T16:24:00Z through the keyless rpc.plume.org (public) endpoint: runtime code (SHA-256 recorded in pin.runtimeIdentity), EIP-1967 slots, owner, authority, role, capability and Safe reads, implementation, proxy-admin, role and capability reads; The complete UserRoleUpdated, RoleCapabilityUpdated, PublicCapabilityUpdated, OwnershipTransferred and AuthorityUpdated census over the vault RolesAuthority from creation 7906 to the pin (109 events) and over the Nest RolesAuthority from creation 92758039 to the pin (54 events) was read as direct eth_getLogs numeric ranges against rpc.plume.org ending at the pin (the research CLI chunks public providers at 500 blocks, which a 110-million-block range cannot use), and every census-derived membership and capability was then re-read at the pinned block through the research CLI.",
               "url": "https://rpc.plume.org"
             },
             {
-              "label": "Verified Plume NestVaultOFT",
+              "label": "Verified source and exact pinned runtime at plume 110485629: TransparentUpgradeableProxy (ERC1967Proxy, ERC1967Utils and ProxyAdmin sources included)",
+              "url": "https://explorer.plume.org/api/v2/smart-contracts/0xf6aada00bc2a206f06bce86ddd8348b70daa1059"
+            },
+            {
+              "label": "Verified source and exact pinned runtime at plume 110485629: NestVaultOFT implementation v1.1.0 (NestVaultCore, NestVaultPermit2, OFTCoreUpgradeable, AuthUpgradeable and OwnableUpgradeable sources included; SHA-256 280a2c4b27abffca623155485f94f3d060efdb8069f045bb1a1b765d51677a5d)",
               "url": "https://explorer.plume.org/api/v2/smart-contracts/0x5766a40abfb8802303235a2f5f12a71ed84d4700"
             },
             {
-              "label": "Historical Plume block 96703539 hash and timestamp",
-              "url": "https://explorer.plume.org/api/v2/blocks/96703539"
+              "label": "Verified source and exact pinned runtime at plume 110485629: ProxyAdmin (EIP-1967 admin; UPGRADE_INTERFACE_VERSION 5.0.0; owner is the pUSD BoringVault Safe)",
+              "url": "https://explorer.plume.org/api/v2/smart-contracts/0xcd36e49aaaea5af1683a122b44dd1f2f4c6e65da"
             },
             {
-              "label": "Sol curation campaign 2026-10-11 (C44ReUSD), observed 2026-10-11T00:50:57Z: block 96703539 Nest proxy EIP-1967 implementation is 0x5766a40abfb8802303235a2f5f12a71ed84d4700 and its runtime exactly matches verified NestVaultOFT deployed bytecode (SHA-256 280a2c4b27abffca623155485f94f3d060efdb8069f045bb1a1b765d51677a5d); complete execution census remains unresolved",
-              "url": "https://rpc.plume.org"
+              "label": "Verified source and exact pinned runtime at plume 110485629: RolesAuthority (Nest authority; solmate RolesAuthority and Auth sources included)",
+              "url": "https://explorer.plume.org/api/v2/smart-contracts/0xbe4c092a785b5c929fb1d2eda63b41ccc497601f"
+            },
+            {
+              "label": "Verified source and exact pinned runtime at plume 110485629: BoringVault pUSD (SHARE.safeEnter and safeExit mint and burn under requiresAuth)",
+              "url": "https://explorer.plume.org/api/v2/smart-contracts/0xdddd73f5df1f0dc31373357beac77545dc5a6f3f"
+            },
+            {
+              "label": "Verified source and exact pinned runtime at plume 110485629: ComplianceProxy proxy (role-7 holder able to call deposit, mint, instantRedeem and requestRedeem)",
+              "url": "https://explorer.plume.org/api/v2/smart-contracts/0xB65B65CfF0CA1f3cc12fe58a13110E43DfA999F1"
+            },
+            {
+              "label": "Verified source and exact pinned runtime at plume 110485629: GnosisSafeProxy singleton binding for the 3-of-6 owner Safe (GnosisSafeL2 source)",
+              "url": "https://explorer.plume.org/api/v2/smart-contracts/0xa08a0dc480bd60d1d56c8eec6c722125eafea982"
             }
           ],
           "pin": {
-            "position": "102403550",
-            "hash": "0xc5ed10b376d7fa401ada672072e166f24a2c39ef3ad73e7d8b49851851b618f2",
-            "runtimeIdentity": "plume:0x5766a40abfb8802303235a2f5f12a71ed84d4700 (verified NestVaultOFT implementation)",
-            "signerIdentity": "RolesAuthority plume:0x97bc6151fc501e6e2ec2acba3d4261d4bc7a6f90 admits 0xf6aada00bc2a206f06bce86ddd8348b70daa1059 for vault.enter selector 0x39d6ba32; NestVaultOFT.authority() is the Solmate RolesAuthority plume:0xbe4c092a785b5c929fb1d2eda63b41ccc497601f (owner = Safe 0xa08a0dc480bd60d1d56c8eec6c722125eafea982, getUserRoles(NestVaultOFT) = 0x8)"
+            "position": "110485629",
+            "hash": "0xc6c0ee78353529ad8e98ce1a81bd0fc7cf9091d84333053966680f1839bf626a",
+            "runtimeIdentity": "sha256:e0586695673993d0045899f892de4b34ffa93998a0707e9309e3f0ae04a41034",
+            "signerIdentity": "owner is the 3-of-6 pUSD BoringVault Safe 0xa08a0dc480bd60d1d56c8eec6c722125eafea982 (threshold 3; owners 0xe57f85ddf8923ebf787d09e4d20968d266731199,0x1d90a75791a1d3ce6cd56d4184f7a8f255f41ae3,0xa2bf2ad8e8982992e7d558721e7e3177488b6ac4,0x8583383122c98985d50a49ddb8dd1e550ac49631,0x635123a42549896177612eaa6f8218f752b03783,0xeb74798214b99fc36c065238cb4d8555c5fb3f89); RolesAuthority 0xbe4c092a785b5c929fb1d2eda63b41ccc497601f (owner: the same Safe) grants deposit and mint to role 7 (ComplianceProxy 0xB65B65CfF0CA1f3cc12fe58a13110E43DfA999F1) and role 8 (no holder), instantRedeem and requestRedeem to role 7 and role 12 (NestVaultComposer on Ethereum only), and fulfillRedeem to role 11 (NestVaultRedeemOperator 0xD9B432376cB18c99716865e540bb32c67d795440 and operations Safe 0x4371e7eC29BbB60872E15C5123C3CaC948967Eb7); withdraw, redeem and updateRedeem are public subject to controller-or-operator validation; every requiresAuth administrative selector is owner-only, while claimFee (0x17bf2c81) is gated to SHARE (callable via BoringVault.manage() by vault role-2 holders and the owner Safe); the EIP-1967 admin is ProxyAdmin 0xcd36e49aaaea5af1683a122b44dd1f2f4c6e65da (UPGRADE_INTERFACE_VERSION 5.0.0) owned by the same Safe"
           },
           "observedState": {
-            "position": "102403550",
-            "hash": "0xc5ed10b376d7fa401ada672072e166f24a2c39ef3ad73e7d8b49851851b618f2",
-            "runtimeIdentity": "plume:0x5766a40abfb8802303235a2f5f12a71ed84d4700 (verified NestVaultOFT implementation)",
-            "signerIdentity": "RolesAuthority plume:0x97bc6151fc501e6e2ec2acba3d4261d4bc7a6f90 admits 0xf6aada00bc2a206f06bce86ddd8348b70daa1059 for vault.enter selector 0x39d6ba32; NestVaultOFT.authority() is the Solmate RolesAuthority plume:0xbe4c092a785b5c929fb1d2eda63b41ccc497601f (owner = Safe 0xa08a0dc480bd60d1d56c8eec6c722125eafea982, getUserRoles(NestVaultOFT) = 0x8)"
+            "position": "110485629",
+            "hash": "0xc6c0ee78353529ad8e98ce1a81bd0fc7cf9091d84333053966680f1839bf626a",
+            "runtimeIdentity": "sha256:e0586695673993d0045899f892de4b34ffa93998a0707e9309e3f0ae04a41034",
+            "signerIdentity": "owner is the 3-of-6 pUSD BoringVault Safe 0xa08a0dc480bd60d1d56c8eec6c722125eafea982 (threshold 3; owners 0xe57f85ddf8923ebf787d09e4d20968d266731199,0x1d90a75791a1d3ce6cd56d4184f7a8f255f41ae3,0xa2bf2ad8e8982992e7d558721e7e3177488b6ac4,0x8583383122c98985d50a49ddb8dd1e550ac49631,0x635123a42549896177612eaa6f8218f752b03783,0xeb74798214b99fc36c065238cb4d8555c5fb3f89); RolesAuthority 0xbe4c092a785b5c929fb1d2eda63b41ccc497601f (owner: the same Safe) grants deposit and mint to role 7 (ComplianceProxy 0xB65B65CfF0CA1f3cc12fe58a13110E43DfA999F1) and role 8 (no holder), instantRedeem and requestRedeem to role 7 and role 12 (NestVaultComposer on Ethereum only), and fulfillRedeem to role 11 (NestVaultRedeemOperator 0xD9B432376cB18c99716865e540bb32c67d795440 and operations Safe 0x4371e7eC29BbB60872E15C5123C3CaC948967Eb7); withdraw, redeem and updateRedeem are public subject to controller-or-operator validation; every requiresAuth administrative selector is owner-only, while claimFee (0x17bf2c81) is gated to SHARE (callable via BoringVault.manage() by vault role-2 holders and the owner Safe); the EIP-1967 admin is ProxyAdmin 0xcd36e49aaaea5af1683a122b44dd1f2f4c6e65da (UPGRADE_INTERFACE_VERSION 5.0.0) owned by the same Safe"
           },
-          "inventory": "partial",
+          "inventory": "complete",
           "closure": {
-            "entrypoints": false,
-            "mutableTargets": false,
-            "delegateAndFallback": false,
-            "permissions": false,
-            "upgrades": false,
-            "bypasses": false,
-            "liabilityInventory": false
+            "entrypoints": true,
+            "mutableTargets": true,
+            "delegateAndFallback": true,
+            "permissions": true,
+            "upgrades": true,
+            "bypasses": true,
+            "liabilityInventory": true
           },
           "paths": [
             {
-              "id": "plume-nest-native-deposit",
+              "id": "erc4626-authorized-collateral-deposit",
               "targetDeployment": "plume:0xf6aada00bc2a206f06bce86ddd8348b70daa1059",
               "entrypointKind": "evm-selector",
               "entrypoints": [
-                "0x6e553f65"
+                "0x6e553f65",
+                "0x94bf804d"
               ],
               "callMode": "call",
               "capabilities": [
@@ -524,9 +857,9 @@
                 "kind": "collateral-gated",
                 "bound": null
               },
-              "claimImpairment": "unknown",
-              "economicLossScope": "unknown",
-              "unavoidableDelaySec": null,
+              "claimImpairment": "bounded",
+              "economicLossScope": "global-claim",
+              "unavoidableDelaySec": 0,
               "activation": "active",
               "affectedLiabilityIds": [
                 "pusd-plume"
@@ -534,7 +867,316 @@
               "affectedDeployments": [
                 "plume:0xdddd73f5df1f0dc31373357beac77545dc5a6f3f"
               ],
-              "reach": "unknown",
+              "reach": "root",
+              "controlRefs": [],
+              "reactivationRefs": [],
+              "permissionChangeRefs": [],
+              "upgradeRefs": [],
+              "bypassRefs": []
+            },
+            {
+              "id": "erc4626-redemption-and-withdrawal-exits",
+              "targetDeployment": "plume:0xf6aada00bc2a206f06bce86ddd8348b70daa1059",
+              "entrypointKind": "evm-selector",
+              "entrypoints": [
+                "0xb460af94",
+                "0xba087652",
+                "0x77a84317",
+                "0x62b4aab0",
+                "0x7d41c86e",
+                "0x33c1d930",
+                "0x36ac15ef",
+                "0x2df1360c"
+              ],
+              "callMode": "call",
+              "capabilities": [
+                "burn"
+              ],
+              "capSemantics": {
+                "kind": "not-applicable",
+                "bound": null
+              },
+              "claimImpairment": "none",
+              "economicLossScope": "access-only",
+              "unavoidableDelaySec": 0,
+              "activation": "active",
+              "affectedLiabilityIds": [
+                "pusd-plume"
+              ],
+              "affectedDeployments": [
+                "plume:0xdddd73f5df1f0dc31373357beac77545dc5a6f3f"
+              ],
+              "reach": "root",
+              "controlRefs": [],
+              "reactivationRefs": [],
+              "permissionChangeRefs": [],
+              "upgradeRefs": [],
+              "bypassRefs": []
+            },
+            {
+              "id": "operator-and-fee-parameter-administration",
+              "targetDeployment": "plume:0xf6aada00bc2a206f06bce86ddd8348b70daa1059",
+              "entrypointKind": "evm-selector",
+              "entrypoints": [
+                "0x558a7297",
+                "0x711b58ff",
+                "0x705e10e3",
+                "0x1e15d675",
+                "0x17bf2c81"
+              ],
+              "callMode": "call",
+              "capabilities": [
+                "parameter-change",
+                "custody-transfer"
+              ],
+              "capSemantics": {
+                "kind": "not-applicable",
+                "bound": null
+              },
+              "claimImpairment": "none",
+              "economicLossScope": "access-only",
+              "unavoidableDelaySec": 0,
+              "activation": "active",
+              "affectedLiabilityIds": [
+                "pusd-plume"
+              ],
+              "affectedDeployments": [
+                "plume:0xdddd73f5df1f0dc31373357beac77545dc5a6f3f"
+              ],
+              "reach": "root",
+              "controlRefs": [],
+              "reactivationRefs": [],
+              "permissionChangeRefs": [],
+              "upgradeRefs": [],
+              "bypassRefs": []
+            },
+            {
+              "id": "accountant-and-operator-registry-parameter-administration",
+              "targetDeployment": "plume:0xf6aada00bc2a206f06bce86ddd8348b70daa1059",
+              "entrypointKind": "evm-selector",
+              "entrypoints": [
+                "0x48ea7127",
+                "0x9d28fb86"
+              ],
+              "callMode": "call",
+              "capabilities": [
+                "parameter-change",
+                "mint"
+              ],
+              "capSemantics": {
+                "kind": "unbounded",
+                "bound": null
+              },
+              "claimImpairment": "unbounded",
+              "economicLossScope": "global-claim",
+              "unavoidableDelaySec": 0,
+              "activation": "active",
+              "affectedLiabilityIds": [
+                "pusd-plume"
+              ],
+              "affectedDeployments": [
+                "plume:0xdddd73f5df1f0dc31373357beac77545dc5a6f3f"
+              ],
+              "reach": "root",
+              "controlRefs": [],
+              "reactivationRefs": [],
+              "permissionChangeRefs": [],
+              "upgradeRefs": [],
+              "bypassRefs": []
+            },
+            {
+              "id": "layerzero-oapp-configuration",
+              "targetDeployment": "plume:0xf6aada00bc2a206f06bce86ddd8348b70daa1059",
+              "entrypointKind": "evm-selector",
+              "entrypoints": [
+                "0x3400288b",
+                "0xca5eb5e1",
+                "0xb98bd070",
+                "0x6fc1b31e",
+                "0xd4243885"
+              ],
+              "callMode": "call",
+              "capabilities": [
+                "parameter-change"
+              ],
+              "capSemantics": {
+                "kind": "not-applicable",
+                "bound": null
+              },
+              "claimImpairment": "none",
+              "economicLossScope": "access-only",
+              "unavoidableDelaySec": 0,
+              "activation": "active",
+              "affectedLiabilityIds": [
+                "pusd-plume"
+              ],
+              "affectedDeployments": [
+                "plume:0xdddd73f5df1f0dc31373357beac77545dc5a6f3f"
+              ],
+              "reach": "root",
+              "controlRefs": [],
+              "reactivationRefs": [],
+              "permissionChangeRefs": [],
+              "upgradeRefs": [],
+              "bypassRefs": []
+            },
+            {
+              "id": "nest-ownership-and-authority",
+              "targetDeployment": "plume:0xf6aada00bc2a206f06bce86ddd8348b70daa1059",
+              "entrypointKind": "evm-selector",
+              "entrypoints": [
+                "0xf2fde38b",
+                "0x79ba5097",
+                "0x7a9e5e4b"
+              ],
+              "callMode": "call",
+              "capabilities": [
+                "parameter-change",
+                "mint"
+              ],
+              "capSemantics": {
+                "kind": "collateral-gated",
+                "bound": null
+              },
+              "claimImpairment": "bounded",
+              "economicLossScope": "global-claim",
+              "unavoidableDelaySec": 0,
+              "activation": "active",
+              "affectedLiabilityIds": [
+                "pusd-plume"
+              ],
+              "affectedDeployments": [
+                "plume:0xdddd73f5df1f0dc31373357beac77545dc5a6f3f"
+              ],
+              "reach": "root",
+              "controlRefs": [],
+              "reactivationRefs": [],
+              "permissionChangeRefs": [],
+              "upgradeRefs": [],
+              "bypassRefs": []
+            },
+            {
+              "id": "nest-own-erc20-transfer-surface",
+              "targetDeployment": "plume:0xf6aada00bc2a206f06bce86ddd8348b70daa1059",
+              "entrypointKind": "evm-selector",
+              "entrypoints": [
+                "0x095ea7b3",
+                "0xa9059cbb",
+                "0x23b872dd"
+              ],
+              "callMode": "call",
+              "capabilities": [
+                "custody-transfer"
+              ],
+              "capSemantics": {
+                "kind": "not-applicable",
+                "bound": null
+              },
+              "claimImpairment": "none",
+              "economicLossScope": "access-only",
+              "unavoidableDelaySec": 0,
+              "activation": "active",
+              "affectedLiabilityIds": [
+                "pusd-plume"
+              ],
+              "affectedDeployments": [
+                "plume:0xdddd73f5df1f0dc31373357beac77545dc5a6f3f"
+              ],
+              "reach": "root",
+              "controlRefs": [],
+              "reactivationRefs": [],
+              "permissionChangeRefs": [],
+              "upgradeRefs": [],
+              "bypassRefs": []
+            },
+            {
+              "id": "proxy-admin-upgrades-to-arbitrary-implementation",
+              "targetDeployment": "plume:0xf6aada00bc2a206f06bce86ddd8348b70daa1059",
+              "entrypointKind": "evm-selector",
+              "entrypoints": [
+                "0x4f1ef286"
+              ],
+              "callMode": "call",
+              "capabilities": [
+                "mint",
+                "burn",
+                "upgrade",
+                "freeze",
+                "seize",
+                "oracle-update",
+                "bridge-mint",
+                "custody-transfer",
+                "parameter-change"
+              ],
+              "capSemantics": {
+                "kind": "unbounded",
+                "bound": null
+              },
+              "claimImpairment": "unbounded",
+              "economicLossScope": "global-claim",
+              "unavoidableDelaySec": 0,
+              "activation": "active",
+              "affectedLiabilityIds": [
+                "pusd-plume"
+              ],
+              "affectedDeployments": [],
+              "reach": "root",
+              "controlRefs": [],
+              "reactivationRefs": [],
+              "permissionChangeRefs": [],
+              "upgradeRefs": [],
+              "bypassRefs": [],
+              "downstreamCallDomain": {
+                "kind": "conservative-maximal",
+                "controllerDeployment": "plume:0xf6aada00bc2a206f06bce86ddd8348b70daa1059",
+                "executorDeployment": "plume:0xf6aada00bc2a206f06bce86ddd8348b70daa1059",
+                "sourceDeployment": "plume:0xf6aada00bc2a206f06bce86ddd8348b70daa1059",
+                "targets": "any-address",
+                "calldata": "arbitrary-bytes",
+                "capabilities": "all-reachable",
+                "arbitraryCallVerified": true,
+                "sourceRuntimeCorrespondence": "verified",
+                "executorPin": {
+                  "position": "110485629",
+                  "hash": "0xc6c0ee78353529ad8e98ce1a81bd0fc7cf9091d84333053966680f1839bf626a",
+                  "runtimeIdentity": "sha256:e0586695673993d0045899f892de4b34ffa93998a0707e9309e3f0ae04a41034",
+                  "signerIdentity": "owner is the 3-of-6 pUSD BoringVault Safe 0xa08a0dc480bd60d1d56c8eec6c722125eafea982 (threshold 3; owners 0xe57f85ddf8923ebf787d09e4d20968d266731199,0x1d90a75791a1d3ce6cd56d4184f7a8f255f41ae3,0xa2bf2ad8e8982992e7d558721e7e3177488b6ac4,0x8583383122c98985d50a49ddb8dd1e550ac49631,0x635123a42549896177612eaa6f8218f752b03783,0xeb74798214b99fc36c065238cb4d8555c5fb3f89); RolesAuthority 0xbe4c092a785b5c929fb1d2eda63b41ccc497601f (owner: the same Safe) grants deposit and mint to role 7 (ComplianceProxy 0xB65B65CfF0CA1f3cc12fe58a13110E43DfA999F1) and role 8 (no holder), instantRedeem and requestRedeem to role 7 and role 12 (NestVaultComposer on Ethereum only), and fulfillRedeem to role 11 (NestVaultRedeemOperator 0xD9B432376cB18c99716865e540bb32c67d795440 and operations Safe 0x4371e7eC29BbB60872E15C5123C3CaC948967Eb7); withdraw, redeem and updateRedeem are public subject to controller-or-operator validation; every requiresAuth administrative selector is owner-only, while claimFee (0x17bf2c81) is gated to SHARE (callable via BoringVault.manage() by vault role-2 holders and the owner Safe); the EIP-1967 admin is ProxyAdmin 0xcd36e49aaaea5af1683a122b44dd1f2f4c6e65da (UPGRADE_INTERFACE_VERSION 5.0.0) owned by the same Safe"
+                },
+                "sourceRuntimeIdentity": "sha256:e0586695673993d0045899f892de4b34ffa93998a0707e9309e3f0ae04a41034",
+                "observedSourceRuntimeIdentity": "sha256:e0586695673993d0045899f892de4b34ffa93998a0707e9309e3f0ae04a41034",
+                "minimumDelaySec": 0,
+                "source": {
+                  "url": "https://explorer.plume.org/api/v2/smart-contracts/0xf6aada00bc2a206f06bce86ddd8348b70daa1059",
+                  "location": "TransparentUpgradeableProxy (OpenZeppelin 5.x) _fallback: when msg.sender is the ProxyAdmin only upgradeToAndCall(address,bytes) is dispatched and every other selector reverts; ERC1967Utils.upgradeToAndCall writes the implementation slot and, for non-empty data, delegatecalls the new implementation with caller-supplied bytes inside the proxy storage context, so the ProxyAdmin owner can execute arbitrary code as this Nest (including SHARE.enter minting pUSD to any recipient). Verified source read 2026-12-06 and matched byte-for-byte to the pinned runtime."
+                }
+              }
+            },
+            {
+              "id": "initializer-consumed-at-deployment",
+              "targetDeployment": "plume:0xf6aada00bc2a206f06bce86ddd8348b70daa1059",
+              "entrypointKind": "evm-selector",
+              "entrypoints": [
+                "0x53c425c1"
+              ],
+              "callMode": "call",
+              "capabilities": [
+                "parameter-change"
+              ],
+              "capSemantics": {
+                "kind": "not-applicable",
+                "bound": null
+              },
+              "claimImpairment": "none",
+              "economicLossScope": "access-only",
+              "unavoidableDelaySec": 0,
+              "activation": "disabled-final",
+              "affectedLiabilityIds": [
+                "pusd-plume"
+              ],
+              "affectedDeployments": [
+                "plume:0xdddd73f5df1f0dc31373357beac77545dc5a6f3f"
+              ],
+              "reach": "root",
               "controlRefs": [],
               "reactivationRefs": [],
               "permissionChangeRefs": [],
@@ -543,7 +1185,7 @@
             }
           ]
         },
-        "evidence": "At Plume block 96703539, share() returns the pUSD BoringVault, asset() returns native USDC 0x222365ef19f7947e5484218551b56bb3965aa7af and canCall(NestVaultOFT,vault,enter) is true. Implementation is verified NestVaultOFT 0x5766a40abfb8802303235a2f5f12a71ed84d4700; ProxyAdmin and Nest owner are controlled by Safe 0xa08a0dc480bd60d1d56c8eec6c722125eafea982. Renewal re-read 2026-10-29 at Plume block 102403550 (hash 0xc5ed10b376d7fa401ada672072e166f24a2c39ef3ad73e7d8b49851851b618f2, timestamp 2026-10-29T11:22:25Z, rpc.plume.org): share() returns pUSD, asset() returns native USDC 0x222365ef19f7947e5484218551b56bb3965aa7af, the EIP-1967 implementation slot still resolves to 0x5766a40abfb8802303235a2f5f12a71ed84d4700, NestVaultOFT.authority() is the Solmate RolesAuthority 0xbe4c092a785b5c929fb1d2eda63b41ccc497601f whose owner is the same Safe and whose getUserRoles(NestVaultOFT) is 0x8, and canCall(NestVaultOFT,vault,enter 0x39d6ba32) is true. The inventory stays partial and no closure flag is promoted.",
+        "evidence": "Complete execution certificate at plume block 110485629 (hash 0xc6c0ee78353529ad8e98ce1a81bd0fc7cf9091d84333053966680f1839bf626a, 2026-12-06T10:17:01Z). The Nest proxy runtime is byte-identical to the verified explorer deployment (SHA-256 e0586695673993d0045899f892de4b34ffa93998a0707e9309e3f0ae04a41034); its EIP-1967 implementation slot is 0x5766a40abfb8802303235a2f5f12a71ed84d4700, whose runtime is byte-identical to the verified NestVaultOFT 1.1.0 deployment (SHA-256 280a2c4b27abffca623155485f94f3d060efdb8069f045bb1a1b765d51677a5d), its beacon slot is zero and its admin slot is ProxyAdmin 0xcd36e49aaaea5af1683a122b44dd1f2f4c6e65da (UPGRADE_INTERFACE_VERSION 5.0.0), whose pinned owner() is 0xa08a0dc480bd60d1d56c8eec6c722125eafea982. The Upgraded, AdminChanged, AUTH_OwnershipTransferStarted, AUTH_OwnershipTransferred and AUTH_AuthorityUpdated census over the Nest proxy and ProxyAdmin from creation to the pin holds only the creation-block deployment, the deployer-to-Safe ownership transfer (accepted at block 92780064) and the authority change to 0xbe4c092a785b5c929fb1d2eda63b41ccc497601f; the implementation has never been upgraded. The implementation ABI exposes exactly 33 state-changing functions: 29 are accounted for in this scope and four (lzReceive, lzReceiveAndRevert, lzReceiveSimulate and send) are the zero-asset SHARE.enter credit and SHARE.exit debit authored in bridgeRouteRisk (plume-nest-layerzero) and deliberately not duplicated here; their owner-only configuration surface (setPeer, setDelegate, setEnforcedOptions, setMsgInspector, setPreCrime) is certified in this scope. Pinned reads: owner() is 0xa08a0dc480bd60d1d56c8eec6c722125eafea982 with pendingOwner() zero, authority() is 0xbe4c092a785b5c929fb1d2eda63b41ccc497601f, share() is the pUSD BoringVault, asset() is native USDC 0x222365ef19f7947e5484218551b56bb3965aa7af, accountant() is the NestHubAccountant proxy 0x0EbdD9E63Eb2a1c7d25f8F55717E1378dA17C12c, operatorRegistry() is zero, minRate() is 1, endpoint() is the chain's LayerZero EndpointV2 and the peer for the other chain is this same Nest address. deposit 0x6e553f65 and mint 0x94bf804d are gated by isAuthorized inside _deposit, so only role 7 or role 8 holders and the owner reach them; both transfer the configured asset from the caller and mint shares via NestVaultAccountingLogic.convertToShares (_assets.mulDiv(oneShare(SHARE), _rate, _rounding)) at the accountant rate, which _getValidatedRate bounds between minRate and the UPPER_BOUND_RATE_CAP constant, so ordinary deposits under the current accountant stay collateral-gated with bounded dilution. However, setAccountant 0x48ea7127 (grouped with setOperatorRegistry 0x9d28fb86) is owner-only and only requires the new contract to answer getRateInQuoteSafe; because live minRate() is 1 (1 wei) on both chains and oneShare(SHARE) is 1e6, swapping in a malicious accountant returning _rate = 1 enables up to 1,000,000x unbacked share dilution, so accountant-and-operator-registry-parameter-administration is recorded with unbounded capSemantics and unbounded claimImpairment. The eight redemption entrypoints burn shares or pay out already-claimable assets under controller-or-operator validation and carry no claim impairment; the role-12 capability on selector 0xc7c7f5b3 is NestVaultOFT.send((uint32,bytes32,uint256,uint256,bytes,bytes,bytes),(uint256,uint256),address) (LayerZero bridge debit/send, routed to bridgeRouteRisk). setOperator and authorizeOperator are the permissionless ERC-7540 operator surface; setFee 0x705e10e3 and setMaxFee 0x1e15d675 are owner-only requiresAuth entrypoints where validateSetMaxFee caps only _maxFee.rate <= FEE_CAP (20%) while _maxFee.flat is an unbounded uint256 (capped at 100% of assets by calculateFee), and claimFee 0x17bf2c81 is gated by msg.sender == address(SHARE) (callable only by BoringVault via manage(), reachable by vault role-2 holders and the owner Safe, not directly owner-only); approve, transfer and transferFrom write only the Nest's shadow ERC-20 ledger, whose name, symbol, decimals, totalSupply and balanceOf are overridden to the pUSD share token. The proxy-admin path is the complete adverse envelope: the Safe-owned ProxyAdmin can upgradeToAndCall arbitrary code inside this Nest's storage context, reaching every capability including pUSD minting to any recipient, with zero executor delay. The complete UserRoleUpdated, RoleCapabilityUpdated, PublicCapabilityUpdated, OwnershipTransferred and AuthorityUpdated census over the vault RolesAuthority from creation 7906 to the pin (109 events) and over the Nest RolesAuthority from creation 92758039 to the pin (54 events) was read as direct eth_getLogs numeric ranges against rpc.plume.org ending at the pin (the research CLI chunks public providers at 500 blocks, which a 110-million-block range cannot use), and every census-derived membership and capability was then re-read at the pinned block through the research CLI. The Nest's only liability is pusd-plume. Prior observations at Plume blocks 96703539 and 102403550 remain historically intact; this certificate supersedes their partial closure flags.",
         "sources": [
           {
             "label": "Verified Plume NestVaultOFT",
@@ -564,65 +1206,82 @@
         "canRaiseCap": false,
         "modulesOrGuardsStatus": "present",
         "capDescription": "Native ERC-4626 deposits validate amounts and the accountant rate, transfer USDC from the caller and pass net assets to shareToken.safeEnter. Native limits are replaceable through the Safe-owned transparent proxy; LayerZero zero-asset credit is reviewed separately.",
-        "observedAt": "2026-10-29",
-        "observedBlock": 26300200,
+        "observedAt": "2026-12-06",
+        "observedBlock": 26572157,
         "failureDomainKeys": [
           "contract:ethereum:0xf6aada00bc2a206f06bce86ddd8348b70daa1059"
         ],
         "executionScope": {
           "controllerDeployment": "ethereum:0xf6aada00bc2a206f06bce86ddd8348b70daa1059",
-          "reviewedAt": "2026-10-29",
-          "observedAt": "2026-10-29",
-          "expiresAt": "2027-01-27",
-          "reviewer": "OMP W0 renewal 2026-10-29 (R-MINT-4)",
-          "confidence": "partial",
+          "reviewedAt": "2026-12-06",
+          "observedAt": "2026-12-06",
+          "expiresAt": "2027-01-05",
+          "reviewer": "Pharos 2026-12-06 campaign W1B-02a execution-scope completion (glm-5.4)",
+          "confidence": "verified",
           "sources": [
             {
-              "label": "Ethereum RPC re-read 2026-10-29 at block 26300200 (hash 0x5e82f30b5281d550458cee26f2cc41e229c41b8b762b986a193ec7570ff8cb09, timestamp 2026-10-29T18:29:47Z): share() = pUSD, EIP-1967 implementation 0xd282fb66e56cf2873a75fbb2e15d785c5901c0b2, authority() 0xbe4c092a785b5c929fb1d2eda63b41ccc497601f and canCall(NestVaultOFT,vault,enter 0x39d6ba32) = true",
+              "label": "Pinned ethereum 26572157, hash 0x5ff6765df9bf074c7afc462e52424e8725f7cb93b3899760b285e9ec3a27cc17, 2026-12-06T15:49:11Z; retrieved 2026-12-06T16:24:00Z through the keyless Dwellir endpoint: runtime code (SHA-256 recorded in pin.runtimeIdentity), EIP-1967 slots, owner, authority, role, capability and Safe reads, implementation, proxy-admin, role and capability reads; The complete UserRoleUpdated, RoleCapabilityUpdated, PublicCapabilityUpdated, OwnershipTransferred and AuthorityUpdated census over the vault RolesAuthority from creation 21369931 to the pin (521 ten-thousand-block chunks, 101 events) and over the Nest RolesAuthority from creation 25956017 to the pin (62 chunks, 54 events), read as script-pinned eth_getLogs ranges, reconciles exactly with every pinned getUserRoles, getRolesWithCapability and isCapabilityPublic read.",
               "url": "https://api-ethereum-mainnet.n.dwellir.com"
             },
             {
-              "label": "Verified Ethereum NestVaultOFT",
+              "label": "Verified source and exact pinned runtime at ethereum 26572157: TransparentUpgradeableProxy (ERC1967Proxy, ERC1967Utils and ProxyAdmin sources included)",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xf6aada00bc2a206f06bce86ddd8348b70daa1059"
+            },
+            {
+              "label": "Verified source and exact pinned runtime at ethereum 26572157: NestVaultOFT implementation v1.1.0 (NestVaultCore, NestVaultPermit2, OFTCoreUpgradeable, AuthUpgradeable and OwnableUpgradeable sources included; SHA-256 3965546bd851f13825e4721cbbf774627c1a60b9af5ccfd7a168c044c7acad27)",
               "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xd282fb66e56cf2873a75fbb2e15d785c5901c0b2"
             },
             {
-              "label": "Historical Ethereum block 26098751 (2026-10-01T16:46:35Z): exact proxy/implementation runtimes and EIP-1967 implementation slot",
-              "url": "https://api-ethereum-mainnet-erigon.n.dwellir.com"
+              "label": "Verified source and exact pinned runtime at ethereum 26572157: ProxyAdmin (EIP-1967 admin; UPGRADE_INTERFACE_VERSION 5.0.0; owner is the pUSD BoringVault Safe)",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xcd36e49aaaea5af1683a122b44dd1f2f4c6e65da"
             },
             {
-              "label": "Runtime-matched Ethereum NestVaultOFT transparent proxy",
-              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xf6aada00bc2a206f06bce86ddd8348b70daa1059"
+              "label": "Verified source and exact pinned runtime at ethereum 26572157: RolesAuthority (Nest authority; solmate RolesAuthority and Auth sources included)",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xbe4c092a785b5c929fb1d2eda63b41ccc497601f"
+            },
+            {
+              "label": "Verified source and exact pinned runtime at ethereum 26572157: BoringVault pUSD (SHARE.safeEnter and safeExit mint and burn under requiresAuth)",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xdddd73f5df1f0dc31373357beac77545dc5a6f3f"
+            },
+            {
+              "label": "Verified source and exact pinned runtime at ethereum 26572157: ComplianceProxy proxy (role-7 holder able to call deposit, mint, instantRedeem and requestRedeem)",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xB65B65CfF0CA1f3cc12fe58a13110E43DfA999F1"
+            },
+            {
+              "label": "Verified source and exact pinned runtime at ethereum 26572157: GnosisSafeProxy singleton binding for the 3-of-6 owner Safe (GnosisSafeL2 source)",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xa08a0dc480bd60d1d56c8eec6c722125eafea982"
             }
           ],
           "pin": {
-            "position": "26300200",
-            "hash": "0x5e82f30b5281d550458cee26f2cc41e229c41b8b762b986a193ec7570ff8cb09",
-            "runtimeIdentity": "proxy-sha256-rpc-code-text:0b5804c60332b4afebd7f3ea9227f96d5c86d712b31dfc5ef28587239bc01239;implementation:0xd282fb66e56cf2873a75fbb2e15d785c5901c0b2;implementation-sha256-rpc-code-text:660afe3af24ac0f382e1628c3adeb0165d1d1dd3771067207a84220c92eae390",
-            "signerIdentity": "RolesAuthority ethereum:0x97bc6151fc501e6e2ec2acba3d4261d4bc7a6f90 admits 0xf6aada00bc2a206f06bce86ddd8348b70daa1059 for vault.enter selector 0x39d6ba32; NestVaultOFT.authority() is the Solmate RolesAuthority ethereum:0xbe4c092a785b5c929fb1d2eda63b41ccc497601f (owner = Safe 0xa08a0dc480bd60d1d56c8eec6c722125eafea982, getUserRoles(NestVaultOFT) = 0x8)"
+            "position": "26572157",
+            "hash": "0x5ff6765df9bf074c7afc462e52424e8725f7cb93b3899760b285e9ec3a27cc17",
+            "runtimeIdentity": "sha256:e0586695673993d0045899f892de4b34ffa93998a0707e9309e3f0ae04a41034",
+            "signerIdentity": "owner is the 3-of-6 pUSD BoringVault Safe 0xa08a0dc480bd60d1d56c8eec6c722125eafea982 (threshold 3; owners 0xe57f85ddf8923ebf787d09e4d20968d266731199,0x1d90a75791a1d3ce6cd56d4184f7a8f255f41ae3,0xa2bf2ad8e8982992e7d558721e7e3177488b6ac4,0x8583383122c98985d50a49ddb8dd1e550ac49631,0x635123a42549896177612eaa6f8218f752b03783,0xeb74798214b99fc36c065238cb4d8555c5fb3f89); RolesAuthority 0xbe4c092a785b5c929fb1d2eda63b41ccc497601f (owner: the same Safe) grants deposit and mint to role 7 (ComplianceProxy 0xB65B65CfF0CA1f3cc12fe58a13110E43DfA999F1) and role 8 (no holder), instantRedeem and requestRedeem to role 7 and role 12 (NestVaultComposer on Ethereum only), and fulfillRedeem to role 11 (NestVaultRedeemOperator 0xD9B432376cB18c99716865e540bb32c67d795440 and operations Safe 0x4371e7eC29BbB60872E15C5123C3CaC948967Eb7); withdraw, redeem and updateRedeem are public subject to controller-or-operator validation; every requiresAuth administrative selector is owner-only, while claimFee (0x17bf2c81) is gated to SHARE (callable via BoringVault.manage() by vault role-2 holders and the owner Safe); the EIP-1967 admin is ProxyAdmin 0xcd36e49aaaea5af1683a122b44dd1f2f4c6e65da (UPGRADE_INTERFACE_VERSION 5.0.0) owned by the same Safe"
           },
           "observedState": {
-            "position": "26300200",
-            "hash": "0x5e82f30b5281d550458cee26f2cc41e229c41b8b762b986a193ec7570ff8cb09",
-            "runtimeIdentity": "proxy-sha256-rpc-code-text:0b5804c60332b4afebd7f3ea9227f96d5c86d712b31dfc5ef28587239bc01239;implementation:0xd282fb66e56cf2873a75fbb2e15d785c5901c0b2;implementation-sha256-rpc-code-text:660afe3af24ac0f382e1628c3adeb0165d1d1dd3771067207a84220c92eae390",
-            "signerIdentity": "RolesAuthority ethereum:0x97bc6151fc501e6e2ec2acba3d4261d4bc7a6f90 admits 0xf6aada00bc2a206f06bce86ddd8348b70daa1059 for vault.enter selector 0x39d6ba32; NestVaultOFT.authority() is the Solmate RolesAuthority ethereum:0xbe4c092a785b5c929fb1d2eda63b41ccc497601f (owner = Safe 0xa08a0dc480bd60d1d56c8eec6c722125eafea982, getUserRoles(NestVaultOFT) = 0x8)"
+            "position": "26572157",
+            "hash": "0x5ff6765df9bf074c7afc462e52424e8725f7cb93b3899760b285e9ec3a27cc17",
+            "runtimeIdentity": "sha256:e0586695673993d0045899f892de4b34ffa93998a0707e9309e3f0ae04a41034",
+            "signerIdentity": "owner is the 3-of-6 pUSD BoringVault Safe 0xa08a0dc480bd60d1d56c8eec6c722125eafea982 (threshold 3; owners 0xe57f85ddf8923ebf787d09e4d20968d266731199,0x1d90a75791a1d3ce6cd56d4184f7a8f255f41ae3,0xa2bf2ad8e8982992e7d558721e7e3177488b6ac4,0x8583383122c98985d50a49ddb8dd1e550ac49631,0x635123a42549896177612eaa6f8218f752b03783,0xeb74798214b99fc36c065238cb4d8555c5fb3f89); RolesAuthority 0xbe4c092a785b5c929fb1d2eda63b41ccc497601f (owner: the same Safe) grants deposit and mint to role 7 (ComplianceProxy 0xB65B65CfF0CA1f3cc12fe58a13110E43DfA999F1) and role 8 (no holder), instantRedeem and requestRedeem to role 7 and role 12 (NestVaultComposer on Ethereum only), and fulfillRedeem to role 11 (NestVaultRedeemOperator 0xD9B432376cB18c99716865e540bb32c67d795440 and operations Safe 0x4371e7eC29BbB60872E15C5123C3CaC948967Eb7); withdraw, redeem and updateRedeem are public subject to controller-or-operator validation; every requiresAuth administrative selector is owner-only, while claimFee (0x17bf2c81) is gated to SHARE (callable via BoringVault.manage() by vault role-2 holders and the owner Safe); the EIP-1967 admin is ProxyAdmin 0xcd36e49aaaea5af1683a122b44dd1f2f4c6e65da (UPGRADE_INTERFACE_VERSION 5.0.0) owned by the same Safe"
           },
-          "inventory": "partial",
+          "inventory": "complete",
           "closure": {
-            "entrypoints": false,
-            "mutableTargets": false,
-            "delegateAndFallback": false,
-            "permissions": false,
-            "upgrades": false,
-            "bypasses": false,
-            "liabilityInventory": false
+            "entrypoints": true,
+            "mutableTargets": true,
+            "delegateAndFallback": true,
+            "permissions": true,
+            "upgrades": true,
+            "bypasses": true,
+            "liabilityInventory": true
           },
           "paths": [
             {
-              "id": "ethereum-nest-native-deposit",
+              "id": "erc4626-authorized-collateral-deposit",
               "targetDeployment": "ethereum:0xf6aada00bc2a206f06bce86ddd8348b70daa1059",
               "entrypointKind": "evm-selector",
               "entrypoints": [
-                "0x6e553f65"
+                "0x6e553f65",
+                "0x94bf804d"
               ],
               "callMode": "call",
               "capabilities": [
@@ -632,9 +1291,9 @@
                 "kind": "collateral-gated",
                 "bound": null
               },
-              "claimImpairment": "unknown",
-              "economicLossScope": "unknown",
-              "unavoidableDelaySec": null,
+              "claimImpairment": "bounded",
+              "economicLossScope": "global-claim",
+              "unavoidableDelaySec": 0,
               "activation": "active",
               "affectedLiabilityIds": [
                 "pusd-plume"
@@ -642,7 +1301,316 @@
               "affectedDeployments": [
                 "ethereum:0xdddd73f5df1f0dc31373357beac77545dc5a6f3f"
               ],
-              "reach": "unknown",
+              "reach": "root",
+              "controlRefs": [],
+              "reactivationRefs": [],
+              "permissionChangeRefs": [],
+              "upgradeRefs": [],
+              "bypassRefs": []
+            },
+            {
+              "id": "erc4626-redemption-and-withdrawal-exits",
+              "targetDeployment": "ethereum:0xf6aada00bc2a206f06bce86ddd8348b70daa1059",
+              "entrypointKind": "evm-selector",
+              "entrypoints": [
+                "0xb460af94",
+                "0xba087652",
+                "0x77a84317",
+                "0x62b4aab0",
+                "0x7d41c86e",
+                "0x33c1d930",
+                "0x36ac15ef",
+                "0x2df1360c"
+              ],
+              "callMode": "call",
+              "capabilities": [
+                "burn"
+              ],
+              "capSemantics": {
+                "kind": "not-applicable",
+                "bound": null
+              },
+              "claimImpairment": "none",
+              "economicLossScope": "access-only",
+              "unavoidableDelaySec": 0,
+              "activation": "active",
+              "affectedLiabilityIds": [
+                "pusd-plume"
+              ],
+              "affectedDeployments": [
+                "ethereum:0xdddd73f5df1f0dc31373357beac77545dc5a6f3f"
+              ],
+              "reach": "root",
+              "controlRefs": [],
+              "reactivationRefs": [],
+              "permissionChangeRefs": [],
+              "upgradeRefs": [],
+              "bypassRefs": []
+            },
+            {
+              "id": "operator-and-fee-parameter-administration",
+              "targetDeployment": "ethereum:0xf6aada00bc2a206f06bce86ddd8348b70daa1059",
+              "entrypointKind": "evm-selector",
+              "entrypoints": [
+                "0x558a7297",
+                "0x711b58ff",
+                "0x705e10e3",
+                "0x1e15d675",
+                "0x17bf2c81"
+              ],
+              "callMode": "call",
+              "capabilities": [
+                "parameter-change",
+                "custody-transfer"
+              ],
+              "capSemantics": {
+                "kind": "not-applicable",
+                "bound": null
+              },
+              "claimImpairment": "none",
+              "economicLossScope": "access-only",
+              "unavoidableDelaySec": 0,
+              "activation": "active",
+              "affectedLiabilityIds": [
+                "pusd-plume"
+              ],
+              "affectedDeployments": [
+                "ethereum:0xdddd73f5df1f0dc31373357beac77545dc5a6f3f"
+              ],
+              "reach": "root",
+              "controlRefs": [],
+              "reactivationRefs": [],
+              "permissionChangeRefs": [],
+              "upgradeRefs": [],
+              "bypassRefs": []
+            },
+            {
+              "id": "accountant-and-operator-registry-parameter-administration",
+              "targetDeployment": "ethereum:0xf6aada00bc2a206f06bce86ddd8348b70daa1059",
+              "entrypointKind": "evm-selector",
+              "entrypoints": [
+                "0x48ea7127",
+                "0x9d28fb86"
+              ],
+              "callMode": "call",
+              "capabilities": [
+                "parameter-change",
+                "mint"
+              ],
+              "capSemantics": {
+                "kind": "unbounded",
+                "bound": null
+              },
+              "claimImpairment": "unbounded",
+              "economicLossScope": "global-claim",
+              "unavoidableDelaySec": 0,
+              "activation": "active",
+              "affectedLiabilityIds": [
+                "pusd-plume"
+              ],
+              "affectedDeployments": [
+                "ethereum:0xdddd73f5df1f0dc31373357beac77545dc5a6f3f"
+              ],
+              "reach": "root",
+              "controlRefs": [],
+              "reactivationRefs": [],
+              "permissionChangeRefs": [],
+              "upgradeRefs": [],
+              "bypassRefs": []
+            },
+            {
+              "id": "layerzero-oapp-configuration",
+              "targetDeployment": "ethereum:0xf6aada00bc2a206f06bce86ddd8348b70daa1059",
+              "entrypointKind": "evm-selector",
+              "entrypoints": [
+                "0x3400288b",
+                "0xca5eb5e1",
+                "0xb98bd070",
+                "0x6fc1b31e",
+                "0xd4243885"
+              ],
+              "callMode": "call",
+              "capabilities": [
+                "parameter-change"
+              ],
+              "capSemantics": {
+                "kind": "not-applicable",
+                "bound": null
+              },
+              "claimImpairment": "none",
+              "economicLossScope": "access-only",
+              "unavoidableDelaySec": 0,
+              "activation": "active",
+              "affectedLiabilityIds": [
+                "pusd-plume"
+              ],
+              "affectedDeployments": [
+                "ethereum:0xdddd73f5df1f0dc31373357beac77545dc5a6f3f"
+              ],
+              "reach": "root",
+              "controlRefs": [],
+              "reactivationRefs": [],
+              "permissionChangeRefs": [],
+              "upgradeRefs": [],
+              "bypassRefs": []
+            },
+            {
+              "id": "nest-ownership-and-authority",
+              "targetDeployment": "ethereum:0xf6aada00bc2a206f06bce86ddd8348b70daa1059",
+              "entrypointKind": "evm-selector",
+              "entrypoints": [
+                "0xf2fde38b",
+                "0x79ba5097",
+                "0x7a9e5e4b"
+              ],
+              "callMode": "call",
+              "capabilities": [
+                "parameter-change",
+                "mint"
+              ],
+              "capSemantics": {
+                "kind": "collateral-gated",
+                "bound": null
+              },
+              "claimImpairment": "bounded",
+              "economicLossScope": "global-claim",
+              "unavoidableDelaySec": 0,
+              "activation": "active",
+              "affectedLiabilityIds": [
+                "pusd-plume"
+              ],
+              "affectedDeployments": [
+                "ethereum:0xdddd73f5df1f0dc31373357beac77545dc5a6f3f"
+              ],
+              "reach": "root",
+              "controlRefs": [],
+              "reactivationRefs": [],
+              "permissionChangeRefs": [],
+              "upgradeRefs": [],
+              "bypassRefs": []
+            },
+            {
+              "id": "nest-own-erc20-transfer-surface",
+              "targetDeployment": "ethereum:0xf6aada00bc2a206f06bce86ddd8348b70daa1059",
+              "entrypointKind": "evm-selector",
+              "entrypoints": [
+                "0x095ea7b3",
+                "0xa9059cbb",
+                "0x23b872dd"
+              ],
+              "callMode": "call",
+              "capabilities": [
+                "custody-transfer"
+              ],
+              "capSemantics": {
+                "kind": "not-applicable",
+                "bound": null
+              },
+              "claimImpairment": "none",
+              "economicLossScope": "access-only",
+              "unavoidableDelaySec": 0,
+              "activation": "active",
+              "affectedLiabilityIds": [
+                "pusd-plume"
+              ],
+              "affectedDeployments": [
+                "ethereum:0xdddd73f5df1f0dc31373357beac77545dc5a6f3f"
+              ],
+              "reach": "root",
+              "controlRefs": [],
+              "reactivationRefs": [],
+              "permissionChangeRefs": [],
+              "upgradeRefs": [],
+              "bypassRefs": []
+            },
+            {
+              "id": "proxy-admin-upgrades-to-arbitrary-implementation",
+              "targetDeployment": "ethereum:0xf6aada00bc2a206f06bce86ddd8348b70daa1059",
+              "entrypointKind": "evm-selector",
+              "entrypoints": [
+                "0x4f1ef286"
+              ],
+              "callMode": "call",
+              "capabilities": [
+                "mint",
+                "burn",
+                "upgrade",
+                "freeze",
+                "seize",
+                "oracle-update",
+                "bridge-mint",
+                "custody-transfer",
+                "parameter-change"
+              ],
+              "capSemantics": {
+                "kind": "unbounded",
+                "bound": null
+              },
+              "claimImpairment": "unbounded",
+              "economicLossScope": "global-claim",
+              "unavoidableDelaySec": 0,
+              "activation": "active",
+              "affectedLiabilityIds": [
+                "pusd-plume"
+              ],
+              "affectedDeployments": [],
+              "reach": "root",
+              "controlRefs": [],
+              "reactivationRefs": [],
+              "permissionChangeRefs": [],
+              "upgradeRefs": [],
+              "bypassRefs": [],
+              "downstreamCallDomain": {
+                "kind": "conservative-maximal",
+                "controllerDeployment": "ethereum:0xf6aada00bc2a206f06bce86ddd8348b70daa1059",
+                "executorDeployment": "ethereum:0xf6aada00bc2a206f06bce86ddd8348b70daa1059",
+                "sourceDeployment": "ethereum:0xf6aada00bc2a206f06bce86ddd8348b70daa1059",
+                "targets": "any-address",
+                "calldata": "arbitrary-bytes",
+                "capabilities": "all-reachable",
+                "arbitraryCallVerified": true,
+                "sourceRuntimeCorrespondence": "verified",
+                "executorPin": {
+                  "position": "26572157",
+                  "hash": "0x5ff6765df9bf074c7afc462e52424e8725f7cb93b3899760b285e9ec3a27cc17",
+                  "runtimeIdentity": "sha256:e0586695673993d0045899f892de4b34ffa93998a0707e9309e3f0ae04a41034",
+                  "signerIdentity": "owner is the 3-of-6 pUSD BoringVault Safe 0xa08a0dc480bd60d1d56c8eec6c722125eafea982 (threshold 3; owners 0xe57f85ddf8923ebf787d09e4d20968d266731199,0x1d90a75791a1d3ce6cd56d4184f7a8f255f41ae3,0xa2bf2ad8e8982992e7d558721e7e3177488b6ac4,0x8583383122c98985d50a49ddb8dd1e550ac49631,0x635123a42549896177612eaa6f8218f752b03783,0xeb74798214b99fc36c065238cb4d8555c5fb3f89); RolesAuthority 0xbe4c092a785b5c929fb1d2eda63b41ccc497601f (owner: the same Safe) grants deposit and mint to role 7 (ComplianceProxy 0xB65B65CfF0CA1f3cc12fe58a13110E43DfA999F1) and role 8 (no holder), instantRedeem and requestRedeem to role 7 and role 12 (NestVaultComposer on Ethereum only), and fulfillRedeem to role 11 (NestVaultRedeemOperator 0xD9B432376cB18c99716865e540bb32c67d795440 and operations Safe 0x4371e7eC29BbB60872E15C5123C3CaC948967Eb7); withdraw, redeem and updateRedeem are public subject to controller-or-operator validation; every requiresAuth administrative selector is owner-only, while claimFee (0x17bf2c81) is gated to SHARE (callable via BoringVault.manage() by vault role-2 holders and the owner Safe); the EIP-1967 admin is ProxyAdmin 0xcd36e49aaaea5af1683a122b44dd1f2f4c6e65da (UPGRADE_INTERFACE_VERSION 5.0.0) owned by the same Safe"
+                },
+                "sourceRuntimeIdentity": "sha256:e0586695673993d0045899f892de4b34ffa93998a0707e9309e3f0ae04a41034",
+                "observedSourceRuntimeIdentity": "sha256:e0586695673993d0045899f892de4b34ffa93998a0707e9309e3f0ae04a41034",
+                "minimumDelaySec": 0,
+                "source": {
+                  "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xf6aada00bc2a206f06bce86ddd8348b70daa1059",
+                  "location": "TransparentUpgradeableProxy (OpenZeppelin 5.x) _fallback: when msg.sender is the ProxyAdmin only upgradeToAndCall(address,bytes) is dispatched and every other selector reverts; ERC1967Utils.upgradeToAndCall writes the implementation slot and, for non-empty data, delegatecalls the new implementation with caller-supplied bytes inside the proxy storage context, so the ProxyAdmin owner can execute arbitrary code as this Nest (including SHARE.enter minting pUSD to any recipient). Verified source read 2026-12-06 and matched byte-for-byte to the pinned runtime."
+                }
+              }
+            },
+            {
+              "id": "initializer-consumed-at-deployment",
+              "targetDeployment": "ethereum:0xf6aada00bc2a206f06bce86ddd8348b70daa1059",
+              "entrypointKind": "evm-selector",
+              "entrypoints": [
+                "0x53c425c1"
+              ],
+              "callMode": "call",
+              "capabilities": [
+                "parameter-change"
+              ],
+              "capSemantics": {
+                "kind": "not-applicable",
+                "bound": null
+              },
+              "claimImpairment": "none",
+              "economicLossScope": "access-only",
+              "unavoidableDelaySec": 0,
+              "activation": "disabled-final",
+              "affectedLiabilityIds": [
+                "pusd-plume"
+              ],
+              "affectedDeployments": [
+                "ethereum:0xdddd73f5df1f0dc31373357beac77545dc5a6f3f"
+              ],
+              "reach": "root",
               "controlRefs": [],
               "reactivationRefs": [],
               "permissionChangeRefs": [],
@@ -651,7 +1619,7 @@
             }
           ]
         },
-        "evidence": "At Ethereum block 26098751, share() returns the pUSD BoringVault, asset() returns USDC 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48 and canCall(NestVaultOFT,vault,enter) is true. Implementation is verified NestVaultOFT 0xd282fb66e56cf2873a75fbb2e15d785c5901c0b2; ProxyAdmin and Nest owner are controlled by Safe 0xa08a0dc480bd60d1d56c8eec6c722125eafea982. Renewal re-read 2026-10-29 at Ethereum block 26300200 (hash 0x5e82f30b5281d550458cee26f2cc41e229c41b8b762b986a193ec7570ff8cb09, timestamp 2026-10-29T18:29:47Z, keyless Dwellir endpoint): share() returns pUSD, the EIP-1967 implementation slot still resolves to 0xd282fb66e56cf2873a75fbb2e15d785c5901c0b2, NestVaultOFT.authority() is the Solmate RolesAuthority 0xbe4c092a785b5c929fb1d2eda63b41ccc497601f whose owner is the same Safe and whose getUserRoles(NestVaultOFT) is 0x8, and canCall(NestVaultOFT,vault,enter 0x39d6ba32) is true, with ProxyAdmin 0xcd36e49aaaea5af1683a122b44dd1f2f4c6e65da still owned by that Safe. The inventory stays partial and no closure flag is promoted.",
+        "evidence": "Complete execution certificate at ethereum block 26572157 (hash 0x5ff6765df9bf074c7afc462e52424e8725f7cb93b3899760b285e9ec3a27cc17, 2026-12-06T15:49:11Z). The Nest proxy runtime is byte-identical to the verified explorer deployment (SHA-256 e0586695673993d0045899f892de4b34ffa93998a0707e9309e3f0ae04a41034); its EIP-1967 implementation slot is 0xd282fb66e56cf2873a75fbb2e15d785c5901c0b2, whose runtime is byte-identical to the verified NestVaultOFT 1.1.0 deployment (SHA-256 3965546bd851f13825e4721cbbf774627c1a60b9af5ccfd7a168c044c7acad27), its beacon slot is zero and its admin slot is ProxyAdmin 0xcd36e49aaaea5af1683a122b44dd1f2f4c6e65da (UPGRADE_INTERFACE_VERSION 5.0.0), whose pinned owner() is 0xa08a0dc480bd60d1d56c8eec6c722125eafea982. The Upgraded, AdminChanged, AUTH_OwnershipTransferStarted, AUTH_OwnershipTransferred and AUTH_AuthorityUpdated census over the Nest proxy and ProxyAdmin from creation to the pin holds only the creation-block deployment, the deployer-to-Safe ownership transfer (accepted at block 25956866) and the authority change to 0xbe4c092a785b5c929fb1d2eda63b41ccc497601f; the implementation has never been upgraded. The implementation ABI exposes exactly 33 state-changing functions: 29 are accounted for in this scope and four (lzReceive, lzReceiveAndRevert, lzReceiveSimulate and send) are the zero-asset SHARE.enter credit and SHARE.exit debit authored in bridgeRouteRisk (ethereum-nest-layerzero) and deliberately not duplicated here; their owner-only configuration surface (setPeer, setDelegate, setEnforcedOptions, setMsgInspector, setPreCrime) is certified in this scope. Pinned reads: owner() is 0xa08a0dc480bd60d1d56c8eec6c722125eafea982 with pendingOwner() zero, authority() is 0xbe4c092a785b5c929fb1d2eda63b41ccc497601f, share() is the pUSD BoringVault, asset() is USDC 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48, accountant() is the NestHubAccountant proxy 0x0EbdD9E63Eb2a1c7d25f8F55717E1378dA17C12c, operatorRegistry() is zero, minRate() is 1, endpoint() is the chain's LayerZero EndpointV2 and the peer for the other chain is this same Nest address. deposit 0x6e553f65 and mint 0x94bf804d are gated by isAuthorized inside _deposit, so only role 7 or role 8 holders and the owner reach them; both transfer the configured asset from the caller and mint shares via NestVaultAccountingLogic.convertToShares (_assets.mulDiv(oneShare(SHARE), _rate, _rounding)) at the accountant rate, which _getValidatedRate bounds between minRate and the UPPER_BOUND_RATE_CAP constant, so ordinary deposits under the current accountant stay collateral-gated with bounded dilution. However, setAccountant 0x48ea7127 (grouped with setOperatorRegistry 0x9d28fb86) is owner-only and only requires the new contract to answer getRateInQuoteSafe; because live minRate() is 1 (1 wei) on both chains and oneShare(SHARE) is 1e6, swapping in a malicious accountant returning _rate = 1 enables up to 1,000,000x unbacked share dilution, so accountant-and-operator-registry-parameter-administration is recorded with unbounded capSemantics and unbounded claimImpairment. The eight redemption entrypoints burn shares or pay out already-claimable assets under controller-or-operator validation and carry no claim impairment; the role-12 capability on selector 0xc7c7f5b3 is NestVaultOFT.send((uint32,bytes32,uint256,uint256,bytes,bytes,bytes),(uint256,uint256),address) (LayerZero bridge debit/send, routed to bridgeRouteRisk). setOperator and authorizeOperator are the permissionless ERC-7540 operator surface; setFee 0x705e10e3 and setMaxFee 0x1e15d675 are owner-only requiresAuth entrypoints where validateSetMaxFee caps only _maxFee.rate <= FEE_CAP (20%) while _maxFee.flat is an unbounded uint256 (capped at 100% of assets by calculateFee), and claimFee 0x17bf2c81 is gated by msg.sender == address(SHARE) (callable only by BoringVault via manage(), reachable by vault role-2 holders and the owner Safe, not directly owner-only); approve, transfer and transferFrom write only the Nest's shadow ERC-20 ledger, whose name, symbol, decimals, totalSupply and balanceOf are overridden to the pUSD share token. The proxy-admin path is the complete adverse envelope: the Safe-owned ProxyAdmin can upgradeToAndCall arbitrary code inside this Nest's storage context, reaching every capability including pUSD minting to any recipient, with zero executor delay. The complete UserRoleUpdated, RoleCapabilityUpdated, PublicCapabilityUpdated, OwnershipTransferred and AuthorityUpdated census over the vault RolesAuthority from creation 21369931 to the pin (521 ten-thousand-block chunks, 101 events) and over the Nest RolesAuthority from creation 25956017 to the pin (62 chunks, 54 events), read as script-pinned eth_getLogs ranges, reconciles exactly with every pinned getUserRoles, getRolesWithCapability and isCapabilityPublic read. The Nest's only liability is pusd-plume. Prior observations at Ethereum blocks 26098751 and 26300200 remain historically intact; this certificate supersedes their partial closure flags.",
         "sources": [
           {
             "label": "Verified Ethereum NestVaultOFT",

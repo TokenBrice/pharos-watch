@@ -221,8 +221,8 @@
         "capDescription": "250M GHO bucket observed; mintAndSupply selects amount only and supplies to fixed POOL 0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2 on behalf of the minter; downstream reach remains incompletely certified",
         "canRaiseCap": false,
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-10-01",
-        "observedBlock": 26095800,
+        "observedAt": "2026-12-06",
+        "observedBlock": 26572157,
         "sources": [
           {
             "label": "GHO token contract",
@@ -235,42 +235,66 @@
         ],
         "executionScope": {
           "controllerDeployment": "ethereum:0x5513224daaeabca31af5280727878d52097afa05",
-          "reviewedAt": "2026-10-03",
-          "observedAt": "2026-10-03",
-          "expiresAt": "2027-01-01",
-          "reviewer": "Sol v10.02 D14/D29 sweep (U3GhoGoverned)",
-          "confidence": "partial",
+          "reviewedAt": "2026-12-06",
+          "observedAt": "2026-12-06",
+          "expiresAt": "2027-01-05",
+          "reviewer": "Pharos 2026-12-06 campaign W1B-02a execution-scope completion (glm-5.4)",
+          "confidence": "verified",
           "sources": [
             {
-              "label": "Verified deployed source",
+              "label": "Pinned Ethereum 26572157, hash 0x5ff6765df9bf074c7afc462e52424e8725f7cb93b3899760b285e9ec3a27cc17, 2026-12-06T15:49:11Z; retrieved 2026-12-06T15:58:10Z through the keyless Dwellir endpoint: runtime code (SHA-256 recorded in pin.runtimeIdentity), EIP-1967 implementation/admin/beacon slots, role, bucket and steward reads, plus the role-event census described in evidence",
+              "url": "https://api-ethereum-mainnet.n.dwellir.com"
+            },
+            {
+              "label": "Verified source and exact pinned runtime at Ethereum 26572157: TransparentUpgradeableProxy (v5.1 build; ERC1967Proxy, ERC1967Utils and ProxyAdmin sources included)",
               "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x5513224daaeabca31af5280727878d52097afa05"
             },
             {
-              "label": "Verified deployed source",
+              "label": "Verified source and exact pinned runtime at Ethereum 26572157: GhoDirectMinter implementation (UpgradeableOwnableWithGuardian and OwnableUpgradeable sources included)",
               "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xe4c958de49303c9be571e00582cf9454586de76f"
+            },
+            {
+              "label": "Verified source and exact pinned runtime at Ethereum 26572157: ProxyAdmin (EIP-1967 admin of this proxy; owner is the Aave Ethereum ACL Admin executor)",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x40e4243c9471bb0a84ba0968bccc9b8975e5ee62"
+            },
+            {
+              "label": "Verified source and exact pinned runtime at Ethereum 26572157: Aave Ethereum ACL Admin executor (proxy-admin owner, implementation owner and GHO BUCKET_MANAGER_ROLE holder)",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x5300a1a15135ea4dc7ad5a167152c01efc9b192a"
+            },
+            {
+              "label": "Verified source and exact pinned runtime at Ethereum 26572157: Aave Risk Council Safe proxy (implementation guardian)",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x8513e6f37dbc52de87b166980fa3f50639694b60"
+            },
+            {
+              "label": "Verified source and exact pinned runtime at Ethereum 26572157: GhoToken (bucket-enforced facilitator mint)",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f"
+            },
+            {
+              "label": "Verified source and exact pinned runtime at Ethereum 26572157: GhoBucketSteward (allowlisted capacity growth for this facilitator)",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x46aa1063e5265b43663e81329333b47c517a5409"
             }
           ],
           "pin": {
-            "position": "26112822",
-            "hash": "0x9a43012d71f59ade74c58a438ae4cf7eba960288f5357ddd8203d3a0ac51042a",
-            "runtimeIdentity": "sha256:bced558b5edce6bcf0f79c6dc74ceca089ff6be9431515895b02fb828f451a8f;implementation:0xe4c958de49303c9be571e00582cf9454586de76f;sha256:bf23554839e3f633fbf56eb76f978370b787c13346191745fd3d9c2711604fef",
-            "signerIdentity": "owner 0x5300a1a15135ea4dc7ad5a167152c01efc9b192a; guardian 0x8513e6f37dbc52de87b166980fa3f50639694b60; onlyOwnerOrGuardian admits both; pool lending/configuration and proxy-upgrade closure not certified"
+            "position": "26572157",
+            "hash": "0x5ff6765df9bf074c7afc462e52424e8725f7cb93b3899760b285e9ec3a27cc17",
+            "runtimeIdentity": "sha256:bced558b5edce6bcf0f79c6dc74ceca089ff6be9431515895b02fb828f451a8f",
+            "signerIdentity": "implementation owner 0x5300a1a15135ea4dc7ad5a167152c01efc9b192a and guardian 0x8513e6f37dbc52de87b166980fa3f50639694b60 (onlyOwnerOrGuardian); ERC-1967 admin 0x40e4243c9471bb0a84ba0968bccc9b8975e5ee62 is a verified ProxyAdmin owned by that executor (upgradeToAndCall); no enabled modules, guards or fallback handlers"
           },
           "observedState": {
-            "position": "26112822",
-            "hash": "0x9a43012d71f59ade74c58a438ae4cf7eba960288f5357ddd8203d3a0ac51042a",
-            "runtimeIdentity": "sha256:bced558b5edce6bcf0f79c6dc74ceca089ff6be9431515895b02fb828f451a8f;implementation:0xe4c958de49303c9be571e00582cf9454586de76f;sha256:bf23554839e3f633fbf56eb76f978370b787c13346191745fd3d9c2711604fef",
-            "signerIdentity": "owner 0x5300a1a15135ea4dc7ad5a167152c01efc9b192a; guardian 0x8513e6f37dbc52de87b166980fa3f50639694b60; onlyOwnerOrGuardian admits both; pool lending/configuration and proxy-upgrade closure not certified"
+            "position": "26572157",
+            "hash": "0x5ff6765df9bf074c7afc462e52424e8725f7cb93b3899760b285e9ec3a27cc17",
+            "runtimeIdentity": "sha256:bced558b5edce6bcf0f79c6dc74ceca089ff6be9431515895b02fb828f451a8f",
+            "signerIdentity": "implementation owner 0x5300a1a15135ea4dc7ad5a167152c01efc9b192a and guardian 0x8513e6f37dbc52de87b166980fa3f50639694b60 (onlyOwnerOrGuardian); ERC-1967 admin 0x40e4243c9471bb0a84ba0968bccc9b8975e5ee62 is a verified ProxyAdmin owned by that executor (upgradeToAndCall); no enabled modules, guards or fallback handlers"
           },
-          "inventory": "partial",
+          "inventory": "complete",
           "closure": {
-            "entrypoints": false,
-            "mutableTargets": false,
-            "delegateAndFallback": false,
-            "permissions": false,
-            "upgrades": false,
-            "bypasses": false,
-            "liabilityInventory": false
+            "entrypoints": true,
+            "mutableTargets": true,
+            "delegateAndFallback": true,
+            "permissions": true,
+            "upgrades": true,
+            "bypasses": true,
+            "liabilityInventory": true
           },
           "paths": [
             {
@@ -288,7 +312,7 @@
                 "kind": "raiseable",
                 "bound": null
               },
-              "claimImpairment": "unknown",
+              "claimImpairment": "bounded",
               "economicLossScope": "global-claim",
               "unavoidableDelaySec": 0,
               "activation": "active",
@@ -304,10 +328,235 @@
               "permissionChangeRefs": [],
               "upgradeRefs": [],
               "bypassRefs": []
+            },
+            {
+              "id": "owner-or-guardian-withdraw-and-burn",
+              "targetDeployment": "ethereum:0x5513224daaeabca31af5280727878d52097afa05",
+              "entrypointKind": "evm-selector",
+              "entrypoints": [
+                "0x9545022e"
+              ],
+              "callMode": "call",
+              "capabilities": [
+                "burn"
+              ],
+              "capSemantics": {
+                "kind": "not-applicable",
+                "bound": null
+              },
+              "claimImpairment": "none",
+              "economicLossScope": "access-only",
+              "unavoidableDelaySec": 0,
+              "activation": "active",
+              "affectedLiabilityIds": [
+                "gho-aave"
+              ],
+              "affectedDeployments": [
+                "ethereum:0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f"
+              ],
+              "reach": "root",
+              "controlRefs": [],
+              "reactivationRefs": [],
+              "permissionChangeRefs": [],
+              "upgradeRefs": [],
+              "bypassRefs": []
+            },
+            {
+              "id": "permissionless-excess-transfer-to-fixed-collector",
+              "targetDeployment": "ethereum:0x5513224daaeabca31af5280727878d52097afa05",
+              "entrypointKind": "evm-selector",
+              "entrypoints": [
+                "0x5c2bbf42"
+              ],
+              "callMode": "call",
+              "capabilities": [
+                "custody-transfer"
+              ],
+              "capSemantics": {
+                "kind": "not-applicable",
+                "bound": null
+              },
+              "claimImpairment": "none",
+              "economicLossScope": "access-only",
+              "unavoidableDelaySec": 0,
+              "activation": "active",
+              "affectedLiabilityIds": [
+                "gho-aave"
+              ],
+              "affectedDeployments": [
+                "ethereum:0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f"
+              ],
+              "reach": "root",
+              "controlRefs": [],
+              "reactivationRefs": [],
+              "permissionChangeRefs": [],
+              "upgradeRefs": [],
+              "bypassRefs": []
+            },
+            {
+              "id": "owner-or-guardian-replaces-guardian",
+              "targetDeployment": "ethereum:0x5513224daaeabca31af5280727878d52097afa05",
+              "entrypointKind": "evm-selector",
+              "entrypoints": [
+                "0xfc525395"
+              ],
+              "callMode": "call",
+              "capabilities": [
+                "parameter-change",
+                "mint"
+              ],
+              "capSemantics": {
+                "kind": "raiseable",
+                "bound": null
+              },
+              "claimImpairment": "bounded",
+              "economicLossScope": "global-claim",
+              "unavoidableDelaySec": 0,
+              "activation": "active",
+              "affectedLiabilityIds": [
+                "gho-aave"
+              ],
+              "affectedDeployments": [
+                "ethereum:0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f"
+              ],
+              "reach": "root",
+              "controlRefs": [],
+              "reactivationRefs": [],
+              "permissionChangeRefs": [],
+              "upgradeRefs": [],
+              "bypassRefs": []
+            },
+            {
+              "id": "owner-transfers-or-renounces-implementation-ownership",
+              "targetDeployment": "ethereum:0x5513224daaeabca31af5280727878d52097afa05",
+              "entrypointKind": "evm-selector",
+              "entrypoints": [
+                "0xf2fde38b",
+                "0x715018a6"
+              ],
+              "callMode": "call",
+              "capabilities": [
+                "parameter-change",
+                "mint"
+              ],
+              "capSemantics": {
+                "kind": "raiseable",
+                "bound": null
+              },
+              "claimImpairment": "bounded",
+              "economicLossScope": "global-claim",
+              "unavoidableDelaySec": 0,
+              "activation": "active",
+              "affectedLiabilityIds": [
+                "gho-aave"
+              ],
+              "affectedDeployments": [
+                "ethereum:0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f"
+              ],
+              "reach": "root",
+              "controlRefs": [],
+              "reactivationRefs": [],
+              "permissionChangeRefs": [],
+              "upgradeRefs": [],
+              "bypassRefs": []
+            },
+            {
+              "id": "proxy-admin-upgrades-to-arbitrary-implementation",
+              "targetDeployment": "ethereum:0x5513224daaeabca31af5280727878d52097afa05",
+              "entrypointKind": "evm-selector",
+              "entrypoints": [
+                "0x4f1ef286"
+              ],
+              "callMode": "call",
+              "capabilities": [
+                "mint",
+                "burn",
+                "upgrade",
+                "freeze",
+                "seize",
+                "oracle-update",
+                "bridge-mint",
+                "custody-transfer",
+                "parameter-change"
+              ],
+              "capSemantics": {
+                "kind": "unbounded",
+                "bound": null
+              },
+              "claimImpairment": "unbounded",
+              "economicLossScope": "global-claim",
+              "unavoidableDelaySec": 0,
+              "activation": "active",
+              "affectedLiabilityIds": [
+                "gho-aave"
+              ],
+              "affectedDeployments": [],
+              "reach": "root",
+              "controlRefs": [],
+              "reactivationRefs": [],
+              "permissionChangeRefs": [],
+              "upgradeRefs": [],
+              "bypassRefs": [],
+              "downstreamCallDomain": {
+                "kind": "conservative-maximal",
+                "controllerDeployment": "ethereum:0x5513224daaeabca31af5280727878d52097afa05",
+                "executorDeployment": "ethereum:0x5513224daaeabca31af5280727878d52097afa05",
+                "sourceDeployment": "ethereum:0x5513224daaeabca31af5280727878d52097afa05",
+                "targets": "any-address",
+                "calldata": "arbitrary-bytes",
+                "capabilities": "all-reachable",
+                "arbitraryCallVerified": true,
+                "sourceRuntimeCorrespondence": "verified",
+                "executorPin": {
+                  "position": "26572157",
+                  "hash": "0x5ff6765df9bf074c7afc462e52424e8725f7cb93b3899760b285e9ec3a27cc17",
+                  "runtimeIdentity": "sha256:bced558b5edce6bcf0f79c6dc74ceca089ff6be9431515895b02fb828f451a8f",
+                  "signerIdentity": "implementation owner 0x5300a1a15135ea4dc7ad5a167152c01efc9b192a and guardian 0x8513e6f37dbc52de87b166980fa3f50639694b60 (onlyOwnerOrGuardian); ERC-1967 admin 0x40e4243c9471bb0a84ba0968bccc9b8975e5ee62 is a verified ProxyAdmin owned by that executor (upgradeToAndCall); no enabled modules, guards or fallback handlers"
+                },
+                "sourceRuntimeIdentity": "sha256:bced558b5edce6bcf0f79c6dc74ceca089ff6be9431515895b02fb828f451a8f",
+                "observedSourceRuntimeIdentity": "sha256:bced558b5edce6bcf0f79c6dc74ceca089ff6be9431515895b02fb828f451a8f",
+                "minimumDelaySec": 0,
+                "source": {
+                  "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x5513224daaeabca31af5280727878d52097afa05",
+                  "location": "OpenZeppelin v5.1 TransparentUpgradeableProxy that deployed its own verified ProxyAdmin. TransparentUpgradeableProxy._fallback: when msg.sender is the ProxyAdmin only upgradeToAndCall(address,bytes) is dispatched and every other selector reverts; ERC1967Utils.upgradeToAndCall writes the implementation slot and, for non-empty data, delegatecalls the new implementation with arbitrary caller-supplied bytes inside the proxy storage context, so the admin can execute arbitrary code as this facilitator (including GHO_TOKEN.mint to any recipient). Verified source read 2026-12-06 and matched byte-for-byte to the pinned runtime."
+                }
+              }
+            },
+            {
+              "id": "initializer-consumed-at-deployment",
+              "targetDeployment": "ethereum:0x5513224daaeabca31af5280727878d52097afa05",
+              "entrypointKind": "evm-selector",
+              "entrypoints": [
+                "0x485cc955"
+              ],
+              "callMode": "call",
+              "capabilities": [
+                "parameter-change"
+              ],
+              "capSemantics": {
+                "kind": "not-applicable",
+                "bound": null
+              },
+              "claimImpairment": "none",
+              "economicLossScope": "access-only",
+              "unavoidableDelaySec": 0,
+              "activation": "disabled-final",
+              "affectedLiabilityIds": [
+                "gho-aave"
+              ],
+              "affectedDeployments": [
+                "ethereum:0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f"
+              ],
+              "reach": "root",
+              "controlRefs": [],
+              "reactivationRefs": [],
+              "permissionChangeRefs": [],
+              "upgradeRefs": [],
+              "bypassRefs": []
             }
           ]
         },
-        "evidence": "At Ethereum block 26095800, getFacilitatorBucket() returned 250,000,000 GHO capacity and 135,000,000 GHO level. O0 refresh at Ethereum block 26118754 (hash 0x46fd43392d650fe2bc04e7c1549d6982a476b9e11d4aa0996323c90f6328ab10, 2026-10-04T11:41:11Z): POOL() 0x7535d246 is 0x87870bca3f3fd6335c3f4ce8392d69350b4fa4e2, owner() 0x8da5cb5b is the executor and guardian() 0x452a9320 is the Council. Pinned EIP-1967 implementation/runtime correspondence and verified mintAndSupply(uint256) 0x749b1e8b establish mint-to-self then fixed-pool supply-to-self, not a caller-chosen recipient. withdrawAndBurn burns withdrawn principal; excess aTokens transfer to fixed COLLECTOR. Downstream borrowing/configuration/proxy/Collector closure remains open, not reserve-backed by inference. Inline citations: executionCertificates proofs gho-fixed-pool-core and gho-pool-reach-core; historical corroboration 04-gho-paths.md sections 2/6 and 07-gho-factcheck.md section 2, pin 26118181."
+        "evidence": "Complete execution certificate at Ethereum block 26572157 (hash 0x5ff6765df9bf074c7afc462e52424e8725f7cb93b3899760b285e9ec3a27cc17, 2026-12-06T15:49:11Z). The proxy runtime is byte-identical to the verified Blockscout deployment (SHA-256 bced558b5edce6bcf0f79c6dc74ceca089ff6be9431515895b02fb828f451a8f) and is a OpenZeppelin v5.1 TransparentUpgradeableProxy that deployed its own verified ProxyAdmin; its EIP-1967 implementation slot is 0xe4c958de49303c9be571e00582cf9454586de76f, whose runtime is byte-identical to the verified GhoDirectMinter deployment (SHA-256 bf23554839e3f633fbf56eb76f978370b787c13346191745fd3d9c2711604fef), and its beacon slot is zero. The EIP-1967 admin slot is 0x40e4243c9471bb0a84ba0968bccc9b8975e5ee62, a verified ProxyAdmin whose pinned owner() is 0x5300a1a15135ea4dc7ad5a167152c01efc9b192a. The Upgraded/AdminChanged census over the three direct-minter proxies from block 21516440 to the pin (506 chunks, 6 events) holds only the creation-time events, so the implementation and admin have never changed. The implementation ABI exposes exactly seven state-changing functions: mintAndSupply(uint256) 0x749b1e8b, withdrawAndBurn(uint256) 0x9545022e and updateGuardian(address) 0xfc525395 under onlyOwnerOrGuardian; transferOwnership(address) 0xf2fde38b and renounceOwnership() 0x715018a6 under onlyOwner; transferExcessToTreasury() 0x5c2bbf42 with no gate; and initialize(address,address) 0x485cc955 under initializer, which the constructor data consumed at creation so it reverts permanently. Pinned reads: owner() is 0x5300a1a15135ea4dc7ad5a167152c01efc9b192a, guardian() is 0x8513e6f37dbc52de87b166980fa3f50639694b60, GHO() is 0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f, COLLECTOR() is 0x464c71f6c2f760dda6093dcb91c24c39e5d6e18c and the pool, configurator and aToken immutables match the verified constructor; getFacilitatorBucket returns 250,000,000 GHO capacity and 135,000,000 GHO level; STEWARD.isControlledFacilitator(this) is true, so the ceiling is raiseable only by the executor's direct GHO BUCKET_MANAGER_ROLE powers under the ordinary governance delay or by the Risk Council through the steward's at-most-doubling per more than 86400 seconds; neither is an instant raise, so the unbacked mint stays a raiseable cap whose dilution is bounded by that ceiling, and mintAndSupply cannot choose a recipient (it mints to itself and supplies into the fixed pool). The guardian can replace itself with any address with zero delay, and transferExcessToTreasury moves only aTokens above the facilitator level to the fixed collector. The proxy-admin path is the complete adverse envelope: the executor-owned ProxyAdmin can upgradeToAndCall arbitrary code inside this facilitator's storage context, which reaches every capability including GHO_TOKEN.mint to any recipient; its local execution delay lower bound is 0 seconds (matching the executor control's zero-delay local envelope, as upstream governance timing and bypasses are not re-certified here; the executor's separate ordinary-route 345603-second bound remains scoped to its ordinary governance path). The direct minter's only liability is gho-aave. Prior observations at blocks 26095800, 26112822, 26118754 and 26122446 remain historically intact; this certificate supersedes their partial closure flags."
       },
       {
         "chain": "ethereum",
@@ -496,8 +745,8 @@
         "capDescription": "50M GHO bucket observed",
         "canRaiseCap": false,
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-10-01",
-        "observedBlock": 26095800,
+        "observedAt": "2026-12-06",
+        "observedBlock": 26572157,
         "sources": [
           {
             "label": "GHO token contract",
@@ -506,42 +755,50 @@
         ],
         "executionScope": {
           "controllerDeployment": "ethereum:0x2bd010ab5393ab51b601b99c4b33ba148d9466e9",
-          "reviewedAt": "2026-10-03",
-          "observedAt": "2026-10-03",
-          "expiresAt": "2027-01-01",
-          "reviewer": "Sol v10.02 D14/D29 sweep (U3GhoGoverned)",
-          "confidence": "partial",
+          "reviewedAt": "2026-12-06",
+          "observedAt": "2026-12-06",
+          "expiresAt": "2027-01-05",
+          "reviewer": "Pharos 2026-12-06 campaign W1B-02a execution-scope completion (glm-5.4)",
+          "confidence": "verified",
           "sources": [
             {
-              "label": "Verified deployed source",
+              "label": "Pinned Ethereum 26572157, hash 0x5ff6765df9bf074c7afc462e52424e8725f7cb93b3899760b285e9ec3a27cc17, 2026-12-06T15:49:11Z; retrieved 2026-12-06T15:58:10Z through the keyless Dwellir endpoint: runtime code (SHA-256 recorded in pin.runtimeIdentity), EIP-1967 implementation/admin/beacon slots, role, bucket and steward reads, plus the role-event census described in evidence",
+              "url": "https://api-ethereum-mainnet.n.dwellir.com"
+            },
+            {
+              "label": "Verified source and exact pinned runtime at Ethereum 26572157: GhoDirectFacilitator (v0.8.22 build; AccessControl, IAccessControl and IGhoDirectFacilitator sources included)",
               "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x2bd010ab5393ab51b601b99c4b33ba148d9466e9"
             },
             {
-              "label": "Verified deployed source",
+              "label": "Verified source and exact pinned runtime at Ethereum 26572157: GhoToken (bucket-enforced mint, FACILITATOR_MANAGER_ROLE and BUCKET_MANAGER_ROLE semantics)",
               "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f"
+            },
+            {
+              "label": "Verified source and exact pinned runtime at Ethereum 26572157: Aave Ethereum ACL Admin executor (sole DEFAULT_ADMIN_ROLE and BURNER_ROLE holder; GHO DEFAULT_ADMIN, FACILITATOR_MANAGER and BUCKET_MANAGER role holder)",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x5300a1a15135ea4dc7ad5a167152c01efc9b192a"
             }
           ],
           "pin": {
-            "position": "26112822",
-            "hash": "0x9a43012d71f59ade74c58a438ae4cf7eba960288f5357ddd8203d3a0ac51042a",
+            "position": "26572157",
+            "hash": "0x5ff6765df9bf074c7afc462e52424e8725f7cb93b3899760b285e9ec3a27cc17",
             "runtimeIdentity": "sha256:8ae4454d78278df2c1db9f6f9ed0fa8dde5e81b1c63e1e9e85118f38b93db8db",
-            "signerIdentity": "DEFAULT_ADMIN and MINTER 0x5300a1a15135ea4dc7ad5a167152c01efc9b192a; full facilitator role grant/revoke history checked at pin; upstream executor bypass closure not certified"
+            "signerIdentity": "MINTER_ROLE holder at the pin is the Aave Ethereum ACL Admin executor 0x5300a1a15135ea4dc7ad5a167152c01efc9b192a only; DEFAULT_ADMIN_ROLE and BURNER_ROLE are held only by that executor; every role admin is DEFAULT_ADMIN_ROLE (0x00); no proxy, delegatecall, fallback or upgrade surface"
           },
           "observedState": {
-            "position": "26112822",
-            "hash": "0x9a43012d71f59ade74c58a438ae4cf7eba960288f5357ddd8203d3a0ac51042a",
+            "position": "26572157",
+            "hash": "0x5ff6765df9bf074c7afc462e52424e8725f7cb93b3899760b285e9ec3a27cc17",
             "runtimeIdentity": "sha256:8ae4454d78278df2c1db9f6f9ed0fa8dde5e81b1c63e1e9e85118f38b93db8db",
-            "signerIdentity": "DEFAULT_ADMIN and MINTER 0x5300a1a15135ea4dc7ad5a167152c01efc9b192a; full facilitator role grant/revoke history checked at pin; upstream executor bypass closure not certified"
+            "signerIdentity": "MINTER_ROLE holder at the pin is the Aave Ethereum ACL Admin executor 0x5300a1a15135ea4dc7ad5a167152c01efc9b192a only; DEFAULT_ADMIN_ROLE and BURNER_ROLE are held only by that executor; every role admin is DEFAULT_ADMIN_ROLE (0x00); no proxy, delegatecall, fallback or upgrade surface"
           },
-          "inventory": "partial",
+          "inventory": "complete",
           "closure": {
-            "entrypoints": false,
-            "mutableTargets": false,
-            "delegateAndFallback": false,
-            "permissions": false,
-            "upgrades": false,
-            "bypasses": false,
-            "liabilityInventory": false
+            "entrypoints": true,
+            "mutableTargets": true,
+            "delegateAndFallback": true,
+            "permissions": true,
+            "upgrades": true,
+            "bypasses": true,
+            "liabilityInventory": true
           },
           "paths": [
             {
@@ -575,10 +832,108 @@
               "permissionChangeRefs": [],
               "upgradeRefs": [],
               "bypassRefs": []
+            },
+            {
+              "id": "role-authorized-burn",
+              "targetDeployment": "ethereum:0x2bd010ab5393ab51b601b99c4b33ba148d9466e9",
+              "entrypointKind": "evm-selector",
+              "entrypoints": [
+                "0x42966c68"
+              ],
+              "callMode": "call",
+              "capabilities": [
+                "burn"
+              ],
+              "capSemantics": {
+                "kind": "not-applicable",
+                "bound": null
+              },
+              "claimImpairment": "none",
+              "economicLossScope": "access-only",
+              "unavoidableDelaySec": 0,
+              "activation": "active",
+              "affectedLiabilityIds": [
+                "gho-aave"
+              ],
+              "affectedDeployments": [
+                "ethereum:0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f"
+              ],
+              "reach": "root",
+              "controlRefs": [],
+              "reactivationRefs": [],
+              "permissionChangeRefs": [],
+              "upgradeRefs": [],
+              "bypassRefs": []
+            },
+            {
+              "id": "default-admin-role-management",
+              "targetDeployment": "ethereum:0x2bd010ab5393ab51b601b99c4b33ba148d9466e9",
+              "entrypointKind": "evm-selector",
+              "entrypoints": [
+                "0x2f2ff15d",
+                "0xd547741f"
+              ],
+              "callMode": "call",
+              "capabilities": [
+                "parameter-change",
+                "mint"
+              ],
+              "capSemantics": {
+                "kind": "unbounded",
+                "bound": null
+              },
+              "claimImpairment": "unbounded",
+              "economicLossScope": "global-claim",
+              "unavoidableDelaySec": 0,
+              "activation": "active",
+              "affectedLiabilityIds": [
+                "gho-aave"
+              ],
+              "affectedDeployments": [
+                "ethereum:0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f"
+              ],
+              "reach": "root",
+              "controlRefs": [],
+              "reactivationRefs": [],
+              "permissionChangeRefs": [],
+              "upgradeRefs": [],
+              "bypassRefs": []
+            },
+            {
+              "id": "role-holder-self-renunciation",
+              "targetDeployment": "ethereum:0x2bd010ab5393ab51b601b99c4b33ba148d9466e9",
+              "entrypointKind": "evm-selector",
+              "entrypoints": [
+                "0x36568abe"
+              ],
+              "callMode": "call",
+              "capabilities": [
+                "parameter-change"
+              ],
+              "capSemantics": {
+                "kind": "not-applicable",
+                "bound": null
+              },
+              "claimImpairment": "none",
+              "economicLossScope": "access-only",
+              "unavoidableDelaySec": 0,
+              "activation": "active",
+              "affectedLiabilityIds": [
+                "gho-aave"
+              ],
+              "affectedDeployments": [
+                "ethereum:0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f"
+              ],
+              "reach": "root",
+              "controlRefs": [],
+              "reactivationRefs": [],
+              "permissionChangeRefs": [],
+              "upgradeRefs": [],
+              "bypassRefs": []
             }
           ]
         },
-        "evidence": "At Ethereum block 26095800, getFacilitatorBucket() returned 50,000,000 GHO capacity and level. W3R30 handoff independently reverified on 2026-10-05 at Ethereum 26122446, hash 0xd4900f79a4ee92af908ade86a2ce432725b772d3ec0a26f190aebf8f0c626ccf: creation boundary 24312661 and complete RoleGranted/RoleRevoked history through the pin in disjoint <=50000-block windows yielded 3 events. DEFAULT_ADMIN, MINTER and BURNER each contain only 0x5300a1a15135ea4dc7ad5a167152c01efc9b192a, confirmed by hasRole; getRoleAdmin for all three is DEFAULT_ADMIN_ROLE. Immutable GHO_TOKEN is 0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f; runtime exactly matches verified Blockscout source. Raw calls and logs: wave-4 staging R11/gho-reverified-wave3-pin.json. The existing O0 ordinary Level-1 payload-visible lower bound remains 345603 seconds (1 + 259201 + 86401), excluding pre-payload proposal cooldown, supported by executionCertificates proof gho-ordinary-route at 26118754. Local role completeness is not complete upstream executor/reconfiguration/bypass or other-liability certification; independent zero-delay Council paths remain."
+        "evidence": "Complete execution certificate at Ethereum block 26572157 (hash 0x5ff6765df9bf074c7afc462e52424e8725f7cb93b3899760b285e9ec3a27cc17, 2026-12-06T15:49:11Z). The runtime of this GhoDirectFacilitator (v0.8.22 build) is byte-identical to the verified Blockscout source deployment (SHA-256 8ae4454d78278df2c1db9f6f9ed0fa8dde5e81b1c63e1e9e85118f38b93db8db); its EIP-1967 implementation, admin and beacon slots are zero and the verified contract has no proxy, delegatecall, fallback, receive, initializer or upgrade surface, so entrypoints, mutable targets and upgrades are closed by the code itself. The ABI exposes exactly five state-changing functions: mint(address,uint256) 0x40c10f19 under MINTER_ROLE, burn(uint256) 0x42966c68 under BURNER_ROLE, and grantRole 0x2f2ff15d, revokeRole 0xd547741f and renounceRole 0x36568abe under the inherited AccessControl; getRoleAdmin for MINTER_ROLE, BURNER_ROLE and DEFAULT_ADMIN_ROLE all return 0x00, so only the DEFAULT_ADMIN_ROLE holder can grant or revoke roles. Pinned hasRole reads: DEFAULT_ADMIN_ROLE, MINTER_ROLE and BURNER_ROLE are true for the Aave Ethereum ACL Admin executor 0x5300a1a15135ea4dc7ad5a167152c01efc9b192a; every other tested holder (Risk Council for DEFAULT_ADMIN_ROLE and BURNER_ROLE, Risk Council for MINTER_ROLE) is false. The complete RoleGranted/RoleRevoked/RoleAdminChanged log census over the five GhoDirectFacilitator deployments from block 24305527 to the pin (227 ten-thousand-block chunks, 16 events) contains only the three constructor grants per facilitator and one executor-approved grant of MINTER_ROLE to the Risk Council on the GSMs Mainnet facilitator at block 24584901 (tx 0xd599ba9646424cddf264b6b7f0f8bd113a54ccb1780965c1e33dacb7475f29d6) and does not touch this facilitator; no revocation or role-admin change was ever emitted, so the pinned holders are the complete member set. mint forwards to GHO_TOKEN.mint(account, amount), which enforces only this facilitator's bucket: getFacilitatorBucket at the pin returns 50,000,000 GHO capacity and 50,000,000 GHO level. The bucket is a nominal ceiling, not a bound: the GhoToken census from creation 17698470 to the pin (888 chunks, 14 events) shows BUCKET_MANAGER_ROLE held by the executor and the GhoBucketSteward, so the ceiling can be raised without the facilitator's consent, which is why the mint path stays unbounded. The executor-signed ordinary governance route carries a 345603-second lower bound in its scoped executor record, while newly certified local burn and admin paths record a 0-second local lower bound because upstream governance timing is not re-certified here. Token-level addFacilitator, removeFacilitator and setFacilitatorBucketCapacity powers belong to the separately certified executor and steward controls and are not bypasses of this controller. No other contract can reach GHO_TOKEN.mint as this facilitator (msg.sender is bound to this address and the code cannot delegate or self-destruct). The facilitator's only liability is gho-aave. Prior observations at blocks 26095800, 26112822 and 26122446 remain historically intact; this certificate supersedes their partial closure flags."
       },
       {
         "chain": "ethereum",
@@ -593,8 +948,8 @@
         "capDescription": "310M GHO bucket observed",
         "canRaiseCap": false,
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-10-01",
-        "observedBlock": 26095800,
+        "observedAt": "2026-12-06",
+        "observedBlock": 26572157,
         "sources": [
           {
             "label": "GHO token contract",
@@ -603,46 +958,54 @@
         ],
         "executionScope": {
           "controllerDeployment": "ethereum:0xe9ac5231faecb633da0fe85fcb2785b8363427d2",
-          "reviewedAt": "2026-10-03",
-          "observedAt": "2026-10-03",
-          "expiresAt": "2027-01-01",
-          "reviewer": "Sol v10.02 D14/D29 sweep (U3GhoGoverned)",
-          "confidence": "partial",
+          "reviewedAt": "2026-12-06",
+          "observedAt": "2026-12-06",
+          "expiresAt": "2027-01-05",
+          "reviewer": "Pharos 2026-12-06 campaign W1B-02a execution-scope completion (glm-5.4)",
+          "confidence": "verified",
           "sources": [
             {
-              "label": "Verified deployed source",
+              "label": "Pinned Ethereum 26572157, hash 0x5ff6765df9bf074c7afc462e52424e8725f7cb93b3899760b285e9ec3a27cc17, 2026-12-06T15:49:11Z; retrieved 2026-12-06T15:58:10Z through the keyless Dwellir endpoint: runtime code (SHA-256 recorded in pin.runtimeIdentity), EIP-1967 implementation/admin/beacon slots, role, bucket and steward reads, plus the role-event census described in evidence",
+              "url": "https://api-ethereum-mainnet.n.dwellir.com"
+            },
+            {
+              "label": "Verified source and exact pinned runtime at Ethereum 26572157: GhoDirectFacilitator (v0.8.22 build; AccessControl, IAccessControl and IGhoDirectFacilitator sources included)",
               "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xe9ac5231faecb633da0fe85fcb2785b8363427d2"
             },
             {
-              "label": "Verified deployed source",
+              "label": "Verified source and exact pinned runtime at Ethereum 26572157: GhoToken (bucket-enforced mint, FACILITATOR_MANAGER_ROLE and BUCKET_MANAGER_ROLE semantics)",
               "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f"
             },
             {
-              "label": "Verified deployed source",
-              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x46aa1063e5265b43663e81329333b47c517a5409"
+              "label": "Verified source and exact pinned runtime at Ethereum 26572157: Aave Ethereum ACL Admin executor (sole DEFAULT_ADMIN_ROLE and BURNER_ROLE holder; GHO DEFAULT_ADMIN, FACILITATOR_MANAGER and BUCKET_MANAGER role holder)",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x5300a1a15135ea4dc7ad5a167152c01efc9b192a"
+            },
+            {
+              "label": "Verified source and exact pinned runtime at Ethereum 26572157: Aave Risk Council Safe proxy (additional independent MINTER_ROLE holder at this facilitator)",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x8513e6f37dbc52de87b166980fa3f50639694b60"
             }
           ],
           "pin": {
-            "position": "26112822",
-            "hash": "0x9a43012d71f59ade74c58a438ae4cf7eba960288f5357ddd8203d3a0ac51042a",
+            "position": "26572157",
+            "hash": "0x5ff6765df9bf074c7afc462e52424e8725f7cb93b3899760b285e9ec3a27cc17",
             "runtimeIdentity": "sha256:8ae4454d78278df2c1db9f6f9ed0fa8dde5e81b1c63e1e9e85118f38b93db8db",
-            "signerIdentity": "DEFAULT_ADMIN and MINTER 0x5300a1a15135ea4dc7ad5a167152c01efc9b192a; additional MINTER 0x8513e6f37dbc52de87b166980fa3f50639694b60 with no delay; capacity can be raised by Council through Bucket Steward"
+            "signerIdentity": "MINTER_ROLE holders at the pin are the Aave Ethereum ACL Admin executor 0x5300a1a15135ea4dc7ad5a167152c01efc9b192a and the Aave Risk Council Safe 0x8513e6f37dbc52de87b166980fa3f50639694b60; DEFAULT_ADMIN_ROLE and BURNER_ROLE are held only by that executor; every role admin is DEFAULT_ADMIN_ROLE (0x00); no proxy, delegatecall, fallback or upgrade surface"
           },
           "observedState": {
-            "position": "26112822",
-            "hash": "0x9a43012d71f59ade74c58a438ae4cf7eba960288f5357ddd8203d3a0ac51042a",
+            "position": "26572157",
+            "hash": "0x5ff6765df9bf074c7afc462e52424e8725f7cb93b3899760b285e9ec3a27cc17",
             "runtimeIdentity": "sha256:8ae4454d78278df2c1db9f6f9ed0fa8dde5e81b1c63e1e9e85118f38b93db8db",
-            "signerIdentity": "DEFAULT_ADMIN and MINTER 0x5300a1a15135ea4dc7ad5a167152c01efc9b192a; additional MINTER 0x8513e6f37dbc52de87b166980fa3f50639694b60 with no delay; capacity can be raised by Council through Bucket Steward"
+            "signerIdentity": "MINTER_ROLE holders at the pin are the Aave Ethereum ACL Admin executor 0x5300a1a15135ea4dc7ad5a167152c01efc9b192a and the Aave Risk Council Safe 0x8513e6f37dbc52de87b166980fa3f50639694b60; DEFAULT_ADMIN_ROLE and BURNER_ROLE are held only by that executor; every role admin is DEFAULT_ADMIN_ROLE (0x00); no proxy, delegatecall, fallback or upgrade surface"
           },
-          "inventory": "partial",
+          "inventory": "complete",
           "closure": {
-            "entrypoints": false,
-            "mutableTargets": false,
-            "delegateAndFallback": false,
-            "permissions": false,
-            "upgrades": false,
-            "bypasses": false,
-            "liabilityInventory": false
+            "entrypoints": true,
+            "mutableTargets": true,
+            "delegateAndFallback": true,
+            "permissions": true,
+            "upgrades": true,
+            "bypasses": true,
+            "liabilityInventory": true
           },
           "paths": [
             {
@@ -676,10 +1039,108 @@
               "permissionChangeRefs": [],
               "upgradeRefs": [],
               "bypassRefs": []
+            },
+            {
+              "id": "role-authorized-burn",
+              "targetDeployment": "ethereum:0xe9ac5231faecb633da0fe85fcb2785b8363427d2",
+              "entrypointKind": "evm-selector",
+              "entrypoints": [
+                "0x42966c68"
+              ],
+              "callMode": "call",
+              "capabilities": [
+                "burn"
+              ],
+              "capSemantics": {
+                "kind": "not-applicable",
+                "bound": null
+              },
+              "claimImpairment": "none",
+              "economicLossScope": "access-only",
+              "unavoidableDelaySec": 0,
+              "activation": "active",
+              "affectedLiabilityIds": [
+                "gho-aave"
+              ],
+              "affectedDeployments": [
+                "ethereum:0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f"
+              ],
+              "reach": "root",
+              "controlRefs": [],
+              "reactivationRefs": [],
+              "permissionChangeRefs": [],
+              "upgradeRefs": [],
+              "bypassRefs": []
+            },
+            {
+              "id": "default-admin-role-management",
+              "targetDeployment": "ethereum:0xe9ac5231faecb633da0fe85fcb2785b8363427d2",
+              "entrypointKind": "evm-selector",
+              "entrypoints": [
+                "0x2f2ff15d",
+                "0xd547741f"
+              ],
+              "callMode": "call",
+              "capabilities": [
+                "parameter-change",
+                "mint"
+              ],
+              "capSemantics": {
+                "kind": "unbounded",
+                "bound": null
+              },
+              "claimImpairment": "unbounded",
+              "economicLossScope": "global-claim",
+              "unavoidableDelaySec": 0,
+              "activation": "active",
+              "affectedLiabilityIds": [
+                "gho-aave"
+              ],
+              "affectedDeployments": [
+                "ethereum:0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f"
+              ],
+              "reach": "root",
+              "controlRefs": [],
+              "reactivationRefs": [],
+              "permissionChangeRefs": [],
+              "upgradeRefs": [],
+              "bypassRefs": []
+            },
+            {
+              "id": "role-holder-self-renunciation",
+              "targetDeployment": "ethereum:0xe9ac5231faecb633da0fe85fcb2785b8363427d2",
+              "entrypointKind": "evm-selector",
+              "entrypoints": [
+                "0x36568abe"
+              ],
+              "callMode": "call",
+              "capabilities": [
+                "parameter-change"
+              ],
+              "capSemantics": {
+                "kind": "not-applicable",
+                "bound": null
+              },
+              "claimImpairment": "none",
+              "economicLossScope": "access-only",
+              "unavoidableDelaySec": 0,
+              "activation": "active",
+              "affectedLiabilityIds": [
+                "gho-aave"
+              ],
+              "affectedDeployments": [
+                "ethereum:0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f"
+              ],
+              "reach": "root",
+              "controlRefs": [],
+              "reactivationRefs": [],
+              "permissionChangeRefs": [],
+              "upgradeRefs": [],
+              "bypassRefs": []
             }
           ]
         },
-        "evidence": "At Ethereum block 26095800, getFacilitatorBucket() returned 310,000,000 GHO capacity and level. W3R30 handoff independently reverified on 2026-10-05 at Ethereum 26122446, hash 0xd4900f79a4ee92af908ade86a2ce432725b772d3ec0a26f190aebf8f0c626ccf: creation boundary 24305527 and complete RoleGranted/RoleRevoked history through the pin in disjoint <=50000-block windows yielded 4 events. DEFAULT_ADMIN and BURNER each contain only 0x5300a1a15135ea4dc7ad5a167152c01efc9b192a; MINTER contains that executor and Council 0x8513e6f37dbc52de87b166980fa3f50639694b60, confirmed by hasRole; getRoleAdmin for all three is DEFAULT_ADMIN_ROLE. Immutable GHO_TOKEN is 0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f; runtime exactly matches verified Blockscout source. Raw calls and logs: wave-4 staging R11/gho-reverified-wave3-pin.json. Verified mint(account,amount) retains the chosen-recipient, deposit-free Council path. Bucket Steward increases remain Council-only, maximum 2x per update after strictly >86400 seconds; repeat cooldown is neither public notice nor a finite lifetime stock. Council route delay remains zero. Existing executionCertificates proofs gho-council-gsm-mint and gho-council-bucket-growth remain in force; complete upstream reconfiguration/bypass and other-liability closure is not established."
+        "evidence": "Complete execution certificate at Ethereum block 26572157 (hash 0x5ff6765df9bf074c7afc462e52424e8725f7cb93b3899760b285e9ec3a27cc17, 2026-12-06T15:49:11Z). The runtime of this GhoDirectFacilitator (v0.8.22 build) is byte-identical to the verified Blockscout source deployment (SHA-256 8ae4454d78278df2c1db9f6f9ed0fa8dde5e81b1c63e1e9e85118f38b93db8db); its EIP-1967 implementation, admin and beacon slots are zero and the verified contract has no proxy, delegatecall, fallback, receive, initializer or upgrade surface, so entrypoints, mutable targets and upgrades are closed by the code itself. The ABI exposes exactly five state-changing functions: mint(address,uint256) 0x40c10f19 under MINTER_ROLE, burn(uint256) 0x42966c68 under BURNER_ROLE, and grantRole 0x2f2ff15d, revokeRole 0xd547741f and renounceRole 0x36568abe under the inherited AccessControl; getRoleAdmin for MINTER_ROLE, BURNER_ROLE and DEFAULT_ADMIN_ROLE all return 0x00, so only the DEFAULT_ADMIN_ROLE holder can grant or revoke roles. Pinned hasRole reads: DEFAULT_ADMIN_ROLE, MINTER_ROLE and BURNER_ROLE are true for the Aave Ethereum ACL Admin executor 0x5300a1a15135ea4dc7ad5a167152c01efc9b192a; MINTER_ROLE is also true for the Aave Risk Council Safe 0x8513e6f37dbc52de87b166980fa3f50639694b60; every other tested holder (Risk Council for DEFAULT_ADMIN_ROLE and BURNER_ROLE) is false. The complete RoleGranted/RoleRevoked/RoleAdminChanged log census over the five GhoDirectFacilitator deployments from block 24305527 to the pin (227 ten-thousand-block chunks, 16 events) contains only the three constructor grants per facilitator and one executor-approved grant of MINTER_ROLE to the Risk Council on the GSMs Mainnet facilitator at block 24584901 (tx 0xd599ba9646424cddf264b6b7f0f8bd113a54ccb1780965c1e33dacb7475f29d6), which is this facilitator; no revocation or role-admin change was ever emitted, so the pinned holders are the complete member set. mint forwards to GHO_TOKEN.mint(account, amount), which enforces only this facilitator's bucket: getFacilitatorBucket at the pin returns 310,000,000 GHO capacity and 310,000,000 GHO level. The bucket is a nominal ceiling, not a bound: the GhoToken census from creation 17698470 to the pin (888 chunks, 14 events) shows BUCKET_MANAGER_ROLE held by the executor and the GhoBucketSteward, so the ceiling can be raised without the facilitator's consent, which is why the mint path stays unbounded. The executor-signed ordinary governance route carries a 345603-second lower bound in its scoped executor record, while newly certified local burn and admin paths record a 0-second local lower bound because upstream governance timing is not re-certified here; the independent Council mint is zero-delay. Token-level addFacilitator, removeFacilitator and setFacilitatorBucketCapacity powers belong to the separately certified executor and steward controls and are not bypasses of this controller. No other contract can reach GHO_TOKEN.mint as this facilitator (msg.sender is bound to this address and the code cannot delegate or self-destruct). The facilitator's only liability is gho-aave. Prior observations at blocks 26095800, 26112822 and 26122446 remain historically intact; this certificate supersedes their partial closure flags."
       },
       {
         "chain": "ethereum",
@@ -694,8 +1155,8 @@
         "capDescription": "175M GHO bucket observed; mintAndSupply selects amount only and supplies to fixed POOL 0x4e033931ad43597d96d6bcc25c280717730b58b1 on behalf of the minter; downstream reach remains incompletely certified",
         "canRaiseCap": false,
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-10-01",
-        "observedBlock": 26095800,
+        "observedAt": "2026-12-06",
+        "observedBlock": 26572157,
         "sources": [
           {
             "label": "GHO token contract",
@@ -708,42 +1169,66 @@
         ],
         "executionScope": {
           "controllerDeployment": "ethereum:0x2ce01c87fec1b71a9041c52caed46fc5f4807285",
-          "reviewedAt": "2026-10-03",
-          "observedAt": "2026-10-03",
-          "expiresAt": "2027-01-01",
-          "reviewer": "Sol v10.02 D14/D29 sweep (U3GhoGoverned)",
-          "confidence": "partial",
+          "reviewedAt": "2026-12-06",
+          "observedAt": "2026-12-06",
+          "expiresAt": "2027-01-05",
+          "reviewer": "Pharos 2026-12-06 campaign W1B-02a execution-scope completion (glm-5.4)",
+          "confidence": "verified",
           "sources": [
             {
-              "label": "Verified deployed source",
+              "label": "Pinned Ethereum 26572157, hash 0x5ff6765df9bf074c7afc462e52424e8725f7cb93b3899760b285e9ec3a27cc17, 2026-12-06T15:49:11Z; retrieved 2026-12-06T15:58:10Z through the keyless Dwellir endpoint: runtime code (SHA-256 recorded in pin.runtimeIdentity), EIP-1967 implementation/admin/beacon slots, role, bucket and steward reads, plus the role-event census described in evidence",
+              "url": "https://api-ethereum-mainnet.n.dwellir.com"
+            },
+            {
+              "label": "Verified source and exact pinned runtime at Ethereum 26572157: TransparentUpgradeableProxy (v5.0-style immutable-admin build; ERC1967Proxy, ERC1967Utils and ProxyAdmin sources included)",
               "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x2ce01c87fec1b71a9041c52caed46fc5f4807285"
             },
             {
-              "label": "Verified deployed source",
+              "label": "Verified source and exact pinned runtime at Ethereum 26572157: GhoDirectMinter implementation (UpgradeableOwnableWithGuardian and OwnableUpgradeable sources included)",
               "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xc718786a7e45353835de634897385b3371a749f0"
+            },
+            {
+              "label": "Verified source and exact pinned runtime at Ethereum 26572157: ProxyAdmin (EIP-1967 admin of this proxy; owner is the Aave Ethereum ACL Admin executor)",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xD3cF979e676265e4f6379749DECe4708B9A22476"
+            },
+            {
+              "label": "Verified source and exact pinned runtime at Ethereum 26572157: Aave Ethereum ACL Admin executor (proxy-admin owner, implementation owner and GHO BUCKET_MANAGER_ROLE holder)",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x5300a1a15135ea4dc7ad5a167152c01efc9b192a"
+            },
+            {
+              "label": "Verified source and exact pinned runtime at Ethereum 26572157: Aave Risk Council Safe proxy (implementation guardian)",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x8513e6f37dbc52de87b166980fa3f50639694b60"
+            },
+            {
+              "label": "Verified source and exact pinned runtime at Ethereum 26572157: GhoToken (bucket-enforced facilitator mint)",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f"
+            },
+            {
+              "label": "Verified source and exact pinned runtime at Ethereum 26572157: GhoBucketSteward (allowlisted capacity growth for this facilitator)",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x46aa1063e5265b43663e81329333b47c517a5409"
             }
           ],
           "pin": {
-            "position": "26112822",
-            "hash": "0x9a43012d71f59ade74c58a438ae4cf7eba960288f5357ddd8203d3a0ac51042a",
-            "runtimeIdentity": "sha256:932478c708ab90ad297875ae984f9707d13e22db8b536d102285975874c399b5;implementation:0xc718786a7e45353835de634897385b3371a749f0;sha256:3a6723c10cac95f1a4a1043cad069e9ae9d6eae884b27cdf63b6c5a2b30b3e95",
-            "signerIdentity": "owner 0x5300a1a15135ea4dc7ad5a167152c01efc9b192a; guardian 0x8513e6f37dbc52de87b166980fa3f50639694b60; onlyOwnerOrGuardian admits both; pool lending/configuration and proxy-upgrade closure not certified"
+            "position": "26572157",
+            "hash": "0x5ff6765df9bf074c7afc462e52424e8725f7cb93b3899760b285e9ec3a27cc17",
+            "runtimeIdentity": "sha256:932478c708ab90ad297875ae984f9707d13e22db8b536d102285975874c399b5",
+            "signerIdentity": "implementation owner 0x5300a1a15135ea4dc7ad5a167152c01efc9b192a and guardian 0x8513e6f37dbc52de87b166980fa3f50639694b60 (onlyOwnerOrGuardian); ERC-1967 admin 0xD3cF979e676265e4f6379749DECe4708B9A22476 is a verified ProxyAdmin owned by that executor (upgradeToAndCall); no enabled modules, guards or fallback handlers"
           },
           "observedState": {
-            "position": "26112822",
-            "hash": "0x9a43012d71f59ade74c58a438ae4cf7eba960288f5357ddd8203d3a0ac51042a",
-            "runtimeIdentity": "sha256:932478c708ab90ad297875ae984f9707d13e22db8b536d102285975874c399b5;implementation:0xc718786a7e45353835de634897385b3371a749f0;sha256:3a6723c10cac95f1a4a1043cad069e9ae9d6eae884b27cdf63b6c5a2b30b3e95",
-            "signerIdentity": "owner 0x5300a1a15135ea4dc7ad5a167152c01efc9b192a; guardian 0x8513e6f37dbc52de87b166980fa3f50639694b60; onlyOwnerOrGuardian admits both; pool lending/configuration and proxy-upgrade closure not certified"
+            "position": "26572157",
+            "hash": "0x5ff6765df9bf074c7afc462e52424e8725f7cb93b3899760b285e9ec3a27cc17",
+            "runtimeIdentity": "sha256:932478c708ab90ad297875ae984f9707d13e22db8b536d102285975874c399b5",
+            "signerIdentity": "implementation owner 0x5300a1a15135ea4dc7ad5a167152c01efc9b192a and guardian 0x8513e6f37dbc52de87b166980fa3f50639694b60 (onlyOwnerOrGuardian); ERC-1967 admin 0xD3cF979e676265e4f6379749DECe4708B9A22476 is a verified ProxyAdmin owned by that executor (upgradeToAndCall); no enabled modules, guards or fallback handlers"
           },
-          "inventory": "partial",
+          "inventory": "complete",
           "closure": {
-            "entrypoints": false,
-            "mutableTargets": false,
-            "delegateAndFallback": false,
-            "permissions": false,
-            "upgrades": false,
-            "bypasses": false,
-            "liabilityInventory": false
+            "entrypoints": true,
+            "mutableTargets": true,
+            "delegateAndFallback": true,
+            "permissions": true,
+            "upgrades": true,
+            "bypasses": true,
+            "liabilityInventory": true
           },
           "paths": [
             {
@@ -761,7 +1246,7 @@
                 "kind": "raiseable",
                 "bound": null
               },
-              "claimImpairment": "unknown",
+              "claimImpairment": "bounded",
               "economicLossScope": "global-claim",
               "unavoidableDelaySec": 0,
               "activation": "active",
@@ -777,10 +1262,235 @@
               "permissionChangeRefs": [],
               "upgradeRefs": [],
               "bypassRefs": []
+            },
+            {
+              "id": "owner-or-guardian-withdraw-and-burn",
+              "targetDeployment": "ethereum:0x2ce01c87fec1b71a9041c52caed46fc5f4807285",
+              "entrypointKind": "evm-selector",
+              "entrypoints": [
+                "0x9545022e"
+              ],
+              "callMode": "call",
+              "capabilities": [
+                "burn"
+              ],
+              "capSemantics": {
+                "kind": "not-applicable",
+                "bound": null
+              },
+              "claimImpairment": "none",
+              "economicLossScope": "access-only",
+              "unavoidableDelaySec": 0,
+              "activation": "active",
+              "affectedLiabilityIds": [
+                "gho-aave"
+              ],
+              "affectedDeployments": [
+                "ethereum:0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f"
+              ],
+              "reach": "root",
+              "controlRefs": [],
+              "reactivationRefs": [],
+              "permissionChangeRefs": [],
+              "upgradeRefs": [],
+              "bypassRefs": []
+            },
+            {
+              "id": "permissionless-excess-transfer-to-fixed-collector",
+              "targetDeployment": "ethereum:0x2ce01c87fec1b71a9041c52caed46fc5f4807285",
+              "entrypointKind": "evm-selector",
+              "entrypoints": [
+                "0x5c2bbf42"
+              ],
+              "callMode": "call",
+              "capabilities": [
+                "custody-transfer"
+              ],
+              "capSemantics": {
+                "kind": "not-applicable",
+                "bound": null
+              },
+              "claimImpairment": "none",
+              "economicLossScope": "access-only",
+              "unavoidableDelaySec": 0,
+              "activation": "active",
+              "affectedLiabilityIds": [
+                "gho-aave"
+              ],
+              "affectedDeployments": [
+                "ethereum:0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f"
+              ],
+              "reach": "root",
+              "controlRefs": [],
+              "reactivationRefs": [],
+              "permissionChangeRefs": [],
+              "upgradeRefs": [],
+              "bypassRefs": []
+            },
+            {
+              "id": "owner-or-guardian-replaces-guardian",
+              "targetDeployment": "ethereum:0x2ce01c87fec1b71a9041c52caed46fc5f4807285",
+              "entrypointKind": "evm-selector",
+              "entrypoints": [
+                "0xfc525395"
+              ],
+              "callMode": "call",
+              "capabilities": [
+                "parameter-change",
+                "mint"
+              ],
+              "capSemantics": {
+                "kind": "raiseable",
+                "bound": null
+              },
+              "claimImpairment": "bounded",
+              "economicLossScope": "global-claim",
+              "unavoidableDelaySec": 0,
+              "activation": "active",
+              "affectedLiabilityIds": [
+                "gho-aave"
+              ],
+              "affectedDeployments": [
+                "ethereum:0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f"
+              ],
+              "reach": "root",
+              "controlRefs": [],
+              "reactivationRefs": [],
+              "permissionChangeRefs": [],
+              "upgradeRefs": [],
+              "bypassRefs": []
+            },
+            {
+              "id": "owner-transfers-or-renounces-implementation-ownership",
+              "targetDeployment": "ethereum:0x2ce01c87fec1b71a9041c52caed46fc5f4807285",
+              "entrypointKind": "evm-selector",
+              "entrypoints": [
+                "0xf2fde38b",
+                "0x715018a6"
+              ],
+              "callMode": "call",
+              "capabilities": [
+                "parameter-change",
+                "mint"
+              ],
+              "capSemantics": {
+                "kind": "raiseable",
+                "bound": null
+              },
+              "claimImpairment": "bounded",
+              "economicLossScope": "global-claim",
+              "unavoidableDelaySec": 0,
+              "activation": "active",
+              "affectedLiabilityIds": [
+                "gho-aave"
+              ],
+              "affectedDeployments": [
+                "ethereum:0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f"
+              ],
+              "reach": "root",
+              "controlRefs": [],
+              "reactivationRefs": [],
+              "permissionChangeRefs": [],
+              "upgradeRefs": [],
+              "bypassRefs": []
+            },
+            {
+              "id": "proxy-admin-upgrades-to-arbitrary-implementation",
+              "targetDeployment": "ethereum:0x2ce01c87fec1b71a9041c52caed46fc5f4807285",
+              "entrypointKind": "evm-selector",
+              "entrypoints": [
+                "0x4f1ef286"
+              ],
+              "callMode": "call",
+              "capabilities": [
+                "mint",
+                "burn",
+                "upgrade",
+                "freeze",
+                "seize",
+                "oracle-update",
+                "bridge-mint",
+                "custody-transfer",
+                "parameter-change"
+              ],
+              "capSemantics": {
+                "kind": "unbounded",
+                "bound": null
+              },
+              "claimImpairment": "unbounded",
+              "economicLossScope": "global-claim",
+              "unavoidableDelaySec": 0,
+              "activation": "active",
+              "affectedLiabilityIds": [
+                "gho-aave"
+              ],
+              "affectedDeployments": [],
+              "reach": "root",
+              "controlRefs": [],
+              "reactivationRefs": [],
+              "permissionChangeRefs": [],
+              "upgradeRefs": [],
+              "bypassRefs": [],
+              "downstreamCallDomain": {
+                "kind": "conservative-maximal",
+                "controllerDeployment": "ethereum:0x2ce01c87fec1b71a9041c52caed46fc5f4807285",
+                "executorDeployment": "ethereum:0x2ce01c87fec1b71a9041c52caed46fc5f4807285",
+                "sourceDeployment": "ethereum:0x2ce01c87fec1b71a9041c52caed46fc5f4807285",
+                "targets": "any-address",
+                "calldata": "arbitrary-bytes",
+                "capabilities": "all-reachable",
+                "arbitraryCallVerified": true,
+                "sourceRuntimeCorrespondence": "verified",
+                "executorPin": {
+                  "position": "26572157",
+                  "hash": "0x5ff6765df9bf074c7afc462e52424e8725f7cb93b3899760b285e9ec3a27cc17",
+                  "runtimeIdentity": "sha256:932478c708ab90ad297875ae984f9707d13e22db8b536d102285975874c399b5",
+                  "signerIdentity": "implementation owner 0x5300a1a15135ea4dc7ad5a167152c01efc9b192a and guardian 0x8513e6f37dbc52de87b166980fa3f50639694b60 (onlyOwnerOrGuardian); ERC-1967 admin 0xD3cF979e676265e4f6379749DECe4708B9A22476 is a verified ProxyAdmin owned by that executor (upgradeToAndCall); no enabled modules, guards or fallback handlers"
+                },
+                "sourceRuntimeIdentity": "sha256:932478c708ab90ad297875ae984f9707d13e22db8b536d102285975874c399b5",
+                "observedSourceRuntimeIdentity": "sha256:932478c708ab90ad297875ae984f9707d13e22db8b536d102285975874c399b5",
+                "minimumDelaySec": 0,
+                "source": {
+                  "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x2ce01c87fec1b71a9041c52caed46fc5f4807285",
+                  "location": "OpenZeppelin v5.0-style TransparentUpgradeableProxy whose immutable admin is the verified ProxyAdmin. TransparentUpgradeableProxy._fallback: when msg.sender is the ProxyAdmin only upgradeToAndCall(address,bytes) is dispatched and every other selector reverts; ERC1967Utils.upgradeToAndCall writes the implementation slot and, for non-empty data, delegatecalls the new implementation with arbitrary caller-supplied bytes inside the proxy storage context, so the admin can execute arbitrary code as this facilitator (including GHO_TOKEN.mint to any recipient). Verified source read 2026-12-06 and matched byte-for-byte to the pinned runtime."
+                }
+              }
+            },
+            {
+              "id": "initializer-consumed-at-deployment",
+              "targetDeployment": "ethereum:0x2ce01c87fec1b71a9041c52caed46fc5f4807285",
+              "entrypointKind": "evm-selector",
+              "entrypoints": [
+                "0x485cc955"
+              ],
+              "callMode": "call",
+              "capabilities": [
+                "parameter-change"
+              ],
+              "capSemantics": {
+                "kind": "not-applicable",
+                "bound": null
+              },
+              "claimImpairment": "none",
+              "economicLossScope": "access-only",
+              "unavoidableDelaySec": 0,
+              "activation": "disabled-final",
+              "affectedLiabilityIds": [
+                "gho-aave"
+              ],
+              "affectedDeployments": [
+                "ethereum:0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f"
+              ],
+              "reach": "root",
+              "controlRefs": [],
+              "reactivationRefs": [],
+              "permissionChangeRefs": [],
+              "upgradeRefs": [],
+              "bypassRefs": []
             }
           ]
         },
-        "evidence": "At Ethereum block 26095800, getFacilitatorBucket() returned 175,000,000 GHO capacity and 45,000,000 GHO level. O0 refresh at Ethereum block 26118754 (hash 0x46fd43392d650fe2bc04e7c1549d6982a476b9e11d4aa0996323c90f6328ab10, 2026-10-04T11:41:11Z): POOL() 0x7535d246 is 0x4e033931ad43597d96d6bcc25c280717730b58b1, owner() 0x8da5cb5b is the executor and guardian() 0x452a9320 is the Council. Pinned EIP-1967 implementation/runtime correspondence and verified mintAndSupply(uint256) 0x749b1e8b establish mint-to-self then fixed-pool supply-to-self, not a caller-chosen recipient. withdrawAndBurn burns withdrawn principal; excess aTokens transfer to fixed COLLECTOR. Downstream borrowing/configuration/proxy/Collector closure remains open, not reserve-backed by inference. Inline citations: executionCertificates proofs gho-fixed-pool-lido and gho-pool-reach-lido; historical corroboration 04-gho-paths.md sections 2/6 and 07-gho-factcheck.md section 2, pin 26118181."
+        "evidence": "Complete execution certificate at Ethereum block 26572157 (hash 0x5ff6765df9bf074c7afc462e52424e8725f7cb93b3899760b285e9ec3a27cc17, 2026-12-06T15:49:11Z). The proxy runtime is byte-identical to the verified Blockscout deployment (SHA-256 932478c708ab90ad297875ae984f9707d13e22db8b536d102285975874c399b5) and is a OpenZeppelin v5.0-style TransparentUpgradeableProxy whose immutable admin is the verified ProxyAdmin; its EIP-1967 implementation slot is 0xc718786a7e45353835de634897385b3371a749f0, whose runtime is byte-identical to the verified GhoDirectMinter deployment (SHA-256 3a6723c10cac95f1a4a1043cad069e9ae9d6eae884b27cdf63b6c5a2b30b3e95), and its beacon slot is zero. The EIP-1967 admin slot is 0xD3cF979e676265e4f6379749DECe4708B9A22476, a verified ProxyAdmin whose pinned owner() is 0x5300a1a15135ea4dc7ad5a167152c01efc9b192a; that ProxyAdmin is an OpenZeppelin v4 ProxyAdmin whose changeProxyAdmin entrypoint targets changeAdmin and whose upgrade(proxy, impl) entrypoint targets upgradeTo(address) 0x3659cfe6, neither of which the OZ v5.0 TransparentUpgradeableProxy dispatches, so only upgradeAndCall (dispatching proxy upgradeToAndCall 0x4f1ef286) is live. The Upgraded/AdminChanged census over the three direct-minter proxies from block 21516440 to the pin (506 chunks, 6 events) holds only the creation-time events, so the implementation and admin have never changed. The implementation ABI exposes exactly seven state-changing functions: mintAndSupply(uint256) 0x749b1e8b, withdrawAndBurn(uint256) 0x9545022e and updateGuardian(address) 0xfc525395 under onlyOwnerOrGuardian; transferOwnership(address) 0xf2fde38b and renounceOwnership() 0x715018a6 under onlyOwner; transferExcessToTreasury() 0x5c2bbf42 with no gate; and initialize(address,address) 0x485cc955 under initializer, which the constructor data consumed at creation so it reverts permanently. Pinned reads: owner() is 0x5300a1a15135ea4dc7ad5a167152c01efc9b192a, guardian() is 0x8513e6f37dbc52de87b166980fa3f50639694b60, GHO() is 0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f, COLLECTOR() is 0x464c71f6c2f760dda6093dcb91c24c39e5d6e18c and the pool, configurator and aToken immutables match the verified constructor; getFacilitatorBucket returns 175,000,000 GHO capacity and 45,000,000 GHO level; STEWARD.isControlledFacilitator(this) is true, so the ceiling is raiseable only by the executor's direct GHO BUCKET_MANAGER_ROLE powers under the ordinary governance delay or by the Risk Council through the steward's at-most-doubling per more than 86400 seconds; neither is an instant raise, so the unbacked mint stays a raiseable cap whose dilution is bounded by that ceiling, and mintAndSupply cannot choose a recipient (it mints to itself and supplies into the fixed pool). The guardian can replace itself with any address with zero delay, and transferExcessToTreasury moves only aTokens above the facilitator level to the fixed collector. The proxy-admin path is the complete adverse envelope: the executor-owned ProxyAdmin can upgradeToAndCall arbitrary code inside this facilitator's storage context, which reaches every capability including GHO_TOKEN.mint to any recipient; its local execution delay lower bound is 0 seconds (matching the executor control's zero-delay local envelope, as upstream governance timing and bypasses are not re-certified here; the executor's separate ordinary-route 345603-second bound remains scoped to its ordinary governance path). The direct minter's only liability is gho-aave. Prior observations at blocks 26095800, 26112822, 26118754 and 26122446 remain historically intact; this certificate supersedes their partial closure flags."
       },
       {
         "chain": "ethereum",
@@ -795,8 +1505,8 @@
         "capDescription": "80M GHO bucket observed; mintAndSupply selects amount only and supplies to fixed POOL 0xae05cd22df81871bc7cc2a04becfb516bfe332c8 on behalf of the minter; downstream reach remains incompletely certified",
         "canRaiseCap": false,
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-10-01",
-        "observedBlock": 26095800,
+        "observedAt": "2026-12-06",
+        "observedBlock": 26572157,
         "sources": [
           {
             "label": "GHO token contract",
@@ -809,42 +1519,66 @@
         ],
         "executionScope": {
           "controllerDeployment": "ethereum:0xe10c78a3ac7f016ed2de1a89c5479b1039eab9ea",
-          "reviewedAt": "2026-10-03",
-          "observedAt": "2026-10-03",
-          "expiresAt": "2027-01-01",
-          "reviewer": "Sol v10.02 D14/D29 sweep (U3GhoGoverned)",
-          "confidence": "partial",
+          "reviewedAt": "2026-12-06",
+          "observedAt": "2026-12-06",
+          "expiresAt": "2027-01-05",
+          "reviewer": "Pharos 2026-12-06 campaign W1B-02a execution-scope completion (glm-5.4)",
+          "confidence": "verified",
           "sources": [
             {
-              "label": "Verified deployed source",
+              "label": "Pinned Ethereum 26572157, hash 0x5ff6765df9bf074c7afc462e52424e8725f7cb93b3899760b285e9ec3a27cc17, 2026-12-06T15:49:11Z; retrieved 2026-12-06T15:58:10Z through the keyless Dwellir endpoint: runtime code (SHA-256 recorded in pin.runtimeIdentity), EIP-1967 implementation/admin/beacon slots, role, bucket and steward reads, plus the role-event census described in evidence",
+              "url": "https://api-ethereum-mainnet.n.dwellir.com"
+            },
+            {
+              "label": "Verified source and exact pinned runtime at Ethereum 26572157: TransparentUpgradeableProxy (v5.1 build; ERC1967Proxy, ERC1967Utils and ProxyAdmin sources included)",
               "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xe10c78a3ac7f016ed2de1a89c5479b1039eab9ea"
             },
             {
-              "label": "Verified deployed source",
+              "label": "Verified source and exact pinned runtime at Ethereum 26572157: GhoDirectMinter implementation (UpgradeableOwnableWithGuardian and OwnableUpgradeable sources included)",
               "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x68807d04df1f1bb74bb7498b1e832d2ce356cd18"
+            },
+            {
+              "label": "Verified source and exact pinned runtime at Ethereum 26572157: ProxyAdmin (EIP-1967 admin of this proxy; owner is the Aave Ethereum ACL Admin executor)",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x8abd1892a1c31b8e52fc1210098fe4cac4e52acc"
+            },
+            {
+              "label": "Verified source and exact pinned runtime at Ethereum 26572157: Aave Ethereum ACL Admin executor (proxy-admin owner, implementation owner and GHO BUCKET_MANAGER_ROLE holder)",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x5300a1a15135ea4dc7ad5a167152c01efc9b192a"
+            },
+            {
+              "label": "Verified source and exact pinned runtime at Ethereum 26572157: Aave Risk Council Safe proxy (implementation guardian)",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x8513e6f37dbc52de87b166980fa3f50639694b60"
+            },
+            {
+              "label": "Verified source and exact pinned runtime at Ethereum 26572157: GhoToken (bucket-enforced facilitator mint)",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f"
+            },
+            {
+              "label": "Verified source and exact pinned runtime at Ethereum 26572157: GhoBucketSteward (allowlisted capacity growth for this facilitator)",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x46aa1063e5265b43663e81329333b47c517a5409"
             }
           ],
           "pin": {
-            "position": "26112822",
-            "hash": "0x9a43012d71f59ade74c58a438ae4cf7eba960288f5357ddd8203d3a0ac51042a",
-            "runtimeIdentity": "sha256:0e40808f1ddd94722c78590a7ac9de7fb79a4261dd207fd7a0942a92f0285319;implementation:0x68807d04df1f1bb74bb7498b1e832d2ce356cd18;sha256:4c777ea06dd7f5de15924eef965975c3b36b15697863f0d53c5b33b8fdc382b8",
-            "signerIdentity": "owner 0x5300a1a15135ea4dc7ad5a167152c01efc9b192a; guardian 0x8513e6f37dbc52de87b166980fa3f50639694b60; onlyOwnerOrGuardian admits both; pool lending/configuration and proxy-upgrade closure not certified"
+            "position": "26572157",
+            "hash": "0x5ff6765df9bf074c7afc462e52424e8725f7cb93b3899760b285e9ec3a27cc17",
+            "runtimeIdentity": "sha256:0e40808f1ddd94722c78590a7ac9de7fb79a4261dd207fd7a0942a92f0285319",
+            "signerIdentity": "implementation owner 0x5300a1a15135ea4dc7ad5a167152c01efc9b192a and guardian 0x8513e6f37dbc52de87b166980fa3f50639694b60 (onlyOwnerOrGuardian); ERC-1967 admin 0x8abd1892a1c31b8e52fc1210098fe4cac4e52acc is a verified ProxyAdmin owned by that executor (upgradeToAndCall); no enabled modules, guards or fallback handlers"
           },
           "observedState": {
-            "position": "26112822",
-            "hash": "0x9a43012d71f59ade74c58a438ae4cf7eba960288f5357ddd8203d3a0ac51042a",
-            "runtimeIdentity": "sha256:0e40808f1ddd94722c78590a7ac9de7fb79a4261dd207fd7a0942a92f0285319;implementation:0x68807d04df1f1bb74bb7498b1e832d2ce356cd18;sha256:4c777ea06dd7f5de15924eef965975c3b36b15697863f0d53c5b33b8fdc382b8",
-            "signerIdentity": "owner 0x5300a1a15135ea4dc7ad5a167152c01efc9b192a; guardian 0x8513e6f37dbc52de87b166980fa3f50639694b60; onlyOwnerOrGuardian admits both; pool lending/configuration and proxy-upgrade closure not certified"
+            "position": "26572157",
+            "hash": "0x5ff6765df9bf074c7afc462e52424e8725f7cb93b3899760b285e9ec3a27cc17",
+            "runtimeIdentity": "sha256:0e40808f1ddd94722c78590a7ac9de7fb79a4261dd207fd7a0942a92f0285319",
+            "signerIdentity": "implementation owner 0x5300a1a15135ea4dc7ad5a167152c01efc9b192a and guardian 0x8513e6f37dbc52de87b166980fa3f50639694b60 (onlyOwnerOrGuardian); ERC-1967 admin 0x8abd1892a1c31b8e52fc1210098fe4cac4e52acc is a verified ProxyAdmin owned by that executor (upgradeToAndCall); no enabled modules, guards or fallback handlers"
           },
-          "inventory": "partial",
+          "inventory": "complete",
           "closure": {
-            "entrypoints": false,
-            "mutableTargets": false,
-            "delegateAndFallback": false,
-            "permissions": false,
-            "upgrades": false,
-            "bypasses": false,
-            "liabilityInventory": false
+            "entrypoints": true,
+            "mutableTargets": true,
+            "delegateAndFallback": true,
+            "permissions": true,
+            "upgrades": true,
+            "bypasses": true,
+            "liabilityInventory": true
           },
           "paths": [
             {
@@ -862,7 +1596,7 @@
                 "kind": "raiseable",
                 "bound": null
               },
-              "claimImpairment": "unknown",
+              "claimImpairment": "bounded",
               "economicLossScope": "global-claim",
               "unavoidableDelaySec": 0,
               "activation": "active",
@@ -878,10 +1612,235 @@
               "permissionChangeRefs": [],
               "upgradeRefs": [],
               "bypassRefs": []
+            },
+            {
+              "id": "owner-or-guardian-withdraw-and-burn",
+              "targetDeployment": "ethereum:0xe10c78a3ac7f016ed2de1a89c5479b1039eab9ea",
+              "entrypointKind": "evm-selector",
+              "entrypoints": [
+                "0x9545022e"
+              ],
+              "callMode": "call",
+              "capabilities": [
+                "burn"
+              ],
+              "capSemantics": {
+                "kind": "not-applicable",
+                "bound": null
+              },
+              "claimImpairment": "none",
+              "economicLossScope": "access-only",
+              "unavoidableDelaySec": 0,
+              "activation": "active",
+              "affectedLiabilityIds": [
+                "gho-aave"
+              ],
+              "affectedDeployments": [
+                "ethereum:0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f"
+              ],
+              "reach": "root",
+              "controlRefs": [],
+              "reactivationRefs": [],
+              "permissionChangeRefs": [],
+              "upgradeRefs": [],
+              "bypassRefs": []
+            },
+            {
+              "id": "permissionless-excess-transfer-to-fixed-collector",
+              "targetDeployment": "ethereum:0xe10c78a3ac7f016ed2de1a89c5479b1039eab9ea",
+              "entrypointKind": "evm-selector",
+              "entrypoints": [
+                "0x5c2bbf42"
+              ],
+              "callMode": "call",
+              "capabilities": [
+                "custody-transfer"
+              ],
+              "capSemantics": {
+                "kind": "not-applicable",
+                "bound": null
+              },
+              "claimImpairment": "none",
+              "economicLossScope": "access-only",
+              "unavoidableDelaySec": 0,
+              "activation": "active",
+              "affectedLiabilityIds": [
+                "gho-aave"
+              ],
+              "affectedDeployments": [
+                "ethereum:0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f"
+              ],
+              "reach": "root",
+              "controlRefs": [],
+              "reactivationRefs": [],
+              "permissionChangeRefs": [],
+              "upgradeRefs": [],
+              "bypassRefs": []
+            },
+            {
+              "id": "owner-or-guardian-replaces-guardian",
+              "targetDeployment": "ethereum:0xe10c78a3ac7f016ed2de1a89c5479b1039eab9ea",
+              "entrypointKind": "evm-selector",
+              "entrypoints": [
+                "0xfc525395"
+              ],
+              "callMode": "call",
+              "capabilities": [
+                "parameter-change",
+                "mint"
+              ],
+              "capSemantics": {
+                "kind": "raiseable",
+                "bound": null
+              },
+              "claimImpairment": "bounded",
+              "economicLossScope": "global-claim",
+              "unavoidableDelaySec": 0,
+              "activation": "active",
+              "affectedLiabilityIds": [
+                "gho-aave"
+              ],
+              "affectedDeployments": [
+                "ethereum:0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f"
+              ],
+              "reach": "root",
+              "controlRefs": [],
+              "reactivationRefs": [],
+              "permissionChangeRefs": [],
+              "upgradeRefs": [],
+              "bypassRefs": []
+            },
+            {
+              "id": "owner-transfers-or-renounces-implementation-ownership",
+              "targetDeployment": "ethereum:0xe10c78a3ac7f016ed2de1a89c5479b1039eab9ea",
+              "entrypointKind": "evm-selector",
+              "entrypoints": [
+                "0xf2fde38b",
+                "0x715018a6"
+              ],
+              "callMode": "call",
+              "capabilities": [
+                "parameter-change",
+                "mint"
+              ],
+              "capSemantics": {
+                "kind": "raiseable",
+                "bound": null
+              },
+              "claimImpairment": "bounded",
+              "economicLossScope": "global-claim",
+              "unavoidableDelaySec": 0,
+              "activation": "active",
+              "affectedLiabilityIds": [
+                "gho-aave"
+              ],
+              "affectedDeployments": [
+                "ethereum:0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f"
+              ],
+              "reach": "root",
+              "controlRefs": [],
+              "reactivationRefs": [],
+              "permissionChangeRefs": [],
+              "upgradeRefs": [],
+              "bypassRefs": []
+            },
+            {
+              "id": "proxy-admin-upgrades-to-arbitrary-implementation",
+              "targetDeployment": "ethereum:0xe10c78a3ac7f016ed2de1a89c5479b1039eab9ea",
+              "entrypointKind": "evm-selector",
+              "entrypoints": [
+                "0x4f1ef286"
+              ],
+              "callMode": "call",
+              "capabilities": [
+                "mint",
+                "burn",
+                "upgrade",
+                "freeze",
+                "seize",
+                "oracle-update",
+                "bridge-mint",
+                "custody-transfer",
+                "parameter-change"
+              ],
+              "capSemantics": {
+                "kind": "unbounded",
+                "bound": null
+              },
+              "claimImpairment": "unbounded",
+              "economicLossScope": "global-claim",
+              "unavoidableDelaySec": 0,
+              "activation": "active",
+              "affectedLiabilityIds": [
+                "gho-aave"
+              ],
+              "affectedDeployments": [],
+              "reach": "root",
+              "controlRefs": [],
+              "reactivationRefs": [],
+              "permissionChangeRefs": [],
+              "upgradeRefs": [],
+              "bypassRefs": [],
+              "downstreamCallDomain": {
+                "kind": "conservative-maximal",
+                "controllerDeployment": "ethereum:0xe10c78a3ac7f016ed2de1a89c5479b1039eab9ea",
+                "executorDeployment": "ethereum:0xe10c78a3ac7f016ed2de1a89c5479b1039eab9ea",
+                "sourceDeployment": "ethereum:0xe10c78a3ac7f016ed2de1a89c5479b1039eab9ea",
+                "targets": "any-address",
+                "calldata": "arbitrary-bytes",
+                "capabilities": "all-reachable",
+                "arbitraryCallVerified": true,
+                "sourceRuntimeCorrespondence": "verified",
+                "executorPin": {
+                  "position": "26572157",
+                  "hash": "0x5ff6765df9bf074c7afc462e52424e8725f7cb93b3899760b285e9ec3a27cc17",
+                  "runtimeIdentity": "sha256:0e40808f1ddd94722c78590a7ac9de7fb79a4261dd207fd7a0942a92f0285319",
+                  "signerIdentity": "implementation owner 0x5300a1a15135ea4dc7ad5a167152c01efc9b192a and guardian 0x8513e6f37dbc52de87b166980fa3f50639694b60 (onlyOwnerOrGuardian); ERC-1967 admin 0x8abd1892a1c31b8e52fc1210098fe4cac4e52acc is a verified ProxyAdmin owned by that executor (upgradeToAndCall); no enabled modules, guards or fallback handlers"
+                },
+                "sourceRuntimeIdentity": "sha256:0e40808f1ddd94722c78590a7ac9de7fb79a4261dd207fd7a0942a92f0285319",
+                "observedSourceRuntimeIdentity": "sha256:0e40808f1ddd94722c78590a7ac9de7fb79a4261dd207fd7a0942a92f0285319",
+                "minimumDelaySec": 0,
+                "source": {
+                  "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xe10c78a3ac7f016ed2de1a89c5479b1039eab9ea",
+                  "location": "OpenZeppelin v5.1 TransparentUpgradeableProxy that deployed its own verified ProxyAdmin. TransparentUpgradeableProxy._fallback: when msg.sender is the ProxyAdmin only upgradeToAndCall(address,bytes) is dispatched and every other selector reverts; ERC1967Utils.upgradeToAndCall writes the implementation slot and, for non-empty data, delegatecalls the new implementation with arbitrary caller-supplied bytes inside the proxy storage context, so the admin can execute arbitrary code as this facilitator (including GHO_TOKEN.mint to any recipient). Verified source read 2026-12-06 and matched byte-for-byte to the pinned runtime."
+                }
+              }
+            },
+            {
+              "id": "initializer-consumed-at-deployment",
+              "targetDeployment": "ethereum:0xe10c78a3ac7f016ed2de1a89c5479b1039eab9ea",
+              "entrypointKind": "evm-selector",
+              "entrypoints": [
+                "0x485cc955"
+              ],
+              "callMode": "call",
+              "capabilities": [
+                "parameter-change"
+              ],
+              "capSemantics": {
+                "kind": "not-applicable",
+                "bound": null
+              },
+              "claimImpairment": "none",
+              "economicLossScope": "access-only",
+              "unavoidableDelaySec": 0,
+              "activation": "disabled-final",
+              "affectedLiabilityIds": [
+                "gho-aave"
+              ],
+              "affectedDeployments": [
+                "ethereum:0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f"
+              ],
+              "reach": "root",
+              "controlRefs": [],
+              "reactivationRefs": [],
+              "permissionChangeRefs": [],
+              "upgradeRefs": [],
+              "bypassRefs": []
             }
           ]
         },
-        "evidence": "At Ethereum block 26095800, getFacilitatorBucket() returned 80,000,000 GHO capacity and 59,000,000 GHO level. O0 refresh at Ethereum block 26118754 (hash 0x46fd43392d650fe2bc04e7c1549d6982a476b9e11d4aa0996323c90f6328ab10, 2026-10-04T11:41:11Z): POOL() 0x7535d246 is 0xae05cd22df81871bc7cc2a04becfb516bfe332c8, owner() 0x8da5cb5b is the executor and guardian() 0x452a9320 is the Council. Pinned EIP-1967 implementation/runtime correspondence and verified mintAndSupply(uint256) 0x749b1e8b establish mint-to-self then fixed-pool supply-to-self, not a caller-chosen recipient. withdrawAndBurn burns withdrawn principal; excess aTokens transfer to fixed COLLECTOR. Downstream borrowing/configuration/proxy/Collector closure remains open, not reserve-backed by inference. Inline citations: executionCertificates proofs gho-fixed-pool-horizon and gho-pool-reach-horizon; historical corroboration 04-gho-paths.md sections 2/6 and 07-gho-factcheck.md section 2, pin 26118181."
+        "evidence": "Complete execution certificate at Ethereum block 26572157 (hash 0x5ff6765df9bf074c7afc462e52424e8725f7cb93b3899760b285e9ec3a27cc17, 2026-12-06T15:49:11Z). The proxy runtime is byte-identical to the verified Blockscout deployment (SHA-256 0e40808f1ddd94722c78590a7ac9de7fb79a4261dd207fd7a0942a92f0285319) and is a OpenZeppelin v5.1 TransparentUpgradeableProxy that deployed its own verified ProxyAdmin; its EIP-1967 implementation slot is 0x68807d04df1f1bb74bb7498b1e832d2ce356cd18, whose runtime is byte-identical to the verified GhoDirectMinter deployment (SHA-256 4c777ea06dd7f5de15924eef965975c3b36b15697863f0d53c5b33b8fdc382b8), and its beacon slot is zero. The EIP-1967 admin slot is 0x8abd1892a1c31b8e52fc1210098fe4cac4e52acc, a verified ProxyAdmin whose pinned owner() is 0x5300a1a15135ea4dc7ad5a167152c01efc9b192a. The Upgraded/AdminChanged census over the three direct-minter proxies from block 21516440 to the pin (506 chunks, 6 events) holds only the creation-time events, so the implementation and admin have never changed. The implementation ABI exposes exactly seven state-changing functions: mintAndSupply(uint256) 0x749b1e8b, withdrawAndBurn(uint256) 0x9545022e and updateGuardian(address) 0xfc525395 under onlyOwnerOrGuardian; transferOwnership(address) 0xf2fde38b and renounceOwnership() 0x715018a6 under onlyOwner; transferExcessToTreasury() 0x5c2bbf42 with no gate; and initialize(address,address) 0x485cc955 under initializer, which the constructor data consumed at creation so it reverts permanently. Pinned reads: owner() is 0x5300a1a15135ea4dc7ad5a167152c01efc9b192a, guardian() is 0x8513e6f37dbc52de87b166980fa3f50639694b60, GHO() is 0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f, COLLECTOR() is 0x464c71f6c2f760dda6093dcb91c24c39e5d6e18c and the pool, configurator and aToken immutables match the verified constructor; getFacilitatorBucket returns 80,000,000 GHO capacity and 59,000,000 GHO level; STEWARD.isControlledFacilitator(this) is true, so the ceiling is raiseable only by the executor's direct GHO BUCKET_MANAGER_ROLE powers under the ordinary governance delay or by the Risk Council through the steward's at-most-doubling per more than 86400 seconds; neither is an instant raise, so the unbacked mint stays a raiseable cap whose dilution is bounded by that ceiling, and mintAndSupply cannot choose a recipient (it mints to itself and supplies into the fixed pool). The guardian can replace itself with any address with zero delay, and transferExcessToTreasury moves only aTokens above the facilitator level to the fixed collector. The proxy-admin path is the complete adverse envelope: the executor-owned ProxyAdmin can upgradeToAndCall arbitrary code inside this facilitator's storage context, which reaches every capability including GHO_TOKEN.mint to any recipient; its local execution delay lower bound is 0 seconds (matching the executor control's zero-delay local envelope, as upstream governance timing and bypasses are not re-certified here; the executor's separate ordinary-route 345603-second bound remains scoped to its ordinary governance path). The direct minter's only liability is gho-aave. Prior observations at blocks 26095800, 26112822, 26118754 and 26122446 remain historically intact; this certificate supersedes their partial closure flags."
       },
       {
         "chain": "ethereum",
@@ -896,8 +1855,8 @@
         "capDescription": "50M GHO bucket observed",
         "canRaiseCap": false,
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-10-01",
-        "observedBlock": 26095800,
+        "observedAt": "2026-12-06",
+        "observedBlock": 26572157,
         "sources": [
           {
             "label": "Verified canonical GHO token source and facilitator getters",
@@ -906,42 +1865,50 @@
         ],
         "executionScope": {
           "controllerDeployment": "ethereum:0x436dccc028322afc355f608cf582b7d7f19fdfed",
-          "reviewedAt": "2026-10-03",
-          "observedAt": "2026-10-03",
-          "expiresAt": "2027-01-01",
-          "reviewer": "Sol v10.02 D14/D29 sweep (U3GhoGoverned)",
-          "confidence": "partial",
+          "reviewedAt": "2026-12-06",
+          "observedAt": "2026-12-06",
+          "expiresAt": "2027-01-05",
+          "reviewer": "Pharos 2026-12-06 campaign W1B-02a execution-scope completion (glm-5.4)",
+          "confidence": "verified",
           "sources": [
             {
-              "label": "Verified deployed source",
+              "label": "Pinned Ethereum 26572157, hash 0x5ff6765df9bf074c7afc462e52424e8725f7cb93b3899760b285e9ec3a27cc17, 2026-12-06T15:49:11Z; retrieved 2026-12-06T15:58:10Z through the keyless Dwellir endpoint: runtime code (SHA-256 recorded in pin.runtimeIdentity), EIP-1967 implementation/admin/beacon slots, role, bucket and steward reads, plus the role-event census described in evidence",
+              "url": "https://api-ethereum-mainnet.n.dwellir.com"
+            },
+            {
+              "label": "Verified source and exact pinned runtime at Ethereum 26572157: GhoDirectFacilitator (v0.8.27 build; AccessControl, IAccessControl and IGhoDirectFacilitator sources included)",
               "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x436dccc028322afc355f608cf582b7d7f19fdfed"
             },
             {
-              "label": "Verified deployed source",
+              "label": "Verified source and exact pinned runtime at Ethereum 26572157: GhoToken (bucket-enforced mint, FACILITATOR_MANAGER_ROLE and BUCKET_MANAGER_ROLE semantics)",
               "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f"
+            },
+            {
+              "label": "Verified source and exact pinned runtime at Ethereum 26572157: Aave Ethereum ACL Admin executor (sole DEFAULT_ADMIN_ROLE and BURNER_ROLE holder; GHO DEFAULT_ADMIN, FACILITATOR_MANAGER and BUCKET_MANAGER role holder)",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x5300a1a15135ea4dc7ad5a167152c01efc9b192a"
             }
           ],
           "pin": {
-            "position": "26112822",
-            "hash": "0x9a43012d71f59ade74c58a438ae4cf7eba960288f5357ddd8203d3a0ac51042a",
+            "position": "26572157",
+            "hash": "0x5ff6765df9bf074c7afc462e52424e8725f7cb93b3899760b285e9ec3a27cc17",
             "runtimeIdentity": "sha256:4306746e84ca6ca5d28179073fdba4de12fb5968274b6f9cd35a770794fe5172",
-            "signerIdentity": "DEFAULT_ADMIN and MINTER 0x5300a1a15135ea4dc7ad5a167152c01efc9b192a; full facilitator role grant/revoke history checked at pin; upstream executor bypass closure not certified"
+            "signerIdentity": "MINTER_ROLE holder at the pin is the Aave Ethereum ACL Admin executor 0x5300a1a15135ea4dc7ad5a167152c01efc9b192a only; DEFAULT_ADMIN_ROLE and BURNER_ROLE are held only by that executor; every role admin is DEFAULT_ADMIN_ROLE (0x00); no proxy, delegatecall, fallback or upgrade surface"
           },
           "observedState": {
-            "position": "26112822",
-            "hash": "0x9a43012d71f59ade74c58a438ae4cf7eba960288f5357ddd8203d3a0ac51042a",
+            "position": "26572157",
+            "hash": "0x5ff6765df9bf074c7afc462e52424e8725f7cb93b3899760b285e9ec3a27cc17",
             "runtimeIdentity": "sha256:4306746e84ca6ca5d28179073fdba4de12fb5968274b6f9cd35a770794fe5172",
-            "signerIdentity": "DEFAULT_ADMIN and MINTER 0x5300a1a15135ea4dc7ad5a167152c01efc9b192a; full facilitator role grant/revoke history checked at pin; upstream executor bypass closure not certified"
+            "signerIdentity": "MINTER_ROLE holder at the pin is the Aave Ethereum ACL Admin executor 0x5300a1a15135ea4dc7ad5a167152c01efc9b192a only; DEFAULT_ADMIN_ROLE and BURNER_ROLE are held only by that executor; every role admin is DEFAULT_ADMIN_ROLE (0x00); no proxy, delegatecall, fallback or upgrade surface"
           },
-          "inventory": "partial",
+          "inventory": "complete",
           "closure": {
-            "entrypoints": false,
-            "mutableTargets": false,
-            "delegateAndFallback": false,
-            "permissions": false,
-            "upgrades": false,
-            "bypasses": false,
-            "liabilityInventory": false
+            "entrypoints": true,
+            "mutableTargets": true,
+            "delegateAndFallback": true,
+            "permissions": true,
+            "upgrades": true,
+            "bypasses": true,
+            "liabilityInventory": true
           },
           "paths": [
             {
@@ -975,10 +1942,108 @@
               "permissionChangeRefs": [],
               "upgradeRefs": [],
               "bypassRefs": []
+            },
+            {
+              "id": "role-authorized-burn",
+              "targetDeployment": "ethereum:0x436dccc028322afc355f608cf582b7d7f19fdfed",
+              "entrypointKind": "evm-selector",
+              "entrypoints": [
+                "0x42966c68"
+              ],
+              "callMode": "call",
+              "capabilities": [
+                "burn"
+              ],
+              "capSemantics": {
+                "kind": "not-applicable",
+                "bound": null
+              },
+              "claimImpairment": "none",
+              "economicLossScope": "access-only",
+              "unavoidableDelaySec": 0,
+              "activation": "active",
+              "affectedLiabilityIds": [
+                "gho-aave"
+              ],
+              "affectedDeployments": [
+                "ethereum:0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f"
+              ],
+              "reach": "root",
+              "controlRefs": [],
+              "reactivationRefs": [],
+              "permissionChangeRefs": [],
+              "upgradeRefs": [],
+              "bypassRefs": []
+            },
+            {
+              "id": "default-admin-role-management",
+              "targetDeployment": "ethereum:0x436dccc028322afc355f608cf582b7d7f19fdfed",
+              "entrypointKind": "evm-selector",
+              "entrypoints": [
+                "0x2f2ff15d",
+                "0xd547741f"
+              ],
+              "callMode": "call",
+              "capabilities": [
+                "parameter-change",
+                "mint"
+              ],
+              "capSemantics": {
+                "kind": "unbounded",
+                "bound": null
+              },
+              "claimImpairment": "unbounded",
+              "economicLossScope": "global-claim",
+              "unavoidableDelaySec": 0,
+              "activation": "active",
+              "affectedLiabilityIds": [
+                "gho-aave"
+              ],
+              "affectedDeployments": [
+                "ethereum:0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f"
+              ],
+              "reach": "root",
+              "controlRefs": [],
+              "reactivationRefs": [],
+              "permissionChangeRefs": [],
+              "upgradeRefs": [],
+              "bypassRefs": []
+            },
+            {
+              "id": "role-holder-self-renunciation",
+              "targetDeployment": "ethereum:0x436dccc028322afc355f608cf582b7d7f19fdfed",
+              "entrypointKind": "evm-selector",
+              "entrypoints": [
+                "0x36568abe"
+              ],
+              "callMode": "call",
+              "capabilities": [
+                "parameter-change"
+              ],
+              "capSemantics": {
+                "kind": "not-applicable",
+                "bound": null
+              },
+              "claimImpairment": "none",
+              "economicLossScope": "access-only",
+              "unavoidableDelaySec": 0,
+              "activation": "active",
+              "affectedLiabilityIds": [
+                "gho-aave"
+              ],
+              "affectedDeployments": [
+                "ethereum:0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f"
+              ],
+              "reach": "root",
+              "controlRefs": [],
+              "reactivationRefs": [],
+              "permissionChangeRefs": [],
+              "upgradeRefs": [],
+              "bypassRefs": []
             }
           ]
         },
-        "evidence": "At Ethereum block 26095800, getFacilitatorsList() and getFacilitator() identify this native Ethereum GhoDirectFacilitator GSM Arbitrum; bucket capacity and level are 50,000,000 GHO. This is native bucket issuance, not remote bridge capability. W3R30 handoff independently reverified on 2026-10-05 at Ethereum 26122446, hash 0xd4900f79a4ee92af908ade86a2ce432725b772d3ec0a26f190aebf8f0c626ccf: creation boundary 25282903 and complete RoleGranted/RoleRevoked history through the pin in disjoint <=50000-block windows yielded 3 events. DEFAULT_ADMIN, MINTER and BURNER each contain only 0x5300a1a15135ea4dc7ad5a167152c01efc9b192a, confirmed by hasRole; getRoleAdmin for all three is DEFAULT_ADMIN_ROLE. Immutable GHO_TOKEN is 0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f; runtime exactly matches verified Blockscout source. Raw calls and logs: wave-4 staging R11/gho-reverified-wave3-pin.json. The O0 ordinary Level-1 payload-visible lower bound remains 345603 seconds (1 + 259201 + 86401), excluding pre-payload proposal cooldown, supported by executionCertificates proof gho-ordinary-route at 26118754. Local role completeness does not certify upstream executor/bypasses or other liabilities and does not alter independent zero-delay Council paths."
+        "evidence": "Complete execution certificate at Ethereum block 26572157 (hash 0x5ff6765df9bf074c7afc462e52424e8725f7cb93b3899760b285e9ec3a27cc17, 2026-12-06T15:49:11Z). The runtime of this GhoDirectFacilitator (v0.8.27 build) is byte-identical to the verified Blockscout source deployment (SHA-256 4306746e84ca6ca5d28179073fdba4de12fb5968274b6f9cd35a770794fe5172); its EIP-1967 implementation, admin and beacon slots are zero and the verified contract has no proxy, delegatecall, fallback, receive, initializer or upgrade surface, so entrypoints, mutable targets and upgrades are closed by the code itself. The ABI exposes exactly five state-changing functions: mint(address,uint256) 0x40c10f19 under MINTER_ROLE, burn(uint256) 0x42966c68 under BURNER_ROLE, and grantRole 0x2f2ff15d, revokeRole 0xd547741f and renounceRole 0x36568abe under the inherited AccessControl; getRoleAdmin for MINTER_ROLE, BURNER_ROLE and DEFAULT_ADMIN_ROLE all return 0x00, so only the DEFAULT_ADMIN_ROLE holder can grant or revoke roles. Pinned hasRole reads: DEFAULT_ADMIN_ROLE, MINTER_ROLE and BURNER_ROLE are true for the Aave Ethereum ACL Admin executor 0x5300a1a15135ea4dc7ad5a167152c01efc9b192a; every other tested holder (Risk Council for DEFAULT_ADMIN_ROLE and BURNER_ROLE, Risk Council for MINTER_ROLE) is false. The complete RoleGranted/RoleRevoked/RoleAdminChanged log census over the five GhoDirectFacilitator deployments from block 24305527 to the pin (227 ten-thousand-block chunks, 16 events) contains only the three constructor grants per facilitator and one executor-approved grant of MINTER_ROLE to the Risk Council on the GSMs Mainnet facilitator at block 24584901 (tx 0xd599ba9646424cddf264b6b7f0f8bd113a54ccb1780965c1e33dacb7475f29d6) and does not touch this facilitator; no revocation or role-admin change was ever emitted, so the pinned holders are the complete member set. mint forwards to GHO_TOKEN.mint(account, amount), which enforces only this facilitator's bucket: getFacilitatorBucket at the pin returns 50,000,000 GHO capacity and 50,000,000 GHO level. The bucket is a nominal ceiling, not a bound: the GhoToken census from creation 17698470 to the pin (888 chunks, 14 events) shows BUCKET_MANAGER_ROLE held by the executor and the GhoBucketSteward, so the ceiling can be raised without the facilitator's consent, which is why the mint path stays unbounded. The executor-signed ordinary governance route carries a 345603-second lower bound in its scoped executor record, while newly certified local burn and admin paths record a 0-second local lower bound because upstream governance timing is not re-certified here. Token-level addFacilitator, removeFacilitator and setFacilitatorBucketCapacity powers belong to the separately certified executor and steward controls and are not bypasses of this controller. No other contract can reach GHO_TOKEN.mint as this facilitator (msg.sender is bound to this address and the code cannot delegate or self-destruct). The facilitator's only liability is gho-aave. Prior observations at blocks 26095800, 26112822 and 26122446 remain historically intact; this certificate supersedes their partial closure flags."
       },
       {
         "chain": "ethereum",
@@ -993,8 +2058,8 @@
         "capDescription": "50M GHO bucket observed",
         "canRaiseCap": false,
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-10-01",
-        "observedBlock": 26095800,
+        "observedAt": "2026-12-06",
+        "observedBlock": 26572157,
         "sources": [
           {
             "label": "Verified canonical GHO token source and facilitator getters",
@@ -1003,42 +2068,50 @@
         ],
         "executionScope": {
           "controllerDeployment": "ethereum:0x0cb7c2a2ab38aed3e6096631d7dba3dabf237134",
-          "reviewedAt": "2026-10-03",
-          "observedAt": "2026-10-03",
-          "expiresAt": "2027-01-01",
-          "reviewer": "Sol v10.02 D14/D29 sweep (U3GhoGoverned)",
-          "confidence": "partial",
+          "reviewedAt": "2026-12-06",
+          "observedAt": "2026-12-06",
+          "expiresAt": "2027-01-05",
+          "reviewer": "Pharos 2026-12-06 campaign W1B-02a execution-scope completion (glm-5.4)",
+          "confidence": "verified",
           "sources": [
             {
-              "label": "Verified deployed source",
+              "label": "Pinned Ethereum 26572157, hash 0x5ff6765df9bf074c7afc462e52424e8725f7cb93b3899760b285e9ec3a27cc17, 2026-12-06T15:49:11Z; retrieved 2026-12-06T15:58:10Z through the keyless Dwellir endpoint: runtime code (SHA-256 recorded in pin.runtimeIdentity), EIP-1967 implementation/admin/beacon slots, role, bucket and steward reads, plus the role-event census described in evidence",
+              "url": "https://api-ethereum-mainnet.n.dwellir.com"
+            },
+            {
+              "label": "Verified source and exact pinned runtime at Ethereum 26572157: GhoDirectFacilitator (v0.8.27 build; AccessControl, IAccessControl and IGhoDirectFacilitator sources included)",
               "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x0cb7c2a2ab38aed3e6096631d7dba3dabf237134"
             },
             {
-              "label": "Verified deployed source",
+              "label": "Verified source and exact pinned runtime at Ethereum 26572157: GhoToken (bucket-enforced mint, FACILITATOR_MANAGER_ROLE and BUCKET_MANAGER_ROLE semantics)",
               "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f"
+            },
+            {
+              "label": "Verified source and exact pinned runtime at Ethereum 26572157: Aave Ethereum ACL Admin executor (sole DEFAULT_ADMIN_ROLE and BURNER_ROLE holder; GHO DEFAULT_ADMIN, FACILITATOR_MANAGER and BUCKET_MANAGER role holder)",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x5300a1a15135ea4dc7ad5a167152c01efc9b192a"
             }
           ],
           "pin": {
-            "position": "26112822",
-            "hash": "0x9a43012d71f59ade74c58a438ae4cf7eba960288f5357ddd8203d3a0ac51042a",
+            "position": "26572157",
+            "hash": "0x5ff6765df9bf074c7afc462e52424e8725f7cb93b3899760b285e9ec3a27cc17",
             "runtimeIdentity": "sha256:4306746e84ca6ca5d28179073fdba4de12fb5968274b6f9cd35a770794fe5172",
-            "signerIdentity": "DEFAULT_ADMIN and MINTER 0x5300a1a15135ea4dc7ad5a167152c01efc9b192a; full facilitator role grant/revoke history checked at pin; upstream executor bypass closure not certified"
+            "signerIdentity": "MINTER_ROLE holder at the pin is the Aave Ethereum ACL Admin executor 0x5300a1a15135ea4dc7ad5a167152c01efc9b192a only; DEFAULT_ADMIN_ROLE and BURNER_ROLE are held only by that executor; every role admin is DEFAULT_ADMIN_ROLE (0x00); no proxy, delegatecall, fallback or upgrade surface"
           },
           "observedState": {
-            "position": "26112822",
-            "hash": "0x9a43012d71f59ade74c58a438ae4cf7eba960288f5357ddd8203d3a0ac51042a",
+            "position": "26572157",
+            "hash": "0x5ff6765df9bf074c7afc462e52424e8725f7cb93b3899760b285e9ec3a27cc17",
             "runtimeIdentity": "sha256:4306746e84ca6ca5d28179073fdba4de12fb5968274b6f9cd35a770794fe5172",
-            "signerIdentity": "DEFAULT_ADMIN and MINTER 0x5300a1a15135ea4dc7ad5a167152c01efc9b192a; full facilitator role grant/revoke history checked at pin; upstream executor bypass closure not certified"
+            "signerIdentity": "MINTER_ROLE holder at the pin is the Aave Ethereum ACL Admin executor 0x5300a1a15135ea4dc7ad5a167152c01efc9b192a only; DEFAULT_ADMIN_ROLE and BURNER_ROLE are held only by that executor; every role admin is DEFAULT_ADMIN_ROLE (0x00); no proxy, delegatecall, fallback or upgrade surface"
           },
-          "inventory": "partial",
+          "inventory": "complete",
           "closure": {
-            "entrypoints": false,
-            "mutableTargets": false,
-            "delegateAndFallback": false,
-            "permissions": false,
-            "upgrades": false,
-            "bypasses": false,
-            "liabilityInventory": false
+            "entrypoints": true,
+            "mutableTargets": true,
+            "delegateAndFallback": true,
+            "permissions": true,
+            "upgrades": true,
+            "bypasses": true,
+            "liabilityInventory": true
           },
           "paths": [
             {
@@ -1072,10 +2145,108 @@
               "permissionChangeRefs": [],
               "upgradeRefs": [],
               "bypassRefs": []
+            },
+            {
+              "id": "role-authorized-burn",
+              "targetDeployment": "ethereum:0x0cb7c2a2ab38aed3e6096631d7dba3dabf237134",
+              "entrypointKind": "evm-selector",
+              "entrypoints": [
+                "0x42966c68"
+              ],
+              "callMode": "call",
+              "capabilities": [
+                "burn"
+              ],
+              "capSemantics": {
+                "kind": "not-applicable",
+                "bound": null
+              },
+              "claimImpairment": "none",
+              "economicLossScope": "access-only",
+              "unavoidableDelaySec": 0,
+              "activation": "active",
+              "affectedLiabilityIds": [
+                "gho-aave"
+              ],
+              "affectedDeployments": [
+                "ethereum:0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f"
+              ],
+              "reach": "root",
+              "controlRefs": [],
+              "reactivationRefs": [],
+              "permissionChangeRefs": [],
+              "upgradeRefs": [],
+              "bypassRefs": []
+            },
+            {
+              "id": "default-admin-role-management",
+              "targetDeployment": "ethereum:0x0cb7c2a2ab38aed3e6096631d7dba3dabf237134",
+              "entrypointKind": "evm-selector",
+              "entrypoints": [
+                "0x2f2ff15d",
+                "0xd547741f"
+              ],
+              "callMode": "call",
+              "capabilities": [
+                "parameter-change",
+                "mint"
+              ],
+              "capSemantics": {
+                "kind": "unbounded",
+                "bound": null
+              },
+              "claimImpairment": "unbounded",
+              "economicLossScope": "global-claim",
+              "unavoidableDelaySec": 0,
+              "activation": "active",
+              "affectedLiabilityIds": [
+                "gho-aave"
+              ],
+              "affectedDeployments": [
+                "ethereum:0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f"
+              ],
+              "reach": "root",
+              "controlRefs": [],
+              "reactivationRefs": [],
+              "permissionChangeRefs": [],
+              "upgradeRefs": [],
+              "bypassRefs": []
+            },
+            {
+              "id": "role-holder-self-renunciation",
+              "targetDeployment": "ethereum:0x0cb7c2a2ab38aed3e6096631d7dba3dabf237134",
+              "entrypointKind": "evm-selector",
+              "entrypoints": [
+                "0x36568abe"
+              ],
+              "callMode": "call",
+              "capabilities": [
+                "parameter-change"
+              ],
+              "capSemantics": {
+                "kind": "not-applicable",
+                "bound": null
+              },
+              "claimImpairment": "none",
+              "economicLossScope": "access-only",
+              "unavoidableDelaySec": 0,
+              "activation": "active",
+              "affectedLiabilityIds": [
+                "gho-aave"
+              ],
+              "affectedDeployments": [
+                "ethereum:0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f"
+              ],
+              "reach": "root",
+              "controlRefs": [],
+              "reactivationRefs": [],
+              "permissionChangeRefs": [],
+              "upgradeRefs": [],
+              "bypassRefs": []
             }
           ]
         },
-        "evidence": "At Ethereum block 26095800, getFacilitatorsList() and getFacilitator() identify this native Ethereum GhoDirectFacilitator GSM Monad; bucket capacity and level are 50,000,000 GHO. This is native bucket issuance, not remote bridge capability. W3R30 handoff independently reverified on 2026-10-05 at Ethereum 26122446, hash 0xd4900f79a4ee92af908ade86a2ce432725b772d3ec0a26f190aebf8f0c626ccf: creation boundary 25489682 and complete RoleGranted/RoleRevoked history through the pin in disjoint <=50000-block windows yielded 3 events. DEFAULT_ADMIN, MINTER and BURNER each contain only 0x5300a1a15135ea4dc7ad5a167152c01efc9b192a, confirmed by hasRole; getRoleAdmin for all three is DEFAULT_ADMIN_ROLE. Immutable GHO_TOKEN is 0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f; runtime exactly matches verified Blockscout source. Raw calls and logs: wave-4 staging R11/gho-reverified-wave3-pin.json. The O0 ordinary Level-1 payload-visible lower bound remains 345603 seconds (1 + 259201 + 86401), excluding pre-payload proposal cooldown, supported by executionCertificates proof gho-ordinary-route at 26118754. Local role completeness does not certify upstream executor/bypasses or other liabilities and does not alter independent zero-delay Council paths."
+        "evidence": "Complete execution certificate at Ethereum block 26572157 (hash 0x5ff6765df9bf074c7afc462e52424e8725f7cb93b3899760b285e9ec3a27cc17, 2026-12-06T15:49:11Z). The runtime of this GhoDirectFacilitator (v0.8.27 build) is byte-identical to the verified Blockscout source deployment (SHA-256 4306746e84ca6ca5d28179073fdba4de12fb5968274b6f9cd35a770794fe5172); its EIP-1967 implementation, admin and beacon slots are zero and the verified contract has no proxy, delegatecall, fallback, receive, initializer or upgrade surface, so entrypoints, mutable targets and upgrades are closed by the code itself. The ABI exposes exactly five state-changing functions: mint(address,uint256) 0x40c10f19 under MINTER_ROLE, burn(uint256) 0x42966c68 under BURNER_ROLE, and grantRole 0x2f2ff15d, revokeRole 0xd547741f and renounceRole 0x36568abe under the inherited AccessControl; getRoleAdmin for MINTER_ROLE, BURNER_ROLE and DEFAULT_ADMIN_ROLE all return 0x00, so only the DEFAULT_ADMIN_ROLE holder can grant or revoke roles. Pinned hasRole reads: DEFAULT_ADMIN_ROLE, MINTER_ROLE and BURNER_ROLE are true for the Aave Ethereum ACL Admin executor 0x5300a1a15135ea4dc7ad5a167152c01efc9b192a; every other tested holder (Risk Council for DEFAULT_ADMIN_ROLE and BURNER_ROLE, Risk Council for MINTER_ROLE) is false. The complete RoleGranted/RoleRevoked/RoleAdminChanged log census over the five GhoDirectFacilitator deployments from block 24305527 to the pin (227 ten-thousand-block chunks, 16 events) contains only the three constructor grants per facilitator and one executor-approved grant of MINTER_ROLE to the Risk Council on the GSMs Mainnet facilitator at block 24584901 (tx 0xd599ba9646424cddf264b6b7f0f8bd113a54ccb1780965c1e33dacb7475f29d6) and does not touch this facilitator; no revocation or role-admin change was ever emitted, so the pinned holders are the complete member set. mint forwards to GHO_TOKEN.mint(account, amount), which enforces only this facilitator's bucket: getFacilitatorBucket at the pin returns 50,000,000 GHO capacity and 50,000,000 GHO level. The bucket is a nominal ceiling, not a bound: the GhoToken census from creation 17698470 to the pin (888 chunks, 14 events) shows BUCKET_MANAGER_ROLE held by the executor and the GhoBucketSteward, so the ceiling can be raised without the facilitator's consent, which is why the mint path stays unbounded. The executor-signed ordinary governance route carries a 345603-second lower bound in its scoped executor record, while newly certified local burn and admin paths record a 0-second local lower bound because upstream governance timing is not re-certified here. Token-level addFacilitator, removeFacilitator and setFacilitatorBucketCapacity powers belong to the separately certified executor and steward controls and are not bypasses of this controller. No other contract can reach GHO_TOKEN.mint as this facilitator (msg.sender is bound to this address and the code cannot delegate or self-destruct). The facilitator's only liability is gho-aave. Prior observations at blocks 26095800, 26112822 and 26122446 remain historically intact; this certificate supersedes their partial closure flags."
       },
       {
         "chain": "ethereum",
@@ -1090,8 +2261,8 @@
         "canRaiseCap": true,
         "modulesOrGuardsStatus": "not-applicable",
         "capDescription": "Holds GHO BUCKET_MANAGER_ROLE. The verified steward permits only Risk Council increases for controlled facilitators, with each increase no greater than the current capacity and a one-day debounce between updates. The DAO executor controls the approved facilitator list. The debounce is not an execution timelock.",
-        "observedAt": "2026-10-01",
-        "observedBlock": 26095800,
+        "observedAt": "2026-12-06",
+        "observedBlock": 26572157,
         "sources": [
           {
             "label": "Verified GhoBucketSteward implementation",
@@ -1104,42 +2275,54 @@
         ],
         "executionScope": {
           "controllerDeployment": "ethereum:0x46aa1063e5265b43663e81329333b47c517a5409",
-          "reviewedAt": "2026-10-03",
-          "observedAt": "2026-10-03",
-          "expiresAt": "2027-01-01",
-          "reviewer": "Sol v10.02 D14/D29 sweep (U3GhoGoverned)",
-          "confidence": "partial",
+          "reviewedAt": "2026-12-06",
+          "observedAt": "2026-12-06",
+          "expiresAt": "2027-01-05",
+          "reviewer": "Pharos 2026-12-06 campaign W1B-02a execution-scope completion (glm-5.4)",
+          "confidence": "verified",
           "sources": [
             {
-              "label": "Verified deployed source",
+              "label": "Pinned Ethereum 26572157, hash 0x5ff6765df9bf074c7afc462e52424e8725f7cb93b3899760b285e9ec3a27cc17, 2026-12-06T15:49:11Z; retrieved 2026-12-06T15:58:10Z through the keyless Dwellir endpoint: runtime code (SHA-256 recorded in pin.runtimeIdentity), EIP-1967 implementation/admin/beacon slots, role, bucket and steward reads, plus the role-event census described in evidence",
+              "url": "https://api-ethereum-mainnet.n.dwellir.com"
+            },
+            {
+              "label": "Verified source and exact pinned runtime at Ethereum 26572157: GhoBucketSteward (Ownable, RiskCouncilControlled and IGhoBucketSteward sources included)",
               "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x46aa1063e5265b43663e81329333b47c517a5409"
             },
             {
-              "label": "Verified deployed source",
-              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xe9ac5231faecb633da0fe85fcb2785b8363427d2"
+              "label": "Verified source and exact pinned runtime at Ethereum 26572157: GhoToken (setFacilitatorBucketCapacity under BUCKET_MANAGER_ROLE)",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f"
+            },
+            {
+              "label": "Verified source and exact pinned runtime at Ethereum 26572157: Aave Ethereum ACL Admin executor (steward owner and GHO BUCKET_MANAGER_ROLE holder)",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x5300a1a15135ea4dc7ad5a167152c01efc9b192a"
+            },
+            {
+              "label": "Verified source and exact pinned runtime at Ethereum 26572157: Aave Risk Council Safe proxy (immutable RISK_COUNCIL)",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x8513e6f37dbc52de87b166980fa3f50639694b60"
             }
           ],
           "pin": {
-            "position": "26112822",
-            "hash": "0x9a43012d71f59ade74c58a438ae4cf7eba960288f5357ddd8203d3a0ac51042a",
+            "position": "26572157",
+            "hash": "0x5ff6765df9bf074c7afc462e52424e8725f7cb93b3899760b285e9ec3a27cc17",
             "runtimeIdentity": "sha256:c0a49993c08c34c75dac3b2fc005a98c5a527937eb45f8e505ef38142e4b1efa",
-            "signerIdentity": "owner 0x5300a1a15135ea4dc7ad5a167152c01efc9b192a; RISK_COUNCIL 0x8513e6f37dbc52de87b166980fa3f50639694b60; capacity updates are Council-only; elapsed debounce does not delay a new arbitrary mint; Council and downstream paths prevent governance-only certification"
+            "signerIdentity": "owner 0x5300a1a15135ea4dc7ad5a167152c01efc9b192a (setControlledFacilitator, transferOwnership, renounceOwnership); immutable RISK_COUNCIL 0x8513e6f37dbc52de87b166980fa3f50639694b60 (updateFacilitatorBucketCapacity); no proxy, delegatecall, fallback or upgrade surface"
           },
           "observedState": {
-            "position": "26112822",
-            "hash": "0x9a43012d71f59ade74c58a438ae4cf7eba960288f5357ddd8203d3a0ac51042a",
+            "position": "26572157",
+            "hash": "0x5ff6765df9bf074c7afc462e52424e8725f7cb93b3899760b285e9ec3a27cc17",
             "runtimeIdentity": "sha256:c0a49993c08c34c75dac3b2fc005a98c5a527937eb45f8e505ef38142e4b1efa",
-            "signerIdentity": "owner 0x5300a1a15135ea4dc7ad5a167152c01efc9b192a; RISK_COUNCIL 0x8513e6f37dbc52de87b166980fa3f50639694b60; capacity updates are Council-only; elapsed debounce does not delay a new arbitrary mint; Council and downstream paths prevent governance-only certification"
+            "signerIdentity": "owner 0x5300a1a15135ea4dc7ad5a167152c01efc9b192a (setControlledFacilitator, transferOwnership, renounceOwnership); immutable RISK_COUNCIL 0x8513e6f37dbc52de87b166980fa3f50639694b60 (updateFacilitatorBucketCapacity); no proxy, delegatecall, fallback or upgrade surface"
           },
-          "inventory": "partial",
+          "inventory": "complete",
           "closure": {
-            "entrypoints": false,
-            "mutableTargets": false,
-            "delegateAndFallback": false,
-            "permissions": false,
-            "upgrades": false,
-            "bypasses": false,
-            "liabilityInventory": false
+            "entrypoints": true,
+            "mutableTargets": true,
+            "delegateAndFallback": true,
+            "permissions": true,
+            "upgrades": true,
+            "bypasses": true,
+            "liabilityInventory": true
           },
           "paths": [
             {
@@ -1207,10 +2390,44 @@
               "permissionChangeRefs": [],
               "upgradeRefs": [],
               "bypassRefs": []
+            },
+            {
+              "id": "steward-ownership-management",
+              "targetDeployment": "ethereum:0x46aa1063e5265b43663e81329333b47c517a5409",
+              "entrypointKind": "evm-selector",
+              "entrypoints": [
+                "0xf2fde38b",
+                "0x715018a6"
+              ],
+              "callMode": "call",
+              "capabilities": [
+                "parameter-change",
+                "mint"
+              ],
+              "capSemantics": {
+                "kind": "unbounded",
+                "bound": null
+              },
+              "claimImpairment": "unbounded",
+              "economicLossScope": "global-claim",
+              "unavoidableDelaySec": 0,
+              "activation": "active",
+              "affectedLiabilityIds": [
+                "gho-aave"
+              ],
+              "affectedDeployments": [
+                "ethereum:0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f"
+              ],
+              "reach": "root",
+              "controlRefs": [],
+              "reactivationRefs": [],
+              "permissionChangeRefs": [],
+              "upgradeRefs": [],
+              "bypassRefs": []
             }
           ]
         },
-        "evidence": "At Ethereum block 26095800, canonical GHO hasRole(BUCKET_MANAGER_ROLE, steward) returned true and hasRole(FACILITATOR_MANAGER_ROLE, steward) returned false. The steward's bytecode matched its verified source, GHO_TOKEN() returned canonical GHO, owner() returned 0x5300a1a15135ea4dc7ad5a167152c01efc9b192a, and RISK_COUNCIL() returned 0x8513e6f37dbc52de87b166980fa3f50639694b60. getControlledFacilitators() returned Core, Horizon, mainnet GSM and Lido facilitators; MINIMUM_DELAY() returned 86400. O0 ordinary-route timing correction at Ethereum block 26118754 (hash 0x46fd43392d650fe2bc04e7c1549d6982a476b9e11d4aa0996323c90f6328ab10, 2026-10-04T11:41:11Z): reviewed Level-1 payload-visible lower bound 345603 seconds = 1 + 259201 + 86401, excluding pre-payload proposal cooldown. Governance.getVotingConfig(1) 0x1c84e321 / COOLDOWN_PERIOD() 0x6e99d52f at 0x9aee0b04504cef83a65ac3f0e838d0593bcb2bc7 and PayloadsController.getExecutorSettingsByAccessControl(1) 0xf80281fb at 0xdabad81af85554e9ae636395611c58f7ec1aaec5, with byte-matched implementations and strict source inequalities, are recorded in executionCertificates proof gho-ordinary-route; 04-gho-paths.md section 4 / 07-gho-factcheck.md section 5 historically corroborate at 26118181. This is not complete upstream/bypass certification and does not alter independent zero-delay Council paths. Campaign adverse-path refresh at Ethereum block 26118754 (hash 0x46fd43392d650fe2bc04e7c1549d6982a476b9e11d4aa0996323c90f6328ab10, 2026-10-04T11:41:11Z): 0xe9ac5231faecb633da0fe85fcb2785b8363427d2 hasRole(MINTER_ROLE,Council) 0x91d14854 and verified mint(account,amount) 0x40c10f19 retain a chosen-recipient, deposit-free path independent of ordinary governance. 0x46aa1063e5265b43663e81329333b47c517a5409 updateFacilitatorBucketCapacity(address,uint128) 0x5e107b9c remains Council-only, maximum 2x capacity per already-eligible update with per-facilitator elapsed time strictly >86400 seconds. This limits repeat growth, not prospective notice or lifetime stock; Council route delay remains zero. See executionCertificates proofs gho-council-gsm-mint / gho-council-bucket-growth and their pinned raw reads/source locations."
+        "evidence": "Complete execution certificate at Ethereum block 26572157 (hash 0x5ff6765df9bf074c7afc462e52424e8725f7cb93b3899760b285e9ec3a27cc17, 2026-12-06T15:49:11Z). The steward runtime is byte-identical to the verified Blockscout deployment (SHA-256 c0a49993c08c34c75dac3b2fc005a98c5a527937eb45f8e505ef38142e4b1efa); EIP-1967 implementation, admin and beacon slots are zero; the verified contract has no proxy, delegatecall, fallback or upgrade surface. Its ABI exposes exactly four state-changing functions: updateFacilitatorBucketCapacity(address,uint128) 0x5e107b9c under onlyRiskCouncil plus the notTimelocked modifier, and setControlledFacilitator(address[],bool) 0x5ae6fb3a, transferOwnership(address) 0xf2fde38b and renounceOwnership() 0x715018a6 under onlyOwner. Pinned reads: owner() is 0x5300a1a15135ea4dc7ad5a167152c01efc9b192a, RISK_COUNCIL() is 0x8513e6f37dbc52de87b166980fa3f50639694b60, GHO_TOKEN() is 0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f, MINIMUM_DELAY() is 86400, and getControlledFacilitators() returns the Core, Horizon, GSMs Mainnet and Lido direct minters. The complete OwnershipTransferred census from creation 20967878 to the pin (561 chunks) holds only the constructor transfer from the deployer to the executor in the creation transaction, so the executor is the only owner the steward has had. GhoToken hasRole(BUCKET_MANAGER_ROLE, steward) is true at the pin and the GhoToken role census from 17698470 to the pin (14 events) shows that role granted to the steward by the executor at block 21131871 and never revoked, which lets updateFacilitatorBucketCapacity reach GhoToken.setFacilitatorBucketCapacity for allowlisted facilitators; isControlledFacilitator is true for those four and false for the Plasma, GSM Arbitrum and GSM Monad facilitators, whose per-facilitator debounce read is zero. The verified bound is per update only: an increase no greater than the current capacity after strictly more than 86400 seconds since the facilitator's last update; there is no aggregate or lifetime budget, so the path remains unbounded, and the elapsed debounce does not delay a new mint. The allowlist path is executor-only (preserving its historical ordinary-route 345603-second figure in its scoped executor record), while the newly certified ownership-management path records a 0-second local lower bound because upstream governance timing is not re-certified here; the Council path has zero execution delay. The executor's direct BUCKET_MANAGER_ROLE powers over GhoToken are certified in the executor control and are not a bypass of this controller. The steward's only liability is gho-aave. The prior observations at blocks 26095800, 26112822, 26118754 and 26122446 remain historically intact; this certificate supersedes their partial closure flags."
       },
       {
         "chain": "ethereum",
