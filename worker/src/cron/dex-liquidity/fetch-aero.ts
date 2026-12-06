@@ -151,6 +151,25 @@ export function aeroBaseFeeBps(feePips: number | null): number | null {
   return feePips / 100;
 }
 
+/**
+ * Marginal spot price (token1 per token0) for Aero basic pools on decimal-adjusted reserves.
+ * Volatile pools follow x*y = k (y/x); stable pools follow Solidly's x^3*y + x*y^3 = k,
+ * giving |dy/dx| = (3*x^2*y + y^3) / (x^3 + 3*x*y^2) after max-scaling to avoid cubing overflow.
+ */
+function aeroBasicSpotPrice(reserve0: number, reserve1: number, stable: boolean): number | null {
+  if (!(reserve0 > 0) || !(reserve1 > 0)) return null;
+  let spot: number;
+  if (stable) {
+    const scale = Math.max(reserve0, reserve1);
+    const x = reserve0 / scale;
+    const y = reserve1 / scale;
+    spot = (3 * x * x * y + y * y * y) / (x * x * x + 3 * x * y * y);
+  } else {
+    spot = reserve1 / reserve0;
+  }
+  return Number.isFinite(spot) && spot > 0 ? spot : null;
+}
+
 async function fetchAeroSlipstreamChain(
   input: AeroFetchInput,
   deployment: (typeof AERO_DEPLOYMENTS)[number],
@@ -301,12 +320,21 @@ async function fetchAeroBasicChain(
     const stable = stableFactories.has(row.factory);
     let price0 = trackedPrice(input, chain, row.token0);
     let price1 = trackedPrice(input, chain, row.token1);
-    // x*y=k marginal price is the reserve ratio; stable-curve pools have no
-    // such closed form, so they need both sides independently priced.
-    const spot = !stable && row.reserve0 > 0 && row.reserve1 > 0 ? row.reserve1 / row.reserve0 : null;
+    // Volatile pools use x*y=k (y/x); stable pools use Solidly x^3*y + x*y^3 = k
+    // marginal spot (token1 per token0) on already decimal-adjusted reserves.
+    const spot = aeroBasicSpotPrice(row.reserve0, row.reserve1, stable);
     if (price0 == null && price1 != null && spot != null) price0 = spot * price1;
     if (price1 == null && price0 != null && spot != null) price1 = price0 / spot;
-    if (price0 == null || price1 == null) continue;
+    if (
+      price0 == null ||
+      price1 == null ||
+      !Number.isFinite(price0) ||
+      !Number.isFinite(price1) ||
+      price0 <= 0 ||
+      price1 <= 0
+    ) {
+      continue;
+    }
     const tvlUsd = row.reserve0 * price0 + row.reserve1 * price1;
     if (!Number.isFinite(tvlUsd) || tvlUsd <= 0) continue;
     pools.push({

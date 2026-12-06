@@ -18,6 +18,7 @@ const VOLATILE_FACTORY = "0x8e6a9fcd1d638cc760ffba397605fe3355de76d2";
 const USDC = "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913";
 const USDT = "0xfde4c96c8593536e31f229ea8f37b2ada2699bb2";
 const WETH = "0x4200000000000000000000000000000000000006";
+const ALUSDB = "0x877014e29182684b967647846c4966435c200001";
 const OTHER = "0x00000000000000000000000000000000000000aa";
 const CL_POOL = "0xd448990883e3bf9cdd8ebca368a3ecf9d629aaf7";
 const CL_UNTRACKED = "0x00000000000000000000000000000000000000c1";
@@ -32,9 +33,10 @@ const string = (value: string) => encode("string", [value]);
 const chainAddressToId = new Map([
   [buildChainAddressKey("base", USDC), "usdc-circle"],
   [buildChainAddressKey("base", USDT), "usdt-tether"],
+  [buildChainAddressKey("base", ALUSDB), "alusdb-alchemix"],
 ]);
 const trackedStablecoinPrices = new Map([["usdc-circle", 1], ["usdt-tether", 0.999]]);
-const SYMBOLS: Record<string, string> = { [USDC]: "USDC", [USDT]: "USDT", [WETH]: "WETH", [OTHER]: "OTHER" };
+const SYMBOLS: Record<string, string> = { [USDC]: "USDC", [USDT]: "USDT", [WETH]: "WETH", [ALUSDB]: "alUSDb", [OTHER]: "OTHER" };
 
 type Responder = (label: string, target: string, options?: EvmRpcOptions) => `0x${string}` | null;
 
@@ -137,6 +139,9 @@ describe("fetchAeroSlipstreamPools", () => {
 });
 
 describe("fetchAeroBasicPools", () => {
+  const poolMeta = (d0: number, d1: number, r0: bigint, r1: bigint, t0: string, t1: string) =>
+    encode("uint256,uint256,uint256,uint256,address,address", [10n ** BigInt(d0), 10n ** BigInt(d1), r0, r1, t0, t1]);
+
   function mockBasic(overrides: Record<string, `0x${string}` | null> = {}) {
     mockBase((label, target) => {
       if (label in overrides) return overrides[label]!;
@@ -145,27 +150,25 @@ describe("fetchAeroBasicPools", () => {
       if (label === `${VOLATILE_FACTORY}-0`) return address(VOLATILE_POOL);
       if (label === `${STABLE_POOL}-factory`) return address(STABLE_FACTORY);
       if (label === `${VOLATILE_POOL}-factory`) return address(VOLATILE_FACTORY);
-      if (label === `${STABLE_POOL}-metadata`) {
-        return encode("uint256,uint256,uint256,uint256,address,address", [10n ** 6n, 10n ** 6n, 500_000n * 10n ** 6n, 400_000n * 10n ** 6n, USDC, USDT]);
-      }
-      if (label === `${VOLATILE_POOL}-metadata`) {
-        return encode("uint256,uint256,uint256,uint256,address,address", [10n ** 18n, 10n ** 6n, 100n * 10n ** 18n, 240_000n * 10n ** 6n, WETH, USDC]);
-      }
+      if (label === `${STABLE_POOL}-metadata`) return poolMeta(6, 6, 500_000n * 10n ** 6n, 400_000n * 10n ** 6n, USDC, USDT);
+      if (label === `${VOLATILE_POOL}-metadata`) return poolMeta(18, 6, 100n * 10n ** 18n, 240_000n * 10n ** 6n, WETH, USDC);
       if (label === STABLE_POOL || label === VOLATILE_POOL) return address(label);
       return null;
     });
   }
 
-  it("prices volatile pools from the x*y=k reserve ratio and stable pools only from tracked sides", async () => {
+  it("prices volatile pools from x*y=k and stable pools from Solidly x^3*y+x*y^3=k", async () => {
     mockBasic();
     const result = await fetchAeroBasicPools({ chainAddressToId, trackedStablecoinPrices });
     const byAddress = new Map(result.pools.map((pool) => [pool.poolAddress, pool]));
-    expect(byAddress.get(STABLE_POOL)).toMatchObject({
-      source: "aero-basic", poolType: "aero-stable", price: null, feeRate: null, balances: [500_000, 400_000],
+    const stablePool = byAddress.get(STABLE_POOL)!;
+    expect(stablePool).toMatchObject({
+      source: "aero-basic", poolType: "aero-stable", feeRate: null, balances: [500_000, 400_000],
     });
-    expect(byAddress.get(STABLE_POOL)!.tvlUsd).toBeCloseTo(899_600, 0);
+    expect(stablePool.price).toBeCloseTo((3 * 0.8 + 0.8 ** 3) / (1 + 3 * 0.8 ** 2), 12);
+    expect(stablePool.tvlUsd).toBeCloseTo(899_600, 0);
     expect(byAddress.get(VOLATILE_POOL)).toMatchObject({ poolType: "aero-volatile", price: 2_400 });
-    expect(byAddress.get(VOLATILE_POOL)!.tokens.map((token) => [token.symbol, token.priceUsd])).toEqual([["WETH", 2_400], ["USDC", undefined]]);
+    expect(byAddress.get(VOLATILE_POOL)!.tokens.map((t) => [t.symbol, t.priceUsd])).toEqual([["WETH", 2_400], ["USDC", undefined]]);
   });
 
   it("drops pools whose factory membership or metadata decimals do not prove identity", async () => {
@@ -177,18 +180,44 @@ describe("fetchAeroBasicPools", () => {
     expect(result.pools).toEqual([]);
   });
 
-  it("does not price a stable pool with an untracked side", async () => {
-    mockBasic({
-      [`${STABLE_POOL}-metadata`]: encode("uint256,uint256,uint256,uint256,address,address", [10n ** 6n, 10n ** 18n, 1n, 1n, USDC, OTHER]),
-    });
-    const result = await fetchAeroBasicPools({ chainAddressToId, trackedStablecoinPrices });
-    expect(result.pools.map((pool) => pool.poolAddress)).toEqual([VOLATILE_POOL]);
+  it("derives an unpriced stable leg for balanced and skewed reserves with no price observations", async () => {
+    const { extractPriceObservations } = await import("../../../lib/dex-api-pool-shaping");
+    for (const [r0, r1, spot, tvl] of [
+      [500_000n, 500_000n, 1, 1_000_000],
+      // 5:1 skew: Solidly spot differs from volatile y/x (0.2).
+      [1_000_000n, 200_000n, (3 * 0.2 + 0.2 ** 3) / (1 + 3 * 0.2 ** 2), 1_000_000 + 200_000 / ((3 * 0.2 + 0.2 ** 3) / (1 + 3 * 0.2 ** 2))],
+    ] as const) {
+      mockBasic({ [`${STABLE_POOL}-metadata`]: poolMeta(6, 18, r0 * 10n ** 6n, r1 * 10n ** 18n, USDC, ALUSDB) });
+      const pool = (await fetchAeroBasicPools({ chainAddressToId, trackedStablecoinPrices })).pools
+        .find((p) => p.poolAddress === STABLE_POOL)!;
+      expect(pool.price).toBeCloseTo(spot, 12);
+      if (r0 !== r1) expect(pool.price).not.toBeCloseTo(0.2, 1);
+      else expect(pool.price).toBe(1);
+      expect(pool.tvlUsd).toBeCloseTo(tvl, 4);
+      expect(pool.ratioObservedAtSec).toBeUndefined();
+      expect(pool.tokens.map((t) => t.priceUsd)).toEqual([undefined, undefined]);
+      expect(extractPriceObservations([pool], chainAddressToId, new Map(), undefined, trackedStablecoinPrices).size).toBe(0);
+    }
+    mockBasic({ [`${STABLE_POOL}-metadata`]: poolMeta(6, 18, 500_000n * 10n ** 6n, 500_000n * 10n ** 18n, USDC, OTHER) });
+    const untrackedPool = (await fetchAeroBasicPools({ chainAddressToId, trackedStablecoinPrices })).pools
+      .find((p) => p.poolAddress === STABLE_POOL)!;
+    expect(untrackedPool.tvlUsd).toBeCloseTo(1_000_000, 4);
+    expect(untrackedPool.tokens.map((t) => t.priceUsd)).toEqual([undefined, 1]);
+  });
+
+  it("skips a single-priced stable pool with a zero reserve or a stable pool with no priced side", async () => {
+    for (const encoded of [
+      poolMeta(6, 18, 500_000n * 10n ** 6n, 0n, USDC, ALUSDB),
+      poolMeta(18, 18, 500_000n * 10n ** 18n, 500_000n * 10n ** 18n, ALUSDB, OTHER),
+    ]) {
+      mockBasic({ [`${STABLE_POOL}-metadata`]: encoded });
+      const result = await fetchAeroBasicPools({ chainAddressToId, trackedStablecoinPrices });
+      expect(result.pools.map((pool) => pool.poolAddress)).toEqual([VOLATILE_POOL]);
+    }
   });
 
   it("keeps an explicit zero-sided stable pool when both sides are independently priced", async () => {
-    mockBasic({
-      [`${STABLE_POOL}-metadata`]: encode("uint256,uint256,uint256,uint256,address,address", [10n ** 6n, 10n ** 6n, 500_000n * 10n ** 6n, 0n, USDC, USDT]),
-    });
+    mockBasic({ [`${STABLE_POOL}-metadata`]: poolMeta(6, 6, 500_000n * 10n ** 6n, 0n, USDC, USDT) });
     const result = await fetchAeroBasicPools({ chainAddressToId, trackedStablecoinPrices });
     expect(result.pools.find((pool) => pool.poolAddress === STABLE_POOL)).toMatchObject({ balances: [500_000, 0], tvlUsd: 500_000 });
   });

@@ -5,7 +5,7 @@
 
 ## Methodology Versioning
 
-- **Current methodology version:** <!-- GENERATED-START: methodology-version-liquidity-score -->`v7.63`<!-- GENERATED-END: methodology-version-liquidity-score -->
+- **Current methodology version:** <!-- GENERATED-START: methodology-version-liquidity-score -->`v7.64`<!-- GENERATED-END: methodology-version-liquidity-score -->
 - **TVL-basis breaks:** a liquidity release that changes how retained TVL is measured (not just weighting or volume admission) must also append its version to `LIQUIDITY_TVL_BASIS_BREAK_VERSIONS` in `shared/lib/dex-liquidity-evidence.ts`, which is append-only. The 30-day stability series never mix epochs across a listed break (see Basis homogeneity under Durability Sub-Component Weights); the source owns the current break list.
 - **TVL trend comparability:** public 24-hour/7-day changes and DEWS/DDR TVL evidence compare the stored current and historical `methodology_version` through `liquidityTvlBasisEpoch`. Cross-epoch baselines are skipped, not interpreted as market moves; same-epoch minor releases remain comparable. Explicit legacy identities belong to epoch 0, but an omitted version projection cannot establish comparability. This is TVL-measurement identity, not exact liquidity-score formula identity, and does not suppress independently available scores or volume.
 
@@ -97,6 +97,8 @@ External source construction runs hourly at `:10`. Both `:16` and `:46` use the 
 | Generic AMM                | 0.3x       | fallback                                                    |
 
 Direct concentrated-liquidity fetchers (PancakeSwap V3 and Aerodrome Slipstream) derive their `-1bp`/`-5bp`/`-25bp`/`-30bp`/`-100bp` bucket from the fee the source actually decoded. When the upstream fee is absent or out of range — a missing or malformed subgraph `feeTier`, a Sugar `pool_fee` outside `[1, 10000]` bps — the row keeps `feeRate: null` and publishes the neutral `<protocol>-unknown-fee` bucket (`CL_UNKNOWN_FEE_BUCKET` in `worker/src/cron/dex-liquidity/direct-source-helpers.ts`) instead of a fabricated tier, so the bucket never contradicts the row's own null fee. That bucket carries no tier multiplier and falls through to the generic 0.3x weight; pool-shape family and measured-execution targeting are unchanged. Optimism Velodrome Slipstream's direct Sugar reader was retired in v7.3 below the owner's $5M line; surviving CoinGecko Onchain and GeckoTerminal Velodrome rows keep the Velodrome tiers above.
+
+Since v7.64, direct Aero basic stable pools (`aero-stable`) with positive decimal-adjusted reserves on both sides derive an unpriced leg from one independently priced side using the exact Solidly `x^3y + xy^3 = k` marginal spot price `(3x^2y + y^3) / (x^3 + 3xy^2)` (evaluated after max-scaling reserves to avoid overflow), without emitting new DEX price observations or relaxing `stablecoinPriceById` gates; explicit zero-sided stable pools still require both sides independently priced. In the same release, `aero-stable*` and `aero-volatile*` provider slugs normalize to protocol `aero` alongside `aero-slipstream` and `aero-basic`. This starts a new retained-TVL measurement epoch (`v7.64`, scoring-stage payload `v13`), so historical trends do not read newly admitted Aero stable depth as a market move.
 
 ### Pool Quality Adjustments
 

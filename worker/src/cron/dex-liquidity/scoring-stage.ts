@@ -43,7 +43,8 @@ const DEX_LIQUIDITY_SCORING_STAGE_SCHEMA_VERSION = 1;
 // v11 (7.56): require general Curve `poolsPro` exact identity, fail-closed
 // below-floor twin and symbol-key guards, and `curveIdentityAttachment` state.
 // v12 (7.57): score Fluid availability and Monad Curve state from this capture.
-const DEX_LIQUIDITY_SCORING_STAGE_PAYLOAD_VERSION = 12;
+// v13 (7.64): include Solidly stable-curve Aero basic pools and normalized aero-stable/volatile slugs from this capture.
+const DEX_LIQUIDITY_SCORING_STAGE_PAYLOAD_VERSION = 13;
 export const DEX_LIQUIDITY_SCORING_STAGE_MAX_CHUNK_BYTES = 192 * 1024;
 export const DEX_LIQUIDITY_SCORING_STAGE_PROGRESS_CHUNK_INTERVAL = 24;
 const DEX_LIQUIDITY_SCORING_STAGE_READ_PAGE_SIZE = 4;
