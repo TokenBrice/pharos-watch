@@ -1,3 +1,4 @@
+import { z } from "zod";
 import {
   CBRT_EVDS_FE_URL,
   CBRT_TLREF_SERIES_CODE,
@@ -5,6 +6,7 @@ import {
 import {
   USER_AGENT,
 } from "../../lib/constants";
+import { parseJsonObjectWithSchema } from "../../lib/json-parse";
 import {
   addDays,
   fetchAndParseBenchmark,
@@ -13,6 +15,8 @@ import {
   parseRate,
   parseSlashDmyToIso,
 } from "./shared";
+
+const CbrtEvdsSchema = z.object({ items: z.array(z.record(z.string(), z.unknown())) });
 
 function parseCbrtEvdsDate(dateRaw: string): string | null {
   const trimmed = dateRaw.trim();
@@ -31,33 +35,28 @@ export function parseCbrtEvdsSeries(
   json: string,
   seriesCode = CBRT_TLREF_SERIES_CODE,
 ): { recordDate: string; rate: number } | null {
-  try {
-    const parsed = JSON.parse(json) as { items?: Array<Record<string, unknown>> };
-    const items = parsed.items;
-    if (!Array.isArray(items) || items.length === 0) return null;
+  const items = parseJsonObjectWithSchema(json, CbrtEvdsSchema)?.items;
+  if (!items || items.length === 0) return null;
 
-    const seriesField = seriesCode.replace(/\./g, "_");
-    let latest: { recordDate: string; rate: number } | null = null;
-    for (const row of items) {
-      const dateRaw = typeof row?.Tarih === "string"
-        ? row.Tarih
-        : typeof row?.DATE === "string"
-          ? row.DATE
-          : null;
-      const valueRaw = row?.[seriesField];
-      const rate = parseRate(
-        typeof valueRaw === "string" || typeof valueRaw === "number" ? valueRaw : null,
-      );
-      const recordDate = dateRaw ? parseCbrtEvdsDate(dateRaw) : null;
-      if (!recordDate || !isValidBenchmarkRateForKey("TRY", rate)) continue;
-      if (!latest || recordDate > latest.recordDate) {
-        latest = { recordDate, rate };
-      }
+  const seriesField = seriesCode.replace(/\./g, "_");
+  let latest: { recordDate: string; rate: number } | null = null;
+  for (const row of items) {
+    const dateRaw = typeof row?.Tarih === "string"
+      ? row.Tarih
+      : typeof row?.DATE === "string"
+        ? row.DATE
+        : null;
+    const valueRaw = row?.[seriesField];
+    const rate = parseRate(
+      typeof valueRaw === "string" || typeof valueRaw === "number" ? valueRaw : null,
+    );
+    const recordDate = dateRaw ? parseCbrtEvdsDate(dateRaw) : null;
+    if (!recordDate || !isValidBenchmarkRateForKey("TRY", rate)) continue;
+    if (!latest || recordDate > latest.recordDate) {
+      latest = { recordDate, rate };
     }
-    return latest;
-  } catch {
-    return null;
   }
+  return latest;
 }
 
 function formatCbrtEvdsRequestDate(date: Date): string {

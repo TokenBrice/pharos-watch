@@ -1,6 +1,8 @@
+import { z } from "zod";
 import { fetchTextWithRetry } from "../../lib/fetch-retry";
 import { rethrowIfAborted } from "../../lib/abort";
 import { logWorkerEvent } from "../../lib/structured-log";
+import { parseJsonObjectWithSchema } from "../../lib/json-parse";
 import {
   SIX_BROWSER_USER_AGENT,
   SIX_OAUTH_TOKEN_URL,
@@ -13,15 +15,11 @@ import {
 } from "./shared";
 import { isValidBenchmarkRate, parseEuropeanDate, parseRate } from "./shared";
 
+const SixOauthTokenSchema = z.object({ access_token: z.string().optional() });
+
 function parseSixOauthToken(json: string): string | null {
-  try {
-    const parsed = JSON.parse(json) as Record<string, unknown>;
-    return typeof parsed.access_token === "string" && parsed.access_token.trim() !== ""
-      ? parsed.access_token
-      : null;
-  } catch {
-    return null;
-  }
+  const accessToken = parseJsonObjectWithSchema(json, SixOauthTokenSchema)?.access_token;
+  return typeof accessToken === "string" && accessToken.trim() !== "" ? accessToken : null;
 }
 
 export function parseSixSar3mcCsv(csv: string): { recordDate: string; rate: number } | null {

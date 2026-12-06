@@ -12,6 +12,7 @@ import { encodeBalanceOfCallData } from "../../lib/evm-selectors";
 import type { EvmMulticall3Result } from "../../lib/evm-rpc";
 import { sha256Hex } from "../../lib/hash";
 import { decodeUint256Word } from "../../lib/evm-abi-codec";
+import { parseJson } from "../../lib/json-parse";
 import type { AdapterContext, AdapterResult } from "./types";
 import {
   decimalNumberFromBigInt,
@@ -49,12 +50,17 @@ const kerneSignedPorEnvelopeSchema = z.object({
 
 type KerneSignedPorPayload = z.output<typeof kerneSignedPorEnvelopeSchema>;
 
-interface KerneSignedCanonical {
-  schema_version?: number;
-  timestamp?: number;
-  psm_usdc_reserve?: number;
-  outstanding_kusd?: number;
-}
+/** Only guards that the signed canonical decodes to a plain object; the
+ *  field-level semantics (finite numbers, timestamp) stay with
+ *  `adaptKerneSignedPor`, which owns their error messages. */
+const kerneSignedCanonicalSchema = z.object({
+  schema_version: z.unknown().optional(),
+  timestamp: z.unknown().optional(),
+  psm_usdc_reserve: z.unknown().optional(),
+  outstanding_kusd: z.unknown().optional(),
+});
+
+type KerneSignedCanonical = z.output<typeof kerneSignedCanonicalSchema>;
 
 function requireString(value: unknown, label: string): string {
   if (typeof value === "string" && value.trim() !== "") return value.trim();
@@ -114,12 +120,18 @@ async function verifySignedAttestation(
     throw new Error(`${ADAPTER_KEY} signature does not recover the pinned signer`);
   }
 
-  let canonical: KerneSignedCanonical;
-  try {
-    canonical = JSON.parse(canonicalField) as KerneSignedCanonical;
-  } catch {
+  const canonicalJson = parseJson(canonicalField);
+  if (!canonicalJson.ok) {
     throw new Error(`${ADAPTER_KEY} signed_payload_canonical is not valid JSON`);
   }
+  const canonicalResult = kerneSignedCanonicalSchema.safeParse(canonicalJson.value);
+  if (!canonicalResult.success) {
+    const issue = canonicalResult.error.issues[0];
+    throw new Error(
+      `${ADAPTER_KEY} signed_payload_canonical failed schema validation at ${issue?.path.join(".") || "root"}: ${issue?.message}`,
+    );
+  }
+  const canonical = canonicalResult.data;
 
   return { canonical, attestationHash };
 }

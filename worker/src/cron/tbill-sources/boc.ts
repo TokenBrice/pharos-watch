@@ -1,6 +1,10 @@
+import { z } from "zod";
 import { BOC_CORRA_URL } from "./shared";
 import { USER_AGENT } from "../../lib/constants";
+import { parseJsonObjectWithSchema } from "../../lib/json-parse";
 import { type BenchmarkResponseDiagnostic, fetchAndParseBenchmark, isValidBenchmarkRate, parseRate } from "./shared";
+
+const BocValetSeriesSchema = z.object({ observations: z.array(z.record(z.string(), z.unknown())) });
 
 /**
  * Parse a Bank of Canada Valet observations response. Shape:
@@ -10,22 +14,17 @@ export function parseBocValetSeries(
   json: string,
   seriesCode: string,
 ): { recordDate: string; rate: number } | null {
-  try {
-    const parsed = JSON.parse(json) as { observations?: Array<Record<string, unknown>> };
-    const observations = parsed.observations;
-    if (!Array.isArray(observations) || observations.length === 0) return null;
-    for (let i = observations.length - 1; i >= 0; i--) {
-      const obs = observations[i];
-      const d = typeof obs?.d === "string" ? obs.d : null;
-      const cell = obs?.[seriesCode] as { v?: unknown } | undefined;
-      const rate = parseRate(typeof cell?.v === "string" ? cell.v : null);
-      if (!d || !isValidBenchmarkRate(rate)) continue;
-      return { rate, recordDate: d };
-    }
-    return null;
-  } catch {
-    return null;
+  const observations = parseJsonObjectWithSchema(json, BocValetSeriesSchema)?.observations;
+  if (!observations || observations.length === 0) return null;
+  for (let i = observations.length - 1; i >= 0; i--) {
+    const obs = observations[i];
+    const d = typeof obs?.d === "string" ? obs.d : null;
+    const cell = obs?.[seriesCode] as { v?: unknown } | undefined;
+    const rate = parseRate(typeof cell?.v === "string" ? cell.v : null);
+    if (!d || !isValidBenchmarkRate(rate)) continue;
+    return { rate, recordDate: d };
   }
+  return null;
 }
 
 export async function tryBocCorra(
