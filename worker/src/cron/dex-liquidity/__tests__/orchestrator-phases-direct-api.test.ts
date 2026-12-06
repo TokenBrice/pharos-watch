@@ -8,6 +8,7 @@ import {
 import { fetchDirectApiFixture } from "../../__tests__/dex-liquidity-direct-api.test-support";
 import { buildAuthoritativeStagedPoolConfirmationIndex } from "../orchestrator-phases/authoritative";
 import { createKnownPoolIdentityIndex } from "../pool-identity";
+import { buildKnownPoolAddresses } from "../fetch-primary";
 import { initSourcePoolGraph } from "../pool-helpers";
 import { buildChainAddressKey } from "../token-resolution";
 import { makeNoopD1 } from "../../../test-helpers/noop-d1";
@@ -498,6 +499,21 @@ describe("integrateDirectApiLiquidityPhase", () => {
       volume24hUsd,
       observedAtSec: pancakeEthereumPool.volumeWindowEndSec,
     });
+  });
+
+  it("keeps a distinct direct 25 bp PancakeSwap v3 pool beside fee-less amm and 1 bp v3 DL rows", async () => {
+    const tokens = ["0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", "0xdac17f958d2ee523a2206206994597c13d831ec7"];
+    const dl = (pool: string, project: string, poolMeta?: string) => ({ pool, chain: "Ethereum", project, symbol: "USDC-USDT",
+      poolMeta, tvlUsd: 1_000_000, volumeUsd1d: 0, volumeUsd7d: 0, underlyingTokens: tokens, stablecoin: true,
+      apyBase: null, apyReward: null, apy: 0, sigma: 0, exposure: "multi", count: 1 });
+    const result = await runDirectApiScenario({
+      knownPoolIndex: buildKnownPoolAddresses([dl("amm-uuid", "pancakeswap-amm"), dl("v3-uuid", "pancakeswap-amm-v3", "0.01%")],
+        new Set(), new Map(), new Map()),
+      directApiPools: [makeSolanaDirectPool({ source: "pancakeswap", chain: "ethereum", poolAddress: "0x00000000000000000000000000000000000000bb",
+        poolType: "pancakeswap-v3-25bp", tokens: tokens.map((address, index) => ({ address, symbol: ["USDC", "USDT"][index]!, decimals: 6 })) })],
+      chainAddressToId: new Map(tokens.map((address, index) => [buildChainAddressKey("ethereum", address), ["usdc-circle", "usdt-tether"][index]!])),
+    });
+    expect(result.acceptedByProtocolChain).toEqual({ "pancakeswap:ethereum": 1 });
   });
 });
 

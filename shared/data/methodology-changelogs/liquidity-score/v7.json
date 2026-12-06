@@ -1,5 +1,19 @@
 [
   {
+    "version": "7.65",
+    "title": "Staged concentrated pools dedupe against DefiLlama by fee tier",
+    "date": "2026-12-06",
+    "effectiveAt": 1796583600,
+    "summary": "A CoinGecko onchain staged concentrated-liquidity pool is no longer retained beside the DefiLlama observation of the same pair and fee tier, which had counted the same physical pool twice (Frontier G1: Ethereum Uniswap v3 EUROC/EURCV 0.01% `0x6d07…` on EURC and EURCV).",
+    "impact": [
+      "DefiLlama Uniswap v3 rows carry provider UUIDs, so staged rows dedupe against them by derived pair identity. That identity never matched: the known-pool index registered DefiLlama concentrated rows without their `poolMeta` fee tier and with DefiLlama's stablecoin-pair flag, while staged CoinGecko rows carry a fee tier and no stability observation. The optional-wildcard fallback then failed whenever the pair had a second staged fee tier, as EUROC/EURCV does, so both observations were retained.",
+      "Scoring-admitted DefiLlama Uniswap v3 rows now feed a staged-only index of chain, token pair and exact fee pips (from `poolMeta`), scoped to each stablecoin the row is credited to. A staged row from an allowlisted canonical Uniswap v3 dex id, whose exact fee comes only from a trailing pool-name suffix such as `0.01%` (never the rounded fee tier), is dropped when exactly one admitted DefiLlama row of the same coin has its pair and fee, no other staged row of the coin shares them, and the two do not name different exact pool addresses. A primary row credited only to another coin, a staged row without an exact fee suffix, a disagreeing or ambiguous known fee, or a conflicting exact address vetoes every fee-blind derived match while exact-address dedupe still applies. Only canonical Uniswap v3 qualifies (one factory per chain, fixed tiers): forks, Uniswap v4 (hooks, tick spacing) and Aero Slipstream (several CL factories) keep the existing identity rules.",
+      "A replay against the 2026-12-06 registry and DefiLlama yields removes 156 duplicate staged Uniswap v3 pools (~$483M), led by USDC (~$286M, e.g. Base WETH/USDC 0.3% `0x6c56…` and Ethereum USDC/WETH 0.05% `0x88e6…`) and USDT (~$139M), plus XAUT (~$13M), PAXG (~$12M), USDG (~$10M), DAI (~$7M), EURC (~$5.7M) and EURCV (~$5.4M). Because a disagreeing known fee now vetoes fee-blind matches, one staged pool previously matched to a different DefiLlama tier is retained (Robinhood LLY/USDG 0.05%, ~$9K). The shared known-pool index, direct-API dedupe and DefiLlama-preference identities are unchanged. Component weights are unchanged; v7.65 requires scoring-stage payload v14 (rejecting pre-deploy v13 captures) and starts a new retained-TVL comparison epoch so the removed duplicates are not read as a market move."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "7.64",
     "title": "Solidly stable-curve spot valuation and basic Aero protocol normalization",
     "date": "2026-12-06",

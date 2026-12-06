@@ -12,6 +12,7 @@ import {
 import { STAGED_POOL_PRICE_MAX_AGE_HOURS } from "../../../lib/dex-cron-constants";
 import { cleanupStaging, upsertStagedPools } from "../../dex-discovery/persistence";
 import { mergeStagedPools, type StagedPoolRow } from "../staging-merge";
+import { buildKnownPoolAddresses } from "../fetch-primary";
 import {
   accumulateGlobalAggregate,
   applyPoolVolumeEligibility,
@@ -33,6 +34,9 @@ import {
   createKnownPoolIdentityIndex,
   registerKnownPoolExactStablecoin,
   registerKnownPoolIdentity,
+  createConcentratedFeeTierIndex,
+  registerConcentratedFeeTier,
+  type ConcentratedFeeTierIndex,
   type KnownPoolIdentityIndex,
 } from "../pool-identity";
 import { makeStagedPoolRow as staged } from "./staging-merge.test-support";
@@ -105,11 +109,11 @@ function makeOrderbookRow(overrides: Partial<StagedPoolRow> = {}): StagedPoolRow
 
 async function runMerge(
   rows: unknown[] | (() => Promise<{ results: unknown[] }>),
-  opts: { metrics?: Map<string, SourcePoolGraph>; known?: KnownPoolIdentityIndex; now?: number; tracked?: Map<string, string>; auth?: AuthoritativeStagedPoolConfirmationIndex; counters?: ReturnType<typeof initLiquidityFallbackCounters> } = {},
+  opts: { metrics?: Map<string, SourcePoolGraph>; known?: KnownPoolIdentityIndex; now?: number; tracked?: Map<string, string>; auth?: AuthoritativeStagedPoolConfirmationIndex; counters?: ReturnType<typeof initLiquidityFallbackCounters>; tiers?: ConcentratedFeeTierIndex } = {},
 ) {
   const metrics = opts.metrics ?? new Map<string, SourcePoolGraph>();
   const known = opts.known ?? makeKnownPoolIndex();
-  const result = await mergeStagedPools(createMockDb(rows), metrics, known, opts.now ?? NOW, opts.tracked ?? new Map(), undefined, opts.auth, opts.counters);
+  const result = await mergeStagedPools(createMockDb(rows), metrics, known, opts.now ?? NOW, opts.tracked ?? new Map(), undefined, opts.auth, opts.counters, undefined, undefined, opts.tiers);
   return { result, metrics, known };
 }
 
@@ -404,6 +408,31 @@ describe("mergeStagedPools", () => {
     expect(result.skippedByOptionalWildcardIdentityCount).toBe(0);
     expect(result.mergedCount).toBe(2);
     expect(metrics.get("bold-liquity")?.pools).toHaveLength(2);
+  });
+
+  it.each([
+    ["0.01%", true, "eurc-circle", [["0.01%", 1], ["0.05%", null]], [SECOND_ADDR]],
+    ["0.01%", true, "eurc-circle", [["0.01%", null], ["0.05%", null]], [SECOND_ADDR]],
+    ["0.02%", true, "eurc-circle", [["0.05%", 5]], [EXACT_ADDR]],
+    ["0.02%", false, "eurc-circle", [["0.05%", 5, 0]], [EXACT_ADDR]],
+    ["0.01%", false, "eurc-circle", [["0.01%", 1, 0], ["0.01%", 1, 1]], [EXACT_ADDR, SECOND_ADDR]],
+    ["0.05%", false, "eurc-circle", [["", 5, 0]], [EXACT_ADDR]],
+    ["0.05%", false, "eurc-circle", [["", 5, null]], [EXACT_ADDR]],
+    ["0.01%", false, "usdt-tether", [["0.01%", 1, 0]], [EXACT_ADDR]],
+  ] as const)("dedupes staged v3 pools against the exact DL fee tier %s only (stable %s, coin %s, %j)", async (poolMeta, stablecoin, primaryCoin, tiers, retained) => {
+    // G1: EURC 0x6d07 (EUROC/EURCV 0.01%) was retained from both DL and CoinGecko onchain.
+    const dl = { pool: "037ed84a-815a-478f-a4c8-e54f375372ea", chain: "Ethereum", project: "uniswap-v3", symbol: "EUROC-EURCV",
+      poolMeta, tvlUsd: 5_424_633, volumeUsd1d: 0, volumeUsd7d: 0, underlyingTokens: [BASE_TOKEN, QUOTE_TOKEN],
+      stablecoin, apyBase: null, apyReward: null, apy: 0, sigma: 0, exposure: "multi", count: 1 };
+    const feeTiers: ConcentratedFeeTierIndex = createConcentratedFeeTierIndex();
+    registerConcentratedFeeTier(feeTiers, primaryCoin, dl);
+    const { metrics } = await runMerge(tiers.map(([fee, feeTier, isStable], index) => staged({
+      stablecoin_id: "eurc-circle", source: "cg_onchain", protocol: "uniswap-v3", dex_id: "uniswap_v3", is_stable: isStable ?? null,
+      base_token: BASE_TOKEN, quote_token: QUOTE_TOKEN, discovered_at: NOW - 3600, pool_id: `ethereum:${[EXACT_ADDR, SECOND_ADDR][index]}`,
+      symbol: fee ? `EUROC / EURCV ${fee}` : "EUROC / EURCV", tvl_usd: 1_000_000, pool_type: feeTier ? `cg-cl-${feeTier}bp` : "cg-concentrated", fee_tier: feeTier,
+    })), { known: buildKnownPoolAddresses([dl], new Set(), new Map(), new Map()), tiers: feeTiers });
+
+    expect(metrics.get("eurc-circle")?.pools.map((pool) => pool.poolId).sort()).toEqual(retained.map((address) => `ethereum:${address}`));
   });
 
   it("surfaces a missing mandatory staging table", async () => {

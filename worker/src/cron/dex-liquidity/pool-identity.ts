@@ -426,6 +426,97 @@ export function getIdentityDedupReason(
   return "derived_optional_wildcard";
 }
 
+/**
+ * Staged-pool dedupe only. Canonical Uniswap v3 slugs, matched exactly (the
+ * DefiLlama project plus the CoinGecko/GeckoTerminal dex ids in the registry):
+ * one factory per chain with fixed fee tiers, so (chain, pair, exact fee)
+ * names one pool. Forks, Uniswap v4 (hooks, tick spacing) and Aero Slipstream
+ * (several CL factories) never qualify.
+ */
+const CANONICAL_UNISWAP_V3_SLUGS: ReadonlySet<string> = new Set([
+  "uniswap-v3", "uniswap_v3", "uniswap_v3_arbitrum", "uniswap_v3_celo", "uniswap_v3_optimism", "uniswap_v3_polygon_pos",
+  "uniswap-v3-arc", "uniswap-v3-avalanche", "uniswap-v3-base", "uniswap-v3-monad",
+  "uniswap-v3-robinhood", "uniswap-v3-stable", "uniswap-v3-unichain", "uniswap-v3-world-chain", "uniswap-v3-x-layer",
+  "uniswap-v3-zksync",
+]);
+/** Coin | pair key -> exact fee pips -> exact pool key of each admitted primary row (null: opaque provider id). */
+export interface ConcentratedFeeTierIndex {
+  byCoinPair: Map<string, Map<number, (string | null)[]>>;
+  indexedPairs: Set<string>;
+}
+
+export function createConcentratedFeeTierIndex(): ConcentratedFeeTierIndex {
+  return { byCoinPair: new Map(), indexedPairs: new Set() };
+}
+
+/** Exact pips from a standalone trailing percentage ("EUROC / EURCV 0.01%", poolMeta "0.05%"); no float rounding. */
+export function parseTrailingFeePips(text: unknown): number | null {
+  if (typeof text !== "string") return null;
+  const trimmed = text.trimEnd();
+  if (!trimmed.endsWith("%")) return null;
+  const body = trimmed.slice(0, -1);
+  let start = body.length;
+  while (start > 0 && !/\s/.test(body[start - 1]!)) start--;
+  const parts = body.slice(start).split(".");
+  if (parts.length > 2) return null;
+  const [whole = "", fraction = ""] = parts;
+  if (!/^\d+$/.test(whole) || (parts.length === 2 && !/^\d+$/.test(fraction))) return null;
+  let fracEnd = fraction.length;
+  while (fracEnd > 0 && fraction[fracEnd - 1] === "0") fracEnd--;
+  const exactFraction = fraction.slice(0, fracEnd);
+  if (exactFraction.length > 4) return null;
+  const pips = Number(whole) * 10_000 + Number(exactFraction.padEnd(4, "0"));
+  return pips >= 1 && pips <= 100_000 ? pips : null;
+}
+
+/** Null unless the raw protocol slug is a canonical Uniswap v3 deployment. */
+export function buildConcentratedFeeTierPairKey(chain: string, protocol: string, tokenAddresses: readonly string[]): string | null {
+  if (!CANONICAL_UNISWAP_V3_SLUGS.has(protocol.trim().toLowerCase())) return null;
+  const chainNorm = canonicalExitRouteChain(chain);
+  const tokens = tokenAddresses.map((token) => canonicalExitRouteScopedId(chainNorm, token)).filter(Boolean).sort();
+  return tokens.length === 2 && tokens[0] !== tokens[1] ? [chainNorm, "uniswap-v3", tokens.join(":")].join("|") : null;
+}
+
+/** Records one scoring-admitted primary row under the coin it is credited to. */
+export function registerConcentratedFeeTier(
+  index: ConcentratedFeeTierIndex,
+  stablecoinId: string,
+  pool: Pick<LlamaPool, "chain" | "project" | "pool" | "poolMeta" | "underlyingTokens">,
+): void {
+  const pairKey = buildConcentratedFeeTierPairKey(pool.chain, pool.project, pool.underlyingTokens ?? []);
+  const feePips = parseTrailingFeePips(pool.poolMeta);
+  if (pairKey == null || feePips == null) return;
+  const { exactPoolKey } = buildPoolIdentity({ chain: pool.chain, protocol: pool.project, poolAddressOrId: pool.pool, tokenAddresses: [] });
+  const tiers = index.byCoinPair.get(`${stablecoinId}|${pairKey}`) ?? new Map<number, (string | null)[]>();
+  tiers.set(feePips, [...(tiers.get(feePips) ?? []), exactPoolKey]);
+  index.byCoinPair.set(`${stablecoinId}|${pairKey}`, tiers);
+  index.indexedPairs.add(pairKey);
+}
+
+/**
+ * "match": exactly one admitted primary row of this coin has the pair and
+ * exact fee, without a different exact pool address. "veto": another coin
+ * credited the pair, the staged row lacks an exact fee suffix, the coin's known
+ * primary fees for the pair all differ, the tier is ambiguous, or both sides
+ * name different exact addresses, so no fee-blind derived match may pair them.
+ * Null: no tier evidence; ordinary identity rules apply.
+ */
+export function matchConcentratedFeeTier(
+  index: ConcentratedFeeTierIndex | undefined,
+  stablecoinId: string,
+  pairKey: string | null,
+  feePips: number | null,
+  exactPoolKey: string | null,
+): "match" | "veto" | null {
+  if (!index || pairKey == null) return null;
+  const tiers = index.byCoinPair.get(`${stablecoinId}|${pairKey}`);
+  if (!tiers) return index.indexedPairs.has(pairKey) ? "veto" : null;
+  if (feePips == null) return "veto";
+  const primaryKeys = tiers.get(feePips) ?? [];
+  const [primaryKey] = primaryKeys;
+  return primaryKeys.length === 1 && !(primaryKey && exactPoolKey && primaryKey !== exactPoolKey) ? "match" : "veto";
+}
+
 export function partitionByKnownIdentity<T>(
   entries: readonly T[],
   identityFor: (entry: T, index: number) => PoolIdentity,

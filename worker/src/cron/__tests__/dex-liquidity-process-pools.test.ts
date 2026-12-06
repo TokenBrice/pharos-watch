@@ -212,6 +212,21 @@ describe("processPoolMetrics", () => {
     })), { asOfSec: 1000, maxObservationAgeSec: 72 * 3600 }).totalVolume24hUsd).toBe(20_000);
   });
 
+  it("indexes exact v3 fee tiers of admitted rows per credited coin, treating non-string poolMeta as unavailable", () => {
+    const healthy = makePool({ pool: "10000000-0000-4000-8000-000000000000", project: "uniswap-v3",
+      underlyingTokens: ["0xusdc", "0xusdt"], poolMeta: "0.01%" });
+    const { concentratedFeeTiers, rejections } = processPoolMetrics({
+      pools: [healthy, { ...healthy, pool: "20000000-0000-4000-8000-000000000000", poolMeta: "0.05%", volumeUsd1d: -1 },
+        { ...healthy, pool: "30000000-0000-4000-8000-000000000000", poolMeta: { fee: "0.3%" } as unknown as string }],
+      dexProjects: new Set(["uniswap-v3"]), symbolToChainScopedIds: new Map(),
+      chainAddressToId: new Map([["ethereum:0xusdc", "usdc-circle"], ["ethereum:0xusdt", "usdt-tether"]]),
+      curvePoolMap: new Map(), ...noV3(),
+    });
+    expect(rejections).toMatchObject([{ reason: "invalid-pool-volume" }]);
+    expect([...concentratedFeeTiers.byCoinPair].map(([key, tiers]) => [key.split("|")[0], [...tiers]]))
+      .toEqual(["usdc-circle", "usdt-tether"].map((id) => [id, [[100, [null]]]]));
+  });
+
   it.each(["tvlUsd", "volumeUsd1d", "poolMeta"] as const)("quarantines conflicting provider %s in either arrival order", (field) => {
     const first = makePool({ pool: "same-provider-uuid", project: "uniswap-v3", poolMeta: "0.01%" });
     const conflict = { ...first, [field]: field === "poolMeta" ? "0.05%" : 200_000 };

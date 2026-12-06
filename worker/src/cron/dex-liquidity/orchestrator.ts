@@ -921,7 +921,7 @@ async function buildDexLiquidityPoolState(
     sourceState.subgraphEnrichment.uniV3PoolFees,
   );
 
-  const { metrics, rejections } = processPoolMetrics({
+  const { metrics, rejections, concentratedFeeTiers } = processPoolMetrics({
     pools: preferredPrimaryPools,
     dexProjects: sourceState.dataSources.dexProjects,
     symbolToChainScopedIds: sourceState.lookups.symbolToChainScopedIds,
@@ -1020,6 +1020,7 @@ async function buildDexLiquidityPoolState(
     ctx.fallbackCounters,
     ctx.signal,
     sourceState.priceObservations,
+    concentratedFeeTiers,
   );
   const { stagedWriteback, observedThisRun } = staged;
   // Staging can add registry-only Fluid pools after live quote capture.

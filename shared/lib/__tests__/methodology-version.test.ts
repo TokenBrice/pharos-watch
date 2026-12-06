@@ -271,5 +271,6 @@ describe("liquidity TVL-basis break list", () => {
     expect(liquidityTvlBasisEpoch("7.62")).toBe(liquidityTvlBasisEpoch("7.61") + 1);
     expect(liquidityTvlBasisEpoch("7.63")).toBe(liquidityTvlBasisEpoch("7.62"));
     expect(liquidityTvlBasisEpoch("7.64")).toBe(liquidityTvlBasisEpoch("7.63") + 1);
+    expect(liquidityTvlBasisEpoch("7.65")).toBe(liquidityTvlBasisEpoch("7.64") + 1);
   });
 });

@@ -903,7 +903,7 @@ describe("DEX liquidity scoring stage", () => {
         withPayload([JSON.stringify(invalidHeader), ...rest].join("\n")),
       ])).toThrow(/primary price/);
     }
-    for (const schemaVersion of [1, 2, 3, 4, 5, 6, 12]) {
+    for (const schemaVersion of [1, 2, 3, 4, 5, 6, 12, 13]) {
       expect(() =>
         decode([
           withPayload([JSON.stringify({ ...JSON.parse(header!), schemaVersion }), ...rest].join("\n")),
