@@ -131,6 +131,27 @@ export const ON_CHAIN_RATE_CONFIGS: OnChainRateConfig[] = [
   erc4626Rate("svzchf-frankencoin", "ethereum", "0xe5f130253ff137f9917c0107659a4c5262abf6b0", 18, 18, null),
   erc4626Rate("steakusdc-steakhouse-base", "base", "0xbeef0e0834849acc03f0089f01f4f1eeb06873c9", 18, 6, 6),
   erc4626Rate("gpyusdse-galaxy", "stable", "0x8c3250f028a2c8d29319eb3ee3214b90462394ba", 18, 6, 6),
+  // Reviewed 2026-12-06 at Ethereum block 26574400 against the tracked Ethereum
+  // deployment: decimals(), asset(), convertToAssets(one whole share) and
+  // totalAssets(). None has a pinned DL pool, so totalAssets measures USD venue TVL.
+  // gtUSDCp over USDC: convertToAssets(1e18) = 1045167 (1.045167); totalAssets 73,598,126 USDC.
+  erc4626Rate("gtusdcp-gauntlet", "ethereum", "0x8c106eedad96553e64287a5a6839c3cc78afa3d0", 18, 6, 6),
+  // sUSDD over USDD: convertToAssets(1e18) = 1075204185921912125 (1.075204); totalAssets 120.27M USDD.
+  erc4626Rate("susdd-tron-dao-reserve", "ethereum", "0xc5d6a7b61d18afa11435a889557b068bb9f29930", 18, 18, 18),
+  // cUSDO over USDO: convertToAssets(1e18) = 1069012331424012539 (1.069012); totalAssets 10.23M USDO.
+  erc4626Rate("cusdo-openeden", "ethereum", "0xad55aebc9b8c03fc43cd9f62260391c13c23e7c0", 18, 18, 18),
+  // sYUSD over YUSD: convertToAssets(1e18) = 1065333054565555840 (1.065333); totalAssets 11.57M YUSD.
+  erc4626Rate("syusd-aegis", "ethereum", "0xfe0ccc9942e98c963fe6b4e5194eb6e3baa4cb64", 18, 18, 18),
+  // autoUSD over USDC: convertToAssets(1e18) = 1117133 (1.117133); totalAssets 2,533,927 USDC.
+  erc4626Rate("autousd-auto-finance", "ethereum", "0xa7569a44f348d3d70d8ad5889e50f78e33d80d35", 18, 6, 6),
+  // eEARN over USDC: convertToAssets(1e6) = 1064984 (1.064984); totalAssets 1,629,298 USDC.
+  erc4626Rate("eearn-ember", "ethereum", "0x9be9294722f8aad37b11a9792be2c782182cafa2", 6, 6, 6),
+  // yUSD over USDC: convertToAssets(1e18) = 998453 (0.998453), unchanged since the
+  // last distribution on 2026-02-01, so a measured 0% is genuine; totalAssets 10,696,287 USDC.
+  erc4626Rate("yusd-yieldfi", "ethereum", "0x19ebd191f7a24ece672ba13a302212b5ef7f35cb", 18, 6, 6),
+  // fxSAVE is deliberately not wired: its asset fxSP (FxUSDBasePool) is an
+  // appreciating NAV share (nav() 1.0118 at block 26574400), so convertToAssets
+  // (1.12185 fxSP per fxSAVE) would under-report holder USD return by the fxSP NAV growth.
 ];
 ON_CHAIN_RATE_CONFIGS.sort((a, b) => a.stablecoinId.localeCompare(b.stablecoinId));
 

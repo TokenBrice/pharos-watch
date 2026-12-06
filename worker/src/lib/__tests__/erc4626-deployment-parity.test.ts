@@ -29,9 +29,9 @@ const digest = (value: unknown) => createHash("sha256").update(JSON.stringify(ca
 
 describe("ERC-4626 deployment parity", () => {
   it("preserves every rate field in deterministic source order, including Axis and independent precisions", () => {
-    expect(ON_CHAIN_RATE_CONFIGS).toHaveLength(62);
+    expect(ON_CHAIN_RATE_CONFIGS).toHaveLength(69);
     // The source-ordered fixture includes XGLD's reviewed XAUt return denomination.
-    expect(digest(ON_CHAIN_RATE_CONFIGS)).toBe("320bb708561a6adc1ff5eceb9d6e1b14f8dee23a33d1ccd333541a81effba3a3");
+    expect(digest(ON_CHAIN_RATE_CONFIGS)).toBe("f4aac0d4e666bb78ff584722d60916fd033800ffe86ae5254326ac35737be7d1");
   });
 
   it("preserves every NAV deployment triple, trust flag and route order", () => {

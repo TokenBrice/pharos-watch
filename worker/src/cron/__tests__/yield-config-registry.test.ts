@@ -153,6 +153,36 @@ describe("yield config registry", () => {
     }
   });
 
+  it("reads the seven reviewed Wave 3B Ethereum vaults and keeps fxSAVE off the generic reader", () => {
+    // Pinned 2026-12-06 at Ethereum block 26574400: one whole share decoded in asset decimals.
+    const expected: Record<string, { contract: string; shareDecimals: number; assetDecimals: number }> = {
+      "gtusdcp-gauntlet": { contract: "0x8c106eedad96553e64287a5a6839c3cc78afa3d0", shareDecimals: 18, assetDecimals: 6 },
+      "susdd-tron-dao-reserve": { contract: "0xc5d6a7b61d18afa11435a889557b068bb9f29930", shareDecimals: 18, assetDecimals: 18 },
+      "cusdo-openeden": { contract: "0xad55aebc9b8c03fc43cd9f62260391c13c23e7c0", shareDecimals: 18, assetDecimals: 18 },
+      "syusd-aegis": { contract: "0xfe0ccc9942e98c963fe6b4e5194eb6e3baa4cb64", shareDecimals: 18, assetDecimals: 18 },
+      "autousd-auto-finance": { contract: "0xa7569a44f348d3d70d8ad5889e50f78e33d80d35", shareDecimals: 18, assetDecimals: 6 },
+      "eearn-ember": { contract: "0x9be9294722f8aad37b11a9792be2c782182cafa2", shareDecimals: 6, assetDecimals: 6 },
+      "yusd-yieldfi": { contract: "0x19ebd191f7a24ece672ba13a302212b5ef7f35cb", shareDecimals: 18, assetDecimals: 6 },
+    };
+    for (const [id, pin] of Object.entries(expected)) {
+      const config = ON_CHAIN_RATE_CONFIGS.find((entry) => entry.stablecoinId === id);
+      expect(config, id).toMatchObject({
+        chain: "ethereum",
+        contract: pin.contract,
+        selector: "0x07a2d13a",
+        decimals: pin.assetDecimals,
+        tvlRead: { kind: "erc4626-total-assets", decimals: pin.assetDecimals },
+      });
+      expect(BigInt(config!.inputAmount), id).toBe(10n ** BigInt(pin.shareDecimals));
+      expect(YIELD_POOL_MAP[id], id).toBeUndefined();
+    }
+    // fxSAVE wraps fxSP, an appreciating FxUSDBasePool NAV share (nav() 1.0118 at
+    // the same block): convertToAssets would under-report holder return by the fxSP NAV growth.
+    expect(ON_CHAIN_RATE_CONFIGS.some((entry) => entry.stablecoinId === "fxsave-f-x-protocol")).toBe(false);
+    expect(YIELD_ADAPTER_MANIFEST.find((entry) => entry.stablecoinId === "fxsave-f-x-protocol")
+      ?.strategies.some((entry) => entry.kind === "price-derived")).toBe(true);
+  });
+
   it("keeps frozen coins out of every curated yield registry", () => {
     for (const id of FROZEN_IDS) {
       expect(YIELD_POOL_MAP[id], id).toBeUndefined();

@@ -18,8 +18,17 @@ vi.mock("@shared/lib/tracked-stablecoin-utils", async (importOriginal) => {
       "sbold-k3-capital",
       "susde-ethena",
       "usdo-openeden",
-      "gtusdcp-gauntlet",
     ].map((id) => registry.TRACKED_META_BY_ID.get(id)!),
+  };
+});
+vi.mock("@shared/lib/yield-source-risk-registry", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@shared/lib/yield-source-risk-registry")>();
+  return {
+    ...actual,
+    // Every production reviewed child with a lending venue now carries a pool pin
+    // or a Tier-1 reader, so Layer 3 can no longer reach its own-venue rule. A
+    // synthetic review on the unpinned cohort coin keeps that rule testable.
+    YIELD_VARIANT_CHILD_VENUE_PROTOCOLS: { ...actual.YIELD_VARIANT_CHILD_VENUE_PROTOCOLS, "eutbl-spiko": "centrifuge" },
   };
 });
 vi.mock("../sources-optional", async (importOriginal) => {
@@ -231,27 +240,29 @@ describe("Layer 3 never adopts a lending-venue pool", () => {
   });
 
   it("keeps a reviewed vault share's own venue when the pool project matches", async () => {
+    // A Tier-1 rate config skips Layer 3 entirely (gtUSDCp moved to the reader on
+    // 2026-12-06), so the rule is exercised through the synthetic centrifuge review.
     const vaultPool = pool({
-      pool: "gtusdcp-ethereum-morpho",
-      symbol: "gtUSDCp",
+      pool: "eutbl-centrifuge-market",
+      symbol: "EUTBL",
       chain: "Ethereum",
-      project: "morpho-blue",
+      project: "centrifuge",
       tvlUsd: 23_000_000,
       apy: 4.6,
       apyBase: 4.6,
-      underlyingTokens: ["0x8c106eedad96553e64287a5a6839c3cc78afa3d0"],
+      underlyingTokens: ["0xa0769f7a8fc65e47de93797b4e21c073c117fc80"],
     });
     const resolved = await resolvePools([vaultPool]);
-    const row = resolved.find((entry) => entry.id === "gtusdcp-gauntlet" && entry.yield?.sourceKey === vaultPool.pool);
+    const row = resolved.find((entry) => entry.id === "eutbl-spiko" && entry.yield?.sourceKey === vaultPool.pool);
 
     expect(row?.yield).toMatchObject({
       dataSource: "defillama",
-      yieldType: "lending-vault",
+      yieldType: "nav-appreciation",
     });
-    const evaluated = (await evaluate(resolved, ["gtusdcp-gauntlet"])).evaluatedSources.find(
-      (source) => source.id === "gtusdcp-gauntlet" && source.sourceKey === vaultPool.pool,
+    const evaluated = (await evaluate(resolved, ["eutbl-spiko"])).evaluatedSources.find(
+      (source) => source.id === "eutbl-spiko" && source.sourceKey === vaultPool.pool,
     );
-    expect(evaluated?.yieldSource).toBe("Gauntlet USDC Prime MetaMorpho vault");
+    expect(evaluated?.yieldSource).toBe("Spiko EU T-Bills MMF (Eurozone Treasury bill NAV)");
   });
 
   it("keeps a Layer 3 match native when its project is not a lending venue", async () => {
