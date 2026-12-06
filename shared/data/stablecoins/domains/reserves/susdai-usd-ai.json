@@ -2,12 +2,14 @@
   "id": "susdai-usd-ai",
   "reserves": [
     {
-      "sourceKey": "usdai-proof-of-reserves:pyusd",
-      "name": "PYUSD (PayPal USD)",
-      "pct": 59.85662601,
+      "sourceKey": "usdai-proof-of-reserves:vault-usdai",
+      "name": "USDai (idle in sUSDai vault)",
+      "pct": 24.837068597636,
       "risk": "low",
+      "coinId": "usdai-usd-ai",
+      "depType": "collateral",
       "assetClass": "stablecoin",
-      "issuerOrObligor": "Paxos (PYUSD issuer) held in USD.AI reserve contracts",
+      "issuerOrObligor": "USD.AI (USDai issuer); idle USDai deposit balance net of serviced redemptions held by the sUSDai vault",
       "riskFactors": [
         "counterparty",
         "custody",
@@ -16,13 +18,29 @@
       "liquidityHorizon": "immediate"
     },
     {
+      "sourceKey": "usdai-proof-of-reserves:escrow-receivable",
+      "name": "Escrowed USDai receivable (pending deals)",
+      "pct": 32.278297545781,
+      "risk": "high",
+      "assetClass": "other",
+      "issuerOrObligor": "USD.AI escrow administrator holding USDai for pending GPU deals (off-chain escrow; token custody unproven)",
+      "riskFactors": [
+        "credit",
+        "custody",
+        "legal",
+        "liquidity",
+        "counterparty"
+      ],
+      "liquidityHorizon": "unknown"
+    },
+    {
       "sourceKey": "usdai-proof-of-reserves:deal",
       "name": "GPU-backed infrastructure loans (NVIDIA hardware)",
-      "pct": 40.14337399,
+      "pct": 42.884633856583,
       "maturityDaysMax": 1095,
       "risk": "high",
       "assetClass": "private-credit",
-      "issuerOrObligor": "USD.AI borrower SPVs financing NVIDIA GPU compute (20 active share-bearing loan positions in the reviewed reserve index)",
+      "issuerOrObligor": "USD.AI borrower SPVs financing NVIDIA GPU compute (21 share-bearing loan positions in the reviewed reserve index)",
       "riskFactors": [
         "credit",
         "liquidity",
@@ -34,12 +52,12 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-10-29",
-    "reviewer": "Claude evidence renewal 2026-10-29 (R-COMP-6)",
+    "reviewedAt": "2026-12-06",
+    "reviewer": "GLM W2B reserve renewal 2026-12-06 (W2B-RESV-EXP-1)",
     "confidence": "verified",
     "sources": [
       {
-        "label": "USD.AI proof-of-reserves API (Arbitrum)",
+        "label": "USD.AI proof-of-reserves API (Arbitrum), read 2026-12-06T20:54:56Z and re-read 2026-12-06T20:59:46Z with an identical payload",
         "url": "https://api.usd.ai/usdai/dashboard/proof-of-reserves?chainId=42161"
       },
       {
@@ -47,38 +65,34 @@
         "url": "https://app.usd.ai/reserves"
       },
       {
-        "label": "Arbitrum USDai contract and PYUSD reserve balance",
-        "url": "https://arbitrum.blockscout.com/address/0x0A1a1A107E45b7Ced86833863F482Bc5f4eD82EF"
+        "label": "Pinned Arbitrum eth_call reads at block 530895000 (hash 0x94cd413586afdc1e9fefd7b829fc7e27b67d0f3e70d72cc1f329a8f414b16960, 2026-12-06T20:54:58Z), observed 2026-12-06T20:59:42Z",
+        "url": "https://arb-mainnet.g.alchemy.com/v2/"
       },
       {
-        "label": "Arbitrum USD.AI LoanRouterV2 proxy",
-        "url": "https://arbitrum.blockscout.com/address/0x1C2ED170de32846316784c4fd58A5e3C7563E12f"
-      },
-      {
-        "label": "Arbitrum PublicNode PYUSD balanceOf(USDai), block 519430000, 2026-10-29T17:55:30Z",
-        "url": "https://arbitrum-one-rpc.publicnode.com"
+        "label": "Arbitrum sUSDai vault and LoanRouterPositionManager proxy",
+        "url": "https://arbitrum.blockscout.com/address/0x0b2b2b2076d95dda7817e785989fe353fe955ef9"
       }
     ],
-    "rationale": "The live USD.AI reserve index observed on 2026-10-29 identifies 59.85662601% PYUSD and 40.14337399% across 21 share-bearing GPU loans. Published shares total 100%; six entries without share weights are not assigned additional exposure. At Arbitrum block 519430000 (2026-10-29T17:55:30Z), PYUSD balanceOf(USDai) returned 269640938241417 base units (269,640,938.241417 PYUSD), 59.617 PYUSD above the 269,640,878.624731 the same-run API normalizes, a difference consistent with the API snapshot lag. The GPU slice now carries a stated hard maturity maximum of 1,095 days: every share-bearing loan discloses a contractual term at or below 94,608,000 seconds, and the 1,460- and 1,825-day entries carry no share weight. This review verifies the current issuer-disclosed composition, liquid balance and disclosed loan terms, not the off-chain GPU identity, appraisal, insurance, SPV structure, or loan enforceability. Loan values and terms remain issuer-disclosed. Existing source keys and the serial-wrapper dependency treatment are retained.",
-    "compositionBasis": "Current USD.AI protocol reserve-index shares observed 2026-10-29; PYUSD amount reconciled to Arbitrum block 519430000; GPU-loan maturity maximum taken from the same-run per-loan contractual terms",
-    "compositionAsOf": "2026-10-29",
+    "rationale": "Re-reviewed 2026-12-06 from the USD.AI proof-of-reserves API and same-run pinned Arbitrum reads. The API publishes 28 entries whose shares total exactly 100%: one PYUSD liquid row at 42.279984179786% (125,440,089.081594 PYUSD) and 21 share-bearing GPU loan rows at 57.720015820214% (remaining principal 171,248,974.348960), while six amount-only DEAL rows carry no share weight. At Arbitrum block 530895000 (2026-12-06T20:54:58Z), PYUSD balanceOf(USDai 0x0A1a1A107E45b7Ced86833863F482Bc5f4eD82EF) returned 125,440,089.081594 PYUSD, equal to the API amount, and sUSDai vault 0x0b2b2b2076d95dda7817e785989fe353fe955ef9 returned asset() = USDai, totalAssets() 399,997,046.075320 USDai, balances() deposit 102,862,972.592572 less redemption-reserved 3,682,400.411523 (net 99,180,572.181049, equal to USDai.balanceOf(vault)), depositTimelockBalance() 128,895,244.10 and loanRouterBalances() pending principal 171,248,974.368724, which matches the API remaining principal within tolerance. The composition follows the production adapter's corroborated vault basis: idle deposit net of serviced redemptions plus the deposit timelock plus pending loan principal equals 399,324,790.649773 USDai, 0.168% below totalAssets, with the residual accrued interest disclosed rather than sliced. The resulting weights are 24.837068597636% idle USDai, 32.278297545781% escrowed USDai receivable and 42.884633856583% GPU loans; this supersedes the October 29 issuer-share look-through (PYUSD 59.85662601% / GPU 40.14337399%) because the live producer now publishes the vault-basis rows when the on-chain anchor reconciles. The escrow leg is the vault's own accounting of USDai moved to an off-chain escrow administrator for pending deals; it has no on-chain token-custody evidence and the adapter publishes it as escrow-receivable-unverified. The GPU slice keeps the stated hard maturity maximum of 1,095 days: every share-bearing loan discloses a contractual term at or below 94,608,000 seconds. This review verifies the issuer-disclosed composition and same-run on-chain vault accounting, not the off-chain GPU identity, appraisal, insurance, SPV structure, escrow custody or loan enforceability. The direct idle USDai holding is linked to the parent usdai-usd-ai, of which sUSDai is a strategy-vault variant; the two untracked legs carry non-link dispositions.",
+    "compositionBasis": "USD.AI proof-of-reserves API read 2026-12-06 corroborated by pinned Arbitrum vault-basis reads at block 530895000 (idle deposit net of serviced redemptions + deposit timelock + pending loan principal); GPU-loan maturity maximum taken from the same-run per-loan contractual terms",
+    "compositionAsOf": "2026-12-06",
     "scope": "full-composition",
-    "knownUnknownExposure": "The complete disclosed composition identifies PYUSD and GPU-loan principal. Physical GPU mapping, valuation, insurance, SPV structure, enforceability, and loan valuation remain issuer-described; this review does not independently attest those private-credit claims.",
+    "knownUnknownExposure": "All three vault legs are identified and weighted from on-chain vault accounting. The escrowed USDai receivable has no on-chain custody evidence for the off-chain escrow administrator, and physical GPU mapping, valuation, insurance, SPV structure, enforceability, and loan valuation remain issuer-described; this review does not independently attest those private-credit or escrow claims.",
     "knownUnknownExposurePct": 0,
     "nonLinkDispositions": [
       {
-        "reserveIndex": 0,
-        "reserveName": "PYUSD (PayPal USD)",
-        "pct": 59.85662601,
-        "disposition": "not-applicable",
-        "rationale": "sUSDai is a serial wrapper of USDai; this PYUSD slice is the look-through of the parent's backing. The PYUSD exposure is inherited through the reviewed serial wrapper edge to usdai-usd-ai (whose verified reserve envelope is 100% PYUSD) and is tracked on the parent asset, so the slice is not a separate parallel dependency link."
+        "reserveIndex": 1,
+        "reserveName": "Escrowed USDai receivable (pending deals)",
+        "pct": 32.278297545781,
+        "disposition": "untracked-exogenous-asset",
+        "rationale": "The escrowed USDai receivable is a claim on the USD.AI escrow administrator for pending deals, not a tracked stablecoin dependency. Its weight is the vault's own depositTimelockBalance() at the pinned block; the off-chain escrow custody of those tokens is unproven."
       },
       {
-        "reserveIndex": 1,
+        "reserveIndex": 2,
         "reserveName": "GPU-backed infrastructure loans (NVIDIA hardware)",
-        "pct": 40.14337399,
+        "pct": 42.884633856583,
         "disposition": "untracked-exogenous-asset",
-        "rationale": "GPU infrastructure loans are private-credit positions, not tracked stablecoin dependencies. The 2026-10-29 issuer reserve API publishes documentId, borrower, term in seconds, remaining amounts and share per loan: the maximum term among the 21 share-bearing active loans is 94,608,000 seconds (1,095 days), and the 1,460- and 1,825-day entries carry no share weight. That disclosed maximum is the whole-slice maturity bound recorded on the slice; it does not establish borrower credit quality, appraisal, insurance, or enforceability."
+        "rationale": "GPU infrastructure loans are private-credit positions, not tracked stablecoin dependencies. The 2026-12-06 issuer reserve API publishes documentId, borrower, term in seconds, remaining amounts and share per loan: the maximum term among the 21 share-bearing active loans is 94,608,000 seconds (1,095 days). That disclosed maximum is the whole-slice maturity bound recorded on the slice; it does not establish borrower credit quality, appraisal, insurance, or enforceability."
       }
     ]
   },

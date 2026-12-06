@@ -20,8 +20,8 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-10-29",
-    "reviewer": "Claude evidence renewal 2026-10-29 (R-COMP-6)",
+    "reviewedAt": "2026-12-06",
+    "reviewer": "GLM W2B reserve renewal 2026-12-06 (W2B-RESV-EXP-1)",
     "confidence": "verified",
     "sources": [
       {
@@ -33,21 +33,21 @@
         "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xd3fd63209fa2d55b07a0f6db36c2f43900be3094"
       },
       {
-        "label": "Ethereum RPC eth_call reads at block 26285178",
-        "url": "https://ethereum-rpc.publicnode.com"
+        "label": "Pinned Ethereum eth_call reads at block 26573568 (hash 0x456337e4f51e36ab14fba268423016bb33df5d662eace2d022784942d08ad943, 2026-12-06T20:31:47Z), observed 2026-12-06T20:59:04Z",
+        "url": "https://eth-mainnet.g.alchemy.com/v2/"
       },
       {
-        "label": "Ethereum block 26285178 (2026-10-27T16:15:11Z)",
-        "url": "https://etherscan.io/block/26285178"
+        "label": "Ethereum block 26573568 (2026-12-06T20:31:47Z)",
+        "url": "https://etherscan.io/block/26573568"
       },
       {
-        "label": "Reservoir live reserves (un-geofenced deployment mirror of app.reservoir.xyz)",
+        "label": "Reservoir live reserves (un-geofenced deployment mirror of app.reservoir.xyz), read 2026-12-06",
         "url": "https://fireworks-git-master-fortunafi.vercel.app/api/reserves/raw"
       }
     ],
-    "rationale": "Re-reviewed 2026-10-29. Reservoir documents wsrUSD as a yield-bearing token minted and redeemed through rUSD. Blockscout's fully verified Savingcoin source shows the constructor (name \"Wrapped Savings rUSD\", symbol \"wsrUSD\", admin 0xb7570e32dED63B25163369D5eb4D8e89E70e5602) setting the ERC-4626 asset to rUSD 0x09D4214C03D01F49544C0448DBE3A27f768F2b34, with deposit burning rUSD and withdrawal minting rUSD. At Ethereum block 26300200 (hash 0x5e82f30b5281d550458cee26f2cc41e229c41b8b762b986a193ec7570ff8cb09, 2026-10-29T18:29:47Z), public RPC eth_call reads on 0xd3fd63209fa2d55b07a0f6db36c2f43900be3094 returned asset() = rUSD, totalAssets() = 114,837,245.295357 rUSD, totalSupply() = 103,862,276.926083 wsrUSD (NAV about 1.1057), and rUSD.balanceOf(wrapper) = 0. The zero idle rUSD balance follows from the verified burn/mint accounting and is not evidence of a different direct reserve. The same-run Reservoir raw balance sheet reports $115,386,289.04 total assets, $115,138,203.44 total liabilities and $248,085.60 equity; wrap assets grew from 113,890,597.222 rUSD at the 2026-10-27 review. The direct composition is therefore a single 100% wrapper claim on the tracked parent rusd-reservoir, mirroring srUSD's claim on the same parent; the underlying reserve basket, strategy allocation, and custody remain upstream facts tracked on the rusd-reservoir record.",
-    "compositionBasis": "Verified Savingcoin ERC-4626 source/constructor and pinned Ethereum eth_call reads at block 26300200 (2026-10-29T18:29:47Z), corroborated by the same-run Reservoir raw balance sheet",
-    "compositionAsOf": "2026-10-29",
+    "rationale": "Re-reviewed 2026-12-06. Reservoir documents wsrUSD as a yield-bearing token minted and redeemed through rUSD. Blockscout's fully verified Savingcoin source shows the constructor (name \"Wrapped Savings rUSD\", symbol \"wsrUSD\", admin 0xb7570e32dED63B25163369D5eb4D8e89E70e5602) setting the ERC-4626 asset to rUSD 0x09D4214C03D01F49544C0448DBE3A27f768F2b34, with deposit burning rUSD and withdrawal minting rUSD. At Ethereum block 26573568 (hash 0x456337e4f51e36ab14fba268423016bb33df5d662eace2d022784942d08ad943, 2026-12-06T20:31:47Z), pinned eth_call reads on 0xd3fd63209fa2d55b07a0f6db36c2f43900be3094 returned name \"Wrapped Savings rUSD\", symbol \"wsrUSD\", asset() = rUSD, totalAssets() = 93,050,166.453432 rUSD, totalSupply() = 83,640,826.728811 wsrUSD (NAV about 1.1125), and rUSD.balanceOf(wrapper) = 0. The zero idle rUSD balance follows from the verified burn/mint accounting and is not evidence of a different direct reserve. The same-run Reservoir raw balance sheet reports $93,989,786.94 total assets, $93,770,337.53 total liabilities and $219,449.41 equity (complete: true), with the wsrUSD liability row at 93,050,405.78 rUSD against the vault's 93,050,166.45 totalAssets, a difference consistent with snapshot lag; wrap assets declined from 114,837,245.30 rUSD at the 2026-10-29 review. The direct composition is therefore a single 100% wrapper claim on the tracked parent rusd-reservoir, mirroring srUSD's claim on the same parent; the underlying reserve basket, strategy allocation, and custody remain upstream facts tracked on the rusd-reservoir record.",
+    "compositionBasis": "Verified Savingcoin ERC-4626 source/constructor and pinned Ethereum eth_call reads at block 26573568 (2026-12-06T20:31:47Z), corroborated by the same-run Reservoir raw balance sheet",
+    "compositionAsOf": "2026-12-06",
     "scope": "full-composition",
     "knownUnknownExposure": "The direct underlying is fully identified as rUSD. The wrapper intentionally burns rUSD on deposit and mints it on withdrawal, so its idle rUSD balance is zero; reserve-basket and custody details remain upstream facts tracked on rusd-reservoir.",
     "knownUnknownExposurePct": 0

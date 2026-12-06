@@ -17,8 +17,8 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-08-28",
-    "reviewer": "Codex Hive live conversion review",
+    "reviewedAt": "2026-12-06",
+    "reviewer": "GLM W2B reserve renewal 2026-12-06 (W2B-RESV-EXP-1)",
     "confidence": "verified",
     "sources": [
       {
@@ -34,17 +34,21 @@
         "url": "https://developers.hive.io/glossary/"
       },
       {
-        "label": "Pinned Hive debt-ratio implementation",
+        "label": "Pinned Hive debt-ratio implementation (database.cpp calculate_HBD_percent and update_median_feed hard-limit price correction, re-read 2026-12-06)",
         "url": "https://github.com/openhive-network/hive/blob/dab219074fd146d07305bccd4a9f869c9d94d301/libraries/chain/database.cpp"
       },
       {
-        "label": "Hive blockchain API (two-node verification at irreversible block 109401364 on 2026-08-27)",
+        "label": "Hive blockchain API (two-node agreement at head and irreversible block 112297145 on 2026-12-06T21:01:18Z)",
         "url": "https://api.hive.blog"
+      },
+      {
+        "label": "Second Hive node confirming block 112297145 (api.openhive.network)",
+        "url": "https://api.openhive.network"
       }
     ],
-    "rationale": "HBD is a native Hive protocol liability, not a claim on a segregated reserve portfolio: there are no asset reserves, only the protocol's conversion rule paying up to $1 of HIVE per HBD at the 3.5-day median witness price, bounded by debt controls. Two Hive nodes agreed at irreversible block 109401364 on 2026-08-27T22:01:24Z that the debt ratio was 26.31%: above the 20% print-stop threshold but below the 30% haircut threshold. The reviewed slice therefore uses the exact current live-adapter identity for the endogenous HIVE conversion mechanism rather than implying a third-party reserve portfolio.",
-    "compositionBasis": "Hive protocol conversion and haircut mechanism confirmed against live chain properties",
-    "compositionAsOf": "2026-08-27",
+    "rationale": "HBD is a native Hive protocol liability, not a claim on a segregated reserve portfolio: there are no asset reserves, only the protocol's conversion rule paying up to $1 of HIVE per HBD at the 3.5-day median witness price, bounded by debt controls. Two Hive nodes (api.hive.blog and api.openhive.network) returned identical dynamic global properties, feed history and hive.fund treasury balances at head and irreversible block 112297145 on 2026-12-06T21:01:18Z: current_hbd_supply 31,840,674.951 HBD less liquid treasury HBD 23,240,299.895 HBD (savings HBD zero), current_supply 602,365,128.505 HIVE, and a median feed of 602,087,267.460 HBD per 18,069,914,739.180 HIVE. Reproducing calculate_HBD_percent() after HF24 in chain integer units gives hbd_as_hive 258,115,479,907 over an adjusted virtual supply of 860,480,608,412, an exact ratio of 29.9967% that the chain rounds to 3,000 basis points (30.00%), up from 26.31% at the 2026-08-27 review. hbd_print_rate is 0 because the ratio is far above the 20% print-stop threshold (hbd_start_percent and hbd_stop_percent both 2,000), and the ratio sits at the 30% hard limit within rounding: the update_median_feed min_price (0.0333146 HBD per HIVE) remains marginally below the published median (0.0333199) at this block, so the artificial-price correction is not yet applied, but the live adapter reports the hard-limit state from the rounded basis-point ratio. The reviewed slice therefore uses the exact current live-adapter identity for the endogenous HIVE conversion mechanism rather than implying a third-party reserve portfolio.",
+    "compositionBasis": "Hive protocol conversion and haircut mechanism confirmed against live chain properties at block 112297145",
+    "compositionAsOf": "2026-12-06",
     "scope": "full-composition",
     "knownUnknownExposure": "There is no external reserve custodian, asset allocation, or legally segregated collateral pool. HBD holders instead depend on HIVE market value and liquidity, witness price-feed integrity, the 3.5-day conversion delay, and protocol debt controls. Consensus code explicitly excludes the treasury HBD balance from the debt calculation; realized USD value after conversion remains market-dependent.",
     "knownUnknownExposurePct": 0,
