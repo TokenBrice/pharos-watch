@@ -69,7 +69,7 @@
     {
       "label": "Learn, Cemetery and notices",
       "tag": "design",
-      "description": "A /learn/scenarios/ Failure Scenarios hub ships with Portfolio links, Cemetery gains a rebuilt plot map and headland scene, Learn and reference pages refresh, and active coin notices add structured sources and gating.",
+      "description": "A /learn/scenarios/ hub ships with 11 approved scenarios and 20 review-surfaced catalog fixes, Cemetery gets a rebuilt plot map and headland scene, Learn pages refresh, and coin notices add structured sources.",
       "href": "/learn/scenarios/"
     },
     {
@@ -79,9 +79,45 @@
     }
   ],
   "stats": {
-    "totalCommits": 386
+    "totalCommits": 395
   },
   "commits": [
+    {
+      "hash": "469ce3ac",
+      "message": "test: update pinned USDC assurance expiry date after the October 2026 renewal"
+    },
+    {
+      "hash": "8bcc030f",
+      "message": "data(scenarios): record maintainer approval of eleven scenarios and reviewed document baselines"
+    },
+    {
+      "hash": "ce365957",
+      "message": "fix(scenarios): state approval and evidence dates plainly on scenario surfaces"
+    },
+    {
+      "hash": "835ad2c9",
+      "message": "feat(scenarios): split falsifiers by effect, correct nine records, draft pUSD and PYUSD"
+    },
+    {
+      "hash": "2bc364bb",
+      "message": "data(catalog): apply 20 verified fixes surfaced by the failure-scenario review"
+    },
+    {
+      "hash": "4b952620",
+      "message": "test(changelog): pick explicit with/without design weeks in tag-filter test"
+    },
+    {
+      "hash": "350d334d",
+      "message": "data(funding): record figue.eth 10.01 USDC Ethereum donation"
+    },
+    {
+      "hash": "99d6889d",
+      "message": "data(pre-launch): record Open BRL and HSBC RedCoin milestones"
+    },
+    {
+      "hash": "5686474c",
+      "message": "changelog: add provisional 2026-11-29 entry and refresh 2026-11-22"
+    },
     {
       "hash": "dfbdde0d",
       "message": "docs(pricing): re-date Pricing v7.4 effectiveAt to first live sync-stablecoins publication (#2392)"
@@ -125,42 +161,6 @@
     {
       "hash": "9c4e42f0",
       "message": "chore(dex): refresh plasma and intact-pool chain-tvl-drop dispositions (#2435)"
-    },
-    {
-      "hash": "cb5ecee7",
-      "message": "chore(curation): renew expired yield lifecycle gaps and refresh zarp-zarp summary (#2354)"
-    },
-    {
-      "hash": "c422e15d",
-      "message": "chore(reviews): drain 2026-12-06 review cohort and make frxusd hyperevm permanent (#2262, #2354)"
-    },
-    {
-      "hash": "6bb70fc2",
-      "message": "fix(pr1): withhold any raw-rejected commodity day and preserve SQLite JSON subtype"
-    },
-    {
-      "hash": "a4ab12d2",
-      "message": "fix(pr1): address council R1 commodity screening and test-guard findings"
-    },
-    {
-      "hash": "2b82ce59",
-      "message": "fix(supply): unify snapshot-chain-supply clock authority and test allowlist (#2452)"
-    },
-    {
-      "hash": "8cef1629",
-      "message": "fix(timeline): verify retained-incident prefix layout at 390px (#2055)"
-    },
-    {
-      "hash": "da1716e6",
-      "message": "fix(depeg): gate open-incident evidence labels on read evidence"
-    },
-    {
-      "hash": "d4d1e41a",
-      "message": "fix(api): screen CoinGecko price outliers on commodity detail chart"
-    },
-    {
-      "hash": "a0f92ad3",
-      "message": "test(depeg): restore standalone test granularity from #2426"
     }
   ]
 }

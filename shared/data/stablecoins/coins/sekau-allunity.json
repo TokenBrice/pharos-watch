@@ -92,10 +92,38 @@
       "sourceUrl": "https://allunity.com/news/allunity-launches-the-first-fully-reserved-swedish-krona-backed-stablecoin-sekau"
     },
     {
+      "date": "2026-08-17",
+      "type": "partnership",
+      "title": "BitGo Europe joins AllUnity as institutional liquidity partner",
+      "description": "AllUnity partnered with BitGo Europe GmbH to provide institutional direct minting, redemption, and liquidity access across EURAU, CHFAU, and SEKAU.",
+      "sourceUrl": "https://allunity.com/news/bitgo-europe-gmbh-partners-with-allunity-to-expand-institutional-access-to-regulated-european-stablecoin-liquidity"
+    },
+    {
       "date": "2026-09-14",
       "type": "regulatory",
       "title": "ESMA records SEKAU white paper version 1.1 update",
       "sourceUrl": "https://www.esma.europa.eu/sites/default/files/2024-12/EMTWP.csv"
+    },
+    {
+      "date": "2026-09-16",
+      "type": "milestone",
+      "title": "AllUnity announces SEKAU deployment on Arc mainnet",
+      "description": "AllUnity announced the launch of EURAU, CHFAU, and SEKAU on Arc mainnet for institutional settlement; Pharos has not independently verified Arc RPC supply or decimals.",
+      "sourceUrl": "https://allunity.com/news/allunity-launches-eurau-chfau-and-sekau-stablecoins-on-arc-as-mainnet-goes-live"
+    },
+    {
+      "date": "2026-11-12",
+      "type": "partnership",
+      "title": "SEKAU goes live as a payment option in SAP Pay via Tereina",
+      "description": "AllUnity announced that SEKAU, alongside EURAU, CHFAU, and USDAU, is available as a payment option on SAP-backed Tereina and SAP Cloud ERP via SAP Pay, with direct 1:1 minting and redemption through AllUnity's Business Mint Account.",
+      "sourceUrl": "https://allunity.com/news/tereina-partners-with-allunity-to-enable-multi-currency-stablecoin-payments-in-sap-pay"
+    },
+    {
+      "date": "2026-11-26",
+      "type": "partnership",
+      "title": "Hex Trust connects HT Markets directly to AllUnity for SEKAU issuance and redemption",
+      "description": "Hex Trust and AllUnity announced direct 1:1 issuance and redemption access via HT Markets for EURAU, CHFAU, and SEKAU across institutional clients in the Middle East and East Asia.",
+      "sourceUrl": "https://allunity.com/news/hex-trust-and-allunity-connect-businesses-in-the-middle-east-and-east-asia-to-european-currencies"
     }
   ]
 }

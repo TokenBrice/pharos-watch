@@ -1,0 +1,190 @@
+{
+  "dateRange": {
+    "from": "2026-11-30",
+    "to": "2026-12-06"
+  },
+  "headline": "Static compliance and failure-scenario hubs ship, and Safety Score V9 queue capacity rises to 450 active assets.",
+  "fieldNotes": "Searchable reference pages moved from hidden client panels into static HTML this week. MiCA and GENIUS Act hubs, FreezeWatch coin pages, a freeze-free directory and 11 standalone failure-scenario dossiers now prerender alongside Markdown twins. On the API side, MCP opened a keyless safety-grade tier, /api/report-cards/v9-detail became a keyed public route, and partner keys switched to one-time email pickup. After a seven-day queue soak and rollback drill, Safety Score V9 capacity climbed to 450 active assets.",
+  "summary": [
+    {
+      "label": "Hubs, dossiers and funding",
+      "tag": "design",
+      "description": "MiCA and GENIUS hubs, USDT/USDC/PAXG FreezeWatch pages, /stablecoins/freeze-free/ and 11 scenario dossiers ship with Markdown twins and SSR top-20 rows; /funding/ stacks API revenue above donations with a wallet QR.",
+      "href": "/compliance/mica/"
+    },
+    {
+      "label": "API and MCP access",
+      "tag": "feature",
+      "description": "POST /api/mcp opens a keyless get_safety_grades tier with .well-known discovery cards, /api/report-cards/v9-detail goes public with MCP parity, partner keys add one-time email pickup, and detail charts use one v2 call.",
+      "href": "/api/"
+    },
+    {
+      "label": "Catalog and live reserves",
+      "tag": "coverage",
+      "description": "Alchemix alUSDb on Base joins at 367 active assets, and the alchemix-myt adapter (112 total) tracks V3 MYT vaults. Paxos Oct 30 reports, Mento Celo pinning, USDz, thUSD, bnbUSD, JupUSD and USDGO reserves also refresh.",
+      "href": "/coverage/"
+    },
+    {
+      "label": "Pricing 7.61",
+      "tag": "feature",
+      "description": "Three releases, 7.5 to 7.61. DOLA adopts its issuer-reconciled perimeter, Ethereum dUSD quotes join intake, wM requires fresh own quotes over M, HOLLAR adds Hydration recovery, and upward dropout spikes need two runs.",
+      "href": "/methodology/pricing-pipeline-changelog/"
+    },
+    {
+      "label": "Safety Score 10.60",
+      "tag": "feature",
+      "description": "Daily issuer NAV oracles (Chainlink, Superstate, JPMorgan) now use their registry freshness budgets instead of the 30-minute peg window, and deployment-kind negative incident reviews stay scoped to deployment controls.",
+      "href": "/methodology/scoring-changelog/"
+    },
+    {
+      "label": "Liquidity Score 7.62",
+      "tag": "feature",
+      "description": "Four releases, 7.59 to 7.62. Balancer's offline API retires, paused v3 vaults leave exit liquidity, CoinGecko refreshes require trade clocks, closed-session marks self-verify, and malformed Curve or Horizon rows isolate.",
+      "href": "/methodology/liquidity-score-changelog/"
+    },
+    {
+      "label": "Redemption Backstop 4.61",
+      "tag": "feature",
+      "description": "Four releases, 4.58 to 4.61. Live on-chain fees cover DOC, USDp, USDso and USSD, Initia iUSD and alUSD V3 Transmuter routes land, ratios above 1 are omitted, and expired paused or degraded route statuses stay adverse.",
+      "href": "/methodology/redemption-backstop-changelog/"
+    },
+    {
+      "label": "Depeg detection 6.60",
+      "tag": "feature",
+      "description": "Two releases, 6.59 and 6.60. Daily DEWS history stamps its generation clock (migration 0325) for causal backtests, supply velocity drops $0 baselines, and duplicate repairs keep admitted coverage and reference holds.",
+      "href": "/methodology/depeg-changelog/"
+    },
+    {
+      "label": "Depeg resolver 5.3",
+      "tag": "feature",
+      "description": "When a canonical incident has superseded duplicate aliases, the reviewer now picks the effective source event strictly by latest current start then highest ID, matching the public event projection.",
+      "href": "/methodology/depeg-resolver-changelog/"
+    },
+    {
+      "label": "Stability Index 3.72",
+      "tag": "feature",
+      "description": "Scheduled PSI samples now disclose open core depegs whose explicit admitted-coverage ledger omits the sample time as unpriced, instead of silently dropping them, resolving once per canonical asset.",
+      "href": "/methodology/stability-index-changelog/"
+    },
+    {
+      "label": "Chain Health 1.92",
+      "tag": "feature",
+      "description": "Daily chain supply history now keeps an observed chain subtotal as a labeled partial row naming unavailable contributors instead of dropping the day, replacing it once a complete same-day snapshot arrives.",
+      "href": "/methodology/chain-health-changelog/"
+    },
+    {
+      "label": "Yield 8.65",
+      "tag": "feature",
+      "description": "Two releases, 8.64 and 8.65. An authenticated GitHub Actions relay feeds official BCB SELIC into the BRL benchmark when Worker egress is blocked, while Pendle, Yearn Kong and Beefy flag partial reads and unknown splits.",
+      "href": "/methodology/yield-changelog/"
+    },
+    {
+      "label": "Blacklist tracker 4.67",
+      "tag": "feature",
+      "description": "Two releases, 4.66 and 4.67. Ethereum FreezeWatch Wave-2A adds Usual USD0 with resumable bootstrap windows, EVM confirmation heads read canonical block intervals (BSC 0.45s), and USDS reverts prove no freeze capability.",
+      "href": "/methodology/blacklist-tracker-changelog/"
+    },
+    {
+      "label": "Mint/burn 6.50",
+      "tag": "feature",
+      "description": "Two releases, 6.49 and 6.50. Per-coin flow responses withhold whole-coin netFlowUsd while an established leg is missing, and logs undecodable across three scans write a durable quarantine receipt so ingestion advances.",
+      "href": "/methodology/mint-burn-flow-changelog/"
+    },
+    {
+      "label": "Auth and security hardening",
+      "tag": "security",
+      "description": "Admin audit actors derive from verified Access JWT claims, site sessions fail closed by default, operator hosts isolate non-admin paths, Cloudflare CI secrets scope to main, and CodeQL alerts #176 to #178 are resolved."
+    },
+    {
+      "label": "Worker capacity and runtime",
+      "tag": "infra",
+      "description": "V9 Queue mode clears its 7-day soak and drill, lifting caps to 640 catalog and 450 active. The public Worker adds the slim runtime registry, atomic DEX cutover, migration 0327, append ledgers and offline UI smoke.",
+      "href": "/status/"
+    }
+  ],
+  "stats": {
+    "totalCommits": 272
+  },
+  "commits": [
+    {
+      "hash": "77e0a79d",
+      "message": "fix(lint,v9): satisfy typed ESLint in jupusd/charts and finalize v9 manifest"
+    },
+    {
+      "hash": "851d71b6",
+      "message": "chore(liquidity,v9): add trade-clocked price-refresh to v7.62 changelog and refresh manifest"
+    },
+    {
+      "hash": "0fe1a489",
+      "message": "fix(reserves): add bnbUSD USDT stable reserve and disclose WBNB pool bad debt"
+    },
+    {
+      "hash": "85095458",
+      "message": "fix(reserves): parse USDGO issuer assets[] cross-check schema"
+    },
+    {
+      "hash": "20e34d47",
+      "message": "fix(dex-liquidity): clock hourly contributor price refresh by CoinGecko trades"
+    },
+    {
+      "hash": "ccf018e4",
+      "message": "fix(reserves): date JupUSD reserves from parity-checked snapshots (D11 revisit)"
+    },
+    {
+      "hash": "59312ceb",
+      "message": "fix(redemption): park sfrxUSD backstop as unquantified under owner decision D8"
+    },
+    {
+      "hash": "30ebe17e",
+      "message": "fix(charts): quarantine non-USD chart bucket drift per bucket (R8)"
+    },
+    {
+      "hash": "5845a8b2",
+      "message": "fix(dex-liquidity): retire Balancer API and block paused Balancer v3 venues (v7.62)"
+    },
+    {
+      "hash": "1e7a9fb5",
+      "message": "fix(ci): drop unused evaluation-context export and tighten test helper types"
+    },
+    {
+      "hash": "c660ab0b",
+      "message": "fix(dex-discovery,depeg): fix CG census-collapse attribution, neutral DexScreener 1015, and pmUSD blind ack"
+    },
+    {
+      "hash": "027ae11c",
+      "message": "fix(reserves,redemption): fix DOLA perimeter, cEUR FX closure, xGLD headers, and assurance manifests"
+    },
+    {
+      "hash": "6af9f3a1",
+      "message": "fix(d1,status): bound dex-liquidity history per coin and harden D1 overload retries"
+    },
+    {
+      "hash": "ae019fdc",
+      "message": "fix(charts,supply): re-baseline peggedCAD/supply drift and fix UTY & baseline bugs"
+    },
+    {
+      "hash": "38983ef8",
+      "message": "fix(detail): suppress grade extremes and streak when malformedRows > 0"
+    },
+    {
+      "hash": "0a157fdd",
+      "message": "refactor(detail): read grade history from one v2 call, drop v1 client lane"
+    },
+    {
+      "hash": "750b37e8",
+      "message": "fix(guards): use AST comment ranges for inline escapes, anchor G2/G3 patterns, and recognize freshness budget _meta"
+    },
+    {
+      "hash": "78fc4728",
+      "message": "fix(ci): harden Worker ES2022 typecheck, Wrangler/cron/migration/freeze checks, and static guards"
+    },
+    {
+      "hash": "0779e0ae",
+      "message": "fix(worker): bound concurrent fetches, V9 archive overlap, and sub-hourly CPU ceiling"
+    },
+    {
+      "hash": "67b575d6",
+      "message": "fix(runtime): harden status holds, peg comparison, Uni V3 clocks, and freshness metadata"
+    }
+  ]
+}

@@ -93,6 +93,13 @@
       "title": "AllUnity announces USDAU public launch",
       "description": "AllUnity announced USDAU availability through its Business Mint Account and ecosystem partners on Ethereum, Solana, Base, Tempo, Arc and Polygon.",
       "sourceUrl": "https://allunity.com/news/allunity-launches-usdau-a-fully-reserved-micar-compliant-us-dollar-stablecoin-and-introduces-instant-fx-capabilities"
+    },
+    {
+      "date": "2026-11-12",
+      "type": "partnership",
+      "title": "USDAU goes live as a payment option in SAP Pay via Tereina",
+      "description": "AllUnity announced that USDAU, alongside EURAU, CHFAU, and SEKAU, is available as a payment option on SAP-backed Tereina and SAP Cloud ERP via SAP Pay, with direct 1:1 minting and redemption through AllUnity's Business Mint Account.",
+      "sourceUrl": "https://allunity.com/news/tereina-partners-with-allunity-to-enable-multi-currency-stablecoin-payments-in-sap-pay"
     }
   ]
 }

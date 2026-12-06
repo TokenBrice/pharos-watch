@@ -32,7 +32,7 @@
     }
   ],
   "launchPhase": "testnet",
-  "launchPhaseDetail": "South Korea's first bank-led KRW stablecoin proof-of-concept; built by iM Bank and Finger on the Kaia blockchain; features quantum-resistant (PQC) security via BTQ Technologies and Keypair. BTQ's Q1 2026 filing reports the precursor Finger pilot completed 1,477 production transactions at 100% success with 200+ post-quantum wallets, and names iM Bank as its lead commercial conversion candidate. The May 2026 OpenAsset full-lifecycle PoC issued and transacted iMKRW on Kaia. The separate July 2026 Coocon payment-ecosystem PoC used BEATOZ blockchain and CPG technology; its release did not identify Kaia or name the token iMKRW. Pharos marks the phase testnet; these are private pilots, not a public testnet. In June 2026 iM Bank joined the Korea-EU Pangea project testing KRW-EUR stablecoin exchange with Shinhan, K Bank, Qivalis, Swift, and Chainlink. Commercialization remains gated on Korean stablecoin legislation, which had not been introduced as a unified bill as of September 2026, and the production symbol/ticker is not yet confirmed. iM Bank has announced no launch date, and issuance awaits the Digital Asset Basic Act.",
+  "launchPhaseDetail": "South Korea's first bank-led KRW stablecoin proof-of-concept; built by iM Bank and Finger on the Kaia blockchain; features quantum-resistant (PQC) security via BTQ Technologies and Keypair. BTQ's Q1 2026 filing reports the precursor Finger pilot completed 1,477 production transactions at 100% success with 200+ post-quantum wallets, and names iM Bank as its lead commercial conversion candidate. The May 2026 OpenAsset full-lifecycle PoC issued and transacted iMKRW on Kaia. The separate July 2026 Coocon payment-ecosystem PoC used BEATOZ blockchain and CPG technology; its release did not identify Kaia or name the token iMKRW. Pharos marks the phase testnet; these are private pilots, not a public testnet. In June 2026 iM Bank joined the Korea-EU Pangea project testing KRW-EUR stablecoin exchange with Shinhan, K Bank, Qivalis, Swift, and Chainlink. Commercialization remains gated on Korean stablecoin legislation, with the FSC's late-November Digital Asset Basic Act draft requiring bank-majority consortia still unenacted as of early December 2026, and the production symbol/ticker is not yet confirmed. iM Bank has announced no launch date, and issuance awaits the Digital Asset Basic Act.",
   "featuredContent": [
     {
       "type": "article",
@@ -84,6 +84,13 @@
       "title": "Digital Asset Basic Act September public hearing effectively cancelled; FSC now targets a November subcommittee",
       "description": "The public hearing expected around September 30 fell through after the government bill was delayed amid a prolonged presidential policy-director vacancy, leaving year-end passage uncertain; the FSC still aims for a National Assembly bill-review subcommittee in November. The licensing framework gating iMKRW commercialisation remains unenacted.",
       "sourceUrl": "https://www.edaily.co.kr/News/Read?newsId=04598566645582744"
+    },
+    {
+      "date": "2026-12-03",
+      "type": "regulatory",
+      "title": "FSC advances bank-majority stablecoin consortium draft as banks lobby ahead of National Assembly hearing",
+      "description": "Following the FSC's late-November Digital Asset Basic Act proposal requiring initial won stablecoin issuance through consortia where domestic banks collectively hold a majority stake (50% plus one share), the Korea Federation of Banks submitted member-bank requests ahead of the December 3 National Assembly hearing to relax the Banking Act's 15% per-bank equity cap and exclude tokenized deposits.",
+      "sourceUrl": "https://www.ledgerinsights.com/korean-banks-lobby-to-relax-stablecoin-ownership-caps-as-naver-kakao-alliances-form/"
     }
   ]
 }
