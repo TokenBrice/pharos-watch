@@ -34,6 +34,8 @@ import {
   cacheRow,
   dlPoolsCacheRow,
   installYieldCacheReader,
+  morphoCandidate,
+  supplementalCandidate,
   supplementalFamilyCacheRow,
   healthyRiskFreeRateCacheRow,
 } from "./yield-cache.test-support";
@@ -41,7 +43,6 @@ import { makeDlYieldPool } from "./yield-resolve.test-support";
 import { getYieldSupplementalFamilyCacheKey } from "../yield-sync/cache";
 import { loadYieldSyncState } from "../yield-sync/state";
 import { SUPPLEMENTAL_SOURCE_FAMILY_KEYS } from "../yield-sync/family-registry";
-import { morphoCandidate, supplementalCandidate } from "./yield-candidate.test-support";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import * as yieldHelpersModule from "../yield-helpers";

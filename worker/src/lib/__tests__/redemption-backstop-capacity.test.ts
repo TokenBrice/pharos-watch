@@ -3,7 +3,7 @@ import { resolveCapacityBasis, resolveRedemptionCapacity } from "../redemption-b
 import { liveSnapshot } from "./redemption-backstop-sources.test-support";
 import { getRedemptionBackstopConfig, resolveV9RedemptionRouteCostBpsAtNotional, type RedemptionCapacityModel } from "@shared/lib/redemption-backstops";
 import { adaptCapVaultState } from "../../cron/reserve-adapters/cap-vault";
-import { makeCapAsset } from "../../cron/reserve-adapters/__tests__/cap-vault.test-support";
+import { makeCapAsset } from "../../cron/reserve-adapters/__tests__/reserve-adapter.test-support";
 import { resolveFeeConfidence, resolveFeeModelKind } from "@shared/lib/redemption-backstop-confidence";
 import { evaluateV9Exit, projectV9ExitEvaluationRoute } from "@shared/lib/safety-score-v9/exit";
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";

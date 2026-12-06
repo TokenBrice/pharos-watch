@@ -14,10 +14,11 @@
  * of being papered over by a hand-written config literal.
  */
 import { expect, vi } from "vitest";
-import { decodeFunctionData, encodeAbiParameters, parseAbi, toFunctionSelector } from "viem/utils";
+import { decodeFunctionData, encodeAbiParameters, parseAbi, parseAbiParameters, toFunctionSelector } from "viem/utils";
 import { mockFetch, type MockFetchSpy } from "@shared/test-utils/mock-fetch";
 import { TRACKED_SOURCE_COINS } from "@shared/lib/stablecoins/registry";
 import { computeLiveReserveConfigFingerprint } from "@shared/lib/live-reserve-adapters";
+import { MENTO_BIPOOL_MANAGER_ADDRESS } from "@shared/lib/mento-contracts";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import type {
   LiveReserveAdapterKey,
@@ -25,8 +26,11 @@ import type {
   LiveReserveWarning,
 } from "@shared/types/live-reserves";
 import { buildChainRpcs, registryRpcEndpoints, type ChainRpcConfig } from "../../../lib/chain-registry";
+import { encodeAddress } from "../../../lib/evm-selectors";
 import { MULTICALL3_ADDRESS } from "../../../lib/evm-rpc";
 import { getReserveAdapter } from "../index";
+import type { adaptCapVaultState } from "../cap-vault";
+import type { adaptChainlinkPorResponse } from "../chainlink-por";
 import type { AdapterContext, AdapterResult } from "../types";
 import { evaluateLiveReserveAdmission } from "../../../lib/live-reserves/store-snapshot-state";
 import {
@@ -626,6 +630,118 @@ export interface AdapterRun {
 
 function isInstalledNetwork(value: AdapterNetworkSpec | AdapterNetwork): value is AdapterNetwork {
   return "fetchSpy" in value;
+}
+
+type CapAssetState = Parameters<typeof adaptCapVaultState>[0]["assets"][number];
+
+export function makeCapAsset(overrides: Partial<CapAssetState> = {}): CapAssetState {
+  return {
+    address: "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+    name: "USDC",
+    risk: "low",
+    decimals: 6,
+    totalSupplied: 100,
+    totalBorrowed: 0,
+    available: 100,
+    paused: false,
+    pausedStatusUnavailable: false,
+    ...overrides,
+  };
+}
+
+type PorSupply = NonNullable<Parameters<typeof adaptChainlinkPorResponse>[2]>;
+
+export function makePorSupply(overrides: Partial<PorSupply> = {}): PorSupply {
+  return {
+    contributions: [{
+      chain: "ethereum",
+      tokenAddress: "0x0000000000000000000000000000000000000001",
+      raw: 1000_000000000000000000n,
+      decimals: 18,
+    }],
+    omittedNonEvmChains: [],
+    omittedNoRpcChains: [],
+    omittedReadFailureChains: [],
+    ...overrides,
+  };
+}
+
+export function makePorCoin(overrides: Partial<StablecoinMeta> = {}): StablecoinMeta {
+  return {
+    id: "tusd-test",
+    name: "TUSD Test",
+    symbol: "TUSDT",
+    flags: {
+      backing: "rwa-backed",
+      pegCurrency: "USD",
+      governance: "centralized",
+      yieldBearing: false,
+      rwa: false,
+      navToken: false,
+    },
+    ...overrides,
+  };
+}
+
+// Mento Broker route fixture shared by the mento composition and redemption suites.
+export const BROKER = "0x777a8255ca72412f0d706dc03c9d1987306b4cad";
+export const BROKER_RESERVE = "0x9380fa34fd9e4fd14c06305fd7b6199089ed4eb9";
+export const BROKER_ORACLE = "0xefb84935239dacdecf7c5ba76d8de40b077b7b33";
+export const BROKER_BREAKER = "0x303ed1df62fa067659b586ebee8de0ece824ab39";
+export const BROKER_FEED = "0x646bd504c3864ea5b8a6b6d25743721f61864a07";
+export const BROKER_PRICING_MODULE = "0x0000000000000000000000000000000000000001";
+const BROKER_USDM = "0x765de816845861e75a25fca122bb6898b8b1282a";
+const brokerUint = (value: bigint) => encodeAbiParameters(parseAbiParameters("uint256"), [value]);
+const brokerBool = (value: boolean) => encodeAbiParameters(parseAbiParameters("bool"), [value]);
+const brokerAddress = (value: string) => `0x${encodeAddress(value)}`;
+
+export function brokerGuardFixture(exchangeId: string, self: string, output: string, capacityUsd: number, now: number): Record<string, AdapterRpcValue> {
+  const manager = MENTO_BIPOOL_MANAGER_ADDRESS.toLowerCase();
+  const table: Record<string, AdapterRpcValue> = {};
+  const put = (contract: string, signature: string, value: AdapterRpcValue, suffix = "") => {
+    table[`celo:${contract.toLowerCase()}:${toFunctionSelector(signature)}${suffix}`] = value;
+  };
+  const outDecimals = output.toLowerCase() === BROKER_USDM ? 18 : 6;
+  put(manager, "broker()", brokerAddress(BROKER));
+  put(manager, "sortedOracles()", brokerAddress(BROKER_ORACLE));
+  put(manager, "breakerBox()", brokerAddress(BROKER_BREAKER));
+  put(BROKER, "reserve()", brokerAddress(BROKER_RESERVE));
+  put(BROKER, "isExchangeProvider(address)", brokerBool(true));
+  put(self, "broker()", brokerAddress(BROKER));
+  put(self, "decimals()", brokerUint(18n));
+  put(output, "decimals()", brokerUint(BigInt(outDecimals)));
+  put(BROKER_RESERVE, "isStableAsset(address)", brokerBool(true), encodeAddress(self));
+  put(BROKER_RESERVE, "isStableAsset(address)", brokerBool(true), encodeAddress(output));
+  put(BROKER_RESERVE, "isCollateralAsset(address)", brokerBool(false), encodeAddress(output));
+  put(output, "isMinter(address)", brokerBool(true));
+  put(BROKER_RESERVE, "isExchangeSpender(address)", brokerBool(true));
+  put(output, "balanceOf(address)", brokerUint(BigInt(capacityUsd) * 10n ** BigInt(outDecimals)));
+  put(BROKER_BREAKER, "getRateFeedTradingMode(address)", brokerUint(0n));
+  put(BROKER_ORACLE, "medianTimestamp(address)", brokerUint(BigInt(now)));
+  put(BROKER_ORACLE, "numRates(address)", brokerUint(1n));
+  put(BROKER_ORACLE, "isOldestReportExpired(address)", encodeAbiParameters(parseAbiParameters("bool,address"), [false, BROKER_FEED]));
+  for (const [token, limit] of [[self, capacityUsd], [output, 0]] as const) {
+    const id = (BigInt(exchangeId) ^ BigInt(token)).toString(16).padStart(64, "0");
+    put(BROKER, "tradingLimitsConfig(bytes32)", encodeAbiParameters(parseAbiParameters("uint32,uint32,int48,int48,int48,uint8"),
+      [0, 0, 0, 0, limit, limit > 0 ? 4 : 0]), id);
+    put(BROKER, "tradingLimitsState(bytes32)", encodeAbiParameters(parseAbiParameters("uint32,uint32,int48,int48,int48"),
+      [0, 0, 0, 0, 0]), id);
+  }
+  put(BROKER, "getAmountOut(address,bytes32,address,address,uint256)", ({ data }) => brokerUint(BigInt(`0x${data.slice(-64)}`) / 10n ** BigInt(18 - outDecimals)));
+  put(BROKER, "getAmountIn(address,bytes32,address,address,uint256)", ({ data }) => brokerUint(BigInt(`0x${data.slice(-64)}`) * 10n ** BigInt(18 - outDecimals)));
+  return table;
+}
+
+export async function brokerFixtureResponse(table: Record<string, AdapterRpcValue>, contract: string, data: string): Promise<`0x${string}` | null> {
+  const value = table[`celo:${contract.toLowerCase()}:${data}`] ?? table[`celo:${contract.toLowerCase()}:${data.slice(0, 10)}`];
+  const call: AdapterRpcCall = { chain: "celo", url: "https://rpc.example", method: "eth_call", contract, data, selector: data.slice(0, 10), block: "0x7b", viaMulticall: true };
+  const result = typeof value === "function" ? await value(call) : value;
+  return typeof result === "string" ? result as `0x${string}` : null;
+}
+
+export function brokerInventoryCalls(calls: readonly AdapterRpcCall[]): string[] {
+  return calls.filter(({ contract, selector }) => contract.toLowerCase() === MENTO_BIPOOL_MANAGER_ADDRESS.toLowerCase()
+    && ["0xdc162e36", "0x278488a4"].includes(selector)).map(({ data }) => data);
 }
 
 /** Every catalog coin bound to the adapter, in catalog order. */

@@ -31,7 +31,7 @@ import { encodeAddress, encodeUint256 } from "../../../lib/evm-selectors";
 import { adaptGhoFacilitators, type GhoFacilitatorData } from "../gho";
 import usdfc from "@shared/data/stablecoins/coins/usdfc-secured-finance.json";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
-import { NOW_SEC, WAD, v1Network } from "./liquity-v1.test-support";
+import { NOW_SEC, WAD, v1Network } from "./fixtures/numeric-corpus-fixtures";
 
 const CURVE_PAIR = "0xC5184cccf85b81EDdc661330acB3E41bd89F34A1";
 const FRAX_PAIR = "0x3F2b20b8E8Ce30bb52239d3dFADf826eCFE6A5f7";

@@ -39,7 +39,7 @@ import { tronBase58ToHex, tronHexAddressToBase58 } from "../../../lib/tron-addre
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import { createLatestSchemaSqlite, createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import type * as TronReplayProvider from "../../../lib/blacklist/tron-replay-provider";
-import { makePendingBlacklistRow } from "./blacklist.test-support";
+import { makePendingBlacklistRow } from "./balance.test-support";
 
 const TRON_USDT_CONFIG_ID = "tron-tr7nhqjekqxgtci8q8zy4pl8otszgjlj6t";
 const FREEZE_ADDRESS = "0x6f566c6d608550fb50c9365bdb6665e1c8e53caa";

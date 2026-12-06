@@ -43,7 +43,7 @@ import { buildP4DexExitRouteObservations } from "@shared/lib/p4-exit-route-obser
 import { isOperationalDexMeasuredFailure } from "../evidence-reader";
 import { getDexExecutionCapabilityRegistration } from "@shared/lib/p4-exit-route-capability-policy";
 import { isMetaquoterProfile, isTickSpacingQuoterV2Profile } from "../registry";
-import { toMaturePublicProfile } from "./profile.test-support";
+import { toMaturePublicProfile } from "@shared/test-utils/measured-execution.test-support";
 
 const DEMANDED_GRID_USD = [
   1_000,

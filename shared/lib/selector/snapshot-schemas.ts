@@ -124,7 +124,7 @@ const RecommendationBaseSchema = z.object({
   supplyUsd: NonNegativeSchema,
   isBeta: z.literal(true),
 });
-export const TreasuryRecommendationSchema = RecommendationBaseSchema.extend({
+const TreasuryRecommendationSchema = RecommendationBaseSchema.extend({
   profile: z.literal("treasury"),
   recommendedSource: z.null(),
   perInputStaleness: z.null(),
@@ -134,7 +134,7 @@ export const YieldRecommendationSchema = RecommendationBaseSchema.extend({
   recommendedSource: RecommendedSourceSchema,
   perInputStaleness: z.null(),
 });
-export const TradingRecommendationSchema = RecommendationBaseSchema.extend({
+const TradingRecommendationSchema = RecommendationBaseSchema.extend({
   profile: z.literal("trading"),
   recommendedSource: z.null(),
   perInputStaleness: z.record(z.string(), NonNegativeSchema)
@@ -160,7 +160,7 @@ export const SelectorLowerRankedSchema = z.object({
 export const SkippedCoinSchema = z.object({
   id: NonEmptyStringSchema, symbol: NonEmptyStringSchema, missingSignals: StringArraySchema,
 });
-export const SelectorCoverageWarningsSchema = z.object({
+const SelectorCoverageWarningsSchema = z.object({
   skippedForCoverageCount: CountSchema,
   skippedForCoverage: z.array(SkippedCoinSchema).max(410),
   sparse: z.boolean(),
@@ -193,7 +193,7 @@ export const SelectorRelaxableConstraintSchema = z.object({
   description: NonEmptyStringSchema,
   reason: z.union([ExclusionReasonSchema, z.literal("input-strictness")]),
 });
-export const SelectorSnapshotVerificationSchema = z.object({
+const SelectorSnapshotVerificationSchema = z.object({
   kind: z.literal(SELECTOR_SNAPSHOT_VERIFICATION_KIND),
   datasetHash: z.string(),
   engineVersion: z.string(),

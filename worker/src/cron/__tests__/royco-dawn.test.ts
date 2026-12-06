@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mockRegistry } from "../../test-helpers/cron";
-import { makeMarket, makeVault, installRoycoMarketRoutes } from "./royco-dawn.test-support";
+import { installRoycoMarketRoutes, makeMarket, makeVault } from "./yield-cache.test-support";
 const mockFetch = (data: ReturnType<typeof makeMarket>[]) => vi.stubGlobal("fetch", vi.fn(installRoycoMarketRoutes([{ match: "ecosystem/explore", body: { count: data.length, data } }])));
 
 vi.mock("@shared/lib/stablecoins/registry", () => {

@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { mockFetch } from "@shared/test-utils/mock-fetch";
 import type { ChainRpcConfig } from "../../lib/chain-registry";
 import { makeChainRpcConfig } from "../../test-helpers/chain-rpc-fixtures.test-support";
-import { cleanupYieldSourceTest, mockYieldSourceFetchRetryModule, mockYieldSourceRoutes } from "./yield-source.test-support";
+import { mockFetchRetry } from "../../test-helpers/cron";
 
 vi.mock("../../lib/fetch-retry", async (importOriginal) => ({
-  ...mockYieldSourceFetchRetryModule(),
+  ...mockFetchRetry({ notOkAsNull: true }),
   // Pendle reads the response cap directly instead of going through a retry
   // reader, so a factory that omits it makes every parsed page throw RangeError.
   DEFAULT_FETCH_RETRY_MAX_RESPONSE_BYTES:
@@ -17,6 +18,11 @@ import { fetchZephyrZysSource } from "../../lib/yield-source-adapters/zephyr";
 import { LIQUITY_V2_SP_CONFIG, fetchCurveScrvusdCurrentRateSource, fetchLiquityV2StabilityPoolSource, type LiquityV2SpSourceConfig } from "../yield-sync/sources-optional-onchain";
 import { fetchBeefySources, fetchMorphoVaultSources, fetchPendleMarketSources, fetchYearnKongSources, fetchYearnYboldSource } from "../yield-sync/sources-optional-vaults";
 import { fetchHashnoteUsycSource, fetchReProtocolReusdSource } from "../yield-sync/sources-optional-nav";
+
+function cleanupYieldSourceTest(): void {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+}
 
 const pendleMarket = (overrides: Record<string, unknown> = {}) => ({
   id: "1-0xabc",
@@ -51,7 +57,7 @@ describe("fetchBeefySources", () => {
 
   it("joins APY and vault metadata for stablecoin single-asset vaults", async () => {
     vi.spyOn(Date, "now").mockReturnValue(1_790_121_600_000);
-    mockYieldSourceRoutes([
+    mockFetch([
       { match: "api.beefy.finance/apy", body: { "Aave-USDC": 0.037 } },
       { match: "api.beefy.finance/tvl", body: { "43114": { "Aave-USDC": 12_500_000 } } },
       {
@@ -147,7 +153,7 @@ describe("fetchBeefySources", () => {
       },
     },
   ])("$name", async ({ apy, tvl, vault }) => {
-    mockYieldSourceRoutes([
+    mockFetch([
       { match: "api.beefy.finance/apy", body: apy },
       { match: "api.beefy.finance/tvl", body: tvl },
       { match: "api.beefy.finance/vaults", body: [vault] },
@@ -156,7 +162,7 @@ describe("fetchBeefySources", () => {
   });
 
   it("marks the family degraded when an upstream document is unreadable", async () => {
-    mockYieldSourceRoutes([{ match: "api.beefy.finance/apy", status: 500, body: {} }]);
+    mockFetch([{ match: "api.beefy.finance/apy", status: 500, body: {} }]);
 
     expect(await fetchBeefySources()).toEqual({ candidates: [], degraded: true });
   });
@@ -173,7 +179,7 @@ describe("fetchHashnoteUsycSource", () => {
     vi.useFakeTimers();
     vi.setSystemTime(nowSec * 1000);
     const sevenDaysAgoSec = nowSec - 7 * 86400;
-    mockYieldSourceRoutes([
+    mockFetch([
       {
         match: "usyc.hashnote.com/api/price-reports",
         body: {
@@ -225,7 +231,7 @@ describe("fetchHashnoteUsycSource", () => {
     const anchor = nowSec - 7 * 86400;
     vi.useFakeTimers();
     vi.setSystemTime(nowSec * 1000);
-    mockYieldSourceRoutes([{
+    mockFetch([{
       match: "usyc.hashnote.com/api/price-reports",
       body: { data: [
         { price: "0.99", timestamp: String(nowSec) },
@@ -241,7 +247,7 @@ describe("fetchHashnoteUsycSource", () => {
   it.each([301, 6 * 86400])("quarantines a newest USYC report %s seconds beyond now", async (futureSec) => {
     const nowSec = 1_780_000_000;
     vi.useFakeTimers().setSystemTime(nowSec * 1000);
-    mockYieldSourceRoutes([{ match: "usyc.hashnote.com/api/price-reports", body: { data: [
+    mockFetch([{ match: "usyc.hashnote.com/api/price-reports", body: { data: [
       { price: "1.002", timestamp: String(nowSec + futureSec) },
       { price: "1", timestamp: String(nowSec - 86400) },
     ] } }]);
@@ -253,7 +259,7 @@ describe("fetchHashnoteUsycSource", () => {
     const latest = nowSec + 300;
     const anchor = latest - 7 * 86400;
     vi.useFakeTimers().setSystemTime(nowSec * 1000);
-    mockYieldSourceRoutes([{ match: "usyc.hashnote.com/api/price-reports", body: { data: [
+    mockFetch([{ match: "usyc.hashnote.com/api/price-reports", body: { data: [
       { price: "1.9", timestamp: String(nowSec + 6 * 86400) },
       { price: "1.002", timestamp: String(latest) },
       { price: "1", timestamp: String(anchor) },
@@ -264,7 +270,7 @@ describe("fetchHashnoteUsycSource", () => {
   });
 
   it("returns null on HTTP error", async () => {
-    mockYieldSourceRoutes([{ match: "usyc.hashnote.com", status: 500, body: "" }]);
+    mockFetch([{ match: "usyc.hashnote.com", status: 500, body: "" }]);
     await expect(fetchHashnoteUsycSource()).resolves.toBeNull();
   });
 
@@ -272,7 +278,7 @@ describe("fetchHashnoteUsycSource", () => {
     const staleNowSec = 1_780_000_000;
     vi.useFakeTimers();
     vi.setSystemTime(staleNowSec * 1000);
-    mockYieldSourceRoutes([
+    mockFetch([
       {
         match: "usyc.hashnote.com/api/price-reports",
         body: {
@@ -491,7 +497,7 @@ describe("fetchMorphoVaultSources", () => {
     const pick = (v: Reply | undefined, fb: (c: string, a: string) => unknown) => (req: Request) =>
       v !== undefined ? (typeof v === "function" ? v(req) : v instanceof Response ? v : { body: v })
         : { body: fb(...(new URL(req.url).pathname.split("/")[3]!.split(":") as [string, string])) };
-    return mockYieldSourceRoutes([
+    return mockFetch([
       { match: "/v0/vaults-v1?", respond: (req) => { const c = new URL(req.url).searchParams.get("cursor"); return { body: pages[c == null ? 0 : pages.findIndex((p) => p.cursor === c) + 1] ?? { data: [], cursor: null } }; } },
       { match: "/v0/tokens/", respond: pick(o.price, (c, a) => ({ data: { chain_id: +c, address: a, price: 1, timestamp: OBS } })) },
       { match: "/state", respond: pick(o.state, (c, a) => ({ data: { chain_id: +c, address: a, total_assets: "142917322000000" } })) },
@@ -627,7 +633,7 @@ describe("fetchPendleMarketSources", () => {
 
   it("fetches the three chain pages without authentication", async () => {
     const requests: Request[] = [];
-    mockYieldSourceRoutes([1, 42161, 8453].map((chainId) => ({
+    mockFetch([1, 42161, 8453].map((chainId) => ({
       match: `https://api-v2.pendle.finance/core/v1/${chainId}/markets?limit=100&skip=0&is_active=true`,
       respond: (request: Request) => {
         requests.push(request);
@@ -662,7 +668,7 @@ describe("fetchPendleMarketSources", () => {
 
   it.each(rateLimitCases)("stops on the first 429 and preserves the retry window ($source, $backoffSec)", async ({ headers, backoffSec, source }) => {
     vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-09-23T00:00:00Z"));
-    const fetch = mockYieldSourceRoutes([{
+    const fetch = mockFetch([{
       match: "/core/v1/1/markets?",
       respond: () => new Response("quota exhausted", { status: 429, headers }),
     }], { requireMatch: true });
@@ -675,7 +681,7 @@ describe("fetchPendleMarketSources", () => {
   it("extracts stablecoin market yields from Pendle REST API", async () => {
     vi.spyOn(Date, "now").mockReturnValue(1_790_121_600_000);
     const futureExpiry = new Date(Date.now() + 30 * 86400 * 1000).toISOString();
-    mockYieldSourceRoutes([
+    mockFetch([
       {
         match: "/core/v1/1/markets?",
         body: {
@@ -706,7 +712,7 @@ describe("fetchPendleMarketSources", () => {
 
   it("filters out non-stablecoin markets", async () => {
     const futureExpiry = new Date(Date.now() + 30 * 86400 * 1000).toISOString();
-    mockYieldSourceRoutes([
+    mockFetch([
       {
         match: "/core/v1/1/markets?",
         body: {
@@ -727,7 +733,7 @@ describe("fetchPendleMarketSources", () => {
   });
 
   it("filters expired and implausibly high implied APY markets", async () => {
-    mockYieldSourceRoutes([
+    mockFetch([
       {
         match: "/core/v1/1/markets?",
         body: {
@@ -748,7 +754,7 @@ describe("fetchPendleMarketSources", () => {
   });
 
   it("keeps same-address markets on distinct chains", async () => {
-    mockYieldSourceRoutes([1, 42161, 8453].map((chainId) => ({
+    mockFetch([1, 42161, 8453].map((chainId) => ({
       match: `/core/v1/${chainId}/markets?`,
       body: { results: [pendleMarket({ address: "0xabc", chainId, impliedApy: 0.05, underlyingAsset: { symbol: "USDC", address: "0xdef" }, assetRepresentation: "USDC", protocol: "Test", liquidity: { usd: 2_000_000 }, id: undefined, underlyingApy: undefined, aggregatedApy: undefined })] },
     })), { requireMatch: true });
@@ -760,7 +766,7 @@ describe("fetchPendleMarketSources", () => {
   });
 
   it("reports a degraded fetch when a chain page fails", async () => {
-    mockYieldSourceRoutes([
+    mockFetch([
       { match: "/core/v1/1/markets?", body: { error: "upstream unavailable" }, status: 500 },
       { match: "/core/v1/42161/markets?", body: { results: [] } },
       { match: "/core/v1/8453/markets?", body: { results: [] } },
@@ -773,7 +779,7 @@ describe("fetchPendleMarketSources", () => {
     { label: "an empty page", secondPage: { total: 150, results: [] } },
     { label: "a short page", secondPage: { total: 150, results: [pendleMarket({ address: "0xdef" })] } },
   ])("keeps rows but marks the family incomplete when pagination stops before total on $label", async ({ secondPage }) => {
-    mockYieldSourceRoutes([
+    mockFetch([
       { match: "/core/v1/1/markets?limit=100&skip=0&", body: { total: 150, results: Array.from({ length: 100 }, () => pendleMarket()) } },
       { match: "/core/v1/1/markets?limit=100&skip=100&", body: secondPage },
       { match: "/core/v1/", body: { total: 0, results: [] } },
@@ -785,7 +791,7 @@ describe("fetchPendleMarketSources", () => {
 
   it("keeps first-chain rows and continues after a second-chain parse failure", async () => {
     const market = pendleMarket({ impliedApy: 0.05, underlyingAsset: { symbol: "USDC", address: "0xdef" }, assetRepresentation: "USDC", protocol: "Test", liquidity: { usd: 2_000_000 }, id: undefined, underlyingApy: undefined, aggregatedApy: undefined });
-    const fetch = mockYieldSourceRoutes([
+    const fetch = mockFetch([
       { match: "/core/v1/1/markets?", body: { results: [market] } },
       { match: "/core/v1/42161/markets?", respond: () => new Response("{") },
       { match: "/core/v1/8453/markets?", body: { results: [{ ...market, chainId: 8453 }] } },
@@ -811,7 +817,7 @@ describe("fetchReProtocolReusdSource", () => {
   });
 
   it("publishes the latest valid reUSD observation when both Re products are present", async () => {
-    mockYieldSourceRoutes([{
+    mockFetch([{
       match: "api.re.xyz/price",
       body: {
         success: true,
@@ -864,7 +870,7 @@ describe("fetchReProtocolReusdSource", () => {
       },
     },
   ])("$name", async ({ data }) => {
-    mockYieldSourceRoutes([{
+    mockFetch([{
       match: "api.re.xyz/price",
       body: { success: true, data },
     }]);
@@ -890,7 +896,7 @@ describe("fetchCurveScrvusdCurrentRateSource", () => {
   }
 
   function stubScrvusdRpc(values: Record<string, bigint>) {
-    mockYieldSourceRoutes([{
+    mockFetch([{
       match: "rpc.example/eth",
       respond: async (request) => {
         const body = await request.clone().json() as {
@@ -967,7 +973,7 @@ describe("fetchYearnKongSources", () => {
   afterEach(cleanupYieldSourceTest);
 
   it("skips retired vaults", async () => {
-    mockYieldSourceRoutes([
+    mockFetch([
       {
         match: "kong.yearn.fi",
         matchBody: '"chainId":1}',
@@ -991,7 +997,7 @@ describe("fetchYearnKongSources", () => {
     { label: "future", blockTime: "1790121601", observedAt: null },
   ])("labels non-Yearn vaults as Kong and uses a $label APY clock", async ({ blockTime, observedAt }) => {
     vi.spyOn(Date, "now").mockReturnValue(1_790_121_600_000);
-    const fetchSpy = mockYieldSourceRoutes([
+    const fetchSpy = mockFetch([
       {
         match: "kong.yearn.fi",
         matchBody: '"chainId":1}',
@@ -1020,7 +1026,7 @@ describe("fetchYearnKongSources", () => {
   });
 
   it("uses current net APY instead of monthly net APY", async () => {
-    mockYieldSourceRoutes([
+    mockFetch([
       {
         match: "kong.yearn.fi",
         matchBody: '"chainId":1}',
@@ -1041,7 +1047,7 @@ describe("fetchYearnKongSources", () => {
   });
 
   it("maps Staked yBOLD to sBOLD as a native K3 source", async () => {
-    mockYieldSourceRoutes([
+    mockFetch([
       {
         match: "kong.yearn.fi",
         matchBody: '"chainId":1}',
@@ -1080,7 +1086,7 @@ describe("fetchYearnKongSources", () => {
       .mockReturnValueOnce(1_790_121_601_000)
       .mockReturnValue(1_790_121_602_000);
     const vault = kongVault({ address: "0xAbC", apy: { net: 0.03, blockTime: "1790121000" } });
-    mockYieldSourceRoutes([
+    mockFetch([
       ...[1, 8453].map((chainId) => ({
         match: "kong.yearn.fi", matchBody: `"chainId":${chainId}}`,
         body: { data: { vaults: [vault, { ...vault, address: "0xabc" }] } },
@@ -1100,7 +1106,7 @@ describe("fetchYearnKongSources", () => {
     { label: "a pathless error", errors: [{ message: "partial" }], degraded: true },
     { label: "an unrelated field error", errors: [{ message: "x", path: ["prices"] }], degraded: false },
   ])("keeps partial vaults and marks completeness from $label", async ({ errors, degraded }) => {
-    mockYieldSourceRoutes([
+    mockFetch([
       { match: "kong.yearn.fi", matchBody: '"chainId":1}', body: { data: { vaults: [kongVault()] }, errors } },
       { match: "kong.yearn.fi", body: { data: { vaults: [] } } },
     ]);
@@ -1110,14 +1116,14 @@ describe("fetchYearnKongSources", () => {
   });
 
   it("reports a degraded fetch when a chain query fails", async () => {
-    mockYieldSourceRoutes([{ match: "kong.yearn.fi", body: { error: "upstream unavailable" }, status: 500 }]);
+    mockFetch([{ match: "kong.yearn.fi", body: { error: "upstream unavailable" }, status: 500 }]);
 
     await expect(fetchYearnKongSources()).resolves.toEqual({ candidates: [], degraded: true });
   });
 
   it("keeps first-chain rows and continues after a second-chain parse failure", async () => {
     const vault = kongVault({ address: "0xAbC", tvl: { close: 1_000_000 }, apy: { net: 0.03 }, meta: { category: "Stablecoin" } });
-    const fetch = mockYieldSourceRoutes([
+    const fetch = mockFetch([
       { match: "kong.yearn.fi", matchBody: '"chainId":1}', body: { data: { vaults: [vault] } } },
       { match: "kong.yearn.fi", matchBody: '"chainId":10}', respond: () => new Response("{") },
       { match: "kong.yearn.fi", matchBody: '"chainId":8453}', body: { data: { vaults: [vault] } } },
@@ -1166,7 +1172,7 @@ describe("fetchYearnYboldSource", () => {
 
   it("publishes the yBOLD vault TVL with the staked ysyBOLD net APR", async () => {
     vi.spyOn(Date, "now").mockReturnValue(1_790_121_600_000);
-    mockYieldSourceRoutes(ydaemonRoutes());
+    mockFetch(ydaemonRoutes());
 
     await expect(fetchYearnYboldSource()).resolves.toEqual(
       expect.objectContaining({
@@ -1248,7 +1254,7 @@ describe("fetchYearnYboldSource", () => {
       },
     },
   ])("$name", async (overrides) => {
-    mockYieldSourceRoutes(ydaemonRoutes(overrides));
+    mockFetch(ydaemonRoutes(overrides));
     await expect(fetchYearnYboldSource()).resolves.toBeNull();
   });
 });
@@ -1257,7 +1263,7 @@ describe("fetchZephyrZysSource", () => {
   afterEach(cleanupYieldSourceTest);
 
   it("parses Zephyr historical returns into a ZYS protocol-api source row", async () => {
-    mockYieldSourceRoutes([
+    mockFetch([
       {
         match: "zephyrprotocol.com/api/v1/historicalreturns",
         headers: { "x-last-success-at": "1778592715928" },
@@ -1292,7 +1298,7 @@ describe("fetchZephyrZysSource", () => {
   });
 
   it("rejects an observation clock beyond the future-skew allowance", async () => {
-    mockYieldSourceRoutes([
+    mockFetch([
       {
         match: "zephyrprotocol.com/api/v1/historicalreturns",
         headers: { "x-last-success-at": String((Math.floor(Date.now() / 1000) + 2 * 3600) * 1000) },
@@ -1325,7 +1331,7 @@ describe("fetchZephyrZysSource", () => {
       route: { status: 500, body: "" },
     },
   ])("$name", async ({ route }) => {
-    mockYieldSourceRoutes([{ match: "zephyrprotocol.com/api/v1/historicalreturns", ...route }]);
+    mockFetch([{ match: "zephyrprotocol.com/api/v1/historicalreturns", ...route }]);
     await expect(fetchZephyrZysSource()).resolves.toBeNull();
   });
 });

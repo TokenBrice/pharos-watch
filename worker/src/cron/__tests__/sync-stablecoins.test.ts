@@ -12,7 +12,7 @@ import {
   makeDlResponse,
   makeSyncDb,
   trackCacheWrites,
-} from "./sync-stablecoins.test-support";
+} from "../sync-stablecoins/__tests__/_fixtures";
 import { fxRatesCacheRows } from "../../lib/__tests__/fx-rate-state.test-support";
 import { StablecoinListResponseSchema } from "@shared/types/supply";
 import { syncStablecoins } from "../sync-stablecoins";

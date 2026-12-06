@@ -23,7 +23,7 @@ import zys from "@shared/data/stablecoins/coins/zys-zephyr-protocol.json";
 import { computeLiveReserveConfigFingerprint, getLiveReserveAdapterDefinition } from "@shared/lib/live-reserve-adapters";
 import { evaluateLiveReserveAdmission } from "../../../lib/live-reserves/store-snapshot-state";
 import { adaptZephyrScanner } from "../zephyr-scanner";
-import { ZEPHYR_CAPTURE } from "./zephyr-scanner.test-support";
+import { ZEPHYR_CAPTURE } from "./fixtures/numeric-corpus-fixtures";
 import xmdReserves from "@shared/data/stablecoins/domains/reserves/xmd-metal-dollar.json";
 import { buildReviewedReserveClassifications, type V9ExtensionRegistryMeta } from "../../../lib/safety-score-v9/extension";
 

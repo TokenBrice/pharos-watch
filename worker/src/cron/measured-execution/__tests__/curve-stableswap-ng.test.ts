@@ -31,7 +31,7 @@ import {
 import { isOperationalDexMeasuredFailure } from "../persistence";
 import { buildDexMeasuredExecutionProfile } from "../profiles";
 import { makeMeasuredTarget } from "@shared/test-utils/measured-execution.test-support";
-import { factoryMembershipProof, poolCoinProof, tokenDecimalsProof } from "./curve-proof.test-support";
+import { factoryMembershipProof, poolCoinProof, tokenDecimalsProof } from "./measured-execution.test-support";
 
 const POOL_ABI = parseAbi([
   "function coins(uint256) view returns (address)",

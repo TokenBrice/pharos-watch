@@ -6,8 +6,7 @@ import type { BlacklistRunBudget } from "../../../lib/blacklist/run-budget";
 import type { BlacklistRow } from "../../../lib/blacklist/shared";
 import type * as CurrentBalanceCache from "../../../lib/blacklist/current-balance-cache";
 import { makeNoopD1 } from "../../../test-helpers/noop-d1";
-import { makePendingBlacklistRow } from "./blacklist.test-support";
-import { ethereumConfig } from "./balance.test-support";
+import { ethereumConfig, makePendingBlacklistRow } from "./balance.test-support";
 
 vi.mock("../../../lib/blacklist/amount-recovery", () => ({
   enrichRowBalances: vi.fn(),

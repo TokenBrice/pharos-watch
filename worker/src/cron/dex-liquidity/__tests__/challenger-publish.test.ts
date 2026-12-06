@@ -3,6 +3,7 @@ import { DEX_FRESHNESS_SEC, DEX_PROTOCOL_SOURCE_FRESHNESS_SEC } from "@shared/li
 import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
 import type { D1Database } from "@shared/types/cloudflare-runtime";
 import { mockD1, type MockD1Database } from "@shared/test-utils/mock-d1";
+import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import {
   buildStoredChallengerPoolsJson,
   publishDexPriceChallengerSnapshots,
@@ -15,10 +16,29 @@ import { normalizeTopPools } from "../../../lib/dex-liquidity-response";
 import { POOL_CHALLENGE_MIN_TVL } from "../../../lib/price-depeg-voting-policy";
 import { filterRetainedPools } from "../scoring-helpers";
 import { seedPublishedDexGeneration } from "./scoring-test-support";
-import { loaderFixtures, loaderScenario } from "./challenger-load.test-support";
 import { scorePoolGraph } from "./scoring-test-builders";
 import { CURVE_NAV_SPOT_QUOTE_POLICY, type PoolEntry } from "../types";
 import { makeClockedCurveNavPool } from "./fixtures/curve-stableswap-ng-fixtures";
+
+const loaderFixtures = createLatestSchemaFixtureTracker();
+
+function loaderScenario(snapshotAt = 100, hasRows = 1) {
+  const harness = loaderFixtures.open();
+  harness.sqlite.prepare(`INSERT INTO dex_price_challenger_snapshots
+    (stablecoin_id, snapshot_at, published_at, has_rows, source_coverage_complete)
+    VALUES ('coin-a', ?, 110, ?, 1)`).run(snapshotAt, hasRows);
+  harness.sqlite.prepare(`INSERT INTO dex_prices
+    (stablecoin_id, symbol, dex_price_usd, source_pool_count, source_total_tvl, price_sources_json, updated_at)
+    VALUES ('coin-a', 'A', 0.98, 1, 50000, ?, 1100)`).run(JSON.stringify([
+    { protocol: "legacy", chain: "Base", price: 0.98, tvl: 50_000 },
+  ]));
+  const payload = (generation: number, poolId: string, price = 1, tvl = 20_000) => {
+    harness.sqlite.prepare(`INSERT INTO dex_price_challengers
+      (stablecoin_id, snapshot_at, pool_id, chain, protocol, source_family, price_usd, tvl_usd)
+      VALUES ('coin-a', ?, ?, 'Ethereum', 'curve', 'published', ?, ?)`).run(generation, poolId, price, tvl);
+  };
+  return { ...harness, payload };
+}
 
 afterEach(() => loaderFixtures.closeAll());
 

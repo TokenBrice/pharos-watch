@@ -5,6 +5,8 @@ import {
   DEX_MEASURED_MAX_COST_BPS,
   DEX_MEASURED_TARGET_SCHEMA_VERSION,
   buildDexMeasuredExecutionTargetId,
+  toDexMeasuredExecutionPublicProfile,
+  type DexMeasuredExecutionProfile,
   type DexMeasuredExecutionPublicProfile,
   type DexMeasuredExecutionTarget,
 } from "@shared/types/measured-execution";
@@ -156,4 +158,19 @@ export function withMeasuredObservationHistory(
       conservativeCapacityCurve,
     },
   };
+}
+
+export function toMaturePublicProfile(profile: DexMeasuredExecutionProfile) {
+  return toDexMeasuredExecutionPublicProfile(profile, {
+    observationHistory: {
+      completeProducerCycleCount: 2,
+      successfulObservationCount: 2,
+      consecutiveSuccessCount: 2,
+      observationWindowStartedAt: profile.quotedAt - 60,
+      observationWindowEndedAt: profile.quotedAt,
+      latestOperationalFailureAt: null,
+      conservativeStatistic: "pointwise-minimum",
+      conservativeCapacityCurve: profile.capacityCurve,
+    },
+  });
 }

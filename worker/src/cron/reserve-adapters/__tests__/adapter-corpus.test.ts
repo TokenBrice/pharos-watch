@@ -14,14 +14,13 @@ import { LIVE_RESERVE_ADAPTER_KEYS, type LiveReserveAdapterKey, type LiveReserve
 import {
   ALCHEMIX_MYT_CAPTURE, alchemixMytNetwork,
   buildG6FaultRows, CORPUS_BACKLOG as CAPTURE_BACKLOG, CORPUS_CASES as CAPTURE_CASES, CORPUS_NOT_REPLAYABLE,
-  createG6CleanBaselineLoader, runG6FaultTargets, type G6FaultVector,
+  createG6CleanBaselineLoader, runG6FaultTargets, THEO_ASSETS, THEO_BLOCK, theoSupportedAssetsRoute, THEO_MINTER, THEO_RPC, THEO_THUSD,
+  type G6FaultVector,
 } from "./adapter-corpus.test-support";
 import { NUMERIC_CORPUS_FIXTURES, SUPERSTATE_LIQUIDITY_URL, type NumericCorpusFixture } from "./fixtures/numeric-corpus-fixtures";
-import { MEGAUSD_URL } from "./megausd-custody.test-support";
-import { TROVE_MANAGER } from "./liquity-v1.test-support";
-import { KAVA_LCD_FIXTURES, TOTAL_COLLATERAL_URL } from "./kava-cdp.test-support";
-import { BALANCE_SHEET_ENDPOINT } from "./frax.test-support";
-import { MONOLITH_LENDER_PIN } from "./monolith-lender.test-support";
+import {
+  BALANCE_SHEET_ENDPOINT, KAVA_LCD_FIXTURES, MEGAUSD_URL, MONOLITH_LENDER_PIN, TOTAL_COLLATERAL_URL, TROVE_MANAGER,
+} from "./fixtures/numeric-corpus-fixtures";
 import type { AdapterResult } from "../types";
 import m0SolanaCapture from "./fixtures/m0-solana-local-2026-10-21.json";
 // Keep numeric-contract source ownership explicit alongside registered replay.
@@ -35,7 +34,8 @@ import "../superstate-liquidity";
 import "../zephyr-scanner";
 import "../m0-solana-wrapper";
 import "../alchemix-myt";
-import { installAdapterNetwork, runAdapter, type AdapterNetworkRequest } from "./reserve-adapter.test-support";
+import "../theo-thusd-redemption";
+import { installAdapterNetwork, runAdapter, type AdapterNetworkRequest, type AdapterRpcValue } from "./reserve-adapter.test-support";
 
 interface NumericAdapterCorpusCase extends NumericCorpusFixture {
   expected?: {
@@ -628,5 +628,108 @@ describe("alchemix-myt invariants", () => {
       await expect(runAdapter("alchemix-myt", "alusd-alchemix", { network: alchemixMytNetwork(override), nowSec, validate: false }))
         .rejects.toThrow(msg);
     }
+  });
+});
+
+// Ported from the retired theo-thusd-redemption.test.ts onto the shared
+// harness: the real Multicall3 encoding, observation plan and block pinning
+// run unchanged, so the former fetch-mock call-count assertions become
+// `network.rpcCalls` and block-header checks.
+describe("theo-thusd-redemption invariants", () => {
+  const nowSec = THEO_BLOCK.timestamp + 60;
+  const assetRead = (asset: keyof typeof THEO_ASSETS, method: string) => `${THEO_ASSETS[asset]}:${method}`;
+  const run = (overrides: Record<string, AdapterRpcValue> = {}) =>
+    runAdapter("theo-thusd-redemption", "thusd-theo", {
+      network: { block: THEO_BLOCK, rpc: { ...THEO_RPC, ...overrides } },
+      nowSec,
+    });
+
+  it("measures 220400 across blocks without replacing curated backing or supply", async () => {
+    const { result, coin, network } = await run();
+    expect(result.metadata?.redemption).toMatchObject({ capacityUsd: 220400, feeBps: 5, routeStatus: "open", routeStatusSource: "onchain", settlementDelaySec: 0, sourceTimestamp: 1790748096, blockNumber: 26088429 });
+    expect(result.slices).toEqual(coin.reserves);
+    expect(result.metadata?.details).toMatchObject({ reserveReview: coin.reserveReview, balanceOnlyCapacityUsd: 380760.446791, maxRedeemPerBlockThusd: 200000 });
+    expect(result.metadata?.totalReserveUsd).toBeUndefined();
+    expect(result.metadata?.collateralizationRatio).toBeUndefined();
+    expect(result.metadata?.sourceTimestamp).toBeUndefined();
+    // The producing block comes from Ethereum's latest header, and every state
+    // read is pinned to that Ethereum block through one Multicall3 batch.
+    const ethereumEndpoints = (network.chainRpcs.get("ethereum")?.endpoints ?? []).map((endpoint) =>
+      endpoint.url.replace(/\/$/, ""),
+    );
+    expect(ethereumEndpoints.length).toBeGreaterThan(0);
+    const headerCalls = network.fetchSpy.getHistory().flatMap(({ url, body }) => {
+      if (body == null) return [];
+      const parsed = JSON.parse(body) as { method?: string; params?: unknown[] } | { method?: string; params?: unknown[] }[];
+      return (Array.isArray(parsed) ? parsed : [parsed])
+        .filter((row) => row.method === "eth_getBlockByNumber")
+        .map((row) => ({ url: url.replace(/\/$/, ""), tag: row.params?.[0] }));
+    });
+    expect(headerCalls).toHaveLength(1);
+    expect(headerCalls[0]?.tag).toBe("latest");
+    expect(ethereumEndpoints).toContain(headerCalls[0]?.url);
+    expect(network.rpcCalls.length).toBeGreaterThan(0);
+    for (const call of network.rpcCalls) {
+      expect(call.chain).toBe("ethereum");
+      expect(call.method).toBe("eth_call");
+      expect(call.block).toBe(`0x${THEO_BLOCK.number.toString(16)}`);
+      expect(call.viaMulticall).toBe(true);
+    }
+  });
+  it("takes minima per asset before summing, preserving six-decimal amounts", async () => {
+    const { result } = await run({
+      [assetRead("USDC", "balanceOf(address)")]: 1_000001n,
+      [assetRead("USDC", "allowance(address,address)")]: (1n << 256n) - 1n,
+      [assetRead("USDT", "balanceOf(address)")]: 9_000000n,
+      [assetRead("USDT", "allowance(address,address)")]: 2_000002n,
+    });
+    expect(result.metadata?.redemption?.capacityUsd).toBe(3.000003);
+  });
+  it("excludes an unsupported output but retains the other allowance-bound asset", async () => {
+    const { result } = await run({ [theoSupportedAssetsRoute("USDT")]: false });
+    expect(result.metadata?.redemption?.capacityUsd).toBe(200400);
+  });
+  it("retains multi-block float when current-block headroom is exhausted", async () => {
+    const { result } = await run({ [`${THEO_MINTER}:redeemedPerBlock(uint256)`]: 200_000_000000n });
+    expect(result.metadata?.redemption).toMatchObject({ capacityUsd: 220400, routeStatus: "open" });
+    expect(result.metadata?.details?.remainingThisBlockThusd).toBe(0);
+  });
+  it.each(["paused", "zero-cap", "unsupported"])("reports measured zero for %s", async (state) => {
+    const overrides: Record<string, AdapterRpcValue> = state === "paused" ? { [`${THEO_MINTER}:paused()`]: true }
+      : state === "zero-cap" ? { [`${THEO_MINTER}:maxRedeemPerBlock()`]: 0n }
+      : { [theoSupportedAssetsRoute("USDC")]: false, [theoSupportedAssetsRoute("USDT")]: false };
+    const { result } = await run(overrides);
+    expect(result.metadata?.redemption).toMatchObject({ capacityUsd: 0, routeStatus: "paused", routeStatusSource: "onchain" });
+    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "theo-redemption-rail-closed", effect: "degraded" }));
+  });
+  it("reports empty allowances as adverse measured zero rather than missing capacity", async () => {
+    const { result } = await run({
+      [assetRead("USDC", "allowance(address,address)")]: 0n,
+      [assetRead("USDT", "allowance(address,address)")]: 0n,
+    });
+    expect(result.metadata?.redemption).toMatchObject({ capacityUsd: 0, routeStatus: "degraded" });
+    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "theo-redemption-buffer-empty", effect: "degraded" }));
+  });
+  // Short hex is right-aligned by the harness, so the malformed-balance case
+  // supplies a 33-byte payload to reach and fail the uint256 decoder directly.
+  it.each([
+    ["thusd", { [`${THEO_MINTER}:thusd()`]: "0x0000000000000000000000000000000000000001" }, "theo-thusd-redemption"],
+    ["destination", { [`${THEO_MINTER}:redeemDestination()`]: "0x0000000000000000000000000000000000000001" }, "theo-thusd-redemption"],
+    ["thusdDecimals", { [`${THEO_THUSD}:decimals()`]: 18n }, "theo-thusd-redemption"],
+    ["USDT:decimals", { [assetRead("USDT", "decimals()")]: 18n }, "theo-thusd-redemption"],
+    ["USDT:supported", { [theoSupportedAssetsRoute("USDT")]: 2n }, "theo-thusd-redemption"],
+    ["USDT:balance", { [assetRead("USDT", "balanceOf(address)")]: `0x${"11".repeat(33)}` }, /theo-thusd-redemption observation decode failed for USDT:balance/],
+    ["fee", { [`${THEO_MINTER}:redeemFeeBps()`]: 11n }, "theo-thusd-redemption"],
+    ["maxFee", { [`${THEO_MINTER}:MAX_FEE_BPS()`]: 11n }, "theo-thusd-redemption"],
+    ["redeemed", { [`${THEO_MINTER}:redeemedPerBlock(uint256)`]: 200_001_000000n }, "theo-thusd-redemption"],
+    ["USDT:allowance", { [assetRead("USDT", "allowance(address,address)")]: null }, "theo-thusd-redemption"],
+  ] as const)("fails closed on invalid required %s read", async (_label, overrides, expectedError) => {
+    await expect(run(overrides)).rejects.toThrow(expectedError);
+  });
+  it("fails before capacity publication when the latest block header is unavailable", async () => {
+    const network = installAdapterNetwork({ block: THEO_BLOCK, rpc: { ...THEO_RPC, "eth_getBlockByNumber:latest": null } });
+    await expect(runAdapter("theo-thusd-redemption", "thusd-theo", { network, nowSec, validate: false }))
+      .rejects.toThrow(/observation block header/);
+    expect(network.rpcCalls).toEqual([]);
   });
 });

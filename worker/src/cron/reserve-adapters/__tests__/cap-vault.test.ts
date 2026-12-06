@@ -6,10 +6,10 @@ import { deriveEffectiveDependencySet } from "@shared/lib/dependency-derivation"
 import {
   expectValidAdapterOutput,
   installAdapterNetwork,
+  makeCapAsset,
   runAdapter,
   type AdapterRpcValue,
 } from "./reserve-adapter.test-support";
-import { makeCapAsset } from "./cap-vault.test-support";
 const CAP_VAULT = "0xcccc62962d17b8914c62d74ffb843d73b2a3cccc";
 const USDC = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eB48";
 const WTGXX = "0x434558cb1ebe9950e8a66f1ef8a15a473dce7d8c";

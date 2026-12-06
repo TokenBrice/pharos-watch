@@ -291,6 +291,33 @@ function makeSafetySnapshotCache(
   };
 }
 
+type SafetySnapshot = Record<string, SafetyBaselineSeedRow>;
+
+interface DispatchSnapshotSeed {
+  dews?: Record<string, string>;
+  dewsAlertable?: Record<string, string>;
+  depeg?: Record<string, unknown>;
+  safety?: SafetySnapshot | string;
+  safetySource?: SafetySnapshot;
+  reserve?: unknown;
+  reserveDispatched?: string[];
+  reserveObserved?: Record<string, number>;
+  updatedAt?: number;
+}
+
+function seedDispatchSnapshots(harness: DispatchHarness, options: DispatchSnapshotSeed = {}): void {
+  const at = options.updatedAt ?? nowSec() - 60;
+  harness.cache("alert:dews-snapshot", options.dews ?? {}, at);
+  harness.cache("alert:depeg-snapshot", options.depeg ?? {}, at);
+  harness.cache("alert:safety-snapshot", typeof options.safety === "string"
+    ? options.safety : makeSafetySnapshotCache(options.safety ?? {}).value, at);
+  if (options.safetySource !== undefined) seedActiveSafetySource(harness, options.safetySource, at);
+  if (options.dewsAlertable !== undefined) harness.cache("alert:dews-alertable-snapshot", options.dewsAlertable, at);
+  if (options.reserve !== undefined) harness.cache("alert:reserve-snapshot", options.reserve, at);
+  if (options.reserveDispatched !== undefined) harness.cache("alert:reserve-dispatched-snapshot", options.reserveDispatched, at);
+  if (options.reserveObserved !== undefined) harness.cache("alert:reserve-observed-snapshot", options.reserveObserved, at);
+}
+
 function parseLogRecords(spy: { mock: { calls: unknown[][] } }): Array<Record<string, unknown>> {
   return spy.mock.calls.map((call) => JSON.parse(String(call[0])) as Record<string, unknown>);
 }
@@ -667,6 +694,8 @@ export {
   TELEGRAM_FORMAT_BUDGET_ALLOWANCE,
   seedActiveSafetySource,
   makeSafetySnapshotCache,
+  seedDispatchSnapshots,
+  type DispatchSnapshotSeed,
   parseLogRecords,
   resetDispatchTelegramAlertsTest,
   cleanupDispatchTelegramAlertsTest,

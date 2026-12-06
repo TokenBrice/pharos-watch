@@ -5,12 +5,13 @@ import { adaptChainlinkPorResponse, type ChainlinkPorParams } from "../chainlink
 import {
   expectWarnings,
   expectWarningEffect,
+  makePorCoin,
+  makePorSupply,
   resolveAdapterCoin,
   runAdapter,
   type AdapterNetworkSpec,
   type AdapterRpcValue,
 } from "./reserve-adapter.test-support";
-import { makePorCoin, makePorSupply } from "./chainlink-por.test-support";
 import { decodeAbiParameters, encodeAbiParameters, toFunctionSelector } from "viem/utils";
 import usd1MetaSource from "@shared/data/stablecoins/coins/usd1-world-liberty-financial.json";
 import type { IssuerNativeLiabilityScope } from "@shared/types/live-reserve-adapter-declarations";

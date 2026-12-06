@@ -210,7 +210,7 @@ export const PROVIDER_RESILIENCE_REGISTRY = [
       "worker/src/telegram/delivery/__tests__/telegram.test.ts",
       "worker/src/telegram/outbox/__tests__/telegram-digest-outbox.test.ts",
       "worker/src/cron/__tests__/daily-digest.test.ts",
-      "worker/src/cron/digest/__tests__/telegram-transport.test.ts",
+      "worker/src/cron/digest/__tests__/platform.test.ts",
       "worker/src/cron/__tests__/weekly-recap.test.ts",
       "worker/src/handlers/scheduled/__tests__/digest-trigger-poll.test.ts",
     ],

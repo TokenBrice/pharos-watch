@@ -2,9 +2,14 @@ import { DEPEG_PENDING_MIN_AGE_SEC } from "@shared/lib/depeg-config";
 import { DatabaseSync } from "node:sqlite";
 
 import type { PendingDepegRow } from "../lib/depeg-pending";
+import type { CollectedConfirmationEvidence } from "../cron/pending-depeg-confirmation";
 import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
 
 const NOW_SEC = 1_700_000_000;
+
+export function emptyEvidence(): CollectedConfirmationEvidence {
+  return { confirmingSources: [], opposingSources: [], unavailableSources: [], circuitOpenSources: [], hardOpposingSources: [], offchainStatus: "insufficient", offchainSourceKey: null, offchainPeakCandidate: null, dexStatus: "insufficient", dexPeakCandidates: [], dexConfirmationKeys: [], cexStatus: "insufficient", cexPeakCandidate: null, poolStatus: "insufficient", poolConfirmations: [] };
+}
 
 export function openLatestSchemaFixture(options: { openDatabases?: DatabaseSync[] } = {}): {
   sqlite: DatabaseSync;

@@ -29,8 +29,12 @@ import {
 import { buildDexMeasuredExecutionProfile } from "../profiles";
 import { validateMeasuredExecutionProfile } from "@shared/lib/p4-exit-route-measured-profile-validation";
 import { matchesCurveCompositeTarget } from "@shared/lib/curve-composite-policies";
-import { factoryMembershipProof, poolCoinProof, tokenDecimalsProof } from "./curve-proof.test-support";
-import { makeCurveCompositeReferenceMaps } from "./measured-execution.test-support";
+import {
+  factoryMembershipProof,
+  makeCurveCompositeReferenceMaps,
+  poolCoinProof,
+  tokenDecimalsProof,
+} from "./measured-execution.test-support";
 
 const POOL_ABI = parseAbi([
   "function coins(uint256) view returns (address)",

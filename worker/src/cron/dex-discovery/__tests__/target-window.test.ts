@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { ContractDeployment } from "@shared/types/stablecoin-meta-primitives";
-import { DEX_DISCOVERY_PROVIDER_REGISTRY } from "@shared/lib/dex-deployment-coverage";
+import {
+  DEX_DISCOVERY_PROVIDER_REGISTRY,
+  getDexDiscoveryProviders,
+  type DexDiscoveryProvider,
+  type DexDiscoveryProviderAdapter,
+} from "@shared/lib/dex-deployment-coverage";
 import {
   classifyDexPlaceholderCoverage,
   type DexDeploymentCensusRow,
@@ -57,6 +62,18 @@ function keysOf(targets: readonly ContractDeployment[]): string[] {
   return targets.map(discoveryTargetCursorKey);
 }
 
+function namedProvider(providerId: DexDiscoveryProvider): DexDiscoveryProviderAdapter {
+  const provider = DEX_DISCOVERY_PROVIDER_REGISTRY.find((entry) => entry.providerId === providerId);
+  if (!provider) throw new Error(`Discovery provider ${providerId} is not registered`);
+  return provider;
+}
+
+/** Sum of the registry request costs of every provider supporting a deployment. */
+function supportingProviderCostMs(chain: string, address?: string): number {
+  return getDexDiscoveryProviders(chain, address)
+    .reduce((sum, providerId) => sum + namedProvider(providerId).requestCostMs, 0);
+}
+
 /** Simulate consecutive runs where every windowed target is reached. */
 function sweep(
   targets: readonly ContractDeployment[],
@@ -81,19 +98,25 @@ describe("estimateDeploymentCrawlCostMs", () => {
   });
 
   it("prices native Horizon and Aquarius queries for Stellar", () => {
-    expect(estimateDeploymentCrawlCostMs("stellar")).toBe(1_600);
-    expect(
-      estimateDeploymentCrawlCostMs(
-        "stellar",
-        "EURC-GDHU6WRG4IEQXM5NZ4BMPKOXHW76MZM4Y2IEMFDVXBSDP6SJY4ITNPP2",
-      ),
-    ).toBe(1_600);
-    expect(
-      estimateDeploymentCrawlCostMs(
-        "stellar",
-        "CDWOB6T7SVSMMQN5V3P2OPTBAXOP7DAZHGVW3PYTZIKHVFKN6TBSXR6A",
-      ),
-    ).toBe(8_000);
+    const classicAsset = "EURC-GDHU6WRG4IEQXM5NZ4BMPKOXHW76MZM4Y2IEMFDVXBSDP6SJY4ITNPP2";
+    const soroban = "CDWOB6T7SVSMMQN5V3P2OPTBAXOP7DAZHGVW3PYTZIKHVFKN6TBSXR6A";
+    const horizon = namedProvider("horizon");
+    const aquarius = namedProvider("aquarius");
+    // The named providers must own these identities exclusively, or the derived sums are vacuous.
+    expect(getDexDiscoveryProviders("stellar")).toEqual([horizon.providerId]);
+    expect(getDexDiscoveryProviders("stellar", classicAsset)).toContain(horizon.providerId);
+    expect(getDexDiscoveryProviders("stellar", classicAsset)).not.toContain(aquarius.providerId);
+    expect(getDexDiscoveryProviders("stellar", soroban)).toContain(aquarius.providerId);
+    expect(getDexDiscoveryProviders("stellar", soroban)).not.toContain(horizon.providerId);
+    expect(horizon.requestCostMs).toBeGreaterThan(0);
+    expect(aquarius.requestCostMs).toBeGreaterThan(horizon.requestCostMs);
+    expect(estimateDeploymentCrawlCostMs("stellar")).toBe(horizon.requestCostMs);
+    expect(estimateDeploymentCrawlCostMs("stellar", classicAsset)).toBe(
+      supportingProviderCostMs("stellar", classicAsset),
+    );
+    expect(estimateDeploymentCrawlCostMs("stellar", soroban)).toBe(
+      supportingProviderCostMs("stellar", soroban),
+    );
   });
 
   it("charges every provider stage that visits a deployment, not just the first", () => {
@@ -108,15 +131,14 @@ describe("estimateDeploymentCrawlCostMs", () => {
   });
 
   it("prices only EVM-shaped MANTRA deployments for GeckoTerminal", () => {
-    expect(estimateDeploymentCrawlCostMs("mantra", "0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b")).toBe(
-      2_800,
-    );
-    expect(
-      estimateDeploymentCrawlCostMs(
-        "mantra",
-        "ibc/6749D16BC09F419C090C330FC751FFF1C96143DB7A4D2FCAEC2F348A3E17618A",
-      ),
-    ).toBe(0);
+    const evm = "0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b";
+    const ibc = "ibc/6749D16BC09F419C090C330FC751FFF1C96143DB7A4D2FCAEC2F348A3E17618A";
+    const geckoterminal = namedProvider("geckoterminal");
+    // GeckoTerminal must own the EVM-shaped identity, or the derived sum is vacuous.
+    expect(getDexDiscoveryProviders("mantra", evm)).toContain(geckoterminal.providerId);
+    expect(geckoterminal.requestCostMs).toBeGreaterThan(0);
+    expect(estimateDeploymentCrawlCostMs("mantra", evm)).toBe(supportingProviderCostMs("mantra", evm));
+    expect(estimateDeploymentCrawlCostMs("mantra", ibc)).toBe(0);
   });
 
 });

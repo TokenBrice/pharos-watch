@@ -1,8 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-
-vi.mock("../../../lib/structured-log", () => ({ logWorkerEventArgs: vi.fn() }));
-
-import { logWorkerEventArgs } from "../../../lib/structured-log";
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
+import * as structuredLog from "../../../lib/structured-log";
 import {
   POOL_PRICE_COHERENCE_POLICY,
   POOL_PRICE_COHERENCE_REJECT_REASONS,
@@ -10,8 +7,6 @@ import {
   evaluatePoolPriceCoherence,
   type PoolPriceCoherenceLegs,
 } from "../pool-price-coherence";
-
-const logSpy = vi.mocked(logWorkerEventArgs);
 
 // Live GeckoTerminal captures from the Noon USN feedback (2026-09-22/23):
 // the Sophon pools published USD prices for both legs while every pair-ratio
@@ -95,8 +90,14 @@ describe("evaluatePoolPriceCoherence", () => {
 });
 
 describe("createPoolPriceCoherenceAdmissionGate", () => {
+  let logSpy: MockInstance<typeof structuredLog.logWorkerEventArgs>;
+
   beforeEach(() => {
-    logSpy.mockClear();
+    logSpy = vi.spyOn(structuredLog, "logWorkerEventArgs").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it("reports one aggregate warn line with machine-readable reason counts", () => {

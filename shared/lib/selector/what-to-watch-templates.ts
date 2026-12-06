@@ -54,7 +54,7 @@ type TemplateMatrix = Readonly<
  *  - Hedge the framing, not the data: name the dimension and the reading.
  *  - "What to watch" never claims the future will resemble the past.
  */
-export const TEMPLATES: TemplateMatrix = {
+const TEMPLATES: TemplateMatrix = {
   treasury: {
     pegStability: {
       oneLineExplanation: "Peg history sits below its peers; review the recent deviations log.",
@@ -287,7 +287,7 @@ const LOWER_REASON_LABELS: Readonly<Record<string, string>> = {
   "supply-tvl-floor-1h": "the fast-exit depth floor",
 };
 
-export function labelForSelectorReason(reasonKey: string): string {
+function labelForSelectorReason(reasonKey: string): string {
   if (reasonKey.startsWith("weak-")) {
     const component = reasonKey.slice("weak-".length);
     return selectorComponentProseLabel(component) ?? "a profile-emphasized metric";

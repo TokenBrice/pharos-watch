@@ -25,7 +25,7 @@ const DEX_MEASURED_HISTORY_LOOKBACK_MAX_SEC = DEX_MEASURED_FRESHNESS_MAX_SEC;
 const DEX_MEASURED_HISTORY_TARGET_BATCH_SIZE = 16;
 /** Bound raw target/profile JSON beside the assembled DEX pool graph. */
 export const DEX_MEASURED_CURRENT_EVIDENCE_PAGE_SIZE = 32;
-export function getDexMeasuredHistoryFreshnessSec(): number {
+function getDexMeasuredHistoryFreshnessSec(): number {
   return getDexMeasuredExecutionFreshnessMaxSec();
 }
 

@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { buildBlacklistAmountRepairQueueUpdate, refreshBlacklistAmountRepairQueue } from "../../../lib/blacklist/amount-repair-queue";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
-import { makePendingBlacklistRow } from "./blacklist.test-support";
+import { makePendingBlacklistRow } from "./balance.test-support";
 import { insertBlacklistRows } from "../persistence";
 
 const fixtures = createLatestSchemaFixtureTracker();

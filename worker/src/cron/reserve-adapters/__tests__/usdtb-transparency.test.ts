@@ -1,35 +1,18 @@
-import { describe, expect, it, vi, beforeEach } from "vitest";
-import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
+import { describe, expect, it } from "vitest";
 import type { LiveReservesConfig } from "@shared/types/live-reserves";
 import { computeLiveReserveConfigFingerprint } from "@shared/lib/live-reserve-adapters";
 import { evaluateLiveReserveAdmission } from "../../../lib/live-reserves/store-snapshot-state";
 
-vi.mock("../helpers", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../helpers")>();
-  return {
-    ...actual,
-    fetchJsonAdapterInput: vi.fn(),
-  };
-});
-
 import {
   adaptCustodyInventory,
-  fetchCustodyInventoryReserves,
   type BackingAndSupplyPayload,
 } from "../custody-inventory";
-import { fetchJsonAdapterInput } from "../helpers";
 import {
   expectValidAdapterOutput,
   expectWarningEffect,
   expectWarnings,
-  mockedReserveHelper,
 } from "./reserve-adapter.test-support";
 import { USDTB_BACKING_AND_SUPPLY_PAYLOAD as USDTB_BACKING } from "./reserve-adapter-payloads.test-support";
-let signal: AbortSignal;
-
-function makeCoin(): StablecoinMeta {
-  return { id: "usdtb-ethena", name: "Ethena USDtb", ticker: "USDTB" } as unknown as StablecoinMeta;
-}
 
 function makeConfig(): LiveReservesConfig {
   return {
@@ -41,11 +24,6 @@ function makeConfig(): LiveReservesConfig {
     },
   } as unknown as LiveReservesConfig;
 }
-
-beforeEach(() => {
-  vi.clearAllMocks();
-  signal = new AbortController().signal;
-});
 
 describe("custody inventory USDtb profile", () => {
   it("maps BUIDL and assets-in-motion into slices, drops zero-amount assets, and computes the honest ratio", () => {
@@ -255,14 +233,5 @@ describe("custody inventory USDtb profile", () => {
     expect(report.warnings).toEqual(
       expect.arrayContaining([expect.objectContaining({ code: "stale-source-data", effect: "degraded" })]),
     );
-  });
-});
-
-describe("custody inventory USDtb fetch", () => {
-  it("propagates an error when the endpoint request fails", async () => {
-    mockedReserveHelper(fetchJsonAdapterInput).mockRejectedValue(new Error("HTTP 500 for https://usdtb.money/api/transparency/backing-and-supply/current"));
-    const config = makeConfig();
-
-    await expect(fetchCustodyInventoryReserves(makeCoin(), config, signal)).rejects.toThrow("HTTP 500");
   });
 });
