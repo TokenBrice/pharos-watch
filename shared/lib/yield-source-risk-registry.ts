@@ -48,22 +48,22 @@ export function venueRiskTierOf(entry: YieldRiskConfigEntry): YieldVenueRiskTier
 export const YIELD_RISK_CONFIG = {
   // Battle-tested money market since Aave V1 (2020) / V3 (2022); multi-billion-USD TVL
   // across 10+ chains; multiple independent audits and formal verification; mature
-  // governance with safety-module stake. Low venue risk.
+  // governance with Umbrella insolvency backstop. Low venue risk.
   "aave-v3": {
     scores: { audits: 1, centralization: 2, fundsManagement: 1, liquidity: 1, operational: 1 },
     confidence: "verified",
-    reviewedAt: "2026-09-23",
+    reviewedAt: "2026-12-06",
     rationale:
-      "Aave V3 is a mature, multi-billion-USD lending venue with repeated independent audits, formal verification, and an active governance + safety-module stake. 2026-09-23 re-review: the aave-v3-core audit directory still lists eight independent reports (OpenZeppelin 2021 through Sigma Prime 2023), and DeFiLlama reports $18.7B TVL across 21 chains; no surface change that moves the sub-scores.",
+      "Aave V3 is a mature, multi-billion-USD lending venue with repeated independent audits, formal verification, and active DAO governance with an Umbrella insolvency backstop. 2026-12-06 re-review: aave-v3-origin/audits lists 49 reports through V3.7 (March 2026); Aave security docs retain 1-day Level 1 and 7-day Level 2 AIP timelocks, a 5-of-9 Governance Guardian, a 4-of-7 Protocol Guardian, and a $146M Umbrella backstop. DeFiLlama reports $12.53B TVL across 21 funded chains; October 29 Binance-linked precautionary freezes lifted by October 31 with withdrawals and repayments preserved (stablecoin LTV=0 restoration pending as of December 4), and December 4 to 5 liquidations repaid $399.1M with under $1 realized deficit; sub-scores unchanged.",
   },
   // Established Compound product line; isolated-asset V3 design has matured since 2022
   // with multiple audits and active COMP governance. Low venue risk.
   "compound-v3": {
-    scores: { audits: 1, centralization: 2, fundsManagement: 1, liquidity: 1, operational: 1 },
+    scores: { audits: 1, centralization: 2, fundsManagement: 1, liquidity: 2, operational: 1 },
     confidence: "verified",
-    reviewedAt: "2026-09-23",
+    reviewedAt: "2026-12-06",
     rationale:
-      "Compound III (Comet) is an isolated-asset lending market with a multi-year audit history, billions in TVL, and active COMP governance; the Comet codebase narrowed the protocol surface area relative to V2. 2026-09-23 re-review: the issuer security page still lists Trail of Bits and OpenZeppelin audits plus formal verification and a community bug bounty, and DeFiLlama reports $1.5B TVL across 10 chains; no surface change that moves the sub-scores.",
+      "Compound III (Comet) is an isolated-asset lending market with a multi-year audit history, narrowed codebase surface relative to V2, and active COMP governance. 2026-12-06 re-review: official docs retain OpenZeppelin and ChainSecurity audits plus Governor Bravo over the shared 2-day Timelock (172800s verified onchain), while the Community Multi-sig expanded on December 2 to 5-of-11 (verified onchain) for Pause and Proposal Guardian roles without upgrade authority. DeFiLlama reports $931.5M TVL across 10 funded chains, 93.4% on Ethereum, with deprecated L2 markets under reserve withdrawal ahead of Service Patch #2 (v1.2.2) overflow hardening; sub-$1B scale and chain concentration raise liquidity from 1 to 2.",
   },
   // SparkLend is an Aave V3 fork deployed by Sky / former MakerDAO; benefits from
   // upstream audit inheritance, has a billion-plus TVL, and is operated through Sky
@@ -106,16 +106,16 @@ export const YIELD_RISK_CONFIG = {
   morpho: {
     scores: MORPHO_VENUE_SCORES,
     confidence: "verified",
-    reviewedAt: "2026-09-23",
+    reviewedAt: "2026-12-06",
     rationale:
-      "Morpho sources are reviewed as medium to align with Morpho Blue where vault and market parameters shift risk to market creators and allocators despite the audited lending primitive. 2026-09-23 family re-review (see `morpho-blue`): the audit directory and DeFiLlama scale check still support the medium tier; sub-scores unchanged.",
+      "Morpho sources are reviewed as medium to align with Morpho Blue where vault and market parameters shift risk to market creators and allocators despite the audited immutable lending primitive. 2026-12-06 family re-review (see `morpho-blue`): Morpho Blue, MetaMorpho and Vault V2 audit catalogs, the 6-of-10 DAO Safe, and $8.18B parent TVL ($7.98B Morpho Blue) across 35 funded chains support unchanged shared sub-scores.",
   },
   "morpho-v1": {
     scores: MORPHO_VENUE_SCORES,
     confidence: "verified",
-    reviewedAt: "2026-09-23",
+    reviewedAt: "2026-12-06",
     rationale:
-      "Morpho v1 belongs to the reviewed Morpho lending venue family and inherits allocator, market-parameter, and integration risk that is broader than mature canonical money markets. 2026-09-23 family re-review (see `morpho-blue`); sub-scores unchanged.",
+      "Morpho v1 belongs to the reviewed Morpho lending venue family and inherits curator, allocator, market-parameter, and integration risk broader than canonical DAO-governed money markets. 2026-12-06 family re-review (see `morpho-blue`): DeFiLlama reports $7.98B Morpho Blue TVL across 35 funded chains, and immutable core contracts plus per-vault curator controls retain the shared sub-scores.",
   },
   // Morpho Blue is the modern immutable lending primitive (January 2024) with a
   // multi-auditor trail and a TVL cohort that has since closed on Aave/Compound
@@ -124,9 +124,9 @@ export const YIELD_RISK_CONFIG = {
   "morpho-blue": {
     scores: MORPHO_VENUE_SCORES,
     confidence: "verified",
-    reviewedAt: "2026-09-23",
+    reviewedAt: "2026-12-06",
     rationale:
-      "Morpho Blue is an immutable singleton lending primitive launched in January 2024 with multiple audits; design choices reduce ongoing governance surface but limit remediation, and vault/market risk shifts to curators and allocators. 2026-09-23 re-review: the morpho-blue audit directory still lists the OpenZeppelin (2023-10) and Cantina (2023-11, 2024-01) reports, and DeFiLlama reports $11.0B TVL across 45 chains; scale no longer separates it from the Aave/Compound cohort, while the immutable-design and allocator-risk sub-scores stand.",
+      "Morpho Blue is an immutable singleton lending primitive launched in January 2024 with repeated audits; immutability narrows protocol governance but limits remediation, and vault/market risk shifts to curators and allocators. 2026-12-06 re-review: public repositories list 10 Morpho Blue, 7 MetaMorpho, and 18 Vault V2 reports through October 2026 adapters, and onchain reads confirm a 6-of-10 DAO Safe after MIP 133; per-vault roles and timelocks remain curator-configured. DeFiLlama reports $7.98B TVL across 46 listed chains (35 funded), with $8.18B parent TVL; shared sub-scores unchanged.",
   },
   pendle: {
     scores: { audits: 2, centralization: 2, fundsManagement: 2, liquidity: 2, operational: 2 },
@@ -195,11 +195,11 @@ export const YIELD_RISK_CONFIG = {
   },
   // EVM money markets / CDPs
   "euler-v2": {
-    scores: { audits: 1, centralization: 2, fundsManagement: 2, liquidity: 2, operational: 1 },
+    scores: { audits: 1, centralization: 3, fundsManagement: 2, liquidity: 3, operational: 1 },
     confidence: "verified",
-    reviewedAt: "2026-09-23",
+    reviewedAt: "2026-12-06",
     rationale:
-      "Euler v2 is a hardened modular relaunch with an exemplary post-2023 security program and full prior-exploit recovery; low venue risk. 2026-09-23 re-review: the protocol security page still documents the formal-verification and audit program (Certora verification of the V2 core and EulerEarn plus independent reviews), and the venue remains live at scale on DeFiLlama; sub-scores unchanged.",
+      "Euler v2 is a hardened modular relaunch with an extensive post-2023 security program and full V1 exploit recovery; low venue tier, though governance-agnostic vaults and contracted, Monad-concentrated TVL lift control and liquidity risk above pristine blue-chips. 2026-12-06 re-review: Euler retains 60+ engagements, Certora formal verification of V2 core and EulerEarn, Hypernative monitoring, and a $1.5M Cantina bounty. Current docs confirm governance-agnostic EVK vaults (allowing EOA or multisig governors without a protocol-enforced timelock), FactoryGovernor pause/upgrade powers on upgradeable factories, and April's sunset of DAO-managed markets; DeFiLlama reports $182.1M TVL across 14 funded chains, 75.4% ($137.4M) on Monad and $29.9M on Ethereum. Centralization and liquidity rise from 2 to 3.",
   },
   gearbox: {
     scores: { audits: 2, centralization: 2, fundsManagement: 3, liquidity: 3, operational: 2 },
@@ -793,32 +793,32 @@ export const YIELD_DEPENDENCY_CONCENTRATION: Record<string, YieldDependencyConce
   "gtusdc-gauntlet": {
     ecosystem: "Morpho (Gauntlet)",
     severity: "low",
-    note: "All exposure is Morpho Blue lending markets allocated by a single curator (Gauntlet); apparent market diversification is bounded by one curator. Morpho protocol risk is already priced by the venue tier, so this is surfaced without an added penalty. 2026-09-23 re-review: the Morpho app still attributes the vault to Gauntlet (curator TVL about $945M) with the vault live at about $23M deposits.",
-    reviewedAt: "2026-09-23",
+    note: "All exposure is Morpho Blue lending markets allocated by a single curator (Gauntlet); apparent market diversification is bounded by one curator. Morpho protocol risk is already priced by the venue tier, so this is surfaced without an added penalty. 2026-12-06 re-review: Morpho API confirms Gauntlet curation (curator AUM $816.5M), Ethereum MetaMorpho V1 deposits of $15.12M (100% withdrawable at block 26572434) with a 7-day timelock, split 55.0% WBTC, 17.8% cbBTC, 16.3% wstETH, and 10.9% WETH across seven USDC markets.",
+    reviewedAt: "2026-12-06",
   },
   "gtusdcp-gauntlet": {
     ecosystem: "Morpho (Gauntlet)",
     severity: "low",
-    note: "All exposure is Morpho Blue lending markets allocated by a single curator (Gauntlet); apparent market diversification is bounded by one curator. Morpho protocol risk is already priced by the venue tier, so this is surfaced without an added penalty. 2026-09-23 re-review: the Morpho app still attributes the vault to Gauntlet with the vault live at about $99M deposits.",
-    reviewedAt: "2026-09-23",
+    note: "All exposure is Morpho lending markets allocated by a single curator (Gauntlet); apparent market diversification is bounded by one curator. Morpho protocol risk is already priced by the venue tier, so this is surfaced without an added penalty. 2026-12-06 re-review: Morpho API confirms Gauntlet curation (curator AUM $816.5M) on the tracked Ethereum Vault V2 ($73.61M deposits, $32.07M liquidity, 7-day adapter/gate timelock), allocated 100% via MorphoMarketV1 across seven USDC markets (52.8% WBTC, 25.3% wstETH, 12.6% cbBTC, 9.3% WETH); separate non-fungible Base deployments are heavier in cbBTC.",
+    reviewedAt: "2026-12-06",
   },
   "steakusdc-steakhouse": {
     ecosystem: "Morpho (Steakhouse)",
     severity: "low",
-    note: "All exposure is Morpho lending markets allocated by a single curator (Steakhouse); apparent market diversification is bounded by one curator. Morpho protocol risk is already priced by the venue tier, so this is surfaced without an added penalty. 2026-09-23 re-review: the Morpho app still attributes the vault to Steakhouse Financial with the vault live at about $67M deposits.",
-    reviewedAt: "2026-09-23",
+    note: "All exposure is Morpho lending markets allocated by a single curator (Steakhouse); apparent market diversification is bounded by one curator. Morpho protocol risk is already priced by the venue tier, so this is surfaced without an added penalty. 2026-12-06 re-review: Morpho API confirms Steakhouse Financial curation (curator AUM $1.99B) on Ethereum Vault V2 ($88.57M deposits, $43.71M liquidity, 7-day adapter/gate timelock), allocated 100% via MorphoMarketV1 across nine USDC markets (54.3% cbBTC, 28.8% WBTC, 8.3% wstETH, 5.8% weETH, 2.8% WETH).",
+    reviewedAt: "2026-12-06",
   },
   "bbqusdc-steakhouse": {
     ecosystem: "Morpho (Steakhouse Smokehouse)",
     severity: "low",
-    note: "All exposure is Morpho lending markets allocated by Steakhouse's Smokehouse curator line; apparent market diversification is bounded by one curator. The higher-risk collateral mix is carried in stablecoin reserve metadata while Morpho protocol risk is already priced by the venue tier. 2026-09-23 re-review: the Morpho app still attributes the vault to the Smokehouse line with the vault live at about $14M deposits.",
-    reviewedAt: "2026-09-23",
+    note: "All exposure is Morpho lending markets allocated by Steakhouse's Smokehouse curator line; apparent market diversification is bounded by one curator. The higher-risk collateral mix is carried in stablecoin reserve metadata while Morpho protocol risk is already priced by the venue tier. 2026-12-06 re-review: Morpho API confirms Steakhouse curation on Ethereum MetaMorpho V1 ($9.79M deposits, $8.08M withdrawable at block 26572434, 3-day timelock), allocated across three credit/RWA collateral families without single-issuer dominance: 35.0% Re Protocol (PT-reUSD and reUSD), 33.0% mF-ONE, and 32.0% FalconX-linked markets (wFalconX and AA_FalconXUSDC).",
+    reviewedAt: "2026-12-06",
   },
   "steakusdt-steakhouse": {
     ecosystem: "Morpho (Steakhouse)",
     severity: "low",
-    note: "All exposure is Morpho lending markets allocated by a single curator (Steakhouse); apparent market diversification is bounded by one curator. Morpho protocol risk is already priced by the venue tier, so this is surfaced without an added penalty. 2026-09-23 re-review: the Morpho app still attributes the vault to Steakhouse with the vault live at about $86M deposits.",
-    reviewedAt: "2026-09-23",
+    note: "All exposure is Morpho lending markets allocated by a single curator (Steakhouse); apparent market diversification is bounded by one curator. Morpho protocol risk is already priced by the venue tier, so this is surfaced without an added penalty. 2026-12-06 re-review: Morpho API confirms Steakhouse Financial curation (curator AUM $1.99B) on Ethereum Vault V2 ($58.83M deposits, $12.78M liquidity, 7-day adapter/gate timelock), allocated 100% via MorphoMarketV1 across eight USDT markets (45.8% wstETH, 24.2% weETH, 14.6% WBTC, 14.4% cbBTC, 1.0% XAUt).",
+    reviewedAt: "2026-12-06",
   },
   // Maple-managed delegate/strategy concentration is already priced by the venue
   // score; keep it informational rather than charging the same exposure twice.
