@@ -40,13 +40,17 @@ export function hasSameLiquidityMethodologyBasis(
  * resolution across DeFiLlama Curve pools with fail-closed below-floor twin
  * disambiguation (also reclassifying legacy Tricrypto v1 and CryptoSwap rows).
  * Version 7.57 admits exact Curve Lite valuations for Monad pools.
+ * Version 7.62 retires the offline Balancer API and drops paused Balancer v3
+ * venues from retained TVL.
+ * Version 7.64 adds Solidly stable-curve single-sided valuation for direct Aero
+ * basic pools and normalizes aero-stable/aero-volatile slugs to aero.
  * Versions that only reweight pools, change volume admission, or tighten discovery
  * admission (whose TVL effect ages in over the 14-day registry horizon) are not breaks. Ascending and
  * append-only: any future liquidity version that changes how retained TVL is
  * measured must be appended here in the same change that bumps
  * LIQUIDITY_METHODOLOGY_VERSION, or the 30-day stability series will mix bases.
  */
-const LIQUIDITY_TVL_BASIS_BREAK_VERSIONS: readonly string[] = ["6.91", "6.92", "6.93", "6.96", "6.97", "6.98", "7.1", "7.51", "7.56", "7.57", "7.62"];
+const LIQUIDITY_TVL_BASIS_BREAK_VERSIONS: readonly string[] = ["6.91", "6.92", "6.93", "6.96", "6.97", "6.98", "7.1", "7.51", "7.56", "7.57", "7.62", "7.64"];
 
 /**
  * TVL-measurement epoch of a persisted liquidity methodology version: the number

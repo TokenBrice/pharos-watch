@@ -396,7 +396,8 @@ export function buildDexDirectApiFetchers(params: {
       normalizedProtocol: "aero",
       poolSource: "aero-basic",
       supportedChains: [...AERO_CHAINS],
-      // Stable-curve pools need both sides tracked, so omissions are not absence.
+      // Pools without a tracked token, positive reserves for derivation or a
+      // priced side are dropped, so omissions are not absence.
       censusScope: "bounded-sample",
       fn: (signal) =>
         fetchAeroBasicPools({

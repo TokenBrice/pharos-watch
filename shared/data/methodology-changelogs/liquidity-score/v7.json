@@ -1,5 +1,19 @@
 [
   {
+    "version": "7.64",
+    "title": "Solidly stable-curve spot valuation and basic Aero protocol normalization",
+    "date": "2026-12-06",
+    "effectiveAt": 1796580000,
+    "summary": "Direct Aero basic stable pools now derive an unpriced token leg from one independently priced side using the exact Solidly stable-curve marginal price, and `aero-stable*` / `aero-volatile*` provider slugs normalize to the `aero` protocol (#2543).",
+    "impact": [
+      "Direct `fetchAeroBasicChain` previously left `spot = null` on Solidly stable pools (`x^3y + xy^3 = k`), requiring both sides to carry independent `stablecoinPriceById` entries and omitting single-source stablecoin pools such as Base Aero `alUSDb/USDC` (~$1.93M TVL). Stable pools with positive decimal-adjusted reserves now compute the exact marginal spot price `|dy/dx| = (3x^2y + y^3) / (x^3 + 3xy^2)` after scaling reserves by `max(reserve0, reserve1)` to avoid cubing overflow. Explicit zero-sided stable pools still require both sides independently priced, and pools with no priced side remain excluded.",
+      "Derived-side treatment matches volatile basic pools: tracked tokens keep `priceUsd` unset and `aero-basic` omits `ratioObservedAtSec`, so no new DEX price observations are emitted and `stablecoinPriceById` confidence guardrails (R1/R2) are unchanged.",
+      "`normalizeProtocol` now maps `aero-stable*` and `aero-volatile*` (including GeckoTerminal/CoinGecko `aero-stable-<chain>` and `aero-volatile-<chain>` and space-separated forms) to `aero`, aligning protocol attribution and deduplication with `aero-slipstream` and `aero-basic` without capturing unrelated prefixes. Component weights are unchanged; v7.64 requires scoring-stage payload v13 (rejecting pre-deploy v12 captures) and starts a new retained-TVL comparison epoch so newly admitted single-sided Aero stable TVL is not read as a market move."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "7.63",
     "title": "Closed-session staged marks judged at the stage assessment clock",
     "date": "2026-12-06",

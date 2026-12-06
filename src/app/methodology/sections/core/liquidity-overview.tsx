@@ -54,6 +54,14 @@ export function LiquidityOverview() {
           zero capacity. Carried spots cannot manufacture current output value.
         </p>
         <p>
+          Liquidity v7.64 enables single-sided valuation on direct Aero basic stable pools using the exact Solidly
+          stable-curve marginal price (<code>(3x&sup2;y + y&sup3;) / (x&sup3; + 3xy&sup2;)</code> on max-scaled
+          decimal-adjusted reserves) whenever both reserves are positive and one side is independently priced, without
+          emitting new DEX price observations or weakening pricing-confidence gates. It also normalizes{" "}
+          <code>aero-stable*</code> and <code>aero-volatile*</code> provider slugs into the <code>aero</code> protocol,
+          starting a new retained-TVL comparison epoch so newly admitted Aero stable depth is not read as a market move.
+        </p>
+        <p>
           Liquidity v7.63 checks the closed-session market marks a source stage admitted at the time the stage valued
           them, as long as scoring runs in the same FX or metal closure. A mark that was fresh when the stage valued its
           pools no longer expires in the minutes before scoring and withdraws the asset&apos;s measured exit routes.

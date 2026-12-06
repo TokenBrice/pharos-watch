@@ -61,6 +61,10 @@ describe("normalizeProtocol and classifyPoolType", () => {
       ["aero-basic", "aero"],
       ["aero-slipstream-ethereum", "aero"],
       ["Aero Slipstream", "aero"],
+      ["aero-stable-base", "aero"],
+      ["aero-volatile-base", "aero"],
+      ["aero stable", "aero"],
+      ["aero volatile", "aero"],
       ["iaero-protocol", "iaero-protocol"],
       ["aerostrategy", "aerostrategy"],
     ];
