@@ -2529,24 +2529,33 @@
       "rationale": "The exact maximum from sUSDai queue request to completed USDai delivery is not published. Cash-constrained FIFO requests roll across epochs; the 30-day timer is not an end-to-end bound. Terms expressly deny a guaranteed redemption date."
     },
     {
-      "id": "uw-susdai-usd-ai-bf46541ab25c84e7",
+      "id": "w1b01-20261206-susdai-usd-ai-queue-redeem-exit-cost",
       "assetId": "susdai-usd-ai",
       "scope": {
-        "componentKey": "exit-route",
-        "exposureId": null,
-        "factorKey": "cost",
         "pillar": "exit",
-        "requiredDatum": "cost",
-        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:susdai-usd-ai:queue-redeem"
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:3f0afbfb-4964-4a30-9888-2d427d1ca2c0:redemption:susdai-usd-ai:queue-redeem",
+        "exposureId": null,
+        "requiredDatum": "cost"
       },
-      "cause": "B",
-      "assertion": "required-data-public",
-      "reviewedAt": "2026-10-03T22:51:36Z",
-      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R19)",
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-06T16:01:43Z",
+      "reviewer": "Pharos 2026-12-06 campaign W1B-01 research (glm-5.4)",
       "sourcesRefs": [
-        "source:a8755a0c028677973baeb36c",
-        "source:fb2fe68b090ad6b16f6bc153"
-      ]
+        "source:428cf805b69e423e049f968f",
+        "source:6af929882d78466077c77e08",
+        "source:e5b7f706c2390acbfcfbd596",
+        "source:ae973be02b68f6fff8e9da6f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2dc7dd6d288d68a85c3b3c56",
+        "surface:0df60eb4516c9488f7e2f2e6",
+        "surface:8b1eca6899faf28354d831c2",
+        "surface:669148b8ca0143172b5fa625"
+      ],
+      "rationale": "Live USD.AI documentation read 2026-12-06 shows that redemption:susdai-usd-ai:queue-redeem has no fixed fee and no cost ceiling to curate. The sUSDai withdrawal-estimates page states that the deposit and redemption share prices differ and that the difference can vary with the timing and size of upcoming repayments because the system prorates repayments 'rather than applying a fixed redemption fee', and that 'sUSDai instead uses dynamic forward pricing'. The technical overview confirms the deposit share price uses optimistic NAV while the redemption share price uses conservative NAV and that unstaking is an asynchronous ERC-7540 redeem processed at the end of fixed windows. The Terms of Service state that holders obtain no guaranteed redemption date or exchange rate, that redemptions are subject to protocol liquidity, and that CHIP Foundation may change fee structures and protocol parameters at any time. A variable NAV spread is not an issuer fee in bps, so no feeBpsMax can be authored; the catalog's bounded-terms-gap stands and the 2026-10-03 'required-data-public' row is superseded by a researched nondisclosure."
     },
     {
       "id": "uw-susdai-usd-ai-de8d56099af9d868",
@@ -5602,25 +5611,6 @@
       "rationale": "The liquidityHorizon of each full local apxUSD holding is not disclosed as a maximum economic realization time. Direct wallet transfer and pulling already-vested apxUSD are immediate bookkeeping operations, but neither guarantees realization of the full stablecoin claim into USDC; primary apxUSD redemption is whitelisted, cash-buffer-dependent and may sell preferred shares, without a published maximum. The apyUSD receipt cooldown is a different wrapper-holder exit."
     },
     {
-      "id": "uw-apyusd-apyx-a14cda07fc6d429a",
-      "assetId": "apyusd-apyx",
-      "scope": {
-        "componentKey": "exit-route",
-        "exposureId": null,
-        "factorKey": "cost",
-        "pillar": "exit",
-        "requiredDatum": "cost",
-        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:apyusd-apyx:queue-redeem"
-      },
-      "cause": "B",
-      "assertion": "required-data-public",
-      "reviewedAt": "2026-10-03T22:53:07Z",
-      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R18)",
-      "sourcesRefs": [
-        "source:61f51bb529ed42e91ab9ce20"
-      ]
-    },
-    {
       "id": "rs-084-eurq-quantoz-bonds-liquidity-20261029",
       "assetId": "eurq-quantoz",
       "scope": {
@@ -6389,23 +6379,30 @@
       "rationale": "No current whole-asset reserve composition with measured category/provider allocations across the separate Moneta and NBX books is disclosed. Aggregate daily reserve balances and historical 80/20 allocation do not establish a same-date combined-token composition; NBX explicitly excludes cross-backing."
     },
     {
-      "id": "uw-usdm-moneta-af3c32783e1c964b",
+      "id": "w1b01-20261206-usdm-moneta-offchain-issuer-exit-cost",
       "assetId": "usdm-moneta",
       "scope": {
-        "componentKey": "exit-route",
-        "exposureId": null,
-        "factorKey": "cost",
         "pillar": "exit",
-        "requiredDatum": "cost",
-        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:usdm-moneta:offchain-issuer"
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:3f0afbfb-4964-4a30-9888-2d427d1ca2c0:redemption:usdm-moneta:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "cost"
       },
-      "cause": "B",
-      "assertion": "required-data-public",
-      "reviewedAt": "2026-10-03T23:17:21Z",
-      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R78)",
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-06T16:01:43Z",
+      "reviewer": "Pharos 2026-12-06 campaign W1B-01 research (glm-5.4)",
       "sourcesRefs": [
-        "source:67ce925ded67d0513b0926a8"
-      ]
+        "source:54cf896f2d4bb1a21915b0fa",
+        "source:075b107cc2970c9e9be54cf6"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:19df9ccd77fac9a1c6e3fc1a",
+        "surface:3c0c621a19518f1546aa3739",
+        "surface:321425bed3a48cdbc2a89e51"
+      ],
+      "rationale": "Live Moneta FAQ read 2026-12-06 (HTTP 200, Last-Modified 2026-12-03) publishes a capped issuer burning fee: 0.1% with a USD 50 minimum and USD 5,000 maximum, including Cardano network fees, and states that redemption is 1:1 to the linked bank account. The same FAQ says fees are subject to change and that bank fees may apply independently, so independent bank charges remain unbounded and no all-in cost ceiling is published for redemption:usdm-moneta:offchain-issuer. The catalog already represents the capped issuer component exactly (feeComponents USD feeBps 10, minAmount 50, maxAmount 5,000) and holds cost open under v9RouteReviewTerms.scoringDisposition bounded-terms-gap (missingScoringFields capacity, settlement, cost). Because a bounded-terms-gap holds and bank fees are unbounded, v9RouteCostTerms.feeBpsMax is not authored; the 2026-10-03 'required-data-public' row is superseded by a researched nondisclosure: the issuer formula is public, the all-in cost is not."
     },
     {
       "id": "uw-jpyc-jpyc-e8142c370add207d",
@@ -7478,23 +7475,31 @@
       "rationale": "Exact missing datum is full scoped realization horizon for nTBILL USDC, USDT, JTRSY and USTB, not token transfer speed or vault-user queue timing. Exact positions identify multi-chain USDC, BNB/Plasma USDT claims and Plume funds. Nest operations/legal, Circle/Tether redemption conditions and fund dealing/risk surfaces provide conditional eligibility/liquidity, not asset/chain-complete realization bounds for these rows. No final cash or whole-position scalar is inferred from liquidAssets labels or daily redemption access."
     },
     {
-      "id": "uw-idrt-rupiah-token-cd6ec83654e6bda2",
+      "id": "w1b01-20261206-idrt-rupiah-token-offchain-issuer-exit-cost",
       "assetId": "idrt-rupiah-token",
       "scope": {
-        "componentKey": "exit-route",
-        "exposureId": null,
-        "factorKey": "cost",
         "pillar": "exit",
-        "requiredDatum": "cost",
-        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:idrt-rupiah-token:offchain-issuer"
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:3f0afbfb-4964-4a30-9888-2d427d1ca2c0:redemption:idrt-rupiah-token:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "cost"
       },
-      "cause": "B",
-      "assertion": "required-data-public",
-      "reviewedAt": "2026-10-03T23:21:02Z",
-      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R75)",
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-06T16:01:43Z",
+      "reviewer": "Pharos 2026-12-06 campaign W1B-01 research (glm-5.4)",
       "sourcesRefs": [
-        "source:098ed4d8fc27ffefa4abaa68"
-      ]
+        "source:52a0837a8628bca63d03ccba",
+        "source:0afd7a2ffff64e358deebe20"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:849ff1b80f80a7ea7aafe66d",
+        "surface:c42a4e23c9b397736f6f0b5a",
+        "surface:74130640bc69fb2ec866636b",
+        "surface:3912b73d3bd1601b58b1f412"
+      ],
+      "rationale": "Live Rupiah Token FAQ pages read 2026-12-06 publish the issuer withdrawal fee as 0.5% plus a conditional IDR 6,500 bank transfer charge ('jika ada', if any), paid by bank transfer to the holder's KYC-registered bank account. The 0.5% issuer rate is a published component, not a committed ceiling: the conditional bank charge's applicability is not determined, any receiving-bank deductions are outside the issuer formula, and the published terms page (rupiahtoken.com/legal/terms) serves only navigation with no terms text. No all-in USD cost ceiling is published for redemption:idrt-rupiah-token:offchain-issuer, and the catalog holds only feeBpsMin 50 plus the IDR 6,500 component without a feeBpsMax. The 2026-10-03 'required-data-public' row is superseded by a researched nondisclosure."
     },
     {
       "id": "uw-idrt-rupiah-token-8652780fedbd2ef8",
@@ -7609,23 +7614,33 @@
       "rationale": "The USD bank-deposit slice has no disclosed contractual maturity maximum or full-book realization horizon. Crowe confirms aggregate bank balances without account terms. Whitepaper reserve mandate, transparency archive, issuer banking disclosures and FSRA register do not supply deposit certificates or withdrawal/lock terms; typical client redemption is not reserve liquidity."
     },
     {
-      "id": "uw-vchf-vnx-f9f0e4372b4f1498",
+      "id": "w1b01-20261206-vchf-vnx-offchain-issuer-exit-cost",
       "assetId": "vchf-vnx",
       "scope": {
-        "componentKey": "exit-route",
-        "exposureId": null,
-        "factorKey": "cost",
         "pillar": "exit",
-        "requiredDatum": "cost",
-        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:vchf-vnx:offchain-issuer"
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:3f0afbfb-4964-4a30-9888-2d427d1ca2c0:redemption:vchf-vnx:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "cost"
       },
-      "cause": "B",
-      "assertion": "required-data-public",
-      "reviewedAt": "2026-10-03T23:21:02Z",
-      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R75)",
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-06T16:01:43Z",
+      "reviewer": "Pharos 2026-12-06 campaign W1B-01 research (glm-5.4)",
       "sourcesRefs": [
-        "source:9257b8581048dcbdbed80efd"
-      ]
+        "source:b61be4599cc554bfb2182e8b",
+        "source:24ace1666da4900135a73b77",
+        "source:26628ef68b1ec8b2667836bd",
+        "source:4c28b7858420abcaa9ee3e28"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ede0f06f736509fa272169b8",
+        "surface:c3fc15ae8dcba3a48f2bf1fa",
+        "surface:8232093ad5f14b703acb0a08",
+        "surface:95cba69efd9d4695081ed2a2"
+      ],
+      "rationale": "Live VNX Global Terms (Annex III, PDF Last-Modified 2026-06-25) read 2026-12-06 publish conditional fee components but no all-in cost ceiling for redemption:vchf-vnx:offchain-issuer. Annex III C(a) charges CHF 30 per SWIFT fiat withdrawal from the platform account; Annex III C(b) charges 3% on fiat funds exceeding USD 100,000-equivalent when the user has not spent at least 75% of funds transferred since registration, which depends on account history; Annex III A charges a 2% conversion fee for the separately instructed conversion service. The institutional product pages promise at-par redemption for verified customers with a CHF 100,000 minimum and publish no fee amount or ceiling. Which service and rail a given exit uses, the account-history test and third-party charges are unbounded, so the catalog's CHF 30 component without feeBpsMax remains correct and cost is held open under the config's bounded-terms-gap. The 2026-10-03 'required-data-public' row is superseded by a researched nondisclosure."
     },
     {
       "id": "uw-vchf-vnx-6d00ae72f2dbfd80",
@@ -7976,25 +7991,6 @@
         "surface:7b5e0883f7257ffb4a2ec6ef"
       ],
       "rationale": "The exact EUTBL fund-share maturityDaysMax is not disclosed. September 1 prospectus defines share ownership, open-ended subscriptions/redemptions, and six-month underlying instrument residual life; that underlying covenant and WAM/WAL are not the maturity of EUR0's fund-share holding. No share-level maximum term was found in the prospectus or issuer collateral terms."
-    },
-    {
-      "id": "uw-usdp-parallel-a0e6a0d6866da66e",
-      "assetId": "usdp-parallel",
-      "scope": {
-        "componentKey": "exit-route",
-        "exposureId": null,
-        "factorKey": "cost",
-        "pillar": "exit",
-        "requiredDatum": "cost",
-        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:usdp-parallel:collateral-redeem"
-      },
-      "cause": "B",
-      "assertion": "required-data-public",
-      "reviewedAt": "2026-10-03T22:52:15Z",
-      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R16)",
-      "sourcesRefs": [
-        "source:14a4d151c3d231f0a44f4b3e"
-      ]
     },
     {
       "id": "uw-usdx-kava-17382338ea21f15b",
@@ -8429,44 +8425,6 @@
         "surface:35e7189746afb488c72f81ba"
       ],
       "rationale": "Recovered missing legacy redemption, liquidation and legal pages, distinct from current USDC collar docs. They disclose USBD-to-BTC holder redemption, overcollateralized vaults, variable fees and liquidity incentives; legacy TroveManager code imposes TCR/eligible-trove/hint constraints. No exact whole-position realization horizon for the trove-held WBTC BIMA collateral-wrapper slice is published. Wrapper unwrap or holder transaction timing does not establish that horizon."
-    },
-    {
-      "id": "uw-eurc-circle-2549905cf243db45",
-      "assetId": "eurc-circle",
-      "scope": {
-        "componentKey": "exit-route",
-        "exposureId": null,
-        "factorKey": "cost",
-        "pillar": "exit",
-        "requiredDatum": "cost",
-        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:eurc-circle:offchain-issuer"
-      },
-      "cause": "B",
-      "assertion": "required-data-public",
-      "reviewedAt": "2026-10-03T22:32:38Z",
-      "reviewer": "Unknown-resolver wave 2026-10-04 (PilotRwa)",
-      "sourcesRefs": [
-        "source:578530492186f04e6af70c2e"
-      ]
-    },
-    {
-      "id": "uw-usdc-circle-32b0b029346dba98",
-      "assetId": "usdc-circle",
-      "scope": {
-        "componentKey": "exit-route",
-        "exposureId": null,
-        "factorKey": "cost",
-        "pillar": "exit",
-        "requiredDatum": "cost",
-        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:usdc-circle:offchain-issuer"
-      },
-      "cause": "B",
-      "assertion": "required-data-public",
-      "reviewedAt": "2026-10-03T22:32:38Z",
-      "reviewer": "Unknown-resolver wave 2026-10-04 (PilotRwa)",
-      "sourcesRefs": [
-        "source:578530492186f04e6af70c2e"
-      ]
     },
     {
       "id": "uw-eurc-circle-cb63db797c44cac1",
@@ -10048,24 +10006,31 @@
       "rationale": "Neither the issuer physical-redemption route nor the composed physical-to-spendable-USD route publishes an end-to-end maximum. KYC, reverse swap, appointment and physical pickup are disclosed without deadlines. NFT buyback pays USDT after confirmation without a maximum; it is not a final spendable USD SLA."
     },
     {
-      "id": "uw-gldt-gold-dao-4d85e1c0e1b31a90",
+      "id": "w1b01-20261206-gold-dao-offchain-issuer-exit-cost",
       "assetId": "gldt-gold-dao",
       "scope": {
         "pillar": "exit",
         "componentKey": "exit-route",
         "factorKey": "cost",
-        "routeKey": "redemption:redemption:ebdf5ef5-e7ab-4b14-87dd-f0807db29fa0:redemption:gldt-gold-dao:offchain-issuer",
+        "routeKey": "redemption:redemption:3f0afbfb-4964-4a30-9888-2d427d1ca2c0:redemption:gldt-gold-dao:offchain-issuer",
         "exposureId": null,
         "requiredDatum": "cost"
       },
-      "cause": "B",
-      "assertion": "required-data-public",
-      "reviewedAt": "2026-10-09T10:37:38Z",
-      "reviewer": "Sol curation campaign 2026-10-09 (Lane10Kpk)",
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-06T16:01:43Z",
+      "reviewer": "Pharos 2026-12-06 campaign W1B-01 research (glm-5.4)",
       "sourcesRefs": [
-        "source:2723c4cc7420f04a774c1677",
-        "source:ca6edf4bac3826b2a6e78b8e"
-      ]
+        "source:24a262e328b5117b96e2ec83",
+        "source:a419e09725e42efcf612c91b",
+        "source:2384d19d9bb3738111aa9929"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:372ce848a2404eb8e25c3154",
+        "surface:6987746369696053d13b3e7d",
+        "surface:fa347c97157866567309e967"
+      ],
+      "rationale": "Live primary surfaces read 2026-12-06 publish one issuer swap fee but no all-in cost ceiling for redemption:gldt-gold-dao:offchain-issuer. The gldt.org FAQ (served from the live SPA bundle) states that reverse swapping GLDT to GLD NFT charges 1 GLDT for every GLD NFT unlocked from the swap canister, so the fee varies with NFT denomination and count rather than being a flat per-request fee or a USD rate. The Bity Gold page markets LBMA bars 'without any extra fees' and a guaranteed buyback but publishes no numeric physical pickup, vault or resale fee, and its linked help center (help.bity.com) no longer resolves (NXDOMAIN), so the previously catalogued CHF 300 Zurich pickup fee cannot be re-verified from a live primary source. Gold DAO's FAQ confirms GLDT moved to the ORIGYN DAO and gldt.org, and the former docs.gold-dao.org redemption guide now redirects to the GOLDAO governance docs. Physical-to-USD realization therefore remains unbounded and the catalog's documentedVariableFee (CHF 300 component plus 1 GLDT per NFT, no feeBpsMax) stands. The 2026-10-09 'required-data-public' row is superseded by a researched nondisclosure."
     },
     {
       "id": "uw-gldt-gold-dao-3892111dfe422652",
@@ -10122,23 +10087,31 @@
       "rationale": "USDA-to-final-spendable-USD has no published maximum. Section 12 specifies two business days to Anzens account credit and aims for three business days for withdrawal processing, explicitly variable bank/payment timing and reasonable-efforts qualifications. Foreign account withdrawals use Encryptus. These are intermediate targets, not a final USD settlement guarantee."
     },
     {
-      "id": "uw-usda-anzens-be8b3a5bc9edd36d",
+      "id": "w1b01-20261206-usda-anzens-offchain-issuer-exit-cost",
       "assetId": "usda-anzens",
       "scope": {
-        "componentKey": "exit-route",
-        "exposureId": null,
-        "factorKey": "cost",
         "pillar": "exit",
-        "requiredDatum": "cost",
-        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:usda-anzens:offchain-issuer"
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:3f0afbfb-4964-4a30-9888-2d427d1ca2c0:redemption:usda-anzens:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "cost"
       },
-      "cause": "B",
-      "assertion": "required-data-public",
-      "reviewedAt": "2026-10-03T23:16:31Z",
-      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R77)",
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-06T16:01:43Z",
+      "reviewer": "Pharos 2026-12-06 campaign W1B-01 research (glm-5.4)",
       "sourcesRefs": [
-        "source:c4e17df99c40ab3b02c16313"
-      ]
+        "source:38e42e5aef2e7df0296f9236",
+        "source:26f2f8fc7abd8d175c7a135b",
+        "source:d9b3b2f791a214de54cd802d",
+        "source:06fad5e2f42d6a6e6d3501e3"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:4d11851dc6c4830f46eb6e3f",
+        "surface:70a44a98a30bc9ab2dd39b04"
+      ],
+      "rationale": "Live Anzens Terms (revised 2025-04-14) read 2026-12-06 publish wire fees as flat components but no all-in cost ceiling for redemption:usda-anzens:offchain-issuer. Section 15(e) charges USD 30 for a US domestic wire and USD 70 for an international wire, expressly 'subject to change'. Section 15 lists gas, banking, custody, ACH, wire and third-party partner fees that the user must pay and reserves the right to charge flat or percentage service fees; section 15(b) states that a gas fee also applies when burning USDA; section 12 states that network fees vary with congestion and are outside Anzens's control. Redemption credits the Anzens account first and the bank withdrawal is a separate step, so bank-side timing and charges are not bounded by the wire fee. The catalog holds cost open under a bounded-terms-gap and carries no feeBpsMax. The 2026-10-03 'required-data-public' row is superseded by a researched nondisclosure."
     },
     {
       "id": "uw-fidd-fidelity-2d05fb8170d647d4",
@@ -14769,23 +14742,32 @@
       "rationale": "Exact missing datum is a publicly documented supervisor and authorization boundary governing earnUSD mint/strategist operations. Linked terms identify Runtime Global S.A. but no regulator/license. Exact-entity search plus Panama SMV's current juridical register and August 31 manager, advisor, private-fund and foreign-offered-fund lists yield no match. Lido's no-supervision statement governs its interface only and is not transferred to the token. Supervision remains unknown, not none."
     },
     {
-      "id": "uw-idrx-idrx-c553907909eb3415",
+      "id": "w1b01-20261206-idrx-idrx-offchain-issuer-exit-cost",
       "assetId": "idrx-idrx",
       "scope": {
-        "componentKey": "exit-route",
-        "exposureId": null,
-        "factorKey": "cost",
         "pillar": "exit",
-        "requiredDatum": "cost",
-        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:idrx-idrx:offchain-issuer"
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:3f0afbfb-4964-4a30-9888-2d427d1ca2c0:redemption:idrx-idrx:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "cost"
       },
-      "cause": "B",
-      "assertion": "required-data-public",
-      "reviewedAt": "2026-10-03T22:48:43Z",
-      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R22)",
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-06T16:01:43Z",
+      "reviewer": "Pharos 2026-12-06 campaign W1B-01 research (glm-5.4)",
       "sourcesRefs": [
-        "source:dea6bd9ced4c3e7432186f37"
-      ]
+        "source:21775dc60ef319220572e6ba",
+        "source:7503dbb8209ed1bae1234d74",
+        "source:8ba86c8558d35dc7514a914a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:870bdf84ad3c411ad9846295",
+        "surface:04ac3cb22a917be0035549e6",
+        "surface:ebecd666a87a9d912269b7fc",
+        "surface:c1337a1b54da1b14856ab763"
+      ],
+      "rationale": "Live IDRX documentation read 2026-12-06 publishes only a base redeem tariff: Rp5,000 below Rp250,000,000 via BI-FAST and Rp35,000 at or above via RTGS, deducted from the IDR received. The same page states that some banks have a lower BI-FAST limit so the RTGS fee applies instead, and the additional-fees API documentation states that some redeem fees depend on the receiving bank and amount and that the fee returned without bankCode/payment is not necessarily the fee charged. The bank- and amount-dependent additional fees are not enumerated publicly, so no all-in cost ceiling is published for redemption:idrx-idrx:offchain-issuer. The catalog holds only the IDR 35,000 base component without a feeBpsMax. The 2026-10-03 'required-data-public' row is superseded by a researched nondisclosure."
     },
     {
       "id": "uw-uscc-superstate-553ffbe0bde60ee3",
@@ -19773,23 +19755,37 @@
       "rationale": "The tracked AssetToken/Core issuance is public, but the current economic holder claim and backing/redemption model remain undisclosed. The recovered draft has no mainnet deployment binding; current maintained product and deployment docs identify FEW/Ring Swap rather than a mainnet USDR reserve mechanism. Preserve unresolved archetype."
     },
     {
-      "id": "uw-audd-novatti-351fc5695980df93",
+      "id": "w1b01-20261206-audd-novatti-offchain-issuer-exit-cost",
       "assetId": "audd-novatti",
       "scope": {
-        "componentKey": "exit-route",
-        "exposureId": null,
-        "factorKey": "cost",
         "pillar": "exit",
-        "requiredDatum": "cost",
-        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:audd-novatti:offchain-issuer"
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:3f0afbfb-4964-4a30-9888-2d427d1ca2c0:redemption:audd-novatti:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "cost"
       },
-      "cause": "B",
-      "assertion": "required-data-public",
-      "reviewedAt": "2026-10-03T23:08:41Z",
-      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R74)",
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-06T16:01:43Z",
+      "reviewer": "Pharos 2026-12-06 campaign W1B-01 research (glm-5.4)",
       "sourcesRefs": [
-        "source:0abaa16be19fdace9ee72e70"
-      ]
+        "source:64a13eafc56226feaa601856",
+        "source:86e99611cfce45a6d34af224",
+        "source:3b520efcf0634e72001bba65",
+        "source:0ae6b4cbaf39094e0ba0059f",
+        "source:1bf297778acb326388f07c58",
+        "source:ff451a055d33bd3cb533acdc"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:4803a322938b3e9990ac5c46",
+        "surface:293be4f865c27e31a98c5be6",
+        "surface:9558c7764d51245b187316a0",
+        "surface:14696d77643205d0b20d7315",
+        "surface:3b95818fe863d7b44c3e04f2",
+        "surface:50896bd0219190403703cbf7"
+      ],
+      "rationale": "Live AUDC primary documents read 2026-12-06 publish redemption fee components but no all-in cost ceiling for redemption:audd-novatti:offchain-issuer. The AUDD PDS (dated 2026-02-10) section 3.1(b) states that redemptions via AUDD Digital or directly from AUDC to an external bank account range from 0.10% to 1.00%, that Distributors may charge the holder fees depending on their own terms, and that fees are at AUDC's discretion and may change at any time with 30 days' notice. The current AUDD Digital fee schedule referenced by the 2026-05-11 Digital PDS publishes a conditional 'Standard withdrawal fee: $5 equivalent where applicable' and states that transaction limits and fees may be updated from time to time. AUDD Digital Terms 6.8(h) disclaims third-party bank, intermediary and counterparty fees and 6.8(i) puts foreign currency conversion fees on the client. The two issuer surfaces therefore differ on the applicable fee shape (percentage range versus conditional flat), neither is a committed ceiling, and third-party charges are unbounded; the catalog's documentedVariableFee without feeBpsMax remains correct. The 2026-10-03 'required-data-public' row is superseded by a researched nondisclosure."
     },
     {
       "id": "uw-usdso-somnia-5e82239f76f9212e",
@@ -20443,25 +20439,6 @@
         "surface:074a495a0a98003c9152e6b1"
       ],
       "rationale": "The maximum asset-realization liquidityHorizon of the complete deployed yoUSD strategy slice is undisclosed. The 24-hour user-withdrawal description is not a bound on all strategy realizations during chain/bridge outages or illiquid pools. Verified fulfillRedeem depends on operator liquidity; neither API publishes per-position enforceable maximum release terms."
-    },
-    {
-      "id": "uw-doc-money-on-chain-cd4e119ecfbbfdc7",
-      "assetId": "doc-money-on-chain",
-      "scope": {
-        "componentKey": "exit-route",
-        "exposureId": null,
-        "factorKey": "cost",
-        "pillar": "exit",
-        "requiredDatum": "cost",
-        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:doc-money-on-chain:collateral-redeem"
-      },
-      "cause": "B",
-      "assertion": "required-data-public",
-      "reviewedAt": "2026-10-03T22:56:36Z",
-      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R30)",
-      "sourcesRefs": [
-        "source:305fb401e31a735cff0901eb"
-      ]
     },
     {
       "id": "uw-xgz-goldzip-f88fa709e1414227",
@@ -24076,26 +24053,6 @@
       "rationale": "No final maximum for the retained USDRIF queue-redeem route is published. V3 has minimum queue delay, dynamic throttles, coverage/oracle conditions and TasksRunner execution; none guarantees completion. Verified current MocQueue source also publishes maxOperWaitingBlk: it makes an operation executable even without a price update, but does not ensure that the privileged guard executes it or that bucket redemption succeeds. Legacy docs describe 90-day settlement intervals, not a V3 SLA. No eligibility delay, minimum or average is encoded as a final-settlement maximum."
     },
     {
-      "id": "uw-fxsave-f-x-protocol-aef6423aa209a73d",
-      "assetId": "fxsave-f-x-protocol",
-      "scope": {
-        "componentKey": "exit-route",
-        "exposureId": null,
-        "factorKey": "cost",
-        "pillar": "exit",
-        "requiredDatum": "cost",
-        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:fxsave-f-x-protocol:stablecoin-redeem"
-      },
-      "cause": "B",
-      "assertion": "required-data-public",
-      "reviewedAt": "2026-10-03T23:02:12Z",
-      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R46)",
-      "sourcesRefs": [
-        "source:79d5c3feb98765f0b25d7206",
-        "source:0c30ac89745629c33a109513"
-      ]
-    },
-    {
       "id": "uw-fxsave-f-x-protocol-6e98aa6dbec79939",
       "assetId": "fxsave-f-x-protocol",
       "scope": {
@@ -25011,26 +24968,6 @@
       "rationale": "No bounded full-slice realization horizon into spendable USD is disclosed for the frxUSD held by USDso BrandedCustodian. Pinned block 430053425 confirms matching frxUSD custody/child supply, redeemFee 0 and isolatedBacking false; verified code burns USDso and transfers frxUSD atomically. Those on-chain facts were read, not classified as undisclosed. They establish parent-token availability only. Parent docs give collateral-dependent redemption and typical ACH/wire timing, without a full-position maximum or guaranteed Somnia-to-bank completion."
     },
     {
-      "id": "uw-usdso-somnia-35cccb6eaabf4c61",
-      "assetId": "usdso-somnia",
-      "scope": {
-        "componentKey": "exit-route",
-        "exposureId": null,
-        "factorKey": "cost",
-        "pillar": "exit",
-        "requiredDatum": "cost",
-        "routeKey": "redemption:redemption:0db6a449-6523-4957-9f32-394212aff251:redemption:usdso-somnia:collateral-redeem"
-      },
-      "cause": "B",
-      "assertion": "required-data-public",
-      "reviewedAt": "2026-10-05T00:11:53Z",
-      "reviewer": "Unknown-resolver wave 3 2026-10-05 (W3R43)",
-      "sourcesRefs": [
-        "source:b778d7eea8823b400a4b5b04",
-        "source:89c2d8f5812fbf4b5acb6b37"
-      ]
-    },
-    {
       "id": "uw-xgz-goldzip-8a127fc2a06be714",
       "assetId": "xgz-goldzip",
       "scope": {
@@ -25516,23 +25453,37 @@
       "rationale": "The September 30, 2026 ISAE 3000 examination compares NGN4,209,411,443.67 of reserve assets with NGN3,953,275,819.97 of circulating cNGN and reports an unqualified conclusion, but neither the engagement-partner block (p.5) nor the management assertion block (p.7) carries a date or execution stamp, and the issuer archive publishes no report-release date. Publication/signing chronology is therefore required-but-undisclosed for the assurance-and-reconciliation component; the measured report itself is not a missing disclosure and no absence or adverse grade is inferred. Refreshed with the September report observed 2026-10-29, replacing the August-report search of 2026-10-09."
     },
     {
-      "id": "uw-paxg-paxos-81121d16184fa8cc",
+      "id": "w1b01-20261206-paxg-paxos-offchain-issuer-exit-cost",
       "assetId": "paxg-paxos",
       "scope": {
-        "componentKey": "exit-route",
-        "exposureId": null,
-        "factorKey": "cost",
         "pillar": "exit",
-        "requiredDatum": "cost",
-        "routeKey": "redemption:redemption:0db6a449-6523-4957-9f32-394212aff251:redemption:paxg-paxos:offchain-issuer"
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:3f0afbfb-4964-4a30-9888-2d427d1ca2c0:redemption:paxg-paxos:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "cost"
       },
-      "cause": "B",
-      "assertion": "required-data-public",
-      "reviewedAt": "2026-10-05T00:22:25Z",
-      "reviewer": "Unknown-resolver wave 3 2026-10-05 (W3R35)",
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-06T16:01:43Z",
+      "reviewer": "Pharos 2026-12-06 campaign W1B-01 research (glm-5.4)",
       "sourcesRefs": [
-        "source:b56ffc4dca8715ea7d284e08"
-      ]
+        "source:ff5ce9d421b6e6e764b90207",
+        "source:223f1e2d42ec008b9691acf5",
+        "source:4d7f44a141188ac46764bc89",
+        "source:e6d8ccf9dc32abfd3af007cf",
+        "source:33b393cf6bec9ad0e5fe723b",
+        "source:7e4ea0e338c353008eda172b",
+        "source:2e31957e0cc2bb8485190735",
+        "source:74995aad6acd8c67107c634f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:307fdf36d19347db305fdf16",
+        "surface:b13c1194c950170e9d122dda",
+        "surface:5b1316cfd4db9caa1a9cb99d",
+        "surface:20111568436a47457c4fe91c"
+      ],
+      "rationale": "Live primary Paxos surfaces read 2026-12-06 show published issuer conversion fees but no all-in USD realization ceiling for redemption:paxg-paxos:offchain-issuer, whose captured output is physical XAU. The PAXG overview page publishes the standard tariff effective 2026-09-01: marginal redemption bands of 0.125%/0.250%/0.350%/0.500% on each account's rolling 30-day net redemption activity plus a 5 bps in-kind conversion fee. That tariff is account-activity dependent rather than a fixed per-request quote, and PAXG Terms section 15.1 makes a private Pricing Supplement controlling over the public guide on conflict. Section 15.6 lets Paxos change or increase fees at any time; the fiat transfer page publishes USD 20/30 wire fees and states that remitting and intermediary banks may also charge fees; section 11.4 of the terms leaves physical delivery to the holder. The live dashboard guide describes Sell at a streaming market quote during London gold hours and publishes no fee amount. The catalog already curates the standard tariff (costModel feeBpsMin 12.5 / feeBpsMax 55) and holds cost open as a reviewed bounded-terms-gap, so authoring v9RouteCostTerms.feeBpsMax would misstate 55 bps as an all-in bound. The 2026-10-05 'required-data-public' row is superseded: the fee schedule is public but an all-in cost bound is not, so the datum is a researched nondisclosure."
     },
     {
       "id": "rs036-usdp-paxos-cash-maturity-20261029",
@@ -35787,26 +35738,6 @@
       "rationale": "Searched the issuer FAIS disclosure, binding holder terms and newly located October 1 Moore report. The issuer identifies FAIS Category I intermediary/CASP authority and a compliance officer, while Moore expressly provides no assurance and performs no internal-control effectiveness testing. These materials disclose neither product-specific prudential supervision nor a qualifying recurring attestation-only mint-supervision process covering all native issuance. Supervision therefore remains researched non-disclosure, not an affirmative none, prudential or attestation-only finding; existing unbounded authority facts are preserved."
     },
     {
-      "id": "campaign-lane23-bbqusdc-oracle-feed",
-      "assetId": "bbqusdc-steakhouse-v2",
-      "scope": {
-        "pillar": "control",
-        "componentKey": "economic-control:oracle:feed",
-        "factorKey": null,
-        "routeKey": null,
-        "exposureId": null,
-        "requiredDatum": "economic-control:oracle:feed"
-      },
-      "cause": "B",
-      "assertion": "required-data-public",
-      "reviewedAt": "2026-10-15T11:16:05Z",
-      "reviewer": "Batch64 exact-deployment review (Rev_BbqusdcSteakhouseV2)",
-      "sourcesRefs": [
-        "source:bb556eaef1103dc103fee072",
-        "source:4c98ef8c4d410f1e6ecd564f"
-      ]
-    },
-    {
       "id": "campaign-lane23-bbqusdc-oracle-backstop",
       "assetId": "bbqusdc-steakhouse-v2",
       "scope": {
@@ -37852,26 +37783,6 @@
       "rationale": "The official design describes conditional daily-limited redemption, reserve-dependent exchange rates and potential yield deployment, without a quantified daily quota or binding whole-slice realization maximum. Preserve the sourced USDC reserve identity and unknown liquidityHorizon; do not infer immediate liquidity from the token class or an illustrative auction duration."
     },
     {
-      "id": "campaign-lane40-hbd-hive-conversion-settlement",
-      "assetId": "hbd-hive",
-      "scope": {
-        "pillar": "exit",
-        "componentKey": "exit-route",
-        "factorKey": "settlement",
-        "routeKey": "redemption:redemption:ebdf5ef5-e7ab-4b14-87dd-f0807db29fa0:redemption:hbd-hive:collateral-redeem",
-        "exposureId": null,
-        "requiredDatum": "settlement"
-      },
-      "cause": "B",
-      "assertion": "required-data-public",
-      "reviewedAt": "2026-10-09T10:37:33Z",
-      "reviewer": "Sol curation campaign 2026-10-09 (Lane40Tangent)",
-      "sourcesRefs": [
-        "source:928ec049c8aeafc50572b772",
-        "source:09de629851955f3e7848a5f5"
-      ]
-    },
-    {
       "id": "campaign-lane41-qcad-stablecorp-redemption-capacity",
       "assetId": "qcad-stablecorp",
       "scope": {
@@ -38059,27 +37970,6 @@
         "surface:b3076d8bf4494a4a67e4f289"
       ],
       "rationale": "D-1 corrects Pharos's supply-minus-debt attribution: the complete public FiRM census identifies 38,462,480.393859181931889876 idle DOLA at Ethereum block 26214950, now excluded from both claims and denominator without reserve credit. It is not issuer nondisclosure. This classification applies only to the surviving 537,392.03701814 face-value residual after netting and the separately checkpointed Frontier bad-debt allocation. Other issuance/legacy claims and accounting excess are not a complete independent-asset attribution; circular LP claims remain separately undecomposed. The October 17 sidecar replaces the historical mixed-date weights, but is a debt-weighted claim map, not whole-system net-solvency proof."
-    },
-    {
-      "id": "campaign-lane42-susdai-public-loan-maturity",
-      "assetId": "susdai-usd-ai",
-      "scope": {
-        "componentKey": "reserve-exposure",
-        "exposureId": "reserve:cfe7dfa45fd59dabbb50415c",
-        "factorKey": "maturity",
-        "pillar": "backing",
-        "requiredDatum": "maturityDaysMax",
-        "routeKey": null
-      },
-      "cause": "B",
-      "assertion": "required-data-public",
-      "reviewedAt": "2026-10-09T10:41:20Z",
-      "reviewer": "Sol curation campaign 2026-10-09 (Lane42Inverse)",
-      "sourcesRefs": [
-        "source:b03fcea4a33cb0a734b0ea74",
-        "source:a3d96e282a86f381243a5f37",
-        "source:cdd17cce3de03853fac7baa8"
-      ]
     },
     {
       "id": "campaign-lane43-v9g-a33b118ae154ba63",
@@ -40062,25 +39952,6 @@
       "rationale": "Issuer terms preserve third-party commissions, taxes and transaction charges. The tariff establishes the zero-fee bank-transfer leg only; it does not quantify holder gas, conversion applicability or total same-notional redemption cost. Preserve documentedVariableFee, never fixedFee(0)."
     },
     {
-      "id": "w4-W4C02Bilira-xmd-metal-dollar-obligorConcentration",
-      "assetId": "xmd-metal-dollar",
-      "scope": {
-        "pillar": "backing",
-        "componentKey": "reserve-exposure",
-        "factorKey": "obligorConcentration",
-        "routeKey": null,
-        "exposureId": "reserve:2bab8d4bdab7f903f0a643d6",
-        "requiredDatum": "issuerOrObligorKey"
-      },
-      "cause": "B",
-      "assertion": "required-data-public",
-      "reviewedAt": "2026-10-09T14:20:00Z",
-      "reviewer": "Sol curation campaign 2026-10-09 (W4C02Bilira)",
-      "sourcesRefs": [
-        "source:255454f81eff8db4021c4047"
-      ]
-    },
-    {
       "id": "w4-W4C02Bilira-myrc-blox-maturity",
       "assetId": "myrc-blox",
       "scope": {
@@ -40299,120 +40170,6 @@
       "rationale": "The retrieved assurance report, issuer transparency surface and legal terms disclose the deposit class, cash balances and custodial backing, but not the actual PDS Singapore/PIE Luxembourg bank-account instruments or a binding hard maximum maturity. This C is limited to the cash exposure maturity datum; no retrieval failure, issuer-wide nondisclosure or demand-deposit-to-zero-day substitution."
     },
     {
-      "id": "w4c05-v9g-41079f66d0872aa3-20261009",
-      "assetId": "pusd-plume",
-      "scope": {
-        "pillar": "control",
-        "componentKey": "control:mint-meta:pusd-plume:32b422dc851470849117",
-        "factorKey": "executionScope",
-        "routeKey": null,
-        "exposureId": null,
-        "requiredDatum": "executionScope"
-      },
-      "cause": "B",
-      "assertion": "required-data-public",
-      "reviewedAt": "2026-10-09T14:50:40Z",
-      "reviewer": "Sol curation campaign 2026-10-09 (W4C05Origin)",
-      "sourcesRefs": [
-        "source:e4b493523598246f72632311"
-      ]
-    },
-    {
-      "id": "w4c05-v9g-8711ea30444309aa-20261009",
-      "assetId": "pusd-plume",
-      "scope": {
-        "pillar": "control",
-        "componentKey": "control:mint-meta:pusd-plume:39ef21d6e49b06c9bb93",
-        "factorKey": "executionScope",
-        "routeKey": null,
-        "exposureId": null,
-        "requiredDatum": "executionScope"
-      },
-      "cause": "B",
-      "assertion": "required-data-public",
-      "reviewedAt": "2026-10-09T14:50:40Z",
-      "reviewer": "Sol curation campaign 2026-10-09 (W4C05Origin)",
-      "sourcesRefs": [
-        "source:b00fe39e581afac6d847237d"
-      ]
-    },
-    {
-      "id": "w4c05-v9g-96d183be5dceb019-20261009",
-      "assetId": "pusd-plume",
-      "scope": {
-        "pillar": "control",
-        "componentKey": "control:mint-meta:pusd-plume:3ae63918a66ef1e9f42f",
-        "factorKey": "executionScope",
-        "routeKey": null,
-        "exposureId": null,
-        "requiredDatum": "executionScope"
-      },
-      "cause": "B",
-      "assertion": "required-data-public",
-      "reviewedAt": "2026-10-09T14:50:40Z",
-      "reviewer": "Sol curation campaign 2026-10-09 (W4C05Origin)",
-      "sourcesRefs": [
-        "source:0a6e0caac2702ba7551a8aec"
-      ]
-    },
-    {
-      "id": "w4c05-v9g-c413d9ae199daca1-20261009",
-      "assetId": "pusd-plume",
-      "scope": {
-        "pillar": "control",
-        "componentKey": "control:mint-meta:pusd-plume:f62d76687d8b227fa974",
-        "factorKey": "executionScope",
-        "routeKey": null,
-        "exposureId": null,
-        "requiredDatum": "executionScope"
-      },
-      "cause": "B",
-      "assertion": "required-data-public",
-      "reviewedAt": "2026-10-09T14:50:40Z",
-      "reviewer": "Sol curation campaign 2026-10-09 (W4C05Origin)",
-      "sourcesRefs": [
-        "source:fd107cf9dcc54fd80f1f1033"
-      ]
-    },
-    {
-      "id": "w4c05-v9g-524c4f2ad8e103a6-20261009",
-      "assetId": "rlusd-ripple",
-      "scope": {
-        "pillar": "control",
-        "componentKey": "control:bridge-meta:rlusd-ripple:4b8cffc5e98a64c9cf82",
-        "factorKey": "executionScope",
-        "routeKey": null,
-        "exposureId": null,
-        "requiredDatum": "executionScope"
-      },
-      "cause": "B",
-      "assertion": "required-data-public",
-      "reviewedAt": "2026-10-09T14:50:40Z",
-      "reviewer": "Sol curation campaign 2026-10-09 (W4C05Origin)",
-      "sourcesRefs": [
-        "source:f2e84e35c31b52b8720089b4"
-      ]
-    },
-    {
-      "id": "w4c05-v9g-58df3c3296d3b28e-20261009",
-      "assetId": "rlusd-ripple",
-      "scope": {
-        "pillar": "control",
-        "componentKey": "control:bridge-meta:rlusd-ripple:610bb76ad2a4454cc48f",
-        "factorKey": "executionScope",
-        "routeKey": null,
-        "exposureId": null,
-        "requiredDatum": "executionScope"
-      },
-      "cause": "B",
-      "assertion": "required-data-public",
-      "reviewedAt": "2026-10-09T14:50:40Z",
-      "reviewer": "Sol curation campaign 2026-10-09 (W4C05Origin)",
-      "sourcesRefs": [
-        "source:20371f0c80304c6b12446fb7"
-      ]
-    },
-    {
       "id": "w4c05-v9g-596567389f3b9453-20261009",
       "assetId": "rlusd-ripple",
       "scope": {
@@ -40429,44 +40186,6 @@
       "reviewer": "Sol curation campaign 2026-10-09 (W4C05Origin)",
       "sourcesRefs": [
         "source:e4261e74cd1baba9cd24deeb"
-      ]
-    },
-    {
-      "id": "w4c05-v9g-bb576a9b42cc7343-20261009",
-      "assetId": "rlusd-ripple",
-      "scope": {
-        "pillar": "control",
-        "componentKey": "control:bridge-meta:rlusd-ripple:e23d75b62b2c1fd441f6",
-        "factorKey": "executionScope",
-        "routeKey": null,
-        "exposureId": null,
-        "requiredDatum": "executionScope"
-      },
-      "cause": "B",
-      "assertion": "required-data-public",
-      "reviewedAt": "2026-10-09T14:50:40Z",
-      "reviewer": "Sol curation campaign 2026-10-09 (W4C05Origin)",
-      "sourcesRefs": [
-        "source:d116aa12f181dbd9c90adbe1"
-      ]
-    },
-    {
-      "id": "w4c05-v9g-0e84cdc9ee4c840f-20261009",
-      "assetId": "rlusd-ripple",
-      "scope": {
-        "pillar": "control",
-        "componentKey": "control:bridge-meta:rlusd-ripple:eb150c1cbe94cc75f421",
-        "factorKey": "executionScope",
-        "routeKey": null,
-        "exposureId": null,
-        "requiredDatum": "executionScope"
-      },
-      "cause": "B",
-      "assertion": "required-data-public",
-      "reviewedAt": "2026-10-09T14:50:40Z",
-      "reviewer": "Sol curation campaign 2026-10-09 (W4C05Origin)",
-      "sourcesRefs": [
-        "source:d2117bb9af57f52165945c1d"
       ]
     },
     {
@@ -50382,231 +50101,6 @@
       "rationale": "The aggregate control inventory stays bounded because the ten reviewed-and-compiled bridge-meta satUSD route controls carry unresolved statuses: River's public documentation names the LayerZero OFT design and contract addresses but publishes no per-route control review, peers, rate limits, DVN/executor configuration or route authority, and its route table omits most deployments. The published issuer surfaces therefore do not disclose a complete deployment-control inventory. Existing pinned owner-EOA, LayerZero dependency, route and supply-share facts are preserved; no complete-inventory, safe-authority or cleared-route conclusion is inferred."
     },
     {
-      "id": "rs006-gho-risk-council-safe-executionscope-20261030",
-      "assetId": "gho-aave",
-      "scope": {
-        "pillar": "control",
-        "componentKey": "control:mint-meta:gho-aave:21e6244c3b89382686b6",
-        "factorKey": "executionScope",
-        "routeKey": null,
-        "exposureId": null,
-        "requiredDatum": "executionScope"
-      },
-      "cause": "B",
-      "assertion": "required-data-public",
-      "reviewedAt": "2026-10-30T11:02:21Z",
-      "reviewer": "RS2-006 research sprint 2026-10-30 (safety-gap batch 2)",
-      "sourcesRefs": [
-        "source:7a8b492141e2350a67c271cd",
-        "source:d921e6f2b194866903bbb1a5",
-        "source:720d638e57822dd5dbc111d3"
-      ]
-    },
-    {
-      "id": "rs006-gho-core-direct-minter-executionscope-20261030",
-      "assetId": "gho-aave",
-      "scope": {
-        "pillar": "control",
-        "componentKey": "control:mint-meta:gho-aave:36a03c6e3aabc7b3e243",
-        "factorKey": "executionScope",
-        "routeKey": null,
-        "exposureId": null,
-        "requiredDatum": "executionScope"
-      },
-      "cause": "B",
-      "assertion": "required-data-public",
-      "reviewedAt": "2026-10-30T11:02:21Z",
-      "reviewer": "RS2-006 research sprint 2026-10-30 (safety-gap batch 2)",
-      "sourcesRefs": [
-        "source:7a8b492141e2350a67c271cd",
-        "source:f3ef83cb08b68f041b0e1e22",
-        "source:8ecb27d8c198bf0f1fef2c38"
-      ]
-    },
-    {
-      "id": "rs006-gho-plasma-direct-facilitator-executionscope-20261030",
-      "assetId": "gho-aave",
-      "scope": {
-        "pillar": "control",
-        "componentKey": "control:mint-meta:gho-aave:ebf2c2259c365558a9d6",
-        "factorKey": "executionScope",
-        "routeKey": null,
-        "exposureId": null,
-        "requiredDatum": "executionScope"
-      },
-      "cause": "B",
-      "assertion": "required-data-public",
-      "reviewedAt": "2026-10-30T11:02:21Z",
-      "reviewer": "RS2-006 research sprint 2026-10-30 (safety-gap batch 2)",
-      "sourcesRefs": [
-        "source:7a8b492141e2350a67c271cd",
-        "source:78f6326acfedf8a715714444"
-      ]
-    },
-    {
-      "id": "rs006-gho-gsm-mainnet-direct-facilitator-executionscope-20261030",
-      "assetId": "gho-aave",
-      "scope": {
-        "pillar": "control",
-        "componentKey": "control:mint-meta:gho-aave:436f78fabf9a787d03a3",
-        "factorKey": "executionScope",
-        "routeKey": null,
-        "exposureId": null,
-        "requiredDatum": "executionScope"
-      },
-      "cause": "B",
-      "assertion": "required-data-public",
-      "reviewedAt": "2026-10-30T11:02:21Z",
-      "reviewer": "RS2-006 research sprint 2026-10-30 (safety-gap batch 2)",
-      "sourcesRefs": [
-        "source:7a8b492141e2350a67c271cd",
-        "source:4528c69e88c3a6222492d988"
-      ]
-    },
-    {
-      "id": "rs006-gho-lido-direct-minter-executionscope-20261030",
-      "assetId": "gho-aave",
-      "scope": {
-        "pillar": "control",
-        "componentKey": "control:mint-meta:gho-aave:494c4bae1f50e3f67e8f",
-        "factorKey": "executionScope",
-        "routeKey": null,
-        "exposureId": null,
-        "requiredDatum": "executionScope"
-      },
-      "cause": "B",
-      "assertion": "required-data-public",
-      "reviewedAt": "2026-10-30T11:02:21Z",
-      "reviewer": "RS2-006 research sprint 2026-10-30 (safety-gap batch 2)",
-      "sourcesRefs": [
-        "source:7a8b492141e2350a67c271cd",
-        "source:1f12f98cc1910dda86c855d1",
-        "source:feafdbfab3725e630fa763bc"
-      ]
-    },
-    {
-      "id": "rs006-gho-horizon-direct-minter-executionscope-20261030",
-      "assetId": "gho-aave",
-      "scope": {
-        "pillar": "control",
-        "componentKey": "control:mint-meta:gho-aave:b2944158ed6d33d74c83",
-        "factorKey": "executionScope",
-        "routeKey": null,
-        "exposureId": null,
-        "requiredDatum": "executionScope"
-      },
-      "cause": "B",
-      "assertion": "required-data-public",
-      "reviewedAt": "2026-10-30T11:02:21Z",
-      "reviewer": "RS2-006 research sprint 2026-10-30 (safety-gap batch 2)",
-      "sourcesRefs": [
-        "source:7a8b492141e2350a67c271cd",
-        "source:7d010d49627858a413e58eb5",
-        "source:ae7d0d1d58af6b927afd7a64"
-      ]
-    },
-    {
-      "id": "rs006-gho-gsm-arbitrum-direct-facilitator-executionscope-20261030",
-      "assetId": "gho-aave",
-      "scope": {
-        "pillar": "control",
-        "componentKey": "control:mint-meta:gho-aave:58aa94bdbdeb7fdc74e5",
-        "factorKey": "executionScope",
-        "routeKey": null,
-        "exposureId": null,
-        "requiredDatum": "executionScope"
-      },
-      "cause": "B",
-      "assertion": "required-data-public",
-      "reviewedAt": "2026-10-30T11:02:21Z",
-      "reviewer": "RS2-006 research sprint 2026-10-30 (safety-gap batch 2)",
-      "sourcesRefs": [
-        "source:7a8b492141e2350a67c271cd",
-        "source:b549311a25a273abadaa5394"
-      ]
-    },
-    {
-      "id": "rs006-gho-gsm-monad-direct-facilitator-executionscope-20261030",
-      "assetId": "gho-aave",
-      "scope": {
-        "pillar": "control",
-        "componentKey": "control:mint-meta:gho-aave:d931b71493a4e1c42540",
-        "factorKey": "executionScope",
-        "routeKey": null,
-        "exposureId": null,
-        "requiredDatum": "executionScope"
-      },
-      "cause": "B",
-      "assertion": "required-data-public",
-      "reviewedAt": "2026-10-30T11:02:21Z",
-      "reviewer": "RS2-006 research sprint 2026-10-30 (safety-gap batch 2)",
-      "sourcesRefs": [
-        "source:7a8b492141e2350a67c271cd",
-        "source:29c950355f09adbbd0ad5424"
-      ]
-    },
-    {
-      "id": "rs006-gho-bucket-steward-executionscope-20261030",
-      "assetId": "gho-aave",
-      "scope": {
-        "pillar": "control",
-        "componentKey": "control:mint-meta:gho-aave:8205549628f40e2dc93a",
-        "factorKey": "executionScope",
-        "routeKey": null,
-        "exposureId": null,
-        "requiredDatum": "executionScope"
-      },
-      "cause": "B",
-      "assertion": "required-data-public",
-      "reviewedAt": "2026-10-30T11:02:21Z",
-      "reviewer": "RS2-006 research sprint 2026-10-30 (safety-gap batch 2)",
-      "sourcesRefs": [
-        "source:7a8b492141e2350a67c271cd",
-        "source:e995cee4cbfbf0bb03069450",
-        "source:4528c69e88c3a6222492d988"
-      ]
-    },
-    {
-      "id": "rs006-sgho-reserve-exposure-20261030",
-      "assetId": "sgho-aave",
-      "scope": {
-        "pillar": "backing",
-        "componentKey": "reserve-exposure",
-        "factorKey": null,
-        "routeKey": null,
-        "exposureId": "reserve:9cc21a477b3b21fd287429f4",
-        "requiredDatum": "reserve-exposure"
-      },
-      "cause": "B",
-      "assertion": "required-data-public",
-      "reviewedAt": "2026-10-30T11:02:21Z",
-      "reviewer": "RS2-006 research sprint 2026-10-30 (safety-gap batch 2)",
-      "sourcesRefs": [
-        "source:2b14feab0f7d35950de50799",
-        "source:7a8b492141e2350a67c271cd"
-      ]
-    },
-    {
-      "id": "rs006-sgho-reserve-assetclass-20261030",
-      "assetId": "sgho-aave",
-      "scope": {
-        "pillar": "backing",
-        "componentKey": "reserve-exposure",
-        "factorKey": "assetClass",
-        "routeKey": null,
-        "exposureId": "reserve:9cc21a477b3b21fd287429f4",
-        "requiredDatum": "assetClass"
-      },
-      "cause": "B",
-      "assertion": "required-data-public",
-      "reviewedAt": "2026-10-30T11:02:21Z",
-      "reviewer": "RS2-006 research sprint 2026-10-30 (safety-gap batch 2)",
-      "sourcesRefs": [
-        "source:2b14feab0f7d35950de50799",
-        "source:7a8b492141e2350a67c271cd"
-      ]
-    },
-    {
       "id": "rs006-sgho-reserve-liquidity-20261030",
       "assetId": "sgho-aave",
       "scope": {
@@ -50616,46 +50110,6 @@
         "routeKey": null,
         "exposureId": "reserve:9cc21a477b3b21fd287429f4",
         "requiredDatum": "liquidityHorizon"
-      },
-      "cause": "B",
-      "assertion": "required-data-public",
-      "reviewedAt": "2026-10-30T11:02:21Z",
-      "reviewer": "RS2-006 research sprint 2026-10-30 (safety-gap batch 2)",
-      "sourcesRefs": [
-        "source:2b14feab0f7d35950de50799",
-        "source:7a8b492141e2350a67c271cd"
-      ]
-    },
-    {
-      "id": "rs006-sgho-reserve-maturity-20261030",
-      "assetId": "sgho-aave",
-      "scope": {
-        "pillar": "backing",
-        "componentKey": "reserve-exposure",
-        "factorKey": "maturity",
-        "routeKey": null,
-        "exposureId": "reserve:9cc21a477b3b21fd287429f4",
-        "requiredDatum": "maturityDaysMax"
-      },
-      "cause": "B",
-      "assertion": "required-data-public",
-      "reviewedAt": "2026-10-30T11:02:21Z",
-      "reviewer": "RS2-006 research sprint 2026-10-30 (safety-gap batch 2)",
-      "sourcesRefs": [
-        "source:2b14feab0f7d35950de50799",
-        "source:7a8b492141e2350a67c271cd"
-      ]
-    },
-    {
-      "id": "rs006-sgho-reserve-obligor-20261030",
-      "assetId": "sgho-aave",
-      "scope": {
-        "pillar": "backing",
-        "componentKey": "reserve-exposure",
-        "factorKey": "obligorConcentration",
-        "routeKey": null,
-        "exposureId": "reserve:9cc21a477b3b21fd287429f4",
-        "requiredDatum": "issuerOrObligorKey"
       },
       "cause": "B",
       "assertion": "required-data-public",
@@ -51693,26 +51147,6 @@
         "surface:2b3ca93d65544d3f62af623f"
       ],
       "rationale": "Reviewed on-chain metadata identifies the IDRX control set (per-chain role holders, minter Safes, default-admin EOAs, upgrade timelocks and the issuer API bridge processor), but the issuer publishes no control inventory of its own: no multisig or timelock disclosure, no key-custody statement, no reconciliation or conservation rule, no incident register and no economic-loss or materiality semantics. The aggregate inventory therefore stays bounded by the reviewed controls rather than completed by an issuer disclosure. Retains every known role, timelock and Safe finding; infers no native mint path, no human-custody conclusion and no safe-authority claim."
-    },
-    {
-      "id": "rs2008-idrx-bsc-default-admin-execution-scope-20261030",
-      "assetId": "idrx-idrx",
-      "scope": {
-        "pillar": "control",
-        "componentKey": "control:mint-meta:idrx-idrx:88708328731e3f7c1f67",
-        "factorKey": "executionScope",
-        "routeKey": null,
-        "exposureId": null,
-        "requiredDatum": "executionScope"
-      },
-      "cause": "B",
-      "assertion": "required-data-public",
-      "reviewedAt": "2026-10-30T11:02:57Z",
-      "reviewer": "RS2-008 research sprint 2026-10-30 (IDRX, GUSD, USDP, AutoUSD control identity)",
-      "sourcesRefs": [
-        "source:fdd220dc325feb763e13228a",
-        "source:3563e7c80bd0aa0d80d10314"
-      ]
     },
     {
       "id": "rs2008-gusd-deployment-controls-20261030",
@@ -54416,25 +53850,6 @@
       "rationale": "The route is announced as Wormhole-powered but its control identity is not published. The Wormhole/Securitize announcement names the four chains and generic near-instant transfers only; the Wormholescan NTT registry that would enumerate a VBILL deployment returns no VBILL entry; the Securitize VBILL page publishes no control information. No reviewed surface therefore publishes this route's incidentState datum for the solana Token-2022 deployment Wormhole route solana:34mJztT9am2jybSukvjNqRjgJBZqHJsHnivArx1P4xy1."
     },
     {
-      "id": "rs015-vbill-vaneck-mint-execscope-evm-20261030",
-      "assetId": "vbill-vaneck",
-      "scope": {
-        "pillar": "control",
-        "componentKey": "control:mint-meta:vbill-vaneck:d71d4fd14b4f27ea53d7",
-        "factorKey": "executionScope",
-        "routeKey": null,
-        "exposureId": null,
-        "requiredDatum": "executionScope"
-      },
-      "cause": "B",
-      "assertion": "required-data-public",
-      "reviewedAt": "2026-10-30T11:10:00Z",
-      "reviewer": "Research sprint RS2-015 (2026-10-30)",
-      "sourcesRefs": [
-        "source:b9f9184611e04b1d9f2ec316"
-      ]
-    },
-    {
       "id": "rs015-vbill-vaneck-mint-execscope-solana-20261030",
       "assetId": "vbill-vaneck",
       "scope": {
@@ -54601,47 +54016,6 @@
         "source:45dae7b14f5af052a380e1c9",
         "source:1a8c0f56267458c625c0d1af",
         "source:691aa87cdba59c63193ada29"
-      ]
-    },
-    {
-      "id": "rs2-016-susds-spbeam-execution-scope-20261030",
-      "assetId": "susds-sky",
-      "scope": {
-        "pillar": "control",
-        "componentKey": "control:mint-meta:susds-sky:5acb698b326740fd5318",
-        "factorKey": "executionScope",
-        "routeKey": null,
-        "exposureId": "ethereum:0xa3931d71877c0e7a3148cb7eb4463524fec27fbd",
-        "requiredDatum": "executionScope"
-      },
-      "cause": "B",
-      "assertion": "required-data-public",
-      "reviewedAt": "2026-10-30T11:04:55Z",
-      "reviewer": "RS2-016 research sprint 2026-10-30",
-      "sourcesRefs": [
-        "source:161f1285ae5cb48ed96a87fa",
-        "source:eae31342b700fbd3fa94f53c"
-      ]
-    },
-    {
-      "id": "rs2-016-susds-pause-proxy-execution-scope-20261030",
-      "assetId": "susds-sky",
-      "scope": {
-        "pillar": "control",
-        "componentKey": "control:mint-meta:susds-sky:ea0df5feb9bd950f70ee",
-        "factorKey": "executionScope",
-        "routeKey": null,
-        "exposureId": "ethereum:0xa3931d71877c0e7a3148cb7eb4463524fec27fbd",
-        "requiredDatum": "executionScope"
-      },
-      "cause": "B",
-      "assertion": "required-data-public",
-      "reviewedAt": "2026-10-30T11:04:55Z",
-      "reviewer": "RS2-016 research sprint 2026-10-30",
-      "sourcesRefs": [
-        "source:7765b6516187e5d966a6eda4",
-        "source:8a7f10aac280071097b7e306",
-        "source:4fe22edb7cb1c6945a6d433e"
       ]
     },
     {
@@ -57867,25 +57241,6 @@
       "rationale": "The sUSN inventory spans Ethereum canonical lock-mint plus zkSync, Sophon, Starknet, HyperEVM, Base, Citrea, Berachain and deprecated TAC representations. Noon publishes the token roster, one Base/Bera/Citrea upgrade timelock address and operations wallets, and generic multi-party-quorum/time-delay prose; it publishes no per-deployment authority, signer composition, key custody, cap authority, rate-limit authority, economic-loss allocation, deployment materiality or incident disposition for the wrapper, and the deprecated TAC/Sophon rows have no route disposition. The asset-level control inventory therefore stays bounded on issuer-side semantics rather than on missing addresses."
     },
     {
-      "id": "rs235-v9g-89f67c19fe39c227",
-      "assetId": "usn-noon",
-      "scope": {
-        "pillar": "backing",
-        "componentKey": "reserve-exposure",
-        "factorKey": null,
-        "routeKey": null,
-        "exposureId": "reserve:4df707dabef7b2af1744bf53",
-        "requiredDatum": "reserve-exposure"
-      },
-      "cause": "B",
-      "assertion": "required-data-public",
-      "reviewedAt": "2026-10-30T11:01:00Z",
-      "reviewer": "RS2-035 research sprint 2026-10-30 (DeepSeek lane)",
-      "sourcesRefs": [
-        "source:fdf11f0e0b8ac38869a1bbfc"
-      ]
-    },
-    {
       "id": "rs235-v9g-91360a5d99630bb0",
       "assetId": "susn-noon",
       "scope": {
@@ -59103,47 +58458,6 @@
       "rationale": "No contractual maturity and no exposure-complete applicability proof are disclosed for the 'Insurance Fund Usage' bucket: the issuer publishes no instrument terms for insurance-fund capital at all. With no stated tenor and no admission that maturity is not applicable, maturityDaysMax cannot be populated and the datum stays undisclosed."
     },
     {
-      "id": "rs2-048-armusdcs-wintermute-oracle-backstop-20261030",
-      "assetId": "armusdcs-wintermute",
-      "scope": {
-        "pillar": "control",
-        "componentKey": "economic-control:oracle",
-        "factorKey": null,
-        "routeKey": null,
-        "exposureId": null,
-        "requiredDatum": "economic-control:oracle"
-      },
-      "cause": "B",
-      "assertion": "required-data-public",
-      "reviewedAt": "2026-10-30T11:46:00Z",
-      "reviewer": "RS2-048 shard review (2026-10-30)",
-      "sourcesRefs": [
-        "source:3ae326e81557d6883e8b9685",
-        "source:4cafbae1a949e4d9bd27dc60",
-        "source:2520a0ef2e4ccd31c0f9e86d"
-      ]
-    },
-    {
-      "id": "rs2-048-armusdcs-wintermute-reserve-idle-liquidity-20261030",
-      "assetId": "armusdcs-wintermute",
-      "scope": {
-        "pillar": "backing",
-        "componentKey": "reserve-exposure",
-        "factorKey": "liquidity",
-        "routeKey": null,
-        "exposureId": "reserve:c99936da6a52cb955b1b8d35",
-        "requiredDatum": "liquidityHorizon"
-      },
-      "cause": "B",
-      "assertion": "required-data-public",
-      "reviewedAt": "2026-10-30T11:46:00Z",
-      "reviewer": "RS2-048 shard review (2026-10-30)",
-      "sourcesRefs": [
-        "source:393d1bab9b709efad6c8888c",
-        "source:2520a0ef2e4ccd31c0f9e86d"
-      ]
-    },
-    {
       "id": "rs2-048-senpyusdmain-sentora-allocator-execution-scope-20261030",
       "assetId": "senpyusdmain-sentora",
       "scope": {
@@ -59859,46 +59173,6 @@
         "surface:3fdf95e08d38a3a91f0fbaa1"
       ],
       "rationale": "Tether's reviewed issuer surfaces publish token contract addresses per supported protocol, a unilateral freeze power, daily circulation/reserve transparency, and an express disclaimer that third-party wrapped or bridged tokens are not Tether Tokens and are not redeemable with Tether. They publish no controller identities, signer sets, approval thresholds, timelocks, minter lists, token-level caps, economic-loss scope or per-deployment materiality for the issuer-native deployments, and no controller inventory or approval semantics for the third-party representation routes (USDT0 LayerZero OFTs, Binance-Peg, legacy Multichain, Gnosis OmniBridge, canonical rollup bridges and Stargate). Existing pinned third-party route controllers and the reviewed route tiers are preserved unchanged; no safe-authority, zero-incident, bounded-loss or complete-execution-reach conclusion is inferred."
-    },
-    {
-      "id": "rs2-048-cscbusdc-clearstar-collateral-cbdoge-20261030",
-      "assetId": "cscbusdc-clearstar",
-      "scope": {
-        "pillar": "backing",
-        "componentKey": "lender-collateral:base:0xbbbbbbbbbb9cc5e90e3b3af64bdaf62c37eeffcb:0x73527ddd796e6d4f48387adaae36f6f3d49d606d7f2a15eb0c931416a58875d8:0x812b71c33ae5eafebae967c5670e37eca3cab0ac",
-        "factorKey": null,
-        "routeKey": null,
-        "exposureId": null,
-        "requiredDatum": "collateral-quality"
-      },
-      "cause": "B",
-      "assertion": "required-data-public",
-      "reviewedAt": "2026-10-30T11:46:00Z",
-      "reviewer": "RS2-048 shard review (2026-10-30)",
-      "sourcesRefs": [
-        "source:f4eeaf5ed7e7f392203e2fcc",
-        "source:df2b424bf309a5931a0210e0"
-      ]
-    },
-    {
-      "id": "rs2-048-cscbusdc-clearstar-collateral-cbltc-20261030",
-      "assetId": "cscbusdc-clearstar",
-      "scope": {
-        "pillar": "backing",
-        "componentKey": "lender-collateral:base:0xbbbbbbbbbb9cc5e90e3b3af64bdaf62c37eeffcb:0x9125d0fa03c3137166df68bcc72283477830de2a4a5536512374c573ad4583c3:0x812b71c33ae5eafebae967c5670e37eca3cab0ac",
-        "factorKey": null,
-        "routeKey": null,
-        "exposureId": null,
-        "requiredDatum": "collateral-quality"
-      },
-      "cause": "B",
-      "assertion": "required-data-public",
-      "reviewedAt": "2026-10-30T11:46:00Z",
-      "reviewer": "RS2-048 shard review (2026-10-30)",
-      "sourcesRefs": [
-        "source:f4eeaf5ed7e7f392203e2fcc",
-        "source:df567cb91fd3c0c6d1f98656"
-      ]
     },
     {
       "id": "xnd-20261106-a7a5-old-vector-capacity",
@@ -103809,6 +103083,402 @@
         "excerpt": "if (assets > idleAssets && liquidityAdapter != address(0)) {",
         "assertion": "The exact verified withdrawal code tops up idle USDC only from the configured liquidity adapter and reverts when that market cannot cover the shortfall, so it promises no whole-position availability horizon."
       }
+    },
+    {
+      "id": "source:ff5ce9d421b6e6e764b90207",
+      "value": {
+        "url": "https://support.paxos.com/articles/5590384005-pax-gold-paxg-overview",
+        "observedAt": "2026-12-06T15:50:05Z",
+        "datumAsOf": "2026-09-01",
+        "location": "Minimums and fees; Redemption fees",
+        "excerpt": "Effective September 1, 2026, redemption fees are based on each account’s rolling 30-day net redemption activity, calculated as total redemptions minus total creations in the trailing 30 days. Rates apply marginally, meaning each band is charged only on the portion of net redemption activity that falls within it.",
+        "assertion": "The public redemption tariff (0.125% to 0.500% marginal bands) depends on the account's rolling 30-day net activity; it is not a fixed per-request quote or a universal ceiling."
+      }
+    },
+    {
+      "id": "source:223f1e2d42ec008b9691acf5",
+      "value": {
+        "url": "https://support.paxos.com/articles/5590384005-pax-gold-paxg-overview",
+        "observedAt": "2026-12-06T15:50:05Z",
+        "datumAsOf": "2026-09-01",
+        "location": "Minimums and fees; In-kind conversion fee",
+        "excerpt": "Effective September 1, 2026, a 5 bps (0.05%) fee applies to in-kind conversions from PAXG to unallocated or allocated gold.",
+        "assertion": "In-kind gold conversion adds 5 bps on top of the marginal redemption bands; these Paxos-charged components are the only bounded parts of the cost."
+      }
+    },
+    {
+      "id": "source:4d7f44a141188ac46764bc89",
+      "value": {
+        "url": "https://www.paxos.com/terms-and-conditions/pax-gold-terms-conditions",
+        "observedAt": "2026-12-06T15:50:04Z",
+        "datumAsOf": "2025-12-12",
+        "location": "Section 15.1 (Fees)",
+        "excerpt": "In the event of a conflict between the Paxos User Guide and the Pricing Supplement, the Pricing Supplement will control.",
+        "assertion": "Conversion and redemption fees are set by the Paxos User Guide or a Pricing Supplement provided separately to the customer, and a private Pricing Supplement controls on conflict; the public tariff is therefore not a universal customer fee ceiling."
+      }
+    },
+    {
+      "id": "source:e6d8ccf9dc32abfd3af007cf",
+      "value": {
+        "url": "https://www.paxos.com/terms-and-conditions/pax-gold-terms-conditions",
+        "observedAt": "2026-12-06T15:50:04Z",
+        "datumAsOf": "2025-12-12",
+        "location": "Section 15.6 (Fees)",
+        "excerpt": "We reserve the right to change or modify our fee structure or increase any of our fees at any time and from time to time.",
+        "assertion": "Paxos may unilaterally change or increase its fees, so no published fee is a durable ceiling."
+      }
+    },
+    {
+      "id": "source:33b393cf6bec9ad0e5fe723b",
+      "value": {
+        "url": "https://www.paxos.com/terms-and-conditions/pax-gold-terms-conditions",
+        "observedAt": "2026-12-06T15:50:04Z",
+        "datumAsOf": "2025-12-12",
+        "location": "Section 11.4 (Conversion and Redemption of PAXG)",
+        "excerpt": "You must redeem a minimum of 430 PAXG tokens plus the fee set forth in the Paxos User Guide, per London Good Delivery gold bar.",
+        "assertion": "Physical redemption requires 430 PAXG plus the User Guide fee per bar, and the holder is responsible for delivery; the route output is physical gold, not same-notional USD."
+      }
+    },
+    {
+      "id": "source:7e4ea0e338c353008eda172b",
+      "value": {
+        "url": "https://support.paxos.com/articles/8242491055-fiat-usd-deposit-withdrawal-fees",
+        "observedAt": "2026-12-06T15:50:05Z",
+        "datumAsOf": null,
+        "location": "Additional Notes",
+        "excerpt": "Remitting banks may also charge a fee for initiating a wire withdrawal or receiving a wire deposit.",
+        "assertion": "Receiving and remitting bank charges sit outside the Paxos fee schedule with no published ceiling."
+      }
+    },
+    {
+      "id": "source:2e31957e0cc2bb8485190735",
+      "value": {
+        "url": "https://support.paxos.com/articles/8242491055-fiat-usd-deposit-withdrawal-fees",
+        "observedAt": "2026-12-06T15:50:05Z",
+        "datumAsOf": null,
+        "location": "Additional Notes",
+        "excerpt": "If your wire goes through an intermediary bank, the intermediary bank may also charge a fee. Please check with your bank to learn more.",
+        "assertion": "Intermediary bank fees are passed through to the customer with no numeric ceiling."
+      }
+    },
+    {
+      "id": "source:74995aad6acd8c67107c634f",
+      "value": {
+        "url": "https://docs.paxos.com/guides/dashboard/paxg",
+        "observedAt": "2026-12-06T15:50:04Z",
+        "datumAsOf": "2026-10-22",
+        "location": "What You'll Do; Sell",
+        "excerpt": "Review the current PAXG market price quote.",
+        "assertion": "The live dashboard guide describes selling PAXG at a streaming market quote during London gold market hours and publishes no fee amount or all-in ceiling."
+      }
+    },
+    {
+      "id": "source:54cf896f2d4bb1a21915b0fa",
+      "value": {
+        "url": "https://moneta.global/resources/faq/",
+        "observedAt": "2026-12-06T15:50:38Z",
+        "datumAsOf": null,
+        "location": "FAQ structured acceptedAnswer: Can USDM be redeemed for USD?",
+        "excerpt": "Yes. Verified users redeem USDM 1:1 to their linked bank account. Redemptions carry a 0.1% fee with a $50 minimum and $5,000 maximum.",
+        "assertion": "The issuer redemption fee is a capped formula (0.1%, USD 50 minimum, USD 5,000 maximum) paid to the linked bank account; it is not a universal all-in cost bound."
+      }
+    },
+    {
+      "id": "source:075b107cc2970c9e9be54cf6",
+      "value": {
+        "url": "https://moneta.global/resources/faq/",
+        "observedAt": "2026-12-06T15:50:38Z",
+        "datumAsOf": null,
+        "location": "FAQ structured acceptedAnswer: Are there mint/burn fees?",
+        "excerpt": "• Minting: No fees. • Burning: 0.1% fee ($50 minimum, capped at $5,000). Includes Cardano network fees. Fees subject to change and bank fees may apply independently.",
+        "assertion": "Independent bank fees apply on top of the capped issuer fee and are not bounded; the fee schedule is expressly subject to change."
+      }
+    },
+    {
+      "id": "source:52a0837a8628bca63d03ccba",
+      "value": {
+        "url": "https://rupiahtoken.com/faq/berapa-biaya-pencairan-idrt-ke-idr",
+        "observedAt": "2026-12-06T15:50:38Z",
+        "datumAsOf": null,
+        "location": "Issuer FAQ: Berapa biaya pencairan IDRT ke IDR?",
+        "excerpt": "Biaya penarikan (withdrawal fee) IDRT ke IDR adalah 0,5% + biaya transfer bank Rp 6500,- (jika ada)",
+        "assertion": "The published withdrawal fee is 0.5% plus a conditional IDR 6,500 bank transfer charge (jika ada / if any); charge applicability and any receiving-bank deductions are not bounded."
+      }
+    },
+    {
+      "id": "source:0afd7a2ffff64e358deebe20",
+      "value": {
+        "url": "https://rupiahtoken.com/faq/bagaimana-cara-withdraw-idrt-yang-saya-miliki-di-rupiahtoken-com",
+        "observedAt": "2026-12-06T15:50:38Z",
+        "datumAsOf": null,
+        "location": "Issuer FAQ: Bagaimana cara withdraw IDRT yang saya miliki di rupiahtoken.com",
+        "excerpt": "Anda dapat melakukan withdraw di Rupiah Token setelah melakukan verifikasi identitas (KYC) dan mendaftarkan akun bank.",
+        "assertion": "Withdrawal requires KYC and a registered bank account and pays out by bank transfer, so bank-side charges sit outside the issuer formula."
+      }
+    },
+    {
+      "id": "source:21775dc60ef319220572e6ba",
+      "value": {
+        "url": "https://docs.idrx.co/services/fees",
+        "observedAt": "2026-12-06T15:50:38Z",
+        "datumAsOf": null,
+        "location": "Redeem (IDRX → IDR) fee table",
+        "excerpt": "Redeem fees are deducted from the IDR amount you receive.",
+        "assertion": "The published base redeem tariff is Rp5,000 below Rp250,000,000 via BI-FAST and Rp35,000 at or above via RTGS; it is a base rail fee only, not an all-in ceiling."
+      }
+    },
+    {
+      "id": "source:7503dbb8209ed1bae1234d74",
+      "value": {
+        "url": "https://docs.idrx.co/services/fees",
+        "observedAt": "2026-12-06T15:50:38Z",
+        "datumAsOf": null,
+        "location": "Redeem (IDRX → IDR) rail note",
+        "excerpt": "Some banks have a lower BI-FAST limit. When the amount is above that bank's limit, the transfer goes through RTGS and the RTGS fee applies.",
+        "assertion": "The applicable rail and fee depend on the receiving bank's limits, so the cost is not a deterministic function of notional alone."
+      }
+    },
+    {
+      "id": "source:8ba86c8558d35dc7514a914a",
+      "value": {
+        "url": "https://docs.idrx.co/api/transaction-api/get-api-transaction-get-additional-fees",
+        "observedAt": "2026-12-06T15:50:38Z",
+        "datumAsOf": null,
+        "location": "GET /transaction/get-additional-fees; Parameters",
+        "excerpt": "Pass payment and bankCode whenever you know them. The fee returned without them is not necessarily the fee that will be charged.",
+        "assertion": "Additional bank- and amount-dependent redeem fees exist beyond the published base tariff and are not enumerated publicly, so no all-in cost ceiling is published."
+      }
+    },
+    {
+      "id": "source:64a13eafc56226feaa601856",
+      "value": {
+        "url": "https://www.audd.digital/documents/legal/2026-02-product-disclosure-statement.pdf",
+        "observedAt": "2026-12-06T15:52:24Z",
+        "datumAsOf": "2026-02-10",
+        "location": "PDS section 3.1(b) Redemption Fees",
+        "excerpt": "For redemptions via AUDD Digital (or directly from AUDC when redemption via a Distributor is unavailable), redemption fees to an external bank account will range from 0.10% to 1.00%.",
+        "assertion": "The issuer PDS publishes a variable 0.10% to 1.00% external-bank redemption range, not a single fixed fee or committed all-in ceiling."
+      }
+    },
+    {
+      "id": "source:86e99611cfce45a6d34af224",
+      "value": {
+        "url": "https://www.audd.digital/documents/legal/2026-02-product-disclosure-statement.pdf",
+        "observedAt": "2026-12-06T15:52:24Z",
+        "datumAsOf": "2026-02-10",
+        "location": "PDS section 3.1 AUDC Fees and costs",
+        "excerpt": "The following fees and costs associated with AUDD are at AUDC's discretion and may be changed at any time. Currently, AUDC charges the fees outlined below; however, fees may change between the date you read this PDS and the date you acquire the product.",
+        "assertion": "Fees are discretionary and changeable, so the published range is not a durable ceiling."
+      }
+    },
+    {
+      "id": "source:3b520efcf0634e72001bba65",
+      "value": {
+        "url": "https://www.audd.digital/documents/legal/2026-02-product-disclosure-statement.pdf",
+        "observedAt": "2026-12-06T15:52:24Z",
+        "datumAsOf": "2026-02-10",
+        "location": "PDS section 3.1(b) Redemption Fees",
+        "excerpt": "When an AUDD Holder requests redemption via a Distributor, AUDC will not charge the AUDD Holder a fee but may charge the Distributor a fee. The Distributor may charge the AUDD Holder fees.",
+        "assertion": "Distributor fees depend on each Distributor's own terms and are not bounded by the issuer."
+      }
+    },
+    {
+      "id": "source:0ae6b4cbaf39094e0ba0059f",
+      "value": {
+        "url": "https://audddigital.tawk.help/article/fee-schedule",
+        "observedAt": "2026-12-06T15:53:50Z",
+        "datumAsOf": null,
+        "location": "Fee Schedule; Withdrawal Fees",
+        "excerpt": "Standard withdrawal fee: $5 equivalent where applicable",
+        "assertion": "The current AUDD Digital fee schedule publishes a conditional flat withdrawal fee ('where applicable') rather than a committed ceiling, and does not reconcile to the PDS percentage range."
+      }
+    },
+    {
+      "id": "source:1bf297778acb326388f07c58",
+      "value": {
+        "url": "https://audddigital.tawk.help/article/fee-schedule",
+        "observedAt": "2026-12-06T15:53:50Z",
+        "datumAsOf": null,
+        "location": "Fee Schedule; note",
+        "excerpt": "Transaction limits and fees may be updated from time to time.",
+        "assertion": "Fees may be updated at any time, so neither published shape is a durable ceiling."
+      }
+    },
+    {
+      "id": "source:ff451a055d33bd3cb533acdc",
+      "value": {
+        "url": "https://www.audd.digital/digital-terms/",
+        "observedAt": "2026-12-06T15:53:33Z",
+        "datumAsOf": null,
+        "location": "AUDD Digital Terms section 6.8(h)",
+        "excerpt": "AUDC is not responsible for any fees or charges imposed by third party banks, intermediaries or other counterparties, which are incurred by you in connection with the use of AUDC’s Services.",
+        "assertion": "Third-party bank, intermediary and counterparty fees are outside the issuer schedule and unbounded."
+      }
+    },
+    {
+      "id": "source:24a262e328b5117b96e2ec83",
+      "value": {
+        "url": "https://gldt.org/",
+        "observedAt": "2026-12-06T15:52:23Z",
+        "datumAsOf": null,
+        "location": "FAQ: What are the fees for swapping GLDT? (live SPA bundle /assets/index-DJ1P6tgy.js)",
+        "excerpt": "There are no fees for swapping GLD NFT to GLDT. For reverse swapping from GLDT to GLD NFT, a fee of 1 GLDT is charged for every GLD NFT that is unlocked from the swap canister. For example, if 500 GLDT are swapped to 5x 1g GLD NFT, 5x 1 GLDT fee are applied. If 1000 GLDT are swapped to 1x 10g GLD NFT, 1x 1 GLDT will be applied.",
+        "assertion": "The issuer charges 1 GLDT per unlocked GLD NFT, which varies with NFT denomination and count; it is not a flat per-request fee or a USD all-in ceiling."
+      }
+    },
+    {
+      "id": "source:a419e09725e42efcf612c91b",
+      "value": {
+        "url": "https://bity.com/en/gold/",
+        "observedAt": "2026-12-06T15:52:47Z",
+        "datumAsOf": null,
+        "location": "Why Choose Bity Gold?",
+        "excerpt": "Bity Gold offers an innovative solution by tokenizing physical gold, offering seamless access to LBMA gold bars (highest standard, 999.9 purity) without any extra fees.",
+        "assertion": "The Bity product page markets no extra fees and a guaranteed buyback but publishes no numeric physical pickup, vault or resale fee; its linked help center help.bity.com no longer resolves, so no current fee schedule for physical redemption is published."
+      }
+    },
+    {
+      "id": "source:2384d19d9bb3738111aa9929",
+      "value": {
+        "url": "https://www.gold-dao.org/docs/faq",
+        "observedAt": "2026-12-06T15:52:47Z",
+        "datumAsOf": null,
+        "location": "FAQ: What happened to GLDT?",
+        "excerpt": "GLDT, the gold token that Gold DAO launched, is run by the ORIGYN DAO since autumn 2026.",
+        "assertion": "GLDT moved to the ORIGYN DAO and gldt.org; the former docs.gold-dao.org redemption guide now redirects to the GOLDAO governance docs, so the earlier Bity CHF 300 pickup fee is not re-verifiable from a live primary source."
+      }
+    },
+    {
+      "id": "source:b61be4599cc554bfb2182e8b",
+      "value": {
+        "url": "https://prod-global-terms.s3.sa-east-1.amazonaws.com/VNX-Global-Terms.pdf",
+        "observedAt": "2026-12-06T15:52:24Z",
+        "datumAsOf": "2026-06-25",
+        "location": "Annex III C(a), fiat currency withdrawal fees",
+        "excerpt": "Every time you withdraw fiat funds from your Platform User Account you will be charged the fee in the amount of GBP 30 and CHF 30 for SWIFT transfers.",
+        "assertion": "CHF 30 binds one SWIFT withdrawal from the platform account only; it is not an all-in ceiling across payout rails."
+      }
+    },
+    {
+      "id": "source:24ace1666da4900135a73b77",
+      "value": {
+        "url": "https://prod-global-terms.s3.sa-east-1.amazonaws.com/VNX-Global-Terms.pdf",
+        "observedAt": "2026-12-06T15:52:24Z",
+        "datumAsOf": "2026-06-25",
+        "location": "Annex III C(b), large amount unused fiat funds withdrawal fee",
+        "excerpt": "If (i) you wish to withdraw fiat funds from your User Account on the Platform and if (ii) you have not spent at least 75% of the funds earlier transferred to your User Account, you will be charged the fee in the amount of three (3) per cent on the fiat funds amount exceeding USD 100,000 (or equivalent in other currencies Fiat and/or digital assets) of the total amount of fiat funds you transferred to your User Account on the Platform from the date of registration of your User Account on the Platform.",
+        "assertion": "A conditional 3% unused-funds withdrawal fee depends on cumulative account history since registration and cannot be bounded without that history."
+      }
+    },
+    {
+      "id": "source:26628ef68b1ec8b2667836bd",
+      "value": {
+        "url": "https://prod-global-terms.s3.sa-east-1.amazonaws.com/VNX-Global-Terms.pdf",
+        "observedAt": "2026-12-06T15:52:24Z",
+        "datumAsOf": "2026-06-25",
+        "location": "Annex III A, conversion fee",
+        "excerpt": "Conversion fee is equal to 2% of the transaction value.",
+        "assertion": "A separate 2% conversion fee applies to the instructed conversion service; the product pages do not fix which service a given exit uses."
+      }
+    },
+    {
+      "id": "source:4c28b7858420abcaa9ee3e28",
+      "value": {
+        "url": "https://vnx.gitbook.io/vnx-global/institutional/products/minting-and-redemption",
+        "observedAt": "2026-12-06T15:52:24Z",
+        "datumAsOf": null,
+        "location": "Institutional minting and redemption summary",
+        "excerpt": "VNX stablecoins (VCHF, VGBP) are minted upon confirmation of fiat funding of the segregated fiduciary account, and redeemed at par at any time per customer instruction.",
+        "assertion": "The product pages promise at-par redemption for verified customers with a CHF/GBP 100,000 minimum but publish no fee amount or all-in cost ceiling."
+      }
+    },
+    {
+      "id": "source:38e42e5aef2e7df0296f9236",
+      "value": {
+        "url": "https://www.anzens.com/landing/terms-and-conditions",
+        "observedAt": "2026-12-06T15:52:24Z",
+        "datumAsOf": "2025-04-14",
+        "location": "Section 15(e)",
+        "excerpt": "For US Domestic Wire, a Fee of $30 will apply and for International Wire, a Fee of $70 will apply (Please note that this is subject to change.)",
+        "assertion": "The published wire schedule is a flat component expressly subject to change, not a committed all-in ceiling."
+      }
+    },
+    {
+      "id": "source:26f2f8fc7abd8d175c7a135b",
+      "value": {
+        "url": "https://www.anzens.com/landing/terms-and-conditions",
+        "observedAt": "2026-12-06T15:52:24Z",
+        "datumAsOf": "2025-04-14",
+        "location": "Section 15 (Service Fees)",
+        "excerpt": "During the course of accessing the Website, you may incur various fees including but not limited to gas fees, banking fees, custody fees, Automated Clearing House (ACH) fees, wire payment fees, and third party partner fees.",
+        "assertion": "Gas, banking, custody, ACH and third-party partner fees apply in addition to the wire fee and are not bounded."
+      }
+    },
+    {
+      "id": "source:d9b3b2f791a214de54cd802d",
+      "value": {
+        "url": "https://www.anzens.com/landing/terms-and-conditions",
+        "observedAt": "2026-12-06T15:52:24Z",
+        "datumAsOf": "2025-04-14",
+        "location": "Section 15(b)",
+        "excerpt": "A gas fee of will also apply when burning USDA.",
+        "assertion": "Burning USDA incurs a variable gas fee with no published amount."
+      }
+    },
+    {
+      "id": "source:06fad5e2f42d6a6e6d3501e3",
+      "value": {
+        "url": "https://www.anzens.com/landing/terms-and-conditions",
+        "observedAt": "2026-12-06T15:52:24Z",
+        "datumAsOf": "2025-04-14",
+        "location": "Section 12 (Withdrawals), Withdrawal Fees",
+        "excerpt": "Network Fees: Please note that network fees, which are charged by the blockchain network, may apply to your withdrawal transaction. These fees are outside of our control and can vary based on network congestion.",
+        "assertion": "Network fees vary with congestion and are outside the issuer's control, so they cannot be bounded by a published ceiling."
+      }
+    },
+    {
+      "id": "source:428cf805b69e423e049f968f",
+      "value": {
+        "url": "https://docs.usd.ai/depositor/susdai/susdai-withdrawal-estimates",
+        "observedAt": "2026-12-06T15:52:25Z",
+        "datumAsOf": null,
+        "location": "Dynamic forward pricing explanation",
+        "excerpt": "The difference between these prices is usually small, but it can vary based on the timing and size of upcoming repayments. This is a series of approximations because the system linearly prorates upcoming repayments across the active loan book, rather than applying a fixed redemption fee.",
+        "assertion": "The redemption cost is a variable pricing spread that depends on repayment timing and size; no fixed redemption fee or ceiling is published."
+      }
+    },
+    {
+      "id": "source:6af929882d78466077c77e08",
+      "value": {
+        "url": "https://docs.usd.ai/depositor/susdai/susdai-withdrawal-estimates",
+        "observedAt": "2026-12-06T15:52:25Z",
+        "datumAsOf": null,
+        "location": "Summary",
+        "excerpt": "Some systems use a fixed redemption fee to address this. sUSDai instead uses dynamic forward pricing to make the pricing more economically accurate.",
+        "assertion": "The protocol explicitly does not use a fixed redemption fee, so there is no bps ceiling to curate."
+      }
+    },
+    {
+      "id": "source:e5b7f706c2390acbfcfbd596",
+      "value": {
+        "url": "https://docs.usd.ai/technical-overview/technical-protocol-overview",
+        "observedAt": "2026-12-06T15:52:25Z",
+        "datumAsOf": null,
+        "location": "Share Pricing - Net Asset Value",
+        "excerpt": "In general, the deposit share price is greater than or equal to the redemption share price. If there are no active loans, they are equal.",
+        "assertion": "Redemption is priced at conservative NAV at or below the deposit price; the spread is variable and depends on the active loan book."
+      }
+    },
+    {
+      "id": "source:ae973be02b68f6fff8e9da6f",
+      "value": {
+        "url": "https://docs.usd.ai/terms-of-service/usd.ai-terms-of-service",
+        "observedAt": "2026-12-06T15:52:25Z",
+        "datumAsOf": null,
+        "location": "Protocol modifications",
+        "excerpt": "CHIP Foundation reserves the right, in its sole and absolute discretion and without liability to any User, to modify the Protocol at any time, including changes to fee structures, reward rates, yield parameters, supported Digital Currency, collateral requirements, or any other Protocol parameter.",
+        "assertion": "The operator may change fee structures and protocol parameters at any time, so no published pricing term is a durable ceiling."
+      }
     }
   ],
   "searchedSurfaceObservations": [
@@ -119295,6 +118965,86 @@
     {
       "id": "surface:d6633b7f06466654cca01e23",
       "value": "https://sourcify.dev/server/v2/contract/8453/0x0aedd8192802bb064c03b5c8f5b52bc477aa1faa?fields=all"
+    },
+    {
+      "id": "surface:b13c1194c950170e9d122dda",
+      "value": "https://support.paxos.com/articles/5590384005-pax-gold-paxg-overview"
+    },
+    {
+      "id": "surface:5b1316cfd4db9caa1a9cb99d",
+      "value": "https://support.paxos.com/articles/8242491055-fiat-usd-deposit-withdrawal-fees"
+    },
+    {
+      "id": "surface:3c0c621a19518f1546aa3739",
+      "value": "https://moneta.global/resources/litepaper/"
+    },
+    {
+      "id": "surface:321425bed3a48cdbc2a89e51",
+      "value": "https://moneta.global/getting-started/"
+    },
+    {
+      "id": "surface:c42a4e23c9b397736f6f0b5a",
+      "value": "https://rupiahtoken.com/faq/bagaimana-cara-withdraw-idrt-yang-saya-miliki-di-rupiahtoken-com"
+    },
+    {
+      "id": "surface:04ac3cb22a917be0035549e6",
+      "value": "https://docs.idrx.co/api/transaction-api/get-api-transaction-get-additional-fees"
+    },
+    {
+      "id": "surface:ebecd666a87a9d912269b7fc",
+      "value": "https://docs.idrx.co/services/redeem-idr"
+    },
+    {
+      "id": "surface:c1337a1b54da1b14856ab763",
+      "value": "https://docs.idrx.co/api/transaction-api/post-api-transaction-redeem-request"
+    },
+    {
+      "id": "surface:293be4f865c27e31a98c5be6",
+      "value": "https://www.audd.digital/documents/legal/2026-02-product-disclosure-statement.pdf"
+    },
+    {
+      "id": "surface:9558c7764d51245b187316a0",
+      "value": "https://www.audd.digital/"
+    },
+    {
+      "id": "surface:14696d77643205d0b20d7315",
+      "value": "https://www.audd.digital/digital-terms/"
+    },
+    {
+      "id": "surface:3b95818fe863d7b44c3e04f2",
+      "value": "https://www.audd.digital/digital-product-disclosure-statement/"
+    },
+    {
+      "id": "surface:50896bd0219190403703cbf7",
+      "value": "https://audddigital.tawk.help/article/fee-schedule"
+    },
+    {
+      "id": "surface:372ce848a2404eb8e25c3154",
+      "value": "https://gldt.org/"
+    },
+    {
+      "id": "surface:6987746369696053d13b3e7d",
+      "value": "https://bity.com/en/gold/"
+    },
+    {
+      "id": "surface:fa347c97157866567309e967",
+      "value": "https://www.gold-dao.org/docs/faq"
+    },
+    {
+      "id": "surface:2dc7dd6d288d68a85c3b3c56",
+      "value": "https://docs.usd.ai/depositor/susdai/susdai-withdrawal-estimates"
+    },
+    {
+      "id": "surface:0df60eb4516c9488f7e2f2e6",
+      "value": "https://docs.usd.ai/technical-overview/technical-protocol-overview"
+    },
+    {
+      "id": "surface:8b1eca6899faf28354d831c2",
+      "value": "https://docs.usd.ai/terms-of-service/usd.ai-terms-of-service"
+    },
+    {
+      "id": "surface:669148b8ca0143172b5fa625",
+      "value": "https://docs.usd.ai/depositor/faq/usdai-and-susdai-101"
     }
   ]
 }

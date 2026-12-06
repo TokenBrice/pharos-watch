@@ -3,7 +3,7 @@
   "reserves": [
     {
       "name": "GHO deposited in Aave Savings module",
-      "pct": 100,
+      "pct": 99.99990605979268,
       "risk": "low",
       "coinId": "gho-aave",
       "depType": "wrapper",
@@ -16,11 +16,24 @@
       ],
       "liquidityHorizon": "immediate",
       "sourceKey": "erc4626-single-asset:ethereum:0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f"
+    },
+    {
+      "sourceKey": "erc4626-single-asset:ethereum:0xe1753f2e00940cc31213dd92013cf019dfe4ca1d:deployed",
+      "name": "sGHO yield-index accrual above the vault GHO balance",
+      "pct": 0.00009394020732145236,
+      "risk": "high",
+      "assetClass": "protocol-position",
+      "issuerOrObligor": "Aave DAO funding of sGHO yield-index accrual",
+      "riskFactors": [
+        "counterparty",
+        "smart-contract"
+      ],
+      "liquidityHorizon": "unknown"
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-10-27",
-    "reviewer": "Claude evidence renewal 2026-10-27 (D02 d02-l2)",
+    "reviewedAt": "2026-12-06",
+    "reviewer": "Pharos 2026-12-06 campaign W1B-03+04 reserve sourceKey alignment (glm-5.4)",
     "confidence": "verified",
     "sources": [
       {
@@ -28,16 +41,37 @@
         "url": "https://aave.com/docs/aave-v3/guides/sgho"
       },
       {
+        "label": "Aave sGHO documentation (live canonical path after 308 redirect)",
+        "url": "https://aave.com/docs/ecosystem/gho/sgho"
+      },
+      {
         "label": "Ethereum PublicNode RPC: pinned reads at block 26285088 (2026-10-27T15:57:11Z)",
         "url": "https://ethereum-rpc.publicnode.com"
+      },
+      {
+        "label": "Dwellir Ethereum archive RPC: pinned reads at block 26570000 (2026-12-06T08:36:11Z)",
+        "url": "https://api-ethereum-mainnet.n.dwellir.com"
+      },
+      {
+        "label": "Verified sGho implementation 0xff229a0bbb614a284de8ae0e41e5974878fd7c04 (EIP-1967 slot at block 26570000)",
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xff229a0bbb614a284de8ae0e41e5974878fd7c04"
       }
     ],
-    "rationale": "Fresh pinned reads at Ethereum block 26285088 (hash 0xcc8cd23cedcdd85f2bd114cc1057297acbdbdb7776785585465fec8904420534, finalized, 2026-10-27T15:57:11Z): sGHO vault 0xe1753f2e00940cc31213dd92013cf019dfe4ca1d (proxy implementation 0xff229a0bbb614a284de8ae0e41e5974878fd7c04) returns asset() 0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f (GHO) as the sole ERC-4626 accounting asset; totalAssets() is 234,927,251.914488573603345269 GHO and the vault's GHO balance is 234,933,098.072737 GHO. Deposited GHO remains in the vault; yield is funded separately by the DAO. The single GHO slice stays 100%.",
-    "compositionBasis": "Aave sGHO product documentation and asset()/totalAssets() pinned at Ethereum block 26285088 on 2026-10-27",
-    "compositionAsOf": "2026-10-27",
+    "rationale": "Fresh pinned reads at Ethereum block 26570000 (hash 0x14b2f658bdbc1e3b2e4036b0443c0453b4be8e09cfec281519e034152aaf60b0, 2026-12-06T08:36:11Z): the sGHO vault 0xe1753f2e00940cc31213dd92013cf019dfe4ca1d EIP-1967 implementation slot still identifies 0xff229a0bbb614a284de8ae0e41e5974878fd7c04, asset() is GHO 0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f, totalAssets() is 194898738278648144979909295 and the vault GHO balanceOf() is 194898555190369334276801715; totalSupply() is 190207793896590656501832718 shares. The verified sGho source has no strategy or deployment logic: totalAssets() converts shares at the governance-set yield index, maxWithdraw()/maxRedeem() are capped by the vault's actual GHO balance, and maxRescue(GHO) is zero. The 183.088278810703107580 GHO remainder (0.00009394020732145236% of totalAssets) is therefore yield-index accrual not yet backed by GHO in the vault, funded separately by the Aave DAO, not a deployed strategy position. The erc4626-single-asset adapter publishes that remainder under the deployed key erc4626-single-asset:ethereum:0xe1753f2e00940cc31213dd92013cf019dfe4ca1d:deployed; this review binds the curated slice to that exact key so the join is 1:1. Weights are recomputed from these reads. The Aave documentation states deposits and withdrawals are instant with no cooldown and no rehypothecation; the accrued remainder itself is only withdrawable once GHO funding reaches the vault, so its liquidity horizon stays unknown. The single GHO idle slice keeps its 2026-10-27 structure. Structurally inapplicable maturity maxima remain omitted.",
+    "compositionBasis": "Archive eth_call of asset(), totalAssets(), vault GHO balanceOf() and totalSupply(), pinned to Ethereum block 26570000, plus the verified sGho accrual implementation",
+    "compositionAsOf": "2026-12-06",
     "scope": "full-composition",
-    "knownUnknownExposure": "No material unclassified reserve exposure is present; sGHO inherits GHO protocol and facilitator risk.",
-    "knownUnknownExposurePct": 0
+    "knownUnknownExposure": "No material unclassified reserve exposure is present; the yield-index accrual remainder is identified as a DAO-funded protocol accounting claim. sGHO inherits GHO protocol and facilitator risk.",
+    "knownUnknownExposurePct": 0,
+    "nonLinkDispositions": [
+      {
+        "reserveIndex": 1,
+        "reserveName": "sGHO yield-index accrual above the vault GHO balance",
+        "pct": 0.00009394020732145236,
+        "disposition": "not-applicable",
+        "rationale": "The remainder is sGHO totalAssets yield-index accrual above the vault's direct GHO balance. The pinned contract identifies it as projected rate accrual funded separately by the Aave DAO, not a separately held tracked stablecoin or standalone token reserve, and it creates no additional tracked collateral link."
+      }
+    ]
   },
   "custodyProfile": {
     "providers": [

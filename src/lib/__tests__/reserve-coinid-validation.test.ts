@@ -28,6 +28,10 @@ const RE_POOLED_ATTRIBUTION_WITHHELD =
   "Re protocol-pooled reserve; token attribution withheld without an attributable denominator and tranche waterfall (WS1.B3 gate, NC-116)";
 const REVIEWED_WARNING_IDS = new Map<string, string>([
   [
+    "sgho-aave::sGHO yield-index accrual above the vault GHO balance::GHO",
+    "W1B-01 (2026-12-06): DAO-funded yield-index accounting accrual not yet backed by vault GHO (nonLinkDispositions: not-applicable); direct vault GHO is separately linked to gho-aave.",
+  ],
+  [
     "u-united-stables::USDC, USDT and USD1 stablecoins (individual and Binance-Peg weights undisclosed)::USDC",
     "FD24 (2026-10-20): the reviewed report gives no constituent or Binance-Peg weights; assigning USDC to this unresolved basket would fabricate a full dependency.",
   ],

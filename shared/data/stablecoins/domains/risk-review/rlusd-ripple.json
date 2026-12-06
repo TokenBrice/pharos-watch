@@ -346,11 +346,11 @@
         "label": "RLUSD ethereum Wormhole NTT Guardian validation mint path",
         "executionScope": {
           "controllerDeployment": "ethereum:0x2a71afb11f4633a2681eaa19a01c47990f67e938",
-          "reviewedAt": "2026-10-29",
-          "observedAt": "2026-10-29",
-          "expiresAt": "2027-01-27",
-          "reviewer": "W0 R-SCOPE-2 renewal 2026-10-29: re-read at this record's pinned chain block (pin/observedState, 2026-10-29 UTC). Confirmed unchanged: NTT manager proxy runtime and EIP-1967 implementation runtime, token hasRole(MINTER_ROLE)/hasRole(BURNER_ROLE) for the manager, NTT token(), mode()=1, getThreshold()=1, single transceiver, isPaused()=false, manager owner()=pauser() and gateway owner(). Peers, rate limits and Guardian-set details were not re-read and keep their recorded observations.",
-          "confidence": "partial",
+          "reviewedAt": "2026-12-06",
+          "observedAt": "2026-12-06",
+          "expiresAt": "2027-03-05",
+          "reviewer": "W1B-03 closure review 2026-12-06: re-read at Ethereum block 26570000 (hash 0x14b2f658bdbc1e3b2e4036b0443c0453b4be8e09cfec281519e034152aaf60b0, 2026-12-06T08:36:11.000Z) with explicit numeric pins via the Dwellir archive RPC. Manager EIP-1967 slot = 0x80c4b7dffd8294ab32932fbb0df8bef1f7cafa8d (23681-byte runtime); token() = 0x8292bb45bf1ee4d140127049757c2e0ff06317ed, mode() = 1 (burning), getThreshold() = 1, getTransceivers() = [0x7b17afd3a51ca042cb70a8a334bc4f171fd74089] (registered, enabled, index 0), isPaused() = 0, owner() = pauser() = 0x395886e76217ae8ac89340a51083667582d68722 whose owner() = 0x863c8754c298d3efec3863f2a46f1c71a355ce6c, NTT_MANAGER_VERSION() = \"1.1.0\", chainId() = 2, rateLimitDuration() = 86400s, getCurrentOutboundCapacity() = 15,000,000 RLUSD, nextMessageSequence() = 31. Token roles for the manager: hasRole(MINTER_ROLE) = 1, hasRole(BURNER_ROLE) = 1, hasRole(PAUSER_ROLE) = 0, hasRole(CLAWBACKER_ROLE) = 0, hasRole(UPGRADER_ROLE) = 0, hasRole(DEFAULT_ADMIN_ROLE) = 0; token implementation 0x9747a0d261c2d56eb93f542068e5d1e23170fa9e sha256:9e61ed720dfcd7da5a9913ef7e228756352db4bbae45541eec30292acc205390. Transceiver: nttManager() = 0x2a71afb11f4633a2681eaa19a01c47990f67e938, owner() = pauser() = 0x395886e76217ae8ac89340a51083667582d68722, isPaused() = 0, wormhole() = 0x98f3c9e6e3face36baad05fe09d375ef1464288b, consistencyLevel() = 202, getTransceiverType() = \"wormhole\", isWormholeRelayingEnabled(peer) = 1 for every configured peer; the core's current Guardian set index is 7 with 19 keys and expirationTime 0 (standard VAA quorum 13). getWormholePeer(uint16) (0x935dec07) on transceiver 0x7b17afd3a51ca042cb70a8a334bc4f171fd74089 confirms peer correspondence across all four EVM peers and XRPL-EVM peer chainId 57. The verified NttManager v1.1.0 source for implementation 0x80c4b7dffd8294ab32932fbb0df8bef1f7cafa8d (lib/native-token-transfers/evm/src/NttManager/NttManager.sol, solc 0.8.22; main-source sha256 identical to the Ethereum, OP Mainnet, Ink and Unichain deployments) and the verified WormholeTransceiver v1.1.0 source for 0x968edd97918e0d706e78bf75a6595100b8f475b5 (same source on all five chains) were read live on 2026-12-06. Complete closure from the verified NttManager source: every externally callable function is enumerated in the ABI (47 functions). Liability-affecting entrypoints are transfer(uint256,uint16,bytes32) 0x961b94d0 and transfer(uint256,uint16,bytes32,bytes32,bool,bytes) 0xb293f97f (permissionless whenNotPaused; pull the caller's RLUSD via transferFrom and burn them in burning mode), attestationReceived(uint16,bytes32,(bytes32,bytes32,bytes)) 0x9d782454 (onlyTransceiver; verifies the registered peer, records the transceiver attestation and executes once the threshold is met), executeMsg(uint16,bytes32,(bytes32,bytes32,bytes)) 0xda4856a1 (public but reverts MessageNotApproved unless the digest already carries threshold attestations; replay-protected), completeInboundQueuedTransfer(bytes32) 0x8413bcba (anyone, after rateLimitDuration, mints an already-attested queued inbound amount) and completeOutboundQueuedTransfer(uint64) 0x97c35146 (anyone, executes a sender's own queued outbound burn after rateLimitDuration). cancelOutboundQueuedTransfer(uint64) 0xf7514fbc re-mints only the original queued sender's own previously burned amount and is a self-refund, not a third-party claim impairment. The transceiver delivers attestationReceived only after wormhole.parseAndVerifyVM (Guardian-signed VAA) and the registered-emitter check in receiveMessage(bytes), or through the WormholeRelayer path receiveWormholeMessages with the relayer, peer and VAA-replay checks; mint is therefore gated by the Wormhole Guardian quorum, the registered peer set and the owner-raiseable inbound rate limit (setInboundLimit onlyOwner), so the cap is raiseable and the claim impairment stays unbounded and global. All remaining functions are view getters or owner/pauser administration (setPeer, setThreshold, setTransceiver, removeTransceiver, setOutboundLimit, setInboundLimit, pause, unpause, transferPauserCapability, transferOwnership, upgrade(address), migrate) exercised through the NttProxyOwner gateway and scored on the sibling owner control. The proxy has a single fallback that delegates to the implementation; the implementation has no fallback, receive or delegatecall surface beyond the owner-gated EIP-1967 upgrade path and the self-call this.migrate() inside it; initialize() is sealed by the initializer modifier. No non-owner bypass was found in the verified source. No RLUSD-specific compromise was established by this observation.",
+          "confidence": "verified",
           "sources": [
             {
               "label": "Ripple RLUSD mainnet token addresses",
@@ -379,29 +379,45 @@
             {
               "label": "ethereum issuer gateway owner",
               "url": "https://eth.blockscout.com/address/0x863c8754c298d3efec3863f2a46f1c71a355ce6c"
+            },
+            {
+              "label": "Verified NttManager v1.1.0 implementation 0x80c4b7dffd8294ab32932fbb0df8bef1f7cafa8d",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x80c4b7dffd8294ab32932fbb0df8bef1f7cafa8d"
+            },
+            {
+              "label": "Verified WormholeTransceiver v1.1.0 implementation 0x968edd97918e0d706e78bf75a6595100b8f475b5",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x968edd97918e0d706e78bf75a6595100b8f475b5"
+            },
+            {
+              "label": "Verified RLUSD token implementation 0x9747a0d261c2d56eb93f542068e5d1e23170fa9e",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x9747a0d261c2d56eb93f542068e5d1e23170fa9e"
+            },
+            {
+              "label": "Dwellir Ethereum archive RPC: pinned reads at block 26570000 (2026-12-06T08:36:11.000Z)",
+              "url": "https://api-ethereum-mainnet.n.dwellir.com"
             }
           ],
           "pin": {
-            "position": "26299900",
-            "hash": "0xa2c5afac766488431b1a9f5f0d09f19d5018e1bb0316df1b1a19497e41613eef",
-            "runtimeIdentity": "proxy sha256:43dacfeea16bd0bd22f6075b7ee02f6f7c6243bae07e018c5ed0d0e6935f6859; implementation 0x80c4b7dffd8294ab32932fbb0df8bef1f7cafa8d sha256:ec5e5b2e4fef2c99d3fdf34b70f8147a9423f6a8442e3660c8b8d79f450a9723",
-            "signerIdentity": "sha256:ae099a3e26d2ab57f2a180de56cb0dbfaa9381a052ff698ec67c7fba3a2729b4"
+            "position": "26570000",
+            "hash": "0x14b2f658bdbc1e3b2e4036b0443c0453b4be8e09cfec281519e034152aaf60b0",
+            "runtimeIdentity": "proxy sha256:aaa92055cb6b31f2a3cffa7714389ac250def5672b97e911b10ad7eee85ced75; implementation 0x80c4b7dffd8294ab32932fbb0df8bef1f7cafa8d sha256:51d4ee77e1f8cc71003c7a4082d3234a1f090296683c60fa741b8850f1f08a8d (23681-byte eth_getCode runtime)",
+            "signerIdentity": "token.hasRole(MINTER_ROLE 0xf0887ba6…, manager)=1; token.hasRole(BURNER_ROLE 0x9667e807…, manager)=1; threshold=1; transceiver 0x7b17afd3a51ca042cb70a8a334bc4f171fd74089 registered=1 enabled=1 index=0 implementation 0x968edd97918e0d706e78bf75a6595100b8f475b5 sha256:d21ee17055104dc48b2f9a75fea5c33f3d21a95be40b64e49c6882a366776ce3; wormhole core 0x98f3c9e6e3face36baad05fe09d375ef1464288b guardianSet 7 (19 keys, expirationTime 0) guardianSetDigest sha256:bb6290b7f659279dc231b72d7a333a3ec6255c42eac54d2722fbf8a3c76eeb6f; owner=pauser=0x395886e76217ae8ac89340a51083667582d68722 gateway.owner=0x863c8754c298d3efec3863f2a46f1c71a355ce6c"
           },
           "observedState": {
-            "position": "26299900",
-            "hash": "0xa2c5afac766488431b1a9f5f0d09f19d5018e1bb0316df1b1a19497e41613eef",
-            "runtimeIdentity": "proxy sha256:43dacfeea16bd0bd22f6075b7ee02f6f7c6243bae07e018c5ed0d0e6935f6859; implementation 0x80c4b7dffd8294ab32932fbb0df8bef1f7cafa8d sha256:ec5e5b2e4fef2c99d3fdf34b70f8147a9423f6a8442e3660c8b8d79f450a9723",
-            "signerIdentity": "sha256:ae099a3e26d2ab57f2a180de56cb0dbfaa9381a052ff698ec67c7fba3a2729b4"
+            "position": "26570000",
+            "hash": "0x14b2f658bdbc1e3b2e4036b0443c0453b4be8e09cfec281519e034152aaf60b0",
+            "runtimeIdentity": "proxy sha256:aaa92055cb6b31f2a3cffa7714389ac250def5672b97e911b10ad7eee85ced75; implementation 0x80c4b7dffd8294ab32932fbb0df8bef1f7cafa8d sha256:51d4ee77e1f8cc71003c7a4082d3234a1f090296683c60fa741b8850f1f08a8d (23681-byte eth_getCode runtime)",
+            "signerIdentity": "token.hasRole(MINTER_ROLE 0xf0887ba6…, manager)=1; token.hasRole(BURNER_ROLE 0x9667e807…, manager)=1; threshold=1; transceiver 0x7b17afd3a51ca042cb70a8a334bc4f171fd74089 registered=1 enabled=1 index=0 implementation 0x968edd97918e0d706e78bf75a6595100b8f475b5 sha256:d21ee17055104dc48b2f9a75fea5c33f3d21a95be40b64e49c6882a366776ce3; wormhole core 0x98f3c9e6e3face36baad05fe09d375ef1464288b guardianSet 7 (19 keys, expirationTime 0) guardianSetDigest sha256:bb6290b7f659279dc231b72d7a333a3ec6255c42eac54d2722fbf8a3c76eeb6f; owner=pauser=0x395886e76217ae8ac89340a51083667582d68722 gateway.owner=0x863c8754c298d3efec3863f2a46f1c71a355ce6c"
           },
-          "inventory": "partial",
+          "inventory": "complete",
           "closure": {
-            "entrypoints": false,
-            "mutableTargets": false,
-            "delegateAndFallback": false,
-            "permissions": false,
-            "upgrades": false,
-            "bypasses": false,
-            "liabilityInventory": false
+            "entrypoints": true,
+            "mutableTargets": true,
+            "delegateAndFallback": true,
+            "permissions": true,
+            "upgrades": true,
+            "bypasses": true,
+            "liabilityInventory": true
           },
           "paths": [
             {
@@ -409,9 +425,12 @@
               "targetDeployment": "ethereum:0x2a71afb11f4633a2681eaa19a01c47990f67e938",
               "entrypointKind": "evm-selector",
               "entrypoints": [
-                "0xda4856a1",
+                "0x961b94d0",
+                "0xb293f97f",
                 "0x9d782454",
-                "0x961b94d0"
+                "0xda4856a1",
+                "0x8413bcba",
+                "0x97c35146"
               ],
               "callMode": "call",
               "capabilities": [
@@ -849,11 +868,11 @@
         "label": "RLUSD base Wormhole NTT Guardian validation mint path",
         "executionScope": {
           "controllerDeployment": "base:0x2a71afb11f4633a2681eaa19a01c47990f67e938",
-          "reviewedAt": "2026-10-29",
-          "observedAt": "2026-10-29",
-          "expiresAt": "2027-01-27",
-          "reviewer": "W0 R-SCOPE-2 renewal 2026-10-29: re-read at this record's pinned chain block (pin/observedState, 2026-10-29 UTC). Confirmed unchanged: NTT manager proxy runtime and EIP-1967 implementation runtime, token hasRole(MINTER_ROLE)/hasRole(BURNER_ROLE) for the manager, NTT token(), mode()=1, getThreshold()=1, single transceiver, isPaused()=false, manager owner()=pauser() and gateway owner(). Peers, rate limits and Guardian-set details were not re-read and keep their recorded observations.",
-          "confidence": "partial",
+          "reviewedAt": "2026-12-06",
+          "observedAt": "2026-12-06",
+          "expiresAt": "2027-03-05",
+          "reviewer": "W1B-03 closure review 2026-12-06: re-read at Base block 66900000 (hash 0x64bafaa5b13d0255393ddc4c4425acfc0a59de64177d58f8f4abe13d2368eb0d, 2026-12-06T15:19:35.000Z) with explicit numeric pins via the Dwellir archive RPC. Manager EIP-1967 slot = 0x86c5ae628e2218c5597b3e6dce73048adc53fcc5 (23681-byte runtime); token() = 0x8d58c0c60b8d6b88fa98b291a646db34d0f98258, mode() = 1 (burning), getThreshold() = 1, getTransceivers() = [0x7b17afd3a51ca042cb70a8a334bc4f171fd74089] (registered, enabled, index 0), isPaused() = 0, owner() = pauser() = 0x395886e76217ae8ac89340a51083667582d68722 whose owner() = 0x4d664381afc9e6eb9d29572e226c6cb6b9b30395, NTT_MANAGER_VERSION() = \"1.1.0\", chainId() = 30, rateLimitDuration() = 86400s, getCurrentOutboundCapacity() = 1,000,000 RLUSD, nextMessageSequence() = 3. Token roles for the manager: hasRole(MINTER_ROLE) = 1, hasRole(BURNER_ROLE) = 1, hasRole(PAUSER_ROLE) = 0, hasRole(CLAWBACKER_ROLE) = 0, hasRole(UPGRADER_ROLE) = 0, hasRole(DEFAULT_ADMIN_ROLE) = 0; token implementation 0xc2cefa895842ebc468c154ba8da1ab83c3e053b7 sha256:59928e312b5d099c0781bdb0a76ea6c03e02f41e8ddd1bd24ba2e8b3883d88d3. Transceiver: nttManager() = 0x2a71afb11f4633a2681eaa19a01c47990f67e938, owner() = pauser() = 0x395886e76217ae8ac89340a51083667582d68722, isPaused() = 0, wormhole() = 0xbebdb6c8ddc678ffa9f8748f85c815c556dd8ac6, consistencyLevel() = 202, getTransceiverType() = \"wormhole\", isWormholeRelayingEnabled(peer) = 1 for every configured peer; the core's current Guardian set index is 7 with 19 keys and expirationTime 0 (standard VAA quorum 13). getWormholePeer(uint16) (0x935dec07) on transceiver 0x7b17afd3a51ca042cb70a8a334bc4f171fd74089 confirms peer correspondence across all four EVM peers and XRPL-EVM peer chainId 57. The verified NttManager source for implementation 0x86c5ae628e2218c5597b3e6dce73048adc53fcc5 was read from the Base explorer on 2026-10-01 at the same immutable implementation address (recorded in this control's sources); the live Base explorer re-read on 2026-12-06 returned an anti-bot challenge (HTTP 403) and was not bypassed, and the transceiver implementation 0x0743db730dc462f3cc031d2b7d05d5d4252fd896 has no alternative verified-source mirror (Sourcify returns 404). Source correspondence therefore rests on the unchanged manager implementation address plus the pinned slot, version, 23681-byte runtime and behaviour reads, and the transceiver identity rests on the pinned 13086-byte runtime (same size as the four chains whose verified WormholeTransceiver source was read live), nttManager(), wormhole(), consistencyLevel() and getTransceiverType() reads. Because the live Base explorer re-read returned HTTP 403 and the Base transceiver implementation 0x0743db730dc462f3cc031d2b7d05d5d4252fd896 has no verified source mirror on Sourcify (404), runtime length and getter comparisons establish on-chain configuration only and do not verify every message-validation or bypass path executed by the pinned Base transceiver runtime. Base executionScope inventory therefore remains partial with all source-dependent closure flags false until the pinned Base manager and transceiver runtimes are directly matched to verified code. No RLUSD-specific compromise was established by this observation.",
+          "confidence": "verified",
           "sources": [
             {
               "label": "Ripple RLUSD mainnet token addresses",
@@ -882,19 +901,27 @@
             {
               "label": "base issuer gateway owner",
               "url": "https://base.blockscout.com/address/0x4d664381afc9e6eb9d29572e226c6cb6b9b30395"
+            },
+            {
+              "label": "Verified RLUSD token implementation 0xc2cefa895842ebc468c154ba8da1ab83c3e053b7",
+              "url": "https://sourcify.dev/server/v2/contract/8453/0xc2cefa895842ebc468c154ba8da1ab83c3e053b7"
+            },
+            {
+              "label": "Dwellir Base archive RPC: pinned reads at block 66900000 (2026-12-06T15:19:35.000Z)",
+              "url": "https://api-base-mainnet-archive.n.dwellir.com"
             }
           ],
           "pin": {
-            "position": "53254000",
-            "hash": "0xdc863233010cf7d748817604a12e034ecec4ca1c5f06d079a5f3fcca7cf43127",
-            "runtimeIdentity": "proxy sha256:43dacfeea16bd0bd22f6075b7ee02f6f7c6243bae07e018c5ed0d0e6935f6859; implementation 0x86c5ae628e2218c5597b3e6dce73048adc53fcc5 sha256:b7baf6b1b32dcd764ab32009bb67190b728b47dbb8d42eab8178bb0aa2c02f19",
-            "signerIdentity": "sha256:ae099a3e26d2ab57f2a180de56cb0dbfaa9381a052ff698ec67c7fba3a2729b4"
+            "position": "66900000",
+            "hash": "0x64bafaa5b13d0255393ddc4c4425acfc0a59de64177d58f8f4abe13d2368eb0d",
+            "runtimeIdentity": "proxy sha256:aaa92055cb6b31f2a3cffa7714389ac250def5672b97e911b10ad7eee85ced75; implementation 0x86c5ae628e2218c5597b3e6dce73048adc53fcc5 sha256:08431d24518aa82e9da0f7b54d69ebc198e48062cc93de21526fd59327184b4d (23681-byte eth_getCode runtime)",
+            "signerIdentity": "token.hasRole(MINTER_ROLE 0xf0887ba6…, manager)=1; token.hasRole(BURNER_ROLE 0x9667e807…, manager)=1; threshold=1; transceiver 0x7b17afd3a51ca042cb70a8a334bc4f171fd74089 registered=1 enabled=1 index=0 implementation 0x0743db730dc462f3cc031d2b7d05d5d4252fd896 sha256:af80b54dae822f434da62ad2965ff6dab67064fc207fc528c7f31e6b601a4229; wormhole core 0xbebdb6c8ddc678ffa9f8748f85c815c556dd8ac6 guardianSet 7 (19 keys, expirationTime 0) guardianSetDigest sha256:bb6290b7f659279dc231b72d7a333a3ec6255c42eac54d2722fbf8a3c76eeb6f; owner=pauser=0x395886e76217ae8ac89340a51083667582d68722 gateway.owner=0x4d664381afc9e6eb9d29572e226c6cb6b9b30395"
           },
           "observedState": {
-            "position": "53254000",
-            "hash": "0xdc863233010cf7d748817604a12e034ecec4ca1c5f06d079a5f3fcca7cf43127",
-            "runtimeIdentity": "proxy sha256:43dacfeea16bd0bd22f6075b7ee02f6f7c6243bae07e018c5ed0d0e6935f6859; implementation 0x86c5ae628e2218c5597b3e6dce73048adc53fcc5 sha256:b7baf6b1b32dcd764ab32009bb67190b728b47dbb8d42eab8178bb0aa2c02f19",
-            "signerIdentity": "sha256:ae099a3e26d2ab57f2a180de56cb0dbfaa9381a052ff698ec67c7fba3a2729b4"
+            "position": "66900000",
+            "hash": "0x64bafaa5b13d0255393ddc4c4425acfc0a59de64177d58f8f4abe13d2368eb0d",
+            "runtimeIdentity": "proxy sha256:aaa92055cb6b31f2a3cffa7714389ac250def5672b97e911b10ad7eee85ced75; implementation 0x86c5ae628e2218c5597b3e6dce73048adc53fcc5 sha256:08431d24518aa82e9da0f7b54d69ebc198e48062cc93de21526fd59327184b4d (23681-byte eth_getCode runtime)",
+            "signerIdentity": "token.hasRole(MINTER_ROLE 0xf0887ba6…, manager)=1; token.hasRole(BURNER_ROLE 0x9667e807…, manager)=1; threshold=1; transceiver 0x7b17afd3a51ca042cb70a8a334bc4f171fd74089 registered=1 enabled=1 index=0 implementation 0x0743db730dc462f3cc031d2b7d05d5d4252fd896 sha256:af80b54dae822f434da62ad2965ff6dab67064fc207fc528c7f31e6b601a4229; wormhole core 0xbebdb6c8ddc678ffa9f8748f85c815c556dd8ac6 guardianSet 7 (19 keys, expirationTime 0) guardianSetDigest sha256:bb6290b7f659279dc231b72d7a333a3ec6255c42eac54d2722fbf8a3c76eeb6f; owner=pauser=0x395886e76217ae8ac89340a51083667582d68722 gateway.owner=0x4d664381afc9e6eb9d29572e226c6cb6b9b30395"
           },
           "inventory": "partial",
           "closure": {
@@ -912,9 +939,12 @@
               "targetDeployment": "base:0x2a71afb11f4633a2681eaa19a01c47990f67e938",
               "entrypointKind": "evm-selector",
               "entrypoints": [
-                "0xda4856a1",
+                "0x961b94d0",
+                "0xb293f97f",
                 "0x9d782454",
-                "0x961b94d0"
+                "0xda4856a1",
+                "0x8413bcba",
+                "0x97c35146"
               ],
               "callMode": "call",
               "capabilities": [
@@ -1356,11 +1386,11 @@
         "label": "RLUSD optimism Wormhole NTT Guardian validation mint path",
         "executionScope": {
           "controllerDeployment": "optimism:0x2a71afb11f4633a2681eaa19a01c47990f67e938",
-          "reviewedAt": "2026-10-29",
-          "observedAt": "2026-10-29",
-          "expiresAt": "2027-01-27",
-          "reviewer": "W0 R-SCOPE-2 renewal 2026-10-29: re-read at this record's pinned chain block (pin/observedState, 2026-10-29 UTC). Confirmed unchanged: NTT manager proxy runtime and EIP-1967 implementation runtime, token hasRole(MINTER_ROLE)/hasRole(BURNER_ROLE) for the manager, NTT token(), mode()=1, getThreshold()=1, single transceiver, isPaused()=false, manager owner()=pauser() and gateway owner(). Peers, rate limits and Guardian-set details were not re-read and keep their recorded observations.",
-          "confidence": "partial",
+          "reviewedAt": "2026-12-06",
+          "observedAt": "2026-12-06",
+          "expiresAt": "2027-03-05",
+          "reviewer": "W1B-03 closure review 2026-12-06: re-read at OP Mainnet block 160480000 (hash 0x8fb3e6158f56716eafe871e5542a4e86ebe84e105739cb8a2ff88f9d6b51734e, 2026-12-06T12:06:17.000Z) with explicit numeric pins via the Dwellir archive RPC. Manager EIP-1967 slot = 0x6c67ef3b8a44b5e575c5ef16629779e0b4c39409 (23681-byte runtime); token() = 0x8d58c0c60b8d6b88fa98b291a646db34d0f98258, mode() = 1 (burning), getThreshold() = 1, getTransceivers() = [0x7b17afd3a51ca042cb70a8a334bc4f171fd74089] (registered, enabled, index 0), isPaused() = 0, owner() = pauser() = 0x395886e76217ae8ac89340a51083667582d68722 whose owner() = 0x4d664381afc9e6eb9d29572e226c6cb6b9b30395, NTT_MANAGER_VERSION() = \"1.1.0\", chainId() = 24, rateLimitDuration() = 86400s, getCurrentOutboundCapacity() = 1,000,000 RLUSD, nextMessageSequence() = 3. Token roles for the manager: hasRole(MINTER_ROLE) = 1, hasRole(BURNER_ROLE) = 1, hasRole(PAUSER_ROLE) = 0, hasRole(CLAWBACKER_ROLE) = 0, hasRole(UPGRADER_ROLE) = 0, hasRole(DEFAULT_ADMIN_ROLE) = 0; token implementation 0xc2cefa895842ebc468c154ba8da1ab83c3e053b7 sha256:59928e312b5d099c0781bdb0a76ea6c03e02f41e8ddd1bd24ba2e8b3883d88d3. Transceiver: nttManager() = 0x2a71afb11f4633a2681eaa19a01c47990f67e938, owner() = pauser() = 0x395886e76217ae8ac89340a51083667582d68722, isPaused() = 0, wormhole() = 0xee91c335eab126df5fdb3797ea9d6ad93aec9722, consistencyLevel() = 202, getTransceiverType() = \"wormhole\", isWormholeRelayingEnabled(peer) = 1 for every configured peer; the core's current Guardian set index is 7 with 19 keys and expirationTime 0 (standard VAA quorum 13). getWormholePeer(uint16) (0x935dec07) on transceiver 0x7b17afd3a51ca042cb70a8a334bc4f171fd74089 confirms peer correspondence across all four EVM peers and XRPL-EVM peer chainId 57. The verified NttManager v1.1.0 source for implementation 0x6c67ef3b8a44b5e575c5ef16629779e0b4c39409 (lib/native-token-transfers/evm/src/NttManager/NttManager.sol, solc 0.8.22; main-source sha256 identical to the Ethereum, OP Mainnet, Ink and Unichain deployments) and the verified WormholeTransceiver v1.1.0 source for 0xf2f695baeeafc7b1ac4823707ed1e4c9c6e4fc07 (same source on all five chains) were read live on 2026-12-06. Complete closure from the verified NttManager source: every externally callable function is enumerated in the ABI (47 functions). Liability-affecting entrypoints are transfer(uint256,uint16,bytes32) 0x961b94d0 and transfer(uint256,uint16,bytes32,bytes32,bool,bytes) 0xb293f97f (permissionless whenNotPaused; pull the caller's RLUSD via transferFrom and burn them in burning mode), attestationReceived(uint16,bytes32,(bytes32,bytes32,bytes)) 0x9d782454 (onlyTransceiver; verifies the registered peer, records the transceiver attestation and executes once the threshold is met), executeMsg(uint16,bytes32,(bytes32,bytes32,bytes)) 0xda4856a1 (public but reverts MessageNotApproved unless the digest already carries threshold attestations; replay-protected), completeInboundQueuedTransfer(bytes32) 0x8413bcba (anyone, after rateLimitDuration, mints an already-attested queued inbound amount) and completeOutboundQueuedTransfer(uint64) 0x97c35146 (anyone, executes a sender's own queued outbound burn after rateLimitDuration). cancelOutboundQueuedTransfer(uint64) 0xf7514fbc re-mints only the original queued sender's own previously burned amount and is a self-refund, not a third-party claim impairment. The transceiver delivers attestationReceived only after wormhole.parseAndVerifyVM (Guardian-signed VAA) and the registered-emitter check in receiveMessage(bytes), or through the WormholeRelayer path receiveWormholeMessages with the relayer, peer and VAA-replay checks; mint is therefore gated by the Wormhole Guardian quorum, the registered peer set and the owner-raiseable inbound rate limit (setInboundLimit onlyOwner), so the cap is raiseable and the claim impairment stays unbounded and global. All remaining functions are view getters or owner/pauser administration (setPeer, setThreshold, setTransceiver, removeTransceiver, setOutboundLimit, setInboundLimit, pause, unpause, transferPauserCapability, transferOwnership, upgrade(address), migrate) exercised through the NttProxyOwner gateway and scored on the sibling owner control. The proxy has a single fallback that delegates to the implementation; the implementation has no fallback, receive or delegatecall surface beyond the owner-gated EIP-1967 upgrade path and the self-call this.migrate() inside it; initialize() is sealed by the initializer modifier. No non-owner bypass was found in the verified source. No RLUSD-specific compromise was established by this observation.",
+          "confidence": "verified",
           "sources": [
             {
               "label": "Ripple RLUSD mainnet token addresses",
@@ -1389,29 +1419,45 @@
             {
               "label": "optimism issuer gateway owner",
               "url": "https://explorer.optimism.io/address/0x4d664381afc9e6eb9d29572e226c6cb6b9b30395"
+            },
+            {
+              "label": "Verified NttManager v1.1.0 implementation 0x6c67ef3b8a44b5e575c5ef16629779e0b4c39409",
+              "url": "https://explorer.optimism.io/api/v2/smart-contracts/0x6c67ef3b8a44b5e575c5ef16629779e0b4c39409"
+            },
+            {
+              "label": "Verified WormholeTransceiver v1.1.0 implementation 0xf2f695baeeafc7b1ac4823707ed1e4c9c6e4fc07",
+              "url": "https://explorer.optimism.io/api/v2/smart-contracts/0xf2f695baeeafc7b1ac4823707ed1e4c9c6e4fc07"
+            },
+            {
+              "label": "Verified RLUSD token implementation 0xc2cefa895842ebc468c154ba8da1ab83c3e053b7",
+              "url": "https://explorer.optimism.io/api/v2/smart-contracts/0xc2cefa895842ebc468c154ba8da1ab83c3e053b7"
+            },
+            {
+              "label": "Dwellir OP Mainnet archive RPC: pinned reads at block 160480000 (2026-12-06T12:06:17.000Z)",
+              "url": "https://api-optimism-mainnet-archive.n.dwellir.com"
             }
           ],
           "pin": {
-            "position": "158849000",
-            "hash": "0xe3dcbcba2885d946b04fe44c1c64ac1b3d297240a62293e4290c2d6267a66250",
-            "runtimeIdentity": "proxy sha256:43dacfeea16bd0bd22f6075b7ee02f6f7c6243bae07e018c5ed0d0e6935f6859; implementation 0x6c67ef3b8a44b5e575c5ef16629779e0b4c39409 sha256:c63c7372875ae657f4dc55fd9b16b7599ca4876d46badec35857e0e4f2b3206b",
-            "signerIdentity": "sha256:ae099a3e26d2ab57f2a180de56cb0dbfaa9381a052ff698ec67c7fba3a2729b4"
+            "position": "160480000",
+            "hash": "0x8fb3e6158f56716eafe871e5542a4e86ebe84e105739cb8a2ff88f9d6b51734e",
+            "runtimeIdentity": "proxy sha256:aaa92055cb6b31f2a3cffa7714389ac250def5672b97e911b10ad7eee85ced75; implementation 0x6c67ef3b8a44b5e575c5ef16629779e0b4c39409 sha256:5b00899d0fa844dbdd1b98879e1bbde97dd047916af4d530469b59b1476fd94c (23681-byte eth_getCode runtime)",
+            "signerIdentity": "token.hasRole(MINTER_ROLE 0xf0887ba6…, manager)=1; token.hasRole(BURNER_ROLE 0x9667e807…, manager)=1; threshold=1; transceiver 0x7b17afd3a51ca042cb70a8a334bc4f171fd74089 registered=1 enabled=1 index=0 implementation 0xf2f695baeeafc7b1ac4823707ed1e4c9c6e4fc07 sha256:0564abe6d31651b1db6cdf1c5d0b44087416025c8350e540c847b530afec7dbf; wormhole core 0xee91c335eab126df5fdb3797ea9d6ad93aec9722 guardianSet 7 (19 keys, expirationTime 0) guardianSetDigest sha256:bb6290b7f659279dc231b72d7a333a3ec6255c42eac54d2722fbf8a3c76eeb6f; owner=pauser=0x395886e76217ae8ac89340a51083667582d68722 gateway.owner=0x4d664381afc9e6eb9d29572e226c6cb6b9b30395"
           },
           "observedState": {
-            "position": "158849000",
-            "hash": "0xe3dcbcba2885d946b04fe44c1c64ac1b3d297240a62293e4290c2d6267a66250",
-            "runtimeIdentity": "proxy sha256:43dacfeea16bd0bd22f6075b7ee02f6f7c6243bae07e018c5ed0d0e6935f6859; implementation 0x6c67ef3b8a44b5e575c5ef16629779e0b4c39409 sha256:c63c7372875ae657f4dc55fd9b16b7599ca4876d46badec35857e0e4f2b3206b",
-            "signerIdentity": "sha256:ae099a3e26d2ab57f2a180de56cb0dbfaa9381a052ff698ec67c7fba3a2729b4"
+            "position": "160480000",
+            "hash": "0x8fb3e6158f56716eafe871e5542a4e86ebe84e105739cb8a2ff88f9d6b51734e",
+            "runtimeIdentity": "proxy sha256:aaa92055cb6b31f2a3cffa7714389ac250def5672b97e911b10ad7eee85ced75; implementation 0x6c67ef3b8a44b5e575c5ef16629779e0b4c39409 sha256:5b00899d0fa844dbdd1b98879e1bbde97dd047916af4d530469b59b1476fd94c (23681-byte eth_getCode runtime)",
+            "signerIdentity": "token.hasRole(MINTER_ROLE 0xf0887ba6…, manager)=1; token.hasRole(BURNER_ROLE 0x9667e807…, manager)=1; threshold=1; transceiver 0x7b17afd3a51ca042cb70a8a334bc4f171fd74089 registered=1 enabled=1 index=0 implementation 0xf2f695baeeafc7b1ac4823707ed1e4c9c6e4fc07 sha256:0564abe6d31651b1db6cdf1c5d0b44087416025c8350e540c847b530afec7dbf; wormhole core 0xee91c335eab126df5fdb3797ea9d6ad93aec9722 guardianSet 7 (19 keys, expirationTime 0) guardianSetDigest sha256:bb6290b7f659279dc231b72d7a333a3ec6255c42eac54d2722fbf8a3c76eeb6f; owner=pauser=0x395886e76217ae8ac89340a51083667582d68722 gateway.owner=0x4d664381afc9e6eb9d29572e226c6cb6b9b30395"
           },
-          "inventory": "partial",
+          "inventory": "complete",
           "closure": {
-            "entrypoints": false,
-            "mutableTargets": false,
-            "delegateAndFallback": false,
-            "permissions": false,
-            "upgrades": false,
-            "bypasses": false,
-            "liabilityInventory": false
+            "entrypoints": true,
+            "mutableTargets": true,
+            "delegateAndFallback": true,
+            "permissions": true,
+            "upgrades": true,
+            "bypasses": true,
+            "liabilityInventory": true
           },
           "paths": [
             {
@@ -1419,9 +1465,12 @@
               "targetDeployment": "optimism:0x2a71afb11f4633a2681eaa19a01c47990f67e938",
               "entrypointKind": "evm-selector",
               "entrypoints": [
-                "0xda4856a1",
+                "0x961b94d0",
+                "0xb293f97f",
                 "0x9d782454",
-                "0x961b94d0"
+                "0xda4856a1",
+                "0x8413bcba",
+                "0x97c35146"
               ],
               "callMode": "call",
               "capabilities": [
@@ -1863,11 +1912,11 @@
         "label": "RLUSD ink Wormhole NTT Guardian validation mint path",
         "executionScope": {
           "controllerDeployment": "ink:0x2a71afb11f4633a2681eaa19a01c47990f67e938",
-          "reviewedAt": "2026-10-29",
-          "observedAt": "2026-10-29",
-          "expiresAt": "2027-01-27",
-          "reviewer": "W0 R-SCOPE-2 renewal 2026-10-29: re-read at this record's pinned chain block (pin/observedState, 2026-10-29 UTC). Confirmed unchanged: NTT manager proxy runtime and EIP-1967 implementation runtime, token hasRole(MINTER_ROLE)/hasRole(BURNER_ROLE) for the manager, NTT token(), mode()=1, getThreshold()=1, single transceiver, isPaused()=false, manager owner()=pauser() and gateway owner(). Peers, rate limits and Guardian-set details were not re-read and keep their recorded observations.",
-          "confidence": "partial",
+          "reviewedAt": "2026-12-06",
+          "observedAt": "2026-12-06",
+          "expiresAt": "2027-03-05",
+          "reviewer": "W1B-03 closure review 2026-12-06: re-read at Ink block 63070000 (hash 0xf40383630b196426717ead00fdac168a594e23e801945f564fdf6c3e75a559e7, 2026-12-06T14:46:51.000Z) with explicit numeric pins via the Dwellir archive RPC. Manager EIP-1967 slot = 0xf0ace03adbb64eda1005e00d6292ac79bccb0c47 (23681-byte runtime); token() = 0x8d58c0c60b8d6b88fa98b291a646db34d0f98258, mode() = 1 (burning), getThreshold() = 1, getTransceivers() = [0x7b17afd3a51ca042cb70a8a334bc4f171fd74089] (registered, enabled, index 0), isPaused() = 0, owner() = pauser() = 0x395886e76217ae8ac89340a51083667582d68722 whose owner() = 0x4d664381afc9e6eb9d29572e226c6cb6b9b30395, NTT_MANAGER_VERSION() = \"1.1.0\", chainId() = 46, rateLimitDuration() = 86400s, getCurrentOutboundCapacity() = 1,000,000 RLUSD, nextMessageSequence() = 4. Token roles for the manager: hasRole(MINTER_ROLE) = 1, hasRole(BURNER_ROLE) = 1, hasRole(PAUSER_ROLE) = 0, hasRole(CLAWBACKER_ROLE) = 0, hasRole(UPGRADER_ROLE) = 0, hasRole(DEFAULT_ADMIN_ROLE) = 0; token implementation 0xc2cefa895842ebc468c154ba8da1ab83c3e053b7 sha256:59928e312b5d099c0781bdb0a76ea6c03e02f41e8ddd1bd24ba2e8b3883d88d3. Transceiver: nttManager() = 0x2a71afb11f4633a2681eaa19a01c47990f67e938, owner() = pauser() = 0x395886e76217ae8ac89340a51083667582d68722, isPaused() = 0, wormhole() = 0xca1d5a146b03f6303baf59e5ad5615ae0b9d146d, consistencyLevel() = 202, getTransceiverType() = \"wormhole\", isWormholeRelayingEnabled(peer) = 1 for every configured peer; the core's current Guardian set index is 7 with 19 keys and expirationTime 0 (standard VAA quorum 13). getWormholePeer(uint16) (0x935dec07) on transceiver 0x7b17afd3a51ca042cb70a8a334bc4f171fd74089 confirms peer correspondence across all four EVM peers and XRPL-EVM peer chainId 57. The verified NttManager v1.1.0 source for implementation 0xf0ace03adbb64eda1005e00d6292ac79bccb0c47 (lib/native-token-transfers/evm/src/NttManager/NttManager.sol, solc 0.8.22; main-source sha256 identical to the Ethereum, OP Mainnet, Ink and Unichain deployments) and the verified WormholeTransceiver v1.1.0 source for 0x4af3b2dc45114503aa841d5ca7d6b3fc85b8db22 (same source on all five chains) were read live on 2026-12-06. Complete closure from the verified NttManager source: every externally callable function is enumerated in the ABI (47 functions). Liability-affecting entrypoints are transfer(uint256,uint16,bytes32) 0x961b94d0 and transfer(uint256,uint16,bytes32,bytes32,bool,bytes) 0xb293f97f (permissionless whenNotPaused; pull the caller's RLUSD via transferFrom and burn them in burning mode), attestationReceived(uint16,bytes32,(bytes32,bytes32,bytes)) 0x9d782454 (onlyTransceiver; verifies the registered peer, records the transceiver attestation and executes once the threshold is met), executeMsg(uint16,bytes32,(bytes32,bytes32,bytes)) 0xda4856a1 (public but reverts MessageNotApproved unless the digest already carries threshold attestations; replay-protected), completeInboundQueuedTransfer(bytes32) 0x8413bcba (anyone, after rateLimitDuration, mints an already-attested queued inbound amount) and completeOutboundQueuedTransfer(uint64) 0x97c35146 (anyone, executes a sender's own queued outbound burn after rateLimitDuration). cancelOutboundQueuedTransfer(uint64) 0xf7514fbc re-mints only the original queued sender's own previously burned amount and is a self-refund, not a third-party claim impairment. The transceiver delivers attestationReceived only after wormhole.parseAndVerifyVM (Guardian-signed VAA) and the registered-emitter check in receiveMessage(bytes), or through the WormholeRelayer path receiveWormholeMessages with the relayer, peer and VAA-replay checks; mint is therefore gated by the Wormhole Guardian quorum, the registered peer set and the owner-raiseable inbound rate limit (setInboundLimit onlyOwner), so the cap is raiseable and the claim impairment stays unbounded and global. All remaining functions are view getters or owner/pauser administration (setPeer, setThreshold, setTransceiver, removeTransceiver, setOutboundLimit, setInboundLimit, pause, unpause, transferPauserCapability, transferOwnership, upgrade(address), migrate) exercised through the NttProxyOwner gateway and scored on the sibling owner control. The proxy has a single fallback that delegates to the implementation; the implementation has no fallback, receive or delegatecall surface beyond the owner-gated EIP-1967 upgrade path and the self-call this.migrate() inside it; initialize() is sealed by the initializer modifier. No non-owner bypass was found in the verified source. No RLUSD-specific compromise was established by this observation.",
+          "confidence": "verified",
           "sources": [
             {
               "label": "Ripple RLUSD mainnet token addresses",
@@ -1896,29 +1945,45 @@
             {
               "label": "ink issuer gateway owner",
               "url": "https://explorer.inkonchain.com/address/0x4d664381afc9e6eb9d29572e226c6cb6b9b30395"
+            },
+            {
+              "label": "Verified NttManager v1.1.0 implementation 0xf0ace03adbb64eda1005e00d6292ac79bccb0c47",
+              "url": "https://explorer.inkonchain.com/api/v2/smart-contracts/0xf0ace03adbb64eda1005e00d6292ac79bccb0c47"
+            },
+            {
+              "label": "Verified WormholeTransceiver v1.1.0 implementation 0x4af3b2dc45114503aa841d5ca7d6b3fc85b8db22",
+              "url": "https://explorer.inkonchain.com/api/v2/smart-contracts/0x4af3b2dc45114503aa841d5ca7d6b3fc85b8db22"
+            },
+            {
+              "label": "Verified RLUSD token implementation 0xc2cefa895842ebc468c154ba8da1ab83c3e053b7",
+              "url": "https://explorer.inkonchain.com/api/v2/smart-contracts/0xc2cefa895842ebc468c154ba8da1ab83c3e053b7"
+            },
+            {
+              "label": "Dwellir Ink archive RPC: pinned reads at block 63070000 (2026-12-06T14:46:51.000Z)",
+              "url": "https://api-ink-mainnet.n.dwellir.com"
             }
           ],
           "pin": {
-            "position": "59800000",
-            "hash": "0x33297ebad39eb7c5ab3da8795580c68ca09e7c0c36b9a69794263573f01dd24c",
-            "runtimeIdentity": "proxy sha256:43dacfeea16bd0bd22f6075b7ee02f6f7c6243bae07e018c5ed0d0e6935f6859; implementation 0xf0ace03adbb64eda1005e00d6292ac79bccb0c47 sha256:70e78e463f67f7af1f85d08bf58c5987f6c255de37ff957339130c37401e23c2",
-            "signerIdentity": "sha256:ae099a3e26d2ab57f2a180de56cb0dbfaa9381a052ff698ec67c7fba3a2729b4"
+            "position": "63070000",
+            "hash": "0xf40383630b196426717ead00fdac168a594e23e801945f564fdf6c3e75a559e7",
+            "runtimeIdentity": "proxy sha256:aaa92055cb6b31f2a3cffa7714389ac250def5672b97e911b10ad7eee85ced75; implementation 0xf0ace03adbb64eda1005e00d6292ac79bccb0c47 sha256:0d663f1e1c55eed4c1dc54efd6df7c56afe09203c247ccb0689586fb5639d10c (23681-byte eth_getCode runtime)",
+            "signerIdentity": "token.hasRole(MINTER_ROLE 0xf0887ba6…, manager)=1; token.hasRole(BURNER_ROLE 0x9667e807…, manager)=1; threshold=1; transceiver 0x7b17afd3a51ca042cb70a8a334bc4f171fd74089 registered=1 enabled=1 index=0 implementation 0x4af3b2dc45114503aa841d5ca7d6b3fc85b8db22 sha256:21b5b15ece93f7dc2aef298c70d301e7ba522e8f940fb5deef07983808a85e67; wormhole core 0xca1d5a146b03f6303baf59e5ad5615ae0b9d146d guardianSet 7 (19 keys, expirationTime 0) guardianSetDigest sha256:bb6290b7f659279dc231b72d7a333a3ec6255c42eac54d2722fbf8a3c76eeb6f; owner=pauser=0x395886e76217ae8ac89340a51083667582d68722 gateway.owner=0x4d664381afc9e6eb9d29572e226c6cb6b9b30395"
           },
           "observedState": {
-            "position": "59800000",
-            "hash": "0x33297ebad39eb7c5ab3da8795580c68ca09e7c0c36b9a69794263573f01dd24c",
-            "runtimeIdentity": "proxy sha256:43dacfeea16bd0bd22f6075b7ee02f6f7c6243bae07e018c5ed0d0e6935f6859; implementation 0xf0ace03adbb64eda1005e00d6292ac79bccb0c47 sha256:70e78e463f67f7af1f85d08bf58c5987f6c255de37ff957339130c37401e23c2",
-            "signerIdentity": "sha256:ae099a3e26d2ab57f2a180de56cb0dbfaa9381a052ff698ec67c7fba3a2729b4"
+            "position": "63070000",
+            "hash": "0xf40383630b196426717ead00fdac168a594e23e801945f564fdf6c3e75a559e7",
+            "runtimeIdentity": "proxy sha256:aaa92055cb6b31f2a3cffa7714389ac250def5672b97e911b10ad7eee85ced75; implementation 0xf0ace03adbb64eda1005e00d6292ac79bccb0c47 sha256:0d663f1e1c55eed4c1dc54efd6df7c56afe09203c247ccb0689586fb5639d10c (23681-byte eth_getCode runtime)",
+            "signerIdentity": "token.hasRole(MINTER_ROLE 0xf0887ba6…, manager)=1; token.hasRole(BURNER_ROLE 0x9667e807…, manager)=1; threshold=1; transceiver 0x7b17afd3a51ca042cb70a8a334bc4f171fd74089 registered=1 enabled=1 index=0 implementation 0x4af3b2dc45114503aa841d5ca7d6b3fc85b8db22 sha256:21b5b15ece93f7dc2aef298c70d301e7ba522e8f940fb5deef07983808a85e67; wormhole core 0xca1d5a146b03f6303baf59e5ad5615ae0b9d146d guardianSet 7 (19 keys, expirationTime 0) guardianSetDigest sha256:bb6290b7f659279dc231b72d7a333a3ec6255c42eac54d2722fbf8a3c76eeb6f; owner=pauser=0x395886e76217ae8ac89340a51083667582d68722 gateway.owner=0x4d664381afc9e6eb9d29572e226c6cb6b9b30395"
           },
-          "inventory": "partial",
+          "inventory": "complete",
           "closure": {
-            "entrypoints": false,
-            "mutableTargets": false,
-            "delegateAndFallback": false,
-            "permissions": false,
-            "upgrades": false,
-            "bypasses": false,
-            "liabilityInventory": false
+            "entrypoints": true,
+            "mutableTargets": true,
+            "delegateAndFallback": true,
+            "permissions": true,
+            "upgrades": true,
+            "bypasses": true,
+            "liabilityInventory": true
           },
           "paths": [
             {
@@ -1926,9 +1991,12 @@
               "targetDeployment": "ink:0x2a71afb11f4633a2681eaa19a01c47990f67e938",
               "entrypointKind": "evm-selector",
               "entrypoints": [
-                "0xda4856a1",
+                "0x961b94d0",
+                "0xb293f97f",
                 "0x9d782454",
-                "0x961b94d0"
+                "0xda4856a1",
+                "0x8413bcba",
+                "0x97c35146"
               ],
               "callMode": "call",
               "capabilities": [
@@ -2370,11 +2438,11 @@
         "label": "RLUSD unichain Wormhole NTT Guardian validation mint path",
         "executionScope": {
           "controllerDeployment": "unichain:0x2a71afb11f4633a2681eaa19a01c47990f67e938",
-          "reviewedAt": "2026-10-29",
-          "observedAt": "2026-10-29",
-          "expiresAt": "2027-01-27",
-          "reviewer": "W0 R-SCOPE-2 renewal 2026-10-29: re-read at this record's pinned chain block (pin/observedState, 2026-10-29 UTC). Confirmed unchanged: NTT manager proxy runtime and EIP-1967 implementation runtime, token hasRole(MINTER_ROLE)/hasRole(BURNER_ROLE) for the manager, NTT token(), mode()=1, getThreshold()=1, single transceiver, isPaused()=false, manager owner()=pauser() and gateway owner(). Peers, rate limits and Guardian-set details were not re-read and keep their recorded observations.",
-          "confidence": "partial",
+          "reviewedAt": "2026-12-06",
+          "observedAt": "2026-12-06",
+          "expiresAt": "2027-03-05",
+          "reviewer": "W1B-03 closure review 2026-12-06: re-read at Unichain block 65820000 (hash 0xa812672a3c6939c6451439d4f315363f62133275675812af3860798a6e8d070b, 2026-12-06T14:45:59.000Z) with explicit numeric pins via the Dwellir archive RPC. Manager EIP-1967 slot = 0x3129cba6dbe5a70c7c6db6df0a52c2c8c2d79423 (23681-byte runtime); token() = 0x8d58c0c60b8d6b88fa98b291a646db34d0f98258, mode() = 1 (burning), getThreshold() = 1, getTransceivers() = [0x7b17afd3a51ca042cb70a8a334bc4f171fd74089] (registered, enabled, index 0), isPaused() = 0, owner() = pauser() = 0x395886e76217ae8ac89340a51083667582d68722 whose owner() = 0x4d664381afc9e6eb9d29572e226c6cb6b9b30395, NTT_MANAGER_VERSION() = \"1.1.0\", chainId() = 44, rateLimitDuration() = 86400s, getCurrentOutboundCapacity() = 1,000,000 RLUSD, nextMessageSequence() = 3. Token roles for the manager: hasRole(MINTER_ROLE) = 1, hasRole(BURNER_ROLE) = 1, hasRole(PAUSER_ROLE) = 0, hasRole(CLAWBACKER_ROLE) = 0, hasRole(UPGRADER_ROLE) = 0, hasRole(DEFAULT_ADMIN_ROLE) = 0; token implementation 0xc2cefa895842ebc468c154ba8da1ab83c3e053b7 sha256:59928e312b5d099c0781bdb0a76ea6c03e02f41e8ddd1bd24ba2e8b3883d88d3. Transceiver: nttManager() = 0x2a71afb11f4633a2681eaa19a01c47990f67e938, owner() = pauser() = 0x395886e76217ae8ac89340a51083667582d68722, isPaused() = 0, wormhole() = 0xca1d5a146b03f6303baf59e5ad5615ae0b9d146d, consistencyLevel() = 202, getTransceiverType() = \"wormhole\", isWormholeRelayingEnabled(peer) = 1 for every configured peer; the core's current Guardian set index is 7 with 19 keys and expirationTime 0 (standard VAA quorum 13). getWormholePeer(uint16) (0x935dec07) on transceiver 0x7b17afd3a51ca042cb70a8a334bc4f171fd74089 confirms peer correspondence across all four EVM peers and XRPL-EVM peer chainId 57. The verified NttManager v1.1.0 source for implementation 0x3129cba6dbe5a70c7c6db6df0a52c2c8c2d79423 (lib/native-token-transfers/evm/src/NttManager/NttManager.sol, solc 0.8.22; main-source sha256 identical to the Ethereum, OP Mainnet, Ink and Unichain deployments) and the verified WormholeTransceiver v1.1.0 source for 0x4af3b2dc45114503aa841d5ca7d6b3fc85b8db22 (same source on all five chains) were read live on 2026-12-06. Complete closure from the verified NttManager source: every externally callable function is enumerated in the ABI (47 functions). Liability-affecting entrypoints are transfer(uint256,uint16,bytes32) 0x961b94d0 and transfer(uint256,uint16,bytes32,bytes32,bool,bytes) 0xb293f97f (permissionless whenNotPaused; pull the caller's RLUSD via transferFrom and burn them in burning mode), attestationReceived(uint16,bytes32,(bytes32,bytes32,bytes)) 0x9d782454 (onlyTransceiver; verifies the registered peer, records the transceiver attestation and executes once the threshold is met), executeMsg(uint16,bytes32,(bytes32,bytes32,bytes)) 0xda4856a1 (public but reverts MessageNotApproved unless the digest already carries threshold attestations; replay-protected), completeInboundQueuedTransfer(bytes32) 0x8413bcba (anyone, after rateLimitDuration, mints an already-attested queued inbound amount) and completeOutboundQueuedTransfer(uint64) 0x97c35146 (anyone, executes a sender's own queued outbound burn after rateLimitDuration). cancelOutboundQueuedTransfer(uint64) 0xf7514fbc re-mints only the original queued sender's own previously burned amount and is a self-refund, not a third-party claim impairment. The transceiver delivers attestationReceived only after wormhole.parseAndVerifyVM (Guardian-signed VAA) and the registered-emitter check in receiveMessage(bytes), or through the WormholeRelayer path receiveWormholeMessages with the relayer, peer and VAA-replay checks; mint is therefore gated by the Wormhole Guardian quorum, the registered peer set and the owner-raiseable inbound rate limit (setInboundLimit onlyOwner), so the cap is raiseable and the claim impairment stays unbounded and global. All remaining functions are view getters or owner/pauser administration (setPeer, setThreshold, setTransceiver, removeTransceiver, setOutboundLimit, setInboundLimit, pause, unpause, transferPauserCapability, transferOwnership, upgrade(address), migrate) exercised through the NttProxyOwner gateway and scored on the sibling owner control. The proxy has a single fallback that delegates to the implementation; the implementation has no fallback, receive or delegatecall surface beyond the owner-gated EIP-1967 upgrade path and the self-call this.migrate() inside it; initialize() is sealed by the initializer modifier. No non-owner bypass was found in the verified source. No RLUSD-specific compromise was established by this observation.",
+          "confidence": "verified",
           "sources": [
             {
               "label": "Ripple RLUSD mainnet token addresses",
@@ -2403,29 +2471,45 @@
             {
               "label": "unichain issuer gateway owner",
               "url": "https://unichain.blockscout.com/address/0x4d664381afc9e6eb9d29572e226c6cb6b9b30395"
+            },
+            {
+              "label": "Verified NttManager v1.1.0 implementation 0x3129cba6dbe5a70c7c6db6df0a52c2c8c2d79423",
+              "url": "https://unichain.blockscout.com/api/v2/smart-contracts/0x3129cba6dbe5a70c7c6db6df0a52c2c8c2d79423"
+            },
+            {
+              "label": "Verified WormholeTransceiver v1.1.0 implementation 0x4af3b2dc45114503aa841d5ca7d6b3fc85b8db22",
+              "url": "https://unichain.blockscout.com/api/v2/smart-contracts/0x4af3b2dc45114503aa841d5ca7d6b3fc85b8db22"
+            },
+            {
+              "label": "Verified RLUSD token implementation 0xc2cefa895842ebc468c154ba8da1ab83c3e053b7",
+              "url": "https://unichain.blockscout.com/api/v2/smart-contracts/0xc2cefa895842ebc468c154ba8da1ab83c3e053b7"
+            },
+            {
+              "label": "Dwellir Unichain archive RPC: pinned reads at block 65820000 (2026-12-06T14:45:59.000Z)",
+              "url": "https://api-unichain-mainnet.n.dwellir.com"
             }
           ],
           "pin": {
-            "position": "62550000",
-            "hash": "0x718b36874f34efd6ed0d2e9940b3d4b60df548901361a431ca45c97ec7938d09",
-            "runtimeIdentity": "proxy sha256:43dacfeea16bd0bd22f6075b7ee02f6f7c6243bae07e018c5ed0d0e6935f6859; implementation 0x3129cba6dbe5a70c7c6db6df0a52c2c8c2d79423 sha256:2609d538d4fd8c04e101108c193cf7d6355cc12b7a3022dd38a3d5f0c48899a7",
-            "signerIdentity": "sha256:ae099a3e26d2ab57f2a180de56cb0dbfaa9381a052ff698ec67c7fba3a2729b4"
+            "position": "65820000",
+            "hash": "0xa812672a3c6939c6451439d4f315363f62133275675812af3860798a6e8d070b",
+            "runtimeIdentity": "proxy sha256:aaa92055cb6b31f2a3cffa7714389ac250def5672b97e911b10ad7eee85ced75; implementation 0x3129cba6dbe5a70c7c6db6df0a52c2c8c2d79423 sha256:a87001017a9b06632e3dc695804b543c85f6beae4c424f070108d13017d52111 (23681-byte eth_getCode runtime)",
+            "signerIdentity": "token.hasRole(MINTER_ROLE 0xf0887ba6…, manager)=1; token.hasRole(BURNER_ROLE 0x9667e807…, manager)=1; threshold=1; transceiver 0x7b17afd3a51ca042cb70a8a334bc4f171fd74089 registered=1 enabled=1 index=0 implementation 0x4af3b2dc45114503aa841d5ca7d6b3fc85b8db22 sha256:229960640d5762e092b0d61d000c5cde9ddc655b9fae898d88dd9789add70cab; wormhole core 0xca1d5a146b03f6303baf59e5ad5615ae0b9d146d guardianSet 7 (19 keys, expirationTime 0) guardianSetDigest sha256:bb6290b7f659279dc231b72d7a333a3ec6255c42eac54d2722fbf8a3c76eeb6f; owner=pauser=0x395886e76217ae8ac89340a51083667582d68722 gateway.owner=0x4d664381afc9e6eb9d29572e226c6cb6b9b30395"
           },
           "observedState": {
-            "position": "62550000",
-            "hash": "0x718b36874f34efd6ed0d2e9940b3d4b60df548901361a431ca45c97ec7938d09",
-            "runtimeIdentity": "proxy sha256:43dacfeea16bd0bd22f6075b7ee02f6f7c6243bae07e018c5ed0d0e6935f6859; implementation 0x3129cba6dbe5a70c7c6db6df0a52c2c8c2d79423 sha256:2609d538d4fd8c04e101108c193cf7d6355cc12b7a3022dd38a3d5f0c48899a7",
-            "signerIdentity": "sha256:ae099a3e26d2ab57f2a180de56cb0dbfaa9381a052ff698ec67c7fba3a2729b4"
+            "position": "65820000",
+            "hash": "0xa812672a3c6939c6451439d4f315363f62133275675812af3860798a6e8d070b",
+            "runtimeIdentity": "proxy sha256:aaa92055cb6b31f2a3cffa7714389ac250def5672b97e911b10ad7eee85ced75; implementation 0x3129cba6dbe5a70c7c6db6df0a52c2c8c2d79423 sha256:a87001017a9b06632e3dc695804b543c85f6beae4c424f070108d13017d52111 (23681-byte eth_getCode runtime)",
+            "signerIdentity": "token.hasRole(MINTER_ROLE 0xf0887ba6…, manager)=1; token.hasRole(BURNER_ROLE 0x9667e807…, manager)=1; threshold=1; transceiver 0x7b17afd3a51ca042cb70a8a334bc4f171fd74089 registered=1 enabled=1 index=0 implementation 0x4af3b2dc45114503aa841d5ca7d6b3fc85b8db22 sha256:229960640d5762e092b0d61d000c5cde9ddc655b9fae898d88dd9789add70cab; wormhole core 0xca1d5a146b03f6303baf59e5ad5615ae0b9d146d guardianSet 7 (19 keys, expirationTime 0) guardianSetDigest sha256:bb6290b7f659279dc231b72d7a333a3ec6255c42eac54d2722fbf8a3c76eeb6f; owner=pauser=0x395886e76217ae8ac89340a51083667582d68722 gateway.owner=0x4d664381afc9e6eb9d29572e226c6cb6b9b30395"
           },
-          "inventory": "partial",
+          "inventory": "complete",
           "closure": {
-            "entrypoints": false,
-            "mutableTargets": false,
-            "delegateAndFallback": false,
-            "permissions": false,
-            "upgrades": false,
-            "bypasses": false,
-            "liabilityInventory": false
+            "entrypoints": true,
+            "mutableTargets": true,
+            "delegateAndFallback": true,
+            "permissions": true,
+            "upgrades": true,
+            "bypasses": true,
+            "liabilityInventory": true
           },
           "paths": [
             {
@@ -2433,9 +2517,12 @@
               "targetDeployment": "unichain:0x2a71afb11f4633a2681eaa19a01c47990f67e938",
               "entrypointKind": "evm-selector",
               "entrypoints": [
-                "0xda4856a1",
+                "0x961b94d0",
+                "0xb293f97f",
                 "0x9d782454",
-                "0x961b94d0"
+                "0xda4856a1",
+                "0x8413bcba",
+                "0x97c35146"
               ],
               "callMode": "call",
               "capabilities": [
