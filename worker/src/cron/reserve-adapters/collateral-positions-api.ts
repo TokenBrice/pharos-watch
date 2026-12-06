@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { LIVE_RESERVE_FRESHNESS_SEC } from "../../lib/live-reserve-policy";
 import type { ReserveSlice } from "@shared/types/reserves";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
@@ -38,32 +39,39 @@ const DEURO_OUTPUT_ASSET_KEY_BY_LABEL: Readonly<Record<string, string>> = {
   EURA: "asset:eura",
 };
 
-interface PositionDetailsEntry {
-  address: string;
-  name: string;
-  symbol: string;
-  decimals: number;
-  positions: Array<{
-    closed?: boolean;
-    denied?: boolean;
-    collateralBalance?: string;
+const PositionDetailsEntrySchema = z.object({
+  address: z.string(),
+  name: z.string(),
+  symbol: z.string(),
+  decimals: z.number(),
+  positions: z.array(z.object({
+    closed: z.boolean().optional(),
+    denied: z.boolean().optional(),
+    collateralBalance: z.string().optional(),
     /** Frankencoin: minted ZCHF debt of this position, raw integer in zchfDecimals. */
-    minted?: string;
+    minted: z.string().optional(),
     /** Frankencoin: the ZCHF token this position mints. */
-    zchf?: string;
-    zchfDecimals?: number;
+    zchf: z.string().optional(),
+    zchfDecimals: z.number().optional(),
     /** dEURO: outstanding principal (`Position.principal()`), raw integer in deuroDecimals. */
-    principal?: string;
+    principal: z.string().optional(),
     /** dEURO: outstanding interest (`Position.getInterest()`), raw integer in deuroDecimals. */
-    interest?: string;
+    interest: z.string().optional(),
     /** dEURO: the dEURO token this position mints. */
-    deuro?: string;
-    deuroDecimals?: number;
-  }>;
-}
+    deuro: z.string().optional(),
+    deuroDecimals: z.number().optional(),
+  })),
+});
+type PositionDetailsEntry = z.output<typeof PositionDetailsEntrySchema>;
 
-type PositionDetailsPayload = Record<string, PositionDetailsEntry>;
-type PriceMappingPayload = Record<string, { price?: { usd?: number; eur?: number }; timestamp?: number }>;
+const PositionDetailsPayloadSchema = z.record(z.string(), PositionDetailsEntrySchema);
+type PositionDetailsPayload = z.output<typeof PositionDetailsPayloadSchema>;
+
+const PriceMappingPayloadSchema = z.record(z.string(), z.object({
+  price: z.object({ usd: z.number().optional(), eur: z.number().optional() }).optional(),
+  timestamp: z.number().optional(),
+}));
+type PriceMappingPayload = z.output<typeof PriceMappingPayloadSchema>;
 
 type PositionsApiParams = LiveReserveAdapterParamsByKey["collateral-positions-api"];
 
@@ -653,22 +661,30 @@ export async function fetchCollateralPositionsApiReserves(
   const params = parseLiveReserveAdapterParams("collateral-positions-api", config.params);
 
   const timeout = 12_000;
-  const [details, prices] = await Promise.all([
-    fetchJsonWithRetry<PositionDetailsPayload>(input.url, signal, timeout, ctx),
-    fetchJsonWithRetry<PriceMappingPayload>(params.pricesUrl, signal, timeout, ctx),
+  const [rawDetails, rawPrices] = await Promise.all([
+    fetchJsonWithRetry<unknown>(input.url, signal, timeout, ctx),
+    fetchJsonWithRetry<unknown>(params.pricesUrl, signal, timeout, ctx),
   ]);
+  const details = PositionDetailsPayloadSchema.safeParse(rawDetails);
+  if (!details.success) {
+    throw new Error(`collateral-positions-api positions payload failed schema validation: ${details.error.issues[0]?.message}`);
+  }
+  const prices = PriceMappingPayloadSchema.safeParse(rawPrices);
+  if (!prices.success) {
+    throw new Error(`collateral-positions-api prices payload failed schema validation: ${prices.error.issues[0]?.message}`);
+  }
 
   const immediateRedeemableUsd = params.redemptionBridge
-    ? await fetchBridgeImmediateRedeemableUsd(params.redemptionBridge, prices, signal, ctx)
+    ? await fetchBridgeImmediateRedeemableUsd(params.redemptionBridge, prices.data, signal, ctx)
     : null;
   const bridgeBasketProbe = params.redemptionBridgeBasket
-    ? await fetchBridgeBasketImmediateRedeemableUsd(params.redemptionBridgeBasket, prices, signal, ctx)
+    ? await fetchBridgeBasketImmediateRedeemableUsd(params.redemptionBridgeBasket, prices.data, signal, ctx)
     : null;
   const redemptionCapacityUsd = bridgeBasketProbe?.capacityUsd ?? immediateRedeemableUsd;
 
   return adaptCollateralPositions(
-    details,
-    prices,
+    details.data,
+    prices.data,
     params.otherThresholdPct ?? 2,
     redemptionCapacityUsd,
     params.redemptionBridgeBasket && bridgeBasketProbe

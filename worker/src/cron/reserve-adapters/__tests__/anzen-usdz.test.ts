@@ -75,6 +75,7 @@ interface AnzenNetworkOptions {
   codeDrift?: boolean;
   dropSelector?: string;
   chainSupplies?: readonly bigint[];
+  metadata?: unknown;
 }
 
 function installAnzenNetwork({
@@ -82,6 +83,7 @@ function installAnzenNetwork({
   codeDrift = false,
   dropSelector,
   chainSupplies = supplies,
+  metadata = metadataPayload,
 }: AnzenNetworkOptions = {}) {
   const chains = ["ethereum", "base", "arbitrum", "blast", "manta"] as const;
   const contracts = [ETHEREUM, BASE, ARBITRUM, BLAST, MANTA];
@@ -177,7 +179,7 @@ function installAnzenNetwork({
     chains: {
       manta: "https://pacific-rpc.manta.network/http",
     },
-    json: { [LAYERZERO_METADATA_URL]: metadataPayload },
+    json: { [LAYERZERO_METADATA_URL]: metadata },
     rpc,
     code,
   });
@@ -324,5 +326,9 @@ describe("fetchAnzenUsdzReserves", () => {
 
   it("rejects malformed pause evidence", async () => {
     await expect(runAnzen({ overrides: { 8: word(2n) } })).rejects.toThrow();
+  });
+
+  it.each([{ USDz: [{ sharedDecimals: "8" }] }, { USDz: [null] }, {}])("rejects schema-malformed LayerZero metadata %j", async (metadata) => {
+    await expect(runAnzen({ metadata })).rejects.toThrow("failed schema validation");
   });
 });

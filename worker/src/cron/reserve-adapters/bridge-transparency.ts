@@ -1,3 +1,4 @@
+import { z } from "zod";
 import type { ReserveSlice } from "@shared/types/reserves";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
@@ -42,18 +43,22 @@ export interface BridgeTransparencyResidualOptions {
   maxUnattributedResidualShare?: number;
 }
 
-interface BridgeReserveComponent {
-  type?: string;
-  amount?: string | number;
-}
+const BridgeAmountSchema = z.union([z.string(), z.number()]);
 
-export interface BridgeTransparencyPayload {
-  last_updated?: string;
-  total_onchain_amount?: string | number;
-  total_reserve_amount?: string | number;
-  reserves?: BridgeReserveComponent[];
-  collateralization_ratio?: string | number;
-}
+const BridgeReserveComponentSchema = z.object({
+  type: z.string().optional(),
+  amount: BridgeAmountSchema.optional(),
+});
+
+const BridgeTransparencyPayloadSchema = z.object({
+  last_updated: z.string().optional(),
+  total_onchain_amount: BridgeAmountSchema.optional(),
+  total_reserve_amount: BridgeAmountSchema.optional(),
+  reserves: z.array(BridgeReserveComponentSchema).optional(),
+  collateralization_ratio: BridgeAmountSchema.optional(),
+});
+
+export type BridgeTransparencyPayload = z.output<typeof BridgeTransparencyPayloadSchema>;
 
 interface BridgeComponentConfig {
   sourceKey: string;
@@ -306,8 +311,10 @@ export async function fetchBridgeTransparencyReserves(
       `${ADAPTER_KEY} configured URL slug "${pathSegment ?? ""}" does not match params.slug "${params.slug}"`,
     );
   }
-  const payload = await fetchJsonAdapterInput<BridgeTransparencyPayload>(config, ADAPTER_KEY, signal, 12_000, ctx);
-  return adaptBridgeTransparency(payload, params.slug, {
+  const rawPayload = await fetchJsonAdapterInput<unknown>(config, ADAPTER_KEY, signal, 12_000, ctx);
+  const payload = BridgeTransparencyPayloadSchema.safeParse(rawPayload);
+  if (!payload.success) throw new Error(`${ADAPTER_KEY} payload failed schema validation: ${payload.error.issues[0]?.message}`);
+  return adaptBridgeTransparency(payload.data, params.slug, {
     maxUnattributedResidualShare: params.maxUnattributedResidualShare,
   });
 }

@@ -1,3 +1,4 @@
+import { z } from "zod";
 import {
   getIndependentAssuranceManifest,
   independentAssuranceSourceTimestamp,
@@ -61,6 +62,14 @@ interface NotionBlock {
   content?: string[];
 }
 
+/** Envelope of Notion's `loadPageChunk`: block entries stay unvalidated here
+ *  because `parseNotionBlock` tolerates unrelated malformed records. */
+const NotionBlockMapSchema = z.object({
+  recordMap: z.object({ block: z.record(z.string(), z.unknown()) }),
+});
+
+const NotionSignedUrlsSchema = z.object({ signedUrls: z.array(z.string()) });
+
 function firstTitlePart(value: unknown): string | undefined {
   if (!Array.isArray(value)) return undefined;
   const first: unknown = value[0];
@@ -103,16 +112,18 @@ async function loadNotionChunk(
   signal: AbortSignal,
   ctx?: AdapterContext,
 ): Promise<Record<string, unknown>> {
-  const payload = await fetchJsonPostWithRetry<{ recordMap?: { block?: Record<string, unknown> } }>(
+  const rawPayload = await fetchJsonPostWithRetry<unknown>(
     notionApiUrl(host, "loadPageChunk"),
     { pageId, limit: 100, cursor: { stack: [] }, chunkNumber: 0, verticalColumns: false },
     signal,
     10_000,
     ctx,
   );
-  const blocks = payload.recordMap?.block;
-  if (!blocks) throw new Error(`${ADAPTER_KEY}: Notion loadPageChunk returned no block map`);
-  return blocks;
+  const payload = NotionBlockMapSchema.safeParse(rawPayload);
+  if (!payload.success) {
+    throw new Error(`${ADAPTER_KEY}: Notion loadPageChunk failed schema validation: ${payload.error.issues[0]?.message}`);
+  }
+  return payload.data.recordMap.block;
 }
 
 /**
@@ -204,7 +215,7 @@ export async function verifyBrlaNotionDiscovery(args: {
     throw new Error(`${ADAPTER_KEY}: reviewed report attachment drifted`);
   }
 
-  const signed = await fetchJsonPostWithRetry<{ signedUrls?: unknown }>(
+  const rawSigned = await fetchJsonPostWithRetry<unknown>(
     notionApiUrl(args.indexHost, "getSignedFileUrls"),
     {
       urls: [{ url: BRLA_NOTION_PIN.attachmentSource, permissionRecord: { table: "block", id: BRLA_NOTION_PIN.reportBlockId } }],
@@ -213,9 +224,11 @@ export async function verifyBrlaNotionDiscovery(args: {
     10_000,
     args.ctx,
   );
-  const signedUrl = Array.isArray(signed.signedUrls) && typeof signed.signedUrls[0] === "string"
-    ? signed.signedUrls[0]
-    : null;
+  const signed = NotionSignedUrlsSchema.safeParse(rawSigned);
+  if (!signed.success) {
+    throw new Error(`${ADAPTER_KEY}: Notion getSignedFileUrls failed schema validation: ${signed.error.issues[0]?.message}`);
+  }
+  const signedUrl = signed.data.signedUrls[0];
   if (!signedUrl) throw new Error(`${ADAPTER_KEY}: Notion returned no signed URL for the reviewed attachment`);
   let parsedSigned: URL;
   try {
