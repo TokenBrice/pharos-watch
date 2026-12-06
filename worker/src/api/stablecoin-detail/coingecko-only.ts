@@ -18,9 +18,27 @@ import {
 import { handleCacheBackedDetail } from "./cache-fallback";
 
 const CoinGeckoOnlyMarketChartSchema = z.object({
-  market_caps: z.array(z.tuple([z.number(), z.number()])).optional(),
-  prices: z.array(z.tuple([z.number(), z.number()])).optional(),
+  market_caps: z.array(z.unknown()).nullable().optional(),
+  prices: z.array(z.unknown()).nullable().optional(),
 });
+
+function extractFinitePairs(rows: unknown[] | null | undefined): [number, number][] {
+  if (!rows) return [];
+  const pairs: [number, number][] = [];
+  for (const row of rows) {
+    if (
+      Array.isArray(row) &&
+      row.length >= 2 &&
+      typeof row[0] === "number" &&
+      Number.isFinite(row[0]) &&
+      typeof row[1] === "number" &&
+      Number.isFinite(row[1])
+    ) {
+      pairs.push([row[0], row[1]]);
+    }
+  }
+  return pairs;
+}
 
 async function fetchCoinGeckoOnlyTokens(config: {
   stablecoinId: string;
@@ -58,10 +76,10 @@ async function fetchCoinGeckoOnlyTokens(config: {
 
   const cgData = cgPayload.data;
 
-  const priceMap = buildPriceMapByDate(cgData.prices);
+  const priceMap = buildPriceMapByDate(extractFinitePairs(cgData.prices));
   return {
     tokens: buildTokenRowsFromMarketCaps(
-      cgData.market_caps ?? [],
+      extractFinitePairs(cgData.market_caps),
       config.pegType,
       priceMap,
     ),

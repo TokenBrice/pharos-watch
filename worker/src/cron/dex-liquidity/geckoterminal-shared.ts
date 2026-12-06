@@ -5,7 +5,6 @@ import { GT_API_BASE } from "../../lib/dex-cron-constants";
 import { fetchJsonWithRetry } from "../../lib/fetch-retry";
 import { fetchPagedTokenPools, type PagedTokenPoolsResult } from "../../lib/paged-token-pools";
 import type { ParsedPool } from "./crawl-helpers";
-import type { GtPool } from "./types";
 import { GT_TOKEN_POOLS_MAX_PAGES, GT_TOKEN_POOLS_PAGE_SIZE } from "./constants";
 import { parseStrictFiniteDecimal } from "./direct-api-json";
 
@@ -18,13 +17,30 @@ import { parseStrictFiniteDecimal } from "./direct-api-json";
  */
 const GT_TOKEN_POOLS_MAX_RESPONSE_BYTES = 1024 * 1024;
 
-// parseGtShapedPool dereferences `attributes` unconditionally and reads every
-// other field through optional chaining and fail-closed numeric parsers, so the
-// page schema only asserts each row is an object carrying an `attributes`
-// object; the declared GtPool shape is what that parser enforces field by field.
-const GtPoolRowSchema = z.custom<GtPool>((row) =>
-  row != null && typeof row === "object" && "attributes" in row && row.attributes != null && typeof row.attributes === "object");
-const GtTokenPoolsPageSchema = z.object({ data: z.array(GtPoolRowSchema) });
+const GtTokenPoolsPageSchema = z.object({ data: z.array(z.unknown()) });
+
+const GtPoolSchema = z.object({
+  id: z.string().nullable().optional(),
+  type: z.string().nullable().optional(),
+  attributes: z.object({
+    address: z.string(),
+    name: z.string().nullable().optional(),
+    pool_created_at: z.string().nullable().optional(),
+    base_token_price_usd: z.string().nullable().optional(),
+    quote_token_price_usd: z.string().nullable().optional(),
+    base_token_price_quote_token: z.string().nullable().optional(),
+    quote_token_price_base_token: z.string().nullable().optional(),
+    base_token_price_native_currency: z.string().nullable().optional(),
+    quote_token_price_native_currency: z.string().nullable().optional(),
+    reserve_in_usd: z.string().nullable().optional(),
+    volume_usd: z.object({ h24: z.string().nullable().optional() }).nullable().optional(),
+  }),
+  relationships: z.object({
+    base_token: z.object({ data: z.object({ id: z.string(), type: z.string().optional() }).nullable().optional() }).nullable().optional(),
+    quote_token: z.object({ data: z.object({ id: z.string(), type: z.string().optional() }).nullable().optional() }).nullable().optional(),
+    dex: z.object({ data: z.object({ id: z.string(), type: z.string().optional() }).nullable().optional() }).nullable().optional(),
+  }).nullable().optional(),
+});
 
 type GtPoolKind = "concentrated" | "stable-amm" | "amm";
 
@@ -34,7 +50,7 @@ export function fetchGtTokenPools(
   signal?: AbortSignal,
   maxRetries = 0,
   timeoutMs = 15_000,
-): Promise<PagedTokenPoolsResult<GtPool>> {
+): Promise<PagedTokenPoolsResult<unknown>> {
   return fetchPagedTokenPools({
     maxPages: GT_TOKEN_POOLS_MAX_PAGES,
     pageSize: GT_TOKEN_POOLS_PAGE_SIZE,
@@ -118,10 +134,14 @@ export function parseGtShapedPool<TVolume extends number | null>(
   createdAt: string | null,
 ): ParsedPool<TVolume> | null {
   const attrs = pool.attributes;
-  const dexId = pool.relationships?.dex?.data?.id;
-  const poolAddress = canonicalExitRouteScopedId(chain, attrs.address ?? "");
-  const baseTokenId = pool.relationships?.base_token?.data?.id;
-  const quoteTokenId = pool.relationships?.quote_token?.data?.id;
+  const dexId = typeof pool.relationships?.dex?.data?.id === "string" ? pool.relationships.dex.data.id : null;
+  const poolAddress = typeof attrs.address === "string" ? canonicalExitRouteScopedId(chain, attrs.address) : "";
+  const baseTokenId = typeof pool.relationships?.base_token?.data?.id === "string"
+    ? pool.relationships.base_token.data.id
+    : null;
+  const quoteTokenId = typeof pool.relationships?.quote_token?.data?.id === "string"
+    ? pool.relationships.quote_token.data.id
+    : null;
   const baseTokenAddress = canonicalExitRouteScopedId(chain, baseTokenId?.split("_").pop() ?? "");
   const quoteTokenAddress = canonicalExitRouteScopedId(chain, quoteTokenId?.split("_").pop() ?? "");
   if (!dexId || !poolAddress || !baseTokenAddress || !quoteTokenAddress) return null;
@@ -154,12 +174,35 @@ function parseGtVolume24hUsd(h24: string | null | undefined): number | null {
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
 }
 
-export function parseGtPool(pool: GtPool, chain: string): ParsedPool<number | null> | null {
+export function parseGtPool(rawPool: unknown, chain: string): ParsedPool<number | null> | null {
+  const parsed = GtPoolSchema.safeParse(rawPool);
+  if (!parsed.success) return null;
+  const attrs = parsed.data.attributes;
+  const rels = parsed.data.relationships;
   return parseGtShapedPool(
-    pool,
+    {
+      attributes: {
+        address: attrs.address,
+        name: attrs.name ?? "",
+        base_token_price_usd: attrs.base_token_price_usd,
+        quote_token_price_usd: attrs.quote_token_price_usd,
+        reserve_in_usd: attrs.reserve_in_usd,
+        base_token_price_native_currency: attrs.base_token_price_native_currency,
+        quote_token_price_native_currency: attrs.quote_token_price_native_currency,
+        base_token_price_quote_token: attrs.base_token_price_quote_token,
+        quote_token_price_base_token: attrs.quote_token_price_base_token,
+      },
+      relationships: rels
+        ? {
+            base_token: rels.base_token ? { data: rels.base_token.data ?? undefined } : undefined,
+            quote_token: rels.quote_token ? { data: rels.quote_token.data ?? undefined } : undefined,
+            dex: rels.dex ? { data: rels.dex.data ?? undefined } : undefined,
+          }
+        : undefined,
+    },
     chain,
-    parseGtVolume24hUsd(pool.attributes.volume_usd?.h24),
-    pool.attributes.pool_created_at,
+    parseGtVolume24hUsd(attrs.volume_usd?.h24),
+    attrs.pool_created_at ?? null,
   );
 }
 

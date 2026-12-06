@@ -19,21 +19,21 @@ import {
   type ResolvedPoolIdentity,
 } from "./process-pool-types";
 
-export function requirePoolIdentity(pool: LlamaPool): void {
+export function requirePoolIdentity(pool: unknown): asserts pool is LlamaPool {
   if (
     pool == null ||
     typeof pool !== "object" ||
-    typeof pool.pool !== "string" ||
-    pool.pool.trim().length === 0 ||
-    typeof pool.chain !== "string" ||
-    pool.chain.trim().length === 0 ||
-    typeof pool.project !== "string" ||
-    pool.project.trim().length === 0 ||
-    typeof pool.symbol !== "string" ||
-    pool.symbol.trim().length === 0 ||
-    (pool.underlyingTokens != null &&
-      (!Array.isArray(pool.underlyingTokens) ||
-        pool.underlyingTokens.some((token) => typeof token !== "string")))
+    typeof (pool as Partial<LlamaPool>).pool !== "string" ||
+    (pool as Partial<LlamaPool>).pool!.trim().length === 0 ||
+    typeof (pool as Partial<LlamaPool>).chain !== "string" ||
+    (pool as Partial<LlamaPool>).chain!.trim().length === 0 ||
+    typeof (pool as Partial<LlamaPool>).project !== "string" ||
+    (pool as Partial<LlamaPool>).project!.trim().length === 0 ||
+    typeof (pool as Partial<LlamaPool>).symbol !== "string" ||
+    (pool as Partial<LlamaPool>).symbol!.trim().length === 0 ||
+    ((pool as Partial<LlamaPool>).underlyingTokens != null &&
+      (!Array.isArray((pool as Partial<LlamaPool>).underlyingTokens) ||
+        (pool as Partial<LlamaPool>).underlyingTokens!.some((token) => typeof token !== "string")))
   ) {
     throw new ExpectedPoolInputError("invalid-pool-identity");
   }

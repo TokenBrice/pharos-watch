@@ -412,7 +412,7 @@ const SOLANA_RPC_URLS = [
 /** Solana JSON-RPC envelope; observers validate the method-specific `result` at their read sites. */
 const SolanaRpcEnvelopeSchema = z.object({
   result: z.unknown().optional(),
-  error: z.object({ code: z.number().optional(), message: z.string().optional() }).optional(),
+  error: z.object({ code: z.number().optional(), message: z.string().optional() }).nullable().optional(),
 });
 
 interface SolanaMintAccountValue {

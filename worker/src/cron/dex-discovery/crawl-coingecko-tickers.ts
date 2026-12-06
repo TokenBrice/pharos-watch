@@ -27,14 +27,54 @@ const defaultCoinGeckoTickersStageDependencies: CoinGeckoTickersStageDependencie
   sleepWithSignal,
 };
 
-// filterValidCgTickers reads every ticker field fail-closed (volume, price,
-// staleness, quote and exchange identity), so the page schema only asserts
-// each element is a row-like object; a non-object row would otherwise throw
-// inside the screener and fail the whole stage.
-const CgTickerRowSchema = z.custom<CgTicker>((row) => row != null && typeof row === "object");
-const CgTickersResponseSchema = z.object({
-  tickers: z.array(CgTickerRowSchema).optional(),
+const CgTickerSchema = z.object({
+  base: z.string().nullable().optional(),
+  target: z.string(),
+  market: z.object({
+    name: z.string(),
+    identifier: z.string(),
+  }),
+  converted_last: z.object({ usd: z.number() }),
+  converted_volume: z.object({ usd: z.number() }),
+  last_traded_at: z.string().nullable().optional(),
+  cost_to_move_down_usd: z.number().nullable().optional(),
+  cost_to_move_up_usd: z.number().nullable().optional(),
+  bid_ask_spread_percentage: z.number().nullable().optional(),
+  is_anomaly: z.boolean().nullable().optional(),
+  is_stale: z.boolean().nullable().optional(),
+  trust_score: z.string().nullable().optional(),
+  target_coin_id: z.string().nullable().optional(),
 });
+
+const CgTickersResponseSchema = z.object({
+  tickers: z.array(z.unknown()).nullable().optional(),
+});
+
+function decodeCgTickers(rows: readonly unknown[] | null | undefined): CgTicker[] {
+  if (!rows) return [];
+  const valid: CgTicker[] = [];
+  for (const row of rows) {
+    const parsed = CgTickerSchema.safeParse(row);
+    if (!parsed.success) continue;
+    const t = parsed.data;
+    valid.push({
+      base: t.base ?? "",
+      target: t.target,
+      market: t.market,
+      converted_last: t.converted_last,
+      converted_volume: t.converted_volume,
+      last_traded_at: t.last_traded_at,
+      cost_to_move_down_usd: t.cost_to_move_down_usd,
+      cost_to_move_up_usd: t.cost_to_move_up_usd,
+      bid_ask_spread_percentage: t.bid_ask_spread_percentage ?? 0,
+      is_anomaly: t.is_anomaly ?? false,
+      is_stale: t.is_stale ?? false,
+      trust_score: t.trust_score ?? null,
+      ...(t.target_coin_id != null ? { target_coin_id: t.target_coin_id } : {}),
+    });
+  }
+  return valid;
+}
 
 /**
  * Hard per-response byte cap for the tickers payload. CoinGecko
@@ -81,7 +121,7 @@ export async function crawlCoinGeckoTickersStage({
     }
     if (payload?.success) {
       const exchangeSummaries = buildCgTickerExchangeSummaries(
-        aggregateCgTickersByExchange(filterValidCgTickers(payload.data.tickers ?? []), readObservedAt),
+        aggregateCgTickersByExchange(filterValidCgTickers(decodeCgTickers(payload.data.tickers)), readObservedAt),
       );
 
       for (const summary of exchangeSummaries) {

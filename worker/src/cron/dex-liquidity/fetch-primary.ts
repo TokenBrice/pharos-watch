@@ -87,28 +87,19 @@ const DEFILLAMA_YIELDS_MAX_RESPONSE_BYTES = 16 * 1024 * 1024;
 const DEFILLAMA_PROTOCOLS_MAX_RESPONSE_BYTES = 12 * 1024 * 1024;
 const CURVE_MAX_RESPONSE_BYTES = 8 * 1024 * 1024;
 
-interface DefiLlamaYieldsPayload {
-  data?: LlamaPool[];
-}
-
 /**
- * Yields and Curve rows are screened one by one downstream (requirePoolIdentity
- * and isMalformedCurveApiRow quarantine a malformed row while the rest of the
- * payload is kept), so the payload schemas only assert the container shape and
- * that each element is a row-like value. The declared row type is what those
- * screens enforce field by field, never a claim made at the fetch boundary.
+ * Yields and Curve rows are screened one by one downstream (`requirePoolIdentity`,
+ * `isDlStablecoinPoolsCacheRow`, and `isMalformedCurveApiRow` quarantine malformed
+ * rows while keeping the rest of the payload per R8), so the payload schemas validate
+ * only the outer containers and keep row elements `unknown` until per-row admission.
  */
-function isRowLike(row: unknown): boolean {
-  return row == null || typeof row === "object";
-}
-
-const DefiLlamaYieldsPayloadSchema: z.ZodType<DefiLlamaYieldsPayload> = z.object({
-  data: z.array(z.custom<LlamaPool>(isRowLike)).optional(),
+const DefiLlamaYieldsPayloadSchema = z.object({
+  data: z.array(z.unknown()).nullable().optional(),
 });
 
-const CurveApiPayloadSchema: z.ZodType<CurveApiPayload> = z.object({
+const CurveApiPayloadSchema = z.object({
   generatedTimeMs: z.unknown().optional(),
-  data: z.object({ poolData: z.array(z.custom<CurvePool>(isRowLike)) }).optional(),
+  data: z.object({ poolData: z.array(z.unknown()).nullable().optional() }).nullable().optional(),
 });
 
 interface DefiLlamaProtocolRow {
@@ -143,7 +134,7 @@ export interface PrimaryPoolCompactionResult {
 }
 
 function compactPrimaryPoolsForTrackedStablecoins(
-  pools: LlamaPool[],
+  pools: unknown[],
   lookups: Pick<SymbolLookups, "chainAddressToId" | "symbolToChainScopedIds">,
 ): PrimaryPoolCompactionResult {
   const retainedPools: LlamaPool[] = [];
@@ -160,8 +151,9 @@ function compactPrimaryPoolsForTrackedStablecoins(
       if (!(error instanceof ExpectedPoolInputError)) throw error;
       recordPoolRejection(rejectionMap, pool, error, lookups);
       rejectedPoolCount++;
-      if (typeof pool?.tvlUsd === "number" && Number.isFinite(pool.tvlUsd) && pool.tvlUsd > 0) {
-        rejectedPoolTvlUsd += pool.tvlUsd;
+      const rejectedTvl = pool != null && typeof pool === "object" ? (pool as Partial<LlamaPool>).tvlUsd : undefined;
+      if (typeof rejectedTvl === "number" && Number.isFinite(rejectedTvl) && rejectedTvl > 0) {
+        rejectedPoolTvlUsd += rejectedTvl;
       }
       continue;
     }
@@ -225,8 +217,10 @@ export async function fetchDataSources(
           const rawPools = llamaData.data;
           rawPoolCount = rawPools.length;
           for (const pool of rawPools) {
-            if (typeof pool?.project !== "string" || pool.exposure === "single") continue;
-            fallbackDexProjects.add(pool.project);
+            if (pool == null || typeof pool !== "object") continue;
+            const candidate = pool as { project?: unknown; exposure?: unknown };
+            if (typeof candidate.project !== "string" || candidate.exposure === "single") continue;
+            fallbackDexProjects.add(candidate.project);
           }
           logWorkerEvent({
             scope: "lib",
@@ -531,7 +525,11 @@ export async function fetchDataSources(
       );
       const payload = result && CurveApiPayloadSchema.safeParse(result.body);
       if (!payload?.success || !payload.data.data?.poolData) return null;
-      return { ...payload.data, readStartedAtSec };
+      return {
+        generatedTimeMs: payload.data.generatedTimeMs,
+        data: { poolData: payload.data.data.poolData },
+        readStartedAtSec,
+      };
     });
     curvePayloads = curveResults;
     curveFailedChains = CURVE_CHAINS.filter((_, index) => curvePayloads[index] == null);

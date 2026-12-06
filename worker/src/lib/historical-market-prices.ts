@@ -380,10 +380,15 @@ export async function fetchCgPriceHistoryHourly(
   );
 }
 
+const DefiLlamaCoinChartPointSchema = z.object({
+  timestamp: z.number(),
+  price: z.number(),
+});
+
 const DefiLlamaCoinChartSchema = z.object({
   coins: z.record(z.string(), z.object({
-    prices: z.array(z.object({ timestamp: z.number(), price: z.number() })).optional(),
-  }).optional()).optional(),
+    prices: z.array(z.unknown()).nullable().optional(),
+  }).nullable().optional()).nullable().optional(),
 });
 
 async function fetchDlPriceChart(
@@ -410,7 +415,11 @@ async function fetchDlPriceChart(
         issue ? `${issue.path.join(".") || "root"}: ${issue.message}` : "invalid payload");
       return [];
     }
-    return dedupeAndSortPrices(payload.data.coins?.[coinId]?.prices ?? []);
+    const validPrices = (payload.data.coins?.[coinId]?.prices ?? []).flatMap((point) => {
+      const parsed = DefiLlamaCoinChartPointSchema.safeParse(point);
+      return parsed.success ? [parsed.data] : [];
+    });
+    return dedupeAndSortPrices(validPrices);
   } catch (err) {
     rethrowIfAborted(err, signal);
     logWorkerEventArgs("api", "error", `[backfill-pricing] DL fallback failed for ${coinId}:`, err);

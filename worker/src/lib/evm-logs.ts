@@ -13,9 +13,9 @@ const EtherscanBlockNumberSchema = z.object({ result: z.string().optional() });
 
 /** `result` is an array of logs or an error string; the caller proves which before trusting it. */
 const EtherscanLogsResponseSchema = z.object({
-  status: z.string(),
-  message: z.string(),
-  result: z.unknown(),
+  status: z.string().optional(),
+  message: z.string().optional(),
+  result: z.unknown().optional(),
 });
 
 

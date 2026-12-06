@@ -26,12 +26,15 @@ export interface JsonRpcEnvelope<T> {
 
 /** Etherscan proxy replies are raw JSON-RPC envelopes whose `result` is a hex string. */
 const JsonRpcStringEnvelopeSchema = z.object({
-  result: z.string().optional(),
-  error: z.object({
-    code: z.number().optional(),
-    message: z.string().optional(),
-    data: z.unknown().optional(),
-  }).optional(),
+  result: z.string().nullable().optional(),
+  error: z.union([
+    z.object({
+      code: z.union([z.number(), z.string()]).nullable().optional(),
+      message: z.string().nullable().optional(),
+      data: z.unknown().optional(),
+    }),
+    z.string(),
+  ]).nullable().optional(),
 });
 
 interface JsonRpcResultPolicy<T> {
@@ -1184,10 +1187,13 @@ export async function fetchEtherscanProxyOutcome(request: EtherscanProxyRequest)
   const envelope = JsonRpcStringEnvelopeSchema.safeParse(result.body);
   if (!envelope.success) return { status: "unavailable", reason: "invalid-result" };
   const body = envelope.data;
-  if (body.error) {
+  if (body.error != null) {
+    const errorCode = typeof body.error === "object" ? body.error.code : undefined;
+    const errorMessage = typeof body.error === "string" ? body.error : (body.error.message ?? "");
+    const errorData = typeof body.error === "object" ? body.error.data : undefined;
     if (request.action === "eth_call" &&
-        (body.error.code === 3 || /\bexecution reverted\b/i.test(body.error.message ?? ""))) {
-      const revertData = isHexBytes(body.error.data) ? body.error.data : null;
+        (errorCode === 3 || errorCode === "3" || /\bexecution reverted\b/i.test(errorMessage))) {
+      const revertData = isHexBytes(errorData) ? errorData : null;
       return { status: "reverted", revertData };
     }
     return { status: "unavailable", reason: "rpc-error" };
@@ -1227,7 +1233,7 @@ export async function fetchEvmBlockNumber(chainId: string, options?: EvmRpcOptio
   if (urls.length === 0) return null;
 
   const result = await fetchJsonRpcResult(urls, "eth_blockNumber", [], options, {
-    parseResult: (raw) => typeof raw === "string" ? raw : null,
+    parseResult: (raw) => typeof raw === "string" && parseHexInteger(raw) != null ? raw : null,
   }, chainId);
   return parseHexInteger(result ?? undefined);
 }

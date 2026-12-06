@@ -73,6 +73,7 @@ describe("Curve discovery pool fetching", () => {
         { usdTotal: floor + 1, coins: [{ address: first.address }, { address: second.address }] },
         { usdTotal: floor + 1, coins: [{ address: target(chain, 12).address }] },
         { usdTotal: floor + 1, isBroken: true, coins: [{ address: first.address }] },
+        { usdTotal: floor + 1, isBroken: true, coins: [{ address: null }] },
         { usdTotal: floor - 1, coins: [{ address: second.address }] },
         { usdTotal: 0, coins: [{ address: unpriced.address }] },
       ] } },

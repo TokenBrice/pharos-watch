@@ -5,7 +5,7 @@ import { sleepWithSignal } from "../../lib/abort";
 import { RATE_LIMITS } from "../../lib/rate-limit";
 import { crawlTokenPools, type CrawlToken } from "../dex-liquidity/crawl-helpers";
 import { fetchGtTokenPools, getGtPoolType, parseGtPool } from "../dex-liquidity/geckoterminal-shared";
-import type { GtNewPool, GtPool, DexPriceObs } from "../dex-liquidity/types";
+import type { GtNewPool, DexPriceObs } from "../dex-liquidity/types";
 import { getGtDexQuality, normalizeProtocol } from "../dex-liquidity/pool-normalization";
 import { buildChainAddressKey } from "../dex-liquidity/token-resolution";
 import { DISCOVERY_STAGE_TIMEOUT_MS, buildStageSignal, type CrawlStageContext, toStagedPool } from "./staged-pool";
@@ -75,7 +75,7 @@ export async function crawlGeckoTerminalPoolsStage({
   const gtNewPools = new Map<string, GeckoTerminalNewPool[]>();
   const gtPriceObs = new Map<string, DexPriceObs[]>();
 
-  await dependencies.crawlTokenPools<GtPool, GeckoTerminalNewPool>({
+  await dependencies.crawlTokenPools<unknown, GeckoTerminalNewPool>({
     sourceLabel: "GT",
     tokens: gtTokens,
     chainAddressToId: gtChainAddressToId,

@@ -181,12 +181,19 @@ interface DefiLlamaChartWindow {
   spanDays: number;
 }
 
-// Point arrays stay opaque: normalizePricePoints/normalizeDefiLlamaPoints keep
+// Point arrays stay element-opaque: normalizePricePoints/normalizeDefiLlamaPoints keep
 // every valid point and skip malformed siblings instead of discarding the window.
+// Absent/null `prices` yields an empty series ("irreducible"), whereas a non-array
+// `prices` container fails schema validation ("unavailable" / retryable).
 const DefiLlamaChartEnvelopeSchema = z.object({
-  coins: z.record(z.string(), z.object({ prices: z.unknown() }).optional()).optional(),
+  coins: z.record(
+    z.string(),
+    z.object({ prices: z.array(z.unknown()).nullable().optional() }).nullable().optional(),
+  ).nullable().optional(),
 });
-const CoinGeckoMarketChartEnvelopeSchema = z.object({ prices: z.unknown() });
+const CoinGeckoMarketChartEnvelopeSchema = z.object({
+  prices: z.array(z.unknown()).nullable().optional(),
+});
 
 function buildDefiLlamaChartWindows(
   startSec: number,

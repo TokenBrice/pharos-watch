@@ -29,8 +29,13 @@ export interface CommodityDetailConfig {
   coingeckoApiKey?: string | null;
 }
 
+const DefiLlamaProtocolTvlPointSchema = z.object({
+  date: z.number(),
+  totalLiquidityUSD: z.number(),
+});
+
 const DefiLlamaProtocolSchema = z.object({
-  tvl: z.array(z.object({ date: z.number(), totalLiquidityUSD: z.number() })).optional(),
+  tvl: z.array(z.unknown()).nullable().optional(),
 });
 
 /**
@@ -91,7 +96,12 @@ export async function fetchCommodityTokens(
       `[detail] upstream failure source=defillama-protocol-detail stablecoin=${config.stablecoinId} schema-invalid: ${protocolResult.failure.message}`,
     );
   } else {
-    tvlHistory = protocolResult.body.tvl ?? [];
+    tvlHistory = (protocolResult.body.tvl ?? []).flatMap((point) => {
+      const parsed = DefiLlamaProtocolTvlPointSchema.safeParse(point);
+      return parsed.success && Number.isFinite(parsed.data.date) && Number.isFinite(parsed.data.totalLiquidityUSD)
+        ? [parsed.data]
+        : [];
+    });
   }
 
   // Merge TVL history with price data to produce chart-compatible tokens array.

@@ -197,19 +197,25 @@ function buildProcessingContext(
   };
 }
 
-function rejectionPoolId(pool: ProcessPoolMetricsInput["pools"][number]): string {
-  return typeof pool?.pool === "string" && pool.pool.length > 0
-    ? pool.pool.slice(0, 160)
+function rejectionPoolId(pool: unknown): string {
+  const candidate = pool != null && typeof pool === "object"
+    ? (pool as Partial<ProcessPoolMetricsInput["pools"][number]>)
+    : undefined;
+  return typeof candidate?.pool === "string" && candidate.pool.length > 0
+    ? candidate.pool.slice(0, 160)
     : "unknown";
 }
 
 export function recordPoolRejection(
   rejections: Map<string, PoolProcessingRejection>,
-  pool: ProcessPoolMetricsInput["pools"][number],
+  pool: unknown,
   error: ExpectedPoolInputError,
   lookups: PoolRejectionLookups,
 ): void {
-  const project = typeof pool?.project === "string" && pool.project.trim().length > 0 ? pool.project : null;
+  const candidate = pool != null && typeof pool === "object"
+    ? (pool as Partial<ProcessPoolMetricsInput["pools"][number]>)
+    : undefined;
+  const project = typeof candidate?.project === "string" && candidate.project.trim().length > 0 ? candidate.project : null;
   const key = JSON.stringify([error.reason, project]);
   const rejection = rejections.get(key) ?? {
     reason: error.reason,
@@ -222,17 +228,19 @@ export function recordPoolRejection(
     details: [],
   };
   rejection.count++;
-  const tvlUsd = Number.isFinite(pool?.tvlUsd) && pool.tvlUsd >= 0 ? pool.tvlUsd : null;
+  const tvlUsd = typeof candidate?.tvlUsd === "number" && Number.isFinite(candidate.tvlUsd) && candidate.tvlUsd >= 0
+    ? candidate.tvlUsd
+    : null;
   rejection.tvlUsd += tvlUsd ?? 0;
   if (tvlUsd === null) rejection.unavailableTvlCount!++;
-  const chainKnown = typeof pool?.chain === "string" && pool.chain.trim().length > 0;
-  const symbolKnown = typeof pool?.symbol === "string" && pool.symbol.trim().length > 0;
-  const tokensKnown = pool?.underlyingTokens == null || (Array.isArray(pool.underlyingTokens)
-    && pool.underlyingTokens.every((token) => typeof token === "string"));
+  const chainKnown = typeof candidate?.chain === "string" && candidate.chain.trim().length > 0;
+  const symbolKnown = typeof candidate?.symbol === "string" && candidate.symbol.trim().length > 0;
+  const tokensKnown = candidate?.underlyingTokens == null || (Array.isArray(candidate.underlyingTokens)
+    && candidate.underlyingTokens.every((token) => typeof token === "string"));
   const match = chainKnown ? resolveLlamaPoolStablecoinMatches({
-    chain: pool.chain, symbol: symbolKnown ? pool.symbol : "",
-    underlyingTokens: Array.isArray(pool.underlyingTokens)
-      ? pool.underlyingTokens.filter((token) => typeof token === "string") : null,
+    chain: candidate.chain!, symbol: symbolKnown ? candidate.symbol! : "",
+    underlyingTokens: Array.isArray(candidate.underlyingTokens)
+      ? candidate.underlyingTokens.filter((token) => typeof token === "string") : null,
   }, lookups) : null;
   const stablecoinIds = [...(match?.matchedIds ?? [])].sort();
   // Syntactically present tokens (including the zero address) prove no attribution.
@@ -243,9 +251,9 @@ export function recordPoolRejection(
   }
   rejection.details = boundTelemetryEntries([...(rejection.details ?? []), {
     reason: error.reason, source: "defillama-yields" as const,
-    protocol: typeof pool?.project === "string" ? pool.project.slice(0, 100) : null,
-    chain: typeof pool?.chain === "string" ? canonicalExitRouteChain(pool.chain).slice(0, 100) : null,
-    poolId: typeof pool?.pool === "string" ? pool.pool.slice(0, 160) : null,
+    protocol: typeof candidate?.project === "string" ? candidate.project.slice(0, 100) : null,
+    chain: typeof candidate?.chain === "string" ? canonicalExitRouteChain(candidate.chain).slice(0, 100) : null,
+    poolId: typeof candidate?.pool === "string" ? candidate.pool.slice(0, 160) : null,
     tvlUsd, stablecoinIds,
   }].sort(compareRejectionDetails), REJECTION_DETAIL_LIMIT, REJECTION_DETAIL_BYTES);
   const poolId = rejectionPoolId(pool);

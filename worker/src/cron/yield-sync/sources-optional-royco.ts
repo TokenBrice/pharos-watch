@@ -17,7 +17,7 @@ import {
 } from "./sources-rpc";
 import type { ResolvedYieldCandidate } from "./types";
 
-import { buildTrancheCandidate, type RoycoMarket } from "./optional-royco-model";
+import { buildTrancheCandidate } from "./optional-royco-model";
 
 const RoycoTokenSchema = z.object({
   symbol: z.string().nullable().optional(),
@@ -31,8 +31,8 @@ const RoycoVaultSchema = z.object({
   apy7d: z.number().nullable().optional(),
   apyInfo: z.object({
     duration: z.object({
-      end: z.object({ blockTimestamp: z.number().nullable().optional() }).optional(),
-    }).optional(),
+      end: z.object({ blockTimestamp: z.number().nullable().optional() }).nullable().optional(),
+    }).nullable().optional(),
   }).nullable().optional(),
   tvl: z.object({ tokenAmountUsd: z.number().nullable().optional() }).nullable().optional(),
   depositToken: RoycoTokenSchema.nullable().optional(),
@@ -58,9 +58,16 @@ const RoycoMarketSchema = z.object({
   seniorVault: RoycoVaultSchema.nullable().optional(),
   juniorVault: RoycoVaultSchema.nullable().optional(),
 });
+const RoycoExploreMarketSchema = z.object({
+  majorType: z.string().nullable().optional(),
+  chainId: z.number().nullable().optional(),
+  marketId: z.string().nullable().optional(),
+  listingType: z.string().nullable().optional(),
+});
+type RoycoExploreMarket = z.infer<typeof RoycoExploreMarketSchema>;
 const RoycoExploreResponseSchema = z.object({
-  data: z.array(RoycoMarketSchema).optional(),
-  count: z.number().optional(),
+  data: z.array(z.unknown()).nullable().optional(),
+  count: z.number().nullable().optional(),
 });
 
 const ROYCO_DAWN_EXPLORE_URL = "https://dawn.royco.org/api/v1/ecosystem/explore";
@@ -134,8 +141,11 @@ export async function fetchRoycoDawnSources(signal?: AbortSignal): Promise<Royco
       const markets = body.data;
       if (markets.length === 0) break;
 
-      const detailTargets: Array<{ discovery: RoycoMarket; chain: string; marketId: string }> = [];
-      for (const discovery of markets) {
+      const detailTargets: Array<{ discovery: RoycoExploreMarket; chain: string; marketId: string }> = [];
+      for (const rawDiscovery of markets) {
+        const parsedDiscovery = RoycoExploreMarketSchema.safeParse(rawDiscovery);
+        if (!parsedDiscovery.success) continue;
+        const discovery = parsedDiscovery.data;
         const chain = normalizeChainId(discovery.chainId);
         if (!chain || discovery.majorType !== "marketv2" || discovery.listingType !== "verified") continue;
         const marketId = discovery.marketId;

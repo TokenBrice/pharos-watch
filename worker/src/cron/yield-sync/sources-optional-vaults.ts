@@ -25,10 +25,10 @@ import type { ResolvedYield, ResolvedYieldCandidate } from "./types";
 
 const YdaemonVaultSchema = z.object({
   /** ydaemon exposes the vault's underlying deposit token as `token`. */
-  token: z.object({ address: z.string().optional() }).optional(),
-  tvl: z.object({ tvl: z.number().nullable().optional() }).optional(),
-  apr: z.object({ netAPR: z.number().nullable().optional() }).optional(),
-  info: z.object({ isRetired: z.boolean().nullable().optional() }).optional(),
+  token: z.object({ address: z.string().nullable().optional() }).nullable().optional(),
+  tvl: z.object({ tvl: z.number().nullable().optional() }).nullable().optional(),
+  apr: z.object({ netAPR: z.number().nullable().optional() }).nullable().optional(),
+  info: z.object({ isRetired: z.boolean().nullable().optional() }).nullable().optional(),
 });
 
 const YEARN_YBOLD_VAULT = "0x9f4330700a36b29952869fac9b33f45eedd8a3d8";
@@ -354,35 +354,41 @@ interface PendleMarket {
 }
 
 const KongVaultSchema = z.object({
-  address: z.string(),
-  name: z.string(),
-  yearn: z.boolean().nullable(),
-  asset: z.object({ symbol: z.string(), address: z.string().nullable().optional() }),
-  tvl: z.object({ close: z.number() }).nullable(),
-  apy: z.object({ net: z.number().nullable(), blockTime: z.string().nullable().optional() }).nullable(),
-  meta: z.object({ category: z.string().nullable(), isRetired: z.boolean().nullable().optional() }).nullable(),
+  address: z.string().nullable().optional(),
+  name: z.string().nullable().optional(),
+  yearn: z.boolean().nullable().optional(),
+  asset: z.object({
+    symbol: z.string().nullable().optional(),
+    address: z.string().nullable().optional(),
+  }).nullable().optional(),
+  tvl: z.object({ close: z.number().nullable().optional() }).nullable().optional(),
+  apy: z.object({
+    net: z.number().nullable().optional(),
+    blockTime: z.string().nullable().optional(),
+  }).nullable().optional(),
+  meta: z.object({
+    category: z.string().nullable().optional(),
+    isRetired: z.boolean().nullable().optional(),
+  }).nullable().optional(),
 });
 const KongVaultsResponseSchema = z.object({
-  data: z.object({ vaults: z.array(KongVaultSchema).optional() }).optional(),
+  data: z.object({ vaults: z.array(z.unknown()).nullable().optional() }).nullable().optional(),
   // Read by `hasGraphqlErrorTouchingField` to decide whether the vault list is complete.
   errors: z.unknown().optional(),
 });
 
 const BeefyVaultSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  assets: z.array(z.string()),
-  status: z.string(),
-  chain: z.string(),
-  tokenAddress: z.string().optional(),
+  id: z.string().nullable().optional(),
+  name: z.string().nullable().optional(),
+  assets: z.array(z.unknown()).nullable().optional(),
+  status: z.string().nullable().optional(),
+  chain: z.string().nullable().optional(),
+  tokenAddress: z.string().nullable().optional(),
 });
-const BeefyVaultsSchema = z.array(BeefyVaultSchema);
-/** `/apy` mixes numbers with stringified values and nulls; the reader admits only finite numbers. */
-const BeefyApySchema = z.record(z.string(), z.union([z.number(), z.string(), z.null()]));
-const BeefyTvlSchema = z.record(
-  z.string(),
-  z.union([z.number(), z.null(), z.record(z.string(), z.number().nullable())]),
-);
+const BeefyVaultsSchema = z.array(z.unknown());
+/** `/apy` and `/tvl` can carry non-numeric/unreferenced entries; active vaults validate their own lookups. */
+const BeefyApySchema = z.record(z.string(), z.unknown());
+const BeefyTvlSchema = z.record(z.string(), z.unknown());
 type BeefyTvlPayload = z.infer<typeof BeefyTvlSchema>;
 
 const BEEFY_CHAIN_ALIASES: Record<string, string> = {
@@ -448,8 +454,9 @@ function resolveBeefyTvl(tvlMap: BeefyTvlPayload, chain: string, vaultId: string
   const evmChainId = CHAIN_META[chain]?.evmChainId;
   if (evmChainId != null) {
     const chainTvlMap = tvlMap[String(evmChainId)];
-    if (chainTvlMap && typeof chainTvlMap === "object" && !Array.isArray(chainTvlMap)) {
-      return chainTvlMap[vaultId] ?? null;
+    if (isRecord(chainTvlMap)) {
+      const value = chainTvlMap[vaultId];
+      return typeof value === "number" ? value : null;
     }
   }
 
@@ -1068,7 +1075,10 @@ export async function fetchYearnKongSources(signal?: AbortSignal): Promise<Suppl
         // without a path into) `vaults` means the list may be missing vaults.
         if (hasGraphqlErrorTouchingField(body.errors, "vaults")) degraded = true;
 
-        for (const vault of vaults) {
+        for (const rawVault of vaults) {
+          const parsedVault = KongVaultSchema.safeParse(rawVault);
+          if (!parsedVault.success) continue;
+          const vault = parsedVault.data;
           if (
             !isNonEmptyString(vault.address) ||
             !isNonEmptyString(vault.name) ||
@@ -1094,7 +1104,7 @@ export async function fetchYearnKongSources(signal?: AbortSignal): Promise<Suppl
           seenAddresses.add(vault.address.toLowerCase());
           const chain = normalizeChainId(chainId);
           if (!chain) continue;
-          const normalizedAssetAddress = vault.asset.address?.toLowerCase() ?? null;
+          const normalizedAssetAddress = vault.asset?.address?.toLowerCase() ?? null;
           const isK3Sbold =
             chain === "ethereum" &&
             normalizedAssetAddress === "0x9f4330700a36b29952869fac9b33f45eedd8a3d8" &&
@@ -1105,7 +1115,7 @@ export async function fetchYearnKongSources(signal?: AbortSignal): Promise<Suppl
           results.push(buildSupplementalCandidate(
             {
               stablecoinId: isK3Sbold ? "sbold-k3-capital" : undefined,
-              symbol: vault.asset.symbol, chain, address: vault.asset.address ?? null,
+              symbol: vault.asset.symbol, chain, address: vault.asset?.address ?? null,
             },
             netApy * 100, vault.address, tvl,
             `protocol-api:${sourceNamespace}:${chain}:${vault.address.toLowerCase()}`,
@@ -1186,10 +1196,13 @@ export async function fetchBeefySources(signal?: AbortSignal): Promise<Supplemen
     const tvlMap = tvlPayload.data;
 
     const results: ResolvedYieldCandidate[] = [];
-    for (const vault of vaults) {
+    for (const rawVault of vaults) {
+      const parsedVault = BeefyVaultSchema.safeParse(rawVault);
+      if (!parsedVault.success) continue;
+      const vault = parsedVault.data;
       if (!isNonEmptyString(vault.id)) continue;
       if (vault.status !== "active") continue;
-      if (vault.assets.length !== 1 || !isNonEmptyString(vault.assets[0])) continue;
+      if (!Array.isArray(vault.assets) || vault.assets.length !== 1 || !isNonEmptyString(vault.assets[0])) continue;
       const chain = resolveBeefyCanonicalChain(vault.chain);
       if (!chain) continue;
       if (!isNonEmptyString(vault.tokenAddress)) continue;

@@ -76,7 +76,7 @@ const SolanaMintAccountSchema = z.object({
 /** Solana JSON-RPC envelope; `result` is admitted by each caller's own parser. */
 const SolanaRpcEnvelopeSchema = z.object({
   result: z.unknown().optional(),
-  error: z.object({ code: z.number().optional() }).optional(),
+  error: z.object({ code: z.number().optional() }).nullable().optional(),
 });
 
 /** SPL UI conversion multiplies the pre-update and current continuous accrual factors. */

@@ -374,21 +374,23 @@ export async function fetchTonJettonSupply(
   const last = head.data.result?.last;
   if (!isTonMasterchainBlock(last)) return null;
   let pin = last;
-  const headerAt = async (block: TonBlockId): Promise<TonHeaderEnvelope | undefined> => {
-    const header = TonHeaderSchema.safeParse(await getChainObservationRequests(ctx).get(
+  const headerAt = async (block: TonBlockId): Promise<{ parsed: TonHeaderEnvelope; raw: unknown } | undefined> => {
+    const raw = await getChainObservationRequests(ctx).get(
       `${base}/getBlockHeader?${new URLSearchParams({
         workchain: "-1", shard: block.shard, seqno: String(block.seqno),
         root_hash: block.root_hash, file_hash: block.file_hash,
       })}`, signal, 10_000, bounded,
-    ));
-    return header.success && header.data.ok === true ? header.data : undefined;
+    );
+    const header = TonHeaderSchema.safeParse(raw);
+    return header.success && header.data.ok === true ? { parsed: header.data, raw } : undefined;
   };
   /** The header of exactly `block` when it carries a positive safe-integer timestamp. */
-  const headerClockAt = (header: TonHeaderEnvelope | undefined, block: TonBlockId) => {
+  const headerClockAt = (entry: { parsed: TonHeaderEnvelope; raw: unknown } | undefined, block: TonBlockId) => {
+    const header = entry?.parsed;
     const timestamp = header?.result?.gen_utime;
-    if (!header || !sameTonBlock(header.result?.id, block) ||
+    if (!entry || !header || !sameTonBlock(header.result?.id, block) ||
         typeof timestamp !== "number" || !Number.isSafeInteger(timestamp) || timestamp <= 0) return null;
-    return { header, timestamp };
+    return { header, rawHeader: entry.raw, timestamp };
   };
   let clock = headerClockAt(await headerAt(pin), pin);
   if (clock !== null && clock.timestamp > options.clockSec) {
@@ -415,20 +417,22 @@ export async function fetchTonJettonSupply(
   }
   if (clock === null || clock.timestamp > options.clockSec || clock.header.result?.global_id !== -239) return null;
   const timestamp = clock.timestamp;
-  const getter = TonGetterSchema.safeParse(await getChainObservationRequests(ctx).post(
+  const getterRaw = await getChainObservationRequests(ctx).post(
     `${base}/runGetMethod`, { address: masterAddress, method: "get_jetton_data", stack: [], seqno: pin.seqno },
     signal, 10_000, bounded,
-  ));
+  );
+  const getter = TonGetterSchema.safeParse(getterRaw);
   const entry = getter.success ? getter.data.result?.stack?.[0] : undefined;
   if (!getter.success || getter.data.ok !== true || getter.data.result?.exit_code !== 0 ||
       !sameTonBlock(getter.data.result?.block_id, pin) ||
       !Array.isArray(entry) || entry.length !== 2 || entry[0] !== "num" ||
       typeof entry[1] !== "string" || !/^0x[0-9a-fA-F]{1,64}$/.test(entry[1])) return null;
   const rawSupply = BigInt(entry[1]);
-  const token = TonTokenDataSchema.safeParse(await getChainObservationRequests(ctx).post(
+  const tokenRaw = await getChainObservationRequests(ctx).post(
     `${base}/getTokenData`, { address: masterAddress, seqno: pin.seqno },
     signal, 10_000, bounded,
-  ));
+  );
+  const token = TonTokenDataSchema.safeParse(tokenRaw);
   const decimals = token.success ? token.data.result?.jetton_content?.data?.decimals : undefined;
   if (!token.success || token.data.ok !== true || token.data.result?.address !== masterAddress ||
       token.data.result.contract_type !== "jetton_master" ||
@@ -437,11 +441,11 @@ export async function fetchTonJettonSupply(
       typeof decimals !== "string" || !MOVE_INTEGER_RE.test(decimals) ||
       Number(decimals) !== options.expectedDecimals) return null;
   const rechecked = await headerAt(pin);
-  if (!rechecked?.result || !sameTonBlock(rechecked.result.id, pin) ||
-      rechecked.result.gen_utime !== timestamp || rechecked.result.global_id !== -239) return null;
+  if (!rechecked?.parsed.result || !sameTonBlock(rechecked.parsed.result.id, pin) ||
+      rechecked.parsed.result.gen_utime !== timestamp || rechecked.parsed.result.global_id !== -239) return null;
   return { rawSupply, decimals: options.expectedDecimals, masterchainSeqno: pin.seqno,
     blockHash: pin.root_hash, blockTimestampSec: timestamp,
-    responseSha256: sha256Hex(stableJsonStringifyV1({ pin, header: clock.header, getter: getter.data, token: token.data, rechecked })) };
+    responseSha256: sha256Hex(stableJsonStringifyV1({ pin, header: clock.rawHeader, getter: getterRaw, token: tokenRaw, rechecked: rechecked.raw })) };
 }
 
 const SPL_TOKEN_PROGRAM_IDS: Readonly<Record<string, true>> = {

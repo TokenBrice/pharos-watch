@@ -19,17 +19,17 @@ const HashnotePriceReportSchema = z.object({
   timestamp: z.string(),
 });
 const HashnotePriceReportsSchema = z.object({
-  data: z.array(HashnotePriceReportSchema).optional(),
+  data: z.array(z.unknown()).nullable().optional(),
 });
 
 const RePriceObservationSchema = z.object({
-  apy: z.number().optional(),
-  date: z.string().optional(),
-  price: z.number().optional(),
+  apy: z.number().nullable().optional(),
+  date: z.string().nullable().optional(),
+  price: z.number().nullable().optional(),
 });
 const RePriceResponseSchema = z.object({
-  success: z.boolean().optional(),
-  data: z.object({ reUSD: z.array(RePriceObservationSchema).optional() }).optional(),
+  success: z.boolean().nullable().optional(),
+  data: z.object({ reUSD: z.array(z.unknown()).nullable().optional() }).nullable().optional(),
 });
 
 const HASHNOTE_PRICE_REPORTS_URL = "https://usyc.hashnote.com/api/price-reports";
@@ -55,11 +55,15 @@ export async function fetchHashnoteUsycSource(signal?: AbortSignal): Promise<Res
 
   const payload = HashnotePriceReportsSchema.safeParse(result.body);
   if (!payload.success) return null;
-  const reports = payload.data.data;
-  if (!Array.isArray(reports) || reports.length < 2) return null;
+  const rawReports = payload.data.data;
+  if (!Array.isArray(rawReports) || rawReports.length < 2) return null;
 
   const nowSec = Math.floor(Date.now() / 1000);
-  const sortedReports = [...reports]
+  const sortedReports = rawReports
+    .flatMap((entry) => {
+      const parsed = HashnotePriceReportSchema.safeParse(entry);
+      return parsed.success ? [parsed.data] : [];
+    })
     .map((report) => ({
       ...report,
       parsedTimestamp: Number(report.timestamp),
@@ -122,10 +126,14 @@ export async function fetchReProtocolReusdSource(signal?: AbortSignal): Promise<
   const payload = RePriceResponseSchema.safeParse(result.body);
   if (!payload.success || payload.data.success !== true) return null;
 
-  const observations = payload.data.data?.reUSD;
-  if (!Array.isArray(observations) || observations.length === 0) return null;
+  const rawObservations = payload.data.data?.reUSD;
+  if (!Array.isArray(rawObservations) || rawObservations.length === 0) return null;
 
-  const parsed = observations
+  const parsed = rawObservations
+    .flatMap((entry) => {
+      const obs = RePriceObservationSchema.safeParse(entry);
+      return obs.success ? [obs.data] : [];
+    })
     .map((observation) => {
       const observedAt = typeof observation.date === "string"
         ? Date.parse(`${observation.date}T00:00:00Z`) / 1000

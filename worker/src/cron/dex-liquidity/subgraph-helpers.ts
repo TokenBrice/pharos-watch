@@ -11,7 +11,7 @@ import type { DexPriceObs } from "./types";
 // `errors[].message` is the only envelope field this reader dereferences.
 const SubgraphPageSchema = z.object({
   data: z.unknown().optional(),
-  errors: z.array(z.object({ message: z.string() })).optional(),
+  errors: z.array(z.object({ message: z.string().nullable().optional() })).nullable().optional(),
 });
 
 export type SubgraphPriceObservation = { stablecoinId: string; obs: DexPriceObs };
@@ -133,7 +133,7 @@ export async function fetchSubgraphEntities<TEntity>(
       if (json.errors?.length && warnOnGraphQlErrors) {
         logWorkerEventArgs("handler", "warn",
           `[dex-liquidity] ${config.sourceLabel} GraphQL errors for ${config.chain}:`,
-          json.errors.map((e) => e.message).join("; "),
+          json.errors.map((e) => e.message ?? "unknown error").join("; "),
         );
       }
       if (!Array.isArray(entities)) {
