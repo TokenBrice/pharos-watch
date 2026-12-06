@@ -91,6 +91,7 @@
         "source": "issuer",
         "name": "LayerZero OVault (VaultComposerSync) — Yuzu ouroboros-contracts",
         "slug": "layerzero",
+        "providerKey": "layerzero",
         "url": "https://github.com/Telos-Consilium/ouroboros-contracts/blob/main/src/ovault/PSMOVaultComposer.sol",
         "bridgeTypes": [
           "external-lock-mint",
@@ -114,6 +115,7 @@
         "source": "docs",
         "name": "Chainlink CCIP",
         "slug": "chainlink-ccip",
+        "providerKey": "chainlink-ccip",
         "url": "https://docs.chain.link/ccip",
         "bridgeTypes": [
           "burnAndMint",
@@ -223,6 +225,9 @@
         "canonicalChain": "plasma",
         "contractAddress": "0x6dff69eb720986e98bb3e8b26cb9e02ec1a35d12",
         "protocol": "Yuzu syzUSD BridgeableTokenUpgradeable representation with Chainlink CCIP",
+        "providerKeys": [
+          "chainlink-ccip"
+        ],
         "issuanceModel": "bridge-representation",
         "routeClass": "third-party",
         "riskTier": "external-validated-network",
@@ -270,6 +275,9 @@
         "canonicalChain": "plasma",
         "contractAddress": "0x484be0540ad49f351eaa04eeb35df0f937d4e73f",
         "protocol": "Yuzu syzUSD bridgeable/OFT representation with CCIP surfaces",
+        "providerKeys": [
+          "chainlink-ccip"
+        ],
         "issuanceModel": "bridge-representation",
         "routeClass": "third-party",
         "riskTier": "external-validated-network",
@@ -318,6 +326,9 @@
         "canonicalChain": "plasma",
         "contractAddress": "0x34c07f50c4f55b322e85deeb265d278e6af112e4",
         "protocol": "Yuzu syzUSD BridgeableTokenUpgradeable representation (Chainlink CCIP CCT with unwired LayerZero OFT surfaces)",
+        "providerKeys": [
+          "chainlink-ccip"
+        ],
         "issuanceModel": "bridge-representation",
         "routeClass": "third-party",
         "riskTier": "external-validated-network",
@@ -366,6 +377,9 @@
         "canonicalChain": "plasma",
         "contractAddress": "0xb98b14d316d13f012d52f30a3d46641092ac6944",
         "protocol": "Yuzu syzUSD bridgeable representation with Chainlink CCIP",
+        "providerKeys": [
+          "chainlink-ccip"
+        ],
         "issuanceModel": "bridge-representation",
         "routeClass": "third-party",
         "riskTier": "external-validated-network",
@@ -413,6 +427,9 @@
         "canonicalChain": "plasma",
         "contractAddress": "0x54df79d8edf36d15cd83fbedbdd90807fc828934",
         "protocol": "Yuzu syzUSD bridgeable representation with Chainlink CCIP",
+        "providerKeys": [
+          "chainlink-ccip"
+        ],
         "issuanceModel": "bridge-representation",
         "routeClass": "third-party",
         "riskTier": "external-validated-network",
@@ -461,6 +478,9 @@
         "canonicalChain": "plasma",
         "contractAddress": "0x11a292b4a8985bfe4ea19aad24793b4e1d91ba60",
         "protocol": "Yuzu syzUSD FactoryBurnMintERC20 representation with Chainlink CCIP",
+        "providerKeys": [
+          "chainlink-ccip"
+        ],
         "issuanceModel": "bridge-representation",
         "routeClass": "third-party",
         "riskTier": "external-validated-network",
@@ -507,6 +527,9 @@
         "canonicalChain": "plasma",
         "contractAddress": "0x5763307032c1971376260ca48cc627eb7cfde4d021aabc6bce9ffb9c7aa30619",
         "protocol": "Yuzu syzUSD Aptos ManagedTokenPool 1.6.0 CCIP representation",
+        "providerKeys": [
+          "chainlink-ccip"
+        ],
         "issuanceModel": "bridge-representation",
         "routeClass": "third-party",
         "riskTier": "external-validated-network",
@@ -541,44 +564,48 @@
         "destinationChain": "base",
         "canonicalChain": "plasma",
         "contractAddress": "0xa343e5053e26371909fb8a2e9b7b391a49e7d2fd",
-        "protocol": "Yuzu syzUSD Base CCIP deployment; exact pool source admission unresolved",
-        "issuanceModel": "unknown",
-        "routeClass": "unknown",
-        "riskTier": "opaque-or-unknown",
-        "semantics": "unknown",
-        "scope": "unknown",
-        "reviewDisposition": "unresolved",
-        "reviewNote": "New exact token identity independently verified on 2026-10-20. Canonical Plasma pool 0x31672de4726227feb22f2dfbcfa985c71bea86b2 at block 35592500 (2026-10-20T22:04:49Z, hash 0xb5e75a73effe72ae00dea4ceb6e6d84bb60dfdcdb73861e2b69de0141ae3cb56) now names eight remote selectors, including official Base selector 15971525489660198786 and this token. At Base block 52872832 (2026-10-20T22:23:31Z, hash 0x3f0498486876f4daadf185ce1bead6f2bf9fa01627b0b7f1be73318b2b7f8ca3), name/symbol/decimals are Staked Yuzu USD/syzUSD/18; the official TokenAdminRegistry maps it to pool 0x1dc613ab63000af7c5c303cf9838614ad366d123, which returns this token, BurnMintTokenPool 1.6.1, official Base router and a reciprocal Plasma token. The pool is the token's sole reported minter/burner; token and pool owner are Yuzu EOA 0x4ea00dc0c2b3933b9b41c6cc372832fe844a89ae and maxSupply() is zero (unlimited). These known identities and privileged powers are retained, but exact pool source is unavailable from Blockscout and Sourcify (404), so full route/control admission is intentionally unresolved. No native-liability classification, current share, incident absence, immutable cap or completeness of the old seven-remote roster is inferred.",
+        "protocol": "Yuzu syzUSD FactoryBurnMintERC20 representation with Chainlink CCIP",
+        "providerKeys": [
+          "chainlink-ccip"
+        ],
+        "issuanceModel": "bridge-representation",
+        "routeClass": "third-party",
+        "riskTier": "external-validated-network",
+        "semantics": "burn-mint",
+        "scope": "peripheral",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Promoted on 2026-12-06 with verified BaseScan source for both FactoryBurnMintERC20 token 0xa343e5053e26371909fb8a2e9b7b391a49e7d2fd and BurnMintTokenPool 0x1dc613ab63000af7c5c303cf9838614ad366d123. At pinned Base block 67023629 (hash 0xbbf51064e36dd804495656e6eb31dc52e425e9af7c4d3a094d5fb0411b0ea996, 2026-12-06T22:11:41Z), totalSupply()=1.0 syzUSD, owner()=getCCIPAdmin()=Yuzu EOA 0x4ea00dc0c2b3933b9b41c6cc372832fe844a89ae (eth_getCode empty), maxSupply()=0 (unlimited), and getMinters()/getBurners() each return solely pool 0x1dc613ab63000af7c5c303cf9838614ad366d123. The pool returns BurnMintTokenPool 1.6.1, getToken()=this token, getRouter()=0x881e3a65b4d4a04dd529061dd0071cf975f58bcd, getRmnProxy()=0xc842c69d54f83170c42c4d556b4f6b2ca53dd3e8, owner()=0x4ea00dc0..., getRateLimitAdmin()=0x238faec6db0d168ba1bcf924aa96ff131ea99af2 (eth_getCode empty), getAllowListEnabled()=false, and sole supported selector Plasma 9335212494177455608 mapped to Plasma pool 0x31672de4726227feb22f2dfbcfa985c71bea86b2 and canonical token 0xc8a8df9b210243c55d31c73090f06787ad0a1bf6, with enabled inbound/outbound rate limits of 3,300,000/3,000,000 syzUSD (38.1944/34.7222 syzUSD/s). At pinned Plasma block 39619446 (hash 0xb26e25a6cbb4e956328fc9cfa9272007d9ab16273cf35ac1fa9315b387fe7a71, 2026-12-06T22:11:57Z), the canonical LockReleaseTokenPool reciprocally maps Base selector 15971525489660198786 to this pool and token with identical 3,300,000/3,000,000 rate limits. This is a Chainlink CCIP representation, not independent native issuance.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-10-20",
-        "observedBlock": 52872832,
+        "observedAt": "2026-12-06",
+        "observedBlock": 67023629,
         "controllerChain": "base",
-        "controllerAddress": "0x4ea00dc0c2b3933b9b41c6cc372832fe844a89ae",
+        "controllerAddress": "0x1dc613ab63000af7c5c303cf9838614ad366d123",
         "failureDomainKeys": [
           "protocol:chainlink-ccip",
+          "contract:base:0xa343e5053e26371909fb8a2e9b7b391a49e7d2fd",
           "contract:base:0x1dc613ab63000af7c5c303cf9838614ad366d123",
           "eoa:yuzu:0x4ea00dc0c2b3933b9b41c6cc372832fe844a89ae"
         ],
         "sources": [
           {
-            "label": "Issuer-owned canonical Plasma pool and remote token read at block 35592500",
-            "url": "https://rpc.plasma.to"
+            "label": "Verified Base syzUSD FactoryBurnMintERC20 source on BaseScan",
+            "url": "https://basescan.org/address/0xa343e5053e26371909fb8a2e9b7b391a49e7d2fd#code"
+          },
+          {
+            "label": "Verified Base BurnMintTokenPool 1.6.1 source on BaseScan",
+            "url": "https://basescan.org/address/0x1dc613ab63000af7c5c303cf9838614ad366d123#code"
+          },
+          {
+            "label": "Pinned Base Dwellir RPC reads at block 67023629 (2026-12-06T22:11:41Z)",
+            "url": "https://api-base-mainnet-archive.n.dwellir.com"
+          },
+          {
+            "label": "Pinned Plasma Dwellir RPC reciprocal Base-lane reads at block 39619446 (2026-12-06T22:11:57Z)",
+            "url": "https://api-plasma-mainnet.n.dwellir.com"
           },
           {
             "label": "Chainlink official Base selector, router and TokenAdminRegistry",
             "url": "https://docs.chain.link/ccip/directory/mainnet/chain/ethereum-mainnet-base-1"
-          },
-          {
-            "label": "Exact Base syzUSD token metadata and verified FactoryBurnMintERC20 source",
-            "url": "https://base.blockscout.com/api/v2/smart-contracts/0xa343e5053e26371909fb8a2e9b7b391a49e7d2fd"
-          },
-          {
-            "label": "Pinned Base token, registry and reciprocal pool observations at block 52872832",
-            "url": "https://mainnet.base.org"
-          },
-          {
-            "label": "Exact Base pool explorer record; verified source not returned",
-            "url": "https://base.blockscout.com/api/v2/smart-contracts/0x1dc613ab63000af7c5c303cf9838614ad366d123"
           }
         ]
       }
@@ -1161,6 +1188,60 @@
           }
         ],
         "evidence": "Pinned Aptos views at ledger version 7436709932 return ManagedTokenPool 1.6.0, the tracked syzUSD metadata object, 6 decimals, the CCIP router, a single reciprocal Plasma route, pool store signer and owner. Published Move callback source matches registered V2 callbacks and validates remote input and limiters before mint/burn. TokenState authorizes only the returned pool store signer for mint and burn. Current limiters are enabled, while owner-gated configuration, grant and compatible upgrade surfaces remain retained adverse powers rather than assumed immutable safeguards."
+      },
+      {
+        "id": "syzusd-base-ccip-burn-mint-pool",
+        "label": "syzUSD Base CCIP BurnMintTokenPool 1.6.1",
+        "routeRefs": [
+          "base:0xa343e5053e26371909fb8a2e9b7b391a49e7d2fd"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "peer-config",
+          "rate-limit",
+          "admin"
+        ],
+        "controllerChain": "base",
+        "controllerAddress": "0x1dc613ab63000af7c5c303cf9838614ad366d123",
+        "authorityType": "contract",
+        "modulesOrGuardsStatus": "not-applicable",
+        "canRaiseCap": true,
+        "failureDomainKeys": [
+          "protocol:chainlink-ccip",
+          "contract:base:0x1dc613ab63000af7c5c303cf9838614ad366d123",
+          "eoa:yuzu:0x4ea00dc0c2b3933b9b41c6cc372832fe844a89ae",
+          "eoa:yuzu:0x238faec6db0d168ba1bcf924aa96ff131ea99af2"
+        ],
+        "routeChecks": {
+          "trustedPeerOrRemote": "At Base block 67023629, getSupportedChains() returns solely Plasma selector 9335212494177455608, mapped to remote pool 0x31672de4726227feb22f2dfbcfa985c71bea86b2 and canonical Plasma syzUSD 0xc8a8df9b210243c55d31c73090f06787ad0a1bf6. Reciprocal Plasma pool reads at block 39619446 confirm Base selector 15971525489660198786 mapped to this pool and token.",
+          "rateLimits": "At Base block 67023629, enabled inbound bucket capacity is 3,300,000 syzUSD (refill 38.1944 syzUSD/s) and outbound bucket capacity is 3,000,000 syzUSD (refill 34.7222 syzUSD/s). Either pool owner 0x4ea00dc0... or rateLimitAdmin 0x238faec6... can modify or disable limits.",
+          "pausersAdminsUpgraders": "Pool and non-proxy FactoryBurnMintERC20 token owner() is Yuzu EOA 0x4ea00dc0c2b3933b9b41c6cc372832fe844a89ae (eth_getCode empty); rateLimitAdmin is EOA 0x238faec6db0d168ba1bcf924aa96ff131ea99af2. Token maxSupply() is 0 (unlimited) and pool is sole minter/burner; token owner can grant additional minters."
+        },
+        "bypassSurfaces": [
+          "EOA owner 0x4ea00dc0c2b3933b9b41c6cc372832fe844a89ae can grant additional minter/burner roles on FactoryBurnMintERC20 or reconfigure pool peers and rate limits without a timelock."
+        ],
+        "observedAt": "2026-12-06",
+        "observedBlock": 67023629,
+        "sources": [
+          {
+            "label": "Verified Base BurnMintTokenPool 1.6.1 source on BaseScan",
+            "url": "https://basescan.org/address/0x1dc613ab63000af7c5c303cf9838614ad366d123#code"
+          },
+          {
+            "label": "Verified Base FactoryBurnMintERC20 source on BaseScan",
+            "url": "https://basescan.org/address/0xa343e5053e26371909fb8a2e9b7b391a49e7d2fd#code"
+          },
+          {
+            "label": "Pinned Base Dwellir RPC reads at block 67023629 (2026-12-06T22:11:41Z)",
+            "url": "https://api-base-mainnet-archive.n.dwellir.com"
+          },
+          {
+            "label": "Pinned Plasma Dwellir RPC reads at block 39619446 (2026-12-06T22:11:57Z)",
+            "url": "https://api-plasma-mainnet.n.dwellir.com"
+          }
+        ],
+        "evidence": "At Base block 67023629 (hash 0xbbf51064e36dd804495656e6eb31dc52e425e9af7c4d3a094d5fb0411b0ea996, 2026-12-06T22:11:41Z), verified BurnMintTokenPool 1.6.1 0x1dc613ab63000af7c5c303cf9838614ad366d123 is sole minter and burner of verified FactoryBurnMintERC20 syzUSD 0xa343e5053e26371909fb8a2e9b7b391a49e7d2fd, paired reciprocally with Plasma LockReleaseTokenPool 0x31672de4726227feb22f2dfbcfa985c71bea86b2 (pinned Plasma block 39619446). EOA ownership, mutable rate limits, and token owner mint-role grant authority remain retained adverse controls; key custody and incident history are not certified."
       }
     ]
   }

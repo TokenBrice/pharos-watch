@@ -189,6 +189,9 @@
         "canonicalChain": "ethereum",
         "contractAddress": "0x40858070814a57fdf33a613ae84fe0a8b4a874f7",
         "protocol": "Chainlink CCIP",
+        "providerKeys": [
+          "chainlink-ccip"
+        ],
         "issuanceModel": "bridge-representation",
         "routeClass": "third-party",
         "riskTier": "external-lock-mint",
@@ -256,6 +259,9 @@
         "canonicalChain": "ethereum",
         "contractAddress": "0xebe9ed66efe0948d0c1b72b0157fc17733667018",
         "protocol": "Chainlink CCIP",
+        "providerKeys": [
+          "chainlink-ccip"
+        ],
         "issuanceModel": "bridge-representation",
         "routeClass": "third-party",
         "riskTier": "external-lock-mint",
@@ -288,6 +294,9 @@
         "canonicalChain": "ethereum",
         "contractAddress": "CYB6WRi2YuV4Ui6q1dieP5Raev6ah7qftGsQAxJiZo8f",
         "protocol": "Chainlink CCIP",
+        "providerKeys": [
+          "chainlink-ccip"
+        ],
         "issuanceModel": "bridge-representation",
         "routeClass": "third-party",
         "riskTier": "external-lock-mint",

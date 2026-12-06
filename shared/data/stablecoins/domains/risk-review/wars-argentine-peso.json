@@ -70,9 +70,9 @@
   },
   "bridgeRouteRisk": {
     "tier": "issuer-native-burn-mint",
-    "summary": "WARS now has ten registered issuer-listed deployments. Eight are reviewed native local-mint/burn liabilities, including newly registered Arc and HyperEVM; the Celo issuer-operated burn/mint representation retains its existing reviewed controls. Ripio BridgeDeposit burns source tokens rather than locking canonical supply, with destination issuance through LimitedMinterBridge. The issuer-listed zero-supply Tempo TIP-20 token is registered but its exact issuer/bridge liability relationship remains unresolved, so exhaustive independent-liability transfer-census re-admission is withheld. Existing bridge controls and historical route observations are preserved; no static shares are authored.",
-    "reviewedAt": "2026-10-09",
-    "reviewer": "Sol curation campaign 2026-10-09 (W3ReadmitRipio)",
+    "summary": "WARS now has ten registered issuer-listed deployments. Nine are reviewed native local-mint/burn liabilities, including Arc, HyperEVM, and the newly promoted Tempo TIP-20 deployment; the Celo issuer-operated burn/mint representation retains its existing reviewed controls. Ripio BridgeDeposit (Tip20BridgeDeposit on Tempo) burns source tokens rather than locking canonical supply, with destination issuance through LimitedMinterBridge (Tip20LimitedMinterBridge on Tempo). Existing bridge controls and historical route observations are preserved, and Tempo's Tip20BridgeDeposit and Tip20LimitedMinterBridge controls are structured below; no static shares are authored.",
+    "reviewedAt": "2026-12-06",
+    "reviewer": "Wave 2B bridge-route curation 2026-12-06 (W2B-BRDG-UNRES-2); prior census: Sol curation campaign 2026-10-09 (W3ReadmitRipio)",
     "confidence": "manual-review",
     "protocols": [
       {
@@ -86,7 +86,7 @@
     ],
     "sources": [
       {
-        "label": "Ripio current bridge deployment directory; Celo, HyperEVM and Arc listed, Tempo absent (identity-only wording rechecked 2026-10-21)",
+        "label": "Ripio current bridge deployment directory (now lists Tempo chainId 4217 with Tip20BridgeDeposit and Tip20LimitedMinterBridge; rechecked 2026-12-06)",
         "url": "https://bridge.ripio.com/developers"
       },
       {
@@ -398,27 +398,28 @@
       {
         "id": "tempo:0x20c0000000000000000000009ebea3d43a08bad1",
         "destinationChain": "tempo",
+        "canonicalChain": "tempo",
         "contractAddress": "0x20c0000000000000000000009ebea3d43a08bad1",
-        "protocol": "Ripio issuer-listed Tempo TIP-20 deployment; liability route not established",
-        "issuanceModel": "unknown",
-        "routeClass": "unknown",
-        "riskTier": "opaque-or-unknown",
-        "semantics": "unknown",
-        "scope": "unknown",
+        "protocol": "Ripio Tempo TIP-20 issuer-native deployment with issuer-operated burn/mint bridge",
+        "issuanceModel": "native-issuance",
+        "routeClass": "native",
+        "riskTier": "issuer-native-burn-mint",
+        "semantics": "native-mint",
+        "scope": "canonical",
         "controllerChain": "tempo",
         "controllerAddress": "0x2b839174fe62466067c22e2a4c8054071f9d8d68",
-        "reviewDisposition": "unresolved",
-        "reviewNote": "Tempo block 43354001 (2026-10-09T15:11:33Z) confirms issuer-listed Peso Argentino / wARS, six decimals, zero supply, currency ARS and the standard TIP-20 ISSUER_ROLE. Sol curation campaign 2026-10-11 (L07WARS), observed 2026-10-10T23:33:08Z: pinned hasRole(address,bytes32) confirms Ripio Safe 0x2b839174fe62466067c22e2a4c8054071f9d8d68 holds DEFAULT_ADMIN_ROLE and contract 0xfbab5dcb1647787ec8402a6509add256fa6c7f9d holds ISSUER_ROLE. The issuer role's admin is DEFAULT_ADMIN_ROLE; supplyCap is 340282366920938463463374607431768211455 raw units and paused is false at the pin. TIP-20 permits the default admin to change supplyCap, transfer policy and role membership. The Safe and shared issuer EOA return false for ISSUER_ROLE as previously observed, but the actual contract minter is now identified. These observations do not establish that minter's backing reconciliation, economic cap, incident history or exact bridge/native liability relationship. Ripio's bridge directory still does not cover Tempo. Token-standard local mint/burn and zero supply do not exclude canonical escrow. Keep route classification unresolved and census eligibility withheld until exact issuer/route binding and no-escrow proof are reviewed.",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Promoted on 2026-12-06. Ripio's official bridge directory (https://bridge.ripio.com/developers) now explicitly lists Tempo (chainId 4217) with 6-decimal TIP-20 wARS 0x20c0000000000000000000009ebea3d43a08bad1, Tip20BridgeDeposit 0xba370290e94af389284fca4afc5dc6fcdbf3a2fc, and Tip20LimitedMinterBridge 0x854e404902a24557d9a2aadc8e05b2c502c12fd8. At pinned Tempo block 52582024 (hash 0x59522b243aa7940d65ce006a17897567ded8c395edd8335992e185c6a42d5364, 2026-12-06T22:11:57Z), totalSupply()=10,066.200000 wARS and paused()=false. TIP-20 hasRole(address,bytes32) confirms Ripio 4-of-7 Safe 0x2b839174fe62466067c22e2a4c8054071f9d8d68 holds DEFAULT_ADMIN_ROLE, while fixed-destination native minter 0xfbab5dcb1647787ec8402a6509add256fa6c7f9d (daily limit 100,000,000 wARS/day to fixed recipient 0xb6c9e6451a4b4f65249f60de4fd12da1088a2807, MINTER_ROLE EOA 0x9e6475c19da6c1e3eb8e9d408cefd1fb511e1d8b), Tip20BridgeDeposit 0xba370290..., and Tip20LimitedMinterBridge 0x854e4049... all hold ISSUER_ROLE. Native TIP-20 minting and issuer-operated burn/mint bridging are established; Tempo bridge-contract source is not yet Sourcify-verified on chainId 4217 and those bridge controls are structured separately below.",
         "mappingVersion": "bridge-route-facts-v2",
-        "observedAt": "2026-10-09",
-        "observedBlock": 43354001,
+        "observedAt": "2026-12-06",
+        "observedBlock": 52582024,
         "sources": [
           {
             "label": "Ripio current issuer deployment roster",
             "url": "https://www.ripio.com/en/cryptos/local-stablecoins"
           },
           {
-            "label": "Ripio bridge deployment directory; Tempo not in published bridge roster",
+            "label": "Ripio bridge deployment directory (Tempo chainId 4217 Tip20BridgeDeposit and Tip20LimitedMinterBridge)",
             "url": "https://bridge.ripio.com/developers"
           },
           {
@@ -426,19 +427,11 @@
             "url": "https://tempo.xyz/developers/docs/protocol/tip20/spec"
           },
           {
-            "label": "Tempo exact wARS explorer; role grant transactions identify default admin and issuer contract",
+            "label": "Tempo exact wARS explorer",
             "url": "https://explore.tempo.xyz/address/0x20c0000000000000000000009EbEa3D43a08bad1?tab=token"
           },
           {
-            "label": "Tempo wARS DEFAULT_ADMIN_ROLE grant",
-            "url": "https://explore.tempo.xyz/tx/0x85c71ffe2900a370d74f4da5ac0bcfe2947ad4139da981e27bdb05c151331f69"
-          },
-          {
-            "label": "Tempo wARS ISSUER_ROLE grant to contract 0xfbab5dcb1647787ec8402a6509add256fa6c7f9d",
-            "url": "https://explore.tempo.xyz/tx/0xcde292612134c82a633a41861631c1e7275f3b8c246e63abcc06f1befbd860d7"
-          },
-          {
-            "label": "Tempo pinned identity and role reads at block 43354001 (2026-10-09T15:11:33Z)",
+            "label": "Tempo pinned identity, TIP-20 role, and bridge-contract reads at block 52582024 (2026-12-06T22:11:57Z)",
             "url": "https://api-tempo-mainnet.n.dwellir.com"
           }
         ]
@@ -943,6 +936,87 @@
           }
         ],
         "evidence": "At Celo block 75025526, EOA 0x5ca3f8eeba12d83408fc097c2dad79212456f20f was the documented Celo bridge admin/fee authority alongside the WARS Safe. Its Celo bridge powers are retained here; the EOA's native token roles on authored routes remain separately scoped in Mint Authority."
+      },
+      {
+        "id": "wars-tempo-bridge-deposit",
+        "label": "Ripio Tempo Tip20BridgeDeposit burn and fulfillment rail",
+        "routeRefs": [
+          "tempo:0x20c0000000000000000000009ebea3d43a08bad1"
+        ],
+        "capabilities": [
+          "bridge-burn",
+          "bridge-mint",
+          "peer-config"
+        ],
+        "controllerChain": "tempo",
+        "controllerAddress": "0xba370290e94af389284fca4afc5dc6fcdbf3a2fc",
+        "failureDomainKeys": [
+          "protocol:ripio-issuer-bridge",
+          "contract:tempo:0xba370290e94af389284fca4afc5dc6fcdbf3a2fc",
+          "safe:tempo:0x2b839174fe62466067c22e2a4c8054071f9d8d68"
+        ],
+        "authorityType": "contract",
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "Tip20BridgeDeposit is Ripio's issuer-listed Tempo bridge deposit and fulfillment contract; it holds ISSUER_ROLE directly on Tempo wARS and MINTER_ROLE on Tip20LimitedMinterBridge.",
+        "canRaiseCap": "unknown",
+        "routeChecks": {
+          "lockboxOrEscrow": "Ripio's developer directory publishes Tip20BridgeDeposit 0xba370290e94af389284fca4afc5dc6fcdbf3a2fc as the Tempo burn/mint bridge entrypoint; standard EVM BridgeDeposit 0x465e6423... has empty code on Tempo.",
+          "pausersAdminsUpgraders": "At Tempo block 52582024, paused()=false and getRoleMembers(DEFAULT_ADMIN_ROLE) returned solely Ripio 4-of-7 Safe 0x2b839174fe62466067c22e2a4c8054071f9d8d68. Contract source is not yet Sourcify-verified on chainId 4217."
+        },
+        "observedAt": "2026-12-06",
+        "observedBlock": 52582024,
+        "sources": [
+          {
+            "label": "Ripio bridge deployment directory (Tempo Tip20BridgeDeposit)",
+            "url": "https://bridge.ripio.com/developers"
+          },
+          {
+            "label": "Tempo pinned Tip20BridgeDeposit reads at block 52582024 (2026-12-06T22:11:57Z)",
+            "url": "https://api-tempo-mainnet.n.dwellir.com"
+          }
+        ],
+        "evidence": "At pinned Tempo block 52582024 (hash 0x59522b243aa7940d65ce006a17897567ded8c395edd8335992e185c6a42d5364, 2026-12-06T22:11:57Z), issuer-listed Tip20BridgeDeposit 0xba370290e94af389284fca4afc5dc6fcdbf3a2fc carries live bytecode, holds TIP-20 ISSUER_ROLE on Tempo wARS, holds MINTER_ROLE on Tip20LimitedMinterBridge, is unpaused, and has Ripio Safe 0x2b839174fe62466067c22e2a4c8054071f9d8d68 as sole DEFAULT_ADMIN_ROLE member. Source code is not yet verified on Sourcify chainId 4217, so exact operator enumeration and fee/route caps remain unverified."
+      },
+      {
+        "id": "wars-tempo-limited-minter-bridge",
+        "label": "Ripio Tempo Tip20LimitedMinterBridge destination adapter",
+        "routeRefs": [
+          "tempo:0x20c0000000000000000000009ebea3d43a08bad1"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "rate-limit",
+          "pause"
+        ],
+        "controllerChain": "tempo",
+        "controllerAddress": "0x854e404902a24557d9a2aadc8e05b2c502c12fd8",
+        "failureDomainKeys": [
+          "protocol:ripio-issuer-bridge",
+          "contract:tempo:0x854e404902a24557d9a2aadc8e05b2c502c12fd8",
+          "contract:tempo:0xba370290e94af389284fca4afc5dc6fcdbf3a2fc",
+          "safe:tempo:0x2b839174fe62466067c22e2a4c8054071f9d8d68"
+        ],
+        "authorityType": "contract",
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "Tip20LimitedMinterBridge is Ripio's Tempo destination bridge-mint adapter; it holds TIP-20 ISSUER_ROLE on Tempo wARS and grants MINTER_ROLE to Ripio Safe 0x2b839174... and Tip20BridgeDeposit 0xba370290....",
+        "canRaiseCap": true,
+        "routeChecks": {
+          "trustedPeerOrRemote": "At Tempo block 52582024, getRoleMembers(MINTER_ROLE) returned Ripio Safe 0x2b839174fe62466067c22e2a4c8054071f9d8d68 and Tip20BridgeDeposit 0xba370290e94af389284fca4afc5dc6fcdbf3a2fc.",
+          "pausersAdminsUpgraders": "paused()=false, and both DEFAULT_ADMIN_ROLE and role 0x8f40ae53... are held solely by Ripio 4-of-7 Safe 0x2b839174fe62466067c22e2a4c8054071f9d8d68. Source code is not yet Sourcify-verified on chainId 4217."
+        },
+        "observedAt": "2026-12-06",
+        "observedBlock": 52582024,
+        "sources": [
+          {
+            "label": "Ripio bridge deployment directory (Tempo Tip20LimitedMinterBridge)",
+            "url": "https://bridge.ripio.com/developers"
+          },
+          {
+            "label": "Tempo pinned Tip20LimitedMinterBridge reads at block 52582024 (2026-12-06T22:11:57Z)",
+            "url": "https://api-tempo-mainnet.n.dwellir.com"
+          }
+        ],
+        "evidence": "At pinned Tempo block 52582024 (hash 0x59522b243aa7940d65ce006a17897567ded8c395edd8335992e185c6a42d5364, 2026-12-06T22:11:57Z), issuer-listed Tip20LimitedMinterBridge 0x854e404902a24557d9a2aadc8e05b2c502c12fd8 carries live bytecode, holds TIP-20 ISSUER_ROLE on Tempo wARS, is unpaused, has Ripio Safe 0x2b839174fe62466067c22e2a4c8054071f9d8d68 as DEFAULT_ADMIN_ROLE, and grants MINTER_ROLE to the Safe and Tip20BridgeDeposit 0xba370290e94af389284fca4afc5dc6fcdbf3a2fc. Standard EVM LimitedMinterBridge 0x46167cb0... has empty code on Tempo. Source code is not yet verified on Sourcify chainId 4217."
       }
     ]
   }
