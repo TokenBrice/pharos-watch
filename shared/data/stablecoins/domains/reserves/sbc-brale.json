@@ -28,24 +28,24 @@
         "liquidity",
         "custody"
       ],
-      "liquidityHorizon": "unknown"
+      "liquidityHorizon": "one-day"
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-10-20",
-    "reviewer": "C05 bottom-up refinement 2026-10-21",
+    "reviewedAt": "2026-12-06",
+    "reviewer": "C05 bottom-up refinement 2026-10-21; W2B-RESV-SLICE-1 liquidity classification 2026-12-06",
     "confidence": "verified",
     "sources": [
       {
-        "label": "Michael Coglianese, CPA, P.C. (MCCPA) SBC Reserve Attestation Report - September 2026 (retrieved 2026-10-20; re-verified 2026-11-23)",
+        "label": "Michael Coglianese, CPA, P.C. (MCCPA) SBC Reserve Attestation Report - September 2026 (retrieved 2026-10-20; re-verified 2026-11-23; still the latest monthly report on 2026-12-06)",
         "url": "https://brale.xyz/assets/reports/SBC-Stable-Coin-Reserve-Attestation-Report-09-2026.pdf"
       },
       {
-        "label": "Brale SBC reserve disclosures",
+        "label": "Brale SBC reserve disclosures (re-read 2026-12-06: SBC fully backed by cash, cash equivalents, and short duration U.S. treasuries; always redeemable 1:1 for U.S. dollars)",
         "url": "https://brale.xyz/stablecoins/SBC"
       }
     ],
-    "rationale": "MCCPA's independent performance attestation report, dated October 13, 2026, examines Brale's assertion as of September 30, 2026 at 11:50 PM Eastern. It records $20,185,277 of cash and cash equivalents and $1,408,578 of U.S. government-backed debt against 21,593,854 SBC issued across all thirty named supported blockchains. The printed reserve total is $21,593,854 while the two rounded categories sum to $21,593,855; composition is normalized to the category sum, producing 93.476950% cash and 6.523050% government-backed debt without changing either published amount. The unmodified AICPA direct-examination opinion states the assertion is fairly stated in all material respects. MCCPA relied on company-provided records without independently confirming their authenticity. Accounts are described as unencumbered and segregated from Brale's other accounts; banks, instrument identifiers, account withdrawal terms, debt maturities and provider allocations remain undisclosed.",
+    "rationale": "MCCPA's independent performance attestation report, dated October 13, 2026, examines Brale's assertion as of September 30, 2026 at 11:50 PM Eastern. It records $20,185,277 of cash and cash equivalents and $1,408,578 of U.S. government-backed debt against 21,593,854 SBC issued across all thirty named supported blockchains. The printed reserve total is $21,593,854 while the two rounded categories sum to $21,593,855; composition is normalized to the category sum, producing 93.476950% cash and 6.523050% government-backed debt without changing either published amount. The unmodified AICPA direct-examination opinion states the assertion is fairly stated in all material respects. MCCPA relied on company-provided records without independently confirming their authenticity. Accounts are described as unencumbered and segregated from Brale's other accounts; banks, instrument identifiers, account withdrawal terms, debt maturities and provider allocations remain undisclosed. Classification reviewed 2026-12-06 against the live issuer page (HTTP 200): Brale describes SBC as fully backed by cash, cash equivalents, and short duration U.S. treasuries held in its regulated treasury infrastructure, reported daily and always redeemable 1:1 for U.S. dollars, so the government-backed debt row carries the one-day liquidity horizon consistent with the reviewed adapter profile; no instrument-level maturity is disclosed, so maturityDaysMax stays unset rather than inferring a maximum from 'short duration'.",
     "compositionBasis": "MCCPA independent performance examination of Brale's SBC Reserve Report as of September 30, 2026",
     "compositionAsOf": "2026-09-30",
     "scope": "full-composition",
