@@ -4,35 +4,17 @@
     {
       "sourceKey": "reservoir:usdc",
       "name": "USDC positions",
-      "pct": 53.830395468729755,
+      "pct": 75.80141182692745,
       "risk": "medium",
       "coinId": "usdc-circle",
       "depType": "collateral",
       "assetClass": "protocol-position",
-      "issuerOrObligor": "Circle (USDC), including Aave, Curvance, Morpho Steakhouse Prime Instant and Morpho Rockaway positions",
+      "issuerOrObligor": "Circle (USDC), including Curvance USDC lending on Monad, the Morpho Rockaway USDC Reservoir Ecosystem vault, USDC held on Pharos and native Ethereum USDC",
       "riskFactors": [
         "counterparty",
         "custody",
         "liquidity",
         "legal",
-        "smart-contract"
-      ],
-      "liquidityHorizon": "one-day"
-    },
-    {
-      "sourceKey": "reservoir:usd1",
-      "name": "USD1 lending markets",
-      "pct": 24.32628026852252,
-      "risk": "medium",
-      "coinId": "usd1-world-liberty-financial",
-      "depType": "collateral",
-      "assetClass": "protocol-position",
-      "issuerOrObligor": "World Liberty Financial (USD1) via Dolomite",
-      "riskFactors": [
-        "counterparty",
-        "custody",
-        "legal",
-        "liquidity",
         "smart-contract"
       ],
       "liquidityHorizon": "one-day"
@@ -40,7 +22,7 @@
     {
       "sourceKey": "reservoir:ausd",
       "name": "AUSD lending markets",
-      "pct": 16.677856038966468,
+      "pct": 23.264061477083786,
       "risk": "medium",
       "coinId": "ausd-agora",
       "depType": "collateral",
@@ -58,7 +40,7 @@
     {
       "sourceKey": "reservoir:gauntlet-usdg-premium",
       "name": "USDG deposited in Morpho Gauntlet USDG Premium vault",
-      "pct": 2.664356591801944,
+      "pct": 0.9345266959887719,
       "risk": "high",
       "coinId": "usdg-paxos",
       "depType": "collateral",
@@ -72,58 +54,11 @@
         "concentration"
       ],
       "liquidityHorizon": "unknown"
-    },
-    {
-      "sourceKey": "reservoir:steakhouse-usdg-pro",
-      "name": "USDG deposited in Morpho Steakhouse USDG Pro vault",
-      "pct": 0.676978347627514,
-      "risk": "high",
-      "assetClass": "protocol-position",
-      "issuerOrObligor": "Paxos (USDG) via Morpho Steakhouse USDG Pro vault on Arbitrum",
-      "riskFactors": [
-        "credit",
-        "counterparty",
-        "liquidity",
-        "smart-contract",
-        "concentration"
-      ],
-      "liquidityHorizon": "unknown",
-      "coinId": "usdg-paxos",
-      "depType": "collateral"
-    },
-    {
-      "sourceKey": "reservoir:agua",
-      "name": "Agua Global Carry Vault (USDC-denominated ERC-4626)",
-      "pct": 1.8241220335010542,
-      "risk": "high",
-      "coinId": "usdc-circle",
-      "depType": "collateral",
-      "assetClass": "protocol-position",
-      "issuerOrObligor": "Circle USDC via Agua Global Carry Vault",
-      "riskFactors": ["credit", "counterparty", "custody", "liquidity", "smart-contract"],
-      "liquidityHorizon": "unknown"
-    },
-    {
-      "sourceKey": "reservoir:gho",
-      "name": "GHO lending markets",
-      "pct": 1.1250850745292426e-05,
-      "risk": "medium",
-      "coinId": "gho-aave",
-      "depType": "collateral",
-      "assetClass": "protocol-position",
-      "issuerOrObligor": "Aave (GHO supply markets on Plasma and Monad)",
-      "riskFactors": [
-        "counterparty",
-        "smart-contract",
-        "liquidity",
-        "market"
-      ],
-      "liquidityHorizon": "one-day"
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-11-04",
-    "reviewer": "Pharos issue #1707 exact USDG-vault review 2026-11-04",
+    "reviewedAt": "2026-12-06",
+    "reviewer": "W2B-RESV-SLICE-1 pre-expiry renewal 2026-12-06 (raw reserves API captured 2026-12-06T21:05:15Z); prior Pharos issue #1707 exact USDG-vault review 2026-11-04",
     "confidence": "verified",
     "sources": [
       {
@@ -161,11 +96,15 @@
       {
         "label": "Morpho exact Steakhouse USDG Pro vault on Arbitrum",
         "url": "https://app.morpho.org/arbitrum/vault/0xbeeff72b77e7584a450e887125f25e8d8819016a/steakhouse-usdg-pro"
+      },
+      {
+        "label": "Reservoir raw reserves API captured 2026-12-06T21:05:15Z (HTTP 200; timestamp-less issuer balance sheet, totalAssets $93989801.251922)",
+        "url": "https://fireworks-git-master-fortunafi.vercel.app/api/reserves/raw"
       }
     ],
-    "rationale": "The raw reserves API captured 2026-11-04T22:01:31Z reports totalAssets $124073600.16780875121112909 and totalLiabilities $123799337.046365292762574656. All positive rows are normalized without rounding through the reviewed adapter categories. Morpho Gauntlet USDG Premium is $3,305,763.144757 (2.664356591801944%) and Morpho Steakhouse USDG Pro is $839,951.408258 (0.676978347627514%). At Arbitrum block 521297920 (hash 0x75165f6a788e538c08918480d9744d30e57b590963d6c62b4f355045e7ed4087, 2026-11-04T21:57:16Z), asset() on both exact vaults returned tracked native USDG 0x004b506865409877c9fa29bfb1eba929984b9bbc; the Steakhouse vault also returned a positive balanceOf() for Reservoir adapter 0x289c204b35859bfb924b9c0759a4fe80f610671c. This establishes the held-vault underlying identity, not its borrower collateral or executable liquidity. The prior unlinked Steakhouse slice is replaced by the exact chain-and-address-keyed USDG collateral mapping. Credit, concentration, smart-contract and unknown liquidity risks remain explicit. The issuer API has no composition timestamp: compositionAsOf is the retrieval date, not a certified issuer period end. Equity $274263.121443458448554434 is balance-sheet context, not reserve capacity. Prior reviewed observation (2026-10-29, retained as history): The configured raw reserves API fetched 2026-10-29 reports totalAssets $115,828,521.96902596717579039 and totalLiabilities $115,580,352.796182594109878244. All positive rows are retained at unrounded precision and normalized through the reviewed adapter bucket rules: USDC positions 41.65844718130937%, USD1 lending markets 31.655365107742945%, AUSD lending markets 17.84495268906073%, USDG deposited in the Morpho Gauntlet USDG Premium vault 5.183559432958626% ($6,004,040.276582, Arbitrum vault 0x390c1bb01f3f627144a40617e287d4ce3d5abcfa), Agua Global Carry Vault 1.3500047359036067%, and GHO lending markets 0.7197792195496548%. The previous composition's Morpho Sentora PRIME PYUSD position is no longer present in the issuer balance sheet; no PRIME row was returned, so that slice is withdrawn. A new positive row, Morpho Steakhouse USDG Pro ($1,839,231.409524, Arbitrum vault 0xbeeff72b77e7584a450e887125f25e8d8819016a), has no reviewed adapter category and is retained as a 1.5878916334750728% insufficient-evidence slice rather than mapped by label. USDG is a reviewed bucket with tracked coin usdg-paxos. The $248,169.172843373065912146 equity line is retained as issuer-reported balance-sheet context, not reserve capacity. The issuer payload exposes no source composition timestamp; compositionAsOf is the 2026-10-29 retrieval date, not an issuer period end.",
-    "compositionBasis": "Reservoir raw reserves API captured 2026-11-04T22:01:31Z; all positive totalBalanceValue rows normalized without rounding by reviewed adapter buckets. Both Arbitrum USDG vault identities independently joined to asset() at block 521297920; the issuer API is not block-pinned or source-timestamped.",
-    "compositionAsOf": "2026-11-04",
+    "rationale": "The raw reserves API captured 2026-12-06T21:05:15Z reports totalAssets $93989801.251922 and totalLiabilities $93770438.624183841150243701 (equity $219362.627738158849756299; collateralization 1.0023). The nine positive asset rows sum exactly to totalAssets with no source-total gap and normalize without rounding through the reviewed adapter buckets: USDC positions 75.80141182692745% ($71,245,596.322280 across Curvance USDC lending on Monad, the Morpho Rockaway USDC Reservoir Ecosystem vault, USDC on Pharos and native Ethereum USDC), AUSD lending markets 23.264061477083786% ($21,865,845.145436, Curvance AUSD on Monad) and Morpho Gauntlet USDG Premium 0.9345266959887719% ($878,359.784206, Arbitrum vault 0x390c1bb01f3f627144a40617e287d4ce3d5abcfa). The USD1, Steakhouse USDG Pro, Agua and GHO positions present on 2026-11-04 no longer appear in the issuer balance sheet, so those slices are withdrawn. The Gauntlet USDG Premium vault identity (asset() = tracked native USDG) was pinned at Arbitrum block 521297920 on 2026-11-04 and is retained as standing identity evidence. The issuer API has no composition timestamp: compositionAsOf is the retrieval date, not a certified issuer period end. Equity is balance-sheet context, not reserve capacity. Prior reviewed observation (2026-11-04, retained as history): The raw reserves API captured 2026-11-04T22:01:31Z reports totalAssets $124073600.16780875121112909 and totalLiabilities $123799337.046365292762574656. All positive rows are normalized without rounding through the reviewed adapter categories. Morpho Gauntlet USDG Premium is $3,305,763.144757 (2.664356591801944%) and Morpho Steakhouse USDG Pro is $839,951.408258 (0.676978347627514%). At Arbitrum block 521297920 (hash 0x75165f6a788e538c08918480d9744d30e57b590963d6c62b4f355045e7ed4087, 2026-11-04T21:57:16Z), asset() on both exact vaults returned tracked native USDG 0x004b506865409877c9fa29bfb1eba929984b9bbc; the Steakhouse vault also returned a positive balanceOf() for Reservoir adapter 0x289c204b35859bfb924b9c0759a4fe80f610671c. This establishes the held-vault underlying identity, not its borrower collateral or executable liquidity. The prior unlinked Steakhouse slice is replaced by the exact chain-and-address-keyed USDG collateral mapping. Credit, concentration, smart-contract and unknown liquidity risks remain explicit. The issuer API has no composition timestamp: compositionAsOf is the retrieval date, not a certified issuer period end. Equity $274263.121443458448554434 is balance-sheet context, not reserve capacity. Prior reviewed observation (2026-10-29, retained as history): The configured raw reserves API fetched 2026-10-29 reports totalAssets $115,828,521.96902596717579039 and totalLiabilities $115,580,352.796182594109878244. All positive rows are retained at unrounded precision and normalized through the reviewed adapter bucket rules: USDC positions 41.65844718130937%, USD1 lending markets 31.655365107742945%, AUSD lending markets 17.84495268906073%, USDG deposited in the Morpho Gauntlet USDG Premium vault 5.183559432958626% ($6,004,040.276582, Arbitrum vault 0x390c1bb01f3f627144a40617e287d4ce3d5abcfa), Agua Global Carry Vault 1.3500047359036067%, and GHO lending markets 0.7197792195496548%. The previous composition's Morpho Sentora PRIME PYUSD position is no longer present in the issuer balance sheet; no PRIME row was returned, so that slice is withdrawn. A new positive row, Morpho Steakhouse USDG Pro ($1,839,231.409524, Arbitrum vault 0xbeeff72b77e7584a450e887125f25e8d8819016a), has no reviewed adapter category and is retained as a 1.5878916334750728% insufficient-evidence slice rather than mapped by label. USDG is a reviewed bucket with tracked coin usdg-paxos. The $248,169.172843373065912146 equity line is retained as issuer-reported balance-sheet context, not reserve capacity. The issuer payload exposes no source composition timestamp; compositionAsOf is the 2026-10-29 retrieval date, not an issuer period end.",
+    "compositionBasis": "Reservoir raw reserves API captured 2026-12-06T21:05:15Z; all positive totalBalanceValue rows normalized without rounding by reviewed adapter buckets. The Arbitrum Gauntlet USDG vault identity was independently joined to asset() at block 521297920 on 2026-11-04; the issuer API is not block-pinned or source-timestamped.",
+    "compositionAsOf": "2026-12-06",
     "scope": "full-composition",
     "knownUnknownExposure": "Every positive captured API row maps to a reviewed adapter category. USDG vault borrower-side collateral, credit, liquidity and custody risks remain within the protocol-position claims; the timestamp-less issuer API does not prove independent freshness.",
     "knownUnknownExposurePct": 0,

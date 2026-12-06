@@ -3,7 +3,7 @@
   "reserves": [
     {
       "name": "Brazilian federal government bonds",
-      "pct": 95.53639646,
+      "pct": 99.99974069,
       "risk": "low",
       "assetClass": "government-security",
       "issuerOrObligor": "Federative Republic of Brazil",
@@ -11,17 +11,8 @@
       "liquidityHorizon": "unknown"
     },
     {
-      "name": "ETFs linked to Brazilian Treasury securities",
-      "pct": 4.46360084,
-      "risk": "low",
-      "assetClass": "fund-share",
-      "issuerOrObligor": "Undisclosed Brazilian Treasury ETF issuers",
-      "riskFactors": ["credit", "duration", "liquidity", "custody", "counterparty"],
-      "liquidityHorizon": "unknown"
-    },
-    {
       "name": "Cash and equivalents",
-      "pct": 0.0000027,
+      "pct": 0.00025931,
       "risk": "medium",
       "assetClass": "cash",
       "issuerOrObligor": "Undisclosed reserve-account institution",
@@ -30,44 +21,37 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-10-10",
-    "reviewer": "Sol curation campaign 2026-10-11 (L03BRLV)",
+    "reviewedAt": "2026-12-06",
+    "reviewer": "W2B-RESV-EXP-3 renewal 2026-12-06 (Crown technical note NT-12/2026 read directly)",
     "confidence": "verified",
     "sources": [
       {
-        "label": "Fact Finance BRLV technical proof-of-reserves memo dated September 30, 2026; observed 2026-10-10T23:32:23Z",
-        "url": "https://dfg4lo8c2lfcn.cloudfront.net/report_brlv_9_2026_b6d73237cb.pdf"
+        "label": "Crown BRLV technical note NT-12/2026 on proof-of-reserves procedures, base date December 3, 2026 23:59, signed December 4, 2026; observed 2026-12-06",
+        "url": "https://dfg4lo8c2lfcn.cloudfront.net/report_brlv_12_2026_pt_e7e14df401.pdf"
       },
       {
-        "label": "Crown Portuguese transparency index linking September 2026 as newest monthly attestation; observed 2026-10-10T23:32:23Z",
+        "label": "Crown Portuguese transparency index listing Dezembro 2026 (NT-12/2026) as the newest monthly attestation; CMS publishedAt 2026-12-05T23:21:54Z, observed 2026-12-06",
         "url": "https://www.crown-brlv.com/transparencia/"
       }
     ],
-    "rationale": "Reviewed both pages of Fact Finance's September 30, 2026 BRLV technical verification memo, linked by Crown's Portuguese transparency index. Its reserve rows reconcile exactly to R$377,991,098.61: R$361,119,074.57 in Brazilian Treasury bonds, R$16,872,013.84 in Brazilian Treasury ETFs, and R$10.20 in cash/equivalents. Category weights are computed from those stated balances to eight decimal places, retaining the cash row rather than assigning its weight to government securities. The memo reports R$377,989,540.00 of BRLV liabilities and R$1,558.61 excess reserves; no surplus credit or deployment-level supply claim is inferred. It still labels the network Base but links 0xd7ca0e2c36d647446b782d1b72308e598373e2f5, which Crown's official address table identifies as Ethereum BRLV; Base BRLV is 0xd2047ebdb205ee6862b69ae9fb3501652cc97d36. The report is signed by Rodrigo Molin da Silva and prints CRC PR-052428/O and CNAI 10106, but describes technical PoR procedures without an identified financial-assurance standard or assurance opinion. The new signature does not establish an upgraded assurance method or attestor tier.",
-    "compositionBasis": "Fact Finance BRLV technical verification memo dated September 30, 2026, section 3; each category's reported BRL balances divided by the exact total R$377,991,098.61, expressed as percentages to eight decimal places.",
-    "compositionAsOf": "2026-09-30",
+    "rationale": "Re-verified 2026-12-06 from Crown technical note NT-12/2026 (base date December 3, 2026 at 23:59, signed in Curitiba December 4, 2026, listed by the Portuguese transparency index December 5, 2026). The note applies the section 8 procedures to the AuditKey-prepared BRLV proof-of-reserves report and reports no exceptions: R$376,926,110.62 in public securities and sovereign debt and R$977.42 in cash and cash equivalents against R$371,246,557.74 of tokens in circulation, a 101.53% collateralization index. Category weights are those BRL balances over the exact total R$376,927,088.04 to eight decimal places; the cash row is retained rather than assigned to securities. Since the October 2026 note the issuer no longer itemizes Treasury-linked ETFs, so the former fund-share slice is not reported and no ETF holding is inferred in either direction. The signer obtained custodian positions, checked that the accounts and custody are in the issuer's CNPJ name, recalculated market value, read totalSupply at the named blocks and compared reserves with supply, but the note states it is not NBC TO 3000 assurance, expresses no opinion or conclusion, and is contracted and remunerated by AuditKey Ltda; the assurance method and attestor tier are therefore unchanged. The contract table now matches Crown's official Base and Ethereum addresses. Pinned reads at the note's blocks return the Ethereum supply exactly (1,154,358.84 BRLV at block 26554561) but 369,733,955.02 BRLV on Base at block 65850121 against the note's R$370,092,198.90, an unexplained R$358,243.88 liability-side difference that does not touch the custodian-sourced reserve balances.",
+    "compositionBasis": "Crown BRLV technical note NT-12/2026, section 3; each category's reported BRL balance divided by the exact total R$376,927,088.04, expressed as a percentage to eight decimal places.",
+    "compositionAsOf": "2026-12-03",
     "scope": "full-composition",
-    "knownUnknownExposure": "The September 30 memo identifies every reserve category and balance but omits security identifiers, maturity maxima, fund issuers and look-through, reserve-account institutions, and provider-level allocations. Liquidity horizons remain unknown. Its printed report date is the composition date; the public posting date is not established. The Portuguese index currently links this September memo, whereas earlier English-index research identified August as newest. The repeated Base/Ethereum contract-label mismatch prevents treating this memo as an exact deployment census. Its technical procedures and printed accountant credentials do not establish a financial-assurance engagement.",
+    "knownUnknownExposure": "The December 3 note identifies two reserve categories and their balances but omits security identifiers, maturity maxima, instrument look-through (including whether any Treasury-linked ETFs remain inside the public-securities category), the cash reserve-account institution, and provider-level allocations. Liquidity horizons remain unknown. Its printed base date is the composition date and the signed date is the publication stand-in. The note expresses no assurance opinion, and the Base supply figure does not reconcile to the pinned totalSupply at the cited block, so the liability side is not an exact deployment census.",
     "knownUnknownExposurePct": 0,
     "nonLinkDispositions": [
       {
         "reserveIndex": 0,
         "reserveName": "Brazilian federal government bonds",
-        "pct": 95.53639646,
+        "pct": 99.99974069,
         "disposition": "untracked-exogenous-asset",
-        "rationale": "Brazilian federal government securities are external reserve assets rather than tracked stablecoin dependencies."
+        "rationale": "Brazilian public securities and sovereign debt are external reserve assets rather than tracked stablecoin dependencies."
       },
       {
         "reserveIndex": 1,
-        "reserveName": "ETFs linked to Brazilian Treasury securities",
-        "pct": 4.46360084,
-        "disposition": "untracked-exogenous-asset",
-        "rationale": "Brazilian Treasury-linked ETF shares are external reserve assets rather than tracked stablecoin dependencies."
-      },
-      {
-        "reserveIndex": 2,
         "reserveName": "Cash and equivalents",
-        "pct": 0.0000027,
+        "pct": 0.00025931,
         "disposition": "untracked-exogenous-asset",
         "rationale": "Reported BRL cash and equivalents are external reserve assets, not tracked stablecoin dependencies; the reserve-account institution is undisclosed."
       }

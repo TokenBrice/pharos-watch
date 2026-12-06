@@ -3,7 +3,7 @@
   "reserves": [
     {
       "name": "STRCx",
-      "pct": 24.84471,
+      "pct": 17.896812,
       "risk": "high",
       "assetClass": "tokenized-security",
       "issuerOrObligor": "Backed Assets (JE) Limited via Kraken xStocks; STRCx exposure to Strategy, Inc.",
@@ -19,7 +19,7 @@
     },
     {
       "name": "Other unitemized Ethereum Settlement Wallet assets",
-      "pct": 2.504773,
+      "pct": 1.895304,
       "risk": "high",
       "assetClass": "other",
       "issuerOrObligor": "Hermetica protocol Ethereum settlement wallet",
@@ -34,7 +34,7 @@
     },
     {
       "name": "Stacks Redeeming Reserve",
-      "pct": 1.771492,
+      "pct": 0.188734,
       "risk": "high",
       "assetClass": "other",
       "issuerOrObligor": "Hermetica protocol redemption-liquidity wallet on Stacks",
@@ -47,7 +47,7 @@
     },
     {
       "name": "Reserve Fund USDC",
-      "pct": 5.016966,
+      "pct": 3.620469,
       "risk": "low",
       "coinId": "usdc-circle",
       "depType": "collateral",
@@ -61,7 +61,7 @@
     },
     {
       "name": "Unitemized Copper custodied assets",
-      "pct": 40.702056,
+      "pct": 37.231750,
       "risk": "high",
       "assetClass": "other",
       "issuerOrObligor": "Hermetica protocol assets held with Copper Markets (Switzerland) AG",
@@ -74,45 +74,38 @@
       "liquidityHorizon": "unknown"
     },
     {
-      "name": "Clear Street custodied STRC",
-      "pct": 24.829813,
+      "name": "Clear Street custodied STRC and SATA shares, net of USD margin debit",
+      "pct": 39.166931,
       "risk": "high",
       "assetClass": "public-credit",
-      "issuerOrObligor": "Strategy Inc. Variable Rate Series A Perpetual Stretch Preferred Stock (STRC), held at Clear Street",
+      "issuerOrObligor": "Strategy Inc. Variable Rate Series A Perpetual Stretch Preferred Stock (STRC) and Strive, Inc. Variable Rate Series A Perpetual Preferred Stock (SATA), held at Clear Street (U.S. broker-dealer) and net of a negative USD brokerage balance",
       "riskFactors": [
         "credit",
         "market",
         "counterparty",
         "custody",
-        "concentration"
-      ],
-      "liquidityHorizon": "unknown"
-    },
-    {
-      "name": "Clear Street custodied USD",
-      "pct": 0.330191,
-      "risk": "low",
-      "assetClass": "cash",
-      "issuerOrObligor": "Hermetica protocol USD balance held at Clear Street (U.S. broker-dealer)",
-      "riskFactors": [
-        "counterparty",
-        "custody"
+        "concentration",
+        "leverage"
       ],
       "liquidityHorizon": "unknown"
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-11-19",
-    "reviewer": "GLM reserve renewal 2026-11-19 (stale-composition drain)",
+    "reviewedAt": "2026-12-06",
+    "reviewer": "W2B-RESV-EXP-4 reserve renewal 2026-12-06 (November report)",
     "confidence": "verified",
     "sources": [
       {
-        "label": "Hermetica October 2026 report; snapshot October 31 23:59 UTC, published November 5",
-        "url": "https://blog.hermetica.fi/p/custodian-attestations-of-assets-backing-usdh-october-2026"
+        "label": "Hermetica November 2026 report; snapshot November 30 23:59 UTC, published December 3, 2026",
+        "url": "https://blog.hermetica.fi/p/custodian-attestations-of-assets-backing-usdh-november-2026"
       },
       {
         "label": "Hermetica integrates Clear Street (2026-10-05); U.S. broker-dealer executes, settles and custodies reserve securities",
         "url": "https://blog.hermetica.fi/p/hermetica-integrates-clear-street"
+      },
+      {
+        "label": "Hermetica: Strive's SATA joins USDh reserves (2026-11-12); SATA is Strive, Inc.'s Variable Rate Series A Perpetual Preferred Stock (Nasdaq: SATA) held through the Clear Street brokerage account",
+        "url": "https://blog.hermetica.fi/p/strive-s-sata-joins-usdh-reserves"
       },
       {
         "label": "Hermetica STRCx credit-instrument backing integration",
@@ -123,31 +116,31 @@
         "url": "https://sppdownloaddocumentservice.l-p-a.com/api/DownloadDocument/UPI/CH1500008482/BF%20Final%20Terms%20AND%20Summary%20%28PDF%29"
       }
     ],
-    "rationale": "Scoped October 31, 2026 23:59 UTC backing review from the report published November 5, fetched November 19. Total reported backing is $1,996,189.05 against $1,894,175.36 USDh (105.39% coverage, matching the report's stated ratio). The Ethereum Settlement Wallet holds $545,947.39, of which 5,003.00 STRCx are worth $495,947.39 at $99.13 per share, leaving $50,000.00 unitemized. Clear Street custodies $502,241.24, itemized as 5,000 STRC shares worth $495,650.00 at $99.13 plus $6,591.24 USD. Copper holds $812,489.98 in aggregate including unrealized P&L, without instrument weights; Ceffu holds $0. The Stacks Redeeming Reserve holds $35,362.33 unitemized; the Reserve Fund holds $100,148.12 USDC and $0.00 USDh. Percentages are independently calculated against reported total backing and rounded to six decimals. Location amounts sum to $1,996,189.06; the one-cent discrepancy is reporting rounding, not a balancing asset or favourable coverage claim. October adds the Clear Street location and rebalances the book: STRCx falls from 67.1% to 24.84% while unitemized Copper rises to 40.70%. Clear Street's STRC is the directly held listed share, not the STRCx wrapper, so it is classified public-credit with the conservative high tier (STRC is unlisted in the canonical symbol map, consistent with the STRCx and STRCon treatment) and an unknown liquidity horizon because the report states no liquidation or settlement terms; the Clear Street USD balance is cash with the same unstated-horizon treatment. The STRCx slice retains the over-seven-days horizon recording the May 8, 2026 final-terms redemption restrictions (KYC before acceptance, five Business Days to instruct payment, postponement under underlying illiquidity), not a guaranteed settlement maximum or measured liquidity; the perpetual instruments have no finite maturity maximum, so no numeric maturity is invented. Copper's subtotal carries a signed custodian balance attestation within its stated scope; Clear Street's is supported by its monthly brokerage statement, and the $502,241.24 subtotal follows Hermetica's reporting basis (the statement shows $6,591.23 trade-date cash and a separate $3,150.06 accrued balance that Hermetica excludes); the whole book, legal safeguards and hedge reconciliation are not independently attested.",
-    "compositionBasis": "October 31, 2026 Hermetica report (23:59 UTC snapshot): itemized STRCx, Clear Street STRC and USD, and Reserve Fund USDC plus explicit unclassified settlement-wallet, Copper and Stacks residuals; six-decimal shares of reported $1,996,189.05 backing",
-    "compositionAsOf": "2026-10-31",
+    "rationale": "Scoped November 30, 2026 23:59 UTC backing review from the report published December 3, 2026 (HTTP 200, fetched 2026-12-06). Total reported backing is $2,764,999.44 against $2,703,225.17 USDh (102.29% coverage, matching the report's stated ratio). The Ethereum Settlement Wallet holds $547,251.90, of which 5,052.55 STRCx are worth $494,846.75 at $97.94 per share, leaving $52,405.15 unitemized. Clear Street custodies a net $1,082,965.43, itemized as 8,900 STRC shares worth $871,666.00 at $97.94, 3,600 SATA shares worth $324,936.00 at $90.26, and a negative USD balance of -$113,636.57. A reserve slice cannot carry a negative weight, so the Clear Street location is kept as one net public-credit row at the custodian's attested subtotal rather than gross instrument rows, and the margin debit is not netted against any single instrument. SATA is Strive, Inc.'s Variable Rate Series A Perpetual Preferred Stock (Nasdaq: SATA), added to USDh reserves on 2026-11-12 and held through Hermetica's Clear Street brokerage account; it is marked at $90.26 in the report, below the $99-$101 trading band Strive targets per the integration post. Copper holds $1,029,457.67 in aggregate including unrealized P&L, without instrument weights; Ceffu holds $0.00. The Stacks Redeeming Reserve holds $5,218.50 unitemized; the Reserve Fund holds $100,105.95 USDC and $0.00 USDh. Percentages are independently calculated against the reported total backing and rounded to six decimals. Location amounts sum to $2,764,999.45; the one-cent discrepancy is reporting rounding, not a balancing asset or favourable coverage claim. Against the October book, STRCx falls from 24.84% to 17.90% and Copper eases from 40.70% to 37.23%, while the net Clear Street position rises from 25.16% (STRC plus USD) to 39.17% as SATA joins STRC. The unresolved share falls from 44.98% to 39.32% because Copper's share eases and the smaller book shrinks the unitemized wallet and Stacks residuals. The Clear Street listed shares keep the conservative high tier with an unknown liquidity horizon because the report states no liquidation or settlement terms; the STRCx slice retains the over-seven-days horizon recording the May 8, 2026 final-terms redemption restrictions (KYC before acceptance, five Business Days to instruct payment, postponement under underlying illiquidity), not a guaranteed settlement maximum or measured liquidity; the perpetual instruments have no finite maturity maximum, so no numeric maturity is invented. Copper's subtotal carries a signed custodian balance attestation within its stated scope; Clear Street's is supported by its monthly brokerage statement; the whole book, legal safeguards and hedge reconciliation are not independently attested.",
+    "compositionBasis": "November 30, 2026 Hermetica report (23:59 UTC snapshot): itemized STRCx, the net Clear Street STRC/SATA position, and Reserve Fund USDC plus explicit unclassified settlement-wallet, Copper and Stacks residuals; six-decimal shares of the reported $2,764,999.44 backing",
+    "compositionAsOf": "2026-11-30",
     "scope": "full-composition",
-    "knownUnknownExposure": "44.978321% instrument composition remains unknown: 2.504773% other Ethereum Settlement Wallet assets, 40.702056% unitemized Copper custodied assets, and 1.771492% Stacks Redeeming Reserve. Location totals do not prove instrument weights, delta neutrality, liquidity or holder safeguards.",
-    "knownUnknownExposurePct": 44.978321,
+    "knownUnknownExposure": "39.315788% instrument composition remains unknown: 1.895304% other Ethereum Settlement Wallet assets, 37.231750% unitemized Copper custodied assets, and 0.188734% Stacks Redeeming Reserve. Additionally, the Clear Street brokerage account carries a -$113,636.57 USD margin debit (4.11% of reported backing) netted against $1,196,602.00 of gross STRC and SATA perpetual preferred shares; margin terms and liquidation triggers are undisclosed. Location totals do not prove instrument weights, delta neutrality, liquidity or holder safeguards.",
+    "knownUnknownExposurePct": 39.315788,
     "nonLinkDispositions": [
       {
         "reserveIndex": 1,
         "reserveName": "Other unitemized Ethereum Settlement Wallet assets",
-        "pct": 2.504773,
+        "pct": 1.895304,
         "disposition": "insufficient-evidence",
-        "rationale": "October report itemizes STRCx, not the remaining $50,000.00 in the settlement wallet; the residual remains unclassified unknown."
+        "rationale": "November report itemizes STRCx, not the remaining $52,405.15 in the settlement wallet; the residual remains unclassified unknown."
       },
       {
         "reserveIndex": 2,
         "reserveName": "Stacks Redeeming Reserve",
-        "pct": 1.771492,
+        "pct": 0.188734,
         "disposition": "insufficient-evidence",
-        "rationale": "October report gives the $35,362.33 Stacks wallet total without token contents; the residual remains unclassified unknown."
+        "rationale": "November report gives the $5,218.50 Stacks wallet total without token contents; the residual remains unclassified unknown."
       },
       {
         "reserveIndex": 4,
         "reserveName": "Unitemized Copper custodied assets",
-        "pct": 40.702056,
+        "pct": 37.231750,
         "disposition": "insufficient-evidence",
         "rationale": "Copper's scoped attestation covers an aggregate balance including unrealized P&L, without instrument weights or a hedge reconciliation; no instrument split is inferred."
       }

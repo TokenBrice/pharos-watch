@@ -7506,7 +7506,7 @@
       "assetId": "idrt-rupiah-token",
       "scope": {
         "componentKey": "reserve-exposure",
-        "exposureId": "reserve:a04ce16f6cdeba9c7105a50e",
+        "exposureId": "reserve:8c09dee499af486fd94f88ab",
         "factorKey": "liquidity",
         "pillar": "backing",
         "requiredDatum": "liquidityHorizon",
@@ -7534,7 +7534,7 @@
       "assetId": "idrt-rupiah-token",
       "scope": {
         "componentKey": "reserve-exposure",
-        "exposureId": "reserve:a04ce16f6cdeba9c7105a50e",
+        "exposureId": "reserve:8c09dee499af486fd94f88ab",
         "factorKey": "maturity",
         "pillar": "backing",
         "requiredDatum": "maturityDaysMax",
@@ -64306,15 +64306,15 @@
         "componentKey": "reserve-exposure",
         "factorKey": "liquidity",
         "routeKey": null,
-        "exposureId": "reserve:4ff56f62e56392a4dd42b92b",
+        "exposureId": "reserve:f1c28c3de6ee7001d4e34d8a",
         "requiredDatum": "liquidityHorizon"
       },
       "cause": "C",
       "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-11-24T00:05:00Z",
-      "reviewer": "Night run 2026-11-23 (RESV resv-3)",
+      "reviewedAt": "2026-12-06T20:10:00Z",
+      "reviewer": "PR-2B-RESV renewal 2026-12-06",
       "sourcesRefs": [
-        "source:8973836dbfb6eff4d8aa7238",
+        "source:a518cbf4074996d13468759a",
         "source:d183bc6c5d167c4a4726ef6e",
         "source:7cefa094436a5f184a82c350"
       ],
@@ -64324,7 +64324,7 @@
         "surface:7c7ba4fadf58a37890483da4",
         "surface:94cf363d0a338761b3b9f587"
       ],
-      "rationale": "The required datum is a maximum whole-position cash-realization interval for Hermetica's 5,000 Clear Street-custodied STRC shares ($495,650.00 as of October 31, 2026). The October 2026 attestation report, Clear Street integration announcement, and Hermetica liquidity-risk docs disclose that Clear Street executes, settles, and custodies STRC, but publish no contractual unwind timeframe, secondary-market liquidation bound, or brokerage cash-settlement SLA covering full-position exit."
+      "rationale": "The required datum is a maximum whole-position cash-realization interval for Hermetica's net Clear Street brokerage position ($1,082,965.43 as of November 30, 2026: 8,900 STRC shares worth $871,666.00, 3,600 SATA shares worth $324,936.00, net of a -$113,636.57 USD margin debit). The November 2026 attestation report, Clear Street integration announcement, and Hermetica liquidity-risk docs disclose that Clear Street executes, settles, and custodies the preferred shares, but publish no contractual unwind timeframe, secondary-market liquidation bound, margin-release terms, or brokerage cash-settlement SLA covering full-position exit."
     },
     {
       "id": "night-20261123-usdtb-usdc-liquidity",
@@ -103478,6 +103478,17 @@
         "location": "Protocol modifications",
         "excerpt": "CHIP Foundation reserves the right, in its sole and absolute discretion and without liability to any User, to modify the Protocol at any time, including changes to fee structures, reward rates, yield parameters, supported Digital Currency, collateral requirements, or any other Protocol parameter.",
         "assertion": "The operator may change fee structures and protocol parameters at any time, so no published pricing term is a durable ceiling."
+      }
+    },
+    {
+      "id": "source:a518cbf4074996d13468759a",
+      "value": {
+        "url": "https://blog.hermetica.fi/p/custodian-attestations-of-assets-backing-usdh-november-2026",
+        "observedAt": "2026-12-06T20:10:00Z",
+        "datumAsOf": "2026-11-30",
+        "location": "Hermetica November 2026 custodian attestation report (published December 3, 2026)",
+        "excerpt": "Clear Street custodies a net $1,082,965.43 as of 23:59 UTC November 30, 2026, itemized as 8,900 STRC shares ($871,666.00 at $97.94), 3,600 SATA shares ($324,936.00 at $90.26), and a -$113,636.57 USD margin debit.",
+        "assertion": "The November 2026 attestation discloses net Clear Street STRC/SATA and margin-debit balances, but publishes no brokerage liquidation window, cash wire/settlement SLA, margin liquidation triggers, or maximum whole-position realization horizon."
       }
     }
   ],

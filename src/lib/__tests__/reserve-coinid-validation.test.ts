@@ -164,10 +164,6 @@ const REVIEWED_WARNING_IDS = new Map<string, string>([
     LEGACY_FRAX_SELF_EXPOSURE,
   ],
   [
-    "frax-frax::Other reported Frax assets::FRAX",
-    "The sidecar keeps this residual insufficient-evidence with no reviewed instrument classification; its unreviewed source categories (including dai and usdt) stay unlinked at their denominator share, so no tracked coinId is asserted.",
-  ],
-  [
     "fpi-frax::stkcvxFPIFRAX (staked Convex FPI/FRAX LP)::FRAX",
     "The staked Convex FPI/FRAX LP is an identified protocol position, not an isolable upstream FRAX reserve slice, so no single coinId is representative.",
   ],

@@ -2,12 +2,43 @@
   "id": "dusd-dialectic",
   "reserves": [
     {
-      "sourceKey": "makina:protocol:morpho",
-      "name": "Morpho lending positions",
-      "pct": 61.2,
+      "sourceKey": "makina:protocol:makina",
+      "name": "Makina Machine exposure",
+      "pct": 88.89,
+      "risk": "high",
+      "assetClass": "protocol-position",
+      "issuerOrObligor": "Dialectic Carry Machine (DCM, Ethereum) and Dialectic Looped CUSHY Machine (loopCUSHY, Base) held through the DUSD Hub Calibers",
+      "riskFactors": [
+        "counterparty",
+        "smart-contract",
+        "liquidity",
+        "market",
+        "leverage"
+      ],
+      "liquidityHorizon": "unknown"
+    },
+    {
+      "sourceKey": "makina:protocol:aave-v3",
+      "name": "Aave V3 Horizon positions",
+      "pct": 11.1,
       "risk": "medium",
       "assetClass": "protocol-position",
-      "issuerOrObligor": "Morpho vault borrowers and curators reached through Makina Caliber instructions",
+      "issuerOrObligor": "Aave V3 Horizon market (JAAA supply against RLUSD borrow) reached through Makina Caliber instructions",
+      "riskFactors": [
+        "smart-contract",
+        "liquidity",
+        "counterparty",
+        "leverage"
+      ],
+      "liquidityHorizon": "seven-days"
+    },
+    {
+      "sourceKey": "makina:protocol:morpho",
+      "name": "Morpho lending positions",
+      "pct": 0.01,
+      "risk": "medium",
+      "assetClass": "protocol-position",
+      "issuerOrObligor": "Morpho PRIME/PYUSD collateral net of Morpho debt and residual loop positions reached through Makina Caliber instructions",
       "riskFactors": [
         "smart-contract",
         "liquidity",
@@ -19,71 +50,25 @@
     {
       "sourceKey": "makina:protocol:aave-v4",
       "name": "Aave V4 positions",
-      "pct": 21.7,
+      "pct": 0,
       "risk": "medium",
       "assetClass": "protocol-position",
-      "issuerOrObligor": "Aave V4 markets (USDG and frxUSD supply) reached through Makina Caliber instructions",
+      "issuerOrObligor": "Aave V4 frxUSD supply reached through Makina Caliber instructions",
       "riskFactors": [
         "smart-contract",
         "liquidity",
         "counterparty"
       ],
       "liquidityHorizon": "seven-days"
-    },
-    {
-      "sourceKey": "makina:protocol:aave-v3",
-      "name": "Aave V3 positions",
-      "pct": 12.9,
-      "risk": "medium",
-      "assetClass": "protocol-position",
-      "issuerOrObligor": "Aave V3 Horizon market reached through Makina Caliber instructions",
-      "riskFactors": [
-        "smart-contract",
-        "liquidity",
-        "counterparty",
-        "leverage"
-      ],
-      "liquidityHorizon": "seven-days"
-    },
-    {
-      "sourceKey": "makina:protocol:royco",
-      "name": "Royco incentive positions",
-      "pct": 4.2,
-      "risk": "high",
-      "assetClass": "protocol-position",
-      "issuerOrObligor": "Royco junior-tranche counterparties reached through the Dialectic strategy",
-      "riskFactors": [
-        "counterparty",
-        "smart-contract",
-        "liquidity",
-        "market"
-      ],
-      "liquidityHorizon": "over-seven-days"
-    },
-    {
-      "sourceKey": "makina:protocol:makina",
-      "name": "Makina Machine exposure",
-      "pct": 0,
-      "risk": "high",
-      "assetClass": "protocol-position",
-      "issuerOrObligor": "Dialectic / Makina Machine vaults (DCM and loopCUSHY) reached through Makina Caliber instructions",
-      "riskFactors": [
-        "counterparty",
-        "smart-contract",
-        "liquidity",
-        "market",
-        "leverage"
-      ],
-      "liquidityHorizon": "unknown"
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-10-27",
-    "reviewer": "Claude evidence renewal 2026-10-27 (D02 d02-l1)",
+    "reviewedAt": "2026-12-06",
+    "reviewer": "GLM W2B-RESV-EXP-2 evidence renewal 2026-12-06",
     "confidence": "verified",
     "sources": [
       {
-        "label": "Dialectic Meccanico Machine Terms v1.2 (official published PDF; SHA-256 f53e8e9e65095956520b278415bbb4628ebf267eab8150eab4f9b4003d8638e9)",
+        "label": "Dialectic Meccanico Machine Terms v1.2 (official published PDF; SHA-256 f53e8e9e65095956520b278415bbb4628ebf267eab8150eab4f9b4003d8638e9; HTTP 200 2026-12-06)",
         "url": "https://makina.finance/MeccanicoToS.pdf"
       },
       {
@@ -107,8 +92,12 @@
         "url": "https://api.makina.finance/v1/strategies"
       },
       {
-        "label": "Makina DUSD allocation API",
+        "label": "Makina DUSD allocation API (generated 2026-12-06T21:15:01Z; HTTP 200)",
         "url": "https://api.makina.finance/v1/strategies/0x6b006870C83b1Cd49E766Ac9209f8d68763Df721/allocations"
+      },
+      {
+        "label": "Makina DUSD strategy API (Caliber addresses; HTTP 200 2026-12-06)",
+        "url": "https://api.makina.finance/v1/strategies/dusd"
       },
       {
         "label": "Aave V3 Pool supply, withdrawal, borrowing, and repayment documentation",
@@ -127,27 +116,23 @@
         "url": "https://eth.blockscout.com/address/0xD1A1C248B253f1fc60eACd90777B9A63F8c8c1BC?tab=contract"
       },
       {
-        "label": "Ethereum Dwellir RPC: DUSD totalSupply pinned at block 26284037 (2026-10-27T12:26:35Z)",
-        "url": "https://api-ethereum-mainnet.n.dwellir.com"
+        "label": "Ethereum publicnode keyless RPC: DUSD totalSupply, DCM share balance of the DUSD Hub Caliber and DCM totalSupply pinned at finalized block 26573763, hash 0xa7b4252e0321b96686f889b35d2372db4c3143b3bb299787bee84e81be70c110 (2026-12-06T21:10:47Z)",
+        "url": "https://ethereum-rpc.publicnode.com"
       },
       {
-        "label": "Ethereum Dwellir RPC: pinned DCM share balance of DUSD Hub Caliber and Machine AUM at block 26481203 (2026-11-23T23:44:23Z)",
-        "url": "https://api-ethereum-mainnet.n.dwellir.com"
-      },
-      {
-        "label": "Base Dwellir RPC: pinned loopCUSHY share balance of DUSD Base Caliber and Machine AUM at block 61433290 (2026-11-23T23:37:13Z)",
-        "url": "https://api-base-mainnet-archive.n.dwellir.com"
+        "label": "Base publicnode keyless RPC: pinned loopCUSHY share balance of the DUSD Base Caliber at finalized block 67003402, hash 0x60c8a1325e8fe0373af931ec0a0ac1d3e7be4d3f8e1fc438a8d6f37a1965cca1 (2026-12-06T21:04:16Z)",
+        "url": "https://base-rpc.publicnode.com"
       },
       {
         "label": "Makina Machine redemptions documentation (AsyncRedeemer queue)",
         "url": "https://docs.makina.finance/concepts/architecture/machine/redemptions"
       }
     ],
-    "rationale": "Makina indexes DUSD's total AUM, share price, share supply, and current allocations by protocol, chain, base-token balance, and position. The live allocation output re-read on 2026-10-27 (generated 16:16:17Z; positions updated at Ethereum block 26284037, hash 0x52d15d67a2140c6723d10a105ec5c7cb1940b184d3728f3e72a6ce516873b7d8, 12:26:35Z) reports net accounting-token exposure of $1,844,387.74 (Ethereum $1,844,316.92 and Base $70.82), against 1,800,414.09 DUSD shares outstanding at that block, grouped as Morpho 61.21%, Aave V4 21.73%, Aave V3 12.86%, and Royco 4.19%; unlabelled base-token balances total about $77 (0.004%). The Pareto/FalconX, Makina Machine, and Pendle exposures present on 2026-09-21 no longer appear. The book is levered: gross positive positions are about $4.31 million against $2.46 million of debt ($1.47 million Morpho PYUSD borrowing and $0.996 million Aave V3 Horizon RLUSD borrowing), and the weights are net of that debt. The Aave V3 group is a named Horizon market (JAAA supply against RLUSD borrow) and carries Aave pool smart-contract, borrower/counterparty, liquidity, and leverage exposure; the Aave V4 group is USDG and frxUSD supply. Borrowing is structurally permitted through the Risk-Manager-curated instruction set and current live debt is visible in the allocation feed, but no binding Machine-wide numeric leverage ceiling was published or created by the reviewed legal terms. Supplemental 2026-11-23/24 pinned reads add a keyed zero-percent classification row for makina:protocol:makina without altering the 2026-10-27 historical book or review date: Ethereum finalized block 26481203 (hash 0xc614c103509b94501a8fbd891640ecd3ac037e727ca1adae1eb93fe1534b0e8c, 2026-11-23T23:44:23Z) verifies DUSD Hub Caliber 0xD1A1C248B253f1fc60eACd90777B9A63F8c8c1BC holds 1,257,648.212904 Dialectic Carry Machine (DCM, 0xBEf11279fA6dB9fA284cbE7f0fA9799E06B2dcd7) shares and Base finalized block 61433290 (hash 0x58d9983f4b67651b3229c404f0bf328d887bc4af6d1802b7691c7f6772ba6af0, 2026-11-23T23:37:13Z) verifies DUSD Base Caliber holds 198,573.0 Dialectic Looped CUSHY (loopCUSHY, 0xE4c4AFf51Ad4FfbE8B09A1D3F7430Efd9Ee602FE) shares, matching live Makina allocations (generated 2026-11-24T01:45:39Z). Makina Machine exposure is classified as protocol-position with unknown liquidityHorizon because Makina Machines settle exits asynchronously via an operator-finalized AsyncRedeemer queue with only a minimum finalization delay and no guaranteed maximum realization deadline.",
-    "compositionBasis": "Publicly verifiable Makina Machine and Caliber accounting, indexed and human-labelled by the Makina strategy and allocation APIs",
-    "compositionAsOf": "2026-10-27",
+    "rationale": "Makina indexes DUSD's total AUM, share price, share supply, and current allocations by protocol, chain, base-token balance, and position. The live allocation output retrieved 2026-12-06 (generated 21:15:01Z; lending positions last updated at Ethereum block 26569701, the DCM position at Ethereum block 26571060 and the Base loopCUSHY position at Base block 66752113) reports net accounting-token exposure of $1,398,049.09 (Ethereum $1,199,405.27 and Base $198,643.82), grouped as Makina Machine 88.89% (DCM $1,044,140.75 on Ethereum and loopCUSHY $198,573.00 on Base), Aave V3 11.10% (the named Horizon market: $938,622.03 JAAA supply against a $783,470.45 RLUSD borrow), Morpho 0.01% ($105.93 PRIME/PYUSD collateral and residual loop positions, net of $0.26 of Morpho debt) and Aave V4 under 0.01% (frxUSD supply of $0.000867, retained as a keyed zero row); unlabelled base-token balances (USDC, USDG, RLUSD, PYUSD, frxUSD) total $73.42 (0.005%) and Pendle $0.0014. The October 27 book (Morpho 61.21%, Aave V4 21.73%, Aave V3 12.86%, Royco 4.19%, Makina 0%) is superseded and not carried forward: Royco is absent from this snapshot and stays removed rather than represented as an observed zero, and the Morpho and Aave V4 lending books have been wound down into the two Makina Machines. Weights are net of debt; the remaining Aave V3 group carries Aave pool smart-contract, borrower/counterparty, liquidity, and leverage exposure. Borrowing remains structurally permitted through the Risk-Manager-curated instruction set, but no binding Machine-wide numeric leverage ceiling was published or created by the reviewed legal terms. Supplemental pinned reads the same day corroborate the two Machine positions: Ethereum finalized block 26573763 (hash 0xa7b4252e0321b96686f889b35d2372db4c3143b3bb299787bee84e81be70c110, 21:10:47Z) shows DUSD Hub Caliber 0xD1A1C248B253f1fc60eACd90777B9A63F8c8c1BC holding 1,026,187.045911 Dialectic Carry Machine (DCM, 0xBEf11279fA6dB9fA284cbE7f0fA9799E06B2dcd7) shares out of 7,487,453.476966 DCM shares, with DUSD totalSupply of 1,319,741.920167 at that block, and Base finalized block 67003402 (hash 0x60c8a1325e8fe0373af931ec0a0ac1d3e7be4d3f8e1fc438a8d6f37a1965cca1, 21:04:16Z) shows the DUSD Base Caliber holding 198,573.0 Dialectic Looped CUSHY (loopCUSHY, 0xE4c4AFf51Ad4FfbE8B09A1D3F7430Efd9Ee602FE) shares out of 200,000.746378, matching the live Makina allocation value. Makina Machine exposure is classified as protocol-position with unknown liquidityHorizon because Makina Machines settle exits asynchronously via an operator-finalized AsyncRedeemer queue with only a minimum finalization delay and no guaranteed maximum realization deadline.",
+    "compositionBasis": "Publicly verifiable Makina Machine and Caliber accounting, indexed and human-labelled by the Makina strategy and allocation APIs (generated 2026-12-06T21:15:01Z), corroborated by same-day pinned share-balance reads",
+    "compositionAsOf": "2026-12-06",
     "scope": "full-composition",
-    "knownUnknownExposure": "The 2026-10-27 live allocation groups identify every material bucket. Sub-material base-token balances without upstream protocol labels remain outside the material groups and fail closed if they become material.",
+    "knownUnknownExposure": "The 2026-12-06 live allocation groups identify every material bucket. Sub-material base-token balances without upstream protocol labels remain outside the material groups and fail closed if they become material.",
     "knownUnknownExposurePct": 0
   },
   "custodyProfile": {

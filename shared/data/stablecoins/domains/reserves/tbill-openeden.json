@@ -3,7 +3,7 @@
   "reserves": [
     {
       "name": "Direct U.S. Treasury bills",
-      "pct": 99.91773953,
+      "pct": 99.75014691,
       "risk": "very-low",
       "assetClass": "treasury-bill",
       "issuerOrObligor": "United States Treasury",
@@ -13,7 +13,7 @@
     },
     {
       "name": "Dreyfus Institutional Preferred Treasury Obligations Fund",
-      "pct": 0.04545853,
+      "pct": 0.2496373,
       "risk": "low",
       "assetClass": "money-market-fund",
       "issuerOrObligor": "Dreyfus / BNY Mellon",
@@ -21,8 +21,17 @@
       "liquidityHorizon": "one-day"
     },
     {
-      "name": "Coinbase USDC and cash equivalents",
-      "pct": 0.03557734,
+      "name": "Coinbase Prime USD cash",
+      "pct": 0.00016133,
+      "risk": "very-low",
+      "assetClass": "bank-deposit",
+      "issuerOrObligor": "Coinbase, Inc. (USD cash balance)",
+      "riskFactors": ["counterparty", "custody", "liquidity"],
+      "liquidityHorizon": "immediate"
+    },
+    {
+      "name": "Coinbase Prime USDC",
+      "pct": 0.00000047,
       "risk": "low",
       "coinId": "usdc-circle",
       "depType": "collateral",
@@ -33,7 +42,7 @@
     },
     {
       "name": "Accrued interest receivable",
-      "pct": 0.0012246,
+      "pct": 0.00005399,
       "risk": "low",
       "assetClass": "other",
       "issuerOrObligor": "TBILL portfolio counterparties",
@@ -42,48 +51,55 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-10-30",
-    "reviewer": "owner-triage",
+    "reviewedAt": "2026-12-06",
+    "reviewer": "GLM W2B reserve renewal 2026-12-06 (W2B-RESV-EXP-1)",
     "confidence": "verified",
     "sources": [
       {
-        "label": "OpenEden report API",
+        "label": "OpenEden report API (listing read 2026-12-06; newest file uploaded 2026-12-04T07:09:46Z)",
         "url": "https://prod-gw.openeden.com/v3/vault/reports?folderId=1cHhy4p0iL242Wq6fwuYyczJPoXJiI6Tc"
       },
       {
-        "label": "TBILL Daily NAV Report - October 28, 2026",
-        "url": "https://drive.google.com/file/d/1-cBlwBNo20pDNElpoTk6KnQNrOWJ4ho6/view"
+        "label": "TBILL Daily NAV Report - December 02, 2026 (PDF read 2026-12-06)",
+        "url": "https://drive.google.com/file/d/1-uupCPY8YaOed7zAyIgVB4Dzyu9UhgVt/view"
       },
       {
         "label": "OpenEden trust and transparency",
         "url": "https://docs.openeden.com/tbill/trust-and-transparency"
       }
     ],
-    "rationale": "OpenEden's October 28, 2026 daily NAV balance sheet reports USD 318,111,184.76 of assets: USD 317,849,505.00 of direct Treasury bills across 15 holdings, USD 144,608.68 in the Dreyfus Treasury money-market fund, USD 113,175.50 of Coinbase USDC/cash-equivalent balances (USD 113,174.08 cash plus USD 1.42 USDC securities), and USD 3,895.58 of accrued interest receivable. The four normalized weights replace the stale July 10 pin and reconcile to the same four categories.",
+    "rationale": "OpenEden's December 02, 2026 daily NAV balance sheet, the newest report listed by the issuer's report API on 2026-12-06, reports USD 309,880,922.06 of assets: USD 309,106,675.00 of direct Treasury bills across 14 holdings, USD 773,578.36 in the Dreyfus Treasury money-market fund, USD 501.38 of Coinbase Prime cash/USDC balances (USD 499.94 cash, USD 0.01 USDC and USD 0.01 on-chain USDC in cash equivalents plus USD 1.42 USDC securities), and USD 167.32 of accrued interest receivable. The four reported balance-sheet buckets sum exactly to the reported total, with the Coinbase Prime bucket separated into USD 499.94 fiat cash and USD 1.44 USDC so only the USDC portion links to usdc-circle.",
     "compositionBasis": "Pinned OpenEden TBILL daily NAV balance sheet",
-    "compositionAsOf": "2026-10-28",
+    "compositionAsOf": "2026-12-02",
     "scope": "full-composition",
-    "knownUnknownExposure": "The retained October 28 balance-sheet categories are classified but do not establish provider safeguards or a separate assurance opinion. The close packet is an independently dated issuer report and must not be mixed with live positions/aggregates API observations; the 2026-10-07 live-book check left $1,001.58 (0.0003%) unidentified versus the live account. Ethereum details/1 supply is not the full multichain fund denominator, and estimated/on-chain exchange rates are distinct. New API observations do not replace retained composition weights or dates.",
+    "knownUnknownExposure": "The retained December 02 balance-sheet categories are classified but do not establish provider safeguards or a separate assurance opinion. The same balance sheet carries USD 24,733,445.83 due to brokers, which corresponds to a Treasury holding still in settlement and is an offsetting payable rather than a fifth reserve category; the gross-asset weights above are not netted against it. The close packet is an independently dated issuer report and must not be mixed with live positions/aggregates API observations; the 2026-10-07 live-book check left $1,001.58 (0.0003%) unidentified versus the live account. Ethereum details/1 supply is not the full multichain fund denominator, and estimated/on-chain exchange rates are distinct. New API observations do not replace retained composition weights or dates.",
     "knownUnknownExposurePct": 0,
     "nonLinkDispositions": [
       {
         "reserveIndex": 0,
         "reserveName": "Direct U.S. Treasury bills",
-        "pct": 99.91773953,
+        "pct": 99.75014691,
         "disposition": "untracked-exogenous-asset",
         "rationale": "Direct U.S. Treasury bills are external reserve assets rather than tracked stablecoin dependencies."
       },
       {
         "reserveIndex": 1,
         "reserveName": "Dreyfus Institutional Preferred Treasury Obligations Fund",
-        "pct": 0.04545853,
+        "pct": 0.2496373,
         "disposition": "untracked-exogenous-asset",
         "rationale": "The Dreyfus Treasury money-market fund is an external reserve asset rather than a tracked stablecoin dependency."
       },
       {
-        "reserveIndex": 3,
+        "reserveIndex": 2,
+        "reserveName": "Coinbase Prime USD cash",
+        "pct": 0.00016133,
+        "disposition": "untracked-exogenous-asset",
+        "rationale": "Coinbase Prime USD fiat cash is an external cash balance, not a tracked stablecoin dependency."
+      },
+      {
+        "reserveIndex": 4,
         "reserveName": "Accrued interest receivable",
-        "pct": 0.0012246,
+        "pct": 0.00005399,
         "disposition": "untracked-exogenous-asset",
         "rationale": "Accrued interest receivable is an external accounting asset rather than a tracked stablecoin dependency."
       }

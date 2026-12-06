@@ -4,7 +4,7 @@
     {
       "sourceKey": "openeden-usdo:tbill",
       "name": "OpenEden TBILL tokens (tokenized U.S. T-bills)",
-      "pct": 93.75726776,
+      "pct": 92.97911349,
       "risk": "very-low",
       "coinId": "tbill-openeden",
       "depType": "collateral",
@@ -22,7 +22,7 @@
     {
       "sourceKey": "openeden-usdo:rlusd",
       "name": "Ripple USD (RLUSD) cash-equivalent buffer",
-      "pct": 5.9810923,
+      "pct": 6.91135206,
       "risk": "low",
       "coinId": "rlusd-ripple",
       "depType": "collateral",
@@ -39,7 +39,7 @@
     {
       "sourceKey": "openeden-usdo:usdc",
       "name": "USDC redemption buffer",
-      "pct": 0.26163994,
+      "pct": 0.10953445,
       "risk": "low",
       "coinId": "usdc-circle",
       "depType": "collateral",
@@ -55,34 +55,26 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-10-30",
-    "reviewer": "RegistryActivation RS7-01 issuer inventory review; USDO issuer-API refresh 2026-10-30",
+    "reviewedAt": "2026-12-06",
+    "reviewer": "W2B-RESV-EXP-4 reserve renewal 2026-12-06 (issuer API refresh)",
     "confidence": "verified",
     "sources": [
       {
-        "label": "OpenEden USDO reserve composition API (source 2026-10-30T08:00:18.551Z; accessed 2026-10-30)",
+        "label": "OpenEden USDO reserve composition API (source 2026-12-06T08:00:17.920Z; fetched 2026-12-06T20:54:49Z, HTTP 200)",
         "url": "https://prod-gw.openeden.com/usdo/sys/reserve-composition-last"
       },
       {
-        "label": "OpenEden USDO transparency dashboard",
+        "label": "OpenEden USDO transparency dashboard (accessed 2026-12-06)",
         "url": "https://openeden.com/usdo/transparency"
       },
       {
-        "label": "OpenEden USDO reserve asset inventory",
+        "label": "OpenEden USDO reserve asset inventory (accessed 2026-12-06)",
         "url": "https://docs.openeden.com/usdo/usdo-token/reserve-assets"
-      },
-      {
-        "label": "Chainlink feed directory, Base: USDO Reserves (usdo-por), reserveAsset U.S. Treasury Bills, porSource Wallet Address Manager (read 2026-10-19)",
-        "url": "https://reference-data-directory.vercel.app/feeds-ethereum-mainnet-base-1.json"
-      },
-      {
-        "label": "Chainlink USDO Reserves feed proxy on Base, latestRoundData read at block 52817725 (2026-10-19)",
-        "url": "https://basescan.org/address/0x5218Ebeb96bD2bAFe21F9b143f5672552629ba79"
       }
     ],
-    "rationale": "Issuer API source 2026-10-30T08:00:18.551Z reports $14,815,300.739121802 reserves and 14,522,836.657558644 USDO with a 102.0138% ratio. Positive constituents normalize to TBILL 93.75726776%, RLUSD 5.9810923%, and USDC 0.26163994%. BUIDL and VBILL are observed zero and create no positive holdings; USYC, BENJI, pending-USDC and uAmount are also zero. The ratio reconciles only reported usdoAmount, not every queued claim; pendingReserverAssetsRedeem and gap fields are unresolved context, not additional inventory. This is issuer accounting, not independent financial assurance or proof of redemption openness. Chainlink feed coverage measured 2026-10-19: Chainlink's Base feed directory lists the usdo-por feed (proxy 0x5218ebeb96bd2bafe21f9b143f5672552629ba79) with reserve asset U.S. Treasury Bills and porSource Wallet Address Manager. At Base block 52817725 its latestRoundData answer was 14,188,778.570757 (18 decimals), updated 2026-10-19T00:03:33Z. The issuer API snapshot dated 2026-10-19T08:00:18.584Z reported $15,556,010.22 reserves against 15,256,774.83 USDO; TBILL ($12,252,338.73), BUIDL ($1,499,432.10) and VBILL ($409,325.00) total $14,161,095.83, and the RLUSD and USDC buffer $1,394,914.39. The feed answer therefore sits below USDO supply and close to the Treasury-fund holdings alone, consistent with a feed that excludes the stablecoin buffer; it is not a full-basket reserve figure and should not be read as a reserve-to-supply ratio.",
+    "rationale": "Issuer API source 2026-12-06T08:00:17.920Z reports $13,070,838.43369118 of reserve assets against 12,763,476.441405674 USDO with a 102.4081% ratio. Positive constituents are TBILL $12,153,149.701545475 (10,424,456.010839 TBILL at the API's USD valuation), RLUSD $903,371.66189088 and USDC $14,317.070254825274; the three sum to the reported total within 3e-10 and normalize to TBILL 92.97911349%, RLUSD 6.91135206% and USDC 0.10953445% (the USDC share carries the one-unit rounding reconciliation to 100). BUIDL, VBILL, USYC, BENJI, uAmount, pending USDC and queued TBILL are observed zero and create no positive holdings. By chain, the XRPL leg holds the TBILL and RLUSD inventory and Ethereum holds most USDO supply with $714,889.87 of TBILL and $14,315.10 USDC; the other chains hold trace balances. The RLUSD buffer rose from 5.98% to 6.91% and the USDC buffer fell from 0.26% to 0.11% against the 2026-10-30 reading while TBILL moved from 93.76% to 92.98%. This is issuer accounting, not independent financial assurance or proof of redemption openness; the pendingReserverAssetsRedeem and gap fields are unresolved context, not additional inventory. The Chainlink usdo-por feed was not re-read for this renewal and its 2026-10-19 measurement is not restated as current.",
     "compositionBasis": "OpenEden issuer reserve API asset values normalized by total reserve assets",
-    "compositionAsOf": "2026-10-30",
+    "compositionAsOf": "2026-12-06",
     "scope": "full-composition",
     "knownUnknownExposure": "All positive reserve components reported by the issuer API are identified.",
     "knownUnknownExposurePct": 0,

@@ -4,7 +4,7 @@
     {
       "sourceKey": "flying-tulip-ftusd:collateral:usdc",
       "name": "USDC strategy wrappers (Ethereum, Sonic, and BNB Smart Chain)",
-      "pct": 64.29160845357404,
+      "pct": 35.94284403601261,
       "risk": "medium",
       "coinId": "usdc-circle",
       "depType": "collateral",
@@ -21,7 +21,7 @@
     {
       "sourceKey": "flying-tulip-ftusd:collateral:usdt",
       "name": "USDT strategy wrappers (Ethereum and BNB Smart Chain)",
-      "pct": 35.0737015568567,
+      "pct": 55.20560518490474,
       "risk": "medium",
       "coinId": "usdt-tether",
       "depType": "collateral",
@@ -38,7 +38,7 @@
     {
       "sourceKey": "flying-tulip-ftusd:collateral:ussd",
       "name": "USSD strategy wrapper (Sonic)",
-      "pct": 0.19078294137786372,
+      "pct": 0.19458220270944,
       "risk": "medium",
       "coinId": "ussd-sonic-labs",
       "depType": "collateral",
@@ -56,7 +56,7 @@
     {
       "sourceKey": "flying-tulip-ftusd:collateral:usde",
       "name": "USDe strategy wrapper (Ethereum)",
-      "pct": 0.0022795497172580395,
+      "pct": 0.00318359325176,
       "risk": "medium",
       "coinId": "usde-ethena",
       "depType": "collateral",
@@ -68,7 +68,7 @@
     {
       "sourceKey": "flying-tulip-ftusd:collateral:crvusd",
       "name": "crvUSD strategy wrapper (Ethereum)",
-      "pct": 0.4416274984741281,
+      "pct": 8.6512711002269,
       "risk": "medium",
       "coinId": "crvusd-curve",
       "depType": "collateral",
@@ -80,7 +80,7 @@
     {
       "sourceKey": "flying-tulip-ftusd:collateral:usdg",
       "name": "USDG strategy wrapper (Ethereum)",
-      "pct": 0,
+      "pct": 0.00251388289455,
       "risk": "medium",
       "coinId": "usdg-paxos",
       "depType": "collateral",
@@ -91,12 +91,12 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-10-29",
-    "reviewer": "Sol curation campaign 2026-10-29 (R-COMP-4)",
+    "reviewedAt": "2026-12-06",
+    "reviewer": "GLM W2B-RESV-EXP-2 reserve renewal 2026-12-06",
     "confidence": "verified",
     "sources": [
       {
-        "label": "Flying Tulip ftUSD dashboard API, lastUpdated 2026-10-29T18:35:59Z; observed 2026-10-29",
+        "label": "Flying Tulip ftUSD dashboard API, lastUpdated 2026-12-06T21:14:49Z; observed 2026-12-06T21:15Z (HTTP 200)",
         "url": "https://api.flyingtulip.com/status/ftusd/dashboard?days=30&include_series=false&include_events=false"
       },
       {
@@ -104,13 +104,13 @@
         "url": "https://docs.flyingtulip.com/product-suite/ft-usd/#how-ftusd-works"
       },
       {
-        "label": "Flying Tulip ftUSD dashboard API, lastUpdated 2026-10-10T23:31:24Z; accessed 2026-10-10T23:32:14Z",
+        "label": "Flying Tulip ftUSD dashboard API, lastUpdated 2026-10-29T18:35:59Z; observed 2026-10-29",
         "url": "https://api.flyingtulip.com/status/ftusd/dashboard?days=30&include_series=false&include_events=false"
       }
     ],
-    "rationale": "The official dashboard API snapshot lastUpdated 2026-10-29T18:35:59Z, observed 2026-10-29, reports $3,570,830.8840391636 of cross-chain USDC, $1,948,034.2730456924 of cross-chain USDT, $10,596.306977011669 of Sonic USSD, $126.608848773253 of Ethereum USDe and $24,528.506110266855 of Ethereum crvUSD. The complete nine collateral rows across Ethereum, Sonic and BNB Smart Chain sum to $5,554,116.579020908, matching the summed per-chain tvlUsd; percentages use those unrounded token TVLs, not display-rounded sharePct or ftUSD supply. Weights moved against the October 10 review — USDC 68.28% to 64.29% and USDT 31.08% to 35.07% — because Sonic USDC collateral fell while USDT rose; the six reviewed collateral identities and the chain set are unchanged. USDG remains an explicitly observed zero row. FDUSD is again absent from this snapshot and stays removed rather than represented as an observed zero. No unreviewed positive collateral row exists, so measured unknown exposure is zero. These categories describe collateral wrapper claims, not debt-netted strategy assets, independent financial assurance, or guaranteed withdrawal liquidity.",
-    "compositionBasis": "Cross-chain collateral wrapper TVL in the official ftUSD dashboard API at lastUpdated 2026-10-29T18:35:59Z, aggregated by collateral token across active chains",
-    "compositionAsOf": "2026-10-29",
+    "rationale": "The official dashboard API snapshot lastUpdated 2026-12-06T21:14:49Z, observed 2026-12-06T21:15Z, reports cross-chain collateral wrapper TVL of $1,428,729.5579976835 in USDC (Ethereum $533,336.95, BNB Smart Chain $5,137.89, Sonic $890,254.71), $2,194,425.1216124296 in USDT (Ethereum $2,183,602.44, BNB Smart Chain $10,822.68), $343,888.38909800764 of Ethereum crvUSD, $7,734.650719145363 of Sonic USSD, $126.5479652883854 of Ethereum USDe and $99.92695049903999 of Ethereum USDG. The nine collateral rows across Ethereum, Sonic and BNB Smart Chain sum to $3,975,004.1943430537, matching the summed per-chain tvlUsd; percentages use those unrounded token TVLs, not display-rounded sharePct or ftUSD supply. Weights moved sharply against the October 29 review: USDC fell from 64.29% to 35.94% and USDT rose from 35.07% to 55.21%, while crvUSD grew from 0.44% to 8.65% and USDG moved from an explicitly observed zero row to a positive $99.93 (0.0025%) position. The six reviewed collateral identities and the chain set are unchanged. FDUSD remains absent from this snapshot and stays removed rather than represented as an observed zero. No unreviewed positive collateral row exists, so measured unknown exposure is zero. These categories describe collateral wrapper claims, not debt-netted strategy assets, independent financial assurance, or guaranteed withdrawal liquidity.",
+    "compositionBasis": "Cross-chain collateral wrapper TVL in the official ftUSD dashboard API at lastUpdated 2026-12-06T21:14:49Z, aggregated by collateral token across active chains",
+    "compositionAsOf": "2026-12-06",
     "scope": "full-composition",
     "knownUnknownExposure": "All positive collateral rows in the captured issuer dashboard have reviewed underlying identities. Future unreviewed positive rows remain unlinked with a named informational warning and measured unknown exposure; zero rows contribute no exposure.",
     "knownUnknownExposurePct": 0

@@ -9,7 +9,7 @@
     "governance": "centralized",
     "rwa": true
   },
-  "collateral": "Brazilian federal government bonds, Tesouro Selic-linked ETFs, and de minimis cash/equivalents held in legally segregated, bankruptcy-remote reserve custody through Crown's guarantor/security-agent structure",
+  "collateral": "Brazilian public securities and sovereign debt with de minimis cash/equivalents held in legally segregated, bankruptcy-remote reserve custody through Crown's guarantor/security-agent structure",
   "pegMechanism": "KYC-gated primary-market mint and redemption at 1 BRL per BRLV through Crown; reserves are pledged to BRLV holders through a Brazilian security-agent and fiduciary-assignment structure, while secondary-market price can deviate",
   "mechanismArchetype": "tbill",
   "detailProvider": "coingecko",
@@ -17,21 +17,23 @@
   "proofOfReserves": {
     "type": "self-reported",
     "url": "https://www.crown-brlv.com/transparencia/",
-    "provider": "Fact Finance Ltda technical PoR verification memos; September 30, 2026 memo signed by Rodrigo Molin da Silva with printed CRC PR-052428/O and CNAI 10106 credentials, but no identified financial-assurance standard or opinion; the issuer's 'daily audits' claim is not established by monthly memos",
+    "provider": "Crown BRLV proof-of-reserves reports prepared on AuditKey infrastructure and covered by Rodrigo Molin da Silva (RMS Assessoria Fiscal, Tributária e Serviços de Auditoria Ltda; CRC PR 052428/O-6, CNAI 10106) monthly technical notes that apply procedures without exceptions but state they are not NBC TO 3000 assurance and express no opinion or conclusion; the engagement is contracted and remunerated by AuditKey Ltda",
     "attestorTier": "none",
     "cadence": "monthly",
     "attestorJurisdiction": "Brazil",
     "latestReport": {
-      "periodEnd": "2026-09-30",
+      "periodEnd": "2026-12-03",
+      "publishedAt": "2026-12-04",
+      "publishedAtBasis": "signed-date-standin",
       "assuranceMethod": "unknown",
       "scope": "assets-and-liabilities",
       "liabilityReconciliation": "full",
-      "reviewer": "Sol curation campaign 2026-10-11 (L03BRLV)",
+      "reviewer": "W2B-RESV-EXP-3 renewal 2026-12-06",
       "confidence": "verified",
       "sources": [
         {
-          "label": "Fact Finance BRLV technical verification memo dated September 30, 2026; publication date not stated; observed 2026-10-10T23:32:23Z",
-          "url": "https://dfg4lo8c2lfcn.cloudfront.net/report_brlv_9_2026_b6d73237cb.pdf"
+          "label": "Crown BRLV technical note NT-12/2026 on proof-of-reserves procedures, base date December 3, 2026, signed December 4, 2026; observed 2026-12-06",
+          "url": "https://dfg4lo8c2lfcn.cloudfront.net/report_brlv_12_2026_pt_e7e14df401.pdf"
         }
       ]
     }

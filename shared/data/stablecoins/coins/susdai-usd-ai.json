@@ -14,7 +14,7 @@
   "variantOf": "usdai-usd-ai",
   "variantKind": "strategy-vault",
   "pegReferenceId": "usdai-usd-ai",
-  "collateral": "Yield-bearing USD.AI position backed by a mixed reserve stack that currently pairs a large PYUSD liquid sleeve with GPU-backed infrastructure loans financing AI compute; current issuer materials describe value-warranty coverage on new GPU loans",
+  "collateral": "Yield-bearing USD.AI strategy vault position backed on a vault basis by idle USDai, escrowed USDai receivables (custody unverified on-chain), and GPU-backed AI-compute infrastructure loans; underlying USDai itself carries issuer-level PYUSD reserve backing, and current issuer materials describe value-warranty coverage on new GPU loans",
   "pegMechanism": "Stake USDai to receive sUSDai at the current share price. Unstaking enters a FIFO redemption queue processed in global 30-day epochs from available USDai; unfulfilled requests carry into later epochs, and holders cannot force immediate protocol liquidity.",
   "mechanismArchetype": "rwa-credit-fund",
   "archetypeOverride": true,
@@ -94,7 +94,7 @@
         "url": "https://api.usd.ai/usdai/dashboard/proof-of-reserves?chainId=42161"
       }
     ],
-    "rationale": "The complete effective dependency set of sUSDai is one serial wrapper claim on USDai covering the whole share: the reviewed Arbitrum ERC-4626 vault mints sUSDai only against USDai deposits, and asset() re-verified live at Arbitrum block 491177809 (2026-07-30) returned USDai 0x0A1a1a107E45b7CeD86833863F482Bc5f4eD82EF. The curated PYUSD reserve slice is the look-through of the parent's 100%-PYUSD backing and is inherited through this serial edge, not mapped as a parallel collateral edge; the GPU-loan bucket is untracked exogenous private credit. The Ethereum, Base, and Plasma OToken satellites are LayerZero mint-route controls reviewed under bridgeRouteRisk, not separate economic dependencies.",
+    "rationale": "The complete effective dependency set of sUSDai is one serial wrapper claim on USDai covering the whole share: the reviewed Arbitrum ERC-4626 vault mints sUSDai only against USDai deposits, and asset() re-verified live at Arbitrum block 491177809 (2026-07-30) returned USDai 0x0A1a1a107E45b7CeD86833863F482Bc5f4eD82EF. In the vault-basis reserve breakdown, the idle USDai deposit row resolves through this same USDai wrapper dependency rather than creating a parallel edge, while PYUSD is backing held at the parent USDai level and inherited through the serial edge; escrowed USDai receivables and GPU-backed infrastructure loans are non-linked vault exposures. The Ethereum, Base, and Plasma OToken satellites are LayerZero mint-route controls reviewed under bridgeRouteRisk, not separate economic dependencies.",
     "relationships": [
       {
         "id": "usdai-usd-ai",

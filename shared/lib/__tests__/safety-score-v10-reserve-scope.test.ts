@@ -131,7 +131,7 @@ describe("LVUSD reserve target identity", () => {
     expect(usdc).toMatchObject({
       deploymentRef: usdcRef,
       selector: "0x70a08231000000000000000000000000c69d584b3118e94b3443cc6c67076281242fa704",
-      decimals: 6, rawAmount: "916509772695",
+      decimals: 6, rawAmount: "932211215517",
     });
     expect(observation.quantities.find(quantity => quantity.key.endsWith(":totalSupply"))?.deploymentRef).toBe(holderRef);
     expect(observation.deploymentRefs).toEqual([holderRef, usdcRef]);
