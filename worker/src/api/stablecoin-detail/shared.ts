@@ -143,7 +143,7 @@ export function applyWrapperDetailHistoryFreshness(
   const meta = detailHistoryFreshness(clock, now);
   detail._meta = meta;
   headers.set("X-Data-Updated-At", String(clock));
-  headers.set("X-Data-Age", String(meta.ageSeconds));
+  headers.set("X-Data-Age", meta.ageSeconds == null ? "unavailable" : String(meta.ageSeconds));
   headers.set("X-Data-Freshness", meta.status);
   headers.set("X-Data-Freshness-Reason", meta.reason);
   headers.set("Warning", '110 - "Stablecoin detail history is retained fallback data"');

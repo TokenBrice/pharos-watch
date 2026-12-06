@@ -50,10 +50,10 @@ function formatAge(ageMs: number): string {
 
 /** A producer clock beyond the tolerated future skew never reads as a fresh "0s ago": it is labelled and treated as stale. */
 function measureIndicatorAge(updatedAtMs: number, staleAfterMs: number) {
-  if (updatedAtMs <= 0) return { ageMs: null, label: "not loaded", stale: false };
+  if (updatedAtMs <= 0) return { ageMs: null, label: "not loaded", stale: false, skewed: false };
   const assessment = assessFreshnessTimestampMs(Date.now(), updatedAtMs);
-  if (assessment.ageMs == null) return { ageMs: null, label: "clock skewed", stale: true };
-  return { ageMs: assessment.ageMs, label: formatAge(assessment.ageMs), stale: assessment.ageMs > staleAfterMs };
+  if (assessment.ageMs == null) return { ageMs: null, label: "clock skewed", stale: true, skewed: true };
+  return { ageMs: assessment.ageMs, label: formatAge(assessment.ageMs), stale: assessment.ageMs > staleAfterMs, skewed: false };
 }
 
 function nextFreshnessUpdateDelay(ageMs: number, staleAfterMs: number): number {
@@ -76,8 +76,10 @@ export function FreshnessIndicator({
     ? getPublicStaleBudgetMs(health)
     : compact ? staleAfterMsProp * CONTENT_STALE_GRACE_FACTOR : staleAfterMsProp;
   const isUnavailable = updatedAtMs <= 0 || health?.state === "unavailable";
-  const [label, setLabel] = useState(() => measureIndicatorAge(updatedAtMs, staleAfterMs).label);
-  const [timerStale, setIsStale] = useState(() => measureIndicatorAge(updatedAtMs, staleAfterMs).stale);
+  const initialMeasurement = measureIndicatorAge(updatedAtMs, staleAfterMs);
+  const [label, setLabel] = useState(() => initialMeasurement.label);
+  const [timerStale, setIsStale] = useState(() => initialMeasurement.stale);
+  const [skewed, setSkewed] = useState(() => initialMeasurement.skewed);
   const isStale = health ? !isUnavailable && isPublicWarning(health) : timerStale;
   // Retained degradation below the public band is a neutral timestamp, never a fresh claim.
   const isRetained = health != null && !isUnavailable && !isStale && health.state !== "fresh";
@@ -90,14 +92,21 @@ export function FreshnessIndicator({
       const next = measureIndicatorAge(updatedAtMs, staleAfterMs);
       setLabel((prev) => (next.label === prev ? prev : next.label));
       setIsStale(next.stale);
-      return next.ageMs;
+      setSkewed(next.skewed);
+      return next;
     };
 
     const schedule = () => {
       if (document.visibilityState === "hidden") return;
-      const ageMs = recompute();
-      if (ageMs == null) return;
-      timeoutId = setTimeout(schedule, nextFreshnessUpdateDelay(ageMs, staleAfterMs));
+      const next = recompute();
+      if (updatedAtMs <= 0) return;
+      if (next.skewed) {
+        const delayMs = Math.max(1_000, Math.min(updatedAtMs - Date.now() - 60_000 + 1, 60_000));
+        timeoutId = setTimeout(schedule, delayMs);
+        return;
+      }
+      if (next.ageMs == null) return;
+      timeoutId = setTimeout(schedule, nextFreshnessUpdateDelay(next.ageMs, staleAfterMs));
     };
 
     schedule();
@@ -114,9 +123,11 @@ export function FreshnessIndicator({
   }, [updatedAtMs, staleAfterMs]);
 
   const absolute = updatedAtMs > 0 ? new Date(updatedAtMs).toLocaleString(undefined, { timeZoneName: "long" }) : null;
-  const fullLabel = absolute
-    ? `${labelPrefix ?? "Refreshed"} at ${absolute}. Stale when more than ${formatWholeUnitDurationSeconds(staleAfterMs / 1000)} old`
-    : `${labelPrefix ?? "Refresh"} has not loaded`;
+  const fullLabel = !absolute
+    ? `${labelPrefix ?? "Refresh"} has not loaded`
+    : skewed
+      ? `${labelPrefix ?? "Refreshed"} timestamp (${absolute}) is ahead of the browser clock; freshness cannot be confirmed`
+      : `${labelPrefix ?? "Refreshed"} at ${absolute}. Stale when more than ${formatWholeUnitDurationSeconds(staleAfterMs / 1000)} old`;
   const visibleLabel = compact ? label.replace(/\s+ago$/, "") : labelPrefix ? `${labelPrefix}: ${label}` : label;
   return (
     <TooltipProvider delayDuration={220}>

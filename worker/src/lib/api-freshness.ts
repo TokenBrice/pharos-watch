@@ -41,13 +41,14 @@ export function buildFreshnessMeta(
   const bands = getCacheRatioThresholds(cacheKey);
   const freshBudgetSec = options.freshBudgetSec ?? maxAgeSec * bands.degraded;
   const degradedBudgetSec = options.degradedBudgetSec ?? maxAgeSec * bands.stale;
+  const futureSkewed = futureSkewSeconds > API_FRESHNESS_ALLOWED_FUTURE_SKEW_SEC;
   return {
     updatedAt,
-    ageSeconds,
+    ageSeconds: futureSkewed ? null : ageSeconds,
     assessedAt,
     freshBudgetSec,
     degradedBudgetSec,
-    status: futureSkewSeconds > API_FRESHNESS_ALLOWED_FUTURE_SKEW_SEC
+    status: futureSkewed
       ? "degraded"
       : ageSeconds <= freshBudgetSec ? "fresh"
         : ageSeconds <= degradedBudgetSec ? "degraded" : "stale",

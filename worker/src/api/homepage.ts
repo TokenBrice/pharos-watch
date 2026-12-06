@@ -77,11 +77,13 @@ async function readLane<T>(source: string, maxAgeSec: number, schema: z.ZodType<
     const warning = response.headers.get("Warning");
     if (timestamp.reason === null && updatedAt !== null && updatedAt >= 0) {
       const verdict = buildFreshnessMeta(updatedAt, maxAgeSec, source, { assessedAt: now });
-      meta = {
-        ...verdict, source, warning,
-        status: warning && verdict.status === "fresh" ? "degraded" : verdict.status,
-        reason: warning ? "source-warning" : verdict.status === "fresh" ? null : `${verdict.status}-generation`,
-      };
+      meta = verdict.ageSeconds !== null
+        ? {
+            ...verdict, ageSeconds: verdict.ageSeconds, source, warning,
+            status: warning && verdict.status === "fresh" ? "degraded" : verdict.status,
+            reason: warning ? "source-warning" : verdict.status === "fresh" ? null : `${verdict.status}-generation`,
+          }
+        : { ...meta, reason: "future-timestamp", warning };
     } else meta = { ...meta, reason: timestamp.reason ?? "invalid-timestamp", warning };
     return { data: parsed.data, meta };
   } catch {
@@ -130,10 +132,13 @@ export async function handleHomepageSnapshot(db: D1Database): Promise<Response> 
   if (psi.data?.current && psi.meta.updatedAt !== null) {
     const updatedAt = Math.min(psi.meta.updatedAt, psi.data.current.computedAt);
     const verdict = buildFreshnessMeta(updatedAt, API_FRESHNESS_MAX_AGE_SEC.stabilityIndex, "stability-index", { assessedAt: psi.meta.assessedAt });
-    psi.meta = { ...psi.meta, ...verdict,
-      status: psi.meta.status === "degraded" && verdict.status === "fresh" ? "degraded" : verdict.status,
-      reason: psi.meta.reason ?? (verdict.status === "fresh" ? null : `${verdict.status}-generation`),
-    };
+    psi.meta = verdict.ageSeconds !== null
+      ? {
+          ...psi.meta, ...verdict, ageSeconds: verdict.ageSeconds,
+          status: psi.meta.status === "degraded" && verdict.status === "fresh" ? "degraded" : verdict.status,
+          reason: psi.meta.reason ?? (verdict.status === "fresh" ? null : `${verdict.status}-generation`),
+        }
+      : { ...psi.meta, updatedAt: null, ageSeconds: null, status: "unknown", reason: "future-timestamp" };
   }
   const payload = HomepageSnapshotSchema.parse({
     market: { data: market.data ? buildLiveHomepageHeroSnapshot(market.data, market.meta.updatedAt ?? undefined) : null, meta: market.meta },

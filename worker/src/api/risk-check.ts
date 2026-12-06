@@ -151,7 +151,7 @@ function buildRiskCheckEnvelope(
     "X-Safety-Score-Status": safety.status,
     ...(safety.generationId != null ? { "X-Safety-Score-Generation": safety.generationId } : {}),
   };
-  if (summary.allD1Fresh && binding) {
+  if (summary.allD1Fresh && binding && bindingAgeSeconds != null) {
     headers = addFreshnessHeaders(
       { ...headers, "Cache-Control": CACHE_PROFILES.producerBacked },
       binding.updatedAt,
@@ -163,11 +163,15 @@ function buildRiskCheckEnvelope(
       },
     );
   } else {
+    const bindingClockRejected = binding != null && bindingAgeSeconds == null;
     headers["Cache-Control"] = CACHE_PROFILES.noStore;
-    headers["X-Data-Freshness"] = overallStatus;
+    headers["X-Data-Freshness"] = bindingClockRejected ? "stale" : overallStatus;
     if (binding) {
-      headers["X-Data-Updated-At"] = String(binding.updatedAt);
-      headers["X-Data-Age"] = bindingAgeSeconds == null ? "unavailable" : String(bindingAgeSeconds);
+      headers["X-Data-Updated-At"] = bindingClockRejected ? "unknown" : String(binding.updatedAt);
+      headers["X-Data-Age"] = bindingClockRejected ? "unavailable" : String(bindingAgeSeconds);
+      if (bindingClockRejected) {
+        headers["X-Data-Freshness-Reason"] = "binding-future-timestamp";
+      }
     }
     if (nonFreshReasons.length > 0) {
       headers.Warning = `199 - "Risk-check dependencies degraded: ${nonFreshReasons.join(", ")}"`;

@@ -496,6 +496,25 @@ describe("handleYieldRankings", () => {
     expect(rm?.rankChangeAttribution?.pysDelta).not.toBeNull();
     expect(rm?.rankChangeAttribution).toMatchObject({ primaryDriver: "benchmark", driverContributions: { benchmark: rm?.rankChangeAttribution?.rankDelta, apy: null } });
   });
+
+  it("grades a future-skewed comparison anchor unknown and preserves future-timestamp headers on skewed publications", async () => {
+    const now = nowS();
+    const at = now - 30;
+    const row = mkRank({
+      id: "skew-anchor", symbol: "SKW", name: "Skew Anchor",
+      provenance: mkProv({ sourceKey: "pool-skew", sourceObservedAt: at, sourceAgeSeconds: 30, comparisonAnchorObservedAt: now + 61, comparisonAnchorAgeSeconds: null }),
+    });
+    mIdx.mockImplementation(async () => idxSrc([["skew-anchor", 80, "A"]], curId, at));
+    const anchorBody = await getJson(dbWith([row], {}, at));
+    expect(anchorBody.rankings[0]?.provenance?.sourceFreshness).toBe("unknown");
+
+    const pubRes = await handle(dbWith([row], {}, now + 61));
+    expect(pubRes.headers.get("X-Data-Age")).toBe("unavailable");
+    expect(pubRes.headers.get("X-Data-Freshness-Reason")).toBe("future-timestamp");
+    expect(pubRes.headers.get("Warning")).toContain('199 - "Response timestamp is ');
+    const pubBody = (await pubRes.json()) as { _meta: { ageSeconds: number | null; reason: string | null } };
+    expect(pubBody._meta).toMatchObject({ ageSeconds: null, reason: "future-timestamp" });
+  });
 });
 
 describe("yield rankings pipeline-gap rank attribution", () => {

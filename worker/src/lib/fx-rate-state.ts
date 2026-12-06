@@ -15,7 +15,7 @@ import { sanitizeRecordValues } from "./normalizers";
 import { inferFxSourceCadence, type FxSourceCadence } from "./fx-cadence";
 import { startOfUtcDaySec } from "@shared/lib/time-buckets";
 import { EXPECTED_FX_PEG_KEYS } from "./fx-config";
-import { assessFreshnessTimestamp } from "./api-freshness-age";
+import { API_FRESHNESS_ALLOWED_FUTURE_SKEW_SEC, assessFreshnessTimestamp } from "./api-freshness-age";
 import { fxSourceSampleKey, parseFxBaselines, parseFxMedianContributors, parseFxRegimeChanges, parseFxSourceSamples, type FxBaseline, type FxMedianContributorsByPeg, type FxRegimeChanges, type FxReferenceSessionEvidence, type FxReferenceSourceSamples } from "./fx-observations";
 
 const FX_RATES_KEY = "fx-rates";
@@ -24,8 +24,8 @@ const FX_INTRADAY_SOURCE_STALE_AGE_SEC = 24 * 3600;
 const FX_CALENDAR_DAILY_ROLLOVER_HOUR_UTC = 6;
 const ECB_PUBLICATION_OFFSET_SEC = 16 * HOUR_SECONDS;
 const berlinHour = new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Berlin", hour: "2-digit", hourCycle: "h23" });
-/** A persisted per-peg source time further ahead of the reader clock than this is not admissible provenance. */
-const FX_SOURCE_MAX_FUTURE_SKEW_SEC = 5 * 60;
+/** A persisted per-peg source time further ahead of the reader clock than the canonical skew allowance is not admissible provenance. */
+const FX_SOURCE_MAX_FUTURE_SKEW_SEC = API_FRESHNESS_ALLOWED_FUTURE_SKEW_SEC;
 const SHA256_HEX_PATTERN = /^[0-9a-f]{64}$/;
 
 export type FxRateSyncMode = "live" | "cached-fallback";

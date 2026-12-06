@@ -122,11 +122,12 @@ function resolveHydratedCalculationMode(row: YieldRanking): YieldCalculationMode
 
 function resolveHydratedSourceFreshness(row: YieldRanking, ageTier: YieldSourceAgeTier, deliveryStale: boolean): "fresh" | "stale" | "unknown" {
   const anchorAge = finiteNumber(row.provenance?.comparisonAnchorAgeSeconds);
+  const anchorClockRejected = row.provenance?.comparisonAnchorObservedAt != null && anchorAge == null;
   const staleAnchor = anchorAge != null && anchorAge * 1000 > getComparisonAnchorStaleThresholdMs(row.dataSource, row.provenance?.sourceKey);
   // Retain independently degraded product-input evidence; elapsed time can
   // make a source worse, never rehabilitate a rejected observation.
   if (deliveryStale || staleAnchor || ageTier === "stale" || row.provenance?.sourceFreshness === "stale" || row.warningSignals.includes("data-stale")) return "stale";
-  return ageTier === "unknown" || row.provenance?.sourceFreshness === "unknown" ? "unknown" : "fresh";
+  return anchorClockRejected || ageTier === "unknown" || row.provenance?.sourceFreshness === "unknown" ? "unknown" : "fresh";
 }
 
 function getDefiLlamaDeliveryAt(payload: Pick<YieldRankingsResponse, "methodology" | "provenance">, now?: number): number | null {
@@ -173,7 +174,7 @@ function ageYieldRankings(payload: YieldRankingsResponse, publishedAt: number, n
       : elapsed != null && finiteNumber(publishedAge) != null ? Math.max(0, publishedAge!) + elapsed : null;
   const ageBenchmark = (meta: NonNullable<YieldRankingsResponse["benchmarks"]>["USD"]) => ({
     ...meta,
-    ageSeconds: meta.fetchedAt == null ? age(undefined, meta.ageSeconds) : now - meta.fetchedAt,
+    ageSeconds: meta.fetchedAt == null ? age(undefined, meta.ageSeconds) : assessFreshnessTimestamp(now, meta.fetchedAt).ageSeconds,
   });
   const publishedBenchmarks = payload.benchmarks ?? payload.provenance?.benchmarks;
   const benchmarks = publishedBenchmarks
@@ -797,7 +798,8 @@ function buildYieldRankingsResponse(
     YIELD_RANKINGS_MAX_AGE_SEC,
     { ...freshness, cacheValidUntil },
   );
-  if (freshness.status !== "fresh") {
+  const publicationFutureSkewed = freshness.ageSeconds == null;
+  if (freshness.status !== "fresh" && !publicationFutureSkewed) {
     headers.Warning = `110 - "Yield publication ${freshness.status} (${freshness.ageSeconds}s old, fresh budget ${freshness.freshBudgetSec}s)"`;
     headers["Cache-Control"] = "no-store";
   }
@@ -814,7 +816,8 @@ function buildYieldRankingsResponse(
       }) } : {}),
       _meta: {
         ...freshness,
-        reason: freshness.status !== "fresh" ? "yield-publication-age"
+        reason: publicationFutureSkewed ? "future-timestamp"
+          : freshness.status !== "fresh" ? "yield-publication-age"
           : warningReasons.length > 0 ? warningReasons.join(",") : null,
       },
     },

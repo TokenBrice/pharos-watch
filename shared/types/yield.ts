@@ -286,7 +286,7 @@ const YieldResponseWarningSchema = z.object({
 const YieldResponseFreshnessMetaSchema = FreshnessAssessmentSchema
   .extend({
     updatedAt: z.number(),
-    ageSeconds: z.number(),
+    ageSeconds: z.number().nullable(),
     reason: z.string().nullable(),
     status: FreshnessStatusSchema,
   })

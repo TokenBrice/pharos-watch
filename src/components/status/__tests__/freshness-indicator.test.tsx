@@ -228,4 +228,19 @@ describe("FreshnessIndicator", () => {
     });
     expect(screen.getByText("14m ago")).toBeTruthy();
   });
+
+  it("exposes accessible skew copy and recovers automatically once real time enters the skew window", () => {
+    const baseMs = 1_700_000_000_000;
+    vi.setSystemTime(new Date(baseMs));
+    render(<FreshnessIndicator updatedAtMs={baseMs + 65_000} staleAfterMs={120_000} labelPrefix="Updated" />);
+    expect(screen.getByText("Updated: clock skewed")).toBeTruthy();
+    expect(screen.getByRole("time").getAttribute("data-stale")).toBe("true");
+    expect(screen.getByRole("time").textContent).toContain("ahead of the browser clock");
+
+    act(() => {
+      vi.advanceTimersByTime(6_000);
+    });
+    expect(screen.getByText("Updated: just now")).toBeTruthy();
+    expect(screen.getByRole("time").getAttribute("data-stale")).toBe("false");
+  });
 });

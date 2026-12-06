@@ -69,9 +69,8 @@ export function evaluateStatusProbePayload(
     return { ok: false, error: "stale-freshness-header" };
   }
   // `addFreshnessHeaders` marks a future-dated generation `199 - "Response
-  // timestamp is ...s in the future"` with `no-store` while clamping
-  // `X-Data-Age` to 0, so the code is the only surviving evidence that the
-  // producer judged its own generation clock unusable.
+  // timestamp is ...s in the future"` with `no-store` and `X-Data-Age: unavailable`,
+  // so the 199 code directly flags a producer-rejected future generation clock.
   if (warningHeader && /(?:^|,\s*)199\b/.test(warningHeader)) {
     return { ok: false, error: "generation-timestamp-in-future" };
   }

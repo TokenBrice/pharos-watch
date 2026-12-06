@@ -462,12 +462,17 @@ async function evaluatePendingBacklog(
   }
 
   const countBreached = count > PENDING_BACKLOG_THRESHOLD;
-  const oldestBreached = (oldestAgeSec ?? 0) >= PENDING_OLD_AGE_ALERT_SEC;
+  const oldestBreached = oldestAgeSec != null && oldestAgeSec >= PENDING_OLD_AGE_ALERT_SEC;
   const drainBreached = (estimatedDrainTimeSec ?? 0) >= PENDING_DRAIN_TIME_ALERT_SEC;
   const nearTtlBreached = (nearTtl ?? 0) > 0;
   const executionUnknownBreached =
-    capacity.executionUnknown > 0 && (capacity.oldestExecutionUnknownAgeSec ?? 0) >= PENDING_OLD_AGE_ALERT_SEC;
+    capacity.executionUnknown > 0
+    && capacity.oldestExecutionUnknownAgeSec != null
+    && capacity.oldestExecutionUnknownAgeSec >= PENDING_OLD_AGE_ALERT_SEC;
   const breached = countBreached || oldestBreached || drainBreached || nearTtlBreached || executionUnknownBreached;
+  const ageUnknownForActiveQueue =
+    (count > 0 && oldestAgeSec == null)
+    || (capacity.executionUnknown > 0 && capacity.oldestExecutionUnknownAgeSec == null);
   const breachReasons = [
     countBreached ? `pending=${count}>${PENDING_BACKLOG_THRESHOLD}` : null,
     oldestBreached ? `oldestAgeSec=${oldestAgeSec}>=${PENDING_OLD_AGE_ALERT_SEC}` : null,
@@ -491,6 +496,11 @@ async function evaluatePendingBacklog(
     } else {
       outcome.detail = `${breachReasons.join(", ")}, ageSec=${ageSec}`;
     }
+    return outcome;
+  }
+
+  if (ageUnknownForActiveQueue) {
+    outcome.detail = "pending queue age unavailable (clock skewed); existing incident state preserved";
     return outcome;
   }
 

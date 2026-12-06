@@ -34,10 +34,12 @@ export function seedStablecoinDetailQueryCache(
     const updatedAt = sourceUpdatedAt != null && Number.isFinite(sourceUpdatedAt) && sourceUpdatedAt > 0
       ? sourceUpdatedAt
       : 0;
+    const ageMs = updatedAt > 0 ? assessFreshnessTimestampMs(Date.now(), updatedAt).ageMs : null;
+    const effectiveUpdatedAt = ageMs == null ? 0 : updatedAt;
     const existingState = queryClient.getQueryState<{ data: T; meta: ApiMeta | null }>(queryKey);
     const existingUpdatedAt = existingState?.data?.meta?.updatedAt;
-    if (existingUpdatedAt != null && existingUpdatedAt * 1000 >= updatedAt) return;
-    const ageMs = updatedAt > 0 ? assessFreshnessTimestampMs(Date.now(), updatedAt).ageMs : null;
+    if (existingUpdatedAt != null && existingUpdatedAt * 1000 >= effectiveUpdatedAt) return;
+    if (ageMs == null && updatedAt > 0 && existingState?.data !== undefined) return;
     const meta: ApiMeta = ageMs == null
       ? {
           updatedAt: null, ageSeconds: null, status: "unknown",
@@ -45,7 +47,7 @@ export function seedStablecoinDetailQueryCache(
         }
       : { updatedAt: updatedAt / 1000, ageSeconds: ageMs / 1000, status: "fresh" };
     // A rejected future clock stays immediately refetchable, like a missing one.
-    const envelope = queryClient.setQueryData(queryKey, { data, meta }, { updatedAt: ageMs == null ? 0 : updatedAt });
+    const envelope = queryClient.setQueryData(queryKey, { data, meta }, { updatedAt: effectiveUpdatedAt });
     const state = queryClient.getQueryState(queryKey);
     if (envelope && state) {
       detailSnapshotReads.set(envelope, {

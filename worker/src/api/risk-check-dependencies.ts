@@ -78,13 +78,15 @@ function gradeDependency(
   const status = options.forced?.status ?? (producerDegraded ? "degraded" : freshness.status);
   const reason = options.forced
     ? options.forced.reason
-    : producerDegraded
-      ? options.degradedReason ?? null
-      : freshness.status === "fresh"
-        ? null
-        : freshness.status === "degraded" && options.degradedReason != null
-          ? options.degradedReason
-          : `${policy.cacheKey}-${freshness.status}`;
+    : freshness.ageSeconds == null
+      ? `${policy.cacheKey}-future-timestamp`
+      : producerDegraded
+        ? options.degradedReason ?? null
+        : freshness.status === "fresh"
+          ? null
+          : freshness.status === "degraded" && options.degradedReason != null
+            ? options.degradedReason
+            : `${policy.cacheKey}-${freshness.status}`;
   return {
     meta: {
       updatedAt: freshness.updatedAt,

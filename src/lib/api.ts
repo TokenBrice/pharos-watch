@@ -423,11 +423,11 @@ export async function apiFetchWithMeta<T>(
     && freshnessReason === SAFETY_SCORE_PUBLICATION_AGE_REASON
     ? "degraded"
     : freshnessHeader === "stale" || freshnessHeader === "degraded" ? freshnessHeader : "fresh";
-  const unknownClockMeta = (): ApiMeta => ({
+  const unknownClockMeta = (fallbackReason?: string): ApiMeta => ({
     updatedAt: null,
     ageSeconds: null,
     status: freshnessHeader === "stale" ? "stale" : "unknown",
-    reason: freshnessReason ?? "producer-timestamp-unavailable",
+    reason: freshnessReason ?? fallbackReason ?? "producer-timestamp-unavailable",
   });
 
   // Header-only responses name their absolute producer clock. A present but
@@ -443,7 +443,7 @@ export async function apiFetchWithMeta<T>(
         : null;
       meta = clock?.reason === null
         ? { ...meta, updatedAt, ageSeconds: clock.ageSeconds, status: meta?.status ?? headerStatus }
-        : unknownClockMeta();
+        : unknownClockMeta(clock?.reason === "future-timestamp" ? "producer-timestamp-future" : undefined);
     } else if (ageHeader !== null) {
       const age = Number(ageHeader);
       meta = ageHeader.trim() !== "" && Number.isFinite(age) && age >= 0

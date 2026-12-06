@@ -202,6 +202,8 @@ export function deriveDataHealth(input: QueryHealthInput, nowMs = Date.now()): D
   const authorityUnavailable = input.meta?.updatedAt === null;
   const updatedAtMs = getUpdatedAtMs(input);
   const ageMs = updatedAtMs > 0 ? assessFreshnessTimestampMs(nowMs, updatedAtMs).ageMs : null;
+  const clockRejected = updatedAtMs > 0 && ageMs === null;
+  const clockUnavailable = authorityUnavailable || clockRejected;
   const classifiedState = authorityUnavailable
     ? input.meta?.status === "stale" ? "stale" : "unavailable"
     : pickBaseState(ageMs, input.staleTime, input.meta);
@@ -210,7 +212,7 @@ export function deriveDataHealth(input: QueryHealthInput, nowMs = Date.now()): D
     : input.meta?.status === "degraded" || hasServerDegradation(input.meta)
       ? "degraded"
       : null;
-  const baseState = authorityUnavailable || serverFloor === null
+  const baseState = clockUnavailable || serverFloor === null
     ? classifiedState
     : classifiedState === "unavailable" || STATE_PRIORITY[classifiedState] < STATE_PRIORITY[serverFloor]
       ? serverFloor
@@ -264,7 +266,7 @@ export function deriveDataHealth(input: QueryHealthInput, nowMs = Date.now()): D
     label: input.label,
     state,
     message,
-    dataUpdatedAt: updatedAtMs,
+    dataUpdatedAt: clockRejected ? 0 : updatedAtMs,
     ageMs,
     staleTime: input.staleTime,
     meta: input.meta ?? null,

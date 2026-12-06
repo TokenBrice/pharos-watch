@@ -240,9 +240,7 @@ function mapTelegramPendingCapacity(
     freshExecutionUnknown,
     executionUnknown: pendingExecutionUnknown + freshExecutionUnknown,
     sentCleanup: normalizedNumber(row?.sent_cleanup),
-    oldestExecutionUnknownAgeSec: oldestExecutionUnknownAt == null
-      ? null
-      : Math.max(0, nowSec - oldestExecutionUnknownAt),
+    oldestExecutionUnknownAgeSec: assessFreshnessTimestamp(nowSec, oldestExecutionUnknownAt).ageSeconds,
     executionUnknownSampleLimit: TELEGRAM_EXECUTION_UNKNOWN_SAMPLE_LIMIT,
     executionUnknownLowerBound:
       normalizedNumber(row?.fresh_uncertain_sample_count) >= TELEGRAM_EXECUTION_UNKNOWN_SAMPLE_LIMIT,
