@@ -16,7 +16,6 @@ import { buildStablecoinStaticMeta } from "@/lib/stablecoin-static-meta";
 import { makeReportCardsV9Response as v9Res, makeV9Card as v9 } from "@/test/fixtures/safety-score-v9";
 import { DISABLED_DETAIL_QUERY_CONTROLS } from "@/hooks/__tests__/use-stablecoin-detail-view-model.test-support";
 import failureScenarios from "@data/failure-scenarios.json";
-import aiSummaries from "@data/ai-summaries.json";
 import type { StablecoinAiSummary } from "@shared/types/editorial";
 import type { FailureScenariosById } from "@shared/types/failure-scenarios";
 
@@ -463,12 +462,11 @@ describe("StablecoinDetailClient (frozen)", () => {
   });
 
   it("withholds a grade-claiming AI summary for a tokenized fund instead of rendering an NR overall grade", () => {
-    const eutbl = coinOf("eutbl-spiko"), realSummary = (aiSummaries as Record<string, StablecoinAiSummary>)["eutbl-spiko"];
-    expect(realSummary?.claimTokens?.some((t) => t.source === "report-card.grade")).toBe(true);
-    mockCard(v9({ id: eutbl.id, grade: "NR", score: null, ratingStatus: "not-rated" }), { id: eutbl.id, coin: eutbl, summary: realSummary });
-    const c = mount(eutbl, { summary: realSummary });
+    const eutbl = coinOf("eutbl-spiko"), summary: StablecoinAiSummary = { title: "Fund", text: "The {{grade}} overall grade is held down by exit.", updatedAt: "2026-12-06", claimTokens: [{ token: "grade", placeholder: "{{grade}}", source: "report-card.grade", factsAsOf: "2026-12-06" }] };
+    mockCard(v9({ id: eutbl.id, grade: "NR", score: null, ratingStatus: "not-rated" }), { id: eutbl.id, coin: eutbl, summary });
+    const c = mount(eutbl, { summary });
     noTid("ai-summary");
-    lacks(c, "the NR overall grade", "held down by exit");
+    lacks(c, "NR overall grade", "held down by exit");
   });
 
   it("attributes the live-feed fold from published card provenance rather than claiming reviewed slices drove a live-backed, unavailable-backing, or breakdown-less card", () => {
