@@ -40,7 +40,7 @@
   "status": "pre-launch",
   "announcedDate": "2026-01",
   "launchPhase": "announced",
-  "launchPhaseDetail": "RAKBank (The National Bank of Ras Al Khaimah P.S.C.) received in-principle approval from the Central Bank of the UAE on January 7 2026 to issue an AED-backed payment token (stablecoin), subject to completion of regulatory and operational requirements under the CBUAE Payment Token Services Regulation. Planned to be fully backed 1:1 by dirhams in segregated, regulated accounts with full redemption at par, audited smart contracts, and real-time reserve attestations, targeting digital payments, asset tokenization, and cross-border settlements. The first conventional commercial-bank AED payment token under the CBUAE regime, distinct from Zand AED, AE Coin (Al Maryah), and the FAB/ADQ/IHC dirham initiative. Article (2) of the regulation bars a bank from acting as a payment token issuer itself (it may set up a licensed subsidiary, affiliate or related entity to do so) and limits a licensed issuer to issuing Dirham Payment Tokens to UAE residents. Ticker, chains, issuing-entity structure, and launch timing not yet announced; a pilot phase will follow in due course.",
+  "launchPhaseDetail": "RAKBank (The National Bank of Ras Al Khaimah P.S.C.) received in-principle approval from the Central Bank of the UAE on January 7 2026 to issue an AED-backed payment token (stablecoin), subject to completion of regulatory and operational requirements under the CBUAE Payment Token Services Regulation. Planned to be fully backed 1:1 by dirhams in segregated, regulated accounts with full redemption at par, audited smart contracts, and real-time reserve attestations, targeting digital payments, asset tokenization, and cross-border settlements. The first conventional commercial-bank AED payment token under the CBUAE regime, distinct from Zand AED, AE Coin (Al Maryah), and the FAB/ADQ/IHC dirham initiative. Article (2) of the regulation bars a bank from acting as a payment token issuer itself (it may set up a licensed subsidiary, affiliate or related entity to do so) and limits a licensed issuer to issuing Dirham Payment Tokens to UAE residents. Ticker, chains, issuing-entity structure, and launch timing not yet announced; a pilot phase will follow in due course. On December 3 2026, RAKBank announced a partnership with Hypernative for real-time onchain monitoring, pre-signing transaction screening, and automated threat response across its planned dirham-backed stablecoin operations.",
   "featuredContent": [
     {
       "type": "article",
@@ -62,6 +62,13 @@
       "title": "CBUAE grants RAKBank in-principle approval to issue an AED-backed stablecoin",
       "description": "The Central Bank of the UAE grants RAKBank in-principle approval to issue a dirham-backed payment token under the Payment Token Services Regulation, subject to completing regulatory and operational requirements.",
       "sourceUrl": "https://www.zawya.com/en/press-release/companies-news/rakbank-receives-in-principle-approval-to-launch-an-aed-backed-stablecoin-372774"
+    },
+    {
+      "date": "2026-12-03",
+      "type": "partnership",
+      "title": "RAKBank selects Hypernative for real-time onchain security",
+      "description": "Announced on stage at Proof of Talk Abu Dhabi, RAKBank partnered with Hypernative for real-time monitoring, pre-signing transaction screening, and automated threat response across its planned dirham-backed stablecoin operations. Remaining CBUAE regulatory and operational requirements are still pending.",
+      "sourceUrl": "https://www.hypernative.io/insights/blog/hypernative-becomes-real-time-security-partner-for-dirham-denominated-stablecoin-issuers-ddsc-and-rakbank"
     }
   ]
 }
