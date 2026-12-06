@@ -765,6 +765,130 @@
           }
         ],
         "evidence": "Pinned Asset Chain block 2170469 (hash 0x000015a100000dcc5ea3d9891346eee68a5934687af18ed1facc0150e3ca5890, 2026-12-06T22:06:29.000Z): EIP-1967 admin slot on both cNGN proxy 0x7923c0f6fa3d1ba6eafcaedaad93e737fd22fc4f and AdminOperations proxy 0xc930784d6e14e2fc2a1f49be1068dc40f24762d3 resolved to ProxyAdmin 0xd461a6d3cbca4372eb3f82e66a4587cfee700852. ProxyAdmin owner() returned EOA 0xdd3446ce5aa397fd957460ba03e4538caeeff22e with zero bytecode (eth_getCode=0x), matching the ProxyAdmin owner across all other reviewed EVM cNGN deployments. The EOA can replace mint-critical destination logic without a contract-enforced delay."
+      },
+      {
+        "id": "cngn-ethereum-proxy-admin",
+        "label": "cNGN Ethereum destination representation ProxyAdmin owner EOA",
+        "routeRefs": [
+          "ethereum:0x17cdb2a01e7a34cbb3dd4b83260b05d0274c8dab"
+        ],
+        "capabilities": [
+          "upgrade",
+          "admin"
+        ],
+        "controllerChain": "ethereum",
+        "controllerAddress": "0xdd3446ce5aa397fd957460ba03e4538caeeff22e",
+        "failureDomainKeys": [
+          "eoa:ethereum:0xdd3446ce5aa397fd957460ba03e4538caeeff22e"
+        ],
+        "authorityType": "eoa",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-06",
+        "observedBlock": 26573987,
+        "sources": [
+          {
+            "label": "cNGN Ethereum explorer",
+            "url": "https://etherscan.io/address/0x17cdb2a01e7a34cbb3dd4b83260b05d0274c8dab"
+          },
+          {
+            "label": "Pinned Ethereum EIP-1967 ProxyAdmin and EOA owner reads (block 26573987)",
+            "url": "https://api-ethereum-mainnet.n.dwellir.com"
+          }
+        ],
+        "evidence": "Pinned Ethereum block 26573987 (hash 0x4f5ee8ad53f4c7a526df230bafbdd9d8d6690609c842f69c347e5826f52c9207, 2026-12-06T21:55:35.000Z): EIP-1967 admin slot on cNGN proxy 0x17cdb2a01e7a34cbb3dd4b83260b05d0274c8dab resolved to ProxyAdmin 0xd39d3b09b279c5b402482ccbea1e06bebbc623d5, whose owner() returned EOA 0xdd3446ce5aa397fd957460ba03e4538caeeff22e with zero bytecode and no timelock. The EOA can unilaterally replace mint-critical destination logic without destination Safe signatures."
+      },
+      {
+        "id": "cngn-bsc-proxy-admin",
+        "label": "cNGN BSC destination representation ProxyAdmin owner EOA",
+        "routeRefs": [
+          "bsc:0xa8aea66b361a8d53e8865c62d142167af28af058"
+        ],
+        "capabilities": [
+          "upgrade",
+          "admin"
+        ],
+        "controllerChain": "bsc",
+        "controllerAddress": "0xdd3446ce5aa397fd957460ba03e4538caeeff22e",
+        "failureDomainKeys": [
+          "eoa:bsc:0xdd3446ce5aa397fd957460ba03e4538caeeff22e"
+        ],
+        "authorityType": "eoa",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-06",
+        "observedBlock": 137841038,
+        "sources": [
+          {
+            "label": "cNGN BSC explorer",
+            "url": "https://bscscan.com/address/0xa8aea66b361a8d53e8865c62d142167af28af058"
+          },
+          {
+            "label": "Pinned BSC EIP-1967 ProxyAdmin and EOA owner reads (block 137841038)",
+            "url": "https://api-bsc-mainnet.n.dwellir.com"
+          }
+        ],
+        "evidence": "Pinned BSC block 137841038 (hash 0x6e9879b5f244acdd15065a0cb640c15d0ae8edc82b4b90207e945589ce191754, 2026-12-06T22:14:30.000Z): EIP-1967 admin slot on cNGN proxy 0xa8aea66b361a8d53e8865c62d142167af28af058 resolved to ProxyAdmin 0xd461a6d3cbca4372eb3f82e66a4587cfee700852, whose owner() returned EOA 0xdd3446ce5aa397fd957460ba03e4538caeeff22e with zero bytecode and no timelock. The EOA can unilaterally replace mint-critical destination logic without destination Safe signatures."
+      },
+      {
+        "id": "cngn-polygon-proxy-admin",
+        "label": "cNGN Polygon destination representation ProxyAdmin owner EOA",
+        "routeRefs": [
+          "polygon:0x52828daa48c1a9a06f37500882b42daf0be04c3b"
+        ],
+        "capabilities": [
+          "upgrade",
+          "admin"
+        ],
+        "controllerChain": "polygon",
+        "controllerAddress": "0xdd3446ce5aa397fd957460ba03e4538caeeff22e",
+        "failureDomainKeys": [
+          "eoa:polygon:0xdd3446ce5aa397fd957460ba03e4538caeeff22e"
+        ],
+        "authorityType": "eoa",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-06",
+        "observedBlock": 98593180,
+        "sources": [
+          {
+            "label": "cNGN Polygon explorer",
+            "url": "https://polygonscan.com/address/0x52828daa48c1a9a06f37500882b42daf0be04c3b"
+          },
+          {
+            "label": "Pinned Polygon EIP-1967 ProxyAdmin and EOA owner reads (block 98593180)",
+            "url": "https://api-polygon-mainnet.n.dwellir.com"
+          }
+        ],
+        "evidence": "Pinned Polygon block 98593180 (hash 0x71c0887cdc88e8d6866981388e0a6dd43a7a9b4989aca06b01560723a9faefb8, 2026-12-06T22:14:26.000Z): EIP-1967 admin slot on cNGN proxy 0x52828daa48c1a9a06f37500882b42daf0be04c3b resolved to ProxyAdmin 0xd461a6d3cbca4372eb3f82e66a4587cfee700852, whose owner() returned EOA 0xdd3446ce5aa397fd957460ba03e4538caeeff22e with zero bytecode and no timelock. The EOA can unilaterally replace mint-critical destination logic without destination Safe signatures."
+      },
+      {
+        "id": "cngn-celo-proxy-admin",
+        "label": "cNGN Celo destination representation ProxyAdmin owner EOA",
+        "routeRefs": [
+          "celo:0xf6829d7393dae24509eb1e52ee8e572e2e271a4f"
+        ],
+        "capabilities": [
+          "upgrade",
+          "admin"
+        ],
+        "controllerChain": "celo",
+        "controllerAddress": "0xdd3446ce5aa397fd957460ba03e4538caeeff22e",
+        "failureDomainKeys": [
+          "eoa:celo:0xdd3446ce5aa397fd957460ba03e4538caeeff22e"
+        ],
+        "authorityType": "eoa",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-06",
+        "observedBlock": 84693351,
+        "sources": [
+          {
+            "label": "cNGN Celo explorer",
+            "url": "https://celoscan.io/address/0xf6829d7393dae24509eb1e52ee8e572e2e271a4f"
+          },
+          {
+            "label": "Pinned Celo EIP-1967 ProxyAdmin and EOA owner reads (block 84693351)",
+            "url": "https://forno.celo.org"
+          }
+        ],
+        "evidence": "Pinned Celo block 84693351 (hash 0x46d06060d5bf6e975aabd189ad7c6746aa47711ab898df70b6a574b7a8b94a3f, 2026-12-06T21:55:09.000Z): EIP-1967 admin slot on cNGN proxy 0xf6829d7393dae24509eb1e52ee8e572e2e271a4f resolved to ProxyAdmin 0x0e1027c17a7256ac316515355c95b94d7a82e334, whose owner() returned EOA 0xdd3446ce5aa397fd957460ba03e4538caeeff22e with zero bytecode and no timelock. The EOA can unilaterally replace mint-critical destination logic without destination Safe signatures."
       }
     ]
   }

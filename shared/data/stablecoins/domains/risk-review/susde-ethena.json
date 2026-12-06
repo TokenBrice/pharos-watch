@@ -1202,7 +1202,7 @@
         "destinationChain": "ton",
         "canonicalChain": "ethereum",
         "contractAddress": "EQDQ5UUyPHrLcQJlPAczd_fjxn8SLrlNQwolBznxCdSlfQwr",
-        "protocol": "LayerZero OFT (TON jetton)",
+        "protocol": "Ethena tsUSDe TON jetton (transport unverified)",
         "issuanceModel": "bridge-representation",
         "routeClass": "third-party",
         "riskTier": "external-lock-mint",
@@ -1237,8 +1237,6 @@
         "controllerChain": "ton",
         "controllerAddress": "EQAfYnfDyjgtyBuQyKKdRlbWQWt5aAuhGIvGQCfkNPJ7_Ni5",
         "failureDomainKeys": [
-          "protocol:layerzero-v2",
-          "contract:ethereum:0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2",
           "contract:ton:EQAfYnfDyjgtyBuQyKKdRlbWQWt5aAuhGIvGQCfkNPJ7_Ni5"
         ]
       },

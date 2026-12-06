@@ -321,7 +321,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "single-chain-or-native",
-    "summary": "Delpho USDV is issued solely on HyperEVM (0x8c6eb3c8d1fddc752684274fb4a3eb98dbe9cd26; 185,076.851057 USDV at pinned HyperEVM block 53210400 on 2026-12-06T22:13:42Z, hash 0x75ce7155188bddd0be90653c19485c1293f4889baf3538ab6ac3189ec3b650f3) with no cross-chain bridge representation or HyperCore spot-token linkage. HyperCore spotMeta token USDV (index 448, queried 2026-12-06) still has evmContract null and is an unrelated token. DefiLlama peggedData.ts (llamaId 431) reports this HyperEVM ERC-20 deployment's supply under the 'Hyperliquid L1' chain key; registering usdv-delpho in DEFILLAMA_HYPEREVM_SUPPLY_IDENTITIES (worker/src/lib/safety-score-v9/extension-supply.ts) aligns DefiLlama's supply label with this verified HyperEVM native route.",
+    "summary": "Delpho USDV is issued solely on HyperEVM (0x8c6eb3c8d1fddc752684274fb4a3eb98dbe9cd26; 185,076.851057 USDV at pinned HyperEVM block 53210400 on 2026-12-06T22:13:42Z, hash 0x75ce7155188bddd0be90653c19485c1293f4889baf3538ab6ac3189ec3b650f3) with no cross-chain bridge representation or HyperCore spot-token linkage. HyperCore spotMeta token USDV (index 448, queried 2026-12-06) still has evmContract null and is an unrelated token. DefiLlama peggedData.ts (llamaId 431) reports this HyperEVM ERC-20 deployment's supply under the 'Hyperliquid L1' chain key.",
     "reviewedAt": "2026-12-06",
     "reviewer": "Wave 1A HyperEVM addition review 2026-11-27; Wave 2B bridge-route review 2026-12-06",
     "confidence": "verified",

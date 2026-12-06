@@ -2453,12 +2453,14 @@
         "providerKey": "layerzero",
         "capabilities": [
           "bridge-mint",
-          "bridge-burn",
           "admin"
         ],
         "controllerChain": "solana",
         "controllerAddress": "52e8UiVqx28VEqyiEqMbMVehFC3LheNGqnA9m82XF6GK",
-        "authorityType": "contract",
+        "authorityType": "multisig",
+        "threshold": 1,
+        "signerCount": 2,
+        "modulesOrGuardsStatus": "not-applicable",
         "failureDomainKeys": [
           "protocol:layerzero-v2",
           "contract:solana:52e8UiVqx28VEqyiEqMbMVehFC3LheNGqnA9m82XF6GK",

@@ -353,8 +353,6 @@
           "megaeth:0x88887be419578051ff9f4eb6c858a951921d8888"
         ],
         "capabilities": [
-          "bridge-mint",
-          "bridge-burn",
           "escrow",
           "upgrade",
           "admin",

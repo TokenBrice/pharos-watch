@@ -985,8 +985,7 @@
         ],
         "capabilities": [
           "bridge-burn",
-          "bridge-mint",
-          "peer-config"
+          "bridge-mint"
         ],
         "controllerChain": "tempo",
         "controllerAddress": "0xba370290e94af389284fca4afc5dc6fcdbf3a2fc",

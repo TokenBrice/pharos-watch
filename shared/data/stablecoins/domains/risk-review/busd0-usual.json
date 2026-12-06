@@ -418,8 +418,8 @@
           "onchainAmountBounds": "At Arbitrum block 495301927, mint(address,uint256) returned successfully when called from the local adapter 0xd155d91009cbe9b0204b06ce1b62bf1d793d3111 and reverted from 0x0000000000000000000000000000000000000001. At block 530910750, Arbitrum totalSupply()=2,839.122186 bUSD0 matched Ethereum lockbox balance, and outbound rateLimits(30101)=5,000,000 bUSD0 / 86,400s.",
           "pausersAdminsUpgraders": "The representation token accepts the reviewed adapter as its privileged mint caller. Representation-token upgrade administration is separately recorded under the Arbitrum ProxyAdmin owner Safe."
         },
-        "observedAt": "2026-12-06",
-        "observedBlock": 530910750,
+        "observedAt": "2026-08-16",
+        "observedBlock": 495301927,
         "sources": [
           {
             "label": "Arbitrum bUSD0 proxy",
