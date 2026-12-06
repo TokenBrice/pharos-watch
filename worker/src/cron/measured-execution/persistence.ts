@@ -5,13 +5,30 @@ import {
   type DexMeasuredExecutionTarget,
 } from "@shared/types/measured-execution";
 import { CRON_SCHEDULE_CADENCES } from "@shared/lib/cron-cadences";
-import { batchExecute, prepareMultiRowInsertStatements, runChunkedInRead } from "../../lib/db";
+import { runChunkedInRead } from "../../lib/db";
 import { runWithOverloadRetry } from "../../lib/d1-overload-retry";
 import { runCappedPruneFamily } from "../shared/capped-delete";
 import {
+  compareMeasuredKey,
+  decodeTargetCohortRow,
+  DEX_MEASURED_COHORT_READ_PAGE_SIZE,
+  fetchQuoteCohortPartBatch,
+  packCohortPartsIntoByteBoundedBatches,
+  packMeasuredCohortParts,
+  streamTargetCohortRows,
+  tryDecodeQuoteCohortRow,
+  writeQuoteCohortRows,
+  writeTargetCohortRows,
+  type MeasuredCohortPartRef,
+  type MeasuredCohortRow,
+  type PersistedMeasuredQuoteCohortRecord,
+} from "./cohort-store";
+import {
+  DEX_MEASURED_COHORT_STORAGE_FORMAT,
   DEX_MEASURED_QUOTE_SURFACE, DEX_MEASURED_TARGET_SURFACE, DEX_SHADOW_MEASURED_QUOTE_SURFACE,
   DEX_SHADOW_MEASURED_TARGET_SURFACE, hashMeasuredTargetIds, latestPublishedGeneration, markGenerationFailed,
-  measuredGenerationId, parsePersistedJson, publishGenerationPointer, type MeasuredQuoteGenerationDependency,
+  measuredGenerationId, parsePersistedJson, publishGenerationPointer, resolveMeasuredExecutionStorageFormat,
+  type MeasuredQuoteGenerationDependency, type MeasuredExecutionStorageFormat,
 } from "./generation-store";
 export { buildDexMeasuredQuoteGenerationId, buildDexShadowMeasuredQuoteGenerationId } from "./generation-store";
 export { isOperationalDexMeasuredFailure, loadLatestPublishedDexMeasuredQuoteEvidence, materializeDexMeasuredQuoteProfile } from "./evidence-reader";
@@ -102,32 +119,272 @@ export async function loadPositiveEmptyPoolQuarantines(
   lane: "active" | "shadow",
   targetIds: readonly string[],
   signal?: AbortSignal,
+  stablecoinIdByTargetId?: ReadonlyMap<string, string>,
 ): Promise<Map<string, PositiveEmptyPoolProof>> {
-  const surface = lane === "shadow" ? DEX_SHADOW_MEASURED_QUOTE_SURFACE : DEX_MEASURED_QUOTE_SURFACE;
-  const rows = await runChunkedInRead(
-    targetIds,
-    (inClause) => `SELECT target_id, status, failure_reason, raw_quote_payload_json FROM (
-      SELECT q.target_id, q.status, q.failure_reason, q.raw_quote_payload_json,
-        ROW_NUMBER() OVER (PARTITION BY q.target_id ORDER BY g.published_at DESC, g.started_at DESC, g.generation_id DESC) AS outcome_rank
-      FROM dex_measured_execution_quotes q
-      JOIN surface_publication_generations g ON g.generation_id = q.generation_id
-      WHERE g.surface = ? AND g.state IN ('published', 'superseded')
-        AND q.target_id IN (${inClause})
-    ) WHERE outcome_rank = 1`,
-    async (sql, binds) => {
-      const result = await runWithOverloadRetry(() => db.prepare(sql).bind(surface, ...binds).all<{
-        target_id: string; status: string; failure_reason: string | null; raw_quote_payload_json: string | null;
-      }>(), 3, signal);
-      return result.results ?? [];
-    },
-  );
+  const unresolved = new Set(targetIds);
   const held = new Map<string, PositiveEmptyPoolProof>();
-  for (const row of rows) {
-    if (row.status !== "failed" || row.failure_reason !== "pool-uninitialized-or-empty" || !row.raw_quote_payload_json) continue;
-    let raw: unknown;
-    try { raw = JSON.parse(row.raw_quote_payload_json); } catch { continue; }
-    const proof = readPositiveEmptyPoolProof(raw);
-    if (proof && proof.targetId === row.target_id) held.set(row.target_id, proof);
+  if (unresolved.size === 0) return held;
+  const surface = lane === "shadow" ? DEX_SHADOW_MEASURED_QUOTE_SURFACE : DEX_MEASURED_QUOTE_SURFACE;
+  const generationsResult = await runWithOverloadRetry(
+    () =>
+      db
+        .prepare(
+          `SELECT g.generation_id,
+                  g.expected_rows,
+                  g.published_rows,
+                  g.dependency_snapshot_json,
+                  g.validation_summary_json,
+                  CASE
+                    WHEN g.validation_summary_json IS NOT NULL
+                      AND json_valid(g.validation_summary_json)
+                      AND json_extract(g.validation_summary_json, '$.storageFormat') = 'cohort-json'
+                    THEN (
+                      SELECT COALESCE(SUM(qc.record_count), 0)
+                      FROM dex_measured_execution_quote_cohorts qc
+                      WHERE qc.generation_id = g.generation_id
+                    )
+                    WHEN g.validation_summary_json IS NULL
+                      OR (json_valid(g.validation_summary_json)
+                        AND COALESCE(json_extract(g.validation_summary_json, '$.storageFormat'), 'row') = 'row')
+                    THEN (
+                      SELECT COUNT(*)
+                      FROM dex_measured_execution_quotes q
+                      WHERE q.generation_id = g.generation_id
+                    )
+                    ELSE -1
+                  END AS persisted_rows
+           FROM surface_publication_generations g
+           WHERE g.surface = ? AND g.state IN ('published', 'superseded')
+           ORDER BY g.published_at DESC, g.started_at DESC, g.generation_id DESC`,
+        )
+        .bind(surface)
+        .all<{
+          generation_id: string;
+          expected_rows: number | null;
+          published_rows: number | null;
+          dependency_snapshot_json: string | null;
+          validation_summary_json: string | null;
+          persisted_rows: number;
+        }>(),
+    3,
+    signal,
+  );
+  const resolveOutcome = (
+    targetId: string,
+    status: string,
+    failureReason: string | null,
+    rawPayload: unknown,
+  ) => {
+    if (!unresolved.has(targetId)) return;
+    unresolved.delete(targetId);
+    if (status !== "failed" || failureReason !== "pool-uninitialized-or-empty" || rawPayload == null) return;
+    const proof = readPositiveEmptyPoolProof(rawPayload);
+    if (proof && proof.targetId === targetId) held.set(targetId, proof);
+  };
+  const dropUnreadableCoinTargets = (stablecoinId: string): boolean => {
+    if (!stablecoinIdByTargetId) {
+      unresolved.clear();
+      return true;
+    }
+    for (const targetId of [...unresolved]) {
+      if (stablecoinIdByTargetId.get(targetId) === stablecoinId) unresolved.delete(targetId);
+    }
+    return false;
+  };
+  const cohortPageSize = Math.min(8, DEX_MEASURED_COHORT_READ_PAGE_SIZE);
+  for (const generation of generationsResult.results ?? []) {
+    if (unresolved.size === 0) break;
+    let storageFormat: MeasuredExecutionStorageFormat;
+    try {
+      storageFormat = resolveMeasuredExecutionStorageFormat(
+        generation,
+        `empty-pool quarantine generation ${generation.generation_id}`,
+      );
+    } catch {
+      // R2 fail-closed: an unreadable newer generation must not let an older
+      // quarantine suppress RPC probes.
+      break;
+    }
+    if (
+      generation.expected_rows === null ||
+      generation.published_rows !== generation.expected_rows ||
+      generation.persisted_rows !== generation.expected_rows
+    ) {
+      // R2 fail-closed: a missing final part or truncated generation must not
+      // accept partial proofs or revive an older empty-pool quarantine.
+      break;
+    }
+    if (storageFormat === "row") {
+      const rows = await runChunkedInRead(
+        [...unresolved],
+        (inClause) =>
+          `SELECT target_id, status, failure_reason, raw_quote_payload_json
+           FROM dex_measured_execution_quotes
+           WHERE generation_id = ? AND target_id IN (${inClause})`,
+        async (sql, binds) => {
+          const result = await runWithOverloadRetry(
+            () =>
+              db
+                .prepare(sql)
+                .bind(generation.generation_id, ...binds)
+                .all<{
+                  target_id: string;
+                  status: string;
+                  failure_reason: string | null;
+                  raw_quote_payload_json: string | null;
+                }>(),
+            3,
+            signal,
+          );
+          return result.results ?? [];
+        },
+      );
+      for (const row of rows) {
+        let rawPayload: unknown = null;
+        if (
+          row.status === "failed" &&
+          row.failure_reason === "pool-uninitialized-or-empty" &&
+          row.raw_quote_payload_json
+        ) {
+          try {
+            rawPayload = JSON.parse(row.raw_quote_payload_json);
+          } catch {
+            rawPayload = null;
+          }
+        }
+        resolveOutcome(row.target_id, row.status, row.failure_reason, rawPayload);
+      }
+      continue;
+    }
+    let remainingCoinsJson: string | null = null;
+    if (stablecoinIdByTargetId) {
+      const coinSet = new Set<string>();
+      let allMapped = true;
+      for (const targetId of unresolved) {
+        const coinId = stablecoinIdByTargetId.get(targetId);
+        if (!coinId) {
+          allMapped = false;
+          break;
+        }
+        coinSet.add(coinId);
+      }
+      if (allMapped) {
+        remainingCoinsJson = JSON.stringify([...coinSet].sort(compareMeasuredKey));
+      }
+    }
+    const metaResult = await runWithOverloadRetry(
+      () =>
+        (remainingCoinsJson !== null
+          ? db
+              .prepare(
+                `SELECT stablecoin_id, part, payload_bytes
+                 FROM dex_measured_execution_quote_cohorts
+                 WHERE generation_id = ?
+                   AND stablecoin_id IN (SELECT value FROM json_each(?))
+                 ORDER BY stablecoin_id ASC, part ASC`,
+              )
+              .bind(generation.generation_id, remainingCoinsJson)
+          : db
+              .prepare(
+                `SELECT stablecoin_id, part, payload_bytes
+                 FROM dex_measured_execution_quote_cohorts
+                 WHERE generation_id = ?
+                 ORDER BY stablecoin_id ASC, part ASC`,
+              )
+              .bind(generation.generation_id)
+        ).all<{ stablecoin_id: string; part: number; payload_bytes: number }>(),
+      3,
+      signal,
+    );
+    const metaRows = metaResult.results ?? [];
+    const expectedPartCountByCoin = new Map<string, number>();
+    const gappedCoins = new Set<string>();
+    const partsByCoin = new Map<string, MeasuredCohortPartRef[]>();
+    for (const row of metaRows) {
+      if (gappedCoins.has(row.stablecoin_id)) continue;
+      const expectedPart = expectedPartCountByCoin.get(row.stablecoin_id) ?? 0;
+      if (row.part !== expectedPart) {
+        gappedCoins.add(row.stablecoin_id);
+        partsByCoin.delete(row.stablecoin_id);
+        expectedPartCountByCoin.delete(row.stablecoin_id);
+        continue;
+      }
+      expectedPartCountByCoin.set(row.stablecoin_id, expectedPart + 1);
+      const list = partsByCoin.get(row.stablecoin_id);
+      const partRef: MeasuredCohortPartRef = {
+        generationId: generation.generation_id,
+        stablecoinId: row.stablecoin_id,
+        part: row.part,
+        payloadBytes: row.payload_bytes,
+      };
+      if (list) list.push(partRef);
+      else partsByCoin.set(row.stablecoin_id, [partRef]);
+    }
+    let stopAll = false;
+    for (const coinId of gappedCoins) {
+      stopAll = dropUnreadableCoinTargets(coinId);
+      if (stopAll) break;
+    }
+    if (stopAll) break;
+    if (unresolved.size === 0) break;
+
+    const partsToFetch: MeasuredCohortPartRef[] = [];
+    for (const coinId of [...partsByCoin.keys()].sort(compareMeasuredKey)) {
+      partsToFetch.push(...(partsByCoin.get(coinId) ?? []));
+    }
+    const partBatches = packCohortPartsIntoByteBoundedBatches(partsToFetch, cohortPageSize);
+    const seenPartsByCoin = new Map<string, number>();
+    const corruptCoins = new Set<string>();
+    const stagedRecordsByCoin = new Map<string, PersistedMeasuredQuoteCohortRecord[]>();
+    for (const partBatch of partBatches) {
+      if (unresolved.size === 0) break;
+      const page: Array<MeasuredCohortRow | undefined> = await fetchQuoteCohortPartBatch(
+        db,
+        partBatch,
+        signal,
+      );
+      const returnedKeys = new Set(
+        page.filter((row): row is MeasuredCohortRow => row != null).map((row) => `${row.stablecoin_id}\0${row.part}`),
+      );
+      for (const req of partBatch) {
+        if (!returnedKeys.has(`${req.stablecoinId}\0${req.part}`) && !corruptCoins.has(req.stablecoinId)) {
+          corruptCoins.add(req.stablecoinId);
+          stagedRecordsByCoin.delete(req.stablecoinId);
+          stopAll = dropUnreadableCoinTargets(req.stablecoinId);
+          if (stopAll) break;
+        }
+      }
+      if (stopAll) break;
+      for (let index = 0; index < page.length; index++) {
+        const row = page[index];
+        page[index] = undefined;
+        if (!row || corruptCoins.has(row.stablecoin_id)) continue;
+        const expectedPart = seenPartsByCoin.get(row.stablecoin_id) ?? 0;
+        const records = row.part === expectedPart ? tryDecodeQuoteCohortRow(row) : null;
+        if (!records) {
+          corruptCoins.add(row.stablecoin_id);
+          stagedRecordsByCoin.delete(row.stablecoin_id);
+          stopAll = dropUnreadableCoinTargets(row.stablecoin_id);
+          if (stopAll) break;
+          continue;
+        }
+        const nextSeen = expectedPart + 1;
+        seenPartsByCoin.set(row.stablecoin_id, nextSeen);
+        const staged = stagedRecordsByCoin.get(row.stablecoin_id);
+        if (staged) staged.push(...records);
+        else stagedRecordsByCoin.set(row.stablecoin_id, [...records]);
+        if (nextSeen === expectedPartCountByCoin.get(row.stablecoin_id)) {
+          const allCoinRecords = stagedRecordsByCoin.get(row.stablecoin_id) ?? [];
+          stagedRecordsByCoin.delete(row.stablecoin_id);
+          for (const record of allCoinRecords) {
+            resolveOutcome(record.targetId, record.status, record.failureReason, record.rawPayload);
+          }
+        }
+      }
+      page.length = 0;
+      if (stopAll) break;
+    }
+    if (stopAll) break;
   }
   return held;
 }
@@ -258,6 +515,11 @@ async function publishEvmMeasuredTargetInventory(
   if (new Set(targets.map((target) => target.targetId)).size !== targets.length) {
     throw new Error(`${config.label} measured target inventory contains duplicate target ids`);
   }
+  const cohortParts = packMeasuredCohortParts(targets, {
+    getStablecoinId: (target) => target.stablecoinId,
+    getTargetId: (target) => target.targetId,
+    label: `${config.label} measured target`,
+  });
   const previous = await latestPublishedGeneration(input.db, config.targetSurface, input.signal);
   const id = measuredGenerationId(config.targetGenerationPrefix, input.capturedAt);
   try {
@@ -287,36 +549,15 @@ async function publishEvmMeasuredTargetInventory(
       3,
       input.signal,
     );
-    const rows = targets.map(
-      (target) =>
-        [
-          id,
-          target.targetId,
-          target.stablecoinId,
-          target.adapterProfileId,
-          target.protocol,
-          target.chain,
-          target.poolId,
-          target.capturedAt,
-          JSON.stringify(target),
-        ] as const,
-    );
-    await batchExecute(
-      input.db,
-      prepareMultiRowInsertStatements(
-        input.db,
-        `INSERT INTO dex_measured_execution_targets
-       (generation_id, target_id, stablecoin_id, adapter_profile_id, protocol, chain, pool_id, captured_at, target_json)`,
-        rows,
-      ),
-      { signal: input.signal },
-    );
+    await writeTargetCohortRows(input.db, id, cohortParts, input.capturedAt, input.signal);
     // Idempotent readback: a transient D1 overload after the rows landed must
     // not fail an otherwise complete publication.
     const count = await runWithOverloadRetry(
       () =>
         input.db
-          .prepare("SELECT COUNT(*) AS count FROM dex_measured_execution_targets WHERE generation_id = ?")
+          .prepare(
+            "SELECT COALESCE(SUM(record_count), 0) AS count FROM dex_measured_execution_target_cohorts WHERE generation_id = ?",
+          )
           .bind(id)
           .first<{ count: number }>(),
       3,
@@ -334,7 +575,11 @@ async function publishEvmMeasuredTargetInventory(
       previousGenerationId: previous?.generation_id ?? null,
       nowSec: input.capturedAt,
       rowCount: targets.length,
-      validationSummary: { exactTargetCount: targets.length, activation: config.activation },
+      validationSummary: {
+        exactTargetCount: targets.length,
+        activation: config.activation,
+        storageFormat: DEX_MEASURED_COHORT_STORAGE_FORMAT,
+      },
       signal: input.signal,
     });
     return { generationId: id, rowCount: targets.length };
@@ -351,23 +596,53 @@ async function loadLatestPublishedEvmMeasuredTargets(
 ): Promise<PublishedDexMeasuredTargets | null> {
   const generation = await latestPublishedGeneration(db, config.targetSurface, signal);
   if (!generation) return null;
-  const result = await runWithOverloadRetry(
-    () =>
-      db
-        .prepare(
-          `SELECT generation_id, target_id, target_json
-       FROM dex_measured_execution_targets
-       WHERE generation_id = ?
-       ORDER BY stablecoin_id, target_id`,
-        )
-        .bind(generation.generation_id)
-        .all<TargetRow>(),
-    3,
-    signal,
+  const storageFormat = resolveMeasuredExecutionStorageFormat(
+    generation,
+    `${config.label} measured target generation ${generation.generation_id}`,
   );
-  const targets = (result.results ?? []).map((row) =>
-    DexMeasuredExecutionTargetSchema.parse(parsePersistedJson(row.target_json, `${config.label} measured target JSON`)),
-  );
+  const targets: DexMeasuredExecutionTarget[] = [];
+  if (storageFormat === "cohort-json") {
+    const seenTargetIds = new Set<string>();
+    await streamTargetCohortRows({
+      db,
+      generationId: generation.generation_id,
+      label: `${config.label} measured`,
+      signal,
+      onRow: (row) => {
+        for (const target of decodeTargetCohortRow(row, `${config.label} measured`)) {
+          if (seenTargetIds.has(target.targetId)) {
+            throw new Error(
+              `Published ${config.label} measured target generation ${generation.generation_id} contains duplicate target ${target.targetId}`,
+            );
+          }
+          seenTargetIds.add(target.targetId);
+          targets.push(target);
+        }
+      },
+    });
+  } else {
+    const result = await runWithOverloadRetry(
+      () =>
+        db
+          .prepare(
+            `SELECT generation_id, target_id, target_json
+         FROM dex_measured_execution_targets
+         WHERE generation_id = ?
+         ORDER BY stablecoin_id, target_id`,
+          )
+          .bind(generation.generation_id)
+          .all<TargetRow>(),
+      3,
+      signal,
+    );
+    for (const row of result.results ?? []) {
+      targets.push(
+        DexMeasuredExecutionTargetSchema.parse(
+          parsePersistedJson(row.target_json, `${config.label} measured target JSON`),
+        ),
+      );
+    }
+  }
   if (
     (generation.expected_rows != null && generation.expected_rows !== targets.length) ||
     (generation.published_rows != null && generation.published_rows !== targets.length)
@@ -435,6 +710,28 @@ async function publishEvmMeasuredQuoteGeneration(
     ({ outcome }) => !(outcome.status === "failed" && outcome.failureReason === "budget-deferred"),
   );
   const omittedBudgetDeferredCount = parsedOutcomes.length - persistedOutcomes.length;
+  const cohortRecords: PersistedMeasuredQuoteCohortRecord[] = persistedOutcomes.map(({ outcome, profile }) => ({
+    targetGenerationId: input.targetGeneration.generationId,
+    targetId: outcome.target.targetId,
+    stablecoinId: outcome.target.stablecoinId,
+    adapterProfileId: outcome.target.adapterProfileId,
+    protocol: outcome.target.protocol,
+    chain: outcome.target.chain,
+    poolId: outcome.target.poolId,
+    status: outcome.status,
+    failureReason: outcome.failureReason ?? null,
+    quotedAt: profile?.quotedAt ?? null,
+    blockNumber: profile?.blockNumber ?? null,
+    profile: profile ?? null,
+    // Raw producer envelopes duplicate the measured profile's quoteProof; persist them
+    // only for failed outcomes, where they are the sole structured failure evidence.
+    rawPayload: outcome.status === "failed" && outcome.rawPayload != null ? outcome.rawPayload : null,
+  }));
+  const cohortParts = packMeasuredCohortParts(cohortRecords, {
+    getStablecoinId: (record) => record.stablecoinId,
+    getTargetId: (record) => record.targetId,
+    label: `${config.label} measured quote`,
+  });
   const targetIdsSha256 = await hashMeasuredTargetIds(input.targetGeneration.targets.map((target) => target.targetId));
   const dependencyManifest: MeasuredQuoteGenerationDependency = {
     targetGenerationId: input.targetGeneration.generationId,
@@ -442,6 +739,7 @@ async function publishEvmMeasuredQuoteGeneration(
     persistedOutcomeCount: persistedOutcomes.length,
     omittedBudgetDeferredCount,
     targetIdsSha256,
+    storageFormat: DEX_MEASURED_COHORT_STORAGE_FORMAT,
   };
   try {
     await runWithOverloadRetry(
@@ -471,45 +769,17 @@ async function publishEvmMeasuredQuoteGeneration(
       3,
       input.signal,
     );
-    const rows = persistedOutcomes.map(({ outcome, profile }) => {
-      return [
-        id,
-        input.targetGeneration.generationId,
-        outcome.target.targetId,
-        outcome.target.stablecoinId,
-        outcome.target.adapterProfileId,
-        outcome.target.protocol,
-        outcome.target.chain,
-        outcome.target.poolId,
-        outcome.status,
-        outcome.failureReason ?? null,
-        profile?.quotedAt ?? null,
-        profile?.blockNumber ?? null,
-        profile ? JSON.stringify(profile) : null,
-        // Raw producer envelopes duplicate the measured profile's quoteProof; persist them
-        // only for failed outcomes, where they are the sole structured failure evidence.
-        outcome.status === "failed" && outcome.rawPayload != null ? JSON.stringify(outcome.rawPayload) : null,
-      ] as const;
-    });
-    if (rows.length > 0) {
-      await batchExecute(
-        input.db,
-        prepareMultiRowInsertStatements(
-          input.db,
-          `INSERT INTO dex_measured_execution_quotes
-       (generation_id, target_generation_id, target_id, stablecoin_id, adapter_profile_id, protocol, chain,
-        pool_id, status, failure_reason, quoted_at, block_number, quote_profile_json, raw_quote_payload_json)`,
-          rows,
-        ),
-        { signal: input.signal },
-      );
+    if (cohortParts.length > 0) {
+      await writeQuoteCohortRows(input.db, id, cohortParts, input.quotedAt, input.signal);
     }
     // Idempotent readback: on 2026-09-23 the 15:05 run lost a complete quote
     // generation to this exact read failing once under transient D1 overload.
     const count = await runWithOverloadRetry(
       () =>
         input.db
-          .prepare("SELECT COUNT(*) AS count FROM dex_measured_execution_quotes WHERE generation_id = ?")
+          .prepare(
+            "SELECT COALESCE(SUM(record_count), 0) AS count FROM dex_measured_execution_quote_cohorts WHERE generation_id = ?",
+          )
           .bind(id)
           .first<{ count: number }>(),
       3,
@@ -534,6 +804,7 @@ async function publishEvmMeasuredQuoteGeneration(
         omittedBudgetDeferredCount,
         targetGenerationId: input.targetGeneration.generationId,
         activation: config.activation,
+        storageFormat: DEX_MEASURED_COHORT_STORAGE_FORMAT,
       },
       signal: input.signal,
     });
@@ -622,6 +893,45 @@ export async function pruneDexMeasuredExecutionGenerations(
          WHERE candidate.surface IN (?, ?) AND candidate.started_at < ?
            AND (candidate.state IN ('failed', 'rejected', 'superseded') OR (${abandonedCandidate}))
          ORDER BY candidate.started_at ASC, candidate.generation_id ASC LIMIT ?`;
+  // Cohort quote rows do not carry a secondary target_generation_id index; check
+  // active, validated, in-window superseded, or populated quote-surface generations
+  // via the surface-leading ledger PK plus a PK prefix seek on quote cohorts.
+  const quoteCohortReferencesRowTarget = `EXISTS (
+    SELECT 1 FROM surface_publication_generations quote_ref
+    WHERE quote_ref.surface IN (?, ?)
+      AND quote_ref.dependency_snapshot_json IS NOT NULL
+      AND CASE
+        WHEN json_valid(quote_ref.dependency_snapshot_json)
+        THEN json_extract(quote_ref.dependency_snapshot_json, '$.targetGenerationId') = row.generation_id
+        ELSE 1
+      END
+      AND (
+        quote_ref.state IN ('published', 'candidate', 'validated')
+        OR (quote_ref.state = 'superseded' AND quote_ref.started_at >= ?)
+        OR EXISTS (
+          SELECT 1 FROM dex_measured_execution_quote_cohorts qc_ref
+          WHERE qc_ref.generation_id = quote_ref.generation_id
+        )
+      )
+  )`;
+  const quoteCohortReferencesCandidateTarget = `EXISTS (
+    SELECT 1 FROM surface_publication_generations quote_ref
+    WHERE quote_ref.surface IN (?, ?)
+      AND quote_ref.dependency_snapshot_json IS NOT NULL
+      AND CASE
+        WHEN json_valid(quote_ref.dependency_snapshot_json)
+        THEN json_extract(quote_ref.dependency_snapshot_json, '$.targetGenerationId') = candidate.generation_id
+        ELSE 1
+      END
+      AND (
+        quote_ref.state IN ('published', 'candidate', 'validated')
+        OR (quote_ref.state = 'superseded' AND quote_ref.started_at >= ?)
+        OR EXISTS (
+          SELECT 1 FROM dex_measured_execution_quote_cohorts qc_ref
+          WHERE qc_ref.generation_id = quote_ref.generation_id
+        )
+      )
+  )`;
   const family = await runCappedPruneFamily({
     db,
     signal,
@@ -650,6 +960,57 @@ export async function pruneDexMeasuredExecutionGenerations(
         batchLimit: GENERATION_ROW_PRUNE_BATCH_LIMIT,
         runLimit: GENERATION_ROW_PRUNE_RUN_LIMIT,
       },
+      quoteCohorts: {
+        sql: `DELETE FROM dex_measured_execution_quote_cohorts
+       WHERE rowid IN (
+         SELECT row.rowid FROM dex_measured_execution_quote_cohorts row
+         JOIN surface_publication_generations generation ON generation.surface IN (?, ?)
+           AND generation.generation_id = row.generation_id
+         WHERE row.generation_id IN (${retiredGenerationCandidates})
+         ORDER BY generation.started_at ASC, row.generation_id ASC, row.rowid ASC LIMIT ?
+       )`,
+        bindsForLimit: (limit) => [
+          DEX_MEASURED_QUOTE_SURFACE,
+          DEX_SHADOW_MEASURED_QUOTE_SURFACE,
+          DEX_MEASURED_QUOTE_SURFACE,
+          DEX_SHADOW_MEASURED_QUOTE_SURFACE,
+          cutoff,
+          nowSec,
+          GENERATION_PRUNE_MAX_PER_RUN,
+          limit,
+        ],
+        batchLimit: GENERATION_ROW_PRUNE_BATCH_LIMIT,
+        runLimit: GENERATION_ROW_PRUNE_RUN_LIMIT,
+      },
+      // Reclaim cohort rows orphaned if a rolled-back legacy Worker deleted aged
+      // ledger rows without knowing about the additive cohort tables. Scans only
+      // the covering PK index when no orphans exist.
+      orphanQuoteCohorts: {
+        sql: `DELETE FROM dex_measured_execution_quote_cohorts
+       WHERE rowid IN (
+         SELECT row.rowid FROM dex_measured_execution_quote_cohorts row
+         WHERE row.generation_id IN (
+           SELECT orphan.generation_id
+           FROM dex_measured_execution_quote_cohorts orphan
+           GROUP BY orphan.generation_id
+           HAVING NOT EXISTS (
+             SELECT 1 FROM surface_publication_generations spg
+             WHERE spg.surface IN (?, ?)
+               AND spg.generation_id = orphan.generation_id
+           )
+         )
+           AND row.created_at < ?
+         ORDER BY row.generation_id ASC, row.stablecoin_id ASC, row.part ASC LIMIT ?
+       )`,
+        bindsForLimit: (limit) => [
+          DEX_MEASURED_QUOTE_SURFACE,
+          DEX_SHADOW_MEASURED_QUOTE_SURFACE,
+          cutoff,
+          limit,
+        ],
+        batchLimit: GENERATION_ROW_PRUNE_BATCH_LIMIT,
+        runLimit: GENERATION_ROW_PRUNE_RUN_LIMIT,
+      },
       targets: {
         sql: `DELETE FROM dex_measured_execution_targets
        WHERE rowid IN (
@@ -659,6 +1020,7 @@ export async function pruneDexMeasuredExecutionGenerations(
          WHERE row.generation_id IN (${retiredGenerationCandidates})
            AND NOT EXISTS (SELECT 1 FROM dex_measured_execution_quotes reference
              WHERE reference.target_generation_id = row.generation_id)
+           AND NOT ${quoteCohortReferencesRowTarget}
          ORDER BY generation.started_at ASC, row.generation_id ASC, row.rowid ASC LIMIT ?
        )`,
         bindsForLimit: (limit) => [
@@ -669,6 +1031,69 @@ export async function pruneDexMeasuredExecutionGenerations(
           cutoff,
           nowSec,
           GENERATION_PRUNE_MAX_PER_RUN,
+          DEX_MEASURED_QUOTE_SURFACE,
+          DEX_SHADOW_MEASURED_QUOTE_SURFACE,
+          cutoff,
+          limit,
+        ],
+        batchLimit: GENERATION_ROW_PRUNE_BATCH_LIMIT,
+        runLimit: GENERATION_ROW_PRUNE_RUN_LIMIT,
+      },
+      targetCohorts: {
+        sql: `DELETE FROM dex_measured_execution_target_cohorts
+       WHERE rowid IN (
+         SELECT row.rowid FROM dex_measured_execution_target_cohorts row
+         JOIN surface_publication_generations generation ON generation.surface IN (?, ?)
+           AND generation.generation_id = row.generation_id
+         WHERE row.generation_id IN (${retiredGenerationCandidates})
+           AND NOT EXISTS (SELECT 1 FROM dex_measured_execution_quotes reference
+             WHERE reference.target_generation_id = row.generation_id)
+           AND NOT ${quoteCohortReferencesRowTarget}
+         ORDER BY generation.started_at ASC, row.generation_id ASC, row.rowid ASC LIMIT ?
+       )`,
+        bindsForLimit: (limit) => [
+          DEX_MEASURED_TARGET_SURFACE,
+          DEX_SHADOW_MEASURED_TARGET_SURFACE,
+          DEX_MEASURED_TARGET_SURFACE,
+          DEX_SHADOW_MEASURED_TARGET_SURFACE,
+          cutoff,
+          nowSec,
+          GENERATION_PRUNE_MAX_PER_RUN,
+          DEX_MEASURED_QUOTE_SURFACE,
+          DEX_SHADOW_MEASURED_QUOTE_SURFACE,
+          cutoff,
+          limit,
+        ],
+        batchLimit: GENERATION_ROW_PRUNE_BATCH_LIMIT,
+        runLimit: GENERATION_ROW_PRUNE_RUN_LIMIT,
+      },
+      orphanTargetCohorts: {
+        sql: `DELETE FROM dex_measured_execution_target_cohorts
+       WHERE rowid IN (
+         SELECT row.rowid FROM dex_measured_execution_target_cohorts row
+         WHERE row.generation_id IN (
+           SELECT orphan.generation_id
+           FROM dex_measured_execution_target_cohorts orphan
+           GROUP BY orphan.generation_id
+           HAVING NOT EXISTS (
+             SELECT 1 FROM surface_publication_generations spg
+             WHERE spg.surface IN (?, ?)
+               AND spg.generation_id = orphan.generation_id
+           )
+         )
+           AND row.created_at < ?
+           AND NOT EXISTS (SELECT 1 FROM dex_measured_execution_quotes reference
+             WHERE reference.target_generation_id = row.generation_id)
+           AND NOT ${quoteCohortReferencesRowTarget}
+         ORDER BY row.generation_id ASC, row.stablecoin_id ASC, row.part ASC LIMIT ?
+       )`,
+        bindsForLimit: (limit) => [
+          DEX_MEASURED_TARGET_SURFACE,
+          DEX_SHADOW_MEASURED_TARGET_SURFACE,
+          cutoff,
+          DEX_MEASURED_QUOTE_SURFACE,
+          DEX_SHADOW_MEASURED_QUOTE_SURFACE,
+          cutoff,
           limit,
         ],
         batchLimit: GENERATION_ROW_PRUNE_BATCH_LIMIT,
@@ -691,6 +1116,15 @@ export async function pruneDexMeasuredExecutionGenerations(
               SELECT 1 FROM dex_measured_execution_targets t
                WHERE t.generation_id = candidate.generation_id
             )
+            AND NOT EXISTS (
+              SELECT 1 FROM dex_measured_execution_quote_cohorts qc
+               WHERE qc.generation_id = candidate.generation_id
+            )
+            AND NOT ${quoteCohortReferencesCandidateTarget}
+            AND NOT EXISTS (
+              SELECT 1 FROM dex_measured_execution_target_cohorts tc
+               WHERE tc.generation_id = candidate.generation_id
+            )
           ORDER BY candidate.started_at ASC, candidate.generation_id ASC
           LIMIT ?
        )`,
@@ -701,6 +1135,9 @@ export async function pruneDexMeasuredExecutionGenerations(
           DEX_SHADOW_MEASURED_QUOTE_SURFACE,
           cutoff,
           nowSec,
+          DEX_MEASURED_QUOTE_SURFACE,
+          DEX_SHADOW_MEASURED_QUOTE_SURFACE,
+          cutoff,
           limit,
         ],
         batchLimit: GENERATION_PRUNE_MAX_PER_RUN,
@@ -722,12 +1159,24 @@ export async function pruneDexMeasuredExecutionGenerations(
                   SELECT 1 FROM dex_measured_execution_targets t
                    WHERE t.generation_id = candidate.generation_id
                 )
+                OR EXISTS (
+                  SELECT 1 FROM dex_measured_execution_quote_cohorts qc
+                   WHERE qc.generation_id = candidate.generation_id
+                )
+                OR EXISTS (
+                  SELECT 1 FROM dex_measured_execution_target_cohorts tc
+                   WHERE tc.generation_id = candidate.generation_id
+                )
+                OR ${quoteCohortReferencesCandidateTarget}
               )`,
         binds: [
           DEX_MEASURED_TARGET_SURFACE,
           DEX_MEASURED_QUOTE_SURFACE,
           DEX_SHADOW_MEASURED_TARGET_SURFACE,
           DEX_SHADOW_MEASURED_QUOTE_SURFACE,
+          DEX_MEASURED_QUOTE_SURFACE,
+          DEX_SHADOW_MEASURED_QUOTE_SURFACE,
+          cutoff,
         ],
       },
     },
@@ -735,8 +1184,8 @@ export async function pruneDexMeasuredExecutionGenerations(
   return {
     cutoff,
     deletedRows: family.changedRows,
-    deletedQuoteRows: family.changed.quotes,
-    deletedTargetRows: family.changed.targets,
+    deletedQuoteRows: family.changed.quotes + family.changed.quoteCohorts + family.changed.orphanQuoteCohorts,
+    deletedTargetRows: family.changed.targets + family.changed.targetCohorts + family.changed.orphanTargetCohorts,
     deletedGenerationRows: family.changed.generations,
     oldestRemainingAt: family.probes.oldestRemaining.oldest_remaining_at ?? null,
     durationMs: family.durationMs,

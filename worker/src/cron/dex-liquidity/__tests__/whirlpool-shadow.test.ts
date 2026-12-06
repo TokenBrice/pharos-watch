@@ -33,6 +33,12 @@ const fixturePool = decodeWhirlpool(accounts.get(fixture.poolAddress)!.data, fix
 beforeEach(() => { batch.mockReset(); });
 afterEach(() => { fixtures.closeAll(); vi.restoreAllMocks(); });
 
+function expectNoEvmMeasuredWrites(sqlite: DatabaseSync) {
+  for (const table of ["dex_measured_execution_quotes", "dex_measured_execution_targets", "dex_measured_execution_quote_cohorts", "dex_measured_execution_target_cohorts"]) {
+    expect(sqlite.prepare(`SELECT count(*) AS n FROM ${table}`).get(), table).toEqual({ n: 0 });
+  }
+}
+
 function seed(sqlite: DatabaseSync) {
   const now = Math.floor(Date.now() / 1000);
   sqlite.prepare(`INSERT INTO dex_liquidity (stablecoin_id, symbol, updated_at, publication_generation_id, publication_state, top_pools_json)
@@ -110,8 +116,7 @@ describe("Orca native shadow producer", () => {
     expect(sqlite.prepare("SELECT count(*) AS n FROM dex_native_shadow_quotes_v2 WHERE notional_usd = 1000").get()).toEqual({ n: 1 });
     expect(sqlite.prepare("SELECT quoted_at FROM dex_native_shadow_quotes_v2").get()).toEqual({ quoted_at: 1 });
     expect(sqlite.prepare("SELECT count(*) AS n FROM dex_native_generations").get()).toEqual({ n: 2 });
-    expect(sqlite.prepare("SELECT count(*) AS n FROM dex_measured_execution_quotes").get()).toEqual({ n: 0 });
-    expect(sqlite.prepare("SELECT count(*) AS n FROM dex_measured_execution_targets").get()).toEqual({ n: 0 });
+    expectNoEvmMeasuredWrites(sqlite);
     expect(() => sqlite.prepare("UPDATE dex_native_shadow_quotes_v2 SET score_eligible = 1").run()).toThrow();
   });
 
@@ -219,7 +224,7 @@ describe("Orca native shadow producer", () => {
     expect(captures[0]).toMatchObject({ profileId: "raydium-clmm-exact-v1", slot: raydiumFixture.slot, independentExecution: false, programClosureComplete: false });
     expect(captures[0].accounts.every((entry) => entry.account != null)).toBe(true);
     expect(sqlite.prepare("SELECT count(*) AS n FROM dex_native_shadow_quotes_v2").get()).toEqual({ n: 0 });
-    expect(sqlite.prepare("SELECT count(*) AS n FROM dex_measured_execution_quotes").get()).toEqual({ n: 0 });
+    expectNoEvmMeasuredWrites(sqlite);
     const generation = await loadCurrentNativeDexGeneration(db, "raydium-clmm-exact-v1");
     expect(generation).toMatchObject({ generationId: result.nativeGenerationId, profileId: "raydium-clmm-exact-v1",
       scoreEligible: false, quotes: [{ bank: { slot: raydiumFixture.slot },
@@ -258,7 +263,7 @@ describe("Orca native shadow producer", () => {
     expect(generation?.quotes[0]!.points[4]).not.toHaveProperty("amountOutRaw");
     await collectWhirlpoolShadowQuotes({ db });
     expect(sqlite.prepare("SELECT COUNT(*) AS n FROM dex_native_shadow_quotes_v2").get()).toEqual({ n: 0 });
-    expect(sqlite.prepare("SELECT COUNT(*) AS n FROM dex_measured_execution_quotes").get()).toEqual({ n: 0 });
+    expectNoEvmMeasuredWrites(sqlite);
   });
 
   it("marks Orca activation pending and never admits its registered capability for scoring", () => {

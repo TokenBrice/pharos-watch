@@ -1082,7 +1082,7 @@ describe("dex-liquidity route evidence selection", () => {
     expect(result.measuredTargetInventory.shadow[0]!.tokenOut.referencePriceUsd).toBe(0.999);
     await publishStablecoinScoreTargets(db, result.measuredTargetInventory, result.diagnostics, SCORING_CLOCK_SEC);
     expect(result.diagnostics.measuredExecution.shadowTargetPublication).toMatchObject({ status: "published", rowCount: 1 });
-    expect(sqlite.prepare("SELECT COUNT(*) AS count FROM dex_measured_execution_targets").get()?.count).toBe(1);
+    expect(sqlite.prepare("SELECT COALESCE(SUM(record_count), 0) AS count FROM dex_measured_execution_target_cohorts").get()?.count).toBe(1);
   });
 
   it("publishes target-only BSC Uniswap V3 rows without admitting them to active scoring", async () => {
@@ -1104,7 +1104,7 @@ describe("dex-liquidity route evidence selection", () => {
     expect(result.diagnostics.measuredExecution.shadowTargetPublication).toEqual({
       status: "skipped", reason: "liquidity-candidate-not-published",
     });
-    expect(sqlite.prepare("SELECT COUNT(*) AS count FROM dex_measured_execution_targets").get()?.count).toBe(0);
+    expect(sqlite.prepare("SELECT COALESCE(SUM(record_count), 0) AS count FROM dex_measured_execution_target_cohorts").get()?.count).toBe(0);
     expect(result.measuredTargetInventory.shadow).toHaveLength(1);
     await publishStablecoinScoreTargets(db, result.measuredTargetInventory, result.diagnostics, 1_700_000_100);
     expect(result.measuredTargetInventory.shadow).toHaveLength(0);
