@@ -70,8 +70,15 @@ function expectAttribution(
   expect(rows.map((entry) => entry.binds.slice(1))).toEqual([[route, path, delivery, "site-api", inverseRate, 1]]);
 }
 
-/** Same-origin `GET /_site-data/stablecoins`. */
-const stablecoinsRequest = () => new Request("https://pharos.watch/_site-data/stablecoins", { headers: { Origin: "https://pharos.watch" } });
+const req = (path = "/_site-data/stablecoins", headers: HeadersInit = { Origin: "https://pharos.watch" }, method = "GET", host = "pharos.watch") =>
+  new Request(`https://${host}${path}`, { method, headers });
+const send = (
+  path = "/_site-data/stablecoins",
+  opts: { headers?: HeadersInit; method?: string; host?: string; env?: ReturnType<typeof makeEnv>; waitUntil?: (p: Promise<unknown>) => void } = {},
+) => onRequest(siteDataContext(req(path, opts.headers, opts.method, opts.host), opts.env ?? makeEnv(), opts.waitUntil));
+const expectHeaders = (res: Response, expected: Record<string, string | null>) => {
+  for (const [k, v] of Object.entries(expected)) expect(res.headers.get(k)).toBe(v);
+};
 
 describe("site-data proxy", () => {
   const cacheMatch = vi.fn();
@@ -83,12 +90,7 @@ describe("site-data proxy", () => {
     vi.spyOn(Math, "random").mockReturnValue(0);
     cacheMatch.mockReset();
     cachePut.mockReset();
-    vi.stubGlobal("caches", {
-      default: {
-        match: cacheMatch,
-        put: cachePut,
-      },
-    });
+    vi.stubGlobal("caches", { default: { match: cacheMatch, put: cachePut } });
   });
 
   afterEach(() => {
@@ -101,55 +103,37 @@ describe("site-data proxy", () => {
 
   it("keeps the response contract for site-data pass-through", async () => {
     siteApi.json("/api/stablecoins", { z: "last", a: "first" }, 200, {
-      "Cache-Control": "public, max-age=60",
-      "X-Data-Age": "12",
-      "X-Data-Updated-At": "1700000000.125",
-      "X-Robots-Tag": "index",
+      "Cache-Control": "public, max-age=60", "X-Data-Age": "12", "X-Data-Updated-At": "1700000000.125", "X-Robots-Tag": "index",
     });
-
-    const response = await onRequest(siteDataContext(stablecoinsRequest()));
-    const observed = await observeHttpResponse(response, ["Cache-Control", "Content-Type", "X-Data-Age", "X-Data-Updated-At", "X-Robots-Tag"]);
+    const observed = await observeHttpResponse(await send(), ["Cache-Control", "Content-Type", "X-Data-Age", "X-Data-Updated-At", "X-Robots-Tag"]);
     const expected: HttpResponseObservation = {
       status: 200,
-      headers: {
-        "cache-control": "public, max-age=60",
-        "content-type": "application/json",
-        "x-data-age": "12",
-        "x-data-updated-at": "1700000000.125",
-        "x-robots-tag": "noindex, nofollow",
-      },
+      headers: { "cache-control": "public, max-age=60", "content-type": "application/json", "x-data-age": "12", "x-data-updated-at": "1700000000.125", "x-robots-tag": "noindex, nofollow" },
       bodyKind: "json",
       canonicalBody: { a: "first", z: "last" },
     };
-
     expect(observed).toEqual(expected);
   });
 
   it.each([false, true])("passes conditional 304 status, empty body and allowlisted headers through binding=%s", async (useBinding) => {
     const headers = {
-      ETag: 'W/"generation-1"',
-      "Cache-Control": "public, s-maxage=300, max-age=60",
-      Age: "42", Date: "Sun, 18 Oct 2026 12:00:00 GMT",
-      "X-Data-Updated-At": "1792324700",
+      ETag: 'W/"generation-1"', "Cache-Control": "public, s-maxage=300, max-age=60",
+      Age: "42", Date: "Sun, 18 Oct 2026 12:00:00 GMT", "X-Data-Updated-At": "1792324700",
       "X-Data-Freshness-Budget": "4800", "X-Data-Freshness": "fresh",
       "Access-Control-Allow-Origin": "https://pharos.watch",
-      "Access-Control-Expose-Headers": "ETag, Age, Date, X-Data-Updated-At",
-      Vary: "Origin",
+      "Access-Control-Expose-Headers": "ETag, Age, Date, X-Data-Updated-At", Vary: "Origin",
     };
     const upstreamResponse = new Response(null, { status: 304, headers: { ...headers, "X-Private-Upstream": "secret" } });
     const binding = { fetch: vi.fn(async (_request: Request) => upstreamResponse) };
-    const networkFetch = useBinding
-      ? mockFetch([], { requireMatch: true })
-      : siteApi.response("/api/stablecoins", upstreamResponse);
-    const response = await onRequest(siteDataContext(new Request("https://pharos.watch/_site-data/stablecoins", {
-      headers: { Origin: "https://pharos.watch", "If-None-Match": headers.ETag,
-        "If-Modified-Since": headers.Date },
-    }), makeEnv(undefined, useBinding ? { SITE_API: binding } : {})));
+    const networkFetch = useBinding ? mockFetch([], { requireMatch: true }) : siteApi.response("/api/stablecoins", upstreamResponse);
+    const response = await send("/_site-data/stablecoins", {
+      headers: { Origin: "https://pharos.watch", "If-None-Match": headers.ETag, "If-Modified-Since": headers.Date },
+      env: makeEnv(undefined, useBinding ? { SITE_API: binding } : {}),
+    });
     expect(response.status).toBe(304);
     expect(response.body).toBeNull();
     await expect(response.text()).resolves.toBe("");
-    for (const [name, value] of Object.entries(headers)) expect(response.headers.get(name)).toBe(value);
-    expect(response.headers.get("X-Private-Upstream")).toBeNull();
+    expectHeaders(response, { ...headers, "X-Private-Upstream": null });
     expectNoindex(response);
     if (useBinding) {
       const request = binding.fetch.mock.calls[0][0];
@@ -165,42 +149,26 @@ describe("site-data proxy", () => {
 
   it.each(["fresh", "stale", "unknown"])("forwards the complete exposed freshness contract for %s evidence", async (freshness) => {
     const headers = {
-      "Cache-Control": "no-store",
-      "X-Data-Age": freshness === "unknown" ? "unavailable" : "120",
-      "X-Data-Updated-At": "1792300000",
-      "X-Data-Freshness": freshness,
+      "Cache-Control": "no-store", "X-Data-Age": freshness === "unknown" ? "unavailable" : "120",
+      "X-Data-Updated-At": "1792300000", "X-Data-Freshness": freshness,
       "X-Data-Freshness-Reason": freshness === "fresh" ? "within-budget" : "source-unavailable",
-      "X-Data-Freshness-Budget": "60",
-      "X-Safety-Score-Status": "held",
-      "X-Safety-Score-Generation": "retained-generation",
-      "X-Safety-Score-Freshness-Budget": "86400",
-      Warning: '110 - "Response is stale"',
-      "Retry-After": "60",
+      "X-Data-Freshness-Budget": "60", "X-Safety-Score-Status": "held",
+      "X-Safety-Score-Generation": "retained-generation", "X-Safety-Score-Freshness-Budget": "86400",
+      Warning: '110 - "Response is stale"', "Retry-After": "60",
     };
-    const exposed = Object.keys(headers).filter((name) => name !== "Cache-Control");
-    siteApi.json("/api/stablecoins", { ok: true }, 200, {
-      ...headers,
-      "Access-Control-Expose-Headers": exposed.join(", "),
-      "X-Private-Upstream": "not-forwarded",
-    });
-    const response = await onRequest(siteDataContext(stablecoinsRequest()));
-    expect(response.headers.get("Access-Control-Expose-Headers")).toBe(exposed.join(", "));
-    for (const [name, value] of Object.entries(headers)) {
-      expect(response.headers.get(name)).toBe(value);
-    }
-    expect(response.headers.get("X-Private-Upstream")).toBeNull();
+    const exposed = Object.keys(headers).filter((name) => name !== "Cache-Control").join(", ");
+    siteApi.json("/api/stablecoins", { ok: true }, 200, { ...headers, "Access-Control-Expose-Headers": exposed, "X-Private-Upstream": "not-forwarded" });
+    const response = await send();
+    expectHeaders(response, { ...headers, "Access-Control-Expose-Headers": exposed, "X-Private-Upstream": null });
     expectNoindex(response);
     expect(cachePut).not.toHaveBeenCalled();
   });
 
   it("forwards the edge-verified client IP for site-lane rate limiting", async () => {
     const fetchSpy = siteApi.json("/api/public-status-history?window=7d", { ok: true });
-
-    const response = await onRequest(siteDataContext(new Request(
-      "https://pharos.watch/_site-data/public-status-history?window=7d",
-      { headers: { Origin: "https://pharos.watch", "CF-Connecting-IP": "203.0.113.9" } },
-    )));
-
+    const response = await send("/_site-data/public-status-history?window=7d", {
+      headers: { Origin: "https://pharos.watch", "CF-Connecting-IP": "203.0.113.9" },
+    });
     expect(response.status).toBe(200);
     expect(fetchSpy.getHistory()[0]?.headers["x-pharos-client-ip"]).toBe("203.0.113.9");
   });
@@ -208,21 +176,15 @@ describe("site-data proxy", () => {
   it("uses the service binding with canonical host, secret, query and attribution without resetting clocks", async () => {
     const networkFetch = mockFetch([], { requireMatch: true });
     const upstreamHeaders = {
-      Age: "299",
-      Date: "Mon, 15 Jun 2026 09:55:01 GMT",
-      ETag: '"generation-1"',
-      "Cache-Control": "public, max-age=60, s-maxage=300",
-      "X-Data-Freshness": "stale",
-      "X-Data-Freshness-Budget": "60",
+      Age: "299", Date: "Mon, 15 Jun 2026 09:55:01 GMT", ETag: '"generation-1"',
+      "Cache-Control": "public, max-age=60, s-maxage=300", "X-Data-Freshness": "stale", "X-Data-Freshness-Budget": "60",
     };
-    const binding = {
-      fetch: vi.fn(async (_request: Request) => new Response('{"ok":true}', { headers: upstreamHeaders })),
-    };
+    const binding = { fetch: vi.fn(async (_request: Request) => new Response('{"ok":true}', { headers: upstreamHeaders })) };
     const db = makeTestD1Database();
-    const response = await onRequest(siteDataContext(new Request(
-      "https://pharos.watch/_site-data/stablecoin-summary/usdt-tether?range=7d",
-      { headers: { Origin: "https://pharos.watch", Accept: "application/json", "If-None-Match": '"generation-0"' } },
-    ), makeEnv(db, { SITE_API: binding })));
+    const response = await send("/_site-data/stablecoin-summary/usdt-tether?range=7d", {
+      headers: { Origin: "https://pharos.watch", Accept: "application/json", "If-None-Match": '"generation-0"' },
+      env: makeEnv(db, { SITE_API: binding }),
+    });
 
     expect(binding.fetch).toHaveBeenCalledOnce();
     const request = binding.fetch.mock.calls[0][0];
@@ -236,9 +198,7 @@ describe("site-data proxy", () => {
     expect(request.signal).toBeInstanceOf(AbortSignal);
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual({ ok: true });
-    for (const [name, value] of Object.entries(upstreamHeaders)) {
-      expect(response.headers.get(name)).toBe(value);
-    }
+    expectHeaders(response, upstreamHeaders);
     expectNoindex(response);
     expectAttribution(db, "stablecoin-summary", "/api/stablecoin-summary/:id");
     expect(networkFetch).not.toHaveBeenCalled();
@@ -254,9 +214,7 @@ describe("site-data proxy", () => {
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const networkFetch = mockFetch([], { requireMatch: true });
     const binding = { fetch: vi.fn(async (_request: Request) => new Response("{}")) };
-    const response = await onRequest(siteDataContext(new Request(`https://pharos.watch${path}`, {
-      headers: { Origin: "https://pharos.watch" },
-    }), makeEnv(undefined, { ...overrides, SITE_API: binding })));
+    const response = await send(path, { env: makeEnv(undefined, { ...overrides, SITE_API: binding }) });
     expect(response.status).toBe(status);
     expectNoindex(response);
     expect(binding.fetch).not.toHaveBeenCalled();
@@ -268,7 +226,7 @@ describe("site-data proxy", () => {
     const networkFetch = mockFetch([], { requireMatch: true });
     const binding = { fetch: vi.fn(async (_request: Request): Promise<Response> => { throw new Error("binding unavailable"); }) };
     const db = makeTestD1Database();
-    const response = await onRequest(siteDataContext(stablecoinsRequest(), makeEnv(db, { SITE_API: binding })));
+    const response = await send("/_site-data/stablecoins", { env: makeEnv(db, { SITE_API: binding }) });
     expect(response.status).toBe(502);
     expect(response.headers.get("Cache-Control")).toBe("no-store");
     expectNoindex(response);
@@ -277,33 +235,18 @@ describe("site-data proxy", () => {
   });
 
   it("preserves unavailable producer evidence without caching the response", async () => {
-    siteApi.json("/api/blacklist", { events: [], total: 0 }, 200, {
-      "Cache-Control": "no-store",
-      "X-Data-Age": "unavailable",
-      "X-Data-Freshness": "unknown",
-      "X-Data-Freshness-Reason": "freshness-lookup-failed",
-    });
-    const response = await onRequest(siteDataContext(new Request("https://pharos.watch/_site-data/blacklist", {
-      headers: { Origin: "https://pharos.watch" },
-    })));
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
-    expect(response.headers.get("X-Data-Age")).toBe("unavailable");
-    expect(response.headers.get("X-Data-Freshness")).toBe("unknown");
-    expect(response.headers.get("X-Data-Freshness-Reason")).toBe("freshness-lookup-failed");
+    const hdrs = { "Cache-Control": "no-store", "X-Data-Age": "unavailable", "X-Data-Freshness": "unknown", "X-Data-Freshness-Reason": "freshness-lookup-failed" };
+    siteApi.json("/api/blacklist", { events: [], total: 0 }, 200, hdrs);
+    const response = await send("/_site-data/blacklist");
+    expectHeaders(response, hdrs);
     expectNoindex(response);
     expect(cachePut).not.toHaveBeenCalled();
   });
 
   it("preserves held Safety Score status and forbids caching on the browser graph lane", async () => {
-    siteApi.json("/api/dependency-graph/v1", { publicationStatus: "held" }, 200, {
-      "Cache-Control": "no-store",
-      "X-Safety-Score-Status": "held",
-    });
-    const response = await onRequest(siteDataContext(new Request("https://pharos.watch/_site-data/dependency-graph/v1", {
-      headers: { Origin: "https://pharos.watch" },
-    })));
-    expect(response.headers.get("X-Safety-Score-Status")).toBe("held");
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    siteApi.json("/api/dependency-graph/v1", { publicationStatus: "held" }, 200, { "Cache-Control": "no-store", "X-Safety-Score-Status": "held" });
+    const response = await send("/_site-data/dependency-graph/v1");
+    expectHeaders(response, { "X-Safety-Score-Status": "held", "Cache-Control": "no-store" });
     expectNoindex(response);
     expect(cachePut).not.toHaveBeenCalled();
     await expect(response.json()).resolves.toEqual({ publicationStatus: "held" });
@@ -312,10 +255,7 @@ describe("site-data proxy", () => {
   it.each(["https://pharos.watch", "https://preview.stablecoin-dashboard.pages.dev"])(
     "denies internal bulk inputs even with a spoofed allowed origin %s", async (origin) => {
       const fetch = mockFetch([], { requireMatch: true });
-      const response = await onRequest(siteDataContext(new Request(
-        "https://pharos.watch/_site-data/stablecoin-detail-snapshot-inputs?ids=usdt-tether%2Cusdc-circle",
-        { headers: { Origin: origin } },
-      )));
+      const response = await send("/_site-data/stablecoin-detail-snapshot-inputs?ids=usdt-tether%2Cusdc-circle", { headers: { Origin: origin } });
       expect(response.status).toBe(404);
       expectNoindex(response);
       expect(fetch).not.toHaveBeenCalled();
@@ -328,33 +268,21 @@ describe("site-data proxy", () => {
     ["foreign Origin", { Origin: "https://foreign.example" }],
     ["foreign Referer", { Referer: "https://foreign.example/stablecoin/usdc-circle/" }],
   ])("rejects requests with %s", async (_label, headers) => {
-    const response = await onRequest(siteDataContext(new Request("https://pharos.watch/_site-data/stablecoins", { headers })));
-
+    const response = await send("/_site-data/stablecoins", { headers });
     expect(response.status).toBe(404);
     expectNoindex(response);
     expect(cacheMatch).not.toHaveBeenCalled();
   });
 
   it("rejects non-allowlisted paths", async () => {
-    const response = await onRequest(
-      siteDataContext(new Request("https://pharos.watch/_site-data/status", {
-        headers: { Origin: "https://pharos.watch" },
-      })),
-    );
-
+    const response = await send("/_site-data/status");
     expect(response.status).toBe(404);
     expectNoindex(response);
     expect(cacheMatch).not.toHaveBeenCalled();
   });
 
   it.each(["POST", "HEAD"])("enforces GET-only method rules for %s", async (method) => {
-    const response = await onRequest(
-      siteDataContext(new Request("https://pharos.watch/_site-data/stablecoins", {
-        method,
-        headers: { Origin: "https://pharos.watch" },
-      })),
-    );
-
+    const response = await send("/_site-data/stablecoins", { method });
     expect(response.status).toBe(405);
     expect(response.headers.get("Allow")).toBe("GET");
     expectNoindex(response);
@@ -362,18 +290,11 @@ describe("site-data proxy", () => {
   });
 
   it("never grants an upstream response a second Pages cache lifetime", async () => {
-    siteApi.json("/api/stablecoins", { ok: true }, 200, {
-      Age: "299",
-      "Cache-Control": "public, max-age=300",
-      Date: "Mon, 15 Jun 2026 09:55:01 GMT",
-    });
-
-    const response = await onRequest(siteDataContext(stablecoinsRequest()));
-
+    siteApi.json("/api/stablecoins", { ok: true }, 200, { Age: "299", "Cache-Control": "public, max-age=300", Date: "Mon, 15 Jun 2026 09:55:01 GMT" });
+    const response = await send();
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual({ ok: true });
-    expect(response.headers.get("Age")).toBe("299");
-    expect(response.headers.get("Date")).toBe("Mon, 15 Jun 2026 09:55:01 GMT");
+    expectHeaders(response, { Age: "299", Date: "Mon, 15 Jun 2026 09:55:01 GMT" });
     expect(cacheMatch).not.toHaveBeenCalled();
     expect(cachePut).not.toHaveBeenCalled();
   });
@@ -382,20 +303,8 @@ describe("site-data proxy", () => {
     ["If-None-Match", '"stablecoins-v1"'],
     ["If-Modified-Since", "Mon, 15 Jun 2026 09:55:01 GMT"],
   ])("forwards %s without consulting a Pages cache", async (header, value) => {
-    const fetchSpy = siteApi.response(
-      "/api/stablecoins",
-      new Response(null, {
-        status: 304,
-        headers: { ETag: '"stablecoins-v1"' },
-      }),
-    );
-
-    const response = await onRequest(
-      siteDataContext(new Request("https://pharos.watch/_site-data/stablecoins", {
-        headers: { [header]: value, Origin: "https://pharos.watch" },
-      })),
-    );
-
+    const fetchSpy = siteApi.response("/api/stablecoins", new Response(null, { status: 304, headers: { ETag: '"stablecoins-v1"' } }));
+    const response = await send("/_site-data/stablecoins", { headers: { [header]: value, Origin: "https://pharos.watch" } });
     expect(response.status).toBe(304);
     expect(fetchSpy.getHistory()[0]?.headers[header.toLowerCase()]).toBe(value);
     expect(response.headers.get("ETag")).toBe('"stablecoins-v1"');
@@ -407,43 +316,30 @@ describe("site-data proxy", () => {
 
   it("proxies allowlisted requests to the site API with the shared secret and records an upstream fetch", async () => {
     const fetchSpy = siteApi.json("/api/stablecoin-summary/usdt-tether", { ok: true }, 200, {
-      "Cache-Control": "public, max-age=60",
-      Warning: '199 - "advisory"',
-      "X-Data-Age": "12",
+      "Cache-Control": "public, max-age=60", Warning: '199 - "advisory"', "X-Data-Age": "12",
     });
     const db = makeTestD1Database();
-
-    const response = await onRequest(
-      siteDataContext(new Request("https://ops.pharos.watch/_site-data/stablecoin-summary/usdt-tether", {
-        headers: { Accept: "application/json", Origin: "https://ops.pharos.watch" },
-      }), makeEnv(db)),
-    );
-
+    const response = await send("/_site-data/stablecoin-summary/usdt-tether", {
+      host: "ops.pharos.watch",
+      headers: { Accept: "application/json", Origin: "https://ops.pharos.watch" },
+      env: makeEnv(db),
+    });
     expect(response.status).toBe(200);
     expect(fetchSpy.getHistory()).toHaveLength(1);
-    expect(fetchSpy.getHistory()[0]).toMatchObject({
-      url: "https://site-api.pharos.watch/api/stablecoin-summary/usdt-tether",
-      method: "GET",
-    });
+    expect(fetchSpy.getHistory()[0]).toMatchObject({ url: "https://site-api.pharos.watch/api/stablecoin-summary/usdt-tether", method: "GET" });
     expect(fetchSpy.getHistory()[0]?.headers.accept).toBe("application/json");
     expect(fetchSpy.getHistory()[0]?.headers["x-pharos-site-proxy-secret"]).toBe("shared-secret");
-    expect(response.headers.get("Cache-Control")).toBe("public, max-age=60");
+    expectHeaders(response, { "Cache-Control": "public, max-age=60", "X-Data-Age": "12" });
     expect(response.headers.get("Warning")).toContain("advisory");
-    expect(response.headers.get("X-Data-Age")).toBe("12");
     expectNoindex(response);
     expect(cacheMatch).not.toHaveBeenCalled();
     expect(cachePut).not.toHaveBeenCalled();
     expectAttribution(db, "stablecoin-summary", "/api/stablecoin-summary/:id");
   });
 
-
   it("preserves upstream Retry-After headers on site-data rate limits", async () => {
-    siteApi.json("/api/stablecoins", { error: "Rate limit exceeded" }, 429, {
-      "Retry-After": "45",
-    });
-
-    const response = await onRequest(siteDataContext(stablecoinsRequest()));
-
+    siteApi.json("/api/stablecoins", { error: "Rate limit exceeded" }, 429, { "Retry-After": "45" });
+    const response = await send();
     expect(response.status).toBe(429);
     expect(response.headers.get("Retry-After")).toBe("45");
     expectNoindex(response);
@@ -465,7 +361,7 @@ describe("site-data proxy", () => {
     });
     if (cookie) headers.set("Cookie", `other=value; __Secure-pharos-session=${cookie}`);
     if (header) headers.set("X-Pharos-Site-Session", header);
-    const response = await onRequest(siteDataContext(new Request("https://pharos.watch/_site-data/stablecoins", { headers })));
+    const response = await send("/_site-data/stablecoins", { headers });
     const forwarded = new Headers(fetchSpy.getHistory()[0]?.headers);
     expect(forwarded.get("X-Pharos-Site-Session")).toBe(expected);
     expect(forwarded.get("X-Pharos-Site-Proxy-Secret")).toBe("shared-secret");
@@ -481,50 +377,29 @@ describe("site-data proxy", () => {
     vi.setSystemTime(new Date("2026-06-20T12:00:00Z"));
     const headers = { Origin: "https://pharos.watch", "CF-Connecting-IP": "203.0.113.77" };
     for (let i = 0; i < SITE_DATA_RATE_LIMIT_MAX_PER_WINDOW; i++) {
-      expect(await isSiteDataRateLimited(
-        new Request("https://pharos.watch/_site-data/stablecoins", { headers }),
-        makeEnv(),
-      )).toBe(false);
+      expect(await isSiteDataRateLimited(req("/_site-data/stablecoins", headers), makeEnv())).toBe(false);
     }
     const fetchSpy = siteApi.json("/api/stablecoins", { ok: true });
-
-    const response = await onRequest(
-      siteDataContext(new Request("https://pharos.watch/_site-data/stablecoins", { headers })),
-    );
-
+    const response = await send("/_site-data/stablecoins", { headers });
     expect(response.status).toBe(429);
-    expect(response.headers.get("Retry-After")).toBe("60");
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expectHeaders(response, { "Retry-After": "60", "Cache-Control": "no-store" });
     expectNoindex(response);
     await expect(response.json()).resolves.toEqual({ error: "Too many requests" });
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
-  it("fails closed on production site hosts when SITE_API_ORIGIN is unset", async () => {
+  it.each([
+    ["SITE_API_ORIGIN is unset", { SITE_API_ORIGIN: undefined }],
+    ["SITE_API_ORIGIN is malformed", { SITE_API_ORIGIN: "not a url" }],
+    ["SITE_API_SHARED_SECRET is blank", { SITE_API_SHARED_SECRET: " " }],
+  ])("fails closed with 500 when %s", async (_label, overrides) => {
     const fetchSpy = mockFetch([], { requireMatch: true });
-
-    const response = await onRequest(
-      siteDataContext(stablecoinsRequest(), makeEnv(makeTestD1Database(), { SITE_API_ORIGIN: undefined })),
-    );
-
+    const response = await send("/_site-data/stablecoins", { env: makeEnv(makeTestD1Database(), overrides) });
     expect(response.status).toBe(500);
     expectNoindex(response);
     await expect(response.json()).resolves.toEqual({ error: "Site API proxy is not configured" });
     expect(fetchSpy).not.toHaveBeenCalled();
-    expect(cachePut).not.toHaveBeenCalled();
-  });
-
-  it("fails closed when SITE_API_ORIGIN is malformed", async () => {
-    const fetchSpy = mockFetch([], { requireMatch: true });
-
-    const response = await onRequest(
-      siteDataContext(stablecoinsRequest(), makeEnv(makeTestD1Database(), { SITE_API_ORIGIN: "not a url" })),
-    );
-
-    expect(response.status).toBe(500);
-    expectNoindex(response);
-    await expect(response.json()).resolves.toEqual({ error: "Site API proxy is not configured" });
-    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(cacheMatch).not.toHaveBeenCalled();
     expect(cachePut).not.toHaveBeenCalled();
   });
 
@@ -533,11 +408,7 @@ describe("site-data proxy", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     siteApi.error("/api/stablecoins", new Error("network down"));
     const db = makeTestD1Database();
-
-    const response = await onRequest(
-      siteDataContext(stablecoinsRequest(), makeEnv(db)),
-    );
-
+    const response = await send("/_site-data/stablecoins", { env: makeEnv(db) });
     expect(response.status).toBe(502);
     expectNoindex(response);
     await expect(response.json()).resolves.toEqual({ error: "Site API upstream fetch failed" });
@@ -547,12 +418,8 @@ describe("site-data proxy", () => {
 
   it("rejects an oversized upstream body with a noindexed 502", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
-    siteApi.response("/api/stablecoins", new Response("{}", {
-      headers: { "Content-Length": String(24 * 1024 * 1024 + 1) },
-    }));
-
-    const response = await onRequest(siteDataContext(stablecoinsRequest()));
-
+    siteApi.response("/api/stablecoins", new Response("{}", { headers: { "Content-Length": String(24 * 1024 * 1024 + 1) } }));
+    const response = await send();
     expect(response.status).toBe(502);
     expectNoindex(response);
     await expect(response.json()).resolves.toEqual({ error: "Site API upstream fetch failed" });
@@ -563,7 +430,7 @@ describe("site-data proxy", () => {
     siteApi.json("/api/stablecoins", { status }, status);
     const db = makeTestD1Database();
     const ctx = makeWaitUntil();
-    const response = await onRequest(siteDataContext(stablecoinsRequest(), makeEnv(db), ctx.waitUntil));
+    const response = await send("/_site-data/stablecoins", { env: makeEnv(db), waitUntil: ctx.waitUntil });
     await ctx.flush();
     expect(response.status).toBe(status);
     expectNoindex(response);
@@ -574,7 +441,7 @@ describe("site-data proxy", () => {
   it("samples upstream HTTP errors as ordinary responses, not certain transport failures", async () => {
     siteApi.json("/api/stablecoins", { error: "upstream" }, 503);
     const db = makeTestD1Database();
-    const response = await onRequest(siteDataContext(stablecoinsRequest(), makeEnv(db)));
+    const response = await send("/_site-data/stablecoins", { env: makeEnv(db) });
     expect(response.status).toBe(503);
     expectNoindex(response);
     expectAttribution(db, "stablecoins", "/api/stablecoins");
@@ -582,22 +449,14 @@ describe("site-data proxy", () => {
 
   it("keeps the upstream response when site-data attribution recording fails", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const record = vi.spyOn(requestAttribution, "recordSiteDataRequest")
-      .mockRejectedValueOnce(new Error("attribution unavailable"));
+    const record = vi.spyOn(requestAttribution, "recordSiteDataRequest").mockRejectedValueOnce(new Error("attribution unavailable"));
     siteApi.json("/api/stablecoins", { ok: true });
-
-    const response = await onRequest(
-      siteDataContext(stablecoinsRequest(), makeEnv(makeTestD1Database())),
-    );
-
+    const response = await send("/_site-data/stablecoins", { env: makeEnv(makeTestD1Database()) });
     expect(response.status).toBe(200);
     expectNoindex(response);
     await expect(response.json()).resolves.toEqual({ ok: true });
     expect(record).toHaveBeenCalledOnce();
-    expect(warn).toHaveBeenCalledWith(
-      "[site-data-proxy] Failed to record site-data attribution:",
-      expect.any(Error),
-    );
+    expect(warn).toHaveBeenCalledWith("[site-data-proxy] Failed to record site-data attribution:", expect.any(Error));
   });
 
   it.each(["fetch", "binding"])("commits headers for a stalled %s body, then errors the stream at the deadline", async (transport) => {
@@ -609,7 +468,7 @@ describe("site-data proxy", () => {
     if (transport === "fetch") siteApi.response("/api/stablecoins", upstream);
     const db = makeTestD1Database();
     const ctx = makeWaitUntil();
-    const response = await onRequest(siteDataContext(stablecoinsRequest(), makeEnv(db, transport === "binding" ? { SITE_API: binding } : {}), ctx.waitUntil));
+    const response = await send("/_site-data/stablecoins", { env: makeEnv(db, transport === "binding" ? { SITE_API: binding } : {}), waitUntil: ctx.waitUntil });
     expect(response.status).toBe(200);
     expectNoindex(response);
     const body = expect(response.text()).rejects.toMatchObject({ name: "TimeoutError" });
@@ -619,22 +478,7 @@ describe("site-data proxy", () => {
     await body;
     expect(cancel).toHaveBeenCalledOnce();
     await ctx.flush();
-    // A committed response is an ordinary (sampled-out) fetch, never a timeout attribution.
     expect(db.getHistory()).toEqual([]);
-  });
-
-  it("returns 500 when the site-proxy secret is missing", async () => {
-    const fetchSpy = mockFetch([], { requireMatch: true });
-
-    const response = await onRequest(
-      siteDataContext(stablecoinsRequest(), makeEnv(makeTestD1Database(), { SITE_API_SHARED_SECRET: " " })),
-    );
-
-    expect(response.status).toBe(500);
-    expectNoindex(response);
-    await expect(response.json()).resolves.toEqual({ error: "Site API proxy is not configured" });
-    expect(cacheMatch).not.toHaveBeenCalled();
-    expect(fetchSpy).not.toHaveBeenCalled();
   });
 });
 

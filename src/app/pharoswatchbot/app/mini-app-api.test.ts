@@ -35,7 +35,6 @@ import { applyTelegramTheme, canUseTelegramPopup, getTelegramLaunchContext, type
 import { telegramThemeContrastRatio } from "./telegram-theme";
 
 const { catalog: _catalog, ...mutableState } = makeMiniAppState();
-
 const legacyState: TelegramMiniAppState = {
   ...mutableState,
   catalog: {
@@ -43,35 +42,35 @@ const legacyState: TelegramMiniAppState = {
     searchableCoins: [{ stablecoinId: "legacy", symbol: "OLD", name: "Old Worker" }],
   },
 };
-
 const normalizedLegacyState = (() => {
-  const state = TelegramMiniAppStateSchema.parse(legacyState);
-  const { catalog: _catalog, ...mutable } = state;
-  return { state, mutable };
+  const s = TelegramMiniAppStateSchema.parse(legacyState);
+  const { catalog: _c, ...mutable } = s;
+  return { state: s, mutable };
 })();
 
-const postSignedSession = () => postMiniAppSnapshot("/api/telegram-mini-app/session", { initData: "signed" });
+const SESSION = "/api/telegram-mini-app/session";
+const MUTATE = "/api/telegram-mini-app/mutate";
+const postSignedSession = () => postMiniAppSnapshot(SESSION, { initData: "signed" });
+const mockSession = (route: Record<string, unknown>) => mockFetch([{ match: SESSION, ...route } as NonNullable<Parameters<typeof mockFetch>[0]>[number]], { requireMatch: true });
+const BULK_PREVIEW_RESULT = {
+  kind: "bulk-watchlist-preview", expectedPreferenceGeneration: 1, previewFingerprint: "preview-v1-12-deadbeef",
+  adds: ["usdc-circle"], removes: [], unchanged: [], sourceImpact: [],
+  undo: { expectedPreferenceGeneration: 2, expectedFingerprint: "preview-v1-12-deadbeef", restoreDirectRows: [], removeStablecoinIds: ["usdc-circle"] },
+};
+const memStorage = () => {
+  const values = new Map<string, string>();
+  return { values, storage: { getItem: (k: string) => values.get(k) ?? null, setItem: (k: string, v: string) => { values.set(k, v); } } };
+};
 
 describe("Mini App versioned API client", () => {
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
+  afterEach(() => { vi.restoreAllMocks(); });
 
   it("sends version capabilities and hydrates a compact snapshot from the bundled catalog", async () => {
-    const fetchMock = mockFetch([{
-      match: "/api/telegram-mini-app/session",
-      body: createTelegramMiniAppSnapshot(mutableState, 1_800_000_000),
-    }], { requireMatch: true });
-
+    const fetchMock = mockSession({ body: createTelegramMiniAppSnapshot(mutableState, 1_800_000_000) });
     const snapshot = await postSignedSession();
-
     const requestUrl = new URL(String(fetchMock.mock.calls[0]?.[0]), "https://pharos.watch");
-    expect(requestUrl.searchParams.getAll(TELEGRAM_MINI_APP_CONTRACT_VERSION_PARAM)).toEqual([
-      TELEGRAM_MINI_APP_CONTRACT_VERSION,
-    ]);
-    expect(requestUrl.searchParams.getAll(TELEGRAM_MINI_APP_CATALOG_VERSION_PARAM)).toEqual([
-      TELEGRAM_MINI_APP_CATALOG_VERSION,
-    ]);
+    expect(requestUrl.searchParams.getAll(TELEGRAM_MINI_APP_CONTRACT_VERSION_PARAM)).toEqual([TELEGRAM_MINI_APP_CONTRACT_VERSION]);
+    expect(requestUrl.searchParams.getAll(TELEGRAM_MINI_APP_CATALOG_VERSION_PARAM)).toEqual([TELEGRAM_MINI_APP_CATALOG_VERSION]);
     expect(snapshot.state.catalog.searchableCoins.length).toBeGreaterThan(300);
     expect(snapshot.stateRevision).toBe(createTelegramMiniAppSnapshot(mutableState, 1_800_000_000).stateRevision);
     expect(snapshot.serverNowSec).toBe(1_800_000_000);
@@ -79,28 +78,17 @@ describe("Mini App versioned API client", () => {
   });
 
   it("appends one version pair after an existing query", async () => {
-    const fetchMock = mockFetch([{
-      match: "/api/telegram-mini-app/session",
-      body: legacyState,
-    }], { requireMatch: true });
-
-    await postMiniAppSnapshot("/api/telegram-mini-app/session?source=test", { initData: "signed" });
-
+    const fetchMock = mockSession({ body: legacyState });
+    await postMiniAppSnapshot(`${SESSION}?source=test`, { initData: "signed" });
     const requestUrl = new URL(String(fetchMock.mock.calls[0]?.[0]), "https://pharos.watch");
     expect(requestUrl.searchParams.get("source")).toBe("test");
-    expect(requestUrl.searchParams.getAll(TELEGRAM_MINI_APP_CONTRACT_VERSION_PARAM)).toEqual([
-      TELEGRAM_MINI_APP_CONTRACT_VERSION,
-    ]);
-    expect(requestUrl.searchParams.getAll(TELEGRAM_MINI_APP_CATALOG_VERSION_PARAM)).toEqual([
-      TELEGRAM_MINI_APP_CATALOG_VERSION,
-    ]);
+    expect(requestUrl.searchParams.getAll(TELEGRAM_MINI_APP_CONTRACT_VERSION_PARAM)).toEqual([TELEGRAM_MINI_APP_CONTRACT_VERSION]);
+    expect(requestUrl.searchParams.getAll(TELEGRAM_MINI_APP_CATALOG_VERSION_PARAM)).toEqual([TELEGRAM_MINI_APP_CATALOG_VERSION]);
   });
 
   it("keeps a new client compatible with an old Worker's full-catalog response", async () => {
-    mockFetch([{ match: "/api/telegram-mini-app/session", body: legacyState }], { requireMatch: true });
-
+    mockSession({ body: legacyState });
     const snapshot = await postSignedSession();
-
     expect(snapshot.state.catalog.searchableCoins).toEqual(legacyState.catalog.searchableCoins);
     expect(snapshot.state.subscriber).not.toHaveProperty("recap");
     expect(snapshot.stateRevision).toBe(telegramMiniAppStateRevision(normalizedLegacyState.mutable));
@@ -109,191 +97,83 @@ describe("Mini App versioned API client", () => {
   });
 
   it("posts versioned scoped context requests and enforces contract and catalog versions", async () => {
-    const okProv = {
-      status: "ok", source: "stablecoins-cache", assessedAt: 1_800_000_000, observedAt: 1_800_000_000, generation: "stablecoins:1800000000", budgetSec: 1200,
-    } as const;
+    const okProv = { status: "ok", source: "stablecoins-cache", assessedAt: 1_800_000_000, observedAt: 1_800_000_000, generation: "stablecoins:1800000000", budgetSec: 1200 } as const;
     const body = {
-      contractVersion: TELEGRAM_MINI_APP_CONTRACT_VERSION,
-      catalogVersion: TELEGRAM_MINI_APP_CATALOG_VERSION,
-      serverNowSec: 1_800_000_000,
+      contractVersion: TELEGRAM_MINI_APP_CONTRACT_VERSION, catalogVersion: TELEGRAM_MINI_APP_CATALOG_VERSION, serverNowSec: 1_800_000_000,
       context: { kind: "presets", provenance: okProv, presets: [{ id: "usd-top25", memberCount: 25, topSymbols: ["USDT", "USDC", "USDS"] }] },
     };
-    const fetchMock = mockFetch([{ match: "/api/telegram-mini-app/session", body }], { requireMatch: true });
-    const response = await postMiniAppContext("/api/telegram-mini-app/session", {
-      initData: "signed", contextRequest: { kind: "presets" },
-    });
+    const fetchMock = mockSession({ body });
+    const response = await postMiniAppContext(SESSION, { initData: "signed", contextRequest: { kind: "presets" } });
     expect(response.context.kind).toBe("presets");
     expect(String(fetchMock.mock.calls[0]?.[0])).toContain(`${TELEGRAM_MINI_APP_CONTRACT_VERSION_PARAM}=${TELEGRAM_MINI_APP_CONTRACT_VERSION}`);
 
-    mockFetch([{
-      match: "/api/telegram-mini-app/session",
-      body: { ...body, contractVersion: "worker-next" },
-    }], { requireMatch: true });
-    await expect(postMiniAppContext("/api/telegram-mini-app/session", {
-      initData: "signed", contextRequest: { kind: "presets" },
-    })).rejects.toMatchObject({ status: 409, code: "contract-version-mismatch" });
+    mockSession({ body: { ...body, contractVersion: "worker-next" } });
+    await expect(postMiniAppContext(SESSION, { initData: "signed", contextRequest: { kind: "presets" } }))
+      .rejects.toMatchObject({ status: 409, code: "contract-version-mismatch" });
   });
 
   it.each([
     ["contractVersion", "worker-contract-next", "contract-version-mismatch"],
     ["catalogVersion", "worker-catalog-next", "catalog-version-mismatch"],
   ] as const)("rejects a compact snapshot with an incompatible %s", async (field, value, code) => {
-    mockFetch([{
-      match: "/api/telegram-mini-app/session",
-      body: { ...createTelegramMiniAppSnapshot(mutableState), [field]: value },
-    }], { requireMatch: true });
-
-    await expect(postSignedSession())
-      .rejects.toMatchObject({ status: 409, code });
+    mockSession({ body: { ...createTelegramMiniAppSnapshot(mutableState), [field]: value } });
+    await expect(postSignedSession()).rejects.toMatchObject({ status: 409, code });
   });
 
   it("rejects malformed success payloads before they reach Mini App state", async () => {
-    mockFetch([{
-      match: "/api/telegram-mini-app/session",
-      body: { state: "invalid" },
-    }], { requireMatch: true });
-
-    await expect(postSignedSession())
-      .rejects.toBeInstanceOf(SchemaValidationError);
+    mockSession({ body: { state: "invalid" } });
+    await expect(postSignedSession()).rejects.toBeInstanceOf(SchemaValidationError);
   });
 
   it("caps an oversized retry delay reported by the Mini App API", async () => {
-    mockFetch([{
-      match: "/api/telegram-mini-app/session",
-      status: 429,
-      body: { code: "rate-limited", retryAfterSec: 7_200.5 },
-    }], { requireMatch: true });
-
-    await expect(postSignedSession())
-      .rejects.toMatchObject({ status: 429, code: "rate-limited", retryAfterSec: 3_600 });
+    mockSession({ status: 429, body: { code: "rate-limited", retryAfterSec: 7_200.5 } });
+    await expect(postSignedSession()).rejects.toMatchObject({ status: 429, code: "rate-limited", retryAfterSec: 3_600 });
   });
 
   it("resolves the retry delay from the parsed body before the Retry-After header", async () => {
-    mockFetch([{
-      match: "/api/telegram-mini-app/session",
-      status: 429,
-      body: { code: "rate-limited", retryAfterSec: 120 },
-      headers: { "Retry-After": "30" },
-    }], { requireMatch: true });
-    await expect(postSignedSession())
-      .rejects.toMatchObject({ status: 429, code: "rate-limited", retryAfterSec: 120 });
-
-    mockFetch([{
-      match: "/api/telegram-mini-app/session",
-      status: 503,
-      body: { code: "internal", retryAfterSec: 0 },
-      headers: { "Retry-After": "30" },
-    }], { requireMatch: true });
-    await expect(postSignedSession())
-      .rejects.toMatchObject({ status: 503, code: "internal", retryAfterSec: 30 });
+    mockSession({ status: 429, body: { code: "rate-limited", retryAfterSec: 120 }, headers: { "Retry-After": "30" } });
+    await expect(postSignedSession()).rejects.toMatchObject({ status: 429, code: "rate-limited", retryAfterSec: 120 });
+    mockSession({ status: 503, body: { code: "internal", retryAfterSec: 0 }, headers: { "Retry-After": "30" } });
+    await expect(postSignedSession()).rejects.toMatchObject({ status: 503, code: "internal", retryAfterSec: 30 });
   });
 
-  it.each([
-    [0.2, 1],
-    ["90", 90],
-    [-5, null],
-    ["soon", null],
-  ] as const)("normalizes a retryAfterSec of %s to %s", async (retryAfterSec, expected) => {
-    mockFetch([{
-      match: "/api/telegram-mini-app/session",
-      status: 429,
-      body: { code: "rate-limited", retryAfterSec },
-    }], { requireMatch: true });
-
-    await expect(postSignedSession())
-      .rejects.toMatchObject({ status: 429, code: "rate-limited", retryAfterSec: expected });
+  it.each([[0.2, 1], ["90", 90], [-5, null], ["soon", null]] as const)("normalizes a retryAfterSec of %s to %s", async (retryAfterSec, expected) => {
+    mockSession({ status: 429, body: { code: "rate-limited", retryAfterSec } });
+    await expect(postSignedSession()).rejects.toMatchObject({ status: 429, code: "rate-limited", retryAfterSec: expected });
   });
 
   it("keeps the HTTP status and header delay when the error body is not JSON", async () => {
-    mockFetch([{
-      match: "/api/telegram-mini-app/session",
-      respond: () => ({
-        response: new Response("<html>bad gateway</html>", { status: 504, headers: { "Retry-After": "45" } }),
-      }),
-    }], { requireMatch: true });
-
-    await expect(postSignedSession())
-      .rejects.toMatchObject({ status: 504, code: null, retryAfterSec: 45 });
+    mockSession({ respond: () => ({ response: new Response("<html>bad gateway</html>", { status: 504, headers: { "Retry-After": "45" } }) }) });
+    await expect(postSignedSession()).rejects.toMatchObject({ status: 504, code: null, retryAfterSec: 45 });
   });
-
 
   it.each([
     ["contractVersion", "worker-contract-next", "contract-version-mismatch"],
     ["catalogVersion", "worker-catalog-next", "catalog-version-mismatch"],
   ] as const)("rejects a bulk watchlist preview with an incompatible %s", async (field, value, code) => {
     mockFetch([{
-      match: "/api/telegram-mini-app/mutate",
-      body: {
-        contractVersion: TELEGRAM_MINI_APP_CONTRACT_VERSION,
-        catalogVersion: TELEGRAM_MINI_APP_CATALOG_VERSION,
-        [field]: value,
-        result: {
-          kind: "bulk-watchlist-preview",
-          expectedPreferenceGeneration: 1,
-          previewFingerprint: "preview-v1-12-deadbeef",
-          adds: ["usdc-circle"],
-          removes: [],
-          unchanged: [],
-          sourceImpact: [],
-          undo: {
-            expectedPreferenceGeneration: 2,
-            expectedFingerprint: "preview-v1-12-deadbeef",
-            restoreDirectRows: [],
-            removeStablecoinIds: ["usdc-circle"],
-          },
-        },
-      },
+      match: MUTATE,
+      body: { contractVersion: TELEGRAM_MINI_APP_CONTRACT_VERSION, catalogVersion: TELEGRAM_MINI_APP_CATALOG_VERSION, [field]: value, result: BULK_PREVIEW_RESULT },
     }], { requireMatch: true });
-
-    await expect(postMiniAppBulkWatchlistPreview("/api/telegram-mini-app/mutate", {
-      initData: "signed",
-      operation: { kind: "preview-bulk-watchlist", addStablecoinIds: ["usdc-circle"], removeStablecoinIds: [] },
+    await expect(postMiniAppBulkWatchlistPreview(MUTATE, {
+      initData: "signed", operation: { kind: "preview-bulk-watchlist", addStablecoinIds: ["usdc-circle"], removeStablecoinIds: [] },
     })).rejects.toMatchObject({ status: 409, code });
   });
 
   it("uses the versioned signed transport for bulk watchlist previews", async () => {
     const fetchMock = mockFetch([{
-      match: "/api/telegram-mini-app/mutate",
-      body: {
-        contractVersion: TELEGRAM_MINI_APP_CONTRACT_VERSION,
-        catalogVersion: TELEGRAM_MINI_APP_CATALOG_VERSION,
-        result: {
-          kind: "bulk-watchlist-preview",
-          expectedPreferenceGeneration: 1,
-          previewFingerprint: "preview-v1-12-deadbeef",
-          adds: ["usdc-circle"],
-          removes: [],
-          unchanged: [],
-          sourceImpact: [],
-          undo: {
-            expectedPreferenceGeneration: 2,
-            expectedFingerprint: "preview-v1-12-deadbeef",
-            restoreDirectRows: [],
-            removeStablecoinIds: ["usdc-circle"],
-          },
-        },
-      },
+      match: MUTATE,
+      body: { contractVersion: TELEGRAM_MINI_APP_CONTRACT_VERSION, catalogVersion: TELEGRAM_MINI_APP_CATALOG_VERSION, result: BULK_PREVIEW_RESULT },
     }], { requireMatch: true });
-
-    await expect(postMiniAppBulkWatchlistPreview("/api/telegram-mini-app/mutate", {
-      initData: "signed",
-      operation: { kind: "preview-bulk-watchlist", stablecoinIds: ["usdc-circle"], action: "add" },
+    await expect(postMiniAppBulkWatchlistPreview(MUTATE, {
+      initData: "signed", operation: { kind: "preview-bulk-watchlist", stablecoinIds: ["usdc-circle"], action: "add" },
     })).resolves.toMatchObject({ result: { adds: ["usdc-circle"] } });
-
     expect(String(fetchMock.mock.calls[0]?.[0])).toContain(TELEGRAM_MINI_APP_CONTRACT_VERSION_PARAM);
   });
 
   it("stores only a non-identifying version flag and refreshes once per target", () => {
-    const values = new Map<string, string>();
-    const storage = {
-      getItem: (key: string) => values.get(key) ?? null,
-      setItem: (key: string, value: string) => {
-        values.set(key, value);
-      },
-    };
-    const refresh = vi.fn();
+    const { values, storage } = memStorage(), refresh = vi.fn();
     const versions = { contractVersion: "3", catalogVersion: "catalog-v3-next" };
-
     expect(refreshMiniAppBundleOnce(versions, { storage, refresh })).toBe(true);
     expect(refreshMiniAppBundleOnce(versions, { storage, refresh })).toBe(false);
     expect(refresh).toHaveBeenCalledTimes(1);
@@ -301,118 +181,54 @@ describe("Mini App versioned API client", () => {
     expect(JSON.stringify([...values.entries()])).not.toContain("initData");
   });
 
-  it("does not auto-refresh when durable session storage is unavailable", () => {
+  it.each([
+    ["storage unavailable", { getItem: () => { throw new DOMException("blocked", "SecurityError"); }, setItem: () => { throw new DOMException("blocked", "SecurityError"); } }],
+    ["recording target fails", { getItem: () => null, setItem: () => { throw new DOMException("quota exceeded", "QuotaExceededError"); } }],
+  ])("does not auto-refresh when %s", (_label, storage) => {
     const refresh = vi.fn();
-    const throwingStorage = {
-      getItem: () => {
-        throw new DOMException("blocked", "SecurityError");
-      },
-      setItem: () => {
-        throw new DOMException("blocked", "SecurityError");
-      },
-    };
-
-    expect(
-      refreshMiniAppBundleOnce(
-        { contractVersion: "3", catalogVersion: "catalog-v3-next" },
-        { storage: throwingStorage, refresh },
-      ),
-    ).toBe(false);
-    expect(refresh).not.toHaveBeenCalled();
-  });
-
-  it("does not refresh when recording the version target fails", () => {
-    const refresh = vi.fn();
-    const storage = {
-      getItem: () => null,
-      setItem: () => {
-        throw new DOMException("quota exceeded", "QuotaExceededError");
-      },
-    };
-
-    expect(refreshMiniAppBundleOnce(
-      { contractVersion: "3", catalogVersion: "catalog-v3-next" },
-      { storage, refresh },
-    )).toBe(false);
+    expect(refreshMiniAppBundleOnce({ contractVersion: "3", catalogVersion: "catalog-v3-next" }, { storage, refresh })).toBe(false);
     expect(refresh).not.toHaveBeenCalled();
   });
 
   it("refreshes again when a genuinely new version target is recorded", () => {
-    const values = new Map<string, string>();
-    const storage = {
-      getItem: (key: string) => values.get(key) ?? null,
-      setItem: (key: string, value: string) => {
-        values.set(key, value);
-      },
-    };
-    const refresh = vi.fn();
-
-    expect(refreshMiniAppBundleOnce(
-      { contractVersion: "3", catalogVersion: "catalog-v3" },
-      { storage, refresh },
-    )).toBe(true);
-    expect(refreshMiniAppBundleOnce(
-      { contractVersion: "4", catalogVersion: "catalog-v3" },
-      { storage, refresh },
-    )).toBe(true);
-    expect(refreshMiniAppBundleOnce(
-      { contractVersion: "4", catalogVersion: "catalog-v3" },
-      { storage, refresh },
-    )).toBe(false);
+    const { storage } = memStorage(), refresh = vi.fn();
+    expect(refreshMiniAppBundleOnce({ contractVersion: "3", catalogVersion: "catalog-v3" }, { storage, refresh })).toBe(true);
+    expect(refreshMiniAppBundleOnce({ contractVersion: "4", catalogVersion: "catalog-v3" }, { storage, refresh })).toBe(true);
+    expect(refreshMiniAppBundleOnce({ contractVersion: "4", catalogVersion: "catalog-v3" }, { storage, refresh })).toBe(false);
     expect(refresh).toHaveBeenCalledTimes(2);
   });
 });
 
-const NAV_COIN = {
-  stablecoinId: "susde-ethena",
-  symbol: "sUSDe",
-  name: "Ethena Staked USDe",
-  peg: "USD",
-  pegLabel: "USDe NAV",
-  rank: 27,
-  variant: true,
-};
-
-const state = makeMiniAppState({
-  catalog: { recommendedPresets: [], searchableCoins: [NAV_COIN] },
-  subscriptions: [],
-});
+const NAV_COIN = { stablecoinId: "susde-ethena", symbol: "sUSDe", name: "Ethena Staked USDe", peg: "USD", pegLabel: "USDe NAV", rank: 27, variant: true };
+const state = makeMiniAppState({ catalog: { recommendedPresets: [], searchableCoins: [NAV_COIN] }, subscriptions: [] });
+const baseScreenProps = { state, nowSec: 0, canEdit: true, busy: false, pendingOperation: null, onMutate: () => {} };
 
 describe("Mini App NAV peg labels", () => {
   afterEach(cleanup);
 
   it("renders the catalog peg label on a coin screen instead of the raw peg code", () => {
-    render(createElement(CoinScreen, {
-      state: state,
-      nowSec: 0,
-      canEdit: true,
-      busy: false,
-      pendingOperation: null,
-      onMutate: () => {},
-      coinId: NAV_COIN.stablecoinId,
-      webApp: null,
-      onRemove: () => {},
-    }));
+    render(createElement(CoinScreen, { ...baseScreenProps, coinId: NAV_COIN.stablecoinId, webApp: null, onRemove: () => {} }));
     expect(screen.getByText(/USDe NAV/)).toBeTruthy();
     expect(screen.queryByText(/USD peg/)).toBeNull();
   });
 
   it("renders the catalog peg label in Add coins search rows", () => {
-    render(createElement(AddCoinsScreen, {
-      state: state,
-      nowSec: 0,
-      canEdit: true,
-      busy: false,
-      pendingOperation: null,
-      onMutate: () => {},
-      onApply: async () => true,
-      onDone: () => {},
-    }));
+    render(createElement(AddCoinsScreen, { ...baseScreenProps, onApply: async () => true, onDone: () => {} }));
     fireEvent.change(screen.getByLabelText("Search stablecoins"), { target: { value: "susde" } });
     expect(screen.getByText(/USDe NAV/)).toBeTruthy();
     expect(screen.queryByText(/USD peg/)).toBeNull();
   });
 });
+
+const RELAUNCH_CASES: [MiniAppScreen, string][] = [
+  [{ name: "home" }, "home"],
+  [{ name: "coin", coinId: "usdt-tether" }, "coin_usdt-tether"],
+  [{ name: "settings" }, "settings"],
+  [{ name: "add-coins" }, "setup"],
+  [{ name: "group", groupId: "usd-top25" }, "preset_usd-top25"],
+  [{ name: "group", groupId: "all" }, "preset_all"],
+  [{ name: "add-group" }, "presets"],
+];
 
 describe("Mini App navigation", () => {
   afterEach(() => cleanup());
@@ -439,28 +255,13 @@ describe("Mini App navigation", () => {
   });
 
   describe("relaunchPayloadForScreen", () => {
-    it.each<[MiniAppScreen, string]>([
-      [{ name: "home" }, "home"],
-      [{ name: "coin", coinId: "usdt-tether" }, "coin_usdt-tether"],
-      [{ name: "settings" }, "settings"],
-      [{ name: "add-coins" }, "setup"],
-      [{ name: "group", groupId: "usd-top25" }, "preset_usd-top25"],
-      [{ name: "group", groupId: "all" }, "preset_all"],
-      [{ name: "add-group" }, "presets"],
-    ])("encodes %o as %s", (screen, payload) => {
-      expect(relaunchPayloadForScreen(screen)).toBe(payload);
+    it.each(RELAUNCH_CASES)("encodes %o as %s", (s, payload) => {
+      expect(relaunchPayloadForScreen(s)).toBe(payload);
     });
 
     it("round-trips coin, group, settings, add-coins and add-group screens", () => {
-      for (const screen of [
-        { name: "coin", coinId: "usdt-tether" },
-        { name: "group", groupId: "usd-top25" },
-        { name: "group", groupId: "all" },
-        { name: "settings" },
-        { name: "add-coins" },
-        { name: "add-group" },
-      ] as MiniAppScreen[]) {
-        expect(initialStackFromStartParam(relaunchPayloadForScreen(screen)).stack.at(-1)).toEqual(screen);
+      for (const [s] of RELAUNCH_CASES.filter(([sc]) => sc.name !== "home")) {
+        expect(initialStackFromStartParam(relaunchPayloadForScreen(s)).stack.at(-1)).toEqual(s);
       }
     });
   });
@@ -489,20 +290,13 @@ it("keeps exactly one native listener across handler, activity, SDK and unmount 
   const button = () => {
     const listeners = new Set<() => void>();
     return {
-      listeners,
-      show: vi.fn(), hide: vi.fn(), setParams: vi.fn(),
-      onClick: vi.fn((handler: () => void) => { listeners.add(handler); }),
-      offClick: vi.fn((handler: () => void) => { listeners.delete(handler); }),
+      listeners, show: vi.fn(), hide: vi.fn(), setParams: vi.fn(),
+      onClick: vi.fn((h: () => void) => { listeners.add(h); }),
+      offClick: vi.fn((h: () => void) => { listeners.delete(h); }),
     };
   };
-  const first = button();
-  const second = button();
-  const handlerA = vi.fn();
-  const handlerB = vi.fn();
-  const initialProps: UseTelegramMainButtonArgs = {
-    webApp: { initData: "signed", MainButton: first, themeParams: { button_color: "#123456" } },
-    text: "Save", handler: handlerA,
-  };
+  const first = button(), second = button(), handlerA = vi.fn(), handlerB = vi.fn();
+  const initialProps: UseTelegramMainButtonArgs = { webApp: { initData: "signed", MainButton: first, themeParams: { button_color: "#123456" } }, text: "Save", handler: handlerA };
   const { rerender, unmount } = renderHook(useTelegramMainButton, { initialProps });
   expect([...first.listeners]).toEqual([handlerA]);
   expect(first.setParams).toHaveBeenLastCalledWith({ text: "Save", is_visible: true, is_active: true, color: "#123456" });
@@ -564,71 +358,34 @@ describe("Telegram SDK", () => {
     document.documentElement.removeAttribute("style");
     window.history.replaceState({}, "", "/");
   });
-
-  function cssVar(name: string): string {
-    return document.documentElement.style.getPropertyValue(name);
-  }
+  const cssVar = (name: string) => document.documentElement.style.getPropertyValue(name);
 
   describe("getTelegramLaunchContext", () => {
-    it("exposes the URL-decoded signed launch payload and start_param without an SDK", () => {
-      const signed = "auth_date=1800000000&start_param=coin_usdc-circle&hash=abc&user=%7B%7D";
-      window.history.replaceState({}, "", `/pharoswatchbot/app/#tgWebAppData=${encodeURIComponent(signed)}&tgWebAppVersion=9.0&tgWebAppPlatform=tdesktop`);
-
-      const launch = getTelegramLaunchContext();
-      expect(launch.hasTelegramLaunchHint).toBe(true);
-      expect(launch.webApp).toBeNull();
-      expect(launch.launchInitData).toBe(signed);
-      expect(launch.startParam).toBe("coin_usdc-circle");
-    });
-
-    it("keeps the missing-launch state reachable on a supported host without a payload", () => {
-      window.history.replaceState({}, "", "/pharoswatchbot/app/#tgWebAppVersion=9.0&tgWebAppPlatform=tdesktop");
-
-      const launch = getTelegramLaunchContext();
-      expect(launch.hasTelegramLaunchHint).toBe(true);
-      expect(launch.initData).toBe("");
-      expect(launch.launchInitData).toBe("");
-    });
-
-    it("keeps an unsupported host in preview without trusting URL launch data", () => {
-      window.history.replaceState({}, "", "/pharoswatchbot/app/#tgWebAppData=signed-init-data&tgWebAppVersion=9.0&tgWebAppPlatform=unknown");
-
-      const launch = getTelegramLaunchContext();
-      expect(launch.hasTelegramLaunchHint).toBe(false);
-      expect(launch.launchInitData).toBe("");
+    const signed = "auth_date=1800000000&start_param=coin_usdc-circle&hash=abc&user=%7B%7D";
+    it.each([
+      ["signed launch payload without SDK", `#tgWebAppData=${encodeURIComponent(signed)}&tgWebAppVersion=9.0&tgWebAppPlatform=tdesktop`, { hasTelegramLaunchHint: true, webApp: null, launchInitData: signed, startParam: "coin_usdc-circle" }],
+      ["supported host without payload", "#tgWebAppVersion=9.0&tgWebAppPlatform=tdesktop", { hasTelegramLaunchHint: true, initData: "", launchInitData: "" }],
+      ["unsupported host ignores URL launch data", "#tgWebAppData=signed-init-data&tgWebAppVersion=9.0&tgWebAppPlatform=unknown", { hasTelegramLaunchHint: false, launchInitData: "" }],
+    ])("handles %s", (_label, hash, expected) => {
+      window.history.replaceState({}, "", `/pharoswatchbot/app/${hash}`);
+      expect(getTelegramLaunchContext()).toMatchObject(expected);
     });
   });
 
   describe("applyTelegramTheme", () => {
     it("publishes accessible semantic variables, separate safe areas, and native chrome colors", () => {
-      const setHeaderColor = vi.fn();
-      const setBackgroundColor = vi.fn();
-      const setBottomBarColor = vi.fn();
+      const setHeaderColor = vi.fn(), setBackgroundColor = vi.fn(), setBottomBarColor = vi.fn();
       const webApp: TelegramWebAppSdk = {
-        initData: "signed",
-        colorScheme: "light",
-        viewportStableHeight: 640,
+        initData: "signed", colorScheme: "light", viewportStableHeight: 640,
         safeAreaInset: { top: 10, right: 2, bottom: 8, left: 3 },
         contentSafeAreaInset: { top: 4, right: 5, bottom: 6, left: 7 },
-        isVersionAtLeast: () => true,
-        setHeaderColor,
-        setBackgroundColor,
-        setBottomBarColor,
-        showPopup: vi.fn(),
+        isVersionAtLeast: () => true, setHeaderColor, setBackgroundColor, setBottomBarColor, showPopup: vi.fn(),
         themeParams: {
-          bg_color: "#ffffff",
-          text_color: "#fefefe",
-          secondary_bg_color: "#fdfdfd",
-          section_bg_color: "#fcfcfc",
-          hint_color: "#fafafa",
-          subtitle_text_color: "#fbfbfb",
-          button_color: "#fefefe",
-          button_text_color: "#ffffff",
+          bg_color: "#ffffff", text_color: "#fefefe", secondary_bg_color: "#fdfdfd", section_bg_color: "#fcfcfc",
+          hint_color: "#fafafa", subtitle_text_color: "#fbfbfb", button_color: "#fefefe", button_text_color: "#ffffff",
         },
       };
-
       applyTelegramTheme(webApp);
-
       expect(cssVar("--telegram-viewport-height")).toBe("640px");
       for (const [edge, hw, content] of [["top", "10px", "4px"], ["right", "2px", "5px"], ["bottom", "8px", "6px"], ["left", "3px", "7px"]] as const) {
         expect(cssVar(`--telegram-hardware-safe-area-${edge}`)).toBe(hw);
@@ -636,16 +393,11 @@ describe("Telegram SDK", () => {
       }
       expect(cssVar("--telegram-color-scheme")).toBe("light");
       for (const [fg, bg, min] of [
-        ["--telegram-text", "--telegram-bg", 4.5],
-        ["--telegram-subtitle-text", "--telegram-bg", 4.5],
-        ["--telegram-button", "--telegram-bg", 3],
-        ["--telegram-button-text", "--telegram-button", 4.5],
-        ["--telegram-snackbar-action", "--telegram-snackbar-bg", 4.5],
-        ["--telegram-snackbar-ring", "--telegram-snackbar-bg", 3],
+        ["--telegram-text", "--telegram-bg", 4.5], ["--telegram-subtitle-text", "--telegram-bg", 4.5],
+        ["--telegram-button", "--telegram-bg", 3], ["--telegram-button-text", "--telegram-button", 4.5],
+        ["--telegram-snackbar-action", "--telegram-snackbar-bg", 4.5], ["--telegram-snackbar-ring", "--telegram-snackbar-bg", 3],
         ["--telegram-switch-off-bg", "--telegram-section-bg", 3],
-      ] as const) {
-        expect(telegramThemeContrastRatio(cssVar(fg), cssVar(bg))).toBeGreaterThanOrEqual(min);
-      }
+      ] as const) expect(telegramThemeContrastRatio(cssVar(fg), cssVar(bg))).toBeGreaterThanOrEqual(min);
       expect(cssVar("--telegram-button")).not.toBe("#fefefe");
       expect(cssVar("--telegram-bottom-bar-bg")).not.toBe("");
       const secBg = cssVar("--telegram-secondary-bg");
@@ -654,15 +406,9 @@ describe("Telegram SDK", () => {
     });
 
     it("removes stale inline theme values when Telegram supplies no valid palette", () => {
-      applyTelegramTheme({
-        initData: "signed",
-        colorScheme: "light",
-        themeParams: { bg_color: "#ffffff", text_color: "#111827" },
-      });
+      applyTelegramTheme({ initData: "signed", colorScheme: "light", themeParams: { bg_color: "#ffffff", text_color: "#111827" } });
       expect(cssVar("--telegram-bg")).toBe("#ffffff");
-
       applyTelegramTheme({ initData: "signed", colorScheme: "dark", themeParams: {} });
-
       expect(cssVar("--telegram-bg")).toBe("");
       expect(cssVar("--telegram-text")).toBe("");
       expect(cssVar("--telegram-color-scheme")).toBe("dark");

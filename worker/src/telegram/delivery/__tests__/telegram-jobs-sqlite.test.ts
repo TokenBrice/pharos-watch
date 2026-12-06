@@ -36,6 +36,10 @@ function addSubscriber(sqlite: DatabaseSync, chatId: string, extra: Record<strin
     .run(...(values as never[]));
 }
 
+const addSubscribers = (sqlite: DatabaseSync, ids: readonly string[]) => {
+  for (const id of ids) addSubscriber(sqlite, id);
+};
+
 const ok: SendToChatResult = {
   ok: true, blocked: false, retryable: false, permanentFailure: false, statusCode: 200,
   errorClass: null, delivery: "sent", retryAfterSec: null,
@@ -48,15 +52,49 @@ function failure(overrides: Partial<SendToChatResult>): SendToChatResult {
   };
 }
 
+const permanentFailure = (errorClass: SendToChatResult["errorClass"] = "formatting_error") =>
+  failure({ retryable: false, permanentFailure: true, statusCode: 400, errorClass, delivery: "permanent_failure" });
+const rateLimited = (retryAfterSec: number) =>
+  failure({ errorClass: "rate_limit", statusCode: 429, retryAfterSec, rateLimitScope: "chat" });
+
+const qAll = (sqlite: DatabaseSync, sql: string, ...params: never[]) =>
+  sqlite.prepare(sql).all(...params) as Array<Record<string, unknown>>;
+const qGet = (sqlite: DatabaseSync, sql: string, ...params: never[]) =>
+  sqlite.prepare(sql).get(...params) as Record<string, unknown> | undefined;
+
 function rows(sqlite: DatabaseSync, jobId?: string) {
-  return sqlite.prepare(
+  return qAll(
+    sqlite,
     `SELECT chat_id, seq, state, attempts, reason, next_attempt_at, body FROM telegram_deliveries
       ${jobId ? "WHERE job_id = ?" : ""} ORDER BY chat_id, seq`,
-  ).all(...(jobId ? [jobId] : [])) as Array<Record<string, unknown>>;
+    ...((jobId ? [jobId] : []) as never[]),
+  );
 }
+
+const notice = (chatId: string, body = "a", extra: Partial<TelegramDeliveryInput> = {}): TelegramDeliveryInput => ({
+  chatId, body, audience: "notice", ...extra,
+});
+const alertDelivery = (chatId: string, coinIds = ["usdt"], body = "a"): TelegramDeliveryInput => ({
+  chatId, body, coinIds,
+});
 
 function job(jobId: string, deliveries: TelegramDeliveryInput[], createdAt = NOW) {
   return { jobId, kind: "broadcast" as const, payload: {}, createdAt, expiresAt: createdAt + 3600, deliveries };
+}
+
+type DrainOpts = Omit<NonNullable<Parameters<typeof drainTelegramDeliveries>[2]>, "nowSec"> & { now?: number };
+const drain = (db: D1Database, { now = NOW, sendMessage = async () => ok, ...rest }: DrainOpts = {}) =>
+  drainTelegramDeliveries(db, "token", { nowSec: () => now, sendMessage, ...rest });
+const sweep = (db: D1Database, now: number) => sweepTelegramJobs(db, now, getTelegramJobKindHandler);
+
+function captureSql(sqlite: DatabaseSync) {
+  const statements: string[] = [];
+  const prepare = sqlite.prepare.bind(sqlite);
+  vi.spyOn(sqlite, "prepare").mockImplementation((sql: string) => {
+    statements.push(sql);
+    return prepare(sql);
+  });
+  return { statements, prepare };
 }
 
 /** Fault injection over the SQLite D1: fail matching statements or numbered batches once. */
@@ -87,54 +125,44 @@ function faulty(db: D1Database, faults: { prepare?: RegExp; batchCalls?: readonl
   });
 }
 
-function claims(sqlite: DatabaseSync) {
-  return sqlite.prepare(
-    "SELECT chat_id, seq, state, attempts, reason, claim_owner, body IS NOT NULL AS has_body FROM telegram_deliveries ORDER BY chat_id, seq",
-  ).all() as Array<Record<string, unknown>>;
-}
+const claims = (sqlite: DatabaseSync) => qAll(
+  sqlite,
+  "SELECT chat_id, seq, state, attempts, reason, claim_owner, body IS NOT NULL AS has_body FROM telegram_deliveries ORDER BY chat_id, seq",
+);
 
 describe("telegram delivery v2 queue", () => {
   it("enqueues idempotently and drains to sent, then closes the job", async () => {
     const { sqlite, db } = setup();
-    addSubscriber(sqlite, "1");
-    addSubscriber(sqlite, "2");
-    const spec = job("broadcast:a", [
-      { chatId: "1", body: "hello", audience: "notice" },
-      { chatId: "2", body: "hello", audience: "notice" },
-    ]);
+    addSubscribers(sqlite, ["1", "2"]);
+    const spec = job("broadcast:a", [notice("1", "hello"), notice("2", "hello")]);
     expect(await enqueueTelegramJob(db, spec)).toEqual({ created: true });
     expect(await enqueueTelegramJob(db, spec)).toEqual({ created: false });
     expect(rows(sqlite)).toHaveLength(2);
 
     const sendMessage = vi.fn(async () => ok);
-    const result = await drainTelegramDeliveries(db, "token", { nowSec: () => NOW, sendMessage });
+    const result = await drain(db, { sendMessage });
     expect(result.sent).toBe(2);
     expect(sendMessage).toHaveBeenCalledTimes(2);
-    expect(rows(sqlite).map((row) => [row.state, row.attempts, row.body])).toEqual([
+    expect(rows(sqlite).map((r) => [r.state, r.attempts, r.body])).toEqual([
       ["sent", 1, null],
       ["sent", 1, null],
     ]);
 
-    const sweep = await sweepTelegramJobs(db, NOW + 1, getTelegramJobKindHandler);
-    expect(sweep.jobsDone).toBe(1);
-    expect(sqlite.prepare("SELECT state FROM telegram_jobs").get()).toEqual({ state: "done" });
+    expect((await sweep(db, NOW + 1)).jobsDone).toBe(1);
+    expect(qGet(sqlite, "SELECT state FROM telegram_jobs")).toEqual({ state: "done" });
   });
 
   it("records per-chat delivery diagnostics for attempted sends", async () => {
     const { sqlite, db } = setup();
-    addSubscriber(sqlite, "1");
-    addSubscriber(sqlite, "2");
-    await enqueueTelegramJob(db, job("broadcast:diag", [
-      { chatId: "1", body: "hello", audience: "notice" },
-      { chatId: "2", body: "hello", audience: "notice" },
-    ]));
-    const sendMessage = vi.fn(async (chatId: string) =>
-      chatId === "1" ? ok : failure({ retryable: false, permanentFailure: true, statusCode: 400, errorClass: "bad_request", delivery: "permanent_failure" }));
-    await drainTelegramDeliveries(db, "token", { nowSec: () => NOW, sendMessage });
-    expect(sqlite.prepare(
+    addSubscribers(sqlite, ["1", "2"]);
+    await enqueueTelegramJob(db, job("broadcast:diag", [notice("1", "hello"), notice("2", "hello")]));
+    const sendMessage = vi.fn(async (chatId: string) => chatId === "1" ? ok : permanentFailure("bad_request"));
+    await drain(db, { sendMessage });
+    expect(qAll(
+      sqlite,
       `SELECT chat_id, last_successful_delivery_at, last_delivery_attempt_at, recent_failure_class
          FROM telegram_chat_delivery_diagnostics ORDER BY chat_id`,
-    ).all()).toEqual([
+    )).toEqual([
       { chat_id: "1", last_successful_delivery_at: NOW, last_delivery_attempt_at: NOW, recent_failure_class: null },
       { chat_id: "2", last_successful_delivery_at: null, last_delivery_attempt_at: NOW, recent_failure_class: "bad_request" },
     ]);
@@ -142,23 +170,24 @@ describe("telegram delivery v2 queue", () => {
 
   it("suppresses an identical body for the same chat within 24 h as suppressed_duplicate", async () => {
     const { sqlite, db } = setup();
-    for (const chat of ["1", "2"]) addSubscriber(sqlite, chat);
-    await enqueueTelegramJob(db, job("alert:a", [{ chatId: "1", body: "IUSD D -> C", dedupeBody: "IUSD D -> C" }]));
-    await drainTelegramDeliveries(db, "token", { nowSec: () => NOW, sendMessage: async () => ok });
+    addSubscribers(sqlite, ["1", "2"]);
+    const dedup = (chatId: string, body: string, seq?: number): TelegramDeliveryInput => ({ chatId, body, dedupeBody: body, ...(seq != null ? { seq } : {}) });
+    await enqueueTelegramJob(db, job("alert:a", [dedup("1", "IUSD D -> C")]));
+    await drain(db);
 
     await enqueueTelegramJob(db, job("alert:b", [
-      { chatId: "1", body: "IUSD D -> C", dedupeBody: "IUSD D -> C" },
-      { chatId: "2", body: "IUSD D -> C", dedupeBody: "IUSD D -> C" },
-      { chatId: "1", body: "IUSD C -> D", dedupeBody: "IUSD C -> D", seq: 1 },
+      dedup("1", "IUSD D -> C"),
+      dedup("2", "IUSD D -> C"),
+      dedup("1", "IUSD C -> D", 1),
     ], NOW + 600));
-    expect(rows(sqlite, "alert:b").map((row) => [row.chat_id, row.seq, row.state, row.reason])).toEqual([
+    expect(rows(sqlite, "alert:b").map((r) => [r.chat_id, r.seq, r.state, r.reason])).toEqual([
       ["1", 0, "suppressed_duplicate", "duplicate_prior_delivery"],
       ["1", 1, "pending", null],
       ["2", 0, "pending", null],
     ]);
 
     // Outside the window the same body is delivered again.
-    await enqueueTelegramJob(db, job("alert:c", [{ chatId: "1", body: "IUSD D -> C", dedupeBody: "IUSD D -> C" }], NOW + 86_401));
+    await enqueueTelegramJob(db, job("alert:c", [dedup("1", "IUSD D -> C")], NOW + 86_401));
     expect(rows(sqlite, "alert:c")[0]?.state).toBe("pending");
   });
 
@@ -167,8 +196,7 @@ describe("telegram delivery v2 queue", () => {
     const deliveries: TelegramDeliveryInput[] = [];
     for (let chat = 1; chat <= 30; chat += 1) {
       addSubscriber(sqlite, String(chat));
-      deliveries.push({ chatId: String(chat), body: "part 0", audience: "notice" });
-      deliveries.push({ chatId: String(chat), body: "part 1", seq: 1, audience: "notice" });
+      deliveries.push(notice(String(chat), "part 0"), notice(String(chat), "part 1", { seq: 1 }));
     }
     await enqueueTelegramJob(db, job("broadcast:overlap", deliveries));
     const sends = new Map<string, number>();
@@ -178,69 +206,60 @@ describe("telegram delivery v2 queue", () => {
       sends.set(key, (sends.get(key) ?? 0) + 1);
       return ok;
     });
-    const [a, b] = await Promise.all([
-      drainTelegramDeliveries(db, "token", { nowSec: () => NOW, sendMessage }),
-      drainTelegramDeliveries(db, "token", { nowSec: () => NOW, sendMessage }),
-    ]);
+    const [a, b] = await Promise.all([drain(db, { sendMessage }), drain(db, { sendMessage })]);
     // Chunk 1 can need a second pass because chunk 0 was in flight elsewhere.
-    await drainTelegramDeliveries(db, "token", { nowSec: () => NOW, sendMessage });
+    await drain(db, { sendMessage });
     expect(a.sent + b.sent).toBeGreaterThan(0);
     expect([...sends.values()].every((count) => count === 1)).toBe(true);
     expect(sends.size).toBe(60);
-    expect(rows(sqlite).every((row) => row.state === "sent")).toBe(true);
+    expect(rows(sqlite).every((r) => r.state === "sent")).toBe(true);
   });
 
   it("keeps chunks serial: a retryable head defers the tail, a permanent head cancels it", async () => {
     const { sqlite, db } = setup();
-    addSubscriber(sqlite, "1");
-    addSubscriber(sqlite, "2");
+    addSubscribers(sqlite, ["1", "2"]);
     await enqueueTelegramJob(db, job("broadcast:chunks", [
-      { chatId: "1", body: "c0", audience: "notice" },
-      { chatId: "1", body: "c1", seq: 1, audience: "notice" },
-      { chatId: "2", body: "d0", audience: "notice" },
-      { chatId: "2", body: "d1", seq: 1, audience: "notice" },
+      notice("1", "c0"), notice("1", "c1", { seq: 1 }),
+      notice("2", "d0"), notice("2", "d1", { seq: 1 }),
     ]));
-    const sendMessage = vi.fn(async (chatId: string) => chatId === "1"
-      ? failure({})
-      : failure({ retryable: false, permanentFailure: true, errorClass: "formatting_error", statusCode: 400, delivery: "permanent_failure" }));
-    await drainTelegramDeliveries(db, "token", { nowSec: () => NOW, sendMessage });
+    const sendMessage = vi.fn(async (chatId: string) => chatId === "1" ? failure({}) : permanentFailure());
+    await drain(db, { sendMessage });
     expect(sendMessage).toHaveBeenCalledTimes(2);
-    expect(rows(sqlite).map((row) => [row.chat_id, row.seq, row.state, row.attempts])).toEqual([
+    expect(rows(sqlite).map((r) => [r.chat_id, r.seq, r.state, r.attempts])).toEqual([
       ["1", 0, "retry", 1],
       ["1", 1, "retry", 0],
       ["2", 0, "failed", 1],
       ["2", 1, "cancelled", 0],
     ]);
     // The tail is not claimable before its head is due again.
-    const second = await drainTelegramDeliveries(db, "token", { nowSec: () => NOW + 1, sendMessage });
-    expect(second.claimed).toBe(0);
+    expect((await drain(db, { now: NOW + 1, sendMessage })).claimed).toBe(0);
   });
 
   it("does not cancel another job's message queued behind a failed head for the same chat", async () => {
     const { sqlite, db } = setup();
     addSubscriber(sqlite, "1");
-    await enqueueTelegramJob(db, job("broadcast:bad", [{ chatId: "1", body: "bad", audience: "notice" }]));
-    await enqueueTelegramJob(db, job("broadcast:good", [{ chatId: "1", body: "good", audience: "notice" }], NOW + 1));
-    const permanent = failure({ retryable: false, permanentFailure: true, errorClass: "formatting_error", statusCode: 400, delivery: "permanent_failure" });
+    await enqueueTelegramJob(db, job("broadcast:bad", [notice("1", "bad")]));
+    await enqueueTelegramJob(db, job("broadcast:good", [notice("1", "good")], NOW + 1));
+    const permanent = permanentFailure();
     const sendMessage = vi.fn(async (_chatId: string, text: string) => text === "bad" ? permanent : ok);
-    await drainTelegramDeliveries(db, "token", { nowSec: () => NOW + 1, sendMessage });
-    expect(sqlite.prepare("SELECT job_id, state FROM telegram_deliveries ORDER BY job_id").all()).toEqual([
+    await drain(db, { now: NOW + 1, sendMessage });
+    expect(qAll(sqlite, "SELECT job_id, state FROM telegram_deliveries ORDER BY job_id")).toEqual([
       { job_id: "broadcast:bad", state: "failed" },
       { job_id: "broadcast:good", state: "retry" },
     ]);
-    await drainTelegramDeliveries(db, "token", { nowSec: () => NOW + 2, sendMessage });
-    expect(sqlite.prepare("SELECT state FROM telegram_deliveries WHERE job_id = 'broadcast:good'").get()).toEqual({ state: "sent" });
+    await drain(db, { now: NOW + 2, sendMessage });
+    expect(qGet(sqlite, "SELECT state FROM telegram_deliveries WHERE job_id = 'broadcast:good'")).toEqual({ state: "sent" });
   });
 
   it("propagates chat Retry-After even when the 429 exhausts the row's attempts", async () => {
     const { sqlite, db } = setup();
     addSubscriber(sqlite, "1");
-    await enqueueTelegramJob(db, job("broadcast:last", [{ chatId: "1", body: "a", audience: "notice" }]));
-    await enqueueTelegramJob(db, job("broadcast:next", [{ chatId: "1", body: "b", audience: "notice" }], NOW + 1));
+    await enqueueTelegramJob(db, job("broadcast:last", [notice("1", "a")]));
+    await enqueueTelegramJob(db, job("broadcast:next", [notice("1", "b")], NOW + 1));
     sqlite.prepare("UPDATE telegram_deliveries SET attempts = 19 WHERE job_id = 'broadcast:last'").run();
-    const limited = failure({ errorClass: "rate_limit", statusCode: 429, retryAfterSec: 120, rateLimitScope: "chat" });
-    await drainTelegramDeliveries(db, "token", { nowSec: () => NOW + 1, maxRows: 1, sendMessage: async () => limited });
-    expect(rows(sqlite).map((row) => [row.state, row.next_attempt_at])).toEqual([
+    const limited = rateLimited(120);
+    await drain(db, { now: NOW + 1, maxRows: 1, sendMessage: async () => limited });
+    expect(rows(sqlite).map((r) => [r.state, r.next_attempt_at])).toEqual([
       ["failed", NOW],
       ["pending", NOW + 121],
     ]);
@@ -248,8 +267,7 @@ describe("telegram delivery v2 queue", () => {
 
   it("/forget deletes per-chat roll-up jobs and scrubs the chat from broadcast payloads", async () => {
     const { sqlite, db } = setup();
-    addSubscriber(sqlite, "42");
-    addSubscriber(sqlite, "7");
+    addSubscribers(sqlite, ["42", "7"]);
     await enqueueTelegramJob(db, { ...job("rollup:2026-10-21:42", [{ chatId: "42", body: "r" }]), kind: "rollup" });
     await enqueueTelegramJob(db, { ...job("rollup:2026-10-21:7", [{ chatId: "7", body: "r" }]), kind: "rollup" });
     await enqueueTelegramJob(db, {
@@ -257,16 +275,16 @@ describe("telegram delivery v2 queue", () => {
       createdAt: NOW, expiresAt: NOW + 3600,
     });
     await forgetSubscriber(db, "42");
-    expect(sqlite.prepare("SELECT job_id FROM telegram_jobs ORDER BY job_id").all())
+    expect(qAll(sqlite, "SELECT job_id FROM telegram_jobs ORDER BY job_id"))
       .toEqual([{ job_id: "broadcast:x" }, { job_id: "rollup:2026-10-21:7" }]);
-    expect(sqlite.prepare("SELECT payload_json FROM telegram_jobs WHERE job_id = 'broadcast:x'").get())
+    expect(qGet(sqlite, "SELECT payload_json FROM telegram_jobs WHERE job_id = 'broadcast:x'"))
       .toEqual({ payload_json: JSON.stringify({ messageHtml: "m", scope: "all" }) });
-    expect(sqlite.prepare("SELECT chat_id FROM telegram_deliveries").all()).toEqual([{ chat_id: "7" }]);
+    expect(qAll(sqlite, "SELECT chat_id FROM telegram_deliveries")).toEqual([{ chat_id: "7" }]);
   });
 
   it("/forget removes roll-up jobs by delivery ownership and rewinds a fan-out cursor naming the chat", async () => {
     const { sqlite, db } = setup();
-    for (const chat of ["40", "42", "44"]) addSubscriber(sqlite, chat);
+    addSubscribers(sqlite, ["40", "42", "44"]);
     // Created before a group migration: the job id still names the old chat id.
     await enqueueTelegramJob(db, { ...job("rollup:2026-10-21:-100old", [{ chatId: "42", body: "r" }]), kind: "rollup" });
     sqlite.prepare(
@@ -274,21 +292,21 @@ describe("telegram delivery v2 queue", () => {
        VALUES ('broadcast:paging', 'broadcast', '{"messageHtml":"m","scope":"all"}', 'planning', '42', ?, ?)`,
     ).run(NOW, NOW + 3600);
     await forgetSubscriber(db, "42");
-    expect(sqlite.prepare("SELECT job_id, cursor FROM telegram_jobs").all())
+    expect(qAll(sqlite, "SELECT job_id, cursor FROM telegram_jobs"))
       .toEqual([{ job_id: "broadcast:paging", cursor: "40" }]);
     // Resume continues after the rewound cursor without skipping chat 44.
     await fanOutPlanningTelegramJobs(db, NOW);
-    expect(sqlite.prepare("SELECT chat_id FROM telegram_deliveries WHERE job_id = 'broadcast:paging'").all())
+    expect(qAll(sqlite, "SELECT chat_id FROM telegram_deliveries WHERE job_id = 'broadcast:paging'"))
       .toEqual([{ chat_id: "44" }]);
   });
 
   it("records ambiguous transport failures as unknown and never replays them", async () => {
     const { sqlite, db } = setup();
     addSubscriber(sqlite, "1");
-    await enqueueTelegramJob(db, job("broadcast:timeout", [{ chatId: "1", body: "x", audience: "notice" }]));
+    await enqueueTelegramJob(db, job("broadcast:timeout", [notice("1", "x")]));
     const sendMessage = vi.fn(async () => failure({ errorClass: "timeout", statusCode: null }));
-    await drainTelegramDeliveries(db, "token", { nowSec: () => NOW, sendMessage });
-    await drainTelegramDeliveries(db, "token", { nowSec: () => NOW + 3600, sendMessage });
+    await drain(db, { sendMessage });
+    await drain(db, { now: NOW + 3600, sendMessage });
     expect(sendMessage).toHaveBeenCalledTimes(1);
     expect(rows(sqlite)[0]).toMatchObject({ state: "unknown", reason: "ambiguous_send" });
   });
@@ -297,22 +315,22 @@ describe("telegram delivery v2 queue", () => {
     const { sqlite, db } = setup();
     addSubscriber(sqlite, "1", { alert_depeg: 1 });
     const blocked = failure({ blocked: true, retryable: false, permanentFailure: false, errorClass: "blocked", statusCode: 403, delivery: "blocked" });
-    await enqueueTelegramJob(db, job("broadcast:b1", [{ chatId: "1", body: "a", audience: "notice" }]));
-    await drainTelegramDeliveries(db, "token", { nowSec: () => NOW, sendMessage: async () => blocked });
-    expect(sqlite.prepare("SELECT consecutive_block_count AS n, alert_depeg FROM telegram_subscribers").get())
+    await enqueueTelegramJob(db, job("broadcast:b1", [notice("1", "a")]));
+    await drain(db, { sendMessage: async () => blocked });
+    expect(qGet(sqlite, "SELECT consecutive_block_count AS n, alert_depeg FROM telegram_subscribers"))
       .toEqual({ n: 1, alert_depeg: 1 });
-    await enqueueTelegramJob(db, job("broadcast:b2", [{ chatId: "1", body: "b", audience: "notice" }]));
-    const second = await drainTelegramDeliveries(db, "token", { nowSec: () => NOW + 60, sendMessage: async () => blocked });
+    await enqueueTelegramJob(db, job("broadcast:b2", [notice("1", "b")]));
+    const second = await drain(db, { now: NOW + 60, sendMessage: async () => blocked });
     expect(second.blockedChatsDisabled).toBe(1);
-    expect(rows(sqlite).map((row) => row.state)).toEqual(["blocked", "blocked"]);
-    expect(sqlite.prepare("SELECT alert_depeg FROM telegram_subscribers").get()).toEqual({ alert_depeg: 0 });
+    expect(rows(sqlite).map((r) => r.state)).toEqual(["blocked", "blocked"]);
+    expect(qGet(sqlite, "SELECT alert_depeg FROM telegram_subscribers")).toEqual({ alert_depeg: 0 });
   });
 
   it("counts concurrent strikes atomically and restarts a stale first strike", async () => {
     const { sqlite, db } = setup();
     addSubscriber(sqlite, "1", { consecutive_block_count: 1, consecutive_block_first_at: NOW - BLOCK_STRIKE_WINDOW_SEC - 1 });
     expect(await handleBlockedChat(db, "1", NOW, new Set())).toEqual({ disabled: false, failed: false });
-    expect(sqlite.prepare("SELECT consecutive_block_count AS n, consecutive_block_first_at AS at FROM telegram_subscribers").get())
+    expect(qGet(sqlite, "SELECT consecutive_block_count AS n, consecutive_block_first_at AS at FROM telegram_subscribers"))
       .toEqual({ n: 1, at: NOW });
     addSubscriber(sqlite, "2");
     const strikes = await Promise.all([1, 2].map(() => handleBlockedChat(db, "2", NOW, new Set())));
@@ -321,13 +339,13 @@ describe("telegram delivery v2 queue", () => {
 
   it("honours chat Retry-After for the whole chat and infers a global flood from two chats", async () => {
     const { sqlite, db } = setup();
-    for (const chat of ["1", "2", "3"]) addSubscriber(sqlite, chat);
-    await enqueueTelegramJob(db, job("broadcast:r1", [{ chatId: "1", body: "a", audience: "notice" }]));
-    await enqueueTelegramJob(db, job("broadcast:r2", [{ chatId: "1", body: "b", audience: "notice" }], NOW + 1));
-    const limited = failure({ errorClass: "rate_limit", statusCode: 429, retryAfterSec: 30, rateLimitScope: "chat" });
+    addSubscribers(sqlite, ["1", "2", "3"]);
+    await enqueueTelegramJob(db, job("broadcast:r1", [notice("1", "a")]));
+    await enqueueTelegramJob(db, job("broadcast:r2", [notice("1", "b")], NOW + 1));
+    const limited = rateLimited(30);
     let calls = 0;
-    await drainTelegramDeliveries(db, "token", {
-      nowSec: () => NOW + 1,
+    await drain(db, {
+      now: NOW + 1,
       maxRows: 1,
       sendMessage: async () => {
         calls += 1;
@@ -335,19 +353,15 @@ describe("telegram delivery v2 queue", () => {
       },
     });
     expect(calls).toBe(1);
-    expect(rows(sqlite).map((row) => [row.state, row.next_attempt_at])).toEqual([
+    expect(rows(sqlite).map((r) => [r.state, r.next_attempt_at])).toEqual([
       ["retry", NOW + 31],
       ["pending", NOW + 31],
     ]);
 
-    await enqueueTelegramJob(db, job("broadcast:r3", [
-      { chatId: "2", body: "c", audience: "notice" },
-      { chatId: "3", body: "c", audience: "notice" },
-    ], NOW + 2));
-    const flood = await drainTelegramDeliveries(db, "token", { nowSec: () => NOW + 2, sendMessage: async () => limited });
+    await enqueueTelegramJob(db, job("broadcast:r3", [notice("2", "c"), notice("3", "c")], NOW + 2));
+    const flood = await drain(db, { now: NOW + 2, sendMessage: async () => limited });
     expect(flood.globalBackoffUntil).toBe(NOW + 32);
-    const gated = await drainTelegramDeliveries(db, "token", { nowSec: () => NOW + 3, sendMessage: async () => ok });
-    expect(gated.stoppedReason).toBe("global-backoff");
+    expect((await drain(db, { now: NOW + 3 })).stoppedReason).toBe("global-backoff");
   });
 
   it("fails closed without sending when the global backoff gate cannot be read", async () => {
@@ -355,23 +369,17 @@ describe("telegram delivery v2 queue", () => {
     addSubscriber(sqlite, "1");
     sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)")
       .run("telegram:global-send-backoff-until", String(NOW + 600), NOW - 30);
-    await enqueueTelegramJob(db, job("broadcast:gate-unreadable", [
-      { chatId: "1", body: "hello", audience: "notice" },
-    ]));
+    await enqueueTelegramJob(db, job("broadcast:gate-unreadable", [notice("1", "hello")]));
     const sendMessage = vi.fn(async () => ok);
 
-    const result = await drainTelegramDeliveries(
-      faulty(db, { prepare: /FROM cache WHERE key = \?/ }),
-      "token",
-      { nowSec: () => NOW, sendMessage },
-    );
+    const result = await drain(faulty(db, { prepare: /FROM cache WHERE key = \?/ }), { sendMessage });
 
     // The durable gate may still be active; an unreadable gate is not "no gate".
     expect(result.stoppedReason).toBe("global-backoff-unreadable");
     expect(result.sent).toBe(0);
     expect(sendMessage).not.toHaveBeenCalled();
-    expect(rows(sqlite).map((row) => [row.state, row.attempts])).toEqual([["pending", 0]]);
-    expect(sqlite.prepare("SELECT value FROM cache WHERE key = ?").get("telegram:global-send-backoff-until"))
+    expect(rows(sqlite).map((r) => [r.state, r.attempts])).toEqual([["pending", 0]]);
+    expect(qGet(sqlite, "SELECT value FROM cache WHERE key = ?", "telegram:global-send-backoff-until" as never))
       .toEqual({ value: String(NOW + 600) });
   });
 
@@ -380,12 +388,10 @@ describe("telegram delivery v2 queue", () => {
     addSubscriber(sqlite, "1");
     sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)")
       .run("telegram:global-send-backoff-until", "not-a-timestamp", NOW - 30);
-    await enqueueTelegramJob(db, job("broadcast:gate-corrupt", [
-      { chatId: "1", body: "hello", audience: "notice" },
-    ]));
+    await enqueueTelegramJob(db, job("broadcast:gate-corrupt", [notice("1", "hello")]));
     const sendMessage = vi.fn(async () => ok);
 
-    const result = await drainTelegramDeliveries(db, "token", { nowSec: () => NOW, sendMessage });
+    const result = await drain(db, { sendMessage });
 
     expect(result.stoppedReason).toBe("global-backoff-unreadable");
     expect(sendMessage).not.toHaveBeenCalled();
@@ -400,14 +406,11 @@ describe("telegram delivery v2 queue", () => {
       "INSERT INTO telegram_subscriptions (chat_id, stablecoin_id, alert_depeg, alert_snooze_until_ts) VALUES ('11', 'usdc', 1, ?)",
     ).run(NOW + 900);
     await enqueueTelegramJob(db, job("alert:gate", [
-      { chatId: "10", body: "a", coinIds: ["usdt"] },
-      { chatId: "11", body: "a", coinIds: ["usdc"] },
-      { chatId: "12", body: "a", coinIds: ["usdt"] },
-      { chatId: "13", body: "a", coinIds: ["usdt"] },
+      alertDelivery("10"), alertDelivery("11", ["usdc"]), alertDelivery("12"), alertDelivery("13"),
     ]));
     const sendMessage = vi.fn(async () => ok);
-    await drainTelegramDeliveries(db, "token", { nowSec: () => NOW, sendMessage });
-    expect(rows(sqlite).map((row) => [row.chat_id, row.state, row.reason])).toEqual([
+    await drain(db, { sendMessage });
+    expect(rows(sqlite).map((r) => [r.chat_id, r.state, r.reason])).toEqual([
       ["10", "retry", "chat_snoozed"],
       ["11", "cancelled", "coin_snoozed"],
       ["12", "sent", null],
@@ -418,11 +421,9 @@ describe("telegram delivery v2 queue", () => {
 
   it("sweeps crashed sends to unknown and expired rows, without resending", async () => {
     const { sqlite, db } = setup();
-    addSubscriber(sqlite, "1");
-    addSubscriber(sqlite, "2");
+    addSubscribers(sqlite, ["1", "2"]);
     await enqueueTelegramJob(db, job("broadcast:crash", [
-      { chatId: "1", body: "a", audience: "notice" },
-      { chatId: "2", body: "b", audience: "notice", expiresAt: NOW + 60 },
+      notice("1", "a"), notice("2", "b", { expiresAt: NOW + 60 }),
     ]));
     // Replay of a crash after the claim: the row is `sending` with a claim and no settlement.
     sqlite.prepare(
@@ -430,11 +431,11 @@ describe("telegram delivery v2 queue", () => {
         WHERE chat_id = '1'`,
     ).run(NOW, NOW + TELEGRAM_DELIVERY_CLAIM_TTL_SEC);
     const sendMessage = vi.fn(async () => ok);
-    expect(await sweepTelegramJobs(db, NOW + 61, getTelegramJobKindHandler)).toMatchObject({ sendingToUnknown: 0, expired: 1 });
-    expect(await sweepTelegramJobs(db, NOW + TELEGRAM_DELIVERY_CLAIM_TTL_SEC, getTelegramJobKindHandler)).toMatchObject({ sendingToUnknown: 1, jobsDone: 1 });
-    await drainTelegramDeliveries(db, "token", { nowSec: () => NOW + 700, sendMessage });
+    expect(await sweep(db, NOW + 61)).toMatchObject({ sendingToUnknown: 0, expired: 1 });
+    expect(await sweep(db, NOW + TELEGRAM_DELIVERY_CLAIM_TTL_SEC)).toMatchObject({ sendingToUnknown: 1, jobsDone: 1 });
+    await drain(db, { now: NOW + 700, sendMessage });
     expect(sendMessage).not.toHaveBeenCalled();
-    expect(rows(sqlite).map((row) => [row.chat_id, row.state])).toEqual([["1", "unknown"], ["2", "expired"]]);
+    expect(rows(sqlite).map((r) => [r.chat_id, r.state])).toEqual([["1", "unknown"], ["2", "expired"]]);
   });
 });
 
@@ -445,40 +446,35 @@ describe("telegram drain pre-send failures", () => {
   ] as const)("releases unsent claims when the %s fails, then sends once on a later drain", async (_label, fault) => {
     const { sqlite, db } = setup();
     addSubscriber(sqlite, "1");
-    await enqueueTelegramJob(db, job("alert:gate-fail", [{ chatId: "1", body: "a", coinIds: ["usdt"] }]));
+    await enqueueTelegramJob(db, job("alert:gate-fail", [alertDelivery("1")]));
     const sendMessage = vi.fn(async () => ok);
-    await expect(drainTelegramDeliveries(faulty(db, fault), "token", { nowSec: () => NOW, sendMessage }))
-      .rejects.toThrow("D1 read unavailable");
+    await expect(drain(faulty(db, fault), { sendMessage })).rejects.toThrow("D1 read unavailable");
     expect(sendMessage).not.toHaveBeenCalled();
     expect(claims(sqlite)).toEqual([
       { chat_id: "1", seq: 0, state: "retry", attempts: 0, reason: "drain_aborted", claim_owner: null, has_body: 1 },
     ]);
     // Past the claim window the sweep finds nothing stranded to mark unknown.
-    expect(await sweepTelegramJobs(db, NOW + TELEGRAM_DELIVERY_CLAIM_TTL_SEC + 1, getTelegramJobKindHandler)).toMatchObject({ sendingToUnknown: 0 });
-    await drainTelegramDeliveries(db, "token", { nowSec: () => NOW + 1, sendMessage });
+    expect(await sweep(db, NOW + TELEGRAM_DELIVERY_CLAIM_TTL_SEC + 1)).toMatchObject({ sendingToUnknown: 0 });
+    await drain(db, { now: NOW + 1, sendMessage });
     expect(sendMessage).toHaveBeenCalledTimes(1);
-    expect(rows(sqlite).map((row) => [row.state, row.attempts])).toEqual([["sent", 1]]);
+    expect(rows(sqlite).map((r) => [r.state, r.attempts])).toEqual([["sent", 1]]);
   });
 
   it("releases sendable claims when pre-settlement fails", async () => {
     const { sqlite, db } = setup();
     addSubscriber(sqlite, "1");
     // Chat 2 is unknown, so its row is pre-settled as cancelled in the failing batch.
-    await enqueueTelegramJob(db, job("alert:pre", [
-      { chatId: "1", body: "a", coinIds: ["usdt"] },
-      { chatId: "2", body: "a", coinIds: ["usdt"] },
-    ]));
+    await enqueueTelegramJob(db, job("alert:pre", [alertDelivery("1"), alertDelivery("2")]));
     const sendMessage = vi.fn(async () => ok);
-    await expect(drainTelegramDeliveries(faulty(db, { batchCalls: [1] }), "token", { nowSec: () => NOW, sendMessage }))
-      .rejects.toThrow("D1 batch unavailable");
+    await expect(drain(faulty(db, { batchCalls: [1] }), { sendMessage })).rejects.toThrow("D1 batch unavailable");
     expect(sendMessage).not.toHaveBeenCalled();
-    expect(claims(sqlite).map((row) => [row.chat_id, row.state, row.attempts, row.reason])).toEqual([
+    expect(claims(sqlite).map((r) => [r.chat_id, r.state, r.attempts, r.reason])).toEqual([
       ["1", "retry", 0, "drain_aborted"],
       ["2", "retry", 0, "drain_aborted"],
     ]);
-    await drainTelegramDeliveries(db, "token", { nowSec: () => NOW + 1, sendMessage });
+    await drain(db, { now: NOW + 1, sendMessage });
     expect(sendMessage).toHaveBeenCalledTimes(1);
-    expect(rows(sqlite).map((row) => [row.chat_id, row.state, row.reason])).toEqual([
+    expect(rows(sqlite).map((r) => [r.chat_id, r.state, r.reason])).toEqual([
       ["1", "sent", null],
       ["2", "cancelled", "subscriber_missing"],
     ]);
@@ -486,16 +482,10 @@ describe("telegram drain pre-send failures", () => {
 
   it("keeps successful pre-settlements and another owner's claim when the start callback throws", async () => {
     const { sqlite, db } = setup();
-    addSubscriber(sqlite, "1");
-    addSubscriber(sqlite, "3");
-    await enqueueTelegramJob(db, job("alert:start", [
-      { chatId: "1", body: "a", coinIds: ["usdt"] },
-      { chatId: "2", body: "a", coinIds: ["usdt"] },
-      { chatId: "3", body: "a", coinIds: ["usdt"] },
-    ]));
+    addSubscribers(sqlite, ["1", "3"]);
+    await enqueueTelegramJob(db, job("alert:start", [alertDelivery("1"), alertDelivery("2"), alertDelivery("3")]));
     const sendMessage = vi.fn(async () => ok);
-    await expect(drainTelegramDeliveries(db, "token", {
-      nowSec: () => NOW,
+    await expect(drain(db, {
       sendMessage,
       onDeliveryStarted: () => {
         // A concurrent owner took chat 3's row; it must not be released by this invocation.
@@ -504,7 +494,7 @@ describe("telegram drain pre-send failures", () => {
       },
     })).rejects.toThrow("start hook failed");
     expect(sendMessage).not.toHaveBeenCalled();
-    expect(claims(sqlite).map((row) => [row.chat_id, row.state, row.attempts, row.reason, row.claim_owner])).toEqual([
+    expect(claims(sqlite).map((r) => [r.chat_id, r.state, r.attempts, r.reason, r.claim_owner])).toEqual([
       ["1", "retry", 0, "drain_aborted", null],
       ["2", "cancelled", 0, "subscriber_missing", null],
       ["3", "sending", 0, null, "other"],
@@ -514,16 +504,12 @@ describe("telegram drain pre-send failures", () => {
   it("releases a skipped tail when tail settlement fails, keeping the attempted head", async () => {
     const { sqlite, db } = setup();
     addSubscriber(sqlite, "1");
-    await enqueueTelegramJob(db, job("broadcast:tail", [
-      { chatId: "1", body: "c0", audience: "notice" },
-      { chatId: "1", body: "c1", seq: 1, audience: "notice" },
-    ]));
+    await enqueueTelegramJob(db, job("broadcast:tail", [notice("1", "c0"), notice("1", "c1", { seq: 1 })]));
     const sendMessage = vi.fn(async () => failure({}));
     // Batch 1 settles the attempted head; batch 2 (tail settlement) fails.
-    await expect(drainTelegramDeliveries(faulty(db, { batchCalls: [2] }), "token", { nowSec: () => NOW, sendMessage }))
-      .rejects.toThrow("D1 batch unavailable");
+    await expect(drain(faulty(db, { batchCalls: [2] }), { sendMessage })).rejects.toThrow("D1 batch unavailable");
     expect(sendMessage).toHaveBeenCalledTimes(1);
-    expect(claims(sqlite).map((row) => [row.seq, row.state, row.attempts, row.reason, row.has_body])).toEqual([
+    expect(claims(sqlite).map((r) => [r.seq, r.state, r.attempts, r.reason, r.has_body])).toEqual([
       [0, "retry", 1, "server_error", 1],
       [1, "retry", 0, "drain_aborted", 1],
     ]);
@@ -532,14 +518,13 @@ describe("telegram drain pre-send failures", () => {
   it("leaves a transport call whose settlement failed sending, then unknown, never resent", async () => {
     const { sqlite, db } = setup();
     addSubscriber(sqlite, "1");
-    await enqueueTelegramJob(db, job("broadcast:ambiguous", [{ chatId: "1", body: "x", audience: "notice" }]));
+    await enqueueTelegramJob(db, job("broadcast:ambiguous", [notice("1", "x")]));
     const sendMessage = vi.fn(async () => ok);
-    await expect(drainTelegramDeliveries(faulty(db, { batchCalls: [1] }), "token", { nowSec: () => NOW, sendMessage }))
-      .rejects.toThrow("D1 batch unavailable");
+    await expect(drain(faulty(db, { batchCalls: [1] }), { sendMessage })).rejects.toThrow("D1 batch unavailable");
     // attempts is still 0, yet the send happened: only the invocation's attempt marker proves no-send.
     expect(claims(sqlite)[0]).toMatchObject({ state: "sending", attempts: 0 });
-    await sweepTelegramJobs(db, NOW + TELEGRAM_DELIVERY_CLAIM_TTL_SEC, getTelegramJobKindHandler);
-    await drainTelegramDeliveries(db, "token", { nowSec: () => NOW + TELEGRAM_DELIVERY_CLAIM_TTL_SEC + 1, sendMessage });
+    await sweep(db, NOW + TELEGRAM_DELIVERY_CLAIM_TTL_SEC);
+    await drain(db, { now: NOW + TELEGRAM_DELIVERY_CLAIM_TTL_SEC + 1, sendMessage });
     expect(sendMessage).toHaveBeenCalledTimes(1);
     expect(rows(sqlite)[0]).toMatchObject({ state: "unknown", reason: "claim_expired", attempts: 0 });
   });
@@ -553,31 +538,30 @@ describe("telegram drain freeze claim revalidation", () => {
   ) {
     return {
       jobId, kind, payload: {}, createdAt: NOW, expiresAt: NOW + 3600,
-      deliveries: deliveries.map((delivery) => ({
-        body: "freeze message", families: ["freeze"], ...delivery,
-      })) as TelegramDeliveryInput[],
+      deliveries: deliveries.map((d) => ({ body: "freeze message", families: ["freeze"], ...d })) as TelegramDeliveryInput[],
     };
   }
-  const states = (sqlite: DatabaseSync) => sqlite.prepare(
+  const states = (sqlite: DatabaseSync) => qAll(
+    sqlite,
     "SELECT job_id, chat_id, seq, state, attempts, reason, next_attempt_at FROM telegram_deliveries ORDER BY job_id, chat_id, seq",
-  ).all() as Array<Record<string, unknown>>;
+  );
 
   it("cancels a retracted batch claim before transport while unrelated chats and kinds still send", async () => {
     const { sqlite, db } = setup();
-    for (const chat of ["1", "2", "3"]) addSubscriber(sqlite, chat);
+    addSubscribers(sqlite, ["1", "2", "3"]);
     await enqueueTelegramJob(db, freezeJob("freeze_batch:0-2", "freeze_batch", [
       { chatId: "1", freezeSourceKeys: ["freeze:gone", "freeze:kept"] },
       { chatId: "2", freezeSourceKeys: ["freeze:kept"] },
     ]));
-    await enqueueTelegramJob(db, job("broadcast:other", [{ chatId: "3", body: "notice", audience: "notice" }]));
+    await enqueueTelegramJob(db, job("broadcast:other", [notice("3", "notice")]));
     const validateFreezeClaims = vi.fn(async () => new Set(["freeze:gone"]));
     const sendMessage = vi.fn(async (_chatId: string) => ok);
-    const result = await drainTelegramDeliveries(db, "token", { nowSec: () => NOW, sendMessage, validateFreezeClaims });
+    const result = await drain(db, { sendMessage, validateFreezeClaims });
 
     expect(validateFreezeClaims).toHaveBeenCalledWith(expect.arrayContaining(["freeze:gone", "freeze:kept"]));
-    expect(sendMessage.mock.calls.map((call) => call[0]).sort()).toEqual(["2", "3"]);
+    expect(sendMessage.mock.calls.map((c) => c[0]).sort()).toEqual(["2", "3"]);
     expect(result).toMatchObject({ attempted: 2, sent: 2, cancelled: 1 });
-    expect(states(sqlite).map((row) => [row.chat_id, row.state, row.attempts, row.reason])).toEqual([
+    expect(states(sqlite).map((r) => [r.chat_id, r.state, r.attempts, r.reason])).toEqual([
       ["3", "sent", 1, null],
       ["1", "cancelled", 0, "freeze-claim-retracted"],
       ["2", "sent", 1, null],
@@ -600,11 +584,11 @@ describe("telegram drain freeze claim revalidation", () => {
     });
     const sendMessage = vi.fn(async (_chatId: string) => ok);
     // Only chunks 0 and 1 are claimed; chunk 2 is an unclaimed sibling.
-    await drainTelegramDeliveries(db, "token", { nowSec: () => NOW, sendMessage, validateFreezeClaims, maxRows: 2 });
+    await drain(db, { sendMessage, validateFreezeClaims, maxRows: 2 });
 
     expect(validateFreezeClaims).toHaveBeenCalledTimes(2);
     expect(sendMessage).toHaveBeenCalledTimes(1);
-    expect(states(sqlite).map((row) => [row.seq, row.state, row.attempts, row.reason])).toEqual([
+    expect(states(sqlite).map((r) => [r.seq, r.state, r.attempts, r.reason])).toEqual([
       [0, "sent", 1, null],
       [1, "cancelled", 0, "freeze-claim-retracted"],
       [2, "cancelled", 0, "freeze-claim-retracted"],
@@ -619,9 +603,7 @@ describe("telegram drain freeze claim revalidation", () => {
     addSubscriber(sqlite, "1");
     await enqueueTelegramJob(db, freezeJob("freeze:tape-1", "freeze", [{ chatId: "1" }]));
     const sendMessage = vi.fn(async (_chatId: string) => ok);
-    const result = await drainTelegramDeliveries(db, "token", {
-      nowSec: () => NOW, sendMessage, ...(validator ? { validateFreezeClaims: validator } : {}),
-    });
+    const result = await drain(db, { sendMessage, ...(validator ? { validateFreezeClaims: validator } : {}) });
     expect(sendMessage).not.toHaveBeenCalled();
     expect(result.attempted).toBe(0);
     expect(states(sqlite)[0]).toMatchObject({
@@ -631,14 +613,14 @@ describe("telegram drain freeze claim revalidation", () => {
       expect(keys).toEqual(["freeze:tape-1"]);
       return new Set<string>();
     });
-    await drainTelegramDeliveries(db, "token", { nowSec: () => NOW + 60, sendMessage, validateFreezeClaims });
+    await drain(db, { now: NOW + 60, sendMessage, validateFreezeClaims });
     expect(sendMessage).toHaveBeenCalledTimes(1);
     expect(states(sqlite)[0]).toMatchObject({ state: "sent", attempts: 1 });
   });
 
   it("cancels freeze-bearing messages whose manifest is missing or malformed, sparing non-freeze roll-ups", async () => {
     const { sqlite, db } = setup();
-    for (const chat of ["1", "2", "3", "4"]) addSubscriber(sqlite, chat);
+    addSubscribers(sqlite, ["1", "2", "3", "4"]);
     await enqueueTelegramJob(db, freezeJob("freeze_batch:legacy", "freeze_batch", [{ chatId: "1" }]));
     await enqueueTelegramJob(db, freezeJob("rollup:2026-10-27:2", "rollup", [{ chatId: "2", families: ["safety", "freeze"] }]));
     await enqueueTelegramJob(db, freezeJob("rollup:2026-10-27:3", "rollup", [{ chatId: "3", families: ["safety"] }]));
@@ -647,10 +629,10 @@ describe("telegram drain freeze claim revalidation", () => {
       .run(JSON.stringify({ freezeSourceKeys: ["freeze:", "tape-x"] }));
     const validateFreezeClaims = vi.fn(async () => new Set<string>());
     const sendMessage = vi.fn(async (_chatId: string) => ok);
-    await drainTelegramDeliveries(db, "token", { nowSec: () => NOW, sendMessage, validateFreezeClaims });
+    await drain(db, { sendMessage, validateFreezeClaims });
 
-    expect(sendMessage.mock.calls.map((call) => call[0])).toEqual(["3"]);
-    expect(states(sqlite).map((row) => [row.chat_id, row.state, row.reason])).toEqual([
+    expect(sendMessage.mock.calls.map((c) => c[0])).toEqual(["3"]);
+    expect(states(sqlite).map((r) => [r.chat_id, r.state, r.reason])).toEqual([
       ["4", "cancelled", "freeze-claim-manifest-missing"],
       ["1", "cancelled", "freeze-claim-manifest-missing"],
       ["2", "cancelled", "freeze-claim-manifest-missing"],
@@ -669,8 +651,7 @@ describe("telegram drain freeze claim revalidation", () => {
       await enqueueTelegramJob(db, freezeJob("freeze_batch:slow", "freeze_batch", [{ chatId: "1", freezeSourceKeys: ["freeze:a"] }]));
       const controller = new AbortController();
       const sendMessage = vi.fn(async (_chatId: string) => ok);
-      await drainTelegramDeliveries(db, "token", {
-        nowSec: () => NOW,
+      await drain(db, {
         sendMessage,
         signal: controller.signal,
         softDeadlineAtMs: Date.now() + 5_000,
@@ -697,26 +678,21 @@ describe("telegram job fan-out", () => {
       `INSERT INTO telegram_jobs (job_id, kind, payload_json, state, created_at, expires_at)
        VALUES ('freeze:tape-1', 'freeze', ?, 'planning', ?, ?)`,
     ).run(JSON.stringify({
-      stablecoinId: "usdt",
-      symbol: "USDT",
-      eventType: "destroy",
-      chainName: "Ethereum",
-      amountUsdAtEvent: 5_000_000,
-      tapeEventId: "tape-1",
-      sourceEventId: "blacklist:1",
+      stablecoinId: "usdt", symbol: "USDT", eventType: "destroy", chainName: "Ethereum",
+      amountUsdAtEvent: 5_000_000, tapeEventId: "tape-1", sourceEventId: "blacklist:1",
     }), NOW, NOW + 3600);
 
     const first = await fanOutPlanningTelegramJobs(db, NOW, { maxPages: 1 });
     expect(first).toMatchObject({ pages: 1, deliveriesPlanned: 200, jobsReady: 0 });
-    expect(sqlite.prepare("SELECT state, cursor FROM telegram_jobs").get()).toEqual({ state: "planning", cursor: "1199" });
+    expect(qGet(sqlite, "SELECT state, cursor FROM telegram_jobs")).toEqual({ state: "planning", cursor: "1199" });
     // A replayed page (same cursor) inserts nothing new.
     sqlite.prepare("UPDATE telegram_jobs SET cursor = NULL").run();
     await fanOutPlanningTelegramJobs(db, NOW, { maxPages: 1 });
     const second = await fanOutPlanningTelegramJobs(db, NOW, { maxPages: 5 });
     expect(second.jobsReady).toBe(1);
-    expect(sqlite.prepare("SELECT COUNT(*) AS n, COUNT(DISTINCT chat_id) AS chats FROM telegram_deliveries").get())
+    expect(qGet(sqlite, "SELECT COUNT(*) AS n, COUNT(DISTINCT chat_id) AS chats FROM telegram_deliveries"))
       .toEqual({ n: 250, chats: 250 });
-    expect(sqlite.prepare("SELECT state, planned_count FROM telegram_jobs").get()).toMatchObject({ state: "ready" });
+    expect(qGet(sqlite, "SELECT state, planned_count FROM telegram_jobs")).toMatchObject({ state: "ready" });
   });
 
   it("splits a page over the batch statement limit at chat boundaries", async () => {
@@ -730,9 +706,9 @@ describe("telegram job fan-out", () => {
     });
     const result = await fanOutPlanningTelegramJobs(db, NOW);
     expect(result).toMatchObject({ jobsFailedClosed: 0, jobsReady: 1, deliveriesPlanned: 800 });
-    expect(sqlite.prepare("SELECT COUNT(*) AS n, COUNT(DISTINCT chat_id) AS chats, MAX(seq) AS maxSeq FROM telegram_deliveries").get())
+    expect(qGet(sqlite, "SELECT COUNT(*) AS n, COUNT(DISTINCT chat_id) AS chats, MAX(seq) AS maxSeq FROM telegram_deliveries"))
       .toEqual({ n: 800, chats: 200, maxSeq: 3 });
-    expect(sqlite.prepare("SELECT state, cursor, planned_count FROM telegram_jobs").get())
+    expect(qGet(sqlite, "SELECT state, cursor, planned_count FROM telegram_jobs"))
       .toEqual({ state: "ready", cursor: null, planned_count: 800 });
   });
 
@@ -759,9 +735,9 @@ describe("telegram job fan-out", () => {
               return row;
             };
             if (property === "all") return (...args: never[]) => {
-              const rows = target.all(...args);
-              selections.push(rows.length);
-              return rows;
+              const found = target.all(...args);
+              selections.push(found.length);
+              return found;
             };
             const value = Reflect.get(target, property) as unknown;
             return typeof value === "function" ? (value as (...a: unknown[]) => unknown).bind(target) : value;
@@ -780,7 +756,7 @@ describe("telegram job fan-out", () => {
       expect(result).toMatchObject({ pages: 1, jobsReady: 1 });
       expect(selections).toEqual([1]);
       // FIFO ties break on job id.
-      expect(sqlite.prepare("SELECT job_id FROM telegram_jobs WHERE state = 'ready'").all()).toEqual([{ job_id: "broadcast:000" }]);
+      expect(qAll(sqlite, "SELECT job_id FROM telegram_jobs WHERE state = 'ready'")).toEqual([{ job_id: "broadcast:000" }]);
     });
 
     it("selects nothing with a zero budget, an aborted signal or a spent deadline", async () => {
@@ -793,7 +769,7 @@ describe("telegram job fan-out", () => {
       await fanOutPlanningTelegramJobs(db, NOW, { signal: controller.signal });
       await fanOutPlanningTelegramJobs(db, NOW, { softDeadlineAtMs: Date.now() - 1 });
       expect(selections).toEqual([]);
-      expect(sqlite.prepare("SELECT state FROM telegram_jobs").get()).toEqual({ state: "planning" });
+      expect(qGet(sqlite, "SELECT state FROM telegram_jobs")).toEqual({ state: "planning" });
     });
 
     it("passes a failed job once per run so later healthy jobs still plan, and retries it next run", async () => {
@@ -808,7 +784,7 @@ describe("telegram job fan-out", () => {
       expect(selections).toEqual([1, 1, 0]);
       const second = await fanOutPlanningTelegramJobs(db, NOW + 300);
       expect(second).toMatchObject({ jobsFailedClosed: 1, deliveriesPlanned: 0 });
-      expect(sqlite.prepare("SELECT job_id, state, cursor FROM telegram_jobs ORDER BY job_id").all()).toEqual([
+      expect(qAll(sqlite, "SELECT job_id, state, cursor FROM telegram_jobs ORDER BY job_id")).toEqual([
         { job_id: "broadcast:later", state: "ready", cursor: null },
         { job_id: "freeze_batch:bad", state: "planning", cursor: null },
       ]);
@@ -818,17 +794,12 @@ describe("telegram job fan-out", () => {
       const { sqlite, db } = setup();
       planningJob(sqlite, "broadcast:a", NOW);
       planningJob(sqlite, "broadcast:b", NOW);
-      const statements: string[] = [];
-      const prepare = sqlite.prepare.bind(sqlite);
-      vi.spyOn(sqlite, "prepare").mockImplementation((sql: string) => {
-        statements.push(sql);
-        return prepare(sql);
-      });
+      const { statements, prepare } = captureSql(sqlite);
       await fanOutPlanningTelegramJobs(db, NOW);
       const selects = statements.filter(isPlanningSelect);
       expect(selects.some((sql) => sql.includes("(created_at, job_id) >"))).toBe(true);
       for (const sql of selects) {
-        const plan = (prepare(`EXPLAIN QUERY PLAN ${sql}`).all() as Array<{ detail: string }>).map((row) => row.detail);
+        const plan = (prepare(`EXPLAIN QUERY PLAN ${sql}`).all() as Array<{ detail: string }>).map((r) => r.detail);
         expect(plan.join("\n")).toContain("idx_telegram_jobs_open");
       }
     });
@@ -842,7 +813,7 @@ describe("telegram job fan-out", () => {
     ).run(NOW - 7200, NOW - 1);
     const result = await fanOutPlanningTelegramJobs(db, NOW);
     expect(result.jobsCancelled).toBe(1);
-    expect(sqlite.prepare("SELECT state FROM telegram_jobs").get()).toEqual({ state: "cancelled" });
+    expect(qGet(sqlite, "SELECT state FROM telegram_jobs")).toEqual({ state: "cancelled" });
   });
 });
 
@@ -850,18 +821,13 @@ describe("telegram delivery v2 query plans", () => {
   it("serves the drain claim and the 24 h duplicate probe from their partial indexes", async () => {
     const { sqlite, db } = setup();
     addSubscriber(sqlite, "1");
-    const statements: string[] = [];
-    const prepare = sqlite.prepare.bind(sqlite);
-    vi.spyOn(sqlite, "prepare").mockImplementation((sql: string) => {
-      statements.push(sql);
-      return prepare(sql);
-    });
+    const { statements, prepare } = captureSql(sqlite);
     await enqueueTelegramJob(db, job("alert:a", [{ chatId: "1", body: "same body", dedupeBody: "same body" }]));
-    await drainTelegramDeliveries(db, "token", { nowSec: () => NOW, sendMessage: async () => ok });
+    await drain(db);
     const plan = (needle: string) => {
-      const sql = statements.find((candidate) => candidate.includes(needle));
+      const sql = statements.find((c) => c.includes(needle));
       expect(sql, needle).toBeDefined();
-      return (prepare(`EXPLAIN QUERY PLAN ${sql}`).all() as Array<{ detail: string }>).map((row) => row.detail);
+      return (prepare(`EXPLAIN QUERY PLAN ${sql}`).all() as Array<{ detail: string }>).map((r) => r.detail);
     };
     const insert = plan("INSERT OR IGNORE INTO telegram_deliveries");
     expect(insert.some((detail) => detail.includes("idx_telegram_deliveries_chat"))).toBe(true);

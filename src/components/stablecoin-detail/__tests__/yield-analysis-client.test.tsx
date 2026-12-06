@@ -19,7 +19,6 @@ const { useYieldRankingsMock, useYieldHistoryMock, replaceParamsMock, loadClient
 let sourcesParam = "";
 
 vi.mock("next/dynamic", () => ({
-  // Doubles are told apart by their own props, not by declaration order.
   default: () =>
     function DynamicYieldSection(props: {
       attribution?: unknown;
@@ -28,13 +27,11 @@ vi.mock("next/dynamic", () => ({
       benchmarkRate?: number;
       medianApy?: number;
     }) {
-      if (props.attribution !== undefined) {
-        return <div data-testid="yield-change-attribution" />;
-      }
+      if (props.attribution !== undefined) return <div data-testid="yield-change-attribution" />;
       return (
         <div
           data-testid="yield-history-chart"
-          data-available-sources={(props.availableSources ?? []).map((source) => source.sourceKey).join(",")}
+          data-available-sources={(props.availableSources ?? []).map((s) => s.sourceKey).join(",")}
           data-external-source-keys={(props.externalSourceKeys ?? []).join(",")}
           data-benchmark-rate={props.benchmarkRate}
           data-median-apy={props.medianApy}
@@ -43,16 +40,9 @@ vi.mock("next/dynamic", () => ({
     },
 }));
 
-vi.mock("@/hooks/api-hooks", () => ({
-  useYieldRankings: useYieldRankingsMock,
-  useYieldHistory: useYieldHistoryMock,
-}));
+vi.mock("@/hooks/api-hooks", () => ({ useYieldRankings: useYieldRankingsMock, useYieldHistory: useYieldHistoryMock }));
 vi.mock("@/hooks/use-hydrated", () => ({ useHydrated: () => true }));
-
-vi.mock("@shared/lib/stablecoins/client-detail", () => ({
-  loadClientStablecoinDetail: loadClientStablecoinDetailMock,
-}));
-
+vi.mock("@shared/lib/stablecoins/client-detail", () => ({ loadClientStablecoinDetail: loadClientStablecoinDetailMock }));
 vi.mock("@/hooks/use-url-filters", async (importOriginal) => {
   const { useUrlFilters } = await importOriginal<typeof import("@/hooks/use-url-filters")>();
   return {
@@ -66,97 +56,48 @@ vi.mock("@/hooks/use-url-filters", async (importOriginal) => {
     },
   };
 });
-
 vi.mock("@/components/yield/pys-breakdown", () => ({
   PysBreakdown: ({ scalingFactor, score, pysNullReason }: { scalingFactor: number; score: number | null; pysNullReason?: string }) => (
     <div data-testid="pys-breakdown" data-scaling-factor={scalingFactor} data-score={score} data-null-reason={pysNullReason} />
   ),
 }));
-
 vi.mock("@/components/yield/yield-source-risk-card", () => ({
   YieldSourceRiskCard: () => <div data-testid="yield-source-risk-card" />,
 }));
 
-function makeRanking(overrides: Partial<YieldRanking> = {}): YieldRanking {
-  return makeYieldDetailRanking({
-    id: "usdn-smardex",
-    symbol: "USDN",
-    name: "SMARDEX USDN",
-    benchmarkLabel: "SOFR",
-    benchmarkRate: undefined,
-    benchmarkSelectionMode: "fallback-usd",
-    benchmarkIsFallback: true,
-    ...overrides,
-  });
-}
-
-function makeResponse(rankings: YieldRanking[] = []): YieldRankingsResponse {
-  return makeYieldDetailResponse(rankings);
-}
-
-function staticCoin(
-  id: string,
-  name: string,
-  symbol: string,
-  yieldBearing: boolean,
-): StablecoinStaticMeta {
-  return {
-    id,
-    name,
-    symbol,
-    flags: {
-      backing: "crypto-backed",
-      pegCurrency: "USD",
-      governance: "centralized",
-      yieldBearing,
-      rwa: false,
-      navToken: false,
-    },
-  };
-}
-
-function setRankingsQuery(overrides: Record<string, unknown> = {}) {
-  useYieldRankingsMock.mockReturnValue({
-    data: makeResponse([]),
-    meta: null,
-    error: null,
-    isLoading: false,
-    ...overrides,
-  });
-}
-
-function makeHistoryPoint(
-  overrides: Partial<YieldHistoryPoint> & Pick<YieldHistoryPoint, "date" | "apy">,
-): YieldHistoryPoint {
-  return {
-    apyBase: null,
-    apyReward: null,
-    exchangeRate: null,
-    sourceTvlUsd: null,
-    warningSignals: [],
-    ...overrides,
-  };
-}
-
-function setHistoryQuery(history: YieldHistoryPoint[] = [], overrides: Record<string, unknown> = {}) {
+const makeRanking = (overrides: Partial<YieldRanking> = {}): YieldRanking => makeYieldDetailRanking({
+  id: "usdn-smardex", symbol: "USDN", name: "SMARDEX USDN",
+  benchmarkLabel: "SOFR", benchmarkRate: undefined, benchmarkSelectionMode: "fallback-usd", benchmarkIsFallback: true,
+  ...overrides,
+});
+const makeResponse = (rankings: YieldRanking[] = []): YieldRankingsResponse => makeYieldDetailResponse(rankings);
+const staticCoin = (id: string, name: string, symbol: string, yieldBearing: boolean): StablecoinStaticMeta => ({
+  id, name, symbol,
+  flags: { backing: "crypto-backed", pegCurrency: "USD", governance: "centralized", yieldBearing, rwa: false, navToken: false },
+});
+const setRankingsQuery = (overrides: Record<string, unknown> = {}) => {
+  useYieldRankingsMock.mockReturnValue({ data: makeResponse([]), meta: null, error: null, isLoading: false, ...overrides });
+};
+const makeHistoryPoint = (overrides: Partial<YieldHistoryPoint> & Pick<YieldHistoryPoint, "date" | "apy">): YieldHistoryPoint => ({
+  apyBase: null, apyReward: null, exchangeRate: null, sourceTvlUsd: null, warningSignals: [], ...overrides,
+});
+const pt = (day: number, apy: number, extra: Partial<YieldHistoryPoint> = {}) =>
+  makeHistoryPoint({ date: `2026-08-0${day}T10:00:00Z`, apy, ...extra });
+const setHistoryQuery = (history: YieldHistoryPoint[] = [], overrides: Record<string, unknown> = {}) => {
   useYieldHistoryMock.mockReturnValue({
     data: { current: null, history, methodology: { version: "v8.14" } },
-    dataUpdatedAt: Date.now(),
-    meta: null,
-    error: null,
-    isLoading: false,
-    refetch: vi.fn(),
-    ...overrides,
+    dataUpdatedAt: Date.now(), meta: null, error: null, isLoading: false, refetch: vi.fn(), ...overrides,
   });
-}
-
-function renderWorkbench() {
-  return render(<YieldAnalysisClient id="usdn-smardex" staticCoin={staticCoin("usdn-smardex", "SMARDEX USDN", "USDN", true)} />);
-}
-
-function timelineCards() {
-  return [document.getElementById("warning-signals")!, document.getElementById("source-switches")!];
-}
+};
+const USDN_COIN = staticCoin("usdn-smardex", "SMARDEX USDN", "USDN", true);
+const renderWorkbench = (props: Partial<React.ComponentProps<typeof YieldAnalysisClient>> = {}) =>
+  render(<YieldAnalysisClient id="usdn-smardex" staticCoin={USDN_COIN} {...props} />);
+const readyWorkbench = (history?: YieldHistoryPoint[], historyOverrides?: Record<string, unknown>, props?: Partial<React.ComponentProps<typeof YieldAnalysisClient>>) => {
+  setRankingsQuery({ data: makeResponse([makeRanking()]) });
+  if (history !== undefined || historyOverrides !== undefined) setHistoryQuery(history ?? [], historyOverrides);
+  return renderWorkbench(props);
+};
+const timelineCards = () => [document.getElementById("warning-signals")!, document.getElementById("source-switches")!];
 
 describe("YieldAnalysisClient", () => {
   beforeEach(() => {
@@ -167,20 +108,13 @@ describe("YieldAnalysisClient", () => {
     loadClientStablecoinDetailMock.mockReset();
     loadClientStablecoinDetailMock.mockImplementation(async (id: string) =>
       id === "benji-franklin-templeton"
-        ? {
-            id,
-            listingStatusReview: {
-              reason: "Temporarily withheld because permitted runtime sources do not provide a positive circulating supply or market cap.",
-            },
-          }
+        ? { id, listingStatusReview: { reason: "Temporarily withheld because permitted runtime sources do not provide a positive circulating supply or market cap." } }
         : null,
     );
     setHistoryQuery();
   });
 
-  afterEach(() => {
-    vi.useRealTimers();
-  });
+  afterEach(() => { vi.useRealTimers(); });
 
   it("loads the shared workbench from the URL and adopts history navigation", async () => {
     setRankingsQuery({ data: makeResponse([makeRanking()]) });
@@ -207,15 +141,7 @@ describe("YieldAnalysisClient", () => {
 
   it("renders the ready workbench from the shared model and filters URL sources", () => {
     sourcesParam = " stale-source , alt-source ";
-    setRankingsQuery({ data: makeResponse([makeRanking()]) });
-
-    render(
-      <YieldAnalysisClient
-        id="usdn-smardex"
-        staticCoin={staticCoin("usdn-smardex", "SMARDEX USDN", "USDN", true)}
-      />,
-    );
-
+    readyWorkbench();
     expect(screen.getByRole("link", { name: "Dossier" }).getAttribute("href")).toMatch(/^\/stablecoin\/usdn-smardex\/?$/);
     expect(screen.getByText("Yield workbench").getAttribute("aria-current")).toBe("page");
     expect(screen.getByTestId("pys-breakdown").getAttribute("data-scaling-factor")).toBe("8");
@@ -261,16 +187,15 @@ describe("YieldAnalysisClient", () => {
   });
 
   it("leads with decision-critical notices above the yield figures, never history", async () => {
-    setRankingsQuery({ data: makeResponse([makeRanking()]) });
     const deadline = new Date(Date.now() + 9 * 86_400_000).toISOString().slice(0, 10);
-    const { container } = render(
-      <YieldAnalysisClient
-        id="usdn-smardex"
-        staticCoin={staticCoin("usdn-smardex", "SMARDEX USDN", "USDN", true)}
-        notices={[{ type: "warning", title: "Paused", message: "M.", kind: "paused" }, { type: "warning", title: "Wind-down", message: "M.", kind: "deadline", deadline },
-          { type: "info", title: "Caveat", message: "M." }, { type: "warning", title: "Exploit", message: "M.", kind: "history" }]}
-      />,
-    );
+    const { container } = readyWorkbench(undefined, undefined, {
+      notices: [
+        { type: "warning", title: "Paused", message: "M.", kind: "paused" },
+        { type: "warning", title: "Wind-down", message: "M.", kind: "deadline", deadline },
+        { type: "info", title: "Caveat", message: "M." },
+        { type: "warning", title: "Exploit", message: "M.", kind: "history" },
+      ],
+    });
     const stack = container.querySelector("[data-notice-stack]")!;
     expect(stack.textContent).toContain("Paused");
     expect(stack.textContent).not.toMatch(/Caveat|Exploit/);
@@ -279,13 +204,8 @@ describe("YieldAnalysisClient", () => {
   });
 
   it("retains the workbench without reader notices for refresh errors and quality advisories (ADR-42)", () => {
-    setRankingsQuery({
-      data: makeResponse([makeRanking()]),
-      error: new Error("refresh failed"),
-      meta: { warning: "Required input quality degraded" },
-      refetch: vi.fn(),
-    });
-    render(<YieldAnalysisClient id="usdn-smardex" staticCoin={staticCoin("usdn-smardex", "SMARDEX USDN", "USDN", true)} />);
+    setRankingsQuery({ data: makeResponse([makeRanking()]), error: new Error("refresh failed"), meta: { warning: "Required input quality degraded" }, refetch: vi.fn() });
+    renderWorkbench();
     expect(screen.queryByRole("status")).toBeNull();
     expect(screen.queryByText("Required input quality degraded")).toBeNull();
     expect(screen.getByTestId("yield-history-chart")).toBeTruthy();
@@ -308,46 +228,16 @@ describe("YieldAnalysisClient", () => {
   });
 
   it.each([
-    {
-      id: "usdn-smardex",
-      coin: staticCoin("usdn-smardex", "SMARDEX USDN", "USDN", true),
-      expected: "Yield tracking is expected for this stablecoin, but the latest ranking snapshot is not available yet.",
-    },
-    {
-      id: "usdc-circle",
-      coin: staticCoin("usdc-circle", "USD Coin", "USDC", false),
-      expected:
-        "This stablecoin doesn't currently have yield data tracked. The protocol may not expose a yield-bearing pool, or the source is not on the curated allowlist.",
-    },
-    {
-      id: "u-united-stables",
-      coin: staticCoin("u-united-stables", "United Stables", "U", false),
-      expected: "Yield tracking is expected for this stablecoin, but the latest ranking snapshot is not available yet.",
-    },
-    {
-      id: "buck-buck-assets",
-      coin: staticCoin("buck-buck-assets", "Buck", "BUCK", true),
-      expected: "This stablecoin is frozen; historical yield data is no longer being refreshed.",
-    },
-    {
-      id: "brd-volpon",
-      coin: staticCoin("brd-volpon", "BRD Stablecoin", "BRD", true),
-      expected: "BRD Stablecoin is in pre-launch tracking. Yield history will appear here once the stablecoin is live and the cron has observed source data.",
-    },
-    {
-      id: "benji-franklin-templeton",
-      coin: staticCoin("benji-franklin-templeton", "Franklin OnChain U.S. Government Money Fund", "BENJI", true),
-      expected:
-        "Temporarily withheld because permitted runtime sources do not provide a positive circulating supply or market cap.",
-    },
-  ])("renders the $id lifecycle body inside the shared frame", async ({ id, coin, expected }) => {
+    ["usdn-smardex", "SMARDEX USDN", "USDN", true, "Yield tracking is expected for this stablecoin, but the latest ranking snapshot is not available yet."],
+    ["usdc-circle", "USD Coin", "USDC", false, "This stablecoin doesn't currently have yield data tracked. The protocol may not expose a yield-bearing pool, or the source is not on the curated allowlist."],
+    ["u-united-stables", "United Stables", "U", false, "Yield tracking is expected for this stablecoin, but the latest ranking snapshot is not available yet."],
+    ["buck-buck-assets", "Buck", "BUCK", true, "This stablecoin is frozen; historical yield data is no longer being refreshed."],
+    ["brd-volpon", "BRD Stablecoin", "BRD", true, "BRD Stablecoin is in pre-launch tracking. Yield history will appear here once the stablecoin is live and the cron has observed source data."],
+    ["benji-franklin-templeton", "Franklin OnChain U.S. Government Money Fund", "BENJI", true, "Temporarily withheld because permitted runtime sources do not provide a positive circulating supply or market cap."],
+  ] as const)("renders the %s lifecycle body inside the shared frame", async (id, name, symbol, yieldBearing, expected) => {
     setRankingsQuery();
-
-    render(<YieldAnalysisClient id={id} staticCoin={coin} />);
-
-    expect([`/stablecoin/${id}`, `/stablecoin/${id}/`]).toContain(
-      screen.getByRole("link", { name: "Dossier" }).getAttribute("href"),
-    );
+    render(<YieldAnalysisClient id={id} staticCoin={staticCoin(id, name, symbol, yieldBearing)} />);
+    expect([`/stablecoin/${id}`, `/stablecoin/${id}/`]).toContain(screen.getByRole("link", { name: "Dossier" }).getAttribute("href"));
     await waitFor(() => expect(screen.getByText(expected)).toBeTruthy());
   });
 
@@ -363,26 +253,14 @@ describe("YieldAnalysisClient", () => {
       <YieldAnalysisClient
         id="xgld-unitas"
         staticCoin={{
-          id: "xgld-unitas",
-          name: "xGLD",
-          symbol: "xGLD",
-          pegReferenceSymbol: "XAUT",
-          flags: {
-            backing: "crypto-backed",
-            pegCurrency: "VAR",
-            governance: "centralized",
-            yieldBearing: true,
-            rwa: true,
-            navToken: true,
-          },
+          id: "xgld-unitas", name: "xGLD", symbol: "xGLD", pegReferenceSymbol: "XAUT",
+          flags: { backing: "crypto-backed", pegCurrency: "VAR", governance: "centralized", yieldBearing: true, rwa: true, navToken: true },
         }}
       />,
     );
-
     const header = screen.getByRole("heading", { name: "xGLD" }).closest("section")!;
     expect(header.textContent).toContain("XAUT-denominated NAV");
     expect(header.textContent).not.toContain("Variable");
-
     const peerRail = screen.getByRole("heading", { name: "Nearby yield context" }).closest("section")!;
     expect(peerRail.textContent).toContain("Variable peg peers by PYS rank");
     expect(peerRail.textContent).toContain("Frax Price Index");
@@ -392,54 +270,25 @@ describe("YieldAnalysisClient", () => {
 
   it("renders the query error in the shared frame", () => {
     setRankingsQuery({ data: undefined, error: new Error("yield rankings failed") });
-
-    render(
-      <YieldAnalysisClient
-        id="usdn-smardex"
-        staticCoin={staticCoin("usdn-smardex", "SMARDEX USDN", "USDN", true)}
-      />,
-    );
-
+    renderWorkbench();
     expect(screen.getByRole("link", { name: "Dossier" }).getAttribute("href")).toMatch(/^\/stablecoin\/usdn-smardex\/?$/);
     expect(screen.getByRole("status")).toBeTruthy();
     expect(screen.getByText("yield rankings failed")).toBeTruthy();
   });
 
-
   it("withholds the all-clear when the fetched warning evidence is unreadable", () => {
-    setRankingsQuery({ data: makeResponse([makeRanking()]) });
-    setHistoryQuery([
-      makeHistoryPoint({
-        date: "2026-08-01T10:00:00Z",
-        apy: 0.051,
-        warningSignals: [],
-        warningSignalsStatus: "unreadable",
-      }),
-    ]);
-
-    renderWorkbench();
-
+    readyWorkbench([pt(1, 0.051, { warningSignals: [], warningSignalsStatus: "unreadable" })]);
     expect(within(document.getElementById("warning-signals")!).queryByText(/No warning signals recorded/)).toBeNull();
   });
 
   it("publishes only the switch ledger, not the durable 30-day count over a different population", () => {
-    setRankingsQuery({
-      data: makeResponse([makeRanking({ sourceRisk: { sourceSwitchCount30d: 0 } as never })]),
-    });
+    setRankingsQuery({ data: makeResponse([makeRanking({ sourceRisk: { sourceSwitchCount30d: 0 } as never })]) });
     setHistoryQuery([
-      makeHistoryPoint({ date: "2026-08-01T10:00:00Z", apy: 0.05, yieldSource: "Primary Source" }),
-      makeHistoryPoint({
-        date: "2026-08-02T10:00:00Z", apy: 0.06, yieldSource: "Alt Source",
-        sourceKey: "alt-source", sourceSwitch: true,
-      }),
-      makeHistoryPoint({
-        date: "2026-08-03T10:00:00Z", apy: 0.05, yieldSource: "Primary Source",
-        sourceKey: "primary-source", sourceSwitch: true,
-      }),
+      pt(1, 0.05, { yieldSource: "Primary Source" }),
+      pt(2, 0.06, { yieldSource: "Alt Source", sourceKey: "alt-source", sourceSwitch: true }),
+      pt(3, 0.05, { yieldSource: "Primary Source", sourceKey: "primary-source", sourceSwitch: true }),
     ]);
-
     renderWorkbench();
-
     const card = document.getElementById("source-switches")!;
     expect(card.querySelectorAll("li")).toHaveLength(2);
     expect(within(card).queryByText(/30 days/)).toBeNull();
@@ -450,32 +299,17 @@ describe("YieldAnalysisClient", () => {
     ["loading", { data: undefined, error: null, isLoading: true }],
     ["failed", { data: undefined, error: new Error("history failed"), isLoading: false }],
   ] as const)("does not attribute a move from an unread history (%s)", (_state, overrides) => {
-    setRankingsQuery({ data: makeResponse([makeRanking()]) });
-    setHistoryQuery([], overrides);
-
-    renderWorkbench();
-
+    readyWorkbench([], overrides);
     expect(screen.queryByTestId("yield-change-attribution")).toBeNull();
   });
 
   it("groups same signal-source pairs inside the 24h bucket, counts repeats, and orders groups newest first", () => {
-    setRankingsQuery({ data: makeResponse([makeRanking()]) });
-    setHistoryQuery([
-      makeHistoryPoint({ date: "2026-08-01T10:00:00Z", apy: 0.05, yieldSource: "Primary Source", warningSignals: ["yield-spike"] }),
-      makeHistoryPoint({ date: "2026-08-02T10:00:00Z", apy: 0.05, yieldSource: "Primary Source", warningSignals: ["yield-spike"] }),
-      // The APY change no longer splits the run: within one 24h bucket the
-      // signal-source pair merges, and the row shows the newest occurrence's APY.
-      makeHistoryPoint({ date: "2026-08-03T10:00:00Z", apy: 0.06, yieldSource: "Primary Source", warningSignals: ["yield-spike"] }),
-      makeHistoryPoint({ date: "2026-08-04T10:00:00Z", apy: 0.06, yieldSource: "Alt Source", warningSignals: ["yield-divergence"] }),
+    readyWorkbench([
+      pt(1, 0.05, { yieldSource: "Primary Source", warningSignals: ["yield-spike"] }),
+      pt(2, 0.05, { yieldSource: "Primary Source", warningSignals: ["yield-spike"] }),
+      pt(3, 0.06, { yieldSource: "Primary Source", warningSignals: ["yield-spike"] }),
+      pt(4, 0.06, { yieldSource: "Alt Source", warningSignals: ["yield-divergence"] }),
     ]);
-
-    render(
-      <YieldAnalysisClient
-        id="usdn-smardex"
-        staticCoin={staticCoin("usdn-smardex", "SMARDEX USDN", "USDN", true)}
-      />,
-    );
-
     const rows = Array.from(document.getElementById("warning-signals")!.querySelectorAll("li"));
     expect(rows).toHaveLength(3);
     expect(rows[0]!.textContent).toContain("Yield divergence");
@@ -489,19 +323,13 @@ describe("YieldAnalysisClient", () => {
   });
 
   it("bounds every repeated warning group to 24h while retaining all seven interleaved occurrences", () => {
-    const start = Date.parse("2026-08-01T00:00:00Z");
-    const hourMs = 60 * 60 * 1000;
-    setRankingsQuery({ data: makeResponse([makeRanking()]) });
-    setHistoryQuery([
-      ...[0, 12, 24, 36, 48].map((hour) => makeHistoryPoint({
-        date: new Date(start + hour * hourMs).toISOString(),
-        apy: 0.05, yieldSource: "Primary Source", warningSignals: ["yield-spike"],
-      })),
-      makeHistoryPoint({ date: new Date(start + 12 * hourMs).toISOString(), apy: 0.05, yieldSource: "Primary Source", warningSignals: ["yield-divergence"] }),
-      makeHistoryPoint({ date: new Date(start + 36 * hourMs).toISOString(), apy: 0.05, yieldSource: "Alt Source", warningSignals: ["yield-spike"] }),
+    const start = Date.parse("2026-08-01T00:00:00Z"), hourMs = 3_600_000;
+    const atHour = (h: number, extra: Partial<YieldHistoryPoint>) => makeHistoryPoint({ date: new Date(start + h * hourMs).toISOString(), apy: 0.05, ...extra });
+    readyWorkbench([
+      ...[0, 12, 24, 36, 48].map((h) => atHour(h, { yieldSource: "Primary Source", warningSignals: ["yield-spike"] })),
+      atHour(12, { yieldSource: "Primary Source", warningSignals: ["yield-divergence"] }),
+      atHour(36, { yieldSource: "Alt Source", warningSignals: ["yield-spike"] }),
     ]);
-    render(<YieldAnalysisClient id="usdn-smardex" staticCoin={staticCoin("usdn-smardex", "SMARDEX USDN", "USDN", true)} />);
-
     const rows = Array.from(document.getElementById("warning-signals")!.querySelectorAll("li"));
     const expectedGroups = [
       { first: 24, last: 48, count: 3, signal: "Yield spike", source: "Primary Source" },
@@ -526,32 +354,11 @@ describe("YieldAnalysisClient", () => {
   });
 
   it("renders the source transition once and omits a switch stamped with an invalid date", () => {
-    setRankingsQuery({ data: makeResponse([makeRanking()]) });
-    setHistoryQuery([
-      makeHistoryPoint({ date: "2026-08-01T10:00:00Z", apy: 0.05, yieldSource: "Primary Source" }),
-      makeHistoryPoint({
-        date: "2026-08-02T10:00:00Z",
-        apy: 0.06,
-        yieldSource: "Alt Source",
-        sourceKey: "alt-source",
-        sourceSwitch: true,
-      }),
-      makeHistoryPoint({
-        date: "not-a-date",
-        apy: 0.07,
-        yieldSource: "Alt Source",
-        sourceKey: "alt-source",
-        sourceSwitch: true,
-      }),
+    readyWorkbench([
+      pt(1, 0.05, { yieldSource: "Primary Source" }),
+      pt(2, 0.06, { yieldSource: "Alt Source", sourceKey: "alt-source", sourceSwitch: true }),
+      makeHistoryPoint({ date: "not-a-date", apy: 0.07, yieldSource: "Alt Source", sourceKey: "alt-source", sourceSwitch: true }),
     ]);
-
-    render(
-      <YieldAnalysisClient
-        id="usdn-smardex"
-        staticCoin={staticCoin("usdn-smardex", "SMARDEX USDN", "USDN", true)}
-      />,
-    );
-
     const rows = Array.from(document.getElementById("source-switches")!.querySelectorAll("li"));
     expect(rows).toHaveLength(1);
     expect(rows[0]!.textContent).toContain("Primary Source → Alt Source");
@@ -560,41 +367,25 @@ describe("YieldAnalysisClient", () => {
 
   it("renders the history error notice with retry in both timeline cards instead of a false all-clear", () => {
     const refetch = vi.fn();
-    setRankingsQuery({ data: makeResponse([makeRanking()]) });
-    setHistoryQuery([], {
-      data: undefined,
-      meta: null,
-      error: new Error("yield history failed"),
-      refetch,
-    });
-
-    render(
-      <YieldAnalysisClient
-        id="usdn-smardex"
-        staticCoin={staticCoin("usdn-smardex", "SMARDEX USDN", "USDN", true)}
-      />,
-    );
-
-    expect(document.getElementById("warning-signals")!.querySelectorAll('[role="status"]')).toHaveLength(1);
-    expect(document.getElementById("source-switches")!.querySelectorAll('[role="status"]')).toHaveLength(1);
-    for (const card of timelineCards()) expect(within(card).getByText("yield history failed")).toBeTruthy();
+    readyWorkbench([], { data: undefined, meta: null, error: new Error("yield history failed"), refetch });
+    for (const card of timelineCards()) {
+      expect(card.querySelectorAll('[role="status"]')).toHaveLength(1);
+      expect(within(card).getByText("yield history failed")).toBeTruthy();
+      fireEvent.click(within(card).getByRole("button", { name: /Retry/ }));
+    }
     expect(screen.queryByText(/No warning signals recorded/)).toBeNull();
     expect(screen.queryByText(/No source switches recorded/)).toBeNull();
-    for (const card of timelineCards()) fireEvent.click(within(card).getByRole("button", { name: /Retry/ }));
     expect(refetch).toHaveBeenCalledTimes(2);
   });
 
   it("retains both timelines when a background refresh fails over saved history", () => {
-    setRankingsQuery({ data: makeResponse([makeRanking()]) });
     const history = [
-      makeHistoryPoint({ date: "2026-08-01T10:00:00Z", apy: 0.05, yieldSource: "Primary Source" }),
-      makeHistoryPoint({ date: "2026-08-02T10:00:00Z", apy: 0, yieldSource: "Alt Source", sourceKey: "alt-source", sourceSwitch: true, warningSignals: ["yield-spike"] }),
+      pt(1, 0.05, { yieldSource: "Primary Source" }),
+      pt(2, 0, { yieldSource: "Alt Source", sourceKey: "alt-source", sourceSwitch: true, warningSignals: ["yield-spike"] }),
     ];
-    setHistoryQuery(history);
-    const { rerender } = renderWorkbench();
+    const { rerender } = readyWorkbench(history);
     setHistoryQuery(history, { error: new Error("history refresh failed") });
-    rerender(<YieldAnalysisClient id="usdn-smardex" staticCoin={staticCoin("usdn-smardex", "SMARDEX USDN", "USDN", true)} />);
-
+    rerender(<YieldAnalysisClient id="usdn-smardex" staticCoin={USDN_COIN} />);
     const [warnings, switches] = timelineCards();
     expect(warnings.querySelector("li")!.textContent).toContain("Alt Source at 0.00%");
     expect(switches.querySelector("li")!.textContent).toContain("Primary Source → Alt Source");
@@ -603,19 +394,14 @@ describe("YieldAnalysisClient", () => {
   });
 
   it("keeps the bounded empty-history copy when a refresh fails over a saved empty history", () => {
-    setRankingsQuery({ data: makeResponse([makeRanking()]) });
-    setHistoryQuery([], { error: new Error("history refresh failed") });
-    renderWorkbench();
-
+    readyWorkbench([], { error: new Error("history refresh failed") });
     expect(screen.getByText(/No warning signals recorded/)).toBeTruthy();
     expect(screen.getByText(/No source switches recorded/)).toBeTruthy();
     expect(screen.queryByRole("status")).toBeNull();
   });
 
   it("shows skeletons only while the initial history read has no data", () => {
-    setRankingsQuery({ data: makeResponse([makeRanking()]) });
-    setHistoryQuery([], { data: undefined, isLoading: true });
-    renderWorkbench();
+    readyWorkbench([], { data: undefined, isLoading: true });
     for (const card of timelineCards()) expect(card.querySelector("li, [role='status']")).toBeNull();
     expect(screen.queryByText(/No warning signals recorded/)).toBeNull();
     expect(screen.queryByText(/No source switches recorded/)).toBeNull();
@@ -626,10 +412,7 @@ describe("YieldAnalysisClient", () => {
     ["header", { meta: { status: "degraded", warning: '110 - "Yield history freshness lookup failed; falling back to cache metadata."' } }],
     ["degraded clock", { meta: { updatedAt: Date.now() / 1000, status: "degraded", reason: "yield-publication-age" } }],
   ] as const)("keeps %s history advisories operator-only with the success empty copy (ADR-42)", (_case, overrides) => {
-    setRankingsQuery({ data: makeResponse([makeRanking()]) });
-    setHistoryQuery([], overrides);
-    renderWorkbench();
-
+    readyWorkbench([], overrides);
     expect(screen.queryByText(/Source history incomplete|freshness lookup failed/)).toBeNull();
     expect(screen.getByText(/No warning signals recorded/)).toBeTruthy();
     expect(screen.getByText(/No source switches recorded/)).toBeTruthy();
@@ -641,79 +424,48 @@ describe("YieldAnalysisClient", () => {
     ["cutoff unavailable", { updatedAt: null, status: "stale", reason: "publication-cutoff-unavailable" }],
   ] as const)("shows one deduplicated notice with retry above the timeline cards for %s history", (_case, meta) => {
     const refetch = vi.fn();
-    setRankingsQuery({ data: makeResponse([makeRanking()]) });
-    setHistoryQuery([
-      makeHistoryPoint({ date: "2026-08-01T10:00:00Z", apy: 0, yieldSource: "Primary Source", warningSignals: ["yield-spike"] }),
-    ], { meta, refetch });
-    renderWorkbench();
-
+    readyWorkbench([pt(1, 0, { yieldSource: "Primary Source", warningSignals: ["yield-spike"] })], { meta, refetch });
     const banners = screen.getAllByRole("status");
     expect(banners).toHaveLength(1);
     expect(banners[0]!.getAttribute("data-health-state")).toBe("stale");
-    for (const card of timelineCards()) {
-      expect(within(card).queryByRole("status")).toBeNull();
-    }
+    for (const card of timelineCards()) expect(within(card).queryByRole("status")).toBeNull();
     fireEvent.click(within(banners[0]!).getByRole("button", { name: "Retry" }));
     expect(refetch).toHaveBeenCalledTimes(1);
-    // Retained observations stay visible beside the notice, including observed-zero APY.
     expect(document.getElementById("warning-signals")!.querySelector("li")!.textContent).toContain("Primary Source at 0.00%");
   });
 
   it("shows the notice at the first millisecond beyond the producer's degraded budget without a refetch", async () => {
-    const updatedAtSec = Date.parse("2026-08-01T00:00:00Z") / 1000;
-    const degradedBudgetSec = 7_200;
+    const updatedAtSec = Date.parse("2026-08-01T00:00:00Z") / 1000, degradedBudgetSec = 7_200;
     vi.useFakeTimers({ now: updatedAtSec * 1000 + degradedBudgetSec * 1000 - 1_000 });
-    setRankingsQuery({ data: makeResponse([makeRanking()]) });
-    setHistoryQuery([], {
+    readyWorkbench([], {
       dataUpdatedAt: updatedAtSec * 1000,
       meta: { updatedAt: updatedAtSec, status: "degraded", freshBudgetSec: 1_800, degradedBudgetSec },
     });
-    renderWorkbench();
-    // Through hydration and up to the inclusive budget the clock is only degraded.
     await act(async () => { await vi.advanceTimersByTimeAsync(1_000); });
     expect(screen.queryByRole("status")).toBeNull();
-
     await act(async () => { await vi.advanceTimersByTimeAsync(1); });
     expect(screen.getAllByRole("status")).toHaveLength(1);
-    expect(useYieldHistoryMock.mock.results.every((result) => result.value.refetch.mock.calls.length === 0)).toBe(true);
+    expect(useYieldHistoryMock.mock.results.every((r) => r.value.refetch.mock.calls.length === 0)).toBe(true);
   });
 
   it("keeps the ready workbench mounted when a refetch errors over cached rankings", () => {
     setRankingsQuery({ data: makeResponse([makeRanking()]), error: new Error("refetch failed") });
-
-    render(
-      <YieldAnalysisClient
-        id="usdn-smardex"
-        staticCoin={staticCoin("usdn-smardex", "SMARDEX USDN", "USDN", true)}
-      />,
-    );
-
+    renderWorkbench();
     expect(screen.getByTestId("pys-breakdown")).toBeTruthy();
     expect(screen.getByTestId("yield-history-chart")).toBeTruthy();
     expect(screen.queryByRole("status")).toBeNull();
   });
 
   it("shows asset-wide deadlines above the workbench and omits chain-scoped deadlines", () => {
-    // A fixed clock keeps both deadlines inside their windows whatever day the suite runs.
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-11-26T12:00:00Z"));
-    try {
-      setRankingsQuery({ data: makeResponse([makeRanking()]) });
-      setHistoryQuery([]);
-      render(
-        <YieldAnalysisClient
-          id="usdn-smardex"
-          staticCoin={staticCoin("usdn-smardex", "SMARDEX USDN", "USDN", true)}
-          notices={[
-            { type: "warning", kind: "deadline", deadline: "2027-01-31", title: "Global sunset", message: "Redeem everywhere." },
-            { type: "warning", kind: "deadline", deadline: "2026-12-15", chains: ["abstract"], title: "Abstract shutdown", message: "Bridge off Abstract." },
-          ]}
-        />,
-      );
-      expect(screen.getByText("Global sunset")).toBeTruthy();
-      expect(screen.queryByText("Abstract shutdown")).toBeNull();
-    } finally {
-      vi.useRealTimers();
-    }
+    readyWorkbench([], undefined, {
+      notices: [
+        { type: "warning", kind: "deadline", deadline: "2027-01-31", title: "Global sunset", message: "Redeem everywhere." },
+        { type: "warning", kind: "deadline", deadline: "2026-12-15", chains: ["abstract"], title: "Abstract shutdown", message: "Bridge off Abstract." },
+      ],
+    });
+    expect(screen.getByText("Global sunset")).toBeTruthy();
+    expect(screen.queryByText("Abstract shutdown")).toBeNull();
   });
 });

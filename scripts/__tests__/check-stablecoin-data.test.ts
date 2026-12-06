@@ -36,6 +36,20 @@ import { analyzeMechanismArchetypeCoverage } from "../lib/mechanism-archetype-co
 import * as comparePages from "../../src/lib/compare-pages";
 import { getTrackedAlgorithmicBackingIssue } from "../lib/stablecoin-data-gate-issues";
 
+const BASE_FLAGS = {
+  backing: "crypto-backed",
+  pegCurrency: "USD",
+  governance: "decentralized",
+  yieldBearing: false,
+  rwa: false,
+  navToken: false,
+} as const;
+
+const flagsWith = (overrides: Record<string, unknown> = {}) => ({ ...BASE_FLAGS, ...overrides }) as never;
+const makeMeta = (id: string, overrides: Partial<StablecoinMeta> = {}): StablecoinMeta =>
+  ({ id, name: id, symbol: id.toUpperCase(), flags: BASE_FLAGS, ...overrides });
+const ETH_DEPLOY = { chain: "ethereum", address: "0xabcdef0000000000000000000000000000000000", decimals: 6 };
+
 describe("OTHER promotion gate", () => {
   it.each([
     ["pre-launch", false, null],
@@ -49,10 +63,9 @@ describe("OTHER promotion gate", () => {
 
 describe("per-coin deployment identity gate", () => {
   it("retains duplicate rejection across primary/traded arrays without folding native identity case", () => {
-    const deployment = { chain: "ethereum", address: "0xabcdef0000000000000000000000000000000000", decimals: 6 };
     expect(getContractDeploymentIssues({
-      contracts: [deployment],
-      tradedContracts: [{ ...deployment, address: "0xABCDEF0000000000000000000000000000000000" }],
+      contracts: [ETH_DEPLOY],
+      tradedContracts: [{ ...ETH_DEPLOY, address: "0xABCDEF0000000000000000000000000000000000" }],
     } as StablecoinMeta)).toEqual([expect.stringContaining("tradedContracts[0] duplicates contracts[0]")]);
     expect(getContractDeploymentIssues({
       contracts: [{ chain: "solana", address: "A".repeat(32), decimals: 6 }],
@@ -61,10 +74,10 @@ describe("per-coin deployment identity gate", () => {
   });
 
   it("rejects one chain deployment shared by two coins after resolver normalization", () => {
-    const coin = (id: string, address: string) => ({ id, contracts: [{ chain: "xrpl", address, decimals: 6 }] }) as StablecoinMeta;
+    const xrpl = (id: string, address: string) => ({ id, contracts: [{ chain: "xrpl", address, decimals: 6 }] }) as StablecoinMeta;
     expect(getCrossCoinDeploymentCollisionIssues([
-      coin("a", "USDQ.rDk1xiArDMjDqnrR2yWypwQAKg4mKnQYvs"),
-      coin("b", "5553445100000000000000000000000000000000-rDk1xiArDMjDqnrR2yWypwQAKg4mKnQYvs"),
+      xrpl("a", "USDQ.rDk1xiArDMjDqnrR2yWypwQAKg4mKnQYvs"),
+      xrpl("b", "5553445100000000000000000000000000000000-rDk1xiArDMjDqnrR2yWypwQAKg4mKnQYvs"),
     ])).toEqual([expect.stringContaining("b and a share the deployment xrpl:")]);
   });
 });
@@ -76,20 +89,21 @@ describe("overdue listing status review warning", () => {
     listingStatusReview: { changedAt: "2026-10-01", reason: "No admitted price lane yet.", reviewBy: "2026-11-30" },
   };
   const quarantined = { ...launched, status: "quarantined" as const, launchPhase: undefined };
+  const t = (iso: string) => Date.parse(iso);
   it("warns from UTC start of reviewBy for launched pre-launch rows", () => {
-    expect(getOverdueListingStatusReviewIssue(launched, Date.parse("2026-11-29T23:59:59Z"))).toBeNull();
-    expect(getOverdueListingStatusReviewIssue(launched, Date.parse("2026-11-30T00:00:00Z"))).toContain("promote it");
-    expect(getOverdueListingStatusReviewIssue({ ...launched, launchPhase: "beta" }, Date.parse("2027-01-01T00:00:00Z"))).toBeNull();
+    expect(getOverdueListingStatusReviewIssue(launched, t("2026-11-29T23:59:59Z"))).toBeNull();
+    expect(getOverdueListingStatusReviewIssue(launched, t("2026-11-30T00:00:00Z"))).toContain("promote it");
+    expect(getOverdueListingStatusReviewIssue({ ...launched, launchPhase: "beta" }, t("2027-01-01T00:00:00Z"))).toBeNull();
   });
   it("names overdue quarantine reviews independent of adapter configuration", () => {
-    expect(getOverdueListingStatusReviewIssue(quarantined, Date.parse("2026-11-29T23:59:59Z"))).toBeNull();
-    const issue = getOverdueListingStatusReviewIssue(quarantined, Date.parse("2026-11-30T00:00:00Z"));
+    expect(getOverdueListingStatusReviewIssue(quarantined, t("2026-11-29T23:59:59Z"))).toBeNull();
+    const issue = getOverdueListingStatusReviewIssue(quarantined, t("2026-11-30T00:00:00Z"));
     expect(issue).toContain("listingStatusReview.reviewBy 2026-11-30");
     expect(issue).toContain("fresh evidence");
-    expect(getOverdueListingStatusReviewIssue(quarantined, Date.parse("2026-12-15T00:00:00Z"))).toContain("2026-11-30");
+    expect(getOverdueListingStatusReviewIssue(quarantined, t("2026-12-15T00:00:00Z"))).toContain("2026-11-30");
   });
   it("ignores missing, invalid and future dates and other lifecycle states", () => {
-    const now = Date.parse("2027-06-01T00:00:00Z");
+    const now = t("2027-06-01T00:00:00Z");
     for (const review of [undefined, { ...quarantined.listingStatusReview, reviewBy: undefined }, { ...quarantined.listingStatusReview, reviewBy: "not-a-date" }, { ...quarantined.listingStatusReview, reviewBy: "2027-12-31" }]) {
       expect(getOverdueListingStatusReviewIssue({ ...quarantined, listingStatusReview: review } as never, now)).toBeNull();
     }
@@ -100,31 +114,30 @@ describe("overdue listing status review warning", () => {
   });
   it("does not mutate its input", () => {
     const input = structuredClone(quarantined);
-    getOverdueListingStatusReviewIssue(input, Date.parse("2027-06-01T00:00:00Z"));
+    getOverdueListingStatusReviewIssue(input, t("2027-06-01T00:00:00Z"));
     expect(input).toEqual(quarantined);
   });
 });
 
 describe("colliding symbol contract identity", () => {
-  const deployment = { chain: "ethereum", address: "0xabcdef0000000000000000000000000000000000", decimals: 6 };
-  const coin = (id: string, symbol: string, overrides: Record<string, unknown> = {}) =>
-    ({ id, symbol, ...overrides }) as unknown as StablecoinMeta;
+  const symCoin = (id: string, symbol: string, overrides: Partial<StablecoinMeta> = {}) =>
+    makeMeta(id, { symbol, ...overrides });
 
   it("rejects a namesake with neither a contract footprint nor an external provider id", () => {
     expect(getCollidingSymbolContractIssues([
-      coin("alpha-usd", "FIX", { contracts: [deployment] }),
-      coin("beta-usd", "FIX"),
+      symCoin("alpha-usd", "FIX", { contracts: [ETH_DEPLOY] }),
+      symCoin("beta-usd", "FIX"),
     ])).toEqual([expect.stringContaining("beta-usd")]);
   });
 
   it("admits contract, traded-contract and provider-id disambiguation", () => {
     expect(getCollidingSymbolContractIssues([
-      coin("alpha-usd", "FIX", { contracts: [deployment] }),
-      coin("beta-usd", "FIX", { tradedContracts: [deployment] }),
-      coin("gamma-usd", "FIX", { geckoId: "fixture-coin" }),
-      coin("delta-usd", "FIX", { cmcSlug: "fixture-coin" }),
+      symCoin("alpha-usd", "FIX", { contracts: [ETH_DEPLOY] }),
+      symCoin("beta-usd", "FIX", { tradedContracts: [ETH_DEPLOY] }),
+      symCoin("gamma-usd", "FIX", { geckoId: "fixture-coin" }),
+      symCoin("delta-usd", "FIX", { cmcSlug: "fixture-coin" }),
     ])).toEqual([]);
-    expect(getCollidingSymbolContractIssues([coin("alpha-usd", "FIX"), coin("solo-usd", "SOLO")])).toEqual([]);
+    expect(getCollidingSymbolContractIssues([symCoin("alpha-usd", "FIX"), symCoin("solo-usd", "SOLO")])).toEqual([]);
   });
 });
 
@@ -133,16 +146,19 @@ describe("terminal live-reserve binding gate", () => {
     adapter: "jpmorgan-nav", version: 1, semantics: "single-asset",
     inputs: { primary: { kind: "http-html", url: "https://example.com/nav" } },
   };
+  const checkExp = (liveReservesConfig: unknown, iso?: string) =>
+    getExpiredReserveSupplyAdmissionBootstrapIssue(
+      liveReservesConfig ? { liveReservesConfig: liveReservesConfig as typeof config } : {},
+      iso ? Date.parse(iso) : undefined,
+    );
   it("rejects an authored bootstrap from UTC start of its review deadline until removed or re-authorized", () => {
-    const authorized = { liveReservesConfig: { ...config, bootstrapForSupplyAdmission: { reviewBy: "2026-10-10" } } };
-    expect(getExpiredReserveSupplyAdmissionBootstrapIssue(authorized, Date.parse("2026-10-09T23:59:59Z"))).toBeNull();
-    expect(getExpiredReserveSupplyAdmissionBootstrapIssue(authorized, Date.parse("2026-10-10T00:00:00Z"))).not.toBeNull();
-    expect(getExpiredReserveSupplyAdmissionBootstrapIssue(authorized, Date.parse("2026-10-11T00:00:00Z"))).not.toBeNull();
-    expect(getExpiredReserveSupplyAdmissionBootstrapIssue({ liveReservesConfig: config }, Date.parse("2026-10-11T00:00:00Z"))).toBeNull();
-    expect(getExpiredReserveSupplyAdmissionBootstrapIssue({
-      liveReservesConfig: { ...config, bootstrapForSupplyAdmission: { reviewBy: "2026-11-10" } },
-    }, Date.parse("2026-10-11T00:00:00Z"))).toBeNull();
-    expect(getExpiredReserveSupplyAdmissionBootstrapIssue({})).toBeNull();
+    const authorized = { ...config, bootstrapForSupplyAdmission: { reviewBy: "2026-10-10" } };
+    expect(checkExp(authorized, "2026-10-09T23:59:59Z")).toBeNull();
+    expect(checkExp(authorized, "2026-10-10T00:00:00Z")).not.toBeNull();
+    expect(checkExp(authorized, "2026-10-11T00:00:00Z")).not.toBeNull();
+    expect(checkExp(config, "2026-10-11T00:00:00Z")).toBeNull();
+    expect(checkExp({ ...config, bootstrapForSupplyAdmission: { reviewBy: "2026-11-10" } }, "2026-10-11T00:00:00Z")).toBeNull();
+    expect(checkExp(undefined)).toBeNull();
   });
   it("retires an expired bootstrap without reauthorizing recovery or changing reserve identity", () => {
     const expiryMs = Date.parse("2026-10-10T00:00:00Z");
@@ -196,24 +212,10 @@ describe("authored linked reserve type gate", () => {
 });
 
 describe("commodity protocol identity guard", () => {
-  const flags = {
-    backing: "rwa-backed",
-    pegCurrency: "GOLD",
-    governance: "centralized",
-    yieldBearing: false,
-    rwa: true,
-    navToken: false,
-  } as never;
+  const flags = flagsWith({ backing: "rwa-backed", pegCurrency: "GOLD", governance: "centralized", rwa: true });
 
   it("flags a commodity protocol umbrella slug", () => {
-    const issue = getCommodityProtocolSlugIssue({
-      id: "vnxau-vnx",
-      name: "VNX Gold",
-      symbol: "VNXAU",
-      flags,
-      protocolSlug: "vnx",
-    } as never);
-
+    const issue = getCommodityProtocolSlugIssue({ id: "vnxau-vnx", name: "VNX Gold", symbol: "VNXAU", flags, protocolSlug: "vnx" } as never);
     expect(issue).toContain("non-dedicated protocolSlug");
     expect(issue).toContain("vnx");
   });
@@ -224,106 +226,59 @@ describe("commodity protocol identity guard", () => {
 });
 
 describe("stablecoin dependency/reserve source ownership", () => {
+  const usdcReserve = [{ name: "USDC collateral", pct: 100, risk: "very-low" as const, coinId: "usdc-circle", depType: "collateral" as const }];
+  const usdtbInput = (economicRole: "control-operator" | "exit-dependency" | "oracle-nav" | "basket-exposure") => ({
+    dependencies: [{ id: "usdtb-ethena", weight: 0.001, type: "collateral" as const }],
+    reserves: [{ name: "USDtb backing", pct: 30, risk: "low" as const, coinId: "usdtb-ethena", depType: "collateral" as const }],
+    dependencyReview: {
+      reviewedAt: "2026-09-30", reviewer: "Fixture reviewer", confidence: "verified" as const,
+      sources: [{ label: "Issuer rails", url: "https://example.com/rails" }],
+      rationale: "Reviewed role.",
+      relationships: [{ id: "usdtb-ethena", weight: 0.001, type: "collateral" as const, economicRole, reason: "Reviewed role." }],
+    },
+  });
+
   it("allows manual and reserve-derived relationships to coexist when their keys differ", () => {
-    expect(
-      getDependencyReserveOverlapIssues({
-        dependencies: [{ id: "usdc-circle", weight: 0.2, type: "mechanism" }],
-        reserves: [
-          {
-            name: "USDC collateral",
-            pct: 100,
-            risk: "very-low",
-            coinId: "usdc-circle",
-            depType: "collateral",
-          },
-        ],
-      }),
-    ).toEqual([]);
+    expect(getDependencyReserveOverlapIssues({
+      dependencies: [{ id: "usdc-circle", weight: 0.2, type: "mechanism" }],
+      reserves: usdcReserve,
+    })).toEqual([]);
   });
 
   it("rejects a relationship duplicated across dependencies and linked reserves", () => {
-    expect(
-      getDependencyReserveOverlapIssues({
-        dependencies: [{ id: "usdc-circle", weight: 1, type: "collateral" }],
-        reserves: [
-          {
-            name: "USDC collateral",
-            pct: 100,
-            risk: "very-low",
-            coinId: "usdc-circle",
-            depType: "collateral",
-          },
-        ],
-      }),
-    ).toEqual([
-      "usdc-circle::collateral is authored in both dependencies and linked reserves; " +
-        "keep reserve-backed relationships only in reserves",
+    expect(getDependencyReserveOverlapIssues({
+      dependencies: [{ id: "usdc-circle", weight: 1, type: "collateral" }],
+      reserves: usdcReserve,
+    })).toEqual([
+      "usdc-circle::collateral is authored in both dependencies and linked reserves; keep reserve-backed relationships only in reserves",
     ]);
   });
 
   it.each(["control-operator", "exit-dependency", "oracle-nav"] as const)(
     "allows a sourced %s anchor alongside the reserve-owned basket",
     (economicRole) => {
-      expect(getDependencyReserveOverlapIssues({
-        dependencies: [{ id: "usdtb-ethena", weight: 0.001, type: "collateral" }],
-        reserves: [{
-          name: "USDtb backing", pct: 30, risk: "low", coinId: "usdtb-ethena", depType: "collateral",
-        }],
-        dependencyReview: {
-          reviewedAt: "2026-09-30", reviewer: "Fixture reviewer", confidence: "verified",
-          sources: [{ label: "Issuer rails", url: "https://example.com/rails" }],
-          rationale: "The role is separate from the backing allocation.",
-          relationships: [{
-            id: "usdtb-ethena", weight: 0.001, type: "collateral", economicRole,
-            reason: "Reviewed distinct role.",
-          }],
-        },
-      })).toEqual([]);
+      expect(getDependencyReserveOverlapIssues(usdtbInput(economicRole))).toEqual([]);
     },
   );
 
   it("does not exempt an explicitly reviewed default-role collateral duplicate", () => {
-    expect(getDependencyReserveOverlapIssues({
-      dependencies: [{ id: "usdtb-ethena", weight: 0.001, type: "collateral" }],
-      reserves: [{
-        name: "USDtb backing", pct: 30, risk: "low", coinId: "usdtb-ethena", depType: "collateral",
-      }],
-      dependencyReview: {
-        reviewedAt: "2026-09-30", reviewer: "Fixture reviewer", confidence: "verified",
-        sources: [{ label: "Issuer backing", url: "https://example.com/backing" }],
-        rationale: "Redundant backing claim.",
-        relationships: [{
-          id: "usdtb-ethena", weight: 0.001, type: "collateral", economicRole: "basket-exposure",
-          reason: "The reserve already owns this exposure.",
-        }],
-      },
-    })).toEqual([
+    expect(getDependencyReserveOverlapIssues(usdtbInput("basket-exposure"))).toEqual([
       "usdtb-ethena::collateral is authored in both dependencies and linked reserves; keep reserve-backed relationships only in reserves",
     ]);
   });
 });
 
 describe("commodity-allocated peg-match guard", () => {
-  const goldRow = {
-    name: "Allocated gold bars",
-    pct: 100,
-    risk: "very-low",
-    assetClass: "commodity-allocated",
-  } as never;
-  const flagsFor = (pegCurrency: string) =>
-    ({ backing: "rwa", pegCurrency, governance: "centralized", yieldBearing: false, rwa: true, navToken: false }) as never;
+  const goldRow = { name: "Allocated gold bars", pct: 100, risk: "very-low", assetClass: "commodity-allocated" } as never;
+  const rwaFlags = (pegCurrency: string) => flagsWith({ backing: "rwa", pegCurrency, governance: "centralized", rwa: true });
 
   it("admits commodity-allocated rows only on metal pegs", () => {
-    expect(
-      getCommodityAllocatedPegMatchIssues({ flags: flagsFor("GOLD"), reserves: [goldRow] }),
-    ).toEqual([]);
-    expect(
-      getCommodityAllocatedPegMatchIssues({ flags: flagsFor("SILVER"), reserves: [goldRow] }),
-    ).toEqual([]);
+    expect(getCommodityAllocatedPegMatchIssues({ flags: rwaFlags("GOLD"), reserves: [goldRow] })).toEqual([]);
+    expect(getCommodityAllocatedPegMatchIssues({ flags: rwaFlags("SILVER"), reserves: [goldRow] })).toEqual([]);
   });
 
   it("rejects commodity-allocated rows on non-metal pegs (usdkg class)", () => {
-    const issues = getCommodityAllocatedPegMatchIssues({ flags: flagsFor("USD"), reserves: [goldRow] });
+    const issues = getCommodityAllocatedPegMatchIssues({ flags: rwaFlags("USD"), reserves: [goldRow] });
     expect(issues).toHaveLength(1);
     expect(issues[0]).toContain("commodity-allocated");
     expect(issues[0]).toContain("USD");
@@ -332,27 +287,8 @@ describe("commodity-allocated peg-match guard", () => {
 
 describe("reserve public-label guard", () => {
   it("keeps reserve names within the Safety Score V9 backing component label limit", () => {
-    expect(
-      getReservePublicLabelIssues({
-        reserves: [
-          {
-            name: "A".repeat(160),
-            pct: 100,
-            risk: "low",
-          },
-        ],
-      } as never),
-    ).toEqual([]);
-
-    const issues = getReservePublicLabelIssues({
-      reserves: [
-        {
-          name: ` ${"A".repeat(161)} `,
-          pct: 100,
-          risk: "low",
-        },
-      ],
-    } as never);
+    expect(getReservePublicLabelIssues({ reserves: [{ name: "A".repeat(160), pct: 100, risk: "low" }] } as never)).toEqual([]);
+    const issues = getReservePublicLabelIssues({ reserves: [{ name: ` ${"A".repeat(161)} `, pct: 100, risk: "low" }] } as never);
     expect(issues).toHaveLength(1);
     expect(issues[0]).toContain("is 161 characters");
     expect(issues[0]).toContain("capped at 160 characters");
@@ -360,74 +296,48 @@ describe("reserve public-label guard", () => {
 });
 
 describe("listing class precedence and unresolved mechanism review", () => {
-  const coin: StablecoinMeta = {
-    id: "fixture-usd",
-    name: "Fixture USD",
-    symbol: "FUSD",
-    flags: {
-      backing: "crypto-backed",
-      governance: "centralized-dependent",
-      pegCurrency: "USD",
-      yieldBearing: false,
-      rwa: false,
-      navToken: false,
-    },
-  };
-  const decisions = {
-    schemaVersion: 1,
-    policyVersion: "2.0",
-    listingClassById: { "fixture-usd": "review-hold" },
-  };
+  const coin = makeMeta("fixture-usd", { name: "Fixture USD", symbol: "FUSD", flags: { ...BASE_FLAGS, governance: "centralized-dependent" } });
+  const decisions: { schemaVersion: number; policyVersion: string; listingClassById: Record<string, string> } = { schemaVersion: 1, policyVersion: "2.0", listingClassById: { "fixture-usd": "review-hold" } };
   const review: NonNullable<StablecoinMeta["mechanismArchetypeReview"]> = {
-    disposition: "unresolved",
-    reviewedAt: "2026-10-03",
-    reviewer: "Fixture reviewer",
+    disposition: "unresolved", reviewedAt: "2026-10-03", reviewer: "Fixture reviewer",
     rationale: "Exact-token identity and holder claim remain unverified.",
     sources: [{ label: "Issuer disclosure", url: "https://example.com/token" }],
   };
-
   const decide = (listingClass: string) => ({ ...decisions, listingClassById: { [coin.id]: listingClass } });
   const unresolved = (overrides: Partial<StablecoinMeta> = {}): StablecoinMeta =>
     ({ ...coin, mechanismArchetypeReview: review, ...overrides });
   const invalidHold = 'listing-decisions.json class for "fixture-usd" is review-hold (no valid unresolved mechanism review with null mechanismArchetype); expected core-stablecoin or tokenized-fund';
+  const gov = (c: StablecoinMeta, d = decisions) => getListingGovernanceIssues([c], d);
 
   it("holds review-hold while a sourced dated review is unresolved, even with navToken set", () => {
-    expect(getListingGovernanceIssues([unresolved()], decisions)).toEqual([]);
-    expect(getListingGovernanceIssues([
-      { ...coin, flags: { ...coin.flags, navToken: true }, mechanismArchetypeReview: review },
-    ], decisions)).toEqual([]);
+    expect(gov(unresolved())).toEqual([]);
+    expect(gov(unresolved({ flags: { ...coin.flags, navToken: true } }))).toEqual([]);
   });
 
   it.each(["core-stablecoin", "tokenized-fund"])("rejects %s during unresolved review and preserves variant precedence", (listingClass) => {
-    expect(getListingGovernanceIssues([unresolved()], decide(listingClass))).toContain(
+    expect(gov(unresolved(), decide(listingClass))).toContain(
       `listing-decisions.json class for "fixture-usd" is ${listingClass}; expected review-hold (unresolved mechanism review)`,
     );
-    expect(getListingGovernanceIssues([unresolved({ variantOf: "usdc-circle" })], decide(listingClass))).toContain(
+    expect(gov(unresolved({ variantOf: "usdc-circle" }), decide(listingClass))).toContain(
       `listing-decisions.json class for "fixture-usd" is ${listingClass}; expected stablecoin-variant (variantOf "usdc-circle")`,
     );
   });
 
   it("accepts authored core-stablecoin or tokenized-fund regardless of navToken or archetype", () => {
     for (const listingClass of ["core-stablecoin", "tokenized-fund"] as const) {
-      expect(getListingGovernanceIssues([
-        { ...coin, mechanismArchetype: "tbill", flags: { ...coin.flags, navToken: true } },
-      ], decide(listingClass))).toEqual([]);
-      expect(getListingGovernanceIssues([
-        { ...coin, mechanismArchetype: "rwa-credit-fund", flags: { ...coin.flags, navToken: false } },
-      ], decide(listingClass))).toEqual([]);
+      expect(gov({ ...coin, mechanismArchetype: "tbill", flags: { ...coin.flags, navToken: true } }, decide(listingClass))).toEqual([]);
+      expect(gov({ ...coin, mechanismArchetype: "rwa-credit-fund", flags: { ...coin.flags, navToken: false } }, decide(listingClass))).toEqual([]);
     }
-    expect(getListingGovernanceIssues([coin], decide("stablecoin-variant"))).toEqual([
+    expect(gov(coin, decide("stablecoin-variant"))).toEqual([
       'listing-decisions.json class for "fixture-usd" is stablecoin-variant (variantOf is absent); expected core-stablecoin or tokenized-fund',
     ]);
   });
 
   it("requires authored core-stablecoin or tokenized-fund once the review is resolved without an archetype", () => {
     const resolvedCoin = { ...coin, mechanismArchetypeReview: { ...review, disposition: "resolved" as const } };
-    expect(getListingGovernanceIssues([resolvedCoin], decisions)).toEqual([
-      invalidHold,
-    ]);
+    expect(gov(resolvedCoin)).toEqual([invalidHold]);
     for (const listingClass of ["core-stablecoin", "tokenized-fund"] as const) {
-      expect(getListingGovernanceIssues([resolvedCoin], decide(listingClass))).toEqual([]);
+      expect(gov(resolvedCoin, decide(listingClass))).toEqual([]);
     }
   });
 
@@ -436,57 +346,40 @@ describe("listing class precedence and unresolved mechanism review", () => {
     { ...review, sources: [] },
     { ...review, sources: [{ label: "Invalid source", url: "not-a-url" }] },
   ])("does not hold review-hold on invalid review provenance", (invalidReview) => {
-    expect(getListingGovernanceIssues([{ ...coin, mechanismArchetypeReview: invalidReview }], decisions)).toEqual([
-      invalidHold,
-    ]);
+    expect(gov({ ...coin, mechanismArchetypeReview: invalidReview })).toEqual([invalidHold]);
   });
 
   it("keeps delisting precedence and does not admit active excluded rows through the hold", () => {
-    expect(getListingGovernanceIssues([unresolved({ status: "delisted" })], decide("excluded"))).toEqual([]);
-    expect(getListingGovernanceIssues([unresolved({ status: "delisted" })], decisions)).toEqual([
+    expect(gov(unresolved({ status: "delisted" }), decide("excluded"))).toEqual([]);
+    expect(gov(unresolved({ status: "delisted" }))).toEqual([
       'listing-decisions.json class for "fixture-usd" is review-hold; delisted assets must be excluded',
     ]);
-    expect(getListingGovernanceIssues([{
-      ...coin, status: "delisted", variantOf: "usdc-circle",
-    }], decide("excluded"))).toEqual([]);
-    expect(getListingGovernanceIssues([{
-      ...coin, status: "delisted", variantOf: "usdc-circle",
-    }], decide("stablecoin-variant"))).toEqual([
+    expect(gov({ ...coin, status: "delisted", variantOf: "usdc-circle" }, decide("excluded"))).toEqual([]);
+    expect(gov({ ...coin, status: "delisted", variantOf: "usdc-circle" }, decide("stablecoin-variant"))).toEqual([
       'listing-decisions.json class for "fixture-usd" is stablecoin-variant; delisted assets must be excluded',
     ]);
-    expect(getListingGovernanceIssues([{
-      ...coin, mechanismArchetypeReview: review,
-    }], decide("excluded"))).toContain(
+    expect(gov(unresolved(), decide("excluded"))).toContain(
       'listing-decisions.json marks non-delisted "fixture-usd" as excluded',
     );
   });
 
   it("enforces policyVersion 2.0, retired classes, variant/archetype edges, priceBasis/exitMechanism, and ledger coverage", () => {
-    expect(getListingGovernanceIssues([coin], {
-      ...decisions, policyVersion: "1.0", listingClassById: { [coin.id]: "core-stablecoin" },
-    })).toEqual([expect.stringContaining("listing-decisions.json[policyVersion]")]);
+    expect(gov(coin, { ...decisions, policyVersion: "1.0", listingClassById: { [coin.id]: "core-stablecoin" } }))
+      .toEqual([expect.stringContaining("listing-decisions.json[policyVersion]")]);
     for (const retired of ["cash-equivalent", "stable-value-investment"]) {
-      expect(getListingGovernanceIssues([coin], decide(retired))).toEqual([expect.stringContaining("listing-decisions.json[listingClassById.fixture-usd]")]);
+      expect(gov(coin, decide(retired))).toEqual([expect.stringContaining("listing-decisions.json[listingClassById.fixture-usd]")]);
     }
-    expect(getListingGovernanceIssues([unresolved({ variantOf: "usdc-circle" })], decide("stablecoin-variant"))).toEqual([]);
-    expect(getListingGovernanceIssues([unresolved({ variantOf: "usdc-circle" })], decisions)).toEqual([
+    expect(gov(unresolved({ variantOf: "usdc-circle" }), decide("stablecoin-variant"))).toEqual([]);
+    expect(gov(unresolved({ variantOf: "usdc-circle" }))).toEqual([
       'listing-decisions.json class for "fixture-usd" is review-hold; expected stablecoin-variant (variantOf "usdc-circle")',
     ]);
-    expect(getListingGovernanceIssues([{ ...coin, mechanismArchetype: "tbill", mechanismArchetypeReview: review }], decisions)).toEqual([
-      invalidHold,
-    ]);
-    expect(getListingGovernanceIssues([{
-      ...coin, priceBasis: "contractual-par", exitMechanism: "discretionary",
-    }], decide("core-stablecoin"))).toEqual([
+    expect(gov({ ...coin, mechanismArchetype: "tbill", mechanismArchetypeReview: review })).toEqual([invalidHold]);
+    expect(gov({ ...coin, priceBasis: "contractual-par", exitMechanism: "discretionary" }, decide("core-stablecoin"))).toEqual([
       'priceBasis is reserved for sourced delisting records; remove it from "fixture-usd"',
       'exitMechanism is reserved for sourced delisting records; remove it from "fixture-usd"',
     ]);
-    expect(getListingGovernanceIssues([{
-      ...coin, status: "delisted", priceBasis: "contractual-par", exitMechanism: "discretionary",
-    }], decide("excluded"))).toEqual([]);
-    expect(getListingGovernanceIssues([coin], {
-      ...decisions, listingClassById: { "unknown-id": "core-stablecoin", "xai-silo-finance": "core-stablecoin" },
-    })).toEqual([
+    expect(gov({ ...coin, status: "delisted", priceBasis: "contractual-par", exitMechanism: "discretionary" }, decide("excluded"))).toEqual([]);
+    expect(gov(coin, { ...decisions, listingClassById: { "unknown-id": "core-stablecoin", "xai-silo-finance": "core-stablecoin" } })).toEqual([
       'listing-decisions.json references unknown catalog ID "unknown-id"',
       'listing-decisions.json must classify cemetery ID "xai-silo-finance" as excluded',
       'listing-decisions.json is missing catalog ID "fixture-usd"',
@@ -498,25 +391,17 @@ describe("listing class precedence and unresolved mechanism review", () => {
     const peerFund: StablecoinMeta = { ...coin, id: "fund-b", symbol: "FB", dependencies: [{ id: "fund-a", weight: 1, type: "collateral" }] };
     const delistedLinker: StablecoinMeta = { ...coin, id: "dead-a", symbol: "DA", status: "delisted", dependencies: [{ id: "fund-a", weight: 1, type: "collateral" }] };
     const nonLinkCore: StablecoinMeta = {
-      ...coin,
-      id: "core-a",
-      symbol: "CA",
+      ...coin, id: "core-a", symbol: "CA",
       reserveReview: {
-        reviewedAt: "2026-11-24",
-        reviewer: "Fixture",
-        confidence: "verified",
+        reviewedAt: "2026-11-24", reviewer: "Fixture", confidence: "verified",
         sources: [{ label: "Fixture", url: "https://example.com/reserves" }],
-        rationale: "Fixture review",
-        compositionBasis: "Fixture basis",
-        scope: "full-composition",
-        knownUnknownExposure: "None",
-        knownUnknownExposurePct: 0,
+        rationale: "Fixture review", compositionBasis: "Fixture basis", scope: "full-composition",
+        knownUnknownExposure: "None", knownUnknownExposurePct: 0,
         nonLinkDispositions: [{ reserveIndex: 0, reserveName: "Fund A", pct: 20, disposition: "basket-needs-split", candidateCoinIds: ["fund-a"], rationale: "unlinked" }],
       },
     };
     const baseDecisions = {
-      schemaVersion: 1,
-      policyVersion: "2.0",
+      ...decisions,
       listingClassById: { "fund-a": "tokenized-fund", "fund-b": "tokenized-fund", "dead-a": "excluded", "core-a": "core-stablecoin" },
     };
 
@@ -524,78 +409,32 @@ describe("listing class precedence and unresolved mechanism review", () => {
       expect.stringContaining('active tokenized-fund "fund-a"'),
       expect.stringContaining('active tokenized-fund "fund-b"'),
     ]);
-    expect(getUnlinkedActiveTokenizedFundWarnings([
-      fund,
-      { ...nonLinkCore, dependencies: [{ id: "fund-a", weight: 0.2, type: "collateral" }] },
-    ], baseDecisions, {})).toEqual([]);
-    expect(getUnlinkedActiveTokenizedFundWarnings([
-      fund,
-      { ...nonLinkCore, reserves: [{ name: "Fund A", pct: 50, risk: "low", coinId: "fund-a", depType: "collateral" }] },
-    ], baseDecisions, {})).toEqual([]);
-    expect(getUnlinkedActiveTokenizedFundWarnings([
-      fund,
-      {
-        ...nonLinkCore,
-        dependencyReview: {
-          reviewedAt: "2026-11-24", reviewer: "Fixture", confidence: "verified",
-          sources: [{ label: "Docs", url: "https://example.com" }], rationale: "Linked.",
-          relationships: [{ id: "fund-a", weight: 0.2, type: "collateral", reason: "Reserve." }],
-        },
-      },
-    ], baseDecisions, {})).toEqual([]);
+    for (const linkedCore of [
+      { ...nonLinkCore, dependencies: [{ id: "fund-a", weight: 0.2, type: "collateral" as const }] },
+      { ...nonLinkCore, reserves: [{ name: "Fund A", pct: 50, risk: "low" as const, coinId: "fund-a", depType: "collateral" as const }] },
+      { ...nonLinkCore, dependencyReview: { reviewedAt: "2026-11-24", reviewer: "Fixture", confidence: "verified" as const, sources: [{ label: "Docs", url: "https://example.com" }], rationale: "Linked.", relationships: [{ id: "fund-a", weight: 0.2, type: "collateral" as const, reason: "Reserve." }] } },
+    ]) {
+      expect(getUnlinkedActiveTokenizedFundWarnings([fund, linkedCore], baseDecisions, {})).toEqual([]);
+    }
     expect(getUnlinkedActiveTokenizedFundWarnings([{ ...fund, status: "quarantined" }], baseDecisions, {})).toEqual([]);
-    const falconLinker: StablecoinMeta = {
-      ...coin,
-      id: "usdf-falcon",
-      symbol: "USDf",
-      liveReservesConfig: {
-        adapter: "falcon",
-        version: 1,
-        semantics: "collateral-mix",
-        inputs: { primary: { kind: "http-json", url: "https://example.com/falcon" } },
-      },
-    };
-    const falconFundCoins = [
+
+    const falconFundCoins: StablecoinMeta[] = [
       { ...coin, id: "jaaa-janus-henderson-anemoy", symbol: "JAAA" },
       { ...coin, id: "jtrsy-anemoy", symbol: "JTRSY" },
-      falconLinker,
+      { ...coin, id: "usdf-falcon", symbol: "USDf", liveReservesConfig: { adapter: "falcon", version: 1, semantics: "collateral-mix", inputs: { primary: { kind: "http-json", url: "https://example.com/falcon" } } } },
     ];
     const falconDecisions = {
       ...baseDecisions,
-      listingClassById: {
-        "jaaa-janus-henderson-anemoy": "tokenized-fund",
-        "jtrsy-anemoy": "tokenized-fund",
-        "usdf-falcon": "core-stablecoin",
-      },
+      listingClassById: { "jaaa-janus-henderson-anemoy": "tokenized-fund", "jtrsy-anemoy": "tokenized-fund", "usdf-falcon": "core-stablecoin" },
     };
-    expect(getUnlinkedActiveTokenizedFundWarnings(
-      falconFundCoins,
-      falconDecisions,
-      REVIEWED_LIVE_ADAPTER_ONLY_TOKENIZED_FUND_LINKS,
-    )).toEqual([]);
-    expect(getUnlinkedActiveTokenizedFundWarnings(
-      falconFundCoins,
-      falconDecisions,
-      REVIEWED_LIVE_ADAPTER_ONLY_TOKENIZED_FUND_LINKS,
-      () => new Set(["jtrsy-anemoy"]),
-    )).toEqual([
-      expect.stringContaining('active tokenized-fund "jaaa-janus-henderson-anemoy" has a stale reviewed live-adapter link'),
-    ]);
-    expect(getUnlinkedActiveTokenizedFundWarnings(
-      falconFundCoins.slice(0, 2),
-      falconDecisions,
-      REVIEWED_LIVE_ADAPTER_ONLY_TOKENIZED_FUND_LINKS,
-    )).toEqual([
-      expect.stringContaining('active tokenized-fund "jaaa-janus-henderson-anemoy" has a stale reviewed live-adapter link'),
-      expect.stringContaining('active tokenized-fund "jtrsy-anemoy" has a stale reviewed live-adapter link'),
-    ]);
+    const staleMsg = (id: string) => expect.stringContaining(`active tokenized-fund "${id}" has a stale reviewed live-adapter link`);
+    expect(getUnlinkedActiveTokenizedFundWarnings(falconFundCoins, falconDecisions, REVIEWED_LIVE_ADAPTER_ONLY_TOKENIZED_FUND_LINKS)).toEqual([]);
+    expect(getUnlinkedActiveTokenizedFundWarnings(falconFundCoins, falconDecisions, REVIEWED_LIVE_ADAPTER_ONLY_TOKENIZED_FUND_LINKS, () => new Set(["jtrsy-anemoy"]))).toEqual([staleMsg("jaaa-janus-henderson-anemoy")]);
+    expect(getUnlinkedActiveTokenizedFundWarnings(falconFundCoins.slice(0, 2), falconDecisions, REVIEWED_LIVE_ADAPTER_ONLY_TOKENIZED_FUND_LINKS)).toEqual([staleMsg("jaaa-janus-henderson-anemoy"), staleMsg("jtrsy-anemoy")]);
   });
 
   it("binds the reviewed live-adapter-only allowlist to the Falcon adapter map and live catalog", () => {
-    const falconRwaCoinIds = extractAdapterMappedCoinIds(
-      "worker/src/cron/reserve-adapters/falcon.ts",
-      "FALCON_TRACKED_RWA_ASSETS",
-    );
+    const falconRwaCoinIds = extractAdapterMappedCoinIds("worker/src/cron/reserve-adapters/falcon.ts", "FALCON_TRACKED_RWA_ASSETS");
     const allowlistedIds = Object.keys(REVIEWED_LIVE_ADAPTER_ONLY_TOKENIZED_FUND_LINKS).sort();
     expect(allowlistedIds).toEqual(["jaaa-janus-henderson-anemoy", "jtrsy-anemoy"]);
     for (const [coinId, link] of Object.entries(REVIEWED_LIVE_ADAPTER_ONLY_TOKENIZED_FUND_LINKS)) {
@@ -607,11 +446,7 @@ describe("listing class precedence and unresolved mechanism review", () => {
       expect(linker?.liveReservesConfig?.suspended).toBeUndefined();
     }
 
-    const unlinkedWithoutAllowlist = getUnlinkedActiveTokenizedFundWarnings(
-      TRACKED_STABLECOINS,
-      listingDecisionsAsset,
-      {},
-    );
+    const unlinkedWithoutAllowlist = getUnlinkedActiveTokenizedFundWarnings(TRACKED_STABLECOINS, listingDecisionsAsset, {});
     const unlinkedFalconMappedIds = [...falconRwaCoinIds]
       .filter((id) => unlinkedWithoutAllowlist.some((warning) => warning.includes(`"${id}"`)))
       .sort();
@@ -628,75 +463,24 @@ describe("removed-stablecoin redirect guard", () => {
   const redirects = (destination = "/cemetery/#old-coin", status = "301") =>
     [`/stablecoin/old-coin ${destination} ${status}`, `/stablecoin/old-coin/* ${destination} ${status}`].join("\n");
   const options = { removed, cemeteryIds: new Set(["old-coin"]) };
+  const badPair = [
+    "/stablecoin/old-coin: expected a 301 to /cemetery/#old-coin",
+    "/stablecoin/old-coin/*: expected a 301 to /cemetery/#old-coin",
+  ];
 
   it.each([
-    {
-      name: "passes a clean redirect pair",
-      source: redirects(),
-      options,
-      expected: [],
-    },
-    {
-      name: "permits Dinari re-admission after its retirement rules and ledger row are removed",
-      source: redirects(),
-      options: { ...options, trackedIds: new Set(["usd-dinari"]) },
-      expected: [],
-    },
-    {
-      name: "flags a missing forward redirect",
-      source: `/stablecoin/old-coin/* /cemetery/#old-coin 301`,
-      options,
-      expected: ["/stablecoin/old-coin: expected a 301 to /cemetery/#old-coin"],
-    },
-    {
-      name: "flags a temporary redirect status",
-      source: redirects("/cemetery/#old-coin", "302"),
-      options,
-      expected: [
-        "/stablecoin/old-coin: expected a 301 to /cemetery/#old-coin",
-        "/stablecoin/old-coin/*: expected a 301 to /cemetery/#old-coin",
-      ],
-    },
-    {
-      name: "flags a wrong destination",
-      source: redirects("/stablecoins/usd/"),
-      options,
-      expected: [
-        "/stablecoin/old-coin: expected a 301 to /cemetery/#old-coin",
-        "/stablecoin/old-coin/*: expected a 301 to /cemetery/#old-coin",
-      ],
-    },
-    {
-      name: "flags reverse drift to an unnamed retired profile",
-      source: `${redirects()}\n/stablecoin/ghost-coin /coverage/ 301`,
-      options,
-      expected: ["/stablecoin/ghost-coin: redirect points at a retired profile the removal list does not name"],
-    },
-    {
-      name: "flags a still-tracked removed stablecoin",
-      source: redirects(),
-      options: { ...options, trackedIds: new Set(["old-coin"]) },
-      expected: ["old-coin: removed stablecoin is still in the tracked registry"],
-    },
-    {
-      name: "fails closed on an empty removal list",
-      source: "",
-      options: { removed: [] },
-      expected: ["removed-stablecoin list is empty, so no retired profile redirect can be verified"],
-    },
-  ])("$name", ({ source, options: guardOptions, expected }) => {
+    ["passes a clean redirect pair", redirects(), options, []],
+    ["permits Dinari re-admission after its retirement rules and ledger row are removed", redirects(), { ...options, trackedIds: new Set(["usd-dinari"]) }, []],
+    ["flags a missing forward redirect", "/stablecoin/old-coin/* /cemetery/#old-coin 301", options, [badPair[0]]],
+    ["flags a temporary redirect status", redirects("/cemetery/#old-coin", "302"), options, badPair],
+    ["flags a wrong destination", redirects("/stablecoins/usd/"), options, badPair],
+    ["flags reverse drift to an unnamed retired profile", `${redirects()}\n/stablecoin/ghost-coin /coverage/ 301`, options, ["/stablecoin/ghost-coin: redirect points at a retired profile the removal list does not name"]],
+    ["flags a still-tracked removed stablecoin", redirects(), { ...options, trackedIds: new Set(["old-coin"]) }, ["old-coin: removed stablecoin is still in the tracked registry"]],
+    ["fails closed on an empty removal list", "", { removed: [] }, ["removed-stablecoin list is empty, so no retired profile redirect can be verified"]],
+  ])("%s", (_name, source, guardOptions, expected) => {
     expect(getRemovedStablecoinRedirectIssues(source, guardOptions)).toEqual(expected);
   });
 });
-
-const baseFlags = {
-  backing: "crypto-backed",
-  pegCurrency: "USD",
-  governance: "decentralized",
-  yieldBearing: false,
-  rwa: false,
-  navToken: false,
-} as const;
 
 function makeReview(reviewedStatus: NonNullable<StablecoinMeta["blacklistabilityReview"]>["reviewedStatus"]) {
   return {
@@ -708,31 +492,13 @@ function makeReview(reviewedStatus: NonNullable<StablecoinMeta["blacklistability
   };
 }
 
-function makeMeta(id: string, overrides: Partial<StablecoinMeta> = {}): StablecoinMeta {
-  return {
-    id,
-    name: id,
-    symbol: id.toUpperCase(),
-    flags: baseFlags,
-    ...overrides,
-  };
-}
-
 const parentRelationships: Partial<StablecoinMeta>[] = [
   { variantOf: "parent" },
   {
     mintAuthority: {
-      mintPath: "wrapped-or-variant-inherited",
-      authorityPosture: "none-resolved",
-      inheritedFrom: "parent",
-      confidence: "verified",
-      summary: "Fixture inherits its parent.",
-      review: {
-        sources: [{ label: "Parent docs", url: "https://example.com/parent" }],
-        evidence: "Fixture inherited mint authority.",
-        reviewer: "Fixture",
-        reviewedAt: "2026-05-12",
-      },
+      mintPath: "wrapped-or-variant-inherited", authorityPosture: "none-resolved", inheritedFrom: "parent",
+      confidence: "verified", summary: "Fixture inherits its parent.",
+      review: { sources: [{ label: "Parent docs", url: "https://example.com/parent" }], evidence: "Fixture inherited mint authority.", reviewer: "Fixture", reviewedAt: "2026-05-12" },
     },
   },
 ];
@@ -741,83 +507,48 @@ const unblacklistableParent = () => makeMeta("parent", { blacklistabilityReview:
 
 describe("blacklistability review data checks", () => {
   it("requires review coverage", () => {
-    const direct = makeMeta("direct", {
-      flags: {
-        ...baseFlags,
-        governance: "centralized",
-      },
-      blacklistabilityReview: makeReview(true),
-    });
-    const inherited = makeMeta("inherited", {
-      reserves: [{ name: "Direct reserve", pct: 100, risk: "low", coinId: "direct" }],
-      blacklistabilityReview: makeReview("inherited"),
-    });
-    const missing = makeMeta("missing");
-    const issues = findBlacklistabilityReviewIssues([direct, inherited, missing]);
-
-    expect(issues).toEqual([
-      {
-        id: "missing",
-        message: "stablecoin requires blacklistabilityReview",
-      },
+    const direct = makeMeta("direct", { flags: { ...BASE_FLAGS, governance: "centralized" }, blacklistabilityReview: makeReview(true) });
+    const inherited = makeMeta("inherited", { reserves: [{ name: "Direct reserve", pct: 100, risk: "low", coinId: "direct" }], blacklistabilityReview: makeReview("inherited") });
+    expect(findBlacklistabilityReviewIssues([direct, inherited, makeMeta("missing")])).toEqual([
+      { id: "missing", message: "stablecoin requires blacklistabilityReview" },
     ]);
   });
 
   it.each([undefined, []])("requires evidence when sources are %j and rationale is absent", (sources) => {
-    const coin = makeMeta("unsupported", {
-      blacklistabilityReview: { ...makeReview(false), sources, sourceFreeRationale: undefined },
-    });
-    expect(findBlacklistabilityReviewIssues([coin])).toEqual([{
-      id: "unsupported",
-      message: "blacklistabilityReview requires sources or sourceFreeRationale",
-    }]);
+    const coin = makeMeta("unsupported", { blacklistabilityReview: { ...makeReview(false), sources, sourceFreeRationale: undefined } });
+    expect(findBlacklistabilityReviewIssues([coin])).toEqual([
+      { id: "unsupported", message: "blacklistabilityReview requires sources or sourceFreeRationale" },
+    ]);
   });
 
   it("accepts sourced evidence without a source-free rationale", () => {
     const coin = makeMeta("sourced", {
-      blacklistabilityReview: {
-        ...makeReview(false),
-        sources: [{ label: "Token docs", url: "https://example.com/token" }],
-        sourceFreeRationale: undefined,
-      },
+      blacklistabilityReview: { ...makeReview(false), sources: [{ label: "Token docs", url: "https://example.com/token" }], sourceFreeRationale: undefined },
     });
     expect(findBlacklistabilityReviewIssues([coin])).toEqual([]);
   });
 
   describe.each(parentRelationships)("declared parent relationship %j", (relationship) => {
-    it.each([true, "possible", "inherited"] as const)(
-      "rejects a No child when its parent resolves to %s",
-      (parentStatus) => {
-        const parent = makeMeta("parent", { blacklistabilityReview: makeReview(parentStatus) });
-        const child = makeMeta("child", { ...relationship, blacklistabilityReview: makeReview(false) });
-        expect(findBlacklistabilityReviewIssues([child, parent])).toEqual([{
-          id: "child",
-          message: `blacklistabilityReview.reviewedStatus cannot be false while declared parent "parent" resolves to ${String(parentStatus)}`,
-        }]);
-      },
-    );
+    it.each([true, "possible", "inherited"] as const)("rejects a No child when its parent resolves to %s", (parentStatus) => {
+      const parent = makeMeta("parent", { blacklistabilityReview: makeReview(parentStatus) });
+      const child = makeMeta("child", { ...relationship, blacklistabilityReview: makeReview(false) });
+      expect(findBlacklistabilityReviewIssues([child, parent])).toEqual([{
+        id: "child",
+        message: `blacklistabilityReview.reviewedStatus cannot be false while declared parent "parent" resolves to ${String(parentStatus)}`,
+      }]);
+    });
 
     it.each([undefined, []])("rejects stale parent-only inheritance with reserves %j", (reserves) => {
-      const parent = unblacklistableParent();
-      const child = makeMeta("child", {
-        ...relationship,
-        reserves,
-        blacklistabilityReview: makeReview("inherited"),
-      });
-      expect(findBlacklistabilityReviewIssues([parent, child])).toEqual([{
+      const child = makeMeta("child", { ...relationship, reserves, blacklistabilityReview: makeReview("inherited") });
+      expect(findBlacklistabilityReviewIssues([unblacklistableParent(), child])).toEqual([{
         id: "child",
         message: "blacklistabilityReview.reviewedStatus inherited has only declared parent(s) resolving to false (parent) and no exposed or custodial reserve candidate",
       }]);
     });
 
     it("catches the sDOLA pattern even when the false parent is the entire reserve", () => {
-      const parent = unblacklistableParent();
-      const child = makeMeta("child", {
-        ...relationship,
-        reserves: [{ name: "Parent claim", pct: 100, risk: "low", coinId: "parent" }],
-        blacklistabilityReview: makeReview("inherited"),
-      });
-      expect(findBlacklistabilityReviewIssues([parent, child])).toEqual([
+      const child = makeMeta("child", { ...relationship, reserves: [{ name: "Parent claim", pct: 100, risk: "low", coinId: "parent" }], blacklistabilityReview: makeReview("inherited") });
+      expect(findBlacklistabilityReviewIssues([unblacklistableParent(), child])).toEqual([
         expect.objectContaining({ id: "child", message: expect.stringContaining("only declared parent(s)") }),
       ]);
     });
@@ -835,146 +566,76 @@ describe("blacklistability review data checks", () => {
       "does not apply active consistency checks to %s children",
       (status) => {
         for (const reviewedStatus of [false, "inherited"] as const) {
-          const parent = makeMeta("parent", {
-            blacklistabilityReview: makeReview(reviewedStatus === false),
-          });
-          const child = makeMeta("child", {
-            ...relationship,
-            status,
-            blacklistabilityReview: makeReview(reviewedStatus),
-          });
+          const parent = makeMeta("parent", { blacklistabilityReview: makeReview(reviewedStatus === false) });
+          const child = makeMeta("child", { ...relationship, status, blacklistabilityReview: makeReview(reviewedStatus) });
           expect(findBlacklistabilityReviewIssues([parent, child])).toEqual([]);
         }
       },
     );
   });
 
-  it.each([true, "possible", "inherited"] as const)(
-    "keeps an exposed %s reserve candidate without recomputing the 50%% test",
-    (reserveStatus) => {
-      const parent = unblacklistableParent();
-      const reserve = makeMeta("reserve", { blacklistabilityReview: makeReview(reserveStatus) });
-      const child = makeMeta("child", {
-        variantOf: parent.id,
-        blacklistabilityReview: makeReview("inherited"),
-        reserves: [
-          { name: "Parent", pct: 99, risk: "low", coinId: parent.id },
-          { name: "Other reserve", pct: 1, risk: "low", coinId: reserve.id },
-        ],
-      });
-      expect(findBlacklistabilityReviewIssues([parent, reserve, child])).toEqual([]);
-    },
-  );
+  it.each([true, "possible", "inherited"] as const)("keeps an exposed %s reserve candidate without recomputing the 50%% test", (reserveStatus) => {
+    const parent = unblacklistableParent();
+    const reserve = makeMeta("reserve", { blacklistabilityReview: makeReview(reserveStatus) });
+    const child = makeMeta("child", {
+      variantOf: parent.id, blacklistabilityReview: makeReview("inherited"),
+      reserves: [{ name: "Parent", pct: 99, risk: "low", coinId: parent.id }, { name: "Other reserve", pct: 1, risk: "low", coinId: reserve.id }],
+    });
+    expect(findBlacklistabilityReviewIssues([parent, reserve, child])).toEqual([]);
+  });
+
+  type ReserveFields = Partial<NonNullable<StablecoinMeta["reserves"]>[number]>;
+  const checkReserveCandidate = (fields: ReserveFields) => {
+    const parent = unblacklistableParent();
+    return findBlacklistabilityReviewIssues([parent, makeMeta("child", {
+      variantOf: parent.id, blacklistabilityReview: makeReview("inherited"),
+      reserves: [{ name: "Reserve", pct: 100, risk: "low", ...fields }],
+    })]);
+  };
 
   it.each([
-    { blacklistable: true },
-    { blacklistabilityExposure: "yes" },
-    { blacklistabilityExposure: "upstream" },
-    { blacklistabilityExposure: "possible" },
-    { assetClass: "cash" },
-    { assetClass: "bank-deposit" },
-    { assetClass: "treasury-bill" },
-    { assetClass: "government-security" },
-    { assetClass: "repo" },
-    { assetClass: "money-market-fund" },
-    { assetClass: "private-credit" },
-    { assetClass: "public-credit" },
-    { assetClass: "tokenized-security" },
-    { assetClass: "fund-share" },
-    { assetClass: "commodity-allocated" },
-  ] satisfies Partial<NonNullable<StablecoinMeta["reserves"]>[number]>[])(
-    "preserves a structured reserve candidate %j",
-    (reserveFields) => {
-      const parent = unblacklistableParent();
-      const child = makeMeta("child", {
-        variantOf: parent.id,
-        blacklistabilityReview: makeReview("inherited"),
-        reserves: [{ name: "Custodial or exposed reserve", pct: 100, risk: "low", ...reserveFields }],
-      });
-      expect(findBlacklistabilityReviewIssues([parent, child])).toEqual([]);
-    },
-  );
+    { blacklistable: true }, { blacklistabilityExposure: "yes" }, { blacklistabilityExposure: "upstream" }, { blacklistabilityExposure: "possible" },
+    ...(["cash", "bank-deposit", "treasury-bill", "government-security", "repo", "money-market-fund", "private-credit", "public-credit", "tokenized-security", "fund-share", "commodity-allocated"] as const).map((assetClass) => ({ assetClass })),
+  ] satisfies ReserveFields[])("preserves a structured reserve candidate %j", (fields) => {
+    expect(checkReserveCandidate(fields)).toEqual([]);
+  });
 
   it.each([
-    { blacklistabilityExposure: "no" },
-    { blacklistabilityExposure: "unknown" },
-    { assetClass: "cryptoasset" },
-    { assetClass: "protocol-position" },
-    { coinId: "child" },
-    { pct: 0, blacklistabilityExposure: "yes", sourceKey: "fixture:empty" },
-  ] satisfies Partial<NonNullable<StablecoinMeta["reserves"]>[number]>[])(
-    "does not rescue stale inheritance with a non-exposed reserve %j",
-    (reserveFields) => {
-      const parent = unblacklistableParent();
-      const child = makeMeta("child", {
-        variantOf: parent.id,
-        blacklistabilityReview: makeReview("inherited"),
-        reserves: [{ name: "Non-exposed reserve", pct: 100, risk: "low", ...reserveFields }],
-      });
-      expect(findBlacklistabilityReviewIssues([parent, child])).toEqual([
-        expect.objectContaining({ id: "child", message: expect.stringContaining("no exposed or custodial reserve candidate") }),
-      ]);
-    },
-  );
+    { blacklistabilityExposure: "no" }, { blacklistabilityExposure: "unknown" },
+    { assetClass: "cryptoasset" }, { assetClass: "protocol-position" },
+    { coinId: "child" }, { pct: 0, blacklistabilityExposure: "yes", sourceKey: "fixture:empty" },
+  ] satisfies ReserveFields[])("does not rescue stale inheritance with a non-exposed reserve %j", (fields) => {
+    expect(checkReserveCandidate(fields)).toEqual([
+      expect.objectContaining({ id: "child", message: expect.stringContaining("no exposed or custodial reserve candidate") }),
+    ]);
+  });
 
   it("checks both parent declarations and deduplicates an identical parent", () => {
     const parent = unblacklistableParent();
     const other = makeMeta("other", { blacklistabilityReview: makeReview("possible") });
-    const child = makeMeta("child", {
-      ...parentRelationships[1],
-      variantOf: other.id,
-      blacklistabilityReview: makeReview(false),
-    });
+    const child = makeMeta("child", { ...parentRelationships[1], variantOf: other.id, blacklistabilityReview: makeReview(false) });
     expect(findBlacklistabilityReviewIssues([parent, other, child])).toEqual([
       expect.objectContaining({ id: "child", message: expect.stringContaining('"other"') }),
     ]);
-    expect(findBlacklistabilityReviewIssues([
-      parent,
-      other,
-      { ...child, blacklistabilityReview: makeReview("inherited") },
-    ])).toEqual([]);
-    expect(findBlacklistabilityReviewIssues([
-      { ...parent, blacklistabilityReview: makeReview(true) },
-      { ...child, variantOf: parent.id },
-    ])).toHaveLength(1);
+    expect(findBlacklistabilityReviewIssues([parent, other, { ...child, blacklistabilityReview: makeReview("inherited") }])).toEqual([]);
+    expect(findBlacklistabilityReviewIssues([{ ...parent, blacklistabilityReview: makeReview(true) }, { ...child, variantOf: parent.id }])).toHaveLength(1);
   });
 
   it("accepts a No child of a No parent and does not invent a false status for missing reviews", () => {
     const parent = unblacklistableParent();
     const child = makeMeta("child", { variantOf: parent.id, blacklistabilityReview: makeReview(false) });
     expect(findBlacklistabilityReviewIssues([parent, child])).toEqual([]);
-    expect(findBlacklistabilityReviewIssues([
-      makeMeta("parent"),
-      { ...child, blacklistabilityReview: makeReview("inherited") },
-    ])).toEqual([{ id: "parent", message: "stablecoin requires blacklistabilityReview" }]);
+    expect(findBlacklistabilityReviewIssues([makeMeta("parent"), { ...child, blacklistabilityReview: makeReview("inherited") }]))
+      .toEqual([{ id: "parent", message: "stablecoin requires blacklistabilityReview" }]);
   });
 
   it("leaves reserve-based inheritance without a declared parent to evidence review", () => {
-    const coin = makeMeta("reserve-based", { blacklistabilityReview: makeReview("inherited") });
-    expect(findBlacklistabilityReviewIssues([coin])).toEqual([]);
+    expect(findBlacklistabilityReviewIssues([makeMeta("reserve-based", { blacklistabilityReview: makeReview("inherited") })])).toEqual([]);
   });
 });
 
-function makeCoin(overrides: Partial<StablecoinMeta> = {}): StablecoinMeta {
-  return {
-    id: "test-cdp",
-    name: "Test CDP",
-    symbol: "TCDP",
-    flags: {
-      backing: "crypto-backed",
-      pegCurrency: "USD",
-      governance: "decentralized",
-      yieldBearing: false,
-      rwa: false,
-      navToken: false,
-    },
-    collateral: "ETH",
-    pegMechanism: "CDP",
-    mechanismArchetype: "cdp",
-    detailProvider: "defillama",
-    ...overrides,
-  } as StablecoinMeta;
-}
+const makeCoin = (overrides: Partial<StablecoinMeta> = {}): StablecoinMeta =>
+  makeMeta("test-cdp", { name: "Test CDP", symbol: "TCDP", collateral: "ETH", pegMechanism: "CDP", mechanismArchetype: "cdp", detailProvider: "defillama", ...overrides });
 
 type OracleRisk = NonNullable<StablecoinMeta["oracleRisk"]>;
 type OracleBranch = NonNullable<OracleRisk["branches"]>[number];
@@ -997,8 +658,7 @@ function completeBranch(overrides: Partial<OracleBranch> = {}): OracleBranch {
 
 function reviewedMultiBranch(overrides: Partial<OracleRisk> = {}): OracleRisk {
   return {
-    tier: "standard-external",
-    summary: "Multiple collateral markets are reviewed separately.",
+    tier: "standard-external", summary: "Multiple collateral markets are reviewed separately.",
     branchApplicability: {
       disposition: "branches-required", reviewedAt: "2026-07-13", reviewer: "test",
       rationale: "Each collateral market has independent oracle and liquidation behavior.",
@@ -1051,110 +711,69 @@ it.each([
 });
 
 describe("analyzeOracleRiskCoverage", () => {
+  const AS_OF = { asOf: new Date("2026-08-01T00:00:00Z") };
+  const analyze = (oracleRisk: OracleRisk, opts?: { asOf: Date }) => analyzeOracleRiskCoverage([makeCoin({ oracleRisk })], opts);
+  const pathApp = (disposition: "not-applicable" | "branches-required", rationale: string, url: string) => ({
+    disposition, reviewedAt: "2026-07-13", reviewer: "test", confidence: "verified" as const,
+    rationale, sources: [{ label: "Source", url }],
+  });
+
   it("does not demand borrower branches from a reviewed allocation-only explicit inventory", () => {
-    const profile = reviewedMultiBranch({
-      branchModel: "single-path",
-      branches: undefined,
+    const result = analyze(reviewedMultiBranch({
+      branchModel: "single-path", branches: undefined,
       branchApplicability: { ...reviewedMultiBranch().branchApplicability!, disposition: "top-level-only" },
       paths: [{
-        id: "allocation", chain: "ethereum", address: "0x1111111111111111111111111111111111111111",
-        pricingAuthority: "none",
-        applicability: {
-          disposition: "not-applicable", reviewedAt: "2026-07-13", reviewer: "test", confidence: "verified",
-          rationale: "The exact direct-allocation contract has no price-sensitive authority.",
-          sources: [{ label: "Deployed source", url: "https://example.com/allocation" }],
-        },
+        id: "allocation", chain: "ethereum", address: "0x1111111111111111111111111111111111111111", pricingAuthority: "none",
+        applicability: pathApp("not-applicable", "The exact direct-allocation contract has no price-sensitive authority.", "https://example.com/allocation"),
       }],
-    });
-    const result = analyzeOracleRiskCoverage([makeCoin({ oracleRisk: profile })], { asOf: new Date("2026-08-01T00:00:00Z") });
+    }), AS_OF);
     expect(result.findings).toEqual([]);
     expect(result.branchNotApplicable).toBe(1);
     expect(result.branchesRequired).toBe(0);
   });
 
   it("does not inherit an allocation exception for an unreviewed new facilitator", () => {
-    const profile = reviewedMultiBranch({
+    const result = analyze(reviewedMultiBranch({
       paths: [{
-        id: "market", chain: "ethereum", address: "0x1111111111111111111111111111111111111111",
-        pricingAuthority: "external-price", branchId: "eth",
-        applicability: {
-          disposition: "branches-required", reviewedAt: "2026-07-13", reviewer: "test", confidence: "verified",
-          rationale: "The exact lending market consumes collateral prices.",
-          sources: [{ label: "Market source", url: "https://example.com/market" }],
-        },
+        id: "market", chain: "ethereum", address: "0x1111111111111111111111111111111111111111", pricingAuthority: "external-price", branchId: "eth",
+        applicability: pathApp("branches-required", "The exact lending market consumes collateral prices.", "https://example.com/market"),
       }, {
-        id: "new-facilitator", chain: "ethereum", address: "0x2222222222222222222222222222222222222222",
-        pricingAuthority: "unknown",
+        id: "new-facilitator", chain: "ethereum", address: "0x2222222222222222222222222222222222222222", pricingAuthority: "unknown",
       }],
-    });
-    const result = analyzeOracleRiskCoverage([makeCoin({ oracleRisk: profile })], { asOf: new Date("2026-08-01T00:00:00Z") });
+    }), AS_OF);
     expect(result.branchApplicabilityUnresolved).toBe(1);
     expect(result.reviewedBranchApplicability).toBe(0);
     expect(result.findings).toEqual([expect.objectContaining({ kind: "branch-applicability-unresolved" })]);
   });
 
   it("requires review provenance for complete profiles", () => {
-    const result = analyzeOracleRiskCoverage([
-      makeCoin({
-        oracleRisk: {
-          tier: "standard-external",
-          summary: "Standard external feeds are documented.",
-        },
-      }),
-    ]);
-
+    const result = analyze({ tier: "standard-external", summary: "Standard external feeds are documented." });
     expect(result.withOracleRisk).toBe(1);
     expect(result.completeProfiles).toBe(0);
     expect(result.findings).toContainEqual(expect.objectContaining({
-      kind: "missing-review-metadata",
-      detail: "oracleRisk missing reviewedAt, reviewer, confidence",
+      kind: "missing-review-metadata", detail: "oracleRisk missing reviewedAt, reviewer, confidence",
     }));
   });
 
   it("blocks missing branches and incomplete branch evidence for declared multi-branch systems", () => {
-    const missingBranches = analyzeOracleRiskCoverage([
-      makeCoin({ oracleRisk: reviewedMultiBranch({ branches: undefined }) }),
-    ]);
-    expect(missingBranches.findings).toEqual([expect.objectContaining({ kind: "missing-branches" })]);
-
-    const incomplete = analyzeOracleRiskCoverage([
-      makeCoin({
-        oracleRisk: reviewedMultiBranch({
-          branches: [{ id: "eth", label: "ETH", tier: "standard-external", summary: "ETH branch feed path." }],
-        }),
-      }),
-    ]);
+    expect(analyze(reviewedMultiBranch({ branches: undefined })).findings).toEqual([expect.objectContaining({ kind: "missing-branches" })]);
+    const incomplete = analyze(reviewedMultiBranch({ branches: [{ id: "eth", label: "ETH", tier: "standard-external", summary: "ETH branch feed path." }] }));
     expect(incomplete.completeBranches).toBe(0);
-    expect(incomplete.findings).toEqual([
-      expect.objectContaining({ kind: "missing-branch-evidence", detail: expect.stringContaining("eth branch") }),
-    ]);
+    expect(incomplete.findings).toEqual([expect.objectContaining({ kind: "missing-branch-evidence", detail: expect.stringContaining("eth branch") })]);
   });
 
   it("blocks a missing liquidation delay without schema-backed uncallability", () => {
-    const coin = makeCoin({
-      oracleRisk: reviewedMultiBranch({ branches: [completeBranch({ liquidationDelaySec: undefined })] }),
-    });
-    const result = analyzeOracleRiskCoverage([coin], { asOf: new Date("2026-08-01T00:00:00Z") });
-
+    const coin = makeCoin({ oracleRisk: reviewedMultiBranch({ branches: [completeBranch({ liquidationDelaySec: undefined })] }) });
+    const result = analyzeOracleRiskCoverage([coin], AS_OF);
     expect(result.completeProfiles).toBe(0);
     expect(result.completeBranches).toBe(0);
-    expect(result.findings).toEqual([
-      expect.objectContaining({
-        kind: "missing-branch-evidence",
-        detail: "eth branch missing liquidationDelaySec",
-      }),
-    ]);
+    expect(result.findings).toEqual([expect.objectContaining({ kind: "missing-branch-evidence", detail: "eth branch missing liquidationDelaySec" })]);
     expect(runCoverageCli([coin]).status).toBe(1);
   });
 
   it("counts schema-backed uncallable branches as complete without inventing a liquidation delay", () => {
-    const coin = makeCoin({
-      oracleRisk: reviewedMultiBranch({
-        branches: [completeBranch({ liquidationState: "uncallable", liquidationDelaySec: undefined })],
-      }),
-    });
-    const result = analyzeOracleRiskCoverage([coin], { asOf: new Date("2026-08-01T00:00:00Z") });
-
+    const coin = makeCoin({ oracleRisk: reviewedMultiBranch({ branches: [completeBranch({ liquidationState: "uncallable", liquidationDelaySec: undefined })] }) });
+    const result = analyzeOracleRiskCoverage([coin], AS_OF);
     expect(result.completeProfiles).toBe(1);
     expect(result.completeBranches).toBe(1);
     expect(result.findings).toEqual([]);
@@ -1195,8 +814,6 @@ describe("supply publication contracts", () => {
       'const getPrevWeekRaw = () => 0; getPrevWeekRaw();',
     ];
     for (const root of ["src/lib", "shared/lib", "worker/src/cron", "scripts/lib", "functions"]) {
-      // The rule is enabled once globally; one violating probe per root proves
-      // each config block reaches the rule, and src/lib carries every form.
       for (const source of root === "src/lib" ? deletedHelperForms : deletedHelperForms.slice(0, 1)) {
         const [result] = await eslint.lintText(source, { filePath: `${root}/__supply-probe.ts` });
         expect(result.messages.some((message) => message.ruleId === "pharos/no-zero-coercing-supply-helpers")).toBe(true);
@@ -1207,33 +824,13 @@ describe("supply publication contracts", () => {
   });
 });
 
-function coin(id: string, overrides: Partial<StablecoinMeta> = {}): StablecoinMeta {
-  return {
-    id,
-    name: id,
-    symbol: id,
-    flags: {
-      backing: "crypto-backed",
-      pegCurrency: "USD",
-      governance: "decentralized",
-      yieldBearing: false,
-      rwa: false,
-      navToken: false,
-    },
-    ...overrides,
-  };
-}
-
 describe("mechanism archetype coverage", () => {
-  it("blocks silent gaps and unreviewed overrides", () => {
-    const result = analyzeMechanismArchetypeCoverage([
-      coin("gap"),
-      coin("override", {
-        mechanismArchetype: "tbill",
-        archetypeOverride: true,
-      }),
-    ]);
+  const archReview = (disposition: "resolved" | "unresolved", rationale: string) => ({
+    disposition, reviewedAt: "2026-07-13", reviewer: "test", rationale, sources: [{ label: "Docs", url: "https://example.com" }],
+  });
 
+  it("blocks silent gaps and unreviewed overrides", () => {
+    const result = analyzeMechanismArchetypeCoverage([makeMeta("gap"), makeMeta("override", { mechanismArchetype: "tbill", archetypeOverride: true })]);
     expect(result.findings.map(({ id, kind }) => ({ id, kind }))).toEqual([
       { id: "gap", kind: "missing-unresolved-review" },
       { id: "override", kind: "invalid-override-review" },
@@ -1242,26 +839,17 @@ describe("mechanism archetype coverage", () => {
 
   it("excludes inactive parents from both totals and inheritance", () => {
     const result = analyzeMechanismArchetypeCoverage([
-      coin("parent", { status: "pre-launch", mechanismArchetype: "cdp" }),
-      coin("child", { variantOf: "parent", variantKind: "strategy-vault" }),
+      makeMeta("parent", { status: "pre-launch", mechanismArchetype: "cdp" }),
+      makeMeta("child", { variantOf: "parent", variantKind: "strategy-vault" }),
     ]);
     expect(result).toMatchObject({ active: 1, direct: 0, inherited: 0, reviewedUnresolved: 0, resolved: 0 });
-    expect(result.findings.map(({ id, kind }) => ({ id, kind }))).toEqual([
-      { id: "child", kind: "missing-unresolved-review" },
-    ]);
+    expect(result.findings.map(({ id, kind }) => ({ id, kind }))).toEqual([{ id: "child", kind: "missing-unresolved-review" }]);
   });
 
   it("does not count a variant's unresolved review when its parent cannot resolve", () => {
     const result = analyzeMechanismArchetypeCoverage([
-      coin("parent"),
-      coin("child", {
-        variantOf: "parent",
-        variantKind: "strategy-vault",
-        mechanismArchetypeReview: {
-          disposition: "unresolved", reviewedAt: "2026-07-13", reviewer: "test",
-          rationale: "No classified parent.", sources: [{ label: "Docs", url: "https://example.com" }],
-        },
-      }),
+      makeMeta("parent"),
+      makeMeta("child", { variantOf: "parent", variantKind: "strategy-vault", mechanismArchetypeReview: archReview("unresolved", "No classified parent.") }),
     ]);
     expect(result).toMatchObject({ active: 2, reviewedUnresolved: 0, resolved: 0 });
     expect(result.findings.map(({ id, kind }) => ({ id, kind }))).toEqual([
@@ -1271,18 +859,13 @@ describe("mechanism archetype coverage", () => {
   });
 
   it("requires a classification with resolved review metadata and accepts a reviewed override", () => {
-    const review = {
-      disposition: "resolved" as const, reviewedAt: "2026-07-13", reviewer: "test",
-      rationale: "Reviewed mechanism.", sources: [{ label: "Docs", url: "https://example.com" }],
-    };
+    const review = archReview("resolved", "Reviewed mechanism.");
     const result = analyzeMechanismArchetypeCoverage([
-      coin("gap", { mechanismArchetypeReview: review }),
-      coin("override", { mechanismArchetype: "tbill", archetypeOverride: true, mechanismArchetypeReview: review }),
+      makeMeta("gap", { mechanismArchetypeReview: review }),
+      makeMeta("override", { mechanismArchetype: "tbill", archetypeOverride: true, mechanismArchetypeReview: review }),
     ]);
     expect(result).toMatchObject({ active: 2, direct: 1, inherited: 0, reviewedUnresolved: 0, resolved: 1 });
-    expect(result.findings.map(({ id, kind }) => ({ id, kind }))).toEqual([
-      { id: "gap", kind: "missing-classification" },
-    ]);
+    expect(result.findings.map(({ id, kind }) => ({ id, kind }))).toEqual([{ id: "gap", kind: "missing-classification" }]);
   });
 });
 
@@ -1302,9 +885,7 @@ describe("frozen comparison invariants", () => {
   it.each(["left", "right"])("rejects a frozen %s member through the production assertion", (side) => {
     const frozenId = [...FROZEN_IDS][0];
     expect(frozenId).toBeDefined();
-    pairs.splice(0, pairs.length, side === "left"
-      ? [frozenId!, "usdt-tether"]
-      : ["usdt-tether", frozenId!]);
+    pairs.splice(0, pairs.length, side === "left" ? [frozenId!, "usdt-tether"] : ["usdt-tether", frozenId!]);
     expect(() => comparePages.assertStaticComparePairs()).toThrow("includes frozen stablecoin");
   });
 
@@ -1320,7 +901,6 @@ describe("frozen comparison invariants", () => {
   it("calls the comparison assertion explicitly from the lifecycle checker", async () => {
     const assertion = vi.spyOn(comparePages, "assertStaticComparePairs");
     vi.spyOn(console, "log").mockImplementation(() => {});
-    // Exercise module evaluation after installing the spy; a static import would run the checker too early.
     await import("../ci/check-frozen-invariants");
     expect(assertion).toHaveBeenCalledOnce();
   });
@@ -1328,28 +908,10 @@ describe("frozen comparison invariants", () => {
 
 describe("stablecoin data gate issues", () => {
   it("blocks tracked stablecoin rows with legacy algorithmic backing", () => {
-    expect(getTrackedAlgorithmicBackingIssue({
-      flags: {
-        backing: "algorithmic",
-        governance: "decentralized",
-        navToken: false,
-        pegCurrency: "USD",
-        rwa: false,
-        yieldBearing: false,
-      },
-    })).toContain("flags.backing=algorithmic");
+    expect(getTrackedAlgorithmicBackingIssue({ flags: flagsWith({ backing: "algorithmic" }) })).toContain("flags.backing=algorithmic");
   });
 
   it("allows tracked rows classified by current backing families", () => {
-    expect(getTrackedAlgorithmicBackingIssue({
-      flags: {
-        backing: "crypto-backed",
-        governance: "decentralized",
-        navToken: false,
-        pegCurrency: "USD",
-        rwa: false,
-        yieldBearing: false,
-      },
-    })).toBeNull();
+    expect(getTrackedAlgorithmicBackingIssue({ flags: BASE_FLAGS })).toBeNull();
   });
 });

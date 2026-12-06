@@ -108,37 +108,43 @@ const LINKED_RESERVES: ReserveSlice[] = [
   },
 ];
 
+function makePoR(
+  overrides: Partial<NonNullable<V9ExtensionRegistryMeta["proofOfReserves"]>> = {},
+  reportOverrides: Partial<NonNullable<NonNullable<V9ExtensionRegistryMeta["proofOfReserves"]>["latestReport"]>> = {},
+): NonNullable<V9ExtensionRegistryMeta["proofOfReserves"]> {
+  return {
+    type: "independent-audit",
+    url: "https://example.com/reports",
+    provider: "Independent examiner",
+    attestorTier: "niche",
+    ...overrides,
+    latestReport: {
+      periodEnd: "2026-07-12",
+      publishedAt: "2026-07-13",
+      assuranceMethod: "examination",
+      scope: "assets-and-liabilities",
+      liabilityReconciliation: "full",
+      reviewer: "fixture",
+      confidence: "verified",
+      sources: [reviewSource("Independent examiner report", "https://example.com/reserves")],
+      ...reportOverrides,
+    },
+  };
+}
+
 function dependencyMeta(reviewedAt: string): V9ExtensionRegistryMeta {
   return {
-    id: "alpha",
+    ...reviewedMeta(LINKED_RESERVES, { reviewedAt, compositionAsOf: reviewedAt }),
     mechanismArchetype: "fiat-cash",
     launchDate: "2020-01-01",
-    reserves: LINKED_RESERVES,
     liveReservesConfig: LIVE_RESERVES_CONFIG,
-    reserveReview: {
-      ...reviewPin(reviewedAt, [reviewSource("Reserve report", "https://example.com/reserves")], "fixture"),
-      confidence: "verified",
-      rationale: "Fixture review",
-      compositionBasis: "Fixture report",
-      compositionAsOf: reviewedAt,
-      scope: "full-composition",
-      knownUnknownExposure: "None",
-      knownUnknownExposurePct: 0,
-    },
   };
 }
 
 function dependencyMetaById(reviewedAt: string): Map<string, V9ExtensionRegistryMeta> {
   return new Map([
     ["alpha", dependencyMeta(reviewedAt)],
-    [
-      "beta",
-      {
-        id: "beta",
-        mechanismArchetype: "fiat-cash",
-        launchDate: "2020-01-01",
-      },
-    ],
+    ["beta", { id: "beta", mechanismArchetype: "fiat-cash", launchDate: "2020-01-01" }],
   ]);
 }
 
@@ -163,7 +169,6 @@ function reviewedMeta(
   };
 }
 
-// Named-firm parsing is independent of live MXNE's now-withheld assurance scope.
 const ISSUER_PREFIXED_NAMED_REPORT: V9ExtensionRegistryMeta = {
   ...reviewedMeta([{
     name: "Fixture CETES holdings", pct: 100, risk: "low",
@@ -171,18 +176,10 @@ const ISSUER_PREFIXED_NAMED_REPORT: V9ExtensionRegistryMeta = {
     riskFactors: ["credit"], liquidityHorizon: "unknown",
   }], { reviewedAt: "2026-08-20", compositionAsOf: "2026-07-24" }),
   id: "fixture-issuer-prefixed-report",
-  proofOfReserves: {
-    type: "independent-audit", url: "https://issuer.example/reports",
-    provider: "Etherfuse third-party attestations (BHR Mexico)",
-    attestorTier: "regional", cadence: "monthly",
-    latestReport: {
-      periodEnd: "2026-07-24", publishedAt: "2026-07-24",
-      assuranceMethod: "examination", scope: "assets-and-liabilities",
-      liabilityReconciliation: "full", reviewer: "Fixture reviewer",
-      confidence: "verified",
-      sources: [reviewSource("BHR Mexico signed examination", "https://issuer.example/report.pdf")],
-    },
-  },
+  proofOfReserves: makePoR(
+    { url: "https://issuer.example/reports", provider: "Etherfuse third-party attestations (BHR Mexico)", attestorTier: "regional", cadence: "monthly" },
+    { periodEnd: "2026-07-24", publishedAt: "2026-07-24", reviewer: "Fixture reviewer", sources: [reviewSource("BHR Mexico signed examination", "https://issuer.example/report.pdf")] },
+  ),
 };
 
 describe("v10.01 named reserve reports", () => {
@@ -433,6 +430,15 @@ describe("reviewed live unknown residuals", () => {
     expect(compile([{ ...vault, pct: 40 }, { ...vault, pct: 60 }], meta).result.score).toBe(whole);
   });
 
+  function expectOnlyAlphaQuarantined(
+    fixed: Parameters<typeof compileFacts>[0],
+    extension: Parameters<typeof compileFacts>[1],
+  ) {
+    const { assets } = compileFacts(fixed, extension);
+    expect(assets.filter((asset) => asset.gaps.some((gap) => gap.gapId.endsWith(":gap:asset-compilation"))).map((asset) => asset.assetId)).toEqual(["alpha"]);
+    expect(assets.find((asset) => asset.assetId === "alpha")!.reserveExposures).toEqual([]);
+  }
+
   it.each([
     ["live", "unrelated evidence"], ["live", "conflicting residual"], ["static", "unrelated evidence"],
   ])("quarantines only the %s own-liability asset with %s", (source, fault) => {
@@ -440,20 +446,17 @@ describe("reviewed live unknown residuals", () => {
     const { fixed, extension: original, result } = compile(source === "live" ? [vault] : [], meta);
     expect(result.score).toBe(0);
     const extension = structuredClone(original);
-    const overlay = extension.assets.find(row => row.assetId === "alpha")!;
+    const overlay = extension.assets.find((row) => row.assetId === "alpha")!;
     const classification = overlay.reserveClassifications[0]!;
-    const binding = overlay.componentEvidence.find(row => row.componentKey === `reserve-classification:${classification.exposureKey}`)!;
+    const binding = overlay.componentEvidence.find((row) => row.componentKey === `reserve-classification:${classification.exposureKey}`)!;
     if (fault === "unrelated evidence") {
-      const evidence = overlay.researchEvidence.find(row => row.evidenceKey === binding.evidenceKeys[0])!;
+      const evidence = overlay.researchEvidence.find((row) => row.evidenceKey === binding.evidenceKeys[0])!;
       overlay.researchEvidence.push({ ...evidence, evidenceKey: "fixture-launch-date", sourceId: "stablecoin-meta.launch-date" });
       binding.evidenceKeys = ["fixture-launch-date"];
     } else {
       classification.unclassifiedResidual = true;
     }
-    const { assets } = compileFacts(fixed, extension);
-    expect(assets.filter(asset => asset.gaps.some(gap => gap.gapId.endsWith(":gap:asset-compilation")))
-      .map(asset => asset.assetId)).toEqual(["alpha"]);
-    expect(assets.find(asset => asset.assetId === "alpha")!.reserveExposures).toEqual([]);
+    expectOnlyAlphaQuarantined(fixed, extension);
   });
 
   it("quarantines only the asset whose reviewed external disposition alone flips to own-liability", () => {
@@ -465,12 +468,9 @@ describe("reviewed live unknown residuals", () => {
     const { fixed, extension: original, result } = compile([cash], meta);
     expect(result.score).toBeGreaterThan(0);
     const extension = structuredClone(original);
-    extension.assets.find(row => row.assetId === "alpha")!.reserveClassifications
-      .find(row => row.trackedAssetDisposition === "reviewed-non-link")!.trackedAssetDisposition = "own-liability";
-    const { assets } = compileFacts(fixed, extension);
-    expect(assets.filter(asset => asset.gaps.some(gap => gap.gapId.endsWith(":gap:asset-compilation")))
-      .map(asset => asset.assetId)).toEqual(["alpha"]);
-    expect(assets.find(asset => asset.assetId === "alpha")!.reserveExposures).toEqual([]);
+    extension.assets.find((row) => row.assetId === "alpha")!.reserveClassifications
+      .find((row) => row.trackedAssetDisposition === "reviewed-non-link")!.trackedAssetDisposition = "own-liability";
+    expectOnlyAlphaQuarantined(fixed, extension);
   });
 
   it("keeps a fresh producer-confirmed own liability at zero after its review expires", () => {
@@ -843,10 +843,7 @@ describe("reviewed curated reserve admission", () => {
   function attestedResidualMeta(residualPct: number, prudential: boolean): V9ExtensionRegistryMeta {
     const meta = residualMeta(residualPct, false);
     if (prudential) meta.mintAuthority = { supervision: "prudential" } as V9ExtensionRegistryMeta["mintAuthority"];
-    meta.proofOfReserves = { type: "independent-audit", url: "https://example.com/reports", provider: "Independent examiner", attestorTier: "niche",
-      latestReport: { periodEnd: "2026-07-12", publishedAt: "2026-07-13", assuranceMethod: "examination",
-        scope: "assets-and-liabilities", liabilityReconciliation: "full", confidence: "verified", reviewer: "fixture",
-        sources: [reviewSource("Independent examiner report", "https://example.com/reserves")] } };
+    meta.proofOfReserves = makePoR();
     return meta;
   }
 
@@ -859,13 +856,13 @@ describe("reviewed curated reserve admission", () => {
           ["alpha", { ...meta, mechanismArchetype: "fiat-cash", launchDate: "2020-01-01" }],
           ["beta", { id: "beta", mechanismArchetype: "fiat-cash", launchDate: "2020-01-01" }],
         ]) });
-        const admitted = extension.assets.find(row => row.assetId === "alpha")!.reviewedStaticReserveRows!;
+        const admitted = extension.assets.find((row) => row.assetId === "alpha")!.reviewedStaticReserveRows!;
         expect(admitted.rows.reduce((sum, row) => sum + row.pct, 0)).toBeCloseTo(100, 12);
-        const alpha = compileFacts(fixed, extension).assets.find(row => row.assetId === "alpha")!;
+        const alpha = compileFacts(fixed, extension).assets.find((row) => row.assetId === "alpha")!;
         expect(alpha.reserveExposures.reduce((sum, row) => sum + row.weight, 0)).toBeCloseTo(1 - residualPct / 100, 12);
         expect(alpha.reserveResiduals.reduce((sum, row) => sum + row.weight, 0)).toBeCloseTo(residualPct / 100, 12);
         const result = evaluateV9ReserveExposures({ ...alpha, resolvedUpstreamExposures: [] }, V9_CANDIDATE_POLICY_V1);
-        const tails = result.contributions.filter(row => row.componentKey.startsWith("reserve:unclassified-residual:"));
+        const tails = result.contributions.filter((row) => row.componentKey.startsWith("reserve:unclassified-residual:"));
         expect(tails.reduce((sum, row) => sum + row.wholeAssetWeight!, 0)).toBeCloseTo(residualPct / 100, 12);
         for (const tail of tails) expect(tail).toMatchObject({
           score: unknownQuality("backing", "U") * V9_CANDIDATE_POLICY_V1.policy.semantic.backing.reserve.issuerAttestedConfidenceMultiplier,
@@ -874,41 +871,34 @@ describe("reviewed curated reserve admission", () => {
         if (residualPct === 100) expect(result.score).toBeLessThanOrEqual(unknownQuality("backing", "U"));
       }
       for (const prudential of [false, true]) {
-        const meta = attestedResidualMeta(residualPct, prudential);
-        const admit = prudential ? staticRows : auditedFallbackRows;
-        const admitted = admit(meta, CLOCK_SEC)!;
-        expect(admitted.rows.filter(row => !row.unclassifiedResidual).reduce((sum, row) => sum + row.pct, 0)).toBeCloseTo(100 - residualPct, 12);
-        expect(admitted.rows.filter(row => row.unclassifiedResidual).reduce((sum, row) => sum + row.pct, 0)).toBeCloseTo(residualPct, 12);
+        const admitted = (prudential ? staticRows : auditedFallbackRows)(attestedResidualMeta(residualPct, prudential), CLOCK_SEC)!;
+        expect(admitted.rows.filter((row) => !row.unclassifiedResidual).reduce((sum, row) => sum + row.pct, 0)).toBeCloseTo(100 - residualPct, 12);
+        expect(admitted.rows.filter((row) => row.unclassifiedResidual).reduce((sum, row) => sum + row.pct, 0)).toBeCloseTo(residualPct, 12);
       }
     },
   );
 
   it.each([false, true])("v10.01 retains denominator, identity and chronology rejection guards, portfolio=%s", (portfolio) => {
-    const missing = residualMeta(5.9490355116630695, portfolio);
-    missing.reserveReview!.nonLinkDispositions = [];
-    const mismatched = residualMeta(5.9490355116630695, portfolio);
-    mismatched.reserveReview!.nonLinkDispositions![0]!.pct /= 2;
-    const classified = residualMeta(5.9490355116630695, portfolio);
-    classified.reserves![1]!.assetClass = "cash";
-    const undated = residualMeta(5.9490355116630695, portfolio);
-    undated.reserveReview!.reviewedAt = "2026-07-11";
-    const duplicate = residualMeta(5.9490355116630695, portfolio);
-    duplicate.reserveReview!.nonLinkDispositions!.push({ ...duplicate.reserveReview!.nonLinkDispositions![0]! });
-    const incomplete = residualMeta(5.9490355116630695, portfolio);
-    incomplete.reserves![0]!.pct -= 1;
-    for (const meta of [missing, mismatched, classified, undated, duplicate, incomplete]) {
+    const mutations: Array<(m: V9ExtensionRegistryMeta) => void> = [
+      (m) => { m.reserveReview!.nonLinkDispositions = []; },
+      (m) => { m.reserveReview!.nonLinkDispositions![0]!.pct /= 2; },
+      (m) => { m.reserves![1]!.assetClass = "cash"; },
+      (m) => { m.reserveReview!.reviewedAt = "2026-07-11"; },
+      (m) => { m.reserveReview!.nonLinkDispositions!.push({ ...m.reserveReview!.nonLinkDispositions![0]! }); },
+      (m) => { m.reserves![0]!.pct -= 1; },
+    ];
+    for (const mutate of mutations) {
+      const meta = residualMeta(5.9490355116630695, portfolio);
+      mutate(meta);
       expect(standaloneRows(meta, CLOCK_SEC)).toBeNull();
-      expect(curatedFallbackRows({
-        ...meta, liveReservesConfig: LIVE_RESERVES_CONFIG,
-      }, CLOCK_SEC)).toBeNull();
+      expect(curatedFallbackRows({ ...meta, liveReservesConfig: LIVE_RESERVES_CONFIG }, CLOCK_SEC)).toBeNull();
     }
   });
 
   it("v10.01 preserves positive dust instead of discarding identified reserves", () => {
-    const meta = residualMeta(SCORE_EPSILON * 50, false);
-    const rows = standaloneRows(meta, CLOCK_SEC)!.rows;
-    expect(rows.find(row => row.unclassifiedResidual)!.pct).toBe(SCORE_EPSILON * 50);
-    expect(rows.find(row => !row.unclassifiedResidual)!.pct).toBe(100 - SCORE_EPSILON * 50);
+    const rows = standaloneRows(residualMeta(SCORE_EPSILON * 50, false), CLOCK_SEC)!.rows;
+    expect(rows.find((row) => row.unclassifiedResidual)!.pct).toBe(SCORE_EPSILON * 50);
+    expect(rows.find((row) => !row.unclassifiedResidual)!.pct).toBe(100 - SCORE_EPSILON * 50);
   });
 
   it.each([false, true])("keeps zero-residual admission and weights unchanged, portfolio=%s", (portfolio) => {
@@ -918,55 +908,24 @@ describe("reviewed curated reserve admission", () => {
     });
   });
 
-  it("admits reserve composition past 31 days but inside the seven-day reporting grace", () => {
-    const rows = [{ name: "Treasury bills", pct: 100, risk: "very-low" as const }];
-    const clockSec = Date.UTC(2026, 8, 7) / 1_000;
-    const meta = reviewedMeta(rows, {
-      reviewedAt: "2026-09-07",
-      compositionAsOf: "2026-07-31",
-    });
-
-    expect(standaloneRows(meta, clockSec)).not.toBeNull();
-  });
-
-  it("rejects reserve composition past the 31-day window and seven-day reporting grace", () => {
-    const rows = [{ name: "Treasury bills", pct: 100, risk: "very-low" as const }];
-    const clockSec = Date.UTC(2026, 8, 8) / 1_000;
-    const meta = reviewedMeta(rows, {
-      reviewedAt: "2026-09-08",
-      compositionAsOf: "2026-07-31",
-    });
-
-    expect(standaloneRows(meta, clockSec)).toBeNull();
+  it.each([
+    ["admits reserve composition past 31 days but inside the seven-day reporting grace", "2026-09-07", Date.UTC(2026, 8, 7) / 1_000, true],
+    ["rejects reserve composition past the 31-day window and seven-day reporting grace", "2026-09-08", Date.UTC(2026, 8, 8) / 1_000, false],
+  ] as const)("%s", (_label, reviewedAt, clockSec, admitted) => {
+    const meta = reviewedMeta([{ name: "Treasury bills", pct: 100, risk: "very-low" }], { reviewedAt, compositionAsOf: "2026-07-31" });
+    const result = standaloneRows(meta, clockSec);
+    if (admitted) expect(result).not.toBeNull();
+    else expect(result).toBeNull();
   });
 
   it("admits independent adapter dates only as composition evidence, never as audited assurance", () => {
     const rows = [{ name: "Cash", pct: 100, risk: "very-low" as const }];
     const meta = reviewedMeta(rows, { compositionSource: "live-adapter" });
     meta.liveReservesConfig = LIVE_RESERVES_CONFIG;
-    meta.proofOfReserves = {
-      type: "independent-audit",
-      url: "https://example.com/reports",
-      provider: "Independent examiner",
-      attestorTier: "niche",
-      latestReport: {
-        periodEnd: "2026-05-31",
-        publishedAt: "2026-06-10",
-        assuranceMethod: "examination",
-        scope: "assets-and-liabilities",
-        liabilityReconciliation: "full",
-        confidence: "verified",
-        reviewer: "fixture",
-        sources: [reviewSource("May report", "https://example.com/may")],
-      },
-    };
-    expect(curatedFallbackRows(meta, CLOCK_SEC)).toMatchObject({
-      rows, evidenceClass: "static-validated", provenance: "curated-fallback",
-    });
+    meta.proofOfReserves = makePoR({}, { periodEnd: "2026-05-31", publishedAt: "2026-06-10", sources: [reviewSource("May report", "https://example.com/may")] });
+    expect(curatedFallbackRows(meta, CLOCK_SEC)).toMatchObject({ rows, evidenceClass: "static-validated", provenance: "curated-fallback" });
     const evidence = new ReviewEvidenceBuilder(meta.id, CLOCK_SEC);
-    addReviewedStaticReserveEvidence(resolveReviewedReserveAdmission({
-      meta, clockSec: CLOCK_SEC, liveReserveRows: [],
-    }), evidence);
+    addReviewedStaticReserveEvidence(resolveReviewedReserveAdmission({ meta, clockSec: CLOCK_SEC, liveReserveRows: [] }), evidence);
     expect(evidence.finish().researchEvidence).toMatchObject([{
       sourceId: "stablecoin-meta.reviewed-curated-fallback-reserves",
       observedAtSec: Date.UTC(2026, 5, 30) / 1_000,
@@ -975,9 +934,7 @@ describe("reviewed curated reserve admission", () => {
       url: "https://example.com/reserves",
     }]);
     expect(auditedFallbackRows(meta, CLOCK_SEC)).toBeNull();
-    expect(staticRows({
-      ...meta, mintAuthority: { supervision: "prudential" } as V9ExtensionRegistryMeta["mintAuthority"],
-    }, CLOCK_SEC)).toBeNull();
+    expect(staticRows({ ...meta, mintAuthority: { supervision: "prudential" } as V9ExtensionRegistryMeta["mintAuthority"] }, CLOCK_SEC)).toBeNull();
     for (const candidate of [
       { ...meta, liveReservesConfig: undefined },
       { ...meta, reserveReview: { ...meta.reserveReview!, compositionSource: undefined } },
@@ -988,9 +945,7 @@ describe("reviewed curated reserve admission", () => {
       expect(standaloneRows(candidate, CLOCK_SEC)).toBeNull();
       expect(curatedFallbackRows(candidate, CLOCK_SEC)).toBeNull();
     }
-    const expired = reviewedMeta(rows, { compositionSource: "live-adapter", compositionAsOf: "2026-05-31" });
-    expired.liveReservesConfig = LIVE_RESERVES_CONFIG;
-    expired.proofOfReserves = meta.proofOfReserves;
+    const expired = { ...reviewedMeta(rows, { compositionSource: "live-adapter", compositionAsOf: "2026-05-31" }), liveReservesConfig: LIVE_RESERVES_CONFIG, proofOfReserves: meta.proofOfReserves };
     expect(curatedFallbackRows(expired, CLOCK_SEC)).toBeNull();
   });
 });
@@ -1000,21 +955,13 @@ describe("curated reserve dependency admission", () => {
     "publishes reviewed native mechanism as a serial claim or withholds a conflict (%s)",
     (nativeType) => {
       const base = makeV9TwoAssetFixedInput({ clockSec: DEPENDENCY_CLOCK_SEC });
-      const draft = draftOf(base);
       const metaById = dependencyMetaById("2026-08-19");
-      metaById.get("alpha")!.reserves = [{
-        sourceKey: "fixture:beta", name: "Beta reserve", pct: 100, risk: "low",
-        coinId: "beta", depType: "mechanism",
-      }];
+      metaById.get("alpha")!.reserves = [{ sourceKey: "fixture:beta", name: "Beta reserve", pct: 100, risk: "low", coinId: "beta", depType: "mechanism" }];
       const fixed = createReportCardsFixedInput({
-        ...draft,
-        liveReserveMap: { ...base.liveReserveMap, alpha: [{
-          sourceKey: "fixture:beta", name: "Beta live reserve", pct: 100, risk: "low", coinId: "beta",
-          ...(nativeType ? { depType: nativeType } : {}),
-        }] },
+        ...draftOf(base),
+        liveReserveMap: { ...base.liveReserveMap, alpha: [{ sourceKey: "fixture:beta", name: "Beta live reserve", pct: 100, risk: "low", coinId: "beta", ...(nativeType ? { depType: nativeType } : {}) }] },
       });
-      const dependency = buildExtension(fixed, { metaById })
-        .assets.find((asset) => asset.assetId === "alpha")!.dependencies;
+      const dependency = buildExtension(fixed, { metaById }).assets.find((asset) => asset.assetId === "alpha")!.dependencies;
       expect(dependency).not.toBeNull();
       if (dependency === null) throw new Error("Expected alpha dependency admission facts");
       if (nativeType) {
@@ -1022,9 +969,7 @@ describe("curated reserve dependency admission", () => {
         expect(dependency.diagnostics.graphState).toBe("invalid");
         expect(dependency.diagnostics.issueCodes).toContain("reviewed-dependency-type-conflict");
       } else {
-        expect(dependency.edges).toEqual([expect.objectContaining({
-          upstreamAssetId: "beta", dependencyType: "mechanism", weight: 1, economicRole: "serial-claim",
-        })]);
+        expect(dependency.edges).toEqual([expect.objectContaining({ upstreamAssetId: "beta", dependencyType: "mechanism", weight: 1, economicRole: "serial-claim" })]);
       }
     },
   );
@@ -1033,86 +978,43 @@ describe("curated reserve dependency admission", () => {
     "does not restore curated weights after a live %s rejection",
     (reason) => {
       const base = makeV9TwoAssetFixedInput({ clockSec: DEPENDENCY_CLOCK_SEC });
-      const draft = draftOf(base);
       const metaById = dependencyMetaById(reason === "expired" ? "2025-01-01" : "2026-08-19");
       const meta = metaById.get("alpha")!;
-      meta.reserves = [{
-        sourceKey: "fixture:beta", name: "Beta exposure", pct: 100, risk: "low", coinId: "beta",
-      }];
+      meta.reserves = [{ sourceKey: "fixture:beta", name: "Beta exposure", pct: 100, risk: "low", coinId: "beta" }];
       if (reason === "non-link") {
-        meta.reserveReview!.nonLinkDispositions = [{
-          reserveIndex: 0, reserveName: "Beta exposure", pct: 100,
-          disposition: "untracked-exogenous-asset", rationale: "Reference only, not a claim.",
-        }];
+        meta.reserveReview!.nonLinkDispositions = [{ reserveIndex: 0, reserveName: "Beta exposure", pct: 100, disposition: "untracked-exogenous-asset", rationale: "Reference only, not a claim." }];
       }
       const fixed = createReportCardsFixedInput({
-        ...draft,
-        liveReserveMap: { ...base.liveReserveMap, alpha: [{
-          sourceKey: reason === "no-match" ? "fixture:other" : "fixture:beta",
-          name: "Beta exposure", pct: 100, risk: "low",
-          ...(reason === "non-link" ? { coinId: "beta" } : {}),
-        }] },
+        ...draftOf(base),
+        liveReserveMap: { ...base.liveReserveMap, alpha: [{ sourceKey: reason === "no-match" ? "fixture:other" : "fixture:beta", name: "Beta exposure", pct: 100, risk: "low", ...(reason === "non-link" ? { coinId: "beta" } : {}) }] },
       });
       const extension = buildExtension(fixed, { metaById });
-      const expected = {
-        source: "live-unmapped", edges: [],
-        rejectionReasons: [{ sliceIndex: 0, reason }],
-      };
+      const expected = { source: "live-unmapped", edges: [], rejectionReasons: [{ sliceIndex: 0, reason }] };
       expect(extension.assets.find((asset) => asset.assetId === "alpha")!.dependencies).toMatchObject(expected);
-      const compiled = compileFacts(fixed, extension);
-      expect(compiled.assets.find((asset) => asset.assetId === "alpha")!.dependencies).toMatchObject(expected);
+      expect(compileFacts(fixed, extension).assets.find((asset) => asset.assetId === "alpha")!.dependencies).toMatchObject(expected);
     },
   );
 
-  function curatedBasketFixture(reviewedAt: string) {
-    const fixed = makeV9TwoAssetFixedInput({
-      omitAlphaReserve: true,
-      liveToFallbackCoins: ["alpha"],
-      clockSec: DEPENDENCY_CLOCK_SEC,
-    });
-    const extension = buildExtension(fixed, {
-      metaById: dependencyMetaById(reviewedAt),
-    });
-    return { fixed, extension };
-  }
-
-  it("drops curated basket edges when the reserve review is expired", () => {
-    const { fixed, extension } = curatedBasketFixture("2026-01-01");
+  it.each([
+    ["drops curated basket edges when the reserve review is expired", "2026-01-01", false],
+    ["keeps curated basket edges when the review is admissible", "2026-08-19", true],
+  ] as const)("%s", (_label, reviewedAt, admissible) => {
+    const fixed = makeV9TwoAssetFixedInput({ omitAlphaReserve: true, liveToFallbackCoins: ["alpha"], clockSec: DEPENDENCY_CLOCK_SEC });
+    const extension = buildExtension(fixed, { metaById: dependencyMetaById(reviewedAt) });
     const alpha = extension.assets.find((asset) => asset.assetId === "alpha")!;
     expect(alpha.dependencies).toMatchObject({
       source: "curated-reserve",
       diagnostics: { graphState: "valid", issueCodes: [] },
-      edges: [],
+      edges: admissible ? [{ upstreamAssetId: "beta", dependencyType: "collateral", weight: 0.5 }] : [],
     });
-
     const compiled = compileFacts(fixed, extension);
-    const compiledAlpha = compiled.assets.find((asset) => asset.assetId === "alpha")!;
-    expect(compiledAlpha.reserveStatus.observationState).toBe("missing");
-    // v10.48 does not apply: the expired book names a tracked asset, so no
-    // exact admitted price exists and the origin gap stands.
-    expect(compiledAlpha.gaps).toContainEqual(
-      expect.objectContaining({ reasonCode: "missing-reserve-composition" }),
-    );
+    if (!admissible) {
+      const compiledAlpha = compiled.assets.find((asset) => asset.assetId === "alpha")!;
+      expect(compiledAlpha.reserveStatus.observationState).toBe("missing");
+      expect(compiledAlpha.gaps).toContainEqual(expect.objectContaining({ reasonCode: "missing-reserve-composition" }));
+    }
     expect(
-      evaluateV9FactSet(compiled, V9_CANDIDATE_POLICY_V1)
-        .assets.find((asset) => asset.assetId === "alpha")!
-        .scoreInput.dependencyReasons.map((reason) => reason.code),
-    ).not.toContain("unreviewed-dependency-relationships");
-  });
-
-  it("keeps curated basket edges when the review is admissible", () => {
-    const { fixed, extension } = curatedBasketFixture("2026-08-19");
-    const alpha = extension.assets.find((asset) => asset.assetId === "alpha")!;
-    expect(alpha.dependencies).toMatchObject({
-      source: "curated-reserve",
-      diagnostics: { graphState: "valid", issueCodes: [] },
-      edges: [{ upstreamAssetId: "beta", dependencyType: "collateral", weight: 0.5 }],
-    });
-
-    const compiled = compileFacts(fixed, extension);
-    expect(
-      evaluateV9FactSet(compiled, V9_CANDIDATE_POLICY_V1)
-        .assets.find((asset) => asset.assetId === "alpha")!
+      evaluateV9FactSet(compiled, V9_CANDIDATE_POLICY_V1).assets.find((asset) => asset.assetId === "alpha")!
         .scoreInput.dependencyReasons.map((reason) => reason.code),
     ).not.toContain("unreviewed-dependency-relationships");
   });
@@ -1120,41 +1022,30 @@ describe("curated reserve dependency admission", () => {
   it.each(["current", "expired", "mismatched"] as const)(
     "keeps probable named-report basket admission aligned with reserves: %s",
     (reportState) => {
-      const fixed = makeV9TwoAssetFixedInput({
-        omitAlphaReserve: true, liveToFallbackCoins: ["alpha"], clockSec: DEPENDENCY_CLOCK_SEC,
-      });
+      const fixed = makeV9TwoAssetFixedInput({ omitAlphaReserve: true, liveToFallbackCoins: ["alpha"], clockSec: DEPENDENCY_CLOCK_SEC });
       const metaById = dependencyMetaById("2026-08-19");
       const meta = metaById.get("alpha")!;
       const periodEnd = reportState === "expired" ? "2026-01-01" : "2026-08-18";
-      meta.reserveReview = {
-        ...meta.reserveReview!, confidence: "probable", compositionAsOf: periodEnd,
-      };
-      meta.proofOfReserves = {
-        type: "attestation", url: "https://example.com/transparency", provider: "BDO Italia",
-        attestorTier: "regional", cadence: "monthly",
-        latestReport: {
+      meta.reserveReview = { ...meta.reserveReview!, confidence: "probable", compositionAsOf: periodEnd };
+      meta.proofOfReserves = makePoR(
+        { type: "attestation", url: "https://example.com/transparency", provider: "BDO Italia", attestorTier: "regional", cadence: "monthly" },
+        {
           periodEnd: reportState === "mismatched" ? "2026-08-17" : periodEnd,
-          publishedAt: "2026-08-19", assuranceMethod: "attestation",
-          scope: "assets-and-liabilities", liabilityReconciliation: "partial",
+          publishedAt: "2026-08-19", assuranceMethod: "attestation", liabilityReconciliation: "partial",
           reviewer: "Fixture reviewer", confidence: "probable",
           sources: [reviewSource("BDO Italia signed reserve report", "https://example.com/reserves")],
         },
-      };
+      );
       expect(curatedFallbackRows(meta, fixed.clockSec)).toBeNull();
       const audited = auditedFallbackRows(meta, fixed.clockSec);
       const extension = buildExtension(fixed, { metaById });
       const alpha = extension.assets.find((asset) => asset.assetId === "alpha")!;
-      const compiled = compileFacts(fixed, extension)
-        .assets.find((asset) => asset.assetId === "alpha")!;
+      const compiled = compileFacts(fixed, extension).assets.find((asset) => asset.assetId === "alpha")!;
       if (reportState === "current") {
         expect(audited).toMatchObject({ provenance: "audited-fallback", rows: LINKED_RESERVES });
         expect(alpha.reviewedStaticReserveRows).toMatchObject({ provenance: "audited-fallback" });
-        expect(compiled.reserveExposures).toContainEqual(expect.objectContaining({
-          trackedAssetId: "beta", weight: 0.5,
-        }));
-        expect(compiled.dependencies.edges).toEqual([expect.objectContaining({
-          upstreamAssetId: "beta", dependencyType: "collateral", weight: 0.5,
-        })]);
+        expect(compiled.reserveExposures).toContainEqual(expect.objectContaining({ trackedAssetId: "beta", weight: 0.5 }));
+        expect(compiled.dependencies.edges).toEqual([expect.objectContaining({ upstreamAssetId: "beta", dependencyType: "collateral", weight: 0.5 })]);
       } else {
         expect(audited).toBeNull();
         expect(alpha.dependencies!.edges).toEqual([]);
@@ -1274,405 +1165,179 @@ describe("reviewedClassifications", () => {
     }).dependencies).toEqual([]);
   });
 
-  const classifiedCash: ReserveSlice = {
-    name: "Cash",
-    pct: 100,
-    risk: "very-low",
-    assetClass: "bank-deposit",
-    issuerOrObligor: "Reserve bank",
-  };
+  const SOURCE_NATIVE_UNCLASSIFIED = { classificationKey: expect.stringMatching(/^source-native:/), assetClass: null };
+  const slice = (name: string, pct: number, risk: ReserveSlice["risk"], extra: Partial<ReserveSlice> = {}): ReserveSlice =>
+    ({ name, pct, risk, ...extra });
+  const classifiedCash = slice("Cash", 100, "very-low", { assetClass: "bank-deposit", issuerOrObligor: "Reserve bank" });
 
   it.each([
     ["admits a reviewed reserve classification inside 365 days", "2025-08-21", /^registry-reviewed:/, "bank-deposit"],
     ["rejects a reviewed reserve classification past 365 days", "2025-08-19", /^source-native:/, null],
   ])("%s", (_title, reviewedAt, classificationPrefix, assetClass) => {
-    const clockSec = Date.UTC(2026, 7, 20) / 1_000;
     const classifications = reviewedClassifications(
-      [{ name: "Cash", pct: 100, risk: "very-low" }],
+      [slice("Cash", 100, "very-low")],
       reviewedMeta([classifiedCash], { reviewedAt, compositionAsOf: reviewedAt }),
-      clockSec,
+      DEPENDENCY_CLOCK_SEC,
     );
-
-    expect(classifications[0]).toMatchObject({
-      classificationKey: expect.stringMatching(classificationPrefix),
-      assetClass,
-    });
+    expect(classifications[0]).toMatchObject({ classificationKey: expect.stringMatching(classificationPrefix), assetClass });
   });
 
   it("does not let a live adapter mask an expired reviewed classification", () => {
-    const clockSec = Date.UTC(2026, 7, 20) / 1_000;
     const classifications = reviewedClassifications(
-      [{ sourceKey: "fixture:cash", name: "Current cash", pct: 100, risk: "very-low" }],
-      reviewedMeta(
-        [{ ...classifiedCash, sourceKey: "fixture:cash" }],
-        { reviewedAt: "2025-08-19", compositionAsOf: "2025-08-19" },
-      ),
-      clockSec,
+      [slice("Current cash", 100, "very-low", { sourceKey: "fixture:cash" })],
+      reviewedMeta([{ ...classifiedCash, sourceKey: "fixture:cash" }], { reviewedAt: "2025-08-19", compositionAsOf: "2025-08-19" }),
+      DEPENDENCY_CLOCK_SEC,
     );
-
-    expect(classifications[0]).toMatchObject({
-      classificationKey: expect.stringMatching(/^source-native:/),
-      assetClass: null,
-      issuerOrObligorKey: null,
-    });
+    expect(classifications[0]).toMatchObject({ ...SOURCE_NATIVE_UNCLASSIFIED, issuerOrObligorKey: null });
   });
 
   it("classifies exact tracked-asset slices without guessing from vague labels", () => {
     const classifications = reserveClassifications([
-      { name: "Parent shares", pct: 80, risk: "low", coinId: "parent-stablecoin", depType: "wrapper" },
-      { name: "Solana", pct: 20, risk: "medium" },
+      slice("Parent shares", 80, "low", { coinId: "parent-stablecoin", depType: "wrapper" }),
+      slice("Solana", 20, "medium"),
     ]);
-
-    expect(classifications).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          assetClass: "stablecoin",
-          issuerOrObligorKey: "asset:parent-stablecoin",
-          failureDomains: [{ kind: "reserve-issuer", key: "asset:parent-stablecoin" }],
-        }),
-        expect.objectContaining({
-          assetClass: null,
-          issuerOrObligorKey: null,
-          failureDomains: [],
-        }),
-      ]),
-    );
+    expect(classifications).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        assetClass: "stablecoin", issuerOrObligorKey: "asset:parent-stablecoin",
+        failureDomains: [{ kind: "reserve-issuer", key: "asset:parent-stablecoin" }],
+      }),
+      expect.objectContaining({ assetClass: null, issuerOrObligorKey: null, failureDomains: [] }),
+    ]));
   });
 
   it("fills missing live classification fields from one normalized name and rounded weight match", () => {
     const classifications = reviewedClassifications(
-      [{ name: "U.S. Treasury Bills", pct: 61.2, risk: "very-low" }],
-      reviewedMeta([
-        {
-          name: "US Treasury bills",
-          pct: 61.03,
-          risk: "very-low",
-          assetClass: "treasury-bill",
-          issuerOrObligor: "United States Treasury",
-          riskFactors: ["duration", "liquidity", "custody"],
-          liquidityHorizon: "one-day",
-          maturityDaysMax: 90,
-        },
-      ]),
+      [slice("U.S. Treasury Bills", 61.2, "very-low")],
+      reviewedMeta([slice("US Treasury bills", 61.03, "very-low", {
+        assetClass: "treasury-bill", issuerOrObligor: "United States Treasury",
+        riskFactors: ["duration", "liquidity", "custody"], liquidityHorizon: "one-day", maturityDaysMax: 90,
+      })]),
       CLOCK_SEC,
     );
-
     expect(classifications).toHaveLength(1);
     expect(classifications[0]).toMatchObject({
-      assetClass: "treasury-bill",
-      issuerOrObligorKey: "United States Treasury",
-      riskFactors: ["custody", "duration", "liquidity"],
-      liquidityHorizon: "one-day",
-      maturityDaysMax: 90,
+      assetClass: "treasury-bill", issuerOrObligorKey: "United States Treasury",
+      riskFactors: ["custody", "duration", "liquidity"], liquidityHorizon: "one-day", maturityDaysMax: 90,
       failureDomains: [{ kind: "reserve-issuer", key: "United States Treasury" }],
     });
     expect(classifications[0]!.classificationKey).toMatch(/^registry-reviewed:reserve:/);
   });
 
   it("matches legacy rows by unique name regardless of weight and rejects ambiguity or invalid review state", () => {
-    const live = [{ name: "Cash", pct: 15, risk: "very-low" as const }];
-    const structuredCash: ReserveSlice = {
-      name: "Cash",
-      pct: 22,
-      risk: "very-low",
-      assetClass: "bank-deposit",
-      issuerOrObligor: "Reserve bank",
-      riskFactors: ["counterparty", "custody"],
-      liquidityHorizon: "immediate",
-    };
+    const live = [slice("Cash", 15, "very-low")];
+    const structuredCash = slice("Cash", 22, "very-low", {
+      assetClass: "bank-deposit", issuerOrObligor: "Reserve bank", riskFactors: ["counterparty", "custody"], liquidityHorizon: "immediate",
+    });
     expect(reviewedClassifications(live, reviewedMeta([structuredCash]), CLOCK_SEC)[0]).toMatchObject({
-      classificationKey: expect.stringMatching(/^registry-reviewed:/),
-      assetClass: "bank-deposit",
-      issuerOrObligorKey: "Reserve bank",
+      classificationKey: expect.stringMatching(/^registry-reviewed:/), assetClass: "bank-deposit", issuerOrObligorKey: "Reserve bank",
     });
-
-    const ambiguous = reviewedMeta([
-      { ...structuredCash, pct: 14.8 },
-      { ...structuredCash, pct: 15.2 },
-    ]);
-    expect(reviewedClassifications(live, ambiguous, CLOCK_SEC)[0]).toMatchObject({
-      classificationKey: expect.stringMatching(/^source-native:/),
-      assetClass: null,
-    });
-
-    const unknownReview = reviewedMeta([{ ...structuredCash, pct: 15 }], { confidence: "unknown" });
-    expect(reviewedClassifications(live, unknownReview, CLOCK_SEC)[0]).toMatchObject({
-      classificationKey: expect.stringMatching(/^source-native:/),
-      assetClass: null,
-    });
-
-    const futureReview = reviewedMeta([{ ...structuredCash, pct: 15 }], { reviewedAt: "2026-07-15" });
-    expect(reviewedClassifications(live, futureReview, CLOCK_SEC)[0]).toMatchObject({
-      classificationKey: expect.stringMatching(/^source-native:/),
-      assetClass: null,
-    });
-
-    const futureComposition = reviewedMeta([{ ...structuredCash, pct: 15 }], { compositionAsOf: "2026-07-15" });
-    expect(reviewedClassifications(live, futureComposition, CLOCK_SEC)[0]).toMatchObject({
-      classificationKey: expect.stringMatching(/^source-native:/),
-      assetClass: null,
-    });
+    for (const badMeta of [
+      reviewedMeta([{ ...structuredCash, pct: 14.8 }, { ...structuredCash, pct: 15.2 }]),
+      reviewedMeta([{ ...structuredCash, pct: 15 }], { confidence: "unknown" }),
+      reviewedMeta([{ ...structuredCash, pct: 15 }], { reviewedAt: "2026-07-15" }),
+      reviewedMeta([{ ...structuredCash, pct: 15 }], { compositionAsOf: "2026-07-15" }),
+    ]) {
+      expect(reviewedClassifications(live, badMeta, CLOCK_SEC)[0]).toMatchObject(SOURCE_NATIVE_UNCLASSIFIED);
+    }
   });
 
   it("matches only the exact Bitcoin identity in the current USDT live/reviewed shapes", () => {
-    const live: ReserveSlice[] = [
-      { name: "Direct & indirect U.S. Treasury Bills", pct: 73.5, risk: "very-low" },
-      {
-        name: "Other reserves (cash & equivalents, secured loans, corporate bonds, other investments)",
-        pct: 12.4,
-        risk: "medium",
-      },
-      { name: "Physical gold bars", pct: 10.4, risk: "very-low" },
-      { name: "Bitcoin", pct: 3.7, risk: "medium" },
+    const live = [
+      slice("Direct & indirect U.S. Treasury Bills", 73.5, "very-low"),
+      slice("Other reserves (cash & equivalents, secured loans, corporate bonds, other investments)", 12.4, "medium"),
+      slice("Physical gold bars", 10.4, "very-low"),
+      slice("Bitcoin", 3.7, "medium"),
     ];
-    const reviewed: ReserveSlice[] = [
-      {
-        name: "U.S. Treasury bills",
-        pct: 61.03,
-        risk: "very-low",
-        assetClass: "treasury-bill",
-        issuerOrObligor: "United States Treasury",
-        riskFactors: ["duration", "liquidity", "custody"],
-        liquidityHorizon: "one-day",
-      },
-      {
-        name: "Precious metals",
-        pct: 10.34,
-        risk: "medium",
-        assetClass: "other",
-        issuerOrObligor: "Physical gold inventory",
-        riskFactors: ["market", "custody", "liquidity"],
-        liquidityHorizon: "seven-days",
-      },
-      {
-        name: "Bitcoin",
-        pct: 3.45,
-        risk: "high",
-        assetClass: "cryptoasset",
-        riskFactors: ["market", "custody", "liquidity"],
-        liquidityHorizon: "seven-days",
-      },
+    const reviewed = [
+      slice("U.S. Treasury bills", 61.03, "very-low", { assetClass: "treasury-bill", issuerOrObligor: "United States Treasury", riskFactors: ["duration", "liquidity", "custody"], liquidityHorizon: "one-day" }),
+      slice("Precious metals", 10.34, "medium", { assetClass: "other", issuerOrObligor: "Physical gold inventory", riskFactors: ["market", "custody", "liquidity"], liquidityHorizon: "seven-days" }),
+      slice("Bitcoin", 3.45, "high", { assetClass: "cryptoasset", riskFactors: ["market", "custody", "liquidity"], liquidityHorizon: "seven-days" }),
     ];
-
     const classifications = reviewedClassifications(live, reviewedMeta(reviewed), CLOCK_SEC);
     expect(classifications.filter((row) => row.classificationKey.startsWith("registry-reviewed:"))).toHaveLength(1);
     expect(classifications.find((row) => row.assetClass === "cryptoasset")).toMatchObject({
-      issuerOrObligorKey: null,
-      riskFactors: ["custody", "liquidity", "market"],
-      liquidityHorizon: "seven-days",
+      issuerOrObligorKey: null, riskFactors: ["custody", "liquidity", "market"], liquidityHorizon: "seven-days",
     });
   });
 
   it("uses explicit source keys across label and weight changes and fails closed on key mismatch", () => {
-    const reviewed = reviewedMeta([{
-      sourceKey: "circle:usdc:treasuries-under-3m",
-      name: "<3-Month U.S. Treasuries",
-      pct: 71.9,
-      risk: "very-low",
-      assetClass: "treasury-bill",
-      issuerOrObligor: "United States Treasury",
-      coinId: "treasury-proxy",
-    }]);
-    const matchedLive: ReserveSlice[] = [{
-      sourceKey: "circle:usdc:treasuries-under-3m",
-      name: "Treasury securities under 93 days",
-      pct: 12,
-      risk: "very-low",
-    }];
-
+    const reviewed = reviewedMeta([slice("<3-Month U.S. Treasuries", 71.9, "very-low", {
+      sourceKey: "circle:usdc:treasuries-under-3m", assetClass: "treasury-bill", issuerOrObligor: "United States Treasury", coinId: "treasury-proxy",
+    })]);
+    const matchedLive = [slice("Treasury securities under 93 days", 12, "very-low", { sourceKey: "circle:usdc:treasuries-under-3m" })];
     expect(reviewedClassifications(matchedLive, reviewed, CLOCK_SEC)[0]).toMatchObject({
-      classificationKey: expect.stringMatching(/^registry-reviewed:/),
-      assetClass: "treasury-bill",
-      issuerOrObligorKey: "United States Treasury",
+      classificationKey: expect.stringMatching(/^registry-reviewed:/), assetClass: "treasury-bill", issuerOrObligorKey: "United States Treasury",
     });
-    expect(dependencyReserveSlices(matchedLive, reviewed, CLOCK_SEC).slices[0]).toMatchObject({
-      coinId: "treasury-proxy",
-    });
+    expect(dependencyReserveSlices(matchedLive, reviewed, CLOCK_SEC).slices[0]).toMatchObject({ coinId: "treasury-proxy" });
 
-    const mismatchedLive = [{
-      ...matchedLive[0]!,
-      sourceKey: "circle:usdc:different-slice",
-      name: "<3-Month U.S. Treasuries",
-    }];
-    expect(reviewedClassifications(mismatchedLive, reviewed, CLOCK_SEC)[0]).toMatchObject({
-      classificationKey: expect.stringMatching(/^source-native:/),
-      assetClass: null,
-    });
+    const mismatchedLive = [{ ...matchedLive[0]!, sourceKey: "circle:usdc:different-slice", name: "<3-Month U.S. Treasuries" }];
+    expect(reviewedClassifications(mismatchedLive, reviewed, CLOCK_SEC)[0]).toMatchObject(SOURCE_NATIVE_UNCLASSIFIED);
     expect(dependencyReserveSlices(mismatchedLive, reviewed, CLOCK_SEC).slices[0]!.coinId).toBeUndefined();
   });
 
   it("rejects duplicate explicit source keys on either side", () => {
     const sourceKey = "fixture:alpha:cash";
-    const reviewed = reviewedMeta([{
-      sourceKey,
-      name: "Cash",
-      pct: 100,
-      risk: "very-low",
-      assetClass: "bank-deposit",
-    }]);
-    const duplicateLive = [
-      { sourceKey, name: "Cash A", pct: 50, risk: "very-low" as const },
-      { sourceKey, name: "Cash B", pct: 50, risk: "very-low" as const },
-    ];
-    // Both source-key rows share one exposure identity, but ambiguity must
-    // prevent the reviewed bank-deposit classification from being attached.
+    const reviewed = reviewedMeta([slice("Cash", 100, "very-low", { sourceKey, assetClass: "bank-deposit" })]);
+    const duplicateLive = [slice("Cash A", 50, "very-low", { sourceKey }), slice("Cash B", 50, "very-low", { sourceKey })];
     expect(reviewedClassifications(duplicateLive, reviewed, CLOCK_SEC)).toMatchObject([
       { classificationKey: "source-native:reserve:8450f631d74b8b6ac00b13cd", assetClass: null },
     ]);
-
-    const duplicateReviewed = reviewedMeta([
-      ...reviewed.reserves!,
-      { ...reviewed.reserves![0]!, name: "Duplicate cash" },
-    ]);
+    const duplicateReviewed = reviewedMeta([...reviewed.reserves!, { ...reviewed.reserves![0]!, name: "Duplicate cash" }]);
     expect(reviewedClassifications([duplicateLive[0]!], duplicateReviewed, CLOCK_SEC)[0]).toMatchObject({
       classificationKey: expect.stringMatching(/^source-native:/),
     });
   });
 
-  it("strips an inferred dependency link when the review dispositions the slice as a non-link", () => {
-    const reviewed = reviewedMeta(
-      [
-        {
-          sourceKey: "fixture:alpha:beta-exposure",
-          name: "Beta stablecoin",
-          pct: 100,
-          risk: "low",
-          coinId: "beta",
-          depType: "collateral",
-        },
-      ],
-      {
-        nonLinkDispositions: [
-          {
-            reserveIndex: 0,
-            reserveName: "Beta stablecoin",
-            pct: 100,
-            disposition: "untracked-exogenous-asset",
-            rationale: "The exposure is a price reference, not a redemption claim on beta.",
-          },
-        ],
-      },
-    );
-    const live: ReserveSlice[] = [
-      {
-        sourceKey: "fixture:alpha:beta-exposure",
-        name: "Beta exposure",
-        pct: 100,
-        risk: "low",
-        coinId: "beta",
-        depType: "collateral",
-      },
-    ];
+  const betaExposureReviewed = slice("Beta stablecoin", 100, "low", {
+    sourceKey: "fixture:alpha:beta-exposure", coinId: "beta", depType: "collateral",
+  });
+  const betaExposureLive = slice("Beta exposure", 100, "low", { sourceKey: "fixture:alpha:beta-exposure" });
 
-    const { slices: [slice] } = dependencyReserveSlices(live, reviewed, CLOCK_SEC);
-    expect(slice).toMatchObject({ name: "Beta exposure", pct: 100 });
-    expect(slice!.coinId).toBeUndefined();
-    expect(slice!.depType).toBeUndefined();
+  it("strips an inferred dependency link when the review dispositions the slice as a non-link", () => {
+    const reviewed = reviewedMeta([betaExposureReviewed], {
+      nonLinkDispositions: [{
+        reserveIndex: 0, reserveName: "Beta stablecoin", pct: 100,
+        disposition: "untracked-exogenous-asset", rationale: "The exposure is a price reference, not a redemption claim on beta.",
+      }],
+    });
+    const { slices: [resolved] } = dependencyReserveSlices([{ ...betaExposureLive, coinId: "beta", depType: "collateral" }], reviewed, CLOCK_SEC);
+    expect(resolved).toMatchObject({ name: "Beta exposure", pct: 100 });
+    expect(resolved!.coinId).toBeUndefined();
+    expect(resolved!.depType).toBeUndefined();
   });
 
   it("keeps a reviewed dependency link when no disposition covers the slice", () => {
-    const reviewed = reviewedMeta([
-      {
-        sourceKey: "fixture:alpha:beta-exposure",
-        name: "Beta stablecoin",
-        pct: 100,
-        risk: "low",
-        coinId: "beta",
-        depType: "collateral",
-      },
-    ]);
-    const live: ReserveSlice[] = [
-      { sourceKey: "fixture:alpha:beta-exposure", name: "Beta exposure", pct: 100, risk: "low" },
-    ];
-
-    expect(dependencyReserveSlices(live, reviewed, CLOCK_SEC).slices[0]).toMatchObject({
-      coinId: "beta",
-      depType: "collateral",
-    });
+    expect(dependencyReserveSlices([betaExposureLive], reviewedMeta([betaExposureReviewed]), CLOCK_SEC).slices[0])
+      .toMatchObject({ coinId: "beta", depType: "collateral" });
   });
 
   it("refuses the curated fallback composition for an asset with no live-reserve producer", () => {
-    const withoutLiveProducer = reviewedMeta([
-      { name: "Cash", pct: 100, risk: "very-low", assetClass: "cash", issuerOrObligor: "issuer:alpha" },
-    ]);
+    const withoutLiveProducer = reviewedMeta([slice("Cash", 100, "very-low", { assetClass: "cash", issuerOrObligor: "issuer:alpha" })]);
     expect(withoutLiveProducer.liveReservesConfig).toBeUndefined();
     expect(curatedFallbackRows(withoutLiveProducer, CLOCK_SEC)).toBeNull();
-
-    const withLiveProducer: V9ExtensionRegistryMeta = {
-      ...withoutLiveProducer,
-      liveReservesConfig: LIVE_RESERVES_CONFIG,
-    };
-    expect(curatedFallbackRows(withLiveProducer, CLOCK_SEC)).toMatchObject({
-      provenance: "curated-fallback",
-      evidenceClass: "static-validated",
+    expect(curatedFallbackRows({ ...withoutLiveProducer, liveReservesConfig: LIVE_RESERVES_CONFIG }, CLOCK_SEC)).toMatchObject({
+      provenance: "curated-fallback", evidenceClass: "static-validated",
     });
   });
 
   it("rejects the current USDC repartition and USD1 aggregate basket as non-identical", () => {
-    const usdc = reviewedClassifications(
-      [
-        { name: "<3-Month U.S. Treasuries", pct: 73.7, risk: "very-low" },
-        { name: "Other Bank Deposits", pct: 14.8, risk: "very-low" },
-        { name: "Deposits at Systemically Important Institutions", pct: 10.2, risk: "very-low" },
-        { name: "Overnight Reverse Treasury Repo", pct: 1.3, risk: "very-low" },
-      ],
-      reviewedMeta([
-        {
-          name: "U.S. Treasury securities",
-          pct: 29.04,
-          risk: "very-low",
-          assetClass: "treasury-bill",
-          issuerOrObligor: "United States Treasury",
-        },
-        {
-          name: "Overnight U.S. Treasury repurchase agreements",
-          pct: 59.46,
-          risk: "very-low",
-          assetClass: "repo",
-          issuerOrObligor: "Global financial institutions",
-        },
-        {
-          name: "Cash and net settlement balances",
-          pct: 11.5,
-          risk: "very-low",
-          assetClass: "bank-deposit",
-          issuerOrObligor: "Regulated financial institutions",
-        },
-      ]),
-      CLOCK_SEC,
-    );
-    expect(usdc).toMatchObject([
-      { classificationKey: expect.stringMatching(/^source-native:/), assetClass: null },
-      { classificationKey: expect.stringMatching(/^source-native:/), assetClass: null },
-      { classificationKey: expect.stringMatching(/^source-native:/), assetClass: null },
-      { classificationKey: expect.stringMatching(/^source-native:/), assetClass: null },
-    ]);
+    const usdc = reviewedClassifications([
+      slice("<3-Month U.S. Treasuries", 73.7, "very-low"),
+      slice("Other Bank Deposits", 14.8, "very-low"),
+      slice("Deposits at Systemically Important Institutions", 10.2, "very-low"),
+      slice("Overnight Reverse Treasury Repo", 1.3, "very-low"),
+    ], reviewedMeta([
+      slice("U.S. Treasury securities", 29.04, "very-low", { assetClass: "treasury-bill", issuerOrObligor: "United States Treasury" }),
+      slice("Overnight U.S. Treasury repurchase agreements", 59.46, "very-low", { assetClass: "repo", issuerOrObligor: "Global financial institutions" }),
+      slice("Cash and net settlement balances", 11.5, "very-low", { assetClass: "bank-deposit", issuerOrObligor: "Regulated financial institutions" }),
+    ]), CLOCK_SEC);
+    expect(usdc).toMatchObject([SOURCE_NATIVE_UNCLASSIFIED, SOURCE_NATIVE_UNCLASSIFIED, SOURCE_NATIVE_UNCLASSIFIED, SOURCE_NATIVE_UNCLASSIFIED]);
 
-    const usd1 = reviewedClassifications(
-      [{ name: "U.S. Treasury Bills, Money Market Funds & Cash", pct: 100, risk: "very-low" }],
-      reviewedMeta([
-        {
-          name: "Fidelity Government Portfolio (FRGXX)",
-          pct: 85,
-          risk: "low",
-          assetClass: "money-market-fund",
-          issuerOrObligor: "Fidelity Investments Money Market Government Portfolio",
-        },
-        {
-          name: "Cash and cash equivalents in demand deposit accounts",
-          pct: 15,
-          risk: "very-low",
-          assetClass: "bank-deposit",
-          issuerOrObligor: "U.S. commercial banks",
-        },
-      ]),
-      CLOCK_SEC,
-    );
-    expect(usd1[0]).toMatchObject({
-      classificationKey: expect.stringMatching(/^source-native:/),
-      assetClass: null,
-      issuerOrObligorKey: null,
-    });
+    const usd1 = reviewedClassifications([slice("U.S. Treasury Bills, Money Market Funds & Cash", 100, "very-low")], reviewedMeta([
+      slice("Fidelity Government Portfolio (FRGXX)", 85, "low", { assetClass: "money-market-fund", issuerOrObligor: "Fidelity Investments Money Market Government Portfolio" }),
+      slice("Cash and cash equivalents in demand deposit accounts", 15, "very-low", { assetClass: "bank-deposit", issuerOrObligor: "U.S. commercial banks" }),
+    ]), CLOCK_SEC);
+    expect(usd1[0]).toMatchObject({ ...SOURCE_NATIVE_UNCLASSIFIED, issuerOrObligorKey: null });
   });
 });
 
@@ -1684,66 +1349,30 @@ describe("assurance report freshness", () => {
     const fixedInput = makeV9TwoAssetFixedInput({ clockSec: Date.UTC(2026, 0, 10) / 1_000 });
     const review = buildSafetyScoreV9MechanismReview(fixedInput, {
       id: "alpha",
-      proofOfReserves: {
-        type: "independent-audit",
-        url: "https://example.com/report",
-        latestReport: {
-          periodEnd: "2026-01-01",
-          publishedAt,
-          publishedAtBasis: publishedAt ? "signed-date-standin" : undefined,
-          assuranceMethod: "examination",
-          scope: "assets-and-liabilities",
-          liabilityReconciliation: "full",
-          reviewer: "fixture",
-          confidence: "verified",
-          sources: [reviewSource("Signed report", "https://example.com/report.pdf")],
-        },
-      },
+      proofOfReserves: makePoR({ url: "https://example.com/report", provider: undefined, attestorTier: undefined }, {
+        periodEnd: "2026-01-01", publishedAt, publishedAtBasis: publishedAt ? "signed-date-standin" : undefined,
+        sources: [reviewSource("Signed report", "https://example.com/report.pdf")],
+      }),
     }, "fiat-cash");
     if (!review || review.archetype !== "fiat-cash") throw new Error("expected fiat-cash review");
-    expect(review.assuranceAndReconciliation).toMatchObject({
-      status: { observationState: expectedState },
-      quality: expectedQuality,
-    });
+    expect(review.assuranceAndReconciliation).toMatchObject({ status: { observationState: expectedState }, quality: expectedQuality });
   });
 
-  it.each([undefined] as const)(
-    "does not keep an over-age latest report known (%s)",
-    (publishedAtBasis) => {
-      const maxAgeSec =
-        V9_CANDIDATE_POLICY_V1.policy.semantic.evidence.evidenceExpiry.assuranceReportMaxAgeSec;
-      const periodEnd = "2026-01-01";
-      const periodEndSec = Date.parse(`${periodEnd}T00:00:00Z`) / 1_000;
-      const fixedInput = makeV9TwoAssetFixedInput({ clockSec: periodEndSec + maxAgeSec + 1 });
-      const review = buildSafetyScoreV9MechanismReview(
-        fixedInput,
-        {
-          id: "alpha",
-          proofOfReserves: {
-            type: "attestation",
-            url: "https://example.com/report",
-            latestReport: {
-              periodEnd,
-              publishedAt: "2026-01-02",
-              publishedAtBasis,
-              assuranceMethod: "examination",
-              scope: "assets-and-liabilities",
-              liabilityReconciliation: "full",
-              reviewer: "fixture",
-              confidence: "verified",
-              sources: [reviewSource("Report", "https://example.com/report.pdf")],
-            },
-          },
-        },
-        "fiat-cash",
-      );
-
-      expect(review?.archetype).toBe("fiat-cash");
-      if (!review || review.archetype !== "fiat-cash") throw new Error("expected fiat-cash review");
-      expect(review.assuranceAndReconciliation.status.observationState).toBe("stale");
-      expect(review.assuranceAndReconciliation.quality).toBeNull();
-    },
-  );
+  it("does not keep an over-age latest report known", () => {
+    const maxAgeSec = V9_CANDIDATE_POLICY_V1.policy.semantic.evidence.evidenceExpiry.assuranceReportMaxAgeSec;
+    const periodEnd = "2026-01-01";
+    const fixedInput = makeV9TwoAssetFixedInput({ clockSec: Date.parse(`${periodEnd}T00:00:00Z`) / 1_000 + maxAgeSec + 1 });
+    const review = buildSafetyScoreV9MechanismReview(fixedInput, {
+      id: "alpha",
+      proofOfReserves: makePoR({ type: "attestation", url: "https://example.com/report", provider: undefined, attestorTier: undefined }, {
+        periodEnd, publishedAt: "2026-01-02", publishedAtBasis: undefined,
+        sources: [reviewSource("Report", "https://example.com/report.pdf")],
+      }),
+    }, "fiat-cash");
+    expect(review?.archetype).toBe("fiat-cash");
+    if (!review || review.archetype !== "fiat-cash") throw new Error("expected fiat-cash review");
+    expect(review.assuranceAndReconciliation).toMatchObject({ quality: null, status: { observationState: "stale" } });
+  });
 });
 
 const zarscMeta = { ...zarscCoin, ...zarscReserves } as unknown as V9ExtensionRegistryMeta;
@@ -1762,22 +1391,20 @@ describe("named AUP historical composition, not assurance", () => {
     const supervised = { ...zarscMeta, mintAuthority: { ...zarscMeta.mintAuthority!, supervision: "prudential" as const } };
     expect(staticRows(supervised, zarscClock)?.evidenceClass).toBe("static-validated");
   });
+
   it("rejects unidentified firms, mismatched methods/periods, incomplete scope and expired reports", () => {
-    const unknown = structuredClone(zarscMeta);
-    unknown.proofOfReserves!.provider = "Unknown provider";
-    expect(auditedFallbackRows(unknown, zarscClock)).toBeNull();
-    const method = structuredClone(zarscMeta);
-    method.proofOfReserves!.latestReport!.assuranceMethod = "audit";
-    expect(auditedFallbackRows(method, zarscClock)).toBeNull();
-    const period = structuredClone(zarscMeta);
-    period.reserveReview!.compositionAsOf = "2026-08-31";
-    expect(auditedFallbackRows(period, zarscClock)).toBeNull();
-    const scope = structuredClone(zarscMeta);
-    scope.reserveReview!.confidence = "unknown";
-    expect(auditedFallbackRows(scope, zarscClock)).toBeNull();
-    const incomplete = structuredClone(zarscMeta);
-    incomplete.reserves![0]!.pct = 50;
-    expect(auditedFallbackRows(incomplete, zarscClock)).toBeNull();
+    const mutations: Array<(m: V9ExtensionRegistryMeta) => void> = [
+      (m) => { m.proofOfReserves!.provider = "Unknown provider"; },
+      (m) => { m.proofOfReserves!.latestReport!.assuranceMethod = "audit"; },
+      (m) => { m.reserveReview!.compositionAsOf = "2026-08-31"; },
+      (m) => { m.reserveReview!.confidence = "unknown"; },
+      (m) => { m.reserves![0]!.pct = 50; },
+    ];
+    for (const mutate of mutations) {
+      const m = structuredClone(zarscMeta);
+      mutate(m);
+      expect(auditedFallbackRows(m, zarscClock)).toBeNull();
+    }
     expect(auditedFallbackRows(zarscMeta, zarscReportExpiry + 1)).toBeNull();
     expect(auditedFallbackRows(zarscMeta, zarscPublishedAt - 86_400)).toBeNull();
   });

@@ -1,490 +1,196 @@
 import { describe, expect, it } from "vitest";
 import type { BudgetOnlySurfaceStatus, CronStatus } from "@shared/types/status/cron";
 import {
-  buildBudgetOnlySurfaceGroups,
-  buildCronWorkbenchModel,
-  classifyCronWorkbenchState,
-  DEFAULT_CRON_WORKBENCH_FILTERS,
-  deriveCronVerdict,
-  getCronNextExpected,
-  getCronNextRunAt,
-  getCronRunbooks,
-  getCronTailCommands,
-  formatCronRunStatus,
-  formatCronRunTiming,
-  type CronWorkbenchFilters,
-  type CronWorkbenchGroupInput,
+  buildBudgetOnlySurfaceGroups, buildCronWorkbenchModel as buildModel, classifyCronWorkbenchState as classify,
+  DEFAULT_CRON_WORKBENCH_FILTERS as DEF_FILTERS, deriveCronVerdict, getCronNextExpected, getCronNextRunAt,
+  getCronRunbooks, getCronTailCommands, formatCronRunStatus as fmtStatus, formatCronRunTiming as fmtTiming,
+  type CronWorkbenchFilters, type CronWorkbenchGroupInput,
 } from "@/lib/cron-workbench-model";
 
-function makeCron(overrides: Partial<CronStatus> = {}): CronStatus {
-  return {
-    runs: [{ startedAt: 1_700_000_000, durationMs: 1_200, status: "ok" }],
-    confirmedOutputAt: null,
-    expectedIntervalSec: 900,
-    healthy: true,
-    ...overrides,
-  };
-}
-
-function makeFilters(overrides: Partial<CronWorkbenchFilters> = {}): CronWorkbenchFilters {
-  return { ...DEFAULT_CRON_WORKBENCH_FILTERS, verdict: "all", ...overrides };
-}
-
+const makeCron = (ov: Partial<CronStatus> = {}): CronStatus => ({
+  runs: [{ startedAt: 1_700_000_000, durationMs: 1_200, status: "ok" }], confirmedOutputAt: null, expectedIntervalSec: 900, healthy: true, ...ov,
+});
+const allFilters = (ov: Partial<CronWorkbenchFilters> = {}): CronWorkbenchFilters => ({ ...DEF_FILTERS, verdict: "all", ...ov });
 const quarterHour = (entries: CronWorkbenchGroupInput["entries"], title = "15-minute slot"): CronWorkbenchGroupInput => ({
   key: "quarter-hourly", title, badge: "*/15", description: "Shared core ingestion.", entries,
 });
 const neutralRunAt = (reason?: NonNullable<CronStatus["runs"][number]["reason"]>, startedAt = 1_700_000_000) => ({
   startedAt, durationMs: 200, status: "skipped_neutral" as const, ...(reason === undefined ? {} : { reason }),
 });
-
-function makeGroups(): CronWorkbenchGroupInput[] {
-  return [
-    quarterHour([
-      ["snapshot-chain-supply", makeCron()],
-      ["sync-stablecoins", makeCron({ healthy: false })],
-      ["sync-fx-rates", makeCron({ runs: [{ startedAt: 1_700_000_000, durationMs: 500, status: "degraded" }] })],
-    ]),
-    {
-      key: "five-minute",
-      title: "5-minute slot",
-      badge: "~5 min",
-      description: "Delivery work.",
-      entries: [
-        ["dispatch-telegram-alerts", makeCron({ inFlight: { startedAt: 1, updatedAt: 2, stale: false } })],
-        ["reserve-recovery", makeCron({ telemetryUnknown: true, runs: [] })],
-      ],
-    },
-  ];
-}
-
-function makeBudgetSurface(overrides: Partial<BudgetOnlySurfaceStatus> = {}): BudgetOnlySurfaceStatus {
-  return {
-    job: "telegram-registration-reconciliation",
-    label: "Telegram registration reconciliation",
-    scheduleKey: "fiveMinuteTelegramAlerts",
-    schedule: "2,7,12,17,22,27,32,37,42,47,52,57 * * * *",
-    expectedIntervalSec: 300,
-    maxAgeSec: 900,
-    maxConnections: 1,
-    connectionGroup: "five-minute-telegram-chain",
-    telemetryStatus: "fresh",
-    telemetryUnknown: false,
-    checkedAt: 1_700_000_000,
-    ageSeconds: 30,
-    durationMs: 2_582_400,
-    dueCount: 3,
-    processedCount: 3,
-    outcome: "ok",
-    ...overrides,
-  };
-}
+const makeGroups = (): CronWorkbenchGroupInput[] => [
+  quarterHour([
+    ["snapshot-chain-supply", makeCron()],
+    ["sync-stablecoins", makeCron({ healthy: false })],
+    ["sync-fx-rates", makeCron({ runs: [{ startedAt: 1_700_000_000, durationMs: 500, status: "degraded" }] })],
+  ]),
+  {
+    key: "five-minute", title: "5-minute slot", badge: "~5 min", description: "Delivery work.",
+    entries: [["dispatch-telegram-alerts", makeCron({ inFlight: { startedAt: 1, updatedAt: 2, stale: false } })], ["reserve-recovery", makeCron({ telemetryUnknown: true, runs: [] })]],
+  },
+];
+const makeBudgetSurface = (ov: Partial<BudgetOnlySurfaceStatus> = {}): BudgetOnlySurfaceStatus => ({
+  job: "telegram-registration-reconciliation", label: "Telegram registration reconciliation", scheduleKey: "fiveMinuteTelegramAlerts",
+  schedule: "2,7,12,17,22,27,32,37,42,47,52,57 * * * *", expectedIntervalSec: 300, maxAgeSec: 900, maxConnections: 1,
+  connectionGroup: "five-minute-telegram-chain", telemetryStatus: "fresh", telemetryUnknown: false, checkedAt: 1_700_000_000,
+  ageSeconds: 30, durationMs: 2_582_400, dueCount: 3, processedCount: 3, outcome: "ok", ...ov,
+});
 
 describe("cron workbench model", () => {
-  it.each(["dispatch-telegram-alerts", "telegram-degradation-watchdog"])(
-    "routes %s to the consolidated delivery runbook with a filename-derived label",
-    (job) => {
-      const group = makeGroups()[1]!;
-      group.entries = [[job, makeCron()]];
-      const model = buildCronWorkbenchModel([group], makeFilters(), 1_700_000_100);
-
-      expect(getCronRunbooks(model.rows[0]!)).toEqual([
-        {
-          href: expect.stringContaining("/docs/runbooks/telegram-delivery.md"),
-          label: "Telegram delivery runbook",
-        },
-      ]);
-    },
-  );
+  it.each(["dispatch-telegram-alerts", "telegram-degradation-watchdog"])("routes %s to the consolidated delivery runbook with a filename-derived label", (job) => {
+    const group = makeGroups()[1]!;
+    group.entries = [[job, makeCron()]];
+    expect(getCronRunbooks(buildModel([group], allFilters(), 1_700_000_100).rows[0]!)).toEqual([{ href: expect.stringContaining("/docs/runbooks/telegram-delivery.md"), label: "Telegram delivery runbook" }]);
+  });
 
   it("preserves trigger-group boundaries and summarizes each complete group", () => {
-    const model = buildCronWorkbenchModel(makeGroups(), makeFilters());
-
-    expect(model.groups.map((group) => group.key)).toEqual(["quarter-hourly", "five-minute"]);
-    // sync-stablecoins is public critical and unhealthy; sync-fx-rates ran with warnings.
+    const model = buildModel(makeGroups(), allFilters());
+    expect(model.groups.map((g) => g.key)).toEqual(["quarter-hourly", "five-minute"]);
     expect(model.groups[0]?.summary).toEqual({ total: 3, visible: 3, act: 1, watch: 1, ok: 1, running: 0, unavailable: 0 });
     expect(model.verdictCounts).toEqual({ act: 1, watch: 1, ok: 1, running: 1, unavailable: 1 });
-    expect(model.triggerGroups).toEqual([
-      { value: "quarter-hourly", label: "15-minute slot", count: 3 },
-      { value: "five-minute", label: "5-minute slot", count: 2 },
-    ]);
+    expect(model.triggerGroups).toEqual([{ value: "quarter-hourly", label: "15-minute slot", count: 3 }, { value: "five-minute", label: "5-minute slot", count: 2 }]);
   });
 
   it("shows findings on a successful watch-tier run as OK with a findings chip, not a warning", () => {
-    const groups = makeGroups();
-    groups[0]!.entries = [["status-self-check", makeCron({
-      runs: [{ startedAt: 1_700_000_000, durationMs: 500, status: "ok", qualityReasons: ["probe-plane-degraded"] }],
-    })]];
-    const model = buildCronWorkbenchModel([groups[0]!], makeFilters(), 1_700_000_100);
-    expect(model.rows[0]).toMatchObject({
-      state: "healthy",
-      verdict: "ok",
-      statusLabel: "Succeeded",
-      qualityReasons: ["probe-plane-degraded"],
-      verdictReason: { code: "findings" },
-    });
-    expect(buildCronWorkbenchModel([groups[0]!], DEFAULT_CRON_WORKBENCH_FILTERS, 1_700_000_100).rows).toHaveLength(0);
-    expect(formatCronRunStatus("ok", { qualityReasons: ["producer-output-stale"] })).toBe("Succeeded with findings");
+    const group = quarterHour([["status-self-check", makeCron({ runs: [{ startedAt: 1_700_000_000, durationMs: 500, status: "ok", qualityReasons: ["probe-plane-degraded"] }] })]]);
+    expect(buildModel([group], allFilters(), 1_700_000_100).rows[0]).toMatchObject({ state: "healthy", verdict: "ok", statusLabel: "Succeeded", qualityReasons: ["probe-plane-degraded"], verdictReason: { code: "findings" } });
+    expect(buildModel([group], DEF_FILTERS, 1_700_000_100).rows).toHaveLength(0);
+    expect(fmtStatus("ok", { qualityReasons: ["producer-output-stale"] })).toBe("Succeeded with findings");
   });
 
   it("labels an already accepted V9 capture as a neutral skip", () => {
-    expect(formatCronRunStatus("skipped_neutral", { reason: "v9-capture-already-accepted" }))
-      .toBe("Skipped: V10 capture already accepted");
+    expect(fmtStatus("skipped_neutral", { reason: "v9-capture-already-accepted" })).toBe("Skipped: V10 capture already accepted");
   });
 
   it("inherits findings behind neutral skips only while the required observation is fresh", () => {
     const run = { startedAt: 1_700_000_000, durationMs: 500, status: "ok" as const, qualityReasons: ["producer-output-stale"] };
     const skip = { startedAt: 1_700_000_100, durationMs: 0, status: "skipped_neutral" as const };
-    const groups = makeGroups();
-    groups[0]!.entries = [["cron-sentinel", makeCron({ runs: [skip, run] })]];
-    const fresh = buildCronWorkbenchModel([groups[0]!], makeFilters(), run.startedAt + 1_800);
-    expect(fresh.rows[0]).toMatchObject({ state: "skipped", qualityReasons: ["producer-output-stale"], verdictReason: { code: "findings" } });
-    expect(buildCronWorkbenchModel([groups[0]!], makeFilters(), run.startedAt + 1_801).rows[0]?.qualityReasons).toEqual([]);
+    const group = quarterHour([["cron-sentinel", makeCron({ runs: [skip, run] })]]);
+    expect(buildModel([group], allFilters(), run.startedAt + 1_800).rows[0]).toMatchObject({ state: "skipped", qualityReasons: ["producer-output-stale"], verdictReason: { code: "findings" } });
+    expect(buildModel([group], allFilters(), run.startedAt + 1_801).rows[0]?.qualityReasons).toEqual([]);
   });
 
   it.each(["sync-dex-liquidity", "sync-dex-liquidity-stage"])("keeps fresh %s findings in attention without changing execution or public impact", (job) => {
-    const run = {
-      startedAt: 1_700_000_000, durationMs: 500, status: "ok" as const,
-      qualityReasons: ["source-failed:uniswap-v4-subgraph:ethereum"],
-    };
+    const run = { startedAt: 1_700_000_000, durationMs: 500, status: "ok" as const, qualityReasons: ["source-failed:uniswap-v4-subgraph:ethereum"] };
     const skip = { startedAt: run.startedAt + 100, durationMs: 0, status: "skipped_neutral" as const };
-    const group = makeGroups()[0]!;
-    for (const latestRun of [run, skip]) {
-      group.entries = [[job, makeCron({ runs: latestRun === run ? [run] : [skip, run] })]];
-      const model = buildCronWorkbenchModel([group], DEFAULT_CRON_WORKBENCH_FILTERS, run.startedAt + 200);
+    for (const latest of [run, skip]) {
+      const model = buildModel([quarterHour([[job, makeCron({ runs: latest === run ? [run] : [skip, run] })]])], DEF_FILTERS, run.startedAt + 200);
       expect(model.rows).toHaveLength(1);
       expect(model.rows[0]).toMatchObject({
-        state: latestRun === run ? "healthy" : "skipped",
-        verdict: "watch",
-        impactClass: "admin-watch",
-        statusLabel: latestRun === run ? "Succeeded" : "Skipped: no work required",
-        qualityReasons: ["source-failed:uniswap-v4-subgraph:ethereum"],
-        verdictReason: { code: "findings" },
+        state: latest === run ? "healthy" : "skipped", verdict: "watch", impactClass: "admin-watch",
+        statusLabel: latest === run ? "Succeeded" : "Skipped: no work required",
+        qualityReasons: ["source-failed:uniswap-v4-subgraph:ethereum"], verdictReason: { code: "findings" },
       });
     }
-    group.entries = [[job, makeCron({ healthy: false, runs: [skip, run] })]];
-    const expired = buildCronWorkbenchModel([group], DEFAULT_CRON_WORKBENCH_FILTERS, run.startedAt + 1_801);
-    expect(expired.rows[0]).toMatchObject({ qualityReasons: [], verdictReason: { code: "no-fresh-run" } });
+    expect(buildModel([quarterHour([[job, makeCron({ healthy: false, runs: [skip, run] })]])], DEF_FILTERS, run.startedAt + 1_801).rows[0])
+      .toMatchObject({ qualityReasons: [], verdictReason: { code: "no-fresh-run" } });
   });
 
   it("intersects all filters and drops any row failing a single predicate", () => {
     const groups: CronWorkbenchGroupInput[] = [
-      {
-        key: "five-minute",
-        title: "Delivery",
-        badge: "~5 min",
-        description: "Delivery work.",
-        entries: [
-          ["sync-stablecoins", makeCron({ healthy: false })],
-          ["reserve-recovery", makeCron()],
-          ["custom-side-job", makeCron({ healthy: false })],
-          ["sync-blacklist", makeCron({ healthy: false, inFlight: { startedAt: 1, updatedAt: 2, stale: false } })],
-        ],
-      },
-      {
-        key: "quarter-hourly",
-        title: "Delivery",
-        badge: "*/15",
-        description: "Shared core ingestion.",
-        entries: [["sync-stablecoins", makeCron({ healthy: false })]],
-      },
+      { key: "five-minute", title: "Delivery", badge: "~5 min", description: "Delivery work.", entries: [["sync-stablecoins", makeCron({ healthy: false })], ["reserve-recovery", makeCron()], ["custom-side-job", makeCron({ healthy: false })], ["sync-blacklist", makeCron({ healthy: false, inFlight: { startedAt: 1, updatedAt: 2, stale: false } })]] },
+      quarterHour([["sync-stablecoins", makeCron({ healthy: false })]], "Delivery"),
     ];
-
-    const model = buildCronWorkbenchModel(
-      groups,
-      makeFilters({
-        search: "delivery",
-        verdict: "act",
-        impact: "public-critical",
-        triggerGroup: "five-minute",
-      }),
-    );
-
-    expect(model.rows.map((row) => row.job)).toEqual(["sync-stablecoins"]);
-    expect(model.filteredCount).toBe(1);
-    expect(model.groups.map((group) => group.key)).toEqual(["five-minute"]);
+    const model = buildModel(groups, allFilters({ search: "delivery", verdict: "act", impact: "public-critical", triggerGroup: "five-minute" }));
+    expect([model.rows.map((r) => r.job), model.filteredCount, model.groups.map((g) => g.key)]).toEqual([["sync-stablecoins"], 1, ["five-minute"]]);
   });
 
   it("classifies stale running and telemetry-unknown jobs without treating them as healthy", () => {
-    expect(classifyCronWorkbenchState(makeCron({ inFlight: { startedAt: 1, updatedAt: 2, stale: true } }))).toBe(
-      "unhealthy",
-    );
-    expect(classifyCronWorkbenchState(makeCron({ telemetryUnknown: true }))).toBe("unknown");
-    expect(classifyCronWorkbenchState(makeCron({ inFlight: { startedAt: 1, updatedAt: 2, stale: false } }))).toBe(
-      "running",
-    );
+    expect([
+      classify(makeCron({ inFlight: { startedAt: 1, updatedAt: 2, stale: true } })),
+      classify(makeCron({ telemetryUnknown: true })),
+      classify(makeCron({ inFlight: { startedAt: 1, updatedAt: 2, stale: false } })),
+    ]).toEqual(["unhealthy", "unknown", "running"]);
   });
 
   it("shows a fresh expected no-op as skipped without hiding missing availability evidence", () => {
-    const neutralRun = neutralRunAt();
-    const cron = makeCron({
-      runs: [neutralRun],
-      healthy: false,
-    });
-
-    expect(classifyCronWorkbenchState(cron, 1_700_000_600)).toBe("skipped");
-
-    const model = buildCronWorkbenchModel(
-      [
-        {
-          key: "quarter-hourly",
-          title: "15-minute slot",
-          badge: "*/15",
-          description: "Shared core ingestion.",
-          entries: [["compute-safety-score-v9", cron]],
-        },
-      ],
-      { ...DEFAULT_CRON_WORKBENCH_FILTERS },
-      1_700_000_600,
-    );
-
+    const cron = makeCron({ runs: [neutralRunAt()], healthy: false });
+    expect(classify(cron, 1_700_000_600)).toBe("skipped");
+    const model = buildModel([quarterHour([["compute-safety-score-v9", cron]])], { ...DEF_FILTERS }, 1_700_000_600);
     expect(model.rows).toHaveLength(1);
-    expect(model.rows[0]).toMatchObject({
-      job: "compute-safety-score-v9",
-      state: "skipped",
-      rawStatus: "skipped_neutral",
-      statusLabel: "Skipped: no work required",
-    });
-    // Backend availability still lacks success evidence, so the watch job stays in view.
-    expect(model.rows[0]).toMatchObject({ verdict: "watch", verdictReason: { code: "no-fresh-run" } });
+    expect(model.rows[0]).toMatchObject({ job: "compute-safety-score-v9", state: "skipped", rawStatus: "skipped_neutral", statusLabel: "Skipped: no work required", verdict: "watch", verdictReason: { code: "no-fresh-run" } });
   });
 
   it("keeps a stale neutral skip unhealthy", () => {
-    const neutralRun = neutralRunAt();
-    const cron = makeCron({
-      runs: [neutralRun],
-      healthy: false,
-    });
-
-    expect(classifyCronWorkbenchState(cron, 1_700_002_000)).toBe("unhealthy");
+    expect(classify(makeCron({ runs: [neutralRunAt()], healthy: false }), 1_700_002_000)).toBe("unhealthy");
   });
 
   it.each([
-    {
-      name: "keeps a degraded required outcome in attention after a neutral skip",
-      requiredStatus: "degraded",
-      cronHealthy: true,
-      expectedState: "degraded",
-      expectedLabel: "Skipped: no work required",
-    },
-    {
-      name: "keeps a failed required outcome unhealthy after a neutral skip",
-      requiredStatus: "error",
-      cronHealthy: false,
-      expectedState: "unhealthy",
-      expectedLabel: "Skipped: no work required",
-    },
+    { name: "keeps a degraded required outcome in attention after a neutral skip", requiredStatus: "degraded", cronHealthy: true, expectedState: "degraded", expectedLabel: "Skipped: no work required" },
+    { name: "keeps a failed required outcome unhealthy after a neutral skip", requiredStatus: "error", cronHealthy: false, expectedState: "unhealthy", expectedLabel: "Skipped: no work required" },
   ] as const)("$name", ({ requiredStatus, cronHealthy, expectedState, expectedLabel }) => {
-    const neutralRun = neutralRunAt();
-    const requiredRun = { startedAt: 1_699_999_000, durationMs: 800, status: requiredStatus };
-    const cron = makeCron({
-      runs: [neutralRun, requiredRun],
-      healthy: cronHealthy,
-    });
-
-    expect(classifyCronWorkbenchState(cron)).toBe(expectedState);
-
-    const model = buildCronWorkbenchModel(
-      [
-        {
-          key: "weekly",
-          title: "Weekly",
-          badge: "weekly",
-          description: "Weekly maintenance jobs.",
-          entries: [["weekly-recap", cron]],
-        },
-      ],
-      { ...DEFAULT_CRON_WORKBENCH_FILTERS },
-    );
-
+    const cron = makeCron({ runs: [neutralRunAt(), { startedAt: 1_699_999_000, durationMs: 800, status: requiredStatus }], healthy: cronHealthy });
+    expect(classify(cron)).toBe(expectedState);
+    const model = buildModel([{ key: "weekly", title: "Weekly", badge: "weekly", description: "Weekly maintenance jobs.", entries: [["weekly-recap", cron]] }], { ...DEF_FILTERS });
     expect(model.rows).toHaveLength(1);
-    expect(model.rows[0]).toMatchObject({
-      state: expectedState,
-      rawStatus: "skipped_neutral",
-      statusLabel: expectedLabel,
-    });
+    expect(model.rows[0]).toMatchObject({ state: expectedState, rawStatus: "skipped_neutral", statusLabel: expectedLabel });
   });
 
   it("clears an inherited failure when the fresh skip proves the period's artifact exists", () => {
-    // Backend parity for the 2026-09-23 snapshot-public-dataset incident: a
-    // transient precheck error followed by `same_day_snapshot_exists` skips.
-    // The lane must resolve to Skipped, not stay Unavailable until the next
-    // day's real run.
-    const neutralRun = neutralRunAt("same_day_snapshot_exists");
-    const errorRun = { startedAt: 1_699_999_000, durationMs: 1_600, status: "error" as const };
-    const cron = makeCron({
-      runs: [neutralRun, errorRun],
-      expectedIntervalSec: 86_400,
-      healthy: true,
-    });
-
-    expect(classifyCronWorkbenchState(cron, 1_700_000_600)).toBe("skipped");
-
-    const model = buildCronWorkbenchModel(
-      [
-        {
-          key: "daily",
-          title: "Daily slot",
-          badge: "daily",
-          description: "Daily snapshot jobs.",
-          entries: [["snapshot-public-dataset", cron]],
-        },
-      ],
-      makeFilters(),
-      1_700_000_600,
-    );
-
-    expect(model.rows[0]).toMatchObject({
-      job: "snapshot-public-dataset",
-      state: "skipped",
-    });
-    expect(model.rows[0]).toMatchObject({ verdict: "ok", verdictReason: { code: "skipped" } });
+    const cron = makeCron({ runs: [neutralRunAt("same_day_snapshot_exists"), { startedAt: 1_699_999_000, durationMs: 1_600, status: "error" }], expectedIntervalSec: 86_400, healthy: true });
+    expect(classify(cron, 1_700_000_600)).toBe("skipped");
+    const model = buildModel([{ key: "daily", title: "Daily slot", badge: "daily", description: "Daily snapshot jobs.", entries: [["snapshot-public-dataset", cron]] }], allFilters(), 1_700_000_600);
+    expect(model.rows[0]).toMatchObject({ job: "snapshot-public-dataset", state: "skipped", verdict: "ok", verdictReason: { code: "skipped" } });
   });
 
   it.each([
     { order: "readback newer than the error", provenStartedAt: 1_699_999_500, errorStartedAt: 1_699_999_000, expected: "skipped" },
     { order: "error newer than the readback", provenStartedAt: 1_699_999_000, errorStartedAt: 1_699_999_500, expected: "unhealthy" },
   ] as const)("resolves an inherited failure against a proven skip behind generic admissions: $order", ({ provenStartedAt, errorStartedAt, expected }) => {
-    // Backend parity for the 2026-09-29 snapshot-psi row: post-midnight
-    // `before_daily_slot` skips sit in front of the evening readback that
-    // superseded the abandoned slot's synthetic error.
-    const neutralRun = neutralRunAt("before_daily_slot");
-    const provenRun = neutralRunAt("same_day_snapshot_exists", provenStartedAt);
-    const errorRun = { startedAt: errorStartedAt, durationMs: 0, status: "error" as const };
-    const cron = makeCron({
-      runs: [neutralRun, ...[provenRun, errorRun].sort((a, b) => b.startedAt - a.startedAt)],
-      expectedIntervalSec: 86_400,
-      healthy: expected === "skipped",
-    });
-
-    expect(classifyCronWorkbenchState(cron, 1_700_000_600)).toBe(expected);
+    const runs = [neutralRunAt("same_day_snapshot_exists", provenStartedAt), { startedAt: errorStartedAt, durationMs: 0, status: "error" as const }].sort((a, b) => b.startedAt - a.startedAt);
+    expect(classify(makeCron({ runs: [neutralRunAt("before_daily_slot"), ...runs], expectedIntervalSec: 86_400, healthy: expected === "skipped" }), 1_700_000_600)).toBe(expected);
   });
 
   it("keeps an inherited failure unhealthy when the skip reason proves nothing", () => {
-    const neutralRun = neutralRunAt("before_daily_slot");
-    const errorRun = { startedAt: 1_699_999_000, durationMs: 1_600, status: "error" as const };
-    const cron = makeCron({
-      runs: [neutralRun, errorRun],
-      healthy: false,
-    });
-
-    expect(classifyCronWorkbenchState(cron, 1_700_000_600)).toBe("unhealthy");
+    expect(classify(makeCron({ runs: [neutralRunAt("before_daily_slot"), { startedAt: 1_699_999_000, durationMs: 1_600, status: "error" }], healthy: false }), 1_700_000_600)).toBe("unhealthy");
   });
 
   it("separates stale-slot runtime from reconciliation delay and labels downstream jobs not started", () => {
-    const abandonedRun = {
-      startedAt: 1_000,
-      durationMs: 2_580_000,
-      status: "error" as const,
-      reason: "stale-slot-reconciled",
-      progressUpdatedAt: 1_059,
-      reconciledAt: 3_580,
-    };
-    expect(formatCronRunStatus(abandonedRun.status, abandonedRun)).toBe("Abandoned");
-    expect(formatCronRunTiming(abandonedRun)).toEqual({
-      duration: { label: "59s", exactLabel: "59s (59000ms)" },
-      unavailableLabel: null,
-      note: "Last heartbeat after 59s; reconciled 42m 1s later.",
-    });
+    const abandoned = { startedAt: 1_000, durationMs: 2_580_000, status: "error" as const, reason: "stale-slot-reconciled", progressUpdatedAt: 1_059, reconciledAt: 3_580 };
+    expect(fmtStatus(abandoned.status, abandoned)).toBe("Abandoned");
+    expect(fmtTiming(abandoned)).toEqual({ duration: { label: "59s", exactLabel: "59s (59000ms)" }, unavailableLabel: null, note: "Last heartbeat after 59s; reconciled 42m 1s later." });
 
-    const notStartedRun = {
-      startedAt: 3_580,
-      durationMs: 0,
-      status: "error" as const,
-      reason: "stale-slot-reconciled",
-      childDisposition: "not_started",
-      reconciledAt: 3_580,
-    };
-    expect(formatCronRunStatus(notStartedRun.status, notStartedRun)).toBe(
-      "Not started: upstream abandoned",
-    );
-    expect(formatCronRunTiming(notStartedRun)).toEqual({
-      duration: null,
-      unavailableLabel: "N/A",
-      note: "Did not start because the parent slot was abandoned.",
-    });
+    const notStarted = { startedAt: 3_580, durationMs: 0, status: "error" as const, reason: "stale-slot-reconciled", childDisposition: "not_started", reconciledAt: 3_580 };
+    expect(fmtStatus(notStarted.status, notStarted)).toBe("Not started: upstream abandoned");
+    expect(fmtTiming(notStarted)).toEqual({ duration: null, unavailableLabel: "N/A", note: "Did not start because the parent slot was abandoned." });
 
-    const prerequisiteIncompleteRun = {
-      startedAt: 3_600,
-      durationMs: 0,
-      status: "degraded" as const,
-      skippedReason: "upstream-incomplete:sync-live-reserves",
-      childDisposition: "not_started",
-    };
-    expect(formatCronRunStatus(prerequisiteIncompleteRun.status, prerequisiteIncompleteRun)).toBe(
-      "Not started: upstream incomplete",
-    );
-    expect(formatCronRunTiming(prerequisiteIncompleteRun)).toEqual({
-      duration: null,
-      unavailableLabel: "N/A",
-      note: "Did not start because the prerequisite job did not complete.",
-    });
+    const incomplete = { startedAt: 3_600, durationMs: 0, status: "degraded" as const, skippedReason: "upstream-incomplete:sync-live-reserves", childDisposition: "not_started" };
+    expect(fmtStatus(incomplete.status, incomplete)).toBe("Not started: upstream incomplete");
+    expect(fmtTiming(incomplete)).toEqual({ duration: null, unavailableLabel: "N/A", note: "Did not start because the prerequisite job did not complete." });
 
-    for (const [skippedReason, expectedLabel] of [
-      ["upstream-failure:snapshot-safety-grade-history", "Not started: prerequisite failed"],
-      ["upstream-blocked:snapshot-supply", "Not started: prerequisite blocked"],
-    ] as const) {
-      const prerequisiteRun = {
-        ...prerequisiteIncompleteRun,
-        skippedReason, childDisposition: "not_started",
-      };
-      expect(formatCronRunStatus(prerequisiteRun.status, prerequisiteRun)).toBe(expectedLabel);
-      expect(formatCronRunTiming(prerequisiteRun).unavailableLabel).toBe("N/A");
+    for (const [skippedReason, expectedLabel] of [["upstream-failure:snapshot-safety-grade-history", "Not started: prerequisite failed"], ["upstream-blocked:snapshot-supply", "Not started: prerequisite blocked"]] as const) {
+      const r = { ...incomplete, skippedReason, childDisposition: "not_started" };
+      expect([fmtStatus(r.status, r), fmtTiming(r).unavailableLabel]).toEqual([expectedLabel, "N/A"]);
     }
   });
 
   it("orders mixed budget surfaces by severity and summarizes error and missing evidence", () => {
     const groups = buildBudgetOnlySurfaceGroups([
       makeBudgetSurface({ job: "custom-error", label: "Custom error", telemetryStatus: "fresh", outcome: "error" }),
-      makeBudgetSurface({
-        job: "custom-missing",
-        label: "Custom missing",
-        telemetryStatus: "missing",
-        outcome: "unknown",
-      }),
-      makeBudgetSurface({
-        job: "custom-unreadable",
-        label: "Custom unreadable",
-        telemetryStatus: "unreadable",
-        outcome: "unknown",
-      }),
+      makeBudgetSurface({ job: "custom-missing", label: "Custom missing", telemetryStatus: "missing", outcome: "unknown" }),
+      makeBudgetSurface({ job: "custom-unreadable", label: "Custom unreadable", telemetryStatus: "unreadable", outcome: "unknown" }),
       makeBudgetSurface({ job: "custom-stale", label: "Custom stale", telemetryStatus: "stale", outcome: "ok" }),
       makeBudgetSurface({ job: "custom-degraded", label: "Custom degraded", outcome: "degraded" }),
       makeBudgetSurface({ job: "custom-unknown", label: "Custom unknown", outcome: "unknown" }),
       makeBudgetSurface({ job: "custom-fresh", label: "Custom fresh" }),
     ]);
-
-    expect(groups).toHaveLength(1);
-    expect(groups[0]?.rows.map((row) => row.job)).toEqual([
-      "custom-error",
-      "custom-missing",
-      "custom-unreadable",
-      "custom-stale",
-      "custom-degraded",
-      "custom-unknown",
-      "custom-fresh",
+    expect([groups.length, groups[0]?.rows.map((r) => r.job), groups[0]?.summary]).toEqual([
+      1, ["custom-error", "custom-missing", "custom-unreadable", "custom-stale", "custom-degraded", "custom-unknown", "custom-fresh"],
+      { total: 7, fresh: 4, stale: 1, missing: 1, unreadable: 1, errors: 1 },
     ]);
-    expect(groups[0]?.summary).toEqual({ total: 7, fresh: 4, stale: 1, missing: 1, unreadable: 1, errors: 1 });
   });
 
   it("returns explicit empty models for missing cron and budget telemetry", () => {
-    expect(buildCronWorkbenchModel([], makeFilters())).toMatchObject({
-      groups: [],
-      rows: [],
-      totalCount: 0,
-      filteredCount: 0,
-    });
+    expect(buildModel([], allFilters())).toMatchObject({ groups: [], rows: [], totalCount: 0, filteredCount: 0 });
     expect(buildBudgetOnlySurfaceGroups([])).toEqual([]);
   });
 });
 
 describe("cron operator verdict", () => {
-  const error = (startedAt: number) => ({ startedAt, durationMs: 100, status: "error" as const });
+  const err = (startedAt: number) => ({ startedAt, durationMs: 100, status: "error" as const });
 
   it("does not turn old required errors behind fresh neutral polls into repeated failures", () => {
-    const skip = { startedAt: 10_000, durationMs: 1, status: "skipped_neutral" as const };
-    const cron = makeCron({ healthy: false, runs: [skip, error(1), error(0)] });
-    expect(deriveCronVerdict(cron, "admin-watch", classifyCronWorkbenchState(cron, 10_010), [], 10_010))
-      .toMatchObject({ verdict: "watch", code: "no-fresh-run" });
+    const cron = makeCron({ healthy: false, runs: [{ startedAt: 10_000, durationMs: 1, status: "skipped_neutral" }, err(1), err(0)] });
+    expect(deriveCronVerdict(cron, "admin-watch", classify(cron, 10_010), [], 10_010)).toMatchObject({ verdict: "watch", code: "no-fresh-run" });
   });
 
   it.each([
@@ -492,84 +198,61 @@ describe("cron operator verdict", () => {
     { cron: makeCron({ runs: [] }), code: "no-runs", verdict: "unavailable" },
     { cron: makeCron({ runs: [{ startedAt: 100, durationMs: 1, status: "skipped_locked" }] }), code: "skipped", verdict: "ok" },
   ] as const)("describes $code without claiming a successful run", ({ cron, code, verdict }) => {
-    const result = deriveCronVerdict(cron, "admin-watch", classifyCronWorkbenchState(cron), [], 100);
-    expect(result).toMatchObject({ code, verdict });
-    expect(result.sentence).not.toContain("succeeded");
+    const res = deriveCronVerdict(cron, "admin-watch", classify(cron), [], 100);
+    expect(res).toMatchObject({ code, verdict });
+    expect(res.sentence).not.toContain("succeeded");
   });
 
   it.each([
-    ["snapshot-psi", "2026-10-14T07:17:00Z", "2026-10-14T08:00:00Z"],
-    ["snapshot-public-dataset", "2026-10-14T08:17:00Z", "2026-10-15T08:00:00Z"],
-    ["snapshot-chain-supply", "2026-10-14T07:17:00Z", "2026-10-14T07:30:00Z"],
-    ["weekly-recap", "2026-10-14T07:17:00Z", "2026-10-14T08:33:00Z"],
-    ["sync-v9-supply-attribution", "2026-10-14T07:17:00Z", "2026-10-14T07:23:00Z"],
-    ["sync-cl-exit-depth", "2026-10-14T07:01:00Z", "2026-10-14T07:05:00Z"],
-    ["sync-cl-exit-depth", "2026-10-14T07:05:00Z", "2026-10-14T07:35:00Z"],
-    ["prune-cron-history", "2026-10-14T03:01:00Z", "2026-10-14T03:03:00Z"],
-    ["yield-coverage-audit", "2026-10-14T07:17:00Z", "2026-11-01T06:00:00Z"],
-    ["yield-coverage-audit", "2026-02-01T06:00:00Z", "2026-03-01T06:00:00Z"],
+    ["snapshot-psi", "2026-10-14T07:17:00Z", "2026-10-14T08:00:00Z"], ["snapshot-public-dataset", "2026-10-14T08:17:00Z", "2026-10-15T08:00:00Z"],
+    ["snapshot-chain-supply", "2026-10-14T07:17:00Z", "2026-10-14T07:30:00Z"], ["weekly-recap", "2026-10-14T07:17:00Z", "2026-10-14T08:33:00Z"],
+    ["sync-v9-supply-attribution", "2026-10-14T07:17:00Z", "2026-10-14T07:23:00Z"], ["sync-cl-exit-depth", "2026-10-14T07:01:00Z", "2026-10-14T07:05:00Z"],
+    ["sync-cl-exit-depth", "2026-10-14T07:05:00Z", "2026-10-14T07:35:00Z"], ["prune-cron-history", "2026-10-14T03:01:00Z", "2026-10-14T03:03:00Z"],
+    ["yield-coverage-audit", "2026-10-14T07:17:00Z", "2026-11-01T06:00:00Z"], ["yield-coverage-audit", "2026-02-01T06:00:00Z", "2026-03-01T06:00:00Z"],
   ])("uses primary trigger opportunities for %s", (job, now, expected) => {
-    const nowSeconds = Date.parse(now) / 1000;
-    expect(getCronNextRunAt(job, nowSeconds)).toBe(Date.parse(expected) / 1000);
-    expect(getCronNextExpected(makeCron(), nowSeconds, job).budget).toContain("Next primary trigger opportunity");
+    const sec = Date.parse(now) / 1000;
+    expect(getCronNextRunAt(job, sec)).toBe(Date.parse(expected) / 1000);
+    expect(getCronNextExpected(makeCron(), sec, job).budget).toContain("Next primary trigger opportunity");
   });
 
   it("does not let a daily neutral admission reset the next daily opportunity", () => {
     const now = Date.parse("2026-10-14T07:17:00Z") / 1000;
-    const cron = makeCron({ expectedIntervalSec: 86_400, runs: [{ startedAt: now - 1, durationMs: 1, status: "skipped_neutral" }] });
-    expect(getCronNextExpected(cron, now, "snapshot-psi")).toMatchObject({ kind: "scheduled", label: "in 43m" });
+    expect(getCronNextExpected(makeCron({ expectedIntervalSec: 86_400, runs: [{ startedAt: now - 1, durationMs: 1, status: "skipped_neutral" }] }), now, "snapshot-psi")).toMatchObject({ kind: "scheduled", label: "in 43m" });
   });
 
-  const verdictCases = [
+  it.each([
     ["public-critical job without a usable run", "act", "public-critical", "no-fresh-run", makeCron({ healthy: false })],
     ["watch job without a usable run", "watch", "admin-watch", "no-fresh-run", makeCron({ healthy: false })],
-    ["watch job failing twice in a row", "act", "admin-watch", "repeated-failures", makeCron({ healthy: false, runs: [error(2), { startedAt: 1, durationMs: 0, status: "skipped_neutral" as const }, error(0)] })],
-    ["single failure on a watch job", "watch", "admin-watch", "latest-run-failed", makeCron({ healthy: false, runs: [error(2)] })],
+    ["watch job failing twice in a row", "act", "admin-watch", "repeated-failures", makeCron({ healthy: false, runs: [err(2), { startedAt: 1, durationMs: 0, status: "skipped_neutral" as const }, err(0)] })],
+    ["single failure on a watch job", "watch", "admin-watch", "latest-run-failed", makeCron({ healthy: false, runs: [err(2)] })],
     ["run warnings", "watch", "public-critical", "run-warnings", makeCron({ runs: [{ startedAt: 1, durationMs: 1, status: "degraded" as const }] })],
     ["telemetry unknown", "unavailable", "public-critical", "cron-history-read-failed", makeCron({ telemetryUnknown: true, telemetryUnknownReason: "cron-history-read-failed" })],
-    [
-      "a fresh in-flight retry after an abandoned failure", "running", "public-critical", "in-flight",
-      makeCron({
-        healthy: false,
-        runs: [{ ...error(1), reason: "stale-slot-reconciled" }, error(0)],
-        inFlight: { startedAt: 10, updatedAt: 20, stale: false },
-      }),
-    ],
+    ["a fresh in-flight retry after an abandoned failure", "running", "public-critical", "in-flight", makeCron({ healthy: false, runs: [{ ...err(1), reason: "stale-slot-reconciled" }, err(0)], inFlight: { startedAt: 10, updatedAt: 20, stale: false } })],
     ["stale heartbeat on a critical job", "act", "public-critical", "stale-heartbeat", makeCron({ inFlight: { startedAt: 1, updatedAt: 2, stale: true } })],
     ["findings on a critical job", "watch", "public-critical", "findings", makeCron({ runs: [{ startedAt: 1, durationMs: 1, status: "ok" as const, qualityReasons: ["x"] }] })],
     ["healthy job", "ok", "public-critical", "ok", makeCron()],
-  ] as const;
-  it.each(verdictCases.map(([name, verdict, impact, code, cron]) => ({ name, verdict, impact, code, cron })))(
-    "$name -> $verdict", ({ verdict, impact, code, cron }) => {
-      const state = classifyCronWorkbenchState(cron);
-      const quality = cron.runs[0]?.qualityReasons ?? [];
-      expect(deriveCronVerdict(cron, impact, state, quality, 100)).toMatchObject({ verdict, code });
-    },
-  );
+  ] as const)("%s -> %s", (_name, verdict, impact, code, cron) => {
+    expect(deriveCronVerdict(cron, impact, classify(cron), cron.runs[0]?.qualityReasons ?? [], 100)).toMatchObject({ verdict, code });
+  });
 
   it("estimates the next run from the last start and cadence, naming the stale budget", () => {
-    const cron = makeCron({ expectedIntervalSec: 900 });
-    const start = 1_700_000_000;
+    const cron = makeCron({ expectedIntervalSec: 900 }), start = 1_700_000_000;
     expect(getCronNextExpected(cron, start + 300)).toMatchObject({ kind: "scheduled", label: "in 10m" });
     expect(getCronNextExpected(cron, start + 1_200)).toMatchObject({ kind: "due", label: "Due 5m ago" });
     expect(getCronNextExpected(cron, start + 2_700)).toMatchObject({ kind: "overdue", label: "Overdue by 30m" });
-    expect(getCronNextExpected(cron, start).budget).toBe("Expected every 15m, stale after 30m without a usable run.");
-    expect(getCronNextExpected(makeCron({ inFlight: { startedAt: 1, updatedAt: 2, stale: false } }), start).kind).toBe("running");
-    expect(getCronNextExpected(makeCron({ runs: [], telemetryUnknown: true }), start).label).toBe("Unknown");
+    expect([
+      getCronNextExpected(cron, start).budget,
+      getCronNextExpected(makeCron({ inFlight: { startedAt: 1, updatedAt: 2, stale: false } }), start).kind,
+      getCronNextExpected(makeCron({ runs: [], telemetryUnknown: true }), start).label,
+    ]).toEqual(["Expected every 15m, stale after 30m without a usable run.", "running", "Unknown"]);
   });
-
 });
 
 describe("getCronTailCommands", () => {
   it.each([
-    ["sync-blacklist", ["stablecoin-api"]],
-    ["sync-dex-liquidity", ["stablecoin-heavy"]],
-    ["sync-stablecoin-charts", ["stablecoin-heavy"]],
-    ["cron-sentinel", ["stablecoin-api", "stablecoin-heavy"]],
-    ["price-corroboration", ["stablecoin-api"]],
+    ["sync-blacklist", ["stablecoin-api"]], ["sync-dex-liquidity", ["stablecoin-heavy"]], ["sync-stablecoin-charts", ["stablecoin-heavy"]],
+    ["cron-sentinel", ["stablecoin-api", "stablecoin-heavy"]], ["price-corroboration", ["stablecoin-api"]],
   ])("tails %s on its scheduled lane(s)", (job, scripts) => {
-    expect(getCronTailCommands(job)).toEqual(
-      scripts.map((script) => `wrangler tail ${script} --format pretty --search ${job}`),
-    );
+    expect(getCronTailCommands(job)).toEqual(scripts.map((s) => `wrangler tail ${s} --format pretty --search ${job}`));
   });
 });

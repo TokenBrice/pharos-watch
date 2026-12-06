@@ -14,26 +14,30 @@ import type { PublicHealthAssessment } from "../public-health-assessment";
 import { classifyUnreadablePublicSections, projectPublicStatus } from "@shared/lib/public-status-components";
 
 const fixtures = createLatestSchemaFixtureTracker();
+const NOW = 1_800_000_000;
 /** A USYC-sized asset: the retired $1B rule used to degrade on one such gap. */
 const LARGE_MARKET_CAP_USD = 2_400_000_000;
 const PUBLICATION_BREADTH = getActiveAssetServiceBreadthThreshold(ACTIVE_IDS.size)!;
-afterEach(() => fixtures.closeAll());
+afterEach(() => { fixtures.closeAll(); vi.restoreAllMocks(); });
 
 const assess = (db: D1Database, nowSec: number) => assessPublicHealth(db, nowSec, { logPrefix: "test" });
+const assessMb = (nowSec: number, opts?: Parameters<typeof makeMintBurnAssessmentDb>[1], logged = true) =>
+  assessPublicHealth(makeMintBurnAssessmentDb(nowSec, opts), nowSec, logged ? { logPrefix: "test" } : undefined);
+const muteConsole = (method: "error" | "warn" = "error") => vi.spyOn(console, method).mockImplementation(() => {});
 
 describe("assessPublicHealth Safety Score publication", () => {
-  const now = 1_800_000_000;
   const current: V9PublicationHealth = {
     schemaVersion: 2, status: "current", acceptedPublicationGenerationId: "safety-generation",
-    acceptedAtSec: now - 60, attemptedAtSec: now - 60, heldSinceSec: null, reasons: [],
+    acceptedAtSec: NOW - 60, attemptedAtSec: NOW - 60, heldSinceSec: null, reasons: [],
   };
+  const assessPub = (opts?: Parameters<typeof makeMintBurnAssessmentDb>[1]) => assessMb(NOW, opts, false);
   const scoreComponent = (result: PublicHealthAssessment) =>
-    buildPublicHealthResponse(result, now).components!.find((component) => component.id === "safety-scores")!;
+    buildPublicHealthResponse(result, NOW).components!.find((component) => component.id === "safety-scores")!;
 
   it("names a held publication as a notice graded by accepted age, even without a yield safety identity", async () => {
-    const result = await assessPublicHealth(makeMintBurnAssessmentDb(now, {
-      safetyScorePublication: { ...current, status: "held", attemptedAtSec: now, heldSinceSec: now - 30, reasons: [{ code: "redemption-stale" }] },
-    }), now);
+    const result = await assessPub({
+      safetyScorePublication: { ...current, status: "held", attemptedAtSec: NOW, heldSinceSec: NOW - 30, reasons: [{ code: "redemption-stale" }] },
+    });
     expect(scoreComponent(result)).toMatchObject({ state: "operational" });
     expect(scoreComponent(result).reasons).toContain("safety-score-publication-held:redemption-stale");
     expect(result.warnings).toContain("safety-score-publication-held");
@@ -41,30 +45,27 @@ describe("assessPublicHealth Safety Score publication", () => {
   });
 
   it("keeps fresh accepted publication operational", async () => {
-    const result = await assessPublicHealth(makeMintBurnAssessmentDb(now, { safetyScorePublication: current }), now);
+    const result = await assessPub({ safetyScorePublication: current });
     expect(scoreComponent(result)).toMatchObject({ state: "operational", reasons: [] });
     expect(result.safetyScoreImpactStatus).toBe("healthy");
   });
 
   it("grades accepted age, not a newer attempted publication clock", async () => {
-    const result = await assessPublicHealth(makeMintBurnAssessmentDb(now, {
-      safetyScorePublication: { ...current, acceptedAtSec: now - 3 * CRON_INTERVALS["compute-safety-score-v9"] - 1, attemptedAtSec: now },
-    }), now);
+    const result = await assessPub({
+      safetyScorePublication: { ...current, acceptedAtSec: NOW - 3 * CRON_INTERVALS["compute-safety-score-v9"] - 1, attemptedAtSec: NOW },
+    });
     expect(scoreComponent(result)).toMatchObject({ state: "delayed", reasons: ["safety-score-publication:delayed"] });
     expect(result.safetyScoreImpactStatus).toBe("degraded");
   });
 
   it("keeps a failed publication-health read unavailable without yield", async () => {
-    const result = await assessPublicHealth(makeMintBurnAssessmentDb(now, {
-      yieldSafetyHealthReadError: new Error("publication health unavailable"),
-    }), now);
+    const result = await assessPub({ yieldSafetyHealthReadError: new Error("publication health unavailable") });
     expect(result.safetyScorePublication).toBeNull();
     expect(scoreComponent(result)).toMatchObject({ state: "degraded", reasons: ["safety-score-publication-read-failed"] });
     expect(getPublicHealthEvidenceReadFailures(result)).toContain("safety-score-publication:read-failed");
     expect(result.safetyScoreImpactStatus).toBe("degraded");
   });
 
-  // Complete sequences: rows that were read keep HEAD's warnings; only a rejected read gains the trailing marker.
   it.each([
     ["missing row", { safetyScorePublication: null }, ["safety-score-publication-unavailable"]],
     ["v1 cutover row", { safetyScorePublication: { ...current, schemaVersion: 1 } as never }, ["safety-score-publication-read-failed"]],
@@ -72,21 +73,19 @@ describe("assessPublicHealth Safety Score publication", () => {
     ["rejected read", { yieldSafetyHealthReadError: new Error("D1 down") },
       ["safety-score-publication-read-failed", "read-failed:safety-score-publication"]],
   ])("emits the complete warning sequence for a %s", async (_kind, options, [first, ...markers]) => {
-    expect((await assessPublicHealth(makeMintBurnAssessmentDb(now, options), now)).warnings)
+    expect((await assessPub(options)).warnings)
       .toEqual([first, "stablecoin-publication-unknown", "active-price-coverage-unknown", ...markers]);
   });
 
   it("keeps the API future-skew allowance at its boundary for the accepted clock", async () => {
-    const result = await assessPublicHealth(makeMintBurnAssessmentDb(now, {
-      safetyScorePublication: { ...current, acceptedAtSec: now + 60, attemptedAtSec: now + 60 },
-    }), now);
+    const result = await assessPub({ safetyScorePublication: { ...current, acceptedAtSec: NOW + 60, attemptedAtSec: NOW + 60 } });
     expect(result.safetyScorePublication).not.toBeNull();
     expect(result.safetyScoreImpactStatus).toBe("healthy");
   });
 
   it("does not admit missing publication or a future accepted clock", async () => {
-    for (const publication of [null, { ...current, acceptedAtSec: now + 3600, attemptedAtSec: now + 3600 }]) {
-      const result = await assessPublicHealth(makeMintBurnAssessmentDb(now, { safetyScorePublication: publication }), now);
+    for (const publication of [null, { ...current, acceptedAtSec: NOW + 3600, attemptedAtSec: NOW + 3600 }]) {
+      const result = await assessPub({ safetyScorePublication: publication });
       expect(scoreComponent(result).state).toBe("degraded");
       expect(result.safetyScorePublication).toBeNull();
       expect(result.safetyScoreImpactStatus).toBe("degraded");
@@ -98,30 +97,29 @@ describe("assessPublicHealth upstream provider enrichment", () => {
   it.each([null, 0.98662])("reports HBD coverage from actual publication, not native registration or acknowledgement: %s", async (price) => {
     const nowSec = 1_792_391_400;
     const ids = [...ACTIVE_IDS];
-    const assets = ids.map((id) => ({ id, price: id === "hbd-hive" ? price : 1,
+    const assets = ids.map((id) => ({
+      id, price: id === "hbd-hive" ? price : 1,
       priceSource: id === "hbd-hive" ? "hive-native-cg" : "coingecko",
-      priceObservedAt: nowSec - 4, priceObservedAtMode: "local_fetch" as const }));
-    const result = await assessPublicHealth(makeMintBurnAssessmentDb(nowSec, {
+      priceObservedAt: nowSec - 4, priceObservedAtMode: "local_fetch" as const,
+    }));
+    const result = await assessMb(nowSec, {
       publicationMetadata: {
         activePublicationCoverage: evaluateStablecoinPublicationCoverage(ids, nowSec),
         activePriceCoverage: evaluateStablecoinActivePriceCoverage(assets, ids, { nowSec }),
       },
-    }), nowSec);
+    }, false);
     expect(result.activePriceCoverage.missingActiveIds).toEqual(price == null ? ["hbd-hive"] : []);
     expect(result.activePriceCoverage.missingPriceCount).toBe(price == null ? 1 : 0);
   });
+
   it("propagates rejected FX publication clocks through the public cache boundary", async () => {
-    const now = 1_800_000_000;
-    const result = await assessPublicHealth(makeMintBurnAssessmentDb(now, { fxFutureSec: 3600 }), now);
-    expect(result.caches["fx-rates"]).toMatchObject({
-      healthy: false, ageSeconds: null, publishedAt: null, timestampReason: "future-timestamp",
-    });
+    const result = await assessMb(NOW, { fxFutureSec: 3600 }, false);
+    expect(result.caches["fx-rates"]).toMatchObject({ healthy: false, ageSeconds: null, publishedAt: null, timestampReason: "future-timestamp" });
     expect(result.cacheImpactStatus).toBe("stale");
   });
+
   it.each(["circuitError", "latestRunError", "dbError"] as const)("keeps rejected diagnostic evidence null (%s)", async (failure) => {
-    const result = await assessPublicHealth(makeMintBurnAssessmentDb(1_800_000_000, {
-      [failure]: new Error("diagnostics unavailable"),
-    }), 1_800_000_000);
+    const result = await assessMb(NOW, { [failure]: new Error("diagnostics unavailable") }, false);
     if (failure !== "latestRunError") {
       expect(result.circuits).toBeNull();
       expect(result.openCircuitCount).toBeNull();
@@ -137,10 +135,9 @@ describe("assessPublicHealth upstream provider enrichment", () => {
       expect(result.mintBurnImpactStatus).not.toBe("healthy");
     }
   });
+
   it.each(["dbError", "blacklistError"] as const)("keeps unread blacklist measurements null with reason on %s", async (failure) => {
-    const result = await assessPublicHealth(makeMintBurnAssessmentDb(1_800_000_000, {
-      [failure]: new Error("unavailable"),
-    }), 1_800_000_000);
+    const result = await assessMb(NOW, { [failure]: new Error("unavailable") }, false);
     expect(result.blacklist).toEqual({
       totalEvents: null, missingAmounts: null, recentMissingAmounts: null, recentWindowSec: null, missingRatio: null,
       unavailableReason: failure === "dbError" ? "db-unavailable" : "blacklist-read-failed",
@@ -148,9 +145,7 @@ describe("assessPublicHealth upstream provider enrichment", () => {
   });
 
   it("withholds healthy database authority when the sentinel read returns no row", async () => {
-    const result = await assessPublicHealth(makeMintBurnAssessmentDb(1_800_000_000, {
-      dbSentinelMissing: true,
-    }), 1_800_000_000);
+    const result = await assessMb(NOW, { dbSentinelMissing: true }, false);
     expect(result.dbHealthy).toBe(false);
     expect(result.overallStatus).toBe("stale");
     expect(result.warnings).toContain("db-unhealthy");
@@ -158,7 +153,7 @@ describe("assessPublicHealth upstream provider enrichment", () => {
   });
 
   it("keeps a successfully read empty blacklist aggregate as observed zero", async () => {
-    const result = await assessPublicHealth(makeMintBurnAssessmentDb(1_800_000_000), 1_800_000_000);
+    const result = await assessMb(NOW, undefined, false);
     expect(result.blacklist).toMatchObject({ totalEvents: 0, missingAmounts: 0, recentMissingAmounts: 0, missingRatio: 0, unavailableReason: null });
   });
 
@@ -166,61 +161,40 @@ describe("assessPublicHealth upstream provider enrichment", () => {
     ["queued proofs", 0, "healthy"],
     ["expired or failed proofs", 5, "stale"],
   ] as const)("classifies %s while preserving public counts", async (_name, classificationMissing, status) => {
-    const now = 1_800_000_000;
-    const result = await assessPublicHealth(makeMintBurnAssessmentDb(now, {
-      publicationMetadata: makePriceCoverageMetadata(now, null),
+    const result = await assessMb(NOW, {
+      publicationMetadata: makePriceCoverageMetadata(NOW, null),
       blacklistAggregate: { total: 100, missing: 5, missing_recent: 0, classification_missing: classificationMissing, classification_watch: 5 },
-    }), now, { logPrefix: "test" });
+    });
     expect(result.blacklist).toEqual({ totalEvents: 100, missingAmounts: 5, recentMissingAmounts: 0, recentWindowSec: 86_400, missingRatio: 0.05, unavailableReason: null });
-    const response = buildPublicHealthResponse(result, now);
+    const response = buildPublicHealthResponse(result, NOW);
     expect(response.blacklist).toEqual(result.blacklist);
-    expect(response.components?.find((entry) => entry.id === "blacklist")?.state).toBe(status === "healthy" ? "operational" : "degraded");
-    expect(projectPublicStatus(response).components.find((entry) => entry.id === "blacklist")?.state).toBe(status === "healthy" ? "operational" : "degraded");
+    const state = status === "healthy" ? "operational" : "degraded";
+    expect(response.components?.find((entry) => entry.id === "blacklist")?.state).toBe(state);
+    expect(projectPublicStatus(response).components.find((entry) => entry.id === "blacklist")?.state).toBe(state);
     expect(JSON.stringify(response)).not.toMatch(/classificationMissingAmounts|classificationWatchCount/);
     expect(result.overallStatus).toBe(status);
   });
 
   it.each([false, true])("keeps missing or unread cache aggregate freshness unavailable (failure: %s)", async (failed) => {
-    const result = await assessPublicHealth(makeMintBurnAssessmentDb(1_800_000_000, failed
-      ? { cacheError: new Error("cache unavailable") } : { cacheMissing: true }), 1_800_000_000);
-    // Missing evidence is independent of finite ratios measured for other caches.
+    const result = await assessMb(NOW, failed ? { cacheError: new Error("cache unavailable") } : { cacheMissing: true }, false);
     expect(result.worstCacheRatio).toBeNull();
-    // Only the rejected table read reaches the classifier as unreadable lanes.
-    expect(classifyUnreadablePublicSections(buildPublicHealthResponse(result, 1_800_000_000)).length > 0).toBe(failed);
+    expect(classifyUnreadablePublicSections(buildPublicHealthResponse(result, NOW)).length > 0).toBe(failed);
   });
+
   it("attributes FX and ratings caches to their known upstream providers", async () => {
     const nowSec = Math.floor(Date.now() / 1000);
-    const db = makeMinimalDb(nowSec);
-
-    const result = await assess(db, nowSec);
-
-    // `fx-rates` exists in CACHE_FRESHNESS_THRESHOLDS; it also has a mapping,
-    // which verifies attribution works for more than just the stablecoins lane.
-    expect(result.caches["fx-rates"]?.upstreamProvider).toBe("Frankfurter");
+    expect((await assess(makeMinimalDb(nowSec), nowSec)).caches["fx-rates"]?.upstreamProvider).toBe("Frankfurter");
   });
 
   it("surfaces cached D1 warning capacity as degraded health", async () => {
     const nowSec = Math.floor(Date.now() / 1000);
-    const db = makeMinimalDb(nowSec, {
-      observedAt: nowSec,
-      databaseSizeBytes: 7_500_000_000,
-      maximumSizeBytes: 10_000_000_000,
-      utilizationRatio: 0.75,
-      utilizationPercent: 75,
-      thresholdState: "warning",
-      crossedThresholdPercent: 75,
-      nextThresholdPercent: 90,
-      sampleCount: 72,
-      forecastBasis: "linear-30d",
-      forecastSpanHours: 71,
-      growthBytesPerDay: 100_000_000,
-      nextThresholdAt: nowSec + 15 * 86_400,
-      exhaustionAt: nowSec + 25 * 86_400,
-      daysUntilExhaustion: 25,
-    });
-
-    const result = await assess(db, nowSec);
-
+    const result = await assess(makeMinimalDb(nowSec, {
+      observedAt: nowSec, databaseSizeBytes: 7_500_000_000, maximumSizeBytes: 10_000_000_000,
+      utilizationRatio: 0.75, utilizationPercent: 75, thresholdState: "warning",
+      crossedThresholdPercent: 75, nextThresholdPercent: 90, sampleCount: 72,
+      forecastBasis: "linear-30d", forecastSpanHours: 71, growthBytesPerDay: 100_000_000,
+      nextThresholdAt: nowSec + 15 * 86_400, exhaustionAt: nowSec + 25 * 86_400, daysUntilExhaustion: 25,
+    }), nowSec);
     expect(result.d1Capacity?.thresholdState).toBe("warning");
     expect(result.d1CapacityImpactStatus).toBe("degraded");
     expect(result.overallStatus).not.toBe("healthy");
@@ -233,7 +207,7 @@ describe("assessPublicHealth upstream provider enrichment", () => {
     [{ observedAt: 1 }, "malformed"],
   ] as const)("degrades unavailable D1 capacity (%s) with a sanitized reason", async (capacity, reason) => {
     const nowSec = Math.floor(Date.now() / 1000);
-    const result = await assessPublicHealth(makeMinimalDb(nowSec, capacity), nowSec, { logPrefix: "test" });
+    const result = await assess(makeMinimalDb(nowSec, capacity), nowSec);
     expect(result.d1Capacity).toBeNull();
     expect(result.d1CapacityImpactStatus).toBe("degraded");
     expect(result.d1CapacityQueryError).toBe("D1 capacity assessment unavailable.");
@@ -245,8 +219,7 @@ describe("assessPublicHealth upstream provider enrichment", () => {
     [1, "future-clock"],
   ] as const)("rejects unavailable capacity observation clocks (%s)", async (offset, reason) => {
     const nowSec = Math.floor(Date.now() / 1000);
-    const capacity = assessD1Capacity({ observedAt: nowSec + offset, databaseSizeBytes: 1_000_000_000 });
-    const result = await assessPublicHealth(makeMinimalDb(nowSec, capacity), nowSec, { logPrefix: "test" });
+    const result = await assess(makeMinimalDb(nowSec, assessD1Capacity({ observedAt: nowSec + offset, databaseSizeBytes: 1_000_000_000 })), nowSec);
     expect(result.d1CapacityImpactStatus).toBe("degraded");
     expect(result.warnings).toContain(`d1-capacity-${reason}`);
   });
@@ -257,8 +230,7 @@ describe("assessPublicHealth upstream provider enrichment", () => {
     [9_000_000_000, "stale", "critical"],
   ] as const)("retains the utilization floor with a null forecast (%s)", async (size, impact, threshold) => {
     const nowSec = Math.floor(Date.now() / 1000);
-    const capacity = assessD1Capacity({ observedAt: nowSec, databaseSizeBytes: size });
-    const result = await assessPublicHealth(makeMinimalDb(nowSec, capacity), nowSec, { logPrefix: "test" });
+    const result = await assess(makeMinimalDb(nowSec, assessD1Capacity({ observedAt: nowSec, databaseSizeBytes: size })), nowSec);
     expect(result.d1Capacity?.daysUntilExhaustion).toBeNull();
     expect(result.d1CapacityImpactStatus).toBe(impact);
     expect(result.warnings).toContain(`d1-capacity-${threshold}`);
@@ -267,24 +239,13 @@ describe("assessPublicHealth upstream provider enrichment", () => {
   it("names an unwaived active-universe omission without degrading publication impact", async () => {
     const nowSec = Math.floor(Date.now() / 1000);
     const missingId = [...ACTIVE_IDS][0]!;
-    const db = makeMinimalDb(nowSec, undefined, {
+    const result = await assess(makeMinimalDb(nowSec, undefined, {
       activePublicationCoverage: {
-        complete: false,
-        expectedActiveCount: ACTIVE_IDS.size,
-        presentActiveCount: ACTIVE_IDS.size - 1,
-        waivedActiveCount: 0,
-        missingActiveIds: [missingId],
-        waivedActiveIds: [],
-        expiredWaiverIds: [],
+        complete: false, expectedActiveCount: ACTIVE_IDS.size, presentActiveCount: ACTIVE_IDS.size - 1,
+        waivedActiveCount: 0, missingActiveIds: [missingId], waivedActiveIds: [], expiredWaiverIds: [],
       },
-    });
-
-    const result = await assess(db, nowSec);
-
-    expect(result.stablecoinPublication).toMatchObject({
-      status: "incomplete",
-      missingActiveIds: [missingId],
-    });
+    }), nowSec);
+    expect(result.stablecoinPublication).toMatchObject({ status: "incomplete", missingActiveIds: [missingId] });
     expect(result.stablecoinPublicationImpactStatus).toBe("healthy");
     expect(result.warnings).toContain(`stablecoin-publication-incomplete:${missingId}`);
   });
@@ -305,16 +266,11 @@ describe("assessPublicHealth upstream provider enrichment", () => {
     const assets = ids.filter((id) => !missing.includes(id)).map((id) => ({ id, price: 1, priceSource: "coingecko" }));
     const activePriceCoverage = evaluateStablecoinActivePriceCoverage(assets, ids, {
       nowSec,
-      previousAcceptedAssetsById: new Map(missing.map((id) => [id, {
-        id, circulating: cap == null ? null : { peggedUSD: cap }, supplyObservedAt: nowSec - age,
-      }])),
+      previousAcceptedAssetsById: new Map(missing.map((id) => [id, { id, circulating: cap == null ? null : { peggedUSD: cap }, supplyObservedAt: nowSec - age }])),
     });
-    const result = await assessPublicHealth(makeMintBurnAssessmentDb(nowSec, {
-      publicationMetadata: {
-        activePublicationCoverage: evaluateStablecoinPublicationCoverage(assets.map((asset) => asset.id), nowSec),
-        activePriceCoverage,
-      },
-    }), nowSec, { logPrefix: "test" });
+    const result = await assessMb(nowSec, {
+      publicationMetadata: { activePublicationCoverage: evaluateStablecoinPublicationCoverage(assets.map((asset) => asset.id), nowSec), activePriceCoverage },
+    });
     expect(result.overallStatus).toBe(expected);
     expect(result.stablecoinPublicationImpactStatus).toBe(expected);
     expect(result.warnings).toContain(`stablecoin-publication-incomplete:${missing.join(",")}`);
@@ -327,18 +283,12 @@ describe("assessPublicHealth upstream provider enrichment", () => {
     const assets = ids.filter((id) => id !== missingId).map((id) => ({ id, price: 1, priceSource: "coingecko" }));
     const activePriceCoverage = evaluateStablecoinActivePriceCoverage(assets, ids, {
       nowSec,
-      previousAcceptedAssetsById: new Map([[missingId, {
-        id: missingId, circulating: { peggedUSD: 2_115_690_902 },
-        supplyObservedAt: nowSec - 7 * 86400,
-      }]]),
+      previousAcceptedAssetsById: new Map([[missingId, { id: missingId, circulating: { peggedUSD: 2_115_690_902 }, supplyObservedAt: nowSec - 7 * 86400 }]]),
     });
     activePriceCoverage.missingActiveAssets[0].consecutiveMissingGenerations = 18;
-    const assessment = await assessPublicHealth(makeMintBurnAssessmentDb(nowSec, {
-      publicationMetadata: {
-        activePublicationCoverage: evaluateStablecoinPublicationCoverage(assets.map(({ id }) => id), nowSec),
-        activePriceCoverage,
-      },
-    }), nowSec, { logPrefix: "test" });
+    const assessment = await assessMb(nowSec, {
+      publicationMetadata: { activePublicationCoverage: evaluateStablecoinPublicationCoverage(assets.map(({ id }) => id), nowSec), activePriceCoverage },
+    });
     expect(assessment.overallStatus).toBe("healthy");
     expect(assessment.stablecoinPublicationImpactStatus).toBe("healthy");
     expect(assessment.activePriceCoverageImpactStatus).toBe("healthy");
@@ -346,9 +296,7 @@ describe("assessPublicHealth upstream provider enrichment", () => {
     expect(response.components?.find(({ id }) => id === "stablecoin-data")).toMatchObject({
       state: "operational", reasons: ["publication-incomplete:asset-scoped", "price-coverage-incomplete:asset-scoped"],
     });
-    expect(response.components?.find(({ id }) => id === "website-api")).toMatchObject({
-      state: "operational", reasons: [],
-    });
+    expect(response.components?.find(({ id }) => id === "website-api")).toMatchObject({ state: "operational", reasons: [] });
     expect(response.headline?.state).toBe("operational");
   });
 
@@ -363,12 +311,9 @@ describe("assessPublicHealth upstream provider enrichment", () => {
     sqlite.prepare("INSERT INTO supply_history (stablecoin_id, snapshot_date, circulating_usd) VALUES (?, ?, ?)")
       .run("hbd-hive", 1_790_553_600, 32_686_926.18);
     await seedAbsentActivePriceCoverageMarketCaps(db, coverage, nowSec);
-    const result = await assessPublicHealth(makeMintBurnAssessmentDb(nowSec, {
-      publicationMetadata: {
-        activePublicationCoverage: evaluateStablecoinPublicationCoverage(assets.map((asset) => asset.id), nowSec),
-        activePriceCoverage: coverage,
-      },
-    }), nowSec, { logPrefix: "test" });
+    const result = await assessMb(nowSec, {
+      publicationMetadata: { activePublicationCoverage: evaluateStablecoinPublicationCoverage(assets.map((asset) => asset.id), nowSec), activePriceCoverage: coverage },
+    });
     expect(result.overallStatus).toBe("healthy");
     expect(result.warnings).toContain("stablecoin-publication-incomplete:hbd-hive");
     expect(result.activePriceCoverage.missingActiveAssets[0]).toMatchObject({
@@ -383,9 +328,7 @@ describe("assessPublicHealth upstream provider enrichment", () => {
     const nowSec = Math.floor(Date.now() / 1000);
     const metadata = makePriceCoverageMetadata(nowSec, null);
     (metadata.activePublicationCoverage as Record<string, unknown>).presentActiveCount = ACTIVE_IDS.size - 1;
-    const result = await assessPublicHealth(makeMintBurnAssessmentDb(nowSec, {
-      publicationMetadata: metadata,
-    }), nowSec, { logPrefix: "test" });
+    const result = await assessMb(nowSec, { publicationMetadata: metadata });
     expect(result.overallStatus).toBe("degraded");
     expect(result.stablecoinPublication.status).toBe("incomplete");
     expect(result.warnings).toContain("stablecoin-publication-incomplete:count-mismatch");
@@ -395,19 +338,16 @@ describe("assessPublicHealth upstream provider enrichment", () => {
     const nowSec = Math.floor(Date.now() / 1000);
     const missingId = [...ACTIVE_IDS][0]!;
     const metadata = makePriceCoverageMetadata(nowSec, missingId, STATUS_MISSING_PRICE_THRESHOLDS.generationsCritical);
-    const publication = metadata.activePublicationCoverage as Record<string, unknown>;
-    Object.assign(publication, { complete: false, presentActiveCount: ACTIVE_IDS.size - 1, missingActiveIds: [missingId] });
+    Object.assign(metadata.activePublicationCoverage as Record<string, unknown>, {
+      complete: false, presentActiveCount: ACTIVE_IDS.size - 1, missingActiveIds: [missingId],
+    });
     const coverage = metadata.activePriceCoverage as Record<string, unknown>;
     coverage.presentActiveCount = ACTIVE_IDS.size - 1;
-    const gaps = coverage.missingActiveAssets as Record<string, unknown>[];
-    Object.assign(gaps[0]!, {
+    Object.assign((coverage.missingActiveAssets as Record<string, unknown>[])[0]!, {
       marketCapUsd: null, lastKnownMarketCapUsd: 10_000_000,
-      lastKnownMarketCapObservedAt: nowSec - 3600, lastKnownMarketCapSource: "publication",
-      rejectionReason: "active-row-missing",
+      lastKnownMarketCapObservedAt: nowSec - 3600, lastKnownMarketCapSource: "publication", rejectionReason: "active-row-missing",
     });
-    const result = await assessPublicHealth(makeMintBurnAssessmentDb(nowSec, {
-      publicationMetadata: metadata,
-    }), nowSec, { logPrefix: "test" });
+    const result = await assessMb(nowSec, { publicationMetadata: metadata });
     expect(result.overallStatus).toBe("healthy");
     expect(result.activePriceCoverageImpactStatus).toBe("healthy");
     expect(result.warnings).toContain(`active-price-coverage-critical-duration:${missingId}`);
@@ -416,8 +356,7 @@ describe("assessPublicHealth upstream provider enrichment", () => {
 
   it("fails closed when exact active-universe coverage evidence is unavailable", async () => {
     const nowSec = Math.floor(Date.now() / 1000);
-    const result = await assessPublicHealth(makeMinimalDb(nowSec), nowSec, { logPrefix: "test" });
-
+    const result = await assess(makeMinimalDb(nowSec), nowSec);
     expect(result.stablecoinPublication.status).toBe("unknown");
     expect(result.stablecoinPublicationImpactStatus).toBe("degraded");
     expect(result.overallStatus).not.toBe("healthy");
@@ -426,84 +365,43 @@ describe("assessPublicHealth upstream provider enrichment", () => {
 
   it("degrades public health with a named warning when producer history is unreadable", async () => {
     const nowSec = Math.floor(Date.now() / 1000);
-    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
-    try {
-      const db = makeMintBurnAssessmentDb(nowSec, {
-        producerHistoryError: new Error("cron lookup failed"),
-      });
-
-      const result = await assess(db, nowSec);
-
-      expect(result.caches["yield-data"]).toMatchObject({
-        freshnessSource: "freshness-sentinel",
-        degraded: null,
-        degradedReason: "producer-history-unreadable",
-        streakDegradedRuns: null,
-        healthy: false,
-      });
-      expect(result.overallStatus).not.toBe("healthy");
-      expect(result.warnings.some((warning) =>
-        warning.startsWith("cache-quality-unknown:")
-        && warning.includes("yield-data:producer-history-unreadable"))).toBe(true);
-      expect(result.warnings.some((warning) => warning.startsWith("cache-quality-degraded:"))).toBe(false);
-    } finally {
-      warnSpy.mockRestore();
-    }
+    muteConsole("warn");
+    const result = await assessMb(nowSec, { producerHistoryError: new Error("cron lookup failed") });
+    expect(result.caches["yield-data"]).toMatchObject({
+      freshnessSource: "freshness-sentinel", degraded: null, degradedReason: "producer-history-unreadable", streakDegradedRuns: null, healthy: false,
+    });
+    expect(result.overallStatus).not.toBe("healthy");
+    expect(result.warnings.some((w) => w.startsWith("cache-quality-unknown:") && w.includes("yield-data:producer-history-unreadable"))).toBe(true);
+    expect(result.warnings.some((w) => w.startsWith("cache-quality-degraded:"))).toBe(false);
   });
 
   it("names degraded cache quality without flooring status or the cache-evidence floor", async () => {
     const nowSec = Math.floor(Date.now() / 1000);
-    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
-    try {
-      // Unreadable sentinels fall back, so every sentinel-backed lane is quality-degraded.
-      const result = await assessPublicHealth(makeMintBurnAssessmentDb(nowSec, {
-        cacheError: new Error("cache unavailable"),
-      }), nowSec, { logPrefix: "test" });
-      const quality = getCacheQualityImpact(result.caches);
-      expect(quality.warnings[0]).toMatch(/^cache-quality-degraded: /);
-      expect(result.cacheQualityImpactStatus).toBe("healthy");
-      expect(result.warnings).toEqual(expect.arrayContaining(quality.warnings));
-      expect(result.statusExcludingCacheFreshness).toBe(result.statusExcludingCacheEvidence);
-      expect(result.overallStatus).toBe(maxPublicStatus(result.cacheImpactStatus, result.statusExcludingCacheFreshness));
-      // The same reads with clean sentinels leave the cache-evidence floor unchanged.
-      const clean = await assessPublicHealth(makeMintBurnAssessmentDb(nowSec), nowSec, { logPrefix: "test" });
-      expect(result.statusExcludingCacheEvidence).toBe(clean.statusExcludingCacheEvidence);
-    } finally {
-      warnSpy.mockRestore();
-    }
+    muteConsole("warn");
+    const result = await assessMb(nowSec, { cacheError: new Error("cache unavailable") });
+    const quality = getCacheQualityImpact(result.caches);
+    expect(quality.warnings[0]).toMatch(/^cache-quality-degraded: /);
+    expect(result.cacheQualityImpactStatus).toBe("healthy");
+    expect(result.warnings).toEqual(expect.arrayContaining(quality.warnings));
+    expect(result.statusExcludingCacheFreshness).toBe(result.statusExcludingCacheEvidence);
+    expect(result.overallStatus).toBe(maxPublicStatus(result.cacheImpactStatus, result.statusExcludingCacheFreshness));
+    const clean = await assessMb(nowSec);
+    expect(result.statusExcludingCacheEvidence).toBe(clean.statusExcludingCacheEvidence);
   });
 
   it("warns without degrading health for missing active prices while row publication remains complete", async () => {
     const nowSec = Math.floor(Date.now() / 1000);
-    const activeIds = [...ACTIVE_IDS];
-    const missingId = activeIds[0]!;
-    const baseline = await assessPublicHealth(makeMintBurnAssessmentDb(nowSec, {
-      publicationMetadata: makePriceCoverageMetadata(nowSec, null),
-    }), nowSec, { logPrefix: "test" });
-    expect(baseline.overallStatus).toBe("healthy");
-    const db = makeMintBurnAssessmentDb(nowSec, {
-      publicationMetadata: makePriceCoverageMetadata(nowSec, missingId),
-    });
-
-    const result = await assess(db, nowSec);
-
+    const missingId = [...ACTIVE_IDS][0]!;
+    expect((await assessMb(nowSec, { publicationMetadata: makePriceCoverageMetadata(nowSec, null) })).overallStatus).toBe("healthy");
+    const result = await assessMb(nowSec, { publicationMetadata: makePriceCoverageMetadata(nowSec, missingId) });
     expect(result.stablecoinPublication.status).toBe("complete");
     expect(result.activePriceCoverage).toMatchObject({
-      status: "incomplete",
-      missingActiveIds: [missingId],
-      affectedMarketCapUsd: 88_000_000,
-      alertEligibleCount: 1,
-      alertEligibleIds: [missingId],
-      maxConsecutiveMissingGenerations: 2,
+      status: "incomplete", missingActiveIds: [missingId], affectedMarketCapUsd: 88_000_000,
+      alertEligibleCount: 1, alertEligibleIds: [missingId], maxConsecutiveMissingGenerations: 2,
     });
     expect(result.activePriceCoverage.missingActiveAssets[0]).toMatchObject({
-      stablecoinId: missingId,
-      symbol: "MISS",
-      consecutiveMissingGenerations: 2,
-      lastAcceptedPrice: 1.001,
-      lastAcceptedSource: "pyth",
-      rejectionReason: "no-accepted-price",
-      alertEligible: true,
+      stablecoinId: missingId, symbol: "MISS", consecutiveMissingGenerations: 2,
+      lastAcceptedPrice: 1.001, lastAcceptedSource: "pyth", rejectionReason: "no-accepted-price", alertEligible: true,
     });
     expect(result.activePriceCoverageImpactStatus).toBe("healthy");
     expect(result.overallStatus).toBe("healthy");
@@ -515,22 +413,15 @@ describe("assessPublicHealth upstream provider enrichment", () => {
     for (const compact of [false, true]) {
       const nowSec = review.expiresAt - 1;
       const metadata = makePriceCoverageMetadata(nowSec, review.stablecoinId, 800, true, compact, LARGE_MARKET_CAP_USD);
-      const before = await assessPublicHealth(makeMintBurnAssessmentDb(nowSec, {
-        publicationMetadata: metadata,
-      }), nowSec, { logPrefix: "test" });
+      const before = await assessMb(nowSec, { publicationMetadata: metadata });
       expect(before.overallStatus).toBe("healthy");
       expect(before.warnings.some((warning) => warning.startsWith("active-price-coverage"))).toBe(false);
       expect(before.activePriceCoverage).toMatchObject({
-        status: "incomplete",
-        missingPriceCount: 1,
-        missingActiveIds: [review.stablecoinId],
+        status: "incomplete", missingPriceCount: 1, missingActiveIds: [review.stablecoinId],
         ...(compact ? {} : { affectedMarketCapUsd: LARGE_MARKET_CAP_USD }),
-        acknowledgedGapIds: [review.stablecoinId],
-        alertEligibleCount: 0,
+        acknowledgedGapIds: [review.stablecoinId], alertEligibleCount: 0,
       });
-      const after = await assessPublicHealth(makeMintBurnAssessmentDb(review.expiresAt, {
-        publicationMetadata: metadata,
-      }), review.expiresAt, { logPrefix: "test" });
+      const after = await assessMb(review.expiresAt, { publicationMetadata: metadata });
       expect(after.overallStatus).toBe("healthy");
       expect(after.warnings).toContain(`active-price-coverage-incomplete:${review.stablecoinId}`);
       expect(after.warnings).toContain(`active-price-coverage-critical-duration:${review.stablecoinId}`);
@@ -545,137 +436,56 @@ describe("assessPublicHealth upstream provider enrichment", () => {
       ...[...ACTIVE_IDS].map((id) => ({ id, price: 1 })),
       { id: "usdkg-gold-dollar", price: null, circulating: { peggedUSD: 50_000_000 } },
     ], [...ACTIVE_IDS], { nowSec });
-    const metadata = { ...makePriceCoverageMetadata(nowSec, null), activePriceCoverage: coverage };
-    const result = await assessPublicHealth(makeMintBurnAssessmentDb(nowSec, {
-      publicationMetadata: metadata,
-    }), nowSec, { logPrefix: "test" });
+    const result = await assessMb(nowSec, { publicationMetadata: { ...makePriceCoverageMetadata(nowSec, null), activePriceCoverage: coverage } });
     expect(result.overallStatus).toBe("healthy");
-    expect(result.activePriceCoverage).toMatchObject({
-      status: "complete", missingPriceCount: 0, missingActiveIds: [],
-    });
+    expect(result.activePriceCoverage).toMatchObject({ status: "complete", missingPriceCount: 0, missingActiveIds: [] });
     expect(result.warnings.some((warning) => warning.includes("usdkg-gold-dollar"))).toBe(false);
   });
 
-  it("keeps a USYC-sized alert-eligible price gap past the elevated duration band operational and named", async () => {
-    const nowSec = Math.floor(Date.now() / 1000);
-    const activeIds = [...ACTIVE_IDS];
-    const missingId = activeIds[0]!;
-    // One gap in a full active set is far below the shared breadth threshold;
-    // neither its persistence nor its market cap escalates.
-    const db = makeMintBurnAssessmentDb(nowSec, {
-      publicationMetadata: makePriceCoverageMetadata(
-        nowSec,
-        missingId,
-        STATUS_MISSING_PRICE_THRESHOLDS.generationsElevated,
-        true,
-        false,
-        LARGE_MARKET_CAP_USD,
-      ),
-    });
-
-    const result = await assess(db, nowSec);
-
-    expect(result.activePriceCoverageImpactStatus).toBe("healthy");
-    expect(result.overallStatus).toBe("healthy");
-    expect(result.warnings).toContain(`active-price-coverage-incomplete:${missingId}`);
-  });
-
-  it("names a long-running gap on a small asset without degrading public health", async () => {
+  it.each([
+    ["USYC-sized elevated-duration gap", STATUS_MISSING_PRICE_THRESHOLDS.generationsElevated, LARGE_MARKET_CAP_USD, ["incomplete"]],
+    ["small critical-duration gap", STATUS_MISSING_PRICE_THRESHOLDS.generationsCritical, 10_000_000, ["critical-duration"]],
+    ["USYC-sized critical-duration gap", STATUS_MISSING_PRICE_THRESHOLDS.generationsCritical, LARGE_MARKET_CAP_USD, ["incomplete", "critical-duration"]],
+  ] as const)("keeps %s operational and named without degrading public health", async (_label, generations, marketCap, warningSuffixes) => {
     const nowSec = Math.floor(Date.now() / 1000);
     const missingId = [...ACTIVE_IDS][0]!;
-    const db = makeMintBurnAssessmentDb(nowSec, {
-      publicationMetadata: makePriceCoverageMetadata(
-        nowSec,
-        missingId,
-        STATUS_MISSING_PRICE_THRESHOLDS.generationsCritical,
-        true,
-        false,
-        10_000_000,
-      ),
+    const result = await assessMb(nowSec, {
+      publicationMetadata: makePriceCoverageMetadata(nowSec, missingId, generations, true, false, marketCap),
     });
-
-    const result = await assess(db, nowSec);
-
     expect(result.activePriceCoverageImpactStatus).toBe("healthy");
     expect(result.overallStatus).toBe("healthy");
-    expect(result.warnings).toContain(`active-price-coverage-critical-duration:${missingId}`);
-  });
-
-  it("names an alert-eligible price gap past the critical duration band without reporting the surface stale", async () => {
-    const nowSec = Math.floor(Date.now() / 1000);
-    const activeIds = [...ACTIVE_IDS];
-    const missingId = activeIds[0]!;
-    const db = makeMintBurnAssessmentDb(nowSec, {
-      publicationMetadata: makePriceCoverageMetadata(
-        nowSec,
-        missingId,
-        STATUS_MISSING_PRICE_THRESHOLDS.generationsCritical,
-        true,
-        false,
-        LARGE_MARKET_CAP_USD,
-      ),
-    });
-
-    const result = await assess(db, nowSec);
-
-    expect(result.activePriceCoverageImpactStatus).toBe("healthy");
-    expect(result.overallStatus).toBe("healthy");
-    expect(result.warnings).toContain(`active-price-coverage-incomplete:${missingId}`);
-    expect(result.warnings).toContain(`active-price-coverage-critical-duration:${missingId}`);
+    for (const suffix of warningSuffixes) expect(result.warnings).toContain(`active-price-coverage-${suffix}:${missingId}`);
   });
 
   it("keeps public health healthy for a transient (non-alert-eligible) price miss while preserving the coverage payload", async () => {
     const nowSec = Math.floor(Date.now() / 1000);
-    const activeIds = [...ACTIVE_IDS];
-    const missingId = activeIds[0]!;
-    const db = makeMintBurnAssessmentDb(nowSec, {
-      publicationMetadata: makePriceCoverageMetadata(nowSec, missingId, 1, false),
-    });
-
-    const result = await assess(db, nowSec);
-
-    // Eligibility gates operator warnings, not the public availability status.
+    const missingId = [...ACTIVE_IDS][0]!;
+    const result = await assessMb(nowSec, { publicationMetadata: makePriceCoverageMetadata(nowSec, missingId, 1, false) });
     expect(result.overallStatus).toBe("healthy");
     expect(result.activePriceCoverageImpactStatus).toBe("healthy");
     expect(result.warnings.some((warning) => warning.startsWith("active-price-coverage-incomplete"))).toBe(false);
-    // Observability preserved: the JSON payload still reports the exact miss.
     expect(result.activePriceCoverage).toMatchObject({
-      status: "incomplete",
-      missingActiveIds: [missingId],
-      missingPriceCount: 1,
-      alertEligibleCount: 0,
-      alertEligibleIds: [],
+      status: "incomplete", missingActiveIds: [missingId], missingPriceCount: 1, alertEligibleCount: 0, alertEligibleIds: [],
     });
   });
 
   it("reconstructs alertable gaps from compacted cron state", async () => {
     const nowSec = Math.floor(Date.now() / 1000);
-    const activeIds = [...ACTIVE_IDS];
-    const missingId = activeIds[0]!;
-    const db = makeMinimalDb(nowSec, undefined, makePriceCoverageMetadata(nowSec, missingId, 4, true, true));
-
-    const result = await assess(db, nowSec);
-
-    expect(result.activePriceCoverage.missingActiveAssets).toEqual([
-      expect.objectContaining({
-        stablecoinId: missingId,
-        consecutiveMissingGenerations: 4,
-        lastAcceptedPrice: 0.999,
-        lastAcceptedSource: "redstone",
-        rejectionReason: "no-accepted-price",
-        alertEligible: true,
-      }),
-    ]);
+    const missingId = [...ACTIVE_IDS][0]!;
+    const result = await assess(makeMinimalDb(nowSec, undefined, makePriceCoverageMetadata(nowSec, missingId, 4, true, true)), nowSec);
+    expect(result.activePriceCoverage.missingActiveAssets).toEqual([expect.objectContaining({
+      stablecoinId: missingId, consecutiveMissingGenerations: 4, lastAcceptedPrice: 0.999,
+      lastAcceptedSource: "redstone", rejectionReason: "no-accepted-price", alertEligible: true,
+    })]);
   });
 });
 
 describe("assessPublicHealth mint/burn subquery failures", () => {
   it("keeps fresh critical-lane output operational when the latest execution reports degraded", async () => {
     const nowSec = Math.floor(Date.now() / 1000);
-    const result = await assessPublicHealth(makeMintBurnAssessmentDb(nowSec, {
-      latestRunStatus: "degraded", latestSuccessfulSyncAt: nowSec - 300,
-      publicationMetadata: makePriceCoverageMetadata(nowSec, null),
-    }), nowSec, { logPrefix: "test" });
+    const result = await assessMb(nowSec, {
+      latestRunStatus: "degraded", latestSuccessfulSyncAt: nowSec - 300, publicationMetadata: makePriceCoverageMetadata(nowSec, null),
+    });
     expect(result.mintBurn.sync).toMatchObject({ freshnessStatus: "fresh", criticalLaneHealthy: true });
     expect(result.mintBurn.sync.warning).not.toBeNull();
     expect(result.mintBurnImpactStatus).toBe("healthy");
@@ -688,11 +498,10 @@ describe("assessPublicHealth mint/burn subquery failures", () => {
     ["degraded", null, "stale"],
   ] as const)("grades run %s with success age %s by age, warning or not", async (latestRunStatus, successAgeSec, expectedStatus) => {
     const nowSec = Math.floor(Date.now() / 1000);
-    const result = await assessPublicHealth(makeMintBurnAssessmentDb(nowSec, {
-      latestRunStatus,
-      latestSuccessfulSyncAt: successAgeSec == null ? null : nowSec - successAgeSec,
+    const result = await assessMb(nowSec, {
+      latestRunStatus, latestSuccessfulSyncAt: successAgeSec == null ? null : nowSec - successAgeSec,
       publicationMetadata: makePriceCoverageMetadata(nowSec, null),
-    }), nowSec, { logPrefix: "test" });
+    });
     expect(result.mintBurn.sync.warning).not.toBeNull();
     expect(result.mintBurnImpactStatus).toBe(expectedStatus);
     expect(result.overallStatus).toBe(expectedStatus);
@@ -704,14 +513,9 @@ describe("assessPublicHealth mint/burn subquery failures", () => {
     const insert = sqlite.prepare("INSERT INTO cron_runs (job, started_at, duration_ms, status, item_count, metadata) VALUES (?, ?, 1, 'ok', ?, ?)");
     insert.run("mint-burn-growth-watchdog", nowSec - 120, 111, "{}");
     insert.run("cron-sentinel", nowSec - 60, 9, JSON.stringify({
-      mode: "daily",
-      sources: {
-        growth: { status: "ok", itemCount: 7654 },
-        "repair-debt": { metadata: { autoRepairCount: 3 } },
-      },
+      mode: "daily", sources: { growth: { status: "ok", itemCount: 7654 }, "repair-debt": { metadata: { autoRepairCount: 3 } } },
     }));
     const result = await assess(db, nowSec);
-
     expect(result.mintBurn.totalEvents).toBe(7654);
     expect(result.repairRunnerAutoRepairCount).toBe(3);
     insert.run("mint-burn-growth-watchdog", nowSec - 10, 8888, JSON.stringify({ rowCount: 222 }));
@@ -722,72 +526,35 @@ describe("assessPublicHealth mint/burn subquery failures", () => {
 
   it("preserves timestamp lookup failures as mint/burn query errors", async () => {
     const nowSec = Math.floor(Date.now() / 1000);
-    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
-    const db = makeMintBurnAssessmentDb(nowSec, {
-      latestSuccessfulSyncError: new Error("timestamp lookup failed"),
-    });
-
-    try {
-      const result = await assess(db, nowSec);
-
-      expect(result.mintBurnQueryError).toBe("Mint/burn health data unavailable.");
-      expect(result.mintBurn.queryErrors).toEqual({
-        latestSuccessfulSyncAt: "mint-burn-output-read-failed",
-        rowCount: null,
-      });
-      expect(result.mintBurn.totalEvents).toBe(4321);
-      expect(result.mintBurnImpactStatus).toBe("degraded");
-      expect(result.mintBurn).toMatchObject({
-        unavailableReason: "mint-burn-output-read-failed",
-        sync: { freshnessStatus: null, criticalLaneHealthy: null },
-      });
-      expect(result.overallStatus).not.toBe("stale");
-      expect(result.mintBurnBootstrap).toBe(false);
-      expect(result.warnings).toContain("mint-burn-query-failed");
-    } finally {
-      consoleError.mockRestore();
-    }
+    muteConsole();
+    const result = await assessMb(nowSec, { latestSuccessfulSyncError: new Error("timestamp lookup failed") });
+    expect(result.mintBurnQueryError).toBe("Mint/burn health data unavailable.");
+    expect(result.mintBurn.queryErrors).toEqual({ latestSuccessfulSyncAt: "mint-burn-output-read-failed", rowCount: null });
+    expect(result.mintBurn.totalEvents).toBe(4321);
+    expect(result.mintBurnImpactStatus).toBe("degraded");
+    expect(result.mintBurn).toMatchObject({ unavailableReason: "mint-burn-output-read-failed", sync: { freshnessStatus: null, criticalLaneHealthy: null } });
+    expect(result.overallStatus).not.toBe("stale");
+    expect(result.mintBurnBootstrap).toBe(false);
+    expect(result.warnings).toContain("mint-burn-query-failed");
   });
 
   it("keeps row-count lookup failures distinct from timestamp query errors", async () => {
     const nowSec = Math.floor(Date.now() / 1000);
-    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
-    const db = makeMintBurnAssessmentDb(nowSec, {
-      rowCountError: new Error("row-count lookup failed"),
-    });
-
-    try {
-      const result = await assess(db, nowSec);
-
-      expect(result.mintBurnQueryError).toBeNull();
-      expect(result.mintBurn.queryErrors).toEqual({
-        latestSuccessfulSyncAt: null,
-        rowCount: "mint-burn-count-read-failed",
-      });
-      expect(result.mintBurn.totalEvents).toBeNull();
-      expect(result.mintBurn.sync.lastSuccessfulSyncAt).toBe(nowSec - 300);
-      expect(result.mintBurnImpactStatus).toBe("healthy");
-      expect(result.warnings).not.toContain("mint-burn-query-failed");
-    } finally {
-      consoleError.mockRestore();
-    }
+    muteConsole();
+    const result = await assessMb(nowSec, { rowCountError: new Error("row-count lookup failed") });
+    expect(result.mintBurnQueryError).toBeNull();
+    expect(result.mintBurn.queryErrors).toEqual({ latestSuccessfulSyncAt: null, rowCount: "mint-burn-count-read-failed" });
+    expect(result.mintBurn.totalEvents).toBeNull();
+    expect(result.mintBurn.sync.lastSuccessfulSyncAt).toBe(nowSec - 300);
+    expect(result.mintBurnImpactStatus).toBe("healthy");
+    expect(result.warnings).not.toContain("mint-burn-query-failed");
   });
 
   it("keeps successful missing-sync results classified as stale instead of query errors", async () => {
     const nowSec = Math.floor(Date.now() / 1000);
-    const db = makeMintBurnAssessmentDb(nowSec, {
-      latestRunStatus: "error",
-      latestSuccessfulSyncAt: null,
-      rowCount: null,
-    });
-
-    const result = await assess(db, nowSec);
-
+    const result = await assessMb(nowSec, { latestRunStatus: "error", latestSuccessfulSyncAt: null, rowCount: null });
     expect(result.mintBurnQueryError).toBeNull();
-    expect(result.mintBurn.queryErrors).toEqual({
-      latestSuccessfulSyncAt: null,
-      rowCount: null,
-    });
+    expect(result.mintBurn.queryErrors).toEqual({ latestSuccessfulSyncAt: null, rowCount: null });
     expect(result.mintBurn.sync.lastSuccessfulSyncAt).toBeNull();
     expect(result.mintBurnImpactStatus).toBe("stale");
     expect(result.mintBurnBootstrap).toBe(false);
@@ -796,51 +563,32 @@ describe("assessPublicHealth mint/burn subquery failures", () => {
 
   it("degrades the coverage sections instead of rejecting when the coverage read fails", async () => {
     const nowSec = Math.floor(Date.now() / 1000);
-    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
-    try {
-      const db = makeMintBurnAssessmentDb(nowSec, {
-        publicationQueryError: new Error("coverage read failed"),
-      });
-
-      const result = await assess(db, nowSec);
-
-      expect(result.stablecoinPublication.status).toBe("unknown");
-      expect(result.activePriceCoverage.status).toBe("unknown");
-      expect(result.stablecoinPublicationImpactStatus).toBe("degraded");
-      expect(result.activePriceCoverageImpactStatus).toBe("degraded");
-      expect(result.warnings).toContain("stablecoin-coverage-query-failed");
-    } finally {
-      consoleError.mockRestore();
-    }
+    muteConsole();
+    const result = await assessMb(nowSec, { publicationQueryError: new Error("coverage read failed") });
+    expect(result.stablecoinPublication.status).toBe("unknown");
+    expect(result.activePriceCoverage.status).toBe("unknown");
+    expect(result.stablecoinPublicationImpactStatus).toBe("degraded");
+    expect(result.activePriceCoverageImpactStatus).toBe("degraded");
+    expect(result.warnings).toContain("stablecoin-coverage-query-failed");
   });
 
   it("never reports yield safety as healthy when its availability check throws", async () => {
     const nowSec = Math.floor(Date.now() / 1000);
-    const consoleWarn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    try {
-      for (const message of ["yield identity read failed", "D1_ERROR: malformed JSON"]) {
-        const result = await assessPublicHealth(makeMintBurnAssessmentDb(nowSec, { yieldSafetyError: new Error(message) }), nowSec, { logPrefix: "test" });
-        expect(result.warnings).toContain("yield-safety-availability-unknown");
-        // Invalid stored JSON was read; only the rejected read carries the marker.
-        expect(result.warnings.includes("read-failed:yield-safety")).toBe(!message.includes("malformed"));
-        expect(result.overallStatus).not.toBe("healthy");
-      }
-    } finally {
-      consoleWarn.mockRestore();
+    muteConsole("warn");
+    for (const message of ["yield identity read failed", "D1_ERROR: malformed JSON"]) {
+      const result = await assessMb(nowSec, { yieldSafetyError: new Error(message) });
+      expect(result.warnings).toContain("yield-safety-availability-unknown");
+      expect(result.warnings.includes("read-failed:yield-safety")).toBe(!message.includes("malformed"));
+      expect(result.overallStatus).not.toBe("healthy");
     }
   });
 });
 
 describe("assessPublicHealth independent yield-safety reads", () => {
   const identity: SafetyScoreV9PublicationIdentity = {
-    model: "v9",
-    schemaVersion: 1,
-    methodologyVersion: "9.0",
-    policyId: "fixture-policy",
-    policyDigest: "a".repeat(64),
-    evaluationBuildDigest: "b".repeat(64),
-    baseInputGenerationId: `report-cards-input:v1:${"c".repeat(64)}`,
-    publicationGenerationId: "fixture-safety-publication",
+    model: "v9", schemaVersion: 1, methodologyVersion: "9.0", policyId: "fixture-policy",
+    policyDigest: "a".repeat(64), evaluationBuildDigest: "b".repeat(64),
+    baseInputGenerationId: `report-cards-input:v1:${"c".repeat(64)}`, publicationGenerationId: "fixture-safety-publication",
   };
 
   it.each([
@@ -848,36 +596,29 @@ describe("assessPublicHealth independent yield-safety reads", () => {
     { liveFailed: false, healthFailed: true },
     { liveFailed: true, healthFailed: true },
   ])("retains only failed sibling evidence (live: $liveFailed, health: $healthFailed)", async ({ liveFailed, healthFailed }) => {
-    const nowSec = 1_800_000_000;
-    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
-    try {
-      const result = await assessPublicHealth(makeMintBurnAssessmentDb(nowSec, {
-        yieldSafetyIdentity: identity,
-        ...(liveFailed ? { yieldSafetyLiveReadError: new Error("live identity unavailable") } : {}),
-        ...(healthFailed ? { yieldSafetyHealthReadError: new Error("publication health unavailable") } : {}),
-      }), nowSec);
-      const failedSources = [
-        ...(liveFailed ? ["yield-safety-live-identity"] : []),
-        ...(healthFailed ? ["yield-safety-publication-health"] : []),
-      ];
-
-      expect(result.overallStatus).not.toBe("healthy");
-      expect(result.yieldSafetyQueryFailed).toBe(true);
-      expect(result.yieldSafetyQueryErrors).toEqual({
-        liveIdentity: liveFailed ? "yield-safety-live-identity-read-failed" : null,
-        publicationHealth: healthFailed ? "yield-safety-publication-health-read-failed" : null,
-      });
-      expect(result.warnings.filter((warning) => warning.startsWith("yield-safety-"))).toEqual([
-        "yield-safety-availability-unknown",
-        ...failedSources.map((source) => `${source}-read-failed`),
-      ]);
-      expect(result.warnings.includes("read-failed:yield-safety-live-identity")).toBe(liveFailed);
-      expect(getPublicHealthEvidenceReadFailures(result).filter((failure) => failure.startsWith("yield-safety"))).toEqual(
-        failedSources.map((source) => `${source}:read-failed`),
-      );
-    } finally {
-      consoleError.mockRestore();
-    }
+    muteConsole();
+    const result = await assessMb(NOW, {
+      yieldSafetyIdentity: identity,
+      ...(liveFailed ? { yieldSafetyLiveReadError: new Error("live identity unavailable") } : {}),
+      ...(healthFailed ? { yieldSafetyHealthReadError: new Error("publication health unavailable") } : {}),
+    }, false);
+    const failedSources = [
+      ...(liveFailed ? ["yield-safety-live-identity"] : []),
+      ...(healthFailed ? ["yield-safety-publication-health"] : []),
+    ];
+    expect(result.overallStatus).not.toBe("healthy");
+    expect(result.yieldSafetyQueryFailed).toBe(true);
+    expect(result.yieldSafetyQueryErrors).toEqual({
+      liveIdentity: liveFailed ? "yield-safety-live-identity-read-failed" : null,
+      publicationHealth: healthFailed ? "yield-safety-publication-health-read-failed" : null,
+    });
+    expect(result.warnings.filter((w) => w.startsWith("yield-safety-"))).toEqual([
+      "yield-safety-availability-unknown", ...failedSources.map((source) => `${source}-read-failed`),
+    ]);
+    expect(result.warnings.includes("read-failed:yield-safety-live-identity")).toBe(liveFailed);
+    expect(getPublicHealthEvidenceReadFailures(result).filter((f) => f.startsWith("yield-safety"))).toEqual(
+      failedSources.map((source) => `${source}:read-failed`),
+    );
   });
 
   it.each([
@@ -886,7 +627,7 @@ describe("assessPublicHealth independent yield-safety reads", () => {
     ["malformed yield JSON", { yieldSafetyError: new Error("D1_ERROR: malformed JSON") }, { yieldSafetyError: new Error("D1 down") }],
   ])("keeps the legacy code for a %s but confirms only the rejected read", async (_kind, content, rejected) => {
     const lists = async (options: Parameters<typeof makeMintBurnAssessmentDb>[1]) => {
-      const result = await assessPublicHealth(makeMintBurnAssessmentDb(1_800_000_000, { yieldSafetyIdentity: identity, ...options }), 1_800_000_000);
+      const result = await assessMb(NOW, { yieldSafetyIdentity: identity, ...options }, false);
       return [getPublicHealthEvidenceReadFailures(result), getPublicHealthConfirmedReadFailures(result)];
     };
     const [[legacy, unconfirmed], [rejectedLegacy, confirmed]] = [await lists(content), await lists(rejected)];
@@ -895,7 +636,7 @@ describe("assessPublicHealth independent yield-safety reads", () => {
   });
 
   it("confirms a DEWS table-freshness failure only with its rejected-read marker", async () => {
-    const base = await assessPublicHealth(makeMintBurnAssessmentDb(1_800_000_000), 1_800_000_000);
+    const base = await assessMb(NOW, undefined, false);
     const missingPointer = { ...base, cacheFailures: [{ key: "dews", source: "table-freshness" as const, message: "no-pointer" }] };
     expect(getPublicHealthEvidenceReadFailures(missingPointer)).toEqual(["cache:dews:table-freshness"]);
     expect(getPublicHealthConfirmedReadFailures(missingPointer)).toEqual([]);
@@ -904,12 +645,8 @@ describe("assessPublicHealth independent yield-safety reads", () => {
   });
 
   it("preserves the healthy yield-safety output when both reads succeed", async () => {
-    const nowSec = 1_800_000_000;
-    const baseline = await assessPublicHealth(makeMintBurnAssessmentDb(nowSec), nowSec);
-    const result = await assessPublicHealth(makeMintBurnAssessmentDb(nowSec, {
-      yieldSafetyIdentity: identity,
-    }), nowSec);
-
+    const baseline = await assessMb(NOW, undefined, false);
+    const result = await assessMb(NOW, { yieldSafetyIdentity: identity }, false);
     expect(result).toEqual(baseline);
     expect(result.yieldSafetyQueryFailed).toBe(false);
     expect(result.warnings.some((warning) => warning.startsWith("yield-safety-"))).toBe(false);
@@ -919,33 +656,17 @@ describe("assessPublicHealth independent yield-safety reads", () => {
     ["a newer build's additive identity field", "additive"],
     ["an envelope missing a required identity field", "partial"],
   ])("does not turn an unreadable live safety identity (%s) into a healthy yield-safety claim", async (_case, kind) => {
-    const nowSec = 1_800_000_000;
     const readableEnvelope = {
-      candidateId: "fixture-candidate",
-      policyVersion: identity.methodologyVersion,
-      publicationGenerationId: identity.publicationGenerationId,
-      baseInputGenerationId: identity.baseInputGenerationId,
-      factSetDigest: "d".repeat(64),
-      policyId: identity.policyId,
-      policyDigest: identity.policyDigest,
-      evaluationBuildDigest: identity.evaluationBuildDigest,
-      resultDigest: "e".repeat(64),
+      candidateId: "fixture-candidate", policyVersion: identity.methodologyVersion,
+      publicationGenerationId: identity.publicationGenerationId, baseInputGenerationId: identity.baseInputGenerationId,
+      factSetDigest: "d".repeat(64), policyId: identity.policyId, policyDigest: identity.policyDigest,
+      evaluationBuildDigest: identity.evaluationBuildDigest, resultDigest: "e".repeat(64),
     };
     const envelope = kind === "additive"
       ? { ...readableEnvelope, evaluationContractVersion: "v2" }
-      : (() => {
-          const { resultDigest: _omitted, ...partial } = readableEnvelope;
-          return partial;
-        })();
-    const result = await assessPublicHealth(makeMintBurnAssessmentDb(nowSec, {
-      yieldSafetyIdentity: identity,
-      liveIdentityEnvelope: envelope,
-    }), nowSec);
-    const response = buildPublicHealthResponse(result, nowSec);
-
-    // /api/yield-rankings resolves this same row pair as
-    // `safety-score-index-publication-mismatch` with no publish-time fallback,
-    // so health may not advertise that fallback or keep <yield> operational.
+      : (() => { const { resultDigest: _omitted, ...partial } = readableEnvelope; return partial; })();
+    const result = await assessMb(NOW, { yieldSafetyIdentity: identity, liveIdentityEnvelope: envelope }, false);
+    const response = buildPublicHealthResponse(result, NOW);
     expect(result.warnings).not.toContain("yield-safety-publish-time-fallback:safety-snapshot-unavailable");
     expect(result.warnings).toContain("yield-safety-availability-unknown");
     expect(result.warnings).not.toContain("read-failed:yield-safety-live-identity");
@@ -954,29 +675,26 @@ describe("assessPublicHealth independent yield-safety reads", () => {
   });
 
   it.each([false, true])("uses the original live safety deadline for current-compatible health and held fallback (held=%s)", async (held) => {
-    const now = 1_800_000_000;
     for (const age of [86400, 86401, -1]) {
-      const publishedAt = now - age;
-      const result = await assessPublicHealth(makeMintBurnAssessmentDb(now, {
+      const publishedAt = NOW - age;
+      const result = await assessMb(NOW, {
         yieldSafetyIdentity: identity, yieldSafetyPublishedAt: publishedAt,
-        safetyScorePublication: { schemaVersion: 2, status: held ? "held" : "current",
+        safetyScorePublication: {
+          schemaVersion: 2, status: held ? "held" : "current",
           acceptedPublicationGenerationId: identity.publicationGenerationId, acceptedAtSec: publishedAt,
-          attemptedAtSec: Math.max(now, publishedAt), heldSinceSec: held ? now : null, reasons: held ? [{ code: "dex-stale" }] : [] },
-      }), now);
+          attemptedAtSec: Math.max(NOW, publishedAt), heldSinceSec: held ? NOW : null, reasons: held ? [{ code: "dex-stale" }] : [],
+        },
+      }, false);
       const reason = held ? "safety-snapshot-held" : "safety-publication-clock-out-of-budget";
-      expect(result.warnings.filter((warning) => warning.startsWith("yield-safety-"))).toEqual(
-        age === 86400 ? held ? [`yield-safety-publish-time-fallback:${reason}`] : []
-          : [`yield-safety-unrated-serving:${reason}`],
+      expect(result.warnings.filter((w) => w.startsWith("yield-safety-"))).toEqual(
+        age === 86400 ? held ? [`yield-safety-publish-time-fallback:${reason}`] : [] : [`yield-safety-unrated-serving:${reason}`],
       );
       if (age !== 86400) expect(result.overallStatus).not.toBe("healthy");
     }
   });
 
   it("does not apply the cached yield fallback clock to valid current live safety", async () => {
-    const now = 1_800_000_000;
-    const result = await assessPublicHealth(makeMintBurnAssessmentDb(now, {
-      yieldSafetyIdentity: identity, yieldPublishedAt: now - 100000, yieldSafetyPublishedAt: null,
-    }), now);
+    const result = await assessMb(NOW, { yieldSafetyIdentity: identity, yieldPublishedAt: NOW - 100000, yieldSafetyPublishedAt: null }, false);
     expect(result.warnings.filter((warning) => warning.startsWith("yield-safety-"))).toEqual([]);
   });
 });

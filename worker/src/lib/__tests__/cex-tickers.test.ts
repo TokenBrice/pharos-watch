@@ -30,14 +30,52 @@ import { createDeferredPromise } from "./deferred.test-support";
 beforeEach(() => sleepWithSignalMock.mockClear());
 afterEach(() => vi.unstubAllGlobals());
 
+const matchAll = () => true;
+const jsonRes = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+const diag = (source: string, endpoint: string, extra: Record<string, unknown> = {}) => ({
+  source,
+  stage: "primary",
+  endpoint,
+  ...extra,
+});
+const cbBook = (bid: string, ask: string, time: string | null) => ({
+  bids: [[bid, "100", 1]],
+  asks: [[ask, "100", 1]],
+  time,
+});
+const cb429 = (retryAfter?: string, message = "Public rate limit exceeded") => ({
+  body: { message },
+  status: 429,
+  ...(retryAfter ? { headers: { "Retry-After": retryAfter } } : {}),
+});
+const depthBook = (pair: string, bids: unknown[], asks: unknown[]) => ({
+  error: [],
+  result: { [pair]: { bids, asks } },
+});
+const bitstampRow = (pair: string, last: string, extra: Record<string, string> = {}) => ({
+  pair,
+  market: pair,
+  last,
+  ...extra,
+});
+async function withNowSec<T>(nowSec: number, fn: () => Promise<T>): Promise<T> {
+  const clock = vi.spyOn(Date, "now").mockReturnValue(nowSec * 1_000);
+  try {
+    return await fn();
+  } finally {
+    clock.mockRestore();
+  }
+}
+
 describe("fetchBinancePricesDetailed", () => {
   it("returns stablecoin/USD prices from ticker endpoint", async () => {
     mockFetch([{
-      match: () => true,
+      match: matchAll,
       body: [
-            { symbol: "USDTUSD", price: "0.9999" },
-            { symbol: "USDCUSD", price: "1.0001" },
-            { symbol: "BTCUSD", price: "65000" },
+        { symbol: "USDTUSD", price: "0.9999" },
+        { symbol: "USDCUSD", price: "1.0001" },
+        { symbol: "BTCUSD", price: "65000" },
       ],
     }]);
     const results = (await fetchBinancePricesDetailed()).value.prices;
@@ -48,86 +86,64 @@ describe("fetchBinancePricesDetailed", () => {
 
   it("ignores unconfigured Binance markets", async () => {
     mockFetch([{
-      match: () => true,
+      match: matchAll,
       body: [
-            { symbol: "USDTUSD", price: "0.9999" },
-            { symbol: "USDCUSD", price: "1.0001" },
-            { symbol: "BFUSDUSDT", price: "0.9995" },
-            { symbol: "BFUSDUSDC", price: "0.9993" },
-            { symbol: "BUSDUSD", price: "0.95" },
-            { symbol: "BUSDUSDT", price: "0.95" },
+        { symbol: "USDTUSD", price: "0.9999" },
+        { symbol: "USDCUSD", price: "1.0001" },
+        { symbol: "BFUSDUSDT", price: "0.9995" },
+        { symbol: "BFUSDUSDC", price: "0.9993" },
+        { symbol: "BUSDUSD", price: "0.95" },
+        { symbol: "BUSDUSDT", price: "0.95" },
       ],
     }]);
-
     const results = (await fetchBinancePricesDetailed()).value.prices;
     expect(results.has("BFUSD")).toBe(false);
     expect(results.has("BUSD")).toBe(false);
   });
 
   it("returns empty map on failure", async () => {
-    const fetchMock = mockFetch([{ match: () => true, body: "upstream unavailable", status: 503 }]);
+    const fetchMock = mockFetch([{ match: matchAll, body: "upstream unavailable", status: 503 }]);
     const results = (await fetchBinancePricesDetailed()).value.prices;
     expect(results.size).toBe(0);
-    // One fetch per host (2 hosts). 5xx short-circuits to the next host
-    // instead of retrying the same host.
+    // One fetch per host (2 hosts). 5xx short-circuits to the next host instead of retrying.
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
-
   it("reports Binance response and match counts for diagnostics", async () => {
     mockFetch([{
-      match: () => true,
+      match: matchAll,
       body: [
-            { symbol: "BTCUSD", price: "65000" },
-            { symbol: "ETHUSDT", price: "3500" },
+        { symbol: "BTCUSD", price: "65000" },
+        { symbol: "ETHUSDT", price: "3500" },
       ],
     }]);
-
     const outcome = await fetchBinancePricesDetailed();
-    const { value: { prices, diagnostics } } = outcome;
     expect(outcome.kind).toBe("no-data");
-
-    expect(prices.size).toBe(0);
-    expect(diagnostics[0]).toMatchObject({
-      source: "binance",
-      stage: "primary",
-      status: 200,
-      ok: true,
-      success: false,
-      responseRowCount: 2,
-      matchedCount: 0,
+    expect(outcome.value.prices.size).toBe(0);
+    expect(outcome.value.diagnostics[0]).toMatchObject({
+      source: "binance", stage: "primary", status: 200, ok: true, success: false, responseRowCount: 2, matchedCount: 0,
     });
   });
 
   it("falls back to the main Binance API host when data-api is blocked", async () => {
     mockFetch([{
-      match: () => true,
-      respond: (request) => request.url.includes("data-api.binance.vision")
+      match: matchAll,
+      respond: (req) => req.url.includes("data-api.binance.vision")
         ? new Response("blocked", { status: 403 })
-        : new Response(JSON.stringify([
-          { symbol: "USDTUSD", price: "1.0002" },
-          { symbol: "USDCUSD", price: "0.9999" },
-        ]), { status: 200, headers: { "Content-Type": "application/json" } }),
+        : jsonRes([{ symbol: "USDTUSD", price: "1.0002" }, { symbol: "USDCUSD", price: "0.9999" }]),
     }]);
-
-    const {
-      value: { prices, diagnostics },
-    } = await fetchBinancePricesDetailed();
-
+    const { value: { prices, diagnostics } } = await fetchBinancePricesDetailed();
     expect(prices.get("USDT")).toBeCloseTo(1.0002, 4);
     expect(prices.get("USDC")).toBeCloseTo(0.9999, 4);
     expect(diagnostics).toHaveLength(2);
     expect(diagnostics[0]).toMatchObject({ status: 403, success: false });
     expect(diagnostics[1]).toMatchObject({
-      endpoint: "api.binance.com/api/v3/ticker/price",
-      status: 200,
-      success: true,
-      matchedCount: 2,
+      endpoint: "api.binance.com/api/v3/ticker/price", status: 200, success: true, matchedCount: 2,
     });
   });
 
   it("returns blocked outcome when every Binance host returns 403/451", async () => {
-    mockFetch([{ match: () => true, body: "blocked", status: 451 }]);
+    mockFetch([{ match: matchAll, body: "blocked", status: 451 }]);
     const outcome = await fetchBinancePricesDetailed();
     expect(outcome.kind).toBe("blocked");
     expect(outcome.value.prices.size).toBe(0);
@@ -135,34 +151,25 @@ describe("fetchBinancePricesDetailed", () => {
   });
 
   it("returns upstream-error outcome when every Binance host throws", async () => {
-    mockFetch([{ match: () => true, outcomes: [new Error("network down")] }]);
-    const outcome = await fetchBinancePricesDetailed();
-    expect(outcome.kind).toBe("upstream-error");
+    mockFetch([{ match: matchAll, outcomes: [new Error("network down")] }]);
+    expect((await fetchBinancePricesDetailed()).kind).toBe("upstream-error");
   });
 
   it("returns ok outcome when any host returns tracked prices", async () => {
-    mockFetch([{ match: () => true, body: [{ symbol: "USDTUSD", price: "1.0001" }] }]);
+    mockFetch([{ match: matchAll, body: [{ symbol: "USDTUSD", price: "1.0001" }] }]);
     const outcome = await fetchBinancePricesDetailed();
     expect(outcome.kind).toBe("ok");
     expect(outcome.value.prices.get("USDT")).toBeCloseTo(1.0001, 4);
   });
 
-
   it("jumps to the next host on 5xx without sleeping or retrying the same host", async () => {
     const fetchMock = mockFetch([{
-      match: () => true,
-      respond: (request) => request.url.includes("data-api.binance.vision")
+      match: matchAll,
+      respond: (req) => req.url.includes("data-api.binance.vision")
         ? new Response("upstream down", { status: 503, headers: { "Retry-After": "30" } })
-        : new Response(JSON.stringify([{ symbol: "USDTUSD", price: "1.0003" }]), {
-          status: 200,
-          headers: { "Content-Type": "application/json" },
-        }),
+        : jsonRes([{ symbol: "USDTUSD", price: "1.0003" }]),
     }]);
-
-    const {
-      value: { prices, diagnostics },
-    } = await fetchBinancePricesDetailed();
-
+    const { value: { prices, diagnostics } } = await fetchBinancePricesDetailed();
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(fetchMock.mock.calls[0][0]).toContain("data-api.binance.vision");
     expect(fetchMock.mock.calls[1][0]).toContain("api.binance.com");
@@ -179,58 +186,37 @@ describe("fetchBinancePricesForRun", () => {
     const run = vi.fn(async () => ({ meta: { changes: 1 } }));
     const first = vi.fn(async () => row);
     return {
-      db: makeNoopD1({
-        prepare: vi.fn(() => ({
-          bind: vi.fn(() => ({ first, run })),
-        })),
-      }),
+      db: makeNoopD1({ prepare: vi.fn(() => ({ bind: vi.fn(() => ({ first, run })) })) }),
       run,
     };
   }
 
   it("reuses one Binance result across primary and confirmation consumers", async () => {
-    const fetchMock = mockFetch([{
-      match: () => true,
-      body: [{ symbol: "USDTUSD", price: "1.0001" }],
-    }]);
+    const fetchMock = mockFetch([{ match: matchAll, body: [{ symbol: "USDTUSD", price: "1.0001" }] }]);
     const { db } = makeAvailabilityDb(null);
     const session = createBinanceFetchSession();
-
     const [primary, confirmation] = await Promise.all([
       fetchBinancePricesForRun(db, session, undefined, 1_000),
       fetchBinancePricesForRun(db, session, undefined, 1_000),
     ]);
-
     expect(primary).toBe(confirmation);
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it("uses a zero-request synthetic outcome during the environment block TTL", async () => {
     const fetchMock = mockFetch([], { requireMatch: true });
-    const { db } = makeAvailabilityDb({
-      availability: "blocked",
-      blocked_status: 451,
-      next_probe_at: 2_000,
-    });
-
+    const { db } = makeAvailabilityDb({ availability: "blocked", blocked_status: 451, next_probe_at: 2_000 });
     const outcome = await fetchBinancePricesForRun(db, createBinanceFetchSession(), undefined, 1_000);
     expect(outcome.kind).toBe("blocked");
     expect(outcome.value.diagnostics[0]).toMatchObject({
-      endpoint: "binance:environment-ttl",
-      status: 451,
-      errorClass: "environment-blocked",
+      endpoint: "binance:environment-ttl", status: 451, errorClass: "environment-blocked",
     });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("limits an expired environment block to one probe host", async () => {
-    const fetchMock = mockFetch([{ match: () => true, body: "blocked", status: 451 }]);
-    const { db, run } = makeAvailabilityDb({
-      availability: "blocked",
-      blocked_status: 451,
-      next_probe_at: 1_000,
-    });
-
+    const fetchMock = mockFetch([{ match: matchAll, body: "blocked", status: 451 }]);
+    const { db, run } = makeAvailabilityDb({ availability: "blocked", blocked_status: 451, next_probe_at: 1_000 });
     const outcome = await fetchBinancePricesForRun(db, createBinanceFetchSession(), undefined, 1_000);
     expect(outcome.kind).toBe("blocked");
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -240,6 +226,9 @@ describe("fetchBinancePricesForRun", () => {
 
 describe("fetchCoinbasePrices", () => {
   const tradeTime = "2026-11-01T17:11:27.444Z";
+  const cbBookEp = (product: string) => `api.exchange.coinbase.com/products/${product}/book`;
+  const cbTickerEp = "api.exchange.coinbase.com/products/{product}/ticker";
+
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(Date.parse(tradeTime) + 1_000);
@@ -250,7 +239,7 @@ describe("fetchCoinbasePrices", () => {
     mockFetch([
       { match: "/products/USDT-USD/ticker", body: { price: "0.9998", time: tradeTime } },
       { match: "/products/USDS-USD/ticker", body: { price: "1.0000", time: tradeTime } },
-      { match: () => true, body: {}, status: 404 },
+      { match: matchAll, body: {}, status: 404 },
     ], { requireMatch: true });
     const outcome = await fetchCoinbasePrices(["USDT", "USDS", "XYZFAKE"]);
     expect(outcome.kind).toBe("ok");
@@ -260,13 +249,8 @@ describe("fetchCoinbasePrices", () => {
   });
 
   it("does not price Berachain Bera USD from Coinbase's unrelated Hivemapper or Binance USD symbols", async () => {
-    const fetchMock = mockFetch([{
-      match: () => true,
-      body: { price: "0.01" },
-    }]);
-
+    const fetchMock = mockFetch([{ match: matchAll, body: { price: "0.01" } }]);
     const outcome = await fetchCoinbasePrices(["HONEY", "BUSD"]);
-
     expect(outcome.kind).toBe("no-data");
     expect([...outcome.value.prices.entries()]).toEqual([]);
     expect(fetchMock).not.toHaveBeenCalled();
@@ -274,23 +258,15 @@ describe("fetchCoinbasePrices", () => {
 
   it("exposes per-pair upstream observed-at derived from Coinbase `time` ISO string", async () => {
     mockFetch([
-      {
-        match: "/products/USDT-USD/ticker",
-        body: {
-          bid: "0.9997",
-          ask: "0.9999",
-          price: "0.9998",
-          time: tradeTime,
-        },
-      },
-      { match: () => true, body: {}, status: 404 },
+      { match: "/products/USDT-USD/ticker", body: { bid: "0.9997", ask: "0.9999", price: "0.9998", time: tradeTime } },
+      { match: matchAll, body: {}, status: 404 },
     ], { requireMatch: true });
     const outcome = await fetchCoinbasePrices(["USDT"]);
     expect(outcome.kind).toBe("ok");
-    const expectedSec = Math.floor(Date.parse(tradeTime) / 1000);
-    expect(outcome.value.observedAtBySymbol.get("USDT")).toBe(expectedSec);
+    expect(outcome.value.observedAtBySymbol.get("USDT")).toBe(Math.floor(Date.parse(tradeTime) / 1000));
     expect(outcome.value.clockBySymbol.get("USDT")).toBe("trade");
   });
+
   it.each([
     ["AUDD", "0.7075", "0.7036", "0.7036", "2026-09-26T22:28:40.333586513Z", 0.70555],
     ["XSGD", "0.7831", "0.7821", "0.783", "2026-10-30T21:18:48.841299403Z", 0.7826],
@@ -300,9 +276,9 @@ describe("fetchCoinbasePrices", () => {
     const bookAt = Date.parse(time) + 600_000;
     vi.setSystemTime(bookAt + 1_000);
     const fetchSpy = mockFetch([
-      { match: `/products/${symbol}-USDC/book`, body: { asks: [[ask, "100", 1]], bids: [[bid, "100", 1]], time: new Date(bookAt).toISOString() } },
+      { match: `/products/${symbol}-USDC/book`, body: cbBook(bid, ask, new Date(bookAt).toISOString()) },
       { match: `/products/${symbol}-USDC/ticker`, body: { ask, bid, price, time } },
-      { match: () => true, body: {}, status: 404 },
+      { match: matchAll, body: {}, status: 404 },
     ], { requireMatch: true });
     const outcome = await fetchCoinbasePrices([symbol]);
     expect(COINBASE_KNOWN_SYMBOLS).toContain(symbol);
@@ -318,10 +294,12 @@ describe("fetchCoinbasePrices", () => {
     const nowSec = Math.floor(Date.parse("2026-11-22T12:01:31Z") / 1000);
     vi.setSystemTime(nowSec * 1_000);
     const staleTrade = new Date((nowSec - 7_200) * 1_000).toISOString();
-    const skewedFetch = mockFetch([
-      { match: "/products/AUDD-USDC/book", body: { bids: [["0.6582", "100", 1]], asks: [["0.6606", "100", 1]], time: new Date((nowSec + 1) * 1_000 + 200).toISOString() } },
-      { match: "/products/AUDD-USDC/ticker", body: { price: "0.6584", time: staleTrade } },
+    const mockAudd = (bid: string, ask: string, bookMs: number, tickerTime = staleTrade) => mockFetch([
+      { match: "/products/AUDD-USDC/book", body: cbBook(bid, ask, new Date(bookMs).toISOString()) },
+      { match: "/products/AUDD-USDC/ticker", body: { price: "0.6584", time: tickerTime } },
     ], { requireMatch: true });
+
+    const skewedFetch = mockAudd("0.6582", "0.6606", (nowSec + 1) * 1_000 + 200);
     const admitted = await fetchCoinbasePrices(["AUDD"]);
     expect(admitted.kind).toBe("ok");
     expect(admitted.value.prices.get("AUDD")).toBeCloseTo(0.6594, 6);
@@ -329,33 +307,22 @@ describe("fetchCoinbasePrices", () => {
     expect(admitted.value.observedAtBySymbol.get("AUDD")).toBe(nowSec + 1);
     expect(skewedFetch).toHaveBeenCalledOnce();
 
-    mockFetch([
-      { match: "/products/AUDD-USDC/book", body: { bids: [["0.6582", "100", 1]], asks: [["0.6606", "100", 1]], time: new Date((nowSec + 6) * 1_000).toISOString() } },
-      { match: "/products/AUDD-USDC/ticker", body: { price: "0.6584", time: staleTrade } },
-    ], { requireMatch: true });
+    mockAudd("0.6582", "0.6606", (nowSec + 6) * 1_000);
     const rejected = await fetchCoinbasePrices(["AUDD"]);
     expect(rejected.kind).toBe("no-data");
     expect(rejected.value.diagnostics).toContainEqual(expect.objectContaining({
-      source: "coinbase",
-      endpoint: "api.exchange.coinbase.com/products/AUDD-USDC/book",
-      ok: true,
-      success: false,
-      errorClass: "future_observed_at",
+      source: "coinbase", endpoint: cbBookEp("AUDD-USDC"), ok: true, success: false, errorClass: "future_observed_at",
     }));
 
-    const wideFetch = mockFetch([
-      { match: "/products/AUDD-USDC/book", body: { bids: [["0.6400", "100", 1]], asks: [["0.6800", "100", 1]], time: new Date((nowSec + 1) * 1_000).toISOString() } },
-      { match: "/products/AUDD-USDC/ticker", body: { price: "0.6584", time: new Date(nowSec * 1_000).toISOString() } },
-    ], { requireMatch: true });
-    const wide = await fetchCoinbasePrices(["AUDD"]);
-    expect(wide.kind).toBe("no-data");
+    const wideFetch = mockAudd("0.6400", "0.6800", (nowSec + 1) * 1_000, new Date(nowSec * 1_000).toISOString());
+    expect((await fetchCoinbasePrices(["AUDD"])).kind).toBe("no-data");
     expect(wideFetch).toHaveBeenCalledOnce();
   });
 
   it.each([null, tradeTime])("does not date an eligible midpoint with the trade clock when book time is %s", async (time) => {
     vi.setSystemTime(Date.parse(tradeTime) + 601_000);
     mockFetch([
-      { match: "/book", body: { bids: [["0.9997", "100", 1]], asks: [["0.9999", "100", 1]], time } },
+      { match: "/book", body: cbBook("0.9997", "0.9999", time) },
       { match: "/ticker", body: { bid: "0.9997", ask: "0.9999", price: "0.9998", time: tradeTime } },
     ]);
     expect((await fetchCoinbasePrices(["USDT"])).kind).toBe("no-data");
@@ -363,50 +330,23 @@ describe("fetchCoinbasePrices", () => {
 
   it("rejects a wide product book without falling back to its last trade", async () => {
     mockFetch([
-      {
-        match: "/products/USDT-USD/ticker",
-        body: {
-          bid: "0.9600",
-          ask: "1.0400",
-          price: "0.9998",
-          time: "2026-11-01T17:11:27.444478317Z",
-        },
-      },
-      { match: () => true, body: {}, status: 404 },
+      { match: "/products/USDT-USD/ticker", body: { bid: "0.9600", ask: "1.0400", price: "0.9998", time: "2026-11-01T17:11:27.444478317Z" } },
+      { match: matchAll, body: {}, status: 404 },
     ], { requireMatch: true });
-
     const outcome = await fetchCoinbasePrices(["USDT"]);
-
     expect(outcome.kind).toBe("no-data");
     expect(outcome.value.prices.has("USDT")).toBe(false);
     expect(outcome.value.diagnostics).toEqual([
-      {
-        source: "coinbase",
-        stage: "primary",
-        endpoint: "api.exchange.coinbase.com/products/USDT-USD/book",
-        status: 404,
-        ok: false,
-        success: false,
-        candidateCount: 1,
-        resolvedCount: 0,
-        rejectionReasonCounts: { "non-ok": 1 },
-        errorClass: "http_error",
-      },
-      {
-        source: "coinbase",
-        stage: "primary",
-        endpoint: "api.exchange.coinbase.com/products/{product}/ticker",
-        status: null,
-        ok: true,
-        success: false,
-        rejectionReasonCounts: { "wide-spread": 1 },
-      },
+      diag("coinbase", cbBookEp("USDT-USD"), {
+        status: 404, ok: false, success: false, candidateCount: 1, resolvedCount: 0,
+        rejectionReasonCounts: { "non-ok": 1 }, errorClass: "http_error",
+      }),
+      diag("coinbase", cbTickerEp, { status: null, ok: true, success: false, rejectionReasonCounts: { "wide-spread": 1 } }),
     ]);
   });
 
-
   it("returns upstream-error outcome when every product request throws", async () => {
-    mockFetch([{ match: () => true, outcomes: [new Error("network down")] }]);
+    mockFetch([{ match: matchAll, outcomes: [new Error("network down")] }]);
     const outcome = await fetchCoinbasePrices(["USDT"]);
     expect(outcome.kind).toBe("upstream-error");
     expect(outcome.value.prices.size).toBe(0);
@@ -415,7 +355,7 @@ describe("fetchCoinbasePrices", () => {
   it("returns ok outcome when some products fail and others succeed", async () => {
     mockFetch([
       { match: "/products/USDT-USD/ticker", body: { price: "0.9998", time: tradeTime } },
-      { match: () => true, outcomes: [new Error("network down")] },
+      { match: matchAll, outcomes: [new Error("network down")] },
     ], { requireMatch: true });
     const outcome = await fetchCoinbasePrices(["USDT", "DAI"]);
     expect(outcome.kind).toBe("ok");
@@ -431,26 +371,11 @@ describe("fetchCoinbasePrices", () => {
       { match: "/book", body: {}, status: 404 },
     ], { requireMatch: true });
     const outcome = await fetchCoinbasePrices(["USDT", "PAXG", "AUDD"]);
-
     expect(outcome.kind).toBe("ok");
     expect(outcome.value.prices.get("USDT")).toBeCloseTo(0.9998, 4);
     expect(outcome.value.diagnostics).toEqual(expect.arrayContaining([
-      expect.objectContaining({
-        source: "coinbase",
-        endpoint: "api.exchange.coinbase.com/products/AUDD-USDC/book",
-        status: 404,
-        ok: false,
-        success: false,
-        errorClass: "http_error",
-      }),
-      {
-        source: "coinbase",
-        stage: "primary",
-        endpoint: "api.exchange.coinbase.com/products/{product}/ticker",
-        status: 404,
-        ok: false,
-        success: false,
-      },
+      expect.objectContaining({ source: "coinbase", endpoint: cbBookEp("AUDD-USDC"), status: 404, ok: false, success: false, errorClass: "http_error" }),
+      diag("coinbase", cbTickerEp, { status: 404, ok: false, success: false }),
     ]));
     expect(outcome.value.diagnostics.filter((d) => d.endpoint.endsWith("/ticker"))).toHaveLength(2);
     expect(outcome.value.diagnostics.filter((d) => d.endpoint.endsWith("/book"))).toHaveLength(3);
@@ -463,7 +388,7 @@ describe("fetchCoinbasePrices", () => {
   ])("rejects ticker prices containing %s", async (_case, bid, ask, price) => {
     mockFetch([
       { match: "/products/USDT-USD/ticker", body: { bid, ask, price } },
-      { match: () => true, body: {}, status: 404 },
+      { match: matchAll, body: {}, status: 404 },
     ], { requireMatch: true });
     const outcome = await fetchCoinbasePrices(["USDT"]);
     expect(outcome.kind).toBe("no-data");
@@ -476,17 +401,14 @@ describe("fetchCoinbasePrices", () => {
     const gate = createDeferredPromise();
     const started = createDeferredPromise();
     const fetchMock = mockFetch([{
-      match: () => true,
+      match: matchAll,
       respond: async () => {
-      inFlight++;
-      maxInFlight = Math.max(maxInFlight, inFlight);
-      started.resolve();
-      await gate.promise;
-      inFlight--;
-      return new Response(JSON.stringify({ bids: [["1.0000", "100", 1]], asks: [["1.0000", "100", 1]], time: tradeTime }), {
-        status: 200,
-        headers: { "Content-Type": "application/json" },
-      });
+        inFlight++;
+        maxInFlight = Math.max(maxInFlight, inFlight);
+        started.resolve();
+        await gate.promise;
+        inFlight--;
+        return jsonRes(cbBook("1.0000", "1.0000", tradeTime));
       },
     }]);
 
@@ -496,7 +418,6 @@ describe("fetchCoinbasePrices", () => {
     gate.resolve();
     const outcome = await run;
     expect(initialInFlight).toBe(1);
-
     expect(outcome.kind).toBe("ok");
     expect(fetchMock).toHaveBeenCalledTimes(5);
     expect(maxInFlight).toBe(1);
@@ -506,22 +427,12 @@ describe("fetchCoinbasePrices", () => {
 
   it("retries /book once after Retry-After/cooldown on 429 and recovers book-clocked quote without hitting /ticker", async () => {
     const fetchMock = mockFetch([
-      {
-        match: "/products/USDT-USD/book",
-        body: { bids: [["0.9999", "100", 1]], asks: [["1.0001", "100", 1]], time: tradeTime },
-      },
+      { match: "/products/USDT-USD/book", body: cbBook("0.9999", "1.0001", tradeTime) },
       {
         match: "/products/AUDD-USDC/book",
-        outcomes: [
-          { body: { message: "Public rate limit exceeded" }, status: 429, headers: { "Retry-After": "3" } },
-          { body: { message: "Public rate limit exceeded" }, status: 429, headers: { "Retry-After": "4" } },
-          { body: { bids: [["0.6600", "100", 1]], asks: [["0.6604", "100", 1]], time: tradeTime }, status: 200 },
-        ],
+        outcomes: [cb429("3"), cb429("4"), { body: cbBook("0.6600", "0.6604", tradeTime), status: 200 }],
       },
-      {
-        match: "/products/XSGD-USDC/book",
-        body: { bids: [["0.7820", "100", 1]], asks: [["0.7824", "100", 1]], time: tradeTime },
-      },
+      { match: "/products/XSGD-USDC/book", body: cbBook("0.7820", "0.7824", tradeTime) },
     ], { requireMatch: true });
 
     const outcome = await fetchCoinbasePrices(["USDT", "AUDD", "XSGD"]);
@@ -532,25 +443,13 @@ describe("fetchCoinbasePrices", () => {
     expect(outcome.value.prices.get("XSGD")).toBeCloseTo(0.7822, 6);
     expect(outcome.value.clockBySymbol.get("AUDD")).toBe("book");
     expect(outcome.value.diagnostics).toEqual([]);
-    // USDT->AUDD spacing (1000), AUDD /book retry #1 (Retry-After: 3 -> 3000),
-    // AUDD /book post-cooldown retry #2 (Retry-After: 4 -> 4000), AUDD->XSGD spacing (1000).
     expect(sleepWithSignalMock.mock.calls.map(([ms]) => ms)).toEqual([1000, 3000, 4000, 1000]);
   });
 
   it("skips /ticker fallback after repeated /book 429s, cools down before the next product, and returns upstream-error when all products 429", async () => {
     const partialFetch = mockFetch([
-      {
-        match: "/products/AUDD-USDC/book",
-        outcomes: [
-          { body: { message: "Public rate limit exceeded" }, status: 429 },
-          { body: { message: "Public rate limit exceeded" }, status: 429 },
-          { body: { message: "Public rate limit exceeded" }, status: 429 },
-        ],
-      },
-      {
-        match: "/products/XSGD-USDC/book",
-        body: { bids: [["0.7820", "100", 1]], asks: [["0.7824", "100", 1]], time: tradeTime },
-      },
+      { match: "/products/AUDD-USDC/book", outcomes: [cb429(), cb429(), cb429()] },
+      { match: "/products/XSGD-USDC/book", body: cbBook("0.7820", "0.7824", tradeTime) },
     ], { requireMatch: true });
 
     const partial = await fetchCoinbasePrices(["AUDD", "XSGD"]);
@@ -559,43 +458,20 @@ describe("fetchCoinbasePrices", () => {
     expect(partial.value.prices.has("AUDD")).toBe(false);
     expect(partial.value.prices.get("XSGD")).toBeCloseTo(0.7822, 6);
     expect(partial.value.diagnostics).toEqual([
-      expect.objectContaining({
-        source: "coinbase",
-        endpoint: "api.exchange.coinbase.com/products/AUDD-USDC/book",
-        status: 429,
-        ok: false,
-        success: false,
-        errorClass: "http_error",
-      }),
+      expect.objectContaining({ source: "coinbase", endpoint: cbBookEp("AUDD-USDC"), status: 429, ok: false, success: false, errorClass: "http_error" }),
     ]);
-    // AUDD /book retry #1 (5000 fallback), post-429 cooldown before retry #2 (3000),
-    // post-429 cooldown before XSGD (3000). No /ticker request fired.
     expect(sleepWithSignalMock.mock.calls.map(([ms]) => ms)).toEqual([5000, 3000, 3000]);
 
     sleepWithSignalMock.mockClear();
     const allFailedFetch = mockFetch([
-      {
-        match: "/products/AUDD-USDC/book",
-        outcomes: [
-          { body: { message: "Public rate limit exceeded" }, status: 429, headers: { "Retry-After": "4" } },
-          { body: { message: "Public rate limit exceeded" }, status: 429, headers: { "Retry-After": "4" } },
-          { body: { message: "Public rate limit exceeded" }, status: 429, headers: { "Retry-After": "6" } },
-        ],
-      },
+      { match: "/products/AUDD-USDC/book", outcomes: [cb429("4"), cb429("4"), cb429("6")] },
     ], { requireMatch: true });
-
     const allFailed = await fetchCoinbasePrices(["AUDD"]);
     expect(allFailed.kind).toBe("upstream-error");
     expect(allFailedFetch).toHaveBeenCalledTimes(3);
     expect(allFailed.value.diagnostics).toEqual([
       expect.objectContaining({
-        source: "coinbase",
-        endpoint: "api.exchange.coinbase.com/products/AUDD-USDC/book",
-        status: 429,
-        retryAfterSec: 6,
-        ok: false,
-        success: false,
-        errorClass: "http_error",
+        source: "coinbase", endpoint: cbBookEp("AUDD-USDC"), status: 429, retryAfterSec: 6, ok: false, success: false, errorClass: "http_error",
       }),
     ]);
     expect(sleepWithSignalMock.mock.calls.map(([ms]) => ms)).toEqual([4000, 4000]);
@@ -603,18 +479,8 @@ describe("fetchCoinbasePrices", () => {
 
   it("still falls back to /ticker when the post-429 /book retry returns a non-429 error", async () => {
     const fetchMock = mockFetch([
-      {
-        match: "/products/AUDD-USDC/book",
-        outcomes: [
-          { body: { message: "rate limited" }, status: 429 },
-          { body: { message: "rate limited" }, status: 429 },
-          { body: {}, status: 404 },
-        ],
-      },
-      {
-        match: "/products/AUDD-USDC/ticker",
-        body: { bid: "0.6600", ask: "0.6604", price: "0.6602", time: tradeTime },
-      },
+      { match: "/products/AUDD-USDC/book", outcomes: [cb429(undefined, "rate limited"), cb429(undefined, "rate limited"), { body: {}, status: 404 }] },
+      { match: "/products/AUDD-USDC/ticker", body: { bid: "0.6600", ask: "0.6604", price: "0.6602", time: tradeTime } },
     ], { requireMatch: true });
 
     const outcome = await fetchCoinbasePrices(["AUDD"]);
@@ -622,76 +488,43 @@ describe("fetchCoinbasePrices", () => {
     expect(fetchMock).toHaveBeenCalledTimes(4);
     expect(outcome.value.prices.get("AUDD")).toBeCloseTo(0.6602, 6);
     expect(outcome.value.clockBySymbol.get("AUDD")).toBe("trade");
-    // /book retry #1 (5000), post-429 cooldown before /book retry #2 (3000),
-    // normal pacing before /ticker fallback after 404 (1000).
     expect(sleepWithSignalMock.mock.calls.map(([ms]) => ms)).toEqual([5000, 3000, 1000]);
   });
-
 });
 
 describe("fetchKrakenPrices", () => {
   const depthPairs = ["AUDX", "BRL1", "EURC", "EURCV", "EUROP", "MXNB", "OUSD", "PAXG", "QCAD", "TGBP", "USDD", "XAUT", "ZCHF"] as const;
+  const nowSec = 1_800_000_000;
+  const krakenDepthEp = "api.kraken.com/0/public/Depth";
+  const krakenTickerEp = "api.kraken.com/0/public/Ticker";
 
-  it("reads the thirteen clocked Kraken markets from /0/public/Depth?count=1 using the older top-of-book timestamp and keeps other markets on batched /0/public/Ticker", async () => {
-    const nowSec = 1_800_000_000;
-    const clock = vi.spyOn(Date, "now").mockReturnValue(nowSec * 1_000);
-    try {
+  it("reads the thirteen clocked Kraken markets from /0/public/Depth?count=1 using the older top-of-book timestamp and keeps other markets on batched /0/public/Ticker", () =>
+    withNowSec(nowSec, async () => {
       const requestedUrls: string[] = [];
+      const customDepth: Record<string, [unknown[], unknown[]]> = {
+        MXNBUSD: [[["0.05224", "573269", nowSec - 764]], [["0.05230", "62972", nowSec - 71]]],
+        USDDUSD: [[["0.9960", "500", nowSec - 30]], [["1.0000", "85529", nowSec - 125_000]]],
+        TGBPUSD: [[["1.3018", "350", nowSec - 5]], [["1.3022", "768", nowSec - 45]]],
+        EURCUSD: [[["1.0900", "100", nowSec + 2]], [["1.0902", "100", nowSec + 3]]],
+      };
       mockFetch([{
-        match: (request) => {
-          requestedUrls.push(request.url);
-          return true;
-        },
-        respond: (request) => {
-          const url = new URL(request.url);
+        match: (req) => { requestedUrls.push(req.url); return true; },
+        respond: (req) => {
+          const url = new URL(req.url);
           if (url.pathname === "/0/public/Ticker") {
             return Response.json({
               error: [],
               result: {
-                USDTZUSD: { c: ["1.0002"] },
-                USDCUSD: { c: ["0.9998"] },
-                DAIUSD: { c: ["1.0000"] },
-                // Must be ignored by Ticker even if returned, because EURC is depth-owned.
-                EURCUSD: { a: ["1.1000"], b: ["1.1000"], c: ["1.1000"] },
-                BTCUSD: { c: ["65000"] },
+                USDTZUSD: { c: ["1.0002"] }, USDCUSD: { c: ["0.9998"] }, DAIUSD: { c: ["1.0000"] },
+                EURCUSD: { a: ["1.1000"], b: ["1.1000"], c: ["1.1000"] }, BTCUSD: { c: ["65000"] },
               },
             });
           }
           const pair = url.searchParams.get("pair")!;
           expect(url.pathname).toBe("/0/public/Depth");
           expect(url.searchParams.get("count")).toBe("1");
-          if (pair === "MXNBUSD") {
-            // Live-style stale bid (764s old) beside fresh ask (71s old): must reject as stale, never re-clock.
-            return Response.json({
-              error: [],
-              result: { MXNBUSD: { bids: [["0.05224", "573269", nowSec - 764]], asks: [["0.05230", "62972", nowSec - 71]] } },
-            });
-          }
-          if (pair === "USDDUSD") {
-            // Live-style standing ask left 35 hours old beside a fresh bid: withheld, never re-clocked.
-            return Response.json({
-              error: [],
-              result: { USDDUSD: { bids: [["0.9960", "500", nowSec - 30]], asks: [["1.0000", "85529", nowSec - 125_000]] } },
-            });
-          }
-          if (pair === "TGBPUSD") {
-            // Ask timestamp is older than bid timestamp; older timestamp governs observedAt.
-            return Response.json({
-              error: [],
-              result: { TGBPUSD: { bids: [["1.3018", "350", nowSec - 5]], asks: [["1.3022", "768", nowSec - 45]] } },
-            });
-          }
-          if (pair === "EURCUSD") {
-            // 2s forward skew within CEX_UPSTREAM_MAX_FUTURE_SKEW_SEC (5s) is admitted without mutating clock.
-            return Response.json({
-              error: [],
-              result: { EURCUSD: { bids: [["1.0900", "100", nowSec + 2]], asks: [["1.0902", "100", nowSec + 3]] } },
-            });
-          }
-          return Response.json({
-            error: [],
-            result: { [pair]: { bids: [["1.0000", "100", nowSec - 20]], asks: [["1.0002", "100", nowSec - 10]] } },
-          });
+          const [bids, asks] = customDepth[pair] ?? [[["1.0000", "100", nowSec - 20]], [["1.0002", "100", nowSec - 10]]];
+          return Response.json(depthBook(pair, bids, asks));
         },
       }], { requireMatch: true });
 
@@ -699,13 +532,11 @@ describe("fetchKrakenPrices", () => {
       expect(outcome.kind).toBe("ok");
       expect(requestedUrls).toEqual([
         "https://api.kraken.com/0/public/Ticker?pair=DAIUSD,USDCUSD,USDTUSD",
-        ...depthPairs.map((symbol) => `https://api.kraken.com/0/public/Depth?pair=${symbol}USD&count=1`),
+        ...depthPairs.map((s) => `https://api.kraken.com/0/public/Depth?pair=${s}USD&count=1`),
       ]);
-      // 12 inter-request pacing sleeps across 13 serial Depth calls.
       expect(sleepWithSignalMock).toHaveBeenCalledTimes(12);
       expect(sleepWithSignalMock.mock.calls.every(([ms]) => ms === 250)).toBe(true);
 
-      // Batched Ticker markets remain undated / local_fetch.
       expect(outcome.value.prices.get("USDT")).toBeCloseTo(1.0002, 4);
       expect(outcome.value.prices.get("USDC")).toBeCloseTo(0.9998, 4);
       expect(outcome.value.prices.get("DAI")).toBeCloseTo(1.0, 4);
@@ -713,7 +544,6 @@ describe("fetchKrakenPrices", () => {
       expect(outcome.value.observedAtBySymbol.has("USDC")).toBe(false);
       expect(outcome.value.prices.has("BTC")).toBe(false);
 
-      // Clocked Depth markets carry upstream older-of-(bid, ask) timestamps.
       expect(outcome.value.prices.get("TGBP")).toBeCloseTo(1.302, 6);
       expect(outcome.value.observedAtBySymbol.get("TGBP")).toBe(nowSec - 45);
       expect(outcome.value.quoteBasisBySymbol?.get("TGBP")).toBe("bid-ask-midpoint");
@@ -721,52 +551,28 @@ describe("fetchKrakenPrices", () => {
       expect(outcome.value.observedAtBySymbol.get("EURC")).toBe(nowSec + 2);
       expect(outcome.value.observedAtBySymbol.get("EURCV")).toBe(nowSec - 20);
       expect(outcome.value.observedAtBySymbol.get("OUSD")).toBe(nowSec - 20);
-      // Stale MXNB book stays withheld and is never re-clocked to fetch time.
       expect(outcome.value.prices.has("MXNB")).toBe(false);
       expect(outcome.value.observedAtBySymbol.has("MXNB")).toBe(false);
       expect(outcome.value.prices.has("USDD")).toBe(false);
-      expect(outcome.value.diagnostics).toContainEqual({
-        source: "kraken",
-        stage: "primary",
-        endpoint: "api.kraken.com/0/public/Depth",
-        status: 200,
-        ok: true,
-        success: true,
-        candidateCount: 13,
-        resolvedCount: 11,
-        rejectionReasonCounts: { stale: 2 },
-      });
-    } finally {
-      clock.mockRestore();
-    }
-  });
+      expect(outcome.value.diagnostics).toContainEqual(diag("kraken", krakenDepthEp, {
+        status: 200, ok: true, success: true, candidateCount: 13, resolvedCount: 11, rejectionReasonCounts: { stale: 2 },
+      }));
+    }));
 
-  it("enforces spread, crossed-book, skew, shape, and freshness guards on Kraken Depth without falling back to Ticker", async () => {
-    const nowSec = 1_800_000_000;
-    const clock = vi.spyOn(Date, "now").mockReturnValue(nowSec * 1_000);
-    try {
+  it("enforces spread, crossed-book, skew, shape, and freshness guards on Kraken Depth without falling back to Ticker", () =>
+    withNowSec(nowSec, async () => {
+      const payloads: Record<string, unknown> = {
+        AUDXUSD: depthBook("AUDXUSD", [["0.6500", "10", nowSec - 10]], [["0.6700", "10", nowSec - 10]]),
+        BRL1USD: depthBook("BRL1USD", [["0.1700", "10", nowSec - 10]], [["0.1690", "10", nowSec - 10]]),
+        EURCUSD: depthBook("EURCUSD", [["1.0900", "10", nowSec - 5]], [["1.0902", "10", nowSec + 6]]),
+        EUROPUSD: depthBook("EUROPUSD", [["1.0900", "10", nowSec - 601]], [["1.0902", "10", nowSec - 5]]),
+        MXNBUSD: depthBook("MXNBUSD", [["0.0520", "10", nowSec - 5]], []),
+        PAXGUSD: depthBook("PAXGUSD", [["3600", "1", nowSec - 5]], [["3601", "1", "bad-ts"]]),
+        QCADUSD: depthBook("WRONGKEY", [["0.7000", "10", nowSec - 5]], [["0.7002", "10", nowSec - 5]]),
+      };
       const fetchSpy = mockFetch([{
         match: "/0/public/Depth",
-        respond: (request) => {
-          const pair = new URL(request.url).searchParams.get("pair")!;
-          const payloads: Record<string, unknown> = {
-            // Wide spread (> 100 bps)
-            AUDXUSD: { error: [], result: { AUDXUSD: { bids: [["0.6500", "10", nowSec - 10]], asks: [["0.6700", "10", nowSec - 10]] } } },
-            // Crossed book (ask < bid)
-            BRL1USD: { error: [], result: { BRL1USD: { bids: [["0.1700", "10", nowSec - 10]], asks: [["0.1690", "10", nowSec - 10]] } } },
-            // Future skew > 5s on ask even though bid is current
-            EURCUSD: { error: [], result: { EURCUSD: { bids: [["1.0900", "10", nowSec - 5]], asks: [["1.0902", "10", nowSec + 6]] } } },
-            // Stale older level (> 600s)
-            EUROPUSD: { error: [], result: { EUROPUSD: { bids: [["1.0900", "10", nowSec - 601]], asks: [["1.0902", "10", nowSec - 5]] } } },
-            // Missing ask side
-            MXNBUSD: { error: [], result: { MXNBUSD: { bids: [["0.0520", "10", nowSec - 5]], asks: [] } } },
-            // Non-integer timestamp
-            PAXGUSD: { error: [], result: { PAXGUSD: { bids: [["3600", "1", nowSec - 5]], asks: [["3601", "1", "bad-ts"]] } } },
-            // Wrong pair response key
-            QCADUSD: { error: [], result: { WRONGKEY: { bids: [["0.7000", "10", nowSec - 5]], asks: [["0.7002", "10", nowSec - 5]] } } },
-          };
-          return Response.json(payloads[pair]);
-        },
+        respond: (req) => Response.json(payloads[new URL(req.url).searchParams.get("pair")!]),
       }], { requireMatch: true });
 
       const outcome = await fetchKrakenPrices(["AUDX", "BRL1", "EURC", "EUROP", "MXNB", "PAXG", "QCAD"]);
@@ -774,41 +580,19 @@ describe("fetchKrakenPrices", () => {
       expect(outcome.value.prices.size).toBe(0);
       expect(outcome.value.observedAtBySymbol.size).toBe(0);
       expect(fetchSpy).toHaveBeenCalledTimes(7);
-      expect(outcome.value.diagnostics).toEqual([{
-        source: "kraken",
-        stage: "primary",
-        endpoint: "api.kraken.com/0/public/Depth",
-        status: 200,
-        ok: true,
-        success: false,
-        candidateCount: 7,
-        resolvedCount: 0,
-        rejectionReasonCounts: {
-          "wide-spread": 2,
-          "invalid-shape": 2,
-          stale: 1,
-          "missing-quote": 2,
-        },
-      }]);
-    } finally {
-      clock.mockRestore();
-    }
-  });
+      expect(outcome.value.diagnostics).toEqual([diag("kraken", krakenDepthEp, {
+        status: 200, ok: true, success: false, candidateCount: 7, resolvedCount: 0,
+        rejectionReasonCounts: { "wide-spread": 2, "invalid-shape": 2, stale: 1, "missing-quote": 2 },
+      })]);
+    }));
 
-  it("keeps healthy Kraken Depth quotes when one pair returns an API error and fails upstream-error when all fail", async () => {
-    const nowSec = 1_800_000_000;
-    const clock = vi.spyOn(Date, "now").mockReturnValue(nowSec * 1_000);
-    try {
+  it("keeps healthy Kraken Depth quotes when one pair returns an API error and fails upstream-error when all fail", () =>
+    withNowSec(nowSec, async () => {
       mockFetch([{
         match: "/0/public/Depth",
-        respond: (request) => {
-          const pair = new URL(request.url).searchParams.get("pair")!;
-          if (pair === "AUDXUSD") return Response.json({ error: ["EGeneral:Temporary lockout"], result: {} });
-          return Response.json({
-            error: [],
-            result: { QCADUSD: { bids: [["0.6960", "10", nowSec - 30]], asks: [["0.6964", "10", nowSec - 20]] } },
-          });
-        },
+        respond: (req) => new URL(req.url).searchParams.get("pair") === "AUDXUSD"
+          ? Response.json({ error: ["EGeneral:Temporary lockout"], result: {} })
+          : Response.json(depthBook("QCADUSD", [["0.6960", "10", nowSec - 30]], [["0.6964", "10", nowSec - 20]])),
       }], { requireMatch: true });
 
       const partial = await fetchKrakenPrices(["AUDX", "QCAD"]);
@@ -816,77 +600,50 @@ describe("fetchKrakenPrices", () => {
       expect(partial.value.prices.has("AUDX")).toBe(false);
       expect(partial.value.prices.get("QCAD")).toBeCloseTo(0.6962, 6);
       expect(partial.value.observedAtBySymbol.get("QCAD")).toBe(nowSec - 30);
-      expect(partial.value.diagnostics).toEqual([{
-        source: "kraken",
-        stage: "primary",
-        endpoint: "api.kraken.com/0/public/Depth",
-        status: 200,
-        ok: false,
-        success: true,
-        candidateCount: 2,
-        resolvedCount: 1,
-        rejectionReasonCounts: { "upstream-error": 1 },
-        errorClass: "api_error",
-      }]);
+      expect(partial.value.diagnostics).toEqual([diag("kraken", krakenDepthEp, {
+        status: 200, ok: false, success: true, candidateCount: 2, resolvedCount: 1,
+        rejectionReasonCounts: { "upstream-error": 1 }, errorClass: "api_error",
+      })]);
 
-      mockFetch([{
-        match: "/0/public/Depth",
-        body: { error: ["EGeneral:Temporary lockout"], result: {} },
-      }], { requireMatch: true });
+      mockFetch([{ match: "/0/public/Depth", body: { error: ["EGeneral:Temporary lockout"], result: {} } }], { requireMatch: true });
       const allFailed = await fetchKrakenPrices(["AUDX"]);
       expect(allFailed.kind).toBe("upstream-error");
       expect(allFailed).toMatchObject({ reason: "EGeneral:Temporary lockout" });
-    } finally {
-      clock.mockRestore();
-    }
-  });
+    }));
 
   it("rejects a wide two-sided book without falling back to its last trade", async () => {
     mockFetch([{
-      match: () => true,
+      match: matchAll,
       body: {
         error: [],
         result: {
-          // Production 2026-11-01: USD1's thin Kraken book quoted a ~4.5% spread.
           USD1USD: { a: ["0.99950000"], b: ["0.95600000"], c: ["0.99950000"] },
           USDCUSD: { a: ["0.99970000"], b: ["0.99960000"], c: ["0.99970000"] },
         },
       },
     }]);
-
     const outcome = await fetchKrakenPrices(["USD1", "USDC"]);
-
     expect(outcome.kind).toBe("ok");
     expect(outcome.value.prices.has("USD1")).toBe(false);
     expect(outcome.value.prices.get("USDC")).toBeCloseTo(0.99965, 8);
-    expect(outcome.value.diagnostics).toEqual([
-      {
-        source: "kraken",
-        stage: "primary",
-        endpoint: "api.kraken.com/0/public/Ticker",
-        status: 200,
-        ok: true,
-        success: true,
-        rejectionReasonCounts: { "wide-spread": 1 },
-      },
-    ]);
+    expect(outcome.value.diagnostics).toEqual([diag("kraken", krakenTickerEp, {
+      status: 200, ok: true, success: true, rejectionReasonCounts: { "wide-spread": 1 },
+    })]);
   });
 
   it("rejects a crossed book (ask below bid) like a wide one", async () => {
     mockFetch([{
-      match: () => true,
+      match: matchAll,
       body: { error: [], result: { USDCUSD: { a: ["0.99000000"], b: ["1.01000000"], c: ["1.00000000"] } } },
     }]);
-
     const outcome = await fetchKrakenPrices(["USDC"]);
-
     expect(outcome.value.prices.has("USDC")).toBe(false);
     expect(outcome.value.diagnostics[0]?.rejectionReasonCounts).toEqual({ "wide-spread": 1 });
   });
 
   it("keeps the last-trade fallback when only one book side is present", async () => {
     mockFetch([{
-      match: () => true,
+      match: matchAll,
       body: {
         error: [],
         result: {
@@ -895,24 +652,27 @@ describe("fetchKrakenPrices", () => {
         },
       },
     }]);
-
     const outcome = await fetchKrakenPrices(["USDC", "USDT"]);
-
     expect(outcome.kind).toBe("ok");
     expect(outcome.value.prices.get("USDC")).toBeCloseTo(0.9999, 8);
     expect(outcome.value.prices.get("USDT")).toBeCloseTo(0.9998, 8);
     expect(outcome.value.diagnostics).toEqual([]);
   });
 
-  it("requests the 2026-10-30 reviewed Kraken books on Ticker (USD) and Depth (clocked FX)", async () => {
-    const nowSec = 1_800_000_000;
-    const clock = vi.spyOn(Date, "now").mockReturnValue(nowSec * 1_000);
-    try {
+  it("requests the 2026-10-30 reviewed Kraken books on Ticker (USD) and Depth (clocked FX)", () =>
+    withNowSec(nowSec, async () => {
       const requestedUrls: string[] = [];
+      const depthByPair: Record<string, { bids: [string, string, number][]; asks: [string, string, number][] }> = {
+        AUDXUSD: { asks: [["0.70372000", "107413", nowSec - 15]], bids: [["0.70318000", "15000", nowSec - 25]] },
+        BRL1USD: { asks: [["0.18285000", "8656", nowSec - 20]], bids: [["0.18241000", "2787", nowSec - 10]] },
+        EUROPUSD: { asks: [["1.11580000", "13974", nowSec - 30]], bids: [["1.11450000", "1000", nowSec - 30]] },
+        QCADUSD: { asks: [["0.71510000", "69954", nowSec - 40]], bids: [["0.71440000", "69964", nowSec - 50]] },
+        ZCHFUSD: { asks: [["1.21152000", "4116", nowSec - 5]], bids: [["1.20987000", "417", nowSec - 60]] },
+      };
       mockFetch([{
-        match: (request) => { requestedUrls.push(request.url); return true; },
-        respond: (request) => {
-          const url = new URL(request.url);
+        match: (req) => { requestedUrls.push(req.url); return true; },
+        respond: (req) => {
+          const url = new URL(req.url);
           if (url.pathname === "/0/public/Ticker") {
             return Response.json({
               error: [],
@@ -926,13 +686,6 @@ describe("fetchKrakenPrices", () => {
             });
           }
           const pair = url.searchParams.get("pair")!;
-          const depthByPair: Record<string, { bids: [string, string, number][]; asks: [string, string, number][] }> = {
-            AUDXUSD: { asks: [["0.70372000", "107413", nowSec - 15]], bids: [["0.70318000", "15000", nowSec - 25]] },
-            BRL1USD: { asks: [["0.18285000", "8656", nowSec - 20]], bids: [["0.18241000", "2787", nowSec - 10]] },
-            EUROPUSD: { asks: [["1.11580000", "13974", nowSec - 30]], bids: [["1.11450000", "1000", nowSec - 30]] },
-            QCADUSD: { asks: [["0.71510000", "69954", nowSec - 40]], bids: [["0.71440000", "69964", nowSec - 50]] },
-            ZCHFUSD: { asks: [["1.21152000", "4116", nowSec - 5]], bids: [["1.20987000", "417", nowSec - 60]] },
-          };
           return Response.json({ error: [], result: { [pair]: depthByPair[pair] } });
         },
       }], { requireMatch: true });
@@ -955,40 +708,33 @@ describe("fetchKrakenPrices", () => {
         expect(outcome.value.observedAtBySymbol.get(s)).toBe(ts);
       }
       expect(outcome.value.prices.size).toBe(10);
-    } finally {
-      clock.mockRestore();
-    }
-  });
+    }));
 
   it("returns upstream-error outcome when Kraken returns an API error", async () => {
-    mockFetch([{ match: () => true, body: { error: ["EGeneral:Temporary lockout"], result: {} } }]);
-
+    mockFetch([{ match: matchAll, body: { error: ["EGeneral:Temporary lockout"], result: {} } }]);
     const outcome = await fetchKrakenPrices(["USDT"]);
     expect(outcome.kind).toBe("upstream-error");
     expect(outcome.value.prices.size).toBe(0);
     expect(outcome).toMatchObject({ reason: "EGeneral:Temporary lockout" });
   });
 
-
   it("returns upstream-error when the fetch throws", async () => {
-    mockFetch([{ match: () => true, outcomes: [new Error("network down")] }]);
-    const outcome = await fetchKrakenPrices(["USDT"]);
-    expect(outcome.kind).toBe("upstream-error");
+    mockFetch([{ match: matchAll, outcomes: [new Error("network down")] }]);
+    expect((await fetchKrakenPrices(["USDT"])).kind).toBe("upstream-error");
   });
 });
 
 describe("fetchBitstampPrices", () => {
   it("returns ok outcome parsing tracked stablecoin/USD pairs", async () => {
     mockFetch([{
-      match: () => true,
+      match: matchAll,
       body: [
-            { pair: "USDT/USD", market: "USDT/USD", last: "1.0001" },
-            { pair: "USDC/USD", market: "USDC/USD", last: "0.9999" },
-            { pair: "BTC/USD", market: "BTC/USD", last: "65000" },
-            { pair: "DAI/USD", market: "DAI/USD", last: "1" },
+        bitstampRow("USDT/USD", "1.0001"),
+        bitstampRow("USDC/USD", "0.9999"),
+        bitstampRow("BTC/USD", "65000"),
+        bitstampRow("DAI/USD", "1"),
       ],
     }]);
-
     const outcome = await fetchBitstampPrices();
     expect(outcome.kind).toBe("ok");
     expect(outcome.value.prices.get("USDT")).toBeCloseTo(1.0001, 4);
@@ -999,13 +745,12 @@ describe("fetchBitstampPrices", () => {
 
   it("exposes per-pair upstream observed-at derived from Bitstamp `timestamp` field", async () => {
     mockFetch([{
-      match: () => true,
+      match: matchAll,
       body: [
-            { pair: "USDT/USD", market: "USDT/USD", last: "1.0001", timestamp: "1776439395" },
-            { pair: "USDC/USD", market: "USDC/USD", last: "0.9999", timestamp: "1776439400" },
+        bitstampRow("USDT/USD", "1.0001", { timestamp: "1776439395" }),
+        bitstampRow("USDC/USD", "0.9999", { timestamp: "1776439400" }),
       ],
     }]);
-
     const outcome = await fetchBitstampPrices();
     expect(outcome.kind).toBe("ok");
     expect(outcome.value.observedAtBySymbol.get("USDT")).toBe(1776439395);
@@ -1013,26 +758,13 @@ describe("fetchBitstampPrices", () => {
   });
 
   it("does not turn an untraded placeholder book into a fresh quote", async () => {
-    // Live 2026-10-30 payload: the pair is still listed but has not traded, and
-    // the placeholder book's 1.1552 midpoint must not become a fresh upstream
-    // observation (docs/process/pricing-pipeline-appendix.md: quiet books never
-    // receive fresh fetch-time provenance).
     mockFetch([{
-      match: () => true,
+      match: matchAll,
       body: [
-        {
-          pair: "PYUSD/USD", market: "PYUSD/USD", last: "0.9500",
-          volume: "0.00", open_24: "0.0000", bid: "0.8010", ask: "1.5094",
-          timestamp: "1793373945",
-        },
-        {
-          pair: "USDC/USD", market: "USDC/USD", last: "0.99968",
-          volume: "1481982.12", open_24: "0.99970", bid: "0.99965", ask: "0.99971",
-          timestamp: "1793373945",
-        },
+        bitstampRow("PYUSD/USD", "0.9500", { volume: "0.00", open_24: "0.0000", bid: "0.8010", ask: "1.5094", timestamp: "1793373945" }),
+        bitstampRow("USDC/USD", "0.99968", { volume: "1481982.12", open_24: "0.99970", bid: "0.99965", ask: "0.99971", timestamp: "1793373945" }),
       ],
     }]);
-
     const outcome = await fetchBitstampPrices();
     expect(outcome.kind).toBe("ok");
     expect(outcome.value.prices.has("PYUSD")).toBe(false);
@@ -1041,43 +773,25 @@ describe("fetchBitstampPrices", () => {
 
   it("rejects a wide two-sided book without falling back to its last trade", async () => {
     mockFetch([{
-      match: () => true,
+      match: matchAll,
       body: [
-        {
-          pair: "USDT/USD", market: "USDT/USD", bid: "0.9600", ask: "1.0400",
-          last: "1.0001", timestamp: "1776439395",
-        },
-        {
-          pair: "USDC/USD", market: "USDC/USD", bid: "0.99965", ask: "0.99971",
-          last: "0.99968", timestamp: "1776439400",
-        },
+        bitstampRow("USDT/USD", "1.0001", { bid: "0.9600", ask: "1.0400", timestamp: "1776439395" }),
+        bitstampRow("USDC/USD", "0.99968", { bid: "0.99965", ask: "0.99971", timestamp: "1776439400" }),
       ],
     }]);
-
     const outcome = await fetchBitstampPrices();
-
     expect(outcome.kind).toBe("ok");
     expect(outcome.value.prices.has("USDT")).toBe(false);
     expect(outcome.value.observedAtBySymbol.has("USDT")).toBe(false);
     expect(outcome.value.prices.get("USDC")).toBeCloseTo(0.99968, 5);
-    expect(outcome.value.diagnostics).toEqual([
-      {
-        source: "bitstamp",
-        stage: "primary",
-        endpoint: "www.bitstamp.net/api/v2/ticker/",
-        status: 200,
-        ok: true,
-        success: true,
-        rejectionReasonCounts: { "wide-spread": 1 },
-      },
-    ]);
+    expect(outcome.value.diagnostics).toEqual([diag("bitstamp", "www.bitstamp.net/api/v2/ticker/", {
+      status: 200, ok: true, success: true, rejectionReasonCounts: { "wide-spread": 1 },
+    })]);
   });
 
-
   it("returns no-data outcome when response has no tracked pairs", async () => {
-    mockFetch([{ match: () => true, body: [{ pair: "BTC/USD", market: "BTC/USD", last: "65000" }] }]);
-    const outcome = await fetchBitstampPrices();
-    expect(outcome.kind).toBe("no-data");
+    mockFetch([{ match: matchAll, body: [bitstampRow("BTC/USD", "65000")] }]);
+    expect((await fetchBitstampPrices()).kind).toBe("no-data");
   });
 });
 

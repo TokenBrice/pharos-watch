@@ -8,7 +8,7 @@ import { computeRawStatus } from "../../lib/status-evaluation";
 import { assessPublicHealth, buildPublicHealthResponse } from "../../lib/public-health-assessment";
 import { getPublicProducerGraceBudget, PUBLIC_PRODUCER_INTERVAL_SEC } from "@shared/lib/public-health";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
-import { StatusResponseSchema } from "@shared/types/status";
+import { StatusResponseSchema, type StatusResponse } from "@shared/types/status";
 import type { V9PublicationHealth } from "@shared/types/report-cards-v9";
 
 import {
@@ -29,15 +29,21 @@ const USDT_CACHE_PAYLOAD = JSON.stringify({
   peggedAssets: [{ id: "usdt-tether", symbol: "USDT", price: 1, circulating: { peggedUSD: 100_000_000 } }],
 });
 
+const nowSec = () => Math.floor(Date.now() / 1000);
 const queryFirst = (match: string, first: MockTableConfig["first"]): MockTableConfig => ({ match, rows: [], first });
+const staleOnchainRow = (now: number) => queryFirst("MAX(updated_at) as latest", { latest: now - 5 * 86400, tracked: 12 });
+const allOkCrons = (age = 30, includeBackstops = true) => [
+  ...Object.keys(fixtureCRON_INTERVALS).map((job) => makeCronRow(job, "ok", age)),
+  ...(includeBackstops ? [makeCronRow("sync-redemption-backstops", "ok", age)] : []),
+];
+
 const fixtures = createLatestSchemaFixtureTracker();
 afterEach(() => fixtures.closeAll());
 
 function fixtureMockD1(overrides: NonNullable<Parameters<typeof buildStatusD1Scenario>[0]>["overrides"] = [], healthyLive = false) {
   return buildStatusD1Scenario({
     sections: ["sentinel", "live", "publication", "derived", "reserves", "statusState"],
-    overrides,
-    healthyLive,
+    overrides, healthyLive,
     sectionOverrides: {
       derived: [
         { match: "pharos:status-derived:mint-burn-24h", rows: [] },
@@ -49,14 +55,24 @@ function fixtureMockD1(overrides: NonNullable<Parameters<typeof buildStatusD1Sce
   });
 }
 
-/** Trusted admin `GET /api/status` with a request carrying the admin key. */
 function adminStatus(db: Parameters<typeof handleStatus>[0]["db"], extra: Omit<Parameters<typeof handleStatus>[0], "db"> = {}) {
   return handleStatus({ db, trustedAdmin: true, request: fixtureMakeApiRequest("/api/status", { adminKey: "secret-key" }), ...extra });
 }
+const getStatus = (db: Parameters<typeof handleStatus>[0]["db"], extra: Omit<Parameters<typeof handleStatus>[0], "db"> = {}) =>
+  adminStatus(db, extra).then((res) => readJsonResponse<StatusResponse>(res, 200));
 
-/** A minute-old `stablecoins` cache row. */
 function stablecoinsCacheRow(value: string, now: number) {
   return { match: "FROM cache WHERE key = ?", matchBinds: ["stablecoins"], rows: [], first: { value, updated_at: now - 60 } };
+}
+
+function buildCanonicalAssets(canonicalTotal: number, canonicalMissing: number, residuals = 0, residualsMissing = 0) {
+  const canonical = fixtureACTIVE_STABLECOINS.slice(0, canonicalTotal).map((c, i) => ({
+    id: c.id, symbol: c.id.toUpperCase(), pegType: "peggedUSD", price: i < canonicalMissing ? null : 1, circulating: { peggedUSD: 10_000_000 },
+  }));
+  const extra = Array.from({ length: residuals }, (_v, i) => ({
+    id: `residual-${i}`, symbol: `RES${i}`, pegType: "peggedUSD", price: i < residualsMissing ? null : 1, circulating: { peggedUSD: 5_000_000 },
+  }));
+  return [...canonical, ...extra];
 }
 
 describe("handleStatus", () => {
@@ -67,7 +83,7 @@ describe("handleStatus", () => {
     { match: "supply-integrity-previous-rows", code: "supply-integrity-value:read-failed" },
     { match: "FROM cache WHERE key = ?", matchBinds: ["stablecoins"], code: "data-quality:stablecoins-cache:read-failed" },
   ])("carries explicit evidence outcomes when $match fails", async ({ code, ...row }) => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = nowSec();
     const db = fixtureMockD1([{ ...row, rows: [], throwError: new Error("evidence unavailable") }], true);
     const raw = await computeRawStatus(db, now);
     // Cron history is never confirmed: malformed slot metadata fails its query like a rejected read.
@@ -79,6 +95,7 @@ describe("handleStatus", () => {
     expect(missing.evidenceReadFailures).not.toContain("data-quality:stablecoins-cache:read-failed");
     expect(missing.confirmedReadFailures).not.toContain("data-quality:stablecoins-cache:read-failed");
   });
+
   beforeEach(() => {
     vi.spyOn(Date, "now").mockReturnValue(Date.now());
   });
@@ -86,7 +103,7 @@ describe("handleStatus", () => {
 
   it.each(["fresh", "boundary", "stale", "outage", "held", "missing-accepted", "missing", "read-failed", "future"] as const)(
     "shares the public Safety floor and named cause through raw admin status (%s)", async (kind) => {
-      const now = Math.floor(Date.now() / 1000);
+      const now = nowSec();
       const budget = getPublicProducerGraceBudget(PUBLIC_PRODUCER_INTERVAL_SEC.safetyScores);
       const acceptedAge = kind === "boundary" ? budget.delayedAfterSec
         : kind === "stale" ? budget.delayedAfterSec + 1
@@ -108,18 +125,12 @@ describe("handleStatus", () => {
             row.match !== "dex_liquidity" && row.match !== "yield_data" && row.match !== "blacklist_events"),
           {
             match: "FROM cache WHERE key = ?", matchBinds: ["report-cards:v9:publication-health"], rows: [],
-            first: kind === "missing" ? null : {
-              value: stableJsonStringifyV1(publication), updated_at: publication.attemptedAtSec,
-            },
+            first: kind === "missing" ? null : { value: stableJsonStringifyV1(publication), updated_at: publication.attemptedAtSec },
             ...(kind === "read-failed" ? { throwError: new Error("publication health unavailable") } : {}),
           },
           queryFirst("SELECT (? - MAX(updated_at)) as age", { age: 60 }),
-          // The bulk cache read above includes the DEX generation subquery;
-          // these nulls describe only separate publication-ledger reads.
           queryFirst("FROM dex_liquidity_publication_generations", null),
           queryFirst("FROM yield_publication_generations", null),
-          // The aggregate contains SELECT 1 in its mirror filter; do not let
-          // the DB sentinel stand in for an actual, complete gap observation.
           queryFirst("blacklist-gap-aggregate", {
             total: 0, missing: 0, missing_recent: 0, oldest_gap_age_sec: null,
             never_attempted: 0, repeated_failures: 0, unrecoverable: 0,
@@ -128,16 +139,11 @@ describe("handleStatus", () => {
       });
       const assessment = await assessPublicHealth(db, now);
       const publicHealth = buildPublicHealthResponse(assessment, now);
-      const res = await handleStatus({
-        db, trustedAdmin: true,
-        request: fixtureMakeApiRequest("/api/status?refresh=live", { adminKey: "secret-key" }),
-      });
+      const res = await handleStatus({ db, trustedAdmin: true, request: fixtureMakeApiRequest("/api/status?refresh=live", { adminKey: "secret-key" }) });
       const body = StatusResponseSchema.parse(await readJsonResponse(res, 200));
-      // A hold with in-budget accepted scores is an info notice, never an availability floor.
       const expectedStatus = kind === "fresh" || kind === "boundary" || kind === "held" ? "healthy"
         : kind === "outage" ? "stale" : "degraded";
       expect(assessment.safetyScoreImpactStatus).toBe(expectedStatus);
-      // A rejected read holds the admin verdict (ADR-42); its cause stays at info.
       const readFailed = kind === "read-failed";
       expect(body.availabilityStatus, JSON.stringify(body.causes.availability)).toBe(readFailed ? "healthy" : expectedStatus);
       expect(body.rawOverallStatus).toBe(readFailed ? "healthy" : expectedStatus);
@@ -164,47 +170,29 @@ describe("handleStatus", () => {
   );
 
   it("marks on-chain monitor unavailable instead of forcing stale data quality", async () => {
-    const now = Math.floor(Date.now() / 1000);
-    const stablecoinsCache = USDT_CACHE_PAYLOAD;
+    const now = nowSec();
     const db = fixtureMockD1([
       queryFirst("dex_liquidity", { age: 60 }),
       queryFirst("yield_data", { age: 60 }),
-      stablecoinsCacheRow(stablecoinsCache, now),
+      stablecoinsCacheRow(USDT_CACHE_PAYLOAD, now),
       queryFirst("blacklist_events", { total: 0, missing: 0 }),
-      // Latest on-chain update is too old -> monitor unavailable.
-      queryFirst("MAX(updated_at) as latest", { latest: now - 5 * 86400, tracked: 12 }),
+      staleOnchainRow(now),
     ]);
-
-    const res = await adminStatus(db);
-    const body = (await res.json()) as {
-      dataQualityStatus: string;
-      dataQuality: {
-        onchainSupplyMonitoring: string;
-        staleOnchainSupply: number;
-        onchainSupplyDivergences: number;
-      };
-      causes: {
-        dataQuality: Array<{ code: string }>;
-        overall: Array<{ code: string }>;
-      };
-    };
-
-    expect(body.dataQuality.onchainSupplyMonitoring).toBe("unavailable");
-    expect(body.dataQuality.staleOnchainSupply).toBe(0);
-    expect(body.dataQuality.onchainSupplyDivergences).toBe(0);
+    const body = await getStatus(db);
+    expect(body.dataQuality).toMatchObject({
+      onchainSupplyMonitoring: "unavailable", staleOnchainSupply: 0, onchainSupplyDivergences: 0,
+    });
     expect(body.dataQualityStatus).toBe("healthy");
-    // Info-level cause is emitted when monitor is unavailable (does not affect health status)
     expect(body.causes.dataQuality.some((cause) => cause.code === "onchain_monitor_unavailable")).toBe(true);
     expect(body.causes.overall.some((cause) => cause.code === "onchain_monitor_unavailable")).toBe(true);
-    const coverageReads = db.getHistory().filter((entry) =>
+    expect(db.getHistory().filter((entry) =>
       entry.sql.includes('metadata LIKE \'%"activePublicationCoverage"%\'')
-      && entry.sql.includes('metadata LIKE \'%"activePriceCoverage"%\'')
-    );
-    expect(coverageReads).toHaveLength(1);
+      && entry.sql.includes('metadata LIKE \'%"activePriceCoverage"%\''),
+    )).toHaveLength(1);
   });
 
   it("counts distinct active coins and their latest chain observation at the window boundaries", async () => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = nowSec();
     const { db, sqlite } = fixtures.open();
     const insert = sqlite.prepare("INSERT INTO onchain_supply VALUES (?, ?, ?, ?)");
     for (const [id, chain, updatedAt] of [
@@ -215,14 +203,9 @@ describe("handleStatus", () => {
       ["active-boundary", "ethereum", now - 3 * 86400],
       ["inactive", "ethereum", now - 3 * 86400 - 1],
     ] as const) insert.run(id, chain, 100, updatedAt);
-    const res = await adminStatus(db);
-    const body = await readJsonResponse(res, 200) as { dataQuality: Record<string, unknown> };
-    expect(body.dataQuality).toMatchObject({
-      onchainSupplyMonitoring: "active",
-      onchainSupplyTrackedCoins: 4,
-      staleOnchainSupply: 2,
-      onchainStaleRatio: 0.5,
-      onchainSupplyLatestAt: now - 60,
+    expect((await getStatus(db)).dataQuality).toMatchObject({
+      onchainSupplyMonitoring: "active", onchainSupplyTrackedCoins: 4,
+      staleOnchainSupply: 2, onchainStaleRatio: 0.5, onchainSupplyLatestAt: now - 60,
     });
   });
 
@@ -231,115 +214,49 @@ describe("handleStatus", () => {
     { evidence: "observed native", nativeSupply: 1, divergences: 0 },
     { evidence: "unavailable native", nativeSupply: null, divergences: 0 },
   ])("does not let a tiny on-chain monitor population escalate data quality with $evidence supply", async ({ nativeSupply, divergences }) => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = nowSec();
     const onchainActiveWindowStart = now - 3 * 24 * 3600;
     const onchainFreshWindowStart = now - STATUS_ONCHAIN_FRESH_WINDOW_SEC;
     const stablecoinsCache = JSON.stringify({
       peggedAssets: [{ id: "kau-kinesis", symbol: "KAU", price: 3000, circulating: { peggedXAU: 90_000_000 }, circulatingNative: nativeSupply }],
     });
-    const jobs = Object.keys(fixtureCRON_INTERVALS);
-    const cronRows = [
-      ...jobs.map((job) => makeCronRow(job, "ok", 30)),
-      makeCronRow("sync-redemption-backstops", "ok", 30),
-    ];
     const db = fixtureMockD1([
-      {
-        match: "cache WHERE key IN",
-        rows: [
-          makeCacheRow("stablecoins"),
-          makeCacheRow("stablecoin-charts"),
-          makeCacheRow("usds-status"),
-          ...fxRatesCacheRows(now - 60),
-        ],
-      },
+      { match: "cache WHERE key IN", rows: [makeCacheRow("stablecoins"), makeCacheRow("stablecoin-charts"), makeCacheRow("usds-status"), ...fxRatesCacheRows(now - 60)] },
       queryFirst("dex_liquidity", { age: 60 }),
       queryFirst("yield_data", { age: 60 }),
-      { match: "cron_runs", rows: cronRows },
+      { match: "cron_runs", rows: allOkCrons(30) },
       stablecoinsCacheRow(stablecoinsCache, now),
       queryFirst("blacklist_events", { total: 0, missing: 0 }),
-      {
-        match: "MAX(updated_at) as latest",
-        matchBinds: [onchainActiveWindowStart],
-        rows: [],
-        first: { latest: now - 60, tracked: 2 },
-      },
-      {
-        match: "HAVING latest_update < ?",
-        matchBinds: [onchainActiveWindowStart, onchainFreshWindowStart],
-        rows: [],
-        first: { cnt: 0 },
-      },
-      {
-        match: "onchain_supply WHERE updated_at >",
-        matchBinds: [onchainFreshWindowStart],
-        rows: [
-          { stablecoin_id: "kau-kinesis", total_supply: 1 },
-          { stablecoin_id: "kag-kinesis", total_supply: 2 },
-        ],
-        first: null,
-      },
+      { match: "MAX(updated_at) as latest", matchBinds: [onchainActiveWindowStart], rows: [], first: { latest: now - 60, tracked: 2 } },
+      { match: "HAVING latest_update < ?", matchBinds: [onchainActiveWindowStart, onchainFreshWindowStart], rows: [], first: { cnt: 0 } },
+      { match: "onchain_supply WHERE updated_at >", matchBinds: [onchainFreshWindowStart], rows: [{ stablecoin_id: "kau-kinesis", total_supply: 1 }, { stablecoin_id: "kag-kinesis", total_supply: 2 }], first: null },
     ]);
-
-    const res = await adminStatus(db);
-    const body = (await res.json()) as {
-      dataQualityStatus: string;
-      rawOverallStatus: string;
-      causes: {
-        dataQuality: Array<{ code: string }>;
-      };
-      dataQuality: {
-        onchainSupplyMonitoring: string;
-        onchainSupplyTrackedCoins: number;
-        onchainSupplyDivergences: number;
-        onchainDivergenceRatio: number;
-      };
-    };
-
-    expect(body.dataQuality.onchainSupplyMonitoring).toBe("active");
-    expect(body.dataQuality.onchainSupplyTrackedCoins).toBe(2);
-    expect(body.dataQuality.onchainSupplyDivergences).toBe(divergences);
-    expect(body.dataQuality.onchainDivergenceRatio).toBe(divergences / 2);
+    const body = await getStatus(db);
+    expect(body.dataQuality).toMatchObject({
+      onchainSupplyMonitoring: "active", onchainSupplyTrackedCoins: 2,
+      onchainSupplyDivergences: divergences, onchainDivergenceRatio: divergences / 2,
+    });
     expect(body.dataQualityStatus).toBe("healthy");
     expect(body.rawOverallStatus).toBe("healthy");
-    // As of the 2026-04-13 status-stability hardening,
-    // `onchain_monitor_low_sample` is suppressed below the structural floor
-    // (tracked < 3) because the 2-coin population is the permanent state of
-    // the Kinesis-only writer set, not a diagnostic worth surfacing. The
-    // ratio-escalation guard (!representative) is still verified by the
-    // dataQualityStatus === "healthy" assertion above.
+    // `onchain_monitor_low_sample` is suppressed below the structural floor (tracked < 3).
     expect(body.causes.dataQuality.some((cause) => cause.code === "onchain_monitor_low_sample")).toBe(false);
     expect(body.causes.dataQuality.some((cause) => cause.code === "onchain_integrity_stale")).toBe(false);
   });
 
   it("keeps availability degraded and emits FX fallback causes when usable FX sync is fresh but source data is old", async () => {
-    const now = Math.floor(Date.now() / 1000);
-    const stablecoinsCache = USDT_CACHE_PAYLOAD;
-    const jobs = Object.keys(fixtureCRON_INTERVALS);
-    const cronRows = [
-      ...jobs.map((job) => makeCronRow(job, "ok", 30)),
-      makeCronRow("sync-redemption-backstops", "ok", 30),
-    ];
+    const now = nowSec();
     const db = fixtureMockD1([
       {
         match: "cache WHERE key IN",
         rows: [
-          makeCacheRow("stablecoins"),
-          makeCacheRow("stablecoin-charts"),
-          makeCacheRow("usds-status"),
+          makeCacheRow("stablecoins"), makeCacheRow("stablecoin-charts"), makeCacheRow("usds-status"),
+          { key: "fx-rates", updated_at: now - 60, value: JSON.stringify({ peggedEUR: 1.08 }) },
           {
-            key: "fx-rates",
-            updated_at: now - 60,
-            value: JSON.stringify({ peggedEUR: 1.08 }),
-          },
-          {
-            key: "fx-rates-meta",
-            updated_at: now - 60,
+            key: "fx-rates-meta", updated_at: now - 60,
             value: JSON.stringify({
-              usableSyncAt: now - 60,
-              mode: "cached-fallback",
+              usableSyncAt: now - 60, mode: "cached-fallback",
               sourceUpdatedAtByPeg: { peggedEUR: now - 8 * 3600 },
-              sourceModeByPeg: { peggedEUR: "cached" },
-              sourceCadenceByPeg: { peggedEUR: "intraday" },
+              sourceModeByPeg: { peggedEUR: "cached" }, sourceCadenceByPeg: { peggedEUR: "intraday" },
               consecutiveFallbackRuns: 4,
             }),
           },
@@ -347,23 +264,13 @@ describe("handleStatus", () => {
       },
       queryFirst("dex_liquidity", { age: 60 }),
       queryFirst("yield_data", { age: 60 }),
-      { match: "cron_runs", rows: cronRows },
-      stablecoinsCacheRow(stablecoinsCache, now),
-      queryFirst("MAX(updated_at) as latest", { latest: now - 5 * 86400, tracked: 12 }),
+      { match: "cron_runs", rows: allOkCrons(30) },
+      stablecoinsCacheRow(USDT_CACHE_PAYLOAD, now),
+      staleOnchainRow(now),
     ]);
-
-    const res = await adminStatus(db);
-    const body = (await res.json()) as {
-      availabilityStatus: string;
-      caches: Record<string, { mode?: string; sourceStatus?: string }>;
-      causes: { availability: Array<{ code: string }> };
-    };
-
+    const body = await getStatus(db);
     expect(body.availabilityStatus).toBe("degraded");
-    expect(body.caches["fx-rates"]).toMatchObject({
-      mode: "cached-fallback",
-      sourceStatus: "degraded",
-    });
+    expect(body.caches["fx-rates"]).toMatchObject({ mode: "cached-fallback", sourceStatus: "degraded" });
     expect(body.causes.availability.some((cause) => cause.code === "fx_cached_fallback")).toBe(true);
     expect(body.causes.availability.some((cause) => cause.code === "fx_source_degraded")).toBe(true);
   });
@@ -376,29 +283,17 @@ describe("handleStatus", () => {
     ["error", 600, "healthy", "mint_burn_public_degraded", "info"],
     ["degraded", null, "stale", "mint_burn_public_stale", "critical"],
   ] as const)("grades mint/burn run %s with success age %s as %s", async (runStatus, successAgeSec, expectedStatus, causeCode, severity) => {
-    const now = Math.floor(Date.now() / 1000);
-    const stablecoinsCache = USDT_CACHE_PAYLOAD;
-    const cronRows = Object.keys(fixtureCRON_INTERVALS).map((job) =>
-      makeCronRow(job, job === "sync-mint-burn" ? runStatus : "ok", 60),
-    );
-    const db = fixtureMockD1([{
-      match: "SELECT job, item_count, metadata",
-      matchBinds: ["cron-sentinel", "mint-burn-growth-watchdog"],
-      rows: [],
-      first: { job: "mint-burn-growth-watchdog", item_count: 1234, metadata: null },
-    },
-    { match: "SELECT status", matchBinds: ["sync-mint-burn"], rows: [], first: { status: runStatus } },
-    { match: "as started_at FROM cron_runs WHERE job = ?", matchBinds: ["sync-mint-burn"], rows: [], first: { started_at: successAgeSec == null ? null : now - successAgeSec } },
-    { match: "cron_runs", rows: cronRows },
-    stablecoinsCacheRow(stablecoinsCache, now),
-    queryFirst("MAX(updated_at) as latest", { latest: now - 5 * 86400, tracked: 12 }),], true);
-
-    const res = await adminStatus(db);
-    const body = (await res.json()) as {
-      availabilityStatus: string;
-      causes: { availability: Array<{ code: string; severity: string }> };
-    };
-
+    const now = nowSec();
+    const cronRows = Object.keys(fixtureCRON_INTERVALS).map((job) => makeCronRow(job, job === "sync-mint-burn" ? runStatus : "ok", 60));
+    const db = fixtureMockD1([
+      { match: "SELECT job, item_count, metadata", matchBinds: ["cron-sentinel", "mint-burn-growth-watchdog"], rows: [], first: { job: "mint-burn-growth-watchdog", item_count: 1234, metadata: null } },
+      { match: "SELECT status", matchBinds: ["sync-mint-burn"], rows: [], first: { status: runStatus } },
+      { match: "as started_at FROM cron_runs WHERE job = ?", matchBinds: ["sync-mint-burn"], rows: [], first: { started_at: successAgeSec == null ? null : now - successAgeSec } },
+      { match: "cron_runs", rows: cronRows },
+      stablecoinsCacheRow(USDT_CACHE_PAYLOAD, now),
+      staleOnchainRow(now),
+    ], true);
+    const body = await getStatus(db);
     expect(body.availabilityStatus).toBe(expectedStatus);
     expect(body.causes.availability.find((cause) => cause.code === causeCode)).toMatchObject({ severity });
   });
@@ -409,101 +304,47 @@ describe("handleStatus", () => {
     ["keeps availability healthy when only live-reserve circuit groups are open",
       ["circuit:live-reserves:ethena", "circuit:live-reserves:feusd-felix", "circuit:live-reserves:mtbill-midas"], "healthy", false],
   ] as const)("%s", async (_name, circuitKeys, expectedStatus, hasOpenCircuitCause) => {
-    const now = Math.floor(Date.now() / 1000);
-    const stablecoinsCache = USDT_CACHE_PAYLOAD;
-    const cronRows = Object.keys(fixtureCRON_INTERVALS).map((job) => makeCronRow(job, "ok", 60));
+    const now = nowSec();
     const openCircuitValue = (openedAt: number) =>
-      JSON.stringify({
-        state: "open",
-        consecutiveFailures: 3,
-        lastFailureAt: openedAt - 30,
-        lastSuccessAt: null,
-        openedAt,
-      });
-    const db = fixtureMockD1([{ match: "cron_runs", rows: cronRows },
-    {
-      match: "key >= 'circuit:' AND key < 'circuit;'",
-      rows: [
-        { key: circuitKeys[0], value: openCircuitValue(now - 600) },
-        { key: circuitKeys[1], value: openCircuitValue(now - 540) },
-        { key: circuitKeys[2], value: openCircuitValue(now - 480) },
-      ],
-    },
-    stablecoinsCacheRow(stablecoinsCache, now),
-    queryFirst("MAX(updated_at) as latest", { latest: now - 5 * 86400, tracked: 12 }),], true);
-
-    const res = await adminStatus(db);
-    const body = (await res.json()) as {
-      availabilityStatus: string;
-      causes: { availability: Array<{ code: string }> };
-    };
-
+      JSON.stringify({ state: "open", consecutiveFailures: 3, lastFailureAt: openedAt - 30, lastSuccessAt: null, openedAt });
+    const db = fixtureMockD1([
+      { match: "cron_runs", rows: allOkCrons(60, false) },
+      { match: "key >= 'circuit:' AND key < 'circuit;'", rows: circuitKeys.map((key, i) => ({ key, value: openCircuitValue(now - 600 + i * 60) })) },
+      stablecoinsCacheRow(USDT_CACHE_PAYLOAD, now),
+      staleOnchainRow(now),
+    ], true);
+    const body = await getStatus(db);
     expect(body.availabilityStatus).toBe(expectedStatus);
     expect(body.causes.availability.some((cause) => cause.code === "open_circuit_groups")).toBe(hasOpenCircuitCause);
   });
 
-  it("keeps data quality healthy when blacklist gaps are low-ratio and not recent", async () => {
-    const now = Math.floor(Date.now() / 1000);
-    const stablecoinsCache = USDT_CACHE_PAYLOAD;
+  it.each([
+    ["low-ratio and not recent", { total: 20000, missing: 40, missing_recent: 0 }, 0.002, 6, false],
+    ["an isolated recent blacklist amount gap", { total: 16000, missing: 1, missing_recent: 1 }, 1 / 16000, 8, true],
+  ] as const)("keeps data quality healthy for %s", async (_label, counts, ratio, precision, checkNoDegradedCause) => {
+    const now = nowSec();
     const db = fixtureMockD1([
       queryFirst("dex_liquidity", { age: 60 }),
       queryFirst("yield_data", { age: 60 }),
-      stablecoinsCacheRow(stablecoinsCache, now),
-      queryFirst("blacklist_events", { total: 20000, missing: 40, missing_recent: 0 }),
-      queryFirst("MAX(updated_at) as latest", { latest: now - 5 * 86400, tracked: 12 }),
+      stablecoinsCacheRow(USDT_CACHE_PAYLOAD, now),
+      queryFirst("blacklist_events", counts),
+      staleOnchainRow(now),
     ]);
-
-    const res = await adminStatus(db);
-    const body = (await res.json()) as {
-      dataQualityStatus: string;
-      dataQuality: { blacklistMissingRatio: number; blacklistRecentMissingAmounts: number };
-    };
-
-    expect(body.dataQuality.blacklistMissingRatio).toBeCloseTo(0.002, 6);
-    expect(body.dataQuality.blacklistRecentMissingAmounts).toBe(0);
-    expect(body.dataQualityStatus).toBe("healthy");
-  });
-
-  it("keeps data quality healthy for an isolated recent blacklist amount gap", async () => {
-    const now = Math.floor(Date.now() / 1000);
-    const stablecoinsCache = USDT_CACHE_PAYLOAD;
-    const db = fixtureMockD1([
-      queryFirst("dex_liquidity", { age: 60 }),
-      queryFirst("yield_data", { age: 60 }),
-      stablecoinsCacheRow(stablecoinsCache, now),
-      queryFirst("blacklist_events", { total: 16000, missing: 1, missing_recent: 1 }),
-      queryFirst("MAX(updated_at) as latest", { latest: now - 5 * 86400, tracked: 12 }),
-    ]);
-
-    const res = await adminStatus(db);
-    const body = (await res.json()) as {
-      dataQualityStatus: string;
-      causes: { dataQuality: Array<{ code: string }> };
-      dataQuality: { blacklistMissingRatio: number; blacklistRecentMissingAmounts: number };
-    };
-
-    expect(body.dataQuality.blacklistMissingRatio).toBeCloseTo(1 / 16000, 8);
-    expect(body.dataQuality.blacklistRecentMissingAmounts).toBe(1);
-    expect(body.causes.dataQuality.some((cause) => cause.code === "blacklist_gaps_degraded")).toBe(false);
+    const body = await getStatus(db);
+    expect(body.dataQuality!.blacklistMissingRatio).toBeCloseTo(ratio, precision);
+    expect(body.dataQuality!.blacklistRecentMissingAmounts).toBe(counts.missing_recent);
+    if (checkNoDegradedCause) expect(body.causes.dataQuality.some((cause) => cause.code === "blacklist_gaps_degraded")).toBe(false);
     expect(body.dataQualityStatus).toBe("healthy");
   });
 
   it("keeps queued proof catch-up info-only without changing published gap measurements", async () => {
-    const now = Math.floor(Date.now() / 1000);
-    const stablecoinsCache = USDT_CACHE_PAYLOAD;
     const db = fixtureMockD1([
       queryFirst("dex_liquidity", { age: 60 }),
       queryFirst("yield_data", { age: 60 }),
-      stablecoinsCacheRow(stablecoinsCache, now),
+      stablecoinsCacheRow(USDT_CACHE_PAYLOAD, nowSec()),
       queryFirst("blacklist-gap-aggregate", { total: 100, missing: 5, missing_recent: 0, classification_missing: 0, classification_watch: 5 }),
     ]);
-    const request = fixtureMakeApiRequest("/api/status", { adminKey: "secret-key" });
-    const response = await handleStatus({ db, trustedAdmin: true, request });
-    const body = await readJsonResponse(response, 200) as {
-      dataQualityStatus: string;
-      dataQuality: Record<string, unknown>;
-      causes: { dataQuality: Array<{ code: string; severity: string; message: string }> };
-    };
+    const body = await getStatus(db);
     expect(body.dataQuality).toMatchObject({ blacklistMissingAmounts: 5, blacklistMissingRatio: 0.05, blacklistRecentMissingAmounts: 0 });
     expect(body.dataQualityStatus).toBe("healthy");
     expect(body.causes.dataQuality.find((cause) => cause.code === "blacklist_gaps_recent")).toMatchObject({
@@ -513,7 +354,7 @@ describe("handleStatus", () => {
   });
 
   it("excludes intentional Tron null amounts but counts recoverable gaps", async () => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = nowSec();
     const { db, sqlite } = fixtures.open();
     const insert = sqlite.prepare(`INSERT INTO blacklist_events
       (id, stablecoin, chain_id, chain_name, event_type, address, tx_hash, block_number,
@@ -527,16 +368,9 @@ describe("handleStatus", () => {
       ["failed", "tron", "blacklist", "provider_failed", 60],
       ["ambiguous", "ethereum", "blacklist", "ambiguous", 60],
     ] as const) insert.run(id, chain, chain, event, id, now - age, status);
-    const res = await adminStatus(db);
-    const body = await readJsonResponse(res, 200) as { dataQuality: Record<string, unknown> };
-    // Unblacklist events are outside the blacklist/destroy metric denominator. A
-    // freeze still queued for proof within the catch-up window is a recent watch
-    // signal, not a degrading gap; once past the window it counts again.
-    expect(body.dataQuality).toMatchObject({
-      blacklistTotal: 5,
-      blacklistMissingAmounts: 4,
-      blacklistRecentMissingAmounts: 3,
-      blacklistMissingRatio: 0.8,
+    // Unblacklist events are outside the blacklist/destroy denominator; queued freezes within catch-up are watch-only.
+    expect((await getStatus(db)).dataQuality).toMatchObject({
+      blacklistTotal: 5, blacklistMissingAmounts: 4, blacklistRecentMissingAmounts: 3, blacklistMissingRatio: 0.8,
     });
   });
 
@@ -545,110 +379,35 @@ describe("handleStatus", () => {
       sections: ["sentinel"],
       overrides: [{ match: "SELECT 1", rows: [], throwError: new Error("db down") }],
     });
-
-    const res = await adminStatus(db);
-
-    const body = (await readJsonResponse(res, 200)) as {
-      dbHealthy: boolean;
-      availabilityStatus: "healthy" | "degraded" | "stale";
-      dataQualityStatus: "healthy" | "degraded" | "stale";
-      overallStatus: "healthy" | "degraded" | "stale";
-      causes: { availability: Array<{ code: string }> };
-      caches: Record<string, unknown>;
-      dataQuality: unknown;
-      reserveComposition: { status: string; reason: string; configuredCoins: number | null; freshCoverageRatio: number | null };
-      summary: { unhealthyCrons: number | null; diagnosticIssueCount: number | null; unavailableReason: string };
-      sectionErrors: Record<string, { code: string }>;
-    };
-
-    expect(body.dbHealthy).toBe(false);
-    expect(body.availabilityStatus).toBe("stale");
-    expect(body.dataQualityStatus).toBe("stale");
-    expect(body.overallStatus).toBe("stale");
+    const body = await getStatus(db);
+    expect(body).toMatchObject({
+      dbHealthy: false, availabilityStatus: "stale", dataQualityStatus: "stale", overallStatus: "stale", dataQuality: null,
+      reserveComposition: { status: "unavailable", reason: "db-unavailable", configuredCoins: null, freshCoverageRatio: null },
+      summary: { unhealthyCrons: null, diagnosticIssueCount: null, unavailableReason: "db-unavailable" },
+    });
     expect(body.caches).toEqual({});
     expect(body.causes.availability.some((cause) => cause.code === "db_unhealthy")).toBe(true);
-    expect(body.dataQuality).toBeNull();
-    expect(body.reserveComposition).toMatchObject({
-      status: "unavailable", reason: "db-unavailable", configuredCoins: null, freshCoverageRatio: null,
-    });
-    expect(body.summary).toMatchObject({ unhealthyCrons: null, diagnosticIssueCount: null, unavailableReason: "db-unavailable" });
-    expect(body.sectionErrors.dataQuality.code).toBe("db-unavailable");
+    expect(body.sectionErrors.dataQuality?.code).toBe("db-unavailable");
   });
 
   it("surfaces cache freshness query failures as availability causes", async () => {
-    const now = Math.floor(Date.now() / 1000);
-    const stablecoinsCache = USDT_CACHE_PAYLOAD;
+    const now = nowSec();
     const db = fixtureMockD1([
-      {
-        match: "cache WHERE key IN",
-        rows: [
-          makeCacheRow("stablecoins"),
-          makeCacheRow("stablecoin-charts"),
-          makeCacheRow("usds-status"),
-          ...fxRatesCacheRows(now - 300),
-        ],
-      },
+      { match: "cache WHERE key IN", rows: [makeCacheRow("stablecoins"), makeCacheRow("stablecoin-charts"), makeCacheRow("usds-status"), ...fxRatesCacheRows(now - 300)] },
       { match: "dex_liquidity", rows: [], throwError: new Error("dex freshness failed") },
       queryFirst("yield_data", { age: 60 }),
       { match: "GROUP BY job", rows: [{ job: "sync-dex-liquidity", started_at: now - 300 }] },
       { match: "UNION ALL", rows: [], throwError: new Error("cron history unavailable") },
-      stablecoinsCacheRow(stablecoinsCache, now),
+      stablecoinsCacheRow(USDT_CACHE_PAYLOAD, now),
       queryFirst("blacklist_events", { total: 0, missing: 0 }),
-      queryFirst("MAX(updated_at) as latest", { latest: now - 5 * 86400, tracked: 12 }),
+      staleOnchainRow(now),
     ]);
-
-    const res = await adminStatus(db);
-
-    const body = (await readJsonResponse(res, 200)) as {
-      availabilityStatus: "healthy" | "degraded" | "stale";
-      causes: { availability: Array<{ code: string }> };
-    };
-
+    const body = await getStatus(db);
     expect(body.availabilityStatus).toBe("healthy");
     expect(body.causes.availability.some((cause) => cause.code === "cache_freshness_query_failed")).toBe(true);
   });
 
-  // 2026-04-13 status-stability hardening: missing-price thresholds.
-  //
-  // `missingPriceRatio` keeps only its 45% stale band; below it, breadth is
-  // graded by the shared active-asset threshold (5% of the active cohort).
   describe("missing-price breadth and stale ratio", () => {
-    /**
-     * Build a peggedAssets list using real canonical IDs from
-     * ACTIVE_STABLECOINS. The first `total` active IDs are used; the first
-     * `missing` of those get `price: null`. This ensures the canonical-
-     * scoping filter in `getDataQuality` keeps them in the denominator.
-     */
-    function buildPeggedAssets(total: number, missing: number): unknown[] {
-      const ids = fixtureACTIVE_STABLECOINS.slice(0, total).map((c) => c.id);
-      return ids.map((id, i) => ({
-        id,
-        symbol: id.toUpperCase(),
-        pegType: "peggedUSD",
-        price: i < missing ? null : 1,
-        circulating: { peggedUSD: 10_000_000 },
-      }));
-    }
-
-    function buildBaselineDb(total: number, missing: number) {
-      const now = Math.floor(Date.now() / 1000);
-      const stablecoinsCache = JSON.stringify({
-        peggedAssets: buildPeggedAssets(total, missing),
-      });
-      const missingIds = fixtureACTIVE_STABLECOINS.slice(0, missing).map((stablecoin) => stablecoin.id);
-      return fixtureMockD1([
-        buildCoverageRow(now, { price: buildPriceCoverage(total, missingIds) }),
-        stablecoinsCacheRow(stablecoinsCache, now),
-      ]);
-    }
-
-    type DataQualityCause = { code: string; severity: string; threshold?: number };
-    type StatusBody = {
-      dataQualityStatus: string;
-      overallStatus: string;
-      causes: { dataQuality: DataQualityCause[] };
-    };
-
     it.each([
       {
         name: "stays healthy one below the shared breadth threshold",
@@ -670,29 +429,21 @@ describe("handleStatus", () => {
         cause: { code: "missing_prices_stale", threshold: 0.45, severity: "critical" },
       },
     ])("$name", async ({ missing: getMissing, status, cause, absent }) => {
+      const now = nowSec();
       const total = fixtureACTIVE_STABLECOINS.length;
-      const db = buildBaselineDb(total, getMissing(total));
-      const res = await adminStatus(db);
-      const body = (await res.json()) as StatusBody;
+      const missing = getMissing(total);
+      const missingIds = fixtureACTIVE_STABLECOINS.slice(0, missing).map((stablecoin) => stablecoin.id);
+      const db = fixtureMockD1([
+        buildCoverageRow(now, { price: buildPriceCoverage(total, missingIds) }),
+        stablecoinsCacheRow(JSON.stringify({ peggedAssets: buildCanonicalAssets(total, missing) }), now),
+      ]);
+      const body = await getStatus(db);
       expect(body.dataQualityStatus).toBe(status);
-      if (cause) {
-        expect(body.causes.dataQuality.find((entry) => entry.code === cause.code)).toMatchObject(cause);
-      }
-      for (const code of absent ?? []) {
-        expect(body.causes.dataQuality.map((entry) => entry.code)).not.toContain(code);
-      }
+      if (cause) expect(body.causes.dataQuality.find((entry) => entry.code === cause.code)).toMatchObject(cause);
+      for (const code of absent ?? []) expect(body.causes.dataQuality.map((entry) => entry.code)).not.toContain(code);
     });
   });
 
-  // Follow-up #4 — scope missingPriceRatio denominator to active canonical
-  //
-  // The pre-follow-up implementation counted all peggedAssets in the cache,
-  // including DefiLlama residuals (numeric IDs from the DL API that we are
-  // not actively tracking). In prod that inflated the denominator beyond the
-  // active canonical set, giving a baseline missing ratio that was always
-  // flapping near the 15% threshold. Restricting the denominator to
-  // ACTIVE_STABLECOINS drops the prod baseline to the true canonical-missing
-  // ratio.
   describe("missingPriceRatio canonical scoping", () => {
     function buildMixedCacheDb(params: {
       canonicalTotal: number;
@@ -702,71 +453,21 @@ describe("handleStatus", () => {
       publicationCoverage?: Record<string, unknown>;
       priceCoverage?: Record<string, unknown>;
     }) {
-      const now = Math.floor(Date.now() / 1000);
-      const canonicalIds = fixtureACTIVE_STABLECOINS.slice(0, params.canonicalTotal).map((c) => c.id);
-      type Asset = {
-        id: string;
-        symbol: string;
-        pegType: string;
-        price: number | null;
-        circulating: Record<string, number>;
-      };
-      const assets: Asset[] = [];
-      canonicalIds.forEach((id, i) => {
-        assets.push({
-          id,
-          symbol: id.toUpperCase(),
-          pegType: "peggedUSD",
-          price: i < params.canonicalMissing ? null : 1,
-          circulating: { peggedUSD: 10_000_000 },
-        });
-      });
-      for (let i = 0; i < params.residuals; i++) {
-        assets.push({
-          id: `residual-${i}`, // intentionally not in ACTIVE_IDS
-          symbol: `RES${i}`,
-          pegType: "peggedUSD",
-          price: i < params.residualsMissing ? null : 1,
-          circulating: { peggedUSD: 5_000_000 },
-        });
-      }
-      const stablecoinsCache = JSON.stringify({ peggedAssets: assets });
+      const now = nowSec();
+      const assets = buildCanonicalAssets(params.canonicalTotal, params.canonicalMissing, params.residuals, params.residualsMissing);
       return fixtureMockD1([
         ...(params.publicationCoverage || params.priceCoverage
-          ? [buildCoverageRow(now, {
-              publication: params.publicationCoverage,
-              price: params.priceCoverage,
-            })]
+          ? [buildCoverageRow(now, { publication: params.publicationCoverage, price: params.priceCoverage })]
           : []),
-        stablecoinsCacheRow(stablecoinsCache, now),
+        stablecoinsCacheRow(JSON.stringify({ peggedAssets: assets }), now),
       ]);
     }
 
-    type CanonicalScopeBody = {
-      dataQualityStatus: string;
-      dataQuality: {
-        totalStablecoins: number;
-        missingPrices: number;
-        stablecoinPublication?: { status: string; missingActiveIds: string[] };
-      };
-      causes: { dataQuality: Array<{ code: string }> };
-    };
-
     it("excludes DL residuals from the denominator even when they are all unpriced", async () => {
       const canonicalTotal = fixtureACTIVE_STABLECOINS.length;
-      // The exact active universe is fully priced while 100 DL residuals are
-      // unpriced. Residual rows must not enter the canonical denominator.
-      const db = buildMixedCacheDb({
-        canonicalTotal,
-        canonicalMissing: 0,
-        residuals: 100,
-        residualsMissing: 100,
-      });
-      const res = await adminStatus(db);
-      const body = (await res.json()) as CanonicalScopeBody;
+      const body = await getStatus(buildMixedCacheDb({ canonicalTotal, canonicalMissing: 0, residuals: 100, residualsMissing: 100 }));
       expect(body.dataQualityStatus).toBe("healthy");
-      expect(body.dataQuality.totalStablecoins).toBe(canonicalTotal);
-      expect(body.dataQuality.missingPrices).toBe(0);
+      expect(body.dataQuality).toMatchObject({ totalStablecoins: canonicalTotal, missingPrices: 0 });
       const codes = body.causes.dataQuality.map((c) => c.code);
       expect(codes).not.toContain("missing_prices_degraded");
       expect(codes).not.toContain("missing_prices_stale");
@@ -775,223 +476,112 @@ describe("handleStatus", () => {
     it("counts canonical missing prices without double-counting residuals", async () => {
       const canonicalTotal = fixtureACTIVE_STABLECOINS.length;
       const canonicalMissing = Math.ceil(canonicalTotal * 0.2);
-      // Priced residuals must not dilute a real canonical missing-price issue.
-      const db = buildMixedCacheDb({
-        canonicalTotal,
-        canonicalMissing,
-        residuals: 50,
-        residualsMissing: 0,
-        priceCoverage: buildPriceCoverage(
-          canonicalTotal,
-          fixtureACTIVE_STABLECOINS.slice(0, canonicalMissing).map((stablecoin) => stablecoin.id),
-        ),
-      });
-      const res = await adminStatus(db);
-      const body = (await res.json()) as CanonicalScopeBody;
+      const body = await getStatus(buildMixedCacheDb({
+        canonicalTotal, canonicalMissing, residuals: 50, residualsMissing: 0,
+        priceCoverage: buildPriceCoverage(canonicalTotal, fixtureACTIVE_STABLECOINS.slice(0, canonicalMissing).map((c) => c.id)),
+      }));
       expect(body.dataQualityStatus).toBe("degraded");
-      expect(body.dataQuality.totalStablecoins).toBe(canonicalTotal);
-      expect(body.dataQuality.missingPrices).toBe(canonicalMissing);
-      const degradedCause = body.causes.dataQuality.find((c) => c.code === "active_price_coverage_breadth_degraded");
-      expect(degradedCause).toBeDefined();
+      expect(body.dataQuality).toMatchObject({ totalStablecoins: canonicalTotal, missingPrices: canonicalMissing });
+      expect(body.causes.dataQuality.find((c) => c.code === "active_price_coverage_breadth_degraded")).toBeDefined();
     });
 
     it("names an absent active ID as an info Watch without degrading the admin data-quality plane", async () => {
-      const missingId = fixtureACTIVE_STABLECOINS[fixtureACTIVE_STABLECOINS.length - 1]!.id;
       const expectedActiveCount = fixtureACTIVE_STABLECOINS.length;
-      const db = buildMixedCacheDb({
-        canonicalTotal: expectedActiveCount - 1,
-        canonicalMissing: 0,
-        residuals: 0,
-        residualsMissing: 0,
+      const missingId = fixtureACTIVE_STABLECOINS[expectedActiveCount - 1]!.id;
+      const body = await getStatus(buildMixedCacheDb({
+        canonicalTotal: expectedActiveCount - 1, canonicalMissing: 0, residuals: 0, residualsMissing: 0,
         publicationCoverage: {
-          complete: false,
-          expectedActiveCount,
-          presentActiveCount: expectedActiveCount - 1,
-          waivedActiveCount: 0,
-          missingActiveIds: [missingId],
-          waivedActiveIds: [],
-          expiredWaiverIds: [],
+          complete: false, expectedActiveCount, presentActiveCount: expectedActiveCount - 1,
+          waivedActiveCount: 0, missingActiveIds: [missingId], waivedActiveIds: [], expiredWaiverIds: [],
         },
         priceCoverage: buildPriceCoverage(expectedActiveCount, [missingId]),
-      });
-      const res = await adminStatus(db);
-      const body = (await res.json()) as CanonicalScopeBody;
-
-      expect(body.dataQualityStatus).toBe("healthy");
-      expect(body.dataQuality.totalStablecoins).toBe(expectedActiveCount);
-      expect(body.dataQuality.missingPrices).toBe(1);
-      expect(body.dataQuality.stablecoinPublication).toEqual(expect.objectContaining({
-        status: "incomplete",
-        missingActiveIds: [missingId],
       }));
-      expect(body.causes.dataQuality.find((cause) => cause.code === "stablecoin_publication_incomplete"))
-        .toMatchObject({ severity: "info" });
+      expect(body.dataQualityStatus).toBe("healthy");
+      expect(body.dataQuality).toMatchObject({
+        totalStablecoins: expectedActiveCount, missingPrices: 1,
+        stablecoinPublication: { status: "incomplete", missingActiveIds: [missingId] },
+      });
+      expect(body.causes.dataQuality.find((cause) => cause.code === "stablecoin_publication_incomplete")).toMatchObject({ severity: "info" });
     });
   });
 
-  // 2026-04-13 status-stability hardening: on-chain low-sample suppression.
-  //
-  // Suppress the `onchain_monitor_low_sample` info cause when the on-chain
-  // monitor is at the structural floor (tracked coins < 3). Currently only
-  // sync-kinesis-supply writes to onchain_supply (KAU + KAG = 2 coins), so
-  // the 10-coin ratio threshold will never be reached and the info cause
-  // fires forever. Emit it only when tracked is in the legitimate
-  // partial-coverage band [3, 9].
   describe("onchain_monitor_low_sample structural floor suppression", () => {
-    function buildOnchainDb(params: { trackedCoins: number; staleSupply: number }) {
-      const now = Math.floor(Date.now() / 1000);
-      const stablecoinsCache = JSON.stringify({
-        peggedAssets: [
-          {
-            id: "usdt-tether",
-            symbol: "USDT",
-            pegType: "peggedUSD",
-            price: 1,
-            circulating: { peggedUSD: 100_000_000 },
-          },
-        ],
-      });
+    function buildOnchainDb(trackedCoins: number, staleSupply: number) {
+      const now = nowSec();
       return fixtureMockD1([
-        stablecoinsCacheRow(stablecoinsCache, now),
-        // On-chain monitor query: latest recent + given tracked count to
-        // activate the monitor. Without the explicit match the default mock
-        // returns null/0 and monitoring becomes "unavailable" instead of
-        // "active", which short-circuits the low-sample cause path.
-        queryFirst("SELECT MAX(updated_at) as latest", { latest: now - 60, tracked: params.trackedCoins }),
-        // Stale supply count — drives the `staleSupply > 0` condition that is
-        // one of the two triggers for the low-sample cause.
-        queryFirst("HAVING latest_update", { cnt: params.staleSupply }),
-        // Divergence query — keep empty so the divergence branch is quiet.
+        stablecoinsCacheRow(USDT_CACHE_PAYLOAD, now),
+        queryFirst("SELECT MAX(updated_at) as latest", { latest: now - 60, tracked: trackedCoins }),
+        queryFirst("HAVING latest_update", { cnt: staleSupply }),
         { match: "SUM(supply) as total_supply", rows: [] },
       ]);
     }
 
-    type DataQualityBody = {
-      dataQualityStatus: string;
-      causes: { dataQuality: Array<{ code: string; severity: string }> };
-    };
-
     it("does not emit onchain_monitor_low_sample when tracked coins are below the structural floor", async () => {
-      // Tracked = 2 is the current prod state (KAU + KAG from sync-kinesis-supply).
-      // staleSupply = 1 ensures the cause-emission trigger would otherwise fire.
-      const db = buildOnchainDb({ trackedCoins: 2, staleSupply: 1 });
-      const res = await adminStatus(db);
-      const body = (await res.json()) as DataQualityBody;
-      const codes = body.causes.dataQuality.map((c) => c.code);
-      expect(codes).not.toContain("onchain_monitor_low_sample");
+      const body = await getStatus(buildOnchainDb(2, 1));
+      expect(body.causes.dataQuality.map((c) => c.code)).not.toContain("onchain_monitor_low_sample");
     });
 
     it("still emits onchain_monitor_low_sample when tracked coins are in the partial-coverage band [3, 9]", async () => {
-      const db = buildOnchainDb({ trackedCoins: 6, staleSupply: 1 });
-      const res = await adminStatus(db);
-      const body = (await res.json()) as DataQualityBody;
-      const cause = body.causes.dataQuality.find((c) => c.code === "onchain_monitor_low_sample");
-      expect(cause).toBeDefined();
-      expect(cause?.severity).toBe("info");
+      const body = await getStatus(buildOnchainDb(6, 1));
+      expect(body.causes.dataQuality.find((c) => c.code === "onchain_monitor_low_sample")).toMatchObject({ severity: "info" });
     });
   });
 
-  // 2026-04-13 status-stability hardening: transition-count observability.
-  //
-  // Surface the 24-hour transition count in the status summary so operators
-  // can detect new flapping lanes as thresholds drift.
   describe("summary.transitionsLast24h", () => {
-    function buildTransitionCountDb(transitionsLast24h: number | null) {
-      const now = Math.floor(Date.now() / 1000);
-      const stablecoinsCache = USDT_CACHE_PAYLOAD;
-      return fixtureMockD1([
-        stablecoinsCacheRow(stablecoinsCache, now),
-        // The new transitions-count query introduced by Workstream 5.
-        queryFirst("FROM status_transitions WHERE scope", transitionsLast24h === null ? null : { cnt: transitionsLast24h }),
-      ]);
-    }
-
-    type SummaryBody = { summary: { transitionsLast24h: number | null; transitionsUnavailableReason: string | null } };
+    const buildTransitionCountDb = (transitionsLast24h: number | null) => fixtureMockD1([
+      stablecoinsCacheRow(USDT_CACHE_PAYLOAD, nowSec()),
+      queryFirst("FROM status_transitions WHERE scope", transitionsLast24h === null ? null : { cnt: transitionsLast24h }),
+    ]);
 
     it("reports unavailable when the transitions aggregate returns no observation", async () => {
-      const db = buildTransitionCountDb(null);
-      const res = await adminStatus(db);
-      const body = (await res.json()) as SummaryBody;
-      expect(body.summary.transitionsLast24h).toBeNull();
-      expect(body.summary.transitionsUnavailableReason).toBe("status-transitions-read-failed");
+      const body = await getStatus(buildTransitionCountDb(null));
+      expect(body.summary).toMatchObject({ transitionsLast24h: null, transitionsUnavailableReason: "status-transitions-read-failed" });
     });
+
     it("reports an observed zero without an unavailable reason", async () => {
-      const res = await handleStatus({ db: buildTransitionCountDb(0), trustedAdmin: true, request: fixtureMakeApiRequest("/api/status", { adminKey: "secret-key" }) });
-      const body = await res.json() as SummaryBody;
-      expect(body.summary.transitionsLast24h).toBe(0);
-      expect(body.summary.transitionsUnavailableReason).toBeNull();
+      const body = await getStatus(buildTransitionCountDb(0));
+      expect(body.summary).toMatchObject({ transitionsLast24h: 0, transitionsUnavailableReason: null });
     });
+
     it("keeps a rejected transition read null and carries its machine-readable error", async () => {
-      const now = Math.floor(Date.now() / 1000);
       const raw = await computeRawStatus(fixtureMockD1([
         { match: "FROM status_transitions WHERE scope", rows: [], throwError: new Error("transitions unavailable") },
-      ], true), now);
+      ], true), nowSec());
       expect(raw.summary).toMatchObject({ transitionsLast24h: null, transitionsUnavailableReason: "status-transitions-read-failed" });
       expect(raw.sectionErrors.statusTransitions?.code).toBe("status-transitions-read-failed");
       expect(raw.evidenceReadFailures).toContain("status-transitions-read-failed");
     });
   });
 
-  // Task 2: handleStatus must be read-only w.r.t. status_state. The cron
-  // (status-self-check, */15 min) is the sole writer. The API used to call
-  // reconcileStatusState whenever staleness.isStale was true, racing with the
-  // cron's own reconcile and dropping transitions.
+  // handleStatus must be read-only w.r.t. status_state; status-self-check is the sole writer.
   describe("handleStatus — read-only w.r.t. status_state", () => {
-    function buildBaseStatusTables(now: number, stateRow: Record<string, unknown> | null) {
-      const stablecoinsCache = USDT_CACHE_PAYLOAD;
-      return [
-        stablecoinsCacheRow(stablecoinsCache, now),
-        queryFirst("FROM status_state", stateRow),
-      ];
-    }
+    const expectNoStatusWrites = (db: ReturnType<typeof fixtureMockD1>) => {
+      const writes = db.getHistory().filter((entry) => /INSERT INTO status_state|UPDATE status_state|INSERT INTO status_transitions/i.test(entry.sql));
+      expect(writes).toEqual([]);
+    };
 
     it("does not write status_state when snapshot is stale", async () => {
-      const now = Math.floor(Date.now() / 1000);
-      // Snapshot age > STATUS_SYSTEM_FRESHNESS_SEC (1800s) → stale.
-      const staleStateRow = {
-        scope: "global",
-        current_status: "healthy",
-        raw_status: "healthy",
-        last_evaluated_at: now - 3600,
-        last_changed_at: now - 3600,
-        consecutive_healthy: 5,
-        consecutive_degraded: 0,
-        consecutive_stale: 0,
-        confidence: 0.9,
-        causes_json: "[]",
-      };
-      const db = fixtureMockD1(buildBaseStatusTables(now, staleStateRow));
-      const res = await adminStatus(db);
-      expect(res.status).toBe(200);
-
-      const writes = db
-        .getHistory()
-        .filter((entry) =>
-          /INSERT INTO status_state|UPDATE status_state|INSERT INTO status_transitions/i.test(entry.sql),
-        );
-      expect(writes).toEqual([]);
-
-      const body = (await res.json()) as { staleness: { isStale: boolean } };
-      expect(body.staleness.isStale).toBe(true);
+      const now = nowSec();
+      const db = fixtureMockD1([
+        stablecoinsCacheRow(USDT_CACHE_PAYLOAD, now),
+        queryFirst("FROM status_state", {
+          scope: "global", current_status: "healthy", raw_status: "healthy",
+          last_evaluated_at: now - 3600, last_changed_at: now - 3600,
+          consecutive_healthy: 5, consecutive_degraded: 0, consecutive_stale: 0, confidence: 0.9, causes_json: "[]",
+        }),
+      ]);
+      const body = await getStatus(db);
+      expectNoStatusWrites(db);
+      expect(body.staleness?.isStale).toBe(true);
     });
 
     it("returns fallback state when snapshot is absent (first boot), without writing", async () => {
-      const now = Math.floor(Date.now() / 1000);
-      const db = fixtureMockD1(buildBaseStatusTables(now, null));
-      const res = await adminStatus(db);
-      expect(res.status).toBe(200);
-
-      const writes = db
-        .getHistory()
-        .filter((entry) =>
-          /INSERT INTO status_state|UPDATE status_state|INSERT INTO status_transitions/i.test(entry.sql),
-        );
-      expect(writes).toEqual([]);
-
-      const body = (await res.json()) as {
-        state: { currentStatus: string };
-        staleness: { isStale: boolean };
-      };
+      const db = fixtureMockD1([
+        stablecoinsCacheRow(USDT_CACHE_PAYLOAD, nowSec()),
+        queryFirst("FROM status_state", null),
+      ]);
+      const body = await getStatus(db);
+      expectNoStatusWrites(db);
       // Unmocked reads here are proven read failures: with no row, no fallback state (ADR-42).
       expect(body).toMatchObject({ state: null, staleness: { isStale: true } });
     });

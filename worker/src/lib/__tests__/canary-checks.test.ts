@@ -40,14 +40,28 @@ function seedCurrentDexGeneration(sqlite: ReturnType<typeof fixtures.open>["sqli
     VALUES ('current', ?, 'published', 2, 2, '{"activeStablecoinCount":1}', ?, ?)`).run(NOW, NOW, NOW);
 }
 
-function seedCurrentDexRows(sqlite: ReturnType<typeof fixtures.open>["sqlite"]) {
+function seedCurrentDexRows(sqlite: ReturnType<typeof fixtures.open>["sqlite"], secondId = "__global__") {
   const insert = sqlite.prepare(`INSERT INTO dex_liquidity
     (stablecoin_id, symbol, updated_at, publication_generation_id, publication_state)
     VALUES (?, 'TEST', ?, ?, ?)`);
   insert.run("asset", NOW, "current", "published");
-  insert.run("__global__", NOW, "current", "published");
+  insert.run(secondId, NOW, "current", "published");
   return insert;
 }
+
+function insertCanaryRows(sqlite: ReturnType<typeof fixtures.open>["sqlite"]) {
+  const stmt = sqlite.prepare(`INSERT INTO worker_canary_runs
+    (id, check_id, idempotency_key, status, severity, observed_at, duration_ms, metadata_json, error, mode)
+    VALUES (?, ?, ?, 'ok', 'info', ?, 1, '{"executionStatus":"completed"}', NULL, 'status')`);
+  return (ids: string[], observedAt = NOW) => { for (const id of ids) stmt.run(id, id, id, observedAt); };
+}
+
+const cacheRow = (key: string, value: unknown, at = NOW - 60) => ({
+  key, value: typeof value === "string" ? value : JSON.stringify(value), updatedAt: at, updated_at: at,
+});
+
+const findCheck = (summary: Awaited<ReturnType<typeof runCanaryChecks>>, checkId: string) =>
+  summary.results.find((result) => result.checkId === checkId);
 
 function useCanaryClock() {
   vi.useFakeTimers();
@@ -249,79 +263,40 @@ function stablecoinsPayload(activeCount = ACTIVE_IDS.size) {
 function supplyCompletionRow(nowSec = NOW) {
   const ids = [...ACTIVE_IDS];
   const snapshotDate = startOfUtcDaySec(new Date(nowSec * 1000));
-  return {
-    key: "snapshot-supply:last-write",
-    value: JSON.stringify({
-      ...buildSupplySnapshotCompletionMarker({
-        snapshotDate,
-        coverage: buildSupplySnapshotCoverageExpectation(ids, []),
-        accountedActiveCount: ids.length,
-        ownedRowIds: ids,
-        missingActiveIds: [],
-        unavailableActiveIds: [],
-      }),
-      writtenRows: ids.length,
+  return cacheRow("snapshot-supply:last-write", {
+    ...buildSupplySnapshotCompletionMarker({
+      snapshotDate, coverage: buildSupplySnapshotCoverageExpectation(ids, []),
+      accountedActiveCount: ids.length, ownedRowIds: ids, missingActiveIds: [], unavailableActiveIds: [],
     }),
-    updatedAt: nowSec - 60,
-    updated_at: nowSec - 60,
-  };
+    writtenRows: ids.length,
+  }, nowSec - 60);
 }
 
 function gbpCanaryCacheRows(options: {
-  freshRuns?: number;
-  fallback?: boolean;
-  usdRecordDateMissing?: boolean;
-  recordDate?: string;
-  fetchedAt?: number;
-  streakValue?: string;
+  freshRuns?: number; fallback?: boolean; usdRecordDateMissing?: boolean;
+  recordDate?: string; fetchedAt?: number; streakValue?: string;
 } = {}) {
   const recordDate = options.recordDate ?? new Date((NOW - 24 * 3600) * 1000).toISOString().slice(0, 10);
   const benchmark = (key: "USD" | "GBP", source: string) => ({
-    key,
-    rate: 4.1,
-    recordDate,
-    fetchedAt: options.fetchedAt ?? NOW - 60,
-    source,
-    isFallback: false,
-    fallbackMode: null,
-    lastMarketRate: 4.1,
-    lastMarketRecordDate: recordDate,
-    lastMarketFetchedAt: NOW - 60,
-    lastMarketSource: source,
+    key, rate: 4.1, recordDate, fetchedAt: options.fetchedAt ?? NOW - 60, source,
+    isFallback: false, fallbackMode: null,
+    lastMarketRate: 4.1, lastMarketRecordDate: recordDate, lastMarketFetchedAt: NOW - 60, lastMarketSource: source,
   });
+  const streak = options.streakValue ?? JSON.stringify({ generationId: "benchmark-generation", consecutiveFreshRuns: options.freshRuns ?? 2 });
   return [
-    {
-      key: "risk_free_rates",
-      value: JSON.stringify({
-        version: 1,
-        generationId: "benchmark-generation",
-        benchmarks: {
-          USD: {
-            ...benchmark("USD", "fred-dgs3mo"),
-            ...(options.usdRecordDateMissing ? { recordDate: null } : {}),
-          },
-          GBP: {
-            ...benchmark("GBP", "fred-sonia-compounded-index"),
-            isFallback: options.fallback ?? false,
-            fallbackMode: options.fallback ? "gbp-sonia-compounded-index-failed-retained" : null,
-          },
+    cacheRow("risk_free_rates", {
+      version: 1, generationId: "benchmark-generation",
+      benchmarks: {
+        USD: { ...benchmark("USD", "fred-dgs3mo"), ...(options.usdRecordDateMissing ? { recordDate: null } : {}) },
+        GBP: {
+          ...benchmark("GBP", "fred-sonia-compounded-index"),
+          isFallback: options.fallback ?? false,
+          fallbackMode: options.fallback ? "gbp-sonia-compounded-index-failed-retained" : null,
         },
-      }),
-      updatedAt: NOW - 60,
-      updated_at: NOW - 60,
-    },
-    {
-      key: "fetch-tbill-rate:gbp-retained-fallback-streak",
-      value: options.streakValue ?? JSON.stringify({ generationId: "benchmark-generation", consecutiveFreshRuns: options.freshRuns ?? 2 }),
-      updatedAt: NOW - 60,
-      updated_at: NOW - 60,
-    },
-    {
-      key: "fetch-tbill-rate:usd-fresh-streak",
-      value: options.streakValue ?? JSON.stringify({ generationId: "benchmark-generation", consecutiveFreshRuns: options.freshRuns ?? 2 }),
-      updatedAt: NOW - 60,
-      updated_at: NOW - 60,
-    },
+      },
+    }),
+    cacheRow("fetch-tbill-rate:gbp-retained-fallback-streak", streak),
+    cacheRow("fetch-tbill-rate:usd-fresh-streak", streak),
   ];
 }
 
@@ -329,100 +304,54 @@ function dewsRows(computedAt = NOW - 60, outOfRangeCount = 0) {
   return Array.from({ length: 20 }, (_, index) => ({
     stablecoin_id: `stablecoin-${String(index).padStart(2, "0")}`,
     score: index < outOfRangeCount ? 101 : 20 + index,
-    band: "CALM",
-    signals_json: "{}",
-    computed_at: computedAt,
+    band: "CALM", signals_json: "{}", computed_at: computedAt,
   }));
 }
 
 function dewsPointerRow(rows: ReturnType<typeof dewsRows>, computedAt = NOW - 60) {
-  return {
-    key: "dews:published-generation",
-    value: JSON.stringify({
-      updatedAt: computedAt,
-      source: "compute-dews",
-      publishStatus: "published",
-      coverageVersion: 2,
-      expectedRowCount: rows.length,
-      stablecoinIdsDigest: buildDewsStablecoinIdsDigest(rows.map((row) => row.stablecoin_id)),
-    }),
-    updatedAt: computedAt,
-    updated_at: computedAt,
-  };
+  return cacheRow("dews:published-generation", {
+    updatedAt: computedAt, source: "compute-dews", publishStatus: "published", coverageVersion: 2,
+    expectedRowCount: rows.length, stablecoinIdsDigest: buildDewsStablecoinIdsDigest(rows.map((row) => row.stablecoin_id)),
+  }, computedAt);
 }
 
 function mintBurnPublicationCacheRow(overrides: {
-  admittedCount?: number;
-  legCount?: number;
-  score?: number | null;
-  watermarkAgeSec?: number;
-  admittedPairs?: Array<[string, string]>;
-  coinIds?: string[];
-  pendingLegs?: Array<{ configKey: string; reason: string }>;
+  admittedCount?: number; legCount?: number; score?: number | null; watermarkAgeSec?: number;
+  admittedPairs?: Array<[string, string]>; coinIds?: string[]; pendingLegs?: Array<{ configKey: string; reason: string }>;
 } = {}) {
   const admittedPairs = overrides.admittedPairs ?? [["usdt-tether", "ethereum"], ["usdc-circle", "ethereum"]];
   const admittedCount = overrides.admittedCount ?? admittedPairs.length;
-  return {
-    key: aggregateFlowCacheKey(24),
-    value: JSON.stringify({
-      publication: {
-        evaluatedAt: NOW - 60,
-        requiredBaselineSec: 90 * 86400,
-        freshnessBudgetSec: 8 * 3600,
-        legsScope: "non-admitted",
-        legCount: overrides.legCount ?? Math.max(admittedCount, admittedPairs.length),
-        admittedCount,
-        pendingAdmissionCount: 0,
-        disabledCount: 0,
-        admittedPairs,
-        legs: (overrides.pendingLegs ?? []).map((leg) => ({
-          configKey: leg.configKey,
-          status: "pending-admission",
-          reason: leg.reason,
-        })),
+  return cacheRow(aggregateFlowCacheKey(24), {
+    publication: {
+      evaluatedAt: NOW - 60, requiredBaselineSec: 90 * 86400, freshnessBudgetSec: 8 * 3600, legsScope: "non-admitted",
+      legCount: overrides.legCount ?? Math.max(admittedCount, admittedPairs.length), admittedCount,
+      pendingAdmissionCount: 0, disabledCount: 0, admittedPairs,
+      legs: (overrides.pendingLegs ?? []).map((leg) => ({ configKey: leg.configKey, status: "pending-admission", reason: leg.reason })),
+    },
+    gauge: { score: overrides.score === undefined ? 42 : overrides.score },
+    coins: (overrides.coinIds ?? [...new Set(admittedPairs.map(([id]) => id))]).map((stablecoinId) => ({ stablecoinId })),
+    window: {
+      start: NOW - 24 * 3600, end: NOW - 3600, semantics: "closed-utc-hours",
+      watermark: {
+        timestamp: NOW - (overrides.watermarkAgeSec ?? 3600),
+        ageSec: overrides.watermarkAgeSec ?? 3600, maxAgeSec: 8 * 3600, unavailableReason: null,
       },
-      gauge: { score: overrides.score === undefined ? 42 : overrides.score },
-      coins: (overrides.coinIds ?? [...new Set(admittedPairs.map(([id]) => id))])
-        .map((stablecoinId) => ({ stablecoinId })),
-      window: {
-        start: NOW - 24 * 3600,
-        end: NOW - 3600,
-        semantics: "closed-utc-hours",
-        watermark: {
-          timestamp: NOW - (overrides.watermarkAgeSec ?? 3600),
-          ageSec: overrides.watermarkAgeSec ?? 3600,
-          maxAgeSec: 8 * 3600,
-          unavailableReason: null,
-        },
-      },
-    }),
-    updatedAt: NOW - 60,
-    updated_at: NOW - 60,
-  };
+    },
+  });
 }
 
 function blacklistRosterCacheRow(overrides: {
-  totalEvents?: number;
-  balanceRows?: number;
-  supportedConfigs?: number;
-  behindConfigs?: unknown[];
+  totalEvents?: number; balanceRows?: number; supportedConfigs?: number; behindConfigs?: unknown[];
 } = {}) {
-  return {
-    key: BLACKLIST_SUMMARY_SNAPSHOT_CACHE_KEY,
-    value: JSON.stringify({
-      version: BLACKLIST_SUMMARY_SNAPSHOT_CACHE_VERSION,
-      materializedAt: NOW - 60,
-      freshnessTs: NOW - 60,
-      payload: {
-        totalEvents: overrides.totalEvents ?? 12_345,
-        freezeLedgerMeta: { totalRows: overrides.balanceRows ?? 42 },
-        coverage: { counts: { supportedConfigs: overrides.supportedConfigs ?? 51 } },
-        refresh: { observedAt: NOW - 60, behindConfigs: overrides.behindConfigs ?? [] },
-      },
-    }),
-    updatedAt: NOW - 60,
-    updated_at: NOW - 60,
-  };
+  return cacheRow(BLACKLIST_SUMMARY_SNAPSHOT_CACHE_KEY, {
+    version: BLACKLIST_SUMMARY_SNAPSHOT_CACHE_VERSION, materializedAt: NOW - 60, freshnessTs: NOW - 60,
+    payload: {
+      totalEvents: overrides.totalEvents ?? 12_345,
+      freezeLedgerMeta: { totalRows: overrides.balanceRows ?? 42 },
+      coverage: { counts: { supportedConfigs: overrides.supportedConfigs ?? 51 } },
+      refresh: { observedAt: NOW - 60, behindConfigs: overrides.behindConfigs ?? [] },
+    },
+  });
 }
 
 function canaryPublicationCacheRows() {
@@ -605,8 +534,6 @@ function healthyD1(
   ]);
 }
 
-const snapshotCompletenessResult = (summary: { results: Array<{ checkId: string }> }) => summary.results.find((result) => result.checkId === "public-dataset-snapshot-completeness");
-
 describe("worker data invariant canaries", () => {
   it("normalizes canary rollout modes", () => {
     expect(normalizeWorkerCanaryMode(undefined)).toBe("off");
@@ -618,36 +545,22 @@ describe("worker data invariant canaries", () => {
   it("returns ok for healthy structural data", async () => {
     useCanaryClock();
     const summary = await runNow();
-
     expect(summary).toMatchObject({
-      mode: "status",
-      totalChecks: 21,
-
-      okCount: 21,
-      degradedCount: 0,
-      errorCount: 0,
-      skippedCount: 0,
-      worstStatus: "ok",
-      worstSeverity: "info",
+      mode: "status", totalChecks: 21, okCount: 21, degradedCount: 0, errorCount: 0, skippedCount: 0,
+      worstStatus: "ok", worstSeverity: "info",
     });
-    expect(summary.results.find((r) => r.checkId === "tape-class-liveness")).toMatchObject({
+    expect(findCheck(summary, "tape-class-liveness")).toMatchObject({
       status: "ok", metadata: { classes: TAPE_CLASSES.map((eventClass) => ({ eventClass, lagSec: 60, waitingSec: 60 })) },
     });
-    expect(
-      summary.results.find((result) => result.checkId === "safety-score-v9-publication")?.metadata,
-    ).toMatchObject({ safetyScoreIdentity: { model: "v9" } });
+    expect(findCheck(summary, "safety-score-v9-publication")?.metadata).toMatchObject({ safetyScoreIdentity: { model: "v9" } });
   });
 
   it.each([[14_399, "ok"], [14_400, "ok"], [14_401, "degraded"]])(
     "preserves the four-hour PSI and DEWS incident tolerance at %i seconds",
     async (age, status) => {
-      const observedAt = NOW - 60 + Number(age);
-      const summary = await runCanaryChecks(healthyD1(), { observedAt, mode: "status" });
+      const summary = await runCanaryChecks(healthyD1(), { observedAt: NOW - 60 + Number(age), mode: "status" });
       for (const checkId of ["psi-latest-sample", "dews-latest-signal"]) {
-        expect(summary.results.find((result) => result.checkId === checkId)).toMatchObject({
-          status,
-          metadata: { maxAgeSec: 14_400, ageSec: age },
-        });
+        expect(findCheck(summary, checkId)).toMatchObject({ status, metadata: { maxAgeSec: 14_400, ageSec: age } });
       }
     },
   );
@@ -655,37 +568,24 @@ describe("worker data invariant canaries", () => {
   it("accepts a publication read after the serial run assessment clock", async () => {
     useCanaryClock();
     const summary = await runCanaryChecks(healthyD1(), { observedAt: NOW - 120, mode: "status" });
-    expect(summary.results.find((result) => result.checkId === "psi-latest-sample")).toMatchObject({
-      status: "ok",
-      metadata: { storedAt: NOW - 60, ageSec: 0 },
-    });
+    expect(findCheck(summary, "psi-latest-sample")).toMatchObject({ status: "ok", metadata: { storedAt: NOW - 60, ageSec: 0 } });
   });
 
   it("rejects a future-dated PSI sample clock instead of publishing a clamped zero age", async () => {
     useCanaryClock();
     const futureStoredAt = NOW + 3_600;
     const { db, sqlite } = fixtures.open();
-    sqlite.prepare(
-      `INSERT INTO stability_index_samples
-         (stored_at, score, band, components, input_snapshot, methodology_version)
-       VALUES (?, 82, 'STABLE', '{"trend":0}', '{}', 'v1')`,
-    ).run(futureStoredAt);
-
+    sqlite.prepare(`INSERT INTO stability_index_samples
+      (stored_at, score, band, components, input_snapshot, methodology_version)
+      VALUES (?, 82, 'STABLE', '{"trend":0}', '{}', 'v1')`).run(futureStoredAt);
     await runAndPersistCanaryChecks(db, { observedAt: NOW, mode: "status" });
     const psi = (await loadCanaryStatus(db, NOW, "status")).checks["psi-latest-sample"];
-
     expect(psi).toMatchObject({
       status: "degraded",
-      metadata: {
-        storedAt: futureStoredAt,
-        ageSec: null,
-        timestampReason: "future-timestamp",
-        maxAgeSec: CANARY_INCIDENT_MAX_AGE_SEC.stabilityIndex,
-      },
+      metadata: { storedAt: futureStoredAt, ageSec: null, timestampReason: "future-timestamp", maxAgeSec: CANARY_INCIDENT_MAX_AGE_SEC.stabilityIndex },
     });
     expect(psi?.error).toBe("latest PSI sample clock rejected: future-timestamp");
   });
-
 
   it.each([
     [200, 197, "degraded"],
@@ -695,33 +595,21 @@ describe("worker data invariant canaries", () => {
     const summary = await runNow(healthyD1({
       psiInputSnapshot: JSON.stringify({
         universeCoverage: {
-          expected,
-          present: admitted,
-          admittedSupply: admitted,
+          expected, present: admitted, admittedSupply: admitted,
           missingFromCacheIds: Array.from({ length: expected - admitted }, (_, index) => `missing-${index}`),
-          supplyUnavailableIds: [],
-          trendUnavailableIds: [],
+          supplyUnavailableIds: [], trendUnavailableIds: [],
         },
       }),
     }));
-    const psi = summary.results.find((result) => result.checkId === "psi-latest-sample");
-    expect(psi).toMatchObject({
-      status,
-      metadata: {
-        universeCoverage: {
-          status,
-          expected,
-          admittedSupply: admitted,
-        },
-      },
+    expect(findCheck(summary, "psi-latest-sample")).toMatchObject({
+      status, metadata: { universeCoverage: { status, expected, admittedSupply: admitted } },
     });
   });
 
   it("degrades when the persisted PSI input snapshot is unreadable", async () => {
     const summary = await runNow(healthyD1({ psiInputSnapshot: "not-json" }));
-    expect(summary.results.find((result) => result.checkId === "psi-latest-sample")).toMatchObject({
-      status: "degraded",
-      error: "latest PSI sample input snapshot is unreadable",
+    expect(findCheck(summary, "psi-latest-sample")).toMatchObject({
+      status: "degraded", error: "latest PSI sample input snapshot is unreadable",
       metadata: { universeCoverage: null, universeCoverageReason: "input-snapshot-invalid" },
     });
   });
@@ -859,141 +747,52 @@ describe("worker data invariant canaries", () => {
     }
   });
 
-  it("flags an empty sealed public-dataset section even when the run reports success", async () => {
-    const summary = await runNow(healthyD1({
-      publicDataset: { evidence: { stablecoin_count: 0 } },
-    }));
-    expect(snapshotCompletenessResult(summary))
-      .toMatchObject({
-        status: "error",
-        error: "sealed public snapshot has an empty stablecoins section",
-        metadata: { snapshotDate: "2026-03-05", stablecoinCount: 0 },
-      });
-  });
-
-  it("flags a sealed liquidity section smaller than the published generation", async () => {
-    const summary = await runNow(healthyD1({
-      publicDataset: { evidence: { liquidity_count: 3 } },
-    }));
-    expect(snapshotCompletenessResult(summary))
-      .toMatchObject({
-        status: "degraded",
-        error: "sealed liquidity section has 3 rows for a 408-row published generation",
-      });
-  });
-
-  it("compares the sealed liquidity section with its own sealed generation, not a later one", async () => {
-    const summary = await runNow(healthyD1({
-      publicDataset: {
-        evidence: { liquidity_count: 408, dex_published_row_count: 500, sealed_dex_row_count: 408 },
-      },
-    }));
-    expect(snapshotCompletenessResult(summary))
-      .toMatchObject({
-        status: "ok",
-        metadata: { liquidityCount: 408, sealedDexPublicationRowCount: 408 },
-      });
-  });
-
-  it("falls back to the live DEX generation for a sealed row written before the count was recorded", async () => {
-    const summary = await runNow(healthyD1({
-      publicDataset: {
-        evidence: { liquidity_count: 408, dex_published_row_count: 500, sealed_dex_row_count: null },
-      },
-    }));
-    expect(snapshotCompletenessResult(summary))
-      .toMatchObject({
-        status: "degraded",
-        error: "sealed liquidity section has 408 rows for a 500-row published generation",
-      });
-  });
-
-  it("flags a sealed DEWS generation that exceeded its consumer budget", async () => {
-    const summary = await runNow(healthyD1({
-      publicDataset: { evidence: { dews_computed_at: NOW - 10_000 } },
-    }));
-    expect(snapshotCompletenessResult(summary))
-      .toMatchObject({
-        status: "degraded",
-        error: "sealed DEWS generation exceeded its 3600s consumer budget (6400s)",
-      });
-  });
-
-  it("keeps a legacy sealed row unknown when its publication metadata is outside retention", async () => {
-    const summary = await runNow(healthyD1({
-      publicDataset: { evidence: null },
-    }));
-    expect(snapshotCompletenessResult(summary))
-      .toMatchObject({
-        status: "skipped",
-        error: "public-snapshot-publication-metadata-unavailable",
-      });
+  it.each([
+    ["empty sealed stablecoins section", { stablecoin_count: 0 }, { status: "error", error: "sealed public snapshot has an empty stablecoins section", metadata: { snapshotDate: "2026-03-05", stablecoinCount: 0 } }],
+    ["sealed liquidity smaller than published generation", { liquidity_count: 3 }, { status: "degraded", error: "sealed liquidity section has 3 rows for a 408-row published generation" }],
+    ["sealed liquidity compared against its own sealed generation", { liquidity_count: 408, dex_published_row_count: 500, sealed_dex_row_count: 408 }, { status: "ok", metadata: { liquidityCount: 408, sealedDexPublicationRowCount: 408 } }],
+    ["legacy sealed row falling back to live DEX generation", { liquidity_count: 408, dex_published_row_count: 500, sealed_dex_row_count: null }, { status: "degraded", error: "sealed liquidity section has 408 rows for a 500-row published generation" }],
+    ["sealed DEWS generation exceeding consumer budget", { dews_computed_at: NOW - 10_000 }, { status: "degraded", error: "sealed DEWS generation exceeded its 3600s consumer budget (6400s)" }],
+    ["legacy sealed row without publication metadata", null, { status: "skipped", error: "public-snapshot-publication-metadata-unavailable" }],
+  ] as const)("public-dataset completeness: %s", async (_label, evidence, expected) => {
+    const summary = await runNow(healthyD1({ publicDataset: { evidence } }));
+    expect(findCheck(summary, "public-dataset-snapshot-completeness")).toMatchObject(expected);
   });
 
   it("reads the newest sealed snapshot's persisted publication counts against SQLite", async () => {
     const { sqlite, db } = fixtures.open();
-    sqlite.prepare(
-      `INSERT INTO public_snapshots
-         (snapshot_date, payload_gz, methodology_versions, content_hash, byte_size, created_at)
-       VALUES (?, ?, '{}', 'hash', 4096, ?)`,
-    ).run("2026-03-05", new Uint8Array([1, 2]), NOW - 3_600);
-    sqlite.prepare(
-      `INSERT INTO cron_runs (job, started_at, duration_ms, status, item_count, metadata)
-       VALUES ('snapshot-public-dataset', ?, 1000, 'ok', 1, ?)`,
-    ).run(NOW - 3_600, JSON.stringify({
-      snapshotDate: "2026-03-05",
-      stablecoinCount: 200,
-      dewsCount: 20,
-      liquidityCount: 408,
-      dewsComputedAt: NOW - 4_000,
-      compressedSize: 4_096,
+    sqlite.prepare(`INSERT INTO public_snapshots
+      (snapshot_date, payload_gz, methodology_versions, content_hash, byte_size, created_at)
+      VALUES (?, ?, '{}', 'hash', 4096, ?)`).run("2026-03-05", new Uint8Array([1, 2]), NOW - 3_600);
+    sqlite.prepare(`INSERT INTO cron_runs (job, started_at, duration_ms, status, item_count, metadata)
+      VALUES ('snapshot-public-dataset', ?, 1000, 'ok', 1, ?)`).run(NOW - 3_600, JSON.stringify({
+      snapshotDate: "2026-03-05", stablecoinCount: 200, dewsCount: 20, liquidityCount: 408,
+      dewsComputedAt: NOW - 4_000, compressedSize: 4_096,
     }));
-
     const summary = await runNow(db);
-    expect(snapshotCompletenessResult(summary))
-      .toMatchObject({
-        status: "ok",
-        metadata: {
-          snapshotDate: "2026-03-05",
-          stablecoinCount: 200,
-          dewsCount: 20,
-          liquidityCount: 408,
-          publicationStartedAt: NOW - 3_600,
-        },
-      });
+    expect(findCheck(summary, "public-dataset-snapshot-completeness")).toMatchObject({
+      status: "ok",
+      metadata: { snapshotDate: "2026-03-05", stablecoinCount: 200, dewsCount: 20, liquidityCount: 408, publicationStartedAt: NOW - 3_600 },
+    });
   });
 
   it("flags a seeded null-identity blacklist row", async () => {
     useCanaryClock();
     const summary = await runNow(healthyD1({ blacklistEventNullIdentityRows: 1 }));
-    const check = summary.results.find((result) => result.checkId === "blacklist-null-identity");
-
-    expect(check).toMatchObject({
-      status: "error",
-      severity: "error",
+    expect(findCheck(summary, "blacklist-null-identity")).toMatchObject({
+      status: "error", severity: "error",
       error: "blacklist identity invariant failed: 1 blacklist_events and 0 blacklist_current_balances rows have null config_key and contract_address",
-      executionStatus: "completed",
-      executionFailureReason: null,
-      metadata: {
-        eventRows: 1,
-        balanceRows: 0,
-        totalRows: 1,
-      },
+      executionStatus: "completed", executionFailureReason: null,
+      metadata: { eventRows: 1, balanceRows: 0, totalRows: 1 },
     });
     expect(summary.errorCount).toBe(1);
   });
 
   it("degrades while the canonical V9 publication is held", async () => {
     useCanaryClock();
-    vi.mocked(activeSafetyScoreSource.loadActiveSafetyScoreCohort)
-      .mockResolvedValueOnce(activeV9({ held: true }));
-    const summary = await runNow(healthyD1());
-    const reportCards = summary.results.find((result) => result.checkId === "safety-score-v9-publication");
-
-    expect(reportCards).toMatchObject({
-      status: "degraded",
-      severity: "warning",
-      error: "Safety Score V9 publication is held",
+    vi.mocked(activeSafetyScoreSource.loadActiveSafetyScoreCohort).mockResolvedValueOnce(activeV9({ held: true }));
+    expect(findCheck(await runNow(), "safety-score-v9-publication")).toMatchObject({
+      status: "degraded", severity: "warning", error: "Safety Score V9 publication is held",
       metadata: { safetyScoreIdentity: { model: "v9" }, reason: "v9-publication-held" },
     });
   });
@@ -1008,21 +807,12 @@ describe("worker data invariant canaries", () => {
     const v9 = activeV9({ held, updatedAt: NOW - ageSec });
     const generationId = v9.snapshot.safetyScoreIdentity.publicationGenerationId;
     vi.mocked(activeSafetyScoreSource.loadActiveSafetyScoreCohort).mockResolvedValueOnce(v9);
-    const summary = await runNow(healthyD1());
-    const check = summary.results.find((result) => result.checkId === "safety-score-v9-publication");
-
+    const check = findCheck(await runNow(), "safety-score-v9-publication");
     expect(check).toMatchObject({
-      status,
-      severity,
-      executionStatus: "completed",
-      executionFailureReason: null,
+      status, severity, executionStatus: "completed", executionFailureReason: null,
       metadata: {
-        ageSec: ageSec < 0 ? null : ageSec,
-        maxAgeSec: 7_200,
-        acceptedGenerationId: generationId,
-        ...(status === "error"
-          ? { reason: ageSec < 0 ? "v9-publication-future-timestamp" : "v9-publication-stale" }
-          : {}),
+        ageSec: ageSec < 0 ? null : ageSec, maxAgeSec: 7_200, acceptedGenerationId: generationId,
+        ...(status === "error" ? { reason: ageSec < 0 ? "v9-publication-future-timestamp" : "v9-publication-stale" } : {}),
       },
     });
     if (status === "error") {
@@ -1034,41 +824,21 @@ describe("worker data invariant canaries", () => {
 
   it("fails closed when the canonical V9 publication is unavailable", async () => {
     useCanaryClock();
-    vi.mocked(activeSafetyScoreSource.loadActiveSafetyScoreCohort)
-      .mockResolvedValueOnce({
-        kind: "error",
-        reason: "v9-snapshot-unavailable",
-        snapshot: null,
-        detail: "missing",
-      });
-    const summary = await runNow(healthyD1());
-    const reportCards = summary.results.find((result) => result.checkId === "safety-score-v9-publication");
-
-    expect(reportCards).toMatchObject({
-      status: "error",
-      severity: "error",
-      error: "active Safety Score source v9-snapshot-unavailable",
-      executionStatus: "failed",
-      metadata: {
-        reason: "v9-snapshot-unavailable",
-      },
+    vi.mocked(activeSafetyScoreSource.loadActiveSafetyScoreCohort).mockResolvedValueOnce({
+      kind: "error", reason: "v9-snapshot-unavailable", snapshot: null, detail: "missing",
+    });
+    expect(findCheck(await runNow(), "safety-score-v9-publication")).toMatchObject({
+      status: "error", severity: "error", error: "active Safety Score source v9-snapshot-unavailable",
+      executionStatus: "failed", metadata: { reason: "v9-snapshot-unavailable" },
     });
   });
 
   it("derives DEWS canary health from the exact published generation", async () => {
     useCanaryClock();
     const db = healthyD1();
-
-    const summary = await runNow(db);
-    const dews = summary.results.find((result) => result.checkId === "dews-latest-signal");
-
-    expect(dews).toMatchObject({
+    expect(findCheck(await runNow(db), "dews-latest-signal")).toMatchObject({
       status: "ok",
-      metadata: expect.objectContaining({
-        sourceTable: "stress_signals",
-        latestComputedAt: NOW - 60,
-        exactCoverageVerified: true,
-      }),
+      metadata: expect.objectContaining({ sourceTable: "stress_signals", latestComputedAt: NOW - 60, exactCoverageVerified: true }),
     });
     expect(db.getHistory().some((entry) => entry.sql.includes("stress_signals_latest"))).toBe(false);
   });
@@ -1079,16 +849,10 @@ describe("worker data invariant canaries", () => {
     ["a systemic >10% omission", Math.floor(ACTIVE_IDS.size * 0.1) + 1, "error", "error"],
   ] as const)("bands %s of active stablecoins", async (_label, missing, status, severity) => {
     useCanaryClock();
-    const summary = await runNow(healthyD1({ stablecoinsActiveCount: ACTIVE_IDS.size - missing }));
-    const check = summary.results.find((result) => result.checkId === "stablecoins-cache-active-count");
-
+    const check = findCheck(await runNow(healthyD1({ stablecoinsActiveCount: ACTIVE_IDS.size - missing })), "stablecoins-cache-active-count");
     expect(check).toMatchObject({
-      status,
-      severity,
-      metadata: expect.objectContaining({
-        activeCount: ACTIVE_IDS.size - missing,
-        expectedActiveCount: ACTIVE_IDS.size,
-      }),
+      status, severity,
+      metadata: expect.objectContaining({ activeCount: ACTIVE_IDS.size - missing, expectedActiveCount: ACTIVE_IDS.size }),
     });
     const missingIds = check?.metadata?.missingActiveIds as string[];
     expect(missingIds).toHaveLength(missing);
@@ -1098,40 +862,22 @@ describe("worker data invariant canaries", () => {
   it("keeps the GBP benchmark canary degraded until two direct publications", async () => {
     useCanaryClock();
     const oneRun = await runNow(healthyD1({ gbpFreshRuns: 1 }));
-    expect(oneRun.results.find((result) => result.checkId === "yield-gbp-benchmark-current")).toMatchObject({
-      status: "degraded",
-      error: expect.stringContaining("1/2 consecutive fresh publications"),
-    });
-
+    expect(findCheck(oneRun, "yield-gbp-benchmark-current")).toMatchObject({ status: "degraded", error: expect.stringContaining("1/2 consecutive fresh publications") });
+    expect(findCheck(oneRun, "yield-usd-benchmark-current")).toMatchObject({ status: "degraded", error: expect.stringContaining("USD benchmark has 1/2 consecutive fresh publications") });
     const fallback = await runNow(healthyD1({ gbpFreshRuns: 0, gbpFallback: true }));
-    expect(fallback.results.find((result) => result.checkId === "yield-gbp-benchmark-current")).toMatchObject({
-      status: "degraded",
-      error: expect.stringContaining("GBP benchmark is fallback"),
-    });
-
-    const usdOneRun = await runNow(healthyD1({ gbpFreshRuns: 1 }));
-    expect(usdOneRun.results.find((result) => result.checkId === "yield-usd-benchmark-current")).toMatchObject({
-      status: "degraded",
-      error: expect.stringContaining("USD benchmark has 1/2 consecutive fresh publications"),
-    });
-
-    const usdFallback = await runNow(healthyD1({ gbpFreshRuns: 0, gbpFallback: true }));
-    expect(usdFallback.results.find((result) => result.checkId === "yield-usd-benchmark-current")).toMatchObject({
-      status: "degraded",
-      error: expect.stringContaining("0/2 consecutive fresh publications"),
-    });
+    expect(findCheck(fallback, "yield-gbp-benchmark-current")).toMatchObject({ status: "degraded", error: expect.stringContaining("GBP benchmark is fallback") });
+    expect(findCheck(fallback, "yield-usd-benchmark-current")).toMatchObject({ status: "degraded", error: expect.stringContaining("0/2 consecutive fresh publications") });
   });
 
   it.each([-1, 0, 1])("uses the shared five-day GBP/USD record budget (offset=%s)", async (offset) => {
     const recordDate = new Date(NOW * 1000).toISOString().slice(0, 10);
-    const recordAt = Date.parse(`${recordDate}T00:00:00Z`) / 1000;
-    const observedAt = recordAt + 5 * 86_400 + offset;
+    const observedAt = Date.parse(`${recordDate}T00:00:00Z`) / 1000 + 5 * 86_400 + offset;
     vi.useFakeTimers();
     vi.setSystemTime(new Date(observedAt * 1000));
     const db = mockD1([{ match: "FROM cache WHERE key = ?", rows: gbpCanaryCacheRows({ recordDate, fetchedAt: observedAt }) }]);
     const summary = await runCanaryChecks(db, { mode: "status", observedAt });
     for (const currency of ["gbp", "usd"]) {
-      expect(summary.results.find((result) => result.checkId === `yield-${currency}-benchmark-current`)).toMatchObject({
+      expect(findCheck(summary, `yield-${currency}-benchmark-current`)).toMatchObject({
         status: offset <= 0 ? "ok" : "degraded", executionStatus: "completed",
         metadata: { maxRecordAgeSec: 5 * 86_400, maxFetchAgeSec: 48 * 3600 },
       });
@@ -1140,10 +886,9 @@ describe("worker data invariant canaries", () => {
 
   it.each(["{}", "{", '{"consecutiveFreshRuns":-1}', '{"consecutiveFreshRuns":1.5}'])(
     "keeps malformed benchmark publication streak unknown (%s)", async (streakValue) => {
-      const db = mockD1([{ match: "FROM cache WHERE key = ?", rows: gbpCanaryCacheRows({ streakValue }) }]);
-      const summary = await runNow(db);
+      const summary = await runNow(mockD1([{ match: "FROM cache WHERE key = ?", rows: gbpCanaryCacheRows({ streakValue }) }]));
       for (const currency of ["gbp", "usd"]) {
-        expect(summary.results.find((result) => result.checkId === `yield-${currency}-benchmark-current`)).toMatchObject({
+        expect(findCheck(summary, `yield-${currency}-benchmark-current`)).toMatchObject({
           executionStatus: "failed", executionFailureReason: "benchmark-fresh-streak-unavailable",
           metadata: { consecutiveFreshRuns: null },
         });
@@ -1155,36 +900,27 @@ describe("worker data invariant canaries", () => {
     "does not certify unrelated benchmark recovery evidence (%s)", async (kind) => {
       useCanaryClock();
       const { db, sqlite } = fixtures.open();
+      const legacyRegistry = ["registry-generationless", "all-generationless", "legacy-missing-marker"].includes(kind);
       for (const row of gbpCanaryCacheRows()) {
         const payload = JSON.parse(row.value);
-        if (["registry-generationless", "all-generationless", "legacy-missing-marker"].includes(kind) && row.key === "risk_free_rates") {
-          delete payload.generationId;
-        }
+        if (legacyRegistry && row.key === "risk_free_rates") delete payload.generationId;
         if (row.key !== "risk_free_rates") {
           if (kind === "legacy-missing-marker") continue;
           if (kind === "marker-generationless" || kind === "all-generationless") delete payload.generationId;
           if (kind === "generation-mismatch") payload.generationId = "another-publication";
         }
-        sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run(
-          row.key, JSON.stringify(payload), row.updatedAt,
-        );
+        sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run(row.key, JSON.stringify(payload), row.updatedAt);
       }
       const summary = await runNow(db);
+      const reason = legacyRegistry ? "benchmark-registry-generation-legacy"
+        : kind === "marker-generationless" ? "benchmark-fresh-streak-generation-unavailable" : "benchmark-fresh-streak-generation-mismatch";
       for (const currency of ["gbp", "usd"]) {
-        const legacyRegistry = ["registry-generationless", "all-generationless", "legacy-missing-marker"].includes(kind);
-        const reason = legacyRegistry
-          ? "benchmark-registry-generation-legacy"
-          : kind === "marker-generationless"
-            ? "benchmark-fresh-streak-generation-unavailable"
-            : "benchmark-fresh-streak-generation-mismatch";
-        expect(summary.results.find((result) => result.checkId === `yield-${currency}-benchmark-current`)).toMatchObject({
+        expect(findCheck(summary, `yield-${currency}-benchmark-current`)).toMatchObject({
           status: legacyRegistry ? "skipped" : "error",
           executionStatus: legacyRegistry ? "completed" : "failed",
           executionFailureReason: legacyRegistry ? null : reason,
           error: reason,
-          metadata: legacyRegistry
-            ? { generationId: null, consecutiveFreshRuns: null, reason }
-            : { consecutiveFreshRuns: 2 },
+          metadata: legacyRegistry ? { generationId: null, consecutiveFreshRuns: null, reason } : { consecutiveFreshRuns: 2 },
         });
       }
     },
@@ -1192,74 +928,27 @@ describe("worker data invariant canaries", () => {
 
   it("degrades USD when its benchmark record date is missing", async () => {
     useCanaryClock();
-    const summary = await runNow(healthyD1({ usdRecordDateMissing: true }));
-
-    expect(summary.results.find((result) => result.checkId === "yield-usd-benchmark-current")).toMatchObject({
-      status: "degraded",
-      error: expect.stringContaining("USD benchmark observation is stale"),
+    expect(findCheck(await runNow(healthyD1({ usdRecordDateMissing: true })), "yield-usd-benchmark-current")).toMatchObject({
+      status: "degraded", error: expect.stringContaining("USD benchmark observation is stale"),
     });
   });
 
-  it("accepts a live table matching the latest published generation", async () => {
+  it.each([
+    ["accepts a live table matching the latest published generation",
+      { latestPublishedRows: 368, latestGenerationPublishedRows: 368, generationCount: 2 },
+      { status: "ok", severity: "info", metadata: expect.objectContaining({ rowCount: 368, latestPublishedRows: 368, latestGenerationPublishedRows: 368 }) }, true],
+    ["errors when generation-backed DEX rows are not published",
+      { rowCount: 377, latestPublishedRows: 368, latestGenerationPublishedRows: 368, unpublishedRows: 1, generationCount: 2 },
+      { status: "error", severity: "error", error: "1 current DEX liquidity rows are not published", executionStatus: "completed" }, false],
+    ["errors when latest DEX generation row count drifts from metadata",
+      { rowCount: 377, latestPublishedRows: 368, latestGenerationPublishedRows: 367, generationCount: 2 },
+      { status: "error", severity: "error", error: "DEX latest-generation rows 367 differ from latest published generation 368", executionStatus: "completed",
+        metadata: expect.objectContaining({ rowCount: 368, latestPublishedRows: 368, latestGenerationPublishedRows: 367 }) }, false],
+  ] as const)("DEX publication check: %s", async (_label, fixtureOpts, expected, worstOk) => {
     useCanaryClock();
-    const summary = await runNow(healthyD1({
-      latestPublishedRows: 368,
-      latestGenerationPublishedRows: 368,
-      generationCount: 2,
-    }));
-
-    const dexResult = summary.results.find((result) => result.checkId === "dex-liquidity-current-publication");
-
-    expect(dexResult).toMatchObject({
-      status: "ok",
-      severity: "info",
-      metadata: expect.objectContaining({
-        rowCount: 368,
-        latestPublishedRows: 368,
-        latestGenerationPublishedRows: 368,
-      }),
-    });
-    expect(summary.worstStatus).toBe("ok");
-  });
-
-  it("errors when generation-backed DEX rows in any generation are not published", async () => {
-    useCanaryClock();
-    const summary = await runNow(healthyD1({
-      rowCount: 377,
-      latestPublishedRows: 368,
-      latestGenerationPublishedRows: 368,
-      unpublishedRows: 1,
-      generationCount: 2,
-    }));
-
-    expect(summary.results.find((result) => result.checkId === "dex-liquidity-current-publication")).toMatchObject({
-      status: "error",
-      severity: "error",
-      error: "1 current DEX liquidity rows are not published",
-      executionStatus: "completed",
-    });
-  });
-
-  it("errors when the latest DEX generation row count drifts from publication metadata", async () => {
-    useCanaryClock();
-    const summary = await runNow(healthyD1({
-      rowCount: 377,
-      latestPublishedRows: 368,
-      latestGenerationPublishedRows: 367,
-      generationCount: 2,
-    }));
-
-    expect(summary.results.find((result) => result.checkId === "dex-liquidity-current-publication")).toMatchObject({
-      status: "error",
-      severity: "error",
-      error: "DEX latest-generation rows 367 differ from latest published generation 368",
-      executionStatus: "completed",
-      metadata: expect.objectContaining({
-        rowCount: 368,
-        latestPublishedRows: 368,
-        latestGenerationPublishedRows: 367,
-      }),
-    });
+    const summary = await runNow(healthyD1(fixtureOpts));
+    expect(findCheck(summary, "dex-liquidity-current-publication")).toMatchObject(expected);
+    if (worstOk) expect(summary.worstStatus).toBe("ok");
   });
 
   it.each([null, "staged", "failed", "published"])(
@@ -1267,23 +956,10 @@ describe("worker data invariant canaries", () => {
       const { db, sqlite } = fixtures.open();
       seedCurrentDexGeneration(sqlite);
       const insert = seedCurrentDexRows(sqlite);
-      for (const id of ["buck-buck-assets", "euroe-membrane", "usnd-nerite", "usr-resolv"]) {
-        insert.run(id, NOW - 60, null, publicationState);
-      }
-
-      const summary = await runNow(db);
-      expect(summary.results.find((result) => result.checkId === "dex-liquidity-current-publication")).toMatchObject({
-        status: "ok",
-        severity: "info",
-        executionStatus: "completed",
-        executionFailureReason: null,
-        metadata: {
-          unpublishedRows: 0,
-          rowCount: 2,
-          latestPublishedRows: 2,
-          latestPublishedExpectedRows: 2,
-          latestGenerationPublishedRows: 2,
-        },
+      for (const id of ["buck-buck-assets", "euroe-membrane", "usnd-nerite", "usr-resolv"]) insert.run(id, NOW - 60, null, publicationState);
+      expect(findCheck(await runNow(db), "dex-liquidity-current-publication")).toMatchObject({
+        status: "ok", severity: "info", executionStatus: "completed", executionFailureReason: null,
+        metadata: { unpublishedRows: 0, rowCount: 2, latestPublishedRows: 2, latestPublishedExpectedRows: 2, latestGenerationPublishedRows: 2 },
       });
     },
   );
@@ -1293,45 +969,27 @@ describe("worker data invariant canaries", () => {
       const { db, sqlite } = fixtures.open();
       seedCurrentDexGeneration(sqlite);
       sqlite.prepare(`INSERT INTO dex_liquidity_publication_generations
-        (generation_id, started_at, state, expected_row_count, created_at)
-        VALUES ('candidate', ?, 'staged', 1, ?)`).run(NOW, NOW);
+        (generation_id, started_at, state, expected_row_count, created_at) VALUES ('candidate', ?, 'staged', 1, ?)`).run(NOW, NOW);
       const insert = seedCurrentDexRows(sqlite);
       insert.run("legacy", NOW - 60, null, null);
       insert.run("unpublished", NOW, "candidate", publicationState);
-
-      const summary = await runNow(db);
-      expect(summary.results.find((result) => result.checkId === "dex-liquidity-current-publication")).toMatchObject({
-        status: "error",
-        severity: "error",
-        executionStatus: "completed",
-        executionFailureReason: null,
+      expect(findCheck(await runNow(db), "dex-liquidity-current-publication")).toMatchObject({
+        status: "error", severity: "error", executionStatus: "completed", executionFailureReason: null,
         error: "1 current DEX liquidity rows are not published",
-        metadata: {
-          unpublishedRows: 1,
-          rowCount: 2,
-          latestPublishedRows: 2,
-          latestGenerationPublishedRows: null,
-        },
+        metadata: { unpublishedRows: 1, rowCount: 2, latestPublishedRows: 2, latestGenerationPublishedRows: null },
       });
     },
   );
 
   it("checks the actual global identity only inside the published generation", async () => {
     const { db, sqlite } = fixtures.open();
-    sqlite.prepare(`INSERT INTO dex_liquidity_publication_generations
-      (generation_id, started_at, state, expected_row_count, current_row_count, metadata_json, created_at, published_at)
-      VALUES ('current', ?, 'published', 2, 2, '{"activeStablecoinCount":1}', ?, ?)`).run(NOW, NOW, NOW);
+    seedCurrentDexGeneration(sqlite);
     sqlite.prepare(`INSERT INTO dex_liquidity_publication_generations
       (generation_id, started_at, state, expected_row_count, written_row_count, created_at)
       VALUES ('candidate', ?, 'staged', 2, 2, ?)`).run(NOW, NOW);
-    const insert = sqlite.prepare(`INSERT INTO dex_liquidity
-      (stablecoin_id, symbol, updated_at, publication_generation_id, publication_state)
-      VALUES (?, 'TEST', ?, ?, 'published')`);
-    insert.run("asset", NOW, "current");
-    insert.run("replacement", NOW, "current");
-    insert.run("__global__", NOW - 60, "older");
-    const check = async () => (await runNow(db))
-      .results.filter(({ checkId }) => checkId.startsWith("dex-liquidity-"));
+    const insert = seedCurrentDexRows(sqlite, "replacement");
+    insert.run("__global__", NOW - 60, "older", "published");
+    const check = async () => (await runNow(db)).results.filter(({ checkId }) => checkId.startsWith("dex-liquidity-"));
     expect(await check()).toMatchObject([
       { status: "ok" },
       { status: "degraded", metadata: { generationId: "current", currentRows: 2, globalRows: 0 } },
@@ -1347,17 +1005,14 @@ describe("worker data invariant canaries", () => {
 
   it("degrades noisy invariants without aborting the rest of the run", async () => {
     useCanaryClock();
-    const db = healthyD1({ fixture: "noisy", unpublishedRows: 3, globalRows: 0, stablecoinsActiveCount: 1 });
-
-    const summary = await runCanaryChecks(db, { observedAt: NOW, mode: "shadow" });
-
+    const summary = await runCanaryChecks(
+      healthyD1({ fixture: "noisy", unpublishedRows: 3, globalRows: 0, stablecoinsActiveCount: 1 }),
+      { observedAt: NOW, mode: "shadow" },
+    );
     expect(summary.worstStatus).toBe("error");
     expect(summary.errorCount).toBe(4);
     expect(summary.degradedCount).toBe(2);
-    expect(summary.results.map((result) => [result.checkId, result.status])).toContainEqual([
-      "dex-liquidity-current-publication",
-      "error",
-    ]);
+    expect(summary.results.map((result) => [result.checkId, result.status])).toContainEqual(["dex-liquidity-current-publication", "error"]);
   });
 
   it("persists idempotently and selects the latest active checks in the requested mode", async () => {
@@ -1375,12 +1030,8 @@ describe("worker data invariant canaries", () => {
     const status = await loadCanaryStatus(db, NOW + 60, "status");
     expect(Object.keys(status.checks).sort()).toEqual([...EXPECTED_CANARY_CHECK_IDS].sort());
     expect(status).toMatchObject({
-      latestRunAt: NOW,
-      totalChecks: summary.totalChecks,
-      okCount: summary.okCount,
-      errorCount: summary.errorCount,
-      degradedCount: summary.degradedCount,
-      staleCount: 0,
+      latestRunAt: NOW, totalChecks: summary.totalChecks, okCount: summary.okCount,
+      errorCount: summary.errorCount, degradedCount: summary.degradedCount, staleCount: 0,
     });
     const alert = await loadCanaryStatus(db, NOW + 60, "alert");
     expect(alert.latestRunAt).toBe(NOW + 30);
@@ -1389,19 +1040,13 @@ describe("worker data invariant canaries", () => {
 
   it("maps fresh persisted checks to healthy and either warning class to degraded", async () => {
     const { db, sqlite } = fixtures.open();
-    const insert = sqlite.prepare(`INSERT INTO worker_canary_runs
-      (id, check_id, idempotency_key, status, severity, observed_at, duration_ms, metadata_json, error, mode)
-      VALUES (?, ?, ?, 'ok', 'info', ?, 1, '{"executionStatus":"completed"}', NULL, 'status')`);
-    for (const id of EXPECTED_CANARY_CHECK_IDS) insert.run(id, id, id, NOW);
+    insertCanaryRows(sqlite)(EXPECTED_CANARY_CHECK_IDS);
     expect((await loadCanaryStatus(db, NOW + 60, "status")).status).toBe("healthy");
-
     const update = sqlite.prepare("UPDATE worker_canary_runs SET status = ? WHERE check_id = ?");
-    update.run("degraded", EXPECTED_CANARY_CHECK_IDS[0]);
-    expect((await loadCanaryStatus(db, NOW + 60, "status")).status).toBe("degraded");
-    update.run("error", EXPECTED_CANARY_CHECK_IDS[0]);
-    expect((await loadCanaryStatus(db, NOW + 60, "status")).status).toBe("degraded");
-    update.run("ok", EXPECTED_CANARY_CHECK_IDS[0]);
-    expect((await loadCanaryStatus(db, NOW + 60, "status")).status).toBe("healthy");
+    for (const [nextStatus, expected] of [["degraded", "degraded"], ["error", "degraded"], ["ok", "healthy"]] as const) {
+      update.run(nextStatus, EXPECTED_CANARY_CHECK_IDS[0]);
+      expect((await loadCanaryStatus(db, NOW + 60, "status")).status).toBe(expected);
+    }
     sqlite.prepare("UPDATE worker_canary_runs SET metadata_json = '{}'").run();
     expect(await loadCanaryStatus(db, NOW + 60, "status")).toMatchObject({
       status: "degraded", unknownExecutionCount: EXPECTED_CANARY_CHECK_IDS.length,
@@ -1410,18 +1055,16 @@ describe("worker data invariant canaries", () => {
 
   it("requires every active ID and fresh usable observations rather than just the returned count", async () => {
     const { db, sqlite } = fixtures.open();
-    const insert = sqlite.prepare(`INSERT INTO worker_canary_runs
-      (id, check_id, idempotency_key, status, severity, observed_at, duration_ms, metadata_json, error, mode)
-      VALUES (?, ?, ?, 'ok', 'info', ?, 1, '{"executionStatus":"completed"}', NULL, 'status')`);
+    const seed = insertCanaryRows(sqlite);
     const empty = await loadCanaryStatus(db, NOW, "status");
     expect(empty.status).toBe("unknown");
     expect(empty.missingCheckIds).toEqual(expect.arrayContaining(EXPECTED_CANARY_CHECK_IDS));
     const first = EXPECTED_CANARY_CHECK_IDS[0];
-    insert.run(first, first, first, NOW);
+    seed([first]);
     const partial = await loadCanaryStatus(db, NOW, "status");
     expect(partial).toMatchObject({ status: "degraded", totalChecks: 1, presentCheckIds: [first] });
     expect(partial.missingCheckIds).toEqual(EXPECTED_CANARY_CHECK_IDS.slice(1));
-    for (const id of EXPECTED_CANARY_CHECK_IDS.slice(1)) insert.run(id, id, id, NOW);
+    seed(EXPECTED_CANARY_CHECK_IDS.slice(1));
     expect((await loadCanaryStatus(db, NOW + 7_200, "status")).status).toBe("healthy");
     sqlite.prepare("UPDATE worker_canary_runs SET observed_at = ? WHERE check_id = ?").run(NOW - 1, first);
     expect(await loadCanaryStatus(db, NOW + 7_200, "status")).toMatchObject({ status: "stale", staleCount: 1 });
@@ -1445,79 +1088,49 @@ describe("worker data invariant canaries", () => {
     useCanaryClock();
     const { db } = fixtures.open();
     await runAndPersistCanaryChecks(db, { observedAt: NOW + 86_400, mode: "status" });
-    expect(await loadCanaryStatus(db, NOW, "status")).toMatchObject({
-      status: "stale", staleCount: EXPECTED_CANARY_CHECK_IDS.length,
-    });
+    expect(await loadCanaryStatus(db, NOW, "status")).toMatchObject({ status: "stale", staleCount: EXPECTED_CANARY_CHECK_IDS.length });
   });
 
   it("does not turn absent required aggregates into measured zero findings", async () => {
-    const db = mockD1([]);
-    const summary = await runNow(db);
+    const summary = await runNow(mockD1([]));
     for (const checkId of ["blacklist-null-identity", "dex-liquidity-current-publication"]) {
-      expect(summary.results.find((result) => result.checkId === checkId)).toMatchObject({
-        status: "error", executionStatus: "failed",
-      });
+      expect(findCheck(summary, checkId)).toMatchObject({ status: "error", executionStatus: "failed" });
     }
   });
+
   it.each(["off", "shadow"] as const)(
     "returns the empty compatibility shape without querying retained rows in %s mode",
     async (mode) => {
       const db = mockD1([]);
-
-      const status = await loadCanaryStatus(db, NOW + 60, mode);
-
-      expect(status).toMatchObject({
-        checkedAt: NOW + 60,
-        status: "unknown",
-        latestRunAt: null,
-        maxAgeSec: 7_200,
-        totalChecks: 0,
-        okCount: 0,
-        degradedCount: 0,
-        errorCount: 0,
-        skippedCount: 0,
-        staleCount: 0,
-        checks: {},
+      expect(await loadCanaryStatus(db, NOW + 60, mode)).toMatchObject({
+        checkedAt: NOW + 60, status: "unknown", latestRunAt: null, maxAgeSec: 7_200,
+        totalChecks: 0, okCount: 0, degradedCount: 0, errorCount: 0, skippedCount: 0, staleCount: 0, checks: {},
       });
       expect(db.getHistory()).toHaveLength(0);
     },
   );
 
-
   it("reports missing mandatory tables as canary errors without aborting sibling checks", async () => {
     useCanaryClock();
-    const db = healthyD1({ fixture: "missing-tables" });
-
-    const summary = await runNow(db);
-
-    expect(summary.errorCount).toBe(12);
-    expect(summary.skippedCount).toBe(0);
-    expect(summary.degradedCount).toBe(1);
-    expect(summary.okCount).toBe(8);
-    expect(summary.worstStatus).toBe("error");
+    const summary = await runNow(healthyD1({ fixture: "missing-tables" }));
+    expect(summary).toMatchObject({ errorCount: 12, skippedCount: 0, degradedCount: 1, okCount: 8, worstStatus: "error" });
   });
 });
 
 describe("pricing canaries", () => {
+  const skippedRun = (offsetSec: number) => ({
+    started_at: NOW - offsetSec, status: "skipped_locked", metadata: JSON.stringify({ reason: "lease-locked" }),
+  });
+
   function pricingDb(rows: Record<string, unknown>[], publishedRows?: Record<string, unknown>[]) {
     return mockD1([
       { match: "canary-stablecoins-pricing-runs", matchBinds: [2], rows },
-      ...(publishedRows
-        ? [{ match: "canary-stablecoins-published-runs", rows: publishedRows }]
-        : []),
+      ...(publishedRows ? [{ match: "canary-stablecoins-published-runs", rows: publishedRows }] : []),
     ]);
   }
 
-  async function runPricingCheck(
-    checkId: string,
-    rows: Record<string, unknown>[],
-    publishedRows?: Record<string, unknown>[],
-  ) {
-    const summary = await runCanaryChecks(pricingDb(rows, publishedRows), {
-      observedAt: NOW,
-      mode: "status",
-    });
-    return summary.results.find((result) => result.checkId === checkId);
+  async function runPricingCheck(checkId: string, rows: Record<string, unknown>[], publishedRows?: Record<string, unknown>[]) {
+    return findCheck(await runCanaryChecks(pricingDb(rows, publishedRows), { observedAt: NOW, mode: "status" }), checkId);
   }
 
   it("registers and runs the pricing roster's own definitions", async () => {
@@ -1528,78 +1141,53 @@ describe("pricing canaries", () => {
   });
 
   it("grades the published priced cohort against the shared breadth share", async () => {
-    const healthy = await runPricingCheck("stablecoins-active-price-coverage", stablecoinsRunRows());
-    expect(healthy).toMatchObject({
-      status: "ok",
-      severity: "info",
-      metadata: { pricedActiveCount: ACTIVE_IDS.size, expectedActiveCount: ACTIVE_IDS.size },
+    expect(await runPricingCheck("stablecoins-active-price-coverage", stablecoinsRunRows())).toMatchObject({
+      status: "ok", severity: "info", metadata: { pricedActiveCount: ACTIVE_IDS.size, expectedActiveCount: ACTIVE_IDS.size },
     });
-
     const breadth = Math.ceil(ACTIVE_IDS.size * 0.05);
     const degraded = await runPricingCheck("stablecoins-active-price-coverage", stablecoinsRunRows({
-      pricedActiveCount: ACTIVE_IDS.size - breadth,
-      missingPriceCount: breadth,
+      pricedActiveCount: ACTIVE_IDS.size - breadth, missingPriceCount: breadth,
     }));
     expect(degraded).toMatchObject({ status: "degraded", severity: "warning" });
     expect(degraded?.error).toContain(`${breadth}/${ACTIVE_IDS.size} active assets are unpriced`);
-
-    const empty = await runPricingCheck("stablecoins-active-price-coverage", stablecoinsRunRows({
-      pricedActiveCount: 0,
-      missingPriceCount: ACTIVE_IDS.size,
-    }));
-    expect(empty).toMatchObject({ status: "error", severity: "error" });
+    expect(await runPricingCheck("stablecoins-active-price-coverage", stablecoinsRunRows({
+      pricedActiveCount: 0, missingPriceCount: ACTIVE_IDS.size,
+    }))).toMatchObject({ status: "error", severity: "error" });
   });
 
   it("fails closed when the run does not report priced coverage", async () => {
-    const check = await runPricingCheck("stablecoins-active-price-coverage", stablecoinsRunRows({
-      includeCoverage: false,
-    }));
-    expect(check).toMatchObject({
-      status: "error",
-      executionStatus: "failed",
-      executionFailureReason: "active-price-coverage-unreported",
+    expect(await runPricingCheck("stablecoins-active-price-coverage", stablecoinsRunRows({ includeCoverage: false }))).toMatchObject({
+      status: "error", executionStatus: "failed", executionFailureReason: "active-price-coverage-unreported",
     });
   });
 
   it("does not treat an aged producer row as current priced coverage", async () => {
-    const check = await runPricingCheck("stablecoins-active-price-coverage", stablecoinsRunRows({
-      startedAt: NOW - 3_600,
-    }));
-    expect(check).toMatchObject({
-      status: "error",
-      executionStatus: "failed",
-      executionFailureReason: "sync-stablecoins-run-stale",
+    expect(await runPricingCheck("stablecoins-active-price-coverage", stablecoinsRunRows({ startedAt: NOW - 3_600 }))).toMatchObject({
+      status: "error", executionStatus: "failed", executionFailureReason: "sync-stablecoins-run-stale",
       metadata: { runAgeSec: 3_600, maxAgeSec: 1_800 },
     });
   });
 
   it("degrades when the depeg observation cohort shrinks against the previous generation", async () => {
-    const stable = await runPricingCheck("depeg-observation-coverage", stablecoinsRunRows());
-    expect(stable).toMatchObject({
-      status: "ok",
-      metadata: { observedCount: ACTIVE_IDS.size, unavailableCount: 0 },
+    expect(await runPricingCheck("depeg-observation-coverage", stablecoinsRunRows())).toMatchObject({
+      status: "ok", metadata: { observedCount: ACTIVE_IDS.size, unavailableCount: 0 },
     });
-
     const escalated = await runPricingCheck("depeg-observation-coverage", [
-      ...stablecoinsRunRows({
-        unavailableCount: 5,
-        reasonCounts: { "primary-unusable": 2, "non-authoritative-reference": 3 },
-      }),
+      ...stablecoinsRunRows({ unavailableCount: 5, reasonCounts: { "primary-unusable": 2, "non-authoritative-reference": 3 } }),
       ...stablecoinsRunRows({ unavailableCount: 2, reasonCounts: { "primary-unusable": 2 }, startedAt: NOW - 960 }),
     ]);
     expect(escalated).toMatchObject({ status: "degraded", severity: "warning" });
     expect(escalated?.error).toContain("unavailable 2 -> 5");
     expect(escalated?.error).toContain("non-authoritative-reference+3");
     expect(escalated?.metadata).toMatchObject({
-      baselineAvailable: true,
-      unavailableDelta: 3,
-      reasonDelta: { "non-authoritative-reference": 3 },
+      baselineAvailable: true, unavailableDelta: 3, reasonDelta: { "non-authoritative-reference": 3 },
     });
   });
 
   it("keeps a stable depeg census ok without inventing a baseline", async () => {
-    const single = await runPricingCheck("depeg-observation-coverage", stablecoinsRunRows({ unavailableCount: 2 }));
-    expect(single).toMatchObject({ status: "ok", metadata: { baselineAvailable: false, unavailableCount: 2 } });
+    expect(await runPricingCheck("depeg-observation-coverage", stablecoinsRunRows({ unavailableCount: 2 }))).toMatchObject({
+      status: "ok", metadata: { baselineAvailable: false, unavailableCount: 2 },
+    });
   });
 
   it.each([true, false])("rejects inconsistent pricing census totals (current=%s)", async (current) => {
@@ -1633,93 +1221,45 @@ describe("pricing canaries", () => {
 
   it("grades the last published generation when newer attempts did not publish", async () => {
     const publication = stablecoinsRunRows({ startedAt: NOW - 960 })[0]!;
-    const skipped = {
-      started_at: NOW - 60,
-      status: "skipped_locked",
-      metadata: JSON.stringify({ reason: "lease-locked" }),
-    };
     const abandoned = {
-      started_at: NOW - 300,
-      status: "error",
-      metadata: JSON.stringify({
-        reason: "stale-slot-reconciled",
-        failureCategory: "platform-abandoned",
-        childDisposition: "abandoned",
-      }),
+      started_at: NOW - 300, status: "error",
+      metadata: JSON.stringify({ reason: "stale-slot-reconciled", failureCategory: "platform-abandoned", childDisposition: "abandoned" }),
     };
-
     for (const checkId of ["stablecoins-active-price-coverage", "depeg-observation-coverage"]) {
-      const check = await runPricingCheck(checkId, [skipped, abandoned], [publication]);
-      expect(check).toMatchObject({
-        status: "ok",
-        metadata: { runStartedAt: NOW - 960, runStatus: "ok", runAgeSec: 960 },
+      expect(await runPricingCheck(checkId, [skippedRun(60), abandoned], [publication])).toMatchObject({
+        status: "ok", metadata: { runStartedAt: NOW - 960, runStatus: "ok", runAgeSec: 960 },
       });
     }
   });
 
   it("fails closed when no generation published inside the producer budget", async () => {
-    const skipped = {
-      started_at: NOW - 60,
-      status: "skipped_locked",
-      metadata: JSON.stringify({ reason: "lease-locked" }),
-    };
-    const check = await runPricingCheck("stablecoins-active-price-coverage", [skipped], []);
-    expect(check).toMatchObject({
-      status: "error",
-      executionStatus: "failed",
-      executionFailureReason: "sync-stablecoins-run-unavailable",
+    expect(await runPricingCheck("stablecoins-active-price-coverage", [skippedRun(60)], [])).toMatchObject({
+      status: "error", executionStatus: "failed", executionFailureReason: "sync-stablecoins-run-unavailable",
       metadata: { runStartedAt: NOW - 60, runStatus: "skipped_locked", runAgeSec: 60 },
     });
   });
 
   it("compares against the previous published census, not a newer skipped attempt", async () => {
-    const current = stablecoinsRunRows({
-      unavailableCount: 2,
-      reasonCounts: { "primary-unusable": 2 },
-      startedAt: NOW - 60,
-    })[0]!;
-    const skipped = {
-      started_at: NOW - 120,
-      status: "skipped_locked",
-      metadata: JSON.stringify({ reason: "lease-locked" }),
-    };
+    const current = stablecoinsRunRows({ unavailableCount: 2, reasonCounts: { "primary-unusable": 2 }, startedAt: NOW - 60 })[0]!;
     const previous = stablecoinsRunRows({ startedAt: NOW - 960 })[0]!;
-
-    const check = await runPricingCheck(
-      "depeg-observation-coverage",
-      [current, skipped],
-      [current, previous],
-    );
-    expect(check).toMatchObject({
-      status: "degraded",
-      metadata: { baselineAvailable: true, unavailableDelta: 2, runStartedAt: NOW - 60 },
+    expect(await runPricingCheck("depeg-observation-coverage", [current, skippedRun(120)], [current, previous])).toMatchObject({
+      status: "degraded", metadata: { baselineAvailable: true, unavailableDelta: 2, runStartedAt: NOW - 60 },
     });
   });
 
   it("reports a held or failed depeg stage instead of healthy coverage", async () => {
     const held = await runPricingCheck("depeg-observation-coverage", [{
-      started_at: NOW - 60,
-      status: "degraded",
+      started_at: NOW - 60, status: "degraded",
       metadata: JSON.stringify({
         cacheWriteMode: "published",
         activePriceCoverage: { expectedActiveCount: ACTIVE_IDS.size, pricedActiveCount: ACTIVE_IDS.size, missingPriceCount: 0 },
-        quality: {
-          reason: "depeg-open-event-limit-reached",
-          depegObservation: null,
-          depegObservationUnavailableReason: "depeg-open-event-limit-reached",
-        },
+        quality: { reason: "depeg-open-event-limit-reached", depegObservation: null, depegObservationUnavailableReason: "depeg-open-event-limit-reached" },
       }),
     }]);
     expect(held).toMatchObject({ status: "degraded", severity: "warning" });
     expect(held?.error).toContain("depeg-open-event-limit-reached");
-
-    const unreported = await runPricingCheck("depeg-observation-coverage", stablecoinsRunRows({
-      includeCensus: false,
-    }));
-    expect(unreported).toMatchObject({
-      status: "error",
-      executionStatus: "failed",
-      executionFailureReason: "depeg-observation-unreported",
+    expect(await runPricingCheck("depeg-observation-coverage", stablecoinsRunRows({ includeCensus: false }))).toMatchObject({
+      status: "error", executionStatus: "failed", executionFailureReason: "depeg-observation-unreported",
     });
   });
 });

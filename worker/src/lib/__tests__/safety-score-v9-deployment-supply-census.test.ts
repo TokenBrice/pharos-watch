@@ -204,37 +204,62 @@ function replayRecordedRpc(): () => void {
   };
 }
 
-function solanaRpc(options: {
+interface SolanaAccountFixture {
+  owner?: string;
+  decimals?: number;
+  supply?: string;
+  parsedType?: string;
+}
+
+interface SolanaRpcOptions {
   readonly supply?: string;
   readonly decimals?: number;
   readonly blockTimeSec?: number;
   readonly slot?: number;
-} = {}): DeploymentSupplyCensusNonEvmDependencies["fetchSafetyScoreV9SolanaRpc"] {
+  readonly slots?: number[] | null;
+  readonly blockHash?: string;
+  readonly accounts?: (SolanaAccountFixture | null)[];
+  readonly calls?: [string, unknown[]][];
+}
+
+function solanaMint(overrides: SolanaAccountFixture = {}): SolanaAccountFixture {
+  return { owner: TOKEN_PROGRAM, decimals: 6, supply: "1000000", parsedType: "mint", ...overrides };
+}
+
+function solanaRpc(options: SolanaRpcOptions = {}): SafetyScoreV9SolanaRpcFetcher {
   return (async <T>(method: string, params: unknown[]): Promise<T | null> => {
+    options.calls?.push([method, params]);
+    const slot = options.slot ?? 500;
     if (method === "getMultipleAccounts") {
       const addresses = params[0] as string[];
       return {
-        context: { slot: options.slot ?? 500 },
-        value: addresses.map(() => ({
-          owner: TOKEN_PROGRAM,
-          data: {
-            parsed: {
-              type: "mint",
-              info: { supply: options.supply ?? "1000000", decimals: options.decimals ?? 6 },
+        context: { slot },
+        value: addresses.map((_, index) => {
+          const account = options.accounts === undefined
+            ? solanaMint({ supply: options.supply ?? "1000000", decimals: options.decimals ?? 6 })
+            : options.accounts[index] ?? null;
+          if (account === null) return null;
+          return {
+            owner: account.owner ?? TOKEN_PROGRAM,
+            data: {
+              parsed: {
+                type: account.parsedType ?? "mint",
+                info: { supply: account.supply ?? "1000000", decimals: account.decimals ?? 6 },
+              },
             },
-          },
-        })),
+          };
+        }),
       } as T;
     }
-    if (method === "getBlocks") return [(options.slot ?? 500) - 1] as T;
+    if (method === "getBlocks") return (options.slots === undefined ? [slot - 1] : options.slots) as T;
     if (method === "getBlock") {
       return {
         blockTime: options.blockTimeSec ?? CLOCK - 60,
-        blockhash: SOLANA_BLOCK_HASH,
+        blockhash: options.blockHash ?? SOLANA_BLOCK_HASH,
       } as T;
     }
     return null;
-  }) as DeploymentSupplyCensusNonEvmDependencies["fetchSafetyScoreV9SolanaRpc"];
+  }) as SafetyScoreV9SolanaRpcFetcher;
 }
 
 function moveSupply(options: {
@@ -450,96 +475,52 @@ describe("deployment supply census assembly", () => {
     expect(SafetyScoreV9DeploymentSupplyCensusSchema.parse(census)).toEqual(census);
   });
 
-  it("leaves an unsupported chain null instead of inventing a quantity", async () => {
+  it.each([
+    [
+      "leaves an unsupported chain null instead of inventing a quantity",
+      "sui-asset",
+      [{ chain: "sui", address: SUI_TYPE }],
+      { aggregateUsd: 1_000_000_000, chainUsd: { sui: 1_000_000_000 }, priceUsd: 1 },
+      { routeId: `sui:${SUI_TYPE}`, code: "census-rejected:read-unavailable" },
+    ],
+    [
+      "reads no sibling when one reviewed roster route cannot be measured",
+      "mixed-asset",
+      [{ chain: "solana", address: SOLANA_MINT }, { chain: "ethereum", address: EVM_ETHLIKE, reviewed: false }],
+      { aggregateUsd: 1_000_000_000, priceUsd: 1 },
+      { routeId: `ethereum:${EVM_ETHLIKE}`, code: "census-rejected:route-unreviewed" },
+    ],
+    [
+      "rejects an over-cap roster whole rather than truncating it",
+      "over-cap",
+      Array.from({ length: 65 }, (_, i) => ({ chain: "solana", address: `${SOLANA_MINT.slice(0, -2)}${i.toString(36).padStart(2, "0")}` })),
+      { aggregateUsd: 1_000_000_000, priceUsd: 1 },
+      { routeId: null, code: "census-rejected:deployment-over-cap" },
+    ],
+    [
+      "names a missing aggregate denominator as an unavailable read and measures nothing",
+      "no-aggregate",
+      [{ chain: "solana", address: SOLANA_MINT }],
+      { aggregateUsd: null, priceUsd: 1 },
+      { routeId: null, code: "census-rejected:read-unavailable" },
+    ],
+  ] as const)("%s", async (_label, assetId, routes, econ, expectedRejected) => {
     const solana = vi.fn(solanaRpc());
     const move = vi.fn(moveSupply({ rawSupply: 1n }));
-    const meta = fixtureMeta("sui-asset", [{ chain: "sui", address: SUI_TYPE }]);
-    const generation = await run(["sui-asset"], [meta], {
-      "sui-asset": { aggregateUsd: 1_000_000_000, chainUsd: { sui: 1_000_000_000 }, priceUsd: 1 },
-    }, {
-      dependencies: { nonEvm: {
-        fetchSafetyScoreV9SolanaRpc: solana.mock as unknown as DeploymentSupplyCensusNonEvmDependencies["fetchSafetyScoreV9SolanaRpc"],
-        fetchMoveFungibleAssetSupply: move,
-      } },
+    const generation = await run([assetId], [fixtureMeta(assetId, routes)], { [assetId]: econ }, {
+      dependencies: {
+        nonEvm: {
+          fetchSafetyScoreV9SolanaRpc: solana as unknown as SafetyScoreV9SolanaRpcFetcher,
+          fetchMoveFungibleAssetSupply: move,
+        },
+      },
     });
-
-    const census = packet(generation, "sui-asset");
+    const census = packet(generation, assetId);
     expect(census.deployments).toEqual([]);
     expect(census.conservation).toMatchObject({ rosterComplete: false, conserved: false });
-    expect(census.rejected).toEqual([{
-      routeId: `sui:${SUI_TYPE}`,
-      code: "census-rejected:read-unavailable",
-    }]);
-    // No reader is asked for a chain family it does not support.
+    expect(census.rejected).toEqual([expectedRejected]);
     expect(solana).not.toHaveBeenCalled();
     expect(move).not.toHaveBeenCalled();
-  });
-
-  it("reads no sibling when one reviewed roster route cannot be measured", async () => {
-    const solana = vi.fn(solanaRpc());
-    const meta = fixtureMeta("mixed-asset", [
-      { chain: "solana", address: SOLANA_MINT },
-      { chain: "ethereum", address: EVM_ETHLIKE, reviewed: false },
-    ]);
-    const generation = await run(["mixed-asset"], [meta], {
-      "mixed-asset": { aggregateUsd: 1_000_000_000, priceUsd: 1 },
-    }, {
-      dependencies: { nonEvm: {
-        fetchSafetyScoreV9SolanaRpc: solana.mock as unknown as DeploymentSupplyCensusNonEvmDependencies["fetchSafetyScoreV9SolanaRpc"],
-      } },
-    });
-
-    const census = packet(generation, "mixed-asset");
-    expect(census.deployments).toEqual([]);
-    expect(census.conservation).toMatchObject({ rosterComplete: false, conserved: false });
-    expect(census.rejected).toEqual([{
-      routeId: `ethereum:${EVM_ETHLIKE}`,
-      code: "census-rejected:route-unreviewed",
-    }]);
-    // A partial packet is not worth spending the shared read budget.
-    expect(solana).not.toHaveBeenCalled();
-  });
-
-  it("rejects an over-cap roster whole rather than truncating it", async () => {
-    const routes = Array.from({ length: 65 }, (_, index) => ({
-      chain: "solana",
-      address: `${SOLANA_MINT.slice(0, -2)}${index.toString(36).padStart(2, "0")}`,
-    }));
-    const meta = fixtureMeta("over-cap", routes);
-    const solana = vi.fn(solanaRpc());
-    const generation = await run(["over-cap"], [meta], {
-      "over-cap": { aggregateUsd: 1_000_000_000, priceUsd: 1 },
-    }, {
-      dependencies: { nonEvm: {
-        fetchSafetyScoreV9SolanaRpc: solana.mock as unknown as DeploymentSupplyCensusNonEvmDependencies["fetchSafetyScoreV9SolanaRpc"],
-      } },
-    });
-
-    const census = packet(generation, "over-cap");
-    expect(census.deployments).toEqual([]);
-    expect(census.rejected).toEqual([{
-      routeId: null,
-      code: "census-rejected:deployment-over-cap",
-    }]);
-    expect(solana).not.toHaveBeenCalled();
-  });
-
-  it("names a missing aggregate denominator as an unavailable read and measures nothing", async () => {
-    const meta = fixtureMeta("no-aggregate", [{ chain: "solana", address: SOLANA_MINT }]);
-    const solana = vi.fn(solanaRpc());
-    const generation = await run(["no-aggregate"], [meta], {
-      "no-aggregate": { aggregateUsd: null, priceUsd: 1 },
-    }, {
-      dependencies: { nonEvm: {
-        fetchSafetyScoreV9SolanaRpc: solana as unknown as DeploymentSupplyCensusNonEvmDependencies["fetchSafetyScoreV9SolanaRpc"],
-      } },
-    });
-
-    const census = packet(generation, "no-aggregate");
-    expect(census.deployments).toEqual([]);
-    expect(census.conservation).toMatchObject({ rosterComplete: false, conserved: false });
-    expect(census.rejected).toEqual([{ routeId: null, code: "census-rejected:read-unavailable" }]);
-    expect(solana).not.toHaveBeenCalled();
   });
 
   it("admits Solana and Move bounds with their own pins inside the conservation budget", async () => {
@@ -754,28 +735,26 @@ function censusGeneration(
   });
 }
 
+const readCensus = (db: D1Database, clockSec = STORE_CLOCK) => readSafetyScoreV9DeploymentSupplyCensus(db, { clockSec });
+const writeCensus = writeSafetyScoreV9DeploymentSupplyCensusGeneration;
+
 describe("deployment supply census generation store", () => {
   afterEach(() => fixtures.closeAll());
 
   it("round-trips one cohort generation through its cache row", async () => {
     const { sqlite, db } = fixtures.open();
     const created = censusGeneration();
-
-    const written = await writeSafetyScoreV9DeploymentSupplyCensusGeneration(db, created);
+    const written = await writeCensus(db, created);
     expect(written).toMatchObject({
-      generationId: created.generationId,
-      capturedAtSec: STORE_CLOCK,
-      assetIds: ["usdc-circle"],
-      written: true,
-      skippedBecauseNewer: false,
+      generationId: created.generationId, capturedAtSec: STORE_CLOCK, assetIds: ["usdc-circle"],
+      written: true, skippedBecauseNewer: false,
     });
     expect(written.storedBytes).toBeGreaterThan(0);
     expect(sqlite.prepare("SELECT updated_at FROM cache WHERE key = ?").get(
       SAFETY_SCORE_V9_DEPLOYMENT_SUPPLY_CENSUS_GENERATION_CACHE_KEY,
     )).toEqual({ updated_at: STORE_CLOCK });
 
-    const read = await readSafetyScoreV9DeploymentSupplyCensus(db, { clockSec: STORE_CLOCK });
-    expect(read).toMatchObject({
+    expect(await readCensus(db)).toMatchObject({
       state: "ok",
       generationId: created.generationId,
       capturedAtSec: STORE_CLOCK,
@@ -789,45 +768,32 @@ describe("deployment supply census generation store", () => {
 
   it("returns missing, never an empty census, before any generation is stored", async () => {
     const { db } = fixtures.open();
-    expect(await readSafetyScoreV9DeploymentSupplyCensus(db, { clockSec: STORE_CLOCK })).toMatchObject({
-      state: "missing",
-      generationId: null,
-      registryFingerprint: null,
-      sourceBaseInputGenerationId: null,
-      byId: {},
-      excluded: [],
+    expect(await readCensus(db)).toMatchObject({
+      state: "missing", generationId: null, registryFingerprint: null, sourceBaseInputGenerationId: null, byId: {}, excluded: [],
     });
   });
 
   it("refuses a non-integer read clock instead of serving bounds", async () => {
     const { db } = fixtures.open();
-    await writeSafetyScoreV9DeploymentSupplyCensusGeneration(db, censusGeneration());
-    await expect(readSafetyScoreV9DeploymentSupplyCensus(db, { clockSec: Number.NaN }))
-      .rejects.toThrow("nonnegative integer clock");
-    await expect(readSafetyScoreV9DeploymentSupplyCensus(db, { clockSec: 1.5 }))
-      .rejects.toThrow("nonnegative integer clock");
+    await writeCensus(db, censusGeneration());
+    for (const clockSec of [Number.NaN, 1.5]) {
+      await expect(readCensus(db, clockSec)).rejects.toThrow("nonnegative integer clock");
+    }
   });
 
   it("serves a bound through the chain-supply ceiling and omits it afterwards without re-dating", async () => {
     const { db } = fixtures.open();
     const observedAtSec = STORE_CLOCK;
-    await writeSafetyScoreV9DeploymentSupplyCensusGeneration(db, censusGeneration({
+    await writeCensus(db, censusGeneration({
       capturedAtSec: observedAtSec + V9_CANDIDATE_POLICY_V1.policy.semantic.supplyAttribution.observationMaxAgeSec,
-      censusById: {
-        "usdc-circle": censusPacket({ observedAtSec }),
-        "usdt-tether": censusPacket({ observedAtSec }),
-      },
+      censusById: { "usdc-circle": censusPacket({ observedAtSec }), "usdt-tether": censusPacket({ observedAtSec }) },
     }));
 
-    const atCeiling = await readSafetyScoreV9DeploymentSupplyCensus(db, {
-      clockSec: observedAtSec + SAFETY_SCORE_V9_DEPLOYMENT_SUPPLY_CENSUS_MAX_AGE_SEC,
-    });
+    const atCeiling = await readCensus(db, observedAtSec + SAFETY_SCORE_V9_DEPLOYMENT_SUPPLY_CENSUS_MAX_AGE_SEC);
     expect(atCeiling.state).toBe("ok");
     expect(atCeiling.byId["usdc-circle"]?.observedAtSec).toBe(observedAtSec);
 
-    const expired = await readSafetyScoreV9DeploymentSupplyCensus(db, {
-      clockSec: observedAtSec + SAFETY_SCORE_V9_DEPLOYMENT_SUPPLY_CENSUS_MAX_AGE_SEC + 1,
-    });
+    const expired = await readCensus(db, observedAtSec + SAFETY_SCORE_V9_DEPLOYMENT_SUPPLY_CENSUS_MAX_AGE_SEC + 1);
     expect(expired.byId).toEqual({});
     expect(expired.excluded).toEqual([
       { assetId: "usdc-circle", reason: "observation-stale" },
@@ -838,176 +804,86 @@ describe("deployment supply census generation store", () => {
   it("rejects a malformed or tampered stored row instead of serving an empty census", async () => {
     const { sqlite, db } = fixtures.open();
     const key = SAFETY_SCORE_V9_DEPLOYMENT_SUPPLY_CENSUS_GENERATION_CACHE_KEY;
-    const insert = sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)");
+    sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run(key, "{not-json", STORE_CLOCK);
+    expect(await readCensus(db)).toMatchObject({ state: "invalid", generationId: null, byId: {} });
 
-    insert.run(key, "{not-json", STORE_CLOCK);
-    expect(await readSafetyScoreV9DeploymentSupplyCensus(db, { clockSec: STORE_CLOCK })).toMatchObject({
-      state: "invalid",
-      generationId: null,
-      byId: {},
-    });
-
-    const created = censusGeneration();
-    const tampered = JSON.parse(serializeSafetyScoreV9DeploymentSupplyCensusGeneration(created)) as Record<string, unknown>;
+    const tampered = JSON.parse(serializeSafetyScoreV9DeploymentSupplyCensusGeneration(censusGeneration())) as Record<string, unknown>;
     tampered.capturedAtSec = STORE_CLOCK + 1;
     sqlite.prepare("UPDATE cache SET value = ? WHERE key = ?").run(JSON.stringify(tampered), key);
-    expect(await readSafetyScoreV9DeploymentSupplyCensus(db, { clockSec: STORE_CLOCK + 2 })).toMatchObject({
-      state: "invalid",
-      byId: {},
-    });
+    expect(await readCensus(db, STORE_CLOCK + 2)).toMatchObject({ state: "invalid", byId: {} });
   });
 
-  it("refuses packets that postdate the generation clock or are already stale at capture", () => {
-    expect(() => censusGeneration({ capturedAtSec: STORE_CLOCK - 1 })).toThrow();
-    expect(() => censusGeneration({ capturedAtSec: STORE_CLOCK + 1_801 })).toThrow();
-    expect(censusGeneration({ capturedAtSec: STORE_CLOCK + 1_800 }).censusById["usdc-circle"]?.observedAtSec)
-      .toBe(STORE_CLOCK);
-  });
-
-  it("rejects a packet whose deployment row lost its pinned header", () => {
-    const row = censusRow();
-    expect(() => censusGeneration({
-      censusById: {
-        "usdc-circle": censusPacket({ deployments: [{ ...row, pin: undefined } as never] }),
-      },
-    })).toThrow();
-  });
-
-  it("rejects a packet that misstates its own row conservation", () => {
-    const declared = censusPacket();
-    expect(() => censusGeneration({
-      censusById: {
-        "usdc-circle": censusPacket({
-          conservation: { ...declared.conservation, measuredSupplyUsd: declared.conservation.measuredSupplyUsd + 1 },
-        }),
-      },
-    })).toThrow();
-    expect(() => censusGeneration({
-      censusById: {
-        "usdc-circle": censusPacket({
-          rejected: [{ routeId: null, code: "census-rejected:roster-incomplete" }],
-        }),
-      },
-    })).toThrow();
-  });
+  it.each([
+    ["packets that postdate the generation clock or are already stale at capture", () => {
+      expect(() => censusGeneration({ capturedAtSec: STORE_CLOCK - 1 })).toThrow();
+      expect(() => censusGeneration({ capturedAtSec: STORE_CLOCK + 1_801 })).toThrow();
+      expect(censusGeneration({ capturedAtSec: STORE_CLOCK + 1_800 }).censusById["usdc-circle"]?.observedAtSec).toBe(STORE_CLOCK);
+    }],
+    ["a packet whose deployment row lost its pinned header", () => {
+      expect(() => censusGeneration({
+        censusById: { "usdc-circle": censusPacket({ deployments: [{ ...censusRow(), pin: undefined } as never] }) },
+      })).toThrow();
+    }],
+    ["a packet that misstates its own row conservation", () => {
+      const declared = censusPacket();
+      expect(() => censusGeneration({
+        censusById: { "usdc-circle": censusPacket({ conservation: { ...declared.conservation, measuredSupplyUsd: declared.conservation.measuredSupplyUsd + 1 } }) },
+      })).toThrow();
+      expect(() => censusGeneration({
+        censusById: { "usdc-circle": censusPacket({ rejected: [{ routeId: null, code: "census-rejected:roster-incomplete" }] }) },
+      })).toThrow();
+    }],
+  ] as const)("refuses %s", (_label, check) => { check(); });
 
   it("replaces the cohort wholesale and lets no older clock regress the stored generation", async () => {
     const { db } = fixtures.open();
-    const first = censusGeneration({
-      censusById: { "usdc-circle": censusPacket(), "usdt-tether": censusPacket() },
-    });
-    await writeSafetyScoreV9DeploymentSupplyCensusGeneration(db, first);
+    const first = censusGeneration({ censusById: { "usdc-circle": censusPacket(), "usdt-tether": censusPacket() } });
+    await writeCensus(db, first);
 
     const second = censusGeneration({
       capturedAtSec: STORE_CLOCK + 60,
       censusById: { "usdc-circle": censusPacket({ observedAtSec: STORE_CLOCK + 60 }) },
     });
-    expect((await writeSafetyScoreV9DeploymentSupplyCensusGeneration(db, second)).written).toBe(true);
+    expect((await writeCensus(db, second)).written).toBe(true);
 
-    const afterSecond = await readSafetyScoreV9DeploymentSupplyCensus(db, { clockSec: STORE_CLOCK + 60 });
+    const afterSecond = await readCensus(db, STORE_CLOCK + 60);
     expect(Object.keys(afterSecond.byId)).toEqual(["usdc-circle"]);
     expect(afterSecond.generationId).toBe(second.generationId);
 
-    const stale = await writeSafetyScoreV9DeploymentSupplyCensusGeneration(db, first);
+    const stale = await writeCensus(db, first);
     expect(stale).toMatchObject({ written: false, skippedBecauseNewer: true });
-    expect((await readSafetyScoreV9DeploymentSupplyCensus(db, { clockSec: STORE_CLOCK + 60 })).generationId)
-      .toBe(second.generationId);
+    expect((await readCensus(db, STORE_CLOCK + 60)).generationId).toBe(second.generationId);
   });
 });
 
 const CENSUS = V9_CANDIDATE_POLICY_V1.policy.semantic.supplyAttribution.deploymentSupplyCensus;
 const SUPPLY = V9_CANDIDATE_POLICY_V1.policy.semantic.supplyAttribution;
 const NON_EVM_CLOCK = 1_793_294_244;
-const SPL_TOKEN_PROGRAM = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
 const TOKEN_2022_PROGRAM = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb";
-const SOLANA_PIN_HASH = "1".repeat(32);
-const APTOS_ADDRESS = `0x${"a".repeat(64)}`;
 const MOVE_PACKAGE = `0x${"b".repeat(64)}`;
 
-interface SolanaAccountFixture {
-  owner?: string;
-  decimals?: number;
-  supply?: string;
-  parsedType?: string;
-}
+const solanaAccountRpc = (opts: SolanaRpcOptions = {}) => solanaRpc({ blockTimeSec: NON_EVM_CLOCK - 60, ...opts });
 
-function solanaMint(overrides: SolanaAccountFixture = {}): SolanaAccountFixture {
-  return { owner: SPL_TOKEN_PROGRAM, decimals: 6, supply: "1000000", parsedType: "mint", ...overrides };
-}
-
-function solanaTarget(
+function nonEvmTarget(
+  chainId: string,
+  assetId: string,
   address: string,
   overrides: Partial<DeploymentSupplyCensusReadTarget> = {},
 ): DeploymentSupplyCensusReadTarget {
-  return {
-    assetId: "ausd-agora",
-    chainId: "solana",
-    tokenAddress: address,
-    routeId: `solana:${address}`,
-    expectedDecimals: 6,
-    ...overrides,
-  };
+  return { assetId, chainId, tokenAddress: address, routeId: `${chainId}:${address}`, expectedDecimals: 6, ...overrides };
 }
+const solanaTarget = (address: string, overrides?: Partial<DeploymentSupplyCensusReadTarget>) =>
+  nonEvmTarget("solana", "ausd-agora", address, overrides);
+const moveTarget = (address: string, overrides?: Partial<DeploymentSupplyCensusReadTarget>) =>
+  nonEvmTarget("aptos", "sfrxusd-frax", address, overrides);
 
-function moveTarget(
-  address: string,
-  overrides: Partial<DeploymentSupplyCensusReadTarget> = {},
-): DeploymentSupplyCensusReadTarget {
-  return {
-    assetId: "sfrxusd-frax",
-    chainId: "aptos",
-    tokenAddress: address,
-    routeId: `aptos:${address}`,
-    expectedDecimals: 6,
-    ...overrides,
-  };
-}
+const observeNonEvm = (
+  chainId: string,
+  targets: readonly DeploymentSupplyCensusReadTarget[],
+  deps?: Partial<DeploymentSupplyCensusNonEvmDependencies>,
+) => observeDeploymentSupplyCensusNonEvmChain({ chainId, targets, scoringClockSec: NON_EVM_CLOCK, chainRpcs: new Map() }, deps);
 
-interface SolanaFixtureOptions {
-  slot?: number;
-  slots?: number[] | null;
-  blockTime?: number;
-  blockHash?: string;
-  accounts?: (SolanaAccountFixture | null)[];
-  calls?: [string, unknown[]][];
-}
-
-function solanaAccountRpc(options: SolanaFixtureOptions = {}): SafetyScoreV9SolanaRpcFetcher {
-  return async <T>(method: string, params: unknown[]): Promise<T | null> => {
-    options.calls?.push([method, params]);
-    if (method === "getMultipleAccounts") {
-      const addresses = params[0] as string[];
-      return {
-        context: { slot: options.slot ?? 500 },
-        value: addresses.map((_, index) => {
-          const account = options.accounts === undefined ? solanaMint() : options.accounts[index] ?? null;
-          if (account === null) return null;
-          return {
-            owner: account.owner ?? SPL_TOKEN_PROGRAM,
-            data: {
-              parsed: {
-                type: account.parsedType ?? "mint",
-                info: { supply: account.supply ?? "1000000", decimals: account.decimals ?? 6 },
-              },
-            },
-          };
-        }),
-      } as T;
-    }
-    if (method === "getBlocks") return (options.slots === undefined ? [499] : options.slots) as T;
-    if (method === "getBlock") {
-      return {
-        blockTime: options.blockTime ?? NON_EVM_CLOCK - 60,
-        blockhash: options.blockHash ?? SOLANA_PIN_HASH,
-      } as T;
-    }
-    return null;
-  };
-}
-
-function measured(
-  result: DeploymentSupplyCensusChainRead,
-): Extract<DeploymentSupplyCensusChainRead, { kind: "measured" }> {
+function measured(result: DeploymentSupplyCensusChainRead): Extract<DeploymentSupplyCensusChainRead, { kind: "measured" }> {
   if (result.kind !== "measured") throw new Error(`expected measured chain read, received ${result.reason}`);
   return result;
 }
@@ -1024,57 +900,33 @@ describe("non-EVM census chain family", () => {
   });
 
   it("returns an asset-level read-unavailable rejection for a chain without a reviewed reader, never zero", async () => {
-    const suiTarget: DeploymentSupplyCensusReadTarget = {
-      assetId: "ausd-agora", chainId: "sui", tokenAddress: `0x${"1".repeat(64)}::ausd::AUSD`,
-      routeId: "sui:ausd", expectedDecimals: 6,
-    };
+    const suiTarget = nonEvmTarget("sui", "ausd-agora", `0x${"1".repeat(64)}::ausd::AUSD`, { routeId: "sui:ausd" });
     for (const chainId of ["sui", "starknet", "stellar"]) {
-      const result = await observeDeploymentSupplyCensusNonEvmChain({
-        chainId,
-        targets: [suiTarget],
-        scoringClockSec: NON_EVM_CLOCK,
-        chainRpcs: new Map(),
-      });
-      expect(result).toEqual({ kind: "rejected", reason: "read-unavailable" });
+      expect(await observeNonEvm(chainId, [suiTarget])).toEqual({ kind: "rejected", reason: "read-unavailable" });
     }
   });
 });
 
 describe("Solana finalized-slot census", () => {
+  const readSolana = (opts: SolanaRpcOptions, targets = [solanaTarget("MintA")]) =>
+    observeNonEvm("solana", targets, { fetchSafetyScoreV9SolanaRpc: solanaAccountRpc(opts) });
+
   it("pins one produced finalized block for a batch of mints", async () => {
     const calls: [string, unknown[]][] = [];
-    const rpc = solanaAccountRpc({
+    const result = measured(await readSolana({
       calls,
       accounts: [solanaMint({ supply: "1000000" }), solanaMint({ supply: "2000000", owner: TOKEN_2022_PROGRAM })],
-    });
-    const result = measured(await observeDeploymentSupplyCensusNonEvmChain({
-      chainId: "solana",
-      targets: [solanaTarget("MintA"), solanaTarget("MintB")],
-      scoringClockSec: NON_EVM_CLOCK,
-      chainRpcs: new Map(),
-    }, { fetchSafetyScoreV9SolanaRpc: rpc }));
+    }, [solanaTarget("MintA"), solanaTarget("MintB")]));
 
-    const accountsCall = calls.find(([method]) => method === "getMultipleAccounts");
-    expect(accountsCall?.[1]).toEqual([
-      ["MintA", "MintB"],
-      { commitment: "finalized", encoding: "jsonParsed" },
-    ]);
-    expect(calls.filter(([method]) => method === "getBlocks")).toHaveLength(1);
-    expect(calls.filter(([method]) => method === "getBlock")).toHaveLength(1);
-    expect(calls.find(([method]) => method === "getBlocks")?.[1]).toEqual([
-      436, 500, { commitment: "finalized", minContextSlot: 500 },
-    ]);
+    expect(calls.find(([m]) => m === "getMultipleAccounts")?.[1]).toEqual([["MintA", "MintB"], { commitment: "finalized", encoding: "jsonParsed" }]);
+    expect(calls.filter(([m]) => m === "getBlocks")).toHaveLength(1);
+    expect(calls.filter(([m]) => m === "getBlock")).toHaveLength(1);
+    expect(calls.find(([m]) => m === "getBlocks")?.[1]).toEqual([436, 500, { commitment: "finalized", minContextSlot: 500 }]);
 
     expect(result.rows.get("solana:MintA")).toEqual({
       decimals: 6,
       totalSupplyRaw: "1000000",
-      pin: {
-        kind: "solana-finalized-slot",
-        slot: 499,
-        blockHash: SOLANA_PIN_HASH,
-        blockTimeSec: NON_EVM_CLOCK - 60,
-        mintProgramOwner: SPL_TOKEN_PROGRAM,
-      },
+      pin: { kind: "solana-finalized-slot", slot: 499, blockHash: SOLANA_BLOCK_HASH, blockTimeSec: NON_EVM_CLOCK - 60, mintProgramOwner: TOKEN_PROGRAM },
     });
     const mintBPin = result.rows.get("solana:MintB")?.pin;
     expect(mintBPin?.kind === "solana-finalized-slot" ? mintBPin.mintProgramOwner : null).toBe(TOKEN_2022_PROGRAM);
@@ -1082,215 +934,138 @@ describe("Solana finalized-slot census", () => {
   });
 
   it("batches mint reads by the policy account cap", async () => {
-    const batchSizes: number[] = [];
-    const rpc: SafetyScoreV9SolanaRpcFetcher = async <T>(method: string, params: unknown[]): Promise<T | null> => {
-      if (method === "getMultipleAccounts") {
-        const addresses = params[0] as string[];
-        batchSizes.push(addresses.length);
-        expect(params[1]).toEqual({ commitment: "finalized", encoding: "jsonParsed" });
-        return {
-          context: { slot: 900 },
-          value: addresses.map(() => ({
-            owner: SPL_TOKEN_PROGRAM,
-            data: { parsed: { type: "mint", info: { supply: "1", decimals: 6 } } },
-          })),
-        } as T;
-      }
-      if (method === "getBlocks") return [899] as T;
-      if (method === "getBlock") return { blockTime: NON_EVM_CLOCK - 10, blockhash: SOLANA_PIN_HASH } as T;
-      return null;
-    };
-    const targets = Array.from({ length: CENSUS.solanaMaxAccountsPerRequest + 1 }, (_, index) =>
-      solanaTarget(`Mint${index}`));
-    const result = measured(await observeDeploymentSupplyCensusNonEvmChain({
-      chainId: "solana", targets, scoringClockSec: NON_EVM_CLOCK, chainRpcs: new Map(),
-    }, { fetchSafetyScoreV9SolanaRpc: rpc }));
-
-    expect(batchSizes).toEqual([CENSUS.solanaMaxAccountsPerRequest, 1]);
+    const calls: [string, unknown[]][] = [];
+    const targets = Array.from({ length: CENSUS.solanaMaxAccountsPerRequest + 1 }, (_, i) => solanaTarget(`Mint${i}`));
+    const result = measured(await readSolana({ calls, slot: 900, supply: "1", blockTimeSec: NON_EVM_CLOCK - 10 }, targets));
+    const accountCalls = calls.filter(([m]) => m === "getMultipleAccounts");
+    for (const [, params] of accountCalls) expect(params[1]).toEqual({ commitment: "finalized", encoding: "jsonParsed" });
+    expect(accountCalls.map(([, params]) => (params[0] as string[]).length)).toEqual([CENSUS.solanaMaxAccountsPerRequest, 1]);
     expect(result.rows.size).toBe(targets.length);
     expect(result.rejected.size).toBe(0);
   });
 
   it("admits the observation boundary and rejects a future or stale pin", async () => {
-    const read = (blockTime: number) => observeDeploymentSupplyCensusNonEvmChain({
-      chainId: "solana",
-      targets: [solanaTarget("MintA")],
-      scoringClockSec: NON_EVM_CLOCK,
-      chainRpcs: new Map(),
-    }, { fetchSafetyScoreV9SolanaRpc: solanaAccountRpc({ blockTime }) });
-
-    expect(measured(await read(NON_EVM_CLOCK)).rows.get("solana:MintA")?.pin.blockTimeSec).toBe(NON_EVM_CLOCK);
-    expect(measured(await read(NON_EVM_CLOCK - SUPPLY.observationMaxAgeSec)).rows.size).toBe(1);
-    expect(measured(await read(NON_EVM_CLOCK - SUPPLY.observationMaxAgeSec - 1)).rejected.get("solana:MintA"))
-      .toBe("observation-stale");
-    expect(measured(await read(NON_EVM_CLOCK + 1)).rejected.get("solana:MintA")).toBe("future-dated-pin");
+    expect(measured(await readSolana({ blockTimeSec: NON_EVM_CLOCK })).rows.get("solana:MintA")?.pin.blockTimeSec).toBe(NON_EVM_CLOCK);
+    expect(measured(await readSolana({ blockTimeSec: NON_EVM_CLOCK - SUPPLY.observationMaxAgeSec })).rows.size).toBe(1);
+    expect(measured(await readSolana({ blockTimeSec: NON_EVM_CLOCK - SUPPLY.observationMaxAgeSec - 1 })).rejected.get("solana:MintA")).toBe("observation-stale");
+    expect(measured(await readSolana({ blockTimeSec: NON_EVM_CLOCK + 1 })).rejected.get("solana:MintA")).toBe("future-dated-pin");
   });
 
   it("rejects malformed or unreviewed mint reads without publishing a quantity", async () => {
-    const read = async (account: SolanaAccountFixture | null, target = solanaTarget("MintA")) =>
-      measured(await observeDeploymentSupplyCensusNonEvmChain({
-        chainId: "solana", targets: [target], scoringClockSec: NON_EVM_CLOCK, chainRpcs: new Map(),
-      }, { fetchSafetyScoreV9SolanaRpc: solanaAccountRpc({ accounts: [account] }) }));
-
-    const missing = await read(null);
-    expect(missing.rows.size).toBe(0);
-    expect(missing.rejected.get("solana:MintA")).toBe("read-unavailable");
-
-    expect((await read(solanaMint({ owner: "NotATokenProgram" }))).rejected.get("solana:MintA"))
-      .toBe("read-unavailable");
-    expect((await read(solanaMint({ parsedType: "account" }))).rejected.get("solana:MintA"))
-      .toBe("read-unavailable");
-    expect((await read(solanaMint({ supply: "01" }))).rejected.get("solana:MintA"))
-      .toBe("read-unavailable");
-    expect((await read(solanaMint({ decimals: 9 }))).rejected.get("solana:MintA"))
-      .toBe("route-unreviewed");
-    const reviewedToken2022 = solanaTarget("MintA", { programOwner: TOKEN_2022_PROGRAM });
-    expect((await read(solanaMint({ owner: SPL_TOKEN_PROGRAM }), reviewedToken2022)).rejected.get("solana:MintA"))
-      .toBe("route-unreviewed");
+    const cases: readonly [SolanaAccountFixture | null, DeploymentSupplyCensusReadTarget, string][] = [
+      [null, solanaTarget("MintA"), "read-unavailable"],
+      [solanaMint({ owner: "NotATokenProgram" }), solanaTarget("MintA"), "read-unavailable"],
+      [solanaMint({ parsedType: "account" }), solanaTarget("MintA"), "read-unavailable"],
+      [solanaMint({ supply: "01" }), solanaTarget("MintA"), "read-unavailable"],
+      [solanaMint({ decimals: 9 }), solanaTarget("MintA"), "route-unreviewed"],
+      [solanaMint({ owner: TOKEN_PROGRAM }), solanaTarget("MintA", { programOwner: TOKEN_2022_PROGRAM }), "route-unreviewed"],
+    ];
+    for (const [account, target, expected] of cases) {
+      const res = measured(await readSolana({ accounts: [account] }, [target]));
+      expect(res.rows.size).toBe(0);
+      expect(res.rejected.get("solana:MintA")).toBe(expected);
+    }
   });
 
   it("fails closed when the finalized anchor cannot be proven", async () => {
-    const read = async (options: SolanaFixtureOptions) =>
-      measured(await observeDeploymentSupplyCensusNonEvmChain({
-        chainId: "solana", targets: [solanaTarget("MintA")], scoringClockSec: NON_EVM_CLOCK, chainRpcs: new Map(),
-      }, { fetchSafetyScoreV9SolanaRpc: solanaAccountRpc(options) }));
-
-    const noBlock = await read({ slots: [] });
-    expect(noBlock.rows.size).toBe(0);
-    expect(noBlock.rejected.get("solana:MintA")).toBe("missing-block-pin");
-
-    expect((await read({ slots: [499], blockHash: "not-a-blockhash" })).rejected.get("solana:MintA"))
-      .toBe("missing-block-pin");
-    expect((await read({ slots: null })).rejected.get("solana:MintA")).toBe("read-unavailable");
+    const cases: readonly [SolanaRpcOptions, string][] = [
+      [{ slots: [] }, "missing-block-pin"],
+      [{ slots: [499], blockHash: "not-a-blockhash" }, "missing-block-pin"],
+      [{ slots: null }, "read-unavailable"],
+    ];
+    for (const [opts, expected] of cases) {
+      const res = measured(await readSolana(opts));
+      expect(res.rows.size).toBe(0);
+      expect(res.rejected.get("solana:MintA")).toBe(expected);
+    }
   });
 });
 
 describe("Move ledger-version census", () => {
   const observation: MoveFungibleAssetSupplyObservation = {
-    rawSupply: 123456789n,
-    decimals: 6,
-    ledgerVersion: "9876543210",
-    ledgerTimestampSec: NON_EVM_CLOCK - 45,
+    rawSupply: 123456789n, decimals: 6, ledgerVersion: "9876543210", ledgerTimestampSec: NON_EVM_CLOCK - 45,
   };
+  const readAptos = (value: MoveFungibleAssetSupplyObservation | null) =>
+    observeNonEvm("aptos", [moveTarget(APTOS_METADATA)], { fetchMoveFungibleAssetSupply: async () => value });
 
   it("pins the fungible-asset ledger version read at or before the census clock", async () => {
     const calls: { address: string; url: string; options: unknown }[] = [];
-    const result = measured(await observeDeploymentSupplyCensusNonEvmChain({
-      chainId: "aptos",
-      targets: [moveTarget(APTOS_ADDRESS)],
-      scoringClockSec: NON_EVM_CLOCK,
-      chainRpcs: new Map(),
-    }, {
+    const result = measured(await observeNonEvm("aptos", [moveTarget(APTOS_METADATA)], {
       fetchMoveFungibleAssetSupply: async (address, _signal, url, _ctx, options) => {
         calls.push({ address, url, options });
         return observation;
       },
     }));
-
     expect(calls).toHaveLength(1);
     expect(calls[0]!.url).toBe("https://api.mainnet.aptoslabs.com/v1");
     expect(calls[0]!.options).toMatchObject({
-      clockSec: NON_EVM_CLOCK,
-      expectedChainId: 1,
-      expectedDecimals: 6,
-      identityKind: "metadata-address",
+      clockSec: NON_EVM_CLOCK, expectedChainId: 1, expectedDecimals: 6, identityKind: "metadata-address",
     });
-    expect(result.rows.get(`aptos:${APTOS_ADDRESS}`)).toEqual({
+    expect(result.rows.get(`aptos:${APTOS_METADATA}`)).toEqual({
       decimals: 6,
       totalSupplyRaw: "123456789",
-      pin: {
-        kind: "move-ledger-version",
-        ledgerVersion: "9876543210",
-        blockTimeSec: NON_EVM_CLOCK - 45,
-        packageAddress: APTOS_ADDRESS,
-      },
+      pin: { kind: "move-ledger-version", ledgerVersion: "9876543210", blockTimeSec: NON_EVM_CLOCK - 45, packageAddress: APTOS_METADATA },
     });
   });
 
   it("reads a reviewed OFT package through its metadata and pins the package address", async () => {
     const calls: { address: string; options: unknown }[] = [];
     const metadata = `0x${"c".repeat(64)}`;
-    const result = measured(await observeDeploymentSupplyCensusNonEvmChain({
-      chainId: "movement",
-      targets: [moveTarget(metadata, {
-        chainId: "movement",
-        routeId: `movement:${MOVE_PACKAGE}`,
-        packageAddress: MOVE_PACKAGE,
-      })],
-      scoringClockSec: NON_EVM_CLOCK,
-      chainRpcs: new Map(),
-    }, {
+    const result = measured(await observeNonEvm("movement", [moveTarget(metadata, {
+      chainId: "movement", routeId: `movement:${MOVE_PACKAGE}`, packageAddress: MOVE_PACKAGE,
+    })], {
       fetchMoveFungibleAssetSupply: async (address, _signal, _url, _ctx, options) => {
         calls.push({ address, options });
         return observation;
       },
     }));
-
     expect(calls[0]!.address).toBe(MOVE_PACKAGE);
-    expect(calls[0]!.options).toMatchObject({
-      expectedChainId: 126,
-      identityKind: "oft-package",
-      expectedMetadataAddress: metadata,
-    });
-    expect(result.rows.get(`movement:${MOVE_PACKAGE}`)?.pin).toMatchObject({
-      kind: "move-ledger-version",
-      packageAddress: MOVE_PACKAGE,
-    });
+    expect(calls[0]!.options).toMatchObject({ expectedChainId: 126, identityKind: "oft-package", expectedMetadataAddress: metadata });
+    expect(result.rows.get(`movement:${MOVE_PACKAGE}`)?.pin).toMatchObject({ kind: "move-ledger-version", packageAddress: MOVE_PACKAGE });
   });
 
   it("admits the observation boundary and rejects a future or stale ledger timestamp", async () => {
-    const read = (ledgerTimestampSec: number) => observeDeploymentSupplyCensusNonEvmChain({
-      chainId: "aptos", targets: [moveTarget(APTOS_ADDRESS)], scoringClockSec: NON_EVM_CLOCK, chainRpcs: new Map(),
-    }, { fetchMoveFungibleAssetSupply: async () => ({ ...observation, ledgerTimestampSec }) });
-
-    expect(measured(await read(NON_EVM_CLOCK)).rows.size).toBe(1);
-    expect(measured(await read(NON_EVM_CLOCK - SUPPLY.observationMaxAgeSec)).rows.size).toBe(1);
-    expect(measured(await read(NON_EVM_CLOCK - SUPPLY.observationMaxAgeSec - 1)).rejected.get(`aptos:${APTOS_ADDRESS}`))
-      .toBe("observation-stale");
-    expect(measured(await read(NON_EVM_CLOCK + 1)).rejected.get(`aptos:${APTOS_ADDRESS}`)).toBe("future-dated-pin");
+    expect(measured(await readAptos({ ...observation, ledgerTimestampSec: NON_EVM_CLOCK })).rows.size).toBe(1);
+    expect(measured(await readAptos({ ...observation, ledgerTimestampSec: NON_EVM_CLOCK - SUPPLY.observationMaxAgeSec })).rows.size).toBe(1);
+    expect(measured(await readAptos({ ...observation, ledgerTimestampSec: NON_EVM_CLOCK - SUPPLY.observationMaxAgeSec - 1 })).rejected.get(`aptos:${APTOS_METADATA}`)).toBe("observation-stale");
+    expect(measured(await readAptos({ ...observation, ledgerTimestampSec: NON_EVM_CLOCK + 1 })).rejected.get(`aptos:${APTOS_METADATA}`)).toBe("future-dated-pin");
   });
 
   it("rejects a missing pin, an unreviewed unit basis or an unrepresentable quantity", async () => {
-    const read = async (value: MoveFungibleAssetSupplyObservation | null) =>
-      measured(await observeDeploymentSupplyCensusNonEvmChain({
-        chainId: "aptos", targets: [moveTarget(APTOS_ADDRESS)], scoringClockSec: NON_EVM_CLOCK, chainRpcs: new Map(),
-      }, { fetchMoveFungibleAssetSupply: async () => value }));
-    const key = `aptos:${APTOS_ADDRESS}`;
-
-    const unavailable = await read(null);
-    expect(unavailable.rows.size).toBe(0);
-    expect(unavailable.rejected.get(key)).toBe("read-unavailable");
-
-    expect((await read({ ...observation, ledgerTimestampSec: undefined })).rejected.get(key))
-      .toBe("missing-block-pin");
-    expect((await read({ ...observation, ledgerVersion: "" })).rejected.get(key)).toBe("missing-block-pin");
-    expect((await read({ ...observation, decimals: 8 })).rejected.get(key)).toBe("route-unreviewed");
-    expect((await read({ ...observation, rawSupply: -1n })).rejected.get(key)).toBe("read-unavailable");
+    const key = `aptos:${APTOS_METADATA}`;
+    const cases: readonly [MoveFungibleAssetSupplyObservation | null, string][] = [
+      [null, "read-unavailable"],
+      [{ ...observation, ledgerTimestampSec: undefined }, "missing-block-pin"],
+      [{ ...observation, ledgerVersion: "" }, "missing-block-pin"],
+      [{ ...observation, decimals: 8 }, "route-unreviewed"],
+      [{ ...observation, rawSupply: -1n }, "read-unavailable"],
+    ];
+    for (const [value, expected] of cases) {
+      const res = measured(await readAptos(value));
+      expect(res.rows.size).toBe(0);
+      expect(res.rejected.get(key)).toBe(expected);
+    }
   });
 });
 
 describe("census pin admission helpers", () => {
   it("bounds pin age at the policy window", () => {
-    expect(deploymentSupplyCensusPinAgeIssue(NON_EVM_CLOCK, { blockTimeSec: NON_EVM_CLOCK })).toBeNull();
-    expect(deploymentSupplyCensusPinAgeIssue(NON_EVM_CLOCK, { blockTimeSec: NON_EVM_CLOCK - SUPPLY.observationMaxAgeSec }))
-      .toBeNull();
-    expect(deploymentSupplyCensusPinAgeIssue(NON_EVM_CLOCK, { blockTimeSec: NON_EVM_CLOCK - SUPPLY.observationMaxAgeSec - 1 }))
-      .toBe("observation-stale");
-    expect(deploymentSupplyCensusPinAgeIssue(NON_EVM_CLOCK, { blockTimeSec: NON_EVM_CLOCK + 1 })).toBe("future-dated-pin");
+    for (const [blockTimeSec, expected] of [
+      [NON_EVM_CLOCK, null],
+      [NON_EVM_CLOCK - SUPPLY.observationMaxAgeSec, null],
+      [NON_EVM_CLOCK - SUPPLY.observationMaxAgeSec - 1, "observation-stale"],
+      [NON_EVM_CLOCK + 1, "future-dated-pin"],
+    ] as const) {
+      expect(deploymentSupplyCensusPinAgeIssue(NON_EVM_CLOCK, { blockTimeSec })).toBe(expected);
+    }
   });
 
   it("bounds cross-chain skew at the policy window", () => {
     const newest = NON_EVM_CLOCK - 60;
     expect(deploymentSupplyCensusPinSkewIssue([])).toBeNull();
     expect(deploymentSupplyCensusPinSkewIssue([{ blockTimeSec: newest }])).toBeNull();
-    expect(deploymentSupplyCensusPinSkewIssue([
-      { blockTimeSec: newest },
-      { blockTimeSec: newest - SUPPLY.observationMaxSkewSec },
-    ])).toBeNull();
-    expect(deploymentSupplyCensusPinSkewIssue([
-      { blockTimeSec: newest },
-      { blockTimeSec: newest - SUPPLY.observationMaxSkewSec - 1 },
-    ])).toBe("cross-chain-skew");
+    expect(deploymentSupplyCensusPinSkewIssue([{ blockTimeSec: newest }, { blockTimeSec: newest - SUPPLY.observationMaxSkewSec }])).toBeNull();
+    expect(deploymentSupplyCensusPinSkewIssue([{ blockTimeSec: newest }, { blockTimeSec: newest - SUPPLY.observationMaxSkewSec - 1 }])).toBe("cross-chain-skew");
   });
 });
 
