@@ -1,5 +1,19 @@
 [
   {
+    "version": "6.51",
+    "title": "Never-admitted legs get a rotating catch-up turn",
+    "date": "2026-12-06",
+    "effectiveAt": 1796515200,
+    "summary": "Each hourly extended run now gives one never-admitted pending leg a bounded catch-up turn after returning reactivation legs and before the second half of the admitted extended roster, so a new leg can no longer wait indefinitely behind the admitted tail.",
+    "impact": [
+      "The turn rotates by run hour over the never-admitted legs sorted by config key, giving each leg one priority position over n consecutive hourly runs with a stable roster without new state (earlier work can still exhaust the budget or pending deadline before it scans). The other never-admitted legs still run last on remaining capacity.",
+      "The selected scan spends at most the existing per-config cap from capacity the admitted tail would otherwise use; when that leg triggers pending preparation, the loader also fetches heads for any unloaded pending chains from the shared budget before scanning. The six-minute pending deadline, the 500,000-block pending range, the global and per-config request ceilings, the conservation-boundary reserve and the 60-second minimum window are unchanged, and an expired pending turn still does not stop the admitted tail.",
+      "Admission rules, scan proof, publication, windows and the gauge formula are unchanged."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "6.50",
     "title": "Permanent decode quarantine advances past its receipt",
     "date": "2026-12-04",

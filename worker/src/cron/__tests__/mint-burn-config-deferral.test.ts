@@ -261,6 +261,27 @@ describe("runMintBurnConfigPhase deferral integration", () => {
     expect(attempted.size).toBe(129);
   });
 
+  it.each([[0, 0, 0], [3, 0, 0], [3, 3600, 1], [3, -330, 0]])("rotates one never-admitted turn before the extended tail (n=%i, dt=%i)", async (n, dt, turn) => {
+    const { db } = fixtures.open();
+    const template = MINT_BURN_CONFIGS.find((config) => config.tier === "extended"
+      && config.chain.chainId === "ethereum" && config.events.length === 2)!;
+    const make = (id: number) => makeConfig({ ...template, tier: "extended", startBlock: 22_000_001,
+      contractAddress: `0x${id.toString(16).padStart(40, "0")}` });
+    const roster = [1, 2, 3, 4].map(make);
+    const sorted = [0xa, 0xb, 0xc].slice(0, n).map(make);
+    vi.mocked(syncMintBurnConfig).mockImplementation(async (scan) => scanOutcome({ summary: {
+      ...createMintBurnConfigSummary(scan.config, scan.key, scan.tier, { attempted: true }), requestBudgetUsed: 2 } }));
+    const result = await runMintBurnConfigPhase({ ...makePhaseInput({ db, configs: [...roster, ...[...sorted].reverse()] }),
+      lane: "extended", runTimestamp: NOW_SEC + dt,
+      pendingAdmissionKeys: new Set(sorted.map((config) => `ethereum-${config.contractAddress}`)) });
+    const rotated = [...sorted.slice(turn), ...sorted.slice(0, turn)];
+    // A run that started 330 s ago leaves under 60 s of pending time; the admitted tail still runs.
+    expect(vi.mocked(syncMintBurnConfig).mock.calls.map(([scan]) => scan.config)).toEqual(dt < 0 ? roster
+      : [...roster.slice(0, 2), ...rotated.slice(0, 1), ...roster.slice(2), ...rotated.slice(1)]);
+    expect(result.configBreakdown.filter((row) => !row.attempted).map((row) => row.skippedReason))
+      .toEqual(dt < 0 ? ["runtime-budget-exhausted", "runtime-budget-exhausted", "runtime-budget-exhausted"] : []);
+  });
+
   it("funds complete proofs instead of reproducing the 128-config log-only budget deadlock", async () => {
     const { db } = fixtures.open();
     const template = MINT_BURN_CONFIGS.find((config) => config.tier === "extended"
