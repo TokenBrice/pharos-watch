@@ -37,9 +37,13 @@ import {
   buildDexPriceObservationIdentity,
   buildPoolIdentity,
   createKnownPoolIdentityIndex,
+  buildConcentratedFeeTierPairKey,
   getIdentityDedupReason,
+  matchConcentratedFeeTier,
+  parseTrailingFeePips,
   registerKnownPoolExactStablecoin,
   registerKnownPoolIdentity,
+  type ConcentratedFeeTierIndex,
   type KnownPoolIdentityIndex,
 } from "./pool-identity";
 import { attachEvmV2CandidateToRetainedPool, buildEvmV2ExecutionCandidate } from "./constant-product-v2";
@@ -309,12 +313,15 @@ interface StagedPoolEntry {
   poolType: string;
   qualityMultiplier: number;
   identity: StagedPoolIdentity;
+  feeTierPairKey: string | null;
+  feePips: number | null;
   confidence: number;
 }
 
 interface StagedPoolIdentityCounts {
   derived: Map<string, number>;
   wildcard: Map<string, number>;
+  feeTier: Map<string, number>;
 }
 
 function poolIdentityRegistrationKey(identity: StagedPoolIdentity): string {
@@ -418,25 +425,40 @@ function buildStagedPoolEntry(stagedPool: StagedPool, nowSec: number): StagedPoo
     isStable: stagedPool.isStable,
   });
   const ageHours = (nowSec - stagedPool.refreshedAt) / 3600;
+  const tokens = [stagedPool.baseToken ?? "", stagedPool.quoteToken ?? ""];
+  const feeTierPairKey = buildConcentratedFeeTierPairKey(stagedPool.chain, stagedPool.dexId ?? "", tokens);
+  // Only the pool name carries the exact tier ("EUROC / EURCV 0.01%"): `fee_tier`
+  // is rounded bps (0.049% -> 5), so it never names a tier. Identity lookup only.
+  const feePips = parseTrailingFeePips(stagedPool.symbol);
 
   return {
     dexId: profile.dexId,
     poolType: profile.poolType,
     qualityMultiplier: profile.qualityMultiplier,
     identity,
+    feeTierPairKey,
+    feePips,
     confidence: stagedPoolConfidence(ageHours),
   };
+}
+
+function stagedFeeTierKey(entry: StagedPoolEntry): string | null {
+  return entry.feeTierPairKey && entry.feePips ? `${entry.feeTierPairKey}|${entry.feePips}` : null;
 }
 
 function incrementStagedIdentityCounts(
   countsByStablecoin: Map<string, StagedPoolIdentityCounts>,
   stablecoinId: string,
-  identity: StagedPoolIdentity,
+  entry: StagedPoolEntry,
 ): void {
+  const { identity } = entry;
   const counts = countsByStablecoin.get(stablecoinId) ?? {
     derived: new Map<string, number>(),
     wildcard: new Map<string, number>(),
+    feeTier: new Map<string, number>(),
   };
+  const feeTierKey = stagedFeeTierKey(entry);
+  if (feeTierKey) counts.feeTier.set(feeTierKey, (counts.feeTier.get(feeTierKey) ?? 0) + 1);
   if (identity.derivedMatchKey) {
     counts.derived.set(identity.derivedMatchKey, (counts.derived.get(identity.derivedMatchKey) ?? 0) + 1);
   }
@@ -551,6 +573,7 @@ export async function mergeStagedPools(
   fallbackCounters?: LiquidityFallbackCounters,
   signal?: AbortSignal,
   livePriceObservations?: Map<string, DexPriceObs[]>,
+  concentratedFeeTiers?: ConcentratedFeeTierIndex,
 ): Promise<{
   stagedWriteback: StagedPoolWriteback;
   observedThisRun: Set<string>;
@@ -672,7 +695,7 @@ export async function mergeStagedPools(
     const stagedPool = { ...view.value, ...view.metadata, discoveredAt: view.discoveredAt };
     const entry = buildStagedPoolEntry(stagedPool, registryEvaluatedAtSec);
     if (entry.confidence <= 0) continue;
-    incrementStagedIdentityCounts(stagedIdentityCountsByStablecoin, stagedPool.stablecoinId, entry.identity);
+    incrementStagedIdentityCounts(stagedIdentityCountsByStablecoin, stagedPool.stablecoinId, entry);
   }
   const acceptedStagedIndexesByStablecoin = new Map<string, KnownPoolIdentityIndex>();
   const acceptedStagedIdentities = new Map<
@@ -828,9 +851,19 @@ export async function mergeStagedPools(
     const stagedIdentityCounts = stagedIdentityCountsByStablecoin.get(stagedPool.stablecoinId) ?? {
       derived: new Map<string, number>(),
       wildcard: new Map<string, number>(),
+      feeTier: new Map<string, number>(),
     };
 
-    const knownDedupReason = getIdentityDedupReason(
+    // DefiLlama Uniswap v3 rows carry opaque ids: a unique exact fee tier names
+    // the pool for this coin; a conflicting or ambiguous tier vetoes every
+    // fee-blind derived match while exact-address dedupe still applies.
+    const feeTierEvidence = matchConcentratedFeeTier(
+      concentratedFeeTiers, stagedPool.stablecoinId, entry.feeTierPairKey, entry.feePips, identity.exactPoolKey,
+    );
+    const feeTierVerdict = feeTierEvidence === "match" && stagedIdentityCounts.feeTier.get(stagedFeeTierKey(entry) ?? "") !== 1
+      ? "veto"
+      : feeTierEvidence;
+    const knownIdentityReason = getIdentityDedupReason(
       identity,
       knownPoolIndex,
       {
@@ -841,6 +874,9 @@ export async function mergeStagedPools(
       },
       { allowOptionalWildcard: true, stablecoinId: stagedPool.stablecoinId },
     );
+    const knownDedupReason = feeTierVerdict === "veto"
+      ? (knownIdentityReason === "exact" ? "exact" : null)
+      : knownIdentityReason ?? (feeTierVerdict === "match" ? "derived_unique" : null);
     const stagedDedupReason = getIdentityDedupReason(
       identity,
       acceptedStagedIndexesByStablecoin.get(stagedPool.stablecoinId) ?? createKnownPoolIdentityIndex(),

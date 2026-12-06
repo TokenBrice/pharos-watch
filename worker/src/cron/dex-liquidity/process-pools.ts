@@ -1,4 +1,9 @@
-import { buildPrimaryPoolKey, samePrimaryPoolObservation } from "./pool-identity";
+import {
+  buildPrimaryPoolKey,
+  registerConcentratedFeeTier,
+  samePrimaryPoolObservation,
+  type ConcentratedFeeTierIndex,
+} from "./pool-identity";
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import { canonicalExitRouteAssetKey, canonicalExitRouteChain } from "@shared/types/exit-route-identity";
 import { resolveLlamaPoolStablecoinMatches } from "./pool-match-resolution";
@@ -330,6 +335,7 @@ export function processPoolMetrics(
   // Resolve the whole batch before accumulation: a later conflict retracts every
   // observation of that identity, rather than selecting the first arriving row.
   const seenPools = new Set<string>();
+  const concentratedFeeTiers: ConcentratedFeeTierIndex = new Map();
   for (const { identity, enrichment, key, providerKey } of observations) {
     if (conflictingKeys.has(key) || conflictingKeys.has(providerKey)) {
       recordPoolRejection(rejectionMap, identity.pool, new ExpectedPoolInputError("conflicting-pool-observations"), context);
@@ -338,6 +344,8 @@ export function processPoolMetrics(
     if (seenPools.has(key)) continue;
     seenPools.add(key);
     for (const stablecoinId of identity.matchedIds) {
+      // Only scoring-admitted rows may absorb a staged twin, and only for the coin they credit.
+      registerConcentratedFeeTier(concentratedFeeTiers, stablecoinId, identity.pool);
       const capability = buildPoolExecutionCapability(
         context,
         identity,
@@ -359,5 +367,5 @@ export function processPoolMetrics(
   logWorkerEventArgs("handler", "info",
     `[dex-liquidity] Matched ${metrics.size} stablecoins with DEX liquidity`,
   );
-  return { metrics, rejections: [...rejectionMap.values()] };
+  return { metrics, rejections: [...rejectionMap.values()], concentratedFeeTiers };
 }

@@ -2,12 +2,16 @@ import { describe, expect, it } from "vitest";
 import {
   attachReviewedQuoterV2SourcePoolIdentities,
   buildDexPriceObservationIdentity,
+  buildConcentratedFeeTierPairKey,
   buildPoolIdentity,
   buildPrimaryPoolKey,
   clearKnownPoolIdentityIndex,
   countPoolIdentityKeys,
   createKnownPoolIdentityIndex,
   getIdentityDedupReason,
+  matchConcentratedFeeTier,
+  parseTrailingFeePips,
+  registerConcentratedFeeTier,
   registerKnownPoolExactStablecoin,
   registerKnownPoolIdentity,
 } from "../pool-identity";
@@ -406,6 +410,41 @@ describe("Aero basic pool identity", () => {
     registerKnownPoolIdentity(known, direct("aero-stable", "0x11cc6f32930c20e3cfb01fc35bd37ed20d3ed82f"));
     registerKnownPoolIdentity(known, direct("aero-volatile", "0x00000000000000000000000000000000000000b2"));
     expect(getIdentityDedupReason(defillama, known, incomingCounts())).toBeNull();
+  });
+});
+
+describe("staged concentrated fee-tier identity", () => {
+  const tokens = ["0x1abaea1f7c830bd89acc67ec4af516284b1bc33c", "0x5f7827fdeb7c20b443265fc2f40845b715385ff2"];
+
+  it("parses only a standalone trailing fee suffix in exact pips", () => {
+    expect(["Yield5% / USDC", "Yield5% / USDC 0.05%", "0.0001%", "0.05000%", "10%", "EUROC / EURCV 0.01%", "USDC 12%",
+      "0.00009999999%", "0.05000000001%", { fee: "0.3%" }].map(parseTrailingFeePips))
+      .toEqual([null, 500, 1, 500, 100_000, 100, null, null, null, null]);
+  });
+
+  it("matches only the exact tier of a canonical Uniswap v3 row credited to the same coin", () => {
+    for (const protocol of ["aero-slipstream", "uniswap-v4", "some-uniswap-v3-fork", "uniswap-v3-abstract"]) {
+      expect(buildConcentratedFeeTierPairKey("base", protocol, tokens)).toBeNull();
+      // Two primary tiers enter the shared index without their fee: a same-stability staged tier matches neither.
+      const pool = (feeTierBps?: number) => buildPoolIdentity({ chain: "base", protocol, tokenAddresses: tokens,
+        poolType: `${protocol}-1bp`, feeTierBps, isStable: false });
+      const known = createKnownPoolIdentityIndex();
+      registerKnownPoolIdentity(known, pool());
+      registerKnownPoolIdentity(known, pool());
+      expect(getIdentityDedupReason(pool(1), known, { derived: 1, wildcard: 1 }, { allowOptionalWildcard: true })).toBeNull();
+    }
+    const index = new Map();
+    const pairKey = buildConcentratedFeeTierPairKey("ethereum", "uniswap_v3_arbitrum", tokens);
+    const dl = (pool: string) => ({ chain: "Ethereum", project: "uniswap-v3", pool, poolMeta: "0.02%", underlyingTokens: tokens });
+    registerConcentratedFeeTier(index, "usdt", dl("uuid-a"));
+    expect(matchConcentratedFeeTier(index, "usdc", pairKey, 200, null)).toBe("veto");
+    registerConcentratedFeeTier(index, "usdc", dl(tokens[0]!));
+    // Missing exact fee, different fee, or different exact address vetoes derived match; exact tier matches.
+    expect([[null, null], [500, null], [200, null], [200, `ethereum:${tokens[1]}`], [200, `ethereum:${tokens[0]}`]]
+      .map(([pips, exact]) => matchConcentratedFeeTier(index, "usdc", pairKey, pips as number | null, exact as string | null)))
+      .toEqual(["veto", "veto", "match", "veto", "match"]);
+    registerConcentratedFeeTier(index, "usdc", dl("uuid-b"));
+    expect(matchConcentratedFeeTier(index, "usdc", pairKey, 200, null)).toBe("veto");
   });
 });
 

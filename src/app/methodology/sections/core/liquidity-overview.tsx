@@ -54,6 +54,15 @@ export function LiquidityOverview() {
           zero capacity. Carried spots cannot manufacture current output value.
         </p>
         <p>
+          Liquidity v7.65 stops counting a concentrated pool twice when CoinGecko onchain discovery stages the same
+          pair and fee tier that DefiLlama already reports under an opaque pool ID. Admitted DefiLlama Uniswap v3 rows
+          index their exact fee tier for each coin they credit, so a staged canonical Uniswap v3 pool whose name carries
+          the same exact fee matches the one DefiLlama row of its pair and fee; a disagreeing, missing, or ambiguous known fee, or a
+          different verified pool address, rules a derived match out (a shared verified pool address still deduplicates). Forks and other protocols, including Uniswap v4 and Aero
+          Slipstream, keep the existing identity rules. This starts a new retained-TVL comparison epoch so removed duplicates are not read
+          as a market move.
+        </p>
+        <p>
           Liquidity v7.64 enables single-sided valuation on direct Aero basic stable pools using the exact Solidly
           stable-curve marginal price (<code>(3x&sup2;y + y&sup3;) / (x&sup3; + 3xy&sup2;)</code> on max-scaled
           decimal-adjusted reserves) whenever both reserves are positive and one side is independently priced, without

@@ -42,7 +42,8 @@ export function buildNativeDexExecutionTarget(input: SolanaDexShadowTarget & { s
 }
 
 export function parseUniV3FeePips(poolMeta: string | null | undefined): number | null {
-  if (!poolMeta) return null;
+  // Provider JSON is untyped at runtime: a non-string poolMeta is unavailable.
+  if (typeof poolMeta !== "string" || !poolMeta) return null;
   const percentMarker = poolMeta.indexOf("%");
   if (percentMarker < 0 || percentMarker !== poolMeta.lastIndexOf("%")) return null;
   const prefix = poolMeta.slice(0, percentMarker).trimEnd();

@@ -19,6 +19,7 @@ import type {
 export { POOL_REJECTION_POOL_ID_LIMIT } from "./pool-rejection-types";
 export type { PoolRejectionReason, PoolRejectionDetail, PoolProcessingRejection } from "./pool-rejection-types";
 import type { PoolRejectionReason, PoolProcessingRejection } from "./pool-rejection-types";
+import type { ConcentratedFeeTierIndex } from "./pool-identity";
 
 export type PoolRejectionLookups = Pick<SymbolLookups, "chainAddressToId" | "symbolToChainScopedIds">;
 
@@ -54,6 +55,8 @@ export interface ProcessPoolMetricsInput {
 export interface ProcessPoolMetricsResult {
   metrics: Map<string, SourcePoolGraph>;
   rejections: PoolProcessingRejection[];
+  /** Exact fee tiers of admitted rows, for staged-pool dedupe only. */
+  concentratedFeeTiers: ConcentratedFeeTierIndex;
 }
 
 export interface PoolProcessingContext
