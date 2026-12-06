@@ -466,8 +466,13 @@ async function syncDexMeasuredExecutionLane(
   const quoteGenerationId = lane === "shadow"
     ? buildDexShadowMeasuredQuoteGenerationId(startedAt)
     : buildDexMeasuredQuoteGenerationId(startedAt);
-  const retainedEmpty = await loadPositiveEmptyPoolQuarantines(db, lane,
-    targetGeneration.targets.map((target) => target.targetId), signal);
+  const retainedEmpty = await loadPositiveEmptyPoolQuarantines(
+    db,
+    lane,
+    targetGeneration.targets.map((target) => target.targetId),
+    signal,
+    new Map(targetGeneration.targets.map((target) => [target.targetId, target.stablecoinId])),
+  );
   const heldEmpty = new Map<string, PositiveEmptyPoolProof>();
   for (const target of targetGeneration.targets) {
     if (policyExcluded.has(target.targetId)) continue;

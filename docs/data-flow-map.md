@@ -58,7 +58,7 @@ Hourly `price-corroboration.ts` and quarter-hourly `price-dex-refresh.ts` share 
 
 ### Measured DEX execution flow
 
-`dex_pool_registry` → hourly source-stage graph → `dex_measured_execution_targets` → isolated `sync-cl-exit-depth` → generation-fenced `dex_measured_execution_quotes` → DEX scoring → next target inventory.
+`dex_pool_registry` → hourly source-stage graph → `dex_measured_execution_target_cohorts` (dual-read with legacy `dex_measured_execution_targets`) → isolated `sync-cl-exit-depth` → generation-fenced `dex_measured_execution_quote_cohorts` (dual-read with legacy `dex_measured_execution_quotes`) → DEX scoring → next target inventory.
 
 Only admitted active quote evidence enters scoring/physical-pool completeness; shadow diagnostics do not. Targets and quotes are generation-bound, and the consumer never treats missing/deferred work as observed zero. Exact AMM fallback remains independently admissible.
 

@@ -713,10 +713,16 @@ describe("refreshD1TableGrowthSnapshot census resilience", () => {
     sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run(
       D1_TABLE_GROWTH_SNAPSHOT_CACHE_KEY, cachedSnapshot(previousCheckedAt, 3), previousCheckedAt,
     );
+    for (const [tbl, ts] of [["dex_measured_execution_target_cohorts", observedAt - 120], ["dex_measured_execution_quote_cohorts", observedAt - 60]] as const) {
+      sqlite.prepare(`INSERT INTO ${tbl} (generation_id, stablecoin_id, part, payload_json, payload_bytes, record_count, created_at) VALUES ('g', 'usdc-circle', 0, '[]', 2, 1, ?)`).run(ts);
+    }
     const snapshot = await refreshD1TableGrowthSnapshot(db, observedAt);
     expect(snapshot?.tables.find((row) => row.tableName === "supply_history")).toMatchObject({
       rowCount: 0, previousRowCount: 3, rowCountDelta: -3, oldestTimestamp: null, newestTimestamp: null,
     });
+    for (const [tableName, ts] of [["dex_measured_execution_target_cohorts", observedAt - 120], ["dex_measured_execution_quote_cohorts", observedAt - 60]] as const) {
+      expect(snapshot?.tables.find((row) => row.tableName === tableName)).toMatchObject({ rowCount: 1, oldestTimestamp: ts, newestTimestamp: ts });
+    }
     expect(snapshot?.failedTables).toEqual([]);
     expect(snapshot?.topGrowers).toEqual([]);
   });

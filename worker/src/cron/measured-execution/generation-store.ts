@@ -6,6 +6,10 @@ export const DEX_MEASURED_QUOTE_SURFACE = "dex-measured-execution-quotes";
 export const DEX_SHADOW_MEASURED_TARGET_SURFACE = "dex-shadow-measured-execution-targets";
 export const DEX_SHADOW_MEASURED_QUOTE_SURFACE = "dex-shadow-measured-execution-quotes";
 
+export const MEASURED_EXECUTION_STORAGE_FORMATS = ["row", "cohort-json"] as const;
+export type MeasuredExecutionStorageFormat = (typeof MEASURED_EXECUTION_STORAGE_FORMATS)[number];
+export const DEX_MEASURED_COHORT_STORAGE_FORMAT = "cohort-json" as const;
+
 export function parsePersistedJson(value: string, context: string): unknown {
   const parsed = parseJson(value, { onFailure: () => undefined });
   if (!parsed.ok) throw new Error(`Invalid ${context}: ${parsed.message}`);
@@ -20,6 +24,7 @@ export interface SurfaceGenerationRow {
   expected_rows: number | null;
   published_rows: number | null;
   dependency_snapshot_json: string | null;
+  validation_summary_json: string | null;
 }
 
 export interface MeasuredQuoteGenerationDependency {
@@ -28,6 +33,53 @@ export interface MeasuredQuoteGenerationDependency {
   persistedOutcomeCount?: number;
   omittedBudgetDeferredCount?: number;
   targetIdsSha256?: string;
+  storageFormat?: MeasuredExecutionStorageFormat;
+}
+
+function isMeasuredExecutionStorageFormat(value: unknown): value is MeasuredExecutionStorageFormat {
+  return typeof value === "string"
+    && (MEASURED_EXECUTION_STORAGE_FORMATS as readonly string[]).includes(value);
+}
+
+function readStorageFormatFromMetadataJson(
+  jsonText: string | null,
+  context: string,
+): MeasuredExecutionStorageFormat | undefined {
+  if (jsonText == null) return undefined;
+  const parsed = parsePersistedJson(jsonText, context);
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new Error(`Invalid ${context}: expected a JSON object`);
+  }
+  const raw = (parsed as Record<string, unknown>).storageFormat;
+  if (raw === undefined || raw === null) return undefined;
+  if (!isMeasuredExecutionStorageFormat(raw)) {
+    throw new Error(`Unsupported ${context} storage format: ${String(raw)}`);
+  }
+  return raw;
+}
+
+/**
+ * Legacy row-format generations omit `storageFormat` and read back as `"row"`.
+ * Unknown or conflicting markers fail closed so unreadable formats never masquerade as empty.
+ */
+export function resolveMeasuredExecutionStorageFormat(
+  row: Pick<SurfaceGenerationRow, "validation_summary_json" | "dependency_snapshot_json">,
+  context: string,
+): MeasuredExecutionStorageFormat {
+  const fromValidation = readStorageFormatFromMetadataJson(
+    row.validation_summary_json,
+    `${context} validation summary JSON`,
+  );
+  const fromDependency = readStorageFormatFromMetadataJson(
+    row.dependency_snapshot_json,
+    `${context} dependency JSON`,
+  );
+  if (fromValidation !== undefined && fromDependency !== undefined && fromValidation !== fromDependency) {
+    throw new Error(
+      `Torn ${context} storage format: validation=${fromValidation} dependency=${fromDependency}`,
+    );
+  }
+  return fromValidation ?? fromDependency ?? "row";
 }
 
 export function measuredGenerationId(prefix: string, nowSec: number): string {
@@ -49,7 +101,8 @@ export function buildDexShadowMeasuredQuoteGenerationId(nowSec: number): string 
   return measuredGenerationId("dex-shadow-measured-quotes", nowSec);
 }
 
-const SURFACE_GENERATION_COLUMNS = `SELECT generation_id, state, started_at, published_at, expected_rows, published_rows, dependency_snapshot_json
+const SURFACE_GENERATION_COLUMNS = `SELECT generation_id, state, started_at, published_at, expected_rows, published_rows,
+       dependency_snapshot_json, validation_summary_json
        FROM surface_publication_generations`;
 
 export async function latestPublishedGeneration(
@@ -121,13 +174,20 @@ export async function latestPublishedGenerationAtOrBefore(
  * observation history either, because that window end is exactly what the
  * `future-history` guard compares against the same clock.
  */
-export async function loadSupersededQuoteGenerationIds(input: {
+export interface SupersededQuoteGeneration {
+  generationId: string;
+  publishedAt: number;
+  targetGenerationId: string | null;
+  storageFormat: MeasuredExecutionStorageFormat;
+}
+
+export async function loadSupersededQuoteGenerations(input: {
   db: D1Database;
   quoteSurface: string;
   publishedAtFloor: number;
   publishedAtCeiling?: number;
   signal?: AbortSignal;
-}): Promise<string[]> {
+}): Promise<SupersededQuoteGeneration[]> {
   const ceilingFilter = input.publishedAtCeiling === undefined
     ? ""
     : "\n         AND history_generation.published_at <= ?";
@@ -135,17 +195,34 @@ export async function loadSupersededQuoteGenerationIds(input: {
     () =>
       input.db
         .prepare(
-          `SELECT history_generation.generation_id
+          `SELECT history_generation.generation_id,
+              history_generation.published_at,
+              history_generation.dependency_snapshot_json,
+              history_generation.validation_summary_json
        FROM surface_publication_generations history_generation
        WHERE history_generation.surface = ? AND history_generation.state = 'superseded'
          AND history_generation.published_at IS NOT NULL AND history_generation.published_at >= ?${ceilingFilter}
          AND history_generation.expected_rows IS NOT NULL
          AND history_generation.published_rows = history_generation.expected_rows
-         AND history_generation.expected_rows = (
-           SELECT COUNT(*)
-           FROM dex_measured_execution_quotes complete_quotes
-           WHERE complete_quotes.generation_id = history_generation.generation_id
-         )
+         AND history_generation.expected_rows = CASE
+           WHEN history_generation.validation_summary_json IS NOT NULL
+             AND json_valid(history_generation.validation_summary_json)
+             AND json_extract(history_generation.validation_summary_json, '$.storageFormat') = 'cohort-json'
+           THEN (
+             SELECT COALESCE(SUM(complete_cohorts.record_count), 0)
+             FROM dex_measured_execution_quote_cohorts complete_cohorts
+             WHERE complete_cohorts.generation_id = history_generation.generation_id
+           )
+           WHEN history_generation.validation_summary_json IS NULL
+             OR (json_valid(history_generation.validation_summary_json)
+               AND COALESCE(json_extract(history_generation.validation_summary_json, '$.storageFormat'), 'row') = 'row')
+           THEN (
+             SELECT COUNT(*)
+             FROM dex_measured_execution_quotes complete_quotes
+             WHERE complete_quotes.generation_id = history_generation.generation_id
+           )
+           ELSE -1
+         END
        ORDER BY history_generation.published_at DESC, history_generation.generation_id DESC`,
         )
         .bind(
@@ -153,11 +230,41 @@ export async function loadSupersededQuoteGenerationIds(input: {
             ? [input.quoteSurface, input.publishedAtFloor]
             : [input.quoteSurface, input.publishedAtFloor, input.publishedAtCeiling]),
         )
-        .all<{ generation_id: string }>(),
+        .all<{
+          generation_id: string;
+          published_at: number;
+          dependency_snapshot_json: string | null;
+          validation_summary_json: string | null;
+        }>(),
     3,
     input.signal,
   );
-  return (result.results ?? []).map((row) => row.generation_id);
+  const generations: SupersededQuoteGeneration[] = [];
+  for (const row of result.results ?? []) {
+    let storageFormat: MeasuredExecutionStorageFormat;
+    try {
+      storageFormat = resolveMeasuredExecutionStorageFormat(row, `superseded quote generation ${row.generation_id}`);
+    } catch {
+      continue;
+    }
+    let targetGenerationId: string | null = null;
+    if (row.dependency_snapshot_json != null) {
+      const parsed = parseJson(row.dependency_snapshot_json, { onFailure: () => undefined });
+      if (parsed.ok && parsed.value && typeof parsed.value === "object" && !Array.isArray(parsed.value)) {
+        const candidate = (parsed.value as Record<string, unknown>).targetGenerationId;
+        if (typeof candidate === "string" && candidate.length > 0) {
+          targetGenerationId = candidate;
+        }
+      }
+    }
+    generations.push({
+      generationId: row.generation_id,
+      publishedAt: row.published_at,
+      targetGenerationId,
+      storageFormat,
+    });
+  }
+  return generations;
 }
 
 export async function markGenerationFailed(db: D1Database, surface: string, id: string, reason: string): Promise<void> {
