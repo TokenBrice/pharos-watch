@@ -95,7 +95,7 @@ export async function fanOutPlanningTelegramJobs(
       `UPDATE ${table} SET state = 'cancelled', completed_at = ?, error = COALESCE(error, 'expired_while_planning'),
           payload_json = ${CLEAR_JOB_MESSAGE_TEXT_SQL}
         WHERE state = 'planning' AND expires_at <= ?`,
-    ).bind(nowSec, nowSec)));
+    ).bind(nowSec, nowSec)), { signal: options.signal });
 
   const maxPages = options.maxPages ?? TELEGRAM_FANOUT_MAX_PAGES_PER_RUN;
 
@@ -107,6 +107,7 @@ export async function fanOutPlanningTelegramJobs(
   // Deferred so an early return on the page budget or deadline still cancels
   // every unbuildable job seen this run; only an abort drops them.
   const unbuildableCancellations: D1PreparedStatement[] = [];
+  let threw = false;
   try {
     while (result.pages < maxPages) {
       if (options.signal?.aborted) return result;
@@ -230,9 +231,20 @@ export async function fanOutPlanningTelegramJobs(
         }
       }
     }
+  } catch (error) {
+    threw = true;
+    throw error;
   } finally {
     if (unbuildableCancellations.length > 0 && !options.signal?.aborted) {
-      result.jobsCancelled += await batchExecute(db, unbuildableCancellations, { signal: options.signal });
+      if (threw) {
+        try {
+          result.jobsCancelled += await batchExecute(db, unbuildableCancellations, { signal: options.signal });
+        } catch {
+          // Preserve the primary exception from the try block.
+        }
+      } else {
+        result.jobsCancelled += await batchExecute(db, unbuildableCancellations, { signal: options.signal });
+      }
     }
   }
   return result;

@@ -1314,6 +1314,40 @@ describe("pruneYieldTables", () => {
       .get(retained.source_key)).toEqual(retained);
   });
 
+  it("keeps the 1,000-row cap and exact count when a materialize write commits before a lost response", async () => {
+    const { sqlite, db } = rankingsFixtures.open();
+    const startSec = Math.floor(FIXED_NOW.getTime() / 1000);
+    const oldDay = Math.floor(startSec / DAY_SECONDS) * DAY_SECONDS - 60 * DAY_SECONDS;
+    const insert = sqlite.prepare(`INSERT INTO yield_history
+      (stablecoin_id, source_key, recorded_at, is_best, apy, data_source, publication_state)
+      VALUES ('coin-a', ?, ?, 1, ?, 'test', 'published')`);
+    for (let index = 0; index < 1005; index++) insert.run(`source-${index}`, oldDay + 60, index / 100);
+    const origPrepare = db.prepare.bind(db);
+    let lostOnce = false;
+    vi.spyOn(db, "prepare").mockImplementation((sql) => {
+      const stmt = origPrepare(sql);
+      if (!sql.includes("pharos:yield-sync:daily-history-materialize */")) return stmt;
+      const origBind = stmt.bind.bind(stmt);
+      return {
+        ...stmt,
+        bind: (...args: unknown[]) => {
+          const bound = origBind(...args);
+          const origAll = bound.all.bind(bound);
+          return {
+            ...bound,
+            all: async <T,>() => {
+              const res = await origAll<T>();
+              if (!lostOnce) { lostOnce = true; throw new Error("Network connection lost"); }
+              return res;
+            },
+          };
+        },
+      } as unknown as D1PreparedStatement;
+    });
+    await expect(materializeYieldHistoryDaily(db, startSec)).resolves.toBe(1000);
+    expect(sqlite.prepare("SELECT COUNT(*) AS count FROM yield_history_daily").get()).toEqual({ count: 1000 });
+  });
+
   it("chunks stale cleanup below the bind ceiling and preserves frozen and current rows", async () => {
     const { sqlite, db } = rankingsFixtures.open();
     const startSec = Math.floor(FIXED_NOW.getTime() / 1000);

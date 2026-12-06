@@ -24,9 +24,10 @@ export async function reconcileReserveContinuations(db: D1Database, signal: Abor
     invocation_id, execution_owner, execution_generation, updated_at, state FROM reserve_continuation_executions
     WHERE state IN ('running', 'reconciling') AND updated_at < ?
       AND deadline_ms + ? < ? ORDER BY updated_at LIMIT 1`).bind(
-    now - 120, SCHEDULED_SLOT_CONTROLLED_ERROR_RESERVE_MS, now * 1000).all<ContinuationExecutionRow>());
+    now - 120, SCHEDULED_SLOT_CONTROLLED_ERROR_RESERVE_MS, now * 1000).all<ContinuationExecutionRow>(), 3, signal);
   let reconciled = 0;
   const finishes: D1PreparedStatement[] = [];
+  let threw = false;
   try {
     for (const row of rows.results) {
       signal.throwIfAborted();
@@ -41,7 +42,7 @@ export async function reconcileReserveContinuations(db: D1Database, signal: Abor
           AND NOT EXISTS (SELECT 1 FROM cron_leases WHERE job = 'reserve-recovery' AND lease_until >= ?
             AND json_valid(lease_owner) AND json_extract(lease_owner, '$.invocationId') = ?)`)
         .bind(owner, generation, now, row.delivery_id, row.execution_owner, row.execution_generation, row.state,
-          row.updated_at, row.delivery_id, now, now, row.invocation_id).run());
+          row.updated_at, row.delivery_id, now, now, row.invocation_id).run(), 3, signal);
       if (claim.meta.changes !== 1) continue;
       signal.throwIfAborted();
       const children = await db.prepare(`SELECT * FROM reserve_continuation_child_attempts
@@ -54,7 +55,7 @@ export async function reconcileReserveContinuations(db: D1Database, signal: Abor
         const progress = leaseOwner
           ? await runWithOverloadRetry(() => db.prepare(
               "SELECT updated_at FROM cron_run_progress WHERE job = ? AND lease_owner = ?",
-            ).bind(child.job, leaseOwner).first<{ updated_at: number }>())
+            ).bind(child.job, leaseOwner).first<{ updated_at: number }>(), 3, signal)
           : null;
         const startedAt = child.started_at ?? now;
         const lastActivity = Math.max(startedAt, Math.min(now, progress?.updated_at ?? row.updated_at));
@@ -93,11 +94,22 @@ export async function reconcileReserveContinuations(db: D1Database, signal: Abor
         .bind(now, now, JSON.stringify({ reason: "reserve-queue-platform-abandoned", reconciledAt: now }),
           row.delivery_id, owner, generation, row.delivery_id));
     }
+  } catch (error) {
+    threw = true;
+    throw error;
   } finally {
     // A failure on a later row must not drop the finish queued for an earlier
     // one; an abort skips the flush and the next run re-claims the execution.
     if (finishes.length > 0 && !signal.aborted) {
-      reconciled += await batchExecute(db, finishes, { signal });
+      if (threw) {
+        try {
+          reconciled += await batchExecute(db, finishes, { signal });
+        } catch {
+          // Preserve the primary exception from the try block.
+        }
+      } else {
+        reconciled += await batchExecute(db, finishes, { signal });
+      }
     }
   }
   return reconciled;

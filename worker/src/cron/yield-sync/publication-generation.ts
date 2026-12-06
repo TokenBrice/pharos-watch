@@ -94,33 +94,80 @@ export async function stageYieldPublicationGeneration(
     divergenceFlags: number;
     sourceSwitches: number;
   },
+  signal?: AbortSignal,
 ): Promise<void> {
-  await runWithOverloadRetry(
-    () => db
-      .prepare(
-        `INSERT INTO yield_publication_generations (
-          generation_id, started_at, state, cache_key, ranking_updated_at, ranking_count,
-          source_row_count, best_row_count, decision_count, metadata_json, created_at
-        ) VALUES (?, ?, 'staged', 'yield-rankings', ?, ?, ?, ?, ?, ?, ?)`,
-      )
-      .bind(
-        params.generationId,
-        params.startSec,
-        params.startSec,
-        params.rankingCount,
-        params.sourceRowCount,
-        params.bestRowCount,
-        params.bestRowCount,
-        JSON.stringify({
-          rowsRejected: params.rowsRejected,
-          divergenceFlags: params.divergenceFlags,
-          sourceSwitches: params.sourceSwitches,
-        }),
-        params.startSec,
-      )
-      .run(),
-    3,
-  );
+  const metadataJson = JSON.stringify({
+    rowsRejected: params.rowsRejected,
+    divergenceFlags: params.divergenceFlags,
+    sourceSwitches: params.sourceSwitches,
+  });
+  let attempts = 0;
+  try {
+    await runWithOverloadRetry(
+      () => {
+        attempts += 1;
+        return db
+          .prepare(
+            `INSERT INTO yield_publication_generations (
+              generation_id, started_at, state, cache_key, ranking_updated_at, ranking_count,
+              source_row_count, best_row_count, decision_count, metadata_json, created_at
+            ) VALUES (?, ?, 'staged', 'yield-rankings', ?, ?, ?, ?, ?, ?, ?)`,
+          )
+          .bind(
+            params.generationId,
+            params.startSec,
+            params.startSec,
+            params.rankingCount,
+            params.sourceRowCount,
+            params.bestRowCount,
+            params.bestRowCount,
+            metadataJson,
+            params.startSec,
+          )
+          .run();
+      },
+      3,
+      signal,
+    );
+  } catch (error) {
+    // Only on a retry after a transient lost-response error can a UNIQUE
+    // constraint represent our own committed attempt 1; verify exact match and
+    // fail closed for any conflicting metadata, terminal state, or attempt-1 collision.
+    if (attempts <= 1 || !String(error).includes("UNIQUE constraint failed")) {
+      throw error;
+    }
+    const existing = await runWithOverloadRetry(
+      () => db
+        .prepare(
+          `SELECT state, started_at, ranking_count, source_row_count, best_row_count, metadata_json
+             FROM yield_publication_generations
+            WHERE generation_id = ?`,
+        )
+        .bind(params.generationId)
+        .first<{
+          state: string;
+          started_at: number;
+          ranking_count: number;
+          source_row_count: number;
+          best_row_count: number;
+          metadata_json: string | null;
+        }>(),
+      3,
+      signal,
+    );
+    if (
+      existing
+      && existing.state === "staged"
+      && Number(existing.started_at) === params.startSec
+      && Number(existing.ranking_count) === params.rankingCount
+      && Number(existing.source_row_count) === params.sourceRowCount
+      && Number(existing.best_row_count) === params.bestRowCount
+      && existing.metadata_json === metadataJson
+    ) {
+      return;
+    }
+    throw error;
+  }
 }
 
 export async function finalizeYieldPublicationGeneration(

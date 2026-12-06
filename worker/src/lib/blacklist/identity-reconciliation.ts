@@ -12,6 +12,7 @@ const RECONCILIATION_TABLES = new Set(["blacklist_events", "blacklist_current_ba
 /** Bounded, resumable audit-preserving cutover; public reads already fold canonical identities. */
 export async function reconcileBlacklistIdentities(db: D1Database, signal?: AbortSignal): Promise<void> {
   const cursors: D1PreparedStatement[] = [];
+  let threw = false;
   try {
     for (const table of RECONCILIATION_TABLES) {
       throwIfAborted(signal);
@@ -57,8 +58,22 @@ export async function reconcileBlacklistIdentities(db: D1Database, signal?: Abor
         ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`)
         .bind(key, page.length === PAGE_SIZE ? page[page.length - 1]!.id : "", Math.floor(Date.now() / 1000)));
     }
+  } catch (error) {
+    threw = true;
+    throw error;
   } finally {
-    // Persist the cursors of tables already reconciled even if a later table throws.
-    if (cursors.length > 0 && !signal?.aborted) await batchExecute(db, cursors, { signal });
+    // Persist the cursors of tables already reconciled even if a later table
+    // throws, without letting a flush error mask the primary exception.
+    if (cursors.length > 0 && !signal?.aborted) {
+      if (threw) {
+        try {
+          await batchExecute(db, cursors, { signal });
+        } catch {
+          // Preserve the primary exception from the try block.
+        }
+      } else {
+        await batchExecute(db, cursors, { signal });
+      }
+    }
   }
 }

@@ -75,6 +75,7 @@ async function refreshPostWipeBalances(db: D1Database, context: CurrentBalanceFe
 
   let attempted = 0;
   const writes: D1PreparedStatement[] = [];
+  let threw = false;
   try {
     for (const row of candidates.results) {
       if (blacklistRuntimeBudgetReached(context.runBudget) || blacklistSubrequestBudgetReached(context.runBudget)) break;
@@ -99,9 +100,24 @@ async function refreshPostWipeBalances(db: D1Database, context: CurrentBalanceFe
           updated_at = MAX(cache.updated_at, excluded.updated_at)`)
         .bind(`${BLACKLIST_POST_WIPE_BALANCE_PREFIX}${row.id}`, value, attemptedAt, cursor));
     }
+  } catch (error) {
+    threw = true;
+    throw error;
   } finally {
-    // Keep completed captures even when a later balance read throws.
-    if (writes.length > 0 && !context.signal?.aborted) await batchExecute(db, writes, { signal: context.signal });
+    // Persist completed captures even on abort or later balance failure without
+    // letting a secondary flush error mask the primary exception.
+    if (writes.length > 0) {
+      const flushOptions = context.signal?.aborted ? undefined : { signal: context.signal };
+      if (threw) {
+        try {
+          await batchExecute(db, writes, flushOptions);
+        } catch {
+          // Preserve the primary exception from the try block.
+        }
+      } else {
+        await batchExecute(db, writes, flushOptions);
+      }
+    }
   }
   return attempted;
 }
@@ -129,6 +145,7 @@ export async function reconcileCurrentBalanceDebt(
   const postWipeAttempts = circuits.etherscanAllowed ? await refreshPostWipeBalances(db, context, postWipeLimit) : 0;
   const seen = new Set<string>();
   const rotations: D1PreparedStatement[] = [];
+  let threw = false;
   try {
     for (const row of debt.slice(0, MAX_SCAN_PHASE_BALANCE_CAPTURES - postWipeAttempts)) {
       if (blacklistRuntimeBudgetReached(context.runBudget) || blacklistSubrequestBudgetReached(context.runBudget)) break;
@@ -146,8 +163,23 @@ export async function reconcileCurrentBalanceDebt(
       rotations.push(db.prepare(`UPDATE cache SET updated_at = ? WHERE key = ?`)
         .bind(Math.floor(Date.now() / 1000), `${CURRENT_BALANCE_DEBT_PREFIX}${row.id}`));
     }
+  } catch (error) {
+    threw = true;
+    throw error;
   } finally {
-    // Keep the rotation of rows already digested even when a later capture throws.
-    if (rotations.length > 0 && !context.signal?.aborted) await batchExecute(db, rotations, { signal: context.signal });
+    // Persist completed rotations even on abort or later failure so head rows
+    // do not starve the debt tail; never mask the primary exception.
+    if (rotations.length > 0) {
+      const flushOptions = context.signal?.aborted ? undefined : { signal: context.signal };
+      if (threw) {
+        try {
+          await batchExecute(db, rotations, flushOptions);
+        } catch {
+          // Preserve the primary exception from the try block.
+        }
+      } else {
+        await batchExecute(db, rotations, flushOptions);
+      }
+    }
   }
 }
