@@ -19,7 +19,7 @@ import {
   MONOLITH_LENDER_PIN,
   collateralPriceWord,
   pinnedNetwork,
-} from "./monolith-lender.test-support";
+} from "./fixtures/numeric-corpus-fixtures";
 import { adaptIdleCdoEpochVariantSnapshot, type IdleCdoEpochVariantSnapshot } from "../idle-cdo-epoch-variant";
 import { getReserveAdapter } from "../index";
 import { validateAdapterOutput } from "../validate";

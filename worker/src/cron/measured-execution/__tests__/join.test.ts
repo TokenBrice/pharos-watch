@@ -702,11 +702,13 @@ describe("measured execution join activation", () => {
   });
 
   it.each([
-    { description: "a pinned pool", poolAddress: "0x6e5492f8ea2370844ee098a56dd88e1717e4a9c2", missingPin: false },
-    { description: "a reviewed deployment family", poolAddress: "0x384ca8992f955009bdd94849488e580559590157", missingPin: false },
-    { description: "a pinned policy missing its hash", poolAddress: "0x6e5492f8ea2370844ee098a56dd88e1717e4a9c2", missingPin: true },
-  ])("preserves endpoint admission for $description", ({ poolAddress, missingPin }) => {
-    const policy = CURVE_CRYPTOSWAP_REVIEWED_COHORT.find((entry) => entry.poolAddress === poolAddress);
+    { description: "a pinned pool", anchor: "pinned-pool-code" as const, missingPin: false },
+    { description: "a reviewed deployment family", anchor: "reviewed-deployment-family" as const, missingPin: false },
+    { description: "a pinned policy missing its hash", anchor: "pinned-pool-code" as const, missingPin: true },
+  ])("preserves endpoint admission for $description", ({ anchor, missingPin }) => {
+    const policy = CURVE_CRYPTOSWAP_REVIEWED_COHORT.find(
+      (entry) => entry.chain === "ethereum" && entry.identityAnchor === anchor && !entry.fiatMarketAssetId,
+    );
     if (!policy) throw new Error("missing active Curve policy");
     const familyAnchored = policy.identityAnchor === "reviewed-deployment-family";
     const endpointCodeHash = familyAnchored
@@ -1160,34 +1162,6 @@ describe("native diagnostic reader isolation", () => {
   });
 });
 
-const TARGET: DexMeasuredExecutionTarget = {
-  schemaVersion: "dex-measured-target-v1",
-  targetId: "target-usd1-usdc",
-  stablecoinId: "usd1",
-  adapterProfileId: "uniswap-v3-quoter-v2",
-  protocol: "uniswap-v3",
-  chain: "ethereum",
-  poolId: "0x1111111111111111111111111111111111111111",
-  tokenIn: {
-    address: "0x2222222222222222222222222222222222222222",
-    symbol: "USD1",
-    decimals: 6,
-    referencePriceUsd: 1,
-    trackedAssetId: "usd1",
-  },
-  tokenOut: {
-    address: "0x3333333333333333333333333333333333333333",
-    symbol: "USDC",
-    decimals: 6,
-    referencePriceUsd: 1,
-    trackedAssetId: "usdc-circle",
-  },
-  feePips: 100,
-  retainedTvlUsd: 1_000_000,
-  retainedPoolPriceUsd: 1,
-  capturedAt: 1_000,
-};
-
 describe("measured execution RPC budget", () => {
   it("hard-stops actual request attempts at the configured count", () => {
     const budget = createDexMeasuredExecutionRpcBudget({
@@ -1240,7 +1214,7 @@ describe("measured execution profile construction", () => {
   it("preserves a deterministic marginal revert as measured zero capacity", () => {
     const profile = buildDexMeasuredExecutionProfile({
       blockHash: `0x${"ab".repeat(32)}`,
-      target: TARGET,
+      target: makeV3Target(),
       targetGenerationId: "targets-1",
       quoteGenerationId: "quotes-1",
       quotedAt: 1_100,

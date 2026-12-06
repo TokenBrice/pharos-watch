@@ -1,8 +1,5 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-
-vi.mock("../../../lib/structured-log", () => ({
-  logWorkerEvent: vi.fn(),
-}));
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import * as structuredLog from "../../../lib/structured-log";
 
 import {
   readDexSourcePaginationState,
@@ -12,7 +9,13 @@ import { makeNoopD1 } from "../../../test-helpers/noop-d1";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 
 const fixtures = createLatestSchemaFixtureTracker();
-afterEach(() => fixtures.closeAll());
+beforeEach(() => {
+  vi.spyOn(structuredLog, "logWorkerEvent").mockImplementation(() => {});
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+  fixtures.closeAll();
+});
 
 describe("DEX source pagination state", () => {
   it("fences stale same-second acknowledgements and permits idempotent data-first replay", async () => {

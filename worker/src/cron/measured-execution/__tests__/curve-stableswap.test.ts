@@ -33,7 +33,7 @@ import { buildChainRpcs } from "../../../lib/chain-registry";
 import { executeCurveGetDyMulticall } from "../curve-stableswap-execution-pipeline";
 import type { EvmMulticall3Call } from "../../../lib/evm-rpc";
 import { makeMeasuredTarget } from "@shared/test-utils/measured-execution.test-support";
-import { poolCoinProof, tokenDecimalsProof } from "./curve-proof.test-support";
+import { poolCoinProof, tokenDecimalsProof } from "./measured-execution.test-support";
 
 const POOL_ABI = parseAbi([
   "function coins(uint256) view returns (address)",

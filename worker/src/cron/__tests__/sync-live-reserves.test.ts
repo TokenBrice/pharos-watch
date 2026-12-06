@@ -15,9 +15,10 @@ import { fetchFlyingTulipFtUsdReserves } from "../reserve-adapters/flying-tulip-
 import flyingTulipCapture from "../reserve-adapters/__tests__/fixtures/flying-tulip-ftusd-dashboard-2026-09-30.json";
 import { fetchJupUsdReserves } from "../reserve-adapters/jupusd";
 import { fetchKavaCdpReserves } from "../reserve-adapters/kava-cdp";
-import { KAVA_LCD_FIXTURES, LATEST_BLOCK, TOTAL_COLLATERAL, TOTAL_COLLATERAL_URL } from "../reserve-adapters/__tests__/kava-cdp.test-support";
+import {
+  KAVA_LCD_FIXTURES, LATEST_BLOCK, TOTAL_COLLATERAL, TOTAL_COLLATERAL_URL, UNITED_POR_PAYLOAD,
+} from "../reserve-adapters/__tests__/fixtures/numeric-corpus-fixtures";
 import { adaptUnitedPorPayload } from "../reserve-adapters/united-por";
-import { UNITED_POR_PAYLOAD } from "../reserve-adapters/__tests__/united-por.test-support";
 import { resolveReserveResult } from "../../lib/live-reserves/store-views";
 import { buildChainRpcs, hasRegistryRpc } from "../../lib/chain-registry";
 import { unverifiedFreshnessMetadata } from "../reserve-adapters/freshness";

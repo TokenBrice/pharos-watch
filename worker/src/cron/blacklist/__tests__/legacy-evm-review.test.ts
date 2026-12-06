@@ -9,7 +9,7 @@ import type { BlacklistRunBudget } from "../../../lib/blacklist/run-budget";
 import type { BlacklistRow } from "../../../lib/blacklist/shared";
 import type { BlacklistAmountStatus } from "@shared/types/blacklist";
 import { insertBlacklistRows } from "../persistence";
-import { makePendingBlacklistRow } from "./blacklist.test-support";
+import { makePendingBlacklistRow } from "./balance.test-support";
 
 vi.mock("../../../lib/blacklist/evm-amount-recovery", async (importOriginal) => ({
   ...await importOriginal<typeof import("../../../lib/blacklist/evm-amount-recovery")>(),

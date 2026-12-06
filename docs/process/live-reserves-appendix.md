@@ -206,7 +206,7 @@ Missing fetchers quarantine only their assets; covered targets/replay continue w
 npm run audit:live-reserve-config-changes -- --base <base-ref>
 ```
 
-`worker/src/cron/__tests__/reserve-recovery-release.test.ts` owns selector cases. Acceptance requires observed recovery/matched snapshots, not green deploy/theoretical throughput or advanced Safety cadence.
+`worker/src/cron/__tests__/sync-live-reserves-run-state.test.ts` owns selector cases. Acceptance requires observed recovery/matched snapshots, not green deploy/theoretical throughput or advanced Safety cadence.
 
 ## Storage Model
 

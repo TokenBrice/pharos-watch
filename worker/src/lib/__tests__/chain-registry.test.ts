@@ -4,7 +4,7 @@ import { TRACKED_STABLECOINS } from "@shared/lib/stablecoins/registry";
 import { selectCuratedAggregateOnchainSupplyProbeContracts } from "@shared/lib/onchain-supply-probe";
 import { DWELLIR_CHAINS, dwellirRpcUrl } from "@shared/lib/dwellir-chains";
 import { getPublicFallbackRpcUrls } from "../public-rpc-registry";
-import { makePorCoin } from "../../cron/reserve-adapters/__tests__/chainlink-por.test-support";
+import { makePorCoin } from "../../cron/reserve-adapters/__tests__/reserve-adapter.test-support";
 import { aggregateMultichainErc20Supply } from "../../cron/reserve-adapters/multichain-supply";
 import {
   buildAlchemyRpcUrl,

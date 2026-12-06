@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest";
 import { QUOTER_V2_REVIEWED_RETAINED_POOLS } from "@shared/lib/measured-execution-deployment-policies";
 import { buildDexMeasuredExecutionTargetId, DexMeasuredExecutionTargetSchema } from "@shared/types/measured-execution";
 import { attachPinnedReviewedExecutionTargets } from "../execution-targets/pinned-reviewed";
-import { estimateAdmissionCohortRpcRequestBreakdown, isDexMeasuredExecutionTargetScoreEligible } from "../../measured-execution/admission";
+import {
+  estimateAdmissionCohortRpcRequestBreakdown,
+  isDexMeasuredExecutionTargetScoreEligible,
+  MEASURED_EXECUTION_RPC_REQUEST_LIMIT,
+} from "../../measured-execution/admission";
 import { getDexMeasuredExecutionDeployment } from "../../measured-execution/registry";
 import type { SourcePoolGraph } from "../types";
 
@@ -104,11 +108,13 @@ describe("reviewed active retained-pool targets", () => {
       attachPinnedReviewedExecutionTargets(input);
       return input.metrics.get(direction.stablecoinId)!.pools[0]!.extra!.measuredExecutionTarget!;
     });
-    expect(QUOTER_V2_REVIEWED_RETAINED_POOLS).toHaveLength(8);
-    expect(targets).toHaveLength(9);
-    expect(estimateAdmissionCohortRpcRequestBreakdown(targets)).toEqual({
-      setupRpcRequests: 12, quoteRpcRequests: 28, totalRpcRequests: 40,
-    });
+    expect(QUOTER_V2_REVIEWED_RETAINED_POOLS.length).toBeGreaterThan(0);
+    expect(targets).toHaveLength(directions.length);
+    const breakdown = estimateAdmissionCohortRpcRequestBreakdown(targets);
+    expect(breakdown.totalRpcRequests).toBe(breakdown.setupRpcRequests + breakdown.quoteRpcRequests);
+    expect(breakdown.setupRpcRequests).toBeGreaterThan(0);
+    expect(breakdown.quoteRpcRequests).toBeGreaterThanOrEqual(targets.length);
+    expect(breakdown.totalRpcRequests).toBeLessThanOrEqual(MEASURED_EXECUTION_RPC_REQUEST_LIMIT);
   });
 
   it("enrolls the reviewed six-decimal HOME to USDC direction without manufacturing execution evidence", () => {

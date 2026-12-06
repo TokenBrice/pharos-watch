@@ -3,6 +3,7 @@ import {
   type DexMeasuredExecutionTarget,
 } from "@shared/types/measured-execution";
 import { makeMeasuredTarget } from "@shared/test-utils/measured-execution.test-support";
+import { encodeFunctionData, encodeFunctionResult, parseAbi } from "viem/utils";
 import { buildDexMeasuredExecutionProfile, type DexMeasuredRawQuotePoint } from "../profiles";
 import {
   CURVE_3POOL_STABLESWAP_POLICY,
@@ -372,5 +373,32 @@ export function makeV3Target(options: Partial<Omit<DexMeasuredExecutionTarget, "
       feePips: input.feePips,
       tickSpacing: input.tickSpacing,
     }),
+  };
+}
+
+const CURVE_PROOF_ABI = parseAbi([
+  "function pool_list(uint256) view returns (address)",
+  "function coins(uint256) view returns (address)",
+  "function decimals() view returns (uint8)",
+]);
+
+export function factoryMembershipProof(index: number, pool: `0x${string}`) {
+  return {
+    callData: encodeFunctionData({ abi: CURVE_PROOF_ABI, functionName: "pool_list", args: [BigInt(index)] }),
+    returnData: encodeFunctionResult({ abi: CURVE_PROOF_ABI, functionName: "pool_list", result: pool }),
+  };
+}
+
+export function poolCoinProof(index: number, address: `0x${string}`) {
+  return {
+    callData: encodeFunctionData({ abi: CURVE_PROOF_ABI, functionName: "coins", args: [BigInt(index)] }),
+    returnData: encodeFunctionResult({ abi: CURVE_PROOF_ABI, functionName: "coins", result: address }),
+  };
+}
+
+export function tokenDecimalsProof(decimals: number) {
+  return {
+    callData: encodeFunctionData({ abi: CURVE_PROOF_ABI, functionName: "decimals" }),
+    returnData: encodeFunctionResult({ abi: CURVE_PROOF_ABI, functionName: "decimals", result: decimals }),
   };
 }

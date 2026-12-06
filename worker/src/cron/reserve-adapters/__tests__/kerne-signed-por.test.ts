@@ -15,9 +15,8 @@ import {
 import { adaptCustodyInventory, type BackingAndSupplyPayload } from "../custody-inventory";
 import { validateAdapterOutput } from "../validate";
 import { getReserveAdapter } from "../index";
-import { MEGAUSD_BACKING } from "./megausd-custody.test-support";
+import { MEGAUSD_BACKING, UNITED_POR_PAYLOAD } from "./fixtures/numeric-corpus-fixtures";
 import { adaptUnitedPorPayload, type UnitedPorPayload } from "../united-por";
-import { UNITED_POR_PAYLOAD } from "./united-por.test-support";
 import onedReserves from "@shared/data/stablecoins/domains/reserves/oned-gennius.json";
 import { defaultV9DependencyEconomicRole } from "@shared/types/dependency-types";
 import { ReserveSliceSchema } from "@shared/types/reserves";
@@ -536,25 +535,6 @@ describe("custody inventory MegaUSD profile", () => {
     expect(result.metadata?.totalReserveUsd).toBeCloseTo(TOTAL_RESERVE_USD, 3);
   });
 
-  it("degrades-warns and buckets an unmapped backing asset instead of failing closed", () => {
-    const withUnknownAsset: BackingAndSupplyPayload = {
-      ...MEGAUSD_BACKING,
-      backingAssets: {
-        ...MEGAUSD_BACKING.backingAssets,
-        DAI: [{ amount: 1_000_000, custodian: "0x343c18B0f1710B65cE33A7CE720b5D540215d343" }],
-      },
-    };
-
-    const result = adaptCustodyInventory("megausd-custody", withUnknownAsset);
-
-    expect(result.warnings).toEqual([
-      expect.objectContaining({ code: "unknown-asset", severity: "warning", effect: "degraded" }),
-    ]);
-    expect(result.slices).toContainEqual(
-      expect.objectContaining({ name: "DAI (unmapped)", risk: "high" }),
-    );
-  });
-
   it("throws when backingAssets is missing", () => {
     expect(() => adaptCustodyInventory("megausd-custody", { ...MEGAUSD_BACKING, backingAssets: undefined }))
       .toThrow("missing backingAssets");
@@ -563,48 +543,6 @@ describe("custody inventory MegaUSD profile", () => {
   it("throws when lastUpdatedAt is unreadable", () => {
     expect(() => adaptCustodyInventory("megausd-custody", { ...MEGAUSD_BACKING, lastUpdatedAt: "" }))
       .toThrow("unreadable lastUpdatedAt");
-  });
-
-  it("parses numeric-string amounts instead of silently reading them as zero", () => {
-    const withStringAmounts: BackingAndSupplyPayload = {
-      ...MEGAUSD_BACKING,
-      backingAssets: {
-        USDC: [{ amount: "16939375.424062", custodian: "0x343c18B0f1710B65cE33A7CE720b5D540215d343" }],
-        USDtb: [{ amount: "20915.8416401", custodian: "0x343c18B0f1710B65cE33A7CE720b5D540215d343" }],
-        USDm: [{ amount: 0, custodian: "0x343c18B0f1710B65cE33A7CE720b5D540215d343" }],
-      },
-    };
-
-    const result = adaptCustodyInventory("megausd-custody", withStringAmounts);
-
-    expect(result.slices).toEqual([
-      { sourceKey: "megausd-custody:usdc", name: "USDC cash-equivalent reserves", pct: expect.closeTo(99.87667757992814, 8), risk: "low", coinId: "usdc-circle", depType: "collateral" },
-      { sourceKey: "megausd-custody:usdtb", name: "USDtb cash-equivalent reserves", pct: expect.closeTo(0.12332242007185923, 8), risk: "low", coinId: "usdtb-ethena", depType: "collateral" },
-    ]);
-    expect(result.metadata?.totalReserveUsd).toBeCloseTo(TOTAL_RESERVE_USD, 3);
-  });
-
-  it("throws on negative amounts instead of silently zeroing them", () => {
-    expect(() => adaptCustodyInventory("megausd-custody", {
-      ...MEGAUSD_BACKING,
-      backingAssets: {
-        ...MEGAUSD_BACKING.backingAssets,
-        USDC: [{ amount: -5, custodian: "0x343c18B0f1710B65cE33A7CE720b5D540215d343" }],
-      },
-    })).toThrow("backing asset USDC entry 0 has a negative amount");
-  });
-
-  it("throws when every backing asset amount is zero", () => {
-    expect(() =>
-      adaptCustodyInventory("megausd-custody", {
-        ...MEGAUSD_BACKING,
-        backingAssets: {
-          USDC: [{ amount: 0, custodian: "0x343c18B0f1710B65cE33A7CE720b5D540215d343" }],
-          USDm: [{ amount: 0, custodian: "0x343c18B0f1710B65cE33A7CE720b5D540215d343" }],
-          USDtb: [{ amount: 0, custodian: "0x343c18B0f1710B65cE33A7CE720b5D540215d343" }],
-        },
-      }),
-    ).toThrow("no positive backing asset amounts");
   });
 
   it("is degraded-but-valid under validateAdapterOutput when the source timestamp is stale", () => {

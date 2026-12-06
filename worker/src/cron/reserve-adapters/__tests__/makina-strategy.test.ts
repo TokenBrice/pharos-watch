@@ -15,7 +15,7 @@ import {
   MAKINA_LOCKED_SHARES,
   MAKINA_REVIEWED_IMPLEMENTATION,
   MAKINA_REVIEWED_IMPLEMENTATION_CODE_HASH,
-} from "./makina-strategy.test-support";
+} from "./adapter-corpus.test-support";
 import { encodeBalanceOfCallData } from "../../../lib/evm-selectors";
 import { getReserveAdapter } from "../index";
 import { adaptMakinaStrategyReserves, buildMakinaRedemptionMetadata } from "../makina-strategy";

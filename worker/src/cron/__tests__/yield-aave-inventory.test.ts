@@ -15,7 +15,7 @@ vi.mock("../yield-sync/sources-rpc", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../yield-sync/sources-rpc")>();
 
   // Vitest hoists this factory before static fixture imports initialize.
-  const { emptyRpcTelemetry } = await import("./sync-yield-supplemental.test-support");
+  const { emptyRpcTelemetry } = await import("./yield-cache.test-support");
   return {
     ...actual,
     createOptionalRpcFamilyTelemetry: (targetCount: number) => ({ ...emptyRpcTelemetry(), targetCount }),
@@ -32,7 +32,7 @@ vi.mock("../yield-sync/sources-optional-vaults", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../yield-sync/sources-optional-vaults")>();
 
   // Vitest hoists this factory before static fixture imports initialize.
-  const { healthyFamilyFetch } = await import("./sync-yield-supplemental.test-support");
+  const { healthyFamilyFetch } = await import("./yield-cache.test-support");
   return {
     ...actual,
     fetchMorphoVaultSources: async () => healthyFamilyFetch(),

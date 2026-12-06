@@ -1,10 +1,21 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mockRegistry } from "../../../test-helpers/cron";
 import type { DiscoveryRunCheckpoint } from "../types";
+import type { ContractDeployment } from "@shared/types/stablecoin-meta-primitives";
 import { makeNoopD1 } from "../../../test-helpers/noop-d1";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 
-vi.mock("@shared/lib/stablecoins/worker-runtime-registry", () => {
+// The deployment-window rotation suite swaps the mega-multichain footprint into
+// this same hoisted registry: a cheap CoinGecko head plus a GeckoTerminal-only
+// tail whose 2s pacing floor cannot fit in the same per-coin budget.
+const { discoveryFixture } = vi.hoisted(() => {
+  const cgChains = ["ethereum", "arbitrum", "base", "optimism", "polygon", "avalanche", "celo", "gnosis", "bsc", "fantom"];
+  const gtOnlyChains = ["linea", "scroll", "mantle", "mode", "manta", "zksync", "sonic", "taiko", "unichain", "worldchain"];
+  const megaFootprint = [...cgChains, ...gtOnlyChains].map((chain, index) => ({
+    chain,
+    address: `0x${(index + 1).toString(16).padStart(40, "0")}`,
+    decimals: 18,
+  }));
   const stablecoins = [
     {
       id: "coin-a",
@@ -17,7 +28,22 @@ vi.mock("@shared/lib/stablecoins/worker-runtime-registry", () => {
       contracts: [{ chain: "ethereum", address: "0xbbb", decimals: 18 }],
     },
   ];
-  const registry = mockRegistry({ stablecoins });
+  return {
+    discoveryFixture: {
+      stablecoins,
+      trackedMetaById: new Map(stablecoins.map((coin) => [coin.id, coin])),
+      megaCoin: { id: "mega-coin", symbol: "MEGA", contracts: megaFootprint },
+      footprint: megaFootprint,
+      cursorStore: new Map<string, string>(),
+    },
+  };
+});
+
+vi.mock("@shared/lib/stablecoins/worker-runtime-registry", () => {
+  const registry = mockRegistry({
+    stablecoins: discoveryFixture.stablecoins,
+    trackedMetaById: discoveryFixture.trackedMetaById,
+  });
   return {
     WORKER_ACTIVE_STABLECOINS: registry.ACTIVE_STABLECOINS,
     WORKER_TRACKED_META_BY_ID: registry.TRACKED_META_BY_ID,
@@ -116,6 +142,7 @@ import {
 } from "../persistence";
 import { stagedPool } from "./discovery.test-support";
 import { classifyDexPlaceholderCoverage } from "../../dex-liquidity/deployment-census-coverage";
+import { discoveryTargetCursorKey, estimateDeploymentCrawlCostMs } from "../target-window";
 
 const mockValidationReferences = {
   rates: {},
@@ -777,5 +804,115 @@ describe("syncDexDiscovery", () => {
     expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({
       error: "stop-discovery",
     });
+  });
+});
+
+describe("dex discovery deployment-window rotation", () => {
+  const defaultStablecoins = [...discoveryFixture.stablecoins];
+  const defaultTrackedMeta = new Map(discoveryFixture.trackedMetaById);
+  const rotationDb = makeNoopD1({
+    prepare: () => ({
+      all: async () => ({ results: [{ stablecoin_id: "mega-coin", pool_count: 0, chain_count: 0 }] }),
+    }),
+  });
+
+  function totalFootprintCostMs(): number {
+    return discoveryFixture.footprint.reduce((sum, target) => sum + estimateDeploymentCrawlCostMs(target.chain), 0);
+  }
+
+  /** Deployment keys handed to the most recent coin crawl. */
+  function lastCrawlWindow(): string[] {
+    const calls = vi.mocked(crawlCoin).mock.calls;
+    const coinTargets = calls[calls.length - 1]![2] as ContractDeployment[];
+    return coinTargets.map(discoveryTargetCursorKey);
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    // The mega-coin footprint is the only active asset, so its window is sized alone.
+    discoveryFixture.stablecoins.splice(0, discoveryFixture.stablecoins.length, discoveryFixture.megaCoin);
+    discoveryFixture.trackedMetaById.clear();
+    discoveryFixture.trackedMetaById.set(discoveryFixture.megaCoin.id, discoveryFixture.megaCoin);
+    discoveryFixture.cursorStore.clear();
+    vi.mocked(readDiscoveryTargetCursors).mockImplementation(async () => new Map(discoveryFixture.cursorStore));
+    vi.mocked(writeDiscoveryRunCheckpoint).mockImplementation(async (_db, _checkpoint, cursors) => {
+      if (cursors == null) return;
+      discoveryFixture.cursorStore.clear();
+      for (const [key, value] of cursors) discoveryFixture.cursorStore.set(key, value);
+    });
+    // Every windowed target is reachable inside the window; the point of the test
+    // is which targets a run is handed, not provider behaviour.
+    vi.mocked(crawlCoin).mockImplementation(async (_db, _id, coinTargets) => ({
+      pools: [],
+      unresolvedChains: [],
+      deploymentOutcomes: [],
+      checkedDeploymentKeys: coinTargets.map(discoveryTargetCursorKey),
+    }));
+  });
+
+  afterEach(() => {
+    discoveryFixture.stablecoins.splice(0, discoveryFixture.stablecoins.length, ...defaultStablecoins);
+    discoveryFixture.trackedMetaById.clear();
+    for (const [id, meta] of defaultTrackedMeta) discoveryFixture.trackedMetaById.set(id, meta);
+    discoveryFixture.cursorStore.clear();
+    vi.mocked(readDiscoveryTargetCursors).mockImplementation(async () => new Map());
+    vi.mocked(writeDiscoveryRunCheckpoint).mockImplementation(async () => {});
+  });
+
+  it("covers the whole footprint across consecutive runs instead of repeating one prefix", async () => {
+    const runsPerRotation = Math.ceil(totalFootprintCostMs() / 25_000);
+    expect(runsPerRotation).toBeGreaterThan(1);
+
+    const runWindows: string[][] = [];
+    // Greedy windows leave packing slack at each budget boundary, so landing
+    // the last slice can take one run beyond the raw cost quotient.
+    for (let run = 0; run < runsPerRotation + 1; run++) {
+      const result = await syncDexDiscovery(rotationDb, null);
+      expect(result.status).toBe("ok");
+      runWindows.push(lastCrawlWindow());
+      const fenceCalls = vi.mocked(recordDiscoveryAttemptFence).mock.calls;
+      expect(
+        fenceCalls[fenceCalls.length - 1]?.[2]
+          .map(discoveryTargetCursorKey),
+      ).toEqual(runWindows[runWindows.length - 1]);
+      expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({ windowedCoins: 1 });
+    }
+
+    // Each run gets a different slice, and the union is the full census scope.
+    expect(runWindows[0]).not.toEqual(runWindows[1]);
+    expect(new Set(runWindows.flat())).toEqual(
+      new Set(discoveryFixture.footprint.map(discoveryTargetCursorKey)),
+    );
+  });
+
+  it("advances past a window whose crawl failed so it cannot block the rotation", async () => {
+    await syncDexDiscovery(rotationDb, null);
+    const firstWindow = lastCrawlWindow();
+
+    vi.mocked(crawlCoin).mockRejectedValueOnce(new Error("provider unavailable"));
+    await syncDexDiscovery(rotationDb, null);
+    const failedWindow = lastCrawlWindow();
+    await syncDexDiscovery(rotationDb, null);
+    const thirdWindow = lastCrawlWindow();
+
+    expect(failedWindow).not.toEqual(firstWindow);
+    expect(thirdWindow).not.toEqual(failedWindow);
+  });
+
+  it("holds the cursor when no provider reached the window", async () => {
+    vi.mocked(crawlCoin).mockImplementation(async () => ({
+      pools: [],
+      unresolvedChains: [],
+      deploymentOutcomes: [],
+      checkedDeploymentKeys: [],
+    }));
+
+    await syncDexDiscovery(rotationDb, null);
+    const firstWindow = lastCrawlWindow();
+    await syncDexDiscovery(rotationDb, null);
+    const secondWindow = lastCrawlWindow();
+
+    expect(discoveryFixture.cursorStore.size).toBe(0);
+    expect(secondWindow).toEqual(firstWindow);
   });
 });

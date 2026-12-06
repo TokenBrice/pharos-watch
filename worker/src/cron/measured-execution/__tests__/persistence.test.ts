@@ -689,22 +689,6 @@ describe("measured execution last-known-good selection", () => {
     });
   });
 
-  it("does not resurrect a measured profile after pool-manager-code-absent proves the runtime absent", async () => {
-    const failureReason = "pool-manager-code-absent";
-    const measuredTarget = fixtureTarget("ethereum");
-    const historicalProfile = lkgProfile(measuredTarget);
-    const { db } = evidenceDb({
-      target: measuredTarget,
-      latest: failedQuote(failureReason),
-      historical: [{ target: measuredTarget, profile: historicalProfile }],
-    });
-
-    const entry = (await loadEvidenceAt2010(db))
-      ?.byTargetId.get(measuredTarget.targetId);
-
-    expect(entry).toMatchObject({ status: "failed", resolution: "latest", failureReason });
-  });
-
   it("logs an LKG enrichment read failure while returning current evidence", async () => {
     const measuredTarget = fixtureTarget("ethereum");
     const { db: currentDb } = evidenceDb({

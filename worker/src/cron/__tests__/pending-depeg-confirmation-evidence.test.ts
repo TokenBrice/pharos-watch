@@ -9,8 +9,7 @@ import { normalizePendingDepegRow, type PendingDepegRow } from "../../lib/depeg-
 import { deriveDepegSignal } from "@shared/lib/depeg-signals";
 import type { CollectedConfirmationEvidence, ConfirmationEvidenceInput, DexPoolChallengersByCoin, DexPriceRowsByCoin, DexPriceSourcesByCoin } from "../pending-depeg-confirmation";
 import { collectConfirmationEvidence } from "../pending-depeg-confirmation-evidence";
-import { emptyEvidence } from "./pending-depeg-confirmation.test-support";
-import { makePendingDepegRow } from "../../test-helpers/pending-depeg-fixtures";
+import { emptyEvidence, makePendingDepegRow } from "../../test-helpers/pending-depeg-fixtures";
 import { tradedPair } from "../depeg-detection/__tests__/reference-fixtures";
 import { loadDexPrices } from "../../lib/depeg-helpers";
 import { buildStoredChallengerPoolsJson } from "../dex-liquidity/challenger-publish";

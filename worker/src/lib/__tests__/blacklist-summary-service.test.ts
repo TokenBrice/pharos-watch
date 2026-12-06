@@ -31,7 +31,7 @@ import { readFileSync } from "node:fs";
 import type { DatabaseSync, SQLInputValue } from "node:sqlite";
 import { blacklistCanonicalEventCountSql, blacklistCanonicalEventFilterSql, blacklistEventIdentitySql } from "@shared/lib/blacklist-event-order";
 import { insertBlacklistRows } from "../../cron/blacklist/persistence";
-import { makePendingBlacklistRow } from "../../cron/blacklist/__tests__/blacklist.test-support";
+import { makePendingBlacklistRow } from "../../cron/blacklist/__tests__/balance.test-support";
 
 const sqliteFixtures = createLatestSchemaFixtureTracker();
 

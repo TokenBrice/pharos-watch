@@ -42,7 +42,7 @@ import {
   mockD1,
 } from "./yield-publication.test-support";
 import { handleBackfillYieldHistory } from "../../../scripts/backfills/backfill-yield-history";
-import { cleanupYieldSourceTest, mockYieldSourceRoutes } from "./yield-source.test-support";
+import { mockFetch } from "@shared/test-utils/mock-fetch";
 import { baseEvaluationInput, resolvedYield } from "./yield-evaluation.test-support";
 import { evaluateYieldSourcesCooperative } from "../yield-sync/evaluation";
 import { loadTier1PrevRateRows } from "../yield-sync/resolve-observations";
@@ -410,7 +410,7 @@ describe("publishYieldCoordinatorResults", () => {
     try {
       expect((await publish(bucket + 10, bucket)).ok).toBe(true);
       expect((await publish(bucket + 25, bucket)).ok).toBe(true);
-      mockYieldSourceRoutes([{ match: "zephyrprotocol.com/api/v1/historicalreturns",
+      mockFetch([{ match: "zephyrprotocol.com/api/v1/historicalreturns",
         headers: { "x-last-success-at": String((bucket + 123) * 1000) }, body: { oneDay: { effectiveApy: 4.8 } } }]);
       const response = await handleBackfillYieldHistory({ db, url: new URL("https://operator.invalid/jobs/backfill-yield-history") });
       expect((await response.json() as { rowsInserted: number }).rowsInserted).toBe(0);
@@ -454,7 +454,8 @@ describe("publishYieldCoordinatorResults", () => {
       expect(sqlite.prepare("SELECT updated_at FROM cache WHERE key='yield-rankings'").get())
         .toEqual({ updated_at: bucket + 3610 });
     } finally {
-      cleanupYieldSourceTest();
+      vi.restoreAllMocks();
+      vi.unstubAllGlobals();
     }
   });
 

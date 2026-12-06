@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { logCronEvent, type CronProgressUpdate } from "../../lib/cron-logger";
 import { mockRegistry } from "../../test-helpers/cron";
 import { isProvenSatisfiedNeutralSkipReason } from "@shared/lib/cron-jobs";
-import { beefyCandidate, degradedFamilyFetch, emptyRpcTelemetry, healthyFamilyFetch } from "./sync-yield-supplemental.test-support";
+import { beefyCandidate, degradedFamilyFetch, emptyRpcTelemetry, healthyFamilyFetch } from "./yield-cache.test-support";
 
 const OPTIONAL_RPC_MISSING_TARGET_EXAMPLE_LIMIT = 20;
 
@@ -21,7 +21,7 @@ vi.mock("../yield-sync/family-registry", async (importOriginal) => ({
 
 vi.mock("../yield-sync/sources-rpc", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../yield-sync/sources-rpc")>();
-  const { emptyRpcTelemetry } = await import("./sync-yield-supplemental.test-support");
+  const { emptyRpcTelemetry } = await import("./yield-cache.test-support");
   return {
     ...actual,
     createOptionalRpcFamilyTelemetry: (targetCount: number) => ({ ...emptyRpcTelemetry(), targetCount }),
@@ -33,7 +33,7 @@ vi.mock("../yield-sync/sources-rpc", async (importOriginal) => {
 
 vi.mock("../yield-sync/sources-optional-vaults", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../yield-sync/sources-optional-vaults")>();
-  const { healthyFamilyFetch } = await import("./sync-yield-supplemental.test-support");
+  const { healthyFamilyFetch } = await import("./yield-cache.test-support");
   return {
     ...actual,
     fetchMorphoVaultSources: vi.fn(async () => healthyFamilyFetch()),

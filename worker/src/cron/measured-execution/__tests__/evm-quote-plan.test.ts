@@ -8,6 +8,15 @@ import {
   type EvmQuotePlanBatchInput,
 } from "../evm-quote-plan";
 import { createDexMeasuredExecutionRpcBudget } from "../profiles";
+import { canonicalEvmAddress, canonicalEvmHash, decodeAddressResult } from "../evm-codecs";
+import {
+  MAX_UINT64,
+  MAX_UINT128,
+  MAX_UINT256,
+  rawAmountToUsd,
+  rawAmountToUsdOrNull,
+  usdToRawAmount,
+} from "../fixed-point";
 
 interface TestPlan extends EvmQuotePlanItem {
   value: number;
@@ -257,5 +266,94 @@ describe("EVM quote-plan executor", () => {
       amountInRaw: 100_000_000_000n, amountOutRaw: 98_000_000_000n, callData: "0x01", returnData: "0x02",
       tokenIn: { decimals: 6, referencePriceUsd: 1 }, tokenOut: { decimals: 6, referencePriceUsd: 1 }, adapterMetadata: {},
     })).toMatchObject({ inputUsd: 100_000, outputUsd: 98_000, costBps: expect.closeTo(200, 9), passesCostBound: true });
+  });
+});
+
+describe("measured-execution EVM codecs", () => {
+  it.each([
+    ["checksum address", "0xAbCdEfAbCdEfAbCdEfAbCdEfAbCdEfAbCdEfAbCd", "0xabcdefabcdefabcdefabcdefabcdefabcdefabcd"],
+    ["uppercase hash", `0x${"AB".repeat(32)}`, `0x${"ab".repeat(32)}`],
+  ])("canonicalizes %s", (_label, value, expected) => {
+    expect(value.length === 42 ? canonicalEvmAddress(value) : canonicalEvmHash(value)).toBe(expected);
+  });
+
+  it.each([
+    ["short address", "0x1234", canonicalEvmAddress],
+    ["long address", `0x${"11".repeat(21)}`, canonicalEvmAddress],
+    ["nonhex address", `0x${"gg".repeat(20)}`, canonicalEvmAddress],
+    ["malformed hash", "0xnot-a-hash", canonicalEvmHash],
+  ] as const)("rejects %s", (_label, value, validate) => {
+    expect(validate(value)).toBeNull();
+  });
+
+  it("accepts the zero address and safely rejects malformed ABI results", () => {
+    expect(canonicalEvmAddress(`  0x${"00".repeat(20)}  `)).toBe(`0x${"00".repeat(20)}`);
+    expect(decodeAddressResult({ decode: () => `0x${"12".repeat(19)}` })).toBeNull();
+    expect(decodeAddressResult({ decode: () => { throw new Error("malformed ABI return"); } })).toBeNull();
+  });
+});
+
+describe("measured-execution fixed-point conversions", () => {
+  it.each([
+    [1, 6, 1, 1_000_000n],
+    [1.25, 6, 1, 1_250_000n],
+    [10, 18, 2, 5_000_000_000_000_000_000n],
+    [0.000001, 6, 1, 1n],
+  ])("converts %s USD at %s decimals and %s reference price", (usd, decimals, price, expected) => {
+    expect(usdToRawAmount(usd, decimals, price)).toBe(expected);
+  });
+
+  it.each([
+    [0, 6, 1],
+    [-1, 6, 1],
+    [Number.NaN, 6, 1],
+    [1, -1, 1],
+    [1, 256, 1],
+    [1, 6.5, 1],
+    [1, 6, 0],
+    [1, 6, Number.POSITIVE_INFINITY],
+  ])("rejects invalid USD conversion input %#", (usd, decimals, price) => {
+    expect(usdToRawAmount(usd, decimals, price)).toBeNull();
+  });
+
+  it.each([
+    [MAX_UINT64],
+    [MAX_UINT128],
+    [MAX_UINT256],
+  ])("honors the raw amount ceiling %s", (maxRawAmount) => {
+    expect(usdToRawAmount(Number(maxRawAmount + 1n), 0, 1, { maxRawAmount })).toBeNull();
+  });
+
+  it("honors an adapter-specific safe USD input ceiling", () => {
+    const maxInputUsd = Number.MAX_SAFE_INTEGER / 1_000_000;
+    expect(usdToRawAmount(maxInputUsd + 1, 6, 1, { maxInputUsd })).toBeNull();
+  });
+
+  it("accepts the exact representable ceiling but rejects one raw unit above", () => {
+    expect(usdToRawAmount(10, 0, 1, { maxRawAmount: 10n })).toBe(10n);
+    expect(usdToRawAmount(11, 0, 1, { maxRawAmount: 10n })).toBeNull();
+  });
+
+  it("distinguishes truncated USD and rounded-zero prices from representable values", () => {
+    expect(usdToRawAmount(0.0000009, 6, 1)).toBeNull();
+    expect(usdToRawAmount(1, 0, 0.000000004)).toBeNull();
+    expect(usdToRawAmount(1, 0, 0.000000005)).toBe(100_000_000n);
+  });
+
+  it("fails closed on nonfinite prices and overflowing finite intermediates", () => {
+    for (const price of [NaN, Infinity, -Infinity, Number.MAX_VALUE]) {
+      expect(rawAmountToUsdOrNull(1n, 6, price)).toBeNull();
+    }
+    expect(usdToRawAmount(Number.MAX_VALUE, 6, 1)).toBeNull();
+    expect(usdToRawAmount(1, 6, Number.MAX_VALUE)).toBeNull();
+    expect(rawAmountToUsdOrNull(10n ** 400n, 0, 1)).toBeNull();
+  });
+
+  it("preserves checked and unchecked raw-to-USD behavior", () => {
+    expect(rawAmountToUsd(1_250_000n, 6, 1)).toBe(1.25);
+    expect(rawAmountToUsdOrNull(0n, 6, 1)).toBe(0);
+    expect(rawAmountToUsdOrNull(-1n, 6, 1)).toBeNull();
+    expect(rawAmountToUsdOrNull(1n, -1, 1)).toBeNull();
+    expect(rawAmountToUsdOrNull(1n, 6, 0)).toBeNull();
   });
 });

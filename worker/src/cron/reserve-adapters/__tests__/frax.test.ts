@@ -16,7 +16,7 @@ import {
   runAdapter,
   runAdapterWithFakeTimers,
 } from "./reserve-adapter.test-support";
-import { BALANCE_SHEET_ENDPOINT, BALANCE_SHEET_SAMPLE, FERRY_ROWS } from "./frax.test-support";
+import { BALANCE_SHEET_ENDPOINT, BALANCE_SHEET_SAMPLE, FERRY_ROWS } from "./fixtures/numeric-corpus-fixtures";
 
 function usdAssetRow(tokenSymbol: string, totalValueUsd: number) {
   return { tokenSymbol, totalValueUsd, category: "asset:owned:usd" };

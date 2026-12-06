@@ -16,6 +16,7 @@ import { readGzipJsonFixture, readGzipTextFixture } from "@shared/lib/__tests__/
 import { readFileSync } from "node:fs";
 import { URL } from "node:url";
 import { vi } from "vitest";
+import { toFunctionSelector } from "viem/utils";
 import type { LiveReserveAdapterKey } from "@shared/types/live-reserves";
 import SOLOMON_CHANCERY_CAPTURE from "./fixtures/solomon-chancery-token-backing.json";
 import QCAD_BALANCES_CAPTURE from "./fixtures/qcad-balances-2026-10-07.json";
@@ -23,12 +24,12 @@ import { FOREST_ACCOUNTING_NETWORK, FOREST_MANAGER, SPARK_BALANCE_CALL, SPARK_IN
 import { resolveAdapterCoin, runAdapter, type AdapterNetworkSpec, type AdapterRpcValue, type AdapterRun } from "./reserve-adapter.test-support";
 import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
 import { BTCFI_HANDLER_ROWS, BTCFI_MARKET_ROWS } from "./reserve-adapter-payloads.test-support";
-import { MAKINA_ALLOCATIONS_FIXTURE, makinaNetworkSpec } from "./makina-strategy.test-support";
 import { JPMORGAN_JLTXX_PUBLISHER_URL } from "../jpmorgan-nav";
 import { FRNT_LEDGERLENS_URL } from "../frnt-ledgerlens";
 import { AXIS_TRANSPARENCY_API_URL } from "../axis-issuer-classes";
 import { MEGAUSD_CUSTODY_DISCOVERY_URL } from "../megausd-custody-onchain";
-import { encodeBalanceOfCallData } from "../../../lib/evm-selectors";
+import { EIP1967_BEACON_SLOT } from "../onchain-identity";
+import { encodeAddressCallData, encodeBalanceOfCallData } from "../../../lib/evm-selectors";
 import COINBASE_ONED_CAPTURE from "./fixtures/coinbase-oned-por.json";
 import type { TetherTransparencyResponse } from "../tether-transparency";
 
@@ -356,6 +357,105 @@ const respondToUsddTronGrid = async (request: Request) => {
     : { result: { result: true }, constant_result: [word] };
 };
 
+/**
+ * Shared makina-strategy wire fixtures for fetch-level tests.
+ *
+ * The strategy and allocations payloads are committed wire captures (see
+ * `fixtures/makina-strategy.json`, `fixtures/makina-allocations.json`). The RPC
+ * table answers the adapter's same-block AsyncRedeemer route reads: one
+ * Multicall3 `aggregate3` batch over the redeemer/Machine/USDC/DUSD identities,
+ * counters and balances, the EIP-1967 beacon slot storage read, the beacon
+ * `implementation()` call, the reviewed implementation's runtime code, and the
+ * `convertToAssets(lockedShares)` queue-depth call.
+ */
+export const MAKINA_STRATEGY_FIXTURE = JSON.parse(
+  readFileSync(new URL("./fixtures/makina-strategy.json", import.meta.url), "utf8"),
+);
+export const MAKINA_ALLOCATIONS_FIXTURE = JSON.parse(
+  readFileSync(new URL("./fixtures/makina-allocations.json", import.meta.url), "utf8"),
+);
+
+// Runtime code of the reviewed AsyncRedeemer implementation
+// 0x18a68a9ef93960c27894b5661b510980a6a93baf (beacon-repointed successor of
+// 0x49c4...74511 with a line-identical verified main source), captured from a
+// public Ethereum RPC. Its keccak256 is the adapter's reviewed
+// implementation-code pin, so serving the real bytes exercises the real
+// identity check.
+export const MAKINA_REVIEWED_IMPLEMENTATION_RUNTIME_CODE = readGzipTextFixture(new URL("./fixtures/makina-async-redeemer-runtime-code.txt.gz", import.meta.url)).trim();
+
+export const MAKINA_STRATEGY_URL =
+  "https://api.makina.finance/v1/strategies/0x6b006870C83b1Cd49E766Ac9209f8d68763Df721";
+export const MAKINA_ALLOCATIONS_URL = `${MAKINA_STRATEGY_URL}/allocations`;
+
+export const MAKINA_MACHINE = "0x6b006870c83b1cd49e766ac9209f8d68763df721";
+export const MAKINA_ASYNC_REDEEMER = "0x1303c26cfe06bac5bfee29907f37919643def75c";
+export const MAKINA_DUSD = "0x1e33e98af620f1d563fcd3cfd3c75ace841204ef";
+export const MAKINA_USDC = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48";
+export const MAKINA_BEACON = "0x1f20cdfa19b860f0dd78fefbb052be5aa5003dd9";
+export const MAKINA_REVIEWED_IMPLEMENTATION = "0x18a68a9ef93960c27894b5661b510980a6a93baf";
+export const MAKINA_REVIEWED_IMPLEMENTATION_CODE_HASH =
+  "0x16650c691f2c846f529f23c1050d07ceb4919bfacae4f71e83b54f55837fb5e2";
+export const MAKINA_BLOCK = 25_646_765;
+export const MAKINA_LOCKED_SHARES = 3_000n * 10n ** 18n;
+
+const MAKINA_BALANCE_OF_SELECTOR = "0x70a08231";
+const MAKINA_CONVERT_TO_ASSETS_SELECTOR = "0x07a2d13a";
+
+/** 64-char ABI word body (no 0x prefix) for embedding in calldata routing keys. */
+function makinaWord(value: bigint): string {
+  return value.toString(16).padStart(64, "0");
+}
+
+/**
+ * The same-block AsyncRedeemer route reads. Keys name the exact contract and
+ * calldata the adapter sends; `overrides` swap individual answers for drift
+ * cases.
+ */
+export function makinaRouteRpc(
+  overrides: Record<string, AdapterRpcValue> = {},
+): Record<string, AdapterRpcValue> {
+  return {
+    [`${MAKINA_ASYNC_REDEEMER}:0x75c60225`]: MAKINA_MACHINE, // machine()
+    [`${MAKINA_MACHINE}:0xda68cf8b`]: MAKINA_USDC, // accountingToken()
+    [`${MAKINA_MACHINE}:0x6c9fa59e`]: MAKINA_DUSD, // shareToken()
+    [`${MAKINA_USDC}:${MAKINA_BALANCE_OF_SELECTOR}${makinaWord(BigInt(MAKINA_MACHINE))}`]: 120_722_783n, // Machine idle USDC
+    [`${MAKINA_DUSD}:${MAKINA_BALANCE_OF_SELECTOR}${makinaWord(BigInt(MAKINA_ASYNC_REDEEMER))}`]: MAKINA_LOCKED_SHARES, // locked DUSD
+    [`${MAKINA_USDC}:${MAKINA_BALANCE_OF_SELECTOR}${makinaWord(BigInt(MAKINA_ASYNC_REDEEMER))}`]: 3_679n, // reserved unclaimed USDC
+    [`${MAKINA_ASYNC_REDEEMER}:0x184d69ab`]: 0, // whitelist enabled
+    [`${MAKINA_ASYNC_REDEEMER}:0x1c34eb35`]: 1, // sanctions check enabled
+    [`${MAKINA_ASYNC_REDEEMER}:0xf9823a5c`]: 43_200, // minimum finalization delay
+    [`${MAKINA_ASYNC_REDEEMER}:0x6a84a985`]: 344, // next request id
+    [`${MAKINA_ASYNC_REDEEMER}:0x667a739e`]: 342, // last finalized request id
+    [`${MAKINA_ASYNC_REDEEMER}:0x0912ae6d`]: 10n ** 18n, // minimum redeem shares
+    [`eth_getStorageAt:${MAKINA_ASYNC_REDEEMER}:${EIP1967_BEACON_SLOT}`]: MAKINA_BEACON,
+    [`${MAKINA_BEACON}:0x5c60da1b`]: MAKINA_REVIEWED_IMPLEMENTATION, // beacon.implementation()
+    [`${MAKINA_MACHINE}:${MAKINA_CONVERT_TO_ASSETS_SELECTOR}${makinaWord(MAKINA_LOCKED_SHARES)}`]: 3_104_889_979n, // convertToAssets(locked)
+    ...overrides,
+  };
+}
+
+/** Full network spec for one makina-strategy fetch, with per-case overrides. */
+export function makinaNetworkSpec(
+  options: {
+    allocations?: unknown;
+    rpc?: Record<string, AdapterRpcValue>;
+    code?: Record<string, string>;
+  } = {},
+): AdapterNetworkSpec {
+  return {
+    json: {
+      [MAKINA_STRATEGY_URL]: MAKINA_STRATEGY_FIXTURE,
+      [MAKINA_ALLOCATIONS_URL]: options.allocations ?? MAKINA_ALLOCATIONS_FIXTURE,
+    },
+    rpc: makinaRouteRpc(options.rpc),
+    code: {
+      [`ethereum:${MAKINA_REVIEWED_IMPLEMENTATION}`]: MAKINA_REVIEWED_IMPLEMENTATION_RUNTIME_CODE,
+      ...options.code,
+    },
+    block: { number: MAKINA_BLOCK },
+  };
+}
+
 const MAKINA_ALLOCATIONS_DRIFTED = structuredClone(MAKINA_ALLOCATIONS_FIXTURE);
 delete MAKINA_ALLOCATIONS_DRIFTED.data.positions[0].updated_at;
 
@@ -446,21 +546,25 @@ const riverCorpusRpc = (): Record<string, AdapterRpcValue> => {
   return rpc;
 };
 
-// Reviewed Ethereum block 26088429 (2026-09-30), using the same raw six-decimal
-// observations as theo-thusd-redemption.test.ts. The allowance-limited float is
-// min(360760.446791, 200400) USDC + min(20000, 400300) USDT = 220400 USD;
-// the positive 200000 thUSD per-block cap is throughput context, not a float cap.
-const THEO_MINTER = "0x2d99ac801dc0edadd53f5688fef2317932e8696e";
-const THEO_THUSD = "0xa3fe5c7596024e6811e14f029937d5bd8ae485b3";
+// Reviewed Ethereum block 26088429 (2026-09-30); the `theo-thusd-redemption
+// invariants` describe in adapter-corpus.test.ts replays this same table. The
+// allowance-limited float is min(360760.446791, 200400) USDC +
+// min(20000, 400300) USDT = 220400 USD; the positive 200000 thUSD per-block cap
+// is throughput context, not a float cap.
+export const THEO_MINTER = "0x2d99ac801dc0edadd53f5688fef2317932e8696e";
+export const THEO_THUSD = "0xa3fe5c7596024e6811e14f029937d5bd8ae485b3";
 const THEO_CASH_WALLET = "0xec417ccb6dd26868cca993a92f37217b1d4b3c2f";
-const THEO_USDC = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48";
-const THEO_USDT = "0xdac17f958d2ee523a2206206994597c13d831ec7";
-const THEO_BLOCK = { number: 26_088_429, timestamp: 1_790_748_096 };
+export const THEO_ASSETS = {
+  USDC: "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+  USDT: "0xdac17f958d2ee523a2206206994597c13d831ec7",
+} as const;
+const THEO_SUPPORTED_ASSETS_SELECTOR = toFunctionSelector("supportedAssets(address)");
+export const THEO_BLOCK = { number: 26_088_429, timestamp: 1_790_748_096 };
 function contractReads(address: string, methods: Record<string, AdapterRpcValue>) {
   return Object.fromEntries(Object.entries(methods).map(([method, value]) => [`${address}:${method}`, value]));
 }
 
-const THEO_RPC = {
+export const THEO_RPC = {
   ...contractReads(THEO_MINTER, {
     "thusd()": THEO_THUSD,
     "redeemDestination()": THEO_CASH_WALLET,
@@ -475,17 +579,27 @@ const THEO_RPC = {
     "decimals()": 6n,
     "totalSupply()": 132_370_676_056526n,
   }),
-  ...contractReads(THEO_USDC, {
+  ...contractReads(THEO_ASSETS.USDC, {
     "decimals()": 6n,
     "balanceOf(address)": 360_760_446791n,
     "allowance(address,address)": 200_400_000000n,
   }),
-  ...contractReads(THEO_USDT, {
+  ...contractReads(THEO_ASSETS.USDT, {
     "decimals()": 6n,
     "balanceOf(address)": 20_000_000000n,
     "allowance(address,address)": 400_300_000000n,
   }),
 };
+
+/**
+ * Full-calldata route for one reviewed output asset's `supportedAssets(address)`
+ * answer. The selector-keyed default in `THEO_RPC` answers both assets, so a
+ * per-asset drift (USDT unsupported while USDC stays supported) must key the
+ * exact calldata.
+ */
+export function theoSupportedAssetsRoute(asset: keyof typeof THEO_ASSETS): string {
+  return `${THEO_MINTER}:${encodeAddressCallData(THEO_SUPPORTED_ASSETS_SELECTOR, THEO_ASSETS[asset])}`;
+}
 
 // Captured 2026-12-02 at one block per chain (Ethereum 26544636, Optimism
 // 160321100, Arbitrum 529547854): every Alchemist, VaultV2 and strategy read
@@ -726,7 +840,7 @@ export const CORPUS_CASES: Record<string, AdapterCorpusCase> = {
     "thusd-theo",
     { block: THEO_BLOCK, rpc: THEO_RPC },
     "USDT decimals drift from the reviewed six-decimal units",
-    { block: THEO_BLOCK, rpc: { ...THEO_RPC, [`${THEO_USDT}:decimals()`]: 18n } },
+    { block: THEO_BLOCK, rpc: { ...THEO_RPC, [`${THEO_ASSETS.USDT}:decimals()`]: 18n } },
     { nowSec: THEO_BLOCK.timestamp + 60 },
   ),
   "alchemix-myt": {

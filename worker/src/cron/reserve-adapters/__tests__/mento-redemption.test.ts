@@ -19,7 +19,7 @@ import { mentoFpmmIds } from "../../../lib/redemption-backstop-capacity/mento-ph
 import type * as HelpersModule from "../helpers";
 import type * as ObservationPlanModule from "../evm-observation-plan";
 
-import { brokerGuardFixture, brokerFixtureResponse, BROKER_FEED, BROKER_PRICING_MODULE } from "./mento-broker.test-support";
+import { brokerFixtureResponse, brokerGuardFixture, BROKER_FEED, BROKER_PRICING_MODULE } from "./reserve-adapter.test-support";
 vi.mock("../helpers", async (original) => ({
   ...await original<typeof HelpersModule>(), fetchOnchainMulticall3: vi.fn(), fetchOnchainUint256: vi.fn(), fetchOnchainRawCall: vi.fn(),
   fetchOnchainRateBps: vi.fn(), fetchErc20TotalSupply: vi.fn(),

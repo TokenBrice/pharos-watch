@@ -26,7 +26,7 @@ import {
   TOTAL_COLLATERAL_URL,
   TOTAL_PRINCIPAL,
   kavaNetwork,
-} from "./kava-cdp.test-support";
+} from "./fixtures/numeric-corpus-fixtures";
 import {
   installAdapterNetwork,
   runAdapter,

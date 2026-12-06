@@ -1,16 +1,20 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-
-const fetchJsonWithRetryMock = vi.hoisted(() => vi.fn());
-
-vi.mock("../../../lib/fetch-retry", () => ({
-  fetchJsonWithRetry: fetchJsonWithRetryMock,
-}));
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
+import * as fetchRetry from "../../../lib/fetch-retry";
 
 import { fetchSubgraphEntities, mergeDexPriceObservationMap } from "../subgraph-helpers";
 
 describe("subgraph helpers", () => {
+  let fetchJsonWithRetryMock: MockInstance<typeof fetchRetry.fetchJsonWithRetry>;
+
   beforeEach(() => {
-    fetchJsonWithRetryMock.mockReset();
+    // Fail closed: an unmocked page request must never reach a real subgraph.
+    fetchJsonWithRetryMock = vi.spyOn(fetchRetry, "fetchJsonWithRetry").mockImplementation(() => {
+      throw new Error("unmocked fetchJsonWithRetry call");
+    });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it.each([null, {}, { rows: null }, { rows: {} }, { rows: [] }])(
@@ -143,7 +147,7 @@ describe("subgraph helpers", () => {
           stablecoinId: "usdc-circle", obs: { price, tvl: 100, chain: "ethereum", protocol: id },
         }],
       });
-      expect(fetchJsonWithRetryMock.mock.calls.map(([, init]) => JSON.parse(init.body).query))
+      expect(fetchJsonWithRetryMock.mock.calls.map(([, init]) => JSON.parse(String(init?.body)).query))
         .toEqual(["{ rows(skip: 0) { id price } }", "{ rows(skip: 2) { id price } }"]);
       const expected = [
         { price: 1, tvl: 100, chain: "ethereum", protocol: "a" },

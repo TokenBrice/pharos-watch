@@ -24,6 +24,12 @@ import {
 import type { AdapterContext } from "../types";
 import { MentoFxMarketClosedError } from "../mento-redemption";
 import {
+  brokerGuardFixture,
+  brokerInventoryCalls,
+  BROKER,
+  BROKER_FEED,
+  BROKER_ORACLE,
+  BROKER_PRICING_MODULE,
   expectWarningEffect,
   expectWarnings,
   installAdapterNetwork,
@@ -36,7 +42,6 @@ import {
 import { MENTO_RESERVE_COMPOSITION_PAYLOAD as RAW_SAMPLE_PAYLOAD } from "./reserve-adapter-payloads.test-support";
 import { encodeBalanceOfCallData } from "../../../lib/evm-selectors";
 import { buildChainRpcs } from "../../../lib/chain-registry";
-import { brokerGuardFixture, brokerInventoryCalls, BROKER_FEED, BROKER_PRICING_MODULE, BROKER, BROKER_ORACLE } from "./mento-broker.test-support";
 
 function fixtureNetwork(
   rejectedIdentities: string[],

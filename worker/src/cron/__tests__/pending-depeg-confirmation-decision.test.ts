@@ -2,6 +2,7 @@ import { DEPEG_PENDING_EXPIRY_SEC, DEPEG_PENDING_MIN_AGE_SEC } from "@shared/lib
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it } from "vitest";
 import {
+  emptyEvidence,
   insertPendingDepeg,
   makePendingDepegRow,
 } from "../../test-helpers/pending-depeg-fixtures";
@@ -28,7 +29,6 @@ import { projectDepegPeakBasis } from "../telegram/sources/telegram-alert-snapsh
 import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { evaluatePromotionDecision } from "../pending-depeg-confirmation-decision";
 import { collectConfirmationEvidence } from "../pending-depeg-confirmation-evidence";
-import { emptyEvidence } from "./pending-depeg-confirmation.test-support";
 
 const NOW_SEC = 1_700_000_000;
 const primaryAgreement = {

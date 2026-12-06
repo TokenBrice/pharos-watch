@@ -9,6 +9,8 @@ import { shouldAttemptFetch } from "../../lib/circuit-breaker";
 import {
   cacheRow,
   installYieldCacheReader,
+  morphoCandidate,
+  supplementalCandidate,
   supplementalFamilyCacheRow,
   type YieldCacheFixture,
 } from "./yield-cache.test-support";
@@ -17,7 +19,6 @@ import { loadYieldSyncState } from "../yield-sync/state";
 import { getSupplementalFamilyStaleThresholdSec } from "../yield-sync/family-registry";
 import { SUPPLEMENTAL_SOURCE_FAMILY_KEYS, type SupplementalSourceFamilyKey } from "../yield-sync/family-registry";
 import type { ResolvedYieldCandidate } from "../yield-sync/types";
-import { morphoCandidate, supplementalCandidate } from "./yield-candidate.test-support";
 
 const HOUR_SEC = 3600;
 

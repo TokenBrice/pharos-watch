@@ -1,4 +1,5 @@
 import { buildDlStablecoinPoolsCache, buildYieldSupplementalFamilyCache } from "../yield-sync/cache";
+import type { OptionalRpcFamilyTelemetry } from "../yield-sync/sources-rpc";
 import type { ResolvedYieldCandidate } from "../yield-sync/types";
 
 export type CacheRow = {
@@ -128,4 +129,128 @@ export function installYieldCacheReader(
       resolveFixture(await fixtures(db, key, signal), db, key, signal)
     : makeYieldCacheReader(fixtures, options);
   mock.mockImplementation(reader);
+}
+
+export function makeMarket(overrides: Record<string, unknown> = {}) {
+  return {
+    majorType: "marketv2", chainId: 1, marketId: "market", name: "Apyx apyUSD", listingType: "verified", status: "normal", tvlUsd: 2_000_000,
+    coverage: { currentRatio: 0.12, requiredRatio: 0.1 }, utilization: { currentRatio: 0.4, requiredRatio: 0.9 },
+    drawdown: { ratio: 0 }, totalDrawdowns: 0, juniorRedemptionDelay: 0,
+    seniorVault: makeVault(),
+    ...overrides,
+  };
+}
+
+export function makeVault(params: Partial<{ address: string; apy: number; tvlUsd: number; depositAddress: string; depositSymbol: string; shareAddress: string }> = {}) {
+  const { address = "0x1111111111111111111111111111111111111111", apy = 0.05, tvlUsd = 100_000,
+    depositAddress = "0x38eeb52f0771140d10c4e9a9a72349a329fe8a6a", depositSymbol = "apyUSD", shareAddress = address } = params;
+  return {
+    apyInfo: { duration: { end: { blockTimestamp: Math.floor(Date.now() / 1000) } } },
+    address: address, name: `${depositSymbol} vault`, apy: apy, tvl: { tokenAmountUsd: tvlUsd },
+    depositToken: { symbol: depositSymbol, chainId: 1, contractAddress: depositAddress },
+    shareToken: { symbol: `roy${depositSymbol}`, chainId: 1, contractAddress: shareAddress },
+  };
+}
+
+// Existing risk/identity fixtures are served as detail responses; discovery only selects their IDs.
+export function installRoycoMarketRoutes(routes: Array<{ match: string; body: { count: number; data: ReturnType<typeof makeMarket>[] } }>) {
+  const markets = routes[0].body.data;
+  const fetcher = async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url.endsWith("/ecosystem/explore")) return Response.json(routes[0].body);
+    const id = decodeURIComponent(url.split("/").pop() ?? "");
+    const market = markets.find((entry) => entry.marketId === id);
+    return market ? Response.json(market) : new Response("missing", { status: 404 });
+  };
+  return fetcher;
+}
+
+export function supplementalCandidate(
+  sourceKey: string,
+  observedAt: number,
+  overrides: Partial<ResolvedYieldCandidate["yield"]> = {},
+): ResolvedYieldCandidate {
+  return {
+    stablecoinId: "100",
+    symbol: "sDAI",
+    chain: "ethereum",
+    address: null,
+    yield: {
+      currentApy: 6.1,
+      apyBase: 6.1,
+      apyReward: null,
+      sourcePool: "fixture-pool",
+      sourceTvlUsd: 50_000_000,
+      dataSource: "protocol-api",
+      exchangeRate: null,
+      sourceKey,
+      yieldSource: "Fixture supplemental source",
+      yieldType: "lending-vault",
+      sourceObservedAt: observedAt,
+      comparisonAnchorObservedAt: null,
+      ...overrides,
+    },
+  };
+}
+
+export function morphoCandidate(observedAt: number): ResolvedYieldCandidate {
+  return supplementalCandidate("protocol-api:morpho-vault:ethereum:0xvault", observedAt, {
+    sourcePool: "vault-sdai-morpho",
+    yieldSource: "Morpho: sDAI Vault",
+  });
+}
+
+export function emptyRpcTelemetry(): OptionalRpcFamilyTelemetry {
+  return {
+    targetCount: 0,
+    attemptedCount: 0,
+    resolvedTargetCount: 0,
+    emittedCount: 0,
+    missingTargetCount: 0,
+    missingByChain: {},
+    missingReasonCounts: {},
+    missingTargets: [],
+    missingTargetsTruncated: false,
+    budgetExhausted: false,
+    endpointStrategy: "alternating-fallback-primary" as const,
+  };
+}
+
+export function beefyCandidate(
+  overrides: Partial<Omit<ResolvedYieldCandidate, "yield">> = {},
+  yieldOverrides: Partial<ResolvedYieldCandidate["yield"]> = {},
+): ResolvedYieldCandidate {
+  return {
+    symbol: "USDC",
+    chain: "ethereum",
+    address: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+    yield: {
+      currentApy: 4.1,
+      apyBase: 4.1,
+      apyReward: null,
+      sourcePool: "vault-a",
+      sourceTvlUsd: 1_500_000,
+      dataSource: "protocol-api",
+      exchangeRate: null,
+      sourceKey: "protocol-api:beefy:ethereum:vault-a",
+      yieldSource: "Beefy: vault-a",
+      yieldType: "lending-opportunity",
+      sourceObservedAt: 1_774_526_400,
+      comparisonAnchorObservedAt: null,
+      ...yieldOverrides,
+    },
+    ...overrides,
+  };
+}
+
+/** B1: a successful supplemental family fetch that found no candidates. */
+export function healthyFamilyFetch(
+  candidates: ResolvedYieldCandidate[] = [],
+): { candidates: ResolvedYieldCandidate[]; degraded: boolean } {
+  return { candidates, degraded: false };
+}
+
+/** B1: a supplemental family fetch that an HTTP/parse failure ended early. */
+export function degradedFamilyFetch(): { candidates: ResolvedYieldCandidate[]; degraded: boolean } {
+  return { candidates: [], degraded: true };
 }
