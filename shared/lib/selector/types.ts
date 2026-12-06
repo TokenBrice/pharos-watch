@@ -48,18 +48,14 @@ import type {
   SelectorChainHintsSchema,
   SelectorRankRobustnessSchema,
   SelectorConfidenceReasonSchema,
-  TreasuryRecommendationSchema,
   YieldRecommendationSchema,
-  TradingRecommendationSchema,
   SelectorRecommendationSchema,
   SelectorLowerRankedSchema,
   SkippedCoinSchema,
-  SelectorCoverageWarningsSchema,
   MethodologyVersionsSchema,
   SelectorExclusionSummaryItemSchema,
   SelectorClosestSurvivorSchema,
   SelectorRelaxableConstraintSchema,
-  SelectorSnapshotVerificationSchema,
   SelectorOutputSchema,
 } from "./snapshot-schemas";
 import type {
@@ -160,9 +156,7 @@ export type SelectorChainHints = z.output<typeof SelectorChainHintsSchema>;
 export type SelectorRankRobustness = z.output<typeof SelectorRankRobustnessSchema>;
 
 export type SelectorConfidenceReason = z.output<typeof SelectorConfidenceReasonSchema>;
-export type TreasuryRecommendation = z.output<typeof TreasuryRecommendationSchema>;
 export type YieldRecommendation = z.output<typeof YieldRecommendationSchema>;
-export type TradingRecommendation = z.output<typeof TradingRecommendationSchema>;
 export type SelectorRecommendation = z.output<typeof SelectorRecommendationSchema>;
 
 export type ExclusionReason = (typeof EXCLUSION_REASONS)[number];
@@ -177,7 +171,6 @@ export interface ExclusionRecord {
 export type SelectorLowerRanked = z.output<typeof SelectorLowerRankedSchema>;
 
 export type SkippedCoin = z.output<typeof SkippedCoinSchema>;
-export type SelectorCoverageWarnings = z.output<typeof SelectorCoverageWarningsSchema>;
 
 export type MethodologyVersions = z.output<typeof MethodologyVersionsSchema>;
 
@@ -221,8 +214,6 @@ export type SelectorClosestSurvivor = z.output<typeof SelectorClosestSurvivorSch
 export type SelectorRelaxableConstraint = z.output<typeof SelectorRelaxableConstraintSchema>;
 
 export type SelectorCanonicalSourceEvidence = z.output<typeof SelectorCanonicalSourceEvidenceSchema>;
-
-export type SelectorSnapshotVerification = z.output<typeof SelectorSnapshotVerificationSchema>;
 
 export type SelectorOutput = z.output<typeof SelectorOutputSchema>;
 

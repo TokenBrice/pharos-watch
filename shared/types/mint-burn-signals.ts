@@ -15,8 +15,3 @@ export const PRESSURE_SHIFT_STATE_VALUES = [
 ] as const;
 
 export type PressureShiftState = (typeof PRESSURE_SHIFT_STATE_VALUES)[number];
-
-type ActiveNetFlowDirection24h = Exclude<NetFlowDirection24h, "inactive">;
-export type CoinFlowCompositeState =
-  | "inactive"
-  | `${ActiveNetFlowDirection24h}-${PressureShiftState}`;

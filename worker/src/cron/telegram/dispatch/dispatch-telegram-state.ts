@@ -88,7 +88,7 @@ export async function loadDewsRows(db: D1Database, nowSec: number): Promise<Dews
   });
 }
 
-export function parseSnapshotIds(cached: CachedValue): string[] | null {
+function parseSnapshotIds(cached: CachedValue): string[] | null {
   if (!cached) return null;
   try {
     const parsed: unknown = JSON.parse(cached.value);

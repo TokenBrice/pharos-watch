@@ -52,7 +52,6 @@ import { SELECTOR_VERSION } from "./version";
 import { resolveYieldSourceRail, type SelectedYieldSourceRail } from "./yield-source";
 
 export const ENGINE_VERSION = SELECTOR_VERSION;
-export { scoreIgnoringExclusion };
 
 const RELAXED_FALLBACK_ALLOWED_REASONS: ReadonlySet<ExclusionReason> = new Set([
   "peg-score-floor",

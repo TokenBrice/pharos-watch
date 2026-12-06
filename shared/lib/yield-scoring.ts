@@ -115,7 +115,7 @@ export function deriveVenueRiskTier(weighted: number | null | undefined): YieldV
  */
 export const PYS_VENUE_PENALTY_THRESHOLD = 2.0;
 /** Penalty contribution per weighted-score point above the threshold. */
-export const PYS_VENUE_PENALTY_SLOPE = 0.15;
+const PYS_VENUE_PENALTY_SLOPE = 0.15;
 
 /**
  * Continuous venue-risk penalty contribution from a weighted 1..5 score.

@@ -23,7 +23,7 @@ import { toErrorMessage } from "@shared/lib/error-utils";
 import { redactProviderUrls } from "../../lib/safe-error-message";
 
 export const HTML_ACCEPT_HEADER = "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8";
-export const NEUTRAL_ADAPTER_HEADERS = {
+const NEUTRAL_ADAPTER_HEADERS = {
   "User-Agent": USER_AGENT,
   "Accept-Language": "en-US,en;q=0.9",
 };
@@ -390,18 +390,6 @@ function requestHost(url: string): string {
   } catch {
     return "unknown-host";
   }
-}
-
-/** Fetches a binary body (e.g. an attestation PDF) through the shared retry
- *  and adapter-IO plumbing, so adapters never call the network directly. */
-export async function fetchBinaryWithRetry(
-  url: string,
-  signal: AbortSignal,
-  timeoutMs = 15_000,
-  ctx?: AdapterContext,
-  options?: TextRetryOptions,
-): Promise<Uint8Array> {
-  return (await fetchBinaryResponseWithRetry(url, signal, timeoutMs, ctx, options)).body;
 }
 
 export async function fetchBinaryResponseWithRetry(

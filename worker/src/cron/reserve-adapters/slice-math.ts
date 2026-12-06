@@ -74,7 +74,7 @@ export function ratioFromRaw(numerator: bigint, denominator: bigint): number | u
  * to float division and clamp the result at 1 (a backing amount can never
  * exceed the liability it covers).
  */
-export function ratioFromTokenAmounts(
+function ratioFromTokenAmounts(
   numeratorRaw: bigint,
   numeratorDecimals: number,
   denominatorRaw: bigint,

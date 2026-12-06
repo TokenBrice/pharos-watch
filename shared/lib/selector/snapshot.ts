@@ -17,18 +17,14 @@ export {
   SelectorChainHintsSchema,
   SelectorRankRobustnessSchema,
   SelectorConfidenceReasonSchema,
-  TreasuryRecommendationSchema,
   YieldRecommendationSchema,
-  TradingRecommendationSchema,
   SelectorRecommendationSchema,
   SelectorLowerRankedSchema,
   SkippedCoinSchema,
-  SelectorCoverageWarningsSchema,
   MethodologyVersionsSchema,
   SelectorExclusionSummaryItemSchema,
   SelectorClosestSurvivorSchema,
   SelectorRelaxableConstraintSchema,
-  SelectorSnapshotVerificationSchema,
   SelectorOutputSchema,
 } from "./snapshot-schemas";
 
