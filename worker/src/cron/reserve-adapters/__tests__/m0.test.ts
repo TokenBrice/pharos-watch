@@ -383,7 +383,7 @@ describe("fetchM0Reserves on-chain fallback", () => {
     request.signal.addEventListener("abort", () => reject(request.signal.reason), { once: true });
   });
   const fallbackOptions = { ctx: { m0ApiKey: "test-key" }, nowSec: ONCHAIN_BLOCK.timestamp };
-  it.each([STALE_INDEXER_PAYLOAD, {}, { errors: [{ message: "indexer" }] }, () => new Response("gone", { status: 404 }), hung])("publishes on-chain collateral after stale or failed indexer read %#", async (payload) => {
+  it.each([STALE_INDEXER_PAYLOAD, {}, { data: "not-an-object" }, { errors: [{ message: "indexer" }] }, () => new Response("gone", { status: 404 }), hung])("publishes on-chain collateral after stale or failed indexer read %#", async (payload) => {
     const unavailable = payload !== STALE_INDEXER_PAYLOAD;
     const code = unavailable ? "m0-indexer-unavailable-fallback" : "m0-onchain-collateral-fallback";
     vi.mocked(onchain.fetchOnchainLogs).mockResolvedValueOnce({

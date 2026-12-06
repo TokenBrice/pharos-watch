@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { createAdapterJsonRequestExecutor } from "./request";
 import { decodeFunctionResult, encodeFunctionData, parseAbi, toFunctionSelector } from "viem/utils";
 import { DECIMALS_SELECTOR, encodeBalanceOfCallData, TOTAL_SUPPLY_SELECTOR } from "../../lib/evm-selectors";
@@ -479,11 +480,11 @@ const TRON_TOTAL_SUPPLY_FUNCTION_SELECTOR = "totalSupply()";
 // reads that never inspect msg.sender; the zero address is the standard filler.
 const TRON_ZERO_OWNER_ADDRESS_HEX41 = "410000000000000000000000000000000000000000";
 
-interface TronTriggerConstantContractResponse {
-  result?: { result?: boolean };
-  constant_result?: string[];
-  transaction?: { ret?: { ret?: string }[] };
-}
+const TronTriggerConstantContractResponseSchema = z.object({
+  result: z.object({ result: z.boolean().optional() }).optional(),
+  constant_result: z.array(z.string()).optional(),
+  transaction: z.object({ ret: z.array(z.object({ ret: z.string().optional() })).optional() }).optional(),
+});
 
 // TRON mainnet uses a chain-specific Multicall3 deployment.
 // https://tronscan.org/#/contract/TEazPvZwDjDtFeJupyo7QunvnrnUjPH8ED/code
@@ -577,11 +578,11 @@ async function readTronConstantContract<T>(
   for (const provider of useDwellir ? ["dwellir", "trongrid"] : ["trongrid"]) {
     throwIfAborted(signal);
     try {
-      const json = provider === "dwellir"
-        ? await ctx!.dwellirNative!.readJson<TronTriggerConstantContractResponse>(
+      const rawJson = provider === "dwellir"
+        ? await ctx!.dwellirNative!.readJson<unknown>(
           "tron", path, signal, createAdapterJsonRequestExecutor(ctx), request,
         )
-        : await fetchJsonPostWithRetry<TronTriggerConstantContractResponse>(
+        : await fetchJsonPostWithRetry<unknown>(
           `https://api.trongrid.io${path}`,
           request,
           signal,
@@ -589,6 +590,7 @@ async function readTronConstantContract<T>(
           ctx,
           { headers },
         );
+      const json = TronTriggerConstantContractResponseSchema.parse(rawJson);
 
       if (json.result?.result !== true || json.transaction?.ret?.[0]?.ret === "FAILED") continue;
       const raw = json.constant_result?.[0];

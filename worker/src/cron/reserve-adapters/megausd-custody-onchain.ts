@@ -1,3 +1,4 @@
+import { z } from "zod";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { ReserveSlice } from "@shared/types/reserves";
 import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
@@ -245,6 +246,12 @@ function compareRosterWithDisclosure(
   return reasons.length > 0 ? reasons.join("; ") : null;
 }
 
+// Discovery reads only custodian identity per backing category; amounts never publish from here.
+const MegausdDiscoveryPayloadSchema = z.object({
+  backingAssets: z.record(z.string(), z.array(z.object({ custodian: z.string() }))).optional(),
+  lastUpdatedAt: z.string().optional(),
+});
+
 async function discoverRoster(
   roster: ReviewedRoster,
   signal: AbortSignal,
@@ -252,13 +259,20 @@ async function discoverRoster(
 ): Promise<RosterDiscovery> {
   let payload: BackingAndSupplyPayload;
   try {
-    payload = await fetchJsonWithRetry<BackingAndSupplyPayload>(
+    const rawPayload = await fetchJsonWithRetry<unknown>(
       MEGAUSD_CUSTODY_DISCOVERY_URL,
       signal,
       DISCOVERY_TIMEOUT_MS,
       ctx,
       { maxRetries: 0, redirect: "manual", maxResponseBytes: DISCOVERY_MAX_BYTES },
     );
+    const parsedPayload = MegausdDiscoveryPayloadSchema.safeParse(rawPayload);
+    if (!parsedPayload.success) {
+      const issue = parsedPayload.error.issues[0];
+      const path = issue && issue.path.length > 0 ? `.${issue.path.join(".")}` : "";
+      throw new Error(`${ADAPTER_KEY}: issuer transparency payload failed schema validation${path}: ${issue?.message}`);
+    }
+    payload = parsedPayload.data;
   } catch (error) {
     rethrowIfAborted(error, signal);
     return { status: "unavailable", reason: toErrorMessage(error).slice(0, 240) };

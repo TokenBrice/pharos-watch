@@ -1,3 +1,4 @@
+import { z } from "zod";
 import type { ReserveSlice } from "@shared/types/reserves";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
@@ -71,14 +72,14 @@ interface MentoCdpTroveApiEntry {
   status?: unknown;
 }
 
-interface MentoReserveApiResponse {
-  collateral?: {
-    assets?: MentoReserveApiAsset[];
-  };
-  cdp_troves?: {
-    troves?: MentoCdpTroveApiEntry[];
-  };
-}
+// The schema pins the envelope only: row fields stay `unknown` so the existing
+// use-site checks can skip an unusable row without discarding its usable neighbours.
+const MentoReserveApiResponseSchema = z.object({
+  collateral: z.object({ assets: z.array(z.record(z.string(), z.unknown())).optional() }).optional(),
+  cdp_troves: z.object({ troves: z.array(z.record(z.string(), z.unknown())).optional() }).optional(),
+});
+
+type MentoReserveApiResponse = z.output<typeof MentoReserveApiResponseSchema>;
 
 // The Mento dashboard ships its reserve payload as a React Query cache entry
 // embedded in the Next.js Flight payload. The reserve-scoped timestamp appears
@@ -855,7 +856,16 @@ export async function fetchMentoReserves(
     fetchWithBrowserFallback(
       "https://reserve.mento.org",
       "https://reserve.mento.org/",
-      (headers) => fetchJsonWithRetry<MentoReserveApiResponse>(input.url, signal, 12_000, ctx, { headers }),
+      async (headers) => {
+        const rawPayload = await fetchJsonWithRetry<unknown>(input.url, signal, 12_000, ctx, { headers });
+        const parsedPayload = MentoReserveApiResponseSchema.safeParse(rawPayload);
+        if (!parsedPayload.success) {
+          const issue = parsedPayload.error.issues[0];
+          const path = issue && issue.path.length > 0 ? `.${issue.path.join(".")}` : "";
+          throw new Error(`mento: reserve API payload failed schema validation${path}: ${issue?.message}`);
+        }
+        return parsedPayload.data;
+      },
       signal,
     ),
     fetchMentoDashboardSnapshot(config, signal, dashboardWarnings, ctx, params.cdpStablecoin),
