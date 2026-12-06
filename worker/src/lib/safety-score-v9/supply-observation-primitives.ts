@@ -1,3 +1,4 @@
+import { z } from "zod";
 import type { sha256HexFromBytes } from "@shared/lib/sha256";
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import type { ReviewedDeploymentSupplyObservation, ReviewedDeploymentUnitPartitionV1 } from "@shared/types/safety-score-v9-supply-attribution";
@@ -408,10 +409,11 @@ const SOLANA_RPC_URLS = [
   "https://solana-rpc.publicnode.com",
 ] as const;
 
-interface SolanaRpcEnvelope<T> {
-  result?: T;
-  error?: { code?: number; message?: string };
-}
+/** Solana JSON-RPC envelope; observers validate the method-specific `result` at their read sites. */
+const SolanaRpcEnvelopeSchema = z.object({
+  result: z.unknown().optional(),
+  error: z.object({ code: z.number().optional(), message: z.string().optional() }).optional(),
+});
 
 interface SolanaMintAccountValue {
   owner?: string;
@@ -522,7 +524,7 @@ export async function fetchSafetyScoreV9SolanaRpc<T>(
   );
   for (const rpcUrl of rpcUrls) {
     throwIfAborted(signal);
-    const result = await fetchJsonWithRetry<SolanaRpcEnvelope<T>>(
+    const result = await fetchJsonWithRetry<unknown>(
       rpcUrl,
       {
         method: "POST",
@@ -536,12 +538,12 @@ export async function fetchSafetyScoreV9SolanaRpc<T>(
       1,
       { timeoutMs: 10_000, maxResponseBytes: 128_000 },
     );
-    if (
-      result?.response.ok &&
-      !result.body.error &&
-      result.body.result !== undefined
-    ) {
-      return result.body.result;
+    if (!result?.response.ok) continue;
+    const envelope = SolanaRpcEnvelopeSchema.safeParse(result.body);
+    if (envelope.success && !envelope.data.error && envelope.data.result !== undefined) {
+      // `SafetyScoreV9SolanaRpcFetcher` forwards the caller's asserted result
+      // type; the envelope around it is schema-admitted here.
+      return envelope.data.result as T;
     }
   }
   return null;

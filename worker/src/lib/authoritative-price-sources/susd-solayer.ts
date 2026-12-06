@@ -73,6 +73,12 @@ const SolanaMintAccountSchema = z.object({
   }),
 });
 
+/** Solana JSON-RPC envelope; `result` is admitted by each caller's own parser. */
+const SolanaRpcEnvelopeSchema = z.object({
+  result: z.unknown().optional(),
+  error: z.object({ code: z.number().optional() }).optional(),
+});
+
 /** SPL UI conversion multiplies the pre-update and current continuous accrual factors. */
 export function computeToken2022InterestBearingExchangeRate(
   state: Token2022InterestBearingState,
@@ -142,10 +148,10 @@ export async function fetchSusdSolayerNavPrice(
 
   // Keep these reads serial with consumed bodies, preserving the cron trigger's
   // shared connection budget (docs/worker-and-api-limits.md).
-  async function rpc<T>(method: string, params: unknown[], maxResponseBytes: number): Promise<T | null> {
+  async function rpc(method: string, params: unknown[], maxResponseBytes: number): Promise<unknown> {
     for (const url of urls) {
       throwIfAborted(signal);
-      const result = await fetchJsonWithRetry<{ result?: T; error?: { code?: number } }>(
+      const result = await fetchJsonWithRetry<unknown>(
         url,
         {
           method: "POST",
@@ -156,12 +162,14 @@ export async function fetchSusdSolayerNavPrice(
         0,
         { timeoutMs: SUSD_RPC_TIMEOUT_MS, maxResponseBytes },
       );
-      if (result?.response.ok && !result.body.error && result.body.result != null) return result.body.result;
+      if (!result?.response.ok) continue;
+      const envelope = SolanaRpcEnvelopeSchema.safeParse(result.body);
+      if (envelope.success && !envelope.data.error && envelope.data.result != null) return envelope.data.result;
     }
     return null;
   }
 
-  const mint = await rpc<unknown>(
+  const mint = await rpc(
     "getAccountInfo",
     [SUSD_SOLAYER_MINT, { encoding: "jsonParsed", commitment: "confirmed" }],
     SUSD_MINT_RESPONSE_MAX_BYTES,
@@ -169,8 +177,8 @@ export async function fetchSusdSolayerNavPrice(
   const state = parseSusdSolayerMintState(mint);
   if (!state) return reject("mint-state");
 
-  const blockTime = await rpc<number>("getBlockTime", [state.slot], SUSD_BLOCK_TIME_MAX_BYTES);
-  if (blockTime == null || !Number.isInteger(blockTime) || blockTime <= 0) return reject("block-time");
+  const blockTime = await rpc("getBlockTime", [state.slot], SUSD_BLOCK_TIME_MAX_BYTES);
+  if (typeof blockTime !== "number" || !Number.isInteger(blockTime) || blockTime <= 0) return reject("block-time");
 
   const nowSec = Math.floor(Date.now() / 1000);
   if (blockTime > nowSec + SUSD_MAX_FUTURE_SKEW_SEC) return reject("future-block");

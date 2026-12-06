@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { logWorkerEventArgs } from "../structured-log";
 import type { ContractEventConfig } from "../blacklist-contracts";
 import { decimalNumberFromBigInt } from "../bigint";
@@ -248,11 +249,11 @@ export async function fetchEvmTokenBalance(
   return raw == null ? null : decimalNumberFromBigInt(raw, config.decimals);
 }
 
-type TronAccountResponse = {
-  data?: Array<{
-    trc20?: Array<Record<string, string>>;
-  }>;
-};
+/** TronGrid `/v1/accounts` lists TRC-20 holdings as `{ contract: amount }` records. */
+const TronAccountResponseSchema = z.object({
+  data: z.array(z.object({ trc20: z.array(z.record(z.string(), z.unknown())).optional() })).optional(),
+});
+const TronJsonRpcResultSchema = z.object({ result: z.string().optional() });
 
 async function fetchTronTokenCurrentBalanceViaJsonRpc(
   config: ContractEventConfig,
@@ -278,7 +279,7 @@ async function fetchTronTokenCurrentBalanceViaJsonRpc(
   try {
     budget.count++;
     const json = await rateLimit(async () => {
-      const result = await fetchJsonWithRetry<{ result?: string }>(
+      const result = await fetchJsonWithRetry<unknown>(
         "https://api.trongrid.io/jsonrpc",
         {
           method: "POST",
@@ -293,7 +294,8 @@ async function fetchTronTokenCurrentBalanceViaJsonRpc(
         },
       );
       if (!result?.response.ok) return null;
-      return result.body;
+      const envelope = TronJsonRpcResultSchema.safeParse(result.body);
+      return envelope.success ? envelope.data : null;
     });
 
     if (!json?.result || !json.result.startsWith("0x")) return null;
@@ -335,12 +337,13 @@ export async function fetchTronTokenCurrentBalance(
     if (budgetExhausted(budget)) return null;
     budget.count++;
     const json = await rateLimit(async () => {
-      const result = await fetchJsonWithRetry<TronAccountResponse>(
+      const result = await fetchJsonWithRetry<unknown>(
         `https://api.trongrid.io/v1/accounts/${accountAddress}`,
         { headers, signal },
       );
       if (!result?.response.ok) return null;
-      return result.body;
+      const account = TronAccountResponseSchema.safeParse(result.body);
+      return account.success ? account.data : null;
     });
 
     const balances = json?.data?.[0]?.trc20;

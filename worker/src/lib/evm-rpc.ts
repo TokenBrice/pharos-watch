@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { logWorkerEventArgs } from "./structured-log";
 import {
   getChainRpc,
@@ -23,8 +24,19 @@ export interface JsonRpcEnvelope<T> {
   error?: { code?: number; message?: string; data?: unknown };
 }
 
+/** Etherscan proxy replies are raw JSON-RPC envelopes whose `result` is a hex string. */
+const JsonRpcStringEnvelopeSchema = z.object({
+  result: z.string().optional(),
+  error: z.object({
+    code: z.number().optional(),
+    message: z.string().optional(),
+    data: z.unknown().optional(),
+  }).optional(),
+});
+
 interface JsonRpcResultPolicy<T> {
-  acceptResult?: (value: unknown) => value is T;
+  /** Runtime admission of the JSON-RPC `result` member; null rejects this endpoint. */
+  parseResult: (raw: unknown) => T | null;
   rejectedReason?: (value: unknown) => string;
   /** Direct optional probes stop at a proven revert; ordinary calls retain provider failover. */
   stopOnExecutionRevert?: boolean;
@@ -136,12 +148,6 @@ export type EvmCodeAtBlockResult =
   | { status: "available"; code: `0x${string}` }
   | { status: "absent" }
   | { status: "unavailable" };
-
-interface EvmBlockResult {
-  number?: string;
-  timestamp?: string;
-  hash?: string;
-}
 
 export interface EvmBlockHeader {
   number: number;
@@ -627,8 +633,8 @@ async function fetchJsonRpcOutcome<T>(
   urls: string[],
   method: string,
   params: unknown[],
-  options?: EvmRpcOptions,
-  policy?: JsonRpcResultPolicy<T>,
+  options: EvmRpcOptions | undefined,
+  policy: JsonRpcResultPolicy<T>,
   chainId?: string,
 ): Promise<JsonRpcOutcome<T>> {
   const configuredTimeoutMs = options?.timeoutMs ?? 10_000;
@@ -689,7 +695,7 @@ async function fetchJsonRpcOutcome<T>(
         if (options?.stopOnExecutionBudgetError &&
             (body.error.code === -32000 || body.error.code === -32003) &&
             /\bout of gas\b/i.test(body.error.message ?? "")) break;
-        if (policy?.stopOnExecutionRevert && method === "eth_call" &&
+        if (policy.stopOnExecutionRevert && method === "eth_call" &&
             (body.error.code === 3 || /\bexecution reverted\b/i.test(body.error.message ?? ""))) {
           return { status: "reverted" };
         }
@@ -700,7 +706,8 @@ async function fetchJsonRpcOutcome<T>(
         continue;
       }
 
-      if (policy?.acceptResult && !policy.acceptResult(body.result)) {
+      const value = policy.parseResult(body.result);
+      if (value == null) {
         failures.push(
           `${rpcUrl}: ${policy.rejectedReason ? policy.rejectedReason(body.result) : "unacceptable result"}`,
         );
@@ -708,7 +715,7 @@ async function fetchJsonRpcOutcome<T>(
       }
 
       if (options?.rpcAffinity) options.rpcAffinity.url = rpcUrl;
-      return { status: "data", value: body.result as T };
+      return { status: "data", value };
     } catch (err) {
       rethrowIfAborted(err, options?.signal);
       if (err instanceof FetchRequestNotStartedError) {
@@ -732,8 +739,8 @@ async function fetchJsonRpcResult<T>(
   urls: string[],
   method: string,
   params: unknown[],
-  options?: EvmRpcOptions,
-  policy?: JsonRpcResultPolicy<T>,
+  options: EvmRpcOptions | undefined,
+  policy: JsonRpcResultPolicy<T>,
   chainId?: string,
 ): Promise<T | null> {
   const outcome = await fetchJsonRpcOutcome(urls, method, params, options, policy, chainId);
@@ -938,8 +945,8 @@ export async function fetchJsonRpcHexAtUrl(
   params: unknown[],
   options?: Pick<EvmRpcOptions, "signal" | "timeoutMs" | "deadlineMs" | "maxRetries">,
 ): Promise<`0x${string}` | null> {
-  return fetchJsonRpcResult<`0x${string}`>([rpcUrl], method, params, options, {
-    acceptResult: (value): value is `0x${string}` => isHexBytes(value) && value !== "0x",
+  return fetchJsonRpcResult([rpcUrl], method, params, options, {
+    parseResult: (raw) => isHexBytes(raw) && raw !== "0x" ? raw : null,
   });
 }
 
@@ -968,8 +975,8 @@ async function fetchEvmCallOutcome(
     if (normalizedGas) callObj.gas = normalizedGas;
   }
   const blockTag = stateBlockSelector(blockNumberOrTag, options);
-  return fetchJsonRpcOutcome<`0x${string}`>(urls, "eth_call", [callObj, blockTag], options, {
-    acceptResult: (value): value is `0x${string}` => isHexBytes(value) && acceptResult(value),
+  return fetchJsonRpcOutcome(urls, "eth_call", [callObj, blockTag], options, {
+    parseResult: (raw) => isHexBytes(raw) && acceptResult(raw) ? raw : null,
     rejectedReason: () => "invalid call result",
     stopOnExecutionRevert,
   }, chainId);
@@ -997,20 +1004,20 @@ export async function fetchEvmCodeStatusAtBlock(
   const urls = requestRpcUrls(chainId, options, blockNumberOrTag);
   if (urls.length === 0) return { status: "unavailable" };
 
-  const result = await fetchJsonRpcResult<string>(
+  const result = await fetchJsonRpcResult(
     urls,
     "eth_getCode",
     [address, stateBlockSelector(blockNumberOrTag, options)],
     options,
     {
-      acceptResult: isHexBytes,
+      parseResult: (raw) => isHexBytes(raw) ? raw : null,
       rejectedReason: () => "invalid bytecode",
     },
     chainId,
   );
   if (result == null) return { status: "unavailable" };
   if (result === "0x") return { status: "absent" };
-  return { status: "available", code: result as `0x${string}` };
+  return { status: "available", code: result };
 }
 
 export async function fetchEvmCodeAtBlock(
@@ -1040,18 +1047,18 @@ export async function fetchEvmStorageAtBlock(
   const urls = requestRpcUrls(chainId, options, blockNumberOrTag);
   if (urls.length === 0) return null;
 
-  const result = await fetchJsonRpcResult<string>(
+  const result = await fetchJsonRpcResult(
     urls,
     "eth_getStorageAt",
     [address, position, stateBlockSelector(blockNumberOrTag, options)],
     options,
     {
-      acceptResult: (value): value is `0x${string}` => isHexBytes(value) && value !== "0x",
+      parseResult: (raw) => isHexBytes(raw) && raw !== "0x" ? raw : null,
       rejectedReason: () => "null storage",
     },
     chainId,
   );
-  return result as `0x${string}` | null;
+  return result;
 }
 
 export async function fetchEvmMulticall3Aggregate3AtBlock(
@@ -1165,7 +1172,7 @@ export async function fetchEtherscanProxyOutcome(request: EtherscanProxyRequest)
     params.set("tag", blockTag);
   }
 
-  const result = await fetchJsonWithRetry<JsonRpcEnvelope<string>>(
+  const result = await fetchJsonWithRetry<unknown>(
     `${ETHERSCAN_V2_BASE}?${params.toString()}`,
     request.signal ? { signal: request.signal } : undefined,
     request.maxRetries ?? 1,
@@ -1174,7 +1181,9 @@ export async function fetchEtherscanProxyOutcome(request: EtherscanProxyRequest)
   if (!result) return { status: "unavailable", reason: "transport" };
   if (!result.response.ok) return { status: "unavailable", reason: "http" };
 
-  const body = result.body;
+  const envelope = JsonRpcStringEnvelopeSchema.safeParse(result.body);
+  if (!envelope.success) return { status: "unavailable", reason: "invalid-result" };
+  const body = envelope.data;
   if (body.error) {
     if (request.action === "eth_call" &&
         (body.error.code === 3 || /\bexecution reverted\b/i.test(body.error.message ?? ""))) {
@@ -1183,10 +1192,9 @@ export async function fetchEtherscanProxyOutcome(request: EtherscanProxyRequest)
     }
     return { status: "unavailable", reason: "rpc-error" };
   }
-  if (!isHexResult(body.result ?? undefined) || body.result === "0x") {
-    return { status: "unavailable", reason: "invalid-result" };
-  }
-  return { status: "data", value: body.result as `0x${string}` };
+  const hex = isHexResult(body.result) && body.result !== "0x" ? body.result : null;
+  if (hex == null) return { status: "unavailable", reason: "invalid-result" };
+  return { status: "data", value: hex };
 }
 
 export async function fetchEtherscanProxyHex(request: EtherscanProxyRequest): Promise<`0x${string}` | null> {
@@ -1218,7 +1226,9 @@ export async function fetchEvmBlockNumber(chainId: string, options?: EvmRpcOptio
   const urls = requestRpcUrls(chainId, options, "latest", true);
   if (urls.length === 0) return null;
 
-  const result = await fetchJsonRpcResult<string>(urls, "eth_blockNumber", [], options, undefined, chainId);
+  const result = await fetchJsonRpcResult(urls, "eth_blockNumber", [], options, {
+    parseResult: (raw) => typeof raw === "string" ? raw : null,
+  }, chainId);
   return parseHexInteger(result ?? undefined);
 }
 
@@ -1228,6 +1238,42 @@ export async function fetchEvmBlockTimestamp(
   options?: EvmRpcOptions,
 ): Promise<number | null> {
   return (await fetchEvmBlockHeader(chainId, blockNumber, options))?.timestamp ?? null;
+}
+
+const EvmBlockResultSchema = z.object({
+  number: z.string().optional(),
+  timestamp: z.string().optional(),
+  hash: z.string().optional(),
+});
+
+/** Admits one `eth_getBlockByNumber` result against the observation window the caller requires. */
+function parseEvmBlockHeader(
+  raw: unknown,
+  blockNumberOrTag: number | "latest" | "safe" | "finalized",
+  options: EvmBlockHeaderOptions | undefined,
+): EvmBlockHeader | null {
+  const block = EvmBlockResultSchema.safeParse(raw);
+  if (!block.success) return null;
+  const number = parseHexInteger(block.data.number);
+  const timestamp = parseHexInteger(block.data.timestamp);
+  const hash = block.data.hash;
+  if (
+    number == null ||
+    !Number.isSafeInteger(number) ||
+    number < 0 ||
+    (options?.minBlockNumber !== undefined && number < options.minBlockNumber) ||
+    (typeof blockNumberOrTag === "number" && number !== blockNumberOrTag) ||
+    timestamp == null ||
+    !Number.isSafeInteger(timestamp) ||
+    timestamp <= 0 ||
+    (options?.minTimestampSec !== undefined && timestamp < options.minTimestampSec) ||
+    hash == null ||
+    !/^0x[0-9a-fA-F]{64}$/.test(hash)
+  ) {
+    return null;
+  }
+  const normalizedHash: `0x${string}` = `0x${hash.slice(2).toLowerCase()}`;
+  return { number, timestamp, hash: normalizedHash };
 }
 
 async function readEvmBlockHeader(
@@ -1244,41 +1290,17 @@ async function readEvmBlockHeader(
     return null;
   }
 
-  let acceptedHeader: EvmBlockHeader | null = null;
-  await fetchJsonRpcResult<EvmBlockResult>(
+  return fetchJsonRpcResult(
     urls,
     "eth_getBlockByNumber",
     [typeof blockNumberOrTag === "number" ? toBlockTag(blockNumberOrTag) : blockNumberOrTag, false],
     options,
     {
-      acceptResult: (result): result is EvmBlockResult => {
-        if (typeof result !== "object" || result === null) return false;
-        const block = result as EvmBlockResult;
-        const number = parseHexInteger(block.number);
-        const timestamp = parseHexInteger(block.timestamp);
-        if (
-          number == null ||
-          !Number.isSafeInteger(number) ||
-          number < 0 ||
-          (options?.minBlockNumber !== undefined && number < options.minBlockNumber) ||
-          (typeof blockNumberOrTag === "number" && number !== blockNumberOrTag) ||
-          timestamp == null ||
-          !Number.isSafeInteger(timestamp) ||
-          timestamp <= 0 ||
-          (options?.minTimestampSec !== undefined && timestamp < options.minTimestampSec) ||
-          typeof block.hash !== "string" ||
-          !/^0x[0-9a-fA-F]{64}$/.test(block.hash)
-        ) {
-          return false;
-        }
-        acceptedHeader = { number, timestamp, hash: block.hash.toLowerCase() as `0x${string}` };
-        return true;
-      },
+      parseResult: (raw) => parseEvmBlockHeader(raw, blockNumberOrTag, options),
       rejectedReason: () => "block header has invalid number, hash, or timestamp, or falls below the required observation window or block",
     },
     chainId,
   );
-  return acceptedHeader;
 }
 
 export function fetchEvmBlockHeader(

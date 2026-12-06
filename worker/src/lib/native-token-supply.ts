@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { getChainObservationRequests, type ChainObservationContext } from "./chain-observation-context";
 import { throwIfAborted } from "./abort";
 import { redactProviderUrls } from "./safe-error-message";
@@ -8,14 +9,31 @@ import { sha256Hex } from "@shared/lib/sha256";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import { getRpcAuthHeaders, registryRpcUrls } from "./chain-registry";
 
-interface SolanaTokenSupplyResponse {
-  result?: {
-    context?: { slot?: number };
-    value?: {
-      amount?: string;
-    };
-  };
-}
+const SolanaContextSchema = z.object({ slot: z.number().int().optional() });
+/** `getBlockTime` answers `result: <unix seconds>`, or null when the slot is unavailable. */
+const SolanaBlockTimeSchema = z.object({ result: z.number().int().nullable().optional() });
+/** `getAccountInfo(jsonParsed)` of an SPL mint; `result` is null for an unknown account. */
+const SolanaMintAccountSchema = z.object({
+  result: z.object({
+    context: SolanaContextSchema.optional(),
+    value: z.object({
+      owner: z.string().optional(),
+      data: z.object({
+        parsed: z.object({
+          type: z.string().optional(),
+          info: z.object({ supply: z.string().optional(), decimals: z.number().int().optional() }).optional(),
+        }).optional(),
+      }).optional(),
+    }).nullable().optional(),
+  }).nullable().optional(),
+});
+/** `getTokenSupply`; `result` is null for an unknown mint. */
+const SolanaTokenSupplySchema = z.object({
+  result: z.object({
+    context: SolanaContextSchema.optional(),
+    value: z.object({ amount: z.string().optional() }).optional(),
+  }).nullable().optional(),
+});
 
 const SOLANA_RPC_URLS = [
   "https://api.mainnet-beta.solana.com",
@@ -276,22 +294,41 @@ async function fetchMoveSupplyAtEndpoint(
   };
 }
 
-interface TonBlockId {
-  workchain: number;
-  shard: string;
-  seqno: number;
-  root_hash: string;
-  file_hash: string;
+const TonBlockIdSchema = z.object({
+  workchain: z.number().int(),
+  shard: z.string(),
+  seqno: z.number().int(),
+  root_hash: z.string(),
+  file_hash: z.string(),
+});
+type TonBlockId = z.infer<typeof TonBlockIdSchema>;
+/** TON Center v2 wraps every payload in `{ ok, result }`; `ok: false` is not data. */
+function tonEnvelopeSchema<T extends z.ZodType>(result: T) {
+  return z.object({ ok: z.boolean().optional(), result: result.optional() });
 }
-interface TonEnvelope<T> { ok?: boolean; result?: T }
-interface TonHeader { id?: TonBlockId; gen_utime?: number; global_id?: number }
-interface TonGetter { exit_code?: number; stack?: unknown[]; block_id?: TonBlockId }
-interface TonTokenData {
-  address?: string;
-  contract_type?: string;
-  total_supply?: string;
-  jetton_content?: { type?: string; data?: { decimals?: unknown } };
-}
+const TonMasterchainInfoSchema = tonEnvelopeSchema(z.object({ last: TonBlockIdSchema.optional() }));
+const TonHeaderSchema = tonEnvelopeSchema(z.object({
+  id: TonBlockIdSchema.optional(),
+  gen_utime: z.number().int().optional(),
+  global_id: z.number().int().optional(),
+}));
+type TonHeaderEnvelope = z.infer<typeof TonHeaderSchema>;
+const TonBlockLookupSchema = tonEnvelopeSchema(TonBlockIdSchema);
+/** `stack` entries are `[type, value]` pairs checked by the caller. */
+const TonGetterSchema = tonEnvelopeSchema(z.object({
+  exit_code: z.number().int().optional(),
+  stack: z.array(z.unknown()).optional(),
+  block_id: TonBlockIdSchema.optional(),
+}));
+const TonTokenDataSchema = tonEnvelopeSchema(z.object({
+  address: z.string().optional(),
+  contract_type: z.string().optional(),
+  total_supply: z.string().optional(),
+  jetton_content: z.object({
+    type: z.string().optional(),
+    data: z.object({ decimals: z.string().optional() }).optional(),
+  }).optional(),
+}));
 
 interface TonJettonSupplyObservation {
   rawSupply: bigint;
@@ -330,84 +367,87 @@ export async function fetchTonJettonSupply(
       !Number.isInteger(options.expectedDecimals) || options.expectedDecimals < 0 || options.expectedDecimals > 36) return null;
   const base = rpcUrl.replace(/\/$/, "");
   const bounded = { maxResponseBytes: 128 * 1024, headers: getRpcAuthHeaders(base) };
-  const head = await getChainObservationRequests(ctx).get<TonEnvelope<{ last?: TonBlockId }>>(
+  const head = TonMasterchainInfoSchema.safeParse(await getChainObservationRequests(ctx).get(
     `${base}/getMasterchainInfo`, signal, 10_000, bounded,
-  );
-  if (head.ok !== true || !isTonMasterchainBlock(head.result?.last)) return null;
-  let pin = head.result.last;
-  const headerAt = async (block: TonBlockId) => getChainObservationRequests(ctx).get<TonEnvelope<TonHeader>>(
-    `${base}/getBlockHeader?${new URLSearchParams({
-      workchain: "-1", shard: block.shard, seqno: String(block.seqno),
-      root_hash: block.root_hash, file_hash: block.file_hash,
-    })}`, signal, 10_000, bounded,
-  );
-  let header = await headerAt(pin);
-  if (header.ok === true && sameTonBlock(header.result?.id, pin) &&
-      Number.isSafeInteger(header.result?.gen_utime) && header.result!.gen_utime! > options.clockSec) {
-    const lookup = await getChainObservationRequests(ctx).get<TonEnvelope<TonBlockId>>(
+  ));
+  if (!head.success || head.data.ok !== true) return null;
+  const last = head.data.result?.last;
+  if (!isTonMasterchainBlock(last)) return null;
+  let pin = last;
+  const headerAt = async (block: TonBlockId): Promise<TonHeaderEnvelope | undefined> => {
+    const header = TonHeaderSchema.safeParse(await getChainObservationRequests(ctx).get(
+      `${base}/getBlockHeader?${new URLSearchParams({
+        workchain: "-1", shard: block.shard, seqno: String(block.seqno),
+        root_hash: block.root_hash, file_hash: block.file_hash,
+      })}`, signal, 10_000, bounded,
+    ));
+    return header.success && header.data.ok === true ? header.data : undefined;
+  };
+  /** The header of exactly `block` when it carries a positive safe-integer timestamp. */
+  const headerClockAt = (header: TonHeaderEnvelope | undefined, block: TonBlockId) => {
+    const timestamp = header?.result?.gen_utime;
+    if (!header || !sameTonBlock(header.result?.id, block) ||
+        typeof timestamp !== "number" || !Number.isSafeInteger(timestamp) || timestamp <= 0) return null;
+    return { header, timestamp };
+  };
+  let clock = headerClockAt(await headerAt(pin), pin);
+  if (clock !== null && clock.timestamp > options.clockSec) {
+    const lookup = TonBlockLookupSchema.safeParse(await getChainObservationRequests(ctx).get(
       `${base}/lookupBlock?workchain=-1&shard=-9223372036854775808&unixtime=${options.clockSec}`,
       signal, 10_000, bounded,
-    );
-    if (lookup.ok !== true || !isTonMasterchainBlock(lookup.result) || lookup.result.seqno > pin.seqno) return null;
-    pin = lookup.result;
-    header = await headerAt(pin);
+    ));
+    if (!lookup.success || lookup.data.ok !== true || !isTonMasterchainBlock(lookup.data.result) ||
+        lookup.data.result.seqno > pin.seqno) return null;
+    pin = lookup.data.result;
+    clock = headerClockAt(await headerAt(pin), pin);
   }
   // lookupBlock by time may return the first block after the requested second.
   // One predecessor is enough to bracket it; otherwise reject, never redating.
-  if (header.ok === true && sameTonBlock(header.result?.id, pin) &&
-      Number.isSafeInteger(header.result?.gen_utime) && header.result!.gen_utime! > options.clockSec) {
-    const previous = await getChainObservationRequests(ctx).get<TonEnvelope<TonBlockId>>(
+  if (clock !== null && clock.timestamp > options.clockSec) {
+    const previous = TonBlockLookupSchema.safeParse(await getChainObservationRequests(ctx).get(
       `${base}/lookupBlock?workchain=-1&shard=${pin.shard}&seqno=${pin.seqno - 1}`,
       signal, 10_000, bounded,
-    );
-    if (previous.ok !== true || !isTonMasterchainBlock(previous.result) || previous.result.seqno !== pin.seqno - 1) return null;
-    pin = previous.result;
-    header = await headerAt(pin);
+    ));
+    if (!previous.success || previous.data.ok !== true || !isTonMasterchainBlock(previous.data.result) ||
+        previous.data.result.seqno !== pin.seqno - 1) return null;
+    pin = previous.data.result;
+    clock = headerClockAt(await headerAt(pin), pin);
   }
-  const timestamp = header.result?.gen_utime;
-  if (header.ok !== true || !sameTonBlock(header.result?.id, pin) || header.result?.global_id !== -239 ||
-      !Number.isSafeInteger(timestamp) || timestamp! <= 0 || timestamp! > options.clockSec) return null;
-  const getter = await getChainObservationRequests(ctx).post<TonEnvelope<TonGetter>>(
+  if (clock === null || clock.timestamp > options.clockSec || clock.header.result?.global_id !== -239) return null;
+  const timestamp = clock.timestamp;
+  const getter = TonGetterSchema.safeParse(await getChainObservationRequests(ctx).post(
     `${base}/runGetMethod`, { address: masterAddress, method: "get_jetton_data", stack: [], seqno: pin.seqno },
     signal, 10_000, bounded,
-  );
-  const entry = getter.result?.stack?.[0];
-  if (getter.ok !== true || getter.result?.exit_code !== 0 || !sameTonBlock(getter.result?.block_id, pin) ||
+  ));
+  const entry = getter.success ? getter.data.result?.stack?.[0] : undefined;
+  if (!getter.success || getter.data.ok !== true || getter.data.result?.exit_code !== 0 ||
+      !sameTonBlock(getter.data.result?.block_id, pin) ||
       !Array.isArray(entry) || entry.length !== 2 || entry[0] !== "num" ||
       typeof entry[1] !== "string" || !/^0x[0-9a-fA-F]{1,64}$/.test(entry[1])) return null;
   const rawSupply = BigInt(entry[1]);
-  const token = await getChainObservationRequests(ctx).post<TonEnvelope<TonTokenData>>(
+  const token = TonTokenDataSchema.safeParse(await getChainObservationRequests(ctx).post(
     `${base}/getTokenData`, { address: masterAddress, seqno: pin.seqno },
     signal, 10_000, bounded,
-  );
-  const decimals = token.result?.jetton_content?.data?.decimals;
-  if (token.ok !== true || token.result?.address !== masterAddress || token.result.contract_type !== "jetton_master" ||
-      typeof token.result.total_supply !== "string" || !MOVE_INTEGER_RE.test(token.result.total_supply) ||
-      BigInt(token.result.total_supply) !== rawSupply || token.result.jetton_content?.type !== "onchain" ||
+  ));
+  const decimals = token.success ? token.data.result?.jetton_content?.data?.decimals : undefined;
+  if (!token.success || token.data.ok !== true || token.data.result?.address !== masterAddress ||
+      token.data.result.contract_type !== "jetton_master" ||
+      typeof token.data.result.total_supply !== "string" || !MOVE_INTEGER_RE.test(token.data.result.total_supply) ||
+      BigInt(token.data.result.total_supply) !== rawSupply || token.data.result.jetton_content?.type !== "onchain" ||
       typeof decimals !== "string" || !MOVE_INTEGER_RE.test(decimals) ||
       Number(decimals) !== options.expectedDecimals) return null;
   const rechecked = await headerAt(pin);
-  if (rechecked.ok !== true || rechecked.result === undefined || !sameTonBlock(rechecked.result.id, pin) ||
+  if (!rechecked?.result || !sameTonBlock(rechecked.result.id, pin) ||
       rechecked.result.gen_utime !== timestamp || rechecked.result.global_id !== -239) return null;
   return { rawSupply, decimals: options.expectedDecimals, masterchainSeqno: pin.seqno,
-    blockHash: pin.root_hash, blockTimestampSec: timestamp!,
-    responseSha256: sha256Hex(stableJsonStringifyV1({ pin, header, getter, token, rechecked })) };
+    blockHash: pin.root_hash, blockTimestampSec: timestamp,
+    responseSha256: sha256Hex(stableJsonStringifyV1({ pin, header: clock.header, getter: getter.data, token: token.data, rechecked })) };
 }
 
 const SPL_TOKEN_PROGRAM_IDS: Readonly<Record<string, true>> = {
   TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA: true,
   TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb: true,
 };
-
-interface SolanaMintAccountResponse {
-  result?: {
-    context?: { slot?: number };
-    value?: {
-      owner?: string;
-      data?: { parsed?: { type?: string; info?: { supply?: unknown; decimals?: unknown } } };
-    } | null;
-  };
-}
 
 interface SolanaMintSupplyObservation {
   rawSupply: bigint;
@@ -422,13 +462,13 @@ async function fetchSolanaSlotTime(
   signal: AbortSignal,
   ctx: ChainObservationContext,
 ): Promise<number | null> {
-  const time = await getChainObservationRequests(ctx).post<{ result?: number | null }>(
+  const time = SolanaBlockTimeSchema.safeParse(await getChainObservationRequests(ctx).post(
     rpcUrl,
     { jsonrpc: "2.0", id: 1, method: "getBlockTime", params: [slot] },
     signal, 10_000, { headers: getRpcAuthHeaders(rpcUrl) },
-  );
-  const observedAt = time.result;
-  return typeof observedAt === "number" && Number.isSafeInteger(observedAt) && observedAt > 0 ? observedAt : null;
+  ));
+  const observedAt = time.success ? time.data.result : null;
+  return observedAt != null && observedAt > 0 ? observedAt : null;
 }
 
 /**
@@ -452,7 +492,7 @@ export async function fetchSolanaMintSupply(
   for (const rpcUrl of rpcUrls) {
     throwIfAborted(signal);
     try {
-      const body = await getChainObservationRequests(ctx).post<SolanaMintAccountResponse>(
+      const body = SolanaMintAccountSchema.safeParse(await getChainObservationRequests(ctx).post(
         rpcUrl,
         {
           jsonrpc: "2.0",
@@ -463,21 +503,22 @@ export async function fetchSolanaMintSupply(
         signal,
         10_000,
         { headers: getRpcAuthHeaders(rpcUrl) },
-      );
-      const value = body.result?.value;
-      const slot = body.result?.context?.slot;
+      ));
+      if (!body.success) continue;
+      const value = body.data.result?.value;
+      const slot = body.data.result?.context?.slot;
       const parsed = value?.data?.parsed;
       const supply = parsed?.info?.supply;
       const decimals = parsed?.info?.decimals;
       if (
         !value?.owner || SPL_TOKEN_PROGRAM_IDS[value.owner] !== true || parsed?.type !== "mint"
         || typeof supply !== "string" || !/^(0|[1-9][0-9]*)$/.test(supply)
-        || !Number.isInteger(decimals) || (decimals as number) < 0 || (decimals as number) > 30
-        || !Number.isSafeInteger(slot) || (slot as number) <= 0
+        || typeof decimals !== "number" || !Number.isInteger(decimals) || decimals < 0 || decimals > 30
+        || typeof slot !== "number" || !Number.isSafeInteger(slot) || slot <= 0
       ) {
         continue;
       }
-      const observation = { rawSupply: BigInt(supply), decimals: decimals as number, slot: slot as number };
+      const observation = { rawSupply: BigInt(supply), decimals, slot };
       if (!options?.requireStateClock) return observation;
       const observedAt = await fetchSolanaSlotTime(rpcUrl, observation.slot, signal, ctx);
       if (observedAt != null) return { ...observation, observedAt };
@@ -540,7 +581,7 @@ async function readSolanaTokenSupply(
   for (const rpcUrl of rpcUrls) {
     throwIfAborted(signal);
     try {
-      const body = await getChainObservationRequests(ctx).post<SolanaTokenSupplyResponse>(
+      const body = SolanaTokenSupplySchema.safeParse(await getChainObservationRequests(ctx).post(
         rpcUrl,
         {
           jsonrpc: "2.0",
@@ -551,9 +592,10 @@ async function readSolanaTokenSupply(
         signal,
         10_000,
         { headers: getRpcAuthHeaders(rpcUrl) },
-      );
+      ));
+      if (!body.success) continue;
 
-      const amount = body.result?.value?.amount;
+      const amount = body.data.result?.value?.amount;
       // Canonical u64 decimal only: BigInt(" ") is 0n and BigInt("0x10") is 16n.
       if (typeof amount !== "string" || !/^(0|[1-9][0-9]*)$/.test(amount)) {
         continue;
@@ -561,7 +603,7 @@ async function readSolanaTokenSupply(
 
       const rawSupply = BigInt(amount);
       if (!requireClock) return { rawSupply };
-      const slot = body.result?.context?.slot;
+      const slot = body.data.result?.context?.slot;
       if (typeof slot !== "number" || !Number.isSafeInteger(slot) || slot <= 0) continue;
       const observedAt = await fetchSolanaSlotTime(rpcUrl, slot, signal, ctx);
       if (observedAt != null) return { rawSupply, slot, observedAt };
