@@ -136,4 +136,20 @@ describe("Safety Score V9 supply-attribution source", () => {
       }
     },
   );
+
+  it("rejects a runtime route-asset projection that omits a supply-attribution route inventory asset", async () => {
+    vi.resetModules();
+    vi.doMock("@shared/lib/stablecoins/worker-runtime-projection", async (importOriginal) => ({
+      ...await importOriginal<typeof import("@shared/lib/stablecoins/worker-runtime-projection")>(),
+      WORKER_RUNTIME_ROUTE_ASSET_IDS: new Set<string>(),
+    }));
+    try {
+      await expect(import("../safety-score-v9/supply-attribution")).rejects.toThrow(
+        "Supply attribution route inventory asset is missing from WORKER_RUNTIME_ROUTE_ASSET_IDS",
+      );
+    } finally {
+      vi.doUnmock("@shared/lib/stablecoins/worker-runtime-projection");
+      vi.resetModules();
+    }
+  });
 });

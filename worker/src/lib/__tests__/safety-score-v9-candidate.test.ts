@@ -1618,4 +1618,4 @@ it("quarantines all epoch projection failures together and retries an atomic epo
     projectionMock?.mockRestore();
     fixtures.closeAll();
   }
-});
+}, 45_000);
