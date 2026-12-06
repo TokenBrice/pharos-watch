@@ -1,6 +1,7 @@
 import { STATUS_OPERATOR_ALERT_PENDING_MAX_SEC } from "@shared/lib/status-thresholds";
 import type { OperatorAlertHealth } from "@shared/types/status/public-health";
 import { getCache, getCaches, setCache } from "../db-cache";
+import { assessFreshnessTimestamp } from "../api-freshness-age";
 
 /**
  * Receipts prove the operator-alert channel itself still evaluates and
@@ -125,7 +126,7 @@ export async function loadOperatorAlertHealth(
       : null;
     const delivered = receipts.flatMap((receipt) => receipt.lastDeliveredAt == null ? [] : [receipt.lastDeliveredAt]);
     const lastDeliveredAt = delivered.length > 0 ? Math.max(...delivered) : null;
-    const pendingAgeSec = pendingSince == null ? null : Math.max(0, now - pendingSince);
+    const pendingAgeSec = assessFreshnessTimestamp(now, pendingSince).ageSeconds;
     const operatorConfigured = receipts.every((receipt) => receipt.operatorConfigured);
     const stoppedProducers = receipts
       .filter((receipt) => now - receipt.updatedAt > STATUS_OPERATOR_ALERT_PENDING_MAX_SEC)

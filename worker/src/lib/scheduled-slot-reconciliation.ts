@@ -6,6 +6,7 @@ import {
 } from "@shared/lib/scheduled-runner-registry";
 import type { CronScheduleKey } from "@shared/lib/cron-jobs";
 import { runWithOverloadRetry } from "./d1-overload-retry";
+import { assessFreshnessTimestamp } from "./api-freshness-age";
 import type { ProducerOutcome } from "@shared/types/status/cron";
 import {
   writeScheduledChildTerminal, type ScheduledChildIdentity, type ScheduledChildAttemptRow,
@@ -297,7 +298,9 @@ async function insertSyntheticStaleCronRun(
 ): Promise<boolean> {
   const startedAt = progress.started_at || slot.started_at || slot.slot_started_at;
   const activeDurationMs = Math.max(0, progress.updated_at - startedAt) * 1000;
-  const reconciliationDelayMs = Math.max(0, nowSec - progress.updated_at) * 1000;
+  // A heartbeat ahead of the reconciler clock has no measurable delay; keep it null, never 0.
+  const reconciliationDelaySec = assessFreshnessTimestamp(nowSec, progress.updated_at).ageSeconds;
+  const reconciliationDelayMs = reconciliationDelaySec == null ? null : reconciliationDelaySec * 1000;
   // `cron_slot_executions.worker_version` is the forensic version evidence, but
   // a stale-takeover row can be NULL (older claims, transplanted rows). The
   // dying invocation stamps its own `workerVersion` into every progress write

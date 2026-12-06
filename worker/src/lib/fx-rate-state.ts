@@ -399,8 +399,8 @@ function evaluateFxSourceFreshness(
 
   const normalizedCadence = inferFxSourceCadence(pegKey, cadence);
   const ageSec =
-    updatedAt != null && Number.isFinite(updatedAt) && updatedAt > 0
-      ? Math.max(0, nowSec - updatedAt)
+    updatedAt != null && updatedAt > 0
+      ? assessFreshnessTimestamp(nowSec, updatedAt, FX_SOURCE_MAX_FUTURE_SKEW_SEC).ageSeconds
       : null;
   const sourceDaySec = parseIsoDayStartSec(sourceDate);
   if (
@@ -813,8 +813,10 @@ export function buildFxCacheStatus(
     const { updatedAt } = admission;
     if (updatedAt != null) {
       oldestSourceUpdatedAt = oldestSourceUpdatedAt == null ? updatedAt : Math.min(oldestSourceUpdatedAt, updatedAt);
-      const sourceAge = Math.max(0, nowSec - updatedAt);
-      maxSourceAgeSeconds = maxSourceAgeSeconds == null ? sourceAge : Math.max(maxSourceAgeSeconds, sourceAge);
+      const sourceAge = assessFreshnessTimestamp(nowSec, updatedAt, FX_SOURCE_MAX_FUTURE_SKEW_SEC).ageSeconds;
+      if (sourceAge != null) {
+        maxSourceAgeSeconds = maxSourceAgeSeconds == null ? sourceAge : Math.max(maxSourceAgeSeconds, sourceAge);
+      }
     }
     if (severityRank(admission.status) > severityRank(sourceStatus)) {
       sourceStatus = admission.status;

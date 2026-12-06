@@ -162,6 +162,11 @@ describe("buildCacheStatuses sentinel validation", () => {
     expect(db.getHistory().some((e) => e.sql.includes("unixepoch() AS observed_at"))).toBe(true);
   });
 
+  it("rejects a sentinel clock 120s ahead", async () => {
+    const at = N + 120, db = freshnessDb({ cacheRows: [{ ...sentinelRow("dews", at), observed_at: at }] });
+    expect((await buildStatuses(db, N)).caches.dews).toMatchObject({ ageSeconds: null, timestampReason: "future-timestamp" });
+  });
+
   it("ignores newer non-best yield sources when measuring fallback freshness", async () => withSql(async ({ db, sqlite }) => {
     const ins = sqlite.prepare("INSERT INTO yield_data (stablecoin_id, source_key, symbol, current_apy, apy_7d, apy_30d, yield_source, yield_type, data_source, is_best, updated_at) VALUES ('usdc-circle', ?, 'USDC', 4, 4, 4, 'lending', 'lending', 'defillama', ?, ?)");
     ins.run("best", 1, N - 600); ins.run("alternative", 0, N - 10);

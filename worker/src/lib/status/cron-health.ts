@@ -604,7 +604,8 @@ function summarizeRunningCronSlots(
   let oldestRunningAgeSec: number | null = null;
   let oldestStaleAgeSec: number | null = null;
   for (const row of rows) {
-    const ageSec = Math.max(0, now - row.updated_at);
+    const ageSec = assessFreshnessTimestamp(now, row.updated_at).ageSeconds;
+    if (ageSec == null) continue;
     oldestRunningAgeSec = Math.max(oldestRunningAgeSec ?? 0, ageSec);
     if (ageSec >= STATUS_RUNNING_SLOT_STALE_CANDIDATE_SEC) {
       oldestStaleAgeSec = Math.max(oldestStaleAgeSec ?? 0, ageSec);

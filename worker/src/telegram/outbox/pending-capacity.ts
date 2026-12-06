@@ -7,6 +7,7 @@ import {
   TELEGRAM_PENDING_DRAIN_BUDGET,
 } from "../common/constants";
 import { logTelegramEvent } from "../common/log";
+import { assessFreshnessTimestamp } from "../../lib/api-freshness-age";
 
 const TELEGRAM_EXECUTION_UNKNOWN_SAMPLE_LIMIT = 5_001;
 
@@ -245,8 +246,8 @@ function mapTelegramPendingCapacity(
     executionUnknownSampleLimit: TELEGRAM_EXECUTION_UNKNOWN_SAMPLE_LIMIT,
     executionUnknownLowerBound:
       normalizedNumber(row?.fresh_uncertain_sample_count) >= TELEGRAM_EXECUTION_UNKNOWN_SAMPLE_LIMIT,
-    oldestPendingAgeSec: oldestPendingCreatedAt == null ? null : Math.max(0, nowSec - oldestPendingCreatedAt),
-    oldestDuePendingAgeSec: oldestDueCreatedAt == null ? null : Math.max(0, nowSec - oldestDueCreatedAt),
+    oldestPendingAgeSec: assessFreshnessTimestamp(nowSec, oldestPendingCreatedAt).ageSeconds,
+    oldestDuePendingAgeSec: assessFreshnessTimestamp(nowSec, oldestDueCreatedAt).ageSeconds,
     estimatedDrainTimeSec: estimateTelegramDrainTimeSec(active, drainBudgetPerRun),
     drainBudgetPerRun,
     dispatchIntervalSec: TELEGRAM_DISPATCH_INTERVAL_SEC,
