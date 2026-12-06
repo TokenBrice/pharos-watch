@@ -52,8 +52,9 @@ describe("yield-source-risk-registry (shared/lib structural integrity)", () => {
 
   it("resolves every variant child identity to a reviewed lending venue", () => {
     // Venues whose review has not landed yet publish their issuing protocol and
-    // stay `unknown` (PYS-neutral) until the coverage queue clears them.
-    const UNREVIEWED_VENUES = new Set(["frax"]);
+    // stay `unknown` (PYS-neutral) until the coverage queue clears them. The
+    // 2026-12-06 Y4a review cleared `frax` (sfrxUSD), so the set is empty.
+    const UNREVIEWED_VENUES = new Set<string>();
     const children = Object.entries(YIELD_VARIANT_CHILD_VENUE_PROTOCOLS);
     expect(children.length).toBeGreaterThan(0);
     for (const [childId, venue] of children) {
@@ -104,6 +105,36 @@ describe("yield-source-risk-registry (shared/lib structural integrity)", () => {
       .toBe(YIELD_RISK_CONFIG["spark-savings"]);
     expect(resolveReviewedYieldRiskConfig(YIELD_VARIANT_CHILD_VENUE_PROTOCOLS["stcusd-cap"]))
       .toBe(YIELD_RISK_CONFIG.cap);
+  });
+
+  it("resolves the 2026-12-06 coverage-audit venues to their calibrated tiers", () => {
+    // Wave 3B Packet Y4a: the ten largest `venue-risk-config-missing` projects.
+    // HyperCore lending (no public audit, Foundation validator majority), the
+    // uncollateralized Accountable borrower vaults, Apyx's unverified STRC-backed
+    // apxUSD, Lagoon's curator-controlled async vaults and Aegis's admin-Safe
+    // custody stack land in `high`; the Aave fork, tokenized MMF, Fluid Lite and
+    // Frax land in `medium`.
+    const expectedTiers = {
+      tydro: "medium",
+      "hyperliquid-earn": "high",
+      accountable: "high",
+      "apyx-protocol": "high",
+      spiko: "medium",
+      infinifi: "high",
+      "fluid-lite": "medium",
+      lagoon: "high",
+      frax: "medium",
+      "aegis-yusd": "high",
+    } as const;
+    for (const protocol of Object.keys(expectedTiers) as (keyof typeof expectedTiers)[]) {
+      const config = resolveReviewedYieldRiskConfig(protocol);
+      expect(config, protocol).toBe(YIELD_RISK_CONFIG[protocol]);
+      expect(venueRiskTierOf(config!), protocol).toBe(expectedTiers[protocol]);
+    }
+    // `frax` is now reviewed, so sfrxUSD derives a real venue tier instead of
+    // publishing PYS-neutral unknown.
+    expect(resolveReviewedYieldRiskConfig(YIELD_VARIANT_CHILD_VENUE_PROTOCOLS["sfrxusd-frax"]))
+      .toBe(YIELD_RISK_CONFIG.frax);
   });
 
   it("resolves reviewer-set dependency concentration by stablecoin id", () => {
