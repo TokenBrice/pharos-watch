@@ -13,6 +13,9 @@ import type { UniswapV4CandidateCarryForwardTelemetry } from "./uniswap-v4-candi
 import type { SubgraphFailureTelemetry } from "./orchestrator-phases/subgraph-enrichment";
 import type { PriceRefreshSummary } from "./price-refresh";
 
+/** A scoring stage older than this at consumption is stale; it also bounds the stage valuation clock. */
+export const DEX_LIQUIDITY_SCORING_STAGE_MAX_AGE_SEC = 55 * 60;
+
 export interface DexLiquidityDirectApiSourceSummary {
   circuitEvents: DirectApiFetchPhaseResult["circuitEvents"];
   sourceWarnings: DirectApiFetchPhaseResult["sourceWarnings"];

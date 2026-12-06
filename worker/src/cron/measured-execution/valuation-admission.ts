@@ -20,6 +20,7 @@ import {
   type DexMarketMark,
 } from "../../lib/dex-api-token-pricing";
 import { getNaturalFxCadence } from "../../lib/fx-cadence";
+import { DEX_LIQUIDITY_SCORING_STAGE_MAX_AGE_SEC } from "../dex-liquidity/scoring-stage-contract";
 import { buildPriceValidationContext } from "../../lib/price-validation";
 import { canonicalExitRouteAssetKey as buildChainAddressKey } from "@shared/types/exit-route-identity";
 import { CURVE_CRYPTOSWAP_ADAPTER_PROFILE_ID, getCurveCryptoSwapReviewedPolicy } from "./curve-cryptoswap";
@@ -150,8 +151,9 @@ export function hasQuotedCurveFiatMarketValuation(
 
 /**
  * `marksAssessedAtSec` is the clock at which the source stage admitted `marketMarks`. Session detection
- * stays at `nowSec` (ADR-45); mark coherence uses the stage clock only when it is a valid past clock inside
- * the same reference closure, otherwise `nowSec` (fail-closed, legacy stages included).
+ * stays at `nowSec` (ADR-45); mark coherence uses the stage clock only when it is a valid past clock no older
+ * than the stage age limit and inside the same reference closure, otherwise `nowSec` (fail-closed, legacy
+ * stages included).
  */
 export function createDexMeasuredValuationAdmission(
   nowSec: number,
@@ -166,7 +168,8 @@ export function createDexMeasuredValuationAdmission(
   const closedAssets = new Map<string, NonNullable<ReturnType<typeof getClosedReferenceDexValuation>> & { markClockSec: number }>();
   const rejectedQuoteAssetIds = new Set(sourceRejectedAssetIds);
   const stageClockSec = marksAssessedAtSec !== undefined && Number.isSafeInteger(marksAssessedAtSec) &&
-    marksAssessedAtSec > 0 && marksAssessedAtSec <= nowSec ? marksAssessedAtSec : null;
+    marksAssessedAtSec > 0 && marksAssessedAtSec <= nowSec &&
+    nowSec - marksAssessedAtSec <= DEX_LIQUIDITY_SCORING_STAGE_MAX_AGE_SEC ? marksAssessedAtSec : null;
   // A stage built while open can reach scoring after the market closes.
   for (const id of marketMarks ? WORKER_TRACKED_META_BY_ID.keys() : []) {
     const session = getClosedReferenceDexValuation(prices, id, nowSec);

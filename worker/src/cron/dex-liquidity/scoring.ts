@@ -378,10 +378,10 @@ export async function computeStablecoinScores(
             }
           }
         } else {
+          // Targets keep their stage capture clock (ADR-33); routeObservedAt is only the publication clock.
           pool.extra.measuredExecutionTargets = existingPacketTargets.map((target) => ({
             ...target,
             retainedTvlUsd: pool.tvlUsd,
-            capturedAt: routeObservedAt,
           }));
           pool.extra.measuredExecutionPhysicalPoolId = existingPacketTargets[0]!.poolId;
           pool.extra.measuredExecutionDiagnostics = existingPacketTargets.map((target) => ({
@@ -453,7 +453,6 @@ export async function computeStablecoinScores(
       pool.extra.measuredExecutionTarget = {
         ...candidate,
         retainedTvlUsd: pool.tvlUsd,
-        capturedAt: routeObservedAt,
       };
       pool.extra.measuredExecutionPhysicalPoolId = candidate.poolId;
       if (pool.extra.executionCapabilityGate?.family === "measured-execution") {

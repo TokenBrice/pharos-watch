@@ -496,8 +496,9 @@ describe("closed-session valuation", () => {
 
   it("judges staged marks at the stage clock only inside the same closure", () => {
     const m = { ...mk("coinbase+" + ck), observedAtSec: at }, now = at + 1_900, ok = leg(m, at + 600), late = leg(m, at + 1_850);
-    const v = (assessedAt?: number) => createDexMeasuredValuationAdmission(now, new Set(), new Map([[eur, m]]), assessedAt);
+    const v = (assessedAt?: number, nowSec = now) => createDexMeasuredValuationAdmission(nowSec, new Set(), new Map([[eur, m]]), assessedAt);
     expect([at + 600, close - 60, now + 1, at + 600.5, -1, undefined].map((a) => v(a).rejectsStagedTarget(ok))).toEqual([false, true, true, true, true, true]);
+    expect([3_300, 3_301].map((age) => v(at + 600, at + 600 + age).rejectsStagedTarget(ok))).toEqual([false, true]);
     const { rejectsQuotedTarget: rq, rejectsStagedTarget: rs } = v(at + 600);
     expect([rq(ok, h("q", m, at + 660, at + 600)), rq(late, h("q", m, at + 1_860, at + 1_850)), rs(late)]).toEqual([false, true, true]);
   });
