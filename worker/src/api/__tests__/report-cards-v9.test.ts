@@ -512,7 +512,7 @@ describe("materialized V9 response", () => {
       },
       "future": {
         ...staleHeaders,
-        "X-Data-Age": "0",
+        "X-Data-Age": "unavailable",
         "X-Data-Updated-At": "1800000120",
         "Warning": "110 - \"Safety Score publication is future-dated (consumer budget 7200s)\"",
         "X-Data-Freshness-Reason": "future-timestamp"

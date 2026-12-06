@@ -212,7 +212,38 @@ describe("deriveDataHealth", () => {
   });
 
   it("fails closed on a future-skewed producer clock instead of clamping it to a fresh age", () => {
-    expect(deriveDataHealth(served({ updatedAt: (NOW + 120_000) / 1000 }), NOW)).toMatchObject({ state: "unavailable", ageMs: null });
+    expect(deriveDataHealth(served({ updatedAt: (NOW + 120_000) / 1000 }), NOW)).toMatchObject({
+      state: "unavailable",
+      ageMs: null,
+      dataUpdatedAt: 0,
+    });
+  });
+
+  it("preserves server freshness when pre-hydration callers pass nowMs=0 with zero dataUpdatedAt", () => {
+    const staleAt = 1_760_000_000;
+    expect(deriveDataHealth({
+      label: "Chains",
+      dataUpdatedAt: 0,
+      staleTime: 600_000,
+      hasData: true,
+      meta: { updatedAt: staleAt, ageSeconds: 9_000, status: "stale" },
+    }, 0)).toMatchObject({
+      state: "stale",
+      ageMs: 9_000_000,
+      dataUpdatedAt: staleAt * 1000,
+    });
+
+    expect(deriveDataHealth({
+      label: "Chains",
+      dataUpdatedAt: 0,
+      staleTime: 600_000,
+      hasData: true,
+      meta: { updatedAt: staleAt, ageSeconds: null, status: "degraded" },
+    }, 0)).toMatchObject({
+      state: "degraded",
+      ageMs: null,
+      dataUpdatedAt: staleAt * 1000,
+    });
   });
 
   it("uses a degraded dependency as a floor without overriding stale producer age", () => {

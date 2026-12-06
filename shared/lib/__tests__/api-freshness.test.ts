@@ -9,6 +9,12 @@ import {
 } from "../api-freshness";
 import { isFreshnessWarningHeader, isScheduledRefreshWarning } from "../warning-headers";
 import { CRON_INTERVALS } from "../cron-jobs";
+import {
+  API_FRESHNESS_ALLOWED_FUTURE_SKEW_SEC,
+  assessFreshnessTimestamp,
+  assessFreshnessTimestampMs,
+  measureFreshnessAge,
+} from "../api-freshness-age";
 
 describe("api-freshness", () => {
   it("keeps DEWS endpoint and availability freshness at 2x compute cadence with decoupled 4h degraded cutoff", () => {
@@ -88,5 +94,47 @@ describe("isScheduledRefreshWarning", () => {
     '199 - "Unrelated warning"',
   ])("ignores warnings outside stale detail-cache refreshes: %s", (warningHeader) => {
     expect(isScheduledRefreshWarning(warningHeader)).toBe(false);
+  });
+});
+
+describe("api-freshness-age", () => {
+  it("measures nonnegative age and future skew seconds and validates inputs", () => {
+    expect(measureFreshnessAge(1_000.9, 950.2, 60)).toEqual({ ageSeconds: 50, futureSkewSeconds: 0 });
+    expect(measureFreshnessAge(1_000, 1_045, 60)).toEqual({ ageSeconds: 0, futureSkewSeconds: 45 });
+    expect(() => measureFreshnessAge(Number.NaN, 1_000, 60)).toThrow(TypeError);
+    expect(() => measureFreshnessAge(1_000, Number.POSITIVE_INFINITY, 60)).toThrow(TypeError);
+    expect(() => measureFreshnessAge(1_000, 999, -1)).toThrow(RangeError);
+    expect(() => measureFreshnessAge(1_000, 999, Number.NaN)).toThrow(RangeError);
+  });
+
+  it("assesses second-precision timestamps and fails closed on missing, invalid, or excessive future skew", () => {
+    expect(assessFreshnessTimestamp(1_000, null)).toEqual({ ageSeconds: null, reason: "missing-timestamp" });
+    expect(assessFreshnessTimestamp(1_000, undefined)).toEqual({ ageSeconds: null, reason: "missing-timestamp" });
+    expect(assessFreshnessTimestamp(Number.NaN, 1_000)).toEqual({ ageSeconds: null, reason: "invalid-timestamp" });
+    expect(assessFreshnessTimestamp(1_000, Number.POSITIVE_INFINITY)).toEqual({ ageSeconds: null, reason: "invalid-timestamp" });
+    expect(assessFreshnessTimestamp(1_000, 1_000 + API_FRESHNESS_ALLOWED_FUTURE_SKEW_SEC)).toEqual({
+      ageSeconds: 0,
+      reason: null,
+    });
+    expect(assessFreshnessTimestamp(1_000, 1_000 + API_FRESHNESS_ALLOWED_FUTURE_SKEW_SEC + 1)).toEqual({
+      ageSeconds: null,
+      reason: "future-timestamp",
+    });
+    expect(assessFreshnessTimestamp(1_000, 925)).toEqual({ ageSeconds: 75, reason: null });
+  });
+
+  it("assesses millisecond-precision timestamps and fails closed on missing, invalid, or excessive future skew", () => {
+    const allowedMs = API_FRESHNESS_ALLOWED_FUTURE_SKEW_SEC * 1_000;
+    expect(assessFreshnessTimestampMs(100_000, null)).toEqual({ ageMs: null, reason: "missing-timestamp" });
+    expect(assessFreshnessTimestampMs(100_000, undefined)).toEqual({ ageMs: null, reason: "missing-timestamp" });
+    expect(assessFreshnessTimestampMs(Number.NaN, 100_000)).toEqual({ ageMs: null, reason: "invalid-timestamp" });
+    expect(assessFreshnessTimestampMs(100_000, Number.NEGATIVE_INFINITY)).toEqual({ ageMs: null, reason: "invalid-timestamp" });
+    expect(() => assessFreshnessTimestampMs(100_000, 100_000, -1)).toThrow(RangeError);
+    expect(assessFreshnessTimestampMs(100_000, 100_000 + allowedMs)).toEqual({ ageMs: 0, reason: null });
+    expect(assessFreshnessTimestampMs(100_000, 100_000 + allowedMs + 1)).toEqual({
+      ageMs: null,
+      reason: "future-timestamp",
+    });
+    expect(assessFreshnessTimestampMs(100_000, 98_500)).toEqual({ ageMs: 1_500, reason: null });
   });
 });

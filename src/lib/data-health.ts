@@ -201,8 +201,26 @@ export function deriveDataHealth(input: QueryHealthInput, nowMs = Date.now()): D
   const hasData = input.hasData ?? input.dataUpdatedAt > 0;
   const authorityUnavailable = input.meta?.updatedAt === null;
   const updatedAtMs = getUpdatedAtMs(input);
-  const ageMs = updatedAtMs > 0 ? assessFreshnessTimestampMs(nowMs, updatedAtMs).ageMs : null;
-  const clockRejected = updatedAtMs > 0 && ageMs === null;
+  // Pre-hydration callers pass `nowMs ?? dataUpdatedAt`, which is 0 when a query
+  // has server metadata before a browser receipt clock exists. Epoch 0 is not a
+  // real client wall clock and must not mark 202x timestamps as future-skewed.
+  const assessed = updatedAtMs > 0 && nowMs !== 0
+    ? assessFreshnessTimestampMs(nowMs, updatedAtMs)
+    : null;
+  const serverAgeMs =
+    typeof input.meta?.ageSeconds === "number"
+    && Number.isFinite(input.meta.ageSeconds)
+    && input.meta.ageSeconds >= 0
+      ? input.meta.ageSeconds * 1000
+      : null;
+  const ageMs = assessed
+    ? assessed.ageMs
+    : updatedAtMs > 0
+      ? input.meta?.ageSeconds === null
+        ? null
+        : (serverAgeMs ?? 0)
+      : null;
+  const clockRejected = assessed !== null && assessed.ageMs === null;
   const clockUnavailable = authorityUnavailable || clockRejected;
   const classifiedState = authorityUnavailable
     ? input.meta?.status === "stale" ? "stale" : "unavailable"
