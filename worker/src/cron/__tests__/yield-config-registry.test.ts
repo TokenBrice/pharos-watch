@@ -38,6 +38,13 @@ const intentionalGapIds = new Set(
 );
 const directProtocolApiIds = new Set(Object.keys(DIRECT_PROTOCOL_API_STRATEGIES));
 const trackedCoinsById = new Map(TRACKED_STABLECOINS.map((coin) => [coin.id, coin] as const));
+// Owner decision 2026-12-06: a hold on a formally sunset venue with zero live
+// DefiLlama rows renews on a thirty-day window; every other hold stays within
+// fourteen days of reviewedAt.
+const SUNSET_HOLD_REVIEW_WINDOW_DAYS: Readonly<Record<string, number>> = {
+  "radiant-v2": 30,
+  "truefi": 30,
+};
 
 function hasRuntimeYieldStrategy(stablecoinId: string, navToken: boolean) {
     return (
@@ -59,11 +66,18 @@ describe("yield config registry", () => {
     expect(source).toMatch(/\/\/ See yield-opportunity-exclusions\.ts for the reviewed sBOLD hold/);
   });
 
-  it("bounds opportunity exclusion re-reviews to fourteen days with owner and evidence", () => {
+  it("bounds opportunity exclusion re-reviews to fourteen days, or thirty for owner-approved sunset holds, with owner and evidence", () => {
+    const projects = new Set(YIELD_OPPORTUNITY_EXCLUSIONS.flatMap((entry) => entry.projects));
+    for (const project of Object.keys(SUNSET_HOLD_REVIEW_WINDOW_DAYS)) {
+      expect(projects.has(project), project).toBe(true);
+    }
     for (const entry of YIELD_OPPORTUNITY_EXCLUSIONS) {
       const span = Date.parse(entry.nextReviewAt) - Date.parse(entry.reviewedAt);
       expect(span).toBeGreaterThan(0);
-      expect(span).toBeLessThanOrEqual(14 * 86_400_000);
+      const maxDays = entry.projects.every((project) => project in SUNSET_HOLD_REVIEW_WINDOW_DAYS)
+        ? Math.min(...entry.projects.map((project) => SUNSET_HOLD_REVIEW_WINDOW_DAYS[project]!))
+        : 14;
+      expect(span, entry.projects.join(",")).toBeLessThanOrEqual(maxDays * 86_400_000);
       expect(Date.parse(entry.since)).toBeLessThanOrEqual(Date.parse(entry.reviewedAt));
       expect(entry.owner).toBe("ops");
       expect(entry.reason).toContain("https://");

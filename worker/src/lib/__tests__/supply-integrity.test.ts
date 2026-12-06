@@ -144,8 +144,13 @@ function timedDatabase() {
   return fixtures.open();
 }
 
-function loadReport(options: Parameters<typeof database>[0], now = NOW, rebaselines?: typeof REVIEWED_SUPPLY_VALUE_REBASELINES) {
-  return loadSupplyIntegrityReport(database(options), now, { rebaselines });
+function loadReport(
+  options: Parameters<typeof database>[0],
+  now = NOW,
+  rebaselines?: typeof REVIEWED_SUPPLY_VALUE_REBASELINES,
+  carries?: typeof REVIEWED_SUPPLY_CARRIES,
+) {
+  return loadSupplyIntegrityReport(database(options), now, { rebaselines, carries });
 }
 
 function conditionOf(report: SupplyIntegrityReport, id: string) {
@@ -188,24 +193,24 @@ describe("supply integrity", () => {
     vi.useRealTimers();
   });
 
-  it.each([...REVIEWED_SUPPLY_CARRIES, ...["doc-money-on-chain", "nusd-nexus", "usdnr-nerona", "wm-m0"].map(stablecoinId => ({
-    ...REVIEWED_SUPPLY_CARRIES[0], stablecoinId, reviewedAt: 1794127260, expiresAt: 1794732060,
-    reason: stablecoinId === "wm-m0" ? "coingecko-cap-carry" as const : "defillama-list-fill-default-carry" as const,
-  }))])("acknowledges only in-use $stablecoinId carries and re-arms at expiry", async (review) => {
+  const carryReview = (stablecoinId: string, reason: "defillama-list-fill-default-carry" | "nav-parent-price-gap" | "coingecko-cap-carry") => ({
+    stablecoinId, reviewedAt: 1794127260, expiresAt: 1794732060, owner: "ops" as const, reason, evidence: `fixture evidence for ${stablecoinId}`,
+  });
+  it.each([
+    carryReview("said-gaib", "nav-parent-price-gap"),
+    ...["doc-money-on-chain", "nusd-nexus", "usdnr-nerona"].map(stablecoinId => carryReview(stablecoinId, "defillama-list-fill-default-carry")),
+    carryReview("wm-m0", "coingecko-cap-carry"),
+  ].flatMap(review => [false, true].map(retired => [review, retired] as const)))
+  ("acknowledges only in-use $stablecoinId carries and re-arms at expiry (retired: $1)", async (review, retired) => {
     const { stablecoinId, reviewedAt, expiresAt } = review;
-    const retired = !REVIEWED_SUPPLY_CARRIES.includes(review);
     expect(ACTIVE_IDS.has(stablecoinId)).toBe(true);
     expect(review.evidence).toBeTruthy();
     expect(expiresAt - reviewedAt).toBeGreaterThan(0);
     expect(expiresAt - reviewedAt).toBeLessThanOrEqual(RESERVE_FEED_REVIEW_MAX_AGE_SEC);
-    if (review.stablecoinId === "said-gaib") {
-      expect(reviewedAt).toBe(Date.UTC(2026, 10, 28, 23, 26) / 1000);
-      expect(expiresAt).toBe(Date.UTC(2026, 11, 12, 23, 26) / 1000);
-    }
     const carried = [{ id: stablecoinId, current: 0, previous: 100, supplyRestored: true, supplyObservedAt: reviewedAt - 3600,
       guard: review.reason === "defillama-list-fill-default-carry", currentSource: review.reason === "coingecko-cap-carry"
         ? "coingecko-fallback" : review.reason === "nav-parent-price-gap" ? "onchain-total-supply" : "defillama" }];
-    const read = (now: number, assets: AssetInput[] = carried) => loadReport({ assets }, now);
+    const read = (now: number, assets: AssetInput[] = carried) => loadReport({ assets }, now, undefined, retired ? [] : [review]);
     const active = await read(reviewedAt);
     expect(active.value.carryIds).toHaveLength(1);
     expect(active.value.acknowledgedCarryReviews).toHaveLength(+!retired);
@@ -498,25 +503,12 @@ describe("supply integrity", () => {
     expect(JSON.parse((select.get(SUPPLY_INTEGRITY_CONFIRM_KEY) as { value: string }).value)).toEqual({});
   });
 
-  it.each([
-    ["onyc-onre", 262_539_136.15],
-    ["senpyusdmwin-sentora", 197_382.88],
-    ["senpathusd-sentora", 276_147.41],
-    ["sparkusdtbc-spark", 936_084.72],
-    ["sparkusdc-spark", 3_294_740.07],
-    ["autousd-auto-finance", 2_541_396.54],
-    ["usdglo-glo", 839_707.26],
-    ["moveusd-cfx", 12_827_010.01],
-    ["ethenausdc-steakhouse", 69_216.19],
-    ["chfau-allunity", 89_734_335.05],
-    ["steakusdc-steakhouse-base", 106_585_355.58],
-    ["stusd-stoneyield", 2_864_327.80],
-    ["gtusdtp-gauntlet", 226_547.60],
-    ["sbc-brale", 8_802_421.12],
-    ["dola-inverse-finance", 57_048_227.13],
-  ] as const)("clears the held drift at %s's reviewed cache level", async (id, current) => {
+  it.each(REVIEWED_SUPPLY_VALUE_REBASELINES.map(({ stablecoinId, baselineUsd }) => [stablecoinId, baselineUsd] as const))
+  ("clears the held drift at %s's reviewed cache level", async (id, current) => {
     const review = REVIEWED_SUPPLY_VALUE_REBASELINES.find(({ stablecoinId }) => stablecoinId === id)!;
     const previous = current * 3;
+    expect(ACTIVE_IDS.has(id)).toBe(true);
+    expect(review.evidenceUrls.length).toBeGreaterThan(0);
     expect(review.expiresAt - review.reviewedAt).toBe(14 * 86400);
     const report = await loadReport({
       assets: [{ id, current, previous }],

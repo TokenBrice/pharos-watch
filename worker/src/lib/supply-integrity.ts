@@ -47,30 +47,6 @@ export interface ReviewedSupplyValueRebaseline {
 
 export const REVIEWED_SUPPLY_VALUE_REBASELINES: readonly ReviewedSupplyValueRebaseline[] = [
   {
-    stablecoinId: "onyc-onre",
-    baselineUsd: 263058078.65620826,
-    reviewedAt: Date.UTC(2026, 10, 28, 18, 30) / 1000,
-    expiresAt: Date.UTC(2026, 11, 12, 18, 30) / 1000,
-    evidenceUrls: [
-      "https://explorer.solana.com/address/BuPMet2URHuTVKSHpj32AjsXxHgdsqeA1i82dr1b4Mi5",
-      "https://github.com/onre-finance/onre-sol/blob/master/docs/INTEGRATION_GUIDE.md",
-      "https://api.llama.fi/protocol/onre",
-    ],
-    reason: "Finalized Solana slot 475,042,765 shows 224,740,447.284 ONyc net circulating (249.73M minted less 24.99M excluded), consistent with the issuer V2 market-stats PDA's $263.06M NAV and CoinGecko Pro cap. DefiLlama's separate $287.5M–$292.4M protocol TVL corroborates the corrected circulating perimeter.",
-  },
-  {
-    stablecoinId: "senpyusdmwin-sentora",
-    baselineUsd: 197379.80901800605,
-    reviewedAt: Date.UTC(2026, 10, 28, 18, 30) / 1000,
-    expiresAt: Date.UTC(2026, 11, 12, 18, 30) / 1000,
-    evidenceUrls: [
-      "https://etherscan.io/tx/0x987a6430340aa374b73aacab214463b8ea8c6c909deaf87fb5f311192a784da1",
-      "https://app.morpho.org/ethereum/vault/0x7cbcfc4f64be199ede6db1d916ddcdb69f666b57",
-      "https://etherscan.io/block/26515221",
-    ],
-    reason: "The Morpho vault withdrawal on 2026-11-25 at 12:32:35 UTC paid 527,373.44 PYUSD and burned 524,312.35 shares. At Ethereum block 26,515,221, totalAssets read 197,374.48 PYUSD worth $197,379.81 at $1.000027 per PYUSD.",
-  },
-  {
     stablecoinId: "senpathusd-sentora",
     baselineUsd: 276_147.07,
     reviewedAt: Date.UTC(2026, 11, 5, 16, 3) / 1000,
@@ -84,25 +60,14 @@ export const REVIEWED_SUPPLY_VALUE_REBASELINES: readonly ReviewedSupplyValueReba
   },
   {
     stablecoinId: "sparkusdtbc-spark",
-    baselineUsd: 936_110.40,
-    reviewedAt: Date.UTC(2026, 11, 5, 16, 3) / 1000,
-    expiresAt: Date.UTC(2026, 11, 19, 16, 3) / 1000,
+    baselineUsd: 500_006.98,
+    reviewedAt: Date.UTC(2026, 11, 6, 15, 2) / 1000,
+    expiresAt: Date.UTC(2026, 11, 20, 15, 2) / 1000,
     evidenceUrls: [
-      "https://etherscan.io/block/26565035",
+      "https://etherscan.io/block/26571800",
       "https://etherscan.io/token/0xb0c424116172b55cbb6dd3136f5989f7959e5b91",
     ],
-    reason: "Real withdrawal from the ~$67.25M daily level. Ethereum block 26,565,035 reads totalAssets 936,914.52 USDT over 917,875.77 shares; at the $1.01987 NAV share price that is $936,110.40.",
-  },
-  {
-    stablecoinId: "sparkusdc-spark",
-    baselineUsd: 3_294_699.80,
-    reviewedAt: Date.UTC(2026, 11, 5, 16, 3) / 1000,
-    expiresAt: Date.UTC(2026, 11, 19, 16, 3) / 1000,
-    evidenceUrls: [
-      "https://basescan.org/block/66480549",
-      "https://basescan.org/token/0x7bfa7c4f149e7415b73bdedfe609237e29cbf34a",
-    ],
-    reason: "The ~$93.2M 2026-12-04 level was a transient deposit since withdrawn. Base block 66,480,549 reads totalAssets 3,296,285.69 USDC over 3,026,343.34 shares; at the $1.08867 NAV share price that is $3,294,699.80.",
+    reason: "Renewed 2026-12-06 15:02 UTC. The real withdrawal from the ~$67.25M level continued past the $936,110 reviewed on 2026-12-05: the 2026-12-06 00:00 UTC daily row still read $936,130 while the cache had moved on. Ethereum block 26,571,800 (14:37:35 UTC) reads totalAssets 500,006.98 USDT over 489,814.81 shares; at the $1.020808 NAV share price that is $500,006.98, matching the 14:45 UTC publication of $499,629.50.",
   },
   {
     stablecoinId: "autousd-auto-finance",
@@ -114,18 +79,6 @@ export const REVIEWED_SUPPLY_VALUE_REBASELINES: readonly ReviewedSupplyValueReba
       "https://etherscan.io/token/0xa7569a44f348d3d70d8ad5889e50f78e33d80d35",
     ],
     reason: "Real withdrawal from the ~$8.02M daily level. Ethereum block 26,565,035 reads totalAssets 2,542,580.92 USDC over 2,276,533.08 shares; at the $1.11645 NAV share price that is $2,541,640.94.",
-  },
-  {
-    stablecoinId: "usdglo-glo",
-    baselineUsd: 839_707.26,
-    reviewedAt: Date.UTC(2026, 11, 5, 16, 3) / 1000,
-    expiresAt: Date.UTC(2026, 11, 19, 16, 3) / 1000,
-    evidenceUrls: [
-      "https://basescan.org/block/66480549",
-      "https://basescan.org/token/0x4f604735c1cf31399c6e711d5962b2b3e0225ad3",
-      "https://stablecoins.llama.fi/stablecoin/155",
-    ],
-    reason: "A transient Base mint (2026-12-01 to 12-04, ~$1.75M daily level) was burned back. Base block 66,480,549 reads 91,375.55 USDGLO totalSupply; Ethereum 146,559.32, Celo 131,870.10, Optimism 82,904.70, Arbitrum 69,797.71 and Polygon 54,483.02 are unchanged. DefiLlama 155 lists $839,707.26 with Stellar and VeChain.",
   },
   {
     stablecoinId: "moveusd-cfx",
@@ -140,14 +93,14 @@ export const REVIEWED_SUPPLY_VALUE_REBASELINES: readonly ReviewedSupplyValueReba
   },
   {
     stablecoinId: "ethenausdc-steakhouse",
-    baselineUsd: 69_214.72,
-    reviewedAt: Date.UTC(2026, 11, 5, 16, 3) / 1000,
-    expiresAt: Date.UTC(2026, 11, 19, 16, 3) / 1000,
+    baselineUsd: 47_221.04,
+    reviewedAt: Date.UTC(2026, 11, 6, 15, 2) / 1000,
+    expiresAt: Date.UTC(2026, 11, 20, 15, 2) / 1000,
     evidenceUrls: [
-      "https://basescan.org/block/66480549",
+      "https://basescan.org/block/66873600",
       "https://basescan.org/token/0xbeeff0be997cca5b1c13a7433c2004637975739e",
     ],
-    reason: "Real withdrawal on 2026-12-04 from the ~$4.54M level. Base block 66,480,549 reads totalAssets 69,248.00 USDC over 68,039.49 shares; at the $1.01727 NAV share price that is $69,214.72.",
+    reason: "Renewed 2026-12-06 15:02 UTC. The $69,215 level reviewed on 2026-12-05 was a transient deposit (the 2026-12-06 00:00 UTC daily row); the vault is back at the ~$47.2K level it held on 2026-12-04 and 12-05 after the real withdrawal from ~$4.54M. Base block 66,873,600 (13:51:35 UTC) reads totalAssets 47,221.04 USDC over 46,396.95 shares; at the $1.017762 NAV share price that is $47,221.04, matching the 14:45 UTC publication of $47,202.11.",
   },
   {
     stablecoinId: "chfau-allunity",
@@ -172,58 +125,6 @@ export const REVIEWED_SUPPLY_VALUE_REBASELINES: readonly ReviewedSupplyValueReba
     ],
     reason: "Real withdrawal from the ~$249.9M level (~$126M on 2026-12-04). Base block 66,480,549 reads totalAssets 106,602,812.98 USDC over 101,379,695.73 shares; at the $1.05101 NAV share price that is $106,551,522.84.",
   },
-  {
-    stablecoinId: "stusd-stoneyield",
-    baselineUsd: 2_864_327.80,
-    reviewedAt: Date.UTC(2026, 11, 5, 16, 3) / 1000,
-    expiresAt: Date.UTC(2026, 11, 19, 16, 3) / 1000,
-    evidenceUrls: [
-      "https://bscscan.com/block/137599401",
-      "https://bscscan.com/token/0x806dd21af6de051fb811760a5768d04a99160eb9",
-    ],
-    reason: "Clears a held baseline pinned to the 2026-12-02 daily row ($977,222), a one-day valuation glitch (quote $0.342) between ~$2.85-2.89M days. BSC block 137,599,401 reads 2,894,754.27 stUSD totalSupply; at the $0.989489 valuation that is $2,864,327.80.",
-  },
-  {
-    stablecoinId: "gtusdtp-gauntlet",
-    baselineUsd: 223_451.14,
-    reviewedAt: Date.UTC(2026, 11, 5, 16, 3) / 1000,
-    expiresAt: Date.UTC(2026, 11, 19, 16, 3) / 1000,
-    evidenceUrls: [
-      "https://etherscan.io/block/26565035",
-      "https://etherscan.io/token/0xf3557ad5e984211ac8a0874a670344f2c3376471",
-      "https://app.morpho.org/ethereum/vault/0xf3557ad5e984211ac8a0874a670344f2c3376471",
-    ],
-    reason: "Replaces the 2026-11-30 review, which accepted a one-day ~$1.02M spike; the vault held ~$0.22-0.25M on every other day since 2026-11-21. Ethereum block 26,565,035 reads totalAssets 226,747.11 USDT over 219,771.60 shares (~$226.55K at $1.03083), within 2% of the CoinGecko-cap publication of $223,451.14.",
-  },
-  {
-    stablecoinId: "sbc-brale",
-    baselineUsd: 8_753_535.60,
-    reviewedAt: Date.UTC(2026, 10, 30, 7, 19) / 1000,
-    expiresAt: Date.UTC(2026, 11, 14, 7, 19) / 1000,
-    evidenceUrls: [
-      "https://stablecoins.llama.fi/stablecoin/324",
-      "https://explorer.solana.com/block/474342175",
-      "https://explorer.solana.com/block/474742537",
-      "https://explorer.solana.com/block/475674535",
-      "https://explorer.solana.com/address/DBAzBUXaLj1qANCseUPZz4sp9F8d2sc78C4vKjhbTGMA",
-      "https://brale.network/guide",
-    ],
-    reason: "The Solana mint held 15,919,876.035730852 SBC at archived slot 474,342,175 and 6,194,235.175730852 at archived slot 474,742,537, confirming the stock reduction. It now reads 5,811,178.785730852 at finalized slot 475,674,535. Direct reads across all 11 listed chains sum to 8,760,671.92 SBC, worth $8.75M at the observed $0.9991854142999467 price and consistent with DefiLlama's $8.77M list.",
-  },
-  {
-    stablecoinId: "dola-inverse-finance",
-    baselineUsd: 57_048_227.13,
-    reviewedAt: Date.UTC(2026, 10, 30, 7, 22) / 1000,
-    expiresAt: Date.UTC(2026, 11, 14, 7, 22) / 1000,
-    evidenceUrls: [
-      "https://etherscan.io/block/26526483",
-      "https://www.inverse.finance/api/dola/circulating-supply-evolution",
-      "https://github.com/DefiLlama/peggedassets-server/pull/1034",
-      "https://github.com/DefiLlama/peggedassets-server/pull/1036",
-      "https://stablecoins.llama.fi/stablecoin/15",
-    ],
-    reason: "At Ethereum block 26,526,483, 133,493,118.240939 DOLA issued less 75,746,448.302528 in FiRM markets and 420,797.318804 in anDOLA leaves 57,325,872.619606 DOLA, matching Inverse's circulating endpoint. DefiLlama's corrected list reports $57,048,227.13 across chains. The earlier $132.88M publication counted idle inventory.",
-  },
 ];
 
 export interface ReviewedSupplyCarry {
@@ -239,11 +140,11 @@ export interface ReviewedSupplyCarry {
 export const REVIEWED_SUPPLY_CARRIES: readonly ReviewedSupplyCarry[] = [
   {
     stablecoinId: "said-gaib",
-    reviewedAt: Date.UTC(2026, 10, 28, 23, 26) / 1000,
-    expiresAt: Date.UTC(2026, 11, 12, 23, 26) / 1000,
+    reviewedAt: Date.UTC(2026, 11, 6, 15, 55) / 1000,
+    expiresAt: Date.UTC(2026, 11, 20, 15, 55) / 1000,
     owner: "ops",
     reason: "nav-parent-price-gap",
-    evidence: "Re-reviewed 2026-11-28 23:26 UTC. The 23:15:35 UTC publication (https://api.pharos.watch/api/stablecoins) carries $15,616,581.47 of sAID onchain-total-supply with supplyRestored true and its original 12:00:44 UTC observation. AID displays a $0.998845 protocol-redeem fallback at 23:15:57 UTC. Fallback confidence fails the ERC-4626 NAV parent trust gate. CoinGecko (https://api.coingecko.com/api/v3/simple/price?ids=gaib-aid,gaib-said&vs_currencies=usd&include_24hr_vol=true&include_last_updated_at=true) shows AID $0.990807 last updated 11:33:42 UTC on $207.50 of 24h volume, with no tickers. GeckoTerminal (https://api.geckoterminal.com/api/v2/networks/eth/tokens/0x18f52b3fb465118731d9e0d276d4eb3599d57596/pools) shows the largest Ethereum pools at $1,430 and $1,403 with zero 24h volume. Ops rechecks the carry when AID has an eligible NAV parent quote or by expiry.",
+    evidence: "Re-reviewed 2026-12-06 15:55 UTC. The live publication (https://api.pharos.watch/api/stablecoins) carries $13,759,710.65 of sAID onchain-total-supply with supplyRestored true and supplyObservedAt 2026-12-06T15:16:30Z. Parent AID intermittently reverts to a $0.998750 protocol-redeem fallback (priceObservedAt 2026-12-06T15:46:17Z, priceConfidence fallback), which fails the ERC-4626 NAV parent trust gate and leaves the carry active in ops status. Ops rechecks the carry when AID sustains an eligible NAV parent quote or by expiry.",
   },
 ];
 
@@ -529,6 +430,7 @@ async function loadSupplyValueIntegrity(
   db: D1Database,
   nowSec: number,
   rebaselines: readonly ReviewedSupplyValueRebaseline[],
+  carries: readonly ReviewedSupplyCarry[],
 ): Promise<SupplyValueIntegrityReport> {
   const cache = await loadStablecoinsCache(db, { mode: "lenient" });
   if (!hasUsableStablecoinsPayload(cache)) {
@@ -588,7 +490,7 @@ async function loadSupplyValueIntegrity(
     // window expired) is unavailable supply, counted by the availability read.
     if (asset.supplyRestored === true && currentUsd !== null) {
       carryIds.push(asset.id);
-      const review = REVIEWED_SUPPLY_CARRIES.find((entry) => entry.stablecoinId === asset.id);
+      const review = carries.find((entry) => entry.stablecoinId === asset.id);
       const acknowledged = review != null && nowSec >= review.reviewedAt && nowSec < review.expiresAt
         && carryMatchesReview(asset, review);
       if (acknowledged) report.acknowledgedCarryReviews.push(review);
@@ -901,6 +803,7 @@ async function loadSupplySnapshotIntegrity(
 export interface SupplyIntegrityReadOptions {
   signal?: AbortSignal;
   rebaselines?: readonly ReviewedSupplyValueRebaseline[];
+  carries?: readonly ReviewedSupplyCarry[];
 }
 
 async function settle<T>(
@@ -930,7 +833,12 @@ export async function loadSupplyIntegrityReport(
   };
   const [value, availability, snapshot] = await Promise.all([
     settle(
-      () => loadSupplyValueIntegrity(db, nowSec, options.rebaselines ?? REVIEWED_SUPPLY_VALUE_REBASELINES),
+      () => loadSupplyValueIntegrity(
+        db,
+        nowSec,
+        options.rebaselines ?? REVIEWED_SUPPLY_VALUE_REBASELINES,
+        options.carries ?? REVIEWED_SUPPLY_CARRIES,
+      ),
       failed("value", unknownValueIntegrity),
       options.signal,
     ),

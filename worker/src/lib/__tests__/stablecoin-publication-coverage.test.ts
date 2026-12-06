@@ -477,7 +477,7 @@ describe("evaluateStablecoinActivePriceCoverage", () => {
     expect(next.missingActiveAssets[0]).toMatchObject({ consecutiveMissingGenerations: null, alertEligible: true });
   });
 
-  it.each(["usdn-smardex", "dllr-sovryn", "gbpe-monerium", "fusd-finchain", "xusd-babelfish"])("keeps %s missing while acknowledged, re-alerts at expiry, and clears on a real price", (id) => {
+  it.each(["tryb-bilira", "dllr-sovryn", "gbpe-monerium", "fusd-finchain", "xusd-babelfish"])("keeps %s missing while acknowledged, re-alerts at expiry, and clears on a real price", (id) => {
     const review = reviewFor(id);
     const ids = [review.stablecoinId, "usdt-tether"];
     const first = priceCoverage(
@@ -780,24 +780,25 @@ describe("evaluateStablecoinActivePriceCoverage", () => {
       .toMatchObject({ acknowledgedGap: { expiresAt: review.expiresAt } });
   });
 
-  it("acknowledges absent HBD only inside its authored review window despite its last native acceptance", () => {
+  it("acknowledges an absent asset only inside an authored review window despite its last native acceptance", () => {
+    // Test-owned fixture: the production HBD gap review was retired once HBD
+    // regained an admitted price (2026-12-06), so the window semantics no
+    // longer pin a live registry row.
     const id = "hbd-hive";
-    const review = reviewFor(id);
-    expect(review && review.expiresAt - review.reviewedAt).toBe(14 * 24 * 3600);
-    expect(review.reason).toContain("trade_stale");
-    expect(review.reason).toContain("hive_market_divergence_veto");
+    const reviewedAt = Date.UTC(2026, 10, 28, 23, 26) / 1000;
+    const review = { stablecoinId: id, owner: "ops", reason: "fixture review", sources: ["https://api.hive.blog"], reviewedAt, expiresAt: reviewedAt + 14 * 24 * 3600 };
     const accepted = priceCoverage([{
       id, price: 0.99759, priceSource: "hive-native-cg", priceObservedAt: Date.UTC(2026, 9, 24, 14, 15, 43) / 1000,
       priceObservedAtMode: "local_fetch", circulating: { peggedUSD: 32_000_000 },
     }], [id], { nowSec: Date.UTC(2026, 9, 24, 14, 16) / 1000 });
     expect(accepted.pricedActiveIds).toEqual([id]);
     const absentAt = (nowSec: number) => priceCoverage([], [id], {
-      nowSec, previousCoverage: priceCoverage([], [id], { nowSec: nowSec - 900, previousCoverage: accepted }),
+      nowSec, priceGapReviews: [review], previousCoverage: priceCoverage([], [id], { nowSec: nowSec - 900, previousCoverage: accepted }),
     });
-    expect(absentAt(review!.reviewedAt + 3600)).toMatchObject({
+    expect(absentAt(reviewedAt + 3600)).toMatchObject({
       missingActiveIds: [id], missingPriceCount: 1, acknowledgedGapIds: [id], alertEligibleIds: [],
     });
-    const expired = absentAt(review!.expiresAt + 900);
+    const expired = absentAt(review.expiresAt + 900);
     expect(expired).toMatchObject({ missingActiveIds: [id], acknowledgedGapIds: [], alertEligibleIds: [id] });
     expect(expired.missingActiveAssets[0]).toMatchObject({
       currentPrice: null, marketCapUsd: null, acknowledgedGap: null, alertEligible: true,
@@ -807,11 +808,11 @@ describe("evaluateStablecoinActivePriceCoverage", () => {
   it.each([
     ["usdplus-streamflow", "2026-11-19T09:05:24Z"],
     ["sbold-k3-capital", "#2106"],
-    ["usdn-smardex", "#2261"],
-  ] as const)("acknowledges %s inside its 14-day review window and re-arms at expiry", (id, marker) => {
+    ["tryb-bilira", "2026-11-21T07:42:35Z"],
+  ] as const)("acknowledges %s inside its 15-day review window and re-arms at expiry", (id, marker) => {
     const review = reviewFor(id);
     expect(review).toMatchObject({ owner: "ops" });
-    expect(review.expiresAt - review.reviewedAt).toBe(14 * 24 * 3600);
+    expect(review.expiresAt - review.reviewedAt).toBe(15 * 24 * 3600);
     expect(review.reason).toContain(marker);
     expect(priceCoverage([unpricedUsd(id)], [id], { nowSec: review.reviewedAt })).toMatchObject({
       missingActiveIds: [id], acknowledgedGapIds: [id], alertEligibleIds: [],

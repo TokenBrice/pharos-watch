@@ -170,8 +170,8 @@ const INTENTIONAL_GAP_REASONS_TYPED: Record<string, YieldAdapterLifecycleReason>
   "usdplus-streamflow": {
     code: "issuer-distributed-yield",
     since: "2026-11-15",
-    nextReviewAt: "2026-12-15",
-    note: "USD+ distributes variable Treasury income as additional tokens daily; no exact native yield pool or reviewed holder-distribution reader is established. Stable-price growth and the parent M earner rate do not measure USD+ net holder return",
+    nextReviewAt: "2027-01-05",
+    note: "Reviewed 2026-12-06. USD+ distributes variable Treasury income as additional tokens daily (about 3.6% APY at announcement, variable); DefiLlama lists no Streamflow or USD+ pool, and no exact native yield pool or reviewed holder-distribution reader is established. Stable-price growth and the parent M earner rate do not measure USD+ net holder return",
   },
   "usd-dinari": {
     code: "pre-launch",
@@ -188,8 +188,8 @@ const INTENTIONAL_GAP_REASONS_TYPED: Record<string, YieldAdapterLifecycleReason>
   "usdn-smardex": {
     code: "no-public-yield-source",
     since: "2026-11-07",
-    nextReviewAt: "2026-12-12",
-    note: "Reviewed 2026-11-28. The native DeFiLlama pool is still absent and its chart ends on 2026-08-26. SmarDex distributes yield through rebases. Revisit when a current holder-rate feed or reviewed rebase reader is available.",
+    nextReviewAt: "2027-01-05",
+    note: "Reviewed 2026-12-06. The native DeFiLlama pool is still absent and its chart still ends on 2026-08-26. SmarDex distributes yield through rebases. Revisit when a current holder-rate feed or reviewed rebase reader is available.",
   },
   "brd-volpon": {
     code: "pre-launch",
@@ -210,8 +210,8 @@ const INTENTIONAL_GAP_REASONS_TYPED: Record<string, YieldAdapterLifecycleReason>
   "hbd-hive": {
     code: "source-family-adapter-unimplemented",
     since: "2026-06-21",
-    nextReviewAt: "2026-12-12",
-    note: "Reviewed 2026-11-28. Hive RPC returned a protocol-set savings rate of 800 bps at block 112070384. Coverage awaits a reviewed Hive savings-rate reader with a freshness check against the observed head block.",
+    nextReviewAt: "2027-01-05",
+    note: "Reviewed 2026-12-06. Hive RPC returned a protocol-set savings rate (hbd_interest_rate) of 800 bps at head block 112290226, and DefiLlama lists no HBD pool. Coverage awaits a reviewed Hive savings-rate reader with a freshness check against the observed head block.",
   },
   "pusd-polaris": {
     code: "no-public-yield-source",

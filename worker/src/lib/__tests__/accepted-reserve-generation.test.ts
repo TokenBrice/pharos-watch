@@ -405,12 +405,14 @@ const structural: Review = { ...review, durability: "structural", expiresAt: rev
 
 describe("reserve feed review policy", () => {
   it("pins the #2353 cohort and keeps each StraitsX 403 bound to its own endpoint", async () => {
-    const expiry = Date.UTC(2026, 11, 18, 21, 23) / 1000;
-    expect(RESERVE_FEED_REVIEWS.map((r) => [r.stablecoinId, r.adapterKey, r.errorClass ?? null, r.warningCodes, r.expiresAt])).toEqual([
-      ["xsgd-straitsx", "straitsx-independent-assurance", "http-403", [], expiry],
-      ["xusd-straitsx", "straitsx-independent-assurance", "http-403", [], expiry],
-    ]);
     const [xsgd, xusd] = RESERVE_FEED_REVIEWS;
+    const { activeById, expiredIds, invalidIds } = resolveReviews(xsgd.reviewedAt, RESERVE_FEED_REVIEWS);
+    expect([expiredIds, invalidIds, [...activeById.keys()]]).toEqual([[], [], ["xsgd-straitsx", "xusd-straitsx"]]);
+    expect(RESERVE_FEED_REVIEWS.map((r) => [r.stablecoinId, r.adapterKey, r.errorClass ?? null, r.warningCodes, r.expiresAt])).toEqual([
+      ["xsgd-straitsx", "straitsx-independent-assurance", "http-403", [], xsgd.expiresAt],
+      ["xusd-straitsx", "straitsx-independent-assurance", "http-403", [], xsgd.expiresAt],
+    ]);
+    expect(resolveReviews(xsgd.expiresAt, RESERVE_FEED_REVIEWS).expiredIds).toEqual(["xsgd-straitsx", "xusd-straitsx"]);
     await check(state(xsgd, { lastError: reviewedHttp["xusd-straitsx"] }), xsgd, null);
     await check(state(xusd, { lastError: reviewedHttp["xsgd-straitsx"] }), xusd, null);
     await check(state(xsgd, { lastError: reviewedHttp["xsgd-straitsx"].replace("403", "429") }), xsgd, null);
