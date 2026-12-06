@@ -9,6 +9,7 @@ import { getAcknowledgedPriceGapNotice, getActivePriceCoverageImpactDetail, getP
 import { transitionHasPublicImpact } from "@shared/lib/status-public-impact";
 import { STATUS_PRIORITY } from "@/lib/status/dashboard-presentation";
 import { STATUS_TONE } from "@shared/lib/classification";
+import { assessFreshnessTimestampMs } from "@shared/lib/api-freshness-age";
 import type {
   DashboardDecision,
   DashboardEvidence,
@@ -72,7 +73,8 @@ export function buildQuerySync({
   error: Error | null;
 }): DashboardQuerySync {
   const safeUpdatedAtMs = Number.isFinite(updatedAtMs) ? updatedAtMs : 0;
-  const ageSec = safeUpdatedAtMs > 0 ? Math.max(0, Math.floor((nowMs - safeUpdatedAtMs) / 1000)) : null;
+  const ageMs = safeUpdatedAtMs > 0 ? assessFreshnessTimestampMs(nowMs, safeUpdatedAtMs).ageMs : null;
+  const ageSec = ageMs == null ? null : Math.floor(ageMs / 1000);
   const isStale = hasData && ageSec != null && ageSec * 1000 > STATUS_DASHBOARD_FRESHNESS_POLICY.staleAfterMs;
   const state: DashboardQueryEvidenceState = !hasData
     ? "unavailable"

@@ -210,6 +210,12 @@ describe("status dashboard model", () => {
     expect(noticeOf(model, "client-stale")).toBeDefined();
   });
 
+  it("fails closed on a future-skewed query clock", () => {
+    const model = buildModel(BASE_STATUS, { querySyncs: { ...BASE_QUERY_SYNCS, healthUpdatedAt: 1_120_000 } });
+    expect(model.querySyncs.find((s) => s.key === "health")).toMatchObject({ ageSec: null, state: "partial" });
+    expect(model.evidence.state).toBe("partial");
+  });
+
   it("surfaces endpoint errors", () => {
     const model = buildModel(BASE_STATUS, {
       healthError: new Error("health down"), probesError: new Error("probes down"),

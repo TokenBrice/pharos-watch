@@ -360,6 +360,14 @@ describe("document data bootstrap", () => {
     expect(fetchSpy).toHaveBeenCalledOnce();
   });
 
+  it("rejects a future-skewed detail seed clock as unknown instead of a fresh age", () => {
+    const queryClient = client();
+    seedStablecoinDetailQueryCache(queryClient, { version: 1, stablecoinId: "usdt-tether", generatedAt: 0, updatedAt: { supplyHistory: Date.now() + 120_000 }, lanes: { supplyHistory: [] } });
+    const queryKey = FRONTEND_API_QUERY_DESCRIPTORS.supplyHistory("usdt-tether", 90).queryKey;
+    expect(queryClient.getQueryData(queryKey)).toMatchObject({ meta: { updatedAt: null, ageSeconds: null, status: "unknown", reason: "snapshot-producer-timestamp-future" } });
+    expect(queryClient.getQueryState(queryKey)?.dataUpdatedAt).toBe(0);
+  });
+
   it("retains newer seeded detail values when an adopted response is older, without claiming live freshness", async () => {
     browser.location.pathname = "/stablecoin/usdt-tether/";
     const summary = {

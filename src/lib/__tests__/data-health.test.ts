@@ -211,6 +211,10 @@ describe("deriveDataHealth", () => {
     expect(deriveDataHealth(served({ updatedAt: (NOW + 5_000) / 1000 }), NOW)).toMatchObject({ state: "fresh", ageMs: 0 });
   });
 
+  it("fails closed on a future-skewed producer clock instead of clamping it to a fresh age", () => {
+    expect(deriveDataHealth(served({ updatedAt: (NOW + 120_000) / 1000 }), NOW)).toMatchObject({ state: "unavailable", ageMs: null });
+  });
+
   it("uses a degraded dependency as a floor without overriding stale producer age", () => {
     const at = (ageMs: number) => deriveDataHealth(served({
       updatedAt: (NOW - ageMs) / 1000, dependencies: { reportCards: { status: "stale", ageSeconds: 0 } },

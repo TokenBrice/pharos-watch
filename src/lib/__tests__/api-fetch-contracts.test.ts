@@ -262,6 +262,7 @@ describe("api contract validation policy", () => {
     ["body _meta updatedAt ignoring edge Age", "/api/chains", { _meta: M200, ok: true }, { Age: "120", "X-Data-Age": "30" }, M200, undefined],
     ["server Date header with X-Data-Age", "/api/dex-liquidity", { ok: true }, { Date: "Tue, 23 Jun 2026 10:00:00 GMT", "X-Data-Age": "30" }, { updatedAt: utc("09:59:30"), ageSeconds: 30, status: "fresh" }, undefined],
     ["absolute producer timestamps despite Date, Age and receipt", "/api/stablecoin/usdt-tether", { ok: true }, { Date: "Tue, 23 Jun 2026 10:00:00 GMT", Age: "120", "X-Data-Updated-At": String(utc("08:00:00")), "X-Data-Age": "30", "X-Data-Freshness": "stale", Warning: '110 - "Response is stale"' }, { updatedAt: utc("08:00:00"), ageSeconds: 7500, status: "stale", warning: '110 - "Response is stale"' }, undefined],
+    ["future-skewed producer clock fails closed instead of clamping to a fresh age", "/api/stablecoin/usdt-tether", { ok: true }, { "X-Data-Updated-At": String(utc("10:05:00") + 120) }, { updatedAt: null, ageSeconds: null, status: "unknown", reason: "producer-timestamp-unavailable" }, undefined],
   ])("resolves %s", async (_l, path, body, headers, expectedMeta, mode) => {
     setClock();
     mockJsonOnce(body, 200, headers);

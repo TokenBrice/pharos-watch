@@ -502,6 +502,11 @@ describe("buildCommsWorkbenchModel", () => {
     expect(model.delivery.healthReason).toBe("The latest dispatch reported a degraded outcome.");
   });
 
+  it("fails closed on a future-skewed lifecycle snapshot", () => {
+    const lifecycleSnapshot = { snapshotAt: NOW_SECONDS + 120 } as NonNullable<StatusResponse["telegramBot"]>["lifecycleSnapshot"];
+    expect(comms({ lifecycleSnapshot }).audience.lifecycle).toMatchObject({ stale: null, ageSec: null });
+  });
+
   it("uses pending retry evidence without a synthetic fresh-side denominator", () => {
     const current = comms();
     expect(current.delivery.health).toBe("healthy");

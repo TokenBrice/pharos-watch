@@ -1,6 +1,7 @@
 import { API_PATHS } from "@shared/lib/api-endpoints/paths";
 import { withPublicApiAcceptMarker } from "@/lib/api-request-policy";
 import { isRecord } from "@shared/lib/type-guards";
+import { assessFreshnessTimestamp } from "@shared/lib/api-freshness-age";
 import {
   ApiDependencyMetaSchema,
   ApiMetaEnvelopeSchema,
@@ -436,13 +437,12 @@ export async function apiFetchWithMeta<T>(
       meta = unknownClockMeta();
     } else if (updatedAtHeader !== null) {
       const updatedAt = Number(updatedAtHeader);
-      meta = updatedAtHeader.trim() !== "" && Number.isFinite(updatedAt) && updatedAt > 0
-        ? {
-            ...meta,
-            updatedAt,
-            ageSeconds: Math.max(0, Math.floor(Date.now() / 1000) - updatedAt),
-            status: meta?.status ?? headerStatus,
-          }
+      // A future-skewed producer clock (> allowed skew) is rejected, never clamped to a fresh age.
+      const clock = updatedAtHeader.trim() !== "" && Number.isFinite(updatedAt) && updatedAt > 0
+        ? assessFreshnessTimestamp(Math.floor(Date.now() / 1000), updatedAt)
+        : null;
+      meta = clock?.reason === null
+        ? { ...meta, updatedAt, ageSeconds: clock.ageSeconds, status: meta?.status ?? headerStatus }
         : unknownClockMeta();
     } else if (ageHeader !== null) {
       const age = Number(ageHeader);

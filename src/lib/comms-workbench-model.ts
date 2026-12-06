@@ -1,3 +1,4 @@
+import { assessFreshnessTimestamp } from "@shared/lib/api-freshness-age";
 import { formatElapsedSeconds } from "@shared/lib/format";
 import {
   PENDING_DRAIN_TIME_ALERT_SEC,
@@ -362,7 +363,7 @@ export function buildCommsWorkbenchModel(input: {
       : null;
 
   const lifecycle = telegramBot?.lifecycleSnapshot ?? null;
-  const lifecycleAgeSec = lifecycle ? Math.max(0, nowSeconds - lifecycle.snapshotAt) : null;
+  const lifecycleAgeSec = lifecycle ? assessFreshnessTimestamp(nowSeconds, lifecycle.snapshotAt).ageSeconds : null;
   const recoveryLinks = buildRecoveryLinks({
     health,
     backlogAssessment,

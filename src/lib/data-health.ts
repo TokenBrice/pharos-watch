@@ -1,5 +1,6 @@
 import type { ApiMeta } from "@/lib/api";
 import { isDatasetNotPopulatedError } from "@/lib/api";
+import { assessFreshnessTimestampMs } from "@shared/lib/api-freshness-age";
 import { FRESHNESS_RATIOS } from "@shared/lib/status-thresholds";
 
 type DataHealthState = "fresh" | "degraded" | "stale" | "unavailable" | "error";
@@ -200,7 +201,7 @@ export function deriveDataHealth(input: QueryHealthInput, nowMs = Date.now()): D
   const hasData = input.hasData ?? input.dataUpdatedAt > 0;
   const authorityUnavailable = input.meta?.updatedAt === null;
   const updatedAtMs = getUpdatedAtMs(input);
-  const ageMs = updatedAtMs > 0 ? Math.max(0, nowMs - updatedAtMs) : null;
+  const ageMs = updatedAtMs > 0 ? assessFreshnessTimestampMs(nowMs, updatedAtMs).ageMs : null;
   const classifiedState = authorityUnavailable
     ? input.meta?.status === "stale" ? "stale" : "unavailable"
     : pickBaseState(ageMs, input.staleTime, input.meta);
