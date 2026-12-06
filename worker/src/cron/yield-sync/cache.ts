@@ -9,6 +9,7 @@ import type {
 import {
   logWorkerEventArgs,
 } from "../../lib/structured-log";
+import { assessFreshnessTimestamp } from "../../lib/api-freshness-age";
 import type {
   YieldBenchmarkKey,
   YieldSourceInputMeta,
@@ -1103,14 +1104,15 @@ export function parseYieldSupplementalSourcesCache(
     if (isRecord(parsed) && Array.isArray(parsed.data)) {
       const { candidates, rejectedCount } = filterValidSupplementalCandidates(parsed.data, nowSec);
       const updatedAt = parseCachePayloadUpdatedAt(parsed.updatedAtV2 ?? parsed.updatedAt, cacheUpdatedAt, nowSec);
-      if (updatedAt == null) {
+      const ageSeconds = updatedAt == null ? null : assessFreshnessTimestamp(nowSec, updatedAt).ageSeconds;
+      if (updatedAt == null || ageSeconds == null) {
         logWorkerEventArgs("handler", "warn", "[yield-sync] Rejected supplemental sources cache with future updatedAt");
         return null;
       }
       return {
         candidates,
         updatedAt,
-        ageSeconds: Math.max(0, nowSec - updatedAt),
+        ageSeconds,
         sourceCount: toNonNegativeInteger(parsed.sourceCount) || candidates.length,
         rejectedCount,
       };

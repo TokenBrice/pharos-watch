@@ -52,6 +52,7 @@ import {
 } from "../lib/yield-rank-attribution";
 import { YIELD_METHODOLOGY_VERSION, YIELD_METHODOLOGY_VERSION_LABEL } from "@shared/lib/methodology-versions/constants";
 import { addFreshnessHeaders, buildFreshnessMeta } from "../lib/api-freshness";
+import { assessFreshnessTimestamp } from "../lib/api-freshness-age";
 import { createCacheHandler } from "../lib/api-cache-read";
 import { buildMethodologyEnvelope } from "../lib/api-methodology";
 import { errorResponse, jsonResponse, jsonResponseWithHeaders } from "../lib/api-response";
@@ -165,11 +166,11 @@ function usycObservationAt(provenance: YieldRanking["provenance"], publishedAt: 
 
 /** Advance published evidence once, before choosing either safety branch. */
 function ageYieldRankings(payload: YieldRankingsResponse, publishedAt: number, now = Math.floor(Date.now() / 1000)): YieldRankingsResponse {
-  const elapsed = Math.max(0, now - publishedAt);
+  const elapsed = assessFreshnessTimestamp(now, publishedAt).ageSeconds;
   const age = (observedAt: number | null | undefined, publishedAge: number | null | undefined) =>
     finiteNumber(observedAt) != null
-      ? Math.max(0, now - observedAt!)
-      : finiteNumber(publishedAge) != null ? Math.max(0, publishedAge!) + elapsed : null;
+      ? assessFreshnessTimestamp(now, observedAt).ageSeconds
+      : elapsed != null && finiteNumber(publishedAge) != null ? Math.max(0, publishedAge!) + elapsed : null;
   const ageBenchmark = (meta: NonNullable<YieldRankingsResponse["benchmarks"]>["USD"]) => ({
     ...meta,
     ageSeconds: meta.fetchedAt == null ? age(undefined, meta.ageSeconds) : now - meta.fetchedAt,

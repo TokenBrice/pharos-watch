@@ -16,6 +16,7 @@ import type {
   RiskCheckUnresolvedInput,
 } from "@shared/types/risk-check";
 import { addFreshnessHeaders, getLatestSuccessfulCronTimestampResult } from "../lib/api-freshness";
+import { assessFreshnessTimestamp } from "../lib/api-freshness-age";
 import { jsonResponse } from "../lib/api-response";
 import { buildInClause } from "../lib/db";
 import {
@@ -105,7 +106,8 @@ function classifyDewsAge(
   if (publishedAtSec != null && computedAt < publishedAtSec) {
     return "retainedLastValid";
   }
-  const ageSec = Math.max(0, nowSec - computedAt);
+  const ageSec = assessFreshnessTimestamp(nowSec, computedAt).ageSeconds;
+  if (ageSec == null) return "stale";
   if (ageSec <= API_FRESHNESS_MAX_AGE_SEC.stressSignals) return "fresh";
   if (ageSec <= STRESS_SIGNALS_DEGRADED_MAX_AGE_SEC) return "lagging";
   return "stale";
@@ -120,10 +122,12 @@ function buildRiskCheckEnvelope(
   runwayValidUntilSec: number,
 ): { meta: ApiMetaEnvelope; headers: Record<string, string> } {
   const { binding, dependencies, nonFreshReasons, overallStatus } = summary;
-  const meta: ApiMetaEnvelope = binding
+  const bindingAgeSeconds = binding ? assessFreshnessTimestamp(nowSec, binding.updatedAt).ageSeconds : null;
+  // A binding clock beyond the tolerated future skew cannot date the body (R3).
+  const meta: ApiMetaEnvelope = binding && bindingAgeSeconds != null
     ? {
         updatedAt: binding.updatedAt,
-        ageSeconds: binding.meta.ageSeconds ?? Math.max(0, nowSec - binding.updatedAt),
+        ageSeconds: binding.meta.ageSeconds ?? bindingAgeSeconds,
         assessedAt: nowSec,
         freshBudgetSec: binding.freshBudgetSec,
         degradedBudgetSec: binding.degradedBudgetSec ?? binding.freshBudgetSec,
@@ -135,9 +139,11 @@ function buildRiskCheckEnvelope(
         updatedAt: null,
         ageSeconds: null,
         assessedAt: nowSec,
-        status: "unknown",
-        reason: nonFreshReasons.join(",") || "all-dependencies-unavailable",
-        warning: `All dependencies unavailable: ${nonFreshReasons.join(", ")}`,
+        status: binding ? "stale" : "unknown",
+        reason: binding ? "binding-future-timestamp" : nonFreshReasons.join(",") || "all-dependencies-unavailable",
+        warning: binding
+          ? `Binding dependency clock is future-skewed: ${nonFreshReasons.join(", ")}`
+          : `All dependencies unavailable: ${nonFreshReasons.join(", ")}`,
         dependencies,
       };
 
@@ -161,7 +167,7 @@ function buildRiskCheckEnvelope(
     headers["X-Data-Freshness"] = overallStatus;
     if (binding) {
       headers["X-Data-Updated-At"] = String(binding.updatedAt);
-      headers["X-Data-Age"] = String(Math.max(0, nowSec - binding.updatedAt));
+      headers["X-Data-Age"] = bindingAgeSeconds == null ? "unavailable" : String(bindingAgeSeconds);
     }
     if (nonFreshReasons.length > 0) {
       headers.Warning = `199 - "Risk-check dependencies degraded: ${nonFreshReasons.join(", ")}"`;

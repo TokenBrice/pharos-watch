@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { canonicalExitRouteAssetKey } from "@shared/types/exit-route-identity";
 import { toErrorMessage } from "@shared/lib/error-utils";
+import { assessFreshnessTimestamp } from "../../lib/api-freshness-age";
 import { readCacheWithPolicy, writeCacheWithPolicy, type CachePolicy, type PolicyCacheRead } from "../../lib/db-cache";
 import { logWorkerEvent } from "../../lib/structured-log";
 import type { UniV3ExecutionCandidate } from "../measured-execution/candidate-types";
@@ -175,10 +176,16 @@ export async function reconcileUniV3CandidateSnapshots(input: {
       telemetry.push({ chain, outcome: "unavailable", reason: read.state });
       continue;
     }
+    // A snapshot whose own clock is future-skewed cannot be dated; never carry it as age 0.
+    const snapshotAgeSec = assessFreshnessTimestamp(input.nowSec, read.value.fetchedAt).ageSeconds;
+    if (snapshotAgeSec == null) {
+      telemetry.push({ chain, outcome: "unavailable", reason: "invalid" });
+      continue;
+    }
     const added = mergeUniV3CandidateSnapshot(input.candidates, read.value.candidates);
     const entry = {
       chain, outcome: "carried" as const, fetchedAt: read.value.fetchedAt,
-      ageSec: Math.max(0, input.nowSec - read.value.fetchedAt), candidates: read.value.candidates.length, added,
+      ageSec: snapshotAgeSec, candidates: read.value.candidates.length, added,
     };
     telemetry.push(entry);
     logWorkerEvent({

@@ -363,6 +363,11 @@ describe("handleYieldRankings", () => {
     expect((await getJson(db)).rankings[0]).toMatchObject({ sourceRisk: { sourceAgeSeconds: 6 * 3600 + 1 }, pysNullReason: "source-stale" });
   });
 
+  it("a future source clock ages as unknown, not 0", async () => {
+    const at = nowS() - 30, row = await rowOf([ratedRow({ provenance: mkProv({ sourceObservedAt: at + 150 }) })], {}, at);
+    expect(row.provenance).toMatchObject({ sourceAgeSeconds: null, sourceFreshness: "unknown" });
+  });
+
   it.each(["live", "publish-time"] as const)("keeps rate product evidence independent of healthy EFFR with %s safety", async (br) => {
     const at = nowS(); if (br === "publish-time") failIdx();
     for (const st of ["healthy", "retained", "stale", "hardcoded"] as const) {
