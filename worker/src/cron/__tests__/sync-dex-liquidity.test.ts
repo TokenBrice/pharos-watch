@@ -560,12 +560,12 @@ describe("dex liquidity stage same-hour recovery", () => {
     expect((await consume(undefined, hSlot)).status).toBe("skipped_neutral"); expect(persistScores).toHaveBeenCalledOnce();
   });
 
-  it("skips the preceding v11 stage before publication", async () => {
+  it("skips the preceding v12 stage before publication", async () => {
     await stageHr();
-    h.sqlite.exec("UPDATE dex_liquidity_scoring_stage_chunks SET payload_json = replace(payload_json, '\"schemaVersion\":12', '\"schemaVersion\":11') WHERE chunk_index = 0;");
+    h.sqlite.exec("UPDATE dex_liquidity_scoring_stage_chunks SET payload_json = replace(payload_json, '\"schemaVersion\":13', '\"schemaVersion\":12') WHERE chunk_index = 0;");
     const res = await consume();
     expect(res.status).toBe("skipped_neutral");
-    expect(readMeta(res)).toMatchObject({ reason: "scoring-stage-payload-version-mismatch", payloadVersion: 11, persistence: { generationId: null, skipped: true, publicationStarted: false } });
+    expect(readMeta(res)).toMatchObject({ reason: "scoring-stage-payload-version-mismatch", payloadVersion: 12, persistence: { generationId: null, skipped: true, publicationStarted: false } });
     expect(persistScores).not.toHaveBeenCalled(); expect(markConsumed).not.toHaveBeenCalled();
   });
 
