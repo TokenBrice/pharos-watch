@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { throwIfAborted } from "../../lib/abort";
 import type { AdapterContext } from "./types";
 import { fetchBinaryPostWithRetry, fetchJsonWithRetry } from "./request";
@@ -14,11 +15,11 @@ const ICRC_LEDGER_API_BASE_URLS = ["https://icrc-api.internetcomputer.org/api/v1
 // eslint-disable-next-line security/detect-unsafe-regex -- separator-delimited groups cannot overlap; no ambiguous backtracking path.
 const ICP_CANISTER_ID_RE = /^[a-z2-7]{5}(-[a-z2-7]{5}){3}-[a-z2-7]{3}$/;
 
-interface IcrcLedgerResponse {
-  icrc1_metadata?: {
-    icrc1_total_supply?: unknown;
-  };
-}
+// The supply is optional at the schema level so a ledger without one surfaces
+// as the adapter's own "missing" verdict and fails over to the next base URL.
+const icrcLedgerResponseSchema = z.object({
+  icrc1_metadata: z.object({ icrc1_total_supply: z.string().optional() }).optional(),
+});
 
 /**
  * Read an ICRC-1 ledger's `icrc1_total_supply` in base units. Bases are tried in
@@ -45,15 +46,22 @@ export async function fetchIcrcLedgerTotalSupply(options: {
   for (const baseUrl of baseUrls) {
     throwIfAborted(options.signal);
     try {
-      const body = await fetchJsonWithRetry<IcrcLedgerResponse>(
+      const body = await fetchJsonWithRetry<unknown>(
         `${baseUrl.replace(/\/+$/, "")}/${options.canisterId}`,
         options.signal,
         options.timeoutMs ?? 10_000,
         options.ctx,
       );
+      const parsed = icrcLedgerResponseSchema.safeParse(body);
+      if (!parsed.success) {
+        const issue = parsed.error.issues[0];
+        throw new Error(
+          `icrc1 ledger response for ${options.canisterId} on ${baseUrl} failed schema validation at ${issue?.path.join(".") || "root"}: ${issue?.message}`,
+        );
+      }
 
-      const totalSupply = body.icrc1_metadata?.icrc1_total_supply;
-      if (typeof totalSupply !== "string" || !/^\d+$/.test(totalSupply)) {
+      const totalSupply = parsed.data.icrc1_metadata?.icrc1_total_supply;
+      if (totalSupply === undefined || !/^\d+$/.test(totalSupply)) {
         lastError = new Error(`icrc1_total_supply missing for ${options.canisterId} on ${baseUrl}`);
         continue;
       }

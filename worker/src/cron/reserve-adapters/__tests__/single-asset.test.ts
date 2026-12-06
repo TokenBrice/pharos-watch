@@ -703,6 +703,12 @@ describe("fetchInitiaWrapperVaultReserves", () => {
     await expect(runInitia(singleProvider({ balance: "not-an-amount" }))).rejects.toThrow();
   });
 
+  it("rejects a schema-malformed view response", async () => {
+    const routes = providerRoutes(BASE_URL);
+    routes[`${BASE_URL}/initia/move/v1/view/json`] = { data: 123 };
+    await expect(runInitia({ json: routes })).rejects.toThrow("failed schema validation");
+  });
+
   it("reads the recorded Initia responses and emits one 100% parent slice with its block clock", async () => {
     const { result } = await runInitia(singleProvider());
 

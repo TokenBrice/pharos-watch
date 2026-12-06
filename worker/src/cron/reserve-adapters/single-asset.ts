@@ -1,3 +1,4 @@
+import { z } from "zod";
 import type { ReserveSlice } from "@shared/types/reserves";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReservesConfig } from "@shared/types/live-reserves";
@@ -21,6 +22,9 @@ import {
 
 type SingleAssetParams = LiveReserveAdapterParamsByKey["single-asset"];
 type JsonPathProbe = NonNullable<SingleAssetParams["reserveProbe"]>;
+
+/** Configured JSON paths address the payload dynamically, so only the envelope is checkable. */
+const SingleAssetPayloadSchema = z.record(z.string(), z.unknown());
 
 function readParams(config: LiveReservesConfig): SingleAssetParams {
   return parseLiveReserveAdapterParams("single-asset", config.params);
@@ -140,12 +144,18 @@ export async function fetchSingleAssetReserves(
     if (!reserveProbe && !params.supplyProbe) {
       throw new Error("single-asset http-json mode requires params.reserveProbe or params.supplyProbe");
     }
-    const payload = await fetchJsonWithRetry<Record<string, unknown>>(
+    const rawPayload = await fetchJsonWithRetry<unknown>(
       primary.url,
       signal,
       12_000,
       ctx,
     );
+    const parsed = SingleAssetPayloadSchema.safeParse(rawPayload);
+    if (!parsed.success) {
+      const issue = parsed.error.issues[0];
+      throw new Error(`single-asset payload invalid${issue?.path.length ? `.${issue.path.join(".")}` : ""}: ${issue?.message}`);
+    }
+    const payload = parsed.data;
     if (params.reserveUnit) {
       return { slices, metadata: nativeProbeMetadata(payload, params, coin) };
     }

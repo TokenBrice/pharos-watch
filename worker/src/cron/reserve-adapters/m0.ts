@@ -1,3 +1,4 @@
+import { z } from "zod";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReservesConfig } from "@shared/types/live-reserves";
 import { toErrorMessage } from "@shared/lib/error-utils";
@@ -20,27 +21,32 @@ import {
   summarizeSourceTimestamps,
 } from "./helpers";
 
-interface M0GraphQlResponse {
-  data?: {
-    minterGateway_totalCollateralSnapshots?: Array<{
-      timestamp?: string | number;
-      value?: string | number;
-    }>;
-    minterGateway_minters?: Array<{
-      id?: string;
-      collateral?: string | number;
-    }>;
-    collateralUpdateds?: Array<{
-      timestamp?: string | number;
-      blockTimestamp?: string | number;
-    }>;
-    minterGateway_latestUpdateTimestampSnapshots?: Array<{
-      timestamp?: string | number;
-      value?: string | number;
-    }>;
-  };
-  errors?: Array<{ message?: string }>;
-}
+const M0GraphQlScalarSchema = z.union([z.string(), z.number()]);
+
+const M0GraphQlResponseSchema = z.object({
+  // GraphQL answers an errored request with `data: null`; the errors path reports it.
+  data: z.object({
+    minterGateway_totalCollateralSnapshots: z.array(z.object({
+      timestamp: M0GraphQlScalarSchema.optional(),
+      value: M0GraphQlScalarSchema.optional(),
+    })).optional(),
+    minterGateway_minters: z.array(z.object({
+      id: z.string().optional(),
+      collateral: M0GraphQlScalarSchema.optional(),
+    })).optional(),
+    collateralUpdateds: z.array(z.object({
+      timestamp: M0GraphQlScalarSchema.optional(),
+      blockTimestamp: M0GraphQlScalarSchema.optional(),
+    })).optional(),
+    minterGateway_latestUpdateTimestampSnapshots: z.array(z.object({
+      timestamp: M0GraphQlScalarSchema.optional(),
+      value: M0GraphQlScalarSchema.optional(),
+    })).optional(),
+  }).nullable().optional(),
+  errors: z.array(z.object({ message: z.string().optional() })).optional(),
+});
+
+type M0GraphQlResponse = z.output<typeof M0GraphQlResponseSchema>;
 
 const M0_ONCHAIN_GATEWAY_ADDRESS = "0xf7f9638cb444D65e5A40bF5ff98ebE4ff319F04E";
 
@@ -504,7 +510,7 @@ export async function fetchM0Reserves(
   let indexerError: string | null = null;
   try {
     const primaryInput = requireJsonInputFromConfig(config, "m0");
-    const payload = await fetchJsonPostWithRetry<M0GraphQlResponse>(
+    const rawPayload = await fetchJsonPostWithRetry<unknown>(
       primaryInput.url,
       { query: M0_TOTAL_COLLATERAL_QUERY },
       signal,
@@ -519,6 +525,13 @@ export async function fetchM0Reserves(
         redirect: "manual",
       },
     );
+    const parsedPayload = M0GraphQlResponseSchema.safeParse(rawPayload);
+    if (!parsedPayload.success) {
+      const issue = parsedPayload.error.issues[0];
+      const path = issue && issue.path.length > 0 ? `.${issue.path.join(".")}` : "";
+      throw new Error(`M0 GraphQL response failed schema validation${path}: ${issue?.message}`);
+    }
+    const payload = parsedPayload.data;
     if (payload.errors?.length) {
       const message = payload.errors.map((error) => error.message).filter(Boolean).join("; ");
       throw new Error(message || "M0 GraphQL returned errors");

@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
 import { getCanonicalReserveAssetRisk } from "@shared/lib/reserve-asset-risk";
 import type { ReserveSlice } from "@shared/types/reserves";
@@ -19,25 +20,27 @@ const ADAPTER_KEY = "ethena-whitelabel";
 const BACKING_ROUNDING_TOLERANCE_USD = 0.01;
 const RATIO_ROUNDING_TOLERANCE = 0.0000005 + Number.EPSILON;
 
-interface EthenaWhitelabelCustodian {
-  custodian?: string;
-  network?: string;
-  address?: string;
-  asset?: string;
-  amount?: number | string;
-}
+const AmountSchema = z.union([z.number(), z.string()]);
+const EthenaWhitelabelStablecoinSchema = z.object({
+  stablecoin: z.string().optional(),
+  totalBacking: AmountSchema.optional(),
+  totalSupply: AmountSchema.optional(),
+  collateralizationRatio: AmountSchema.optional(),
+  lastUpdated: AmountSchema.optional(),
+  custodians: z.array(z.object({
+    custodian: z.string().nullish(),
+    network: z.string().nullish(),
+    address: z.string().nullish(),
+    asset: z.string().nullish(),
+    amount: AmountSchema.optional(),
+  })).optional(),
+});
 
-interface EthenaWhitelabelStablecoin {
-  stablecoin?: string;
-  totalBacking?: number | string;
-  totalSupply?: number | string;
-  collateralizationRatio?: number | string;
-  lastUpdated?: number | string;
-  custodians?: EthenaWhitelabelCustodian[];
-}
-
+const EthenaWhitelabelEnvelopeSchema = z.object({
+  data: z.array(z.unknown()).optional(),
+});
 export interface EthenaWhitelabelPayload {
-  data?: EthenaWhitelabelStablecoin[];
+  data?: Array<z.output<typeof EthenaWhitelabelStablecoinSchema>>;
 }
 
 interface AssetConfig {
@@ -223,12 +226,35 @@ export async function fetchEthenaWhitelabelReserves(
   ctx?: AdapterContext,
 ): Promise<AdapterResult> {
   const params = parseLiveReserveAdapterParams(ADAPTER_KEY, config.params);
-  const payload = await fetchJsonAdapterInput<EthenaWhitelabelPayload>(
+  const rawPayload = await fetchJsonAdapterInput<unknown>(
     config,
     ADAPTER_KEY,
     signal,
     12_000,
     ctx,
   );
-  return adaptEthenaWhitelabel(payload, params.stablecoin);
+  const envelope = EthenaWhitelabelEnvelopeSchema.safeParse(rawPayload);
+  if (!envelope.success) {
+    const issue = envelope.error.issues[0];
+    throw new Error(`${ADAPTER_KEY} payload failed schema validation at ${issue?.path.join(".") || "root"}: ${issue?.message}`);
+  }
+  const rawRows = envelope.data.data;
+  if (!Array.isArray(rawRows) || rawRows.length === 0) {
+    throw new Error("ethena-whitelabel payload missing data[]");
+  }
+  const rawEntry = rawRows.find(
+    (row): row is Record<string, unknown> =>
+      row != null && typeof row === "object" && !Array.isArray(row)
+      && "stablecoin" in row && typeof row.stablecoin === "string"
+      && row.stablecoin.trim() === params.stablecoin,
+  );
+  if (!rawEntry) {
+    throw new Error(`ethena-whitelabel payload has no entry for stablecoin ${params.stablecoin}`);
+  }
+  const parsedEntry = EthenaWhitelabelStablecoinSchema.safeParse(rawEntry);
+  if (!parsedEntry.success) {
+    const issue = parsedEntry.error.issues[0];
+    throw new Error(`${ADAPTER_KEY} entry failed schema validation at ${issue?.path.join(".") || "root"}: ${issue?.message}`);
+  }
+  return adaptEthenaWhitelabel({ data: [parsedEntry.data] }, params.stablecoin);
 }

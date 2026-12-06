@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { mapWithConcurrency } from "../../lib/concurrency";
 import { createAdapterJsonRequestExecutor } from "./request";
 import type { ReserveRisk, ReserveSlice } from "@shared/types/reserves";
@@ -46,6 +47,38 @@ interface UsddCollateralHistoryResponse {
   data?: {
     items?: UsddCollateralHistoryItem[];
   };
+}
+
+const UsddLatestCollateralResponseSchema: z.ZodType<UsddLatestCollateralResponse> = z.object({
+  code: z.number().optional(),
+  data: z.object({
+    items: z.array(z.object({
+      lockedValue: z.number().optional(),
+      vaultType: z.string().optional(),
+    })).optional(),
+    totalCollateralValue: z.number().optional(),
+    totalSupplyValue: z.number().optional(),
+  }).optional(),
+});
+
+const UsddCollateralHistoryResponseSchema: z.ZodType<UsddCollateralHistoryResponse> = z.object({
+  code: z.number().optional(),
+  data: z.object({
+    items: z.array(z.object({
+      collateralValue: z.number().optional(),
+      totalSupplyValue: z.number().optional(),
+      statisticTime: z.number().optional(),
+    })).optional(),
+  }).optional(),
+});
+
+function parseUsddPayload<T>(schema: z.ZodType<T>, payload: unknown, label: string): T {
+  const parsed = schema.safeParse(payload);
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    throw new Error(`usdd-data-platform ${label} failed schema validation at ${issue?.path.join(".") || "root"}: ${issue?.message}`);
+  }
+  return parsed.data;
 }
 
 const USDD_HISTORY_LOOKBACK_MS = 86_400_000;
@@ -374,8 +407,10 @@ async function fetchUsddCollateralHistoryTimestamp(
   const historyUrl = buildUsddCollateralHistoryUrl(latestUrl, nowSec * 1000);
   if (historyUrl == null) return null;
   try {
-    const history = await fetchJsonWithRetry<UsddCollateralHistoryResponse>(
-      historyUrl, signal, USDD_HISTORY_TIMEOUT_MS, ctx, { maxRetries: 0 },
+    const history = parseUsddPayload(
+      UsddCollateralHistoryResponseSchema,
+      await fetchJsonWithRetry<unknown>(historyUrl, signal, USDD_HISTORY_TIMEOUT_MS, ctx, { maxRetries: 0 }),
+      "collateral-history response",
     );
     return matchUsddCollateralHistoryTimestamp(latest, history, nowSec);
   } catch (error) {
@@ -443,6 +478,11 @@ interface TronConstantContractResponse {
   constant_result?: string[];
 }
 
+const TronConstantContractResponseSchema: z.ZodType<TronConstantContractResponse> = z.object({
+  result: z.object({ result: z.boolean().optional() }).optional(),
+  constant_result: z.array(z.string()).optional(),
+});
+
 /**
  * One supported constant-contract read, preferring admitted Dwellir to TronGrid.
  * Returns null when the address is malformed or the contract reverts. Callers fold every
@@ -472,14 +512,15 @@ async function readTronWord(
   for (const provider of ctx?.dwellirNative ? ["dwellir", "trongrid"] : ["trongrid"]) {
     try {
       const json = provider === "dwellir"
-        ? await ctx!.dwellirNative!.readJson<TronConstantContractResponse>(
+        ? await ctx!.dwellirNative!.readJson<unknown>(
           "tron", "/wallet/triggerconstantcontract", signal, createAdapterJsonRequestExecutor(ctx), request,
         )
-        : await fetchJsonPostWithRetry<TronConstantContractResponse>(
+        : await fetchJsonPostWithRetry<unknown>(
           TRON_CONSTANT_CONTRACT_URL, request, signal, 10_000, ctx, { headers },
         );
-      if (json.result?.result !== true) continue;
-      const word = json.constant_result?.[0];
+      const parsed = TronConstantContractResponseSchema.safeParse(json);
+      if (!parsed.success || parsed.data.result?.result !== true) continue;
+      const word = parsed.data.constant_result?.[0];
       if (typeof word === "string" && word.length === TRON_WORD_HEX_LENGTH && /^[0-9a-f]+$/i.test(word)) {
         return word.toLowerCase();
       }
@@ -583,7 +624,8 @@ export async function fetchUsddDataPlatformReserves(
   const feeds = await mapWithConcurrency(
     feedUrls,
     4,
-    (url) => fetchJsonWithRetry<UsddLatestCollateralResponse>(url, signal, timeout, ctx),
+    (url) => fetchJsonWithRetry<unknown>(url, signal, timeout, ctx)
+      .then((payload) => parseUsddPayload(UsddLatestCollateralResponseSchema, payload, "latest collateral response")),
   );
   const latest = mergeUsddCollateralFeeds(feeds);
   const composition = adaptUsddLatestCollateral(latest);

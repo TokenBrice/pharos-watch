@@ -1,3 +1,4 @@
+import { z } from "zod";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReservesConfig, LiveReserveWarning } from "@shared/types/live-reserves";
 import { decodeNonZeroAddressWord } from "../../lib/evm-abi-codec";
@@ -25,21 +26,23 @@ import { pinnedBlockPlan } from "./evm-observation-plan";
 // Block Analitica groups API response
 // ---------------------------------------------------------------------------
 
-export interface SkyGroupResult {
-  group: string;
-  group_name: string;
-  debt: string;
-  collateral: string;
-  datetime: string;
-}
+// Amounts stay optional here so parseSkyGroupDebts / parseSkyCollateral keep
+// naming the drifted module instead of a bare schema path.
+const SkyGroupResultSchema = z.object({
+  group: z.string(),
+  group_name: z.string().optional(),
+  debt: z.union([z.string(), z.number()]).optional(),
+  collateral: z.string().optional(),
+  datetime: z.string().nullish(),
+});
+export type SkyGroupResult = z.infer<typeof SkyGroupResultSchema>;
 
-interface BlockAnaliticaGroupsResponse {
-  count: number;
-  next?: unknown;
-  previous?: unknown;
-  results: SkyGroupResult[];
-}
-
+const BlockAnaliticaGroupsResponseSchema = z.object({
+  count: z.number(),
+  next: z.unknown().optional(),
+  previous: z.unknown().optional(),
+  results: z.array(SkyGroupResultSchema),
+});
 
 interface ModuleSpec {
   name: string;
@@ -331,9 +334,17 @@ export async function fetchSkyMakercoreReserves(
   signal: AbortSignal,
   ctx?: AdapterContext,
 ): Promise<AdapterResult> {
-  const payload = await fetchJsonAdapterInput<BlockAnaliticaGroupsResponse>(config, "sky-makercore", signal, 15_000, ctx);
+  const rawPayload = await fetchJsonAdapterInput<unknown>(config, "sky-makercore", signal, 15_000, ctx);
+  const parsed = BlockAnaliticaGroupsResponseSchema.safeParse(rawPayload);
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    throw new Error(
+      `sky-makercore: incomplete-groups-census: payload${issue?.path.length ? `.${issue.path.join(".")}` : ""}: ${issue?.message}`,
+    );
+  }
+  const payload = parsed.data;
 
-  if (!Array.isArray(payload.results) || payload.results.length === 0) {
+  if (payload.results.length === 0) {
     throw new Error("sky-makercore: groups results array is empty or missing");
   }
   if ((payload.next !== undefined && payload.next !== null) || (payload.previous !== undefined && payload.previous !== null)) {
@@ -344,7 +355,7 @@ export async function fetchSkyMakercoreReserves(
   }
   const groupIds = new Set<string>();
   for (const result of payload.results) {
-    if (typeof result.group !== "string" || !result.group.trim() || groupIds.has(result.group)) {
+    if (!result.group.trim() || groupIds.has(result.group)) {
       throw new Error("sky-makercore: incomplete-groups-census: invalid or duplicate group");
     }
     groupIds.add(result.group);

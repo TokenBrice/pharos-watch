@@ -82,6 +82,24 @@ export interface InfiniFiRateHistoryResponse {
   };
 }
 
+// Only the envelope is pinned here: resolveInfiniFiFreshness validates each
+// point field-wise so one malformed point never discards a usable newest one.
+const infiniFiRateHistorySchema = z.object({
+  code: z.string(),
+  data: z.object({ dataPoints: z.array(z.unknown()) }).optional(),
+});
+
+function parseInfiniFiRateHistory(raw: unknown): InfiniFiRateHistoryResponse {
+  const parsed = infiniFiRateHistorySchema.safeParse(raw);
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    throw new Error(
+      `infinifi rate-history probe failed schema validation at ${issue?.path.join(".") || "root"}: ${issue?.message}`,
+    );
+  }
+  return parsed.data;
+}
+
 interface FarmRiskConfig {
   risk: ReserveSlice["risk"];
   coinId?: string;
@@ -600,12 +618,12 @@ export async function fetchInfiniFiReserves(
   const rateHistoryUrl = new URL(INFINIFI_RATE_HISTORY_PATH, url).toString();
   const [rateHistory, routeProbe] = await Promise.all([
     catchAndWarn(
-      fetchJsonWithRetry<InfiniFiRateHistoryResponse>(
+      fetchJsonWithRetry<unknown>(
         rateHistoryUrl,
         AbortSignal.any([signal, AbortSignal.timeout(RATE_HISTORY_PROBE_TIMEOUT_MS)]),
         RATE_HISTORY_PROBE_TIMEOUT_MS,
         ctx,
-      ),
+      ).then(parseInfiniFiRateHistory),
       "freshness-probe-failed",
       "InfiniFi siUSD rate-history freshness probe",
       warnings,

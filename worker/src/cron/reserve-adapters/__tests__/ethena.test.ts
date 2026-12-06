@@ -277,6 +277,21 @@ describe("fetchEthenaReserves backing total reconciliation", () => {
       expect.objectContaining({ code: "source-total-reconciliation-mismatch", effect: "degraded" }),
     ]));
   });
+
+  it("falls back on a malformed status payload", async () => {
+    const network = installAdapterNetwork({ json: { [POSITIONS_URL]: payload, [STATUS_URL]: {} } });
+    const { result } = await runAdapter("ethena", "usde-ethena", { network, nowSec: 1_100 });
+    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "source-total-reconciliation-fetch-failed" }));
+  });
+
+  it("retains composition and emits source-timestamp-coverage when a row omits timestamp and exchange", async () => {
+    const partial = { totalBackingAssetsInUsd: 100, collateral: [{ asset: "Liquid Cash", usdAmount: 100 }] };
+    const network = installAdapterNetwork({ json: { [POSITIONS_URL]: partial, [STATUS_URL]: { timestamp: "2026-11-01T20:59:58.000000Z", totalBackingAssetsInUsd: 100 } } });
+    const { result } = await runAdapter("ethena", "usde-ethena", { network, nowSec: 1_100 });
+    expect(result.slices.length).toBeGreaterThan(0);
+    expect(result.metadata?.freshnessMode).toBe("unverified");
+    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "source-timestamp-coverage", effect: "degraded" }));
+  });
 });
 
 // Fixtures mirror the mainnet reads observed on 2026-08-12:

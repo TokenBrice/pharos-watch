@@ -1,3 +1,4 @@
+import { z } from "zod";
 import type { ReserveSlice } from "@shared/types/reserves";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
@@ -27,22 +28,26 @@ import {
 } from "./evm-observation-plan";
 import { buildRedemptionSnapshotMetadata } from "./redemption";
 
-interface ReservoirBalanceItem {
-  label: string;
-  chainId?: number;
-  address?: string;
-  description?: string;
-  iconPath?: string;
-  totalBalanceValue: string;
-}
+const ReservoirBalanceItemSchema = z.object({
+  label: z.string(),
+  chainId: z.number().optional(),
+  address: z.string().optional(),
+  description: z.string().optional(),
+  iconPath: z.string().optional(),
+  totalBalanceValue: z.string(),
+});
 
-export interface ReservoirReservesResponse {
-  assets: ReservoirBalanceItem[];
-  liabilities: ReservoirBalanceItem[];
-  totalAssets: string;
-  totalLiabilities: string;
-  equity: string;
-}
+type ReservoirBalanceItem = z.output<typeof ReservoirBalanceItemSchema>;
+
+const ReservoirReservesResponseSchema = z.object({
+  assets: z.array(ReservoirBalanceItemSchema),
+  liabilities: z.array(ReservoirBalanceItemSchema),
+  totalAssets: z.string(),
+  totalLiabilities: z.string(),
+  equity: z.string(),
+});
+
+export type ReservoirReservesResponse = z.output<typeof ReservoirReservesResponseSchema>;
 
 type ReservoirBucketKey = "usd1" | "pyusd" | "rlusd" | "ausd" | "gho" | "usdt" | "usdc" | "agua" | "rusd" | "prime" | "prime-unverified" | "usdat" | "usdg" | "steakhouse-usdg";
 
@@ -503,15 +508,22 @@ async function fetchReservoirPayload(
   return fetchWithBrowserFallback(
     requestUrl.origin,
     new URL("/reserves", requestUrl.origin).toString(),
-    (headers) => {
+    async (headers) => {
       const requestHeaders = new Headers(headers);
       requestHeaders.set("Accept", "application/json, text/plain, */*");
       requestHeaders.set("Sec-Fetch-Dest", "empty");
       requestHeaders.set("Sec-Fetch-Mode", "cors");
       requestHeaders.set("Sec-Fetch-Site", "same-origin");
-      return fetchJsonWithRetry<ReservoirReservesResponse>(url, signal, 20_000, ctx, {
+      const rawPayload = await fetchJsonWithRetry<unknown>(url, signal, 20_000, ctx, {
         headers: requestHeaders,
       });
+      const parsedPayload = ReservoirReservesResponseSchema.safeParse(rawPayload);
+      if (!parsedPayload.success) {
+        const issue = parsedPayload.error.issues[0];
+        const path = issue && issue.path.length > 0 ? `.${issue.path.join(".")}` : "";
+        throw new Error(`reservoir reserves payload failed schema validation${path}: ${issue?.message}`);
+      }
+      return parsedPayload.data;
     },
     signal,
   );

@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { readRecord } from "@shared/lib/type-guards";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
@@ -37,6 +38,20 @@ interface TetherDataFormattedEntry {
 export interface TetherTransparencyResponse {
   data_formatted?: TetherDataFormattedEntry[];
 }
+
+// Entry fields stay `unknown`: the adapter parses each with its own fail-closed
+// label (parseAmount, timestamp reader), so the schema only asserts the envelope
+// is an object of entry objects instead of casting it.
+const TetherTransparencyResponseSchema: z.ZodType<TetherTransparencyResponse> = z.object({
+  data_formatted: z.array(z.object({
+    id: z.unknown().optional(),
+    iso: z.unknown().optional(),
+    total_assets: z.unknown().optional(),
+    total_liabilities: z.unknown().optional(),
+    shareholder_eq: z.unknown().optional(),
+    blockChains: z.unknown().optional(),
+  })).optional(),
+});
 
 type ChainAmountReason = "missing" | "malformed" | "negative";
 
@@ -254,6 +269,12 @@ export async function fetchTetherTransparencyReserves(
   signal: AbortSignal,
   ctx?: AdapterContext,
 ): Promise<AdapterResult> {
-  const payload = await fetchJsonAdapterInput<TetherTransparencyResponse>(config, ADAPTER_NAME, signal, 12_000, ctx);
-  return adaptTetherTransparency(payload, config.params, ctx?.nowSec);
+  const parsed = TetherTransparencyResponseSchema.safeParse(
+    await fetchJsonAdapterInput<unknown>(config, ADAPTER_NAME, signal, 12_000, ctx),
+  );
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    throw new Error(`${ADAPTER_NAME} payload failed schema validation at ${issue?.path.join(".") || "root"}: ${issue?.message}`);
+  }
+  return adaptTetherTransparency(parsed.data, config.params, ctx?.nowSec);
 }

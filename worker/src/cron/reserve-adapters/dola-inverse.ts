@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { getCirculatingRawOrNull } from "@shared/lib/supply";
 import { SUPPLY_PERIMETER_CHANGES } from "@shared/lib/supply-perimeter-changes";
 import { hasUsableStablecoinsPayload, loadStablecoinsCache } from "../../lib/stablecoins-cache";
@@ -27,20 +28,22 @@ import { rethrowIfAborted } from "../../lib/abort";
 import { mapWithConcurrency } from "../../lib/concurrency";
 import { encodeAddressCallData, encodeBalanceOfCallData } from "../../lib/evm-selectors";
 
-export interface FirmMarket {
-  name: string;
-  underlying: { symbol: string; isLP?: boolean };
-  totalDebt: number;
-  borrowPaused: boolean;
-  address?: string;
-  dolaLiquidity?: number;
-  hasNowInvalidFeed?: boolean;
-}
+const FirmMarketSchema = z.object({
+  name: z.string(),
+  underlying: z.object({ symbol: z.string(), isLP: z.boolean().optional() }),
+  totalDebt: z.number(),
+  borrowPaused: z.boolean().optional(),
+  address: z.string().optional(),
+  dolaLiquidity: z.number().optional(),
+  hasNowInvalidFeed: z.boolean().optional(),
+});
+export type FirmMarket = z.output<typeof FirmMarketSchema>;
 
-interface FirmMarketsResponse {
-  markets: FirmMarket[];
-  timestamp: number | string;
-}
+const FirmMarketsResponseSchema = z.object({
+  markets: z.array(FirmMarketSchema),
+  timestamp: z.union([z.number(), z.string()]),
+});
+type FirmMarketsResponse = z.output<typeof FirmMarketsResponseSchema>;
 
 const FIRM_MARKETS_TIMEOUT_MS = 8_000;
 const FIRM_MARKETS_TOTAL_TIMEOUT_MS = 16_000;
@@ -48,8 +51,9 @@ const FIRM_MARKETS_TOTAL_TIMEOUT_MS = 16_000;
 // Leave room inside the 20s adapter wall for a labelled per-fetch timeout.
 async function readFirmMarkets(config: LiveReservesConfig, url: string, signal: AbortSignal, ctx?: AdapterContext) {
   const deadline = AbortSignal.timeout(FIRM_MARKETS_TOTAL_TIMEOUT_MS);
+  let rawPayload: unknown;
   try {
-    return await fetchJsonAdapterInput<FirmMarketsResponse>(
+    rawPayload = await fetchJsonAdapterInput<unknown>(
       config, "dola-inverse", AbortSignal.any([signal, deadline]), FIRM_MARKETS_TIMEOUT_MS, ctx,
     );
   } catch (error) {
@@ -59,6 +63,14 @@ async function readFirmMarkets(config: LiveReservesConfig, url: string, signal: 
     }
     throw error;
   }
+  const parsed = FirmMarketsResponseSchema.safeParse(rawPayload);
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    throw new Error(
+      `dola-inverse FiRM markets payload failed schema validation at ${issue?.path.join(".") || "root"}: ${issue?.message}`,
+    );
+  }
+  return parsed.data;
 }
 
 type DolaBucket = "stablecoin" | "eth-lst" | "btc" | "governance" | "sinvusd" | "other";
@@ -452,20 +464,29 @@ async function probeInversePsmSellFeeBps(signal: AbortSignal, ctx?: AdapterConte
 
 const FRONTIER_REPAYMENTS_URL = "https://www.inverse.finance/api/transparency/repayments-v2?v=3";
 
-interface FrontierRepaymentsResponse {
-  timestamp?: number | string;
-  lastBlock?: number;
-  badDebts?: { DOLA?: { frontierBadDebtBalance?: number } };
-}
+const FrontierRepaymentsResponseSchema = z.object({
+  timestamp: z.union([z.number(), z.string()]).optional(),
+  lastBlock: z.number().optional(),
+  badDebts: z.object({ DOLA: z.object({ frontierBadDebtBalance: z.number().optional() }).optional() }).optional(),
+});
+type FrontierRepaymentsResponse = z.output<typeof FrontierRepaymentsResponseSchema>;
 
 async function readFrontierBadDebt(
   signal: AbortSignal,
   ctx?: AdapterContext,
 ): Promise<FrontierRepaymentsResponse | null> {
   try {
-    return await fetchJsonWithRetry<FrontierRepaymentsResponse>(
+    const rawPayload = await fetchJsonWithRetry<unknown>(
       FRONTIER_REPAYMENTS_URL, signal, 12_000, ctx, { maxRetries: 0 },
     );
+    const parsed = FrontierRepaymentsResponseSchema.safeParse(rawPayload);
+    if (!parsed.success) {
+      const issue = parsed.error.issues[0];
+      throw new Error(
+        `dola-inverse Frontier repayments payload failed schema validation at ${issue?.path.join(".") || "root"}: ${issue?.message}`,
+      );
+    }
+    return parsed.data;
   } catch (error) {
     rethrowIfAborted(error, signal);
     return null;

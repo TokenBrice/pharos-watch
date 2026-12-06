@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { mapWithConcurrency } from "../../lib/concurrency";
 import { canonicalEvmAddress } from "@shared/lib/evm-address";
 import { getCanonicalReserveAssetRisk } from "@shared/lib/reserve-asset-risk";
@@ -47,24 +48,30 @@ const FRXUSD_ETHEREUM = "0xcacd6fd266af91b8aed52accc382b4e165586e29";
 
 type KrwqLegKey = "usdc" | "frxusd" | "treasury";
 
-interface KrwqLegPayload {
-  /** Issuer-reported USD value. */
-  totalAssets?: number | string;
-  /** Issuer-reported raw token units (native decimals). */
-  totalAssetsRaw?: number | string;
-  custodianAddress?: string;
-  treasuryAddress?: string;
-}
+const KrwqAmountSchema = z.union([z.number(), z.string()]);
 
-export interface KrwqCustodianPayload {
-  usdc?: KrwqLegPayload;
-  frxusd?: KrwqLegPayload;
-  treasury?: KrwqLegPayload;
-  totalKrwqMinted?: number | string;
-  totalKrwqMintedRaw?: number | string;
-  reserveRatio?: number | string;
-  timestamp?: string;
-}
+const KrwqLegPayloadSchema = z.object({
+  /** Issuer-reported USD value. */
+  totalAssets: KrwqAmountSchema.optional(),
+  /** Issuer-reported raw token units (native decimals). */
+  totalAssetsRaw: KrwqAmountSchema.optional(),
+  custodianAddress: z.string().optional(),
+  treasuryAddress: z.string().optional(),
+});
+
+// Unreviewed top-level keys stay on the payload as `unknown` so the adapter can
+// surface a positive unrecognized leg instead of a stripping parser dropping it.
+const KrwqCustodianPayloadSchema = z.looseObject({
+  usdc: KrwqLegPayloadSchema.optional(),
+  frxusd: KrwqLegPayloadSchema.optional(),
+  treasury: KrwqLegPayloadSchema.optional(),
+  totalKrwqMinted: KrwqAmountSchema.optional(),
+  totalKrwqMintedRaw: KrwqAmountSchema.optional(),
+  reserveRatio: KrwqAmountSchema.optional(),
+  timestamp: z.string().optional(),
+});
+
+export type KrwqCustodianPayload = z.output<typeof KrwqCustodianPayloadSchema>;
 
 interface KrwqLegConfig {
   key: KrwqLegKey;
@@ -355,13 +362,20 @@ export async function fetchKrwqCustodianReserves(
   signal: AbortSignal,
   ctx?: AdapterContext,
 ): Promise<AdapterResult> {
-  const payload = await fetchJsonAdapterInput<KrwqCustodianPayload>(
+  const rawPayload = await fetchJsonAdapterInput<unknown>(
     config,
     ADAPTER_KEY,
     signal,
     12_000,
     ctx,
   );
+  const parsedPayload = KrwqCustodianPayloadSchema.safeParse(rawPayload);
+  if (!parsedPayload.success) {
+    const issue = parsedPayload.error.issues[0];
+    const path = issue && issue.path.length > 0 ? `.${issue.path.join(".")}` : "";
+    throw new Error(`${ADAPTER_KEY} payload failed schema validation${path}: ${issue?.message}`);
+  }
+  const payload = parsedPayload.data;
 
   const onchain: KrwqOnchainBalances = { usdc: null, frxusd: null, treasury: null };
   const bindings: KrwqCustodianBindings = { usdc: false, frxusd: false };

@@ -55,6 +55,12 @@ const MAX_CROSS_CHAIN_SKEW_SEC = 6 * 60 * 60;
 const OZ_PER_TOKEN_SELECTOR = "0x73b16bc7"; // ozPerToken()
 const SUI_GRAPHQL_ENDPOINT = "https://graphql.mainnet.sui.io/graphql";
 
+// `data` is validated by SuiCoinMetadataResponseSchema once the envelope carries no errors.
+const SuiGraphqlResponseSchema = z.object({
+  data: z.unknown().optional(),
+  errors: z.array(z.object({ message: z.string().optional() })).optional(),
+});
+
 const SuiCoinMetadataResponseSchema = z.object({
   checkpoint: z.object({
     sequenceNumber: z.number().int().nonnegative().safe(),
@@ -100,7 +106,7 @@ async function fetchSuiCoinSupply(
     checkpoint { sequenceNumber timestamp }
     coinMetadata(coinType: $coinType) { decimals supply symbol }
   }`;
-  const result = await fetchJsonPostWithRetry<{ data?: unknown; errors?: unknown[] }>(
+  const rawResult = await fetchJsonPostWithRetry<unknown>(
     SUI_GRAPHQL_ENDPOINT,
     { query, variables: { coinType } },
     signal,
@@ -108,6 +114,13 @@ async function fetchSuiCoinSupply(
     ctx,
     { maxRetries: 0, maxResponseBytes: 2 * 1024 * 1024 },
   );
+  const parsedEnvelope = SuiGraphqlResponseSchema.safeParse(rawResult);
+  if (!parsedEnvelope.success) {
+    const issue = parsedEnvelope.error.issues[0];
+    const path = issue && issue.path.length > 0 ? `.${issue.path.join(".")}` : "";
+    throw new Error(`${ADAPTER_KEY}: Sui GraphQL response failed schema validation${path}: ${issue?.message}`);
+  }
+  const result = parsedEnvelope.data;
   if (result.errors?.length || !result.data) {
     throw new Error(`${ADAPTER_KEY}: Sui GraphQL error: ${JSON.stringify(result.errors)}`);
   }

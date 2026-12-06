@@ -457,6 +457,14 @@ describe("fetchKrwqCustodianReserves", () => {
       validate: false,
     })).rejects.toThrow(/missing frxusd leg/);
   });
+
+  it("fails closed on a malformed payload", async () => {
+    await expect(runAdapter("krwq-custodian", makeKrwqCoin(), {
+      network: krwqNetwork({ ...PAYLOAD, usdc: { totalAssets: {} } }),
+      nowSec: Math.floor(Date.parse("2026-09-09T16:00:00Z") / 1000),
+      validate: false,
+    })).rejects.toThrow(/failed schema validation\.usdc\.totalAssets/);
+  });
 });
 
 

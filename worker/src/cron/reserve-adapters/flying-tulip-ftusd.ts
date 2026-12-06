@@ -1,3 +1,4 @@
+import { z } from "zod";
 import type { ReserveSlice } from "@shared/types/reserves";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReservesConfig, LiveReserveWarning } from "@shared/types/live-reserves";
@@ -11,37 +12,33 @@ import {
 } from "./helpers";
 import { reserveInfoWarning } from "./warnings";
 
-interface FlyingTulipCollateral {
-  address?: string;
-  symbol?: string;
-  tvlAmountUsd?: number;
-}
-
-interface FlyingTulipStrategy {
-  tokens?: {
-    deposit?: string;
-    borrow?: string[];
-    staking?: string[];
-  };
-  leverage?: { value?: string };
-  healthFactor?: { value?: string };
-  currentBorrows?: { amountUsd?: string };
-}
-
-interface FlyingTulipChain {
-  chainId?: number;
-  chainName?: string;
-  tvlUsd?: number;
-  metrics?: { totalSupplyUsd?: number };
-  collaterals?: FlyingTulipCollateral[];
-  strategies?: FlyingTulipStrategy[];
-}
-
-interface FlyingTulipPayload {
-  success?: boolean;
-  lastUpdated?: string;
-  chains?: FlyingTulipChain[];
-}
+const FlyingTulipPayloadSchema = z.object({
+  success: z.boolean().optional(),
+  lastUpdated: z.string().optional(),
+  chains: z.array(z.object({
+    chainId: z.number().optional(),
+    chainName: z.string().optional(),
+    tvlUsd: z.number().optional(),
+    metrics: z.object({ totalSupplyUsd: z.number().optional() }).optional(),
+    collaterals: z.array(z.object({
+      address: z.string().optional(),
+      symbol: z.string().optional(),
+      tvlAmountUsd: z.number().optional(),
+    })).optional(),
+    strategies: z.array(z.object({
+      tokens: z.object({
+        deposit: z.string().optional(),
+        borrow: z.array(z.string()).optional(),
+        staking: z.array(z.string()).optional(),
+      }).optional(),
+      leverage: z.object({ value: z.string().optional() }).optional(),
+      healthFactor: z.object({ value: z.string().optional() }).optional(),
+      currentBorrows: z.object({ amountUsd: z.string().optional() }).optional(),
+    })).optional(),
+  })).optional(),
+});
+type FlyingTulipPayload = z.output<typeof FlyingTulipPayloadSchema>;
+type FlyingTulipChain = NonNullable<FlyingTulipPayload["chains"]>[number];
 
 type ExpectedChainProfile = {
   name: string;
@@ -311,6 +308,11 @@ export async function fetchFlyingTulipFtUsdReserves(
   ctx?: AdapterContext,
 ): Promise<AdapterResult> {
   const input = requireJsonInput(config.inputs.primary, "flying-tulip-ftusd");
-  const payload = await fetchJsonWithRetry<FlyingTulipPayload>(input.url, signal, 10_000, ctx);
-  return adaptFlyingTulipFtUsd(payload);
+  const rawPayload = await fetchJsonWithRetry<unknown>(input.url, signal, 10_000, ctx);
+  const parsed = FlyingTulipPayloadSchema.safeParse(rawPayload);
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    throw new Error(`flying-tulip-ftusd dashboard payload failed schema validation at ${issue?.path.join(".") || "root"}: ${issue?.message}`);
+  }
+  return adaptFlyingTulipFtUsd(parsed.data);
 }

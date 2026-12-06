@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { decodeAbiParameters, keccak256 } from "viem/utils";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReservesConfig } from "@shared/types/live-reserves";
@@ -170,13 +171,18 @@ interface ChainObservation {
   values: AnzenStateValues;
 }
 
-interface LayerZeroMetadata {
-  USDz?: Array<{
-    sharedDecimals?: number;
-    endpointVersion?: string;
-    deployments?: Record<string, { address?: string; localDecimals?: number; type?: string }>;
-  }>;
-}
+const LayerZeroMetadataSchema = z.object({
+  USDz: z.array(z.object({
+    sharedDecimals: z.number().int(),
+    endpointVersion: z.string(),
+    deployments: z.record(z.string(), z.object({
+      address: z.string(),
+      localDecimals: z.number().int(),
+      type: z.string(),
+    })),
+  })),
+});
+type LayerZeroMetadata = z.output<typeof LayerZeroMetadataSchema>;
 
 function getRequiredContract(coin: ReserveAdapterCoin, chain: ReviewedChain): { address: string; decimals: number } {
   const contract = coin.contracts?.find((entry) => entry.chain === chain);
@@ -420,27 +426,33 @@ async function readChain(
 }
 
 async function fetchLayerZeroMetadata(signal: AbortSignal, ctx?: AdapterContext): Promise<LayerZeroMetadata> {
-  const response = await fetchJsonWithRetry<LayerZeroMetadata>(
+  const rawResponse = await fetchJsonWithRetry<unknown>(
     LAYERZERO_METADATA_URL,
     signal,
     12_000,
     ctx,
     { headers: { Accept: "application/json" }, maxRetries: 0, maxResponseBytes: 64 * 1024 },
   );
+  const parsed = LayerZeroMetadataSchema.safeParse(rawResponse);
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    throw new Error(`${ADAPTER_KEY} LayerZero metadata failed schema validation (invalid payload): ${issue?.message ?? "schema mismatch"}`);
+  }
+  const response = parsed.data;
   const entry = response.USDz;
-  if (!Array.isArray(entry) || entry.length !== 1) throw new Error(`${ADAPTER_KEY} LayerZero USDz topology is ambiguous`);
+  if (entry.length !== 1) throw new Error(`${ADAPTER_KEY} LayerZero USDz topology is ambiguous`);
   const graph = entry[0];
   if (graph.sharedDecimals !== LAYERZERO_SHARED_DECIMALS || graph.endpointVersion !== "v2") {
     throw new Error(`${ADAPTER_KEY} LayerZero metadata version drifted`);
   }
   const deployments = graph.deployments;
-  if (!deployments || Object.keys(deployments).sort().join(",") !== "base,ethereum") {
+  if (Object.keys(deployments).sort().join(",") !== "base,ethereum") {
     throw new Error(`${ADAPTER_KEY} LayerZero deployment set drifted`);
   }
   for (const chain of ["ethereum", "base"] as const) {
     const deployment = deployments[chain];
     if (
-      deployment?.address?.toLowerCase() !== EXPECTED_DEPLOYMENTS[chain].address ||
+      deployment.address.toLowerCase() !== EXPECTED_DEPLOYMENTS[chain].address ||
       deployment.localDecimals !== EXPECTED_DEPLOYMENTS[chain].decimals ||
       deployment.type !== "OFT"
     ) {

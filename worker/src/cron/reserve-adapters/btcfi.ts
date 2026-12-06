@@ -1,3 +1,4 @@
+import { z } from "zod";
 import type { ReserveSlice } from "@shared/types/reserves";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
@@ -14,17 +15,20 @@ import {
   slicesFromValues,
 } from "./helpers";
 
-interface BtcfiMarketRow {
-  token_handler_id: number;
-  deposit_value?: string;
-  borrow_value?: string;
-}
+const BtcfiMarketRowSchema = z.object({
+  token_handler_id: z.number(),
+  deposit_value: z.string().optional(),
+  borrow_value: z.string().optional(),
+});
 
-interface BtcfiHandlerRow {
-  id: number;
-  symbol: string;
-  isStable: boolean;
-}
+const BtcfiHandlerRowSchema = z.object({
+  id: z.number(),
+  symbol: z.string(),
+  isStable: z.boolean(),
+});
+
+type BtcfiMarketRow = z.output<typeof BtcfiMarketRowSchema>;
+type BtcfiHandlerRow = z.output<typeof BtcfiHandlerRowSchema>;
 
 const UNMAPPED_BTC_SLICE_NAME = "Unmapped BTC variants";
 
@@ -172,10 +176,14 @@ export async function fetchBtcfiReserves(
   const input = requireJsonInput(config.inputs.primary, "btcfi");
   const params = parseLiveReserveAdapterParams("btcfi", config.params);
   const timeout = 12_000;
-  const [market, handlers] = await Promise.all([
-    fetchJsonWithRetry<BtcfiMarketRow[]>(input.url, signal, timeout, ctx),
-    fetchJsonWithRetry<BtcfiHandlerRow[]>(params.handlersUrl, signal, timeout, ctx),
+  const [rawMarket, rawHandlers] = await Promise.all([
+    fetchJsonWithRetry<unknown>(input.url, signal, timeout, ctx),
+    fetchJsonWithRetry<unknown>(params.handlersUrl, signal, timeout, ctx),
   ]);
+  const market = BtcfiMarketRowSchema.array().safeParse(rawMarket);
+  if (!market.success) throw new Error(`btcfi market payload failed schema validation: ${market.error.issues[0]?.message}`);
+  const handlers = BtcfiHandlerRowSchema.array().safeParse(rawHandlers);
+  if (!handlers.success) throw new Error(`btcfi handler payload failed schema validation: ${handlers.error.issues[0]?.message}`);
 
-  return adaptBtcfi(market, handlers);
+  return adaptBtcfi(market.data, handlers.data);
 }

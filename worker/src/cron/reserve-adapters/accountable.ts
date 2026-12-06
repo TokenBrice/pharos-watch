@@ -1,3 +1,4 @@
+import { z } from "zod";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReservesConfig } from "@shared/types/live-reserves";
 import { formatPercentFromRatio } from "@shared/lib/format";
@@ -20,40 +21,45 @@ import { coerceFiniteNumber, isRecord } from "@shared/lib/type-guards";
 import { canonicalizeDecimal } from "@shared/lib/protocol-api-sources/decimal";
 import { decimalNumberFromBigInt } from "../../lib/bigint";
 
-interface AccountableDashboardResponse {
-  res: string;
-  data?: {
-    collateralization: number;
-    ts: string;
-    reserves?: {
-      interval?: string;
-      verifiability?: string;
-      total_reserves?: unknown;
-      total_supply?: unknown;
-      inventory?: unknown;
-      pol?: unknown;
-      type?: Record<string, unknown>;
-      reserves_split?: unknown;
-      deployment?: Record<string, unknown>;
-      type_split?: Record<string, unknown>;
-      stablecoin_split?: Record<string, unknown>;
-      exposure_split?: Record<string, unknown>;
-      exposure_split_ts?: unknown;
-      protocol_split?: Record<string, unknown>;
-      nested_split?: Record<string, unknown>;
-      timeline?: AccountableTimelinePoint[];
-    };
+const AccountableTimelinePointSchema = z.object({
+  ts: z.unknown().optional(),
+  reserves: z.unknown().optional(),
+});
+
+const AccountableReservesSchema = z.object({
+  interval: z.string().optional(),
+  verifiability: z.union([z.string(), z.number()]).optional(),
+  total_reserves: z.unknown().optional(),
+  total_supply: z.unknown().optional(),
+  inventory: z.unknown().optional(),
+  pol: z.unknown().optional(),
+  type: z.record(z.string(), z.unknown()).nullish(),
+  reserves_split: z.unknown().optional(),
+  deployment: z.record(z.string(), z.unknown()).nullish(),
+  type_split: z.record(z.string(), z.unknown()).nullish(),
+  stablecoin_split: z.record(z.string(), z.unknown()).nullish(),
+  exposure_split: z.record(z.string(), z.unknown()).nullish(),
+  exposure_split_ts: z.unknown().optional(),
+  protocol_split: z.record(z.string(), z.unknown()).nullish(),
+  nested_split: z.record(z.string(), z.unknown()).nullish(),
+  timeline: z.array(AccountableTimelinePointSchema).optional(),
+});
+
+/** Envelope of the Accountable dashboard. Bucket values stay `unknown` because
+ *  `requireAccountableBucketValue` parses each reviewed bucket shape itself. */
+const AccountableDashboardResponseSchema = z.object({
+  res: z.string(),
+  data: z.object({
+    collateralization: z.union([z.number(), z.string()]).nullish(),
+    ts: z.union([z.string(), z.number()]).optional(),
+    reserves: AccountableReservesSchema.optional(),
     /** Root-level category breakdown used by the `asset-breakdown` layout. Each key is a
      *  strategy/custody category whose value is an object whose nested entries sum to the
      *  category's USD value (e.g. Tori's four categories). */
-    assetBreakdown?: Record<string, unknown>;
-  };
-}
-
-interface AccountableTimelinePoint {
-  ts?: unknown;
-  reserves?: unknown;
-}
+    assetBreakdown: z.record(z.string(), z.unknown()).nullish(),
+  }).optional(),
+});
+type AccountableDashboardResponse = z.output<typeof AccountableDashboardResponseSchema>;
 
 type AccountableParams = LiveReserveAdapterParamsByKey["accountable"];
 
@@ -115,7 +121,7 @@ function requireAccountableBucketValue(name: string, value: unknown, bucket: str
 }
 
 function extractRecordBucketEntries(
-  entries: Record<string, unknown> | undefined,
+  entries: Record<string, unknown> | null | undefined,
   bucket: string,
 ): Array<{ name: string; value: number }> {
   return Object.entries(entries ?? {}).map(([name, value]) => ({
@@ -465,7 +471,7 @@ function buildSignedBucketWarning(
 
 function buildDeploymentSnapshotMetadata(
   breakdown: Array<{ name: string; value: number }>,
-  dashboardTimestamp: string,
+  dashboardTimestamp: string | number | undefined,
   totalReserves: number | undefined,
 ) {
   const bucketTotal = breakdown.reduce((sum, entry) => sum + entry.value, 0);
@@ -531,7 +537,7 @@ function reconcileApyxExternalReserves(
 }
 
 export function adaptAccountableDashboard(
-  payload: AccountableDashboardResponse,
+  payload: AccountableDashboardResponse | null,
   params: AccountableParams,
   coinId?: string,
   responseContext = "",
@@ -568,8 +574,12 @@ export function adaptAccountableDashboard(
   if (params.accountingMode && (layout !== APYX_SOURCE_PROFILE.layout || bucket !== APYX_SOURCE_PROFILE.bucket || totalReservesExcludeBuckets.size > 0)) {
     throw new Error("Accountable Apyx accounting requires an unmodified reserves_split");
   }
+  const collateralizationRatio = coerceFiniteNumber(payload.data.collateralization);
+  if (collateralizationRatio == null || collateralizationRatio < 0) {
+    throw new Error(`Accountable dashboard returned invalid collateralization: ${String(payload.data.collateralization)}`);
+  }
   const selfIssuedAccounting = params.accountingMode
-    ? reconcileApyxExternalReserves(payload.data.reserves, breakdown, payload.data.collateralization)
+    ? reconcileApyxExternalReserves(payload.data.reserves, breakdown, collateralizationRatio)
     : null;
   const ownClaimNames = new Set<string>(selfIssuedAccounting?.excludedSelfClaims.map((row) => row.name) ?? []);
   const signedBuckets = breakdown.filter((entry) => entry.value < 0);
@@ -637,10 +647,6 @@ export function adaptAccountableDashboard(
   const signedBucketWarning = signedBuckets.length > 0
     ? buildSignedBucketWarning(signedBuckets, totalValue, reconciliationResidual)
     : null;
-  const collateralizationRatio = coerceFiniteNumber(payload.data.collateralization);
-  if (collateralizationRatio == null || collateralizationRatio < 0) {
-    throw new Error(`Accountable dashboard returned invalid collateralization: ${String(payload.data.collateralization)}`);
-  }
   const derivedReconciliation = reconcileCollateralization(
     collateralizationRatio,
     totalReserves,
@@ -803,7 +809,7 @@ export async function fetchAccountableReserves(
 ): Promise<AdapterResult> {
   const params = parseAccountableParams(config);
   let responseContext = "";
-  const payload = await fetchJsonAdapterInput<AccountableDashboardResponse>(
+  const rawPayload = await fetchJsonAdapterInput<unknown>(
     config,
     "accountable",
     signal,
@@ -834,5 +840,10 @@ export async function fetchAccountableReserves(
     }
     throw error;
   });
-  return adaptAccountableDashboard(payload, params, coin.id, responseContext);
+  // A JSON `null` body still reaches the adapter so its own envelope diagnostics name it.
+  const parsed = AccountableDashboardResponseSchema.nullable().safeParse(rawPayload);
+  if (!parsed.success) {
+    throw new Error(`Accountable dashboard returned an invalid response: failed schema validation (${parsed.error.issues[0]?.message})${responseContext}`);
+  }
+  return adaptAccountableDashboard(parsed.data, params, coin.id, responseContext);
 }

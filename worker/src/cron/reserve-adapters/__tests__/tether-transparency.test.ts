@@ -1245,6 +1245,28 @@ describe("fetchSolsticeAttestationReserves", () => {
       validate: false,
     })).rejects.toThrow("missing reserve/supply");
   });
+
+  it("publishes with partial-evidence warnings when attestation proof blocks omit optional fields", async () => {
+    const partial = {
+      ...fixture,
+      data: {
+        ...fixture.data,
+        attestations: {
+          sev: {},
+          merkle_root: { ts: 1_778_000_000 },
+          snapshot: { ts: 1_778_000_000 },
+          zkp: { liabilities: null, collateral: {} },
+        },
+        reserves: { ...fixture.data.reserves, total_reserves: {}, total_supply: {} },
+      },
+    };
+    const { result } = await runAdapter("solstice-attestation", "usx-solstice", {
+      network: installAdapterNetwork({ json: { [url]: partial } }),
+      nowSec,
+    });
+    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "solstice-evidence-basis-partial" }));
+    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "solstice-attested-total-unavailable" }));
+  });
 });
 
 type WireNode = { t: number; s?: unknown; a?: WireNode[]; p?: { k: string[]; v: WireNode[] } };

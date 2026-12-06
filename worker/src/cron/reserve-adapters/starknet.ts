@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { createAdapterJsonRequestExecutor } from "./request";
 import { DWELLIR_NATIVE_ENDPOINTS } from "@shared/lib/dwellir-native-endpoints";
 import { throwIfAborted } from "../../lib/abort";
@@ -17,10 +18,10 @@ const STARKNET_RPC_URLS = [
 
 const FELT_RE = /^0x[0-9a-fA-F]{1,64}$/;
 
-interface StarknetCallResponse {
-  result?: unknown;
-  error?: { message?: string };
-}
+const StarknetCallResponseSchema = z.object({
+  result: z.unknown().optional(),
+  error: z.object({ message: z.string().optional() }).optional(),
+});
 
 /** Recombine a Cairo `u256` returned as `[low, high]` 128-bit felts. */
 function parseU256Felts(result: unknown): bigint | null {
@@ -76,19 +77,28 @@ export async function fetchStarknetTotalSupply(options: {
           },
         };
       const body = rpcUrl === dwellirUrl && options.ctx?.dwellirNative
-        ? await options.ctx!.dwellirNative!.readJson<StarknetCallResponse>(
+        ? await options.ctx!.dwellirNative!.readJson<unknown>(
           "starknet", "", options.signal, createAdapterJsonRequestExecutor(options.ctx), request, options.timeoutMs,
         )
-        : await fetchJsonPostWithRetry<StarknetCallResponse>(
+        : await fetchJsonPostWithRetry<unknown>(
           rpcUrl, request, options.signal, options.timeoutMs ?? 10_000, options.ctx,
         );
+      const parsed = StarknetCallResponseSchema.safeParse(body);
+      if (!parsed.success) {
+        const issue = parsed.error.issues[0];
+        lastError = new Error(
+          `starknet_call response from ${rpcUrl} failed schema validation${issue?.path.length ? `.${issue.path.join(".")}` : ""}: ${issue?.message}`,
+        );
+        continue;
+      }
+      const response = parsed.data;
 
-      if (body.error) {
-        lastError = new Error(`starknet_call failed on ${rpcUrl}: ${body.error.message ?? "unknown error"}`);
+      if (response.error) {
+        lastError = new Error(`starknet_call failed on ${rpcUrl}: ${response.error.message ?? "unknown error"}`);
         continue;
       }
 
-      const supply = parseU256Felts(body.result);
+      const supply = parseU256Felts(response.result);
       if (supply == null) {
         lastError = new Error(`starknet_call returned an unreadable u256 on ${rpcUrl}`);
         continue;

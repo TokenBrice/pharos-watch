@@ -1,3 +1,4 @@
+import { z } from "zod";
 import type { ReserveSlice } from "@shared/types/reserves";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
@@ -10,13 +11,17 @@ import {
 } from "./helpers";
 
 type Asset = { name: string; risk: ReserveSlice["risk"]; coinId: string; sourceKey?: string };
-export interface BackingAndSupplyPayload {
+const BackingAndSupplyPayloadSchema = z.object({
   /** USD amounts; numeric strings are deliberately supported and converted. */
-  backingAssets?: Record<string, Array<{ amount?: number | string; custodian?: string }>>;
-  assetsInMotion?: number | string;
-  lastUpdatedAt?: string;
-  supply?: number | string;
-}
+  backingAssets: z.record(z.string(), z.array(z.object({
+    amount: z.union([z.number(), z.string()]).optional(),
+    custodian: z.string().optional(),
+  }))).optional(),
+  assetsInMotion: z.union([z.number(), z.string()]).optional(),
+  lastUpdatedAt: z.string().optional(),
+  supply: z.union([z.number(), z.string()]).optional(),
+});
+export type BackingAndSupplyPayload = z.output<typeof BackingAndSupplyPayloadSchema>;
 type CustodyProfile = {
   key: "megausd-custody" | "usdtb-transparency";
   displayName: string;
@@ -112,6 +117,12 @@ export async function fetchCustodyInventoryReserves(
   _coin: ReserveAdapterCoin, config: LiveReservesConfig, signal: AbortSignal, ctx?: AdapterContext,
 ): Promise<AdapterResult> {
   const key = config.adapter as CustodyProfile["key"];
-  const payload = await fetchJsonAdapterInput<BackingAndSupplyPayload>(config, key, signal, 12_000, ctx);
-  return adaptCustodyInventory(key, payload);
+  const rawPayload = await fetchJsonAdapterInput<unknown>(config, key, signal, 12_000, ctx);
+  const parsed = BackingAndSupplyPayloadSchema.safeParse(rawPayload);
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    const safePath = issue?.path.slice(0, 1).map((segment) => String(segment).slice(0, 24)).join(".") || "root";
+    throw new Error(`${key} payload invalid at ${safePath}: ${issue?.message}`);
+  }
+  return adaptCustodyInventory(key, parsed.data);
 }
