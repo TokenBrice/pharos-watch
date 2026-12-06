@@ -252,9 +252,6 @@
       "worker/src/api/og-depeg.ts": {
         "d1-heavy-table-scan": 1
       },
-      "worker/src/cron/blacklist/coverage.ts": {
-        "d1-overload-unguarded": 3
-      },
       "worker/src/cron/blacklist/post-fetch.ts": {
         "d1-heavy-table-scan": 1
       },
@@ -264,20 +261,8 @@
       "worker/src/cron/dex-liquidity/persistence.ts": {
         "d1-heavy-table-scan": 1
       },
-      "worker/src/cron/mint-burn/repair-coverage.ts": {
-        "d1-overload-unguarded": 1
-      },
-      "worker/src/cron/mint-burn/repair-supply-proofs.ts": {
-        "d1-overload-unguarded": 1
-      },
       "worker/src/cron/mint-burn/retention.ts": {
         "d1-heavy-table-scan": 1
-      },
-      "worker/src/cron/mint-burn/run-state.ts": {
-        "d1-overload-unguarded": 4
-      },
-      "worker/src/cron/mint-burn/valuation-rebuild.ts": {
-        "d1-overload-unguarded": 1
       },
       "worker/src/cron/snapshot-chain-supply.ts": {
         "d1-heavy-table-scan": 1
@@ -291,36 +276,17 @@
       "worker/src/cron/stability-index.ts": {
         "d1-heavy-table-scan": 1
       },
-      "worker/src/cron/telegram/jobs/run-jobs.ts": {
-        "d1-unbatched-loop-write": 2
-      },
       "worker/src/cron/telegram/rollup/change-log.ts": {
         "d1-heavy-table-scan": 1
       },
       "worker/src/cron/yield-sync/history-repair.ts": {
-        "d1-heavy-table-scan": 1,
-        "d1-overload-unguarded": 3,
-        "d1-unbatched-loop-write": 1
-      },
-      "worker/src/cron/yield-sync/history.ts": {
-        "d1-overload-unguarded": 9,
-        "d1-unbatched-loop-write": 2
-      },
-      "worker/src/cron/yield-sync/publication-generation.ts": {
-        "d1-overload-unguarded": 2
-      },
-      "worker/src/cron/yield-sync/state.ts": {
-        "d1-overload-unguarded": 1
+        "d1-heavy-table-scan": 1
       },
       "worker/src/handlers/scheduled/digest-trigger-poll.ts": {
         "d1-heavy-table-scan": 1
       },
       "worker/src/lib/blacklist/current-balance-debt.ts": {
-        "d1-heavy-table-scan": 1,
-        "d1-unbatched-loop-write": 2
-      },
-      "worker/src/lib/blacklist/identity-reconciliation.ts": {
-        "d1-unbatched-loop-write": 1
+        "d1-heavy-table-scan": 1
       },
       "worker/src/lib/blacklist/tron-order-recovery.ts": {
         "d1-unbatched-loop-write": 1
@@ -343,15 +309,8 @@
       "worker/src/lib/mint-burn-pipeline/scan-coverage.ts": {
         "d1-heavy-table-scan": 1
       },
-      "worker/src/lib/mint-burn-pipeline/sync-state.ts": {
-        "d1-overload-unguarded": 1
-      },
-      "worker/src/lib/mint-burn-supply-proofs.ts": {
-        "d1-unbatched-loop-write": 1
-      },
       "worker/src/lib/reserve-continuation-reconciliation.ts": {
-        "d1-heavy-table-scan": 1,
-        "d1-unbatched-loop-write": 1
+        "d1-heavy-table-scan": 1
       },
       "worker/src/lib/rpc-provider-budget.ts": {
         "d1-unbatched-loop-write": 1
