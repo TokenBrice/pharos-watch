@@ -19,7 +19,7 @@ interface RoycoVault {
   name?: string | null;
   apy?: number | null;
   apy7d?: number | null;
-  apyInfo?: { duration?: { end?: { blockTimestamp?: number | null } } } | null;
+  apyInfo?: { duration?: { end?: { blockTimestamp?: number | null } | null } | null } | null;
   tvl?: {
     tokenAmountUsd?: number | null;
   } | null;

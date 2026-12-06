@@ -92,6 +92,31 @@ describe("fetchCommodityTokens", () => {
     });
   });
 
+  it("retains valid protocol TVL points when a sibling row has null totalLiquidityUSD", async () => {
+    const day1 = 1_700_000_000;
+    const day2 = 1_700_086_400;
+    fetchWithRetryMock
+      .mockResolvedValueOnce(new Response(JSON.stringify({
+        coins: { "coingecko:tether-gold": { prices: [{ timestamp: day1, price: 2_000 }, { timestamp: day2, price: 2_500 }] } },
+      }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({
+        tvl: [{ date: day1, totalLiquidityUSD: null }, { date: day2, totalLiquidityUSD: 500_000 }],
+      }), { status: 200 }));
+
+    const tokens = await fetchCommodityTokens({
+      stablecoinId: "xaut-tether",
+      geckoId: "tether-gold",
+      protocolSlug: "tether-gold",
+      pegType: "peggedGOLD",
+    });
+
+    expect(tokens).toMatchObject([{
+      date: day2,
+      totalCirculatingUSD: { peggedGOLD: 500_000 },
+      totalCirculating: { peggedGOLD: 200 },
+    }]);
+  });
+
   it("preserves day-specific CoinGecko caps despite substantial current supply growth", async () => {
     fetchWithRetryMock
       .mockResolvedValueOnce(new Response(JSON.stringify({ coins: {} }), { status: 200 }))

@@ -518,7 +518,7 @@ function isValidDlPool(value: unknown): value is DlPool {
  * reader's validator rejects (e.g. a pinned row without `exposure`), so the
  * cached path names the same `rejectedPoolIds` as a direct fetch (R2/R6).
  */
-export function isDlStablecoinPoolsCacheRow(row: unknown): boolean {
+export function isDlStablecoinPoolsCacheRow(row: unknown): row is DlPool {
   if (!isRecord(row)) return false;
   if (typeof row.pool === "string" && row.pool.trim() !== "" && !isValidDlPool(row)) return true;
   return isYieldRelevantDlPool(row as Parameters<typeof isYieldRelevantDlPool>[0]);

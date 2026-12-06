@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { logWorkerEventArgs } from "../structured-log";
 import { computeBlacklistAmountUsdAtEvent } from "@shared/lib/blacklist";
 import type { BlacklistAmountStatus } from "@shared/types/blacklist";
@@ -11,7 +12,6 @@ import {
 } from "../blacklist-contracts";
 import { executeAtomicBatch } from "../db";
 import {
-  type EtherscanLogEntry,
   type RateLimitedFetch,
   type SubrequestBudget,
   budgetExhausted,
@@ -177,15 +177,28 @@ const PAXOS_WIPE_CONTRACTS: Readonly<Record<string, string>> = {
 const PAXOS_SUPPLY_DECREASED = "0x1b7e18241beced0d7f41fbab1ea8ed468732edbcb74ec4420151654ca71c8a63";
 const ZERO_WORD = `0x${"0".repeat(64)}`;
 
+/** One log of an `eth_getTransactionReceipt` reply: RPC-shaped, so no Etherscan `timeStamp`. */
+const ReceiptLogSchema = z.object({
+  address: z.string(),
+  topics: z.array(z.string()),
+  data: z.string(),
+  blockNumber: z.string(),
+  transactionHash: z.string(),
+  logIndex: z.string(),
+});
+type ReceiptLog = z.infer<typeof ReceiptLogSchema>;
+const TransactionReceiptSchema = z.object({
+  result: z.object({ logs: z.array(ReceiptLogSchema) }).nullable().optional(),
+});
+
 function paxosWipeAmount(
-  config: ContractEventConfig, logs: readonly EtherscanLogEntry[], account: string, row: RecoverableAmountRow,
+  config: ContractEventConfig, logs: readonly ReceiptLog[], account: string, row: RecoverableAmountRow,
 ): number | null {
   const contract = config.contractAddress.toLowerCase();
-  const byIndex = new Map<number, EtherscanLogEntry>();
-  let wipe: EtherscanLogEntry | undefined;
+  const byIndex = new Map<number, ReceiptLog>();
+  let wipe: ReceiptLog | undefined;
   for (const log of logs) {
-    if (!log || !/^0x[0-9a-f]+$/i.test(log.logIndex) || typeof log.address !== "string"
-      || !Array.isArray(log.topics) || log.topics.some((topic) => typeof topic !== "string")) return null;
+    if (!/^0x[0-9a-f]+$/i.test(log.logIndex)) return null;
     const index = Number(log.logIndex);
     if (!Number.isSafeInteger(index) || byIndex.has(index)) return null;
     byIndex.set(index, log);
@@ -201,8 +214,8 @@ function paxosWipeAmount(
   const index = Number(wipe.logIndex);
   if (row.id !== `ethereum-${row.tx_hash.toLowerCase()}-0x${index.toString(16)}`) return null;
   const decrease = byIndex.get(index + 1), burn = byIndex.get(index + 2);
-  const sameEvent = (log: EtherscanLogEntry) => log.address.toLowerCase() === contract
-    && log.transactionHash?.toLowerCase() === row.tx_hash.toLowerCase() && Number(log.blockNumber) === row.block_number
+  const sameEvent = (log: ReceiptLog) => log.address.toLowerCase() === contract
+    && log.transactionHash.toLowerCase() === row.tx_hash.toLowerCase() && Number(log.blockNumber) === row.block_number
     && log.topics[1]?.toLowerCase() === accountWord;
   if (!decrease || !burn || !sameEvent(wipe) || !sameEvent(decrease) || !sameEvent(burn)
     || decrease.topics.length !== 2 || decrease.topics[0]?.toLowerCase() !== PAXOS_SUPPLY_DECREASED
@@ -211,9 +224,9 @@ function paxosWipeAmount(
   return decodeUint256Word(decrease.data, config.decimals);
 }
 
-export function extractDestroyAmountFromReceiptLogs(
+export function extractDestroyAmountFromReceiptLogs<L extends ReceiptLog>(
   config: ContractEventConfig,
-  logs: readonly EtherscanLogEntry[],
+  logs: readonly L[],
   affectedAddress: string,
   row?: RecoverableAmountRow,
 ): number | null {
@@ -276,18 +289,20 @@ async function fetchDestroyAmountFromLog(
       const remainingMs = deadlineMs == null ? 10_000 : deadlineMs - Date.now();
       if (budgetExhausted(budget) || remainingMs <= 0) return null;
       budget.count++;
-      const result = await fetchJsonWithRetry<{ result?: { logs?: EtherscanLogEntry[] } }>(
+      const result = await fetchJsonWithRetry<unknown>(
         `${ETHERSCAN_V2_BASE}?${params}`,
         signal ? { signal } : undefined,
         0,
         { deadlineMs, timeoutMs: Math.min(10_000, remainingMs) },
       );
       if (!result?.response.ok) return null;
-      return result.body;
+      const receipt = TransactionReceiptSchema.safeParse(result.body);
+      return receipt.success ? receipt.data : null;
     });
 
-    if (!json?.result?.logs) return null;
-    return extractDestroyAmountFromReceiptLogs(config, json.result.logs, row.address, row);
+    const logs = json?.result?.logs;
+    if (!logs) return null;
+    return extractDestroyAmountFromReceiptLogs(config, logs, row.address, row);
   } catch (error) {
     rethrowIfAborted(error, signal);
     logWorkerEventArgs("lib", "warn", "[sync-blacklist] fetchDestroyAmountFromLog failed:", error);

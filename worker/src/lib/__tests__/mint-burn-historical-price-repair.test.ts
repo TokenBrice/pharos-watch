@@ -669,4 +669,30 @@ describe("historical mint/burn price repair", () => {
     });
     expect(next.dispositions[0]?.eventId).toBe("irreducible-next");
   });
+
+  it("distinguishes absent prices (empty/irreducible) from non-array prices (unavailable/retry) in production loader", async () => {
+    const origFetch = globalThis.fetch;
+    const meta = TRACKED_META_BY_ID.get("usdt-tether")!;
+    const fetchMock = vi.fn<typeof fetch>();
+    globalThis.fetch = fetchMock;
+    try {
+      fetchMock
+        .mockResolvedValueOnce(Response.json({}))
+        .mockResolvedValueOnce(Response.json({ coins: { "coingecko:tether": {} } }))
+        .mockResolvedValueOnce(Response.json({ prices: "bad" }))
+        .mockResolvedValueOnce(Response.json({ coins: { "coingecko:tether": { prices: "bad" } } }));
+
+      const cgEmpty = await productionHistoricalMintPriceSourceLoader.loadCoinGecko({ meta, startSec: 1_800_000_000, endSec: 1_800_086_400, coingeckoApiKey: null });
+      const dlEmpty = await productionHistoricalMintPriceSourceLoader.loadDefiLlama({ coinId: "coingecko:tether", source: "dl", startSec: 1_800_000_000, endSec: 1_800_086_400 });
+      const cgBad = await productionHistoricalMintPriceSourceLoader.loadCoinGecko({ meta, startSec: 1_800_000_000, endSec: 1_800_086_400, coingeckoApiKey: null });
+      const dlBad = await productionHistoricalMintPriceSourceLoader.loadDefiLlama({ coinId: "coingecko:tether", source: "dl", startSec: 1_800_000_000, endSec: 1_800_086_400 });
+
+      expect(cgEmpty.status).toBe("empty");
+      expect(dlEmpty.status).toBe("empty");
+      expect(cgBad).toMatchObject({ status: "unavailable", detail: "invalid-payload" });
+      expect(dlBad).toMatchObject({ status: "unavailable", detail: expect.stringContaining("invalid-payload") });
+    } finally {
+      globalThis.fetch = origFetch;
+    }
+  });
 });

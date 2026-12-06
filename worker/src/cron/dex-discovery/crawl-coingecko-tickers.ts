@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import { sleepWithSignal } from "../../lib/abort";
 import { cgHeaders, cgUrl } from "../../lib/coingecko";
@@ -25,6 +26,55 @@ const defaultCoinGeckoTickersStageDependencies: CoinGeckoTickersStageDependencie
   fetchJsonWithRetry,
   sleepWithSignal,
 };
+
+const CgTickerSchema = z.object({
+  base: z.string().nullable().optional(),
+  target: z.string(),
+  market: z.object({
+    name: z.string(),
+    identifier: z.string(),
+  }),
+  converted_last: z.object({ usd: z.number() }),
+  converted_volume: z.object({ usd: z.number() }),
+  last_traded_at: z.string().nullable().optional(),
+  cost_to_move_down_usd: z.number().nullable().optional(),
+  cost_to_move_up_usd: z.number().nullable().optional(),
+  bid_ask_spread_percentage: z.number().nullable().optional(),
+  is_anomaly: z.boolean().nullable().optional(),
+  is_stale: z.boolean().nullable().optional(),
+  trust_score: z.string().nullable().optional(),
+  target_coin_id: z.string().nullable().optional(),
+});
+
+const CgTickersResponseSchema = z.object({
+  tickers: z.array(z.unknown()).nullable().optional(),
+});
+
+function decodeCgTickers(rows: readonly unknown[] | null | undefined): CgTicker[] {
+  if (!rows) return [];
+  const valid: CgTicker[] = [];
+  for (const row of rows) {
+    const parsed = CgTickerSchema.safeParse(row);
+    if (!parsed.success) continue;
+    const t = parsed.data;
+    valid.push({
+      base: t.base ?? "",
+      target: t.target,
+      market: t.market,
+      converted_last: t.converted_last,
+      converted_volume: t.converted_volume,
+      last_traded_at: t.last_traded_at,
+      cost_to_move_down_usd: t.cost_to_move_down_usd,
+      cost_to_move_up_usd: t.cost_to_move_up_usd,
+      bid_ask_spread_percentage: t.bid_ask_spread_percentage ?? 0,
+      is_anomaly: t.is_anomaly ?? false,
+      is_stale: t.is_stale ?? false,
+      trust_score: t.trust_score ?? null,
+      ...(t.target_coin_id != null ? { target_coin_id: t.target_coin_id } : {}),
+    });
+  }
+  return valid;
+}
 
 /**
  * Hard per-response byte cap for the tickers payload. CoinGecko
@@ -60,14 +110,18 @@ export async function crawlCoinGeckoTickersStage({
   try {
     const readObservedAt = Math.floor(Date.now() / 1000);
     const url = cgUrl(`/coins/${geckoId}/tickers?include_exchange_logo=false`, cgApiKey);
-    const result = await dependencies.fetchJsonWithRetry<{ tickers?: CgTicker[] }>(url, {
+    const result = await dependencies.fetchJsonWithRetry<unknown>(url, {
       headers: cgHeaders({ "User-Agent": USER_AGENT }, cgApiKey),
       signal: context.buildStageSignal(DISCOVERY_STAGE_TIMEOUT_MS.cgTickers),
     }, 0, { timeoutMs: DISCOVERY_STAGE_TIMEOUT_MS.cgTickers, maxResponseBytes: CG_TICKERS_MAX_RESPONSE_BYTES });
-    if (result?.response.ok) {
-      const data = result.body;
+    const payload = result?.response.ok ? CgTickersResponseSchema.safeParse(result.body) : null;
+    if (payload && !payload.success) {
+      const issue = payload.error.issues[0];
+      logWorkerEventArgs("handler", "warn", `[dex-discovery] cg_tickers malformed for ${context.stablecoinId}: ${issue?.path.join(".") || "root"}: ${issue?.message}`);
+    }
+    if (payload?.success) {
       const exchangeSummaries = buildCgTickerExchangeSummaries(
-        aggregateCgTickersByExchange(filterValidCgTickers(data.tickers ?? []), readObservedAt),
+        aggregateCgTickersByExchange(filterValidCgTickers(decodeCgTickers(payload.data.tickers)), readObservedAt),
       );
 
       for (const summary of exchangeSummaries) {

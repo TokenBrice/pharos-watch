@@ -72,6 +72,24 @@ describe("handleCoinGeckoOnlyDetail", () => {
     }] });
   });
 
+  it("keeps valid caps and sibling prices when CoinGecko chart contains a null price point", async () => {
+    const day1 = Date.UTC(2026, 0, 1);
+    const day2 = Date.UTC(2026, 0, 2);
+    fetchWithRetryMock.mockResolvedValue(Response.json({
+      market_caps: [[day1, 100], [day2, 200]],
+      prices: [[day1, null], [day2, 2]],
+    }));
+    const response = await handleCoinGeckoOnlyDetail(
+      { db, stablecoinId: "susds-sky", geckoId: "susds", pegType: "peggedUSD" },
+      makeDetailHelpers(async (tokens) => tokens),
+    );
+    expect(await response.json()).toEqual({ tokens: [
+      { date: day1 / 1000, totalCirculatingUSD: { peggedUSD: 100 }, totalCirculating: {} },
+      { date: day2 / 1000, totalCirculatingUSD: { peggedUSD: 200 }, totalCirculating: { peggedUSD: 100 } },
+    ] });
+    expect(recordOutcomeSafeMock).toHaveBeenCalledWith(db, CIRCUIT_SOURCE.CG_DETAIL_PLATFORMS, true);
+  });
+
   it.each([
     {
       name: "keeps the source breaker healthy when CoinGecko responds with stale per-asset history",

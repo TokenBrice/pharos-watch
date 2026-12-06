@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
 import { getUsycNavFreshness, OPTIONAL_YIELD_SOURCES, USYC_NAV_FUTURE_SKEW_SEC } from "@shared/lib/yield-source-cadence";
 import { USER_AGENT } from "../../lib/constants";
@@ -13,24 +14,23 @@ function annualizeNavReturn(rateNow: number, ratePrev: number, days: number) {
     ? -100 : apy;
 }
 
-interface HashnoteReport {
-  roundId: string;
-  price: string;
-  timestamp: string;
-}
+const HashnotePriceReportSchema = z.object({
+  price: z.string(),
+  timestamp: z.string(),
+});
+const HashnotePriceReportsSchema = z.object({
+  data: z.array(z.unknown()).nullable().optional(),
+});
 
-interface RePriceObservation {
-  apy?: number;
-  date?: string;
-  price?: number;
-}
-
-interface RePriceResponse {
-  success?: boolean;
-  data?: {
-    reUSD?: RePriceObservation[];
-  };
-}
+const RePriceObservationSchema = z.object({
+  apy: z.number().nullable().optional(),
+  date: z.string().nullable().optional(),
+  price: z.number().nullable().optional(),
+});
+const RePriceResponseSchema = z.object({
+  success: z.boolean().nullable().optional(),
+  data: z.object({ reUSD: z.array(z.unknown()).nullable().optional() }).nullable().optional(),
+});
 
 const HASHNOTE_PRICE_REPORTS_URL = "https://usyc.hashnote.com/api/price-reports";
 const HASHNOTE_TARGET_LOOKBACK_SEC = 7 * DAY_SECONDS;
@@ -42,7 +42,7 @@ const RE_REUSD_MIN_APY_PERCENT = -100;
 const RE_REUSD_MAX_APY_PERCENT = 500;
 
 export async function fetchHashnoteUsycSource(signal?: AbortSignal): Promise<ResolvedYield | null> {
-  const result = await fetchJsonWithRetry<{ entity?: string; data?: HashnoteReport[] }>(
+  const result = await fetchJsonWithRetry<unknown>(
     HASHNOTE_PRICE_REPORTS_URL,
     {
       headers: { Accept: "application/json", "User-Agent": USER_AGENT },
@@ -53,12 +53,17 @@ export async function fetchHashnoteUsycSource(signal?: AbortSignal): Promise<Res
   );
   if (!result?.response.ok) return null;
 
-  const body = result.body;
-  const reports = body.data;
-  if (!Array.isArray(reports) || reports.length < 2) return null;
+  const payload = HashnotePriceReportsSchema.safeParse(result.body);
+  if (!payload.success) return null;
+  const rawReports = payload.data.data;
+  if (!Array.isArray(rawReports) || rawReports.length < 2) return null;
 
   const nowSec = Math.floor(Date.now() / 1000);
-  const sortedReports = [...reports]
+  const sortedReports = rawReports
+    .flatMap((entry) => {
+      const parsed = HashnotePriceReportSchema.safeParse(entry);
+      return parsed.success ? [parsed.data] : [];
+    })
     .map((report) => ({
       ...report,
       parsedTimestamp: Number(report.timestamp),
@@ -108,7 +113,7 @@ export async function fetchHashnoteUsycSource(signal?: AbortSignal): Promise<Res
 }
 
 export async function fetchReProtocolReusdSource(signal?: AbortSignal): Promise<ResolvedYield | null> {
-  const result = await fetchJsonWithRetry<RePriceResponse>(
+  const result = await fetchJsonWithRetry<unknown>(
     RE_REUSD_PRICE_URL,
     {
       headers: { Accept: "application/json", "User-Agent": USER_AGENT },
@@ -117,12 +122,18 @@ export async function fetchReProtocolReusdSource(signal?: AbortSignal): Promise<
     0,
     { timeoutMs: OPTIONAL_PROTOCOL_REQUEST_TIMEOUT_MS },
   );
-  if (!result?.response.ok || result.body.success !== true) return null;
+  if (!result?.response.ok) return null;
+  const payload = RePriceResponseSchema.safeParse(result.body);
+  if (!payload.success || payload.data.success !== true) return null;
 
-  const observations = result.body.data?.reUSD;
-  if (!Array.isArray(observations) || observations.length === 0) return null;
+  const rawObservations = payload.data.data?.reUSD;
+  if (!Array.isArray(rawObservations) || rawObservations.length === 0) return null;
 
-  const parsed = observations
+  const parsed = rawObservations
+    .flatMap((entry) => {
+      const obs = RePriceObservationSchema.safeParse(entry);
+      return obs.success ? [obs.data] : [];
+    })
     .map((observation) => {
       const observedAt = typeof observation.date === "string"
         ? Date.parse(`${observation.date}T00:00:00Z`) / 1000

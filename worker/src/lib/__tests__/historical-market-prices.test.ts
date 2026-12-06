@@ -228,6 +228,7 @@ describe("fetchMarketBackfillPriceSeries", () => {
       .mockResolvedValueOnce(jsonResult({ prices: [] }))
       .mockResolvedValueOnce(jsonResult({ coins: { "coingecko:tether": { prices: [
         { timestamp: 1_700_000_000, price: 0.99 },
+        { timestamp: 1_700_086_400, price: null },
       ] } } }));
     const result = await fetchMarketBackfillPriceSeries(makeMeta({ id: "usdt-tether" }), "tether", {
       granularity: "daily", range: { startSec: 1_700_000_000, endSec: 1_700_086_400 },

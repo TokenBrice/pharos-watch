@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
 import { OPTIONAL_YIELD_SOURCES } from "@shared/lib/yield-source-cadence";
 import { throwIfAborted } from "../../lib/abort";
@@ -68,6 +69,7 @@ const SCRVUSD_FULL_PROFIT_UNLOCK_DATE_SELECTOR = "0x2d632692";
 const YEARN_V3_MAX_BPS_EXTENDED = 1_000_000_000_000;
 const SCRVUSD_DAYS_PER_YEAR = 365;
 const SCRVUSD_SECONDS_PER_YEAR = SCRVUSD_DAYS_PER_YEAR * DAY_SECONDS;
+const CoinGeckoSimplePriceSchema = z.record(z.string(), z.object({ usd: z.number().optional() }));
 
 async function fetchEthCallUint256(
   rpcUrl: string,
@@ -102,7 +104,7 @@ async function fetchCoinGeckoUsdPrice(
   coingeckoApiKey?: string | null,
 ): Promise<number | null> {
   try {
-    const result = await fetchJsonWithRetry<Record<string, { usd?: number }>>(
+    const result = await fetchJsonWithRetry<unknown>(
       cgUrl(cgSimplePricePath(`ids=${encodeURIComponent(geckoId)}&vs_currencies=usd`), coingeckoApiKey ?? null),
       {
         headers: cgHeaders({ Accept: "application/json", "User-Agent": USER_AGENT }, coingeckoApiKey ?? null),
@@ -112,8 +114,9 @@ async function fetchCoinGeckoUsdPrice(
     );
     if (!result?.response.ok) return null;
 
-    const body = result.body;
-    const price = body[geckoId]?.usd;
+    const payload = CoinGeckoSimplePriceSchema.safeParse(result.body);
+    if (!payload.success) return null;
+    const price = payload.data[geckoId]?.usd;
     return typeof price === "number" && price > 0 ? price : null;
   } catch (error) {
     logWorkerEvent({

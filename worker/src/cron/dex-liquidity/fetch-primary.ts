@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { CURVE_LITE_DEPLOYMENTS } from "@shared/lib/dex-deployment-coverage";
 import { canonicalExitRouteChain } from "@shared/types/exit-route-identity";
 import { fetchJsonWithRetry } from "../../lib/fetch-retry";
@@ -86,9 +87,20 @@ const DEFILLAMA_YIELDS_MAX_RESPONSE_BYTES = 16 * 1024 * 1024;
 const DEFILLAMA_PROTOCOLS_MAX_RESPONSE_BYTES = 12 * 1024 * 1024;
 const CURVE_MAX_RESPONSE_BYTES = 8 * 1024 * 1024;
 
-interface DefiLlamaYieldsPayload {
-  data?: LlamaPool[];
-}
+/**
+ * Yields and Curve rows are screened one by one downstream (`requirePoolIdentity`,
+ * `isDlStablecoinPoolsCacheRow`, and `isMalformedCurveApiRow` quarantine malformed
+ * rows while keeping the rest of the payload per R8), so the payload schemas validate
+ * only the outer containers and keep row elements `unknown` until per-row admission.
+ */
+const DefiLlamaYieldsPayloadSchema = z.object({
+  data: z.array(z.unknown()).nullable().optional(),
+});
+
+const CurveApiPayloadSchema = z.object({
+  generatedTimeMs: z.unknown().optional(),
+  data: z.object({ poolData: z.array(z.unknown()).nullable().optional() }).nullable().optional(),
+});
 
 interface DefiLlamaProtocolRow {
   slug?: string;
@@ -122,7 +134,7 @@ export interface PrimaryPoolCompactionResult {
 }
 
 function compactPrimaryPoolsForTrackedStablecoins(
-  pools: LlamaPool[],
+  pools: unknown[],
   lookups: Pick<SymbolLookups, "chainAddressToId" | "symbolToChainScopedIds">,
 ): PrimaryPoolCompactionResult {
   const retainedPools: LlamaPool[] = [];
@@ -139,8 +151,9 @@ function compactPrimaryPoolsForTrackedStablecoins(
       if (!(error instanceof ExpectedPoolInputError)) throw error;
       recordPoolRejection(rejectionMap, pool, error, lookups);
       rejectedPoolCount++;
-      if (typeof pool?.tvlUsd === "number" && Number.isFinite(pool.tvlUsd) && pool.tvlUsd > 0) {
-        rejectedPoolTvlUsd += pool.tvlUsd;
+      const rejectedTvl = pool != null && typeof pool === "object" ? (pool as Partial<LlamaPool>).tvlUsd : undefined;
+      if (typeof rejectedTvl === "number" && Number.isFinite(rejectedTvl) && rejectedTvl > 0) {
+        rejectedPoolTvlUsd += rejectedTvl;
       }
       continue;
     }
@@ -173,7 +186,7 @@ export async function fetchDataSources(
   // repo's six-request budget during the Curve parallel phase that follows.
   let [llamaResult, protocolsResult] = await Promise.all([
     dlYieldsAllowed
-      ? fetchJsonWithRetry<DefiLlamaYieldsPayload>(
+      ? fetchJsonWithRetry<unknown>(
           DEFILLAMA_YIELDS_URL,
           { headers: { "User-Agent": USER_AGENT }, signal },
           2,
@@ -198,13 +211,16 @@ export async function fetchDataSources(
   if (dlYieldsAllowed) {
     if (llamaResult?.response.ok) {
       try {
-        const llamaData = llamaResult.body;
-        if (Array.isArray(llamaData?.data) && llamaData.data.length >= 1000) {
+        const llamaPayload = DefiLlamaYieldsPayloadSchema.safeParse(llamaResult.body);
+        const llamaData = llamaPayload.success ? llamaPayload.data : null;
+        if (llamaData?.data && llamaData.data.length >= 1000) {
           const rawPools = llamaData.data;
           rawPoolCount = rawPools.length;
           for (const pool of rawPools) {
-            if (typeof pool?.project !== "string" || pool.exposure === "single") continue;
-            fallbackDexProjects.add(pool.project);
+            if (pool == null || typeof pool !== "object") continue;
+            const candidate = pool as { project?: unknown; exposure?: unknown };
+            if (typeof candidate.project !== "string" || candidate.exposure === "single") continue;
+            fallbackDexProjects.add(candidate.project);
           }
           logWorkerEvent({
             scope: "lib",
@@ -285,13 +301,16 @@ export async function fetchDataSources(
           }
         } else {
           await recordOutcome(db, CIRCUIT_SOURCE.DL_YIELDS, false);
+          const issue = llamaPayload.success ? null : llamaPayload.error.issues[0];
           logWorkerEvent({
             scope: "lib",
             job: "sync-dex-liquidity",
             level: "warn",
             event: "defillama-yields-degraded",
-            message: "DeFiLlama returned too few pools",
-            metadata: { poolCount: llamaData.data?.length ?? 0 },
+            message: issue
+              ? `DeFiLlama yields payload failed schema validation at ${issue.path.join(".") || "root"}: ${issue.message}`
+              : "DeFiLlama returned too few pools",
+            metadata: { poolCount: llamaData?.data?.length ?? 0 },
           });
         }
       } catch (e) {
@@ -498,17 +517,21 @@ export async function fetchDataSources(
   if (curveCircuitAllowed) {
     const curveResults = await mapWithConcurrency(CURVE_CHAINS, DEX_CURVE_FETCH_CONCURRENCY, async (chain) => {
       const readStartedAtSec = Math.floor(Date.now() / 1000);
-      const result = await fetchJsonWithRetry<CurveApiPayload>(
+      const result = await fetchJsonWithRetry<unknown>(
         curvePoolsApiUrl(chain),
         { headers: { "User-Agent": USER_AGENT }, signal },
         2,
         { timeoutMs: PRIMARY_SOURCE_JSON_TIMEOUT_MS, maxResponseBytes: CURVE_MAX_RESPONSE_BYTES },
       );
-      if (!Array.isArray(result?.body?.data?.poolData)) return null;
-      result.body.readStartedAtSec = readStartedAtSec;
-      return result;
+      const payload = result && CurveApiPayloadSchema.safeParse(result.body);
+      if (!payload?.success || !payload.data.data?.poolData) return null;
+      return {
+        generatedTimeMs: payload.data.generatedTimeMs,
+        data: { poolData: payload.data.data.poolData },
+        readStartedAtSec,
+      };
     });
-    curvePayloads = curveResults.map((result) => result?.body ?? null);
+    curvePayloads = curveResults;
     curveFailedChains = CURVE_CHAINS.filter((_, index) => curvePayloads[index] == null);
     await recordOutcome(db, CIRCUIT_SOURCE.CURVE_LIQUIDITY_API, curveFailedChains.length === 0);
   } else {

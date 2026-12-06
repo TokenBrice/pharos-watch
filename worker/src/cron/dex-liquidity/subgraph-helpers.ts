@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import { fetchJsonWithRetry } from "../../lib/fetch-retry";
 import { USER_AGENT } from "../../lib/constants";
@@ -5,6 +6,13 @@ import { throwIfAborted, yieldToEventLoop } from "../../lib/abort";
 import { isResponseBodyTooLargeError } from "../../lib/response-body";
 import { SUBGRAPH_PAGE_MAX_RESPONSE_BYTES, SUBGRAPH_PER_CHAIN_TIMEOUT_MS } from "./constants";
 import type { DexPriceObs } from "./types";
+
+// `data` stays opaque because extractEntities is each source's own decoder;
+// `errors[].message` is the only envelope field this reader dereferences.
+const SubgraphPageSchema = z.object({
+  data: z.unknown().optional(),
+  errors: z.array(z.object({ message: z.string().nullable().optional() })).nullable().optional(),
+});
 
 export type SubgraphPriceObservation = { stablecoinId: string; obs: DexPriceObs };
 
@@ -88,10 +96,7 @@ export async function fetchSubgraphEntities<TEntity>(
     for (let page = 0; page < maxPages; page++) {
       throwIfAborted(config.signal);
       const skip = pageSize > 0 ? page * pageSize : 0;
-      const result = await fetchJsonWithRetry<{
-        data?: unknown;
-        errors?: { message: string }[];
-      }>(config.subgraphUrl, {
+      const result = await fetchJsonWithRetry<unknown>(config.subgraphUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json", "User-Agent": USER_AGENT },
         body: JSON.stringify({ query: config.buildQuery(skip) }),
@@ -112,12 +117,23 @@ export async function fetchSubgraphEntities<TEntity>(
         break;
       }
 
-      const json = result.body;
+      const pageBody = SubgraphPageSchema.safeParse(result.body);
+      if (!pageBody.success) {
+        const issue = pageBody.error.issues[0];
+        logWorkerEventArgs("handler", "warn",
+          `[dex-liquidity] ${config.sourceLabel} malformed page for ${config.chain}: ${issue?.path.join(".") || "root"}: ${issue?.message}`,
+        );
+        shouldLogIndex = false;
+        failed = true;
+        failureReason = "malformed-response";
+        break;
+      }
+      const json = pageBody.data;
       const entities = config.extractEntities(json.data);
       if (json.errors?.length && warnOnGraphQlErrors) {
         logWorkerEventArgs("handler", "warn",
           `[dex-liquidity] ${config.sourceLabel} GraphQL errors for ${config.chain}:`,
-          json.errors.map((e) => e.message).join("; "),
+          json.errors.map((e) => e.message ?? "unknown error").join("; "),
         );
       }
       if (!Array.isArray(entities)) {

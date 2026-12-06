@@ -1,6 +1,8 @@
+import { z } from "zod";
 import { CURVE_LITE_DEPLOYMENTS, CURVE_NATIVE_DISCOVERY_CHAINS } from "@shared/lib/dex-deployment-coverage";
 import { canonicalExitRouteScopedId } from "@shared/types/exit-route-identity";
 import type { ContractDeployment } from "@shared/types/stablecoin-meta-primitives";
+import { isRecord } from "@shared/lib/type-guards";
 import { USER_AGENT } from "../../lib/constants";
 import { mapWithConcurrency } from "../../lib/concurrency";
 import { fetchJsonWithRetry } from "../../lib/fetch-retry";
@@ -9,7 +11,6 @@ import {
   DEX_LIQUIDITY_POOL_MIN_TVL_USD,
 } from "../dex-liquidity/constants";
 import { curveApiCoinBalance, curveApiTotalBalance } from "../dex-liquidity/curve-api-balances";
-import type { CurveApiPayload, CurvePool } from "../dex-liquidity/types";
 import { DISCOVERY_STAGE_TIMEOUT_MS, buildStageSignal, type CrawlStageContext } from "./staged-pool";
 import { makeDexDeploymentProviderCheck, type DexDeploymentProviderCheck } from "./types";
 
@@ -35,15 +36,45 @@ interface CurveTokenCensus {
  */
 export type CurveCensusRunCache = Map<string, ReadonlyMap<string, CurveTokenCensus>>;
 
-function indexCurveCensus(chain: string, poolData: readonly CurvePool[]): Map<string, CurveTokenCensus> {
+const CurveCensusCoinSchema = z.object({
+  address: z.string(),
+  symbol: z.string().nullable().optional(),
+  poolBalance: z.union([z.string(), z.number()]).nullable().optional(),
+  decimals: z.union([z.string(), z.number()]).nullable().optional(),
+  usdPrice: z.number().nullable().optional(),
+});
+
+const CurveCensusActivePoolSchema = z.object({
+  usdTotal: z.number().nullable().optional(),
+  coins: z.array(CurveCensusCoinSchema).nullable().optional(),
+});
+
+const CurveCensusPayloadSchema = z.object({
+  data: z.object({ poolData: z.array(z.unknown()).nullable().optional() }).nullable().optional(),
+});
+
+function indexCurveCensus(chain: string, poolData: readonly unknown[]): Map<string, CurveTokenCensus> | null {
   const index = new Map<string, CurveTokenCensus>();
   const lite = CURVE_LITE_DEPLOYMENTS.has(chain);
-  for (const pool of poolData) {
-    if (pool.isBroken === true || !pool.coins) continue;
-    const eligible = Number.isFinite(pool.usdTotal) && pool.usdTotal >= DEX_LIQUIDITY_POOL_MIN_TVL_USD;
+  for (const rawPool of poolData) {
+    if (!isRecord(rawPool)) return null;
+    // Skip broken/deprecated pools before active-pool coin validation.
+    if (rawPool.isBroken === true) continue;
+    const parsed = CurveCensusActivePoolSchema.safeParse(rawPool);
+    if (!parsed.success) return null;
+    const pool = parsed.data;
+    if (!pool.coins) continue;
+    const usdTotal = pool.usdTotal ?? Number.NaN;
+    const eligible = Number.isFinite(usdTotal) && usdTotal >= DEX_LIQUIDITY_POOL_MIN_TVL_USD;
     // A sub-floor partial valuation cannot rule out an eligible pool for this token.
-    const incomplete = !eligible && lite && (!Number.isFinite(pool.usdTotal) || pool.usdTotal < 0 ||
-      !Number.isFinite(curveApiTotalBalance(pool.coins.map(curveApiCoinBalance))));
+    const incomplete = !eligible && lite && (!Number.isFinite(usdTotal) || usdTotal < 0 ||
+      !Number.isFinite(curveApiTotalBalance(pool.coins.map((coin) => curveApiCoinBalance({
+        address: coin.address,
+        symbol: coin.symbol ?? "",
+        poolBalance: coin.poolBalance == null ? "" : String(coin.poolBalance),
+        decimals: coin.decimals == null ? "" : String(coin.decimals),
+        usdPrice: coin.usdPrice ?? Number.NaN,
+      })))));
     for (const token of new Set(pool.coins.map((coin) => canonicalExitRouteScopedId(chain, coin.address)))) {
       const entry = index.get(token) ?? { observedPoolCount: 0, incomplete: false };
       if (eligible) entry.observedPoolCount++;
@@ -73,7 +104,7 @@ export async function crawlCurvePoolsStage(input: {
   if (targetsByChain.size === 0 || input.context.timeExceeded()) return { providerChecks: [] };
 
   const fetchCurveCensus = async (chain: string): Promise<Map<string, CurveTokenCensus> | null> => {
-    const result = await fetchJsonWithRetry<CurveApiPayload>(
+    const result = await fetchJsonWithRetry<unknown>(
       curvePoolsApiUrl(chain),
       {
         headers: { "User-Agent": USER_AGENT },
@@ -85,8 +116,10 @@ export async function crawlCurvePoolsStage(input: {
         maxResponseBytes: CURVE_DISCOVERY_MAX_RESPONSE_BYTES,
       },
     );
-    const poolData = result?.body?.data?.poolData;
-    return Array.isArray(poolData) ? indexCurveCensus(chain, poolData) : null;
+    const payload = result ? CurveCensusPayloadSchema.safeParse(result.body) : null;
+    if (!payload?.success) return null;
+    const poolData = payload.data.data?.poolData;
+    return poolData ? indexCurveCensus(chain, poolData) : null;
   };
 
   const checks = await mapWithConcurrency(

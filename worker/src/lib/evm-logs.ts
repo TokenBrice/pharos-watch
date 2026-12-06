@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { ETHERSCAN_V2_BASE } from "./constants";
 import { decimalNumberFromBigInt, parseQuantityHex } from "./bigint";
 import { fetchJsonWithRetry } from "./fetch-retry";
@@ -6,6 +7,16 @@ import { throwIfAborted } from "./abort";
 
 const MAX_RECURSION_DEPTH = 8;
 const ETHERSCAN_MAX_RESULTS = 1000;
+
+/** Etherscan v2 proxy replies are raw JSON-RPC envelopes; only the hex quantity is read here. */
+const EtherscanBlockNumberSchema = z.object({ result: z.string().optional() });
+
+/** `result` is an array of logs or an error string; the caller proves which before trusting it. */
+const EtherscanLogsResponseSchema = z.object({
+  status: z.string().optional(),
+  message: z.string().optional(),
+  result: z.unknown().optional(),
+});
 
 
 export interface SubrequestBudget {
@@ -107,13 +118,15 @@ export async function getEvmBlockNumber(
   try {
     budget.count++;
     const json = await rateLimit(async () => {
-      const result = await fetchJsonWithRetry<{ result?: string }>(
+      const result = await fetchJsonWithRetry<unknown>(
         `${ETHERSCAN_V2_BASE}?${params}`,
         { signal },
         0,
         { returnFinalResponse: true, maxResponseBytes: 256 * 1024 },
       );
-      return result?.response.ok ? result.body : null;
+      if (!result?.response.ok) return null;
+      const envelope = EtherscanBlockNumberSchema.safeParse(result.body);
+      return envelope.success ? envelope.data : null;
     });
     const parsed = parseQuantityHex(json?.result);
     if (parsed == null) return null;
@@ -248,7 +261,7 @@ export async function fetchEvmLogsForTopicWithCompleteness(
     budget.count++;
     calls++;
     const timeout = AbortSignal.timeout(remainingMs);
-    const result = await fetchJsonWithRetry<{ status: string; message: string; result: unknown }>(
+    const result = await fetchJsonWithRetry<unknown>(
       `${ETHERSCAN_V2_BASE}?${params}`,
       {
         signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
@@ -262,7 +275,8 @@ export async function fetchEvmLogsForTopicWithCompleteness(
       }
       return null;
     }
-    return result.body;
+    const envelope = EtherscanLogsResponseSchema.safeParse(result.body);
+    return envelope.success ? envelope.data : null;
   });
 
   if (!json || json.status !== "1" || !Array.isArray(json.result)) {

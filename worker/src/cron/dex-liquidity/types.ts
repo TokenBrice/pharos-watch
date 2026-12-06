@@ -494,7 +494,7 @@ export interface DataSources {
 export interface CurveApiPayload {
   generatedTimeMs?: unknown;
   readStartedAtSec?: number;
-  data?: { poolData?: CurvePool[] };
+  data?: { poolData?: unknown[] };
 }
 
 export interface CurveLookups {

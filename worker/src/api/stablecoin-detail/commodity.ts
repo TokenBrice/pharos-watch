@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { DEFILLAMA_API, DEFILLAMA_COINS } from "../../lib/constants";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
 import { bucketUnixMillisecondsToUtcDay, bucketUnixSecondsToUtcDay } from "@shared/lib/time-buckets";
@@ -5,7 +6,8 @@ import { findAsOfSnapshot } from "@shared/lib/rate-series";
 import { isKinesisWrapperSupplyCutoverActive } from "@shared/lib/supply-perimeter-changes";
 import { isDedicatedSingleTokenGoldProtocolSlug } from "@shared/lib/commodity-protocols";
 import { fetchCoinGeckoMarketHistory } from "../../lib/coingecko-market-history";
-import { fetchJsonWithRetry } from "../../lib/fetch-retry";
+import { fetchJsonWithRetry, fetchJsonWithSchema } from "../../lib/fetch-retry";
+import { logWorkerEventArgs } from "../../lib/structured-log";
 import { screenDailyPriceOutliers } from "../../lib/historical-market-prices";
 import {
   buildNativeSupplyBuckets,
@@ -27,6 +29,15 @@ export interface CommodityDetailConfig {
   coingeckoApiKey?: string | null;
 }
 
+const DefiLlamaProtocolTvlPointSchema = z.object({
+  date: z.number(),
+  totalLiquidityUSD: z.number(),
+});
+
+const DefiLlamaProtocolSchema = z.object({
+  tvl: z.array(z.unknown()).nullable().optional(),
+});
+
 /**
  * Builds chart-compatible commodity tokens from DefiLlama protocol TVL + prices,
  * with CoinGecko market_chart fallback.
@@ -47,10 +58,9 @@ export async function fetchCommodityTokens(
       { timeoutMs: DETAIL_UPSTREAM_TIMEOUT_MS },
     ) : Promise.resolve(null),
     useProtocol
-      ? fetchJsonWithRetry<{
-          tvl?: { date: number; totalLiquidityUSD: number }[];
-        }>(
+      ? fetchJsonWithSchema(
           `${DEFILLAMA_API}/protocol/${config.protocolSlug}`,
+          DefiLlamaProtocolSchema,
           undefined,
           DETAIL_UPSTREAM_MAX_RETRIES,
           { timeoutMs: DETAIL_UPSTREAM_TIMEOUT_MS },
@@ -71,15 +81,27 @@ export async function fetchCommodityTokens(
   }
 
   let tvlHistory: { date: number; totalLiquidityUSD: number }[] = [];
-  if (protocolResult?.response.ok) {
-    const protocolData = protocolResult.body;
-    tvlHistory = protocolData.tvl ?? [];
-  } else if (useProtocol) {
-    logUpstreamFailure(
-      "defillama-protocol-detail",
-      config.stablecoinId,
-      protocolResult?.response.status ?? "no-response",
+  if (!protocolResult || !protocolResult.response.ok) {
+    if (useProtocol) {
+      logUpstreamFailure(
+        "defillama-protocol-detail",
+        config.stablecoinId,
+        protocolResult?.response.status ?? "no-response",
+      );
+    }
+  } else if (!protocolResult.success) {
+    logWorkerEventArgs(
+      "api",
+      "warn",
+      `[detail] upstream failure source=defillama-protocol-detail stablecoin=${config.stablecoinId} schema-invalid: ${protocolResult.failure.message}`,
     );
+  } else {
+    tvlHistory = (protocolResult.body.tvl ?? []).flatMap((point) => {
+      const parsed = DefiLlamaProtocolTvlPointSchema.safeParse(point);
+      return parsed.success && Number.isFinite(parsed.data.date) && Number.isFinite(parsed.data.totalLiquidityUSD)
+        ? [parsed.data]
+        : [];
+    });
   }
 
   // Merge TVL history with price data to produce chart-compatible tokens array.

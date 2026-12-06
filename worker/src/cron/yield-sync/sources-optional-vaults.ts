@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { getCronJobMeta } from "@shared/lib/cron-jobs";
 import { parseRetryAfterSeconds } from "@shared/lib/retry-after";
 import { createTimeoutSignal } from "@shared/lib/timeout-signal";
@@ -22,14 +23,13 @@ import {
 import { buildMorphoFilters, resolveMorphoTrackedAsset } from "./optional-source-identity";
 import type { ResolvedYield, ResolvedYieldCandidate } from "./types";
 
-interface YdaemonVault {
-  address?: string;
+const YdaemonVaultSchema = z.object({
   /** ydaemon exposes the vault's underlying deposit token as `token`. */
-  token?: { address?: string };
-  tvl?: { tvl?: number };
-  apr?: { netAPR?: number };
-  info?: { isRetired?: boolean };
-}
+  token: z.object({ address: z.string().nullable().optional() }).nullable().optional(),
+  tvl: z.object({ tvl: z.number().nullable().optional() }).nullable().optional(),
+  apr: z.object({ netAPR: z.number().nullable().optional() }).nullable().optional(),
+  info: z.object({ isRetired: z.boolean().nullable().optional() }).nullable().optional(),
+});
 
 const YEARN_YBOLD_VAULT = "0x9f4330700a36b29952869fac9b33f45eedd8a3d8";
 const YEARN_YSYBOLD_VAULT = "0x23346b04a7f55b8760e5860aa5a77383d63491cd";
@@ -49,30 +49,36 @@ const YEARN_YBOLD_MAX_APY_PERCENT = 100;
  * silently publish an unrelated vault's return under yBOLD.
  */
 export async function fetchYearnYboldSource(signal?: AbortSignal): Promise<ResolvedYield | null> {
-  const yboldResult = await fetchJsonWithRetry<YdaemonVault>(
+  const yboldResult = await fetchJsonWithRetry<unknown>(
     `${YDAEMON_ETHEREUM_VAULT_URL}${YEARN_YBOLD_VAULT}`,
     { headers: { Accept: "application/json", "User-Agent": USER_AGENT }, signal },
     0,
     { timeoutMs: OPTIONAL_PROTOCOL_REQUEST_TIMEOUT_MS },
   );
   if (!yboldResult?.response.ok) return null;
-  if (yboldResult.body.info?.isRetired) return null;
-  if (yboldResult.body.token?.address?.toLowerCase() !== LIQUITY_BOLD_TOKEN) return null;
+  const yboldPayload = YdaemonVaultSchema.safeParse(yboldResult.body);
+  if (!yboldPayload.success) return null;
+  const ybold = yboldPayload.data;
+  if (ybold.info?.isRetired) return null;
+  if (ybold.token?.address?.toLowerCase() !== LIQUITY_BOLD_TOKEN) return null;
 
-  const sourceTvlUsd = getFiniteNumber(yboldResult.body.tvl?.tvl);
+  const sourceTvlUsd = getFiniteNumber(ybold.tvl?.tvl);
   if (sourceTvlUsd == null || sourceTvlUsd < YEARN_YBOLD_MIN_TVL_USD) return null;
 
-  const stakedResult = await fetchJsonWithRetry<YdaemonVault>(
+  const stakedResult = await fetchJsonWithRetry<unknown>(
     `${YDAEMON_ETHEREUM_VAULT_URL}${YEARN_YSYBOLD_VAULT}`,
     { headers: { Accept: "application/json", "User-Agent": USER_AGENT }, signal },
     0,
     { timeoutMs: OPTIONAL_PROTOCOL_REQUEST_TIMEOUT_MS },
   );
   if (!stakedResult?.response.ok) return null;
-  if (stakedResult.body.info?.isRetired) return null;
-  if (stakedResult.body.token?.address?.toLowerCase() !== YEARN_YBOLD_VAULT) return null;
+  const stakedPayload = YdaemonVaultSchema.safeParse(stakedResult.body);
+  if (!stakedPayload.success) return null;
+  const staked = stakedPayload.data;
+  if (staked.info?.isRetired) return null;
+  if (staked.token?.address?.toLowerCase() !== YEARN_YBOLD_VAULT) return null;
 
-  const netApr = getFiniteNumber(stakedResult.body.apr?.netAPR);
+  const netApr = getFiniteNumber(staked.apr?.netAPR);
   if (netApr == null) return null;
 
   const apy = netApr * 100;
@@ -347,28 +353,43 @@ interface PendleMarket {
   categoryIds: string[];
 }
 
-interface KongVault {
-  address: string;
-  name: string;
-  yearn: boolean;
-  asset: { symbol: string; address?: string | null };
-  tvl: { close: number } | null;
-  apy: { net: number | null; blockTime?: string | null } | null;
-  meta: { category: string | null; isRetired: boolean | null } | null;
-}
+const KongVaultSchema = z.object({
+  address: z.string().nullable().optional(),
+  name: z.string().nullable().optional(),
+  yearn: z.boolean().nullable().optional(),
+  asset: z.object({
+    symbol: z.string().nullable().optional(),
+    address: z.string().nullable().optional(),
+  }).nullable().optional(),
+  tvl: z.object({ close: z.number().nullable().optional() }).nullable().optional(),
+  apy: z.object({
+    net: z.number().nullable().optional(),
+    blockTime: z.string().nullable().optional(),
+  }).nullable().optional(),
+  meta: z.object({
+    category: z.string().nullable().optional(),
+    isRetired: z.boolean().nullable().optional(),
+  }).nullable().optional(),
+});
+const KongVaultsResponseSchema = z.object({
+  data: z.object({ vaults: z.array(z.unknown()).nullable().optional() }).nullable().optional(),
+  // Read by `hasGraphqlErrorTouchingField` to decide whether the vault list is complete.
+  errors: z.unknown().optional(),
+});
 
-interface BeefyVault {
-  id: string;
-  name: string;
-  token: string;
-  assets: string[];
-  status: string;
-  chain: string;
-  platformId: string;
-  tokenAddress: string;
-}
-
-type BeefyTvlPayload = Record<string, number | null | Record<string, number | null>>;
+const BeefyVaultSchema = z.object({
+  id: z.string().nullable().optional(),
+  name: z.string().nullable().optional(),
+  assets: z.array(z.unknown()).nullable().optional(),
+  status: z.string().nullable().optional(),
+  chain: z.string().nullable().optional(),
+  tokenAddress: z.string().nullable().optional(),
+});
+const BeefyVaultsSchema = z.array(z.unknown());
+/** `/apy` and `/tvl` can carry non-numeric/unreferenced entries; active vaults validate their own lookups. */
+const BeefyApySchema = z.record(z.string(), z.unknown());
+const BeefyTvlSchema = z.record(z.string(), z.unknown());
+type BeefyTvlPayload = z.infer<typeof BeefyTvlSchema>;
 
 const BEEFY_CHAIN_ALIASES: Record<string, string> = {
   avax: "avalanche",
@@ -433,8 +454,9 @@ function resolveBeefyTvl(tvlMap: BeefyTvlPayload, chain: string, vaultId: string
   const evmChainId = CHAIN_META[chain]?.evmChainId;
   if (evmChainId != null) {
     const chainTvlMap = tvlMap[String(evmChainId)];
-    if (chainTvlMap && typeof chainTvlMap === "object" && !Array.isArray(chainTvlMap)) {
-      return chainTvlMap[vaultId] ?? null;
+    if (isRecord(chainTvlMap)) {
+      const value = chainTvlMap[vaultId];
+      return typeof value === "number" ? value : null;
     }
   }
 
@@ -1010,7 +1032,7 @@ export async function fetchYearnKongSources(signal?: AbortSignal): Promise<Suppl
       const seenAddresses = new Set<string>();
       if (budget.budgetController.signal.aborted) break;
       try {
-        const result = await fetchJsonWithRetry<{ data?: { vaults?: KongVault[] }; errors?: unknown }>(
+        const result = await fetchJsonWithRetry<unknown>(
           "https://kong.yearn.fi/api/gql",
           {
             method: "POST",
@@ -1036,9 +1058,14 @@ export async function fetchYearnKongSources(signal?: AbortSignal): Promise<Suppl
           degraded = true;
           continue;
         }
+        const payload = KongVaultsResponseSchema.safeParse(result.body);
+        if (!payload.success) {
+          degraded = true;
+          continue;
+        }
         const sourceFetchedAt = Math.floor(Date.now() / 1000);
 
-        const body = result.body;
+        const body = payload.data;
         const vaults = body.data?.vaults;
         if (!Array.isArray(vaults)) {
           degraded = true;
@@ -1048,7 +1075,10 @@ export async function fetchYearnKongSources(signal?: AbortSignal): Promise<Suppl
         // without a path into) `vaults` means the list may be missing vaults.
         if (hasGraphqlErrorTouchingField(body.errors, "vaults")) degraded = true;
 
-        for (const vault of vaults) {
+        for (const rawVault of vaults) {
+          const parsedVault = KongVaultSchema.safeParse(rawVault);
+          if (!parsedVault.success) continue;
+          const vault = parsedVault.data;
           if (
             !isNonEmptyString(vault.address) ||
             !isNonEmptyString(vault.name) ||
@@ -1074,7 +1104,7 @@ export async function fetchYearnKongSources(signal?: AbortSignal): Promise<Suppl
           seenAddresses.add(vault.address.toLowerCase());
           const chain = normalizeChainId(chainId);
           if (!chain) continue;
-          const normalizedAssetAddress = vault.asset.address?.toLowerCase() ?? null;
+          const normalizedAssetAddress = vault.asset?.address?.toLowerCase() ?? null;
           const isK3Sbold =
             chain === "ethereum" &&
             normalizedAssetAddress === "0x9f4330700a36b29952869fac9b33f45eedd8a3d8" &&
@@ -1085,7 +1115,7 @@ export async function fetchYearnKongSources(signal?: AbortSignal): Promise<Suppl
           results.push(buildSupplementalCandidate(
             {
               stablecoinId: isK3Sbold ? "sbold-k3-capital" : undefined,
-              symbol: vault.asset.symbol, chain, address: vault.asset.address ?? null,
+              symbol: vault.asset.symbol, chain, address: vault.asset?.address ?? null,
             },
             netApy * 100, vault.address, tvl,
             `protocol-api:${sourceNamespace}:${chain}:${vault.address.toLowerCase()}`,
@@ -1129,19 +1159,19 @@ export async function fetchBeefySources(signal?: AbortSignal): Promise<Supplemen
   const budget = createOptionalSourceBudget("Beefy sources", OPTIONAL_PROTOCOL_API_BUDGET_MS, signal);
   try {
     const [apyRes, vaultsRes, tvlRes] = await Promise.all([
-      fetchJsonWithRetry<Record<string, number | null>>(
+      fetchJsonWithRetry<unknown>(
         "https://api.beefy.finance/apy",
         { headers: { Accept: "application/json", "User-Agent": USER_AGENT }, signal: budget.signal },
         0,
         { timeoutMs: OPTIONAL_PROTOCOL_REQUEST_TIMEOUT_MS },
       ),
-      fetchJsonWithRetry<BeefyVault[]>(
+      fetchJsonWithRetry<unknown>(
         "https://api.beefy.finance/vaults",
         { headers: { Accept: "application/json", "User-Agent": USER_AGENT }, signal: budget.signal },
         0,
         { timeoutMs: OPTIONAL_PROTOCOL_REQUEST_TIMEOUT_MS },
       ),
-      fetchJsonWithRetry<BeefyTvlPayload>(
+      fetchJsonWithRetry<unknown>(
         "https://api.beefy.finance/tvl",
         { headers: { Accept: "application/json", "User-Agent": USER_AGENT }, signal: budget.signal },
         0,
@@ -1151,21 +1181,28 @@ export async function fetchBeefySources(signal?: AbortSignal): Promise<Supplemen
     if (!apyRes?.response.ok || !vaultsRes?.response.ok || !tvlRes?.response.ok) {
       return { candidates: [], degraded: true };
     }
-    const sourceFetchedAt = Math.floor(Date.now() / 1000);
-
-    const apyMap = apyRes.body;
-    const vaults = vaultsRes.body;
-    const tvlMap = tvlRes.body;
-    if (!Array.isArray(vaults)) return { candidates: [], degraded: true };
+    const apyPayload = BeefyApySchema.safeParse(apyRes.body);
+    const vaultsPayload = BeefyVaultsSchema.safeParse(vaultsRes.body);
+    const tvlPayload = BeefyTvlSchema.safeParse(tvlRes.body);
     // A different document shape here silently matches nothing, so treat it as
     // a parse failure rather than as "the provider has no eligible vaults".
-    if (!isRecord(apyMap) || !isRecord(tvlMap)) return { candidates: [], degraded: true };
+    if (!apyPayload.success || !vaultsPayload.success || !tvlPayload.success) {
+      return { candidates: [], degraded: true };
+    }
+    const sourceFetchedAt = Math.floor(Date.now() / 1000);
+
+    const apyMap = apyPayload.data;
+    const vaults = vaultsPayload.data;
+    const tvlMap = tvlPayload.data;
 
     const results: ResolvedYieldCandidate[] = [];
-    for (const vault of vaults) {
-      if (!vault || !isNonEmptyString(vault.id)) continue;
+    for (const rawVault of vaults) {
+      const parsedVault = BeefyVaultSchema.safeParse(rawVault);
+      if (!parsedVault.success) continue;
+      const vault = parsedVault.data;
+      if (!isNonEmptyString(vault.id)) continue;
       if (vault.status !== "active") continue;
-      if (!vault.assets || vault.assets.length !== 1 || !isNonEmptyString(vault.assets[0])) continue;
+      if (!Array.isArray(vault.assets) || vault.assets.length !== 1 || !isNonEmptyString(vault.assets[0])) continue;
       const chain = resolveBeefyCanonicalChain(vault.chain);
       if (!chain) continue;
       if (!isNonEmptyString(vault.tokenAddress)) continue;

@@ -1,15 +1,12 @@
+import { z } from "zod";
 import { ZEPHYR_YIELD_HISTORY_POLICY } from "@shared/lib/yield-source-history";
 import { fetchJsonWithRetry } from "../fetch-retry";
 import { USER_AGENT } from "../constants";
 import { logWorkerEventArgs } from "../structured-log";
 
-interface ZephyrReturnWindow {
-  effectiveApy?: number;
-}
-
-interface ZephyrHistoricalReturns {
-  oneDay?: ZephyrReturnWindow;
-}
+const ZephyrHistoricalReturnsSchema = z.object({
+  oneDay: z.object({ effectiveApy: z.number().nullable().optional() }).optional(),
+});
 
 interface ZephyrYieldSourceResult {
   currentApy: number;
@@ -69,7 +66,7 @@ function isStaleResponse(res: Response): boolean {
 
 export async function fetchZephyrZysSource(signal?: AbortSignal): Promise<ZephyrYieldSourceResult | null> {
   try {
-    const result = await fetchJsonWithRetry<ZephyrHistoricalReturns>(
+    const result = await fetchJsonWithRetry<unknown>(
       ZEPHYR_HISTORICAL_RETURNS_URL,
       {
         headers: { Accept: "application/json", "User-Agent": USER_AGENT },
@@ -79,6 +76,8 @@ export async function fetchZephyrZysSource(signal?: AbortSignal): Promise<Zephyr
       { timeoutMs: OPTIONAL_PROTOCOL_REQUEST_TIMEOUT_MS },
     );
     if (!result?.response.ok) return null;
+    const payload = ZephyrHistoricalReturnsSchema.safeParse(result.body);
+    if (!payload.success) return null;
 
     if (isStaleResponse(result.response)) {
       logWorkerEventArgs("handler", "warn",
@@ -104,8 +103,7 @@ export async function fetchZephyrZysSource(signal?: AbortSignal): Promise<Zephyr
       return null;
     }
 
-    const body = result.body;
-    const oneDayApy = getFiniteNumber(body.oneDay?.effectiveApy);
+    const oneDayApy = getFiniteNumber(payload.data.oneDay?.effectiveApy);
     if (
       oneDayApy == null ||
       oneDayApy < ZEPHYR_MIN_APY_PERCENT ||
