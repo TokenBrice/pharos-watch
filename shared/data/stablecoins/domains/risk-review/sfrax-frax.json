@@ -73,8 +73,8 @@
     "reviewedAt": "2026-10-15"
   },
   "bridgeRouteRisk": {
-    "tier": "opaque-or-unknown",
-    "summary": "The native Ethereum vault has nine identified legacy sFRAX representation mints, including the separately verified Solana mint. Prefunded Fraxferry inventories, LayerZero mint/burn paths and migrated legacy escrow require distinct accounting; a complete cross-chain transport and holder-liability reconciliation is not established.",
+    "tier": "external-validated-network",
+    "summary": "The native Ethereum vault has nine identified legacy sFRAX representation mints, including the separately verified Solana mint. Prefunded Fraxferry inventories, LayerZero mint/burn paths and migrated legacy escrow require distinct accounting; a complete cross-chain transport and holder-liability reconciliation is not established. Route re-review 2026-12-06: the five remaining representations were classified on pinned reads. Arbitrum, Avalanche, BSC and Optimism are Frax-operated Fraxferry lock-mint representations (issuer-native-lock-mint) whose sole minter and ferry owner is each chain's 3-of-5 governor Safe and whose ferry captain and first officer are one operator; Avalanche currently has zero outstanding representation and a paused, empty Ethereum-side ferry. Solana is the LayerZero legacy sFRAX OFT (external-validated-network) administered by a single on-curve key that also holds the program upgrade authority. Ferry inventory is governor-minted and not conserved against the Ethereum lock, so cross-chain liability accounting remains unreconciled even though no route is left unresolved. This does not refresh the aggregate review date or the native and EVM OFT routes' checkpoints.",
     "reviewedAt": "2026-10-15",
     "reviewer": "Rev_SfraxFrax batch64 primary-evidence review",
     "confidence": "manual-review",
@@ -86,6 +86,18 @@
       {
         "label": "Exact native Ethereum share source",
         "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xa663b02cf0a4b149d2ad41910cb81e23e1c41c32"
+      },
+      {
+        "label": "Issuer Fraxferry process, roles and capped-inventory risk model, retrieved 2026-12-06",
+        "url": "https://docs.frax.finance/cross-chain/bridge"
+      },
+      {
+        "label": "Official Fraxferry sFRAX pair registry (Ethereum and destination sides), retrieved 2026-12-06",
+        "url": "https://raw.githubusercontent.com/FraxFinance/frax-solidity/master/src/types/constants.ts"
+      },
+      {
+        "label": "Verified Fraxferry source: embark locks, depart/disembark release from own balance after the batch hash and 22-hour wait; no mint or burn",
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x2453b1fbd17cea069a31c9d16a27f4f93a85cc0d"
       }
     ],
     "routes": [
@@ -121,16 +133,16 @@
         "destinationChain": "arbitrum",
         "canonicalChain": "ethereum",
         "contractAddress": "0xe3b3fe7bca19ca77ad877a5bebab186becfad906",
-        "protocol": "Frax legacy sFRAX representation",
-        "issuanceModel": "unknown",
-        "routeClass": "unknown",
-        "riskTier": "opaque-or-unknown",
-        "semantics": "unknown",
-        "scope": "unknown",
-        "reviewDisposition": "unresolved",
-        "reviewNote": "Identity, 18 decimals and deployed code were pinned independently of the stale issuer table. Verified CrossChainCanonicalV2 permits owner/timelock-authorized minter membership and minter_mint. Scoped 2026-10-21 research at Arbitrum516791319 confirms the one-entry minter array contains governor Safe0xe61d9ed1e5dc261d1e90a99304fadcef2c76fd10, not a locking bridge. The official reciprocal Fraxferry pair is Ethereum0x2453b1fbd17cea069a31c9d16a27f4f93a85cc0d / Arbitrum0x1b0b9991df27a4f2847478127d51fb29883882f5; the remote ferry holds23865.63616174 of30000 issued shares and Ethereum holds14710.28083236 native shares. Prefunded inventory is not circulating holder float or proof of mechanically conserved lock-mint liabilities. Both execution tails reach their counterpart transaction counts, with matching source hashes; this closes those observed queue-tail boundaries only. Complete accounting, historical cancellations, auxiliary funding and whole-holder claims remain unresolved; original route review/pin is not renewed.",
-        "observedAt": "2026-10-15",
-        "observedBlock": 515038652,
+        "protocol": "Fraxferry canonical sFRAX representation (CrossChainCanonicalV2)",
+        "issuanceModel": "bridge-representation",
+        "routeClass": "canonical",
+        "riskTier": "issuer-native-lock-mint",
+        "semantics": "lock-mint",
+        "scope": "peripheral",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Identity, 18 decimals and deployed code were pinned independently of the stale issuer table. Verified CrossChainCanonicalV2 permits owner/timelock-authorized minter membership and minter_mint. Scoped 2026-10-21 research at Arbitrum516791319 confirms the one-entry minter array contains governor Safe0xe61d9ed1e5dc261d1e90a99304fadcef2c76fd10, not a locking bridge. The official reciprocal Fraxferry pair is Ethereum0x2453b1fbd17cea069a31c9d16a27f4f93a85cc0d / Arbitrum0x1b0b9991df27a4f2847478127d51fb29883882f5; the remote ferry holds23865.63616174 of30000 issued shares and Ethereum holds14710.28083236 native shares. Prefunded inventory is not circulating holder float or proof of mechanically conserved lock-mint liabilities. Both execution tails reach their counterpart transaction counts, with matching source hashes; this closes those observed queue-tail boundaries only. Complete accounting, historical cancellations, auxiliary funding and whole-holder claims remain unresolved; original route review/pin is not renewed. Route classification resolved 2026-12-06: at arbitrum block 530579456 (hash 0xc266d18803e8f0c3f267905dd750cf8b0aa29f7273493b8b3133dda2ee857089, 2026-12-05T22:02:49Z) the CrossChainCanonicalV2 representation (9,741-byte runtime, SHA-256 673394bd1e2deea60276caac13a5d9361b47bf2c67224d594378204e9b2ad79f) returned Staked FRAX / sFRAX / 18 decimals, totalSupply 30,000, owner() and timelock_address() both the 3-of-5 governor Safe 0xe61d9ed1e5dc261d1e90a99304fadcef2c76fd10, and that Safe as the sole minters_array(0) entry, so the governor can mint unbounded representation supply through minter_mint. Cross-chain transport is Frax's own Fraxferry, not LayerZero: the official frax-solidity constants pair Ethereum ferry 0x2453b1fbd17cea069a31c9d16a27f4f93a85cc0d (token native sFRAX 0xa663b02cf0a4b149d2ad41910cb81e23e1c41c32, target this representation, chain 1 to 42161) with the arbitrum ferry 0x1b0b9991df27a4f2847478127d51fb29883882f5 (token this representation, target native sFRAX). Verified Fraxferry source locks tokens in embark() and releases them from its own balance in disembark() after the captain's depart() hash and a 22-hour minimum wait; it never mints or burns. At the pin the arbitrum ferry holds 24,110.63616174 of 30,000 issued shares, is owned by the same governor Safe with nominatedOwner zero, paused false and executeIndex 62, and has captain == firstOfficer == 0xBB437059584e30598b3AF0154472E47E6e2a45B9, so one operator both proposes and executes release batches. The Ethereum-side ferry 0x2453b1fbd17cea069a31c9d16a27f4f93a85cc0d holds 14,485.28083236 native sFRAX and is not paused at Ethereum block 26542080 (hash 0x697490f9366acc41d4a75406f5da91dcc6c4d5fa0e5336b97847d46658de6872, 2026-12-02T11:17:11Z) with executeIndex 42. Destination inventory is governor-minted and released by the ferry, so totalSupply is not an escrow-matched floating allocation and the ferry balance is not mechanically conserved against the Ethereum lock; historical cancellations, auxiliary funding and whole-holder accounting remain unresolved. The ferry contract does not verify batch contents against source-chain embark events on-chain; safety rests on the crew dispute window and the owner's removeBatches and jettison powers.",
+        "observedAt": "2026-12-05",
+        "observedBlock": 530579456,
         "sources": [
           {
             "label": "Issuer deployment identity lead",
@@ -151,7 +163,34 @@
           {
             "label": "Exact canonical implementation and storage layout matched to Arbitrum516791319 runtime",
             "url": "https://sourcify.dev/server/v2/contract/42161/0xe3b3fe7bca19ca77ad877a5bebab186becfad906?fields=all"
+          },
+          {
+            "label": "arbitrum pinned token, minter and Fraxferry reads at block 530579456 (2026-12-05T22:02:49Z)",
+            "url": "https://arb-mainnet.g.alchemy.com/v2/"
+          },
+          {
+            "label": "Ethereum block 26542080 (hash 0x697490f9366acc41d4a75406f5da91dcc6c4d5fa0e5336b97847d46658de6872, 2026-12-02T11:17:11Z): native sFRAX supply and the four Ethereum-side Fraxferry balances, owners and pause states",
+            "url": "https://eth-mainnet.g.alchemy.com/v2/"
+          },
+          {
+            "label": "Official Fraxferry sFRAX pair registry (Ethereum and destination sides), retrieved 2026-12-06",
+            "url": "https://raw.githubusercontent.com/FraxFinance/frax-solidity/master/src/types/constants.ts"
+          },
+          {
+            "label": "Verified Fraxferry source: embark locks, depart/disembark release from own balance after the batch hash and 22-hour wait; no mint or burn",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x2453b1fbd17cea069a31c9d16a27f4f93a85cc0d"
+          },
+          {
+            "label": "Issuer Fraxferry process, roles and capped-inventory risk model, retrieved 2026-12-06",
+            "url": "https://docs.frax.finance/cross-chain/bridge"
           }
+        ],
+        "controllerChain": "arbitrum",
+        "controllerAddress": "0xe61d9ed1e5dc261d1e90a99304fadcef2c76fd10",
+        "failureDomainKeys": [
+          "protocol:fraxferry",
+          "contract:arbitrum:0x1b0b9991df27a4f2847478127d51fb29883882f5",
+          "safe:arbitrum:0xe61d9ed1e5dc261d1e90a99304fadcef2c76fd10"
         ]
       },
       {
@@ -160,16 +199,16 @@
         "destinationChain": "avalanche",
         "canonicalChain": "ethereum",
         "contractAddress": "0x3405e88af759992937b84e58f2fe691ef0eea320",
-        "protocol": "Frax legacy sFRAX representation",
-        "issuanceModel": "unknown",
-        "routeClass": "unknown",
-        "riskTier": "opaque-or-unknown",
-        "semantics": "unknown",
-        "scope": "unknown",
-        "reviewDisposition": "unresolved",
-        "reviewNote": "Identity, 18 decimals and deployed code were pinned independently of the historical issuer table, which lists this Avalanche representation without a LayerZero label. The explorer response did not provide verified source. Complete implementation, controller, minter, transport and escrow closure remains unresolved; a LayerZero route is not inferred.",
-        "observedAt": "2026-10-15",
-        "observedBlock": 97610485,
+        "protocol": "Fraxferry canonical sFRAX representation (CrossChainCanonicalV2)",
+        "issuanceModel": "bridge-representation",
+        "routeClass": "canonical",
+        "riskTier": "issuer-native-lock-mint",
+        "semantics": "lock-mint",
+        "scope": "peripheral",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Identity, 18 decimals and deployed code were pinned independently of the historical issuer table, which lists this Avalanche representation without a LayerZero label. The explorer response did not provide verified source. Complete implementation, controller, minter, transport and escrow closure remains unresolved; a LayerZero route is not inferred. Route classification resolved 2026-12-06: at avalanche block 102367232 (hash 0xe86ca796d45842043a43439bb201648a29960eeaf0458b1df18ab93dd6127383, 2026-12-06T08:25:07Z) the CrossChainCanonicalV2 representation (9,741-byte runtime, SHA-256 102c5152113dd231da2276e8697542d7728b8306da23485095117471df7e80e6) returned Staked FRAX / sFRAX / 18 decimals, totalSupply 0, owner() and timelock_address() both the 3-of-5 governor Safe 0xc036caff65c1a31eaa53e60f6e17f1e6689937aa, and that Safe as the sole minters_array(0) entry, so the governor can mint unbounded representation supply through minter_mint. Cross-chain transport is Frax's own Fraxferry, not LayerZero: the official frax-solidity constants pair Ethereum ferry 0x59ae66fb395893e3fd965adb06a52d06c49df8a9 (token native sFRAX 0xa663b02cf0a4b149d2ad41910cb81e23e1c41c32, target this representation, chain 1 to 43114) with the avalanche ferry 0x0304a365c0fbb4b1ad423887861b9b69a5f0c00e (token this representation, target native sFRAX). Verified Fraxferry source locks tokens in embark() and releases them from its own balance in disembark() after the captain's depart() hash and a 22-hour minimum wait; it never mints or burns. At the pin the avalanche ferry holds 0 of 0 issued shares, is owned by the same governor Safe with nominatedOwner zero, paused false and executeIndex 1, and has captain == firstOfficer == 0xBB437059584e30598b3AF0154472E47E6e2a45B9, so one operator both proposes and executes release batches. Observed totalSupply is 0 and the destination ferry holds 0 at this pin; the Ethereum-side ferry 0x59ae66fb395893e3fd965adb06a52d06c49df8a9 holds 0 native sFRAX and is paused at Ethereum block 26542080 (hash 0x697490f9366acc41d4a75406f5da91dcc6c4d5fa0e5336b97847d46658de6872, 2026-12-02T11:17:11Z) with executeIndex 0, so no representation is outstanding and the rail is dormant on both ends. Zero supply is an observation, not a claim of no authority: the governor Safe remains the sole minter and the ferry owner, and the destination ferry itself is not paused. Destination inventory is governor-minted and released by the ferry, so totalSupply is not an escrow-matched floating allocation and the ferry balance is not mechanically conserved against the Ethereum lock; historical cancellations, auxiliary funding and whole-holder accounting remain unresolved. The ferry contract does not verify batch contents against source-chain embark events on-chain; safety rests on the crew dispute window and the owner's removeBatches and jettison powers.",
+        "observedAt": "2026-12-06",
+        "observedBlock": 102367232,
         "sources": [
           {
             "label": "Issuer deployment identity lead",
@@ -178,7 +217,34 @@
           {
             "label": "avalanche pinned token identity at block 97610485 (2026-10-15T10:57:14.000Z)",
             "url": "https://api-avalanche-mainnet-archive.n.dwellir.com/ext/bc/C/rpc"
+          },
+          {
+            "label": "avalanche pinned token, minter and Fraxferry reads at block 102367232 (2026-12-06T08:25:07Z)",
+            "url": "https://api.avax.network/ext/bc/C/rpc"
+          },
+          {
+            "label": "Ethereum block 26542080 (hash 0x697490f9366acc41d4a75406f5da91dcc6c4d5fa0e5336b97847d46658de6872, 2026-12-02T11:17:11Z): native sFRAX supply and the four Ethereum-side Fraxferry balances, owners and pause states",
+            "url": "https://eth-mainnet.g.alchemy.com/v2/"
+          },
+          {
+            "label": "Official Fraxferry sFRAX pair registry (Ethereum and destination sides), retrieved 2026-12-06",
+            "url": "https://raw.githubusercontent.com/FraxFinance/frax-solidity/master/src/types/constants.ts"
+          },
+          {
+            "label": "Verified Fraxferry source: embark locks, depart/disembark release from own balance after the batch hash and 22-hour wait; no mint or burn",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x2453b1fbd17cea069a31c9d16a27f4f93a85cc0d"
+          },
+          {
+            "label": "Issuer Fraxferry process, roles and capped-inventory risk model, retrieved 2026-12-06",
+            "url": "https://docs.frax.finance/cross-chain/bridge"
           }
+        ],
+        "controllerChain": "avalanche",
+        "controllerAddress": "0xc036caff65c1a31eaa53e60f6e17f1e6689937aa",
+        "failureDomainKeys": [
+          "protocol:fraxferry",
+          "contract:avalanche:0x0304a365c0fbb4b1ad423887861b9b69a5f0c00e",
+          "safe:avalanche:0xc036caff65c1a31eaa53e60f6e17f1e6689937aa"
         ]
       },
       {
@@ -249,16 +315,16 @@
         "destinationChain": "bsc",
         "canonicalChain": "ethereum",
         "contractAddress": "0xa63f56985f9c7f3bc9ffc5685535649e0c1a55f3",
-        "protocol": "Frax legacy sFRAX representation",
-        "issuanceModel": "unknown",
-        "routeClass": "unknown",
-        "riskTier": "opaque-or-unknown",
-        "semantics": "unknown",
-        "scope": "unknown",
-        "reviewDisposition": "unresolved",
-        "reviewNote": "Identity, 18 decimals and deployed code were pinned independently of the stale issuer table. Verified CrossChainCanonicalV2 permits owner/timelock-authorized minter membership and minter_mint. Scoped 2026-10-21 research at BSC128863069 confirms the one-entry minter array contains governor Safe0x8811da0385ccf1848b21475a42ea4d07fc5d964a. The official reciprocal Fraxferry pair is Ethereum0xe3e7f354ac948ceba925181c81618d7c9b3da8c9 / BSC0x5e8422345238f34275888049021821e8e08caa1f; the remote ferry holds99520.31530988 of100000 issued shares and Ethereum holds644.52990002 native shares. A preseeded Safe-minted stock is not mechanically escrow-matched circulating supply. Both observed execution tails reach counterpart transaction counts and bind matching source hashes, without proving an absence of historical cancellations or complete funding/accounting. Keep classification unresolved and the original route review/pin unchanged.",
-        "observedAt": "2026-10-15",
-        "observedBlock": 127774470,
+        "protocol": "Fraxferry canonical sFRAX representation (CrossChainCanonicalV2)",
+        "issuanceModel": "bridge-representation",
+        "routeClass": "canonical",
+        "riskTier": "issuer-native-lock-mint",
+        "semantics": "lock-mint",
+        "scope": "peripheral",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Identity, 18 decimals and deployed code were pinned independently of the stale issuer table. Verified CrossChainCanonicalV2 permits owner/timelock-authorized minter membership and minter_mint. Scoped 2026-10-21 research at BSC128863069 confirms the one-entry minter array contains governor Safe0x8811da0385ccf1848b21475a42ea4d07fc5d964a. The official reciprocal Fraxferry pair is Ethereum0xe3e7f354ac948ceba925181c81618d7c9b3da8c9 / BSC0x5e8422345238f34275888049021821e8e08caa1f; the remote ferry holds99520.31530988 of100000 issued shares and Ethereum holds644.52990002 native shares. A preseeded Safe-minted stock is not mechanically escrow-matched circulating supply. Both observed execution tails reach counterpart transaction counts and bind matching source hashes, without proving an absence of historical cancellations or complete funding/accounting. Keep classification unresolved and the original route review/pin unchanged. Route classification resolved 2026-12-06: at bsc block 137756672 (hash 0xe4fd2aa22b676c6a91b19853df1da78d86befbb1d1f58cf52491a5fa2b23b2bf, 2026-12-06T11:41:28Z) the CrossChainCanonicalV2 representation (9,741-byte runtime, SHA-256 6dd25ac0e3f60700eadf0844ff2f8bf115ceab02e586a4c0136c88feffe60033) returned Staked FRAX / sFRAX / 18 decimals, totalSupply 100,000, owner() and timelock_address() both the 3-of-5 governor Safe 0x8811da0385ccf1848b21475a42ea4d07fc5d964a, and that Safe as the sole minters_array(0) entry, so the governor can mint unbounded representation supply through minter_mint. Cross-chain transport is Frax's own Fraxferry, not LayerZero: the official frax-solidity constants pair Ethereum ferry 0xe3e7f354ac948ceba925181c81618d7c9b3da8c9 (token native sFRAX 0xa663b02cf0a4b149d2ad41910cb81e23e1c41c32, target this representation, chain 1 to 56) with the bsc ferry 0x5e8422345238f34275888049021821e8e08caa1f (token this representation, target native sFRAX). Verified Fraxferry source locks tokens in embark() and releases them from its own balance in disembark() after the captain's depart() hash and a 22-hour minimum wait; it never mints or burns. At the pin the bsc ferry holds 99,520.31530988 of 100,000 issued shares, is owned by the same governor Safe with nominatedOwner zero, paused false and executeIndex 4, and has captain == firstOfficer == 0xBB437059584e30598b3AF0154472E47E6e2a45B9, so one operator both proposes and executes release batches. The Ethereum-side ferry 0xe3e7f354ac948ceba925181c81618d7c9b3da8c9 holds 644.52990002 native sFRAX and is not paused at Ethereum block 26542080 (hash 0x697490f9366acc41d4a75406f5da91dcc6c4d5fa0e5336b97847d46658de6872, 2026-12-02T11:17:11Z) with executeIndex 5. Destination inventory is governor-minted and released by the ferry, so totalSupply is not an escrow-matched floating allocation and the ferry balance is not mechanically conserved against the Ethereum lock; historical cancellations, auxiliary funding and whole-holder accounting remain unresolved. The ferry contract does not verify batch contents against source-chain embark events on-chain; safety rests on the crew dispute window and the owner's removeBatches and jettison powers.",
+        "observedAt": "2026-12-06",
+        "observedBlock": 137756672,
         "sources": [
           {
             "label": "Issuer deployment identity lead",
@@ -279,7 +345,34 @@
           {
             "label": "Exact canonical implementation and storage layout matched to BSC128863069 runtime",
             "url": "https://sourcify.dev/server/v2/contract/56/0xa63f56985f9c7f3bc9ffc5685535649e0c1a55f3?fields=all"
+          },
+          {
+            "label": "bsc pinned token, minter and Fraxferry reads at block 137756672 (2026-12-06T11:41:28Z)",
+            "url": "https://bnb-mainnet.g.alchemy.com/v2/"
+          },
+          {
+            "label": "Ethereum block 26542080 (hash 0x697490f9366acc41d4a75406f5da91dcc6c4d5fa0e5336b97847d46658de6872, 2026-12-02T11:17:11Z): native sFRAX supply and the four Ethereum-side Fraxferry balances, owners and pause states",
+            "url": "https://eth-mainnet.g.alchemy.com/v2/"
+          },
+          {
+            "label": "Official Fraxferry sFRAX pair registry (Ethereum and destination sides), retrieved 2026-12-06",
+            "url": "https://raw.githubusercontent.com/FraxFinance/frax-solidity/master/src/types/constants.ts"
+          },
+          {
+            "label": "Verified Fraxferry source: embark locks, depart/disembark release from own balance after the batch hash and 22-hour wait; no mint or burn",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x2453b1fbd17cea069a31c9d16a27f4f93a85cc0d"
+          },
+          {
+            "label": "Issuer Fraxferry process, roles and capped-inventory risk model, retrieved 2026-12-06",
+            "url": "https://docs.frax.finance/cross-chain/bridge"
           }
+        ],
+        "controllerChain": "bsc",
+        "controllerAddress": "0x8811da0385ccf1848b21475a42ea4d07fc5d964a",
+        "failureDomainKeys": [
+          "protocol:fraxferry",
+          "contract:bsc:0x5e8422345238f34275888049021821e8e08caa1f",
+          "safe:bsc:0x8811da0385ccf1848b21475a42ea4d07fc5d964a"
         ]
       },
       {
@@ -350,16 +443,16 @@
         "destinationChain": "optimism",
         "canonicalChain": "ethereum",
         "contractAddress": "0x2dd1b4d4548accea497050619965f91f78b3b532",
-        "protocol": "Frax legacy sFRAX representation",
-        "issuanceModel": "unknown",
-        "routeClass": "unknown",
-        "riskTier": "opaque-or-unknown",
-        "semantics": "unknown",
-        "scope": "unknown",
-        "reviewDisposition": "unresolved",
-        "reviewNote": "Identity, 18 decimals and deployed code were pinned independently of the stale issuer table. Verified CrossChainCanonicalV2 permits owner/timelock-authorized minter membership and minter_mint. Scoped 2026-10-21 research at Optimism158476580 confirms the one-entry minter array contains governor Safe0x0df840dcbf1229262a4125c1fc559bd338ec9491. The official reciprocal Fraxferry pair is Ethereum0x9694dcf5b6ccf6216b05fe64945f62603e2d2367 / Optimism0xd1738eb733a636d1b8665f48bc8a24da889c2562; the remote ferry holds49456.97109388 of50000 issued shares and Ethereum holds1714.87339102 native shares. Prefunded inventory and owner-controlled issuance preclude treating totalSupply as an exact circulating lock-mint allocation. Observed execution tails reach counterpart transaction counts and have matching source hashes; complete funding, cancellation and holder-liability accounting is still unresolved. Original route review/pin is not renewed.",
-        "observedAt": "2026-10-15",
-        "observedBlock": 158231534,
+        "protocol": "Fraxferry canonical sFRAX representation (CrossChainCanonicalV2)",
+        "issuanceModel": "bridge-representation",
+        "routeClass": "canonical",
+        "riskTier": "issuer-native-lock-mint",
+        "semantics": "lock-mint",
+        "scope": "peripheral",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Identity, 18 decimals and deployed code were pinned independently of the stale issuer table. Verified CrossChainCanonicalV2 permits owner/timelock-authorized minter membership and minter_mint. Scoped 2026-10-21 research at Optimism158476580 confirms the one-entry minter array contains governor Safe0x0df840dcbf1229262a4125c1fc559bd338ec9491. The official reciprocal Fraxferry pair is Ethereum0x9694dcf5b6ccf6216b05fe64945f62603e2d2367 / Optimism0xd1738eb733a636d1b8665f48bc8a24da889c2562; the remote ferry holds49456.97109388 of50000 issued shares and Ethereum holds1714.87339102 native shares. Prefunded inventory and owner-controlled issuance preclude treating totalSupply as an exact circulating lock-mint allocation. Observed execution tails reach counterpart transaction counts and have matching source hashes; complete funding, cancellation and holder-liability accounting is still unresolved. Original route review/pin is not renewed. Route classification resolved 2026-12-06: at optimism block 160432128 (hash 0x189f4d785c34cbb313256437a3065db2a2dc43983d66c72dba5f9d285060bbdb, 2026-12-05T09:30:33Z) the CrossChainCanonicalV2 representation (9,741-byte runtime, SHA-256 4e67cbbd84b1266024071087735a2edee7a849e674f12a2621f0cc645886164b) returned Staked FRAX / sFRAX / 18 decimals, totalSupply 50,000, owner() and timelock_address() both the 3-of-5 governor Safe 0x0df840dcbf1229262a4125c1fc559bd338ec9491, and that Safe as the sole minters_array(0) entry, so the governor can mint unbounded representation supply through minter_mint. Cross-chain transport is Frax's own Fraxferry, not LayerZero: the official frax-solidity constants pair Ethereum ferry 0x9694dcf5b6ccf6216b05fe64945f62603e2d2367 (token native sFRAX 0xa663b02cf0a4b149d2ad41910cb81e23e1c41c32, target this representation, chain 1 to 10) with the optimism ferry 0xd1738eb733a636d1b8665f48bc8a24da889c2562 (token this representation, target native sFRAX). Verified Fraxferry source locks tokens in embark() and releases them from its own balance in disembark() after the captain's depart() hash and a 22-hour minimum wait; it never mints or burns. At the pin the optimism ferry holds 49,456.97109388 of 50,000 issued shares, is owned by the same governor Safe with nominatedOwner zero, paused false and executeIndex 29, and has captain == firstOfficer == 0xBB437059584e30598b3AF0154472E47E6e2a45B9, so one operator both proposes and executes release batches. The Ethereum-side ferry 0x9694dcf5b6ccf6216b05fe64945f62603e2d2367 holds 1,714.87339102 native sFRAX and is not paused at Ethereum block 26542080 (hash 0x697490f9366acc41d4a75406f5da91dcc6c4d5fa0e5336b97847d46658de6872, 2026-12-02T11:17:11Z) with executeIndex 30. Destination inventory is governor-minted and released by the ferry, so totalSupply is not an escrow-matched floating allocation and the ferry balance is not mechanically conserved against the Ethereum lock; historical cancellations, auxiliary funding and whole-holder accounting remain unresolved. The ferry contract does not verify batch contents against source-chain embark events on-chain; safety rests on the crew dispute window and the owner's removeBatches and jettison powers.",
+        "observedAt": "2026-12-05",
+        "observedBlock": 160432128,
         "sources": [
           {
             "label": "Issuer deployment identity lead",
@@ -380,7 +473,34 @@
           {
             "label": "Exact Optimism CrossChainCanonicalV2 implementation",
             "url": "https://optimism.blockscout.com/api/v2/smart-contracts/0x2dd1b4d4548accea497050619965f91f78b3b532"
+          },
+          {
+            "label": "optimism pinned token, minter and Fraxferry reads at block 160432128 (2026-12-05T09:30:33Z)",
+            "url": "https://mainnet.optimism.io"
+          },
+          {
+            "label": "Ethereum block 26542080 (hash 0x697490f9366acc41d4a75406f5da91dcc6c4d5fa0e5336b97847d46658de6872, 2026-12-02T11:17:11Z): native sFRAX supply and the four Ethereum-side Fraxferry balances, owners and pause states",
+            "url": "https://eth-mainnet.g.alchemy.com/v2/"
+          },
+          {
+            "label": "Official Fraxferry sFRAX pair registry (Ethereum and destination sides), retrieved 2026-12-06",
+            "url": "https://raw.githubusercontent.com/FraxFinance/frax-solidity/master/src/types/constants.ts"
+          },
+          {
+            "label": "Verified Fraxferry source: embark locks, depart/disembark release from own balance after the batch hash and 22-hour wait; no mint or burn",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x2453b1fbd17cea069a31c9d16a27f4f93a85cc0d"
+          },
+          {
+            "label": "Issuer Fraxferry process, roles and capped-inventory risk model, retrieved 2026-12-06",
+            "url": "https://docs.frax.finance/cross-chain/bridge"
           }
+        ],
+        "controllerChain": "optimism",
+        "controllerAddress": "0x0df840dcbf1229262a4125c1fc559bd338ec9491",
+        "failureDomainKeys": [
+          "protocol:fraxferry",
+          "contract:optimism:0xd1738eb733a636d1b8665f48bc8a24da889c2562",
+          "safe:optimism:0x0df840dcbf1229262a4125c1fc559bd338ec9491"
         ]
       },
       {
@@ -389,16 +509,16 @@
         "destinationChain": "solana",
         "canonicalChain": "ethereum",
         "contractAddress": "DnVyztLHnDyTqL3xfPYF9Uqpgrhcxphn6e31sVAwtg6K",
-        "protocol": "LayerZero legacy sFRAX Solana OFT",
-        "issuanceModel": "unknown",
-        "routeClass": "unknown",
-        "riskTier": "opaque-or-unknown",
-        "semantics": "unknown",
-        "scope": "unknown",
-        "reviewDisposition": "unresolved",
-        "reviewNote": "Official 2024-08-19 sFraxOFT deployment binds this SPL mint to OftConfig3BcysJF4fQx86fVTDTBGNpZyRpeMyTF8XsuvPHJQuP3V and executable programDBQQ2NrApPx8uarKmBtZGTg6jsPk4ya2Mi2hRKZvV2tY, distinct from modern sfrxUSD. Ethereum26238161 at2026-10-21T03:04:35Z adapter0xe4796ccb6bb5de2290c417ac337f2b66ca2e770e peers(30168) is the bytes32 encoding of that config. Exact finalized Solana slot459474896, hashj5HJsrt19y3SwQCgrw3Ct1ksmeq1ooWn52e4KoGPDKz, at2026-10-21T03:13:22Z confirms mintAuthority=config, decimals9, rawSupply117001, freezeAuthority6tzUZqC33igPgP7YyDnUxQg6eupMmZGRGKdVAksgRzvk. Legacy Rust layout decodes config as Native(Some(6tzUZqC33igPgP7YyDnUxQg6eupMmZGRGKdVAksgRzvk)), with the same admin; Native here is an OFT mint/burn implementation branch, not proof of independent native economic liabilities. ProgramDataP2H6jEqP4Fxh1bGra6TVGx4w5MvWXQmdbw8TshKzsrP is upgradeable by that authority. Source-to-deployed-executable correspondence, recursive authority/peer/security scope, message/pending conservation and holder impairment remain incomplete; no route-quality, independence, incident absence or material-share credit is granted.",
-        "observedAt": "2026-10-21",
-        "observedBlock": 459474896,
+        "protocol": "LayerZero legacy sFRAX Solana OFT (Native)",
+        "issuanceModel": "bridge-representation",
+        "routeClass": "third-party",
+        "riskTier": "external-validated-network",
+        "semantics": "lock-mint",
+        "scope": "peripheral",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "Official 2024-08-19 sFraxOFT deployment binds this SPL mint to OftConfig3BcysJF4fQx86fVTDTBGNpZyRpeMyTF8XsuvPHJQuP3V and executable programDBQQ2NrApPx8uarKmBtZGTg6jsPk4ya2Mi2hRKZvV2tY, distinct from modern sfrxUSD. Ethereum26238161 at2026-10-21T03:04:35Z adapter0xe4796ccb6bb5de2290c417ac337f2b66ca2e770e peers(30168) is the bytes32 encoding of that config. Exact finalized Solana slot459474896, hashj5HJsrt19y3SwQCgrw3Ct1ksmeq1ooWn52e4KoGPDKz, at2026-10-21T03:13:22Z confirms mintAuthority=config, decimals9, rawSupply117001, freezeAuthority6tzUZqC33igPgP7YyDnUxQg6eupMmZGRGKdVAksgRzvk. Legacy Rust layout decodes config as Native(Some(6tzUZqC33igPgP7YyDnUxQg6eupMmZGRGKdVAksgRzvk)), with the same admin; Native here is an OFT mint/burn implementation branch, not proof of independent native economic liabilities. ProgramDataP2H6jEqP4Fxh1bGra6TVGx4w5MvWXQmdbw8TshKzsrP is upgradeable by that authority. Source-to-deployed-executable correspondence, recursive authority/peer/security scope, message/pending conservation and holder impairment remain incomplete; no route-quality, independence, incident absence or material-share credit is granted. Route classification resolved 2026-12-06 at exact finalized Solana slot 478335324 (hash HBL2WHd2wZDJtrwCs9PP5xsUcSND5tKY2M9m4juqJCaJ, 2026-12-06T21:35:16Z): the SPL mint (spl-token, 9 decimals) returns mintAuthority = OftConfig 3BcysJF4fQx86fVTDTBGNpZyRpeMyTF8XsuvPHJQuP3V, freezeAuthority = 6tzUZqC33igPgP7YyDnUxQg6eupMmZGRGKdVAksgRzvk and raw supply 117001 (0.000117001 shares, unchanged since the 2026-10-21 slot). The 179-byte OftConfig account is owned by executable OFT program DBQQ2NrApPx8uarKmBtZGTg6jsPk4ya2Mi2hRKZvV2tY and carries admin 6tzUZqC33igPgP7YyDnUxQg6eupMmZGRGKdVAksgRzvk at the Native(Some(admin)) position of the issuer's legacy oft.rs layout; the upgradeable ProgramData P2H6jEqP4Fxh1bGra6TVGx4w5MvWXQmdbw8TshKzsrP names the same key as upgrade authority. That key is a funded (890,880 lamports) System-owned, non-executable, zero-data on-curve signer at the slot, so it is a plain keypair administrator rather than a bridge program or multisig. The OFT program mints on validated LayerZero receive and burns on send against the Ethereum OFTAdapter lockbox (Ethereum block 26238161 peer read preserved above); issuer documentation settles OFT Frax assets only for the lockbox asset through LayerZero DVNs not operated by Frax and disclaims protocol liability. This matches the reviewed Base, Blast, Fraxtal and Metis legacy OFT routes' external-validated-network lock-mint classification. Current LayerZero peer, DVN and delegate configuration, message conservation, incident history and holder-impairment reach remain uncertified; no route-quality, independence or material-share credit is granted beyond the architectural classification.",
+        "observedAt": "2026-12-06",
+        "observedBlock": 478335324,
         "sources": [
           {
             "label": "Official legacy sFRAX Solana deployment record",
@@ -419,7 +539,24 @@
           {
             "label": "Exact-slot Solana Account Archive reads at459474896, retained with matching block hash and context",
             "url": "https://solana-mainnet.g.alchemy.com/v2/"
+          },
+          {
+            "label": "Exact-slot Solana Account Archive reads at slot 478335324 (hash HBL2WHd2wZDJtrwCs9PP5xsUcSND5tKY2M9m4juqJCaJ, 2026-12-06T21:35:16Z): mint, OftConfig, ProgramData and administrator accounts",
+            "url": "https://solana-mainnet.g.alchemy.com/v2/"
+          },
+          {
+            "label": "Issuer LayerZero architecture: lockbox-only OFT redemption and DVN settlement not operated by Frax, retrieved 2026-12-06",
+            "url": "https://docs.frax.finance/cross-chain/layerzero-x-stargate"
           }
+        ],
+        "providerKeys": ["layerzero"],
+        "controllerChain": "solana",
+        "controllerAddress": "6tzUZqC33igPgP7YyDnUxQg6eupMmZGRGKdVAksgRzvk",
+        "failureDomainKeys": [
+          "protocol:layerzero",
+          "program:solana:dbqq2nrapx8uarKmbtzgtg6jspk4ya2mi2hrkzvv2ty",
+          "programdata:solana:p2h6jeqp4fxh1bgra6tvgx4w5mvwxqmdbw8tshkzsrp",
+          "eoa:solana:6tzUZqC33igPgP7YyDnUxQg6eupMmZGRGKdVAksgRzvk"
         ]
       }
     ],
@@ -488,7 +625,7 @@
             "url": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=contract&action=getsourcecode&address=0x017062a1de2fe6b99be3d9d37841fed19f573804"
           }
         ],
-        "evidence": "Reviewed 2026-11-06 by Safety unknowns campaign 2026-11-06 — k-fsa. At the cited block, owner(), timelock_address() and the sole minters_array(0) are this Safe; nominatedOwner is zero, array length at slot 12 is 1 and minters(Safe) is true. Token runtime keccak256 0xd3ed0d444fe7561982a862ba2c674e6596191ff63ada11e714d9cd5939014112 exactly matches verified Optimism CrossChainCanonicalV2, including metadata, after recomputing only EIP712 cachedThis, cachedChainId 43114 and cachedDomainSeparator at byte offsets 6666, 6708 and 6750. The domain uses Staked FRAX, version 1 and the exact Avalanche token, producing 0xcda864a588e67c79231d052376a99f4b405b32a96d3aa67c7cee2cb9ce0df886. Safe proxy, singleton and handler runtime keccak256 hashes are respectively 0xb89c1b3bdf2cf8827818646bce9a8f6e372885f8c55e5c07acbd307cb133b000, 0x21842597390c4c6e3c1239e434a682b054bd9548eee5e9b1d6a4482731023c0f and 0x03e69f7ce809e81687c69b19a7d7cca45b6d551ffdec73d9bb87178476de1abf. minter_mint permits arbitrary amounts without collateral or a cap; owner/timelock can add minters and replace the timelock. minter_burn_from still requires holder allowance. The 3-of-5 Safe has no enabled modules (pagination returns the sentinel), a zero guard and five owners with no runtime code at this pin. Its verified singleton enforces the signature threshold; the compatibility handler checks Safe signatures and its simulation always reverts state. Owner/module/handler changes require Safe self-authorization. The Safe can mint immediately, with no enforced delay. This establishes unbounded representation issuance, not native Ethereum vault minting, complete cross-chain liability accounting, human signer independence or incident absence. Original route review and transport uncertainty are unchanged."
+        "evidence": "Reviewed 2026-11-06 by Safety unknowns campaign 2026-11-06 — k-fsa. At the cited block, owner(), timelock_address() and the sole minters_array(0) are this Safe; nominatedOwner is zero, array length at slot 12 is 1 and minters(Safe) is true. Token runtime keccak256 0xd3ed0d444fe7561982a862ba2c674e6596191ff63ada11e714d9cd5939014112 exactly matches verified Optimism CrossChainCanonicalV2, including metadata, after recomputing only EIP712 cachedThis, cachedChainId 43114 and cachedDomainSeparator at byte offsets 6666, 6708 and 6750. The domain uses Staked FRAX, version 1 and the exact Avalanche token, producing 0xcda864a588e67c79231d052376a99f4b405b32a96d3aa67c7cee2cb9ce0df886. Safe proxy, singleton and handler runtime keccak256 hashes are respectively 0xb89c1b3bdf2cf8827818646bce9a8f6e372885f8c55e5c07acbd307cb133b000, 0x21842597390c4c6e3c1239e434a682b054bd9548eee5e9b1d6a4482731023c0f and 0x03e69f7ce809e81687c69b19a7d7cca45b6d551ffdec73d9bb87178476de1abf. minter_mint permits arbitrary amounts without collateral or a cap; owner/timelock can add minters and replace the timelock. minter_burn_from still requires holder allowance. The 3-of-5 Safe has no enabled modules (pagination returns the sentinel), a zero guard and five owners with no runtime code at this pin. Its verified singleton enforces the signature threshold; the compatibility handler checks Safe signatures and its simulation always reverts state. Owner/module/handler changes require Safe self-authorization. The Safe can mint immediately, with no enforced delay. This establishes unbounded representation issuance, not native Ethereum vault minting, complete cross-chain liability accounting, human signer independence or incident absence. Original route review and transport uncertainty are unchanged. Re-read 2026-12-06 at Ethereum block 26542080 (2026-12-02T11:17:11Z) and Avalanche block 102367232: the same Safe also owns the destination Fraxferry 0x0304a365c0fbb4b1ad423887861b9b69a5f0c00e (owner() = Safe, nominatedOwner zero), whose verified source gives the owner setCaptain, setFirstOfficer, setCrewmember, unPause, removeBatches and jettison over a lock-and-release ferry that holds 0 representation shares and never mints; the ferry captain and first officer are both 0xBB437059584e30598b3AF0154472E47E6e2a45B9. The token's sole minter and the ferry's owner are therefore the same 3-of-5 Safe; no delay was observed on either surface."
       },
       {
         "id": "arbitrum-legacy-sfrax-bridge-governor",
@@ -517,7 +654,7 @@
             "url": "https://api-arbitrum-mainnet-archive.n.dwellir.com"
           }
         ],
-        "evidence": "Pinned owner identifies this bridge governor. CrossChainCanonicalV2 owner or timelock may add/remove minters and replace timelock; admitted minters may mint arbitrary representation balances without a token-level cap. This is bridge representation issuance, not arbitrary minting of native Ethereum vault shares.",
+        "evidence": "Pinned owner identifies this bridge governor. CrossChainCanonicalV2 owner or timelock may add/remove minters and replace timelock; admitted minters may mint arbitrary representation balances without a token-level cap. This is bridge representation issuance, not arbitrary minting of native Ethereum vault shares. Re-read 2026-12-06 at Ethereum block 26542080 (2026-12-02T11:17:11Z) and arbitrum block 530579456: the same Safe also owns the destination Fraxferry 0x1b0b9991df27a4f2847478127d51fb29883882f5 (owner() = Safe, nominatedOwner zero), whose verified source gives the owner setCaptain, setFirstOfficer, setCrewmember, unPause, removeBatches and jettison over a lock-and-release ferry that holds 24,110.63616174 representation shares and never mints; the ferry captain and first officer are both 0xBB437059584e30598b3AF0154472E47E6e2a45B9. The token's sole minter and the ferry's owner are therefore the same 3-of-5 Safe; no delay was observed on either surface.",
         "threshold": 3,
         "signerCount": 5,
         "safe": {
@@ -565,7 +702,7 @@
             "url": "https://bnb-mainnet.g.alchemy.com/v2/"
           }
         ],
-        "evidence": "Pinned owner identifies this bridge governor. CrossChainCanonicalV2 owner or timelock may add/remove minters and replace timelock; admitted minters may mint arbitrary representation balances without a token-level cap. This is bridge representation issuance, not arbitrary minting of native Ethereum vault shares.",
+        "evidence": "Pinned owner identifies this bridge governor. CrossChainCanonicalV2 owner or timelock may add/remove minters and replace timelock; admitted minters may mint arbitrary representation balances without a token-level cap. This is bridge representation issuance, not arbitrary minting of native Ethereum vault shares. Re-read 2026-12-06 at Ethereum block 26542080 (2026-12-02T11:17:11Z) and bsc block 137756672: the same Safe also owns the destination Fraxferry 0x5e8422345238f34275888049021821e8e08caa1f (owner() = Safe, nominatedOwner zero), whose verified source gives the owner setCaptain, setFirstOfficer, setCrewmember, unPause, removeBatches and jettison over a lock-and-release ferry that holds 99,520.31530988 representation shares and never mints; the ferry captain and first officer are both 0xBB437059584e30598b3AF0154472E47E6e2a45B9. The token's sole minter and the ferry's owner are therefore the same 3-of-5 Safe; no delay was observed on either surface.",
         "threshold": 3,
         "signerCount": 5,
         "safe": {
@@ -613,7 +750,7 @@
             "url": "https://api-optimism-mainnet-archive.n.dwellir.com"
           }
         ],
-        "evidence": "Pinned owner identifies this bridge governor. CrossChainCanonicalV2 owner or timelock may add/remove minters and replace timelock; admitted minters may mint arbitrary representation balances without a token-level cap. This is bridge representation issuance, not arbitrary minting of native Ethereum vault shares.",
+        "evidence": "Pinned owner identifies this bridge governor. CrossChainCanonicalV2 owner or timelock may add/remove minters and replace timelock; admitted minters may mint arbitrary representation balances without a token-level cap. This is bridge representation issuance, not arbitrary minting of native Ethereum vault shares. Re-read 2026-12-06 at Ethereum block 26542080 (2026-12-02T11:17:11Z) and optimism block 160432128: the same Safe also owns the destination Fraxferry 0xd1738eb733a636d1b8665f48bc8a24da889c2562 (owner() = Safe, nominatedOwner zero), whose verified source gives the owner setCaptain, setFirstOfficer, setCrewmember, unPause, removeBatches and jettison over a lock-and-release ferry that holds 49,456.97109388 representation shares and never mints; the ferry captain and first officer are both 0xBB437059584e30598b3AF0154472E47E6e2a45B9. The token's sole minter and the ferry's owner are therefore the same 3-of-5 Safe; no delay was observed on either surface.",
         "threshold": 3,
         "signerCount": 5,
         "safe": {
@@ -950,6 +1087,231 @@
           }
         ],
         "evidence": "At Metis block 23300210 (2026-10-20T22:19:20Z, hash 0x17989aae004306056a15835bd09a81d124c0b289aee6c3e6a66355043decc194), legacy sFRAX owner() remains 0xf4a4f32732f9b2fb84ee28c58616946f3bf80f7d. That exact Safe returns threshold 3, six owners and singleton 0xfb1bffc9d739b8d520daf37df666da4c687191ea. Its proxy runtime is the standard storage-target Safe proxy, and its singleton runtime is byte-for-byte identical to Fraxtal's verified GnosisSafeL2 at block 42862029 (UTF-8 runtime-hex SHA256 3d06c66a744a520cb1a46c2017b13a724b95d163704f1363adee08235934f8f6). Earlier endpoint semantics are retained. The governor can configure peers/delegate and auxiliary minter-burners. This establishes cryptographic signing topology only; module/guard census, human independence, key custody, minimum delay, incident state and complete active minter/validator inventory remain unestablished."
+      },
+      {
+        "id": "arbitrum-sfrax-fraxferry-operator",
+        "routeRefs": [
+          "arbitrum:0xe3b3fe7bca19ca77ad877a5bebab186becfad906"
+        ],
+        "capabilities": [
+          "escrow",
+          "pause"
+        ],
+        "controllerChain": "arbitrum",
+        "controllerAddress": "0xBB437059584e30598b3AF0154472E47E6e2a45B9",
+        "failureDomainKeys": [
+          "protocol:fraxferry",
+          "contract:arbitrum:0x1b0b9991df27a4f2847478127d51fb29883882f5",
+          "eoa:arbitrum:0xBB437059584e30598b3AF0154472E47E6e2a45B9"
+        ],
+        "label": "arbitrum sFRAX Fraxferry captain and first officer",
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "timelockDelaySec": 0,
+        "observedAt": "2026-12-05",
+        "observedBlock": 530579456,
+        "routeChecks": {
+          "lockboxOrEscrow": "At arbitrum block 530579456 the Fraxferry 0x1b0b9991df27a4f2847478127d51fb29883882f5 holds 24,110.63616174 representation shares. Verified Fraxferry source releases inventory only through disembark(), which requires a batch first registered by the captain's depart(), a 22-hour minimum wait (MIN_WAIT_PERIOD_EXECUTE 79200) and a hash over the batch transactions; the contract does not check those transactions against source-chain embark events. Release is therefore capped by the ferry's own balance, not by any collateral check.",
+          "trustedPeerOrRemote": "The ferry's immutable token and targetToken bind this representation to native sFRAX 0xa663b02cf0a4b149d2ad41910cb81e23e1c41c32 with chainid 42161 and targetChain 1, matching the official frax-solidity constants pair.",
+          "pausersAdminsUpgraders": "At arbitrum block 530579456, captain() and firstOfficer() are both 0xBB437059584e30598b3AF0154472E47E6e2a45B9, so one operator proposes and executes release batches; any crewmember, the owner, captain or first officer can pause(), and paused() is false. The owner (the 3-of-5 governor Safe, recorded in the adjacent control) can removeBatches, jettison individual transactions, replace the captain, first officer and crew, and unPause. No timelock applies to the operator."
+        },
+        "sources": [
+          {
+            "label": "arbitrum pinned token, minter and Fraxferry reads at block 530579456 (2026-12-05T22:02:49Z)",
+            "url": "https://arb-mainnet.g.alchemy.com/v2/"
+          },
+          {
+            "label": "Verified Fraxferry source: embark locks, depart/disembark release from own balance after the batch hash and 22-hour wait; no mint or burn",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x2453b1fbd17cea069a31c9d16a27f4f93a85cc0d"
+          },
+          {
+            "label": "Issuer Fraxferry process, roles and capped-inventory risk model, retrieved 2026-12-06",
+            "url": "https://docs.frax.finance/cross-chain/bridge"
+          }
+        ],
+        "evidence": "At arbitrum block 530579456 (hash 0xc266d18803e8f0c3f267905dd750cf8b0aa29f7273493b8b3133dda2ee857089, 2026-12-05T22:02:49Z) the Fraxferry 0x1b0b9991df27a4f2847478127d51fb29883882f5 returned captain() = firstOfficer() = 0xBB437059584e30598b3AF0154472E47E6e2a45B9, nominatedOwner zero and paused false. This operator can propose a release batch and, after the 22-hour wait, execute it, paying ferry inventory to the batch recipients unless crewmembers dispute it in time or the owner removes the batch; the same address holds both roles on the Ethereum-side ferry 0x2453b1fbd17cea069a31c9d16a27f4f93a85cc0d. The exposure is bounded by the 24,110.63616174 shares held. Operator key custody, crew membership and signer independence were not established; this is bridge escrow-release and halt authority for the representation, not native Ethereum share issuance."
+      },
+      {
+        "id": "avalanche-sfrax-fraxferry-operator",
+        "routeRefs": [
+          "avalanche:0x3405e88af759992937b84e58f2fe691ef0eea320"
+        ],
+        "capabilities": [
+          "escrow",
+          "pause"
+        ],
+        "controllerChain": "avalanche",
+        "controllerAddress": "0xBB437059584e30598b3AF0154472E47E6e2a45B9",
+        "failureDomainKeys": [
+          "protocol:fraxferry",
+          "contract:avalanche:0x0304a365c0fbb4b1ad423887861b9b69a5f0c00e",
+          "eoa:avalanche:0xBB437059584e30598b3AF0154472E47E6e2a45B9"
+        ],
+        "label": "avalanche sFRAX Fraxferry captain and first officer",
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "timelockDelaySec": 0,
+        "observedAt": "2026-12-06",
+        "observedBlock": 102367232,
+        "routeChecks": {
+          "lockboxOrEscrow": "At avalanche block 102367232 the Fraxferry 0x0304a365c0fbb4b1ad423887861b9b69a5f0c00e holds 0 representation shares. Verified Fraxferry source releases inventory only through disembark(), which requires a batch first registered by the captain's depart(), a 22-hour minimum wait (MIN_WAIT_PERIOD_EXECUTE 79200) and a hash over the batch transactions; the contract does not check those transactions against source-chain embark events. Release is therefore capped by the ferry's own balance, not by any collateral check.",
+          "trustedPeerOrRemote": "The ferry's immutable token and targetToken bind this representation to native sFRAX 0xa663b02cf0a4b149d2ad41910cb81e23e1c41c32 with chainid 43114 and targetChain 1, matching the official frax-solidity constants pair.",
+          "pausersAdminsUpgraders": "At avalanche block 102367232, captain() and firstOfficer() are both 0xBB437059584e30598b3AF0154472E47E6e2a45B9, so one operator proposes and executes release batches; any crewmember, the owner, captain or first officer can pause(), and paused() is false. The owner (the 3-of-5 governor Safe, recorded in the adjacent control) can removeBatches, jettison individual transactions, replace the captain, first officer and crew, and unPause. No timelock applies to the operator."
+        },
+        "sources": [
+          {
+            "label": "avalanche pinned token, minter and Fraxferry reads at block 102367232 (2026-12-06T08:25:07Z)",
+            "url": "https://api.avax.network/ext/bc/C/rpc"
+          },
+          {
+            "label": "Verified Fraxferry source: embark locks, depart/disembark release from own balance after the batch hash and 22-hour wait; no mint or burn",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x2453b1fbd17cea069a31c9d16a27f4f93a85cc0d"
+          },
+          {
+            "label": "Issuer Fraxferry process, roles and capped-inventory risk model, retrieved 2026-12-06",
+            "url": "https://docs.frax.finance/cross-chain/bridge"
+          }
+        ],
+        "evidence": "At avalanche block 102367232 (hash 0xe86ca796d45842043a43439bb201648a29960eeaf0458b1df18ab93dd6127383, 2026-12-06T08:25:07Z) the Fraxferry 0x0304a365c0fbb4b1ad423887861b9b69a5f0c00e returned captain() = firstOfficer() = 0xBB437059584e30598b3AF0154472E47E6e2a45B9, nominatedOwner zero and paused false. This operator can propose a release batch and, after the 22-hour wait, execute it, paying ferry inventory to the batch recipients unless crewmembers dispute it in time or the owner removes the batch; the same address holds both roles on the Ethereum-side ferry 0x59ae66fb395893e3fd965adb06a52d06c49df8a9. The exposure is bounded by the 0 shares held. Operator key custody, crew membership and signer independence were not established; this is bridge escrow-release and halt authority for the representation, not native Ethereum share issuance."
+      },
+      {
+        "id": "bsc-sfrax-fraxferry-operator",
+        "routeRefs": [
+          "bsc:0xa63f56985f9c7f3bc9ffc5685535649e0c1a55f3"
+        ],
+        "capabilities": [
+          "escrow",
+          "pause"
+        ],
+        "controllerChain": "bsc",
+        "controllerAddress": "0xBB437059584e30598b3AF0154472E47E6e2a45B9",
+        "failureDomainKeys": [
+          "protocol:fraxferry",
+          "contract:bsc:0x5e8422345238f34275888049021821e8e08caa1f",
+          "eoa:bsc:0xBB437059584e30598b3AF0154472E47E6e2a45B9"
+        ],
+        "label": "bsc sFRAX Fraxferry captain and first officer",
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "timelockDelaySec": 0,
+        "observedAt": "2026-12-06",
+        "observedBlock": 137756672,
+        "routeChecks": {
+          "lockboxOrEscrow": "At bsc block 137756672 the Fraxferry 0x5e8422345238f34275888049021821e8e08caa1f holds 99,520.31530988 representation shares. Verified Fraxferry source releases inventory only through disembark(), which requires a batch first registered by the captain's depart(), a 22-hour minimum wait (MIN_WAIT_PERIOD_EXECUTE 79200) and a hash over the batch transactions; the contract does not check those transactions against source-chain embark events. Release is therefore capped by the ferry's own balance, not by any collateral check.",
+          "trustedPeerOrRemote": "The ferry's immutable token and targetToken bind this representation to native sFRAX 0xa663b02cf0a4b149d2ad41910cb81e23e1c41c32 with chainid 56 and targetChain 1, matching the official frax-solidity constants pair.",
+          "pausersAdminsUpgraders": "At bsc block 137756672, captain() and firstOfficer() are both 0xBB437059584e30598b3AF0154472E47E6e2a45B9, so one operator proposes and executes release batches; any crewmember, the owner, captain or first officer can pause(), and paused() is false. The owner (the 3-of-5 governor Safe, recorded in the adjacent control) can removeBatches, jettison individual transactions, replace the captain, first officer and crew, and unPause. No timelock applies to the operator."
+        },
+        "sources": [
+          {
+            "label": "bsc pinned token, minter and Fraxferry reads at block 137756672 (2026-12-06T11:41:28Z)",
+            "url": "https://bnb-mainnet.g.alchemy.com/v2/"
+          },
+          {
+            "label": "Verified Fraxferry source: embark locks, depart/disembark release from own balance after the batch hash and 22-hour wait; no mint or burn",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x2453b1fbd17cea069a31c9d16a27f4f93a85cc0d"
+          },
+          {
+            "label": "Issuer Fraxferry process, roles and capped-inventory risk model, retrieved 2026-12-06",
+            "url": "https://docs.frax.finance/cross-chain/bridge"
+          }
+        ],
+        "evidence": "At bsc block 137756672 (hash 0xe4fd2aa22b676c6a91b19853df1da78d86befbb1d1f58cf52491a5fa2b23b2bf, 2026-12-06T11:41:28Z) the Fraxferry 0x5e8422345238f34275888049021821e8e08caa1f returned captain() = firstOfficer() = 0xBB437059584e30598b3AF0154472E47E6e2a45B9, nominatedOwner zero and paused false. This operator can propose a release batch and, after the 22-hour wait, execute it, paying ferry inventory to the batch recipients unless crewmembers dispute it in time or the owner removes the batch; the same address holds both roles on the Ethereum-side ferry 0xe3e7f354ac948ceba925181c81618d7c9b3da8c9. The exposure is bounded by the 99,520.31530988 shares held. Operator key custody, crew membership and signer independence were not established; this is bridge escrow-release and halt authority for the representation, not native Ethereum share issuance."
+      },
+      {
+        "id": "optimism-sfrax-fraxferry-operator",
+        "routeRefs": [
+          "optimism:0x2dd1b4d4548accea497050619965f91f78b3b532"
+        ],
+        "capabilities": [
+          "escrow",
+          "pause"
+        ],
+        "controllerChain": "optimism",
+        "controllerAddress": "0xBB437059584e30598b3AF0154472E47E6e2a45B9",
+        "failureDomainKeys": [
+          "protocol:fraxferry",
+          "contract:optimism:0xd1738eb733a636d1b8665f48bc8a24da889c2562",
+          "eoa:optimism:0xBB437059584e30598b3AF0154472E47E6e2a45B9"
+        ],
+        "label": "optimism sFRAX Fraxferry captain and first officer",
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "timelockDelaySec": 0,
+        "observedAt": "2026-12-05",
+        "observedBlock": 160432128,
+        "routeChecks": {
+          "lockboxOrEscrow": "At optimism block 160432128 the Fraxferry 0xd1738eb733a636d1b8665f48bc8a24da889c2562 holds 49,456.97109388 representation shares. Verified Fraxferry source releases inventory only through disembark(), which requires a batch first registered by the captain's depart(), a 22-hour minimum wait (MIN_WAIT_PERIOD_EXECUTE 79200) and a hash over the batch transactions; the contract does not check those transactions against source-chain embark events. Release is therefore capped by the ferry's own balance, not by any collateral check.",
+          "trustedPeerOrRemote": "The ferry's immutable token and targetToken bind this representation to native sFRAX 0xa663b02cf0a4b149d2ad41910cb81e23e1c41c32 with chainid 10 and targetChain 1, matching the official frax-solidity constants pair.",
+          "pausersAdminsUpgraders": "At optimism block 160432128, captain() and firstOfficer() are both 0xBB437059584e30598b3AF0154472E47E6e2a45B9, so one operator proposes and executes release batches; any crewmember, the owner, captain or first officer can pause(), and paused() is false. The owner (the 3-of-5 governor Safe, recorded in the adjacent control) can removeBatches, jettison individual transactions, replace the captain, first officer and crew, and unPause. No timelock applies to the operator."
+        },
+        "sources": [
+          {
+            "label": "optimism pinned token, minter and Fraxferry reads at block 160432128 (2026-12-05T09:30:33Z)",
+            "url": "https://mainnet.optimism.io"
+          },
+          {
+            "label": "Verified Fraxferry source: embark locks, depart/disembark release from own balance after the batch hash and 22-hour wait; no mint or burn",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x2453b1fbd17cea069a31c9d16a27f4f93a85cc0d"
+          },
+          {
+            "label": "Issuer Fraxferry process, roles and capped-inventory risk model, retrieved 2026-12-06",
+            "url": "https://docs.frax.finance/cross-chain/bridge"
+          }
+        ],
+        "evidence": "At optimism block 160432128 (hash 0x189f4d785c34cbb313256437a3065db2a2dc43983d66c72dba5f9d285060bbdb, 2026-12-05T09:30:33Z) the Fraxferry 0xd1738eb733a636d1b8665f48bc8a24da889c2562 returned captain() = firstOfficer() = 0xBB437059584e30598b3AF0154472E47E6e2a45B9, nominatedOwner zero and paused false. This operator can propose a release batch and, after the 22-hour wait, execute it, paying ferry inventory to the batch recipients unless crewmembers dispute it in time or the owner removes the batch; the same address holds both roles on the Ethereum-side ferry 0x9694dcf5b6ccf6216b05fe64945f62603e2d2367. The exposure is bounded by the 49,456.97109388 shares held. Operator key custody, crew membership and signer independence were not established; this is bridge escrow-release and halt authority for the representation, not native Ethereum share issuance."
+      },
+      {
+        "id": "solana-legacy-sfrax-oft-admin",
+        "routeRefs": [
+          "solana:DnVyztLHnDyTqL3xfPYF9Uqpgrhcxphn6e31sVAwtg6K"
+        ],
+        "capabilities": [
+          "admin",
+          "bridge-mint",
+          "bridge-burn",
+          "upgrade",
+          "peer-config"
+        ],
+        "providerKey": "layerzero",
+        "controllerChain": "solana",
+        "controllerAddress": "6tzUZqC33igPgP7YyDnUxQg6eupMmZGRGKdVAksgRzvk",
+        "failureDomainKeys": [
+          "protocol:layerzero",
+          "program:solana:dbqq2nrapx8uarKmbtzgtg6jspk4ya2mi2hrkzvv2ty",
+          "programdata:solana:p2h6jeqp4fxh1bgra6tvgx4w5mvwxqmdbw8tshkzsrp",
+          "eoa:solana:6tzUZqC33igPgP7YyDnUxQg6eupMmZGRGKdVAksgRzvk"
+        ],
+        "label": "Solana legacy sFRAX OFT administrator and program upgrade authority",
+        "authorityType": "eoa",
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "not-applicable",
+        "timelockDelaySec": 0,
+        "observedAt": "2026-12-06",
+        "observedBlock": 478335324,
+        "bypassSurfaces": [
+          "The upgrade authority can replace the OFT program and thereby change or bypass the validated receive path that gates minting, without an independent delay.",
+          "The administrator configures the OFT (peers, delegate and security modules), so it can redirect which sources may mint the representation."
+        ],
+        "routeChecks": {
+          "lockboxOrEscrow": "The Solana mint's authority is the OftConfig PDA 3BcysJF4fQx86fVTDTBGNpZyRpeMyTF8XsuvPHJQuP3V, so only the OFT program's validated receive path mints; the economic lock is the Ethereum OFTAdapter lockbox of native sFRAX, which this Solana-side control does not govern.",
+          "trustedPeerOrRemote": "Ethereum block 26238161 adapter peers(30168) is the bytes32 encoding of this OftConfig (2026-10-21 read, preserved). Current Solana-side peer and DVN configuration was not re-read.",
+          "pausersAdminsUpgraders": "At slot 478335324 the administrator is a plain on-curve System-owned signer with no data or code; the OFT ProgramData names it as upgrade authority, and it also holds the mint's freezeAuthority."
+        },
+        "sources": [
+          {
+            "label": "Exact-slot Solana Account Archive reads at slot 478335324 (2026-12-06T21:35:16Z): mint, OftConfig, ProgramData and administrator accounts",
+            "url": "https://solana-mainnet.g.alchemy.com/v2/"
+          },
+          {
+            "label": "Legacy OftConfig account layout and Native/Adapter enum",
+            "url": "https://raw.githubusercontent.com/FraxFinance/frax-oft-solana/main/programs/oft/src/state/oft.rs"
+          },
+          {
+            "label": "Issuer LayerZero architecture: lockbox-only OFT redemption and DVN settlement not operated by Frax, retrieved 2026-12-06",
+            "url": "https://docs.frax.finance/cross-chain/layerzero-x-stargate"
+          }
+        ],
+        "evidence": "At exact finalized slot 478335324 the OFT administrator 6tzUZqC33igPgP7YyDnUxQg6eupMmZGRGKdVAksgRzvk is a funded System-owned, non-executable, zero-data on-curve key: a single signer, not a multisig or program. It appears as the Native(Some(admin)) administrator in the OftConfig owned by the OFT program, as the mint's freezeAuthority and as the ProgramData upgrade authority, so it can reconfigure the OFT, freeze holders and replace the minting program with no enforced delay. The observed representation supply is 0.000117001 shares. This is bridge-representation administration for the Solana route, not native Ethereum vault issuance; the Ethereum-side lockbox governor is recorded separately."
       }
     ]
   }
