@@ -9,9 +9,10 @@ import { runWithOverloadRetry } from "../../lib/d1-overload-retry";
 import { rethrowIfAborted, sleepWithSignal, throwIfAborted } from "../../lib/abort";
 import { parseJson } from "../../lib/json-parse";
 import { createDexGenerationStore } from "./generation-store";
-import type {
-  DexLiquidityPoolState,
-  DexLiquidityScoringSourceState,
+import {
+  DEX_LIQUIDITY_SCORING_STAGE_MAX_AGE_SEC,
+  type DexLiquidityPoolState,
+  type DexLiquidityScoringSourceState,
 } from "./scoring-stage-contract";
 import {
   isCurveNavSpotQuoteCandidateShape,
@@ -48,7 +49,6 @@ export const DEX_LIQUIDITY_SCORING_STAGE_PROGRESS_CHUNK_INTERVAL = 24;
 const DEX_LIQUIDITY_SCORING_STAGE_READ_PAGE_SIZE = 4;
 // Bound retained payloads to the same four-chunk envelope as the reader.
 export const DEX_LIQUIDITY_SCORING_STAGE_WRITE_BATCH_SIZE = DEX_LIQUIDITY_SCORING_STAGE_READ_PAGE_SIZE;
-const DEX_LIQUIDITY_SCORING_STAGE_MAX_AGE_SEC = 55 * 60;
 const DEX_LIQUIDITY_SCORING_STAGE_FUTURE_TOLERANCE_SEC = 2 * 60;
 const DEX_LIQUIDITY_SCORING_STAGE_FAILED_RETENTION_SEC = 2 * 3600;
 const DEX_LIQUIDITY_SCORING_STAGE_RETENTION_GENERATIONS_PER_RUN = 2;
@@ -524,6 +524,10 @@ function decodeScoringStageRecord(decoder: ScoringStageDecoder, record: ScoringS
         typeof entry[1].source !== "string" || !entry[1].source.trim()) ||
         new Set(marks.map(([id]) => id)).size !== marks.length)) {
         throw new Error("DEX liquidity scoring stage contains invalid closure valuation market marks");
+      }
+      const assessedAt = record.pool.closureValuationAssessedAtSec;
+      if (assessedAt !== undefined && (!Number.isSafeInteger(assessedAt) || assessedAt <= 0)) {
+        throw new Error("DEX liquidity scoring stage contains an invalid closure valuation assessment clock");
       }
       decoder.sourceHeader = record.source;
       decoder.poolHeader = record.pool;

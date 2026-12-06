@@ -755,7 +755,8 @@ export function joinDexMeasuredExecutionEvidence(input: {
         continue;
       }
       let comparisonTarget = target;
-      if (fiatMarketAssetId && !hasCurveFiatMarketValuation(target, target.capturedAt)) {
+      // The current target keeps its stage capture clock; judge its mark at consumption.
+      if (fiatMarketAssetId && !hasCurveFiatMarketValuation(target, target.capturedAt, input.nowSec)) {
         // The stage can still carry an FX estimate when the admitted market mark disappears.
         const leg = target.tokenIn.trackedAssetId === fiatMarketAssetId ? "tokenIn" : "tokenOut";
         comparisonTarget = {

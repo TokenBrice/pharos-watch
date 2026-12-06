@@ -7,6 +7,8 @@ import { relativeBps } from "@shared/lib/depeg-signals";
 import { mergeStagedPools, type StagedPoolRow } from "../staging-merge";
 import { createKnownPoolIdentityIndex } from "../pool-identity";
 import { computeStablecoinScores } from "../scoring";
+import { createDexMeasuredValuationAdmission } from "../../measured-execution/valuation-admission";
+import type { DexMeasuredExecutionObservationHistory } from "@shared/types/measured-execution";
 import { persistDexLiquidityScoringStage, loadDexLiquidityScoringStage } from "../scoring-stage";
 import type { DexLiquidityPoolState, DexLiquidityScoringSourceState } from "../scoring-stage-contract";
 import { makeStagedPoolRow } from "./staging-merge.test-support";
@@ -367,11 +369,14 @@ describe("registry read-consumption clock", () => {
     { receipt: "omitted" as const, reject: false },
     { receipt: "empty" as const, reject: true },
     { receipt: "other-asset" as const, reject: true },
+    // #2232 Bug B: consensus mark 11:46, :10 stage captured 12:10 and assessed 12:12, scored 12:16:30.
+    { receipt: "stage-clock" as const, reject: false },
   ])("rechecks staged EURC valuation at the scoring clock ($receipt)", async ({ receipt, reject }) => {
-    const crossesClose = receipt !== "at-budget" && receipt !== "expired";
-    const observedAtSec = Date.parse(crossesClose ? "2026-11-13T21:30:30Z" : "2026-11-13T22:01:00Z") / 1000;
-    const sourceAt = observedAtSec + DEPEG_PRIMARY_PRICE_MAX_AGE_SEC - 60;
-    const nowSec = observedAtSec + DEPEG_PRIMARY_PRICE_MAX_AGE_SEC + Number(receipt === "expired");
+    const stageClock = receipt === "stage-clock";
+    const crossesClose = !stageClock && receipt !== "at-budget" && receipt !== "expired";
+    const observedAtSec = Date.parse(stageClock ? "2026-11-14T11:46:00Z" : crossesClose ? "2026-11-13T21:30:30Z" : "2026-11-13T22:01:00Z") / 1000;
+    const sourceAt = observedAtSec + (stageClock ? 24 * 60 : DEPEG_PRIMARY_PRICE_MAX_AGE_SEC - 60);
+    const nowSec = stageClock ? sourceAt + 390 : observedAtSec + DEPEG_PRIMARY_PRICE_MAX_AGE_SEC + Number(receipt === "expired");
     vi.spyOn(Date, "now").mockReturnValue(sourceAt * 1000);
     const h = createLatestSchemaSqlite();
     openDatabases.push(h.sqlite);
@@ -391,6 +396,7 @@ describe("registry read-consumption clock", () => {
       const id = receipt === "other-asset" ? "zchf-frankencoin" : "eurc-circle";
       stage.closureValuationMarketMarks = receipt === "empty" ? [] : [[id, mark]];
     }
+    if (stageClock) stage.closureValuationAssessedAtSec = sourceAt + 120;
     await persistDexLiquidityScoringStage(h.db, {
       sourceSlotStartedAt: sourceAt,
       syncStartSec: sourceAt,
@@ -402,7 +408,7 @@ describe("registry read-consumption clock", () => {
     expect(marks).toEqual(stage.closureValuationMarketMarks);
     const scored = await computeStablecoinScores(
       h.db, loaded.poolState.metrics, new Map(), undefined, nowSec, new Map(), undefined, new Map(),
-      "active", sourceAt, new Set(), marks && new Map(marks),
+      "active", sourceAt, new Set(), marks && new Map(marks), loaded.poolState.closureValuationAssessedAtSec,
     );
     if (reject) {
       expect(scored.measuredTargetInventory.active).toEqual([]);
@@ -410,7 +416,18 @@ describe("registry read-consumption clock", () => {
         exitRouteObservationCoverage: { unsupportedReasons: { "reference-market-closed-valuation-unavailable": 1 } },
       });
     } else {
-      expect(scored.measuredTargetInventory.active).toEqual([expect.objectContaining({ targetId: target.targetId })]);
+      // ADR-33: the published target keeps the stage capture clock, never the scoring clock.
+      expect(scored.measuredTargetInventory.active).toEqual([expect.objectContaining({ targetId: target.targetId, capturedAt: sourceAt })]);
+    }
+    if (stageClock) {
+      // The next :46 run judges the quote at that capture clock; a scoring-clock rewrite would reject 3 h of history.
+      const published = scored.measuredTargetInventory.active[0]!;
+      const next = createDexMeasuredValuationAdmission(nowSec + 1_800, new Set(), new Map(marks), loaded.poolState.closureValuationAssessedAtSec);
+      const quote = (t: typeof published) => next.rejectsQuotedTarget(t, {
+        successfulObservationCount: 1,
+        valuationObservations: [{ quoteGenerationId: "q", quotedAt: nowSec + 210, targetCapturedAt: t.capturedAt, tokenOut: mark }],
+      } as DexMeasuredExecutionObservationHistory, "q");
+      expect([quote(published), quote({ ...published, capturedAt: nowSec })]).toEqual([false, true]);
     }
   });
 

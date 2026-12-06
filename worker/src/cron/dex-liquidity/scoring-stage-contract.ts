@@ -13,6 +13,9 @@ import type { UniswapV4CandidateCarryForwardTelemetry } from "./uniswap-v4-candi
 import type { SubgraphFailureTelemetry } from "./orchestrator-phases/subgraph-enrichment";
 import type { PriceRefreshSummary } from "./price-refresh";
 
+/** A scoring stage older than this at consumption is stale; it also bounds the stage valuation clock. */
+export const DEX_LIQUIDITY_SCORING_STAGE_MAX_AGE_SEC = 55 * 60;
+
 export interface DexLiquidityDirectApiSourceSummary {
   circuitEvents: DirectApiFetchPhaseResult["circuitEvents"];
   sourceWarnings: DirectApiFetchPhaseResult["sourceWarnings"];
@@ -68,6 +71,8 @@ export interface DexLiquidityScoringSourceState {
 export interface DexLiquidityPoolState {
   closureValuationRejectedAssetIds?: string[];
   closureValuationMarketMarks?: Array<[string, import("../../lib/dex-api-token-pricing").DexMarketMark]>;
+  /** Clock at which this stage admitted closureValuationMarketMarks (orchestrator valuationTimes[1]). */
+  closureValuationAssessedAtSec?: number;
   /** Quote-only acquisition diagnostics, persisted with the exact source generation. */
   priceRefresh?: PriceRefreshSummary;
   /** Wall clock captured after the registry SELECT; frozen for every consumer. */

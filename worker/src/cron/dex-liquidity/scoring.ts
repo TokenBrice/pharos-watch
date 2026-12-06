@@ -178,6 +178,7 @@ export async function computeStablecoinScores(
   registryEvaluatedAtSec = routeObservedAtSec,
   closureValuationRejectedAssetIds: ReadonlySet<string> = new Set(),
   closureValuationMarketMarks?: ReadonlyMap<string, DexMarketMark>,
+  closureValuationAssessedAtSec?: number,
 ): Promise<{
   scores: Map<string, FullScoreResult>;
   scoredMetrics: Map<string, LiquidityMetrics>;
@@ -197,7 +198,9 @@ export async function computeStablecoinScores(
   const initiallyResolvedPools = new WeakSet<LiquidityMetrics["topPools"][number]>();
   const routeRemovalEvidence = new Map<string, DexRouteRemovalEvidence>();
   const routeObservedAt = Math.max(0, Math.floor(routeObservedAtSec));
-  const valuation = createDexMeasuredValuationAdmission(routeObservedAt, closureValuationRejectedAssetIds, closureValuationMarketMarks);
+  const valuation = createDexMeasuredValuationAdmission(
+    routeObservedAt, closureValuationRejectedAssetIds, closureValuationMarketMarks, closureValuationAssessedAtSec,
+  );
   const valuationRejections = new Map<string, Map<string, string>>();
   const stagedValuationRejectedPools: Array<{
     stablecoinId: string;
@@ -375,10 +378,10 @@ export async function computeStablecoinScores(
             }
           }
         } else {
+          // Targets keep their stage capture clock (ADR-33); routeObservedAt is only the publication clock.
           pool.extra.measuredExecutionTargets = existingPacketTargets.map((target) => ({
             ...target,
             retainedTvlUsd: pool.tvlUsd,
-            capturedAt: routeObservedAt,
           }));
           pool.extra.measuredExecutionPhysicalPoolId = existingPacketTargets[0]!.poolId;
           pool.extra.measuredExecutionDiagnostics = existingPacketTargets.map((target) => ({
@@ -450,7 +453,6 @@ export async function computeStablecoinScores(
       pool.extra.measuredExecutionTarget = {
         ...candidate,
         retainedTvlUsd: pool.tvlUsd,
-        capturedAt: routeObservedAt,
       };
       pool.extra.measuredExecutionPhysicalPoolId = candidate.poolId;
       if (pool.extra.executionCapabilityGate?.family === "measured-execution") {

@@ -1183,7 +1183,8 @@ async function buildDexLiquidityPoolState(
     },
   });
 
-  const valuationTimes = [ctx.syncStartSec, Math.floor(Date.now() / 1000)];
+  const valuationAssessedAtSec = Math.floor(Date.now() / 1000);
+  const valuationTimes = [ctx.syncStartSec, valuationAssessedAtSec];
   const closureValuationRejectedAssetIds = new Set(sourceState.stablecoinPriceById.closureValuationRejectedAssetIds);
   for (const { id } of WORKER_ACTIVE_STABLECOINS) {
     if (valuationTimes.some((at) => getClosedReferenceDexValuation(sourceState.stablecoinPriceById, id, at)?.mark === null)) {
@@ -1194,6 +1195,7 @@ async function buildDexLiquidityPoolState(
     closureValuationRejectedAssetIds: [...closureValuationRejectedAssetIds],
     closureValuationMarketMarks: sourceState.stablecoinPriceById.marketMarks && [...sourceState.stablecoinPriceById.marketMarks]
       .filter(([id]) => getReferenceMarket(WORKER_TRACKED_META_BY_ID.get(id)?.flags.pegCurrency) != null),
+    closureValuationAssessedAtSec: valuationAssessedAtSec,
     priceRefresh,
     registryEvaluatedAtSec: staged.registryEvaluatedAtSec,
     targetEnrichment: [...(quoterEnrichment?.telemetry ?? []), ...(v4Enrichment ?? [])],
@@ -1247,7 +1249,8 @@ async function scoreDexLiquidityPoolState(
     sourceState.protocolTvlCaps,
     sourceState.stablecoinMcapById,
     // State captured later in the source stage must be evaluated at consumption,
-    // not against the stage-start clock. Source/provenance clocks stay intact.
+    // not against the stage-start clock. Source/provenance clocks stay intact;
+    // closure-mark coherence uses the stage assessment clock passed below.
     Math.floor(Date.now() / 1000),
     poolState.pancakeMeasuredExecutionTargets,
     ctx.signal,
@@ -1256,6 +1259,7 @@ async function scoreDexLiquidityPoolState(
     poolState.registryEvaluatedAtSec,
     new Set(poolState.closureValuationRejectedAssetIds),
     poolState.closureValuationMarketMarks && new Map(poolState.closureValuationMarketMarks),
+    poolState.closureValuationAssessedAtSec,
   );
   if (sourceState.curveNavStageRejections?.length) {
     const merged = diagnostics.curveNavRejectionsByStablecoin ?? new Map<string, CurveNavQuoteRejectionRecord[]>();
