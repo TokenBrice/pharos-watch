@@ -19,22 +19,22 @@
   "geckoId": "silvertimes-token",
   "proofOfReserves": {
     "type": "self-reported",
-    "url": "https://www.silvertimes.io/docs/SilverTimes_Transparency_Report_STT-TR-2026-SEP.pdf",
+    "url": "https://www.silvertimes.io/docs/SilverTimes_Transparency_Report_STT-TR-2026-OCT.pdf",
     "provider": "STT Assets Limited management affirmation backed by Brink's Hong Kong Ltd. vault holding certificates (May 15 and July 15, 2026); no independent accounting firm audit or attestation",
     "attestorTier": "self",
     "cadence": "monthly",
     "latestReport": {
-      "periodEnd": "2026-09-30",
-      "publishedAt": "2026-10-15",
+      "periodEnd": "2026-10-31",
+      "publishedAt": "2026-11-18",
       "assuranceMethod": "self-verification",
       "scope": "assets-and-liabilities",
       "liabilityReconciliation": "full",
-      "reviewer": "Listing Policy v2 PR-2 authoring 2026-11-27; September 30, 2026 Transparency Report PDF and Brink's Hong Kong holding letters read directly",
+      "reviewer": "W2B-RESV-EXP-3 renewal 2026-12-06; October 31, 2026 Transparency Report PDF and Brink's Hong Kong holding letters read directly",
       "confidence": "verified",
       "sources": [
         {
-          "label": "SilverTimes Transparency and Reserves Report STT-TR-2026-SEP (as of September 30, 2026; dated October 15, 2026)",
-          "url": "https://www.silvertimes.io/docs/SilverTimes_Transparency_Report_STT-TR-2026-SEP.pdf"
+          "label": "SilverTimes Transparency and Reserves Report STT-TR-2026-OCT (as of October 31, 2026; dated November 18, 2026)",
+          "url": "https://www.silvertimes.io/docs/SilverTimes_Transparency_Report_STT-TR-2026-OCT.pdf"
         },
         {
           "label": "Brink's Hong Kong Holding Certificate AG42840 (May 15, 2026)",

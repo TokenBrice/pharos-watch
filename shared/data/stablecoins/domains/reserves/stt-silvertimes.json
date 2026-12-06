@@ -19,13 +19,13 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-11-27",
-    "reviewer": "Listing Policy v2 PR-2 authoring 2026-11-27; September 30, 2026 Transparency Report PDF read directly",
+    "reviewedAt": "2026-12-06",
+    "reviewer": "W2B-RESV-EXP-3 renewal 2026-12-06; October 31, 2026 Transparency Report PDF read directly",
     "confidence": "verified",
     "sources": [
       {
-        "label": "SilverTimes Transparency and Reserves Report STT-TR-2026-SEP (as of September 30, 2026; dated October 15, 2026)",
-        "url": "https://www.silvertimes.io/docs/SilverTimes_Transparency_Report_STT-TR-2026-SEP.pdf"
+        "label": "SilverTimes Transparency and Reserves Report STT-TR-2026-OCT (as of October 31, 2026; dated November 18, 2026)",
+        "url": "https://www.silvertimes.io/docs/SilverTimes_Transparency_Report_STT-TR-2026-OCT.pdf"
       },
       {
         "label": "Brink's Hong Kong Holding Certificate AG42840 (May 15, 2026)",
@@ -36,11 +36,11 @@
         "url": "https://www.silvertimes.io/docs/SilverTimes_Token_whitepaper_v9.2.pdf"
       }
     ],
-    "rationale": "STT Assets Limited's September 30, 2026 Transparency and Reserves Report (dated October 15, 2026) affirms 1,019.32330 kg of LBMA Good Delivery 99.99% fine silver vaulted at Brink's Hong Kong Limited under consignment reference AG42840 (Pallet #11B, 12) backing 32,771.957 circulating STT tokens (1,019.32330 kg / 0.0311034768 kg per troy ounce = 32,771.957 troy oz). The report appends a Brink's Hong Kong Ltd. confirmation letter dated July 15, 2026 and the May 15, 2026 Holding Certificate for 1,019.3233 kg. Pinned Ethereum totalSupply at finalized block 26505987 (2026-11-27T10:37:11Z) is exactly 32,771.957000 STT. No independent CPA or third-party accounting-firm attestation has been published, and no October 2026 report was live as of November 27, 2026.",
-    "compositionBasis": "STT Assets Limited Transparency and Reserves Report STT-TR-2026-SEP as of September 30, 2026, corroborated by Brink's Hong Kong confirmation letters",
-    "compositionAsOf": "2026-09-30",
+    "rationale": "STT Assets Limited's October 31, 2026 Transparency and Reserves Report STT-TR-2026-OCT (reporting date November 18, 2026) affirms 1,019.32330 kg of LBMA Good Delivery 99.99% fine silver vaulted at Brink's Hong Kong Limited under consignment reference AG42840 (Pallets #11B and #12) backing 32,771.957 circulating STT tokens at a stated 100% parity of one token per troy ounce. The report appends the same July 15, 2026 Brink's Hong Kong confirmation letter and May 15, 2026 holding certificate as the September report; no newer custodian letter is included. Pinned Ethereum totalSupply reads at block 26505987 (2026-11-27T10:37:11Z, hash 0x2b4fdfa8d374fad9409afe381d9e555acc8af9cfe407080de32e0506a4928cbb) and block 26573757 (2026-12-06T21:09:35Z, hash 0xfda7b01f5055bb63150bd04c9c08d510f85ff6d1404057414f84ed32fa688816) both return exactly 32,771.957 STT, matching the report's circulation figure. The reserve composition is unchanged from the September report. No independent CPA or third-party accounting-firm attestation has been published, and no November 2026 report was live on December 6, 2026.",
+    "compositionBasis": "STT Assets Limited Transparency and Reserves Report STT-TR-2026-OCT as of October 31, 2026, corroborated by Brink's Hong Kong confirmation letters",
+    "compositionAsOf": "2026-10-31",
     "scope": "full-composition",
-    "knownUnknownExposure": "The complete backing asset is identified as 1,019.32330 kg of physical silver at Brink's Hong Kong Limited, matching Ethereum supply 1:1. However, the September 2026 report is a management affirmation attaching July 15 and May 15 Brink's vault confirmations rather than an independent accounting-firm audit, and individual bar serial lists and trust deeds are not published.",
+    "knownUnknownExposure": "The complete backing asset is identified as 1,019.32330 kg of physical silver at Brink's Hong Kong Limited, matching Ethereum supply 1:1. However, the October 2026 report is a management affirmation attaching the same July 15 and May 15 Brink's vault confirmations as the September report rather than an independent accounting-firm audit, and individual bar serial lists and trust deeds are not published.",
     "knownUnknownExposurePct": 0,
     "nonLinkDispositions": [
       {
