@@ -856,4 +856,33 @@ describe("reserve remainder and unavailable-bound policy binding", () => {
     expect(entry.policyBindingIssues).toEqual(["path-kind-not-permitted"]);
     expect(entry.action).toBe("reconcile-policy-binding");
   });
+
+  it("weights collateral-exposure gaps by their reserve exposure share", () => {
+    const { v9FactSetDigest: _digest, ...compiledCore } = compileNativeV3FactSet(coreFixture());
+    const core = V9FactSetCoreV3Schema.parse(compiledCore);
+    const asset = core.assets[0]!;
+    const exposure = asset.reserveExposures[0]!;
+    const gapId = `${asset.assetId}:gap:collateral-exposure`;
+    asset.gaps.push(createV9FactGapV3({
+      gapId,
+      reasonCode: "unreviewed-reserve-envelope",
+      ownerDomain: "backing",
+      policyRuleId: "v9.backing.reserve-bounds",
+      observationState: "missing",
+      responsibility: "unresearched",
+      path: { kind: "collateral-exposure", exposureKey: exposure.exposureKey },
+      message: "Collateral exposure lacks reviewed reserve bounds.",
+    }));
+    asset.reserveStatus = createV9FactStatus({
+      applicability: requiredV9Applicability("v9.backing.reserve-bounds"),
+      observationState: "missing",
+      gapIds: [gapId],
+    });
+    const queue = buildV9EvidenceGapQueue({ factSet: compileV9FactSetV3(core), policy: V9_CANDIDATE_POLICY_V1 });
+    expect(queue.entries.find((entry) => entry.gapId === gapId)?.materiality).toEqual({
+      basis: "collateral-exposure",
+      fractionOfAsset: exposure.weight,
+    });
+    expect(() => parseV9EvidenceGapQueue({ schemaVersion: 99 })).toThrow("Unsupported Safety Score v9 evidence-gap queue schema version: 99");
+  });
 });

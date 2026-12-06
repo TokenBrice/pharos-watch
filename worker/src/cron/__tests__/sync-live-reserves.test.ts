@@ -670,9 +670,11 @@ describe("buildSharedSourceCacheKey", () => {
   });
 
   it("keeps same-URL shared sources separate when parser params differ", async () => {
-    const { buildSharedSourceCacheKey } = await import("../sync-live-reserves-shared"), ad = mkAd("circle-transparency");
+    const { buildSharedSourceCacheKey, classifyFailure } = await import("../sync-live-reserves-shared"), ad = mkAd("circle-transparency");
     const base = { adapter: "circle-transparency", version: 1, semantics: "attestation-mix", inputs: { primary: { kind: "http-html", url: "https://www.circle.com/transparency" } } };
     expect(buildSharedSourceCacheKey({ ...base, params: { coinType: "usdc" } } as unknown as Cfg, ad)).not.toEqual(buildSharedSourceCacheKey({ ...base, params: { coinType: "eurc" } } as unknown as Cfg, ad));
+    expect(buildSharedSourceCacheKey({ ...base, inputs: { primary: { kind: "onchain-evm", chain: "ethereum", rpcMode: "alchemy" } } } as unknown as Cfg, ad)).toBeNull();
+    expect(classifyFailure("adapter-failed", "adapter params invalid")).toBe("adapter-config");
   });
 });
 

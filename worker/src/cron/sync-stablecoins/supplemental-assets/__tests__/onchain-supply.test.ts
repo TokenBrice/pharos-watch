@@ -790,6 +790,21 @@ describe("curation-expanded complete supply rosters", () => {
     expect(result?.chainCirculating?.[CURATED_AGGREGATE_ESCROW_RESIDUALS[id]!.unattributedChainLabel]).toBeUndefined();
   });
 
+  it("withholds held aggregates and over-escrowed SkyLink partitions", async () => {
+    const held = TRACKED_META_BY_ID.get("sbold-k3-capital")!;
+    await expect(fetchCuratedAggregateOnChainMcap(held, 1, buildChainRpcs())).resolves.toBeNull();
+    expect(probeTrackedTokenSupplyMock).not.toHaveBeenCalled();
+
+    probeTrackedTokenSupplyMock.mockImplementation(async (_meta, input) => {
+      if (input?.chain === "ethereum") return 1_000n * 10n ** 18n;
+      return 10n * 10n ** 18n;
+    });
+    for (const balance of [400, 400, 400, 400]) fetchOnchainUint256Mock.mockResolvedValueOnce(BigInt(balance) * 10n ** 18n);
+    const onFailure = vi.fn();
+    await expect(fetchCuratedAggregateOnChainMcap(makeSkyMeta(), 1, undefined, undefined, undefined, onFailure)).resolves.toBeNull();
+    expect(onFailure).toHaveBeenCalledWith("partition-invalid");
+  });
+
   it.each(["ethereum", "arbitrum", "base", "optimism", "unichain"])(
     "retains an observed zero for Legacy sUSDC on %s",
     async (chain) => {
