@@ -3,7 +3,6 @@ import { DexLiquidityCronMetadataSchema } from "../../../lib/schemas";
 import {
   computeDexLiquidityDriftSummary,
   DRIFT_REBASELINE_RUNS,
-  REVIEWED_CHAIN_TVL_DISPOSITIONS,
   REVIEWED_SOURCE_FAMILY_DISPOSITIONS,
   readPreviousDexLiquidityDriftCandidates,
   type DexLiquidityDriftCandidate,
@@ -254,25 +253,14 @@ describe("computeDexLiquidityDriftSummary cohort drops", () => {
     flag: `chain-tvl-drop:${chain}`, baselineValue, observedValue, acceptsLevel: true as const, retiredStablecoinId: null,
     reviewedAt: "2026-11-08T11:32:23Z", expiresAt: "2026-11-22T11:32:23Z", evidenceUrls: ["https://yields.llama.fi/pools"], reason: "fixture",
   });
-  const oldBlast = { ...REVIEWED_CHAIN_TVL_DISPOSITIONS[0], observedValue: 26_138.05097650291,
-    acceptsLevel: undefined, reviewedAt: "2026-11-07T20:31:00Z", expiresAt: "2026-11-21T20:31:00Z" };
-  const blast = { ...oldBlast, acceptsLevel: true as const };
-  const plasma = REVIEWED_CHAIN_TVL_DISPOSITIONS[1];
+  const blast = { ...accepts("blast", 9_232_068.94230654, 26_138.05097650291), retiredStablecoinId: "usdb-blast",
+    reviewedAt: "2026-11-07T20:31:00Z", expiresAt: "2026-11-21T20:31:00Z" };
+  const oldBlast = { ...blast, acceptsLevel: undefined };
+  const plasma = accepts("plasma", 24_884_603.044971496, 13_983_649.996675694);
   const dispositions = [
     oldBlast, plasma, accepts("mezo", 5_292_320, 301_421), accepts("near", 17_095_846, 9_759_494),
     blast, { ...blast, retiredStablecoinId: "usdc-circle" },
   ];
-  it("marks all 15 reviewed chain-TVL dispositions as level-accepting", () => {
-    const batch = REVIEWED_CHAIN_TVL_DISPOSITIONS.slice(1);
-    expect(batch.map((entry) => entry.flag)).toEqual([
-      "chain-tvl-drop:plasma", "chain-tvl-drop:ethereum", "chain-tvl-drop:avalanche",
-      "chain-tvl-drop:unichain", "chain-tvl-drop:monad", "chain-tvl-drop:aptos",
-      "chain-tvl-drop:fantom", "chain-tvl-drop:bsc", "chain-tvl-drop:etherlink",
-      "chain-tvl-drop:flow", "chain-tvl-drop:scroll", "chain-tvl-drop:robinhood",
-      "chain-tvl-drop:icp", "chain-tvl-drop:somnia", "chain-tvl-drop:starknet",
-    ]);
-    expect(batch.every((entry) => entry.acceptsLevel === true)).toBe(true);
-  });
   it.each([
     [0, "2026-11-08", 1, 1, true], [0, "2026-11-07", 1, 1, false],
     [0, "2026-11-21T20:31:00Z", 1, 1, false], [0, "2026-11-08", 1.01, 1, false], [0, "2026-11-08", 1, 0.9, true],
@@ -320,11 +308,11 @@ describe("computeDexLiquidityDriftSummary cohort drops", () => {
   });
 
   it.each([null, 0, Number.NaN, -1, 1])("only rebaselines reviewed zero Blast TVL (%s)", (level) => {
-    const [review] = REVIEWED_CHAIN_TVL_DISPOSITIONS;
+    const review = { ...accepts("blast", 9_232_068.94230654, 0), retiredStablecoinId: "usdb-blast" };
     const currentChainTvl: Record<string, number> = { ethereum: 1e7 };
     if (level != null) currentChainTvl.blast = level;
-    const summary = drift({ nowSec: Date.parse(review.reviewedAt) / 1000,
-      previousCandidates: [{ flag: review.flag, baselineValue: 9_232_068.94230654, observedValue: 0, consecutiveRuns: 623 }],
+    const summary = drift({ nowSec: Date.parse(review.reviewedAt) / 1000, chainTvlDispositions: [review],
+      previousCandidates: [{ flag: review.flag, baselineValue: review.baselineValue, observedValue: 0, consecutiveRuns: 623 }],
       currentChainTvl,
     });
     expect(summary.qualityDriftRebaselined.map((row) => row.acceptedValue)).toEqual(level == null || level === 0 ? [0] : []);

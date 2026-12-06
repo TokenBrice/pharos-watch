@@ -12,10 +12,10 @@ export const RESERVE_FEED_REVIEWS: readonly ReserveFeedReview[] = [
   ...(["xsgd", "xusd"] as const).map((product): ReserveFeedReview => ({
     stablecoinId: `${product}-straitsx`, adapterKey: "straitsx-independent-assurance", failureCategory: "upstream-http",
     warningCodes: [], errorPrefix: null, errorClass: "http-403",
-    owner: "ops", reason: `Re-reviewed 2026-12-04 21:23 UTC: the latest Worker attempt (2026-12-04 ~20:13Z) still stored "primary:http-html: HTTP 403 for https://www.straitsx.com/${product}" (upstream-http, no warnings; last success 2026-11-24). The same configured page returned HTTP 200 from a non-Cloudflare vantage at 2026-12-04T21:21:20Z and lists the 31 October 2026 reserve account report, which the Worker still cannot reach, so the 403 remains specific to Worker egress (#2353). Acknowledge only this primary-endpoint 403 class; stored snapshots, clocks, quarantine and scoring are unchanged. Another status, endpoint, fallback cause or any warning needs a new review.`,
-    sources: [{ url: `https://www.straitsx.com/${product}`, evidenceDate: "2026-12-04" }],
-    reviewedAt: Date.UTC(2026, 11, 4, 21, 23) / 1000,
-    expiresAt: Date.UTC(2026, 11, 18, 21, 23) / 1000,
+    owner: "ops", reason: `Re-reviewed 2026-12-06 15:14 UTC: the ops status read at 2026-12-06T14:20:11Z still lists this feed under reserveComposition.acknowledgedFeeds, so the latest stored attempt still matches "primary:http-html: HTTP 403 for https://www.straitsx.com/${product}" (upstream-http, no warnings; live-reserves circuit open with 75 consecutive failures, last failure 2026-12-06T12:14Z). The same configured page returned HTTP 200 from a non-Worker vantage at 2026-12-06T15:14:07Z (Last-Modified 2026-12-04) and its newest listed reserve account report is still 31 October 2026 (PDF HTTP 200), which the Worker still cannot reach, so the 403 remains specific to Worker egress (#2353). Acknowledge only this primary-endpoint 403 class; stored snapshots, clocks, quarantine and scoring are unchanged. Another status, endpoint, fallback cause or any warning needs a new review.`,
+    sources: [{ url: `https://www.straitsx.com/${product}`, evidenceDate: "2026-12-06" }],
+    reviewedAt: Date.UTC(2026, 11, 6, 15, 14) / 1000,
+    expiresAt: Date.UTC(2026, 11, 20, 15, 14) / 1000,
   })),
 ];
 

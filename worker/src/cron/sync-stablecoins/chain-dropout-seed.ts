@@ -124,30 +124,30 @@ export const REVIEWED_CHAIN_SUPPLY_COLLAPSES: readonly ReviewedChainSupplyCollap
     reviewedAt: Date.parse("2026-11-04T09:03:51Z") / 1000,
     evidenceUrl: "https://basescan.org/token/0x4f604735c1cf31399c6e711d5962b2b3e0225ad3",
   },
-  // 2026-11-28 23:20 UTC: Tempo is still absent from DefiLlama detail 173 (8 chains).
-  // Finalized Tempo block 51304202 (hash 0x000420...0c89) reads 17,204,773.77 BUIDL shares
-  // (6 decimals), matching the native aggregate's Tempo row in the 23:15:35 UTC publication.
+  // 2026-12-06 14:54 UTC: Tempo is still absent from DefiLlama detail 173 (8 chains).
+  // Finalized Tempo block 52533425 (hash 0x994c97...969f) reads 17,217,514.54 BUIDL shares
+  // (6 decimals), matching the native aggregate's Tempo row in the 14:15:35 UTC publication.
   // Retain provider omission, never par-NAV valuation.
   {
     assetId: "buidl-blackrock", chainId: "tempo",
     policy: "exclude-omitted",
-    reviewedAt: Date.parse("2026-11-28T23:26:00Z") / 1000,
-    excludeOmittedUntil: Date.parse("2026-12-12T23:26:00Z") / 1000,
+    reviewedAt: Date.parse("2026-12-06T14:57:00Z") / 1000,
+    excludeOmittedUntil: Date.parse("2026-12-20T14:57:00Z") / 1000,
     evidenceUrl: "https://explorer.tempo.xyz/token/0xb5ff12bd8010baef823d1bfa2ce6bdc0109cbb24",
   },
-  // 2026-11-28 23:20 UTC: DefiLlama detail 168 still omits Tempo (Ethereum and Base only).
-  // Finalized Tempo block 51304202 (hash 0x000420...0c89): totalSupply() is 1,000,000 fxUSD (6 decimals).
+  // 2026-12-06 14:54 UTC: DefiLlama detail 168 still omits Tempo (Ethereum and Base only).
+  // Finalized Tempo block 52533425 (hash 0x994c97...969f): totalSupply() is 1,000,000 fxUSD (6 decimals).
   // Tempo OFT adapter 0xd87bbc92431f2908fbba780ce902f309a171335c returns token() 0x20c0...b72c,
   // peers(30101) 0x06013f99661b59e5a5bfd62afeed6fe7c10bdde9, endpoint().eid() 30410, and holds 999,996 fxUSD.
-  // Finalized Ethereum block 26516912 (hash 0x2597a3...588c): Ethereum OFT adapter 0x06013F99...dDE9
+  // Finalized Ethereum block 26571814 (hash 0x5cea00...9516): Ethereum OFT adapter 0x06013F99...dDE9
   // returns token() 0x085780639cc2cacd35e474e71f4d000e2405d8f6, reciprocal peers(30410) 0xd87b...335c,
   // and locks 8 fxUSD. Only 4 fxUSD are outside the Tempo adapter and Ethereum's 8 remain unreconciled.
   // Retain the omitted-chain exclusion. Renewal requires token(), reciprocal peers, totalSupply() and both adapter balance reads.
   {
     assetId: "fxusd-f-x-protocol", chainId: "tempo",
     policy: "exclude-omitted",
-    reviewedAt: Date.parse("2026-11-28T23:26:00Z") / 1000,
-    excludeOmittedUntil: Date.parse("2026-12-12T23:26:00Z") / 1000,
+    reviewedAt: Date.parse("2026-12-06T14:57:00Z") / 1000,
+    excludeOmittedUntil: Date.parse("2026-12-20T14:57:00Z") / 1000,
     evidenceUrl: "https://explorer.tempo.xyz/token/0x20c000000000000000000000850e533bd762b72c",
   },
   // 2026-11-19: BSC transaction 0x79a04103…d5e0 (block 134368693, status 1) burned 69,858,138.73 satUSD:

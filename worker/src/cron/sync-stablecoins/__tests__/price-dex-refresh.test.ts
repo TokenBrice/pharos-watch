@@ -20,7 +20,7 @@ import { CIRCUIT_SOURCE } from "../../../lib/constants";
 import * as dexscreener from "../../../lib/dexscreener";
 import { coingeckoResponse } from "../../../lib/__tests__/address-price-providers.test-support";
 import * as coverage from "../../../lib/stablecoin-publication-coverage";
-import { STABLECOIN_PRICE_GAP_REVIEWS } from "../../../lib/stablecoin-publication-coverage";
+import type { StablecoinPriceGapReview } from "../../../lib/stablecoin-publication-coverage";
 import { DEX_REFRESH_CACHE_KEY, PRICE_CORROBORATION_OBSERVATIONS_KEY, loadPriceCorroborationObservations } from "../price-corroboration-observations";
 import type { PeggedAsset } from "../enrich-prices-shared";
 import { nextDexRefreshCursor, planDexRefresh, runPriceDexRefresh } from "../price-dex-refresh";
@@ -44,6 +44,13 @@ vi.mock("../../../lib/abort", async (importOriginal) => ({
 const id = "usdaf-asymmetry";
 const target = { id, chain: "ethereum", target: "0x9cf12ccd6020b6888e4d4c4e4c7aca33c1eb91f8" };
 const now = 1_800_000_540;
+// Test-owned gap review for the USDN rows under test. Production rows are
+// retired or renewed independently, so the address lane must not pin the registry.
+const reviewedUsdn: StablecoinPriceGapReview = {
+  stablecoinId: "usdn-smardex", owner: "ops", reason: "fixture gap review",
+  sources: ["https://api.coingecko.com/api/v3/coins/smardex-usdn/tickers"],
+  reviewedAt: Date.UTC(2026, 11, 4, 21, 23) / 1000, expiresAt: Date.UTC(2026, 11, 18, 21, 23) / 1000,
+};
 const observation = (observedAt: number, price = 0.99) => ({ ...target, source: "dexscreener-exact", price, observedAt, observedAtMode: "local_fetch" });
 const published = () => makePeggedAsset({ id, symbol: "USDaf", price: null });
 const allUnpriced = () =>
@@ -598,9 +605,9 @@ describe("exact-address coverage refresh", () => {
   });
 
   it("refreshes a published address quote despite its gap review while excluding acknowledged missing rows", async () => {
-    // Co-dated synthetic USDC and authored USDN reviews: the spy returns the
+    // Co-dated synthetic USDC and fixture USDN reviews: the spy returns the
     // real resolver's result for exactly these fixtures.
-    const usdnReview = STABLECOIN_PRICE_GAP_REVIEWS.find((entry) => entry.stablecoinId === "usdn-smardex")!;
+    const usdnReview = reviewedUsdn;
     const usdcReview = { ...usdnReview, stablecoinId: "usdc-circle" };
     const resolveReviews = coverage.resolveStablecoinPriceGapReviews;
     vi.spyOn(coverage, "resolveStablecoinPriceGapReviews").mockImplementation((ids, nowSec) =>
@@ -675,7 +682,10 @@ describe("exact-address coverage refresh", () => {
     const cg = mockFetch(onchainRoutes());
     expect((await runRefresh()).addressRefresh).toMatchObject({ enabled: false, targetCount: 0, resolved: 0 });
     expect(cg.getHistory().filter((entry) => onchainRequest(entry.url))).toEqual([]);
-    const review = STABLECOIN_PRICE_GAP_REVIEWS.find((entry) => entry.stablecoinId === "usdn-smardex")!;
+    const review = reviewedUsdn;
+    const resolveReviews = coverage.resolveStablecoinPriceGapReviews;
+    vi.spyOn(coverage, "resolveStablecoinPriceGapReviews").mockImplementation((ids, nowSec) =>
+      resolveReviews(ids, nowSec, [review]));
     setPublished(makePeggedAsset({ id: "usdn-smardex", symbol: "USDN", price: null }));
     cg.mockClear();
     expect((await runRefresh({ syncStartSec: review.reviewedAt + 60, addressProvider })).addressRefresh)
