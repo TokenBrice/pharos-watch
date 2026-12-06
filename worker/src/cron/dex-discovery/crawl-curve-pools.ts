@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { CURVE_LITE_DEPLOYMENTS, CURVE_NATIVE_DISCOVERY_CHAINS } from "@shared/lib/dex-deployment-coverage";
 import { canonicalExitRouteScopedId } from "@shared/types/exit-route-identity";
 import type { ContractDeployment } from "@shared/types/stablecoin-meta-primitives";
@@ -9,7 +10,7 @@ import {
   DEX_LIQUIDITY_POOL_MIN_TVL_USD,
 } from "../dex-liquidity/constants";
 import { curveApiCoinBalance, curveApiTotalBalance } from "../dex-liquidity/curve-api-balances";
-import type { CurveApiPayload, CurvePool } from "../dex-liquidity/types";
+import type { CurvePool } from "../dex-liquidity/types";
 import { DISCOVERY_STAGE_TIMEOUT_MS, buildStageSignal, type CrawlStageContext } from "./staged-pool";
 import { makeDexDeploymentProviderCheck, type DexDeploymentProviderCheck } from "./types";
 
@@ -34,6 +35,21 @@ interface CurveTokenCensus {
  * the next coin retries it instead of inheriting a failure or an empty answer.
  */
 export type CurveCensusRunCache = Map<string, ReadonlyMap<string, CurveTokenCensus>>;
+
+// The census index dereferences `coins[].address` (identifier.trim()) and leaves
+// `usdTotal` and every balance field to Number.isFinite and curveApiCoinBalance's
+// fail-closed parsers, so only the address shape is asserted here; the live row
+// carries many more keys than CurvePool declares and a non-string address would
+// otherwise throw past the per-chain census and fail the whole chain.
+const CurveCensusCoinSchema = z.custom<CurvePool["coins"][number]>((coin) =>
+  coin != null && typeof coin === "object" && "address" in coin && typeof coin.address === "string");
+const CurveCensusPoolSchema = z.custom<CurvePool>((pool) =>
+  pool != null && typeof pool === "object" &&
+  (!("coins" in pool) || pool.coins == null ||
+    (Array.isArray(pool.coins) && pool.coins.every((coin: unknown) => CurveCensusCoinSchema.safeParse(coin).success))));
+const CurveCensusPayloadSchema = z.object({
+  data: z.object({ poolData: z.array(CurveCensusPoolSchema) }).optional(),
+});
 
 function indexCurveCensus(chain: string, poolData: readonly CurvePool[]): Map<string, CurveTokenCensus> {
   const index = new Map<string, CurveTokenCensus>();
@@ -73,7 +89,7 @@ export async function crawlCurvePoolsStage(input: {
   if (targetsByChain.size === 0 || input.context.timeExceeded()) return { providerChecks: [] };
 
   const fetchCurveCensus = async (chain: string): Promise<Map<string, CurveTokenCensus> | null> => {
-    const result = await fetchJsonWithRetry<CurveApiPayload>(
+    const result = await fetchJsonWithRetry<unknown>(
       curvePoolsApiUrl(chain),
       {
         headers: { "User-Agent": USER_AGENT },
@@ -85,8 +101,10 @@ export async function crawlCurvePoolsStage(input: {
         maxResponseBytes: CURVE_DISCOVERY_MAX_RESPONSE_BYTES,
       },
     );
-    const poolData = result?.body?.data?.poolData;
-    return Array.isArray(poolData) ? indexCurveCensus(chain, poolData) : null;
+    const payload = result ? CurveCensusPayloadSchema.safeParse(result.body) : null;
+    if (!payload?.success) return null;
+    const poolData = payload.data.data?.poolData;
+    return poolData ? indexCurveCensus(chain, poolData) : null;
   };
 
   const checks = await mapWithConcurrency(

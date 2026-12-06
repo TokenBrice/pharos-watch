@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { CURVE_LITE_DEPLOYMENTS } from "@shared/lib/dex-deployment-coverage";
 import { canonicalExitRouteChain } from "@shared/types/exit-route-identity";
 import { fetchJsonWithRetry } from "../../lib/fetch-retry";
@@ -90,6 +91,26 @@ interface DefiLlamaYieldsPayload {
   data?: LlamaPool[];
 }
 
+/**
+ * Yields and Curve rows are screened one by one downstream (requirePoolIdentity
+ * and isMalformedCurveApiRow quarantine a malformed row while the rest of the
+ * payload is kept), so the payload schemas only assert the container shape and
+ * that each element is a row-like value. The declared row type is what those
+ * screens enforce field by field, never a claim made at the fetch boundary.
+ */
+function isRowLike(row: unknown): boolean {
+  return row == null || typeof row === "object";
+}
+
+const DefiLlamaYieldsPayloadSchema: z.ZodType<DefiLlamaYieldsPayload> = z.object({
+  data: z.array(z.custom<LlamaPool>(isRowLike)).optional(),
+});
+
+const CurveApiPayloadSchema: z.ZodType<CurveApiPayload> = z.object({
+  generatedTimeMs: z.unknown().optional(),
+  data: z.object({ poolData: z.array(z.custom<CurvePool>(isRowLike)) }).optional(),
+});
+
 interface DefiLlamaProtocolRow {
   slug?: string;
   category?: string;
@@ -173,7 +194,7 @@ export async function fetchDataSources(
   // repo's six-request budget during the Curve parallel phase that follows.
   let [llamaResult, protocolsResult] = await Promise.all([
     dlYieldsAllowed
-      ? fetchJsonWithRetry<DefiLlamaYieldsPayload>(
+      ? fetchJsonWithRetry<unknown>(
           DEFILLAMA_YIELDS_URL,
           { headers: { "User-Agent": USER_AGENT }, signal },
           2,
@@ -198,8 +219,9 @@ export async function fetchDataSources(
   if (dlYieldsAllowed) {
     if (llamaResult?.response.ok) {
       try {
-        const llamaData = llamaResult.body;
-        if (Array.isArray(llamaData?.data) && llamaData.data.length >= 1000) {
+        const llamaPayload = DefiLlamaYieldsPayloadSchema.safeParse(llamaResult.body);
+        const llamaData = llamaPayload.success ? llamaPayload.data : null;
+        if (llamaData?.data && llamaData.data.length >= 1000) {
           const rawPools = llamaData.data;
           rawPoolCount = rawPools.length;
           for (const pool of rawPools) {
@@ -285,13 +307,16 @@ export async function fetchDataSources(
           }
         } else {
           await recordOutcome(db, CIRCUIT_SOURCE.DL_YIELDS, false);
+          const issue = llamaPayload.success ? null : llamaPayload.error.issues[0];
           logWorkerEvent({
             scope: "lib",
             job: "sync-dex-liquidity",
             level: "warn",
             event: "defillama-yields-degraded",
-            message: "DeFiLlama returned too few pools",
-            metadata: { poolCount: llamaData.data?.length ?? 0 },
+            message: issue
+              ? `DeFiLlama yields payload failed schema validation at ${issue.path.join(".") || "root"}: ${issue.message}`
+              : "DeFiLlama returned too few pools",
+            metadata: { poolCount: llamaData?.data?.length ?? 0 },
           });
         }
       } catch (e) {
@@ -498,17 +523,17 @@ export async function fetchDataSources(
   if (curveCircuitAllowed) {
     const curveResults = await mapWithConcurrency(CURVE_CHAINS, DEX_CURVE_FETCH_CONCURRENCY, async (chain) => {
       const readStartedAtSec = Math.floor(Date.now() / 1000);
-      const result = await fetchJsonWithRetry<CurveApiPayload>(
+      const result = await fetchJsonWithRetry<unknown>(
         curvePoolsApiUrl(chain),
         { headers: { "User-Agent": USER_AGENT }, signal },
         2,
         { timeoutMs: PRIMARY_SOURCE_JSON_TIMEOUT_MS, maxResponseBytes: CURVE_MAX_RESPONSE_BYTES },
       );
-      if (!Array.isArray(result?.body?.data?.poolData)) return null;
-      result.body.readStartedAtSec = readStartedAtSec;
-      return result;
+      const payload = result && CurveApiPayloadSchema.safeParse(result.body);
+      if (!payload?.success || !payload.data.data?.poolData) return null;
+      return { ...payload.data, readStartedAtSec };
     });
-    curvePayloads = curveResults.map((result) => result?.body ?? null);
+    curvePayloads = curveResults;
     curveFailedChains = CURVE_CHAINS.filter((_, index) => curvePayloads[index] == null);
     await recordOutcome(db, CIRCUIT_SOURCE.CURVE_LIQUIDITY_API, curveFailedChains.length === 0);
   } else {

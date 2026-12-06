@@ -1,9 +1,11 @@
+import { z } from "zod";
 import { isCoinGeckoHistoryAllowed } from "../../lib/solomon-usdv-identity";
 import { CIRCUIT_SOURCE } from "../../lib/constants";
 import { USER_AGENT } from "../../lib/constants";
 import { cgHeaders, cgUrl } from "../../lib/coingecko";
 import { recordOutcomeSafe, shouldAttemptFetch } from "../../lib/circuit-breaker";
 import { fetchJsonWithRetry } from "../../lib/fetch-retry";
+import { logWorkerEventArgs } from "../../lib/structured-log";
 import {
   buildPriceMapByDate,
   buildTokenRowsFromMarketCaps,
@@ -15,6 +17,11 @@ import {
 } from "./shared";
 import { handleCacheBackedDetail } from "./cache-fallback";
 
+const CoinGeckoOnlyMarketChartSchema = z.object({
+  market_caps: z.array(z.tuple([z.number(), z.number()])).optional(),
+  prices: z.array(z.tuple([z.number(), z.number()])).optional(),
+});
+
 async function fetchCoinGeckoOnlyTokens(config: {
   stablecoinId: string;
   geckoId: string;
@@ -22,10 +29,7 @@ async function fetchCoinGeckoOnlyTokens(config: {
   coingeckoApiKey?: string | null;
 }): Promise<{ tokens: Record<string, unknown>[]; upstreamOk: boolean }> {
   const apiKey = config.coingeckoApiKey ?? null;
-  const cgResult = await fetchJsonWithRetry<{
-    market_caps: [number, number][];
-    prices?: [number, number][];
-  }>(
+  const cgResult = await fetchJsonWithRetry<unknown>(
     cgUrl(`/coins/${config.geckoId}/market_chart?vs_currency=usd&days=max`, apiKey),
     { headers: cgHeaders({ "User-Agent": USER_AGENT }, apiKey) },
     DETAIL_UPSTREAM_MAX_RETRIES,
@@ -41,7 +45,18 @@ async function fetchCoinGeckoOnlyTokens(config: {
     return { tokens: [], upstreamOk: false };
   }
 
-  const cgData = cgResult.body;
+  const cgPayload = CoinGeckoOnlyMarketChartSchema.safeParse(cgResult.body);
+  if (!cgPayload.success) {
+    const issue = cgPayload.error.issues[0];
+    logWorkerEventArgs(
+      "api",
+      "warn",
+      `[detail] upstream failure source=coingecko-market-chart stablecoin=${config.stablecoinId} schema-invalid ${issue?.path.join(".") || "root"}: ${issue?.message}`,
+    );
+    return { tokens: [], upstreamOk: false };
+  }
+
+  const cgData = cgPayload.data;
 
   const priceMap = buildPriceMapByDate(cgData.prices);
   return {

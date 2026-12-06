@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import { sleepWithSignal } from "../../lib/abort";
 import { cgHeaders, cgUrl } from "../../lib/coingecko";
@@ -25,6 +26,15 @@ const defaultCoinGeckoTickersStageDependencies: CoinGeckoTickersStageDependencie
   fetchJsonWithRetry,
   sleepWithSignal,
 };
+
+// filterValidCgTickers reads every ticker field fail-closed (volume, price,
+// staleness, quote and exchange identity), so the page schema only asserts
+// each element is a row-like object; a non-object row would otherwise throw
+// inside the screener and fail the whole stage.
+const CgTickerRowSchema = z.custom<CgTicker>((row) => row != null && typeof row === "object");
+const CgTickersResponseSchema = z.object({
+  tickers: z.array(CgTickerRowSchema).optional(),
+});
 
 /**
  * Hard per-response byte cap for the tickers payload. CoinGecko
@@ -60,14 +70,18 @@ export async function crawlCoinGeckoTickersStage({
   try {
     const readObservedAt = Math.floor(Date.now() / 1000);
     const url = cgUrl(`/coins/${geckoId}/tickers?include_exchange_logo=false`, cgApiKey);
-    const result = await dependencies.fetchJsonWithRetry<{ tickers?: CgTicker[] }>(url, {
+    const result = await dependencies.fetchJsonWithRetry<unknown>(url, {
       headers: cgHeaders({ "User-Agent": USER_AGENT }, cgApiKey),
       signal: context.buildStageSignal(DISCOVERY_STAGE_TIMEOUT_MS.cgTickers),
     }, 0, { timeoutMs: DISCOVERY_STAGE_TIMEOUT_MS.cgTickers, maxResponseBytes: CG_TICKERS_MAX_RESPONSE_BYTES });
-    if (result?.response.ok) {
-      const data = result.body;
+    const payload = result?.response.ok ? CgTickersResponseSchema.safeParse(result.body) : null;
+    if (payload && !payload.success) {
+      const issue = payload.error.issues[0];
+      logWorkerEventArgs("handler", "warn", `[dex-discovery] cg_tickers malformed for ${context.stablecoinId}: ${issue?.path.join(".") || "root"}: ${issue?.message}`);
+    }
+    if (payload?.success) {
       const exchangeSummaries = buildCgTickerExchangeSummaries(
-        aggregateCgTickersByExchange(filterValidCgTickers(data.tickers ?? []), readObservedAt),
+        aggregateCgTickersByExchange(filterValidCgTickers(payload.data.tickers ?? []), readObservedAt),
       );
 
       for (const summary of exchangeSummaries) {

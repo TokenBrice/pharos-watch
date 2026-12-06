@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { canonicalExitRouteScopedId } from "@shared/types/exit-route-identity";
 import { USER_AGENT } from "../../lib/constants";
 import { GT_API_BASE } from "../../lib/dex-cron-constants";
@@ -17,6 +18,14 @@ import { parseStrictFiniteDecimal } from "./direct-api-json";
  */
 const GT_TOKEN_POOLS_MAX_RESPONSE_BYTES = 1024 * 1024;
 
+// parseGtShapedPool dereferences `attributes` unconditionally and reads every
+// other field through optional chaining and fail-closed numeric parsers, so the
+// page schema only asserts each row is an object carrying an `attributes`
+// object; the declared GtPool shape is what that parser enforces field by field.
+const GtPoolRowSchema = z.custom<GtPool>((row) =>
+  row != null && typeof row === "object" && "attributes" in row && row.attributes != null && typeof row.attributes === "object");
+const GtTokenPoolsPageSchema = z.object({ data: z.array(GtPoolRowSchema) });
+
 type GtPoolKind = "concentrated" | "stable-amm" | "amm";
 
 export function fetchGtTokenPools(
@@ -33,7 +42,7 @@ export function fetchGtTokenPools(
       try {
         const encodedTokenAddress = encodeURIComponent(tokenAddress);
         const url = `${GT_API_BASE}/networks/${gtChain}/tokens/${encodedTokenAddress}/pools?page=${page}`;
-        const result = await fetchJsonWithRetry<{ data?: unknown }>(
+        const result = await fetchJsonWithRetry<unknown>(
           url,
           {
             headers: {
@@ -50,11 +59,14 @@ export function fetchGtTokenPools(
         if (!result.response.ok) {
           throw new Error(`GeckoTerminal ${gtChain} token-pools returned ${result.response.status}`);
         }
-        const json = result.body;
-        if (!json || !Array.isArray(json.data)) {
-          throw new Error(`GeckoTerminal ${gtChain} token-pools malformed-page`);
+        const parsedPage = GtTokenPoolsPageSchema.safeParse(result.body);
+        if (!parsedPage.success) {
+          const issue = parsedPage.error.issues[0];
+          throw new Error(
+            `GeckoTerminal ${gtChain} token-pools malformed-page: ${issue?.path.join(".") || "root"}: ${issue?.message}`,
+          );
         }
-        return json.data as GtPool[];
+        return parsedPage.data.data;
       } catch (error) {
         // A later-page 429/timeout must not discard a completed page-1 200, and
         // must not read as "no more pages": the rows already read are kept and
