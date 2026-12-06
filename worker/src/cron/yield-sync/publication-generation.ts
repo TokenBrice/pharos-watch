@@ -13,6 +13,9 @@ import {
   batchExecute,
 } from "../../lib/db";
 import {
+  runWithOverloadRetry,
+} from "../../lib/d1-overload-retry";
+import {
   getCache,
 } from "../../lib/db-cache";
 import {
@@ -92,29 +95,32 @@ export async function stageYieldPublicationGeneration(
     sourceSwitches: number;
   },
 ): Promise<void> {
-  await db
-    .prepare(
-      `INSERT INTO yield_publication_generations (
-        generation_id, started_at, state, cache_key, ranking_updated_at, ranking_count,
-        source_row_count, best_row_count, decision_count, metadata_json, created_at
-      ) VALUES (?, ?, 'staged', 'yield-rankings', ?, ?, ?, ?, ?, ?, ?)`,
-    )
-    .bind(
-      params.generationId,
-      params.startSec,
-      params.startSec,
-      params.rankingCount,
-      params.sourceRowCount,
-      params.bestRowCount,
-      params.bestRowCount,
-      JSON.stringify({
-        rowsRejected: params.rowsRejected,
-        divergenceFlags: params.divergenceFlags,
-        sourceSwitches: params.sourceSwitches,
-      }),
-      params.startSec,
-    )
-    .run();
+  await runWithOverloadRetry(
+    () => db
+      .prepare(
+        `INSERT INTO yield_publication_generations (
+          generation_id, started_at, state, cache_key, ranking_updated_at, ranking_count,
+          source_row_count, best_row_count, decision_count, metadata_json, created_at
+        ) VALUES (?, ?, 'staged', 'yield-rankings', ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .bind(
+        params.generationId,
+        params.startSec,
+        params.startSec,
+        params.rankingCount,
+        params.sourceRowCount,
+        params.bestRowCount,
+        params.bestRowCount,
+        JSON.stringify({
+          rowsRejected: params.rowsRejected,
+          divergenceFlags: params.divergenceFlags,
+          sourceSwitches: params.sourceSwitches,
+        }),
+        params.startSec,
+      )
+      .run(),
+    3,
+  );
 }
 
 export async function finalizeYieldPublicationGeneration(
@@ -196,10 +202,13 @@ export async function repairPublishedYieldGenerationFromCache(
   const cached = await getCache(db, "yield-rankings");
   const publication = parsePublishedYieldPublicationMetadata(cached);
   if (!publication?.generationId) return false;
-  const existingGeneration = await db
-    .prepare("SELECT state FROM yield_publication_generations WHERE generation_id = ?")
-    .bind(publication.generationId)
-    .first<{ state: string }>();
+  const existingGeneration = await runWithOverloadRetry(
+    () => db
+      .prepare("SELECT state FROM yield_publication_generations WHERE generation_id = ?")
+      .bind(publication.generationId)
+      .first<{ state: string }>(),
+    3,
+  );
   // Publication writes the cache value and the generation state in one atomic
   // batch, so a row that already reads published needs no repair. Re-running the
   // published finalize would only restamp `published_at` with this run's clock,

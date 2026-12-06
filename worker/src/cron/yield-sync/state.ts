@@ -101,22 +101,22 @@ export async function getPriceDerivedApy(
   let withProvenance = true;
   const loadQuote = (kind: "latest" | "anchor", from: number, to: number) => {
     const order = kind === "latest" ? "DESC" : "ASC";
-    const read = () => db.prepare(
-      `SELECT /* pharos:yield-sync:price-${kind} */ price, price_observed_at
-       FROM (
-         SELECT snapshot_date,
-           ${withProvenance ? SUPPLY_HISTORY_MARKET_PRICE_SQL : "price"} AS price,
-           ${withProvenance ? SUPPLY_HISTORY_MARKET_PRICE_CLOCK_SQL : "price_observed_at"} AS price_observed_at
-         FROM supply_history WHERE stablecoin_id = ? AND snapshot_date >= ?
-       )
-       WHERE price > 0 AND price <= ?
-         AND typeof(price_observed_at) = 'integer'
-         AND price_observed_at BETWEEN ? AND ?
-       ORDER BY price_observed_at ${order}, snapshot_date ${order}
-       LIMIT 1`,
-    ).bind(stablecoinId, earliestBucketAt, Number.MAX_VALUE, from, to)
-      .first<{ price: number; price_observed_at: number | null }>();
     return runWithOverloadRetry(async () => {
+      const read = () => db.prepare(
+        `SELECT /* pharos:yield-sync:price-${kind} */ price, price_observed_at
+         FROM (
+           SELECT snapshot_date,
+             ${withProvenance ? SUPPLY_HISTORY_MARKET_PRICE_SQL : "price"} AS price,
+             ${withProvenance ? SUPPLY_HISTORY_MARKET_PRICE_CLOCK_SQL : "price_observed_at"} AS price_observed_at
+           FROM supply_history WHERE stablecoin_id = ? AND snapshot_date >= ?
+         )
+         WHERE price > 0 AND price <= ?
+           AND typeof(price_observed_at) = 'integer'
+           AND price_observed_at BETWEEN ? AND ?
+         ORDER BY price_observed_at ${order}, snapshot_date ${order}
+         LIMIT 1`,
+      ).bind(stablecoinId, earliestBucketAt, Number.MAX_VALUE, from, to)
+        .first<{ price: number; price_observed_at: number | null }>();
       try {
         return await read();
       } catch (error) {

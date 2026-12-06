@@ -186,6 +186,7 @@ vi.mock("../../lib/depeg-helpers", () => ({
 
 vi.mock("../../lib/constants", () => ({
   USER_AGENT: "test-agent",
+  D1_BATCH_SIZE: 100,
   CIRCUIT_SOURCE: {
     DL_YIELDS: "defillama-yields",
     DL_COINS: "defillama-coins",

@@ -7,8 +7,9 @@ import {
   WORKER_ACTIVE_STABLECOINS,
 } from "@shared/lib/stablecoins/worker-runtime-registry";
 import {
+  batchExecute,
   buildInClause,
-} from "../../lib/db";
+} from "../../lib/d1-primitives";
 import {
   chunkArray,
 } from "../../lib/collections";
@@ -38,39 +39,48 @@ const FROZEN_ID_EXCLUSION_SQL = "AND stablecoin_id NOT IN (SELECT value FROM jso
 
 async function deleteStaleYieldRows(db: D1Database, managedYieldIds: string[], startSec: number): Promise<void> {
   const frozenIdsJson = JSON.stringify([...WORKER_FROZEN_IDS]);
+  const stmts: D1PreparedStatement[] = [];
   for (const idChunk of chunkArray(managedYieldIds, D1_SAFE_SQL_IN_CHUNK_SIZE)) {
     const staleRowInClause = buildInClause(idChunk);
-    await db
-      .prepare(
-        `/* pharos:yield-sync:stale-yield-data-delete */
-         DELETE FROM yield_data
-         WHERE stablecoin_id IN (${staleRowInClause.sql}) AND updated_at < ? ${FROZEN_ID_EXCLUSION_SQL}`,
-      )
-      .bind(...staleRowInClause.binds, startSec, frozenIdsJson)
-      .run();
+    stmts.push(
+      db
+        .prepare(
+          `/* pharos:yield-sync:stale-yield-data-delete */
+           DELETE FROM yield_data
+           WHERE stablecoin_id IN (${staleRowInClause.sql}) AND updated_at < ? ${FROZEN_ID_EXCLUSION_SQL}`,
+        )
+        .bind(...staleRowInClause.binds, startSec, frozenIdsJson),
+    );
   }
+  if (stmts.length > 0) await batchExecute(db, stmts);
 }
 
 async function deleteOrphanYieldRows(db: D1Database, managedYieldIds: string[]): Promise<void> {
   const managedYieldIdSet = new Set(managedYieldIds);
-  const existingIds = await db
-    .prepare("SELECT /* pharos:yield-sync:yield-data-existing-ids */ DISTINCT stablecoin_id FROM yield_data")
-    .all<{ stablecoin_id: string }>();
+  const existingIds = await runWithOverloadRetry(
+    () => db
+      .prepare("SELECT /* pharos:yield-sync:yield-data-existing-ids */ DISTINCT stablecoin_id FROM yield_data")
+      .all<{ stablecoin_id: string }>(),
+    3,
+  );
   const orphanIds = (existingIds.results ?? [])
     .map((row) => row.stablecoin_id)
     .filter((id) => !managedYieldIdSet.has(id) && !WORKER_FROZEN_IDS.has(id));
 
+  const stmts: D1PreparedStatement[] = [];
   for (const idChunk of chunkArray(orphanIds, D1_SAFE_SQL_IN_CHUNK_SIZE)) {
     const orphanInClause = buildInClause(idChunk);
-    await db
-      .prepare(
-        `/* pharos:yield-sync:orphan-yield-data-delete */
-         DELETE FROM yield_data
-         WHERE stablecoin_id IN (${orphanInClause.sql})`,
-      )
-      .bind(...orphanInClause.binds)
-      .run();
+    stmts.push(
+      db
+        .prepare(
+          `/* pharos:yield-sync:orphan-yield-data-delete */
+           DELETE FROM yield_data
+           WHERE stablecoin_id IN (${orphanInClause.sql})`,
+        )
+        .bind(...orphanInClause.binds),
+    );
   }
+  if (stmts.length > 0) await batchExecute(db, stmts);
 }
 
 /** Days to retain audit-only yield_source_decisions rows. Trend-tagged rows
@@ -99,72 +109,75 @@ export async function materializeYieldHistoryDaily(
   const rawPruneCutoff = bucketUnixSecondsToUtcDay(
     startSec - YIELD_HISTORY_RAW_DAYS * DAY_SECONDS,
   );
-  const result = await db
-    .prepare(
-      `/* pharos:yield-sync:daily-history-materialize */
-       INSERT INTO yield_history_daily (
-         stablecoin_id, source_key, snapshot_date, recorded_at, is_best,
-         apy, apy_base, apy_reward, exchange_rate, source_tvl_usd,
-         data_source, warning_signals, yield_source, yield_type,
-         publication_generation_id, publication_state, pys_at_publish,
-         safety_at_publish, variance_at_publish, pys_inputs_at_publish, source_observed_at
-       )
-       WITH pending AS (
-         SELECT h.stablecoin_id, h.source_key,
-                CAST(h.recorded_at / ${DAY_SECONDS} AS INTEGER) * ${DAY_SECONDS} AS snapshot_date,
-                MAX(h.recorded_at) AS recorded_at
-           -- Seek the out-of-retention range; without the hint the planner
-           -- full-scans idx_yield_hist_coin_source every run (~208k rows).
-           FROM yield_history h INDEXED BY idx_yield_history_recorded_coin
-          WHERE h.recorded_at < ?
-            AND (h.publication_state IS NULL OR h.publication_state = 'published')
-            AND NOT EXISTS (
-              SELECT 1 FROM yield_history_daily d
-               WHERE d.stablecoin_id = h.stablecoin_id AND d.source_key = h.source_key
-                 AND d.snapshot_date = CAST(h.recorded_at / ${DAY_SECONDS} AS INTEGER) * ${DAY_SECONDS}
-                 AND d.recorded_at >= h.recorded_at
-            )
-          GROUP BY h.stablecoin_id, h.source_key, snapshot_date
-          ORDER BY snapshot_date, h.stablecoin_id, h.source_key
-          LIMIT ${YIELD_DAILY_MATERIALIZATION_MAX_ROWS_PER_RUN}
-       ), ranked AS (
-         SELECT h.*, pending.snapshot_date
-           FROM pending JOIN yield_history h
-             ON h.stablecoin_id = pending.stablecoin_id
-            AND h.source_key = pending.source_key
-            AND h.recorded_at = pending.recorded_at
-       )
-       SELECT stablecoin_id, source_key, snapshot_date, recorded_at, is_best,
-              apy, apy_base, apy_reward, exchange_rate, source_tvl_usd,
-              data_source, warning_signals, yield_source, yield_type,
-              publication_generation_id, publication_state, pys_at_publish,
-              safety_at_publish, variance_at_publish, pys_inputs_at_publish, source_observed_at
-         FROM ranked
-        WHERE true
-       ON CONFLICT(stablecoin_id, source_key, snapshot_date) DO UPDATE SET
-         recorded_at = excluded.recorded_at,
-         is_best = excluded.is_best,
-         apy = excluded.apy,
-         apy_base = excluded.apy_base,
-         apy_reward = excluded.apy_reward,
-         exchange_rate = excluded.exchange_rate,
-         source_tvl_usd = excluded.source_tvl_usd,
-         data_source = excluded.data_source,
-         warning_signals = excluded.warning_signals,
-         yield_source = excluded.yield_source,
-         yield_type = excluded.yield_type,
-         publication_generation_id = excluded.publication_generation_id,
-         publication_state = excluded.publication_state,
-         pys_at_publish = excluded.pys_at_publish,
-         safety_at_publish = excluded.safety_at_publish,
-         variance_at_publish = excluded.variance_at_publish,
-         pys_inputs_at_publish = excluded.pys_inputs_at_publish,
-         source_observed_at = excluded.source_observed_at
-       WHERE excluded.recorded_at > yield_history_daily.recorded_at
-       RETURNING snapshot_date`,
-    )
-    .bind(rawPruneCutoff)
-    .all<{ snapshot_date: number }>();
+  const result = await runWithOverloadRetry(
+    () => db
+      .prepare(
+        `/* pharos:yield-sync:daily-history-materialize */
+         INSERT INTO yield_history_daily (
+           stablecoin_id, source_key, snapshot_date, recorded_at, is_best,
+           apy, apy_base, apy_reward, exchange_rate, source_tvl_usd,
+           data_source, warning_signals, yield_source, yield_type,
+           publication_generation_id, publication_state, pys_at_publish,
+           safety_at_publish, variance_at_publish, pys_inputs_at_publish, source_observed_at
+         )
+         WITH pending AS (
+           SELECT h.stablecoin_id, h.source_key,
+                  CAST(h.recorded_at / ${DAY_SECONDS} AS INTEGER) * ${DAY_SECONDS} AS snapshot_date,
+                  MAX(h.recorded_at) AS recorded_at
+             -- Seek the out-of-retention range; without the hint the planner
+             -- full-scans idx_yield_hist_coin_source every run (~208k rows).
+             FROM yield_history h INDEXED BY idx_yield_history_recorded_coin
+            WHERE h.recorded_at < ?
+              AND (h.publication_state IS NULL OR h.publication_state = 'published')
+              AND NOT EXISTS (
+                SELECT 1 FROM yield_history_daily d
+                 WHERE d.stablecoin_id = h.stablecoin_id AND d.source_key = h.source_key
+                   AND d.snapshot_date = CAST(h.recorded_at / ${DAY_SECONDS} AS INTEGER) * ${DAY_SECONDS}
+                   AND d.recorded_at >= h.recorded_at
+              )
+            GROUP BY h.stablecoin_id, h.source_key, snapshot_date
+            ORDER BY snapshot_date, h.stablecoin_id, h.source_key
+            LIMIT ${YIELD_DAILY_MATERIALIZATION_MAX_ROWS_PER_RUN}
+         ), ranked AS (
+           SELECT h.*, pending.snapshot_date
+             FROM pending JOIN yield_history h
+               ON h.stablecoin_id = pending.stablecoin_id
+              AND h.source_key = pending.source_key
+              AND h.recorded_at = pending.recorded_at
+         )
+         SELECT stablecoin_id, source_key, snapshot_date, recorded_at, is_best,
+                apy, apy_base, apy_reward, exchange_rate, source_tvl_usd,
+                data_source, warning_signals, yield_source, yield_type,
+                publication_generation_id, publication_state, pys_at_publish,
+                safety_at_publish, variance_at_publish, pys_inputs_at_publish, source_observed_at
+           FROM ranked
+          WHERE true
+         ON CONFLICT(stablecoin_id, source_key, snapshot_date) DO UPDATE SET
+           recorded_at = excluded.recorded_at,
+           is_best = excluded.is_best,
+           apy = excluded.apy,
+           apy_base = excluded.apy_base,
+           apy_reward = excluded.apy_reward,
+           exchange_rate = excluded.exchange_rate,
+           source_tvl_usd = excluded.source_tvl_usd,
+           data_source = excluded.data_source,
+           warning_signals = excluded.warning_signals,
+           yield_source = excluded.yield_source,
+           yield_type = excluded.yield_type,
+           publication_generation_id = excluded.publication_generation_id,
+           publication_state = excluded.publication_state,
+           pys_at_publish = excluded.pys_at_publish,
+           safety_at_publish = excluded.safety_at_publish,
+           variance_at_publish = excluded.variance_at_publish,
+           pys_inputs_at_publish = excluded.pys_inputs_at_publish,
+           source_observed_at = excluded.source_observed_at
+         WHERE excluded.recorded_at > yield_history_daily.recorded_at
+         RETURNING snapshot_date`,
+      )
+      .bind(rawPruneCutoff)
+      .all<{ snapshot_date: number }>(),
+    3,
+  );
   return result.meta?.changes ?? result.results?.length ?? 0;
 }
 
@@ -240,19 +253,22 @@ export async function drainRowsBeforeCutoff(params: {
 
   while (remainingBudget > 0) {
     const chunkRows = Math.min(RETENTION_DELETE_CHUNK_ROWS, remainingBudget);
-    const result = await db
-      .prepare(
-        `/* pharos:yield-sync:${statementTag} */
-         DELETE FROM ${table}
-          WHERE rowid IN (
-            SELECT rowid FROM ${table}
-             WHERE ${timeColumn} < ? ${frozenClause}${eligibilityClause}
-             ORDER BY ${timeColumn} ASC
-             LIMIT ?
-          )`,
-      )
-      .bind(cutoffSec, ...frozenBinds, chunkRows)
-      .run();
+    const result = await runWithOverloadRetry(
+      () => db
+        .prepare(
+          `/* pharos:yield-sync:${statementTag} */
+           DELETE FROM ${table}
+            WHERE rowid IN (
+              SELECT rowid FROM ${table}
+               WHERE ${timeColumn} < ? ${frozenClause}${eligibilityClause}
+               ORDER BY ${timeColumn} ASC
+               LIMIT ?
+            )`,
+        )
+        .bind(cutoffSec, ...frozenBinds, chunkRows)
+        .run(),
+      3,
+    );
     const changed = Number(result.meta?.changes ?? 0);
     if (!Number.isFinite(changed) || changed <= 0) break;
     deleted += changed;
@@ -303,19 +319,22 @@ export async function drainDecisionRowsBeforeCutoff(params: {
         : "AND (created_at > ? OR (created_at = ? AND rowid > ?))";
     const cursorBinds: number[] =
       cursorCreatedAt == null ? [] : [cursorCreatedAt, cursorCreatedAt, cursorRowId as number];
-    const candidates: D1Result<{ rowid: number; created_at: number }> = await db
-      .prepare(
-        `/* pharos:yield-sync:decision-retention-delete-candidates */
-         SELECT rowid, created_at
-           FROM yield_source_decisions
-          WHERE created_at < ?
-            AND ${DECISION_RETENTION_DELETE_PREDICATE}
-            ${cursorClause}
-          ORDER BY created_at ASC, rowid ASC
-          LIMIT ?`,
-      )
-      .bind(cutoffSec, ...cursorBinds, chunkRows)
-      .all<{ rowid: number; created_at: number }>();
+    const candidates: D1Result<{ rowid: number; created_at: number }> = await runWithOverloadRetry(
+      () => db
+        .prepare(
+          `/* pharos:yield-sync:decision-retention-delete-candidates */
+           SELECT rowid, created_at
+             FROM yield_source_decisions
+            WHERE created_at < ?
+              AND ${DECISION_RETENTION_DELETE_PREDICATE}
+              ${cursorClause}
+            ORDER BY created_at ASC, rowid ASC
+            LIMIT ?`,
+        )
+        .bind(cutoffSec, ...cursorBinds, chunkRows)
+        .all<{ rowid: number; created_at: number }>(),
+      3,
+    );
     const candidateRows: Array<{ rowid: number; created_at: number }> = candidates.results ?? [];
     if (candidateRows.length === 0) break;
 
@@ -325,22 +344,25 @@ export async function drainDecisionRowsBeforeCutoff(params: {
     const lastRowId: number = Number(lastCandidate.rowid);
     if (!Number.isFinite(lastCreatedAt) || !Number.isFinite(lastRowId)) break;
 
-    const result = await db
-      .prepare(
-        `/* pharos:yield-sync:decision-retention-delete */
-         DELETE FROM yield_source_decisions
-          WHERE rowid IN (
-            SELECT rowid
-              FROM yield_source_decisions
-             WHERE created_at < ?
-               AND ${DECISION_RETENTION_DELETE_PREDICATE}
-               ${cursorClause}
-             ORDER BY created_at ASC, rowid ASC
-             LIMIT ?
-          )`,
-      )
-      .bind(cutoffSec, ...cursorBinds, chunkRows)
-      .run();
+    const result = await runWithOverloadRetry(
+      () => db
+        .prepare(
+          `/* pharos:yield-sync:decision-retention-delete */
+           DELETE FROM yield_source_decisions
+            WHERE rowid IN (
+              SELECT rowid
+                FROM yield_source_decisions
+               WHERE created_at < ?
+                 AND ${DECISION_RETENTION_DELETE_PREDICATE}
+                 ${cursorClause}
+               ORDER BY created_at ASC, rowid ASC
+               LIMIT ?
+            )`,
+        )
+        .bind(cutoffSec, ...cursorBinds, chunkRows)
+        .run(),
+      3,
+    );
     const changed = Number(result.meta?.changes ?? 0);
     if (!Number.isFinite(changed) || changed <= 0) break;
     deleted += changed;
@@ -379,16 +401,19 @@ async function pruneYieldTablesOnce(
   // run now finalizes the row on abort. Anything left staged past one cron
   // interval was abandoned by an isolate that never came back; the publication
   // surface maps `staged` to a live candidate, so it must not linger.
-  await db
-    .prepare(
-      `/* pharos:yield-sync:abandoned-staged-generation-finalize */
-       UPDATE yield_publication_generations
-          SET state = 'failed', failed_at = ?, failure_reason = 'abandoned-staged'
-        WHERE state = 'staged'
-          AND started_at < ?`,
-    )
-    .bind(startSec, startSec - HOUR_SECONDS)
-    .run();
+  await runWithOverloadRetry(
+    () => db
+      .prepare(
+        `/* pharos:yield-sync:abandoned-staged-generation-finalize */
+         UPDATE yield_publication_generations
+            SET state = 'failed', failed_at = ?, failure_reason = 'abandoned-staged'
+          WHERE state = 'staged'
+            AND started_at < ?`,
+      )
+      .bind(startSec, startSec - HOUR_SECONDS)
+      .run(),
+    3,
+  );
 
   await materializeYieldHistoryDaily(db, startSec);
 
@@ -451,43 +476,46 @@ async function pruneYieldTablesOnce(
     });
     const generationCutoffSec =
       startSec - YIELD_PUBLICATION_GENERATION_RETENTION_DAYS * DAY_SECONDS;
-    await db
-      .prepare(
-        `/* pharos:yield-sync:publication-generation-retention-delete */
-         WITH protected_generations AS (
-           SELECT generation_id
-             FROM (
-               SELECT generation_id
-                 FROM yield_publication_generations
-                ORDER BY started_at DESC
-                LIMIT 1
-             )
-           UNION
-           SELECT generation_id
-             FROM (
-               SELECT generation_id
-                 FROM yield_publication_generations
-                WHERE state = 'published'
-                ORDER BY COALESCE(published_at, started_at) DESC, started_at DESC
-                LIMIT 1
-             )
-           UNION
-           SELECT generation_id
-             FROM (
-               SELECT generation_id
-                 FROM yield_publication_generations
-                WHERE state = 'failed'
-                ORDER BY COALESCE(failed_at, started_at) DESC, started_at DESC
-                LIMIT 1
-             )
-         )
-         DELETE FROM yield_publication_generations
-          WHERE state IN ('published', 'failed')
-            AND COALESCE(published_at, failed_at, started_at) < ?
-            AND generation_id NOT IN (SELECT generation_id FROM protected_generations)`,
-      )
-      .bind(generationCutoffSec)
-      .run();
+    await runWithOverloadRetry(
+      () => db
+        .prepare(
+          `/* pharos:yield-sync:publication-generation-retention-delete */
+           WITH protected_generations AS (
+             SELECT generation_id
+               FROM (
+                 SELECT generation_id
+                   FROM yield_publication_generations
+                  ORDER BY started_at DESC
+                  LIMIT 1
+               )
+             UNION
+             SELECT generation_id
+               FROM (
+                 SELECT generation_id
+                   FROM yield_publication_generations
+                  WHERE state = 'published'
+                  ORDER BY COALESCE(published_at, started_at) DESC, started_at DESC
+                  LIMIT 1
+               )
+             UNION
+             SELECT generation_id
+               FROM (
+                 SELECT generation_id
+                   FROM yield_publication_generations
+                  WHERE state = 'failed'
+                  ORDER BY COALESCE(failed_at, started_at) DESC, started_at DESC
+                  LIMIT 1
+               )
+           )
+           DELETE FROM yield_publication_generations
+            WHERE state IN ('published', 'failed')
+              AND COALESCE(published_at, failed_at, started_at) < ?
+              AND generation_id NOT IN (SELECT generation_id FROM protected_generations)`,
+        )
+        .bind(generationCutoffSec)
+        .run(),
+      3,
+    );
     await purgeYieldHistoryOwnershipHandoffs(db);
   }
 }
