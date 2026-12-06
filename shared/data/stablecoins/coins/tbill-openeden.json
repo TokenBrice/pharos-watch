@@ -84,6 +84,9 @@
     "version": 2,
     "semantics": "single-asset",
     "breakerScope": "tbill-openeden",
+    "scoring": {
+      "maxSourceAgeSec": 345600
+    },
     "display": {
       "url": "https://openeden.com/tbill/transparency",
       "label": "OpenEden Transparency"
