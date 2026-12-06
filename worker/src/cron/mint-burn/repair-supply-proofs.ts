@@ -62,7 +62,7 @@ export async function loadMintBurnSupplyProofRepairRanges(
   if (eligible.length === 0) return [];
   const cutoff = Math.ceil((now - MINT_BURN_EVENT_RETENTION_SEC) / 3600) * 3600;
   const [coverage, progress] = await Promise.all([
-    db.prepare(`
+    runWithOverloadRetry(() => db.prepare(`
       WITH retained AS (
         SELECT chain_id, MIN(block_number) AS from_block FROM block_timestamp_cache
         WHERE timestamp >= ? GROUP BY chain_id
@@ -76,7 +76,7 @@ export async function loadMintBurnSupplyProofRepairRanges(
       WHERE c.to_timestamp >= ?
       ORDER BY c.config_key, c.from_block
     `).bind(cutoff, JSON.stringify(eligible.map((config) => [mintBurnConfigKey(config), config.chain.chainId])), cutoff)
-      .all<RetainedCoverageRow>(),
+      .all<RetainedCoverageRow>()),
     getCaches(db, eligible.map((config) => mintBurnSupplyProofRepairCursorKey(mintBurnConfigKey(config)))),
   ]);
   const byKey = new Map<string, RetainedCoverageRow[]>();

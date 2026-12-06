@@ -1,5 +1,5 @@
 import { throwIfAborted } from "./abort";
-import { executeAtomicBatch } from "./db";
+import { batchExecute, executeAtomicBatch } from "./db";
 import { buildInClause, D1_SAFE_IN_CLAUSE_BIND_LIMIT } from "./d1-primitives";
 import type { MintBurnPersistenceOptions } from "./mint-burn-pipeline/persistence";
 import type { MintBurnRow } from "./mint-burn-pipeline/types";
@@ -188,12 +188,14 @@ export async function invalidateChangedMintBurnSupplyProofConfigs(
       Math.floor(Date.now() / 1000), options, fingerprint);
   }
   const existing = new Set(stored.results.map((row) => row.config_key));
+  const missing: D1PreparedStatement[] = [];
   for (const [key, fingerprint] of currentFingerprints) {
     if (existing.has(key)) continue;
     throwIfAborted(options.signal);
-    await db.prepare(`INSERT OR IGNORE INTO mint_burn_supply_proof_configs (config_key, config_fingerprint)
-      VALUES (?, ?)`).bind(key, fingerprint).run();
+    missing.push(db.prepare(`INSERT OR IGNORE INTO mint_burn_supply_proof_configs (config_key, config_fingerprint)
+      VALUES (?, ?)`).bind(key, fingerprint));
   }
+  await batchExecute(db, missing, { signal: options.signal });
   return invalidated;
 }
 
