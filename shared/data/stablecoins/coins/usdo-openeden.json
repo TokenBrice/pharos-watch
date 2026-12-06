@@ -22,12 +22,13 @@
     "attestorTier": "niche",
     "cadence": "real-time",
     "latestReport": {
-      "periodEnd": "2026-10-30",
-      "publishedAt": "2026-10-30",
+      "periodEnd": "2026-12-06",
+      "publishedAt": "2026-12-06",
+      "publishedAtBasis": "explicit",
       "assuranceMethod": "self-verification",
       "scope": "assets-and-liabilities",
       "liabilityReconciliation": "partial",
-      "reviewer": "Safety curation 2026-10-30 issuer API review; source date 2026-10-30T08:00:18.551Z",
+      "reviewer": "W2B-RESV-EXP-4 reserve renewal 2026-12-06 (PoR lockstep); source date 2026-12-06T08:00:17.920Z",
       "confidence": "probable",
       "sources": [
         {
@@ -35,7 +36,7 @@
           "url": "https://openeden.com/usdo/transparency"
         },
         {
-          "label": "OpenEden USDO reserve composition and supply API (source 2026-10-30T08:00:18.551Z)",
+          "label": "OpenEden USDO reserve composition and supply API (source 2026-12-06T08:00:17.920Z)",
           "url": "https://prod-gw.openeden.com/usdo/sys/reserve-composition-last"
         }
       ]

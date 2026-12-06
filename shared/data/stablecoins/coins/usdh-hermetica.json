@@ -64,18 +64,18 @@
     "attestorTier": "self",
     "cadence": "monthly",
     "latestReport": {
-      "periodEnd": "2026-10-31",
-      "publishedAt": "2026-11-05",
+      "periodEnd": "2026-11-30",
+      "publishedAt": "2026-12-03",
       "publishedAtBasis": "explicit",
       "assuranceMethod": "attestation",
       "scope": "assets-and-liabilities",
       "liabilityReconciliation": "partial",
-      "reviewer": "GLM reserve renewal 2026-11-19 (PoR lockstep)",
+      "reviewer": "W2B-RESV-EXP-4 reserve renewal 2026-12-06 (PoR lockstep)",
       "confidence": "verified",
       "sources": [
         {
-          "label": "Hermetica October 2026 custodian attestation report; snapshot October 31 23:59 UTC, published November 5",
-          "url": "https://blog.hermetica.fi/p/custodian-attestations-of-assets-backing-usdh-october-2026"
+          "label": "Hermetica November 2026 custodian attestation report; snapshot November 30 23:59 UTC, published December 3",
+          "url": "https://blog.hermetica.fi/p/custodian-attestations-of-assets-backing-usdh-november-2026"
         },
         {
           "label": "Hermetica USDh backing design",
