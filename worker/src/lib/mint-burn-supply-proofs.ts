@@ -1,6 +1,8 @@
+import { z } from "zod";
 import { throwIfAborted } from "./abort";
 import { batchExecute, executeAtomicBatch } from "./db";
 import { buildInClause, D1_SAFE_IN_CLAUSE_BIND_LIMIT } from "./d1-primitives";
+import { parseJsonObjectWithSchema } from "./json-parse";
 import type { MintBurnPersistenceOptions } from "./mint-burn-pipeline/persistence";
 import type { MintBurnRow } from "./mint-burn-pipeline/types";
 import { MINT_BURN_EVENT_RETENTION_SEC } from "./mint-burn-retention-config";
@@ -42,6 +44,21 @@ export interface MintBurnSupplyProofEvidence {
   checkedAt: number;
   members: Array<{ id: string; direction: "mint" | "burn"; amountRaw: string; blockNumber: number; blockHash: string }>;
 }
+
+/** The stored-evidence fields the canonical conflict replay compares; the rest is opaque history. */
+const StoredSupplyProofEvidenceSchema = z.object({
+  openingBlock: z.number(),
+  closingBlock: z.number(),
+  openingHash: z.string().optional(),
+  closingHash: z.string().optional(),
+  members: z.array(z.object({
+    id: z.string(),
+    direction: z.enum(["mint", "burn"]),
+    amountRaw: z.string(),
+    blockNumber: z.number(),
+    blockHash: z.string(),
+  })),
+});
 
 export async function persistMintBurnSupplyProof(
   db: D1Database,
@@ -240,11 +257,8 @@ export async function invalidateConflictingMintBurnSupplyProofs(
   let earliestConflict = Infinity;
   let reason = "range-supply-proof-canonical-conflict";
   for (const row of stored.results) {
-    let previous: MintBurnSupplyProofEvidence;
-    try {
-      previous = JSON.parse(row.evidence_json) as MintBurnSupplyProofEvidence;
-      if (!Array.isArray(previous.members)) throw new Error("invalid-members");
-    } catch {
+    const previous = parseJsonObjectWithSchema(row.evidence_json, StoredSupplyProofEvidenceSchema);
+    if (!previous) {
       earliestConflict = Math.min(earliestConflict, row.from_block - 1);
       reason = "supply-proof-stored-evidence-invalid";
       continue;

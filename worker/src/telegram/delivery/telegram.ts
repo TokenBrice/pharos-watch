@@ -1,6 +1,7 @@
 import { SITE_ORIGIN } from "@shared/lib/runtime-origins";
 import { parseRetryAfterSeconds } from "@shared/lib/retry-after";
 import { cancelResponseBodyQuietly, readResponseTextBoundedWithSignal } from "../../lib/response-body";
+import { parseJsonObject } from "../../lib/json-parse";
 import { escapeHtml } from "../common/html";
 import { logTelegramEvent } from "../common/log";
 import {
@@ -530,12 +531,8 @@ export async function editMessage(
     });
     const responseText = await readResponseTextBoundedWithSignal(res, 16_384);
     if (res.ok) return true;
-    try {
-      const parsed = JSON.parse(responseText) as { description?: unknown };
-      return isNotModifiedDescription(parsed.description);
-    } catch {
-      return false;
-    }
+    const parsed = parseJsonObject(responseText);
+    return parsed ? isNotModifiedDescription(parsed.description) : false;
   } catch {
     return false;
   }

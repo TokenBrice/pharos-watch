@@ -1,7 +1,9 @@
 import { STATUS_OPERATOR_ALERT_PENDING_MAX_SEC } from "@shared/lib/status-thresholds";
 import type { OperatorAlertHealth } from "@shared/types/status/public-health";
+import { z } from "zod";
 import { getCache, getCaches, setCache } from "../db-cache";
 import { assessFreshnessTimestamp } from "../api-freshness-age";
+import { parseJsonObjectWithSchema } from "../json-parse";
 
 /**
  * Receipts prove the operator-alert channel itself still evaluates and
@@ -27,33 +29,28 @@ export interface OperatorAlertReceipt {
   updatedAt: number;
 }
 
+const OperatorAlertReceiptSchema = z.object({
+  version: z.literal(1),
+  producer: z.string(),
+  operatorConfigured: z.boolean(),
+  pendingSince: z.number().nullish(),
+  lastDeliveredAt: z.number().nullish(),
+  reason: z.string().nullish(),
+  updatedAt: z.number().positive(),
+});
+
 function parseReceipt(value: string | undefined, producer: OperatorAlertProducer): OperatorAlertReceipt | null {
-  if (!value) return null;
-  try {
-    const parsed = JSON.parse(value) as Partial<OperatorAlertReceipt>;
-    if (
-      parsed.version !== 1
-      || parsed.producer !== producer
-      || typeof parsed.operatorConfigured !== "boolean"
-      || (parsed.pendingSince != null && !Number.isFinite(parsed.pendingSince))
-      || (parsed.lastDeliveredAt != null && !Number.isFinite(parsed.lastDeliveredAt))
-      || (parsed.reason != null && typeof parsed.reason !== "string")
-      || typeof parsed.updatedAt !== "number" || !Number.isFinite(parsed.updatedAt) || parsed.updatedAt <= 0
-    ) {
-      return null;
-    }
-    return {
-      version: 1,
-      producer,
-      operatorConfigured: parsed.operatorConfigured,
-      pendingSince: parsed.pendingSince ?? null,
-      lastDeliveredAt: parsed.lastDeliveredAt ?? null,
-      reason: parsed.reason ?? null,
-      updatedAt: parsed.updatedAt,
-    };
-  } catch {
-    return null;
-  }
+  const parsed = parseJsonObjectWithSchema(value, OperatorAlertReceiptSchema);
+  if (!parsed || parsed.producer !== producer) return null;
+  return {
+    version: 1,
+    producer,
+    operatorConfigured: parsed.operatorConfigured,
+    pendingSince: parsed.pendingSince ?? null,
+    lastDeliveredAt: parsed.lastDeliveredAt ?? null,
+    reason: parsed.reason ?? null,
+    updatedAt: parsed.updatedAt,
+  };
 }
 
 export async function recordOperatorAlertReceipt(

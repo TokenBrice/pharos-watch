@@ -5,6 +5,7 @@ import {
   type MintBurnSupplyReconciliationReceipt as Receipt,
   type MintBurnSupplyReconciliationLeg as Leg,
 } from "@shared/types/status";
+import { z } from "zod";
 import { throwIfAborted, rethrowIfAborted } from "./abort";
 import { getCache, setCache, setCacheIfAbsent } from "./db-cache";
 import { decimalNumberFromBigInt } from "./bigint";
@@ -25,6 +26,12 @@ import { MINT_BURN_EVENT_RETENTION_SEC } from "./mint-burn-retention-config";
 import { TOTAL_SUPPLY_SELECTOR } from "./evm-selectors";
 
 const STATE_KEY = "mint-burn:daily-reconciliation-state";
+const DailyReconciliationStateSchema = z.object({
+  firstDay: z.number().int(),
+  cursor: z.number().int().nonnegative(),
+  recheckDays: z.record(z.string(), z.number()).optional(),
+});
+
 const MAX_CONFIGS = 8;
 const MAX_REQUESTS = 24;
 const MAX_ROWS = 20_000;
@@ -321,12 +328,13 @@ export async function runMintBurnSupplyReconciliation(input: PassInput): Promise
   const { db, now, configs, signal } = input;
   throwIfAborted(signal);
   await setCacheIfAbsent(db, STATE_KEY, JSON.stringify({ firstDay: Math.ceil(now / POLICY.daySec) * POLICY.daySec, cursor: 0 }), now, signal);
-  const state = JSON.parse((await getCache(db, STATE_KEY, signal))!.value) as {
-    firstDay: number; cursor: number; recheckDays?: Record<string, number>;
-  };
-  if (!Number.isSafeInteger(state.firstDay) || state.firstDay % POLICY.daySec !== 0 || !Number.isSafeInteger(state.cursor) || state.cursor < 0) {
+  const parsedState = DailyReconciliationStateSchema.safeParse(
+    JSON.parse((await getCache(db, STATE_KEY, signal))!.value) as unknown,
+  );
+  if (!parsedState.success || parsedState.data.firstDay % POLICY.daySec !== 0) {
     throw new Error("daily-reconciliation-state-invalid");
   }
+  const state = parsedState.data;
   const lastDay = Math.floor(now / POLICY.daySec) * POLICY.daySec - POLICY.daySec;
   if (state.firstDay > lastDay || !configs.length) return { processed: 0, requests: 0 };
   const ordered = [...configs].sort((a, b) => mintBurnConfigKey(a).localeCompare(mintBurnConfigKey(b)));

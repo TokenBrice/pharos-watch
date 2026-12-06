@@ -3,12 +3,14 @@ import { timingSafeCompare } from "../../lib/auth";
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import { getCache, setCache } from "../../lib/db-cache";
 import { toErrorMessage } from "@shared/lib/error-utils";
+import { readRecord } from "@shared/lib/type-guards";
 import {
   logTelegramInvalidSecretAttempt,
   logTelegramMissingSecretAttempt,
 } from "../common/log";
 import { cancelResponseBodyQuietly, readResponseJsonWithinLimitWithSignal } from "../../lib/response-body";
 import { DEFAULT_FETCH_RETRY_MAX_RESPONSE_BYTES } from "../../lib/fetch-retry";
+import { parseJson } from "../../lib/json-parse";
 
 export function isGroupChatType(chatType: string | null | undefined): boolean {
   return chatType === "group" || chatType === "supergroup";
@@ -210,12 +212,10 @@ export async function getCachedChatAdministrators(
   const cacheKey = chatAdminsCacheKey(chatId);
   const cached = await getCache(db, cacheKey);
   if (cached && isFresh(cached.updatedAt)) {
-    try {
-      const parsed = JSON.parse(cached.value) as TelegramChatMember[];
-      if (Array.isArray(parsed) && parsed.every((entry) => typeof entry?.isAnonymous === "boolean")) {
-        return parsed;
-      }
-    } catch {
+    const parsed = parseJson(cached.value);
+    const cachedAdmins: unknown = parsed.ok ? parsed.value : null;
+    if (Array.isArray(cachedAdmins) && cachedAdmins.every((entry) => typeof readRecord(entry)?.isAnonymous === "boolean")) {
+      return cachedAdmins as TelegramChatMember[];
     }
   }
 

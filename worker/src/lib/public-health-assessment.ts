@@ -50,7 +50,9 @@ import {
 } from "./safety-score-v9/publication-store";
 import { parseSafetyScoreV9PublicationHealthCache, SAFETY_SCORE_V9_CACHE_KEYS } from "./safety-score-v9/publication-health";
 import { getCache } from "./db-cache";
+import { parseJsonObject } from "./json-parse";
 import { toErrorMessage } from "@shared/lib/error-utils";
+import { readRecord } from "@shared/lib/type-guards";
 import {
   loadStablecoinCoverageHealth,
   unknownActivePriceCoverageHealth,
@@ -306,28 +308,21 @@ function readDailySentinelDiagnostics(row: MintBurnGrowthDiagnosticRow | null): 
   }
   if (!row.metadata) return { totalEvents: null, repairRunnerAutoRepairCount: null };
 
-  try {
-    const metadata = JSON.parse(row.metadata) as {
-      rowCount?: unknown;
-      sources?: {
-        growth?: { itemCount?: unknown; metadata?: { rowCount?: unknown } };
-        "repair-debt"?: { metadata?: { autoRepairCount?: unknown } };
-      };
-    };
-    const totalEvents = row.job === "cron-sentinel"
-      ? metadata.sources?.growth?.itemCount ?? metadata.sources?.growth?.metadata?.rowCount
-      : metadata.rowCount;
-    const autoRepairCount = metadata.sources?.["repair-debt"]?.metadata?.autoRepairCount;
-    return {
-      totalEvents: typeof totalEvents === "number" ? totalEvents : null,
-      repairRunnerAutoRepairCount:
-        typeof autoRepairCount === "number" && Number.isSafeInteger(autoRepairCount) && autoRepairCount >= 0
-          ? autoRepairCount
-          : null,
-    };
-  } catch {
-    return { totalEvents: null, repairRunnerAutoRepairCount: null };
-  }
+  const metadata = parseJsonObject(row.metadata);
+  const sources = readRecord(metadata?.sources);
+  const growth = readRecord(sources?.growth);
+  const repairDebt = readRecord(sources?.["repair-debt"]);
+  const totalEvents = row.job === "cron-sentinel"
+    ? growth?.itemCount ?? readRecord(growth?.metadata)?.rowCount
+    : metadata?.rowCount;
+  const autoRepairCount = readRecord(repairDebt?.metadata)?.autoRepairCount;
+  return {
+    totalEvents: typeof totalEvents === "number" ? totalEvents : null,
+    repairRunnerAutoRepairCount:
+      typeof autoRepairCount === "number" && Number.isSafeInteger(autoRepairCount) && autoRepairCount >= 0
+        ? autoRepairCount
+        : null,
+  };
 }
 
 type MintBurnSubqueryName = keyof NonNullable<HealthResponse["mintBurn"]["queryErrors"]>;
