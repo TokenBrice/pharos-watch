@@ -1,8 +1,14 @@
 import { isV9PublicationSecondChanceTrigger } from "@shared/lib/cron-jobs";
 import type { V9ContinuationMessage } from "@shared/types/v9-continuation";
+import { z } from "zod";
+import { parseJsonObjectWithSchema } from "../../lib/json-parse";
 import { runV9AfterCoreWithinWindow, V9_EXECUTION_WINDOW_POLICY } from "../../lib/v9-slot-window";
 import type { ScheduledRuntimeContext } from "./context";
 import { bindScheduledSlotPlan, runScheduledSlotGroups } from "./slot-groups";
+
+const RecoveredMaterializationMetadataSchema = z.object({
+  publicMaterialization: z.object({ publicationGenerationId: z.string().nullable().optional() }).nullable().optional(),
+});
 
 export function buildV9PublicationSlotGroups(
   runtime: ScheduledRuntimeContext,
@@ -34,18 +40,7 @@ export function buildV9PublicationSlotGroups(
                 executionWindow.deadlineMs,
               );
               if (queueMode === "on" && (recovered.status === "ok" || recovered.status === "skipped_neutral")) {
-                let parsedMeta: {
-                  publicMaterialization?: { publicationGenerationId?: string | null } | null;
-                } | null = null;
-                if (recovered.metadata) {
-                  try {
-                    parsedMeta = JSON.parse(recovered.metadata) as {
-                      publicMaterialization?: { publicationGenerationId?: string | null } | null;
-                    };
-                  } catch {
-                    parsedMeta = null;
-                  }
-                }
+                const parsedMeta = parseJsonObjectWithSchema(recovered.metadata, RecoveredMaterializationMetadataSchema);
                 const genId = parsedMeta?.publicMaterialization?.publicationGenerationId ?? null;
                 if (genId) {
                   const { completeActiveV9EvalRunsForAcceptedGeneration } = await import(

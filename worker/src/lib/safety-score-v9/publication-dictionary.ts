@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { stableJsonStringifyChunksV1, stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import { SAFETY_SCORE_V9_PUBLICATION_MAX_READ_UNCOMPRESSED_BYTES as READ_RAW_LIMIT, SAFETY_SCORE_V9_PUBLICATION_MAX_WRITE_UNCOMPRESSED_BYTES as WRITE_RAW_LIMIT } from "@shared/lib/safety-score-v9-publication-limits";
+import { z } from "zod";
 import { throwIfAborted } from "../abort";
 
 // A canonical JSON string-table line, newline, then canonical JSON tokens with
@@ -92,7 +93,7 @@ export function encodePublicationDictionary(value: unknown, signal?: AbortSignal
     if (bytes > PUBLICATION_DICTIONARY_MAX_ENTRY_BYTES || tableBytes + bytes + 1 > PUBLICATION_DICTIONARY_MAX_TABLE_BYTES) continue;
     // Tokens are V8 slices that pin their whole stringifier chunk; retain an
     // exact flat copy so the table does not keep the canonical JSON alive.
-    const token = JSON.parse(JSON.stringify(slice)) as string;
+    const token = z.string().parse(JSON.parse(JSON.stringify(slice)));
     references.set(token, `\u0000${dictionary.length}\u0000`);
     dictionary.push(token);
     tableBytes += bytes + 1;
