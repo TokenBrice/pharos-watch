@@ -156,7 +156,7 @@ export const YIELD_RISK_CONFIG = {
     confidence: "verified",
     reviewedAt: "2026-12-07",
     rationale:
-      "Goldfinch is uncollateralized RWA credit in formal wind-down and maintenance mode with realized multi-million-dollar loan losses; strong historical audits do not offset offchain borrower-default exposure or multi-year legal recovery timelines. 2026-12-07 re-review: GIP-87 (approved June 23, 2026) approved halting new protocol development, winding down Goldfinch Prime, and assigning legacy loan-recovery claims to a U.S. restructuring trust; pinned Ethereum reads at block 26575383 confirm Council Safe 0xBEb2...81f is 6-of-12, and DeFiLlama reports $1.90M residual Ethereum TVL (-8.1%). Formal wind-down and multi-year legal recovery raise liquidity from 4 to 5 and operational from 3 to 4.",
+      "Goldfinch is uncollateralized RWA credit under a governance-approved wind-down and maintenance-mode transition with realized multi-million-dollar loan losses; strong historical audits do not offset offchain borrower-default exposure or multi-year legal recovery timelines. 2026-12-07 re-review: GIP-87 (approved June 23, 2026) approved halting new protocol development, winding down Goldfinch Prime, and assigning legacy loan-recovery claims to a U.S. restructuring trust; pinned Ethereum reads at block 26575383 confirm Council Safe 0xBEb2...81f is 6-of-12, and DeFiLlama reports $1.90M residual Ethereum TVL (-8.1%). The approved wind-down plan and multi-year legal recovery raise liquidity from 4 to 5 and operational from 3 to 4.",
   },
   "3jane-lending": {
     scores: { audits: 4, centralization: 4, fundsManagement: 4, liquidity: 3, operational: 3 },
