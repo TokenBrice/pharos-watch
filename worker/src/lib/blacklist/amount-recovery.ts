@@ -203,7 +203,7 @@ function paxosWipeAmount(
     if (!Number.isSafeInteger(index) || byIndex.has(index)) return null;
     byIndex.set(index, log);
     if (log.address.toLowerCase() === contract
-      && getBlacklistEventByTopic(config, log.topics[0])?.signature === "FrozenAddressWiped(address)") {
+      && getBlacklistEventByTopic(config, log.topics[0], log.topics)?.signature === "FrozenAddressWiped(address)") {
       if (wipe) return null;
       wipe = log;
     }
@@ -241,7 +241,7 @@ export function extractDestroyAmountFromReceiptLogs<L extends ReceiptLog>(
 
   for (const log of logs) {
     if (log.address.toLowerCase() !== contract) continue;
-    const matchingEvent = getBlacklistEventByTopic(config, log.topics[0]);
+    const matchingEvent = getBlacklistEventByTopic(config, log.topics[0], log.topics);
     if (matchingEvent?.eventType !== "destroy") continue;
 
     let payload: BlacklistEvmPayload;

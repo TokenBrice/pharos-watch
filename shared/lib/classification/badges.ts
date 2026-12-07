@@ -342,4 +342,5 @@ export const BLACKLIST_CHART_COLORS: Record<BlacklistStablecoin, string> = {
   USDF: "#4f46e5",
   USDGO: "#0d9488",
   USD0: "#4d7c0f",
+  SUSDE: "#38bdf8",
 };

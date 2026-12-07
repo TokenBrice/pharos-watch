@@ -117,7 +117,7 @@ describe("blacklist-api", () => {
       ...Object.fromEntries(BLACKLIST_STABLECOINS.filter((s) => !BLACKLIST_ROLLOUT_OPTIONAL_CHART_SYMBOLS.includes(s)).map((s) => [s, s === "USDC" ? 10 : 0])),
       total: 10,
     };
-    expect(BlacklistChartPointSchema.parse(prePilotPoint)).toMatchObject({ quarter: "Q4 '25", USDC: 10, USDF: 0, USDGO: 0, USD0: 0, total: 10 });
+    expect(BlacklistChartPointSchema.parse(prePilotPoint)).toMatchObject({ quarter: "Q4 '25", USDC: 10, USDF: 0, USDGO: 0, USD0: 0, SUSDE: 0, total: 10 });
     const result = BlacklistSummaryResponseSchema.parse({ ...makeLegacySummaryWithoutCurrentFreshness(), chart: [prePilotPoint] });
 
     expect(result.stats.trackedFrozenTotal).toBe(10_000);

@@ -8,7 +8,7 @@ import { blacklistCanonicalEventFilterSql, blacklistEventIdentity, blacklistEven
 import { parseEvmLogsWithCoverage } from "../src/cron/blacklist/evm-source";
 import { buildBlacklistEventInsert } from "../src/cron/blacklist/persistence";
 import { blockHashesForLogs, fetchAlchemyLogs, resolveBlockTimestamps, type AlchemyLogEntry } from "../src/lib/alchemy-logs";
-import { getBlacklistConfigByKey, getBlacklistTopicHashes, type ContractEventConfig } from "../src/lib/blacklist-contracts";
+import { getBlacklistConfigByKey, getBlacklistEventByTopic, getBlacklistTopicHashes, getBlacklistTopicQueries, type ContractEventConfig } from "../src/lib/blacklist-contracts";
 import { BLACKLIST_DERIVED_GENERATION_ROTATION_SQL, getBlacklistDerivedCacheKeys } from "../src/lib/blacklist-cache-keys";
 import { BLACKLIST_CURRENT_BALANCE_COLUMNS, BLACKLIST_CURRENT_BALANCE_UPSERT_POLICY, BLACKLIST_CURRENT_BALANCE_WRITER_PAUSE_KEY, buildBlacklistCurrentBalanceValues } from "../src/lib/blacklist-current-balances";
 import { buildCurrentBalanceSnapshotRows } from "../src/lib/blacklist/row-preparation";
@@ -132,21 +132,31 @@ function header(value: unknown, expectedNumber?: number): Header {
 export async function fetchReplayLogs(config: ContractEventConfig, options: ReplayOptions, rpcUrl: string) {
   const budget = createBudget(Number.MAX_SAFE_INTEGER);
   const logs: AlchemyLogEntry[] = [];
-  const topics = getBlacklistTopicHashes(config);
-  for (let from = options.fromBlock; from <= options.toBlock;) {
-    const to = Math.min(options.toBlock, from + options.chunkBlocks - 1);
-    const page = await fetchAlchemyLogs(rpcUrl, config.contractAddress,
-      [{ index: 0, value: topics }], from, to, budget);
-    assert(page?.complete && page.scannedToBlock === to, `Incomplete RPC log interval ${from}-${to}: ${page?.failureReason ?? "provider_error"}; no writes`);
-    for (const log of page.logs) {
-      assert(!log.removed && log.address.toLowerCase() === config.contractAddress.toLowerCase()
-        && Number(log.blockNumber) >= from && Number(log.blockNumber) <= to
-        && topics.some((topic) => topic.toLowerCase() === log.topics[0]?.toLowerCase()),
-      "RPC returned an out-of-scope or removed log");
+  const queries = getBlacklistTopicQueries(config);
+  const canBatch = queries.every(
+    (query) => query.indexedTopic?.index === queries[0]?.indexedTopic?.index
+      && query.indexedTopic?.value === queries[0]?.indexedTopic?.value,
+  );
+  const queryBatches = canBatch ? [queries] : queries.map((query) => [query]);
+  for (const batch of queryBatches) {
+    const topicFilters = [
+      { index: 0, value: batch.length === 1 ? batch[0]!.topicHash : batch.map((query) => query.topicHash) },
+      ...(batch[0]?.indexedTopic ? [batch[0].indexedTopic] : []),
+    ];
+    for (let from = options.fromBlock; from <= options.toBlock;) {
+      const to = Math.min(options.toBlock, from + options.chunkBlocks - 1);
+      const page = await fetchAlchemyLogs(rpcUrl, config.contractAddress, topicFilters, from, to, budget);
+      assert(page?.complete && page.scannedToBlock === to, `Incomplete RPC log interval ${from}-${to}: ${page?.failureReason ?? "provider_error"}; no writes`);
+      for (const log of page.logs) {
+        assert(!log.removed && log.address.toLowerCase() === config.contractAddress.toLowerCase()
+          && Number(log.blockNumber) >= from && Number(log.blockNumber) <= to
+          && getBlacklistEventByTopic(config, log.topics[0], log.topics) != null,
+        "RPC returned an out-of-scope or removed log");
+      }
+      logs.push(...page.logs);
+      if (to === options.toBlock) break;
+      from = to + 1;
     }
-    logs.push(...page.logs);
-    if (to === options.toBlock) break;
-    from = to + 1;
   }
   const timestamps = await resolveBlockTimestamps(rpcUrl, logs.map((log) => Number(log.blockNumber)), budget,
     { blockHashes: blockHashesForLogs(logs) });

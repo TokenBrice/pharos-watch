@@ -214,6 +214,18 @@ describe("parseEvmLogs", () => {
       { ...makeEtherscanLog(24_641_012, i), topics: [e.topicHash], data: encodeAbiParameters([{ type: "address" }], [a1]) }
     )));
     expect([usual.failures, usual.rows.map((r) => [r.stablecoin, r.event_type, r.address])]).toEqual([[], [["USD0", "blacklist", a1], ["USD0", "unblacklist", a1]]]);
+
+    const susde = CONTRACT_CONFIGS.find((c) => c.stablecoinId === "susde-ethena")!;
+    const role = susde.events[0]!.indexedTopicFilter!.value;
+    const pad = (a: string) => `0x${"0".repeat(24)}${a.slice(2)}`;
+    const susdeParsed = parseEvmLogsWithCoverage(susde, [
+      { ...makeEtherscanLog(19_762_268, 0), topics: [susde.events[0]!.topicHash, role, pad(a1), pad(a2)], data: "0x" },
+      { ...makeEtherscanLog(19_762_269, 1), topics: [susde.events[1]!.topicHash, role, pad(a1), pad(a2)], data: "0x" },
+      { ...makeEtherscanLog(19_762_270, 2), topics: [susde.events[0]!.topicHash, `0x${"0".repeat(64)}`, pad(a2), pad(a1)], data: "0x" },
+      { ...makeEtherscanLog(19_762_271, 3), topics: [susde.events[0]!.topicHash, "0xf988e4fb62b8e14f4820fed03192306ddf4d7dbfa215595ba1c6ba4b76b369ee", pad(a2), pad(a1)], data: "0x" },
+    ]);
+    expect([susdeParsed.failures, susdeParsed.rows.map((r) => [r.stablecoin, r.event_type, r.address])]).toEqual([[], [["SUSDE", "blacklist", a1], ["SUSDE", "unblacklist", a1]]]);
+    expect(parseEvmLogsWithCoverage(susde, [{ ...makeEtherscanLog(19_762_272, 0), topics: [susde.events[0]!.topicHash, role], data: "0x" }]).failures.map((f) => f.reason)).toEqual(["invalid-address"]);
   });
 });
 
@@ -254,6 +266,13 @@ describe("fetchEvmLogsForTopicWithCompleteness", () => {
     expect(result.complete).toBe(false);
     expect(result.scannedToBlock).toBe(50);
     expect(result.logs).toEqual(firstHalf);
+
+    const fetchSpy = vi.fn().mockResolvedValueOnce(new Response(JSON.stringify({ status: "0", message: "No records found", result: [] }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchSpy);
+    const filtered = await fetchEvmLogsForTopicWithCompleteness(1, "0x123", "0xabc", null, 10, 20, 0, noopLimiter, createBudget(5), undefined, 30_000, { index: 1, value: "0xrole" });
+    expect(filtered.complete).toBe(true);
+    const url = new URL(String(fetchSpy.mock.calls[0]?.[0]));
+    expect([url.searchParams.get("topic0"), url.searchParams.get("topic1"), url.searchParams.get("topic0_1_opr")]).toEqual(["0xabc", "0xrole", "and"]);
   });
 });
 

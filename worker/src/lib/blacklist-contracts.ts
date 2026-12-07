@@ -25,9 +25,23 @@ export interface ContractEventConfig {
   events: BlacklistEventDef[];
 }
 
+export interface BlacklistIndexedTopicFilter {
+  readonly index: 1 | 2;
+  readonly value: string;
+}
+
+export interface BlacklistTopicQuery {
+  readonly topicHash: string;
+  readonly indexedTopic?: BlacklistIndexedTopicFilter;
+}
+
 export interface BlacklistEventDef {
   signature: string;     // Human-readable event signature
   topicHash: string;     // Keccak256 of the event signature
+  /** Optional exact indexed-topic predicate (e.g. OpenZeppelin AccessControl role hash
+   *  in topics[1]). Explorer and RPC queries filter on this topic slot, and local log
+   *  matching requires exact case-insensitive equality on `topics[index]`. */
+  indexedTopicFilter?: BlacklistIndexedTopicFilter;
   eventType: BlacklistEventType;
   hasAmount: boolean;
   addressTopicIndex?: number;  // EVM: which topics[] slot holds the affected address (default 1)
@@ -630,6 +644,38 @@ const USUAL_BLACKLIST_FAMILY: readonly BlacklistEventDef[] = [
   { signature: "UnBlacklist(address)", topicHash: USUAL_UNBLACKLIST_TOPIC, eventType: "unblacklist", hasAmount: false, addressDataIndex: 0 },
 ];
 
+// --- Ethena StakedUSDeV2 (sUSDe) role-filtered event definitions ---
+// Verified non-proxy contract 0x9d39a5de30e57443bff2a8307a4256c8797a3497 inherits
+// OpenZeppelin AccessControl: addToBlacklist/removeFromBlacklist emit
+// RoleGranted/RoleRevoked(bytes32 indexed role, address indexed account, address indexed sender).
+// Filter strictly on topics[1] === keccak256("FULL_RESTRICTED_STAKER_ROLE") with account in topics[2].
+// LockedAmountRedistributed under destroy is intentionally deferred per owner decision D4
+// pending owner wording lock.
+
+const ETHENA_ROLE_GRANTED_TOPIC = "0x2f8788117e7eff1d82e926ec794901d17c78024a50270940304540a733656f0d"; // RoleGranted(bytes32,address,address)
+const ETHENA_ROLE_REVOKED_TOPIC = "0xf6391f5c32d9c69d2a47ea670b442974b53935d1edc7fd64eb21e047a839171b"; // RoleRevoked(bytes32,address,address)
+export const ETHENA_FULL_RESTRICTED_STAKER_ROLE =
+  "0x0a4af4bcc1942295207d9f047442ebdae6170a6e324850f758b14cf99b65c3bd"; // keccak256("FULL_RESTRICTED_STAKER_ROLE")
+
+const ETHENA_RESTRICTED_STAKER_FAMILY: readonly BlacklistEventDef[] = [
+  {
+    signature: "RoleGranted(bytes32,address,address)",
+    topicHash: ETHENA_ROLE_GRANTED_TOPIC,
+    indexedTopicFilter: { index: 1, value: ETHENA_FULL_RESTRICTED_STAKER_ROLE },
+    eventType: "blacklist",
+    hasAmount: false,
+    addressTopicIndex: 2,
+  },
+  {
+    signature: "RoleRevoked(bytes32,address,address)",
+    topicHash: ETHENA_ROLE_REVOKED_TOPIC,
+    indexedTopicFilter: { index: 1, value: ETHENA_FULL_RESTRICTED_STAKER_ROLE },
+    eventType: "unblacklist",
+    hasAmount: false,
+    addressTopicIndex: 2,
+  },
+];
+
 const BLACKLIST_EVENT_FAMILIES: Record<BlacklistEventFamilyId, readonly BlacklistEventDef[]> = {
   usdc: USDC_EVENT_FAMILY,
   usdt: USDT_EVENT_FAMILY,
@@ -656,6 +702,7 @@ const BLACKLIST_EVENT_FAMILIES: Record<BlacklistEventFamilyId, readonly Blacklis
   "centre-blocklisted": CENTRE_BLOCKLISTED_FAMILY,
   "falcon-restriction": FALCON_RESTRICTION_FAMILY,
   "usual-blacklist": USUAL_BLACKLIST_FAMILY,
+  "ethena-restricted-staker": ETHENA_RESTRICTED_STAKER_FAMILY,
 };
 
 const BLACKLIST_STABLECOIN_SET = new Set<BlacklistStablecoin>(BLACKLIST_STABLECOINS);
@@ -742,11 +789,19 @@ export function getBlacklistConfigsForSymbolAndChain(
 export function getBlacklistEventByTopic(
   config: Pick<ContractEventConfig, "events">,
   topicHash: string | null | undefined,
+  topics?: readonly string[],
 ): BlacklistEventDef | undefined {
   if (!topicHash) return undefined;
-  // All *_TOPIC constants are already lowercase hex; only normalize the caller-supplied value.
+  // All *_TOPIC constants and indexedTopicFilter values are already lowercase hex;
+  // only normalize caller-supplied values.
   const normalized = topicHash.toLowerCase();
-  return config.events.find((event) => event.topicHash === normalized);
+  return config.events.find((event) => {
+    if (event.topicHash !== normalized) return false;
+    if (!event.indexedTopicFilter) return true;
+    if (!topics) return false;
+    const actual = topics[event.indexedTopicFilter.index];
+    return typeof actual === "string" && actual.toLowerCase() === event.indexedTopicFilter.value;
+  });
 }
 
 export function getBlacklistEventBySignature(
@@ -761,4 +816,24 @@ export function getBlacklistTopicHashes(
   config: Pick<ContractEventConfig, "events">,
 ): string[] {
   return [...new Set(config.events.map((event) => event.topicHash))];
+}
+
+export function getBlacklistTopicQueries(
+  config: Pick<ContractEventConfig, "events">,
+): BlacklistTopicQuery[] {
+  const seen = new Set<string>();
+  const queries: BlacklistTopicQuery[] = [];
+  for (const event of config.events) {
+    const key = event.indexedTopicFilter
+      ? `${event.topicHash}:${event.indexedTopicFilter.index}:${event.indexedTopicFilter.value}`
+      : event.topicHash;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    queries.push(
+      event.indexedTopicFilter
+        ? { topicHash: event.topicHash, indexedTopic: event.indexedTopicFilter }
+        : { topicHash: event.topicHash },
+    );
+  }
+  return queries;
 }

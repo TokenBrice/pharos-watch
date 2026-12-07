@@ -47,7 +47,8 @@ export type BlacklistEventFamilyId =
   | "trueusd"
   | "centre-blocklisted"
   | "falcon-restriction"
-  | "usual-blacklist";
+  | "usual-blacklist"
+  | "ethena-restricted-staker";
 
 export interface BlacklistContractSpec {
   chainId: BlacklistTrackedChainId;
@@ -256,6 +257,21 @@ export const BLACKLIST_CONTRACT_SPECS: readonly BlacklistContractSpec[] = [
     bootstrapWindows: [
       [19_932_960, 24_641_011], [24_641_012, 24_641_525], [24_641_526, 24_642_026],
       [24_642_027, 24_642_775], [24_642_776, 26_499_592],
+    ],
+  },
+
+  // sUSDe (Ethena StakedUSDeV2) -- Ethereum Wave-2B-1 (pinned finalized block 26575296).
+  // Direct non-proxy contract 0x9d39a5de30e57443bff2a8307a4256c8797a3497 deployed at
+  // block 18571359. Tracks RoleGranted/RoleRevoked filtered strictly to
+  // topics[1] = keccak256("FULL_RESTRICTED_STAKER_ROLE") with account in topics[2]
+  // (1,059 RoleGranted + 19 RoleRevoked = 1,078 logs through 26575296). Two contiguous
+  // bootstrap windows keep every topic query under 600 logs (well below the 1,000-row cap).
+  // LockedAmountRedistributed under destroy is intentionally deferred per owner decision D4
+  // pending owner wording lock. Symbol override "SUSDE" bypasses case-sensitive "sUSDe".
+  {
+    chainId: "ethereum", stablecoinId: "susde-ethena", stablecoin: "SUSDE", startBlock: 18_571_359, eventFamily: "ethena-restricted-staker",
+    bootstrapWindows: [
+      [18_571_359, 25_000_000], [25_000_001, 26_575_296],
     ],
   },
 ];

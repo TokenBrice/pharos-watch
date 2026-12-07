@@ -52,6 +52,8 @@ const BLACKLIST_ASSETS: Record<BlacklistStablecoin, { priceAssetId: string | nul
   USDF: { priceAssetId: null, commodity: null },
   USDGO: { priceAssetId: null, commodity: null },
   USD0: { priceAssetId: null, commodity: null },
+  // NAV-accruing vault shares (> $1); require coin-specific valuation rather than 1:1 USD par.
+  SUSDE: { priceAssetId: "susde-ethena", commodity: null },
 };
 
 export function isGoldBlacklistStablecoin(symbol: string): symbol is "PAXG" | "XAUT" | "XAUM" {

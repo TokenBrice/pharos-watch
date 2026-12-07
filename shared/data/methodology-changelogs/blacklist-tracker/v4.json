@@ -1,5 +1,21 @@
 [
   {
+    "version": "4.68",
+    "title": "Wave-2B-1 Ethereum role-filtered coverage for Ethena sUSDe",
+    "date": "2026-12-07",
+    "effectiveAt": 1796601600,
+    "summary": "Adds exact indexed-topic predicate filtering across explorer, RPC, replay, and local log decoding, and enables Ethereum FreezeWatch event scanning for Ethena sUSDe (susde-ethena) on FULL_RESTRICTED_STAKER_ROLE grants and revocations.",
+    "impact": [
+      "Adds Ethereum scanning for Ethena sUSDe (susde-ethena, StakedUSDeV2 0x9d39a5de30e57443bff2a8307a4256c8797a3497, ledger symbol SUSDE, startBlock 18571359) using the new ethena-restricted-staker family: RoleGranted(bytes32,address,address) maps to blacklist and RoleRevoked(bytes32,address,address) to unblacklist, filtered strictly to topics[1] = keccak256(\"FULL_RESTRICTED_STAKER_ROLE\") with the affected account pinned to topics[2] and no emitted amount.",
+      "Extends BlacklistEventDef with indexedTopicFilter so Etherscan v2 queries emit topicN + topic0_N_opr=and, RPC eth_getLogs queries pass positional topics filters (batching multiple topics only when they share the same predicate), and local log decoding ignores non-matching roles (such as DEFAULT_ADMIN_ROLE or BLACKLIST_MANAGER_ROLE) instead of admitting or quarantining them.",
+      "Splits sUSDe's 1,078 historical FULL_RESTRICTED_STAKER_ROLE logs (1,059 grants and 19 revocations through finalized block 26575296) into two contiguous bootstrap windows ([18571359, 25000000] and [25000001, 26575296]) so every topic query stays under 600 rows.",
+      "Registers coin-specific valuation via susde-ethena in BLACKLIST_ASSETS because sUSDe is a NAV-accruing vault share above $1: historical event-time USD stays unavailable without an attributed quote while current freeze-ledger snapshots value against live sUSDe quotes.",
+      "Intentionally excludes SOFT_RESTRICTED_STAKER_ROLE (staking restriction only, not a balance freeze), defers LockedAmountRedistributed under destroy pending user-facing copy review, and declares sUSDe deployments on Arbitrum, Avalanche, Base, BSC, Optimism, and Plasma deferred in the coverage manifest."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "4.67",
     "title": "Wave-2A Ethereum coverage for Usual USD0",
     "date": "2026-12-05",
