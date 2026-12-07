@@ -157,7 +157,7 @@ Peak market cap is never presented as a loss: the section copy states that it me
 
 `/compare/` is the indexable live tool plus complete server-rendered pair directory/FAQ. Registered `/compare/<left-id>-vs-<right-id>/` briefs generate static params/metadata from `STATIC_COMPARISON_PAGES` and reject unknown slugs. Pair actions do not promise saved watchlists. Profile actions and research links name the full recorded entity and ticker (`Open Tether (USDT) profile`, `Tether (USDT) profile`) so the destination reads as a profile, not a generic detail page.
 
-Editorial briefs link issuer sources and keep visible short answers equal to FAQ answers. Sources-checked dates record when the cited sources were verified. Enriched briefs lead without disturbing relative order within enriched/fallback groups. Editorial coverage can grow independently of the [evidence-row pilot](https://github.com/TokenBrice/pharos-watch/issues/1730).
+Editorial briefs link issuer sources and keep visible short answers equal to FAQ answers. Sources-checked dates record when the cited sources were verified. All registered `STATIC_COMPARE_PAIRS` carry reviewed editorial briefs; enriched briefs still sort first ahead of any unauthored fallback, and editorial coverage can grow independently of the [evidence-row pilot](https://github.com/TokenBrice/pharos-watch/issues/1730).
 
 Pair titles read `{A} vs {B}: Safety Scores, Reserves & Risk`, shortened to `{A} vs {B}: Safety Scores & Risk` past the title budget. When both coins have a rated grade in the `scores-latest` release mirror (`getSnapshotSafetyAssessment`, the source profile static HTML cites), the description, the Short answer, the safety FAQ answer and a first "Safety Score (as of DATE)" table row cite both dated grades; a missing grade falls back to the structural copy, never "N/A". Grades are dated facts, not a categorical safer verdict: the caveat stays.
 
@@ -177,7 +177,7 @@ Inbound: every peg hub lists the briefs whose two coins both sit in its cohort u
 
 Each pair page ends with a "Related comparisons" section: "More {A} comparisons" and "More {B} comparisons" link lists built from `getStaticComparisonPagesForCoin()` (editorial briefs first), excluding the current pair, anchored with each pair's `{A} vs {B}` short title. A coin with no other pair contributes no list; the section is omitted when neither does.
 
-`STATIC_COMPARE_PAIRS` (`src/lib/compare-links.ts`) admits only active, non-frozen coins with full static profiles on both sides; additions are demand-led (Search Console, or combined sibling-profile impressions where no pair query data exists). A pair without an editorial brief ships with the generated intro, summary and FAQ.
+`STATIC_COMPARE_PAIRS` (`src/lib/compare-links.ts`) admits only active, non-frozen coins with full static profiles on both sides; additions are demand-led (Search Console, or combined sibling-profile impressions where no pair query data exists). Every registered static pair carries a reviewed editorial brief with primary sources, while the generated intro, summary and FAQ fallbacks remain tested as structural safety nets.
 
 ### Selection and URL contract
 

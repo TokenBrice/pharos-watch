@@ -48,6 +48,7 @@ const {
   buildComparisonAtAGlanceRows,
   buildComparisonEvidenceRows,
   buildComparisonFaqItems,
+  buildComparisonIntro,
   buildComparisonResearchLinks,
   buildComparisonSnippetAnswer,
   buildComparisonTitle,
@@ -208,7 +209,7 @@ describe("static comparison metadata", () => {
       expect(page.description.length, page.slug).toBeGreaterThanOrEqual(110);
       expect(page.description.length, page.slug).toBeLessThanOrEqual(160);
       expect(page.description, page.slug).not.toContain("…");
-      expect(JSON.stringify([page.intro, buildComparisonSnippetAnswer(page), buildComparisonFaqItems(page)]))
+      expect(JSON.stringify([page.intro, buildComparisonIntro(page.left, page.right), buildComparisonSnippetAnswer(page), buildComparisonFaqItems(page)]))
         .not.toMatch(/widely followed stablecoins|no honest static answer|centralized \(cefi\)|\.\.|targets? (?:the Gold|US Dollar)|lists (?:Custodian\(s\) not publicly named|Aave sGHO Ethereum vault)|AVENIA SOCIEDADE|\(Sky Protocol governance\)/i);
     }
   });
@@ -246,10 +247,15 @@ describe("static comparison brief", () => {
   });
 
   it("contrasts shared designs and names the relevant evidence", () => {
-    expect(getPage("dai-makerdao-vs-crvusd-curve").intro)
+    const daiCrv = getPage("dai-makerdao-vs-crvusd-curve");
+    expect(daiCrv.intro)
       .toMatch(/Both DAI and crvUSD are crypto-backed with CeFi-dependent governance\. DAI.*PSM.*crvUSD.*LLAMMA/);
-    expect(getPage("xaut-tether-vs-xaum-matrixdock").intro).toContain("Both track gold.");
-    expect(buildComparisonSnippetAnswer(getPage("gho-aave-vs-usds-sky")).answer)
+    expect(buildComparisonIntro(daiCrv.left, daiCrv.right))
+      .toMatch(/Both DAI and crvUSD are crypto-backed with CeFi-dependent governance\./);
+    const goldPair = getPage("xaut-tether-vs-xaum-matrixdock");
+    expect(goldPair.intro).toContain("Both track gold.");
+    expect(buildComparisonIntro(goldPair.left, goldPair.right)).toContain("Both track gold.");
+    expect(buildComparisonSnippetAnswer({ ...getPage("gho-aave-vs-usds-sky"), editorial: undefined }).answer)
       .toContain("Pharos records possible freeze or upstream-blacklist exposure for USDS.");
     expect(getPage("rlusd-ripple-vs-usdc-circle").editorial!.sections[0].sources[0].href)
       .toBe("https://ripple.com/products/stablecoin/");
@@ -264,15 +270,18 @@ describe("static comparison brief", () => {
     expect(buildComparisonFaqItems(page)[0].answer).toBe(answer.answer);
   });
 
-  it.each([
-    "usdc-circle-vs-usds-sky", "usdt-tether-vs-ausd-agora", "usdt-tether-vs-usdg-paxos",
-    "rlusd-ripple-vs-usdc-circle", "usdt-tether-vs-usdc-circle", "usdt-tether-vs-usds-sky",
-    "brla-brla-digital-vs-brz-transfero",
-  ])("publishes sourced copy for %s", (slug) => {
-    const page = getPage(slug);
-    expect(page.editorial?.sections[0]?.sources.length).toBeGreaterThan(1);
-    expect(page.editorial!.sections[0].sources.every(({ href }) => href.startsWith("https://"))).toBe(true);
-    expect(buildComparisonFaqItems(page)[0].answer).toBe(buildComparisonSnippetAnswer(page).answer);
+  it("publishes sourced copy for every static comparison page", () => {
+    expect(STATIC_COMPARISON_PAGES.length).toBeGreaterThanOrEqual(53);
+    for (const page of STATIC_COMPARISON_PAGES) {
+      expect(page.editorial, `${page.slug} missing editorial`).toBeDefined();
+      expect(page.editorial!.sections.length, `${page.slug} missing sections`).toBeGreaterThan(0);
+      for (const section of page.editorial!.sections) {
+        const minSources = page.slug === "usde-ethena-vs-susde-ethena" ? 1 : 2;
+        expect(section.sources.length, `${page.slug} needs >=${minSources} sources`).toBeGreaterThanOrEqual(minSources);
+        expect(section.sources.every(({ href }) => href.startsWith("https://"))).toBe(true);
+      }
+      expect(buildComparisonFaqItems(page)[0].answer).toBe(buildComparisonSnippetAnswer(page).answer);
+    }
   });
 
   it("adds a dated Safety Score row only when both grades exist", () => {
@@ -654,7 +663,11 @@ describe("comparison rows and JSON-LD parity", () => {
       right: "USDe-denominated NAV",
     });
     expect(navPage.intro).toContain("sDAI is valued at DAI-denominated NAV, while sUSDe is valued at USDe-denominated NAV.");
-    expect(getPage("apxusd-apyx-vs-apyusd-apyx").intro).toContain("apxUSD targets the US dollar");
+    expect(buildComparisonIntro(navPage.left, navPage.right))
+      .toContain("sDAI is valued at DAI-denominated NAV, while sUSDe is valued at USDe-denominated NAV.");
+    const apxPair = getPage("apxusd-apyx-vs-apyusd-apyx");
+    expect(apxPair.intro).toContain("apxUSD targets the US dollar");
+    expect(buildComparisonIntro(apxPair.left, apxPair.right)).toContain("apxUSD targets the US dollar");
     expect(navPage.intro).not.toContain("Both target the US Dollar");
 
     expect(findRow(comparisonRows("gho-aave-vs-sgho-aave"), "Peg target")).toEqual({
