@@ -94,83 +94,83 @@
     ],
     "frnt-wyoming": [
       {
-        "factKey": "frnt-wyoming:2026-10-29:observed-treasury-bill-roster",
+        "factKey": "frnt-wyoming:2026-12-05:observed-treasury-bill-roster",
         "kind": "observed-portfolio-maturity",
         "scope": {
           "kind": "exposure",
           "exposureKey": "reserve:d1d9e3df5ba452d3047be2c7"
         },
-        "asOfSec": 1793275244,
+        "asOfSec": 1796475644,
         "publisher": "FRNT LedgerLens supplemental dashboard",
         "sourceUrls": [
           "https://dashboard.ledgerlens.io/c/wystc"
         ],
-        "assertion": "LedgerLens snapshot 6ae3356ce5a028b8c4e61eef at 2026-10-29T12:00:44.954Z lists 9 positive FBO_TRUST Treasury-bill positions totaling USD 358035.20, exactly the complete Treasury-bill category denominator (securities total USD 958035.20 also includes USD 600000.00 of repurchase agreements). Latest observed maturity is 22 December 2026, 54 calendar days after the snapshot. The roster replaces the matured 13 October and 22 October 2026 bills with later issues. This non-assured portfolio observation is not the legal 365-day eligibility maximum, a stressed cash-access guarantee or an assumption that matured instruments have paid. contentDigest hashes the exact retrieved public loader response.",
-        "contentDigest": "61f452a7674ecf4dd08f43308978d190cef09617553d2b45960999870213d916",
+        "assertion": "LedgerLens snapshot 6b140afb943fddbd33e97d08 at 2026-12-05T13:00:44.806Z lists 9 positive FBO_TRUST Treasury-bill positions totaling USD 362284.39, exactly the complete Treasury-bill category denominator (securities total USD 962284.39 also includes USD 600000.00 of repurchase agreements). Latest observed maturity is 14 January 2027 (CUSIP 912797VT1), 40 calendar days after the snapshot. The roster replaces earlier matured bills with later issues through January 14, 2027. This non-assured portfolio observation is not the legal 365-day eligibility maximum, a stressed cash-access guarantee or an assumption that matured instruments have paid. contentDigest hashes the exact retrieved public LedgerLens server-function loader response.",
+        "contentDigest": "84da4d31c4b6864af22c89793a61fb7f35b70b9d53446a48fc078b22263208f5",
         "provenance": {
           "kind": "reviewed-research",
-          "reviewedAt": "2026-10-29",
-          "reviewer": "Pharos W0 renewal 2026-10-29 (R-RESB-1)",
+          "reviewedAt": "2026-12-07",
+          "reviewer": "Issue #945 L4a renewal 2026-12-07",
           "confidence": "high"
         },
-        "coveredGrossValue": 358035.2,
-        "totalGrossValue": 358035.2,
-        "coverageAsOfSec": 1793275244,
+        "coveredGrossValue": 362284.39,
+        "totalGrossValue": 362284.39,
+        "coverageAsOfSec": 1796475644,
         "denomination": "USD",
-        "observedMaximumDays": 54,
+        "observedMaximumDays": 40,
         "instruments": [
           {
-            "instrumentId": "912797UY1",
-            "maturityAtSec": 1794441600,
-            "grossMarkedValue": 44932.5,
+            "instrumentId": "912797VG9",
+            "maturityAtSec": 1796860800,
+            "grossMarkedValue": 44985.6,
             "denomination": "USD"
           },
           {
-            "instrumentId": "912797UZ8",
-            "maturityAtSec": 1795046400,
-            "grossMarkedValue": 39908.8,
+            "instrumentId": "912797VH7",
+            "maturityAtSec": 1797465600,
+            "grossMarkedValue": 40954.9,
             "denomination": "USD"
           },
           {
-            "instrumentId": "912797VP9",
-            "maturityAtSec": 1793664000,
-            "grossMarkedValue": 36980.39,
+            "instrumentId": "912797VS3",
+            "maturityAtSec": 1799280000,
+            "grossMarkedValue": 38863.11,
             "denomination": "USD"
           },
           {
-            "instrumentId": "912797VW4",
-            "maturityAtSec": 1794268800,
-            "grossMarkedValue": 37950.98,
-            "denomination": "USD"
-          },
-          {
-            "instrumentId": "912797VX2",
-            "maturityAtSec": 1794873600,
-            "grossMarkedValue": 43908.92,
-            "denomination": "USD"
-          },
-          {
-            "instrumentId": "912797VY0",
-            "maturityAtSec": 1795478400,
-            "grossMarkedValue": 38890.02,
-            "denomination": "USD"
-          },
-          {
-            "instrumentId": "912797VZ7",
-            "maturityAtSec": 1796083200,
-            "grossMarkedValue": 39856.0,
+            "instrumentId": "912797VT1",
+            "maturityAtSec": 1799884800,
+            "grossMarkedValue": 40822.88,
             "denomination": "USD"
           },
           {
             "instrumentId": "912797WE3",
             "maturityAtSec": 1796688000,
-            "grossMarkedValue": 38829.96,
+            "grossMarkedValue": 38995.71,
+            "denomination": "USD"
+          },
+          {
+            "instrumentId": "912797WF0",
+            "maturityAtSec": 1797292800,
+            "grossMarkedValue": 38965.29,
             "denomination": "USD"
           },
           {
             "instrumentId": "912797WG8",
             "maturityAtSec": 1797897600,
-            "grossMarkedValue": 36777.63,
+            "grossMarkedValue": 36937.1,
+            "denomination": "USD"
+          },
+          {
+            "instrumentId": "912797WH6",
+            "maturityAtSec": 1798502400,
+            "grossMarkedValue": 37905.0,
+            "denomination": "USD"
+          },
+          {
+            "instrumentId": "912797WN3",
+            "maturityAtSec": 1799107200,
+            "grossMarkedValue": 43854.8,
             "denomination": "USD"
           }
         ]
@@ -1130,15 +1130,19 @@
         "factKey": "zchf-frankencoin:paxg:allocated-gold-maturity-applicability",
         "kind": "maturity-applicability",
         "scope": { "kind": "exposure", "exposureKey": "reserve:104ccc28dbe0c6b0efe0386f" },
-        "asOfSec": 1765497600,
-        "publisher": "Paxos Trust Company, N.A.",
-        "sourceUrls": ["https://www.paxos.com/terms-and-conditions/pax-gold-terms-conditions"],
-        "assertion": "PAX Gold Terms and Conditions last modified December 12, 2025, sections 1.1, 4.2-4.3 and 5.1-5.3 define allocated bars and fractional beneficial ownership: PAXG tokens are akin to a warehouse receipt representing ownership of a pro rata portion of Allocated Gold. Section 4.8 identifies the Ethereum ERC20 claim. Exact Frankencoin held claim: Ethereum PAXG 0x45804880de22913dafe09f4980848ece6ecbaf78, collateral-positions-api:paxg. The whole holding is an allocated physical-gold ownership claim, not debt with a scheduled contractual repayment maturity. No redemption, auction duration or liquidity guarantee is added.",
-        "contentDigest": "f72ca130d67ba658825fad4dd9fefbfa94e4a341487f062e6057320b047008ed",
-        "provenance": { "kind": "reviewed-research", "reviewedAt": "2026-10-07", "reviewer": "Sol unknown-resolver wave 2026-10-07 (RESERVE_7)", "confidence": "high" },
+        "asOfSec": 1793394000,
+        "publisher": "Paxos Trust Company, N.A.; KPMG LLP examined PAXG Redemption Assets Report",
+        "sourceUrls": [
+          "https://api.frankencoin.com/ecosystem/collateral/positions/details",
+          "https://framerusercontent.com/assets/MYK9AZ20FCoqgvSxOMgztIRvaM.pdf",
+          "https://www.paxos.com/terms-and-conditions/pax-gold-terms-conditions"
+        ],
+        "assertion": "KPMG-examined PAXG Redemption Assets Report as of October 30, 2026 17:00 Eastern (21:00 UTC), signed November 25, 2026, Exhibit A p.5 footnote ii identifies Ethereum PAXG 0x45804880De22913dAFE09f4980848ECE6EcbAf78 (442,891 natively minted Ethereum tokens; 446,552 total) and Exhibit B p.6 confirms each PAXG token represents ownership of an allocated fine troy ounce of London Good Delivery gold (446,552 fine troy ounces total). PAX Gold Terms and Conditions (last modified December 12, 2025, re-verified December 7, 2026), sections 1.1, 4.2-4.3, 4.8-4.9 and 5.1-5.3, define allocated bars and fractional beneficial ownership akin to a warehouse receipt. Frankencoin's collateral positions API (retrieved December 7, 2026) confirms all seven open active PAXG collateral positions (collateral-positions-api:paxg) hold Ethereum PAXG 0x45804880de22913dafe09f4980848ece6ecbaf78. The whole holding is an allocated physical-gold ownership claim, not debt with a scheduled contractual repayment maturity. No redemption, auction duration or liquidity guarantee is added. contentDigest is the SHA-256 of the retrieved October 30, 2026 KPMG report PDF.",
+        "contentDigest": "fa03d2a471dacd39cf42c64df0031260f6a9c8e383b686e5f5826b30a1d18087",
+        "provenance": { "kind": "reviewed-research", "reviewedAt": "2026-12-07", "reviewer": "Issue #945 L4a renewal 2026-12-07", "confidence": "high" },
         "claimId": "ethereum:0x45804880de22913dafe09f4980848ece6ecbaf78",
         "conclusion": "not-applicable",
-        "governingInstrument": "PAX Gold Terms and Conditions last modified December 12, 2025, sections 1.1, 4.2-4.3, 4.8-4.9 and 5.1-5.3",
+        "governingInstrument": "PAX Gold Terms and Conditions last modified December 12, 2025, sections 1.1, 4.2-4.3, 4.8-4.9 and 5.1-5.3; KPMG-examined October 30, 2026 PAXG Redemption Assets Report Exhibits A-B pp.5-6",
         "allInScope": true
       },
       {
