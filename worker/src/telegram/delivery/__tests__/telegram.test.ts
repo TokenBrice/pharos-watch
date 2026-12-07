@@ -216,7 +216,7 @@ describe("sendToChat", () => {
 
   it("retries transient remote-media 400s and logs closed-vocabulary reasons without echoing secrets", async () => {
     const token = "12345678:SecretToken1234567890abcdef";
-    const padded = `${"x".repeat(190)} ${token} https://pharos.watch/map.png`;
+    const padded = `${"x".repeat(132)} ${token} https://pharos.watch/map.png`;
     const body = JSON.stringify({ ok: false, error_code: 400, description: `Bad Request: failed to get HTTP URL content: ${padded}` });
     for (const sample of [body, '{"ok":false,"error_code":400,"description":"Bad Request: WEBPAGE_CURL_FAILED"}']) {
       expect(classifyTelegramResponseFailure(400, sample, null)).toMatchObject({ retryable: true, permanentFailure: false, delivery: "retryable_failure" });

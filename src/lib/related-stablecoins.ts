@@ -116,7 +116,9 @@ function adjacentByTier<T extends RankedRelatedCoin>(
  * groups so any `limit` takes a balanced, stable prefix of the same list:
  * - adjacent-rank neighbors in the coin's peg + mechanism cohort (coins alone in
  *   theirs share one per-peg cohort), taken from the strongest relevance tier
- *   first, so every cohort member is linked without promoting a weaker tier;
+ *   first, so every cohort member is linked without promoting a weaker tier
+ *   (except that an immediate same-backing neighbor with no exact-tier peer of
+ *   its own is surfaced in the rotated group so tier singletons stay linked);
  * - two leaders rotated from the top of the relevance tier;
  * - rotated tier peers, where a parent reserves the first slot for one of its
  *   wrappers.
@@ -217,7 +219,7 @@ export function getRelatedStablecoins(
     const sameBackingCohort = cohort
       .filter((entry) => entry.coin.flags.backing === current.flags.backing)
       .sort((left, right) => left.rank - right.rank);
-    const singletonNeighbor = adjacentByRank(sameBackingCohort, rankOf(current.id), 1).filter((entry) =>
+    const singletonNeighbor = adjacentByRank(sameBackingCohort, rankOf(current.id), SLOTS_PER_GROUP).filter((entry) =>
       exactTierSize.get(`${entry.cohortKey}|${entry.coin.flags.governance}|${entry.coin.flags.backing}`) === 1);
     const leaderPool = tier.slice(0, Math.max(SLOTS_PER_GROUP, Math.ceil(tier.length / LEADER_POOL_DIVISOR)));
     groups = [
