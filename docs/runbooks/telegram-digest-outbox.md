@@ -24,7 +24,7 @@ Payload composition is owned by [Digest Telegram delivery](../digest-pipeline.md
 
 An expired `sending` claim becomes `execution_unknown`. It is never returned to `pending` automatically.
 
-A status-less send failure is `execution_unknown` unless the transport positively proves it never left the Worker (`SendToChatResult.definitelyUnsent`: the caller had already aborted or the request could not be built). Only that pre-connect case follows the ordinary retryable path back to `pending`.
+A status-less send failure is `execution_unknown` unless the transport positively proves it never left the Worker (`SendToChatResult.definitelyUnsent`: the caller had already aborted, the request could not be built, or downloading the dated map PNG failed before opening the Telegram `sendPhoto` request). Only that pre-connect case follows the ordinary retryable path back to `pending`.
 
 Stored payload validation runs before a claim opens: an unreadable payload chunk, success-action or safety-context payload becomes `failed_permanent` with an `invalid_stored_payload:` class and never enters `sending` or `execution_unknown`.
 
@@ -60,7 +60,7 @@ npx --no-install wrangler d1 execute stablecoin-db --remote --command \
   "SELECT edition_key, target_chat_id, state, media_state, map_image_url, map_date, next_chunk_index, delivery_generation, delivery_owner, updated_at, payload_chunks_json, success_actions_json, safety_context_json, json_extract(payload_chunks_json, '\$[' || next_chunk_index || ']') AS next_text_chunk FROM telegram_digest_outbox WHERE edition_key = 'daily:YYYY-MM-DD';"
 ```
 
-`next_chunk_index` is a **text-only** cursor. When `media_state = 'pending'`, the photo at `map_image_url` with caption `<b>Safety Score map · {map_date}</b>` precedes text; the candidate uncertain effect is that photo, not chunk zero. Require cursor zero and non-null map identity. When media is `none` or `sent`, inspect the text at the cursor. Establish which request actually crossed the send boundary using the captured attempt and exact target/payload evidence; the cursor alone is not proof that a request was attempted.
+`next_chunk_index` is a **text-only** cursor. When `media_state = 'pending'`, the photo at `map_image_url` (downloaded by the Worker and uploaded as multipart bytes to `sendPhoto`) with caption `<b>Safety Score map · {map_date}</b>` precedes text; the candidate uncertain effect is that photo, not chunk zero. Require cursor zero and non-null map identity. When media is `none` or `sent`, inspect the text at the cursor. Establish which request actually crossed the send boundary using the captured attempt and exact target/payload evidence; the cursor alone is not proof that a request was attempted.
 
 ## Reconcile Ambiguity
 

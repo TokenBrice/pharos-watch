@@ -37,13 +37,6 @@ export interface CurvePoolConfig {
   maxHopDepth?: number;
 }
 
-const PMUSD_SELL_GUARD: CurveSellGuardConfig = {
-  minSellDepthQuoteTokens: 25_000,
-  minSellInputBalanceTokens: 100_000,
-  smallQuoteTokens: 1_000,
-  impactQuoteTokens: 10_000,
-};
-
 function priceRoute(
   stablecoinId: string,
   poolAddress: string,
@@ -144,16 +137,6 @@ export const CURVE_POOL_CONFIGS: CurvePoolConfig[] = [
   }),
   // ── Hop pools (paired against crvUSD or PYUSD, resolved via two-phase pricing) ──
 
-  // pmUSD/crvUSD (factory-stable-ng, ~$1.5M TVL; coins(0)=pmUSD 18dp, coins(1)=crvUSD 18dp)
-  priceRoute("pmusd-precious-metals", "0xEcb0F0d68C19BdAaDAEbE24f6752A4Db34e2c2cb", {
-    inputDecimals: 18, hop: { viaStablecoinId: "crvusd-curve" }, routeType: "one-hop",
-    sellGuard: PMUSD_SELL_GUARD,
-  }),
-  // pmUSD/frxUSD (factory-stable-ng, ~$1.4M TVL; coins(0)=pmUSD 18dp, coins(1)=frxUSD 18dp)
-  priceRoute("pmusd-precious-metals", "0xBf5047039F2980C21eB5692c790BAd8A9533b900", {
-    inputDecimals: 18, hop: { viaStablecoinId: "frxusd-frax" },
-    routeType: "chained-hop", maxHopDepth: 2, sellGuard: PMUSD_SELL_GUARD,
-  }),
   // crvUSD/frxUSD (factory-stable-ng, ~$13.1M TVL)
   priceRoute("frxusd-frax", "0x13e12BB0E6A2f1A3d6901a59a9d585e89A6243e1", {
     inputDecimals: 18, hop: { viaStablecoinId: "crvusd-curve" }, routeType: "one-hop",

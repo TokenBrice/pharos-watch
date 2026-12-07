@@ -8,9 +8,11 @@ const {
   buildTelegramMessage,
   editMessage,
   schedulePerChatBatches,
+  sendPhotoBytesToChat,
   sendPhotoToChat,
   sendToChat,
 } = await import("../telegram");
+const { classifyTelegramResponseFailure } = await import("../transport-errors");
 
 beforeEach(() => {
   fetchSpy = mockFetch([], { requireMatch: true });
@@ -194,6 +196,41 @@ describe("sendToChat", () => {
       statusCode: 403,
       delivery: "blocked",
     });
+  });
+
+  it("uploads photo bytes via multipart FormData without manual Content-Type", async () => {
+    fetchSpy.mockResolvedValueOnce(new Response('{"ok":true}', { status: 200 }));
+    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47]);
+    const res = await sendPhotoBytesToChat("12345", { bytes: png, filename: "safety-map-2026-12-07.png" }, "<b>Map</b>", "bot-token", { disableNotification: true });
+    expect(res).toMatchObject({ ok: true, statusCode: 200, delivery: "sent" });
+    const [url, init] = fetchSpy.mock.calls[0]!;
+    expect(String(url)).toContain("/sendPhoto");
+    expect(init?.headers).toBeUndefined();
+    const form = init?.body as FormData;
+    expect([form.get("chat_id"), form.get("caption"), form.get("parse_mode"), form.get("disable_notification")])
+      .toEqual(["12345", "<b>Map</b>", "HTML", "true"]);
+    const file = form.get("photo") as File;
+    expect([file.name, file.type]).toEqual(["safety-map-2026-12-07.png", "image/png"]);
+    expect(new Uint8Array(await file.arrayBuffer())).toEqual(png);
+  });
+
+  it("retries transient remote-media 400s and logs closed-vocabulary reasons without echoing secrets", async () => {
+    const token = "12345678:SecretToken1234567890abcdef";
+    const padded = `${"x".repeat(132)} ${token} https://pharos.watch/map.png`;
+    const body = JSON.stringify({ ok: false, error_code: 400, description: `Bad Request: failed to get HTTP URL content: ${padded}` });
+    for (const sample of [body, '{"ok":false,"error_code":400,"description":"Bad Request: WEBPAGE_CURL_FAILED"}']) {
+      expect(classifyTelegramResponseFailure(400, sample, null)).toMatchObject({ retryable: true, permanentFailure: false, delivery: "retryable_failure" });
+    }
+    expect(classifyTelegramResponseFailure(400, '{"ok":false,"error_code":400,"description":"Bad Request: wrong file identifier/HTTP URL specified"}', null))
+      .toMatchObject({ retryable: false, permanentFailure: true, errorClass: "bad_request" });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    fetchSpy.mockResolvedValueOnce(new Response(body, { status: 400 }));
+    await expect(sendPhotoToChat("-1009988776655", "https://pharos.watch/map.png", "Map", token))
+      .resolves.toMatchObject({ ok: false, retryable: true, permanentFailure: false, statusCode: 400 });
+    const line = String(warn.mock.calls[0]?.[0]);
+    expect(JSON.parse(line)).toMatchObject({ scope: "telegram", level: "warn", action: "sendPhoto", statusCode: 400, errorClass: "server_error", reason: "remote_media_fetch_failed" });
+    for (const secret of ["12345678", "SecretToken", "-1009988776655", "pharos.watch"]) expect(line).not.toContain(secret);
+    warn.mockRestore();
   });
 
   it("does not infer global scope from Telegram description text", async () => {

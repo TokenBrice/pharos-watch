@@ -35,15 +35,18 @@ interface DepegEventSeed {
   pegReference?: number;
 }
 
-function seedsFromFixture(inputData: DigestInputData): DepegEventSeed[] {
-  return inputData.topDepegs.map((depeg) => ({
-    stablecoinId: depeg.stablecoinId ?? depeg.symbol.toLowerCase(),
-    symbol: depeg.symbol,
-    peakBps: Math.abs(depeg.peakBps ?? depeg.bps),
-    startedAt: depeg.startedAt ?? 0,
-    mcapUsd: depeg.mcapUsd,
-    currentPriceUsd: depeg.currentPriceUsd,
-  }));
+function seedsFromFixture(inputData: DigestInputData, keepPmUsdActive = false): DepegEventSeed[] {
+  return inputData.topDepegs.map((depeg) => {
+    const rawId = depeg.stablecoinId ?? depeg.symbol.toLowerCase();
+    return {
+      stablecoinId: keepPmUsdActive && rawId === "pmusd-precious-metals" ? "pmusd-fixture" : rawId,
+      symbol: depeg.symbol,
+      peakBps: Math.abs(depeg.peakBps ?? depeg.bps),
+      startedAt: depeg.startedAt ?? 0,
+      mcapUsd: depeg.mcapUsd,
+      currentPriceUsd: depeg.currentPriceUsd,
+    };
+  });
 }
 
 async function replayCollector(seeds: DepegEventSeed[], nowSec: number) {
@@ -109,9 +112,11 @@ describe("daily-digest lead policy (golden replay of the July 2026 USX era)", ()
     },
   );
 
-  it("frozen usx-dforce no longer enters the active depeg set", async () => {
+  it("frozen usx-dforce and pmusd-precious-metals no longer enter the active depeg set", async () => {
     const { topDepegs } = await replayCollector(seedsFromFixture(fixture.inputData), nowSec);
-    expect(topDepegs.map((depeg) => depeg.stablecoinId)).not.toContain("usx-dforce");
+    const ids = topDepegs.map((depeg) => depeg.stablecoinId);
+    expect(ids).not.toContain("usx-dforce");
+    expect(ids).not.toContain("pmusd-precious-metals");
   });
 
   it("scores severity on live deviation, not the frozen event peak", async () => {
@@ -127,9 +132,9 @@ describe("daily-digest lead policy (golden replay of the July 2026 USX era)", ()
   });
 
   it("keeps a genuinely deep live depeg critical and unsuppressed", async () => {
-    const { topDepegs } = await replayCollector(seedsFromFixture(fixture.inputData), nowSec);
-    const pmusd = topDepegs.find((depeg) => depeg.stablecoinId === "pmusd-precious-metals");
-    // pmUSD really does trade at ~$0.705 on $66M mcap: critical on live data.
+    const { topDepegs } = await replayCollector(seedsFromFixture(fixture.inputData, true), nowSec);
+    const pmusd = topDepegs.find((depeg) => depeg.stablecoinId === "pmusd-fixture");
+    // Historical pmUSD fixture trades at ~$0.705 on $66M mcap: critical on live data.
     expect(pmusd?.currentBps).toBeLessThanOrEqual(-2500);
     expect(pmusd?.suppressReason).toBeUndefined();
   });
@@ -149,13 +154,13 @@ describe("daily-digest lead policy (golden replay of the July 2026 USX era)", ()
     // $66M), weeks old and moving under the re-escalation threshold. Before
     // the lead quota, it would have been a hard pin every day — the exact
     // mechanism of the USX era.
-    const current = await replayCollector(seedsFromFixture(fixture.inputData), nowSec);
-    const previous = await replayCollector(seedsFromFixture(fixture.prevInputData as DigestInputData), nowSec - 86_400);
+    const current = await replayCollector(seedsFromFixture(fixture.inputData, true), nowSec);
+    const previous = await replayCollector(seedsFromFixture(fixture.prevInputData as DigestInputData, true), nowSec - 86_400);
     const replayedInput: DigestInputData = { ...fixture.inputData, topDepegs: current.topDepegs };
     replayedInput.editorialCandidates = buildEditorialCandidates(replayedInput, fixture.prevInputData);
     const requirements = buildCriticalDailyLeadRequirements(replayedInput, {
       previousInputData: { ...(fixture.prevInputData as DigestInputData), topDepegs: previous.topDepegs },
-      recentLeadSignalIds: ["depeg:pmusd-precious-metals:active", "depeg:pmusd-precious-metals:active"],
+      recentLeadSignalIds: ["depeg:pmusd-fixture:active", "depeg:pmusd-fixture:active"],
     });
     expect(requirements).toHaveLength(1);
     expect(requirements?.[0]?.severity).toBe("soft");
@@ -408,7 +413,7 @@ describe("depeg lifecycle flags (Batch 5)", () => {
   it("flags stalled collapses and chronic shallow events from the Jul 18 replay", async () => {
     const { classifyDepegLifecycle } = await import("../../lib/depeg-lifecycle");
     const fixture = loadFixture("2026-07-18");
-    const { topDepegs } = await replayCollector(seedsFromFixture(fixture.inputData), generatedAt(fixture.inputData));
+    const { topDepegs } = await replayCollector(seedsFromFixture(fixture.inputData, true), generatedAt(fixture.inputData));
     const lifecycleRows = topDepegs.map((depeg) => ({
       stablecoinId: depeg.stablecoinId ?? depeg.symbol,
       symbol: depeg.symbol,
@@ -425,8 +430,8 @@ describe("depeg lifecycle flags (Batch 5)", () => {
     });
     const flags = classifyDepegLifecycle(lifecycleRows);
     const byId = new Map(flags.map((flag) => [flag.stablecoinId, flag.kind]));
-    // pmUSD: $0.705 live, event ~80 days old -> a stalled collapse awaiting review.
-    expect(byId.get("pmusd-precious-metals")).toBe("stalled-collapse");
+    // Historical pmUSD fixture: $0.705 live, event ~80 days old -> a stalled collapse awaiting review.
+    expect(byId.get("pmusd-fixture")).toBe("stalled-collapse");
     // A long-open shallow deviation remains a chronic review flag.
     expect(byId.get("chronic-fixture")).toBe("chronic-shallow");
     // usda-avalon is frozen, so its live quote no longer enters the active replay.
@@ -465,7 +470,7 @@ describe("cause context + chronic ledger (Batch 8)", () => {
   it("builds the chronic ledger from multi-day depegs and formats the Telegram line", async () => {
     const { buildStandingConditions, formatStandingConditionsLine } = await import("../daily-digest/cause-context");
     const fixture = loadFixture("2026-07-18");
-    const { topDepegs } = await replayCollector(seedsFromFixture(fixture.inputData), generatedAt(fixture.inputData));
+    const { topDepegs } = await replayCollector(seedsFromFixture(fixture.inputData, true), generatedAt(fixture.inputData));
     const conditions = buildStandingConditions(topDepegs);
     expect(conditions?.length).toBeGreaterThan(0);
     expect(conditions?.every((row) => row.ageDays >= 2)).toBe(true);

@@ -6,6 +6,7 @@ import { escapeHtml } from "../common/html";
 import { logTelegramEvent } from "../common/log";
 import {
   classifyTelegramCaughtFailure,
+  classifyTelegramRejectionReason,
   classifyTelegramResponseFailure,
   type TelegramTransportErrorClass,
 } from "./transport-errors";
@@ -49,6 +50,13 @@ function buildTelegramBotApiRequest(
   const signal = options.signal
     ? AbortSignal.any([options.signal, AbortSignal.timeout(options.timeoutMs ?? 10_000)])
     : AbortSignal.timeout(options.timeoutMs ?? 10_000);
+  if (payload instanceof FormData) {
+    return [`https://api.telegram.org/bot${botToken}/${method}`, {
+      method: "POST",
+      body: payload,
+      signal,
+    }];
+  }
   return [`https://api.telegram.org/bot${botToken}/${method}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -149,6 +157,13 @@ export interface SendToChatOpts {
 }
 
 const TELEGRAM_PHOTO_CAPTION_MAX_LENGTH = 1_024;
+const TELEGRAM_PHOTO_UPLOAD_TIMEOUT_MS = 15_000;
+
+export interface SendPhotoBytesInput {
+  bytes: Uint8Array<ArrayBuffer> | ArrayBuffer;
+  filename: string;
+  contentType?: string;
+}
 
 export type TelegramSendErrorClass = TelegramTransportErrorClass;
 
@@ -173,9 +188,10 @@ export interface SendToChatResult {
 
 async function sendTelegramPayload(
   method: "sendMessage" | "sendPhoto",
-  payload: unknown,
+  payload: unknown | (() => unknown),
   botToken: string,
   callerSignal?: AbortSignal,
+  timeoutMs?: number,
 ): Promise<SendToChatResult> {
   let request: [string, RequestInit];
   try {
@@ -183,7 +199,8 @@ async function sendTelegramPayload(
     // supplied); composing a second timeout here would race two independent
     // deadlines against the same fetch.
     callerSignal?.throwIfAborted();
-    request = buildTelegramBotApiRequest(botToken, method, payload, { signal: callerSignal });
+    const resolvedPayload = typeof payload === "function" ? (payload as () => unknown)() : payload;
+    request = buildTelegramBotApiRequest(botToken, method, resolvedPayload, { signal: callerSignal, timeoutMs });
   } catch (error) {
     return { ok: false, ...classifyTelegramCaughtFailure(error), statusCode: null, definitelyUnsent: true };
   }
@@ -201,6 +218,17 @@ async function sendTelegramPayload(
         body,
         retryAfterSec,
       );
+      if (!failure.blocked) {
+        const reason = classifyTelegramRejectionReason(res.status, body, failure);
+        logTelegramEvent({
+          level: "warn",
+          message: `${method} rejected`,
+          action: method,
+          statusCode: res.status,
+          errorClass: failure.errorClass,
+          reason,
+        });
+      }
       return {
         ok: false,
         ...failure,
@@ -282,6 +310,36 @@ export async function sendPhotoToChat(
     },
     botToken,
     opts?.signal,
+  );
+}
+
+/** Upload photo bytes directly via multipart/form-data to bypass Telegram remote URL fetching. */
+export async function sendPhotoBytesToChat(
+  chatId: string,
+  photo: SendPhotoBytesInput,
+  caption: string,
+  botToken: string,
+  opts?: SendToChatOpts,
+): Promise<SendToChatResult> {
+  return sendTelegramPayload(
+    "sendPhoto",
+    () => {
+      const form = new FormData();
+      form.append("chat_id", chatId);
+      form.append(
+        "photo",
+        new Blob([photo.bytes], { type: photo.contentType ?? "image/png" }),
+        photo.filename,
+      );
+      form.append("caption", caption.slice(0, TELEGRAM_PHOTO_CAPTION_MAX_LENGTH));
+      form.append("parse_mode", "HTML");
+      if (opts?.disableNotification) form.append("disable_notification", "true");
+      if (opts?.replyMarkup != null) form.append("reply_markup", JSON.stringify(opts.replyMarkup));
+      return form;
+    },
+    botToken,
+    opts?.signal,
+    TELEGRAM_PHOTO_UPLOAD_TIMEOUT_MS,
   );
 }
 

@@ -20,9 +20,9 @@ import type { AdapterContext, AdapterResult } from "./types";
 import { reserveDegradedWarning, reserveInfoWarning } from "./warnings";
 
 const ADAPTER_KEY = "forest-road-reserve-manager";
-// Verified reserve accounting and release-history upgrade at Ethereum block 26526451.
+// Verified reserve accounting and settlement-liquidity upgrade at Ethereum block 26577179.
 const MANAGER = "0x8317736611b542ddb4a820fe344b621a904bdd48";
-const IMPLEMENTATION = "0x4dca54b32c7995f48dbc3391892d10df1fff9449";
+const IMPLEMENTATION = "0xbe6b31d967de5e89e14d03a8a3270a38d01ed5f3";
 const USDC = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48";
 const TOKEN = "0xcc07e7c4e5e35affd47b351e420a22c667d7f83d";
 const USDC_SCALE = 1_000_000_000_000n;

@@ -3,6 +3,17 @@
   "name": "pmUSD",
   "symbol": "pmUSD",
   "brand": "RAAC",
+  "status": "frozen",
+  "frozenAt": "2026-12-07",
+  "obituary": {
+    "causeOfDeath": "liquidity-drain",
+    "deathDate": "2026-05-02",
+    "epitaph": "Gold-claim peg ran out of exits when its one-way PSM hit floor",
+    "obituary": "RAAC launched pmUSD in December 2025 as an f(x)-fork dollar stablecoin backed by TokenBlender/ION.au in-situ gold claims, peaking near $109.7M on March 1, 2026. Its sole on-chain par exit, a one-directional sUSDS Peg Stability Module with no wired rebalancer, executed its last swap on April 30, 2026 before sUSDS reserves dropped below the 20% reserve floor (16.5% / ~$37.1k sUSDS at Ethereum block 26,577,265 on December 7, 2026, reverting swaps with ReserveRatioBelowFloor), while RWf(x) Market redemptions stayed manager-only. After breaking peg on May 2, 2026, pmUSD dropped to $0.2814 in Pharos tracking (~$0.116 intraday on CoinGecko May 4) and remained continuously depegged for 219 days, trading near $0.33 (-67.3%) on ~$111k of combined stablecoin depth across Curve pools. Although RAAC announced APMEX and Kitco physical-redemption agreements on May 19, 2026 targeting July 6, RAAC's December 3, 2026 November Market Report confirmed the facility remained unimplemented, leaving holders with no live par exit.",
+    "peakMcap": 109701204,
+    "sourceUrl": "https://blog.raac.io/research/market-report-november-2026",
+    "sourceLabel": "RAAC Market Report — November 2026"
+  },
   "oneLiner": "pmUSD is RAAC's f(x)-fork dollar fToken minted against TokenBlender/ION.au gold collateral; xPM absorbs volatility and sUSDS-based PSM defends the peg.",
   "flags": {
     "backing": "rwa-backed",
@@ -50,22 +61,22 @@
   "notices": [
     {
       "type": "danger",
-      "title": "Sustained depeg above 50% and unverified redemption",
-      "message": "pmUSD has traded more than 50% below $1 since late April 2026 with no verified par exit. Its sUSDS PSM is one-directional with no wired rebalancer, its Chainlink proof-of-reserve feed has not updated since January 2026, and the APMEX and Kitco physical redemption program announced in May for July 2026 has not been confirmed live.",
+      "title": "Frozen after irrecoverable depeg",
+      "message": "pmUSD traded deeply below $1 for 219 days from May 2, 2026 (~$0.33, -67.3% at archive capture) with no live par exit. Its one-directional sUSDS PSM has reverted swaps below its 20% reserve floor since April 30, 2026, Market redemptions are manager-only, and the APMEX/Kitco facility announced in May remained unimplemented in RAAC's December 3, 2026 report. Pharos froze pmUSD on 2026-12-07; data below is a read-only archive.",
       "kind": "depeg",
-      "asOf": "2026-11-26",
+      "asOf": "2026-12-07",
       "sources": [
+        {
+          "label": "RAAC: Nov 2026 report",
+          "url": "https://blog.raac.io/research/market-report-november-2026"
+        },
         {
           "label": "RAAC: redemption program",
           "url": "https://blog.raac.io/posts/pmusd-redemption-agreement-with-apmex-and-kitco"
         },
         {
-          "label": "Chainlink: pmUSD PoR feed",
-          "url": "https://data.chain.link/feeds/ethereum/mainnet/ion-por"
-        },
-        {
-          "label": "CoinGecko: pmUSD price",
-          "url": "https://www.coingecko.com/en/coins/precious-metals-usd"
+          "label": "RAAC: PSM parameters",
+          "url": "https://docs.raac.io/parameters-psm/"
         }
       ]
     }

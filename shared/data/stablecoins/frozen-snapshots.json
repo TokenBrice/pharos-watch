@@ -2937,5 +2937,81 @@
         "dexPriceCheckExpiresAt": null
       }
     }
+  },
+  {
+    "id": "pmusd-precious-metals",
+    "capturedAt": "2026-12-07T08:56:59.282Z",
+    "peggedAssetRow": {
+      "id": "pmusd-precious-metals",
+      "name": "pmUSD",
+      "symbol": "pmUSD",
+      "geckoId": "precious-metals-usd",
+      "pegType": "peggedUSD",
+      "pegMechanism": "fiat-backed",
+      "listingClass": "core-stablecoin",
+      "price": 0.3271271882,
+      "priceSource": "coingecko-onchain-address",
+      "priceConfidence": "fallback",
+      "priceUpdatedAt": 1796632837,
+      "priceObservedAt": 1796632837,
+      "priceObservedAtMode": "local_fetch",
+      "priceSyncedAt": 1796633114,
+      "consensusSources": [
+        "coingecko-onchain-address",
+        "defillama-contract"
+      ],
+      "agreeSources": [
+        "coingecko-onchain-address",
+        "defillama-contract"
+      ],
+      "supplySource": "defillama",
+      "circulatingNative": null,
+      "valuationPriceUsd": null,
+      "valuationObservedAtSec": null,
+      "circulating": {
+        "peggedUSD": 26266880.720397078
+      },
+      "circulatingPrevDay": {
+        "peggedUSD": 26266880.720397078
+      },
+      "circulatingPrevWeek": {
+        "peggedUSD": 26266880.720397078
+      },
+      "circulatingPrevMonth": {
+        "peggedUSD": 29212965.582307063
+      },
+      "chainCirculating": {
+        "Ethereum": {
+          "current": 26266880.720397078,
+          "circulatingPrevDay": 26266880.720397078,
+          "circulatingPrevWeek": 26266880.720397078,
+          "circulatingPrevMonth": 29212965.582307063
+        }
+      },
+      "chains": [
+        "Ethereum"
+      ],
+      "contracts": [
+        {
+          "chain": "ethereum",
+          "address": "0xc0c17dd08263c16f6b64e772fb9b723bf1344ddf",
+          "decimals": 18
+        }
+      ],
+      "currentPeg": {
+        "currentDeviationBps": -6729,
+        "pegReference": {
+          "valueUsd": 1,
+          "source": "median",
+          "contributorCount": 153,
+          "asOf": 1796633114
+        },
+        "pegReferenceUnavailable": false,
+        "currentPriceUnavailable": false,
+        "primaryTrust": "confirm_required",
+        "dexPriceCheck": null,
+        "dexPriceCheckExpiresAt": null
+      }
+    }
   }
 ]

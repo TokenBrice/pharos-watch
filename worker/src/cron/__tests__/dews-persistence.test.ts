@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DatabaseSync } from "node:sqlite";
 import { FROZEN_IDS } from "@shared/lib/stablecoins/registry";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
@@ -112,6 +112,14 @@ async function observeDewsPublication(sqlite: DatabaseSync, db: D1Database, nowS
 }
 
 describe("persistDewsResults", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-07T12:00:00.000Z"));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
   it("roundtrips full, partial, unavailable and legacy-unknown composite coverage without rewriting history", async () => {
     const { sqlite, db } = createLatestSchemaSqlite();
     const nowSec = Math.floor(Date.now() / 1000);

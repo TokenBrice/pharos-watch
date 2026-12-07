@@ -711,7 +711,7 @@ describe("exact-address coverage refresh", () => {
     vi.mocked(shortLived.runShortLivedPriceRefresh).mockRestore();
     vi.spyOn(jupiterPass, "runJupiterPass").mockResolvedValue({ resolved: 0, failures: [] });
     vi.spyOn(dlContract, "runDlContractPasses").mockImplementation(async (cohort) => {
-      const row = cohort.find((asset) => asset.id === "pmusd-precious-metals");
+      const row = cohort.find((asset) => asset.id === "usdo-openeden");
       if (row) Object.assign(row, { price: 0.407, priceSource: "defillama-contract", priceConfidence: "fallback",
         priceObservedAt: Math.floor(Date.now() / 1_000) - 30, priceObservedAtMode: "upstream" });
       return { resolved: row ? 1 : 0, failures: [], pass1: row ? 1 : 0, pass1b: 0 };
@@ -725,7 +725,7 @@ describe("exact-address coverage refresh", () => {
       expect(await runRefresh({ syncStartSec: slotSec, addressProvider }))
         .toMatchObject({ addressRefresh: { resolved: 1 }, contractRefresh: { resolved: 1 } });
       vi.setSystemTime((slotSec + 360) * 1_000);
-      const next = makePeggedAsset({ id: "pmusd-precious-metals", symbol: "pmUSD", price: null });
+      const next = makePeggedAsset({ id: "usdo-openeden", symbol: "USDO", price: null });
       await runPostEnrichmentPricePipeline({ assets: [next], db, syncStartSec: slotSec + 360,
         validationContexts: createValidationContextResolver(), authoritativeOverrides: new Map(),
         authoritativeOverrideStats: createAuthoritativeLivePriceOverrideStats(), priceCache: new Map() }, "");
@@ -733,7 +733,7 @@ describe("exact-address coverage refresh", () => {
     };
     const expected = { price: 0.408, priceSource: "coingecko-onchain-address", priceConfidence: "fallback",
       agreeSources: ["coingecko-onchain-address", "defillama-contract"] };
-    const slot1 = await runSlot(now, makePeggedAsset({ id: "pmusd-precious-metals", symbol: "pmUSD", price: null }));
+    const slot1 = await runSlot(now, makePeggedAsset({ id: "usdo-openeden", symbol: "USDO", price: null }));
     expect(slot1).toMatchObject(expected);
     expect(await runSlot(now + 900, slot1)).toMatchObject(expected);
   });

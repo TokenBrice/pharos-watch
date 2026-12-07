@@ -444,22 +444,6 @@ const RAW_PSM_AND_BASKET_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConf
       "The 10% ratio is a reviewed heuristic for PSM USDC inventory and is not a published Hubble figure; it deliberately does not claim the overcollateralized vault system is instantly redeemable through the module.",
     ],
   },
-  "pmusd-precious-metals": {
-    ...psmSwapBase,
-    outputAssets: ["susds-sky"],
-    capacityModel: { kind: "supply-ratio", ratio: 0.001, confidence: "heuristic", basis: "psm-balance-share" },
-    costModel: fixedFee(25, "RAAC PSM docs specify a 25 bps swap fee for pmUSD → sUSDS exits"),
-    reviewedAt: "2026-05-02",
-    docs: [
-      sourceRef("RAAC PSM overview", "https://docs.raac.io/psm-vault/", ["route", "fees"]),
-      sourceRefRouteCapacityFees("RAAC PSM parameters", "https://docs.raac.io/parameters-psm/"),
-    ],
-    notes: [
-      "PSM is one-directional: pmUSD → sUSDS swaps only; swaps pause automatically when sUSDS reserves fall below 20% of total PSM assets",
-      "PSM was recently deployed; on-chain sUSDS balance at review (~$47K) is a small fraction of total supply — 0.1% ratio is a heuristic that will understate capacity as TVL grows",
-      "Output is sUSDS (Sky savings wrapper), instantly redeemable 1:1 to USDS at no fee, adding one unwrap step before reaching a stable base asset",
-    ],
-  },
   "dola-inverse-finance": {
     ...psmSwapBase,
     outputAssets: ["usds-sky"],

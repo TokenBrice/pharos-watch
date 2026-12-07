@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "manual-review",
-    "summary": "All six catalogued native RLUSD holder surfaces retain technically unbounded issuer mint authority. Ethereum and Base minters remain uniform 2-of-32, and Optimism, Ink and Unichain minters remain uniform 2-of-30. Each EVM role-admin/upgrader has the exact eleven-address weighted roster with quorum 7 (minimum three cryptographic signatures); deployed MultiSign signing logic was matched to verified executable source at each pinned controller. XRPL ledger 107364064 records quorum 25 with eight weight-24 and eighteen weight-1 signers (minimum two), disabled master and absent RegularKey. Weighted facts establish neither independent people nor per-key custody. Fifteen EVM native MultiSign controls and five NTT issuer administrations now carry complete conservative maximal-reach certificates from independently re-verified arbitrary-call source/runtime and signer pins. Every control capability is retained with adverse global unbounded semantics and zero delay; no exact downstream target census, deployment-local exclusion or liability partition is claimed. XRPL execution stays partial because the exact rippled 3.4.1 deployed-build/source identity remains unproved; NTT Guardian validation scopes stay partial. Five EVM burning-mode NTT/13-of-19 Guardian domains remain separately recorded under Bridge Risk. The issuer also names XRPL EVM Sidechain, which remains outside the supported catalog chain registry and prevents an exhaustive all-chain claim. The singular upgradeability object stays Ethereum-scoped; other deployment upgrade authorities remain separate controls.",
+    "summary": "All six catalogued native RLUSD holder surfaces retain technically unbounded issuer mint authority. Ethereum minter is uniform 2-of-31 (re-pinned 2026-12-07 at block 26577179), Base minter remains uniform 2-of-32, and Optimism, Ink and Unichain minters remain uniform 2-of-30. Each EVM role-admin/upgrader has the exact eleven-address weighted roster with quorum 7 (minimum three cryptographic signatures); deployed MultiSign signing logic was matched to verified executable source at each pinned controller. XRPL ledger 107364064 records quorum 25 with eight weight-24 and eighteen weight-1 signers (minimum two), disabled master and absent RegularKey. Weighted facts establish neither independent people nor per-key custody. Fifteen EVM native MultiSign controls and five NTT issuer administrations now carry complete conservative maximal-reach certificates from independently re-verified arbitrary-call source/runtime and signer pins. Every control capability is retained with adverse global unbounded semantics and zero delay; no exact downstream target census, deployment-local exclusion or liability partition is claimed. XRPL execution stays partial because the exact rippled 3.4.1 deployed-build/source identity remains unproved; NTT Guardian validation scopes stay partial. Five EVM burning-mode NTT/13-of-19 Guardian domains remain separately recorded under Bridge Risk. The issuer also names XRPL EVM Sidechain, which remains outside the supported catalog chain registry and prevents an exhaustive all-chain claim. The singular upgradeability object stays Ethereum-scoped; other deployment upgrade authorities remain separate controls.",
     "upgradeability": {
       "model": "uups",
       "deploymentRefs": [
@@ -41,7 +41,7 @@
     },
     "controls": [
       {
-        "label": "RLUSD Ethereum minter - Ripple MultiSign contract (2-of-32)",
+        "label": "RLUSD Ethereum minter - Ripple MultiSign contract (2-of-31)",
         "role": "direct-minter",
         "authorityType": "multisig",
         "chain": "ethereum",
@@ -51,10 +51,10 @@
         ],
         "executionScope": {
           "controllerDeployment": "ethereum:0x97e9d0b0bcbe86e1e230b0ffd3a5f1f9b8428591",
-          "reviewedAt": "2026-10-29",
-          "observedAt": "2026-10-29",
+          "reviewedAt": "2026-12-07",
+          "observedAt": "2026-12-07",
           "expiresAt": "2027-04-01",
-          "reviewer": "W0 R-MINT-2 renewal 2026-10-29 (pinned chain reads; fresh observation)",
+          "reviewer": "Pharos #2475 L4b Ethereum MultiSign re-pin 2026-12-07",
           "confidence": "verified",
           "sources": [
             {
@@ -71,16 +71,16 @@
             }
           ],
           "pin": {
-            "position": "26300241",
-            "hash": "0x5f42e75044e2d8997db6dd17cfe94a68c2e09a23406144ddda8c80c1d4695c38",
+            "position": "26577179",
+            "hash": "0x113c6410bb468033cec1cbb7ce49a536c697cc308ed927fbcac9a88835dad3cf",
             "runtimeIdentity": "sha256:8f32eb0b4b83b5cdf14d42a3d4f53a40223c0c999c0bee3d27b1aaf777e00e7c",
-            "signerIdentity": "sha256:628414319f4de6ce46027bb2381263e4944a0cca9bbeb228a1eefa99f3903827"
+            "signerIdentity": "sha256:5b9d08ce1f6b50eef64f20327c55d6ef6e6f0bbb20ccfea2d1da498a7353bffd"
           },
           "observedState": {
-            "position": "26300241",
-            "hash": "0x5f42e75044e2d8997db6dd17cfe94a68c2e09a23406144ddda8c80c1d4695c38",
+            "position": "26577179",
+            "hash": "0x113c6410bb468033cec1cbb7ce49a536c697cc308ed927fbcac9a88835dad3cf",
             "runtimeIdentity": "sha256:8f32eb0b4b83b5cdf14d42a3d4f53a40223c0c999c0bee3d27b1aaf777e00e7c",
-            "signerIdentity": "sha256:628414319f4de6ce46027bb2381263e4944a0cca9bbeb228a1eefa99f3903827"
+            "signerIdentity": "sha256:5b9d08ce1f6b50eef64f20327c55d6ef6e6f0bbb20ccfea2d1da498a7353bffd"
           },
           "inventory": "complete",
           "closure": {
@@ -141,10 +141,10 @@
                 "arbitraryCallVerified": true,
                 "sourceRuntimeCorrespondence": "verified",
                 "executorPin": {
-                  "position": "26300241",
-                  "hash": "0x5f42e75044e2d8997db6dd17cfe94a68c2e09a23406144ddda8c80c1d4695c38",
+                  "position": "26577179",
+                  "hash": "0x113c6410bb468033cec1cbb7ce49a536c697cc308ed927fbcac9a88835dad3cf",
                   "runtimeIdentity": "sha256:8f32eb0b4b83b5cdf14d42a3d4f53a40223c0c999c0bee3d27b1aaf777e00e7c",
-                  "signerIdentity": "sha256:628414319f4de6ce46027bb2381263e4944a0cca9bbeb228a1eefa99f3903827"
+                  "signerIdentity": "sha256:5b9d08ce1f6b50eef64f20327c55d6ef6e6f0bbb20ccfea2d1da498a7353bffd"
                 },
                 "sourceRuntimeIdentity": "sha256:8f32eb0b4b83b5cdf14d42a3d4f53a40223c0c999c0bee3d27b1aaf777e00e7c",
                 "observedSourceRuntimeIdentity": "sha256:8f32eb0b4b83b5cdf14d42a3d4f53a40223c0c999c0bee3d27b1aaf777e00e7c",
@@ -160,10 +160,10 @@
         "directMintAbility": "direct",
         "canRaiseCap": "unknown",
         "threshold": 2,
-        "signerCount": 32,
+        "signerCount": 31,
         "modulesOrGuardsStatus": "none-detected",
-        "observedAt": "2026-10-29",
-        "observedBlock": 26300241,
+        "observedAt": "2026-12-07",
+        "observedBlock": 26577179,
         "sources": [
           {
             "label": "Ethereum: RLUSD token contract",
@@ -174,7 +174,7 @@
             "url": "https://eth.blockscout.com/address/0x97e9d0b0bcbe86e1e230b0ffd3a5f1f9b8428591"
           }
         ],
-        "evidence": "Fresh pinned read 2026-10-29 at ethereum block 26300241 (hash 0x5f42e75044e2d8997db6dd17cfe94a68c2e09a23406144ddda8c80c1d4695c38, 2026-10-29T18:37:59.000Z) from the chain's archive RPC: hasRole(MINTER_ROLE, 0x97e9d0b0bcbe86e1e230b0ffd3a5f1f9b8428591) returned true; quorum()=2; signers()=32 addresses; signerWeight() roster 32 signer(s) weight 1; nonce()=691; EIP-1967 implementation slot 0x9747a0d261c2d56eb93f542068e5d1e23170fa9e; controller runtime and signer identities byte-identical to the prior pin. At Ethereum block 26095802, hasRole(MINTER_ROLE, 0x97e9d0b0bcbe86e1e230b0ffd3a5f1f9b8428591) returned true. MultiSign signers() returned 32 addresses; quorum() returned 2; all 32 signerWeight() reads returned 1; nonce() returned 610. The EIP-1967 implementation remained 0x9747a0d261c2d56eb93f542068e5d1e23170fa9e. This custom EIP-712 MultiSign controls Ethereum issuance, not the XRPL issuer."
+        "evidence": "Fresh pinned finalized read 2026-12-07 at ethereum block 26577179 (hash 0x113c6410bb468033cec1cbb7ce49a536c697cc308ed927fbcac9a88835dad3cf, 2026-12-07T08:35:35.000Z): hasRole(MINTER_ROLE=0xf0887ba65ee2024ea881d91b74c2450ef19e1557f03bed3ea9f16b037cbe2dc9, 0x97e9d0b0bcbe86e1e230b0ffd3a5f1f9b8428591) returned true; quorum()=2; signers()=31 addresses (all weight 1 via signerWeight()); nonce()=835; EIP-1967 implementation slot 0x9747a0d261c2d56eb93f542068e5d1e23170fa9e; controller runtime bytecode byte-identical to prior pin (sha256:8f32eb0b4b83b5cdf14d42a3d4f53a40223c0c999c0bee3d27b1aaf777e00e7c), while the signer roster rotated from 32 to 31 addresses (24 removed, 23 added; new canonical signerIdentity sha256:5b9d08ce1f6b50eef64f20327c55d6ef6e6f0bbb20ccfea2d1da498a7353bffd). Complete 31-signer weight-1 roster: 0x08bf6b47a0c266d36f5beb6c4d5c9447510a3519, 0x151c28c983469c35e708c4e6b4dc397784e5b507, 0x2f5529d567f3a9ef83683565c5c04a5a5e2b3daa, 0x4668bd74a171879c86cce0bda355195ab2d202e2, 0x4a6c7980d40ed0b8fa9aca2e45cdeb0e79462713, 0x56e5e4c566533209e0bfd15e7961043eaae5a64f, 0x596ae6c0b61fb7589f80a18f51b935fb81a764ae, 0x5d8afae2846cf368b5865900b84fb6bdedb4a9d5, 0x728e96ad32132471735ab7819ed099cd1f41036b, 0x731f739dc2cde39242ca18b5288d3bc7829ec0b6, 0x7701cd6e62e9c25b9b4fd41612298f1fac25348f, 0x7b464154b075cad01ba6a48f348613c0efedeb0a, 0x7d153525335cdab0153b851af06bf7918c564b27, 0x8834c1da20b048088b12c868488c5a1b1b5b0b0c, 0x8c6eba786ef89932be1bb8abed2523a8eff8eeb6, 0x92b6650be4c3b8794fad03393ce9793036236347, 0x9c036a73ad9e788a49504d590c40cf3692cba661, 0x9d4a75310f713a580541c0c94e0e1792493a076a, 0x9f046331ac6c438284929f8d7bef2501b49bf6b0, 0xa2d23a6ed8465d9cbbf778d4daf4fd3c52b5f495, 0xa7471bd513fd220ed959a05e80369534261e7fea, 0xabe01fb89d12f87f779e5211b43c48256a2c940c, 0xb08648a45bfe2d7c888a7486d242d8a634583848, 0xb181276c37d1f64000d94a6f14d47d025ad2bc56, 0xbedd5b63a7619744822e0d77b015f792a7a26027, 0xcb5613d3047eda46ed3ebd8da4384e3a0a5157e7, 0xd9c6d8189bc8535e458e1db34fe8e2bcc5eaa5a9, 0xdb2e22ce2da374ab82d5995198d6cf2c5b849945, 0xe02389e49c5740c91723acd3460cabb209703775, 0xe5b4d8de1564db851b21c286f4fb79ac49956aab, 0xff07d5fd7ce5d93f38c1d600018cc55b318852e6. Prior block 26300241 (2-of-32, nonce 691) and block 26095802 (2-of-32, nonce 610) observations remain historical. This custom EIP-712 MultiSign controls Ethereum issuance, not the XRPL issuer."
       },
       {
         "deploymentRefs": [
@@ -3543,7 +3543,7 @@
           "url": "https://base.blockscout.com/address/0xc2cefa895842ebc468c154ba8da1ab83c3e053b7?tab=contract"
         }
       ],
-      "evidence": "Ethereum block 26095802 confirms the unchanged implementation and role assignments, a 2-of-32 equal-weight minter, and separate role-admin/upgrader MultiSign contracts with weighted quorum 7 over 11 signers weighted 2 or 3. XRPL validated ledger 107354222 confirms a disabled master key, no regular key, and weighted signer quorum 25 over 26 entries. Controls are scoped only to their actual native deployment. Weighted-to-person-count mapping is proposed separately rather than overstating a protective threshold. D15 supersedes the held weighted-to-headcount mapping with the independently reproduced minimum signature counts, without granting organizational independence. Current EVM block 26097127 role-admin/upgrader identical address:weight roster: 0x07808a134bd2bc8714993a6a4314449ea289df37:3; 0x0ed0c62aebe31fde32531ee8f8660900a184aad9:3; 0x1e88672935a5aec6222d4cdcf1a1e210eda7361a:2; 0x2abbee8057bbb0c3a3aa02e7b6a976359c120e26:2; 0x42d887d2198c171308e465fd77293f1507b5e4bd:3; 0x46eb68d9ea5f69cd56b062898ae0b393fc4ccaf6:2; 0x7bb2161de41fa3232b58c724196e34b2c4ea8a3b:2; 0xa50b04d5ca1f13b40a2f240190917aea87f5c700:2; 0xd8e1af528960ed42c29bd9d3aa01b241235d2078:2; 0xdb1a4212d48ced9b35533455ee49f99fcfb89ec2:3; 0xea23cc32e2eb009a0623c5faf8070bb32445fdc9:2. Quorum weight 7 requires minimum three signatures. Current validated XRPL ledger 107358397 (hash 86447D40875CA527FBB3F68150EE3CB5CBA13729DC2D4C06CE4B0E9AD0A049D0) account:weight roster: r4atrYAjm91GTB4qsDARjQQJPTi5svSEm:24; rkRFoAFGRGBsarkzhiA8kGzvyVHnZR1Co:24; rhogmBAzXLHhYvqn6iwZZdukbMwj1m6k36:1; rnw4p9U352SWuMquc9MxgoRD319THHQaWY:1; rnGL7M29kbXv4h2Lbnx87uxrTbD762gXug:24; raVEUzHFjwAy4HHH4ig6JmHB65SHL5nRe2:1; rfwUW9ff6zxcUdeDgY25aYWVHgYqhwCpTP:1; rfExtNyAg5gsmKakzZPQaowS8kPWmX4f1Z:1; r3DucgFuQDSRyJ66hUpFx6W9s6wQnCdiUf:24; r3WdRnCjsnNpHct8Tims5cimLMKVD34fcb:1; r9mGCUy43pxfstc24yd4Mq8hS6eHQS9631:24; rwJ7arqSfCLPqFyv63hk1xDfYyfNQ8S5FA:1; rwFESSqngExPayH5HN9DQ6QKjgsfUujkHv:1; rBpzqzJrNxthrBfLcGfJrkkCNq1tz6XKup:1; rUyCpgTR9HLrTQ4ss2aVspF3rV5vSfSytt:1; rNRkUBZGPKZxF23BcVUhw99UB9445QZFau:1; rGHNvJHHHQAqTxCGJi829E6teKRZrVMx7N:1; rH3GmSoCFgTMk4pMgLmjdA14ti5iY37D22:24; rJpKdQU6D6ZHuNXgQaEwcBDbdTaTpHEwAc:1; rJ2YSzpuNnT9QgBzesPt5KwYbyCNRwd9Zd:24; rKWvpdUUGgoRiFf7b7rQKyngjpXSqsh6RG:1; rMMqCGdLevMMX1rr31AV2zcCn878SzG2k3:1; r48mivRxDNerUcjqs3sdLixL2fEzgrGgxB:1; rPi8fRYg8HyXGBiMsagsQLZoBo91TdAqQE:24; rQNbmpvaaFjPULxWZTNz5hLaPDmJvhtCJS:1; rQLhRtSztTCptVjEyAb4ZSckQDkbhBHJ8v:1. Quorum weight 25 requires minimum two signatures. No independence follows from distinct addresses; confidence remains manual-review. R2 current pinned blocks ethereum=26098750, base=52041924, optimism=157637209, ink=57374785, unichain=60124837 establish all four newly catalogued EVM native minters and separate role-admin/upgrader paths; complete weighted rosters are in the new controls. Full deployment-to-pin explorer role history was cross-checked at every reported event block with 500-block RPC windows. Issuer-selected NTT manager is an additional live token MINTER_ROLE/BURNER_ROLE holder on all five EVM deployments, reviewed exclusively under Bridge Risk. Technical unrestricted native mint authority and lack of independently identified human controllers are retained, not cleared.",
+      "evidence": "Ethereum block 26095802 confirms the unchanged implementation and role assignments, a 2-of-32 equal-weight minter (re-pinned 2026-12-07 at finalized Ethereum block 26577179 as uniform 2-of-31 after signer rotation, nonce 835, unchanged runtime bytecode and token implementation), and separate role-admin/upgrader MultiSign contracts with weighted quorum 7 over 11 signers weighted 2 or 3. XRPL validated ledger 107354222 confirms a disabled master key, no regular key, and weighted signer quorum 25 over 26 entries. Controls are scoped only to their actual native deployment. Weighted-to-person-count mapping is proposed separately rather than overstating a protective threshold. D15 supersedes the held weighted-to-headcount mapping with the independently reproduced minimum signature counts, without granting organizational independence. Current EVM block 26097127 role-admin/upgrader identical address:weight roster: 0x07808a134bd2bc8714993a6a4314449ea289df37:3; 0x0ed0c62aebe31fde32531ee8f8660900a184aad9:3; 0x1e88672935a5aec6222d4cdcf1a1e210eda7361a:2; 0x2abbee8057bbb0c3a3aa02e7b6a976359c120e26:2; 0x42d887d2198c171308e465fd77293f1507b5e4bd:3; 0x46eb68d9ea5f69cd56b062898ae0b393fc4ccaf6:2; 0x7bb2161de41fa3232b58c724196e34b2c4ea8a3b:2; 0xa50b04d5ca1f13b40a2f240190917aea87f5c700:2; 0xd8e1af528960ed42c29bd9d3aa01b241235d2078:2; 0xdb1a4212d48ced9b35533455ee49f99fcfb89ec2:3; 0xea23cc32e2eb009a0623c5faf8070bb32445fdc9:2. Quorum weight 7 requires minimum three signatures. Current validated XRPL ledger 107358397 (hash 86447D40875CA527FBB3F68150EE3CB5CBA13729DC2D4C06CE4B0E9AD0A049D0) account:weight roster: r4atrYAjm91GTB4qsDARjQQJPTi5svSEm:24; rkRFoAFGRGBsarkzhiA8kGzvyVHnZR1Co:24; rhogmBAzXLHhYvqn6iwZZdukbMwj1m6k36:1; rnw4p9U352SWuMquc9MxgoRD319THHQaWY:1; rnGL7M29kbXv4h2Lbnx87uxrTbD762gXug:24; raVEUzHFjwAy4HHH4ig6JmHB65SHL5nRe2:1; rfwUW9ff6zxcUdeDgY25aYWVHgYqhwCpTP:1; rfExtNyAg5gsmKakzZPQaowS8kPWmX4f1Z:1; r3DucgFuQDSRyJ66hUpFx6W9s6wQnCdiUf:24; r3WdRnCjsnNpHct8Tims5cimLMKVD34fcb:1; r9mGCUy43pxfstc24yd4Mq8hS6eHQS9631:24; rwJ7arqSfCLPqFyv63hk1xDfYyfNQ8S5FA:1; rwFESSqngExPayH5HN9DQ6QKjgsfUujkHv:1; rBpzqzJrNxthrBfLcGfJrkkCNq1tz6XKup:1; rUyCpgTR9HLrTQ4ss2aVspF3rV5vSfSytt:1; rNRkUBZGPKZxF23BcVUhw99UB9445QZFau:1; rGHNvJHHHQAqTxCGJi829E6teKRZrVMx7N:1; rH3GmSoCFgTMk4pMgLmjdA14ti5iY37D22:24; rJpKdQU6D6ZHuNXgQaEwcBDbdTaTpHEwAc:1; rJ2YSzpuNnT9QgBzesPt5KwYbyCNRwd9Zd:24; rKWvpdUUGgoRiFf7b7rQKyngjpXSqsh6RG:1; rMMqCGdLevMMX1rr31AV2zcCn878SzG2k3:1; r48mivRxDNerUcjqs3sdLixL2fEzgrGgxB:1; rPi8fRYg8HyXGBiMsagsQLZoBo91TdAqQE:24; rQNbmpvaaFjPULxWZTNz5hLaPDmJvhtCJS:1; rQLhRtSztTCptVjEyAb4ZSckQDkbhBHJ8v:1. Quorum weight 25 requires minimum two signatures. No independence follows from distinct addresses; confidence remains manual-review. R2 current pinned blocks ethereum=26098750, base=52041924, optimism=157637209, ink=57374785, unichain=60124837 establish all four newly catalogued EVM native minters and separate role-admin/upgrader paths; complete weighted rosters are in the new controls. Full deployment-to-pin explorer role history was cross-checked at every reported event block with 500-block RPC windows. Issuer-selected NTT manager is an additional live token MINTER_ROLE/BURNER_ROLE holder on all five EVM deployments, reviewed exclusively under Bridge Risk. Technical unrestricted native mint authority and lack of independently identified human controllers are retained, not cleared.",
       "reviewer": "Sol owner rulings 2026-10-01 (RuleC01)",
       "reviewedAt": "2026-10-01",
       "scopedQuestions": [

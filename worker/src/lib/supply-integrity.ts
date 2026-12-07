@@ -127,6 +127,32 @@ export const REVIEWED_SUPPLY_VALUE_REBASELINES: readonly ReviewedSupplyValueReba
     ],
     reason: "Real withdrawal from the ~$249.9M level (~$126M on 2026-12-04). Base block 66,480,549 reads totalAssets 106,602,812.98 USDC over 101,379,695.73 shares; at the $1.05101 NAV share price that is $106,551,522.84.",
   },
+  {
+    stablecoinId: "pathusd-bridge",
+    baselineUsd: 2_116_180.52,
+    reviewedAt: Date.UTC(2026, 11, 7, 9, 0) / 1000,
+    expiresAt: Date.UTC(2026, 11, 21, 9, 0) / 1000,
+    evidenceUrls: [
+      "https://explore.tempo.xyz/block/52653479",
+      "https://explore.tempo.xyz/token/0x20c0000000000000000000000000000000000000",
+      "https://transparency.bridge.xyz/v0/stablecoins/path_usd",
+      "https://stablecoins.llama.fi/stablecoin/385",
+    ],
+    reason: "Real 93% redemption between 2026-12-04 (Tempo block 52,200,000 totalSupply 30,153,931.79) and 2026-12-05 (block 52,300,000 totalSupply 2,116,180.52). Tempo block 52,653,479 (08:52:32 UTC) still reads 2,116,180.522684 pathUSD, matching Bridge transparency (total_onchain_amount 2,116,180.522684, reserves $2,167,522.52 at 08:50:44 UTC) and DefiLlama 385's $2,114,801.15 at $0.99935.",
+  },
+  {
+    stablecoinId: "fusd-finchain",
+    baselineUsd: 4_634_156.73,
+    reviewedAt: Date.UTC(2026, 11, 7, 9, 0) / 1000,
+    expiresAt: Date.UTC(2026, 11, 21, 9, 0) / 1000,
+    evidenceUrls: [
+      "https://etherscan.io/block/26577286",
+      "https://etherscan.io/tx/0x3a8952b790e7ee2f3825271a878c262871128637d4471d1c340c96e3bf9ea9d4",
+      "https://etherscan.io/token/0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c",
+      "https://stablecoins.llama.fi/stablecoin/390",
+    ],
+    reason: "Real 3.19x mint on 2026-12-04 at Ethereum block 26,557,214 (+3,178,450.43 FUSD from 1,454,436.03 to 4,632,886.46, immediately locked in CCIP pool 0x37757748... for Avalanche). Ethereum block 26,577,286 (08:57:35 UTC) reads 4,634,156.45 totalSupply (4,131,325.43 in CCIP lockbox matching Avalanche 3,692,180.08 + Monad 437,088.14 + Sonic 2,057.21; 502,831.02 unlocked on Ethereum) plus 0.29 on exSat = 4,634,156.73, matching DefiLlama 390's $4,633,834.23.",
+  },
 ];
 
 export interface ReviewedSupplyCarry {

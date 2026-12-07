@@ -150,6 +150,8 @@ afterEach(() => {
   fixtures.closeAll();
 });
 
+const mapUrl = (date = "2026-07-10") => `https://pharos.watch/safety-scores/map.png?date=${date}`;
+const pngRes = () => new Response(new Uint8Array([0x89, 0x50, 0x4e, 0x47]), { status: 200, headers: { "Content-Type": "image/png" } });
 const deliverDaily = (db: D1Database) => deliverTelegramDigestEdition(db, creds, "daily:2026-07-10");
 
 describe("Telegram digest outbox", () => {
@@ -191,7 +193,7 @@ describe("Telegram digest outbox", () => {
 
   it("sends the dated map as a durable photo before the text chunks", async () => {
     const { sqlite, db } = fixtures.open();
-    const mapImageUrl = "https://pharos.watch/safety-scores/map.png?date=2026-07-10";
+    const mapImageUrl = mapUrl();
     const mapAppendixHtml = [
       "<b>Today’s map</b>",
       "Mapped supply: $100B across 318 coins",
@@ -214,6 +216,7 @@ describe("Telegram digest outbox", () => {
     const mediaStatesAtFetch: string[] = [];
     const fetchSpy = mockFetch([], { requireMatch: true });
     fetchSpy.mockImplementation(async (input) => {
+      if (String(input) === mapImageUrl) return pngRes();
       mediaStatesAtFetch.push(loadEdition(sqlite).media_state);
       if (String(input).endsWith("/sendMessage")) {
         expect(loadEdition(sqlite)).toMatchObject({ media_state: "sent", next_chunk_index: 0 });
@@ -225,16 +228,16 @@ describe("Telegram digest outbox", () => {
 
     expect(result).toMatchObject({ outcome: "sent", chunksSent: 1 });
     expect(fetchSpy.mock.calls.map((call) => String(call[0]).split("/").pop())).toEqual([
+      "map.png?date=2026-07-10",
       "sendPhoto",
       "sendMessage",
     ]);
-    const photoBody = JSON.parse(String(fetchSpy.mock.calls[0]![1]?.body));
-    expect(photoBody).toMatchObject({
-      photo: mapImageUrl,
-      caption: "<b>Safety Score map · 2026-07-10</b>",
-      parse_mode: "HTML",
-    });
-    const textBody = JSON.parse(String(fetchSpy.mock.calls[1]![1]?.body));
+    const photoInit = fetchSpy.mock.calls[1]![1]!;
+    expect(photoInit.headers).toBeUndefined();
+    const photoForm = photoInit.body as FormData;
+    expect([photoForm.get("caption"), photoForm.get("parse_mode"), (photoForm.get("photo") as File).name])
+      .toEqual(["<b>Safety Score map · 2026-07-10</b>", "HTML", "safety-map-2026-07-10.png"]);
+    const textBody = JSON.parse(String(fetchSpy.mock.calls[2]![1]?.body));
     expect(textBody.text).toContain(mapAppendixHtml);
     expect(textBody.text).not.toContain(mapImageUrl);
     expect(textBody.link_preview_options).toBeUndefined();
@@ -244,83 +247,62 @@ describe("Telegram digest outbox", () => {
 
   it("keeps failed photo delivery retryable without advancing the text cursor", async () => {
     const { sqlite, db } = fixtures.open();
-    const mapImageUrl = "https://pharos.watch/safety-scores/map.png?date=2026-07-09";
+    const mapImageUrl = mapUrl("2026-07-09");
     await enqueueDaily(db, { mapImageUrl, mapDate: "2026-07-09" });
-    const fetchMock = mockFetch([{
-      match: () => true,
-      outcomes: [
-        { body: { ok: false, description: "server unavailable" }, status: 503 },
-        { body: { ok: true } },
-        { body: { ok: true } },
-      ],
-    }]);
+    const fetchMock = mockFetch([
+      { match: (req) => req.url === mapImageUrl, respond: pngRes },
+      {
+        match: () => true,
+        outcomes: [{ body: { ok: false, description: "server unavailable" }, status: 503 }, { body: { ok: true } }, { body: { ok: true } }],
+      },
+    ]);
 
-    const first = await deliverDaily(db);
-
-    expect(first).toMatchObject({
-      outcome: "pending",
-      chunksSent: 0,
-      nextChunkIndex: 0,
-      errorClass: "server_error",
-    });
-    expect(loadEdition(sqlite)).toMatchObject({
-      state: "pending",
-      media_state: "pending",
-      next_chunk_index: 0,
-      attempts: 1,
-    });
+    expect(await deliverDaily(db)).toMatchObject({ outcome: "pending", chunksSent: 0, nextChunkIndex: 0, errorClass: "server_error" });
+    expect(loadEdition(sqlite)).toMatchObject({ state: "pending", media_state: "pending", next_chunk_index: 0, attempts: 1 });
 
     vi.setSystemTime(loadEdition(sqlite).next_attempt_at! * 1_000);
-    const retry = await drainTelegramDigestOutbox(db, creds);
-
-    expect(retry).toMatchObject({ due: 1, attempted: 1, sent: 1 });
+    expect(await drainTelegramDigestOutbox(db, creds)).toMatchObject({ due: 1, attempted: 1, sent: 1 });
     expect(fetchMock.mock.calls.map((call) => String(call[0]).split("/").pop())).toEqual([
-      "sendPhoto",
-      "sendPhoto",
-      "sendMessage",
+      "map.png?date=2026-07-09", "sendPhoto", "map.png?date=2026-07-09", "sendPhoto", "sendMessage",
     ]);
-    expect(loadEdition(sqlite)).toMatchObject({
-      state: "sent",
-      media_state: "sent",
-      next_chunk_index: 1,
-      attempts: 2,
-    });
+    expect(loadEdition(sqlite)).toMatchObject({ state: "sent", media_state: "sent", next_chunk_index: 1, attempts: 2 });
   });
 
   it("does not resend a durably accepted photo when text delivery retries", async () => {
     const { sqlite, db } = fixtures.open();
-    await enqueueDaily(db, {
-      mapImageUrl: "https://pharos.watch/safety-scores/map.png?date=2026-07-10",
-      mapDate: "2026-07-10",
-    });
-    const fetchMock = mockFetch([{
-      match: () => true,
-      outcomes: [
-        { body: { ok: true } },
-        { body: { ok: false, description: "server unavailable" }, status: 503 },
-        { body: { ok: true } },
-      ],
-    }]);
+    const mapImageUrl = mapUrl();
+    await enqueueDaily(db, { mapImageUrl, mapDate: "2026-07-10" });
+    const fetchMock = mockFetch([
+      { match: (req) => req.url === mapImageUrl, respond: pngRes },
+      {
+        match: () => true,
+        outcomes: [{ body: { ok: true } }, { body: { ok: false, description: "server unavailable" }, status: 503 }, { body: { ok: true } }],
+      },
+    ]);
 
-    const first = await deliverDaily(db);
-
-    expect(first).toMatchObject({ outcome: "pending", chunksSent: 0, nextChunkIndex: 0 });
-    expect(loadEdition(sqlite)).toMatchObject({
-      state: "pending",
-      media_state: "sent",
-      next_chunk_index: 0,
-    });
+    expect(await deliverDaily(db)).toMatchObject({ outcome: "pending", chunksSent: 0, nextChunkIndex: 0 });
+    expect(loadEdition(sqlite)).toMatchObject({ state: "pending", media_state: "sent", next_chunk_index: 0 });
 
     vi.setSystemTime(loadEdition(sqlite).next_attempt_at! * 1_000);
-    const retry = await drainTelegramDigestOutbox(db, creds);
-
-    expect(retry).toMatchObject({ due: 1, attempted: 1, sent: 1 });
+    expect(await drainTelegramDigestOutbox(db, creds)).toMatchObject({ due: 1, attempted: 1, sent: 1 });
     expect(fetchMock.mock.calls.map((call) => String(call[0]).split("/").pop())).toEqual([
-      "sendPhoto",
-      "sendMessage",
-      "sendMessage",
+      "map.png?date=2026-07-10", "sendPhoto", "sendMessage", "sendMessage",
     ]);
     expect(loadEdition(sqlite)).toMatchObject({ state: "sent", media_state: "sent", next_chunk_index: 1 });
+  });
+
+  it.each([
+    ["non-200", () => new Response("err", { status: 502 }), "network"],
+    ["non-PNG", () => new Response("<html/>", { status: 200, headers: { "Content-Type": "text/html" } }), "network"],
+    ["timeout", () => Promise.reject(new DOMException("timed out", "TimeoutError")), "timeout"],
+  ] as const)("returns pre-connect map fetch %s to pending without calling Telegram", async (_label, respond, errorClass) => {
+    const { sqlite, db } = fixtures.open();
+    const mapImageUrl = mapUrl();
+    await enqueueDaily(db, { mapImageUrl, mapDate: "2026-07-10" });
+    const fetchMock = mockFetch([{ match: (req) => req.url === mapImageUrl, respond }]);
+    expect(await deliverDaily(db)).toMatchObject({ outcome: "pending", state: "pending", chunksSent: 0, nextChunkIndex: 0, errorClass });
+    expect(loadEdition(sqlite)).toMatchObject({ state: "pending", media_state: "pending", next_chunk_index: 0, last_status_code: null, last_error_class: errorClass });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it("sends a text-only edition with media_state none", async () => {

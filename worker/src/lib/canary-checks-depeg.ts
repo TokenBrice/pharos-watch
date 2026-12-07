@@ -98,15 +98,15 @@ export const DEPEG_NO_PARITY_QUOTE_REVIEWS: readonly StablecoinPriceGapReview[] 
   {
     stablecoinId: "susd-solayer",
     owner: "ops",
-    reason: "Re-reviewed 2026-12-06 15:00 UTC: Solayer sUSD still publishes an upstream-clocked protocol-redeem valuation of accrued USD per raw token ($1.181400, priceObservedAt 2026-12-06T14:46:32Z, high confidence, sole consensus source), and the sync-stablecoins depeg census evaluated at 2026-12-06T14:02:22Z records susd-solayer as primary-unusable with observedNonParityProtocolRedeem: true (acknowledged as noParityQuoteByDesign). The selected mark supplies no accrued-token market parity quote; the only DEX pool is a $7,811 Solana Raydium cg_onchain pool, far below the $1M floor. Solayer announced the sUSD wind-down on 2026-07-22 with self-serve withdrawal ending 2026-12-31 (#2340, due 2027-01-02); owner ops tracks that separate lifecycle/freeze decision and deadline, unchanged by this 7-day source review.",
+    reason: "Re-reviewed 2026-12-07 08:50 UTC: Solayer sUSD still publishes an upstream-clocked protocol-redeem valuation of accrued USD per raw token ($1.181400, priceObservedAt 2026-12-07T08:46:30Z, high confidence, sole consensus source), and the sync-stablecoins depeg census evaluated at 2026-12-07T08:33:18Z records susd-solayer as primary-unusable with observedNonParityProtocolRedeem: true (acknowledged as noParityQuoteByDesign). The selected mark supplies no accrued-token market parity quote; the only DEX pool is a $8,083 Solana Raydium cg_onchain pool, far below the $1M floor. Solayer announced the sUSD wind-down on 2026-07-22 with self-serve withdrawal ending 2026-12-31 (#2340, due 2027-01-02); owner ops tracks that separate lifecycle/freeze decision and deadline, unchanged by this 7-day source review.",
     sources: [
       "https://api.pharos.watch/api/stablecoins",
       "https://api.pharos.watch/api/dex-liquidity",
       "https://x.com/solayer_labs/status/2080010441087222114",
       "https://github.com/TokenBrice/pharos-watch/issues/2340",
     ],
-    reviewedAt: Date.UTC(2026, 11, 6, 15, 0) / 1000,
-    expiresAt: Date.UTC(2026, 11, 13, 15, 0) / 1000,
+    reviewedAt: Date.UTC(2026, 11, 7, 8, 50) / 1000,
+    expiresAt: Date.UTC(2026, 11, 14, 8, 50) / 1000,
   },
 ];
 
@@ -487,12 +487,6 @@ export const DEPEG_BLIND_EVENT_REVIEWS: readonly z.infer<typeof DepegBlindEventR
     eventId: 90738, stablecoinId: "cngn-compliant-naira", owner: "ops",
     reason: "Re-reviewed 2026-12-06 15:00 UTC. Event 90738 remains open and blind (14:09:43 UTC canary, blindAge 1,514,291s; last trusted observation 2026-11-19T01:16:29Z, gap start 2026-11-19T01:31:32Z). CoinGecko single-source $0.000691168 (-619 bps) still requires confirmation. The only priced contributor is Base Aerodrome in cg_onchain ($73,125, observed 12:13:08 UTC), below the $1M/two-family floor and outside family freshness.",
     sources: ["https://api.pharos.watch/api/peg-summary", "https://api.pharos.watch/api/dex-liquidity", "https://api.pharos.watch/api/depeg-events?active=true"],
-    reviewedAt: Date.UTC(2026, 11, 6, 15, 0) / 1000, expiresAt: Date.UTC(2026, 11, 20, 15, 0) / 1000,
-  },
-  {
-    eventId: 89787, stablecoinId: "pmusd-precious-metals", owner: "ops", durability: "standard",
-    reason: "Re-reviewed 2026-12-06 15:00 UTC. Event 89787 remains open and blind (14:09:43 UTC canary, blindAge 86,847s; last trusted observation 2026-12-05T13:45:19Z, gap start 2026-12-05T14:02:16Z). The selected mark is a fallback-confidence defillama-contract $0.334168 (-6,658 bps displayed, observed 14:23:04 UTC) with no agreeing cluster, confirm_required. DEX reports missing-price with unavailable priced-contributor TVL and family count: $4.60M of the $4.67M retained sits in three DefiLlama-sourced Curve pools whose prices carry no observation clock (#2366), so no $1M/two-family aggregate is reachable. Standard blind coverage only, never recovery; the sustained ~67% depeg since 2026-05-02 still awaits the owner lifecycle (freeze/cemetery bar) decision in #2565 (due 2026-12-18) that this review neither satisfies nor extends.",
-    sources: ["https://api.pharos.watch/api/peg-summary", "https://api.pharos.watch/api/dex-liquidity", "https://api.pharos.watch/api/depeg-events?active=true", "https://github.com/TokenBrice/pharos-watch/issues/2366", "https://github.com/TokenBrice/pharos-watch/issues/2565"],
     reviewedAt: Date.UTC(2026, 11, 6, 15, 0) / 1000, expiresAt: Date.UTC(2026, 11, 20, 15, 0) / 1000,
   },
 ];

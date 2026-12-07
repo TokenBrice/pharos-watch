@@ -239,6 +239,9 @@ describe("Explore Next peer ranking", () => {
     const near = [peer("near", "CHF", "cdp", { backing: "rwa-backed" }), peer(current.id, "CHF", "cdp")];
     expect(ids(getRelatedStablecoins(current, { candidates: [...near, ...strong], limit: 3 })).join()).not.toMatch("near");
     expect(ids(getRelatedStablecoins(current, { candidates: strong, limit: 3 })).join()).toMatch(/^strong-[01],.*,strong-[01]$/);
+    // A final-rank same-backing tier singleton still receives an inbound link from its cohort neighbor.
+    const tail = [...strong, peer("tail-singleton", "CHF", "cdp", { governance: "centralized" })];
+    expect(ids(getRelatedStablecoins(tail[6], { candidates: tail }))).toContain("tail-singleton");
   });
 
   it("never pairs two OTHER pegs", () => {

@@ -8,7 +8,7 @@
     "inputs": { "primary": { "kind": "onchain-evm", "chain": "ethereum", "rpcMode": "public-rpc" } },
     "params": {
       "managerAddress": "0x8317736611b542ddb4a820fe344b621a904bdd48",
-      "managerImplementation": "0x4dca54b32c7995f48dbc3391892d10df1fff9449",
+      "managerImplementation": "0xbe6b31d967de5e89e14d03a8a3270a38d01ed5f3",
       "usdcAddress": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
       "tokenAddress": "0xcc07e7c4e5e35affd47b351e420a22c667d7f83d",
       "rpcUrl": "https://ethereum-rpc.publicnode.com"

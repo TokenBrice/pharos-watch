@@ -95,6 +95,26 @@ function isBlockedLifecycleDescription(description: string): boolean {
   );
 }
 
+function isTransientRemoteMediaFetchDescription(description: string): boolean {
+  return /(?:failed to get http url content|webpage_curl_failed|wrong type of the web page content)/i.test(
+    description,
+  );
+}
+
+/** Map a Telegram error response to a closed-vocabulary log reason without echoing upstream prose. */
+export function classifyTelegramRejectionReason(
+  statusCode: number,
+  responseBody: string,
+  failure: TelegramTransportFailure,
+): string {
+  if (statusCode === 400) {
+    const payload = parseTelegramErrorPayload(responseBody);
+    const description = payload.description ?? responseBody;
+    if (isTransientRemoteMediaFetchDescription(description)) return "remote_media_fetch_failed";
+  }
+  return failure.errorClass;
+}
+
 function failure(
   errorClass: TelegramTransportErrorClass,
   options: Partial<Omit<TelegramTransportFailure, "errorClass">> = {},
@@ -146,6 +166,9 @@ export function classifyTelegramResponseFailure(
   }
   if (statusCode === 403 || isBlockedLifecycleDescription(description)) {
     return failure("blocked", { blocked: true, delivery: "blocked" });
+  }
+  if (statusCode === 400 && isTransientRemoteMediaFetchDescription(description)) {
+    return failure("server_error", { retryable: true, permanentFailure: false });
   }
   if (statusCode >= 400 && statusCode < 500) return failure("bad_request");
   return failure("unknown", { retryable: true, permanentFailure: false });

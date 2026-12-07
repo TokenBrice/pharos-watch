@@ -708,15 +708,6 @@
     },
     {
       "chainId": "ethereum",
-      "stablecoinId": "pmusd-precious-metals",
-      "address": "0xc0c17dd08263c16f6b64e772fb9b723bf1344ddf",
-      "decimals": 18,
-      "disposition": "admitted",
-      "eventSet": "transfer",
-      "invariant": "transfer-supply"
-    },
-    {
-      "chainId": "ethereum",
       "stablecoinId": "pusd-plume",
       "address": "0xdddd73f5df1f0dc31373357beac77545dc5a6f3f",
       "decimals": 6,

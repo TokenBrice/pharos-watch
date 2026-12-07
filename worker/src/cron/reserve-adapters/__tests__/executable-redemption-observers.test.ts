@@ -1036,12 +1036,12 @@ describe("USDfr exact par controller", () => {
     await expect(observe(FOREST_ROAD_USDFR_OBSERVER, forestBeforeUpgrade)).rejects.toThrow(/implementation identity drift/);
     const observation = await observe(FOREST_ROAD_USDFR_OBSERVER, forest);
     expect(observation).toMatchObject({
-      blockNumber: 26526451, routeStatus: "open", capacityState: "measured",
-      capacityRaw: 693399939660n, underlyingDecimals: 6, allInFeeBps: null,
+      blockNumber: 26577179, routeStatus: "open", capacityState: "measured",
+      capacityRaw: 203399939660n, underlyingDecimals: 6, allInFeeBps: null,
     });
     const config = getRedemptionBackstopConfig("usdfr-forest-road")!;
     const entry = await buildRedemptionBackstopEntry(mockD1Strict([]), "usdfr-forest-road",
-      config, 11_228_112, null, forest.block.timestamp + 30, {
+      config, 11_268_994, null, forest.block.timestamp + 30, {
         executableRedemptionObservation: observation,
         executableObserverValuation: { outputAssetKey: "usdc-circle", priceUsd: 1, observedAt: forest.block.timestamp },
       });
@@ -1054,7 +1054,7 @@ describe("USDfr exact par controller", () => {
 
   it("measures only guarded cash and only the KYC holder cohort", async () => {
     const r = await observe(FOREST_ROAD_USDFR_OBSERVER, forest);
-    expect(r).toMatchObject({ capacityRaw: 693399939660n, capacityState: "measured", feeBps: 0, holderEligibility: "whitelisted-primary", underlyingDecimals: 6 });
+    expect(r).toMatchObject({ capacityRaw: 203399939660n, capacityState: "measured", feeBps: 0, holderEligibility: "whitelisted-primary", underlyingDecimals: 6 });
     expect(r?.diagnostics).toMatchObject({ anyHolderCertified: false, gasCostVerified: false, reserveCompositionUsedAsCapacity: false });
     expect(r?.diagnostics.quotes).toContainEqual({ inputRaw: "100000000000000000000000", outputRaw: "100000000000", burnedRaw: "100000000000000000000000", supportedByInventory: true });
     expect(r?.diagnostics.quotes).toContainEqual({ inputRaw: "1000000000000000000000000", outputRaw: "1000000000000", burnedRaw: "1000000000000000000000000", supportedByInventory: false });
@@ -1065,7 +1065,7 @@ describe("USDfr exact par controller", () => {
     });
   }
   it("does not substitute physical donations for the recorded idle ledger", async () => {
-    expect((await observe(FOREST_ROAD_USDFR_OBSERVER, forest, { state: { physical: words(800000000000n) } }))?.capacityRaw).toBe(693399939660n);
+    expect((await observe(FOREST_ROAD_USDFR_OBSERVER, forest, { state: { physical: words(800000000000n) } }))?.capacityRaw).toBe(203399939660n);
   });
   it("closes the custodied par path when the ledger is short", async () => {
     expect(await observe(FOREST_ROAD_USDFR_OBSERVER, forest, { state: { physical: words(1) } })).toMatchObject({ capacityState: "closed", capacityRaw: 0n });
