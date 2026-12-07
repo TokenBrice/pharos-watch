@@ -195,6 +195,15 @@ describe("redemption backstop config consistency", () => {
     ["usde-ethena", "stablecoin-redeem", "reserve-sync-metadata", "fee-bps"],
     ["ousd-origin-protocol", "stablecoin-redeem", "reserve-sync-metadata", "fee-bps"],
     ["frxusd-frax", "stablecoin-redeem", "reserve-sync-metadata", "dynamic-or-unclear"],
+    // RD-2b (2026-12-07): the erc4626-instant execution certificates are consumed
+    // only by the V9 exit lane; no executable-observer registry entry exists for
+    // that model, and policies.ts withholds each adapter's reserve telemetry, so
+    // the standalone route stays unquantified rather than inheriting either.
+    ["fliteusd-fluid", "stablecoin-redeem", "unquantified", "dynamic-or-unclear"],
+    ["krusdc-keyrock", "stablecoin-redeem", "unquantified", "dynamic-or-unclear"],
+    ["steakusdg-steakhouse", "stablecoin-redeem", "unquantified", "dynamic-or-unclear"],
+    ["steakeurcv-steakhouse", "stablecoin-redeem", "unquantified", "dynamic-or-unclear"],
+    ["svzchf-frankencoin", "stablecoin-redeem", "unquantified", "dynamic-or-unclear"],
   ] as const)("%s keeps its reviewed route shape (%s / %s / %s)", (id, routeFamily, capacityKind, costKind) => {
     const config = REDEMPTION_BACKSTOP_CONFIGS[id];
     expect(config?.routeFamily).toBe(routeFamily);

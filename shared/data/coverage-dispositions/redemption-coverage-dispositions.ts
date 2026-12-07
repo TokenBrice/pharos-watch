@@ -60,18 +60,22 @@ function reviewedOn(
 export const REVIEWED_REDEMPTION_COVERAGE_DISPOSITIONS: readonly ReviewedRedemptionCoverageDisposition[] = [
   {
     id: "usdplus-streamflow",
-    disposition: "needs-research",
+    disposition: "defer",
     reasonCode: "issuer-terms-missing",
-    blocker: "No verified direct issuer redemption eligibility, binding settlement deadline, minimum or fee schedule; the published M conversion lacks a complete reviewed deployed execution and capacity model.",
-    rationale: "Streamflow describes pool and third-party swaps. A pinned transaction proves an M deposit, USD+ mint and Meteora sale, while the exact extension vault is funded with M. These observations establish neither a direct fiat claim nor guaranteed same-notional holder redemption. The linked USD+-specific terms returned 404; that failed read does not prove no redemption right exists.",
-    evidenceNeeded: "Accessible token-specific legal terms and exact output/access evidence, complete deployed unwrap authorization and execution review, current capacity, all-in cost and maximum completion time.",
+    blocker:
+      "The published USD+ Terms (last updated 23 January 2026) grant no issuer redemption right: clause 4.7 defers any USD+ redemption to independent third parties such as approved M0 Minters under their own terms, and the website states that USD+ swaps execute only through on-chain liquidity pools or third-party on-ramp providers. No USD+-specific holder redemption eligibility, deterministic unwrap contract, named output asset, fee schedule, settlement deadline or capacity commitment exists.",
+    rationale:
+      "Re-read 2026-12-07. USD+ wraps $M one-to-one as an M0 protocol extension (clauses 4.2 and 4.4); the Company holds no fiat reserves and performs no redemption, and the website disclaimer says it is not a crypto asset service provider for USD+ transactions. The streamflow-finance repository is a Jupiter AMM router implementation that swaps USD+ against wM through the M Swap program using scaled-UI index conversion with no unwrap authority, issuer terms, fee schedule or capacity model; its output is wM, not USDC or fiat, and downstream M redemption belongs to the M0 Minters. The pinned transaction still shows only an M deposit, USD+ mint and Meteora sale. Pool and third-party swaps are secondary-market exit, not a deterministic holder redemption, so no config is authored.",
+    evidenceNeeded:
+      "Reopen only when USD+ publishes token-specific holder redemption terms naming eligibility, a deterministic on-chain redeem or unwrap contract, the exact output asset, fee schedule, settlement deadline and committed capacity, or when a reviewed audited deterministic USD+-to-M (or fiat) holder unwrap with bounded executable capacity is deployed.",
     evidenceUrls: [
       "https://usd-plus.com/learn-more",
+      "https://www.notion.so/streamflow/Terms-and-Conditions-USD-2d310001711f80809fa7e0c8c4c04ff9",
       "https://github.com/streamflow-finance/usd-plus-amm-implementation/blob/5f19f3e62352a92ccbb578f31c6d85907dd20174/jupiter-core/src/amms/usd_plus_amm.rs",
       "https://solscan.io/tx/61x8ppChg6iZzrTYALh4kWvwhYom6p6yBUpwCfvAXYEXAGAm2jLDcmuR1DvxfxiMdF4qbuPKctqNuB4t44bBF2xX",
     ],
     reviewer: "Pharos Streamflow USD+ addition review",
-    reviewedDate: "2026-11-15",
+    reviewedDate: "2026-12-07",
     allowedRouteFamilyIfProven: null,
   },
   reviewedOn("2026-10-07", {
@@ -257,16 +261,25 @@ export const REVIEWED_REDEMPTION_COVERAGE_DISPOSITIONS: readonly ReviewedRedempt
     evidenceUrls: ["https://nereus.finance/"],
     allowedRouteFamilyIfProven: "collateral-redeem",
   }),
-  reviewedOn("2026-10-07", {
+  reviewedOn("2026-12-07", {
     id: "stusd-stoneyield",
-    disposition: "needs-research",
-    reasonCode: "capacity-unpublished",
+    disposition: "defer",
+    reasonCode: "route-status-unverified",
     blocker:
-      "StoneYield's current contract-design page describes manually unlocked STUSD, owner-controlled strategy withdrawals, and an internal Venus ERC-4626 vault; it does not identify a complete public STUSD burn-to-USDC route or executable capacity.",
+      "No public STUSD burn-to-USDC redeem function is deployed on BSC: at block 137855068 the tracked stUSD token, its wrapper and the upgradeable sUSDC core expose no holder-callable redeem, unwrap or payout function, and every USDC exit is restricted to the owner or operator.",
     rationale:
-      "Owner/manual-unlock core STUSD and transferable sUSDC are distinct identities. An internal Venus ERC-4626 reserve is not a public tracked-STUSD burn-to-USDC route; the reserve adapter's token-identity mismatch remains a separate blocker.",
-    evidenceNeeded: "Deployed redeem function, USDC output, queue or cooldown, fees, live capacity, and route status.",
-    evidenceUrls: ["https://docs.stoneyield.io/", "https://docs.stoneyield.io/docs/protocol/contract-design"],
+      "Re-read 2026-12-07 against the contract-design and token-lifecycle pages, the repository source at commit ef8dcb7 and pinned BSC reads. Tracked stUSD 0x806dd21af6de051fb811760a5768d04a99160eb9 is an AccessControl ERC-20 whose only mint/burn path is issueFromWrapper(address,uint256) gated by MINTER_ROLE; wrapper 0xb4d3c1bb59be7b419af4e10e9b240f425782b22a exposes no unwrap; and the sUSDC proxy 0xad66385c6db496258771b5fd8ac376e3dd0d1536 routes USDC payouts only through owner/operator functions (adminUnlock, maintenanceUnlock, processWithdraw, burnFromAccount, sweepUSDC). The documented owner-only earlyRedeem() is absent from both the released source and the deployed implementation's selector table. Holder unlock() lifts transfer restrictions without paying out, so the only holder exit is a market sale. The proxy-admin upgrade path keeps a future public redeem possible but unverified; the homepage audit claim still names no auditor or report.",
+    evidenceNeeded:
+      "Reopen only when a verified, independently audited public burn-to-USDC redeem contract for the tracked stUSD is deployed on BSC with its exact USDC output, holder eligibility, lock or queue terms, fees, pause state and live executable capacity readable on-chain.",
+    evidenceUrls: [
+      "https://docs.stoneyield.io/",
+      "https://docs.stoneyield.io/docs/protocol/contract-design",
+      "https://docs.stoneyield.io/docs/whitepaper/token-lifecycle",
+      "https://docs.stoneyield.io/docs/protocol/stusd-wrapper",
+      "https://github.com/stoneyield-org/stoneyield-contracts/blob/ef8dcb7065053df103634e1aa5a0e20e7cfa9b3d/contracts/SUSDC.sol",
+      "https://github.com/stoneyield-org/stoneyield-contracts/blob/ef8dcb7065053df103634e1aa5a0e20e7cfa9b3d/contracts/STUSDWrapper.sol",
+      "https://bscscan.com/block/137855068",
+    ],
     allowedRouteFamilyIfProven: "queue-redeem",
   }),
   reviewed({
