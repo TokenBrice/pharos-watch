@@ -734,7 +734,7 @@ const COMPARISON_EDITORIAL: Record<string, ComparisonEditorial> = {
     answer: "Depositing GHO into the canonical Ethereum sGHO vault mints shares whose GHO redemption rate rises as Aave's governance-set savings rate accrues. A market price above one dollar reflects accrued GHO yield per share, not automatically a peg premium. sGHO keeps full exposure to GHO's Aave V3 collateral and GHO Stability Modules while adding upgradeable vault-contract and governance risk.",
     sections: [
       {
-        question: "Why does sGHO trade above one dollar against GHO's fixed peg?",
+        question: "Why can sGHO trade above one dollar against GHO's fixed peg?",
         answer: "sGHO uses non-rebasing ERC-4626 share accounting: savings accrual increases the GHO returned per sGHO share through convertToAssets instead of minting extra tokens to your wallet. Compare sGHO's market price against its current redeemable GHO value, then account for GHO's own dollar price. A fixed one-dollar benchmark misses the accrued savings index.",
         sources: [
           { label: "Aave: sGHO guide", href: "https://aave.com/docs/aave-v3/guides/sgho" },
@@ -809,7 +809,7 @@ const COMPARISON_EDITORIAL: Record<string, ComparisonEditorial> = {
     updatedAt: "2026-12-07",
     sourcesCheckedAt: "2026-12-07",
     intro: "sDAI is valued at DAI-denominated NAV, while sUSDe is valued at USDe-denominated NAV. Neither targets a fixed one-dollar peg; each ERC-4626 vault share appreciates against its parent token as protocol rewards accrue.",
-    answer: "sDAI compounds Sky's Dai Savings Rate on top of DAI's shared Sky balance sheet across LitePSM USDC, Spark lending, Grove RWA and crypto vaults. sUSDe accrues rewards from Ethena's USDe backing, combining its Liquid Cash basket with delta-hedged crypto derivatives on centralized exchanges. sDAI unwraps atomically without a cooldown, whereas sUSDe enforces an admin-configurable cooldown and direct contract restrictions.",
+    answer: "sDAI compounds Sky's Dai Savings Rate on top of DAI's shared Sky balance sheet across LitePSM USDC, Spark lending, Grove RWA and crypto vaults. sUSDe accrues rewards from Ethena's USDe backing, combining its Liquid Cash basket with delta-hedged crypto derivatives on centralized exchanges. sDAI unwraps atomically without a cooldown, whereas sUSDe carries direct contract restrictions and an admin-configurable cooldown that can switch between direct ERC-4626 redemption and a queued silo.",
     sections: [
       {
         question: "Why should neither sDAI nor sUSDe be judged against a fixed one-dollar peg?",
@@ -821,7 +821,7 @@ const COMPARISON_EDITORIAL: Record<string, ComparisonEditorial> = {
       },
       {
         question: "How do unstaking mechanics and freeze controls differ?",
-        answer: "sDAI holders can redeem shares atomically for DAI with no cooldown or protocol withdrawal fee, carrying inherited freeze exposure from DAI's upstream reserves rather than a direct vault blacklist. sUSDe burns shares into a cooldown silo (configurable by administrators, observed at one day in October 2026) before USDe withdrawal, and the staking contract enforces direct jurisdictional and sanctions restrictions.",
+        answer: "sDAI holders can redeem shares atomically for DAI with no cooldown or protocol withdrawal fee, carrying inherited freeze exposure from DAI's upstream reserves rather than a direct vault blacklist. sUSDe supports two unstaking modes controlled by cooldownDuration (capped at 90 days): when set to zero (observed at 0 seconds on Ethereum on December 7, 2026), eligible holders can redeem directly via ERC-4626; when nonzero (such as the one-day window observed in October 2026), shares burn into a cooldown silo before USDe withdrawal. The staking contract also enforces direct jurisdictional and sanctions restrictions.",
         sources: [
           { label: "Spark: Savings documentation", href: "https://docs.spark.fi/products/spark-savings" },
           { label: "Ethena: staking controls", href: "https://docs.ethena.fi/solution-design/staking-usde/staking-key-functions" },
@@ -933,11 +933,11 @@ const COMPARISON_EDITORIAL: Record<string, ComparisonEditorial> = {
     answer: "Depositing USDf into the Ethereum sUSDf vault mints shares whose USDf exchange rate rises as Falcon's delta-neutral strategy rewards vest. Because sUSDf tracks USDf-denominated NAV, a market price above one dollar reflects accrued USDf per share rather than automatically a peg premium. sUSDf inherits all underlying USDf reserve, custody and hedging exposures while adding vault-level cooldown and restriction powers.",
     sections: [
       {
-        question: "Why does sUSDf trade above one dollar against USDf's fixed peg?",
+        question: "Why can sUSDf trade above one dollar against USDf's fixed peg?",
         answer: "sUSDf uses ERC-4626 non-rebasing share accounting: vesting USDf rewards increase the USDf backing each share rather than sending additional tokens to holders. Compare sUSDf's market price with its live redeemable USDf value, then account for USDf's dollar price. Measuring sUSDf against a fixed one-dollar peg ignores accrued share value.",
         sources: [
-          { label: "Falcon Finance: sUSDf savings documentation", href: "https://docs.falcon.finance/earn/susdf-yield-bearing-token.md" },
-          { label: "Falcon Finance: terms of use", href: "https://docs.falcon.finance/resources/terms-of-use.md" },
+          { label: "Falcon Finance: sUSDf savings documentation", href: "https://docs.falcon.finance/earn/susdf-yield-bearing-token" },
+          { label: "Falcon Finance: terms of use", href: "https://docs.falcon.finance/resources/terms-of-use" },
         ],
       },
       {
@@ -995,7 +995,7 @@ const COMPARISON_EDITORIAL: Record<string, ComparisonEditorial> = {
     sections: [
       {
         question: "How does redemption ordering change between LUSD and BOLD?",
-        answer: "When holders redeem LUSD onchain, Liquity V1 draws ETH from the lowest-collateralized Troves first, exposing low-ratio borrowers regardless of cost. In Liquity V2, BOLD redemptions hit borrowers paying the lowest user-set interest rates first across collateral branches, letting borrowers adjust their rate to manage redemption priority while still keeping contracts immutable.",
+        answer: "When holders redeem LUSD onchain, Liquity V1 draws ETH from the lowest-collateralized Troves first, exposing low-ratio borrowers regardless of cost. In Liquity V2, BOLD redemptions first split across collateral branches in proportion to each branch's outside debt (debt exceeding its Stability Pool balance), then redeem against the lowest user-set interest rates within each selected branch, so a borrower in a branch fully covered by its Stability Pool is not hit even at a lower rate.",
         sources: [
           { label: "Liquity V1: LUSD redemptions", href: "https://docs.liquity.org/liquity-v1/faq/lusd-redemptions" },
           { label: "Liquity V1: borrowing overview", href: "https://docs.liquity.org/liquity-v1/faq/borrowing" },
@@ -1009,11 +1009,11 @@ const COMPARISON_EDITORIAL: Record<string, ComparisonEditorial> = {
     updatedAt: "2026-12-07",
     sourcesCheckedAt: "2026-12-07",
     intro: "Circle's EURC and STASIS's EURS both target one euro under centralized issuers with direct contract freeze controls. They diverge sharply on EU MiCA authorization, reserve custody concentration and third-party assurance.",
-    answer: "Circle Internet Financial Europe SAS issues EURC as an ACPR-authorized MiCA e-money token backed by euro cash across undisclosed EEA institutions, with monthly Deloitte examinations. STSS (Malta) Limited issues EURS without an entry on the ESMA MiCA EMT register, leading several EU venues to restrict trading. STASIS reports 100% euro cash at Lietuvos bankas via NexPay UAB through daily self-reported statements.",
+    answer: "Circle Internet Financial Europe SAS issues EURC as an ACPR-authorized MiCA e-money token backed by euro cash across undisclosed EEA institutions, with monthly Deloitte examinations. STSS (Malta) Limited issues EURS without EU MiCA e-money token authorization, separating its regulatory standing from Circle Europe's EMT regime. STASIS reports 100% euro cash at Lietuvos bankas via NexPay UAB through daily self-reported statements.",
     sections: [
       {
         question: "How do MiCA status and issuer redemption terms compare?",
-        answer: "EURC holds MiCA EMT authorization in the EEA and settles via Circle Mint with zero Circle fee on Standard redemptions, 5 bps on gross Express redemptions and zero EEA burn fee under Circle Europe terms. STASIS Terms of Business section 8.8 state zero issuer redemption fees for 1:1 EUR par settlement (network fees separate), but lacking MiCA EMT authorization constrains EU venue access.",
+        answer: "EURC holds MiCA EMT authorization in the EEA and settles via Circle Mint with zero Circle fee on Standard redemptions, 5 bps on gross Express redemptions and zero EEA burn fee under Circle Europe terms. STASIS Terms of Business section 8.8 state zero issuer redemption fees for 1:1 EUR par settlement (network fees separate), while EURS operates outside the EU MiCA e-money token framework.",
         sources: [
           { label: "Circle: EURC MiCA white paper", href: "https://www.circle.com/fr/legal/mica-eurc-whitepaper" },
           { label: "Circle: reserve disclosures", href: "https://www.circle.com/transparency" },
@@ -1174,7 +1174,7 @@ function comparisonPegLabel(coin: StablecoinMeta): string {
   );
 }
 
-function buildComparisonIntro(left: StablecoinMeta, right: StablecoinMeta): string {
+export function buildComparisonIntro(left: StablecoinMeta, right: StablecoinMeta): string {
   const reference = (coin: StablecoinMeta, plural = false) => {
     if (coin.flags.navToken) return `${plural ? "are" : "is"} valued at ${comparisonPegLabel(coin)}`;
     const label = PEG_LABELS[coin.flags.pegCurrency].replace(/\b[A-Z][a-z]+$/, (word) => word.toLowerCase());
