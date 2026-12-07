@@ -683,7 +683,7 @@ export const YIELD_RISK_CONFIG = {
   },
   spiko: {
     scores: { audits: 2, centralization: 4, fundsManagement: 2, liquidity: 4, operational: 2 },
-    confidence: "verified",
+    confidence: "partial",
     reviewedAt: "2026-12-06",
     rationale:
       "Spiko issues AMF-regulated tokenized money-market and overnight-swap funds (USTBL, EUTBL, SAFO families) whose shares transfer only between allowlisted wallets and whose NAV is published daily by the fund administrator. 2026-12-06 review: issuer docs list Trail of Bits (October 2023, EVM), Nethermind (Starknet, MultiATM), Pessimistic (ATMv2), Halborn (Stellar), Zenith (November 2025, EVM minter) and Adevar (June 2026, Solana minter) reviews. Onchain reads at Ethereum block 26574475 show USTBL totalSupply 79.35M and a Chainlink NAV of $1.105178 (round updated 22:18 UTC), a role-mask PermissionManager with a single ADMIN member, and externally owned allowlist and mint operators. Redemptions are ERC-1363 requests that Spiko executes and pays offchain, cancelable after 14 days pending. DeFiLlama reports $87.7M Ethereum USTBL at 3.47% APY.",
@@ -736,7 +736,7 @@ export const YIELD_RISK_CONFIG = {
     confidence: "verified",
     reviewedAt: "2026-12-07",
     rationale:
-      "f(x) Protocol V2 mints fxUSD as a WBTC/wstETH CDP stablecoin and defends its peg through the FxUSDBasePool stability pool, which swaps fxUSD against USDC on Chainlink prices; fxSAVE is Concentrator's ERC-4626 receipt that auto-compounds wstETH/WBTC rewards from xPOSITION fees, reserve yield and Aave into more fxUSD and USDC. 2026-12-07 review: the audit index lists Secbit reviews from June 2023 through January 2026 (including fxSAVE and the StabilityPoolUSDCStrategy in March 2025), Trail of Bits (April and July 2024) and OpenZeppelin (August 2025 V2). Onchain reads at Ethereum block 26574625 confirm a 6-of-9 operational Safe, a 259200s timelock that owns the FxProxyAdmin behind the fxUSD, base pool, PoolManager, PegKeeper, fxSAVE and market proxies, and a 3-of-4 pause-only emergency Safe; docs exempt oracle-source updates from the timelock. fxSAVE holds 21.15M base-pool shares over 18.86M shares, exits are two-step with the instant route charging a fee, and the underlying yield depends on xPOSITION fees, reserve and Aave yield, FXN emissions and Curve peg defense. DeFiLlama lists the $22.06M stability pool at 7.03%; the fxSAVE pool is absent from the snapshot (dead curated pin).",
+      "f(x) Protocol V2 mints fxUSD as a WBTC/wstETH CDP stablecoin and defends its peg through the FxUSDBasePool stability pool, which swaps fxUSD against USDC on Chainlink prices; fxSAVE is Concentrator's ERC-4626 receipt that auto-compounds wstETH/WBTC rewards from xPOSITION fees, reserve yield and Aave into more fxUSD and USDC. 2026-12-07 review: the audit index lists Secbit reviews from June 2023 through January 2026 (including fxSAVE and the StabilityPoolUSDCStrategy in March 2025), Trail of Bits (April and July 2024) and OpenZeppelin (August 2025 V2). Onchain reads at Ethereum block 26574625 confirm a 6-of-9 operational Safe, a 259200s timelock that owns the FxProxyAdmin behind the fxUSD, base pool, PoolManager, PegKeeper, fxSAVE and market proxies, and a 3-of-4 pause-only emergency Safe; docs exempt oracle-source updates from the timelock. fxSAVE holds 21.15M base-pool shares over 18.86M shares, exits are two-step with the instant route charging a fee, and the underlying yield depends on xPOSITION fees, reserve and Aave yield, FXN emissions and Curve peg defense. DeFiLlama lists the $22.06M stability pool under fx-protocol at 7.03%, while the $21.4M fxSAVE vault is listed separately under Concentrator (ee0b7069…).",
   },
   "vaneck-treasury-fund": {
     scores: { audits: 2, centralization: 4, fundsManagement: 2, liquidity: 3, operational: 2 },
@@ -789,10 +789,10 @@ export const YIELD_RISK_CONFIG = {
   },
   "mellow-core": {
     scores: { audits: 2, centralization: 3, fundsManagement: 4, liquidity: 3, operational: 3 },
-    confidence: "verified",
+    confidence: "partial",
     reviewedAt: "2026-12-07",
     rationale:
-      "Mellow Core Vaults are modular curator-run vault infrastructure (deposit/redeem queues, privileged oracle reports, verifiers, subvaults); Lido's earnUSD MetaVault allocates USDC/USDT across earnUSDc and earnUSDe subvaults running lending, structured, liquidity and leveraged strategies including CEX venues via Copper and Ceffu. 2026-12-07 review: Lido's audit page lists the Sherlock contest (July 2025), Nethermind core (September 2025) and deployment verification of 37 Ethereum contracts, incremental Nethermind reviews through April 2026 and MixBytes SyncRedeemQueue and migrator reviews through July 2026, with a Sherlock bug bounty. Onchain reads at Ethereum block 26574625 confirm 5-of-8 Proxy Admin, 3-of-8 Active Vault Admin, 3-of-6 and 3-of-7 curator, 3-of-8 Oracle Updater, 3-of-5 Lido Pauser and 1-of-8 Mellow Pauser Safes, and a Timelock Controller whose getMinDelay is zero with the 5-of-8 Lazy Vault Admin as proposer and the two pauser Safes as executors, while the Proxy Admin Safe acts on the earnUSD share, vault and oracle proxies directly. Ordinary exits use a non-cancellable queue of about three days plus a rate-limited instant rail; earnUSD has 52.98M shares and DeFiLlama lists $55.37M at 5.45%.",
+      "Mellow Core Vaults are modular curator-run vault infrastructure (deposit/redeem queues, privileged oracle reports, verifiers, subvaults); Lido's earnUSD MetaVault allocates USDC/USDT across earnUSDc and earnUSDe subvaults running lending, structured, liquidity and leveraged strategies including CEX venues via Copper and Ceffu. 2026-12-07 review: Lido's audit page lists the Sherlock contest (July 2025), Nethermind core (September 2025) and deployment verification of 37 Ethereum contracts, incremental Nethermind reviews through April 2026 and MixBytes SyncRedeemQueue and migrator reviews through July 2026, with a Sherlock bug bounty. Lido's deployment page lists 5-of-8 Proxy Admin and Lazy Vault Admin, 3-of-8 Active Vault Admin and Oracle Updater, 3-of-6 and 3-of-7 curator, 3-of-5 Lido Pauser and 1-of-8 Mellow Pauser Safes; onchain reads at Ethereum block 26574625 confirm the Timelock Controller (getMinDelay == 0), the 5-of-8 proposer Safe, executor Safes at thresholds 3 and 1-of-8, and the threshold-5 Proxy Admin Safe acting directly on the earnUSD share, vault and oracle proxies (the other role Safes were not read onchain). Ordinary exits use a non-cancellable queue of about three days plus a rate-limited instant rail; earnUSD has 52.98M shares and DeFiLlama lists $55.37M at 5.45%.",
   },
 } satisfies Record<string, YieldRiskConfigEntry>;
 
@@ -815,6 +815,7 @@ const YIELD_RISK_CONFIG_PROTOCOL_ALIASES: Record<string, YieldRiskConfigProtocol
   // auto-discovery `pool.project` slot resolves a tier instead of staying unknown.
   "pendle-v2": "pendle",
   sdai: "spark-savings",
+  "centrifuge-protocol": "centrifuge",
 };
 
 /**
@@ -889,9 +890,18 @@ export const YIELD_VARIANT_CHILD_VENUE_PROTOCOLS: Readonly<Record<string, string
   // above; protocols without a review retain an unknown tier.
   "savusd-avant": "avant",
   "sfrxusd-frax": "frax",
+  "sfrax-frax": "frax",
   "susn-noon": "noon-capital",
   "susde-ethena": "ethena",
   "wsrusd-reservoir": "reservoir-protocol",
+  // Wave 3B Tier-1 onchain readers whose venues have independent reviews above.
+  "aa-falconx-mev-capital": "pareto-credit",
+  "syusd-aegis": "aegis-yusd",
+  "autousd-auto-finance": "autofinance",
+  "cusdo-openeden": "openeden-usdo",
+  "fxsave-f-x-protocol": "fx-protocol",
+  "siusd-infinifi": "infinifi",
+  "fliteusd-fluid": "fluid-lite",
 };
 
 function isYieldRiskConfigProtocol(value: string): value is YieldRiskConfigProtocol {

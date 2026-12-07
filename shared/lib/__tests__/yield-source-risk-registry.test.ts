@@ -80,6 +80,8 @@ describe("yield-source-risk-registry (shared/lib structural integrity)", () => {
     // `pendle-v2` rows and the legacy sDAI pool otherwise publish unknown tiers.
     expect(resolveReviewedYieldRiskConfig("pendle-v2")).toBe(YIELD_RISK_CONFIG.pendle);
     expect(resolveReviewedYieldRiskConfig("sdai")).toBe(YIELD_RISK_CONFIG["spark-savings"]);
+    expect(resolveReviewedYieldRiskConfig("centrifuge-protocol")).toBe(YIELD_RISK_CONFIG.centrifuge);
+    expect(venueRiskTierOf(resolveReviewedYieldRiskConfig("centrifuge-protocol")!)).toBe("medium");
 
     // Child wrappers whose `onchain:<childId>` / `linked-variant:<childId>` rows
     // carry no venue in the key: the child-id map is their only venue source.
@@ -109,11 +111,11 @@ describe("yield-source-risk-registry (shared/lib structural integrity)", () => {
 
   it("resolves the 2026-12-06 coverage-audit venues to their calibrated tiers", () => {
     // Wave 3B Packet Y4a: the ten largest `venue-risk-config-missing` projects.
-    // HyperCore lending (no public audit, Foundation validator majority), the
+    // HyperCore lending (no public audit, Foundation validator plurality), the
     // uncollateralized Accountable borrower vaults, Apyx's unverified STRC-backed
-    // apxUSD, Lagoon's curator-controlled async vaults and Aegis's admin-Safe
-    // custody stack land in `high`; the Aave fork, tokenized MMF, Fluid Lite and
-    // Frax land in `medium`.
+    // apxUSD, infiniFi's fractional-reserve farms, Lagoon's curator-controlled
+    // async vaults and Aegis's admin-Safe custody stack land in `high`; the Aave
+    // fork, tokenized MMF, Fluid Lite and Frax land in `medium`.
     const expectedTiers = {
       tydro: "medium",
       "hyperliquid-earn": "high",
@@ -132,9 +134,25 @@ describe("yield-source-risk-registry (shared/lib structural integrity)", () => {
       expect(venueRiskTierOf(config!), protocol).toBe(expectedTiers[protocol]);
     }
     // `frax` is now reviewed, so sfrxUSD derives a real venue tier instead of
-    // publishing PYS-neutral unknown.
-    expect(resolveReviewedYieldRiskConfig(YIELD_VARIANT_CHILD_VENUE_PROTOCOLS["sfrxusd-frax"]))
-      .toBe(YIELD_RISK_CONFIG.frax);
+    // publishing PYS-neutral unknown; Wave 3B Tier-1 children also map to their
+    // reviewed venues.
+    for (const [childId, expectedVenue, expectedTier] of [
+      ["sfrxusd-frax", "frax", "medium"],
+      ["sfrax-frax", "frax", "medium"],
+      ["aa-falconx-mev-capital", "pareto-credit", "high"],
+      ["syusd-aegis", "aegis-yusd", "high"],
+      ["autousd-auto-finance", "autofinance", "medium"],
+      ["cusdo-openeden", "openeden-usdo", "medium"],
+      ["fxsave-f-x-protocol", "fx-protocol", "medium"],
+      ["siusd-infinifi", "infinifi", "high"],
+      ["fliteusd-fluid", "fluid-lite", "medium"],
+    ] as const) {
+      const venue = YIELD_VARIANT_CHILD_VENUE_PROTOCOLS[childId];
+      expect(venue, childId).toBe(expectedVenue);
+      const config = resolveReviewedYieldRiskConfig(venue);
+      expect(config, childId).toBe(YIELD_RISK_CONFIG[expectedVenue]);
+      expect(venueRiskTierOf(config!), childId).toBe(expectedTier);
+    }
   });
 
   it("resolves the 2026-12-07 coverage-audit venues to their calibrated tiers", () => {

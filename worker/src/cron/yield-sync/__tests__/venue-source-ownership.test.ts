@@ -64,6 +64,7 @@ import { appendLinkedVariantParentYieldSources } from "../resolve-linked-variant
 import { resolveYieldSources } from "../resolve";
 import { resolveTrackedYieldSources } from "../resolve-observations";
 import { evaluateYieldSourcesCooperative } from "../evaluation";
+import { buildYieldSourceRisk } from "../source-risk";
 import { getPriceDerivedApy } from "../state";
 import type { DlPool, ResolvedYieldEntry } from "../types";
 import { baseEvaluationInput, freshUsdBenchmark } from "../../__tests__/yield-evaluation.test-support";
@@ -442,6 +443,66 @@ describe("Wave 3B custom Tier-1 readers and reviewed native pools", () => {
     for (const id of ["fxsave-f-x-protocol", "aa-falconx-mev-capital"]) {
       expect(vi.mocked(getPriceDerivedApy).mock.calls.some(([, calledId]) => calledId === id), id).toBe(false);
     }
+
+    // Tier-1 onchain rows must retain their reviewed venue attribution rather
+    // than dropping to unknown / PYS-neutral.
+    const evaluated = (await evaluate(resolved, ["fxsave-f-x-protocol", "aa-falconx-mev-capital"])).evaluatedSources;
+    const fxsaveSource = evaluated.find((s) => s.id === "fxsave-f-x-protocol" && s.dataSource === "onchain")!;
+    const falconxSource = evaluated.find((s) => s.id === "aa-falconx-mev-capital" && s.dataSource === "onchain")!;
+    expect(buildYieldSourceRisk({ source: fxsaveSource, provenance: { sourceAgeSeconds: 300 }, isBest: true }))
+      .toMatchObject({ venueProtocol: "fx-protocol", venueRiskTier: "medium" });
+    expect(buildYieldSourceRisk({ source: falconxSource, provenance: { sourceAgeSeconds: 300 }, isBest: true }))
+      .toMatchObject({ venueProtocol: "pareto-credit", venueRiskTier: "high" });
+  });
+
+  it("publishes ftUSD Ethereum sftUSD staking via EXPLICIT_YIELD_SOURCE_POOL_MAP while keeping ftUSD non-yield-bearing", async () => {
+    const ethPool = pool({
+      pool: "2b01f4a8-bd84-457f-ace5-02ca502c141d",
+      project: "flying-tulip-ftusd",
+      symbol: "SFTUSD",
+      chain: "Ethereum",
+      tvlUsd: 1_406_313,
+      apy: 8.76,
+      apyBase: null,
+      apyReward: 8.76,
+      underlyingTokens: ["0xF7D85EC4E7710f71992752eac2111312e73E9C9C"],
+    });
+    const sonicPool = pool({
+      pool: "1b7b94f8-5889-42e1-b0ef-9e4736505d8d",
+      project: "flying-tulip-ftusd",
+      symbol: "SFTUSD",
+      chain: "Sonic",
+      tvlUsd: 781_780,
+      apy: 9.8,
+      apyBase: null,
+      apyReward: 9.8,
+      underlyingTokens: ["0xF7D85EC4E7710f71992752eac2111312e73E9C9C"],
+    });
+    const { resolved } = await resolveYieldSources({
+      db: mockD1(),
+      startSec: START_SEC,
+      sevenDaysAgoSec: START_SEC - 7 * DAY_SECONDS,
+      dlPools: [ethPool, sonicPool],
+      onChainRates: new Map(),
+      safetyScores: new Map([["ftusd-flying-tulip", { score: 70, grade: "B" }]]),
+      safetySnapshotAvailable: true,
+      riskFreeRates: {
+        ...baseEvaluationInput().riskFreeRates,
+        USD: freshUsdBenchmark(START_SEC),
+      },
+      stablecoinSupplyById: new Map([["ftusd-flying-tulip", 15_000_000]]),
+      stablecoinSupplyMapState: "ok",
+    });
+    const ftusdRows = resolved.filter((entry) => entry.id === "ftusd-flying-tulip");
+    expect(ftusdRows).toHaveLength(1);
+    expect(ftusdRows[0]?.yield).toMatchObject({
+      sourcePool: ethPool.pool,
+      yieldSource: "Flying Tulip staking (sftUSD)",
+      yieldType: "lending-opportunity",
+      project: "flying-tulip-ftusd",
+      chain: "Ethereum",
+      sourceTvlUsd: 1_406_313,
+    });
   });
 
   it("publishes reviewed native pools under the tracked coin, not a generic deposit symbol", async () => {

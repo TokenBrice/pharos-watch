@@ -72,7 +72,6 @@ import { makeDlYieldPool } from "./yield-resolve.test-support";
 import { makeWorkerReportCardsV9Response } from "../../test-helpers/report-cards-v9";
 import type { PublishedSafetyScoresResultMap } from "../../lib/safety-scores";
 import { findStaleVenueRiskScores, type StaleVenueRiskScore } from "@shared/lib/yield-source-risk-registry";
-import { selectVariantDlPool } from "../yield-helpers";
 
 function degradedSafetyFixture(reason: string) {
   return { kind: "degraded" as const, mode: "map" as const, coveredCount: 0, trackedCount: null, coverageRatio: null,
@@ -1019,32 +1018,32 @@ describe("identifyCoverageGaps", () => {
 });
 
 describe("identifyDeadCuratedPins variant liveness", () => {
-  const stablecoinId = "ftusd-flying-tulip";
+  const stablecoinId = "thusd-theo";
   const wrapperAddress = YIELD_VARIANT_MAP[stablecoinId]!.variantAddress!;
 
   it.each([
     {
       name: "contradictory underlying address evidence",
       pools: [makeDlYieldPool({
-        pool: "ethereum-sftusd-contradictory",
+        pool: "ethereum-sthusd-contradictory",
         project: "yo-protocol",
-        symbol: "sftUSD",
+        symbol: "sthUSD",
         underlyingTokens: ["0x000000000000000000000000000000000000dead"],
       })],
     },
     {
       name: "same-symbol ambiguity",
       pools: [
-        makeDlYieldPool({ pool: "ethereum-sftusd-first", project: "aave-v3", symbol: "sftUSD" }),
-        makeDlYieldPool({ pool: "ethereum-sftusd-second", project: "compound-v3", symbol: "sftUSD" }),
+        makeDlYieldPool({ pool: "ethereum-sthusd-first", project: "aave-v3", symbol: "sthUSD" }),
+        makeDlYieldPool({ pool: "ethereum-sthusd-second", project: "compound-v3", symbol: "sthUSD" }),
       ],
     },
     {
       name: "a yield-tokenization market",
       pools: [makeDlYieldPool({
-        pool: "ethereum-pendle-sftusd",
+        pool: "ethereum-pendle-sthusd",
         project: "pendle-v2",
-        symbol: "sftUSD",
+        symbol: "sthUSD",
         underlyingTokens: [wrapperAddress],
       })],
     },
@@ -1057,9 +1056,9 @@ describe("identifyDeadCuratedPins variant liveness", () => {
 
   it("clears the variant pin when the configured wrapper address resolves", () => {
     const pools = [makeDlYieldPool({
-      pool: "ethereum-sftusd-wrapper",
-      project: "flying-tulip",
-      symbol: "sftUSD",
+      pool: "ethereum-sthusd-wrapper",
+      project: "theo",
+      symbol: "sthUSD",
       tvlUsd: 3_200_000,
       underlyingTokens: [wrapperAddress],
     })];
@@ -1067,43 +1066,6 @@ describe("identifyDeadCuratedPins variant liveness", () => {
     expect(identifyDeadCuratedPins(pools).find(
       (entry) => entry.registry === "variant-pool" && entry.stablecoinId === stablecoinId,
     )).toBeUndefined();
-  });
-
-  it("resolves the repaired sftUSD pin against DeFiLlama's stake-deposit underlying", () => {
-    // Live flying-tulip-ftusd pools (reviewed 2026-12-07): symbol SFTUSD with the
-    // ftUSD stake deposit as the single underlying on Ethereum and on Sonic.
-    const live = [
-      makeDlYieldPool({
-        pool: "2b01f4a8-bd84-457f-ace5-02ca502c141d",
-        project: "flying-tulip-ftusd",
-        symbol: "SFTUSD",
-        chain: "Ethereum",
-        underlyingTokens: ["0xf7d85ec4e7710f71992752eac2111312e73e9c9c"],
-        apy: 8.76,
-        apyBase: null,
-        apyReward: 8.76,
-      }),
-      makeDlYieldPool({
-        pool: "1b7b94f8-5889-42e1-b0ef-9e4736505d8d",
-        project: "flying-tulip-ftusd",
-        symbol: "SFTUSD",
-        chain: "Sonic",
-        underlyingTokens: ["0xf7d85ec4e7710f71992752eac2111312e73e9c9c"],
-        apy: 9.8,
-        apyBase: null,
-        apyReward: 9.8,
-      }),
-    ];
-    expect(identifyDeadCuratedPins(live).find(
-      (entry) => entry.registry === "variant-pool" && entry.stablecoinId === stablecoinId,
-    )).toBeUndefined();
-    // The chain pin selects the Ethereum stake over the Sonic sibling.
-    expect(selectVariantDlPool(YIELD_VARIANT_MAP[stablecoinId]!, live))
-      .toMatchObject({ candidateCount: 1, selected: { pool: "2b01f4a8-bd84-457f-ace5-02ca502c141d" } });
-    // A pool holding something other than the ftUSD deposit still fails closed.
-    expect(selectVariantDlPool(YIELD_VARIANT_MAP[stablecoinId]!, [
-      { ...live[0]!, underlyingTokens: ["0xeb48218a4c35c814c7678cbcae88c6ee037f7625"] },
-    ])).toMatchObject({ candidateCount: 0, selected: null });
   });
 });
 

@@ -153,7 +153,7 @@ describe("yield config registry", () => {
         const [tracked] = coin.contracts ?? [];
         expect(params?.tranche).toBe("AA");
         expect(params?.cdoAddress.toLowerCase()).toBe(config.contract);
-        expect(tracked?.address.toLowerCase()).toBe(`0x${config.inputAmount.slice(2).replace(/^0+/, "").toLowerCase()}`);
+        expect(tracked?.address.toLowerCase()).toBe(`0x${config.inputAmount.slice(-40).toLowerCase()}`);
         expect(config).toEqual({
           stablecoinId: "aa-falconx-mev-capital",
           chain: "ethereum",
@@ -252,22 +252,25 @@ describe("yield config registry", () => {
     // with a live native pin or a separately tracked wrapper coin.
     expect(YIELD_POOL_MAP["yousd-yield-optimizer"]).toBeUndefined();
     expect(YIELD_POOL_MAP["nusd-neutrl"]).toBeUndefined();
-    for (const id of ["nusd-neutrl", "usdu-unitas", "yzusd-yuzu", "fxusd-f-x-protocol"]) {
+    for (const id of ["nusd-neutrl", "usdu-unitas", "yzusd-yuzu", "fxusd-f-x-protocol", "ftusd-flying-tulip"]) {
       expect(YIELD_VARIANT_MAP[id], id).toBeUndefined();
     }
     expect(YIELD_POOL_MAP["usdu-unitas"]).toBe("7f980c43-5b87-4690-a11a-b0e8a5e37a63");
     expect(YIELD_POOL_MAP["yzusd-yuzu"]).toBe("6174b1d6-8212-4964-95bf-ca9c539864ba");
     expect(YIELD_POOL_MAP["fxusd-f-x-protocol"]).toBe("abd6c9e1-3b52-459a-a31b-9022a4dcf7e2");
-    // Flying Tulip's sftUSD stake pool lists the ftUSD deposit as its underlying.
-    expect(YIELD_VARIANT_MAP["ftusd-flying-tulip"]).toEqual({
-      variantSymbol: "sftUSD",
-      variantAddress: "0xF7D85EC4E7710f71992752eac2111312e73E9C9C",
-      variantChain: "ethereum",
-      yieldSource: "Flying Tulip staking (sftUSD)",
-      yieldType: "fee-sharing",
-    });
-    expect(TRACKED_STABLECOINS.find((coin) => coin.id === "ftusd-flying-tulip")?.contracts
-      ?.some((entry) => entry.chain === "ethereum" && entry.address.toLowerCase() === "0xf7d85ec4e7710f71992752eac2111312e73e9c9c")).toBe(true);
+    // Flying Tulip stays non-yield-bearing; Ethereum sftUSD staking publishes via
+    // EXPLICIT_YIELD_SOURCE_POOL_MAP instead of the yield-bearing-only variant loop.
+    expect(EXPLICIT_YIELD_SOURCE_POOL_MAP["ftusd-flying-tulip"]).toEqual([
+      {
+        poolId: "2b01f4a8-bd84-457f-ace5-02ca502c141d",
+        yieldSource: "Flying Tulip staking (sftUSD)",
+        yieldType: "lending-opportunity",
+        expectedProject: "flying-tulip-ftusd",
+        expectedSymbol: "SFTUSD",
+        expectedChain: "ethereum",
+      },
+    ]);
+    expect(TRACKED_STABLECOINS.find((coin) => coin.id === "ftusd-flying-tulip")?.flags.yieldBearing).toBeFalsy();
   });
 
   it("keeps frozen coins out of every curated yield registry", () => {

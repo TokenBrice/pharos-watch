@@ -29,6 +29,19 @@ export const EXPLICIT_YIELD_SOURCE_POOL_MAP: Record<string, ExplicitYieldPoolCon
       expectedChain: "ethereum",
     },
   ],
+  "ftusd-flying-tulip": [
+    {
+      // Flying Tulip staked ftUSD (sftUSD) EpochRewardsVault on Ethereum.
+      // ftUSD stays non-yield-bearing; staking publishes as an explicit opportunity
+      // (DeFiLlama lists the ftUSD deposit token as single underlying).
+      poolId: "2b01f4a8-bd84-457f-ace5-02ca502c141d",
+      yieldSource: "Flying Tulip staking (sftUSD)",
+      yieldType: "lending-opportunity",
+      expectedProject: "flying-tulip-ftusd",
+      expectedSymbol: "SFTUSD",
+      expectedChain: "ethereum",
+    },
+  ],
   "xaut-tether": [
     {
       // XAUT - Yo Protocol isolated lending market on Ethereum
