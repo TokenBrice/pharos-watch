@@ -1,9 +1,9 @@
-import type { EvmRpcOptions } from "../../lib/evm-rpc";
-import type { AdapterContext } from "./types";
+import type { EvmRpcOptions } from "../../evm-rpc";
+import type { ReserveObservationContext } from "../../reserve-observation/types";
 import { fail, readStateWithPlan, type ExecutableRedemptionReadClient, type ExecutableRedemptionObservation } from "./executable-redemption-read-client";
 import { parseAbi } from "viem/utils";
 import { erc20Abi, erc4626Abi } from "./executable-redemption-abis";
-import { abiObservation } from "./evm-observation-plan";
+import { abiObservation } from "../../reserve-observation/evm-observation-plan";
 import { type ProxyIdentity, fixedPointFeeBpsCeil, verifyExpectedAddress } from "./executable-redemption-observer-helpers";
 
 export const EARN_VAULT_ABI = parseAbi([
@@ -152,7 +152,7 @@ export async function observeEarn(
   blockTimestamp: number,
   rpcOptions: EvmRpcOptions,
   client: ExecutableRedemptionReadClient,
-  ctx: AdapterContext | undefined,
+  ctx: ReserveObservationContext | undefined,
   signal: AbortSignal,
 ): Promise<ExecutableRedemptionObservation> {
   const state = await readStateWithPlan(

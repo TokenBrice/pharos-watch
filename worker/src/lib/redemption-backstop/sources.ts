@@ -2,8 +2,8 @@ import { redemptionRouteId } from "@shared/lib/redemption-route-identity";
 import { getCirculatingRawOrNull } from "@shared/lib/supply";
 import { STABLECOINS_GENERATION_CONSUMER_MAX_AGE_SEC } from "@shared/lib/api-freshness";
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
-import { getExecutableRedemptionObserver, observeExecutableRedemptionRoute } from "../../cron/reserve-adapters/executable-redemption-observers";
-import { resolveCoinContractAddress } from "../../cron/reserve-adapters/evm";
+import { getExecutableRedemptionObserver, observeExecutableRedemptionRoute } from "../redemption-backstop-capacity/observers/executable-redemption-observers";
+import { resolveCoinContractAddress } from "../reserve-observation/evm";
 import { observeReviewedExitExecutionRoutes } from "../exit-execution/runtime";
 import { buildExitOutputPriceById } from "../report-cards-snapshot";
 import {

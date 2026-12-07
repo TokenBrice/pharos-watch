@@ -1,10 +1,10 @@
-import type { EvmRpcOptions } from "../../lib/evm-rpc";
-import type { AdapterContext } from "./types";
+import type { EvmRpcOptions } from "../../evm-rpc";
+import type { ReserveObservationContext } from "../../reserve-observation/types";
 import { fail, readStateWithPlan, type ExecutableRedemptionReadClient, type ExecutableRedemptionObservation } from "./executable-redemption-read-client";
 import { parseAbi } from "viem/utils";
 import { erc20Abi, erc4626Abi } from "./executable-redemption-abis";
-import { runAdapterIo } from "./concurrency";
-import { implementationAddressFromSlot } from "./onchain-identity";
+import { runAdapterIo } from "../../reserve-observation/concurrency";
+import { implementationAddressFromSlot } from "../../reserve-observation/onchain-identity";
 import { type ProxyIdentity, type DirectIdentity, verifyExpectedAddress, abiField } from "./executable-redemption-observer-helpers";
 
 export const NOON_SUSN_VAULT_ABI = parseAbi([
@@ -83,7 +83,7 @@ export async function observeSusnNoon(
   blockTimestamp: number,
   rpcOptions: EvmRpcOptions,
   client: ExecutableRedemptionReadClient,
-  ctx: AdapterContext | undefined,
+  ctx: ReserveObservationContext | undefined,
   signal: AbortSignal,
 ): Promise<ExecutableRedemptionObservation> {
   const handlerPointerWord = await runAdapterIo(

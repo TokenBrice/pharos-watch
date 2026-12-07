@@ -57,7 +57,7 @@ import { usduFinanceCurvePoolProvider } from "../authoritative-price-sources/usd
 import { moveusdOrcaProvider } from "../authoritative-price-sources/moveusd-orca";
 import { fetchSolanaAccountBatch, fetchSolanaAccounts, SOLANA_TOKEN_PROGRAM } from "../chain-observation";
 import { publicKeyBytes } from "../../cron/dex-liquidity/solana/program-address";
-import { ORCA_WHIRLPOOL_PROGRAM_ID } from "../../cron/dex-liquidity/solana/whirlpool-quote";
+import { ORCA_WHIRLPOOL_PROGRAM_ID } from "../solana-whirlpool/whirlpool-quote";
 
 vi.mock("viem/utils", async (original) => {
   const actual = await original<typeof import("viem/utils")>();

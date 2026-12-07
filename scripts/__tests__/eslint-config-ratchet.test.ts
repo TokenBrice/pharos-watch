@@ -326,9 +326,9 @@ tester.run("pharos/no-zero-coercing-supply-helpers", pharos("no-zero-coercing-su
   invalid: ["getCirculatingRaw", "getPrevDayRaw", "getPrevWeekRaw", "getPrevMonthRaw", "sumPegBuckets"]
     .flatMap((n) => bad("unavailable", "src/a.ts", `${n}(c);`, `supply["${n}"](c);`)),
 });
-it("keeps the lib -> cron value-import baseline shrink-only", async () => {
+it("keeps the lib -> cron value-import baseline drained at zero", async () => {
   const [, options] = (await eslint.calculateConfigForFile(lib)).rules["pharos/worker-import-boundaries"];
-  expect(Object.values<number>(options.libCronValueImportBaseline).reduce((a, b) => a + b)).toBeLessThanOrEqual(31);
+  expect(Object.values<number>(options.libCronValueImportBaseline).reduce((a, b) => a + b, 0)).toBe(0);
 });
 
 const root = resolve(".");

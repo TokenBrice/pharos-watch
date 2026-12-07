@@ -11,7 +11,7 @@ import {
   decodeWhirlpool, decodeWhirlpoolTickArray, fetchWhirlpoolSnapshot,
   quoteWhirlpoolExactIn, tickArrayStarts, whirlpoolTickArrayAddress,
   type WhirlpoolSnapshot,
-} from "../solana/whirlpool-quote";
+} from "../../../lib/solana-whirlpool/whirlpool-quote";
 
 const accounts = Object.fromEntries(Object.entries(fixture.accounts).map(([address, account]) => [address, {
   ...account, data: restoreSolanaAccountDataTuple([account.data[0], account.data[1]]),

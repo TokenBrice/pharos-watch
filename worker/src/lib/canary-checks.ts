@@ -10,12 +10,9 @@ import { runWithOverloadRetry } from "./d1-overload-retry";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { throwIfAborted } from "./abort";
 import { boundedJson, parseObjectMetadata } from "./json-metadata";
-import {
-  readBenchmarkMonitorPublication,
-  REQUIRED_BENCHMARK_FRESH_PUBLICATIONS,
-} from "../cron/yield-sync/benchmark-monitor";
+import { readBenchmarkMonitorPublication, REQUIRED_BENCHMARK_FRESH_PUBLICATIONS } from "./yield-benchmark-monitor-read";
 import { YIELD_BENCHMARK_RECORD_MAX_AGE_SEC } from "@shared/lib/yield-benchmark-freshness";
-import { YIELD_BENCHMARK_SCORE_TTL_SEC } from "../cron/yield-sync/benchmarks";
+import { YIELD_BENCHMARK_SCORE_TTL_SEC } from "@shared/lib/status-thresholds";
 import { loadPublishedStressSignalGeneration } from "./stress-signals-current-rows";
 import { loadActiveSafetyScoreCohort } from "./safety-score-active-source";
 import { classifyFreshness } from "./status/freshness-oracle";

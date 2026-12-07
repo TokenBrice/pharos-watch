@@ -1,9 +1,9 @@
-import type { EvmRpcOptions } from "../../lib/evm-rpc";
-import type { AdapterContext } from "./types";
+import type { EvmRpcOptions } from "../../evm-rpc";
+import type { ReserveObservationContext } from "../../reserve-observation/types";
 import { fail, readStateWithPlan, type ExecutableRedemptionReadClient, type ExecutableRedemptionObservation } from "./executable-redemption-read-client";
 import { parseAbi } from "viem/utils";
 import { erc20Abi } from "./executable-redemption-abis";
-import type { AnyEvmObservationField } from "./evm-observation-plan";
+import type { AnyEvmObservationField } from "../../reserve-observation/evm-observation-plan";
 import { type ProxyIdentity, fixedPointFeeBpsCeil, verifyExpectedAddress, abiField } from "./executable-redemption-observer-helpers";
 
 const LIDO_EARN_VAULT_ABI = parseAbi([
@@ -83,7 +83,7 @@ export async function observeLidoEarn(
   blockTimestamp: number,
   rpcOptions: EvmRpcOptions,
   client: ExecutableRedemptionReadClient,
-  ctx: AdapterContext | undefined,
+  ctx: ReserveObservationContext | undefined,
   signal: AbortSignal,
 ): Promise<ExecutableRedemptionObservation> {
   const { coinId, vault, queue, sync, fee, oracle, shares, assetAddress } = LIDO_EARN;

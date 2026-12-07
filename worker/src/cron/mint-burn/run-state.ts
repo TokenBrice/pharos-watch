@@ -1,4 +1,4 @@
-import { CRON_SCHEDULE_CADENCES } from "@shared/lib/cron-cadences";
+import { MINT_BURN_EXTENDED_COVERAGE_WINDOW_SEC } from "../../lib/mint-burn-pipeline/constants";
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import { normalizeStringSet } from "../../lib/normalizers";
 import type { MintBurnLane } from "../../lib/mint-burn-pipeline/types";
@@ -146,21 +146,6 @@ export function shouldDeferConfig(apiErrors: number, coverage: number | null): b
 
 const ATTEMPT_STATE_VERSION = 1;
 const ATTEMPT_METADATA_SAMPLE_LIMIT = 6;
-
-/**
- * Expected window for one complete extended pass, expressed in the lane's own
- * trigger intervals (the cadence authority owns the seconds).
- *
- * MB-1 (2026-10-18): the extended roster is 129 configs and the 200-request
- * global budget lets a run attempt only 39–44 of them, so a pass needs
- * ceil(129/39) = 4 run intervals; the observed start-to-finish span was ~96 min
- * at 30-minute runs. Four intervals keeps ~25 % margin over that measurement at
- * either cadence (240 min once the lane became hourly, ~192 min expected),
- * including the ~132 s/run slowdown regime, without a per-config clock.
- */
-const EXTENDED_PASS_INTERVALS = 4;
-export const MINT_BURN_EXTENDED_COVERAGE_WINDOW_SEC =
-  EXTENDED_PASS_INTERVALS * CRON_SCHEDULE_CADENCES.halfHourlyMintBurnExtended.intervalSec;
 
 /**
  * An attempted config that failed to advance its frontier this many times is

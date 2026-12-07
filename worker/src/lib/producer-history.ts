@@ -3,7 +3,7 @@ import type { ProducerOutcome } from "@shared/types/status/cron";
 import { throwIfAborted } from "./abort";
 import { runWithOverloadRetry } from "./d1-overload-retry";
 import { executeAtomicBatch } from "./db";
-import { type CappedDeleteResult, runRetentionPolicies } from "../cron/shared/capped-delete";
+import { type CappedDeleteResult, runRetentionPolicies } from "./capped-delete";
 import { producerHistoryRetentionPolicy } from "@shared/lib/retention-policy";
 import { RETENTION_DELETE_BATCH_LIMIT, RETENTION_DELETE_RUN_LIMIT } from "./bounded-prune";
 import { boundedJson, parseObjectMetadata } from "./json-metadata";

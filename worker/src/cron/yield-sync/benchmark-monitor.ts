@@ -3,16 +3,22 @@ import { isRecord, numberValue } from "@shared/lib/type-guards";
 import { getCache, type CacheEntryWrite } from "../../lib/db-cache";
 import { recordCronFailure, type CronEventInput } from "../../lib/cron-logger";
 import { throwIfAborted } from "../../lib/abort";
-import { parseObjectMetadata } from "../../lib/json-metadata";
-import { parseRiskFreeRatesCache } from "./cache";
+import {
+  GBP_RETAINED_FALLBACK_STREAK_CACHE_KEY,
+  REQUIRED_BENCHMARK_FRESH_PUBLICATIONS,
+  RISK_FREE_RATES_CACHE_KEY,
+  USD_FRESH_STREAK_CACHE_KEY,
+} from "../../lib/yield-benchmark-monitor-read";
 import type { ParsedYieldBenchmarkMeta } from "./benchmarks";
 
-export const RISK_FREE_RATES_CACHE_KEY = "risk_free_rates";
-export const GBP_RETAINED_FALLBACK_STREAK_CACHE_KEY = "fetch-tbill-rate:gbp-retained-fallback-streak";
-export const USD_FRESH_STREAK_CACHE_KEY = "fetch-tbill-rate:usd-fresh-streak";
+export {
+  GBP_RETAINED_FALLBACK_STREAK_CACHE_KEY,
+  RISK_FREE_RATES_CACHE_KEY,
+  USD_FRESH_STREAK_CACHE_KEY,
+} from "../../lib/yield-benchmark-monitor-read";
+
 const GBP_RETAINED_FALLBACK_MODE = "gbp-sonia-compounded-index-failed-retained";
 const GBP_RETAINED_FALLBACK_EVENT_THRESHOLD = 2;
-export const REQUIRED_BENCHMARK_FRESH_PUBLICATIONS = 2;
 
 function nextFreshPublicationCount(previous: BenchmarkFreshStreak, previousGenerationId: string | null): number {
   return previousGenerationId != null && previous.generationId === previousGenerationId
@@ -327,30 +333,6 @@ export async function prepareGbpRetainedFallbackMonitor(params: {
     });
     return { metadata: {} };
   }
-}
-
-export async function readBenchmarkMonitorPublication(
-  db: D1Database,
-  currency: "GBP" | "USD",
-  observedAt: number,
-) {
-  const ratesCache = await getCache(db, RISK_FREE_RATES_CACHE_KEY);
-  if (!ratesCache) return null;
-  const registry = parseRiskFreeRatesCache(ratesCache.value, ratesCache.updatedAt, observedAt);
-  const registryMetadata = parseObjectMetadata(ratesCache.value);
-  const generationId = typeof registryMetadata?.generationId === "string" && registryMetadata.generationId.length > 0
-    ? registryMetadata.generationId
-    : null;
-  const benchmark = registry?.[currency] ?? null;
-  const streakCacheKey = currency === "GBP" ? GBP_RETAINED_FALLBACK_STREAK_CACHE_KEY : USD_FRESH_STREAK_CACHE_KEY;
-  const streakCache = generationId == null ? null : await getCache(db, streakCacheKey);
-  const streak = parseObjectMetadata(streakCache?.value ?? null);
-  const streakGenerationId = typeof streak?.generationId === "string" ? streak.generationId : null;
-  const consecutiveFreshRuns = typeof streak?.consecutiveFreshRuns === "number"
-    && Number.isSafeInteger(streak.consecutiveFreshRuns) && streak.consecutiveFreshRuns >= 0
-    ? streak.consecutiveFreshRuns
-    : null;
-  return { registry, benchmark, generationId, streakGenerationId, consecutiveFreshRuns };
 }
 
 export async function readBenchmarkPreviousGenerationId(db: D1Database): Promise<string | null> {

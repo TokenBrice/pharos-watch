@@ -3,8 +3,8 @@ import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlit
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import { makeStablecoin } from "@shared/test-utils/stablecoin";
 import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
-import { resolveDexDeploymentCensusMaxAgeSec } from "../../cron/dex-liquidity/deployment-census-coverage";
-import { classifyStoredDexCensusState } from "../../cron/dex-discovery/census-state-machine";
+import { resolveDexDeploymentCensusMaxAgeSec } from "../dex-deployment-census-coverage";
+import { classifyStoredDexCensusState } from "../dex-census-state-machine";
 import { computeDexDeploymentSupplyCoverage } from "../report-cards-snapshot-inputs";
 
 const mocks = vi.hoisted(() => ({

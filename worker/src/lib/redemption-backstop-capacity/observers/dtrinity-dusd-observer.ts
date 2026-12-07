@@ -1,9 +1,9 @@
-import type { EvmRpcOptions } from "../../lib/evm-rpc";
-import type { AdapterContext } from "./types";
+import type { EvmRpcOptions } from "../../evm-rpc";
+import type { ReserveObservationContext } from "../../reserve-observation/types";
 import { fail, readStateWithPlan, type ExecutableRedemptionReadClient, type ExecutableRedemptionObservation } from "./executable-redemption-read-client";
 import { parseAbi } from "viem/utils";
 import { erc20Abi, erc4626Abi } from "./executable-redemption-abis";
-import { normalizeEvmAddress } from "./evm";
+import { normalizeEvmAddress } from "../../reserve-observation/evm";
 import { type ProxyIdentity, type DirectIdentity, fixedPointFeeBpsCeil, verifyExpectedAddress, abiField } from "./executable-redemption-observer-helpers";
 
 export const DSTAKE_TOKEN_ABI = parseAbi([
@@ -149,7 +149,7 @@ export async function observeDStake(
   blockTimestamp: number,
   rpcOptions: EvmRpcOptions,
   client: ExecutableRedemptionReadClient,
-  ctx: AdapterContext | undefined,
+  ctx: ReserveObservationContext | undefined,
   signal: AbortSignal,
 ): Promise<ExecutableRedemptionObservation> {
   const state = await readStateWithPlan(

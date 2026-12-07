@@ -1,4 +1,3 @@
-import { YIELD_BENCHMARK_KEY_VALUES } from "@shared/types/yield-vocabulary";
 import { EXPLICIT_YIELD_SOURCE_POOL_MAP } from "../../lib/yield-config/yield-config-explicit-pools";
 import { YIELD_POOL_MAP, YIELD_POOL_RESTRICTED_REWARD_IDS } from "../../lib/yield-config/yield-config-pools";
 import { YIELD_VARIANT_MAP } from "../../lib/yield-config/yield-config-variants";
@@ -9,9 +8,7 @@ import type {
 import {
   logWorkerEventArgs,
 } from "../../lib/structured-log";
-import { assessFreshnessTimestamp } from "../../lib/api-freshness-age";
 import type {
-  YieldBenchmarkKey,
   YieldSourceInputMeta,
 } from "@shared/types/yield";
 import {
@@ -20,26 +17,12 @@ import {
   isRecord,
 } from "@shared/lib/type-guards";
 import {
-  RISK_FREE_RATE_FALLBACK,
-} from "../../lib/yield-config/policy";
-import {
-  buildHardcodedUsdBenchmark,
   getYieldBenchmarkStaticMeta,
   type ParsedYieldBenchmarkMeta,
-  type ParsedYieldBenchmarkRegistry,
 } from "./benchmarks";
-import {
-  toErrorMessage,
-} from "@shared/lib/error-utils";
 import {
   DETERMINISTIC_APY_SANITY_MAX,
 } from "../yield-helpers";
-import {
-  PYS_APY_SANITY_MAX,
-} from "@shared/lib/yield-scoring";
-import {
-  sha256Hex,
-} from "@shared/lib/sha256";
 import {
   getSupplementalFamilyStaleThresholdSec,
   resolveYieldSourceKeyRoute,
@@ -48,6 +31,28 @@ import {
 } from "./family-registry";
 import { getRankingStaleThresholdMs, readDefiLlamaBatchTimestamp } from "../../lib/yield-ranking-helpers";
 import { MORPHO_RATE_LIMIT_BACKOFF_REASON, MORPHO_RATE_LIMIT_CACHE_KEY } from "../../lib/morpho-rate-limit";
+import {
+  isNullableFiniteNumber,
+  parseYieldSupplementalRunOutcomeDetailed,
+  summarizeInvalidRows,
+  toNonNegativeInteger,
+  YIELD_SUPPLEMENTAL_FAMILY_CACHE_PREFIX,
+  YIELD_SUPPLEMENTAL_SOURCES_CACHE_VERSION,
+  type SupplementalFamilyCacheResult,
+} from "../../lib/yield-cache-readers";
+
+// ADR-2: read-side parsers moved into worker/src/lib; cron callers keep this path.
+export {
+  getYieldSupplementalFamilyCacheKey,
+  getYieldSupplementalRunOutcomeCacheKey,
+  parseRiskFreeRateCache,
+  parseRiskFreeRatesCache,
+  parseRiskFreeRatesCacheDetailed,
+  parseYieldSupplementalRunOutcomeDetailed,
+  parseYieldSupplementalSourcesCache,
+  supplementalFamilySnapshotHash,
+  type SupplementalFamilyCacheResult,
+} from "../../lib/yield-cache-readers";
 
 /**
  * The cache producer applies this to raw provider rows before validation, so a
@@ -76,16 +81,6 @@ export const DETERMINISTIC_ONCHAIN_COOLDOWN_SEC = 6 * 3600;
 const YIELD_CACHE_MAX_FUTURE_SKEW_SEC = 5 * 60;
 
 
-function toNullableString(value: unknown): string | null {
-  return typeof value === "string" && value.trim() !== "" ? value : null;
-}
-
-export function toNonNegativeInteger(value: unknown): number {
-  const parsed = coerceFiniteNumber(value);
-  if (parsed == null || parsed < 0) return 0;
-  return Math.floor(parsed);
-}
-
 function toStringArray(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
   return value.filter(
@@ -94,40 +89,6 @@ function toStringArray(value: unknown): string[] {
 }
 
 export { isFiniteNumber };
-
-export function isNullableFiniteNumber(value: unknown): value is number | null | undefined {
-  return value == null || isFiniteNumber(value);
-}
-
-export function isNullableNonNegativeFiniteNumber(
-  value: unknown,
-): value is number | null | undefined {
-  return value == null || (isFiniteNumber(value) && value >= 0);
-}
-
-export function isNullableStringValue(value: unknown): value is string | null | undefined {
-  return value == null || typeof value === "string";
-}
-
-export function isObservedAt(value: unknown, nowSec: number): value is number | null | undefined {
-  return value == null || (isFiniteNumber(value) && value >= 0 && value <= nowSec);
-}
-
-export function parseCachePayloadUpdatedAt(
-  value: unknown,
-  cacheUpdatedAt: number,
-  nowSec: number,
-): number | null {
-  const updatedAt = coerceFiniteNumber(value) ?? cacheUpdatedAt;
-  return updatedAt <= nowSec ? updatedAt : null;
-}
-
-export function summarizeInvalidRows(
-  rows: unknown[],
-  getKey: (row: unknown, index: number) => string,
-): string[] {
-  return rows.slice(0, 5).map(getKey);
-}
 
 
 type RiskFreeRateCachePayload = Omit<
@@ -153,13 +114,6 @@ interface RiskFreeRatesCachePayload {
     SGD: RiskFreeRateCachePayload | null;
   };
 }
-
-type RiskFreeRateParseDefaults = {
-  key?: YieldBenchmarkKey;
-  label?: string;
-  currency?: string;
-  isProxy?: boolean;
-};
 
 export function buildRiskFreeRateCachePayload(
   fields: Partial<RiskFreeRateCachePayload> & Pick<RiskFreeRateCachePayload, "rate" | "source">,
@@ -217,163 +171,6 @@ export function buildRiskFreeRatesCachePayload(
 export function serializeRiskFreeRatesCache(payload: RiskFreeRatesCachePayload): string {
   return JSON.stringify(payload);
 }
-
-function parseRiskFreeRateRecord(
-  parsed: unknown,
-  cacheUpdatedAt: number,
-  nowSec: number,
-  defaults?: RiskFreeRateParseDefaults,
-  legacyFallbackValue: unknown = parsed,
-): ParsedYieldBenchmarkMeta | null {
-  if (isRecord(parsed)) {
-    const rate = coerceFiniteNumber(parsed.rate);
-    const fetchedAt = coerceFiniteNumber(parsed.fetchedAt);
-    if (rate != null) {
-      const isFallback = parsed.isFallback === true;
-      const source = toNullableString(parsed.source) ?? "unknown";
-      const parsedKey = toNullableString(parsed.key) as YieldBenchmarkKey | null;
-      const key = defaults?.key ?? parsedKey ?? "USD";
-      const staticMeta = getYieldBenchmarkStaticMeta(key);
-      const lastMarketRate =
-        coerceFiniteNumber(parsed.lastMarketRate) ??
-        (!isFallback && source !== "hardcoded-fallback" ? rate : null);
-      return {
-        key,
-        label: defaults?.label ?? toNullableString(parsed.label) ?? staticMeta.label,
-        currency: defaults?.currency ?? toNullableString(parsed.currency) ?? staticMeta.currency,
-        rate,
-        recordDate: toNullableString(parsed.recordDate),
-        fetchedAt,
-        ageSeconds: fetchedAt != null ? nowSec - fetchedAt : null,
-        source,
-        isFallback,
-        fallbackMode: toNullableString(parsed.fallbackMode),
-        isProxy: defaults?.isProxy ?? (typeof parsed.isProxy === "boolean" ? parsed.isProxy : staticMeta.isProxy),
-        lastMarketRate,
-        lastMarketRecordDate:
-          toNullableString(parsed.lastMarketRecordDate) ??
-          (lastMarketRate != null ? toNullableString(parsed.recordDate) : null),
-        lastMarketFetchedAt: coerceFiniteNumber(parsed.lastMarketFetchedAt),
-        lastMarketSource:
-          toNullableString(parsed.lastMarketSource) ??
-          (lastMarketRate != null ? source : null),
-        lastRejectedMarketRate: coerceFiniteNumber(parsed.lastRejectedMarketRate),
-        lastRejectedMarketRecordDate: toNullableString(parsed.lastRejectedMarketRecordDate),
-        lastRejectedMarketFetchedAt: coerceFiniteNumber(parsed.lastRejectedMarketFetchedAt),
-      };
-    }
-  }
-
-  const legacyRate = coerceFiniteNumber(legacyFallbackValue);
-  if (legacyRate == null) return null;
-  const key = defaults?.key ?? "USD";
-  const staticMeta = getYieldBenchmarkStaticMeta(key);
-  return {
-    key,
-    label: defaults?.label ?? staticMeta.label,
-    currency: defaults?.currency ?? staticMeta.currency,
-    rate: legacyRate,
-    recordDate: null,
-    fetchedAt: cacheUpdatedAt,
-    ageSeconds: nowSec - cacheUpdatedAt,
-    source: "legacy-scalar",
-    isFallback: legacyRate === RISK_FREE_RATE_FALLBACK,
-    fallbackMode: legacyRate === RISK_FREE_RATE_FALLBACK ? "legacy-scalar-fallback" : null,
-    isProxy: defaults?.isProxy ?? staticMeta.isProxy,
-    lastMarketRate: legacyRate === RISK_FREE_RATE_FALLBACK ? null : legacyRate,
-    lastMarketRecordDate: null,
-    lastMarketFetchedAt: legacyRate === RISK_FREE_RATE_FALLBACK ? null : cacheUpdatedAt,
-    lastMarketSource: legacyRate === RISK_FREE_RATE_FALLBACK ? null : "legacy-scalar",
-    lastRejectedMarketRate: null,
-    lastRejectedMarketRecordDate: null,
-    lastRejectedMarketFetchedAt: null,
-  };
-}
-
-export function parseRiskFreeRateCache(
-  raw: string,
-  cacheUpdatedAt: number,
-  nowSec = Math.floor(Date.now() / 1000),
-  defaults?: RiskFreeRateParseDefaults,
-): ParsedYieldBenchmarkMeta | null {
-  try {
-    const parsed = JSON.parse(raw) as unknown;
-    return parseRiskFreeRateRecord(parsed, cacheUpdatedAt, nowSec, defaults, raw);
-  } catch { /* expected: legacy scalar format — fall through to numeric parsing */
-  }
-
-  return parseRiskFreeRateRecord(raw, cacheUpdatedAt, nowSec, defaults, raw);
-}
-
-export interface ParsedRiskFreeRatesCache {
-  registry: ParsedYieldBenchmarkRegistry;
-  /** Keys whose stored sub-entry exists but did not parse on this read. */
-  invalidKeys: readonly YieldBenchmarkKey[];
-}
-
-/**
- * Per-key registry parse. USD is non-nullable in the registry contract, but a
- * single unparseable sub-entry must not discard the other keys: a corrupt USD
- * row degrades USD alone (to the hardcoded fallback, carrying the reason) while
- * every readable key is preserved. `invalidKeys` lets the loader prefer the
- * legacy scalar row for USD when that row is still readable.
- */
-export function parseRiskFreeRatesCacheDetailed(
-  raw: string,
-  cacheUpdatedAt: number,
-  nowSec = Math.floor(Date.now() / 1000),
-): ParsedRiskFreeRatesCache | null {
-  try {
-    const parsed = JSON.parse(raw) as unknown;
-    if (!isRecord(parsed) || !isRecord(parsed.benchmarks)) return null;
-    const benchmarks = parsed.benchmarks as Record<string, unknown>;
-
-    const parseBundledBenchmark = (
-      rawEntry: unknown,
-      key: YieldBenchmarkKey,
-    ): ParsedYieldBenchmarkMeta | null => {
-      const legacyFallbackValue = isRecord(rawEntry) ? rawEntry : JSON.stringify(rawEntry);
-      return parseRiskFreeRateRecord(rawEntry, cacheUpdatedAt, nowSec, { key }, legacyFallbackValue);
-    };
-
-    const invalidKeys: YieldBenchmarkKey[] = [];
-    const parseOptional = (
-      key: YieldBenchmarkKey,
-    ): ParsedYieldBenchmarkMeta | null => {
-      const rawEntry = benchmarks[key];
-      if (rawEntry == null) return null;
-      const parsedEntry = parseBundledBenchmark(rawEntry, key);
-      if (!parsedEntry) invalidKeys.push(key);
-      return parsedEntry;
-    };
-
-    const usdEntry = benchmarks.USD;
-    const usd = usdEntry == null ? null : parseBundledBenchmark(usdEntry, "USD");
-    if (!usd) invalidKeys.push("USD");
-
-    return {
-      registry: Object.fromEntries(YIELD_BENCHMARK_KEY_VALUES.map((key) => [
-        key,
-        key === "USD"
-          ? usd ?? buildHardcodedUsdBenchmark(usdEntry == null ? "missing-usd-entry" : "invalid-usd-entry")
-          : parseOptional(key),
-      ])) as ParsedYieldBenchmarkRegistry,
-      invalidKeys,
-    };
-  } catch (err) {
-    logWorkerEventArgs("handler", "warn", `[yield-sync] Failed to parse bundled benchmarks cache: ${toErrorMessage(err)}`);
-    return null;
-  }
-}
-
-export function parseRiskFreeRatesCache(
-  raw: string,
-  cacheUpdatedAt: number,
-  nowSec = Math.floor(Date.now() / 1000),
-): ParsedYieldBenchmarkRegistry | null {
-  return parseRiskFreeRatesCacheDetailed(raw, cacheUpdatedAt, nowSec)?.registry ?? null;
-}
-
 
 interface DeterministicOnChainHealthStateCachePayload {
   version: 1;
@@ -638,41 +435,6 @@ export function parseDlStablecoinPoolsCache(
   return null;
 }
 
-/**
- * B28: one version constant owns the family cache key prefix, the persisted
- * payload and the run-outcome row, so a payload-shape change invalidates every
- * family across a deploy or a rollback instead of being silently re-read.
- */
-const YIELD_SUPPLEMENTAL_SOURCES_CACHE_VERSION = 1;
-const YIELD_SUPPLEMENTAL_FAMILY_CACHE_PREFIX =
-  `yield:supplemental-sources:v${YIELD_SUPPLEMENTAL_SOURCES_CACHE_VERSION}:`;
-const YIELD_SUPPLEMENTAL_RUN_OUTCOME_CACHE_PREFIX =
-  `yield:supplemental-source-run:v${YIELD_SUPPLEMENTAL_SOURCES_CACHE_VERSION}`;
-
-export function getYieldSupplementalFamilyCacheKey(family: SupplementalSourceFamilyKey): string {
-  return `${YIELD_SUPPLEMENTAL_FAMILY_CACHE_PREFIX}${family}`;
-}
-
-/**
- * B1: per-run family outcomes. The writer records which families kept their
- * previous snapshot so the publication can name them in
- * `supplementalMeta.degradedFamilies` (B16 degradation reasons).
- */
-export function getYieldSupplementalRunOutcomeCacheKey(): string {
-  return YIELD_SUPPLEMENTAL_RUN_OUTCOME_CACHE_PREFIX;
-}
-
-export type SupplementalFamilyCacheResult =
-  | "published"
-  | "skipped-newer"
-  | "empty"
-  | "empty-published"
-  | "retained-previous"
-  /** PENDLE-RL: neutral skip — the family kept its retained row because its per-family fetch cadence had not elapsed. */
-  | "skipped-not-due"
-  /** PENDLE-RL: neutral skip — the family kept its retained row because an active 429 backoff refused the call. */
-  | "skipped-backoff";
-
 export interface YieldSupplementalRunOutcome {
   version: number;
   checkedAt: number;
@@ -706,14 +468,6 @@ export function buildYieldSupplementalRunOutcome(
   return JSON.stringify(payload);
 }
 
-export interface ParsedYieldSupplementalRunOutcome {
-  degradedFamilies: SupplementalSourceFamilyKey[];
-  degradedFamilyReasons: Record<string, string>;
-  familySnapshotHashes: Partial<Record<SupplementalSourceFamilyKey, string>>;
-  familyCacheResults?: Partial<Record<SupplementalSourceFamilyKey, SupplementalFamilyCacheResult>>;
-}
-
-
 /**
  * Families whose last fetch ended degraded. A missing, version-mismatched or
  * malformed row reads as "none known degraded": the retained family markers
@@ -723,62 +477,6 @@ export function parseYieldSupplementalRunOutcome(
   raw: string,
 ): SupplementalSourceFamilyKey[] {
   return parseYieldSupplementalRunOutcomeDetailed(raw).degradedFamilies;
-}
-
-export function parseYieldSupplementalRunOutcomeDetailed(
-  raw: string,
-): ParsedYieldSupplementalRunOutcome {
-  try {
-    const parsed = JSON.parse(raw) as unknown;
-    if (!isRecord(parsed)) return { degradedFamilies: [], degradedFamilyReasons: {}, familySnapshotHashes: {} };
-    if (parsed.version !== YIELD_SUPPLEMENTAL_SOURCES_CACHE_VERSION) {
-      logWorkerEventArgs("handler", "warn",
-        `[yield-sync] Ignored supplemental run outcome written by cache version ${String(parsed.version)}`,
-      );
-      return { degradedFamilies: [], degradedFamilyReasons: {}, familySnapshotHashes: {} };
-    }
-    const degradedFamilies = Array.isArray(parsed.degradedFamilies)
-      ? parsed.degradedFamilies.filter(isSupplementalSourceFamilyKey)
-      : [];
-    const degradedFamilyReasons: Record<string, string> = {};
-    if (isRecord(parsed.degradedFamilyReasons)) {
-      for (const family of degradedFamilies) {
-        const reason = parsed.degradedFamilyReasons[family];
-        if (typeof reason === "string" && reason.trim()) {
-          degradedFamilyReasons[family] = reason.trim();
-        }
-      }
-    }
-    const familySnapshotHashes: Partial<Record<SupplementalSourceFamilyKey, string>> = {};
-    if (isRecord(parsed.familySnapshotHashes)) {
-      for (const family of SUPPLEMENTAL_SOURCE_FAMILY_KEYS) {
-        const hash = parsed.familySnapshotHashes[family];
-        if (typeof hash === "string" && /^[a-f0-9]{64}$/.test(hash)) familySnapshotHashes[family] = hash;
-      }
-    }
-    const familyCacheResults: Partial<Record<SupplementalSourceFamilyKey, SupplementalFamilyCacheResult>> = {};
-    if (isRecord(parsed.familyCacheResults)) {
-      for (const family of SUPPLEMENTAL_SOURCE_FAMILY_KEYS) {
-        const result = parsed.familyCacheResults[family];
-        if (result === "published" || result === "skipped-newer" || result === "empty"
-          || result === "empty-published" || result === "retained-previous"
-          || result === "skipped-not-due" || result === "skipped-backoff") {
-          familyCacheResults[family] = result;
-        }
-      }
-    }
-    return { degradedFamilies, degradedFamilyReasons, familySnapshotHashes, familyCacheResults };
-  } catch (err) {
-    logWorkerEventArgs("handler", "warn",
-      `[yield-sync] Failed to parse supplemental run outcome: ${toErrorMessage(err)}`,
-    );
-    return { degradedFamilies: [], degradedFamilyReasons: {}, familySnapshotHashes: {} };
-  }
-}
-
-/** Bind outcome evidence to exactly the family value and cache publication it consumed. */
-export function supplementalFamilySnapshotHash(row: { value: string; updatedAt: number } | null): string {
-  return sha256Hex(row == null ? "missing" : JSON.stringify([row.updatedAt, row.value]));
 }
 
 const YIELD_SUPPLEMENTAL_COUNT_DROP_STATE_KEY = "yield:supplemental-source-count-drops:v1";
@@ -965,88 +663,6 @@ export function parseYieldSupplementalFamilyBackoff(
   }
 }
 
-function isSupplementalSourceFamilyKey(value: unknown): value is SupplementalSourceFamilyKey {
-  return typeof value === "string"
-    && (SUPPLEMENTAL_SOURCE_FAMILY_KEYS as readonly string[]).includes(value);
-}
-
-interface ParsedYieldSupplementalSourcesCache {
-  candidates: ResolvedYieldCandidate[];
-  updatedAt: number;
-  ageSeconds: number;
-  sourceCount: number;
-  /** Rows the stored snapshot listed that no longer pass read validation. */
-  rejectedCount: number;
-}
-
-function isResolvedYieldCandidate(value: unknown, nowSec: number): value is ResolvedYieldCandidate {
-  if (!isRecord(value)) return false;
-  if (typeof value.symbol !== "string" || value.symbol.trim() === "") return false;
-  if (value.chain != null && typeof value.chain !== "string") return false;
-  if (value.address != null && typeof value.address !== "string") return false;
-  if (!isRecord(value.yield)) return false;
-  const candidateYield = value.yield;
-  if (typeof candidateYield.sourceKey !== "string" || candidateYield.sourceKey.trim() === "") return false;
-  if (!isFiniteNumber(candidateYield.currentApy) || candidateYield.currentApy > PYS_APY_SANITY_MAX) return false;
-  if (!isNullableFiniteNumber(candidateYield.apyBase)) return false;
-  if (!isNullableFiniteNumber(candidateYield.apyReward)) return false;
-  if (!isNullableStringValue(candidateYield.sourcePool)) return false;
-  if (!isNullableNonNegativeFiniteNumber(candidateYield.sourceTvlUsd)) return false;
-  if (
-    candidateYield.dataSource !== "onchain" &&
-    candidateYield.dataSource !== "defillama" &&
-    candidateYield.dataSource !== "defillama-auto" &&
-    candidateYield.dataSource !== "price-derived" &&
-    candidateYield.dataSource !== "rate-derived" &&
-    candidateYield.dataSource !== "protocol-api"
-  ) {
-    return false;
-  }
-  if (!isNullableFiniteNumber(candidateYield.exchangeRate)) return false;
-  if (!isObservedAt(candidateYield.sourceObservedAt, nowSec)) return false;
-  if (!isObservedAt(candidateYield.sourceFetchedAt, nowSec)) return false;
-  if (!isObservedAt(candidateYield.comparisonAnchorObservedAt, nowSec)) return false;
-  if (candidateYield.yieldSource != null && typeof candidateYield.yieldSource !== "string") return false;
-  if (candidateYield.project != null && typeof candidateYield.project !== "string") return false;
-  return true;
-}
-
-function filterValidSupplementalCandidates(
-  rows: unknown[],
-  nowSec: number,
-): { candidates: ResolvedYieldCandidate[]; rejectedCount: number; rejectedExamples: string[] } {
-  const candidates: ResolvedYieldCandidate[] = [];
-  const rejected: unknown[] = [];
-  for (const row of rows) {
-    let candidate = row;
-    if (isRecord(row) && isRecord(row.yield) && "sourceObservedAtV2" in row.yield) {
-      const { sourceObservedAtV2, currentApyV2, ...source } = row.yield;
-      candidate = { ...row, yield: {
-        ...source,
-        sourceObservedAt: sourceObservedAtV2,
-        ...("currentApyV2" in row.yield ? { currentApy: currentApyV2 } : {}),
-      } };
-    }
-    if (isResolvedYieldCandidate(candidate, nowSec)) {
-      candidates.push(candidate);
-    } else {
-      rejected.push(row);
-    }
-  }
-  const rejectedExamples = summarizeInvalidRows(rejected, (row, index) => {
-    if (isRecord(row) && isRecord(row.yield) && typeof row.yield.sourceKey === "string") {
-      return row.yield.sourceKey;
-    }
-    return `row-${index}`;
-  });
-  if (rejected.length > 0) {
-    logWorkerEventArgs("handler", "warn",
-      `[yield-sync] Dropped ${rejected.length} invalid supplemental yield source rows: ${rejectedExamples.join(", ")}`,
-    );
-  }
-  return { candidates, rejectedCount: rejected.length, rejectedExamples };
-}
-
 export function buildYieldSupplementalFamilyCache(
   candidates: ResolvedYieldCandidate[],
   updatedAt = Math.floor(Date.now() / 1000),
@@ -1086,41 +702,4 @@ export function buildYieldSupplementalFamilyCache(
     sourceCount: candidates.length,
     data,
   });
-}
-
-export function parseYieldSupplementalSourcesCache(
-  raw: string,
-  cacheUpdatedAt: number,
-  nowSec = Math.floor(Date.now() / 1000),
-): ParsedYieldSupplementalSourcesCache | null {
-  try {
-    const parsed = JSON.parse(raw) as unknown;
-    if (isRecord(parsed) && parsed.version !== YIELD_SUPPLEMENTAL_SOURCES_CACHE_VERSION) {
-      logWorkerEventArgs("handler", "warn",
-        `[yield-sync] Rejected supplemental sources cache written by version ${String(parsed.version)}; expected ${YIELD_SUPPLEMENTAL_SOURCES_CACHE_VERSION}`,
-      );
-      return null;
-    }
-    if (isRecord(parsed) && Array.isArray(parsed.data)) {
-      const { candidates, rejectedCount } = filterValidSupplementalCandidates(parsed.data, nowSec);
-      const updatedAt = parseCachePayloadUpdatedAt(parsed.updatedAtV2 ?? parsed.updatedAt, cacheUpdatedAt, nowSec);
-      const ageSeconds = updatedAt == null ? null : assessFreshnessTimestamp(nowSec, updatedAt).ageSeconds;
-      if (updatedAt == null || ageSeconds == null) {
-        logWorkerEventArgs("handler", "warn", "[yield-sync] Rejected supplemental sources cache with future updatedAt");
-        return null;
-      }
-      return {
-        candidates,
-        updatedAt,
-        ageSeconds,
-        sourceCount: toNonNegativeInteger(parsed.sourceCount) || candidates.length,
-        rejectedCount,
-      };
-    }
-  } catch (err) {
-    logWorkerEventArgs("handler", "warn", `[yield-sync] Failed to parse supplemental sources cache: ${toErrorMessage(err)}`);
-    return null;
-  }
-
-  return null;
 }

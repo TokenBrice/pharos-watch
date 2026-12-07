@@ -1,7 +1,7 @@
 import { parseAbi } from "viem/utils";
-import type { EvmRpcOptions } from "../../lib/evm-rpc";
-import type { AdapterContext } from "./types";
-import { abiObservation } from "./evm-observation-plan";
+import type { EvmRpcOptions } from "../../evm-rpc";
+import type { ReserveObservationContext } from "../../reserve-observation/types";
+import { abiObservation } from "../../reserve-observation/evm-observation-plan";
 import { readStateWithPlan, type ExecutableRedemptionReadClient, type ExecutableRedemptionObservation } from "./executable-redemption-read-client";
 
 const SHARE = "0xd166337499e176bbc38a1fbd113ab144e5bd2df7";
@@ -32,7 +32,7 @@ export interface SaturnQueueRequestIdentity { tokenId: bigint; owner: string }
 /** Optional exact owner claim diagnostics; never an aggregate or new-holder throughput certificate. */
 export async function observeSaturnV2Queue(
   blockNumber: number, blockTimestamp: number, rpcOptions: EvmRpcOptions, client: ExecutableRedemptionReadClient,
-  ctx: AdapterContext | undefined, signal: AbortSignal, request?: SaturnQueueRequestIdentity,
+  ctx: ReserveObservationContext | undefined, signal: AbortSignal, request?: SaturnQueueRequestIdentity,
 ): Promise<ExecutableRedemptionObservation> {
   const { values: s } = await readStateWithPlan("susdat-saturn", "saturn-v2-queue-state", [
     field("asset", SHARE, "asset"), field("queue", SHARE, "getWithdrawalQueue"),

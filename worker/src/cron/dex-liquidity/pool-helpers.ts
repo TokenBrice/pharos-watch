@@ -25,9 +25,9 @@ import { buildChainAddressKey } from "./token-resolution";
 export {
   buildPoolFingerprint,
   getGtDexQuality,
-  normalizeProtocol,
   resolveCensusProtocol,
 } from "./pool-normalization";
+export { normalizeProtocol } from "../../lib/dex-liquidity-pool-identity/normalize-protocol";
 
 /**
  * Pool Quality scoring thresholds (methodology v5.0+).

@@ -2,7 +2,7 @@ import { getPricingSourceRegistryEntry } from "@shared/lib/pricing-source-regist
 import {
   decodeWhirlpool, decodeWhirlpoolTickArray, ORCA_WHIRLPOOL_PROGRAM_ID, quoteWhirlpoolExactIn,
   tickArrayStarts, whirlpoolTickArrayAddress, type WhirlpoolTickArray,
-} from "../../cron/dex-liquidity/solana/whirlpool-quote";
+} from "../solana-whirlpool/whirlpool-quote";
 import { fetchSolanaAccountBatch, fetchSolanaAccounts, solanaPublicKey, SOLANA_TOKEN_PROGRAM } from "../chain-observation";
 import { rethrowIfAborted, throwIfAborted } from "../abort";
 import { DEXSCREENER_MIN_LIQUIDITY_USD } from "../dex-cron-constants";

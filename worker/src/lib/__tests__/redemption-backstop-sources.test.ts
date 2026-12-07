@@ -9,14 +9,14 @@ import { TRACKED_META_BY_ID as META } from "@shared/lib/stablecoins/registry";
 import { REVIEWED_REDEMPTION_COVERAGE_DISPOSITIONS as DISPS } from "@shared/data/coverage-dispositions/redemption-coverage-dispositions";
 import type { StablecoinData } from "@shared/types/supply";
 import type { applyOutputDependencyResolution as ApplyOut, buildRedemptionBackstopEntry as BuildEnt, buildFailedRedemptionBackstopEntry as BuildFail, resolveRedemptionBackstopEntry as ResolveEnt } from "../redemption-backstop/sources";
-import type { ExecutableRedemptionObservation as ExecObs } from "../../cron/reserve-adapters/executable-redemption-read-client";
+import type { ExecutableRedemptionObservation as ExecObs } from "../redemption-backstop-capacity/observers/executable-redemption-read-client";
 import { buildEntryFixture, dusdOpenQueueMetadata, route, severeMarketEvidence as mktEv, liveSnapshot as liveSnap } from "./redemption-backstop-sources.test-support";
 import { readRedemptionBackstopLiveMetadata as readLive } from "../redemption-backstop/live-metadata";
 import { makeAsset } from "../../test-helpers/__shared/fixtures";
 import { buildChainRpcs } from "../chain-registry";
 import { assessReserveFetchFreshness as assessFresh } from "../live-reserves/store-snapshot-state";
 import { computeLiveReserveConfigFingerprint as cfgFp } from "@shared/lib/live-reserve-adapters";
-import type * as ExecObsMod from "../../cron/reserve-adapters/executable-redemption-observers";
+import type * as ExecObsMod from "../redemption-backstop-capacity/observers/executable-redemption-observers";
 import type { ExitExecutionModelReview } from "@shared/types/exit-route";
 import { loadV9CandidateMethodologyPolicy as loadPolicy } from "@shared/lib/safety-score-v9/policy";
 import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
@@ -26,7 +26,7 @@ import { mergeRedemptionRouteStatus as mergeStatus } from "../redemption-backsto
 import { resolveBoundedFeeScore as feeScore, resolveCostScenarioScores as costScores, resolveRedemptionStaticFields as staticFields } from "../redemption-backstop/cost";
 
 const { mSync, mLatest, mObs } = vi.hoisted(() => ({ mSync: vi.fn(), mLatest: vi.fn(), mObs: vi.fn() }));
-vi.mock("../../cron/reserve-adapters/executable-redemption-observers", async (orig) => ({ ...await orig<typeof ExecObsMod>(), observeExecutableRedemptionRoute: mObs }));
+vi.mock("../redemption-backstop-capacity/observers/executable-redemption-observers", async (orig) => ({ ...await orig<typeof ExecObsMod>(), observeExecutableRedemptionRoute: mObs }));
 vi.mock("../live-reserves/store", async (orig) => ({ ...await orig<typeof import("../live-reserves/store")>(), getReserveSyncState: mSync, getLatestSuccessfulReserveSnapshotMetadata: mLatest }));
 vi.mock("../live-reserve-policy", () => ({ LIVE_RESERVE_FRESHNESS_SEC: 3600 }));
 

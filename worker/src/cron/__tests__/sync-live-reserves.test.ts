@@ -26,7 +26,7 @@ import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-sche
 import { breakerKeyForConfig, CONFIGURED_COINS, SYNC_ORDERED_CONFIGURED_COINS as QUEUE } from "../sync-live-reserves-shared";
 import { advanceLiveReserveCheckpoint, beginLiveReserveCheckpoint } from "../../lib/reserve-checkpoint";
 import { finalizeReserveSyncRun } from "../sync-live-reserves-finalize";
-import { resolveLiveReserveSyncBudgetConfig } from "../sync-live-reserves-config";
+import { resolveLiveReserveSyncBudgetConfig } from "../../lib/live-reserves/sync-budget-config";
 import { createAdapterLatencyCollector, syncReserveCoin } from "../sync-live-reserves-core";
 import { getReserveSyncState } from "../../lib/live-reserves/store-read";
 import { adaptMakinaStrategyReserves } from "../reserve-adapters/makina-strategy";

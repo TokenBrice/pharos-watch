@@ -1,7 +1,7 @@
 import { parseAbi } from "viem/utils";
-import type { EvmRpcOptions } from "../../lib/evm-rpc";
-import type { AdapterContext } from "./types";
-import { abiObservation } from "./evm-observation-plan";
+import type { EvmRpcOptions } from "../../evm-rpc";
+import type { ReserveObservationContext } from "../../reserve-observation/types";
+import { abiObservation } from "../../reserve-observation/evm-observation-plan";
 import { readStateWithPlan, type ExecutableRedemptionObservation, type ExecutableRedemptionReadClient } from "./executable-redemption-read-client";
 
 const VAULT = "0x38eeb52f0771140d10c4e9a9a72349a329fe8a6a";
@@ -37,7 +37,7 @@ function field(label: string, contract: string, functionName: string, args?: rea
 /** New receipts are funded during withdrawal; already escrowed receipt assets are not counted again. */
 export async function observeApyusdUnlockReceipt(
   blockNumber: number, blockTimestamp: number, rpcOptions: EvmRpcOptions, client: ExecutableRedemptionReadClient,
-  ctx: AdapterContext | undefined, signal: AbortSignal, owner?: string,
+  ctx: ReserveObservationContext | undefined, signal: AbortSignal, owner?: string,
 ): Promise<ExecutableRedemptionObservation> {
   if (owner != null && !/^0x[0-9a-fA-F]{40}$/.test(owner)) throw new Error("Invalid receipt holder identity");
   const { values: s } = await readStateWithPlan("apyusd-apyx", "apyusd-funded-receipt-state", [

@@ -19,7 +19,7 @@ import {
   resolveDexCensusAttempt,
   type DexCensusAttemptSignals,
   type DexStoredCensusRowInput,
-} from "../census-state-machine";
+} from "../../../lib/dex-census-state-machine";
 import { classifyDexPlaceholderCoverage } from "../../dex-liquidity/deployment-census-coverage";
 import type { StagedPool } from "../types";
 import { stagedPool } from "./discovery.test-support";

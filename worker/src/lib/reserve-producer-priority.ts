@@ -2,7 +2,7 @@ import { CRON_SCHEDULE_CADENCES } from "@shared/lib/cron-cadences";
 import { getCronSlotStartedAtForSchedule, type CronScheduleKey } from "@shared/lib/cron-jobs";
 import { RESERVE_RECOVERY_CONFLICT_SLOT_KEYS } from "@shared/lib/scheduled-runner-registry";
 import { deriveSlotCatchUpPolicy } from "@shared/lib/scheduled-slot-catch-up-policy";
-import { resolveLiveReserveSyncBudgetConfig } from "../cron/sync-live-reserves-config";
+import { resolveLiveReserveSyncBudgetConfig } from "./live-reserves/sync-budget-config";
 import { CRON_TIMEOUT_MS, SCHEDULED_SLOT_JOB_BUDGET_MS } from "./cron-timeouts";
 import { runWithOverloadRetry } from "./d1-overload-retry";
 import { resolveScheduledSlotPolicy } from "./scheduled-slot-policy";

@@ -6,10 +6,7 @@ export { classifyPrimaryDepegTrust } from "@shared/lib/depeg-primary-trust";
 import { DEX_PRICE_CHECK_FRESHNESS_SEC, DEX_PRICE_CHECK_UI_MIN_TVL_USD } from "./dex-cron-constants";
 import { normalizePricingSourceKeys } from "@shared/lib/pricing-sources";
 import { getDexPriceSourceEntries } from "@shared/lib/dex-price-sources";
-import {
-  CURVE_NAV_SPOT_QUOTE_POLICY,
-  CURVE_NAV_SPOT_QUOTE_POLICY_ID,
-} from "../cron/dex-liquidity/types";
+import { CURVE_NAV_SPOT_QUOTE_POLICY, CURVE_NAV_SPOT_QUOTE_POLICY_ID } from "./dex-liquidity-curve-policy";
 export { getDexPriceSourceEntries } from "@shared/lib/dex-price-sources";
 
 export type DexPriceTrustTier = "ui" | "depeg";

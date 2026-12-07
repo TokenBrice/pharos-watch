@@ -5,17 +5,19 @@ import type { MockD1Database, MockPreparedStatement, MockTableConfig } from "@sh
 import {
   CONFIGURED_COINS,
   SYNC_ORDERED_CONFIGURED_COINS,
-  orderConfiguredCoinsForSync,
   type ConfiguredCoin,
   type LiveReserveCohortGrading,
 } from "../sync-live-reserves-shared";
+import { orderConfiguredCoinsForSync } from "../../lib/live-reserves/sync-queue-roster";
 import {
   LIVE_RESERVE_CONTINUATION_BUDGETS,
   LIVE_RESERVE_PRODUCER_BUDGETS,
-  LIVE_RESERVE_PRODUCER_WORK_BUDGET_RATIO,
-  LIVE_RESERVE_SLICE_COST,
   resolveLiveReserveSyncBudgetConfig,
 } from "../sync-live-reserves-config";
+import {
+  LIVE_RESERVE_PRODUCER_WORK_BUDGET_RATIO,
+  LIVE_RESERVE_SLICE_COST,
+} from "../../lib/live-reserves/sync-budget-config";
 import {
   checkpointIdentity,
   checkpointTable,

@@ -4,77 +4,26 @@ import type { LiquidityScoreUnavailableReason } from "@shared/types/dex-liquidit
 import type { ContractDeployment } from "@shared/types/stablecoin-meta-primitives";
 import { DEX_ROUTE_CAPABILITY_MATRIX_VERSION } from "@shared/lib/p4-exit-route-capability-policy";
 import {
-  DEX_DISCOVERY_PROVIDER_REGISTRY,
   getDexDiscoveryProviders,
   isCensusProviderSetSupersededByRegistry,
 } from "@shared/lib/dex-deployment-coverage";
-import { tryParseJson } from "../../lib/json-parse";
-import { estimateDiscoverySweepPeriodSec, estimateDiscoverySweepWindowCount } from "../dex-discovery/target-window";
-import { DISCOVERY_TIERS } from "../dex-discovery/types";
+import {
+  parseProviderSet,
+  resolveDexDeploymentAttemptFence,
+  resolveDexDeploymentCensusMaxAgeSec,
+  type DexDeploymentCensusRow,
+} from "../../lib/dex-deployment-census-coverage";
 import {
   classifyStoredDexCensusState,
   isStoredDexCensusEvidenceStale,
-} from "../dex-discovery/census-state-machine";
+} from "../../lib/dex-census-state-machine";
 
-const DEX_DISCOVERY_PROVIDER_IDS = new Set<string>(
-  DEX_DISCOVERY_PROVIDER_REGISTRY.map((provider) => provider.providerId),
-);
-
-/**
- * Freshness floor for every coin. A footprint completed in one crawl keeps the
- * global two-day bound. Footprints that require rotating windows raise this
- * through `resolveDexDeploymentCensusMaxAgeSec()` based on their own sweep.
- */
-export const DEX_DEPLOYMENT_CENSUS_MAX_AGE_SEC =
-  DISCOVERY_TIERS.DORMANT_INTERVAL_SEC * 2;
-
-/**
- * Slack on top of one estimated sweep. The static window count is a floor: a run
- * that reaches only part of its window resumes mid-window, so a windowed tail can
- * legitimately land a fraction of a sweep late.
- */
-const DEX_DEPLOYMENT_CENSUS_SWEEP_HEADROOM = 1.5;
-
-/**
- * Allowed census-row age for one coin's footprint.
- *
- * A footprint the discovery crawl finishes in a single run keeps the global
- * two-dormant-window bound exactly. A footprint whose priced provider queries
- * exceed the per-coin budget is crawled in rotating windows, so a full census
- * sweep takes several runs and its window tail is older than two days by design.
- * Those coins are allowed their estimated sweep period plus headroom instead of
- * cycling through stale/missing outcomes forever. The bound is derived statically
- * from the registry footprint, the discovery pricing table, and the tier cadence,
- * so it needs no additional persistence.
- */
-export function resolveDexDeploymentCensusMaxAgeSec(
-  deployments: readonly ContractDeployment[],
-): number {
-  const sweepWindowCount = estimateDiscoverySweepWindowCount(deployments);
-  if (sweepWindowCount <= 1) return DEX_DEPLOYMENT_CENSUS_MAX_AGE_SEC;
-  const sweepPeriodSec = estimateDiscoverySweepPeriodSec(deployments);
-  return Math.max(
-    DEX_DEPLOYMENT_CENSUS_MAX_AGE_SEC,
-    Math.ceil(sweepPeriodSec * DEX_DEPLOYMENT_CENSUS_SWEEP_HEADROOM),
-  );
-}
-
-export interface DexDeploymentCensusRow {
-  stablecoin_id: string;
-  chain: string;
-  contract_address: string;
-  outcome: "observed_pools" | "verified_no_pools" | "provider_inaccessible";
-  provider_set_json: string;
-  reason: string;
-  observed_pool_count: number;
-  observed_at: number;
-  /** Coin-level legacy fence; replay fixtures use it as the direct row fence. */
-  discovery_last_crawl_at: number | null;
-  /** Present on production reads after migration 0236. */
-  deployment_last_attempt_at?: number | null;
-  /** Equals the coin fence only when the new writer attributed that fence. */
-  deployment_fence_attribution_at?: number | null;
-}
+export {
+  DEX_DEPLOYMENT_CENSUS_MAX_AGE_SEC,
+  parseProviderSet,
+  resolveDexDeploymentAttemptFence,
+  type DexDeploymentCensusRow,
+} from "../../lib/dex-deployment-census-coverage";
 
 export type DexPlaceholderCoverageState =
   | "complete-empty"
@@ -120,19 +69,6 @@ function increment(
   counts[reason] = (counts[reason] ?? 0) + amount;
 }
 
-export function parseProviderSet(raw: string): string[] | null {
-  const parsed = tryParseJson(raw, "dex deployment census provider set");
-  return Array.isArray(parsed) &&
-    new Set(parsed).size === parsed.length &&
-    parsed.every(
-      (provider) =>
-        typeof provider === "string" &&
-        DEX_DISCOVERY_PROVIDER_IDS.has(provider),
-    )
-    ? parsed
-    : null;
-}
-
 function buildCoverage(
   status: ExitRouteObservationCoverage["status"],
   reasonCounts: Record<string, number>,
@@ -150,37 +86,6 @@ function buildCoverage(
     unsupportedReasons: reasonCounts,
   };
 }
-
-/**
- * Resolve the attempt fence without opening a rollout gap. Production rows use
- * their deployment timestamp only while the attribution marker matches the
- * latest coin-level crawl. A missing/mismatched marker means a legacy Worker
- * may have advanced the coin fence, so every row conservatively inherits it.
- * Replay and unit fixtures that predate the additive fields already carry a
- * direct per-row fence in `discovery_last_crawl_at`.
- */
-export function resolveDexDeploymentAttemptFence(
-  row: Pick<
-    DexDeploymentCensusRow,
-    | "observed_at"
-    | "discovery_last_crawl_at"
-    | "deployment_last_attempt_at"
-    | "deployment_fence_attribution_at"
-  >,
-): number | null {
-  const hasProductionAttributionFields =
-    row.deployment_last_attempt_at !== undefined ||
-    row.deployment_fence_attribution_at !== undefined;
-  if (!hasProductionAttributionFields) return row.discovery_last_crawl_at;
-  if (
-    row.deployment_fence_attribution_at == null ||
-    row.deployment_fence_attribution_at !== row.discovery_last_crawl_at
-  ) {
-    return row.discovery_last_crawl_at;
-  }
-  return row.deployment_last_attempt_at ?? row.observed_at;
-}
-
 
 /**
  * Classify a zero-scoring-pool publication row against the exact active

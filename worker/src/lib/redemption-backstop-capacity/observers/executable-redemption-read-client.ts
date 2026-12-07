@@ -3,18 +3,18 @@ import type {
   EvmMulticall3Result,
   EvmRpcOptions,
   EvmBlockHeader,
-} from "../../lib/evm-rpc";
+} from "../../evm-rpc";
 import type { ExecutableRedemptionObserverId } from "@shared/types/redemption";
 import type { LiveReserveRedemptionTelemetryKnownFields } from "@shared/types/live-reserves";
-import type { AdapterContext } from "./types";
-import { runAdapterIo } from "./concurrency";
-import { EvmCodeIdentityError } from "../../lib/evm-code-identity-error";
-import { codeIdentityChecks, executeEvmObservationPlan } from "./evm-observation-plan";
+import type { ReserveObservationContext } from "../../reserve-observation/types";
+import { runAdapterIo } from "../../reserve-observation/concurrency";
+import { EvmCodeIdentityError } from "../../evm-code-identity-error";
+import { codeIdentityChecks, executeEvmObservationPlan } from "../../reserve-observation/evm-observation-plan";
 import type {
   AnyEvmObservationField,
   EvmCodeIdentity,
   EvmObservationSnapshot,
-} from "./evm-observation-plan";
+} from "../../reserve-observation/evm-observation-plan";
 
 type Hex = `0x${string}`;
 
@@ -69,7 +69,7 @@ export interface ExecutableRedemptionObserverDescriptor {
   sourceLane: "reserve-backed" | "direct";
   observe(
     blockNumber: number, blockTimestamp: number, rpcOptions: EvmRpcOptions,
-    client: ExecutableRedemptionReadClient, ctx: AdapterContext | undefined, signal: AbortSignal,
+    client: ExecutableRedemptionReadClient, ctx: ReserveObservationContext | undefined, signal: AbortSignal,
   ): Promise<ExecutableRedemptionObservation>;
 }
 
@@ -92,7 +92,7 @@ export async function readStateWithPlan<Fields extends readonly AnyEvmObservatio
   blockNumber: number,
   rpcOptions: EvmRpcOptions,
   client: ExecutableRedemptionReadClient,
-  ctx: AdapterContext | undefined,
+  ctx: ReserveObservationContext | undefined,
   signal: AbortSignal,
 ): Promise<EvmObservationSnapshot<Fields>> {
   // Pass the caller's exact options through both identity and quantity reads.

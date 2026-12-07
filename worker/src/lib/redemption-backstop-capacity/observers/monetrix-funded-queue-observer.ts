@@ -1,8 +1,8 @@
 import { parseAbi } from "viem/utils";
-import { abiObservation } from "./evm-observation-plan";
+import { abiObservation } from "../../reserve-observation/evm-observation-plan";
 import { readStateWithPlan, type ExecutableRedemptionObserverDescriptor, type ExecutableRedemptionReadClient } from "./executable-redemption-read-client";
-import type { EvmRpcOptions } from "../../lib/evm-rpc";
-import type { AdapterContext } from "./types";
+import type { EvmRpcOptions } from "../../evm-rpc";
+import type { ReserveObservationContext } from "../../reserve-observation/types";
 
 const VAULT = "0x5586c2c8223c73ec0b41d6352748e6c173372e11";
 const CONFIG = "0x01313e95c0dd7fd4ad67edc39823b079f6734cee";
@@ -72,7 +72,7 @@ export interface MonetrixRequestObservationInput {
   blockTimestamp: number;
   rpcOptions: EvmRpcOptions;
   client: ExecutableRedemptionReadClient;
-  ctx?: AdapterContext;
+  ctx?: ReserveObservationContext;
   signal: AbortSignal;
 }
 

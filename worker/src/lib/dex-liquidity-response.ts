@@ -3,7 +3,7 @@ import { safeJsonParse } from "./api-cache-read";
 import { assessFreshnessTimestamp } from "./api-freshness-age";
 import { STAGED_POOL_PRICE_MAX_AGE_HOURS } from "./dex-cron-constants";
 import { API_CACHE_PROFILES as CACHE_PROFILES } from "@shared/lib/api-cache-profiles";
-import { CURVE_NAV_SPOT_QUOTE_POLICY } from "../cron/dex-liquidity/types";
+import { CURVE_NAV_SPOT_QUOTE_POLICY } from "./dex-liquidity-curve-policy";
 import {
   assessClockedCurveNavPayload,
   getDexAggregateObservedAt,

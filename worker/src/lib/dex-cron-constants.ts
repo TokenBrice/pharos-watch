@@ -21,6 +21,10 @@ export const DEX_PRICE_CHECK_UI_MIN_TVL_USD = 250_000;
 
 /** DexScreener minimum liquidity threshold in USD for pool validation */
 export const DEXSCREENER_MIN_LIQUIDITY_USD = 50_000;
+
+/** CoinGecko Onchain `/tokens/{address}/pools` page size and scan ceiling. */
+export const CG_ONCHAIN_TOKEN_POOLS_PAGE_SIZE = 20;
+export const CG_ONCHAIN_TOKEN_POOLS_MAX_PAGES = 3;
 /**
  * DEX Core Constants — Reusable across any DEX operation
  *

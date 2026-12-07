@@ -16,10 +16,9 @@ import {
   DISCOVERY_WINDOWED_CRAWL_INTERVAL_SEC,
   discoveryTargetCursorKey,
   estimateDeploymentCrawlCostMs,
-  estimateDiscoverySweepPeriodSec,
   estimateDiscoverySweepWindowCount,
   selectDiscoveryTargetWindow,
-} from "../target-window";
+} from "../../../lib/dex-deployment-census-coverage";
 
 // CoinGecko on-chain chains are the cheap head of a crawl; the GeckoTerminal-only
 // chains are the 2s-paced tail that used to be starved every run.
@@ -230,13 +229,10 @@ describe("estimateDiscoverySweepWindowCount", () => {
 
 });
 
-describe("estimateDiscoverySweepPeriodSec", () => {
+describe("DISCOVERY_WINDOWED_CRAWL_INTERVAL_SEC", () => {
   it("spends one t3 cohort cadence per window", () => {
     // Eighty-four two-hour discovery runs between crawls of the same t3 cohort coin.
     expect(DISCOVERY_WINDOWED_CRAWL_INTERVAL_SEC).toBe(28 * 6 * 3600);
-    expect(estimateDiscoverySweepPeriodSec(megaFootprint)).toBe(
-      estimateDiscoverySweepWindowCount(megaFootprint) * DISCOVERY_WINDOWED_CRAWL_INTERVAL_SEC,
-    );
   });
 });
 

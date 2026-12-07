@@ -13,26 +13,27 @@ import {
   getStableObservationBlockNumber,
   observeExecutableRedemptionRoute,
   EXECUTABLE_REDEMPTION_OBSERVERS,
-} from "../executable-redemption-observers";
+} from "../../../lib/redemption-backstop-capacity/observers/executable-redemption-observers";
 import {
   type ExecutableRedemptionReadClient,
   readStateWithPlan,
   type ExecutableRedemptionObserverDescriptor,
-} from "../executable-redemption-read-client";
+} from "../../../lib/redemption-backstop-capacity/observers/executable-redemption-read-client";
 import { EIP1967_IMPLEMENTATION_SLOT } from "../onchain-identity";
 import { EXECUTABLE_REDEMPTION_OBSERVATION_MAX_AGE_SEC } from "@shared/lib/redemption-backstop-capacity";
 import { MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC } from "@shared/lib/live-reserve-freshness";
-import { erc20Abi, erc4626Abi } from "../executable-redemption-abis";
-import { DSTAKE_ROUTER_ABI, DSTAKE_TOKEN_ABI, STATIC_ATOKEN_ABI } from "../dtrinity-dusd-observer";
-import { EARN_PROTOCOL_CONFIG_ABI, EARN_VALIDATOR_ABI, EARN_VAULT_ABI } from "../ember-eearn-observer";
-import { NOON_SUSN_VAULT_ABI, NOON_SUSN_WITHDRAWAL_HANDLER_ABI } from "../noon-susn-observer";
+import { erc20Abi, erc4626Abi } from "../../../lib/redemption-backstop-capacity/observers/executable-redemption-abis";
+import { DSTAKE_ROUTER_ABI, DSTAKE_TOKEN_ABI, STATIC_ATOKEN_ABI } from "../../../lib/redemption-backstop-capacity/observers/dtrinity-dusd-observer";
+import { EARN_PROTOCOL_CONFIG_ABI, EARN_VALIDATOR_ABI, EARN_VAULT_ABI } from "../../../lib/redemption-backstop-capacity/observers/ember-eearn-observer";
+import { NOON_SUSN_VAULT_ABI, NOON_SUSN_WITHDRAWAL_HANDLER_ABI } from "../../../lib/redemption-backstop-capacity/observers/noon-susn-observer";
 import lidoPin from "./fixtures/lido-earnusd-pinned-state.json";
 import { EvmCodeIdentityError } from "../../../lib/evm-code-identity-error";
 import { uint256Observation } from "../evm-observation-plan";
+import type { AdapterContext } from "../types";
 import { expectRecentPinRouting } from "../../../test-helpers/recent-pin-routing";
-import { observeMonetrixRedeemRequest } from "../monetrix-funded-queue-observer";
-import { observeSaturnV2Queue } from "../saturn-v2-queue-observer";
-import { observeApyusdUnlockReceipt } from "../apyusd-unlock-receipt-observer";
+import { observeMonetrixRedeemRequest } from "../../../lib/redemption-backstop-capacity/observers/monetrix-funded-queue-observer";
+import { observeSaturnV2Queue } from "../../../lib/redemption-backstop-capacity/observers/saturn-v2-queue-observer";
+import { observeApyusdUnlockReceipt } from "../../../lib/redemption-backstop-capacity/observers/apyusd-unlock-receipt-observer";
 import monetrix from "./fixtures/monetrix-observer-pinned.json";
 import saturn from "./fixtures/saturn-observer-pinned.json";
 import { getRedemptionBackstopConfig } from "@shared/lib/redemption-backstops";
@@ -551,12 +552,14 @@ describe("specialized executable redemption observers", () => {
     "validates %s current-block freshness against wall time instead of the reserve-run start",
     async (coinId, contractAddress, clientKind) => {
       const nowSpy = vi.spyOn(Date, "now").mockReturnValue(NOW * 1_000);
+      // A reserve run's context clock is minutes old by the time this observer reads chain head.
+      const staleRunContext: AdapterContext = { nowSec: NOW - 180 };
       try {
         const observation = await observeExecutableRedemptionRoute(
           coinId,
           contractAddress,
           new AbortController().signal,
-          { nowSec: NOW - 180 },
+          staleRunContext,
           { client: client(clientKind) },
         );
 

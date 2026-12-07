@@ -4,8 +4,8 @@ import { SAME_NOTIONAL_EXIT_REQUEST_POLICY } from "@shared/lib/redemption-backst
 import { EXECUTABLE_REDEMPTION_OBSERVATION_MAX_AGE_SEC } from "@shared/lib/redemption-backstop-capacity";
 import { MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC } from "@shared/lib/live-reserve-freshness";
 import { STABLECOINS_GENERATION_CONSUMER_MAX_AGE_SEC } from "@shared/lib/api-freshness";
-import { getExecutableRedemptionObserver } from "../../cron/reserve-adapters/executable-redemption-observers";
-import { decimalNumberFromBigInt } from "../../cron/reserve-adapters/helpers";
+import { getExecutableRedemptionObserver } from "./observers/executable-redemption-observers";
+import { decimalNumberFromBigInt } from "../bigint";
 import { buildBoundedCapacityFields, type CapacityResolution, type CapacityResolverContext } from "./profile";
 
 /** Admit native output evidence before any USD arithmetic. No static fallback exists. */

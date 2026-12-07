@@ -142,7 +142,7 @@ import {
 } from "../persistence";
 import { stagedPool } from "./discovery.test-support";
 import { classifyDexPlaceholderCoverage } from "../../dex-liquidity/deployment-census-coverage";
-import { discoveryTargetCursorKey, estimateDeploymentCrawlCostMs } from "../target-window";
+import { discoveryTargetCursorKey, estimateDeploymentCrawlCostMs } from "../../../lib/dex-deployment-census-coverage";
 
 const mockValidationReferences = {
   rates: {},

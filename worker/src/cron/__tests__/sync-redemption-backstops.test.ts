@@ -11,7 +11,7 @@ import { compactCronMetadataForPersistence } from "../../lib/cron-metadata-persi
 import { EvmCodeIdentityError } from "../../lib/evm-code-identity-error";
 import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
 import type * as StoreWriteModule from "../../lib/redemption-backstops-store-write";
-import type * as ExecutableObserversModule from "../reserve-adapters/executable-redemption-observers";
+import type * as ExecutableObserversModule from "../../lib/redemption-backstop-capacity/observers/executable-redemption-observers";
 
 const mockD1 = createMockD1Preset([{ match: "FROM depeg_events", rows: [] }]);
 
@@ -89,7 +89,7 @@ vi.mock("../../lib/redemption-backstops-store-write", async (importOriginal) => 
   ...(await importOriginal<typeof StoreWriteModule>()),
   upsertRedemptionBackstopSnapshots: upsertRedemptionBackstopSnapshotsMock,
 }));
-vi.mock("../reserve-adapters/executable-redemption-observers", async (importOriginal) => ({
+vi.mock("../../lib/redemption-backstop-capacity/observers/executable-redemption-observers", async (importOriginal) => ({
   ...(await importOriginal<typeof ExecutableObserversModule>()),
   observeExecutableRedemptionRoute: observeExecutableRedemptionRouteMock,
 }));

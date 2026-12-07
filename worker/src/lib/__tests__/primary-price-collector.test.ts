@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { directUsdVenueKeys } from "../../cron/dex-liquidity/price-lineage";
+import { directUsdVenueKeys } from "../dex-liquidity-price-lineage";
 import { buildPrimarySourceCandidates, type PrimaryCollectedQuotes } from "../primary-price-collector";
 
 const makeCollected = (overrides: Partial<PrimaryCollectedQuotes> = {}): PrimaryCollectedQuotes => ({

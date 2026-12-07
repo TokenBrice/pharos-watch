@@ -10,7 +10,7 @@ import {
   orderBlacklistConfigStatesFairly,
   recordBlacklistConfigSkips,
   type BlacklistConfigState,
-} from "../state";
+} from "../../../lib/blacklist/state";
 
 const EVM_CONFIG = CONTRACT_CONFIGS.find((config) => config.chain.type !== "tron")!;
 const TRON_CONFIG = CONTRACT_CONFIGS.find((config) => config.chain.type === "tron")!;

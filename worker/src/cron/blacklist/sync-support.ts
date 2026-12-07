@@ -1,11 +1,9 @@
 import { CONTRACT_CONFIGS } from "../../lib/blacklist-contracts";
-import { includeActiveTrackedIds } from "../shared/exclude-frozen";
-import { normalizeBlacklistSyncStateKey } from "../../lib/blacklist-cache-keys";
-import { runWithOverloadRetry } from "../../lib/d1-overload-retry";
-import { inferBlacklistCursorKind, type BlacklistConfigState } from "./state";
 import type { BlacklistScanResult } from "../../lib/blacklist/shared";
 import { stripSensitive } from "../../lib/safe-error-message";
 import { BLACKLIST_API_ERROR_CONFIG_LIMIT } from "../../lib/cron-metadata-persistence";
+
+export { loadBlacklistConfigStates } from "../../lib/blacklist/config-states";
 
 type ProcessedRows = {
   insertedRows: number;
@@ -66,85 +64,6 @@ type SyncBlacklistCounters = {
     deferredToDebt: number;
   };
 };
-
-export async function loadBlacklistConfigStates(
-  db: D1Database,
-  signal?: AbortSignal,
-): Promise<{ configStates: BlacklistConfigState[]; zeroCursorConfigs: string[] }> {
-  const eligibleConfigs = includeActiveTrackedIds(CONTRACT_CONFIGS, (c) => c.stablecoinId);
-
-  // Single bulk fetch replaces per-config cursor round trips. Each config's
-  // last_block is the max over rows matching either its raw config_key or its
-  // normalized form, defaulting to 0.
-  const rows = await runWithOverloadRetry(
-    () =>
-      db
-        .prepare(
-          `SELECT
-           config_key,
-           last_block,
-           cursor_value,
-           attempt_generation,
-           last_attempted_at,
-           last_succeeded_at,
-           last_skipped_at,
-           last_failed_at,
-           consecutive_skips,
-           consecutive_failures,
-           last_outcome
-         FROM blacklist_sync_state`,
-        )
-        .all<{
-          config_key: string;
-          last_block: number;
-          cursor_value: number | null;
-          attempt_generation: number | null;
-          last_attempted_at: number | null;
-          last_succeeded_at: number | null;
-          last_skipped_at: number | null;
-          last_failed_at: number | null;
-          consecutive_skips: number | null;
-          consecutive_failures: number | null;
-          last_outcome: string | null;
-        }>(),
-    3,
-    signal,
-  );
-  type LoadedStateRow = NonNullable<typeof rows.results>[number];
-  const stateByKey = new Map<string, LoadedStateRow>();
-  for (const row of rows.results ?? []) {
-    stateByKey.set(row.config_key, row);
-  }
-
-  const configStates = eligibleConfigs.map((config) => {
-    const configKey = config.configKey;
-    const keyCandidates = [...new Set([configKey, normalizeBlacklistSyncStateKey(configKey)])];
-    const matchingRows = keyCandidates
-      .map((key) => stateByKey.get(key))
-      .filter((row): row is LoadedStateRow => row != null);
-    const cursorValue = Math.max(0, ...matchingRows.flatMap((row) => [row.last_block ?? 0, row.cursor_value ?? 0]));
-    const newestState = matchingRows.sort((a, b) => (b.attempt_generation ?? 0) - (a.attempt_generation ?? 0))[0];
-    return {
-      config,
-      configKey,
-      cursorKind: inferBlacklistCursorKind(config),
-      cursorValue,
-      attemptGeneration: newestState?.attempt_generation ?? 0,
-      lastAttemptedAt: newestState?.last_attempted_at ?? null,
-      lastSucceededAt: newestState?.last_succeeded_at ?? null,
-      lastSkippedAt: newestState?.last_skipped_at ?? null,
-      lastFailedAt: newestState?.last_failed_at ?? null,
-      consecutiveSkips: newestState?.consecutive_skips ?? 0,
-      consecutiveFailures: newestState?.consecutive_failures ?? 0,
-      lastOutcome: newestState?.last_outcome ?? null,
-    } satisfies BlacklistConfigState;
-  });
-
-  return {
-    configStates,
-    zeroCursorConfigs: configStates.filter((state) => state.cursorValue === 0).map((state) => state.configKey),
-  };
-}
 
 export function recordProcessedRows(counters: SyncBlacklistCounters, processed: ProcessedRows): void {
   counters.enrichCounters.attempted += processed.enrichCounters.attempted;

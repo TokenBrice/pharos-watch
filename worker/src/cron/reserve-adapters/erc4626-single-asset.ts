@@ -47,8 +47,8 @@ import {
 import {
   hasExecutableRedemptionObserver,
   observeExecutableRedemptionRoute,
-} from "./executable-redemption-observers";
-import type { ExecutableRedemptionObservation } from "./executable-redemption-read-client";
+} from "../../lib/redemption-backstop-capacity/observers/executable-redemption-observers";
+import type { ExecutableRedemptionObservation } from "../../lib/redemption-backstop-capacity/observers/executable-redemption-read-client";
 import { observeMorphoLenderBook } from "./morpho-lender-book";
 import { supportsLenderBookObservation } from "@shared/lib/safety-score-v9/lender-book-registry";
 

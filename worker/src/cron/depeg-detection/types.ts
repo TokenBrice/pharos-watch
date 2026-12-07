@@ -37,7 +37,7 @@ export type DepegObservationOutcome =
   | { kind: "below-floor" }
   | { kind: "unavailable"; reason: DepegObservationGapReason };
 
-export const DEPEG_CENSUS_UNAVAILABLE_ID_LIMIT = 64;
+export { DEPEG_CENSUS_UNAVAILABLE_ID_LIMIT } from "../../lib/depeg-constants";
 
 /**
  * Coverage receipt over the non-NAV PSI-eligible universe (historical members

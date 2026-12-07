@@ -1,6 +1,6 @@
 import type { Abi } from "abitype";
-import { normalizeEvmAddress } from "./evm";
-import { abiObservation, type AnyEvmObservationField, type EvmCodeIdentity } from "./evm-observation-plan";
+import { normalizeEvmAddress } from "../../reserve-observation/evm";
+import { abiObservation, type AnyEvmObservationField, type EvmCodeIdentity } from "../../reserve-observation/evm-observation-plan";
 import { fail } from "./executable-redemption-read-client";
 
 type Hex = `0x${string}`;
