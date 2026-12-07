@@ -67552,39 +67552,11 @@
       "rationale": "Re-verified at finalized Solana slot 478405175 (2026-12-07T01:43:22Z). The sUSDai Solana bridge controls (solana-susdai-spl-minter and solana-console-oft-upgrade) are governed by the same arbitrary-CPI Squads v4 3-of-3 multisig 4kw74JZfQSg7wtvZc5h2Guozayb3UUzNiuy8eZUEcqPj via vault PDA GknzTiXk2Yq5PQb4zGzkfruYQiuCyrbzCjXsNgNyX3xi without an on-chain timelock. USD.AI's published contract registry omits this Squads multisig, its signer custody, and any exhaustive Solana target/liability census, and Pharos's conservative-maximal arbitrary-call closure schema is EVM-only; residual executionScope closure is therefore researched nondisclosure while retaining the documented unbounded zero-delay mint and upgrade reach."
     },
     {
-      "id": "w4a-ctrl-all-jaaa-stellar-authority-20261207",
-      "assetId": "jaaa-janus-henderson-anemoy",
-      "scope": {
-        "pillar": "control",
-        "componentKey": "control:bridge-meta:jaaa-janus-henderson-anemoy:a42f334ed002793177bd",
-        "factorKey": "authority",
-        "routeKey": null,
-        "exposureId": "stellar:CDV6U7OEVY6KUEJ4WNS63AYB6RFU3BAE7AZJOQ7LPH447C6NWUXEZZSO",
-        "requiredDatum": "authority"
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-12-07T01:45:00Z",
-      "reviewer": "W4A-CTRL-ALL 2026-12-07",
-      "sourcesRefs": [
-        "source:09bee66ca53a965f9fa811b6",
-        "source:f8cfade52295eb0160af5810"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:81a0f5063b70e1c36b44dd9f",
-        "surface:d71aadcca2b32f8d077a1800",
-        "surface:40811e8b8159f73a13534019",
-        "surface:272948b3c5945d04650a12fe",
-        "surface:d8706dde698282b7db621662"
-      ],
-      "rationale": "Centrifuge and Anemoy publish the Stellar contract ID CDV6U7OEVY6KUEJ4WNS63AYB6RFU3BAE7AZJOQ7LPH447C6NWUXEZZSO and the Ethereum escrow address 0xf26efa5b4a207f63fdd8bb881ca789ded2ab4836, but do not publish verified Soroban contract source, administrator address, signer quorum, or upgrade authority. Stellar Expert contract API requires payment (HTTP 402), and public Soroban RPC exposes no archive-pinned ledger-entry read (latest-state simulation only, rejected under Pharos pinned-evidence rules), leaving Stellar control authority researched nondisclosure."
-    },
-    {
       "id": "w4a-ctrl-all-jaaa-stellar-capauthority-20261207",
       "assetId": "jaaa-janus-henderson-anemoy",
       "scope": {
         "pillar": "control",
-        "componentKey": "control:bridge-meta:jaaa-janus-henderson-anemoy:a42f334ed002793177bd",
+        "componentKey": "control:bridge-meta:jaaa-janus-henderson-anemoy:2504217d04a4b8e51edf",
         "factorKey": "capAuthority",
         "routeKey": null,
         "exposureId": "stellar:CDV6U7OEVY6KUEJ4WNS63AYB6RFU3BAE7AZJOQ7LPH447C6NWUXEZZSO",
@@ -67592,20 +67564,20 @@
       },
       "cause": "C",
       "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-12-07T01:45:00Z",
-      "reviewer": "W4A-CTRL-ALL 2026-12-07",
+      "reviewedAt": "2026-12-07T02:18:00Z",
+      "reviewer": "W4A-CTRL-ALL R2 2026-12-07",
       "sourcesRefs": [
-        "source:a0ca89ed5b82783bf3e794ea",
-        "source:f3c6decafca1f3b236a2f6e6"
+        "source:11bd7f6a5d89f6da22eef594",
+        "source:7e5ca2d08c2e3631a396e832"
       ],
       "searchedSurfacesRefs": [
-        "surface:81a0f5063b70e1c36b44dd9f",
-        "surface:d71aadcca2b32f8d077a1800",
+        "surface:d8706dde698282b7db621662",
+        "surface:1de0ba6a0b345a868983e4cd",
         "surface:40811e8b8159f73a13534019",
-        "surface:272948b3c5945d04650a12fe",
-        "surface:d8706dde698282b7db621662"
+        "surface:42f3168bcbd08de415d5e36d",
+        "surface:81a0f5063b70e1c36b44dd9f"
       ],
-      "rationale": "Neither Centrifuge nor Anemoy publishes verified Soroban source, on-chain supply-cap enforcement, or cap-raising authority for Stellar contract CDV6U7OEVY6KUEJ4WNS63AYB6RFU3BAE7AZJOQ7LPH447C6NWUXEZZSO; Stellar Expert API returns HTTP 402 and public Soroban RPC provides no archive-pinned state read. Cap authority for the Stellar representation is therefore researched nondisclosure."
+      "rationale": "Re-evaluated after Soroban RPC getLedgerEntries at ledger 65864572 (lastModifiedLedgerSeq 64147142) resolved the Stellar contract administrator to single-signer Ed25519 account GABYBMYEJIQWRINN27MLGXW3LQP3IH22VECAZ33YHO5SNYKCWIP5NI4U (recorded as structured control jaaa-stellar-soroban-admin). The deployed 89,735-byte Soroban WASM (hash 6c19d2b024c9a5f9bdfd00126160c280056e345e8856477a997eb6b6bcd46959, lastModifiedLedgerSeq 63919101) exports mint, burn, force_burn, pause, unpause, upgrade, allow_user, disallow_user, get_admin, grant_role, revoke_role, get_role_member, and get_existing_roles with no exported supply-cap method, and neither Centrifuge nor Anemoy publishes verified Soroban source code or supply-cap/cap-authority documentation. Because the deployed interface alone does not establish a cap and verified source is unpublished, capAuthority remains researched nondisclosure."
     }
   ],
   "sourceObservations": [
@@ -103679,47 +103651,25 @@
       }
     },
     {
-      "id": "source:09bee66ca53a965f9fa811b6",
+      "id": "source:11bd7f6a5d89f6da22eef594",
       "value": {
-        "url": "https://www.anemoy.io/funds/jaaa",
-        "observedAt": "2026-12-07T01:44:00Z",
-        "datumAsOf": "2026-09-22",
-        "location": "Anemoy JAAA fund page",
-        "excerpt": "HTTP 200 fund overview describes Janus Henderson Anemoy AAA CLO Fund without disclosing the Soroban contract administrator, mint/burn signer identity, or upgrade authority for Stellar deployment CDV6U7OEVY6KUEJ4WNS63AYB6RFU3BAE7AZJOQ7LPH447C6NWUXEZZSO.",
-        "assertion": "The issuer fund page does not disclose the Stellar Soroban contract's controller or upgrade authority."
+        "url": "https://mainnet.sorobanrpc.com",
+        "observedAt": "2026-12-07T02:18:00Z",
+        "datumAsOf": "2026-12-07",
+        "location": "Soroban RPC getLedgerEntries ContractInstance and ContractCode for CDV6U7OEVY6KUEJ4WNS63AYB6RFU3BAE7AZJOQ7LPH447C6NWUXEZZSO at ledger 65864572 (lastModifiedLedgerSeq 64147142 / 63919101)",
+        "excerpt": "Admin=GABYBMYEJIQWRINN27MLGXW3LQP3IH22VECAZ33YHO5SNYKCWIP5NI4U; TotalSupply=4860312028809000000000000; WASM 6c19d2b024c9a5f9bdfd00126160c280056e345e8856477a997eb6b6bcd46959 exports mint, burn, force_burn, pause, unpause, upgrade, allow_user, disallow_user, get_admin, grant_role, revoke_role, get_role_member, get_existing_roles; no exported supply-cap method.",
+        "assertion": "The deployed Soroban contract exposes its single-signer administrator and mint/upgrade/role interface via getLedgerEntries, but exposes no supply-cap getter or setter; the deployed ABI alone does not establish whether an internal cap or cap-raising authority exists."
       }
     },
     {
-      "id": "source:f8cfade52295eb0160af5810",
+      "id": "source:7e5ca2d08c2e3631a396e832",
       "value": {
-        "url": "https://ipfs.centrifuge.io/ipfs/bafkreihnac3pa5qpp2f2xfdpd5qp2xxmdimajkvkduokn6ue7bmacufq5m",
-        "observedAt": "2026-12-07T01:44:00Z",
-        "datumAsOf": null,
-        "location": "Official Centrifuge JAAA pool metadata JSON",
-        "excerpt": "Labels Ethereum address 0xf26efa5b4a207f63fdd8bb881ca789ded2ab4836 as Stellar Escrow JAAA, without publishing verified Soroban source, administrator address, or signer topology for Stellar contract CDV6U7OEVY6KUEJ4WNS63AYB6RFU3BAE7AZJOQ7LPH447C6NWUXEZZSO.",
-        "assertion": "Issuer pool metadata names the Ethereum escrow address but omits the Stellar Soroban contract's mint/burn and upgrade authority."
-      }
-    },
-    {
-      "id": "source:a0ca89ed5b82783bf3e794ea",
-      "value": {
-        "url": "https://www.anemoy.io/funds/jaaa",
-        "observedAt": "2026-12-07T01:44:00Z",
-        "datumAsOf": "2026-09-22",
-        "location": "Anemoy JAAA fund page",
-        "excerpt": "HTTP 200 fund overview describes Janus Henderson Anemoy AAA CLO Fund without disclosing any on-chain mint cap, escrow-coupling enforcement, or cap-raising authority for Stellar contract CDV6U7OEVY6KUEJ4WNS63AYB6RFU3BAE7AZJOQ7LPH447C6NWUXEZZSO.",
-        "assertion": "The issuer fund page does not disclose cap or mint-bound enforcement for the Stellar Soroban contract."
-      }
-    },
-    {
-      "id": "source:f3c6decafca1f3b236a2f6e6",
-      "value": {
-        "url": "https://ipfs.centrifuge.io/ipfs/bafkreihnac3pa5qpp2f2xfdpd5qp2xxmdimajkvkduokn6ue7bmacufq5m",
-        "observedAt": "2026-12-07T01:44:00Z",
-        "datumAsOf": null,
-        "location": "Official Centrifuge JAAA pool metadata JSON",
-        "excerpt": "Identifies Ethereum escrow address 0xf26efa5b4a207f63fdd8bb881ca789ded2ab4836 as Stellar Escrow JAAA without publishing Soroban mint-cap rules or cap-raising authority.",
-        "assertion": "Issuer pool metadata does not establish whether the Stellar Soroban contract enforces a supply cap or who can raise it."
+        "url": "https://docs.centrifuge.io/developer/protocol/deployments/",
+        "observedAt": "2026-12-07T02:18:00Z",
+        "datumAsOf": "2026-12-07",
+        "location": "Centrifuge protocol deployment registry — JAAA Stellar entry",
+        "excerpt": "Lists Stellar contract ID CDV6U7OEVY6KUEJ4WNS63AYB6RFU3BAE7AZJOQ7LPH447C6NWUXEZZSO without verified Soroban source code or supply-cap specification.",
+        "assertion": "Centrifuge and Anemoy publish the Stellar contract address but do not publish verified Soroban contract source, supply-cap rules, or cap-raising authority documentation."
       }
     }
   ],
@@ -119305,16 +119255,12 @@
       "value": "https://github.com/usdai-foundation/solana-oft-deployment/tree/7b3e659e224d06dac703b363df47dbe9f840eb42"
     },
     {
-      "id": "surface:d71aadcca2b32f8d077a1800",
-      "value": "https://ipfs.centrifuge.io/ipfs/bafkreihnac3pa5qpp2f2xfdpd5qp2xxmdimajkvkduokn6ue7bmacufq5m"
-    },
-    {
-      "id": "surface:272948b3c5945d04650a12fe",
-      "value": "https://api.stellar.expert/explorer/public/contract/CDV6U7OEVY6KUEJ4WNS63AYB6RFU3BAE7AZJOQ7LPH447C6NWUXEZZSO"
-    },
-    {
       "id": "surface:d8706dde698282b7db621662",
       "value": "https://mainnet.sorobanrpc.com"
+    },
+    {
+      "id": "surface:1de0ba6a0b345a868983e4cd",
+      "value": "https://horizon.stellar.org/accounts/GABYBMYEJIQWRINN27MLGXW3LQP3IH22VECAZ33YHO5SNYKCWIP5NI4U"
     }
   ]
 }

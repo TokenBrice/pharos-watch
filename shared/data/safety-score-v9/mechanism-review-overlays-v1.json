@@ -27076,7 +27076,7 @@
     {
       "assetId": "bread-bread-coop",
       "archetype": "protocol-position",
-      "reviewedAt": "2026-12-07T01:34:00Z",
+      "reviewedAt": "2026-12-07",
       "sources": [
         {
           "label": "Sourcify exact-match verified Bread implementation (gnosis, 0x3146b62466b76642127b9f4fe34fa7cd9968bf96): mint, burn, claimYield, and rescueToken guards",
@@ -27118,12 +27118,74 @@
         "encumbranceAndAllocation": {
           "applicability": "unavailable",
           "rationale": "Current Bread.sol holds sDAI shares, caps claimYield() at surplus above totalSupply, and blocks rescueToken() on sDAI, but the EIP-173 proxy is upgradeable with zero timelock by the 5-of-10 Bread Cooperative Safe and Bread Cooperative Docs publish no legally binding terms establishing whole-holder allocation, creditor exclusion, non-encumbrance, or insolvency priority.",
-          "sourceUrl": "https://docs.bread.coop/cooperative/governance/finances/"
+          "sourceUrl": "https://docs.bread.coop/cooperative/governance/finances/",
+          "review": {
+            "reviewedAt": "2026-12-07",
+            "reviewer": "Wave 4A Track 4A-2 W4A-MECH-NEW-1 2026-12-07",
+            "rationale": "Current Bread.sol holds sDAI shares, caps claimYield() at surplus above totalSupply, and blocks rescueToken() on sDAI, but the EIP-173 proxy is upgradeable with zero timelock by the 5-of-10 Bread Cooperative Safe and Bread Cooperative Docs publish no legally binding terms establishing whole-holder allocation, creditor exclusion, non-encumbrance, or insolvency priority.",
+            "sources": [
+              {
+                "label": "Bread Cooperative Docs: Finances, Core Safe 0x918def5d593f46735f74f9e2b280fe51af3a99ad, and Solidarity Fund treasury separation",
+                "url": "https://docs.bread.coop/cooperative/governance/finances/"
+              },
+              {
+                "label": "Sourcify exact-match verified Bread implementation (gnosis, 0x3146b62466b76642127b9f4fe34fa7cd9968bf96): mint, burn, claimYield, and rescueToken guards",
+                "url": "https://repo.sourcify.dev/100/0x3146b62466b76642127b9f4fe34fa7cd9968bf96"
+              },
+              {
+                "label": "Bread Cooperative Docs: BREAD Token overview and Gnosis Chain contract address",
+                "url": "https://docs.bread.coop/cooperative/currency/bread-token/"
+              },
+              {
+                "label": "Bread Cooperative Docs: Solidarity Fund baking, burning, and monthly yield distribution",
+                "url": "https://docs.bread.coop/tools/solidarity-fund/how-it-works/"
+              },
+              {
+                "label": "Gnosis Chain finalized block 49657993 (2026-12-07T01:30:20Z, hash 0xcc44e3ad9875a81a20f2df4d06570e85b1c4d52c08241c46d05d77f6a49205fe): pinned BREAD, sDAI, and proxy slot census",
+                "url": "https://gnosis.blockscout.com/block/49657993"
+              },
+              {
+                "label": "Gnosis Chain public JSON-RPC used for pinned eth_call and storage reads at block 49657993",
+                "url": "https://rpc.gnosischain.com"
+              }
+            ]
+          }
         },
         "defaultRecovery": {
           "applicability": "unavailable",
           "rationale": "Verified Bread.sol and Solidarity Fund documentation establish ordinary 1:1 burn() via sDAI withdrawal only; neither discloses a funded backstop, pro-rata shortfall handling if sDAI assets fall below BREAD supply, or enforceable default and insolvency priority. Happy-path ERC-4626 conversion does not prove stressed recovery.",
-          "sourceUrl": "https://repo.sourcify.dev/100/0x3146b62466b76642127b9f4fe34fa7cd9968bf96"
+          "sourceUrl": "https://repo.sourcify.dev/100/0x3146b62466b76642127b9f4fe34fa7cd9968bf96",
+          "review": {
+            "reviewedAt": "2026-12-07",
+            "reviewer": "Wave 4A Track 4A-2 W4A-MECH-NEW-1 2026-12-07",
+            "rationale": "Verified Bread.sol and Solidarity Fund documentation establish ordinary 1:1 burn() via sDAI withdrawal only; neither discloses a funded backstop, pro-rata shortfall handling if sDAI assets fall below BREAD supply, or enforceable default and insolvency priority. Happy-path ERC-4626 conversion does not prove stressed recovery.",
+            "sources": [
+              {
+                "label": "Sourcify exact-match verified Bread implementation (gnosis, 0x3146b62466b76642127b9f4fe34fa7cd9968bf96): mint, burn, claimYield, and rescueToken guards",
+                "url": "https://repo.sourcify.dev/100/0x3146b62466b76642127b9f4fe34fa7cd9968bf96"
+              },
+              {
+                "label": "Bread Cooperative Docs: BREAD Token overview and Gnosis Chain contract address",
+                "url": "https://docs.bread.coop/cooperative/currency/bread-token/"
+              },
+              {
+                "label": "Bread Cooperative Docs: Solidarity Fund baking, burning, and monthly yield distribution",
+                "url": "https://docs.bread.coop/tools/solidarity-fund/how-it-works/"
+              },
+              {
+                "label": "Bread Cooperative Docs: Finances, Core Safe 0x918def5d593f46735f74f9e2b280fe51af3a99ad, and Solidarity Fund treasury separation",
+                "url": "https://docs.bread.coop/cooperative/governance/finances/"
+              },
+              {
+                "label": "Gnosis Chain finalized block 49657993 (2026-12-07T01:30:20Z, hash 0xcc44e3ad9875a81a20f2df4d06570e85b1c4d52c08241c46d05d77f6a49205fe): pinned BREAD, sDAI, and proxy slot census",
+                "url": "https://gnosis.blockscout.com/block/49657993"
+              },
+              {
+                "label": "Gnosis Chain public JSON-RPC used for pinned eth_call and storage reads at block 49657993",
+                "url": "https://rpc.gnosischain.com"
+              }
+            ]
+          }
         }
       }
     },
@@ -27174,7 +27236,7 @@
     {
       "assetId": "fliteusd-fluid",
       "archetype": "protocol-position",
-      "reviewedAt": "2026-12-07T01:35:00Z",
+      "reviewedAt": "2026-12-07",
       "sources": [
         {
           "label": "Verified FluidLiteVaultProxy source on Ethereum Blockscout (0x273da948aca9261043fbdb2a857bc255ecc29012)",
@@ -27210,22 +27272,146 @@
         "liabilityConservation": {
           "applicability": "unavailable",
           "rationale": "FluidLiteVault.totalAssets() (29,494,934.634009 USDC at Ethereum block 26575010) multiplies totalSupply() by an administered upward-only _exchangePrice rather than live mark-to-market holdings. Directly verified fUSDC vault buffer was 0.071027 USDC (0.00%) and StrategyHandler.getIdleAssets() was 50,541.311027 USDC (0.17%), leaving ~99.83% in four multi-chain strategy proxies while StrategyHandler.getNetAssets() reverted on-chain; no dated itemized whole-book net asset reconciliation is published.",
-          "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xe16ccc91a8134d428e7b6240177f9e2b227b9743"
+          "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xe16ccc91a8134d428e7b6240177f9e2b227b9743",
+          "review": {
+            "reviewedAt": "2026-12-07",
+            "reviewer": "Wave 4A Track 4A-2 W4A-MECH-NEW-1 2026-12-07",
+            "rationale": "FluidLiteVault.totalAssets() (29,494,934.634009 USDC at Ethereum block 26575010) multiplies totalSupply() by an administered upward-only _exchangePrice rather than live mark-to-market holdings. Directly verified fUSDC vault buffer was 0.071027 USDC (0.00%) and StrategyHandler.getIdleAssets() was 50,541.311027 USDC (0.17%), leaving ~99.83% in four multi-chain strategy proxies while StrategyHandler.getNetAssets() reverted on-chain; no dated itemized whole-book net asset reconciliation is published.",
+            "sources": [
+              {
+                "label": "Verified FluidLiteVault UUPS implementation source (0xe16ccc91a8134d428e7b6240177f9e2b227b9743): upward-only _exchangePrice, idle-only withdraw/redeem, pullFunds, and pause gates",
+                "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xe16ccc91a8134d428e7b6240177f9e2b227b9743"
+              },
+              {
+                "label": "Verified FluidLiteVaultProxy source on Ethereum Blockscout (0x273da948aca9261043fbdb2a857bc255ecc29012)",
+                "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x273da948aca9261043fbdb2a857bc255ecc29012"
+              },
+              {
+                "label": "Verified StrategyHandler InfiniteProxy source (0x066e84ca92529b500592867d0be89e78563fa965)",
+                "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x066e84ca92529b500592867d0be89e78563fa965"
+              },
+              {
+                "label": "Verified StrategyHandlerDummy interface (0x968505c71ec9f258d5d48e59a48486b866b5ce96)",
+                "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x968505c71ec9f258d5d48e59a48486b866b5ce96"
+              },
+              {
+                "label": "Fluid Terms of Service",
+                "url": "https://fluid.io/terms"
+              },
+              {
+                "label": "Ethereum PublicNode RPC: pinned reads at finalized block 26575010 (2026-12-07T01:20:23Z, hash 0x086ddceda4b6cebc4409173c82e459a9257304c955d01c82c2a31e2da7bcb219)",
+                "url": "https://ethereum-rpc.publicnode.com"
+              }
+            ]
+          }
         },
         "positionCustody": {
           "applicability": "unavailable",
           "rationale": "While FluidLiteVault, Fluid fUSDC, and StrategyHandler are identified on Ethereum, ~99.83% of vault totalAssets() at block 26575010 is pulled via StrategyHandler.pullFunds() into four registered upgradeable strategy proxies spanning Ethereum, Solana (L1 proxy), Arbitrum, and Plasma. Complete itemized downstream custody locations, cross-chain bridge/Solana custodians, and continuity protections are not reconciled to the whole holder claim.",
-          "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x066e84ca92529b500592867d0be89e78563fa965"
+          "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x066e84ca92529b500592867d0be89e78563fa965",
+          "review": {
+            "reviewedAt": "2026-12-07",
+            "reviewer": "Wave 4A Track 4A-2 W4A-MECH-NEW-1 2026-12-07",
+            "rationale": "While FluidLiteVault, Fluid fUSDC, and StrategyHandler are identified on Ethereum, ~99.83% of vault totalAssets() at block 26575010 is pulled via StrategyHandler.pullFunds() into four registered upgradeable strategy proxies spanning Ethereum, Solana (L1 proxy), Arbitrum, and Plasma. Complete itemized downstream custody locations, cross-chain bridge/Solana custodians, and continuity protections are not reconciled to the whole holder claim.",
+            "sources": [
+              {
+                "label": "Verified StrategyHandler InfiniteProxy source (0x066e84ca92529b500592867d0be89e78563fa965)",
+                "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x066e84ca92529b500592867d0be89e78563fa965"
+              },
+              {
+                "label": "Verified FluidLiteVaultProxy source on Ethereum Blockscout (0x273da948aca9261043fbdb2a857bc255ecc29012)",
+                "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x273da948aca9261043fbdb2a857bc255ecc29012"
+              },
+              {
+                "label": "Verified FluidLiteVault UUPS implementation source (0xe16ccc91a8134d428e7b6240177f9e2b227b9743): upward-only _exchangePrice, idle-only withdraw/redeem, pullFunds, and pause gates",
+                "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xe16ccc91a8134d428e7b6240177f9e2b227b9743"
+              },
+              {
+                "label": "Verified StrategyHandlerDummy interface (0x968505c71ec9f258d5d48e59a48486b866b5ce96)",
+                "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x968505c71ec9f258d5d48e59a48486b866b5ce96"
+              },
+              {
+                "label": "Fluid Terms of Service",
+                "url": "https://fluid.io/terms"
+              },
+              {
+                "label": "Ethereum PublicNode RPC: pinned reads at finalized block 26575010 (2026-12-07T01:20:23Z, hash 0x086ddceda4b6cebc4409173c82e459a9257304c955d01c82c2a31e2da7bcb219)",
+                "url": "https://ethereum-rpc.publicnode.com"
+              }
+            ]
+          }
         },
         "encumbranceAndAllocation": {
           "applicability": "unavailable",
           "rationale": "StrategyHandler is an upgradeable InfiniteProxy deploying capital across four multi-chain strategy proxies with multi-token swap permissions while getNetAssets() reverts on-chain. Neither the contracts nor Fluid public disclosures provide a matched whole-book inventory of sub-positions, leverage/debt encumbrances, competing creditors, or enforceable legal allocation and reuse limits.",
-          "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x968505c71ec9f258d5d48e59a48486b866b5ce96"
+          "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x968505c71ec9f258d5d48e59a48486b866b5ce96",
+          "review": {
+            "reviewedAt": "2026-12-07",
+            "reviewer": "Wave 4A Track 4A-2 W4A-MECH-NEW-1 2026-12-07",
+            "rationale": "StrategyHandler is an upgradeable InfiniteProxy deploying capital across four multi-chain strategy proxies with multi-token swap permissions while getNetAssets() reverts on-chain. Neither the contracts nor Fluid public disclosures provide a matched whole-book inventory of sub-positions, leverage/debt encumbrances, competing creditors, or enforceable legal allocation and reuse limits.",
+            "sources": [
+              {
+                "label": "Verified StrategyHandlerDummy interface (0x968505c71ec9f258d5d48e59a48486b866b5ce96)",
+                "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x968505c71ec9f258d5d48e59a48486b866b5ce96"
+              },
+              {
+                "label": "Verified FluidLiteVaultProxy source on Ethereum Blockscout (0x273da948aca9261043fbdb2a857bc255ecc29012)",
+                "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x273da948aca9261043fbdb2a857bc255ecc29012"
+              },
+              {
+                "label": "Verified FluidLiteVault UUPS implementation source (0xe16ccc91a8134d428e7b6240177f9e2b227b9743): upward-only _exchangePrice, idle-only withdraw/redeem, pullFunds, and pause gates",
+                "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xe16ccc91a8134d428e7b6240177f9e2b227b9743"
+              },
+              {
+                "label": "Verified StrategyHandler InfiniteProxy source (0x066e84ca92529b500592867d0be89e78563fa965)",
+                "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x066e84ca92529b500592867d0be89e78563fa965"
+              },
+              {
+                "label": "Fluid Terms of Service",
+                "url": "https://fluid.io/terms"
+              },
+              {
+                "label": "Ethereum PublicNode RPC: pinned reads at finalized block 26575010 (2026-12-07T01:20:23Z, hash 0x086ddceda4b6cebc4409173c82e459a9257304c955d01c82c2a31e2da7bcb219)",
+                "url": "https://ethereum-rpc.publicnode.com"
+              }
+            ]
+          }
         },
         "defaultRecovery": {
           "applicability": "unavailable",
           "rationale": "Verified FluidLiteVault.updateExchangePrice() reverts on any downward price adjustment (LiteVault__ExchangePriceDecrease) and withdraw()/redeem() draw solely from the vault fUSDC buffer (0.071027 USDC at block 26575010) and revert when idle liquidity is insufficient or withdrawals are paused. Neither contract code nor Fluid disclosures establish a loss/bad-debt waterfall, shortfall allocation procedure, funded backstop, or enforceable holder default priority.",
-          "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xe16ccc91a8134d428e7b6240177f9e2b227b9743"
+          "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xe16ccc91a8134d428e7b6240177f9e2b227b9743",
+          "review": {
+            "reviewedAt": "2026-12-07",
+            "reviewer": "Wave 4A Track 4A-2 W4A-MECH-NEW-1 2026-12-07",
+            "rationale": "Verified FluidLiteVault.updateExchangePrice() reverts on any downward price adjustment (LiteVault__ExchangePriceDecrease) and withdraw()/redeem() draw solely from the vault fUSDC buffer (0.071027 USDC at block 26575010) and revert when idle liquidity is insufficient or withdrawals are paused. Neither contract code nor Fluid disclosures establish a loss/bad-debt waterfall, shortfall allocation procedure, funded backstop, or enforceable holder default priority.",
+            "sources": [
+              {
+                "label": "Verified FluidLiteVault UUPS implementation source (0xe16ccc91a8134d428e7b6240177f9e2b227b9743): upward-only _exchangePrice, idle-only withdraw/redeem, pullFunds, and pause gates",
+                "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xe16ccc91a8134d428e7b6240177f9e2b227b9743"
+              },
+              {
+                "label": "Verified FluidLiteVaultProxy source on Ethereum Blockscout (0x273da948aca9261043fbdb2a857bc255ecc29012)",
+                "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x273da948aca9261043fbdb2a857bc255ecc29012"
+              },
+              {
+                "label": "Verified StrategyHandler InfiniteProxy source (0x066e84ca92529b500592867d0be89e78563fa965)",
+                "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x066e84ca92529b500592867d0be89e78563fa965"
+              },
+              {
+                "label": "Verified StrategyHandlerDummy interface (0x968505c71ec9f258d5d48e59a48486b866b5ce96)",
+                "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x968505c71ec9f258d5d48e59a48486b866b5ce96"
+              },
+              {
+                "label": "Fluid Terms of Service",
+                "url": "https://fluid.io/terms"
+              },
+              {
+                "label": "Ethereum PublicNode RPC: pinned reads at finalized block 26575010 (2026-12-07T01:20:23Z, hash 0x086ddceda4b6cebc4409173c82e459a9257304c955d01c82c2a31e2da7bcb219)",
+                "url": "https://ethereum-rpc.publicnode.com"
+              }
+            ]
+          }
         }
       }
     },
@@ -27268,7 +27454,7 @@
     {
       "assetId": "gpyusdse-galaxy",
       "archetype": "protocol-position",
-      "reviewedAt": "2026-12-07T01:37:30Z",
+      "reviewedAt": "2026-12-07",
       "sources": [
         {
           "label": "Sourcify verified immutable VaultV2 source on StableChain (chain 988, 0x8c3250f028a2c8d29319eb3ee3214b90462394ba)",
@@ -27310,12 +27496,74 @@
         "encumbranceAndAllocation": {
           "applicability": "unavailable",
           "rationale": "Same-block idle and sole-market lending positions are pinned, but Galaxy Curation LLC Terms of Use and VaultV2 code do not establish enforceable whole-holder legal allocation, competing-creditor exclusions, legal encumbrance, or insolvency priority across the looped PYUSD lending and LayerZero OFT weETH collateral layers.",
-          "sourceUrl": "https://docs.curation.galaxy.com/legal/terms-of-use"
+          "sourceUrl": "https://docs.curation.galaxy.com/legal/terms-of-use",
+          "review": {
+            "reviewedAt": "2026-12-07",
+            "reviewer": "Wave 4A Track 4A-2 W4A-MECH-NEW-1 2026-12-07",
+            "rationale": "Same-block idle and sole-market lending positions are pinned, but Galaxy Curation LLC Terms of Use and VaultV2 code do not establish enforceable whole-holder legal allocation, competing-creditor exclusions, legal encumbrance, or insolvency priority across the looped PYUSD lending and LayerZero OFT weETH collateral layers.",
+            "sources": [
+              {
+                "label": "Galaxy Curation LLC Terms of Use: non-custodial curator role, no fiduciary duty, no loss backstop, and liability cap",
+                "url": "https://docs.curation.galaxy.com/legal/terms-of-use"
+              },
+              {
+                "label": "Sourcify verified immutable VaultV2 source on StableChain (chain 988, 0x8c3250f028a2c8d29319eb3ee3214b90462394ba)",
+                "url": "https://sourcify.dev/server/v2/contract/988/0x8c3250f028a2c8d29319eb3ee3214b90462394ba?fields=all"
+              },
+              {
+                "label": "Sourcify verified MorphoMarketV1AdapterV2 source on StableChain (chain 988, 0xd5f963aea47f502b7c4ec4bcd6b4ba08d7f44cd6)",
+                "url": "https://sourcify.dev/server/v2/contract/988/0xd5f963aea47f502b7c4ec4bcd6b4ba08d7f44cd6?fields=all"
+              },
+              {
+                "label": "Sourcify verified Morpho Blue core source on StableChain (chain 988, 0xa40103088a899514e3fe474cd3cc5bf811b1102e)",
+                "url": "https://sourcify.dev/server/v2/contract/988/0xa40103088a899514e3fe474cd3cc5bf811b1102e?fields=all"
+              },
+              {
+                "label": "Morpho Vault V2 documentation: adapters, caps, loss recognition, and non-custodial exits",
+                "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
+              },
+              {
+                "label": "StableChain public RPC: pinned reads at block 49622543 (2026-12-07T01:36:48Z, hash 0x65644f0c74af76ff142343b75d51e94ca84a81be848583988e477284dd084313)",
+                "url": "https://rpc.stable.xyz"
+              }
+            ]
+          }
         },
         "defaultRecovery": {
           "applicability": "unavailable",
           "rationale": "Morpho VaultV2 code defines pro-rata bad-debt reduction of NAV and zero-penalty forceDeallocate while liquidityAdapter remains unset (limiting ordinary exits to 2.354% idle PYUSD) and total vault claims ($88.32M) equal 5.62x total native Stable PYUSD supply ($15.70M) at 89.82% market utilization. Neither code nor Galaxy Curation LLC Terms of Use establishes enforceable legal default priority, funded loss recovery, or stressed full-book realization.",
-          "sourceUrl": "https://docs.curation.galaxy.com/legal/terms-of-use"
+          "sourceUrl": "https://docs.curation.galaxy.com/legal/terms-of-use",
+          "review": {
+            "reviewedAt": "2026-12-07",
+            "reviewer": "Wave 4A Track 4A-2 W4A-MECH-NEW-1 2026-12-07",
+            "rationale": "Morpho VaultV2 code defines pro-rata bad-debt reduction of NAV and zero-penalty forceDeallocate while liquidityAdapter remains unset (limiting ordinary exits to 2.354% idle PYUSD) and total vault claims ($88.32M) equal 5.62x total native Stable PYUSD supply ($15.70M) at 89.82% market utilization. Neither code nor Galaxy Curation LLC Terms of Use establishes enforceable legal default priority, funded loss recovery, or stressed full-book realization.",
+            "sources": [
+              {
+                "label": "Galaxy Curation LLC Terms of Use: non-custodial curator role, no fiduciary duty, no loss backstop, and liability cap",
+                "url": "https://docs.curation.galaxy.com/legal/terms-of-use"
+              },
+              {
+                "label": "Sourcify verified immutable VaultV2 source on StableChain (chain 988, 0x8c3250f028a2c8d29319eb3ee3214b90462394ba)",
+                "url": "https://sourcify.dev/server/v2/contract/988/0x8c3250f028a2c8d29319eb3ee3214b90462394ba?fields=all"
+              },
+              {
+                "label": "Sourcify verified MorphoMarketV1AdapterV2 source on StableChain (chain 988, 0xd5f963aea47f502b7c4ec4bcd6b4ba08d7f44cd6)",
+                "url": "https://sourcify.dev/server/v2/contract/988/0xd5f963aea47f502b7c4ec4bcd6b4ba08d7f44cd6?fields=all"
+              },
+              {
+                "label": "Sourcify verified Morpho Blue core source on StableChain (chain 988, 0xa40103088a899514e3fe474cd3cc5bf811b1102e)",
+                "url": "https://sourcify.dev/server/v2/contract/988/0xa40103088a899514e3fe474cd3cc5bf811b1102e?fields=all"
+              },
+              {
+                "label": "Morpho Vault V2 documentation: adapters, caps, loss recognition, and non-custodial exits",
+                "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
+              },
+              {
+                "label": "StableChain public RPC: pinned reads at block 49622543 (2026-12-07T01:36:48Z, hash 0x65644f0c74af76ff142343b75d51e94ca84a81be848583988e477284dd084313)",
+                "url": "https://rpc.stable.xyz"
+              }
+            ]
+          }
         }
       }
     },
@@ -27358,7 +27606,7 @@
     {
       "assetId": "steakusdc-steakhouse-base",
       "archetype": "protocol-position",
-      "reviewedAt": "2026-12-07T01:37:00Z",
+      "reviewedAt": "2026-12-07",
       "sources": [
         {
           "label": "Sourcify exact verified VaultV2 source on Base (chain 8453, 0xbeef0e0834849acc03f0089f01f4f1eeb06873c9)",
@@ -27404,7 +27652,42 @@
         "encumbranceAndAllocation": {
           "applicability": "unavailable",
           "rationale": "Exact immutable VaultV2 code and Carniceria Tropical SA Terms of Use do not establish enforceable whole-holder legal allocation, all competing-creditor claims, legal encumbrance, or insolvency priority across lending and borrower-collateral layers. Intentional strategy lending is not legal repledging permission.",
-          "sourceUrl": "https://www.steakhouse.financial/docs/documents/disclaimers/vaults"
+          "sourceUrl": "https://www.steakhouse.financial/docs/documents/disclaimers/vaults",
+          "review": {
+            "reviewedAt": "2026-12-07",
+            "reviewer": "Wave 4A Track 4A-2 W4A-MECH-NEW-1 2026-12-07",
+            "rationale": "Exact immutable VaultV2 code and Carniceria Tropical SA Terms of Use do not establish enforceable whole-holder legal allocation, all competing-creditor claims, legal encumbrance, or insolvency priority across lending and borrower-collateral layers. Intentional strategy lending is not legal repledging permission.",
+            "sources": [
+              {
+                "label": "Steakhouse Financial DeFi Vaults Terms of Use (Carniceria Tropical SA): non-custodial curator role, no fiduciary or custodial duty, smart contracts govern distribution",
+                "url": "https://www.steakhouse.financial/docs/documents/disclaimers/vaults"
+              },
+              {
+                "label": "Sourcify exact verified VaultV2 source on Base (chain 8453, 0xbeef0e0834849acc03f0089f01f4f1eeb06873c9)",
+                "url": "https://sourcify.dev/server/v2/contract/8453/0xbeef0e0834849acc03f0089f01f4f1eeb06873c9?fields=all"
+              },
+              {
+                "label": "Sourcify exact verified MorphoMarketV1AdapterV2 source on Base (chain 8453, 0xfdd31cdf6712c47a4e67037d9f2e35587f5404c0)",
+                "url": "https://sourcify.dev/server/v2/contract/8453/0xfdd31cdf6712c47a4e67037d9f2e35587f5404c0?fields=all"
+              },
+              {
+                "label": "Steakhouse Supervisor v2 documentation: 14-day action delays, Sentinel role, and Aragon DAO Guardian veto",
+                "url": "https://www.steakhouse.financial/docs/products/infrastructure/supervisor-v2.md"
+              },
+              {
+                "label": "Morpho Vault V2 documentation: immutable non-custodial adapters, caps, roles, and loss recognition",
+                "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
+              },
+              {
+                "label": "Morpho liquidity curation documentation: liquidityAdapter withdrawals, market-liquidity limits, and forceDeallocate in-kind exit",
+                "url": "https://docs.morpho.org/curate/concepts/liquidity.md"
+              },
+              {
+                "label": "Base PublicNode RPC: pinned reads at finalized block 67078288 (2026-12-07T01:13:53Z, hash 0x012b1e89e7508ccc88a747f0c68b34dca4d520463493b475138187b9077cdd69)",
+                "url": "https://base-rpc.publicnode.com"
+              }
+            ]
+          }
         },
         "defaultRecovery": {
           "quality": "limited"
@@ -27454,7 +27737,7 @@
     {
       "assetId": "svzchf-frankencoin",
       "archetype": "protocol-position",
-      "reviewedAt": "2026-12-07T01:36:00Z",
+      "reviewedAt": "2026-12-07",
       "sources": [
         {
           "label": "Verified immutable SavingsVaultZCHF_2 source on Ethereum Blockscout (0xe5f130253ff137f9917c0107659a4c5262abf6b0)",
@@ -27495,7 +27778,34 @@
         "defaultRecovery": {
           "applicability": "unavailable",
           "rationale": "Verified SavingsVaultZCHF_2 and Frankencoin Savings establish synchronous ordinary withdrawal into ZCHF, and Frankencoin Risks documentation describes parent-level ZCHF minter-reserve and equity loss ordering, but no wrapper-local stressed default recovery waterfall, enforceable legal holder priority, or funded local backstop is established. Ordinary ERC-4626 conversion into parent ZCHF does not prove stressed recovery.",
-          "sourceUrl": "https://docs.frankencoin.com/risks"
+          "sourceUrl": "https://docs.frankencoin.com/risks",
+          "review": {
+            "reviewedAt": "2026-12-07",
+            "reviewer": "Wave 4A Track 4A-2 W4A-MECH-NEW-1 2026-12-07",
+            "rationale": "Verified SavingsVaultZCHF_2 and Frankencoin Savings establish synchronous ordinary withdrawal into ZCHF, and Frankencoin Risks documentation describes parent-level ZCHF minter-reserve and equity loss ordering, but no wrapper-local stressed default recovery waterfall, enforceable legal holder priority, or funded local backstop is established. Ordinary ERC-4626 conversion into parent ZCHF does not prove stressed recovery.",
+            "sources": [
+              {
+                "label": "Frankencoin Documentation: Risks, collateral shortfalls, and system reserve/equity loss order",
+                "url": "https://docs.frankencoin.com/risks"
+              },
+              {
+                "label": "Verified immutable SavingsVaultZCHF_2 source on Ethereum Blockscout (0xe5f130253ff137f9917c0107659a4c5262abf6b0)",
+                "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xe5f130253ff137f9917c0107659a4c5262abf6b0"
+              },
+              {
+                "label": "Verified immutable Frankencoin Savings, AbstractSavings, and Leadrate source on Ethereum Blockscout (0x27d9ad987bde08a0d083ef7e0e4043c857a17b38)",
+                "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x27d9ad987bde08a0d083ef7e0e4043c857a17b38"
+              },
+              {
+                "label": "Frankencoin Documentation: Savings module terms, Leadrate interest funded from equity, and non-lending attribution",
+                "url": "https://docs.frankencoin.com/savings"
+              },
+              {
+                "label": "Ethereum PublicNode RPC: pinned reads at finalized block 26575010 (2026-12-07T01:20:23Z, hash 0x086ddceda4b6cebc4409173c82e459a9257304c955d01c82c2a31e2da7bcb219)",
+                "url": "https://ethereum-rpc.publicnode.com"
+              }
+            ]
+          }
         }
       }
     },

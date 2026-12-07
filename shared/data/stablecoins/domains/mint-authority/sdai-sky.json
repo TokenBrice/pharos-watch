@@ -172,7 +172,8 @@
                 "0x29ae8114",
                 "0x65fae35e",
                 "0x9c52a7f1",
-                "0x69245009"
+                "0x69245009",
+                "0xd4e8be83"
               ],
               "callMode": "call",
               "capabilities": [
@@ -204,7 +205,7 @@
             }
           ]
         },
-        "evidence": "At Ethereum block 26575010 (hash 0x086ddceda4b6cebc4409173c82e459a9257304c955d01c82c2a31e2da7bcb219, 2026-12-07T01:20:23Z), complete genesis-to-pin LogNote rely/deny census on Pot 0x197e90f9fad81970ba7976f33cbd77088e5d7cf7 (10 events) plus pinned wards() reads confirm exactly three live wards: Sky Pause Proxy 0xbe8e3e3618f7474f8cb1d074a26affef007e98fb, SPBEAM 0x36b072ed8afe665e3aa6daba79decbec63752b22, and End 0x0e2e8f1d1326a4b9633d96222ce399c708b19c28. PauseProxy.owner() returns DSPause 0xbe286431454714f511008713973d3b053a2d38f3 with owner 0x0, authority SKYChief 0x929d9a1435662357f54adcf64dcee4d6b867a6f9, and delay 172800 seconds. Pause Proxy governs Pot.file(dsr), Pot.rely, Pot.deny and Pot.cage after the 48-hour Pause delay."
+        "evidence": "At Ethereum block 26575010 (hash 0x086ddceda4b6cebc4409173c82e459a9257304c955d01c82c2a31e2da7bcb219, 2026-12-07T01:20:23Z), complete genesis-to-pin LogNote rely/deny census on Pot 0x197e90f9fad81970ba7976f33cbd77088e5d7cf7 (10 events) plus pinned wards() reads confirm exactly three live wards: Sky Pause Proxy 0xbe8e3e3618f7474f8cb1d074a26affef007e98fb, SPBEAM 0x36b072ed8afe665e3aa6daba79decbec63752b22, and End 0x0e2e8f1d1326a4b9633d96222ce399c708b19c28. PauseProxy.owner() returns DSPause 0xbe286431454714f511008713973d3b053a2d38f3 with owner 0x0, authority SKYChief 0x929d9a1435662357f54adcf64dcee4d6b867a6f9, and delay 172800 seconds. Pause Proxy governs Pot.file(bytes32,uint256) (dsr), Pot.file(bytes32,address) (0xd4e8be83, setting vow, the debt-accounting target passed to vat.suck during drip()), Pot.rely, Pot.deny and Pot.cage after the 48-hour Pause delay."
       },
       {
         "chain": "ethereum",
@@ -318,17 +319,17 @@
               "reactivationRefs": [],
               "permissionChangeRefs": [
                 "spbeam-pause-administration",
-                "spbeam-halt-and-file"
+                "spbeam-mom-halt"
               ],
               "upgradeRefs": [],
               "bypassRefs": []
             },
             {
-              "id": "spbeam-halt-and-file",
-              "targetDeployment": "ethereum:0x36b072ed8afe665e3aa6daba79decbec63752b22",
+              "id": "spbeam-mom-halt",
+              "targetDeployment": "ethereum:0xf0c6e6ec8b367cc483a411e595d3ba0a816d37d0",
               "entrypointKind": "evm-selector",
               "entrypoints": [
-                "0x29ae8114"
+                "0x364db0fc"
               ],
               "callMode": "call",
               "capabilities": [
@@ -338,8 +339,8 @@
                 "kind": "not-applicable",
                 "bound": null
               },
-              "claimImpairment": "unbounded",
-              "economicLossScope": "global-claim",
+              "claimImpairment": "none",
+              "economicLossScope": "access-only",
               "unavoidableDelaySec": 0,
               "activation": "active",
               "affectedLiabilityIds": [
@@ -350,7 +351,9 @@
                 "ethereum:0x83f20f44975d03b1b09e64809b757c47f942beea"
               ],
               "reach": "root",
-              "controlRefs": [],
+              "controlRefs": [
+                "delegated-dsr-update"
+              ],
               "reactivationRefs": [],
               "permissionChangeRefs": [
                 "spbeam-pause-administration"
@@ -364,6 +367,7 @@
               "entrypointKind": "evm-selector",
               "entrypoints": [
                 "0x1a0b287e",
+                "0x29ae8114",
                 "0x65c4ce7a",
                 "0x65fae35e",
                 "0x9c52a7f1",
@@ -391,7 +395,7 @@
               "reach": "root",
               "controlRefs": [
                 "delegated-dsr-update",
-                "spbeam-halt-and-file"
+                "spbeam-mom-halt"
               ],
               "reactivationRefs": [],
               "permissionChangeRefs": [],
@@ -400,7 +404,7 @@
             }
           ]
         },
-        "evidence": "At Ethereum block 26575010 (hash 0x086ddceda4b6cebc4409173c82e459a9257304c955d01c82c2a31e2da7bcb219, 2026-12-07T01:20:23Z), Pot.wards(SPBEAM 0x36b072ed8afe665e3aa6daba79decbec63752b22) returned 1 and SPBEAM.pot() returned Pot 0x197e90f9fad81970ba7976f33cbd77088e5d7cf7. SPBEAM runtime (6,009 bytes, SHA-256 e1d23692fa9f0c430fc4ddba97aa74760e1fca8cceb921aabbb0d2418d7ee868) matches verified source and emitted zero logs between blocks 26471602 and 26575010. cfgs(DSR) returned min=0, max=3000, step=400 bps; tau=57600s, bad=0, toc=1791392327; wards={PauseProxy, SPBEAMMom}; sole bud=Safe 0xe1c6f81d0c3cd570a77813b81aa064c5fff80309. SPBEAM can update Pot.dsr within bounds without waiting for the 48-hour DSPause, while PauseProxy retains ward-level file/rely/deny/kiss/diss administration."
+        "evidence": "At Ethereum block 26575010 (hash 0x086ddceda4b6cebc4409173c82e459a9257304c955d01c82c2a31e2da7bcb219, 2026-12-07T01:20:23Z), Pot.wards(SPBEAM 0x36b072ed8afe665e3aa6daba79decbec63752b22) returned 1 and SPBEAM.pot() returned Pot 0x197e90f9fad81970ba7976f33cbd77088e5d7cf7. SPBEAM runtime (6,009 bytes, SHA-256 e1d23692fa9f0c430fc4ddba97aa74760e1fca8cceb921aabbb0d2418d7ee868) matches verified source and emitted zero logs between blocks 26471602 and 26575010. cfgs(DSR) returned min=0, max=3000, step=400 bps; tau=57600s, bad=0, toc=1791392327; wards={PauseProxy, SPBEAMMom}; sole bud=Safe 0xe1c6f81d0c3cd570a77813b81aa064c5fff80309. SPBEAM can update Pot.dsr within bounds without waiting for the 48-hour DSPause. SPBEAMMom.halt(address) (0x364db0fc) bypasses DSPause only to call SPBEAM.file(\"bad\", 1) (disabling delegated set() updates, no claim impairment); it cannot alter tau or toc. PauseProxy retains 48-hour delayed ward-level administration over SPBEAM.file(bytes32,uint256) (bad/tau/toc), file(bytes32,bytes32,uint256), rely, deny, kiss, and diss."
       }
     ],
     "economicCapSemantics": "bounded",

@@ -30,7 +30,7 @@
         "directMintAbility": "direct",
         "chain": "ethereum",
         "canRaiseCap": "unknown",
-        "evidence": "Round-2 enumeration of all 19 indexed SetModule events returned 11 distinct historical modules with no next page. At Ethereum block 26098754, checkValidModule returned true for 0xfb46481a9819e068af0eb64a2c2824fcecaaaa45 and the USDC/USDT swap modules. Re-verified at finalized Ethereum block 26575010 (hash 0x086ddceda4b6cebc4409173c82e459a9257304c955d01c82c2a31e2da7bcb219, 2026-12-07T01:20:23Z): MorphoAdapterV1_2 is an immutable non-proxy contract (5,832 bytes, SHA-256 6e07d2d901efb4a57c53ca039419135b69644738e3dcae91d0abe1af4d38f9ea; EIP-1967 slots zero; no fallback/receive/delegatecall) with immutable stable=USDU and core=0xce22b5fb17ccbc0c5d87dc2e0df47dd71e3adc0a (totalMinted 34,939.61 USDU, totalAssets 34,939.84 USDU). USDU.modules(0xfb4648...) = 1785405600 has elapsed, so checkValidModule currently returns false (mint path disabled-reactivatable by curator 0x9fe66037... via 604800s timelock); redeem(uint256) burns own held USDU via stable.burn and RewardDistributionV1 mutators only adjust revenue receivers/weights. Historical failure-domain keys are retained.",
+        "evidence": "Round-2 enumeration of all 19 indexed SetModule events returned 11 distinct historical modules with no next page. At Ethereum block 26098754, checkValidModule returned true for 0xfb46481a9819e068af0eb64a2c2824fcecaaaa45 and the USDC/USDT swap modules. Re-verified at finalized Ethereum block 26575010 (hash 0x086ddceda4b6cebc4409173c82e459a9257304c955d01c82c2a31e2da7bcb219, 2026-12-07T01:20:23Z): MorphoAdapterV1_2 is an immutable non-proxy contract (5,832 bytes, SHA-256 6e07d2d901efb4a57c53ca039419135b69644738e3dcae91d0abe1af4d38f9ea; EIP-1967 slots zero; no fallback/receive/delegatecall) with immutable stable=USDU and core=0xce22b5fb17ccbc0c5d87dc2e0df47dd71e3adc0a (totalMinted 34,939.61 USDU, totalAssets 34,939.84 USDU). USDU.modules(0xfb4648...) = 1785405600 has elapsed, so checkValidModule currently returns false (deposit, reconcile, and conditional reconciliation inside redeem are disabled-reactivatable by curator 0x9fe66037... via 604800s timelock). redeem(uint256) calls _reconcile(totalAssets(), true) before burning: whenever totalAssets() > totalMinted (satisfied at block 26575010: 34,939.84 > 34,939.61), that branch invokes stable.mintModule and therefore reverts until module authorization is reactivated. The three RewardDistributionV1 mutators (applyDistribution, revokePendingDistribution, setDistribution) only adjust revenue receivers/weights. Historical failure-domain keys are retained.",
         "address": "0xfb46481a9819e068af0eb64a2c2824fcecaaaa45",
         "observedAt": "2026-12-07",
         "observedBlock": 26575010,
@@ -112,18 +112,49 @@
               "bypassRefs": []
             },
             {
-              "id": "morpho-redeem-and-distribution",
+              "id": "morpho-redeem-with-reconcile",
               "targetDeployment": "ethereum:0xfb46481a9819e068af0eb64a2c2824fcecaaaa45",
               "entrypointKind": "evm-selector",
               "entrypoints": [
-                "0xdb006a75",
+                "0xdb006a75"
+              ],
+              "callMode": "call",
+              "capabilities": [
+                "mint",
+                "burn"
+              ],
+              "capSemantics": {
+                "kind": "unbounded",
+                "bound": null
+              },
+              "claimImpairment": "unbounded",
+              "economicLossScope": "global-claim",
+              "unavoidableDelaySec": 0,
+              "activation": "disabled-reactivatable",
+              "affectedLiabilityIds": [
+                "usdu-usdu-finance"
+              ],
+              "affectedDeployments": [
+                "ethereum:0xdde3ec717f220fc6a29d6a4be73f91da5b718e55"
+              ],
+              "reach": "root",
+              "controlRefs": [],
+              "reactivationRefs": [],
+              "permissionChangeRefs": [],
+              "upgradeRefs": [],
+              "bypassRefs": []
+            },
+            {
+              "id": "morpho-distribution",
+              "targetDeployment": "ethereum:0xfb46481a9819e068af0eb64a2c2824fcecaaaa45",
+              "entrypointKind": "evm-selector",
+              "entrypoints": [
                 "0x206daf31",
                 "0x3fdd9b82",
                 "0xef4087a3"
               ],
               "callMode": "call",
               "capabilities": [
-                "burn",
                 "parameter-change"
               ],
               "capSemantics": {
