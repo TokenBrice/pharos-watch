@@ -111,10 +111,10 @@ async function storedAddress(context: ScenarioCheckContext, address: Address, sl
 
 async function codeBytes(context: ScenarioCheckContext, address: Address, blockNumber: bigint): Promise<number> {
   const { client } = requireScenarioChain(context, 1);
-  // viem returns undefined when eth_getCode answers 0x; RPC errors throw.
+  // viem maps valid eth_getCode "0x" to undefined; reject null and malformed results as unavailable.
   const code = await client.getBytecode({ address, blockNumber });
   if (code === undefined || code === "0x") return 0;
-  if (!isHex(code, { even: true })) throw new Error(`Malformed bytecode at ${address}, block ${blockNumber}`);
+  if (typeof code !== "string" || !isHex(code, { even: true })) throw new Error(`Malformed or missing bytecode at ${address}, block ${blockNumber}`);
   return (code.length - 2) / 2;
 }
 
@@ -247,6 +247,7 @@ async function replayTimelockRoles(
     const toBlock = fromBlock + 9_999n < blockNumber ? fromBlock + 9_999n : blockNumber;
     const logs = await client.getLogs({ address: timelock, events: roleEvents, fromBlock, toBlock, strict: true });
     for (const log of logs.sort((a, b) => Number(a.blockNumber - b.blockNumber) || a.logIndex - b.logIndex)) {
+      if (log.removed) throw new Error(`Reorged role log observed on timelock ${timelock} at block ${log.blockNumber}`);
       const bucket = roleMap[log.args.role.toLowerCase()];
       if (!bucket) continue;
       const account = log.args.account.toLowerCase();
@@ -561,11 +562,11 @@ const checks: readonly ScenarioCheck[] = [
   {
     id: "usdc-exit-quote",
     kind: "figure",
-    recordField: { collection: "keyFigures", label: "Quoted USDC exit, two Uniswap V3 pools" },
+    recordField: { collection: "keyFigures", label: "Quoted USDC exit (100 PAXG per pool, two Uniswap V3 pools)" },
     label: "Uniswap V3 PAXG/USDC 0.05% and 0.30% static quotes (100 PAXG each)",
     async run(context) {
       const { blockNumber } = requireScenarioChain(context, 1);
-      const recorded = context.record.keyFigures.find((entry) => entry.label === "Quoted USDC exit, two Uniswap V3 pools")?.value;
+      const recorded = context.record.keyFigures.find((entry) => entry.label === "Quoted USDC exit (100 PAXG per pool, two Uniswap V3 pools)")?.value;
       if (!recorded) return { verdict: "unavailable", reason: "Recorded Uniswap V3 USDC exit-quote figure is missing" };
       const [out05, out30] = await Promise.all([
         quoteUniswapV3PaxgUsdc(context, "uniswap-paxg-usdc-05", 100n, blockNumber),

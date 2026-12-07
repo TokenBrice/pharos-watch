@@ -6607,7 +6607,7 @@
   "dai-makerdao": {
     "coinId": "dai-makerdao",
     "title": "How does DAI break?",
-    "thesis": "A hat elected with more than 8.090bn SKY can halt the LitePSM's 3.020bn USDC exit at once, or mint unbacked DAI through Vat.suck and DaiJoin after 48 hours' notice, even though the DAI token itself cannot be upgraded, frozen or seized.",
+    "thesis": "A hat with over 8.090bn SKY can halt LitePSM's 3.020bn USDC exit immediately, or mint unbacked DAI after 48 hours' notice, even though Ethereum DAI itself cannot upgrade or freeze.",
     "premise": "Hypothetical Ethereum scenario: a coalition outvotes Sky's governing address, called the hat, and uses its powers. No capture or misconduct is alleged. The unbacked mint path assumes no replacement hat cancels the spell before execution. State reads and read-only eth_call permission probes use finalized Ethereum block 26,575,392 on December 7, 2026. Exit figures assume funded and approved callers, unchanged contracts, no replenishment and no competing exits, and cover only LitePSM inventory. Unlike USDS, Ethereum DAI is a non-upgradeable contract with no freeze or seizure function, but it shares Sky's governance, Vat accounting book and LitePSM USDC exit with USDS.",
     "stages": [
       {
@@ -6800,7 +6800,7 @@
               ],
               "elapsed": "While the LitePSM exit is open",
               "cost": "Approved DAI balance, zero exit fee (tout == 0)",
-              "missingDefense": "Guaranteed inventory replenishment",
+              "missingDefense": "Standing inventory replenishment",
               "explanation": "DAI holders redeem directly against LitePSM without a wrapper contract, pulling USDC from the pocket at tout == 0 while the pocket allowance remains effectively unlimited and USDC is unpaused and unblocked. At block 26,575,392, the 3.020bn USDC pocket equals 71.3% of Ethereum DAI contract supply or 36.8% of combined Ethereum DAI and USDS supply, and any unbacked DAI minted through Vat.suck and DaiJoin can drain that same pocket ahead of existing holders.",
               "evidence": "verified-onchain",
               "sourceIds": [
@@ -6959,7 +6959,7 @@
       {
         "name": "The LitePSM",
         "verdict": "partial",
-        "why": "The pocket held 3.020bn USDC at the pin with zero buy and sell fees and effectively unlimited allowance to LitePSM. Inventory covers 71.3% of Ethereum DAI contract supply or 36.8% of combined DAI and USDS supply, replenishment is not guaranteed, and every redeemed unit retains Circle USDC dependence.",
+        "why": "The pocket held 3.020bn USDC at the pin with zero buy and sell fees and effectively unlimited allowance to LitePSM. Inventory covers 71.3% of Ethereum DAI contract supply or 36.8% of combined DAI and USDS supply, replenishment is not assured, and every redeemed unit retains Circle USDC dependence.",
         "evidence": "verified-onchain",
         "sourceIds": [
           "lite-psm",
@@ -7264,7 +7264,7 @@
   "usdg-paxos": {
     "coinId": "usdg-paxos",
     "title": "How does USDG break?",
-    "thesis": "One code-less address bypasses the 24-hour timelock to add an uncapped minter on Ethereum and Arbitrum in a single call, and holds every pause, freeze and timelock role behind 425.8 million USDG.",
+    "thesis": "One code-less address bypasses the 24-hour timelock to add an uncapped minter in one call per chain, and holds every pause, freeze and timelock role behind 425.8M USDG.",
     "premise": "Hypothetical: an attacker obtains control of the single Paxos control address shared across USDG's Ethereum and Arbitrum deployments. No compromise or misconduct is alleged or observed. At Ethereum block 26,575,392 and Arbitrum block 530,968,727 on December 7, 2026, that address has empty on-chain code; how its key is stored and approved off-chain is unverified. Both tokens and their SupplyControl proxies sit behind 24-hour OpenZeppelin TimelockController contracts for upgrades and DEFAULT_ADMIN_ROLE, but SUPPLY_CONTROLLER_MANAGER_ROLE, PAUSE_ROLE, ASSET_PROTECTION_ROLE and all TimelockController proposer, executor and canceller roles rest directly on that same code-less address. Read-only eth_call simulations at both pinned blocks confirmed immediate uncapped-controller registration, immediate pause and freeze, and 24-hour upgrade scheduling; no state-mutating fork replay, market sale, issuer redemption or reissue was executed. Native USDG on X Layer, Robinhood Chain, Solana, Ink and Mantle (about 83% of DefiLlama's $2.51B total) uses separate deployments outside this EVM verifier pin.",
     "stages": [
       {
@@ -7288,7 +7288,7 @@
         "elapsed": "T+0",
         "cost": "Off-chain key compromise, coercion or insider misuse; not observed",
         "missingDefense": "Independent multisig threshold or separate guardian address",
-        "explanation": "At both pinned blocks, 0x3Af3...024B has zero bytes of contract code. Complete RoleGranted and RoleRevoked logs through the pins confirm it is the sole holder of SUPPLY_CONTROLLER_MANAGER_ROLE, PAUSE_ROLE, ASSET_PROTECTION_ROLE and every TimelockController PROPOSER_ROLE, EXECUTOR_ROLE and CANCELLER_ROLE on Ethereum and Arbitrum. The contracts check a single signature; any off-chain MPC or approval workflow Paxos uses before signing is undisclosed and unverified.",
+        "explanation": "At both pinned blocks, 0x3Af3…024B has zero bytes of contract code. Complete RoleGranted and RoleRevoked logs through the pins confirm it is the sole holder of SUPPLY_CONTROLLER_MANAGER_ROLE, PAUSE_ROLE, ASSET_PROTECTION_ROLE and every TimelockController PROPOSER_ROLE, EXECUTOR_ROLE and CANCELLER_ROLE on Ethereum and Arbitrum. The contracts check a single signature; any off-chain MPC or approval workflow Paxos uses before signing is undisclosed and unverified.",
         "evidence": "verified-onchain",
         "sourceIds": [
           "eth-state",
@@ -7322,7 +7322,7 @@
         "elapsed": "T+minutes to 24 hours",
         "cost": "One transaction per call; 24-hour delay on any admin or upgrade remedy",
         "missingDefense": "Separate upgrade admin or independent timelock canceller",
-        "explanation": "Unlike PYUSD, where a separate proxy admin could upgrade the token immediately to halt a compromised manager, USDG concentrates manager, pause, asset-protection and timelock roles in 0x3Af3...024B on both chains. Even if Paxos retains co-access to that key, any pause, freeze or controller removal can be reversed by the same address in one transaction, and any mint-blocking upgrade or SupplyControl replacement queued on the TimelockController must wait 86,400 seconds while the same address holds CANCELLER_ROLE to cancel it immediately.",
+        "explanation": "Unlike PYUSD, where a separate proxy admin could upgrade the token immediately to halt a compromised manager, USDG concentrates manager, pause, asset-protection and timelock roles in 0x3Af3…024B on both chains. Even if Paxos retains co-access to that key, any pause, freeze or controller removal can be reversed by the same address in one transaction, and any mint-blocking upgrade or SupplyControl replacement queued on the TimelockController must wait 86,400 seconds while the same address holds CANCELLER_ROLE to cancel it immediately.",
         "evidence": "verified-onchain",
         "sourceIds": [
           "eth-state",
@@ -7398,7 +7398,7 @@
               "elapsed": "T+0",
               "cost": "One transaction per chain, zero timelock delay",
               "missingDefense": "Timelock on SUPPLY_CONTROLLER_MANAGER_ROLE or floor on refillPerSecond",
-              "explanation": "In the verified SupplyControl implementation, RateLimit bypasses limit enforcement when refillPerSecond is zero, and SUPPLY_CONTROLLER_MANAGER_ROLE is held directly by 0x3Af3...024B outside the TimelockController. Read-only eth_call simulations from 0x3Af3...024B calling addSupplyController(probe, 0, 0, [], true) succeeded at Ethereum block 26,575,392 and Arbitrum block 530,968,727.",
+              "explanation": "In the verified SupplyControl implementation, RateLimit bypasses limit enforcement when refillPerSecond is zero, and SUPPLY_CONTROLLER_MANAGER_ROLE is held directly by 0x3Af3…024B outside the TimelockController. Read-only eth_call simulations from 0x3Af3…024B calling addSupplyController(probe, 0, 0, [], true) succeeded at Ethereum block 26,575,392 and Arbitrum block 530,968,727.",
               "evidence": "verified-onchain",
               "sourceIds": [
                 "eth-state",
@@ -7468,7 +7468,7 @@
               "elapsed": "T+0 (pause/freeze), T+24h (upgrade ready)",
               "cost": "One transaction per call",
               "missingDefense": "Separate guardian or independent canceller on the TimelockController",
-              "explanation": "Direct upgradeTo calls from 0x3Af3...024B revert because DEFAULT_ADMIN_ROLE on both USDG and SupplyControl belongs to each chain's self-administered OpenZeppelin TimelockController (getMinDelay == 86,400 seconds). However, simulated eth_call probes at both pins confirmed that 0x3Af3...024B can immediately call pause() and freeze(address) on USDG and schedule an upgradeTo call with an 86,400-second delay on each TimelockController (86,399 seconds reverts).",
+              "explanation": "Direct upgradeTo calls from 0x3Af3…024B revert because DEFAULT_ADMIN_ROLE on both USDG and SupplyControl belongs to each chain's self-administered OpenZeppelin TimelockController (getMinDelay == 86,400 seconds). However, simulated eth_call probes at both pins confirmed that 0x3Af3…024B can immediately call pause() and freeze(address) on USDG and schedule an upgradeTo call with an 86,400-second delay on each TimelockController (86,399 seconds reverts).",
               "evidence": "verified-onchain",
               "sourceIds": [
                 "eth-state",
@@ -7500,7 +7500,7 @@
               "elapsed": "T+24h",
               "cost": "One execution transaction per chain after 86,400 seconds",
               "missingDefense": "Independent veto that survives control-address compromise",
-              "explanation": "Simulated upgradeTo(currentImplementation) calls from each TimelockController to its USDG proxy succeeded at both pinned blocks. Once 24 hours elapse without cancellation, executing a hostile UUPS implementation replaces all token logic across 425.8M USDG on Ethereum and Arbitrum, and can lock out transfers or rewrite balances. If Paxos retains access to 0x3Af3...024B during the 24-hour window, it can cancel the queued operation, creating a key-sharing race rather than an independent veto.",
+              "explanation": "Simulated upgradeTo(currentImplementation) calls from each TimelockController to its USDG proxy succeeded at both pinned blocks. Once 24 hours elapse without cancellation, executing a hostile UUPS implementation replaces all token logic across 425.8M USDG on Ethereum and Arbitrum, and can lock out transfers or rewrite balances. If Paxos retains access to 0x3Af3…024B during the 24-hour window, it can cancel the queued operation, creating a key-sharing race rather than an independent veto.",
               "evidence": "inferred",
               "sourceIds": [
                 "eth-state",
@@ -7558,13 +7558,13 @@
       "fromStageId": "take-control-key",
       "toStageId": "no-independent-backstop",
       "duration": "Immediate uncapped mint and freeze; 24-hour delay on UUPS upgrades",
-      "note": "SUPPLY_CONTROLLER_MANAGER_ROLE, PAUSE_ROLE and ASSET_PROTECTION_ROLE execute in one block with zero delay. The 86,400-second TimelockController delays UUPS upgrades and DEFAULT_ADMIN_ROLE actions, including any defensive mint-blocking upgrade, while the compromised address holds sole CANCELLER_ROLE."
+      "note": "SUPPLY_CONTROLLER_MANAGER_ROLE, PAUSE_ROLE and ASSET_PROTECTION_ROLE execute in one block with zero delay. The 24-hour TimelockController delays UUPS upgrades and DEFAULT_ADMIN_ROLE actions, including any defensive mint-blocking upgrade, while the compromised address holds sole CANCELLER_ROLE."
     },
     "defenders": [
       {
         "name": "Mint rate limits",
         "verdict": "cannot-stop",
-        "why": "All ten active supply controllers across Ethereum and Arbitrum carry nonzero refill rates at the pins (caps from 10 USDG to 1B USDG per window). Because 0x3Af3...024B holds SUPPLY_CONTROLLER_MANAGER_ROLE directly with zero delay, one addSupplyController call with refillPerSecond set to zero bypasses every rate limit.",
+        "why": "All ten active supply controllers across Ethereum and Arbitrum carry nonzero refill rates at the pins (caps from 10 USDG to 1B USDG per window). Because 0x3Af3…024B holds SUPPLY_CONTROLLER_MANAGER_ROLE directly with zero delay, one addSupplyController call with refillPerSecond set to zero bypasses every rate limit.",
         "evidence": "verified-onchain",
         "sourceIds": [
           "eth-state",
@@ -7576,7 +7576,7 @@
       {
         "name": "24-hour TimelockController",
         "verdict": "partial",
-        "why": "The self-administered TimelockController enforces an 86,400-second delay on UUPS upgrades, SupplyControl swaps and role-admin changes on both chains, preventing an instant code lockout. It does not guard SUPPLY_CONTROLLER_MANAGER_ROLE, PAUSE_ROLE or ASSET_PROTECTION_ROLE, and because 0x3Af3...024B is its sole proposer, executor and canceller, Paxos has no independent guardian to cancel a hostile upgrade or prevent cancellation of a defensive upgrade.",
+        "why": "The self-administered TimelockController enforces an 86,400-second delay on UUPS upgrades, SupplyControl swaps and role-admin changes on both chains, preventing an instant code lockout. It does not guard SUPPLY_CONTROLLER_MANAGER_ROLE, PAUSE_ROLE or ASSET_PROTECTION_ROLE, and because 0x3Af3…024B is its sole proposer, executor and canceller, Paxos has no independent guardian to cancel a hostile upgrade or prevent cancellation of a defensive upgrade.",
         "evidence": "verified-onchain",
         "sourceIds": [
           "eth-state",
@@ -7663,7 +7663,7 @@
       },
       {
         "label": "Cross-chain bridge controllers",
-        "detail": "Ethereum SupplyControl authorizes two smart-contract controllers with allowAnyMintAndBurnAddress enabled: OFTWrapper (0x147B...9c4, 225M cap) and ERC1967Proxy (0x40D1...add4, 300M cap), alongside two analogous contract controllers on Arbitrum (25M and 300M caps). Whether unbacked Ethereum or Arbitrum mints could bridge out depends on peer-chain bridge limits not verified by this record.",
+        "detail": "Ethereum SupplyControl authorizes two smart-contract controllers with allowAnyMintAndBurnAddress enabled: OFTWrapper (0x147B…9c4, 225M cap) and ERC1967Proxy (0x40D1…add4, 300M cap), alongside two analogous contract controllers on Arbitrum (25M and 300M caps). Whether unbacked Ethereum or Arbitrum mints could bridge out depends on peer-chain bridge limits not verified by this record.",
         "evidence": "inferred"
       },
       {
@@ -7673,12 +7673,12 @@
       },
       {
         "label": "Control migration history",
-        "detail": "Ethereum USDG launched on October 7, 2024 with 3-of-20 SimpleMultiSig contracts (0x137D...0713 and 0x0644...5D33) holding DEFAULT_ADMIN_ROLE, PAUSE_ROLE, ASSET_PROTECTION_ROLE and SUPPLY_CONTROLLER_MANAGER_ROLE. On August 8, 2025 those roles moved to code-less address 0x3Af3...024B. On February 5, 2026 (token) and May 28, 2026 (SupplyControl), DEFAULT_ADMIN_ROLE moved behind the 24-hour TimelockController 0x9036...7654; Arbitrum launched its 24-hour TimelockController 0x6C9e...86b4 on February 10, 2026. On both chains, SUPPLY_CONTROLLER_MANAGER_ROLE, PAUSE_ROLE, ASSET_PROTECTION_ROLE and all TimelockController roles remained with 0x3Af3...024B.",
+        "detail": "Ethereum USDG launched on October 7, 2024 with 3-of-20 SimpleMultiSig contracts (0x137D…0713 and 0x0644…5D33) holding DEFAULT_ADMIN_ROLE, PAUSE_ROLE, ASSET_PROTECTION_ROLE and SUPPLY_CONTROLLER_MANAGER_ROLE. On August 8, 2025 those roles moved to code-less address 0x3Af3…024B. On February 5, 2026 (token) and May 28, 2026 (SupplyControl), DEFAULT_ADMIN_ROLE moved behind the 24-hour TimelockController 0x9036…7654; Arbitrum launched its 24-hour TimelockController 0x6C9e…86b4 on February 10, 2026. On both chains, SUPPLY_CONTROLLER_MANAGER_ROLE, PAUSE_ROLE, ASSET_PROTECTION_ROLE and all TimelockController roles remained with 0x3Af3…024B.",
         "evidence": "verified-onchain"
       },
       {
         "label": "Key custody",
-        "detail": "Empty on-chain code proves only that the contracts accept a single signature from 0x3Af3...024B without an on-chain multisig check. How Paxos secures that key off-chain and what internal approval gates exist cannot be verified on-chain.",
+        "detail": "Empty on-chain code proves only that the contracts accept a single signature from 0x3Af3…024B without an on-chain multisig check. How Paxos secures that key off-chain and what internal approval gates exist cannot be verified on-chain.",
         "evidence": "unverified"
       }
     ],
@@ -7791,7 +7791,7 @@
   "rlusd-ripple": {
     "coinId": "rlusd-ripple",
     "title": "How does RLUSD break?",
-    "thesis": "Two of 31 minter MultiSign signatures mint uncapped RLUSD on Ethereum with zero delay, or three of 11 shared weighted signatures take both role-admin and UUPS upgrade control behind 2.04B RLUSD.",
+    "thesis": "Two of 31 minter MultiSign signatures mint uncapped RLUSD on Ethereum with zero delay, or as few as three of 11 shared weighted signatures take both role-admin and UUPS upgrade control behind 2.04B RLUSD.",
     "premise": "Hypothetical Ethereum scenario: an attacker obtains either 2 of 31 signatures on Ripple's Ethereum minter MultiSign or 3 weighted signatures (quorum 7) on the 11-signer roster shared by both DEFAULT_ADMIN_ROLE and UPGRADER_ROLE. No compromise, reserve shortfall or misconduct is alleged or observed. On-chain state and eth_call probes are pinned to Ethereum block 26,575,392 (2026-12-07T02:37:11Z). How off-chain signing keys are distributed across people or hardware is unverified. XRPL issued-currency RLUSD (separate weighted quorum on rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De) and L2 Wormhole NTT deployments sit outside this Ethereum pin, though all networks share the same Standard Custody & Trust Company, LLC (d/b/a Ripple Custody & Trust Co.) reserve pool.",
     "stages": [
       {
@@ -7898,7 +7898,7 @@
         "action": "Sell below par, absorb unbacked pool inventory or wait for issuer reconciliation and reissue",
         "elapsed": "T+days onward",
         "cost": "Final loss and recovery timeline are unquantified",
-        "missingDefense": "Guaranteed on-chain transfer continuity and binding non-customer par backstop",
+        "missingDefense": "Binding on-chain transfer continuity and standing non-customer par backstop",
         "explanation": "In the minter branch, unbacked RLUSD sold before containment either creates a reserve shortfall if Ripple honours those units or imposes losses on pools and buyers if disclaimed or clawed back. In the shared governance branch, a hostile UUPS upgrade or prolonged transfer freeze locks 2.04B Ethereum RLUSD until Ripple Custody & Trust Co. reconciles balances and redeploys off-chain; the November 16, 2026 User Terms specify no binding reissue timeline. Because XRPL and L2 deployments share the same SCTC reserve pool, a material reserve impairment or banking settlement hold spills across all RLUSD holders.",
         "evidence": "inferred",
         "sourceIds": [
@@ -7939,7 +7939,7 @@
               "elapsed": "T+0",
               "cost": "One Ethereum transaction",
               "missingDefense": "On-chain mint cap, rate limit or timelock",
-              "explanation": "At block 26,575,392, 0x97e9...8591 holds MINTER_ROLE with quorum() equal to 2 across 31 uniform weight-1 signers (minimum 2 signatures). StablecoinUpgradeableV2.mint(to, value) checks onlyRole(MINTER_ROLE) with no supply cap, rate limit or delay; a pinned eth_call simulation of mint(probe, 10B RLUSD) from 0x97e9...8591 succeeded at the pin while a call from an unauthorized address reverted.",
+              "explanation": "At block 26,575,392, 0x97e9…8591 holds MINTER_ROLE with quorum() equal to 2 across 31 uniform weight-1 signers (minimum 2 signatures). StablecoinUpgradeableV2.mint(to, value) checks onlyRole(MINTER_ROLE) with no supply cap, rate limit or delay; a pinned eth_call simulation of mint(probe, 10B RLUSD) from 0x97e9…8591 succeeded at the pin while a call from an unauthorized address reverted.",
               "evidence": "verified-onchain",
               "sourceIds": [
                 "minter-multisig",
@@ -7977,7 +7977,7 @@
               "elapsed": "T+0",
               "cost": "One MultiSign transaction per role change",
               "missingDefense": "Role-admin timelock or separate signer rosters",
-              "explanation": "At block 26,575,392, 0x66fc...6a0e is the sole holder of DEFAULT_ADMIN_ROLE, which getRoleAdmin() confirms is the admin role for MINTER_ROLE, BURNER_ROLE, PAUSER_ROLE, CLAWBACKER_ROLE and UPGRADER_ROLE. Its MultiSign requires weight 7 across 11 signers (four weight 3, seven weight 2; minimum 3 signatures) with zero delay. A pinned eth_call simulation of grantRole(MINTER_ROLE, probe) from 0x66fc...6a0e succeeded immediately.",
+              "explanation": "At block 26,575,392, 0x66fc…6a0e is the sole holder of DEFAULT_ADMIN_ROLE, which getRoleAdmin() confirms is the admin role for MINTER_ROLE, BURNER_ROLE, PAUSER_ROLE, CLAWBACKER_ROLE and UPGRADER_ROLE. Its MultiSign requires weight 7 across 11 signers (four weight 3, seven weight 2; minimum 3 signatures) with zero delay. A pinned eth_call simulation of grantRole(MINTER_ROLE, probe) from 0x66fc…6a0e succeeded immediately.",
               "evidence": "verified-onchain",
               "sourceIds": [
                 "role-admin-multisig",
@@ -8012,7 +8012,7 @@
               "elapsed": "T+0",
               "cost": "One Ethereum transaction",
               "missingDefense": "UUPS upgrade delay or independent upgrade roster",
-              "explanation": "The ERC-1967 admin slot on RLUSD is zero (pure UUPS), and 0x863c...ce6c is the sole holder of UPGRADER_ROLE, sharing the exact same 11 signers and weights (quorum 7, minimum 3 signatures) as DEFAULT_ADMIN_ROLE. A pinned eth_call of upgradeToAndCall(currentImpl, 0x) from 0x863c...ce6c succeeded with zero delay. The same MultiSign also owns NttProxyOwner (0x3958...8722), controlling the Ethereum Wormhole NTT gateway and its rate limits, peers and upgrade path. Replacement logic could arbitrarily mint, freeze transfers or remove issuer roles; no hostile replacement bytecode was deployed or replayed.",
+              "explanation": "The ERC-1967 admin slot on RLUSD is zero (pure UUPS), and 0x863c…ce6c is the sole holder of UPGRADER_ROLE, sharing the exact same 11 signers and weights (quorum 7, minimum 3 signatures) as DEFAULT_ADMIN_ROLE. A pinned eth_call of upgradeToAndCall(currentImpl, 0x) from 0x863c…ce6c succeeded with zero delay. The same MultiSign also owns NttProxyOwner (0x3958…8722), controlling the Ethereum Wormhole NTT gateway and its rate limits, peers and upgrade path. Replacement logic could arbitrarily mint, freeze transfers or remove issuer roles; no hostile replacement bytecode was deployed or replayed.",
               "evidence": "verified-onchain",
               "sourceIds": [
                 "upgrader-multisig",
@@ -8072,7 +8072,7 @@
       {
         "name": "Pauser and clawbacker MultiSign",
         "verdict": "partial",
-        "why": "In the minter branch, 0x83f7...1fa9 (2 of 22 uniform weight-1 signers, zero overlap with the minter roster) can call pause(), pauseAccounts() or clawback() immediately to stop further sales and burn unsold attacker balances, verified via eth_call at block 26,575,392. It cannot recover USDC already extracted from pools, and in the shared governance branch all 7 weight-2 admin/upgrader signers sit on this roster while DEFAULT_ADMIN_ROLE or UPGRADER_ROLE can revoke or bypass it immediately.",
+        "why": "In the minter branch, 0x83f7…1fa9 (2 of 22 uniform weight-1 signers, zero overlap with the minter roster) can call pause(), pauseAccounts() or clawback() immediately to stop further sales and burn unsold attacker balances, verified via eth_call at block 26,575,392. It cannot recover USDC already extracted from pools, and in the shared governance branch all 7 weight-2 admin/upgrader signers sit on this roster while DEFAULT_ADMIN_ROLE or UPGRADER_ROLE can revoke or bypass it immediately.",
         "evidence": "verified-onchain",
         "sourceIds": [
           "pauser-multisig",
@@ -8096,7 +8096,7 @@
       {
         "name": "NYDFS trust charter and RNTB collateral trustee",
         "verdict": "partial",
-        "why": "NYDFS supervision requires 100% segregated short-term reserves examined monthly by Deloitte, and Section 2.1(c) of the November 16, 2026 User Terms appoints affiliate Ripple National Trust Bank (RNTB) as collateral trustee holding a security interest in the Reserve to protect holders in RCTC insolvency. Neither prevents an immediate on-chain key compromise, eliminates affiliate conflict disclosures, provides FDIC/SIPC deposit insurance (Section 11.7) or guarantees timely par liquidity during a depository outage.",
+        "why": "NYDFS supervision requires 100% segregated short-term reserves examined monthly by Deloitte, and Section 2.1(c) of the November 16, 2026 User Terms appoints affiliate Ripple National Trust Bank (RNTB) as collateral trustee holding a security interest in the Reserve to protect holders in RCTC insolvency. Neither prevents an immediate on-chain key compromise, eliminates affiliate conflict disclosures, provides FDIC/SIPC deposit insurance (Section 11.7) or assures timely par liquidity during a depository outage.",
         "evidence": "documented",
         "sourceIds": [
           "rlusd-terms",
@@ -8164,7 +8164,7 @@
       },
       {
         "label": "Secondary Wormhole NTT mint path",
-        "detail": "At block 26,575,392, the Ethereum Wormhole NTT Manager (0x2a71...e938) also holds MINTER_ROLE and BURNER_ROLE in burning mode (threshold 1 transceiver, 13-of-19 Wormhole Guardian quorum, 15M RLUSD/24h outbound capacity, unpaused). Its owner and pauser is NttProxyOwner (0x3958...8722), owned by the RLUSD upgrader MultiSign (0x863c...ce6c).",
+        "detail": "At block 26,575,392, the Ethereum Wormhole NTT Manager (0x2a71…e938) also holds MINTER_ROLE and BURNER_ROLE in burning mode (threshold 1 transceiver, 13-of-19 Wormhole Guardian quorum, 15M RLUSD/24h outbound capacity, unpaused). Its owner and pauser is NttProxyOwner (0x3958…8722), owned by the RLUSD upgrader MultiSign (0x863c…ce6c).",
         "evidence": "verified-onchain"
       },
       {
@@ -8298,7 +8298,7 @@
   "xaut-tether": {
     "coinId": "xaut-tether",
     "title": "How does XAUT break?",
-    "thesis": "Three of six legacy issuer keys can mint unbacked XAUT or replace the proxy behind 827,417.63 Ethereum XAUT with no delay; separately, three of five Safe keys control the 31,188.91 XAUT omnichain lockbox and peripheral XAUt0 mints, while direct gold redemption requires KYC and a 430 XAUT full-bar deposit.",
+    "thesis": "Three of six legacy keys can mint unbacked XAUT or upgrade the proxy behind 827,417.63 XAUT immediately; separately, three of five Safe keys control the 31,188.91 XAUT XAUt0 lockbox, while direct redemption requires KYC and 430 XAUT.",
     "premise": "Hypothetical: an attacker captures either three of the six signers on Tether's Ethereum legacy issuer multisig or three of the five signers on the separate XAUt0 operator Safe. No compromise or misconduct is alleged or observed. On-chain state and eth_call permission simulations are pinned to Ethereum block 26,575,392, Arbitrum block 530,968,727, and BNB Chain block 137,878,000 on December 7, 2026. Market impact beyond static single-pool quotes, off-chain issuer recovery, and Swiss vault custody outcomes remain documented or inferred rather than replayed. Other XAUt0 destinations outside Ethereum, Arbitrum, and BNB Chain share the same Ethereum lockbox dependency.",
     "stages": [
       {
@@ -8373,9 +8373,9 @@
         "actor": "Holders, TG Commodities, and unnamed Swiss custodian",
         "action": "Seek issuer verification, full-bar redemption, or Swiss-market sale through TG Commodities, S.A. de C.V.",
         "elapsed": "T+days to weeks",
-        "cost": "KYC approval, $150 USDT verification fee, 430 XAUT deposit, 25 bps fee, and delivery or brokerage costs",
+        "cost": "KYC approval, 150 USD verification fee (credited toward redemptions upon approval; waived for existing customers), 430 XAUT deposit, 25 bps fee, and delivery or brokerage costs",
         "missingDefense": "Universal small-lot redemption and named independent custody",
-        "explanation": "Under TG Commodities' January 27, 2025 Relevant Information Document, Fee Schedule (last updated January 27, 2025), and Gold Token Terms (last updated September 9, 2025), direct redemption is limited to KYC-verified customers (150 USD non-refundable verification fee in USDT; approval at issuer discretion) who deposit at least 430 XAUT for a full LBMA Good Delivery bar (typically 385 to 415 fine troy ounces, adjusted to bar weight), pay a 25 bps fee, and take physical delivery within Switzerland or request a best-efforts Swiss gold-market sale with no issuer repurchase obligation. Tether Gold may suspend redemption or freeze external wallets, and Terms section 4.11 excludes wrapped or bridged tokens such as XAUt0 from direct Site redemption. The Swiss vault custodian is a related party whose legal name is not publicly disclosed, and Terms section 4.4 assigns bullion loss to holders of the affected bars.",
+        "explanation": "Under TG Commodities' January 27, 2025 Relevant Information Document, Fee Schedule (last updated January 27, 2025), and Gold Token Terms (last updated September 9, 2025), direct redemption is limited to KYC-verified customers (150 USD verification fee in USDT, credited toward redemptions upon successful verification and waived for existing customers; approval at issuer discretion) who deposit at least 430 XAUT for a full LBMA Good Delivery bar (typically 385 to 415 fine troy ounces, adjusted to bar weight), pay a 25 bps fee, and take physical delivery within Switzerland or request a best-efforts Swiss gold-market sale with no issuer repurchase obligation. Tether Gold may suspend redemption or freeze external wallets, and Terms section 4.11 excludes wrapped or bridged tokens such as XAUt0 from direct Site redemption. The Swiss vault custodian is a related party whose legal name is not publicly disclosed, and Terms section 4.4 assigns bullion loss to holders of the affected bars.",
         "evidence": "documented",
         "sourceIds": [
           "rid",
@@ -8487,7 +8487,7 @@
               "kind": "mint-or-upgrade",
               "title": "Upgrade lockbox or mint XAUt0",
               "actor": "Captured 3-of-5 XAUt0 Safe",
-              "action": "ProxyAdmin.upgrade(OFTAdapter, newImpl) on Ethereum; XAUt0.mint(recipient, amount) and ProxyAdmin.upgrade(...) on Arbitrum and BNB Chain",
+              "action": "ProxyAdmin.upgrade(OFTAdapter, newImpl) on Ethereum; XAUt0.mint(recipient, amount) and ProxyAdmin.upgrade(proxy, newImpl) on Arbitrum and BNB Chain",
               "actionIsCode": true,
               "targets": [
                 {
@@ -8617,7 +8617,7 @@
       {
         "name": "Swiss physical gold vault custody",
         "verdict": "partial",
-        "why": "On-chain key compromise cannot physically remove bullion bars vaulted in Switzerland, and the RID states the Swiss related-party custodian is not involved in token issuance. However, unbacked mints or proxy upgrades still impair on-chain claims and pricing, the custodian is unnamed, bankruptcy remoteness is contractual only, and Terms section 4.4 allocates bar loss to holders of affected bars.",
+        "why": "On-chain key compromise cannot physically remove bullion bars vaulted in Switzerland, and the RID states the Swiss related-party custodian is not involved in token issuance. However, unbacked mints or proxy upgrades still impair on-chain claims and pricing, the custodian is unnamed, bankruptcy remoteness is unverified beyond contractual disclosures, and Terms section 4.4 allocates bar loss to holders of affected bars.",
         "evidence": "documented",
         "sourceIds": [
           "rid",
@@ -8718,7 +8718,7 @@
       },
       {
         "label": "Reserve bar composition and custody",
-        "detail": "BDO's September 30, 2026 ISAE 3000R report records 2,057 bars of 12.5 kg (826,646.078 fine troy ounces), 15 bars of 1.0 kg (482.220 oz), and 18 bars of 0.5 kg (289.332 oz), valued at $3,439,914,329 at $4,157.41 per ounce. The Swiss related-party custodian is unnamed, custody agreements and rehypothecation restrictions are undisclosed, and bankruptcy remoteness is contractual only.",
+        "detail": "BDO's September 30, 2026 ISAE 3000R report records 2,057 bars of 12.5 kg (826,646.078 fine troy ounces), 15 bars of 1.0 kg (482.220 oz), and 18 bars of 0.5 kg (289.332 oz), valued at $3,439,914,329 at $4,157.41 per ounce. The Swiss related-party custodian is unnamed, custody agreements and rehypothecation restrictions are undisclosed, and bankruptcy remoteness is unverified beyond contractual disclosures.",
         "evidence": "documented"
       }
     ],
@@ -8876,7 +8876,7 @@
       {
         "id": "xaut0-deployments",
         "label": "Official USDT0 / XAUt0 omnichain deployment registry",
-        "url": "https://docs.usdt0.to/api/deployments",
+        "url": "https://docs.usdt0.to/technical-documentation/deployments",
         "observedAt": "2026-12-07"
       }
     ],
@@ -9167,7 +9167,7 @@
       },
       {
         "value": "$0.55M",
-        "label": "Quoted USDC exit, two Uniswap V3 pools",
+        "label": "Quoted USDC exit (100 PAXG per pool, two Uniswap V3 pools)",
         "evidence": "verified-onchain",
         "sourceIds": [
           "uniswap-paxg-usdc-05",
@@ -9189,7 +9189,7 @@
       "fromStageId": "take-control-key",
       "toStageId": "no-independent-backstop",
       "duration": "Immediate uncapped mint, pause and freeze; 24-hour delay on proxy and admin upgrades",
-      "note": "SUPPLY_CONTROLLER_MANAGER_ROLE, PAUSE_ROLE and ASSET_PROTECTION_ROLE execute in one block with zero delay. Both 86,400-second TimelockControllers delay proxy upgrades, SupplyControl upgrades and role-admin edits, including any defensive mint-blocking upgrade, while 0x3Af3…024B holds sole CANCELLER_ROLE on both."
+      "note": "SUPPLY_CONTROLLER_MANAGER_ROLE, PAUSE_ROLE and ASSET_PROTECTION_ROLE execute in one block with zero delay. Both 24-hour TimelockControllers delay proxy upgrades, SupplyControl upgrades and role-admin edits, including any defensive mint-blocking upgrade, while 0x3Af3…024B holds sole CANCELLER_ROLE on both."
     },
     "defenders": [
       {
@@ -9443,7 +9443,7 @@
   "usdf-falcon": {
     "coinId": "usdf-falcon",
     "title": "How does USDf break?",
-    "thesis": "One EOA signer on PreCollateralizedMinter, or four of six Safe keys with no timelock or guard, can mint unbounded collateral-free USDf in a single block while holders face thin DEX depth and a KYC-gated 7-day redemption cooldown.",
+    "thesis": "One EOA signer on PreCollateralizedMinter, or four of six Safe keys with no timelock or guard, can mint unbounded USDf immediately while holders face thin DEX depth and a 7-day KYC cooldown.",
     "premise": "Hypothetical Ethereum and BNB Chain scenario: an attacker obtains either the single code-less signer key authorized on PreCollateralizedMinter, or four of six owner keys for Falcon's unguarded governance Safe. No compromise or misconduct is alleged. On-chain reads and eth_call simulations are pinned to finalized Ethereum block 26,575,488 (2026-12-07T02:56:23Z) and finalized BSC block 137,880,687 (2026-12-07T03:11:58Z). Static DEX quotes assume funded callers, unchanged pools, and no competing exits; off-chain reserve custody, CEX hedge unwind capacity, and insolvency seniority are not verified on-chain.",
     "stages": [
       {
@@ -9574,7 +9574,7 @@
               "elapsed": "T+0",
               "cost": "One EIP-712 signature and one Ethereum transaction",
               "missingDefense": "On-chain collateral check, supply cap, or rate limit",
-              "explanation": "PreCollateralizedMinter holds MINTER_ROLE on Ethereum USDf, and its own MINTER_ROLE is held by code-less EOA 0x6cbf64be2af1faf2041c34c877eea7dc2c135dd9. Verified source shows preCollateralizedMint verifies only a nonzero collateralRef, positive amount, recipient, future expiry, unused nonce, and ECDSA.recover membership in MINTER_ROLE before calling USDf.mint. It enforces no collateral custody check, overcollateralization ratio, cap, or delay. At block 26,575,488, a simulated 1-billion-USDf mint from PreCollateralizedMinter succeeded in one call.",
+              "explanation": "PreCollateralizedMinter holds MINTER_ROLE on Ethereum USDf, and its own MINTER_ROLE is held by code-less EOA 0x6cbf…5dd9. Verified source shows preCollateralizedMint verifies only a nonzero collateralRef, positive amount, recipient, future expiry, unused nonce, and ECDSA.recover membership in MINTER_ROLE before calling USDf.mint. It enforces no collateral custody check, overcollateralization ratio, cap, or delay. At block 26,575,488, a simulated 1-billion-USDf mint from PreCollateralizedMinter succeeded in one call.",
               "evidence": "verified-onchain",
               "sourceIds": [
                 "precollateralized-minter",
@@ -9623,7 +9623,7 @@
               "elapsed": "T+0",
               "cost": "Four EOA signatures and one transaction per chain",
               "missingDefense": "Timelock controller or Safe transaction guard",
-              "explanation": "At Ethereum block 26,575,488 and BSC block 137,880,687, Safe 0x1E482B60bf19Cb1cc859389e0eA3DED153f16Bd7 required 4 of 6 EOA signatures with zero enabled modules and zero guard and module-guard storage slots. On Ethereum, it holds DEFAULT_ADMIN_ROLE on USDf, PreCollateralizedMinter, and sUSDf and owns USDf's zero-delay ProxyAdmin; eth_call simulations confirmed immediate grantRole(MINTER_ROLE, probe), setRestriction, and ProxyAdmin.upgradeAndCall. On BSC, the same 4-of-6 Safe holds DEFAULT_ADMIN_ROLE on BurnMintERC20 (maxSupply 0, unlimited) and owns its CCIP pool; grantRole(MINTER_ROLE, probe) succeeded immediately in simulation.",
+              "explanation": "At Ethereum block 26,575,488 and BSC block 137,880,687, Safe 0x1E48…6Bd7 required 4 of 6 EOA signatures with zero enabled modules and zero guard and module-guard storage slots. On Ethereum, it holds DEFAULT_ADMIN_ROLE on USDf, PreCollateralizedMinter, and sUSDf and owns USDf's zero-delay ProxyAdmin; eth_call simulations confirmed immediate grantRole(MINTER_ROLE, probe), setRestriction, and ProxyAdmin.upgradeAndCall. On BSC, the same 4-of-6 Safe holds DEFAULT_ADMIN_ROLE on BurnMintERC20 (maxSupply 0, unlimited) and owns its CCIP pool; grantRole(MINTER_ROLE, probe) succeeded immediately in simulation.",
               "evidence": "verified-onchain",
               "sourceIds": [
                 "safe-eth",
@@ -9683,7 +9683,7 @@
         ]
       },
       {
-        "value": "0 seconds",
+        "value": "Immediate (no timelock)",
         "label": "On-chain mint and upgrade delay",
         "evidence": "verified-onchain",
         "sourceIds": [
@@ -9857,7 +9857,7 @@
       },
       {
         "label": "Staked holders and allowance-free burn role",
-        "detail": "At Ethereum block 26,575,488, sUSDf held 38,070,944.57 USDf (2.92% of Ethereum USDf supply) with cooldownDuration set to 0. Separately, code-less EOA 0x4873f9acff54bdfa97b5f4a7276627dce88c6fdd holds BURNER_ROLE on Ethereum USDf; verified source confirms USDf.burn(from, amount) calls _burn without checking ERC-20 allowance, and an eth_call simulation burning 1 USDf from sUSDf succeeded.",
+        "detail": "At Ethereum block 26,575,488, sUSDf held 38,070,944.57 USDf (2.92% of Ethereum USDf supply) with cooldownDuration set to 0. Separately, code-less EOA 0x4873…6fdd holds BURNER_ROLE on Ethereum USDf; verified source confirms USDf.burn(from, amount) calls _burn without checking ERC-20 allowance, and an eth_call simulation burning 1 USDf from sUSDf succeeded.",
         "evidence": "verified-onchain"
       },
       {
@@ -10055,7 +10055,7 @@
   "eurc-circle": {
     "coinId": "eurc-circle",
     "title": "How does EURC break?",
-    "thesis": "A correlated European bank failure freezes part of EURC's €437.91M in bank-held reserve cash, triggers MiCA redemption limits, and leaves holders facing thin DEX liquidity and uninsured losses.",
+    "thesis": "A correlated European bank failure freezes part of EURC's €437.91M in bank-held reserve cash (October 30, 2026 examination), triggers MiCA redemption limits, and leaves holders facing thin DEX liquidity and uninsured losses.",
     "premise": "Hypothetical: a failure or legal hold at one or more undisclosed EEA reserve banks traps EURC cash deposits, Circle France activates MiCA Recovery or Redemption Plan gates, and neither Circle capital nor public resolution restores timely access. No current bank failure, reserve shortfall, insolvency, or key compromise is asserted or observed. On-chain reads and static simulations are pinned at finalized Ethereum block 26,575,488 on December 7, 2026; off-chain reserve placement, bank count, and resolution timing remain undisclosed.",
     "stages": [
       {
@@ -10286,7 +10286,7 @@
       {
         "name": "Circle on-chain token controls",
         "verdict": "cannot-stop",
-        "why": "At Ethereum block 26,575,488, EURC runs the same FiatTokenV2_2 implementation as Ethereum USDC (0x43506849d7c04f9138d1a2050bbf3a0c054402dd). Its proxyAdmin, owner, MasterMinter owner, pauser, and blacklister are all code-empty accounts with zero on-chain delay; read-only eth_call simulations confirm immediate upgrade, MasterMinter replacement, controller configuration, pause, and blacklist calls. At the pin EURC is unpaused and Aave aEthEURC is not blacklisted, yet none of these on-chain controls can unlock frozen off-chain bank deposits.",
+        "why": "At Ethereum block 26,575,488, EURC runs the same FiatTokenV2_2 implementation as Ethereum USDC (0x4350…02dd). Its proxyAdmin, owner, MasterMinter owner, pauser, and blacklister are all code-empty accounts with zero on-chain delay; read-only eth_call simulations confirm immediate upgrade, MasterMinter replacement, controller configuration, pause, and blacklist calls. At the pin EURC is unpaused and Aave aEthEURC is not blacklisted, yet none of these on-chain controls can unlock frozen off-chain bank deposits.",
         "evidence": "verified-onchain",
         "sourceIds": [
           "eurc-token",
@@ -10496,8 +10496,8 @@
   "usdtb-ethena": {
     "coinId": "usdtb-ethena",
     "title": "How does USDtb break?",
-    "thesis": "One code-less address can upgrade Ethereum USDtb or assign every token role with zero delay behind 318.0M tokens, while 99.035% of examined reserves sit in BlackRock BUIDL redeemable only daily through Securitize behind an Anchorage client-only exit gate.",
-    "premise": "Hypothetical: an attacker obtains control of either Anchorage Digital Bank's Ethereum admin address (which owns both ProxyAdmin and DEFAULT_ADMIN_ROLE) or its sole MINTER_BURNER_ROLE address, or a redemption surge tests the 0.965% bank-cash buffer behind USDtb's concentrated BUIDL reserve. No compromise, insolvency or misconduct is alleged or observed. At finalized Ethereum block 26,575,488 (hash 0x708aa626619d282b632e8ba9276b788452b785dc2b0f5e8e90e84047bde87705, 2026-12-07T02:56:23Z) and Arbitrum block 530,972,960 (hash 0x09052865b44c0819293352345c1a6dd10a96de3c0dcd70ddee7c2983da6a76ab, 2026-12-07T02:55:34Z), all four active Ethereum token role holders have zero bytes of on-chain contract code and zero on-chain delay; how Anchorage protects those keys off-chain is unverified. Pinned read-only eth_call simulations at block 26,575,488 confirmed immediate proxy upgrade, immediate role grant, 10 billion uncapped minting, allowance-free burning, pause and account blocking; no state-mutating fork replay, market sale or off-chain redemption was executed. Native Solana USDtb (30.30M tokens at finalized slot 478,430,633, 8.7% of native supply) uses separate ed25519 wallet authorities outside this EVM verifier pin.",
+    "thesis": "One code-less address can upgrade Ethereum USDtb or assign any role immediately behind 318.0M tokens, while 99.035% of examined reserves (October 31, 2026) sit in daily-redeeming BUIDL behind an Anchorage client gate.",
+    "premise": "Hypothetical: an attacker obtains control of either Anchorage Digital Bank's Ethereum admin address (which owns both ProxyAdmin and DEFAULT_ADMIN_ROLE) or its sole MINTER_BURNER_ROLE address, or a redemption surge tests the 0.965% bank-cash buffer behind USDtb's concentrated BUIDL reserve. No compromise, insolvency or misconduct is alleged or observed. At finalized Ethereum block 26,575,488 (2026-12-07T02:56:23Z) and Arbitrum block 530,972,960 (2026-12-07T02:55:34Z), all four active Ethereum token role holders have zero bytes of on-chain contract code and zero on-chain delay; how Anchorage protects those keys off-chain is unverified. Pinned read-only eth_call simulations at block 26,575,488 confirmed immediate proxy upgrade, immediate role grant, 10 billion uncapped minting, allowance-free burning, pause and account blocking; no state-mutating fork replay, market sale or off-chain redemption was executed. Native Solana USDtb (30.30M tokens at finalized slot 478,430,633, 8.7% of native supply) uses separate ed25519 wallet authorities outside this EVM verifier pin.",
     "stages": [
       {
         "id": "take-issuer-key",
@@ -10622,7 +10622,7 @@
               "kind": "authority-capture",
               "title": "Control ProxyAdmin and DEFAULT_ADMIN_ROLE",
               "actor": "Attacker",
-              "action": "Operate 0xd93826BB299765c87D13AeBa2A7E5d9B27A03956 on Ethereum",
+              "action": "Operate the Ethereum MINTER_BURNER_ROLE EOA (0xd938…3956)",
               "targets": [
                 {
                   "label": "Ethereum admin EOA",
@@ -10691,7 +10691,7 @@
               "kind": "authority-capture",
               "title": "Control the sole MINTER_BURNER_ROLE address",
               "actor": "Attacker",
-              "action": "Operate 0x364366a7164fb518eafaa42af0c86eddab78e6f3 on Ethereum",
+              "action": "Operate the Ethereum ProxyAdmin and DEFAULT_ADMIN_ROLE EOA (0x3643…e6f3)",
               "targets": [
                 {
                   "label": "MINTER_BURNER_ROLE holder",
@@ -10750,7 +10750,7 @@
         ]
       },
       {
-        "value": "0 seconds",
+        "value": "Immediate (no timelock)",
         "label": "On-chain delay for upgrade or role grant",
         "evidence": "verified-onchain",
         "sourceIds": [

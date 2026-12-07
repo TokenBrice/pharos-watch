@@ -143,9 +143,13 @@ async function codeBytes(
   blockNumber: bigint,
 ): Promise<number> {
   const { client } = requireScenarioChain(context, chainId);
-  // viem returns undefined for empty 0x bytecode; transport failures throw.
+  // viem maps valid eth_getCode "0x" to undefined; reject null and malformed results as unavailable.
   const code = await client.getBytecode({ address, blockNumber });
-  return code && code !== "0x" ? (code.length - 2) / 2 : 0;
+  if (code === undefined || code === "0x") return 0;
+  if (typeof code !== "string" || !isHex(code) || code.length % 2 !== 0) {
+    throw new Error(`Malformed or missing bytecode at ${address}, chain ${chainId}, block ${blockNumber}`);
+  }
+  return (code.length - 2) / 2;
 }
 
 async function codeHash(

@@ -136,8 +136,13 @@ async function readSlotAddress(context: ScenarioCheckContext, address: Address, 
 
 async function codeBytes(context: ScenarioCheckContext, address: Address, blockNumber: bigint): Promise<number> {
   const { client } = requireScenarioChain(context);
+  // viem maps valid eth_getCode "0x" to undefined; reject null and malformed results as unavailable.
   const code = await client.getBytecode({ address, blockNumber });
-  return code ? (code.length - 2) / 2 : 0;
+  if (code === undefined || code === "0x") return 0;
+  if (typeof code !== "string" || !isHex(code, { even: true })) {
+    throw new Error(`Malformed or missing bytecode at ${address}, block ${blockNumber}`);
+  }
+  return (code.length - 2) / 2;
 }
 
 async function simulateCall(context: ScenarioCheckContext, account: Address, to: Address, data: Hex, blockNumber: bigint): Promise<"call succeeded" | "execution reverted"> {

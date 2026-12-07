@@ -155,7 +155,15 @@ async function safeState(
   const ownerCodes: { address: string; codeHash: Hex | null }[] = [];
   for (const address of [...owners].sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase()))) {
     const code = await client.getBytecode({ address, blockNumber });
-    ownerCodes.push({ address: address.toLowerCase(), codeHash: code && code !== "0x" ? keccak256(code) : null });
+    let ownerCodeHash: Hex | null;
+    if (code === undefined || code === "0x") {
+      ownerCodeHash = null;
+    } else if (typeof code === "string" && /^0x[0-9a-fA-F]+$/.test(code) && code.length % 2 === 0) {
+      ownerCodeHash = keccak256(code as Hex);
+    } else {
+      throw new Error(`Malformed or missing bytecode at Safe owner ${address}, chain ${chainId}, block ${blockNumber}`);
+    }
+    ownerCodes.push({ address: address.toLowerCase(), codeHash: ownerCodeHash });
   }
   return {
     threshold: threshold.toString(),

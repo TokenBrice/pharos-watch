@@ -112,10 +112,12 @@ async function storedAddress(
 
 async function codeBytes(context: ScenarioCheckContext, chainId: number, address: Address, blockNumber: bigint): Promise<number> {
   const { client } = requireScenarioChain(context, chainId);
-  // viem returns undefined for empty 0x bytecode; RPC transport errors throw.
+  // viem maps valid eth_getCode "0x" to undefined; reject null and malformed results as unavailable.
   const code = await client.getBytecode({ address, blockNumber });
-  if (!code || code === "0x") return 0;
-  if (!isHex(code, { even: true })) throw new Error(`Malformed bytecode at ${address} on chain ${chainId} block ${blockNumber}`);
+  if (code === undefined || code === "0x") return 0;
+  if (typeof code !== "string" || !isHex(code, { even: true })) {
+    throw new Error(`Malformed or missing bytecode at ${address} on chain ${chainId} block ${blockNumber}`);
+  }
   return (code.length - 2) / 2;
 }
 
@@ -385,7 +387,9 @@ const checks: readonly ScenarioCheck[] = [
           toBlock,
           strict: true,
         });
-        for (const log of logs) {
+        const sortedLogs = [...logs].sort((a, b) => Number(a.blockNumber - b.blockNumber) || a.logIndex - b.logIndex);
+        for (const log of sortedLogs) {
+          if (log.removed) throw new Error(`Reorged role log observed at block ${log.blockNumber}`);
           const role = log.args.role.toLowerCase();
           if (!MONITORED_ROLE_HASHES.has(role)) continue;
           const roleName = Object.entries(MONITORED_ROLES).find(([, hash]) => hash.toLowerCase() === role)?.[0] ?? role;

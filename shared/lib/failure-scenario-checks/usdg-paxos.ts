@@ -28,8 +28,16 @@ const abi = parseAbi([
   "function upgradeTo(address)",
   "function addSupplyController(address,uint256,uint256,address[],bool)",
   "function schedule(address,uint256,bytes,bytes32,bytes32,uint256)",
+  "function coins(uint256) view returns (address)",
   "function get_dy(int128,int128,uint256) view returns (uint256)",
 ]);
+
+const roleEvents = parseAbi([
+  "event RoleGranted(bytes32 indexed role, address indexed account, address indexed sender)",
+  "event RoleRevoked(bytes32 indexed role, address indexed account, address indexed sender)",
+]);
+
+const usdcAddress: Address = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48";
 
 const chains = [
   { chainId: 1, name: "Ethereum", sourceId: "eth-state" },
@@ -77,11 +85,11 @@ async function storedAddress(context: ScenarioCheckContext, chainId: number, add
 
 async function codeBytes(context: ScenarioCheckContext, chainId: number, address: Address, blockNumber: bigint): Promise<number> {
   const { client } = requireScenarioChain(context, chainId);
-  // viem represents an eth_getCode result of 0x as undefined; RPC errors throw.
+  // viem maps valid eth_getCode "0x" to undefined; reject null and malformed results as unavailable.
   const code = await client.getBytecode({ address, blockNumber });
-  if (code === undefined) return 0;
-  if (code.length % 2 !== 0 || !/^0x[0-9a-fA-F]*$/.test(code)) {
-    throw new Error(`Malformed bytecode at ${address}, chain ${chainId}, block ${blockNumber}`);
+  if (code === undefined || code === "0x") return 0;
+  if (typeof code !== "string" || code.length % 2 !== 0 || !/^0x[0-9a-fA-F]*$/.test(code)) {
+    throw new Error(`Malformed or missing bytecode at ${address}, chain ${chainId}, block ${blockNumber}`);
   }
   return (code.length - 2) / 2;
 }
@@ -145,6 +153,51 @@ function controlPlane(context: ScenarioCheckContext, chain: Chain, blockNumber: 
   });
 }
 
+/** Replay RoleGranted/RoleRevoked logs on a USDG TimelockController from its reviewed baseline block. */
+async function replayTimelockRoles(
+  context: ScenarioCheckContext,
+  chain: Chain,
+  timelock: Address,
+  controlAddress: Address,
+  blockNumber: bigint,
+) {
+  const { client } = requireScenarioChain(context, chain.chainId);
+  const baseline = baselineBlock(context, chain);
+  if (blockNumber < baseline) {
+    throw new Error(`Pinned block ${blockNumber} precedes ${chain.name} baseline block ${baseline}`);
+  }
+  const sets = {
+    admin: new Set<string>([timelock.toLowerCase()]),
+    proposer: new Set<string>([controlAddress.toLowerCase()]),
+    executor: new Set<string>([controlAddress.toLowerCase()]),
+    canceller: new Set<string>([controlAddress.toLowerCase()]),
+  };
+  const roleMap: Record<string, keyof typeof sets> = {
+    [defaultAdminRole]: "admin",
+    [proposerRole]: "proposer",
+    [executorRole]: "executor",
+    [cancellerRole]: "canceller",
+  };
+  for (let fromBlock = baseline + 1n; fromBlock <= blockNumber; fromBlock += 10_000n) {
+    const toBlock = fromBlock + 9_999n < blockNumber ? fromBlock + 9_999n : blockNumber;
+    const logs = await client.getLogs({ address: timelock, events: roleEvents, fromBlock, toBlock, strict: true });
+    for (const log of [...logs].sort((a, b) => Number(a.blockNumber - b.blockNumber) || a.logIndex - b.logIndex)) {
+      if (log.removed) throw new Error(`Reorged role log observed on ${chain.name} timelock ${timelock} at block ${log.blockNumber}`);
+      const bucket = roleMap[log.args.role.toLowerCase()];
+      if (!bucket) continue;
+      const account = log.args.account.toLowerCase();
+      if (log.eventName === "RoleGranted") sets[bucket].add(account);
+      else sets[bucket].delete(account);
+    }
+  }
+  return {
+    admin: [...sets.admin].sort(),
+    proposer: [...sets.proposer].sort(),
+    executor: [...sets.executor].sort(),
+    canceller: [...sets.canceller].sort(),
+  };
+}
+
 const chainChecks: readonly ScenarioCheck[] = chains.flatMap((chain): ScenarioCheck[] => [
   {
     id: "manager-uncap",
@@ -180,6 +233,13 @@ const chainChecks: readonly ScenarioCheck[] = chains.flatMap((chain): ScenarioCh
         functionName: "schedule",
         args: [token, 0n, upgradeData, zeroHash, probeSalt, plane.timelockMinDelay],
       });
+      const timelockRoles = await replayTimelockRoles(context, chain, timelock, manager, blockNumber);
+      const expectedRoles = {
+        admin: [timelock.toLowerCase()],
+        proposer: [manager.toLowerCase()],
+        executor: [manager.toLowerCase()],
+        canceller: [manager.toLowerCase()],
+      };
       return compare(
         {
           tokenDefaultAdmin: plane.tokenDefaultAdmin,
@@ -191,6 +251,7 @@ const chainChecks: readonly ScenarioCheck[] = chains.flatMap((chain): ScenarioCh
           managerHoldsProposer: plane.managerHoldsProposer,
           managerHoldsExecutor: plane.managerHoldsExecutor,
           managerHoldsCanceller: plane.managerHoldsCanceller,
+          timelockRoles,
           timelockUpgradeSimulation: await simulate(context, chain.chainId, timelock, token, upgradeData, blockNumber),
           managerScheduleSimulation: await simulate(context, chain.chainId, manager, timelock, scheduleData, blockNumber),
         },
@@ -204,10 +265,11 @@ const chainChecks: readonly ScenarioCheck[] = chains.flatMap((chain): ScenarioCh
           managerHoldsProposer: true,
           managerHoldsExecutor: true,
           managerHoldsCanceller: true,
+          timelockRoles: expectedRoles,
           timelockUpgradeSimulation: "call succeeded",
           managerScheduleSimulation: "call succeeded",
         },
-        "Tests that the TimelockController remains DEFAULT_ADMIN_ROLE on USDG and SupplyControl, can execute UUPS upgradeTo, and that the code-less control address still holds PROPOSER_ROLE, EXECUTOR_ROLE and CANCELLER_ROLE. Adding a separate guardian or moving roles requires re-checking role logs.",
+        "Tests that the TimelockController remains DEFAULT_ADMIN_ROLE on USDG and SupplyControl, can execute UUPS upgradeTo, replays all RoleGranted and RoleRevoked logs after the reviewed baseline on this chain so any newly added guardian or canceller triggers drift, and verifies the code-less control address still holds PROPOSER_ROLE, EXECUTOR_ROLE and CANCELLER_ROLE.",
       );
     },
   },
@@ -286,8 +348,17 @@ async function evmSupply(context: ScenarioCheckContext) {
 
 async function curveUsdcExit(context: ScenarioCheckContext, blockNumber: bigint) {
   const { client } = requireScenarioChain(context, 1);
+  const pool = scenarioSourceAddress(context.record, "curve-usdc");
+  const usdg = target(context, "USDG token proxy", 1).toLowerCase();
+  const [coin0, coin1] = await Promise.all([
+    client.readContract({ address: pool, abi, functionName: "coins", args: [0n], blockNumber }),
+    client.readContract({ address: pool, abi, functionName: "coins", args: [1n], blockNumber }),
+  ]);
+  if (coin0.toLowerCase() !== usdg || coin1.toLowerCase() !== usdcAddress) {
+    throw new Error(`Curve pool ${pool} coins (${coin0}, ${coin1}) do not match USDG/USDC`);
+  }
   const usdc = await client.readContract({
-    address: scenarioSourceAddress(context.record, "curve-usdc"),
+    address: pool,
     abi,
     functionName: "get_dy",
     args: [0n, 1n, 10_000_000n * 10n ** 6n],
