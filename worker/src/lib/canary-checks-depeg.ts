@@ -489,12 +489,6 @@ export const DEPEG_BLIND_EVENT_REVIEWS: readonly z.infer<typeof DepegBlindEventR
     sources: ["https://api.pharos.watch/api/peg-summary", "https://api.pharos.watch/api/dex-liquidity", "https://api.pharos.watch/api/depeg-events?active=true"],
     reviewedAt: Date.UTC(2026, 11, 6, 15, 0) / 1000, expiresAt: Date.UTC(2026, 11, 20, 15, 0) / 1000,
   },
-  {
-    eventId: 89787, stablecoinId: "pmusd-precious-metals", owner: "ops", durability: "standard",
-    reason: "Re-reviewed 2026-12-06 15:00 UTC. Event 89787 remains open and blind (14:09:43 UTC canary, blindAge 86,847s; last trusted observation 2026-12-05T13:45:19Z, gap start 2026-12-05T14:02:16Z). The selected mark is a fallback-confidence defillama-contract $0.334168 (-6,658 bps displayed, observed 14:23:04 UTC) with no agreeing cluster, confirm_required. DEX reports missing-price with unavailable priced-contributor TVL and family count: $4.60M of the $4.67M retained sits in three DefiLlama-sourced Curve pools whose prices carry no observation clock (#2366), so no $1M/two-family aggregate is reachable. Standard blind coverage only, never recovery; the sustained ~67% depeg since 2026-05-02 still awaits the owner lifecycle (freeze/cemetery bar) decision in #2565 (due 2026-12-18) that this review neither satisfies nor extends.",
-    sources: ["https://api.pharos.watch/api/peg-summary", "https://api.pharos.watch/api/dex-liquidity", "https://api.pharos.watch/api/depeg-events?active=true", "https://github.com/TokenBrice/pharos-watch/issues/2366", "https://github.com/TokenBrice/pharos-watch/issues/2565"],
-    reviewedAt: Date.UTC(2026, 11, 6, 15, 0) / 1000, expiresAt: Date.UTC(2026, 11, 20, 15, 0) / 1000,
-  },
 ];
 
 export function resolveDepegBlindEventReviews(nowSec: number, reviews: readonly unknown[] = DEPEG_BLIND_EVENT_REVIEWS) {
