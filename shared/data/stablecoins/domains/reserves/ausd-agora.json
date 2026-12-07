@@ -4,18 +4,18 @@
     {
       "sourceKey": "agora-independent-assurance:ausd:us-treasury-securities",
       "name": "Short-dated U.S. Treasury securities held in the Agora Reserve Fund",
-      "pct": 30.423631,
+      "pct": 32.637256,
       "risk": "very-low",
       "assetClass": "treasury-bill",
       "issuerOrObligor": "United States Treasury",
       "riskFactors": ["duration", "liquidity", "custody"],
       "liquidityHorizon": "seven-days",
-      "maturityDaysMax": 88
+      "maturityDaysMax": 82
     },
     {
       "sourceKey": "agora-independent-assurance:ausd:us-treasury-repos",
       "name": "Overnight U.S. Treasury repurchase agreements held in the Agora Reserve Fund",
-      "pct": 45.999214,
+      "pct": 56.779439,
       "risk": "very-low",
       "assetClass": "repo",
       "issuerOrObligor": "Undisclosed overnight repo counterparties",
@@ -26,7 +26,7 @@
     {
       "sourceKey": "agora-independent-assurance:ausd:company-cash",
       "name": "Cash held by Agora Bermuda Limited at regulated financial institutions",
-      "pct": 20.026233,
+      "pct": 8.444098,
       "risk": "very-low",
       "assetClass": "bank-deposit",
       "issuerOrObligor": "Undisclosed regulated financial institutions",
@@ -36,7 +36,7 @@
     {
       "sourceKey": "agora-independent-assurance:ausd:stablecoins",
       "name": "Stablecoin cash equivalents held in segregated wallets",
-      "pct": 2.087489,
+      "pct": 2.13706,
       "risk": "low",
       "assetClass": "stablecoin",
       "issuerOrObligor": "Circle USDC and Paxos-issued PYUSD; individual split undisclosed",
@@ -46,7 +46,7 @@
     {
       "sourceKey": "agora-independent-assurance:ausd:fund-cash",
       "name": "Cash held in the Agora Reserve Fund at regulated financial institutions",
-      "pct": 1.463433,
+      "pct": 0.002147,
       "risk": "very-low",
       "assetClass": "bank-deposit",
       "issuerOrObligor": "Undisclosed regulated financial institutions",
@@ -55,32 +55,32 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-10-03",
-    "reviewer": "Unknown wave W1R17 maximum maturity review of August 2026 Grant Thornton examination",
+    "reviewedAt": "2026-12-07",
+    "reviewer": "Independent assurance report renewal 2026-12-07",
     "confidence": "verified",
     "sources": [
       {
-        "label": "Grant Thornton August 31, 2026 Agora reserve examination (accessed 2026-09-30)",
-        "url": "https://files.buildwithfern.com/agora.docs.buildwithfern.com/444c4f3a9642d6a9149e8fa9736469cd03192f55cc7ff3d2326117b0397875b5/docs/assets/2026%20Aug%20-%20Agora%20Dollar%20Reserve%20Report.pdf"
+        "label": "Grant Thornton October 31, 2026 Agora reserve examination, signed November 30, 2026",
+        "url": "https://files.buildwithfern.com/agora.docs.buildwithfern.com/d631edda5c3898c419ed023261d22491d81df87e6c9a600f5d15ecd765183b5a/docs/assets/2026%20Oct%20-%20Agora%20Dollar%20Reserve%20Report.pdf"
       },
       {
-        "label": "Agora transparency index (accessed 2026-09-30)",
+        "label": "Agora transparency index (accessed 2026-12-07)",
         "url": "https://docs.agora.finance/developer/transparency"
       }
     ],
-    "rationale": "The August 31 examination, signed September 29, reports $72,739,998 Treasury securities, $109,979,730 overnight Treasury repos, $47,880,812 company cash, $3,498,929 fund cash and $4,990,986 stablecoins. Categories sum to $239,090,455; the printed fund subtotal and reserve total are $1 higher ($239,090,456). The reviewed $1 absolute and 1 ppm allowance preserves measured category amounts without inventing a residual. Circulation is $238,379,206, equal to total supply $266,520,420 less $28,141,214 AUSD Created; the typed excluded-circulation adjustment preserves this disclosure without mislabeling it asset netting. Five keyed rows match the adapter. Page 9 names USDC and PYUSD without individual balances; no token split is inferred. The latest Treasury maturity is November 27, 88 days after the report date.",
-    "compositionBasis": "Grant Thornton examination at August 31, 2026 23:59 UTC, normalized by $239,090,455 measured reserve categories",
-    "compositionAsOf": "2026-08-31",
+    "rationale": "The October 31, 2026 examination, signed November 30, 2026, reports $48,818,649 U.S. Treasury securities, $84,930,410 overnight Treasury repos, $12,630,641 company cash, $3,212 fund cash, and $3,196,604 stablecoins. Measured categories sum to $149,579,516; the printed Agora Reserve Fund subtotal ($133,752,270) and reserve total ($149,579,515) are $1 lower due to whole-dollar rounding. The artifact-bound $1 allowance preserves measured category amounts without inventing a residual. Circulation is $148,916,181 against $176,104,046 total supply and $27,187,864 excluded AUSD Created (with a 1-unit whole-token rounding difference across printed network totals); the typed excluded-circulation adjustment preserves this disclosure without mislabeling it asset netting. Five keyed rows match the adapter. Page 9 names USDC and PYUSD without individual balances; no token split is inferred. The latest Treasury maturity on page 5 is January 21, 2027, 82 days after the report date.",
+    "compositionBasis": "Grant Thornton examination at October 31, 2026 23:59 UTC, normalized by $149,579,516 measured reserve categories",
+    "compositionAsOf": "2026-10-31",
     "scope": "full-composition",
-    "knownUnknownExposure": "USDC and PYUSD are named within the combined 2.087489% stablecoin category. Individual balances and exhaustive constituents remain undisclosed. Repo and bank identities remain unresolved.",
-    "knownUnknownExposurePct": 2.087489,
+    "knownUnknownExposure": "USDC and PYUSD are named within the combined 2.13706% stablecoin category. Individual balances and exhaustive constituents remain undisclosed. Repo and bank identities remain unresolved.",
+    "knownUnknownExposurePct": 2.13706,
     "nonLinkDispositions": [
       {
         "reserveIndex": 3,
         "reserveName": "Stablecoin cash equivalents held in segregated wallets",
-        "pct": 2.087489,
+        "pct": 2.13706,
         "disposition": "basket-needs-split",
-        "rationale": "Page 9 names USDC and PYUSD, but the $4,990,986 category has no individual weights or exhaustive constituent inventory. This shared budget cannot be assigned twice or split by assumption.",
+        "rationale": "Page 9 names USDC and PYUSD, but the $3,196,604 category has no individual weights or exhaustive constituent inventory. This shared budget cannot be assigned twice or split by assumption.",
         "candidateCoinIds": ["usdc-circle", "pyusd-paypal"]
       }
     ]

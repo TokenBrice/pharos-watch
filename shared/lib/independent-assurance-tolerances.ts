@@ -7,7 +7,13 @@ export const ASSURANCE_RECONCILIATION_TOLERANCES: Partial<Record<IndependentAssu
     reportedLiabilityTotalTolerance: { absolute: "0.05", relativePpm: 0.01 },
   },
   AUSD: {
-    // September 2026 categories sum to $219,154,363; the printed total is $219,154,364.
+    // October 2026 whole-dollar categories sum to $149,579,516; the printed total is $149,579,515.
+    // This reviewed $1 discrepancy is bound to the exact examined artifact.
+    reviewedReport: {
+      reportDate: "2026-10-31",
+      reportUrl: "https://files.buildwithfern.com/agora.docs.buildwithfern.com/d631edda5c3898c419ed023261d22491d81df87e6c9a600f5d15ecd765183b5a/docs/assets/2026%20Oct%20-%20Agora%20Dollar%20Reserve%20Report.pdf",
+      reportSha256: "d631edda5c3898c419ed023261d22491d81df87e6c9a600f5d15ecd765183b5a",
+    },
     reportedAssetTotalTolerance: { absolute: "1", relativePpm: 1 },
   },
   EUROP: {

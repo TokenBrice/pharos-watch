@@ -21,17 +21,17 @@
     "cadence": "monthly",
     "attestorJurisdiction": "United States",
     "latestReport": {
-      "periodEnd": "2026-08-31",
-      "publishedAt": "2026-09-29",
+      "periodEnd": "2026-10-31",
+      "publishedAt": "2026-11-30",
       "assuranceMethod": "examination",
       "scope": "assets-and-liabilities",
       "liabilityReconciliation": "full",
-      "reviewer": "Pharos August assurance report review (2026-09-30)",
+      "reviewer": "Independent assurance report renewal 2026-12-07",
       "confidence": "verified",
       "sources": [
         {
-          "label": "Grant Thornton August 31, 2026 Agora reserve examination (accessed 2026-09-30)",
-          "url": "https://files.buildwithfern.com/agora.docs.buildwithfern.com/444c4f3a9642d6a9149e8fa9736469cd03192f55cc7ff3d2326117b0397875b5/docs/assets/2026%20Aug%20-%20Agora%20Dollar%20Reserve%20Report.pdf"
+          "label": "Grant Thornton October 31, 2026 Agora reserve examination, signed November 30, 2026",
+          "url": "https://files.buildwithfern.com/agora.docs.buildwithfern.com/d631edda5c3898c419ed023261d22491d81df87e6c9a600f5d15ecd765183b5a/docs/assets/2026%20Oct%20-%20Agora%20Dollar%20Reserve%20Report.pdf"
         }
       ]
     }

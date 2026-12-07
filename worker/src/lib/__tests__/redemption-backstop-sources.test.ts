@@ -355,6 +355,21 @@ describe("buildRedemptionBackstopEntry", () => {
     expect(DISPS.find((r) => r.id === id)).toMatchObject({ disposition: "defer", reasonCode: "issuer-terms-missing" });
   });
 
+  // 2026-12-07 re-review: USD+ publishes swap-only terms with no issuer
+  // redemption, and StoneYield deploys no holder-callable burn-to-USDC route.
+  // Both stay unconfigured with an explicit reopen trigger instead of an open
+  // research state.
+  it.each([
+    ["usdplus-streamflow", "issuer-terms-missing", "https://www.notion.so/streamflow/Terms-and-Conditions-USD-2d310001711f80809fa7e0c8c4c04ff9"],
+    ["stusd-stoneyield", "route-status-unverified", "https://bscscan.com/block/137855068"],
+  ] as const)("defers %s without a route config instead of leaving it needs-research", async (id, reasonCode, evidenceUrl) => {
+    expect(await resolveEnt(d1(), makeAsset({ id, circulating: { peggedUSD: 1e8 } }), null, now)).toBeNull();
+    const row = DISPS.find((r) => r.id === id);
+    expect(row).toMatchObject({ disposition: "defer", reasonCode, reviewedDate: "2026-12-07" });
+    expect(row!.evidenceNeeded).toMatch(/reopen only when/i);
+    expect(row!.evidenceUrls).toContain(evidenceUrl);
+  });
+
   it("publishes mantraUSD's documented institutional USDC branch without executable capacity or fees", async () => {
     const id = "mantrausd-mantra", e = await resolveEnt(d1(), makeAsset({ id, circulating: { peggedUSD: 1e8 } }), null, utc(2026, 9, 12));
     expect(e).toMatchObject({ ...MISS_CAP, routeFamily: "offchain-issuer", accessModel: "issuer-api", holderEligibility: "whitelisted-primary", outputAssetType: "stable-single", feeBps: null, capacityProfile: EMPTY_PROF });
