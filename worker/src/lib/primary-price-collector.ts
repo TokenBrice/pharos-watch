@@ -9,7 +9,7 @@ import { REVIEWED_COINGECKO_KRAKEN_MIRRORS } from "@shared/lib/pricing-provider-
 import { pricesAgreeWithinBps } from "./price-divergence";
 import { DEX_PROTOCOL_SOURCE_MIN_TVL_USD } from "./dex-cron-constants";
 import { haveDisjointPriceInputs, type SourcePrice } from "./price-consensus";
-import { CURVE_USDC_USD_VENUE_KEY, directUsdVenueKeys } from "../cron/dex-liquidity/price-lineage";
+import { CURVE_USDC_USD_VENUE_KEY, directUsdVenueKeys } from "./dex-liquidity-price-lineage";
 import { validatePricingSourceFreshness, type PricingSourceFreshnessRejectReason } from "./pricing-source-freshness";
 
 interface PrimaryPriceAssetLike {

@@ -1,24 +1,24 @@
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { isRecord } from "@shared/lib/type-guards";
-import { readDexPriceLineage, type DexPriceLineage } from "./price-lineage";
-import { loadLegacyDexPoolChallengers } from "./challenger-legacy";
-import { DEX_LIQUIDITY_PUBLISHED_ROW_FILTER } from "../../lib/dex-liquidity";
+import { readDexPriceLineage, type DexPriceLineage } from "../dex-liquidity-price-lineage";
+import { loadLegacyDexPoolChallengers } from "./legacy";
+import { DEX_LIQUIDITY_PUBLISHED_ROW_FILTER } from "../dex-liquidity";
 import {
   isFreshDexPoolObservation,
   validateClockedCurveNavCaptureRecord,
-} from "../../lib/depeg-trust-policy";
-import { recordRuntimeFallbackUsage } from "../../lib/runtime-fallback-telemetry";
-import { CHALLENGER_LINEAGE_PRICE } from "./challenger-types";
+} from "../depeg-trust-policy";
+import { recordRuntimeFallbackUsage } from "../runtime-fallback-telemetry";
+import { CHALLENGER_LINEAGE_PRICE } from "./types";
 import {
   CURVE_NAV_SPOT_QUOTE_POLICY,
   isCurveNavSpotQuoteEvidenceShape,
   type CurveNavSpotQuoteEvidence,
-} from "./types";
+} from "../dex-liquidity-curve-policy";
 import type {
   DexPriceChallengerLoadRow,
   DexPriceChallengerLoadDiagnostics,
   DexPriceChallengerLoadResult,
-} from "./challenger-types";
+} from "./types";
 
 export type {
   DexPriceChallengerLoadRow,

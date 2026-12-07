@@ -13,7 +13,7 @@ import { fetchPagedTokenPools } from "./paged-token-pools";
 import { RATE_LIMITS } from "./rate-limit";
 import { sleepWithSignal } from "./abort";
 import { cancelResponseBodyQuietly, readResponseTextWithinLimitWithSignal } from "./response-body";
-import { CG_ONCHAIN_TOKEN_POOLS_MAX_PAGES, CG_ONCHAIN_TOKEN_POOLS_PAGE_SIZE } from "../cron/dex-liquidity/constants";
+import { CG_ONCHAIN_TOKEN_POOLS_MAX_PAGES, CG_ONCHAIN_TOKEN_POOLS_PAGE_SIZE } from "./dex-cron-constants";
 
 // ---------------------------------------------------------------------------
 // Response types (matching CoinGecko /onchain response shapes)

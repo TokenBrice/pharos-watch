@@ -1,12 +1,12 @@
-import { readDexPriceLineage } from "./price-lineage";
-import { decodeJsonString } from "../../lib/cache-json";
-import { DEX_LIQUIDITY_PUBLISHED_ROW_FILTER } from "../../lib/dex-liquidity";
-import { getDexAggregateObservedAt } from "../../lib/depeg-trust-policy";
-import { logMalformedJsonPath } from "../../lib/json-decode-observability";
-import type { DexPriceChallengerLoadRow } from "./challenger-types";
+import { readDexPriceLineage } from "../dex-liquidity-price-lineage";
+import { decodeJsonString } from "../cache-json";
+import { DEX_LIQUIDITY_PUBLISHED_ROW_FILTER } from "../dex-liquidity";
+import { getDexAggregateObservedAt } from "../depeg-trust-policy";
+import { logMalformedJsonPath } from "../json-decode-observability";
+import type { DexPriceChallengerLoadRow } from "./types";
 import { getDexPriceSourceEntries } from "@shared/lib/dex-price-sources";
 import { isRecord } from "@shared/lib/type-guards";
-import { isCurveNavSpotQuoteEvidenceShape } from "./types";
+import { isCurveNavSpotQuoteEvidenceShape } from "../dex-liquidity-curve-policy";
 
 interface LegacyDexPoolSource {
   protocol: string;

@@ -18,7 +18,7 @@ import {
 } from "../pool-identity";
 import { QUOTER_V2_REVIEWED_SHADOW_POOLS } from "@shared/lib/measured-execution-deployment-policies";
 import type { LlamaPool, SymbolLookups } from "../types";
-import { buildChainAddressKey, resolveStablecoinToken } from "../token-resolution";
+import { buildChainAddressKey, resolveStablecoinToken } from "../../../lib/dex-liquidity-token-resolution";
 import { resolveLlamaPoolStablecoinMatches } from "../pool-match-resolution";
 
 describe("reviewed shadow QuoterV2 source aliases", () => {

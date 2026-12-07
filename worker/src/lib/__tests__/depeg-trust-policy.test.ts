@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CRON_INTERVALS, DEX_LIQUIDITY_STAGE_LEAD_SEC } from "@shared/lib/cron-jobs";
 import { DEX_FRESHNESS_SEC } from "@shared/lib/depeg-config";
-import { CURVE_NAV_SPOT_QUOTE_POLICY } from "../../cron/dex-liquidity/types";
+import { CURVE_NAV_SPOT_QUOTE_POLICY } from "../dex-liquidity-curve-policy";
 import { makeClockedCurveNavPayload } from "../../api/__tests__/p4-route-response.test-support";
 import {
   chooseIndependentOffchainDepegConfirmer as chooseConf,

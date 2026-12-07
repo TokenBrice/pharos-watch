@@ -4,7 +4,7 @@ import { DepegDeadBandReceiptSchema } from "@shared/types/depeg-notice";
 import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
 import { runWithOverloadRetry } from "./d1-overload-retry";
 import { parseObjectMetadata } from "./json-metadata";
-import { DEPEG_CENSUS_UNAVAILABLE_ID_LIMIT } from "../cron/depeg-detection/types";
+import { DEPEG_CENSUS_UNAVAILABLE_ID_LIMIT } from "./depeg-constants";
 import type {
   DepegObservationCensus,
   DepegObservationGapReason,

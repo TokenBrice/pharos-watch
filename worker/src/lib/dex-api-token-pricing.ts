@@ -9,7 +9,7 @@ import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtim
 import { buildPriceValidationContext, getFreshReferencePriceForContext, getReferencePriceForContext } from "./price-validation";
 import { isUsdReferenceSymbol, normalizeDexSymbol } from "./dex-cron-constants";
 import { logWorkerEvent } from "./structured-log";
-import { resolveTrackedStablecoinId } from "../cron/dex-liquidity/token-resolution";
+import { resolveTrackedStablecoinId } from "./dex-liquidity-token-resolution";
 import type { DexApiPool, DexApiPoolToken } from "./dex-api-types";
 
 const NATIVE_PLACEHOLDER_TOKEN = "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee";

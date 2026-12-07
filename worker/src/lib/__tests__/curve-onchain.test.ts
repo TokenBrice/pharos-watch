@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { CURVE_POOL_CONFIGS, type CurvePoolConfig } from "@shared/lib/curve-pool-configs";
 import { fetchCurveOnchainPrices, fetchCurveOracleEma } from "../curve-onchain";
-import { configuredPrimaryUpstreamKeys } from "../../cron/dex-liquidity/price-lineage";
+import { configuredPrimaryUpstreamKeys } from "../dex-liquidity-price-lineage";
 import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import {
   fetchEvmBlockNumber,

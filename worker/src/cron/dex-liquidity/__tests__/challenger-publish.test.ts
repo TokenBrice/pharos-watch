@@ -9,7 +9,7 @@ import {
   publishDexPriceChallengerSnapshots,
   selectDexPriceChallengerRowsFromPools,
 } from "../challenger-publish";
-import { loadPublishedDexPoolChallengers } from "../challenger-load";
+import { loadPublishedDexPoolChallengers } from "../../../lib/dex-liquidity-challengers/load";
 import { buildStoredTopPoolsJson } from "../persistence";
 import { loadDexPoolChallengers } from "../../../lib/depeg-helpers";
 import { normalizeTopPools } from "../../../lib/dex-liquidity-response";

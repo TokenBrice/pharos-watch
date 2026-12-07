@@ -2,8 +2,8 @@ import { z } from "zod";
 import { logWorkerEvent, logWorkerEventArgs } from "./structured-log";
 import { MAX_OPEN_DEPEG_EVENTS } from "./depeg-threshold-policy";
 import { DEX_FRESHNESS_SEC, DEX_PROTOCOL_SOURCE_FRESHNESS_SEC } from "@shared/lib/depeg-config";
-import { readDexPriceLineage, type DexPriceLineage } from "../cron/dex-liquidity/price-lineage";
-export { readDexPriceLineage, type DexPriceLineage } from "../cron/dex-liquidity/price-lineage";
+import { readDexPriceLineage, type DexPriceLineage } from "./dex-liquidity-price-lineage";
+export { readDexPriceLineage, type DexPriceLineage } from "./dex-liquidity-price-lineage";
 import { PegReferenceHoldSchema, type PegScoreEvent } from "@shared/lib/peg-utils";
 import { DepegAuditVerdictSchema } from "@shared/types/depeg-audit";
 import { DEPEG_EVENT_CLOSE_REASON_VALUES, DepegPriceCoverageSchema, DepegEventQuoteDomainSchema, DepegEventDispositionSchema, DepegAdmittedCoverageSchema } from "@shared/types/peg";
@@ -11,7 +11,7 @@ import type { DepegEvent, DepegEventCloseReason } from "@shared/types/peg";
 import {
   loadPublishedDexPoolChallengers,
   type DexPriceChallengerLoadRow,
-} from "../cron/dex-liquidity/challenger-load";
+} from "./dex-liquidity-challengers/load";
 import { decodeJsonString } from "./cache-json";
 import {
   deriveDepegSignal,

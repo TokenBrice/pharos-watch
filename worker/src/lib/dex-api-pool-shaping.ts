@@ -4,8 +4,8 @@ import { QUALITY_MULTIPLIERS, normalizeDexSymbol, trackedSideBalanceRatio } from
 import {
   buildDexPriceObservationIdentity,
   buildPoolIdentity,
-} from "../cron/dex-liquidity/pool-identity";
-import { isPlausibleDexObservationPrice } from "../cron/dex-liquidity/price-sanity";
+} from "./dex-liquidity-pool-identity/pool-identity";
+import { isPlausibleDexObservationPrice } from "./dex-liquidity-price-sanity";
 import type { PriceValidationReferences } from "./price-validation";
 import type {
   DexAmmExecutionModel,
