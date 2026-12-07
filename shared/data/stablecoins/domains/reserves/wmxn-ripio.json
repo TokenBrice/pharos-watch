@@ -17,26 +17,26 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-10-30",
-    "reviewer": "OpenAI Codex reserve source review; supply-coverage re-review 2026-10-30",
+    "reviewedAt": "2026-12-07",
+    "reviewer": "Pharos W4A assurance renewal 2026-12-07",
     "confidence": "probable",
     "sources": [
       {
-        "label": "Independent public accountant certification for wMXN - June 2026",
-        "url": "https://action.ripio.com/hubfs/2026/wFIAT/ATTESTATION/Aug%202026/Token%20wMXN%2006.30.2026%20Certification%20vf.pdf?hsLang=en"
+        "label": "Independent public accountant certification for wMXN - September 2026 (signed October 16, 2026)",
+        "url": "https://statics.ripio.com/wfiat-attestations/Token%20wMXN%2009.30.2026%20Certification.pdf"
       },
       {
         "label": "Ripio wFIAT attestations",
-        "url": "https://action.ripio.com/en/wfiat-attestations"
+        "url": "https://www.ripio.com/en/wfiat-attestations"
       },
       {
         "label": "Ripio wFIAT product page",
         "url": "https://www.ripio.com/en/wfiat"
       }
     ],
-    "rationale": "June 30, 2026 certification: 968,789 wMXN outstanding across seven chains against MXN2,086,193.01 in an undisclosed Mexican bank account, signed by Pablo Eduardo Soto for SLD y Asociados S.A. on July 28, 2026; it is not an audit or review. Outstanding supply is now 12,363,203.69 wMXN (2026-10-30 CoinGecko, matching the 2026-10-19 on-chain read), so the certified surplus describes June 30 only and no longer reflects current coverage. The balance date remains outside the 33-day freshness ceiling.",
-    "compositionBasis": "Independent public accountant certification of wMXN collateral as of June 30, 2026",
-    "compositionAsOf": "2026-06-30",
+    "rationale": "The September 30, 2026 certification reconciles 5,638,788.69 issued wMXN across seven listed networks (Ethereum, World Chain, Base, Polygon, Gnosis, Binance Smart Chain and CeloScan; Arc, HyperEVM and Tempo are not listed in the report) to MXN 11,927,471.91 in an undisclosed Mexican bank account and certifies full local-currency backing. Pablo Eduardo Soto signed the certification on October 16, 2026 for SLD y Asociados S.A. under Argentine Technical Resolution No. 37 Section VI. The engagement expressly does not constitute an audit or review and expresses no professional opinion. The certified surplus describes September 30, 2026 only and does not establish later post-snapshot coverage.",
+    "compositionBasis": "Independent public accountant certification of wMXN collateral as of September 30, 2026",
+    "compositionAsOf": "2026-09-30",
     "scope": "full-composition",
     "knownUnknownExposure": "No reserve asset class is unclassified; the Mexican financial institution, account type, and withdrawal liquidity are undisclosed.",
     "knownUnknownExposurePct": 0

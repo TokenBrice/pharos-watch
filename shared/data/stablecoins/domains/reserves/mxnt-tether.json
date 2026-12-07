@@ -18,8 +18,8 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-10-15",
-    "reviewer": "Pharos batch64 review Rev_MxntTether",
+    "reviewedAt": "2026-12-07",
+    "reviewer": "Pharos W4A assurance renewal 2026-12-07",
     "confidence": "manual-review",
     "sources": [
       {
@@ -27,31 +27,31 @@
         "url": "https://tether.to/en/legal/"
       },
       {
-        "label": "Retrieved independent reserve report",
-        "url": "https://assets.ctfassets.net/vyse88cgwfbl/2kYf7r64h3tzwiu6F0CbUB/2997abd2f11ecea74a21528048b50707/Opinion___Report_-_Tether_International_Financial_Figure_30-06-2026.pdf"
+        "label": "BDO ISAE 3000R assurance report on Tether International financial figures and reserves as of September 30, 2026 (signed October 30, 2026; SHA-256 65078231c56c094b7f6a4addae578f864d0ec6a528fa8507664d8e3caa4c654f)",
+        "url": "https://assets.ctfassets.net/vyse88cgwfbl/7nQYtcoP9GxIUFSyro2dGK/8d0521470b9e99c8c0831019cabea4ee/ISAE_3000R_-_Opinion_Tether_International_Financial_Figure_30-09-2026.pdf"
       },
       {
         "label": "Issuer Relevant Information Document, safeguarding arrangements and token scope",
         "url": "https://tether.to/public/Relevant_Information_Document_-_Tether_International%2C_S.A._de_C.V..pdf"
       },
       {
-        "label": "Current issuer report index; latest period remains June 30, 2026",
-        "url": "https://tether.to/page-data/transparency/page-data.json"
+        "label": "Tether transparency reports archive",
+        "url": "https://tether.to/en/transparency/?tab=reports"
       },
       {
-        "label": "Issuer MXNT liability-count feed, retrieved 2026-10-21; current counts are not a June 30 report-denominator reconciliation",
+        "label": "Issuer MXNT liability-count feed",
         "url": "https://app.tether.to/transparency.json"
       },
       {
-        "label": "Incorporated Risk Disclosure Statement, rendered and read 2026-10-21: No Security means contractual redemption is not security in the holder's favour",
+        "label": "Incorporated Risk Disclosure Statement: No Security means contractual redemption is not security in the holder's favour",
         "url": "https://tether.to/en/legal/?tab=risk-disclosure-statement"
       }
     ],
-    "rationale": "Round-3 source-scope review on 2026-10-21 preserves the October 15 review start and June 30 composition date. The current official report index still ends at the June 30, 2026 BDO examination signed July 31. Its report pages 1-4 define all Company assets as common reserves for fiat-denominated tokens and disclose the whole historical asset-category roster: USD 187,751,426,411 assets, USD 183,641,897,215 liabilities and USD 183,622,105,630 token liabilities. Binding terms section 4.1 and the February 20 RID pages 5 and 11 expressly include MXNT; RID section 3 says subscription funds are held or invested in a discretionary common reserve basket and the issuer's only post-sale obligation is conditional primary-market redemption. A separate peso-only allocation is therefore not inherently required, and historical pool composition is publicly disclosed. Report page 3 footnote 2 excludes authorized-but-unissued treasury tokens and Company-held issued tokens outside treasury and uses contractual redemption values net of the stated 10-basis-point fee; no MXNT currency/deployment/excluded-wallet amounts or same-checkpoint MXN-to-USD correspondence are supplied. The current issuer feed has 20,000,000 authorized Ethereum MXNT, 437,600 not issued and 19,562,400 total_liabilities, but its newer checkpoint cannot be substituted into June 30's independently examined pooled denominator, and equal total_assets does not measure independently valued reserve assets. The terms and RID establish a personal verified-customer redemption claim, not a documented reserve-property interest, insolvency waterfall or MXNT-versus-other-creditor priority. These searched primary sources publish neither a newer complete pooled report nor the missing exact claim/exclusion/priority correspondence. Current full-composition admission remains withheld for those specific external disclosure gaps, not because dedicated peso weights are required and not because all historical pool categories are unknown.",
-    "compositionBasis": "June 30, 2026 aggregate independent report; shared-claim identity corroborated by issuer terms and Relevant Information Document; historical composition date unchanged",
-    "compositionAsOf": "2026-06-30",
+    "rationale": "Updated on 2026-12-07 to the Q3 2026 BDO Advisory Services S.r.l. ISAE 3000 (Revised) reasonable-assurance report as of September 30, 2026 11:59 PM UTC (signed Milan October 30, 2026; ref RC187322026DV0234). Report pages 1-4 define all Company assets as common reserves backing fiat-denominated Tether tokens in circulation and disclose the whole-pool figures: USD 191,451,091,374 total reserve assets, USD 183,496,460,904 total liabilities (of which USD 183,469,787,261 relates to digital tokens issued, after deducting USD 321,887,842 of Company-held tokens outside treasury from USD 183,790,989,029 gross contractual redemption value), and USD 7,954,630,470 excess reserves. Binding terms section 4.1 and the Relevant Information Document include MXNT in the discretionary common reserve pool, but the Q3 BDO report still provides no MXNT-specific asset allocation, MXNT liability/excluded-wallet correspondence, or same-checkpoint MXN-to-USD reconciliation, and terms do not establish a reserve-property interest or MXNT-versus-other-creditor insolvency waterfall. The 100% classification-only envelope and unresolved disposition are preserved.",
+    "compositionBasis": "September 30, 2026 aggregate BDO ISAE 3000R report; shared-claim identity corroborated by issuer terms and Relevant Information Document; no dedicated MXNT allocation disclosed",
+    "compositionAsOf": "2026-09-30",
     "scope": "classification-only",
-    "knownUnknownExposure": "Historical whole-pool categories and MXNT's common-reserve identity are established. What remains unestablished is a current independently dated pooled book, exact MXNT liability/excluded-wallet/currency correspondence to that book, and enforceable common-pool property or insolvency priority. The retained 100% classification-only envelope represents that unresolved admission scope, not a measured 100% opaque asset mix or a requirement for dedicated peso-only reserves.",
+    "knownUnknownExposure": "Q3 2026 whole-pool categories and MXNT's common-reserve identity are established, but exact MXNT liability/excluded-wallet/currency correspondence to the pooled book and enforceable common-pool property or insolvency priority remain unestablished. The retained 100% classification-only envelope represents that unresolved admission scope, not a measured 100% opaque asset mix.",
     "knownUnknownExposurePct": 100,
     "nonLinkDispositions": [
       {
@@ -59,7 +59,7 @@
         "reserveName": "Shared Tether fiat-token reserve pool; MXNT allocation undisclosed",
         "pct": 100,
         "disposition": "insufficient-evidence",
-        "rationale": "A common-pool claim is identified and historical categories are public, but the exact current claim, exclusions and pooled-liability correspondence remain unestablished; this contextual basket cannot create measured tracked dependency weights."
+        "rationale": "A common-pool claim is identified and Q3 2026 aggregate categories are public, but the exact MXNT claim, exclusions and pooled-liability correspondence remain unestablished; this contextual basket cannot create measured tracked dependency weights."
       }
     ]
   },

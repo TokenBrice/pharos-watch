@@ -129,18 +129,22 @@
     "cadence": "ad-hoc",
     "attestorJurisdiction": "Argentina",
     "latestReport": {
-      "periodEnd": "2026-06-30",
-      "publishedAt": "2026-07-28",
+      "periodEnd": "2026-09-30",
+      "publishedAt": "2026-10-16",
       "publishedAtBasis": "signed-date-standin",
       "assuranceMethod": "agreed-upon-procedures",
       "scope": "assets-and-liabilities",
       "liabilityReconciliation": "full",
-      "reviewer": "Sol NR wave 2026-10-02 (NrWars); signed date pinned from certification",
+      "reviewer": "Pharos W4A assurance renewal 2026-12-07 (September 30 certification PDF downloaded from official Ripio index; Technical Resolution 37 Section VI scope, nine-chain token total, bank balance and October 16 signature read)",
       "confidence": "probable",
       "sources": [
         {
-          "label": "Independent public accountant certification for wARS - June 2026",
-          "url": "https://action.ripio.com/hubfs/2026/wFIAT/ATTESTATION/Aug%202026/Token%20wARS%2006.30.2026%20Certification%20vf.pdf?hsLang=en"
+          "label": "Independent public accountant certification for wARS - September 2026 (signed October 16, 2026; SHA-256 90dc848fe697c18dcbb288164fcbd06b1e28ecb36992d55eeb1b0d728dfc8ed2)",
+          "url": "https://statics.ripio.com/wfiat-attestations/Token%20wARS%2009.30.2026%20Certification.pdf"
+        },
+        {
+          "label": "Ripio wFIAT attestations archive (lists September 30, 2026 as the newest report; observed 2026-12-07)",
+          "url": "https://www.ripio.com/en/wfiat-attestations"
         }
       ]
     }

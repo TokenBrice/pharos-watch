@@ -9,7 +9,7 @@
     "pegCurrency": "ZAR",
     "governance": "centralized"
   },
-  "collateral": "Rand bank deposits at Standard Bank and unit-trust money-market funds at Sanlam; the retrieved Moore report measures the August 31, 2026 Solana book, not current whole-token allocations.",
+  "collateral": "Rand bank deposits at Standard Bank and unit-trust money-market funds at Sanlam; the retrieved Moore ISRS 4400 report covers the September 30, 2026 four-chain book (Solana, Ethereum, Base and Arc) without expressing an assurance opinion.",
   "pegMechanism": "One ZAR per token through BlockTower's verified institutional mint/redemption service, subject to account and legal eligibility; retail access through network partners. The Platform User Agreement does not guarantee a redemption processing period. Issuer charges must be disclosed in advance; published terms give no complete numeric ceiling for issuer, bank and network fees.",
   "mechanismArchetype": "fiat-cash",
   "mechanismArchetypeReview": {
@@ -75,7 +75,7 @@
     },
     {
       "label": "Reserve report",
-      "url": "https://framerusercontent.com/assets/Q3LUtjT3Rql8mWBWWS6RfU5c4.pdf"
+      "url": "https://framerusercontent.com/assets/WaOlbzH1jT1JJKNQUIDrt0rTc.pdf"
     },
     {
       "label": "Canonical Solana mint creation and initialization, slot 373091718",
@@ -105,24 +105,28 @@
   "geckoId": "zar-universal",
   "proofOfReserves": {
     "type": "agreed-upon-procedures",
-    "url": "https://framerusercontent.com/assets/Q3LUtjT3Rql8mWBWWS6RfU5c4.pdf",
+    "url": "https://framerusercontent.com/assets/WaOlbzH1jT1JJKNQUIDrt0rTc.pdf",
     "provider": "Moore Blockchain and Digital Assets JHB (Pty) Ltd; ISRS 4400 (Revised) procedures expressly provide no assurance opinion",
     "attestorTier": "regional",
     "cadence": "ad-hoc",
     "attestorJurisdiction": "South Africa",
     "latestReport": {
-      "periodEnd": "2026-08-31",
-      "publishedAt": "2026-10-01",
+      "periodEnd": "2026-09-30",
+      "publishedAt": "2026-11-11",
       "publishedAtBasis": "signed-date-standin",
       "assuranceMethod": "agreed-upon-procedures",
       "scope": "assets-and-liabilities",
-      "liabilityReconciliation": "partial",
-      "reviewer": "Sol curation campaign 2026-10-09 (Lane22Stoneyield)",
+      "liabilityReconciliation": "full",
+      "reviewer": "Pharos W4A assurance renewal 2026-12-07 (September 30 Moore ISRS 4400 AUP PDF downloaded from zaru.network link; procedures, four-chain Appendix A, reserve composition and November 11 signature read)",
       "confidence": "verified",
       "sources": [
         {
-          "label": "Moore ISRS 4400 report signed October 1, 2026; Solana snapshot August 31 at 14:00 UTC, slot 443168748; no assurance opinion; accessed 2026-10-09T10:38:10Z",
-          "url": "https://framerusercontent.com/assets/Q3LUtjT3Rql8mWBWWS6RfU5c4.pdf"
+          "label": "Moore ISRS 4400 report signed November 11, 2026; four-chain snapshot September 30 at 14:00 UTC (Solana slot 451,985,185; Ethereum 26,090,753; Base 51,993,726; Arc 23,549,785); no assurance opinion; SHA-256 1628cf64449a65f3ff07a7445a0089c8d8dc59e778e6874c738a0cba078845d8",
+          "url": "https://framerusercontent.com/assets/WaOlbzH1jT1JJKNQUIDrt0rTc.pdf"
+        },
+        {
+          "label": "ZARU official homepage linking the latest Moore reserve report (observed 2026-12-07)",
+          "url": "https://zaru.network/"
         }
       ]
     }

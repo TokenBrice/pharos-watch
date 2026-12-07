@@ -12,22 +12,22 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-09-30",
-    "reviewer": "OpenAI Codex reserve source review",
+    "reviewedAt": "2026-12-07",
+    "reviewer": "Pharos W4A assurance renewal 2026-12-07",
     "confidence": "probable",
     "sources": [
       {
-        "label": "Independent public accountant certification for wARS - June 2026",
-        "url": "https://action.ripio.com/hubfs/2026/wFIAT/ATTESTATION/Aug%202026/Token%20wARS%2006.30.2026%20Certification%20vf.pdf?hsLang=en"
+        "label": "Independent public accountant certification for wARS - September 2026 (signed October 16, 2026)",
+        "url": "https://statics.ripio.com/wfiat-attestations/Token%20wARS%2009.30.2026%20Certification.pdf"
       },
       {
         "label": "Ripio wFIAT attestations",
-        "url": "https://action.ripio.com/en/wfiat-attestations"
+        "url": "https://www.ripio.com/en/wfiat-attestations"
       }
     ],
-    "rationale": "The June 30, 2026 certification reconciles 7,619,996,077 outstanding wARS across eight chains to ARS7,909,436,643.14 deposited in Argentine bank accounts and financial institutions and certifies full local-currency backing. Pablo Eduardo Soto signed the certification on July 28, 2026 for SLD y Asociados S.A. The engagement expressly does not constitute an audit or review and expresses no professional opinion. The institutions and account terms remain undisclosed. The official wFIAT attestation index serves this report as its latest wARS evidence on September 30, 2026; the 92-day-old balance date remains outside the live adapter's 33-day freshness ceiling.",
-    "compositionBasis": "Independent public accountant certification of wARS collateral as of June 30, 2026",
-    "compositionAsOf": "2026-06-30",
+    "rationale": "The September 30, 2026 certification reconciles 14,931,194,588.93 issued wARS across nine listed networks (Ethereum, World Chain, Base, Polygon, Gnosis, Binance Smart Chain, HyperEVM, CeloScan and Arc; Tempo is not listed in the report) to ARS 16,406,903,055.71 deposited in Argentine bank accounts and financial institutions and certifies full local-currency backing. Pablo Eduardo Soto signed the certification on October 16, 2026 for SLD y Asociados S.A. under Argentine Technical Resolution No. 37 Section VI. The engagement expressly does not constitute an audit or review and expresses no professional opinion. The institutions and account terms remain undisclosed. The official wFIAT attestation index lists this report as its newest wARS evidence as of December 7, 2026.",
+    "compositionBasis": "Independent public accountant certification of wARS collateral as of September 30, 2026",
+    "compositionAsOf": "2026-09-30",
     "scope": "full-composition",
     "knownUnknownExposure": "No reserve asset class is unclassified; the Argentine financial institutions, account types, provider allocations, and withdrawal liquidity are undisclosed.",
     "knownUnknownExposurePct": 0,

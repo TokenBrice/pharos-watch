@@ -8,7 +8,7 @@
     "inputs": { "primary": { "kind": "http-json", "url": "https://app.tether.to/transparency.json" } },
     "params": {
       "currencyIso": "mxnt",
-      "compositionAsOf": "2026-06-30",
+      "compositionAsOf": "2026-09-30",
       "slices": [{
         "name": "Shared Tether fiat-token reserve pool; MXNT allocation undisclosed",
         "pct": 100,
@@ -75,7 +75,7 @@
     },
     {
       "label": "Reserve report",
-      "url": "https://assets.ctfassets.net/vyse88cgwfbl/2kYf7r64h3tzwiu6F0CbUB/2997abd2f11ecea74a21528048b50707/Opinion___Report_-_Tether_International_Financial_Figure_30-06-2026.pdf"
+      "url": "https://assets.ctfassets.net/vyse88cgwfbl/7nQYtcoP9GxIUFSyro2dGK/8d0521470b9e99c8c0831019cabea4ee/ISAE_3000R_-_Opinion_Tether_International_Financial_Figure_30-09-2026.pdf"
     },
     {
       "label": "Ethereum proxy creation, block 14750719",
@@ -117,24 +117,28 @@
   "llamaId": "281",
   "proofOfReserves": {
     "type": "independent-audit",
-    "url": "https://assets.ctfassets.net/vyse88cgwfbl/2kYf7r64h3tzwiu6F0CbUB/2997abd2f11ecea74a21528048b50707/Opinion___Report_-_Tether_International_Financial_Figure_30-06-2026.pdf",
+    "url": "https://assets.ctfassets.net/vyse88cgwfbl/7nQYtcoP9GxIUFSyro2dGK/8d0521470b9e99c8c0831019cabea4ee/ISAE_3000R_-_Opinion_Tether_International_Financial_Figure_30-09-2026.pdf",
     "provider": "BDO Advisory Services S.r.l.; ISAE 3000 (Revised) reasonable assurance of aggregate fiat-token assets and liabilities, not dedicated MXNT reserves",
     "attestorTier": "regional",
     "cadence": "quarterly",
     "attestorJurisdiction": "Italy",
     "latestReport": {
-      "periodEnd": "2026-06-30",
-      "publishedAt": "2026-07-31",
+      "periodEnd": "2026-09-30",
+      "publishedAt": "2026-10-30",
       "publishedAtBasis": "signed-date-standin",
       "assuranceMethod": "examination",
       "scope": "assets-and-liabilities",
       "liabilityReconciliation": "full",
-      "reviewer": "Sol addition batch 2026-10-03 (orchestrated)",
+      "reviewer": "Pharos W4A assurance renewal 2026-12-07 (BDO ISAE 3000R Q3 2026 report downloaded and read; signed Milan October 30, 2026; covers aggregate fiat-denominated Tether token reserves and liabilities, not dedicated MXNT reserves)",
       "confidence": "verified",
       "sources": [
         {
-          "label": "Retrieved independent reserve report",
-          "url": "https://assets.ctfassets.net/vyse88cgwfbl/2kYf7r64h3tzwiu6F0CbUB/2997abd2f11ecea74a21528048b50707/Opinion___Report_-_Tether_International_Financial_Figure_30-06-2026.pdf"
+          "label": "BDO ISAE 3000R assurance report on Tether International financial figures and reserves as of September 30, 2026 (signed Milan, October 30, 2026; SHA-256 65078231c56c094b7f6a4addae578f864d0ec6a528fa8507664d8e3caa4c654f)",
+          "url": "https://assets.ctfassets.net/vyse88cgwfbl/7nQYtcoP9GxIUFSyro2dGK/8d0521470b9e99c8c0831019cabea4ee/ISAE_3000R_-_Opinion_Tether_International_Financial_Figure_30-09-2026.pdf"
+        },
+        {
+          "label": "Tether transparency reports archive (lists September 30, 2026 as the newest quarterly reserves report)",
+          "url": "https://tether.to/en/transparency/?tab=reports"
         }
       ]
     }
