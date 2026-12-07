@@ -995,7 +995,7 @@ const COMPARISON_EDITORIAL: Record<string, ComparisonEditorial> = {
     sections: [
       {
         question: "How does redemption ordering change between LUSD and BOLD?",
-        answer: "When holders redeem LUSD onchain, Liquity V1 draws ETH from the lowest-collateralized Troves first, exposing low-ratio borrowers regardless of cost. In Liquity V2, BOLD redemptions first split across collateral branches in proportion to each branch's outside debt (debt exceeding its Stability Pool balance), then redeem against the lowest user-set interest rates within each selected branch, so a borrower in a branch fully covered by its Stability Pool is not hit even at a lower rate.",
+        answer: "When holders redeem LUSD onchain, Liquity V1 draws ETH from the lowest-collateralized Troves first, exposing low-ratio borrowers regardless of cost. In Liquity V2, BOLD redemptions first split across collateral branches in proportion to each branch's outside debt (debt exceeding its Stability Pool balance), then redeem against the lowest user-set interest rates within each selected branch; a fully covered branch receives no allocation while another redeemable branch has positive outside debt, whereas if all redeemable branches have zero outside debt Liquity allocates by total branch debt.",
         sources: [
           { label: "Liquity V1: LUSD redemptions", href: "https://docs.liquity.org/liquity-v1/faq/lusd-redemptions" },
           { label: "Liquity V1: borrowing overview", href: "https://docs.liquity.org/liquity-v1/faq/borrowing" },
