@@ -98,15 +98,15 @@ export const DEPEG_NO_PARITY_QUOTE_REVIEWS: readonly StablecoinPriceGapReview[] 
   {
     stablecoinId: "susd-solayer",
     owner: "ops",
-    reason: "Re-reviewed 2026-12-06 15:00 UTC: Solayer sUSD still publishes an upstream-clocked protocol-redeem valuation of accrued USD per raw token ($1.181400, priceObservedAt 2026-12-06T14:46:32Z, high confidence, sole consensus source), and the sync-stablecoins depeg census evaluated at 2026-12-06T14:02:22Z records susd-solayer as primary-unusable with observedNonParityProtocolRedeem: true (acknowledged as noParityQuoteByDesign). The selected mark supplies no accrued-token market parity quote; the only DEX pool is a $7,811 Solana Raydium cg_onchain pool, far below the $1M floor. Solayer announced the sUSD wind-down on 2026-07-22 with self-serve withdrawal ending 2026-12-31 (#2340, due 2027-01-02); owner ops tracks that separate lifecycle/freeze decision and deadline, unchanged by this 7-day source review.",
+    reason: "Re-reviewed 2026-12-07 08:50 UTC: Solayer sUSD still publishes an upstream-clocked protocol-redeem valuation of accrued USD per raw token ($1.181400, priceObservedAt 2026-12-07T08:46:30Z, high confidence, sole consensus source), and the sync-stablecoins depeg census evaluated at 2026-12-07T08:33:18Z records susd-solayer as primary-unusable with observedNonParityProtocolRedeem: true (acknowledged as noParityQuoteByDesign). The selected mark supplies no accrued-token market parity quote; the only DEX pool is a $8,083 Solana Raydium cg_onchain pool, far below the $1M floor. Solayer announced the sUSD wind-down on 2026-07-22 with self-serve withdrawal ending 2026-12-31 (#2340, due 2027-01-02); owner ops tracks that separate lifecycle/freeze decision and deadline, unchanged by this 7-day source review.",
     sources: [
       "https://api.pharos.watch/api/stablecoins",
       "https://api.pharos.watch/api/dex-liquidity",
       "https://x.com/solayer_labs/status/2080010441087222114",
       "https://github.com/TokenBrice/pharos-watch/issues/2340",
     ],
-    reviewedAt: Date.UTC(2026, 11, 6, 15, 0) / 1000,
-    expiresAt: Date.UTC(2026, 11, 13, 15, 0) / 1000,
+    reviewedAt: Date.UTC(2026, 11, 7, 8, 50) / 1000,
+    expiresAt: Date.UTC(2026, 11, 14, 8, 50) / 1000,
   },
 ];
 

@@ -69,6 +69,7 @@ describe("evaluateStablecoinPublicationCoverage", () => {
     }
     expect(PUBLICATION_WAIVERS.some((w) => w.stablecoinId === "wm-m0")).toBe(false);
     expect(GAP_REVIEWS.some((r) => r.stablecoinId === "wm-m0")).toBe(false);
+    expect(GAP_REVIEWS.some((r) => r.stablecoinId === "zsd-zephyr-protocol")).toBe(false);
   });
 
   it("accepts only owned, reasoned, unexpired waivers", () => {
@@ -708,7 +709,7 @@ describe("evaluateStablecoinActivePriceCoverage", () => {
   });
 
   it.each([
-    ["zsd-zephyr-protocol", 3],
+    ["idrt-rupiah-token", 14],
   ] as const)("acknowledges %s's missing price for %d days", (id, days) => {
     const review = reviewFor(id);
     const geckoId = TRACKED_META_BY_ID.get(id)!.geckoId!;

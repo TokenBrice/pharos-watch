@@ -175,21 +175,6 @@ export const STABLECOIN_PRICE_GAP_REVIEWS: readonly StablecoinPriceGapReview[] =
     expiresAt: Date.UTC(2026, 11, 21, 15, 0) / 1000,
   },
   {
-    stablecoinId: "zsd-zephyr-protocol",
-    owner: "ops",
-    reason: "CoinGecko Pro quoted $1.55 at 07:13:05 UTC on $6,466.53 24h volume. Its NonKYC ZEPH/ZSD ticker implied $1.54, while the direct NonKYC ZSD/USDT ticker last traded at 07:07:14 UTC and showed $0.877318, flagged anomalous by CoinGecko. NonKYC's own direct ticker showed 0.878041 USDT on $7,574.88 estimated volume. DefiLlama's CoinGecko-derived $1.498498 at 04:07:59 UTC shares that lineage. DexScreener has no exact ZSD pair. Zephyr's undated $0.9997 scanner value and reserve snapshot at height 918614 describe protocol state, not a corroborated market. Ops rechecks venue divergence by expiry.",
-    sources: [
-      "https://api.coingecko.com/api/v3/coins/zephyr-protocol-stable-dollar/tickers",
-      "https://api.nonkyc.io/api/v2/ticker/ZSD_USDT",
-      "https://coins.llama.fi/prices/current/coingecko:zephyr-protocol-stable-dollar",
-      "https://api.dexscreener.com/latest/dex/search?q=Zephyr%20Protocol%20Stable%20Dollar",
-      "https://zephyrprotocol.com/api/v1/livestats",
-      "https://zephyrprotocol.com/api/v1/reservesnapshots?limit=1&order=desc",
-    ],
-    reviewedAt: Date.UTC(2026, 10, 30, 7, 17) / 1000,
-    expiresAt: Date.UTC(2026, 11, 3, 7, 17) / 1000,
-  },
-  {
     stablecoinId: "idrt-rupiah-token",
     owner: "ops",
     reason: "Reviewed 2026-12-01 UTC. CoinGecko rupiah-token last updated at 2026-11-24 21:08:15 UTC, outside its 168-hour low-volume budget since 2026-12-01 21:08:15 UTC, with $46.7 of 24h volume and no tickers. DefiLlama had no quote. The deepest DEX venue, PancakeSwap Infinity IDRT/USDT on BSC, holds about $1.5K TVL, far below the $50K floor. A 2026-12-02 07:00 UTC re-check found the gap intermittent rather than resolved: CoinGecko refreshed at 06:50:56 UTC on $911.67 of 24h volume from a single PancakeSwap Infinity ticker, and Pharos published a fallback defillama-contract quote observed at 06:22:53 UTC. No market deep enough for a guarded route exists. Ops rechecks for a qualifying dated source by expiry.",
