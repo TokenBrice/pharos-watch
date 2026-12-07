@@ -68,19 +68,21 @@ export const KRAKEN_MARKETS: readonly KrakenMarketConfig[] = [
   { symbol: "TGBP", requestPair: "TGBPUSD", responseKeys: ["TGBPUSD"], clockedDepth: true },
   { symbol: "USD1", requestPair: "USD1USD", responseKeys: ["USD1USD"] },
   { symbol: "USDC", requestPair: "USDCUSD", responseKeys: ["USDCUSD"] },
-  // 2026-12-07: Kraken lists Ethena USDe as USDE/USD; CoinGecko's `ethena-usde`
-  // ticker set names this exact market. ~2 bp spread and ~$130K 24h volume.
-  { symbol: "USDE", requestPair: "USDEUSD", responseKeys: ["USDEUSD"] },
-  // 2026-12-07: Kraken lists Paxos Global Dollar as USDG/USD; CoinGecko's
-  // `global-dollar` ticker set names this exact market. ~1 bp spread and ~$960K
-  // 24h volume, distinct from OSL's `USDGOUSD` book below.
-  { symbol: "USDG", requestPair: "USDGUSD", responseKeys: ["USDGUSD"] },
   // 2026-11-24: Kraken's online USDD/USD book is TRON DAO Reserve USDD v2
   // (`usdd-tron-dao-reserve`); CoinGecko's `usdd` ticker set lists this exact
   // market. Its top-of-book levels can sit for hours (a 35-hour-old ask was
   // observed at listing), so it reads clocked Depth: a stale side withholds the
   // quote instead of letting an old book vote as a fresh local-fetch midpoint.
   { symbol: "USDD", requestPair: "USDDUSD", responseKeys: ["USDDUSD"], clockedDepth: true },
+  // 2026-12-07: Kraken lists Ethena USDe as USDE/USD; CoinGecko's `ethena-usde`
+  // ticker set names this exact market. Top-of-book sides can sit stale past
+  // 600s (a 1,757s-old best bid beside a 71s-old ask was observed at review),
+  // so it reads clocked Depth rather than unclocked batched Ticker.
+  { symbol: "USDE", requestPair: "USDEUSD", responseKeys: ["USDEUSD"], clockedDepth: true },
+  // 2026-12-07: Kraken lists Paxos Global Dollar as USDG/USD; CoinGecko's
+  // `global-dollar` ticker set names this exact market. ~1 bp spread and ~$960K
+  // 24h volume, distinct from OSL's `USDGOUSD` book below.
+  { symbol: "USDG", requestPair: "USDGUSD", responseKeys: ["USDGUSD"] },
   // 2026-10-30: Kraken lists OSL/Anchorage USDGO as USDGO/USD; CoinGecko's `usdgo`
   // ticker set includes this exact market, whose online bid/ask outlives CG's last trade.
   { symbol: "USDGO", requestPair: "USDGOUSD", responseKeys: ["USDGOUSD"] },
