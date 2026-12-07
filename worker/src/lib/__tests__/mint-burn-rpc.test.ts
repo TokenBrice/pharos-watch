@@ -9,6 +9,7 @@ import type { MintBurnRow } from "../mint-burn-pipeline/types";
 import * as credits from "../rpc-provider-budget";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import { syncMintBurnConfig } from "../../cron/mint-burn/sync-config";
+import { runMintBurnConfigPhase } from "../../cron/mint-burn/run-configs";
 import { loadMintBurnChainContexts } from "../../cron/mint-burn/chain-context";
 import { DWELLIR_CHAINS } from "@shared/lib/dwellir-chains";
 import type { AlchemyLogEntry } from "../alchemy-logs";
@@ -322,6 +323,110 @@ describe("mint/burn ordered RPC fallback", () => {
       expect(result.summary.missingTimestampCount).toBe(12);
       expect(result.summary.earliestMissingTimestampBlock).toBe(fromBlock + 59);
       expect(result.summary.earliestMissingTimestampBlock!).toBeGreaterThan(fromBlock);
+    } finally {
+      fixtures.closeAll();
+    }
+  });
+
+  it("certifies a shortened partial-frontier prefix for a paged pending config under the 25-request extended cap", async () => {
+    const swan = MINT_BURN_CONFIGS.find((entry) => entry.stablecoinId === "swanusd-swan")!;
+    const key = mintBurnConfigKey(swan);
+    const fromBlock = swan.startBlock;
+    const chainHead = fromBlock + 100_000;
+    const dwellir = admitted("ethereum")[0]!;
+    // 550 distinct mint blocks spaced every 65 blocks across [fromBlock + 100 .. fromBlock + 35,785]:
+    // Attempt 0 (40k blocks on Dwellir's 10k log span) exhausts its ~12-request half-budget on cold
+    // timestamp batches after resolving the earliest ascending prefix starting at fromBlock.
+    // Attempt 1 then retries the shortened prefix within the remaining budget and certifies partial-frontier.
+    const allMintLogs: AlchemyLogEntry[] = Array.from({ length: 550 }, (_, idx) => {
+      const blockNum = fromBlock + 100 + idx * 65;
+      return {
+        address: swan.contractAddress,
+        topics: [MINT_BURN_TRANSFER_TOPIC, word(0), word(idx + 1)],
+        data: `0x${(1_000n * 10n ** BigInt(swan.decimals)).toString(16).padStart(64, "0")}`,
+        blockNumber: `0x${blockNum.toString(16)}`,
+        blockHash: word(200 + idx),
+        transactionHash: word(2000 + idx),
+        transactionIndex: "0x0",
+        logIndex: "0x0",
+        removed: false,
+      };
+    });
+    const hashByBlock = new Map(allMintLogs.map((log) => [Number(log.blockNumber), log.blockHash]));
+    recorder((_url, call) => {
+      if (call.method === "eth_getLogs") {
+        const filter = call.params[0] as { fromBlock: string; toBlock: string; topics?: unknown[] };
+        const lo = Number(filter.fromBlock);
+        const hi = Number(filter.toBlock);
+        const isMint = Array.isArray(filter.topics) && filter.topics[1] === word(0);
+        return {
+          result: isMint
+            ? allMintLogs.filter((log) => {
+                const b = Number(log.blockNumber);
+                return b >= lo && b <= hi;
+              })
+            : [],
+        };
+      }
+      if (call.method === "eth_getBlockByNumber") {
+        const blockNum = Number(call.params[0]);
+        return {
+          result: {
+            number: call.params[0],
+            timestamp: RECENT_TIMESTAMP_HEX,
+            hash: hashByBlock.get(blockNum) ?? word(12),
+          },
+        };
+      }
+      if (call.method === "eth_call") {
+        // swanUSD was deployed at fromBlock, so totalSupply() at fromBlock - 1 returns empty "0x".
+        const blockTag = call.params[1];
+        const blockNum = typeof blockTag === "string" ? Number(blockTag) : NaN;
+        return { result: blockNum < fromBlock ? "0x" : word(10_000) };
+      }
+      return { result: null };
+    });
+    const { db } = fixtures.open();
+    try {
+      const budget = { count: 0, limit: 200 };
+      const pendingCursorUpdates = new Map<string, number>();
+      const pendingScanCoverage = new Map<string, MintBurnScanCoverage>();
+      const phase = await runMintBurnConfigPhase({
+        db,
+        configs: [swan],
+        pendingAdmissionKeys: new Set([key]),
+        lane: "extended",
+        jobName: "sync-mint-burn-extended",
+        budget,
+        runTimestamp: RECENT_TIMESTAMP + 60,
+        chainContexts: new Map([["ethereum", {
+          chainHead,
+          rpcEndpoints: [dwellir],
+          endpointHeads: new Map([[dwellir.url, chainHead]]),
+          chainTimestampCache: new Map(),
+          txContextCache: new Map(),
+        }]]),
+        priceContext: { priceObservations: new Map(), priceHistory: new Map() },
+        lastBlocksAfterRun: new Map(),
+        pendingCursorUpdates,
+        pendingScanCoverage,
+        maxScanRange: 50_000,
+        criticalConfigBudgetLimit: 60,
+        extendedConfigBudgetLimit: 25,
+        affectedHours: new Map(),
+      });
+      const summary = phase.configBreakdown[0]!;
+      expect(summary.attempted).toBe(true);
+      expect(summary.scanAttempts).toBeGreaterThanOrEqual(2);
+      expect(summary.advanceReason).toBe("partial-frontier");
+      expect(summary.advancedTo).not.toBeNull();
+      expect(summary.advancedTo!).toBeGreaterThan(fromBlock);
+      expect(summary.advancedTo!).toBeLessThan(fromBlock + 39_999);
+      expect(pendingCursorUpdates.get(key)).toBe(summary.advancedTo);
+      expect(pendingScanCoverage.get(key)?.toBlock).toBe(summary.advancedTo);
+      expect(summary.requestBudgetLimit).toBe(25);
+      expect(summary.requestBudgetUsed).toBeLessThanOrEqual(25);
+      expect(budget.count).toBeLessThanOrEqual(25);
     } finally {
       fixtures.closeAll();
     }

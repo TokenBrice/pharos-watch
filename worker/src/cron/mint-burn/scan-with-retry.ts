@@ -96,10 +96,14 @@ export async function syncMintBurnConfigWithRetries(input: SyncMintBurnConfigInp
     for (const quarantine of result.summary.decodeQuarantines ?? []) {
       if (!isDurableMintBurnDecodeReceipt(quarantine)) knownFrontier = Math.min(knownFrontier, quarantine.blockNumber - 1);
     }
-    const nextScanTo = knownFrontier < scanTo ? knownFrontier : halfTo;
+    const candidateScanTo = knownFrontier < scanTo ? knownFrontier : halfTo;
+    const remainingAfterAttempt = input.configBudgetLimit - used;
+    const nextScanTo = candidateScanTo > halfTo
+      && remainingAfterAttempt < mintBurnScanRequestFloor({ ...input, scanTo: candidateScanTo }) + boundaryRequests
+      ? halfTo : candidateScanTo;
     if (result.summary.conservationFailure || result.summary.headFailureReason || scanTo <= input.fromBlock || nextScanTo < input.fromBlock
       || attempt + 1 >= MINT_BURN_MAX_SCAN_ATTEMPTS
-      || input.configBudgetLimit - used < mintBurnScanRequestFloor({ ...input, scanTo: nextScanTo }) + boundaryRequests
+      || remainingAfterAttempt < mintBurnScanRequestFloor({ ...input, scanTo: nextScanTo }) + boundaryRequests
       || (input.deadlineMs != null && Date.now() + 5_000 >= input.deadlineMs)) break;
     scanTo = nextScanTo;
   }

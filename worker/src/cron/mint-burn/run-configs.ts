@@ -51,9 +51,11 @@ function configScanRange(
       const candidate = affordable + Math.ceil((scanTo - affordable) / 2);
       const scanInput = { config, fromBlock, scanTo: candidate,
         rpcEndpoints: context.rpcEndpoints, endpointHeads: context.endpointHeads };
-      // Cold event headers can exhaust a full-size Tron scan; fund its smaller retry too.
-      const retryReserve = config.chain.chainId === "tron" && candidate > fromBlock
-        ? mintBurnScanRequestFloor({ ...scanInput, scanTo: fromBlock + Math.floor((candidate - fromBlock) / 2) }) : 0;
+      // Cold event headers can exhaust a full-size pending scan; fund its smaller retry too.
+      const retryReserve = candidate > fromBlock
+        ? mintBurnScanRequestFloor({ ...scanInput, scanTo: fromBlock + Math.floor((candidate - fromBlock) / 2) })
+          + (needsMintBurnConservationBoundaries(config) ? MINT_BURN_RETRY_BOUNDARY_REQUESTS : 0)
+        : 0;
       if (mintBurnScanRequestFloor(scanInput) + retryReserve <= requestBudgetLimit) {
         affordable = candidate;
       } else scanTo = candidate - 1;
