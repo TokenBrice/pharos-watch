@@ -164,15 +164,15 @@ describe("pending-admission catch-up budget", () => {
       `boundaries:${configKey(pending)}`, `scan:${configKey(pending)}`,
     ]);
     expect(vi.mocked(syncMintBurnConfigWithRetries).mock.calls.map(([scan]) => scan.scanTo - scan.fromBlock + 1))
-      .toEqual([50_000, 270_000]);
+      .toEqual([50_000, 160_000]);
     expect(vi.mocked(syncMintBurnConfigWithRetries).mock.calls.map(([scan]) => scan.deadlineMs))
       .toEqual([(NOW + 9 * 60) * 1000, (NOW + 6 * 60) * 1000]);
-    expect(result.configBreakdown[1]).toMatchObject({ requestBudgetLimit: 60, requestBudgetUsed: 59 });
-    expect(args.budget.count).toBe(75);
+    expect(result.configBreakdown[1]).toMatchObject({ requestBudgetLimit: 60, requestBudgetUsed: 37 });
+    expect(args.budget.count).toBe(53);
     expect(result.criticalContractsSatisfied).toBe(1);
     expect(result.criticalContractsUnsatisfied).toBe(0);
-    expect(args.pendingCursorUpdates.get(configKey(pending))).toBe(270_000);
-    expect(args.pendingScanCoverage?.get(configKey(pending))?.toBlock).toBe(270_000);
+    expect(args.pendingCursorUpdates.get(configKey(pending))).toBe(160_000);
+    expect(args.pendingScanCoverage?.get(configKey(pending))?.toBlock).toBe(160_000);
   });
 
   it("leaves pending work unstarted when admitted scans exhaust the allowance", async () => {
@@ -235,18 +235,18 @@ describe("pending-admission catch-up budget", () => {
     expect(result.criticalContractsUnsatisfied).toBe(0);
   });
 
-  it("keeps the extended per-config cap, including its deferred conservation reads", async () => {
+  it("keeps the extended per-config cap, reserving budget for its deferred conservation reads and retry prefix", async () => {
     const args = input();
     const extended = { ...pending, tier: "extended" as const };
     args.configs = [extended];
     args.lane = "extended";
     const result = await runMintBurnConfigPhase(args);
-    expect(result.configBreakdown[0]).toMatchObject({ requestBudgetLimit: 25, requestBudgetUsed: 25 });
-    expect(args.pendingCursorUpdates.get(configKey(pending))).toBe(100_000);
-    expect(args.budget.count).toBe(26);
+    expect(result.configBreakdown[0]).toMatchObject({ requestBudgetLimit: 25, requestBudgetUsed: 13 });
+    expect(args.pendingCursorUpdates.get(configKey(pending))).toBe(40_000);
+    expect(args.budget.count).toBe(14);
   });
 
-  it("catches a moving 90-day frontier in ten half-hour runs without starving the admitted leg", async () => {
+  it("catches a moving 90-day frontier in seventeen half-hour runs without starving the admitted leg", async () => {
     const args = input();
     args.lastBlocksAfterRun.set(configKey(admitted), 2_591_600);
     let runs = 0;
@@ -260,8 +260,8 @@ describe("pending-admission catch-up budget", () => {
       runs++;
       if (args.lastBlocksAfterRun.get(configKey(pending)) === head) break;
       args.chainContexts.get("synthetic")!.chainHead = head + 600;
-    } while (runs < 12);
-    expect(runs).toBe(10);
+    } while (runs < 20);
+    expect(runs).toBe(17);
     expect(args.lastBlocksAfterRun.get(configKey(pending))).toBe(args.chainContexts.get("synthetic")!.chainHead);
   });
 
@@ -281,7 +281,7 @@ describe("pending-admission catch-up budget", () => {
       `boundaries:${configKey(admitted)}`, `scan:${configKey(admitted)}`, "pending-head",
       `boundaries:${configKey(remotePending)}`, `scan:${configKey(remotePending)}`,
     ]);
-    expect(args.budget.count).toBe(76);
+    expect(args.budget.count).toBe(54);
   });
 
   it("retains pending API failures without charging admitted health", async () => {
@@ -323,14 +323,14 @@ describe("pending-admission catch-up budget", () => {
       key: configKey(pending), attempted: true, errors: 1, failedEventDefs: ["pending-scan-exception"],
       advanceReason: "scan-coverage-unproven", advancedTo: null, requestBudgetLimit: 60, requestBudgetUsed: 60,
     });
-    expect(args.budget.count).toBe(135);
+    expect(args.budget.count).toBe(113);
     expect(result.criticalContractsSatisfied).toBe(1);
     expect(result.criticalContractsUnsatisfied).toBe(0);
     expect(result.admittedApiErrors).toBe(0);
     expect(args.pendingCursorUpdates.has(configKey(pending))).toBe(false);
     expect(args.pendingScanCoverage?.has(configKey(pending))).toBe(false);
     expect(args.pendingCursorUpdates.get(configKey(admitted))).toBe(50_000);
-    expect(args.pendingCursorUpdates.get(configKey(sibling))).toBe(270_000);
+    expect(args.pendingCursorUpdates.get(configKey(sibling))).toBe(160_000);
     expect(args.lastBlocksAfterRun.size).toBe(0);
     expect(args.affectedHours.has("partial")).toBe(stage === "scan");
   });

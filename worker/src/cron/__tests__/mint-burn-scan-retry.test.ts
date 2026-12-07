@@ -167,4 +167,52 @@ describe("certified adaptive scan prefixes", () => {
     expect(mintBurnScanRequestFloor(scan)).toBe(8);
     expect(mintBurnScanRequestFloor({ ...scan, endpointHeads: new Map([[preferred.url, 50_000]]) })).toBe(7);
   });
+
+  it("falls back to halfTo when a known timestamp frontier exceeds the remaining retry budget", async () => {
+    const preferred = { url: "https://rpc.example", operator: "dwellir" as const, keyed: true, position: "registry" as const,
+      stateHistory: "archive" as const, logsHistory: "full" as const, maxLogBlockSpan: 10_000 };
+    const twoEvents = makeMintBurnConfig({ events: ["mint", "burn"].map((direction, i) => ({
+      signature: `${direction}(uint256)`, topicHash: `0x${String(i + 1).repeat(64)}`,
+      direction: direction as "mint" | "burn", amountEncoding: "first-data-uint256" as const,
+    })) });
+    vi.mocked(needsMintBurnConservationBoundaries).mockReturnValue(true);
+    vi.mocked(fetchConservationBoundaries).mockImplementation(async ({ budget }) => {
+      budget.count += 3;
+      return new Map();
+    });
+    vi.mocked(syncMintBurnConfig).mockImplementation(async (scan) => {
+      const summary = createMintBurnConfigSummary(twoEvents, scan.key, scan.tier);
+      summary.requestBudgetUsed = scan.scanTo === 40_000 ? 11 : 6;
+      if (scan.scanTo === 40_000) {
+        // Known frontier at 35,000 still needs 4 Dwellir pages (floor 10 + 3 boundary = 13 > 11 remaining),
+        // whereas halfTo (20,000) needs 2 pages (floor 6 + 3 boundary = 9 <= 11).
+        summary.earliestMissingTimestampBlock = 35_001;
+        summary.errors = 1;
+        summary.advanceReason = "scan-coverage-unproven";
+        return { summary, apiErrors: 1, effectiveBurns: 0, bridgeBurns: 0, reviewBurns: 0, atomicRoundtripsDetected: 0, newLastBlock: null };
+      }
+      summary.advanceReason = "full-success-events";
+      return { summary, apiErrors: 0, effectiveBurns: 0, bridgeBurns: 0, reviewBurns: 0, atomicRoundtripsDetected: 0,
+        newLastBlock: scan.scanTo,
+        scanCoverage: { configKey: scan.key, configFingerprint: "test", chainId: twoEvents.chain.chainId,
+          fromBlock: scan.fromBlock, toBlock: scan.scanTo, fromTimestamp: 1000, toTimestamp: 1100, finalizedBlock: 40_000, acceptedAt: 1200 } };
+    });
+    const result = await syncMintBurnConfigWithRetries({
+      ...input(),
+      config: twoEvents,
+      fromBlock: 1,
+      scanTo: 40_000,
+      chainHead: 40_000,
+      rpcEndpoints: [preferred],
+      endpointHeads: new Map([[preferred.url, 40_000]]),
+      configBudgetLimit: 22,
+    });
+    expect(vi.mocked(syncMintBurnConfig).mock.calls.map(([scan]) => [scan.fromBlock, scan.scanTo])).toEqual([
+      [1, 40_000],
+      [1, 20_000],
+    ]);
+    expect(result.newLastBlock).toBe(20_000);
+    expect(result.summary.advanceReason).toBe("partial-frontier");
+    expect(result.summary.requestBudgetUsed).toBeLessThanOrEqual(22);
+  });
 });

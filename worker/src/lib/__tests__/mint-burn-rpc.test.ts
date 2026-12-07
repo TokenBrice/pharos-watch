@@ -9,6 +9,7 @@ import type { MintBurnRow } from "../mint-burn-pipeline/types";
 import * as credits from "../rpc-provider-budget";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import { syncMintBurnConfig } from "../../cron/mint-burn/sync-config";
+import { runMintBurnConfigPhase } from "../../cron/mint-burn/run-configs";
 import { loadMintBurnChainContexts } from "../../cron/mint-burn/chain-context";
 import { DWELLIR_CHAINS } from "@shared/lib/dwellir-chains";
 import type { AlchemyLogEntry } from "../alchemy-logs";
@@ -248,6 +249,187 @@ describe("mint/burn ordered RPC fallback", () => {
     const fallbackPages = fetcher.mock.calls.filter(([url]) => url === endpoints[1].url)
       .map(([, options]) => JSON.parse(String(options.body)) as Call).filter((call) => call.method === "eth_getLogs");
     expect(fallbackPages.every((call) => Number(logRange(call).toBlock) <= fallbackHead)).toBe(true);
+  });
+
+  it("resolves supply-proof boundary and event timestamps in ascending block order so budget-capped scans keep a retryable frontier", async () => {
+    const swan = MINT_BURN_CONFIGS.find((entry) => entry.stablecoinId === "swanusd-swan")!;
+    const rpcEndpoints = mintBurnRpcEndpoints("ethereum", "alchemy-test");
+    const fromBlock = swan.startBlock;
+    const scanTo = fromBlock + 100;
+    const mintLogs: AlchemyLogEntry[] = Array.from({ length: 60 }, (_, idx) => {
+      const blockNum = fromBlock + 10 + idx;
+      return {
+        address: swan.contractAddress,
+        topics: [MINT_BURN_TRANSFER_TOPIC, word(0), word(idx + 1)],
+        data: `0x${(1_000n * 10n ** BigInt(swan.decimals)).toString(16).padStart(64, "0")}`,
+        blockNumber: `0x${blockNum.toString(16)}`,
+        blockHash: word(100 + idx),
+        transactionHash: word(1000 + idx),
+        transactionIndex: "0x0",
+        logIndex: "0x0",
+        removed: false,
+      };
+    });
+    const timestampBatches: number[][] = [];
+    recorder((_url, call) => {
+      if (call.method === "eth_getLogs") {
+        const filter = call.params[0] as { topics?: unknown[] };
+        const isMint = Array.isArray(filter.topics) && filter.topics[1] === word(0);
+        return { result: isMint ? mintLogs : [] };
+      }
+      if (call.method === "eth_getBlockByNumber") {
+        const blockNum = Number(call.params[0]);
+        const idx = blockNum - (fromBlock + 10);
+        return {
+          result: {
+            number: call.params[0],
+            timestamp: RECENT_TIMESTAMP_HEX,
+            hash: idx >= 0 && idx < 60 ? word(100 + idx) : word(12),
+          },
+        };
+      }
+      return { result: null };
+    });
+    const origFetch = globalThis.fetch;
+    vi.stubGlobal("fetch", vi.fn(async (url: RequestInfo | URL, options?: RequestInit) => {
+      const parsed = JSON.parse(String(options?.body ?? "null")) as Call | Call[];
+      if (Array.isArray(parsed) && parsed.every((c) => c.method === "eth_getBlockByNumber")) {
+        timestampBatches.push(parsed.map((c) => Number(c.params[0])));
+      }
+      return origFetch(url, options);
+    }));
+    // Budget of 3 allows 2 eth_getLogs calls (mint + burn) and exactly 1 batch of 50 timestamps.
+    const { db } = fixtures.open();
+    try {
+      const result = await syncMintBurnConfig({
+        db,
+        config: swan,
+        key: mintBurnConfigKey(swan),
+        tier: "extended",
+        fromBlock,
+        scanTo,
+        chainHead: scanTo,
+        rpcEndpoints,
+        configBudgetLimit: 3,
+        runTimestamp: RECENT_TIMESTAMP + 60,
+        priceContext: { priceObservations: new Map(), priceHistory: new Map() },
+        chainTimestampCache: new Map(),
+        txContextCache: new Map(),
+        affectedHours: new Map(),
+      });
+      expect(timestampBatches).toHaveLength(1);
+      expect(timestampBatches[0]![0]).toBe(fromBlock);
+      expect(timestampBatches[0]![timestampBatches[0]!.length - 1]).toBe(fromBlock + 58);
+      expect(result.summary.missingTimestampCount).toBe(12);
+      expect(result.summary.earliestMissingTimestampBlock).toBe(fromBlock + 59);
+      expect(result.summary.earliestMissingTimestampBlock!).toBeGreaterThan(fromBlock);
+    } finally {
+      fixtures.closeAll();
+    }
+  });
+
+  it("certifies a shortened partial-frontier prefix for a paged pending config under the 25-request extended cap", async () => {
+    const swan = MINT_BURN_CONFIGS.find((entry) => entry.stablecoinId === "swanusd-swan")!;
+    const key = mintBurnConfigKey(swan);
+    const fromBlock = swan.startBlock;
+    const chainHead = fromBlock + 100_000;
+    const dwellir = admitted("ethereum")[0]!;
+    // 550 distinct mint blocks spaced every 65 blocks across [fromBlock + 100 .. fromBlock + 35,785]:
+    // Attempt 0 (40k blocks on Dwellir's 10k log span) exhausts its ~12-request half-budget on cold
+    // timestamp batches after resolving the earliest ascending prefix starting at fromBlock.
+    // Attempt 1 then retries the shortened prefix within the remaining budget and certifies partial-frontier.
+    const allMintLogs: AlchemyLogEntry[] = Array.from({ length: 550 }, (_, idx) => {
+      const blockNum = fromBlock + 100 + idx * 65;
+      return {
+        address: swan.contractAddress,
+        topics: [MINT_BURN_TRANSFER_TOPIC, word(0), word(idx + 1)],
+        data: `0x${(1_000n * 10n ** BigInt(swan.decimals)).toString(16).padStart(64, "0")}`,
+        blockNumber: `0x${blockNum.toString(16)}`,
+        blockHash: word(200 + idx),
+        transactionHash: word(2000 + idx),
+        transactionIndex: "0x0",
+        logIndex: "0x0",
+        removed: false,
+      };
+    });
+    const hashByBlock = new Map(allMintLogs.map((log) => [Number(log.blockNumber), log.blockHash]));
+    recorder((_url, call) => {
+      if (call.method === "eth_getLogs") {
+        const filter = call.params[0] as { fromBlock: string; toBlock: string; topics?: unknown[] };
+        const lo = Number(filter.fromBlock);
+        const hi = Number(filter.toBlock);
+        const isMint = Array.isArray(filter.topics) && filter.topics[1] === word(0);
+        return {
+          result: isMint
+            ? allMintLogs.filter((log) => {
+                const b = Number(log.blockNumber);
+                return b >= lo && b <= hi;
+              })
+            : [],
+        };
+      }
+      if (call.method === "eth_getBlockByNumber") {
+        const blockNum = Number(call.params[0]);
+        return {
+          result: {
+            number: call.params[0],
+            timestamp: RECENT_TIMESTAMP_HEX,
+            hash: hashByBlock.get(blockNum) ?? word(12),
+          },
+        };
+      }
+      if (call.method === "eth_call") {
+        // swanUSD was deployed at fromBlock, so totalSupply() at fromBlock - 1 returns empty "0x".
+        const blockTag = call.params[1];
+        const blockNum = typeof blockTag === "string" ? Number(blockTag) : NaN;
+        return { result: blockNum < fromBlock ? "0x" : word(10_000) };
+      }
+      return { result: null };
+    });
+    const { db } = fixtures.open();
+    try {
+      const budget = { count: 0, limit: 200 };
+      const pendingCursorUpdates = new Map<string, number>();
+      const pendingScanCoverage = new Map<string, MintBurnScanCoverage>();
+      const phase = await runMintBurnConfigPhase({
+        db,
+        configs: [swan],
+        pendingAdmissionKeys: new Set([key]),
+        lane: "extended",
+        jobName: "sync-mint-burn-extended",
+        budget,
+        runTimestamp: RECENT_TIMESTAMP + 60,
+        chainContexts: new Map([["ethereum", {
+          chainHead,
+          rpcEndpoints: [dwellir],
+          endpointHeads: new Map([[dwellir.url, chainHead]]),
+          chainTimestampCache: new Map(),
+          txContextCache: new Map(),
+        }]]),
+        priceContext: { priceObservations: new Map(), priceHistory: new Map() },
+        lastBlocksAfterRun: new Map(),
+        pendingCursorUpdates,
+        pendingScanCoverage,
+        maxScanRange: 50_000,
+        criticalConfigBudgetLimit: 60,
+        extendedConfigBudgetLimit: 25,
+        affectedHours: new Map(),
+      });
+      const summary = phase.configBreakdown[0]!;
+      expect(summary.attempted).toBe(true);
+      expect(summary.scanAttempts).toBeGreaterThanOrEqual(2);
+      expect(summary.advanceReason).toBe("partial-frontier");
+      expect(summary.advancedTo).not.toBeNull();
+      expect(summary.advancedTo!).toBeGreaterThan(fromBlock);
+      expect(summary.advancedTo!).toBeLessThan(fromBlock + 39_999);
+      expect(pendingCursorUpdates.get(key)).toBe(summary.advancedTo);
+      expect(pendingScanCoverage.get(key)?.toBlock).toBe(summary.advancedTo);
+      expect(summary.requestBudgetLimit).toBe(25);
+      expect(summary.requestBudgetUsed).toBeLessThanOrEqual(25);
+      expect(budget.count).toBeLessThanOrEqual(25);
+    } finally {
+      fixtures.closeAll();
+    }
   });
 
   it.each(["ethereum", "base", "arbitrum", "optimism"])("never reaches disabled %s Dwellir", async (chain) => {
