@@ -94,8 +94,8 @@ describe("buildChainRpcs", () => {
         expect(config.endpoints.some((endpoint) => endpoint.url.includes(".n.dwellir.com"))).toBe(false);
         for (const endpoint of supplementalRpcEndpoints(config)) {
           expect(endpoint).toMatchObject({
-            operator: ["pharos", "ink", "celo"].includes(config.chainId) ? "public" : "alchemy",
-            stateHistory: ["ink", "celo"].includes(config.chainId) ? "unknown" : "archive", logsHistory: "none",
+            operator: ["pharos", "ink", "celo", "elysium"].includes(config.chainId) ? "public" : "alchemy",
+            stateHistory: ["ink", "celo", "elysium"].includes(config.chainId) ? "unknown" : "archive", logsHistory: "none",
           });
         }
       }
@@ -123,6 +123,13 @@ describe("buildChainRpcs", () => {
     })));
     expect(hasRegistryRpc(ink)).toBe(Boolean(alchemyApiKey));
     expect(logScanRpcEndpoints(ink).map(endpoint => endpoint.operator)).toEqual(alchemyApiKey ? ["alchemy"] : []);
+    const elysium = buildChainRpcs(alchemyApiKey, drpcApiKey).get("elysium")!;
+    expect(supplementalRpcEndpoints(elysium)).toEqual([{
+      url: "https://rpc.elysium.kinetiq.xyz", operator: "public", keyed: false, position: "supplemental",
+      stateHistory: "unknown", logsHistory: "none", verifiedAt: "2026-12-07",
+    }]);
+    expect(hasRegistryRpc(elysium)).toBe(false);
+    expect(logScanRpcEndpoints(elysium)).toEqual([]);
   });
 
   it("keeps Pharos public state readers available without credentials and outside log inventories", () => {

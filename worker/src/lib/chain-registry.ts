@@ -120,6 +120,11 @@ const REVIEWED_PUBLIC_ENDPOINTS: Readonly<Record<string, readonly RpcEndpoint[]>
     url, operator: "public", keyed: false, position: "supplemental",
     stateHistory: "unknown", logsHistory: "none", verifiedAt: "2026-11-04",
   })),
+  // Aero canonical hash reads and 155-subcall aggregate3 verified 2026-12-07 (#1630).
+  elysium: [{
+    url: "https://rpc.elysium.kinetiq.xyz", operator: "public", keyed: false, position: "supplemental",
+    stateHistory: "unknown", logsHistory: "none", verifiedAt: "2026-12-07",
+  }],
 };
 
 export type RpcAuthProvider = "alchemy" | "dwellir";

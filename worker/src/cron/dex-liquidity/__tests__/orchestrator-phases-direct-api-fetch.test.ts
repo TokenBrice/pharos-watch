@@ -516,8 +516,10 @@ describe("runDirectApiFetchPhase", () => {
       "aero-slipstream:base",
       "aero-slipstream:robinhood",
       "aero-slipstream:ink",
+      "aero-slipstream:elysium",
       "aero-basic:arc",
       "aero-basic:ink",
+      "aero-basic:elysium",
     ]));
     // The BSC subgraph is not fetched; claiming it would zero its telemetry
     // every run and let the census veto staged BSC Pancake pools.

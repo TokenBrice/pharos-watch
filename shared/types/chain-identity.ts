@@ -255,6 +255,11 @@ export const CHAIN_META: Record<string, ChainMeta> = {
   // token-pool provider supports exact Canton instrument IDs, so `providers`
   // is intentionally omitted.
   canton:        { name: "Canton Network",   explorerUrl: "https://lighthouse.cantonloop.com",           evmChainId: null,     type: "other", logoPath: "/chains/canton.png"          },
+  // Elysium is Kinetiq's Arbitrum Orbit L2 settling to HyperEVM (chain ID 99901,
+  // eth_chainId verified live against https://rpc.elysium.kinetiq.xyz on 2026-12-07).
+  // Explorer uses root /address/ and /tx/ paths per official contract-addresses docs.
+  // CoinGecko Onchain, GeckoTerminal, and DexScreener all index Elysium under `elysium`.
+  elysium:       { name: "Elysium",          explorerUrl: "https://elysium.kinetiq.xyz",                 evmChainId: 99901,    type: "evm",   logoPath: "/chains/elysium.png", providers: { coingecko: "elysium", dexscreener: "elysium", geckoTerminal: "elysium" } },
 };
 
 /**
@@ -273,6 +278,7 @@ const CHAIN_ALIASES: Record<string, string> = {
   "Kaia": "klaytn",  // Klaytn rebranded to Kaia
   "edgeX L1": "edgechain",
   "Echelon Initia": "initia",
+  "Elysium Kinetiq": "elysium",
 };
 /** Reviewed nominal block interval for a canonical chain ID, or null when unreviewed. */
 export function getNominalBlockIntervalSec(chainId: string): number | null {

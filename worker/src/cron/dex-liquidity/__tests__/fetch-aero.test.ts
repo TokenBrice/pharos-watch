@@ -68,6 +68,7 @@ describe("fetchAeroSlipstreamPools", () => {
   it.each([
     ["base", CL_FACTORY],
     ["ink", "0x7660bf2adefc687c22906112ca323d60a00358cf"],
+    ["elysium", "0xefd7a089d3057f05189b05f74ffcf30610c42891"],
   ])("enumerates the %s CL factory, keeps tracked pools and buckets by the tick-spacing base fee", async (chain, factory) => {
     const pools = [CL_POOL, CL_UNTRACKED];
     mockBase((label, target, options) => {

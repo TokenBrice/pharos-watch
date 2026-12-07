@@ -110,10 +110,13 @@ describe("resolveChainId", () => {
     for (const [alias, id] of [
       ["hyperliquid", "hyperliquid"], ["hyperliquid-l1", "hyperliquid"], ["Hyperliquid L1", "hyperliquid"],
       ["OP Mainnet", "optimism"], ["Plume Mainnet", "plume"], ["ZKsync Era", "zksync"],
-      ["Kaia", "klaytn"], ["edgeX L1", "edgechain"], ["Echelon Initia", "initia"],
+      ["Kaia", "klaytn"], ["edgeX L1", "edgechain"], ["Echelon Initia", "initia"], ["Elysium Kinetiq", "elysium"],
     ] as const) {
       expect(resolveChainId(alias)).toBe(id);
     }
+    expect(resolveChainId(99901)).toBe("elysium");
+    expect(CG_CHAIN_MAP.elysium).toBe("elysium");
+    expect(buildExplorerUrl({ chainKey: "elysium", entityType: "address", value: "0xb47c4c8f73f009cc0c0d3f92b388d13e293f0b65" })).toBe("https://elysium.kinetiq.xyz/address/0xb47c4c8f73f009cc0c0d3f92b388d13e293f0b65");
   });
 });
 
@@ -140,7 +143,7 @@ describe("normalizeChainId", () => {
 
 describe("getChainResilienceTier", () => {
   it("classifies tier-3 chains below established tier-2 chains", () => {
-    for (const id of ["bevm", "pharos", "rise", "somnia", "canton"]) expect(getChainResilienceTier(id)).toBe(3);
+    for (const id of ["bevm", "pharos", "rise", "somnia", "canton", "elysium"]) expect(getChainResilienceTier(id)).toBe(3);
     expect(getChainResilienceTier("filecoin")).toBe(2);
   });
 });
