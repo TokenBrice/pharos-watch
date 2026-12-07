@@ -20,6 +20,7 @@ import type { BridgeRouteControl, BridgeRouteDeployment, BridgeRouteRiskProfile 
 import type { V9ControlIncident, V9ReviewedIncident } from "@shared/types/safety-score-v9-incidents";
 import { controlIncidentMatchesScope } from "./extension-incidents";
 import {
+  bridgeRouteObservationState,
   COMMON_MODE_MATERIAL_SHARE_THRESHOLD,
   DEPLOYMENT_MATERIAL_SHARE_THRESHOLD,
   projectControlAuthority,
@@ -630,6 +631,7 @@ function hasCompleteSubthresholdBridgeInventory(
   profileRoutes: readonly BridgeRouteDeployment[],
   controls: readonly ControlOverlay[],
   supplyReview: ExtensionAsset["supplyReview"],
+  clockSec: number,
 ): boolean {
   if (supplyReview === null || supplyReview.selectedBridgeRoutes.length === 0) return false;
   const rows = supplyReview.selectedBridgeRoutes;
@@ -656,7 +658,7 @@ function hasCompleteSubthresholdBridgeInventory(
       row.supplyShare >= DEPLOYMENT_MATERIAL_SHARE_THRESHOLD ||
       row.supplyShare >= COMMON_MODE_MATERIAL_SHARE_THRESHOLD ||
       candidateRoutes.length < 2 ||
-      candidateRoutes.some((route) => route.reviewDisposition !== "reviewed")
+      candidateRoutes.some((route) => route.reviewDisposition !== "reviewed" || bridgeRouteObservationState(route, clockSec) !== "current")
     ) {
       return false;
     }
@@ -1216,8 +1218,16 @@ export function adaptBridgeReview(
   // deterministic aggregate identity/evidence; only the materiality join is
   // collapsed from control scope to deployment scope.
   const structuredOverlays = [...structuredRouteControlsByDeployment.values()];
-  const reviewedRoutes = profileRoutes.filter((route) => route.reviewDisposition === "reviewed");
-  const retiredRoutes = profileRoutes.filter((route) => route.reviewDisposition === "retired");
+  const reviewedRoutes = profileRoutes.filter(
+    (route) => route.reviewDisposition === "reviewed" && bridgeRouteObservationState(route, clockSec) === "current",
+  );
+  const lapsedRoutes = profileRoutes.filter(
+    (route) =>
+      route.reviewDisposition === "retired" ||
+      (route.reviewDisposition === "reviewed" &&
+        isBridgeRepresentationRoute(route, profile, meta.id) &&
+        bridgeRouteObservationState(route, clockSec) === "stale"),
+  );
   const representationGroups = (
     supplyReview?.selectedBridgeRoutes ?? []
   ).flatMap((row) => {
@@ -1251,7 +1261,12 @@ export function adaptBridgeReview(
           const routeId = normalizedBridgeDeploymentId(member.id);
           const entries = structuredOverlaysByDeployment.get(routeId);
           if (entries?.length) return entries.map((entry) => entry.overlay);
-          const overlay = bridgeControl(meta.id, member, null, !reviewStale);
+          const overlay = bridgeControl(
+            meta.id,
+            member,
+            null,
+            !reviewStale && bridgeRouteObservationState(member, clockSec) === "current",
+          );
           if (!overlay) throw new Error(`Missing representation-group member control ${routeId} for ${meta.id}`);
           // A route controller address alone is not a researched signing model.
           return [{ ...overlay, authority: {
@@ -1261,7 +1276,7 @@ export function adaptBridgeReview(
         !reviewStale && members.every((member) => {
           const routeId = normalizedBridgeDeploymentId(member.id);
           return member.reviewDisposition === "reviewed" &&
-            (member.observedAt === undefined || researchReviewObservationState(member.observedAt, clockSec) === "current") &&
+            bridgeRouteObservationState(member, clockSec) === "current" &&
             (profile.controls ?? []).every((control) =>
               !control.routeRefs.some((id) => normalizedBridgeDeploymentId(id) === routeId) ||
               control.observedAt === undefined || researchReviewObservationState(control.observedAt, clockSec) === "current");
@@ -1289,7 +1304,7 @@ export function adaptBridgeReview(
         meta.id,
         route,
         safetyScoreV9RouteSupplyShare(supplyReview ?? null, normalizedBridgeDeploymentId(route.id)),
-        !reviewStale,
+        !reviewStale && bridgeRouteObservationState(route, clockSec) === "current",
       ),
     )
     .filter((control): control is ControlOverlay => control !== null);
@@ -1327,8 +1342,7 @@ export function adaptBridgeReview(
       const route = routesById.get(routeId);
       if (!route || route.reviewDisposition !== "reviewed" ||
           route.routeClass !== "native" || route.issuanceModel !== "native-issuance" ||
-          route.observedAt == null || Date.parse(route.observedAt) / 1_000 > clockSec ||
-          researchReviewObservationState(route.observedAt, clockSec) !== "current") return [];
+          route.observedAt == null || bridgeRouteObservationState(route, clockSec) !== "current") return [];
       const existingControl = structuredRouteControlsByDeployment.get(routeId);
       const controlKey = existingControl?.controlKey ?? `bridge-meta:${meta.id}:${domainDigest(
         "safety-score-v9.native-external-transfer-control-key.v1",
@@ -1391,7 +1405,7 @@ export function adaptBridgeReview(
           structuredRouteControlsByDeployment.get(routeId) ?? profileControlsByDeployment.get(routeId);
         return control ? [{ controlKey: control.controlKey, tier: route.riskTier }] : [];
       }),
-    ...retiredRoutes
+    ...lapsedRoutes
       .filter((route) => !groupedRouteIds.has(normalizedBridgeDeploymentId(route.id)))
       .flatMap((route) => {
         const routeId = normalizedBridgeDeploymentId(route.id);
@@ -1422,7 +1436,7 @@ export function adaptBridgeReview(
   // compiled for it. `routes` drops a representation route whose control did not
   // resolve, so control emptiness alone cannot prove the absence of a bridge.
   const hasReviewedRepresentationRoute = reviewedRoutes.some((route) => isBridgeRepresentationRoute(route, profile, meta.id));
-  const allMaterialRoutesReviewed = hasCompleteSubthresholdBridgeInventory(meta.id, profileRoutes, controls, supplyReview);
+  const allMaterialRoutesReviewed = hasCompleteSubthresholdBridgeInventory(meta.id, profileRoutes, controls, supplyReview, clockSec);
   const hasUnmatchedRow = (supplyReview?.selectedBridgeRoutes ?? []).some(
     (route) => route.reviewState === "unmatched",
   );
@@ -1443,7 +1457,7 @@ export function adaptBridgeReview(
   // make the asset bridge-exposed or require a synthetic bridge route row.
   if (
     !reviewStale &&
-    retiredRoutes.length === 0 &&
+    lapsedRoutes.length === 0 &&
     (profile.nativeExternalTransferReviews?.length ?? 0) === 0 &&
     ((bridgeClaimControls.length === 0 &&
       !hasReviewedRepresentationRoute &&

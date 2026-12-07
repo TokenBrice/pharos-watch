@@ -295,8 +295,8 @@ function evaluateControlInventory(context: ControlEvaluationContext): void {
     const path = `control:${control.controlKey}`;
     if (control.status.applicability.state === "unresolved" || control.status.observationState !== "known") {
       if (binding) addReason(mappedControlStatusReason(control), pathKind, path, control.controlKey);
-      if (control.incidentState === "active" && isLapsedBridgeControl(control, context.args.bridge)) {
-        // Independently evidenced active compromise survives lapsed/retired bridge review.
+      if (control.incidentState === "active") {
+        // Independently evidenced active compromise survives incomplete, stale, future, or lapsed control review.
         addStructuralFailure({
           kind: "active-control-incident",
           severity: "critical",

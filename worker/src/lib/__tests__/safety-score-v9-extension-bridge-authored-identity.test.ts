@@ -146,11 +146,11 @@ function supplyByRoute(routes: readonly BridgeRouteDeployment[]) {
   );
 }
 
-function compileFixture(metadata: V9ExtensionRegistryMeta) {
+function compileFixture(metadata: V9ExtensionRegistryMeta, clockSec = CLOCK) {
   const routes = metadata.bridgeRouteRisk?.routes ?? [];
   const fixed = makeV9FixedInput({
     assetId: metadata.id,
-    clockSec: CLOCK,
+    clockSec,
     chainSupplyByChain: supplyByRoute(routes),
   });
   const extension = buildSafetyScoreV9BaselineExtension(fixed, {
@@ -484,6 +484,29 @@ describe("reviewed bridge representation allocation identity", () => {
     expect(sc.map((control) => [control.deploymentKey, control.capSemantics.kind, control.claimImpairment])).toEqual([[k, u, u]]);
     expect([wp, { ...wp, retired: { ...wp.retired!, reviewedAt: "2025-01-01" } }, bp([{ ...rr, retiredReason: undefined }])].map((x) => BridgeRouteRiskProfileSchema.safeParse(x).success)).toEqual([true, false, false]);
     expect([st.controls.length, st.review.lapsedReview, st.review.status.observationState, ad(wp).review.status.observationState, ad(bp([rr])).review.routes[0]?.lapsedReview, ic?.capSemantics.kind, ic?.claimImpairment]).toEqual([0, true, "stale", "missing", true, u, u]);
+  });
+
+  it("withholds reviewed bridge route claims before exact observedAt pin while preserving observed supply", () => {
+    const pinSec = Date.parse("2026-10-08T10:41:35Z") / 1_000;
+    const nativeRoute = route("ethereum:0x1111111111111111111111111111111111111111");
+    const pinnedRoute = route(BASE_ROUTE, {
+      issuanceModel: "bridge-representation", routeClass: "canonical",
+      riskTier: "canonical-rollup-bridge", semantics: "lock-mint", scope: "peripheral",
+      observedAt: "2026-10-08T10:41:35Z",
+    });
+    const md = meta({ bridgeRouteRisk: bridgeProfile([nativeRoute, pinnedRoute]) });
+    expect(BridgeRouteRiskProfileSchema.safeParse(md.bridgeRouteRisk).success).toBe(true);
+    const before = compileFixture(md, pinSec - 1).extension.assets[0]!;
+    const atPin = compileFixture(md, pinSec).extension.assets[0]!;
+    const ctrl = (asset: typeof before) =>
+      asset.controlReview && "controls" in asset.controlReview
+        ? asset.controlReview.controls.find((c) => c.deploymentKey === BASE_ROUTE)
+        : undefined;
+    const beforeCtrl = ctrl(before), atPinCtrl = ctrl(atPin);
+    expect(before.supplyReview?.selectedBridgeRoutes.find((r) => r.deploymentRouteKey === BASE_ROUTE)).toMatchObject({ reviewState: "selected-unresolved", supplyShare: 0.5 });
+    expect([beforeCtrl?.capSemantics.kind, beforeCtrl?.claimImpairment, beforeCtrl?.materialSupplyShare, before.economicControlReview?.bridge.routes.length]).toEqual(["unknown", "unknown", 0.5, 0]);
+    expect(atPin.supplyReview?.selectedBridgeRoutes.find((r) => r.deploymentRouteKey === BASE_ROUTE)).toMatchObject({ reviewState: "selected-reviewed", supplyShare: 0.5 });
+    expect([atPinCtrl?.capSemantics.kind, atPinCtrl?.claimImpairment, atPinCtrl?.materialSupplyShare, atPin.economicControlReview?.bridge.routes.length]).toEqual(["unbounded", "unbounded", 0.5, 1]);
   });
 });
 

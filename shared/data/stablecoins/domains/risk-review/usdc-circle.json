@@ -2731,7 +2731,7 @@
           "contract:elysium:0x5dc84e4cb0f9082246e92a5585c5395592b1af1f"
         ],
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-12-07",
+        "observedAt": "2026-12-07T10:41:35Z",
         "observedBlock": 19196213,
         "reviewNote": "Pinned read at Elysium block 19196213 (hash 0x50210b097421bb0b52a732202ba2908a461944d970c8221f7e9b5e2634b2a640, 2026-12-07T10:41:35Z) via https://rpc.elysium.kinetiq.xyz: name() = USDC, symbol() = USDC, decimals() = 6, totalSupply() = 6,371,742.108998, l1Address() = 0xb88339cb7199b77e23db6e890353e22632ba630f (HyperEVM native USDC), l2Gateway() = 0x5dc84e4cb0f9082246e92a5585c5395592b1af1f (Elysium canonical Arbitrum Orbit ERC-20 gateway), EIP-1967 beacon = 0x659f40efd07d70224b7ac61e4721f6f3e11b625e. These token-interface reads verify the canonical bridge representation and gateway controller, not full rollup upgrade governance or signer custody.",
         "sources": [

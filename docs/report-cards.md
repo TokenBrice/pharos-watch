@@ -45,7 +45,7 @@ v10.31: known-share local authority, including bounded powers/incidents, is non-
 
 Admitted facts retain canonical order, causes, traces and inventory under the control contract below.
 
-Custody/bridge/incident/oracle/reserve credit requires exact identity and current evidence/denominator. MPC/HSM needs its own complete/current profile; custody gaps retain technical credit/scoped U, not quorum proof ([gates](process/report-cards-appendix.md#campaign-admission-rules)).
+Custody/bridge/incident/oracle/reserve credit requires exact identity and current evidence/denominator. MPC/HSM needs its own complete/current profile; custody gaps retain technical credit/scoped U, not quorum proof ([gates](process/report-cards-appendix.md#campaign-admission-rules)). Since v10.61, per-route bridge `observedAt` clocks (including exact UTC pin timestamps) are enforced across bridge and supply attribution so future-pinned reviewed route claims stay withheld until their observation instant while any observed supply remains on the unresolved route, stale reviewed representation routes enter the v10.57 lapsed-review ceiling (`45`), and independently evidenced active control incidents remain active even when ordinary control review semantics are incomplete, stale, or future.
 
 Match full issuer phrases/exact reviewed aliases, never leading words; shared control does not merge reserves. Crossed/unresolved groups retain constraints ([contract](process/report-cards-appendix.md#scoped-evidence-and-exit-evaluation)).
 

@@ -45,7 +45,8 @@ const DEX_LIQUIDITY_SCORING_STAGE_SCHEMA_VERSION = 1;
 // v12 (7.57): score Fluid availability and Monad Curve state from this capture.
 // v13 (7.64): include Solidly stable-curve Aero basic pools and normalized aero-stable/volatile slugs from this capture.
 // v14 (7.65): staged concentrated pools dedupe against DefiLlama by fee tier in this capture.
-const DEX_LIQUIDITY_SCORING_STAGE_PAYLOAD_VERSION = 14;
+// v15 (7.66): include direct Elysium Aero Slipstream and basic pools from this capture.
+const DEX_LIQUIDITY_SCORING_STAGE_PAYLOAD_VERSION = 15;
 export const DEX_LIQUIDITY_SCORING_STAGE_MAX_CHUNK_BYTES = 192 * 1024;
 export const DEX_LIQUIDITY_SCORING_STAGE_PROGRESS_CHUNK_INTERVAL = 24;
 const DEX_LIQUIDITY_SCORING_STAGE_READ_PAGE_SIZE = 4;
