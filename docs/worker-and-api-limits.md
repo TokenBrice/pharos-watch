@@ -30,7 +30,7 @@ It intentionally does **not** treat vendor pricing-plan quotas as source of trut
 - `worker/src/cron/sync-blacklist.ts`
 - `worker/src/cron/sync-mint-burn.ts`
 - `worker/src/cron/sync-live-reserves.ts`
-- `worker/src/cron/sync-live-reserves-config.ts`
+- `worker/src/lib/live-reserves/sync-budget-config.ts`
 - `worker/src/lib/address-price-providers/index.ts`
 - `worker/src/lib/authoritative-price-sources/index.ts`
 - `worker/src/cron/sync-stablecoins/enrich-prices-cmc-pass.ts`
@@ -155,7 +155,7 @@ Memory **warns only on at least one independently observed Adaptive `exceededMem
 | --- | --- | --- |
 | Discovery run/coin/refresh | `worker/src/cron/dex-discovery/orchestrator.ts`, `worker/src/cron/dex-discovery/refresh-stale-pools.ts` | Shared run deadline contains per-coin and serial refresh slices; circuit/provider failure ends the refresh pass, not all cohort crawling. Leave persistence tail headroom. |
 | Provider pacing | `worker/src/lib/rate-limit.ts`, `worker/src/cron/dex-discovery/staged-pool.ts`, `worker/src/cron/dex-discovery/crawl-horizon-pools.ts` | Stage/leaf timeouts fit the inherited coin deadline; the discovery registry owns estimated request costs, not timeouts. Horizon has its own request-start pacing. |
-| Reserve run/attempt/finalization | `worker/src/cron/sync-live-reserves-config.ts` (`LiveReserveSyncBudgetConfig`), `worker/src/cron/reserve-adapters/concurrency.ts`, `worker/src/cron/reserve-adapters/request.ts` | Serialized coin loop, bounded adapter I/O; insufficient attempt budget defers untouched cursor tail. Finalization/cleanup leaves wrapper/logging headroom. [Resource evidence](#per-job-resource-evidence) owns cache estimates; observers bypass cache sharing, not I/O/body accounting. [Live Reserves](./live-reserves.md) owns recovery/admission. |
+| Reserve run/attempt/finalization | `worker/src/lib/live-reserves/sync-budget-config.ts` (`LiveReserveSyncBudgetConfig`), `worker/src/lib/reserve-observation/concurrency.ts`, `worker/src/cron/reserve-adapters/request.ts` | Serialized coin loop, bounded adapter I/O; insufficient attempt budget defers untouched cursor tail. Finalization/cleanup leaves wrapper/logging headroom. [Resource evidence](#per-job-resource-evidence) owns cache estimates; observers bypass cache sharing, not I/O/body accounting. [Live Reserves](./live-reserves.md) owns recovery/admission. |
 
 Reserve continuations use a 300-second wall allowance with an explicit 125-coin ceiling. A Queue consumer invocation is not in the Cron CPU classes: it gets the repo-configured `[limits].cpu_ms = 300000` ([Cloudflare Queues limits](https://developers.cloudflare.com/queues/platform/limits/)). The ceiling stays sized for the 30-second sub-hourly class, because the same slice can also replay on the five-minute cron recovery lane. The [missed-slot catch-up](./worker-infrastructure.md#missed-slot-catch-up) relies on the Queue consumer's configured CPU. The existing 20-second attempt, 30-second D1 finalization, five-second margin and observed-cost admission remain; inherited deadlines clip the entire allowance. A 93-coin/223.203-second replay fits with the 55-second admission floor, but is a conditional packing model, not production CPU or SLO proof. The reviewed cap's CPU estimate is 28.75 seconds; require measured headroom and both-role memory outcomes. Redemption/watchdog still require a fresh invocation.
 
@@ -437,7 +437,7 @@ Historical invocation rows and analysis are retained in immutable [`da1017904:do
 | Pricing fallback | `worker/src/cron/sync-stablecoins/enrich-prices-cmc-pass.ts`, `worker/src/cron/sync-stablecoins/enrich-prices-jupiter-pass.ts`, `worker/src/cron/sync-stablecoins/enrich-prices-dexscreener-pass.ts`; requests fit phase/slot deadlines. |
 | DEX API / measured RPC | `worker/src/cron/dex-liquidity/direct-api-policy.ts`, `worker/src/cron/measured-execution/sync.ts`; absolute run deadline clips each request. |
 | Ops reads | `shared/lib/api-endpoints/definitions.ts` (`opsProxyTimeoutMs`); proxy timeout never lengthens a producer budget. |
-| Reserve attempt/finalize | `worker/src/cron/sync-live-reserves-config.ts` (`LiveReserveSyncBudgetConfig`); attempt/finalization/run limits remain independent. |
+| Reserve attempt/finalize | `worker/src/lib/live-reserves/sync-budget-config.ts` (`LiveReserveSyncBudgetConfig`); attempt/finalization/run limits remain independent. |
 | Explorer / Alchemy | `worker/src/lib/fetch-retry.ts`, `worker/src/lib/alchemy-logs.ts`; retries/splits fit scan deadline. |
 | Digest LLM / fetch | [LLM call](./digest-pipeline.md#llm-call); one edition deadline covers retries/stream reads, not a fresh clock each attempt. |
 

@@ -1,7 +1,7 @@
 import { decimalNumberFromBigInt } from "./helpers";
 import { parseBoundedDecimals, ratioFromRaw } from "./slice-math";
 import { observeFraxtalHopCapacity } from "./erc4626-capacity-fraxtal";
-import type { ExecutableRedemptionObservation } from "./executable-redemption-read-client";
+import type { ExecutableRedemptionObservation } from "../../lib/redemption-backstop-capacity/observers/executable-redemption-read-client";
 import { fetchYearnV3WithdrawableCapacity } from "./erc4626-capacity-yearn";
 import { fetchSboldSpWithdrawableCapacity } from "./erc4626-capacity-sbold";
 import { fetchStusdsUnusedFundsCapacity } from "./erc4626-capacity-stusds";

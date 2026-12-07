@@ -1,4 +1,4 @@
-import type { EvmRpcOptions } from "../../lib/evm-rpc";
+import type { EvmRpcOptions } from "../../evm-rpc";
 import {
   fetchEvmBlockNumber,
   fetchEvmBlockHeader,
@@ -6,10 +6,10 @@ import {
   fetchEvmCodeAtBlock,
   fetchEvmMulticall3Aggregate3AtBlock,
   fetchEvmStorageAtBlock,
-} from "../../lib/evm-rpc";
-import type { AdapterContext } from "./types";
-import { runAdapterIo } from "./concurrency";
-import { runtimeCodeHash } from "./onchain-identity";
+} from "../../evm-rpc";
+import type { ReserveObservationContext } from "../../reserve-observation/types";
+import { runAdapterIo } from "../../reserve-observation/concurrency";
+import { runtimeCodeHash } from "../../reserve-observation/onchain-identity";
 import { EXECUTABLE_REDEMPTION_OBSERVER_DEFINITIONS, type ExecutableRedemptionObserverId } from "@shared/types/redemption";
 import { MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC } from "@shared/lib/live-reserve-freshness";
 import { EXECUTABLE_REDEMPTION_OBSERVATION_MAX_AGE_SEC } from "@shared/lib/redemption-backstop-capacity";
@@ -108,7 +108,7 @@ export async function observeExecutableRedemptionRoute(
   coinId: string,
   contractAddress: string,
   signal: AbortSignal,
-  ctx?: AdapterContext,
+  ctx?: ReserveObservationContext,
   options: ObserverOptions = {},
   observerId?: ExecutableRedemptionObserverId,
 ): Promise<ExecutableRedemptionObservation | null> {

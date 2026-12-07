@@ -17,7 +17,7 @@ import type { ReportCardsFixedInput } from "../report-cards-fixed-input";
 import type { RedemptionBackstopEntry } from "@shared/types/redemption";
 import { mockD1Strict } from "@shared/test-utils/mock-d1";
 import { buildRedemptionBackstopEntry } from "../redemption-backstop/sources";
-import type { ExecutableRedemptionObservation } from "../../cron/reserve-adapters/executable-redemption-read-client";
+import type { ExecutableRedemptionObservation } from "../redemption-backstop-capacity/observers/executable-redemption-read-client";
 import type { CapacityResolverContext } from "../redemption-backstop-capacity/profile";
 import { resolveExecutableObserverCapacity } from "../redemption-backstop-capacity/executable-observer";
 import { EXECUTABLE_REDEMPTION_OBSERVATION_MAX_AGE_SEC } from "@shared/lib/redemption-backstop-capacity";

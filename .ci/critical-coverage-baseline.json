@@ -279,6 +279,8 @@
     "worker/src/lib/live-reserves/store-views.ts": 94.4,
     "worker/src/lib/live-reserves/store-write.ts": 100,
     "worker/src/lib/live-reserves/store.ts": 100,
+    "worker/src/lib/live-reserves/sync-budget-config.ts": 100,
+    "worker/src/lib/live-reserves/sync-queue-roster.ts": 100,
     "worker/src/lib/mint-burn-historical-price-repair.ts": 89.4,
     "worker/src/lib/mint-burn-publication.ts": 99.1,
     "worker/src/lib/mint-burn-scoring.ts": 100,
