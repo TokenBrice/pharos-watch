@@ -1399,6 +1399,1432 @@
       "sentinels": ["Selected-slices MYT portfolio is not an asset-wide liability or bridge reconciliation."],
       "nextReviewTrigger": "Asset-wide alUSD reconciliation: MYT vaults plus AMO/Elixir and Transmuter balances, bridge custody and legacy supply against outstanding supply.",
       "factsClosed": 0
+    },
+    {
+      "claimGroupId": "DRAIN20261207:eusd-electronic-usd->usdc-circle:gtusdcf",
+      "taskIds": [
+        "W3B-D1"
+      ],
+      "dependentId": "eusd-electronic-usd",
+      "upstreamId": "usdc-circle",
+      "workType": "material-unlinked-reserve",
+      "resolutionMode": "agent-curation",
+      "status": "resolved",
+      "decision": "evidence-refreshed",
+      "deferState": null,
+      "firstSeenAt": "2026-12-07",
+      "reviewedAt": "2026-12-07",
+      "reviewer": "Dependency coverage drain 2026-12-07 (Wave 3B Lane 5)",
+      "evidence": [
+        {
+          "url": "https://ethereum-rpc.publicnode.com",
+          "accessedAt": "2026-12-07",
+          "sourceAsOf": "2026-12-07T02:07:11Z",
+          "block": 26575242,
+          "blockHash": "0x661beb04ddd44ed98b28aab0f230970392a5c75db011c712c9be0a7962b44e4e"
+        },
+        {
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x3dd6e19d306700560a8c500d5abbda6c7e2a01b2",
+          "accessedAt": "2026-12-07",
+          "sourceAsOf": null
+        },
+        {
+          "url": "https://api.morpho.org/graphql",
+          "accessedAt": "2026-12-07",
+          "sourceAsOf": null
+        }
+      ],
+      "rationale": "Pinned Ethereum block 26575242 confirms Gauntlet USDC Frontier vault 0x9a1d6bd5b8642c41f25e0958129b85f8e1176f3e has asset() = canonical USDC 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48, adaptersLength() = 1, sole adapter 0x3dd6e19d306700560a8c500d5abbda6c7e2a01b2 (Blockscout-verified MorphoMarketV1AdapterV2 enforcing marketParams.loanToken == asset), and realAssets() 21,338,168.766316 USDC + idle USDC 1,118.162997 USDC = totalAssets() 21,339,286.929313 USDC. Linked gtusdcf (10.00%) to usdc-circle with collateral depType in static sidecar and live reserve-protocol-dtf params while preserving high risk.",
+      "changeRefs": [
+        "shared/data/stablecoins/domains/reserves/eusd-electronic-usd.json",
+        "shared/data/stablecoins/coins/eusd-electronic-usd.json",
+        "shared/data/coverage-dispositions/dependency-target-dispositions.ts",
+        "worker/src/cron/reserve-adapters/__tests__/reserve-protocol-dtf.test.ts"
+      ],
+      "sentinels": [
+        "Morpho VaultV2 curator can add adapters; re-verify adaptersLength() and adapter source on reserve renewal."
+      ],
+      "nextReviewTrigger": "Next eUSD reserve renewal or Morpho vault adapter roster change.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "DRAIN20261207:usdc-circle->net-cloudflare",
+      "taskIds": [
+        "W3B-D1"
+      ],
+      "dependentId": "usdc-circle",
+      "upstreamId": "net-cloudflare",
+      "workType": "material-unlinked-reserve",
+      "resolutionMode": "agent-curation",
+      "status": "rejected",
+      "decision": "rejected",
+      "deferState": null,
+      "firstSeenAt": "2026-12-07",
+      "reviewedAt": "2026-12-07",
+      "reviewer": "Dependency coverage drain 2026-12-07 (Wave 3B Lane 5)",
+      "evidence": [
+        {
+          "url": "https://6778953.fs1.hubspotusercontent-na1.net/hubfs/6778953/USDCAttestationReports/2026/2026%20USDC_Examination%20Report%20October%2026.pdf",
+          "accessedAt": "2026-12-07",
+          "sourceAsOf": "2026-10-30"
+        }
+      ],
+      "rationale": "False-positive symbol match: 'net settlement adjustments' in Circle's 15.31% regulated bank cash slice is an accounting adjective, not Cloudflare NET (net-cloudflare). Added reviewed not-applicable nonLinkDisposition.",
+      "changeRefs": [
+        "shared/data/stablecoins/domains/reserves/usdc-circle.json"
+      ],
+      "sentinels": [],
+      "nextReviewTrigger": "Only if slice label or reserve composition changes.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "DRAIN20261207:eurc-circle->net-cloudflare",
+      "taskIds": [
+        "W3B-D1"
+      ],
+      "dependentId": "eurc-circle",
+      "upstreamId": "net-cloudflare",
+      "workType": "material-unlinked-reserve",
+      "resolutionMode": "agent-curation",
+      "status": "rejected",
+      "decision": "rejected",
+      "deferState": null,
+      "firstSeenAt": "2026-12-07",
+      "reviewedAt": "2026-12-07",
+      "reviewer": "Dependency coverage drain 2026-12-07 (Wave 3B Lane 5)",
+      "evidence": [
+        {
+          "url": "https://6778953.fs1.hubspotusercontent-na1.net/hubfs/6778953/EURC%20Attestations/2026%20EURC_Examination%20Report%20September%2026.pdf",
+          "accessedAt": "2026-12-07",
+          "sourceAsOf": "2026-09-30"
+        }
+      ],
+      "rationale": "False-positive symbol match: 'net settlement adjustments' in Circle's 100% EEA regulated bank cash slice is an accounting adjective, not Cloudflare NET (net-cloudflare). Added reviewed not-applicable nonLinkDisposition.",
+      "changeRefs": [
+        "shared/data/stablecoins/domains/reserves/eurc-circle.json"
+      ],
+      "sentinels": [],
+      "nextReviewTrigger": "Only if slice label or reserve composition changes.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "DRAIN20261207:usdh-hermetica->net-cloudflare",
+      "taskIds": [
+        "W3B-D1"
+      ],
+      "dependentId": "usdh-hermetica",
+      "upstreamId": "net-cloudflare",
+      "workType": "material-unlinked-reserve",
+      "resolutionMode": "agent-curation",
+      "status": "rejected",
+      "decision": "rejected",
+      "deferState": null,
+      "firstSeenAt": "2026-12-07",
+      "reviewedAt": "2026-12-07",
+      "reviewer": "Dependency coverage drain 2026-12-07 (Wave 3B Lane 5)",
+      "evidence": [
+        {
+          "url": "https://blog.hermetica.fi/p/custodian-attestations-of-assets-backing-usdh-november-2026",
+          "accessedAt": "2026-12-07",
+          "sourceAsOf": "2026-11-30"
+        }
+      ],
+      "rationale": "False-positive symbol match: 'net of USD margin debit' in Hermetica's 39.17% Clear Street STRC/SATA preferred-stock slice is an accounting phrase, not Cloudflare NET (net-cloudflare). Added reviewed not-applicable nonLinkDisposition.",
+      "changeRefs": [
+        "shared/data/stablecoins/domains/reserves/usdh-hermetica.json"
+      ],
+      "sentinels": [],
+      "nextReviewTrigger": "Only if slice label or reserve composition changes.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "DRAIN20261207:buidl-blackrock->buidl-blackrock",
+      "taskIds": [
+        "W3B-D1"
+      ],
+      "dependentId": "buidl-blackrock",
+      "upstreamId": "buidl-blackrock",
+      "workType": "material-unlinked-reserve",
+      "resolutionMode": "agent-curation",
+      "status": "rejected",
+      "decision": "rejected",
+      "deferState": null,
+      "firstSeenAt": "2026-12-07",
+      "reviewedAt": "2026-12-07",
+      "reviewer": "Dependency coverage drain 2026-12-07 (Wave 3B Lane 5)",
+      "evidence": [
+        {
+          "url": "https://chroniclelabs.org/dashboard/proof-of-asset/blackrock-buidl",
+          "accessedAt": "2026-12-07",
+          "sourceAsOf": "2026-08-27"
+        }
+      ],
+      "rationale": "Self-referential fund label: BlackRock BUIDL's 100% single-asset Chronicle NAV slice represents BUIDL's own fund shares and cannot create a self-edge. Added reviewed self-reserve nonLinkDisposition.",
+      "changeRefs": [
+        "shared/data/stablecoins/domains/reserves/buidl-blackrock.json"
+      ],
+      "sentinels": [],
+      "nextReviewTrigger": "Only if BUIDL live adapter switches from single-asset NAV to itemized underlying holdings.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "DRAIN20261207:usdx-kava->honey-berachain",
+      "taskIds": [
+        "W3B-D1"
+      ],
+      "dependentId": "usdx-kava",
+      "upstreamId": "honey-berachain",
+      "workType": "active-symbol-lead",
+      "resolutionMode": "agent-curation",
+      "status": "rejected",
+      "decision": "rejected",
+      "deferState": null,
+      "firstSeenAt": "2026-12-07",
+      "reviewedAt": "2026-12-07",
+      "reviewer": "Dependency coverage drain 2026-12-07 (Wave 3B Lane 5)",
+      "evidence": [
+        {
+          "url": "https://api.data.kava.io/kava/cdp/v1beta1/params",
+          "accessedAt": "2026-12-07",
+          "sourceAsOf": "2026-08-27"
+        },
+        {
+          "url": "https://busd.berachain.com/",
+          "accessedAt": "2026-12-07",
+          "sourceAsOf": null
+        }
+      ],
+      "rationale": "False-positive ticker collision: Kava CDP collateral denom 'busd' (1.34%) is legacy delisted Paxos/Binance BUSD, not Berachain's rebranded Bera USD (honey-berachain, symbol BUSD). Added reviewed not-applicable nonLinkDisposition.",
+      "changeRefs": [
+        "shared/data/stablecoins/domains/reserves/usdx-kava.json"
+      ],
+      "sentinels": [],
+      "nextReviewTrigger": "Only if Kava CDP collateral roster changes.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "DRAIN20261207:usn-noon->jaaa-janus-henderson-anemoy",
+      "taskIds": [
+        "W3B-D1"
+      ],
+      "dependentId": "usn-noon",
+      "upstreamId": "jaaa-janus-henderson-anemoy",
+      "workType": "active-symbol-lead",
+      "resolutionMode": "agent-curation",
+      "status": "rejected",
+      "decision": "rejected",
+      "deferState": null,
+      "firstSeenAt": "2026-12-07",
+      "reviewedAt": "2026-12-07",
+      "reviewer": "Dependency coverage drain 2026-12-07 (Wave 3B Lane 5)",
+      "evidence": [
+        {
+          "url": "https://eth.blockscout.com/api/v2/addresses/0x4fD04553468610e5a88a2cffA38E057C954312Da/token-balances",
+          "accessedAt": "2026-12-07",
+          "sourceAsOf": "2026-12-07"
+        },
+        {
+          "url": "https://docs.noon.capital/3.-the-yield-engine/yield-strategies/clos.md",
+          "accessedAt": "2026-12-07",
+          "sourceAsOf": null
+        }
+      ],
+      "rationale": "Wrong-entity ticker collision re-verified live on 2026-12-07: Noon wallet 0x4fD04553468610e5a88a2cffA38E057C954312Da holds 35,506.417674 units ($1,792,577) of Dinari Tokenized ETF 0x52f8e40D08FeEb24D2d3521dd147cd9788d630cE (18 decimals), matching Noon's Dinari CLO strategy docs, NOT Pharos-tracked Anemoy/Centrifuge fund jaaa-janus-henderson-anemoy (0x5a0f93d040de44e78f251b03c43be9cf317dcf64, 6 decimals). Link withheld.",
+      "changeRefs": [],
+      "sentinels": [
+        "Dinari tokenized JAAA ETF remains untracked in Pharos; recheck only if Noon migrates CLO allocation to Anemoy JAAA or Dinari JAAA is tracked."
+      ],
+      "nextReviewTrigger": "Noon wallet migration to Anemoy JAAA contract 0x5a0f93d040de44e78f251b03c43be9cf317dcf64 or listing of Dinari JAAA.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "DRAIN20261207:usdx-axis:stablecoins",
+      "taskIds": [
+        "W3B-D1"
+      ],
+      "dependentId": "usdx-axis",
+      "upstreamId": null,
+      "workType": "material-unlinked-reserve",
+      "resolutionMode": "issuer-or-onchain-evidence",
+      "status": "deferred",
+      "decision": "withheld",
+      "deferState": "upstream non-disclosure",
+      "firstSeenAt": "2026-12-07",
+      "reviewedAt": "2026-12-07",
+      "reviewer": "Dependency coverage drain 2026-12-07 (Wave 3B Lane 5)",
+      "evidence": [
+        {
+          "url": "https://app.axis.to/transparency?tab=asset-composition",
+          "accessedAt": "2026-12-07",
+          "sourceAsOf": "2026-12-07"
+        }
+      ],
+      "rationale": "Live Axis Asset Composition payload read 2026-12-07 reports stablecoins as one unsplit 11-asset bucket ($24,692,866.62, 35.87%) with no per-token weights or issuer identities. Added basket-needs-split nonLinkDisposition to domains/reserves/usdx-axis.json.",
+      "changeRefs": [
+        "shared/data/stablecoins/domains/reserves/usdx-axis.json"
+      ],
+      "sentinels": [
+        "Per-token stablecoin breakdown absent from Axis transparency payload."
+      ],
+      "nextReviewTrigger": "Axis publishing per-token stablecoin weights in asset_classes or an itemized reserve report.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "PUBLISHED_EDGE:xmd-metal-dollar->usdc-circle",
+      "taskIds": [
+        "NC-143",
+        "W3B-D1",
+        "W3B-D3"
+      ],
+      "dependentId": "xmd-metal-dollar",
+      "upstreamId": "usdc-circle",
+      "workType": "active-symbol-lead",
+      "resolutionMode": "issuer-or-onchain-evidence",
+      "status": "deferred",
+      "decision": "withheld",
+      "deferState": "bridge escrow unpublished",
+      "firstSeenAt": "2026-09-29",
+      "reviewedAt": "2026-12-07",
+      "reviewer": "Dependency coverage drain 2026-12-07 (Wave 3B Lane 5)",
+      "evidence": [
+        {
+          "url": "https://metaldollar.com/reserves",
+          "accessedAt": "2026-12-07",
+          "sourceAsOf": "2026-12-07"
+        },
+        {
+          "url": "https://metaldollar.com/networks",
+          "accessedAt": "2026-12-07",
+          "sourceAsOf": "2026-12-07"
+        },
+        {
+          "url": "https://proton.eosusa.io/v1/chain/get_currency_balance",
+          "accessedAt": "2026-12-07",
+          "sourceAsOf": "2026-12-07"
+        },
+        {
+          "url": "https://eth.blockscout.com/api/v2/addresses/0xA6707A8A00E94d1834cCdA2856C9Cf948941078d",
+          "accessedAt": "2026-12-07",
+          "sourceAsOf": "2026-12-07"
+        }
+      ],
+      "rationale": "Live 2026-12-07 recheck: XPR xmd.treasury holds 2,138,715.395084 XUSDC and 0.000004 XPYUSD against 2,238,715.322300 XMD XPR supply, while Ethereum XMDTreasury (0xA6707A8A00E94d1834cCdA2856C9Cf948941078d) has only 328.052875 XMD supply (~0.015%). Neither metaldollar.com/reserves nor metaldollar.com/networks publishes canonical Ethereum USDC/PYUSD bridge escrow addresses or 1:1 reconciliation for XPR xtokens (swapscold 2-of-4 multisig). Canonical usdc-circle and pyusd-paypal links remain withheld.",
+      "changeRefs": [],
+      "sentinels": [
+        "XUSDC and XPYUSD canonical Ethereum bridge escrow addresses and 1:1 reconciliation remain unpublished."
+      ],
+      "nextReviewTrigger": "Published verifiable canonical Ethereum bridge escrow addresses and 1:1 reconciliation for xtokens XUSDC/XPYUSD, or material supply migration onto Ethereum XMDTreasury.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "DRAIN20261207:susdai-usd-ai->usdai-usd-ai:escrow-receivable",
+      "taskIds": [
+        "W3B-D1"
+      ],
+      "dependentId": "susdai-usd-ai",
+      "upstreamId": "usdai-usd-ai",
+      "workType": "active-symbol-lead",
+      "resolutionMode": "issuer-or-onchain-evidence",
+      "status": "deferred",
+      "decision": "withheld",
+      "deferState": "off-chain escrow custody unproven",
+      "firstSeenAt": "2026-12-07",
+      "reviewedAt": "2026-12-07",
+      "reviewer": "Dependency coverage drain 2026-12-07 (Wave 3B Lane 5)",
+      "evidence": [
+        {
+          "url": "https://api.usd.ai/usdai/dashboard/proof-of-reserves?chainId=42161",
+          "accessedAt": "2026-12-06",
+          "sourceAsOf": "2026-12-06"
+        }
+      ],
+      "rationale": "The 32.28% Escrowed USDai receivable slice (depositTimelockBalance() at Arbitrum block 530895000, 2026-12-06) represents an off-chain escrow administrator receivable for pending GPU deals with unproven on-chain token custody; direct idle vault USDai (24.84%) is already linked to usdai-usd-ai alongside sUSDai's variantOf wrapper edge.",
+      "changeRefs": [],
+      "sentinels": [
+        "Off-chain escrow administrator custody of pending-deal USDai remains unverified."
+      ],
+      "nextReviewTrigger": "Verifiable on-chain escrow custody contract or independent custodian attestation proving held USDai balances.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "PUBLISHED_EDGE:reusd-re-protocol->susde-ethena",
+      "taskIds": [
+        "NC-116",
+        "W3B-D1",
+        "W3B-D2"
+      ],
+      "dependentId": "reusd-re-protocol",
+      "upstreamId": "susde-ethena",
+      "workType": "active-symbol-lead",
+      "resolutionMode": "issuer-or-onchain-evidence",
+      "status": "deferred",
+      "decision": "withheld",
+      "deferState": "tranche attribution absent",
+      "firstSeenAt": "2026-09-29",
+      "reviewedAt": "2026-12-07",
+      "reviewer": "Dependency coverage drain 2026-12-07 (Wave 3B Lane 5)",
+      "evidence": [
+        {
+          "url": "https://app.re.xyz/metrics",
+          "accessedAt": "2026-12-07",
+          "sourceAsOf": "2026-12-07"
+        }
+      ],
+      "rationale": "Live 2026-12-07 recheck of https://app.re.xyz/metrics confirms Offchain Capital ($255,625,900.4) and Total Deposits remain published only as protocol-wide aggregates across reUSD and reUSDe without a reUSD-attributable off-chain denominator or tranche waterfall. Withholding of sUSDe (25.94% pooled share) stands.",
+      "changeRefs": [],
+      "sentinels": [
+        "Tranche-specific reUSD off-chain denominator and loss waterfall remain absent."
+      ],
+      "nextReviewTrigger": "Re Protocol publishing tranche-segregated reUSD vs reUSDe reserve denominators and waterfall accounting.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "DRAIN20261207:usdf-astherus->usdt-tether",
+      "taskIds": [
+        "W3B-D1"
+      ],
+      "dependentId": "usdf-astherus",
+      "upstreamId": "usdt-tether",
+      "workType": "active-symbol-lead",
+      "resolutionMode": "issuer-or-onchain-evidence",
+      "status": "deferred",
+      "decision": "withheld",
+      "deferState": "upstream non-disclosure",
+      "firstSeenAt": "2026-12-07",
+      "reviewedAt": "2026-12-07",
+      "reviewer": "Dependency coverage drain 2026-12-07 (Wave 3B Lane 5)",
+      "evidence": [
+        {
+          "url": "https://docs.asterdex.com/llms.txt",
+          "accessedAt": "2026-12-07",
+          "sourceAsOf": "2026-12-07"
+        },
+        {
+          "url": "https://docs.asterdex.com/usdf-stablecoin/overview/how-usdf-works",
+          "accessedAt": "2026-11-19",
+          "sourceAsOf": null
+        }
+      ],
+      "rationale": "Live 2026-12-07 recheck of Aster docs index (llms.txt) confirms no public transparency dashboard, reserve attestation, or breakdown separating retained USDT margin from spot BTC/ETH and short futures notional under Ceffu MirrorX. Non-link disposition (untracked-exogenous-asset) stands.",
+      "changeRefs": [],
+      "sentinels": [
+        "Retained USDT vs spot crypto and futures margin weights remain unpublished."
+      ],
+      "nextReviewTrigger": "Aster publishing a dated reserve breakdown or Ceffu custodian attestation separating retained USDT from hedged crypto positions.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "WS1D:u-united-stables",
+      "taskIds": [
+        "WS1.D",
+        "W3B-D2"
+      ],
+      "dependentId": "u-united-stables",
+      "upstreamId": null,
+      "workType": "material-unlinked-reserve",
+      "resolutionMode": "issuer-or-onchain-evidence",
+      "status": "deferred",
+      "decision": "withheld",
+      "deferState": "upstream non-disclosure",
+      "firstSeenAt": "2026-09-29",
+      "reviewedAt": "2026-12-07",
+      "reviewer": "Dependency coverage drain 2026-12-07 (Wave 3B Lane 5)",
+      "evidence": [
+        {
+          "url": "https://u.tech/u-client-api/v1/public/u/por",
+          "accessedAt": "2026-12-07",
+          "sourceAsOf": "2026-12-07T02:09:22.413Z"
+        }
+      ],
+      "rationale": "Live 2026-12-07 PoR API reports $1,633,683,844.68 reserves and $1,609,144,935.43 tokens (ripcord false) as a single aggregate bucket without individual USDC/USDT/USD1 or Binance-Peg constituent weights. Deferral stands.",
+      "changeRefs": [],
+      "sentinels": [
+        "Individual USDC, USDT, USD1 and Binance-Peg weights remain undisclosed."
+      ],
+      "nextReviewTrigger": "United Stables monthly assurance report or PoR API disclosing per-token stablecoin weights and exact wrapper chains.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "WS1D:usdd-tron-dao-reserve",
+      "taskIds": [
+        "WS1.D",
+        "W3B-D2"
+      ],
+      "dependentId": "usdd-tron-dao-reserve",
+      "upstreamId": null,
+      "workType": "material-unlinked-reserve",
+      "resolutionMode": "issuer-or-onchain-evidence",
+      "status": "deferred",
+      "decision": "withheld",
+      "deferState": "scope and checkpoint unreconciled",
+      "firstSeenAt": "2026-09-29",
+      "reviewedAt": "2026-12-07",
+      "reviewer": "Dependency coverage drain 2026-12-07 (Wave 3B Lane 5)",
+      "evidence": [
+        {
+          "url": "https://openapi.usdd.io/api/v1/smart-allocator/detail-overview",
+          "accessedAt": "2026-12-07",
+          "sourceAsOf": "2026-12-07"
+        }
+      ],
+      "rationale": "Live 2026-12-07 Smart Allocator API still separates debt by chain (tron SA001-A $644.29M, eth SA001-A $235.51M, total $879.80M) while listing 42 global platformSummaryInfos positions without per-origin-chain debt attribution or a shared Tron collateral checkpoint. Deferral stands.",
+      "changeRefs": [],
+      "sentinels": [
+        "Global Smart Allocator positions lack origin-chain debt attribution and shared Tron checkpoint."
+      ],
+      "nextReviewTrigger": "USDD API or issuer report attributing Smart Allocator positions and contract addresses to Tron SA001-A debt at a shared checkpoint.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "DRAIN20261207:syrupusdc-maple",
+      "taskIds": [
+        "W3B-D2"
+      ],
+      "dependentId": "syrupusdc-maple",
+      "upstreamId": null,
+      "workType": "material-unlinked-reserve",
+      "resolutionMode": "issuer-or-onchain-evidence",
+      "status": "deferred",
+      "decision": "withheld",
+      "deferState": "upstream non-disclosure",
+      "firstSeenAt": "2026-12-07",
+      "reviewedAt": "2026-12-07",
+      "reviewer": "Dependency coverage drain 2026-12-07 (Wave 3B Lane 5)",
+      "evidence": [
+        {
+          "url": "https://docs.maple.finance/syrupusdc-for-lenders/introduction",
+          "accessedAt": "2026-12-07",
+          "sourceAsOf": null
+        }
+      ],
+      "rationale": "Maple syrupUSDC (100% pooled institutional loans and strategy claim) is a pooled lending claim whose USDC accounting denomination does not establish direct USDC reserve holdings or constituent borrower-collateral look-through weights.",
+      "changeRefs": [],
+      "sentinels": [
+        "No reconciled whole-token constituent breakdown separating idle USDC from institutional loans."
+      ],
+      "nextReviewTrigger": "Maple publishing a reconciled live reserve split separating idle USDC from deployed institutional loan receivables and collateral.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "DRAIN20261207:susdt-spark",
+      "taskIds": [
+        "W3B-D2"
+      ],
+      "dependentId": "susdt-spark",
+      "upstreamId": null,
+      "workType": "material-unlinked-reserve",
+      "resolutionMode": "mixed-curation-and-runtime",
+      "status": "deferred",
+      "decision": "withheld",
+      "deferState": "upstream non-disclosure",
+      "firstSeenAt": "2026-12-07",
+      "reviewedAt": "2026-12-07",
+      "reviewer": "Dependency coverage drain 2026-12-07 (Wave 3B Lane 5)",
+      "evidence": [
+        {
+          "url": "https://docs.spark.finance/dev/savings/spark-vaults-v2",
+          "accessedAt": "2026-12-07",
+          "sourceAsOf": null
+        }
+      ],
+      "rationale": "Spark Savings USDT deployed strategy positions (88.36%) span SparkLend, Morpho, Maple, Curve, and sUSDS via Spark Liquidity Layer without a live spUSDT-specific constituent allocation or reconciled per-vault denominator. Idle USDT (11.64%) remains linked.",
+      "changeRefs": [],
+      "sentinels": [
+        "spUSDT-specific deployed strategy breakdown remains unpublished."
+      ],
+      "nextReviewTrigger": "Spark publishing a machine-readable or audited spUSDT-specific strategy allocation reconciled to vault totalAssets().",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "DRAIN20261207:syrupusdg-maple",
+      "taskIds": [
+        "W3B-D2"
+      ],
+      "dependentId": "syrupusdg-maple",
+      "upstreamId": null,
+      "workType": "material-unlinked-reserve",
+      "resolutionMode": "issuer-or-onchain-evidence",
+      "status": "deferred",
+      "decision": "withheld",
+      "deferState": "upstream non-disclosure",
+      "firstSeenAt": "2026-12-07",
+      "reviewedAt": "2026-12-07",
+      "reviewer": "Dependency coverage drain 2026-12-07 (Wave 3B Lane 5)",
+      "evidence": [
+        {
+          "url": "https://docs.maple.finance/technical-resources/pools/accounting/pool-accounting.md",
+          "accessedAt": "2026-12-07",
+          "sourceAsOf": null
+        }
+      ],
+      "rationale": "Maple syrupUSDG (100% pooled loans and strategy claim) uses USDG as its accounting asset without publishing a reconciled idle-vs-deployed constituent reserve breakdown. pooledClaim suppression stands.",
+      "changeRefs": [],
+      "sentinels": [
+        "USDG accounting denomination is not a measured reserve weight."
+      ],
+      "nextReviewTrigger": "Maple publishing a reconciled live constituent breakdown for syrupUSDG.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "DRAIN20261207:apxusd-apyx",
+      "taskIds": [
+        "W3B-D2"
+      ],
+      "dependentId": "apxusd-apyx",
+      "upstreamId": null,
+      "workType": "material-unlinked-reserve",
+      "resolutionMode": "issuer-or-onchain-evidence",
+      "status": "deferred",
+      "decision": "withheld",
+      "deferState": "upstream non-disclosure",
+      "firstSeenAt": "2026-12-07",
+      "reviewedAt": "2026-12-07",
+      "reviewer": "Dependency coverage drain 2026-12-07 (Wave 3B Lane 5)",
+      "evidence": [
+        {
+          "url": "https://api.accountable.apyx.fi/dashboard",
+          "accessedAt": "2026-12-07",
+          "sourceAsOf": null
+        }
+      ],
+      "rationale": "Apyx Cash & Equivalents (16.18%) aggregates cash, stablecoins, Treasury bills, and DeFi positions without constituent weights; direct API probe returned HTTP 403 on 2026-12-07. No stablecoin fraction invented.",
+      "changeRefs": [],
+      "sentinels": [
+        "Cash & Equivalents category remains unsplit across cash, T-bills, stablecoins and DeFi."
+      ],
+      "nextReviewTrigger": "Apyx/Accountable dashboard disclosing individual stablecoin and instrument weights inside Cash & Equivalents.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "DRAIN20261207:syrupusdt-maple",
+      "taskIds": [
+        "W3B-D2"
+      ],
+      "dependentId": "syrupusdt-maple",
+      "upstreamId": null,
+      "workType": "material-unlinked-reserve",
+      "resolutionMode": "issuer-or-onchain-evidence",
+      "status": "deferred",
+      "decision": "withheld",
+      "deferState": "upstream non-disclosure",
+      "firstSeenAt": "2026-12-07",
+      "reviewedAt": "2026-12-07",
+      "reviewer": "Dependency coverage drain 2026-12-07 (Wave 3B Lane 5)",
+      "evidence": [
+        {
+          "url": "https://docs.maple.finance/syrupusdc-for-lenders/introduction",
+          "accessedAt": "2026-12-07",
+          "sourceAsOf": null
+        }
+      ],
+      "rationale": "Maple syrupUSDT deployed strategy positions (99.97%) remain an opaque pooled institutional loan claim; idle on-chain USDT (0.03%) is separately measured and linked.",
+      "changeRefs": [],
+      "sentinels": [
+        "Deployed strategy constituents and weights remain unpublished."
+      ],
+      "nextReviewTrigger": "Maple publishing reconciled deployed-strategy constituent weights for syrupUSDT.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "WS1D:ausd-agora",
+      "taskIds": [
+        "WS1.D",
+        "W3B-D2"
+      ],
+      "dependentId": "ausd-agora",
+      "upstreamId": null,
+      "workType": "material-unlinked-reserve",
+      "resolutionMode": "issuer-or-onchain-evidence",
+      "status": "deferred",
+      "decision": "withheld",
+      "deferState": "upstream non-disclosure",
+      "firstSeenAt": "2026-09-29",
+      "reviewedAt": "2026-12-07",
+      "reviewer": "Dependency coverage drain 2026-12-07 (Wave 3B Lane 5)",
+      "evidence": [
+        {
+          "url": "https://docs.agora.finance/developer/transparency",
+          "accessedAt": "2026-12-07",
+          "sourceAsOf": "2026-10-31"
+        },
+        {
+          "url": "https://files.buildwithfern.com/agora.docs.buildwithfern.com/d631edda5c3898c419ed023261d22491d81df87e6c9a600f5d15ecd765183b5a/docs/assets/2026%20Oct%20-%20Agora%20Dollar%20Reserve%20Report.pdf",
+          "accessedAt": "2026-12-07",
+          "sourceAsOf": "2026-10-31"
+        }
+      ],
+      "rationale": "Recheck 2026-12-07: Agora's October 31, 2026 reserve report still groups USDC and PYUSD together as one $3,196,604 (2.14%) 'Stablecoin cash equivalents held in segregated wallets' bucket without individual USDC vs PYUSD amounts. Deferral stands (reserve file unchanged in this coverage pass).",
+      "changeRefs": [],
+      "sentinels": [
+        "USDC vs PYUSD split inside segregated-wallet stablecoin equivalents remains undisclosed."
+      ],
+      "nextReviewTrigger": "Future Agora monthly examination report disclosing individual USDC and PYUSD balances.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "DRAIN20261207:susd1plus-lorenzo",
+      "taskIds": [
+        "W3B-D2"
+      ],
+      "dependentId": "susd1plus-lorenzo",
+      "upstreamId": null,
+      "workType": "material-unlinked-reserve",
+      "resolutionMode": "issuer-or-onchain-evidence",
+      "status": "deferred",
+      "decision": "withheld",
+      "deferState": "upstream non-disclosure",
+      "firstSeenAt": "2026-12-07",
+      "reviewedAt": "2026-12-07",
+      "reviewer": "Dependency coverage drain 2026-12-07 (Wave 3B Lane 5)",
+      "evidence": [
+        {
+          "url": "https://otf.lorenzo-protocol.xyz/lorenzo/v1/vault/detail/56/0x4F2760B32720F013E900DC92F65480137391199b",
+          "accessedAt": "2026-12-07",
+          "sourceAsOf": "2026-12-07"
+        }
+      ],
+      "rationale": "Live 2026-12-07 Lorenzo vault detail API confirms supported_assets ['usd1','usdt','usdc'] deployed off-chain across RWA, CeFi quant, and DeFi sleeves with no published sleeve or stablecoin weights. USD1 settlement denomination does not prove 100% USD1 backing.",
+      "changeRefs": [],
+      "sentinels": [
+        "No sleeve-level or per-stablecoin weight breakdown published."
+      ],
+      "nextReviewTrigger": "Lorenzo publishing dated sleeve and per-token reserve weights reconciled to sUSD1+ NAV.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "DRAIN20261207:usdon-ondo",
+      "taskIds": [
+        "W3B-D2"
+      ],
+      "dependentId": "usdon-ondo",
+      "upstreamId": null,
+      "workType": "material-unlinked-reserve",
+      "resolutionMode": "issuer-or-onchain-evidence",
+      "status": "deferred",
+      "decision": "withheld",
+      "deferState": "upstream non-disclosure",
+      "firstSeenAt": "2026-12-07",
+      "reviewedAt": "2026-12-07",
+      "reviewer": "Dependency coverage drain 2026-12-07 (Wave 3B Lane 5)",
+      "evidence": [
+        {
+          "url": "https://docs.ondo.finance/ondo-stocks/trust-and-transparency",
+          "accessedAt": "2026-12-07",
+          "sourceAsOf": null
+        }
+      ],
+      "rationale": "USDon (100% settlement cash and cash equivalents at Ondo Global Markets brokerage accounts) sits inside shared platform brokerage reports without USDon-segregated account assignments or instrument weights.",
+      "changeRefs": [],
+      "sentinels": [
+        "Platform reports do not segregate USDon-specific backing accounts or instrument weights."
+      ],
+      "nextReviewTrigger": "Ondo Global Markets publishing a USDon-dedicated reserve schedule and reconciliation.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "DRAIN20261207:cgusd-cygnus-finance",
+      "taskIds": [
+        "W3B-D2"
+      ],
+      "dependentId": "cgusd-cygnus-finance",
+      "upstreamId": null,
+      "workType": "material-unlinked-reserve",
+      "resolutionMode": "issuer-or-onchain-evidence",
+      "status": "deferred",
+      "decision": "withheld",
+      "deferState": "upstream non-disclosure",
+      "firstSeenAt": "2026-12-07",
+      "reviewedAt": "2026-12-07",
+      "reviewer": "Dependency coverage drain 2026-12-07 (Wave 3B Lane 5)",
+      "evidence": [
+        {
+          "url": "https://wiki.cygnus.finance/whitepaper/cygnus-omnichain-liquidity-validation-system-lvs/cygnus-lvs-integration/cgusd-v1/what-is-cgusd-v1",
+          "accessedAt": "2026-12-07",
+          "sourceAsOf": null
+        }
+      ],
+      "rationale": "Cygnus cgUSD (100% short-term U.S. Treasury bills and on-chain stablecoin portfolio) discloses eligible categories without current balances, stablecoin constituent splits, or independent reconciliation.",
+      "changeRefs": [],
+      "sentinels": [
+        "No dated T-bill vs stablecoin composition or custodian reconciliation published."
+      ],
+      "nextReviewTrigger": "Cygnus publishing a dated reserve attestation with T-bill and per-stablecoin weights.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "DRAIN20261207:earnusd-lido",
+      "taskIds": [
+        "W3B-D2"
+      ],
+      "dependentId": "earnusd-lido",
+      "upstreamId": null,
+      "workType": "material-unlinked-reserve",
+      "resolutionMode": "issuer-or-onchain-evidence",
+      "status": "deferred",
+      "decision": "withheld",
+      "deferState": "upstream non-disclosure",
+      "firstSeenAt": "2026-12-07",
+      "reviewedAt": "2026-12-07",
+      "reviewer": "Dependency coverage drain 2026-12-07 (Wave 3B Lane 5)",
+      "evidence": [
+        {
+          "url": "https://docs.lido.fi/earn/",
+          "accessedAt": "2026-12-07",
+          "sourceAsOf": null
+        }
+      ],
+      "rationale": "Lido EarnUSD (100% pooled protocol-strategy claim) has no reconciled live constituent allocation decomposing vault assets across underlying protocols or tracked stablecoins.",
+      "changeRefs": [],
+      "sentinels": [
+        "Pooled vault strategy positions lack a live reconciled constituent split."
+      ],
+      "nextReviewTrigger": "Lido EarnUSD publishing or exposing an on-chain verified strategy-position breakdown.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "DRAIN20261207:dola-inverse-finance:lp-debt",
+      "taskIds": [
+        "NC-167",
+        "NC-168",
+        "NC-169",
+        "NC-170",
+        "W3B-D1",
+        "W3B-D2"
+      ],
+      "dependentId": "dola-inverse-finance",
+      "upstreamId": null,
+      "workType": "material-unlinked-reserve",
+      "resolutionMode": "producer-runtime",
+      "status": "deferred",
+      "decision": "withheld",
+      "deferState": "LP constituent decomposition unbuilt",
+      "firstSeenAt": "2026-09-29",
+      "reviewedAt": "2026-12-07",
+      "reviewer": "Dependency coverage drain 2026-12-07 (Wave 3B Lane 5)",
+      "evidence": [
+        {
+          "url": "https://www.inverse.finance/api/f2/fixed-markets",
+          "accessedAt": "2026-12-07",
+          "sourceAsOf": "2026-12-07"
+        }
+      ],
+      "rationale": "All four DOLA FiRM LP-secured debt slices (DOLA-sUSDe 71.40%, DOLA-sUSDS 7.77%, reUSD-sDOLA 6.68%, sDOLA-scrvUSD 6.08%) remain undecomposed LP debt; per adapterReview('dola-inverse') and dependency-coverage-drain policy, LP debt is not a direct holding of the external stablecoin leg without on-chain pool reserve decomposition excluding circular DOLA/sDOLA legs. Direct non-LP collateral edges remain linked.",
+      "changeRefs": [],
+      "sentinels": [
+        "Curve/Yearn LP external-leg weights excluding circular DOLA/sDOLA legs remain unmeasured."
+      ],
+      "nextReviewTrigger": "Adapter upgrade measuring exact on-chain non-circular external stablecoin reserve shares inside each FiRM LP market.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "DRAIN20261207:mglobal-midas-fasanara",
+      "taskIds": [
+        "W3B-D2"
+      ],
+      "dependentId": "mglobal-midas-fasanara",
+      "upstreamId": null,
+      "workType": "material-unlinked-reserve",
+      "resolutionMode": "issuer-or-onchain-evidence",
+      "status": "deferred",
+      "decision": "withheld",
+      "deferState": "upstream non-disclosure",
+      "firstSeenAt": "2026-12-07",
+      "reviewedAt": "2026-12-07",
+      "reviewer": "Dependency coverage drain 2026-12-07 (Wave 3B Lane 5)",
+      "evidence": [
+        {
+          "url": "https://raw.githubusercontent.com/midas-apps/midas-por-v2/main/tokens.json",
+          "accessedAt": "2026-12-07",
+          "sourceAsOf": "2026-06-09"
+        }
+      ],
+      "rationale": "Midas mGLOBAL (93.14% Fasanara Aureum Securitisation Fund shares net of Aave aEthUSDC) does not publicly disclose underlying private-credit receivables obligors, internal cash/stablecoin sleeve weights, or itemized JTC fund-manager holdings.",
+      "changeRefs": [],
+      "sentinels": [
+        "Underlying Aureum Securitisation Fund receivables and cash sleeve remain undisclosed."
+      ],
+      "nextReviewTrigger": "Midas/Fasanara publishing an itemized fund holdings report reconciled to mGLOBAL NAV.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "DRAIN20261207:uusd-anything-labs",
+      "taskIds": [
+        "W3B-D2"
+      ],
+      "dependentId": "uusd-anything-labs",
+      "upstreamId": null,
+      "workType": "material-unlinked-reserve",
+      "resolutionMode": "issuer-or-onchain-evidence",
+      "status": "deferred",
+      "decision": "withheld",
+      "deferState": "upstream non-disclosure",
+      "firstSeenAt": "2026-12-07",
+      "reviewedAt": "2026-12-07",
+      "reviewer": "Dependency coverage drain 2026-12-07 (Wave 3B Lane 5)",
+      "evidence": [
+        {
+          "url": "https://uusd.ai/",
+          "accessedAt": "2026-12-07",
+          "sourceAsOf": null
+        }
+      ],
+      "rationale": "Anything Labs UUSD (100% undisclosed backing assets) publishes no verifiable reserve composition, wallet census, or custodian attestation; third-party DefiLlama mint text is not primary evidence.",
+      "changeRefs": [],
+      "sentinels": [
+        "No primary issuer reserve inventory or attestation published."
+      ],
+      "nextReviewTrigger": "Issuer publishing verifiable on-chain reserve contracts or independent reserve attestation.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "WS1D:msusd-metronome",
+      "taskIds": [
+        "WS1.D",
+        "NC-136",
+        "W3B-D3"
+      ],
+      "dependentId": "msusd-metronome",
+      "upstreamId": null,
+      "workType": "material-unlinked-reserve",
+      "resolutionMode": "issuer-or-onchain-evidence",
+      "status": "deferred",
+      "decision": "withheld",
+      "deferState": "upstream non-disclosure",
+      "firstSeenAt": "2026-09-29",
+      "reviewedAt": "2026-12-07",
+      "reviewer": "Dependency coverage drain 2026-12-07 (Wave 3B Lane 5)",
+      "evidence": [
+        {
+          "url": "https://docs.metronome.io/metronome-synth/metronome-synth-protocol/supported-assets",
+          "accessedAt": "2026-12-07",
+          "sourceAsOf": null
+        }
+      ],
+      "rationale": "Recheck 2026-12-07: Metronome Synth still publishes multi-synth eligible collateral without an msUSD-only claim-allocation rule or net debt/float/treasury reconciliation. Deferral stands.",
+      "changeRefs": [],
+      "sentinels": [
+        "Multi-synth shared collateral lacks msUSD-specific loss allocation and balances."
+      ],
+      "nextReviewTrigger": "Metronome publishing synth-specific collateral attribution and dated net-backing reconciliation.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "DRAIN20261207:euri-banking-circle",
+      "taskIds": [
+        "W3B-D3"
+      ],
+      "dependentId": "euri-banking-circle",
+      "upstreamId": null,
+      "workType": "material-unlinked-reserve",
+      "resolutionMode": "issuer-or-onchain-evidence",
+      "status": "deferred",
+      "decision": "withheld",
+      "deferState": "upstream non-disclosure",
+      "firstSeenAt": "2026-12-07",
+      "reviewedAt": "2026-12-07",
+      "reviewer": "Dependency coverage drain 2026-12-07 (Wave 3B Lane 5)",
+      "evidence": [
+        {
+          "url": "https://www.eurite.com/wp-content/uploads/2024/08/EURI-white-paper.html",
+          "accessedAt": "2026-12-07",
+          "sourceAsOf": null
+        }
+      ],
+      "rationale": "Banking Circle EURI (100% EUR cash and low-risk cash equivalents in the EURI fiduciary estate) permits cash and cash equivalents without publishing current instrument-level reserve weights.",
+      "changeRefs": [],
+      "sentinels": [
+        "No current itemized fiduciary-estate reserve report published."
+      ],
+      "nextReviewTrigger": "Banking Circle publishing a dated itemized EURI reserve report.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "DRAIN20261207:nusd-neutrl",
+      "taskIds": [
+        "W3B-D3"
+      ],
+      "dependentId": "nusd-neutrl",
+      "upstreamId": null,
+      "workType": "material-unlinked-reserve",
+      "resolutionMode": "issuer-or-onchain-evidence",
+      "status": "deferred",
+      "decision": "withheld",
+      "deferState": "upstream non-disclosure",
+      "firstSeenAt": "2026-12-07",
+      "reviewedAt": "2026-12-07",
+      "reviewer": "Dependency coverage drain 2026-12-07 (Wave 3B Lane 5)",
+      "evidence": [
+        {
+          "url": "https://cache.accountable.capital/dashboard/neutrl",
+          "accessedAt": "2026-12-07",
+          "sourceAsOf": null
+        }
+      ],
+      "rationale": "Neutrl nUSD Stablecoin reserves (57.53%) remain an aggregate type_split bucket without per-issuer stablecoin weights; live Accountable cache endpoint returned HTTP 503 ('No data available') on 2026-12-07.",
+      "changeRefs": [],
+      "sentinels": [
+        "Accountable Neutrl cache unavailable (503) and type_split lacks per-stablecoin breakdown."
+      ],
+      "nextReviewTrigger": "Restored Neutrl transparency feed publishing per-token stablecoin weights.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "DRAIN20261207:rcusd-r25",
+      "taskIds": [
+        "W3B-D3"
+      ],
+      "dependentId": "rcusd-r25",
+      "upstreamId": null,
+      "workType": "material-unlinked-reserve",
+      "resolutionMode": "issuer-or-onchain-evidence",
+      "status": "deferred",
+      "decision": "withheld",
+      "deferState": "upstream non-disclosure",
+      "firstSeenAt": "2026-12-07",
+      "reviewedAt": "2026-12-07",
+      "reviewer": "Dependency coverage drain 2026-12-07 (Wave 3B Lane 5)",
+      "evidence": [
+        {
+          "url": "https://www.sui.io/blog/r25-rwa-assets-rcusd-rcusdp",
+          "accessedAt": "2026-12-07",
+          "sourceAsOf": null
+        }
+      ],
+      "rationale": "R25 rcUSD (100% tokenized money market funds and stablecoins) discloses no named fund or stablecoin constituents or current allocation weights.",
+      "changeRefs": [],
+      "sentinels": [
+        "Named MMF/stablecoin constituents and weights remain undisclosed."
+      ],
+      "nextReviewTrigger": "R25 publishing a dated reserve composition report naming MMF funds and stablecoin weights.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "DRAIN20261207:satusd-river->usdt-tether",
+      "taskIds": [
+        "W3B-D1",
+        "W3B-D3"
+      ],
+      "dependentId": "satusd-river",
+      "upstreamId": "usdt-tether",
+      "workType": "active-symbol-lead",
+      "resolutionMode": "issuer-or-onchain-evidence",
+      "status": "deferred",
+      "decision": "withheld",
+      "deferState": "holdings unreconciled",
+      "firstSeenAt": "2026-12-07",
+      "reviewedAt": "2026-12-07",
+      "reviewer": "Dependency coverage drain 2026-12-07 (Wave 3B Lane 5)",
+      "evidence": [
+        {
+          "url": "https://api.riverai.inc/protocol-info",
+          "accessedAt": "2026-12-07",
+          "sourceAsOf": "2026-12-07"
+        },
+        {
+          "url": "https://docs.riverai.inc/products/smart-vault.md",
+          "accessedAt": "2026-09-29",
+          "sourceAsOf": null
+        }
+      ],
+      "rationale": "Live 2026-12-07 River protocol-info API reports aggregate TVL $63.57M and satUSD circulatingSupply $17.92M across chains without Smart Vault strategy holdings, deployed counterparties, or per-vault minted liability reconciliation. Historical 10.27% USDT-denominated deposit share cannot authorize a direct usdt-tether weight.",
+      "changeRefs": [],
+      "sentinels": [
+        "Smart Vault deployed holdings and internally minted satUSD liabilities remain unreconciled."
+      ],
+      "nextReviewTrigger": "River publishing reconciled Smart Vault holdings, strategy claims, and per-vault liability attribution.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "DRAIN20261207:buck-bucket-protocol",
+      "taskIds": [
+        "W3B-D3"
+      ],
+      "dependentId": "buck-bucket-protocol",
+      "upstreamId": null,
+      "workType": "material-unlinked-reserve",
+      "resolutionMode": "mixed-curation-and-runtime",
+      "status": "deferred",
+      "decision": "withheld",
+      "deferState": "circular LP and multi-bucket split unmeasured",
+      "firstSeenAt": "2026-12-07",
+      "reviewedAt": "2026-12-07",
+      "reviewer": "Dependency coverage drain 2026-12-07 (Wave 3B Lane 5)",
+      "evidence": [
+        {
+          "url": "https://docs.bucketprotocol.io/user-guides/bucket-upgrade-and-migration",
+          "accessedAt": "2026-12-07",
+          "sourceAsOf": null
+        }
+      ],
+      "rationale": "All three Bucket Protocol V1 slices (91.79% stable-swap LP reservoir including circular Cetus USDC/BUCK LP, 6.13% 36-bucket CDP collateral with stale-oracle assets, 2.08% unsplit Reservoir stablecoin balances) lack a same-checkpoint non-circular decomposition across USDC/USDT/AUSD/FDUSD.",
+      "changeRefs": [],
+      "sentinels": [
+        "Circular BUCK LP legs and per-issuer Reservoir/CDP weights remain unmeasured at a common checkpoint."
+      ],
+      "nextReviewTrigger": "Same-checkpoint Sui RPC census decomposing non-circular LP reserves and per-issuer Reservoir balances, or Bucket V1 sunset/migration completion.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "DRAIN20261207:usdfr-forest-road",
+      "taskIds": [
+        "W3B-D1",
+        "W3B-D3"
+      ],
+      "dependentId": "usdfr-forest-road",
+      "upstreamId": "net-cloudflare",
+      "workType": "material-unlinked-reserve",
+      "resolutionMode": "issuer-or-onchain-evidence",
+      "status": "deferred",
+      "decision": "withheld",
+      "deferState": "upstream non-disclosure",
+      "firstSeenAt": "2026-12-07",
+      "reviewedAt": "2026-12-07",
+      "reviewer": "Dependency coverage drain 2026-12-07 (Wave 3B Lane 5)",
+      "evidence": [
+        {
+          "url": "https://forestroadvault.com/docs/overview",
+          "accessedAt": "2026-12-07",
+          "sourceAsOf": null
+        }
+      ],
+      "rationale": "Rejects false-positive 'net' -> net-cloudflare symbol collision on Forest Road's 91.00% 'Forest Road net accrued private-credit accounting book'. Retains insufficient-evidence deferral for the private-credit book itself (borrowers, independent valuation, and holder priority undisclosed); idle on-chain USDC (9.00%) remains linked via forest-road-reserve-manager.",
+      "changeRefs": [],
+      "sentinels": [
+        "Private-credit borrower identities and independent valuation remain undisclosed; 'net' is not Cloudflare NET."
+      ],
+      "nextReviewTrigger": "Forest Road publishing audited facility-level borrower and collateral schedules.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "DRAIN20261207:yusd-yieldfi",
+      "taskIds": [
+        "W3B-D3"
+      ],
+      "dependentId": "yusd-yieldfi",
+      "upstreamId": null,
+      "workType": "material-unlinked-reserve",
+      "resolutionMode": "issuer-or-onchain-evidence",
+      "status": "deferred",
+      "decision": "withheld",
+      "deferState": "upstream non-disclosure",
+      "firstSeenAt": "2026-12-07",
+      "reviewedAt": "2026-12-07",
+      "reviewer": "Dependency coverage drain 2026-12-07 (Wave 3B Lane 5)",
+      "evidence": [
+        {
+          "url": "https://docs.yield.fi/prime-analytics/transparency-and-analytics",
+          "accessedAt": "2026-12-07",
+          "sourceAsOf": null
+        }
+      ],
+      "rationale": "YieldFi yUSD (100% deployed strategy positions) does not publish current reconciled look-through weights across protocols, venues, or underlying tracked stablecoins.",
+      "changeRefs": [],
+      "sentinels": [
+        "Deployed strategy look-through weights remain unpublished."
+      ],
+      "nextReviewTrigger": "YieldFi publishing machine-readable or attested per-protocol/per-asset position weights reconciled to vault totalAssets().",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "DRAIN20261207:hollar-hydrated",
+      "taskIds": [
+        "W3B-D3"
+      ],
+      "dependentId": "hollar-hydrated",
+      "upstreamId": null,
+      "workType": "material-unlinked-reserve",
+      "resolutionMode": "issuer-or-onchain-evidence",
+      "status": "deferred",
+      "decision": "withheld",
+      "deferState": "upstream non-disclosure",
+      "firstSeenAt": "2026-12-07",
+      "reviewedAt": "2026-12-07",
+      "reviewer": "Dependency coverage drain 2026-12-07 (Wave 3B Lane 5)",
+      "evidence": [
+        {
+          "url": "https://docs.hydration.net/products/hollar/",
+          "accessedAt": "2026-12-07",
+          "sourceAsOf": null
+        }
+      ],
+      "rationale": "Hydration HOLLAR (100% borrow-market and HOLLAR Stability Module collateral basket) documents eligible collateral without publishing current constituent or HSM reserve weights.",
+      "changeRefs": [],
+      "sentinels": [
+        "Current borrow-market and HSM collateral weights remain unpublished."
+      ],
+      "nextReviewTrigger": "Hydration exposing a reconciled on-chain/API breakdown of HSM and borrow-market collateral backing HOLLAR.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "DRAIN20261207:nxusd-nereus->dai-makerdao",
+      "taskIds": [
+        "W3B-D1",
+        "W3B-D3"
+      ],
+      "dependentId": "nxusd-nereus",
+      "upstreamId": "dai-makerdao",
+      "workType": "active-symbol-lead",
+      "resolutionMode": "mixed-curation-and-runtime",
+      "status": "deferred",
+      "decision": "withheld",
+      "deferState": "multi-chain market census unbuilt",
+      "firstSeenAt": "2026-12-07",
+      "reviewedAt": "2026-12-07",
+      "reviewer": "Dependency coverage drain 2026-12-07 (Wave 3B Lane 5)",
+      "evidence": [
+        {
+          "url": "https://nxusd.nereus.finance/",
+          "accessedAt": "2026-12-07",
+          "sourceAsOf": null
+        }
+      ],
+      "rationale": "Nereus NXUSD (100% overcollateralized crypto positions including DAI collateral across Avalanche/Polygon/Base Cauldrons and DegenBox) lacks a complete common-clock, USD-valued whole-system per-market census and receipt-token look-through. Cannot admit a weighted DAI edge.",
+      "changeRefs": [],
+      "sentinels": [
+        "Complete multi-chain Cauldron/DegenBox collateral and debt valuation remains unbuilt."
+      ],
+      "nextReviewTrigger": "Complete common-clock multi-chain Cauldron collateral valuation and liability reconciliation.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "DRAIN20261207:xgld-unitas",
+      "taskIds": [
+        "W3B-D3"
+      ],
+      "dependentId": "xgld-unitas",
+      "upstreamId": null,
+      "workType": "material-unlinked-reserve",
+      "resolutionMode": "issuer-or-onchain-evidence",
+      "status": "deferred",
+      "decision": "withheld",
+      "deferState": "upstream non-disclosure",
+      "firstSeenAt": "2026-12-07",
+      "reviewedAt": "2026-12-07",
+      "reviewer": "Dependency coverage drain 2026-12-07 (Wave 3B Lane 5)",
+      "evidence": [
+        {
+          "url": "https://api-accountable.unitas.so/v1/dashboard?type=xgld",
+          "accessedAt": "2026-12-07",
+          "sourceAsOf": "2026-12-07T02:01:00Z"
+        }
+      ],
+      "rationale": "Live 2026-12-07 Accountable XGLD payload (ts 1796608860588, collateralization 1.354089) still reports gross venue reserves and aggregate net figure without separating XAUt collateral from borrowed-USDT liabilities or strategy positions. Also rejects 'net' -> net-cloudflare false positive in the slice label.",
+      "changeRefs": [],
+      "sentinels": [
+        "Net XAUt vs borrowed-USDT liability split remains unpublished."
+      ],
+      "nextReviewTrigger": "Unitas/Accountable publishing net asset and borrowed-USDT liability schedules for XGLD.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "DRAIN20261207:iusd-indigo-protocol",
+      "taskIds": [
+        "W3B-D3"
+      ],
+      "dependentId": "iusd-indigo-protocol",
+      "upstreamId": null,
+      "workType": "material-unlinked-reserve",
+      "resolutionMode": "issuer-or-onchain-evidence",
+      "status": "deferred",
+      "decision": "withheld",
+      "deferState": "indexer PSM gap",
+      "firstSeenAt": "2026-12-07",
+      "reviewedAt": "2026-12-07",
+      "reviewer": "Dependency coverage drain 2026-12-07 (Wave 3B Lane 5)",
+      "evidence": [
+        {
+          "url": "https://analytics.indigoprotocol.io/api/cdps",
+          "accessedAt": "2026-12-06",
+          "sourceAsOf": "2026-12-06"
+        }
+      ],
+      "rationale": "Indigo iUSD's 40.91% USDrf/USDCx PSM collateral and indexer-uncovered issuance slice (renewed 2026-12-06) cannot be split into USDrf or USDCx dependencies because Indigo's analytics API exposes no PSM balances or residual attribution.",
+      "changeRefs": [],
+      "sentinels": [
+        "Indigo analytics API omits PSM balances and residual issuance attribution."
+      ],
+      "nextReviewTrigger": "Indigo API or Cardano on-chain PSM UTxO reader publishing per-stablecoin PSM balances.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "DRAIN20261207:mxnt-tether",
+      "taskIds": [
+        "W3B-D3"
+      ],
+      "dependentId": "mxnt-tether",
+      "upstreamId": null,
+      "workType": "material-unlinked-reserve",
+      "resolutionMode": "issuer-or-onchain-evidence",
+      "status": "deferred",
+      "decision": "withheld",
+      "deferState": "upstream non-disclosure",
+      "firstSeenAt": "2026-12-07",
+      "reviewedAt": "2026-12-07",
+      "reviewer": "Dependency coverage drain 2026-12-07 (Wave 3B Lane 5)",
+      "evidence": [
+        {
+          "url": "https://app.tether.to/transparency.json",
+          "accessedAt": "2026-12-07",
+          "sourceAsOf": "2026-12-07"
+        }
+      ],
+      "rationale": "Live 2026-12-07 Tether transparency.json still reports mxnt total_assets == total_liabilities == 19,562,400.0 (issued token count) without any dedicated MXNT reserve composition or segregated allocation from the shared Tether fiat-token pool. Deferral stands (reserve file unchanged in this coverage pass).",
+      "changeRefs": [],
+      "sentinels": [
+        "No dedicated MXNT reserve schedule or segregated allocation published."
+      ],
+      "nextReviewTrigger": "Tether/BDO publishing an MXNT-specific reserve schedule.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "DRAIN20261207:tmxn-tenbin",
+      "taskIds": [
+        "W3B-D3"
+      ],
+      "dependentId": "tmxn-tenbin",
+      "upstreamId": null,
+      "workType": "material-unlinked-reserve",
+      "resolutionMode": "issuer-or-onchain-evidence",
+      "status": "deferred",
+      "decision": "withheld",
+      "deferState": "cross-product off-chain PoR unsegregated",
+      "firstSeenAt": "2026-12-07",
+      "reviewedAt": "2026-12-07",
+      "reviewer": "Dependency coverage drain 2026-12-07 (Wave 3B Lane 5)",
+      "evidence": [
+        {
+          "url": "https://docs.tenbinlabs.xyz/hedging-and-risk/proof-of-reserves.md",
+          "accessedAt": "2026-11-27",
+          "sourceAsOf": "2026-11-27"
+        }
+      ],
+      "rationale": "Tenbin tMXN (100% unallocated reserve mix) cannot convert on-chain Morpho V2 USDC vault balances (~88% of liability value) into whole-book weights because Chainlink's Base PoR feed aggregates off-chain Ripple Prime / FCM cash, stablecoins, and CME futures margin across tGLD, tMXN, and tBRL without per-token segregation.",
+      "changeRefs": [],
+      "sentinels": [
+        "Off-chain Chainlink PoR balance is unsegregated across tGLD, tMXN, and tBRL."
+      ],
+      "nextReviewTrigger": "Tenbin publishing a segregated per-token off-chain reserve denominator for tMXN.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "DRAIN20261207:weusd-picwe",
+      "taskIds": [
+        "W3B-D3"
+      ],
+      "dependentId": "weusd-picwe",
+      "upstreamId": null,
+      "workType": "material-unlinked-reserve",
+      "resolutionMode": "issuer-or-onchain-evidence",
+      "status": "deferred",
+      "decision": "withheld",
+      "deferState": "legacy vs V2 escrow unreconciled",
+      "firstSeenAt": "2026-12-07",
+      "reviewedAt": "2026-12-07",
+      "reviewer": "Dependency coverage drain 2026-12-07 (Wave 3B Lane 5)",
+      "evidence": [
+        {
+          "url": "https://docs.picwe.org/what-is-weusd",
+          "accessedAt": "2026-11-22",
+          "sourceAsOf": "2026-11-22"
+        }
+      ],
+      "rationale": "PicWe WEUSD (100% unreconciled backing) cannot be linked to USDC because 94.68% of combined tracked supply sits on the legacy Movement package holding only 58.23 USDT and 13.43 MOVE on-chain, contradicting the 100% USDC docs without a dated reconciliation linking legacy liabilities and cross-chain V2 USDC escrows.",
+      "changeRefs": [],
+      "sentinels": [
+        "Legacy Movement supply vs V2 USDC escrows remain unreconciled."
+      ],
+      "nextReviewTrigger": "PicWe publishing a dated cross-chain supply and escrow reconciliation covering legacy Movement and V2 contracts.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "DRAIN20261207:tbrl-tenbin",
+      "taskIds": [
+        "W3B-D3"
+      ],
+      "dependentId": "tbrl-tenbin",
+      "upstreamId": null,
+      "workType": "material-unlinked-reserve",
+      "resolutionMode": "issuer-or-onchain-evidence",
+      "status": "deferred",
+      "decision": "withheld",
+      "deferState": "cross-product off-chain PoR unsegregated",
+      "firstSeenAt": "2026-12-07",
+      "reviewedAt": "2026-12-07",
+      "reviewer": "Dependency coverage drain 2026-12-07 (Wave 3B Lane 5)",
+      "evidence": [
+        {
+          "url": "https://docs.tenbinlabs.xyz/hedging-and-risk/proof-of-reserves.md",
+          "accessedAt": "2026-11-27",
+          "sourceAsOf": "2026-11-27"
+        }
+      ],
+      "rationale": "Tenbin tBRL (100% unallocated reserve mix) cannot convert on-chain Morpho V2 USDC vault balances (~77% of liability value) into whole-book weights because Chainlink's Base PoR feed aggregates off-chain Ripple Prime / FCM balances across tGLD, tMXN, and tBRL without per-token segregation.",
+      "changeRefs": [],
+      "sentinels": [
+        "Off-chain Chainlink PoR balance is unsegregated across tGLD, tMXN, and tBRL."
+      ],
+      "nextReviewTrigger": "Tenbin publishing a segregated per-token off-chain reserve denominator for tBRL.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "DRAIN20261207:scusd-rings",
+      "taskIds": [
+        "W3B-D3"
+      ],
+      "dependentId": "scusd-rings",
+      "upstreamId": null,
+      "workType": "material-unlinked-reserve",
+      "resolutionMode": "issuer-or-onchain-evidence",
+      "status": "deferred",
+      "decision": "withheld",
+      "deferState": "upstream non-disclosure",
+      "firstSeenAt": "2026-12-07",
+      "reviewedAt": "2026-12-07",
+      "reviewer": "Dependency coverage drain 2026-12-07 (Wave 3B Lane 5)",
+      "evidence": [
+        {
+          "url": "https://docs.trevee.xyz/trevee-earn/sonic-scassets/treasury-backing-address",
+          "accessedAt": "2026-11-19",
+          "sourceAsOf": "2026-11-19"
+        }
+      ],
+      "rationale": "Rings/Trevee scUSD (100% pooled stablecoin and Veda DeFi strategy basket) accepts multiple tracked stablecoins into Veda strategy vaults without publishing reconciled current constituent weights.",
+      "changeRefs": [],
+      "sentinels": [
+        "Veda strategy vault constituent stablecoin weights remain unpublished."
+      ],
+      "nextReviewTrigger": "Trevee/Veda publishing a reconciled live constituent breakdown for scUSD backing.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "DRAIN20261207:usdxl-last",
+      "taskIds": [
+        "W3B-D3"
+      ],
+      "dependentId": "usdxl-last",
+      "upstreamId": null,
+      "workType": "material-unlinked-reserve",
+      "resolutionMode": "issuer-or-onchain-evidence",
+      "status": "deferred",
+      "decision": "withheld",
+      "deferState": "upstream non-disclosure",
+      "firstSeenAt": "2026-12-07",
+      "reviewedAt": "2026-12-07",
+      "reviewer": "Dependency coverage drain 2026-12-07 (Wave 3B Lane 5)",
+      "evidence": [
+        {
+          "url": "https://docs.hypurrfi.com/products/usdxl",
+          "accessedAt": "2026-12-07",
+          "sourceAsOf": null
+        }
+      ],
+      "rationale": "HypurrFi/Last USDXL (100% undisclosed borrower collateral and protocol liquidity) names eligible collateral and liquidity families without publishing a current all-path inventory or weights.",
+      "changeRefs": [],
+      "sentinels": [
+        "Current all-path borrower collateral and protocol liquidity weights remain unpublished."
+      ],
+      "nextReviewTrigger": "HypurrFi publishing a reconciled all-path collateral and liquidity inventory for USDXL.",
+      "factsClosed": 0
     }
   ]
 }

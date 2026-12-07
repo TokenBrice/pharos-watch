@@ -31,7 +31,19 @@
     "compositionAsOf": "2026-09-30",
     "scope": "full-composition",
     "knownUnknownExposure": "All examined reserve assets are euro bank cash net of timing and settlement adjustments. Individual banks and their shares are not disclosed. The aggregate bank category receives no inferred diversification credit; the weekly SIFI/non-SIFI split does not describe this report period.",
-    "knownUnknownExposurePct": 0
+    "knownUnknownExposurePct": 0,
+    "nonLinkDispositions": [
+      {
+        "reserveIndex": 0,
+        "reserveName": "Cash at Regulated Financial Institutions (net settlement adjustments)",
+        "pct": 100,
+        "disposition": "not-applicable",
+        "candidateCoinIds": [
+          "net-cloudflare"
+        ],
+        "rationale": "Euro bank deposits net of settlement adjustments are fiat balances, not Cloudflare NET; the word 'net' is a false-positive symbol collision."
+      }
+    ]
   },
   "custodyProfile": {
     "providers": [

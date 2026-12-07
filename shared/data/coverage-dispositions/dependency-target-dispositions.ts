@@ -41,7 +41,125 @@ function adapterReview(
  * contribute their own report-card score. Keep this registry limited to
  * targets observed as unavailable by the dependency coverage audit.
  */
-export const DEPENDENCY_TARGET_DISPOSITIONS: readonly DependencyTargetDisposition[] = [];
+export const DEPENDENCY_TARGET_DISPOSITIONS: readonly DependencyTargetDisposition[] = [
+  {
+    targetId: "dllr-sovryn",
+    expectedLifecycle: "active",
+    action: "retain-reviewed-link",
+    reviewer: "Dependency coverage drain 2026-12-07",
+    reviewedAt: "2026-12-07",
+    sources: [
+      { label: "Sovryn Dollar product page", url: "https://sovryn.com/sovryn-dollar" },
+      { label: "Sovryn DLLR Rootstock contract", url: "https://rootstock.blockscout.com/token/0xc1411567d2670e24d9c4daaa7cda95686e1250aa" },
+    ],
+    rationale:
+      "BabelFish XUSD holds a live-measured 41.94% collateral allocation in canonical Sovryn DLLR. DLLR is active and rated (D/41), but its Backing pillar carries cause U bounded uncertainty, making the basket edge basket-bounded-unknown in the 2026-12-07 V9 publication. Retain the verified collateral link with bounded-unknown inheritance.",
+  },
+  {
+    targetId: "dusd-alto",
+    expectedLifecycle: "active",
+    action: "retain-reviewed-link",
+    reviewer: "Dependency coverage drain 2026-12-07",
+    reviewedAt: "2026-12-07",
+    sources: [
+      { label: "Alto Foundation homepage", url: "https://altofoundation.org/" },
+      { label: "Alto documentation", url: "https://docs.alto.money/" },
+    ],
+    rationale:
+      "Tangent USG holds a curated collateral exposure to canonical Alto DUSD. DUSD is active and rated (B-/66), but its Backing pillar carries cause C disclosure uncertainty, making the basket edge basket-bounded-unknown in the 2026-12-07 V9 publication. Retain the verified collateral link with bounded-unknown inheritance.",
+  },
+  {
+    targetId: "europ-schuman",
+    expectedLifecycle: "active",
+    action: "retain-reviewed-link",
+    reviewer: "Dependency coverage drain 2026-12-07",
+    reviewedAt: "2026-12-07",
+    sources: [
+      { label: "Schuman Financial EUROP page", url: "https://schuman.io/europ/" },
+      { label: "Schuman EUROP White Paper", url: "https://schuman.io/wp-content/uploads/EUROP-White-Paper.pdf" },
+    ],
+    rationale:
+      "All ten Mento fiat-basket stablecoins (AUDm, BRLm, CADm, EURm, COPm, USDm, GHSm, KESm, XOFm, ZARm) hold a live-measured ~7.12% collateral share in canonical Schuman EUROP. EUROP is active and rated (C+/63), but its Backing pillar carries cause U bounded uncertainty, rendering all ten basket edges basket-bounded-unknown in the 2026-12-07 V9 publication. Retain the verified collateral links with bounded-unknown inheritance.",
+  },
+  {
+    targetId: "jpyc-jpyc",
+    expectedLifecycle: "active",
+    action: "retain-reviewed-link",
+    reviewer: "Dependency coverage drain 2026-12-07",
+    reviewedAt: "2026-12-07",
+    sources: [
+      { label: "JPYC official website", url: "https://jpyc.co.jp/" },
+      { label: "JPYC GitHub organization", url: "https://github.com/jpycoin" },
+    ],
+    rationale:
+      "BTCfi BtcUSD holds a live-measured 34.05% collateral allocation in canonical Unified JPYC (handler 5). JPYC is active and rated (C+/62), but its Backing pillar carries cause C disclosure uncertainty, making the basket edge basket-bounded-unknown in the 2026-12-07 V9 publication. Retain the verified collateral link with bounded-unknown inheritance.",
+  },
+  {
+    targetId: "m-m0",
+    expectedLifecycle: "active",
+    action: "retain-reviewed-link",
+    reviewer: "Dependency coverage drain 2026-12-07",
+    reviewedAt: "2026-12-07",
+    sources: [
+      { label: "M0 official website", url: "https://www.m0.org/" },
+      { label: "M0 protocol documentation", url: "https://docs.m0.org/" },
+    ],
+    rationale:
+      "Usual USD0 holds a reviewed 6.42% basket collateral share in canonical M0 M alongside eleven serial wrapper dependents. While M's final score (C-/51) is scoreable for serial wrappers, its Backing pillar carries cause U bounded uncertainty, making the USD0 basket edge basket-bounded-unknown in the 2026-12-07 V9 publication. Retain the verified collateral link with bounded-unknown inheritance.",
+  },
+  {
+    targetId: "mf-one-midas",
+    expectedLifecycle: "active",
+    action: "retain-reviewed-link",
+    reviewer: "Dependency coverage drain 2026-12-07",
+    reviewedAt: "2026-12-07",
+    sources: [
+      { label: "Midas mF-ONE product page", url: "https://midas.app/mfone" },
+      { label: "Midas protocol documentation", url: "https://docs.midas.app/" },
+    ],
+    rationale:
+      "infiniFi iUSD holds a live-measured 8.19% collateral allocation in canonical Midas mF-ONE. mF-ONE is an active tracked tokenized fund marked NR under Pharos policy (`tokenized-fund-not-graded`); separately, its Backing pillar carries cause C disclosure uncertainty in the 2026-12-07 V9 publication. Retain the verified collateral link with bounded-unknown inheritance.",
+  },
+  {
+    targetId: "mglobal-midas-fasanara",
+    expectedLifecycle: "active",
+    action: "retain-reviewed-link",
+    reviewer: "Dependency coverage drain 2026-12-07",
+    reviewedAt: "2026-12-07",
+    sources: [
+      { label: "Midas mGLOBAL product page", url: "https://midas.app/mglobal" },
+      { label: "Midas protocol documentation", url: "https://docs.midas.app/" },
+    ],
+    rationale:
+      "infiniFi iUSD holds a live-measured 22.70% collateral allocation in canonical Midas mGLOBAL (Fasanara). mGLOBAL is an active tracked tokenized fund marked NR under Pharos policy (`tokenized-fund-not-graded`); separately, its Backing pillar carries cause C disclosure uncertainty in the 2026-12-07 V9 publication. Retain the verified collateral link with bounded-unknown inheritance.",
+  },
+  {
+    targetId: "thbill-theo",
+    expectedLifecycle: "active",
+    action: "retain-reviewed-link",
+    reviewer: "Dependency coverage drain 2026-12-07",
+    reviewedAt: "2026-12-07",
+    sources: [
+      { label: "Theo Network homepage", url: "https://theo.xyz" },
+      { label: "Theo Network documentation", url: "https://docs.theo.xyz" },
+    ],
+    rationale:
+      "Theo thUSD holds a reviewed 41.55% collateral allocation in canonical Theo thBILL. thBILL is an active tracked tokenized fund marked NR under Pharos policy (`tokenized-fund-not-graded`); separately, its Backing pillar carries cause C disclosure uncertainty in the 2026-12-07 V9 publication. Retain the verified collateral link with bounded-unknown inheritance.",
+  },
+  {
+    targetId: "usdv-solomon-v2",
+    expectedLifecycle: "active",
+    action: "retain-reviewed-link",
+    reviewer: "Dependency coverage drain 2026-12-07",
+    reviewedAt: "2026-12-07",
+    sources: [
+      { label: "Solomon Labs homepage", url: "https://solomonlabs.org/" },
+      { label: "Solomon USDV documentation", url: "https://docs.solomonlabs.org/usdv/" },
+    ],
+    rationale:
+      "OnRe ONyc holds a reviewed 0.36% collateral allocation in canonical Solomon USDV (v2). USDV is active and rated (D/42), but its Backing pillar carries cause C disclosure uncertainty, making the basket edge basket-bounded-unknown in the 2026-12-07 V9 publication. Retain the verified collateral link with bounded-unknown inheritance.",
+  },
+];
 
 /** Reviewed active mappings and explicitly suspended-reader provenance. */
 export const DEPENDENCY_ADAPTER_MAPPING_REVIEWS: readonly DependencyAdapterMappingReview[] = [
@@ -161,7 +279,7 @@ export const DEPENDENCY_ADAPTER_MAPPING_REVIEWS: readonly DependencyAdapterMappi
   adapterReview("parallelizer-balances", "worker/src/cron/reserve-adapters/parallelizer-balances.ts", "Maps dynamically enumerated Parallelizer balances through the reviewed token roster and leaves unconfigured residual collateral unlinked.", "2026-08-20"),
   adapterReview("alchemix-myt", "worker/src/cron/reserve-adapters/alchemix-myt.ts", "Maps each Alchemix V3 MYT strategy adapter through reviewed metadata keyed by chain and adapter address, after verifying the adapter's target getter against the reviewed target. For alUSD, fliteusd-fluid, siusd-infinifi and autousd-auto-finance link to the tracked receipt the strategy holds; Aave, Euler and Fluid fUSDC single-asset USDC lending positions and idle vault cash link to usdc-circle; Yearn yvUSD stays unlinked. For Base alUSDb, KPK USDC Yield links to its exact tracked vault receipt (kpkusdcyield-kpk), Fluid fUSDC and idle vault cash link to usdc-circle, and the Steakhouse High Yield, Gauntlet Frontier and Yearn OG Morpho VaultV2 claims stay unlinked in the live probe because the adapter does not re-read each target vault's inner adapter roster (dated reviewed usdc-circle links remain in the static reserve sidecar). A strategy with no reviewed entry is published unlinked and high risk.", "2026-12-03"),
   adapterReview("re-metrics", "worker/src/cron/reserve-adapters/re-metrics.ts", "Maps Re Protocol reserve telemetry using reviewed canonical asset symbols."),
-  adapterReview("reserve-protocol-dtf", "worker/src/cron/reserve-adapters/reserve-protocol-dtf.ts", "Maps DTF component addresses only when they resolve through the reviewed config roster. The October 13 eUSD review at Ethereum block 26185893 verifies name/symbol/asset for saEthUSDT 0x7133ebcb1a23e3d8be7ff09362b02b2a2e4c3da4 (existing Aave-wrapper USDT semantics), Gauntlet USDC Frontier 0x9a1d6bd5b8642c41f25e0958129b85f8e1176f3e (unlinked high-risk vault), Gauntlet USDC Prime 0x8c106eedad96553e64287a5a6839c3cc78afa3d0 (gtusdcp-gauntlet), and Sentora PYUSD Main 0xb576765fb15505433af24fee2c0325895c559fb2 (senpyusdmain-sentora). Exact tracked vault claims carry collateral links rather than direct USDC/PYUSD look-through. Morpho primary identity: https://app.morpho.org/ethereum/vault/0x8c106EEDAd96553e64287A5A6839c3Cc78afA3D0/gauntlet-usdc-prime. Unknown Frontier backing and fullyCollateralized=false remain visible.", "2026-10-13"),
+  adapterReview("reserve-protocol-dtf", "worker/src/cron/reserve-adapters/reserve-protocol-dtf.ts", "Maps DTF component addresses only when they resolve through the reviewed config roster. The October 13 eUSD review at Ethereum block 26185893 verifies name/symbol/asset for saEthUSDT 0x7133ebcb1a23e3d8be7ff09362b02b2a2e4c3da4 (existing Aave-wrapper USDT semantics), Gauntlet USDC Prime 0x8c106eedad96553e64287a5a6839c3cc78afa3d0 (gtusdcp-gauntlet), and Sentora PYUSD Main 0xb576765fb15505433af24fee2c0325895c559fb2 (senpyusdmain-sentora). On 2026-12-07 at Ethereum block 26575242 (hash 0x661beb04ddd44ed98b28aab0f230970392a5c75db011c712c9be0a7962b44e4e, 2026-12-07T02:07:11Z via https://ethereum-rpc.publicnode.com), Gauntlet USDC Frontier 0x9a1d6bd5b8642c41f25e0958129b85f8e1176f3e was verified to hold canonical Ethereum USDC 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48 via a sole adapter adapters(0) = 0x3dd6e19d306700560a8c500d5abbda6c7e2a01b2 (Blockscout-verified MorphoMarketV1AdapterV2 enforcing marketParams.loanToken == asset, https://eth.blockscout.com/api/v2/smart-contracts/0x3dd6e19d306700560a8c500d5abbda6c7e2a01b2), with realAssets() (21,338,168.766316 USDC) plus idle USDC (1,118.162997 USDC) matching totalAssets() (21,339,286.929313 USDC); gtusdcf maps to usdc-circle with collateral depType at high risk while borrower collateral and Morpho utilization risk remain local. Exact tracked vault claims (gtusdcp-gauntlet, senpyusdmain-sentora) continue carrying direct vault collateral links rather than USDC/PYUSD look-through, and fullyCollateralized=false warnings remain visible.", "2026-12-07", "Dependency coverage drain 2026-12-07"),
   adapterReview("resupply-pairs", "worker/src/cron/reserve-adapters/resupply-pairs.ts", "Maps Resupply pair collateral using the reviewed market-to-upstream identities."),
   adapterReview("saturn-pyusdx", "worker/src/cron/reserve-adapters/saturn-pyusdx.ts", "Emits the fixed canonical PayPal USD dependency at full weight for the reviewed PYUSDx MultiMint wrapper after verifying the pinned implementation and measuring its on-chain PYUSDx balance against supply.", "2026-09-09"),
   adapterReview("usdai-hub", "worker/src/cron/reserve-adapters/usdai-hub.ts", "Emits the fixed canonical PYUSD dependency at full weight after verifying the configured hub base token and measuring its on-chain balance.", "2026-09-01"),

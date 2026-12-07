@@ -40,7 +40,18 @@
     "scope": "full-composition",
     "knownUnknownExposure": "No unidentified position remains in the dated holdings table; the live adapter itself publishes only the aggregate fund-share NAV, not position-level composition. The public sources still do not disclose a token-holder loss waterfall or the confidential offering memorandum; Pharos does not turn the displayed gross market value and outstanding-share figures into a contractual collateralization ratio.",
     "knownUnknownExposurePct": 0,
-    "nonLinkDispositions": []
+    "nonLinkDispositions": [
+      {
+        "reserveIndex": 0,
+        "reserveName": "BlackRock BUIDL fund shares",
+        "pct": 100,
+        "disposition": "self-reserve",
+        "candidateCoinIds": [
+          "buidl-blackrock"
+        ],
+        "rationale": "The single-asset NAV slice represents BlackRock BUIDL's own fund shares and cannot create a self-dependency edge."
+      }
+    ]
   },
   "custodyProfile": {
     "providers": [

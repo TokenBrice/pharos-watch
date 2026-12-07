@@ -75,7 +75,9 @@
         {
           "address": "0x9a1d6bd5b8642c41f25e0958129b85f8e1176f3e",
           "name": "Gauntlet USDC Frontier vault (gtusdcf)",
-          "risk": "high"
+          "risk": "high",
+          "coinId": "usdc-circle",
+          "depType": "collateral"
         },
         {
           "address": "0x8c106eedad96553e64287a5a6839c3cc78afa3d0",

@@ -42,13 +42,15 @@
       "name": "Gauntlet USDC Frontier vault (gtusdcf)",
       "pct": 10,
       "risk": "high",
+      "coinId": "usdc-circle",
+      "depType": "collateral",
       "assetClass": "protocol-position",
-      "issuerOrObligor": "Morpho Vault V2 0x9a1d6bd5b8642c41f25e0958129b85f8e1176f3e (Gauntlet USDC Frontier)"
+      "issuerOrObligor": "Morpho Vault V2 0x9a1d6bd5b8642c41f25e0958129b85f8e1176f3e (Gauntlet USDC Frontier) lending canonical Ethereum USDC via MorphoMarketV1AdapterV2 0x3dd6e19d306700560a8c500d5abbda6c7e2a01b2"
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-11-06",
-    "reviewer": "Safety unknowns campaign 2026-11-06 — c-resv (Frontier protocol-claim classification only; 2026-10-30 basket retained)",
+    "reviewedAt": "2026-12-07",
+    "reviewer": "Dependency coverage drain 2026-12-07 (gtusdcf pinned-block USDC lender-claim verification; 2026-10-30 basket retained)",
     "confidence": "verified",
     "sources": [
       {
@@ -94,9 +96,17 @@
       {
         "label": "Morpho vaultV2ByAddress identity read 2026-11-06: Ethereum Frontier gtusdcf at 0x9a1d6bd5b8642c41f25e0958129b85f8e1176f3e, USDC underlying 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
         "url": "https://api.morpho.org/graphql"
+      },
+      {
+        "label": "Pinned Ethereum RPC read at block 26575242 (hash 0x661beb04ddd44ed98b28aab0f230970392a5c75db011c712c9be0a7962b44e4e, 2026-12-07T02:07:11Z): gtusdcf asset() = canonical USDC, adaptersLength() = 1, adapters(0) = 0x3dd6e19d306700560a8c500d5abbda6c7e2a01b2, realAssets() + idleUsdc = totalAssets() (21,339,286.929313 USDC)",
+        "url": "https://ethereum-rpc.publicnode.com"
+      },
+      {
+        "label": "Blockscout-verified MorphoMarketV1AdapterV2 source at 0x3dd6e19d306700560a8c500d5abbda6c7e2a01b2 (read 2026-12-07): enforces marketParams.loanToken == asset",
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x3dd6e19d306700560a8c500d5abbda6c7e2a01b2"
       }
     ],
-    "rationale": "Composition updated to the issuer-published basket from the 2026-09-29 basket RFC: saEthUSDT 24.97%, wcUSDCv3 25.01%, gtusdcp 30.01%, gtusdcf 10.00%, senPYUSDmain 10.01%. BackingManager 0xf014fef41ccb703975827c8569a3f0940cfd80a4 holds all five; wcUSDTv3 is dust and no saEthUSDC balance remains.",
+    "rationale": "Composition updated to the issuer-published basket from the 2026-09-29 basket RFC: saEthUSDT 24.97%, wcUSDCv3 25.01%, gtusdcp 30.01%, gtusdcf 10.00%, senPYUSDmain 10.01%. BackingManager 0xf014fef41ccb703975827c8569a3f0940cfd80a4 holds all five; wcUSDTv3 is dust and no saEthUSDC balance remains. 2026-12-07 dependency verification at Ethereum block 26575242 (hash 0x661beb04ddd44ed98b28aab0f230970392a5c75db011c712c9be0a7962b44e4e, 2026-12-07T02:07:11Z) confirms Gauntlet USDC Frontier vault 0x9a1d6bd5b8642c41f25e0958129b85f8e1176f3e has asset() = canonical USDC 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48, adaptersLength() = 1, sole adapter 0x3dd6e19d306700560a8c500d5abbda6c7e2a01b2 (Blockscout-verified MorphoMarketV1AdapterV2 enforcing marketParams.loanToken == asset), and adapter realAssets() (21,338,168.766316 USDC) plus idle USDC (1,118.162997 USDC) equal to totalAssets() (21,339,286.929313 USDC). The gtusdcf slice therefore carries a collateral link to usdc-circle while retaining high risk and protocol-position classification (borrower collateral and Morpho utilization risk remain local; 2026-10-30 basket weights are unchanged).",
     "compositionBasis": "Issuer basket weights (api.reserve.org/discover/dtfs) read 2026-10-30, corroborated by eUSD BackingManager balances",
     "compositionAsOf": "2026-10-30",
     "scope": "classification-only",
