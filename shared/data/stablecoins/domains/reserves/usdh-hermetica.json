@@ -143,6 +143,16 @@
         "pct": 37.231750,
         "disposition": "insufficient-evidence",
         "rationale": "Copper's scoped attestation covers an aggregate balance including unrealized P&L, without instrument weights or a hedge reconciliation; no instrument split is inferred."
+      },
+      {
+        "reserveIndex": 5,
+        "reserveName": "Clear Street custodied STRC and SATA shares, net of USD margin debit",
+        "pct": 39.166931,
+        "disposition": "not-applicable",
+        "candidateCoinIds": [
+          "net-cloudflare"
+        ],
+        "rationale": "Perpetual preferred equity shares (STRC and SATA) net of a USD brokerage margin debit are public-credit securities, not Cloudflare NET; the word 'net' is a false-positive symbol collision."
       }
     ]
   },

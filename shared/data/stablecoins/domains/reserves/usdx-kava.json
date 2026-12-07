@@ -132,7 +132,19 @@
     "compositionAsOf": "2026-08-27",
     "scope": "full-composition",
     "knownUnknownExposure": "All live CDP collateral is identified and classified. The legacy CDP module is the only material issuance path; no current issuer attestation or off-chain reserve statement exists.",
-    "knownUnknownExposurePct": 0
+    "knownUnknownExposurePct": 0,
+    "nonLinkDispositions": [
+      {
+        "reserveIndex": 5,
+        "reserveName": "BUSD CDP collateral",
+        "pct": 1.34,
+        "disposition": "not-applicable",
+        "candidateCoinIds": [
+          "honey-berachain"
+        ],
+        "rationale": "Kava CDP collateral denom busd represents legacy delisted Paxos/Binance BUSD, not Berachain Bera USD (honey-berachain, symbol BUSD); the symbol match is a ticker collision and creates no dependency edge."
+      }
+    ]
   },
   "custodyProfile": {
     "providers": [

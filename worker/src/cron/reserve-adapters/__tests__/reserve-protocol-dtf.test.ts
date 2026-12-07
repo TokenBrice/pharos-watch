@@ -256,7 +256,7 @@ describe("reserve-protocol-dtf adapter", () => {
     const components = [
       ["0x7133ebcb1a23e3d8be7ff09362b02b2a2e4c3da4", "0xd317b21d37b171f7821420cbe59ebfd3c1248200", "usdt-tether"],
       [WCUSDCV3, WCUSDCV3_ASSET, "usdc-circle"],
-      ["0x9a1d6bd5b8642c41f25e0958129b85f8e1176f3e", "0xa16b5f3d3b449d6b486af69672f2e311569bdbc4", undefined],
+      ["0x9a1d6bd5b8642c41f25e0958129b85f8e1176f3e", "0xa16b5f3d3b449d6b486af69672f2e311569bdbc4", "usdc-circle"],
       ["0x8c106eedad96553e64287a5a6839c3cc78afa3d0", "0xd07fbabd47ebe5cb7cee8f6ea63d7b2e061e719b", "gtusdcp-gauntlet"],
       ["0xb576765fb15505433af24fee2c0325895c559fb2", "0x798d102cb206b81b0c789c35ff3744c8400a4c80", "senpyusdmain-sentora"],
     ] as const;

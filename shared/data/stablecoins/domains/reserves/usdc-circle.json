@@ -61,7 +61,19 @@
     "compositionAsOf": "2026-10-30",
     "scope": "full-composition",
     "knownUnknownExposure": "All reported reserve assets are classified as Treasury securities, overnight Treasury repos, or net cash and settlement balances. Individual banks, bank shares, and repo counterparties are not disclosed. Aggregate bank exposure is one concentration domain, with no diversification credit inferred from institution categories.",
-    "knownUnknownExposurePct": 0
+    "knownUnknownExposurePct": 0,
+    "nonLinkDispositions": [
+      {
+        "reserveIndex": 1,
+        "reserveName": "Cash at Regulated Financial Institutions (net settlement adjustments)",
+        "pct": 15.31336939,
+        "disposition": "not-applicable",
+        "candidateCoinIds": [
+          "net-cloudflare"
+        ],
+        "rationale": "Bank cash deposits net of settlement adjustments are fiat balances, not Cloudflare NET; the word 'net' is a false-positive symbol collision."
+      }
+    ]
   },
   "custodyProfile": {
     "providers": [
