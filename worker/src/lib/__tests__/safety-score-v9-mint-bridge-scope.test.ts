@@ -394,7 +394,10 @@ describe("Safety Score v9 Mint Authority / Bridge Risk scope", () => {
         affectedDeployments: [ARBITRUM_ROUTE],
       });
       const metadata = meta("alpha", {
-        bridgeRouteRisk: bridgeProfile([representationRoute(BASE_ROUTE), representationRoute(ARBITRUM_ROUTE)], {
+        bridgeRouteRisk: bridgeProfile([
+          representationRoute(BASE_ROUTE, { observedAt: "2026-10-01" }),
+          representationRoute(ARBITRUM_ROUTE, { observedAt: "2026-10-01" }),
+        ], {
           reviewedAt: state === "stale-profile" ? "1970-01-01" : "2026-10-01",
           confidence: state === "incomplete-profile" ? "unknown" : "verified",
           controls: [
@@ -1075,6 +1078,7 @@ describe("Safety Score v9 Mint Authority / Bridge Risk scope", () => {
     const metadata = meta("alpha", {
       bridgeRouteRisk: baseBridgeProfile({
         reviewedAt: "2026-10-01",
+        routes: [representationRoute(BASE_ROUTE, { observedAt: "2026-10-01" })],
         controls: [bridgeControl({
           controllerChain: "ethereum", controllerAddress: ETHEREUM_ROUTE.split(":")[1],
           capabilities: ["bridge-mint", "upgrade"], executionScope: scope, timelockDelaySec: 0,

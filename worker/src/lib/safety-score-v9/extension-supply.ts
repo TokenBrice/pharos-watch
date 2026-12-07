@@ -1099,11 +1099,21 @@ function buildSupplyReview(
       if (partition !== null) {
         for (const row of partition) {
           const route = chainRoutes.find(route => route.id === row.routeId)!;
-          selectedBridgeRoutes.push({
-            deploymentRouteKey: row.routeId, supplyUsd: row.supplyUsd,
-            supplyShare: row.supplyUsd / totalUsd, reviewState: "selected-reviewed",
-            reviewedRouteKind: reviewedSupplyRouteKind(route, profile),
-          });
+          const reviewed = route.reviewDisposition === "reviewed" &&
+            bridgeRouteObservationState(route, fixedInput.clockSec) !== "future";
+          if (!reviewed) unreviewedUsd += row.supplyUsd;
+          selectedBridgeRoutes.push(
+            reviewed
+              ? {
+                  deploymentRouteKey: row.routeId, supplyUsd: row.supplyUsd,
+                  supplyShare: row.supplyUsd / totalUsd, reviewState: "selected-reviewed",
+                  reviewedRouteKind: reviewedSupplyRouteKind(route, profile),
+                }
+              : {
+                  deploymentRouteKey: row.routeId, supplyUsd: row.supplyUsd,
+                  supplyShare: row.supplyUsd / totalUsd, reviewState: "selected-unresolved",
+                },
+          );
           for (const key of route.failureDomainKeys?.length ? route.failureDomainKeys : [route.id]) {
             failureDomains.push({ kind: "bridge-route", key });
           }
