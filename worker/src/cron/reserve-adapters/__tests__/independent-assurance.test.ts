@@ -195,8 +195,8 @@ function assuranceFenceCases() {
   const auddIndex = indexFixture("audd-independent-assurance.html");
   const auddHost = "https://www.audd.digital";
   return [
-    assuranceIndexCase("agora-independent-assurance", "ausd-agora", "AUSD", `<a href="${agoraReviewed}">September</a>`,
-      '<a href="https://files.buildwithfern.com/agora.docs.buildwithfern.com/new/docs/assets/2026%20Oct%20-%20Agora%20Dollar%20Reserve%20Report.pdf">October</a>'),
+    assuranceIndexCase("agora-independent-assurance", "ausd-agora", "AUSD", `<a href="${agoraReviewed}">October</a>`,
+      '<a href="https://files.buildwithfern.com/agora.docs.buildwithfern.com/new/docs/assets/2026%20Nov%20-%20Agora%20Dollar%20Reserve%20Report.pdf">November</a>'),
     assuranceIndexCase("anchorage-independent-assurance", "usat-tether", "USAT", indexFixture("anchorage-independent-assurance.html"), '<a href="https://learn.anchorage.com/11.30.26_USAT-Stablecoin-Attestation-Report.pdf">Nov</a>'),
     assuranceIndexCase("anchorage-independent-assurance", "usdpt-western-union", "USDPT", indexFixture("usdpt-independent-assurance.html"), '<a href="https://learn.anchorage.com/11.30.26_USDPT_Stablecoin_Attestation_Report.pdf">Nov</a>'),
     ...[
@@ -768,9 +768,9 @@ const prepareAgora = async (html: string) =>
 const agoraSignedReport = agoraManifest.reportUrl.replace("files.buildwithfern.com", "fdr-prod-docs-files-public.s3.us-east-1.amazonaws.com") + "?X-Amz-Signature=abcd";
 const agoraFixture = "agora-transparency-2026-09-30-august.html.gz";
 const agoraFern = `/_fern-files${new URL(agoraManifest.reportUrl).pathname}`;
-const agoraAnchor = (href: string) => `<a href="${href}">2026 Sep - Agora Dollar Reserve Report</a>`;
-// The live index rotated to the September examination and dropped the August
-// link; the frozen August capture plus the served September anchor reproduces it.
+const agoraAnchor = (href: string) => `<a href="${href}">2026 Oct - Agora Dollar Reserve Report</a>`;
+// The live index rotated to the October examination and dropped earlier links
+// in previous captures; the frozen August capture plus the served October anchor reproduces it.
 const agoraCurrentIndex = () => indexFixture(agoraFixture) + agoraAnchor(agoraFern);
 
 afterEach(() => {
@@ -779,7 +779,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe("Agora reviewed September examination", () => {
+describe("Agora reviewed October examination", () => {
   it("parses Fern dates across report naming conventions", () => {
     const date = agoraProfile.reportDateFromCandidate!;
     expect(date("https://x/2026%20Jul%20-%20Agora%20Dollar%20Reserve%20Report.pdf", "2026 Jul - Agora Dollar Reserve Report")).toBe("2026-07-31");
@@ -801,10 +801,10 @@ describe("Agora reviewed September examination", () => {
 
   it("accepts a single already-stable reviewed link", async () => {
     const prepared = await prepareAgora(agoraAnchor(agoraManifest.reportUrl));
-    expect(collectPdfAnchors(prepared)).toEqual([{ href: agoraManifest.reportUrl, text: "2026 Sep - Agora Dollar Reserve Report" }]);
+    expect(collectPdfAnchors(prepared)).toEqual([{ href: agoraManifest.reportUrl, text: "2026 Oct - Agora Dollar Reserve Report" }]);
   });
 
-  it("fails closed on the frozen July index because the September reviewed link is missing", async () => {
+  it("fails closed on the frozen July index because the October reviewed link is missing", async () => {
     await expect(prepareAgora(indexFixture("agora-transparency-2026-09-30.html.gz")))
       .rejects.toThrow("reviewed report link missing or ambiguous");
   });
@@ -812,7 +812,7 @@ describe("Agora reviewed September examination", () => {
   it("binds the official Fern index to the reviewed stable artifact", async () => {
     const prepared = await prepareAgora(agoraCurrentIndex());
     expect(collectPdfAnchors(prepared).filter(a => a.href === agoraManifest.reportUrl)).toEqual([
-      { href: agoraManifest.reportUrl, text: "2026 Sep - Agora Dollar Reserve Report" },
+      { href: agoraManifest.reportUrl, text: "2026 Oct - Agora Dollar Reserve Report" },
     ]);
     expect(await prepareAgora(agoraAnchor(agoraSignedReport))).toContain(`href="${agoraManifest.reportUrl}"`);
   });
@@ -820,25 +820,25 @@ describe("Agora reviewed September examination", () => {
   it.each([
     "", agoraAnchor(agoraFern) + agoraAnchor(agoraManifest.reportUrl),
     agoraAnchor(agoraManifest.reportUrl.replace("files.buildwithfern.com", "example.com")),
-    agoraAnchor(agoraFern.replace("03ab55af", "00000000")),
+    agoraAnchor(agoraFern.replace("d631edda", "00000000")),
   ])("fails closed on missing, duplicated or drifted reviewed identity", async html => {
     await expect(prepareAgora(html)).rejects.toThrow("reviewed report link missing or ambiguous");
   });
 
   it("reports a newer report as unreviewed and fails closed on undated candidates", async () => {
-    const newer = "https://files.buildwithfern.com/2026%20Oct%20Agora%20Dollar%20Reserve%20Report.pdf";
+    const newer = "https://files.buildwithfern.com/2026%20Nov%20Agora%20Dollar%20Reserve%20Report.pdf";
     await expect(verifyFixtureIndex("AUSD", agoraProfile, agoraFixture, agoraCurrentIndex() + agoraAnchor(newer), true))
-      .resolves.toMatchObject({ newerUnreviewedReport: { reportDate: "2026-10-31", reportUrl: newer } });
+      .resolves.toMatchObject({ newerUnreviewedReport: { reportDate: "2026-11-30", reportUrl: newer } });
     await expect(verifyFixtureIndex("AUSD", agoraProfile, agoraFixture, agoraCurrentIndex() + '<a href="/Agora%20Dollar%20Reserve%20Report.pdf">Report</a>')).rejects.toThrow("ambiguous report date");
   });
 
   it("preserves measured categories and excludes created supply without asset netting", () => {
     expect(reconcileIndependentAssuranceManifest(agoraManifest, agoraProfile.reconciliation)).toMatchObject({
-      computedAssetTotal: "219154363", liabilityTotal: "218359166", reportedAssetDifference: "1",
+      computedAssetTotal: "149579516", liabilityTotal: "148916181", reportedAssetDifference: "1",
     });
-    expect(agoraManifest.adjustments).toEqual([expect.objectContaining({ kind: "excluded-circulation", amount: "32195647" })]);
+    expect(agoraManifest.adjustments).toEqual([expect.objectContaining({ kind: "excluded-circulation", amount: "27187864" })]);
     expect(agoraManifest.adjustments![0]).not.toHaveProperty("alreadyNettedIntoAssets");
-    expect(() => reconcileIndependentAssuranceManifest({ ...agoraManifest, reportedAssetTotal: "219154366" }, agoraProfile.reconciliation)).toThrow("reported asset total");
+    expect(() => reconcileIndependentAssuranceManifest({ ...agoraManifest, reportedAssetTotal: "149579518" }, agoraProfile.reconciliation)).toThrow("reported asset total");
   });
 
   it("requires netted asset adjustments to declare their accounting treatment", () => {

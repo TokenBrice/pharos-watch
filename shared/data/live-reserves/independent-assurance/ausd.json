@@ -3,13 +3,13 @@
   "product": "AUSD",
   "profile": "ausd-v1",
   "officialIndexUrl": "https://docs.agora.finance/developer/transparency",
-  "reportUrl": "https://files.buildwithfern.com/agora.docs.buildwithfern.com/03ab55af3875dc0420487b38025944f2b379390770d4403b5ea987dec7b5e412/docs/assets/2026%20Sep%20-%20Agora%20Dollar%20Reserve%20Report.pdf",
-  "reportSha256": "03ab55af3875dc0420487b38025944f2b379390770d4403b5ea987dec7b5e412",
-  "reportByteLength": 1087892,
-  "reportDate": "2026-09-30",
-  "reportAsOf": "2026-09-30T23:59:00+00:00",
+  "reportUrl": "https://files.buildwithfern.com/agora.docs.buildwithfern.com/d631edda5c3898c419ed023261d22491d81df87e6c9a600f5d15ecd765183b5a/docs/assets/2026%20Oct%20-%20Agora%20Dollar%20Reserve%20Report.pdf",
+  "reportSha256": "d631edda5c3898c419ed023261d22491d81df87e6c9a600f5d15ecd765183b5a",
+  "reportByteLength": 2673343,
+  "reportDate": "2026-10-31",
+  "reportAsOf": "2026-10-31T23:59:00+00:00",
   "reportTimeZone": "UTC (as printed in the report)",
-  "reportIssuedAt": "2026-10-30T23:59:00Z",
+  "reportIssuedAt": "2026-11-30T23:59:00Z",
   "attestor": "Grant Thornton LLP",
   "engagement": "Independent certified public accountants' examination under AICPA attestation standards",
   "conclusion": "unmodified",
@@ -18,52 +18,52 @@
     {
       "code": "us-treasury-securities",
       "label": "Short-dated U.S. Treasury securities held in the Agora Reserve Fund",
-      "amount": "74173595"
+      "amount": "48818649"
     },
     {
       "code": "us-treasury-repos",
       "label": "Overnight U.S. Treasury repurchase agreements held in the Agora Reserve Fund",
-      "amount": "114569743"
+      "amount": "84930410"
     },
     {
       "code": "fund-cash",
       "label": "Cash held in the Agora Reserve Fund at regulated financial institutions",
-      "amount": "989"
+      "amount": "3212"
     },
     {
       "code": "company-cash",
       "label": "Cash held by Agora Bermuda Limited at regulated financial institutions",
-      "amount": "28200822"
+      "amount": "12630641"
     },
     {
       "code": "stablecoins",
       "label": "U.S. dollar stablecoins held in segregated wallets",
-      "amount": "2209214"
+      "amount": "3196604"
     }
   ],
   "liabilities": [
     {
       "code": "ausd-in-circulation",
       "label": "AUSD in circulation across all AUSD Approved Blockchains",
-      "amount": "218359166"
+      "amount": "148916181"
     }
   ],
   "adjustments": [
     {
       "code": "ausd-created-excluded",
       "label": "AUSD Created: minted but not distributed, excluded from circulation",
-      "amount": "32195647",
+      "amount": "27187864",
       "kind": "excluded-circulation",
-      "treatment": "Total supply 250,554,813 less AUSD Created solely custodied by the Company 32,195,647 equals 218,359,166 in circulation. This is excluded circulation, not an asset-netting adjustment."
+      "treatment": "Total supply 176,104,046 less AUSD Created solely custodied by the Company 27,187,864 equals 148,916,181 in circulation (with a 1-unit whole-token rounding difference across printed network totals). This is excluded circulation, not an asset-netting adjustment."
     }
   ],
-  "reportedAssetTotal": "219154364",
-  "computedAssetTotal": "219154363",
-  "reportedLiabilityTotal": "218359166",
+  "reportedAssetTotal": "149579515",
+  "computedAssetTotal": "149579516",
+  "reportedLiabilityTotal": "148916181",
   "extraction": {
-    "tool": "Poppler pdftotext -layout",
-    "parserVersion": "26.10.0",
-    "normalizedTextSha256": "b2e12bf37c601cc49837dae72967c657b2b97f012eb85b6abc82567f6339c8aa",
+    "tool": "Poppler pdftotext -layout; rendered pages 2-9 checked visually (vector-outlined glyphs) and October 31 schedules reconciled to Management's Report",
+    "parserVersion": "26.11.0",
+    "normalizedTextSha256": "c22517866d36874d5ab617b490d5a5f39dba912200fe550ee8161c21fec91d1c",
     "pageCount": 9
   },
   "assuranceTier": "independent-assurance"

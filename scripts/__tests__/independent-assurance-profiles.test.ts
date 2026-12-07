@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { getIndependentAssuranceManifest } from "@shared/lib/independent-assurance";
 import { PROFILE as audd } from "../lib/independent-assurance-profiles/audd";
+import { PROFILE as ausd } from "../lib/independent-assurance-profiles/ausd";
 import { PROFILE as brla } from "../lib/independent-assurance-profiles/brla";
 import { PROFILE as fdusd } from "../lib/independent-assurance-profiles/fdusd";
 import { PROFILE as gusd } from "../lib/independent-assurance-profiles/gusd";
@@ -186,6 +187,36 @@ describe("RLUSD reviewed offline compiler", () => {
   it.each(["reportSha256", "reportByteLength", "normalizedTextSha256", "pageCount"] as const)("refuses image transcription when %s changes", (key) => {
     const changed = { ...artifact, [key]: typeof artifact[key] === "number" ? artifact[key] + 1 : "changed" };
     expect(() => prepareAssuranceExtractionText(rlusd, changed)).toThrow(/re-review the report/);
+  });
+});
+
+describe("AUSD reviewed offline compiler", () => {
+  const manifest = getIndependentAssuranceManifest("AUSD");
+  const ausdText = readFileSync(new URL("./fixtures/ausd-october-2026.txt", import.meta.url), "utf8");
+  const artifact: Parameters<typeof prepareAssuranceExtractionText>[1] = {
+    reportSha256: manifest.reportSha256,
+    reportByteLength: manifest.reportByteLength,
+    normalizedTextSha256: createHash("sha256").update(ausdText).digest("hex"),
+    pageCount: manifest.extraction.pageCount,
+    text: ausdText,
+  };
+
+  it("extracts October 31 amounts and binds page 1 text plus reviewed visual schedules", () => {
+    const prepared = prepareAssuranceExtractionText(ausd, artifact);
+    expect(() => assertProfileText(prepared, ausd)).not.toThrow();
+    for (const [rows, amounts] of [[ausd.assetRows, manifest.assets], [ausd.liabilityRows, manifest.liabilities]] as const) {
+      expect(rows.map((row) => prepared.match(row.pattern)?.[1]?.replaceAll(",", "")))
+        .toEqual(amounts.map((row) => row.amount));
+      expect(rows.map(({ code, label }) => ({ code, label }))).toEqual(amounts.map(({ code, label }) => ({ code, label })));
+    }
+    expect(ausd.adjustments!.map((row) => prepared.match(row.pattern)?.[1]?.replaceAll(",", "")))
+      .toEqual(manifest.adjustments!.map((row) => row.amount));
+    expect(artifact.normalizedTextSha256).toBe(manifest.extraction.normalizedTextSha256);
+  });
+
+  it.each(["reportSha256", "reportByteLength", "normalizedTextSha256", "pageCount"] as const)("refuses image transcription when %s changes", (key) => {
+    const changed = { ...artifact, [key]: typeof artifact[key] === "number" ? artifact[key] + 1 : "changed" };
+    expect(() => prepareAssuranceExtractionText(ausd, changed)).toThrow(/re-review the report/);
   });
 });
 
