@@ -9,8 +9,9 @@ vi.mock("@shared/lib/tracked-stablecoin-utils", async (importOriginal) => {
   return {
     ...actual,
     // A small cohort keeps the resolver from walking the full catalog. Each coin
-    // exercises one identity path: Layer-3 venue skips, a pinned issuer pool and
-    // a reviewed vault share whose own venue is the matched project.
+    // exercises one identity path: Layer-3 venue skips, a pinned issuer pool, a
+    // reviewed vault share whose own venue is the matched project, and the Wave
+    // 3B custom Tier-1 readers with their pinned DeFiLlama TVL pools.
     ACTIVE_YIELD_BEARING_STABLECOINS: [
       "eutbl-spiko",
       "susd-solayer",
@@ -18,8 +19,24 @@ vi.mock("@shared/lib/tracked-stablecoin-utils", async (importOriginal) => {
       "sbold-k3-capital",
       "susde-ethena",
       "usdo-openeden",
-      "gtusdcp-gauntlet",
+      "fxsave-f-x-protocol",
+      "aa-falconx-mev-capital",
+      "asusdf-astherus",
+      "susd1plus-lorenzo",
+      "steakusdc-steakhouse-base",
+      "mglo-midas-fasanara",
+      "onyc-onre",
     ].map((id) => registry.TRACKED_META_BY_ID.get(id)!),
+  };
+});
+vi.mock("@shared/lib/yield-source-risk-registry", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@shared/lib/yield-source-risk-registry")>();
+  return {
+    ...actual,
+    // Every production reviewed child with a lending venue now carries a pool pin
+    // or a Tier-1 reader, so Layer 3 can no longer reach its own-venue rule. A
+    // synthetic review on the unpinned cohort coin keeps that rule testable.
+    YIELD_VARIANT_CHILD_VENUE_PROTOCOLS: { ...actual.YIELD_VARIANT_CHILD_VENUE_PROTOCOLS, "eutbl-spiko": "centrifuge" },
   };
 });
 vi.mock("../sources-optional", async (importOriginal) => {
@@ -42,10 +59,12 @@ vi.mock("../state", async (importOriginal) => {
 
 import { DAY_SECONDS } from "@shared/lib/time-constants";
 import { YIELD_POOL_MAP } from "../../../lib/yield-config/yield-config-pools";
+import { computeApyFromRate } from "../../yield-helpers";
 import { appendLinkedVariantParentYieldSources } from "../resolve-linked-variants";
 import { resolveYieldSources } from "../resolve";
 import { resolveTrackedYieldSources } from "../resolve-observations";
 import { evaluateYieldSourcesCooperative } from "../evaluation";
+import { buildYieldSourceRisk } from "../source-risk";
 import { getPriceDerivedApy } from "../state";
 import type { DlPool, ResolvedYieldEntry } from "../types";
 import { baseEvaluationInput, freshUsdBenchmark } from "../../__tests__/yield-evaluation.test-support";
@@ -70,13 +89,20 @@ function pool(overrides: Partial<DlPool>): DlPool {
   };
 }
 
-async function resolvePools(dlPools: DlPool[]): Promise<ResolvedYieldEntry[]> {
+async function resolvePools(
+  dlPools: DlPool[],
+  onChainRates: Map<string, { rate: number; sourceTvlUsd?: number | null }> = new Map(),
+  previousRates: Array<{ stablecoin_id: string; exchange_rate: number; recorded_at: number }> = [],
+): Promise<ResolvedYieldEntry[]> {
+  const db = previousRates.length > 0
+    ? mockD1([{ match: "pharos:yield-sync:tier1-previous-rate", rows: previousRates }])
+    : mockD1();
   const { resolved } = await resolveTrackedYieldSources({
-    db: mockD1(),
+    db,
     startSec: START_SEC,
     sevenDaysAgoSec: START_SEC - 7 * DAY_SECONDS,
     dlPools,
-    onChainRates: new Map(),
+    onChainRates,
     safetyScores: new Map(),
     riskFreeRates: {
       ...baseEvaluationInput().riskFreeRates,
@@ -107,6 +133,7 @@ function hasSource(entries: ResolvedYieldEntry[], stablecoinId: string, sourcePo
 }
 
 beforeEach(() => {
+  vi.mocked(getPriceDerivedApy).mockClear();
   vi.mocked(getPriceDerivedApy).mockResolvedValue(null);
 });
 
@@ -231,27 +258,29 @@ describe("Layer 3 never adopts a lending-venue pool", () => {
   });
 
   it("keeps a reviewed vault share's own venue when the pool project matches", async () => {
+    // A Tier-1 rate config skips Layer 3 entirely (gtUSDCp moved to the reader on
+    // 2026-12-06), so the rule is exercised through the synthetic centrifuge review.
     const vaultPool = pool({
-      pool: "gtusdcp-ethereum-morpho",
-      symbol: "gtUSDCp",
+      pool: "eutbl-centrifuge-market",
+      symbol: "EUTBL",
       chain: "Ethereum",
-      project: "morpho-blue",
+      project: "centrifuge",
       tvlUsd: 23_000_000,
       apy: 4.6,
       apyBase: 4.6,
-      underlyingTokens: ["0x8c106eedad96553e64287a5a6839c3cc78afa3d0"],
+      underlyingTokens: ["0xa0769f7a8fc65e47de93797b4e21c073c117fc80"],
     });
     const resolved = await resolvePools([vaultPool]);
-    const row = resolved.find((entry) => entry.id === "gtusdcp-gauntlet" && entry.yield?.sourceKey === vaultPool.pool);
+    const row = resolved.find((entry) => entry.id === "eutbl-spiko" && entry.yield?.sourceKey === vaultPool.pool);
 
     expect(row?.yield).toMatchObject({
       dataSource: "defillama",
-      yieldType: "lending-vault",
+      yieldType: "nav-appreciation",
     });
-    const evaluated = (await evaluate(resolved, ["gtusdcp-gauntlet"])).evaluatedSources.find(
-      (source) => source.id === "gtusdcp-gauntlet" && source.sourceKey === vaultPool.pool,
+    const evaluated = (await evaluate(resolved, ["eutbl-spiko"])).evaluatedSources.find(
+      (source) => source.id === "eutbl-spiko" && source.sourceKey === vaultPool.pool,
     );
-    expect(evaluated?.yieldSource).toBe("Gauntlet USDC Prime MetaMorpho vault");
+    expect(evaluated?.yieldSource).toBe("Spiko EU T-Bills MMF (Eurozone Treasury bill NAV)");
   });
 
   it("keeps a Layer 3 match native when its project is not a lending venue", async () => {
@@ -335,5 +364,188 @@ describe("curated native identities", () => {
       (source) => source.id === "usdo-openeden" && source.sourceKey === pinnedPoolId,
     );
     expect(evaluated?.yieldSource).toBe("OpenEden USDO daily rebase");
+  });
+});
+
+describe("Wave 3B custom Tier-1 readers and reviewed native pools", () => {
+  it("joins pinned-pool TVL onto the custom readers and keeps the DeFiLlama row as an alternative", async () => {
+    const fxsavePool = pool({
+      pool: YIELD_POOL_MAP["fxsave-f-x-protocol"]!,
+      symbol: "FXSAVE",
+      chain: "Ethereum",
+      project: "concentrator",
+      tvlUsd: 21_404_342,
+      apy: 7.28,
+      apyBase: null,
+      apyReward: null,
+      stablecoin: false,
+      underlyingTokens: ["0x65c9a641afceb9c0e6034e558a319488fa0fa3be"],
+    });
+    const falconxPool = pool({
+      pool: YIELD_POOL_MAP["aa-falconx-mev-capital"]!,
+      symbol: "USDC",
+      chain: "Ethereum",
+      project: "pareto-credit",
+      tvlUsd: 138_989_108,
+      apy: 8.07,
+      apyBase: 8.07,
+    });
+    const rates = new Map([
+      ["fxsave-f-x-protocol", { rate: 1.135097512685157128, sourceTvlUsd: null }],
+      ["aa-falconx-mev-capital", { rate: 1.129614, sourceTvlUsd: null }],
+      ["asusdf-astherus", { rate: 1.07324500978628294 }],
+      ["susd1plus-lorenzo", { rate: 1.03559329 }],
+    ]);
+    const previousRates = [
+      { stablecoin_id: "fxsave-f-x-protocol", exchange_rate: 1.1348705, recorded_at: START_SEC - 7 * DAY_SECONDS },
+      { stablecoin_id: "aa-falconx-mev-capital", exchange_rate: 1.1295, recorded_at: START_SEC - 7 * DAY_SECONDS },
+      { stablecoin_id: "asusdf-astherus", exchange_rate: 1.0731, recorded_at: START_SEC - 7 * DAY_SECONDS },
+      { stablecoin_id: "susd1plus-lorenzo", exchange_rate: 1.0354, recorded_at: START_SEC - 7 * DAY_SECONDS },
+    ];
+    const resolved = await resolvePools([fxsavePool, falconxPool], rates, previousRates);
+
+    // The reader rate is the full USD value per share; venue TVL comes only
+    // from the pinned pool, never from an fxSP-denominated totalAssets.
+    const fxsaveRow = resolved.find((entry) => entry.id === "fxsave-f-x-protocol" && entry.yield?.dataSource === "onchain")?.yield;
+    expect(fxsaveRow).toMatchObject({
+      exchangeRate: 1.135097512685157128,
+      currentApy: computeApyFromRate(1.135097512685157128, 1.1348705, 7),
+      sourceTvlUsd: 21_404_342,
+      sourcePool: fxsavePool.pool,
+    });
+    expect(fxsaveRow?.observationKind).toBeUndefined();
+    expect(hasSource(resolved, "fxsave-f-x-protocol", fxsavePool.pool)).toBe(true);
+    expect(resolved.find((entry) => entry.id === "aa-falconx-mev-capital" && entry.yield?.dataSource === "onchain")?.yield)
+      .toMatchObject({
+        exchangeRate: 1.129614,
+        currentApy: computeApyFromRate(1.129614, 1.1295, 7),
+        sourceTvlUsd: 138_989_108,
+        sourcePool: falconxPool.pool,
+      });
+    expect(hasSource(resolved, "aa-falconx-mev-capital", falconxPool.pool)).toBe(true);
+
+    // Readers without a pinned pool keep venue TVL unavailable, never zero.
+    for (const [id, rate, previous] of [
+      ["asusdf-astherus", 1.07324500978628294, 1.0731],
+      ["susd1plus-lorenzo", 1.03559329, 1.0354],
+    ] as const) {
+      expect(resolved.find((entry) => entry.id === id && entry.yield?.dataSource === "onchain")?.yield, id)
+        .toMatchObject({
+          exchangeRate: rate,
+          currentApy: computeApyFromRate(rate, previous, 7),
+          sourceTvlUsd: null,
+          sourcePool: null,
+        });
+    }
+
+    // A measured DeFiLlama row exists for the two joined readers, so their
+    // price-derived fallback is not consulted this run.
+    for (const id of ["fxsave-f-x-protocol", "aa-falconx-mev-capital"]) {
+      expect(vi.mocked(getPriceDerivedApy).mock.calls.some(([, calledId]) => calledId === id), id).toBe(false);
+    }
+
+    // Tier-1 onchain rows must retain their reviewed venue attribution rather
+    // than dropping to unknown / PYS-neutral.
+    const evaluated = (await evaluate(resolved, ["fxsave-f-x-protocol", "aa-falconx-mev-capital"])).evaluatedSources;
+    const fxsaveSource = evaluated.find((s) => s.id === "fxsave-f-x-protocol" && s.dataSource === "onchain")!;
+    const falconxSource = evaluated.find((s) => s.id === "aa-falconx-mev-capital" && s.dataSource === "onchain")!;
+    expect(buildYieldSourceRisk({ source: fxsaveSource, provenance: { sourceAgeSeconds: 300 }, isBest: true }))
+      .toMatchObject({ venueProtocol: "fx-protocol", venueRiskTier: "medium" });
+    expect(buildYieldSourceRisk({ source: falconxSource, provenance: { sourceAgeSeconds: 300 }, isBest: true }))
+      .toMatchObject({ venueProtocol: "pareto-credit", venueRiskTier: "high" });
+  });
+
+  it("publishes ftUSD Ethereum sftUSD staking via EXPLICIT_YIELD_SOURCE_POOL_MAP while keeping ftUSD non-yield-bearing", async () => {
+    const ethPool = pool({
+      pool: "2b01f4a8-bd84-457f-ace5-02ca502c141d",
+      project: "flying-tulip-ftusd",
+      symbol: "SFTUSD",
+      chain: "Ethereum",
+      tvlUsd: 1_406_313,
+      apy: 8.76,
+      apyBase: null,
+      apyReward: 8.76,
+      underlyingTokens: ["0xF7D85EC4E7710f71992752eac2111312e73E9C9C"],
+    });
+    const sonicPool = pool({
+      pool: "1b7b94f8-5889-42e1-b0ef-9e4736505d8d",
+      project: "flying-tulip-ftusd",
+      symbol: "SFTUSD",
+      chain: "Sonic",
+      tvlUsd: 781_780,
+      apy: 9.8,
+      apyBase: null,
+      apyReward: 9.8,
+      underlyingTokens: ["0xF7D85EC4E7710f71992752eac2111312e73E9C9C"],
+    });
+    const { resolved } = await resolveYieldSources({
+      db: mockD1(),
+      startSec: START_SEC,
+      sevenDaysAgoSec: START_SEC - 7 * DAY_SECONDS,
+      dlPools: [ethPool, sonicPool],
+      onChainRates: new Map(),
+      safetyScores: new Map([["ftusd-flying-tulip", { score: 70, grade: "B" }]]),
+      safetySnapshotAvailable: true,
+      riskFreeRates: {
+        ...baseEvaluationInput().riskFreeRates,
+        USD: freshUsdBenchmark(START_SEC),
+      },
+      stablecoinSupplyById: new Map([["ftusd-flying-tulip", 15_000_000]]),
+      stablecoinSupplyMapState: "ok",
+    });
+    const ftusdRows = resolved.filter((entry) => entry.id === "ftusd-flying-tulip");
+    expect(ftusdRows).toHaveLength(1);
+    expect(ftusdRows[0]?.yield).toMatchObject({
+      sourcePool: ethPool.pool,
+      yieldSource: "Flying Tulip staking (sftUSD)",
+      yieldType: "lending-opportunity",
+      project: "flying-tulip-ftusd",
+      chain: "Ethereum",
+      sourceTvlUsd: 1_406_313,
+    });
+  });
+
+  it("publishes reviewed native pools under the tracked coin, not a generic deposit symbol", async () => {
+    const mgloPoolId = YIELD_POOL_MAP["mglo-midas-fasanara"]!;
+    const onycPoolId = YIELD_POOL_MAP["onyc-onre"]!;
+    // DeFiLlama lists the Midas vault's USDC deposit as symbol and names the
+    // share in poolMeta; the Morpho mGLO market is a separate lending venue.
+    const morphoMgloMarket = "b8b77ffa-5104-5747-829e-a44ba696b58b";
+    const resolved = await resolvePools([
+      pool({
+        pool: mgloPoolId,
+        symbol: "USDC",
+        chain: "Base",
+        project: "midas-rwa",
+        tvlUsd: 103_793_747,
+        apy: 6.54,
+        apyBase: 6.54,
+        underlyingTokens: ["0xfcc9cc1209651ed8867332d6f664cf82743a2584"],
+      }),
+      pool({
+        pool: onycPoolId,
+        symbol: "ONYC",
+        chain: "Solana",
+        project: "onre",
+        tvlUsd: 249_874_823,
+        apy: 11.02,
+        apyBase: 11.02,
+        stablecoin: false,
+      }),
+      pool({ pool: morphoMgloMarket, symbol: "MGLO", chain: "Base", project: "morpho-blue", tvlUsd: 96_985_035, apy: 0, apyBase: 0, stablecoin: false }),
+    ]);
+
+    const mgloRows = resolved.filter((entry) => entry.id === "mglo-midas-fasanara");
+    expect(mgloRows).toHaveLength(1);
+    expect(mgloRows[0]!.yield).toMatchObject({
+      dataSource: "defillama",
+      sourcePool: mgloPoolId,
+      sourceTvlUsd: 103_793_747,
+      project: "midas-rwa",
+      chain: "Base",
+    });
+    expect(mgloRows[0]!.yield?.yieldSource).toBeUndefined();
+    expect(hasSource(resolved, "onyc-onre", onycPoolId)).toBe(true);
+    expect(resolved.some((entry) => entry.yield?.sourcePool === morphoMgloMarket)).toBe(false);
   });
 });

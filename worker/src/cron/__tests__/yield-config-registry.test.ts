@@ -129,6 +129,39 @@ describe("yield config registry", () => {
           inputAmount: `0x${"0".repeat(64)}`,
           returnDenomination: "XAUt",
         });
+      } else if (config.stablecoinId === "asusdf-astherus") {
+        // asUSDF exposes no rate selector; the reviewed provider is the Aster
+        // Earn wrapper that the reserve adapter already pins alongside the
+        // tracked share token (earnAddress / expectedShareAddress).
+        const params = coin.liveReservesConfig?.params as { earnAddress: string; expectedShareAddress: string } | undefined;
+        expect(params?.earnAddress.toLowerCase()).toBe(config.contract);
+        expect(params?.expectedShareAddress.toLowerCase())
+          .toBe(coin.contracts?.find((entry) => entry.chain === "bsc")?.address.toLowerCase());
+        expect(config).toEqual({
+          stablecoinId: "asusdf-astherus",
+          chain: "bsc",
+          contract: "0xdb57a53c428a9fafcbfeffb6dd80d0f427543695",
+          selector: "0x9e65741e",
+          decimals: 18,
+          inputAmount: `0x${"0".repeat(64)}`,
+        });
+      } else if (config.stablecoinId === "aa-falconx-mev-capital") {
+        // The IdleCDO epoch variant prices its AA tranche through
+        // virtualPrice(address); the reserve adapter pins the CDO and this
+        // config passes the tracked AA tranche address as the argument.
+        const params = coin.liveReservesConfig?.params as { cdoAddress: string; tranche: string } | undefined;
+        const [tracked] = coin.contracts ?? [];
+        expect(params?.tranche).toBe("AA");
+        expect(params?.cdoAddress.toLowerCase()).toBe(config.contract);
+        expect(tracked?.address.toLowerCase()).toBe(`0x${config.inputAmount.slice(-40).toLowerCase()}`);
+        expect(config).toEqual({
+          stablecoinId: "aa-falconx-mev-capital",
+          chain: "ethereum",
+          contract: "0x433d5b175148da32ffe1e1a37a939e1b7e79be4d",
+          selector: "0x9290d427",
+          decimals: 6,
+          inputAmount: "0x000000000000000000000000c26a6fa2c37b38e549a4a1807543801db684f99c",
+        });
       } else {
         const contract = coin.contracts?.find(
           (entry) => entry.chain === config.chain
@@ -151,6 +184,93 @@ describe("yield config registry", () => {
       expect(BigInt(config.inputAmount), config.stablecoinId).toBeGreaterThanOrEqual(0n);
       expect(config.decimals, config.stablecoinId).toBeGreaterThan(0);
     }
+  });
+
+  it("reads the seven reviewed Wave 3B Ethereum vaults and keeps fxSAVE off the generic reader", () => {
+    // Pinned 2026-12-06 at Ethereum block 26574400: one whole share decoded in asset decimals.
+    const expected: Record<string, { contract: string; shareDecimals: number; assetDecimals: number }> = {
+      "gtusdcp-gauntlet": { contract: "0x8c106eedad96553e64287a5a6839c3cc78afa3d0", shareDecimals: 18, assetDecimals: 6 },
+      "susdd-tron-dao-reserve": { contract: "0xc5d6a7b61d18afa11435a889557b068bb9f29930", shareDecimals: 18, assetDecimals: 18 },
+      "cusdo-openeden": { contract: "0xad55aebc9b8c03fc43cd9f62260391c13c23e7c0", shareDecimals: 18, assetDecimals: 18 },
+      "syusd-aegis": { contract: "0xfe0ccc9942e98c963fe6b4e5194eb6e3baa4cb64", shareDecimals: 18, assetDecimals: 18 },
+      "autousd-auto-finance": { contract: "0xa7569a44f348d3d70d8ad5889e50f78e33d80d35", shareDecimals: 18, assetDecimals: 6 },
+      "eearn-ember": { contract: "0x9be9294722f8aad37b11a9792be2c782182cafa2", shareDecimals: 6, assetDecimals: 6 },
+      "yusd-yieldfi": { contract: "0x19ebd191f7a24ece672ba13a302212b5ef7f35cb", shareDecimals: 18, assetDecimals: 6 },
+    };
+    for (const [id, pin] of Object.entries(expected)) {
+      const config = ON_CHAIN_RATE_CONFIGS.find((entry) => entry.stablecoinId === id);
+      expect(config, id).toMatchObject({
+        chain: "ethereum",
+        contract: pin.contract,
+        selector: "0x07a2d13a",
+        decimals: pin.assetDecimals,
+        tvlRead: { kind: "erc4626-total-assets", decimals: pin.assetDecimals },
+      });
+      expect(BigInt(config!.inputAmount), id).toBe(10n ** BigInt(pin.shareDecimals));
+      expect(YIELD_POOL_MAP[id], id).toBeUndefined();
+    }
+    // fxSAVE wraps fxSP, an appreciating FxUSDBasePool NAV share (nav() 1.0118 at
+    // the same block), so the generic convertToAssets reader would under-report
+    // holder return by the fxSP NAV growth. Since 2026-12-07 (block 26574616) the
+    // reviewed no-argument nav() reader supplies the full USD value per share
+    // (1.1350975) and the concentrator pin supplies measured venue TVL.
+    expect(ON_CHAIN_RATE_CONFIGS.find((entry) => entry.stablecoinId === "fxsave-f-x-protocol")).toEqual({
+      stablecoinId: "fxsave-f-x-protocol",
+      chain: "ethereum",
+      contract: "0x7743e50f534a7f9f1791dde7dcd89f7783eefc39",
+      selector: "0xc1590cd7",
+      decimals: 18,
+      inputAmount: `0x${"0".repeat(64)}`,
+    });
+    expect(YIELD_POOL_MAP["fxsave-f-x-protocol"]).toBe("ee0b7069-f8f3-4aa2-a415-728f13e6cc3d");
+    expect(YIELD_ADAPTER_MANIFEST.find((entry) => entry.stablecoinId === "fxsave-f-x-protocol")?.strategies
+      .map((strategy) => strategy.kind)).toEqual(expect.arrayContaining(["deterministic-onchain", "native-pool"]));
+  });
+
+  it("pins the reviewed Wave 3B native pools and retires the dead curated pins", () => {
+    // Verified 2026-12-07 against the live yields.llama.fi/pools snapshot: each
+    // UUID's chain, project and symbol match, and its underlying is the tracked
+    // deployment (or the sole deposit asset of a pool named for the facility).
+    const reviewed: Record<string, string> = {
+      "earnusd-lido": "d44f890a-3dcb-5abb-a9bf-8c4e5bb62559",
+      "srusd-reservoir": "402b0554-9525-40af-8703-3c59b0aa863c",
+      "onyc-onre": "7083d6a5-e3cb-4eeb-8204-f1b735e4ecbb",
+      "mf-one-midas": "7d491f26-a03b-4eca-ae2c-e068391b15d3",
+      "mglobal-midas-fasanara": "4e11cab6-afe4-5785-ac9d-cf3b46dc67f7",
+      "mglo-midas-fasanara": "70267deb-6203-537d-b013-c861e063419c",
+      "jtrsy-anemoy": "99181d82-5589-4ae6-b737-594aa11ded9f",
+      "steakusdc-steakhouse-base": "ba68527f-8ec2-4c55-827a-8f4673ae047c",
+      "aa-falconx-mev-capital": "2eb2bdf8-c3e3-5b30-8d49-8d5232294184",
+    };
+    for (const [id, poolId] of Object.entries(reviewed)) expect(YIELD_POOL_MAP[id], id).toBe(poolId);
+    // None of the reviewed pins is shared with another coin's native pin.
+    for (const poolId of Object.values(reviewed)) {
+      expect(Object.values(YIELD_POOL_MAP).filter((pinned) => pinned === poolId)).toHaveLength(1);
+    }
+    // Dead pins retired on 2026-12-07: yoUSD reads deterministically on Base,
+    // Neutrl's PT pool left DeFiLlama, and four wrapper entries were redundant
+    // with a live native pin or a separately tracked wrapper coin.
+    expect(YIELD_POOL_MAP["yousd-yield-optimizer"]).toBeUndefined();
+    expect(YIELD_POOL_MAP["nusd-neutrl"]).toBeUndefined();
+    for (const id of ["nusd-neutrl", "usdu-unitas", "yzusd-yuzu", "fxusd-f-x-protocol", "ftusd-flying-tulip"]) {
+      expect(YIELD_VARIANT_MAP[id], id).toBeUndefined();
+    }
+    expect(YIELD_POOL_MAP["usdu-unitas"]).toBe("7f980c43-5b87-4690-a11a-b0e8a5e37a63");
+    expect(YIELD_POOL_MAP["yzusd-yuzu"]).toBe("6174b1d6-8212-4964-95bf-ca9c539864ba");
+    expect(YIELD_POOL_MAP["fxusd-f-x-protocol"]).toBe("abd6c9e1-3b52-459a-a31b-9022a4dcf7e2");
+    // Flying Tulip stays non-yield-bearing; Ethereum sftUSD staking publishes via
+    // EXPLICIT_YIELD_SOURCE_POOL_MAP instead of the yield-bearing-only variant loop.
+    expect(EXPLICIT_YIELD_SOURCE_POOL_MAP["ftusd-flying-tulip"]).toEqual([
+      {
+        poolId: "2b01f4a8-bd84-457f-ace5-02ca502c141d",
+        yieldSource: "Flying Tulip staking (sftUSD)",
+        yieldType: "lending-opportunity",
+        expectedProject: "flying-tulip-ftusd",
+        expectedSymbol: "SFTUSD",
+        expectedChain: "ethereum",
+      },
+    ]);
+    expect(TRACKED_STABLECOINS.find((coin) => coin.id === "ftusd-flying-tulip")?.flags.yieldBearing).toBeFalsy();
   });
 
   it("keeps frozen coins out of every curated yield registry", () => {

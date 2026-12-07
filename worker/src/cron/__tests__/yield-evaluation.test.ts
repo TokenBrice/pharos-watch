@@ -1804,7 +1804,7 @@ describe("yield source-risk registry", () => {
     // Wrapper tiers follow their independent venue reviews.
     for (const [id, venue, tier] of [
       ["susde-ethena", "ethena", "medium"],
-      ["sfrxusd-frax", "frax", "unknown"],
+      ["sfrxusd-frax", "frax", "medium"],
       ["wsrusd-reservoir", "reservoir-protocol", "medium"],
     ] as const) {
       const sourceRisk = bestSourceRisk(makeRiskSource({ id, sourceKey: `onchain:${id}`, dataSource: "onchain" }));
