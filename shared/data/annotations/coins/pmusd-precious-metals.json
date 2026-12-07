@@ -1,0 +1,10 @@
+[
+  {
+    "date": "2026-05-02",
+    "kind": "depeg",
+    "label": "No live par redemption, pmUSD breaks into sustained open depeg (>69% below peg)",
+    "severity": "high",
+    "href": "https://blog.raac.io/posts/pmusd-redemption-agreement-with-apmex-and-kitco",
+    "note": "2026-05-02: Five days after RAAC launched a one-directional sUSDS PSM (2026-04-27), pmUSD broke from $0.9884 into a sustained open depeg without a live par-redemption route, sliding past $0.31 and later deepening below $0.29 in live tracking. RAAC's 2026-05-19 blog post announced APMEX and Kitco physical redemption agreements slated for July 2026, which remained unconfirmed as a live par exit."
+  }
+]

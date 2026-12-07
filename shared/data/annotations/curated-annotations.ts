@@ -185,6 +185,9 @@ import source168 from "./coins/usdfr-forest-road.json";
 import source169 from "./coins/usdb-bridge.json";
 import source170 from "./coins/xaut-tether.json";
 import source171 from "./coins/chfs-safirum.json";
+import source172 from "./coins/msusd-main-street.json";
+import source173 from "./coins/pmusd-precious-metals.json";
+import source174 from "./coins/usdxl-last.json";
 
 type CuratedAnnotationSource = Readonly<Record<string, unknown>>;
 type CuratedAnnotationSourceAsset = readonly CuratedAnnotationSource[];
@@ -361,6 +364,9 @@ const CURATED_SOURCES: Readonly<Record<string, CuratedAnnotationSourceAsset>> = 
   "usdb-bridge": source169,
   "xaut-tether": source170,
   "chfs-safirum": source171,
+  "msusd-main-street": source172,
+  "pmusd-precious-metals": source173,
+  "usdxl-last": source174,
 };
 
 const KNOWN_STABLECOIN_IDS = new Set(canonicalOrderAsset as readonly string[]);

@@ -1,10 +1,10 @@
 [
   {
-    "date": "2026-09-02",
+    "date": "2026-07-23",
     "kind": "depeg",
-    "label": "Oracle-latency underbacking, msUSD depeg low ~$0.44 (−5,561 bps)",
+    "label": "Chainlink latency underbacking, msUSD depeg to $0.4439 (-5,561 bps)",
     "severity": "high",
     "href": "https://paragraph.com/@metronomedao/post-mortem-msethmsusd-underbacking",
-    "note": "2026-09-02: Metronome's 2026-07-30 post-mortem attributed ~4.57M msUSD of unbacked float to Chainlink price latency in its synth swap module and sized treasury backstops to settle a roughly 30% depeg. The peg broke through that level in late August and recorded a low of −5,561 bps (~$0.44) on 2026-09-02. Recovery stayed partial: ~$0.89 as of 2026-09-27 per CoinGecko."
+    "note": "2026-07-23: Metronome's 2026-07-30 post-mortem disclosed ~4.57M unbacked msUSD (~6,367 msETH alongside) from Chainlink price latency in its synth swap module. Pharos recorded onset on 2026-07-23 at $0.9898 and a trough of $0.4439 (-5,561 bps). Metronome's 2026-09-16 recovery update reported closing the shortfall via buybacks and an $8M USDC loan, but primary synth swaps stayed closed and the depeg remained open."
   }
 ]

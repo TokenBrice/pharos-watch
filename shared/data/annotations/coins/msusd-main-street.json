@@ -1,0 +1,10 @@
+[
+  {
+    "date": "2026-06-21",
+    "kind": "depeg",
+    "label": "Accountable terminates reserve verification, msUSD collapses (-8,204 bps)",
+    "severity": "high",
+    "href": "https://x.com/AccountableData/status/2068317918031761747",
+    "note": "2026-06-21: On 2026-06-20 Accountable terminated its real-time verification agreement with MainStreet effective immediately, stating MainStreet failed verification standards (MainStreet's 2026-06-20 response at https://x.com/Main_St_Finance/status/2068432169140400252 acknowledged the proof-of-reserves shutdown and pending Morpho oracle pause). Pharos recorded an open depeg starting 2026-06-21 at $0.3775 and falling to $0.1795 (-8,204 bps); Main Street msUSD was subsequently frozen."
+  }
+]

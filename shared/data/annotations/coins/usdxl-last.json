@@ -1,0 +1,3 @@
+[
+  {"date":"2026-05-29","kind":"depeg","label":"USDXL trades above peg during HypurrFi Pooled wind-down and 30% rate hike","severity":"med","href":"https://x.com/HypurrFi/status/2055303646716236273","note":"2026-05-29: Following HypurrFi's May 15, 2026 wind-down notice (https://x.com/HypurrFi/status/2055303646716236273; corroborated by https://www.euler.finance/blog/euler-brings-hyperevm-market-coverage-in-house), Pooled and Legacy markets froze new borrowing and raised USDXL borrow rates to 30% to incentivize repayment ahead of July 15 settlement, with HypurrFi support closing May 28. USDXL traded above peg during the repayment wind-down: recorded event #90042 opened at $1.0180 and peaked at +737 bps ($1.0733) over 58.2h before closing at $1.0084 on 2026-06-01."}
+]
