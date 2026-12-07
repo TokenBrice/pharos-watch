@@ -214,11 +214,7 @@
         ],
         "sources": [
           {
-            "label": "Alchemy Solana Account Archive exact-slot reads at finalized slot 478405175 (2026-12-07T01:43:22Z)",
-            "url": "https://solana-mainnet.g.alchemy.com/v2/"
-          },
-          {
-            "label": "Alchemy Solana Account Archive exact-slot reads at finalized slot 471541609",
+            "label": "Alchemy Solana Account Archive exact-slot reads at finalized slot 478405175 (2026-12-07T01:43:22Z; prior slot 471541609)",
             "url": "https://solana-mainnet.g.alchemy.com/v2/"
           },
           {
@@ -230,7 +226,7 @@
             "url": "https://explorer.solana.com/tx/23biLsrUSuYhnDDvRhQUu7u7bnHNVB5nhE5nVDEJHLFvzztHKb5h4DXBmA5gWosN9v1FcmLqTMaJQCkihwWnpSHa"
           }
         ],
-        "evidence": "At finalized Solana context slot 462007756 on 2026-10-27, getMultipleAccounts(jsonParsed) confirmed CASH mintAuthority HJT2TXrhbWta2ax7V86vcnmX7ZmAVzua4v2yrGwchXB7. The reviewed Bridge ProgramData H79WsaPgtctdpmhykRQZ91r8HNr5uqxUWEBe6DZXuhMu is owned by the upgradeable loader and its parsed authority remains 76m8dWSAYTuNWMfZS5tR1Az8sYnCGkEJ8WYWJhxAhQ5Q. In the same response, that authority account is System Program-owned, non-executable and zero-data. No on-chain multisig or execution delay protects this loader authority; off-chain key custody is not established by the account type. Historical confirmation retained: finalized getTransaction(23biLsr...) previously returned successful slot 401157588 with loader log New authority Some(76m8dWSAYTuNWMfZS5tR1Az8sYnCGkEJ8WYWJhxAhQ5Q), confirming the transfer from transaction signer BozdeWNZHmpVWcKSYZo9W8rYbvtK8U8jMnYMQggsGkQH. Re-read 2026-11-20 at finalized Solana slot 471541609 and again 2026-12-07 at finalized Solana slot 478405175 (Alchemy Solana Account Archive getAccountInfo, jsonParsed, exact slot pin, blockhash ESuisvYx2ABR3onEnLQBEhedGADTzqbXYvThDZbUK662, 2026-12-07T01:43:22Z): CASH mintAuthority remains HJT2TXrhbWta2ax7V86vcnmX7ZmAVzua4v2yrGwchXB7 (supply 136,225,646.394211 CASH); Bridge program BkP8vo1p69Wj1ZfduswNvyQvKEaMpRtXFY1bYdSmaQVm remains BPFLoaderUpgradeable-owned and executable with ProgramData H79WsaPgtctdpmhykRQZ91r8HNr5uqxUWEBe6DZXuhMu (space 1,377,853) naming upgrade authority 76m8dWSAYTuNWMfZS5tR1Az8sYnCGkEJ8WYWJhxAhQ5Q (System Program-owned, non-executable, space 0). The closed-source Bridge program instruction surface and off-chain upgrader key custody remain undisclosed, so executionScope stays partial."
+        "evidence": "At finalized Solana context slot 462007756 on 2026-10-27, getMultipleAccounts(jsonParsed) confirmed CASH mintAuthority HJT2TXrhbWta2ax7V86vcnmX7ZmAVzua4v2yrGwchXB7. The reviewed Bridge ProgramData H79WsaPgtctdpmhykRQZ91r8HNr5uqxUWEBe6DZXuhMu is owned by the upgradeable loader and its parsed authority remains 76m8dWSAYTuNWMfZS5tR1Az8sYnCGkEJ8WYWJhxAhQ5Q. In the same response, that authority account is System Program-owned, non-executable and zero-data. No on-chain multisig or execution delay protects this loader authority; off-chain key custody is not established by the account type. Historical confirmation retained: finalized getTransaction(23biLsr...) previously returned successful slot 401157588 with loader log New authority Some(76m8dWSAYTuNWMfZS5tR1Az8sYnCGkEJ8WYWJhxAhQ5Q), confirming the transfer from transaction signer BozdeWNZHmpVWcKSYZo9W8rYbvtK8U8jMnYMQggsGkQH. Re-read 2026-11-20 at finalized Solana slot 471541609 and again 2026-12-07 at finalized Solana slot 478405175 (Alchemy Solana Account Archive getAccountInfo, jsonParsed, exact slot pin, blockhash ESuisvYx2ABR3onEnLQBEhedGADTzqbXYvThDZbUK662, 2026-12-07T01:43:22Z): CASH mintAuthority remains HJT2TXrhbWta2ax7V86vcnmX7ZmAVzua4v2yrGwchXB7 (supply 136,225,646.394211 CASH); Bridge program BkP8vo1p69Wj1ZfduswNvyQvKEaMpRtXFY1bYdSmaQVm remains BPFLoaderUpgradeable-owned and executable with ProgramData H79WsaPgtctdpmhykRQZ91r8HNr5uqxUWEBe6DZXuhMu (space 1,377,853) naming parsed upgrade authority 76m8dWSAYTuNWMfZS5tR1Az8sYnCGkEJ8WYWJhxAhQ5Q (System Program-owned, non-executable, space 0). The closed-source Bridge program instruction surface and off-chain upgrader key custody remain undisclosed, so executionScope stays partial."
       },
       {
         "chain": "solana",

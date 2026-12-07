@@ -70,7 +70,7 @@ describe("adaptTetherTransparency", () => {
     expect(result.metadata).toMatchObject({
       freshnessMode: "verified",
       sourceTimestamp: FIXTURE_NOW_SEC - 3_600,
-      details: { compositionSource: "reviewed-config", compositionAsOf: "2026-06-30" },
+      details: { compositionSource: "reviewed-config", compositionAsOf: "2026-09-30" },
     });
   });
 
