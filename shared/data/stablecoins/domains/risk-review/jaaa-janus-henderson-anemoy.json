@@ -22,7 +22,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "issuer-native-burn-mint",
-    "summary": "JAAA represents fund shares issued natively by the Janus Henderson/Anemoy/Centrifuge tokenization stack. Native issuance is distinct from cross-chain transport. The separately dated October 20 review records the documented Centrifuge EVM share-transfer messaging rail on the five already-reviewed EVM deployments; it does not certify Solana transport, an exhaustive expanded deployment census, current adapter quorum, or supply conservation. Route re-review 2026-12-06: arbitrum, X Layer and Arc were pinned-read and classified as native Centrifuge issuer-stack deployments (wards() = 1 for BalanceSheet and Spoke, zero outstanding shares at the pins) and added to the EVM share-transfer rail review; the Stellar escrow-backed deployment stays unresolved because no archive-pinned Soroban observation is obtainable. This does not refresh the aggregate review date.",
+    "summary": "JAAA represents fund shares issued natively by the Janus Henderson/Anemoy/Centrifuge tokenization stack. Native issuance is distinct from cross-chain transport. The separately dated October 20 review records the documented Centrifuge EVM share-transfer messaging rail on the five already-reviewed EVM deployments; it does not certify Solana transport, an exhaustive expanded deployment census, current adapter quorum, or supply conservation. Route re-review 2026-12-06: arbitrum, X Layer and Arc were pinned-read and classified as native Centrifuge issuer-stack deployments (wards() = 1 for BalanceSheet and Spoke, zero outstanding shares at the pins) and added to the EVM share-transfer rail review; the Stellar escrow-backed deployment stays unresolved because no archive-pinned Soroban observation is obtainable. Control re-review 2026-12-07: pinned reads across all nine reviewed EVM networks verified the Centrifuge V3 Spoke -> MessageProcessor -> Gateway (0x19a524d03aa94ecee41a80341537bcfcb47d3172) -> MultiAdapter (0x35c837f0a54b715a23d193e1476bfc9bc30073be) share-transfer rail and Ethereum MultiAdapter pool-0 2-of-2 external adapter pairings (LayerZero + Axelar for Base/Arbitrum/Avalanche/BSC; LayerZero + Chainlink CCIP for Monad/Pharos/XLayer/Arc) with unbounded uint128 share-transfer execution; underlying messaging verifier independence, non-Ethereum inbound adapter quorums, and Stellar controls remain uncertified. This does not refresh the aggregate review date.",
     "reviewedAt": "2026-07-20",
     "reviewer": "Codex bridge route review; Kimi P2 control cohort dc-3 (lead usds-sky) (2026-07-20)",
     "confidence": "verified",
@@ -353,6 +353,375 @@
             "url": "https://mainnet.sorobanrpc.com"
           }
         ]
+      }
+    ],
+    "controls": [
+      {
+        "id": "jaaa-ethereum-centrifuge-gateway",
+        "label": "Centrifuge V3 Ethereum Gateway share-transfer rail",
+        "routeRefs": [
+          "ethereum:0x5a0f93d040de44e78f251b03c43be9cf317dcf64"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "admin"
+        ],
+        "controllerChain": "ethereum",
+        "controllerAddress": "0x19a524d03aa94ecee41a80341537bcfcb47d3172",
+        "authorityType": "contract",
+        "modulesOrGuardsStatus": "not-applicable",
+        "failureDomainKeys": [
+          "messaging:centrifuge-v3-gateway:ethereum"
+        ],
+        "routeChecks": {
+          "onchainAmountBounds": "Verified Spoke.executeTransferShares mints the inbound uint128 amount directly on JAAA (wards(Spoke)=1) with no fixed protocol-wide transfer cap.",
+          "pausersAdminsUpgraders": "Root 0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f has wards()=1 on Gateway and MultiAdapter at Ethereum block 26575041; Gateway is non-proxy 12,194B bytecode."
+        },
+        "observedAt": "2026-12-07",
+        "observedBlock": 26575041,
+        "sources": [
+          {
+            "label": "Centrifuge V3 Ethereum Gateway contract",
+            "url": "https://etherscan.io/address/0x19a524d03aa94ecee41a80341537bcfcb47d3172"
+          },
+          {
+            "label": "Centrifuge EVM share-token burn-and-mint bridge guide",
+            "url": "https://docs.centrifuge.io/developer/protocol/guides/bridge-share-tokens/"
+          }
+        ],
+        "evidence": "Pinned Ethereum block 26575041 (hash 0xc0441312a34e0aebdcbc26fb5cec7619ed5c175e577f91a69d38459dda732548, 2026-12-07T01:26:47Z): Spoke 0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB (wards=1 on JAAA 0x5a0f93d040de44e78f251b03c43be9cf317dcf64) wires gateway()=0x19a524d03aa94ecee41a80341537bcfcb47d3172 (localCentrifugeId=1), processor()=0x97cc7e9dafdd725cc23b25eebc93c4384b4fe30a, and adapter()=0x35c837f0a54b715a23d193e1476bfc9bc30073be (MultiAdapter). Root 0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f has wards=1 on Gateway and MultiAdapter. Inbound ExecuteTransferShares mints unbounded uint128 share amounts through Spoke."
+      },
+      {
+        "id": "jaaa-base-centrifuge-gateway",
+        "label": "Centrifuge V3 Base Gateway share-transfer rail",
+        "routeRefs": [
+          "base:0x5a0f93d040de44e78f251b03c43be9cf317dcf64"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "admin"
+        ],
+        "controllerChain": "base",
+        "controllerAddress": "0x19a524d03aa94ecee41a80341537bcfcb47d3172",
+        "authorityType": "contract",
+        "modulesOrGuardsStatus": "not-applicable",
+        "failureDomainKeys": [
+          "messaging:centrifuge-v3-gateway:base"
+        ],
+        "routeChecks": {
+          "onchainAmountBounds": "Verified Spoke.executeTransferShares mints the inbound uint128 amount directly on JAAA (wards(Spoke)=1) with no fixed protocol-wide transfer cap.",
+          "pausersAdminsUpgraders": "Root 0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f has wards()=1 on Gateway and MultiAdapter at Base block 67082004."
+        },
+        "observedAt": "2026-12-07",
+        "observedBlock": 67082004,
+        "sources": [
+          {
+            "label": "Centrifuge V3 Base Gateway contract",
+            "url": "https://basescan.org/address/0x19a524d03aa94ecee41a80341537bcfcb47d3172"
+          },
+          {
+            "label": "Centrifuge EVM share-token burn-and-mint bridge guide",
+            "url": "https://docs.centrifuge.io/developer/protocol/guides/bridge-share-tokens/"
+          }
+        ],
+        "evidence": "Pinned Base block 67082004 (hash 0xbc1b52ffca07f75c0323e447f8d7a8c0103a62e110f55a90059228b38d20bc31, 2026-12-07T01:26:16Z): Spoke 0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB (wards=1 on JAAA 0x5a0f93d040de44e78f251b03c43be9cf317dcf64) wires gateway()=0x19a524d03aa94ecee41a80341537bcfcb47d3172 (localCentrifugeId=2), processor()=0x97cc7e9dafdd725cc23b25eebc93c4384b4fe30a, and adapter()=0x35c837f0a54b715a23d193e1476bfc9bc30073be (MultiAdapter). Root 0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f has wards=1 on Gateway and MultiAdapter."
+      },
+      {
+        "id": "jaaa-bsc-centrifuge-gateway",
+        "label": "Centrifuge V3 BSC Gateway share-transfer rail",
+        "routeRefs": [
+          "bsc:0x58f93d6b1ef2f44ec379cb975657c132cbed3b6b"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "admin"
+        ],
+        "controllerChain": "bsc",
+        "controllerAddress": "0x19a524d03aa94ecee41a80341537bcfcb47d3172",
+        "authorityType": "contract",
+        "modulesOrGuardsStatus": "not-applicable",
+        "failureDomainKeys": [
+          "messaging:centrifuge-v3-gateway:bsc"
+        ],
+        "routeChecks": {
+          "onchainAmountBounds": "Verified Spoke.executeTransferShares mints the inbound uint128 amount directly on JAAA (wards(Spoke)=1) with no fixed protocol-wide transfer cap.",
+          "pausersAdminsUpgraders": "Root 0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f has wards()=1 on Gateway and MultiAdapter at BSC block 137868604."
+        },
+        "observedAt": "2026-12-07",
+        "observedBlock": 137868604,
+        "sources": [
+          {
+            "label": "Centrifuge V3 BSC Gateway contract",
+            "url": "https://bscscan.com/address/0x19a524d03aa94ecee41a80341537bcfcb47d3172"
+          },
+          {
+            "label": "Centrifuge EVM share-token burn-and-mint bridge guide",
+            "url": "https://docs.centrifuge.io/developer/protocol/guides/bridge-share-tokens/"
+          }
+        ],
+        "evidence": "Pinned BSC block 137868604 (hash 0xf6dbd641459dc777e4dcca0070f308c09a141ca595a509c9a3b466123d970c91, 2026-12-07T01:41:20Z): Spoke 0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB (wards=1 on JAAA 0x58f93d6b1ef2f44ec379cb975657c132cbed3b6b) wires gateway()=0x19a524d03aa94ecee41a80341537bcfcb47d3172 (localCentrifugeId=6), processor()=0x97cc7e9dafdd725cc23b25eebc93c4384b4fe30a, and adapter()=0x35c837f0a54b715a23d193e1476bfc9bc30073be (MultiAdapter). Root 0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f has wards=1 on Gateway and MultiAdapter."
+      },
+      {
+        "id": "jaaa-avalanche-centrifuge-gateway",
+        "label": "Centrifuge V3 Avalanche Gateway share-transfer rail",
+        "routeRefs": [
+          "avalanche:0x58f93d6b1ef2f44ec379cb975657c132cbed3b6b"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "admin"
+        ],
+        "controllerChain": "avalanche",
+        "controllerAddress": "0x19a524d03aa94ecee41a80341537bcfcb47d3172",
+        "authorityType": "contract",
+        "modulesOrGuardsStatus": "not-applicable",
+        "failureDomainKeys": [
+          "messaging:centrifuge-v3-gateway:avalanche"
+        ],
+        "routeChecks": {
+          "onchainAmountBounds": "Verified Spoke.executeTransferShares mints the inbound uint128 amount directly on JAAA (wards(Spoke)=1) with no fixed protocol-wide transfer cap.",
+          "pausersAdminsUpgraders": "Root 0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f has wards()=1 on Gateway and MultiAdapter at Avalanche block 102436199."
+        },
+        "observedAt": "2026-12-07",
+        "observedBlock": 102436199,
+        "sources": [
+          {
+            "label": "Centrifuge V3 Avalanche Gateway contract",
+            "url": "https://snowscan.xyz/address/0x19a524d03aa94ecee41a80341537bcfcb47d3172"
+          },
+          {
+            "label": "Centrifuge EVM share-token burn-and-mint bridge guide",
+            "url": "https://docs.centrifuge.io/developer/protocol/guides/bridge-share-tokens/"
+          }
+        ],
+        "evidence": "Pinned Avalanche block 102436199 (hash 0x5dfa9b589a9213bbfd72917f610f7bfdcdb70d6b58e1dcb1f66eafed48e9488a, 2026-12-07T01:41:13Z): Spoke 0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB (wards=1 on JAAA 0x58f93d6b1ef2f44ec379cb975657c132cbed3b6b) wires gateway()=0x19a524d03aa94ecee41a80341537bcfcb47d3172 (localCentrifugeId=5), processor()=0x97cc7e9dafdd725cc23b25eebc93c4384b4fe30a, and adapter()=0x35c837f0a54b715a23d193e1476bfc9bc30073be (MultiAdapter). Root 0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f has wards=1 on Gateway and MultiAdapter."
+      },
+      {
+        "id": "jaaa-monad-centrifuge-gateway",
+        "label": "Centrifuge V3 Monad Gateway share-transfer rail",
+        "routeRefs": [
+          "monad:0xad48f183e586e92a591a610397ebf534609df797"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "admin"
+        ],
+        "controllerChain": "monad",
+        "controllerAddress": "0x19a524d03aa94ecee41a80341537bcfcb47d3172",
+        "authorityType": "contract",
+        "modulesOrGuardsStatus": "not-applicable",
+        "failureDomainKeys": [
+          "messaging:centrifuge-v3-gateway:monad"
+        ],
+        "routeChecks": {
+          "onchainAmountBounds": "Verified Spoke.executeTransferShares mints the inbound uint128 amount directly on JAAA (wards(Spoke)=1) with no fixed protocol-wide transfer cap.",
+          "pausersAdminsUpgraders": "Root 0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f has wards()=0 on Monad Gateway and MultiAdapter at block 128594446; local governance wards remain unenumerated."
+        },
+        "observedAt": "2026-12-07",
+        "observedBlock": 128594446,
+        "sources": [
+          {
+            "label": "Centrifuge V3 Monad Gateway contract",
+            "url": "https://monadvision.com/address/0x19a524d03aa94ecee41a80341537bcfcb47d3172"
+          },
+          {
+            "label": "Centrifuge EVM share-token burn-and-mint bridge guide",
+            "url": "https://docs.centrifuge.io/developer/protocol/guides/bridge-share-tokens/"
+          }
+        ],
+        "evidence": "Pinned Monad block 128594446 (hash 0x88e7911cb6e4e35c802b9b372cede01a8073dabf36584d3043e32dfe4d2e3a93, 2026-12-07T01:41:21Z): Spoke 0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB (wards=1 on JAAA 0xad48f183e586e92a591a610397ebf534609df797) wires gateway()=0x19a524d03aa94ecee41a80341537bcfcb47d3172 (localCentrifugeId=11), processor()=0x97cc7e9dafdd725cc23b25eebc93c4384b4fe30a, and adapter()=0x35c837f0a54b715a23d193e1476bfc9bc30073be (MultiAdapter). Root ward is 0 on Monad Gateway and MultiAdapter."
+      },
+      {
+        "id": "jaaa-pharos-centrifuge-gateway",
+        "label": "Centrifuge V3 Pharos Gateway share-transfer rail",
+        "routeRefs": [
+          "pharos:0xad48f183e586e92a591a610397ebf534609df797"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "admin"
+        ],
+        "controllerChain": "pharos",
+        "controllerAddress": "0x19a524d03aa94ecee41a80341537bcfcb47d3172",
+        "authorityType": "contract",
+        "modulesOrGuardsStatus": "not-applicable",
+        "failureDomainKeys": [
+          "messaging:centrifuge-v3-gateway:pharos"
+        ],
+        "routeChecks": {
+          "onchainAmountBounds": "Verified Spoke.executeTransferShares mints the inbound uint128 amount directly on JAAA (wards(Spoke)=1) with no fixed protocol-wide transfer cap.",
+          "pausersAdminsUpgraders": "Root 0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f has wards()=0 on Pharos Gateway and MultiAdapter at block 25030368; local governance wards remain unenumerated."
+        },
+        "observedAt": "2026-12-07",
+        "observedBlock": 25030368,
+        "sources": [
+          {
+            "label": "Pinned Pharos RPC Gateway and MultiAdapter reads at block 25030368 (2026-12-07T01:41:21Z)",
+            "url": "https://api.zan.top/public/pharos-mainnet"
+          },
+          {
+            "label": "Centrifuge EVM share-token burn-and-mint bridge guide",
+            "url": "https://docs.centrifuge.io/developer/protocol/guides/bridge-share-tokens/"
+          }
+        ],
+        "evidence": "Pinned Pharos block 25030368 (hash 0xd62ed5263b31e1730e3270362359bb829aa6a53b710c604a21993e1d5ce5c1cf, 2026-12-07T01:41:21Z): Spoke 0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB (wards=1 on JAAA 0xad48f183e586e92a591a610397ebf534609df797) wires gateway()=0x19a524d03aa94ecee41a80341537bcfcb47d3172 (localCentrifugeId=12), processor()=0x97cc7e9dafdd725cc23b25eebc93c4384b4fe30a, and adapter()=0x35c837f0a54b715a23d193e1476bfc9bc30073be (MultiAdapter). Root ward is 0 on Pharos Gateway and MultiAdapter."
+      },
+      {
+        "id": "jaaa-arbitrum-centrifuge-gateway",
+        "label": "Centrifuge V3 Arbitrum Gateway share-transfer rail",
+        "routeRefs": [
+          "arbitrum:0x58f93d6b1ef2f44ec379cb975657c132cbed3b6b"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "admin"
+        ],
+        "controllerChain": "arbitrum",
+        "controllerAddress": "0x19a524d03aa94ecee41a80341537bcfcb47d3172",
+        "authorityType": "contract",
+        "modulesOrGuardsStatus": "not-applicable",
+        "failureDomainKeys": [
+          "messaging:centrifuge-v3-gateway:arbitrum"
+        ],
+        "routeChecks": {
+          "onchainAmountBounds": "Verified Spoke.executeTransferShares mints the inbound uint128 amount directly on JAAA (wards(Spoke)=1) with no fixed protocol-wide transfer cap.",
+          "pausersAdminsUpgraders": "Root 0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f has wards()=1 on Gateway and MultiAdapter at Arbitrum block 530952657."
+        },
+        "observedAt": "2026-12-07",
+        "observedBlock": 530952657,
+        "sources": [
+          {
+            "label": "Centrifuge V3 Arbitrum Gateway contract",
+            "url": "https://arbiscan.io/address/0x19a524d03aa94ecee41a80341537bcfcb47d3172"
+          },
+          {
+            "label": "Centrifuge EVM share-token burn-and-mint bridge guide",
+            "url": "https://docs.centrifuge.io/developer/protocol/guides/bridge-share-tokens/"
+          }
+        ],
+        "evidence": "Pinned Arbitrum block 530952657 (hash 0x55af7dbc616b6d3fac60ba877c7b8c93d2f3251687658f0cd4c9a37a9ad51913, 2026-12-07T01:25:42Z): Spoke 0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB (wards=1 on JAAA 0x58f93d6b1ef2f44ec379cb975657c132cbed3b6b) wires gateway()=0x19a524d03aa94ecee41a80341537bcfcb47d3172 (localCentrifugeId=3), processor()=0x97cc7e9dafdd725cc23b25eebc93c4384b4fe30a, and adapter()=0x35c837f0a54b715a23d193e1476bfc9bc30073be (MultiAdapter). Root 0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f has wards=1 on Gateway and MultiAdapter."
+      },
+      {
+        "id": "jaaa-xlayer-centrifuge-gateway",
+        "label": "Centrifuge V3 X Layer Gateway share-transfer rail",
+        "routeRefs": [
+          "xlayer:0xad48f183e586e92a591a610397ebf534609df797"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "admin"
+        ],
+        "controllerChain": "xlayer",
+        "controllerAddress": "0x19a524d03aa94ecee41a80341537bcfcb47d3172",
+        "authorityType": "contract",
+        "modulesOrGuardsStatus": "not-applicable",
+        "failureDomainKeys": [
+          "messaging:centrifuge-v3-gateway:xlayer"
+        ],
+        "routeChecks": {
+          "onchainAmountBounds": "Verified Spoke.executeTransferShares mints the inbound uint128 amount directly on JAAA (wards(Spoke)=1) with no fixed protocol-wide transfer cap.",
+          "pausersAdminsUpgraders": "Root 0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f has wards()=0 on X Layer Gateway and MultiAdapter at block 77837339; local governance wards remain unenumerated."
+        },
+        "observedAt": "2026-12-07",
+        "observedBlock": 77837339,
+        "sources": [
+          {
+            "label": "Pinned X Layer RPC Gateway and MultiAdapter reads at block 77837339 (2026-12-07T01:19:35Z)",
+            "url": "https://rpc.xlayer.tech"
+          },
+          {
+            "label": "Centrifuge EVM share-token burn-and-mint bridge guide",
+            "url": "https://docs.centrifuge.io/developer/protocol/guides/bridge-share-tokens/"
+          }
+        ],
+        "evidence": "Pinned X Layer block 77837339 (hash 0x36df71ed94a7b45eeb6fc5850335d29b2be6cf8e71d9b683509baacdc2cacb25, 2026-12-07T01:19:35Z): Spoke 0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB (wards=1 on JAAA 0xad48f183e586e92a591a610397ebf534609df797) wires gateway()=0x19a524d03aa94ecee41a80341537bcfcb47d3172 (localCentrifugeId=13), processor()=0x97cc7e9dafdd725cc23b25eebc93c4384b4fe30a, and adapter()=0x35c837f0a54b715a23d193e1476bfc9bc30073be (MultiAdapter). Root ward is 0 on X Layer Gateway and MultiAdapter."
+      },
+      {
+        "id": "jaaa-arc-centrifuge-gateway",
+        "label": "Centrifuge V3 Arc Gateway share-transfer rail",
+        "routeRefs": [
+          "arc:0xad48f183e586e92a591a610397ebf534609df797"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "admin"
+        ],
+        "controllerChain": "arc",
+        "controllerAddress": "0x19a524d03aa94ecee41a80341537bcfcb47d3172",
+        "authorityType": "contract",
+        "modulesOrGuardsStatus": "not-applicable",
+        "failureDomainKeys": [
+          "messaging:centrifuge-v3-gateway:arc"
+        ],
+        "routeChecks": {
+          "onchainAmountBounds": "Verified Spoke.executeTransferShares mints the inbound uint128 amount directly on JAAA (wards(Spoke)=1) with no fixed protocol-wide transfer cap.",
+          "pausersAdminsUpgraders": "Root 0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f has wards()=0 on Arc Gateway and MultiAdapter at block 35040497; local governance wards remain unenumerated."
+        },
+        "observedAt": "2026-12-07",
+        "observedBlock": 35040497,
+        "sources": [
+          {
+            "label": "Pinned Arc RPC Gateway and MultiAdapter reads at block 35040497 (2026-12-07T01:41:33Z)",
+            "url": "https://rpc.mainnet.arc.io"
+          },
+          {
+            "label": "Centrifuge EVM share-token burn-and-mint bridge guide",
+            "url": "https://docs.centrifuge.io/developer/protocol/guides/bridge-share-tokens/"
+          }
+        ],
+        "evidence": "Pinned Arc block 35040497 (hash 0xc5e15c44d7baca20c46ba8e512be4e393c0775d24889cab9a35c272e127f6f20, 2026-12-07T01:41:33Z): Spoke 0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB (wards=1 on JAAA 0xad48f183e586e92a591a610397ebf534609df797) wires gateway()=0x19a524d03aa94ecee41a80341537bcfcb47d3172 (localCentrifugeId=14), processor()=0x97cc7e9dafdd725cc23b25eebc93c4384b4fe30a, and adapter()=0x35c837f0a54b715a23d193e1476bfc9bc30073be (MultiAdapter). Root ward is 0 on Arc Gateway and MultiAdapter."
+      },
+      {
+        "id": "jaaa-centrifuge-evm-multiadapter-rail",
+        "label": "Centrifuge V3 EVM MultiAdapter external messaging rail",
+        "routeRefs": [
+          "ethereum:0x5a0f93d040de44e78f251b03c43be9cf317dcf64",
+          "base:0x5a0f93d040de44e78f251b03c43be9cf317dcf64",
+          "bsc:0x58f93d6b1ef2f44ec379cb975657c132cbed3b6b",
+          "avalanche:0x58f93d6b1ef2f44ec379cb975657c132cbed3b6b",
+          "monad:0xad48f183e586e92a591a610397ebf534609df797",
+          "pharos:0xad48f183e586e92a591a610397ebf534609df797",
+          "arbitrum:0x58f93d6b1ef2f44ec379cb975657c132cbed3b6b",
+          "xlayer:0xad48f183e586e92a591a610397ebf534609df797",
+          "arc:0xad48f183e586e92a591a610397ebf534609df797"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "validator"
+        ],
+        "authorityType": "validator-quorum",
+        "modulesOrGuardsStatus": "not-applicable",
+        "failureDomainKeys": [
+          "messaging:centrifuge-multiadapter:jaaa"
+        ],
+        "routeChecks": {
+          "attestorQuorum": "Ethereum MultiAdapter (0x35c837f0a54b715a23d193e1476bfc9bc30073be) pool 0 enforces quorum=2, threshold=2 across LayerZeroAdapter (0xd517bc7ba17271a8d87be7355b2523bf5c750295) + AxelarAdapter (0x34e904237341c3de02d4447c3ff0ca8880ca6484) for Base/Arbitrum/Avalanche/BSC and LayerZeroAdapter + ChainlinkAdapter (0x39cf679eb0ac9075cfb5f94930a367ba1557d955) for Monad/Pharos/XLayer/Arc at block 26575041.",
+          "signingModel": "External messaging verifier quorum via Centrifuge MultiAdapter; underlying LayerZero DVN, Axelar verifier, and Chainlink CCIP DON/RMN signer sets and non-Ethereum inbound adapter quorums are not independently certified.",
+          "onchainAmountBounds": "Inbound ExecuteTransferShares mints unbounded uint128 share amounts via Spoke.executeTransferShares."
+        },
+        "observedAt": "2026-12-07",
+        "observedBlock": 26575041,
+        "sources": [
+          {
+            "label": "Centrifuge V3 Ethereum MultiAdapter contract",
+            "url": "https://etherscan.io/address/0x35c837f0a54b715a23d193e1476bfc9bc30073be"
+          },
+          {
+            "label": "Centrifuge Gateway, pool adapters and share-transfer message specification",
+            "url": "https://docs.centrifuge.io/developer/protocol/architecture/messaging/"
+          }
+        ],
+        "evidence": "Pinned Ethereum block 26575041 (hash 0xc0441312a34e0aebdcbc26fb5cec7619ed5c175e577f91a69d38459dda732548, 2026-12-07T01:26:47Z) and 2026-12-07 pins across all nine reviewed EVM networks confirm Gateway 0x19a524d03aa94ecee41a80341537bcfcb47d3172 delegates external message verification to MultiAdapter 0x35c837f0a54b715a23d193e1476bfc9bc30073be (7,578B runtime). On Ethereum poolId=0, quorum=2 and threshold=2 across LayerZero + Axelar (Centrifuge IDs 2/3/5/6) and LayerZero + Chainlink CCIP (Centrifuge IDs 11/12/13/14). No underlying verifier-set independence or non-Ethereum inbound quorum closure is asserted."
       }
     ],
     "nativeExternalTransferReviews": [
