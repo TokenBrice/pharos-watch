@@ -118,7 +118,7 @@ export const DEPENDENCY_TARGET_DISPOSITIONS: readonly DependencyTargetDispositio
       { label: "Midas protocol documentation", url: "https://docs.midas.app/" },
     ],
     rationale:
-      "infiniFi iUSD holds a live-measured 8.19% collateral allocation in canonical Midas mF-ONE. mF-ONE is an active tracked tokenized fund currently unrated (NR, cause C backing disclosure gap) in the 2026-12-07 V9 publication. Retain the verified collateral link with bounded-unknown inheritance.",
+      "infiniFi iUSD holds a live-measured 8.19% collateral allocation in canonical Midas mF-ONE. mF-ONE is an active tracked tokenized fund marked NR under Pharos policy (`tokenized-fund-not-graded`); separately, its Backing pillar carries cause C disclosure uncertainty in the 2026-12-07 V9 publication. Retain the verified collateral link with bounded-unknown inheritance.",
   },
   {
     targetId: "mglobal-midas-fasanara",
@@ -131,7 +131,7 @@ export const DEPENDENCY_TARGET_DISPOSITIONS: readonly DependencyTargetDispositio
       { label: "Midas protocol documentation", url: "https://docs.midas.app/" },
     ],
     rationale:
-      "infiniFi iUSD holds a live-measured 22.70% collateral allocation in canonical Midas mGLOBAL (Fasanara). mGLOBAL is an active tracked tokenized fund currently unrated (NR, cause C backing disclosure gap) in the 2026-12-07 V9 publication. Retain the verified collateral link with bounded-unknown inheritance.",
+      "infiniFi iUSD holds a live-measured 22.70% collateral allocation in canonical Midas mGLOBAL (Fasanara). mGLOBAL is an active tracked tokenized fund marked NR under Pharos policy (`tokenized-fund-not-graded`); separately, its Backing pillar carries cause C disclosure uncertainty in the 2026-12-07 V9 publication. Retain the verified collateral link with bounded-unknown inheritance.",
   },
   {
     targetId: "thbill-theo",
@@ -144,7 +144,7 @@ export const DEPENDENCY_TARGET_DISPOSITIONS: readonly DependencyTargetDispositio
       { label: "Theo Network documentation", url: "https://docs.theo.xyz" },
     ],
     rationale:
-      "Theo thUSD holds a reviewed 41.55% collateral allocation in canonical Theo thBILL. thBILL is an active tracked tokenized fund currently unrated (NR, cause C backing disclosure gap) in the 2026-12-07 V9 publication. Retain the verified collateral link with bounded-unknown inheritance.",
+      "Theo thUSD holds a reviewed 41.55% collateral allocation in canonical Theo thBILL. thBILL is an active tracked tokenized fund marked NR under Pharos policy (`tokenized-fund-not-graded`); separately, its Backing pillar carries cause C disclosure uncertainty in the 2026-12-07 V9 publication. Retain the verified collateral link with bounded-unknown inheritance.",
   },
   {
     targetId: "usdv-solomon-v2",

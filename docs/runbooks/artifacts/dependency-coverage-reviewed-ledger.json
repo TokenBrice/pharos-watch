@@ -1086,9 +1086,7 @@
     },
     {
       "claimGroupId": "WS1D:usdd-tron-dao-reserve",
-      "taskIds": [
-        "WS1.D"
-      ],
+      "taskIds": ["WS1.D"],
       "dependentId": "usdd-tron-dao-reserve",
       "upstreamId": null,
       "workType": "material-unlinked-reserve",
@@ -1099,26 +1097,16 @@
       "firstSeenAt": "2026-09-29",
       "reviewedAt": "2026-09-30",
       "reviewer": "Pharos dependency-map W4 primary-source recheck",
-      "evidence": [
-        {
-          "url": "https://openapi.usdd.io/api/v1/smart-allocator/detail-overview",
-          "accessedAt": "2026-09-30",
-          "sourceAsOf": null
-        }
-      ],
+      "evidence": [{"url": "https://openapi.usdd.io/api/v1/smart-allocator/detail-overview", "accessedAt": "2026-09-30", "sourceAsOf": null}],
       "rationale": "Positive global allocator positions still lack origin-debt attribution, exact held-token contracts and a shared checkpoint. No global fraction is applied to Tron debt.",
       "changeRefs": [],
-      "sentinels": [
-        "No new measured Tron constituent envelope."
-      ],
+      "sentinels": ["No new measured Tron constituent envelope."],
       "nextReviewTrigger": "Issuer response with same-checkpoint origin-debt attribution and exact held-token inventory.",
       "factsClosed": 0
     },
     {
       "claimGroupId": "WS1D:usde-ethena",
-      "taskIds": [
-        "WS1.D"
-      ],
+      "taskIds": ["WS1.D"],
       "dependentId": "usde-ethena",
       "upstreamId": null,
       "workType": "material-unlinked-reserve",
@@ -1130,30 +1118,18 @@
       "reviewedAt": "2026-09-30",
       "reviewer": "Pharos dependency-map W4 primary-source recheck",
       "evidence": [
-        {
-          "url": "https://app.ethena.fi/api/positions/current/collateral",
-          "accessedAt": "2026-09-30",
-          "sourceAsOf": "2026-09-30T05:58:54Z"
-        },
-        {
-          "url": "https://app.ethena.fi/api/collateral-breakdown",
-          "accessedAt": "2026-09-30",
-          "sourceAsOf": null
-        }
+        {"url": "https://app.ethena.fi/api/positions/current/collateral", "accessedAt": "2026-09-30", "sourceAsOf": "2026-09-30T05:58:54Z"},
+        {"url": "https://app.ethena.fi/api/collateral-breakdown", "accessedAt": "2026-09-30", "sourceAsOf": null}
       ],
       "rationale": "New collateral clock reports $4,909,222,156.11 backing. Category endpoint still reports $1,404,244,668 Liquid Stables naming USDT, USDC, USDtb and PYUSD without constituent amounts or a reconciled shared denominator. No constituent edge admitted.",
       "changeRefs": [],
-      "sentinels": [
-        "New collateral timestamp does not date the separate category endpoint."
-      ],
+      "sentinels": ["New collateral timestamp does not date the separate category endpoint."],
       "nextReviewTrigger": "Issuer response with per-token balances at a reconciled collateral/category checkpoint.",
       "factsClosed": 0
     },
     {
       "claimGroupId": "WS1D:gho-aave",
-      "taskIds": [
-        "WS1.D"
-      ],
+      "taskIds": ["WS1.D"],
       "dependentId": "gho-aave",
       "upstreamId": null,
       "workType": "material-unlinked-reserve",
@@ -1164,26 +1140,16 @@
       "firstSeenAt": "2026-09-29",
       "reviewedAt": "2026-09-30",
       "reviewer": "Pharos dependency-map W4 primary-source recheck",
-      "evidence": [
-        {
-          "url": "https://governance.aave.com/t/arfc-launch-remotegsm-on-arbitrum/24986",
-          "accessedAt": "2026-09-30",
-          "sourceAsOf": "2026-08-17"
-        }
-      ],
+      "evidence": [{"url": "https://governance.aave.com/t/arfc-launch-remotegsm-on-arbitrum/24986", "accessedAt": "2026-09-30", "sourceAsOf": "2026-08-17"}],
       "rationale": "Latest visible issuer update proposes replacing Arbitrum USDC.e GSM with USDCn. Deployment intent establishes no current remote allocation. Existing measured mainnet claims remain unchanged.",
       "changeRefs": [],
-      "sentinels": [
-        "Mainnet residual and remote portfolios remain unreconciled."
-      ],
+      "sentinels": ["Mainnet residual and remote portfolios remain unreconciled."],
       "nextReviewTrigger": "Reconciled mainnet residual and deployed remote GSM holdings at shared checkpoints.",
       "factsClosed": 0
     },
     {
       "claimGroupId": "WS1D:ausd-agora",
-      "taskIds": [
-        "WS1.D"
-      ],
+      "taskIds": ["WS1.D"],
       "dependentId": "ausd-agora",
       "upstreamId": null,
       "workType": "material-unlinked-reserve",
@@ -1194,26 +1160,16 @@
       "firstSeenAt": "2026-09-29",
       "reviewedAt": "2026-09-30",
       "reviewer": "Pharos dependency-map W4 primary-source recheck",
-      "evidence": [
-        {
-          "url": "https://docs.agora.finance/developer/transparency",
-          "accessedAt": "2026-09-30",
-          "sourceAsOf": "2026-07-31"
-        }
-      ],
+      "evidence": [{"url": "https://docs.agora.finance/developer/transparency", "accessedAt": "2026-09-30", "sourceAsOf": "2026-07-31"}],
       "rationale": "Issuer index still lists July as newest examination. No newer USDC/PYUSD split disclosed; dated July category and PoR remain unchanged.",
       "changeRefs": [],
-      "sentinels": [
-        "Source date refers to newest listed examination, not index publication."
-      ],
+      "sentinels": ["Source date refers to newest listed examination, not index publication."],
       "nextReviewTrigger": "New examination or issuer response with individual stablecoin amounts.",
       "factsClosed": 0
     },
     {
       "claimGroupId": "WS1D:u-united-stables",
-      "taskIds": [
-        "WS1.D"
-      ],
+      "taskIds": ["WS1.D"],
       "dependentId": "u-united-stables",
       "upstreamId": null,
       "workType": "material-unlinked-reserve",
@@ -1224,26 +1180,16 @@
       "firstSeenAt": "2026-09-29",
       "reviewedAt": "2026-09-30",
       "reviewer": "Pharos dependency-map W4 primary-source recheck",
-      "evidence": [
-        {
-          "url": "https://u.tech/u-client-api/v1/public/u/por",
-          "accessedAt": "2026-09-30",
-          "sourceAsOf": "2026-09-30T11:09:06.134Z"
-        }
-      ],
+      "evidence": [{"url": "https://u.tech/u-client-api/v1/public/u/por", "accessedAt": "2026-09-30", "sourceAsOf": "2026-09-30T11:09:06.134Z"}],
       "rationale": "New source clock retains $1,540,127,120.98 reserves and $1,497,830,391.63 tokens, ripcord false. Source remains genuinely single-bucket with no constituent or custody schedule.",
       "changeRefs": [],
-      "sentinels": [
-        "Aggregate PoR cannot establish reserve weights."
-      ],
+      "sentinels": ["Aggregate PoR cannot establish reserve weights."],
       "nextReviewTrigger": "Issuer response with exhaustive dated reserve composition and claim/custody schedule.",
       "factsClosed": 0
     },
     {
       "claimGroupId": "WS1D:usdy-ondo-finance",
-      "taskIds": [
-        "WS1.D"
-      ],
+      "taskIds": ["WS1.D"],
       "dependentId": "usdy-ondo-finance",
       "upstreamId": null,
       "workType": "material-unlinked-reserve",
@@ -1255,46 +1201,19 @@
       "reviewedAt": "2026-09-30",
       "reviewer": "Pharos dependency-map W4 primary-source recheck",
       "evidence": [
-        {
-          "url": "https://bin.bnbstatic.com/images/web3-data/public/token/ondo/pdf/daily-2026-09-22.pdf",
-          "accessedAt": "2026-09-30",
-          "sourceAsOf": "2026-09-22",
-          "document": "Ondo Stocks daily verification-agent report",
-          "pages": [
-            1
-          ]
-        },
-        {
-          "url": "https://ondo.finance/usdy",
-          "accessedAt": "2026-09-30",
-          "sourceAsOf": null,
-          "document": "Issuer USDY holdings and Daily Attestation Reports locator"
-        },
-        {
-          "url": "https://www.dropbox.com/scl/fo/375wdvar3rbc7o23nxsgp/ABoF-avpNclglsNxAeWZO_k/2026/09%20September?rlkey=4icqn1z9bez725wywr30fx52a&dl=1",
-          "accessedAt": "2026-09-30",
-          "sourceAsOf": "2026-09-24",
-          "document": "Ondo USDY LLC_ATCAttest_260924.pdf",
-          "pages": [
-            1,
-            2
-          ]
-        }
+        {"url": "https://bin.bnbstatic.com/images/web3-data/public/token/ondo/pdf/daily-2026-09-22.pdf", "accessedAt": "2026-09-30", "sourceAsOf": "2026-09-22", "document": "Ondo Stocks daily verification-agent report", "pages": [1]},
+        {"url": "https://ondo.finance/usdy", "accessedAt": "2026-09-30", "sourceAsOf": null, "document": "Issuer USDY holdings and Daily Attestation Reports locator"},
+        {"url": "https://www.dropbox.com/scl/fo/375wdvar3rbc7o23nxsgp/ABoF-avpNclglsNxAeWZO_k/2026/09%20September?rlkey=4icqn1z9bez725wywr30fx52a&dl=1", "accessedAt": "2026-09-30", "sourceAsOf": "2026-09-24", "document": "Ondo USDY LLC_ATCAttest_260924.pdf", "pages": [1, 2]}
       ],
       "rationale": "Primary exchange-hosted September 22 OGM BVI report, page 1, records USDY market-value liabilities of $198,949,893.44 within $1,437,389,833.73 total liabilities and a $1,532,537,048.33 shared asset pool; it supplies no USDY-specific allocation. The issuer USDY page provides the Daily Attestation Reports locator. Ondo USDY LLC_ATCAttest_260924.pdf, page 1, dated September 24, records $2,082,911,466.72 permitted assets and $2,066,700,997.67 token principal outstanding (coverage 1.007844). Page 2, footnote 1, explicitly excludes USDY issued by Ondo Global Markets (BVI) Limited. These recorded figures preserve the scope finding if the archive locator changes. No new LLC numerator is mixed with historical consolidated supply.",
       "changeRefs": [],
-      "sentinels": [
-        "New LLC report does not resolve BVI claim allocation or same-close consolidated liabilities."
-      ],
+      "sentinels": ["New LLC report does not resolve BVI claim allocation or same-close consolidated liabilities."],
       "nextReviewTrigger": "Issuer response with USDY-specific BVI pool allocation and same-close consolidated reconciliation.",
       "factsClosed": 0
     },
     {
       "claimGroupId": "WS1D:msusd-metronome",
-      "taskIds": [
-        "WS1.D",
-        "NC-136"
-      ],
+      "taskIds": ["WS1.D", "NC-136"],
       "dependentId": "msusd-metronome",
       "upstreamId": null,
       "workType": "material-unlinked-reserve",
@@ -1305,27 +1224,16 @@
       "firstSeenAt": "2026-09-29",
       "reviewedAt": "2026-09-30",
       "reviewer": "Pharos dependency-map W4 primary-source recheck",
-      "evidence": [
-        {
-          "url": "https://docs.metronome.io/metronome-synth/metronome-synth-protocol/supported-assets",
-          "accessedAt": "2026-09-30",
-          "sourceAsOf": null
-        }
-      ],
+      "evidence": [{"url": "https://docs.metronome.io/metronome-synth/metronome-synth-protocol/supported-assets", "accessedAt": "2026-09-30", "sourceAsOf": null}],
       "rationale": "Supported-assets table still discloses multi-synth eligibility only. No msUSD-specific current balances, loss allocation or net debt/float/treasury reconciliation supplied.",
       "changeRefs": [],
-      "sentinels": [
-        "Undated eligible collateral table does not date composition."
-      ],
+      "sentinels": ["Undated eligible collateral table does not date composition."],
       "nextReviewTrigger": "Issuer response with synth-specific claim allocation and dated net-backing reconciliation.",
       "factsClosed": 0
     },
     {
       "claimGroupId": "WS1D:mai-qidao",
-      "taskIds": [
-        "WS1.D",
-        "NC-090"
-      ],
+      "taskIds": ["WS1.D", "NC-090"],
       "dependentId": "mai-qidao",
       "upstreamId": null,
       "workType": "material-unlinked-reserve",
@@ -1336,28 +1244,16 @@
       "firstSeenAt": "2026-09-29",
       "reviewedAt": "2026-09-30",
       "reviewer": "Pharos dependency-map W4 primary-source recheck",
-      "evidence": [
-        {
-          "url": "https://docs.mai.finance/docs/functions/smart-contract-addresses",
-          "accessedAt": "2026-09-30",
-          "sourceAsOf": null
-        }
-      ],
+      "evidence": [{"url": "https://docs.mai.finance/docs/functions/smart-contract-addresses", "accessedAt": "2026-09-30", "sourceAsOf": null}],
       "rationale": "Registry names PSM/vault addresses without refreshed positive balances or a globally valued liability envelope. Historical partial multi-block census cannot authorize PSM weights.",
       "changeRefs": [],
-      "sentinels": [
-        "Unpriced collateral, legacy markets and treasury/bridge liability exclusions remain unresolved."
-      ],
+      "sentinels": ["Unpriced collateral, legacy markets and treasury/bridge liability exclusions remain unresolved."],
       "nextReviewTrigger": "Pinned per-chain full asset/receipt/debt census with global liability reconciliation.",
       "factsClosed": 0
     },
     {
       "claimGroupId": "WS1D:alusd-alchemix",
-      "taskIds": [
-        "WS1.D",
-        "NC-083",
-        "NET02-3"
-      ],
+      "taskIds": ["WS1.D", "NC-083", "NET02-3"],
       "dependentId": "alusd-alchemix",
       "upstreamId": null,
       "workType": "material-unlinked-reserve",
@@ -1368,27 +1264,16 @@
       "firstSeenAt": "2026-09-29",
       "reviewedAt": "2026-09-30",
       "reviewer": "Pharos dependency-map W4 primary-source recheck",
-      "evidence": [
-        {
-          "url": "https://v2-docs.alchemix.fi/resources/guides/vault-losses-and-collateral-de-pegging",
-          "accessedAt": "2026-09-30",
-          "sourceAsOf": null
-        }
-      ],
+      "evidence": [{"url": "https://v2-docs.alchemix.fi/resources/guides/vault-losses-and-collateral-de-pegging", "accessedAt": "2026-09-30", "sourceAsOf": null}],
       "rationale": "Loss documentation confirms DAI/USDC/USDT transmission, without current balances or asset-wide Alchemist/AMO/Transmuter/L2 reconciliation. July controller-local weights remain historical.",
       "changeRefs": [],
-      "sentinels": [
-        "Documentation review does not renew expired controller composition."
-      ],
+      "sentinels": ["Documentation review does not renew expired controller composition."],
       "nextReviewTrigger": "Current pinned portfolio with asset-wide liability and bridge reconciliation.",
       "factsClosed": 0
     },
     {
       "claimGroupId": "WS1D:mtbill-midas",
-      "taskIds": [
-        "WS1.D",
-        "NC-113"
-      ],
+      "taskIds": ["WS1.D", "NC-113"],
       "dependentId": "mtbill-midas",
       "upstreamId": null,
       "workType": "material-unlinked-reserve",
@@ -1399,27 +1284,16 @@
       "firstSeenAt": "2026-09-29",
       "reviewedAt": "2026-09-30",
       "reviewer": "Pharos dependency-map W4 primary-source recheck",
-      "evidence": [
-        {
-          "url": "https://api-prod.midas.app/api/transparency?token=mTBILL",
-          "accessedAt": "2026-09-30",
-          "sourceAsOf": "2026-09-18T12:06:10.121Z"
-        }
-      ],
+      "evidence": [{"url": "https://api-prod.midas.app/api/transparency?token=mTBILL", "accessedAt": "2026-09-30", "sourceAsOf": "2026-09-18T12:06:10.121Z"}],
       "rationale": "Direct primary API fetch succeeds after reader 403; still reports September 18 USTB $71.501M, BUIDL $4.806M and equity $76.3091221907M. Existing exact keyed weights unchanged; source clock remains stale.",
       "changeRefs": [],
-      "sentinels": [
-        "Access date does not refresh source timestamp or admission."
-      ],
+      "sentinels": ["Access date does not refresh source timestamp or admission."],
       "nextReviewTrigger": "Newly dated reconciled portfolio inside the source-age admission budget.",
       "factsClosed": 0
     },
     {
       "claimGroupId": "WS1D:susd-hedgecore",
-      "taskIds": [
-        "WS1.D",
-        "N04-07"
-      ],
+      "taskIds": ["WS1.D", "N04-07"],
       "dependentId": "susd-hedgecore",
       "upstreamId": null,
       "workType": "material-unlinked-reserve",
@@ -1430,27 +1304,16 @@
       "firstSeenAt": "2026-09-29",
       "reviewedAt": "2026-09-30",
       "reviewer": "Pharos dependency-map W4 primary-source recheck",
-      "evidence": [
-        {
-          "url": "https://docs.hedgecore.io/docs/protocol/yield-generation",
-          "accessedAt": "2026-09-30",
-          "sourceAsOf": null
-        }
-      ],
+      "evidence": [{"url": "https://docs.hedgecore.io/docs/protocol/yield-generation", "accessedAt": "2026-09-30", "sourceAsOf": null}],
       "rationale": "Venus route remains documented without measured current allocation or proof of held BSC USDC representation custody. Historical strategy context is not renewed.",
       "changeRefs": [],
-      "sentinels": [
-        "No current assets/liabilities or representation escrow census."
-      ],
+      "sentinels": ["No current assets/liabilities or representation escrow census."],
       "nextReviewTrigger": "Same-block assets/receipts/liabilities and verified BSC representation escrow.",
       "factsClosed": 0
     },
     {
       "claimGroupId": "WS1D:usdh-hubble",
-      "taskIds": [
-        "WS1.D",
-        "N04-07"
-      ],
+      "taskIds": ["WS1.D", "N04-07"],
       "dependentId": "usdh-hubble",
       "upstreamId": null,
       "workType": "material-unlinked-reserve",
@@ -1461,27 +1324,16 @@
       "firstSeenAt": "2026-09-29",
       "reviewedAt": "2026-09-30",
       "reviewer": "Pharos dependency-map W4 primary-source recheck",
-      "evidence": [
-        {
-          "url": "https://docs.hubbleprotocol.io/faq/usdh-peg-stability/peg-stability-module",
-          "accessedAt": "2026-09-30",
-          "sourceAsOf": null
-        }
-      ],
+      "evidence": [{"url": "https://docs.hubbleprotocol.io/faq/usdh-peg-stability/peg-stability-module", "accessedAt": "2026-09-30", "sourceAsOf": null}],
       "rationale": "PSM documentation establishes USDC swap and freeze risk without updated minted/deposited or borrowing-market balances. August composition remains historical.",
       "changeRefs": [],
-      "sentinels": [
-        "No finalized same-slot complete reserve census."
-      ],
+      "sentinels": ["No finalized same-slot complete reserve census."],
       "nextReviewTrigger": "Same-slot PSM, borrowing-market debt, collateral valuations and circulating supply reconciliation.",
       "factsClosed": 0
     },
     {
       "claimGroupId": "WS1D:deuro-deuro",
-      "taskIds": [
-        "WS1.D",
-        "NC-098"
-      ],
+      "taskIds": ["WS1.D", "NC-098"],
       "dependentId": "deuro-deuro",
       "upstreamId": null,
       "workType": "material-unlinked-reserve",
@@ -1493,31 +1345,18 @@
       "reviewedAt": "2026-09-30",
       "reviewer": "Pharos dependency-map W4 primary-source recheck",
       "evidence": [
-        {
-          "url": "https://api.deuro.com/ecosystem/collateral/positions/details",
-          "accessedAt": "2026-09-30",
-          "sourceAsOf": null
-        },
-        {
-          "url": "https://docs.deuro.com/reserve",
-          "accessedAt": "2026-09-30",
-          "sourceAsOf": null
-        }
+        {"url": "https://api.deuro.com/ecosystem/collateral/positions/details", "accessedAt": "2026-09-30", "sourceAsOf": null},
+        {"url": "https://docs.deuro.com/reserve", "accessedAt": "2026-09-30", "sourceAsOf": null}
       ],
       "rationale": "Fresh positions API remains a CDP inventory without shared bridge checkpoint. Reserve documentation includes bridge stablecoins and excludes borrower collateral from the system balance sheet. No bridge fractions appended to normalized historical CDP rows.",
       "changeRefs": [],
-      "sentinels": [
-        "W1 bridge census and current HTTP positions are not one reconciled producer envelope."
-      ],
+      "sentinels": ["W1 bridge census and current HTTP positions are not one reconciled producer envelope."],
       "nextReviewTrigger": "Combined pinned positions/bridge minted/inventory/reserve-pool/supply producer envelope.",
       "factsClosed": 0
     },
     {
       "claimGroupId": "WS1D:yzusd-yuzu",
-      "taskIds": [
-        "WS1.D",
-        "NC-097"
-      ],
+      "taskIds": ["WS1.D", "NC-097"],
       "dependentId": "yzusd-yuzu",
       "upstreamId": null,
       "workType": "material-unlinked-reserve",
@@ -1528,28 +1367,16 @@
       "firstSeenAt": "2026-09-29",
       "reviewedAt": "2026-09-30",
       "reviewer": "Pharos dependency-map W4 primary-source recheck",
-      "evidence": [
-        {
-          "url": "https://cache.accountable.capital/dashboard/yuzu",
-          "accessedAt": "2026-09-30",
-          "sourceAsOf": "2026-09-30T09:19:41Z"
-        }
-      ],
+      "evidence": [{"url": "https://cache.accountable.capital/dashboard/yuzu", "accessedAt": "2026-09-30", "sourceAsOf": "2026-09-30T09:19:41Z"}],
       "rationale": "New split reports PT_USDG_Loop $1,852,089.9399398 without held PT contract, chain, expiry, SY/redemption identity or loop-debt accounting. New label amount does not authorize a USDG weight; authored historical composition unchanged.",
       "changeRefs": [],
-      "sentinels": [
-        "No exact held-claim identity or reconciled contemporaneous denominator."
-      ],
+      "sentinels": ["No exact held-claim identity or reconciled contemporaneous denominator."],
       "nextReviewTrigger": "Dated exact held PT/SY redemption identity, loop debt and contemporaneous backing denominator.",
       "factsClosed": 0
     },
     {
       "claimGroupId": "WS1D:alusd-alchemix",
-      "taskIds": [
-        "WS1.D",
-        "NC-083",
-        "NET02-3"
-      ],
+      "taskIds": ["WS1.D", "NC-083", "NET02-3"],
       "dependentId": "alusd-alchemix",
       "upstreamId": null,
       "workType": "material-unlinked-reserve",
@@ -1561,25 +1388,15 @@
       "reviewedAt": "2026-11-19",
       "reviewer": "Pharos issue #2132 recheck after the V3 MYT composition",
       "evidence": [
-        {
-          "url": "https://docs.alchemix.fi/Alchemix_Q2_2026_Financial_Report.pdf",
-          "accessedAt": "2026-11-19",
-          "sourceAsOf": "2026-07-01"
-        },
-        {
-          "url": "https://docs.alchemix.fi/user/concepts/myt-and-yield",
-          "accessedAt": "2026-11-19",
-          "sourceAsOf": null
-        }
+        {"url": "https://docs.alchemix.fi/Alchemix_Q2_2026_Financial_Report.pdf", "accessedAt": "2026-11-19", "sourceAsOf": "2026-07-01"},
+        {"url": "https://docs.alchemix.fi/user/concepts/myt-and-yield", "accessedAt": "2026-11-19", "sourceAsOf": null}
       ],
       "rationale": "A pinned V3 portfolio now exists: PR #2129 landed the issuer-submitted, on-chain-reproduced composition of the three alUSD MYT vaults as selected-slices rows (2026-11-18 blocks). The asset-wide liability and bridge reconciliation the trigger also asks for does not: no issuer surface nets MYT vault assets against outstanding alUSD, AMO (Elixir) and Transmuter balances, bridge custody or the legacy and DAO-minted supply outside V3 issuance; the Q2 2026 quarterly report carries aggregates only. Deferral stands.",
       "changeRefs": [
         "shared/data/stablecoins/domains/reserves/alusd-alchemix.json",
         "shared/data/safety-score-v9/evidence-gap-classifications-v1.json"
       ],
-      "sentinels": [
-        "Selected-slices MYT portfolio is not an asset-wide liability or bridge reconciliation."
-      ],
+      "sentinels": ["Selected-slices MYT portfolio is not an asset-wide liability or bridge reconciliation."],
       "nextReviewTrigger": "Asset-wide alUSD reconciliation: MYT vaults plus AMO/Elixir and Transmuter balances, bridge custody and legacy supply against outstanding supply.",
       "factsClosed": 0
     },
@@ -2236,7 +2053,7 @@
           "sourceAsOf": "2026-10-31"
         }
       ],
-      "rationale": "Recheck 2026-12-07: Agora's October 31, 2026 reserve report still groups USDC and PYUSD together as one $3,196,604 (2.14%) 'Stablecoin cash equivalents held in segregated wallets' bucket without individual USDC vs PYUSD amounts. Deferral stands (reserve file untouched per lane disjointness).",
+      "rationale": "Recheck 2026-12-07: Agora's October 31, 2026 reserve report still groups USDC and PYUSD together as one $3,196,604 (2.14%) 'Stablecoin cash equivalents held in segregated wallets' bucket without individual USDC vs PYUSD amounts. Deferral stands (reserve file unchanged in this coverage pass).",
       "changeRefs": [],
       "sentinels": [
         "USDC vs PYUSD split inside segregated-wallet stablecoin equivalents remains undisclosed."
@@ -2851,7 +2668,7 @@
           "sourceAsOf": "2026-12-07"
         }
       ],
-      "rationale": "Live 2026-12-07 Tether transparency.json still reports mxnt total_assets == total_liabilities == 19,562,400.0 (issued token count) without any dedicated MXNT reserve composition or segregated allocation from the shared Tether fiat-token pool. Deferral stands (reserve file untouched per lane disjointness).",
+      "rationale": "Live 2026-12-07 Tether transparency.json still reports mxnt total_assets == total_liabilities == 19,562,400.0 (issued token count) without any dedicated MXNT reserve composition or segregated allocation from the shared Tether fiat-token pool. Deferral stands (reserve file unchanged in this coverage pass).",
       "changeRefs": [],
       "sentinels": [
         "No dedicated MXNT reserve schedule or segregated allocation published."
