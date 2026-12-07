@@ -110,7 +110,7 @@ describe("DepegEventPage provenance audit verdict", () => {
     expect(html).toContain(`"headline":"${title}"`);
     expect(html).toContain('"name":"apxUSD Depeg, June 2, 2026","item"');
     expect(html).toContain('apxusd-apyx\\u002f#stablecoin"');
-    expect(html).toContain("Coverage of the June 2, 2026 event · docs.apyx.fi ↗</a>");
+    expect(html).toContain("Coverage of the June 2, 2026 event · coindesk.com ↗</a>");
     expect(html).toContain("Historical note · June 2, 2026 · STRC drawdown");
     expect(html).not.toContain("unresolved");
   });
