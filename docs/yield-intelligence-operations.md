@@ -106,7 +106,7 @@ The first five holds began on **2026-11-07** and were re-reviewed by `ops` on **
 
 ### Reviewed source-family boundaries
 
-The detector's `source-family-adapter` bucket aggregates DeFiLlama UUIDs absent from the exact-pool maps. It does not compare those UUIDs with protocol-native addresses or prove that an adapter is missing. The [family registry](../worker/src/cron/yield-sync/family-registry.ts) owns installed readers. Dismiss a duplicate adapter-creation proposal without declaring every pool covered; review an exact instrument or deployment separately when it supplies additional holder-return evidence.
+The detector's `source-family-adapter` bucket aggregates DeFiLlama UUIDs absent from the exact-pool maps. It does not compare those UUIDs with protocol-native addresses or prove that an adapter is missing. The [family registry](../worker/src/lib/yield-config/family-registry.ts) owns installed readers. Dismiss a duplicate adapter-creation proposal without declaring every pool covered; review an exact instrument or deployment separately when it supplies additional holder-return evidence.
 
 | Queue project | Disposition and existing boundary | Next review trigger |
 | --- | --- | --- |

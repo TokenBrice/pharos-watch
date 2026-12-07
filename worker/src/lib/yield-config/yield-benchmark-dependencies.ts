@@ -1,7 +1,7 @@
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import type { YieldBenchmarkKey, YieldBenchmarkMeta } from "@shared/types/yield";
 import { classifyYieldBenchmarkFreshness, getYieldBenchmarkRecordMaxAgeSeconds, type YieldBenchmarkFreshness } from "@shared/lib/yield-benchmark-freshness";
-import { getBenchmarkKeyForPegCurrency } from "../../cron/yield-sync/benchmarks";
+import { getBenchmarkKeyForPegCurrency } from "./benchmarks";
 import { resolveLinkedVariantSourceOwnerId } from "../yield-source-links";
 import { RATE_DERIVED_CONFIGS } from "./yield-config-rate-sources";
 
