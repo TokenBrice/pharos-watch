@@ -424,12 +424,14 @@ function buildRepresentationGroupSupplyReview(
     groupedRoutes.some(
       (route, index) =>
         route.id !== expectedRouteIds[index] ||
-        route.reviewDisposition !== "reviewed" ||
-        bridgeRouteObservationState(route, fixedInput.clockSec) === "future" ||
-        route.riskTier !== attribution.representationGroup.riskTier ||
-        route.routeClass === "native" ||
-        route.issuanceModel !== "wrapped-representation" ||
-        route.semantics !== "lock-mint",
+        (route.reviewDisposition !== "retired" && (
+          route.reviewDisposition !== "reviewed" ||
+          bridgeRouteObservationState(route, fixedInput.clockSec) === "future" ||
+          route.riskTier !== attribution.representationGroup.riskTier ||
+          route.routeClass === "native" ||
+          route.issuanceModel !== "wrapped-representation" ||
+          route.semantics !== "lock-mint"
+        )),
     ) ||
     !commonFailureDomainKeys.includes(XAUT0_COMMON_FAILURE_DOMAIN) ||
     !attribution.representationGroup.failureDomainKeys.includes(

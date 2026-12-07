@@ -1251,11 +1251,12 @@ export function adaptBridgeReview(
     const members = profileRoutes.filter(
       (route) => route.representationId === representationId,
     );
-    const tiers = new Set(members.map((route) => route.riskTier));
+    const activeMembers = members.filter((route) => route.reviewDisposition !== "retired");
+    const tiers = new Set(activeMembers.map((route) => route.riskTier));
     if (
       members.length === 0 ||
-      tiers.size !== 1 ||
-      members.some(
+      (activeMembers.length > 0 && tiers.size !== 1) ||
+      activeMembers.some(
         (route) =>
           route.routeClass === "native" ||
           route.issuanceModel !== "wrapped-representation" ||
@@ -1303,7 +1304,7 @@ export function adaptBridgeReview(
         }),
       ),
       routeIds: members.map((route) => route.id),
-      tier: [...tiers][0]!,
+      tier: activeMembers.length > 0 ? [...tiers][0]! : ("opaque-or-unknown" as const),
       hasLapsedMember,
       hasFutureMember,
     }];
