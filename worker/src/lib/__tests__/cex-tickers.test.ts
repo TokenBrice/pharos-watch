@@ -493,12 +493,12 @@ describe("fetchCoinbasePrices", () => {
 });
 
 describe("fetchKrakenPrices", () => {
-  const depthPairs = ["AUDX", "BRL1", "EURC", "EURCV", "EUROP", "MXNB", "OUSD", "PAXG", "QCAD", "TGBP", "USDD", "XAUT", "ZCHF"] as const;
+  const depthPairs = ["AUDX", "AUSD", "BRL1", "EURC", "EURCV", "EUROP", "MXNB", "OUSD", "PAXG", "QCAD", "TGBP", "USDD", "XAUT", "ZCHF"] as const;
   const nowSec = 1_800_000_000;
   const krakenDepthEp = "api.kraken.com/0/public/Depth";
   const krakenTickerEp = "api.kraken.com/0/public/Ticker";
 
-  it("reads the thirteen clocked Kraken markets from /0/public/Depth?count=1 using the older top-of-book timestamp and keeps other markets on batched /0/public/Ticker", () =>
+  it("reads the fourteen clocked Kraken markets from /0/public/Depth?count=1 using the older top-of-book timestamp and keeps other markets on batched /0/public/Ticker", () =>
     withNowSec(nowSec, async () => {
       const requestedUrls: string[] = [];
       const customDepth: Record<string, [unknown[], unknown[]]> = {
@@ -506,6 +506,7 @@ describe("fetchKrakenPrices", () => {
         USDDUSD: [[["0.9960", "500", nowSec - 30]], [["1.0000", "85529", nowSec - 125_000]]],
         TGBPUSD: [[["1.3018", "350", nowSec - 5]], [["1.3022", "768", nowSec - 45]]],
         EURCUSD: [[["1.0900", "100", nowSec + 2]], [["1.0902", "100", nowSec + 3]]],
+        AUSDUSD: [[["0.99982000", "1054", nowSec - 48]], [["0.99999000", "59", nowSec - 108]]],
       };
       mockFetch([{
         match: (req) => { requestedUrls.push(req.url); return true; },
@@ -534,7 +535,7 @@ describe("fetchKrakenPrices", () => {
         "https://api.kraken.com/0/public/Ticker?pair=DAIUSD,USDCUSD,USDTUSD",
         ...depthPairs.map((s) => `https://api.kraken.com/0/public/Depth?pair=${s}USD&count=1`),
       ]);
-      expect(sleepWithSignalMock).toHaveBeenCalledTimes(12);
+      expect(sleepWithSignalMock).toHaveBeenCalledTimes(13);
       expect(sleepWithSignalMock.mock.calls.every(([ms]) => ms === 250)).toBe(true);
 
       expect(outcome.value.prices.get("USDT")).toBeCloseTo(1.0002, 4);
@@ -554,8 +555,10 @@ describe("fetchKrakenPrices", () => {
       expect(outcome.value.prices.has("MXNB")).toBe(false);
       expect(outcome.value.observedAtBySymbol.has("MXNB")).toBe(false);
       expect(outcome.value.prices.has("USDD")).toBe(false);
+      expect(outcome.value.prices.get("AUSD")).toBeCloseTo(0.999905, 8);
+      expect(outcome.value.observedAtBySymbol.get("AUSD")).toBe(nowSec - 108);
       expect(outcome.value.diagnostics).toContainEqual(diag("kraken", krakenDepthEp, {
-        status: 200, ok: true, success: true, candidateCount: 13, resolvedCount: 11, rejectionReasonCounts: { stale: 2 },
+        status: 200, ok: true, success: true, candidateCount: 14, resolvedCount: 12, rejectionReasonCounts: { stale: 2 },
       }));
     }));
 
@@ -708,6 +711,32 @@ describe("fetchKrakenPrices", () => {
         expect(outcome.value.observedAtBySymbol.get(s)).toBe(ts);
       }
       expect(outcome.value.prices.size).toBe(10);
+    }));
+
+  it("requests the 2026-12-07 reviewed Kraken USD books (RLUSD, USDE, USDG) on batched Ticker with local-fetch clocks", () =>
+    withNowSec(nowSec, async () => {
+      const requestedUrls: string[] = [];
+      mockFetch([{
+        match: (req) => { requestedUrls.push(req.url); return true; },
+        respond: () => Response.json({
+          error: [],
+          result: {
+            USDEUSD: { a: ["0.99940000", "5030"], b: ["0.99920000", "4000"], c: ["0.99940000", "6.02565"] },
+            RLUSDUSD: { a: ["0.999990000", "114"], b: ["0.999920000", "2186"], c: ["0.999930000", "2.00000"] },
+            USDGUSD: { a: ["1.00000000", "532547"], b: ["0.99990000", "554036"], c: ["1.00000000", "5.00000"] },
+          },
+        }),
+      }], { requireMatch: true });
+
+      const outcome = await fetchKrakenPrices(["USDG", "USDE", "RLUSD"]);
+      expect(requestedUrls).toEqual(["https://api.kraken.com/0/public/Ticker?pair=RLUSDUSD,USDEUSD,USDGUSD"]);
+      expect(outcome.kind).toBe("ok");
+      for (const [symbol, price] of [["RLUSD", 0.999955], ["USDE", 0.9993], ["USDG", 0.99995]] as const) {
+        expect(outcome.value.prices.get(symbol)).toBeCloseTo(price, 8);
+        expect(outcome.value.quoteBasisBySymbol?.get(symbol)).toBe("bid-ask-midpoint");
+        expect(outcome.value.observedAtBySymbol.has(symbol)).toBe(false);
+      }
+      expect(outcome.value.prices.size).toBe(3);
     }));
 
   it("returns upstream-error outcome when Kraken returns an API error", async () => {

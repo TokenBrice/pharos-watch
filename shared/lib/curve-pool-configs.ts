@@ -225,4 +225,10 @@ export const CURVE_POOL_CONFIGS: CurvePoolConfig[] = [
   priceRoute("meusd-mezo", "0xB5571E76693ba60110B5811DD650FFefce1C955f", {
     inputIndex: 1, outputIndex: 0, useUnderlying: true,
   }),
+  // USD1/crv2pool metapool (factory-stable-ng metausdstableng2, ~$10.1M TVL;
+  // underlying 0=USD1 18dp, 1=USDC 6dp, 2=USDT 6dp). Pinned 2026-12-07 at Ethereum
+  // block 26574613: get_dy_underlying(1, 0, 1e6) returned 1.0010031e18 USD1 per USDC.
+  priceRoute("usd1-world-liberty-financial", "0xC09e82f81Cb811DB0922dD48206fc2e212322caf", {
+    inputIndex: 1, outputIndex: 0, useUnderlying: true,
+  }),
 ];
