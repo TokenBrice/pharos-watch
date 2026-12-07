@@ -29,9 +29,11 @@ const digest = (value: unknown) => createHash("sha256").update(JSON.stringify(ca
 
 describe("ERC-4626 deployment parity", () => {
   it("preserves every rate field in deterministic source order, including Axis and independent precisions", () => {
-    expect(ON_CHAIN_RATE_CONFIGS).toHaveLength(69);
+    // 69 ERC-4626/Axis/XGLD entries plus the four reviewed Wave 3B custom readers
+    // (fxSAVE nav, asUSDF exchangePrice, FalconX virtualPrice(AA), sUSD1+ unit NAV).
+    expect(ON_CHAIN_RATE_CONFIGS).toHaveLength(73);
     // The source-ordered fixture includes XGLD's reviewed XAUt return denomination.
-    expect(digest(ON_CHAIN_RATE_CONFIGS)).toBe("f4aac0d4e666bb78ff584722d60916fd033800ffe86ae5254326ac35737be7d1");
+    expect(digest(ON_CHAIN_RATE_CONFIGS)).toBe("86d942fd20f79b7ca0631d02bbeaeaf72adba40c6b0c59bb080906efe63c6bc9");
   });
 
   it("preserves every NAV deployment triple, trust flag and route order", () => {

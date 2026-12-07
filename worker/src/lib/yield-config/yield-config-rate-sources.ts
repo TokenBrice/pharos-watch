@@ -149,9 +149,70 @@ export const ON_CHAIN_RATE_CONFIGS: OnChainRateConfig[] = [
   // yUSD over USDC: convertToAssets(1e18) = 998453 (0.998453), unchanged since the
   // last distribution on 2026-02-01, so a measured 0% is genuine; totalAssets 10,696,287 USDC.
   erc4626Rate("yusd-yieldfi", "ethereum", "0x19ebd191f7a24ece672ba13a302212b5ef7f35cb", 18, 6, 6),
-  // fxSAVE is deliberately not wired: its asset fxSP (FxUSDBasePool) is an
-  // appreciating NAV share (nav() 1.0118 at block 26574400), so convertToAssets
-  // (1.12185 fxSP per fxSAVE) would under-report holder USD return by the fxSP NAV growth.
+  // Reviewed 2026-12-07 at Ethereum block 26574616. fxSAVE's asset fxSP
+  // (FxUSDBasePool) is itself an appreciating NAV share, so convertToAssets
+  // (1.12185 fxSP per fxSAVE) would under-report holder USD return by the fxSP
+  // NAV growth. nav() is the no-argument USD value of one whole fxSAVE share in
+  // 18 decimals: exact and padded (trailing zero word) calls both returned
+  // 1135097514685157128 (1.1350975). totalAssets() is fxSP-denominated, so it
+  // is not USD TVL; the pinned concentrator pool supplies measured venue TVL.
+  {
+    stablecoinId: "fxsave-f-x-protocol",
+    chain: "ethereum",
+    contract: "0x7743e50f534a7f9f1791dde7dcd89f7783eefc39",
+    selector: "0xc1590cd7",
+    decimals: 18,
+    inputAmount:
+      "0x0000000000000000000000000000000000000000000000000000000000000000",
+  },
+  // Reviewed 2026-12-07 at BSC block 137855299. The asUSDF share token exposes
+  // no rate selector; the Aster Earn wrapper (the reserve adapter's earnAddress,
+  // whose asUSDF() returns the tracked share) reports exchangePrice() as USDF
+  // per asUSDF in 18 decimals: exact and padded calls both returned
+  // 1073245009786282940 (1.073245). No totalAssets, so no USD TVL read.
+  {
+    stablecoinId: "asusdf-astherus",
+    chain: "bsc",
+    contract: "0xdb57a53c428a9fafcbfeffb6dd80d0f427543695",
+    selector: "0x9e65741e",
+    decimals: 18,
+    inputAmount:
+      "0x0000000000000000000000000000000000000000000000000000000000000000",
+  },
+  // Reviewed 2026-12-07 at Ethereum block 26574616. Pareto's IdleCDO epoch
+  // variant (the reserve adapter's cdoAddress; AATranche() returns the tracked
+  // AA_FalconXUSDC token and the tranche's minter() returns this CDO) prices a
+  // tranche through virtualPrice(address) in underlying USDC decimals. The
+  // argument is the tracked AA tranche address. virtualPrice(AA) returned
+  // 1129614 (1.129614), equal to lastNAVAA 139016998776231 USDC over
+  // 123065841.77 AA shares. lastNAVAA includes the manager-valued credit
+  // receivable and only moves at epoch settlement, so this is an issuer-valued
+  // NAV, not a mechanical exchange rate.
+  {
+    stablecoinId: "aa-falconx-mev-capital",
+    chain: "ethereum",
+    contract: "0x433d5b175148da32ffe1e1a37a939e1b7e79be4d",
+    selector: "0x9290d427",
+    decimals: 6,
+    inputAmount:
+      "0x000000000000000000000000c26a6fa2c37b38e549a4a1807543801db684f99c",
+  },
+  // Reviewed 2026-12-07 at BSC block 137855299. Lorenzo's sUSD1+ vault is not
+  // ERC-4626; getCurrentUnitNav() is the no-argument USD1 value of one share
+  // over Precision() 1e18 (underlying() is the tracked USD1 deployment).
+  // Exact and padded calls both returned 1035593290000000000 (1.03559329).
+  // This is an issuer-administered NAV: only the cedefiManager can call
+  // setUnitNav(), once per settlement period (period 106 at review), and can
+  // reset a past period; the existing seven-day anchor and sanity bounds apply.
+  {
+    stablecoinId: "susd1plus-lorenzo",
+    chain: "bsc",
+    contract: "0x4f2760b32720f013e900dc92f65480137391199b",
+    selector: "0x4924afaf",
+    decimals: 18,
+    inputAmount:
+      "0x0000000000000000000000000000000000000000000000000000000000000000",
+  },
 ];
 ON_CHAIN_RATE_CONFIGS.sort((a, b) => a.stablecoinId.localeCompare(b.stablecoinId));
 

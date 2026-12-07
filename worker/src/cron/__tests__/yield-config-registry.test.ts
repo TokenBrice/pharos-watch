@@ -129,6 +129,39 @@ describe("yield config registry", () => {
           inputAmount: `0x${"0".repeat(64)}`,
           returnDenomination: "XAUt",
         });
+      } else if (config.stablecoinId === "asusdf-astherus") {
+        // asUSDF exposes no rate selector; the reviewed provider is the Aster
+        // Earn wrapper that the reserve adapter already pins alongside the
+        // tracked share token (earnAddress / expectedShareAddress).
+        const params = coin.liveReservesConfig?.params as { earnAddress: string; expectedShareAddress: string } | undefined;
+        expect(params?.earnAddress.toLowerCase()).toBe(config.contract);
+        expect(params?.expectedShareAddress.toLowerCase())
+          .toBe(coin.contracts?.find((entry) => entry.chain === "bsc")?.address.toLowerCase());
+        expect(config).toEqual({
+          stablecoinId: "asusdf-astherus",
+          chain: "bsc",
+          contract: "0xdb57a53c428a9fafcbfeffb6dd80d0f427543695",
+          selector: "0x9e65741e",
+          decimals: 18,
+          inputAmount: `0x${"0".repeat(64)}`,
+        });
+      } else if (config.stablecoinId === "aa-falconx-mev-capital") {
+        // The IdleCDO epoch variant prices its AA tranche through
+        // virtualPrice(address); the reserve adapter pins the CDO and this
+        // config passes the tracked AA tranche address as the argument.
+        const params = coin.liveReservesConfig?.params as { cdoAddress: string; tranche: string } | undefined;
+        const [tracked] = coin.contracts ?? [];
+        expect(params?.tranche).toBe("AA");
+        expect(params?.cdoAddress.toLowerCase()).toBe(config.contract);
+        expect(tracked?.address.toLowerCase()).toBe(`0x${config.inputAmount.slice(2).replace(/^0+/, "").toLowerCase()}`);
+        expect(config).toEqual({
+          stablecoinId: "aa-falconx-mev-capital",
+          chain: "ethereum",
+          contract: "0x433d5b175148da32ffe1e1a37a939e1b7e79be4d",
+          selector: "0x9290d427",
+          decimals: 6,
+          inputAmount: "0x000000000000000000000000c26a6fa2c37b38e549a4a1807543801db684f99c",
+        });
       } else {
         const contract = coin.contracts?.find(
           (entry) => entry.chain === config.chain
@@ -177,10 +210,64 @@ describe("yield config registry", () => {
       expect(YIELD_POOL_MAP[id], id).toBeUndefined();
     }
     // fxSAVE wraps fxSP, an appreciating FxUSDBasePool NAV share (nav() 1.0118 at
-    // the same block): convertToAssets would under-report holder return by the fxSP NAV growth.
-    expect(ON_CHAIN_RATE_CONFIGS.some((entry) => entry.stablecoinId === "fxsave-f-x-protocol")).toBe(false);
-    expect(YIELD_ADAPTER_MANIFEST.find((entry) => entry.stablecoinId === "fxsave-f-x-protocol")
-      ?.strategies.some((entry) => entry.kind === "price-derived")).toBe(true);
+    // the same block), so the generic convertToAssets reader would under-report
+    // holder return by the fxSP NAV growth. Since 2026-12-07 (block 26574616) the
+    // reviewed no-argument nav() reader supplies the full USD value per share
+    // (1.1350975) and the concentrator pin supplies measured venue TVL.
+    expect(ON_CHAIN_RATE_CONFIGS.find((entry) => entry.stablecoinId === "fxsave-f-x-protocol")).toEqual({
+      stablecoinId: "fxsave-f-x-protocol",
+      chain: "ethereum",
+      contract: "0x7743e50f534a7f9f1791dde7dcd89f7783eefc39",
+      selector: "0xc1590cd7",
+      decimals: 18,
+      inputAmount: `0x${"0".repeat(64)}`,
+    });
+    expect(YIELD_POOL_MAP["fxsave-f-x-protocol"]).toBe("ee0b7069-f8f3-4aa2-a415-728f13e6cc3d");
+    expect(YIELD_ADAPTER_MANIFEST.find((entry) => entry.stablecoinId === "fxsave-f-x-protocol")?.strategies
+      .map((strategy) => strategy.kind)).toEqual(expect.arrayContaining(["deterministic-onchain", "native-pool"]));
+  });
+
+  it("pins the reviewed Wave 3B native pools and retires the dead curated pins", () => {
+    // Verified 2026-12-07 against the live yields.llama.fi/pools snapshot: each
+    // UUID's chain, project and symbol match, and its underlying is the tracked
+    // deployment (or the sole deposit asset of a pool named for the facility).
+    const reviewed: Record<string, string> = {
+      "earnusd-lido": "d44f890a-3dcb-5abb-a9bf-8c4e5bb62559",
+      "srusd-reservoir": "402b0554-9525-40af-8703-3c59b0aa863c",
+      "onyc-onre": "7083d6a5-e3cb-4eeb-8204-f1b735e4ecbb",
+      "mf-one-midas": "7d491f26-a03b-4eca-ae2c-e068391b15d3",
+      "mglobal-midas-fasanara": "4e11cab6-afe4-5785-ac9d-cf3b46dc67f7",
+      "mglo-midas-fasanara": "70267deb-6203-537d-b013-c861e063419c",
+      "jtrsy-anemoy": "99181d82-5589-4ae6-b737-594aa11ded9f",
+      "steakusdc-steakhouse-base": "ba68527f-8ec2-4c55-827a-8f4673ae047c",
+      "aa-falconx-mev-capital": "2eb2bdf8-c3e3-5b30-8d49-8d5232294184",
+    };
+    for (const [id, poolId] of Object.entries(reviewed)) expect(YIELD_POOL_MAP[id], id).toBe(poolId);
+    // None of the reviewed pins is shared with another coin's native pin.
+    for (const poolId of Object.values(reviewed)) {
+      expect(Object.values(YIELD_POOL_MAP).filter((pinned) => pinned === poolId)).toHaveLength(1);
+    }
+    // Dead pins retired on 2026-12-07: yoUSD reads deterministically on Base,
+    // Neutrl's PT pool left DeFiLlama, and four wrapper entries were redundant
+    // with a live native pin or a separately tracked wrapper coin.
+    expect(YIELD_POOL_MAP["yousd-yield-optimizer"]).toBeUndefined();
+    expect(YIELD_POOL_MAP["nusd-neutrl"]).toBeUndefined();
+    for (const id of ["nusd-neutrl", "usdu-unitas", "yzusd-yuzu", "fxusd-f-x-protocol"]) {
+      expect(YIELD_VARIANT_MAP[id], id).toBeUndefined();
+    }
+    expect(YIELD_POOL_MAP["usdu-unitas"]).toBe("7f980c43-5b87-4690-a11a-b0e8a5e37a63");
+    expect(YIELD_POOL_MAP["yzusd-yuzu"]).toBe("6174b1d6-8212-4964-95bf-ca9c539864ba");
+    expect(YIELD_POOL_MAP["fxusd-f-x-protocol"]).toBe("abd6c9e1-3b52-459a-a31b-9022a4dcf7e2");
+    // Flying Tulip's sftUSD stake pool lists the ftUSD deposit as its underlying.
+    expect(YIELD_VARIANT_MAP["ftusd-flying-tulip"]).toEqual({
+      variantSymbol: "sftUSD",
+      variantAddress: "0xF7D85EC4E7710f71992752eac2111312e73E9C9C",
+      variantChain: "ethereum",
+      yieldSource: "Flying Tulip staking (sftUSD)",
+      yieldType: "fee-sharing",
+    });
+    expect(TRACKED_STABLECOINS.find((coin) => coin.id === "ftusd-flying-tulip")?.contracts
+      ?.some((entry) => entry.chain === "ethereum" && entry.address.toLowerCase() === "0xf7d85ec4e7710f71992752eac2111312e73e9c9c")).toBe(true);
   });
 
   it("keeps frozen coins out of every curated yield registry", () => {
