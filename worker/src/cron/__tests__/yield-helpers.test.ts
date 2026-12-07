@@ -315,7 +315,7 @@ describe("matchAllDlPools", () => {
     expect(result).toHaveLength(1);
   });
 
-  it.each(["ftusd-flying-tulip", "thusd-theo"])("rejects deposit-matched PT and LP markets for %s wrappers", (id) => {
+  it.each(["thusd-theo"])("rejects deposit-matched PT and LP markets for %s wrappers", (id) => {
     const variant = YIELD_VARIANT_MAP[id];
     for (const project of ["pendle-v2", "spectra-v2"]) {
       for (const symbol of [variant.variantSymbol, `PT-${variant.variantSymbol}`]) {
@@ -338,17 +338,17 @@ describe("matchAllDlPools", () => {
 
   it.each([
     ["contradictory single address", ["0x1111111111111111111111111111111111111111"], false],
-    ["contradictory multi-asset set", [YIELD_VARIANT_MAP["ftusd-flying-tulip"].variantAddress!, "0x1111111111111111111111111111111111111111"], false],
+    ["contradictory multi-asset set", [YIELD_VARIANT_MAP["thusd-theo"].variantAddress!, "0x1111111111111111111111111111111111111111"], false],
     ["absent addresses", undefined, true],
     ["null addresses", null, true],
     ["empty addresses", [], true],
   ] as const)("only permits variant symbol fallback with absent evidence: %s", (_label, addresses, matches) => {
-    const variant = YIELD_VARIANT_MAP["ftusd-flying-tulip"];
+    const variant = YIELD_VARIANT_MAP["thusd-theo"];
     const wrapper = makeDlYieldPool({
       pool: "wrapper", symbol: variant.variantSymbol, chain: "Ethereum",
       underlyingTokens: addresses == null ? addresses : [...addresses],
     });
-    const result = matchAllDlPools("ftusd-flying-tulip", "ftUSD", [wrapper], {}, YIELD_VARIANT_MAP);
+    const result = matchAllDlPools("thusd-theo", "thUSD", [wrapper], {}, YIELD_VARIANT_MAP);
     expect(result.map((row) => row.pool)).toEqual(matches ? ["wrapper"] : []);
   });
 

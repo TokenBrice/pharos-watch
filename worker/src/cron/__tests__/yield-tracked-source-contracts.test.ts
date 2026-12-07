@@ -355,7 +355,7 @@ describe("tracked holder source contracts", () => {
     expect(onchain?.chain).toBeUndefined();
   });
 
-  it.each(["ftusd-flying-tulip", "thusd-theo"])("does not assign %s wrapper labels or types to a tokenization market", async (id) => {
+  it.each(["thusd-theo"])("does not assign %s wrapper labels or types to a tokenization market", async (id) => {
     const variant = YIELD_VARIANT_MAP[id];
     for (const project of ["pendle-v2", "spectra-v2"]) {
       const rejected = makeDlYieldPool({

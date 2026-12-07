@@ -1,48 +1,6 @@
 import type { YieldVariant } from "./yield-config-registry";
 
 export const YIELD_VARIANT_MAP: Record<string, YieldVariant> = {
-  // Neutrl USD -> sNUSD (savings wrapper, $188M TVL)
-  "nusd-neutrl": {
-    variantSymbol: "sNUSD",
-    variantAddress: "0x08EFCC2F3e61185D0EA7F8830B3FEc9Bfa2EE313",
-    variantChain: "ethereum",
-    variantProject: "pendle",
-    yieldSource: "Neutrl savings (sNUSD)",
-    yieldType: "lending-vault",
-  },
-  // Unitas -> sUSDu (savings wrapper, $64M TVL — governance-set rate)
-  "usdu-unitas": {
-    variantSymbol: "sUSDu",
-    variantAddress: "9ckR7pPPvyPadACDTzLwK2ZAEeUJ3qGSnzPs8bVaHrSy",
-    variantChain: "solana",
-    variantProject: "unitas",
-    yieldSource: "Unitas savings (sUSDu)",
-    yieldType: "governance-set",
-  },
-  // Yuzu USD -> syzUSD (savings wrapper, $56M TVL)
-  "yzusd-yuzu": {
-    variantSymbol: "syzUSD",
-    variantAddress: "0x6695c0f8706c5ace3bdf8995073179cca47926dc",
-    variantChain: "plasma",
-    variantProject: "yuzu-money",
-    yieldSource: "Yuzu savings (syzUSD)",
-    yieldType: "lending-vault",
-  },
-  // fxUSD -> fxSAVE (savings wrapper, $31M TVL — second source alongside Stability Pool)
-  "fxusd-f-x-protocol": {
-    variantSymbol: "fxSAVE",
-    variantChain: "ethereum",
-    yieldSource: "f(x) Protocol Savings (fxSAVE)",
-    yieldType: "lending-vault",
-  },
-  // ftUSD -> sftUSD (Flying Tulip EpochRewardsVault — delta-neutral carry yield)
-  "ftusd-flying-tulip": {
-    variantSymbol: "sftUSD",
-    variantAddress: "0xeb48218a4c35C814C7678cBcae88C6Ee037F7625",
-    variantChain: "ethereum",
-    yieldSource: "Flying Tulip staking (sftUSD)",
-    yieldType: "fee-sharing",
-  },
   // USDh -> sUSDh (Hermetica staking wrapper — BTC funding rate yield)
   "usdh-hermetica": {
     variantSymbol: "sUSDh",

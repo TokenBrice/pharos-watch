@@ -1018,32 +1018,32 @@ describe("identifyCoverageGaps", () => {
 });
 
 describe("identifyDeadCuratedPins variant liveness", () => {
-  const stablecoinId = "ftusd-flying-tulip";
+  const stablecoinId = "thusd-theo";
   const wrapperAddress = YIELD_VARIANT_MAP[stablecoinId]!.variantAddress!;
 
   it.each([
     {
       name: "contradictory underlying address evidence",
       pools: [makeDlYieldPool({
-        pool: "ethereum-sftusd-contradictory",
+        pool: "ethereum-sthusd-contradictory",
         project: "yo-protocol",
-        symbol: "sftUSD",
+        symbol: "sthUSD",
         underlyingTokens: ["0x000000000000000000000000000000000000dead"],
       })],
     },
     {
       name: "same-symbol ambiguity",
       pools: [
-        makeDlYieldPool({ pool: "ethereum-sftusd-first", project: "aave-v3", symbol: "sftUSD" }),
-        makeDlYieldPool({ pool: "ethereum-sftusd-second", project: "compound-v3", symbol: "sftUSD" }),
+        makeDlYieldPool({ pool: "ethereum-sthusd-first", project: "aave-v3", symbol: "sthUSD" }),
+        makeDlYieldPool({ pool: "ethereum-sthusd-second", project: "compound-v3", symbol: "sthUSD" }),
       ],
     },
     {
       name: "a yield-tokenization market",
       pools: [makeDlYieldPool({
-        pool: "ethereum-pendle-sftusd",
+        pool: "ethereum-pendle-sthusd",
         project: "pendle-v2",
-        symbol: "sftUSD",
+        symbol: "sthUSD",
         underlyingTokens: [wrapperAddress],
       })],
     },
@@ -1056,9 +1056,9 @@ describe("identifyDeadCuratedPins variant liveness", () => {
 
   it("clears the variant pin when the configured wrapper address resolves", () => {
     const pools = [makeDlYieldPool({
-      pool: "ethereum-sftusd-wrapper",
-      project: "flying-tulip",
-      symbol: "sftUSD",
+      pool: "ethereum-sthusd-wrapper",
+      project: "theo",
+      symbol: "sthUSD",
       tvlUsd: 3_200_000,
       underlyingTokens: [wrapperAddress],
     })];
@@ -1082,6 +1082,33 @@ describe("identifyDeadCuratedPins", () => {
     expect([...new Set(pins.map((pin) => pin.reasons.join(",")))]).toEqual(["missing-pool"]);
     // Without published ranking ids the audit cannot classify coverage.
     expect([...new Set(pins.map((pin) => pin.coverage))]).toEqual([null]);
+  });
+
+  it("no longer walks the retired Wave 3B dead pins", () => {
+    // Retired 2026-12-07: the yoUSD pendle pin and Neutrl's PT pin left
+    // DeFiLlama; the nUSD, sUSDu, syzUSD and fxSAVE wrapper entries were
+    // redundant with a live native pin or a separately tracked wrapper coin.
+    const pins = identifyDeadCuratedPins([]);
+    const walked = new Set(pins.map((pin) => `${pin.registry}:${pin.stablecoinId}`));
+    for (const key of [
+      "native-pool:yousd-yield-optimizer",
+      "native-pool:nusd-neutrl",
+      "variant-pool:nusd-neutrl",
+      "variant-pool:usdu-unitas",
+      "variant-pool:yzusd-yuzu",
+      "variant-pool:fxusd-f-x-protocol",
+    ]) {
+      expect(walked.has(key), key).toBe(false);
+    }
+    // Their live native pins still resolve when DeFiLlama lists them.
+    const live = [
+      "usdu-unitas",
+      "yzusd-yuzu",
+      "fxusd-f-x-protocol",
+    ].map((id) => makeDlYieldPool({ pool: YIELD_POOL_MAP[id]!, project: "p", symbol: "S" }));
+    for (const id of ["usdu-unitas", "yzusd-yuzu", "fxusd-f-x-protocol"]) {
+      expect(identifyDeadCuratedPins(live).some((pin) => pin.stablecoinId === id), id).toBe(false);
+    }
   });
 
   it("separates a dead config from a coverage outage and clears resolved pins", () => {

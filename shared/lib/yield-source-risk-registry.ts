@@ -652,6 +652,148 @@ export const YIELD_RISK_CONFIG = {
     rationale:
       "2026-11-07 review: OUSD routes USDC through Morpho on Ethereum, Base and Hyperliquid plus a Curve liquidity strategy. Yearn manages allocations within Origin's limits; current rebalancing is manual. Governance upgrades have a two-day timelock, but two-signature guardians can rebalance and pause capital. Redemptions take ten minutes to 24 hours and depend on strategy liquidity. Repeated audits follow the $7M November 2020 exploit; current cross-chain audit-scope verification remains incomplete.",
   },
+  // ── Wave 3B Packet Y4a: venues from the 2026-12-01 coverage-audit queue (reviewed 2026-12-06) ──
+  tydro: {
+    scores: { audits: 2, centralization: 3, fundsManagement: 2, liquidity: 3, operational: 3 },
+    confidence: "verified",
+    reviewedAt: "2026-12-06",
+    rationale:
+      "Tydro is an Aave v3.7 fork deployed October 2025 as Ink's native lending market on Kraken's OP Stack L2. 2026-12-06 review: issuer docs list Zellic's August 2026 Multiply and Payload/Economic reviews and LlamaRisk's kBTC parameter review above the inherited Aave V3 audit set, while stating that a deployment's own configuration is not covered by base audits. Onchain reads at Ink block 63101293 confirm a PermissionedPayloadsController with a 172800s Level-1 execution delay (minimum bound 0), payloads manager and guardian held by the same 4-of-8 Safe, a 4-of-9 pause-only Guardian Safe and a 2-of-2 Risk Council; Chainlink is the single price-feed source. DeFiLlama reports $508.5M TVL, all on Ink, with $343.7M borrowed; withdrawals stay utilization-dependent and the fixed-rate launch market depends on one institutional collateral issuer.",
+  },
+  "hyperliquid-earn": {
+    scores: { audits: 5, centralization: 5, fundsManagement: 3, liquidity: 2, operational: 3 },
+    confidence: "partial",
+    reviewedAt: "2026-12-06",
+    rationale:
+      "Hyperliquid Earn is HyperCore-native USDC/USDT lending against HYPE (65% LTV) and BTC (50% LTV) collateral, live since September 18, 2026. 2026-12-06 review: the public audit page covers only the legacy bridge (Zellic) and Circle's contracts; the closed-source HyperCore lending and consensus code have no public audit. The live validator API lists 27 active validators with the five Hyper Foundation validators holding about 47.7% of stake, no automatic slashing is implemented, and the March 2025 JELLY incident shows the validator set force-settling positions and delisting a market within minutes. Supplied USDC earns borrower interest less a 10% protocol liquidation buffer and withdrawals are capped by available liquidity. DeFiLlama reports $1.42B Earn TVL with a $265.1M USDC pool at 2.54% APY; the May 2026 USDC aligned-quote migration adds issuer dependence.",
+  },
+  accountable: {
+    scores: { audits: 2, centralization: 4, fundsManagement: 5, liquidity: 4, operational: 3 },
+    confidence: "partial",
+    reviewedAt: "2026-12-06",
+    rationale:
+      "Accountable's YieldApp hosts ERC-7540 asynchronous borrower vaults: only Accountable-whitelisted vault managers deploy fixed-term, open-term, looping and yield-strategy loans to named borrowers, and the optional collateral SafetyModule is still under development. 2026-12-06 review: issuer docs list ABA (April 2025), two Cyfrin reviews with formal verification, Quantstamp (October 2025), a Cyfrin re-audit and NAV and deposit-gateway reviews; open-term redemptions are batched and processed by the borrower, and borrower default falls on lenders. Onchain reads at Ethereum block 26574475 confirm the Ethereum USDC loans 0x4c37… (Drakewell Fixed Rate, AccountableOpenTerm) and 0xCBbb… (Morini FXArbUSDTRY, AccountableYield) as upgradeable proxies over USDC vaults. DeFiLlama reports $284.1M borrowed, 79% on Monad, with $30.4M of Ethereum USDC pools at 8-14% APY; reserve proofs were not independently reproduced.",
+  },
+  "apyx-protocol": {
+    scores: { audits: 2, centralization: 5, fundsManagement: 5, liquidity: 5, operational: 4 },
+    confidence: "partial",
+    reviewedAt: "2026-12-06",
+    rationale:
+      "apyUSD is an upgradeable ERC-4626 vault over apxUSD whose exchange rate adds issuer-vested preferred-share dividends to the vault balance; apxUSD itself is backed mostly by Strategy (STRC) preferred equity held offchain and has no strict $1 peg. 2026-12-06 review: issuer docs list Halborn (June 2026), two Quantstamp, Certora and Zellic reports, but the vesting schedule and upgrades sit behind an issuer AccessManager. Onchain reads at Ethereum block 26574475 show 127.06M apxUSD assets over 86.41M apyUSD shares (1.4707 rate) and a 12.24% RateView APY; redemptions are asynchronous (about a 20-day cooldown, or 3 days with a 3.5% to 0.1% fee). The issuer reserve API returned HTTP 403 and the Accountable cache returned `res: \"err\"` at review time, so the retained 2026-07-18 collateral ratio of 0.8816 and the 2026-10-27 83.8% STRC concentration could not be renewed and current coverage is unverified.",
+  },
+  spiko: {
+    scores: { audits: 2, centralization: 4, fundsManagement: 2, liquidity: 4, operational: 2 },
+    confidence: "partial",
+    reviewedAt: "2026-12-06",
+    rationale:
+      "Spiko issues AMF-regulated tokenized money-market and overnight-swap funds (USTBL, EUTBL, SAFO families) whose shares transfer only between allowlisted wallets and whose NAV is published daily by the fund administrator. 2026-12-06 review: issuer docs list Trail of Bits (October 2023, EVM), Nethermind (Starknet, MultiATM), Pessimistic (ATMv2), Halborn (Stellar), Zenith (November 2025, EVM minter) and Adevar (June 2026, Solana minter) reviews. Onchain reads at Ethereum block 26574475 show USTBL totalSupply 79.35M and a Chainlink NAV of $1.105178 (round updated 22:18 UTC), a role-mask PermissionManager with a single ADMIN member, and externally owned allowlist and mint operators. Redemptions are ERC-1363 requests that Spiko executes and pays offchain, cancelable after 14 days pending. DeFiLlama reports $87.7M Ethereum USTBL at 3.47% APY.",
+  },
+  infinifi: {
+    scores: { audits: 2, centralization: 3, fundsManagement: 5, liquidity: 4, operational: 3 },
+    confidence: "partial",
+    reviewedAt: "2026-12-06",
+    rationale:
+      "infiniFi runs a fractional-reserve structure: iUSD deposits fund liquid Aave-style farms and illiquid private-credit or Pendle positions, locked-iUSD takes first loss, and residual losses reach iUSD and siUSD holders. 2026-12-06 review: issuer docs list Spearbit (April 2025) with five addenda through December 2025, a Cantina crowd audit, Certora formal verification and ongoing Three Sigma work, plus Hypernative monitoring and a Cantina bounty. Onchain reads at Ethereum block 26574475 confirm a 4-of-7 team Safe, 10800s short and 604800s long timelocks (the docs describe the short delay as one day), a GOVERNOR role split between a protocol claimer contract and the long timelock, an eight-member PAUSE role, and siUSD holding 47.10M iUSD over 42.64M shares. siUSD unstakes instantly to iUSD, but iUSD exits depend on the redemption queue, maturing illiquid assets or depegged AMM sales; offchain NAV inputs were not independently verified.",
+  },
+  "fluid-lite": {
+    scores: { audits: 3, centralization: 3, fundsManagement: 4, liquidity: 3, operational: 3 },
+    confidence: "partial",
+    reviewedAt: "2026-12-06",
+    rationale:
+      "Fluid Lite USD is Instadapp's upgradeable ERC-4626 USDC vault whose share price is an internally accrued exchange rate (the greater of a 6.00% fixed rate and $3M per year over supply) that the owner can raise by up to 200 bps per reconciliation and cannot lower, rather than a mark-to-market strategy valuation. 2026-12-06 review: the Fluid audit index lists PeckShield, StateMind, MixBytes and Cantina reports for the core protocol and Immunefi lists Fluid Lite in scope, but no Lite-specific report is published and the strategy handler sits behind an upgradeable proxy. Onchain reads at Ethereum block 26574475 confirm a one-day FluidTimelockController owner, an Avocado secondary owner, a 5 bps withdrawal fee, unpaused withdrawals, a 1.0633 exchange rate, $29.49M total assets and only 642 USDC idle. DeFiLlama reports a $29.5M Ethereum USDC pool at 10.17% APY; the deployed strategy was not independently reviewed.",
+  },
+  lagoon: {
+    scores: { audits: 2, centralization: 5, fundsManagement: 4, liquidity: 4, operational: 3 },
+    confidence: "partial",
+    reviewedAt: "2026-12-06",
+    rationale:
+      "Lagoon is ERC-7540 asynchronous vault infrastructure where each curator-run vault has its own admin, curator, valuation provider and withdrawal processing, so the venue inherits every vault's operator controls. 2026-12-06 review: issuer docs list seven Nethermind reviews (v0.1.0 through v0.5.2), two Trail of Bits reviews (v0.5.0, v0.6.0) and a January 2026 low-level bug disclosure. Onchain reads at Ethereum block 26574475 show the four largest USDC vaults (Syntropia, Gami, Tulipa, Gami High Yield; $36.7M combined) all reporting `isTotalAssetsValid() == false`, i.e. expired valuations gating settlement, with Gami USDC administered by a 1-of-3 Safe and the other three admins being externally owned accounts; fee, pause and lifecycle powers sit with those admins. DeFiLlama lists 48 Lagoon pools across 17 chains; curator strategies and valuation methods were not reviewed per vault.",
+  },
+  frax: {
+    scores: { audits: 2, centralization: 4, fundsManagement: 3, liquidity: 3, operational: 3 },
+    confidence: "partial",
+    reviewedAt: "2026-12-06",
+    rationale:
+      "The Frax venue covers sFRAX and sfrxUSD, whose Benchmark Yield Strategy rotates staked frxUSD across Ethena carry, Aave/Curve/Convex/Euler/Fraxlend AMOs and tokenized T-bill venues under DAO-approved allocations. 2026-12-06 review: the audit index lists repeated Trail of Bits, Certora, ChainSecurity (July 2025 sfrxUSD update) and Zellic (July 2025 frxUSD, October 2026 ecosystem) reports plus a 10%-of-exploit bounty. Onchain reads at Ethereum block 26574475 show sfrxUSD holding 31.32M frxUSD over 25.59M shares (1.224 rate), asset frxUSD, and a `timelockAddress()` that resolves to a 3-of-6 Gnosis Safe rather than a timelock; frxUSD issuance and collateral management are delegated to Frax Inc under FIP-432 with enshrined custodians. sfrxUSD redeems without lock or fees, but frxUSD redemption depends on custodian asset availability. DeFiLlama yields lists a $65.3M sFRAX pool and a $31.3M sfrxUSD pool at 4.9% APY, while the project TVL series reports $20.2M on Ethereum; allocator roles and custodian reserves were not re-verified.",
+  },
+  "aegis-yusd": {
+    scores: { audits: 2, centralization: 5, fundsManagement: 4, liquidity: 4, operational: 3 },
+    confidence: "verified",
+    reviewedAt: "2026-12-06",
+    rationale:
+      "Aegis YUSD is a KYC-gated stablecoin minted against USDC/USDT/DAI that is converted to Bitcoin and hedged with short coin-margined BTC perpetuals; sYUSD is the upgradeable ERC-4626 staking receipt. 2026-12-06 review: the issuer security page (updated December 2, 2026) lists Hacken (December 2024), Hashlock (June and July 2025), FailSafe (December 2025) and Sherlock (March 2026) audits, Copper and Fireblocks custody with ClearLoop, and a 3-of-5 admin Safe that owns the non-upgradeable token and minting contracts and can pause, re-fee, re-minter or upgrade sYUSD immediately while setting an operator-written YUSD price; only the admin handover waits three days. Onchain reads at Ethereum block 26574475 confirm the 3-of-5 Safe and sYUSD holding 11.57M YUSD over 10.86M shares with a 604800s cooldown. Redemptions are issuer-approved requests paid at the lowest of signed, Chainlink and Aegis oracle values. DeFiLlama reports $33.3M YUSD at 6.2% APY.",
+  },
+  // ── Wave 3B Packet Y4b: remaining coverage-audit venues (reviewed 2026-12-07) ──
+  "circle-usyc": {
+    scores: { audits: 4, centralization: 4, fundsManagement: 2, liquidity: 3, operational: 2 },
+    confidence: "partial",
+    reviewedAt: "2026-12-07",
+    rationale:
+      "USYC is the onchain share of the Hashnote International Short Duration Yield Fund (Cayman, CIMA), issued by Circle International Bermuda under a BMA DABA license and backed by short-term Treasuries and reverse repo at the Marex prime broker. 2026-12-07 review: issuer docs state the ERC-20 is externally audited but publish no report, and none was located at the major firms. Onchain reads at Ethereum block 26574625 confirm UUPS proxies for the token and the USDC Teller whose owner-only upgradeToAndCall, the RolesAuthority and the NAV aggregator are all keypair wallets holding no code (Fireblocks MPC per docs) with no Safe or timelock; totalSupply is 27.89M and the oracle answered $1.145931 at round 567 (2026-12-04T13:35:23Z, business-day reporting), while the second oracle linked from the token-price page answers zero. Redemptions run 24/7 into USDC through the Teller subject to issuer liquidity limits, and fees are 10% of yield plus 4 bps subscription and 3 bps redemption. DeFiLlama lists a $31.96M Ethereum USYC pool at 3.30%.",
+  },
+  "fx-protocol": {
+    scores: { audits: 2, centralization: 3, fundsManagement: 3, liquidity: 3, operational: 3 },
+    confidence: "verified",
+    reviewedAt: "2026-12-07",
+    rationale:
+      "f(x) Protocol V2 mints fxUSD as a WBTC/wstETH CDP stablecoin and defends its peg through the FxUSDBasePool stability pool, which swaps fxUSD against USDC on Chainlink prices; fxSAVE is Concentrator's ERC-4626 receipt that auto-compounds wstETH/WBTC rewards from xPOSITION fees, reserve yield and Aave into more fxUSD and USDC. 2026-12-07 review: the audit index lists Secbit reviews from June 2023 through January 2026 (including fxSAVE and the StabilityPoolUSDCStrategy in March 2025), Trail of Bits (April and July 2024) and OpenZeppelin (August 2025 V2). Onchain reads at Ethereum block 26574625 confirm a 6-of-9 operational Safe, a 259200s timelock that owns the FxProxyAdmin behind the fxUSD, base pool, PoolManager, PegKeeper, fxSAVE and market proxies, and a 3-of-4 pause-only emergency Safe; docs exempt oracle-source updates from the timelock. fxSAVE holds 21.15M base-pool shares over 18.86M shares, exits are two-step with the instant route charging a fee, and the underlying yield depends on xPOSITION fees, reserve and Aave yield, FXN emissions and Curve peg defense. DeFiLlama lists the $22.06M stability pool under fx-protocol at 7.03%, while the $21.4M fxSAVE vault is listed separately under Concentrator (ee0b7069…).",
+  },
+  "vaneck-treasury-fund": {
+    scores: { audits: 2, centralization: 4, fundsManagement: 2, liquidity: 3, operational: 2 },
+    confidence: "partial",
+    reviewedAt: "2026-12-07",
+    rationale:
+      "VBILL is VanEck's BVI Professional Fund token (short-duration Treasuries and repo, State Street custodian, Securitize transfer agent) advised by Van Eck Absolute Return Advisers, distributed as a Securitize DSToken whose yield is paid as daily token distributions at a $1.00 NAV. 2026-12-07 review: the DSToken repository lists Halborn (October 2025) and Cyfrin (October 2025) v4 reviews plus 2026 Cyfrin reviews of investor locks, compliance, the global denylist and scaled UI amounts. Onchain reads at Ethereum block 26574625 confirm the UUPS DSToken is owned by an issuer wallet holding no code (immediate upgrade authority), totalSupply is 31.67M and the NAVLink oracle (owned by a 4-of-N Safe) answered $1.00 at 2026-12-06T14:19:59Z. Securitize terms lock transfers and redemptions for 72 hours after issuance, offer USDC smart-contract purchases only on the Ethereum share class, and settle fund redemptions daily subject to market or blockchain delays; RedStone is the designated NAV oracle and Aave Horizon accepts VBILL as collateral. DeFiLlama lists VBILL pools on Ethereum ($31.67M), BSC ($21.74M), Solana ($4.28M) and Avalanche ($0.71M) at 3.87%.",
+  },
+  current: {
+    scores: { audits: 2, centralization: 3, fundsManagement: 2, liquidity: 3, operational: 3 },
+    confidence: "partial",
+    reviewedAt: "2026-12-07",
+    rationale:
+      "Current Finance is a Sui lending protocol of isolated overcollateralized markets with flash-loan Multiply and Margin products, positioned as a capital market for tokenized yield. 2026-12-07 review: the audit index lists a Sherlock contest, Asymptotic lending, leverage and governance audits with formal verification and a continuous retainer, Movebit governance and FLP reviews and a Scalebit penetration test, and Zellic is listed as a full auditor. Docs describe per-second token-bucket and 24-hour sliding-window outflow limiters, supply and borrow caps, a single Pyth source with EMA-spot, staleness and confidence checks, and asymmetric authority: a Watcher (held by an off-chain monitoring bot) pauses immediately, a Param-Modifier waits a 24-hour timelock with a 12-hour window, and capabilities sit with an off-chain multisig. A checkpoint-pinned read (353176240) shows the MainMarket with 19 reserves and 54,584 obligations; the package upgrade authority and reserve cash were not readable with the public helper. DeFiLlama reports $37.06M TVL with $47.64M borrowed, and Sui USDC ($8.66M) and USDSUI ($4.48M) pools at 7.88% and 6.66%, mostly reward points.",
+  },
+  "openeden-tbill": {
+    scores: { audits: 2, centralization: 3, fundsManagement: 3, liquidity: 3, operational: 2 },
+    confidence: "verified",
+    reviewedAt: "2026-12-07",
+    rationale:
+      "TBILL is the token of OpenEden's BVI Registered Professional Fund holding short-dated US Treasuries managed and custodied by BNY, issued through an EIP-4626-derived vault to KYC-whitelisted investors. 2026-12-07 review: the docs list Verichains (March 2023) and Hacken (October 2023), and Hacken's November 2024 vault v2 review covers Ethereum, Arbitrum and Base with seven findings (two Medium) resolved, mitigated or accepted. Onchain reads at Ethereum block 26574625 confirm a UUPS token owned by an 86400s TimelockController whose proposers are 3-of-N and 4-of-N Safes, whose executor is the 4-of-N Safe and whose admin is renounced, a KYC Manager owned by a 3-of-N Safe, and a non-upgradeable price oracle that answered $1.16583059 at round 1245 (2026-12-04T00:09:11Z); totalSupply is 16.94M. Subscriptions are instant in USDC while redemptions depend on off-chain USD liquidity held at custodians, and NAV is published daily and monthly by the administrator with an EY controls review. DeFiLlama lists $19.75M on Ethereum and $11.44M on XRPL at 3.33%.",
+  },
+  "mystic-finance-lending": {
+    scores: { audits: 2, centralization: 5, fundsManagement: 3, liquidity: 4, operational: 3 },
+    confidence: "partial",
+    reviewedAt: "2026-12-07",
+    rationale:
+      "Mystic deploys Morpho-based lending on Flare, Citrea and Plume; the Flare Core USDT0 vault is a Morpho VaultV2 that deposits USDT0 into one Morpho market through a MorphoMarketV1AdapterV2, so lenders carry Morpho market liquidity plus the vault owner's allocation control. 2026-12-07 review: the audit index inherits Morpho's core audits and lists Hacken for the sunsetted Plume permissioning and custodian integration and Kann Audits and Octane for the myPLUME liquid staking token; the Morpho REST API requires a key and the addresses page lists only Plume. Pinned Flare reads at block 76257640 show totalAssets of 10.18M USDT0 over 9.84M shares, a 10% performance fee, one adapter, and an owner and curator that are externally owned accounts holding no code; the curator is an allocator, no sentinel is set and timelock(bytes4) reverted for every tested selector. DeFiLlama reports $17.57M TVL ($12.24M on Flare) and a $10.17M COREUSDT0 pool at 6.94%, while a second `mystic-finance` adapter lists the same three Flare vaults as double-counted.",
+  },
+  gaib: {
+    scores: { audits: 4, centralization: 5, fundsManagement: 5, liquidity: 4, operational: 3 },
+    confidence: "verified",
+    reviewedAt: "2026-12-07",
+    rationale:
+      "sAID is GAIB's ERC-4626 share of an AI-infrastructure financing portfolio funded by AID, a stablecoin minted against USDC/USDT/DAI; its NAV is issuer-reported monthly and unstaking uses a loss-adjusted NAV, a 30-day cooldown and a FIFO queue paid from operator-managed liquidity. 2026-12-07 review: the only published audit of the AID and sAID contracts is Octane Security's 26 October 2025 automated analysis with team feedback (two Medium findings on the unenforced per-block mint cap and deny-list self-renounce plus one Informational, all resolved or acknowledged). Onchain reads at Ethereum block 26574625 show UUPS proxies with no admin slot whose DEFAULT_ADMIN_ROLE is held jointly by an externally owned deployer wallet and a 3-of-5 Safe, so a single key can upgrade both tokens; sAID holds 13.82M AID over 12.50M shares with a 2592000s cooldown and instant withdrawals disabled while it is positive. The repo's 2026-09-30 reserve review could not verify the Treasury/stablecoin split, and GAIB retains a 20% protocol fee on rewards. DeFiLlama lists a $13.76M SAID pool at 11.2%.",
+  },
+  autofinance: {
+    scores: { audits: 2, centralization: 3, fundsManagement: 3, liquidity: 3, operational: 2 },
+    confidence: "partial",
+    reviewedAt: "2026-12-07",
+    rationale:
+      "autoUSD is Tokemak/Auto Finance's ERC-4626 Autopool over USDC, deployed across Curve stablecoin LP destinations and revalued at least every 24 hours through safe (Chainlink/Redstone/Tellor) and spot (trial-swap) prices, with deposits valued at the higher and withdrawals at the lower bound. 2026-12-07 review: the audit index lists Hexens autoUSD (March 2025, findings including an unprotected initialize all fixed), Hexens Autopilot (May and July 2024), Certora's LMPStrategy formal verification, Halborn's 2023 Autopilot and pricing reviews and Sherlock and Hats contests. Onchain reads at Ethereum block 26574625 confirm a transparent proxy behind a ProxyAdmin owned by a 6-of-11 Safe and a SystemRegistry owned by a second 6-of-11 Safe, with permissions routed through an immutable AccessController and a SystemSecurity global pause; totalAssets are 2.53M USDC over 2.27M shares. Withdrawals carry no lockup but depend on destination unwinds and the asymmetric valuations. DeFiLlama reports $21.40M TVL ($18.19M Ethereum) and USDC pools of $2.53M on Ethereum, $2.68M on Base and $0.35M on Arbitrum at about 7-8%.",
+  },
+  save: {
+    scores: { audits: 2, centralization: 2, fundsManagement: 3, liquidity: 3, operational: 3 },
+    confidence: "verified",
+    reviewedAt: "2026-12-07",
+    rationale:
+      "Save (formerly Solend) is Solana's longest-running lending market, a fork of spl-token-lending with a main pool, isolated pools for riskier assets and permissionless pools; the audited queue row is its Solana DAI reserve. 2026-12-07 review: the audit page lists Kudelski (the published solend-audit-v1.0 report) with Neodyme and OSEC named in the risk docs, and a slot-pinned read (478383540) shows the program's upgrade authority revoked (last deploy slot 350,614,570), so those reports cover the live code and the docs' statement that the team holds the upgrade keypair is stale. Lending-market owners can still change reserve limits and parameters, and a Recovery Mode council may re-parameterize markets and force liquidations without penalty during turmoil; bad debt in the main pool has been covered from the insurance fund. Documented incidents are the June 2022 $108M whale loan crisis, the November 2022 $1.26M USDH oracle exploit and the FTX-collapse liquidations. DeFiLlama reports $51.37M TVL with $25.29M borrowed and a $7.98M DAI pool at 0% APY.",
+  },
+  "mellow-core": {
+    scores: { audits: 2, centralization: 3, fundsManagement: 4, liquidity: 3, operational: 3 },
+    confidence: "partial",
+    reviewedAt: "2026-12-07",
+    rationale:
+      "Mellow Core Vaults are modular curator-run vault infrastructure (deposit/redeem queues, privileged oracle reports, verifiers, subvaults); Lido's earnUSD MetaVault allocates USDC/USDT across earnUSDc and earnUSDe subvaults running lending, structured, liquidity and leveraged strategies including CEX venues via Copper and Ceffu. 2026-12-07 review: Lido's audit page lists the Sherlock contest (July 2025), Nethermind core (September 2025) and deployment verification of 37 Ethereum contracts, incremental Nethermind reviews through April 2026 and MixBytes SyncRedeemQueue and migrator reviews through July 2026, with a Sherlock bug bounty. Lido's deployment page lists 5-of-8 Proxy Admin and Lazy Vault Admin, 3-of-8 Active Vault Admin and Oracle Updater, 3-of-6 and 3-of-7 curator, 3-of-5 Lido Pauser and 1-of-8 Mellow Pauser Safes; onchain reads at Ethereum block 26574625 confirm the Timelock Controller (getMinDelay == 0), the 5-of-8 proposer Safe, executor Safes at thresholds 3 and 1-of-8, and the threshold-5 Proxy Admin Safe acting directly on the earnUSD share, vault and oracle proxies (the other role Safes were not read onchain). Ordinary exits use a non-cancellable queue of about three days plus a rate-limited instant rail; earnUSD has 52.98M shares and DeFiLlama lists $55.37M at 5.45%.",
+  },
 } satisfies Record<string, YieldRiskConfigEntry>;
 
 export type YieldRiskConfigProtocol = keyof typeof YIELD_RISK_CONFIG;
@@ -673,6 +815,7 @@ const YIELD_RISK_CONFIG_PROTOCOL_ALIASES: Record<string, YieldRiskConfigProtocol
   // auto-discovery `pool.project` slot resolves a tier instead of staying unknown.
   "pendle-v2": "pendle",
   sdai: "spark-savings",
+  "centrifuge-protocol": "centrifuge",
 };
 
 /**
@@ -747,9 +890,18 @@ export const YIELD_VARIANT_CHILD_VENUE_PROTOCOLS: Readonly<Record<string, string
   // above; protocols without a review retain an unknown tier.
   "savusd-avant": "avant",
   "sfrxusd-frax": "frax",
+  "sfrax-frax": "frax",
   "susn-noon": "noon-capital",
   "susde-ethena": "ethena",
   "wsrusd-reservoir": "reservoir-protocol",
+  // Wave 3B Tier-1 onchain readers whose venues have independent reviews above.
+  "aa-falconx-mev-capital": "pareto-credit",
+  "syusd-aegis": "aegis-yusd",
+  "autousd-auto-finance": "autofinance",
+  "cusdo-openeden": "openeden-usdo",
+  "fxsave-f-x-protocol": "fx-protocol",
+  "siusd-infinifi": "infinifi",
+  "fliteusd-fluid": "fluid-lite",
 };
 
 function isYieldRiskConfigProtocol(value: string): value is YieldRiskConfigProtocol {

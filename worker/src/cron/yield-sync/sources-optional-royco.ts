@@ -8,6 +8,28 @@ import { USER_AGENT } from "../../lib/constants";
 import { fetchJsonWithRetry } from "../../lib/fetch-retry";
 import { logWorkerEvent } from "../../lib/structured-log";
 import { YIELD_VARIANT_MAP } from "../../lib/yield-config/yield-config-variants";
+import type { YieldVariant } from "../../lib/yield-config/yield-config-registry";
+
+/**
+ * Untracked wrapper receipt tokens that Royco Dawn tranches can deposit directly,
+ * independent of DeFiLlama Layer-2 pool pins in YIELD_VARIANT_MAP.
+ */
+const ROYCO_DEPOSIT_WRAPPER_VARIANTS: Readonly<Record<string, YieldVariant>> = {
+  "nusd-neutrl": {
+    variantSymbol: "sNUSD",
+    variantAddress: "0x08EFCC2F3e61185D0EA7F8830B3FEc9Bfa2EE313",
+    variantChain: "ethereum",
+    yieldSource: "Neutrl staking (sNUSD)",
+    yieldType: "nav-appreciation",
+  },
+  "ftusd-flying-tulip": {
+    variantSymbol: "sftUSD",
+    variantAddress: "0xeb48218a4c35c814c7678cbcae88c6ee037f7625",
+    variantChain: "ethereum",
+    yieldSource: "Flying Tulip staking (sftUSD)",
+    yieldType: "fee-sharing",
+  },
+};
 import { buildTrackedYieldAssetIndex } from "./identity";
 import { resolveVaultDepositToken } from "./optional-source-identity";
 import {
@@ -109,7 +131,10 @@ export interface RoycoDawnSourceResult {
 
 export async function fetchRoycoDawnSources(signal?: AbortSignal): Promise<RoycoDawnSourceResult> {
   const budget = createOptionalSourceBudget("Royco Dawn sources", OPTIONAL_PROTOCOL_API_BUDGET_MS, signal);
-  const trackedByAddress = buildTrackedYieldAssetIndex(WORKER_ACTIVE_STABLECOINS, YIELD_VARIANT_MAP);
+  const trackedByAddress = buildTrackedYieldAssetIndex(WORKER_ACTIVE_STABLECOINS, {
+    ...YIELD_VARIANT_MAP,
+    ...ROYCO_DEPOSIT_WRAPPER_VARIANTS,
+  });
   const observedAt = Math.floor(Date.now() / 1000);
   const results: ResolvedYieldCandidate[] = [];
 

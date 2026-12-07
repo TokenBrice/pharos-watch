@@ -57,8 +57,9 @@ export const YIELD_POOL_MAP: Record<string, string> = {
   // syrupUSDT - maple native USDT pool, Ethereum, $1.4B TVL, ~4.4% APY
   //             (syrupUSDT is the yield wrapper for USDT deposits into Maple)
   "syrupusdt-maple": "8edfdf02-cdbb-43f7-bca6-954e5fe56813",
-  // yoUSD - pendle SY yield token, Base, $1.3M TVL, ~8.0% APY
-  "yousd-yield-optimizer": "c7c9e2c5-a3ea-4e6e-80d7-090fd2d604c5",
+  // yoUSD - Yield Optimizer strategies are read deterministically by the
+  //         Base ERC-4626 reader; the former pendle SY pin c7c9e2c5-... is gone
+  //         from DeFiLlama and no native pool replaced it.
   // DUSD - makina native machine share, Ethereum, $5.8M TVL, ~4.0% APY
   "dusd-dialectic": "a0387f4b-18ba-5fb5-8171-0f177254dfeb",
   // bUSD0 - usual-usd0 liquid bond, Ethereum, $500M+ TVL, ~3.3% APY
@@ -93,8 +94,8 @@ export const YIELD_POOL_MAP: Record<string, string> = {
   "wsrusd-reservoir": "d646f32f-d5af-4e34-a29f-8ebeea6a8520",
   // savUSD - Avant native savings, Avalanche, $62M TVL, APY via savUSD/avUSD exchange-rate growth
   "savusd-avant": "c74227a1-e738-4021-bbe1-13363815aecb",
-  // Neutrl USD -> sNUSD - pendle PT-buying pool, Ethereum, $41M TVL, ~7.5% APY
-  "nusd-neutrl": "0f38d9a4-8e34-4abc-b9ba-25f326ef7828",
+  // Neutrl USD -> sNUSD: the pendle PT-buying pin 0f38d9a4-... left DeFiLlama
+  // and Neutrl paused ordinary mint/redemption in August 2026; no native pool.
   // Yuzu USD -> syzUSD - yuzu-money native savings, Plasma, $28M TVL, ~7.3% APY
   "yzusd-yuzu": "6174b1d6-8212-4964-95bf-ca9c539864ba",
   // Staked Yuzu USD (syzUSD) - shares the yuzu-money Plasma savings pool with parent yzusd-yuzu (DefiLlama tracks only the SYZUSD wrapper)
@@ -124,4 +125,39 @@ export const YIELD_POOL_MAP: Record<string, string> = {
   "fliteusd-fluid": "488f06db-5a36-450e-9ba9-b4321be39c7c",
   // StableEarn Prime PYUSD (gPYUSDse) - morpho-blue on Stable, $77.5M TVL
   "gpyusdse-galaxy": "7fd83ff8-a794-53fc-8652-7453a856c2b9",
+  // ── Wave 3B Y2/Y3/Y4: verified 2026-12-07 against yields.llama.fi/pools ──
+  // earnUSD - Lido Earn USD Mellow vault, Ethereum, $55.4M TVL (poolMeta "Lido
+  //           earnUSD"; the on-chain token is symbol earnUSD / name "Lido Earn
+  //           USD" at block 26574616 and exposes no ERC-4626 rate selector).
+  "earnusd-lido": "d44f890a-3dcb-5abb-a9bf-8c4e5bb62559",
+  // fxSAVE - concentrator, Ethereum, $21.4M TVL; underlying is fxSP. Supplies
+  //          measured venue TVL for the nav() Tier-1 reader as a DL alternative.
+  "fxsave-f-x-protocol": "ee0b7069-f8f3-4aa2-a415-728f13e6cc3d",
+  // Pareto FalconX credit vault (USDC deposit, poolMeta "FalconX"), Ethereum,
+  // $139.0M TVL = IdleCDO getContractValue() 139016998776231 USDC at block
+  // 26574616. TVL for the virtualPrice(AA) Tier-1 reader and its DL alternative.
+  "aa-falconx-mev-capital": "2eb2bdf8-c3e3-5b30-8d49-8d5232294184",
+  // srUSD - reservoir-protocol savings vault, Ethereum, $0.6M TVL. The share
+  //         exposes no ERC-4626/exchange-rate selector at block 26574616.
+  "srusd-reservoir": "402b0554-9525-40af-8703-3c59b0aa863c",
+  // ONyc - OnRe native insurance-collateral pool, Solana, $249.9M TVL; the
+  //        Kamino ONYC market is a separate lending venue and stays unpinned.
+  "onyc-onre": "7083d6a5-e3cb-4eeb-8204-f1b735e4ecbb",
+  // Midas RWA vaults (DeFiLlama lists the USDC deposit as symbol and the share
+  // contract as underlying). Each underlying below is the tracked deployment.
+  // mF-ONE on Ethereum, $66.6M TVL.
+  "mf-one-midas": "7d491f26-a03b-4eca-ae2c-e068391b15d3",
+  // mGLOBAL on Ethereum, $50.8M TVL.
+  "mglobal-midas-fasanara": "4e11cab6-afe4-5785-ac9d-cf3b46dc67f7",
+  // mGLO on Base, $103.8M TVL. The Robinhood Chain sibling 38cae0ab-... ($88.0M)
+  // shares the deployment family but is not aggregated here.
+  "mglo-midas-fasanara": "70267deb-6203-537d-b013-c861e063419c",
+  // JTRSY - Anemoy Treasury Fund via centrifuge-protocol (poolMeta "JTRSY
+  //         deRWA"), Ethereum, $14.3M TVL; underlying is the tracked JTRSY share.
+  "jtrsy-anemoy": "99181d82-5589-4ae6-b737-594aa11ded9f",
+  // steakUSDC - Steakhouse Prime USDC Morpho vault on Base, $107.3M TVL. The
+  //             tracked 0xbeef0e08... vault's totalAssets was 107,207,919 USDC
+  //             at Base block 67056570; the sibling Base STEAKUSDC pools
+  //             81ae8812-... ($92.5M) and 7820bd3c-... ($7.8M) do not match.
+  "steakusdc-steakhouse-base": "ba68527f-8ec2-4c55-827a-8f4673ae047c",
 };
