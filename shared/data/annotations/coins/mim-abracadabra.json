@@ -1,5 +1,6 @@
 [
   {"date":"2022-01-27","kind":"governance","label":"Wonderland 0xSifu scandal, Abracadabra co-founder reputational hit","severity":"high","note":"2022-01-27: Wonderland TIME treasury 0xSifu scandal exposed Abracadabra co-founder; major reputational hit on MIM issuer."},
   {"date":"2022-05-12","kind":"depeg","label":"Terra/UST contagion, MIM depeg low ~$0.93","severity":"high","note":"2022-05-12: Terra/UST collapse contagion; MIM depeg low ~$0.93."},
-  {"date":"2025-03-25","kind":"exploit","label":"GMX cauldron exploit, ~$13M MIM drained from Arbitrum","severity":"high","note":"2025-03-25: GMX cauldron exploit drained ~$13M MIM from Arbitrum markets."}
+  {"date":"2025-03-25","kind":"exploit","label":"GMX cauldron exploit, ~$13M MIM drained from Arbitrum","severity":"high","note":"2025-03-25: GMX cauldron exploit drained ~$13M MIM from Arbitrum markets."},
+  {"date":"2026-06-08","kind":"depeg","label":"Liquidity drain and insolvency, MIM collapses to $0.0799 (-9,201 bps)","severity":"high","href":"https://snapshot.box/#/s:abracadabrabymerlinthemagician.eth/proposal/0x75596fc0bf2d86573de1754f4c8cf1228a4795ffa48ce47013cedb1daf2ae23e","note":"2026-06-08: Following prior cauldron exploits and the June 2 stewardship transition, MIM broke below par from $0.9895 to an open recorded low of $0.0799 (-9,201 bps) as liquidity drained and emergency rate hikes failed to restore parity. Abracadabra's 2026-09-29 orderly wind-down Snapshot proposal acknowledged MIM was severely under-backed with no viable path back to parity (~$0.04 actionable backing)."}
 ]
