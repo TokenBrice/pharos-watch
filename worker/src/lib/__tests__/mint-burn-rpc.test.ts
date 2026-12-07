@@ -250,6 +250,83 @@ describe("mint/burn ordered RPC fallback", () => {
     expect(fallbackPages.every((call) => Number(logRange(call).toBlock) <= fallbackHead)).toBe(true);
   });
 
+  it("resolves supply-proof boundary and event timestamps in ascending block order so budget-capped scans keep a retryable frontier", async () => {
+    const swan = MINT_BURN_CONFIGS.find((entry) => entry.stablecoinId === "swanusd-swan")!;
+    const rpcEndpoints = mintBurnRpcEndpoints("ethereum", "alchemy-test");
+    const fromBlock = swan.startBlock;
+    const scanTo = fromBlock + 100;
+    const mintLogs: AlchemyLogEntry[] = Array.from({ length: 60 }, (_, idx) => {
+      const blockNum = fromBlock + 10 + idx;
+      return {
+        address: swan.contractAddress,
+        topics: [MINT_BURN_TRANSFER_TOPIC, word(0), word(idx + 1)],
+        data: `0x${(1_000n * 10n ** BigInt(swan.decimals)).toString(16).padStart(64, "0")}`,
+        blockNumber: `0x${blockNum.toString(16)}`,
+        blockHash: word(100 + idx),
+        transactionHash: word(1000 + idx),
+        transactionIndex: "0x0",
+        logIndex: "0x0",
+        removed: false,
+      };
+    });
+    const timestampBatches: number[][] = [];
+    recorder((_url, call) => {
+      if (call.method === "eth_getLogs") {
+        const filter = call.params[0] as { topics?: unknown[] };
+        const isMint = Array.isArray(filter.topics) && filter.topics[1] === word(0);
+        return { result: isMint ? mintLogs : [] };
+      }
+      if (call.method === "eth_getBlockByNumber") {
+        const blockNum = Number(call.params[0]);
+        const idx = blockNum - (fromBlock + 10);
+        return {
+          result: {
+            number: call.params[0],
+            timestamp: RECENT_TIMESTAMP_HEX,
+            hash: idx >= 0 && idx < 60 ? word(100 + idx) : word(12),
+          },
+        };
+      }
+      return { result: null };
+    });
+    const origFetch = globalThis.fetch;
+    vi.stubGlobal("fetch", vi.fn(async (url: RequestInfo | URL, options?: RequestInit) => {
+      const parsed = JSON.parse(String(options?.body ?? "null")) as Call | Call[];
+      if (Array.isArray(parsed) && parsed.every((c) => c.method === "eth_getBlockByNumber")) {
+        timestampBatches.push(parsed.map((c) => Number(c.params[0])));
+      }
+      return origFetch(url, options);
+    }));
+    // Budget of 3 allows 2 eth_getLogs calls (mint + burn) and exactly 1 batch of 50 timestamps.
+    const { db } = fixtures.open();
+    try {
+      const result = await syncMintBurnConfig({
+        db,
+        config: swan,
+        key: mintBurnConfigKey(swan),
+        tier: "extended",
+        fromBlock,
+        scanTo,
+        chainHead: scanTo,
+        rpcEndpoints,
+        configBudgetLimit: 3,
+        runTimestamp: RECENT_TIMESTAMP + 60,
+        priceContext: { priceObservations: new Map(), priceHistory: new Map() },
+        chainTimestampCache: new Map(),
+        txContextCache: new Map(),
+        affectedHours: new Map(),
+      });
+      expect(timestampBatches).toHaveLength(1);
+      expect(timestampBatches[0]![0]).toBe(fromBlock);
+      expect(timestampBatches[0]![timestampBatches[0]!.length - 1]).toBe(fromBlock + 58);
+      expect(result.summary.missingTimestampCount).toBe(12);
+      expect(result.summary.earliestMissingTimestampBlock).toBe(fromBlock + 59);
+      expect(result.summary.earliestMissingTimestampBlock!).toBeGreaterThan(fromBlock);
+    } finally {
+      fixtures.closeAll();
+    }
+  });
+
   it.each(["ethereum", "base", "arbitrum", "optimism"])("never reaches disabled %s Dwellir", async (chain) => {
     const map = buildChainRpcs("alchemy-test", undefined, { dwellirApiKey: "dwellir-test", dwellirRoutingDisabledChains: new Set(["ethereum", "base", "arbitrum", "optimism"]) });
     const endpoints = mintBurnRpcEndpoints(chain, "alchemy-test", map);

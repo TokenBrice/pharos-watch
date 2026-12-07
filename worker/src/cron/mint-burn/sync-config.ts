@@ -372,13 +372,16 @@ export async function syncMintBurnConfig(input: SyncMintBurnConfigInput): Promis
       conservationLogs.push({ eventDef, logs: fetched.logs });
     }
   }
+  // Sort ascending so fromBlock and the earliest event blocks resolve first:
+  // when timestamp lookups exhaust the per-config budget, earliestMissingTimestampBlock
+  // stays above fromBlock and retry prefixes can still certify a partial frontier.
   const timestampRequiredBlocks = [
     ...new Set(allConfigLogs.flatMap(({ eventDef, logs }) =>
       logs
         .map((log) => timestampRequiredBlockForLog(config, eventDef, log))
         .filter((block): block is number => block != null),
     ).concat(requiresSupplyProof ? [fromBlock, scanTo] : [])),
-  ];
+  ].sort((a, b) => a - b);
   const blockTimestamps = timestampRequiredBlocks.length > 0
     ? await withRpcRequestOperation(key, "event-timestamps", () => resolveMintBurnBlockTimestamps(rpcEndpoints, timestampRequiredBlocks, configBudget, {
         signal,
