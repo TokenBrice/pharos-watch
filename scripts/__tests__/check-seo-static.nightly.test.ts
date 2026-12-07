@@ -414,12 +414,17 @@ describe("check-seo-static", () => {
 
   it("checks static image files and admits R2-first mapped /og/v2/ and API dossier previews", async () => {
     const root = await makeOutDir();
-    const hStatic = "a".repeat(64), hMapped = "b".repeat(64), hUnmapped = "c".repeat(64);
+    const hStatic = "a".repeat(64), hMapped = "b".repeat(64), hUnmapped = "c".repeat(64), hScenarioHub = "d".repeat(64);
     const rStatic = "/stablecoin/usdc-circle/", rMapped = "/stablecoin/usdt-tether/";
+    const rDraftScenario = "/learn/scenarios/dai-makerdao/", rBadScenario = "/learn/scenarios/usdc-circle/";
+    const scenarioHubImg = `/og/v2/image-${hScenarioHub}.png`;
     const apiStatic = `https://api.pharos.watch/api/og/v2/dossier/usdc-circle?fallback=${hStatic}`;
     const apiMapped = `https://api.pharos.watch/api/og/v2/dossier/usdt-tether?fallback=${hMapped}`;
     const mapPath = path.join(root, "preview-map.json");
-    await writeFile(mapPath, JSON.stringify({ [rMapped]: { url: `/og/v2/image-${hMapped}.png` } }));
+    await writeFile(mapPath, JSON.stringify({
+      [rMapped]: { url: `/og/v2/image-${hMapped}.png` },
+      "/learn/scenarios/": { url: scenarioHubImg },
+    }));
     await mkdir(path.join(root, "og/v2"), { recursive: true });
     await writeFile(path.join(root, `og/v2/image-${hStatic}.png`), "");
     await writeBaselinePages(root, [rStatic, rMapped], {
@@ -428,9 +433,12 @@ describe("check-seo-static", () => {
     }, ["/", "/stability-index/", rStatic, rMapped]);
     await writePage(root, rStatic, { ogImage: apiStatic, extraHead: `<meta name="twitter:image" content="${apiStatic}"/>` });
     await writePage(root, rMapped, { ogImage: apiMapped, extraHead: `<meta name="twitter:image" content="/og/v2/image-${hMapped}.png"/>` });
+    await writePage(root, rDraftScenario, { robots: ["noindex, follow"], ogImage: `https://pharos.watch${scenarioHubImg}`, extraHead: `<meta name="twitter:image" content="https://pharos.watch${scenarioHubImg}"/>` });
+    await writePage(root, rBadScenario, { ogImage: `https://pharos.watch${scenarioHubImg}`, extraHead: `<meta name="twitter:image" content="https://pharos.watch${scenarioHubImg}"/>` });
     const result = collectSeoStaticCheckResult({ outDir: root, enforceSnippetQuality: false, enforceStructuredDataMatrix: false, socialPreviewMapPath: mapPath });
     expect(result.errors.filter((e) => /references missing file|API-hosted dossier preview/.test(e))).toEqual([
       "/: og:image references missing file /og-missing.png", "/: twitter:image references missing file /og-missing.png",
+      `${rBadScenario}: og:image references missing file ${scenarioHubImg}`, `${rBadScenario}: twitter:image references missing file ${scenarioHubImg}`,
       "/stability-index/: og:image has an invalid API-hosted dossier preview", `/stability-index/: twitter:image references missing file /og/v2/image-${hUnmapped}.png`,
     ]);
   });
