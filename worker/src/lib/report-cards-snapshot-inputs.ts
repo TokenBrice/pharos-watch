@@ -33,8 +33,8 @@ import {
   parseProviderSet,
   resolveDexDeploymentAttemptFence,
   resolveDexDeploymentCensusMaxAgeSec,
-} from "../cron/dex-liquidity/deployment-census-coverage";
-import { classifyStoredDexCensusState } from "../cron/dex-discovery/census-state-machine";
+} from "./dex-deployment-census-coverage";
+import { classifyStoredDexCensusState } from "./dex-census-state-machine";
 import { isCensusProviderSetSupersededByRegistry } from "@shared/lib/dex-deployment-coverage";
 
 export class ReportCardsSnapshotUnavailableError extends Error {

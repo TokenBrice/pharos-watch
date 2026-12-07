@@ -6,13 +6,13 @@ import {
   DEX_DEPLOYMENT_CENSUS_MAX_AGE_SEC,
   buildDexPlaceholderScoreDetailsJson,
   classifyDexPlaceholderCoverage,
-  resolveDexDeploymentCensusMaxAgeSec,
   type DexDeploymentCensusRow,
 } from "../deployment-census-coverage";
 import {
   DISCOVERY_WINDOWED_CRAWL_INTERVAL_SEC,
   estimateDiscoverySweepWindowCount,
-} from "../../dex-discovery/target-window";
+  resolveDexDeploymentCensusMaxAgeSec,
+} from "../../../lib/dex-deployment-census-coverage";
 
 const NOW_SEC = 1_800_000_000;
 

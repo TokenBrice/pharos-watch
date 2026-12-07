@@ -53,8 +53,8 @@ import { captureBlacklistSummaryFence, type BlacklistSummaryFence } from "./blac
 import { runWithOverloadRetry } from "./d1-overload-retry";
 import { reconcileBlacklistIdentities } from "./blacklist/identity-reconciliation";
 import { BLACKLIST_PUBLIC_EVENT_SQL } from "./blacklist/shared";
-import { loadBlacklistConfigStates } from "../cron/blacklist/sync-support";
-import { getOldestBlacklistSuccessAt } from "../cron/blacklist/state";
+import { loadBlacklistConfigStates } from "./blacklist/config-states";
+import { getOldestBlacklistSuccessAt } from "./blacklist/state";
 import { parseJsonObject } from "./json-parse";
 import { logWorkerEventArgs } from "./structured-log";
 

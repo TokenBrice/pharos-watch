@@ -12,8 +12,8 @@ import { collectWhirlpoolShadowQuotes, collectRaydiumShadowQuotes } from "../sol
 import { buildRegisteredDexExecutionTarget } from "../execution-target-registry";
 import { makeDexExecutionTargetFactoryInput } from "../../../test-helpers/__shared/dex-execution-target";
 import { fetchSolanaAccountBatch, type SolanaAccount } from "../../../lib/chain-observation";
-import { decodeWhirlpool } from "../solana/whirlpool-quote";
-import * as WhirlpoolQuote from "../solana/whirlpool-quote";
+import { decodeWhirlpool } from "../../../lib/solana-whirlpool/whirlpool-quote";
+import * as WhirlpoolQuote from "../../../lib/solana-whirlpool/whirlpool-quote";
 import type { SolanaDexBankCapture } from "@shared/types/solana-dex-bank";
 import { loadCurrentNativeDexGeneration } from "../../measured-execution/native-generation-store";
 import { loadNativeDexExecutionDiagnostic } from "../../measured-execution/join";

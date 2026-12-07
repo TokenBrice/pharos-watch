@@ -6,7 +6,7 @@ import { jsonResponse, jsonResponseWithHeaders } from "./api-response";
 import { readCachedJsonOr503 } from "./api-cache-read";
 import { API_CACHE_PROFILES as CACHE_PROFILES } from "@shared/lib/api-cache-profiles";
 import { MINT_BURN_PUBLIC_FRESHNESS_MAX_AGE_SEC } from "./mint-burn-health-config";
-import { MINT_BURN_EXTENDED_COVERAGE_WINDOW_SEC } from "../cron/mint-burn/run-state";
+import { MINT_BURN_EXTENDED_COVERAGE_WINDOW_SEC } from "./mint-burn-pipeline/constants";
 import { assessFreshnessTimestamp } from "./api-freshness-age";
 import { addMintBurnClassificationTally, emptyMintBurnClassificationTally, summarizeMintBurnClassification,
   tallyMintBurnClassificationBucket, type MintBurnClassificationTally } from "@shared/lib/mint-burn-classification";
