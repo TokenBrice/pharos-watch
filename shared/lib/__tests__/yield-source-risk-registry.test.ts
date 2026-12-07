@@ -137,6 +137,31 @@ describe("yield-source-risk-registry (shared/lib structural integrity)", () => {
       .toBe(YIELD_RISK_CONFIG.frax);
   });
 
+  it("resolves the 2026-12-07 coverage-audit venues to their calibrated tiers", () => {
+    // Wave 3B Packet Y4b: the remaining coverage-audit venues plus mellow-core.
+    // Mystic's single-key Morpho vault control and GAIB's issuer-NAV financing
+    // vault land in `high`; the tokenized funds, the f(x) stability pool, the
+    // Sui/Solana lending venues, the Autopool and the Mellow MetaVault land in
+    // `medium`.
+    const expectedTiers = {
+      "circle-usyc": "medium",
+      "fx-protocol": "medium",
+      "vaneck-treasury-fund": "medium",
+      current: "medium",
+      "openeden-tbill": "medium",
+      "mystic-finance-lending": "high",
+      gaib: "high",
+      autofinance: "medium",
+      save: "medium",
+      "mellow-core": "medium",
+    } as const;
+    for (const protocol of Object.keys(expectedTiers) as (keyof typeof expectedTiers)[]) {
+      const config = resolveReviewedYieldRiskConfig(protocol);
+      expect(config, protocol).toBe(YIELD_RISK_CONFIG[protocol]);
+      expect(venueRiskTierOf(config!), protocol).toBe(expectedTiers[protocol]);
+    }
+  });
+
   it("resolves reviewer-set dependency concentration by stablecoin id", () => {
     // Sky remains yvUSDC's largest ecosystem after allocation diversification.
     const yvusdc = resolveDependencyConcentration("yvusdc-yearn");
