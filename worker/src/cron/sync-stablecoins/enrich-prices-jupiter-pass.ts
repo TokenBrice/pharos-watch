@@ -26,6 +26,7 @@ import {
   type PeggedAsset,
 } from "./enrich-prices-shared";
 import { getCirculatingRawOrNull } from "@shared/lib/supply";
+import { readRecord } from "@shared/lib/type-guards";
 import { validatePricingSourceFreshness } from "../../lib/pricing-source-freshness";
 import {
   collectMissingPriceCandidates,
@@ -439,9 +440,9 @@ async function fetchSolanaObservation(
     }
 
     try {
-      const payload = JSON.parse(result.body) as { error?: unknown } | null;
+      const payload: unknown = JSON.parse(result.body);
       const parsed = SolanaSlotResponseSchema.safeParse(payload);
-      if (!parsed.success || payload?.error != null) {
+      if (!parsed.success || readRecord(payload)?.error != null) {
         diagnostic.errorClass = "invalid-shape";
         diagnostic.errorMessage = `Expected Solana ${method} JSON-RPC result`;
         diagnostic.rejectionReasonCounts = { "invalid-shape": 1 };

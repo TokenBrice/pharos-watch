@@ -5,6 +5,7 @@ import {
 
 import { CHAIN_META } from "@shared/types/chain-identity";
 import { pegTypeFromCurrency } from "@shared/lib/peg-taxonomy";
+import { readRecord } from "@shared/lib/type-guards";
 import { getCirculatingRawOrNull, getPrevDayRawOrNull, getPrevMonthRawOrNull, getPrevWeekRawOrNull, SUPPLEMENTAL_RESTORE_MAX_FUTURE_SKEW_SEC, type SupplyChangeBaselines } from "@shared/lib/supply";
 import type { SupplyGapFillProvenance } from "@shared/types/supply";
 import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
@@ -86,10 +87,6 @@ export function carryForwardSupplyGapFill(
 interface CoinGeckoCurrentMcapRow {
   usd_market_cap?: number;
   last_updated_at?: number;
-}
-
-interface CoinGeckoRecentMarketChart {
-  market_caps?: unknown;
 }
 
 interface DefiLlamaChartPoint {
@@ -354,11 +351,11 @@ async function fetchRecentCoinGeckoMarketCaps(
   }
 
   try {
-    const payload = JSON.parse(result.body) as CoinGeckoRecentMarketChart;
-    if (!Array.isArray(payload.market_caps)) return [];
+    const marketCaps = readRecord(JSON.parse(result.body))?.market_caps;
+    if (!Array.isArray(marketCaps)) return [];
 
     let malformedCount = 0;
-    const points = payload.market_caps.flatMap((entry) => {
+    const points = marketCaps.flatMap((entry) => {
       if (!Array.isArray(entry) || entry.length < 2) {
         malformedCount++;
         return [];

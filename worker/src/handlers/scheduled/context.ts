@@ -40,6 +40,14 @@ import { resolveLiveReserveSyncBudgetConfig } from "../../cron/sync-live-reserve
 import type { CronLeaseRunResult } from "../../lib/cron-lease-primitives";
 import type { ScheduledExecutionFence } from "../../lib/scheduled-execution-contract";
 import type { ScheduledSlotCatchUpRequest } from "../../lib/scheduled-slot-fence";
+import { parseJsonObjectWithSchema } from "../../lib/json-parse";
+import { isRecord } from "@shared/lib/type-guards";
+import { z } from "zod";
+
+const StablecoinsCapabilitiesMetadataSchema = z.object({
+  downstreamSafe: z.unknown().optional(),
+  capabilities: z.unknown().optional(),
+});
 
 /** Bounded lease wait for non-status cron-sentinel modes (see the scheduled job lease options). */
 const CRON_SENTINEL_LEASE_WAIT_MAX_MS = 25_000;
@@ -182,24 +190,16 @@ export function parseStablecoinsCapabilities(
     };
   }
 
-  try {
-    const parsed = JSON.parse(result.metadata) as {
-      downstreamSafe?: unknown;
-      capabilities?: { stablecoinsCache?: unknown; depegPipeline?: unknown };
-    };
-    return {
-      stablecoinsCache:
-        parsed.capabilities?.stablecoinsCache === true ||
-        (parsed.capabilities?.stablecoinsCache == null && parsed.downstreamSafe === true),
-      depegPipeline: parsed.capabilities?.depegPipeline === true,
-    };
-  } catch {
-    // Expected for older cron rows and human-readable metadata strings.
-    return {
-      stablecoinsCache: false,
-      depegPipeline: false,
-    };
-  }
+  // Older cron rows and human-readable metadata strings parse to null.
+  const parsed = parseJsonObjectWithSchema(result.metadata, StablecoinsCapabilitiesMetadataSchema);
+  const capabilities = isRecord(parsed?.capabilities) ? parsed.capabilities : null;
+  const rawStablecoinsCache = capabilities?.stablecoinsCache;
+  return {
+    stablecoinsCache:
+      rawStablecoinsCache === true ||
+      (rawStablecoinsCache == null && parsed?.downstreamSafe === true),
+    depegPipeline: capabilities?.depegPipeline === true,
+  };
 }
 
 export interface ScheduledRuntimeInit {

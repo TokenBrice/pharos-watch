@@ -13,6 +13,7 @@ import {
 import { isMissingTableError } from "./db";
 import { runWithOverloadRetry } from "./d1-overload-retry";
 import { assessFreshnessTimestamp } from "./api-freshness-age";
+import { parseJsonObject } from "./json-parse";
 import {
   prepareRepairAuthorization,
   prepareRepairAuthorizationConsumption,
@@ -438,12 +439,8 @@ function buildRepairRunnerResult(
 function parseTaskEventId(task: RepairRunnerTaskRow): number | null {
   const subjectId = Number(task.subject_id);
   if (!Number.isSafeInteger(subjectId) || subjectId <= 0 || task.payload_json == null) return null;
-  try {
-    const payload = JSON.parse(task.payload_json) as { eventId?: unknown };
-    return Number.isSafeInteger(payload.eventId) && payload.eventId === subjectId ? subjectId : null;
-  } catch {
-    return null;
-  }
+  const payload = parseJsonObject(task.payload_json);
+  return payload && Number.isSafeInteger(payload.eventId) && payload.eventId === subjectId ? subjectId : null;
 }
 
 function isDdrRepairCandidate(row: DdrRepairCandidateRow | null): row is DdrRepairCandidateRow {

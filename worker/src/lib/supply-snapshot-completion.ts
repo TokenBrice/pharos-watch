@@ -1,6 +1,7 @@
 import { compareCodeUnits } from "@shared/lib/compare";
 import { sha256Hex } from "@shared/lib/sha256";
 import { startOfUtcDaySec } from "@shared/lib/time-buckets";
+import { readRecord } from "@shared/lib/type-guards";
 import { getCache } from "./db-cache";
 import {
   evaluateStablecoinPublicationCoverage,
@@ -267,19 +268,8 @@ export async function getCompletedSupplySnapshot(
   if (!cached) return null;
 
   try {
-    const parsed = JSON.parse(cached.value) as {
-      snapshotDate?: unknown;
-      coverageVersion?: unknown;
-      expectedActiveCount?: unknown;
-      accountedActiveCount?: unknown;
-      coverageDigest?: unknown;
-      ownedRowIds?: unknown;
-      missingActiveIds?: unknown;
-      unavailableActiveIds?: unknown;
-      writtenRows?: unknown;
-      chainObservationAdmissionVersion?: unknown;
-      chainObservationProgressVersion?: unknown;
-    };
+    const parsed = readRecord(JSON.parse(cached.value));
+    if (!parsed) return null;
     const ownedRowIds = parseCanonicalOwnedRowIds(parsed.ownedRowIds);
     const missingActiveIds = parsed.missingActiveIds === undefined
       ? []

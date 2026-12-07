@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { CRON_SCHEDULE_CADENCES } from "@shared/lib/cron-cadences";
 import { formatIsoDate } from "@shared/lib/format";
 import { runWithOverloadRetry } from "../lib/d1-overload-retry";
@@ -12,6 +13,7 @@ import {
   NON_INTERNAL_DIGEST_SQL_FILTER,
   NON_WEEKLY_DIGEST_SQL_FILTER,
 } from "../lib/digest-sql-filters";
+import { parseJsonObjectWithSchema } from "../lib/json-parse";
 import { recordOperatorAlertReceipt } from "../lib/status/operator-alert-health";
 import { deliverOperatorAlert } from "./cron-sentinel-rules";
 import { REGIME_CRITICAL_DIGEST_DEGRADED_SOURCES } from "./digest-input-quality";
@@ -60,6 +62,25 @@ interface DigestPublicationWatchdogState {
   recovered: DigestPublicationCondition[];
 }
 
+/**
+ * Persisted state envelope. `statuses`, `alerted` and `recovered` entries are
+ * narrowed to known conditions by the reader; `weekDate` is optional on states
+ * written before the weekly scope existed.
+ */
+const DigestPublicationWatchdogStateSchema = z.object({
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  weekDate: z.unknown().optional(),
+  statuses: z.record(z.string(), z.unknown()),
+  alerted: z.array(z.unknown()),
+  recovered: z.unknown().optional(),
+});
+
+/** Pre-ledger same-day Twitter marker: a delivery claim is read only from these two keys. */
+const TwitterLedgerMarkerSchema = z.object({
+  state: z.unknown().optional(),
+  sentAt: z.unknown().optional(),
+});
+
 interface DigestPublicationObservation {
   condition: DigestPublicationCondition;
   state: ConditionState;
@@ -73,34 +94,22 @@ export interface DigestPublicationWatchdogOptions {
 }
 
 function parseState(value: string | null | undefined): DigestPublicationWatchdogState | null {
-  if (!value) return null;
-  try {
-    const parsed = JSON.parse(value) as Partial<DigestPublicationWatchdogState>;
-    if (
-      typeof parsed.date !== "string"
-      || !/^\d{4}-\d{2}-\d{2}$/.test(parsed.date)
-      || !parsed.statuses
-      || typeof parsed.statuses !== "object"
-      || !Array.isArray(parsed.alerted)
-    ) {
-      return null;
+  const parsed = parseJsonObjectWithSchema(value, DigestPublicationWatchdogStateSchema);
+  if (!parsed) return null;
+  const statuses: DigestPublicationWatchdogState["statuses"] = {};
+  for (const [condition, state] of Object.entries(parsed.statuses)) {
+    if (isDigestPublicationCondition(condition) && (state === "ok" || state === "stale")) {
+      statuses[condition] = state;
     }
-    const statuses: DigestPublicationWatchdogState["statuses"] = {};
-    for (const [condition, state] of Object.entries(parsed.statuses)) {
-      if (isDigestPublicationCondition(condition) && (state === "ok" || state === "stale")) {
-        statuses[condition] = state;
-      }
-    }
-    const alerted = parsed.alerted.filter(isDigestPublicationCondition);
-    const recovered = (Array.isArray(parsed.recovered) ? parsed.recovered : [])
-      .filter(isDigestPublicationCondition);
-    const weekDate = typeof parsed.weekDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(parsed.weekDate)
-      ? parsed.weekDate
-      : parsed.date;
-    return { date: parsed.date, weekDate, statuses, alerted, recovered };
-  } catch {
-    return null;
   }
+  const alerted = parsed.alerted.filter(isDigestPublicationCondition);
+  const recovered = Array.isArray(parsed.recovered)
+    ? parsed.recovered.filter(isDigestPublicationCondition)
+    : [];
+  const weekDate = typeof parsed.weekDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(parsed.weekDate)
+    ? parsed.weekDate
+    : parsed.date;
+  return { date: parsed.date, weekDate, statuses, alerted, recovered };
 }
 
 function isWeeklyCondition(condition: DigestPublicationCondition): boolean {
@@ -176,17 +185,16 @@ async function readTwitterLedgerDelivered(
 ): Promise<boolean> {
   const marker = await getCache(db, markerKey, signal);
   if (!marker) return false;
-  try {
-    const parsed = JSON.parse(marker.value) as { state?: unknown; sentAt?: unknown };
-    // Older same-day markers predate the durable ledger and are still
-    // treated as duplicate-safe by the publisher.
-    return parsed.state === "sent"
-      || (parsed.state == null && typeof parsed.sentAt === "number");
-  } catch {
+  const parsed = parseJsonObjectWithSchema(marker.value, TwitterLedgerMarkerSchema);
+  if (!parsed) {
     // A legacy plain marker is not JSON, but the ledger's pre-ledger contract
     // treated its presence as already delivered.
     return marker.value === "sent";
   }
+  // Older same-day markers predate the durable ledger and are still
+  // treated as duplicate-safe by the publisher.
+  return parsed.state === "sent"
+    || (parsed.state == null && typeof parsed.sentAt === "number");
 }
 
 /**

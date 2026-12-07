@@ -2,6 +2,7 @@ import type { CronResult } from "../lib/cron-logger";
 import { CRON_TIMEOUT_MS } from "../lib/cron-timeouts";
 import { D1_HEAVY_STATEMENT_IDLE_RATIO, runWithOverloadRetry } from "../lib/d1-overload-retry";
 import { sleepWithSignal, throwIfAborted } from "../lib/abort";
+import { parseJsonObject } from "../lib/json-parse";
 import { SCHEDULED_SLOT_PLANS } from "@shared/lib/scheduled-runner-registry";
 import { STALE_SLOT_ERROR } from "../lib/scheduled-slot-reconciliation";
 
@@ -160,19 +161,15 @@ function isSlotAbandonmentBreaching(stats: SlotAbandonmentStats, nowSec: number)
 
 function readDiagnosticMetadata(value: string | null): Record<string, unknown> {
   if (!value) return {};
-  try {
-    const parsed = JSON.parse(value) as Record<string, unknown>;
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
-    const picked: Record<string, unknown> = {};
-    for (const key of DURATION_DIAGNOSTIC_METADATA_KEYS) {
-      if (parsed[key] !== undefined) picked[key] = parsed[key];
-    }
-    const keys = Object.keys(parsed).sort();
-    if (keys.length > 0) picked.metadataKeys = keys.slice(0, 40);
-    return picked;
-  } catch {
-    return {};
+  const parsed = parseJsonObject(value);
+  if (!parsed) return {};
+  const picked: Record<string, unknown> = {};
+  for (const key of DURATION_DIAGNOSTIC_METADATA_KEYS) {
+    if (parsed[key] !== undefined) picked[key] = parsed[key];
   }
+  const keys = Object.keys(parsed).sort();
+  if (keys.length > 0) picked.metadataKeys = keys.slice(0, 40);
+  return picked;
 }
 
 /**

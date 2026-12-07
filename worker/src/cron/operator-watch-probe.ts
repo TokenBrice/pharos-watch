@@ -2,6 +2,7 @@ import {
   STATUS_PROBE_OPERATOR_MAX_EVIDENCE_AGE_SEC,
   STATUS_PROBE_THRESHOLDS,
 } from "@shared/lib/status-thresholds";
+import { parseJsonObject } from "../lib/json-parse";
 import type { OperatorWatchEvidenceCondition } from "./operator-watch-types";
 import { isStatusLevelOnlyProbePath } from "./status-probe-contracts";
 
@@ -44,9 +45,9 @@ export async function loadProbeOperatorWatch(
       || typeof row.details_json !== "string") {
       return { conditions: [], unknown: true };
     }
-    const details = JSON.parse(row.details_json) as { persistentProbeFailures?: unknown };
+    const details = parseJsonObject(row.details_json);
     // null means the per-path streak store was unreadable in that run.
-    if (!Array.isArray(details.persistentProbeFailures)) return { conditions: [], unknown: true };
+    if (!details || !Array.isArray(details.persistentProbeFailures)) return { conditions: [], unknown: true };
     const conditions: OperatorWatchEvidenceCondition[] = [];
     for (const failure of details.persistentProbeFailures as PersistentProbeFailureRow[]) {
       if (typeof failure.lane !== "string" || typeof failure.path !== "string"

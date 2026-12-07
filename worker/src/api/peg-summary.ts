@@ -19,7 +19,7 @@ import { errorResponse, jsonResponse } from "../lib/api-response";
 import { buildMethodologyEnvelope } from "../lib/api-methodology";
 import { getDepegThresholdBpsForPegCurrency, MAX_OPEN_DEPEG_EVENTS } from "../lib/depeg-threshold-policy";
 import { rowPriceCoverage, type DepegRow } from "../lib/depeg-helpers";
-import { parseJson } from "../lib/json-parse";
+import { parseJson, parseJsonObject } from "../lib/json-parse";
 import { loadStablecoinsCache, type LoadStablecoinsCacheOptions } from "../lib/stablecoins-cache";
 import {
   derivePegAnalyticsSnapshot,
@@ -73,16 +73,9 @@ type PegEventDayRow = {
 };
 
 function storedAuditVerdict(row: PegEventDayRow): string | null {
-  if (row.provenance_json) {
-    try {
-      const parsed = JSON.parse(row.provenance_json) as { auditVerdict?: unknown } | null;
-      if (parsed != null && typeof parsed === "object" && typeof parsed.auditVerdict === "string") {
-        return parsed.auditVerdict;
-      }
-    } catch {
-      // Unreadable provenance falls through to the column, as rowToDepegEvent does.
-    }
-  }
+  const parsed = parseJsonObject(row.provenance_json);
+  if (parsed && typeof parsed.auditVerdict === "string") return parsed.auditVerdict;
+  // Unreadable provenance falls through to the column, as rowToDepegEvent does.
   return row.provenance_audit_verdict;
 }
 

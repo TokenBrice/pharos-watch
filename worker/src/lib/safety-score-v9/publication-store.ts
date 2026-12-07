@@ -23,6 +23,7 @@ import { projectV9CompactPartialEvidence } from "@shared/types/safety-score-v9-c
 import { scoreToGrade } from "@shared/types/safety-score-v9-grade";
 import { V9_QUALITY_PILLARS } from "@shared/types/safety-score-v9-quality-pillars";
 import type { SafetyScoreCaptureArchiveCacheRows } from "@shared/types/safety-score-capture-archive";
+import { z } from "zod";
 import {
   stageV9PublicMaterialization,
   v9StagedPublicMaterializationStatements,
@@ -46,6 +47,14 @@ class SafetyScoreV9PublicationConflictError extends Error {
     this.name = "SafetyScoreV9PublicationConflictError";
   }
 }
+
+/** Storage-envelope metrics the persist path reports as work counts. */
+const StoredPublicationMetricsSchema = z.object({
+  payloadSha256: z.string(),
+  compressedBytes: z.number(),
+  packedBytes: z.number(),
+  uncompressedBytes: z.number(),
+});
 
 export async function loadSafetyScoreV9Publication(
   db: D1Database,
@@ -340,8 +349,8 @@ export async function persistSafetyScoreV9Publication(
       );
     }
     publicationValue = stored;
-    const { payloadSha256, compressedBytes, packedBytes, uncompressedBytes } = JSON.parse(stored) as
-      { payloadSha256: string; compressedBytes: number; packedBytes: number; uncompressedBytes: number };
+    const { payloadSha256, compressedBytes, packedBytes, uncompressedBytes } =
+      StoredPublicationMetricsSchema.parse(JSON.parse(stored));
     if (input.work) Object.assign(input.work, { storedChars: stored.length, compressedBytes, packedBytes, uncompressedBytes });
     publicationPayloadSha256 = payloadSha256;
     if (!input.buildAcceptedProjections) {

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
+import { parseJsonObjectWithSchema } from "../../lib/json-parse";
 import type { AdapterContext, AdapterResult } from "./types";
 import {
   buildCoverageShortfallWarnings,
@@ -27,6 +28,8 @@ const SolsticeZkpSideSchema = z.object({
   params: z.unknown().optional(),
 });
 type SolsticeZkpSide = z.infer<typeof SolsticeZkpSideSchema>;
+
+const SolsticeZkpParamsSchema = z.object({ dataHash: z.string().optional() });
 
 const SolsticeAttestationsBlockSchema = z.object({
   sev: z.object({ addr: z.unknown().optional() }).nullable().optional(),
@@ -73,13 +76,9 @@ export interface SolsticeEvidenceBasis {
 
 function zkpDataHash(side: SolsticeZkpSide | null | undefined): string | null {
   if (typeof side?.params !== "string") return null;
-  try {
-    const params = JSON.parse(side.params) as { dataHash?: unknown } | null;
-    return typeof params?.dataHash === "string" && params.dataHash.length > 0 ? params.dataHash : null;
-  } catch {
-    // Params is upstream JSON-in-a-string; an unparseable side reads as missing.
-    return null;
-  }
+  // Params is upstream JSON-in-a-string; an unparseable side reads as missing.
+  const params = parseJsonObjectWithSchema(side.params, SolsticeZkpParamsSchema);
+  return typeof params?.dataHash === "string" && params.dataHash.length > 0 ? params.dataHash : null;
 }
 
 function buildEvidenceBasis(

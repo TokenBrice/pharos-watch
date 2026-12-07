@@ -6,6 +6,7 @@ import {
 import { getCirculatingRawOrNull } from "@shared/lib/supply";
 import { parseSupplyObservationProvenance } from "@shared/lib/supply-provenance";
 import { startOfUtcDaySec } from "@shared/lib/time-buckets";
+import { readRecord } from "@shared/lib/type-guards";
 import { runWithOverloadRetry } from "./d1-overload-retry";
 import { getCache, setCache } from "./db-cache";
 import {
@@ -1067,7 +1068,8 @@ function parseHeldBaselines(value: unknown): Record<string, number> | undefined 
 function parseConfirmationState(value: string | null): Record<string, ConfirmationEntry> {
   if (!value) return {};
   try {
-    const parsed = JSON.parse(value) as Record<string, unknown>;
+    const parsed = readRecord(JSON.parse(value));
+    if (!parsed) return {};
     return Object.fromEntries(
       Object.entries(parsed).flatMap(([id, entry]) => {
         if (!entry || typeof entry !== "object") return [];

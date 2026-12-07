@@ -1019,6 +1019,25 @@ describe("reviewed burn economic materialization", () => {
       .toEqual({ invalidated: 0, conflict: false, reason: "supply-proof-conflict-check-limit" });
   });
 
+  it.each([
+    ["non-array members", (evidence: Record<string, unknown>) => { evidence.members = "none"; }],
+    ["a member without its block hash", (evidence: Record<string, unknown>) => {
+      const [member] = evidence.members as Array<Record<string, unknown>>;
+      evidence.members = [{ ...member, blockHash: undefined }];
+    }],
+  ] as const)("treats stored evidence with %s as a conflict instead of reading it", async (_label, corrupt) => {
+    const { db, sqlite } = openDatabase();
+    const { proof } = rangeFixture();
+    const evidence: Record<string, unknown> = { ...proof, proofId: "proof-corrupt" };
+    corrupt(evidence);
+    sqlite.prepare(`INSERT INTO mint_burn_supply_proofs
+      (proof_id, config_key, config_fingerprint, from_block, to_block, status, evidence_json, checked_at)
+      VALUES (?, ?, ?, ?, ?, 'proven', ?, ?)`).run("proof-corrupt", proof.configKey, proof.configFingerprint,
+      proof.fromBlock, proof.toBlock, JSON.stringify(evidence), proof.checkedAt);
+    expect(await invalidateConflictingMintBurnSupplyProofs(db, proof))
+      .toEqual({ invalidated: 1, conflict: true, reason: "supply-proof-stored-evidence-invalid" });
+  });
+
   for (const entry of reviewedFalseBurnEntries) {
     it(`${entry.stablecoinId} counts proven burns only without turning an unsupported raw law into a mismatch`, async () => {
       const fixture = reviewedBurnFixture(entry.stablecoinId);

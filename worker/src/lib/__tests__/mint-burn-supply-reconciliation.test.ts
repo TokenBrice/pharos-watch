@@ -271,3 +271,23 @@ it("stops cleanly on shared 24-request exhaustion without writing false boundary
   const cachedProbe = sqlite.prepare("SELECT timestamp FROM block_timestamp_cache WHERE chain_id = ? AND block_number = 104").get(secondCfg.chain.chainId) as { timestamp: number } | undefined;
   expect(cachedProbe?.timestamp).toBe(start + day);
 });
+
+it("rejects malformed persisted state before any reconciliation write", async () => {
+  const { sqlite, input } = await setup();
+  sqlite.prepare("UPDATE cache SET value = ? WHERE key = 'mint-burn:daily-reconciliation-state'").run("{nope");
+  await expect(runMintBurnSupplyReconciliation(input)).rejects.toThrow(SyntaxError);
+  expect(sqlite.prepare("SELECT COUNT(*) AS n FROM mint_burn_supply_reconciliation").get()).toEqual({ n: 0 });
+});
+
+it.each([
+  ["a non-object state", "null"],
+  ["an unsafe firstDay", JSON.stringify({ firstDay: 2 ** 53, cursor: 0 })],
+  ["an off-day firstDay", JSON.stringify({ firstDay: start + 1, cursor: 0 })],
+  ["a negative cursor", JSON.stringify({ firstDay: start, cursor: -1 })],
+  ["a non-numeric recheck day", JSON.stringify({ firstDay: start, cursor: 0, recheckDays: { [start]: "1" } })],
+] as const)("rejects %s in the daily reconciliation state before any write", async (_label, value) => {
+  const { sqlite, input } = await setup();
+  sqlite.prepare("UPDATE cache SET value = ? WHERE key = 'mint-burn:daily-reconciliation-state'").run(value);
+  await expect(runMintBurnSupplyReconciliation(input)).rejects.toThrow("daily-reconciliation-state-invalid");
+  expect(sqlite.prepare("SELECT COUNT(*) AS n FROM mint_burn_supply_reconciliation").get()).toEqual({ n: 0 });
+});

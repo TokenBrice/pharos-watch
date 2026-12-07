@@ -4,11 +4,14 @@ import { logWorkerEvent } from "../structured-log";
 import type { CronResult } from "../cron-logger";
 import { materializeV9AcceptedPublication, type V9AcceptedPublicMaterializationSource, type V9PublicMaterializationResult, type V9PublicMaterializationTiming, type V9PublicMaterializationWork } from "../report-cards-v9-materialization";
 import { V9_PUBLIC_MATERIALIZATION_CACHE_KEY, V9_PUBLIC_REPRESENTATION_VERSION } from "@shared/types/report-cards-v9-materialization";
+import { z } from "zod";
 import { throwIfAborted } from "../abort";
 import { loadSafetyScoreV9PublicationStoredRow } from "./publication-chunks";
 import { parseSafetyScoreV9Publication } from "./publication-codec";
 import { loadSafetyScoreV9PublicationHealth, resolveSafetyScoreV9EffectivePublicationHealth, SAFETY_SCORE_V9_CACHE_KEYS } from "./publication-health";
 import { safeFailure, SAFETY_SCORE_V9_PUBLICATION_DIAGNOSTIC_BUDGET_MS } from "./publication-failure";
+
+const StoredEnvelopePayloadSha256Schema = z.object({ payloadSha256: z.unknown().optional() });
 
 export type SafetyScoreV9PublicMaterializationRunResult =
   | V9PublicMaterializationResult
@@ -138,7 +141,7 @@ export async function retryPendingSafetyScoreV9PublicMaterialization(
     checkBudget();
     let source = await loadSafetyScoreV9PublicationStoredRow(db, retrySignal);
     checkBudget();
-    if (!source || source.updatedAt !== row.published_at || (JSON.parse(source.value) as { payloadSha256?: unknown }).payloadSha256 !== row.payload_sha256) {
+    if (!source || source.updatedAt !== row.published_at || StoredEnvelopePayloadSha256Schema.parse(JSON.parse(source.value)).payloadSha256 !== row.payload_sha256) {
       throw new Error("v9-public-materialization-retry-source-changed");
     }
     const publication = await parseSafetyScoreV9Publication(source.value, retrySignal);

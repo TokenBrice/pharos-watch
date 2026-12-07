@@ -81,9 +81,12 @@ describe("supplemental source coordinator", () => {
     expect(providers.outcome).not.toHaveBeenCalled();
   });
 
-  it("rejects a corrupt response instead of publishing synthetic market-cap values", async () => {
+  it.each([
+    { label: "a corrupt response", body: "invalid-json" },
+    { label: "a non-object JSON root", body: "[]" },
+  ])("rejects $label instead of publishing synthetic market-cap values", async ({ body }) => {
     const db = mockD1([]);
-    providers.fetch.mockResolvedValue({ response: new Response("invalid-json"), body: "invalid-json" });
+    providers.fetch.mockResolvedValue({ response: new Response(body), body });
     expect(await fetchCoinGeckoMarketData(db)).toEqual({});
     expect(providers.outcome).toHaveBeenCalledWith(db, CIRCUIT_SOURCE.CG_MCAP, false);
   });

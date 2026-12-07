@@ -183,8 +183,8 @@ export async function loadMintBurnStuckConfigs(
   try {
     const cached = await getCache(db, MINT_BURN_EXTENDED_ATTEMPT_STATE_KEY, signal);
     if (!cached) return { configs: [], readFailed: true };
-    const parsed = JSON.parse(cached.value) as Partial<MintBurnAttemptState>;
-    if (!parsed || typeof parsed !== "object" || !parsed.entries || typeof parsed.entries !== "object") {
+    const parsed = parseJsonObject<Partial<MintBurnAttemptState>>(cached.value);
+    if (!parsed || !parsed.entries || typeof parsed.entries !== "object") {
       return { configs: [], readFailed: true };
     }
     const configs: Array<{ configKey: string; streak: number }> = [];

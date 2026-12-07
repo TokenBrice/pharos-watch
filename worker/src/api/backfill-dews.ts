@@ -27,6 +27,7 @@ import { computeAndStoreDEWS } from "../lib/dews/service";
 import { getDexLiquidityTrendTolerances, getDexTvlObservedAt, selectLiquidityObservation, assessObservedTrendBaseline } from "../lib/dex-liquidity-response";
 import type { DexHistoryRow } from "../lib/dex-liquidity-response";
 import { parseOptionalDayWindow } from "../lib/backfill-day-window";
+import { parseJsonObject } from "../lib/json-parse";
 import { EXCLUDE_SUPERSEDED_ACTIVE_INCIDENT_EVENTS_SQL } from "../lib/depeg-event-projection";
 
 interface DepegEventRow extends DepegTransitionEvidence {
@@ -317,12 +318,7 @@ async function handleRefreshCurrentRepair(
   }
 
   const execution = await computeAndStoreDEWS(db);
-  let executionMetadata: Record<string, unknown> | null = null;
-  try {
-    executionMetadata = execution.metadata ? JSON.parse(execution.metadata) as Record<string, unknown> : null;
-  } catch {
-    executionMetadata = null;
-  }
+  const executionMetadata = parseJsonObject(execution.metadata);
 
   return jsonResponse({
     repair: "refresh-current",

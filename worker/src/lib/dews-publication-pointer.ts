@@ -135,10 +135,11 @@ export function parseDewsPublishedGeneration(
 ): DewsPublishedGenerationResult {
   if (!cached) return { status: "no-pointer" };
   try {
-    const parsed = JSON.parse(cached.value) as Partial<DewsPublicationPointerPayload> | null;
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    const decoded = JSON.parse(cached.value) as unknown;
+    if (!decoded || typeof decoded !== "object" || Array.isArray(decoded)) {
       return { status: "invalid-pointer", reason: "payload is not an object" };
     }
+    const parsed = decoded as Partial<DewsPublicationPointerPayload>;
     if (parsed.source !== DEWS_PUBLICATION_POINTER_SOURCE) {
       return { status: "invalid-pointer", reason: "payload source is not compute-dews" };
     }

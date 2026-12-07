@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 export function readV9WireOptions(url?: URL) {
   return {
     operands: url?.searchParams.get("freshness") === "operands",
@@ -42,7 +44,7 @@ export function projectV9WireBody(
         if (escaped) { escaped = false; continue; }
         if (char === "\\") { escaped = true; continue; }
         if (char !== '"') continue;
-        const name = JSON.parse(key) as string;
+        const name = z.string().parse(JSON.parse(key) as unknown);
         if (depth === 1) rootKey = name;
         if ((!operands && depth === 1 && pending.startsWith(",") && name === "pillarFreshness") ||
             (!reserveAdmission && inCards && depth === cardDepth && name === "reserveCompositionAdmission")) {

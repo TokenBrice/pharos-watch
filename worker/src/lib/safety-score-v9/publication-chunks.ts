@@ -1,9 +1,13 @@
 import { SafetyScoreCohortStorageEnvelopeSchema, SAFETY_SCORE_COHORT_MAX_BYTES } from "@shared/types/safety-score-cohort";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
+import { z } from "zod";
 import { throwIfAborted } from "../abort";
 import { sha256HexFromUtf8Chunks } from "../hash";
 import { SafetyScoreV9PublicationPayloadChunksSchema } from "./publication-codec";
 import { SAFETY_SCORE_V9_CACHE_KEYS } from "./publication-health";
+
+/** Readers key into the stored envelope without trusting its remaining shape. */
+const StoredEnvelopeSchema = z.record(z.string(), z.unknown());
 
 /**
  * The canonical `report-cards:v9` row can hold either the single-row storage
@@ -39,7 +43,7 @@ export interface ShardedSafetyScoreV9Publication {
 
 /** Split a single-row stored envelope into a sharded envelope and its chunk rows. */
 export function shardSafetyScoreV9PublicationStoredValue(stored: string): ShardedSafetyScoreV9Publication {
-  const { payload, ...metadata } = JSON.parse(stored) as { payload: unknown; payloadSha256: unknown };
+  const { payload, ...metadata } = StoredEnvelopeSchema.parse(JSON.parse(stored));
   if (typeof payload !== "string" || payload.length === 0 || typeof metadata.payloadSha256 !== "string") {
     throw new Error("Safety Score v9 publication storage envelope has no inline payload to shard");
   }
@@ -70,7 +74,7 @@ export function reassembleSafetyScoreV9PublicationStoredValue(
   envelopeValue: string,
   chunks: readonly { key: string; value: string }[],
 ): string {
-  const envelope = JSON.parse(envelopeValue) as Record<string, unknown>;
+  const envelope = StoredEnvelopeSchema.parse(JSON.parse(envelopeValue));
   if (!("payloadChunks" in envelope)) {
     if (chunks.length > 0) throw new Error("Safety Score v9 inline publication has unexpected payload chunks");
     return envelopeValue;
@@ -175,7 +179,7 @@ export function reassembleSafetyScoreV9PublicationFromCacheRows(
   envelopeValue: string,
   rows: readonly { key: string; value: string }[],
 ): string {
-  const payloadSha256: unknown = (JSON.parse(envelopeValue) as { payloadSha256?: unknown }).payloadSha256;
+  const payloadSha256: unknown = StoredEnvelopeSchema.parse(JSON.parse(envelopeValue)).payloadSha256;
   const prefix = typeof payloadSha256 === "string" ? chunkKeyPrefix(payloadSha256) : null;
   const chunks = prefix === null ? [] : rows.filter((row) => row.key.startsWith(prefix))
     .sort((left, right) => (left.key < right.key ? -1 : left.key > right.key ? 1 : 0));

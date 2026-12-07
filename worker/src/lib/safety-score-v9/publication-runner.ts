@@ -8,6 +8,7 @@ import type {
 } from "@shared/types/report-cards-v9";
 import type { SafetyScoreV9CurrentResponse } from "@shared/types/safety-score-v9-public";
 import type { SafetyScoreV9PublicationIdentity } from "@shared/types/safety-score-publication";
+import { z } from "zod";
 import {
   normalizeSafetyScoreV9CompilerInput,
   withNormalizedV9JournalProjections,
@@ -194,12 +195,21 @@ function takePublicationFixedInput(input: RunSafetyScoreV9PublicationInput): Rea
   return normalizeSafetyScoreV9CompilerInput(input.fixedInput);
 }
 
+// Reloaders inflate bytes this run deflated from an already normalized input,
+// so only the container shape is re-asserted before the consumer reads it.
+const ReloadedCompilerInputSchema = z.custom<SafetyScoreV9CompilerInput>(
+  (value) => value !== null && typeof value === "object" && !Array.isArray(value),
+);
+const ReloadedReplayCaptureInputSchema = z.custom<SafetyScoreV9ReplayCaptureInput>(
+  (value) => value !== null && typeof value === "object" && !Array.isArray(value),
+);
+
 function publicationInputReloader(
   fixedInput: Readonly<SafetyScoreV9CompilerInput>,
   normalize: (value: SafetyScoreV9CompilerInput) => SafetyScoreV9CompilerInput,
 ) {
   const bytes = deflateSync(strToU8(JSON.stringify(fixedInput)), { level: 1 });
-  return () => normalize(JSON.parse(strFromU8(inflateSync(bytes))) as SafetyScoreV9CompilerInput);
+  return () => normalize(ReloadedCompilerInputSchema.parse(JSON.parse(strFromU8(inflateSync(bytes)))));
 }
 
 function publicationReplayInputReloader(fixedInput: Readonly<SafetyScoreV9CompilerInput>) {
@@ -209,7 +219,7 @@ function publicationReplayInputReloader(fixedInput: Readonly<SafetyScoreV9Compil
     baseInputGenerationId, clockSec, safetyScoreV9SupplyAttributionById, evidenceJournalById,
     supplyAttributionJournalById, pegProvenanceById, pipelineGapByAssetId,
   } satisfies SafetyScoreV9ReplayCaptureInput)), { level: 1 });
-  return (): SafetyScoreV9ReplayCaptureInput => JSON.parse(strFromU8(inflateSync(bytes))) as SafetyScoreV9ReplayCaptureInput;
+  return (): SafetyScoreV9ReplayCaptureInput => ReloadedReplayCaptureInputSchema.parse(JSON.parse(strFromU8(inflateSync(bytes))));
 }
 
 async function preparePublicationInput(

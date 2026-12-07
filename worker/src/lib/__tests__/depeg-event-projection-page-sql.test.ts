@@ -384,6 +384,18 @@ describe("public depeg page effective onset", () => {
     expect(projectedRows).toBe(6);
   });
 
+  it("rejects an incident projection whose covered-member ledger is unreadable", () => {
+    const row = {
+      current_event_id: 1, first_started_at: 1000, first_start_price: 0.97, first_peg_reference: 1,
+      first_source: "live", constituent_event_count: 2, references_valid: 1, incident_peak_json: null,
+    };
+    expect(decodeActiveIncidentProjections({ results: [{ ...row, covered_members_json: "[]" }] }).available).toBe(true);
+    for (const coveredMembersJson of ["not-json", "null", "{}", "[1]", "[null]"]) {
+      expect(decodeActiveIncidentProjections({ results: [{ ...row, covered_members_json: coveredMembersJson }] }))
+        .toEqual({ available: false, reason: "incident-projection-invalid" });
+    }
+  });
+
   it("resolves the effective fragment with indexed per-row lookups instead of a per-row projection scan", async () => {
     const fixture = seed();
     const exclusion: Query = { conditions: [EXCLUDE_SUPERSEDED_ACTIVE_INCIDENT_EVENTS_SQL], bindings: [] };

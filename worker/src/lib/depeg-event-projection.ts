@@ -11,6 +11,7 @@ import { mergeDepegIntervals } from "@shared/lib/peg-utils";
 import { admittedDepegRecoveryAt } from "./tape-projectors/depeg";
 import { readPendingObservationReceipt, type DepegObservationReceipt } from "./depeg-pending";
 import { isNativeOriginPending, isPairedDepegPeak, readDepegAdmittedCoverage, readDepegPeakQuote, readDepegProvenanceJson, type DepegRow, rowToDepegEvent } from "./depeg-helpers";
+import { parseJson } from "./json-parse";
 
 /**
  * Later of a canonical incident's own current fragment and its superseded
@@ -228,13 +229,10 @@ function normalizeActiveIncidentProjection(row: ActiveIncidentProjectionRow): [n
   }
   let reviewedDispute = row.reviewed_dispute === 1;
   if (row.covered_members_json !== undefined) {
-    let members: Pick<DepegRow, "id" | "started_at" | "ended_at" | "admitted_coverage_json" | "disposition">[];
-    try {
-      members = JSON.parse(row.covered_members_json) as typeof members;
-      if (!Array.isArray(members) || members.some((member) => member == null || typeof member !== "object")) return null;
-    } catch {
-      return null;
-    }
+    const parsedMembers = parseJson(row.covered_members_json);
+    const memberValues = parsedMembers.ok ? parsedMembers.value : null;
+    if (!Array.isArray(memberValues) || memberValues.some((member) => member == null || typeof member !== "object")) return null;
+    const members = memberValues as Pick<DepegRow, "id" | "started_at" | "ended_at" | "admitted_coverage_json" | "disposition">[];
     if (members.length > 0) {
       const intervals = members.flatMap((member) => {
         if (!hasValidEventWindow(member)) return [];

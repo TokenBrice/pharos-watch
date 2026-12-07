@@ -1,6 +1,10 @@
+import { z } from "zod";
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import type { DigestInputData } from "@shared/types/digest";
-import { CORE_STABLECOIN_AGGREGATE_UNIVERSE } from "@shared/lib/stablecoins/aggregate-universe";
+import {
+  CORE_STABLECOIN_AGGREGATE_UNIVERSE,
+  CoreStablecoinAggregateUniverseSchema,
+} from "@shared/lib/stablecoins/aggregate-universe";
 import { SUPPLY_PERIMETER_CHANGES, getLatestSupplyPerimeterChange, isAmbiguousSupplyPerimeterDay } from "@shared/lib/supply-perimeter-changes";
 import { round1 } from "@shared/lib/math";
 import { bucketUnixSecondsToUtcDay } from "@shared/lib/time-buckets";
@@ -15,6 +19,28 @@ import {
   type CollectorContext,
   type CollectorResult,
 } from "./collectors-shared";
+
+/**
+ * `stability_index_samples.input_snapshot` envelope. Entries stay `unknown`
+ * so a malformed element (including a primitive) is filtered individually
+ * below without hiding its valid siblings; `id` and `ageDays` are not read.
+ */
+const PsiContributorSnapshotSchema = z.object({
+  contributors: z.array(z.unknown()).optional(),
+});
+
+const PsiContributorSchema = z.object({
+  symbol: z.string(),
+  bps: z.number(),
+  mcapUsd: z.number().positive(),
+  factor: z.number().nonnegative(),
+});
+
+/** Root envelope for `daily_digest.input_data`; each trajectory validates its own fields independently. */
+const CrossDayTrendRowSchema = z.record(z.string(), z.unknown());
+const CrossDayStabilityIndexSchema = z.object({ score: z.number(), band: z.string() });
+const CrossDaySupplyCoverageSchema = z.object({ complete: z.boolean() });
+const CrossDayMintBurnFlowsSchema = z.object({ gaugeScore: z.number() });
 
 export async function collectTotalMcapAth(
   ctx: CollectorContext,
@@ -63,20 +89,14 @@ export async function collectPsiContributors(
       return collectorResult(undefined, degradedReasons);
     }
 
-    const snapshot = JSON.parse(latestSample.input_snapshot) as {
-      contributors?: { id: string; symbol: string; bps: number; mcapUsd: number; ageDays: number; factor: number }[];
-    };
+    const snapshot = PsiContributorSnapshotSchema.parse(JSON.parse(latestSample.input_snapshot) as unknown);
     if (!snapshot.contributors || snapshot.contributors.length === 0) return collectorOk(undefined);
 
     return collectorResult(snapshot.contributors
-      .filter(
-        (contributor) =>
-          Number.isFinite(contributor.bps) &&
-          Number.isFinite(contributor.mcapUsd) &&
-          Number.isFinite(contributor.factor) &&
-          contributor.factor >= 0 &&
-          contributor.mcapUsd > 0,
-      )
+      .flatMap((contributor) => {
+        const admitted = PsiContributorSchema.safeParse(contributor);
+        return admitted.success ? [admitted.data] : [];
+      })
       .map((contributor) => ({
         symbol: contributor.symbol,
         bps: contributor.bps,
@@ -236,21 +256,26 @@ export async function collectCrossDayTrends(
 
     for (const row of entries) {
       try {
-        const data = JSON.parse(row.input_data) as DigestInputData;
+        const data = CrossDayTrendRowSchema.parse(JSON.parse(row.input_data) as unknown);
         const date = new Date(row.generated_at * 1000).toISOString().slice(0, 10);
 
-        if (data.stabilityIndex) {
-          psiTrajectory.push({ date, score: data.stabilityIndex.score, band: data.stabilityIndex.band });
+        const stabilityIndex = CrossDayStabilityIndexSchema.safeParse(data.stabilityIndex);
+        if (stabilityIndex.success) {
+          psiTrajectory.push({ date, score: stabilityIndex.data.score, band: stabilityIndex.data.band });
         }
         const comparableSupply = perimeterChangedAt == null || row.generated_at >= perimeterChangedAt;
-        if (comparableSupply && data.aggregateUniverse === CORE_STABLECOIN_AGGREGATE_UNIVERSE && data.supplyCoverage?.complete === true) {
-          mcapTrajectory.push({ date, mcapUsd: data.totalMcapUsd });
+        const supplyCoverage = CrossDaySupplyCoverageSchema.safeParse(data.supplyCoverage);
+        const aggregateUniverse = CoreStablecoinAggregateUniverseSchema.safeParse(data.aggregateUniverse);
+        if (comparableSupply && typeof data.totalMcapUsd === "number" && Number.isFinite(data.totalMcapUsd) && supplyCoverage.success && supplyCoverage.data.complete === true) {
+          if (aggregateUniverse.success && aggregateUniverse.data === CORE_STABLECOIN_AGGREGATE_UNIVERSE) {
+            mcapTrajectory.push({ date, mcapUsd: data.totalMcapUsd });
+          } else if (data.aggregateUniverse == null) {
+            completeCoverageMcapTrajectory.push({ date, mcapUsd: data.totalMcapUsd });
+          }
         }
-        if (comparableSupply && data.aggregateUniverse == null && data.supplyCoverage?.complete === true) {
-          completeCoverageMcapTrajectory.push({ date, mcapUsd: data.totalMcapUsd });
-        }
-        if (data.mintBurnFlows) {
-          gaugeTrajectory.push({ date, gaugeScore: data.mintBurnFlows.gaugeScore });
+        const mintBurnFlows = CrossDayMintBurnFlowsSchema.safeParse(data.mintBurnFlows);
+        if (mintBurnFlows.success) {
+          gaugeTrajectory.push({ date, gaugeScore: mintBurnFlows.data.gaugeScore });
         }
       } catch (error) {
         degradedReasons.push("cross-day-trend-input-json");

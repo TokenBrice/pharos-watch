@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { chunkArray } from "@shared/lib/collections";
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import { fetchTextWithRetry } from "../../lib/fetch-retry";
@@ -61,6 +62,13 @@ type PoolHourData = {
   pool: { id: string };
 };
 
+// Only the collection must be an array: pool scalars are decoded leniently
+// below (parseFloat skips, parseTokenDecimals defaults), never page-fatal.
+const PoolsDataSchema = z.object({ pools: z.custom<V3Pool[]>((value) => Array.isArray(value)).optional() });
+const PoolHourDataPageSchema = z.object({
+  poolHourDatas: z.custom<PoolHourData[]>((value) => Array.isArray(value)).optional(),
+});
+
 function parseTokenDecimals(value: unknown): number {
   if (typeof value === "string" && value.trim() === "") return 18;
   if (typeof value !== "string" && typeof value !== "number") return 18;
@@ -117,7 +125,24 @@ function summarizeBodySnippet(body: string): string {
     .slice(0, 120);
 }
 
-async function fetchSubgraphJson<T>(subgraphUrl: string, query: string, signal?: AbortSignal): Promise<T> {
+// `data` stays opaque because each caller's `dataSchema` is its own page decoder;
+// `errors[].message` is the only envelope field this reader dereferences.
+const SubgraphEnvelopeSchema = z.object({
+  data: z.unknown().optional(),
+  errors: z.array(z.object({ message: z.string().nullable().optional() })).nullable().optional(),
+});
+
+function describeSchemaFailure(error: z.ZodError): string {
+  const issue = error.issues[0];
+  return `${issue?.path.join(".") || "root"}: ${issue?.message}`;
+}
+
+async function fetchSubgraphJson<T>(
+  subgraphUrl: string,
+  query: string,
+  dataSchema: z.ZodType<T>,
+  signal?: AbortSignal,
+): Promise<T> {
   // `fetchTextWithRetry` owns a fresh per-attempt timeout, so the pre-armed
   // `buildDirectApiRequestSignal` wrapper must stay out of this call: passing an
   // outer 15s abort as `opts.signal` aborted attempt 1 and the helper rethrew
@@ -142,9 +167,9 @@ async function fetchSubgraphJson<T>(subgraphUrl: string, query: string, signal?:
   if (!result?.response.ok) throw new Error(`returned ${result?.response.status ?? "unknown"}`);
 
   const rawBody = result.body;
-  let json: { data?: T; errors?: Array<{ message?: string }> };
+  let body: unknown;
   try {
-    json = JSON.parse(rawBody) as { data?: T; errors?: Array<{ message?: string }> };
+    body = JSON.parse(rawBody) as unknown;
   } catch (error) {
     throw new Error(
       `invalid-json: ${
@@ -153,11 +178,16 @@ async function fetchSubgraphJson<T>(subgraphUrl: string, query: string, signal?:
     );
   }
 
+  const envelope = SubgraphEnvelopeSchema.safeParse(body);
+  if (!envelope.success) throw new Error(`malformed-response: ${describeSchemaFailure(envelope.error)}`);
+  const json = envelope.data;
   if (json.errors?.length) {
     throw new Error(json.errors.map((entry) => entry.message ?? "unknown").join("; "));
   }
   if (!json.data) throw new Error("missing data");
-  return json.data;
+  const data = dataSchema.safeParse(json.data);
+  if (!data.success) throw new Error(`malformed-response: ${describeSchemaFailure(data.error)}`);
+  return data.data;
 }
 
 export async function fetchPancakeSwapPools(
@@ -203,7 +233,7 @@ export async function fetchPancakeSwapPools(
         const displayPage = skip / PAGE_SIZE + 1;
         lastAttemptedSkip = skip;
         throwIfAborted(signal);
-        const data = await fetchSubgraphJson<{ pools?: V3Pool[] }>(subgraphUrl, buildPoolsQuery(skip), signal);
+        const data = await fetchSubgraphJson(subgraphUrl, buildPoolsQuery(skip), PoolsDataSchema, signal);
         if (!Array.isArray(data.pools)) throw new Error("malformed-response: pools must be an array");
         chainPagesFetched++;
         pagesFetched++;
@@ -225,9 +255,10 @@ export async function fetchPancakeSwapPools(
           throwIfAborted(signal);
           const poolIdBatch = hourDataPoolIdBatches[batchIndex]!;
           try {
-            const hourData = await fetchSubgraphJson<{ poolHourDatas?: PoolHourData[] }>(
+            const hourData = await fetchSubgraphJson(
               subgraphUrl,
               buildPoolHourDataQuery(poolIdBatch, windowStartSec, windowEndSec),
+              PoolHourDataPageSchema,
               signal,
             );
             if (!Array.isArray(hourData.poolHourDatas)) {

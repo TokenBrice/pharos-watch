@@ -555,34 +555,31 @@ function hydratePrePilotChartPoints(payload: unknown): unknown {
 }
 
 function parseBlacklistSummarySnapshot(value: string, now = Math.floor(Date.now() / 1000)): CachedBlacklistSummarySnapshot | null {
-  try {
-    const parsed = JSON.parse(value) as Partial<CachedBlacklistSummarySnapshot>;
-    const hydratedPayload = hydratePrePilotChartPoints(parsed.payload);
-    if (
-      parsed.version !== BLACKLIST_SUMMARY_SNAPSHOT_CACHE_VERSION ||
-      typeof parsed.materializedAt !== "number" ||
-      (parsed.generation !== null && typeof parsed.generation !== "string") ||
-      (parsed.freshnessTs !== null && typeof parsed.freshnessTs !== "number") ||
-      (parsed.freshnessStatus !== undefined &&
-        !["ok", "missing", "lookup_failed"].includes(parsed.freshnessStatus)) ||
-      (parsed.postWipeValidThrough !== undefined &&
-        (!Number.isSafeInteger(parsed.postWipeValidThrough) || parsed.postWipeValidThrough < now)) ||
-      !isBlacklistSummaryPayload(hydratedPayload)
-    ) {
-      return null;
-    }
-    return {
-      version: parsed.version,
-      materializedAt: parsed.materializedAt,
-      generation: parsed.generation,
-      freshnessTs: parsed.freshnessTs,
-      freshnessStatus: parsed.freshnessStatus,
-      payload: hydratedPayload,
-      postWipeValidThrough: parsed.postWipeValidThrough,
-    };
-  } catch {
+  const parsed = parseJsonObject<Partial<CachedBlacklistSummarySnapshot>>(value);
+  if (!parsed) return null;
+  const hydratedPayload = hydratePrePilotChartPoints(parsed.payload);
+  if (
+    parsed.version !== BLACKLIST_SUMMARY_SNAPSHOT_CACHE_VERSION ||
+    typeof parsed.materializedAt !== "number" ||
+    (parsed.generation !== null && typeof parsed.generation !== "string") ||
+    (parsed.freshnessTs !== null && typeof parsed.freshnessTs !== "number") ||
+    (parsed.freshnessStatus !== undefined &&
+      !["ok", "missing", "lookup_failed"].includes(parsed.freshnessStatus)) ||
+    (parsed.postWipeValidThrough !== undefined &&
+      (!Number.isSafeInteger(parsed.postWipeValidThrough) || parsed.postWipeValidThrough < now)) ||
+    !isBlacklistSummaryPayload(hydratedPayload)
+  ) {
     return null;
   }
+  return {
+    version: parsed.version,
+    materializedAt: parsed.materializedAt,
+    generation: parsed.generation,
+    freshnessTs: parsed.freshnessTs,
+    freshnessStatus: parsed.freshnessStatus,
+    payload: hydratedPayload,
+    postWipeValidThrough: parsed.postWipeValidThrough,
+  };
 }
 
 interface BlacklistSummarySnapshotRead {

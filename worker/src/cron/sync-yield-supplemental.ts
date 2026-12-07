@@ -1,3 +1,4 @@
+import { z } from "zod";
 import type { ChainRpcConfig } from "../lib/chain-registry";
 import { getCaches, setCache, setCacheIfNewer } from "../lib/db-cache";
 import { logWorkerEventArgs } from "../lib/structured-log";
@@ -122,6 +123,8 @@ function dedupeCandidates(candidates: ResolvedYieldCandidate[]): {
   };
 }
 
+const SupplementalFamilyCacheEnvelopeSchema = z.record(z.string(), z.unknown());
+
 /**
  * A timestamp gates cadence, but only validated, current family artifacts prove
  * the supplemental output satisfied. A lone recent marker is not that proof.
@@ -145,7 +148,7 @@ async function loadSupplementalCatchUpEvidence(
     const parsed = parseYieldSupplementalSourcesCache(row.value, row.updatedAt, nowSec);
     if (!parsed || parsed.updatedAt !== row.updatedAt || parsed.ageSeconds >= maxAgeSec
       || parsed.sourceCount !== parsed.candidates.length) continue;
-    const payload = JSON.parse(row.value) as { source?: unknown; updatedAt?: unknown; updatedAtV2?: unknown; sourceCount?: unknown; data?: unknown };
+    const payload = SupplementalFamilyCacheEnvelopeSchema.parse(JSON.parse(row.value) as unknown);
     if (payload.source !== "sync-yield-supplemental" || (payload.updatedAtV2 ?? payload.updatedAt) !== row.updatedAt
       || payload.sourceCount !== parsed.candidates.length || !Array.isArray(payload.data)
       || payload.data.length !== parsed.candidates.length) continue;

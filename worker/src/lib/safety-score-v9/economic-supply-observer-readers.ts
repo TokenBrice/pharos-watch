@@ -1,8 +1,23 @@
 import { parseXrplIssuedCurrencyAmount } from "@shared/lib/deployment-amounts";
 import { sha256HexFromUtf8Chunks } from "@shared/lib/sha256";
 import type { EconomicSupplyObservation, ReviewedEconomicSupplyPlan } from "@shared/types/safety-score-v9-supply-attribution";
+import { z } from "zod";
 import { getRpcAuthHeaders } from "../chain-registry";
 import { cancelResponseBodyQuietly, readResponseTextWithinLimitWithSignal, type BodyReadObserver } from "../response-body";
+
+const XrplGatewayBalancesResponseSchema = z.object({
+  result: z.object({
+    validated: z.boolean().optional(),
+    ledger_index: z.number().optional(),
+    ledger_hash: z.string().optional(),
+    obligations: z.record(z.string(), z.string()).optional(),
+  }).optional(),
+});
+const XrplLedgerResponseSchema = z.object({
+  result: z.object({
+    ledger: z.object({ close_time: z.number().optional(), ledger_hash: z.string().optional() }).optional(),
+  }).optional(),
+});
 
 /** One validated ledger and its true close clock; never infer time from receipt. */
 export async function readEconomicXrplHolding(input: {
@@ -18,7 +33,7 @@ export async function readEconomicXrplHolding(input: {
   if (!response.ok) { await cancelResponseBodyQuietly(response); return null; }
   input.onBodyMethod("gateway_balances");
   const text = await readResponseTextWithinLimitWithSignal(response, input.bodyCaps.xrplGatewayBalances, signal, input.onBodyRead);
-  const body = JSON.parse(text) as { result?: { validated?: boolean; ledger_index?: number; ledger_hash?: string; obligations?: Record<string, string> } };
+  const body = XrplGatewayBalancesResponseSchema.parse(JSON.parse(text));
   const result = body.result, value = result?.obligations?.[source.currency];
   if (result?.validated !== true || !Number.isSafeInteger(result.ledger_index) || typeof result.ledger_hash !== "string" || !/^[A-Fa-f0-9]{64}$/.test(result.ledger_hash) || typeof value !== "string") return null;
   const amount = parseXrplIssuedCurrencyAmount({ issuer: source.issuer, currency: source.currency, value }, source);
@@ -29,7 +44,7 @@ export async function readEconomicXrplHolding(input: {
   if (!ledgerResponse.ok) { await cancelResponseBodyQuietly(ledgerResponse); return null; }
   input.onBodyMethod("ledger");
   const ledgerText = await readResponseTextWithinLimitWithSignal(ledgerResponse, input.bodyCaps.xrplLedger, signal, input.onBodyRead);
-  const ledger = JSON.parse(ledgerText) as { result?: { ledger?: { close_time?: number; ledger_hash?: string } } };
+  const ledger = XrplLedgerResponseSchema.parse(JSON.parse(ledgerText));
   const close = ledger.result?.ledger?.close_time;
   if (ledger.result?.ledger?.ledger_hash !== result.ledger_hash || !Number.isInteger(close)) return null;
   return { id: row.deploymentKey, deploymentKey: row.deploymentKey,

@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { logWorkerEventArgs } from "../lib/structured-log";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { jsonFreshDegradedResponse } from "../lib/api-response";
@@ -9,6 +10,7 @@ import {
   DDR_DURATION_BAND_META,
   DDR_EMPTY_READ_OVERLAY,
   DDR_PUBLIC_WARNING,
+  DdrMetaSchema,
   DdrResponseSchema,
   DdrV2RowSchema,
   type DdrResponse,
@@ -28,6 +30,7 @@ import {
 } from "@shared/lib/methodology-versions/depeg-resolver";
 import { loadLatestPublicationManifest } from "../lib/depeg-resolver-publication-store";
 import { loadPredictionErrata } from "../lib/depeg-resolver-errata-store";
+import { parseJsonObjectWithSchema } from "../lib/json-parse";
 import { WORKER_TRACKED_META_BY_ID as TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { isTerminalStablecoinStatus } from "@shared/lib/stablecoin-lifecycle";
 import type { DdrPublicationManifest } from "../lib/depeg-resolver-publication-store";
@@ -493,17 +496,20 @@ function fallbackLiveOverlay(row: DdrV2Row, updatedAt: number, reason: string): 
   };
 }
 
+/** Shape gate for a retained manifest's base payload; each row is re-validated below. */
+const DdrManifestBasePayloadSchema = z.object({
+  _meta: DdrMetaSchema.partial().optional(),
+  rows: z.array(z.unknown()),
+  methodology: z.unknown(),
+});
+
 async function manifestFallbackResponse(db: D1Database, reason: string): Promise<DdrResponse | null> {
   try {
     const manifest = await loadLatestPublicationManifest(db);
     if (!manifest) return null;
 
-    const parsed = JSON.parse(manifest.basePayloadJson) as {
-      _meta?: Partial<DdrResponse["_meta"]>;
-      rows?: unknown[];
-      methodology?: DdrResponse["methodology"];
-    };
-    if (!Array.isArray(parsed.rows) || !parsed.methodology) return null;
+    const parsed = parseJsonObjectWithSchema(manifest.basePayloadJson, DdrManifestBasePayloadSchema);
+    if (!parsed || !parsed.methodology) return null;
 
     const rows: DdrV2ResponseRow[] = [];
     for (const row of parsed.rows) {

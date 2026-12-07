@@ -1,5 +1,7 @@
+import { z } from "zod";
 import { YieldCoinCohortSchema, type YieldCoinCohort } from "@shared/types/yield";
 import { getCache, MATCHING_CACHE_VERSION_KEY_SQL } from "./db-cache";
+import { parseJsonObjectWithSchema } from "./json-parse";
 
 export const YIELD_RANKINGS_VERSION_KEY = "yield-rankings:v2";
 export const YIELD_RANKINGS_READ_KEYS = [YIELD_RANKINGS_VERSION_KEY, "yield-rankings"] as const;
@@ -90,6 +92,8 @@ export async function claimYieldCoinCohort(
   return claimed !== null ? { leaseUntil } : null;
 }
 
+const YieldCoinCohortLeaseSchema = z.object({ signature: z.string(), owner: z.string(), leaseUntil: z.number() });
+
 /**
  * Read only the pre-build lease for diagnostics, never the published cohort.
  */
@@ -100,10 +104,7 @@ export async function readYieldCoinCohortLease(
     AND json_type(value, '$.owner') = 'text' AND json_type(value, '$.leaseUntil') = 'integer'`)
     .bind(COHORT_LEASE_KEY).first<{ value: string }>();
   if (!row) return null;
-  const lease = JSON.parse(row.value) as { signature?: unknown; owner?: unknown; leaseUntil?: unknown };
-  return typeof lease.signature === "string" && typeof lease.owner === "string" && typeof lease.leaseUntil === "number"
-    ? { signature: lease.signature, owner: lease.owner, leaseUntil: lease.leaseUntil }
-    : null;
+  return parseJsonObjectWithSchema(row.value, YieldCoinCohortLeaseSchema);
 }
 
 export async function publishYieldCoinCohort(db: D1Database, owner: string, cohort: YieldCoinCohort): Promise<void> {

@@ -286,12 +286,7 @@ export function parseTelegramDeliveryOptions(raw: string | null): TelegramDelive
  */
 export function parseTelegramFreezeSourceKeys(raw: string | null): string[] | null {
   if (!raw) return null;
-  let keys: unknown;
-  try {
-    keys = (JSON.parse(raw) as { freezeSourceKeys?: unknown } | null)?.freezeSourceKeys;
-  } catch {
-    return null;
-  }
+  const keys = parseJsonObject(raw)?.freezeSourceKeys;
   if (!Array.isArray(keys) || keys.length === 0) return null;
   if (!keys.every((key) => typeof key === "string" && key.startsWith("freeze:") && key.length > "freeze:".length)) return null;
   return [...new Set(keys as string[])];

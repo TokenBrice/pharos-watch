@@ -1,5 +1,7 @@
+import { z } from "zod";
 import { BOJ_CALL_RATE_JSON_BASE_URL } from "./shared";
 import { USER_AGENT } from "../../lib/constants";
+import { parseJsonObjectWithSchema } from "../../lib/json-parse";
 import {
   addDays,
   fetchAndParseBenchmark,
@@ -9,31 +11,30 @@ import {
   parseRate,
 } from "./shared";
 
+const BojSeriesElementSchema = z.union([z.number(), z.string(), z.null()]);
+const BojCallRateSchema = z.object({
+  RESULTSET: z.array(z.object({
+    SERIES_CODE: z.unknown().optional(),
+    VALUES: z.object({
+      SURVEY_DATES: z.array(BojSeriesElementSchema),
+      VALUES: z.array(BojSeriesElementSchema),
+    }),
+  })),
+});
+
 export function parseBojCallRateJson(json: string): { recordDate: string; rate: number } | null {
-  try {
-    const parsed = JSON.parse(json) as {
-      RESULTSET?: Array<{
-        SERIES_CODE?: unknown;
-        VALUES?: {
-          SURVEY_DATES?: Array<number | string>;
-          VALUES?: Array<number | string | null>;
-        };
-      }>;
-    };
-    const series = parsed.RESULTSET?.find((entry) => entry.SERIES_CODE === "STRDCLUCON") ?? parsed.RESULTSET?.[0];
-    const dates = series?.VALUES?.SURVEY_DATES;
-    const values = series?.VALUES?.VALUES;
-    if (!Array.isArray(dates) || !Array.isArray(values)) return null;
-    for (let i = Math.min(dates.length, values.length) - 1; i >= 0; i--) {
-      const recordDate = parseCompactDate(dates[i]);
-      const rate = parseRate(values[i]);
-      if (!recordDate || !isValidBenchmarkRate(rate)) continue;
-      return { recordDate, rate };
-    }
-    return null;
-  } catch {
-    return null;
+  const parsed = parseJsonObjectWithSchema(json, BojCallRateSchema);
+  const series = parsed?.RESULTSET.find((entry) => entry.SERIES_CODE === "STRDCLUCON") ?? parsed?.RESULTSET[0];
+  const dates = series?.VALUES.SURVEY_DATES;
+  const values = series?.VALUES.VALUES;
+  if (!dates || !values) return null;
+  for (let i = Math.min(dates.length, values.length) - 1; i >= 0; i--) {
+    const recordDate = parseCompactDate(dates[i]);
+    const rate = parseRate(values[i]);
+    if (!recordDate || !isValidBenchmarkRate(rate)) continue;
+    return { recordDate, rate };
   }
+  return null;
 }
 
 function buildBojCallRateJsonUrl(now = new Date()): string {

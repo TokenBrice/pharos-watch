@@ -1,8 +1,10 @@
+import { z } from "zod";
 import { throwIfAborted } from "../abort";
 import { MINT_BURN_CONFIGS, type MintBurnContractConfig } from "../mint-burn-contracts";
 import { executeMintBurnMaintenanceMutations } from "./materialization-debt";
 import { mintBurnConfigKey } from "../mint-burn-contract-identity";
 import { mintBurnSupplyProofAcceptedSql } from "../mint-burn-supply-proofs";
+import { parseJsonObjectWithSchema } from "../json-parse";
 import type { MintBurnAffectedHour, MintBurnRow } from "./types";
 
 type RoundtripRow = Pick<MintBurnRow, "id" | "tx_hash" | "stablecoin_id" | "chain_id" | "direction"
@@ -176,14 +178,14 @@ export async function discoverRoundtripGroups(
     .all<RoundtripCursor>()).results;
 }
 
+const RoundtripCursorSchema = z.object({
+  timestamp: z.number().int().nonnegative(),
+  tx_hash: z.string(),
+  stablecoin_id: z.string(),
+  chain_id: z.string(),
+}).passthrough();
+
 /** Invalid checkpoint state restarts discovery; it never changes a classification. */
 export function parseRoundtripCursor(raw: string): RoundtripCursor | null {
-  try {
-    const value = JSON.parse(raw) as Partial<RoundtripCursor> | null;
-    return value && Number.isSafeInteger(value.timestamp) && value.timestamp! >= 0
-      && typeof value.tx_hash === "string" && typeof value.stablecoin_id === "string" && typeof value.chain_id === "string"
-      ? value as RoundtripCursor : null;
-  } catch {
-    return null;
-  }
+  return parseJsonObjectWithSchema(raw, RoundtripCursorSchema);
 }
