@@ -138,25 +138,25 @@ export const YIELD_RISK_CONFIG = {
   beefy: {
     scores: { audits: 3, centralization: 3, fundsManagement: 3, liquidity: 2, operational: 3 },
     confidence: "verified",
-    reviewedAt: "2026-11-07",
+    reviewedAt: "2026-12-07",
     rationale:
-      "Beefy is a multi-chain strategy-vault aggregator; reviewed yield rows inherit additional strategy, chain, bridge, and integration risk beyond canonical lending venues. 2026-11-07 re-review: the audit repository retains wrapper, Zap and CLM reports; current controls are a 3-of-6 developer multisig and six-hour strategy timelock. DeFiLlama reports $97.1M TVL across 22 funded chains; October notices retire Sonic products and describe ongoing Stream recovery and Aero migration, supporting unchanged strategy and operational sub-scores.",
+      "Beefy is a multi-chain strategy-vault aggregator; reviewed yield rows inherit additional strategy, chain, bridge, and integration risk beyond canonical lending venues. 2026-12-07 re-review: the beefy-audits repository retains 12 product-specific wrapper, Zap, CLM and beS reports, and docs retain the 3-of-6 developer multisig with six-hour strategy timelock. DeFiLlama reports $66.29M TVL across 21 funded chains (Ethereum $30.23M, Base $10.51M, BNB $5.23M, Arbitrum $4.45M), down 31.7% from $97.07M on November 7 in line with broad market drawdown; no new protocol exploit established, sub-scores unchanged.",
   },
   // ── Phase 2 long-tail venues (yield v8.292, reviewed 2026-06-15) ──────────────
   // Uncollateralized / RWA credit (high tier — where `unknown`=0 was most wrong)
   clearpool: {
     scores: { audits: 3, centralization: 5, fundsManagement: 5, liquidity: 4, operational: 3 },
     confidence: "partial",
-    reviewedAt: "2026-11-07",
+    reviewedAt: "2026-12-07",
     rationale:
-      "Clearpool is uncollateralized institutional credit; upgradeable admin controls and direct lender default exposure place it in the high venue-risk tier. 2026-11-07 re-review: the current catalog separates Dynamic, Prime, Credit Vault and T-Pool audits, and the Prime review documents owner-controlled upgrades and membership parameters. DeFiLlama reports $18.0M TVL across seven funded chains, concentrated on Flare; Dynamic lender withdrawals still depend on utilization. Sub-scores remain conservative; current signer and timelock configuration was not independently confirmed.",
+      "Clearpool is uncollateralized institutional credit; upgradeable admin controls and direct lender default exposure place it in the high venue-risk tier. 2026-12-07 re-review: product-specific audit scopes and Dynamic utilization-dependent exit mechanics remain unchanged; planned XRPL institutional lending integrations were delayed in early December after validator amendment halts, with no direct Clearpool smart-contract exploit. DeFiLlama reports $14.14M TVL ($10.30M borrowed) across six funded chains led by Flare ($13.79M), down 21.4% from $17.98M on November 7; sub-scores and partial confidence unchanged.",
   },
   goldfinch: {
-    scores: { audits: 2, centralization: 4, fundsManagement: 5, liquidity: 4, operational: 3 },
+    scores: { audits: 2, centralization: 4, fundsManagement: 5, liquidity: 5, operational: 4 },
     confidence: "verified",
-    reviewedAt: "2026-11-07",
+    reviewedAt: "2026-12-07",
     rationale:
-      "Goldfinch is uncollateralized RWA credit with realized multi-million-dollar loan losses; strong audits do not offset offchain borrower-default exposure. 2026-11-07 re-review: CertiK and Trail of Bits coverage and the 6-of-10 Council remain documented; DeFiLlama reports $2.07M on Ethereum. GIP-85 records a $330K December 2025 exploit of an unaudited pre-launch test contract, separate from the lending contracts; legacy credit-recovery and liquidity risks support unchanged sub-scores.",
+      "Goldfinch is uncollateralized RWA credit under a governance-approved wind-down and maintenance-mode transition with realized multi-million-dollar loan losses; strong historical audits do not offset offchain borrower-default exposure or multi-year legal recovery timelines. 2026-12-07 re-review: GIP-87 (approved June 23, 2026) approved halting new protocol development, winding down Goldfinch Prime, and assigning legacy loan-recovery claims to a U.S. restructuring trust; pinned Ethereum reads at block 26575383 confirm Council Safe 0xBEb2...81f is 6-of-12, and DeFiLlama reports $1.90M residual Ethereum TVL (-8.1%). The approved wind-down plan and multi-year legal recovery raise liquidity from 4 to 5 and operational from 3 to 4.",
   },
   "3jane-lending": {
     scores: { audits: 4, centralization: 4, fundsManagement: 4, liquidity: 3, operational: 3 },
@@ -175,9 +175,9 @@ export const YIELD_RISK_CONFIG = {
   "flux-finance": {
     scores: { audits: 2, centralization: 4, fundsManagement: 3, liquidity: 3, operational: 3 },
     confidence: "verified",
-    reviewedAt: "2026-11-07",
+    reviewedAt: "2026-12-07",
     rationale:
-      "Flux Finance is a Compound V2 fork lending against tokenized Treasuries; overcollateralized but admin-upgradeable with permissioned liquidations. 2026-11-07 re-review: official security docs date the dedicated Code4rena audit to January 2023, and ONDO governance documents a three-day vote with a one-day timelock plus delegated emergency controls. DeFiLlama reports $43.6M TVL on Ethereum; OUSG liquidations remain permissioned, supporting unchanged sub-scores.",
+      "Flux Finance is a Compound V2 fork lending against tokenized Treasuries; overcollateralized but admin-upgradeable with permissioned liquidations. 2026-12-07 re-review: pinned Ethereum reads at block 26575383 confirm Unitroller 0x95Af...3A51 is administered by Timelock 0x2c58...8d9c with an 86,400s (24-hour) delay under ONDO Governor 0x3365...465a, while OUSG liquidations remain permissioned. DeFiLlama reports steady $43.19M TVL ($34.91M borrowed) on Ethereum (-1.0% from $43.64M on November 7); no new incident established, sub-scores unchanged.",
   },
   cap: {
     scores: { audits: 2, centralization: 3, fundsManagement: 3, liquidity: 3, operational: 2 },
@@ -189,9 +189,9 @@ export const YIELD_RISK_CONFIG = {
   avantis: {
     scores: { audits: 3, centralization: 4, fundsManagement: 4, liquidity: 3, operational: 3 },
     confidence: "verified",
-    reviewedAt: "2026-11-07",
+    reviewedAt: "2026-12-07",
     rationale:
-      "Avantis, renamed Veranta, is a perp-DEX LP vault where depositors backstop leveraged traders' PnL; upgradeable contracts and trusted keepers add control risk. 2026-11-07 re-review: Guardian's October V2 report covers tranche, vault and trading contracts, with all four critical findings resolved but four high findings acknowledged; DeFiLlama reports $10.6M TVL on Base, and the market-risk and control sub-scores remain unchanged.",
+      "Avantis, rebranded Veranta, is a Base perp-DEX LP vault where depositors backstop leveraged traders' PnL; upgradeable contracts and trusted keepers add control risk. 2026-12-07 re-review: Guardian's October 26, 2026 Veranta V2 review remains the latest published audit scope, and DeFiLlama reports $11.28M TVL on Base (+6.0% from $10.64M on November 7). No new exploit or governance change established; sub-scores unchanged.",
   },
   // EVM money markets / CDPs
   "euler-v2": {
@@ -204,9 +204,9 @@ export const YIELD_RISK_CONFIG = {
   gearbox: {
     scores: { audits: 2, centralization: 2, fundsManagement: 3, liquidity: 3, operational: 2 },
     confidence: "verified",
-    reviewedAt: "2026-11-07",
+    reviewedAt: "2026-12-07",
     rationale:
-      "Gearbox is a well-audited leverage/credit-account protocol; the leverage and curator-credit model lifts funds and liquidity risk above plain money markets. 2026-11-07 re-review: the security repository includes ChainSecurity's 2025 V3.1, permissionless and account-migration reports; current curator docs require at least a 24-hour timelock, and DeFiLlama reports $22.1M TVL across 11 listed chains, 92% on Ethereum; sub-scores unchanged.",
+      "Gearbox is a well-audited leverage/credit-account protocol; the leverage and curator-credit model lifts funds and liquidity risk above plain money markets. 2026-12-07 re-review: the security repository retains 30 audit files through 2025 V3.1, permissionless and account-migration ChainSecurity reviews, and curator docs retain at least a 24-hour timelock. DeFiLlama reports $14.28M TVL ($8.22M borrowed) across eight funded chains (87.6% Ethereum at $12.50M, Etherlink $1.40M), down 35.6% from $22.15M on November 7; no new exploit established, sub-scores unchanged.",
   },
   "curve-llamalend": {
     scores: { audits: 3, centralization: 2, fundsManagement: 3, liquidity: 3, operational: 2 },
@@ -232,16 +232,16 @@ export const YIELD_RISK_CONFIG = {
   exactly: {
     scores: { audits: 2, centralization: 2, fundsManagement: 2, liquidity: 3, operational: 3 },
     confidence: "verified",
-    reviewedAt: "2026-11-07",
+    reviewedAt: "2026-12-07",
     rationale:
-      "Exactly is a multiply-audited fixed+variable-rate lender with timelocked governance; smaller scale and maturity-pool fragmentation keep it at low. 2026-11-07 re-review: the audit repository adds ABDK reviews of 2026 cross-chain EXA, non-collateral markets and flash-loan/oracle adapters; access-control docs retain a 24-hour timelock and 3-of-6 executor. DeFiLlama reports $12.2M across three listed chains, concentrated on Base and Optimism; sub-scores unchanged.",
+      "Exactly is a multiply-audited fixed+variable-rate lender with timelocked governance; smaller scale and maturity-pool fragmentation keep it at low. 2026-12-07 re-review: the GitHub audit repository retains 34 reports across protocol, plugin and adapter scopes, and access-control docs retain the 24-hour timelock and 3-of-6 executor. DeFiLlama reports $9.53M TVL ($2.52M borrowed, 55 pools) across Base ($7.38M) and Optimism ($2.15M), down 21.9% from $12.20M on November 7; no new exploit established, sub-scores unchanged.",
   },
   "fraxlend-v2": {
     scores: { audits: 2, centralization: 3, fundsManagement: 3, liquidity: 3, operational: 2 },
     confidence: "verified",
-    reviewedAt: "2026-11-07",
+    reviewedAt: "2026-12-07",
     rationale:
-      "Fraxlend v2 uses isolated lending pairs; collateral and oracle selection plus pair utilization constrain liquidations and lender exits. 2026-11-07 re-review: the Frax audit index retains the 2022-2023 Fraxlend reports; DeFiLlama records $20.65M across Ethereum, Fraxtal and Arbitrum, versus $20.10M on June 15, and a September IRM proposal remains pair-specific; sub-scores unchanged.",
+      "Fraxlend v2 uses isolated lending pairs; collateral and oracle selection plus pair utilization constrain liquidations and lender exits. 2026-12-07 re-review: the Frax audit index retains the 2022-2023 Trail of Bits Fraxlend reports without new lending-core exploits, and DeFiLlama (`fraxlend`) reports $14.49M TVL ($5.10M borrowed) across Ethereum ($14.02M), Fraxtal ($376.0K) and Arbitrum ($91.6K), down 29.9% from $20.68M on November 7; sub-scores unchanged.",
   },
   "aave-v4": {
     scores: { audits: 1, centralization: 3, fundsManagement: 2, liquidity: 2, operational: 2 },
@@ -253,9 +253,9 @@ export const YIELD_RISK_CONFIG = {
   "compound-v2": {
     scores: { audits: 1, centralization: 2, fundsManagement: 2, liquidity: 2, operational: 3 },
     confidence: "verified",
-    reviewedAt: "2026-11-07",
+    reviewedAt: "2026-12-07",
     rationale:
-      "Compound v2 is a mature lending venue with two-day-timelock governance; its live legacy Ethereum deployment and older codebase retain operational risk. 2026-11-07 re-review: current V2 docs retain Trail of Bits/OpenZeppelin audits, Certora verification and Governor Bravo's two-day timelock; DeFiLlama records $95.04M on Ethereum versus $92.08M on June 15, and the current app still links V2 markets; sub-scores unchanged.",
+      "Compound v2 is a mature lending venue with two-day-timelock governance; its live legacy Ethereum deployment and older codebase retain operational risk. 2026-12-07 re-review: pinned Ethereum reads at block 26575383 confirm Comptroller 0x3d98...9Cd3B remains governed by Timelock 0x6d90...3925 with a 172,800s (48-hour) delay, and Trail of Bits/OpenZeppelin audits plus Certora verification remain intact. DeFiLlama reports $64.24M TVL and $8.88M borrowed on Ethereum, down 32.6% from $95.28M on November 7; no new exploit established, sub-scores unchanged.",
   },
   "felix-cdp": {
     scores: { audits: 2, centralization: 3, fundsManagement: 3, liquidity: 4, operational: 3 },
@@ -289,37 +289,37 @@ export const YIELD_RISK_CONFIG = {
   "benqi-lending": {
     scores: { audits: 2, centralization: 2, fundsManagement: 2, liquidity: 2, operational: 2 },
     confidence: "verified",
-    reviewedAt: "2026-11-07",
+    reviewedAt: "2026-12-07",
     rationale:
-      "BENQI is an established overcollateralized Avalanche lender; multisig upgrades and emergency controls remain residual risks within its low venue tier. 2026-11-07 re-review: official docs separate Halborn lending coverage from staking, Ignite and isolated-market reports, and retain multisig upgrades and emergency pause powers. DeFiLlama lending TVL is $99.5M on Avalanche versus $87.4M on June 15; sub-scores unchanged.",
+      "BENQI is an established overcollateralized Avalanche lender; multisig upgrades and emergency controls remain residual risks within its low venue tier. 2026-12-07 re-review: Halborn lending coverage remains distinct from newer staking/sAVAX queue audits (including BailSec's November 2026 sAVAX work), and multisig upgrades and emergency pause powers remain documented. DeFiLlama reports $68.96M lending TVL ($27.11M borrowed) on Avalanche, down 31.0% from $99.91M on November 7 alongside broad market drawdown; no new lending exploit established, sub-scores unchanged.",
   },
   "aries-markets": {
     scores: { audits: 3, centralization: 5, fundsManagement: 3, liquidity: 5, operational: 4 },
     confidence: "partial",
-    reviewedAt: "2026-11-07",
+    reviewedAt: "2026-12-07",
     rationale:
-      "Aries Markets is an Aptos lending and margin venue; limited current admin disclosure and a reduced operating footprint keep venue risk high. 2026-11-07 re-review: the issuer still links its November 2022 OtterSec audit of lending, borrowing and leveraged swaps, without a current signer/timelock disclosure. DeFiLlama reports $71K TVL on Aptos versus $5.67M on June 15 and $55K on August 9; sustained minimal depth raises liquidity from 3 to 5, with partial confidence retained.",
+      "Aries Markets is an Aptos lending and margin venue; limited current admin disclosure and a tiny residual operating footprint keep venue risk high. 2026-12-07 re-review: issuer docs still link only the November 2022 OtterSec audit without current signer/timelock disclosures. DeFiLlama reports $51.5K TVL on Aptos (0 active yields pools), down 27.4% from $71.0K on November 7; no new protocol exploit established, existing high sub-scores and partial confidence unchanged.",
   },
   "scallop-lend": {
     scores: { audits: 2, centralization: 3, fundsManagement: 2, liquidity: 3, operational: 3 },
     confidence: "partial",
-    reviewedAt: "2026-11-07",
+    reviewedAt: "2026-12-07",
     rationale:
-      "Scallop is an audited Sui money market with a bug bounty; limited admin disclosure, smaller liquidity and legacy-contract incident history constrain its venue scores. 2026-11-07 re-review: the audit catalog separates lending-core, sCoin and veSCA reports, including Asymptotic alongside Zellic, OtterSec and MoveBit. The issuer reported a 150K SUI sSUI rewards-side-contract exploit on April 26, separate from the lending core; DeFiLlama TVL is $8.98M on Sui versus $15.6M on June 15. Existing sub-scores and partial confidence remain.",
+      "Scallop is an audited Sui money market with a bug bounty; limited admin disclosure, smaller single-chain liquidity and legacy-contract incident history constrain its venue scores. 2026-12-07 re-review: lending-core audits (Zellic, OtterSec, MoveBit, Asymptotic) remain intact and no new exploit occurred after the reimbursed April 2026 deprecated sSUI rewards-contract incident. DeFiLlama reports $6.32M TVL ($1.13M borrowed, 21 pools) on Sui, down 29.8% from $9.00M on November 7; sub-scores and partial confidence unchanged.",
   },
   "echelon-market": {
     scores: { audits: 2, centralization: 3, fundsManagement: 3, liquidity: 4, operational: 4 },
     confidence: "partial",
-    reviewedAt: "2026-11-07",
+    reviewedAt: "2026-12-07",
     rationale:
-      "Echelon is an overcollateralized Move lending venue with isolated markets and asset-specific oracle dependencies; listings and admin terms remain partly team-dependent or incompletely verified. 2026-11-07 re-review: nine scoped reports name OtterSec, Zellic, Quantstamp, Zenith and Plainshift, supporting audits 2; $5.39M DeFiLlama TVL replaces the prior hundreds-of-millions assumption and raises liquidity to 4, while the October 31 DNS compromise raises operational to 4; the issuer reported restoration that evening.",
+      "Echelon is an overcollateralized Move lending venue with isolated markets and asset-specific oracle dependencies; listings and admin terms remain partly team-dependent or incompletely verified. 2026-12-07 re-review: nine scoped audit reports remain published and no new exploit followed the October 31 DNS compromise. DeFiLlama reports $3.07M TVL ($5.46M borrowed) across Aptos ($2.58M), Echelon Chain ($471.1K) and Move ($14.2K), down 43.4% from $5.42M on November 7; existing liquidity 4 and operational 4 scores already reflect the thin depth and DNS incident, so sub-scores and partial confidence are unchanged.",
   },
   "blend-pools-v2": {
     scores: { audits: 3, centralization: 2, fundsManagement: 4, liquidity: 4, operational: 4 },
     confidence: "partial",
-    reviewedAt: "2026-11-07",
+    reviewedAt: "2026-12-07",
     rationale:
-      "Blend V2 has immutable isolated Stellar lending pools, but its shared Comet backstop dependency was impaired; incumbent V2 and the separately deployed V2.1 recovery pools require distinct operational treatment. 2026-11-07 re-review: the protocol-repository recovery record describes unusable incumbent Comet backing, on-ice V2 pools and blocked LP operations; DeFiLlama's adapter still reads incumbent V2 addresses rather than V2.1, so audits rises to 3 and funds, liquidity and operational to 4 despite $117.65M aggregate Stellar TVL.",
+      "Blend V2 has immutable isolated Stellar lending pools, but its shared Comet backstop dependency was impaired; incumbent V2 and separately deployed V2.1 recovery pools require distinct operational treatment. 2026-12-07 re-review: live check of DeFiLlama's blend-pools-v2 yield adapter (last committed June 17, 2026) confirms it still reads incumbent V2 contracts (CAQQR5SW/CAJJZSG) rather than V2.1 recovery addresses (CCS4AZ5O/CBAKAZUE). DeFiLlama reports $105.14M Stellar TVL ($15.32M borrowed), down 12.0% from $119.46M on November 7; impaired incumbent mapping keeps existing medium sub-scores and partial confidence unchanged.",
   },
   "jupiter-lend": {
     scores: { audits: 2, centralization: 3, fundsManagement: 3, liquidity: 3, operational: 2 },
@@ -331,52 +331,52 @@ export const YIELD_RISK_CONFIG = {
   "hyperlend-pooled": {
     scores: { audits: 3, centralization: 4, fundsManagement: 3, liquidity: 3, operational: 4 },
     confidence: "partial",
-    reviewedAt: "2026-11-07",
+    reviewedAt: "2026-12-07",
     rationale:
-      "HyperLend is an overcollateralized HyperEVM lender with Aave-derived pooled markets, documented audit and monitoring programs, and concentrated chain exposure; live governance quorum and effective timelock delays remain incompletely verified. 2026-11-07 re-review: the audit directory lists core and integration-specific Pashov, Cantina, Ackee, Nethermind and CD Security work through April 2026, and docs publish governance, emergency-admin and timelock addresses; $304.19M TVL remains on Hyperliquid L1, while live quorum and delays remain unverified, so sub-scores and partial confidence are unchanged.",
+      "HyperLend is an overcollateralized HyperEVM lender with Aave-derived pooled markets, documented audit and monitoring programs, and concentrated single-chain exposure; live governance quorum and effective timelock delays remain incompletely verified. 2026-12-07 re-review: Pashov, Cantina, Ackee, Nethermind and CD Security audits plus Hypernative monitoring remain documented, with no new exploit in November-December 2026. DeFiLlama reports $233.55M TVL ($128.83M borrowed, 11 pools) on Hyperliquid L1, down 23.8% from $306.52M on November 7; sub-scores and partial confidence unchanged.",
   },
   curvance: {
     scores: { audits: 2, centralization: 3, fundsManagement: 4, liquidity: 3, operational: 4 },
     confidence: "partial",
-    reviewedAt: "2026-11-07",
+    reviewedAt: "2026-12-07",
     rationale:
-      "Curvance is a Monad lender with isolated market accounting, independently reviewed lending contracts and scoped governance/emergency controls; collateral-issuer failures, local liquidity and operational incident history remain material. 2026-11-07 re-review: six named public reports and documented delayed DAO/scoped emergency controls replace the unitemized-audit assessment, and $135.56M TVL replaces tiny-scale assumptions, moving audits, centralization and liquidity to 2/3/3; funds rises to 4 after the Echo collateral incident, eBTC/WBTC remains paused, and operational stays 4.",
+      "Curvance is a Monad lender with isolated market accounting, independently reviewed lending contracts and scoped governance/emergency controls; collateral-issuer failures, single-chain liquidity and operational incident history remain material. 2026-12-07 re-review: six named audit reports and isolated market controls remain intact following the May 2026 Echo eBTC collateral incident, and DeFiLlama reports steady $128.61M TVL ($86.53M borrowed, 40 pools) on Monad (-5.0% from $135.39M on November 7). No new incident established; sub-scores and partial confidence unchanged.",
   },
   "sovryn-dex": {
     scores: { audits: 5, centralization: 3, fundsManagement: 4, liquidity: 5, operational: 5 },
     confidence: "partial",
-    reviewedAt: "2026-11-07",
+    reviewedAt: "2026-12-07",
     rationale:
-      "Sovryn combines Rootstock lending and AMM exposure with prior exploit history and limited exit depth. 2026-11-07 re-review: the official 3 November report confirms new lending/margin and AMM attacks, paused lending withdrawals and unfinished loss reconciliation; SIP-0097 proposes further restrictions. Audits, funds management, liquidity and operational scores rise for the unresolved incident; DeFiLlama reports $5.74M on Rootstock and BOB.",
+      "Sovryn combines Rootstock lending and AMM exposure with repeated exploit history, active emergency pauses and limited exit depth. 2026-12-07 re-review: following the October 31 lending/margin ($914K) and November 1 XUSD/WRBTC AMM ($539K) exploits, SIP-0097 proposed temporary AMM and Zero pause measures on November 4 (subject to Bitocracy vote, timelock and execution), with no public confirmation of full reopening or unpause established through December 7. DeFiLlama reports $3.51M TVL on Rootstock, down 38.9% from $5.74M on November 7; severe high sub-scores and partial confidence remain unchanged.",
   },
   // ── FU3 Wave 2 venues (yield v8.292, reviewed 2026-06-15) ──────────────────
   truefi: {
     scores: { audits: 3, centralization: 3, fundsManagement: 5, liquidity: 5, operational: 4 },
     confidence: "partial",
-    reviewedAt: "2026-11-07",
+    reviewedAt: "2026-12-07",
     rationale:
-      "TrueFi's legacy uncollateralized credit pools retain borrower-default and repayment-dependent exit exposure during the transition to Brila. 2026-11-07 re-review: current documentation redirects to Brila and TFIP-42 proposes replacing legacy Timelock control with a 4-of-7 Safe; execution was not established. DeFiLlama reports $21.7K remaining TVL on Ethereum and Arbitrum; liquidity and operational scores rise for the residual credit book and governance transition.",
+      "TrueFi's legacy uncollateralized credit pools retain borrower-default and repayment-dependent exit exposure during the transition to Brila. 2026-12-07 re-review: TFIP-42 (Timelock migration to 4-of-7 Safe) has had no new forum activity since May 12, 2026 and execution remains unconfirmed, while docs continue redirecting to Brila. DeFiLlama reports unchanged $21.7K Ethereum TVL against $7.67M legacy borrowed balances; existing high sub-scores and partial confidence remain unchanged.",
   },
   "radiant-v2": {
     scores: { audits: 5, centralization: 5, fundsManagement: 4, liquidity: 5, operational: 5 },
     confidence: "verified",
-    reviewedAt: "2026-11-07",
+    reviewedAt: "2026-12-07",
     rationale:
-      "Radiant Capital retains unresolved losses from its October 2024 exploit and has ended active development in favor of maintenance and recovery. 2026-11-07 re-review: Radiant's 1 June sunset notice disables borrowing and emissions, ends active development and retains position management and recovery support; DeFiLlama reports $501K across four chains. Existing severe sub-scores remain unchanged.",
+      "Radiant Capital retains unresolved losses from its October 2024 exploit and formally ended active development in June 2026 in favor of minimal maintenance and recovery. 2026-12-07 re-review: borrowing and emissions remain sunsetted with maintenance-only position management; DeFiLlama reports $380.2K residual TVL ($183.7K borrowed, 0 active yields pools) across Arbitrum ($143.5K), Ethereum ($130.2K), Base ($65.7K) and BNB ($40.8K), down 24.3% from $502.0K on November 7. Existing severe high sub-scores remain unchanged.",
   },
   "wildcat-protocol": {
     scores: { audits: 3, centralization: 4, fundsManagement: 5, liquidity: 5, operational: 3 },
     confidence: "partial",
-    reviewedAt: "2026-11-07",
+    reviewedAt: "2026-12-07",
     rationale:
-      "Wildcat is undercollateralized credit with borrower-defined terms; borrower default and withdrawal restrictions dominate funds and liquidity risk. 2026-11-07 re-review: V2 reports itemize Code4rena and alpeh_v reviews, while SphereX documentation confirms team-controlled transaction filtering can freeze the protocol if compromised. Centralization rises to 4; other sub-scores remain unchanged, with $2.69M DeFiLlama TVL on Ethereum and Plasma.",
+      "Wildcat is undercollateralized credit with borrower-defined terms; borrower default and withdrawal restrictions dominate funds and liquidity risk. 2026-12-07 re-review: V2 Code4rena/alpeh_v audits and SphereX team-controlled transaction-filtering freeze paths remain unchanged, with no new borrower default or exploit established in November-December 2026. DeFiLlama reports $8.46M idle TVL (up from $2.65M) against $123.81M actively borrowed ($122.42M Ethereum, $1.39M Plasma; ~93.6% utilized); severe funds/liquidity risk keeps high sub-scores and partial confidence unchanged.",
   },
   "gains-network": {
     scores: { audits: 2, centralization: 3, fundsManagement: 3, liquidity: 3, operational: 2 },
     confidence: "verified",
-    reviewedAt: "2026-11-07",
+    reviewedAt: "2026-12-07",
     rationale:
-      "Gains Network gToken vaults backstop leveraged-trader PnL and use timelocked upgrades and epoch-based withdrawal queues. 2026-11-07 re-review: v10 docs disclose a 10-hour emergency code/role timelock, lifting centralization to 3; the product changelog records a MegaETH new-position pause with closes available. Pashov's module report identifies reviewed and fixes commits; DeFiLlama reports $6.69M across five chains. Other sub-scores remain unchanged.",
+      "Gains Network gToken vaults backstop leveraged-trader PnL and use timelocked upgrades and epoch-based withdrawal queues. 2026-12-07 re-review: v10 docs retain the 10-hour emergency code/role timelock and Pashov trading-module reviews, with no new exploit in November-December 2026. DeFiLlama reports $5.58M TVL across five chains led by Arbitrum ($4.15M), Base ($774.9K) and Polygon ($591.8K), down 17.8% from $6.79M on November 7; sub-scores unchanged.",
   },
   "venus-core-pool": {
     scores: { audits: 3, centralization: 2, fundsManagement: 3, liquidity: 3, operational: 3 },
@@ -388,44 +388,44 @@ export const YIELD_RISK_CONFIG = {
   "moonwell-lending": {
     scores: { audits: 4, centralization: 3, fundsManagement: 4, liquidity: 5, operational: 4 },
     confidence: "verified",
-    reviewedAt: "2026-11-07",
+    reviewedAt: "2026-12-07",
     rationale:
-      "Moonwell's Compound-derived core markets have repeated oracle/accounting failures and unresolved Base withdrawal impairment. 2026-11-07 re-review: August's MAMO donation/oracle exploit left about $9.13M residual debt at the incident cutoff; the November 6 market report still shows zero Base borrow caps and 100% utilization in USDC and EURC, so audits/fundsManagement/operational rise to 4 and liquidity to 5.",
+      "Moonwell's Compound-derived core markets have repeated oracle/accounting failures and unresolved Base withdrawal impairment. 2026-12-07 re-review: following the August 27 MAMO exploit (~$9.13M residual borrower debt per Anthias's post-mortem; $8.7M in DeFiLlama Hacks), Base core markets remain at zero borrow caps with unresolved supplier liquidity bottlenecks. DeFiLlama reports $4.17M TVL across Base ($3.48M), Ethereum ($403.9K) and Optimism ($279.8K), down 50.9% from $8.48M on November 7, while $9.20M remains borrowed ($8.12M on Base, exceeding TVL by 2.3x); severe high sub-scores remain unchanged.",
   },
   "silo-v2": {
-    scores: { audits: 2, centralization: 2, fundsManagement: 3, liquidity: 3, operational: 3 },
+    scores: { audits: 3, centralization: 2, fundsManagement: 3, liquidity: 4, operational: 3 },
     confidence: "verified",
-    reviewedAt: "2026-11-07",
+    reviewedAt: "2026-12-07",
     rationale:
-      "Silo v2 is overcollateralized isolated-pair lending; permissionless market creation and market-specific collateral, oracle and liquidity exposure remain the main constraints. 2026-11-07 re-review: the audit index retains V2-specific Certora, Enigma Dark, Cantina and Sigma Prime reports separately from V3; V2 documentation retains permissionless deployment and oracle-specific isolated risk, with $3.92M DeFiLlama TVL across four chains; sub-scores unchanged.",
+      "Silo v2 is a legacy overcollateralized isolated-pair lending deployment superseded by Silo v3 (March 2026); permissionless market creation, immutable oracle exposure and shrinking residual liquidity constrain venue safety. 2026-12-07 re-review: DeFiLlama Hacks records the April 3, 2026 Arbitrum Silo V2 exploit ($359K), and V2 TVL contracted 55.8% in 30 days to $2.42M across Sonic ($1.36M), Avalanche ($900.7K), Arbitrum ($129.5K vs $1.35M borrowed) and Ethereum ($30.7K vs $402.8K borrowed). Incorporating the documented April 2026 V2 exploit record and the >50% TVL contraction raises audits from 2 to 3 and liquidity from 3 to 4.",
   },
   "sturdy-v2": {
     scores: { audits: 3, centralization: 3, fundsManagement: 3, liquidity: 4, operational: 3 },
     confidence: "partial",
-    reviewedAt: "2026-11-07",
+    reviewedAt: "2026-12-07",
     rationale:
-      "Sturdy v2 combines isolated lending pairs with managed aggregation; external lender, allocation and privileged-control dependencies accompany thin residual liquidity. 2026-11-07 re-review: the V2 security index still lists 2023 Zellic, ChainSecurity and Spearbit reviews, with ChainSecurity excluding the vault and silo implementations; DeFiLlama TVL is $218K across six reported chains, so liquidity rises to 4 while current privileged controls remain partially verified.",
+      "Sturdy v2 combines isolated lending pairs with managed aggregation; external lender, allocation and privileged-control dependencies accompany tiny residual liquidity. 2026-12-07 re-review: V2 security index retains only 2023 Zellic, ChainSecurity and Spearbit reviews (with ChainSecurity excluding VaultV3/silo implementations), and no new exploit occurred. DeFiLlama reports $141.4K TVL ($36.0K borrowed, 0 active yields pools) across five chains led by Mode ($121.4K) and Ethereum ($13.4K), down 35.3% from $218.4K on November 7; existing liquidity 4 and partial confidence remain unchanged.",
   },
   vesper: {
     scores: { audits: 2, centralization: 3, fundsManagement: 3, liquidity: 2, operational: 3 },
     confidence: "partial",
-    reviewedAt: "2026-11-07",
+    reviewedAt: "2026-12-07",
     rationale:
-      "Vesper aggregates external yield strategies; pool governance, keepers and underlying protocol or vault exit constraints remain material dependencies. 2026-11-07 re-review: September Quantstamp Concrete-strategy and October collaborative strategy reports add bounded audit coverage while retaining external-vault, keeper and withdrawal constraints; DeFiLlama parent TVL is $90.0M, and current multisig/deployed-version details remain partially verified; sub-scores unchanged.",
+      "Vesper aggregates external yield strategies; pool governance, keepers and underlying protocol or vault exit constraints remain material dependencies. 2026-12-07 re-review: the v6 audit directory retains the September 2026 Quantstamp Concrete-strategy and October 2026 collaborative strategy reports, with no new Vesper exploit established. DeFiLlama reports $58.60M parent aggregate TVL across four chains (Ethereum $52.51M, Base $4.22M, Optimism $1.84M), down 35.0% from $90.15M on November 7 alongside broad market drawdown; sub-scores and partial confidence unchanged.",
   },
   "convex-finance": {
     scores: { audits: 2, centralization: 3, fundsManagement: 2, liquidity: 2, operational: 2 },
     confidence: "verified",
-    reviewedAt: "2026-11-07",
+    reviewedAt: "2026-12-07",
     rationale:
-      "Convex stakes Curve/Frax LP positions and concentrates governance through its multisig; underlying pool and integration risk remains separate from contract immutability. 2026-11-07 re-review: the audit index separates core, wrapper and sidechain reports, and current docs retain a 3-of-5 multisig with fee, pool-manager and deposit-pause powers. DeFiLlama reports $505M across four chains; sub-scores unchanged.",
+      "Convex stakes Curve/Frax LP positions and concentrates governance through its multisig; underlying pool and integration risk remains separate from contract immutability. 2026-12-07 re-review: pinned Ethereum reads at block 26575383 confirm the Convex Safe 0xa3C5...e2FB remains at 3-of-5 with fee, pool-manager and deposit-pause authority. DeFiLlama reports $322.17M TVL across four chains (98.3% Ethereum at $316.61M, Fraxtal $4.66M), down 36.3% from $505.89M on November 7 alongside broad Curve/ETH drawdown; no new Convex exploit established, sub-scores unchanged.",
   },
   liqwid: {
     scores: { audits: 3, centralization: 3, fundsManagement: 3, liquidity: 4, operational: 3 },
     confidence: "partial",
-    reviewedAt: "2026-11-07",
+    reviewedAt: "2026-12-07",
     rationale:
-      "Liqwid's Cardano markets depend on thin onchain liquidity, oracle controls and team-operated transaction batching. 2026-11-07 re-review: public audit evidence covers V1/Agora, while V2 source release and bounty cancellation remain governance proposals; team batching/guardian powers contradict the prior no-admin claim. The November NIGHT proposal recounts bridge-related emergency caps, and TVL is $8.73M; audits, centralization, funds management and operational scores rise to 3.",
+      "Liqwid's Cardano markets depend on thin onchain liquidity, oracle controls and team-operated transaction batching. 2026-12-07 re-review: V1/Agora audit scope and team batching/guardian dependencies remain unchanged, with no new exploit in November-December 2026. DeFiLlama reports $4.92M TVL ($8.33M borrowed, 17 pools) on Cardano, down 44.0% from $8.78M on November 7; existing liquidity 4 and medium sub-scores with partial confidence remain appropriate.",
   },
   "lista-lending": {
     scores: { audits: 2, centralization: 2, fundsManagement: 2, liquidity: 2, operational: 2 },
@@ -435,53 +435,53 @@ export const YIELD_RISK_CONFIG = {
       "Lista's Moolah lending markets use collateral-specific and curator-set controls, with separately documented credit-broker contracts. 2026-12-07 re-review: HashDit and Bailsec audits through October and November 2026 cover V3 markets, factories and OEV liquidators; vault timelocks remain curator-specific and no unsecured lending exposure is established in published lending sources. DeFiLlama reports $655.4M TVL ($258.5M borrowed) across BNB Chain ($640.3M), Ethereum ($11.4M) and Robinhood Chain ($3.6M), down from $914M on November 7; no new incident established, sub-scores unchanged.",
   },
   loopscale: {
-    scores: { audits: 4, centralization: 4, fundsManagement: 4, liquidity: 5, operational: 5 },
+    scores: { audits: 4, centralization: 4, fundsManagement: 4, liquidity: 4, operational: 5 },
     confidence: "verified",
-    reviewedAt: "2026-11-07",
+    reviewedAt: "2026-12-07",
     rationale:
-      "Loopscale's Solana credit and vault infrastructure retains team-controlled upgrades, collateral-pricing and vault-accounting exposure after the recovered April 2025 exploit. 2026-11-07 re-review: Loopscale's November 6 statement confirms a new collateral-pricing attack and a vault-NAV attack, with vault withdrawals and USDC Genesis-funded repayments still restricted. Audits list later periphery reviews, but repeat accounting failures raise funds management to 4 and liquidity/operational to 5; DeFiLlama parent TVL is $89.0M, not available exit liquidity.",
+      "Loopscale's Solana credit and vault infrastructure retains team-controlled upgrades and repeat collateral-pricing and vault-accounting risk after both the April 2025 ($5.8M) and November 5, 2026 attacks. 2026-12-07 re-review: following the November 5 incident reported by the issuer and covered by The Defiant and crypto.news, Loopscale announced full reopening of deposits, withdrawals and loan management across all vaults on November 7, stating affected vaults were made whole without depositor losses; no new incident occurred through December 7. DeFiLlama reports $54.12M Solana TVL ($28.28M borrowed), down 39.1% from $88.86M on November 7; restored withdrawal access lowers liquidity from 5 to 4 while repeat accounting failures keep audits/fundsManagement at 4 and operational at 5.",
   },
   "navi-lending": {
-    scores: { audits: 2, centralization: 3, fundsManagement: 2, liquidity: 2, operational: 2 },
+    scores: { audits: 2, centralization: 3, fundsManagement: 2, liquidity: 3, operational: 2 },
     confidence: "verified",
-    reviewedAt: "2026-11-07",
+    reviewedAt: "2026-12-07",
     rationale:
-      "NAVI is an overcollateralized Sui lender with independent Move audits and capability-controlled pause, reserve and risk parameters. 2026-11-07 re-review: the audit index includes 2026 MoveBit and Veridise E-Mode reviews and MoveBit's Pyth Pro oracle review; published code retains OwnerCap controls, and DeFiLlama reports $126.8M TVL on Sui. The issuer status archive reports no August-October incidents; sub-scores unchanged.",
+      "NAVI is an overcollateralized Sui lender with independent Move audits and capability-controlled pause, reserve and risk parameters. 2026-12-07 re-review: MoveBit and Veridise audit coverage and OwnerCap controls remain intact with no protocol exploit recorded through December 2026. DeFiLlama reports $69.18M TVL (supply minus borrows) and $43.96M borrowed (38.9% borrow utilization; 63.5% debt-to-TVL across 28 pools) solely on Sui, down 45.1% from $126.07M on November 7; sub-$100M single-chain depth and 45.1% contraction raise liquidity from 2 to 3 while keeping NAVI in the low venue tier.",
   },
   "zest-v2": {
     scores: { audits: 3, centralization: 3, fundsManagement: 3, liquidity: 4, operational: 3 },
     confidence: "partial",
-    reviewedAt: "2026-11-07",
+    reviewedAt: "2026-12-07",
     rationale:
-      "Zest V2 is a Stacks overcollateralized lending market with multisig control, thin single-chain liquidity and a prior V1 exploit. 2026-11-07 re-review: V2 docs list Clarity Alliance and Greybeard reviews, a one-day proposal delay with an urgent bypass and seven-day implementation updates; token-holder governance remains planned. DeFiLlama reports $44.4M TVL on Stacks. September's Bitcoin Collateral Vault audit covers a separate Ethereum demo; sub-scores and partial confidence remain.",
+      "Zest V2 is a Stacks overcollateralized lending market with multisig control, single-chain liquidity and a prior V1 exploit. 2026-12-07 re-review: V2 Clarity Alliance/Greybeard audits, active Immunefi bounty, one-day proposal delay with urgent bypass and seven-day implementation timelock remain documented with no new exploit in November-December 2026. DeFiLlama reports $32.70M TVL ($15.08M borrowed, 7 pools) on Stacks, down 25.5% from $43.89M on November 7; sub-scores and partial confidence unchanged.",
   },
   resupply: {
     scores: { audits: 4, centralization: 3, fundsManagement: 3, liquidity: 3, operational: 2 },
     confidence: "verified",
-    reviewedAt: "2026-11-07",
+    reviewedAt: "2026-12-07",
     rationale:
-      "Resupply's June 2025 oracle exploit and its use of other lending protocols' collateral receipts retain contract and composability risk after recovery. 2026-11-07 re-review: the official repository publishes eight reports covering the core, inflation fixes, savings reUSD and CurveLend operators; DeFiLlama reports $47.87M TVL on Ethereum. The post-exploit review record does not remove the prior oracle failure or external-market exposure, so sub-scores are unchanged.",
+      "Resupply's June 2025 oracle exploit and its use of other lending protocols' collateral receipts retain contract and composability risk after recovery. 2026-12-07 re-review: the official repository retains eight ChainSecurity, Electisec and yAudit reports covering core, inflation fixes, sreUSD and CurveLend operators, with no new exploit established in November-December 2026. DeFiLlama reports $33.48M TVL (14 pools) on Ethereum, down 30.4% from $48.08M on November 7 alongside broad market drawdown; sub-scores unchanged.",
   },
   termmax: {
-    scores: { audits: 2, centralization: 2, fundsManagement: 3, liquidity: 3, operational: 3 },
+    scores: { audits: 2, centralization: 2, fundsManagement: 3, liquidity: 4, operational: 3 },
     confidence: "partial",
-    reviewedAt: "2026-11-07",
+    reviewedAt: "2026-12-07",
     rationale:
-      "TermMax uses fixed-term isolated markets, curator-managed vaults and documented 4-of-6 administrative control. 2026-11-07 re-review: the official repository lists four ABDK reports and a March 2025 Cantina competition; docs retain a one-day default vault timelock. Reported TVL is about $687K, but October's $25.78M USPC collateral reduction coincided with almost unchanged $21.05M active loans. The TVL decline does not establish a proportionate change in lending or exit liquidity; sub-scores remain and confidence is partial pending collateral reconciliation.",
+      "TermMax uses fixed-term isolated markets, curator-managed vaults and documented 4-of-6 administrative control. 2026-12-07 re-review: ABDK and Cantina audit coverage and the one-day default vault timelock remain unchanged with no exploit established. DeFiLlama protocol TVL contracted 60.5% in 30 days to $270.9K across six chains (Berachain $96.2K, Ethereum $94.1K, BNB $60.0K) with $312.1K protocol borrowed, while DeFiLlama Yields shows $21.27M concentrated in a single 0%-APY Ethereum XAUT market alongside only $260K USDC (0% APY). Sustained sub-$300K protocol TVL and thin stablecoin lending depth raise liquidity from 3 to 4 with partial confidence retained.",
   },
   upshift: {
     scores: { audits: 2, centralization: 4, fundsManagement: 4, liquidity: 4, operational: 3 },
     confidence: "verified",
-    reviewedAt: "2026-11-07",
+    reviewedAt: "2026-12-07",
     rationale:
-      "Upshift combines curator-directed DeFi and institutional-credit strategies with operator-reported NAV and queued redemptions. 2026-11-07 re-review: official docs list 11 audits through April 2026, generally 4-of-6 ProxyAdmin control and timelocks on selected parameters; upgrades and owner emergency asset transfers remain untimelocked. DeFiLlama reports $460.65M TVL across 15 listed chains, 12 with nonzero balances. These controls retain substantial centralization and counterparty risk; sub-scores unchanged.",
+      "Upshift combines curator-directed DeFi and institutional-credit strategies with operator-reported NAV and queued redemptions. 2026-12-07 re-review: 11 audit reports through April 2026, 4-of-6 ProxyAdmin control, untimelocked upgrades and unrestricted owner emergencyWithdraw powers remain documented, with no new exploit established. DeFiLlama reports $517.96M TVL across 11 funded chains (Ethereum $332.48M, Stellar $87.24M, Flare $25.85M, Monad $25.70M), up 12.4% from $460.95M on November 7; control and counterparty risks keep high sub-scores unchanged.",
   },
   tectonic: {
     scores: { audits: 4, centralization: 3, fundsManagement: 4, liquidity: 4, operational: 4 },
     confidence: "partial",
-    reviewedAt: "2026-11-07",
+    reviewedAt: "2026-12-07",
     rationale:
-      "Tectonic is a Compound-derived Cronos lender whose August 2026 TONIC collateral manipulation drained markets and prompted a network halt and rollback. 2026-11-07 re-review: Bitquery's archived-chain reconstruction measures about $120.4M gross market outflows before the rollback; this is not the final net loss. DeFiLlama now reports $18.15M TVL on Cronos versus $121.58M before the attack. The realized valuation failure and liquidity contraction raise audits, funds management, liquidity and operational risk; admin and remediation evidence remains partial.",
+      "Tectonic is a Compound-derived Cronos lender whose August 30, 2026 TONIC collateral manipulation drained markets and prompted a network halt and state rollback. 2026-12-07 re-review: DeFiLlama Hacks records the August 30 attack ($124.47M gross pre-rollback outflows), and no new incident occurred in November-December 2026. DeFiLlama reports $10.07M TVL on Cronos with minimal $59.8K active borrowing, down 44.7% from $18.22M on November 7; high post-incident sub-scores and partial confidence remain unchanged.",
   },
   "openeden-usdo": {
     scores: { audits: 2, centralization: 3, fundsManagement: 4, liquidity: 2, operational: 2 },
@@ -508,9 +508,9 @@ export const YIELD_RISK_CONFIG = {
   "ondo-yield-assets": {
     scores: { audits: 2, centralization: 4, fundsManagement: 4, liquidity: 3, operational: 3 },
     confidence: "partial",
-    reviewedAt: "2026-11-07",
+    reviewedAt: "2026-12-07",
     rationale:
-      "2026-11-07 review: Ondo combines audited RWA contracts with issuer-controlled minting, pricing, freezes and eligibility. OUSG holds several offchain-managed funds, while USDY now spans legacy LLC obligations and Ondo Global Markets issuance; capped instant exits, issuer-dependent settlement and recent migrations support a medium venue assessment.",
+      "Ondo combines audited RWA contracts with issuer-controlled minting, pricing, freezes and eligibility. 2026-12-07 re-review: issuer audit coverage and active Immunefi bounty remain intact with no exploit established, while OUSG offchain fund custody, USDY dual-entity issuance, capped instant exits and issuer controls remain unchanged. DeFiLlama Yields reports $2.41B across 11 USDY/OUSG pools (Ethereum USDY $1.27B, Stellar USDY $540.3M, Sei USDY $260.9M, XRPL OUSG $188.3M, Ethereum OUSG $122.1M); sub-scores and partial confidence unchanged.",
   },
   "ethena-usde": {
     scores: { audits: 2, centralization: 4, fundsManagement: 4, liquidity: 3, operational: 2 },
@@ -583,11 +583,11 @@ export const YIELD_RISK_CONFIG = {
       "Noon combines governed DeFi and off-chain reserve strategies, including private credit and leveraged yield; repeated audits and documented timelocks mitigate contract/control risk while seven-day unstaking, verified-user direct redemption and confidential private-credit liquidity leave material exit dependence. 2026-12-07 re-review: pinned Ethereum reads at block 26575251 confirm sUSN totalAssets of $35.33M; DeFiLlama reports $37.9M TVL across six chains (Ethereum $26.7M, Base $7.0M, Sui $2.1M); no new incident established, live controls and redemption capacity remain unverified, sub-scores unchanged.",
   },
   "zerobase-cedefi": {
-    scores: { audits: 3, centralization: 4, fundsManagement: 4, liquidity: 4, operational: 3 },
+    scores: { audits: 3, centralization: 4, fundsManagement: 4, liquidity: 4, operational: 4 },
     confidence: "partial",
-    reviewedAt: "2026-11-07",
+    reviewedAt: "2026-12-07",
     rationale:
-      "2026-11-07 review: ZEROBASE uses custodial hedge-fund strategies with privileged vault fund movement and liquidity-dependent exits. Published 2024 audits cover the vault code; current implementation matching and a complete operating history remain incomplete.",
+      "ZEROBASE uses custodial hedge-fund strategies with privileged vault fund movement and liquidity-dependent exits. 2026-12-07 re-review: published 2024 PeckShield/Salus vault audits remain unrenewed for current deployments, and DeFiLlama Hacks records a December 12, 2025 BSC frontend/phishing incident (~$250K loss). DeFiLlama reports steady $59.26M TVL across seven chains led by BNB ($17.13M), Ethereum ($14.51M) and Base ($10.52M) (-1.9% from $60.44M on November 7); incorporating the documented December 2025 frontend incident alongside unrenewed vault audits raises operational from 3 to 4 with partial confidence retained.",
   },
   "falcon-finance": {
     scores: { audits: 2, centralization: 4, fundsManagement: 4, liquidity: 4, operational: 3 },
@@ -613,9 +613,9 @@ export const YIELD_RISK_CONFIG = {
   "bitwise-uscc": {
     scores: { audits: 2, centralization: 4, fundsManagement: 4, liquidity: 3, operational: 3 },
     confidence: "partial",
-    reviewedAt: "2026-11-07",
+    reviewedAt: "2026-12-07",
     rationale:
-      "2026-11-07 review: USCC combines Superstate's audited but centrally administered share-token infrastructure with Bitwise-managed crypto basis trades, staking and futures-venue exposure. Offchain custody, margin and valuation dependencies, plus T+1/T+2 redemptions, support medium venue risk above the simpler Treasury-only USTB fund.",
+      "Bitwise USCC combines Superstate's audited but centrally administered share-token infrastructure with Bitwise-managed crypto basis trades, staking and futures-venue exposure. 2026-12-07 re-review: Macro A-2/A-3 token and NAV-oracle audits, offchain custody/margin dependencies and T+1/T+2 redemptions remain unchanged. DeFiLlama Yields reports $41.69M across three on-chain pools (Plume Mainnet $23.83M, Ethereum $12.77M, Solana $5.09M, all 2.26% APY), down 42.8% from $72.88M on November 7 (excluding book-entry holdings); no new incident established, sub-scores and partial confidence unchanged.",
   },
   "liquity-v2": {
     scores: { audits: 2, centralization: 1, fundsManagement: 3, liquidity: 3, operational: 3 },
@@ -634,9 +634,9 @@ export const YIELD_RISK_CONFIG = {
   "yo-protocol": {
     scores: { audits: 2, centralization: 3, fundsManagement: 3, liquidity: 3, operational: 3 },
     confidence: "verified",
-    reviewedAt: "2026-11-07",
+    reviewedAt: "2026-12-07",
     rationale:
-      "2026-11-07 review: YO's EVM vaults have several independent audit scopes, and its V2 framework constrains allocations through immutable adapters, allowlisted routes, timelocked approval limits and a 4-of-6 multisig with a 48-hour upgrade delay. The team still selects integrations and runs allocation operations; exits can require unwinding positions. A January 2026 harvesting error created a $3.7M shortfall and temporarily paused yoUSD; YO reports full treasury reimbursement that day. Strategy dependencies, execution risk and conditional withdrawal liquidity support a medium venue tier despite the controls.",
+      "YO's EVM vaults have multiple independent audit scopes and V2 immutable adapters, allowlisted routes, timelocked approval limits and a 4-of-6 multisig with a 48-hour upgrade delay, while team-selected integrations, conditional unwind liquidity and the reimbursed January 2026 harvesting error ($3.7M) keep venue risk medium. 2026-12-07 re-review: audit catalog and V2 framework controls remain unchanged with no new exploit since January 2026; DeFiLlama reports $20.20M TVL across Ethereum ($12.27M), Base ($7.40M), Arbitrum ($509.3K) and Solana ($16.3K), down 38.9% from $33.08M on November 7. Sub-scores unchanged.",
   },
   "liquity-v1": {
     scores: { audits: 1, centralization: 1, fundsManagement: 3, liquidity: 3, operational: 2 },
