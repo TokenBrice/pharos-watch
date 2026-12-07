@@ -10622,7 +10622,7 @@
               "kind": "authority-capture",
               "title": "Control ProxyAdmin and DEFAULT_ADMIN_ROLE",
               "actor": "Attacker",
-              "action": "Operate the Ethereum MINTER_BURNER_ROLE EOA (0xd938…3956)",
+              "action": "Operate the Ethereum ProxyAdmin and DEFAULT_ADMIN_ROLE EOA (0xd938…3956)",
               "targets": [
                 {
                   "label": "Ethereum admin EOA",
@@ -10691,7 +10691,7 @@
               "kind": "authority-capture",
               "title": "Control the sole MINTER_BURNER_ROLE address",
               "actor": "Attacker",
-              "action": "Operate the Ethereum ProxyAdmin and DEFAULT_ADMIN_ROLE EOA (0x3643…e6f3)",
+              "action": "Operate the Ethereum MINTER_BURNER_ROLE EOA (0x3643…e6f3)",
               "targets": [
                 {
                   "label": "MINTER_BURNER_ROLE holder",
