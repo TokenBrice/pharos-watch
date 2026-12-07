@@ -17,22 +17,22 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-09-30",
-    "reviewer": "OpenAI Codex reserve source review",
+    "reviewedAt": "2026-12-07",
+    "reviewer": "Pharos W4A assurance renewal 2026-12-07",
     "confidence": "probable",
     "sources": [
       {
-        "label": "Independent public accountant certification for wBRL - June 2026",
-        "url": "https://action.ripio.com/hubfs/2026/wFIAT/ATTESTATION/Aug%202026/Token%20wBRL%2006.30.2026%20Certification%20vf.pdf?hsLang=en"
+        "label": "Independent public accountant certification for wBRL - September 2026 (signed October 16, 2026)",
+        "url": "https://statics.ripio.com/wfiat-attestations/Token%20wBRL%2009.30.2026%20Certification.pdf"
       },
       {
         "label": "Ripio wFIAT attestations",
-        "url": "https://action.ripio.com/en/wfiat-attestations"
+        "url": "https://www.ripio.com/en/wfiat-attestations"
       }
     ],
-    "rationale": "The June 30, 2026 certification reconciles 2,586,148 outstanding wBRL across seven chains to R$2,594,240.11 in a Brazilian bank account and certifies full local-currency backing. Pablo Eduardo Soto signed the certification on July 28, 2026 for SLD y Asociados S.A. The engagement expressly does not constitute an audit or review and expresses no professional opinion. The bank and account terms remain undisclosed. The official wFIAT attestation index serves this report as its latest wBRL evidence on September 30, 2026; the 92-day-old balance date remains outside the live adapter's 33-day freshness ceiling.",
-    "compositionBasis": "Independent public accountant certification of wBRL collateral as of June 30, 2026",
-    "compositionAsOf": "2026-06-30",
+    "rationale": "The September 30, 2026 certification reconciles 13,807,477.38 issued wBRL across all nine catalog chains (Ethereum, World Chain, Base, Gnosis, Polygon, BNB Smart Chain, CeloScan, HyperEVM and Arc) to R$ 17,286,355.48 in a Brazilian bank account and certifies full local-currency backing. Pablo Eduardo Soto signed the certification on October 16, 2026 for SLD y Asociados S.A. under Argentine Technical Resolution No. 37 Section VI. The engagement expressly does not constitute an audit or review and expresses no professional opinion. The bank and account terms remain undisclosed. The official wFIAT attestation index lists this report as its newest wBRL evidence as of December 7, 2026.",
+    "compositionBasis": "Independent public accountant certification of wBRL collateral as of September 30, 2026",
+    "compositionAsOf": "2026-09-30",
     "scope": "full-composition",
     "knownUnknownExposure": "No reserve asset class is unclassified; the Brazilian financial institution, account type, and withdrawal liquidity are undisclosed.",
     "knownUnknownExposurePct": 0,

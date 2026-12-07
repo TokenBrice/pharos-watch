@@ -4680,9 +4680,37 @@
         {
           "label": "OpenEden TBILL risk disclosure",
           "url": "https://docs.openeden.com/tbill/risks"
+        },
+        {
+          "label": "OpenEden TBILL live portfolio positions API (read 2026-12-07T01:39:03Z; 13 U.S. T-Bills maturity 2026-12-08 to 2027-03-04 plus Dreyfus MMF; computed WAM 37.22 days, max residual maturity 86 days)",
+          "url": "https://prod-gw.openeden.com/v3/vault/positions"
+        },
+        {
+          "label": "OpenEden TBILL live vault aggregates API (read 2026-12-07T01:40:19Z; TVL $285,293,821.81, closing NAV $285,282,568.04, free instant liquidity $499.96, utilization 99.9996%)",
+          "url": "https://prod-gw.openeden.com/v3/vault/aggregates"
+        },
+        {
+          "label": "OpenEden TBILL reports API listing (read 2026-12-07; newest file TBILL Daily NAV Report 02 Dec 2026.pdf uploaded 2026-12-04T07:09:46Z)",
+          "url": "https://prod-gw.openeden.com/v3/vault/reports?folderId=1cHhy4p0iL242Wq6fwuYyczJPoXJiI6Tc"
+        },
+        {
+          "label": "TBILL Daily NAV Report - December 02, 2026 PDF (Treasury Bills Institutional Liquidity Limited; 14 U.S. T-Bill ISINs, $309,880,922.06 gross assets, $24,738,914.09 liabilities, $285,142,007.98 ending equity across 244,691,805.65 TBILL at $1.165311/token)",
+          "url": "https://drive.google.com/file/d/1-uupCPY8YaOed7zAyIgVB4Dzyu9UhgVt/view"
+        },
+        {
+          "label": "OpenEden TBILL transparency page (BVI FSC Registered Professional Fund, BNY custodian/manager, Protege Fund Services administrator, TJ Assurance Partners PAC annual auditor, S&P AA+f/S1+ rating, T+0 subscription / T+2 redemption)",
+          "url": "https://openeden.com/tbill/transparency"
+        },
+        {
+          "label": "OpenEden TBILL redemptions documentation (FIFO redemption queue typically processed next 1 U.S. business day; whitelisted addresses, 1 USDC minimum)",
+          "url": "https://docs.openeden.com/tbill/redemptions.md"
+        },
+        {
+          "label": "OpenEden TBILL off-chain governance and controls documentation (independent third-party fund administrator as multisig co-signer for fund flows and monthly net-asset reporting; BVI FSC regulation)",
+          "url": "https://docs.openeden.com/tbill/off-chain-governance-and-controls-ii.md"
         }
       ],
-      "notes": "Issuer documentation describes a BVI-regulated fund, pro-rata redemption at net asset value, BNY management and custody, and Protege Fund Services administration. These direct but issuer-disclosed arrangements support limited fund claim and seniority and limited NAV valuation. No current public administrator NAV report or itemized independent reserve attestation was established, and the stated target WAM is not a current measured maturity table, so duration and liquidity remains uncurated.",
+      "notes": "Issuer documentation describes a BVI-regulated fund, pro-rata redemption at net asset value, BNY management and custody, and Protege Fund Services administration. These direct but issuer-disclosed arrangements support limited fund claim and seniority and limited NAV valuation. No current public administrator NAV report or itemized independent reserve attestation was established, and the stated target WAM is not a current measured maturity table, so duration and liquidity remains uncurated. 2026-12-07T01:41:30Z component completion (W4A-MECH-PARTIAL): Preserves the July 15, 2026 clocks on fundClaimAndSeniority and navValuation. durationAndLiquidity is limited: OpenEden's live positions API (updated 2026-12-07T01:39:03Z) itemizes all 14 portfolio positions — 13 direct U.S. Treasury Bills (ISINs US912797WE35 through US912797WD51, maturing 2026-12-08 to 2027-03-04, 1 to 86 days residual maturity) plus $1.04M in the Dreyfus Institutional Preferred Treasury Obligations MMF — yielding a computed WAM of 37.22 days and 86-day maximum maturity, corroborated by the matching U.S. Treasury ISINs in the December 2, 2026 Daily NAV Report PDF and BNY custody/redemption-queue disclosures (FIFO queue typically processed T+1/T+2 U.S. business days; live aggregates API reports $499.96 instant free liquidity at 99.9996% utilization). Stops at limited because the positions API and balance sheet are unaudited issuer/administrator-hosted disclosures rather than an independent stress/liquidity attestation or regulatory filing. lossRecoveryDesign is limited: OpenEden documents a BVI FSC Registered Professional Fund with BNY custody and management, independent third-party fund administrator Protege Fund Services co-signing fund flows and publishing recurring daily balance sheets reconciling ending investor equity ($285,142,007.98 on December 2, 2026) to total TBILL token supply (244,691,805.65 tokens at $1.165311/TBILL), named annual auditor TJ Assurance Partners PAC, a one-off EY controls procedures review, and an S&P AA+f/S1+ rating. Does not rise to adequate because no signed TJ Assurance Partners PAC financial audit report is publicly published, the daily NAV PDF carries no independent CPA assurance opinion, and no governing offering memorandum or legal insolvency waterfall is public.",
       "metrics": {},
       "components": {
         "fundClaimAndSeniority": {
@@ -4690,6 +4718,66 @@
         },
         "navValuation": {
           "quality": "limited"
+        },
+        "durationAndLiquidity": {
+          "quality": "limited",
+          "review": {
+            "reviewedAt": "2026-12-07T01:41:30Z",
+            "reviewer": "Wave 4A Track 4A-2 W4A-MECH-PARTIAL 2026-12-07",
+            "rationale": "OpenEden's live positions API (2026-12-07T01:39:03Z) publishes an itemized 14-holding maturity ladder (13 U.S. T-Bills maturing 2026-12-08 to 2027-03-04 plus Dreyfus Treasury MMF; computed WAM 37.22 days, max residual maturity 86 days), corroborated by matching Treasury ISINs in the December 2, 2026 Daily NAV Report PDF and FIFO T+1/T+2 redemption queue terms (aggregates API shows $499.96 free instant liquidity, 99.9996% utilization). Supports limited durationAndLiquidity; does not rise to adequate absent independent liquidity/stress attestation or statutory filing.",
+            "sources": [
+              {
+                "label": "OpenEden TBILL live portfolio positions API (read 2026-12-07T01:39:03Z; 13 U.S. T-Bills maturity 2026-12-08 to 2027-03-04 plus Dreyfus MMF; computed WAM 37.22 days, max residual maturity 86 days)",
+                "url": "https://prod-gw.openeden.com/v3/vault/positions"
+              },
+              {
+                "label": "OpenEden TBILL live vault aggregates API (read 2026-12-07T01:40:19Z; TVL $285,293,821.81, closing NAV $285,282,568.04, free instant liquidity $499.96, utilization 99.9996%)",
+                "url": "https://prod-gw.openeden.com/v3/vault/aggregates"
+              },
+              {
+                "label": "TBILL Daily NAV Report - December 02, 2026 PDF (Treasury Bills Institutional Liquidity Limited; 14 U.S. T-Bill ISINs, $309,880,922.06 gross assets, $24,738,914.09 liabilities, $285,142,007.98 ending equity across 244,691,805.65 TBILL at $1.165311/token)",
+                "url": "https://drive.google.com/file/d/1-uupCPY8YaOed7zAyIgVB4Dzyu9UhgVt/view"
+              },
+              {
+                "label": "OpenEden TBILL redemptions documentation (FIFO redemption queue typically processed next 1 U.S. business day; whitelisted addresses, 1 USDC minimum)",
+                "url": "https://docs.openeden.com/tbill/redemptions.md"
+              },
+              {
+                "label": "OpenEden TBILL transparency page (BVI FSC Registered Professional Fund, BNY custodian/manager, Protege Fund Services administrator, TJ Assurance Partners PAC annual auditor, S&P AA+f/S1+ rating, T+0 subscription / T+2 redemption)",
+                "url": "https://openeden.com/tbill/transparency"
+              }
+            ]
+          }
+        },
+        "lossRecoveryDesign": {
+          "quality": "limited",
+          "review": {
+            "reviewedAt": "2026-12-07T01:41:30Z",
+            "reviewer": "Wave 4A Track 4A-2 W4A-MECH-PARTIAL 2026-12-07",
+            "rationale": "Named independent fund administrator Protege Fund Services co-signs fund flows and publishes daily NAV balance sheets reconciling investor equity ($285,142,007.98 as of December 2, 2026) to total TBILL supply (244,691,805.65 tokens at $1.165311), backed by BNY custody/management in a BVI FSC Registered Professional Fund, named annual auditor TJ Assurance Partners PAC, a one-off EY controls review, and S&P AA+f/S1+ rating. Supports limited lossRecoveryDesign as an operational assurance-and-reconciliation control; not adequate because TJ Assurance Partners PAC audit reports and the governing offering memorandum/insolvency waterfall are not publicly published.",
+            "sources": [
+              {
+                "label": "OpenEden TBILL reports API listing (read 2026-12-07; newest file TBILL Daily NAV Report 02 Dec 2026.pdf uploaded 2026-12-04T07:09:46Z)",
+                "url": "https://prod-gw.openeden.com/v3/vault/reports?folderId=1cHhy4p0iL242Wq6fwuYyczJPoXJiI6Tc"
+              },
+              {
+                "label": "TBILL Daily NAV Report - December 02, 2026 PDF (Treasury Bills Institutional Liquidity Limited; 14 U.S. T-Bill ISINs, $309,880,922.06 gross assets, $24,738,914.09 liabilities, $285,142,007.98 ending equity across 244,691,805.65 TBILL at $1.165311/token)",
+                "url": "https://drive.google.com/file/d/1-uupCPY8YaOed7zAyIgVB4Dzyu9UhgVt/view"
+              },
+              {
+                "label": "OpenEden TBILL transparency page (BVI FSC Registered Professional Fund, BNY custodian/manager, Protege Fund Services administrator, TJ Assurance Partners PAC annual auditor, S&P AA+f/S1+ rating, T+0 subscription / T+2 redemption)",
+                "url": "https://openeden.com/tbill/transparency"
+              },
+              {
+                "label": "OpenEden TBILL off-chain governance and controls documentation (independent third-party fund administrator as multisig co-signer for fund flows and monthly net-asset reporting; BVI FSC regulation)",
+                "url": "https://docs.openeden.com/tbill/off-chain-governance-and-controls-ii.md"
+              },
+              {
+                "label": "OpenEden TBILL trust and transparency disclosure",
+                "url": "https://docs.openeden.com/tbill/trust-and-transparency"
+              }
+            ]
+          }
         }
       }
     },
@@ -4978,9 +5066,21 @@
         {
           "label": "WTGXX prospectus dated March 10, 2026",
           "url": "https://www.sec.gov/Archives/edgar/data/1859001/000121465926003052/wtd39260497.htm"
+        },
+        {
+          "label": "WisdomTree Digital Trust SEC Form 485BPOS Prospectus and SAI (filed 2026-10-27; names The Bank of New York as administrator/custodian, Ernst & Young LLP as independent registered public accounting firm, daily 4:00 p.m. Rule 2a-7 amortized-cost NAV, no liquidity fee framework)",
+          "url": "https://www.sec.gov/Archives/edgar/data/1859001/000121465926013296/pea1061023261485bpos.htm"
+        },
+        {
+          "label": "WisdomTree Digital Trust SEC Form N-CSR Annual Report for FY ended June 30, 2026 (filed 2026-09-03; Ernst & Young LLP unqualified PCAOB audit opinion dated August 27, 2026 confirming WTGXX financial statements and securities with custodian/brokers)",
+          "url": "https://www.sec.gov/Archives/edgar/data/1859001/000121465926011400/wtdt827261ncsr.htm"
+        },
+        {
+          "label": "WTGXX SEC Form N-MFP3 for November 30, 2026 (filed 2026-12-04; Series S000082184 net assets $676,572,102.87, amortized cost $678,580,037.27, WAM 26 days, WAL 26 days, daily/weekly liquid assets 99.99%-100.01%, daily shadow NAV $1.0002-$1.0004)",
+          "url": "https://www.sec.gov/Archives/edgar/data/1859001/000119312526488224/primary_doc.xml"
         }
       ],
-      "notes": "Official fund materials establish WTGXX as an open-end 1940 Act Rule 2a-7 fund, supporting limited fund claim and seniority. Live issuer data reports WAM of 29 days and WAL of 32 days as of July 14, 2026 and daily and weekly liquid assets of 99.86989% as of July 13, 2026; itemized holdings and the June 30 SEC N-MFP3 corroborate measured maturity and liquidity consistent with T+0 eligible-day settlement. This supports limited duration and liquidity because the API and N-MFP figures are fund-reported and no independent stress or liquidation attestation was established. The materials document a daily 4 p.m. NAV but do not identify an independent administrator, so NAV valuation remains uncurated.",
+      "notes": "Official fund materials establish WTGXX as an open-end 1940 Act Rule 2a-7 fund, supporting limited fund claim and seniority. Live issuer data reports WAM of 29 days and WAL of 32 days as of July 14, 2026 and daily and weekly liquid assets of 99.86989% as of July 13, 2026; itemized holdings and the June 30 SEC N-MFP3 corroborate measured maturity and liquidity consistent with T+0 eligible-day settlement. This supports limited duration and liquidity because the API and N-MFP figures are fund-reported and no independent stress or liquidation attestation was established. The materials document a daily 4 p.m. NAV but do not identify an independent administrator, so NAV valuation remains uncurated. 2026-12-07T01:41:10Z component completion (W4A-MECH-PARTIAL): SEC EDGAR filings for WisdomTree Digital Trust (CIK 0001859001) resolve both previously uncurated components while preserving the July 15, 2026 clocks on fundClaimAndSeniority and durationAndLiquidity. Form 485BPOS (filed 2026-10-27) names The Bank of New York (BNY) as independent fund administrator, accounting agent, and custodian, Ernst & Young LLP as independent registered public accounting firm, and WisdomTree Transfers, Inc. as affiliated transfer agent, and documents daily 4:00 p.m. New York time Rule 2a-7 amortized-cost NAV calculation seeking $1.00 stability without a liquidity fee framework. Form N-MFP3 for November 30, 2026 (filed 2026-12-04) reports Series S000082184 net assets of $676,572,102.87, amortized cost of $678,580,037.27, WAM 26 days, WAL 26 days, daily and weekly liquid assets of 99.99%-100.01%, and daily market-based shadow NAV per share of $1.0002-$1.0004 ($1.0003 on November 30). Form N-CSR (filed 2026-09-03) includes Ernst & Young LLP's unqualified PCAOB audit opinion dated August 27, 2026 for the fiscal year ended June 30, 2026, including custodian and broker confirmation of securities owned. navValuation is adequate (independent BNY fund administration, monthly SEC Form N-MFP3 shadow-NAV reporting, and EY annual audit; daily NAV is not independently attested monthly so strong is not claimed). lossRecoveryDesign is adequate as this archetype's assurance-and-reconciliation control (monthly SEC N-MFP3 regulatory filings, unqualified EY FY2026 PCAOB audit, BNY custody/administration, and 1940 Act Rule 2a-7 segregation and Board oversight without liquidity fees; not strong because the EY audit is annual and shares are not FDIC/SIPC insured or sponsor-guaranteed).",
       "metrics": {},
       "components": {
         "fundClaimAndSeniority": {
@@ -4988,6 +5088,50 @@
         },
         "durationAndLiquidity": {
           "quality": "limited"
+        },
+        "navValuation": {
+          "quality": "adequate",
+          "review": {
+            "reviewedAt": "2026-12-07T01:41:10Z",
+            "reviewer": "Wave 4A Track 4A-2 W4A-MECH-PARTIAL 2026-12-07",
+            "rationale": "SEC Form 485BPOS (filed 2026-10-27) names The Bank of New York (BNY) as independent fund administrator and custodian calculating daily 4:00 p.m. NY Rule 2a-7 amortized-cost NAV; monthly SEC Form N-MFP3 (2026-11-30, filed 2026-12-04) publishes daily market-based shadow NAVs ($1.0002-$1.0004); and Form N-CSR (filed 2026-09-03) carries Ernst & Young LLP's unqualified FY2026 PCAOB audit opinion dated August 27, 2026. Supports adequate NAV valuation (daily NAV itself is not independently attested monthly).",
+            "sources": [
+              {
+                "label": "WisdomTree Digital Trust SEC Form 485BPOS Prospectus and SAI (filed 2026-10-27; names The Bank of New York as administrator/custodian, Ernst & Young LLP as independent registered public accounting firm, daily 4:00 p.m. Rule 2a-7 amortized-cost NAV, no liquidity fee framework)",
+                "url": "https://www.sec.gov/Archives/edgar/data/1859001/000121465926013296/pea1061023261485bpos.htm"
+              },
+              {
+                "label": "WisdomTree Digital Trust SEC Form N-CSR Annual Report for FY ended June 30, 2026 (filed 2026-09-03; Ernst & Young LLP unqualified PCAOB audit opinion dated August 27, 2026 confirming WTGXX financial statements and securities with custodian/brokers)",
+                "url": "https://www.sec.gov/Archives/edgar/data/1859001/000121465926011400/wtdt827261ncsr.htm"
+              },
+              {
+                "label": "WTGXX SEC Form N-MFP3 for November 30, 2026 (filed 2026-12-04; Series S000082184 net assets $676,572,102.87, amortized cost $678,580,037.27, WAM 26 days, WAL 26 days, daily/weekly liquid assets 99.99%-100.01%, daily shadow NAV $1.0002-$1.0004)",
+                "url": "https://www.sec.gov/Archives/edgar/data/1859001/000119312526488224/primary_doc.xml"
+              }
+            ]
+          }
+        },
+        "lossRecoveryDesign": {
+          "quality": "adequate",
+          "review": {
+            "reviewedAt": "2026-12-07T01:41:10Z",
+            "reviewer": "Wave 4A Track 4A-2 W4A-MECH-PARTIAL 2026-12-07",
+            "rationale": "Monthly SEC Form N-MFP3 regulatory filings (latest 2026-11-30, filed 2026-12-04, net assets $676.57M), Ernst & Young LLP's unqualified PCAOB annual audit opinion dated August 27, 2026 (SEC Form N-CSR, confirming securities with custodian and brokers as of June 30, 2026), independent BNY custody/administration, and 1940 Act Rule 2a-7 statutory segregation and Board oversight (no liquidity fee framework) support adequate lossRecoveryDesign as this archetype's assurance-and-reconciliation control. Strong is not claimed because EY's audit is annual rather than monthly and no FDIC/SIPC or sponsor backstop applies.",
+            "sources": [
+              {
+                "label": "WisdomTree Digital Trust SEC Form 485BPOS Prospectus and SAI (filed 2026-10-27; names The Bank of New York as administrator/custodian, Ernst & Young LLP as independent registered public accounting firm, daily 4:00 p.m. Rule 2a-7 amortized-cost NAV, no liquidity fee framework)",
+                "url": "https://www.sec.gov/Archives/edgar/data/1859001/000121465926013296/pea1061023261485bpos.htm"
+              },
+              {
+                "label": "WisdomTree Digital Trust SEC Form N-CSR Annual Report for FY ended June 30, 2026 (filed 2026-09-03; Ernst & Young LLP unqualified PCAOB audit opinion dated August 27, 2026 confirming WTGXX financial statements and securities with custodian/brokers)",
+                "url": "https://www.sec.gov/Archives/edgar/data/1859001/000121465926011400/wtdt827261ncsr.htm"
+              },
+              {
+                "label": "WTGXX SEC Form N-MFP3 for November 30, 2026 (filed 2026-12-04; Series S000082184 net assets $676,572,102.87, amortized cost $678,580,037.27, WAM 26 days, WAL 26 days, daily/weekly liquid assets 99.99%-100.01%, daily shadow NAV $1.0002-$1.0004)",
+                "url": "https://www.sec.gov/Archives/edgar/data/1859001/000119312526488224/primary_doc.xml"
+              }
+            ]
+          }
         }
       }
     },
@@ -9642,9 +9786,21 @@
         {
           "label": "Ethereum PublicNode RPC used for the eth_call reads at blocks 25572099 and 25572133",
           "url": "https://ethereum-rpc.publicnode.com"
+        },
+        {
+          "label": "Brix iTRY/wiTRY staking documentation (ERC-4626 staking pool over iTRY, linear reward vesting, 3-day cooldown configurable up to 90 days, LayerZero OVault crosschain staking, MultiSig reward distribution; no loss waterfall)",
+          "url": "https://docs.brix.money/itry/staking.md"
+        },
+        {
+          "label": "Brix iTRY risk disclosures (custodial insolvency or loss of access could result in partial or full loss of assets; no recapitalization guarantee)",
+          "url": "https://docs.brix.money/itry/risks.md"
+        },
+        {
+          "label": "Brix iTRY Token Terms (last updated 2026-03-25; no wiTRY-specific terms; iTRY Limited owns legal title to Token Reserves, denies holder reserve rights, and subjects redemption to insolvency/bankruptcy limits)",
+          "url": "https://docs.brix.money/resources/terms-and-policies/itry-token-terms.md"
         }
       ],
-      "notes": "Brix's contracts documentation establishes wiTRY as an ERC-4626 staking vault over iTRY with an issuer-run NAV oracle publishing valuation data for supply expansion, a cooldown contract holding iTRY during unstake, and a FastAccessVault liquidity vault for instant redemption. Verified on-chain 2026-07-20 via eth_call at Ethereum block 25572099: the vault's asset() is the iTRY token 0xb492B4aFD9658093694CF9452D5C272e8230F3B0, convertToAssets(1e18) returned 1.108632187121665300 iTRY per wiTRY (matching totalAssets 338,939,480.5296085 iTRY over totalSupply 305,727,620.4559736 wiTRY), iTRY totalSupply was 417,190,335.90564764, and cooldownDuration() returned 300 seconds at block 25572133; the Code4rena audit documents the admin-configurable cooldown, fast-redeem fee deductions, and the custodian-topped FastAccessVault buffer, plus three medium findings on cross-chain unstake and fast-redeem failure modes. These support limited fund claim and seniority (the wrapper share claim is verified on-chain, but legal seniority and custody over the underlying Turkish-lira money-market funds were not established), limited NAV valuation (the mechanism is documented and the on-chain exchange rate verified, but the NAV oracle is issuer-run and the underlying fund valuation is unverified), and limited duration and liquidity (cooldown and fast-redeem paths are documented with a measured 300-second cooldown parameter, but underlying fund liquidity and duration are undisclosed and the audit documents cross-chain redemption failure modes). The 2026-11-15 tracked-parent review removes the inherited Accountable loss-recovery override: parent reserve assurance and legal fund claim belong to itry-brix. The retained July observations support only wrapper accounting, exchange-rate mechanics and local withdrawal parameters; they do not establish parent solvency or recovery. Their original review clock remains unchanged.",
+      "notes": "Brix's contracts documentation establishes wiTRY as an ERC-4626 staking vault over iTRY with an issuer-run NAV oracle publishing valuation data for supply expansion, a cooldown contract holding iTRY during unstake, and a FastAccessVault liquidity vault for instant redemption. Verified on-chain 2026-07-20 via eth_call at Ethereum block 25572099: the vault's asset() is the iTRY token 0xb492B4aFD9658093694CF9452D5C272e8230F3B0, convertToAssets(1e18) returned 1.108632187121665300 iTRY per wiTRY (matching totalAssets 338,939,480.5296085 iTRY over totalSupply 305,727,620.4559736 wiTRY), iTRY totalSupply was 417,190,335.90564764, and cooldownDuration() returned 300 seconds at block 25572133; the Code4rena audit documents the admin-configurable cooldown, fast-redeem fee deductions, and the custodian-topped FastAccessVault buffer, plus three medium findings on cross-chain unstake and fast-redeem failure modes. These support limited fund claim and seniority (the wrapper share claim is verified on-chain, but legal seniority and custody over the underlying Turkish-lira money-market funds were not established), limited NAV valuation (the mechanism is documented and the on-chain exchange rate verified, but the NAV oracle is issuer-run and the underlying fund valuation is unverified), and limited duration and liquidity (cooldown and fast-redeem paths are documented with a measured 300-second cooldown parameter, but underlying fund liquidity and duration are undisclosed and the audit documents cross-chain redemption failure modes). The 2026-11-15 tracked-parent review removes the inherited Accountable loss-recovery override: parent reserve assurance and legal fund claim belong to itry-brix. The retained July observations support only wrapper accounting, exchange-rate mechanics and local withdrawal parameters; they do not establish parent solvency or recovery. Their original review clock remains unchanged. 2026-12-07 component completion (W4A-MECH-PARTIAL): Preserves the July 20, 2026 clocks on fundClaimAndSeniority, navValuation, and durationAndLiquidity, and maintains the 2026-11-15 tracked-parent boundary separating parent itry-brix reserve assurance from wrapper wiTRY. lossRecoveryDesign is curated unavailable (calendar date 2026-12-07): Brix's staking docs, risk disclosures, and iTRY Token Terms (last updated 2026-03-25) publish no wiTRY-specific legal loss waterfall, bankruptcy priority over underlying DLF/Misyon Bank reserves, recapitalization obligation, or independent wiTRY financial audit (and the iTRY Token Terms expressly deny holders rights in Token Reserves and contain no wiTRY-specific provisions). Accountable's live dashboard reconciles parent iTRY reserves (TRY 107.94M at Misyon Bank as of 2026-12-04 NAV) to iTRY supply and displays wiTRY shares/value as wrapper accounting, which belongs to parent itry-brix rather than establishing wiTRY-local recovery or independent financial assurance; witry-brix's proofOfReserves.latestReport omits publishedAt so this curated unavailable entry does not shadow an auto-known report.",
       "metrics": {},
       "components": {
         "fundClaimAndSeniority": {
@@ -9655,6 +9811,34 @@
         },
         "durationAndLiquidity": {
           "quality": "limited"
+        },
+        "lossRecoveryDesign": {
+          "applicability": "unavailable",
+          "rationale": "Searched Brix's staking documentation, risk disclosures, iTRY Token Terms (last updated 2026-03-25), and Accountable proof-of-solvency dashboard on 2026-12-07. Consistent with the 2026-11-15 tracked-parent separation ruling, parent iTRY reserve reconciliation belongs to itry-brix; Brix publishes no wiTRY-specific enforceable holder loss waterfall, insolvency priority over underlying reserves, recapitalization commitment, or independent wiTRY financial assurance report.",
+          "sourceUrl": "https://docs.brix.money/itry/staking.md",
+          "review": {
+            "reviewedAt": "2026-12-07",
+            "reviewer": "Wave 4A Track 4A-2 W4A-MECH-PARTIAL 2026-12-07",
+            "rationale": "Searched Brix staking docs, risk disclosures, iTRY Token Terms, and Accountable dashboard on 2026-12-07; no wiTRY-specific enforceable loss waterfall, seniority, or independent financial assurance report is published (parent Accountable reconciliation belongs to itry-brix).",
+            "sources": [
+              {
+                "label": "Brix iTRY/wiTRY staking documentation (ERC-4626 staking pool over iTRY, linear reward vesting, 3-day cooldown configurable up to 90 days, LayerZero OVault crosschain staking, MultiSig reward distribution; no loss waterfall)",
+                "url": "https://docs.brix.money/itry/staking.md"
+              },
+              {
+                "label": "Brix iTRY risk disclosures (custodial insolvency or loss of access could result in partial or full loss of assets; no recapitalization guarantee)",
+                "url": "https://docs.brix.money/itry/risks.md"
+              },
+              {
+                "label": "Brix iTRY Token Terms (last updated 2026-03-25; no wiTRY-specific terms; iTRY Limited owns legal title to Token Reserves, denies holder reserve rights, and subjects redemption to insolvency/bankruptcy limits)",
+                "url": "https://docs.brix.money/resources/terms-and-policies/itry-token-terms.md"
+              },
+              {
+                "label": "Accountable Brix proof-of-solvency dashboard (third-party reconciliation; observed freshness caveat)",
+                "url": "https://accountable.brix.money/"
+              }
+            ]
+          }
         }
       }
     },
@@ -11248,7 +11432,7 @@
           "url": "https://cs.bilira.co/hc/bilira-kripto-yardim-merkezi/articles/1746693819-how-can-i-withdraw-turkish-lira-what-are-the-rules-for-withdrawing-turkish-lira"
         }
       ],
-      "notes": "Re-reviewed 2026-10-01. Binding TRYB terms provide 1:1 TRY redemption, while the framework agreement places platform cash in accounts held in BiLira’s name and directs institution lists to the Platform; no public holder-priority trust or bankruptcy-remoteness instrument was found. The latest linked Corpus examination is August 17, 2026: 61,600,302 TRYB against TRY 66,400,788 with an unqualified reasonable-assurance opinion. The auditor explicitly excludes management-provided notes from its assurance; those notes describe segregated accounts at insured depository institutions without naming institutions or allocations. Named Vakıfbank, Ziraatbank, İşbank and Fibabanka in withdrawal help are payout rails, not proof of reserve custody. Claim/segregation remains limited, examination assurance adequate, custody continuity unavailable; no quality uplift or invented reserve-provider join.",
+      "notes": "Re-reviewed 2026-10-01. Binding TRYB terms provide 1:1 TRY redemption, while the framework agreement places platform cash in accounts held in BiLira’s name and directs institution lists to the Platform; no public holder-priority trust or bankruptcy-remoteness instrument was found. The latest linked Corpus examination is August 17, 2026: 61,600,302 TRYB against TRY 66,400,788 with an unqualified reasonable-assurance opinion. The auditor explicitly excludes management-provided notes from its assurance; those notes describe segregated accounts at insured depository institutions without naming institutions or allocations. Named Vakıfbank, Ziraatbank, İşbank and Fibabanka in withdrawal help are payout rails, not proof of reserve custody. Claim/segregation remains limited, examination assurance adequate, custody continuity unavailable; no quality uplift or invented reserve-provider join. 2026-12-07T01:41:50Z assurance review (W4A-MECH-PARTIAL): Re-checked BiLira's audit reports archive (https://www.bilira.co/en/audit-reports, last published 2026-11-08T01:08:47Z) on 2026-12-07. No assurance report newer than Corpus Denetim's August 17, 2026 examination has been published, leaving the prior quarterly examination series (February, May, August 2026) lapsed at 112 days past period end (exceeding the 100-day assurance-report freshness budget). Per the mechanism-overlay evidence standard (a lapsed attestation is documented evidence of deficiency), assuranceAndReconciliation is downgraded from adequate to weak via an independent component review, while preserving the October 1, 2026 clocks on claimAndSegregation (limited) and custodyContinuity (unavailable) and without date-bumping or shadowing the historical August 17 report.",
       "metrics": {},
       "components": {
         "claimAndSegregation": {
@@ -11260,7 +11444,22 @@
           "sourceUrl": "https://www.bilira.co/en/legal-information/framework-agreement"
         },
         "assuranceAndReconciliation": {
-          "quality": "adequate"
+          "quality": "weak",
+          "review": {
+            "reviewedAt": "2026-12-07T01:41:50Z",
+            "reviewer": "Wave 4A Track 4A-2 W4A-MECH-PARTIAL 2026-12-07",
+            "rationale": "Re-checked BiLira's official audit-reports archive (last published 2026-11-08T01:08:47Z) on 2026-12-07: no assurance report newer than Corpus Denetim's August 17, 2026 examination has been published, so BiLira's quarterly TRYB assurance cadence has lapsed (112 days old, exceeding the 100-day freshness budget). Under the mechanism-overlay evidence standard, a verified lapsed attestation is graded weak rather than date-bumped adequate or shadowed unavailable.",
+            "sources": [
+              {
+                "label": "BiLira audit reports archive",
+                "url": "https://www.bilira.co/en/audit-reports"
+              },
+              {
+                "label": "Corpus August 17, 2026 TRYB examination: pages 1-2 opinion, pages 3-5 management disclosures",
+                "url": "https://cdn.prod.website-files.com/65155e6286e1f178882ebc7e/6a8569b8840c2c64559e3c4a_TRYB_Guvence_Raporu_082026_ENG.pdf"
+              }
+            ]
+          }
         }
       }
     },
@@ -26082,9 +26281,25 @@
         {
           "label": "Pinned Arbitrum EIP-1967 implementation and runtime reads at block 521378800",
           "url": "https://api-arbitrum-mainnet-archive.n.dwellir.com"
+        },
+        {
+          "label": "Usual Protocol Terms of Use and Services (rev. 2025-03-21; ADDU French association terms disclaiming contractual value for product docs and legal ownership/equity/claim rights)",
+          "url": "https://docs.usual.money/resources-and-ecosystem/legal-documentation/terms-of-services.md"
+        },
+        {
+          "label": "Usual Protocol Legal Notice (rev. 2024-10-18; Up Only Co notice stating website/docs have no contractual value and disclaiming liability)",
+          "url": "https://docs.usual.money/resources-and-ecosystem/legal-documentation/legal-notice.md"
+        },
+        {
+          "label": "Usual Risk Policy: Insurance Fund and Counter Bank Run (CBR) mechanism (DAO-discretionary USD0 mark-to-market buffer, 0.33%-5.33% VAR cap; no enforceable bUSD0 holder waterfall)",
+          "url": "https://docs.usual.money/resources-and-ecosystem/risk-policy/financial-risk/insurance-fund.md"
+        },
+        {
+          "label": "Usual Risk Policy: Counterparty Risk (three-layer RWA chain via external tokenizers, fund managers, and custodians)",
+          "url": "https://docs.usual.money/resources-and-ecosystem/risk-policy/third-party-risk/counterparty-risk.md"
         }
       ],
-      "notes": "Safety unknowns campaign 2026-11-06 — c-mech. Review scope is the local fixed-notional USD0 bond, not the USD0 reserve portfolio. The issuer fact sheet's own update date is 2026-02-16 (retrieved-byte SHA-256 12d9bcd78809488f021cf5181ed6c1ed702d8b7eaa066204fabb8820ded38dc7); the product page retrieved 2026-11-06 has SHA-256 0a4344bbab6ab8ddc48e2dbfe4883ad318ef0d0b6431d9adf350609042b0ff2c. At Ethereum block 26356384, hash 0x3446bf04643238930fe9c3cab19e71311768b3a637a801c204928d9ad83e6b7f, timestamp 2026-11-06T14:23:47Z, observed 2026-11-06T18:23:11.502Z, the registered bUSD0 proxy 0x35d8949372d46b7a3d5a56006ae77b215fc69bc0 points to verified Usd0PP 0x9f2bd21bf8012fce0d5845537c1deff3a89bc85b. getEndTime() = 1844335800 (2028-06-11T11:30:00Z), getFloorPrice() = 920000000000000000 and paused() = false. bUSD0 totalSupply and the USD0 token 0x73a15fed60bf67631dc6cd7bc5b6e8da8190acf5 balanceOf(bUSD0) both equal 503865326279163896642888072 raw 18-decimal units; nominal equality is not USD solvency or independent financial assurance. NAV VALUATION limited: the issuer explicitly distinguishes 1 USD0 maturity notional, secondary-market discount and early-exit value; the deployed implementation corroborates the USD0-denominated valuation through getFloorPrice, reconstruct and _unwrap. This is fixed-notional accounting, not a daily independently struck fund NAV or a claim that bUSD0 is currently worth one dollar. DURATION AND LIQUIDITY limited: the dated series terms and getEndTime agree on June 11 2028. reconstruct burns equal bUSD0 and rt-bUSD0 and transfers equal USD0 before maturity; _unwrap requires maturity, burns the holder's bUSD0 and transfers equal USD0. Floor redemption is governance-set at 0.92 USD0 at this pin; its code burns bUSD0, pays floor-valued USD0 and transfers the difference to the treasury. These entrypoints are pause-gated. Secondary liquidity and availability of rt-bUSD0 remain conditional, not a guaranteed early par exit. Arbitrum scope is distinct: at block 521378800, hash 0x7c62c4788e290b89d6262aeb4cc7861e70cb16ae908efc6db33c421936ab8865, timestamp 2026-11-05T04:41:11Z, EIP-1967 storage of tracked token 0x2b65f9d2e4b84a2df6ff0525741b75d1276a9c2f resolves to 0x1eacc08c0a4a059d1567a587ed9d0a52eac2a88f; pinned runtime exactly matches Sourcify's L2Usd0PP source. That contract has role-gated mint/burn and pausable transfers, with no local bond redemption or maturity function; the official deployment registry identifies its OFT adapter separately. The bond series terms do not establish a bounded bridge-return settlement time. Both component grades stop at limited issuer structure plus deployment anchors; no independent valuation cadence, unconditional liquidity, legal seniority or stressed default waterfall is inferred. fundClaimAndSeniority and lossRecoveryDesign remain uncurated. Pinned read receipts and original source bytes are retained in agents/research/.",
+      "notes": "Safety unknowns campaign 2026-11-06 — c-mech. Review scope is the local fixed-notional USD0 bond, not the USD0 reserve portfolio. The issuer fact sheet's own update date is 2026-02-16 (retrieved-byte SHA-256 12d9bcd78809488f021cf5181ed6c1ed702d8b7eaa066204fabb8820ded38dc7); the product page retrieved 2026-11-06 has SHA-256 0a4344bbab6ab8ddc48e2dbfe4883ad318ef0d0b6431d9adf350609042b0ff2c. At Ethereum block 26356384, hash 0x3446bf04643238930fe9c3cab19e71311768b3a637a801c204928d9ad83e6b7f, timestamp 2026-11-06T14:23:47Z, observed 2026-11-06T18:23:11.502Z, the registered bUSD0 proxy 0x35d8949372d46b7a3d5a56006ae77b215fc69bc0 points to verified Usd0PP 0x9f2bd21bf8012fce0d5845537c1deff3a89bc85b. getEndTime() = 1844335800 (2028-06-11T11:30:00Z), getFloorPrice() = 920000000000000000 and paused() = false. bUSD0 totalSupply and the USD0 token 0x73a15fed60bf67631dc6cd7bc5b6e8da8190acf5 balanceOf(bUSD0) both equal 503865326279163896642888072 raw 18-decimal units; nominal equality is not USD solvency or independent financial assurance. NAV VALUATION limited: the issuer explicitly distinguishes 1 USD0 maturity notional, secondary-market discount and early-exit value; the deployed implementation corroborates the USD0-denominated valuation through getFloorPrice, reconstruct and _unwrap. This is fixed-notional accounting, not a daily independently struck fund NAV or a claim that bUSD0 is currently worth one dollar. DURATION AND LIQUIDITY limited: the dated series terms and getEndTime agree on June 11 2028. reconstruct burns equal bUSD0 and rt-bUSD0 and transfers equal USD0 before maturity; _unwrap requires maturity, burns the holder's bUSD0 and transfers equal USD0. Floor redemption is governance-set at 0.92 USD0 at this pin; its code burns bUSD0, pays floor-valued USD0 and transfers the difference to the treasury. These entrypoints are pause-gated. Secondary liquidity and availability of rt-bUSD0 remain conditional, not a guaranteed early par exit. Arbitrum scope is distinct: at block 521378800, hash 0x7c62c4788e290b89d6262aeb4cc7861e70cb16ae908efc6db33c421936ab8865, timestamp 2026-11-05T04:41:11Z, EIP-1967 storage of tracked token 0x2b65f9d2e4b84a2df6ff0525741b75d1276a9c2f resolves to 0x1eacc08c0a4a059d1567a587ed9d0a52eac2a88f; pinned runtime exactly matches Sourcify's L2Usd0PP source. That contract has role-gated mint/burn and pausable transfers, with no local bond redemption or maturity function; the official deployment registry identifies its OFT adapter separately. The bond series terms do not establish a bounded bridge-return settlement time. Both component grades stop at limited issuer structure plus deployment anchors; no independent valuation cadence, unconditional liquidity, legal seniority or stressed default waterfall is inferred. fundClaimAndSeniority and lossRecoveryDesign remain uncurated. Pinned read receipts and original source bytes are retained in agents/research/. 2026-12-07 component completion (W4A-MECH-PARTIAL): Preserves the November 6, 2026 clocks on navValuation and durationAndLiquidity. fundClaimAndSeniority is weak on published adverse terms (reviewed 2026-12-07T01:41:20Z): Usual's Terms of Services (rev. 2025-03-21) and Legal Notice (rev. 2024-10-18) expressly state that product documentation has no contractual value and disclaim ownership, equity, or legal claim rights against ADDU or Usual Labs. Like parent USD0, bUSD0 confers no direct legal title, fund-share interest, segregation, or bankruptcy seniority over the underlying RWA collateral held by DAO-controlled contracts, and further subordinates holder liquidity to a June 11, 2028 lock-up in a pause-gated, upgradeable Usd0PP contract (requiring rt-bUSD0 for early par exit or a governance-set 0.92 USD0 floor whose spread flows to the DAO treasury), while Arbitrum L2Usd0PP exposes no local bond redemption entrypoint. lossRecoveryDesign is curated unavailable (calendar date 2026-12-07): Usual's Insurance Fund documentation describes a DAO-discretionary Counter Bank Run (CBR) USD0 mark-to-market buffer (0.33%-5.33% VAR cap) rather than an enforceable bUSD0 holder loss waterfall, bankruptcy priority over upstream RWA collateral, or independently assured bUSD0 reserve-to-liability engagement; local nominal equality of USD0.balanceOf(bUSD0) to bUSD0.totalSupply is wrapper accounting, not independent financial assurance.",
       "metrics": {},
       "components": {
         "navValuation": {
@@ -26092,6 +26307,68 @@
         },
         "durationAndLiquidity": {
           "quality": "limited"
+        },
+        "fundClaimAndSeniority": {
+          "quality": "weak",
+          "review": {
+            "reviewedAt": "2026-12-07T01:41:20Z",
+            "reviewer": "Wave 4A Track 4A-2 W4A-MECH-PARTIAL 2026-12-07",
+            "rationale": "Usual's Terms of Services (rev. 2025-03-21) and Legal Notice (rev. 2024-10-18) disclaim contractual value for product documentation and confer no direct legal ownership, fund-share title, segregation, or insolvency seniority over the DAO-held RWA collateral backing USD0. bUSD0 further subordinates holders to a June 11, 2028 lock-up in a pause-gated, upgradeable Ethereum Usd0PP contract (early par exit requires separate rt-bUSD0; governance floor pays 0.92 USD0 and routes the 0.08 spread to treasury) and Arbitrum L2Usd0PP provides no local bond redemption function. Published adverse legal and structural terms support weak, consistent with parent usd0-usual.",
+            "sources": [
+              {
+                "label": "Usual Protocol Terms of Use and Services (rev. 2025-03-21; ADDU French association terms disclaiming contractual value for product docs and legal ownership/equity/claim rights)",
+                "url": "https://docs.usual.money/resources-and-ecosystem/legal-documentation/terms-of-services.md"
+              },
+              {
+                "label": "Usual Protocol Legal Notice (rev. 2024-10-18; Up Only Co notice stating website/docs have no contractual value and disclaiming liability)",
+                "url": "https://docs.usual.money/resources-and-ecosystem/legal-documentation/legal-notice.md"
+              },
+              {
+                "label": "Usual bUSD0 fact sheet, last updated 2026-02-16: fixed notional, June 11 2028 maturity, separate rt-bUSD0 and both tracked deployments",
+                "url": "https://docs.usual.money/resources-and-ecosystem/fact-sheets/usual-products/busd0.md"
+              },
+              {
+                "label": "Usual bUSD0 product mechanics: recombination, maturity redemption and conditional floor redemption; retrieved 2026-11-06",
+                "url": "https://docs.usual.money/usual-products/yield-products/usd-products/bond-usd0.md"
+              },
+              {
+                "label": "Verified Ethereum Usd0PP implementation bound by EIP-1967 storage at block 26356384",
+                "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x9F2BD21bF8012fce0D5845537c1DefF3a89BC85B"
+              },
+              {
+                "label": "Sourcify exact-match Arbitrum L2Usd0PP implementation, verified 2025-05-19; runtime matched to pinned block 521378800",
+                "url": "https://sourcify.dev/server/v2/contract/42161/0x1eacc08c0a4a059d1567a587ed9d0a52eac2a88f?fields=all"
+              }
+            ]
+          }
+        },
+        "lossRecoveryDesign": {
+          "applicability": "unavailable",
+          "rationale": "Searched Usual's Insurance Fund risk policy, Counterparty Risk policy, Terms of Services, and bUSD0 product documentation on 2026-12-07. They describe a DAO-discretionary Counter Bank Run (CBR) USD0 mark-to-market buffer (0.33%-5.33% VAR cap) but publish no enforceable bUSD0 holder loss-allocation waterfall, insolvency priority over upstream RWA collateral, verified funded bUSD0 recovery reserve, or independent bUSD0 financial assurance report. Local on-chain USD0.balanceOf(bUSD0) equality is wrapper accounting, not independent assurance.",
+          "sourceUrl": "https://docs.usual.money/resources-and-ecosystem/risk-policy/financial-risk/insurance-fund.md",
+          "review": {
+            "reviewedAt": "2026-12-07",
+            "reviewer": "Wave 4A Track 4A-2 W4A-MECH-PARTIAL 2026-12-07",
+            "rationale": "Searched Usual Insurance Fund, Counterparty Risk, Terms of Services, and bUSD0 docs on 2026-12-07; no enforceable bUSD0 holder loss waterfall, seniority over upstream RWA collateral, or independent bUSD0 financial assurance engagement is published.",
+            "sources": [
+              {
+                "label": "Usual Risk Policy: Insurance Fund and Counter Bank Run (CBR) mechanism (DAO-discretionary USD0 mark-to-market buffer, 0.33%-5.33% VAR cap; no enforceable bUSD0 holder waterfall)",
+                "url": "https://docs.usual.money/resources-and-ecosystem/risk-policy/financial-risk/insurance-fund.md"
+              },
+              {
+                "label": "Usual Risk Policy: Counterparty Risk (three-layer RWA chain via external tokenizers, fund managers, and custodians)",
+                "url": "https://docs.usual.money/resources-and-ecosystem/risk-policy/third-party-risk/counterparty-risk.md"
+              },
+              {
+                "label": "Usual Protocol Terms of Use and Services (rev. 2025-03-21; ADDU French association terms disclaiming contractual value for product docs and legal ownership/equity/claim rights)",
+                "url": "https://docs.usual.money/resources-and-ecosystem/legal-documentation/terms-of-services.md"
+              },
+              {
+                "label": "Usual bUSD0 product mechanics: recombination, maturity redemption and conditional floor redemption; retrieved 2026-11-06",
+                "url": "https://docs.usual.money/usual-products/yield-products/usd-products/bond-usd0.md"
+              }
+            ]
+          }
         }
       }
     },
@@ -26212,7 +26489,7 @@
           "url": "https://solana-mainnet.g.alchemy.com/v2/"
         }
       ],
-      "notes": "Reviewed issuer product disclosures, structured integration code and exact Solana Account Archive bytes at finalized slot 469901684 (2026-11-15T22:44:58Z). The extension global identifies the exact USD+ mint and legacy M reserve mint; its derived vault holds approximately 1599182.732707 indexed M units against 1599062.791523 minted USD+. This corroborates the operational M reserve relationship and supports limited fundClaimAndSeniority only: no direct legal seniority over Treasury collateral, segregation or complete deployed fixed-unit mint invariant is established. The observation is not financial assurance or a circulating-supply override. Accessible issuer materials do not publish an independently administered USD+-specific valuation/reconciliation method, complete current maturity/liquidity schedule, or enforceable holder loss waterfall. Those three components remain sourced unavailable rather than measured weakness. The linked USD+-specific terms returned 404; that failure itself is not a nondisclosure assertion. The upstream M0 dashboard is not a USD+-specific assurance report.",
+      "notes": "Reviewed issuer product disclosures, structured integration code and exact Solana Account Archive bytes at finalized slot 469901684 (2026-11-15T22:44:58Z). The extension global identifies the exact USD+ mint and legacy M reserve mint; its derived vault holds approximately 1599182.732707 indexed M units against 1599062.791523 minted USD+. This corroborates the operational M reserve relationship and supports limited fundClaimAndSeniority only: no direct legal seniority over Treasury collateral, segregation or complete deployed fixed-unit mint invariant is established. The observation is not financial assurance or a circulating-supply override. Accessible issuer materials do not publish an independently administered USD+-specific valuation/reconciliation method, complete current maturity/liquidity schedule, or enforceable holder loss waterfall. Those three components remain sourced unavailable rather than measured weakness. The linked USD+-specific terms returned 404; that failure itself is not a nondisclosure assertion. The upstream M0 dashboard is not a USD+-specific assurance report. 2026-12-07 typed-review date repair (W4A-MECH-PARTIAL): Re-checked Streamflow USD+ learn-more page, issuer guide, and /terms (still HTTP 404) on 2026-12-07; no new USD+-specific NAV/reconciliation engagement, holdings maturity schedule, or enforceable holder loss waterfall has been published. Attached explicit calendar-date component reviews pinned to the original 2026-11-15 review day (without date-bumping or altering the whole-overlay 2026-11-15T22:54:20Z clock on fundClaimAndSeniority) so V9TypedReviewGapClassificationSchema admits all three unavailable dispositions as researched nondisclosure (cause C) instead of failing UTC-instant parsing.",
       "metrics": {},
       "components": {
         "fundClaimAndSeniority": {
@@ -26221,17 +26498,62 @@
         "navValuation": {
           "applicability": "unavailable",
           "rationale": "The accessible USD+ product and issuer guide describe the target dollar peg and daily additional-token income but publish no independently administered USD+-specific NAV or reserve-to-liability valuation method and dated reconciliation. The exact vault balance is technical evidence, not an independent valuation engagement.",
-          "sourceUrl": "https://usd-plus.com/learn-more"
+          "sourceUrl": "https://usd-plus.com/learn-more",
+          "review": {
+            "reviewedAt": "2026-11-15",
+            "reviewer": "Wave 4A Track 4A-2 W4A-MECH-PARTIAL 2026-12-07 (original 2026-11-15 calendar date preserved)",
+            "rationale": "Original 2026-11-15 nondisclosure review re-verified unchanged on 2026-12-07: accessible Streamflow USD+ product and issuer guide publish no independently administered USD+-specific NAV or reserve-to-liability valuation engagement. Calendar-date pin satisfies StrictIsoDateSchema for typed-review cause-C admission without date-bumping.",
+            "sources": [
+              {
+                "label": "Streamflow USD+ product disclosures reviewed 2026-11-15",
+                "url": "https://usd-plus.com/learn-more"
+              },
+              {
+                "label": "Streamflow issuer guide dated May 18, 2026; reviewed 2026-11-15",
+                "url": "https://streamflow.finance/blog/everything-you-need-to-know-about-usd-in-2026"
+              }
+            ]
+          }
         },
         "durationAndLiquidity": {
           "applicability": "unavailable",
           "rationale": "The accessible USD+ disclosures identify short-term Treasury backing through M0 but publish no USD+-specific current holdings maturity ladder, hard maturity maximum or whole-reserve cash-realization deadline. Observed pool liquidity and one M-vault balance do not establish those terms.",
-          "sourceUrl": "https://usd-plus.com/learn-more"
+          "sourceUrl": "https://usd-plus.com/learn-more",
+          "review": {
+            "reviewedAt": "2026-11-15",
+            "reviewer": "Wave 4A Track 4A-2 W4A-MECH-PARTIAL 2026-12-07 (original 2026-11-15 calendar date preserved)",
+            "rationale": "Original 2026-11-15 nondisclosure review re-verified unchanged on 2026-12-07: accessible Streamflow USD+ disclosures publish no USD+-specific current holdings maturity ladder, hard maturity maximum, or whole-reserve cash-realization deadline. Calendar-date pin satisfies StrictIsoDateSchema for typed-review cause-C admission without date-bumping.",
+            "sources": [
+              {
+                "label": "Streamflow USD+ product disclosures reviewed 2026-11-15",
+                "url": "https://usd-plus.com/learn-more"
+              },
+              {
+                "label": "Streamflow issuer guide dated May 18, 2026; reviewed 2026-11-15",
+                "url": "https://streamflow.finance/blog/everything-you-need-to-know-about-usd-in-2026"
+              }
+            ]
+          }
         },
         "lossRecoveryDesign": {
           "applicability": "unavailable",
           "rationale": "The accessible USD+ product disclosures describe M0 backing but publish no enforceable USD+ holder loss waterfall, priority over upstream collateral or recapitalization obligation. No USD+-specific independent financial assurance report was established.",
-          "sourceUrl": "https://usd-plus.com/learn-more"
+          "sourceUrl": "https://usd-plus.com/learn-more",
+          "review": {
+            "reviewedAt": "2026-11-15",
+            "reviewer": "Wave 4A Track 4A-2 W4A-MECH-PARTIAL 2026-12-07 (original 2026-11-15 calendar date preserved)",
+            "rationale": "Original 2026-11-15 nondisclosure review re-verified unchanged on 2026-12-07: accessible Streamflow USD+ disclosures publish no enforceable USD+ holder loss waterfall, priority over upstream M0 collateral, recapitalization obligation, or USD+-specific independent financial assurance report. Calendar-date pin satisfies StrictIsoDateSchema for typed-review cause-C admission without date-bumping.",
+            "sources": [
+              {
+                "label": "Streamflow USD+ product disclosures reviewed 2026-11-15",
+                "url": "https://usd-plus.com/learn-more"
+              },
+              {
+                "label": "Streamflow issuer guide dated May 18, 2026; reviewed 2026-11-15",
+                "url": "https://streamflow.finance/blog/everything-you-need-to-know-about-usd-in-2026"
+              }
+            ]
+          }
         }
       }
     },
@@ -26345,7 +26667,7 @@
           "url": "https://rpc.hyperliquid.xyz/evm"
         }
       ],
-      "notes": "Reviewed Felix USDhl documentation, verified HyperEVM USDHL/MExtension implementation 0xdb170bfe627a39145147e6ff9b258bdb59e6b4e8, and pinned HyperEVM JSON-RPC state at block 52378224 (2026-11-27T10:49:26Z). At that block, M.balanceOf(USDhl 0xb50a96253abdf803d85efcdce07ad8becbc52bd5) read 327,843.601117 M against 327,573.275619 USDhl totalSupply() (1.000825x coverage), with the exact 270.325498 M surplus matching USDHL.yield(). Verified wrap() and unwrap() conserve M 1:1 with zero protocol fee for non-blacklisted holders, supporting limited fundClaimAndSeniority: holders hold a deterministic contract claim on local HyperEVM M, not direct legal seniority, bankruptcy remoteness, or segregation over M0's off-chain SPV Treasury collateral, and the Transparent Proxy remains upgradeable without delay by Felix's 3-of-6 Safe. Accessible Felix materials do not publish an independently administered USDhl-specific valuation/reconciliation method, a current portfolio maturity/liquidity schedule, or an enforceable USDhl holder loss waterfall, so navValuation, durationAndLiquidity, and lossRecoveryDesign remain sourced unavailable.",
+      "notes": "Reviewed Felix USDhl documentation, verified HyperEVM USDHL/MExtension implementation 0xdb170bfe627a39145147e6ff9b258bdb59e6b4e8, and pinned HyperEVM JSON-RPC state at block 52378224 (2026-11-27T10:49:26Z). At that block, M.balanceOf(USDhl 0xb50a96253abdf803d85efcdce07ad8becbc52bd5) read 327,843.601117 M against 327,573.275619 USDhl totalSupply() (1.000825x coverage), with the exact 270.325498 M surplus matching USDHL.yield(). Verified wrap() and unwrap() conserve M 1:1 with zero protocol fee for non-blacklisted holders, supporting limited fundClaimAndSeniority: holders hold a deterministic contract claim on local HyperEVM M, not direct legal seniority, bankruptcy remoteness, or segregation over M0's off-chain SPV Treasury collateral, and the Transparent Proxy remains upgradeable without delay by Felix's 3-of-6 Safe. Accessible Felix materials do not publish an independently administered USDhl-specific valuation/reconciliation method, a current portfolio maturity/liquidity schedule, or an enforceable USDhl holder loss waterfall, so navValuation, durationAndLiquidity, and lossRecoveryDesign remain sourced unavailable. 2026-12-07 typed-review date repair (W4A-MECH-PARTIAL): Re-checked Felix USDhl GitBook docs (usdhl-architecture and sunsetting-usdhl) on 2026-12-07; USDhl remains in sunset/maintenance status with no new USDhl-specific NAV engagement, maturity schedule, or loss waterfall published. Attached explicit calendar-date component reviews pinned to the original 2026-11-27 review day (without date-bumping or altering the whole-overlay 2026-11-27T10:49:26Z clock on fundClaimAndSeniority) so V9TypedReviewGapClassificationSchema admits all three unavailable dispositions as researched nondisclosure (cause C) instead of failing UTC-instant parsing.",
       "metrics": {},
       "components": {
         "fundClaimAndSeniority": {
@@ -26354,17 +26676,62 @@
         "navValuation": {
           "applicability": "unavailable",
           "rationale": "Felix USDhl wraps M0 M at a 1:1 quantity ratio on HyperEVM without an independently administered USDhl-specific NAV or whole-book reserve-to-liability valuation engagement. The pinned on-chain M.balanceOf(USDhl) read is local contract evidence, not independent financial valuation of off-chain SPV collateral.",
-          "sourceUrl": "https://usefelix.gitbook.io/usdhl/usdhl-architecture"
+          "sourceUrl": "https://usefelix.gitbook.io/usdhl/usdhl-architecture",
+          "review": {
+            "reviewedAt": "2026-11-27",
+            "reviewer": "Wave 4A Track 4A-2 W4A-MECH-PARTIAL 2026-12-07 (original 2026-11-27 calendar date preserved)",
+            "rationale": "Original 2026-11-27 nondisclosure review re-verified unchanged on 2026-12-07: Felix USDhl documentation publishes no independently administered USDhl-specific NAV or whole-book reserve-to-liability valuation engagement. Calendar-date pin satisfies StrictIsoDateSchema for typed-review cause-C admission without date-bumping.",
+            "sources": [
+              {
+                "label": "Felix USDhl architecture documentation reviewed 2026-11-27",
+                "url": "https://usefelix.gitbook.io/usdhl/usdhl-architecture"
+              },
+              {
+                "label": "Felix USDhl sunsetting documentation reviewed 2026-11-27",
+                "url": "https://usefelix.gitbook.io/usdhl/sunsetting-usdhl"
+              }
+            ]
+          }
         },
         "durationAndLiquidity": {
           "applicability": "unavailable",
           "rationale": "Felix USDhl documentation describes short-term U.S. Treasury backing through M0 without publishing a USDhl-specific current holdings maturity ladder, hard maturity maximum, or whole-reserve cash-realization deadline. Local on-chain M balance and HyperEVM DEX pools do not establish those terms.",
-          "sourceUrl": "https://usefelix.gitbook.io/usdhl/usdhl-architecture"
+          "sourceUrl": "https://usefelix.gitbook.io/usdhl/usdhl-architecture",
+          "review": {
+            "reviewedAt": "2026-11-27",
+            "reviewer": "Wave 4A Track 4A-2 W4A-MECH-PARTIAL 2026-12-07 (original 2026-11-27 calendar date preserved)",
+            "rationale": "Original 2026-11-27 nondisclosure review re-verified unchanged on 2026-12-07: Felix USDhl documentation publishes no USDhl-specific current holdings maturity ladder, hard maturity maximum, or whole-reserve cash-realization deadline. Calendar-date pin satisfies StrictIsoDateSchema for typed-review cause-C admission without date-bumping.",
+            "sources": [
+              {
+                "label": "Felix USDhl architecture documentation reviewed 2026-11-27",
+                "url": "https://usefelix.gitbook.io/usdhl/usdhl-architecture"
+              },
+              {
+                "label": "Felix USDhl sunsetting documentation reviewed 2026-11-27",
+                "url": "https://usefelix.gitbook.io/usdhl/sunsetting-usdhl"
+              }
+            ]
+          }
         },
         "lossRecoveryDesign": {
           "applicability": "unavailable",
           "rationale": "Felix USDhl disclosures describe M0 backing and sunset maintenance status without publishing an enforceable USDhl holder loss waterfall, insolvency priority over upstream SPV collateral, or recapitalization commitment. No USDhl-specific independent financial assurance report was established.",
-          "sourceUrl": "https://usefelix.gitbook.io/usdhl/sunsetting-usdhl"
+          "sourceUrl": "https://usefelix.gitbook.io/usdhl/sunsetting-usdhl",
+          "review": {
+            "reviewedAt": "2026-11-27",
+            "reviewer": "Wave 4A Track 4A-2 W4A-MECH-PARTIAL 2026-12-07 (original 2026-11-27 calendar date preserved)",
+            "rationale": "Original 2026-11-27 nondisclosure review re-verified unchanged on 2026-12-07: Felix USDhl remains in sunset maintenance status with no published enforceable USDhl holder loss waterfall, insolvency priority over upstream M0 SPV collateral, recapitalization commitment, or USDhl-specific independent assurance report. Calendar-date pin satisfies StrictIsoDateSchema for typed-review cause-C admission without date-bumping.",
+            "sources": [
+              {
+                "label": "Felix USDhl sunsetting documentation reviewed 2026-11-27",
+                "url": "https://usefelix.gitbook.io/usdhl/sunsetting-usdhl"
+              },
+              {
+                "label": "Felix USDhl architecture documentation reviewed 2026-11-27",
+                "url": "https://usefelix.gitbook.io/usdhl/usdhl-architecture"
+              }
+            ]
+          }
         }
       }
     },
@@ -26702,6 +27069,774 @@
           "quality": "limited"
         },
         "structuralRedemption": {
+          "quality": "limited"
+        }
+      }
+    },
+    {
+      "assetId": "bread-bread-coop",
+      "archetype": "protocol-position",
+      "reviewedAt": "2026-12-07",
+      "sources": [
+        {
+          "label": "Sourcify exact-match verified Bread implementation (gnosis, 0x3146b62466b76642127b9f4fe34fa7cd9968bf96): mint, burn, claimYield, and rescueToken guards",
+          "url": "https://repo.sourcify.dev/100/0x3146b62466b76642127b9f4fe34fa7cd9968bf96"
+        },
+        {
+          "label": "Bread Cooperative Docs: BREAD Token overview and Gnosis Chain contract address",
+          "url": "https://docs.bread.coop/cooperative/currency/bread-token/"
+        },
+        {
+          "label": "Bread Cooperative Docs: Solidarity Fund baking, burning, and monthly yield distribution",
+          "url": "https://docs.bread.coop/tools/solidarity-fund/how-it-works/"
+        },
+        {
+          "label": "Bread Cooperative Docs: Finances, Core Safe 0x918def5d593f46735f74f9e2b280fe51af3a99ad, and Solidarity Fund treasury separation",
+          "url": "https://docs.bread.coop/cooperative/governance/finances/"
+        },
+        {
+          "label": "Gnosis Chain finalized block 49657993 (2026-12-07T01:30:20Z, hash 0xcc44e3ad9875a81a20f2df4d06570e85b1c4d52c08241c46d05d77f6a49205fe): pinned BREAD, sDAI, and proxy slot census",
+          "url": "https://gnosis.blockscout.com/block/49657993"
+        },
+        {
+          "label": "Gnosis Chain public JSON-RPC used for pinned eth_call and storage reads at block 49657993",
+          "url": "https://rpc.gnosischain.com"
+        }
+      ],
+      "notes": "Reviewed 2026-12-07T01:34:00Z against Sourcify exact-match Bread.sol (0x3146b62466b76642127b9f4fe34fa7cd9968bf96), Bread Cooperative Docs, and pinned Gnosis Chain RPC reads at block 49657993 (hash 0xcc44e3ad9875a81a20f2df4d06570e85b1c4d52c08241c46d05d77f6a49205fe, 2026-12-07T01:30:20Z). Proxy 0xa555d5344f6fb6c65da19e403cb4c1ec4a1a5ee3 resolves EIP-1967 implementation 0x3146b62466b76642127b9f4fe34fa7cd9968bf96 and both EIP-1967 admin and owner() to the 5-of-10 Bread Cooperative Core Safe 0x918def5d593f46735f74f9e2b280fe51af3a99ad (zero upgrade timelock). At block 49657993, BREAD totalSupply() is 350,254.160454812858422993 BREAD; the proxy holds 276,573.870810973285392897 Gnosis Savings xDAI (sDAI, 0xaf204776c7245bf4147c2612bf6e5972ee483701) shares with both convertToAssets(balance) and maxWithdraw(BREAD) equal to 351,358.158749433754659025 WXDAI (100.315% of totalSupply, leaving 1,103.998294620896236032 xDAI undistributed yield surplus), zero idle WXDAI, and zero native xDAI. holderClaim is limited: Bread.sol establishes permissionless 1:1 mint(receiver) from payable xDAI into sDAI and atomic 1:1 burn(amount, receiver) back to native xDAI with zero fee, while claimYield() mints BREAD to owner/yieldClaimer strictly up to _yieldAccrued() = sexyDai.convertToAssets(balance) - totalSupply(); no binding legal terms or statutory claim exist and the EIP-173 proxy is upgradeable without timelock. liabilityConservation is limited: single-chain BREAD supply and sDAI backing reconcile on-chain at a pinned block with reproducible ERC-4626 valuation, without independent financial assurance. positionCustody is limited: immediate holdings are itemized on-chain in the BREAD proxy and Gnosis sDAI vault and rescueToken() reverts on sexyDai, but zero-delay Safe upgradeability, unverified signer independence, and absent legal segregation or continuity protections keep it limited. encumbranceAndAllocation is unavailable: zero-timelock proxy upgrade authority and the absence of binding legal terms leave enforceable whole-holder allocation, creditor exclusion, and insolvency priority unestablished. defaultRecovery is unavailable: fixed 1:1 burn() depends on happy-path sDAI withdrawal with no code-enforced pro-rata shortfall allocation, funded backstop, or enforceable default priority. Underlying sdai-gnosis and xdai-gnosis/Sky bridge risks remain serial dependencies.",
+      "metrics": {},
+      "components": {
+        "holderClaim": {
+          "quality": "limited"
+        },
+        "liabilityConservation": {
+          "quality": "limited"
+        },
+        "positionCustody": {
+          "quality": "limited"
+        },
+        "encumbranceAndAllocation": {
+          "applicability": "unavailable",
+          "rationale": "Current Bread.sol holds sDAI shares, caps claimYield() at surplus above totalSupply, and blocks rescueToken() on sDAI, but the EIP-173 proxy is upgradeable with zero timelock by the 5-of-10 Bread Cooperative Safe and Bread Cooperative Docs publish no legally binding terms establishing whole-holder allocation, creditor exclusion, non-encumbrance, or insolvency priority.",
+          "sourceUrl": "https://docs.bread.coop/cooperative/governance/finances/",
+          "review": {
+            "reviewedAt": "2026-12-07",
+            "reviewer": "Wave 4A Track 4A-2 W4A-MECH-NEW-1 2026-12-07",
+            "rationale": "Current Bread.sol holds sDAI shares, caps claimYield() at surplus above totalSupply, and blocks rescueToken() on sDAI, but the EIP-173 proxy is upgradeable with zero timelock by the 5-of-10 Bread Cooperative Safe and Bread Cooperative Docs publish no legally binding terms establishing whole-holder allocation, creditor exclusion, non-encumbrance, or insolvency priority.",
+            "sources": [
+              {
+                "label": "Bread Cooperative Docs: Finances, Core Safe 0x918def5d593f46735f74f9e2b280fe51af3a99ad, and Solidarity Fund treasury separation",
+                "url": "https://docs.bread.coop/cooperative/governance/finances/"
+              },
+              {
+                "label": "Sourcify exact-match verified Bread implementation (gnosis, 0x3146b62466b76642127b9f4fe34fa7cd9968bf96): mint, burn, claimYield, and rescueToken guards",
+                "url": "https://repo.sourcify.dev/100/0x3146b62466b76642127b9f4fe34fa7cd9968bf96"
+              },
+              {
+                "label": "Bread Cooperative Docs: BREAD Token overview and Gnosis Chain contract address",
+                "url": "https://docs.bread.coop/cooperative/currency/bread-token/"
+              },
+              {
+                "label": "Bread Cooperative Docs: Solidarity Fund baking, burning, and monthly yield distribution",
+                "url": "https://docs.bread.coop/tools/solidarity-fund/how-it-works/"
+              },
+              {
+                "label": "Gnosis Chain finalized block 49657993 (2026-12-07T01:30:20Z, hash 0xcc44e3ad9875a81a20f2df4d06570e85b1c4d52c08241c46d05d77f6a49205fe): pinned BREAD, sDAI, and proxy slot census",
+                "url": "https://gnosis.blockscout.com/block/49657993"
+              },
+              {
+                "label": "Gnosis Chain public JSON-RPC used for pinned eth_call and storage reads at block 49657993",
+                "url": "https://rpc.gnosischain.com"
+              }
+            ]
+          }
+        },
+        "defaultRecovery": {
+          "applicability": "unavailable",
+          "rationale": "Verified Bread.sol and Solidarity Fund documentation establish ordinary 1:1 burn() via sDAI withdrawal only; neither discloses a funded backstop, pro-rata shortfall handling if sDAI assets fall below BREAD supply, or enforceable default and insolvency priority. Happy-path ERC-4626 conversion does not prove stressed recovery.",
+          "sourceUrl": "https://repo.sourcify.dev/100/0x3146b62466b76642127b9f4fe34fa7cd9968bf96",
+          "review": {
+            "reviewedAt": "2026-12-07",
+            "reviewer": "Wave 4A Track 4A-2 W4A-MECH-NEW-1 2026-12-07",
+            "rationale": "Verified Bread.sol and Solidarity Fund documentation establish ordinary 1:1 burn() via sDAI withdrawal only; neither discloses a funded backstop, pro-rata shortfall handling if sDAI assets fall below BREAD supply, or enforceable default and insolvency priority. Happy-path ERC-4626 conversion does not prove stressed recovery.",
+            "sources": [
+              {
+                "label": "Sourcify exact-match verified Bread implementation (gnosis, 0x3146b62466b76642127b9f4fe34fa7cd9968bf96): mint, burn, claimYield, and rescueToken guards",
+                "url": "https://repo.sourcify.dev/100/0x3146b62466b76642127b9f4fe34fa7cd9968bf96"
+              },
+              {
+                "label": "Bread Cooperative Docs: BREAD Token overview and Gnosis Chain contract address",
+                "url": "https://docs.bread.coop/cooperative/currency/bread-token/"
+              },
+              {
+                "label": "Bread Cooperative Docs: Solidarity Fund baking, burning, and monthly yield distribution",
+                "url": "https://docs.bread.coop/tools/solidarity-fund/how-it-works/"
+              },
+              {
+                "label": "Bread Cooperative Docs: Finances, Core Safe 0x918def5d593f46735f74f9e2b280fe51af3a99ad, and Solidarity Fund treasury separation",
+                "url": "https://docs.bread.coop/cooperative/governance/finances/"
+              },
+              {
+                "label": "Gnosis Chain finalized block 49657993 (2026-12-07T01:30:20Z, hash 0xcc44e3ad9875a81a20f2df4d06570e85b1c4d52c08241c46d05d77f6a49205fe): pinned BREAD, sDAI, and proxy slot census",
+                "url": "https://gnosis.blockscout.com/block/49657993"
+              },
+              {
+                "label": "Gnosis Chain public JSON-RPC used for pinned eth_call and storage reads at block 49657993",
+                "url": "https://rpc.gnosischain.com"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "assetId": "cetes-etherfuse",
+      "archetype": "tbill",
+      "reviewedAt": "2026-12-07T01:36:25Z",
+      "sources": [
+        {
+          "label": "Etherfuse Customer Agreement (Agreement for the Provision of Services and Commercialization of Tokens with Etherfuse Liquid MX, S.A.P.I. de C.V.; bilingual document embedded from api.etherfuse.com/legal/customer-agreement; clauses 2.3-2.7, 4.4-4.5, 9.3, 11.2)",
+          "url": "https://etherfuse.com/legal/customer-agreement"
+        },
+        {
+          "label": "Etherfuse Asset Security legal overview (assets held in administration, Ley de Concursos Mercantiles articles 70-72 separation action, individual credit rights, Swiss DLT registration, regulated Mexican custody, wind-down)",
+          "url": "https://etherfuse.com/legal/asset-security"
+        },
+        {
+          "label": "Etherfuse Mexico market disclosure (weekly CETES maturity roll, CETE 28d reference, BBVA custody, no lock-up, instant redemption within the liquidity float and T+1 beyond during market hours, CNBV guidance)",
+          "url": "https://etherfuse.com/markets/mexico"
+        },
+        {
+          "label": "BHR Mexico independent assurance report with reasonable assurance on the examination of compliance with specific provisions, November 25, 2026 (CETES section: 66,588,691.43 tokens, MXN 79,465,425.40 token value, MXN 82,960,132 backing at BBVA, Casa de Bolsa BASE and Actinver, 104.40%)",
+          "url": "https://api.etherfuse.com/statement/attestation/9fa9cef5-3077-435d-9bcf-9f3990256ab3.pdf"
+        },
+        {
+          "label": "Etherfuse CETES Stablebond disclosure (INDEVAL custody through participating brokerages; BBB- sovereign rating; Swiss asset registration)",
+          "url": "https://app.etherfuse.com/bonds/CETES7CKqqKQizuSN6iWQwmTeFRjbJR6Vw2XRKfEDR8f"
+        },
+        {
+          "label": "Etherfuse attestation index API (monthly BHR Mexico reasonable-assurance series; newest entry November 25, 2026 02:48 UTC)",
+          "url": "https://api.etherfuse.com/statement/attestation"
+        }
+      ],
+      "notes": "Reviewed 2026-12-07T01:36:25Z against the Etherfuse Customer Agreement embedded at etherfuse.com/legal/customer-agreement, the Asset Security legal overview, the Mexico market disclosure, the Stablebond product page, the official attestation index API, and the BHR Mexico reasonable-assurance examination dated November 25, 2026; no new on-chain read was taken. fundClaimAndSeniority is limited: Customer Agreement clause 4.5 grants the Customer an individual credit right against Etherfuse Liquid to receive the amounts payable under clause 2.6, with the acquired securities identifiable in token metadata as backing and source of payment, clause 4.4 restricts the received assets to acquiring or maintaining the Token's parity with the corresponding financial assets and forbids loans or other uses, and clause 2.4 lets a secondary-market transferee exercise those rights only while maintaining a contractual relationship with the Issuer. The issuer's legal overview states that customer assets are received in administration rather than as Etherfuse's property, separable from the bankruptcy estate under articles 70-72 of the Ley de Concursos Mercantiles, registered as ledger-based securities under article 973d of the Swiss Code of Obligations and held at regulated Mexican institutions. BHR's examination records that Stablebond issuance transactions occurred in segregated accounts and reconciles CETES token value in circulation to custody balances at BBVA, Casa de Bolsa BASE and Actinver. Not established: any trust or fund share (the issuer states there is no fund, trust or fideicomiso), a tested insolvency separation, a holder priority waterfall, or consistency between the overview's 'no transfer of ownership' statement and Customer Agreement clause 2.3, which makes title transfer to Etherfuse Liquid subject to a suspensive condition; clause 11.2 states that the Tokens are not backed by the Mexican Federal Government or the Mexican Central Bank, and the Customer Agreement records that Etherfuse Liquid is not subject to CNBV supervision while the market page cites CNBV guidance and BHR examined Etherfuse MX, S.A. de C.V. net of flows to Etherfuse Liquid. navValuation is adequate: BHR Mexico, a named independent public accounting firm, performed an examination under IMCP assurance standards and opined that Etherfuse MX properly recorded the assets and commitments from token issuance and that those commitments were backed by funds in bank accounts and financial instruments as of November 25, 2026; for CETES it reports 66,588,691.43 tokens at MXN 1.193377 (MXN 79,465,425.40 in circulation) against MXN 82,960,132 of backing at named custodians (104.40%), after verifying bank-statement-to-record reconciliation and the accuracy and backing of the asserted tokens through substantive testing. The attestation index lists this as the newest of a monthly series. The examination covers the per-token value and its backing at the reporting date; it does not independently publish the NAV methodology between reporting dates, and the report is addressed solely to management. durationAndLiquidity is limited: the market disclosure describes short-dated Mexican federal treasury certificates that mature on a weekly cycle with proceeds rolled into newly issued paper, a CETE 28d Banxico auction reference rate, no lock-up, redemption instant within the liquidity float and T+1 beyond during market hours, and no minimum ticket; Customer Agreement clause 2.6 obliges payment within three Business Days after the final Epoch. The issuer publishes no holdings-level maturity ladder, weighted-average maturity or hard maximum residual maturity, and BHR does not itemize security identifiers or maturities, so the grade cannot rise above limited. lossRecoveryDesign is intentionally not curated: the coin's verified proofOfReserves.latestReport (BHR Mexico examination, assets-and-liabilities, period end and publication 2026-11-25) already auto-resolves that component through the compiler, and a curated row would shadow it. No reserve report date, NAV observation or mint-authority finding is renewed.",
+      "metrics": {},
+      "components": {
+        "fundClaimAndSeniority": {
+          "quality": "limited"
+        },
+        "navValuation": {
+          "quality": "adequate"
+        },
+        "durationAndLiquidity": {
+          "quality": "limited"
+        }
+      }
+    },
+    {
+      "assetId": "fliteusd-fluid",
+      "archetype": "protocol-position",
+      "reviewedAt": "2026-12-07",
+      "sources": [
+        {
+          "label": "Verified FluidLiteVaultProxy source on Ethereum Blockscout (0x273da948aca9261043fbdb2a857bc255ecc29012)",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x273da948aca9261043fbdb2a857bc255ecc29012"
+        },
+        {
+          "label": "Verified FluidLiteVault UUPS implementation source (0xe16ccc91a8134d428e7b6240177f9e2b227b9743): upward-only _exchangePrice, idle-only withdraw/redeem, pullFunds, and pause gates",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xe16ccc91a8134d428e7b6240177f9e2b227b9743"
+        },
+        {
+          "label": "Verified StrategyHandler InfiniteProxy source (0x066e84ca92529b500592867d0be89e78563fa965)",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x066e84ca92529b500592867d0be89e78563fa965"
+        },
+        {
+          "label": "Verified StrategyHandlerDummy interface (0x968505c71ec9f258d5d48e59a48486b866b5ce96)",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x968505c71ec9f258d5d48e59a48486b866b5ce96"
+        },
+        {
+          "label": "Fluid Terms of Service",
+          "url": "https://fluid.io/terms"
+        },
+        {
+          "label": "Ethereum PublicNode RPC: pinned reads at finalized block 26575010 (2026-12-07T01:20:23Z, hash 0x086ddceda4b6cebc4409173c82e459a9257304c955d01c82c2a31e2da7bcb219)",
+          "url": "https://ethereum-rpc.publicnode.com"
+        }
+      ],
+      "notes": "Reviewed 2026-12-07T01:35:00Z against verified FluidLiteVaultProxy (0x273da948aca9261043fbdb2a857bc255ecc29012), UUPS implementation FluidLiteVault (0xe16ccc91a8134d428e7b6240177f9e2b227b9743), StrategyHandler InfiniteProxy (0x066e84ca92529b500592867d0be89e78563fa965), Fluid Terms of Service, and pinned Ethereum RPC reads at finalized block 26575010 (hash 0x086ddceda4b6cebc4409173c82e459a9257304c955d01c82c2a31e2da7bcb219, 2026-12-07T01:20:23Z). At block 26575010, EIP-1967 implementation remains 0xe16ccc91a8134d428e7b6240177f9e2b227b9743, owner is FluidTimelockController (0x4d6ce4f4498d59eed397bcbc687805a07f9b2346, 24h delay), secondaryOwner is the 6-of-12 Avocado multisig (0x4f6f977acdd1177dcd81ab83074855ecb9c2d49e, immediate pauseDeposits/pauseWithdrawals), totalSupply() is 27,738,038.986821213879696010 fLiteUSD, totalAssets() is 29,494,934.634009 USDC, getEffectiveExchangePrice() is 1.063338855642345029, getFixedRate() is 600 (6.00% APR), getRewardAmountPerYear() is 3,000,000 USDC, getWithdrawalFeeBPS() is 5 (0.05%, max 50 bps), and deposits/withdrawals are unpaused. Direct USDC.balanceOf(vault) is 0 and vault Fluid fUSDC (0x9fb7b4477576fe5b32be4c1843afb1e55f251b33) idle buffer is only 0.071027 USDC (0.00% of totalAssets; getIdleBalance() = 71027), while StrategyHandler.getIdleAssets() is 50,541.311027 USDC (0.17% of totalAssets), four strategies are registered across Ethereum (0xf3c971c6..., 0x442287da... Solana L1 proxy), Arbitrum (chainId 42161), and Plasma (chainId 9745), and StrategyHandler.getNetAssets() reverted on-chain. holderClaim is limited: verified FluidLiteVault code establishes the operational ERC-4626 deposit/redeem claim against USDC subject to withdrawal fees, idle buffer liquidity, pause controls, and 24-hour UUPS upgrades, with no direct claim on Circle reserves or enforceable legal segregation. liabilityConservation is unavailable: totalAssets() is computed from an administered upward-only _exchangePrice rather than live mark-to-market strategy assets, ~99.83% of vault assets sit deployed outside the fUSDC buffer across multi-chain strategy proxies, StrategyHandler.getNetAssets() reverted, and no itemized dated asset-to-liability reconciliation exists. positionCustody is unavailable: downstream Ethereum, Solana, Arbitrum, and Plasma strategy custody venues, swap exposures across supported tokens, and continuity arrangements for the deployed ~99.83% of capital are not reconciled to the whole claim. encumbranceAndAllocation is unavailable: upgradeable StrategyHandler and multi-chain strategies lack a complete matched inventory of sub-positions, leverage/debt liabilities, competing creditors, and enforceable allocation or reuse limits. defaultRecovery is unavailable: updateExchangePrice() reverts on downward updates (LiteVault__ExchangePriceDecrease) and withdraw()/redeem() revert when the fUSDC buffer is exhausted or paused, with no documented loss/bad-debt waterfall, shortfall allocation procedure, funded backstop, or enforceable legal default priority.",
+      "metrics": {},
+      "components": {
+        "holderClaim": {
+          "quality": "limited"
+        },
+        "liabilityConservation": {
+          "applicability": "unavailable",
+          "rationale": "FluidLiteVault.totalAssets() (29,494,934.634009 USDC at Ethereum block 26575010) multiplies totalSupply() by an administered upward-only _exchangePrice rather than live mark-to-market holdings. Directly verified fUSDC vault buffer was 0.071027 USDC (0.00%) and StrategyHandler.getIdleAssets() was 50,541.311027 USDC (0.17%), leaving ~99.83% in four multi-chain strategy proxies while StrategyHandler.getNetAssets() reverted on-chain; no dated itemized whole-book net asset reconciliation is published.",
+          "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xe16ccc91a8134d428e7b6240177f9e2b227b9743",
+          "review": {
+            "reviewedAt": "2026-12-07",
+            "reviewer": "Wave 4A Track 4A-2 W4A-MECH-NEW-1 2026-12-07",
+            "rationale": "FluidLiteVault.totalAssets() (29,494,934.634009 USDC at Ethereum block 26575010) multiplies totalSupply() by an administered upward-only _exchangePrice rather than live mark-to-market holdings. Directly verified fUSDC vault buffer was 0.071027 USDC (0.00%) and StrategyHandler.getIdleAssets() was 50,541.311027 USDC (0.17%), leaving ~99.83% in four multi-chain strategy proxies while StrategyHandler.getNetAssets() reverted on-chain; no dated itemized whole-book net asset reconciliation is published.",
+            "sources": [
+              {
+                "label": "Verified FluidLiteVault UUPS implementation source (0xe16ccc91a8134d428e7b6240177f9e2b227b9743): upward-only _exchangePrice, idle-only withdraw/redeem, pullFunds, and pause gates",
+                "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xe16ccc91a8134d428e7b6240177f9e2b227b9743"
+              },
+              {
+                "label": "Verified FluidLiteVaultProxy source on Ethereum Blockscout (0x273da948aca9261043fbdb2a857bc255ecc29012)",
+                "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x273da948aca9261043fbdb2a857bc255ecc29012"
+              },
+              {
+                "label": "Verified StrategyHandler InfiniteProxy source (0x066e84ca92529b500592867d0be89e78563fa965)",
+                "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x066e84ca92529b500592867d0be89e78563fa965"
+              },
+              {
+                "label": "Verified StrategyHandlerDummy interface (0x968505c71ec9f258d5d48e59a48486b866b5ce96)",
+                "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x968505c71ec9f258d5d48e59a48486b866b5ce96"
+              },
+              {
+                "label": "Fluid Terms of Service",
+                "url": "https://fluid.io/terms"
+              },
+              {
+                "label": "Ethereum PublicNode RPC: pinned reads at finalized block 26575010 (2026-12-07T01:20:23Z, hash 0x086ddceda4b6cebc4409173c82e459a9257304c955d01c82c2a31e2da7bcb219)",
+                "url": "https://ethereum-rpc.publicnode.com"
+              }
+            ]
+          }
+        },
+        "positionCustody": {
+          "applicability": "unavailable",
+          "rationale": "While FluidLiteVault, Fluid fUSDC, and StrategyHandler are identified on Ethereum, ~99.83% of vault totalAssets() at block 26575010 is pulled via StrategyHandler.pullFunds() into four registered upgradeable strategy proxies spanning Ethereum, Solana (L1 proxy), Arbitrum, and Plasma. Complete itemized downstream custody locations, cross-chain bridge/Solana custodians, and continuity protections are not reconciled to the whole holder claim.",
+          "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x066e84ca92529b500592867d0be89e78563fa965",
+          "review": {
+            "reviewedAt": "2026-12-07",
+            "reviewer": "Wave 4A Track 4A-2 W4A-MECH-NEW-1 2026-12-07",
+            "rationale": "While FluidLiteVault, Fluid fUSDC, and StrategyHandler are identified on Ethereum, ~99.83% of vault totalAssets() at block 26575010 is pulled via StrategyHandler.pullFunds() into four registered upgradeable strategy proxies spanning Ethereum, Solana (L1 proxy), Arbitrum, and Plasma. Complete itemized downstream custody locations, cross-chain bridge/Solana custodians, and continuity protections are not reconciled to the whole holder claim.",
+            "sources": [
+              {
+                "label": "Verified StrategyHandler InfiniteProxy source (0x066e84ca92529b500592867d0be89e78563fa965)",
+                "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x066e84ca92529b500592867d0be89e78563fa965"
+              },
+              {
+                "label": "Verified FluidLiteVaultProxy source on Ethereum Blockscout (0x273da948aca9261043fbdb2a857bc255ecc29012)",
+                "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x273da948aca9261043fbdb2a857bc255ecc29012"
+              },
+              {
+                "label": "Verified FluidLiteVault UUPS implementation source (0xe16ccc91a8134d428e7b6240177f9e2b227b9743): upward-only _exchangePrice, idle-only withdraw/redeem, pullFunds, and pause gates",
+                "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xe16ccc91a8134d428e7b6240177f9e2b227b9743"
+              },
+              {
+                "label": "Verified StrategyHandlerDummy interface (0x968505c71ec9f258d5d48e59a48486b866b5ce96)",
+                "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x968505c71ec9f258d5d48e59a48486b866b5ce96"
+              },
+              {
+                "label": "Fluid Terms of Service",
+                "url": "https://fluid.io/terms"
+              },
+              {
+                "label": "Ethereum PublicNode RPC: pinned reads at finalized block 26575010 (2026-12-07T01:20:23Z, hash 0x086ddceda4b6cebc4409173c82e459a9257304c955d01c82c2a31e2da7bcb219)",
+                "url": "https://ethereum-rpc.publicnode.com"
+              }
+            ]
+          }
+        },
+        "encumbranceAndAllocation": {
+          "applicability": "unavailable",
+          "rationale": "StrategyHandler is an upgradeable InfiniteProxy deploying capital across four multi-chain strategy proxies with multi-token swap permissions while getNetAssets() reverts on-chain. Neither the contracts nor Fluid public disclosures provide a matched whole-book inventory of sub-positions, leverage/debt encumbrances, competing creditors, or enforceable legal allocation and reuse limits.",
+          "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x968505c71ec9f258d5d48e59a48486b866b5ce96",
+          "review": {
+            "reviewedAt": "2026-12-07",
+            "reviewer": "Wave 4A Track 4A-2 W4A-MECH-NEW-1 2026-12-07",
+            "rationale": "StrategyHandler is an upgradeable InfiniteProxy deploying capital across four multi-chain strategy proxies with multi-token swap permissions while getNetAssets() reverts on-chain. Neither the contracts nor Fluid public disclosures provide a matched whole-book inventory of sub-positions, leverage/debt encumbrances, competing creditors, or enforceable legal allocation and reuse limits.",
+            "sources": [
+              {
+                "label": "Verified StrategyHandlerDummy interface (0x968505c71ec9f258d5d48e59a48486b866b5ce96)",
+                "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x968505c71ec9f258d5d48e59a48486b866b5ce96"
+              },
+              {
+                "label": "Verified FluidLiteVaultProxy source on Ethereum Blockscout (0x273da948aca9261043fbdb2a857bc255ecc29012)",
+                "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x273da948aca9261043fbdb2a857bc255ecc29012"
+              },
+              {
+                "label": "Verified FluidLiteVault UUPS implementation source (0xe16ccc91a8134d428e7b6240177f9e2b227b9743): upward-only _exchangePrice, idle-only withdraw/redeem, pullFunds, and pause gates",
+                "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xe16ccc91a8134d428e7b6240177f9e2b227b9743"
+              },
+              {
+                "label": "Verified StrategyHandler InfiniteProxy source (0x066e84ca92529b500592867d0be89e78563fa965)",
+                "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x066e84ca92529b500592867d0be89e78563fa965"
+              },
+              {
+                "label": "Fluid Terms of Service",
+                "url": "https://fluid.io/terms"
+              },
+              {
+                "label": "Ethereum PublicNode RPC: pinned reads at finalized block 26575010 (2026-12-07T01:20:23Z, hash 0x086ddceda4b6cebc4409173c82e459a9257304c955d01c82c2a31e2da7bcb219)",
+                "url": "https://ethereum-rpc.publicnode.com"
+              }
+            ]
+          }
+        },
+        "defaultRecovery": {
+          "applicability": "unavailable",
+          "rationale": "Verified FluidLiteVault.updateExchangePrice() reverts on any downward price adjustment (LiteVault__ExchangePriceDecrease) and withdraw()/redeem() draw solely from the vault fUSDC buffer (0.071027 USDC at block 26575010) and revert when idle liquidity is insufficient or withdrawals are paused. Neither contract code nor Fluid disclosures establish a loss/bad-debt waterfall, shortfall allocation procedure, funded backstop, or enforceable holder default priority.",
+          "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xe16ccc91a8134d428e7b6240177f9e2b227b9743",
+          "review": {
+            "reviewedAt": "2026-12-07",
+            "reviewer": "Wave 4A Track 4A-2 W4A-MECH-NEW-1 2026-12-07",
+            "rationale": "Verified FluidLiteVault.updateExchangePrice() reverts on any downward price adjustment (LiteVault__ExchangePriceDecrease) and withdraw()/redeem() draw solely from the vault fUSDC buffer (0.071027 USDC at block 26575010) and revert when idle liquidity is insufficient or withdrawals are paused. Neither contract code nor Fluid disclosures establish a loss/bad-debt waterfall, shortfall allocation procedure, funded backstop, or enforceable holder default priority.",
+            "sources": [
+              {
+                "label": "Verified FluidLiteVault UUPS implementation source (0xe16ccc91a8134d428e7b6240177f9e2b227b9743): upward-only _exchangePrice, idle-only withdraw/redeem, pullFunds, and pause gates",
+                "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xe16ccc91a8134d428e7b6240177f9e2b227b9743"
+              },
+              {
+                "label": "Verified FluidLiteVaultProxy source on Ethereum Blockscout (0x273da948aca9261043fbdb2a857bc255ecc29012)",
+                "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x273da948aca9261043fbdb2a857bc255ecc29012"
+              },
+              {
+                "label": "Verified StrategyHandler InfiniteProxy source (0x066e84ca92529b500592867d0be89e78563fa965)",
+                "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x066e84ca92529b500592867d0be89e78563fa965"
+              },
+              {
+                "label": "Verified StrategyHandlerDummy interface (0x968505c71ec9f258d5d48e59a48486b866b5ce96)",
+                "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x968505c71ec9f258d5d48e59a48486b866b5ce96"
+              },
+              {
+                "label": "Fluid Terms of Service",
+                "url": "https://fluid.io/terms"
+              },
+              {
+                "label": "Ethereum PublicNode RPC: pinned reads at finalized block 26575010 (2026-12-07T01:20:23Z, hash 0x086ddceda4b6cebc4409173c82e459a9257304c955d01c82c2a31e2da7bcb219)",
+                "url": "https://ethereum-rpc.publicnode.com"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "assetId": "gdlr-doma",
+      "archetype": "commodity-claim",
+      "reviewedAt": "2026-12-07T01:36:10Z",
+      "sources": [
+        {
+          "label": "Doma General Terms and Conditions v4.0 (last updated 2026-12-04, effective 2026-12-11; clauses 2.4, 5.1-5.6, 7.1-7.2, 8.1-8.2, 12-15, 16.2, 19(e), 25, Schedule A)",
+          "url": "https://doma.io/terms-of-service"
+        },
+        {
+          "label": "Doma Reserve Policy v2.0 (effective 2026-07-21; last updated 2026-10-26; sections 2-8)",
+          "url": "https://doma.io/reserve-policy"
+        },
+        {
+          "label": "Doma Proof of Reserves dashboard retrieved 2026-12-07 (issuer-published ERC-20 supply versus ERC-3643 vault figures; numbered bars in a UAE vault, verified 'from time to time', no report linked)",
+          "url": "https://doma.io/proof-of-reserves"
+        },
+        {
+          "label": "Doma GDollar product page retrieved 2026-12-07 (10 mg fine gold per GDLR; contractual right to redeem against the Issuer with no proprietary, beneficial or trust interest)",
+          "url": "https://doma.io/gdollar"
+        }
+      ],
+      "notes": "Reviewed 2026-12-07T01:36:10Z against the Doma General Terms and Conditions v4.0 (last updated 2026-12-04, effective 2026-12-11; adding Clause 5.2/8.2 admin disclosures and a 0.1% ERC-20 transfer fee in Schedule A), Reserve Policy v2.0 (last updated 2026-10-26), the GDollar product page and the live Proof of Reserves dashboard; no new on-chain read was taken. titleAndAllocation is weak on published adverse terms: Terms 5.1 and 5.3 define each GDLR as a contractual redemption right against Lumina Secure S.A. for 10 mg of fine gold and state that 'the Customer does not hold any proprietary, beneficial or trust interest in the Physical Metal'; Reserve Policy section 5 repeats that legal and beneficial title is held by KSTN Capital Ltd as its own asset; Terms 2.4 exclude any right in the assets of the Issuer or its Affiliates; and Terms 8.1 and 25 provide that a secondary-market transferee acquires no contractual redemption right until onboarded, KYC-verified and whitelisted. The issuer's own product page states the same denial. The on-chain allocation itself is documented: Terms 5.2 and the dashboard describe ERC-3643 GReserve warehouse-receipt tokens locked in a vault contract at one token per troy ounce against GDLR minted at 10 mg, and the registry's November 27, 2026 addition review pinned 188.448585 troy oz locked against 586,140.620019 GDLR at Ethereum block 26506037; the dashboard retrieved today displays 758,410.40 GDLR (7,584.104 g) against 330.396 toz (10,276.494 g) of vault metal. Documented allocation does not cure the express denial of holder title, so the grade is weak rather than limited. custodyContinuity is limited: Reserve Policy section 4 states that the reserve is held in allocated form in a segregated sub-account at a professional vault operator of international standard through the Issuer's designated custodian and is insured on terms arranged with the custodian and vault operator, section 6 prohibits trading, lending, pledging or other encumbrance, Terms 19(e) acknowledge custodial risk and reliance on segregation, and the dashboard places the numbered bars in a UAE vault reconciled regularly to token supply. Not established: the identity of the custodian and vault operator (Terms 5.5 keep key service providers confidential on request), the vaulting arrangements that Terms 5.3 say provide for release on redemption, insurance terms, insolvency treatment of metal owned by a group entity as its own asset, successor-custody mechanics, and any independent verification, which Reserve Policy section 7 makes discretionary and of which none is published. physicalRedemption is limited: Part IV gives an onboarded Customer a binding right to redeem whole gold bars for collection at the designated vault or for USDT/USDC, with a one-troy-ounce (3,110.35 GDLR) minimum for Digital Redemption, whole available bars for Physical Redemption, a USD 200 application fee plus a 10% physical or 10.7% digital processing fee, processing within ten Business Days subject to suspension for custodial, transportation, regulatory, liquidity or other causes, token surrender within sixty minutes of fee payment, late-collection storage fees and re-mint after sixty days less fees; Terms 16.2 downgrade dormant tokens to Digital Redemption only after ten inactive years and twelve months' notice. The enforceable route supports limited; the fee load, collection-only delivery, suspension rights and dormancy downgrade are retained as adverse terms and no completed delivery is independently evidenced. assuranceAndReconciliation is intentionally not curated: the coin's verified proofOfReserves.latestReport (Lumina Secure S.A. self-verification, assets-only, period end and publication 2026-10-26) already auto-resolves that component through the compiler, and a curated row would shadow it; the dashboard reconciles issuer-minted ERC-20 supply to issuer-minted ERC-3643 records only. No reserve report date, on-chain supply fact or mint-authority finding is renewed.",
+      "metrics": {},
+      "components": {
+        "titleAndAllocation": {
+          "quality": "weak"
+        },
+        "custodyContinuity": {
+          "quality": "limited"
+        },
+        "physicalRedemption": {
+          "quality": "limited"
+        }
+      }
+    },
+    {
+      "assetId": "gpyusdse-galaxy",
+      "archetype": "protocol-position",
+      "reviewedAt": "2026-12-07",
+      "sources": [
+        {
+          "label": "Sourcify verified immutable VaultV2 source on StableChain (chain 988, 0x8c3250f028a2c8d29319eb3ee3214b90462394ba)",
+          "url": "https://sourcify.dev/server/v2/contract/988/0x8c3250f028a2c8d29319eb3ee3214b90462394ba?fields=all"
+        },
+        {
+          "label": "Sourcify verified MorphoMarketV1AdapterV2 source on StableChain (chain 988, 0xd5f963aea47f502b7c4ec4bcd6b4ba08d7f44cd6)",
+          "url": "https://sourcify.dev/server/v2/contract/988/0xd5f963aea47f502b7c4ec4bcd6b4ba08d7f44cd6?fields=all"
+        },
+        {
+          "label": "Sourcify verified Morpho Blue core source on StableChain (chain 988, 0xa40103088a899514e3fe474cd3cc5bf811b1102e)",
+          "url": "https://sourcify.dev/server/v2/contract/988/0xa40103088a899514e3fe474cd3cc5bf811b1102e?fields=all"
+        },
+        {
+          "label": "Galaxy Curation LLC Terms of Use: non-custodial curator role, no fiduciary duty, no loss backstop, and liability cap",
+          "url": "https://docs.curation.galaxy.com/legal/terms-of-use"
+        },
+        {
+          "label": "Morpho Vault V2 documentation: adapters, caps, loss recognition, and non-custodial exits",
+          "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
+        },
+        {
+          "label": "StableChain public RPC: pinned reads at block 49622543 (2026-12-07T01:36:48Z, hash 0x65644f0c74af76ff142343b75d51e94ca84a81be848583988e477284dd084313)",
+          "url": "https://rpc.stable.xyz"
+        }
+      ],
+      "notes": "Reviewed 2026-12-07T01:37:30Z against Sourcify-verified StableChain VaultV2 (0x8c3250f028a2c8d29319eb3ee3214b90462394ba), MorphoMarketV1AdapterV2 (0xd5f963aea47f502b7c4ec4bcd6b4ba08d7f44cd6), and Morpho Blue (0xa40103088a899514e3fe474cd3cc5bf811b1102e), Galaxy Curation LLC Terms of Use, Morpho Vault V2 documentation, and pinned StableChain RPC reads at block 49622543 (hash 0x65644f0c74af76ff142343b75d51e94ca84a81be848583988e477284dd084313, 2026-12-07T01:36:48Z). At block 49622543, asset() is native Stable PYUSD (0x28f1f38a9f7db1f769a71af0a13e8bace2ab0e9f), totalSupply() is 88,093,995.209369466252125989 gPYUSDse, totalAssets() is 88,318,659.065650 PYUSD, convertToAssets(1e18) is 1.002550 PYUSD, performanceFee and managementFee are 0, idle PYUSD is 2,079,062.918327 PYUSD (2.354%), adaptersLength() is 1, and sole adapter realAssets() is 86,239,596.147323 PYUSD (97.646%), reconciling idle + realAssets = totalAssets() to the exact atomic unit. The sole Morpho Blue market 0x37ffcad57010980d3f5a3af6013b0aca69d6803564817807294c733ae27d91ff (LayerZero OFT weETH collateral at 86% LLTV) holds 86,234,406.960287 PYUSD supply and 77,457,197.843734 PYUSD borrow (89.82% utilization) with expectedSupplyAssets = 86,239,596.147323 PYUSD and zero adapter borrowShares or posted collateral. Total native Stable PYUSD supply at the same block is only 15,702,159.985568 PYUSD, so vault claims ($88.32M) equal 5.62x total native chain PYUSD supply due to looped borrowing and redepositing. liquidityAdapter is unset (0x0), limiting ordinary withdraw()/redeem() to the 2.354% idle PYUSD buffer unless allocators deallocate or callers invoke forceDeallocate (0% penalty) against unborrowed market liquidity. Owner (0x42d510edeb9257f8d920d5b9f5109d95cb22419d) and curator (0xa13094eced689b7419baba12851374424c1486f1) are codeless EOAs; all four gates are zero with share-transfer, withdrawal-recipient, and adapter-registry setters permanently abdicated. holderClaim is limited: immutable ERC-4626 code and Galaxy terms establish an operational residual PYUSD lending claim, not direct rights to Paxos reserves or legal segregation. liabilityConservation is limited: complete same-block accounting reconciles share liabilities, idle PYUSD, and sole-market lender claims atomically, without independent financial assurance; looped supply dynamics remain a stressed realization risk rather than an accounting mismatch. positionCustody is limited: immediate on-chain vault, adapter, and Morpho Blue positions are itemized, while Galaxy Curation LLC disclaims custody and fiduciary roles, EOA key custody is undisclosed, and upstream Paxos and bridged-weETH custody continuity remain unestablished. encumbranceAndAllocation is unavailable: contract code and Galaxy terms do not establish enforceable whole-holder legal allocation, competing-creditor exclusions, legal encumbrance, or insolvency priority across looped lending and bridged-collateral layers. defaultRecovery is unavailable: VaultV2 bad-debt recognition, unset liquidityAdapter, and zero-penalty forceDeallocate do not establish enforceable default priority, funded loss recovery, or stressed full-book realization under 89.82% utilization and 5.62x looped claims over native PYUSD supply, and Galaxy Curation LLC terms expressly disclaim any loss backstop. Upstream Paxos PYUSD reserve and freeze risk remains serial.",
+      "metrics": {},
+      "components": {
+        "holderClaim": {
+          "quality": "limited"
+        },
+        "liabilityConservation": {
+          "quality": "limited"
+        },
+        "positionCustody": {
+          "quality": "limited"
+        },
+        "encumbranceAndAllocation": {
+          "applicability": "unavailable",
+          "rationale": "Same-block idle and sole-market lending positions are pinned, but Galaxy Curation LLC Terms of Use and VaultV2 code do not establish enforceable whole-holder legal allocation, competing-creditor exclusions, legal encumbrance, or insolvency priority across the looped PYUSD lending and LayerZero OFT weETH collateral layers.",
+          "sourceUrl": "https://docs.curation.galaxy.com/legal/terms-of-use",
+          "review": {
+            "reviewedAt": "2026-12-07",
+            "reviewer": "Wave 4A Track 4A-2 W4A-MECH-NEW-1 2026-12-07",
+            "rationale": "Same-block idle and sole-market lending positions are pinned, but Galaxy Curation LLC Terms of Use and VaultV2 code do not establish enforceable whole-holder legal allocation, competing-creditor exclusions, legal encumbrance, or insolvency priority across the looped PYUSD lending and LayerZero OFT weETH collateral layers.",
+            "sources": [
+              {
+                "label": "Galaxy Curation LLC Terms of Use: non-custodial curator role, no fiduciary duty, no loss backstop, and liability cap",
+                "url": "https://docs.curation.galaxy.com/legal/terms-of-use"
+              },
+              {
+                "label": "Sourcify verified immutable VaultV2 source on StableChain (chain 988, 0x8c3250f028a2c8d29319eb3ee3214b90462394ba)",
+                "url": "https://sourcify.dev/server/v2/contract/988/0x8c3250f028a2c8d29319eb3ee3214b90462394ba?fields=all"
+              },
+              {
+                "label": "Sourcify verified MorphoMarketV1AdapterV2 source on StableChain (chain 988, 0xd5f963aea47f502b7c4ec4bcd6b4ba08d7f44cd6)",
+                "url": "https://sourcify.dev/server/v2/contract/988/0xd5f963aea47f502b7c4ec4bcd6b4ba08d7f44cd6?fields=all"
+              },
+              {
+                "label": "Sourcify verified Morpho Blue core source on StableChain (chain 988, 0xa40103088a899514e3fe474cd3cc5bf811b1102e)",
+                "url": "https://sourcify.dev/server/v2/contract/988/0xa40103088a899514e3fe474cd3cc5bf811b1102e?fields=all"
+              },
+              {
+                "label": "Morpho Vault V2 documentation: adapters, caps, loss recognition, and non-custodial exits",
+                "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
+              },
+              {
+                "label": "StableChain public RPC: pinned reads at block 49622543 (2026-12-07T01:36:48Z, hash 0x65644f0c74af76ff142343b75d51e94ca84a81be848583988e477284dd084313)",
+                "url": "https://rpc.stable.xyz"
+              }
+            ]
+          }
+        },
+        "defaultRecovery": {
+          "applicability": "unavailable",
+          "rationale": "Morpho VaultV2 code defines pro-rata bad-debt reduction of NAV and zero-penalty forceDeallocate while liquidityAdapter remains unset (limiting ordinary exits to 2.354% idle PYUSD) and total vault claims ($88.32M) equal 5.62x total native Stable PYUSD supply ($15.70M) at 89.82% market utilization. Neither code nor Galaxy Curation LLC Terms of Use establishes enforceable legal default priority, funded loss recovery, or stressed full-book realization.",
+          "sourceUrl": "https://docs.curation.galaxy.com/legal/terms-of-use",
+          "review": {
+            "reviewedAt": "2026-12-07",
+            "reviewer": "Wave 4A Track 4A-2 W4A-MECH-NEW-1 2026-12-07",
+            "rationale": "Morpho VaultV2 code defines pro-rata bad-debt reduction of NAV and zero-penalty forceDeallocate while liquidityAdapter remains unset (limiting ordinary exits to 2.354% idle PYUSD) and total vault claims ($88.32M) equal 5.62x total native Stable PYUSD supply ($15.70M) at 89.82% market utilization. Neither code nor Galaxy Curation LLC Terms of Use establishes enforceable legal default priority, funded loss recovery, or stressed full-book realization.",
+            "sources": [
+              {
+                "label": "Galaxy Curation LLC Terms of Use: non-custodial curator role, no fiduciary duty, no loss backstop, and liability cap",
+                "url": "https://docs.curation.galaxy.com/legal/terms-of-use"
+              },
+              {
+                "label": "Sourcify verified immutable VaultV2 source on StableChain (chain 988, 0x8c3250f028a2c8d29319eb3ee3214b90462394ba)",
+                "url": "https://sourcify.dev/server/v2/contract/988/0x8c3250f028a2c8d29319eb3ee3214b90462394ba?fields=all"
+              },
+              {
+                "label": "Sourcify verified MorphoMarketV1AdapterV2 source on StableChain (chain 988, 0xd5f963aea47f502b7c4ec4bcd6b4ba08d7f44cd6)",
+                "url": "https://sourcify.dev/server/v2/contract/988/0xd5f963aea47f502b7c4ec4bcd6b4ba08d7f44cd6?fields=all"
+              },
+              {
+                "label": "Sourcify verified Morpho Blue core source on StableChain (chain 988, 0xa40103088a899514e3fe474cd3cc5bf811b1102e)",
+                "url": "https://sourcify.dev/server/v2/contract/988/0xa40103088a899514e3fe474cd3cc5bf811b1102e?fields=all"
+              },
+              {
+                "label": "Morpho Vault V2 documentation: adapters, caps, loss recognition, and non-custodial exits",
+                "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
+              },
+              {
+                "label": "StableChain public RPC: pinned reads at block 49622543 (2026-12-07T01:36:48Z, hash 0x65644f0c74af76ff142343b75d51e94ca84a81be848583988e477284dd084313)",
+                "url": "https://rpc.stable.xyz"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "assetId": "sdlr-doma",
+      "archetype": "commodity-claim",
+      "reviewedAt": "2026-12-07T01:36:15Z",
+      "sources": [
+        {
+          "label": "Doma General Terms and Conditions v4.0 (last updated 2026-12-04, effective 2026-12-11; clauses 2.4, 5.1-5.6, 7.1-7.2, 8.1-8.2, 12-15, 16.2, 19(e), 25, Schedule A)",
+          "url": "https://doma.io/terms-of-service"
+        },
+        {
+          "label": "Doma Reserve Policy v2.0 (effective 2026-07-21; last updated 2026-10-26; sections 2-8)",
+          "url": "https://doma.io/reserve-policy"
+        },
+        {
+          "label": "Doma Proof of Reserves dashboard retrieved 2026-12-07 (issuer-published ERC-20 supply versus ERC-3643 vault figures; numbered bars in a UAE vault, verified 'from time to time', no report linked)",
+          "url": "https://doma.io/proof-of-reserves"
+        },
+        {
+          "label": "Doma SDollar product page retrieved 2026-12-07 (1 g fine silver per SDLR; contractual right to redeem against the Issuer with no proprietary, beneficial or trust interest)",
+          "url": "https://doma.io/sdollar"
+        }
+      ],
+      "notes": "Reviewed 2026-12-07T01:36:15Z against the Doma General Terms and Conditions v4.0 (last updated 2026-12-04, effective 2026-12-11; adding Clause 5.2/8.2 admin disclosures and a 0.1% ERC-20 transfer fee in Schedule A), Reserve Policy v2.0 (last updated 2026-10-26), the SDollar product page and the live Proof of Reserves dashboard; no new on-chain read was taken. titleAndAllocation is weak on published adverse terms: Terms 5.1 and 5.3 define each SDLR as a contractual redemption right against Lumina Secure S.A. for 1 g of fine silver and state that 'the Customer does not hold any proprietary, beneficial or trust interest in the Physical Metal'; Reserve Policy section 5 repeats that legal and beneficial title is held by KSTN Capital Ltd as its own asset; Terms 2.4 exclude any right in the assets of the Issuer or its Affiliates; and Terms 8.1 and 25 provide that a secondary-market transferee acquires no contractual redemption right until onboarded, KYC-verified and whitelisted. The on-chain allocation itself is documented: Terms 5.2 and the dashboard describe ERC-3643 SReserve warehouse-receipt tokens locked in a vault contract at one token per troy ounce against SDLR minted at 1 g, and the registry's November 27, 2026 addition review pinned 15,318.008958 troy oz locked against 476,443.336249 SDLR at Ethereum block 26506037; the dashboard retrieved today displays 483,896.9 SDLR (483,896.9 g) against 22,804.427 toz (709,296.9 g) of vault metal. Documented allocation does not cure the express denial of holder title, so the grade is weak rather than limited. custodyContinuity is limited: Reserve Policy section 4 states that the reserve is held in allocated form in a segregated sub-account at a professional vault operator of international standard through the Issuer's designated custodian and is insured on terms arranged with the custodian and vault operator, section 6 prohibits trading, lending, pledging or other encumbrance, Terms 19(e) acknowledge custodial risk and reliance on segregation, and the dashboard places the numbered bars in a UAE vault reconciled regularly to token supply. Not established: the identity of the custodian and vault operator (Terms 5.5 keep key service providers confidential on request), the vaulting arrangements that Terms 5.3 say provide for release on redemption, insurance terms, insolvency treatment of metal owned by a group entity as its own asset, successor-custody mechanics, and any independent verification, which Reserve Policy section 7 makes discretionary and of which none is published. physicalRedemption is limited: Part IV gives an onboarded Customer a binding right to redeem whole silver bars for collection at the designated vault or for USDT/USDC, with a one-hundred-troy-ounce (3,110.35 SDLR) minimum for Digital Redemption, whole available bars for Physical Redemption, a USD 200 application fee plus a 10% physical or 10.7% digital processing fee, processing within ten Business Days subject to suspension for custodial, transportation, regulatory, liquidity or other causes, token surrender within sixty minutes of fee payment, late-collection storage fees and re-mint after sixty days less fees; Terms 16.2 downgrade dormant tokens to Digital Redemption only after ten inactive years and twelve months' notice. The enforceable route supports limited; the fee load, collection-only delivery, suspension rights and dormancy downgrade are retained as adverse terms and no completed delivery is independently evidenced. assuranceAndReconciliation is intentionally not curated: the coin's verified proofOfReserves.latestReport (Lumina Secure S.A. self-verification, assets-only, period end and publication 2026-10-26) already auto-resolves that component through the compiler, and a curated row would shadow it; the dashboard reconciles issuer-minted ERC-20 supply to issuer-minted ERC-3643 records only. No reserve report date, on-chain supply fact or mint-authority finding is renewed.",
+      "metrics": {},
+      "components": {
+        "titleAndAllocation": {
+          "quality": "weak"
+        },
+        "custodyContinuity": {
+          "quality": "limited"
+        },
+        "physicalRedemption": {
+          "quality": "limited"
+        }
+      }
+    },
+    {
+      "assetId": "steakusdc-steakhouse-base",
+      "archetype": "protocol-position",
+      "reviewedAt": "2026-12-07",
+      "sources": [
+        {
+          "label": "Sourcify exact verified VaultV2 source on Base (chain 8453, 0xbeef0e0834849acc03f0089f01f4f1eeb06873c9)",
+          "url": "https://sourcify.dev/server/v2/contract/8453/0xbeef0e0834849acc03f0089f01f4f1eeb06873c9?fields=all"
+        },
+        {
+          "label": "Sourcify exact verified MorphoMarketV1AdapterV2 source on Base (chain 8453, 0xfdd31cdf6712c47a4e67037d9f2e35587f5404c0)",
+          "url": "https://sourcify.dev/server/v2/contract/8453/0xfdd31cdf6712c47a4e67037d9f2e35587f5404c0?fields=all"
+        },
+        {
+          "label": "Steakhouse Financial DeFi Vaults Terms of Use (Carniceria Tropical SA): non-custodial curator role, no fiduciary or custodial duty, smart contracts govern distribution",
+          "url": "https://www.steakhouse.financial/docs/documents/disclaimers/vaults"
+        },
+        {
+          "label": "Steakhouse Supervisor v2 documentation: 14-day action delays, Sentinel role, and Aragon DAO Guardian veto",
+          "url": "https://www.steakhouse.financial/docs/products/infrastructure/supervisor-v2.md"
+        },
+        {
+          "label": "Morpho Vault V2 documentation: immutable non-custodial adapters, caps, roles, and loss recognition",
+          "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
+        },
+        {
+          "label": "Morpho liquidity curation documentation: liquidityAdapter withdrawals, market-liquidity limits, and forceDeallocate in-kind exit",
+          "url": "https://docs.morpho.org/curate/concepts/liquidity.md"
+        },
+        {
+          "label": "Base PublicNode RPC: pinned reads at finalized block 67078288 (2026-12-07T01:13:53Z, hash 0x012b1e89e7508ccc88a747f0c68b34dca4d520463493b475138187b9077cdd69)",
+          "url": "https://base-rpc.publicnode.com"
+        }
+      ],
+      "notes": "Reviewed 2026-12-07T01:37:00Z against Sourcify-verified immutable Base VaultV2 (0xbeef0e0834849acc03f0089f01f4f1eeb06873c9) and sole MorphoMarketV1AdapterV2 (0xfdd31cdf6712c47a4e67037d9f2e35587f5404c0), Steakhouse DeFi Vaults Terms of Use (Carniceria Tropical SA), Supervisor v2 documentation, Morpho Vault V2 and liquidity docs, and pinned Base RPC reads at finalized block 67078288 (hash 0x012b1e89e7508ccc88a747f0c68b34dca4d520463493b475138187b9077cdd69, 2026-12-07T01:13:53Z). At block 67078288, asset() is native Base USDC (0x833589fcd6edb6e08f4c7c32d4f71b54bda02913), totalSupply() is 102,031,958.608451408696517645 shares, totalAssets() is 107,303,991.277902 USDC, convertToAssets(1e18) is 1.051670 USDC, performanceFee and managementFee are 0, idle USDC is 0, adaptersLength() is 1, and sole adapter realAssets() equals totalAssets() to the exact base unit (107,303,991,277,902 raw USDC). All four Morpho Blue markets sum to 107,303,991,277,902 raw USDC with zero adapter borrowShares and zero posted collateral: cbBTC/USDC 0x9103c3b4... (103,439,081.754125 USDC, 96.40%), cbETH/USDC 0x0ca10126... (2,548,635.070540 USDC, 2.38%), WETH/USDC 0x8793cf30... (1,000,116.253299 USDC, 0.93%), and wstETH/USDC 0x13c42741... (316,158.199938 USDC, 0.29%). liquidityAdapter points to the sole adapter with forceDeallocatePenalty = 0.001% (10000000000000 / 1e18); all four gates are zero with share-transfer and withdrawal-recipient gate setters permanently abdicated; owner is VaultV2Supervisor (0x639bfa26472906ccd40513408284a8ad292bc5d6) and curator is the 3-of-9 Safe (0x827e86072b06674a077f592a531dce4590adecdb). holderClaim is limited: immutable ERC-4626 code and terms establish an operational residual USDC lending claim, not a direct claim on Circle reserves or enforceable legal segregation. liabilityConservation is limited: complete same-block four-market census reconciles share liabilities and totalAssets() to the atomic unit, without independent vault financial assurance. positionCustody is limited: immediate on-chain vault, adapter, and Morpho Blue custody is itemized, while Carniceria Tropical SA disclaims custody/fiduciary duties and ultimate borrower-collateral custody (98.77% Coinbase-custodied cbBTC/cbETH) and legal continuity remain unestablished. encumbranceAndAllocation is unavailable: contract code and curator terms do not establish enforceable whole-holder legal allocation, competing-creditor exclusions, legal encumbrance, or insolvency priority. defaultRecovery is limited: verified VaultV2 and Morpho Blue code establish proportional bad-debt recognition reducing share NAV, ordinary withdrawal via active liquidityAdapter up to available market liquidity, and permissionless forceDeallocate (0.001% penalty), without a funded recovery backstop, guaranteed cash exit, or enforceable legal default priority. Upstream Circle USDC reserve and freeze risk remains serial.",
+      "metrics": {},
+      "components": {
+        "holderClaim": {
+          "quality": "limited"
+        },
+        "liabilityConservation": {
+          "quality": "limited"
+        },
+        "positionCustody": {
+          "quality": "limited"
+        },
+        "encumbranceAndAllocation": {
+          "applicability": "unavailable",
+          "rationale": "Exact immutable VaultV2 code and Carniceria Tropical SA Terms of Use do not establish enforceable whole-holder legal allocation, all competing-creditor claims, legal encumbrance, or insolvency priority across lending and borrower-collateral layers. Intentional strategy lending is not legal repledging permission.",
+          "sourceUrl": "https://www.steakhouse.financial/docs/documents/disclaimers/vaults",
+          "review": {
+            "reviewedAt": "2026-12-07",
+            "reviewer": "Wave 4A Track 4A-2 W4A-MECH-NEW-1 2026-12-07",
+            "rationale": "Exact immutable VaultV2 code and Carniceria Tropical SA Terms of Use do not establish enforceable whole-holder legal allocation, all competing-creditor claims, legal encumbrance, or insolvency priority across lending and borrower-collateral layers. Intentional strategy lending is not legal repledging permission.",
+            "sources": [
+              {
+                "label": "Steakhouse Financial DeFi Vaults Terms of Use (Carniceria Tropical SA): non-custodial curator role, no fiduciary or custodial duty, smart contracts govern distribution",
+                "url": "https://www.steakhouse.financial/docs/documents/disclaimers/vaults"
+              },
+              {
+                "label": "Sourcify exact verified VaultV2 source on Base (chain 8453, 0xbeef0e0834849acc03f0089f01f4f1eeb06873c9)",
+                "url": "https://sourcify.dev/server/v2/contract/8453/0xbeef0e0834849acc03f0089f01f4f1eeb06873c9?fields=all"
+              },
+              {
+                "label": "Sourcify exact verified MorphoMarketV1AdapterV2 source on Base (chain 8453, 0xfdd31cdf6712c47a4e67037d9f2e35587f5404c0)",
+                "url": "https://sourcify.dev/server/v2/contract/8453/0xfdd31cdf6712c47a4e67037d9f2e35587f5404c0?fields=all"
+              },
+              {
+                "label": "Steakhouse Supervisor v2 documentation: 14-day action delays, Sentinel role, and Aragon DAO Guardian veto",
+                "url": "https://www.steakhouse.financial/docs/products/infrastructure/supervisor-v2.md"
+              },
+              {
+                "label": "Morpho Vault V2 documentation: immutable non-custodial adapters, caps, roles, and loss recognition",
+                "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
+              },
+              {
+                "label": "Morpho liquidity curation documentation: liquidityAdapter withdrawals, market-liquidity limits, and forceDeallocate in-kind exit",
+                "url": "https://docs.morpho.org/curate/concepts/liquidity.md"
+              },
+              {
+                "label": "Base PublicNode RPC: pinned reads at finalized block 67078288 (2026-12-07T01:13:53Z, hash 0x012b1e89e7508ccc88a747f0c68b34dca4d520463493b475138187b9077cdd69)",
+                "url": "https://base-rpc.publicnode.com"
+              }
+            ]
+          }
+        },
+        "defaultRecovery": {
+          "quality": "limited"
+        }
+      }
+    },
+    {
+      "assetId": "stt-silvertimes",
+      "archetype": "commodity-claim",
+      "reviewedAt": "2026-12-07T01:27:10Z",
+      "sources": [
+        {
+          "label": "SilverTimes Token Whitepaper v9.2 (July 2026; Core Token Design, Minting & Redemption, Tokenomics, Collateral & Reserves Management)",
+          "url": "https://www.silvertimes.io/docs/SilverTimes_Token_whitepaper_v9.2.pdf"
+        },
+        {
+          "label": "SilverTimes Transparency and Reserves Report STT-TR-2026-OCT (as of October 31, 2026; dated November 18, 2026; Appendix I reproduces the Brink's Hong Kong May 15, 2026 holding certificate and July 15, 2026 confirmation letter naming STT Assets Limited)",
+          "url": "https://www.silvertimes.io/docs/SilverTimes_Transparency_Report_STT-TR-2026-OCT.pdf"
+        },
+        {
+          "label": "Brink's Hong Kong Holding Certificate AG42840 dated May 15, 2026 (standalone PDF: body names Best Power Development Limited while the Account Holder field names STT Assets Limited)",
+          "url": "https://www.silvertimes.io/docs/Brinks_SilverTimes_Holding_Certificate_STT_Assets_Limited_1019.pdf"
+        },
+        {
+          "label": "SilverTimes website FAQ and comparison table rendered 2026-12-07 (redemption for physical LBMA Good Delivery bars from designated vaults, 0.35% fee, typically 3-5 business days; 1-ton mint minimum)",
+          "url": "https://www.silvertimes.io/"
+        },
+        {
+          "label": "SilverTimes website Terms and Conditions for Silver Times Global Inc. (last updated January 28, 2026; website-use terms that disclaim prospectus status and confer no third-party enforcement rights)",
+          "url": "https://www.silvertimes.io/terms"
+        }
+      ],
+      "notes": "Reviewed 2026-12-07T01:27:10Z against SilverTimes White Paper v9.2 (July 2026), the STT-TR-2026-OCT Transparency and Reserves Report dated November 18, 2026 with its appended Brink's Hong Kong letters, the standalone May 15, 2026 Brink's holding certificate, the issuer website FAQ rendered on 2026-12-07 and the website Terms and Conditions; no new on-chain read was taken. titleAndAllocation is limited: the White Paper and the October report state that each STT is backed 1:1 by one troy ounce of LBMA Good Delivery silver, that the silver has been placed in an Orphan Trust under a subsidiary of a TCSP-licensed Hong Kong trust and that beneficiary ownership belongs to STT holders; the report itemizes 1,019.32330 kg at Brink's Hong Kong under consignment AG42840 against 32,771.957 STT at a stated 100% parity under a Deposit-Before-Mint framework, and its appended Brink's letters of May 15 and July 15, 2026 confirm the same 1,019.3233 kg held for the account of STT Assets Limited. Not established: the trust deed, the trustee's identity, the executed custody agreement and any binding token terms. The /terms page is a website-use agreement for Silver Times Global Inc. that disclaims being a prospectus and, by clause 15.4, gives third parties no right to enforce any term; the Brink's letters name STT Assets Limited, not the trust or holders, as account holder; and the standalone May 15 certificate names Best Power Development Limited in its body while the version re-issued in the October report names STT Assets Limited, an inconsistency the issuer has not explained. custodyContinuity is limited: Brink's Hong Kong Limited is the named custodian for the metal with dated custodian confirmations, the October report states the silver is held for the exclusive account of STT Assets Limited, and the White Paper describes the Orphan Trust as a structure that prevents commingling. Not established: rehypothecation terms, insurance, insolvency treatment, successor-custody mechanics, the vault agreement and the trustee-custodian chain; the October report appends the same May and July letters as the September report rather than a newer custodian confirmation. physicalRedemption is limited: the White Paper states that holders may redeem eligible holdings for physical silver through designated redemption channels subject to minimum amounts, procedures and fees with a 0.35% redemption fee, and the website FAQ states that holders can redeem STT for physical LBMA Good Delivery bars from designated vaults at 0.35% with typical 3-5 business-day processing. No binding Redemption Policy, minimum redemption quantity, delivery terms or completion record is published, and the parallel 1-ton mint minimum shows that primary-market terms are set outside the public token documentation. assuranceAndReconciliation is intentionally not curated: the coin's verified proofOfReserves.latestReport (STT Assets Limited self-verification, assets-and-liabilities, period end 2026-10-31, published 2026-11-18) already auto-resolves that component through the compiler, and a curated row would shadow it; the monthly management affirmation with custodian letters is not independent accounting-firm assurance. No reserve report date, on-chain supply fact or mint-authority finding is renewed.",
+      "metrics": {},
+      "components": {
+        "titleAndAllocation": {
+          "quality": "limited"
+        },
+        "custodyContinuity": {
+          "quality": "limited"
+        },
+        "physicalRedemption": {
+          "quality": "limited"
+        }
+      }
+    },
+    {
+      "assetId": "svzchf-frankencoin",
+      "archetype": "protocol-position",
+      "reviewedAt": "2026-12-07",
+      "sources": [
+        {
+          "label": "Verified immutable SavingsVaultZCHF_2 source on Ethereum Blockscout (0xe5f130253ff137f9917c0107659a4c5262abf6b0)",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xe5f130253ff137f9917c0107659a4c5262abf6b0"
+        },
+        {
+          "label": "Verified immutable Frankencoin Savings, AbstractSavings, and Leadrate source on Ethereum Blockscout (0x27d9ad987bde08a0d083ef7e0e4043c857a17b38)",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x27d9ad987bde08a0d083ef7e0e4043c857a17b38"
+        },
+        {
+          "label": "Frankencoin Documentation: Savings module terms, Leadrate interest funded from equity, and non-lending attribution",
+          "url": "https://docs.frankencoin.com/savings"
+        },
+        {
+          "label": "Frankencoin Documentation: Risks, collateral shortfalls, and system reserve/equity loss order",
+          "url": "https://docs.frankencoin.com/risks"
+        },
+        {
+          "label": "Ethereum PublicNode RPC: pinned reads at finalized block 26575010 (2026-12-07T01:20:23Z, hash 0x086ddceda4b6cebc4409173c82e459a9257304c955d01c82c2a31e2da7bcb219)",
+          "url": "https://ethereum-rpc.publicnode.com"
+        }
+      ],
+      "notes": "Reviewed 2026-12-07T01:36:00Z against verified immutable SavingsVaultZCHF_2 (0xe5f130253ff137f9917c0107659a4c5262abf6b0), verified immutable Frankencoin Savings / AbstractSavings / Leadrate (0x27d9ad987bde08a0d083ef7e0e4043c857a17b38), Frankencoin Savings and Risks documentation, and pinned Ethereum RPC reads at finalized block 26575010 (hash 0x086ddceda4b6cebc4409173c82e459a9257304c955d01c82c2a31e2da7bcb219, 2026-12-07T01:20:23Z). At block 26575010, asset() is Ethereum ZCHF (0xb58e61c3098d85632df34eecfb899a1ed80921cb), savings() is 0x27d9ad987bde08a0d083ef7e0e4043c857a17b38, both owner() and pendingOwner() are 0x0 (permanently renounced at block 24118275, disabling setReferral() with zero referral fee), totalSupply() is 881,800.254987563007221663 svZCHF, totalAssets() is 909,111.472065409092544834 ZCHF, and convertToAssets(1e18) equals previewRedeem(1e18) at 1.030972112928490007 ZCHF. Direct ZCHF.balanceOf(vault) is 0; savings.savings(vault).saved (909,107.377720968162637955 ZCHF) plus savings.accruedInterest(vault) (4.094344440929906879 ZCHF) reconciles totalAssets() to the exact atomic unit. Savings currentRatePPM is 35,000 (3.50% annual) with INTEREST_DELAY = 259,200 seconds (3-day weighted interest-accrual delay on fresh deposits, no withdrawal lock in Savings.sol). holderClaim is limited: immutable ERC-4626 code and Frankencoin Savings docs establish a deterministic pro-rata operational claim on saved ZCHF plus Leadrate interest redeemable synchronously without local lockup or fee, without enforceable legal segregation or statutory priority. liabilityConservation is limited: complete single-chain vault liabilities reconcile atomically to Savings principal plus tick-accrued interest at block 26575010 with oracleless valuation, without independent financial assurance; interest payouts call ZCHF.coverLoss() against upstream Frankencoin equity/reserves. positionCustody is limited: immediate custody sits solely in immutable SavingsVaultZCHF_2 and immutable Frankencoin Savings, which holds deposited ZCHF without lending it to borrowers, while legal segregation, insolvency priority, and parent ZCHF collateral custody remain unestablished. encumbranceAndAllocation is limited: complete immutable vault and Savings code with renounced ownership exposes zero external strategy deployment, zero borrowing/rehypothecation, zero fee-share minting, and zero discretionary transfer path, while enforceable legal creditor exclusion remains unproved. defaultRecovery is unavailable: synchronous ordinary ZCHF redemption does not establish a wrapper-local stressed loss/default waterfall, enforceable holder priority, or funded recovery backstop; parent ZCHF collateralization, auction shortfalls, and equity/minter-reserve loss absorption remain upstream on zchf-frankencoin.",
+      "metrics": {},
+      "components": {
+        "holderClaim": {
+          "quality": "limited"
+        },
+        "liabilityConservation": {
+          "quality": "limited"
+        },
+        "positionCustody": {
+          "quality": "limited"
+        },
+        "encumbranceAndAllocation": {
+          "quality": "limited"
+        },
+        "defaultRecovery": {
+          "applicability": "unavailable",
+          "rationale": "Verified SavingsVaultZCHF_2 and Frankencoin Savings establish synchronous ordinary withdrawal into ZCHF, and Frankencoin Risks documentation describes parent-level ZCHF minter-reserve and equity loss ordering, but no wrapper-local stressed default recovery waterfall, enforceable legal holder priority, or funded local backstop is established. Ordinary ERC-4626 conversion into parent ZCHF does not prove stressed recovery.",
+          "sourceUrl": "https://docs.frankencoin.com/risks",
+          "review": {
+            "reviewedAt": "2026-12-07",
+            "reviewer": "Wave 4A Track 4A-2 W4A-MECH-NEW-1 2026-12-07",
+            "rationale": "Verified SavingsVaultZCHF_2 and Frankencoin Savings establish synchronous ordinary withdrawal into ZCHF, and Frankencoin Risks documentation describes parent-level ZCHF minter-reserve and equity loss ordering, but no wrapper-local stressed default recovery waterfall, enforceable legal holder priority, or funded local backstop is established. Ordinary ERC-4626 conversion into parent ZCHF does not prove stressed recovery.",
+            "sources": [
+              {
+                "label": "Frankencoin Documentation: Risks, collateral shortfalls, and system reserve/equity loss order",
+                "url": "https://docs.frankencoin.com/risks"
+              },
+              {
+                "label": "Verified immutable SavingsVaultZCHF_2 source on Ethereum Blockscout (0xe5f130253ff137f9917c0107659a4c5262abf6b0)",
+                "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xe5f130253ff137f9917c0107659a4c5262abf6b0"
+              },
+              {
+                "label": "Verified immutable Frankencoin Savings, AbstractSavings, and Leadrate source on Ethereum Blockscout (0x27d9ad987bde08a0d083ef7e0e4043c857a17b38)",
+                "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x27d9ad987bde08a0d083ef7e0e4043c857a17b38"
+              },
+              {
+                "label": "Frankencoin Documentation: Savings module terms, Leadrate interest funded from equity, and non-lending attribution",
+                "url": "https://docs.frankencoin.com/savings"
+              },
+              {
+                "label": "Ethereum PublicNode RPC: pinned reads at finalized block 26575010 (2026-12-07T01:20:23Z, hash 0x086ddceda4b6cebc4409173c82e459a9257304c955d01c82c2a31e2da7bcb219)",
+                "url": "https://ethereum-rpc.publicnode.com"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "assetId": "xauh-herculis",
+      "archetype": "commodity-claim",
+      "reviewedAt": "2026-12-07T01:22:10Z",
+      "sources": [
+        {
+          "label": "Herculis Gold Coin (XAUH) Terms and Conditions v1.1, effective 2026-09-24 (sections 2.1-2.6, 3.1-3.7, 7.3, 9.1-9.9, Schedules 1-2)",
+          "url": "https://www.xauh.gold/xauh-terms-and-conditions.pdf"
+        },
+        {
+          "label": "Herculis Gold Coin White Paper v4.0 (2026-05-21; sections 4.3, 5.2, 5.4 and 7, including the non-binding Important Notice)",
+          "url": "https://www.xauh.gold/whitepaper.pdf"
+        },
+        {
+          "label": "KPMG SA Report of Factual Findings as of August 26, 2026 (PS 920 / NAS 920; signed Neuchatel, August 28, 2026; Schedule 1 of 18 PX Precinox SA certificates)",
+          "url": "https://xauh.gold/audit-reports/08-28-2026.pdf"
+        }
+      ],
+      "notes": "Reviewed 2026-12-07T01:22:10Z against the Herculis Terms and Conditions v1.1 (effective 2026-09-24), White Paper v4.0 (2026-05-21) and the KPMG SA PS 920 / NAS 920 report of factual findings signed August 28, 2026; no new on-chain read was taken in this review. titleAndAllocation is limited: Terms 2.1-2.2 covenant not less than one gram of Eligible Reserve Gold per Valid XAUH in Circulation and forbid issuance before the corresponding gold is received, verified and recorded, Terms 2.4 permit pooled bars that the issuer and custodian may reallocate in the ordinary course, and Terms 2.3 state that XAUH evidences the Holder's contractual rights against Herculis while the proprietary, beneficial, co-ownership, trust or bailment character of any interest in the Gold Reserve 'is only as specified in the executed custody documentation'; Terms 3.2 likewise leave allocation, segregation, title and insolvency treatment to the final custody documents and Applicable Law, none of which are published. The White Paper describes the reserve as segregated Swiss custody held for the benefit of holders outside the Company's bankruptcy estate, but it is expressly non-binding. KPMG's August 26, 2026 procedures compared the 18 PX Precinox SA certificates (15.5 kg of 999.9 fine gold) with the stored bars and serial numbers in a secure Swiss vault and traced purchase invoices for 15.49845 kg to one entity of the group, which anchors serial-level existence and allocation as a group-owned asset but expresses no assurance, links no token liability and names no vault operator. custodyContinuity is limited: Terms 3.3 prohibit sale, lending, pledge, rehypothecation or encumbrance except for a defined Permitted Reserve Action, Terms 2.3 covenant preservation of segregation and cooperation with the custodian, insolvency office-holder or successor operator on an Insolvency Event, and Terms 3.1 name Herculis House, Brink's and Loomis as Swiss custody or vault providers described as subject to the executed custody agreements. Not established: provider-level shares, which vault KPMG inspected, the custody agreements themselves, the insurance terms that Terms 3.5 defer to the Reserve and Custody Policy, successor-custody mechanics beyond Terms 3.4's 'reasonable advance notice where practicable', and insolvency remoteness, which Terms 2.3 leave subject to Swiss and Panamanian law. physicalRedemption is limited: Terms 9.1-9.3 give a KYC-Verified Customer a redemption right from 500 XAUH at a 3% fee for 500 grams or 1% for one kilogram or more plus delivery, insurance, customs and taxes, Terms 9.8 limit refusal or delay to enumerated compliance and suspension grounds, Terms 9.5 permit delivery of different bars, 9.7 make processing times estimates only, 9.9 make sub-minimum balances non-redeemable and 7.3 deny automatic redemption eligibility to secondary-market acquirers; the KPMG report does not examine redemption execution. The registry's November 27, 2026 review recorded 15,500 XAUH reported circulating against 15.5 kg inspected and 10,638.9898 XAUH tracked across Ethereum, TON and Tron; that unreconciled difference is a reconciliation fact that no grade here resolves. assuranceAndReconciliation is intentionally not curated: the coin's verified proofOfReserves.latestReport (KPMG SA, period end 2026-08-26, published 2026-08-28, agreed-upon-procedures, assets-only) already auto-resolves that component through the compiler, and a curated row would shadow it. No reserve report date, on-chain supply fact or mint-authority finding is renewed.",
+      "metrics": {},
+      "components": {
+        "titleAndAllocation": {
+          "quality": "limited"
+        },
+        "custodyContinuity": {
+          "quality": "limited"
+        },
+        "physicalRedemption": {
           "quality": "limited"
         }
       }

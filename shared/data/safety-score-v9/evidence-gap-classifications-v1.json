@@ -55637,24 +55637,26 @@
         "componentKey": "control:mint-meta:cash-phantom:985561777f25bee55567",
         "factorKey": "executionScope",
         "routeKey": null,
-        "exposureId": null,
+        "exposureId": "solana:CASHx9KJUStyftLFWGvEVf59SGeG9sh5FfcnZMVPCASH",
         "requiredDatum": "executionScope"
       },
       "cause": "C",
       "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-10-30T11:12:00Z",
-      "reviewer": "SprintRS025 research sprint 2026-10-30 (RS2-025)",
+      "reviewedAt": "2026-12-07T01:45:00Z",
+      "reviewer": "W4A-CTRL-ALL 2026-12-07 (replacing rs2-025 with exact deployment exposureId)",
       "sourcesRefs": [
-        "source:9a51819a4a347769dccec513",
-        "source:c42ce49d9a559f7799cc3599",
-        "source:5bb94085a770e408d49ff8d8"
+        "source:ee56afd254c9313b21e9dc68",
+        "source:2fbf0908e621fd3d98b86082",
+        "source:ef2c0acb61b9dc0e6f788542"
       ],
       "searchedSurfacesRefs": [
-        "surface:f89ec63adee07079aba40e34",
+        "surface:de8919a983fd94acd2e19dcb",
         "surface:b825798293794414f1be40e8",
-        "surface:30ff6258109f9d283cf4795b"
+        "surface:30ff6258109f9d283cf4795b",
+        "surface:fbf1327f202469379bf4b0ef",
+        "surface:f89ec63adee07079aba40e34"
       ],
-      "rationale": "The admitted partial inventory documents one active path: BPFLoaderUpgradeable::Upgrade of Bridge program BkP8vo1p69Wj1ZfduswNvyQvKEaMpRtXFY1bYdSmaQVm by system-account keypair 76m8dWSAYTuNWMfZS5tR1Az8sYnCGkEJ8WYWJhxAhQ5Q at finalized slot 462007756, reach root, global-claim, unbounded, zero unavoidable delay. Its closure block records entrypoints, mutable targets, delegate and fallback, permissions, upgrades, bypasses and liability inventory as unproven, so the datum is not the absence of further reach. Resolving those items requires the instruction surface and internal policy of the closed Bridge Solana program, for which Solana Explorer serves no verified source in this read and which no Bridge surface documents. The residual execution scope is researched nondisclosure; the documented unbounded upgrade reach is retained, not softened."
+      "rationale": "Re-verified at finalized Solana slot 478405175 (2026-12-07T01:43:22Z) and corrected scope.exposureId from null to solana:CASHx9KJUStyftLFWGvEVf59SGeG9sh5FfcnZMVPCASH to match the compiled deployment-scoped control gap. The partial executionScope documents the active BPFLoaderUpgradeable::Upgrade path of Bridge program BkP8vo1p69Wj1ZfduswNvyQvKEaMpRtXFY1bYdSmaQVm by system-account keypair 76m8dWSAYTuNWMfZS5tR1Az8sYnCGkEJ8WYWJhxAhQ5Q (root reach, global-claim, unbounded, zero delay). Complete closure of entrypoints, mutable targets, permissions, bypasses and liability inventory is blocked by issuer non-disclosure of the closed-source Bridge Solana program and off-chain upgrader custody; the documented unbounded zero-delay upgrade reach is retained without softening."
     },
     {
       "id": "rs2-025-cash-deployment-controls-20261030",
@@ -67496,6 +67498,86 @@
         "surface:a17c0a8cdbb0cb3d89c3748c"
       ],
       "rationale": "The required datum is a maximum whole-slice cash-realization interval for alUSDb's Yearn OG USDC V2 slice (6.804209% of the reserve): the Base MYT strategy adapter 0x81050315679972c403327a562ddd33be2346a656 held 159,419 USDC of Morpho VaultV2 0xe7d0dbe3493830e2ab62619211a2bff0fc60db42, 51.46% of its assets, at Base block 65076908 (2026-12-02T10:02:37Z). The vault curator, Yearn, describes the OG tier by risk level and monitored supply caps and publishes no binding withdrawal term or committed liquidity buffer. The verified vault code serves withdrawals from idle USDC plus one allocator-chosen Morpho market and reverts on shortfall, and every market uses AdaptiveCurveIrm with a 90% utilization target. Hourly reads of 721 samples from 2026-11-02T17:26:23Z (block 53425518) to 2026-12-02T17:26:23Z (block 65210037) found the position exitable alone through that path in every sample, including the pin and block 65210039, and liquidity across all the vault's markets covered at least 95.02% of its assets, the low at block 59144037 (2026-11-18T16:26:23Z). The MYT's own withdrawal path does not reach this slice: canForceDeallocate is false on its strategy, so it leaves only when the MYT allocator or sentinel deallocates it. Measured capacity is a runtime state that the curator and allocators can change, so liquidityHorizon stays unknown and no horizon is inferred from it."
+    },
+    {
+      "id": "w4a-ctrl-all-usdai-solana-squads-execscope-20261207",
+      "assetId": "usdai-usd-ai",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usdai-usd-ai:ef5cc6055fa025b8ec75",
+        "factorKey": "executionScope",
+        "routeKey": null,
+        "exposureId": "solana:USDai5XCUzNebYzUk6EuRiFCvnyoyEdj7VSyijYcz2A",
+        "requiredDatum": "executionScope"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-07T01:45:00Z",
+      "reviewer": "W4A-CTRL-ALL 2026-12-07",
+      "sourcesRefs": [
+        "source:3b75ec5d5e09627b096f7109",
+        "source:257e6d2ec25625cef2cdb535"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:de8919a983fd94acd2e19dcb",
+        "surface:7c9c55010ba7e205879a3c96",
+        "surface:8ddea6f667460fb40ef9c2b3"
+      ],
+      "rationale": "Re-verified at finalized Solana slot 478405175 (2026-12-07T01:43:22Z). The USDai Solana bridge controls (solana-usdai-spl-minter and solana-console-oft-upgrade) are governed by Squads v4 3-of-3 multisig 4kw74JZfQSg7wtvZc5h2Guozayb3UUzNiuy8eZUEcqPj via vault PDA GknzTiXk2Yq5PQb4zGzkfruYQiuCyrbzCjXsNgNyX3xi, which can invoke arbitrary Solana CPIs without an on-chain timelock. USD.AI's published contract registry omits this Squads multisig, its signer custody, and any exhaustive Solana target/liability census, and Pharos's conservative-maximal arbitrary-call closure schema is EVM-only; residual executionScope closure is therefore researched nondisclosure while retaining the documented unbounded zero-delay mint and upgrade reach."
+    },
+    {
+      "id": "w4a-ctrl-all-susdai-solana-squads-execscope-20261207",
+      "assetId": "susdai-usd-ai",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:susdai-usd-ai:06e9d56080d330f35f51",
+        "factorKey": "executionScope",
+        "routeKey": null,
+        "exposureId": "solana:sUSDai6Y3GxysDEtA9BVcEFTaog6UZpYUVxJiMhAKYE",
+        "requiredDatum": "executionScope"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-07T01:45:00Z",
+      "reviewer": "W4A-CTRL-ALL 2026-12-07",
+      "sourcesRefs": [
+        "source:8677ea660426baec09b469a6",
+        "source:64a2284390d5b01daa5b95f3"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:de8919a983fd94acd2e19dcb",
+        "surface:7c9c55010ba7e205879a3c96",
+        "surface:8ddea6f667460fb40ef9c2b3"
+      ],
+      "rationale": "Re-verified at finalized Solana slot 478405175 (2026-12-07T01:43:22Z). The sUSDai Solana bridge controls (solana-susdai-spl-minter and solana-console-oft-upgrade) are governed by the same arbitrary-CPI Squads v4 3-of-3 multisig 4kw74JZfQSg7wtvZc5h2Guozayb3UUzNiuy8eZUEcqPj via vault PDA GknzTiXk2Yq5PQb4zGzkfruYQiuCyrbzCjXsNgNyX3xi without an on-chain timelock. USD.AI's published contract registry omits this Squads multisig, its signer custody, and any exhaustive Solana target/liability census, and Pharos's conservative-maximal arbitrary-call closure schema is EVM-only; residual executionScope closure is therefore researched nondisclosure while retaining the documented unbounded zero-delay mint and upgrade reach."
+    },
+    {
+      "id": "w4a-ctrl-all-jaaa-stellar-capauthority-20261207",
+      "assetId": "jaaa-janus-henderson-anemoy",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:jaaa-janus-henderson-anemoy:2504217d04a4b8e51edf",
+        "factorKey": "capAuthority",
+        "routeKey": null,
+        "exposureId": "stellar:CDV6U7OEVY6KUEJ4WNS63AYB6RFU3BAE7AZJOQ7LPH447C6NWUXEZZSO",
+        "requiredDatum": "capAuthority"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-07T02:18:00Z",
+      "reviewer": "W4A-CTRL-ALL R2 2026-12-07",
+      "sourcesRefs": [
+        "source:11bd7f6a5d89f6da22eef594",
+        "source:7e5ca2d08c2e3631a396e832"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d8706dde698282b7db621662",
+        "surface:1de0ba6a0b345a868983e4cd",
+        "surface:40811e8b8159f73a13534019",
+        "surface:42f3168bcbd08de415d5e36d",
+        "surface:81a0f5063b70e1c36b44dd9f"
+      ],
+      "rationale": "Re-evaluated after Soroban RPC getLedgerEntries at ledger 65864572 (lastModifiedLedgerSeq 64147142) resolved the Stellar contract administrator to single-signer Ed25519 account GABYBMYEJIQWRINN27MLGXW3LQP3IH22VECAZ33YHO5SNYKCWIP5NI4U (recorded as structured control jaaa-stellar-soroban-admin). The deployed 89,735-byte Soroban WASM (hash 6c19d2b024c9a5f9bdfd00126160c280056e345e8856477a997eb6b6bcd46959, lastModifiedLedgerSeq 63919101) exports mint, burn, force_burn, pause, unpause, upgrade, allow_user, disallow_user, get_admin, grant_role, revoke_role, get_role_member, and get_existing_roles with no exported supply-cap method, and neither Centrifuge nor Anemoy publishes verified Soroban source code or supply-cap/cap-authority documentation. Because the deployed interface alone does not establish a cap and verified source is unpublished, capAuthority remains researched nondisclosure."
     }
   ],
   "sourceObservations": [
@@ -103490,6 +103572,105 @@
         "excerpt": "Clear Street custodies a net $1,082,965.43 as of 23:59 UTC November 30, 2026, itemized as 8,900 STRC shares ($871,666.00 at $97.94), 3,600 SATA shares ($324,936.00 at $90.26), and a -$113,636.57 USD margin debit.",
         "assertion": "The November 2026 attestation discloses net Clear Street STRC/SATA and margin-debit balances, but publishes no brokerage liquidation window, cash wire/settlement SLA, margin liquidation triggers, or maximum whole-position realization horizon."
       }
+    },
+    {
+      "id": "source:ee56afd254c9313b21e9dc68",
+      "value": {
+        "url": "https://solana-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-12-07T01:43:22Z",
+        "datumAsOf": "2026-12-07T01:43:22Z",
+        "location": "Finalized Solana Account Archive slot 478405175 (blockhash ESuisvYx2ABR3onEnLQBEhedGADTzqbXYvThDZbUK662)",
+        "excerpt": "CASH mint mintAuthority=HJT2TXrhbWta2ax7V86vcnmX7ZmAVzua4v2yrGwchXB7; Bridge program BkP8vo1p69Wj1ZfduswNvyQvKEaMpRtXFY1bYdSmaQVm ProgramData H79WsaPgtctdpmhykRQZ91r8HNr5uqxUWEBe6DZXuhMu (space=1377853) upgradeAuthority=76m8dWSAYTuNWMfZS5tR1Az8sYnCGkEJ8WYWJhxAhQ5Q (System Program-owned, executable=false, space=0).",
+        "assertion": "Pinned exact-slot Solana reads confirm the single-key upgrade authority remains unchanged on the closed-source Bridge program; on-chain account state provides no instruction-surface source or off-chain signer-policy inventory."
+      }
+    },
+    {
+      "id": "source:2fbf0908e621fd3d98b86082",
+      "value": {
+        "url": "https://reserves.bridge.xyz/cash",
+        "observedAt": "2026-12-07T01:44:00Z",
+        "datumAsOf": "2026-12-07",
+        "location": "Bridge CASH reserve transparency page",
+        "excerpt": "HTTP 200 transparency page publishes live reserve totals and chain overview without publishing Bridge Solana program source code, IDL, upgrade-authority policy, or cross-program execution scope.",
+        "assertion": "The issuer transparency surface does not disclose the closed Bridge Solana program instruction surface or upgrade-key reach inventory."
+      }
+    },
+    {
+      "id": "source:ef2c0acb61b9dc0e6f788542",
+      "value": {
+        "url": "https://apidocs.bridge.xyz/platform/issuance/overview.md",
+        "observedAt": "2026-12-07T01:44:00Z",
+        "datumAsOf": null,
+        "location": "Bridge Open Issuance overview documentation",
+        "excerpt": "Bridge manages the complete token lifecycle through Open Issuance APIs without publishing source code, IDL, or per-program instruction/authority inventories for Solana program BkP8vo1p69Wj1ZfduswNvyQvKEaMpRtXFY1bYdSmaQVm.",
+        "assertion": "Issuer documentation does not disclose the instruction surface, mutable targets, or permission closure required for a complete Solana executionScope."
+      }
+    },
+    {
+      "id": "source:3b75ec5d5e09627b096f7109",
+      "value": {
+        "url": "https://solana-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-12-07T01:43:22Z",
+        "datumAsOf": "2026-12-07T01:43:22Z",
+        "location": "Finalized Solana Account Archive slot 478405175 (blockhash ESuisvYx2ABR3onEnLQBEhedGADTzqbXYvThDZbUK662)",
+        "excerpt": "USDai mint USDai5XCUzNebYzUk6EuRiFCvnyoyEdj7VSyijYcz2A mintAuthority=Arfba7hUdhuVjs4TPfDqkxDCJDajpCzM8eezm46hir3V (supply 100591.504335); Console OFT ProgramData BSmpVMLvu8r7nA1Dz4Sb3c8PEEqZagi9qtmYsrmXtbC7 (space=1037205) upgradeAuthority=GknzTiXk2Yq5PQb4zGzkfruYQiuCyrbzCjXsNgNyX3xi (vault 0 of Squads v4 multisig 4kw74JZfQSg7wtvZc5h2Guozayb3UUzNiuy8eZUEcqPj, owner SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf).",
+        "assertion": "Pinned Solana state confirms the arbitrary-CPI Squads v4 vault retains both 1-of-2 direct SPL mint authority and OFT program upgrade authority, while Solana RPC provides no global reverse-authority index of all target programs/accounts trusting that vault."
+      }
+    },
+    {
+      "id": "source:257e6d2ec25625cef2cdb535",
+      "value": {
+        "url": "https://docs.usd.ai/technical-overview/contract-addresses.md",
+        "observedAt": "2026-12-07T01:44:00Z",
+        "datumAsOf": null,
+        "location": "USD.AI official contract-addresses documentation (Solana section)",
+        "excerpt": "Publishes Solana mint USDai5XCUzNebYzUk6EuRiFCvnyoyEdj7VSyijYcz2A and OFT program BQ7nDFGKN4cYqmBkMXFCEzk3zPJhR6bNK9Maf8sQXrQm, but does not disclose Squads multisig 4kw74JZfQSg7wtvZc5h2Guozayb3UUzNiuy8eZUEcqPj, its member key custody, its complete cross-program Solana reach, or verified source-to-bytecode build provenance.",
+        "assertion": "Issuer documentation does not publish the Squads multisig authority inventory, signer custody, or exhaustive Solana target/liability reach needed for complete executionScope closure."
+      }
+    },
+    {
+      "id": "source:8677ea660426baec09b469a6",
+      "value": {
+        "url": "https://solana-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-12-07T01:43:22Z",
+        "datumAsOf": "2026-12-07T01:43:22Z",
+        "location": "Finalized Solana Account Archive slot 478405175 (blockhash ESuisvYx2ABR3onEnLQBEhedGADTzqbXYvThDZbUK662)",
+        "excerpt": "sUSDai mint sUSDai6Y3GxysDEtA9BVcEFTaog6UZpYUVxJiMhAKYE mintAuthority=EFHsswyND6b1D6SDyp4xxQqUBWh7tZKQUr9ZNxudoRYe (supply 155905109.210965); Console OFT ProgramData BSmpVMLvu8r7nA1Dz4Sb3c8PEEqZagi9qtmYsrmXtbC7 upgradeAuthority=GknzTiXk2Yq5PQb4zGzkfruYQiuCyrbzCjXsNgNyX3xi (vault 0 of Squads v4 multisig 4kw74JZfQSg7wtvZc5h2Guozayb3UUzNiuy8eZUEcqPj).",
+        "assertion": "Pinned Solana state confirms the shared arbitrary-CPI Squads v4 vault retains both 1-of-2 direct SPL mint authority and OFT program upgrade authority on sUSDai, while Solana RPC provides no global reverse-authority index of all target programs/accounts trusting that vault."
+      }
+    },
+    {
+      "id": "source:64a2284390d5b01daa5b95f3",
+      "value": {
+        "url": "https://docs.usd.ai/technical-overview/contract-addresses.md",
+        "observedAt": "2026-12-07T01:44:00Z",
+        "datumAsOf": null,
+        "location": "USD.AI official contract-addresses documentation (Solana section)",
+        "excerpt": "Publishes Solana sUSDai mint sUSDai6Y3GxysDEtA9BVcEFTaog6UZpYUVxJiMhAKYE and OFT program BQ7nDFGKN4cYqmBkMXFCEzk3zPJhR6bNK9Maf8sQXrQm, but does not disclose Squads multisig 4kw74JZfQSg7wtvZc5h2Guozayb3UUzNiuy8eZUEcqPj, its member key custody, its complete cross-program Solana reach, or verified source-to-bytecode build provenance.",
+        "assertion": "Issuer documentation does not publish the Squads multisig authority inventory, signer custody, or exhaustive Solana target/liability reach needed for complete executionScope closure."
+      }
+    },
+    {
+      "id": "source:11bd7f6a5d89f6da22eef594",
+      "value": {
+        "url": "https://mainnet.sorobanrpc.com",
+        "observedAt": "2026-12-07T02:18:00Z",
+        "datumAsOf": "2026-12-07",
+        "location": "Soroban RPC getLedgerEntries ContractInstance and ContractCode for CDV6U7OEVY6KUEJ4WNS63AYB6RFU3BAE7AZJOQ7LPH447C6NWUXEZZSO at ledger 65864572 (lastModifiedLedgerSeq 64147142 / 63919101)",
+        "excerpt": "Admin=GABYBMYEJIQWRINN27MLGXW3LQP3IH22VECAZ33YHO5SNYKCWIP5NI4U; TotalSupply=4860312028809000000000000; WASM 6c19d2b024c9a5f9bdfd00126160c280056e345e8856477a997eb6b6bcd46959 exports mint, burn, force_burn, pause, unpause, upgrade, allow_user, disallow_user, get_admin, grant_role, revoke_role, get_role_member, get_existing_roles; no exported supply-cap method.",
+        "assertion": "The deployed Soroban contract exposes its single-signer administrator and mint/upgrade/role interface via getLedgerEntries, but exposes no supply-cap getter or setter; the deployed ABI alone does not establish whether an internal cap or cap-raising authority exists."
+      }
+    },
+    {
+      "id": "source:7e5ca2d08c2e3631a396e832",
+      "value": {
+        "url": "https://docs.centrifuge.io/developer/protocol/deployments/",
+        "observedAt": "2026-12-07T02:18:00Z",
+        "datumAsOf": "2026-12-07",
+        "location": "Centrifuge protocol deployment registry — JAAA Stellar entry",
+        "excerpt": "Lists Stellar contract ID CDV6U7OEVY6KUEJ4WNS63AYB6RFU3BAE7AZJOQ7LPH447C6NWUXEZZSO without verified Soroban source code or supply-cap specification.",
+        "assertion": "Centrifuge and Anemoy publish the Stellar contract address but do not publish verified Soroban contract source, supply-cap rules, or cap-raising authority documentation."
+      }
     }
   ],
   "searchedSurfaceObservations": [
@@ -119056,6 +119237,30 @@
     {
       "id": "surface:669148b8ca0143172b5fa625",
       "value": "https://docs.usd.ai/depositor/faq/usdai-and-susdai-101"
+    },
+    {
+      "id": "surface:de8919a983fd94acd2e19dcb",
+      "value": "https://solana-mainnet.g.alchemy.com/v2/"
+    },
+    {
+      "id": "surface:fbf1327f202469379bf4b0ef",
+      "value": "https://www.cashstable.com/"
+    },
+    {
+      "id": "surface:7c9c55010ba7e205879a3c96",
+      "value": "https://docs.usd.ai/technical-overview/contract-addresses.md"
+    },
+    {
+      "id": "surface:8ddea6f667460fb40ef9c2b3",
+      "value": "https://github.com/usdai-foundation/solana-oft-deployment/tree/7b3e659e224d06dac703b363df47dbe9f840eb42"
+    },
+    {
+      "id": "surface:d8706dde698282b7db621662",
+      "value": "https://mainnet.sorobanrpc.com"
+    },
+    {
+      "id": "surface:1de0ba6a0b345a868983e4cd",
+      "value": "https://horizon.stellar.org/accounts/GABYBMYEJIQWRINN27MLGXW3LQP3IH22VECAZ33YHO5SNYKCWIP5NI4U"
     }
   ]
 }

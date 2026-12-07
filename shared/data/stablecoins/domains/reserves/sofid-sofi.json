@@ -18,8 +18,8 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-10-11",
-    "reviewer": "Sol curation campaign 2026-10-11 (G10SOFID)",
+    "reviewedAt": "2026-12-07",
+    "reviewer": "Pharos W4A assurance renewal 2026-12-07",
     "confidence": "verified",
     "sources": [
       {
@@ -31,13 +31,13 @@
         "url": "https://www.sec.gov/Archives/edgar/data/0002012974/000114036126016624/ef20070215_abs15g.htm"
       },
       {
-        "label": "Deloitte SoFiUSD August 31, 2026 reserve examination (signed September 30)",
-        "url": "https://d32ijn7u0aqfv4.cloudfront.net/wp/wp-content/uploads/raw/SoFiUSD-Stablecoin-Attestation-Report-8.31.2026.pdf"
+        "label": "Deloitte SoFiUSD October 31, 2026 reserve examination (signed November 20)",
+        "url": "https://d32ijn7u0aqfv4.cloudfront.net/wp/wp-content/uploads/raw/SoFiUSD-October-Stablecoin-Attestation-Report.pdf"
       }
     ],
-    "rationale": "Schedule II reports Cash and Total of $314,771,112 as of August 31, 2026: $307,813,896 in SoFi Bank's Federal Reserve master account and $6,957,216 in a BitGo-created fiduciary account at an unnamed commercial depository. All reported reserves are USD cash; no constituent percentages or custody shares are estimated. Deloitte's September 30 examination covers management's August 31 assets-and-liabilities assertion, with Schedule III comparing reserves to 308,322,426 redeemable circulating tokens after excluding 6,448,686 issuer-held tokens. Schedule I identifies Ethereum, Solana and five Canton tokens; this historical report does not certify current deployment coverage, custody continuity or controls. September 30 is a signed-date publication stand-in, not a verified upload date. The ABS-15G link covers consumer loans and is not reserve evidence.",
+    "rationale": "Schedule II reports Cash and Total of $300,692,204 as of October 31, 2026: $281,355,338 in SoFi Bank's Federal Reserve master account and $19,336,866 in a BitGo-created fiduciary account at an unnamed commercial depository ($19,086,866 uninsured). All reported reserves are USD cash; no constituent percentages or custody shares are estimated. Deloitte's November 20 examination covers management's October 31 assets-and-liabilities assertion, with Schedule III comparing reserves to 271,760,868 redeemable circulating tokens after excluding 22,695,114 issuer-held tokens and 6,236,222 SoFiE tokenized-deposit tokens from the 300,692,204 total supply; the surplus is $28,931,336. Schedule I identifies 50,077,224 Ethereum, 250,614,972 Solana and 8 Canton tokens; this historical report does not certify current deployment coverage, custody continuity or controls. November 20 is a signed-date publication stand-in, not a verified upload date. The ABS-15G link covers consumer loans and is not reserve evidence.",
     "compositionBasis": "Deloitte-examined SoFiUSD Reserve Report Schedule II",
-    "compositionAsOf": "2026-08-31",
+    "compositionAsOf": "2026-10-31",
     "scope": "full-composition",
     "knownUnknownExposure": "The report identifies all reserves as USD cash and provides account-type balances. The commercial bank is unnamed, percentage custody shares are not authored, and SoFi insolvency treatment remains unverified.",
     "knownUnknownExposurePct": 0,

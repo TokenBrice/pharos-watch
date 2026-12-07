@@ -9,7 +9,7 @@
     "governance": "centralized",
     "rwa": true
   },
-  "collateral": "BlackRock USD Institutional Digital Liquidity Fund (BUIDL) and cash; August 31, 2026 examined reserves comprised $525,205,527 BUIDL and $5,214,126 demand deposits at FDIC-insured institutions, including $4,964,126 above insurance limits. Anchorage Digital Bank N.A. issues USDtb and holds reserves in unencumbered segregated fiduciary trust accounts for token holders; BUIDL is self-custodied in segregated wallets.",
+  "collateral": "BlackRock USD Institutional Digital Liquidity Fund (BUIDL) and cash; October 31, 2026 examined reserves comprised $510,950,156 BUIDL and $4,979,866 demand deposits at FDIC-insured institutions, including $4,729,866 above insurance limits. Anchorage Digital Bank N.A. issues USDtb and holds reserves in unencumbered segregated fiduciary trust accounts for token holders; BUIDL is self-custodied in segregated wallets.",
   "pegMechanism": "Customer-gated mint and redemption at $1 par, net of applicable fees; BUIDL is redeemable at NAV through Securitize on a daily basis; LayerZero OFT cross-chain transfers",
   "llamaId": "221",
   "detailProvider": "defillama",
@@ -17,26 +17,30 @@
   "proofOfReserves": {
     "type": "independent-audit",
     "url": "https://www.anchorage.com/platform/usdtb-reserve-attestations",
-    "provider": "Deloitte & Touche LLP via Anchorage Digital Bank (firm identity signature-verified from the June 2026 report PDF)",
+    "provider": "Deloitte & Touche LLP via Anchorage Digital Bank (firm identity signature-verified from the October 2026 report PDF)",
     "attestorTier": "big4",
     "cadence": "monthly",
     "latestReport": {
-      "periodEnd": "2026-08-31",
-      "publishedAt": "2026-09-28",
+      "periodEnd": "2026-10-31",
+      "publishedAt": "2026-11-20",
       "publishedAtBasis": "signed-date-standin",
       "assuranceMethod": "examination",
       "scope": "assets-and-liabilities",
       "liabilityReconciliation": "full",
-      "reviewer": "Sol curation pass 2026-10-01 (CurA28USDTB); August report fetched and examination opinion, Schedules I-III and dated management signatures verified",
+      "reviewer": "Pharos W4A assurance renewal 2026-12-07 (October PDF downloaded, examination opinion, Schedules I-III, dated management signatures and rendered Deloitte letterhead/signature verified)",
       "confidence": "verified",
       "sources": [
         {
-          "label": "USDtb Reserve Report - August 2026",
-          "url": "https://learn.anchorage.com/08.31.26_USDtb_Stablecoin_Attestation_Report%20(FINAL)%20signed_9.28.26.pdf"
+          "label": "USDtb Reserve Report - October 2026 (report date October 31, 2026 11:59:59 PM UTC; signed November 20, 2026; SHA-256 fdf13959d7beed56e03535ae143f38221ce8017a62f03aae76835af71b95fc47)",
+          "url": "https://learn.anchorage.com/10.31.26_USDtb-Stablecoin-Attestation-Report.pdf"
+        },
+        {
+          "label": "Anchorage Digital USDtb reserve attestation archive (newest listed report is October 31, 2026; observed 2026-12-07)",
+          "url": "https://www.anchorage.com/platform/usdtb-reserve-attestations"
         }
       ],
       "coverage": {
-        "scopeId": "anchorage-usdtb-2026-08-31-native-redeemable",
+        "scopeId": "anchorage-usdtb-2026-10-31-native-redeemable",
         "liabilityBookKey": "anchorage-digital-bank-na:usdtb:reported-native-redeemable-book",
         "deploymentRefs": [
           "ethereum:0xc139190f447e929f090edeb554d95abb8b18ac1c",
@@ -44,12 +48,12 @@
         ],
         "liabilityExclusions": [],
         "denominator": {
-          "periodEnd": "2026-08-31",
-          "asOfSec": 1788220799,
+          "periodEnd": "2026-10-31",
+          "asOfSec": 1793491199,
           "currency": "USDtb",
           "unitBasis": "quantity-of-usdtb-tokens",
           "decimals": null,
-          "totalCoveredLiabilities": "529269213",
+          "totalCoveredLiabilities": "514944721",
           "included": [
             {
               "identity": {
@@ -57,9 +61,9 @@
                 "bookKey": "anchorage-digital-bank-na:usdtb:reported-native-redeemable-book",
                 "account": null
               },
-              "amount": "483388029",
+              "amount": "484844656",
               "evidenceRefIds": [
-                "https://learn.anchorage.com/08.31.26_USDtb_Stablecoin_Attestation_Report%20(FINAL)%20signed_9.28.26.pdf#page=4"
+                "https://learn.anchorage.com/10.31.26_USDtb-Stablecoin-Attestation-Report.pdf#page=4"
               ]
             },
             {
@@ -68,23 +72,23 @@
                 "bookKey": "anchorage-digital-bank-na:usdtb:reported-native-redeemable-book",
                 "account": null
               },
-              "amount": "45881184",
+              "amount": "30100065",
               "evidenceRefIds": [
-                "https://learn.anchorage.com/08.31.26_USDtb_Stablecoin_Attestation_Report%20(FINAL)%20signed_9.28.26.pdf#page=4"
+                "https://learn.anchorage.com/10.31.26_USDtb-Stablecoin-Attestation-Report.pdf#page=4"
               ]
             }
           ],
           "excluded": [],
           "completeness": "complete",
           "evidenceRefIds": [
-            "https://learn.anchorage.com/08.31.26_USDtb_Stablecoin_Attestation_Report%20(FINAL)%20signed_9.28.26.pdf#page=4",
-            "https://learn.anchorage.com/08.31.26_USDtb_Stablecoin_Attestation_Report%20(FINAL)%20signed_9.28.26.pdf#page=7"
+            "https://learn.anchorage.com/10.31.26_USDtb-Stablecoin-Attestation-Report.pdf#page=4",
+            "https://learn.anchorage.com/10.31.26_USDtb-Stablecoin-Attestation-Report.pdf#page=7"
           ],
-          "sourceSha256": "68ec843bef72418f3de2388abecb0db227444a8ac040e9bc0904bdf7148b8fbb"
+          "sourceSha256": "fdf13959d7beed56e03535ae143f38221ce8017a62f03aae76835af71b95fc47"
         },
         "reconciliationWithinScope": "full",
-        "assetsAsOfSec": 1788220799,
-        "reviewedAtSec": 1790896819,
+        "assetsAsOfSec": 1793491199,
+        "reviewedAtSec": 1796606825,
         "confidence": "verified"
       }
     }

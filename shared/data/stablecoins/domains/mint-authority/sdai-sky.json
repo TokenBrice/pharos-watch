@@ -31,8 +31,8 @@
         "directMintAbility": "none",
         "canRaiseCap": false,
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-10-01",
-        "observedBlock": 26095798,
+        "observedAt": "2026-12-07",
+        "observedBlock": 26575010,
         "sources": [
           {
             "label": "Sky pinned SavingsDai source",
@@ -41,9 +41,370 @@
           {
             "label": "Sky Chainlog",
             "url": "https://chainlog.sky.money/api/mainnet/active.json"
+          },
+          {
+            "label": "Pinned Ethereum SavingsDai and Pot reads at block 26575010 (2026-12-07T01:20:23Z)",
+            "url": "https://eth-mainnet.g.alchemy.com/v2/"
           }
         ],
-        "evidence": "At Ethereum block 26095798 (2026-10-01), asset() returned DAI 0x6b175474e89094c44da98b954eedeac495271d0f, name() returned Savings Dai, and decimals() returned 18. EIP-1967 implementation, corrected admin, and beacon slots were zero; owner() reverted. The pinned SavingsDai source has immutable DaiJoin/Pot references, no upgrade entrypoint or privileged share minter, and mints shares against DAI deposited through DaiJoin into Pot."
+        "evidence": "At Ethereum block 26575010 (hash 0x086ddceda4b6cebc4409173c82e459a9257304c955d01c82c2a31e2da7bcb219, 2026-12-07T01:20:23Z), asset() and dai() returned DAI 0x6b175474e89094c44da98b954eedeac495271d0f, pot() returned Pot 0x197e90f9fad81970ba7976f33cbd77088e5d7cf7, and runtime bytecode (10,925 bytes, SHA-256 4a530ac3ac752c1ccaefd94ee06610e007d4c43dc8f8a6a7504d36a3ddb84718) remained immutable with zero EIP-1967 proxy slots. The pinned SavingsDai source has immutable DaiJoin/Pot references, no upgrade entrypoint or privileged share minter, and mints shares only against DAI deposited through DaiJoin into Pot. Share-to-DAI conversion relies on Pot's chi/dsr accumulator, whose rate-setting wards are recorded separately below."
+      },
+      {
+        "chain": "ethereum",
+        "address": "0xBE8E3e3618f7474F8cB1d074A26afFef007E98FB",
+        "deploymentRefs": [
+          "ethereum:0x83f20f44975d03b1b09e64809b757c47f942beea"
+        ],
+        "label": "Sky Pause Proxy DSR rate and Pot governance executor",
+        "role": "governor",
+        "authorityType": "dao-governor",
+        "directMintAbility": "parameter-only",
+        "timelockDelaySec": 172800,
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "Sky Pause Proxy is a live ward on Maker/Sky Pot (0x197e90f9fad81970ba7976f33cbd77088e5d7cf7) behind the 48-hour DSPause. It can update Pot.dsr (which governs sDAI's ERC-4626 share-to-DAI conversion rate), rely/deny Pot wards, or call Pot.cage. It cannot directly mint unbacked sDAI shares; parent DAI issuance belongs to dai-makerdao.",
+        "observedAt": "2026-12-07",
+        "observedBlock": 26575010,
+        "sources": [
+          {
+            "label": "Verified Maker Pot contract source",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x197e90f9fad81970ba7976f33cbd77088e5d7cf7"
+          },
+          {
+            "label": "Verified DSPauseProxy source (single exec delegatecall entrypoint)",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xbe8e3e3618f7474f8cb1d074a26affef007e98fb"
+          },
+          {
+            "label": "Verified DSPause delay enforcement source",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xbe286431454714f511008713973d3b053a2d38f3"
+          },
+          {
+            "label": "Pinned Ethereum Pot ward census and DSPause reads at block 26575010 (2026-12-07T01:20:23Z)",
+            "url": "https://eth-mainnet.g.alchemy.com/v2/"
+          }
+        ],
+        "executionScope": {
+          "controllerDeployment": "ethereum:0xbe8e3e3618f7474f8cb1d074a26affef007e98fb",
+          "reviewedAt": "2026-12-07",
+          "observedAt": "2026-12-07",
+          "expiresAt": "2027-03-07",
+          "reviewer": "W4A-CTRL-ALL sDAI Pot DSR authority curation (ETH@26575010)",
+          "confidence": "verified",
+          "sources": [
+            {
+              "label": "Verified DSPauseProxy source (single exec delegatecall entrypoint)",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xbe8e3e3618f7474f8cb1d074a26affef007e98fb"
+            },
+            {
+              "label": "Verified DSPause delay enforcement source",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xbe286431454714f511008713973d3b053a2d38f3"
+            },
+            {
+              "label": "Verified Maker Pot source and auth gates",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x197e90f9fad81970ba7976f33cbd77088e5d7cf7"
+            },
+            {
+              "label": "Pinned Ethereum state and genesis-to-pin Pot rely/deny census (block 26575010, hash 0x086ddceda4b6cebc4409173c82e459a9257304c955d01c82c2a31e2da7bcb219, 2026-12-07T01:20:23Z)",
+              "url": "https://eth-mainnet.g.alchemy.com/v2/"
+            }
+          ],
+          "pin": {
+            "position": "26575010",
+            "hash": "0x086ddceda4b6cebc4409173c82e459a9257304c955d01c82c2a31e2da7bcb219",
+            "runtimeIdentity": "sha256:ab4f2b404904fa69f1402692bd3be3c8dcfd2ab89ee0f7604b77d8cf7b431cb9",
+            "signerIdentity": "DSPauseProxy.owner=DSPause(0xbe286431454714f511008713973d3b053a2d38f3,sha256:28f1e60481c4af98a7d6bd032b202708c6267f55da11549b7210aaa26af00eff);Pause.owner=0x0;Pause.authority=SKYChief(0x929d9a1435662357f54adcf64dcee4d6b867a6f9);Pause.delay=172800;Pot(0x197e90f9fad81970ba7976f33cbd77088e5d7cf7,sha256:c53093de7f305e78f954877721d1d72364914856afc760afa61b1b23a01395bc).wards={PauseProxy,SPBEAM,End}(10 rely/deny logs 0..26575010)"
+          },
+          "observedState": {
+            "position": "26575010",
+            "hash": "0x086ddceda4b6cebc4409173c82e459a9257304c955d01c82c2a31e2da7bcb219",
+            "runtimeIdentity": "sha256:ab4f2b404904fa69f1402692bd3be3c8dcfd2ab89ee0f7604b77d8cf7b431cb9",
+            "signerIdentity": "DSPauseProxy.owner=DSPause(0xbe286431454714f511008713973d3b053a2d38f3,sha256:28f1e60481c4af98a7d6bd032b202708c6267f55da11549b7210aaa26af00eff);Pause.owner=0x0;Pause.authority=SKYChief(0x929d9a1435662357f54adcf64dcee4d6b867a6f9);Pause.delay=172800;Pot(0x197e90f9fad81970ba7976f33cbd77088e5d7cf7,sha256:c53093de7f305e78f954877721d1d72364914856afc760afa61b1b23a01395bc).wards={PauseProxy,SPBEAM,End}(10 rely/deny logs 0..26575010)"
+          },
+          "inventory": "complete",
+          "closure": {
+            "entrypoints": true,
+            "mutableTargets": true,
+            "delegateAndFallback": true,
+            "permissions": true,
+            "upgrades": true,
+            "bypasses": true,
+            "liabilityInventory": true
+          },
+          "paths": [
+            {
+              "id": "pause-proxy-exec",
+              "targetDeployment": "ethereum:0xbe8e3e3618f7474f8cb1d074a26affef007e98fb",
+              "entrypointKind": "evm-selector",
+              "entrypoints": [
+                "0xbe6002c2"
+              ],
+              "callMode": "delegatecall",
+              "capabilities": [
+                "parameter-change"
+              ],
+              "capSemantics": {
+                "kind": "not-applicable",
+                "bound": null
+              },
+              "claimImpairment": "unbounded",
+              "economicLossScope": "global-claim",
+              "unavoidableDelaySec": 172800,
+              "activation": "active",
+              "affectedLiabilityIds": [
+                "sdai-sky",
+                "dai-makerdao"
+              ],
+              "affectedDeployments": [
+                "ethereum:0x83f20f44975d03b1b09e64809b757c47f942beea"
+              ],
+              "reach": "root",
+              "controlRefs": [],
+              "reactivationRefs": [],
+              "permissionChangeRefs": [],
+              "upgradeRefs": [],
+              "bypassRefs": []
+            },
+            {
+              "id": "pot-dsr-rate-and-auth",
+              "targetDeployment": "ethereum:0x197e90f9fad81970ba7976f33cbd77088e5d7cf7",
+              "entrypointKind": "evm-selector",
+              "entrypoints": [
+                "0x29ae8114",
+                "0x65fae35e",
+                "0x9c52a7f1",
+                "0x69245009",
+                "0xd4e8be83"
+              ],
+              "callMode": "call",
+              "capabilities": [
+                "parameter-change"
+              ],
+              "capSemantics": {
+                "kind": "not-applicable",
+                "bound": null
+              },
+              "claimImpairment": "unbounded",
+              "economicLossScope": "global-claim",
+              "unavoidableDelaySec": 172800,
+              "activation": "active",
+              "affectedLiabilityIds": [
+                "sdai-sky",
+                "dai-makerdao"
+              ],
+              "affectedDeployments": [
+                "ethereum:0x83f20f44975d03b1b09e64809b757c47f942beea"
+              ],
+              "reach": "root",
+              "controlRefs": [
+                "pause-proxy-exec"
+              ],
+              "reactivationRefs": [],
+              "permissionChangeRefs": [],
+              "upgradeRefs": [],
+              "bypassRefs": []
+            }
+          ]
+        },
+        "evidence": "At Ethereum block 26575010 (hash 0x086ddceda4b6cebc4409173c82e459a9257304c955d01c82c2a31e2da7bcb219, 2026-12-07T01:20:23Z), complete genesis-to-pin LogNote rely/deny census on Pot 0x197e90f9fad81970ba7976f33cbd77088e5d7cf7 (10 events) plus pinned wards() reads confirm exactly three live wards: Sky Pause Proxy 0xbe8e3e3618f7474f8cb1d074a26affef007e98fb, SPBEAM 0x36b072ed8afe665e3aa6daba79decbec63752b22, and End 0x0e2e8f1d1326a4b9633d96222ce399c708b19c28. PauseProxy.owner() returns DSPause 0xbe286431454714f511008713973d3b053a2d38f3 with owner 0x0, authority SKYChief 0x929d9a1435662357f54adcf64dcee4d6b867a6f9, and delay 172800 seconds. Pause Proxy governs Pot.file(bytes32,uint256) (dsr), Pot.file(bytes32,address) (0xd4e8be83, setting vow, the debt-accounting target passed to vat.suck during drip()), Pot.rely, Pot.deny and Pot.cage after the 48-hour Pause delay."
+      },
+      {
+        "chain": "ethereum",
+        "address": "0x36b072ed8afe665e3aa6daba79decbec63752b22",
+        "deploymentRefs": [
+          "ethereum:0x83f20f44975d03b1b09e64809b757c47f942beea"
+        ],
+        "label": "SPBEAM delegated DSR savings rate setter",
+        "role": "other",
+        "authorityType": "contract",
+        "directMintAbility": "parameter-only",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "capDescription": "SPBEAM is a live Pot ward (relied at block 22317839, SPBEAM.pot()=0x197e90f9fad81970ba7976f33cbd77088e5d7cf7) whose verified set() path updates Pot.dsr within configured rate bounds (cfgs(DSR)=0/3000/400 bps, tau=57600s); it does not mint sDAI shares or perform arbitrary calls. Parent DAI accrued by DSR is carried by the dai-makerdao dependency.",
+        "observedAt": "2026-12-07",
+        "observedBlock": 26575010,
+        "sources": [
+          {
+            "label": "Verified SPBEAM immutable contract source",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x36b072ed8afe665e3aa6daba79decbec63752b22"
+          },
+          {
+            "label": "Verified Maker Pot contract source",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x197e90f9fad81970ba7976f33cbd77088e5d7cf7"
+          },
+          {
+            "label": "Verified SPBEAMMom emergency halt authority source",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xf0c6e6ec8b367cc483a411e595d3ba0a816d37d0"
+          },
+          {
+            "label": "Pinned Ethereum SPBEAM state and Pot ward reads at block 26575010 (2026-12-07T01:20:23Z)",
+            "url": "https://eth-mainnet.g.alchemy.com/v2/"
+          }
+        ],
+        "executionScope": {
+          "controllerDeployment": "ethereum:0x36b072ed8afe665e3aa6daba79decbec63752b22",
+          "reviewedAt": "2026-12-07",
+          "observedAt": "2026-12-07",
+          "expiresAt": "2027-03-07",
+          "reviewer": "W4A-CTRL-ALL sDAI SPBEAM DSR authority curation (ETH@26575010)",
+          "confidence": "verified",
+          "sources": [
+            {
+              "label": "Verified SPBEAM immutable contract source (all 7 mutating selectors)",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x36b072ed8afe665e3aa6daba79decbec63752b22"
+            },
+            {
+              "label": "Verified SPBEAMMom emergency halt authority source",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xf0c6e6ec8b367cc483a411e595d3ba0a816d37d0"
+            },
+            {
+              "label": "Verified Maker Pot contract source",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x197e90f9fad81970ba7976f33cbd77088e5d7cf7"
+            },
+            {
+              "label": "Pinned Ethereum state and SPBEAM log delta 26471602..26575010 (block 26575010, hash 0x086ddceda4b6cebc4409173c82e459a9257304c955d01c82c2a31e2da7bcb219, 2026-12-07T01:20:23Z)",
+              "url": "https://eth-mainnet.g.alchemy.com/v2/"
+            }
+          ],
+          "pin": {
+            "position": "26575010",
+            "hash": "0x086ddceda4b6cebc4409173c82e459a9257304c955d01c82c2a31e2da7bcb219",
+            "runtimeIdentity": "sha256:e1d23692fa9f0c430fc4ddba97aa74760e1fca8cceb921aabbb0d2418d7ee868",
+            "signerIdentity": "SPBEAM.pot=0x197e90f9fad81970ba7976f33cbd77088e5d7cf7;Pot.wards(SPBEAM)=1;SPBEAM.wards={PauseProxy(0xbe8e3e3618f7474f8cb1d074a26affef007e98fb),SPBEAMMom(0xf0c6e6ec8b367cc483a411e595d3ba0a816d37d0,sha256:348ace846b2262b91ba5aa62510ef0fc80f6afc41a967b2ed846523f9f010e63)};SPBEAM.buds={Safe(0xe1c6f81d0c3cd570a77813b81aa064c5fff80309,2-of-3)};cfgs(DSR)=0/3000/400;tau=57600;bad=0;toc=1791392327;0 logs 26471602..26575010"
+          },
+          "observedState": {
+            "position": "26575010",
+            "hash": "0x086ddceda4b6cebc4409173c82e459a9257304c955d01c82c2a31e2da7bcb219",
+            "runtimeIdentity": "sha256:e1d23692fa9f0c430fc4ddba97aa74760e1fca8cceb921aabbb0d2418d7ee868",
+            "signerIdentity": "SPBEAM.pot=0x197e90f9fad81970ba7976f33cbd77088e5d7cf7;Pot.wards(SPBEAM)=1;SPBEAM.wards={PauseProxy(0xbe8e3e3618f7474f8cb1d074a26affef007e98fb),SPBEAMMom(0xf0c6e6ec8b367cc483a411e595d3ba0a816d37d0,sha256:348ace846b2262b91ba5aa62510ef0fc80f6afc41a967b2ed846523f9f010e63)};SPBEAM.buds={Safe(0xe1c6f81d0c3cd570a77813b81aa064c5fff80309,2-of-3)};cfgs(DSR)=0/3000/400;tau=57600;bad=0;toc=1791392327;0 logs 26471602..26575010"
+          },
+          "inventory": "complete",
+          "closure": {
+            "entrypoints": true,
+            "mutableTargets": true,
+            "delegateAndFallback": true,
+            "permissions": true,
+            "upgrades": true,
+            "bypasses": true,
+            "liabilityInventory": true
+          },
+          "paths": [
+            {
+              "id": "delegated-dsr-update",
+              "targetDeployment": "ethereum:0x36b072ed8afe665e3aa6daba79decbec63752b22",
+              "entrypointKind": "evm-selector",
+              "entrypoints": [
+                "0x474d857f"
+              ],
+              "callMode": "call",
+              "capabilities": [
+                "parameter-change"
+              ],
+              "capSemantics": {
+                "kind": "not-applicable",
+                "bound": null
+              },
+              "claimImpairment": "bounded",
+              "economicLossScope": "global-claim",
+              "unavoidableDelaySec": 0,
+              "activation": "active",
+              "affectedLiabilityIds": [
+                "sdai-sky",
+                "dai-makerdao"
+              ],
+              "affectedDeployments": [
+                "ethereum:0x83f20f44975d03b1b09e64809b757c47f942beea"
+              ],
+              "reach": "root",
+              "controlRefs": [],
+              "reactivationRefs": [],
+              "permissionChangeRefs": [
+                "spbeam-pause-administration",
+                "spbeam-mom-halt"
+              ],
+              "upgradeRefs": [],
+              "bypassRefs": []
+            },
+            {
+              "id": "spbeam-mom-halt",
+              "targetDeployment": "ethereum:0xf0c6e6ec8b367cc483a411e595d3ba0a816d37d0",
+              "entrypointKind": "evm-selector",
+              "entrypoints": [
+                "0x364db0fc"
+              ],
+              "callMode": "call",
+              "capabilities": [
+                "parameter-change"
+              ],
+              "capSemantics": {
+                "kind": "not-applicable",
+                "bound": null
+              },
+              "claimImpairment": "none",
+              "economicLossScope": "access-only",
+              "unavoidableDelaySec": 0,
+              "activation": "active",
+              "affectedLiabilityIds": [
+                "sdai-sky",
+                "dai-makerdao"
+              ],
+              "affectedDeployments": [
+                "ethereum:0x83f20f44975d03b1b09e64809b757c47f942beea"
+              ],
+              "reach": "root",
+              "controlRefs": [
+                "delegated-dsr-update"
+              ],
+              "reactivationRefs": [],
+              "permissionChangeRefs": [
+                "spbeam-pause-administration"
+              ],
+              "upgradeRefs": [],
+              "bypassRefs": []
+            },
+            {
+              "id": "spbeam-pause-administration",
+              "targetDeployment": "ethereum:0x36b072ed8afe665e3aa6daba79decbec63752b22",
+              "entrypointKind": "evm-selector",
+              "entrypoints": [
+                "0x1a0b287e",
+                "0x29ae8114",
+                "0x65c4ce7a",
+                "0x65fae35e",
+                "0x9c52a7f1",
+                "0xf29c29c4"
+              ],
+              "callMode": "call",
+              "capabilities": [
+                "parameter-change"
+              ],
+              "capSemantics": {
+                "kind": "not-applicable",
+                "bound": null
+              },
+              "claimImpairment": "unbounded",
+              "economicLossScope": "global-claim",
+              "unavoidableDelaySec": 172800,
+              "activation": "active",
+              "affectedLiabilityIds": [
+                "sdai-sky",
+                "dai-makerdao"
+              ],
+              "affectedDeployments": [
+                "ethereum:0x83f20f44975d03b1b09e64809b757c47f942beea"
+              ],
+              "reach": "root",
+              "controlRefs": [
+                "delegated-dsr-update",
+                "spbeam-mom-halt"
+              ],
+              "reactivationRefs": [],
+              "permissionChangeRefs": [],
+              "upgradeRefs": [],
+              "bypassRefs": []
+            }
+          ]
+        },
+        "evidence": "At Ethereum block 26575010 (hash 0x086ddceda4b6cebc4409173c82e459a9257304c955d01c82c2a31e2da7bcb219, 2026-12-07T01:20:23Z), Pot.wards(SPBEAM 0x36b072ed8afe665e3aa6daba79decbec63752b22) returned 1 and SPBEAM.pot() returned Pot 0x197e90f9fad81970ba7976f33cbd77088e5d7cf7. SPBEAM runtime (6,009 bytes, SHA-256 e1d23692fa9f0c430fc4ddba97aa74760e1fca8cceb921aabbb0d2418d7ee868) matches verified source and emitted zero logs between blocks 26471602 and 26575010. cfgs(DSR) returned min=0, max=3000, step=400 bps; tau=57600s, bad=0, toc=1791392327; wards={PauseProxy, SPBEAMMom}; sole bud=Safe 0xe1c6f81d0c3cd570a77813b81aa064c5fff80309. SPBEAM can update Pot.dsr within bounds without waiting for the 48-hour DSPause. SPBEAMMom.halt(address) (0x364db0fc) bypasses DSPause only to call SPBEAM.file(\"bad\", 1) (disabling delegated set() updates, no claim impairment); it cannot alter tau or toc. PauseProxy retains 48-hour delayed ward-level administration over SPBEAM.file(bytes32,uint256) (bad/tau/toc), file(bytes32,bytes32,uint256), rely, deny, kiss, and diss."
       }
     ],
     "economicCapSemantics": "bounded",
@@ -54,11 +415,23 @@
         {
           "label": "sDAI token",
           "url": "https://etherscan.io/address/0x83F20F44975D03b1b09e64809B757c47f942BEeA#readContract"
+        },
+        {
+          "label": "Verified Maker Pot contract source",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x197e90f9fad81970ba7976f33cbd77088e5d7cf7"
+        },
+        {
+          "label": "Verified SPBEAM immutable contract source",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x36b072ed8afe665e3aa6daba79decbec63752b22"
+        },
+        {
+          "label": "Pinned Ethereum SavingsDai, Pot ward census, DSPause and SPBEAM reads at block 26575010 (2026-12-07T01:20:23Z)",
+          "url": "https://eth-mainnet.g.alchemy.com/v2/"
         }
       ],
-      "evidence": "Refreshed 2026-07-20 from the verified Ethereum wrapper evidence: at block 25294731 sDAI is a non-upgradeable ERC-4626 wrapper (no proxy admin, no owner, and no privileged minter), with asset() = DAI. Shares mint only against deposited DAI, so local wrapper issuance is economically bounded; durable DAI mint authority remains inherited from dai-makerdao. No named prudential supervisor was established for the wrapper itself.",
-      "reviewer": "P2 mint-free cohort",
-      "reviewedAt": "2026-07-20",
+      "evidence": "Refreshed 2026-12-07 at Ethereum block 26575010 (hash 0x086ddceda4b6cebc4409173c82e459a9257304c955d01c82c2a31e2da7bcb219, 2026-12-07T01:20:23Z): sDAI (0x83f20f44975d03b1b09e64809b757c47f942beea) remains an immutable non-upgradeable ERC-4626 wrapper (no proxy admin, no owner, no privileged share minter) with asset() = DAI and pot() = Pot 0x197e90f9fad81970ba7976f33cbd77088e5d7cf7. Shares mint only against deposited DAI, so local wrapper share issuance is economically bounded while durable DAI mint authority remains inherited from dai-makerdao. Because sDAI share conversion depends on Pot's DSR accumulator (dsr=1000000000393915525145987602, chi=1183874832033958794344943601, live=1 at block 26575010), a complete genesis-to-pin Pot rely/deny log census (10 events) plus pinned wards() reads established the exact three live Pot wards: Sky Pause Proxy 0xbe8e3e3618f7474f8cb1d074a26affef007e98fb (behind 48-hour DSPause), delegated rate setter SPBEAM 0x36b072ed8afe665e3aa6daba79decbec63752b22 (cfgs(DSR)=0/3000/400 bps, tau=57600s, bad=0), and emergency shutdown contract End 0x0e2e8f1d1326a4b9633d96222ce399c708b19c28 (live=1, Pot.cage only). Both DSR rate-setting authorities are now recorded with complete execution scopes. No named prudential supervisor was established for the wrapper itself.",
+      "reviewer": "P2 mint-free cohort; W4A-CTRL-ALL sDAI Pot DSR authority curation 2026-12-07",
+      "reviewedAt": "2026-12-07",
       "disposition": "scoreable"
     }
   }

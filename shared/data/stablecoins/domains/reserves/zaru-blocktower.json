@@ -3,7 +3,7 @@
   "reserves": [
     {
       "name": "ZAR cash and bank deposits at Standard Bank",
-      "pct": 42.70203797802517,
+      "pct": 33.239867742453086,
       "risk": "low",
       "assetClass": "bank-deposit",
       "issuerOrObligor": "Standard Bank of South Africa Limited",
@@ -16,7 +16,7 @@
     },
     {
       "name": "ZAR unit-trust money-market funds at Sanlam",
-      "pct": 57.297962021974826,
+      "pct": 66.76013225754691,
       "risk": "low",
       "assetClass": "money-market-fund",
       "issuerOrObligor": "Sanlam Investment Management (Pty) Ltd; underlying fund constituents undisclosed",
@@ -30,8 +30,8 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-10-09",
-    "reviewer": "Sol curation campaign 2026-10-09 (Lane22Stoneyield)",
+    "reviewedAt": "2026-12-07",
+    "reviewer": "Pharos W4A assurance renewal 2026-12-07",
     "confidence": "verified",
     "sources": [
       {
@@ -39,31 +39,31 @@
         "url": "https://zaru.network/blog/zar-universal-white-paper"
       },
       {
-        "label": "Moore October 1 AUP report; August 31 Solana snapshot; accessed 2026-10-09T10:38:10Z",
-        "url": "https://framerusercontent.com/assets/Q3LUtjT3Rql8mWBWWS6RfU5c4.pdf"
+        "label": "Moore November 11 AUP report; September 30 four-chain snapshot; SHA-256 1628cf64449a65f3ff07a7445a0089c8d8dc59e778e6874c738a0cba078845d8",
+        "url": "https://framerusercontent.com/assets/WaOlbzH1jT1JJKNQUIDrt0rTc.pdf"
       }
     ],
-    "rationale": "Historical August 31, 2026 14:00 UTC report scope only: ZAR 26,763,587.22 Standard Bank cash and deposits plus ZAR 35,911,611.64 Sanlam money-market funds equal ZAR 62,675,198.86. Percentages are derived without rounding from these reported amounts. Moore reconciled 61,576,130.774140 Solana ZARU at slot 443168748 with all associated token accounts and obtained asset support directly from the two custodians. This is an ISRS 4400 agreed-upon-procedures engagement, expressly without assurance. The report does not reconcile the current four-deployment liability book or supply current whole-token allocations. These selected historical slices grant no current whole-composition or financial-assurance claim.",
-    "compositionBasis": "Moore AUP report signed October 1, 2026; selected historical Solana-book asset categories, not current whole-token composition",
-    "compositionAsOf": "2026-08-31",
+    "rationale": "Historical September 30, 2026 14:00 UTC report scope only: ZAR 15,994,354.93 Standard Bank cash and bank deposits plus ZAR 32,123,631.14 Sanlam money-market funds equal ZAR 48,117,986.07 total eligible reserve assets. Percentages are derived without rounding from these reported amounts. Moore obtained asset statements directly from Standard Bank and Sanlam (accounts in former corporate name Loop South Africa (Pty) Ltd) and inspected on-chain supply across all four approved chains: 47,052,896.19 ZARU on Solana (slot 451,985,185), 0.00 on Ethereum (block 26,090,753), 0.00 on Base (block 51,993,726), and 100.00 test ZARU on Arc (block 23,549,785) designated non-circulating by management with ZAR 100.00 of reserves excluded, yielding ZAR 48,117,886.07 attributable reserves against 47,052,896.19 circulating ZARU (102.26%). This is an ISRS 4400 agreed-upon-procedures engagement, expressly without an assurance opinion, and Sanlam fund constituents, hard maturity maxima and enforceable bankruptcy remoteness remain undisclosed; selected-slices scope and unresolved dispositions are preserved.",
+    "compositionBasis": "Moore AUP report signed November 11, 2026; historical September 30, 2026 four-chain reserve categories without an assurance opinion",
+    "compositionAsOf": "2026-09-30",
     "scope": "selected-slices",
     "scopedWeights": true,
-    "knownUnknownExposure": "Current whole-token allocations and reserve-to-liability scope across Solana, Ethereum, Base and Arc remain unestablished. The historical report does not disclose Sanlam fund constituents, hard maturity maxima or independently verified bankruptcy remoteness.",
+    "knownUnknownExposure": "The September 30 report is an ISRS 4400 agreed-upon-procedures engagement expressly providing no assurance opinion, does not disclose Sanlam money-market fund constituents or hard maturity maxima, and does not independently verify bankruptcy remoteness or current post-snapshot allocations.",
     "knownUnknownExposurePct": 100,
     "nonLinkDispositions": [
       {
         "reserveIndex": 0,
         "reserveName": "ZAR cash and bank deposits at Standard Bank",
-        "pct": 42.70203797802517,
+        "pct": 33.239867742453086,
         "disposition": "insufficient-evidence",
-        "rationale": "The historical August 31 Standard Bank category is an identified off-chain fiat deposit, not a tracked stablecoin dependency. Its current whole-token weight is unestablished because the historical Solana-only report does not reconcile the current four-deployment reserve and liability book; no resolved current composition share is inferred."
+        "rationale": "The September 30 Standard Bank category is an identified off-chain fiat deposit, not a tracked stablecoin dependency; it comes from an ISRS 4400 AUP report without an assurance opinion and retains unresolved scope."
       },
       {
         "reserveIndex": 1,
         "reserveName": "ZAR unit-trust money-market funds at Sanlam",
-        "pct": 57.297962021974826,
+        "pct": 66.76013225754691,
         "disposition": "insufficient-evidence",
-        "rationale": "The August 31 historical report identifies Sanlam money-market funds but does not disclose constituents or hard maturity maxima. No tracked stablecoin link or current whole-book weight is inferred."
+        "rationale": "The September 30 report identifies Sanlam money-market funds but provides no assurance opinion and does not disclose fund constituents or hard maturity maxima. No tracked stablecoin link is inferred."
       }
     ]
   },

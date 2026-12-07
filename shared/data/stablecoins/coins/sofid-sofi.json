@@ -7,7 +7,7 @@
     "backing": "rwa-backed",
     "governance": "centralized"
   },
-  "collateral": "Deloitte-examined August 31, 2026 reserves were USD cash in SoFi Bank's Federal Reserve master account and a BitGo-established fiduciary account at an unnamed commercial bank; holders receive no reserve interest",
+  "collateral": "Deloitte-examined October 31, 2026 reserves were USD cash in SoFi Bank's Federal Reserve master account and a BitGo-established fiduciary account at an unnamed commercial bank; holders receive no reserve interest",
   "pegMechanism": "Approved SoFi customers can mint and redeem at USD par under separate agreements, including institutional access through BitGo; holder transfers alone convey no direct issuer redemption right, and fees, processing requirements and suspension conditions apply",
   "mechanismArchetype": "fiat-cash",
   "detailProvider": "coingecko",
@@ -126,18 +126,18 @@
     "cadence": "monthly",
     "attestorJurisdiction": "United States",
     "latestReport": {
-      "periodEnd": "2026-08-31",
-      "publishedAt": "2026-09-30",
+      "periodEnd": "2026-10-31",
+      "publishedAt": "2026-11-20",
       "publishedAtBasis": "signed-date-standin",
       "assuranceMethod": "examination",
       "scope": "assets-and-liabilities",
       "liabilityReconciliation": "full",
-      "reviewer": "Sol curation campaign 2026-10-11 (G10SOFID)",
+      "reviewer": "Pharos W4A assurance renewal 2026-12-07 (October PDF downloaded directly from SoFi's CloudFront distribution; Deloitte letterhead, handwritten signature, examination opinion, Schedules I-III and November 20 signatures verified)",
       "confidence": "verified",
       "sources": [
         {
-          "label": "Deloitte SoFiUSD August 31, 2026 reserve examination (signed September 30, 2026; observed 2026-10-11T08:39:03Z; publication date unverified)",
-          "url": "https://d32ijn7u0aqfv4.cloudfront.net/wp/wp-content/uploads/raw/SoFiUSD-Stablecoin-Attestation-Report-8.31.2026.pdf"
+          "label": "Deloitte SoFiUSD October 31, 2026 reserve examination (signed November 20, 2026; SHA-256 85d1165c5d03a03a06cce9f52e5bb99a5d236149740ea5d86aef0ab1ecbc7587)",
+          "url": "https://d32ijn7u0aqfv4.cloudfront.net/wp/wp-content/uploads/raw/SoFiUSD-October-Stablecoin-Attestation-Report.pdf"
         },
         {
           "label": "SoFiUSD issuer monthly attestation report archive",

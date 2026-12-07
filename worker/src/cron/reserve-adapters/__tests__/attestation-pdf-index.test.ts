@@ -290,7 +290,14 @@ describe("adaptAttestationPdfIndex", () => {
   it.each(ripioCases)("reads $id's balance date (June: $june)", ({ coin, june }) => {
     const config = coin.liveReservesConfig as LiveReservesConfig;
     const params = parseLiveReserveAdapterParams("attestation-pdf-index", config.params);
-    if (june) params.reviewedReport = { url: coin.proofOfReserves.latestReport.sources[0].url, balanceDate: "2026-06-30" };
+    if (june) {
+      params.reviewedReport = {
+        url: `https://action.ripio.com/hubfs/2026/wFIAT/ATTESTATION/Aug%202026/Token%20w${coin.symbol.slice(1)}%2006.30.2026%20Certification%20vf.pdf?hsLang=en`,
+        balanceDate: "2026-06-30",
+      };
+    } else {
+      expect(coin.proofOfReserves.latestReport.sources[0].url).toBe(params.reviewedReport!.url);
+    }
     const report = params.reviewedReport!;
     const sourceTimestamp = Date.parse(report.balanceDate) / 1000;
     expect(report.url).toMatch(/\d{2}\.\d{2}\.\d{4}/);
