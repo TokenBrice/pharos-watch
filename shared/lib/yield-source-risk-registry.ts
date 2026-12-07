@@ -227,7 +227,7 @@ export const YIELD_RISK_CONFIG = {
     confidence: "verified",
     reviewedAt: "2026-12-07",
     rationale:
-      "Dolomite's audited lending core uses evolving modules; concentrated admin authority, emergency bypasses and correlated endogenous-collateral exposure place venue risk in the high tier. 2026-12-07 re-review: late November's WLFI price collapse triggered a bank run on Dolomite's ~$105M USD1 pool (dominated by World Liberty Financial borrowing against WLFI), driving utilization near 100% with under $12 withdrawable cash and a brief USD1 depeg to ~$0.94-$0.96 before ~$112.4M internal ledger offsets and December 1 debt repayment, after which WLFI moved to reduce-only amid OCC scrutiny. DeFiLlama TVL fell 85% from $142.2M (November 7) to $20.7M ($90.0M borrowed) across five funded chains; realized concentrated-collateral stress and blocked exits lift fundsManagement and liquidity from 3 to 4 (tier medium to high).",
+      "Dolomite's audited lending core uses evolving modules; concentrated admin authority, emergency bypasses and correlated endogenous-collateral exposure place venue risk in the high tier. 2026-12-07 re-review: following late-November's >50% WLFI sell-off and brief USD1 dip to ~$0.94, Bitquery's on-chain investigation recorded ~$105M of lenders' USD1 stuck in Dolomite's pool on November 29 (over 99% owed by three borrowers including World Liberty Financial and AI Financial, with 87% of deposits in two Gate-attributed wallets) and $78M still stuck as of December 4 after $27.5M in World Liberty repayments were swept within a minute. DeFiLlama TVL fell 85% from $142.2M (November 7) to $20.7M ($90.0M borrowed) across five funded chains; realized concentrated-collateral stress and blocked exits lift fundsManagement and liquidity from 3 to 4 (tier medium to high).",
   },
   exactly: {
     scores: { audits: 2, centralization: 2, fundsManagement: 2, liquidity: 3, operational: 3 },
@@ -326,7 +326,7 @@ export const YIELD_RISK_CONFIG = {
     confidence: "verified",
     reviewedAt: "2026-12-07",
     rationale:
-      "Jupiter Lend is an overcollateralized Solana lender with a shared Earn, Borrow and Multiply liquidity layer, timelocked market-admin parameters and withdrawals constrained by utilization and dynamic ceilings. 2026-12-07 re-review: Certora/Code4rena core Lend and OtterSec/Neodyme Lend AMM audit coverage remain published; DeFiLlama reports $889.7M TVL ($804.6M borrowed, ~90% utilization ratio) on Solana versus $928.2M on November 7. No new exploit or post-October 30 withdrawal crunch established; sub-scores unchanged.",
+      "Jupiter Lend is an overcollateralized Solana lender with a shared Earn, Borrow and Multiply liquidity layer, timelocked market-admin parameters and withdrawals constrained by utilization and dynamic ceilings. 2026-12-07 re-review: Certora/Code4rena core Lend and OtterSec/Neodyme Lend AMM audit coverage remain published; DeFiLlama reports $889.7M TVL and $804.6M borrowed on Solana versus $928.2M TVL on November 7. No new exploit or post-October 30 withdrawal crunch established; sub-scores unchanged.",
   },
   "hyperlend-pooled": {
     scores: { audits: 3, centralization: 4, fundsManagement: 3, liquidity: 3, operational: 4 },
