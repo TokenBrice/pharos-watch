@@ -190,8 +190,21 @@ export function parseEvmLogsWithCoverage(
   let droppedForTimestamp = 0;
   let coverageCeiling: number | null = null;
   for (const log of logs) {
-    const eventDef = getBlacklistEventByTopic(config, log.topics[0], log.topics);
-    if (!eventDef) continue;
+    const topic0 = log.topics[0]?.toLowerCase();
+    const eventDef = getBlacklistEventByTopic(config, topic0, log.topics);
+    if (!eventDef) {
+      const hasMissingOrMalformedIndexedFilter = topic0 != null && config.events.some((event) => {
+        if (event.topicHash !== topic0 || !event.indexedTopicFilter) return false;
+        const actual = log.topics[event.indexedTopicFilter.index];
+        return typeof actual !== "string" || !/^0x[0-9a-f]{64}$/i.test(actual);
+      });
+      if (!hasMissingOrMalformedIndexedFilter) continue;
+      failures.push({ log, reason: "invalid-log-identity" });
+      const block = Number(log.blockNumber);
+      const ceiling = Number.isSafeInteger(block) ? block - 1 : -1;
+      coverageCeiling = coverageCeiling == null ? ceiling : Math.min(coverageCeiling, ceiling);
+      continue;
+    }
     try {
     if (!/^0x[0-9a-f]{64}$/i.test(log.transactionHash)
       || !/^(0x[0-9a-f]+|[0-9]+)$/i.test(log.logIndex)

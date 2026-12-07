@@ -10,7 +10,7 @@
       "Extends BlacklistEventDef with indexedTopicFilter so Etherscan v2 queries emit topicN + topic0_N_opr=and, RPC eth_getLogs queries pass positional topics filters (batching multiple topics only when they share the same predicate), and local log decoding ignores non-matching roles (such as DEFAULT_ADMIN_ROLE or BLACKLIST_MANAGER_ROLE) instead of admitting or quarantining them.",
       "Splits sUSDe's 1,078 historical FULL_RESTRICTED_STAKER_ROLE logs (1,059 grants and 19 revocations through finalized block 26575296) into two contiguous bootstrap windows ([18571359, 25000000] and [25000001, 26575296]) so every topic query stays under 600 rows.",
       "Registers coin-specific valuation via susde-ethena in BLACKLIST_ASSETS because sUSDe is a NAV-accruing vault share above $1: historical event-time USD stays unavailable without an attributed quote while current freeze-ledger snapshots value against live sUSDe quotes.",
-      "Intentionally defers LockedAmountRedistributed under destroy pending owner wording lock (decision D4), and declares sUSDe deployments on Arbitrum, Avalanche, Base, BSC, Optimism, and Plasma deferred in the coverage manifest."
+      "Intentionally excludes SOFT_RESTRICTED_STAKER_ROLE (staking restriction only, not a balance freeze), defers LockedAmountRedistributed under destroy pending user-facing copy review, and declares sUSDe deployments on Arbitrum, Avalanche, Base, BSC, Optimism, and Plasma deferred in the coverage manifest."
     ],
     "commits": [],
     "reconstructed": false

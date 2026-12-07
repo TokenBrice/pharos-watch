@@ -848,4 +848,54 @@ describe("EVM blacklist contiguous coverage", () => {
       [{ index: 0, value: TOPIC_B }, role],
     ]);
   });
+
+  it("holds coverage ceiling on truncated role-filtered logs while ignoring well-formed other roles", async () => {
+    const role = { index: 1 as const, value: "0x0a4af4bcc1942295207d9f047442ebdae6170a6e324850f758b14cf99b65c3bd" };
+    const otherRole = "0x" + "11".repeat(32);
+    const base = makeConfig("ethereum", [TOPIC_A]);
+    const config = {
+      ...base,
+      chain: { ...base.chain, evmChainId: 1 },
+      events: base.events.map((e) => ({ ...e, indexedTopicFilter: role, addressTopicIndex: 2 })),
+    };
+    const truncated = {
+      address: config.contractAddress,
+      topics: [TOPIC_A],
+      data: "0x",
+      blockNumber: "0x69",
+      timeStamp: "0x3e8",
+      transactionHash: "0x" + "77".repeat(32),
+      logIndex: "0x0",
+    };
+    const unrelated = {
+      ...truncated,
+      topics: [TOPIC_A, otherRole, ADDRESS_WORD, ADDRESS_WORD],
+      blockNumber: "0x6a",
+      transactionHash: "0x" + "88".repeat(32),
+    };
+
+    vi.mocked(fetchEvmLogsForTopicWithCompleteness).mockResolvedValue({
+      logs: [unrelated],
+      complete: true,
+      scannedToBlock: 199,
+      calls: 1,
+      maxDepth: 0,
+    });
+    const ignored = await fetchEvmEventsIncremental(mockD1(), config, "key", 100, new Map(), makeBudget(), limiter, undefined, undefined, 274);
+    expect(ignored.rows).toHaveLength(0);
+    expect(ignored.failureSamples).toEqual([]);
+    expect(ignored.scannedToBlock).toBe(199);
+
+    vi.mocked(fetchEvmLogsForTopicWithCompleteness).mockResolvedValue({
+      logs: [truncated],
+      complete: true,
+      scannedToBlock: 199,
+      calls: 1,
+      maxDepth: 0,
+    });
+    const held = await fetchEvmEventsIncremental(mockD1(), config, "key", 100, new Map(), makeBudget(), limiter, undefined, undefined, 274);
+    expect(held.rows).toHaveLength(0);
+    expect(held.failureSamples).toContain("invalid-log-identity");
+    expect(held.scannedToBlock).toBe(104);
+  });
 });

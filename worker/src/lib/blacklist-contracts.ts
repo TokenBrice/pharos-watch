@@ -797,7 +797,8 @@ export function getBlacklistEventByTopic(
   const normalized = topicHash.toLowerCase();
   return config.events.find((event) => {
     if (event.topicHash !== normalized) return false;
-    if (!event.indexedTopicFilter || !topics) return true;
+    if (!event.indexedTopicFilter) return true;
+    if (!topics) return false;
     const actual = topics[event.indexedTopicFilter.index];
     return typeof actual === "string" && actual.toLowerCase() === event.indexedTopicFilter.value;
   });

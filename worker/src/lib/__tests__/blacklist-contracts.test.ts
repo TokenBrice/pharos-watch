@@ -289,6 +289,7 @@ describe("blacklist-contracts shared metadata alignment", () => {
     expect(getBlacklistTopicQueries(susde)).toEqual(susde.events.map((e) => ({ topicHash: e.topicHash, indexedTopic: e.indexedTopicFilter })));
     expect(getBlacklistEventByTopic(susde, susde.events[0]!.topicHash, [susde.events[0]!.topicHash, ETHENA_FULL_RESTRICTED_STAKER_ROLE])?.eventType).toBe("blacklist");
     expect(getBlacklistEventByTopic(susde, susde.events[0]!.topicHash, [susde.events[0]!.topicHash, `0x${"0".repeat(64)}`])).toBeUndefined();
+    expect(getBlacklistEventByTopic(susde, susde.events[0]!.topicHash)).toBeUndefined();
     expect(getDeferredBlacklistCoverage().filter((e) => e.symbol === "SUSDE").map((e) => e.chainId)).toEqual(["arbitrum", "avalanche", "base", "bsc", "optimism", "plasma"]);
   });
 
