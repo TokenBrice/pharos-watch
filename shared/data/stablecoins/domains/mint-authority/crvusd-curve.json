@@ -4,7 +4,7 @@
     "mintPath": "user-collateralized-governed",
     "authorityPosture": "unbounded-adverse",
     "confidence": "verified",
-    "summary": "crvUSD remains economically unbounded. Ordinary chosen-recipient mint and authority changes follow Curve Ownership Voting's 604800-second public period, and the factory admin is now an unverified intermediary whose dao() is the Curve DAO Agent and whose emergency_dao() is the reviewed Safe; without verified source its wider entrypoint inventory stays partial (fail-closed). At block 26300200, Convex's 5435.240664 bps pooled veCRV position has a 3-of-5 Safe-replaceable caster, so other-holder voting control does not support governed-issuance credit. The emergency Safe remains 5-of-9 with two rotated signers. PegKeepers, Controller fee collection, FeeSplitter and RewardsHandler transfer existing stock; Controller rates are capped at 43959106799 raw (1e-18/second). Historical economic certificates are not renewed; emergency callback/loss, the superseded intermediary's bounded controller-parameter reach and selected downstream closure remain open.",
+    "summary": "crvUSD remains economically unbounded. Ordinary chosen-recipient mint and authority changes follow Curve Ownership Voting's 604800-second public period through factory admin LendingOwnerProxy (0xeda020b0..., verified on Blockscout 2026-11-01 and re-pinned 2026-12-07 at block 26577179), whose verified Vyper 0.4.3 source proves execute() and set_emergency_dao() are restricted to Curve DAO Agent while emergency_dao() (the reviewed 5-of-9 Safe) can only reduce debt ceilings on ControllerFactory plus call bounded controller, gauge, oracle and CONFIGURATOR emergency entrypoints whose downstream economic-loss closure keeps the intermediary's own scope partial. At block 26300200, Convex's 5435.240664 bps pooled veCRV position has a 3-of-5 Safe-replaceable caster, so other-holder voting control does not support governed-issuance credit. The emergency Safe remains 5-of-9 with two rotated signers. PegKeepers, Controller fee collection, FeeSplitter and RewardsHandler transfer existing stock; Controller rates are capped at 43959106799 raw (1e-18/second). Historical economic certificates are not renewed; emergency callback/loss, the superseded intermediary's bounded controller-parameter reach and selected downstream closure remain open.",
     "upgradeability": {
       "model": "immutable",
       "canChangeMintLogic": false,
@@ -35,8 +35,8 @@
         "canRaiseCap": false,
         "modulesOrGuardsStatus": "not-applicable",
         "capDescription": "The factory cannot raise its own admin-set recipient ceilings. Normal user borrowing through controllers is collateral-checked, but privileged set_debt_ceiling accepts an arbitrary recipient and mints increased inventory without a controller-registration or collateral check. DAO can raise these ceilings; they are not an immutable aggregate supply cap.",
-        "observedAt": "2026-10-29",
-        "observedBlock": 26300200,
+        "observedAt": "2026-12-07",
+        "observedBlock": 26577179,
         "sources": [
           {
             "label": "crvUSD ControllerFactory",
@@ -47,17 +47,17 @@
             "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xc9332fdcb1c491dcc683bae86fe3cb70360738bc"
           },
           {
-            "label": "Verified factory-admin intermediary source",
-            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xb7400d2ea0f6dc1d7b153aa430b9e572f28afb79"
+            "label": "Verified LendingOwnerProxy factory-admin source (Blockscout, verified 2026-11-01)",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xeda020b067872717901916a3b8c724c21f6080d1"
           }
         ],
-        "evidence": "At Ethereum block 26095803, crvUSD.minter() returned this factory and factory.admin() returned 0xb7400d2ea0f6dc1d7b153aa430b9e572f28afb79. Verified _set_debt_ceiling calls STABLECOIN.mint(addr, amount) on a ceiling increase without validating addr against registered controllers or requiring collateral. A read-only eth_call from the current DAO Agent through intermediary.execute(factory, set_debt_ceiling(0x000000000000000000000000000000000000dEaD, 1e18)) succeeded at the pinned block; no transaction was sent. Token/factory verified direct-deployment source and zero proxy slots corroborate unchanged native logic, not a limit on governance-authorized issuance. D14/D29 review at block 26112822 (0x9a43012d71f59ade74c58a438ae4cf7eba960288f5357ddd8203d3a0ac51042a): verified source/bytecode match; every mint-reaching entrypoint is inventoried, including add_market, collect_fees_above_ceiling and public rug_debt_ceiling. Privileged arbitrary allocation/admin/blueprint changes trace to Ownership Voting -> Agent -> intermediary and require the 604800-second vote window. Public rug_debt_ceiling uses the already-set ceiling; it cannot increase debt_ceiling or choose a new authorized ceiling. Native factory/token are immutable; blueprint replacement affects future markets and is separately modeled as governance upgrade power.",
+        "evidence": "Re-pinned at finalized Ethereum block 26577179 (hash 0x113c6410bb468033cec1cbb7ce49a536c697cc308ed927fbcac9a88835dad3cf, 2026-12-07T08:35:35Z): ControllerFactory runtime keccak256 remains 0x0d3f87cb418b8edf6536a6e3fe9e03d96590802dfec656106027e82d97da176a and factory.admin() returns LendingOwnerProxy 0xeda020b067872717901916a3b8c724c21f6080d1 (codeHash 0xa21c05bc11d13e325ad1ca36a75c7753cfcb508bbbad99dcc68bd81b890422c2, fully verified on Blockscout on 2026-11-01, Vyper 0.4.3). Verified LendingOwnerProxy source resolves all 22 selectors and proves that every ControllerFactory mint-increasing, blueprint-upgrade, admin-change and fee-receiver entrypoint (add_market 0x8a82f1fe, set_debt_ceiling increase 0xb933c50a, collect_fees_above_ceiling 0xdf068aba, set_implementations 0x9af8f23c, set_admin 0xe9333fab, set_fee_receiver 0xe41ab771) is reachable only via execute(address,bytes) (0x1cff79cd), which enforces msg.sender == self.dao (Curve DAO Agent 0x40907540d8a6c65c637785e8f8b742ae6b0b9968 behind Ownership Voting's 604800-second vote window). LendingOwnerProxy.reduce_debt_ceiling (0x2c2ca161, callable by dao or emergency_dao) enforces _amount <= factory.debt_ceiling(_to) and can only reduce ceilings (burn/cap-reduction, never mint). Historical block 26095803, 26112822 and 26300200 observations remain intact.",
         "executionScope": {
           "controllerDeployment": "ethereum:0xc9332fdcb1c491dcc683bae86fe3cb70360738bc",
-          "reviewedAt": "2026-10-29",
-          "observedAt": "2026-10-29",
+          "reviewedAt": "2026-12-07",
+          "observedAt": "2026-12-07",
           "expiresAt": "2027-01-27",
-          "reviewer": "OMP data renewal 2026-10-29 (R-MINT-4b)",
+          "reviewer": "Pharos #2475 L4b LendingOwnerProxy verified-source re-pin 2026-12-07",
           "confidence": "verified",
           "sources": [
             {
@@ -65,8 +65,8 @@
               "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xc9332fdcb1c491dcc683bae86fe3cb70360738bc"
             },
             {
-              "label": "Verified source 0xb7400d2ea0f6dc1d7b153aa430b9e572f28afb79",
-              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xb7400d2ea0f6dc1d7b153aa430b9e572f28afb79"
+              "label": "Verified LendingOwnerProxy source 0xeda020b067872717901916a3b8c724c21f6080d1 (verified 2026-11-01)",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xeda020b067872717901916a3b8c724c21f6080d1"
             },
             {
               "label": "Verified source 0xf939e0a03fb07f59a73314e73794be0e57ac1b4e",
@@ -82,16 +82,16 @@
             }
           ],
           "pin": {
-            "position": "ethereum:26300200",
-            "hash": "0x5e82f30b5281d550458cee26f2cc41e229c41b8b762b986a193ec7570ff8cb09",
+            "position": "ethereum:26577179",
+            "hash": "0x113c6410bb468033cec1cbb7ce49a536c697cc308ed927fbcac9a88835dad3cf",
             "runtimeIdentity": "keccak256:0x0d3f87cb418b8edf6536a6e3fe9e03d96590802dfec656106027e82d97da176a",
-            "signerIdentity": "Governance execution: 0xe478de485ad2fe566d49342cbd03e49ed7db3356 -> 0x40907540d8a6c65c637785e8f8b742ae6b0b9968 -> 0xeda020b067872717901916a3b8c724c21f6080d1 (factory.admin() from block 26300155; 0xb7400d2ea0f6dc1d7b153aa430b9e572f28afb79 until block 26300154)."
+            "signerIdentity": "Governance execution: 0xe478de485ad2fe566d49342cbd03e49ed7db3356 -> 0x40907540d8a6c65c637785e8f8b742ae6b0b9968 -> 0xeda020b067872717901916a3b8c724c21f6080d1 (verified LendingOwnerProxy, factory.admin() from block 26300155; re-pinned at block 26577179)."
           },
           "observedState": {
-            "position": "ethereum:26300200",
-            "hash": "0x5e82f30b5281d550458cee26f2cc41e229c41b8b762b986a193ec7570ff8cb09",
+            "position": "ethereum:26577179",
+            "hash": "0x113c6410bb468033cec1cbb7ce49a536c697cc308ed927fbcac9a88835dad3cf",
             "runtimeIdentity": "keccak256:0x0d3f87cb418b8edf6536a6e3fe9e03d96590802dfec656106027e82d97da176a",
-            "signerIdentity": "Governance execution: 0xe478de485ad2fe566d49342cbd03e49ed7db3356 -> 0x40907540d8a6c65c637785e8f8b742ae6b0b9968 -> 0xeda020b067872717901916a3b8c724c21f6080d1 (factory.admin() from block 26300155; 0xb7400d2ea0f6dc1d7b153aa430b9e572f28afb79 until block 26300154)."
+            "signerIdentity": "Governance execution: 0xe478de485ad2fe566d49342cbd03e49ed7db3356 -> 0x40907540d8a6c65c637785e8f8b742ae6b0b9968 -> 0xeda020b067872717901916a3b8c724c21f6080d1 (verified LendingOwnerProxy, factory.admin() from block 26300155; re-pinned at block 26577179)."
           },
           "authorityBinding": {
             "graphId": "crvusd-authority-v1005",
@@ -1587,12 +1587,12 @@
         "directMintAbility": "can-authorize",
         "canRaiseCap": true,
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-10-29",
-        "observedBlock": 26300200,
+        "observedAt": "2026-12-07",
+        "observedBlock": 26577179,
         "sources": [
           {
-            "label": "Unverified admin contract 0xeda020b067872717901916a3b8c724c21f6080d1 (no verified source at the pin)",
-            "url": "https://eth.blockscout.com/address/0xeda020b067872717901916a3b8c724c21f6080d1"
+            "label": "Verified LendingOwnerProxy source 0xeda020b067872717901916a3b8c724c21f6080d1 (Blockscout, verified 2026-11-01)",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xeda020b067872717901916a3b8c724c21f6080d1"
           },
           {
             "label": "Verified ControllerFactory source",
@@ -1605,15 +1605,15 @@
         ],
         "executionScope": {
           "controllerDeployment": "ethereum:0xeda020b067872717901916a3b8c724c21f6080d1",
-          "reviewedAt": "2026-10-29",
-          "observedAt": "2026-10-29",
+          "reviewedAt": "2026-12-07",
+          "observedAt": "2026-12-07",
           "expiresAt": "2027-01-27",
-          "reviewer": "OMP data renewal 2026-10-29 (R-MINT-4b)",
+          "reviewer": "Pharos #2475 L4b LendingOwnerProxy verified-source re-pin 2026-12-07",
           "confidence": "partial",
           "sources": [
             {
-              "label": "Verified source 0xb7400d2ea0f6dc1d7b153aa430b9e572f28afb79",
-              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xb7400d2ea0f6dc1d7b153aa430b9e572f28afb79"
+              "label": "Verified LendingOwnerProxy source 0xeda020b067872717901916a3b8c724c21f6080d1 (verified 2026-11-01)",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xeda020b067872717901916a3b8c724c21f6080d1"
             },
             {
               "label": "Verified source 0xc9332fdcb1c491dcc683bae86fe3cb70360738bc",
@@ -1625,14 +1625,14 @@
             }
           ],
           "pin": {
-            "position": "ethereum:26300200",
-            "hash": "0x5e82f30b5281d550458cee26f2cc41e229c41b8b762b986a193ec7570ff8cb09",
+            "position": "ethereum:26577179",
+            "hash": "0x113c6410bb468033cec1cbb7ce49a536c697cc308ed927fbcac9a88835dad3cf",
             "runtimeIdentity": "keccak256:0xa21c05bc11d13e325ad1ca36a75c7753cfcb508bbbad99dcc68bd81b890422c2",
             "signerIdentity": "Governance execution: 0xe478de485ad2fe566d49342cbd03e49ed7db3356 -> 0x40907540d8a6c65c637785e8f8b742ae6b0b9968 -> 0xeda020b067872717901916a3b8c724c21f6080d1; emergency_dao() = 0x467947ee34af926cf1dcac093870f613c96b1e0c."
           },
           "observedState": {
-            "position": "ethereum:26300200",
-            "hash": "0x5e82f30b5281d550458cee26f2cc41e229c41b8b762b986a193ec7570ff8cb09",
+            "position": "ethereum:26577179",
+            "hash": "0x113c6410bb468033cec1cbb7ce49a536c697cc308ed927fbcac9a88835dad3cf",
             "runtimeIdentity": "keccak256:0xa21c05bc11d13e325ad1ca36a75c7753cfcb508bbbad99dcc68bd81b890422c2",
             "signerIdentity": "Governance execution: 0xe478de485ad2fe566d49342cbd03e49ed7db3356 -> 0x40907540d8a6c65c637785e8f8b742ae6b0b9968 -> 0xeda020b067872717901916a3b8c724c21f6080d1; emergency_dao() = 0x467947ee34af926cf1dcac093870f613c96b1e0c."
           },
@@ -1643,7 +1643,7 @@
           },
           "inventory": "partial",
           "closure": {
-            "entrypoints": false,
+            "entrypoints": true,
             "mutableTargets": false,
             "delegateAndFallback": false,
             "permissions": false,
@@ -1723,7 +1723,7 @@
             }
           ]
         },
-        "evidence": "At Ethereum block 26300200 (0x5e82f30b5281d550458cee26f2cc41e229c41b8b762b986a193ec7570ff8cb09), factory.admin() returns this contract (0xeda020b067872717901916a3b8c724c21f6080d1). It is an unverified Vyper-style runtime (no verified source, no proxy): codeHash 0xa21c05bc11d13e325ad1ca36a75c7753cfcb508bbbad99dcc68bd81b890422c2, 4412 bytes, with 22 dispatcher selectors. Public getters resolve the authority chain: dao() is the Curve DAO Agent 0x40907540…, emergency_dao() is the reviewed emergency Safe 0x467947ee…, CONFIGURATOR() is 0x6065858d…. execute(address,bytes) (0x1cff79cd) is DAO-only in pinned eth_call simulations: the Agent's execute→factory.set_debt_ceiling call succeeded, the same call from a neutral account reverted \"Only DAO\". 0xf0579235/0xbd5bd558/0x2c2ca161/0x744c1c9f revert \"Unauthorized\" for a neutral caller and pass for the emergency Safe; 0xa90e562b/0x25d7c640/0x251c5b16 and 0x4e8cef1c/0x71248623 no longer exist in the runtime. Sixteen dispatcher selectors remain unresolved without source, so entrypoint, permission and bypass inventories stay partial; no verified-source claim is made for this contract."
+        "evidence": "At finalized Ethereum block 26577179 (hash 0x113c6410bb468033cec1cbb7ce49a536c697cc308ed927fbcac9a88835dad3cf, 2026-12-07T08:35:35Z), factory.admin() still returns LendingOwnerProxy (0xeda020b067872717901916a3b8c724c21f6080d1), with unchanged runtime codeHash 0xa21c05bc11d13e325ad1ca36a75c7753cfcb508bbbad99dcc68bd81b890422c2 (4412 bytes, non-proxy). Blockscout fully verified the Vyper 0.4.3 source on 2026-11-01T16:30:22Z, resolving all 22 selectors: execute(address,bytes) (0x1cff79cd) and set_emergency_dao(address) (0x5a1f59be) enforce msg.sender == self.dao (Curve DAO Agent 0x40907540d8a6c65c637785e8f8b742ae6b0b9968); accept_transfer_ownership(address) (0xa8f22cf1) is public; reduce_debt_ceiling (0x2c2ca161) allows dao or emergency_dao (0x467947ee34af926cf1dcac093870f613c96b1e0c) only to reduce ceilings (_amount <= factory.debt_ceiling(_to)); and the remaining 15 dao/emergency_dao entrypoints (set_gauge_manager, set_killed, set_callback, set_monetary_policy, increase_loan_discount, set_use_chainlink, set_v2_monetary_policy, increase_v2_loan_discount, set_v2_price_oracle, set_v2_callback, remove_v2_custom_admin, set_v2_borrow_cap_zero, set_v2_max_supply_zero, pause, remove_emergency) target gauges, controllers, Chainlink oracles, vaults, or CONFIGURATOR 0x6065858d0ef0aa240dfdf6f1a0b2ae34b41f49bc, none of which can invoke ControllerFactory mint, blueprint or admin functions. Entrypoints are therefore verified, while downstream emergency callback, oracle and LLv2 CONFIGURATOR economic-loss closure remains open, keeping this control's inventory partial. The prior block 26300200 observation and authority-graph pin remain historical."
       },
       {
         "chain": "ethereum",

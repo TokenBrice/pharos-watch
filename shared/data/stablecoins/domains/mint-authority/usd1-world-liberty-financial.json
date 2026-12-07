@@ -381,11 +381,11 @@
         "role": "direct-minter",
         "authorityType": "contract",
         "directMintAbility": "direct",
-        "timelockDelaySec": 259200,
+        "timelockDelaySec": 0,
         "canRaiseCap": true,
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-08-16",
-        "observedBlock": 85415575,
+        "observedAt": "2026-12-07",
+        "observedBlock": 88653028,
         "failureDomainKeys": [
           "contract:tron:TBZbFrVxJ8uoRQUwGSFXucpa8i2aXzGqJ8"
         ],
@@ -395,11 +395,11 @@
             "url": "https://tronscan.org/#/token20/TPFqcBAaaUMCSVRCqPaQ9QnzKhmuoLR6Rc"
           },
           {
-            "label": "TronGrid constant-contract reads",
-            "url": "https://api.trongrid.io/wallet/triggerconstantcontract"
+            "label": "TronGrid solidified constant-contract reads",
+            "url": "https://api.trongrid.io/walletsolidity/triggerconstantcontract"
           }
         ],
-        "evidence": "At Tron block 85415575 (2026-08-16 22:04:42 UTC), the USD1 TRC20 proxy owner() returned verified TokenGovernor TBZbFrVxJ8uoRQUwGSFXucpa8i2aXzGqJ8. Its native controller returned default admin TBoPbZxv1i5EnDDA6gB2uQghZSK5t42UAZ, native minters TBoPbZxv1i5EnDDA6gB2uQghZSK5t42UAZ, TVzXQVFkMrKxCmzmzM7gjBM4W4Ls4FNQiL, and TFiTpyUyL83NZGKDT2z4asSaKWpwdjGgMqL, with zero bridge-role members."
+        "evidence": "At Tron solidified block 88653028 (hash 000000000548bce42399e2197a16ef88e75a9ac917d100c1d0cbeee5c2fe1581, 2026-12-07T08:53:27Z), USD1 TRC20 proxy owner() returned verified TokenGovernor TBZbFrVxJ8uoRQUwGSFXucpa8i2aXzGqJ8. defaultAdmin() returned 3-of-5 Tron account permission TBoPbZxv1i5EnDDA6gB2uQghZSK5t42UAZ with no pending transfer, defaultAdminDelay() returned 259200 seconds and getRoleAdmin(MINTER_ROLE) returned DEFAULT_ADMIN_ROLE (0x00...00). As on Ethereum and BNB Chain, the 259,200-second OpenZeppelin AccessControlDefaultAdminRules delay applies only to handing over the default-admin role, while grantRole(MINTER_ROLE, ...) and native minting execute with no timelock. getRoleMembers(MINTER_ROLE) returned three addresses: TBoPbZxv1i5EnDDA6gB2uQghZSK5t42UAZ, TBDnn2JfbrpaQqVmNDJenQJ8doirFkHmqd and TFiTpyUyL83NZGKDT2z4asSaKWpwdjGgMq; former EOA minter TVzXQVFkMrKxCmzmzM7gjBM4W4Ls4FNQiL returned hasRole(MINTER_ROLE) = false. getRoleMembers(BRIDGE_MINTER_OR_BURNER_ROLE) returned zero members. The earlier block 85415575 observation is historical."
       },
       {
         "chain": "tron",
@@ -413,11 +413,11 @@
         "directMintAbility": "can-authorize",
         "threshold": 3,
         "signerCount": 5,
-        "timelockDelaySec": 259200,
+        "timelockDelaySec": 0,
         "canRaiseCap": true,
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-08-16",
-        "observedBlock": 85415575,
+        "observedAt": "2026-12-07",
+        "observedBlock": 88653028,
         "failureDomainKeys": [
           "multisig:tron:TBoPbZxv1i5EnDDA6gB2uQghZSK5t42UAZ"
         ],
@@ -427,49 +427,23 @@
             "url": "https://tronscan.org/#/token20/TPFqcBAaaUMCSVRCqPaQ9QnzKhmuoLR6Rc"
           },
           {
-            "label": "TronGrid constant-contract reads",
-            "url": "https://api.trongrid.io/wallet/triggerconstantcontract"
+            "label": "TronGrid solidified constant-contract reads",
+            "url": "https://api.trongrid.io/walletsolidity/triggerconstantcontract"
+          },
+          {
+            "label": "TronGrid solidified account permission reads",
+            "url": "https://api.trongrid.io/walletsolidity/getaccount"
           }
         ],
-        "evidence": "At Tron block 85415575, the TokenGovernor default admin was the 3-of-5 Tron account permission TBoPbZxv1i5EnDDA6gB2uQghZSK5t42UAZ with a 259200-second default-admin delay. It governs native MINTER_ROLE administration; no bridge-role member was returned."
+        "evidence": "At Tron solidified block 88653028 (hash 000000000548bce42399e2197a16ef88e75a9ac917d100c1d0cbeee5c2fe1581, 2026-12-07T08:53:27Z), TokenGovernor defaultAdmin() returned TBoPbZxv1i5EnDDA6gB2uQghZSK5t42UAZ and getRoleMembers(MINTER_ROLE) included it. TronGrid getaccount returned 3-of-5 owner and active permissions (five equal-weight keys: TBoPbZxv1i5EnDDA6gB2uQghZSK5t42UAZ, TNqpHxHntubS951NRTMTQNpkx6GsKUBA5o, TEEDthRdVDDFPzEKbhH6HwEnS15mysHNFL, TNpkTY5CLYveVHtKnNu6P2aUtjQdnjknQk, TRzCLXdmJaheR6Cv9yAuwUMacKXduQUqxw) and getcontract confirmed a non-contract account. It already holds native MINTER_ROLE and can grant MINTER_ROLE without the 259,200-second default-admin handover delay, which applies only to transferring DEFAULT_ADMIN_ROLE; no bridge-role member was returned."
       },
       {
         "chain": "tron",
-        "address": "TVzXQVFkMrKxCmzmzM7gjBM4W4Ls4FNQiL",
+        "address": "TBDnn2JfbrpaQqVmNDJenQJ8doirFkHmqd",
         "deploymentRefs": [
           "tron:TPFqcBAaaUMCSVRCqPaQ9QnzKhmuoLR6Rc"
         ],
-        "label": "USD1 Tron native minter account",
-        "role": "direct-minter",
-        "authorityType": "eoa",
-        "directMintAbility": "direct",
-        "canRaiseCap": false,
-        "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-08-16",
-        "observedBlock": 85415575,
-        "sources": [
-          {
-            "label": "USD1 TRC20 token on TronScan",
-            "url": "https://tronscan.org/#/token20/TPFqcBAaaUMCSVRCqPaQ9QnzKhmuoLR6Rc"
-          },
-          {
-            "label": "TronGrid constant-contract reads",
-            "url": "https://api.trongrid.io/wallet/triggerconstantcontract"
-          },
-          {
-            "label": "TronGrid account contract probe",
-            "url": "https://api.trongrid.io/wallet/getcontract"
-          }
-        ],
-        "evidence": "At Tron block 85415575, TVzXQVFkMrKxCmzmzM7gjBM4W4Ls4FNQiL was returned as a native MINTER_ROLE member. TronGrid getcontract returned an empty object and TronScan's account record has no contractMap or permission keys, so this role holder is classified as an EOA rather than a contract; its direct native mint ability is verified."
-      },
-      {
-        "chain": "tron",
-        "address": "TFiTpyUyL83NZGKDT2z4asSaKWpwdjGgMqL",
-        "deploymentRefs": [
-          "tron:TPFqcBAaaUMCSVRCqPaQ9QnzKhmuoLR6Rc"
-        ],
-        "label": "USD1 Tron native minter account permission",
+        "label": "USD1 Tron native minter account permission 1",
         "role": "direct-minter",
         "authorityType": "multisig",
         "directMintAbility": "direct",
@@ -477,19 +451,59 @@
         "signerCount": 3,
         "canRaiseCap": false,
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-08-16",
-        "observedBlock": 85415575,
+        "observedAt": "2026-12-07",
+        "observedBlock": 88653028,
         "sources": [
           {
             "label": "USD1 TRC20 token on TronScan",
             "url": "https://tronscan.org/#/token20/TPFqcBAaaUMCSVRCqPaQ9QnzKhmuoLR6Rc"
           },
           {
-            "label": "TronGrid constant-contract reads",
-            "url": "https://api.trongrid.io/wallet/triggerconstantcontract"
+            "label": "TronGrid solidified constant-contract reads",
+            "url": "https://api.trongrid.io/walletsolidity/triggerconstantcontract"
+          },
+          {
+            "label": "TronGrid solidified account permission reads",
+            "url": "https://api.trongrid.io/walletsolidity/getaccount"
+          },
+          {
+            "label": "TronGrid account contract probe",
+            "url": "https://api.trongrid.io/wallet/getcontract"
           }
         ],
-        "evidence": "At Tron block 85415575, TFiTpyUyL83NZGKDT2z4asSaKWpwdjGgMqL was returned as a native MINTER_ROLE member and is a 2-of-3 Tron account permission. It can directly mint native USD1; no bridge-role member was returned."
+        "evidence": "At Tron solidified block 88653028 (hash 000000000548bce42399e2197a16ef88e75a9ac917d100c1d0cbeee5c2fe1581, 2026-12-07T08:53:27Z), TBDnn2JfbrpaQqVmNDJenQJ8doirFkHmqd was returned by getRoleMembers(MINTER_ROLE) on TokenGovernor TBZbFrVxJ8uoRQUwGSFXucpa8i2aXzGqJ8, replacing the removed EOA TVzXQVFkMrKxCmzmzM7gjBM4W4Ls4FNQiL (whose hasRole(MINTER_ROLE) returned false). TronGrid getcontract returned an empty object and getaccount returned 2-of-3 owner and active permissions (three equal-weight keys: TBDnn2JfbrpaQqVmNDJenQJ8doirFkHmqd, TL1mnP89sz3WHNRxkpydT1Q89tgxbE5Nma, TEKdbAK5Ue9QgR6vGiC5ddRT4W9T62fA3U). It can directly mint native USD1 with no on-chain timelock."
+      },
+      {
+        "chain": "tron",
+        "address": "TFiTpyUyL83NZGKDT2z4asSaKWpwdjGgMq",
+        "deploymentRefs": [
+          "tron:TPFqcBAaaUMCSVRCqPaQ9QnzKhmuoLR6Rc"
+        ],
+        "label": "USD1 Tron native minter account permission 2",
+        "role": "direct-minter",
+        "authorityType": "multisig",
+        "directMintAbility": "direct",
+        "threshold": 2,
+        "signerCount": 3,
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-07",
+        "observedBlock": 88653028,
+        "sources": [
+          {
+            "label": "USD1 TRC20 token on TronScan",
+            "url": "https://tronscan.org/#/token20/TPFqcBAaaUMCSVRCqPaQ9QnzKhmuoLR6Rc"
+          },
+          {
+            "label": "TronGrid solidified constant-contract reads",
+            "url": "https://api.trongrid.io/walletsolidity/triggerconstantcontract"
+          },
+          {
+            "label": "TronGrid solidified account permission reads",
+            "url": "https://api.trongrid.io/walletsolidity/getaccount"
+          }
+        ],
+        "evidence": "At Tron solidified block 88653028 (hash 000000000548bce42399e2197a16ef88e75a9ac917d100c1d0cbeee5c2fe1581, 2026-12-07T08:53:27Z), TFiTpyUyL83NZGKDT2z4asSaKWpwdjGgMq (correcting the prior 35-character typo TFiTpyUyL83NZGKDT2z4asSaKWpwdjGgMqL) was returned by getRoleMembers(MINTER_ROLE). TronGrid getcontract confirmed a non-contract account and getaccount returned 2-of-3 owner and active permissions (three equal-weight keys: TFiTpyUyL83NZGKDT2z4asSaKWpwdjGgMq, TQm9MyyQ2grtNcM5dK54mAWnRiWAnASf2A, TChA7uRS9BxT8JH7q3zy6DCrkwW4WGUU2V). It can directly mint native USD1 with no on-chain timelock; no bridge-role member was returned."
       },
       {
         "chain": "tron",
@@ -503,8 +517,8 @@
         "directMintAbility": "upgrade-only",
         "canRaiseCap": true,
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-08-16",
-        "observedBlock": 85415575,
+        "observedAt": "2026-12-07",
+        "observedBlock": 88653028,
         "failureDomainKeys": [
           "multisig:tron:TTU7u2wY9jRDzqTHYbCb4J7Esncm7ZNUaE"
         ],
@@ -514,11 +528,15 @@
             "url": "https://tronscan.org/#/token20/TPFqcBAaaUMCSVRCqPaQ9QnzKhmuoLR6Rc"
           },
           {
-            "label": "TronGrid constant-contract reads",
-            "url": "https://api.trongrid.io/wallet/triggerconstantcontract"
+            "label": "TronGrid solidified constant-contract reads",
+            "url": "https://api.trongrid.io/walletsolidity/triggerconstantcontract"
+          },
+          {
+            "label": "TronGrid solidified account permission reads",
+            "url": "https://api.trongrid.io/walletsolidity/getaccount"
           }
         ],
-        "evidence": "At Tron block 85415575, the transparent proxy admin was TKk4R4sjAhKij7NNTpvmnGq9bCpNPiSQeW and its owner was the 3-of-4 owner/active permission on TTU7u2wY9jRDzqTHYbCb4J7Esncm7ZNUaE. It can replace the Tron implementation and therefore can change native mint logic; no timelock was inferred."
+        "evidence": "At Tron solidified block 88653028 (hash 000000000548bce42399e2197a16ef88e75a9ac917d100c1d0cbeee5c2fe1581, 2026-12-07T08:53:27Z), transparent ProxyAdmin TKk4R4sjAhKij7NNTpvmnGq9bCpNPiSQeW returned owner() = TTU7u2wY9jRDzqTHYbCb4J7Esncm7ZNUaE, whose TronGrid getaccount record shows 3-of-4 owner and active permissions (four equal-weight keys: TTU7u2wY9jRDzqTHYbCb4J7Esncm7ZNUaE, TEHrtvU2GxzGG4QBYapThXz39z3p6tThxB, TE3cRgFApNnrBxS11XK5PEKkbdCn5ALXcd, TKA9sPcX7AWkxbNEHj75LEBQACD6v5AfEU), with USD1 implementation TTuTMNMSCAfGNfAsEMn4JbvFQx9UEPmZCA. It can replace the Tron implementation and change native mint logic without an on-chain timelock."
       }
     ],
     "economicCapSemantics": "unbounded",
@@ -559,7 +577,7 @@
           "url": "https://docs.worldlibertyfinancial.com/usd1-token/contract-addresses"
         }
       ],
-      "evidence": "Native issuance review at Ethereum block 25770446, BNB block 116349979, and Tron block 85415575 (all observed 2026-08-16): Ethereum and BNB USD1 deployments at 0x8d0d000ee44948fc98c9b98a4fa4921476f08b0d each resolve to issuer TokenGovernor 0xee9b1a09AEdAceD9DCdA74964eA447fEB93861C2 and have independent native MINTER_ROLE members separate from their CCIP pools' BRIDGE_MINTER_OR_BURNER_ROLE. Ethereum and BNB use the same EVM implementation and ProxyAdmin architecture; the 3-of-5 ProxyAdmin owner can upgrade mint-critical logic without an on-chain timelock. Tron proxy TPFqcBAaaUMCSVRCqPaQ9QnzKhmuoLR6Rc resolves to TokenGovernor TBZbFrVxJ8uoRQUwGSFXucpa8i2aXzGqJ8 with native minters TBoPbZxv1i5EnDDA6gB2uQghZSK5t42UAZ, TVzXQVFkMrKxCmzmzM7gjBM4W4Ls4FNQiL, and TFiTpyUyL83NZGKDT2z4asSaKWpwdjGgMqL, zero bridge-role members, and a separate upgradeable proxy/admin path. No cap or collateral/deposit check bounds the verified native controller paths, so economicCapSemantics remains unbounded. Periodic BitGo/Crowe aggregate reserve reconciliation and prudential BitGo/OCC evidence continue to support the existing reconciliation and supervision annotations; they do not make the contract-level mint paths capped. CCIP pool controls remain in bridgeRouteRisk and are not counted as native Mint Authority.",
+      "evidence": "Native issuance review at Ethereum block 25770446, BNB block 116349979, and Tron block 85415575 (all observed 2026-08-16): Ethereum and BNB USD1 deployments at 0x8d0d000ee44948fc98c9b98a4fa4921476f08b0d each resolve to issuer TokenGovernor 0xee9b1a09AEdAceD9DCdA74964eA447fEB93861C2 and have independent native MINTER_ROLE members separate from their CCIP pools' BRIDGE_MINTER_OR_BURNER_ROLE. Ethereum and BNB use the same EVM implementation and ProxyAdmin architecture; the 3-of-5 ProxyAdmin owner can upgrade mint-critical logic without an on-chain timelock. Tron re-review at solidified block 88653028 (2026-12-07T08:53:27Z): Tron proxy TPFqcBAaaUMCSVRCqPaQ9QnzKhmuoLR6Rc resolves to TokenGovernor TBZbFrVxJ8uoRQUwGSFXucpa8i2aXzGqJ8 with native MINTER_ROLE members TBoPbZxv1i5EnDDA6gB2uQghZSK5t42UAZ (3-of-5 default admin), TBDnn2JfbrpaQqVmNDJenQJ8doirFkHmqd (2-of-3, replacing removed EOA TVzXQVFkMrKxCmzmzM7gjBM4W4Ls4FNQiL), and TFiTpyUyL83NZGKDT2z4asSaKWpwdjGgMq (2-of-3, correcting prior typo TFiTpyUyL83NZGKDT2z4asSaKWpwdjGgMqL), zero bridge-role members, zero mint/role-grant timelock (the 259,200-second defaultAdminDelay applies only to default-admin transfer), and separate ProxyAdmin TKk4R4sjAhKij7NNTpvmnGq9bCpNPiSQeW owned by 3-of-4 TTU7u2wY9jRDzqTHYbCb4J7Esncm7ZNUaE. No cap or collateral/deposit check bounds the verified native controller paths, so economicCapSemantics remains unbounded. Periodic BitGo/Crowe aggregate reserve reconciliation and prudential BitGo/OCC evidence continue to support the existing reconciliation and supervision annotations; they do not make the contract-level mint paths capped. CCIP pool controls remain in bridgeRouteRisk and are not counted as native Mint Authority.",
       "reviewer": "Claude Phase 0c continuation / SOL-IV calibration",
       "reviewedAt": "2026-08-16",
       "disposition": "scoreable"

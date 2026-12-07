@@ -22,7 +22,7 @@
   },
   "oracleRisk": {
     "tier": "redundant-with-failover",
-    "summary": "Liquity V1 uses a Chainlink primary feed with Tellor fallback and automated switching/last-good-price logic for LUSD collateral pricing.",
+    "summary": "Liquity V1 uses a Chainlink primary feed with Tellor fallback and automated switching/last-good-price logic for LUSD collateral pricing. Tellor ETH/USD resumed reporting after a six-day outage (2026-11-25 to 2026-12-01) and was live at finalized Ethereum block 26577179 (2026-12-07), though its ~4.01h-4.35h reporting cadence rides close to Liquity's four-hour staleness limit.",
     "role": "collateral-pricing",
     "branchModel": "multi-branch",
     "branchApplicability": {
@@ -41,8 +41,8 @@
         }
       ]
     },
-    "reviewedAt": "2026-07-14",
-    "reviewer": "Codex data review",
+    "reviewedAt": "2026-12-07",
+    "reviewer": "Codex data review; Tellor liveness re-verified 2026-12-07",
     "confidence": "verified",
     "sources": [
       {
@@ -59,7 +59,7 @@
         "id": "liquity-v1-eth",
         "label": "Liquity V1 ETH Troves",
         "tier": "redundant-with-failover",
-        "summary": "The sole Liquity V1 collateral branch prices ETH through Chainlink with Tellor fallback and liquidates undercollateralized ETH Troves through the Stability Pool and redistribution path.",
+        "summary": "The sole Liquity V1 collateral branch prices ETH through Chainlink with Tellor fallback and liquidates undercollateralized ETH Troves through the Stability Pool and redistribution path; Tellor is live again after a late-November outage, with a ~4h heartbeat near the four-hour TIMEOUT.",
         "collateralAssets": [
           "ETH"
         ],
@@ -71,7 +71,7 @@
             "provider": "Chainlink with Tellor fallback",
             "path": "ETH/USD price feed -> Liquity PriceFeed last-good-price state machine -> Trove collateral ratio",
             "chain": "ethereum",
-            "observedAt": "2026-07-14",
+            "observedAt": "2026-12-07",
             "failureDomainKeys": [
               "chainlink-eth-usd",
               "tellor-eth-usd",
@@ -79,8 +79,8 @@
             ]
           }
         ],
-        "fallbackBehavior": "Liquity's PriceFeed switches to Tellor only when Tellor itself is usable: when the Chainlink call fails or returns invalid data, when Chainlink is more than four hours stale, or when Chainlink moves more than 50% between consecutive rounds and a live Tellor value differs from it by more than 5%. Tellor's ETH/USD value for Liquity is the latest report at least 15 minutes old, and Liquity treats a Tellor report more than four hours old as frozen. When the selected feed is unusable, the PriceFeed status machine returns its stored last-good price, and recovery to Chainlink depends on that status. At Ethereum block 26521813, PriceFeed.status() was 0 (Chainlink working), TIMEOUT() 14400, MAX_PRICE_DEVIATION_FROM_PREVIOUS_ROUND() 50% and MAX_PRICE_DIFFERENCE_BETWEEN_ORACLES() 5%.",
-        "observedAt": "2026-07-14",
+        "fallbackBehavior": "Liquity's PriceFeed switches to Tellor only when Tellor itself is usable: when the Chainlink call fails or returns invalid data, when Chainlink is more than four hours stale, or when Chainlink moves more than 50% between consecutive rounds and a live Tellor value differs from it by more than 5%. Tellor's ETH/USD value for Liquity is the latest report at least 15 minutes old, and Liquity treats a Tellor report more than four hours old as frozen. When the selected feed is unusable, the PriceFeed status machine returns its stored last-good price, and recovery to Chainlink depends on that status. Liveness caveat (re-verified at finalized Ethereum block 26577179, hash 0x113c6410bb468033cec1cbb7ce49a536c697cc308ed927fbcac9a88835dad3cf, 2026-12-07T08:35:35Z): PriceFeed.status() was 0 (Chainlink working at $1,502.46, age 324s), TIMEOUT() 14400, MAX_PRICE_DEVIATION_FROM_PREVIOUS_ROUND() 50% and MAX_PRICE_DIFFERENCE_BETWEEN_ORACLES() 5%. TellorCaller.getTellorCurrentValue(1) returned (true, $1,486.1750, 2026-12-07T05:30:23Z), aged 11,112 seconds (3.09 hours, within TIMEOUT). Tellor previously experienced a 143.74-hour reporting outage between 2026-11-25T20:47:47Z and 2026-12-01T20:31:59Z (leaving it more than 3 days 18 hours stale at block 26521647 on 2026-11-29). Since resuming on 2026-12-01, 33 consecutive Tellor ETH/USD reports arrived at 14,448s to 15,660s (4.01h to 4.35h) intervals, briefly crossing Liquity's 14,400-second TIMEOUT before each update; if Chainlink fails during a Tellor staleness window or outage, PriceFeed retains its stored lastGoodPrice rather than failing over to Tellor.",
+        "observedAt": "2026-12-07",
         "collateralParameters": [
           {
             "asset": "ETH",

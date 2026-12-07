@@ -196,10 +196,10 @@
         "url": "https://docs.ethena.fi/backing-custody-and-security/real-time-dashboards"
       },
       {
-        "label": "Ethena August custodian report (2026-08-26 snapshot, published 2026-09-03)",
-        "url": "https://ethena.fi/blog/custodian-attestations-of-assets-backing-usde-august-3"
+        "label": "Ethena October custodian report (2026-10-21 snapshot, published 2026-11-05)",
+        "url": "https://ethena.fi/blog/custodian-attestations-of-assets-backing-usde-october-2"
       }
     ],
-    "uncertainty": "Ethena names Copper, Ceffu, and Fireblocks as off-exchange settlement providers and states that protocol assets remain beneficially owned by the protocol, while Copper and Ceffu use commingled omnibus wallets. Provider allocation shares across the stablecoin, DeFi lending, RWA, institutional lending, and crypto-basis categories, and contractual outcomes in each provider or exchange insolvency, are not public. The issuer custodian report published 2026-09-03 also names Anchorage Digital Bank and Kraken Custody at its 2026-08-26 snapshot, plus Coinbase on-chain wallets and an Ethena FalconX SPV using Anchorage and BitGo. These dated observations are not current allocation shares or proof of uniform custody arrangements across the strategy basket; the historical off-exchange provider roster is retained."
+    "uncertainty": "Ethena names Copper, Ceffu, and Fireblocks as off-exchange settlement providers and states that protocol assets remain beneficially owned by the protocol, while Copper and Ceffu use commingled omnibus wallets. Provider allocation shares across the stablecoin, DeFi lending, RWA, institutional lending, and crypto-basis categories, and contractual outcomes in each provider or exchange insolvency, are not public. Checked 2026-12-07: the latest published custodian report (2026-10-21 23:59 UTC snapshot, published 2026-11-05; no November 2026 report published yet on ethena.fi/blog) verifies Copper ($0.611bn), Ceffu ($0.524bn, or $0.542bn including unsettled balances), Anchorage Digital Bank ($0.727bn), Kraken Custody ($41,323), an Ethena x FalconX SPV ($0.251bn across Anchorage Digital Bank, Kraken Custody, and BitGo), Coinbase Onchain Wallets ($2.451bn), and a Ripple Prime attestation section alongside the MintRedeem contract ($73.894m) and Reserve Fund ($62.050m) against 4.657bn circulating USDe. These dated snapshot observations are not current allocation shares or proof of uniform custody arrangements across the strategy basket; the historical off-exchange provider roster is retained."
   }
 }
