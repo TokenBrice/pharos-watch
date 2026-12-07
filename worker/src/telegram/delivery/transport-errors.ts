@@ -95,6 +95,12 @@ function isBlockedLifecycleDescription(description: string): boolean {
   );
 }
 
+function isTransientRemoteMediaFetchDescription(description: string): boolean {
+  return /(?:failed to get http url content|wrong file identifier\/http url specified|webpage_curl_failed|wrong type of the web page content)/i.test(
+    description,
+  );
+}
+
 function failure(
   errorClass: TelegramTransportErrorClass,
   options: Partial<Omit<TelegramTransportFailure, "errorClass">> = {},
@@ -146,6 +152,9 @@ export function classifyTelegramResponseFailure(
   }
   if (statusCode === 403 || isBlockedLifecycleDescription(description)) {
     return failure("blocked", { blocked: true, delivery: "blocked" });
+  }
+  if (statusCode === 400 && isTransientRemoteMediaFetchDescription(description)) {
+    return failure("server_error", { retryable: true, permanentFailure: false });
   }
   if (statusCode >= 400 && statusCode < 500) return failure("bad_request");
   return failure("unknown", { retryable: true, permanentFailure: false });

@@ -6,8 +6,13 @@ import { runWithOverloadRetry } from "../../lib/d1-overload-retry";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { parseJson } from "../../lib/json-parse";
 import {
+  cancelResponseBodyQuietly,
+  isResponseBodyTooLargeError,
+  readResponseBytesWithinLimitWithSignal,
+} from "../../lib/response-body";
+import {
   buildTelegramMessage,
-  sendPhotoToChat,
+  sendPhotoBytesToChat,
   sendToChat,
   type SendToChatResult,
   type TelegramCreds,
@@ -44,6 +49,8 @@ const TELEGRAM_DIGEST_OUTBOX_TERMINAL_REVIEW_SEC = 7 * 86_400;
 const TELEGRAM_DIGEST_OUTBOX_MAX_SUCCESS_ACTIONS = 20;
 const TELEGRAM_DIGEST_OUTBOX_MAX_BACKOFF_SEC = 60 * 60;
 const SAFETY_MAP_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+const DIGEST_MAP_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
+const DIGEST_MAP_IMAGE_FETCH_TIMEOUT_MS = 10_000;
 
 export type TelegramDigestKind = "daily" | "weekly";
 export type TelegramDigestMediaState = "none" | "pending" | "sent";
@@ -852,6 +859,120 @@ function buildDeliveryResult(
   };
 }
 
+function preConnectRetryableMediaFailure(
+  errorClass: "network" | "timeout",
+): SendToChatResult {
+  return {
+    ok: false,
+    blocked: false,
+    retryable: true,
+    permanentFailure: false,
+    statusCode: null,
+    errorClass,
+    delivery: "retryable_failure",
+    retryAfterSec: null,
+    definitelyUnsent: true,
+  };
+}
+
+/**
+ * Download and validate the dated Safety Score PNG before contacting Telegram.
+ * The response body is fully consumed or cancelled before returning so the
+ * subsequent multipart upload stays within the single-connection outbox budget.
+ */
+async function fetchDigestMapImageBytes(
+  editionKey: string,
+  imageUrl: string,
+  signal?: AbortSignal,
+): Promise<{ ok: true; bytes: Uint8Array<ArrayBuffer> } | { ok: false; result: SendToChatResult }> {
+  if (signal?.aborted) {
+    return { ok: false, result: preConnectRetryableMediaFailure("timeout") };
+  }
+  const fetchSignal = signal
+    ? AbortSignal.any([signal, AbortSignal.timeout(DIGEST_MAP_IMAGE_FETCH_TIMEOUT_MS)])
+    : AbortSignal.timeout(DIGEST_MAP_IMAGE_FETCH_TIMEOUT_MS);
+
+  let response: Response;
+  try {
+    response = await fetch(imageUrl, { signal: fetchSignal });
+  } catch (error) {
+    const isTimeout =
+      fetchSignal.aborted
+      || (error instanceof Error && (error.name === "AbortError" || error.name === "TimeoutError"));
+    logWorkerEvent({
+      scope: "lib",
+      level: "warn",
+      event: "telegram_digest_map_fetch_failed",
+      message: "Failed to download digest Safety Score map before Telegram upload",
+      error,
+      metadata: { editionKey, reason: isTimeout ? "timeout" : "network" },
+    });
+    return { ok: false, result: preConnectRetryableMediaFailure(isTimeout ? "timeout" : "network") };
+  }
+
+  if (response.status !== 200) {
+    await cancelResponseBodyQuietly(response);
+    logWorkerEvent({
+      scope: "lib",
+      level: "warn",
+      event: "telegram_digest_map_fetch_failed",
+      message: "Digest Safety Score map returned non-200 status before Telegram upload",
+      metadata: { editionKey, reason: "http_status", statusCode: response.status },
+    });
+    return { ok: false, result: preConnectRetryableMediaFailure("network") };
+  }
+
+  const contentType = response.headers.get("Content-Type")?.toLowerCase() ?? "";
+  if (!contentType.startsWith("image/png")) {
+    await cancelResponseBodyQuietly(response);
+    logWorkerEvent({
+      scope: "lib",
+      level: "warn",
+      event: "telegram_digest_map_fetch_failed",
+      message: "Digest Safety Score map returned unexpected content type before Telegram upload",
+      metadata: { editionKey, reason: "invalid_content_type", contentType: contentType.slice(0, 64) || "missing" },
+    });
+    return { ok: false, result: preConnectRetryableMediaFailure("network") };
+  }
+
+  let bytes: Uint8Array<ArrayBuffer>;
+  try {
+    bytes = await readResponseBytesWithinLimitWithSignal(response, DIGEST_MAP_IMAGE_MAX_BYTES, fetchSignal);
+  } catch (error) {
+    await cancelResponseBodyQuietly(response);
+    const isOversized = isResponseBodyTooLargeError(error);
+    const isTimeout =
+      !isOversized
+      && (fetchSignal.aborted
+        || (error instanceof Error && (error.name === "AbortError" || error.name === "TimeoutError")));
+    logWorkerEvent({
+      scope: "lib",
+      level: "warn",
+      event: "telegram_digest_map_fetch_failed",
+      message: "Failed to read digest Safety Score map bytes before Telegram upload",
+      error,
+      metadata: {
+        editionKey,
+        reason: isOversized ? "oversized" : isTimeout ? "timeout" : "network",
+      },
+    });
+    return { ok: false, result: preConnectRetryableMediaFailure(isTimeout ? "timeout" : "network") };
+  }
+
+  if (bytes.byteLength === 0 || bytes.byteLength > DIGEST_MAP_IMAGE_MAX_BYTES) {
+    logWorkerEvent({
+      scope: "lib",
+      level: "warn",
+      event: "telegram_digest_map_fetch_failed",
+      message: "Digest Safety Score map body was empty or oversized before Telegram upload",
+      metadata: { editionKey, reason: bytes.byteLength === 0 ? "empty_body" : "oversized", bytes: bytes.byteLength },
+    });
+    return { ok: false, result: preConnectRetryableMediaFailure("network") };
+  }
+
+  return { ok: true, bytes };
+}
+
 async function transitionFailedDigestSend(
   db: D1Database,
   claim: TelegramDigestOutboxClaim,
@@ -1013,13 +1134,24 @@ export async function deliverTelegramDigestEdition(
       });
     }
     throwIfAborted(signal);
-    const photoResult = await sendPhotoToChat(
-      claim.row.target_chat_id,
+    const mapFetch = await fetchDigestMapImageBytes(
+      claim.row.edition_key,
       claim.row.map_image_url,
-      `<b>Safety Score map · ${claim.row.map_date}</b>`,
-      creds.botToken,
-      { signal },
+      signal,
     );
+    const photoResult = mapFetch.ok
+      ? await sendPhotoBytesToChat(
+          claim.row.target_chat_id,
+          {
+            bytes: mapFetch.bytes,
+            filename: `safety-map-${claim.row.map_date}.png`,
+            contentType: "image/png",
+          },
+          `<b>Safety Score map · ${claim.row.map_date}</b>`,
+          creds.botToken,
+          { signal },
+        )
+      : mapFetch.result;
     const completedAt = Math.floor(Date.now() / 1000);
     if (photoResult.ok) {
       await advanceAcceptedMedia(db, claim, completedAt);
