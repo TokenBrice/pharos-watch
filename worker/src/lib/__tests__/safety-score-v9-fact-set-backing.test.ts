@@ -3,8 +3,8 @@ import type mechanismReviewOverlaysAsset from "@shared/data/safety-score-v9/mech
 import { buildSafetyScoreV9BaselineExtension as buildBaseExt, type V9ExtensionRegistryMeta as RegMeta } from "../safety-score-v9/extension";
 import { computeSafetyScoreV9ReserveExposureKey as expKey } from "../safety-score-v9/fact-set-schema";
 import { compileSafetyScoreV9FactSetFromFixedInput as compileFacts, compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension as compileIso, materializeSafetyScoreV9FactSetExtension as matExt, type SafetyScoreV9FactSetExtensionV2 as ExtV2 } from "../safety-score-v9/fact-set";
-import { makeV9Extension as mkExt, makeV9FixedInput as mkFixed, v9Status } from "../../test-helpers/v9-fixed-input";
-import { CEILING_BOOKS as CBOOKS, compileCeilingCard as compCeil, eligibleReserveMeta as eligMeta, mintMeta, reviewDatedOn } from "./safety-score-v9-reserve-admission.test-support";
+import { makeV9Extension as mkExt, makeV9FixedInput as mkFixed, makeV9TwoAssetFixedInput as mkTwo, v9Status } from "../../test-helpers/v9-fixed-input";
+import { CEILING_BOOKS as CBOOKS, compileCeilingCard as compCeil, eligibleReserveMeta as eligMeta, LIVE_RESERVES_CONFIG as LIVE_CFG, mintMeta, reviewDatedOn } from "./safety-score-v9-reserve-admission.test-support";
 import { buildSafetyScoreV9Candidate as buildCand } from "../safety-score-v9/candidate";
 import { createAssetBuildContext as mkCtx, createRuntimeGapVerdict as mkGapVerdict, type AssetBuildContext as BuildCtx } from "../safety-score-v9/fact-set-context";
 import { normalizeFixedInput as normFixed } from "../report-cards-fixed-input";
@@ -276,7 +276,21 @@ describe("v10.48 age-only expired composition attribution", () => {
     expect(fresh!.dependencies.diagnostics.issueCodes).toContain("outside-active-set:usdc-circle");
     expect(exp).toMatchObject({ reserveExposures: [], dependencies: { edges: bare!.dependencies.edges, diagnostics: bare!.dependencies.diagnostics }, gaps: expect.arrayContaining([expect.objectContaining({ reasonCode: "missing-reserve-composition" })]) });
     const split = compCeil({ ...CBOOKS.tracked(), reserveReview: { ...CBOOKS.tracked().reserveReview!, nonLinkDispositions: [{ reserveIndex: 0, reserveName: "USDC held in reserve", pct: 50, disposition: "basket-needs-split", rationale: "Split pending." }] } }, AGE_CLK).facts;
-    expect([split.expiredReviewedAdmittedReserveScore, split.gaps.some((g) => g.reasonCode === "missing-reserve-composition")]).toEqual([undefined, true]);
+    expect([exp!.expiredReviewedAdmittedReserveScore, split.expiredReviewedAdmittedReserveScore, split.gaps.some((g) => g.reasonCode === "missing-reserve-composition")]).toEqual([undefined, undefined, true]);
+  });
+
+  it("caps serial-only tracked wrappers", () => {
+    const beta: RegMeta = { ...CBOOKS.strong(), id: "beta" };
+    const alpha: RegMeta = { ...beta, id: "alpha", variantOf: "beta", variantKind: "risk-absorption", liveReservesConfig: LIVE_CFG, proofOfReserves: undefined,
+      reserves: [{ name: "Vault", pct: 100, risk: "medium", coinId: "beta", depType: "wrapper", assetClass: "protocol-position", issuerOrObligor: "Vault", riskFactors: ["smart-contract", "liquidity", "market"], liquidityHorizon: "unknown" }] };
+    const [f, e] = [FRESH_SEC, AGE_CLK].map((clockSec) => {
+      const r = buildCand({ fixedInput: mkTwo({ clockSec, omitAlphaReserve: true }), publishedAtSec: clockSec + 10, registry: { metaById: new Map([["alpha", alpha], ["beta", beta]]) }, includeReserveCompositionAdmission: true });
+      const card = r.candidate.cards.find((c) => c.id === "alpha")!, bk = card.breakdowns!.backing;
+      return { card, facts: r.compiledFacts.assets.find((a) => a.assetId === "alpha")!, res: bk.groups.find((g) => g.key === "reserves")!.score!, residual: bk.components.find((c) => c.key.startsWith("reserve:unclassified-residual")) };
+    });
+    expect([f!.res < 50, e!.card.reserveCompositionAdmission?.reasons, e!.facts.gaps.some((g) => g.reasonCode === "expired-reviewed-reserve-composition"), e!.res <= f!.res + 1e-6]).toEqual([true, ["beyond-age-budget"], true, true]);
+    expect(e!.facts.expiredReviewedAdmittedReserveScore).toBeCloseTo(f!.res, 6);
+    expect(e!.residual).toMatchObject({ score: expect.closeTo(f!.res, 6), admittedScoreCeiling: expect.closeTo(f!.res, 6) });
   });
 
   it("keeps origin treatment when the admitted rows cannot compile", () => {

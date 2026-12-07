@@ -567,6 +567,14 @@ describe("Safety Score v9 wrapper backing inheritance", () => {
     expect(result.score).toBeCloseTo(parentBackingScore, 6);
     expect(result.contributions).toContainEqual(expect.objectContaining({ componentKey: "reserve:inherited-backing:parent", score: parentBackingScore }));
   });
+
+  it("never inherits from empty curated envelopes and obeys admittedScoreCeiling", () => {
+    const b = missingReserveAsset(parentClaim(90.5, { admittedClaimEvidenceRefIds: ["wrapper:research-overlay"] }));
+    const c = evaluateReserveInput(b);
+    const u = { ...b, gaps: [{ ...b.gaps[0]!, ...factorGap("reserve-composition", "U") }] };
+    const cap = evaluateReserveInput({ ...u, admittedScoreCeiling: 46.9 });
+    expect([contrib(c, "reserve:inherited-backing:parent"), c.score, evaluateReserveInput(u).score, contrib(cap, "reserve:inherited-backing:parent"), cap.score]).toEqual([undefined, 35, 50, undefined, 46.9]);
+  });
 });
 
 describe("v10.19 allocation-weighted Morpho lender Backing", () => {
