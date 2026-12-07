@@ -2333,10 +2333,12 @@ export function collectSeoStaticCheckResult({
       const filePath = path.join(outDir, localPath.replace(/^\/+/, ""));
       // R2-first exports omit out/og/v2/: admit a canonical /og/v2/ identity only
       // when it matches this route's registered preview-map entry (allowing
-      // /depeg/ hub fallback for unverified-peak /depeg/<event>/ pages and "/"
-      // fallback on non-public chrome routes absent from the map), or exists on
-      // disk in out/. Never poison other routes via missingOgImagePaths on a
-      // route-specific /og/v2/ mismatch.
+      // /depeg/ hub fallback for unverified-peak /depeg/<event>/ pages,
+      // /learn/scenarios/ hub fallback for noindex withdrawn/draft dossier
+      // notices absent from the map, and "/" fallback on non-public chrome
+      // routes absent from the map), or exists on disk in out/. Never poison
+      // other routes via missingOgImagePaths on a route-specific /og/v2/
+      // mismatch.
       const routePreviewUrl = socialPreviewUrlByRoute.get(record.route);
       const isAllowedMappedEvergreenPreview =
         localPath.startsWith("/og/v2/")
@@ -2344,6 +2346,12 @@ export function collectSeoStaticCheckResult({
         && (
           routePreviewUrl === localPath
           || (record.route.startsWith("/depeg/") && socialPreviewUrlByRoute.get("/depeg/") === localPath)
+          || (
+            !record.indexable
+            && !socialPreviewUrlByRoute.has(record.route)
+            && FAILURE_SCENARIO_DOSSIER_ROUTE_PATTERN.test(record.route)
+            && socialPreviewUrlByRoute.get("/learn/scenarios/") === localPath
+          )
           || (!socialPreviewUrlByRoute.has(record.route) && socialPreviewUrlByRoute.get("/") === localPath)
         );
       if (!isAllowedMappedEvergreenPreview && !fs.existsSync(filePath)) {
