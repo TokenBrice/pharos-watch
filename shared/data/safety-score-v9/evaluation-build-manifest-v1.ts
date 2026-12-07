@@ -1386,7 +1386,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "worker/src/lib/safety-score-v9/xaut-supply-attribution-contract.ts",
-      "sha256": "dd5c2cb6144c878038d08a8607d0e178707885613a3d27f9fea1c9cc0a96f2cc"
+      "sha256": "c2e8a5fd0c001a40d4db4472d933a1eb7d7a6ad2f5bce86f7a1fd43c4f357b66"
     },
     {
       "path": "worker/src/lib/sensitive-metadata.ts",
@@ -1411,7 +1411,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
       "r2Key": "captures/lusd-liquity/2026-12-06-block-26571112-shock-coverage.json.gz"
     }
   ],
-  "digest": "1aa83eb71cb5a5a890f2c0e448657e970aabf687fc5e8d59f45d612a252aea61"
+  "digest": "397c90bc6005b3489a8188f15b1a4cee9a944328be7a54039ddb282ca1e42c70"
 } as const;
 
 export const SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST =

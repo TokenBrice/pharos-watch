@@ -764,6 +764,37 @@ describe("XAUT transparency source and route inventory fail closed", () => {
     expect(buildXautRepresentationGroupInventory()).toBeNull();
   });
 
+  it("preserves the representation-group inventory and packet validation when a member route is retired", () => {
+    const observation = xautObservation();
+    const beforeInventory = buildXautRepresentationGroupInventory()!;
+    const beforePacket = deriveXautRepresentationGroupSupplyAttribution({
+      aggregateSupplyUsd: XAUT_AGGREGATE_SUPPLY_USD,
+      registryFingerprint: REGISTRY_FINGERPRINT,
+      scoringClockSec: CLOCK_SEC,
+      observation,
+    })!;
+    const member = routes.find((route) => route.representationId === "xaut0-omnichain")!;
+    Object.assign(member, {
+      reviewDisposition: "retired",
+      retiredReason: "Retired member route to verify pooled inventory preservation",
+      scope: "unknown", routeClass: "unknown", issuanceModel: "unknown", semantics: "unknown", riskTier: "opaque-or-unknown",
+    });
+    const afterInventory = buildXautRepresentationGroupInventory();
+    expect(afterInventory?.digest).toBe(beforeInventory.digest);
+    expect(xautRepresentationGroupAttributionValidationError({
+      attribution: beforePacket,
+      aggregateSupplyUsd: XAUT_AGGREGATE_SUPPLY_USD,
+      registryFingerprint: REGISTRY_FINGERPRINT,
+      clockSec: CLOCK_SEC,
+    })).toBeNull();
+    expect(deriveXautRepresentationGroupSupplyAttribution({
+      aggregateSupplyUsd: XAUT_AGGREGATE_SUPPLY_USD,
+      registryFingerprint: REGISTRY_FINGERPRINT,
+      scoringClockSec: CLOCK_SEC,
+      observation,
+    })?.routeInventoryDigest).toBe(beforeInventory.digest);
+  });
+
   it("names a non-safe observation field as malformed rather than admitting it", () => {
     expect(xautLockMintIdentityValidationError(corruptXautObservation(
       xautObservation(), "blockNumber", Number.MAX_SAFE_INTEGER + 1,
