@@ -24,10 +24,12 @@ import {
 import {
   BLACKLIST_TRACKED_STABLECOIN_IDS,
   CONTRACT_CONFIGS,
+  ETHENA_FULL_RESTRICTED_STAKER_ROLE,
   getBlacklistConfigsForSymbolAndChain,
   getBlacklistEventBySignature,
   getBlacklistEventByTopic,
   getBlacklistTopicHashes,
+  getBlacklistTopicQueries,
 } from "../blacklist-contracts";
 import { parseEvmLogsWithCoverage, shouldPreferRpcLogScan } from "../../cron/blacklist/evm-source";
 
@@ -181,7 +183,7 @@ describe("blacklist-contracts shared metadata alignment", () => {
     }
 
     const deferred = getDeferredBlacklistCoverage();
-    expect(deferred).toHaveLength(20);
+    expect(deferred).toHaveLength(26);
     const deferredEntries = manifest.filter((entry) => entry.status === "deferred");
     expect(deferredEntries).toHaveLength(deferred.length);
     const wave1 = deferredEntries.filter((e) => e.stablecoinId === "usdf-falcon" || e.stablecoinId === "usdgo-osl");
@@ -261,7 +263,7 @@ describe("blacklist-contracts shared metadata alignment", () => {
       "usdx-hex-trust:ethereum", "aid-gaib:ethereum",
       "tgbp-tokenised:ethereum", "tgbp-tokenised:avalanche",
       "eurc-circle:ethereum", "buidl-blackrock:ethereum",
-      "usdf-falcon:ethereum", "usdgo-osl:ethereum", "usd0-usual:ethereum",
+      "usdf-falcon:ethereum", "usdgo-osl:ethereum", "usd0-usual:ethereum", "susde-ethena:ethereum",
     ]));
     const byId = (id: string) => CONTRACT_CONFIGS.find((c) => c.stablecoinId === id)!;
     expect(byId("usdf-falcon")).toMatchObject({
@@ -277,6 +279,17 @@ describe("blacklist-contracts shared metadata alignment", () => {
     expect(usd0.bootstrapWindows!.flat()).toEqual([19_932_960, 24_641_011, 24_641_012, 24_641_525, 24_641_526,
       24_642_026, 24_642_027, 24_642_775, 24_642_776, 26_499_592]);
     expect(getDeferredBlacklistCoverage().filter((e) => e.symbol === "USD0").map((e) => e.chainId)).toEqual(["arbitrum", "base", "bsc"]);
+    const susde = byId("susde-ethena");
+    expect(ETHENA_FULL_RESTRICTED_STAKER_ROLE).toBe(keccak256(toBytes("FULL_RESTRICTED_STAKER_ROLE")));
+    expect(susde).toMatchObject({ stablecoin: "SUSDE", startBlock: 18_571_359, decimals: 18, events: [
+      { signature: "RoleGranted(bytes32,address,address)", eventType: "blacklist", addressTopicIndex: 2, hasAmount: false, indexedTopicFilter: { index: 1, value: ETHENA_FULL_RESTRICTED_STAKER_ROLE } },
+      { signature: "RoleRevoked(bytes32,address,address)", eventType: "unblacklist", addressTopicIndex: 2, hasAmount: false, indexedTopicFilter: { index: 1, value: ETHENA_FULL_RESTRICTED_STAKER_ROLE } },
+    ] });
+    expect(susde.bootstrapWindows!.flat()).toEqual([18_571_359, 25_000_000, 25_000_001, 26_575_296]);
+    expect(getBlacklistTopicQueries(susde)).toEqual(susde.events.map((e) => ({ topicHash: e.topicHash, indexedTopic: e.indexedTopicFilter })));
+    expect(getBlacklistEventByTopic(susde, susde.events[0]!.topicHash, [susde.events[0]!.topicHash, ETHENA_FULL_RESTRICTED_STAKER_ROLE])?.eventType).toBe("blacklist");
+    expect(getBlacklistEventByTopic(susde, susde.events[0]!.topicHash, [susde.events[0]!.topicHash, `0x${"0".repeat(64)}`])).toBeUndefined();
+    expect(getDeferredBlacklistCoverage().filter((e) => e.symbol === "SUSDE").map((e) => e.chainId)).toEqual(["arbitrum", "avalanche", "base", "bsc", "optimism", "plasma"]);
   });
 
   it("resolves first-wave topics, Arbitrum startBlocks, USDP, topic lookups, and RPC bootstrap blocks", () => {

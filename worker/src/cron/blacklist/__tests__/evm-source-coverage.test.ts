@@ -826,4 +826,26 @@ describe("EVM blacklist contiguous coverage", () => {
     ).rejects.toThrow("lease lost");
     expect(fetchEvmLogsForTopicWithCompleteness).not.toHaveBeenCalled();
   });
+
+  it("propagates indexedTopicFilter to explorer and RPC fallback queries", async () => {
+    const role = { index: 1 as const, value: "0x0a4af4bcc1942295207d9f047442ebdae6170a6e324850f758b14cf99b65c3bd" };
+    const base = makeConfig("ethereum", [TOPIC_A, TOPIC_B]);
+    const config = { ...base, chain: { ...base.chain, evmChainId: 1 }, events: base.events.map((e) => ({ ...e, indexedTopicFilter: role, addressTopicIndex: 2 })) };
+    vi.mocked(fetchEvmLogsForTopicWithCompleteness).mockResolvedValue({ logs: [], complete: true, scannedToBlock: 199, calls: 1, maxDepth: 0 });
+    await fetchEvmEventsIncremental(mockD1(), config, "key", 100, new Map(), makeBudget(), limiter, undefined, undefined, 274);
+    expect(vi.mocked(fetchEvmLogsForTopicWithCompleteness).mock.calls.map((c) => [c[2], c[11]])).toEqual([[TOPIC_A, role], [TOPIC_B, role]]);
+
+    vi.clearAllMocks();
+    const rpc: ChainRpcConfig = { chainId: "ethereum", chainName: "Ethereum", type: "evm", explorerUrl: "https://etherscan.io",
+      endpoints: [{ url: "https://eth.invalid", operator: "alchemy", keyed: true, position: "registry", stateHistory: "archive", logsHistory: "full" }] };
+    vi.mocked(getChainRpc).mockReturnValue(rpc);
+    vi.mocked(getAlchemyBlockNumber).mockResolvedValue(274);
+    vi.mocked(fetchEvmLogsForTopicWithCompleteness).mockResolvedValue({ logs: [], complete: false, scannedToBlock: 99, calls: 1, maxDepth: 0, failureReason: "etherscan-api-error" });
+    vi.mocked(fetchAlchemyLogs).mockResolvedValue({ logs: [], complete: true, scannedToBlock: 199, calls: 1, maxDepth: 0 });
+    await fetchEvmEventsIncremental(mockD1(), config, "key", 100, new Map(), makeBudget(), limiter, undefined, new Map([["ethereum", rpc]]), 274);
+    expect(vi.mocked(fetchAlchemyLogs).mock.calls.map((c) => c[2])).toEqual([
+      [{ index: 0, value: TOPIC_A }, role],
+      [{ index: 0, value: TOPIC_B }, role],
+    ]);
+  });
 });

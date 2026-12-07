@@ -36,6 +36,8 @@ const WAVE1_PILOT_REVIEWER = "FreezeWatch Wave-1 Ethereum pilot review";
 const WAVE1_PILOT_REVIEWED_AT = "2026-11-26";
 const WAVE2A_REVIEWER = "FreezeWatch Wave-2A Ethereum review";
 const WAVE2A_REVIEWED_AT = "2026-12-04";
+const WAVE2B1_REVIEWER = "FreezeWatch Wave-2B-1 Ethereum review";
+const WAVE2B1_REVIEWED_AT = "2026-12-07";
 
 const DEFERRED_BLACKLIST_COVERAGE_MANIFEST = [
   { symbol: "AID", stablecoinId: "aid-gaib", chainId: "base", reason: "deferred_contract_creation_verification" },
@@ -62,6 +64,16 @@ const DEFERRED_BLACKLIST_COVERAGE_MANIFEST = [
   { symbol: "USD0", stablecoinId: "usd0-usual", chainId: "arbitrum", reason: "deferred_contract_creation_verification", reviewer: WAVE2A_REVIEWER, reviewedAt: WAVE2A_REVIEWED_AT },
   { symbol: "USD0", stablecoinId: "usd0-usual", chainId: "base", reason: "deferred_contract_creation_verification", reviewer: WAVE2A_REVIEWER, reviewedAt: WAVE2A_REVIEWED_AT },
   { symbol: "USD0", stablecoinId: "usd0-usual", chainId: "bsc", reason: "deferred_contract_creation_verification", reviewer: WAVE2A_REVIEWER, reviewedAt: WAVE2A_REVIEWED_AT },
+  // Wave-2B-1 susde-ethena ships Ethereum StakedUSDeV2 FULL_RESTRICTED_STAKER_ROLE (RoleGranted/RoleRevoked) only;
+  // LockedAmountRedistributed under destroy is intentionally deferred per owner decision D4 pending owner wording lock.
+  // Supported-scanner EVM OFT deployments need their own event/creation-block review; Plasma is material (~19%) on an
+  // unsupported scanner chain (remaining peripheral/unpeered OFT and non-EVM deployments stay out of scanner scope).
+  { symbol: "SUSDE", stablecoinId: "susde-ethena", chainId: "arbitrum", reason: "deferred_contract_creation_verification", reviewer: WAVE2B1_REVIEWER, reviewedAt: WAVE2B1_REVIEWED_AT },
+  { symbol: "SUSDE", stablecoinId: "susde-ethena", chainId: "avalanche", reason: "deferred_contract_creation_verification", reviewer: WAVE2B1_REVIEWER, reviewedAt: WAVE2B1_REVIEWED_AT },
+  { symbol: "SUSDE", stablecoinId: "susde-ethena", chainId: "base", reason: "deferred_contract_creation_verification", reviewer: WAVE2B1_REVIEWER, reviewedAt: WAVE2B1_REVIEWED_AT },
+  { symbol: "SUSDE", stablecoinId: "susde-ethena", chainId: "bsc", reason: "deferred_contract_creation_verification", reviewer: WAVE2B1_REVIEWER, reviewedAt: WAVE2B1_REVIEWED_AT },
+  { symbol: "SUSDE", stablecoinId: "susde-ethena", chainId: "optimism", reason: "deferred_contract_creation_verification", reviewer: WAVE2B1_REVIEWER, reviewedAt: WAVE2B1_REVIEWED_AT },
+  { symbol: "SUSDE", stablecoinId: "susde-ethena", chainId: "plasma", reason: "deferred_unsupported_chain_scanner", reviewer: WAVE2B1_REVIEWER, reviewedAt: WAVE2B1_REVIEWED_AT },
 ] as const satisfies ReadonlyArray<{
   symbol: BlacklistStablecoin;
   stablecoinId: string;

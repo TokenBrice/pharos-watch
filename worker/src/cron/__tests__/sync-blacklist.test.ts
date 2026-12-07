@@ -45,6 +45,8 @@ vi.mock("../../lib/blacklist-contracts", () => ({
     },
   ],
   getBlacklistTopicHashes: (config: { events: Array<{ topicHash: string }> }) => [...new Set(config.events.map((e) => e.topicHash))],
+  getBlacklistTopicQueries: (config: { events: Array<{ topicHash: string; indexedTopicFilter?: { index: 1 | 2; value: string } }> }) =>
+    config.events.map((e) => (e.indexedTopicFilter ? { topicHash: e.topicHash, indexedTopic: e.indexedTopicFilter } : { topicHash: e.topicHash })),
   getBlacklistEventByTopic: (
     config: { events: Array<{ topicHash: string; signature: string; eventType: string; hasAmount: boolean }> },
     topicHash: string | null | undefined,
@@ -958,7 +960,7 @@ describe("syncBlacklist", () => {
     expect(result.itemCount).toBe(0);
     const metadata = {
       ...JSON.parse(result.metadata),
-      configLag: Object.fromEntries(Array.from({ length: 69 }, (_, i) => [i, { cursorKind: "evm_block", frontier: 19_960_000, safeHead: 20_000_000, lag: 40_000 }])),
+      configLag: Object.fromEntries(Array.from({ length: 70 }, (_, i) => [i, { cursorKind: "evm_block", frontier: 19_960_000, safeHead: 20_000_000, lag: 40_000 }])),
     };
     const pack = (data: Record<string, unknown>) => compactCronMetadataForPersistence(JSON.stringify(data), undefined, "sync-blacklist");
     const meta = JSON.parse(pack(metadata).metadata!);

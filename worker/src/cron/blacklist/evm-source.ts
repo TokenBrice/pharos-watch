@@ -8,11 +8,13 @@ import {
   resolveBlockTimestamps,
   type AlchemyLogEntry,
   type AlchemyLogsFetchResult,
+  type AlchemyTopicFilter,
 } from "../../lib/alchemy-logs";
 import { throwIfAborted } from "../../lib/abort";
 import {
   getBlacklistEventByTopic,
-  getBlacklistTopicHashes,
+  getBlacklistTopicQueries,
+  type BlacklistTopicQuery,
   type ContractEventConfig,
 } from "../../lib/blacklist-contracts";
 import type { BlacklistEventType } from "@shared/types/blacklist";
@@ -150,7 +152,7 @@ function buildEvmBlacklistRow(
   rowSuffix = "",
   eventTypeOverride?: BlacklistEventType,
 ): BlacklistRow | null {
-  const eventDef = getBlacklistEventByTopic(config, log.topics[0]);
+  const eventDef = getBlacklistEventByTopic(config, log.topics[0], log.topics);
   if (!eventDef) return null;
   const eventType = eventTypeOverride ?? eventDef.eventType;
 
@@ -188,7 +190,7 @@ export function parseEvmLogsWithCoverage(
   let droppedForTimestamp = 0;
   let coverageCeiling: number | null = null;
   for (const log of logs) {
-    const eventDef = getBlacklistEventByTopic(config, log.topics[0]);
+    const eventDef = getBlacklistEventByTopic(config, log.topics[0], log.topics);
     if (!eventDef) continue;
     try {
     if (!/^0x[0-9a-f]{64}$/i.test(log.transactionHash)
@@ -423,12 +425,19 @@ async function scanEvmEventRange(
   };
   const fetchRpcWindow = async (
     target: RpcLogTarget,
-    topics: string[],
+    queries: readonly BlacklistTopicQuery[],
   ): Promise<{
     safeHead: number;
     scanToBlock: number;
     logs: AlchemyLogsFetchResult | null;
   }> => {
+    const topicFilters: AlchemyTopicFilter[] = [
+      { index: 0, value: queries.length === 1 ? queries[0]!.topicHash : queries.map((query) => query.topicHash) },
+    ];
+    const sharedIndexedTopic = queries[0]?.indexedTopic;
+    if (sharedIndexedTopic) {
+      topicFilters.push({ index: sharedIndexedTopic.index, value: sharedIndexedTopic.value });
+    }
     // Every topic must prove coverage against the same observed head. A newer
     // fallback head must not move the goalpost after earlier explorer topics.
     const observedSafeHead = getEvmSafeHead(evmChainId, target.chainHead);
@@ -453,7 +462,7 @@ async function scanEvmEventRange(
       const batch = start > end
         ? { logs: [], complete: true, scannedToBlock: end, calls: 0, maxDepth: 0 }
         : await fetchAlchemyLogs(target.rpcUrl, config.contractAddress,
-          [{ index: 0, value: topics.length === 1 ? topics[0]! : topics }], start, end,
+          topicFilters, start, end,
           runBudget.subrequestBudget, signal, { deadlineMs: runBudget.deadlineMs,
             endpoint: target.endpoint, headBlock: target.chainHead,
             maxSplitCalls: catchUpCalls == null ? undefined : catchUpCalls - calls });
@@ -485,8 +494,12 @@ async function scanEvmEventRange(
   };
 
 
-  const topicHashes = getBlacklistTopicHashes(config);
+  const topicQueries = getBlacklistTopicQueries(config);
   const preferRpcLogs = shouldPreferRpcLogScan(config.chain.chainId);
+  const canBatchRpcQueries = preferRpcLogs && topicQueries.every(
+    (query) => query.indexedTopic?.index === topicQueries[0]?.indexedTopic?.index
+      && query.indexedTopic?.value === topicQueries[0]?.indexedTopic?.value,
+  );
   throwIfAborted(signal);
   if (safeHead != null && fromBlock > safeHead + 1) {
     return {
@@ -499,16 +512,16 @@ async function scanEvmEventRange(
       safeHead,
       incomplete: true,
       coverageOutcome: "cursor_ahead",
-      topicCount: topicHashes.length,
+      topicCount: topicQueries.length,
       coveredTopicCount: 0,
       providerCalls: 0,
       maxSplitDepth: 0,
       failureSamples: [],
     };
   }
-  for (let topicIndex = 0; topicIndex < topicHashes.length; topicIndex++) {
-    const topicHash = topicHashes[topicIndex]!;
-    if (preferRpcLogs && topicIndex > 0) break;
+  for (let topicIndex = 0; topicIndex < topicQueries.length; topicIndex++) {
+    const query = topicQueries[topicIndex]!;
+    if (canBatchRpcQueries && topicIndex > 0) break;
     throwIfAborted(signal);
     if (blacklistRuntimeBudgetReached(runBudget)) {
       incomplete = true;
@@ -524,7 +537,7 @@ async function scanEvmEventRange(
     let sourceHadGap = false;
     let topicScannedToBlock: number | null = null;
     let noRangeRequired = false;
-    const rpcTopicHashes = preferRpcLogs && topicIndex === 0 ? topicHashes : [topicHash];
+    const rpcQueries = canBatchRpcQueries && topicIndex === 0 ? topicQueries : [query];
 
     if (!preferRpcLogs && !explorerUnavailable && safeHead != null) {
       const explorerWindow = EXPLORER_LOG_SCAN_WINDOWS[config.chain.chainId];
@@ -535,18 +548,33 @@ async function scanEvmEventRange(
         noRangeRequired = true;
         topicScannedToBlock = fromBlock - 1;
       } else {
-        const fetchedLogs = await fetchEvmLogsForTopicWithCompleteness(
-          evmChainId,
-          config.contractAddress,
-          topicHash,
-          apiKey,
-          fromBlock,
-          scanToBlock,
-          0,
-          rateLimit,
-          runBudget.subrequestBudget,
-          signal,
-        );
+        const fetchedLogs = query.indexedTopic
+          ? await fetchEvmLogsForTopicWithCompleteness(
+              evmChainId,
+              config.contractAddress,
+              query.topicHash,
+              apiKey,
+              fromBlock,
+              scanToBlock,
+              0,
+              rateLimit,
+              runBudget.subrequestBudget,
+              signal,
+              undefined,
+              query.indexedTopic,
+            )
+          : await fetchEvmLogsForTopicWithCompleteness(
+              evmChainId,
+              config.contractAddress,
+              query.topicHash,
+              apiKey,
+              fromBlock,
+              scanToBlock,
+              0,
+              rateLimit,
+              runBudget.subrequestBudget,
+              signal,
+            );
         providerCalls += fetchedLogs.calls;
         maxSplitDepth = Math.max(maxSplitDepth, fetchedLogs.maxDepth);
         if (fetchedLogs.failureReason && failureSamples.length < 4) {
@@ -593,7 +621,7 @@ async function scanEvmEventRange(
       if (rpcTarget) {
         chainHead = rpcTarget.chainHead;
         usedRpcLogs = true;
-        const rpcWindow = await fetchRpcWindow(rpcTarget, rpcTopicHashes);
+        const rpcWindow = await fetchRpcWindow(rpcTarget, rpcQueries);
         safeHead = rpcWindow.safeHead;
         let scanToBlock = rpcWindow.scanToBlock;
         let fetchedLogs = rpcWindow.logs;
@@ -616,7 +644,7 @@ async function scanEvmEventRange(
             if (failureSamples.length < 4) {
               failureSamples.push(`primary-failover:${primaryFailureReason}`.slice(0, 120));
             }
-            const fallbackWindow = await fetchRpcWindow(fallbackTarget, rpcTopicHashes);
+            const fallbackWindow = await fetchRpcWindow(fallbackTarget, rpcQueries);
             const fallbackLogs = fallbackWindow.logs;
             if (fallbackLogs && fallbackLogs.scannedToBlock > fetchedLogs.scannedToBlock) {
               providerCalls += fetchedLogs.calls;
@@ -697,7 +725,7 @@ async function scanEvmEventRange(
       apiError = true;
     }
     if (topicScannedToBlock != null && (topicScannedToBlock >= fromBlock || noRangeRequired)) {
-      coveredTopicCount += preferRpcLogs ? rpcTopicHashes.length : 1;
+      coveredTopicCount += canBatchRpcQueries ? rpcQueries.length : 1;
       minCoveredScannedToBlock =
         minCoveredScannedToBlock == null
           ? topicScannedToBlock
@@ -713,14 +741,14 @@ async function scanEvmEventRange(
       : allRows.filter((row) => row.block_number <= minCoveredScannedToBlock);
   const coveredMaxBlock = coveredRows.reduce((max, row) => Math.max(max, row.block_number), fromBlock - 1);
   const targetHead = safeHead == null ? null : Math.min(safeHead, ceilingBlock ?? Infinity);
-  if (!incomplete && !apiError && coveredTopicCount === topicHashes.length
+  if (!incomplete && !apiError && coveredTopicCount === topicQueries.length
     && (targetHead == null || minCoveredScannedToBlock == null || minCoveredScannedToBlock < targetHead)) {
     incomplete = true;
     failureSamples.push("behind-safe-head");
   }
   const coverageOutcome: BlacklistScanCoverageOutcome = incomplete
     ? "incomplete"
-    : coveredTopicCount < topicHashes.length
+    : coveredTopicCount < topicQueries.length
       ? coveredTopicCount > 0
         ? "missing_topic"
         : "provider_error"
@@ -738,11 +766,11 @@ async function scanEvmEventRange(
     apiError,
     chainHead,
     usedRpcLogs,
-    scannedToBlock: coveredTopicCount < topicHashes.length ? fromBlock - 1 : minCoveredScannedToBlock,
+    scannedToBlock: coveredTopicCount < topicQueries.length ? fromBlock - 1 : minCoveredScannedToBlock,
     safeHead,
     incomplete,
     coverageOutcome,
-    topicCount: topicHashes.length,
+    topicCount: topicQueries.length,
     coveredTopicCount,
     providerCalls,
     maxSplitDepth,

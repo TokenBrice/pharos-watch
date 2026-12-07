@@ -34,10 +34,13 @@ describe("blacklist amount valuation", () => {
     expect(getBlacklistPriceAssetId("BRZ")).toBe("brz-transfero");
     expect(getBlacklistPriceAssetId("EURI")).toBe("euri-banking-circle");
     expect(getBlacklistPriceAssetId("TGBP")).toBe("tgbp-tokenised");
+    expect(getBlacklistPriceAssetId("SUSDE")).toBe("susde-ethena");
   });
 
   it("converts priced assets with supplied USD price and leaves USD assets at par", () => {
     expect(computeBlacklistAmountUsdAtEvent("BRZ", 1_000, 0.2)).toBe(200);
+    expect(computeBlacklistAmountUsdAtEvent("SUSDE", 100, 1.25)).toBe(125);
+    expect(computeBlacklistAmountUsdAtEvent("SUSDE", 100)).toBeNull();
     expect(computeBlacklistAmountUsdAtEvent("FDUSD", 1_000)).toBe(1_000);
   });
 

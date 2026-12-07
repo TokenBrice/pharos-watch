@@ -111,7 +111,7 @@ function countMatchingFreezeLogs(
   const addressTopic = `0x${addressHex.slice(2).padStart(64, "0")}`.toLowerCase();
   return logs.filter((log) => {
     if (log.address.toLowerCase() !== tokenHex) return false;
-    const eventDef = getBlacklistEventByTopic(config, log.topics[0]);
+    const eventDef = getBlacklistEventByTopic(config, log.topics[0], log.topics);
     if (eventDef?.eventType !== "blacklist" || eventDef.hasAmount) return false;
     const addressIndex = eventDef.addressTopicIndex ?? 1;
     return log.topics[addressIndex]?.toLowerCase() === addressTopic;
