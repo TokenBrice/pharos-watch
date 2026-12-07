@@ -62,7 +62,7 @@ describe("short-lived fallback refresh", () => {
         { ...priced("usda-avalon", "defillama-contract"), price: null },
         { ...priced("dllr-sovryn", "jupiter"), price: null },
         { ...priced("usdn-smardex", "defillama-contract+jupiter"), priceObservedAt: null, priceUpdatedAt: null, priceSyncedAt: null },
-        { ...priced("pmusd-precious-metals", "coingecko-onchain-address"), agreeSources: ["coingecko-onchain-address", "defillama-contract"] },
+        { ...priced("usdo-openeden", "coingecko-onchain-address"), agreeSources: ["coingecko-onchain-address", "defillama-contract"] },
         { ...priced("aid-gaib", "coingecko-onchain-address"), agreeSources: ["coingecko-onchain-address", "defillama-contract"] },
         { ...priced("usdt-tether", "coingecko-onchain-address"), priceConfidence: "low", consensusSources: ["coingecko-onchain-address", "defillama-contract"] },
         { ...priced("usdc-circle", "coingecko"), priceConfidence: "single-source", consensusSources: ["coingecko", "defillama-contract", "jupiter"] },
@@ -70,7 +70,7 @@ describe("short-lived fallback refresh", () => {
       reviewedGapIds,
     });
     expect(contracts.runDlContractPasses).toHaveBeenCalledWith(
-      ["m-m0", "pmusd-precious-metals", "usdt-tether"].map((id) => expect.objectContaining({ id, price: null })),
+      ["m-m0", "usdo-openeden", "usdt-tether"].map((id) => expect.objectContaining({ id, price: null })),
       undefined, expect.any(AbortSignal), undefined,
     );
     expect(jupiter.runJupiterPass).toHaveBeenCalledWith(

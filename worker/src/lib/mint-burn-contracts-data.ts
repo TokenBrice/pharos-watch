@@ -100,7 +100,6 @@ const EXTENDED_ETHEREUM_TRANSFER_EXPANSION_SPECS: Array<{
       "0x81b72171642fab457aa815c0b8412a22b63a6af8",
     ], "avusd-avant"),
   },
-  { stablecoinId: "pmusd-precious-metals", dustThreshold: 10_000 },
   {
     stablecoinId: "usdz-anzen",
     dustThreshold: 10_000,

@@ -59,6 +59,7 @@ describe("fetchCurveOnchainPrices", () => {
 
   it("preserves all post-A19 RPC calldata, pinned blocks and route clocks", async () => {
     const baselineRoutes: CurvePoolConfig[] = curveExpandedPostA19.routes
+      .filter((route) => route.stablecoinId !== "pmusd-precious-metals")
       .map((route) => ({ ...route, terminalQuoteAsset: "USDC" }));
     const baselineByPool = new Map(baselineRoutes.map((r) => [`${r.poolAddress}:${r.outputIndex}`, r]));
     mockEvmCall.mockImplementation(async (_chain, address, calldata) => {
@@ -87,15 +88,26 @@ describe("fetchCurveOnchainPrices", () => {
   it("keeps audited Curve route configs explicit and uniquely keyed per route", () => {
     const keys = CURVE_POOL_CONFIGS.map((c) => `${c.stablecoinId}:${c.chain}:${c.poolAddress.toLowerCase()}:${c.inputIndex}:${c.outputIndex}`);
     expect(new Set(keys).size).toBe(keys.length);
-    const pmusdRoutes = CURVE_POOL_CONFIGS.filter((c) => c.stablecoinId === "pmusd-precious-metals");
-    expect(pmusdRoutes.map((c) => c.hop?.viaStablecoinId)).toEqual(["crvusd-curve", "frxusd-frax"]);
-    expect(pmusdRoutes.every((c) => c.sellGuard?.minSellDepthQuoteTokens === 25_000 && c.sellGuard.impactQuoteTokens === 10_000)).toBe(true);
-    const upstream = configuredPrimaryUpstreamKeys("pmusd-precious-metals");
+    const upstream = configuredPrimaryUpstreamKeys("alusd-alchemix");
     for (const k of [
-      "ethereum:0xecb0f0d68c19bdaadaebe24f6752a4db34e2c2cb", "ethereum:0xbf5047039f2980c21eb5692c790bad8a9533b900",
-      "ethereum:0x13e12bb0e6a2f1a3d6901a59a9d585e89a6243e1", "ethereum:0x4dece678ceceb27446b35c672dc7d61f30bad69e", "venue:bitstamp",
+      "ethereum:0x17f9682c9cd1a448b31c0428f1d0783ed13a9fa3",
+      "ethereum:0x13e12bb0e6a2f1a3d6901a59a9d585e89a6243e1",
+      "ethereum:0x4dece678ceceb27446b35c672dc7d61f30bad69e",
+      "venue:bitstamp",
     ]) expect(upstream.has(k)).toBe(true);
   });
+
+  const guardedSellConfig = { minSellDepthQuoteTokens: 25_000, minSellInputBalanceTokens: 100_000, smallQuoteTokens: 1_000, impactQuoteTokens: 10_000 };
+  const makeGuardedRoutes = (): [CurvePoolConfig, CurvePoolConfig] => [
+    makeCurveConfig({
+      stablecoinId: "guarded-usd", poolAddress: "0xEcb0F0d68C19BdAaDAEbE24f6752A4Db34e2c2cb",
+      outputIndex: 0, inputDecimals: 18, outputDecimals: 18, hop: { viaStablecoinId: "crvusd-curve" }, routeType: "one-hop", sellGuard: guardedSellConfig,
+    }),
+    makeCurveConfig({
+      stablecoinId: "guarded-usd", poolAddress: "0xBf5047039F2980C21eB5692c790BAd8A9533b900",
+      outputIndex: 0, inputDecimals: 18, outputDecimals: 18, hop: { viaStablecoinId: "frxusd-frax" }, routeType: "chained-hop", maxHopDepth: 2, sellGuard: guardedSellConfig,
+    }),
+  ];
 
   it.each([
     [70_123, 3_501_403, 407, 3_948, true, null],
@@ -103,49 +115,49 @@ describe("fetchCurveOnchainPrices", () => {
     [70_123, 50_000, 407, 3_948, false, "input-balance"],
     [70_123, 3_501_403, 407, 3_700, false, "impact"],
     [null, 0, 0, 0, false, "rpc"],
-  ] as const)("pmUSD sellGuard (%s/%s/%s/%s -> %s, %s)", async (quoteDepth, inputBal, smallOut, impactOut, accepted, reason) => {
-    const pmusd = CURVE_POOL_CONFIGS.find(({ poolAddress }) => poolAddress === "0xEcb0F0d68C19BdAaDAEbE24f6752A4Db34e2c2cb")!;
+  ] as const)("guarded route sellGuard (%s/%s/%s/%s -> %s, %s)", async (quoteDepth, inputBal, smallOut, impactOut, accepted, reason) => {
+    const [guarded] = makeGuardedRoutes();
     const crvusd = CURVE_POOL_CONFIGS.find(({ stablecoinId }) => stablecoinId === "crvusd-curve")!;
-    mockEvmCall.mockImplementation(async (_c, a) => hexWord(a === pmusd.poolAddress ? 2_444_903_644_452_049_000n : U18));
+    mockEvmCall.mockImplementation(async (_c, a) => hexWord(a === guarded.poolAddress ? 2_444_903_644_452_049_000n : U18));
     mockRpcBatch.mockResolvedValue(quoteDepth === null ? [hexWord(70_123n * U18), "0x", hexWord(407n * U18), hexWord(3_948n * U18)]
       : [quoteDepth, inputBal, smallOut, impactOut].map((v) => hexWord(BigInt(v) * U18)));
-    const outcome = await fetchCurveOnchainPrices([pmusd, crvusd], PAR_MARK);
-    expect(outcome.value.prices.has(pmusd.stablecoinId)).toBe(accepted);
+    const outcome = await fetchCurveOnchainPrices([guarded, crvusd], PAR_MARK);
+    expect(outcome.value.prices.has(guarded.stablecoinId)).toBe(accepted);
     expect(outcome.value.prices.get(crvusd.stablecoinId)).toBe(1);
     expect(mockRpcBatch.mock.calls[0]?.[1].map(({ params }) => params[1])).toEqual(Array(4).fill("0x121eac0"));
     expect(outcome.value.sellGuardRejections).toEqual(reason
-      ? [expect.objectContaining({ stablecoinId: pmusd.stablecoinId, poolAddress: pmusd.poolAddress, reason })] : []);
+      ? [expect.objectContaining({ stablecoinId: guarded.stablecoinId, poolAddress: guarded.poolAddress, reason })] : []);
   });
 
-  it("combines passing pmUSD routes via exit-depth weighted median, oldest clock, and unioned pool lineage", async () => {
-    const pmusdRoutes = CURVE_POOL_CONFIGS.filter(({ stablecoinId }) => stablecoinId === "pmusd-precious-metals");
+  it("combines passing guarded routes via exit-depth weighted median, oldest clock, and unioned pool lineage", async () => {
+    const guardedRoutes = makeGuardedRoutes();
     const crvusd = CURVE_POOL_CONFIGS.find(({ stablecoinId }) => stablecoinId === "crvusd-curve")!;
     const frxusd = { ...CURVE_POOL_CONFIGS.find(({ stablecoinId }) => stablecoinId === "frxusd-frax")!, chain: "arbitrum" };
     mockBlockNumber.mockImplementation(async (c) => (c === "ethereum" ? 100 : 200));
     mockBlockTimestamp.mockImplementation(async (c) => (c === "ethereum" ? 1_799_999_980 : 1_799_999_850));
     mockEvmCall.mockImplementation(async (_c, a) => hexWord(
-      a === pmusdRoutes[0]!.poolAddress ? 2_444_987_775_061_124_694n
-        : a === pmusdRoutes[1]!.poolAddress ? 2_450_980_392_156_862_745n : U18));
+      a === guardedRoutes[0].poolAddress ? 2_444_987_775_061_124_694n
+        : a === guardedRoutes[1].poolAddress ? 2_450_980_392_156_862_745n : U18));
     const batch = (q: number, inp: number, sm: number, imp: number) => [q, inp, sm, imp].map((v) => hexWord(BigInt(v) * U18));
     mockRpcBatch
       .mockResolvedValueOnce(batch(70_123, 3_501_403, 407, 3_948))
       .mockResolvedValueOnce(batch(65_177, 3_262_285, 406, 3_928));
-    const both = await fetchCurveOnchainPrices([...pmusdRoutes, crvusd, frxusd], PAR_MARK);
-    expect(both.value.prices.get("pmusd-precious-metals")).toBeCloseTo(0.409, 3);
-    expect(both.value.observedAtByCoinId.get("pmusd-precious-metals")).toBe(1_799_999_850);
-    expect(both.value.routeTypeByCoinId.get("pmusd-precious-metals")).toBe("chained-hop");
-    expect(both.value.hopDepthByCoinId.get("pmusd-precious-metals")).toBe(2);
-    expect(both.value.pricePoolKeysByCoinId.get("pmusd-precious-metals")).toEqual([
-      `ethereum:${pmusdRoutes[0]!.poolAddress.toLowerCase()}`, `ethereum:${crvusd.poolAddress.toLowerCase()}`,
-      `ethereum:${pmusdRoutes[1]!.poolAddress.toLowerCase()}`, `arbitrum:${frxusd.poolAddress.toLowerCase()}`,
+    const both = await fetchCurveOnchainPrices([...guardedRoutes, crvusd, frxusd], PAR_MARK);
+    expect(both.value.prices.get("guarded-usd")).toBeCloseTo(0.409, 3);
+    expect(both.value.observedAtByCoinId.get("guarded-usd")).toBe(1_799_999_850);
+    expect(both.value.routeTypeByCoinId.get("guarded-usd")).toBe("chained-hop");
+    expect(both.value.hopDepthByCoinId.get("guarded-usd")).toBe(2);
+    expect(both.value.pricePoolKeysByCoinId.get("guarded-usd")).toEqual([
+      `ethereum:${guardedRoutes[0].poolAddress.toLowerCase()}`, `ethereum:${crvusd.poolAddress.toLowerCase()}`,
+      `ethereum:${guardedRoutes[1].poolAddress.toLowerCase()}`, `arbitrum:${frxusd.poolAddress.toLowerCase()}`,
     ]);
     mockRpcBatch
       .mockResolvedValueOnce(batch(10_000, 3_501_403, 407, 3_948))
       .mockResolvedValueOnce(batch(65_177, 3_262_285, 406, 3_928));
-    const oneLeft = await fetchCurveOnchainPrices([...pmusdRoutes, crvusd, frxusd], PAR_MARK);
-    expect(oneLeft.value.prices.get("pmusd-precious-metals")).toBeCloseTo(0.408, 3);
+    const oneLeft = await fetchCurveOnchainPrices([...guardedRoutes, crvusd, frxusd], PAR_MARK);
+    expect(oneLeft.value.prices.get("guarded-usd")).toBeCloseTo(0.408, 3);
     expect(oneLeft.value.sellGuardRejections).toEqual([expect.objectContaining({
-      poolAddress: pmusdRoutes[0]!.poolAddress, reason: "insufficient-sell-depth",
+      poolAddress: guardedRoutes[0].poolAddress, reason: "insufficient-sell-depth",
     })]);
   });
 

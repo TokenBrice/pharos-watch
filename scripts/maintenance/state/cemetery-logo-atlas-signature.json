@@ -4,7 +4,7 @@
   "cellSize": 48,
   "gutter": 2,
   "webp": {
-    "quality": 60,
+    "quality": 59,
     "alphaQuality": 80,
     "effort": 6
   },
@@ -13,10 +13,10 @@
     0.7152,
     0.0722
   ],
-  "inputSha256": "a314216db3f6d69af22d7686713916bcc9d6f0a754939f56797843f95083e8c4",
+  "inputSha256": "b5c8581ebace63cc3a851df5a5e11c59c93e38d24c7a5ceccd4548c3a0325f35",
   "image": {
-    "sha256": "42c6457539b7ba179cd47eb340341e9d52034c48a0cb12878eef2b2899341da3",
-    "bytes": 149376,
+    "sha256": "db87658a3e64c6b45d64b24650db920a88910682fadf943efa2af3be1cefd0a1",
+    "bytes": 149490,
     "width": 798,
     "height": 798
   },
@@ -339,6 +339,11 @@
     {
       "logo": "/logos/cemetery/pinto.png",
       "sha256": "bc9ebd68766a7752cd509861ec4c14ccc0fe38bb03aab4e2f1672232ec6a201d",
+      "kernel": "lanczos3"
+    },
+    {
+      "logo": "/logos/pmusd-precious-metals.png",
+      "sha256": "fc0ea248f8d9e83d773824b0743fdfe3d85aabb87a7586b5506de0cbaac68578",
       "kernel": "lanczos3"
     },
     {
@@ -915,6 +920,10 @@
     {
       "id": "pinto-pinto-2025-10",
       "logo": "/logos/cemetery/pinto.png"
+    },
+    {
+      "id": "pmusd-precious-metals",
+      "logo": "/logos/pmusd-precious-metals.png"
     },
     {
       "id": "pusd-jpeg-d-pusd-2024-06",

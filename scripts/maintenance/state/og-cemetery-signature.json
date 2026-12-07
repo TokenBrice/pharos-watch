@@ -15,17 +15,17 @@
     "effort": 10,
     "compressionLevel": 9
   },
-  "documentSha256": "fc6f3c120ca9f29ef91298915d67e6c5e42f96d95a42247843331ff4a8d4e214",
+  "documentSha256": "236a401045e40116ef7ee6bd30bb63f500f198d2ea7e7d153ceef42be4fff1dc",
   "summary": {
-    "total": 135,
+    "total": 136,
     "firstYear": 2018,
     "latestYear": 2026,
     "asOf": "2026-11-17",
-    "atlasImageSha256": "42c6457539b7ba179cd47eb340341e9d52034c48a0cb12878eef2b2899341da3"
+    "atlasImageSha256": "db87658a3e64c6b45d64b24650db920a88910682fadf943efa2af3be1cefd0a1"
   },
   "image": {
-    "sha256": "4b4ee30d4528caabf1dc2930286f5fc955629231f6419487bab0ace52b80a794",
-    "bytes": 139339,
+    "sha256": "5972030ca22c339401202e1aee84b5643a02d72ed23445cf4560fa8bd6ea0d99",
+    "bytes": 139407,
     "width": 1200,
     "height": 630
   }

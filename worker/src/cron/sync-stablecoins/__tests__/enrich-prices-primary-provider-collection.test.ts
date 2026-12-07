@@ -345,7 +345,7 @@ describe("critical publication provider collection", () => {
     const date = vi.spyOn(Date, "now").mockReturnValue(now * 1000);
     const circuitSource = source === "coinbase" ? CIRCUIT_SOURCE.COINBASE_PRICES : CIRCUIT_SOURCE.CURVE_ONCHAIN;
     const asset = clock ? { ...TEST_ASSET, id: "audd-novatti", symbol: "AUDD" }
-      : { ...TEST_ASSET, id: "pmusd-precious-metals", symbol: "PMUSD" };
+      : { ...TEST_ASSET, id: "frxusd-frax", symbol: "FRXUSD" };
     const budget = getPricingSourceRegistryEntry(source)!.maxTrustedAgeSec!;
     const anchorAt = now - budget + 1;
     vi.spyOn(circuit, "recordOutcomeSafe").mockResolvedValue(null);
