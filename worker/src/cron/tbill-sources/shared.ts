@@ -22,16 +22,14 @@ export const ALFRED_SONIA_COMPOUNDED_INDEX_CSV_URL = "https://alfred.stlouisfed.
 export const ECB_ESTR_3M_CSV_URL =
   "https://data-api.ecb.europa.eu/service/data/EST/B.EU000A2QQF32.CR?lastNObservations=5&format=csvdata";
 export const TREASURY_YIELD_XML_URL = "https://home.treasury.gov/sites/default/files/interest-rates/yield.xml";
-/** SIX public OAuth endpoint used to fetch delayed SARON compound-rate downloads as a guest client. */
-export const SIX_OAUTH_TOKEN_URL = "https://indexdata.six-group.com/pro/oauth/token";
-/** SIX public download broker endpoint for delayed index and rate files. */
+/** SIX public download broker endpoint for delayed index and rate files (no auth header required for public delayed CSVs). */
 export const SIX_REPORT_DOWNLOAD_URL = "https://indexdata.six-group.com/pro/api/report-download";
 /** Public browser route used as the referer/origin context for delayed SARON downloads. */
 export const SIX_SARON_COMPOUND_RATES_REFERER_URL =
   "https://indexdata.six-group.com/swiss_reference_rates/compound_rates.html";
 /** Full delayed public CSV URL for the 3-month compounded SARON series (SAR3MC). */
 export const SIX_SARON_3M_CSV_URL = "https://indexdata.six-group.com/download/saron/h_sar3mc_delayed.csv";
-/** SIX guest token and report-download endpoints reject the Pharos UA; use a browser-compatible UA instead. */
+/** Browser-compatible UA sent to the SIX report-download broker. */
 export const SIX_BROWSER_USER_AGENT = "Mozilla/5.0";
 /** Bank of England SONIA dataset CSV endpoint (base path; date filters added at runtime). */
 export const BOE_SONIA_CSV_BASE_URL = "https://www.bankofengland.co.uk/boeapps/database/_iadb-fromshowcolumns.asp";

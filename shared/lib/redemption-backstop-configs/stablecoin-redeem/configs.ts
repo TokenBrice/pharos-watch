@@ -177,7 +177,7 @@ export const USDE_REVIEWED_REDEMPTION_TERMS: ReviewedRedemptionTerms = {
 const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig> = {
   ...DISCOVERY_STABLECOIN_REDEEM_CONFIGS,
   "usdfr-forest-road": defineStablecoinRedeemConfig({
-    reviewedAt: "2026-11-30",
+    reviewedAt: "2026-12-07",
     accessModel: "whitelisted-onchain",
     holderEligibility: "whitelisted-primary",
     executionModel: "deterministic-onchain",
@@ -198,9 +198,9 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
       scoringDisposition: "bounded-terms-gap",
       missingScoringFields: ["cost"],
       rationale: "The restricted par-state controller path settles atomically to canonical USDC without a protocol deduction, but a native cash bound is not an exact holder execution certificate and does not price Ethereum gas. Same-notional all-in cost remains unavailable until independently admitted.",
-      reviewedAt: "2026-11-30",
+      reviewedAt: "2026-12-07",
       docs: [
-        sourceRef("Forest Road exact par-controller implementation (reviewed 2026-11-30)", "https://etherscan.io/address/0x101AdfC1a6fA8C5DFccd76DB9F67541CF3f92E4D#code", ["route", "fees", "settlement"]),
+        sourceRef("Forest Road exact par-controller implementation (reviewed 2026-12-07)", "https://etherscan.io/address/0x101AdfC1a6fA8C5DFccd76DB9F67541CF3f92E4D#code", ["route", "fees", "settlement"]),
         sourceRef("Forest Road holder redemption and KYC terms", "https://forestroadvault.com/docs/how-to", ["route", "access", "settlement"]),
       ],
     },
@@ -208,14 +208,14 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
       sourceRef("Forest Road holder redemption and KYC terms", "https://forestroadvault.com/docs/how-to", ["route", "access", "settlement"]),
       sourceRef("Forest Road deployed controller and reserve addresses", "https://forestroadvault.com/docs/addresses", ["route", "access"]),
       sourceRef("Forest Road compliance and governance gates", "https://forestroadvault.com/docs/roles-and-governance", ["route", "access"]),
-      sourceRef("Forest Road exact par-controller implementation (reviewed 2026-11-30)", "https://etherscan.io/address/0x101AdfC1a6fA8C5DFccd76DB9F67541CF3f92E4D#code", ["route", "access", "capacity", "fees", "settlement"]),
-      sourceRef("Forest Road exact USDC reserve implementation (reviewed 2026-11-30)", "https://sourcify.dev/server/v2/contract/1/0x4dca54b32c7995f48dbc3391892d10df1fff9449", ["route", "capacity", "settlement"]),
+      sourceRef("Forest Road exact par-controller implementation (reviewed 2026-12-07)", "https://etherscan.io/address/0x101AdfC1a6fA8C5DFccd76DB9F67541CF3f92E4D#code", ["route", "access", "capacity", "fees", "settlement"]),
+      sourceRef("Forest Road exact USDC reserve implementation (reviewed 2026-12-07)", "https://sourcify.dev/server/v2/contract/1/0xbe6b31d967de5e89e14d03a8a3270a38d01ed5f3", ["route", "capacity", "settlement"]),
     ],
     notes: [
       "Only KYC-verified, nonblocked Ethereum holders use controller 0x50ac018eb6400f247ffe0fa7f1d4e0e900cdb47c and reserve 0x8317736611b542ddb4a820fe344b621a904bdd48. This is not an any-holder route; sUSDfr's separate 21-day queue and minimum do not apply.",
       "The standalone observer binds controller/token/reserve/compliance identities, current guards, canonical USDC and same-notional par previews at one block. Recorded idle cash, physical USDC and effective supply jointly constrain the measured output; receivables and idle balance alone are not capacity.",
       "Identity/read failures, unsupported sub-par or junior-capital paths and missing fresh observer evidence remain unavailable without a static fallback. Readable pause/zero facts stay adverse observations, not missing-data substitutes.",
-      "Ethereum block 26526451 (2026-11-30T06:59:35Z) confirmed the guarded par path after the ReserveManager release-history monitor upgrade. Native cash capacity and zero protocol fee still require separate same-notional gas evidence for Safety scoring.",
+      "Ethereum block 26577179 (2026-12-07T08:35:35Z) confirmed the guarded par path after the ReserveManager settlement-liquidity and USDfr points-hook gas upgrades. Native cash capacity and zero protocol fee still require separate same-notional gas evidence for Safety scoring.",
     ],
   }),
   "usdr-rise": defineStablecoinRedeemConfig({

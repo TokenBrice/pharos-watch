@@ -28,7 +28,7 @@ vi.mock("../onchain", async (importOriginal) => ({
 const MANAGER = "0x8317736611b542ddb4a820fe344b621a904bdd48";
 const TOKEN = "0xcc07e7c4e5e35affd47b351e420a22c667d7f83d";
 const USDC = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48";
-const IMPLEMENTATION = "0x4dca54b32c7995f48dbc3391892d10df1fff9449";
+const IMPLEMENTATION = "0xbe6b31d967de5e89e14d03a8a3270a38d01ed5f3";
 const BLOCK = { chain: "ethereum", ...forest.block };
 const SCALE = 1_000_000_000_000n;
 const coin: ReserveAdapterCoin = {
@@ -84,18 +84,18 @@ describe("Forest Road measured accounting", () => {
 
   it("replays accrued face and reconciles 6/18 units without treating credit as USDC", async () => {
     const result = await run();
-    expect(result.metadata?.totalReserveUsd).toBeCloseTo(11228112.0789018, 6);
-    expect(result.metadata?.supplyTokens).toBeCloseTo(11228112.0789018, 6);
+    expect(result.metadata?.totalReserveUsd).toBeCloseTo(11268993.524569878, 6);
+    expect(result.metadata?.supplyTokens).toBeCloseTo(11268993.524569878, 6);
     expect(result.metadata?.details).toMatchObject({
-      physicalSupply18Raw: "11188150478784755387848306",
-      accruedUnissued18Raw: "39961600117043982207544",
-      effectiveSupply18Raw: "11228112078901799370055850",
+      physicalSupply18Raw: "11221033236446871684733725",
+      accruedUnissued18Raw: "47960288123006582797821",
+      effectiveSupply18Raw: "11268993524569878267531546",
       liabilityBasis: "physical-plus-accrued-unissued",
     });
     expect(result.metadata?.collateralizationRatio).toBeCloseTo(1, 12);
     expect(result.metadata?.sourceTimestamp).toBe(BLOCK.timestamp);
     expect(result.metadata?.ratioSkewSec).toBe(0);
-    expect(result.metadata?.details?.accruedDeployedCredit18Raw).toBe("10534712139241799370055850");
+    expect(result.metadata?.details?.accruedDeployedCredit18Raw).toBe("11065593584909878267531546");
     const credit = result.slices.find((slice) => slice.assetClass === "private-credit")!;
     expect(credit.risk).toBe("high");
     expect(credit.coinId).toBeUndefined();
@@ -103,7 +103,7 @@ describe("Forest Road measured accounting", () => {
     expect(credit.maturityDaysMax).toBeUndefined();
     expect(credit.liquidityHorizon).toBe("unknown");
     expect(result.metadata?.details).toMatchObject({ creditBorrowerIdentity: "unknown", creditValuation: "unverified", holderPriority: "unknown" });
-    expect(result.slices.find((slice) => slice.coinId === "usdc-circle")?.pct).toBeCloseTo(6.175570165201096, 6);
+    expect(result.slices.find((slice) => slice.coinId === "usdc-circle")?.pct).toBeCloseTo(1.8049521393933772, 6);
     expect(result.slices.reduce((sum, slice) => sum + slice.pct, 0)).toBe(100);
     expect(result.metadata?.redemption).toBeUndefined();
     expect(result.metadata?.immediateRedeemableUsd).toBeUndefined();
@@ -117,7 +117,7 @@ describe("Forest Road measured accounting", () => {
     overrides = { impairment: word(impaired), totalBacking: word(total), recognizedBacking: word(total) };
     const result = await run();
     expect(result.metadata?.details?.netPrivateCredit18Raw).toBe((gross - impaired).toString());
-    expect(result.metadata?.totalReserveUsd).toBeCloseTo(11128112.0789018, 6);
+    expect(result.metadata?.totalReserveUsd).toBeCloseTo(11168993.524569878, 6);
     expect(result.metadata?.collateralizationRatio).toBeLessThan(1);
     expect(result.warnings).toEqual(expect.arrayContaining([
       expect.objectContaining({ code: "forest-road-credit-impairment", effect: "degraded" }),
@@ -147,7 +147,7 @@ describe("Forest Road measured accounting", () => {
     overrides.actualUSDC = word(BigInt(RAW_ACCOUNTING["0x6af2fa06"]) + 10_000_000n);
     const result = await run();
     expect(result.metadata?.details?.unrecognizedUSDC6Raw).toBe("10000000");
-    expect(result.metadata?.totalReserveUsd).toBeCloseTo(11228112.0789018, 6);
+    expect(result.metadata?.totalReserveUsd).toBeCloseTo(11268993.524569878, 6);
     expect(result.metadata?.collateralizationRatio).toBeCloseTo(1, 12);
     expect(result.warnings).toContainEqual(expect.objectContaining({ code: "forest-road-unrecognized-usdc-surplus", effect: "info" }));
   });
@@ -174,7 +174,7 @@ describe("Forest Road measured accounting", () => {
     expect(result.slices).toHaveLength(1);
     expect(result.slices[0]).toMatchObject({ assetClass: "private-credit", pct: 100 });
     expect(result.metadata?.details).toMatchObject({ idleUSDC6Raw: "0", idleReserve18Raw: "0" });
-    expect(result.metadata?.totalReserveUsd).toBeCloseTo(10534712.1392418, 6);
+    expect(result.metadata?.totalReserveUsd).toBeCloseTo(11065593.584909878, 6);
     expect(validateAdapterOutput(result, { now: BLOCK.timestamp }).valid).toBe(true);
   });
 
@@ -184,7 +184,7 @@ describe("Forest Road measured accounting", () => {
     const result = await run();
     expect(result.slices).toHaveLength(1);
     expect(result.slices[0]).toMatchObject({ coinId: "usdc-circle", pct: 100 });
-    expect(result.metadata?.totalReserveUsd).toBeCloseTo(693399.939660, 6);
+    expect(result.metadata?.totalReserveUsd).toBeCloseTo(203399.939660, 6);
     expect(validateAdapterOutput(result, { now: BLOCK.timestamp }).valid).toBe(true);
     expect(result.metadata?.details?.netPrivateCredit18Raw).toBe("0");
     expect(result.metadata?.collateralizationRatio).toBeLessThan(1);
@@ -221,7 +221,7 @@ describe("Forest Road measured accounting", () => {
   it("retains a pure liability shortfall without clamping the ratio to par", async () => {
     overrides.supply = word(12_000_000n * 10n ** 18n);
     const result = await run();
-    expect(result.metadata?.collateralizationRatio).toBeCloseTo(11228112.0789018 / (12_000_000 + 39961.60011704398), 12);
+    expect(result.metadata?.collateralizationRatio).toBeCloseTo(11268993.524569878 / (12_000_000 + 47960.28812300658), 12);
     expect(result.metadata?.details?.principalImpairment18Raw).toBe("0");
     expect(result.warnings).toContainEqual(expect.objectContaining({ code: "forest-road-backing-shortfall", effect: "degraded" }));
   });
@@ -286,7 +286,7 @@ describe("Forest Road measured accounting", () => {
     const result = await run(coin, {
       ...config, params: { ...config.params, [key]: "https://ethereum-rpc.publicnode.com" },
     });
-    expect(result.metadata?.totalReserveUsd).toBeCloseTo(11228112.0789018, 6);
+    expect(result.metadata?.totalReserveUsd).toBeCloseTo(11268993.524569878, 6);
     expect(result.metadata?.collateralizationRatio).toBeCloseTo(1, 12);
   });
 });

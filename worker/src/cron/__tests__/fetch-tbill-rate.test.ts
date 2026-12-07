@@ -57,7 +57,7 @@ import { parseEcbCompoundedEstrCsv } from "../tbill-sources/ecb";
 import { parseFredLatest } from "../tbill-sources/fred";
 import { parseNyFedEffrJson } from "../tbill-sources/nyfed";
 import { parseRbaF1MoneyMarketCsv } from "../tbill-sources/rba";
-import { parseSixSar3mcCsv } from "../tbill-sources/six";
+import { parseSixSar3mcCsv, trySixSar3mcCsv } from "../tbill-sources/six";
 import { parseTreasuryYieldXml } from "../tbill-sources/treasury";
 
 import { type ParsedYieldBenchmarkMeta, buildHardcodedUsdBenchmark, getBenchmarkKeyForPegCurrency, resolveBenchmarkForStablecoin, toYieldBenchmarkRegistry, withYieldBenchmarkStaticMeta } from "../yield-sync/benchmarks";
@@ -292,8 +292,9 @@ describe("fetchTbillRate", () => {
     expect(requestOptions("evds3.tcmb.gov.tr/igmevdsms-dis/fe")?.method).toBe("POST");
     expect(JSON.parse(String(requestOptions("evds3.tcmb.gov.tr/igmevdsms-dis/fe")?.body)))
       .toMatchObject({ series: "TP.BISTTLREF.ORAN" });
+    expect(new Headers(requestOptions("report-download")?.headers).get("Authorization")).toBeNull();
     const urls = requests.map(([url]) => String(url));
-    for (const fallback of ["id=DFF", "alfred.stlouisfed.org", "bankofengland.co.uk", "home.treasury.gov"]) {
+    for (const fallback of ["id=DFF", "alfred.stlouisfed.org", "bankofengland.co.uk", "home.treasury.gov", "oauth/token"]) {
       expect(urls.filter((url) => url.includes(fallback))).toEqual([]);
     }
 
@@ -897,7 +898,7 @@ describe("fetchTbillRate", () => {
       scenario: "SIX transport failure",
       key: "CHF", rate: -0.0539, source: "six-sar3mc", recordDate: "2026-03-25",
       label: "CHF 3M compounded SARON",
-      failedFeeds: ["oauth/token", "report-download"], failure: "six-saron-failed-retained", metric: "chf",
+      failedFeeds: ["report-download"], failure: "six-saron-failed-retained", metric: "chf",
       otherBenchmarks: { EUR: null },
     },
     {
@@ -1695,7 +1696,7 @@ describe("fetchTbillRate — benchmark observation guard and registry integrity"
       EUR: makeBenchmarkCacheEntry({ key: "EUR", source: "ecb-estr-3m", rate: 1.94,
         recordDate: FRESH_FRED_OBSERVATION_DATE, fetchedAt: now - 3600 }),
     }, now - 3600);
-    const failed = { "oauth/token": null, "stat-search.boj.or.jp": null };
+    const failed = { "report-download": null, "stat-search.boj.or.jp": null };
     mockTbillByUrl({ ...failed, "data-api.ecb.europa.eu": null });
     expect((await runBenchmarks()).status).toBe("degraded");
     expect(writtenBenchmarks()).toMatchObject({ CHF: null, JPY: null, EUR: { fallbackMode: "ecb-failed-retained" } });
@@ -1704,8 +1705,8 @@ describe("fetchTbillRate — benchmark observation guard and registry integrity"
     for (const [hour, overrides, count, reason, resolved] of [
       [1, failed, 3, "chf:six-saron-failed,jpy:jpy-call-rate-failed", ["EUR"]],
       [3, failed, 2, "chf:six-saron-failed,jpy:jpy-call-rate-failed", []],
-      [5, { "oauth/token": null }, 2, "chf:six-saron-failed", ["JPY"]],
-      [7, {}, 2, null, ["CHF"]],
+      [5, { "report-download": null }, 2, "chf:six-saron-failed", ["JPY"]],
+      [7, {}, 1, null, ["CHF"]],
     ] as const) {
       vi.setSystemTime((now + hour * 3600) * 1000);
       const before = writtenBenchmarks();
@@ -2049,6 +2050,20 @@ describe("parseSixSar3mcCsv", () => {
       rate: -0.0539,
       recordDate: "2026-03-25",
     });
+  });
+
+  it("fetches delayed SAR3MC directly without guest OAuth or Authorization header", async () => {
+    vi.mocked(fetchWithRetry).mockReset().mockResolvedValueOnce(
+      new Response(SIX_SAR3MC_CSV_SNIPPET, { status: 200, headers: { "Content-Type": "text/plain; charset=UTF-8" } }),
+    );
+    const diag: unknown[] = [];
+    const res = await trySixSar3mcCsv(undefined, (d) => diag.push(d));
+    expect(res).toEqual({ rate: -0.0539, recordDate: "2026-03-25" });
+    expect(vi.mocked(fetchWithRetry)).toHaveBeenCalledTimes(1);
+    const [url, init] = vi.mocked(fetchWithRetry).mock.calls[0];
+    expect(String(url)).toContain("/pro/api/report-download");
+    expect(new Headers(init?.headers).get("Authorization")).toBeNull();
+    expect(diag).toEqual([expect.objectContaining({ status: 200, parsed: true, recordDate: "2026-03-25", failure: null })]);
   });
 });
 
