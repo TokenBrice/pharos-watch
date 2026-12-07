@@ -351,7 +351,7 @@ const BridgeRouteDeploymentSchema = /* @__PURE__ */ (() => z
     controllerChain: z.string().min(1).optional(),
     controllerAddress: z.string().min(1).optional(),
     failureDomainKeys: z.array(z.string().min(1)).min(1).optional(),
-    observedAt: ReviewDateSchema.optional(),
+    observedAt: z.union([ReviewDateSchema, z.string().datetime({ precision: 0 })]).optional(),
     observedBlock: z.number().finite().int().nonnegative().optional(),
     sources: z.array(StablecoinLinkSchema).min(1).optional(),
     deploymentIdentity: V9AllocationDeploymentIdentitySchema.optional(),

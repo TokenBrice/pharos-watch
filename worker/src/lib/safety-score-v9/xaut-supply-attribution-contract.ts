@@ -176,16 +176,19 @@ export function buildXautRepresentationGroupInventory():
     return null;
   }
 
-  const riskTiers = canonicalStrings(grouped.map((route) => route.riskTier));
-  if (riskTiers.length !== 1 || riskTiers[0] !== "external-lock-mint") return null;
+  const activeGrouped = grouped.filter((route) => route.reviewDisposition !== "retired");
+  const riskTiers = canonicalStrings(activeGrouped.map((route) => route.riskTier));
+  if (activeGrouped.length > 0 && (riskTiers.length !== 1 || riskTiers[0] !== "external-lock-mint")) return null;
   for (const route of grouped) {
     if (
       route.canonicalChain !== XAUT_CANONICAL_CHAIN_ID ||
-      route.routeClass === "native" ||
-      route.issuanceModel !== "wrapped-representation" ||
-      route.semantics !== "lock-mint" ||
-      route.reviewDisposition !== "reviewed" ||
-      !route.failureDomainKeys?.includes(XAUT0_COMMON_FAILURE_DOMAIN)
+      !route.failureDomainKeys?.includes(XAUT0_COMMON_FAILURE_DOMAIN) ||
+      (route.reviewDisposition !== "retired" && (
+        route.routeClass === "native" ||
+        route.issuanceModel !== "wrapped-representation" ||
+        route.semantics !== "lock-mint" ||
+        route.reviewDisposition !== "reviewed"
+      ))
     ) {
       return null;
     }
@@ -202,13 +205,17 @@ export function buildXautRepresentationGroupInventory():
   }
   if (!commonFailureDomainKeys.includes(XAUT0_COMMON_FAILURE_DOMAIN)) return null;
 
+  // Preserve the physical pool inventory identity (and digest) when only a
+  // member route's reviewDisposition is retired; adaptBridgeReview owns the
+  // lapsedReview ceiling and withholds reviewed tier/cap/claim semantics.
+  const groupRiskTier: BridgeRouteRiskTier = "external-lock-mint";
   const inventoryRoutes = grouped
     .map<XautRepresentationGroupInventoryRow>((route) => ({
       routeId: route.id,
       destinationChain: route.destinationChain,
       contractAddress: route.contractAddress,
       representationId: XAUT_REPRESENTATION_ID,
-      riskTier: route.riskTier,
+      riskTier: groupRiskTier,
       reviewDisposition: "reviewed",
       failureDomainKeys: canonicalStrings(route.failureDomainKeys ?? []),
     }))
@@ -218,7 +225,7 @@ export function buildXautRepresentationGroupInventory():
     assetId: XAUT_ASSET_ID,
     canonicalRouteId: XAUT_CANONICAL_ROUTE_ID,
     representationId: XAUT_REPRESENTATION_ID,
-    riskTier: riskTiers[0] as BridgeRouteRiskTier,
+    riskTier: groupRiskTier,
     commonFailureDomainKeys,
     routes: inventoryRoutes,
   };
@@ -226,7 +233,7 @@ export function buildXautRepresentationGroupInventory():
     assetId: XAUT_ASSET_ID,
     canonicalRouteId: XAUT_CANONICAL_ROUTE_ID,
     representationId: XAUT_REPRESENTATION_ID,
-    riskTier: riskTiers[0] as BridgeRouteRiskTier,
+    riskTier: groupRiskTier,
     commonFailureDomainKeys,
     digest: sha256Hex(stableJsonStringifyV1(inventoryPayload)),
     routes: inventoryRoutes,

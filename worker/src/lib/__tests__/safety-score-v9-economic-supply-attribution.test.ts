@@ -760,6 +760,14 @@ describe("reviewed same-chain provider partition", () => {
       assetId, meta: input.meta, generation: input.generation(), registryFingerprint: input.fixedInput.registryFingerprint,
       baseInputGenerationId: input.fixedInput.baseInputGenerationId, clockSec: chainClock,
     })).toBeNull();
+    // Moving one partitioned route's pin past the scoring clock preserves the measured split but marks it selected-unresolved.
+    input.meta.bridgeRouteRisk!.routes!.find(route => route.id === input.review.deployments[1]!.routeId)!.observedAt = new Date((chainClock + 1) * 1_000).toISOString().replace(/\.\d{3}Z$/, "Z");
+    const futureReview = buildSafetyScoreV9SupplyReview(input.fixedInput, assetId, input.meta.bridgeRouteRisk, { meta: input.meta, transferMaterialityGeneration: input.generation() })!;
+    expect(futureReview.selectedBridgeRoutes.filter(row => row.deploymentRouteKey.startsWith("xlayer:"))).toEqual([
+      { deploymentRouteKey: input.review.deployments[0]!.routeId, supplyUsd: 20, supplyShare: 0.02, reviewState: "selected-reviewed", reviewedRouteKind: "controlled" },
+      { deploymentRouteKey: input.review.deployments[1]!.routeId, supplyUsd: 80, supplyShare: 0.08, reviewState: "selected-unresolved" },
+    ]);
+    expect(futureReview.unreviewedRouteSupplyShare).toBeCloseTo(0.08, 8);
   });
 
   it.each(["missing", "duplicate", "rejected", "decimals", "number", "hash", "time", "stale", "future", "expanded", "unreviewed", "expired"] as const)(

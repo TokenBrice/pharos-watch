@@ -91,7 +91,7 @@ export function LiquidityPoolMatchingDetails() {
           reads reserves and fee detail from the official DexReservesResolver on Ethereum, Arbitrum, Base, and Polygon,
           while Aerodrome Slipstream reads pool state from the on-chain Sugar view contract on Base. Aero, which
           publishes no Sugar view, is enumerated straight from its factories on Base, Ethereum,
-          OP Mainnet, Arbitrum, Robinhood Chain, Ink, and Arc; each pool must prove factory membership at one pinned
+          OP Mainnet, Arbitrum, Robinhood Chain, Ink, Elysium, and Arc; each pool must prove factory membership at one pinned
           block, basic volatile pools derive an unpriced side from the reserve ratio, and since v7.64 basic
           stable-curve pools derive an unpriced side from the exact Solidly <code>x&sup3;y + xy&sup3; = k</code>{" "}
           marginal price when both reserves are positive (without emitting new price observations).

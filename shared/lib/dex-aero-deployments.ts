@@ -1,14 +1,17 @@
 // Dependency-free so memory-constrained cron lanes (stale-pool refresh) can
 // import the chain list without the fetcher's runtime graph.
 /**
- * Aero (aero.xyz) — the 2026-10-22 merger of Aerodrome and Velodrome — on its
- * seven launch chains. Aero publishes no Sugar or HTTP pool API, so pools are
+ * Aero (aero.xyz) — the 2026-10-22 merger of Aerodrome and Velodrome — across
+ * its reviewed chains. Aero publishes no Sugar or HTTP pool API, so pools are
  * enumerated straight from the factories. Reviewed against Dromos Labs'
  * deployment registries (`dromos-labs/metadex-public` and
  * `metadex-slipstream-public`, `deployment-addresses/`) and live
  * `allPoolsLength()` reads on 2026-10-23. Arc also carries the pre-merger
  * "Aero Lite" factories, which the DefiLlama Aero listing includes. Ink's
  * official state RPCs and CL/basic factories were verified on 2026-11-04.
+ * Elysium's official public state RPC, CL factory (pinned in DefiLlama
+ * adapters and 0x-settler) and canonical basic factories were verified live
+ * via EIP-1898 canonical block-hash reads on 2026-12-07 (#1630).
  */
 export const AERO_DEPLOYMENTS: readonly {
   chain: string;
@@ -23,6 +26,7 @@ export const AERO_DEPLOYMENTS: readonly {
     ["arbitrum", "0x88a60ee77392577c355c0acb2a8d476d5a4ec03a"],
     ["robinhood", "0xc63d7338c178e805c544b8f897066bd3bbcbe136"],
     ["ink", "0x7660bf2adefc687c22906112ca323d60a00358cf"],
+    ["elysium", "0xefd7a089d3057f05189b05f74ffcf30610c42891"],
   ] as const).map(([chain, clFactory]) => ({
     chain,
     clFactories: [clFactory],

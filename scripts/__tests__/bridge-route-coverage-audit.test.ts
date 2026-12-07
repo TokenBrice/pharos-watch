@@ -64,7 +64,7 @@ describe("bridge-route coverage audit", () => {
       ).toBe(true);
       expect(
         route.observedAt != null
-          ? /^\d{4}-\d{2}-\d{2}$/.test(route.observedAt)
+          ? /^\d{4}-\d{2}-\d{2}$/.test(route.observedAt) || /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(route.observedAt)
           : Number.isInteger(route.observedBlock) && route.observedBlock! > 0,
         label,
       ).toBe(true);

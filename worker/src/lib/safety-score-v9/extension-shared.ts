@@ -205,3 +205,22 @@ export function researchReviewObservationState(reviewedAt: string, clockSec: num
   const reviewedAtSec = parseBoundedDateSec(reviewedAt, clockSec, "research review");
   return clockSec - reviewedAtSec <= V9_REVIEW_EVIDENCE_MAX_AGE_SEC ? "current" : "stale";
 }
+
+/**
+ * Per-route bridge observation clock check: returns `"future"` when a route's
+ * pinned `observedAt` postdates `clockSec`, `"stale"` past the 365-day review
+ * window, and `"current"` otherwise (or when `observedAt` is omitted).
+ */
+export function bridgeRouteObservationState(
+  route: { observedAt?: string },
+  clockSec: number,
+): "current" | "stale" | "future" {
+  if (route.observedAt === undefined) return "current";
+  const timestampMs = Date.parse(
+    route.observedAt.includes("T") ? route.observedAt : `${route.observedAt}T00:00:00.000Z`,
+  );
+  if (!Number.isFinite(timestampMs)) return "future";
+  const observedAtSec = Math.floor(timestampMs / 1_000);
+  if (observedAtSec > clockSec) return "future";
+  return clockSec - observedAtSec <= V9_REVIEW_EVIDENCE_MAX_AGE_SEC ? "current" : "stale";
+}

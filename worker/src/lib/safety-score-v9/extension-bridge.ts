@@ -20,6 +20,7 @@ import type { BridgeRouteControl, BridgeRouteDeployment, BridgeRouteRiskProfile 
 import type { V9ControlIncident, V9ReviewedIncident } from "@shared/types/safety-score-v9-incidents";
 import { controlIncidentMatchesScope } from "./extension-incidents";
 import {
+  bridgeRouteObservationState,
   COMMON_MODE_MATERIAL_SHARE_THRESHOLD,
   DEPLOYMENT_MATERIAL_SHARE_THRESHOLD,
   projectControlAuthority,
@@ -322,14 +323,19 @@ function structuredBridgeRouteControl(
   route: BridgeRouteDeployment,
   entries: readonly StructuredBridgeOverlayEntry[],
   materialSupplyShare: number | null,
+  routeObservationCurrent = true,
 ): ControlOverlay {
   if (entries.length === 0) throw new Error(`Missing structured bridge overlays for ${route.id}`);
   const capabilities = [...new Set(entries.flatMap((entry) => entry.overlay.capabilities))].sort(compareText);
-  const capSemantics = mergedBridgeCapSemantics(entries);
+  const capSemantics = routeObservationCurrent
+    ? mergedBridgeCapSemantics(entries)
+    : { kind: "unknown" as const, bound: null };
   const claims = entries.map((entry) => entry.overlay.claimImpairment);
-  const claimImpairment = entries.some((entry) => entry.overlay.executionScopeComplete === true)
-    ? claims.includes("unbounded") ? "unbounded" : claims.includes("unknown") ? "unknown" : claims.includes("bounded") ? "bounded" : "none"
-    : claims.includes("unbounded") ? "unbounded" : bridgeClaimImpairment(capabilities, capSemantics);
+  const claimImpairment = !routeObservationCurrent
+    ? "unknown" as const
+    : entries.some((entry) => entry.overlay.executionScopeComplete === true)
+      ? claims.includes("unbounded") ? "unbounded" : claims.includes("unknown") ? "unknown" : claims.includes("bounded") ? "bounded" : "none"
+      : claims.includes("unbounded") ? "unbounded" : bridgeClaimImpairment(capabilities, capSemantics);
   const delays = entries.map((entry) => entry.overlay.delaySec ?? 0);
   const controlIds = entries.map((entry) => entry.sourceControl.id).sort(compareText);
   // Authored identity, independent of the digest above: one authored id for a
@@ -436,6 +442,7 @@ function structuredBridgeControl(
   materialSupplyShare: number | null,
   clockSec: number,
   reviewComplete: boolean,
+  routeObservationCurrent = true,
 ): ControlOverlay {
   const deploymentId = normalizedBridgeDeploymentId(route.id);
   const projection = compileReviewedControlScope(control.executionScope, `${control.controllerChain ?? "chain-unresolved"}:${control.controllerAddress ?? ""}`, assetId, clockSec, V9_REVIEW_EVIDENCE_MAX_AGE_SEC);
@@ -445,12 +452,15 @@ function structuredBridgeControl(
     : [...new Set([...coarseCapabilities, ...projection.provenPaths.flatMap((path) => path.capabilities)])].sort(compareText);
   const legacyCap = bridgeCapSemantics(control, capabilities);
   const legacySemantics = { capSemantics: legacyCap, claimImpairment: bridgeClaimImpairment(capabilities, legacyCap) };
-  const { capSemantics, claimImpairment } = projection.complete
+  const resolvedSemantics = projection.complete
     ? reviewedControlScopeSemantics(projection.paths)
     : projection.reviewed ? partialControlScopeSemantics(legacySemantics, projection) : legacySemantics;
+  const { capSemantics, claimImpairment } = routeObservationCurrent
+    ? resolvedSemantics
+    : { capSemantics: { kind: "unknown" as const, bound: null }, claimImpairment: "unknown" as const };
   // A closure-proven sibling can admit this inventory entry, but cannot renew
   // the parent review or this control's own technical-custody evidence.
-  const keyCustody = reviewComplete ? reviewedKeyCustody(control.keyCustodyAttestation, clockSec) : "unknown";
+  const keyCustody = reviewComplete && routeObservationCurrent ? reviewedKeyCustody(control.keyCustodyAttestation, clockSec) : "unknown";
   return {
     controlKey: `bridge-meta:${assetId}:${domainDigest(
       "safety-score-v9.structured-bridge-control-key.v1",
@@ -630,6 +640,7 @@ function hasCompleteSubthresholdBridgeInventory(
   profileRoutes: readonly BridgeRouteDeployment[],
   controls: readonly ControlOverlay[],
   supplyReview: ExtensionAsset["supplyReview"],
+  clockSec: number,
 ): boolean {
   if (supplyReview === null || supplyReview.selectedBridgeRoutes.length === 0) return false;
   const rows = supplyReview.selectedBridgeRoutes;
@@ -656,7 +667,7 @@ function hasCompleteSubthresholdBridgeInventory(
       row.supplyShare >= DEPLOYMENT_MATERIAL_SHARE_THRESHOLD ||
       row.supplyShare >= COMMON_MODE_MATERIAL_SHARE_THRESHOLD ||
       candidateRoutes.length < 2 ||
-      candidateRoutes.some((route) => route.reviewDisposition !== "reviewed")
+      candidateRoutes.some((route) => route.reviewDisposition !== "reviewed" || bridgeRouteObservationState(route, clockSec) !== "current")
     ) {
       return false;
     }
@@ -1144,6 +1155,7 @@ export function adaptBridgeReview(
           `Safety Score v9 bridge control ${control.id} for ${meta.id} references unknown route ${routeId}`,
         );
       }
+      const routeCurrent = bridgeRouteObservationState(route, clockSec) === "current";
       return {
         sourceControl: control,
         overlay: structuredBridgeControl(
@@ -1154,6 +1166,7 @@ export function adaptBridgeReview(
           clockSec,
           reviewComplete &&
             (control.observedAt === undefined || researchReviewObservationState(control.observedAt, clockSec) === "current"),
+          routeCurrent,
         ),
       } satisfies StructuredBridgeOverlayEntry;
     });
@@ -1177,6 +1190,7 @@ export function adaptBridgeReview(
         route,
         entries,
         safetyScoreV9RouteSupplyShare(supplyReview ?? null, routeId),
+        bridgeRouteObservationState(route, clockSec) === "current",
       ),
     );
   }
@@ -1216,8 +1230,16 @@ export function adaptBridgeReview(
   // deterministic aggregate identity/evidence; only the materiality join is
   // collapsed from control scope to deployment scope.
   const structuredOverlays = [...structuredRouteControlsByDeployment.values()];
-  const reviewedRoutes = profileRoutes.filter((route) => route.reviewDisposition === "reviewed");
-  const retiredRoutes = profileRoutes.filter((route) => route.reviewDisposition === "retired");
+  const reviewedRoutes = profileRoutes.filter(
+    (route) => route.reviewDisposition === "reviewed" && bridgeRouteObservationState(route, clockSec) === "current",
+  );
+  const lapsedRoutes = profileRoutes.filter(
+    (route) =>
+      route.reviewDisposition === "retired" ||
+      (route.reviewDisposition === "reviewed" &&
+        isBridgeRepresentationRoute(route, profile, meta.id) &&
+        bridgeRouteObservationState(route, clockSec) === "stale"),
+  );
   const representationGroups = (
     supplyReview?.selectedBridgeRoutes ?? []
   ).flatMap((row) => {
@@ -1229,11 +1251,12 @@ export function adaptBridgeReview(
     const members = profileRoutes.filter(
       (route) => route.representationId === representationId,
     );
-    const tiers = new Set(members.map((route) => route.riskTier));
+    const activeMembers = members.filter((route) => route.reviewDisposition !== "retired");
+    const tiers = new Set(activeMembers.map((route) => route.riskTier));
     if (
       members.length === 0 ||
-      tiers.size !== 1 ||
-      members.some(
+      (activeMembers.length > 0 && tiers.size !== 1) ||
+      activeMembers.some(
         (route) =>
           route.routeClass === "native" ||
           route.issuanceModel !== "wrapped-representation" ||
@@ -1242,6 +1265,14 @@ export function adaptBridgeReview(
     ) {
       return [];
     }
+    const hasLapsedMember = members.some(
+      (member) =>
+        member.reviewDisposition === "retired" ||
+        (member.reviewDisposition === "reviewed" && bridgeRouteObservationState(member, clockSec) === "stale"),
+    );
+    const hasFutureMember = members.some(
+      (member) => member.reviewDisposition === "reviewed" && bridgeRouteObservationState(member, clockSec) === "future",
+    );
     return [{
       control: representationGroupBridgeControl(
         meta.id,
@@ -1251,7 +1282,12 @@ export function adaptBridgeReview(
           const routeId = normalizedBridgeDeploymentId(member.id);
           const entries = structuredOverlaysByDeployment.get(routeId);
           if (entries?.length) return entries.map((entry) => entry.overlay);
-          const overlay = bridgeControl(meta.id, member, null, !reviewStale);
+          const overlay = bridgeControl(
+            meta.id,
+            member,
+            null,
+            !reviewStale && bridgeRouteObservationState(member, clockSec) === "current",
+          );
           if (!overlay) throw new Error(`Missing representation-group member control ${routeId} for ${meta.id}`);
           // A route controller address alone is not a researched signing model.
           return [{ ...overlay, authority: {
@@ -1261,14 +1297,16 @@ export function adaptBridgeReview(
         !reviewStale && members.every((member) => {
           const routeId = normalizedBridgeDeploymentId(member.id);
           return member.reviewDisposition === "reviewed" &&
-            (member.observedAt === undefined || researchReviewObservationState(member.observedAt, clockSec) === "current") &&
+            bridgeRouteObservationState(member, clockSec) === "current" &&
             (profile.controls ?? []).every((control) =>
               !control.routeRefs.some((id) => normalizedBridgeDeploymentId(id) === routeId) ||
               control.observedAt === undefined || researchReviewObservationState(control.observedAt, clockSec) === "current");
         }),
       ),
       routeIds: members.map((route) => route.id),
-      tier: [...tiers][0]!,
+      tier: activeMembers.length > 0 ? [...tiers][0]! : ("opaque-or-unknown" as const),
+      hasLapsedMember,
+      hasFutureMember,
     }];
   });
   const groupedRouteIds = new Set(
@@ -1289,7 +1327,7 @@ export function adaptBridgeReview(
         meta.id,
         route,
         safetyScoreV9RouteSupplyShare(supplyReview ?? null, normalizedBridgeDeploymentId(route.id)),
-        !reviewStale,
+        !reviewStale && bridgeRouteObservationState(route, clockSec) === "current",
       ),
     )
     .filter((control): control is ControlOverlay => control !== null);
@@ -1327,8 +1365,7 @@ export function adaptBridgeReview(
       const route = routesById.get(routeId);
       if (!route || route.reviewDisposition !== "reviewed" ||
           route.routeClass !== "native" || route.issuanceModel !== "native-issuance" ||
-          route.observedAt == null || Date.parse(route.observedAt) / 1_000 > clockSec ||
-          researchReviewObservationState(route.observedAt, clockSec) !== "current") return [];
+          route.observedAt == null || bridgeRouteObservationState(route, clockSec) !== "current") return [];
       const existingControl = structuredRouteControlsByDeployment.get(routeId);
       const controlKey = existingControl?.controlKey ?? `bridge-meta:${meta.id}:${domainDigest(
         "safety-score-v9.native-external-transfer-control-key.v1",
@@ -1391,7 +1428,7 @@ export function adaptBridgeReview(
           structuredRouteControlsByDeployment.get(routeId) ?? profileControlsByDeployment.get(routeId);
         return control ? [{ controlKey: control.controlKey, tier: route.riskTier }] : [];
       }),
-    ...retiredRoutes
+    ...lapsedRoutes
       .filter((route) => !groupedRouteIds.has(normalizedBridgeDeploymentId(route.id)))
       .flatMap((route) => {
         const routeId = normalizedBridgeDeploymentId(route.id);
@@ -1401,10 +1438,13 @@ export function adaptBridgeReview(
           ? [{ controlKey: control.controlKey, tier: "opaque-or-unknown" as const, lapsedReview: true }]
           : [];
       }),
-    ...representationGroups.map((group) => ({
-      controlKey: group.control.controlKey,
-      tier: group.tier,
-    })),
+    ...representationGroups.flatMap((group) =>
+      group.hasLapsedMember
+        ? [{ controlKey: group.control.controlKey, tier: "opaque-or-unknown" as const, lapsedReview: true }]
+        : group.hasFutureMember
+          ? []
+          : [{ controlKey: group.control.controlKey, tier: group.tier }],
+    ),
   ].sort((left, right) => compareText(left.controlKey, right.controlKey));
   // Canonical-side controls remain in the umbrella inventory. Native issuance
   // alone does not establish bridge exposure; a separately reviewed external
@@ -1422,7 +1462,7 @@ export function adaptBridgeReview(
   // compiled for it. `routes` drops a representation route whose control did not
   // resolve, so control emptiness alone cannot prove the absence of a bridge.
   const hasReviewedRepresentationRoute = reviewedRoutes.some((route) => isBridgeRepresentationRoute(route, profile, meta.id));
-  const allMaterialRoutesReviewed = hasCompleteSubthresholdBridgeInventory(meta.id, profileRoutes, controls, supplyReview);
+  const allMaterialRoutesReviewed = hasCompleteSubthresholdBridgeInventory(meta.id, profileRoutes, controls, supplyReview, clockSec);
   const hasUnmatchedRow = (supplyReview?.selectedBridgeRoutes ?? []).some(
     (route) => route.reviewState === "unmatched",
   );
@@ -1438,12 +1478,30 @@ export function adaptBridgeReview(
     routes.length === 0 &&
     controls.length > 0 &&
     controls.every((control) => control.materialSupplyShare === 0);
+  const hasUnresolvedSupplyRow = (supplyReview?.selectedBridgeRoutes ?? []).some(
+    (route) => route.reviewState === "selected-unresolved",
+  );
+  const hasNonCurrentNativeSupplyRoute = profileRoutes.some((route) => {
+    if (isBridgeRepresentationRoute(route, profile, meta.id)) return false;
+    if (route.reviewDisposition === "reviewed" && bridgeRouteObservationState(route, clockSec) === "current") return false;
+    if (supplyReview === null) return route.reviewDisposition === "reviewed";
+    const routeId = normalizedBridgeDeploymentId(route.id);
+    const routeChainId = canonicalRouteChain(routeId);
+    return supplyReview.selectedBridgeRoutes.some(
+      (row) =>
+        row.supplyShare > 0 &&
+        (row.deploymentRouteKey === routeId ||
+          (routeChainId !== null && row.deploymentRouteKey === `${routeChainId}:native-supply:${meta.id}`)),
+    );
+  });
   // An unresolved registry deployment can remain as a zero-share audit fact
   // while every selected supply route is reviewed native issuance. It does not
   // make the asset bridge-exposed or require a synthetic bridge route row.
   if (
     !reviewStale &&
-    retiredRoutes.length === 0 &&
+    lapsedRoutes.length === 0 &&
+    !hasUnresolvedSupplyRow &&
+    !hasNonCurrentNativeSupplyRoute &&
     (profile.nativeExternalTransferReviews?.length ?? 0) === 0 &&
     ((bridgeClaimControls.length === 0 &&
       !hasReviewedRepresentationRoute &&
@@ -1488,7 +1546,7 @@ export function adaptBridgeReview(
     };
   }
   const state =
-    !reviewStale && allMaterialRoutesReviewed && reviewedObservationState(confidence) === "known"
+    !reviewStale && !hasNonCurrentNativeSupplyRoute && allMaterialRoutesReviewed && reviewedObservationState(confidence) === "known"
       ? "known"
       : "bounded-unknown";
   return {

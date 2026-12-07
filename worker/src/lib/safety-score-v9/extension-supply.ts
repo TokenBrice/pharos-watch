@@ -12,7 +12,7 @@ import { getCirculatingRawOrNull } from "@shared/lib/supply";
 import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { CURATED_NATIVE_SINGLE_ROUTE_SUPPLY_ATTRIBUTION } from "./curated-single-route-supply";
 import type { SafetyScoreV9FactSetExtensionV2 } from "./fact-set-schema";
-import type { V9ExtensionRegistryMeta } from "./extension-shared";
+import { bridgeRouteObservationState, type V9ExtensionRegistryMeta } from "./extension-shared";
 import type { SafetyScoreV9CompilerInput } from "./native-input";
 import {
   safetyScoreV9ChainRows,
@@ -340,7 +340,8 @@ function buildReviewedDeploymentSupplyReview(
     // bridge evaluation and via the additive lapsedBridgeDeploymentCeilings
     // downward ceiling (using the last-reviewed s_native = 1 - s_bridged split
     // only to prevent a score rise on lapse, never as positive quality evidence).
-    const reviewed = route.reviewDisposition === "reviewed";
+    const reviewed = route.reviewDisposition === "reviewed" &&
+      bridgeRouteObservationState(route, fixedInput.clockSec) !== "future";
     if (reviewed) reviewedSelectedUsd += deployment.currentSupplyUsd;
     else unreviewedUsd += deployment.currentSupplyUsd;
     selectedBridgeRoutes.push(
@@ -417,16 +418,20 @@ function buildRepresentationGroupSupplyReview(
     canonicalRoute.routeClass !== "native" ||
     canonicalRoute.issuanceModel !== "native-issuance" ||
     canonicalRoute.reviewDisposition !== "reviewed" ||
+    bridgeRouteObservationState(canonicalRoute, fixedInput.clockSec) === "future" ||
     groupedRoutes.length !== routes.length - 1 ||
     groupedRoutes.length !== expectedRouteIds.length ||
     groupedRoutes.some(
       (route, index) =>
         route.id !== expectedRouteIds[index] ||
-        route.reviewDisposition !== "reviewed" ||
-        route.riskTier !== attribution.representationGroup.riskTier ||
-        route.routeClass === "native" ||
-        route.issuanceModel !== "wrapped-representation" ||
-        route.semantics !== "lock-mint",
+        (route.reviewDisposition !== "retired" && (
+          route.reviewDisposition !== "reviewed" ||
+          bridgeRouteObservationState(route, fixedInput.clockSec) === "future" ||
+          route.riskTier !== attribution.representationGroup.riskTier ||
+          route.routeClass === "native" ||
+          route.issuanceModel !== "wrapped-representation" ||
+          route.semantics !== "lock-mint"
+        )),
     ) ||
     !commonFailureDomainKeys.includes(XAUT0_COMMON_FAILURE_DOMAIN) ||
     !attribution.representationGroup.failureDomainKeys.includes(
@@ -538,6 +543,7 @@ function buildIndependentLiabilitySupplyReview(
     if (
       route.id !== deploymentKey ||
       route.reviewDisposition !== "reviewed" ||
+      bridgeRouteObservationState(route, fixedInput.clockSec) === "future" ||
       !independentLiabilitySemantics ||
       routeByDeploymentKey.has(deploymentKey)
     ) return null;
@@ -621,7 +627,11 @@ function buildCuratedNativeSingleRouteSupplyReview(
   const routes = profile.routes ?? [];
   if (routes.length !== 1) return null;
   const route = routes[0]!;
-  if (route.id !== entry.routeId || route.reviewDisposition !== "reviewed") return null;
+  if (
+    route.id !== entry.routeId ||
+    route.reviewDisposition !== "reviewed" ||
+    bridgeRouteObservationState(route, fixedInput.clockSec) === "future"
+  ) return null;
 
   // A real upstream per-chain partition always wins over this curated
   // attribution; the lane only fills the aggregate-only gap.
@@ -821,7 +831,7 @@ function admitDeploymentSupplyCensus(
   }
   const reviewedRoutes = new Map(
     (profile?.routes ?? [])
-      .filter((route) => route.reviewDisposition === "reviewed")
+      .filter((route) => route.reviewDisposition === "reviewed" && bridgeRouteObservationState(route, fixedInput.clockSec) !== "future")
       .map((route) => [route.id, route] as const),
   );
   const byChain = new Map<string, AdmittedDeploymentCensusRow[]>();
@@ -1038,6 +1048,7 @@ function buildSupplyReview(
       chainCensus !== undefined &&
       chainRoutes.length === 1 &&
       chainRoutes[0]!.reviewDisposition === "reviewed" &&
+      bridgeRouteObservationState(chainRoutes[0]!, fixedInput.clockSec) !== "future" &&
       chainCensus.length === 1 &&
       chainCensus[0]!.routeId === chainRoutes[0]!.id &&
       chainCensus[0]!.supplyShare >= supplyUsd / totalUsd - 0.000001;
@@ -1090,11 +1101,21 @@ function buildSupplyReview(
       if (partition !== null) {
         for (const row of partition) {
           const route = chainRoutes.find(route => route.id === row.routeId)!;
-          selectedBridgeRoutes.push({
-            deploymentRouteKey: row.routeId, supplyUsd: row.supplyUsd,
-            supplyShare: row.supplyUsd / totalUsd, reviewState: "selected-reviewed",
-            reviewedRouteKind: reviewedSupplyRouteKind(route, profile),
-          });
+          const reviewed = route.reviewDisposition === "reviewed" &&
+            bridgeRouteObservationState(route, fixedInput.clockSec) !== "future";
+          if (!reviewed) unreviewedUsd += row.supplyUsd;
+          selectedBridgeRoutes.push(
+            reviewed
+              ? {
+                  deploymentRouteKey: row.routeId, supplyUsd: row.supplyUsd,
+                  supplyShare: row.supplyUsd / totalUsd, reviewState: "selected-reviewed",
+                  reviewedRouteKind: reviewedSupplyRouteKind(route, profile),
+                }
+              : {
+                  deploymentRouteKey: row.routeId, supplyUsd: row.supplyUsd,
+                  supplyShare: row.supplyUsd / totalUsd, reviewState: "selected-unresolved",
+                },
+          );
           for (const key of route.failureDomainKeys?.length ? route.failureDomainKeys : [route.id]) {
             failureDomains.push({ kind: "bridge-route", key });
           }
@@ -1105,6 +1126,7 @@ function buildSupplyReview(
         (chainRoutes.length === 0 && chain === nativeProfileChain) ||
         (chainRoutes.length > 1 && chainRoutes.every((route) =>
           route.reviewDisposition === "reviewed" &&
+          bridgeRouteObservationState(route, fixedInput.clockSec) !== "future" &&
           route.issuanceModel === "native-issuance" &&
           reviewedSupplyRouteKind(route, profile) === "native"));
       if (reviewedNativeChain) {
@@ -1145,7 +1167,8 @@ function buildSupplyReview(
     // bridge evaluation and via the additive lapsedBridgeDeploymentCeilings
     // downward ceiling (using the last-reviewed s_native = 1 - s_bridged split
     // only to prevent a score rise on lapse, never as positive quality evidence).
-    const reviewed = route.reviewDisposition === "reviewed";
+    const reviewed = route.reviewDisposition === "reviewed" &&
+      bridgeRouteObservationState(route, fixedInput.clockSec) !== "future";
     if (!reviewed) unreviewedUsd += supplyUsd;
     selectedBridgeRoutes.push(
       reviewed
@@ -1229,7 +1252,7 @@ function buildReviewedEconomicDeploymentSupplyReview(
   for (const row of packet.deployments) {
     const route = row.routeId === null ? undefined : profile.routes?.find(route => route.id === row.routeId);
     const key = route?.id ?? `unmatched-economic:${assetId}:${row.deploymentKey}`;
-    if (route?.reviewDisposition === "reviewed") {
+    if (route?.reviewDisposition === "reviewed" && bridgeRouteObservationState(route, fixedInput.clockSec) !== "future") {
       selectedUsd += row.currentSupplyUsd;
       selectedBridgeRoutes.push({ deploymentRouteKey: key, supplyUsd: row.currentSupplyUsd, supplyShare: row.currentSupplyUsd / totalUsd,
         reviewState: "selected-reviewed", reviewedRouteKind: reviewedSupplyRouteKind(route, profile) });

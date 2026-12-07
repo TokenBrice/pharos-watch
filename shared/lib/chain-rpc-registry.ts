@@ -153,6 +153,10 @@ export const SUPPLY_RPC_DEFAULTS = {
   "soneium": { rpcUrl: "https://soneium-rpc.publicnode.com", fallbackRpcUrl: "https://rpc.soneium.org" },
   "citrea": { rpcUrl: "https://rpc.mainnet.citrea.xyz" },
   "fluent": { rpcUrl: PUBLIC_RPC_URLS["fluent"] },
+  // Official keyless Elysium mainnet RPC (chain 99901); EIP-1898 canonical
+  // block-hash reads verified 2026-12-07 (#1630). Kept out of PUBLIC_RPC_URLS
+  // (state-only; no archive/log capability inferred).
+  "elysium": { rpcUrl: "https://rpc.elysium.kinetiq.xyz" },
 } as const;
 
 // V9 reviewed Centrifuge reads use rpc1, not the supply profile's monadinfra.

@@ -37,6 +37,7 @@ import { normalizeSafetyScoreV9CompilerInput } from "../safety-score-v9/native-i
 import { buildWrapperLocalFacts } from "../safety-score-v9/fact-set-wrapper";
 import { normalizeFixedInput } from "../report-cards-fixed-input";
 import { alphaMeta, metaMap, rebuildFixed, type FixedInput } from "./safety-score-v9-fact-set.test-support";
+import { eligibleReserveMeta } from "./safety-score-v9-reserve-admission.test-support";
 import { SafetyScoreV9WrapperLocalReviewSchema } from "@shared/types/safety-score-v9-wrapper-local-review";
 import wrapperLocalReviews from "@shared/data/safety-score-v9/wrapper-allocation-reviews-v1.json";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
@@ -666,17 +667,16 @@ describe("Safety Score V9 wrapper fact dispositions", () => {
 
   it.each(["serial-claim", "basket-exposure"] as const)(
     "inherits %s Backing without fabricating wrapper applicability", (economicRole) => {
+      const depType = economicRole === "serial-claim" ? "mechanism" : "collateral";
       const original = exactTwoAssetFixedInput({ omitAlphaReserve: true });
-      const fixed = economicRole === "serial-claim" ? original : normalizeFixedInput({
+      const fixed = normalizeFixedInput({
         ...original, baseInputGenerationId: undefined,
         liveReserveMap: { ...original.liveReserveMap, alpha: [{
-          name: "Admitted basket parent holding", pct: 100, risk: "low", coinId: "beta",
-          depType: "collateral", assetClass: "stablecoin", issuerOrObligor: "asset:beta", liquidityHorizon: "immediate",
+          name: "Admitted parent holding", pct: 100, risk: "low", coinId: "beta", depType,
+          assetClass: "stablecoin", issuerOrObligor: "asset:beta", liquidityHorizon: "immediate",
         }] },
       });
-      const ext = roleExtension(fixed, {
-        alpha: [{ upstreamAssetId: "beta", dependencyType: economicRole === "serial-claim" ? "mechanism" : "collateral", economicRole, weight: 1, failureDomains: [] }],
-      });
+      const ext = roleExtension(fixed, { alpha: [{ upstreamAssetId: "beta", dependencyType: depType, economicRole, weight: 1, failureDomains: [] }] });
       const alpha = byAssetId(ext.assets, "alpha");
       alpha.variantKind = null;
       alpha.dependencies!.source = "curated-reserve";
@@ -684,7 +684,7 @@ describe("Safety Score V9 wrapper fact dispositions", () => {
       const compiled = compileSafetyScoreV9FactSetFromFixedInput(fixed, ext);
       const facts = byAssetId(compiled.assets, "alpha");
       expect(facts.wrapperLocalFacts.applicability).not.toBe("wrapper");
-      expect(facts.reserveExposures).toHaveLength(economicRole === "serial-claim" ? 0 : 1);
+      expect(facts.reserveExposures).toHaveLength(1);
       const evaluated = evaluateV9FactSet(compiled, V9_CANDIDATE_POLICY_V1);
       const child = byAssetId(evaluated.assets, "alpha"), parent = byAssetId(evaluated.assets, "beta");
       if (economicRole === "serial-claim") expect(child.trace.wrapperParentLimit).toBeNull();
@@ -697,11 +697,22 @@ describe("Safety Score V9 wrapper fact dispositions", () => {
         expect(child.trace.finalScore!).toBeLessThanOrEqual(parent.trace.inheritableScore!);
         expect(child.dependencyInputs.serial).toContainEqual(expect.objectContaining({ upstreamAssetId: "beta", score: parent.trace.inheritableScore }));
       }
+      expect(byAssetId(evaluateFixed(original, ext).assets, "alpha").backing.contributions.some(e => e.componentKey.startsWith("reserve:inherited-backing:"))).toBe(false);
       alpha.dependencies!.source = "variant";
-      const labelOnly = byAssetId(evaluateFixed(fixed, ext).assets, "alpha");
-      expect(labelOnly.backing.contributions.some(e => e.componentKey.startsWith("reserve:inherited-backing:"))).toBe(false);
+      expect(byAssetId(evaluateFixed(fixed, ext).assets, "alpha").backing.contributions.some(e => e.componentKey.startsWith("reserve:inherited-backing:"))).toBe(false);
     },
   );
+
+  it("keeps non-variant wrapper Backing and score monotonic on expiry", () => {
+    const beta = eligibleReserveMeta({ id: "beta", mechanismArchetype: "fiat-cash", launchDate: "1970-01-01" });
+    const alpha: V9ExtensionRegistryMeta = { ...beta, id: "alpha", proofOfReserves: undefined, reserves: [{ name: "Wrap", pct: 100, risk: "low", coinId: "beta", depType: "wrapper", assetClass: "stablecoin", issuerOrObligor: "asset:beta", riskFactors: ["counterparty"], liquidityHorizon: "over-seven-days" }] };
+    const [f, e] = [Date.UTC(2026, 6, 21) / 1e3, Date.UTC(2026, 7, 15) / 1e3].map((clockSec) => {
+      const b = exactTwoAssetFixedInput({ clockSec, omitAlphaReserve: true });
+      const r = buildSafetyScoreV9Candidate({ fixedInput: normalizeFixedInput({ ...b, baseInputGenerationId: undefined, liveReserveMap: { ...b.liveReserveMap, beta: beta.reserves! } }), publishedAtSec: clockSec + 10, includeReserveCompositionAdmission: true, registry: { metaById: new Map([["alpha", alpha], ["beta", beta]]) } });
+      return { card: r.candidate.cards.find((c) => c.id === "alpha")!, ev: byAssetId(r.evaluatedSet.assets, "alpha") };
+    });
+    expect([e!.card.reserveCompositionAdmission?.reasons, e!.ev.backing.contributions.some((x) => x.componentKey.startsWith("reserve:inherited-backing:")), e!.ev.backing.score! <= f!.ev.backing.score!, e!.ev.trace.finalScore! <= f!.ev.trace.finalScore!, e!.ev.trace.wrapperParentLimit?.limit]).toEqual([["beyond-age-budget"], false, true, true, f!.ev.trace.wrapperParentLimit?.limit]);
+  });
 });
 
 // Twenty assets: one quarantined asset plus its one dependent is exactly the 10%

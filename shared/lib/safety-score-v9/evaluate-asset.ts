@@ -1479,33 +1479,29 @@ function resolveInheritedStablecoinBacking(
   if (!parent) return undefined;
   const parentBackingScore = projectV9EffectiveBackingPillarScore(parent);
   if (parentBackingScore === null) return undefined;
+  if (asset.reserveExposures.length === 0) return undefined;
   const reviewedCuratedClaim = asset.dependencies.source === "curated-reserve" &&
     asset.dependencies.baseSource === "curated-reserve" &&
     asset.dependencies.status.applicability.state === "required" &&
     asset.dependencies.status.observationState === "known" &&
     asset.dependencies.status.evidenceRefIds.length > 0;
-  let weight: number;
-  let admittedClaimEvidenceRefIds: readonly string[] | undefined;
-  if (asset.reserveExposures.length === 0) {
-    // A reviewed exact parent claim is usable evidence without a live balance.
-    // A variant label or a parent-denominated strategy is not that claim.
-    if (!reviewedCuratedClaim) return undefined;
-    admittedClaimEvidenceRefIds = asset.dependencies.status.evidenceRefIds;
-    weight = wrapped ? 1 : resolved.basket[0].weight;
-  } else {
-    const hasWrapperEdge = asset.dependencies.edges.some(
-      edge => edge.pathKind === "serial-dependency" &&
-        edge.dependencyType === "wrapper" && edge.upstreamAssetId === upstreamAssetId,
-    );
-    if (!hasWrapperEdge && !reviewedCuratedClaim) return undefined;
-    const parentClaim = { parentAssetId: upstreamAssetId, parentBackingScore };
-    const exposures = verifiedLiveInheritedExposures(asset, parentClaim) ??
-      verifiedLiveLenderBookExposures(asset, parentClaim, envelope);
-    if (exposures === undefined) return undefined;
-    weight = exposures.reduce((sum, exposure) => sum + exposure.weight, 0);
-    if (!wrapped) weight = Math.min(weight, resolved.basket[0].weight);
-    if (!hasWrapperEdge) admittedClaimEvidenceRefIds = asset.dependencies.status.evidenceRefIds;
-  }
+  const hasWrapperEdge = asset.dependencies.edges.some(
+    (edge) =>
+      edge.pathKind === "serial-dependency" &&
+      edge.dependencyType === "wrapper" &&
+      edge.upstreamAssetId === upstreamAssetId,
+  );
+  if (!hasWrapperEdge && !reviewedCuratedClaim) return undefined;
+  const parentClaim = { parentAssetId: upstreamAssetId, parentBackingScore };
+  const exposures =
+    verifiedLiveInheritedExposures(asset, parentClaim) ??
+    verifiedLiveLenderBookExposures(asset, parentClaim, envelope);
+  if (exposures === undefined) return undefined;
+  let weight = exposures.reduce((sum, exposure) => sum + exposure.weight, 0);
+  if (!wrapped) weight = Math.min(weight, resolved.basket[0].weight);
+  const admittedClaimEvidenceRefIds = hasWrapperEdge
+    ? undefined
+    : asset.dependencies.status.evidenceRefIds;
   if (weight < V9_WRAPPER_INHERITANCE_MIN_PARENT_WEIGHT) return undefined;
   const parentPillar = parent.scoreInput.pillars.backing;
   const cause = parentPillar.reasons.some((reason) => reason.cause === "D")

@@ -39,6 +39,7 @@ const CHAIN_RESILIENCE_TIER: Partial<Record<string, ChainResilienceTier>> = {
   somnia: 3,        // newer high-performance L1
   "0g": 3,         // newer high-performance L1, like RISE/Somnia/Arc; unproven security
   canton: 3,       // permissioned 13-SV / 11-entity institutional Global Synchronizer (9-of-13 BFT)
+  elysium: 3,      // newer Arbitrum Orbit L2 settling to HyperEVM
 };
 
 /** Get the resilience tier for a chain (defaults to 2). */

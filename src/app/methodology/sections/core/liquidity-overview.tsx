@@ -54,6 +54,13 @@ export function LiquidityOverview() {
           zero capacity. Carried spots cannot manufacture current output value.
         </p>
         <p>
+          Liquidity v7.66 onboards Elysium (chain 99901) to direct Aero Slipstream and basic factory enumeration over
+          Kinetiq&apos;s official keyless state-only RPC alongside Circle&apos;s canonical Orbit-bridged USDC
+          deployment, with CoinGecko Onchain, GeckoTerminal, and DexScreener network mappings for volume refresh and
+          deduplication. Component weights are unchanged; this starts a new retained-TVL comparison epoch so newly
+          onboarded Elysium Aero depth is not read as a market move.
+        </p>
+        <p>
           Liquidity v7.65 stops counting a concentrated pool twice when CoinGecko onchain discovery stages the same
           pair and fee tier that DefiLlama already reports under an opaque pool ID. Admitted DefiLlama Uniswap v3 rows
           index their exact fee tier for each coin they credit, so a staged canonical Uniswap v3 pool whose name carries

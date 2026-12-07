@@ -64,8 +64,10 @@ export {
  * the asset keeps its pre-v10.48 treatment) when admission would still decline
  * or would admit through a scoped observation, when the review carries reserve
  * observations (their own dating is not separable from the composition's), when
- * a registry reserve row names a tracked asset (its admitted price needs a
- * dependency edge the expired path never creates), or on any error.
+ * a registry reserve row names a non-serial tracked asset (its admitted price
+ * needs a basket dependency edge the expired path never creates; serial-only
+ * tracked rows with a valid dependency graph and zero basket-exposure edges are
+ * priced locally via seriallyResolvedUpstreamAssetIds), or on any error.
  */
 function expiredReviewedReserveCeilingMarker(
   meta: V9ExtensionRegistryMeta,
@@ -73,13 +75,26 @@ function expiredReviewedReserveCeilingMarker(
   liveReserveRows: Parameters<typeof resolveReviewedReserveAdmission>[0]["liveReserveRows"],
   age: NonNullable<V9ReserveCompositionAdmission["age"]>,
   reserveBoundContext: Parameters<typeof buildSafetyScoreV9ReserveBoundFacts>[2],
+  dependencies: NonNullable<ExtensionAsset["dependencies"]>,
 ): ExtensionAsset["expiredReviewedReserveComposition"] {
   const { clockSec } = fixedInput;
   try {
     const admission = resolveReviewedReserveAdmission({ meta, clockSec, fixedInput, liveReserveRows, ignoreCompositionAge: true });
+    const serialUpstreamIds =
+      dependencies.diagnostics.graphState === "valid" &&
+      !dependencies.edges.some((edge) => edge.economicRole === "basket-exposure")
+        ? new Set(
+            dependencies.edges
+              .filter((edge) => edge.economicRole === "serial-claim")
+              .map((edge) => edge.upstreamAssetId),
+          )
+        : null;
+    const hasNonSerialTrackedRow = (meta.reserves ?? []).some(
+      (row) => row.coinId != null && !(serialUpstreamIds?.has(row.coinId) ?? false),
+    );
     if ((admission.kind !== "named-report" && admission.kind !== "reviewed-composition") ||
       (meta.reserveReview?.observations?.length ?? 0) > 0 ||
-      (meta.reserves ?? []).some((row) => row.coinId != null)) return undefined;
+      hasNonSerialTrackedRow) return undefined;
     const reserveClassifications = buildReviewedReserveClassifications(
       admission.projected.rows,
       meta,
@@ -386,7 +401,7 @@ export function createSafetyScoreV9BaselineExtensionSource(
         const reserveBoundFacts = buildSafetyScoreV9ReserveBoundFacts(assetId, reserveRows, reserveBoundContext);
         const expiredReviewedReserveComposition = reserveRejection?.age &&
           reserveRejection.reasons.length === 1 && reserveRejection.reasons[0] === "beyond-age-budget"
-          ? expiredReviewedReserveCeilingMarker(meta, fixedInput, liveReserves, reserveRejection.age, reserveBoundContext)
+          ? expiredReviewedReserveCeilingMarker(meta, fixedInput, liveReserves, reserveRejection.age, reserveBoundContext, dependencies)
           : undefined;
         const reviewEvidence = new ReviewEvidenceBuilder(assetId, clockSec, sha256HexFromUtf8Chunks);
         admissionPath = "reserveScopeAdmissions";

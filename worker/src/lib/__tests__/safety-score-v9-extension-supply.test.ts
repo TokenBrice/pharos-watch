@@ -454,6 +454,22 @@ describe("buildSafetyScoreV9SupplyReview", () => {
   it("fails closed when a representation-group packet omits one reviewed route", () => {
     expect(buildSafetyScoreV9SupplyReview(xautGroupInput(10, xautGroupRouteIds().slice(0, -1)), "xaut-tether", xautProfile)).toBeNull();
   });
+
+  it("preserves the measured pool and emits one lapsed row when a representation-group member is retired", () => {
+    const clockSec = Date.parse("2026-12-07T11:18:04Z") / 1_000;
+    const retired = structuredClone(xautProfile);
+    const member = retired.routes!.find((route) => route.representationId === "xaut0-omnichain")!;
+    Object.assign(member, { reviewDisposition: "retired", retiredReason: "Retired member route for pooled lapse parity", scope: "unknown", routeClass: "unknown", issuanceModel: "unknown", semantics: "unknown", riskTier: "opaque-or-unknown" });
+    delete member.observedAt;
+    delete member.sources;
+    const input = { ...xautGroupInput(4.85, xautGroupRouteIds()), clockSec } as unknown as ReportCardsFixedInput;
+    const review = buildSafetyScoreV9SupplyReview(input, "xaut-tether", retired)!;
+    expect(review.selectedBridgeRoutes.find((r) => r.deploymentRouteKey === XAUT_GROUP_KEY)?.supplyShare).toBeCloseTo(0.0485, 8);
+    const adapted = adaptBridgeReview({ id: "xaut-tether", bridgeRouteRisk: retired } as unknown as V9ExtensionRegistryMeta, review, 2, new ReviewEvidenceBuilder("xaut-tether", clockSec), clockSec);
+    expect(adapted.controls).toHaveLength(1);
+    expect(adapted.controls[0]?.materialSupplyShare).toBeCloseTo(0.0485, 8);
+    expect(adapted.review.routes).toEqual([{ controlKey: adapted.controls[0]!.controlKey, tier: "opaque-or-unknown", lapsedReview: true }]);
+  });
 });
 
 describe("provider-origin HyperEVM supply identity", () => {

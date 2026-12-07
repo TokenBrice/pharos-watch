@@ -603,8 +603,18 @@ function compileExpiredReviewedAdmittedReserveScore(
       ...admitted.reserveResiduals.map((residual) => residual.status),
       ...admitted.reserveExposures.flatMap((exposure) => [exposure.status, ...Object.values(exposure.factorStatuses ?? {})]),
     ];
+    const serialUpstreamIds =
+      context.asset.dependencies?.diagnostics.graphState === "valid" &&
+      !context.asset.dependencies.edges.some((edge) => edge.economicRole === "basket-exposure")
+        ? context.asset.dependencies.edges
+            .filter((edge) => edge.economicRole === "serial-claim")
+            .map((edge) => edge.upstreamAssetId)
+        : [];
+    const serialUpstreamIdSet = new Set(serialUpstreamIds);
     if (admitted.reserveCompositionProvenance === undefined ||
-      admitted.reserveExposures.some((exposure) => exposure.trackedAssetId !== null) ||
+      admitted.reserveExposures.some(
+        (exposure) => exposure.trackedAssetId !== null && !serialUpstreamIdSet.has(exposure.trackedAssetId),
+      ) ||
       statuses.some((status) => status.observationState === "stale")) return undefined;
     const gaps = [...throwaway.gaps.values()];
     const { score } = evaluateV9ReserveExposures({
@@ -618,6 +628,7 @@ function compileExpiredReviewedAdmittedReserveScore(
       gaps,
       gapIndex: createV9GapIndex(gaps),
       resolvedUpstreamExposures: [],
+      seriallyResolvedUpstreamAssetIds: serialUpstreamIds,
       asOfSec: context.fixedInput.clockSec,
     }, V9_CANDIDATE_POLICY_V1);
     return score !== null && Number.isFinite(score) ? score : undefined;

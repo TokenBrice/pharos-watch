@@ -146,11 +146,11 @@ function supplyByRoute(routes: readonly BridgeRouteDeployment[]) {
   );
 }
 
-function compileFixture(metadata: V9ExtensionRegistryMeta) {
+function compileFixture(metadata: V9ExtensionRegistryMeta, clockSec = CLOCK) {
   const routes = metadata.bridgeRouteRisk?.routes ?? [];
   const fixed = makeV9FixedInput({
     assetId: metadata.id,
-    clockSec: CLOCK,
+    clockSec,
     chainSupplyByChain: supplyByRoute(routes),
   });
   const extension = buildSafetyScoreV9BaselineExtension(fixed, {
@@ -484,6 +484,43 @@ describe("reviewed bridge representation allocation identity", () => {
     expect(sc.map((control) => [control.deploymentKey, control.capSemantics.kind, control.claimImpairment])).toEqual([[k, u, u]]);
     expect([wp, { ...wp, retired: { ...wp.retired!, reviewedAt: "2025-01-01" } }, bp([{ ...rr, retiredReason: undefined }])].map((x) => BridgeRouteRiskProfileSchema.safeParse(x).success)).toEqual([true, false, false]);
     expect([st.controls.length, st.review.lapsedReview, st.review.status.observationState, ad(wp).review.status.observationState, ad(bp([rr])).review.routes[0]?.lapsedReview, ic?.capSemantics.kind, ic?.claimImpairment]).toEqual([0, true, "stale", "missing", true, u, u]);
+  });
+
+  it("enforces per-route bridge observedAt clocks across controls, pooled groups, and native shortcuts", () => {
+    const pinSec = Date.parse("2026-10-08T10:41:35Z") / 1_000, staleSec = pinSec + V9_CANDIDATE_POLICY_V1.policy.semantic.evidence.evidenceExpiry.reviewedResearchMaxAgeSec + 1;
+    const eth = "ethereum:0x1111111111111111111111111111111111111111";
+    const nativeRoute = route(eth);
+    const pinnedRoute = route(BASE_ROUTE, {
+      issuanceModel: "bridge-representation", routeClass: "canonical",
+      riskTier: "canonical-rollup-bridge", semantics: "lock-mint", scope: "peripheral",
+      observedAt: "2026-10-08T10:41:35Z",
+    });
+    const ctrl = (asset: ReturnType<typeof compileFixture>["extension"]["assets"][number]) =>
+      asset.controlReview && "controls" in asset.controlReview
+        ? asset.controlReview.controls.find((c) => c.deploymentKey === BASE_ROUTE) : undefined;
+    // 1. Ordinary bridge route: withhold before pin while preserving observed supply; admit at pin.
+    const md = meta({ bridgeRouteRisk: bridgeProfile([nativeRoute, pinnedRoute]) });
+    expect(BridgeRouteRiskProfileSchema.safeParse(md.bridgeRouteRisk).success).toBe(true);
+    const before = compileFixture(md, pinSec - 1).extension.assets[0]!, atPin = compileFixture(md, pinSec).extension.assets[0]!;
+    expect(before.supplyReview?.selectedBridgeRoutes.find((r) => r.deploymentRouteKey === BASE_ROUTE)).toMatchObject({ reviewState: "selected-unresolved", supplyShare: 0.5 });
+    expect([ctrl(before)?.capSemantics.kind, ctrl(before)?.claimImpairment, ctrl(before)?.materialSupplyShare, before.economicControlReview?.bridge.routes.length]).toEqual(["unknown", "unknown", 0.5, 0]);
+    expect(atPin.supplyReview?.selectedBridgeRoutes.find((r) => r.deploymentRouteKey === BASE_ROUTE)).toMatchObject({ reviewState: "selected-reviewed", supplyShare: 0.5 });
+    expect([ctrl(atPin)?.capSemantics.kind, ctrl(atPin)?.claimImpairment, ctrl(atPin)?.materialSupplyShare, atPin.economicControlReview?.bridge.routes.length]).toEqual(["unbounded", "unbounded", 0.5, 1]);
+    // 2. Structured bridge control: gate cap/claim on route clock (future + stale) while retaining controlKey/authoredControlId.
+    const smd = meta({ bridgeRouteRisk: bridgeProfile([nativeRoute, pinnedRoute], { reviewedAt: "2026-10-08", controls: [bridgeControl()] }) });
+    const sBefore = compileFixture(smd, pinSec - 1).extension.assets[0]!, sAtPin = compileFixture(smd, pinSec).extension.assets[0]!;
+    const sStale = adaptBridgeReview(meta({ bridgeRouteRisk: bridgeProfile([nativeRoute, { ...pinnedRoute, observedAt: "2024-01-01" }], { reviewedAt: "2026-10-08", controls: [bridgeControl()] }) }), null, 2, new ReviewEvidenceBuilder(ASSET_ID, pinSec), pinSec);
+    expect([ctrl(sBefore)?.controlKey, ctrl(sBefore)?.authoredControlId, ctrl(sBefore)?.capSemantics.kind, ctrl(sBefore)?.claimImpairment]).toEqual([ctrl(sAtPin)?.controlKey, "fixture-bridge-control", "unknown", "unknown"]);
+    expect([ctrl(sAtPin)?.capSemantics.kind, ctrl(sAtPin)?.claimImpairment]).toEqual(["unbounded", "unbounded"]);
+    expect([sStale.controls[0]?.authoredControlId, sStale.controls[0]?.capSemantics.kind, sStale.controls[0]?.claimImpairment, sStale.review.routes[0]]).toEqual(["fixture-bridge-control", "unknown", "unknown", { controlKey: sStale.controls[0]?.controlKey, tier: "opaque-or-unknown", lapsedReview: true }]);
+    // 3. Pooled representation group retains lapsedReview: true when member observations expire.
+    const repRoute = route(BASE_ROUTE, { representationId: "pool-a", issuanceModel: "wrapped-representation", routeClass: "third-party", riskTier: "external-lock-mint", semantics: "lock-mint", scope: "peripheral", observedAt: "2026-10-08T10:41:35Z" });
+    const gSupply = { selectedBridgeRoutes: [{ deploymentRouteKey: `representation-group:${ASSET_ID}:pool-a`, supplyUsd: 50, supplyShare: 0.05, reviewState: "selected-reviewed" as const, reviewedRouteKind: "controlled" as const }], selectedRouteSupplyShare: 1, unknownRouteSupplyShare: 0, unreviewedRouteSupplyShare: 0, failureDomains: [] };
+    const gStale = adaptBridgeReview(meta({ bridgeRouteRisk: bridgeProfile([nativeRoute, repRoute], { reviewedAt: new Date(staleSec * 1_000).toISOString().slice(0, 10) }) }), gSupply, 2, new ReviewEvidenceBuilder(ASSET_ID, staleSec), staleSec);
+    expect(gStale.review.routes).toEqual([{ controlKey: gStale.controls[0]!.controlKey, tier: "opaque-or-unknown", lapsedReview: true }]);
+    // 4. Native-only shortcut requires current native evidence (future-pinned native route cannot get not-applicable).
+    const nBefore = compileFixture(meta({ bridgeRouteRisk: bridgeProfile([nativeRoute, route(BASE_ROUTE, { observedAt: "2026-10-08T10:41:35Z" })]) }), pinSec - 1).extension.assets[0]!;
+    expect(nBefore.economicControlReview?.bridge.status).toMatchObject({ applicability: { state: "required" }, observationState: "bounded-unknown" });
   });
 });
 
