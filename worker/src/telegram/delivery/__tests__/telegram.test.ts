@@ -214,19 +214,22 @@ describe("sendToChat", () => {
     expect(new Uint8Array(await file.arrayBuffer())).toEqual(png);
   });
 
-  it("retries transient remote-media 400s and logs sanitized descriptions without secrets", async () => {
-    const body = '{"ok":false,"error_code":400,"description":"Bad Request: failed to get HTTP URL content for https://pharos.watch/map.png"}';
+  it("retries transient remote-media 400s and logs closed-vocabulary reasons without echoing secrets", async () => {
+    const token = "12345678:SecretToken1234567890abcdef";
+    const padded = `${"x".repeat(190)} ${token} https://pharos.watch/map.png`;
+    const body = JSON.stringify({ ok: false, error_code: 400, description: `Bad Request: failed to get HTTP URL content: ${padded}` });
     for (const sample of [body, '{"ok":false,"error_code":400,"description":"Bad Request: WEBPAGE_CURL_FAILED"}']) {
       expect(classifyTelegramResponseFailure(400, sample, null)).toMatchObject({ retryable: true, permanentFailure: false, delivery: "retryable_failure" });
     }
+    expect(classifyTelegramResponseFailure(400, '{"ok":false,"error_code":400,"description":"Bad Request: wrong file identifier/HTTP URL specified"}', null))
+      .toMatchObject({ retryable: false, permanentFailure: true, errorClass: "bad_request" });
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     fetchSpy.mockResolvedValueOnce(new Response(body, { status: 400 }));
-    await expect(sendPhotoToChat("-1009988776655", "https://pharos.watch/map.png", "Map", "12345678:SecretToken1234567890abcdef"))
+    await expect(sendPhotoToChat("-1009988776655", "https://pharos.watch/map.png", "Map", token))
       .resolves.toMatchObject({ ok: false, retryable: true, permanentFailure: false, statusCode: 400 });
     const line = String(warn.mock.calls[0]?.[0]);
-    expect(JSON.parse(line)).toMatchObject({ scope: "telegram", level: "warn", action: "sendPhoto", statusCode: 400, errorClass: "server_error" });
-    expect(line).toContain("Bad Request: failed to get HTTP URL content");
-    for (const secret of ["SecretToken1234567890abcdef", "-1009988776655", "https://pharos.watch"]) expect(line).not.toContain(secret);
+    expect(JSON.parse(line)).toMatchObject({ scope: "telegram", level: "warn", action: "sendPhoto", statusCode: 400, errorClass: "server_error", reason: "remote_media_fetch_failed" });
+    for (const secret of ["12345678", "SecretToken", "-1009988776655", "pharos.watch"]) expect(line).not.toContain(secret);
     warn.mockRestore();
   });
 

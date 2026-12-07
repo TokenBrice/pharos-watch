@@ -1130,6 +1130,21 @@
         "factKey": "zchf-frankencoin:paxg:allocated-gold-maturity-applicability",
         "kind": "maturity-applicability",
         "scope": { "kind": "exposure", "exposureKey": "reserve:104ccc28dbe0c6b0efe0386f" },
+        "asOfSec": 1765497600,
+        "publisher": "Paxos Trust Company, N.A.",
+        "sourceUrls": ["https://www.paxos.com/terms-and-conditions/pax-gold-terms-conditions"],
+        "assertion": "PAX Gold Terms and Conditions last modified December 12, 2025, sections 1.1, 4.2-4.3 and 5.1-5.3 define allocated bars and fractional beneficial ownership: PAXG tokens are akin to a warehouse receipt representing ownership of a pro rata portion of Allocated Gold. Section 4.8 identifies the Ethereum ERC20 claim. Exact Frankencoin held claim: Ethereum PAXG 0x45804880de22913dafe09f4980848ece6ecbaf78, collateral-positions-api:paxg. The whole holding is an allocated physical-gold ownership claim, not debt with a scheduled contractual repayment maturity. No redemption, auction duration or liquidity guarantee is added.",
+        "contentDigest": "f72ca130d67ba658825fad4dd9fefbfa94e4a341487f062e6057320b047008ed",
+        "provenance": { "kind": "reviewed-research", "reviewedAt": "2026-10-07", "reviewer": "Sol unknown-resolver wave 2026-10-07 (RESERVE_7)", "confidence": "high" },
+        "claimId": "ethereum:0x45804880de22913dafe09f4980848ece6ecbaf78",
+        "conclusion": "not-applicable",
+        "governingInstrument": "PAX Gold Terms and Conditions last modified December 12, 2025, sections 1.1, 4.2-4.3, 4.8-4.9 and 5.1-5.3",
+        "allInScope": true
+      },
+      {
+        "factKey": "zchf-frankencoin:2026-10-30:paxg:allocated-gold-maturity-applicability",
+        "kind": "maturity-applicability",
+        "scope": { "kind": "exposure", "exposureKey": "reserve:104ccc28dbe0c6b0efe0386f" },
         "asOfSec": 1793394000,
         "publisher": "Paxos Trust Company, N.A.; KPMG LLP examined PAXG Redemption Assets Report",
         "sourceUrls": [

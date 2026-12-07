@@ -198,16 +198,32 @@ export function getRelatedStablecoins(
   } else {
     const ownKey = `${pegKey(current)}|${archetypeOf(current)}`;
     const cohortSize = new Map<string, number>([[ownKey, 1]]);
-    for (const entry of unwrapped) cohortSize.set(entry.cohortKey, (cohortSize.get(entry.cohortKey) ?? 0) + 1);
+    const exactTierKeyOf = (coin: Pick<StablecoinMeta, "id" | "flags">, archetype: string | null) =>
+      `${pegKey(coin)}|${archetype}|${coin.flags.governance}|${coin.flags.backing}`;
+    const exactTierSize = new Map<string, number>([[exactTierKeyOf(current, archetypeOf(current)), 1]]);
+    for (const entry of unwrapped) {
+      cohortSize.set(entry.cohortKey, (cohortSize.get(entry.cohortKey) ?? 0) + 1);
+      const key = `${entry.cohortKey}|${entry.coin.flags.governance}|${entry.coin.flags.backing}`;
+      exactTierSize.set(key, (exactTierSize.get(key) ?? 0) + 1);
+    }
     const cohort = cohortSize.get(ownKey)! > 1
       ? unwrapped.filter((entry) => entry.cohortKey === ownKey)
       : unwrapped.filter((entry) =>
         pegKey(entry.coin) === pegKey(current) && cohortSize.get(entry.cohortKey) === 1);
+    // A cohort member with no exact-tier peer of its own (e.g., sole centralized
+    // USD CDP) would otherwise be skipped by every exact-tier neighbor; surface an
+    // immediate same-backing cohort singleton in the rotated group without displacing
+    // exact-tier rank neighbors.
+    const sameBackingCohort = cohort
+      .filter((entry) => entry.coin.flags.backing === current.flags.backing)
+      .sort((left, right) => left.rank - right.rank);
+    const singletonNeighbor = adjacentByRank(sameBackingCohort, rankOf(current.id), 1).filter((entry) =>
+      exactTierSize.get(`${entry.cohortKey}|${entry.coin.flags.governance}|${entry.coin.flags.backing}`) === 1);
     const leaderPool = tier.slice(0, Math.max(SLOTS_PER_GROUP, Math.ceil(tier.length / LEADER_POOL_DIVISOR)));
     groups = [
       ...(callerOrder.has(current.id) ? [adjacentByTier(cohort, tierOf, rankOf(current.id), SLOTS_PER_GROUP)] : []),
       rotate(current.id, leaderPool),
-      [...rotate(current.id, family).slice(0, 1), ...rotatedTier],
+      [...rotate(current.id, family).slice(0, 1), ...(callerOrder.has(current.id) ? singletonNeighbor : []), ...rotatedTier],
     ];
   }
 

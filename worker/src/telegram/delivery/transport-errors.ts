@@ -96,9 +96,23 @@ function isBlockedLifecycleDescription(description: string): boolean {
 }
 
 function isTransientRemoteMediaFetchDescription(description: string): boolean {
-  return /(?:failed to get http url content|wrong file identifier\/http url specified|webpage_curl_failed|wrong type of the web page content)/i.test(
+  return /(?:failed to get http url content|webpage_curl_failed|wrong type of the web page content)/i.test(
     description,
   );
+}
+
+/** Map a Telegram error response to a closed-vocabulary log reason without echoing upstream prose. */
+export function classifyTelegramRejectionReason(
+  statusCode: number,
+  responseBody: string,
+  failure: TelegramTransportFailure,
+): string {
+  if (statusCode === 400) {
+    const payload = parseTelegramErrorPayload(responseBody);
+    const description = payload.description ?? responseBody;
+    if (isTransientRemoteMediaFetchDescription(description)) return "remote_media_fetch_failed";
+  }
+  return failure.errorClass;
 }
 
 function failure(

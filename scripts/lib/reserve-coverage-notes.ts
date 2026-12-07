@@ -96,14 +96,6 @@ export const REVIEWED_LIVE_RESERVE_SOURCE_NOTES: Record<string, LiveReserveSourc
     scoreGradePlausible: false,
     note: "Require same-block proxy/module identities, asset, totalAssets, USDat balance, surplus, both recognizedValue terms and STRCon balance/oracle currency/as-of. Preserve the known STRCon/USDat split; a generic opaque pooledClaim or 100% parent USDat exposure would discard known composition. Nonzero unknown mirrors remain unresolved.",
   },
-  "pmusd-precious-metals": {
-    sourceUrl: "https://data.chain.link/feeds/ethereum/mainnet/ion-por",
-    sourceQuality: "weak-proof",
-    expectedAdapterFamily: "ION PoR plus pmUSD Treasury and TokenBlender claim reconciliation",
-    freshnessEvidence: "Reviewed 2026-10-07: ION feed and pmUSD collateral leads return 429. Historical TokenBlender/ION.au observations are not current pmUSD accounting.",
-    scoreGradePlausible: false,
-    note: "Require reachable current feed evidence and pinned pmUSD Treasury/TokenBlender/ION.au quantities matched to pmUSD liabilities. Upstream gold PoR cannot replace the token-specific backing census; failed reads never imply zero reserves.",
-  },
   "earnusd-lido": {
     sourceUrl: "https://points.mellow.finance/v1/vaults",
     sourceQuality: "weak-proof",

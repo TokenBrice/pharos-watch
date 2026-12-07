@@ -6,6 +6,7 @@ import { escapeHtml } from "../common/html";
 import { logTelegramEvent } from "../common/log";
 import {
   classifyTelegramCaughtFailure,
+  classifyTelegramRejectionReason,
   classifyTelegramResponseFailure,
   type TelegramTransportErrorClass,
 } from "./transport-errors";
@@ -157,19 +158,11 @@ export interface SendToChatOpts {
 
 const TELEGRAM_PHOTO_CAPTION_MAX_LENGTH = 1_024;
 const TELEGRAM_PHOTO_UPLOAD_TIMEOUT_MS = 15_000;
-const TELEGRAM_ERROR_DESCRIPTION_LOG_MAX_CHARS = 200;
 
 export interface SendPhotoBytesInput {
   bytes: Uint8Array<ArrayBuffer> | ArrayBuffer;
   filename: string;
   contentType?: string;
-}
-
-function extractTelegramErrorDescription(body: string): string | null {
-  const parsed = parseJsonObject<{ description?: unknown }>(body);
-  if (typeof parsed?.description !== "string") return null;
-  const normalized = parsed.description.replace(/\s+/g, " ").trim().slice(0, TELEGRAM_ERROR_DESCRIPTION_LOG_MAX_CHARS);
-  return normalized.length > 0 ? normalized : null;
 }
 
 export type TelegramSendErrorClass = TelegramTransportErrorClass;
@@ -195,7 +188,7 @@ export interface SendToChatResult {
 
 async function sendTelegramPayload(
   method: "sendMessage" | "sendPhoto",
-  payload: unknown,
+  payload: unknown | (() => unknown),
   botToken: string,
   callerSignal?: AbortSignal,
   timeoutMs?: number,
@@ -206,7 +199,8 @@ async function sendTelegramPayload(
     // supplied); composing a second timeout here would race two independent
     // deadlines against the same fetch.
     callerSignal?.throwIfAborted();
-    request = buildTelegramBotApiRequest(botToken, method, payload, { signal: callerSignal, timeoutMs });
+    const resolvedPayload = typeof payload === "function" ? (payload as () => unknown)() : payload;
+    request = buildTelegramBotApiRequest(botToken, method, resolvedPayload, { signal: callerSignal, timeoutMs });
   } catch (error) {
     return { ok: false, ...classifyTelegramCaughtFailure(error), statusCode: null, definitelyUnsent: true };
   }
@@ -224,15 +218,17 @@ async function sendTelegramPayload(
         body,
         retryAfterSec,
       );
-      const description = extractTelegramErrorDescription(body);
-      logTelegramEvent({
-        level: "warn",
-        message: description ? `${method} rejected: ${description}` : `${method} rejected`,
-        action: method,
-        statusCode: res.status,
-        errorClass: failure.errorClass,
-        ...(description ? { reason: description } : {}),
-      });
+      if (!failure.blocked) {
+        const reason = classifyTelegramRejectionReason(res.status, body, failure);
+        logTelegramEvent({
+          level: "warn",
+          message: `${method} rejected`,
+          action: method,
+          statusCode: res.status,
+          errorClass: failure.errorClass,
+          reason,
+        });
+      }
       return {
         ok: false,
         ...failure,
@@ -325,18 +321,26 @@ export async function sendPhotoBytesToChat(
   botToken: string,
   opts?: SendToChatOpts,
 ): Promise<SendToChatResult> {
-  const form = new FormData();
-  form.append("chat_id", chatId);
-  form.append(
-    "photo",
-    new Blob([photo.bytes], { type: photo.contentType ?? "image/png" }),
-    photo.filename,
+  return sendTelegramPayload(
+    "sendPhoto",
+    () => {
+      const form = new FormData();
+      form.append("chat_id", chatId);
+      form.append(
+        "photo",
+        new Blob([photo.bytes], { type: photo.contentType ?? "image/png" }),
+        photo.filename,
+      );
+      form.append("caption", caption.slice(0, TELEGRAM_PHOTO_CAPTION_MAX_LENGTH));
+      form.append("parse_mode", "HTML");
+      if (opts?.disableNotification) form.append("disable_notification", "true");
+      if (opts?.replyMarkup != null) form.append("reply_markup", JSON.stringify(opts.replyMarkup));
+      return form;
+    },
+    botToken,
+    opts?.signal,
+    TELEGRAM_PHOTO_UPLOAD_TIMEOUT_MS,
   );
-  form.append("caption", caption.slice(0, TELEGRAM_PHOTO_CAPTION_MAX_LENGTH));
-  form.append("parse_mode", "HTML");
-  if (opts?.disableNotification) form.append("disable_notification", "true");
-  if (opts?.replyMarkup != null) form.append("reply_markup", JSON.stringify(opts.replyMarkup));
-  return sendTelegramPayload("sendPhoto", form, botToken, opts?.signal, TELEGRAM_PHOTO_UPLOAD_TIMEOUT_MS);
 }
 
 export interface BatchMessage {
