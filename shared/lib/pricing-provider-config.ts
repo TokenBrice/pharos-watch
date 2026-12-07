@@ -19,6 +19,11 @@ export const KRAKEN_MARKETS: readonly KrakenMarketConfig[] = [
   // 2026-10-30: Kraken's online AUDX/USD book is the Aussie Dollar Token; the
   // CoinGecko `aussie-dollar-token` ticker set is exactly this Kraken market.
   { symbol: "AUDX", requestPair: "AUDXUSD", responseKeys: ["AUDXUSD"], clockedDepth: true },
+  // 2026-12-07: Kraken's AUSD/USD book is Agora's AUSD; CoinGecko's
+  // `agora-dollar` ticker set names this exact market. Market-made book with a
+  // ~2 bp spread but only ~$12K of 24h volume, so it reads clocked Depth: a
+  // stale top-of-book side withholds the quote instead of voting as fresh.
+  { symbol: "AUSD", requestPair: "AUSDUSD", responseKeys: ["AUSDUSD"], clockedDepth: true },
   // 2026-10-30: Kraken's BRL1/USD book is the BRL1 consortium real; CoinGecko's
   // `brl1` ticker set lists this exact market at Kraken's own 24h volume.
   { symbol: "BRL1", requestPair: "BRL1USD", responseKeys: ["BRL1USD"], clockedDepth: true },
@@ -53,6 +58,10 @@ export const KRAKEN_MARKETS: readonly KrakenMarketConfig[] = [
   // 2026-10-30: Kraken's QCAD/USD book is Stablecorp QCAD; CoinGecko's
   // `stablecorp-qcad` ticker set contains only this exact Kraken market.
   { symbol: "QCAD", requestPair: "QCADUSD", responseKeys: ["QCADUSD"], clockedDepth: true },
+  // 2026-12-07: Kraken lists Ripple USD as RLUSD/USD; CoinGecko's `ripple-usd`
+  // ticker set names this exact market. Deep market-made book (~1 bp spread,
+  // ~$220K 24h volume) read on the batched Ticker like the other USD majors.
+  { symbol: "RLUSD", requestPair: "RLUSDUSD", responseKeys: ["RLUSDUSD"] },
   // 2026-10-05: Kraken's online SOFID/USD market matches SoFiUSD's
   // CoinGecko ticker identity and provides the existing hard-market voice.
   { symbol: "SOFID", requestPair: "SOFIDUSD", responseKeys: ["SOFIDUSD"] },
@@ -65,6 +74,15 @@ export const KRAKEN_MARKETS: readonly KrakenMarketConfig[] = [
   // observed at listing), so it reads clocked Depth: a stale side withholds the
   // quote instead of letting an old book vote as a fresh local-fetch midpoint.
   { symbol: "USDD", requestPair: "USDDUSD", responseKeys: ["USDDUSD"], clockedDepth: true },
+  // 2026-12-07: Kraken lists Ethena USDe as USDE/USD; CoinGecko's `ethena-usde`
+  // ticker set names this exact market. Top-of-book sides can sit stale past
+  // 600s (a 1,757s-old best bid beside a 71s-old ask was observed at review),
+  // so it reads clocked Depth rather than unclocked batched Ticker.
+  { symbol: "USDE", requestPair: "USDEUSD", responseKeys: ["USDEUSD"], clockedDepth: true },
+  // 2026-12-07: Kraken lists Paxos Global Dollar as USDG/USD; CoinGecko's
+  // `global-dollar` ticker set names this exact market. ~1 bp spread and ~$960K
+  // 24h volume, distinct from OSL's `USDGOUSD` book below.
+  { symbol: "USDG", requestPair: "USDGUSD", responseKeys: ["USDGUSD"] },
   // 2026-10-30: Kraken lists OSL/Anchorage USDGO as USDGO/USD; CoinGecko's `usdgo`
   // ticker set includes this exact market, whose online bid/ask outlives CG's last trade.
   { symbol: "USDGO", requestPair: "USDGOUSD", responseKeys: ["USDGOUSD"] },

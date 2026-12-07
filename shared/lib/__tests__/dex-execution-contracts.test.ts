@@ -33,7 +33,7 @@ describe("Curve authored configuration equivalence", () => {
         hop: { viaStablecoinId: "frxusd-frax" }, routeType: "chained-hop", maxHopDepth: 2,
       }];
     });
-    expect(CURVE_POOL_CONFIGS).toHaveLength(40);
+    expect(CURVE_POOL_CONFIGS).toHaveLength(41);
     expect(policies).toHaveLength(13);
     // Strict equality distinguishes omitted optional keys from own undefined keys,
     // including nested hop, token role, rate-provider and base-pool descriptors.

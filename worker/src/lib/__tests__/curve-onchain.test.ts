@@ -221,6 +221,30 @@ describe("fetchCurveOnchainPrices", () => {
     expect((mockEvmCall.mock.calls[0][2] as string).startsWith("0x07211ef7")).toBe(true);
   });
 
+  it("quotes the USD1 crv2pool metapool through get_dy_underlying(USDC -> USD1) without claiming base-pool lineage", async () => {
+    const usd1 = CURVE_POOL_CONFIGS.find((config) => config.stablecoinId === "usd1-world-liberty-financial")!;
+    expect(usd1).toMatchObject({
+      poolAddress: "0xC09e82f81Cb811DB0922dD48206fc2e212322caf",
+      inputIndex: 1, outputIndex: 0, inputDecimals: 6, outputDecimals: 18, useUnderlying: true,
+    });
+    // Pinned 2026-12-07 at Ethereum block 26574613: 1 USDC quotes 1.001003134504998648e18 USD1.
+    mockEvmCall.mockResolvedValue(hexWord("1001003134504998648"));
+    const outcome = await fetchCurveOnchainPrices([usd1], PAR_MARK);
+    expect(outcome.kind).toBe("ok");
+    expect(outcome.value.prices.get("usd1-world-liberty-financial")).toBeCloseTo(1 / 1.0010031345049986, 10);
+    expect(outcome.value.observedAtByCoinId.get("usd1-world-liberty-financial")).toBe(FRESH_BLOCK_TIMESTAMP);
+    expect(outcome.value.routeTypeByCoinId.get("usd1-world-liberty-financial")).toBe("direct");
+    expect(outcome.value.hopDepthByCoinId.get("usd1-world-liberty-financial")).toBe(0);
+    // The USDC/USDT base pool is not a configured route, so no pool lineage key is published.
+    expect(outcome.value.pricePoolKeysByCoinId.has("usd1-world-liberty-financial")).toBe(false);
+    const [chain, address, calldata, blockNumber] = mockEvmCall.mock.calls[0]!;
+    expect([chain, address, blockNumber]).toEqual(["ethereum", usd1.poolAddress, FRESH_BLOCK_NUMBER]);
+    expect((calldata as string).startsWith("0x07211ef7")).toBe(true);
+    expect(BigInt(`0x${(calldata as string).slice(10, 74)}`)).toBe(1n);
+    expect(BigInt(`0x${(calldata as string).slice(74, 138)}`)).toBe(0n);
+    expect(BigInt(`0x${(calldata as string).slice(138, 202)}`)).toBe(10n ** 6n);
+  });
+
   const crvusdHopBase = makeCurveConfig({
     stablecoinId: "crvusd-curve", poolAddress: "0x4DEcE678ceceb27446b35C672dC7d61F30bAD69E",
     inputIndex: 0, outputIndex: 1, inputDecimals: 6, outputDecimals: 18,
