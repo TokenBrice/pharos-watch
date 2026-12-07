@@ -180,6 +180,21 @@ describe("yield-source-risk-registry (shared/lib structural integrity)", () => {
     }
   });
 
+  it("resolves the Wave 4-YR Batch 1 newly surfaced venues and Dolomite tier update", () => {
+    const expectedTiers = {
+      concentrator: "medium",
+      "flying-tulip-ftusd": "high",
+      "midas-rwa": "medium",
+      onre: "high",
+      dolomite: "high",
+    } as const;
+    for (const protocol of Object.keys(expectedTiers) as (keyof typeof expectedTiers)[]) {
+      const config = resolveReviewedYieldRiskConfig(protocol);
+      expect(config, protocol).toBe(YIELD_RISK_CONFIG[protocol]);
+      expect(venueRiskTierOf(config!), protocol).toBe(expectedTiers[protocol]);
+    }
+  });
+
   it("resolves reviewer-set dependency concentration by stablecoin id", () => {
     // Sky remains yvUSDC's largest ecosystem after allocation diversification.
     const yvusdc = resolveDependencyConcentration("yvusdc-yearn");
