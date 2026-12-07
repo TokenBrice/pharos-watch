@@ -16,7 +16,11 @@ vi.mock("@shared/lib/stablecoins/registry", () => mockRegistry({
   ],
 }));
 
-import { isPlausibleDexObservationPrice } from "../dex-liquidity/price-sanity";
+import {
+  classifyDexObservationPrice,
+  forDexPriceCandidateCollection,
+  isPlausibleDexObservationPrice,
+} from "../../lib/dex-liquidity-price-sanity";
 
 describe("isPlausibleDexObservationPrice", () => {
   const liveRefs = {
@@ -75,5 +79,11 @@ describe("isPlausibleDexObservationPrice", () => {
     expect(isPlausibleDexObservationPrice("ggbr-goldfish-gold", 2.9, liveRefs)).toBe(true);
     expect(isPlausibleDexObservationPrice("ggbr-goldfish-gold", 0.001, liveRefs)).toBe(false);
     expect(isPlausibleDexObservationPrice("ggbr-goldfish-gold", 3000, liveRefs)).toBe(false);
+  });
+
+  it("classifies provisional fiat upper-band premiums and only admits them under candidate collection", () => {
+    expect(classifyDexObservationPrice("eurc-circle", 1.35, liveRefs)).toBe("provisional");
+    expect(isPlausibleDexObservationPrice("eurc-circle", 1.35, liveRefs)).toBe(false);
+    expect(isPlausibleDexObservationPrice("eurc-circle", 1.35, forDexPriceCandidateCollection(liveRefs))).toBe(true);
   });
 });

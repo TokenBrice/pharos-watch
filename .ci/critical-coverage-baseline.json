@@ -261,6 +261,8 @@
     "worker/src/lib/dews/source-state/hydration.ts": 98.4,
     "worker/src/lib/dews/source-state/legacy-bridge.ts": 100,
     "worker/src/lib/dex-api-token-pricing.ts": 95.5,
+    "worker/src/lib/dex-liquidity-price-lineage.ts": 96.8,
+    "worker/src/lib/dex-liquidity-price-sanity.ts": 100,
     "worker/src/lib/dex-price-estimators.ts": 100,
     "worker/src/lib/evm-rpc.ts": 99.4,
     "worker/src/lib/freshness-sentinels.ts": 90.9,

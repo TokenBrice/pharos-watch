@@ -99,34 +99,11 @@ const FRONTEND_TO_WORKER_WAIVED_FILES = [
   "scripts/maintenance/weekly-curation-digest.mjs", // Reads Worker-resident dated review registries for the offline expiry lookahead.
 ];
 
-// ADR-2 lib -> cron inversion (PR 5.2a): reviewed shrink-only baseline of
-// remaining worker/src/lib -> worker/src/cron value-import declarations per
-// file (31 total). New edges fail; lower or delete an entry when a site moves
-// into worker/src/lib or shared/ (stale allowances fail too). Type-only imports
-// are exempt. Documented in docs/process/boundary-waivers.md.
-const WORKER_LIB_TO_CRON_VALUE_IMPORT_BASELINE = {
-  "worker/src/lib/authoritative-price-sources/moveusd-orca.ts": 1,
-  "worker/src/lib/blacklist-summary-service.ts": 2,
-  "worker/src/lib/canary-checks.ts": 2,
-  "worker/src/lib/coingecko-onchain.ts": 1,
-  "worker/src/lib/depeg-helpers.ts": 3,
-  "worker/src/lib/depeg-ledger-clock.ts": 1,
-  "worker/src/lib/depeg-trust-policy.ts": 1,
-  "worker/src/lib/dex-api-pool-shaping.ts": 2,
-  "worker/src/lib/dex-api-token-pricing.ts": 1,
-  "worker/src/lib/dex-liquidity-response.ts": 1,
-  "worker/src/lib/mint-burn-flows-service.ts": 1,
-  "worker/src/lib/primary-price-collector.ts": 1,
-  "worker/src/lib/producer-history.ts": 1,
-  "worker/src/lib/redemption-backstop-capacity/executable-observer.ts": 2,
-  "worker/src/lib/redemption-backstop/sources.ts": 2,
-  "worker/src/lib/report-cards-snapshot-inputs.ts": 2,
-  "worker/src/lib/reserve-checkpoint.ts": 1,
-  "worker/src/lib/reserve-continuation-fence.ts": 1,
-  "worker/src/lib/reserve-producer-priority.ts": 1,
-  "worker/src/lib/status/yield-health.ts": 3,
-  "worker/src/lib/yield-config/yield-benchmark-dependencies.ts": 1,
-};
+// ADR-2 lib -> cron inversion: drained to 0 remaining worker/src/lib ->
+// worker/src/cron value-import declarations. Keep the empty baseline so any
+// new edge fails immediately (type-only imports remain exempt). Documented in
+// docs/process/boundary-waivers.md.
+const WORKER_LIB_TO_CRON_VALUE_IMPORT_BASELINE = {};
 
 const repoRoot = dirname(fileURLToPath(import.meta.url));
 const contractsRoot = realpathSync(resolve(repoRoot, "shared/contracts"));
