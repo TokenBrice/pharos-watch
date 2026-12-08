@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fetchCgPriceHistoryHourly, fetchMarketBackfillPriceSeries, screenDailyPriceOutliers } from "../historical-market-prices";
+import { collapsePricesToDailyTimestamps, fetchCgPriceHistoryHourly, fetchMarketBackfillPriceSeries, isAdmittedHistoricalNativeQuote, screenDailyPriceOutliers } from "../historical-market-prices";
 import { RATE_LIMITS } from "../rate-limit";
 import { USER_AGENT } from "../constants";
 
@@ -484,5 +484,65 @@ describe("fetchMarketBackfillPriceSeries", () => {
         "x-cg-pro-api-key": "cg-pro-key",
       }),
     });
+  });
+
+  it("filters out isolated points when requireIntraday is true and collapses prices to first daily timestamps", async () => {
+    vi.useFakeTimers();
+    mocks.fetch.mockResolvedValueOnce(chart([
+      [EPOCH * 1000, 1.0],
+      [(EPOCH + 3600) * 1000, 1.01],
+      [(EPOCH + 3 * DAY) * 1000, 1.02],
+    ]));
+    expect(await finish(fetchCgPriceHistoryHourly(
+      "test-coin",
+      { startSec: EPOCH, endSec: EPOCH + 4 * DAY },
+      "usd",
+      null,
+      undefined,
+      true,
+    ))).toEqual([
+      { timestamp: EPOCH, price: 1.0 },
+      { timestamp: EPOCH + 3600, price: 1.01 },
+    ]);
+    expect(collapsePricesToDailyTimestamps([
+      { timestamp: EPOCH + 3600, price: 1.01 },
+      { timestamp: EPOCH, price: 1.0 },
+      { timestamp: EPOCH + DAY, price: 1.02 },
+    ])).toEqual([EPOCH + 3600, EPOCH + DAY]);
+    expect(isAdmittedHistoricalNativeQuote({
+      timestamp: EPOCH,
+      price: 1.0,
+      nativeQuote: {
+        currency: "EUR",
+        derivation: { kind: "conversion", lineage: { fxSource: "frankfurter", fxObservedAtSec: EPOCH - 600 } },
+      },
+    }, "EUR")).toBe(true);
+    expect(isAdmittedHistoricalNativeQuote({
+      timestamp: EPOCH,
+      price: 1.0,
+      nativeQuote: {
+        currency: "EUR",
+        derivation: { kind: "traded-pair", lineage: { venue: "kraken", pair: "EURC/EUR" } },
+      },
+    }, "EUR")).toBe(true);
+    expect(isAdmittedHistoricalNativeQuote({ timestamp: EPOCH, price: 1.0 }, "EUR")).toBe(false);
+  });
+
+  it("returns empty series when the DefiLlama fallback chart envelope fails schema validation", async () => {
+    fetchWithRetryMock
+      .mockResolvedValueOnce(jsonResult({ prices: [] }))
+      .mockResolvedValueOnce(jsonResult({ coins: "not-a-record" }));
+    const result = await fetchMarketBackfillPriceSeries(
+      makeMeta({ id: "usdt-tether" }),
+      "tether",
+      { granularity: "daily", range: { startSec: 1_700_000_000, endSec: 1_700_086_400 }, quote: { pegCurrency: "USD" } },
+    );
+    expect(result.prices).toBeNull();
+    expect(mocks.log).toHaveBeenCalledWith(
+      "api",
+      "warn",
+      "[backfill-pricing] DL fallback chart validation failed for coingecko:tether:",
+      expect.any(String),
+    );
   });
 });
