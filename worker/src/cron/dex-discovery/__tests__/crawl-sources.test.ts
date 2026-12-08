@@ -39,6 +39,7 @@ vi.mock("../../../lib/circuit-breaker", () => ({
   shouldAttemptFetch: vi.fn(async () => true),
   recordOutcome: vi.fn(async () => {}),
   recordOutcomeSafe: vi.fn(async () => null),
+  settleHalfOpenNeutral: vi.fn(async () => null),
 }));
 
 vi.mock("../crawl-soroban-pools", () => ({ crawlSorobanPoolsStage: censusStageMocks.aquarius }));
@@ -63,7 +64,7 @@ import { crawlTokenPools } from "../../dex-liquidity/crawl-helpers";
 import { dsRateLimit, fetchDsTokenPairsWithStatus, fetchDsTokenPoolsWithStatus } from "../../../lib/dexscreener";
 import { fetchCgTokenPoolsWithStatus } from "../../../lib/coingecko-onchain";
 import { fetchJsonWithRetry } from "../../../lib/fetch-retry";
-import { shouldAttemptFetch, recordOutcome, recordOutcomeSafe } from "../../../lib/circuit-breaker";
+import { shouldAttemptFetch, recordOutcome, recordOutcomeSafe, settleHalfOpenNeutral } from "../../../lib/circuit-breaker";
 import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { CIRCUIT_SOURCE } from "../../../lib/constants";
 import { QUALITY_MULTIPLIERS } from "../../../lib/dex-cron-constants";
@@ -108,6 +109,8 @@ describe("crawlCoin DexScreener hardening", () => {
     vi.mocked(fetchJsonWithRetry).mockReset();
     vi.mocked(shouldAttemptFetch).mockReset();
     vi.mocked(recordOutcome).mockReset();
+    vi.mocked(settleHalfOpenNeutral).mockReset();
+    vi.mocked(settleHalfOpenNeutral).mockResolvedValue(null);
     censusStageMocks.aquarius.mockReset();
     censusStageMocks.aquarius.mockResolvedValue({ providerChecks: [] });
     censusStageMocks.tezos.mockReset();
@@ -298,6 +301,7 @@ describe("crawlCoin DexScreener hardening", () => {
     expect(shouldAttemptFetch).toHaveBeenCalledTimes(1);
     expect(classifyDexScreenerDiscoveryOutcome(runState)).toBe(outcome);
     expect(vi.mocked(recordOutcome).mock.calls).toEqual(outcome === "neutral" ? [] : [[db, CIRCUIT_SOURCE.DEXSCREENER_LIQUIDITY, false]]);
+    expect(vi.mocked(settleHalfOpenNeutral).mock.calls).toEqual(outcome === "neutral" ? [[db, CIRCUIT_SOURCE.DEXSCREENER_LIQUIDITY]] : []);
     expect(runState).toMatchObject({
       attemptedRequests: 1, successfulRequests: 0, outcomeRecorded: true, hardRefusal: { status, contentType: "text/plain", error },
     });
@@ -350,6 +354,17 @@ describe("crawlCoin DexScreener hardening", () => {
     expect(providerChecks).toEqual([expect.objectContaining({ provider: "dexscreener", status: "failure", retryable: true })]);
     expect(recordOutcome).toHaveBeenCalledWith(expect.anything(), CIRCUIT_SOURCE.DEXSCREENER_LIQUIDITY, false);
     expect(runState).toMatchObject({ outcomeRecorded: true, successfulRequests: 0 });
+  });
+
+  it("skips shouldAttemptFetch when targets have no DS_CHAIN_MAP mapping so half-open probes are not stranded", async () => {
+    const runState = createDexScreenerDiscoveryRunState();
+    const context = createCrawlStageContext({ stablecoinId: "test-coin", knownPoolIds: new Set(), nowSec: 1_800_000_000, pools: [] });
+    const result = await crawlDexScreenerPoolsStage({
+      db: createMockDb(), targets: [["unmapped-chain-xyz", "0xabc"]], context, runState,
+    });
+    expect(result).toEqual({ stoppedEarly: false, providerChecks: [] });
+    expect(shouldAttemptFetch).not.toHaveBeenCalled();
+    expect(runState.allowed).toBeNull();
   });
 
   it("records nothing when the provider was never attempted", async () => {

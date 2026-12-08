@@ -912,6 +912,23 @@ describe("mint/burn publication coverage canary", () => {
     });
   });
 
+  it("does not classify a never-admitted frontier-stale onboarding leg as a quarantined admitted leg", async () => {
+    const result = await checkMintBurnPublicationCoverage(
+      dbFor([{
+        key: aggregateFlowCacheKey(24),
+        value: mintBurnPayload({
+          legs: [{
+            configKey: "ethereum-0xswan",
+            status: "pending-admission",
+            reason: "frontier-stale",
+          }],
+        }),
+      }]),
+      MINT_BURN_NOW,
+    );
+    expect(result).toMatchObject({ status: "ok", executionStatus: "completed", metadata: { quarantinedConfigs: [] } });
+  });
+
   it("errors when the admitted roster falls below the persisted high-water baseline", async () => {
     const result = await checkMintBurnPublicationCoverage(
       dbFor([

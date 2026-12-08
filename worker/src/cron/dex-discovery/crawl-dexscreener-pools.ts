@@ -2,7 +2,7 @@ import { isBlockedDexId } from "../../lib/dex-cron-constants";
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import { canonicalExitRouteScopedId, canonicalExitRouteScopedKey } from "@shared/types/exit-route-identity";
 import { throwIfAborted } from "../../lib/abort";
-import { shouldAttemptFetch, recordOutcome, type CircuitOutcomeDecision } from "../../lib/circuit-breaker";
+import { shouldAttemptFetch, recordOutcome, settleHalfOpenNeutral, type CircuitOutcomeDecision } from "../../lib/circuit-breaker";
 import { DS_CHAIN_MAP } from "../../lib/chain-registry";
 import { CIRCUIT_SOURCE } from "../../lib/constants";
 import { DEX_PRICE_OBSERVATION_MIN_TVL_USD } from "../../lib/dex-cron-constants";
@@ -37,6 +37,7 @@ export interface DexScreenerDiscoveryRunState {
 export interface DexScreenerPoolsStageDependencies {
   shouldAttemptFetch: typeof shouldAttemptFetch;
   recordOutcome: typeof recordOutcome;
+  settleHalfOpenNeutral?: typeof settleHalfOpenNeutral;
   dsRateLimit: typeof dsRateLimit;
   fetchDsTokenPairsWithStatus: typeof fetchDsTokenPairsWithStatus;
 }
@@ -44,6 +45,7 @@ export interface DexScreenerPoolsStageDependencies {
 const defaultDexScreenerPoolsStageDependencies: DexScreenerPoolsStageDependencies = {
   shouldAttemptFetch,
   recordOutcome,
+  settleHalfOpenNeutral,
   dsRateLimit,
   fetchDsTokenPairsWithStatus,
 };
@@ -96,7 +98,9 @@ export async function finalizeDexScreenerDiscoveryRun(
 ): Promise<void> {
   if (runState.outcomeRecorded || runState.attemptedRequests === 0) return;
   const outcome = classifyDexScreenerDiscoveryOutcome(runState);
-  if (outcome !== "neutral") {
+  if (outcome === "neutral") {
+    await (dependencies.settleHalfOpenNeutral ?? settleHalfOpenNeutral)(db, DEXSCREENER_LIQUIDITY_CIRCUIT);
+  } else {
     await dependencies.recordOutcome(db, DEXSCREENER_LIQUIDITY_CIRCUIT, outcome === "success");
   }
   runState.outcomeRecorded = true;
@@ -109,7 +113,8 @@ export async function crawlDexScreenerPoolsStage({
   runState,
   dependencies = defaultDexScreenerPoolsStageDependencies,
 }: CrawlDexScreenerPoolsStageOptions): Promise<DexScreenerPoolsStageResult> {
-  if (targets.length === 0 || context.timeExceeded() || runState.hardRefusal != null) {
+  const mappedTargets = targets.filter(([chain]) => Boolean(DS_CHAIN_MAP[chain]));
+  if (mappedTargets.length === 0 || context.timeExceeded() || runState.hardRefusal != null) {
     return { stoppedEarly: false, providerChecks: [] };
   }
 
@@ -122,14 +127,11 @@ export async function crawlDexScreenerPoolsStage({
 
   const providerChecks: DexDeploymentProviderCheck[] = [];
 
-  for (const [chain, address] of targets) {
+  for (const [chain, address] of mappedTargets) {
     throwIfAborted(context.signal);
     if (context.timeExceeded()) {
       return { stoppedEarly: true, providerChecks };
     }
-
-    const dsChain = DS_CHAIN_MAP[chain];
-    if (!dsChain) continue;
 
     // Pace the first request too so consecutive one-target coin crawls retain a
     // delay at their shared run boundary.

@@ -6,6 +6,8 @@ import {
   getCircuitRecord,
   shouldAttemptFetch,
   recordOutcome,
+  recordOutcomeDecision,
+  settleHalfOpenNeutral,
   recoverBreakerOnNoCandidate,
   getCircuitStates,
   getCircuitRecordsForSources,
@@ -270,6 +272,45 @@ describe("circuit-breaker", () => {
         openedAt: now - 3601,
       }));
       expect(await shouldAttemptFetch(db, "src")).toBe(false);
+    });
+
+    it("stamps openedAt on open → half-open so ancient lastFailureAt does not immediately expire the probe", async () => {
+      const now = Math.floor(Date.now() / 1000);
+      const { db, sqlite } = fixtures.open();
+      sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run(
+        "circuit:dexscreener-liquidity",
+        JSON.stringify(makeRecord({
+          state: "open",
+          consecutiveFailures: 3,
+          lastFailureAt: now - 86_400,
+          openedAt: now - CIRCUIT_PROBE_INTERVAL_SEC - 1,
+        })),
+        now - CIRCUIT_PROBE_INTERVAL_SEC - 1,
+      );
+      expect(await shouldAttemptFetch(db, "dexscreener-liquidity")).toBe(true);
+      expect(await getCircuitRecord(db, "dexscreener-liquidity")).toMatchObject({
+        state: "half-open",
+        openedAt: now,
+        lastFailureAt: now - 86_400,
+      });
+      // Immediately following call still sees a freshly admitted probe, not an ancient lastFailureAt.
+      expect(await shouldAttemptFetch(db, "dexscreener-liquidity")).toBe(true);
+    });
+
+    it("settles a neutral half-open probe back to open without altering failures or touching closed circuits", async () => {
+      const now = Math.floor(Date.now() / 1000);
+      const { db, sqlite } = fixtures.open();
+      sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run(
+        "circuit:half-open-src",
+        JSON.stringify(makeRecord({ state: "half-open", consecutiveFailures: 3, lastFailureAt: now - 5_000, openedAt: now - 10 })),
+        now - 10,
+      );
+      const settled = await settleHalfOpenNeutral(db, "half-open-src");
+      expect(settled?.after).toMatchObject({ state: "open", consecutiveFailures: 3, lastFailureAt: now - 5_000, openedAt: now });
+      expect(await shouldAttemptFetch(db, "half-open-src")).toBe(false);
+      // Closed circuits stay closed on neutral outcome.
+      await recordOutcomeDecision(db, "closed-src", "neutral");
+      expect((await getCircuitRecord(db, "closed-src")).state).toBe("closed");
     });
   });
 
