@@ -14,6 +14,8 @@ import {
 import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
 import {
   AUDM_INDEPENDENT_ASSURANCE_PROFILE,
+  BRLV_INDEPENDENT_ASSURANCE_PROFILE,
+  brlvReportDate,
   EUROP_INDEPENDENT_ASSURANCE_PROFILE,
   fetchIndependentAssuranceAdapter,
   fetchIndependentAssuranceReserves,
@@ -178,10 +180,10 @@ function assuranceCandidate(product: "XSGD" | "XUSD" | "AUDX", url: string, date
   return `<a href="${url}">${label}</a>`;
 }
 
-const FIDD_VIEWER_URL = "https://fwc.widen.net/s/bbtmltgbgf/fidelity-digital-assets---fidd-reserve-attestation-report---september-2026";
-const FIDD_OCTOBER_VIEWER_URL = "https://fwc.widen.net/s/nextreport/fidelity-digital-assets---fidd-reserve-attestation-report---october-2026";
-const FIDD_VIEWER_HTML = '<html><head><title>Fidelity-Digital-Assets---FIDD-Reserve-Attestation-Report---September-2026.pdf</title></head><body><a id="download" href="/content/azzc1igqzr/original/Fidelity-Digital-Assets---FIDD-Reserve-Attestation-Report---September-2026.pdf?u=5lvvtn&amp;download=true">Download</a></body></html>';
-const FIDD_OCTOBER_VIEWER_HTML = FIDD_VIEWER_HTML.replaceAll("September-2026", "October-2026");
+const FIDD_VIEWER_URL = "https://fwc.widen.net/s/bk9ks59hxt/fidelity-digital-assets---fidd-reserve-attestation-report---october";
+const FIDD_NOVEMBER_VIEWER_URL = "https://fwc.widen.net/s/nextreport/fidelity-digital-assets---fidd-reserve-attestation-report---november";
+const FIDD_VIEWER_HTML = '<html><head><title>Fidelity-Digital-Assets---FIDD-Reserve-Attestation-Report---October.pdf</title></head><body><a id="download" href="/content/oulzoztl4p/original/Fidelity-Digital-Assets---FIDD-Reserve-Attestation-Report---October.pdf?u=zfczv1&amp;download=true">Download</a></body></html>';
+const FIDD_NOVEMBER_VIEWER_HTML = FIDD_VIEWER_HTML.replaceAll("October", "November");
 
 const assuranceIndexCase = <A extends string, C extends string, P extends IndependentAssuranceProduct>(
   adapter: A, coinId: C, product: P, html: string, newerLink: string,
@@ -191,7 +193,8 @@ function assuranceFenceCases() {
   const ausd = getIndependentAssuranceManifest("AUSD");
   const agoraReviewed =
     `https://fdr-prod-docs-files-public.s3.us-east-1.amazonaws.com${new URL(ausd.reportUrl).pathname}?X-Amz-Signature=fixture`;
-  const fiddIndex = `<a href="${FIDD_VIEWER_URL}">September</a>`;
+  const fiddIndex = `<h5 class="coh-accordion-title"><a href="#y2026">2026</a></h5><div id="y2026"><a href="${FIDD_VIEWER_URL}">October</a></div>`;
+  const fiddNewerIndex = fiddIndex.replace("</div>", `<a href="${FIDD_NOVEMBER_VIEWER_URL}">November</a></div>`);
   const auddIndex = indexFixture("audd-independent-assurance.html");
   const auddHost = "https://www.audd.digital";
   return [
@@ -200,16 +203,16 @@ function assuranceFenceCases() {
     assuranceIndexCase("anchorage-independent-assurance", "usat-tether", "USAT", indexFixture("anchorage-independent-assurance.html"), '<a href="https://learn.anchorage.com/11.30.26_USAT-Stablecoin-Attestation-Report.pdf">Nov</a>'),
     assuranceIndexCase("anchorage-independent-assurance", "usdpt-western-union", "USDPT", indexFixture("usdpt-independent-assurance.html"), '<a href="https://learn.anchorage.com/11.30.26_USDPT_Stablecoin_Attestation_Report.pdf">Nov</a>'),
     ...[
-      ["/wp-content/uploads/2026/11/202610_AUDC-Agreed-upon-procedures-report-Oct26_.pdf",
-        "/wp-content/uploads/2026/12/AUDC-Agreed-upon-procedures-report-Nov26_.pdf"],
-      ["/documents/assurance/2026-10-agreed-upon-procedures.pdf", "/documents/assurance/2026-11-agreed-upon-procedures.pdf"],
-    ].map(([oct, nov]) => {
-      const reportUrl = auddHost + oct;
-      const featured = oct.startsWith("/documents/") ? `<a href="${oct}">Agreed-upon procedures</a>` : "";
-      const html = auddIndex + featured + `<a href="${reportUrl}">October 2026</a>`;
+      ["/wp-content/uploads/2026/12/202611_AUDC-Agreed-upon-procedures-report-Nov26_.pdf",
+        "/wp-content/uploads/2027/01/AUDC-Agreed-upon-procedures-report-Dec26_.pdf"],
+      ["/documents/assurance/2026-11-agreed-upon-procedures.pdf", "/documents/assurance/2026-12-agreed-upon-procedures.pdf"],
+    ].map(([nov, dec]) => {
+      const reportUrl = auddHost + nov;
+      const featured = nov.startsWith("/documents/") ? `<a href="${nov}">Agreed-upon procedures</a>` : "";
+      const html = auddIndex + featured + `<a href="${reportUrl}">November 2026</a>`;
       return {
         adapter: "audd-independent-assurance", coinId: "audd-novatti", product: "AUDD",
-        reportUrl: featured ? undefined : reportUrl, html, newerHtml: html + `<a href="${auddHost}${nov}">November 2026</a>`,
+        reportUrl: featured ? undefined : reportUrl, html, newerHtml: html + `<a href="${auddHost}${dec}">December 2026</a>`,
       } as const;
     }),
     assuranceIndexCase("cadd-independent-assurance", "cadd-cad-digital", "CADD", indexFixture("cadd-independent-assurance.html"), '<a href="https://drive.google.com/file/d/1NovFailsClosedPlaceholderID/view?usp=sharing">November 2026 attestation</a>'),
@@ -217,8 +220,9 @@ function assuranceFenceCases() {
     assuranceIndexCase("rlusd-independent-assurance", "rlusd-ripple", "RLUSD", indexFixture("rlusd-independent-assurance.html"), '<a href="https://ripple.com/RLUSD_Reserve_Report_November_2026.pdf">November</a>'),
     assuranceIndexCase("sbc-independent-assurance", "sbc-brale", "SBC", `<a href="${getIndependentAssuranceManifest("SBC").reportUrl}">September</a>`, '<a href="https://brale.xyz/SBC-Stable-Coin-Reserve-Attestation-Report-10-2026.pdf">October</a>'),
     {
-      ...assuranceIndexCase("fidd-independent-assurance", "fidd-fidelity", "FIDD", fiddIndex, `<a href="${FIDD_OCTOBER_VIEWER_URL}">October</a>`),
-      options: { extraHtml: { [FIDD_VIEWER_URL]: FIDD_VIEWER_HTML, [FIDD_OCTOBER_VIEWER_URL]: FIDD_OCTOBER_VIEWER_HTML } },
+      adapter: "fidd-independent-assurance", coinId: "fidd-fidelity", product: "FIDD",
+      html: fiddIndex, newerHtml: fiddNewerIndex,
+      options: { extraHtml: { [FIDD_VIEWER_URL]: FIDD_VIEWER_HTML, [FIDD_NOVEMBER_VIEWER_URL]: FIDD_NOVEMBER_VIEWER_HTML } },
     },
   ] as const;
 }
@@ -720,6 +724,16 @@ describe("independent-assurance manifest framework", () => {
       expect(result.slices.reduce((sum, slice) => sum + slice.pct, 0)).toBeGreaterThan(99);
     },
   );
+
+  it("pins BRLV NT-12/2026 to 2026-12-03 while dating any new Dec 2026 hash to month end", async () => {
+    const reviewed = getIndependentAssuranceManifest("BRLV");
+    expect(brlvReportDate(reviewed.reportUrl)).toBe("2026-12-03");
+    const futureDec = "https://dfg4lo8c2lfcn.cloudfront.net/report_brlv_12_2026_pt_deadbeef00.pdf";
+    expect(brlvReportDate(futureDec)).toBe("2026-12-31");
+    await expect(verifyFixtureIndex("BRLV", BRLV_INDEPENDENT_ASSURANCE_PROFILE, "",
+      `<a href="${reviewed.reportUrl}">December 2026</a><a href="${futureDec}">December 2026 EOM</a>`, true,
+    )).resolves.toMatchObject({ newerUnreviewedReport: { reportDate: "2026-12-31", reportUrl: futureDec } });
+  });
 });
 
 /** Sum decimal strings in minor units without using production decimal helpers. */
@@ -894,12 +908,12 @@ describe("anchorage-independent-assurance (Deloitte Anchorage examinations)", ()
 describe("audd-independent-assurance (William Buck ASRS 4400 AUP)", () => {
   const manifest = getIndependentAssuranceManifest("AUDD");
 
-  it("reviews the October 2026 agreed-upon-procedures report and reconciles every chain's circulation", () => {
+  it("reviews the November 2026 agreed-upon-procedures report and reconciles every chain's circulation", () => {
     expect(manifest.assuranceTier).toBe("agreed-upon-procedures");
-    expect(independentAssuranceSourceTimestamp(manifest)).toBe(1793491140);
+    expect(independentAssuranceSourceTimestamp(manifest)).toBe(1796083140);
     expect(reconcileIndependentAssuranceManifest(manifest, AUDD_INDEPENDENT_ASSURANCE_PROFILE.reconciliation))
       .toMatchObject({
-        computedAssetTotal: "9213478.78", liabilityTotal: "9088311.69", reportedAssetDifference: "0", reportedLiabilityDifference: "0.01",
+        computedAssetTotal: "10419563.29", liabilityTotal: "10258637.66", reportedAssetDifference: "0", reportedLiabilityDifference: "0.01",
       });
     for (const chain of ["stellar", "xrpl", "ethereum", "solana", "hedera", "base", "xdc", "redbelly", "arc"]) {
       expect(manifest.liabilities.some((row) => row.code === chain && Number(row.amount) > 0)).toBe(true);
@@ -910,7 +924,7 @@ describe("audd-independent-assurance (William Buck ASRS 4400 AUP)", () => {
   });
 
   it("rejects discrepancies beyond the cent-rounding bound or relative cap", () => {
-    for (const reportedLiabilityTotal of ["9088311.75", "9088311.63"]) {
+    for (const reportedLiabilityTotal of ["10258637.72", "10258637.60"]) {
       expect(() => reconcileIndependentAssuranceManifest(
         { ...manifest, reportedLiabilityTotal }, AUDD_INDEPENDENT_ASSURANCE_PROFILE.reconciliation,
       )).toThrow("reported liability total differs");

@@ -146,10 +146,10 @@ const MONTH_NAME_PATTERN =
   "jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t)?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?";
 
 const DAY_DATE_PARSERS: readonly ReportDateParserEntry[] = [
-  // YYYY-MM-DD (and variants)
+  // YYYY-MM-DD (and variants, including underscore-delimited filenames like `_2026-11-02_`)
   {
     kind: "day",
-    regex: /\b((?:19|20)\d{2})[-_./\s](0?[1-9]|1[0-2])[-_./\s](0?[1-9]|[12]\d|3[01])\b/gi,
+    regex: /(?<![A-Za-z0-9])((?:19|20)\d{2})[-_./\s](0?[1-9]|1[0-2])[-_./\s](0?[1-9]|[12]\d|3[01])(?![A-Za-z0-9])/gi,
     year: 1,
     month: 2,
     day: 3,

@@ -18,13 +18,13 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-10-29",
-    "reviewer": "Pharos W0 renewal review 2026-10-29 (R-COMP-8)",
+    "reviewedAt": "2026-12-08",
+    "reviewer": "Pharos live-reserve attestation refresh 2026-12-08",
     "confidence": "verified",
     "sources": [
       {
-        "label": "Crowe September 2026 USDU reasonable-assurance examination (11 and 30 September 2026 checkpoints; signed 27 October 2026)",
-        "url": "https://cdn.prod.website-files.com/68cf1072d23d4d5b68d8f496/6ae352f067821aadfb307fb9_Final%20USDU%20Examination%20Report%20-%20SEP%2026%20SIGNED.pdf"
+        "label": "Crowe October 2026 USDU reasonable-assurance examination (19 and 30 October 2026 checkpoints; signed 20 November 2026)",
+        "url": "https://cdn.prod.website-files.com/68cf1072d23d4d5b68d8f496/6b0d33f2945ff558de51c787_Final%20-%20Universal%20Digital%20INTL%20Limited%20-%20Oct%202026%20-%20Independent%20Practitioner%27s%20Report%20-%20Signed.pdf"
       },
       {
         "label": "USDU January 2026 whitepaper",
@@ -35,11 +35,11 @@
         "url": "https://www.adgm.com/public-registers/fsra/firms/financial-firms/universal-digital-intl-limited-250089"
       }
     ],
-    "rationale": "Crowe obtained direct bank confirmations and independently traced Ethereum USDU liabilities to public blockchain records at both examined checkpoints. At 11 September 2026 11:59 PM GST USDU in circulation and reserve assets were both $30,651,543.81; at 30 September 2026 11:59 PM GST both were $30,759,928.73. The Reserve Assets Report states USD 30,759,928.73 held entirely as U.S. dollar deposits, equal to the tested liabilities, with no securities reported. Crowe's ISAE 3000 (Revised) reasonable-assurance conclusion is dated 27 October 2026 and covers the Ethereum contract 0xe4ca6596D2C28014C6f89964F57838e0bE9f369B only; management's notes still permit short-term USD UAE government securities in the future, which Crowe excludes from assurance. The examination does not extend to the subsequently announced Solana integration or to current holdings after the checkpoints.",
-    "compositionBasis": "Crowe ISAE 3000 reasonable-assurance examination: 30 September 2026 USD deposits of $30,759,928.73 / total reserves of $30,759,928.73 = 100%, matching the exact Ethereum token liabilities at both examined checkpoints; signed 27 October 2026",
-    "compositionAsOf": "2026-09-30",
+    "rationale": "Crowe Mak LLP obtained direct bank confirmations and independently traced Ethereum USDU liabilities to public blockchain records at both examined checkpoints. At both 19 October 2026 11:59 PM GST and 30 October 2026 11:59 PM GST USDU in circulation and reserve assets were $30,759,928.73. The Reserve Assets Report states USD 30,759,928.73 held entirely as U.S. dollar deposits, equal to the tested liabilities, with no securities reported. Crowe's ISAE 3000 (Revised) reasonable-assurance conclusion is dated 20 November 2026 and covers the Ethereum contract 0xe4ca6596D2C28014C6f89964F57838e0bE9f369B only; management's notes still permit short-term USD UAE government securities in the future, which Crowe excludes from assurance. The examination does not extend to the subsequently announced Solana integration or to current holdings after the checkpoints.",
+    "compositionBasis": "Crowe ISAE 3000 reasonable-assurance examination: 30 October 2026 USD deposits of $30,759,928.73 / total reserves of $30,759,928.73 = 100%, matching the exact Ethereum token liabilities at both examined checkpoints; signed 20 November 2026",
+    "compositionAsOf": "2026-10-30",
     "scope": "full-composition",
-    "knownUnknownExposure": "The examined 30 September 2026 assets are fully classified as USD bank deposits. Management's accompanying notes also permit short-term USD UAE government securities in the future, if and when available; Crowe excludes those notes from assurance, and no securities were reported at either examined checkpoint. Bank-specific shares, contractual deposit maturities and independently established holder insolvency priority are undisclosed.",
+    "knownUnknownExposure": "The examined 30 October 2026 assets are fully classified as USD bank deposits. Management's accompanying notes also permit short-term USD UAE government securities in the future, if and when available; Crowe excludes those notes from assurance, and no securities were reported at either examined checkpoint. Bank-specific shares, contractual deposit maturities and independently established holder insolvency priority are undisclosed.",
     "knownUnknownExposurePct": 0
   },
   "custodyProfile": {

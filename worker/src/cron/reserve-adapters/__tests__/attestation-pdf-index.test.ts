@@ -328,7 +328,11 @@ describe("adaptAttestationPdfIndex", () => {
     const config = usdu.liveReservesConfig as LiveReservesConfig;
     const params = parseLiveReserveAdapterParams("attestation-pdf-index", config.params);
     const report = params.reviewedReport!;
-    const result = adaptAttestationPdfIndex(`<a href="/August-2026-USDU-Examination-Report.pdf">Report</a><a href="${report.url}">USDU Examination report</a>`, params);
+    const sep26 = "https://cdn.prod.website-files.com/68cf1072d23d4d5b68d8f496/6ae352f067821aadfb307fb9_Final%20USDU%20Examination%20Report%20-%20SEP%2026%20SIGNED.pdf";
+    const result = adaptAttestationPdfIndex(
+      `<a href="/August-2026-USDU-Examination-Report.pdf">Report</a><a href="${sep26}">Download</a><a href="${report.url}">Download</a>`,
+      params,
+    );
     expect(result.metadata).toMatchObject({
       sourceTimestamp: Date.parse(`${report.balanceDate}T00:00:00Z`) / 1000,
       reportBalanceDate: report.balanceDate, reportPdfUrl: report.url,
@@ -336,40 +340,40 @@ describe("adaptAttestationPdfIndex", () => {
     expect(result.metadata).not.toHaveProperty("redemption");
     const maxSourceAgeSec = config.scoring?.maxSourceAgeSec;
     expect(maxSourceAgeSec).toBe(70 * 86_400);
-    const inCycle = expectValidAdapterOutput("attestation-pdf-index", result, { now: Date.UTC(2026, 10, 20) / 1000, maxSourceAgeSec });
+    const inCycle = expectValidAdapterOutput("attestation-pdf-index", result, { now: Date.UTC(2026, 11, 20) / 1000, maxSourceAgeSec });
     expect(inCycle.warnings.some((warning) => warning.code === "stale-source-data")).toBe(false);
-    const validation = expectValidAdapterOutput("attestation-pdf-index", result, { now: Date.UTC(2026, 11, 10) / 1000, maxSourceAgeSec });
+    const validation = expectValidAdapterOutput("attestation-pdf-index", result, { now: Date.UTC(2027, 0, 10) / 1000, maxSourceAgeSec });
     expect(validation.warnings).toContainEqual(expect.objectContaining({ code: "stale-source-data", effect: "degraded" }));
     expect(validation.warnings.some((warning) => warning.code === "stale-redemption-source-timestamp")).toBe(false);
   });
 
-  it("binds Supercoin's double-encoded September report without using its October signing date", () => {
+  it("binds Supercoin's underscore-delimited October snapshot without using its signing date", () => {
     const params = parseLiveReserveAdapterParams("attestation-pdf-index", zarsc.liveReservesConfig.params);
-    const url = "https://cdn.prod.website-files.com/6a46ac9899c74f98e01a0974/6ad8adcc2dde2a518e28202b_6ad8acbed517875aae5c68c9_ZARsc%2520Proof%2520of%2520Reserves%2520Report%2520(Agreed-Upon%2520Procedures)%2520-%2520Sept%2520Snapshot%25202026-09-30%25201400%2520UTC.pdf";
-    const result = adaptAttestationPdfIndex(`<a href="${url}">Sept</a>`, params);
+    const url = params.reviewedReport!.url;
+    const result = adaptAttestationPdfIndex(`<a href="${url}">Oct</a>`, params);
     expect(result.metadata).toMatchObject({
-      sourceTimestamp: Date.UTC(2026, 8, 30) / 1000,
-      reportDate: "2026-09-30",
-      reportBalanceDate: "2026-09-30",
+      sourceTimestamp: Date.UTC(2026, 10, 2) / 1000,
+      reportDate: "2026-11-02",
+      reportBalanceDate: "2026-11-02",
       reportPdfUrl: url,
       freshnessMode: "verified",
     });
     expect(result.slices).toEqual(params.slices);
     expect(result.metadata).not.toHaveProperty("redemption");
     expect(expectValidAdapterOutput("attestation-pdf-index", result, {
-      now: Date.UTC(2026, 9, 21) / 1000,
+      now: Date.UTC(2026, 10, 9) / 1000,
     }).warnings).toEqual([]);
   });
 
-  it("dates the captured Supercoin September report from its reviewed balance date", () => {
+  it("dates the captured Supercoin October snapshot report from its reviewed balance date", () => {
     const params = parseLiveReserveAdapterParams("attestation-pdf-index", zarsc.liveReservesConfig.params);
     const result = adaptAttestationPdfIndex(ZARSC_SUPERCOIN_HTML, params, {
-      indexUrl: "https://www.supercoin.co.za/assurance-reports",
+      indexUrl: "https://www.supercoin.co.za/proof-of-reserves-reports",
     });
     expect(result.metadata).toMatchObject({
-      sourceTimestamp: Date.parse("2026-09-30T00:00:00Z") / 1000,
+      sourceTimestamp: Date.parse("2026-11-02T00:00:00Z") / 1000,
       freshnessMode: "verified",
-      reportPdfUrl: "https://cdn.prod.website-files.com/6a46ac9899c74f98e01a0974/6ad8adcc2dde2a518e28202b_6ad8acbed517875aae5c68c9_ZARsc%2520Proof%2520of%2520Reserves%2520Report%2520(Agreed-Upon%2520Procedures)%2520-%2520Sept%2520Snapshot%25202026-09-30%25201400%2520UTC.pdf",
+      reportPdfUrl: "https://cdn.prod.website-files.com/6a46ac9899c74f98e01a0974/6afc513dec086625bf51326b_ZARsc_Proof_of_Reserves_Report_-_Oct_Snapshot_2026-11-02_1400_UTC_FINAL_signed.pdf",
       compositionSource: "configured-static-slices",
     });
     expect(result.metadata).not.toHaveProperty("collateralizationRatio");

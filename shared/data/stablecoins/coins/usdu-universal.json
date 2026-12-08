@@ -18,10 +18,10 @@
       }
     },
     "params": {
-      "linkMatch": "USDU.*Examination",
+      "linkMatch": "(?:USDU.*Examination(?!.*SEP(?:%20|\\s)+26)|Universal.*Independent.*Practitioner.*Report)",
       "reviewedReport": {
-        "url": "https://cdn.prod.website-files.com/68cf1072d23d4d5b68d8f496/6ae352f067821aadfb307fb9_Final%20USDU%20Examination%20Report%20-%20SEP%2026%20SIGNED.pdf",
-        "balanceDate": "2026-09-30"
+        "url": "https://cdn.prod.website-files.com/68cf1072d23d4d5b68d8f496/6b0d33f2945ff558de51c787_Final%20-%20Universal%20Digital%20INTL%20Limited%20-%20Oct%202026%20-%20Independent%20Practitioner%27s%20Report%20-%20Signed.pdf",
+        "balanceDate": "2026-10-30"
       },
       "slices": [
         {
@@ -50,7 +50,7 @@
     "backing": "rwa-backed",
     "governance": "centralized"
   },
-  "collateral": "U.S. dollar deposits at UAE banks; the September 30, 2026 Crowe examination reconciles $30,759,928.73 of deposits to the same number of Ethereum USDU tokens.",
+  "collateral": "U.S. dollar deposits at UAE banks; the October 30, 2026 Crowe examination reconciles $30,759,928.73 of deposits to the same number of Ethereum USDU tokens.",
   "pegMechanism": "Universal mints against validated USD reserve deposits through Aquanow; onboarded professional clients redeem at $1 per USDU, generally within two business days after due diligence, with fees and extension rights.",
   "mechanismArchetype": "fiat-cash",
   "mechanismArchetypeReview": {
@@ -90,18 +90,18 @@
     "attestorJurisdiction": "United Arab Emirates",
     "attestorLicense": "Registration No. 000002075",
     "latestReport": {
-      "periodEnd": "2026-09-30",
-      "publishedAt": "2026-10-27",
+      "periodEnd": "2026-10-30",
+      "publishedAt": "2026-11-20",
       "publishedAtBasis": "signed-date-standin",
       "assuranceMethod": "examination",
       "scope": "assets-and-liabilities",
       "liabilityReconciliation": "full",
-      "reviewer": "Pharos W0 renewal review 2026-10-29 (R-COMP-8)",
+      "reviewer": "Pharos live-reserve attestation refresh 2026-12-08",
       "confidence": "verified",
       "sources": [
         {
-          "label": "Crowe September 2026 ISAE3000 examination (signed 27 October 2026)",
-          "url": "https://cdn.prod.website-files.com/68cf1072d23d4d5b68d8f496/6ae352f067821aadfb307fb9_Final%20USDU%20Examination%20Report%20-%20SEP%2026%20SIGNED.pdf"
+          "label": "Crowe October 2026 ISAE3000 examination (signed 20 November 2026)",
+          "url": "https://cdn.prod.website-files.com/68cf1072d23d4d5b68d8f496/6b0d33f2945ff558de51c787_Final%20-%20Universal%20Digital%20INTL%20Limited%20-%20Oct%202026%20-%20Independent%20Practitioner%27s%20Report%20-%20Signed.pdf"
         }
       ]
     }

@@ -17,29 +17,29 @@
   "proofOfReserves": {
     "type": "attestation",
     "url": "https://www.fidelitydigitalassets.com/stablecoin",
-    "provider": "PricewaterhouseCoopers; September 2026 examination of outstanding FIDD tokens, redemption assets and reserve surplus at September 3 and September 30, with the authored reserve composition dated September 30",
+    "provider": "PricewaterhouseCoopers; October 2026 examination of outstanding FIDD tokens, redemption assets and reserve surplus at October 13 and October 30, with the authored reserve composition dated October 30",
     "attestorTier": "big4",
     "cadence": "monthly",
     "attestorJurisdiction": "United States",
     "attestorLicense": "PCAOB-registered",
     "latestReport": {
-      "periodEnd": "2026-09-30",
-      "publishedAt": "2026-10-26",
+      "periodEnd": "2026-10-30",
+      "publishedAt": "2026-11-24",
       "publishedAtBasis": "signed-date-standin",
       "assuranceMethod": "examination",
       "scope": "assets-and-liabilities",
       "liabilityReconciliation": "full",
-      "reviewer": "D03 evidence renewal 2026-10-27 (d03-l7); September 30 report PDF read; report and composition refreshed together",
+      "reviewer": "Pharos live-reserve attestation refresh 2026-12-08; October 30 report PDF read; report and composition refreshed together",
       "confidence": "verified",
       "sources": [
         {
-          "label": "PwC FIDD Reserve Attestation Report - September 2026",
-          "url": "https://fwc.widen.net/s/bbtmltgbgf/fidelity-digital-assets---fidd-reserve-attestation-report---september-2026"
+          "label": "PwC FIDD Reserve Attestation Report - October 2026",
+          "url": "https://fwc.widen.net/s/bk9ks59hxt/fidelity-digital-assets---fidd-reserve-attestation-report---october"
         }
       ],
       "reviewReference": {
-        "date": "2026-10-26",
-        "reviewedAt": "2026-10-27",
+        "date": "2026-11-24",
+        "reviewedAt": "2026-12-08",
         "dateKind": "unspecified"
       }
     }
@@ -90,7 +90,7 @@
     "params": {
       "product": "FIDD",
       "profile": "fidd-v1",
-      "viewerUrlPattern": "^https://fwc\\.widen\\.net/s/[a-z0-9]+/fidelity-digital-assets---fidd-reserve-attestation-report---(?:january|february|march|april|may|june|july|august|september|october|november|december)-?(?:19|20)?\\d{2}$",
+      "viewerUrlPattern": "^https://fwc\\.widen\\.net/s/[a-z0-9]+/fidelity-digital-assets---fidd-reserve-attestation-report---(?:january|february|march|april|may|june|july|august|september|october|november|december)(?:-?(?:19|20)?\\d{2})?$",
       "indexHost": "www.fidelitydigitalassets.com",
       "reportHosts": ["fwc.widen.net", "cf-store.widencdn.net"]
     }

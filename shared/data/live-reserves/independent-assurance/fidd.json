@@ -3,13 +3,13 @@
   "product": "FIDD",
   "profile": "fidd-v1",
   "officialIndexUrl": "https://www.fidelitydigitalassets.com/stablecoin",
-  "reportUrl": "https://fwc.widen.net/content/azzc1igqzr/original/Fidelity-Digital-Assets---FIDD-Reserve-Attestation-Report---September-2026.pdf?u=5lvvtn&download=true",
-  "reportSha256": "aa15b4e8f32f939f66a7f9fc064ef842c4a8ac17a592f7af4c578fc0a4cd6cb0",
-  "reportByteLength": 443079,
-  "reportDate": "2026-09-30",
-  "reportAsOf": "2026-09-30T17:00:00-04:00",
+  "reportUrl": "https://fwc.widen.net/content/oulzoztl4p/original/Fidelity-Digital-Assets---FIDD-Reserve-Attestation-Report---October.pdf?u=zfczv1&download=true",
+  "reportSha256": "a981726cbf81f9336a9edeb205690371ddfbdfa32e2cb37cb62937bb4e189c9f",
+  "reportByteLength": 443469,
+  "reportDate": "2026-10-30",
+  "reportAsOf": "2026-10-30T17:00:00-04:00",
   "reportTimeZone": "Eastern Daylight Time (UTC-4)",
-  "reportIssuedAt": "2026-10-26T23:59:00-04:00",
+  "reportIssuedAt": "2026-11-24T23:59:00-04:00",
   "attestor": "PricewaterhouseCoopers LLP",
   "engagement": "Independent accountants' examination under AICPA attestation standards (AICPA 2025 Criteria for the Presentation and Disclosure of Redeemable Tokens Outstanding and the Availability of Assets for Redemption: Specific to Asset-Backed Fiat-Pegged Tokens)",
   "conclusion": "unmodified",
@@ -17,29 +17,29 @@
   "assets": [
     {
       "code": "cash-deposits",
-      "label": "Cash deposits held in bank deposit accounts at The Bank of New York Mellon (September 30 column)",
-      "amount": "20789144.46"
+      "label": "Cash deposits held in bank deposit accounts at The Bank of New York Mellon (October 30 column)",
+      "amount": "20446256.98"
     },
     {
       "code": "us-treasury-bills",
-      "label": "U.S. Treasury bills (September 30 column)",
-      "amount": "31252677.97"
+      "label": "U.S. Treasury bills (October 30 column)",
+      "amount": "36556390.08"
     }
   ],
   "liabilities": [
     {
       "code": "ethereum",
       "label": "FIDD redeemable Ethereum Mainnet tokens outstanding",
-      "amount": "49440407"
+      "amount": "47410463"
     }
   ],
-  "reportedAssetTotal": "52041822.43",
-  "computedAssetTotal": "52041822.43",
-  "reportedLiabilityTotal": "49440407",
+  "reportedAssetTotal": "57002647.06",
+  "computedAssetTotal": "57002647.06",
+  "reportedLiabilityTotal": "47410463",
   "extraction": {
     "tool": "Poppler pdftotext -layout",
-    "parserVersion": "26.08.0",
-    "normalizedTextSha256": "c891cd95ee65ff495e0f1ce70cef978bfe7d7933b9fe411be3c17a23a694593c",
+    "parserVersion": "26.11.0",
+    "normalizedTextSha256": "3ccc91654e236253c58467fe70517fab9578793389ded72206b02eb924d50e6d",
     "pageCount": 9
   },
   "assuranceTier": "independent-assurance"
