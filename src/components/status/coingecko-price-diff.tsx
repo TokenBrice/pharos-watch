@@ -67,7 +67,11 @@ export function CoinGeckoPriceDiffCard({
             </p>
           </div>
           <span className="text-xs text-muted-foreground">
-            {summary.mismatchedCount} flagged · {summary.comparedCoins}/{summary.trackedWithGeckoId} comparable · checked{" "}
+            {summary.mismatchedCount} flagged
+            {summary.suppressedMicroVolumeSelfComparisons
+              ? ` · ${summary.suppressedMicroVolumeSelfComparisons} micro-volume self-comparisons withheld`
+              : ""}
+            {" "}· {summary.comparedCoins}/{summary.trackedWithGeckoId} comparable · checked{" "}
             {formatElapsedSeconds(comparisonAgeSeconds)} ago
           </span>
         </div>

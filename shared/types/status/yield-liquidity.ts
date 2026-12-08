@@ -488,6 +488,11 @@ export const CoinGeckoPriceDiffSchema = z.object({
   comparedCoins: z.number(),
   mismatchedCount: z.number(),
   thresholdPct: z.number(),
+  /**
+   * Over-threshold rows withheld because the Pharos price is itself CoinGecko-sourced and CoinGecko's 24h volume
+   * is below `STATUS_COINGECKO_SELF_DIFF_MIN_VOLUME_USD`; absent on payloads written before the rule.
+   */
+  suppressedMicroVolumeSelfComparisons: z.number().int().nonnegative().optional(),
   rows: z.array(CoinGeckoPriceDiffRowSchema),
 });
 export type CoinGeckoPriceDiff = z.output<typeof CoinGeckoPriceDiffSchema>;

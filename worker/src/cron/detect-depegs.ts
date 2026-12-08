@@ -66,8 +66,9 @@ function buildObservationCensus(
     } else {
       census.unavailableCount++;
       census.reasonCounts[outcome.reason] = (census.reasonCounts[outcome.reason] ?? 0) + 1;
-      // Only primary-unusable gaps can be acknowledged, so only they carry identities.
-      if (outcome.reason !== "primary-unusable") continue;
+      // Every gap class names its assets (operators need `invalid-reference` and
+      // `native-quote-unavailable` identities too); only primary-unusable gaps
+      // can be acknowledged, so they sort first and survive the ID cap.
       unavailableAssets.push({
         id, reason: outcome.reason, reviewedNominalReference: nominalReferenceIds.has(id),
         ...(nonParityProtocolRedeemIds.has(id) && { observedNonParityProtocolRedeem: true }),
@@ -75,7 +76,11 @@ function buildObservationCensus(
     }
   }
   if (unavailableAssets.length > 0) {
-    census.unavailableAssets = unavailableAssets.slice(0, DEPEG_CENSUS_UNAVAILABLE_ID_LIMIT);
+    const acknowledgeableFirst = [
+      ...unavailableAssets.filter((asset) => asset.reason === "primary-unusable"),
+      ...unavailableAssets.filter((asset) => asset.reason !== "primary-unusable"),
+    ];
+    census.unavailableAssets = acknowledgeableFirst.slice(0, DEPEG_CENSUS_UNAVAILABLE_ID_LIMIT);
     census.unavailableIdsTruncated = unavailableAssets.length > DEPEG_CENSUS_UNAVAILABLE_ID_LIMIT;
   }
   return census;

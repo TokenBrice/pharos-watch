@@ -2,6 +2,7 @@ import { isObservedPrice } from "@shared/lib/pricing-source-policy";
 import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
 import {
   STATUS_COINGECKO_PRICE_DIFF_THRESHOLD_PCT,
+  STATUS_COINGECKO_SELF_DIFF_MIN_VOLUME_USD,
 } from "@shared/lib/status-thresholds";
 import { PriceSourceHealthSchema } from "@shared/types/pricing-source-health";
 import { LiquidityHealthSchema } from "@shared/types/status/yield-liquidity";
@@ -135,13 +136,19 @@ async function loadTelegramHealthSummary(
 // 250 IDs × a 1 KiB source envelope; overflow fails the supplement, never partial prices.
 const STATUS_COINGECKO_MAX_RESPONSE_BYTES = 256 * 1024;
 
+interface CoinGeckoStatusQuote {
+  usd: number;
+  /** CoinGecko 24h volume in USD; null when the quote carries none (never read as zero volume). */
+  volume24hUsd: number | null;
+}
+
 async function fetchCoinGeckoUsdPrices(
   geckoIds: string[],
   coingeckoApiKey: string,
   now: number,
-): Promise<Map<string, number>> {
+): Promise<Map<string, CoinGeckoStatusQuote>> {
   const BATCH_SIZE = 250;
-  const prices = new Map<string, number>();
+  const prices = new Map<string, CoinGeckoStatusQuote>();
 
   for (let index = 0; index < geckoIds.length; index += BATCH_SIZE) {
     const batch = geckoIds.slice(index, index + BATCH_SIZE);
@@ -149,6 +156,8 @@ async function fetchCoinGeckoUsdPrices(
       ids: batch.join(","),
       vs_currencies: "usd",
       include_last_updated_at: "true",
+      // Same request, no extra call: the volume gates micro-volume self-comparisons below.
+      include_24hr_vol: "true",
     });
     const signal = AbortSignal.timeout(5_000);
     const response = await fetch(cgUrl(cgSimplePricePath(params), coingeckoApiKey), {
@@ -168,7 +177,7 @@ async function fetchCoinGeckoUsdPrices(
       if (value == null || typeof value !== "object" || Array.isArray(value)) {
         throw new Error("CoinGecko simple price quote is malformed");
       }
-      const quote = value as { usd?: unknown; last_updated_at?: number };
+      const quote = value as { usd?: unknown; usd_24h_vol?: unknown; last_updated_at?: number };
       if (typeof quote.usd !== "number" || !Number.isFinite(quote.usd) || quote.usd <= 0) continue;
       const freshness = validatePricingSourceFreshness({
         source: "coingecko",
@@ -179,7 +188,11 @@ async function fetchCoinGeckoUsdPrices(
       });
       if (!freshness.accepted) continue;
 
-      prices.set(geckoId, quote.usd);
+      const volume = quote.usd_24h_vol;
+      prices.set(geckoId, {
+        usd: quote.usd,
+        volume24hUsd: typeof volume === "number" && Number.isFinite(volume) && volume >= 0 ? volume : null,
+      });
     }
   }
 
@@ -208,6 +221,7 @@ async function loadCoinGeckoPriceDiff(
       comparedCoins: 0,
       mismatchedCount: 0,
       thresholdPct: STATUS_COINGECKO_PRICE_DIFF_THRESHOLD_PCT,
+      suppressedMicroVolumeSelfComparisons: 0,
       rows: [],
     };
   }
@@ -216,20 +230,32 @@ async function loadCoinGeckoPriceDiff(
   const coingeckoPrices = await fetchCoinGeckoUsdPrices(geckoIds, coingeckoApiKey, now);
 
   let comparedCoins = 0;
+  let suppressedMicroVolumeSelfComparisons = 0;
   const rows = trackedWithGeckoId.flatMap((asset) => {
     const meta = WORKER_ACTIVE_META_BY_ID.get(asset.id);
     const ourPrice = isObservedPrice(asset) && typeof asset.price === "number" && Number.isFinite(asset.price) && asset.price > 0
       ? asset.price
       : null;
     const geckoId = asset.geckoId;
-    const coinGeckoPrice = geckoId ? coingeckoPrices.get(geckoId) ?? null : null;
-    if (ourPrice == null || geckoId == null || coinGeckoPrice == null) {
+    const coinGeckoQuote = geckoId ? coingeckoPrices.get(geckoId) ?? null : null;
+    if (ourPrice == null || geckoId == null || coinGeckoQuote == null) {
       return [];
     }
+    const coinGeckoPrice = coinGeckoQuote.usd;
 
     comparedCoins++;
     const diffPct = Math.abs(ourPrice - coinGeckoPrice) / coinGeckoPrice * 100;
     if (diffPct <= STATUS_COINGECKO_PRICE_DIFF_THRESHOLD_PCT) {
+      return [];
+    }
+    // A CoinGecko-sourced price against a micro-volume CoinGecko quote compares the source with itself at two
+    // read times. Unknown volume is not micro volume, so the row stays visible.
+    if (
+      asset.priceSource === "coingecko"
+      && coinGeckoQuote.volume24hUsd != null
+      && coinGeckoQuote.volume24hUsd < STATUS_COINGECKO_SELF_DIFF_MIN_VOLUME_USD
+    ) {
+      suppressedMicroVolumeSelfComparisons++;
       return [];
     }
 
@@ -254,6 +280,7 @@ async function loadCoinGeckoPriceDiff(
     comparedCoins,
     mismatchedCount: rows.length,
     thresholdPct: STATUS_COINGECKO_PRICE_DIFF_THRESHOLD_PCT,
+    suppressedMicroVolumeSelfComparisons,
     rows,
   };
 }

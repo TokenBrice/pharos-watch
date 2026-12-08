@@ -220,6 +220,8 @@ describe("detectDepegEvents", () => {
         unavailableAssets: [
           { id: "usdc-circle", reason: "primary-unusable", reviewedNominalReference: false },
           { id: "susd-solayer", reason: "primary-unusable", reviewedNominalReference: false, observedNonParityProtocolRedeem: true },
+          { id: "eurc-circle", reason: "supply-unavailable", reviewedNominalReference: false },
+          { id: "a7a5-old-vector", reason: "asset-absent", reviewedNominalReference: false },
         ],
       },
     });
@@ -232,7 +234,8 @@ describe("detectDepegEvents", () => {
     async (_scenario, invalid) => {
       const mark = makeAsset({ id: "susd-solayer", symbol: "sUSD", price: 1.1814, priceSource: "protocol-redeem", priceObservedAtMode: "upstream" });
       const res = await detectDepegEvents(sqliteFixtures.open().db, [{ ...mark, ...invalid } as ReturnType<typeof makeAsset>, mark]);
-      expect(res.status === "completed" ? res.census.unavailableAssets : null).toEqual([{ id: "susd-solayer", reason: "primary-unusable", reviewedNominalReference: false }]);
+      expect(res.status === "completed" ? res.census.unavailableAssets?.filter((asset) => asset.reason === "primary-unusable") : null)
+        .toEqual([{ id: "susd-solayer", reason: "primary-unusable", reviewedNominalReference: false }]);
     },
   );
 
@@ -241,6 +244,10 @@ describe("detectDepegEvents", () => {
     seedOpenEvent(sqlite, { id: 8, stablecoin_id: "brz-transfero", symbol: "BRZ", peg_type: "peggedREAL", peg_reference: 1, start_price: 0.97, peak_price: 0.97, peak_deviation_bps: -300 });
     const gaps = await detectDepegEvents(db, [brz(0.1876), a7a5(0.02)], { peggedREAL: 0.18765951 });
     expect(gaps.status === "completed" ? gaps.census.reasonCounts : null).toEqual({ "native-quote-unavailable": 1, "non-authoritative-reference": 1, "asset-absent": 4 });
+    const named = gaps.status === "completed" ? gaps.census.unavailableAssets ?? [] : [];
+    expect(named.filter((asset) => asset.reason !== "asset-absent").map(({ id, reason }) => [id, reason]).sort())
+      .toEqual([["a7a5-old-vector", "non-authoritative-reference"], ["brz-transfero", "native-quote-unavailable"]].sort());
+    expect(named).toHaveLength(6);
   });
 
   it("returns an all-absent census for empty input", async () => {
