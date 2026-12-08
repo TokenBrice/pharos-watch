@@ -864,7 +864,7 @@ describe("adaptAccountableDashboard", () => {
     expect(result.slices.reduce((sum, slice) => sum + slice.pct, 0)).toBeCloseTo(100, 10);
   });
 
-  it("allows only Tori's explicitly private zero when the other mapped values reconcile to the cent", () => {
+  it("allows only Tori's reconciled zero equity-arbitrage bucket across minor tick skew and fails closed on material gaps", () => {
     const bucket = "Delta-Neutral Equity Arbitrage";
     const payload = dashboardPayload({
       ts: "2026-11-28T18:00:00Z", collateralization: 1,
@@ -875,7 +875,11 @@ describe("adaptAccountableDashboard", () => {
     expect(result.metadata?.privateZeroMappedBucket).toBe(bucket);
     expect(result.slices).toHaveLength(1);
     expect(() => adaptAccountableDashboard(payload, toriParams, "other-coin")).toThrow("mapped bucket has zero value");
-    payload.data.reserves.total_reserves += 0.02;
+    // Minor live on-chain/off-chain tick skew (within 0.1%) still admits the $0 bucket.
+    payload.data.reserves.total_reserves = 73_811_400;
+    expect(adaptAccountableDashboard(payload, toriParams, "trusd-tori").metadata?.privateZeroMappedBucket).toBe(bucket);
+    // A material gap (>0.1% of reserves) fails closed so hidden backing cannot masquerade as $0.
+    payload.data.reserves.total_reserves = 73_900_000;
     expect(() => adaptAccountableDashboard(payload, toriParams, "trusd-tori")).toThrow("mapped bucket has zero value");
     payload.data.reserves.total_reserves = 73_811_345.88;
     payload.data.assetBreakdown[bucket][bucket].value = 10;

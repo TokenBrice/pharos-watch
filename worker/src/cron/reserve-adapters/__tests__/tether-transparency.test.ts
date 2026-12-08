@@ -1314,6 +1314,7 @@ describe("frnt-ledgerlens", () => {
     });
     expect(result.metadata?.collateralizationRatio).toBeCloseTo(1, 8);
     expect(result.metadata).not.toHaveProperty("redemption");
+    expect(getLiveReserveAdapterDefinition("frnt-ledgerlens")?.validation).toMatchObject({ maxSourceAgeSec: 5 * 86_400 });
   });
 
   it("separates governing maturity limits from unverified liquidation horizons and cash obligors", () => {

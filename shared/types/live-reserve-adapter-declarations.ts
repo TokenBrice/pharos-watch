@@ -3353,7 +3353,8 @@ const ADAPTER_DECLARATIONS = {
     sharedSourceMode: "none",
     configValidation: CONFIG_COLLATERAL_V2,
     redemptionTelemetry: NO_REDEMPTION_TELEMETRY,
-    validation: DASHBOARD_VERIFIED_VALIDATION,
+    // SFTP FBO custody balances refresh on US banking days; 5d absorbs 3-day holiday weekends.
+    validation: BUSINESS_DAY_VERIFIED_VALIDATION,
     provenance: {
       status: "active",
       rationale: "FRNT LedgerLens supplemental dashboard JSON measures gross FBO composition and reconciled net reserve coverage. Unallocated administrative payable prevents net backing composition attribution; no AT-C 205 report verification or redemption capacity is claimed. Reviewed 2026-10-03.",
