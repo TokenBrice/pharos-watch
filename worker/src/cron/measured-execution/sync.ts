@@ -466,13 +466,19 @@ async function syncDexMeasuredExecutionLane(
   const quoteGenerationId = lane === "shadow"
     ? buildDexShadowMeasuredQuoteGenerationId(startedAt)
     : buildDexMeasuredQuoteGenerationId(startedAt);
-  const retainedEmpty = await loadPositiveEmptyPoolQuarantines(
-    db,
-    lane,
-    targetGeneration.targets.map((target) => target.targetId),
-    signal,
-    new Map(targetGeneration.targets.map((target) => [target.targetId, target.stablecoinId])),
+  const uniswapV4Targets = targetGeneration.targets.filter(
+    (target) => !policyExcluded.has(target.targetId) && resolveTargetDeployment(target)?.kind === "uniswap-v4",
   );
+  const retainedEmpty = uniswapV4Targets.length > 0
+    ? await loadPositiveEmptyPoolQuarantines(
+        db,
+        lane,
+        uniswapV4Targets.map((target) => target.targetId),
+        signal,
+        new Map(uniswapV4Targets.map((target) => [target.targetId, target.stablecoinId])),
+        startedAt,
+      )
+    : new Map<string, PositiveEmptyPoolProof>();
   const heldEmpty = new Map<string, PositiveEmptyPoolProof>();
   for (const target of targetGeneration.targets) {
     if (policyExcluded.has(target.targetId)) continue;
@@ -658,7 +664,7 @@ async function syncDexMeasuredExecutionLane(
         deployment,
         blockNumber,
         blockHash,
-        nowSec: startedAt,
+        nowSec: Math.floor(Date.now() / 1_000),
         chainRpcs,
         signal,
         rpcBudget,

@@ -4,8 +4,13 @@ import {
   type DexMeasuredExecutionTarget,
 } from "@shared/types/measured-execution";
 import { isRecord } from "@shared/lib/type-guards";
-import { throwIfAborted } from "../../lib/abort";
-import { runWithOverloadRetry } from "../../lib/d1-overload-retry";
+import { sleepWithSignal, throwIfAborted } from "../../lib/abort";
+import {
+  D1_HEAVY_STATEMENT_IDLE_RATIO,
+  D1_RESOURCE_WINDOW_MS,
+  runWithOverloadRetry,
+  type OverloadRetryOptions,
+} from "../../lib/d1-overload-retry";
 import { parseJson } from "../../lib/json-parse";
 import { parsePersistedJson } from "./generation-store";
 
@@ -190,7 +195,7 @@ async function writeCohortStatementBatches(
     const batch = pending;
     pending = [];
     pendingBytes = 0;
-    await runWithOverloadRetry(() => db.batch(batch), 3, signal);
+    await runWithOverloadRetry(() => db.batch(batch), 3, signal, { waitOutResourceWindow: true });
   };
   for (const part of parts) {
     if (
@@ -403,6 +408,7 @@ async function fetchCohortPartBatch(
   sql: string,
   parts: readonly MeasuredCohortPartRef[],
   signal?: AbortSignal,
+  retryOptions?: OverloadRetryOptions,
 ): Promise<MeasuredCohortRow[]> {
   if (parts.length === 0) return [];
   const tuplesJson = JSON.stringify(parts.map((part) => [part.generationId, part.stablecoinId, part.part]));
@@ -410,6 +416,7 @@ async function fetchCohortPartBatch(
     () => db.prepare(sql).bind(tuplesJson).all<MeasuredCohortRow>(),
     3,
     signal,
+    retryOptions,
   );
   const rows = (result.results ?? []).slice();
   rows.sort(compareCohortRowOrder);
@@ -420,16 +427,18 @@ export function fetchTargetCohortPartBatch(
   db: D1Database,
   parts: readonly MeasuredCohortPartRef[],
   signal?: AbortSignal,
+  retryOptions?: OverloadRetryOptions,
 ): Promise<MeasuredCohortRow[]> {
-  return fetchCohortPartBatch(db, SELECT_TARGET_COHORT_PARTS_SQL, parts, signal);
+  return fetchCohortPartBatch(db, SELECT_TARGET_COHORT_PARTS_SQL, parts, signal, retryOptions);
 }
 
 export function fetchQuoteCohortPartBatch(
   db: D1Database,
   parts: readonly MeasuredCohortPartRef[],
   signal?: AbortSignal,
+  retryOptions?: OverloadRetryOptions,
 ): Promise<MeasuredCohortRow[]> {
-  return fetchCohortPartBatch(db, SELECT_QUOTE_COHORT_PARTS_SQL, parts, signal);
+  return fetchCohortPartBatch(db, SELECT_QUOTE_COHORT_PARTS_SQL, parts, signal, retryOptions);
 }
 
 export async function streamTargetCohortRows(input: {
@@ -454,6 +463,7 @@ export async function streamTargetCohortRows(input: {
         .all<{ stablecoin_id: string; part: number; payload_bytes: number }>(),
     3,
     input.signal,
+    { waitOutResourceWindow: true },
   );
   const metaRows = metaResult.results ?? [];
   assertSequentialCohortParts(metaRows, input.label);
@@ -467,12 +477,16 @@ export async function streamTargetCohortRows(input: {
     pageSize,
   );
   const nextPartByCoin = new Map<string, number>();
-  for (const partBatch of partBatches) {
+  for (let batchIndex = 0; batchIndex < partBatches.length; batchIndex++) {
+    const partBatch = partBatches[batchIndex]!;
+    const batchStartedAtMs = Date.now();
     const page: Array<MeasuredCohortRow | undefined> = await fetchTargetCohortPartBatch(
       input.db,
       partBatch,
       input.signal,
+      { waitOutResourceWindow: true },
     );
+    const batchElapsedMs = Math.max(0, Date.now() - batchStartedAtMs);
     if (page.length !== partBatch.length) {
       throw new Error(`${input.label} target cohort generation ${input.generationId} is incomplete`);
     }
@@ -484,5 +498,11 @@ export async function streamTargetCohortRows(input: {
       input.onRow(row);
     }
     page.length = 0;
+    if (batchIndex + 1 < partBatches.length && batchElapsedMs > 0) {
+      await sleepWithSignal(
+        Math.min(D1_RESOURCE_WINDOW_MS, batchElapsedMs * D1_HEAVY_STATEMENT_IDLE_RATIO),
+        input.signal,
+      );
+    }
   }
 }

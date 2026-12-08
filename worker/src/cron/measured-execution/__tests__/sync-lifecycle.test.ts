@@ -6,8 +6,10 @@ import type * as EvmRpc from "../../../lib/evm-rpc";
 import type * as Quoter from "../quoter-v2";
 import type * as Registry from "../registry";
 import type * as CryptoSwap from "../curve-cryptoswap";
+import type * as StableSwap from "../curve-stableswap";
 import { makeMeasuredTarget } from "@shared/test-utils/measured-execution.test-support";
 import { DEX_MEASURED_EMPTY_POOL_REPROBE_SEC, type DexMeasuredQuoteOutcome } from "../persistence";
+import { CURVE_STABLESWAP_ADAPTER_PROFILE_ID } from "../curve-stableswap";
 import { UNISWAP_V4_ADAPTER_PROFILE_ID } from "../uniswap-v4";
 import { canonicalExitRouteAssetKey } from "@shared/types/exit-route-identity";
 import { makeNoopD1 } from "../../../test-helpers/noop-d1";
@@ -16,7 +18,7 @@ import { syncDexMeasuredExecution, syncDexShadowMeasuredExecution } from "../syn
 
 const mocks = vi.hoisted(() => ({
   load: vi.fn(), publish: vi.fn(), block: vi.fn(), header: vi.fn(), verify: vi.fn(), bindings: vi.fn(), quotes: vi.fn(), cryptoVerify: vi.fn(),
-  quarantines: vi.fn(),
+  stableVerify: vi.fn(), quarantines: vi.fn(),
 }));
 vi.mock("../persistence", async (importOriginal) => ({
   ...await importOriginal<typeof Persistence>(),
@@ -54,6 +56,10 @@ vi.mock("../curve-cryptoswap", async (importOriginal) => ({
   ...await importOriginal<typeof CryptoSwap>(),
   verifyCurveCryptoSwapDeployment: mocks.cryptoVerify,
 }));
+vi.mock("../curve-stableswap", async (importOriginal) => ({
+  ...await importOriginal<typeof StableSwap>(),
+  verifyCurveStableSwapDeployment: mocks.stableVerify,
+}));
 
 beforeEach(() => {
   mocks.load.mockReset();
@@ -62,6 +68,7 @@ beforeEach(() => {
   mocks.header.mockReset().mockResolvedValue(null);
   mocks.verify.mockReset().mockResolvedValue({ ok: true, codeHash: `0x${"ab".repeat(32)}` });
   mocks.cryptoVerify.mockReset().mockResolvedValue({ ok: false, reason: "ng-kill-probe-unavailable" });
+  mocks.stableVerify.mockReset().mockResolvedValue({ ok: false, reason: "block-header-unavailable" });
   mocks.bindings.mockReset().mockImplementation(async ({ requests }: Parameters<typeof Quoter.resolveQuoterV2PoolBindings>[0]) =>
     requests.map(({ target, factoryAddress, factoryCodeHash }) => ({ proof: {
       factoryAddress, factoryCodeHash, resolvedPoolAddress: target.poolId.split(":")[1],
@@ -179,20 +186,41 @@ describe("measured EVM source-header admission", () => {
     expect(mocks.cryptoVerify).toHaveBeenCalledWith(expect.objectContaining({
       blockNumber, blockHash: `0x${"ab".repeat(32)}`,
     }));
+    expect(mocks.quarantines).not.toHaveBeenCalled();
     expect(mocks.publish.mock.calls[0]![0].outcomes).toEqual([expect.objectContaining({
       status: "failed", failureReason: "ng-kill-probe-unavailable", observedThisRun: true,
     })]);
     expect(result.status).toBe("degraded");
     expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({ failedCount: 1, attemptedFailureCount: 1 });
   });
+
+  it("passes current wall-clock nowSec to Curve StableSwap verify rather than stale startedAt", async () => {
+    let clockMs = now * 1000;
+    vi.spyOn(Date, "now").mockImplementation(() => clockMs);
+    const target = makeMeasuredTarget({
+      stablecoinId: "dai-makerdao", adapterProfileId: CURVE_STABLESWAP_ADAPTER_PROFILE_ID, protocol: "curve",
+      poolId: "ethereum:0xbebc44782c7db0a1a60cb6fe97d0b483032ff1c7", capturedAt: now - 60,
+    });
+    mocks.load.mockResolvedValue(catalog([target]));
+    mocks.block.mockImplementation(async () => {
+      clockMs += 90_000;
+      return blockNumber;
+    });
+    await syncDexMeasuredExecution(makeNoopD1(), new Map());
+    expect(mocks.stableVerify).toHaveBeenCalledWith(expect.objectContaining({
+      blockNumber,
+      nowSec: now + 90,
+    }));
+  });
 });
 
 describe("positively empty pool quarantine reuse", () => {
   const now = 1_790_000_000;
 
-  it("matches a raw V4 PoolId proof against the target's chain-scoped identity", async () => {
+  it("matches a raw V4 PoolId proof against the target's chain-scoped identity and scopes quarantine lookup to uniswap-v4", async () => {
     vi.spyOn(Date, "now").mockReturnValue(now * 1000);
     const rawPoolId = `0x${"11".repeat(32)}`;
+    const v3Target = makeV3Target({ chain: "ethereum", capturedAt: now - 600 });
     const target = makeV3Target({
       adapterProfileId: UNISWAP_V4_ADAPTER_PROFILE_ID,
       protocol: "uniswap-v4",
@@ -202,7 +230,7 @@ describe("positively empty pool quarantine reuse", () => {
     // The persisted proof names the bare 32-byte PoolId; the target stores the
     // chain-scoped key, so the hold predicate must compare them in one space.
     expect(canonicalExitRouteAssetKey(target.chain, rawPoolId)).toBe(target.poolId);
-    mocks.load.mockResolvedValue(catalog([target]));
+    mocks.load.mockResolvedValue(catalog([v3Target, target]));
     mocks.quarantines.mockResolvedValue(new Map([[target.targetId, {
       adapterProfileId: target.adapterProfileId,
       targetId: target.targetId,
@@ -220,8 +248,16 @@ describe("positively empty pool quarantine reuse", () => {
 
     const result = await syncDexMeasuredExecution(makeNoopD1(), new Map());
 
-    expect(mocks.block).not.toHaveBeenCalled();
-    expect(mocks.publish.mock.calls[0]![0].outcomes).toEqual([expect.objectContaining({
+    expect(mocks.quarantines).toHaveBeenCalledWith(
+      expect.anything(),
+      "active",
+      [target.targetId],
+      undefined,
+      new Map([[target.targetId, target.stablecoinId]]),
+      now,
+    );
+    expect(mocks.publish.mock.calls[0]![0].outcomes).toContainEqual(expect.objectContaining({
+      target,
       status: "failed",
       failureReason: "pool-uninitialized-or-empty",
       observedThisRun: false,
@@ -229,10 +265,9 @@ describe("positively empty pool quarantine reuse", () => {
         reused: true,
         emptyPoolObservation: expect.objectContaining({ poolId: rawPoolId, observedAtSec: now - 1_800 }),
       }),
-    })]);
+    }));
     expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({
       quarantinedEmptyPoolCount: 1,
-      attemptedFailureCount: 0,
       positiveEmptyPoolCount: 1,
     });
   });
