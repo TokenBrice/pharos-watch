@@ -121,6 +121,14 @@
               "risk": "medium",
               "coinId": "usdc-circle",
               "depType": "collateral"
+            },
+            {
+              "address": "0x688af26bb164fda2c9c87fcb9066e38ef28fc3ef",
+              "targetGetter": "morpho()",
+              "targetAddress": "0xbbbbbbbbbb9cc5e90e3b3af64bdaf62c37eeffcb",
+              "marketId": "0x4217fed63c853537fb818f4ba4416bc708c3d7534913532feb34c3511ce2aba6",
+              "name": "USDC-denominated Morpho Blue savUSD/USDC lending claim (Base MYT)",
+              "risk": "high"
             }
           ]
         }

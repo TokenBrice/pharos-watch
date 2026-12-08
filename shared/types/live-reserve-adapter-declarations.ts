@@ -1911,12 +1911,15 @@ const parallelizerBalancesParamsSchema = z
 
 // Reviewed strategy metadata is keyed by chain plus adapter address. targetGetter
 // names the immutable on that strategy type that returns the position it holds;
-// the adapter verifies it against targetAddress on every run.
+// the adapter verifies it against targetAddress on every run. A Morpho Blue market
+// strategy additionally pins marketId, the bytes32 market its morpho() lending
+// position is held in.
 const alchemixMytStrategySchema = z
   .object({
     address: EvmAddressSchema,
-    targetGetter: z.enum(["vault()", "aToken()", "siUSD()", "autoVault()"]),
+    targetGetter: z.enum(["vault()", "aToken()", "siUSD()", "autoVault()", "morpho()"]),
     targetAddress: EvmAddressSchema,
+    marketId: z.string().regex(/^0x[0-9a-fA-F]{64}$/, "marketId must be a 32-byte hex word").optional(),
     name: z.string().min(1),
     ...TrackedExposureFields,
   })
@@ -1948,6 +1951,12 @@ const alchemixMytDeploymentSchema = z
         ctx.addIssue({ code: z.ZodIssueCode.custom, path: path.split("."), message: "coinId and depType must be set together" });
       }
     }
+    // Only a Morpho Blue market strategy carries a market, and it must pin one.
+    deployment.strategies.forEach((strategy, index) => {
+      if ((strategy.targetGetter === "morpho()") !== (strategy.marketId != null)) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["strategies", index], message: "marketId must accompany the morpho() target getter" });
+      }
+    });
   });
 
 const alchemixMytParamsSchema = z

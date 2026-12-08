@@ -184,6 +184,27 @@ describe("LiveReservesConfigSchema URL validation", () => {
     expect(() => parse([{ ...deployment, idle: { ...deployment.idle, coinId: "usdc-circle" } }])).toThrow(/set together/);
   });
 
+  it("requires a Morpho Blue market strategy to pin both morpho() and its bytes32 marketId", () => {
+    const morphoStrategy = {
+      address: "0x00000000000000000000000000000000000000a1", targetGetter: "morpho()" as const,
+      targetAddress: "0x00000000000000000000000000000000000000a2",
+      marketId: `0x${"ab".repeat(32)}`, name: "Morpho Blue market", risk: "high" as const,
+    };
+    const deployment = {
+      chain: "base",
+      alchemistAddress: "0x00000000000000000000000000000000000000b1", vaultAddress: "0x00000000000000000000000000000000000000b2",
+      transmuterAddress: "0x00000000000000000000000000000000000000b3", assetAddress: "0x00000000000000000000000000000000000000b4",
+      assetDecimals: 6, rpcUrl: "https://rpc.example", idle: { name: "Idle", risk: "very-low" as const },
+      strategies: [morphoStrategy],
+    };
+    const parse = (strategies: unknown[]) =>
+      parseLiveReserveAdapterParams("alchemix-myt", { deployments: [{ ...deployment, strategies }], sourceUrls: ["https://docs.example"] });
+    expect(() => parse([morphoStrategy])).not.toThrow();
+    expect(() => parse([{ ...morphoStrategy, marketId: undefined }])).toThrow(/marketId must accompany the morpho\(\) target getter/);
+    expect(() => parse([{ ...morphoStrategy, targetGetter: "vault()" }])).toThrow(/marketId must accompany the morpho\(\) target getter/);
+    expect(() => parse([{ ...morphoStrategy, marketId: "0x4217fed6" }])).toThrow(/32-byte hex word/);
+  });
+
   it("accepts m0-wrapper-underlying additionalDeployments and rejects malformed entries", () => {
     const baseParams = {
       mode: "m-extension" as const,

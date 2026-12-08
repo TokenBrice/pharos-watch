@@ -33,6 +33,9 @@ const SELECTORS = {
   // Alchemix MYTStrategy
   realAssets: "0x56c07573",
   strategyVault: "0x47e7a97d", // MYT()
+  // MorphoBlueMarketStrategy: morpho() names the Morpho Blue contract and
+  // marketId() the bytes32 lending market the position is held in.
+  marketId: "0x6ed71ede", // marketId()
 } as const;
 // The immutable on each strategy type that names the position it holds.
 const TARGET_GETTER_SELECTORS = {
@@ -40,6 +43,7 @@ const TARGET_GETTER_SELECTORS = {
   "aToken()": "0xa0c1f15e",
   "siUSD()": "0xa28469d4",
   "autoVault()": "0xfa31de55",
+  "morpho()": "0xd8fbc833",
 } as const satisfies Record<AlchemixMytStrategy["targetGetter"], string>;
 const MAX_ADAPTERS_PER_VAULT = 16;
 const WAD = 10n ** 18n;
@@ -122,6 +126,11 @@ async function readDeployment(
         if (decoded == null) fail(chain, `${label} returned malformed data`);
         return decoded.toLowerCase();
       },
+      bytes32: (label: string): string => {
+        const value = raw(label);
+        if (!/^0x[0-9a-fA-F]{64}$/.test(value)) fail(chain, `${label} returned malformed data`);
+        return value.toLowerCase();
+      },
     };
   };
 
@@ -170,7 +179,11 @@ async function readDeployment(
       // is tolerated; any non-empty answer that is not the vault's address still fails.
       { label: `${adapter}.MYT()`, contract: adapter, data: SELECTORS.strategyVault },
       ...(reviewed
-        ? [{ label: `${adapter}.${reviewed.targetGetter}`, contract: adapter, data: TARGET_GETTER_SELECTORS[reviewed.targetGetter] }]
+        ? [
+            { label: `${adapter}.${reviewed.targetGetter}`, contract: adapter, data: TARGET_GETTER_SELECTORS[reviewed.targetGetter] },
+            // A Morpho Blue position is identified by its market, not only the Morpho contract.
+            ...(reviewed.marketId ? [{ label: `${adapter}.marketId()`, contract: adapter, data: SELECTORS.marketId }] : []),
+          ]
         : []),
     ];
   }));
@@ -181,6 +194,9 @@ async function readDeployment(
     }
     if (reviewed && positions.address(`${adapter}.${reviewed.targetGetter}`) !== reviewed.targetAddress.toLowerCase()) {
       fail(chain, `adapter ${adapter} ${reviewed.targetGetter} does not match the reviewed target`);
+    }
+    if (reviewed?.marketId && positions.bytes32(`${adapter}.marketId()`) !== reviewed.marketId.toLowerCase()) {
+      fail(chain, `adapter ${adapter} marketId() does not match the reviewed Morpho Blue market`);
     }
     return { address: adapter, realAssetsRaw: positions.uint(`${adapter}.realAssets()`), ...(reviewed ? { reviewed } : {}) };
   });
@@ -347,6 +363,7 @@ export async function fetchAlchemixMytReserves(
           realAssetsRaw: strategy.realAssetsRaw.toString(),
           reviewed: strategy.reviewed != null,
           ...(strategy.reviewed ? { targetAddress: strategy.reviewed.targetAddress.toLowerCase() } : {}),
+          ...(strategy.reviewed?.marketId ? { marketId: strategy.reviewed.marketId.toLowerCase() } : {}),
         })),
       })),
     },
