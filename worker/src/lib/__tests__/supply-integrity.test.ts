@@ -517,6 +517,19 @@ describe("supply integrity", () => {
     expect(report.value).toMatchObject({ driftFindings: [], heldDriftFindings: [], heldDriftBaselines: {} });
   });
 
+  it("pins the 2026-12-08 re-baselines to the published tMXN redemption and renewed steakUSDC deposit levels", () => {
+    const tmxn = REVIEWED_SUPPLY_VALUE_REBASELINES.find(({ stablecoinId }) => stablecoinId === "tmxn-tenbin")!;
+    const steak = REVIEWED_SUPPLY_VALUE_REBASELINES.find(({ stablecoinId }) => stablecoinId === "steakusdc-steakhouse-base")!;
+    // 4,245,216.49 tMXN at block 26,585,878 and 113,063,857.42 USDC totalAssets at Base block 67,736,744.
+    expect(Math.abs(tmxn.baselineUsd / (4_245_216.49 * 0.05022879) - 1)).toBeLessThan(0.02);
+    expect(steak.baselineUsd).toBeCloseTo(107_490_541.99 * 1.051_849_356_5, 1);
+    expect(steak.baselineUsd).toBeGreaterThan(106_551_522.84);
+    for (const review of [tmxn, steak]) {
+      expect(review.evidenceUrls.every((url) => url.startsWith("https://"))).toBe(true);
+      expect(review.reason).toMatch(/Renewed 2026-12-08|Real redemption/);
+    }
+  });
+
   it("honours reviewed re-baselines", async () => {
     const start = Date.parse("2026-11-23T12:54:00Z") / 1000;
     const review = (stablecoinId: string, baselineUsd: number) =>
