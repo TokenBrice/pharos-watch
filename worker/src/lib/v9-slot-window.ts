@@ -282,13 +282,13 @@ export async function waitForV9MemoryLaneRelease(
 }
 
 /** The fixed-input producer's job lease (`runCronWithLease` keys slot tasks by job name). */
-export const V9_INPUT_CAPTURE_LEASE_JOB = "prepare-safety-score-v9-input";
+const V9_INPUT_CAPTURE_LEASE_JOB = "prepare-safety-score-v9-input";
 const V9_INPUT_CAPTURE_SETTLE_POLL_MS = 2_000;
 /**
  * Compile time kept after a capture wait: the wait never runs past
  * `deadlineMs - V9_INPUT_CAPTURE_SETTLE_COMPILE_RESERVE_MS` (60 s of the 3-minute :22/:52 window).
  */
-export const V9_INPUT_CAPTURE_SETTLE_COMPILE_RESERVE_MS = 2 * 60_000;
+const V9_INPUT_CAPTURE_SETTLE_COMPILE_RESERVE_MS = 2 * 60_000;
 
 export type V9InputCaptureSettle =
   | { status: "idle" | "settled" | "still-active"; waitedMs: number }

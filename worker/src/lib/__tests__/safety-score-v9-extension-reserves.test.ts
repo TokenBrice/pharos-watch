@@ -1378,7 +1378,7 @@ describe("assurance report freshness", () => {
 const zarscMeta = { ...zarscCoin, ...zarscReserves } as unknown as V9ExtensionRegistryMeta;
 const zarscReport = zarscMeta.proofOfReserves!.latestReport!;
 const zarscPublishedAt = Date.parse(zarscReport.publishedAt!) / 1000;
-const zarscClock = zarscPublishedAt + 86_400;
+const zarscClock = Math.max(zarscPublishedAt, Date.parse(zarscMeta.reserveReview!.reviewedAt) / 1000) + 86_400;
 const zarscReportExpiry = Date.parse(zarscReport.periodEnd!) / 1000
   + V9_CANDIDATE_POLICY_V1.policy.semantic.evidence.evidenceExpiry.namedFirmReserveReportMaxAgeSec;
 

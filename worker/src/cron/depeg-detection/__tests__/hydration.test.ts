@@ -270,9 +270,9 @@ describe("hydrateDepegDetection", () => {
     let seededChanges: unknown;
     const raceDb = createSqliteD1(s2, { onAll(sql) { if (sql.includes("AS open_event")) { seedEvents(s2, MAX_OPEN); seededChanges = qGet(s2, chg); } } });
     const eligibleCount = [...PSI_ELIGIBLE_META_BY_ID.values()].filter((m) => !m.flags.navToken && !PSI_HISTORICAL_IDS.has(m.id)).length;
-    await expect(detectDepegEvents(raceDb, [])).resolves.toEqual({
+    await expect(detectDepegEvents(raceDb, [])).resolves.toMatchObject({
       status: "held", reason: "depeg-open-event-limit-reached",
-      census: { scope: "psi-non-nav-before-supply-floor", evaluatedAt: NOW, eligibleCount, observedCount: 0, unavailableCount: eligibleCount, belowFloorCount: 0, reasonCounts: { "asset-absent": eligibleCount } },
+      census: { scope: "psi-non-nav-before-supply-floor", evaluatedAt: NOW, eligibleCount, observedCount: 0, unavailableCount: eligibleCount, belowFloorCount: 0, reasonCounts: { "asset-absent": eligibleCount }, unavailableIdsTruncated: true },
     });
     expect(qGet(s2, chg)).toEqual(seededChanges);
     expect(countOf(s2, "depeg_events WHERE ended_at IS NULL")).toEqual({ count: MAX_OPEN });

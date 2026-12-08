@@ -21,8 +21,6 @@ import {
   getV9ExecutionDeadlineMs,
   waitForV9MemoryLaneRelease,
   waitForInFlightV9InputCapture,
-  V9_INPUT_CAPTURE_LEASE_JOB,
-  V9_INPUT_CAPTURE_SETTLE_COMPILE_RESERVE_MS,
   loadV9PublicationHourAcceptedAtSec,
   type V9ExecutionWindow,
 } from "../v9-slot-window";
@@ -669,7 +667,7 @@ describe("waitForInFlightV9InputCapture", () => {
     const t = atTime("2026-12-08T13:52:00Z", 20_000), dl = t + 180_000;
     const idle = leaseDb(null);
     await expect(waitForInFlightV9InputCapture(idle.db, dl)).resolves.toEqual({ status: "idle", waitedMs: 0 });
-    expect(idle.bind).toHaveBeenCalledWith(V9_INPUT_CAPTURE_LEASE_JOB, sec("2026-12-08T13:52:20Z"));
+    expect(idle.bind).toHaveBeenCalledWith("prepare-safety-score-v9-input", sec("2026-12-08T13:52:20Z"));
     const settled = leaseDb(...Array.from({ length: 14 }, () => lease), null);
     const p1 = waitForInFlightV9InputCapture(settled.db, dl);
     await vi.advanceTimersByTimeAsync(28_000);
@@ -677,7 +675,7 @@ describe("waitForInFlightV9InputCapture", () => {
     expect(settled.first).toHaveBeenCalledTimes(15);
     const p2 = waitForInFlightV9InputCapture(leaseDb(lease).db, atTime("2026-12-08T13:52:00Z", 20_000) + 180_000);
     await vi.advanceTimersByTimeAsync(60_000);
-    await expect(p2).resolves.toEqual({ status: "still-active", waitedMs: dl - V9_INPUT_CAPTURE_SETTLE_COMPILE_RESERVE_MS - (t + 20_000) });
+    await expect(p2).resolves.toEqual({ status: "still-active", waitedMs: dl - 120_000 - (t + 20_000) });
     const p3 = waitForInFlightV9InputCapture(leaseDb(lease, Object.assign(new Error("D1_ERROR"), { name: "D1Error" })).db, atTime("2026-12-08T13:52:00Z", 20_000) + 180_000);
     await vi.advanceTimersByTimeAsync(2_000);
     await expect(p3).resolves.toEqual({ status: "unknown", waitedMs: 2_000, code: "D1Error" });
