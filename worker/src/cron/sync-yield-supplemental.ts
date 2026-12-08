@@ -44,6 +44,8 @@ export interface SyncYieldSupplementalOptions {
    * outcome, so a sibling's publication cannot defer that family's recovery.
    */
   catchUpMinMarkerAgeSec?: number;
+  /** Optional Pendle API key forwarded as `Authorization: Bearer`. */
+  pendleApiKey?: string | null;
 }
 
 function buildSupplementalCandidateDedupKey(candidate: ResolvedYieldCandidate): string | null {
@@ -286,6 +288,7 @@ export async function syncYieldSupplemental(
       signal,
       chainRpcs,
       families,
+      pendleApiKey: options?.pendleApiKey,
     });
   await reportSupplementalProgress("source-family-fetch-complete", "Completed supplemental yield source fetches", {
     itemsDone: familyResults.length,

@@ -10,6 +10,7 @@ export async function runYieldSupplementalSlot(runtime: ScheduledRuntimeContext)
     run: (signal, reportProgress) =>
       syncYieldSupplemental(runtime.db, signal, runtime.chainRpcs, reportProgress, {
         families: INDEPENDENT_SUPPLEMENTAL_SOURCE_FAMILY_KEYS,
+        pendleApiKey: runtime.env.PENDLE_API_KEY,
       }),
   });
 }

@@ -24,22 +24,23 @@ function cleanupYieldSourceTest(): void {
   vi.unstubAllGlobals();
 }
 
-const pendleMarket = (overrides: Record<string, unknown> = {}) => ({
-  id: "1-0xabc",
-  address: "0xAbC",
-  chainId: 1,
-  isActive: true,
-  expiry: new Date(Date.now() + 30 * 86400 * 1000).toISOString(),
-  impliedApy: 0.052,
-  underlyingApy: 0.031,
-  aggregatedApy: 0.052,
-  underlyingAsset: { symbol: "USDG", address: "0xdef" },
-  assetRepresentation: "USDG",
-  protocol: "Global Dollar",
-  liquidity: { usd: 82_000_000 },
-  categoryIds: ["stables"],
-  ...overrides,
-});
+const pendleMarket = (overrides: Record<string, unknown> = {}) => {
+  const chainId = typeof overrides.chainId === "number" ? overrides.chainId : 1;
+  return {
+    name: "USDG",
+    protocol: "Global Dollar",
+    address: "0xAbC",
+    chainId,
+    expiry: new Date(Date.now() + 30 * 86400 * 1000).toISOString(),
+    underlyingAsset: `${chainId}-0xdef`,
+    details: {
+      impliedApy: 0.052,
+      liquidity: 82_000_000,
+    },
+    categoryIds: ["stables"],
+    ...overrides,
+  };
+};
 
 const kongVault = (overrides: Record<string, unknown> = {}) => ({
   address: "0xabc",
@@ -631,32 +632,55 @@ describe.each([
 describe("fetchPendleMarketSources", () => {
   afterEach(cleanupYieldSourceTest);
 
-  it("fetches the three chain pages without authentication", async () => {
+  it("fetches /core/v1/markets/all once without authentication when PENDLE_API_KEY is unset", async () => {
     const requests: Request[] = [];
-    mockFetch([1, 42161, 8453].map((chainId) => ({
-      match: `https://api-v2.pendle.finance/core/v1/${chainId}/markets?limit=100&skip=0&is_active=true`,
+    mockFetch([{
+      match: "https://api-v2.pendle.finance/core/v1/markets/all",
       respond: (request: Request) => {
         requests.push(request);
-        return { body: { results: [] } };
+        return { body: { markets: [] } };
       },
-    })), { strictUrl: true, requireMatch: true });
+    }], { strictUrl: true, requireMatch: true });
 
     expect(await fetchPendleMarketSources()).toEqual({ candidates: [], degraded: false });
-    expect(requests).toHaveLength(3);
-    expect(requests.every((request) => request.headers.get("Authorization") == null)).toBe(true);
+    expect(requests).toHaveLength(1);
+    expect(requests[0]!.headers.get("Authorization")).toBeNull();
+  });
+
+  it("sends Authorization: Bearer when PENDLE_API_KEY is configured", async () => {
+    const requests: Request[] = [];
+    mockFetch([{
+      match: "https://api-v2.pendle.finance/core/v1/markets/all",
+      respond: (request: Request) => {
+        requests.push(request);
+        return { body: { markets: [] } };
+      },
+    }], { strictUrl: true, requireMatch: true });
+
+    expect(await fetchPendleMarketSources(undefined, "  pendle-secret-key  ")).toEqual({ candidates: [], degraded: false });
+    expect(requests).toHaveLength(1);
+    expect(requests[0]!.headers.get("Authorization")).toBe("Bearer pendle-secret-key");
   });
 
   const rateLimitCases: Array<{
     headers: Record<string, string>;
+    pendleApiKey?: string;
     backoffSec: number;
     source: "retry-after" | "x-ratelimit-weekly-reset" | "x-ratelimit-reset" | "default";
   }> = [
     { headers: { "Retry-After": "3600" }, backoffSec: 3600, source: "retry-after" },
     { headers: { "Retry-After": "Thu, 24 Sep 2026 00:00:00 GMT" }, backoffSec: 86400, source: "retry-after" },
-    { headers: { "x-ratelimit-weekly-reset": "1790208000" }, backoffSec: 86400, source: "x-ratelimit-weekly-reset" },
+    // Unauthenticated weekly reset is capped to 12h so other Cloudflare egress IPs recover before the 48h stale cliff.
+    { headers: { "x-ratelimit-weekly-reset": "1790208000" }, backoffSec: 12 * 3600, source: "x-ratelimit-weekly-reset" },
     {
       headers: { "Retry-After": "60", "x-ratelimit-weekly-remaining": "0", "x-ratelimit-weekly-reset": "1790208000" },
-      backoffSec: 86400, source: "x-ratelimit-weekly-reset",
+      backoffSec: 12 * 3600, source: "x-ratelimit-weekly-reset",
+    },
+    // Authenticated weekly reset preserves the full weekly window (up to 7d) because the quota belongs to Pharos's key.
+    {
+      headers: { "Retry-After": "60", "x-ratelimit-weekly-remaining": "0", "x-ratelimit-weekly-reset": "1790553600" },
+      pendleApiKey: "key-123",
+      backoffSec: 5 * 86400, source: "x-ratelimit-weekly-reset",
     },
     {
       headers: { "x-ratelimit-weekly-remaining": "100", "x-ratelimit-weekly-reset": "1790208000", "x-ratelimit-reset": "1790121660" },
@@ -666,36 +690,29 @@ describe("fetchPendleMarketSources", () => {
     { headers: { "Retry-After": "999999999" }, backoffSec: 7 * 86400, source: "retry-after" },
   ];
 
-  it.each(rateLimitCases)("stops on the first 429 and preserves the retry window ($source, $backoffSec)", async ({ headers, backoffSec, source }) => {
+  it.each(rateLimitCases)("handles 429 and preserves the retry window ($source, $backoffSec, key=$pendleApiKey)", async ({ headers, pendleApiKey, backoffSec, source }) => {
     vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-09-23T00:00:00Z"));
     const fetch = mockFetch([{
-      match: "/core/v1/1/markets?",
+      match: "/core/v1/markets/all",
       respond: () => new Response("quota exhausted", { status: 429, headers }),
     }], { requireMatch: true });
-    expect(await fetchPendleMarketSources()).toEqual({
+    expect(await fetchPendleMarketSources(undefined, pendleApiKey)).toEqual({
       candidates: [], degraded: true, rateLimited: { backoffSec, source },
     });
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
-  it("extracts stablecoin market yields from Pendle REST API", async () => {
+  it("extracts stablecoin market yields from Pendle /markets/all", async () => {
     vi.spyOn(Date, "now").mockReturnValue(1_790_121_600_000);
     const futureExpiry = new Date(Date.now() + 30 * 86400 * 1000).toISOString();
-    mockFetch([
-      {
-        match: "/core/v1/1/markets?",
-        body: {
-          total: 1,
-          limit: 100,
-          skip: 0,
-          results: [
-            pendleMarket({ expiry: futureExpiry, categoryIds: ["stables", "rwa"] }),
-          ],
-        },
+    mockFetch([{
+      match: "/core/v1/markets/all",
+      body: {
+        markets: [
+          pendleMarket({ expiry: futureExpiry, categoryIds: ["stables", "rwa"] }),
+        ],
       },
-      { match: "/core/v1/42161/markets?", body: { results: [] } },
-      { match: "/core/v1/8453/markets?", body: { results: [] } },
-    ]);
+    }]);
 
     const { candidates: results } = await fetchPendleMarketSources();
     expect(results[0]).toStrictEqual({
@@ -710,54 +727,64 @@ describe("fetchPendleMarketSources", () => {
     });
   });
 
-  it("filters out non-stablecoin markets", async () => {
+  it("filters out non-stablecoin and unsupported-chain markets", async () => {
     const futureExpiry = new Date(Date.now() + 30 * 86400 * 1000).toISOString();
-    mockFetch([
-      {
-        match: "/core/v1/1/markets?",
-        body: {
-          total: 1,
-          limit: 100,
-          skip: 0,
-          results: [
-            pendleMarket({ address: "0xabc", expiry: futureExpiry, impliedApy: 0.1, underlyingApy: 0.05, aggregatedApy: 0.1, underlyingAsset: { symbol: "ETH", address: "0xdef" }, assetRepresentation: "ETH", protocol: "Lido", liquidity: { usd: 200_000_000 }, categoryIds: ["eth-staking"] }),
-          ],
-        },
+    mockFetch([{
+      match: "/core/v1/markets/all",
+      body: {
+        markets: [
+          pendleMarket({
+            address: "0xabc",
+            expiry: futureExpiry,
+            name: "ETH",
+            protocol: "Lido",
+            details: { impliedApy: 0.1, liquidity: 200_000_000 },
+            categoryIds: ["eth-staking"],
+          }),
+          pendleMarket({
+            address: "0xbsc",
+            chainId: 56,
+            expiry: futureExpiry,
+            underlyingAsset: "56-0xdef",
+          }),
+        ],
       },
-      { match: "/core/v1/42161/markets?", body: { results: [] } },
-      { match: "/core/v1/8453/markets?", body: { results: [] } },
-    ]);
+    }]);
 
     const { candidates: results } = await fetchPendleMarketSources();
     expect(results).toEqual([]);
   });
 
-  it("filters expired and implausibly high implied APY markets", async () => {
-    mockFetch([
-      {
-        match: "/core/v1/1/markets?",
-        body: {
-          total: 2,
-          limit: 100,
-          skip: 0,
-          results: [
-            pendleMarket({ id: "1-0xexpired", address: "0xexpired", expiry: new Date(Date.now() - 86400 * 1000).toISOString() }),
-            pendleMarket({ id: "1-0xhigh", address: "0xhigh", impliedApy: 1.5, aggregatedApy: 1.5 }),
-          ],
-        },
+  it("filters expired, inactive, and implausibly high implied APY markets", async () => {
+    mockFetch([{
+      match: "/core/v1/markets/all",
+      body: {
+        markets: [
+          pendleMarket({ address: "0xexpired", expiry: new Date(Date.now() - 86400 * 1000).toISOString() }),
+          pendleMarket({ address: "0xinactive", isActive: false }),
+          pendleMarket({ address: "0xhigh", details: { impliedApy: 1.5, liquidity: 82_000_000 } }),
+        ],
       },
-      { match: "/core/v1/42161/markets?", body: { results: [] } },
-      { match: "/core/v1/8453/markets?", body: { results: [] } },
-    ]);
+    }]);
 
     await expect(fetchPendleMarketSources()).resolves.toEqual({ candidates: [], degraded: false });
   });
 
-  it("keeps same-address markets on distinct chains", async () => {
-    mockFetch([1, 42161, 8453].map((chainId) => ({
-      match: `/core/v1/${chainId}/markets?`,
-      body: { results: [pendleMarket({ address: "0xabc", chainId, impliedApy: 0.05, underlyingAsset: { symbol: "USDC", address: "0xdef" }, assetRepresentation: "USDC", protocol: "Test", liquidity: { usd: 2_000_000 }, id: undefined, underlyingApy: undefined, aggregatedApy: undefined })] },
-    })), { requireMatch: true });
+  it("keeps same-address markets on distinct configured chains", async () => {
+    mockFetch([{
+      match: "/core/v1/markets/all",
+      body: {
+        markets: [1, 42161, 8453].map((chainId) =>
+          pendleMarket({
+            address: "0xabc",
+            chainId,
+            name: "USDC",
+            protocol: "Test",
+            details: { impliedApy: 0.05, liquidity: 2_000_000 },
+          }),
+        ),
+      },
+    }], { requireMatch: true });
     expect((await fetchPendleMarketSources()).candidates.map((result) => result.yield.sourceKey)).toEqual([
       "protocol-api:pendle:ethereum:0xabc",
       "protocol-api:pendle:arbitrum:0xabc",
@@ -765,43 +792,15 @@ describe("fetchPendleMarketSources", () => {
     ]);
   });
 
-  it("reports a degraded fetch when a chain page fails", async () => {
-    mockFetch([
-      { match: "/core/v1/1/markets?", body: { error: "upstream unavailable" }, status: 500 },
-      { match: "/core/v1/42161/markets?", body: { results: [] } },
-      { match: "/core/v1/8453/markets?", body: { results: [] } },
-    ]);
-
+  it("reports a degraded fetch when /markets/all returns HTTP 500 or malformed JSON", async () => {
+    mockFetch([{ match: "/core/v1/markets/all", body: { error: "upstream unavailable" }, status: 500 }]);
     await expect(fetchPendleMarketSources()).resolves.toEqual({ candidates: [], degraded: true });
-  });
 
-  it.each([
-    { label: "an empty page", secondPage: { total: 150, results: [] } },
-    { label: "a short page", secondPage: { total: 150, results: [pendleMarket({ address: "0xdef" })] } },
-  ])("keeps rows but marks the family incomplete when pagination stops before total on $label", async ({ secondPage }) => {
-    mockFetch([
-      { match: "/core/v1/1/markets?limit=100&skip=0&", body: { total: 150, results: Array.from({ length: 100 }, () => pendleMarket()) } },
-      { match: "/core/v1/1/markets?limit=100&skip=100&", body: secondPage },
-      { match: "/core/v1/", body: { total: 0, results: [] } },
-    ], { requireMatch: true });
-    const result = await fetchPendleMarketSources();
-    expect(result.degraded).toBe(true);
-    expect(result.candidates.length).toBeGreaterThanOrEqual(100);
-  });
+    mockFetch([{ match: "/core/v1/markets/all", respond: () => new Response("{") }]);
+    await expect(fetchPendleMarketSources()).resolves.toEqual({ candidates: [], degraded: true });
 
-  it("keeps first-chain rows and continues after a second-chain parse failure", async () => {
-    const market = pendleMarket({ impliedApy: 0.05, underlyingAsset: { symbol: "USDC", address: "0xdef" }, assetRepresentation: "USDC", protocol: "Test", liquidity: { usd: 2_000_000 }, id: undefined, underlyingApy: undefined, aggregatedApy: undefined });
-    const fetch = mockFetch([
-      { match: "/core/v1/1/markets?", body: { results: [market] } },
-      { match: "/core/v1/42161/markets?", respond: () => new Response("{") },
-      { match: "/core/v1/8453/markets?", body: { results: [{ ...market, chainId: 8453 }] } },
-    ], { requireMatch: true });
-    const result = await fetchPendleMarketSources();
-    expect(result.degraded).toBe(true);
-    expect(result.candidates.map((row) => row.yield.sourceKey)).toEqual([
-      "protocol-api:pendle:ethereum:0xabc", "protocol-api:pendle:base:0xabc",
-    ]);
-    expect(fetch).toHaveBeenCalledTimes(3);
+    mockFetch([{ match: "/core/v1/markets/all", body: { results: [] } }]);
+    await expect(fetchPendleMarketSources()).resolves.toEqual({ candidates: [], degraded: true });
   });
 });
 

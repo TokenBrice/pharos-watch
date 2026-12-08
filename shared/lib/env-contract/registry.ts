@@ -512,6 +512,15 @@ const ENV_BINDING_DEFINITIONS = [
     },
   },
   {
+    key: "PENDLE_API_KEY",
+    valueType: "string",
+    description: "Optional Pendle API key (`Authorization: Bearer`) for `sync-yield-supplemental` `/core/v1/markets/all` fetches; unauthenticated runs share Cloudflare egress IP quotas and cap weekly-reset backoffs to 12 hours.",
+    example: { section: "workerOptional", value: "" },
+    runtimes: {
+      worker: { status: "optional" },
+    },
+  },
+  {
     key: "GITHUB_PAT",
     valueType: "string",
     description: "GitHub personal access token used by the feedback -> issue bridge (required to keep `POST /api/feedback` available), by the pre-digest Safety Score map producer kick, which dispatches `safety-map-refresh.yml`, and by the hourly cron-liveness kick, which dispatches `cron-liveness.yml` from both Workers (optional on the heavy Worker: set it with `wrangler secret put GITHUB_PAT --config wrangler.heavy.toml`; absent, its kick reports `token-missing` and the slot continues); use a fine-grained token limited to this repository with only Issues and Actions read and write (Metadata read-only is mandatory); a classic `repo` token is not allowed.",

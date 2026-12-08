@@ -75,6 +75,7 @@ interface SupplementalSourceFamilyContext {
   signal?: AbortSignal;
   chainRpcs?: Map<string, ChainRpcConfig>;
   families?: readonly SupplementalSourceFamilyKey[];
+  pendleApiKey?: string | null;
 }
 
 export interface SupplementalSourceFamilyResult {
@@ -702,7 +703,12 @@ const SUPPLEMENTAL_SOURCE_FAMILY_RUNNERS: Record<
   morpho: (context) =>
     runRateLimitedSupplementalFamily(context, "morpho", "Morpho supplemental family", fetchMorphoVaultSources),
   pendle: (context) =>
-    runRateLimitedSupplementalFamily(context, "pendle", "Pendle supplemental family", fetchPendleMarketSources),
+    runRateLimitedSupplementalFamily(
+      context,
+      "pendle",
+      "Pendle supplemental family",
+      (signal) => fetchPendleMarketSources(signal, context.pendleApiKey),
+    ),
   yearnKong: (context) => runSimpleSupplementalFamily(context, SIMPLE_SUPPLEMENTAL_FAMILIES.yearnKong),
   beefy: (context) => runSimpleSupplementalFamily(context, SIMPLE_SUPPLEMENTAL_FAMILIES.beefy),
   compoundV3: runCompoundFamily,
