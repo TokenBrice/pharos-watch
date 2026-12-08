@@ -693,45 +693,21 @@ describe("backfillTronBlacklistAmounts", () => {
   });
 
   it("parks history_over_cap on early attempts and marks permanently_unavailable once prior attempts reach 2", async () => {
-    const parkedRow = await makeRow({ queue_attempt_count: 1 });
-    await stubEvidence([{ timestampMs: FREEZE_MS - 60_000, value: BigInt(4_500_000), direction: "in" }], {
-      ledgerComplete: false,
-    });
-    const parkedDb = mockD1([
-      { match: "blacklist-tron-replay-candidates", rows: [parkedRow as unknown as Record<string, unknown>] },
-      ...QUEUE_TABLES,
-      { match: "amount_attempt_count = COALESCE", rows: [] },
-    ]);
-
-    const parkedResult = await backfill(parkedDb);
-
-    expect(parkedResult).toMatchObject({ attempted: 1, resolved: 0, retried: 0, parked: 1, unrecoverable: 0 });
-    const parkedQueueFinish = parkedDb.getHistory().find((entry) => entry.sql.includes("blacklist-amount-repair-queue-finish"));
-    expect(parkedQueueFinish?.binds[0]).toBe("retry");
-    const parkedAttempt = parkedDb.getHistory().find((entry) => entry.sql.includes("amount_attempt_count = COALESCE"));
-    expect(parkedAttempt?.binds[1]).toBe("history_over_cap");
-    expect(parkedAttempt?.binds[3]).toBe("provider_failed");
-    // Parked rows keep a far-future due time so they stop consuming the page budget.
-    expect(Number(parkedQueueFinish?.binds[1])).toBeGreaterThan(Date.now() / 1000 + 6 * 24 * 3600);
-
-    const terminalRow = await makeRow({ queue_attempt_count: 2 });
-    await stubEvidence([{ timestampMs: FREEZE_MS - 60_000, value: BigInt(4_500_000), direction: "in" }], {
-      ledgerComplete: false,
-    });
-    const terminalDb = mockD1([
-      { match: "blacklist-tron-replay-candidates", rows: [terminalRow as unknown as Record<string, unknown>] },
-      ...QUEUE_TABLES,
-      { match: "amount_attempt_count = COALESCE", rows: [] },
-    ]);
-
-    const terminalResult = await backfill(terminalDb);
-
-    expect(terminalResult).toMatchObject({ attempted: 1, resolved: 0, retried: 0, parked: 0, unrecoverable: 1 });
-    const terminalQueueFinish = terminalDb.getHistory().find((entry) => entry.sql.includes("blacklist-amount-repair-queue-finish"));
-    expect(terminalQueueFinish?.binds[0]).toBe("unrecoverable");
-    const terminalAttempt = terminalDb.getHistory().find((entry) => entry.sql.includes("amount_attempt_count = COALESCE"));
-    expect(terminalAttempt?.binds[1]).toBe("history_over_cap");
-    expect(terminalAttempt?.binds[3]).toBe("permanently_unavailable");
+    for (const [attempts, parked, unrecoverable, qStatus, aStatus] of [
+      [1, 1, 0, "retry", "provider_failed"], [2, 0, 1, "unrecoverable", "permanently_unavailable"],
+    ] as const) {
+      const row = await makeRow({ queue_attempt_count: attempts });
+      await stubEvidence([{ timestampMs: FREEZE_MS - 60_000, value: BigInt(4_500_000), direction: "in" }], { ledgerComplete: false });
+      const db = mockD1([
+        { match: "blacklist-tron-replay-candidates", rows: [row as unknown as Record<string, unknown>] },
+        ...QUEUE_TABLES, { match: "amount_attempt_count = COALESCE", rows: [] },
+      ]);
+      expect(await backfill(db)).toMatchObject({ attempted: 1, resolved: 0, retried: 0, parked, unrecoverable });
+      const qFinish = db.getHistory().find((e) => e.sql.includes("blacklist-amount-repair-queue-finish"));
+      const attempt = db.getHistory().find((e) => e.sql.includes("amount_attempt_count = COALESCE"));
+      expect([qFinish?.binds[0], attempt?.binds[1], attempt?.binds[3]]).toEqual([qStatus, "history_over_cap", aStatus]);
+      if (parked) expect(Number(qFinish?.binds[1])).toBeGreaterThan(Date.now() / 1000 + 6 * 24 * 3600);
+    }
   });
 
   it("keeps ambiguous rows parked with ambiguous status for manual review", async () => {

@@ -230,58 +230,35 @@ describe("stablecoin detail snapshot generator", () => {
   });
 
   it("fits a 90-day history whose every point carries a production-sized partial guard, keeping both coverage readings", () => {
-    const reviewedExclusion = {
-      reason: "reviewed-excluded" as const, reviewedAt: 1_795_908_360, expiresAt: 4_102_444_800, quarantinedSince: 1_792_078_219,
-      evidenceUrl: "https://purrsec.com/token/0x80eede496655fb9047dd39d9f418d5483ed600df",
-    };
-    const unavailableChain = (chainLabel: string, chainId: string, baselineUsd: number) => ({
-      chainId, chainLabel, listCurrentUsd: null, baselineUsd, baselineObservedAt: 1_791_643_500,
-      baselineSource: "state" as const, resolution: "unavailable" as const, reviewedExclusion,
-    });
-    // frxUSD-style published remainder (both readings partial) and USDC-style sub-materiality gap with a
-    // duplicated chain row (comparison partial, amount complete).
+    const rev = { reason: "reviewed-excluded" as const, reviewedAt: 1_795_908_360, expiresAt: 4_102_444_800, quarantinedSince: 1_792_078_219, evidenceUrl: "https://purrsec.com/token/0x80eede496655fb9047dd39d9f418d5483ed600df" };
+    const unavail = (chainLabel: string, chainId: string, baselineUsd: number) => ({ chainId, chainLabel, listCurrentUsd: null, baselineUsd, baselineObservedAt: 1_791_643_500, baselineSource: "state" as const, resolution: "unavailable" as const, reviewedExclusion: rev });
     const guards = [
-      { status: "chains-unavailable" as const, quarantinedSince: 1_792_078_219, partialCoverage: true as const,
-        chains: [unavailableChain("HyperEVM", "hyperevm", 3_749_116.697574988)] },
-      { status: "chains-unavailable" as const, concurrentGainUsd: 0,
-        chains: [unavailableChain("Elysium", "elysium", 6_371_097.978084238), { ...unavailableChain("Elysium", "elysium", 6_371_097.978084238), chainId: undefined },
-          { ...unavailableChain("edgeX L1", "edgechain", 3_660_610.603910525), listCurrentUsd: 463_110.1962665346 },
-          { ...unavailableChain("Ethereum", "ethereum", 60_000_000_000.12345), resolution: "onchain-total-supply" as const, repairedCurrentUsd: 60_000_000_001.5, observedAt: 1_796_688_000, observedAtKind: "local-read" as const }] },
+      { status: "chains-unavailable" as const, quarantinedSince: 1_792_078_219, partialCoverage: true as const, chains: [unavail("HyperEVM", "hyperevm", 3_749_116.697574988)] },
+      { status: "chains-unavailable" as const, concurrentGainUsd: 0, chains: [unavail("Elysium", "elysium", 6_371_097.978084238), { ...unavail("Elysium", "elysium", 6_371_097.978084238), chainId: undefined },
+        { ...unavail("edgeX L1", "edgechain", 3_660_610.603910525), listCurrentUsd: 463_110.1962665346 },
+        { ...unavail("Ethereum", "ethereum", 60_000_000_000.12345), resolution: "onchain-total-supply" as const, repairedCurrentUsd: 60_000_000_001.5, observedAt: 1_796_688_000, observedAtKind: "local-read" as const }] },
     ];
     const summary = liveSummary({ price: 1.0000511261184932, circulating: { peggedUSD: 82_478_063.8055462 } });
     for (const guard of guards) {
       const history: SupplyHistoryPoint[] = Array.from({ length: 90 }, (_, i) => ({
         date: 1_788_998_400 + i * 86_400, circulatingUsd: 82_478_063.8055462 + i * 1_234.567891, price: 1.0000511261184932 - i / 1e9,
-        circulatingNative: i % 3 === 0 ? null : 82_478_063.8055462 + i, valuationPriceUsd: i % 3 === 0 ? null : 1.000051126118,
-        valuationObservedAtSec: i % 3 === 0 ? null : 1_796_688_094,
-        supplyProvenance: {
-          supplySource: "defillama", supplyObservedAt: null, nativeQuantityUnavailable: true,
-          marketQuote: { price: 1.0000511261184932, observedAt: 1_796_688_094 },
-          supplyChainGuard: { reason: "supply-chain-dropout" as const, ...guard },
-        },
+        circulatingNative: i % 3 === 0 ? null : 82_478_063.8055462 + i, valuationPriceUsd: i % 3 === 0 ? null : 1.000051126118, valuationObservedAtSec: i % 3 === 0 ? null : 1_796_688_094,
+        supplyProvenance: { supplySource: "defillama", supplyObservedAt: null, nativeQuantityUnavailable: true, marketQuote: { price: 1.0000511261184932, observedAt: 1_796_688_094 }, supplyChainGuard: { reason: "supply-chain-dropout" as const, ...guard } },
       }));
       expect(SupplyHistoryResponseSchema.parse(history)).toHaveLength(90);
-      const updatedAt = laneClocks(1_796_688_000_000);
-      const warning = silence();
-      const snapshot = buildSnapshot({ summary, history, updatedAt, readScoresLatestRow: (id) => (id === USDT ? SCORES_ROW : null) });
-      expect(warning).not.toHaveBeenCalled();
-      warning.mockRestore();
-      expect(Object.keys(snapshot.lanes).sort()).toEqual(["liveSummary", "safetyAssessment", "supplyHistory", "supplyHistoryProvenance"]);
-      // Headroom, not a bare fit: the whole envelope stays under three quarters of the cap.
-      expect(serializedSnapshotBytes(snapshot)).toBeLessThanOrEqual(DETAIL_SNAPSHOT_TARGET_BYTES * 0.75);
-      expect(validateSnapshot(JSON.parse(JSON.stringify(snapshot)))).toEqual(snapshot);
-      expect(snapshot.lanes.supplyHistoryProvenance!.records).toHaveLength(1);
-      const rejoined = readDetailSnapshotSupplyHistory(snapshot)!;
+      const warn = silence(), snap = buildSnapshot({ summary, history, updatedAt: laneClocks(1_796_688_000_000), readScoresLatestRow: (id) => (id === USDT ? SCORES_ROW : null) });
+      expect(warn).not.toHaveBeenCalled(); warn.mockRestore();
+      expect(Object.keys(snap.lanes).sort()).toEqual(["liveSummary", "safetyAssessment", "supplyHistory", "supplyHistoryProvenance"]);
+      expect(serializedSnapshotBytes(snap)).toBeLessThanOrEqual(DETAIL_SNAPSHOT_TARGET_BYTES * 0.75);
+      expect(validateSnapshot(JSON.parse(JSON.stringify(snap)))).toEqual(snap);
+      expect(snap.lanes.supplyHistoryProvenance!.records).toHaveLength(1);
+      const rejoined = readDetailSnapshotSupplyHistory(snap)!;
       expect(SupplyHistoryResponseSchema.parse(rejoined)).toHaveLength(90);
-      for (const [i, point] of rejoined.entries()) {
-        expect(point.date).toBe(history[i]!.date);
-        expect(classifySupplyCoverage(point.supplyProvenance)).toBe("partial");
-        expect(classifySupplyAmountCoverage(point.supplyProvenance)).toBe(classifySupplyAmountCoverage(history[i]!.supplyProvenance));
-      }
-      const compactChains = rejoined[0]!.supplyProvenance!.supplyChainGuard!.chains;
-      expect(compactChains.every((chain) => chain.resolution === "unavailable" && !("reviewedExclusion" in chain) && !("chainId" in chain))).toBe(true);
-      expect(compactChains.map((chain) => chain.chainLabel)).toEqual(guard.chains.filter((chain) => chain.resolution === "unavailable")
-        .map((chain) => chain.chainLabel).filter((label, index, labels) => labels.indexOf(label) === index));
+      for (const [i, p] of rejoined.entries()) expect([p.date, classifySupplyCoverage(p.supplyProvenance), classifySupplyAmountCoverage(p.supplyProvenance)])
+        .toEqual([history[i]!.date, "partial", classifySupplyAmountCoverage(history[i]!.supplyProvenance)]);
+      const chains = rejoined[0]!.supplyProvenance!.supplyChainGuard!.chains;
+      expect(chains.every((c) => c.resolution === "unavailable" && !("reviewedExclusion" in c) && !("chainId" in c))).toBe(true);
+      expect(chains.map((c) => c.chainLabel)).toEqual([...new Set(guard.chains.filter((c) => c.resolution === "unavailable").map((c) => c.chainLabel))]);
     }
   });
 

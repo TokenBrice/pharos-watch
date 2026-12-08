@@ -45,7 +45,6 @@ import type { ReportCardEvidenceJournalByIdV1 } from "@shared/lib/report-card-ev
 import { compareCodeUnits } from "@shared/lib/compare";
 import { assessConsumedRedemptionReserves } from "../accepted-reserve-generation";
 import { logWorkerEvent } from "../structured-log";
-import { safeErrorMessage } from "../safe-error-message";
 import { getRedemptionBackstopConfig } from "@shared/lib/redemption-backstops";
 import type { DexLiquidityRowQuarantineReason } from "../dex-liquidity";
 import { captureRedemptionReserveQuarantine } from "./redemption-reserve-quarantine";
@@ -498,22 +497,11 @@ export async function buildNativeSafetyScoreV9Capture(
   }
   // Runs before the DEX payload fingerprint so the bound input names exactly the routes it scores. The
   // overlay writes `dexLiqMap` only after every route resolved, so a failure leaves the published routes.
-  let measuredRouteOverlay: V9MeasuredRouteOverlay;
-  try {
-    measuredRouteOverlay = await overlayFreshMeasuredDexRoutes({
-      dexLiqMap,
-      clockSec,
-      ...(options.measuredRouteOverlaySources ? { sources: options.measuredRouteOverlaySources } : {}),
-    });
-  } catch (error) {
-    logWorkerEvent({ scope: "lib", level: "warn", event: "v9-capture-measured-route-overlay-failed",
-      message: "Safety Score v9 capture kept the published measured DEX routes after the overlay failed",
-      metadata: { error: safeErrorMessage(error) } });
-    measuredRouteOverlay = {
-      status: "unavailable", expiredRouteCount: 0, quoteGenerationId: null, quotePublishedAt: null,
-      routes: [], retained: { "overlay-failed": 1 },
-    };
-  }
+  const measuredRouteOverlay = await overlayFreshMeasuredDexRoutes({
+    dexLiqMap,
+    clockSec,
+    ...(options.measuredRouteOverlaySources ? { sources: options.measuredRouteOverlaySources } : {}),
+  });
 
   const redemptionUpdatedAt = scoringInputFreshness.redemptionBackstops.updatedAt;
   const redemptionGenerationId = resolveExactRedemptionPublicationGeneration({

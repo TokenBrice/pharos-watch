@@ -2,14 +2,11 @@ import type { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeNoopD1 } from "../../../test-helpers/noop-d1";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
-import { restoreSolanaAccountDataTuple } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import { buildP4DexExitRouteObservations } from "@shared/lib/p4-exit-route-capacity";
-import { SolanaDexBankCaptureSchema, type SolanaDexNativeGeneration } from "@shared/types/solana-dex-bank";
 import nativeFixture from "../../dex-liquidity/__tests__/fixtures/whirlpool-slot-449058549.json";
-import { decodeWhirlpool } from "../../dex-liquidity/solana/whirlpool-quote";
 import { createDexMeasuredValuationAdmission, DEX_MEASURED_CURVE_FIAT_VALUATION_UNAVAILABLE, hasCurveFiatMarketValuation } from "../valuation-admission";
 import { buildFxReferenceClosureMarks } from "../../../lib/dex-api-token-pricing";
-import { buildMeasuredExecutionTargetValue, buildNativeDexExecutionTarget } from "../inventory";
+import { buildMeasuredExecutionTargetValue } from "../inventory";
 import { captureNativeDexPublisherFence, loadCurrentNativeDexGeneration, publishNativeDexGeneration, pruneNativeDexGenerations } from "../native-generation-store";
 import { joinDexMeasuredExecutionEvidence, loadNativeDexExecutionDiagnostic } from "../join";
 import { CURVE_CRYPTOSWAP_ADAPTER_PROFILE_ID, encodeCurveCryptoSwapGetDy } from "../curve-cryptoswap";
@@ -40,65 +37,13 @@ import {
 import { buildDexMeasuredExecutionProfile } from "../profiles";
 import { makeV3Target } from "./measured-execution.test-support";
 import { makeJoinPool, makeObservationHistory } from "./join.test-support";
-import { databases, evidenceDb, seedGeneration, seedMeasuredProducerAttempt } from "./persistence.test-support";
+import {
+  databases, evidenceDb, failedQuote, fixtureProfile, fixtureTarget, lkgProfile, loadEvidenceAt2010,
+  makeNativeGenerationFixture as generation, NATIVE_TEST_PROFILE as PROFILE, patchQuoteCohorts,
+  quoteIdentity, seedGeneration, seedMeasuredProducerAttempt, seedTargetCandidate,
+} from "./persistence.test-support";
 
 afterEach(() => databases.closeAll());
-
-const fixtureTarget = (chain: string): DexMeasuredExecutionTarget =>
-  makeV3Target({ chain });
-
-function seedTargetCandidate(sqlite: DatabaseSync, generationId: string, startedAt: number, expectedRows: number) {
-  sqlite.prepare(`INSERT INTO surface_publication_generations
-    (surface, generation_id, started_at, state, expected_rows, producer_schedule_key, producer_job, producer_path, producer_kind, invocation_id)
-    VALUES ('dex-measured-execution-targets', ?, ?, 'candidate', ?,
-      'halfHourlyChartsOffset', 'sync-dex-liquidity', 'halfHourlyChartsOffset', 'scheduled-job', 'invocation')`)
-    .run(generationId, startedAt, expectedRows);
-}
-
-function fixtureProfile(
-  target: DexMeasuredExecutionTarget,
-  identity: { targetGenerationId?: string; quoteGenerationId?: string; quotedAt?: number } = {},
-) {
-  return buildDexMeasuredExecutionProfile({
-    blockHash: `0x${"ab".repeat(32)}`,
-    target,
-    targetGenerationId: identity.targetGenerationId ?? "target-generation",
-    quoteGenerationId: identity.quoteGenerationId ?? "quote-generation",
-    quotedAt: identity.quotedAt ?? 1_060,
-    blockNumber: 25_536_894,
-    endpointAddress: `0x${"44".repeat(20)}`,
-    endpointCodeHash: `0x${"55".repeat(32)}`,
-    points: [
-      {
-        amountInRaw: "1000000000",
-        amountOutRaw: "970000000",
-        callData: "0x01",
-        returnData: "0x01",
-        inputUsd: 1_000,
-        outputUsd: 970,
-        costBps: 300,
-        passesCostBound: false,
-      },
-    ],
-  });
-}
-
-
-function quoteIdentity(targetGenerationId: string, quoteGenerationId: string, quotedAt: number) {
-  return { targetGenerationId, quoteGenerationId, quotedAt };
-}
-
-function lkgProfile(target: DexMeasuredExecutionTarget) {
-  return fixtureProfile(target, quoteIdentity("target-generation-lkg", "quote-generation-lkg", 1_900));
-}
-
-
-
-function failedQuote(failureReason: string) {
-  return { status: "failed" as const, failureReason, profile: null };
-}
-
-const loadEvidenceAt2010 = (db: D1Database) => loadLatestPublishedDexMeasuredQuoteEvidence(db, 2_010);
 
 describe("measured execution publication", () => {
   it("classifies StableSwap transport outages as operational but not semantic drift", () => {
@@ -234,60 +179,23 @@ describe("measured execution durable publication", () => {
   });
 
   it("skips cohort blob reads when all in-window generations record positiveEmptyPoolCount === 0 and respects the published_at cutoff", async () => {
-    const { db } = databases.open();
-    const target = fixtureTarget("ethereum");
+    const { db } = databases.open(), target = fixtureTarget("ethereum");
     const inventory = await publishDexMeasuredTargetInventory({ db, targets: [target], capturedAt: 10_000 });
     const targetGeneration = { ...inventory, targets: [target], publishedAt: 10_000 };
-    const oldProof = {
-      adapterProfileId: target.adapterProfileId,
-      targetId: target.targetId,
-      emptyPoolObservation: {
-        observedAtSec: 10_060,
-        sourceQuoteGenerationId: "old-empty",
-        blockNumber: 100,
-        poolId: `0x${"22".repeat(32)}`,
-        liquidity: "0",
-        sqrtPriceX96: "0",
-      },
-      reprobeEligibleAtSec: 10_060 + DEX_MEASURED_EMPTY_POOL_REPROBE_SEC,
-      reused: false,
-    };
-    await publishDexMeasuredQuoteGeneration({
-      db,
-      targetGeneration,
-      generationId: "old-empty",
-      quotedAt: 10_060,
-      outcomes: [{ target, status: "failed", failureReason: "pool-uninitialized-or-empty", rawPayload: oldProof }],
-    });
+    const oldProof = { adapterProfileId: target.adapterProfileId, targetId: target.targetId,
+      emptyPoolObservation: { observedAtSec: 10_060, sourceQuoteGenerationId: "old-empty", blockNumber: 100, poolId: `0x${"22".repeat(32)}`, liquidity: "0", sqrtPriceX96: "0" },
+      reprobeEligibleAtSec: 10_060 + DEX_MEASURED_EMPTY_POOL_REPROBE_SEC, reused: false };
+    await publishDexMeasuredQuoteGeneration({ db, targetGeneration, generationId: "old-empty", quotedAt: 10_060,
+      outcomes: [{ target, status: "failed", failureReason: "pool-uninitialized-or-empty", rawPayload: oldProof }] });
     const recentQuotedAt = 10_060 + DEX_MEASURED_EMPTY_POOL_REPROBE_SEC + 600;
-    await publishDexMeasuredQuoteGeneration({
-      db,
-      targetGeneration,
-      generationId: "recent-clean",
-      quotedAt: recentQuotedAt,
-      outcomes: [{ target, status: "measured", profile: fixtureProfile(target, quoteIdentity(inventory.generationId, "recent-clean", recentQuotedAt)) }],
-    });
+    await publishDexMeasuredQuoteGeneration({ db, targetGeneration, generationId: "recent-clean", quotedAt: recentQuotedAt,
+      outcomes: [{ target, status: "measured", profile: fixtureProfile(target, quoteIdentity(inventory.generationId, "recent-clean", recentQuotedAt)) }] });
     const cohortSqlReads: string[] = [];
-    const spyingDb = {
-      ...db,
-      prepare(sql: string) {
-        if (sql.includes("FROM dex_measured_execution_quote_cohorts") || sql.includes("CROSS JOIN dex_measured_execution_quote_cohorts")) {
-          cohortSqlReads.push(sql);
-        }
-        return db.prepare(sql);
-      },
-    } as D1Database;
-    const nowSec = recentQuotedAt + 60;
-    const result = await loadPositiveEmptyPoolQuarantines(
-      spyingDb,
-      "active",
-      [target.targetId],
-      undefined,
-      new Map([[target.targetId, target.stablecoinId]]),
-      nowSec,
-    );
-    expect(result).toEqual(new Map());
-    // Only the generation ledger query ran (subquery counts persisted_rows); zero cohort payload reads.
+    const spyingDb = { ...db, prepare(sql: string) {
+      if (sql.includes("FROM dex_measured_execution_quote_cohorts") || sql.includes("CROSS JOIN dex_measured_execution_quote_cohorts")) cohortSqlReads.push(sql);
+      return db.prepare(sql);
+    } } as D1Database;
+    expect(await loadPositiveEmptyPoolQuarantines(spyingDb, "active", [target.targetId], undefined, new Map([[target.targetId, target.stablecoinId]]), recentQuotedAt + 60)).toEqual(new Map());
     expect(cohortSqlReads.every((sql) => sql.includes("FROM surface_publication_generations"))).toBe(true);
   });
   it("persists profiles only for measured outcomes and raw payloads only for failures", async () => {
@@ -378,9 +286,7 @@ describe("measured execution durable publication", () => {
       outcomes: [{ target, status: "failed", failureReason: "pool-revert" }],
       quotedAt: 1_060,
     });
-    const rawCohort = (sqlite.prepare("SELECT payload_json FROM dex_measured_execution_quote_cohorts WHERE generation_id = ?").get("torn-quotes") as { payload_json: string }).payload_json;
-    const tornJson = JSON.stringify((JSON.parse(rawCohort) as PersistedMeasuredQuoteCohortRecord[]).map((r) => ({ ...r, status: "measured", failureReason: null })));
-    sqlite.prepare("UPDATE dex_measured_execution_quote_cohorts SET payload_json = ?, payload_bytes = ? WHERE generation_id = ?").run(tornJson, utf8ByteLength(tornJson), "torn-quotes");
+    patchQuoteCohorts(sqlite, "torn-quotes", (r) => ({ ...r, status: "measured", failureReason: null }));
 
     for (const options of [undefined, { targetIds: [target.targetId] }]) {
       await expect(loadLatestPublishedDexMeasuredQuoteEvidence(db, 2_010, undefined, options))
@@ -780,20 +686,12 @@ describe("measured execution last-known-good selection", () => {
         }
       }
     }
-    for (const row of sqlite.prepare("SELECT stablecoin_id, part, payload_json FROM dex_measured_execution_quote_cohorts WHERE generation_id = 'quotes-19'").all() as Array<{ stablecoin_id: string; part: number; payload_json: string }>) {
-      const stripped = (JSON.parse(row.payload_json) as PersistedMeasuredQuoteCohortRecord[]).map((record) => {
-        if (!record.profile) return record;
-        const p = structuredClone(record.profile) as Record<string, unknown>;
-        for (const side of ["tokenIn", "tokenOut"]) {
-          const token = p[side] as { marketMark?: { valuationPolicy?: unknown } } | undefined;
-          if (token?.marketMark) delete token.marketMark.valuationPolicy;
-        }
-        return { ...record, profile: p };
-      });
-      const json = JSON.stringify(stripped);
-      sqlite.prepare("UPDATE dex_measured_execution_quote_cohorts SET payload_json = ?, payload_bytes = ? WHERE generation_id = 'quotes-19' AND stablecoin_id = ? AND part = ?")
-        .run(json, utf8ByteLength(json), row.stablecoin_id, row.part);
-    }
+    patchQuoteCohorts(sqlite, "quotes-19", (record) => {
+      if (!record.profile) return record;
+      const p = structuredClone(record.profile) as Record<string, unknown>;
+      for (const side of ["tokenIn", "tokenOut"]) delete (p[side] as { marketMark?: { valuationPolicy?: unknown } })?.marketMark?.valuationPolicy;
+      return { ...record, profile: p as typeof record.profile };
+    });
     const evidence = await loadLatestPublishedDexMeasuredQuoteEvidence(db, capturedAt + 3600);
     for (const target of targets) {
       expect(evidence?.byTargetId.get(target.targetId)).toMatchObject({
@@ -807,11 +705,7 @@ describe("measured execution last-known-good selection", () => {
     const profile = fixtureProfile(target, quoteIdentity("target-generation-latest", "quote-generation-latest", 2_000));
     const { db, sqlite } = evidenceDb({ target, latest: { status: "measured", failureReason: null, profile } });
     const { blockHash: _blockHash, ...legacy } = profile;
-    const cohort = sqlite.prepare("SELECT payload_json FROM dex_measured_execution_quote_cohorts WHERE generation_id = ?")
-      .get("quote-generation-latest") as { payload_json: string };
-    const retainedJson = JSON.stringify((JSON.parse(cohort.payload_json) as PersistedMeasuredQuoteCohortRecord[]).map((r) => ({ ...r, profile: legacy })));
-    sqlite.prepare("UPDATE dex_measured_execution_quote_cohorts SET payload_json = ?, payload_bytes = ? WHERE generation_id = ?")
-      .run(retainedJson, utf8ByteLength(retainedJson), "quote-generation-latest");
+    const [retainedJson] = patchQuoteCohorts(sqlite, "quote-generation-latest", (r) => ({ ...r, profile: legacy as unknown as typeof r.profile }));
     await expect(loadLatestPublishedDexMeasuredQuoteEvidence(db, 2_010, undefined, { deferProfiles }))
       .rejects.toThrow(/blockHash/);
     expect(sqlite.prepare("SELECT payload_json FROM dex_measured_execution_quote_cohorts WHERE generation_id = ?")
@@ -1283,35 +1177,6 @@ describe("measured execution generation prune", () => {
     expect(retention.error).toBe("retention unavailable");
   });
 });
-
-const PROFILE = "orca-whirlpool-exact-v1";
-const nativeFixtureAccounts = Object.fromEntries(Object.entries(nativeFixture.accounts).map(([address, account]) => [address, {
-  ...account, data: restoreSolanaAccountDataTuple([account.data[0], account.data[1]]),
-}]));
-
-function generation(generationId = "native-current", startedAt = 1_000): SolanaDexNativeGeneration {
-  const pool = decodeWhirlpool(Uint8Array.from(Buffer.from(nativeFixtureAccounts[nativeFixture.poolAddress].data[0], "base64")), nativeFixture.slot);
-  const target = buildNativeDexExecutionTarget({ chain: "solana", profileId: PROFILE, poolAddress: nativeFixture.poolAddress,
-    stablecoinId: "usx-solstice", tokenMintIn: nativeFixture.tokenMintIn,
-    tokenMintOut: nativeFixture.tokenMintIn === pool.tokenMintA ? pool.tokenMintB : pool.tokenMintA });
-  const mintBytes = new Uint8Array(82); mintBytes[44] = 6; mintBytes[45] = 1;
-  const accounts = Object.entries(nativeFixtureAccounts).map(([address, account]) => ({ address,
-    account: { owner: account.owner, dataBase64: account.data[0] } }));
-  for (const address of [pool.tokenMintA, pool.tokenMintB]) accounts.push({ address,
-    account: { owner: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA", dataBase64: Buffer.from(mintBytes).toString("base64") } });
-  const bank = SolanaDexBankCaptureSchema.parse({ schemaVersion: "solana-dex-bank-v1", chain: "solana",
-    profileId: PROFILE, poolAddress: nativeFixture.poolAddress, slot: nativeFixture.slot, scoreEligible: false,
-    programClosureComplete: false, independentExecution: false, accounts });
-  const bankRef = `${generationId}:${target.targetId}:bank:${nativeFixture.slot}`;
-  return { schemaVersion: "solana-dex-generation-v1", generationId, profileId: PROFILE,
-    sourceGenerationId: "original-retained-generation", startedAt, publishedAt: startedAt + 60, scoreEligible: false,
-    quotes: [{ target, scoreEligible: false, bank, bankRef, proofRef: `${bankRef}:local-model`,
-      programId: nativeFixtureAccounts[nativeFixture.poolAddress].owner,
-      arrayAddresses: accounts.filter((account) => account.address !== nativeFixture.poolAddress && account.account.owner === nativeFixtureAccounts[nativeFixture.poolAddress].owner).map((account) => account.address),
-      dependencyAddresses: [],
-      inputPriceUsd: 1, inputDecimals: 6, points: [{ status: "full-fill", notionalUsd: 1_000, quotedAt: startedAt + 30,
-        slot: nativeFixture.slot, amountInRaw: nativeFixture.amountIn, amountOutRaw: nativeFixture.amountOut, outputRef: `${bankRef}:quote:1000` }] }] };
-}
 
 describe("authoritative native diagnostic generations", () => {
   it("atomically publishes original native bank, proof and local-output references without EVM writes", async () => {

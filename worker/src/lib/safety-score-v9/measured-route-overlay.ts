@@ -17,6 +17,8 @@ import {
   type DexMeasuredExecutionPublicProfile,
 } from "@shared/types/measured-execution";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
+import { logWorkerEvent } from "../structured-log";
+import { safeErrorMessage } from "../safe-error-message";
 import type { LoadedDexMeasuredQuoteEvidence } from "../../cron/measured-execution/persistence";
 import type { LoadedDexMeasuredQuote } from "../../cron/measured-execution/join";
 
@@ -156,7 +158,17 @@ export async function overlayFreshMeasuredDexRoutes(input: {
     overlay.retained["overlay-sources-unconfigured"] = expired.length;
     return overlay;
   }
-  const evidence = await input.sources.loadEvidence(input.clockSec);
+  let evidence: LoadedDexMeasuredQuoteEvidence | null;
+  try {
+    evidence = await input.sources.loadEvidence(input.clockSec);
+  } catch (error) {
+    logWorkerEvent({ scope: "lib", level: "warn", event: "v9-capture-measured-route-overlay-failed",
+      message: "Safety Score v9 capture kept the published measured DEX routes after the overlay failed",
+      metadata: { error: safeErrorMessage(error) } });
+    overlay.status = "unavailable";
+    overlay.retained["overlay-failed"] = expired.length;
+    return overlay;
+  }
   if (!evidence || evidence.publishedAt > input.clockSec) {
     overlay.status = "unavailable";
     overlay.retained[evidence ? "quote-generation-after-capture-clock" : "quote-evidence-unavailable"] = expired.length;
