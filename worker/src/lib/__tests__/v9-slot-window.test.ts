@@ -20,6 +20,9 @@ import {
   V9_PUBLICATION_HEALTH_CACHE_KEY,
   getV9ExecutionDeadlineMs,
   waitForV9MemoryLaneRelease,
+  waitForInFlightV9InputCapture,
+  V9_INPUT_CAPTURE_LEASE_JOB,
+  V9_INPUT_CAPTURE_SETTLE_COMPILE_RESERVE_MS,
   loadV9PublicationHourAcceptedAtSec,
   type V9ExecutionWindow,
 } from "../v9-slot-window";
@@ -649,5 +652,61 @@ describe("waitForV9MemoryLaneRelease", () => {
     await pending;
     expect(first).toHaveBeenCalledTimes(2);
     expect(bind).toHaveBeenCalledWith(V9_MEMORY_LANE_LEASE_KEY, sec("2026-07-26T12:09:00Z"));
+  });
+});
+
+describe("waitForInFlightV9InputCapture", () => {
+  const captureLeaseDb = (...rows: Array<{ lease_until: number } | null | Error>) => {
+    const first = vi.fn();
+    for (const row of rows) {
+      if (row instanceof Error) first.mockRejectedValueOnce(row);
+      else first.mockResolvedValueOnce(row);
+    }
+    first.mockResolvedValue(rows.at(-1) instanceof Error ? null : rows.at(-1));
+    const bind = vi.fn(() => ({ first }));
+    return { db: makeNoopD1({ prepare: vi.fn(() => ({ bind })) }), first, bind };
+  };
+  const lease = { lease_until: sec("2026-12-08T14:05:00Z") };
+
+  it("reads the committed input at once when no capture holds the prepare lease", async () => {
+    const scheduledTimeMs = atTime("2026-12-08T13:52:00Z", 20_000);
+    const { db, bind } = captureLeaseDb(null);
+    await expect(waitForInFlightV9InputCapture(db, scheduledTimeMs + 180_000)).resolves.toEqual({ status: "idle", waitedMs: 0 });
+    expect(bind).toHaveBeenCalledWith(V9_INPUT_CAPTURE_LEASE_JOB, sec("2026-12-08T13:52:20Z"));
+  });
+
+  it("waits for a :46 capture that commits 27 s into the :52 slot before reading input", async () => {
+    const scheduledTimeMs = atTime("2026-12-08T13:52:00Z", 20_000);
+    const { db, first } = captureLeaseDb(...Array.from({ length: 14 }, () => lease), null);
+    const pending = waitForInFlightV9InputCapture(db, scheduledTimeMs + 180_000);
+    await vi.advanceTimersByTimeAsync(28_000);
+    await expect(pending).resolves.toEqual({ status: "settled", waitedMs: 28_000 });
+    expect(first).toHaveBeenCalledTimes(15);
+  });
+
+  it("stops waiting at the compile reserve and proceeds on the committed input", async () => {
+    const scheduledTimeMs = atTime("2026-12-08T13:52:00Z", 20_000);
+    const deadlineMs = scheduledTimeMs + 180_000;
+    const { db } = captureLeaseDb(lease);
+    const pending = waitForInFlightV9InputCapture(db, deadlineMs);
+    await vi.advanceTimersByTimeAsync(60_000);
+    // 13:52:20 + 40 s = deadline (13:55:00) minus the 2-minute compile reserve.
+    await expect(pending).resolves.toEqual({
+      status: "still-active", waitedMs: deadlineMs - V9_INPUT_CAPTURE_SETTLE_COMPILE_RESERVE_MS - (scheduledTimeMs + 20_000),
+    });
+  });
+
+  it("never fails the publisher on an unreadable lease, and honours cancellation", async () => {
+    const scheduledTimeMs = atTime("2026-12-08T13:52:00Z", 20_000);
+    const { db } = captureLeaseDb(lease, Object.assign(new Error("D1_ERROR"), { name: "D1Error" }));
+    const pending = waitForInFlightV9InputCapture(db, scheduledTimeMs + 180_000);
+    await vi.advanceTimersByTimeAsync(2_000);
+    await expect(pending).resolves.toEqual({ status: "unknown", waitedMs: 2_000, code: "D1Error" });
+    const controller = new AbortController();
+    const aborted = waitForInFlightV9InputCapture(captureLeaseDb(lease).db, scheduledTimeMs + 180_000, controller.signal);
+    const rejection = expect(aborted).rejects.toBeDefined();
+    controller.abort(new DOMException("cancelled", "AbortError"));
+    await vi.advanceTimersByTimeAsync(2_000);
+    await rejection;
   });
 });

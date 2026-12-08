@@ -4,7 +4,7 @@ import {
   V9_PUBLICATION_SECOND_CHANCE,
 } from "@shared/lib/cron-jobs";
 import { createTimeoutSignal } from "@shared/lib/timeout-signal";
-import { sleepWithSignal } from "./abort";
+import { rethrowIfAborted, sleepWithSignal, throwIfAborted } from "./abort";
 import {
   runCronWithLease,
 } from "./cron-lease-primitives";
@@ -278,6 +278,56 @@ export async function waitForV9MemoryLaneRelease(
 ): Promise<void> {
   while (await hasActiveV9MemoryLane(db)) {
     await sleepWithSignal(V9_MEMORY_LANE_POLL_MS, signal);
+  }
+}
+
+/** The fixed-input producer's job lease (`runCronWithLease` keys slot tasks by job name). */
+export const V9_INPUT_CAPTURE_LEASE_JOB = "prepare-safety-score-v9-input";
+const V9_INPUT_CAPTURE_SETTLE_POLL_MS = 2_000;
+/**
+ * Compile time kept after a capture wait: the wait never runs past
+ * `deadlineMs - V9_INPUT_CAPTURE_SETTLE_COMPILE_RESERVE_MS` (60 s of the 3-minute :22/:52 window).
+ */
+export const V9_INPUT_CAPTURE_SETTLE_COMPILE_RESERVE_MS = 2 * 60_000;
+
+export type V9InputCaptureSettle =
+  | { status: "idle" | "settled" | "still-active"; waitedMs: number }
+  | { status: "unknown"; waitedMs: number; code: string };
+
+/**
+ * The publisher reads the committed fixed input once. When `prepare-safety-score-v9-input` still holds its
+ * lease (the :46 capture runs after a long `sync-dex-liquidity` and can commit seconds after the :52 second
+ * chance starts), wait for it to release inside the compile reserve so the fresher capture is read instead of
+ * extending a hold by a publication cycle. A D1 lease read, no fetch. Never fails the publisher: a capture
+ * still running at the budget, or an unreadable lease, proceeds on the committed input as before.
+ */
+export async function waitForInFlightV9InputCapture(
+  db: D1Database,
+  deadlineMs: number,
+  signal?: AbortSignal,
+): Promise<V9InputCaptureSettle> {
+  const startedAt = Date.now();
+  const waitUntilMs = deadlineMs - V9_INPUT_CAPTURE_SETTLE_COMPILE_RESERVE_MS;
+  let observedActive = false;
+  while (true) {
+    throwIfAborted(signal);
+    let active: boolean;
+    try {
+      const row = await runWithOverloadRetry(() =>
+        db.prepare(`SELECT lease_until FROM cron_leases WHERE job = ? AND lease_until >= ?`)
+          .bind(V9_INPUT_CAPTURE_LEASE_JOB, Math.floor(Date.now() / 1_000))
+          .first<{ lease_until: number }>(), 3, signal);
+      active = row != null;
+    } catch (error) {
+      rethrowIfAborted(error, signal);
+      return { status: "unknown", waitedMs: Date.now() - startedAt, code: error instanceof Error ? error.name : "Error" };
+    }
+    const waitedMs = Date.now() - startedAt;
+    if (!active) return { status: observedActive ? "settled" : "idle", waitedMs };
+    observedActive = true;
+    const sleepMs = Math.min(V9_INPUT_CAPTURE_SETTLE_POLL_MS, waitUntilMs - Date.now());
+    if (sleepMs <= 0) return { status: "still-active", waitedMs };
+    await sleepWithSignal(sleepMs, signal);
   }
 }
 
