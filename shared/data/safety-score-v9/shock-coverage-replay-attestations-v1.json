@@ -6,7 +6,7 @@
     "version": "1",
     "mode": "offline-byte-identical"
   },
-  "attestedAt": "2026-12-07",
+  "attestedAt": "2026-12-08",
   "attestations": [
     {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bd-basedollar/2026-08-21-block-50259336-shock-coverage.json",
@@ -1113,6 +1113,14 @@
       "codePinsConsumed": 56
     },
     {
+      "journalPath": "shared/data/safety-score-v9/mechanism-measurements/bold-liquity/2026-12-08-block-26586104-shock-coverage.json",
+      "journalSha256": "1b14e3e13b83324d3f86ecc0a60c03927550c92098fbcb6e3ebb45268e721a03",
+      "attestedAt": "2026-12-08",
+      "exactReplayPassed": true,
+      "callsConsumed": 599,
+      "codePinsConsumed": 56
+    },
+    {
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2021-05-19-block-12464949-shock-coverage.json",
       "journalSha256": "57c4df5ebea77928fabce5ce262ce8a1097e7562e0b70490a823793311328089",
       "attestedAt": "2026-07-20",
@@ -1804,6 +1812,14 @@
       "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-12-07-block-26578774-shock-coverage.json",
       "journalSha256": "ce955264bc510c3ecf42d861a2faf3fde171f485891951b107e0bf6785214bf2",
       "attestedAt": "2026-12-07",
+      "exactReplayPassed": true,
+      "callsConsumed": 211,
+      "codePinsConsumed": 14
+    },
+    {
+      "journalPath": "shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-12-08-block-26586104-shock-coverage.json",
+      "journalSha256": "3365ee507acc414025ea21a50bc754a952ddb7b999870a20c219cb03add5aad0",
+      "attestedAt": "2026-12-08",
       "exactReplayPassed": true,
       "callsConsumed": 211,
       "codePinsConsumed": 14
