@@ -298,7 +298,10 @@ export function buildCommsWorkbenchModel(input: {
   const latestSkip = readMetadataString(metadata?.skipped) ?? lastDispatch?.skippedReason ?? null;
   const suppressionReasons: string[] = [];
   if (safetyAlertsSuppressed === true) {
-    suppressionReasons.push(`Safety alerts are suppressed because their source input is ${safetySourceState ?? "unknown"}.`);
+    // A producer hold is a deliberate pause, not an input fault; keep the two readings apart.
+    suppressionReasons.push(safetySourceState === "held"
+      ? "Safety alerts are paused while Safety Score publication is held."
+      : `Safety alerts are suppressed because their source input is ${safetySourceState ?? "unknown"}.`);
   }
   if (reserveAlertsSuppressed === true) {
     suppressionReasons.push(`Reserve alerts are suppressed because their source input is ${reserveSourceState ?? "unknown"}.`);

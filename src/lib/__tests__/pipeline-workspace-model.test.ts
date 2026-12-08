@@ -474,8 +474,9 @@ describe("buildCommsWorkbenchModel", () => {
   it.each([
     [{ safetyAlertsSuppressed: true, safetyAlertSourceState: "stale" }, "Safety alerts are suppressed because their source input is stale."],
     [{ reserveAlertsSuppressed: true, reserveAlertSourceState: "unavailable" }, "Reserve alerts are suppressed because their source input is unavailable."],
-    [{ safetyAlertsSuppressed: true, safetyAlertSourceState: "held", reserveAlertsSuppressed: true, reserveAlertSourceState: "stale" }, "Safety alerts are suppressed because their source input is held. Reserve alerts are suppressed because their source input is stale."],
+    [{ safetyAlertsSuppressed: true, safetyAlertSourceState: "held", reserveAlertsSuppressed: true, reserveAlertSourceState: "stale" }, "Safety alerts are paused while Safety Score publication is held. Reserve alerts are suppressed because their source input is stale."],
     [{ safetyAlertsSuppressed: true, safetyAlertSourceState: undefined }, "Safety alerts are suppressed because their source input is unknown."],
+    [{ safetyAlertsSuppressed: true, safetyAlertSourceState: "corrupt" }, "Safety alerts are suppressed because their source input is corrupt."],
   ] as const)("explains source suppression without reporting a failed ok dispatch (%j)", (metadata, reason) => {
     const model = comms({}, metadata);
     expect(model.delivery.health).toBe("degraded");

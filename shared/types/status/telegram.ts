@@ -434,7 +434,8 @@ export function isTelegramAlertType(value: unknown): value is TelegramAlertType 
   return (TELEGRAM_ALERT_TYPES as readonly string[]).includes(value as string);
 }
 
-export const SAFETY_ALERT_SOURCE_STATE_VALUES = ["ok", "missing", "corrupt", "stale", "wrong-generation"] as const;
+/** `held`: the accepted Safety Score publication is held by its producer, not a corrupt or unreadable input. */
+export const SAFETY_ALERT_SOURCE_STATE_VALUES = ["ok", "missing", "corrupt", "stale", "wrong-generation", "held"] as const;
 export type SafetyAlertSourceState = (typeof SAFETY_ALERT_SOURCE_STATE_VALUES)[number];
 
 export const RESERVE_ALERT_SOURCE_STATE_VALUES = [

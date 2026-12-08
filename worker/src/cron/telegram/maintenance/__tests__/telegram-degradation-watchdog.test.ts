@@ -283,7 +283,7 @@ describe("runTelegramDegradationWatchdog · safety source", () => {
     const store = installCacheStore();
     const nowSec = Math.floor(Date.now() / 1000);
     mockLoadSafetySource.mockResolvedValue({
-      ...safetyDiagnostics(), state: "corrupt", ageSeconds: null, generation: null,
+      ...safetyDiagnostics(), state: "held", ageSeconds: null, generation: null,
       envelope: null, failureReason: "v9-publication-held",
       heldSinceSec: nowSec - 7200, holdReasonCodes: codes,
     });
@@ -294,7 +294,7 @@ describe("runTelegramDegradationWatchdog · safety source", () => {
       triggered: true, heldSinceSec: nowSec - 7200, holdAgeSec: 7200, holdReasonCodes: codes,
     });
     expect(meta.safetySource.detail).toBe(
-      `state=corrupt, sustainedSec=8000, heldSinceSec=${nowSec - 7200}, holdAgeSec=7200, holdReasonCodes=${codes.join("|")}`,
+      `state=held, sustainedSec=8000, heldSinceSec=${nowSec - 7200}, holdAgeSec=7200, holdReasonCodes=${codes.join("|")}`,
     );
     mockSetCache.mockClear();
     const { meta: second } = await evaluate(db, { operatorTelegramCreds });
