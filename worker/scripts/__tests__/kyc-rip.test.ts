@@ -138,6 +138,36 @@ describe("kyc.rip fetch validation", () => {
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 
+  it("filters to requested chains before counting malformed non-target rows", async () => {
+    const tronRow = {
+      address: "TLyqzVGLV1srkB7dToTAEqgDSfPtXRJZYH",
+      asset: "USDT",
+      chain: "TRON",
+      frozen_balance: "42.5",
+    };
+    const malformedEthRows = Array.from({ length: 15 }, (_, i) => ({
+      address: `0x${(i + 1).toString(16).padStart(40, "0")}`,
+      asset: "USDT",
+      chain: "ETH",
+      frozen_balance: "__NO_DATA__",
+    }));
+    const fetchImpl = vi.fn().mockResolvedValue(okPayload([...malformedEthRows, tronRow]));
+    const result = await fetchKycRipRows<KycRipCurrentBalanceRow>({
+      mode: "current-balances",
+      chains: ["TRON"],
+      timeoutMs: 1000,
+      minRows: 1,
+      fetchImpl,
+    });
+    expect(result.rows).toEqual([tronRow]);
+    expect(result.stats).toMatchObject({
+      fetchedRows: 16,
+      acceptedRows: 1,
+      skippedUnsupportedRows: 15,
+      malformedRows: 0,
+    });
+  });
+
   it("aborts timed-out requests with AbortController", async () => {
     vi.useFakeTimers();
     const fetchMock = vi.fn((_url: string, init?: RequestInit) =>

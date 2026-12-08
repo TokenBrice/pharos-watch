@@ -501,6 +501,7 @@ export async function syncBlacklist(opts: SyncBlacklistOptions): Promise<SyncBla
         tronAmountRepairResolved: tronAmountBackfill?.resolved ?? null,
         tronAmountRepairRetried: tronAmountBackfill?.retried ?? null,
         tronAmountRepairParked: tronAmountBackfill?.parked ?? null,
+        tronAmountRepairUnrecoverable: tronAmountBackfill?.unrecoverable ?? null,
         tronAmountRepairLimit: tronAmountBackfill?.limit ?? null,
         tronOrderOutcome: tronOrderRepair.outcome,
         tronOrderReason: tronOrderRepair.reason,

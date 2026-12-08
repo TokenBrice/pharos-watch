@@ -276,13 +276,18 @@ describe("sumSignedTransfers", () => {
 });
 
 describe("resolveQueueOutcomeForFailure", () => {
-  it("parks deterministic classes and retries transient ones", () => {
-    expect(resolveQueueOutcomeForFailure("history_over_cap", 0)).toBe("park");
-    expect(resolveQueueOutcomeForFailure("ambiguous", 0)).toBe("park");
-    expect(resolveQueueOutcomeForFailure("provider_unsupported", 0)).toBe("park");
-    expect(resolveQueueOutcomeForFailure("provider_http_error", 3)).toBe("retry");
+  it("classifies deterministic unrecoverable, parked, and retryable error classes by prior attempts", () => {
+    expect(resolveQueueOutcomeForFailure("provider_unsupported", 0)).toBe("unrecoverable");
+    expect(resolveQueueOutcomeForFailure("config_missing", 0)).toBe("unrecoverable");
+    expect(resolveQueueOutcomeForFailure("ambiguous_config", 0)).toBe("unrecoverable");
     expect(resolveQueueOutcomeForFailure("evidence_mismatch", 0)).toBe("retry");
-    expect(resolveQueueOutcomeForFailure("evidence_mismatch", 1)).toBe("park");
+    expect(resolveQueueOutcomeForFailure("evidence_mismatch", 1)).toBe("unrecoverable");
+    expect(resolveQueueOutcomeForFailure("history_over_cap", 0)).toBe("park");
+    expect(resolveQueueOutcomeForFailure("history_over_cap", 1)).toBe("park");
+    expect(resolveQueueOutcomeForFailure("history_over_cap", 2)).toBe("unrecoverable");
+    expect(resolveQueueOutcomeForFailure("ambiguous", 0)).toBe("park");
+    expect(resolveQueueOutcomeForFailure("ambiguous", 5)).toBe("park");
+    expect(resolveQueueOutcomeForFailure("provider_http_error", 3)).toBe("retry");
   });
 });
 
@@ -687,11 +692,54 @@ describe("backfillTronBlacklistAmounts", () => {
     expect(db.getHistory().some((entry) => entry.sql.includes("blacklist-amount-repair-queue-enqueue"))).toBe(true);
   });
 
-  it("parks deterministic failures instead of retrying them every run", async () => {
-    const row = await makeRow({ queue_attempt_count: 2 });
+  it("parks history_over_cap on early attempts and marks permanently_unavailable once prior attempts reach 2", async () => {
+    const parkedRow = await makeRow({ queue_attempt_count: 1 });
     await stubEvidence([{ timestampMs: FREEZE_MS - 60_000, value: BigInt(4_500_000), direction: "in" }], {
       ledgerComplete: false,
     });
+    const parkedDb = mockD1([
+      { match: "blacklist-tron-replay-candidates", rows: [parkedRow as unknown as Record<string, unknown>] },
+      ...QUEUE_TABLES,
+      { match: "amount_attempt_count = COALESCE", rows: [] },
+    ]);
+
+    const parkedResult = await backfill(parkedDb);
+
+    expect(parkedResult).toMatchObject({ attempted: 1, resolved: 0, retried: 0, parked: 1, unrecoverable: 0 });
+    const parkedQueueFinish = parkedDb.getHistory().find((entry) => entry.sql.includes("blacklist-amount-repair-queue-finish"));
+    expect(parkedQueueFinish?.binds[0]).toBe("retry");
+    const parkedAttempt = parkedDb.getHistory().find((entry) => entry.sql.includes("amount_attempt_count = COALESCE"));
+    expect(parkedAttempt?.binds[1]).toBe("history_over_cap");
+    expect(parkedAttempt?.binds[3]).toBe("provider_failed");
+    // Parked rows keep a far-future due time so they stop consuming the page budget.
+    expect(Number(parkedQueueFinish?.binds[1])).toBeGreaterThan(Date.now() / 1000 + 6 * 24 * 3600);
+
+    const terminalRow = await makeRow({ queue_attempt_count: 2 });
+    await stubEvidence([{ timestampMs: FREEZE_MS - 60_000, value: BigInt(4_500_000), direction: "in" }], {
+      ledgerComplete: false,
+    });
+    const terminalDb = mockD1([
+      { match: "blacklist-tron-replay-candidates", rows: [terminalRow as unknown as Record<string, unknown>] },
+      ...QUEUE_TABLES,
+      { match: "amount_attempt_count = COALESCE", rows: [] },
+    ]);
+
+    const terminalResult = await backfill(terminalDb);
+
+    expect(terminalResult).toMatchObject({ attempted: 1, resolved: 0, retried: 0, parked: 0, unrecoverable: 1 });
+    const terminalQueueFinish = terminalDb.getHistory().find((entry) => entry.sql.includes("blacklist-amount-repair-queue-finish"));
+    expect(terminalQueueFinish?.binds[0]).toBe("unrecoverable");
+    const terminalAttempt = terminalDb.getHistory().find((entry) => entry.sql.includes("amount_attempt_count = COALESCE"));
+    expect(terminalAttempt?.binds[1]).toBe("history_over_cap");
+    expect(terminalAttempt?.binds[3]).toBe("permanently_unavailable");
+  });
+
+  it("keeps ambiguous rows parked with ambiguous status for manual review", async () => {
+    const row = await makeRow({ queue_attempt_count: 3 });
+    await stubEvidence([
+      { timestampMs: FREEZE_MS - 60_000, value: BigInt(2_000_000), direction: "in" },
+      { timestampMs: FREEZE_MS, value: BigInt(10), direction: "in" },
+    ]);
     const db = mockD1([
       { match: "blacklist-tron-replay-candidates", rows: [row as unknown as Record<string, unknown>] },
       ...QUEUE_TABLES,
@@ -700,13 +748,12 @@ describe("backfillTronBlacklistAmounts", () => {
 
     const result = await backfill(db);
 
-    expect(result).toMatchObject({ attempted: 1, resolved: 0, retried: 0, parked: 1 });
+    expect(result).toMatchObject({ attempted: 1, resolved: 0, retried: 0, parked: 1, unrecoverable: 0 });
     const queueFinish = db.getHistory().find((entry) => entry.sql.includes("blacklist-amount-repair-queue-finish"));
     expect(queueFinish?.binds[0]).toBe("retry");
     const attempt = db.getHistory().find((entry) => entry.sql.includes("amount_attempt_count = COALESCE"));
-    expect(attempt?.binds[1]).toBe("history_over_cap");
-    // Parked rows keep a far-future due time so they stop consuming the page budget.
-    expect(Number(queueFinish?.binds[1])).toBeGreaterThan(Date.now() / 1000 + 6 * 24 * 3600);
+    expect(attempt?.binds[1]).toBe("ambiguous");
+    expect(attempt?.binds[3]).toBe("ambiguous");
   });
 
   it("does not book an attempt when the chain races the proof window", async () => {

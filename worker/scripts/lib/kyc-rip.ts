@@ -53,6 +53,7 @@ export type FetchKycRipRowsOptions = {
   mode: KycRipValidationMode;
   timeoutMs: number;
   minRows: number;
+  chains?: readonly KycRipChain[];
   providerUrl?: string;
   retries?: number;
   maxMalformedRows?: number;
@@ -217,6 +218,7 @@ async function fetchJsonWithRetry(
 function validateRow(
   raw: unknown,
   mode: KycRipValidationMode,
+  allowedChains?: ReadonlySet<KycRipChain>,
 ):
   | { type: "accepted"; row: KycRipCurrentBalanceRow | KycRipEventRow }
   | { type: "skipped" }
@@ -233,6 +235,9 @@ function validateRow(
     return { type: "malformed", reason: "missing asset or chain" };
   }
   if (!isSupportedAsset(asset) || !isSupportedChain(chain)) {
+    return { type: "skipped" };
+  }
+  if (allowedChains && !allowedChains.has(chain)) {
     return { type: "skipped" };
   }
   const adapter = getKycRipPairAdapter(asset, chain);
@@ -273,6 +278,7 @@ export async function fetchKycRipRows<T extends KycRipCurrentBalanceRow | KycRip
   const providerUrl = options.providerUrl ?? DEFAULT_PROVIDER_URL;
   const retries = options.retries ?? DEFAULT_RETRIES;
   const maxMalformedRows = options.maxMalformedRows ?? DEFAULT_MAX_MALFORMED_ROWS;
+  const allowedChains = options.chains ? new Set<KycRipChain>(options.chains) : undefined;
   const rows: T[] = [];
   const stats: KycRipValidationStats = {
     fetchedRows: 0,
@@ -290,7 +296,7 @@ export async function fetchKycRipRows<T extends KycRipCurrentBalanceRow | KycRip
     stats.fetchedRows += batch.length;
 
     for (const rawRow of batch) {
-      const result = validateRow(rawRow, options.mode);
+      const result = validateRow(rawRow, options.mode, allowedChains);
       if (result.type === "accepted") {
         rows.push(result.row as T);
       } else if (result.type === "skipped") {
