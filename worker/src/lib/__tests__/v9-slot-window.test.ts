@@ -20,6 +20,7 @@ import {
   V9_PUBLICATION_HEALTH_CACHE_KEY,
   getV9ExecutionDeadlineMs,
   waitForV9MemoryLaneRelease,
+  waitForInFlightV9InputCapture,
   loadV9PublicationHourAcceptedAtSec,
   type V9ExecutionWindow,
 } from "../v9-slot-window";
@@ -649,5 +650,38 @@ describe("waitForV9MemoryLaneRelease", () => {
     await pending;
     expect(first).toHaveBeenCalledTimes(2);
     expect(bind).toHaveBeenCalledWith(V9_MEMORY_LANE_LEASE_KEY, sec("2026-07-26T12:09:00Z"));
+  });
+});
+
+describe("waitForInFlightV9InputCapture", () => {
+  const lease = { lease_until: sec("2026-12-08T14:05:00Z") };
+  const leaseDb = (...rows: Array<{ lease_until: number } | null | Error>) => {
+    const first = vi.fn();
+    for (const r of rows) { if (r instanceof Error) first.mockRejectedValueOnce(r); else first.mockResolvedValueOnce(r); }
+    first.mockResolvedValue(rows.at(-1) instanceof Error ? null : rows.at(-1));
+    const bind = vi.fn(() => ({ first }));
+    return { db: makeNoopD1({ prepare: vi.fn(() => ({ bind })) }), first, bind };
+  };
+
+  it("handles idle, settling, compile-reserve cutoff, lease read errors, and abort", async () => {
+    const t = atTime("2026-12-08T13:52:00Z", 20_000), dl = t + 180_000;
+    const idle = leaseDb(null);
+    await expect(waitForInFlightV9InputCapture(idle.db, dl)).resolves.toEqual({ status: "idle", waitedMs: 0 });
+    expect(idle.bind).toHaveBeenCalledWith("prepare-safety-score-v9-input", sec("2026-12-08T13:52:20Z"));
+    const settled = leaseDb(...Array.from({ length: 14 }, () => lease), null);
+    const p1 = waitForInFlightV9InputCapture(settled.db, dl);
+    await vi.advanceTimersByTimeAsync(28_000);
+    await expect(p1).resolves.toEqual({ status: "settled", waitedMs: 28_000 });
+    expect(settled.first).toHaveBeenCalledTimes(15);
+    const p2 = waitForInFlightV9InputCapture(leaseDb(lease).db, atTime("2026-12-08T13:52:00Z", 20_000) + 180_000);
+    await vi.advanceTimersByTimeAsync(60_000);
+    await expect(p2).resolves.toEqual({ status: "still-active", waitedMs: dl - 120_000 - (t + 20_000) });
+    const p3 = waitForInFlightV9InputCapture(leaseDb(lease, Object.assign(new Error("D1_ERROR"), { name: "D1Error" })).db, atTime("2026-12-08T13:52:00Z", 20_000) + 180_000);
+    await vi.advanceTimersByTimeAsync(2_000);
+    await expect(p3).resolves.toEqual({ status: "unknown", waitedMs: 2_000, code: "D1Error" });
+    const ac = new AbortController(), p4 = waitForInFlightV9InputCapture(leaseDb(lease).db, atTime("2026-12-08T13:52:00Z", 20_000) + 180_000, ac.signal), rej = expect(p4).rejects.toBeDefined();
+    ac.abort(new DOMException("cancelled", "AbortError"));
+    await vi.advanceTimersByTimeAsync(2_000);
+    await rej;
   });
 });

@@ -162,12 +162,20 @@ export function straitsxIndependentAssuranceProfile(product: "XSGD" | "XUSD"): I
     reportDateFromCandidate: straitsxReportDate,
   };
 }
-function brlvReportDate(href: string): string | null {
+// Crown published NT-12/2026 with an intra-month base date (2026-12-03, signed 2026-12-04)
+// under the monthly filename pattern `report_brlv_12_2026_pt_<hash>.pdf`. Pin only this exact
+// reviewed URL to 2026-12-03 so a future end-of-December report under a new hash still dates
+// to 2026-12-31 and triggers `newer-unreviewed-report`.
+const BRLV_DECEMBER_2026_INTRA_MONTH_REPORT_URL =
+  "https://dfg4lo8c2lfcn.cloudfront.net/report_brlv_12_2026_pt_e7e14df401.pdf";
+
+export function brlvReportDate(href: string): string | null {
   const fileName = decodeURIComponent(new URL(href).pathname.split("/").pop() ?? "");
   const numbered = fileName.match(/report_brl[vy]_(\d{1,2})_(\d{4})_/i);
   if (numbered) {
     const month = Number(numbered[1]);
     const year = Number(numbered[2]);
+    if (year === 2026 && month === 12 && href === BRLV_DECEMBER_2026_INTRA_MONTH_REPORT_URL) return "2026-12-03";
     return formatDate(year, month, lastDayOfMonth(year, month)!);
   }
   const named = fileName.match(/report_([a-z]+)_(\d{4})_/i);
@@ -181,13 +189,10 @@ function brlvReportDate(href: string): string | null {
 }
 export const BRLV_INDEPENDENT_ASSURANCE_PROFILE: IndependentAssuranceProfile = {
   adapterName: "issuer-attested-report", product: "BRLV", profile: "brlv-v1",
-  requiredAssetCodes: ["treasury-bonds-primary", "treasury-bonds-secondary"],
+  requiredAssetCodes: ["treasury-bonds", "cash-equivalents"],
   classifications: {
-    "cash-equivalents": { name: "Cash and equivalents", risk: "very-low", assetClass: "cash", issuerOrObligor: "Undisclosed Brazilian financial institutions", riskFactors: ["counterparty", "custody", "concentration"], liquidityHorizon: "immediate" },
-    "treasury-bonds-primary": { name: "Brazilian Treasury Bonds", risk: "low", assetClass: "government-security", issuerOrObligor: "Government of Brazil (Tesouro Nacional)", riskFactors: ["credit", "duration", "liquidity", "custody", "concentration"], liquidityHorizon: "unknown" },
-    "treasury-bonds-secondary": { name: "Brazilian Treasury Bonds", risk: "low", assetClass: "government-security", issuerOrObligor: "Government of Brazil (Tesouro Nacional)", riskFactors: ["credit", "duration", "liquidity", "custody", "concentration"], liquidityHorizon: "unknown" },
-    "etf-treasury-primary": { name: "ETFs linked to Tesouro Selic", risk: "low", assetClass: "treasury-bill", issuerOrObligor: "Government of Brazil (Tesouro Nacional) via Selic-linked ETFs", riskFactors: ["credit", "liquidity", "custody", "concentration"], liquidityHorizon: "unknown" },
-    "etf-treasury-secondary": { name: "ETFs linked to Tesouro Selic", risk: "low", assetClass: "treasury-bill", issuerOrObligor: "Government of Brazil (Tesouro Nacional) via Selic-linked ETFs", riskFactors: ["credit", "liquidity", "custody", "concentration"], liquidityHorizon: "unknown" },
+    "treasury-bonds": { name: "Brazilian federal government bonds", risk: "low", assetClass: "government-security", issuerOrObligor: "Federative Republic of Brazil", riskFactors: ["credit", "duration", "liquidity", "custody", "concentration"], liquidityHorizon: "unknown" },
+    "cash-equivalents": { name: "Cash and equivalents", risk: "medium", assetClass: "cash", issuerOrObligor: "Undisclosed reserve-account institution", riskFactors: ["credit", "custody", "counterparty"], liquidityHorizon: "unknown" },
   },
   isReportCandidate: (href) => /report_/i.test(decodeURIComponent(href)),
   reportDateFromCandidate: brlvReportDate,

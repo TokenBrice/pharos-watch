@@ -50,6 +50,7 @@ function buildHourlyYieldSlotGroups(runtime: ScheduledRuntimeContext) {
           families: INDEPENDENT_SUPPLEMENTAL_SOURCE_FAMILY_KEYS,
           // C16: catch up only after the primary producer has missed one cadence.
           catchUpMinMarkerAgeSec: CRON_SCHEDULE_CADENCES.fourHourlyYieldSupplemental.intervalSec,
+          pendleApiKey: runtime.env.PENDLE_API_KEY,
         });
         supplementalCatchUpRan = result.status !== "skipped_neutral";
         return result;

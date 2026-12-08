@@ -85,7 +85,7 @@ describe("canonical V9 alert safety source", () => {
     });
 
     expect(await loadActiveAlertSafetySourceAssessment(persistedDb(held), held.updatedAt)).toMatchObject({
-      state: "corrupt",
+      state: "held",
       failureReason: "v9-publication-held",
       sourcePublicationGenerationId: current.safetyScoreIdentity.publicationGenerationId,
       acceptedPublicationGenerationId: current.publicationHealth.acceptedPublicationGenerationId,
@@ -319,7 +319,7 @@ describe("persisted V9 alert source envelope", () => {
     await expect(
       loadActiveAlertSafetySourceAssessment(makeDb("held"), response.updatedAt + 60),
     ).resolves.toMatchObject({
-      state: "corrupt",
+      state: "held",
       envelope: null,
       failureReason: "v9-publication-held",
       heldSinceSec: response.updatedAt,

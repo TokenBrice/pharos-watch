@@ -55,7 +55,7 @@ import {
   requestRecapture, SAFETY_SCORE_V9_CAPTURE_CONTROL_CACHE_KEY, v9WorkerProvenance, type V9WorkerProvenance,
 } from "../lib/safety-score-v9/capture-control";
 import type { SafetyScoreV9CaptureControl } from "@shared/types/safety-score-v9-capture-control";
-import type { V9ExecutionWindow } from "../lib/v9-slot-window";
+import { waitForInFlightV9InputCapture, type V9ExecutionWindow } from "../lib/v9-slot-window";
 import { TRACKED_SOURCE_COINS } from "@shared/lib/stablecoins/registry";
 import { assessSafetyScoreV9ResourceBudget } from "../lib/safety-score-v9/resource-budget";
 import { CRON_SCHEDULE_CADENCES, DEX_LIQUIDITY_EVIDENCE_MAX_AGE_SEC } from "@shared/lib/cron-cadences";
@@ -302,10 +302,18 @@ export async function computeSafetyScoreV9(
   if (!catalogAdmission.admitted) return unavailable("resource-budget-exceeded", {
     stage: "compile-admission", resourcePressure: catalogAdmission.resourcePressure,
   });
+  // A capture still committing when this slot starts (the :46 prepare can land seconds after the :52
+  // second chance) would otherwise be read one cycle late; wait for it inside the compile reserve.
+  const inputCaptureSettle = options.executionWindow
+    ? await waitForInFlightV9InputCapture(db, options.executionWindow.deadlineMs, signal)
+    : null;
   await reportProgress?.({
     stage: "input-load",
     message: "Loading publication-exact base and V9 seed inputs",
-    metadata: { resourcePressure: catalogAdmission.resourcePressure },
+    metadata: {
+      resourcePressure: catalogAdmission.resourcePressure,
+      ...(inputCaptureSettle ? { inputCaptureSettle } : {}),
+    },
   });
   const caches = await getCaches(db, [
     NATIVE_V9_INPUT_CACHE_KEY,
@@ -743,6 +751,7 @@ export async function computeSafetyScoreV9(
         baseInputGenerationId: inputSummary.baseInputGenerationId,
         stablecoinsCapture,
         dexCapture,
+        ...(inputCaptureSettle ? { inputCaptureSettle } : {}),
         pegProvenance: { status: "applied", assetCount: inputSummary.pegProvenanceAssets },
         supplyAttributionGeneration: supplyAttributionGenerationState,
         ...malformedCacheMetadata,
@@ -841,6 +850,7 @@ export async function computeSafetyScoreV9(
       baseInputGenerationId: inputSummary.baseInputGenerationId,
       stablecoinsCapture,
       dexCapture,
+      ...(inputCaptureSettle ? { inputCaptureSettle } : {}),
       pegProvenance: {
         status: "applied",
         assetCount: inputSummary.pegProvenanceAssets,

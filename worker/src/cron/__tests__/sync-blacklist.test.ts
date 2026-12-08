@@ -620,7 +620,7 @@ describe("syncBlacklist", () => {
     });
     vi.mocked(backfillTronBlacklistAmounts).mockImplementationOnce(async () => {
       vi.setSystemTime(Date.now() + 10_000);
-      return { runtimeBudgetReached: false, attempted: 0, resolved: 0, retried: 0, parked: 0, limit: 24 };
+      return { runtimeBudgetReached: false, attempted: 0, resolved: 0, retried: 0, parked: 0, unrecoverable: 0, limit: 24 };
     });
     installFetch(emptyTronResponse);
 
@@ -785,7 +785,7 @@ describe("syncBlacklist", () => {
     it.each([false, true])("reports replay limits (page cap %s)", async (pageCapReached) => {
       emptyOk();
       vi.mocked(backfillTronBlacklistAmounts).mockResolvedValueOnce({
-        runtimeBudgetReached: !pageCapReached, pageCapReached, attempted: 2, resolved: 1, retried: 1, parked: 0, limit: 24,
+        runtimeBudgetReached: !pageCapReached, pageCapReached, attempted: 2, resolved: 1, retried: 1, parked: 0, unrecoverable: 0, limit: 24,
       });
       const { result, meta } = await runSync();
       expect(result.status).toBe(pageCapReached ? "ok" : "degraded");

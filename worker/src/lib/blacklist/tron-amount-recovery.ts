@@ -347,29 +347,42 @@ export interface TronAmountBackfillResult {
   resolved: number;
   retried: number;
   parked: number;
+  unrecoverable: number;
   limit: number;
 }
 
 /**
- * Deterministic failures cannot be fixed by retrying, so they are parked instead
- * of consuming a row slot and up to 40 history pages on every run. Provider
- * failures and unproven reconciliations keep retrying with normal backoff.
+ * Deterministic failures cannot be fixed by retrying indefinitely:
+ * - Unsupported provider or missing/ambiguous config immediately mark the row
+ *   `unrecoverable` (`permanently_unavailable`).
+ * - A single `evidence_mismatch` retries once in case a landing transfer raced
+ *   the proof window, then marks the row `unrecoverable`.
+ * - `history_over_cap` parks across the first two attempts before marking the
+ *   row `unrecoverable` (`repair-tron-blacklist-amounts.ts` still repairs
+ *   `permanently_unavailable` rows).
+ * - `ambiguous` stays parked (`amount_status = 'ambiguous'`) for manual review.
+ * Provider outages keep retrying with normal backoff.
  */
 export function resolveQueueOutcomeForFailure(
   errorClass: BlacklistRecoveryErrorClass,
   priorAttempts: number,
-): "retry" | "park" {
+): "retry" | "park" | "unrecoverable" {
   if (
-    errorClass === "history_over_cap" ||
-    errorClass === "ambiguous" ||
     errorClass === "provider_unsupported" ||
     errorClass === "config_missing" ||
     errorClass === "ambiguous_config"
   ) {
+    return "unrecoverable";
+  }
+  if (errorClass === "evidence_mismatch") {
+    return priorAttempts >= 1 ? "unrecoverable" : "retry";
+  }
+  if (errorClass === "history_over_cap") {
+    return priorAttempts >= 2 ? "unrecoverable" : "park";
+  }
+  if (errorClass === "ambiguous") {
     return "park";
   }
-  // A single mismatch can be a landing transfer racing the proof window.
-  if (errorClass === "evidence_mismatch" && priorAttempts >= 1) return "park";
   return "retry";
 }
 
@@ -387,7 +400,7 @@ export async function backfillTronBlacklistAmounts(
 ): Promise<TronAmountBackfillResult> {
   const limit = Math.max(1, Math.min(TRON_REPLAY_MAX_ROWS_PER_RUN, Math.floor(options.maxRows ?? TRON_REPLAY_MAX_ROWS_PER_RUN)));
   const { runBudget, signal } = options;
-  const result: TronAmountBackfillResult = { runtimeBudgetReached: false, attempted: 0, resolved: 0, retried: 0, parked: 0, limit };
+  const result: TronAmountBackfillResult = { runtimeBudgetReached: false, attempted: 0, resolved: 0, retried: 0, parked: 0, unrecoverable: 0, limit };
   if (blacklistRuntimeBudgetReached(runBudget) || blacklistSubrequestBudgetReached(runBudget)) {
     result.runtimeBudgetReached = true;
     return result;
@@ -421,7 +434,7 @@ export async function backfillTronBlacklistAmounts(
   if (candidates.length === 0) return result;
 
   const statements: D1PreparedStatement[] = [];
-  const outcomes: Array<"resolved" | "retried" | "parked"> = [];
+  const outcomes: Array<"resolved" | "retried" | "parked" | "unrecoverable"> = [];
   const provider: TronReplayProviderContext = {
     apiKey: options.trongridApiKey,
     limiter: options.limiter,
@@ -440,6 +453,12 @@ export async function backfillTronBlacklistAmounts(
     lastProvider: string,
   ): void => {
     const outcome = resolveQueueOutcomeForFailure(errorClass, row.queue_attempt_count);
+    const amountStatus =
+      outcome === "unrecoverable"
+        ? "permanently_unavailable"
+        : errorClass === "ambiguous"
+          ? "ambiguous"
+          : "provider_failed";
     statements.push(
       buildBlacklistAmountAttemptUpdate(
         db,
@@ -448,8 +467,7 @@ export async function backfillTronBlacklistAmounts(
           attemptedAt: attemptAt,
           errorClass,
           lastProvider,
-          // Ambiguous evidence is a distinct, reviewable state, not a provider outage.
-          amountStatus: errorClass === "ambiguous" ? "ambiguous" : "provider_failed",
+          amountStatus,
         },
         { requireUnresolvedAmount: true, selectedState: row },
       ),
@@ -464,7 +482,9 @@ export async function backfillTronBlacklistAmounts(
         requireChangedEvent: true,
       }),
     );
-    outcomes.push(outcome === "park" ? "parked" : "retried");
+    outcomes.push(
+      outcome === "unrecoverable" ? "unrecoverable" : outcome === "park" ? "parked" : "retried",
+    );
   };
 
   for (const row of candidates) {

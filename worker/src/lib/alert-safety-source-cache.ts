@@ -237,7 +237,7 @@ export async function loadActiveAlertSafetySourceAssessment(
     }
   }
   const unavailable = (
-    state: "missing" | "corrupt",
+    state: "missing" | "corrupt" | "held",
     failureReason: string,
   ): AlertSafetySourceAssessment => ({
     ...sourceDiagnostics(nowSec, cached, health?.acceptedPublicationGenerationId ?? null),
@@ -248,7 +248,7 @@ export async function loadActiveAlertSafetySourceAssessment(
     return unavailable("corrupt", "v9-snapshot-read-failed");
   }
   if (invalidHealth) return unavailable("corrupt", "v9-snapshot-invalid");
-  if (health?.status === "held") return unavailable("corrupt", "v9-publication-held");
+  if (health?.status === "held") return unavailable("held", "v9-publication-held");
   if (cachedRaw === null) return unavailable("missing", "v9-snapshot-unavailable");
   if (cached === null) {
     let raw: unknown;

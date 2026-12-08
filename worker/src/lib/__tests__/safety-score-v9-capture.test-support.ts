@@ -48,5 +48,5 @@ export async function buildNativeSafetyScoreV9Capture(
   const pegAnalyticsPublished = await publishPegAnalyticsCache(db, sources.pegAnalytics);
   const capture = await captureModule.buildNativeSafetyScoreV9Capture(db, sources, options);
   return { input: capture.input, v9PegProvenanceSource: capture.v9PegProvenanceSource,
-    pegAnalyticsPublished, completeness: capture.completeness };
+    pegAnalyticsPublished, completeness: capture.completeness, measuredRouteOverlay: capture.measuredRouteOverlay };
 }

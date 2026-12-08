@@ -1,5 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { assessFreshnessTimestampMs } from "@shared/lib/api-freshness-age";
+import type { SupplyHistoryPoint } from "@shared/types/supply";
 import type { ApiMeta, SavedSafetyAssessment, StablecoinDetailSnapshot } from "@/lib/api";
 import {
   FRONTEND_API_QUERY_DESCRIPTORS,
@@ -12,6 +13,30 @@ export function readSavedSafetyAssessment(snapshot: StablecoinDetailSnapshot | n
   if (!lane || asOfMs == null || !Number.isFinite(asOfMs) || asOfMs <= 0) return null;
   return { ...lane, asOfMs };
 }
+/**
+ * The supply-history lane with its factored partial-chain provenance rejoined. A dangling, out-of-range or
+ * unordered pair voids the whole lane (`null`, so the live query fetches it) rather than guessing coverage.
+ */
+export function readDetailSnapshotSupplyHistory(
+  snapshot: StablecoinDetailSnapshot | null | undefined,
+): SupplyHistoryPoint[] | null {
+  const points = snapshot?.lanes.supplyHistory;
+  if (!points) return null;
+  const factored = snapshot.lanes.supplyHistoryProvenance;
+  if (!factored) return points;
+  const rejoined = points.slice();
+  let previousIndex = -1;
+  for (const [pointIndex, recordIndex] of factored.points) {
+    const record = factored.records[recordIndex];
+    if (!Number.isInteger(pointIndex) || pointIndex <= previousIndex || pointIndex >= points.length || !record) {
+      return null;
+    }
+    rejoined[pointIndex] = { ...points[pointIndex], supplyProvenance: record };
+    previousIndex = pointIndex;
+  }
+  return rejoined;
+}
+
 const detailSnapshotReads = new WeakMap<object, { dataUpdateCount: number; errorUpdateCount: number }>();
 
 /** A real success/error settles a seed permanently, including across route remounts. */
@@ -65,13 +90,14 @@ export function seedStablecoinDetailQueryCache(
     );
   }
 
-  if (snapshot.lanes.supplyHistory) {
+  const supplyHistory = readDetailSnapshotSupplyHistory(snapshot);
+  if (supplyHistory) {
     seedIfCurrent(
       FRONTEND_API_QUERY_DESCRIPTORS.supplyHistory(
         snapshot.stablecoinId,
         STABLECOIN_DETAIL_SUPPLY_HISTORY_DAYS,
       ).queryKey,
-      snapshot.lanes.supplyHistory,
+      supplyHistory,
       snapshot.updatedAt?.supplyHistory,
     );
   }

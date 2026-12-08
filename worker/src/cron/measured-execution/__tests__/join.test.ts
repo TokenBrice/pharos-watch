@@ -34,6 +34,7 @@ import { publishNativeDexGeneration } from "../native-generation-store";
 import { createDexMeasuredValuationAdmission } from "../valuation-admission";
 import type { PoolEntry } from "../../dex-liquidity/types";
 import {
+  admitDexMeasuredQuoteForReuse,
   buildDexMeasuredExecutionRetainedRoutePools,
   joinDexMeasuredExecutionEvidence,
   loadDexMeasuredExecutionJoinEvidence,
@@ -80,6 +81,7 @@ import {
   makeV3LkgRoute,
 } from "./join.test-support";
 import { seedGeneration } from "./persistence.test-support";
+import { overlayFreshMeasuredDexRoutes } from "../../../lib/safety-score-v9/measured-route-overlay";
 
 function joinPublishedPool(
   stablecoinId: string,
@@ -877,6 +879,65 @@ describe("closed-session join", () => {
     ret(fail); jn(fail);
     expect(fail).not.toHaveBeenCalled();
     expect(pool.extra).toMatchObject({ executionCapabilityGate: { reason: "quote-failed" }, measuredExecutionDiagnostic: { detail: "pool-revert" } });
+  });
+});
+
+describe("V9 capture measured-route overlay", () => {
+  const newerAt = 1_060 + 4 * 3_600;
+  const bound = <T extends { poolId: string }>(r: { measuredTarget: DexMeasuredExecutionTarget; profile: T }) => ({
+    ...r, profile: { ...r.profile, poolBindingProof: { factoryAddress: "0x5555555555555555555555555555555555555555",
+      factoryCodeHash: `0x${"cd".repeat(32)}`, resolvedPoolAddress: r.profile.poolId.split(":")[1]!, callData: "0x12", returnData: "0x34" } },
+  });
+  function embeddedRoute() {
+    const { measuredTarget: t, profile: p } = bound(makeV3LkgRoute([[1_000, 1_000], [100_000, 99_000]])), pool = makeJoinPool(t);
+    joinPublishedPool(t.stablecoinId, pool, p.quoteGenerationId, p.targetGenerationId,
+      new Map([[t.targetId, makeJoinQuote(t, p, { observationHistory: makeObservationHistory(p) })]]));
+    releaseDexMeasuredExecutionProofFields([pool]);
+    const [obs] = buildP4DexExitRouteObservations({ stablecoinId: t.stablecoinId, retainedPools: [pool], observedAt: 1_060 }).observations;
+    expect(obs).toMatchObject({ confidence: "high", observationHistory: { observationWindowEndedAt: 1_060 } });
+    return { t, obs: obs! };
+  }
+  function newerEvidence(windowEndedAt = newerAt) {
+    const { measuredTarget: t, profile: p } = bound(makeV3LkgRoute([[1_000, 1_000], [100_000, 98_000]], makeV3Target(), newerAt));
+    const q = makeJoinQuote(t, p, { observationHistory: makeObservationHistory(p, { observationWindowStartedAt: newerAt - 1_800, observationWindowEndedAt: windowEndedAt }) });
+    return { quoteGenerationId: p.quoteGenerationId, targetGenerationId: p.targetGenerationId, publishedAt: newerAt, byTargetId: new Map([[t.targetId, q]]) };
+  }
+  const mapQuote = (fn: (q: ReturnType<typeof makeJoinQuote>) => ReturnType<typeof makeJoinQuote>) => async () => {
+    const ev = newerEvidence();
+    for (const [id, q] of ev.byTargetId) ev.byTargetId.set(id, fn(q));
+    return ev;
+  };
+
+  it("replaces only an expired route with the newer verified quote's real fields and provenance", async () => {
+    const { t, obs } = embeddedRoute(), map = { [t.stablecoinId]: { exitRouteObservations: [obs] } };
+    const overlay = await overlayFreshMeasuredDexRoutes({ dexLiqMap: map, clockSec: newerAt + 60,
+      sources: { loadEvidence: async () => newerEvidence(), admitQuote: admitDexMeasuredQuoteForReuse } });
+    const [rep] = map[t.stablecoinId]!.exitRouteObservations;
+    expect(overlay).toMatchObject({ status: "applied", expiredRouteCount: 1, retained: {},
+      routes: [{ routeId: obs.routeId, targetId: t.targetId, previousWindowEndedAt: 1_060, observationWindowEndedAt: newerAt, quotedAt: newerAt }] });
+    expect(rep).toMatchObject({ routeId: obs.routeId, scope: obs.scope, output: obs.output, observedAt: newerAt, freshnessSeconds: 60, confidence: "high", observationHistory: { observationWindowEndedAt: newerAt } });
+    expect(rep!.capacityCurve).toEqual(rep!.observationHistory!.conservativeCapacityCurve);
+    expect(rep!.capacityCurve).not.toEqual(obs.capacityCurve);
+    const loadEvidence = vi.fn(async () => newerEvidence());
+    expect(await overlayFreshMeasuredDexRoutes({ dexLiqMap: { [t.stablecoinId]: { exitRouteObservations: [obs] } }, clockSec: 1_120,
+      sources: { loadEvidence, admitQuote: admitDexMeasuredQuoteForReuse } })).toMatchObject({ status: "not-needed", expiredRouteCount: 0 });
+    expect(loadEvidence).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["unreadable store", async () => null, "quote-evidence-unavailable"],
+    ["throwing evidence store", async () => { throw new Error("d1 down"); }, "overlay-failed"],
+    ["generation after clock", async () => ({ ...newerEvidence(), publishedAt: newerAt + 120 }), "quote-generation-after-capture-clock"],
+    ["stale window end", mapQuote((q) => ({ ...q, observationHistory: { ...q.observationHistory!, observationWindowStartedAt: 1_000, observationWindowEndedAt: 1_060 } })), "profile-invalid-for-route"],
+    ["malformed history", async () => newerEvidence(1_060), "quote-rejected"],
+    ["failed quote", mapQuote((q) => ({ ...q, status: "failed", failureReason: "pool-revert", profile: null })), "no-matching-quote"],
+    ["foreign generation", mapQuote((q) => ({ ...q, quoteGenerationId: "other-generation" })), "quote-rejected"],
+  ])("fails closed on %s, keeping the embedded route and its expiry", async (_name, loadEvidence, reason) => {
+    const { t, obs } = embeddedRoute(), map = { [t.stablecoinId]: { exitRouteObservations: [obs] } };
+    expect(await overlayFreshMeasuredDexRoutes({ dexLiqMap: map, clockSec: newerAt + 60,
+      sources: { loadEvidence, admitQuote: admitDexMeasuredQuoteForReuse } }))
+      .toMatchObject({ status: "unavailable", expiredRouteCount: 1, routes: [], retained: { [reason]: 1 } });
+    expect(map[t.stablecoinId]!.exitRouteObservations[0]).toBe(obs);
   });
 });
 

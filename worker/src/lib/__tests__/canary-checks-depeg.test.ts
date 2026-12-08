@@ -207,7 +207,7 @@ describe("depeg canary checks", () => {
       ...(kind === "psi" && { acknowledgedUnavailableIds: { reviewedPriceGap: [id] } }),
       unavailableCount: 1, unavailableShare: 0.1, acknowledgedUnavailableCount: 1 - actionable,
       actionableUnavailableCount: actionable, actionableUnavailableIds: "unavailableAssets" in overrides
-        || "unavailableIdsTruncated" in overrides || "unavailableIdsDropped" in overrides || reason !== gap ? null : actionable ? [id] : [],
+        || "unavailableIdsTruncated" in overrides || "unavailableIdsDropped" in overrides ? null : actionable ? [id] : [],
     } });
   });
 
@@ -245,7 +245,7 @@ describe("depeg canary checks", () => {
     expect(susdReview.expiresAt - susdReview.reviewedAt).toBeLessThanOrEqual(7 * 86_400);
   });
 
-  it("keeps census losses actionable when the ID list includes a non-primary reason", async () => {
+  it("keeps census losses actionable when the ID list names a reason the census never counted", async () => {
     const now = susdReview.reviewedAt;
     const row = censusRow({ started_at: now - 60, census_json: censusJson({ evaluatedAt: now, observedCount: 94,
       unavailableCount: 6, reasonCounts: { [gap]: 1, "asset-absent": 5 }, unavailableAssets: [
@@ -254,6 +254,29 @@ describe("depeg canary checks", () => {
       ] }) });
     expect(await checkDepegDetectionCensus(censusDb(row, { ...row, started_at: now - 960 }), now)).toMatchObject({
       status: "degraded", metadata: { unavailableIdsComplete: false, actionableUnavailableShare: 0.06 },
+    });
+  });
+
+  it.each([
+    ["all classes listed", false],
+    ["non-primary classes truncated after primary-unusable", true],
+  ] as const)("acknowledges primary-unusable and names other gap classes as actionable: %s", async (_kind, truncated) => {
+    const now = susdReview.reviewedAt;
+    const others = [
+      { id: "bad-ref", reason: "invalid-reference", reviewedNominalReference: false },
+      { id: "no-native", reason: "native-quote-unavailable", reviewedNominalReference: false },
+    ] as const;
+    const row = censusRow({ started_at: now - 60, census_json: censusJson({ evaluatedAt: now, observedCount: 97,
+      unavailableCount: 3, reasonCounts: { [gap]: 1, "invalid-reference": 1, "native-quote-unavailable": 1 },
+      unavailableIdsTruncated: truncated, unavailableAssets: [
+        { id: "susd-solayer", reason: gap, reviewedNominalReference: false, observedNonParityProtocolRedeem: true },
+        ...(truncated ? others.slice(0, 1) : others),
+      ] }) });
+    expect(await checkDepegDetectionCensus(censusDb(row, { ...row, started_at: now - 960 }), now)).toMatchObject({
+      metadata: { unavailableIdsComplete: true, acknowledgedUnavailableCount: 1, actionableUnavailableCount: 2,
+        acknowledgedUnavailableIds: { noParityQuoteByDesign: ["susd-solayer"] },
+        actionableUnavailableIds: truncated ? ["bad-ref"] : ["bad-ref", "no-native"],
+        actionableReasonCounts: { "invalid-reference": 1, "native-quote-unavailable": 1 } },
     });
   });
 

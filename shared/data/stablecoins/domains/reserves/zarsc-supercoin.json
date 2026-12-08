@@ -16,8 +16,8 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-10-21",
-    "reviewer": "Pharos reserve-feed source review 2026-10-21",
+    "reviewedAt": "2026-12-08",
+    "reviewer": "Pharos live-reserve attestation refresh 2026-12-08",
     "confidence": "verified",
     "sources": [
       {
@@ -25,13 +25,13 @@
         "url": "https://www.supercoin.co.za/terms-of-service"
       },
       {
-        "label": "Official September 30, 2026 14:00 UTC snapshot AUP report, signed October 21; no assurance opinion",
-        "url": "https://cdn.prod.website-files.com/6a46ac9899c74f98e01a0974/6ad8adcc2dde2a518e28202b_6ad8acbed517875aae5c68c9_ZARsc%2520Proof%2520of%2520Reserves%2520Report%2520(Agreed-Upon%2520Procedures)%2520-%2520Sept%2520Snapshot%25202026-09-30%25201400%2520UTC.pdf"
+        "label": "Official November 2, 2026 14:00 UTC snapshot (Oct snapshot) AUP report, signed November 9; no assurance opinion",
+        "url": "https://cdn.prod.website-files.com/6a46ac9899c74f98e01a0974/6afc513dec086625bf51326b_ZARsc_Proof_of_Reserves_Report_-_Oct_Snapshot_2026-11-02_1400_UTC_FINAL_signed.pdf"
       }
     ],
-    "rationale": "September 30, 2026 14:00 UTC book only: Moore obtained directly from Absa a current-account statement showing ZAR 8,402,400.83 in Super Money SA's name. Issued supply is 8,177,042, with 1,471,220.015722 designated non-circulating by management across Internal Treasury, DeFi Vault and VALR Corporate Account. Management allocates ZAR 1,471,220.02 of reserves to those balances, leaving ZAR 6,931,180.81 against 6,705,821.984278 circulation. The reported 103.36% coverage is scoped to that management-defined circulation, not current whole-token liabilities. Bank-level segregation of the allocation was not independently established. The ISRS 4400 (Revised) engagement expresses no assurance opinion.",
+    "rationale": "November 2, 2026 14:00 UTC book (Solana slot 464,520,990) only: Moore obtained directly from Absa a current-account statement showing ZAR 8,402,339.92 in Super Money SA's name. Issued supply is 8,177,042.00, with 1,452,848.032122 designated non-circulating by management across Internal Treasury (303,305.967954), DeFi Vault (149,542.064168) and VALR Corporate Account (1,000,000). Management allocates ZAR 1,452,848.03 of reserves to those balances, leaving ZAR 6,949,491.89 against 6,724,193.967878 circulation. The reported 103.35% coverage is scoped to that management-defined circulation, not current whole-token liabilities. Bank-level segregation of the allocation was not independently established. The ISRS 4400 (Revised) engagement expresses no assurance opinion.",
     "compositionBasis": "Retrieved independent report; historical snapshot and scope retained",
-    "compositionAsOf": "2026-09-30",
+    "compositionAsOf": "2026-11-02",
     "scope": "full-composition",
     "knownUnknownExposure": "No verified trust, bankruptcy priority, or bank-level segregation of issuer-designated non-circulating reserve amounts. Composition is historical, not a live reserve claim.",
     "knownUnknownExposurePct": 0,

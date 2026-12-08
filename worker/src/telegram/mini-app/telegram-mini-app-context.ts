@@ -683,9 +683,11 @@ async function loadCoinsContext(
   }
 
   const activeDepegsResult = buildActiveDepegsLane(depegRead, depegCensus, priceSignalById, nowSec);
+  // The census names every gap class; the peg badge keeps reading only unusable primary prices.
   const censusUnavailableIds = new Set(
     depegCensus.status === "ok"
-      ? (depegCensus.run.census.unavailableAssets ?? []).map((entry) => entry.id)
+      ? (depegCensus.run.census.unavailableAssets ?? [])
+        .filter((entry) => entry.reason === "primary-unusable").map((entry) => entry.id)
       : [],
   );
   const coinSignals: Record<string, TelegramMiniAppCoinSignal> = {};

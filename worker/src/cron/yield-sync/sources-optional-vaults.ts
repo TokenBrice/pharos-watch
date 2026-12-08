@@ -337,20 +337,19 @@ export async function fetchMorphoNetVaultSource(
   };
 }
 
-interface PendleMarket {
-  id: string;
-  address: string;
-  chainId: number;
-  isActive: boolean;
-  expiry: string;
-  impliedApy: number;
-  underlyingApy: number;
-  aggregatedApy: number;
-  underlyingAsset: { symbol: string; address: string };
-  assetRepresentation: string;
-  protocol: string;
-  liquidity: { usd: number };
-  categoryIds: string[];
+interface PendleAllMarket {
+  name?: string;
+  protocol?: string;
+  address?: string;
+  chainId?: number;
+  isActive?: boolean;
+  expiry?: string;
+  underlyingAsset?: string;
+  details?: {
+    impliedApy?: number;
+    liquidity?: number;
+  };
+  categoryIds?: string[];
 }
 
 const KongVaultSchema = z.object({
@@ -416,8 +415,23 @@ interface SupplementalRateLimitBackoff {
   source: "retry-after" | "x-ratelimit-weekly-reset" | "x-ratelimit-reset" | "default";
 }
 
-/** Respect the exhausted quota window, not the weekly reset on an ordinary minute-limit response. */
-function resolvePendleRateLimitBackoff(response: Response, nowMs: number): SupplementalRateLimitBackoff {
+const PENDLE_MAX_BACKOFF_SEC = 7 * 86400;
+const PENDLE_UNAUTHENTICATED_WEEKLY_BACKOFF_CAP_SEC = 12 * 3600;
+const PENDLE_SUPPORTED_CHAIN_IDS = new Set([1, 42161, 8453]);
+const PENDLE_ALL_MARKETS_URL = "https://api-v2.pendle.finance/core/v1/markets/all";
+
+/**
+ * Respect the exhausted quota window, not the weekly reset on an ordinary
+ * minute-limit response. Unauthenticated Worker fetches share Cloudflare egress
+ * IPs with other tenants, so cap weekly-reset backoffs to 12 hours instead of
+ * locking the lane out for up to 7 days past its 48h stale threshold; keyed
+ * runs own their quota and keep the full weekly bound.
+ */
+function resolvePendleRateLimitBackoff(
+  response: Response,
+  nowMs: number,
+  authenticated = false,
+): SupplementalRateLimitBackoff {
   const retryAfterSec = parseRetryAfterSeconds(response.headers.get("Retry-After"), { nowMs });
   const weeklyRemaining = response.headers.get("x-ratelimit-weekly-remaining");
   const weeklyExhausted = weeklyRemaining != null && Number(weeklyRemaining) === 0;
@@ -434,10 +448,22 @@ function resolvePendleRateLimitBackoff(response: Response, nowMs: number): Suppl
       source = header;
     }
   }
+  const maxBackoffSec =
+    !authenticated && source === "x-ratelimit-weekly-reset"
+      ? PENDLE_UNAUTHENTICATED_WEEKLY_BACKOFF_CAP_SEC
+      : PENDLE_MAX_BACKOFF_SEC;
   return {
-    backoffSec: backoffSec > 0 ? Math.min(backoffSec, 7 * 86400) : PENDLE_SUPPLEMENTAL_FETCH_CADENCE_SEC,
+    backoffSec: backoffSec > 0 ? Math.min(backoffSec, maxBackoffSec) : PENDLE_SUPPLEMENTAL_FETCH_CADENCE_SEC,
     source,
   };
+}
+
+function parsePendleUnderlyingAddress(underlyingAsset: unknown, chainId: number): string | null {
+  if (!isNonEmptyString(underlyingAsset)) return null;
+  const prefix = `${chainId}-`;
+  if (!underlyingAsset.startsWith(prefix)) return null;
+  const address = underlyingAsset.slice(prefix.length).trim();
+  return address.length > 0 ? address : null;
 }
 
 function isNonEmptyString(value: unknown): value is string {
@@ -876,138 +902,105 @@ export async function fetchMorphoVaultSources(signal?: AbortSignal): Promise<Sup
   }
 }
 
-export async function fetchPendleMarketSources(signal?: AbortSignal): Promise<SupplementalFamilyFetchResult> {
+export async function fetchPendleMarketSources(
+  signal?: AbortSignal,
+  pendleApiKey?: string | null,
+): Promise<SupplementalFamilyFetchResult> {
   const results: ResolvedYieldCandidate[] = [];
   const budget = createOptionalSourceBudget("Pendle market sources", OPTIONAL_PROTOCOL_API_BUDGET_MS, signal);
   const nowMs = Date.now();
-  let degraded = false;
+  const apiKey = pendleApiKey?.trim() || null;
 
   try {
-    for (const chainId of [1, 42161, 8453]) {
-      if (budget.budgetController.signal.aborted) {
-        degraded = true;
-        break;
+    throwIfAborted(budget.budgetController.signal);
+    const response = await fetchWithRetry(
+      PENDLE_ALL_MARKETS_URL,
+      {
+        headers: {
+          Accept: "application/json",
+          "User-Agent": USER_AGENT,
+          ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {}),
+        },
+        signal: budget.signal,
+      },
+      0,
+      { timeoutMs: OPTIONAL_PROTOCOL_REQUEST_TIMEOUT_MS, passthroughStatuses: [429], waitOnPassthrough429: false },
+    );
+    if (!response?.ok) {
+      if (response?.status === 429) {
+        const rateLimited = resolvePendleRateLimitBackoff(response, Date.now(), apiKey != null);
+        await cancelResponseBodyQuietly(response);
+        return { candidates: [], degraded: true, rateLimited };
       }
-      try {
-        let skip = 0;
-        const limit = 100;
-        // A chain is complete only when pagination reaches the provider's
-        // `total` (or, without one, a short/empty final page).
-        let reportedTotal: number | null = null;
-        let paginationComplete = false;
-        while (!budget.budgetController.signal.aborted) {
-          throwIfAborted(budget.budgetController.signal);
-          const url = `https://api-v2.pendle.finance/core/v1/${chainId}/markets?limit=${limit}&skip=${skip}&is_active=true`;
-          const response = await fetchWithRetry(
-            url,
-            {
-              headers: {
-                Accept: "application/json",
-                "User-Agent": USER_AGENT,
-              },
-              signal: budget.signal,
-            },
-            0,
-            { timeoutMs: OPTIONAL_PROTOCOL_REQUEST_TIMEOUT_MS, passthroughStatuses: [429], waitOnPassthrough429: false },
-          );
-          if (!response?.ok) {
-            degraded = true;
-            if (response?.status === 429) {
-              const rateLimited = resolvePendleRateLimitBackoff(response, Date.now());
-              await cancelResponseBodyQuietly(response);
-              // The quota is shared across chains: stop immediately, not after
-              // two more doomed requests. Error bodies need not be JSON.
-              return { candidates: results, degraded, rateLimited };
-            }
-            await cancelResponseBodyQuietly(response);
-            break;
-          }
-
-          const body = await readResponseJsonWithinLimitWithSignal<{ total?: number; results?: PendleMarket[] }>(
-            response, DEFAULT_FETCH_RETRY_MAX_RESPONSE_BYTES, budget.signal,
-          );
-          const sourceFetchedAt = Math.floor(Date.now() / 1000);
-          if (!Array.isArray(body.results)) {
-            degraded = true;
-            break;
-          }
-          if (typeof body.total === "number" && Number.isFinite(body.total)) reportedTotal = body.total;
-          if (body.results.length === 0) {
-            paginationComplete = reportedTotal == null || skip >= reportedTotal;
-            break;
-          }
-
-          for (const market of body.results) {
-            if (!market.categoryIds?.includes("stables")) continue;
-            if (!market.isActive) continue;
-            if (!isSanePendleExpiry(market.expiry, nowMs)) continue;
-
-            const apy = market.impliedApy;
-            if (typeof apy !== "number" || !Number.isFinite(apy) || apy <= 0 || apy > PENDLE_MAX_IMPLIED_APY) {
-              continue;
-            }
-
-            const tvl = market.liquidity?.usd;
-            if (typeof tvl !== "number" || tvl < PENDLE_MIN_TVL_USD) continue;
-            if (
-              !isNonEmptyString(market.address) ||
-              !isNonEmptyString(market.underlyingAsset?.symbol) ||
-              !isNonEmptyString(market.underlyingAsset?.address)
-            ) {
-              continue;
-            }
-            const chain = normalizeChainId(market.chainId);
-            if (!chain) continue;
-
-            results.push(buildSupplementalCandidate(
-              { symbol: market.underlyingAsset.symbol, chain, address: market.underlyingAsset.address },
-              apy * 100, market.address, tvl,
-              `protocol-api:pendle:${chain}:${market.address.toLowerCase()}`,
-              `Pendle fixed yield: ${market.protocol} ${market.assetRepresentation}`,
-              "fixed-yield", sourceFetchedAt,
-            ));
-          }
-
-          skip += body.results.length;
-          if (reportedTotal != null && skip >= reportedTotal) {
-            paginationComplete = true;
-            break;
-          }
-          if (body.results.length < limit) {
-            paginationComplete = reportedTotal == null;
-            break;
-          }
-        }
-        // Pages stopping before `total`, or a budget exit between pages, leave
-        // the chain's market list incomplete.
-        if (!paginationComplete) degraded = true;
-      } catch (error) {
-        if (signal?.aborted) throw error instanceof Error ? error : new Error(String(error));
-        if (budget.budgetController.signal.aborted) {
-          logWorkerEvent({
-            scope: "lib",
-            job: "sync-yield-data",
-            level: "warn",
-            event: "pendle-sources-budget-exhausted",
-            message: "Pendle sources budget exhausted; keeping partial results",
-            metadata: { resultCount: results.length },
-          });
-          degraded = true;
-          break;
-        }
-        logWorkerEvent({
-          scope: "lib",
-          job: "sync-yield-data",
-          level: "warn",
-          event: "pendle-chain-failed",
-          message: "Pendle chain source failed",
-          metadata: { chainId },
-          error,
-        });
-        degraded = true;
-      }
+      if (response) await cancelResponseBodyQuietly(response);
+      return { candidates: [], degraded: true };
     }
-    return { candidates: results, degraded };
+
+    const body = await readResponseJsonWithinLimitWithSignal<{ markets?: PendleAllMarket[] }>(
+      response, DEFAULT_FETCH_RETRY_MAX_RESPONSE_BYTES, budget.signal,
+    );
+    const sourceFetchedAt = Math.floor(Date.now() / 1000);
+    if (!isRecord(body) || !Array.isArray(body.markets)) {
+      return { candidates: [], degraded: true };
+    }
+
+    for (const market of body.markets) {
+      if (!market || typeof market !== "object") continue;
+      if (typeof market.chainId !== "number" || !PENDLE_SUPPORTED_CHAIN_IDS.has(market.chainId)) continue;
+      if (!Array.isArray(market.categoryIds) || !market.categoryIds.includes("stables")) continue;
+      if (market.isActive === false) continue;
+      if (!isNonEmptyString(market.expiry) || !isSanePendleExpiry(market.expiry, nowMs)) continue;
+
+      const details = isRecord(market.details) ? market.details : null;
+      const apy = details?.impliedApy;
+      if (typeof apy !== "number" || !Number.isFinite(apy) || apy <= 0 || apy > PENDLE_MAX_IMPLIED_APY) {
+        continue;
+      }
+
+      const tvl = details?.liquidity;
+      if (typeof tvl !== "number" || !Number.isFinite(tvl) || tvl < PENDLE_MIN_TVL_USD) continue;
+      const symbol = isNonEmptyString(market.name) ? market.name.trim() : "";
+      const underlyingAddress = parsePendleUnderlyingAddress(market.underlyingAsset, market.chainId);
+      if (!isNonEmptyString(market.address) || !symbol || !underlyingAddress) {
+        continue;
+      }
+      const chain = normalizeChainId(market.chainId);
+      if (!chain) continue;
+
+      const protocol = isNonEmptyString(market.protocol) ? market.protocol.trim() : "";
+      const yieldSource = protocol ? `Pendle fixed yield: ${protocol} ${symbol}` : `Pendle fixed yield: ${symbol}`;
+      results.push(buildSupplementalCandidate(
+        { symbol, chain, address: underlyingAddress },
+        apy * 100, market.address, tvl,
+        `protocol-api:pendle:${chain}:${market.address.toLowerCase()}`,
+        yieldSource,
+        "fixed-yield", sourceFetchedAt,
+      ));
+    }
+
+    return { candidates: results, degraded: false };
+  } catch (error) {
+    if (signal?.aborted) throw error instanceof Error ? error : new Error(String(error));
+    if (budget.budgetController.signal.aborted) {
+      logWorkerEvent({
+        scope: "lib",
+        job: "sync-yield-data",
+        level: "warn",
+        event: "pendle-sources-budget-exhausted",
+        message: "Pendle sources budget exhausted; keeping partial results",
+        metadata: { resultCount: results.length },
+      });
+      return { candidates: results, degraded: true };
+    }
+    logWorkerEvent({
+      scope: "lib",
+      job: "sync-yield-data",
+      level: "warn",
+      event: "pendle-sources-failed",
+      message: "Pendle market sources failed",
+      error,
+    });
+    return { candidates: results, degraded: true };
   } finally {
     budget.cleanup();
   }

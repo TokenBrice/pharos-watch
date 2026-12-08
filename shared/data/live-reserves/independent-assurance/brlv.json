@@ -3,57 +3,48 @@
   "product": "BRLV",
   "profile": "brlv-v1",
   "officialIndexUrl": "https://www.crown-brlv.com/en/transparency/",
-  "reportUrl": "https://dfg4lo8c2lfcn.cloudfront.net/report_brlv_9_2026_b6d73237cb.pdf",
-  "reportSha256": "f557afd5506170ed84fd66104ceaeefc72241314941c553bef8c880ad654395a",
-  "reportByteLength": 59547,
-  "reportDate": "2026-09-30",
-  "reportAsOf": "2026-09-30T23:59:59-03:00",
+  "reportUrl": "https://dfg4lo8c2lfcn.cloudfront.net/report_brlv_12_2026_pt_e7e14df401.pdf",
+  "reportSha256": "700c9d838fd87f29cacfb778297e8c77f36292f537161996a4b47e7448c43e6a",
+  "reportByteLength": 32417,
+  "reportDate": "2026-12-03",
+  "reportAsOf": "2026-12-03T23:59:00-03:00",
   "reportTimeZone": "Brasília Time (BRT, UTC-3)",
-  "attestor": "Fact Finance Ltda",
-  "engagement": "Technical Proof of Reserves verification memo by Fact Finance Ltda, signed by Rodrigo Molin da Silva (CRC PR-052428/O; CNAI 10106); no stated audit or assurance engagement standard",
+  "reportIssuedAt": "2026-12-04T23:59:00-03:00",
+  "attestor": "RMS Assessoria Fiscal, Tributária e Serviços de Auditoria Ltda",
+  "engagement": "Technical note NT-12/2026 on proof-of-reserves procedures by RMS Assessoria Fiscal, Tributária e Serviços de Auditoria Ltda (CRC PR 014421/O-7), signed by Rodrigo Molin da Silva (CRC PR 052428/O-6; CNAI 10106) and contracted/remunerated by AuditKey Ltda.; expressly not NBC TO 3000 assurance and expresses no opinion or conclusion. Reported Dec 3, 2026 balances are unchanged from NT-11/2026 (Nov 30, 2026).",
   "conclusion": "issuer-attested",
   "unit": "BRL",
   "assets": [
     {
+      "code": "treasury-bonds",
+      "label": "Títulos Públicos e Dívida Soberana",
+      "amount": "376926110.62"
+    },
+    {
       "code": "cash-equivalents",
-      "label": "Cash and equivalents",
-      "amount": "10.20"
-    },
-    {
-      "code": "treasury-bonds-primary",
-      "label": "Brazilian Treasury Bonds",
-      "amount": "211011738.24"
-    },
-    {
-      "code": "treasury-bonds-secondary",
-      "label": "Brazilian Treasury Bonds",
-      "amount": "150107336.33"
-    },
-    {
-      "code": "etf-treasury-primary",
-      "label": "ETFs – Brazilian Treasury",
-      "amount": "9152.49"
-    },
-    {
-      "code": "etf-treasury-secondary",
-      "label": "ETFs – Brazilian Treasury",
-      "amount": "16862861.35"
+      "label": "Caixa e Equivalentes de Caixa",
+      "amount": "977.42"
     }
   ],
   "liabilities": [
     {
-      "code": "circulation",
-      "label": "BRLV tokens in circulation (all networks)",
-      "amount": "377989540.00"
+      "code": "base",
+      "label": "Base BRLV tokens in circulation",
+      "amount": "370092198.90"
+    },
+    {
+      "code": "ethereum",
+      "label": "Ethereum BRLV tokens in circulation",
+      "amount": "1154358.84"
     }
   ],
-  "reportedAssetTotal": "377991098.61",
-  "computedAssetTotal": "377991098.61",
-  "reportedLiabilityTotal": "377989540.00",
+  "reportedAssetTotal": "376927088.04",
+  "computedAssetTotal": "376927088.04",
+  "reportedLiabilityTotal": "371246557.74",
   "extraction": {
     "tool": "Poppler pdftotext -layout",
-    "parserVersion": "26.08.0",
-    "normalizedTextSha256": "c515df2f111fecb747224880d77e05aa9a0f2b27389db35982306275561fabc9",
+    "parserVersion": "26.11.0",
+    "normalizedTextSha256": "5a87c1b6ba90d89bb866cd722efe5e4b5c27dd8a33e799a1814c6fcfea3184aa",
     "pageCount": 2
   },
   "assuranceTier": "issuer-attested"

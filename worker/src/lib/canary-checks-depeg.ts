@@ -126,19 +126,26 @@ export function assessDepegObservationGaps(census: DepegObservationCensus, obser
     : 0;
   const reasonCounts: DepegObservationCensus["reasonCounts"] = { ...census.reasonCounts };
   if (marketClosedCount > 0) delete reasonCounts["reference-market-closed"];
-  // Identities exist only for primary-unusable gaps; a census without any has nothing to acknowledge.
+  // Only primary-unusable gaps can be acknowledged by identity; a census without any has nothing to acknowledge.
+  // The producer names every gap class but lists primary-unusable first, so a cap that truncates only other
+  // classes leaves acknowledgement complete; legacy censuses carry primary-unusable identities only.
   const primaryUnusableCount = census.reasonCounts["primary-unusable"] ?? 0;
   const assets = census.unavailableAssets ?? (primaryUnusableCount === 0 ? [] : undefined);
-  const unavailableIdsComplete = census.unavailableIdsTruncated !== true && !census.unavailableIdsDropped
-    && assets != null && assets.length === primaryUnusableCount
-    && assets.every((asset) => asset.reason === "primary-unusable")
+  const primaryAssets = assets?.filter((asset) => asset.reason === "primary-unusable");
+  const listedByReason = new Map<string, number>();
+  for (const asset of assets ?? []) listedByReason.set(asset.reason, (listedByReason.get(asset.reason) ?? 0) + 1);
+  const unavailableIdsComplete = !census.unavailableIdsDropped
+    && [...listedByReason].every(([reason, listed]) =>
+      listed <= (census.reasonCounts[reason as keyof DepegObservationCensus["reasonCounts"]] ?? 0))
+    && assets != null && primaryAssets != null && primaryAssets.length === primaryUnusableCount
+    && (census.unavailableIdsTruncated !== true || assets.length > primaryAssets.length)
     && new Set(assets.map((asset) => asset.id)).size === assets.length;
   if (!unavailableIdsComplete) {
     return { unavailableIdsComplete: false, acknowledgedUnavailableCount: marketClosedCount,
       actionableUnavailableCount: census.unavailableCount - marketClosedCount, acknowledgedUnavailableIds,
       actionableUnavailableIds: null, actionableReasonCounts: reasonCounts };
   }
-  const ids = assets.map((asset) => asset.id);
+  const ids = primaryAssets!.map((asset) => asset.id);
   const marketHours = resolveStablecoinMarketHours(ids, census.evaluatedAt);
   const reviews = resolveStablecoinPriceGapReviews(ids, observedAt, [
     ...STABLECOIN_PRICE_GAP_REVIEWS.filter((review) => WORKER_ACTIVE_IDS.has(review.stablecoinId)),
@@ -149,6 +156,8 @@ export function assessDepegObservationGaps(census: DepegObservationCensus, obser
   ));
   const actionableUnavailableIds: string[] = [];
   for (const asset of assets) {
+    // Market-closed gaps are acknowledged by count above, never re-listed as actionable.
+    if (asset.reason === "reference-market-closed" && marketClosedCount > 0) continue;
     if (asset.reason === "primary-unusable") {
       if (asset.reviewedNominalReference) {
         acknowledgedUnavailableIds.reviewedNominalReference.push(asset.id);

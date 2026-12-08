@@ -971,12 +971,12 @@ describe("syncMintBurn", () => {
       });
       const meta = JSON.parse((await syncMintBurn(db, "alchemy-key", { lane })).metadata), options = repair.mock.lastCall![4];
       const reserve = lane === "extended" && proof;
-      expect([limit, meta.budgetLimit, options?.leadAllowance ?? 0]).toEqual(reserve ? [188, 200, 12] : [200, 200, 0]);
+      expect([limit, meta.budgetLimit, options?.leadAllowance ?? 0]).toEqual(reserve ? [176, 200, 24] : [200, 200, 0]);
       expect(meta.budgetUsed).toBeLessThanOrEqual(200);
       if (reserve) {
         const key = `ethereum-${(hole ? config : proofConfig).contractAddress}`;
         expect([...options!.leadKeys!]).toEqual([key]);
-        expect(meta.coverageRepairs[0]).toMatchObject({ key, attempted: true, requestBudgetLimit: 12 });
+        expect(meta.coverageRepairs[0]).toMatchObject({ key, attempted: true, requestBudgetLimit: 24 });
         expect(meta.coverageRepairs[0].requestBudgetUsed).toBeGreaterThan(0);
       }
     }

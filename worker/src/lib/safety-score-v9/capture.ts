@@ -55,6 +55,11 @@ import { LenderBookObservationSchema, LenderCollateralBackingSchema, type Lender
 import type { LiveReserveSnapshotProvenance } from "@shared/types/safety-score-v9-reserve-scope";
 import { loadSafetyScoreV9LenderCollateralState } from "./accepted-projection-readers";
 import { SAFETY_SCORE_V9_CONSUMER_MAX_AGE_SEC } from "./consumer-freshness";
+import {
+  overlayFreshMeasuredDexRoutes,
+  type V9MeasuredRouteOverlay,
+  type V9MeasuredRouteOverlaySources,
+} from "./measured-route-overlay";
 
 /**
  * A published DEX row the snapshot reader quarantined stays in the cohort as a
@@ -118,6 +123,11 @@ export interface BuildNativeSafetyScoreV9CaptureOptions {
    */
   expectedDexGenerationId?: string;
   preloadedStablecoinsCache?: StablecoinsCacheLoadResult;
+  /**
+   * Measured-execution reads for the expired-route overlay, supplied by the cron caller. Absent, expired
+   * embedded routes stay as published and the overlay reports them unconfigured.
+   */
+  measuredRouteOverlaySources?: V9MeasuredRouteOverlaySources;
 }
 
 export interface NativeSafetyScoreV9Capture {
@@ -127,6 +137,8 @@ export interface NativeSafetyScoreV9Capture {
   completeness: {
     expectedCount: number;
   };
+  /** Which expired embedded measured DEX routes were replaced by newer verified quotes (Decision A7). */
+  measuredRouteOverlay: V9MeasuredRouteOverlay;
 }
 
 function freshnessAtClock(
@@ -483,6 +495,13 @@ export async function buildNativeSafetyScoreV9Capture(
   if (dexMethodologyVersions.size !== 1) {
     throw new Error(`Native V9 capture spans ${dexMethodologyVersions.size} DEX methodologies`);
   }
+  // Runs before the DEX payload fingerprint so the bound input names exactly the routes it scores. The
+  // overlay writes `dexLiqMap` only after every route resolved, so a failure leaves the published routes.
+  const measuredRouteOverlay = await overlayFreshMeasuredDexRoutes({
+    dexLiqMap,
+    clockSec,
+    ...(options.measuredRouteOverlaySources ? { sources: options.measuredRouteOverlaySources } : {}),
+  });
 
   const redemptionUpdatedAt = scoringInputFreshness.redemptionBackstops.updatedAt;
   const redemptionGenerationId = resolveExactRedemptionPublicationGeneration({
@@ -665,5 +684,6 @@ export async function buildNativeSafetyScoreV9Capture(
       eventsByCoin: pegAnalytics.eventsByCoin,
     },
     completeness: { expectedCount: activeAssetIds.length },
+    measuredRouteOverlay,
   };
 }

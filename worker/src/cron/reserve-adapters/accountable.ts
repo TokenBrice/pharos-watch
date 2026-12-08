@@ -64,6 +64,9 @@ type AccountableDashboardResponse = z.output<typeof AccountableDashboardResponse
 type AccountableParams = LiveReserveAdapterParamsByKey["accountable"];
 
 const TORI_PRIVATE_EQUITY_BUCKET = "Delta-Neutral Equity Arbitrage";
+/** Relative tolerance (10 bps) for admitting Tori's zero equity-arbitrage bucket when
+ *  remaining positive buckets reconcile to `total_reserves` across live on-chain/off-chain ticks. */
+const TORI_PRIVATE_ZERO_RELATIVE_TOLERANCE = 0.001;
 
 const VALID_BUCKETS = new Set(["type", "reserves_split", "deployment", "type_split", "stablecoin_split", "exposure_split", "protocol_split"]);
 const TOTAL_RESERVES_RELATIVE_TOLERANCE = 0.01;
@@ -596,11 +599,19 @@ export function adaptAccountableDashboard(
     ? payload.data.assetBreakdown?.[TORI_PRIVATE_EQUITY_BUCKET] : undefined;
   const privateEquity = isRecord(toriEquity) && isRecord(toriEquity[TORI_PRIVATE_EQUITY_BUCKET])
     ? toriEquity[TORI_PRIVATE_EQUITY_BUCKET] : toriEquity;
+  const toriPrivateZeroValue = privateEquity === 0 || (
+    isRecord(privateEquity) && privateEquity.value === 0 &&
+    (privateEquity.status == null || privateEquity.status === "private")
+  );
+  const toriZeroTolerance = totalReserves == null
+    ? 0
+    : Math.max(TOTAL_RESERVES_ABSOLUTE_TOLERANCE, totalReserves * TORI_PRIVATE_ZERO_RELATIVE_TOLERANCE);
   const verifiedPrivateZero = TORI_PRIVATE_EQUITY_BUCKET in riskMap &&
-    isRecord(privateEquity) && privateEquity.status === "private" && privateEquity.value === 0 &&
+    toriPrivateZeroValue &&
     breakdown.some(({ name, value }) => name === TORI_PRIVATE_EQUITY_BUCKET && value === 0) &&
-    totalReserves != null && signedBuckets.length === 0 && mapped.length === positiveBreakdown.length &&
-    Math.abs(sumReconciledBuckets(mapped) - totalReserves) <= 0.01;
+    totalReserves != null && signedBuckets.length === 0 &&
+    positiveBreakdown.length > 0 && mapped.length > 0 &&
+    Math.abs(sumReconciledBuckets(positiveBreakdown) - totalReserves) <= toriZeroTolerance;
   validateMappedBucketValues(
     breakdown.filter(({ name }) => name in riskMap && !ownClaimNames.has(name)),
     breakdownBucket,

@@ -4,7 +4,7 @@
     {
       "sourceKey": "fidd-independent-assurance:fidd:us-treasury-bills",
       "name": "U.S. Treasury bills",
-      "pct": 60.05,
+      "pct": 64.13,
       "risk": "very-low",
       "assetClass": "treasury-bill",
       "issuerOrObligor": "United States Treasury",
@@ -14,12 +14,12 @@
         "custody"
       ],
       "liquidityHorizon": "one-day",
-      "maturityDaysMax": 34
+      "maturityDaysMax": 53
     },
     {
       "sourceKey": "fidd-independent-assurance:fidd:cash-deposits",
       "name": "Cash in bank deposit accounts",
-      "pct": 39.95,
+      "pct": 35.87,
       "risk": "very-low",
       "assetClass": "bank-deposit",
       "issuerOrObligor": "The Bank of New York Mellon",
@@ -32,22 +32,22 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-10-27",
-    "reviewer": "D03 evidence renewal 2026-10-27 (d03-l7); September 30 report PDF read; report and composition refreshed together",
+    "reviewedAt": "2026-12-08",
+    "reviewer": "Pharos live-reserve attestation refresh 2026-12-08; October 30 report PDF read; report and composition refreshed together",
     "confidence": "verified",
     "sources": [
       {
-        "label": "PwC FIDD Reserve Attestation Report - September 2026",
-        "url": "https://fwc.widen.net/s/bbtmltgbgf/fidelity-digital-assets---fidd-reserve-attestation-report---september-2026"
+        "label": "PwC FIDD Reserve Attestation Report - October 2026",
+        "url": "https://fwc.widen.net/s/bk9ks59hxt/fidelity-digital-assets---fidd-reserve-attestation-report---october"
       },
       {
         "label": "Fidelity Digital Assets FIDD transparency",
         "url": "https://www.fidelitydigitalassets.com/stablecoin"
       }
     ],
-    "rationale": "At September 30, 2026, 5:00 PM Eastern Time, the report discloses USD 31,252,677.97 in U.S. Treasury bills and USD 20,789,144.46 in cash deposits. The complete gross holdings denominator is USD 52,041,822.43. Independently reproduced division and two-decimal rounding yield 60.05% bills and 39.95% cash. The separately disclosed negative USD 97,502.49 net-other-assets/liabilities adjustment reconciles gross holdings to the reported USD 51,944,319.94 net asset value; it is not assigned to a reserve asset category. This preserves the existing gross-holdings basis. The latest disclosed bill maturity, November 3, is 34 calendar days after September 30.",
-    "compositionBasis": "Complete gross holdings in PwC's FIDD examination at September 30, 2026, 5:00 PM Eastern Time; USD 52,041,822.43 denominator, with negative net-other-assets/liabilities separately reconciled to reported NAV",
-    "compositionAsOf": "2026-09-30",
+    "rationale": "At October 30, 2026, 5:00 PM Eastern Time, the report discloses USD 36,556,390.08 in U.S. Treasury bills and USD 20,446,256.98 in cash deposits. The complete gross holdings denominator is USD 57,002,647.06. Independently reproduced division and two-decimal rounding yield 64.13% bills and 35.87% cash. The separately disclosed negative USD 7,087,453.40 net-other-assets/liabilities adjustment reconciles gross holdings to the reported USD 49,915,193.66 net asset value; it is not assigned to a reserve asset category. This preserves the existing gross-holdings basis. The latest disclosed bill maturity, December 22, is 53 calendar days after October 30.",
+    "compositionBasis": "Complete gross holdings in PwC's FIDD examination at October 30, 2026, 5:00 PM Eastern Time; USD 57,002,647.06 denominator, with negative net-other-assets/liabilities separately reconciled to reported NAV",
+    "compositionAsOf": "2026-10-30",
     "scope": "full-composition",
     "knownUnknownExposure": "No material gross reserve asset-class exposure is unclassified; the report separately discloses a negative net-other-assets-and-liabilities adjustment and identifies BNY Mellon as the sole reserve account provider at period end.",
     "knownUnknownExposurePct": 0

@@ -921,6 +921,33 @@ describe("v10.19 allocation-weighted Morpho lender Backing", () => {
       expect(evalLender(fact)).toBeNull();
     },
   );
+
+  it("emits accepted-source and latest-attempt lender diagnostics with reserve gap attribution", () => {
+    const fact = book([["100", 80, "860000000000000000", "yield-bearing-stable"]], "0", "lender-diag");
+    const gap = (gapId: string, cause?: "A" | "B" | "C") => ({
+      gapId, ownerDomain: "backing" as const, policyRuleId: "reserve.lender", observationState: "bounded-unknown" as const,
+      reasonCode: "bounded-unknown-reserve-exposure" as const, path: { kind: "local-component" as const, componentKey: gapId },
+      message: gapId, evidenceRefIds: [],
+      ...(cause ? { responsibility: "producer-failed" as const, causeProof: { kind: "producer-failed" as const, cause, evidenceRefIds: [] } } : {}),
+    });
+    const res = evaluateReserveInput({
+      ...asset(
+        [stablecoinExposure("synthetic-parent", 1, { provenance: "live" })],
+        [gap("gap:a", "A"), gap("gap:b", "B"), gap("gap:c", "C"), gap("gap:u")],
+        { ...knownStatus("evidence:reserve.envelope", "reserve.envelope"), gapIds: ["gap:c", "gap:u"] },
+      ),
+      assetId: "lender-diag",
+      inheritedStablecoinBacking: parentClaim(90, { parentAssetId: "synthetic-parent", weight: 1, failureDomains: [] }),
+      lenderBook: {
+        ...fact,
+        acceptedSourceStatus: { ...knownStatus("e:acc", "lender"), gapIds: ["gap:a"] },
+        latestAttemptStatus: { ...knownStatus("e:lat", "lender"), gapIds: ["gap:b"] },
+      },
+    });
+    const keys = res.contributions[0]!.factors!.map((f) => `${f.componentKey}:${f.scoringDisposition}`);
+    expect(keys).toContain("reserve:inherited-backing:synthetic-parent:lender-book:accepted-source:excluded-pipeline");
+    expect(keys).toContain("reserve:inherited-backing:synthetic-parent:lender-book:latest-attempt:excluded-uncurated");
+  });
 });
 
 describe("same-parent inheritance threshold", () => {

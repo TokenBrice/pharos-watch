@@ -554,8 +554,8 @@ describe("fdusd-independent-assurance (AOGB ISAE 3000 limited assurance)", () =>
 
 const FIXTURE_PDF_BYTES = new TextEncoder().encode("%PDF-1.7\nfixture\n");
 
-const VIEWER_URL = "https://fwc.widen.net/s/bbtmltgbgf/fidelity-digital-assets---fidd-reserve-attestation-report---september-2026";
-const OCTOBER_VIEWER_URL = "https://fwc.widen.net/s/nextreport/fidelity-digital-assets---fidd-reserve-attestation-report---october-2026";
+const VIEWER_URL = "https://fwc.widen.net/s/bk9ks59hxt/fidelity-digital-assets---fidd-reserve-attestation-report---october";
+const NOVEMBER_VIEWER_URL = "https://fwc.widen.net/s/nextreport/fidelity-digital-assets---fidd-reserve-attestation-report---november";
 const CDN_PDF_URL =
   "https://cf-store.widencdn.net/fwc/1/4/7/147b4558-cc40-4196-b5a8-d5ad517e019a.pdf?response-content-type=application%2Fpdf";
 
@@ -572,15 +572,13 @@ function fidelityIndex(indexHtml: string) {
       : { status: 403, body: "Forbidden" };
 }
 
-function fiddIndexFixture(withViewerLink = true): string {
-  return `<html><body>${withViewerLink
-    ? `<a href="${VIEWER_URL}">September</a>`
-    : ""}<a href="https://fwc.widen.net/s/gbhfm2zv87/fidelity-digital-assets---fidd-reserve-attestation-report---june-2026">June</a></body></html>`;
+function fiddIndexFixture(extraInAccordion = ""): string {
+  return `<html><body><h5 class="coh-accordion-title"><a href="#y2026">2026</a></h5><div id="y2026"><a href="${VIEWER_URL}">October</a><a href="https://fwc.widen.net/s/bbtmltgbgf/fidelity-digital-assets---fidd-reserve-attestation-report---september-2026">September</a>${extraInAccordion}</div></body></html>`;
 }
 
 function viewerFixture(withDownloadAnchor = true): string {
-  return `<html><head><title>Fidelity-Digital-Assets---FIDD-Reserve-Attestation-Report---September-2026.pdf</title></head><body>${withDownloadAnchor
-    ? `<a id="download" href="/content/azzc1igqzr/original/Fidelity-Digital-Assets---FIDD-Reserve-Attestation-Report---September-2026.pdf?u=5lvvtn&amp;download=true"><span>Download</span></a>`
+  return `<html><head><title>Fidelity-Digital-Assets---FIDD-Reserve-Attestation-Report---October.pdf</title></head><body>${withDownloadAnchor
+    ? `<a id="download" href="/content/oulzoztl4p/original/Fidelity-Digital-Assets---FIDD-Reserve-Attestation-Report---October.pdf?u=zfczv1&amp;download=true"><span>Download</span></a>`
     : ""}</body></html>`;
 }
 
@@ -633,23 +631,23 @@ describe("fidd-independent-assurance (PwC FIDD examination)", () => {
     vi.restoreAllMocks();
   });
 
-  it("reviews the September 30, 2026 PwC examination with the September 30 column figures", () => {
+  it("reviews the October 30, 2026 PwC examination with the October 30 column figures", () => {
     const manifest = getIndependentAssuranceManifest("FIDD");
     expect(manifest.assuranceTier).toBe("independent-assurance");
     expect(manifest.attestor).toBe("PricewaterhouseCoopers LLP");
     expect(manifest.conclusion).toBe("unmodified");
-    expect(manifest.reportAsOf).toBe("2026-09-30T17:00:00-04:00");
-    expect(manifest.reportIssuedAt).toBe("2026-10-26T23:59:00-04:00");
+    expect(manifest.reportAsOf).toBe("2026-10-30T17:00:00-04:00");
+    expect(manifest.reportIssuedAt).toBe("2026-11-24T23:59:00-04:00");
     expect(manifest.assets).toEqual([
-      { code: "cash-deposits", label: expect.stringContaining("Cash deposits held in bank deposit accounts"), amount: "20789144.46" },
-      { code: "us-treasury-bills", label: "U.S. Treasury bills (September 30 column)", amount: "31252677.97" },
+      { code: "cash-deposits", label: expect.stringContaining("Cash deposits held in bank deposit accounts"), amount: "20446256.98" },
+      { code: "us-treasury-bills", label: "U.S. Treasury bills (October 30 column)", amount: "36556390.08" },
     ]);
     expect(manifest.liabilities).toEqual([
-      { code: "ethereum", label: expect.stringContaining("Ethereum Mainnet tokens"), amount: "49440407" },
+      { code: "ethereum", label: expect.stringContaining("Ethereum Mainnet tokens"), amount: "47410463" },
     ]);
     expect(reconcileIndependentAssuranceManifest(manifest)).toMatchObject({
-      computedAssetTotal: "52041822.43",
-      liabilityTotal: "49440407",
+      computedAssetTotal: "57002647.06",
+      liabilityTotal: "47410463",
       reportedAssetDifference: "0",
       reportedLiabilityDifference: "0",
       reserveShortfall: "0",
@@ -663,9 +661,12 @@ describe("fidd-independent-assurance (PwC FIDD examination)", () => {
     expect(definition.redemptionTelemetry).toEqual({ capacity: "none", fee: "none" });
   });
 
-  it("derives the report year from dated viewer and PDF names", () => {
+  it("derives the report year from dated viewer/PDF names or accordion year context", () => {
     expect(fiddReportDate("https://fwc.widen.net/s/id/report---august26", "")).toBe("2026-08-31");
-    expect(fiddReportDate(VIEWER_URL, "")).toBe("2026-09-30");
+    expect(fiddReportDate("https://fwc.widen.net/s/bbtmltgbgf/fidelity-digital-assets---fidd-reserve-attestation-report---september-2026", "")).toBe("2026-09-30");
+    expect(fiddReportDate(VIEWER_URL, "FIDD report year:2026")).toBe("2026-10-30");
+    expect(fiddReportDate(VIEWER_URL, "")).toBeNull();
+    expect(fiddReportDate(NOVEMBER_VIEWER_URL, "FIDD report year:2026")).toBe("2026-11-30");
     expect(fiddReportDate("https://fwc.widen.net/content/report---august-2026.pdf", "")).toBe("2026-08-31");
     expect(fiddReportDate("https://fwc.widen.net/content/report---january2027.pdf", "")).toBe("2027-01-31");
   });
@@ -674,27 +675,36 @@ describe("fidd-independent-assurance (PwC FIDD examination)", () => {
     const reviewed = getIndependentAssuranceManifest("FIDD");
     // The newer viewer is unreachable: discovery must not depend on it.
     const network = installAdapterNetwork({
-      html: { [VIEWER_URL]: viewerFixture(), [OCTOBER_VIEWER_URL]: { status: 503, body: "unavailable" } },
+      html: { [VIEWER_URL]: viewerFixture(), [NOVEMBER_VIEWER_URL]: { status: 503, body: "unavailable" } },
     });
     const profile = fiddIndependentAssuranceProfile(fiddParams().viewerUrlPattern);
     const prepared = await profile.prepareIndexHtml!(
-      `${fiddIndexFixture()}<a href="${VIEWER_URL}">September again</a><a href="${OCTOBER_VIEWER_URL}">October</a>`,
+      fiddIndexFixture(`<a href="${VIEWER_URL}">October again</a><a href="${NOVEMBER_VIEWER_URL}">November</a>`),
       new AbortController().signal, undefined, reviewed,
     );
     expect(prepared).toMatchObject({
-      html: expect.stringContaining("September-2026.pdf"),
-      newerUnreviewedReport: { reportDate: "2026-10-31", reportUrl: OCTOBER_VIEWER_URL },
+      html: expect.stringContaining("October.pdf"),
+      newerUnreviewedReport: { reportDate: "2026-11-30", reportUrl: NOVEMBER_VIEWER_URL },
     });
     expect(network.requests.map((request) => request.url)).toEqual([VIEWER_URL]);
   });
 
-  it("rejects two distinct reviewed-period viewers", async () => {
+  it("rejects a yearless viewer link outside any year accordion and duplicate reviewed-period viewers", async () => {
     const reviewed = getIndependentAssuranceManifest("FIDD");
     installAdapterNetwork({ html: { [VIEWER_URL]: viewerFixture() } });
     const profile = fiddIndependentAssuranceProfile(fiddParams().viewerUrlPattern);
     await expect(profile.prepareIndexHtml!(
-      `${fiddIndexFixture()}<a href="${VIEWER_URL.replace("bbtmltgbgf", "otherviewer")}">September</a>`,
+      `<a href="${VIEWER_URL}">October outside accordion</a>`,
       new AbortController().signal, undefined, reviewed,
+    )).rejects.toThrow("no dated attestation viewer link found");
+    const altOct = VIEWER_URL.replace("bk9ks59hxt", "otherviewer");
+    await expect(profile.prepareIndexHtml!(
+      fiddIndexFixture(`<a href="${altOct}">October revised</a>`),
+      new AbortController().signal, undefined, reviewed,
+    )).resolves.toMatchObject({ newerUnreviewedReport: { reportDate: "2026-10-31", reportUrl: altOct } });
+    await expect(profile.prepareIndexHtml!(
+      fiddIndexFixture(`<a href="https://fwc.widen.net/s/otherviewer/fidelity-digital-assets---fidd-reserve-attestation-report---september-2026">September dup</a>`),
+      new AbortController().signal, undefined, { ...reviewed, reportDate: "2026-09-30" },
     )).rejects.toThrow("reviewed-period viewer link is missing or duplicated");
   });
 

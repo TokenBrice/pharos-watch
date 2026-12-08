@@ -6,7 +6,7 @@ export const DEX_MEASURED_QUOTE_SURFACE = "dex-measured-execution-quotes";
 export const DEX_SHADOW_MEASURED_TARGET_SURFACE = "dex-shadow-measured-execution-targets";
 export const DEX_SHADOW_MEASURED_QUOTE_SURFACE = "dex-shadow-measured-execution-quotes";
 
-const MEASURED_EXECUTION_STORAGE_FORMATS = ["row", "cohort-json"] as const;
+const MEASURED_EXECUTION_STORAGE_FORMATS = ["cohort-json"] as const;
 export type MeasuredExecutionStorageFormat = (typeof MEASURED_EXECUTION_STORAGE_FORMATS)[number];
 export const DEX_MEASURED_COHORT_STORAGE_FORMAT = "cohort-json" as const;
 
@@ -59,8 +59,9 @@ function readStorageFormatFromMetadataJson(
 }
 
 /**
- * Legacy row-format generations omit `storageFormat` and read back as `"row"`.
- * Unknown or conflicting markers fail closed so unreadable formats never masquerade as empty.
+ * All active generations use `"cohort-json"`. Missing, unknown, legacy, or
+ * conflicting storage-format markers fail closed so unreadable generations
+ * never masquerade as empty.
  */
 export function resolveMeasuredExecutionStorageFormat(
   row: Pick<SurfaceGenerationRow, "validation_summary_json" | "dependency_snapshot_json">,
@@ -79,7 +80,11 @@ export function resolveMeasuredExecutionStorageFormat(
       `Torn ${context} storage format: validation=${fromValidation} dependency=${fromDependency}`,
     );
   }
-  return fromValidation ?? fromDependency ?? "row";
+  const resolved = fromValidation ?? fromDependency;
+  if (resolved === undefined) {
+    throw new Error(`Unsupported ${context} storage format: missing`);
+  }
+  return resolved;
 }
 
 export function measuredGenerationId(prefix: string, nowSec: number): string {
@@ -204,25 +209,14 @@ export async function loadSupersededQuoteGenerations(input: {
          AND history_generation.published_at IS NOT NULL AND history_generation.published_at >= ?${ceilingFilter}
          AND history_generation.expected_rows IS NOT NULL
          AND history_generation.published_rows = history_generation.expected_rows
-         AND history_generation.expected_rows = CASE
-           WHEN history_generation.validation_summary_json IS NOT NULL
-             AND json_valid(history_generation.validation_summary_json)
-             AND json_extract(history_generation.validation_summary_json, '$.storageFormat') = 'cohort-json'
-           THEN (
-             SELECT COALESCE(SUM(complete_cohorts.record_count), 0)
-             FROM dex_measured_execution_quote_cohorts complete_cohorts
-             WHERE complete_cohorts.generation_id = history_generation.generation_id
-           )
-           WHEN history_generation.validation_summary_json IS NULL
-             OR (json_valid(history_generation.validation_summary_json)
-               AND COALESCE(json_extract(history_generation.validation_summary_json, '$.storageFormat'), 'row') = 'row')
-           THEN (
-             SELECT COUNT(*)
-             FROM dex_measured_execution_quotes complete_quotes
-             WHERE complete_quotes.generation_id = history_generation.generation_id
-           )
-           ELSE -1
-         END
+         AND history_generation.validation_summary_json IS NOT NULL
+         AND json_valid(history_generation.validation_summary_json)
+         AND json_extract(history_generation.validation_summary_json, '$.storageFormat') = 'cohort-json'
+         AND history_generation.expected_rows = (
+           SELECT COALESCE(SUM(complete_cohorts.record_count), 0)
+           FROM dex_measured_execution_quote_cohorts complete_cohorts
+           WHERE complete_cohorts.generation_id = history_generation.generation_id
+         )
        ORDER BY history_generation.published_at DESC, history_generation.generation_id DESC`,
         )
         .bind(

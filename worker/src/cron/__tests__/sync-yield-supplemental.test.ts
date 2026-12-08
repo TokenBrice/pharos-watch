@@ -268,9 +268,10 @@ describe("syncYieldSupplemental", () => {
         [pendleKey, familyRow(START_SEC - 25 * 3600)],
         [backoffKey, backoffRow(START_SEC - 60, "x-ratelimit-weekly-reset", START_SEC - 3 * 86400)],
       ]));
-      const { meta } = await runSync();
+      const { meta } = await runSync({ pendleApiKey: "pendle-key" });
 
       expect(fetchPendleMarketSources).toHaveBeenCalledTimes(1);
+      expect(fetchPendleMarketSources).toHaveBeenCalledWith(undefined, "pendle-key");
       expect(meta.familyCacheResults?.pendle).toBe("empty-published");
     });
 

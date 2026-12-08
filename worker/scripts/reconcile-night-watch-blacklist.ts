@@ -476,6 +476,7 @@ async function loadKycRipTronBalances(
 ): Promise<Map<string, number>> {
   const { rows } = await fetchKycRipRows<KycRipCurrentBalanceRow>({
     mode: "current-balances",
+    chains: ["TRON"],
     timeoutMs,
     minRows: 100,
     providerUrl: providerUrl ?? undefined,

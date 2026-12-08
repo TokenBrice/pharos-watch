@@ -45,7 +45,7 @@ describe("pinned eEARN Sui supply", () => {
     expect(await read()).toBe(7752490070268n);
     expect(post.mock.calls[0][1].variables.coinType).toBe(EEARN_SUI_COIN_TYPE);
   });
-  it.each(["missing", "type", "decimals", "negative", "overflow", "stale", "future", "errors"])(
+  it.each(["missing", "type", "decimals", "negative", "overflow", "stale", "future", "errors", "envelope"])(
     "rejects %s evidence", async (failure) => {
       const value = response();
       const contents = value.data.object.asMoveObject.contents;
@@ -55,7 +55,7 @@ describe("pinned eEARN Sui supply", () => {
       if (failure === "negative") contents.json.receipt_token_treasury_cap.total_supply.value = "-1";
       if (failure === "overflow") contents.json.receipt_token_treasury_cap.total_supply.value = "18446744073709551616";
       if (failure === "stale" || failure === "future") value.data.checkpoint.timestamp = new Date(Date.now() + (failure === "stale" ? -601000 : 601000)).toISOString();
-      post.mockResolvedValue(failure === "errors" ? { ...value, errors: [{}] } : value);
+      post.mockResolvedValue(failure === "envelope" ? "bad" : failure === "errors" ? { ...value, errors: [{}] } : value);
       await expect(read()).rejects.toThrow();
     },
   );

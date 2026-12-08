@@ -51,13 +51,14 @@ describe("runHourlyYieldSlot", () => {
     vi.clearAllMocks();
   });
 
-  it("runs the four-hourly supplemental entrypoint without Pendle credential plumbing", async () => {
+  it("forwards optional PENDLE_API_KEY in the four-hourly supplemental entrypoint", async () => {
     const { runtime, signal, reportProgress } = buildRuntime();
     runtime.scheduleKey = "fourHourlyYieldSupplemental";
+    runtime.env.PENDLE_API_KEY = "pendle-secret";
     await runYieldSupplementalSlot(runtime);
     expect(mocks.syncYieldSupplemental).toHaveBeenCalledWith(
       runtime.db, signal, runtime.chainRpcs, reportProgress,
-      { families: INDEPENDENT_SUPPLEMENTAL_SOURCE_FAMILY_KEYS },
+      { families: INDEPENDENT_SUPPLEMENTAL_SOURCE_FAMILY_KEYS, pendleApiKey: "pendle-secret" },
     );
   });
 
@@ -95,7 +96,11 @@ describe("runHourlyYieldSlot", () => {
       signal,
       runtime.chainRpcs,
       reportProgress,
-      { families: INDEPENDENT_SUPPLEMENTAL_SOURCE_FAMILY_KEYS, catchUpMinMarkerAgeSec: CRON_SCHEDULE_CADENCES.fourHourlyYieldSupplemental.intervalSec },
+      {
+        families: INDEPENDENT_SUPPLEMENTAL_SOURCE_FAMILY_KEYS,
+        catchUpMinMarkerAgeSec: CRON_SCHEDULE_CADENCES.fourHourlyYieldSupplemental.intervalSec,
+        pendleApiKey: undefined,
+      },
     );
     expect(mocks.fetchTbillRate).toHaveBeenCalledWith(runtime.db, signal, runtime.env, {
       minRegistryAgeSec: HOURLY_TBILL_MIN_REGISTRY_AGE_SEC,

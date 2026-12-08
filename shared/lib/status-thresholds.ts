@@ -474,6 +474,11 @@ export function getMissingPriceTileSeverity(unacknowledgedMissingCount: number):
 // --- CoinGecko comparison thresholds ---
 /** Percent gap (Pharos vs CoinGecko) above which a coin's cross-source price is flagged as divergent. */
 export const STATUS_COINGECKO_PRICE_DIFF_THRESHOLD_PCT = 5;
+/**
+ * CoinGecko 24h volume (USD) below which a CoinGecko-sourced Pharos price compared with CoinGecko itself is a
+ * timing self-comparison of a micro-volume quote, not cross-source drift; such rows are counted, not flagged.
+ */
+export const STATUS_COINGECKO_SELF_DIFF_MIN_VOLUME_USD = 1_000;
 
 // --- Reserve metadata drift thresholds ---
 /** Drift threshold expressed in raw delta points of the reserve composition score (NOT percentage). */

@@ -58,9 +58,10 @@ const GLOBAL_BUDGET_LIMIT = 200;
 const CRITICAL_CONFIG_BUDGET_LIMIT = 60;
 const CRITICAL_BRIDGE_CONFIG_BUDGET_LIMIT = 150;
 const EXTENDED_CONFIG_BUDGET_LIMIT = 25;
-// One extended-tier coverage or supply-proof repair. Eight requests fund a one-page scan with supply boundaries and a cold
-// head read for all but four of the 127 extended configs; four more fund transaction-context batches.
-const EXTENDED_REPAIR_RESERVE_REQUESTS = 12;
+// One extended-tier coverage or supply-proof repair. Eight to nine requests fund a one-page scan with supply boundaries
+// and a cold head read; the remaining headroom covers block-timestamp and transaction-context batches on active
+// Ethereum contracts (e.g. DOLA/syrupUSDC/EURS/USYC) without crowding the 4h extended rotation cycle.
+const EXTENDED_REPAIR_RESERVE_REQUESTS = 24;
 const DEGRADE_CONSECUTIVE_THRESHOLD = 2;
 const ERROR_CONSECUTIVE_THRESHOLD = 3;
 

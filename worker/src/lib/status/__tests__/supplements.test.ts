@@ -138,6 +138,34 @@ describe("loadStatusSupplements", () => {
     }
   });
 
+  it("withholds only micro-volume CoinGecko self-comparisons, keeping cross-source and unknown-volume drift", async () => {
+    vi.mocked(loadStablecoinsCache).mockResolvedValueOnce({
+      kind: "ok", updatedAt: NOW, payload: { peggedAssets: [
+        { id: "usdc-circle", geckoId: "usd-coin", price: 1.2, priceSource: "coingecko" },
+        { id: "pyusd-paypal", geckoId: "paypal-usd", price: 1.2, priceSource: "coingecko" },
+        { id: "usdt-tether", geckoId: "tether", price: 1.2, priceSource: "coingecko" },
+        { id: "iusd-initia", geckoId: "initia-usd", price: 1.2, priceSource: "dex-promoted" },
+        { id: "susd-solayer", geckoId: "solayer-usd", price: 1.2, priceSource: "protocol-redeem" },
+      ] },
+    } as StablecoinsCacheLoadResult);
+    vi.mocked(hasUsableStablecoinsPayload).mockReturnValue(true);
+    const quote = (usd_24h_vol?: number) => ({ usd: 1, last_updated_at: NOW - 30, ...(usd_24h_vol === undefined ? {} : { usd_24h_vol }) });
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(Response.json({
+      "usd-coin": quote(999.99), "paypal-usd": quote(), tether: quote(1_000), "initia-usd": quote(12), "solayer-usd": quote(0),
+    }));
+    try {
+      const { coingeckoPriceDiff } = await loadStatusSupplements(statusDb(), NOW, {}, "key");
+      expect(new URL(String(fetchMock.mock.calls[0]![0])).searchParams.get("include_24hr_vol")).toBe("true");
+      expect(fetchMock).toHaveBeenCalledOnce();
+      expect(coingeckoPriceDiff).toMatchObject({ comparedCoins: 5, mismatchedCount: 4, suppressedMicroVolumeSelfComparisons: 1 });
+      expect(coingeckoPriceDiff!.rows.map((row) => row.stablecoinId).sort())
+        .toEqual(["iusd-initia", "pyusd-paypal", "susd-solayer", "usdt-tether"]);
+    } finally {
+      fetchMock.mockRestore();
+      vi.mocked(hasUsableStablecoinsPayload).mockReturnValue(false);
+    }
+  });
+
   it("publishes null suppression flags when dispatch metadata omits them", async () => {
     const supplements = await loadStatusSupplements(statusDb(), NOW, {});
 
