@@ -92,17 +92,29 @@ export function resolveMintBurnWatermark(
  * with their data snapshot, so a concurrent dirty-hour mark can never be admitted.
  */
 export async function readMintBurnWindowContext(
-  db: D1Database, nowSec: number, configs: readonly MintBurnContractConfig[],
+  db: D1Database,
+  nowSec: number,
+  configs: readonly MintBurnContractConfig[],
+  options?: { signal?: AbortSignal; waitOutResourceWindow?: boolean },
 ) {
   const end = mintBurnHourlyWindow(nowSec, 1).end;
   const start = end - 90 * DAY_SECONDS - MINT_BURN_WATERMARK_MAX_AGE_SEC;
   const transitionActive = start < MINT_BURN_LEGACY_CUTOVER;
-  const results = await db.batch([
-    prepareMintBurnScanCoverage(db, configs, start, end),
-    prepareMintBurnAdmissions(db),
-    prepareMintBurnPublicationPolicy(db),
-    ...(transitionActive ? [prepareMintBurnLegacyEvidence(db, configs)] : []),
-  ]);
+  const retryOptions = (options?.waitOutResourceWindow ?? (options?.signal !== undefined))
+    ? { waitOutResourceWindow: true }
+    : undefined;
+  const results = await runWithOverloadRetry(
+    () =>
+      db.batch([
+        prepareMintBurnScanCoverage(db, configs, start, end),
+        prepareMintBurnAdmissions(db),
+        prepareMintBurnPublicationPolicy(db),
+        ...(transitionActive ? [prepareMintBurnLegacyEvidence(db, configs)] : []),
+      ]),
+    3,
+    options?.signal,
+    retryOptions,
+  );
   const scanRows = results[0] as D1Result<MintBurnScanSegment>;
   const segments = decodeMintBurnScanCoverage(scanRows);
   const previouslyScanned = new Set(scanRows.results.filter((row) => row.dirty_hour_ts == null).map((row) => row.config_key));

@@ -7,7 +7,8 @@ export function isRetriableD1OverloadError(err: unknown): boolean {
     msg.includes("Requests queued for too long") ||
     msg.includes("D1 DB storage operation exceeded timeout") ||
     msg.includes("D1_ERROR: internal error; reference") ||
-    msg.includes("Network connection lost")
+    msg.includes("Network connection lost") ||
+    msg.includes("Currently processing a long-running import")
   );
 }
 
@@ -33,6 +34,10 @@ export const D1_HEAVY_STATEMENT_IDLE_RATIO = 3;
 
 export function isD1ResourceWindowError(err: unknown): boolean {
   return String(err).includes("consumed within a 10 second window");
+}
+
+function isD1LongRunningImportError(err: unknown): boolean {
+  return String(err).includes("Currently processing a long-running import");
 }
 
 export interface OverloadRetryOptions {
@@ -61,7 +66,10 @@ export async function runWithOverloadRetry<T>(
         throw err;
       }
       if (signal?.aborted) throw d1AbortReason(signal);
-      const waitOutWindow: boolean = options?.waitOutResourceWindow === true && !waitedOutWindow && isD1ResourceWindowError(err);
+      const waitOutWindow: boolean =
+        options?.waitOutResourceWindow === true
+        && !waitedOutWindow
+        && (isD1ResourceWindowError(err) || isD1LongRunningImportError(err));
       const delayMs = waitOutWindow
         ? D1_RESOURCE_WINDOW_MS + Math.round(Math.random() * 1_000)
         : Math.round(150 * 2 ** attempt * (0.5 + Math.random() * 0.5));

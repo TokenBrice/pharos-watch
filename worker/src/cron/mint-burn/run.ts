@@ -175,7 +175,10 @@ export class MintBurnRun {
     const configsDisabled = disabledConfigReasons.size;
     const contractsTotal = allTrackableConfigs.length;
     await syncMintBurnPublicationPolicy(db, disabledPublicationKeys, runTimestamp, allActiveConfigs.map(configKey));
-    const publicationContext = await readMintBurnWindowContext(db, runTimestamp, allActiveConfigs);
+    const publicationContext = await readMintBurnWindowContext(db, runTimestamp, allActiveConfigs, {
+      signal,
+      waitOutResourceWindow: true,
+    });
     // Also the retention-protection set: a leg the scan treats as pending — including
     // a previously admitted one pending reactivation — can hold a mid-hour cursor and
     // still owe the rest of that hour's raw siblings. Never-admitted disabled legs
@@ -441,7 +444,10 @@ export class MintBurnRun {
       failuresTruncated: pendingMaterializationFailures.length > 12,
     };
     completion.metadata.publication = mintBurnPublicationMetadata(
-      (await readMintBurnWindowContext(db, runTimestamp, allActiveConfigs)).publication,
+      (await readMintBurnWindowContext(db, runTimestamp, allActiveConfigs, {
+        signal,
+        waitOutResourceWindow: true,
+      })).publication,
     );
     completion.metadata.coverageRepairs = phaseResult.coverageRepairs ?? [];
     if (dailyReconciliation) completion.metadata.dailyReconciliation = dailyReconciliation;
