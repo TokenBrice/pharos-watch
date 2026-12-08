@@ -11,7 +11,7 @@ import {
   type ApiMetaEnvelope,
 } from "@pharos/contracts/api-meta";
 import type { StablecoinReservesResponse } from "@shared/types/live-reserves";
-import type { SupplyHistoryPoint } from "@shared/types/supply";
+import type { SupplyHistoryPoint, SupplyObservationProvenance } from "@shared/types/supply";
 import type { SafetyGrade } from "@shared/types/report-card-grade";
 import type { ThreatBand } from "@shared/lib/classification";
 import { buildRequestUrl } from "@/lib/api-url";
@@ -43,6 +43,16 @@ export interface DetailSnapshotSafetyAssessment {
   liquidityScore: number | null;
 }
 
+/**
+ * Partial-chain supply provenance factored out of a detail snapshot's supply-history lane. `records` holds each
+ * distinct compacted record once; `points` pairs a supply-history point index (strictly increasing) with its
+ * record index. A point without a pair carries no recorded provenance (unknown coverage, never complete).
+ */
+export interface DetailSnapshotSupplyHistoryProvenance {
+  records: SupplyObservationProvenance[];
+  points: Array<[pointIndex: number, recordIndex: number]>;
+}
+
 export interface StablecoinDetailSnapshot {
   version: 1;
   stablecoinId: string;
@@ -51,7 +61,9 @@ export interface StablecoinDetailSnapshot {
   updatedAt: { liveSummary?: number; supplyHistory?: number; safetyAssessment?: number };
   lanes: {
     liveSummary?: StablecoinLiveSummary;
+    /** Read through `readDetailSnapshotSupplyHistory`, which rejoins `supplyHistoryProvenance`. */
     supplyHistory?: SupplyHistoryPoint[];
+    supplyHistoryProvenance?: DetailSnapshotSupplyHistoryProvenance;
     safetyAssessment?: DetailSnapshotSafetyAssessment;
   };
 }

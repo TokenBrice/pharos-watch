@@ -23,9 +23,12 @@ import { classifySupplyCoverage } from "@shared/lib/supply-provenance";
 import {
   StablecoinDetailResponseSchema,
   SupplyHistoryResponseSchema,
+  SupplyObservationProvenanceSchema,
   type SupplyHistoryPoint,
+  type SupplyObservationProvenance,
 } from "@shared/types/supply";
-import type { StablecoinDetailSnapshot } from "../../src/lib/api";
+import type { DetailSnapshotSupplyHistoryProvenance, StablecoinDetailSnapshot } from "../../src/lib/api";
+import { readDetailSnapshotSupplyHistory } from "../../src/lib/detail-snapshot";
 import { normalizeStablecoinLiveSummary, projectStablecoinLiveSummary } from "@shared/lib/stablecoin-live-summary";
 import { StablecoinLiveSummarySchema, type StablecoinLiveSummary } from "@shared/types/stablecoin-live-summary";
 import { STABLECOIN_DETAIL_SUPPLY_HISTORY_DAYS } from "../../src/lib/api-query-descriptors";
@@ -88,18 +91,77 @@ function roundSignificant(value: number): number {
   return Number(value.toPrecision(DETAIL_SNAPSHOT_HISTORY_SIGNIFICANT_DIGITS));
 }
 
+type SupplyChainGuardChain = NonNullable<SupplyObservationProvenance["supplyChainGuard"]>["chains"][number];
+
 /**
- * Same points and dates; an unavailable price stays null. Only partial-chain provenance (the one state the
- * detail chart acts on) is kept verbatim; other provenance is dropped to fit the byte budget and reads as
- * unrecorded there, never as complete.
+ * The partial-chain provenance the detail chart acts on, reduced to schema-required real fields so that
+ * `classifySupplyCoverage` and `classifySupplyAmountCoverage` read exactly as on the full record: source,
+ * clock, guard reason/status, `partialCoverage` when set, and its unavailable chains (the first chain when the
+ * guard publishes a remainder without one). Optional chain evidence (`chainId`, reviewed-exclusion URLs,
+ * repairs, read clocks), the market quote and the native-quantity flag are dropped; duplicate chains collapse.
  */
-function compactSupplyHistory(points: readonly SupplyHistoryPoint[]): SupplyHistoryPoint[] {
-  return points.map(({ supplyProvenance, ...point }) => ({
-    ...point,
-    circulatingUsd: roundSignificant(point.circulatingUsd),
-    price: point.price === null ? null : roundSignificant(point.price),
-    ...(classifySupplyCoverage(supplyProvenance) === "partial" ? { supplyProvenance } : {}),
-  }));
+function compactPartialSupplyProvenance(provenance: SupplyObservationProvenance): SupplyObservationProvenance {
+  const guard = provenance.supplyChainGuard!;
+  const unavailable = guard.chains.filter((chain) => chain.resolution === "unavailable");
+  const chains = new Map<string, SupplyChainGuardChain>();
+  for (const chain of unavailable.length ? unavailable : guard.chains.slice(0, 1)) {
+    const compact: SupplyChainGuardChain = {
+      chainLabel: chain.chainLabel,
+      listCurrentUsd: chain.listCurrentUsd === null ? null : roundSignificant(chain.listCurrentUsd),
+      baselineUsd: roundSignificant(chain.baselineUsd),
+      baselineObservedAt: chain.baselineObservedAt,
+      baselineSource: chain.baselineSource,
+      resolution: chain.resolution,
+    };
+    chains.set(JSON.stringify(compact), compact);
+  }
+  return {
+    supplySource: provenance.supplySource,
+    supplyObservedAt: provenance.supplyObservedAt,
+    supplyChainGuard: {
+      reason: guard.reason,
+      status: guard.status,
+      ...(guard.partialCoverage === true ? { partialCoverage: true as const } : {}),
+      chains: [...chains.values()],
+    },
+  };
+}
+
+interface CompactSupplyHistory {
+  points: SupplyHistoryPoint[];
+  provenance?: DetailSnapshotSupplyHistoryProvenance;
+}
+
+/**
+ * Same points and dates; an unavailable price stays null. Native-quantity and valuation fields, which no
+ * snapshot reader uses, are dropped (absent reads as unrecorded, never zero). Only partial-chain provenance
+ * (the one state the detail chart acts on) is kept, compacted and factored into a deduplicated sidecar that
+ * `readDetailSnapshotSupplyHistory` rejoins: a guard repeats verbatim across days, so a 90-day partial history
+ * costs one record. Other provenance is dropped to fit the byte budget and reads as unrecorded there, never as
+ * complete.
+ */
+function compactSupplyHistory(source: readonly SupplyHistoryPoint[]): CompactSupplyHistory {
+  const records: SupplyObservationProvenance[] = [];
+  const recordIndexByKey = new Map<string, number>();
+  const pairs: DetailSnapshotSupplyHistoryProvenance["points"] = [];
+  const points = source.map((point, pointIndex): SupplyHistoryPoint => {
+    if (classifySupplyCoverage(point.supplyProvenance) === "partial") {
+      const record = compactPartialSupplyProvenance(point.supplyProvenance!);
+      const key = JSON.stringify(record);
+      let recordIndex = recordIndexByKey.get(key);
+      if (recordIndex === undefined) {
+        recordIndex = records.push(record) - 1;
+        recordIndexByKey.set(key, recordIndex);
+      }
+      pairs.push([pointIndex, recordIndex]);
+    }
+    return {
+      date: point.date,
+      circulatingUsd: roundSignificant(point.circulatingUsd),
+      price: point.price === null ? null : roundSignificant(point.price),
+    };
+  });
+  return { points, ...(pairs.length ? { provenance: { records, points: pairs } } : {}) };
 }
 
 export function selectStaleDetailSnapshotRefreshIds(
@@ -162,7 +224,8 @@ export function buildStablecoinDetailSnapshots(inputs: SnapshotInputs): Stableco
   const readScoresLatestRow = inputs.readScoresLatestRow ?? getScoresLatestSnapshotRow;
   return TRACKED_STABLECOINS.map((coin) => {
     const liveSummary = inputs.liveSummariesById.get(coin.id);
-    const supplyHistory = inputs.supplyHistoryById.get(coin.id);
+    const sourceHistory = inputs.supplyHistoryById.get(coin.id);
+    const supplyHistory = sourceHistory ? compactSupplyHistory(sourceHistory) : null;
     const snapshot: StablecoinDetailSnapshot = {
       version: 1,
       stablecoinId: coin.id,
@@ -170,13 +233,16 @@ export function buildStablecoinDetailSnapshots(inputs: SnapshotInputs): Stableco
       updatedAt: inputs.updatedAtById.get(coin.id) ?? {},
       lanes: {
         ...(liveSummary ? { liveSummary } : {}),
-        ...(supplyHistory ? { supplyHistory: compactSupplyHistory(supplyHistory) } : {}),
+        ...(supplyHistory ? { supplyHistory: supplyHistory.points } : {}),
+        ...(supplyHistory?.provenance ? { supplyHistoryProvenance: supplyHistory.provenance } : {}),
       },
     };
     let cappedSnapshot = snapshot;
     let snapshotBytes = serializedSnapshotBytes(cappedSnapshot);
     if (snapshotBytes > DETAIL_SNAPSHOT_TARGET_BYTES && cappedSnapshot.lanes.supplyHistory) {
-      const { supplyHistory: _oversizedSupplyHistory, ...lanes } = cappedSnapshot.lanes;
+      const {
+        supplyHistory: _oversizedSupplyHistory, supplyHistoryProvenance: _oversizedProvenance, ...lanes
+      } = cappedSnapshot.lanes;
       console.warn(
         `[stablecoin-detail-snapshots] Omitting supply history for ${coin.id}: ` +
         `${snapshotBytes} byte envelope exceeds the ${DETAIL_SNAPSHOT_TARGET_BYTES / 1024} KiB target`,
@@ -237,6 +303,17 @@ export function validateStablecoinDetailSnapshot(snapshot: unknown): StablecoinD
   }
   if (candidate.lanes.liveSummary) StablecoinLiveSummarySchema.parse(candidate.lanes.liveSummary);
   if (candidate.lanes.supplyHistory) SupplyHistoryResponseSchema.parse(candidate.lanes.supplyHistory);
+  if (candidate.lanes.supplyHistoryProvenance) {
+    const { records, points } = candidate.lanes.supplyHistoryProvenance;
+    if (!Array.isArray(records) || !Array.isArray(points) || points.length === 0
+      || points.some((pair) => !Array.isArray(pair) || pair.length !== 2)) {
+      throw new Error("Detail snapshot supply-history provenance is malformed");
+    }
+    for (const record of records) SupplyObservationProvenanceSchema.parse(record);
+    if (!readDetailSnapshotSupplyHistory(candidate as StablecoinDetailSnapshot)) {
+      throw new Error("Detail snapshot supply-history provenance does not align with its supply-history lane");
+    }
+  }
   if (candidate.lanes.safetyAssessment) {
     const assessment = candidate.lanes.safetyAssessment;
     const nullableNumber = (value: unknown) => value === null || (typeof value === "number" && Number.isFinite(value));
