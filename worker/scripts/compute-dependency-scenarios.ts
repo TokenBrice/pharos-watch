@@ -4,6 +4,7 @@ import { pathToFileURL } from "node:url";
 import { spawnSync } from "node:child_process";
 import { performance } from "node:perf_hooks";
 import { createHash, randomUUID } from "node:crypto";
+import { setTimeout as delay } from "node:timers/promises";
 import { DependencyScenarioArtifactSchema, DEPENDENCY_SCENARIOS_CACHE_PREFIX, type DependencyScenarioArtifact } from "@shared/types/dependency-scenarios";
 import { DEPENDENCY_SCENARIO_CHUNK_BYTES, DEPENDENCY_SCENARIO_CHUNK_STORAGE_FORMAT, DEPENDENCY_SCENARIO_READER_CAPABILITY_HEADER, DEPENDENCY_SCENARIO_READER_VERSION_HEADER } from "@shared/types/dependency-scenario-storage";
 import { chunkDependencyScenarioPayload, reassembleDependencyScenarioPayload } from "@shared/lib/dependency-scenario-storage";
@@ -27,6 +28,10 @@ const DEPENDENCY_SCENARIOS_RETAINED_ARTIFACT_COUNT = 24;
 const DEPENDENCY_SCENARIO_ORPHAN_GRACE_SEC = 86_400;
 const DEPENDENCY_SCENARIO_CHUNK_PRUNE_LIMIT = 500;
 const DEPENDENCY_SCENARIO_PUBLICATION_DEADLINE_MS = 15 * 60_000;
+const D1_REST_QUERY_TIMEOUT_MS = 30_000;
+const D1_REST_MAX_ATTEMPTS = 4;
+const D1_REST_BASE_RETRY_DELAY_MS = 1_000;
+const D1_TRANSIENT_ERROR_RE = /overloaded|currently processing a long-running import|database is locked|sqlite_busy|too many requests|temporarily unavailable|internal error|timed? ?out|reset because its code was updated|try again/i;
 
 function verificationStamp(source: ReportCardsV9CurrentResponse, artifactBytes: string): string {
   const identity = source.safetyScoreIdentity;
@@ -68,32 +73,153 @@ export function verifyAcceptedPublicationCards(
 
 const USAGE = `Usage: node --expose-gc --import tsx worker/scripts/compute-dependency-scenarios.ts --mode <plan|resolve-source|compute|publish> --out-dir <path> [--input <capture.json>] [--publication <publication.json>] [--trusted-ref <ref>]
 Plan exports the production capture and accepted publication. Resolve-source selects the newest trusted first-parent commit whose committed evaluator manifest matches the accepted publication, without executing it. Compute without --publication is a local replay only and cannot be published. Publish verifies immutable payload bytes before advancing the commit marker.`;
-/** Executes one read-only or mutating D1 call; production spawns Wrangler, tests inject a SQLite-backed executor. */
-export type DependencyScenarioRemote = (...args: string[]) => string;
-function defaultRemote(...args: string[]): string {
-  const run = spawnSync("npx", ["--no-install", "wrangler", "d1", "execute", "stablecoin-db", "--remote", "--json", ...args], { cwd: resolve("worker"), encoding: "utf8", maxBuffer: 50_000_000, timeout: DEPENDENCY_SCENARIO_PUBLICATION_DEADLINE_MS });
-  if (run.status !== 0) throw new Error(`D1 command failed: ${run.stderr || run.stdout}`);
-  return run.stdout;
+export type D1QueryParam = string | number | null;
+export interface D1QueryStatementResult {
+  results: Record<string, unknown>[];
+  success: boolean;
 }
-const sqlString = (value: string) => `'${value.replaceAll("'", "''")}'`;
-function readRemote(remote: DependencyScenarioRemote, key: string): string | null {
-  // SAFETY: sqlString quotes and escapes the interpolated cache key as a SQL string literal.
-  const result = JSON.parse(remote("--command", `SELECT value FROM cache WHERE key = ${sqlString(key)}`));
-  return result[0]?.results[0]?.value ?? null;
+/** Executes one parameterized D1 statement via REST /query (or a test SQLite executor). */
+export type DependencyScenarioD1Query = (sql: string, params?: readonly D1QueryParam[]) => Promise<D1QueryStatementResult[]>;
+
+export function resolveD1DatabaseId(
+  env: NodeJS.ProcessEnv = process.env,
+  wranglerTomlPath = resolve("worker/wrangler.toml"),
+): string {
+  const envId = env.CLOUDFLARE_D1_DATABASE_ID?.trim();
+  if (envId) {
+    if (!/^[0-9a-f-]{36}$/i.test(envId)) {
+      throw new Error("Invalid CLOUDFLARE_D1_DATABASE_ID");
+    }
+    return envId;
+  }
+  const config = readFileSync(wranglerTomlPath, "utf8");
+  const bindings = config.split(/^\[\[d1_databases\]\]\s*$/m).slice(1).map((section) => section.split(/^\[/m, 1)[0] ?? "");
+  const db = bindings.find((section) => /^binding\s*=\s*"DB"\s*$/m.test(section));
+  const id = db?.match(/^database_id\s*=\s*"([0-9a-f-]+)"\s*$/m)?.[1];
+  if (!id) throw new Error(`Could not resolve D1 DB database_id from ${wranglerTomlPath}`);
+  return id;
 }
 
-function readActivePublicVersion(remote: DependencyScenarioRemote) {
-  const result: unknown = JSON.parse(remote("--command", "SELECT value, updated_at FROM cache WHERE key = 'worker-active-version:public'"));
+interface CloudflareD1Envelope {
+  success?: boolean;
+  errors?: Array<{ code?: number; message?: string }>;
+  result?: D1QueryStatementResult[];
+}
+
+export function createCloudflareD1Query(options: {
+  env?: NodeJS.ProcessEnv;
+  fetchImpl?: typeof fetch;
+  wranglerTomlPath?: string;
+  maxAttempts?: number;
+  baseRetryDelayMs?: number;
+  deadlineAtMs?: number;
+} = {}): DependencyScenarioD1Query {
+  const env = options.env ?? process.env;
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const accountId = env.CLOUDFLARE_ACCOUNT_ID?.trim() ?? "";
+  const apiToken = env.CLOUDFLARE_API_TOKEN?.trim() ?? "";
+  if (!/^[a-f0-9]{32}$/i.test(accountId) || !apiToken) {
+    throw new Error("Dependency scenario D1 REST query requires CLOUDFLARE_ACCOUNT_ID (32 hex chars) and CLOUDFLARE_API_TOKEN");
+  }
+  const databaseId = resolveD1DatabaseId(env, options.wranglerTomlPath);
+  const url = `https://api.cloudflare.com/client/v4/accounts/${accountId}/d1/database/${databaseId}/query`;
+  const maxAttempts = Math.max(1, options.maxAttempts ?? D1_REST_MAX_ATTEMPTS);
+  const baseRetryDelayMs = Math.max(0, options.baseRetryDelayMs ?? D1_REST_BASE_RETRY_DELAY_MS);
+
+  return async (sql: string, params: readonly D1QueryParam[] = []): Promise<D1QueryStatementResult[]> => {
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      if (options.deadlineAtMs !== undefined && Date.now() >= options.deadlineAtMs) {
+        throw new Error("dependency-scenarios-publication-deadline-exceeded");
+      }
+      let retryable = false;
+      let lastError: Error;
+      try {
+        const response = await fetchImpl(url, {
+          method: "POST",
+          redirect: "error",
+          signal: AbortSignal.timeout(D1_REST_QUERY_TIMEOUT_MS),
+          headers: {
+            Authorization: `Bearer ${apiToken}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(params.length > 0 ? { sql, params } : { sql }),
+        });
+        const text = await response.text();
+        let body: CloudflareD1Envelope | null = null;
+        try {
+          body = text ? JSON.parse(text) as CloudflareD1Envelope : null;
+        } catch {
+          body = null;
+        }
+        const errorDetail = body?.errors?.map((err) => `${err.code ?? ""}:${err.message ?? ""}`).filter(Boolean).join("; ")
+          || text.slice(0, 300);
+        if (!response.ok) {
+          retryable = response.status === 429 || response.status >= 500 || D1_TRANSIENT_ERROR_RE.test(errorDetail);
+          lastError = new Error(`D1 REST query HTTP ${response.status}: ${errorDetail}`);
+        } else if (
+          body?.success !== true
+          || !Array.isArray(body.result)
+          || body.result.length !== 1
+          || body.result[0]?.success !== true
+          || !Array.isArray(body.result[0]?.results)
+        ) {
+          retryable = D1_TRANSIENT_ERROR_RE.test(errorDetail);
+          lastError = new Error(`D1 REST query envelope invalid: ${errorDetail || "missing result"}`);
+        } else {
+          return body.result;
+        }
+      } catch (error) {
+        retryable = true;
+        lastError = error instanceof Error ? error : new Error(String(error));
+      }
+
+      if (!retryable || attempt >= maxAttempts) {
+        throw lastError;
+      }
+      const backoffMs = baseRetryDelayMs * 2 ** (attempt - 1);
+      if (options.deadlineAtMs !== undefined && Date.now() + backoffMs >= options.deadlineAtMs) {
+        throw new Error("dependency-scenarios-publication-deadline-exceeded");
+      }
+      if (backoffMs > 0) await delay(backoffMs);
+    }
+    throw new Error("D1 REST query exhausted retries");
+  };
+}
+
+const sqlString = (value: string) => `'${value.replaceAll("'", "''")}'`;
+function bindSqlLiteralParams(sql: string, params: readonly D1QueryParam[] = []): string {
+  let index = 0;
+  return sql.replace(/\?/g, () => {
+    if (index >= params.length) throw new Error("Missing SQL parameter binding");
+    const value = params[index++];
+    if (value === null) return "NULL";
+    return typeof value === "number" ? String(value) : sqlString(value);
+  });
+}
+function defaultWranglerReadOnlyQuery(sql: string, params: readonly D1QueryParam[] = []): Promise<D1QueryStatementResult[]> {
+  const command = bindSqlLiteralParams(sql, params);
+  const run = spawnSync("npx", ["--no-install", "wrangler", "d1", "execute", "stablecoin-db", "--remote", "--json", "--command", command], { cwd: resolve("worker"), encoding: "utf8", maxBuffer: 50_000_000, timeout: DEPENDENCY_SCENARIO_PUBLICATION_DEADLINE_MS });
+  if (run.status !== 0) throw new Error(`D1 command failed: ${run.stderr || run.stdout}`);
+  return Promise.resolve(JSON.parse(run.stdout) as D1QueryStatementResult[]);
+}
+async function readRemote(queryD1: DependencyScenarioD1Query, key: string): Promise<string | null> {
+  const result = await queryD1("SELECT value FROM cache WHERE key = ?", [key]);
+  const value = result[0]?.results[0]?.value;
+  return typeof value === "string" ? value : null;
+}
+
+async function readActivePublicVersion(queryD1: DependencyScenarioD1Query) {
+  const result = await queryD1("SELECT value, updated_at FROM cache WHERE key = 'worker-active-version:public'");
   if (!Array.isArray(result)) return null;
-  const first: unknown = result[0];
+  const first = result[0];
   if (!first || typeof first !== "object" || !("results" in first) || !Array.isArray(first.results)
     || !("success" in first) || first.success !== true) return null;
   return parseActiveWorkerVersionMarker(first.results[0], "public");
 }
 
-async function requireChunkReader(remote: DependencyScenarioRemote, expectedVersion?: string): Promise<string> {
+async function requireChunkReader(queryD1: DependencyScenarioD1Query, expectedVersion?: string): Promise<string> {
   try {
-    const active = readActivePublicVersion(remote);
+    const active = await readActivePublicVersion(queryD1);
     if (!active || (expectedVersion !== undefined && active.workerVersion !== expectedVersion)) throw new Error("active-reader-identity-unavailable");
     const response = await fetch("https://api.pharos.watch/api/dependency-scenarios/v1", {
       cache: "no-store", headers: { "Cache-Control": "no-cache" }, signal: AbortSignal.timeout(10_000),
@@ -103,14 +229,17 @@ async function requireChunkReader(remote: DependencyScenarioRemote, expectedVers
       && response.headers.get(DEPENDENCY_SCENARIO_READER_VERSION_HEADER) === active.workerVersion;
     // Only headers are proof inputs; release the body before another connection.
     await response.body?.cancel();
-    if (!supported || readActivePublicVersion(remote)?.workerVersion !== active.workerVersion) throw new Error("active-reader-capability-unproven");
+    if (!supported || (await readActivePublicVersion(queryD1))?.workerVersion !== active.workerVersion) throw new Error("active-reader-capability-unproven");
     return active.workerVersion;
   } catch (error) {
     throw Object.assign(new Error("dependency-scenarios-chunk-reader-unavailable"), { cause: error });
   }
 }
-export async function main(argv: readonly string[] = process.argv.slice(2), options: { remote?: DependencyScenarioRemote } = {}): Promise<void> {
-  const remote = options.remote ?? defaultRemote;
+export async function main(
+  argv: readonly string[] = process.argv.slice(2),
+  options: { queryD1?: DependencyScenarioD1Query; env?: NodeJS.ProcessEnv; fetchImpl?: typeof fetch } = {},
+): Promise<void> {
+  const env = options.env ?? process.env;
   const { values } = parseStrictCliArgs(argv, { options: { mode: { type: "string" }, "out-dir": { type: "string" }, input: { type: "string" }, publication: { type: "string" }, "trusted-ref": { type: "string" } } });
   if (writeCliHelpIfRequested(values, USAGE)) return;
   assertCliUsage(typeof values["out-dir"] === "string", "--out-dir is required");
@@ -123,11 +252,26 @@ export async function main(argv: readonly string[] = process.argv.slice(2), opti
   // A new plan or an unverified/rejected compute must never reuse an old stamp.
   if (values.mode !== "publish") rmSync(stampPath, { force: true });
   if (values.mode === "plan") {
+    const queryD1 = options.queryD1 ?? (
+      env.CLOUDFLARE_API_TOKEN?.trim() && env.CLOUDFLARE_ACCOUNT_ID?.trim()
+        ? createCloudflareD1Query({ env, fetchImpl: options.fetchImpl })
+        : defaultWranglerReadOnlyQuery
+    );
     // Read one snapshot so HTTP caching or a concurrent publication cannot split generations.
     const [chunkStart, chunkEnd] = SAFETY_SCORE_V9_PUBLICATION_CHUNK_KEY_RANGE;
-    const raw = JSON.parse(remote("--command", `SELECT key, value, updated_at FROM cache WHERE key IN ('${SAFETY_SCORE_V9_CACHE_KEYS.publication}', '${SAFETY_SCORE_V9_CACHE_KEYS.publicationHealth}', '${SAFETY_SCORE_V9_PUBLICATION_REPLAY_CACHE_KEY}', '${SAFETY_SCORE_V9_PUBLICATION_REPLAY_BASE_CACHE_KEY}') OR (key >= '${chunkStart}' AND key < '${chunkEnd}')`));
+    const raw = await queryD1(
+      "SELECT key, value, updated_at FROM cache WHERE key IN (?, ?, ?, ?) OR (key >= ? AND key < ?)",
+      [
+        SAFETY_SCORE_V9_CACHE_KEYS.publication,
+        SAFETY_SCORE_V9_CACHE_KEYS.publicationHealth,
+        SAFETY_SCORE_V9_PUBLICATION_REPLAY_CACHE_KEY,
+        SAFETY_SCORE_V9_PUBLICATION_REPLAY_BASE_CACHE_KEY,
+        chunkStart,
+        chunkEnd,
+      ],
+    );
     const replayRows = parseSafetyScoreV9PublicationReplayCacheRows(raw);
-    const rows: Array<{ key: string; value: string; updated_at: number }> = raw[0].results;
+    const rows = raw[0].results as Array<{ key: string; value: string; updated_at: number }>;
     const publicationRow = rows.find(row => row.key === SAFETY_SCORE_V9_CACHE_KEYS.publication);
     const healthRow = rows.find(row => row.key === SAFETY_SCORE_V9_CACHE_KEYS.publicationHealth);
     if (!publicationRow || !healthRow) throw new Error("accepted-publication-snapshot-unavailable");
@@ -178,49 +322,54 @@ export async function main(argv: readonly string[] = process.argv.slice(2), opti
     const digest = createHash("sha256").update(bytes).digest("hex");
     const key = `${DEPENDENCY_SCENARIOS_CACHE_PREFIX}artifact:${digest}`;
     const startedAtMs = Date.now();
+    const deadlineAtMs = startedAtMs + DEPENDENCY_SCENARIO_PUBLICATION_DEADLINE_MS;
+    const queryD1 = options.queryD1 ?? createCloudflareD1Query({ env, fetchImpl: options.fetchImpl, deadlineAtMs });
     const writingKey = `${DEPENDENCY_SCENARIOS_CACHE_PREFIX}writing:${randomUUID()}`;
     const chunked = Buffer.byteLength(bytes) > DEPENDENCY_SCENARIO_CHUNK_BYTES;
     const assertPublicationDeadline = () => {
       if (Date.now() - startedAtMs >= DEPENDENCY_SCENARIO_PUBLICATION_DEADLINE_MS) throw new Error("dependency-scenarios-publication-deadline-exceeded");
     };
-    const readerVersion = chunked ? await requireChunkReader(remote) : null;
-    const writeRow = (rowKey: string, value: string, updatedAtSec = artifact.computedAtSec) => {
+    const readerVersion = chunked ? await requireChunkReader(queryD1) : null;
+    const writeRow = async (rowKey: string, value: string, updatedAtSec = artifact.computedAtSec) => {
       assertPublicationDeadline();
-      const sqlPath = resolve(directory, "publish.sql");
-      writeFileSync(sqlPath, `INSERT INTO cache (key,value,updated_at) VALUES (${sqlString(rowKey)},${sqlString(value)},${updatedAtSec}) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at;`);
-      remote("--file", sqlPath);
-      if (readRemote(remote, rowKey) !== value) throw new Error(`Readback mismatch for ${rowKey}`);
+      await queryD1(
+        "INSERT INTO cache (key,value,updated_at) VALUES (?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at",
+        [rowKey, value, updatedAtSec],
+      );
+      if (await readRemote(queryD1, rowKey) !== value) throw new Error(`Readback mismatch for ${rowKey}`);
     };
     // Immutable content first. An unsuccessful readback never advances latest.
     try {
       if (!chunked) {
-        writeRow(key, bytes);
+        await writeRow(key, bytes);
       } else {
-        writeRow(writingKey, key, Math.floor(startedAtMs / 1000));
+        await writeRow(writingKey, key, Math.floor(startedAtMs / 1000));
         const { manifest, chunks } = chunkDependencyScenarioPayload(bytes);
-        const sqlPath = resolve(directory, "publish.sql");
-        // One bounded statement per call: no unbounded D1 batch or parallel
-        // connections. Conflicting immutable rows are checked, never overwritten.
+        // One bounded parameterized REST /query per call: never acquires D1
+        // /import locks, and conflicting immutable rows are checked, never overwritten.
         for (const chunk of chunks) {
           assertPublicationDeadline();
-          writeFileSync(sqlPath, `INSERT INTO dependency_scenario_payload_chunks (payload_id,chunk_index,value,byte_length,sha256) VALUES (${sqlString(key)},${chunk.chunk_index},${sqlString(chunk.value)},${chunk.byte_length},${sqlString(chunk.sha256)}) ON CONFLICT(payload_id,chunk_index) DO NOTHING;`);
-          remote("--file", sqlPath);
+          await queryD1(
+            "INSERT INTO dependency_scenario_payload_chunks (payload_id,chunk_index,value,byte_length,sha256) VALUES (?,?,?,?,?) ON CONFLICT(payload_id,chunk_index) DO NOTHING",
+            [key, chunk.chunk_index, chunk.value, chunk.byte_length, chunk.sha256],
+          );
         }
-        // SAFETY: sqlString quotes and escapes the interpolated payload key as a SQL string literal.
-        const readback = JSON.parse(remote("--command", `SELECT chunk_index,value,byte_length,sha256 FROM dependency_scenario_payload_chunks WHERE payload_id = ${sqlString(key)} ORDER BY chunk_index`));
+        const readback = await queryD1(
+          "SELECT chunk_index,value,byte_length,sha256 FROM dependency_scenario_payload_chunks WHERE payload_id = ? ORDER BY chunk_index",
+          [key],
+        );
         if (reassembleDependencyScenarioPayload(manifest, readback[0]?.results ?? [], digest) !== bytes) throw new Error(`Readback mismatch for ${key}`);
         // Reprove activation after staging; deployment may have changed meanwhile.
-        await requireChunkReader(remote, readerVersion!);
+        await requireChunkReader(queryD1, readerVersion!);
         // The manifest is immutable payload metadata, not the commit marker.
-        writeRow(key, JSON.stringify(manifest));
+        await writeRow(key, JSON.stringify(manifest));
       }
-      if (chunked && readActivePublicVersion(remote)?.workerVersion !== readerVersion) throw new Error("dependency-scenarios-chunk-reader-unavailable");
-      writeRow(`${DEPENDENCY_SCENARIOS_CACHE_PREFIX}latest`, key);
+      if (chunked && (await readActivePublicVersion(queryD1))?.workerVersion !== readerVersion) throw new Error("dependency-scenarios-chunk-reader-unavailable");
+      await writeRow(`${DEPENDENCY_SCENARIOS_CACHE_PREFIX}latest`, key);
     } finally {
       if (chunked) {
         try {
-          // SAFETY: writingKey uses a fixed prefix plus this attempt's generated UUID, is SQL-escaped, and deletes only that exact owned marker.
-          remote("--command", `DELETE FROM cache WHERE key = ${sqlString(writingKey)}`);
+          await queryD1("DELETE FROM cache WHERE key = ?", [writingKey]);
         } catch (error) {
           console.warn(`Dependency scenario writing marker cleanup failed: ${error instanceof Error ? error.message : String(error)}`);
         }
@@ -229,16 +378,22 @@ export async function main(argv: readonly string[] = process.argv.slice(2), opti
     // Prune only after the new marker's successful readback. The marker lookup
     // stays inside this statement so a changed marker can never lose its row.
     try {
-      const artifactKeys = sqlString(`${DEPENDENCY_SCENARIOS_CACHE_PREFIX}artifact:*`);
-      const markerKey = sqlString(`${DEPENDENCY_SCENARIOS_CACHE_PREFIX}latest`);
-      // SAFETY: both keys are fixed module constants passed through sqlString and the LIMIT is the integer DEPENDENCY_SCENARIOS_RETAINED_ARTIFACT_COUNT constant; no external input reaches the SQL.
-      remote("--command", `DELETE FROM cache WHERE key GLOB ${artifactKeys} AND key <> (SELECT value FROM cache WHERE key = ${markerKey}) AND key NOT IN (SELECT key FROM cache WHERE key GLOB ${artifactKeys} ORDER BY updated_at DESC, key DESC LIMIT ${DEPENDENCY_SCENARIOS_RETAINED_ARTIFACT_COUNT})`);
+      const artifactKeys = `${DEPENDENCY_SCENARIOS_CACHE_PREFIX}artifact:*`;
+      const markerKey = `${DEPENDENCY_SCENARIOS_CACHE_PREFIX}latest`;
+      await queryD1(
+        "DELETE FROM cache WHERE key GLOB ? AND key <> (SELECT value FROM cache WHERE key = ?) AND key NOT IN (SELECT key FROM cache WHERE key GLOB ? ORDER BY updated_at DESC, key DESC LIMIT ?)",
+        [artifactKeys, markerKey, artifactKeys, DEPENDENCY_SCENARIOS_RETAINED_ARTIFACT_COUNT],
+      );
       const cutoff = Math.floor(Date.now() / 1000) - DEPENDENCY_SCENARIO_ORPHAN_GRACE_SEC;
-      const writingKeys = sqlString(`${DEPENDENCY_SCENARIOS_CACHE_PREFIX}writing:*`);
-      // SAFETY: deletion selects at most the fixed row limit, protects current/latest/retained payloads and live writing markers, and admits only chunks older than the fixed grace period; all strings use sqlString.
-      remote("--command", `DELETE FROM dependency_scenario_payload_chunks WHERE rowid IN (SELECT c.rowid FROM dependency_scenario_payload_chunks c WHERE c.created_at < ${cutoff} AND c.payload_id <> ${sqlString(key)} AND c.payload_id <> COALESCE((SELECT value FROM cache WHERE key = ${markerKey}), '') AND NOT EXISTS (SELECT 1 FROM cache WHERE key = c.payload_id) AND NOT EXISTS (SELECT 1 FROM cache WHERE key GLOB ${writingKeys} AND value = c.payload_id AND updated_at >= ${cutoff}) AND NOT EXISTS (SELECT 1 FROM dependency_scenario_payload_chunks recent WHERE recent.payload_id = c.payload_id AND recent.created_at >= ${cutoff}) ORDER BY c.created_at, c.payload_id, c.chunk_index LIMIT ${DEPENDENCY_SCENARIO_CHUNK_PRUNE_LIMIT})`);
-      // SAFETY: writing keys are fixed-prefix filtered and age-bounded; the inner SELECT caps stale marker deletion to 50 rows. The 24-hour grace exceeds the publisher's enforced 15-minute write deadline.
-      remote("--command", `DELETE FROM cache WHERE key IN (SELECT key FROM cache WHERE key GLOB ${writingKeys} AND updated_at < ${cutoff} ORDER BY updated_at, key LIMIT 50)`);
+      const writingKeys = `${DEPENDENCY_SCENARIOS_CACHE_PREFIX}writing:*`;
+      await queryD1(
+        "DELETE FROM dependency_scenario_payload_chunks WHERE rowid IN (SELECT c.rowid FROM dependency_scenario_payload_chunks c WHERE c.created_at < ? AND c.payload_id <> ? AND c.payload_id <> COALESCE((SELECT value FROM cache WHERE key = ?), '') AND NOT EXISTS (SELECT 1 FROM cache WHERE key = c.payload_id) AND NOT EXISTS (SELECT 1 FROM cache WHERE key GLOB ? AND value = c.payload_id AND updated_at >= ?) AND NOT EXISTS (SELECT 1 FROM dependency_scenario_payload_chunks recent WHERE recent.payload_id = c.payload_id AND recent.created_at >= ?) ORDER BY c.created_at, c.payload_id, c.chunk_index LIMIT ?)",
+        [cutoff, key, markerKey, writingKeys, cutoff, cutoff, DEPENDENCY_SCENARIO_CHUNK_PRUNE_LIMIT],
+      );
+      await queryD1(
+        "DELETE FROM cache WHERE key IN (SELECT key FROM cache WHERE key GLOB ? AND updated_at < ? ORDER BY updated_at, key LIMIT 50)",
+        [writingKeys, cutoff],
+      );
     } catch (error) {
       console.warn(`Dependency scenario artifact pruning failed; publication remains committed: ${error instanceof Error ? error.message : String(error)}`);
     }

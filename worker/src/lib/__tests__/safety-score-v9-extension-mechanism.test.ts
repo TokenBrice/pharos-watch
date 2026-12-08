@@ -28,6 +28,8 @@ import { compileSafetyScoreV9FactSetFromFixedInput as compileFacts } from "../sa
 import { V9TypedReviewGapClassificationSchema } from "@shared/types/safety-score-v9-causes";
 import type { V9EvidenceCauseScope } from "@shared/types/safety-score-v9-causes";
 import { v9TypedMechanismReview } from "../safety-score-v9/fact-set-context";
+import { buildSafetyScoreV9BaselineExtension } from "../safety-score-v9/extension";
+import { mintMeta } from "./safety-score-v9-reserve-admission.test-support";
 import { reviewPin, reviewSource, supported } from "./safety-score-v9-fact-builders.test-support";
 
 type MechanismMeta = Pick<StablecoinMeta, "id" | "reserves" | "reserveReview" | "custodyProfile" | "proofOfReserves">;
@@ -980,4 +982,33 @@ describe("typed mechanism reviews", () => {
     expect(rows.find((row) => row.componentKey === "assuranceAndReconciliation")?.reviewedAt).toBe(authoredReviewedAt);
     expect(rows.find((row) => row.componentKey === "assuranceAndReconciliation")?.reviewedAt).not.toBe("2026-10-30");
   });
+});
+
+describe("resolved archetype review evidence without a current curated overlay", () => {
+  it.each(["ucits-trs-fund", "shared-reserve", "protocol-position"] as const)(
+    "publishes a resolved %s archetype review as the mechanism-risk-review evidence",
+    (archetype) => {
+      const meta = mintMeta("alpha", {
+        mechanismArchetype: archetype,
+        mechanismArchetypeReview: {
+          disposition: "resolved" as const,
+          ...reviewPin("2026-07-19", [reviewSource("Exact token claim", "https://example.com/exact-token")]),
+          rationale: "Exact deployed token holder claim established by pinned primary evidence.",
+        },
+        proofOfReserves: ATTESTED_META.proofOfReserves,
+      });
+      const fixed = makeV9FixedInput({ assetId: "alpha", clockSec: STUB_CLOCK_SEC });
+      const asset = buildSafetyScoreV9BaselineExtension(fixed, { metaById: new Map([["alpha", meta]]) }).assets[0]!;
+      expect(asset.mechanismRiskReview?.archetype).toBe(archetype);
+      // No curated overlay exists for the fixture, so the archetype review itself is the bound evidence.
+      const row = asset.researchEvidence.find((r) => r.sourceId === "stablecoin.mechanismArchetypeReview");
+      expect(row).toMatchObject({
+        maxAgeSec: V9_CANDIDATE_POLICY_V1.policy.semantic.evidence.evidenceExpiry.mechanismOverlayMaxAgeSec,
+        observedAtSec: Date.parse("2026-07-19T00:00:00Z") / 1000,
+        url: "https://example.com/exact-token",
+      });
+      expect(asset.componentEvidence.find((r) => r.componentKey === "mechanism-risk-review")?.evidenceKeys).toContain(row!.evidenceKey);
+      expect(asset.researchEvidence.some((r) => r.sourceId === "safety-score-v9.mechanism-review-overlay")).toBe(false);
+    },
+  );
 });

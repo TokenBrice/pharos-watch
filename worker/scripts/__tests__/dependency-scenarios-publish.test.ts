@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { appendFileSync, chmodSync, cpSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync, existsSync } from "node:fs";
+import { appendFileSync, cpSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -25,7 +25,7 @@ import { applySafetyScoreV9GradeHysteresis } from "@shared/lib/safety-score-v9/g
 import { scoreToGrade } from "@shared/types/safety-score-v9-grade";
 import { sha256Hex } from "@shared/lib/sha256";
 import { buildSafetyScoreV9AcceptedPublicationBaseline, type SafetyScoreV9AcceptedPublicationBaseline } from "../../src/lib/safety-score-v9/publication-assessment";
-import { verifyAcceptedPublicationCards, main } from "../compute-dependency-scenarios";
+import { verifyAcceptedPublicationCards, main, createCloudflareD1Query, resolveD1DatabaseId, type D1QueryParam, type DependencyScenarioD1Query } from "../compute-dependency-scenarios";
 import { runSafetyScoreV9ReplayCli } from "../replay-safety-score-v9";
 import { runReportCardsFixedInputCaptureCli } from "../capture-report-cards-fixed-input";
 import { localRegistrySnapshot, registrySnapshotFingerprint } from "../lib/safety-score-v9-registry";
@@ -44,48 +44,15 @@ const markerKey = `${DEPENDENCY_SCENARIOS_CACHE_PREFIX}latest`;
 const artifactPrefix = `${DEPENDENCY_SCENARIOS_CACHE_PREFIX}artifact:`;
 const readerVersion = "12345678-1234-4234-8234-123456789abc";
 
-// This Wrangler executable runs the publisher's actual SQL against SQLite,
-// rather than returning mock echoes, and exposes readback/failure boundaries.
-const WRANGLER_SIMULATOR = `#!/usr/bin/env node
-const fs = require('node:fs');
-const { DatabaseSync } = require('node:sqlite');
-const args = process.argv.slice(2);
-const sql = args.includes('--file') ? fs.readFileSync(args[args.indexOf('--file') + 1], 'utf8') : args[args.indexOf('--command') + 1];
-const db = new DatabaseSync(process.env.SCENARIO_TEST_DB);
-const event = sql.includes('worker-active-version:public') ? 'read-capability' : sql.includes('dependency_scenario_payload_chunks') ? (sql.startsWith('INSERT') ? 'write-chunk' : sql.startsWith('DELETE') ? 'prune-chunks' : 'read-chunks') : sql.includes(':writing:') ? (sql.startsWith('INSERT') ? 'write-writing' : sql.startsWith('DELETE') ? sql.includes(' GLOB ') ? 'prune-writing' : 'clear-writing' : 'read-writing') : sql.startsWith('INSERT') ? (sql.includes(':latest') ? 'write-marker' : 'write-artifact') : sql.startsWith('DELETE') ? 'prune' : sql.includes(':latest') ? 'read-marker' : 'read-artifact';
-if (sql.startsWith('INSERT') && Buffer.byteLength(sql) >= 100000) {
- console.error('D1 statement size exceeded'); process.exit(1);
-}
-fs.appendFileSync(process.env.SCENARIO_TEST_EVENTS, JSON.stringify(event) + '\\n');
-if (event === 'prune' && process.env.SCENARIO_TEST_FAIL_PRUNE === '1') {
- console.error('simulated-prune-outage'); process.exit(1);
-}
-if (event === 'prune' && process.env.SCENARIO_TEST_MOVE_MARKER) {
- db.prepare('UPDATE cache SET value = ? WHERE key = ?').run(process.env.SCENARIO_TEST_MOVE_MARKER, process.env.SCENARIO_TEST_MARKER_KEY);
-}
-if (sql.startsWith('SELECT')) {
- let results = db.prepare(sql).all();
- if (event === 'read-artifact' && process.env.SCENARIO_TEST_BAD_READBACK === '1') results = [{value:'corrupt-readback'}];
- if (event === 'read-chunks' && process.env.SCENARIO_TEST_BAD_CHUNKS === 'missing') results.pop();
- if (event === 'read-chunks' && process.env.SCENARIO_TEST_BAD_CHUNKS === 'hash') results[0].sha256 = '0'.repeat(64);
- if (event === 'read-chunks' && process.env.SCENARIO_TEST_BAD_CHUNKS === 'whole-hash') {
-  results[0].value = results[0].value.replace('Publisher', 'Corrupted');
-  results[0].sha256 = require('node:crypto').createHash('sha256').update(results[0].value).digest('hex');
- }
- console.log(JSON.stringify([{results,success:true}]));
-} else {
- db.exec(sql); console.log(JSON.stringify([{results:[],success:true}]));
-}
-db.close();
-`;
 type ScenarioEnv = Partial<Record<"SCENARIO_TEST_FAIL_PRUNE" | "SCENARIO_TEST_MOVE_MARKER" | "SCENARIO_TEST_BAD_READBACK" | "SCENARIO_TEST_BAD_CHUNKS" | "SCENARIO_TEST_READER", string>>;
-function scenarioEvent(sql: string): string {
+function scenarioEvent(sql: string, params: readonly D1QueryParam[] = []): string {
+  const firstParam = String(params[0] ?? "");
   return sql.includes("worker-active-version:public") ? "read-capability"
     : sql.includes("dependency_scenario_payload_chunks") ? (sql.startsWith("INSERT") ? "write-chunk" : sql.startsWith("DELETE") ? "prune-chunks" : "read-chunks")
-    : sql.includes(":writing:") ? (sql.startsWith("INSERT") ? "write-writing" : sql.startsWith("DELETE") ? (sql.includes(" GLOB ") ? "prune-writing" : "clear-writing") : "read-writing")
-    : sql.startsWith("INSERT") ? (sql.includes(":latest") ? "write-marker" : "write-artifact")
+    : firstParam.includes(":writing:") ? (sql.startsWith("INSERT") ? "write-writing" : sql.startsWith("DELETE") ? (sql.includes(" GLOB ") ? "prune-writing" : "clear-writing") : "read-writing")
+    : sql.startsWith("INSERT") ? (firstParam.includes(":latest") ? "write-marker" : "write-artifact")
     : sql.startsWith("DELETE") ? "prune"
-    : sql.includes(":latest") ? "read-marker" : "read-artifact";
+    : firstParam.includes(":latest") ? "read-marker" : "read-artifact";
 }
 /**
  * Runs the publish/compute CLI in-process against the same SQLite fixture the
@@ -97,19 +64,16 @@ function createInProcessHarness(directory: string, databasePath: string) {
     const stdout: string[] = [], stderr: string[] = [];
     let clockOffsetMs = 0;
     const realNow = Date.now.bind(Date);
-    const remote = (...remoteArgs: string[]): string => {
-      const sql = remoteArgs.includes("--file")
-        ? readFileSync(remoteArgs[remoteArgs.indexOf("--file") + 1]!, "utf8")
-        : remoteArgs[remoteArgs.indexOf("--command") + 1]!;
+    const queryD1: DependencyScenarioD1Query = async (sql, params = []) => {
       const db = new DatabaseSync(databasePath);
       try {
-        const event = scenarioEvent(sql);
+        const event = scenarioEvent(sql, params);
         if (sql.startsWith("INSERT") && Buffer.byteLength(sql) >= 100_000) throw new Error("D1 command failed: D1 statement size exceeded");
         appendFileSync(eventsPath, `${JSON.stringify(event)}\n`);
         if (event === "prune" && env.SCENARIO_TEST_FAIL_PRUNE === "1") throw new Error("D1 command failed: simulated-prune-outage");
         if (event === "prune" && env.SCENARIO_TEST_MOVE_MARKER) db.prepare("UPDATE cache SET value = ? WHERE key = ?").run(env.SCENARIO_TEST_MOVE_MARKER, markerKey);
         if (sql.startsWith("SELECT")) {
-          let results = db.prepare(sql).all();
+          let results = db.prepare(sql).all(...params) as Record<string, unknown>[];
           if (event === "read-artifact" && env.SCENARIO_TEST_BAD_READBACK === "1") results = [{ value: "corrupt-readback" }];
           if (event === "read-chunks" && env.SCENARIO_TEST_BAD_CHUNKS === "missing") results.pop();
           if (event === "read-chunks" && env.SCENARIO_TEST_BAD_CHUNKS === "hash") results[0]!.sha256 = "0".repeat(64);
@@ -117,10 +81,10 @@ function createInProcessHarness(directory: string, databasePath: string) {
             results[0]!.value = String(results[0]!.value).replace("Publisher", "Corrupted");
             results[0]!.sha256 = createHash("sha256").update(String(results[0]!.value)).digest("hex");
           }
-          return JSON.stringify([{ results, success: true }]);
+          return [{ results, success: true }];
         }
-        db.exec(sql);
-        return JSON.stringify([{ results: [], success: true }]);
+        db.prepare(sql).run(...params);
+        return [{ results: [], success: true }];
       } finally { db.close(); }
     };
     let probes = 0;
@@ -139,7 +103,7 @@ function createInProcessHarness(directory: string, databasePath: string) {
     const warn = vi.spyOn(console, "warn").mockImplementation((...values) => { stderr.push(values.map(String).join(" ")); });
     const clock = vi.spyOn(Date, "now").mockImplementation(() => realNow() + clockOffsetMs);
     try {
-      await main(args, { remote });
+      await main(args, { queryD1 });
       return { status: 0, stdout: stdout.join("\n"), stderr: stderr.join("\n") };
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
@@ -164,10 +128,6 @@ function makeTempDirectory() {
 }
 
 function setup(payloadSize?: number, directory = makeTempDirectory()) {
-  const bin = resolve(directory, "bin");
-  mkdirSync(bin);
-  writeFileSync(resolve(bin, "npx"), WRANGLER_SIMULATOR);
-  chmodSync(resolve(bin, "npx"), 0o755);
   const databasePath = resolve(directory, "cache.sqlite");
   const db = new DatabaseSync(databasePath);
   db.exec("CREATE TABLE cache (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER NOT NULL)");
@@ -210,7 +170,7 @@ globalThis.fetch = async () => {
   return new Response('reader-proof-body', { status: mode === 'http-error' ? 503 : 200, headers });
 };`);
   const harness = createInProcessHarness(directory, databasePath);
-  const invokeSpawn = (extraEnv: Record<string, string> = {}) => spawnSync(process.execPath, ["--import", "tsx", "--import", readerShim, "worker/scripts/compute-dependency-scenarios.ts", "--mode", "publish", "--out-dir", directory], { cwd: process.cwd(), encoding: "utf8", timeout: 30_000, env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, SCENARIO_TEST_DB: databasePath, SCENARIO_TEST_EVENTS: resolve(directory, "events.jsonl"), SCENARIO_TEST_MARKER_KEY: markerKey, ...extraEnv } });
+  const invokeSpawn = (extraEnv: Record<string, string> = {}) => spawnSync(process.execPath, ["--import", "tsx", "--import", readerShim, "worker/scripts/compute-dependency-scenarios.ts", "--mode", "publish", "--out-dir", directory], { cwd: process.cwd(), encoding: "utf8", timeout: 30_000, env: { ...process.env, SCENARIO_TEST_DB: databasePath, SCENARIO_TEST_EVENTS: resolve(directory, "events.jsonl"), SCENARIO_TEST_MARKER_KEY: markerKey, ...extraEnv } });
   return { directory, databasePath, publishedKey, bytes, ...harness, invokeSpawn, events: () => readEvents(directory) };
 }
 function prepareComputeFixture(directory: string) {
@@ -815,4 +775,76 @@ describe("dependency scenario reader activation gate", () => {
       expect(db.prepare("SELECT count(*) AS count FROM cache WHERE key GLOB ?").get(`${DEPENDENCY_SCENARIOS_CACHE_PREFIX}writing:*`)?.count).toBe(0);
     } finally { db.close(); }
   }, 30_000);
+});
+
+describe("dependency scenario D1 REST /query transport", () => {
+  const validAccount = "a".repeat(32);
+
+  it("resolves DB database_id from worker/wrangler.toml and executes parameterized /query with retries on 5xx/overload", async () => {
+    const dbId = resolveD1DatabaseId({});
+    expect(dbId).toMatch(/^[0-9a-f-]{36}$/);
+    const calls: Array<{ url: string; body: { sql: string; params?: unknown[] } }> = [];
+    let attempt = 0;
+    const fetchImpl: typeof fetch = async (input, init) => {
+      attempt++;
+      calls.push({ url: String(input), body: JSON.parse(String(init?.body)) });
+      if (attempt === 1) return new Response("service unavailable", { status: 503 });
+      if (attempt === 2) return new Response(JSON.stringify({ success: false, errors: [{ code: 7500, message: "D1 DB is overloaded" }] }), { status: 400 });
+      return new Response(JSON.stringify({ success: true, result: [{ results: [{ value: "ok" }], success: true }] }), { status: 200 });
+    };
+    const queryD1 = createCloudflareD1Query({
+      env: { CLOUDFLARE_ACCOUNT_ID: validAccount, CLOUDFLARE_API_TOKEN: "tok-test" },
+      fetchImpl,
+      baseRetryDelayMs: 0,
+    });
+    const rows = await queryD1("INSERT INTO cache (key,value,updated_at) VALUES (?,?,?)", ["k", "v", 123]);
+    expect(rows[0]?.results).toEqual([{ value: "ok" }]);
+    expect(calls).toHaveLength(3);
+    expect(calls[0]!.url).toBe(`https://api.cloudflare.com/client/v4/accounts/${validAccount}/d1/database/${dbId}/query`);
+    expect(calls[0]!.url).not.toContain("/import");
+    expect(calls[0]!.body).toEqual({ sql: "INSERT INTO cache (key,value,updated_at) VALUES (?,?,?)", params: ["k", "v", 123] });
+  });
+
+  it("fails immediately on non-retriable 403 and rejects missing credentials", async () => {
+    expect(() => createCloudflareD1Query({ env: {} })).toThrow("CLOUDFLARE_ACCOUNT_ID");
+    let attempts = 0;
+    const queryD1 = createCloudflareD1Query({
+      env: { CLOUDFLARE_ACCOUNT_ID: validAccount, CLOUDFLARE_API_TOKEN: "tok-test" },
+      fetchImpl: async () => {
+        attempts++;
+        return new Response(JSON.stringify({ success: false, errors: [{ code: 10000, message: "Authentication error" }] }), { status: 403 });
+      },
+      baseRetryDelayMs: 0,
+    });
+    await expect(queryD1("SELECT 1")).rejects.toThrow("HTTP 403");
+    expect(attempts).toBe(1);
+  });
+
+  it("publishes via REST /query without writing publish.sql or touching /import", async () => {
+    const fixture = setup();
+    const urls: string[] = [];
+    const fetchImpl: typeof fetch = async (input, init) => {
+      urls.push(String(input));
+      const { sql, params = [] } = JSON.parse(String(init?.body)) as { sql: string; params?: D1QueryParam[] };
+      const db = new DatabaseSync(fixture.databasePath);
+      try {
+        const results = sql.startsWith("SELECT") ? db.prepare(sql).all(...params) : (db.prepare(sql).run(...params), []);
+        return new Response(JSON.stringify({ success: true, result: [{ results, success: true }] }), { status: 200 });
+      } finally { db.close(); }
+    };
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    try {
+      await main(["--mode", "publish", "--out-dir", fixture.directory], {
+        env: { CLOUDFLARE_ACCOUNT_ID: validAccount, CLOUDFLARE_API_TOKEN: "tok-test" },
+        fetchImpl,
+      });
+    } finally { log.mockRestore(); }
+    expect(urls.length).toBeGreaterThanOrEqual(4);
+    expect(urls.every((url) => url.endsWith("/query") && !url.includes("/import"))).toBe(true);
+    expect(existsSync(resolve(fixture.directory, "publish.sql"))).toBe(false);
+    const db = new DatabaseSync(fixture.databasePath);
+    try {
+      expect(db.prepare("SELECT value FROM cache WHERE key = ?").get(markerKey)?.value).toBe(fixture.publishedKey);
+    } finally { db.close(); }
+  });
 });

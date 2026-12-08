@@ -5,8 +5,13 @@ import {
   type DexMeasuredExecutionTarget,
 } from "@shared/types/measured-execution";
 import { CRON_SCHEDULE_CADENCES } from "@shared/lib/cron-cadences";
+import { sleepWithSignal } from "../../lib/abort";
 import { runChunkedInRead } from "../../lib/db";
-import { runWithOverloadRetry } from "../../lib/d1-overload-retry";
+import {
+  D1_HEAVY_STATEMENT_IDLE_RATIO,
+  D1_RESOURCE_WINDOW_MS,
+  runWithOverloadRetry,
+} from "../../lib/d1-overload-retry";
 import { runCappedPruneFamily } from "../shared/capped-delete";
 import {
   compareMeasuredKey,
@@ -78,6 +83,49 @@ export interface DexMeasuredQuoteOutcome {
 }
 
 export const DEX_MEASURED_EMPTY_POOL_REPROBE_SEC = 2 * CRON_SCHEDULE_CADENCES.halfHourlyMeasuredExecution.intervalSec;
+const EMPTY_POOL_QUARANTINE_LOOKBACK_GRACE_SEC = 120;
+
+interface QuarantineGenerationRow {
+  generation_id: string;
+  expected_rows: number | null;
+  published_rows: number | null;
+  dependency_snapshot_json: string | null;
+  validation_summary_json: string | null;
+  persisted_rows: number;
+}
+
+function readValidationPositiveEmptyPoolCount(validationSummaryJson: string | null): number | null {
+  if (validationSummaryJson == null) return null;
+  try {
+    const parsed = parsePersistedJson(validationSummaryJson, "empty-pool quarantine validation summary JSON");
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+    const count = (parsed as Record<string, unknown>).positiveEmptyPoolCount;
+    return typeof count === "number" && Number.isSafeInteger(count) && count >= 0 ? count : null;
+  } catch {
+    return null;
+  }
+}
+
+function resolveCompleteQuarantineGenerationFormat(
+  generation: QuarantineGenerationRow,
+): MeasuredExecutionStorageFormat | null {
+  try {
+    const storageFormat = resolveMeasuredExecutionStorageFormat(
+      generation,
+      `empty-pool quarantine generation ${generation.generation_id}`,
+    );
+    if (
+      generation.expected_rows === null ||
+      generation.published_rows !== generation.expected_rows ||
+      generation.persisted_rows !== generation.expected_rows
+    ) {
+      return null;
+    }
+    return storageFormat;
+  } catch {
+    return null;
+  }
+}
 
 export interface PositiveEmptyPoolProof {
   adapterProfileId: string;
@@ -120,11 +168,16 @@ export async function loadPositiveEmptyPoolQuarantines(
   targetIds: readonly string[],
   signal?: AbortSignal,
   stablecoinIdByTargetId?: ReadonlyMap<string, string>,
+  nowSec?: number,
 ): Promise<Map<string, PositiveEmptyPoolProof>> {
   const unresolved = new Set(targetIds);
   const held = new Map<string, PositiveEmptyPoolProof>();
   if (unresolved.size === 0) return held;
   const surface = lane === "shadow" ? DEX_SHADOW_MEASURED_QUOTE_SURFACE : DEX_MEASURED_QUOTE_SURFACE;
+  const publishedAtCutoff = nowSec === undefined
+    ? null
+    : Math.max(0, nowSec - DEX_MEASURED_EMPTY_POOL_REPROBE_SEC - EMPTY_POOL_QUARANTINE_LOOKBACK_GRACE_SEC);
+  const publishedAtFilterSql = publishedAtCutoff === null ? "" : " AND g.published_at >= ?";
   const generationsResult = await runWithOverloadRetry(
     () =>
       db
@@ -154,20 +207,14 @@ export async function loadPositiveEmptyPoolQuarantines(
                     ELSE -1
                   END AS persisted_rows
            FROM surface_publication_generations g
-           WHERE g.surface = ? AND g.state IN ('published', 'superseded')
+           WHERE g.surface = ? AND g.state IN ('published', 'superseded')${publishedAtFilterSql}
            ORDER BY g.published_at DESC, g.started_at DESC, g.generation_id DESC`,
         )
-        .bind(surface)
-        .all<{
-          generation_id: string;
-          expected_rows: number | null;
-          published_rows: number | null;
-          dependency_snapshot_json: string | null;
-          validation_summary_json: string | null;
-          persisted_rows: number;
-        }>(),
+        .bind(...(publishedAtCutoff === null ? [surface] : [surface, publishedAtCutoff]))
+        .all<QuarantineGenerationRow>(),
     3,
     signal,
+    { waitOutResourceWindow: true },
   );
   const resolveOutcome = (
     targetId: string,
@@ -191,29 +238,29 @@ export async function loadPositiveEmptyPoolQuarantines(
     }
     return false;
   };
+  const generations = generationsResult.results ?? [];
+  const hasPossibleProofFrom = (startIndex: number): boolean => {
+    for (let index = startIndex; index < generations.length; index++) {
+      const candidate = generations[index]!;
+      if (resolveCompleteQuarantineGenerationFormat(candidate) === null) return false;
+      if (readValidationPositiveEmptyPoolCount(candidate.validation_summary_json) !== 0) {
+        return true;
+      }
+    }
+    return false;
+  };
   const cohortPageSize = Math.min(8, DEX_MEASURED_COHORT_READ_PAGE_SIZE);
-  for (const generation of generationsResult.results ?? []) {
+  for (let generationIndex = 0; generationIndex < generations.length; generationIndex++) {
+    const generation = generations[generationIndex]!;
     if (unresolved.size === 0) break;
-    let storageFormat: MeasuredExecutionStorageFormat;
-    try {
-      storageFormat = resolveMeasuredExecutionStorageFormat(
-        generation,
-        `empty-pool quarantine generation ${generation.generation_id}`,
-      );
-    } catch {
-      // R2 fail-closed: an unreadable newer generation must not let an older
-      // quarantine suppress RPC probes.
-      break;
-    }
-    if (
-      generation.expected_rows === null ||
-      generation.published_rows !== generation.expected_rows ||
-      generation.persisted_rows !== generation.expected_rows
-    ) {
-      // R2 fail-closed: a missing final part or truncated generation must not
-      // accept partial proofs or revive an older empty-pool quarantine.
-      break;
-    }
+    // R2 fail-closed: an unreadable, missing-part, or truncated generation must
+    // neither accept partial proofs nor revive an older empty-pool quarantine.
+    const storageFormat = resolveCompleteQuarantineGenerationFormat(generation);
+    if (storageFormat === null) break;
+    // Integrity-verified fast-path: if neither this generation nor any reachable
+    // older generation in the lookback recorded a positive empty-pool failure,
+    // skip reading cohort/quote payloads completely.
+    if (!hasPossibleProofFrom(generationIndex)) break;
     if (storageFormat === "row") {
       const rows = await runChunkedInRead(
         [...unresolved],
@@ -235,6 +282,7 @@ export async function loadPositiveEmptyPoolQuarantines(
                 }>(),
             3,
             signal,
+            { waitOutResourceWindow: true },
           );
           return result.results ?? [];
         },
@@ -295,6 +343,7 @@ export async function loadPositiveEmptyPoolQuarantines(
         ).all<{ stablecoin_id: string; part: number; payload_bytes: number }>(),
       3,
       signal,
+      { waitOutResourceWindow: true },
     );
     const metaRows = metaResult.results ?? [];
     const expectedPartCountByCoin = new Map<string, number>();
@@ -336,13 +385,17 @@ export async function loadPositiveEmptyPoolQuarantines(
     const seenPartsByCoin = new Map<string, number>();
     const corruptCoins = new Set<string>();
     const stagedRecordsByCoin = new Map<string, PersistedMeasuredQuoteCohortRecord[]>();
-    for (const partBatch of partBatches) {
+    for (let batchIndex = 0; batchIndex < partBatches.length; batchIndex++) {
+      const partBatch = partBatches[batchIndex]!;
       if (unresolved.size === 0) break;
+      const batchStartedAtMs = Date.now();
       const page: Array<MeasuredCohortRow | undefined> = await fetchQuoteCohortPartBatch(
         db,
         partBatch,
         signal,
+        { waitOutResourceWindow: true },
       );
+      const batchElapsedMs = Math.max(0, Date.now() - batchStartedAtMs);
       const returnedKeys = new Set(
         page.filter((row): row is MeasuredCohortRow => row != null).map((row) => `${row.stablecoin_id}\0${row.part}`),
       );
@@ -383,6 +436,12 @@ export async function loadPositiveEmptyPoolQuarantines(
       }
       page.length = 0;
       if (stopAll) break;
+      if (batchIndex + 1 < partBatches.length && unresolved.size > 0 && batchElapsedMs > 0) {
+        await sleepWithSignal(
+          Math.min(D1_RESOURCE_WINDOW_MS, batchElapsedMs * D1_HEAVY_STATEMENT_IDLE_RATIO),
+          signal,
+        );
+      }
     }
     if (stopAll) break;
   }
@@ -710,6 +769,9 @@ async function publishEvmMeasuredQuoteGeneration(
     ({ outcome }) => !(outcome.status === "failed" && outcome.failureReason === "budget-deferred"),
   );
   const omittedBudgetDeferredCount = parsedOutcomes.length - persistedOutcomes.length;
+  const positiveEmptyPoolCount = persistedOutcomes.filter(
+    ({ outcome }) => outcome.status === "failed" && outcome.failureReason === "pool-uninitialized-or-empty",
+  ).length;
   const cohortRecords: PersistedMeasuredQuoteCohortRecord[] = persistedOutcomes.map(({ outcome, profile }) => ({
     targetGenerationId: input.targetGeneration.generationId,
     targetId: outcome.target.targetId,
@@ -800,6 +862,7 @@ async function publishEvmMeasuredQuoteGeneration(
       validationSummary: {
         measuredCount,
         failedCount,
+        positiveEmptyPoolCount,
         persistedOutcomeCount: persistedOutcomes.length,
         omittedBudgetDeferredCount,
         targetGenerationId: input.targetGeneration.generationId,

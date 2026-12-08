@@ -232,6 +232,64 @@ describe("measured execution durable publication", () => {
     expect(readPositiveEmptyPoolProof({ ...proof, reprobeEligibleAtSec: proof.reprobeEligibleAtSec + 1 })).toBeNull();
     expect(readPositiveEmptyPoolProof({ ...proof, emptyPoolObservation: { ...proof.emptyPoolObservation, liquidity: "malformed" } })).toBeNull();
   });
+
+  it("skips cohort blob reads when all in-window generations record positiveEmptyPoolCount === 0 and respects the published_at cutoff", async () => {
+    const { db } = databases.open();
+    const target = fixtureTarget("ethereum");
+    const inventory = await publishDexMeasuredTargetInventory({ db, targets: [target], capturedAt: 10_000 });
+    const targetGeneration = { ...inventory, targets: [target], publishedAt: 10_000 };
+    const oldProof = {
+      adapterProfileId: target.adapterProfileId,
+      targetId: target.targetId,
+      emptyPoolObservation: {
+        observedAtSec: 10_060,
+        sourceQuoteGenerationId: "old-empty",
+        blockNumber: 100,
+        poolId: `0x${"22".repeat(32)}`,
+        liquidity: "0",
+        sqrtPriceX96: "0",
+      },
+      reprobeEligibleAtSec: 10_060 + DEX_MEASURED_EMPTY_POOL_REPROBE_SEC,
+      reused: false,
+    };
+    await publishDexMeasuredQuoteGeneration({
+      db,
+      targetGeneration,
+      generationId: "old-empty",
+      quotedAt: 10_060,
+      outcomes: [{ target, status: "failed", failureReason: "pool-uninitialized-or-empty", rawPayload: oldProof }],
+    });
+    const recentQuotedAt = 10_060 + DEX_MEASURED_EMPTY_POOL_REPROBE_SEC + 600;
+    await publishDexMeasuredQuoteGeneration({
+      db,
+      targetGeneration,
+      generationId: "recent-clean",
+      quotedAt: recentQuotedAt,
+      outcomes: [{ target, status: "measured", profile: fixtureProfile(target, quoteIdentity(inventory.generationId, "recent-clean", recentQuotedAt)) }],
+    });
+    const cohortSqlReads: string[] = [];
+    const spyingDb = {
+      ...db,
+      prepare(sql: string) {
+        if (sql.includes("FROM dex_measured_execution_quote_cohorts") || sql.includes("CROSS JOIN dex_measured_execution_quote_cohorts")) {
+          cohortSqlReads.push(sql);
+        }
+        return db.prepare(sql);
+      },
+    } as D1Database;
+    const nowSec = recentQuotedAt + 60;
+    const result = await loadPositiveEmptyPoolQuarantines(
+      spyingDb,
+      "active",
+      [target.targetId],
+      undefined,
+      new Map([[target.targetId, target.stablecoinId]]),
+      nowSec,
+    );
+    expect(result).toEqual(new Map());
+    // Only the generation ledger query ran (subquery counts persisted_rows); zero cohort payload reads.
+    expect(cohortSqlReads.every((sql) => sql.includes("FROM surface_publication_generations"))).toBe(true);
+  });
   it("persists profiles only for measured outcomes and raw payloads only for failures", async () => {
     const { db, sqlite } = databases.open();
     const measuredTarget = fixtureTarget("ethereum");

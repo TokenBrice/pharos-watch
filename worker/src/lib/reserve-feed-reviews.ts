@@ -17,6 +17,19 @@ export const RESERVE_FEED_REVIEWS: readonly ReserveFeedReview[] = [
     reviewedAt: Date.UTC(2026, 11, 6, 15, 14) / 1000,
     expiresAt: Date.UTC(2026, 11, 20, 15, 14) / 1000,
   })),
+  {
+    stablecoinId: "xgld-unitas", adapterKey: "accountable", failureCategory: "schema-shape",
+    warningCodes: [],
+    errorPrefix: "primary:http-json: Accountable dashboard returned an invalid response: non-ok res status (err) (HTTP 200, JSON)",
+    owner: "ops",
+    reason: "Reviewed 2026-12-08 14:40 UTC (#2353): the Worker's configured request to https://api-accountable.unitas.so/v1/dashboard?type=xgld with the reviewed browser headers (Origin https://accountable.unitas.so, Referer https://accountable.unitas.so/) is answered with HTTP 200 and a JSON envelope whose res is \"err\", which the adapter fails closed as \"Accountable dashboard returned an invalid response: non-ok res status (err) (HTTP 200, JSON)\" (classified schema-shape, no warnings). The identical request and headers from a non-Worker vantage at 2026-12-08T14:39:56Z return HTTP 200 with res \"ok\" and total reserves 2,178,515.68 (Cloudflare, cf-ray a66c85b1cc7ac687-BEG), and https://accountable.unitas.so/ serves HTTP 200, so the \"err\" envelope is a Cloudflare block of Worker egress IPs, not upstream payload drift or an outage. Acknowledge only this exact envelope failure; stored snapshots, clocks, quarantine and scoring are unchanged. Another status text, content type, warning, or a Worker-side recovery needs a new review.",
+    sources: [
+      { url: "https://api-accountable.unitas.so/v1/dashboard?type=xgld", evidenceDate: "2026-12-08" },
+      { url: "https://accountable.unitas.so/", evidenceDate: "2026-12-08" },
+    ],
+    reviewedAt: Date.UTC(2026, 11, 8, 14, 40) / 1000,
+    expiresAt: Date.UTC(2026, 11, 22, 14, 40) / 1000,
+  },
 ];
 
 export function resolveReserveFeedReviews(

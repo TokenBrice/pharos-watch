@@ -377,6 +377,8 @@ const http = "primary:http-html: HTTP 403 for https://www.fidelitydigitalassets.
 const reviewedHttp = Object.fromEntries(["xsgd", "xusd"].map((product) => [
   `${product}-straitsx`, `primary:http-html: HTTP 403 for https://www.straitsx.com/${product}`,
 ]));
+// The Worker-side Cloudflare block of the xgld dashboard answers HTTP 200 with a JSON `err` envelope (#2353).
+const reviewedXgld = `${accountable}dashboard returned an invalid response: non-ok res status (err) (HTTP 200, JSON)`;
 function state(r = review, overrides: Partial<State> = {}): State {
   const now = r.reviewedAt + 1;
   return {
@@ -404,18 +406,30 @@ const skipped = { lastStatus: "skipped", lastError: null, metadata: { failureCat
 const structural: Review = { ...review, durability: "structural", expiresAt: review.reviewedAt + 60 * 86400 };
 
 describe("reserve feed review policy", () => {
-  it("pins the #2353 cohort and keeps each StraitsX 403 bound to its own endpoint", async () => {
-    const [xsgd, xusd] = RESERVE_FEED_REVIEWS;
-    const { activeById, expiredIds, invalidIds } = resolveReviews(xsgd.reviewedAt, RESERVE_FEED_REVIEWS);
-    expect([expiredIds, invalidIds, [...activeById.keys()]]).toEqual([[], [], ["xsgd-straitsx", "xusd-straitsx"]]);
-    expect(RESERVE_FEED_REVIEWS.map((r) => [r.stablecoinId, r.adapterKey, r.errorClass ?? null, r.warningCodes, r.expiresAt])).toEqual([
-      ["xsgd-straitsx", "straitsx-independent-assurance", "http-403", [], xsgd.expiresAt],
-      ["xusd-straitsx", "straitsx-independent-assurance", "http-403", [], xsgd.expiresAt],
+  it("pins the #2353 cohort and keeps each reviewed failure bound to its own endpoint", async () => {
+    const [xsgd, xusd, xgld] = RESERVE_FEED_REVIEWS;
+    const { activeById, expiredIds, invalidIds } = resolveReviews(xgld.reviewedAt, RESERVE_FEED_REVIEWS);
+    expect([expiredIds, invalidIds, [...activeById.keys()]]).toEqual([[], [], ["xsgd-straitsx", "xusd-straitsx", "xgld-unitas"]]);
+    expect(RESERVE_FEED_REVIEWS.map((r) => [r.stablecoinId, r.adapterKey, r.errorClass ?? null, r.failureCategory, r.warningCodes, r.expiresAt])).toEqual([
+      ["xsgd-straitsx", "straitsx-independent-assurance", "http-403", "upstream-http", [], xsgd.expiresAt],
+      ["xusd-straitsx", "straitsx-independent-assurance", "http-403", "upstream-http", [], xsgd.expiresAt],
+      ["xgld-unitas", "accountable", null, "schema-shape", [], xgld.reviewedAt + 14 * 86400],
     ]);
     expect(resolveReviews(xsgd.expiresAt, RESERVE_FEED_REVIEWS).expiredIds).toEqual(["xsgd-straitsx", "xusd-straitsx"]);
+    expect(resolveReviews(xgld.expiresAt, RESERVE_FEED_REVIEWS).expiredIds).toEqual(["xsgd-straitsx", "xusd-straitsx", "xgld-unitas"]);
+    expect(resolveReviews(xsgd.reviewedAt, RESERVE_FEED_REVIEWS).invalidIds).toEqual(["xgld-unitas"]);
     await check(state(xsgd, { lastError: reviewedHttp["xusd-straitsx"] }), xsgd, null);
     await check(state(xusd, { lastError: reviewedHttp["xsgd-straitsx"] }), xusd, null);
     await check(state(xsgd, { lastError: reviewedHttp["xsgd-straitsx"].replace("403", "429") }), xsgd, null);
+    // The xgld acknowledgement is bound to the exact Cloudflare `err` envelope, not the HTTP 200 class or any other status text.
+    expect(xgld.errorPrefix).toBe(reviewedXgld);
+    expect(xgld.sources.map((s) => s.url)).toEqual(["https://api-accountable.unitas.so/v1/dashboard?type=xgld", "https://accountable.unitas.so/"]);
+    await check(state(xgld), xgld);
+    for (const lastError of [
+      reviewedXgld.replace("(err)", "(error)"), reviewedXgld.replace("JSON", "HTML"), reviewedXgld.replace("HTTP 200", "HTTP 403"),
+      "primary:http-json: HTTP 200 for https://api-accountable.unitas.so/v1/dashboard?type=xgld",
+    ]) await check(state(xgld, { lastError }), xgld, null);
+    await check(state(xgld, { metadata: { failureCategory: "upstream-http" } }), xgld, null);
   });
   it("matches authored findings; rejects changed, corrupt, fatal and expired evidence", async () => {
     const warningOnly: Review = { ...review, failureCategory: null, warningCodes: ["reserve-undercollateralized"], errorPrefix: null };

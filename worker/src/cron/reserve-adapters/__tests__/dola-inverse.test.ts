@@ -143,12 +143,40 @@ describe("bucketForAsset", () => {
     }
   });
 
+  it("buckets reviewed Ethena Pendle PT maturities as stablecoin collateral and no other PT", () => {
+    for (const asset of ["PT-USDe-28FEB27", "PT-sUSDe-27MAR25"]) expect(bucketForAsset(asset)).toBe("stablecoin");
+    for (const asset of ["PT-sDAI-27MAR25", "PT-USDe-28FEB2027", "PT-USDe-8FEB27", "PT-USDe2-28FEB27", "xPT-USDe-28FEB27", "PT-USDe-28feb27"]) {
+      expect(bucketForAsset(asset)).toBe("other");
+    }
+  });
+
   it("classifies unknown assets as other", () => {
     expect(bucketForAsset("UNKNOWN_TOKEN")).toBe("other");
   });
 });
 
 describe("adaptFirmMarkets", () => {
+  it("links Pendle PT debt to its Ethena underlying while keeping the PT identity and refusing unreviewed PTs", () => {
+    const payload = firm(
+      makeMarket("PT-USDe-28FEB27", 60), makeMarket("PT-sUSDe-31DEC26", 20), makeMarket("PT-sDAI-27MAR25", 20),
+    );
+    const result = adaptFirmMarkets(payload, 100);
+    expect(result.slices).toEqual([
+      expect.objectContaining({
+        sourceKey: "dola-inverse:pt-usde-28feb27", name: "PT-USDe-28FEB27 collateral (Pendle principal token)", pct: 60,
+        risk: "high", coinId: "usde-ethena", depType: "collateral",
+      }),
+      expect.objectContaining({
+        sourceKey: "dola-inverse:pt-susde-31dec26", name: "PT-sUSDe-31DEC26 collateral (Pendle principal token)", pct: 20,
+        risk: "high", coinId: "susde-ethena", depType: "collateral",
+      }),
+      expect.objectContaining({ sourceKey: "dola-inverse:other", name: "Other collateral", pct: 20, risk: "high" }),
+    ]);
+    expect(result.slices.find((row) => row.name === "Other stablecoin collateral")).toBeUndefined();
+    expect(result.metadata?.unknownExposurePct).toBe(20);
+    expect(listUnexpectedDolaAssets(payload)).toEqual(["PT-sDAI-27MAR25"]);
+  });
+
   it("maps identified staking-vault collateral while preserving unknown collateral", () => {
     const payload = { markets: [makeMarket("ysyBOLD", 40), makeMarket("sSwanUSD", 40), makeMarket("UNKNOWN", 20)], timestamp: 1_776_330_494 };
     const result = adaptFirmMarkets(payload, 100);

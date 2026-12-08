@@ -95,19 +95,6 @@ export const DEPENDENCY_TARGET_DISPOSITIONS: readonly DependencyTargetDispositio
       "BTCfi BtcUSD holds a live-measured 34.05% collateral allocation in canonical Unified JPYC (handler 5). JPYC is active and rated (C+/62), but its Backing pillar carries cause C disclosure uncertainty, making the basket edge basket-bounded-unknown in the 2026-12-07 V9 publication. Retain the verified collateral link with bounded-unknown inheritance.",
   },
   {
-    targetId: "m-m0",
-    expectedLifecycle: "active",
-    action: "retain-reviewed-link",
-    reviewer: "Dependency coverage drain 2026-12-07",
-    reviewedAt: "2026-12-07",
-    sources: [
-      { label: "M0 official website", url: "https://www.m0.org/" },
-      { label: "M0 protocol documentation", url: "https://docs.m0.org/" },
-    ],
-    rationale:
-      "Usual USD0 holds a reviewed 6.42% basket collateral share in canonical M0 M alongside eleven serial wrapper dependents. While M's final score (C-/51) is scoreable for serial wrappers, its Backing pillar carries cause U bounded uncertainty, making the USD0 basket edge basket-bounded-unknown in the 2026-12-07 V9 publication. Retain the verified collateral link with bounded-unknown inheritance.",
-  },
-  {
     targetId: "mf-one-midas",
     expectedLifecycle: "active",
     action: "retain-reviewed-link",

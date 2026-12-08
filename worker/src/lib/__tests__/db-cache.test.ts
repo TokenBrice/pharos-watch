@@ -591,15 +591,19 @@ describe("db utility helpers", () => {
     expect(batch).toHaveBeenNthCalledWith(2, statements);
   });
 
-  it("waits out one spent D1 resource window only when the caller opts in", async () => {
-    const windowError = new Error("D1_ERROR: D1 DB is overloaded. Too many resources consumed within a 10 second window");
-    for (const optIn of [true, false]) {
-      const fn = vi.fn().mockRejectedValueOnce(windowError).mockResolvedValueOnce("ok");
-      const pending = runWithOverloadRetry(fn, 3, undefined, { waitOutResourceWindow: optIn });
-      await vi.advanceTimersByTimeAsync(D1_RESOURCE_WINDOW_MS - 1);
-      expect(fn).toHaveBeenCalledTimes(optIn ? 1 : 2);
-      await vi.advanceTimersByTimeAsync(1_001);
-      await expect(pending).resolves.toBe("ok");
+  it("waits out one spent D1 resource window or long-running import only when the caller opts in", async () => {
+    for (const err of [
+      new Error("D1_ERROR: D1 DB is overloaded. Too many resources consumed within a 10 second window"),
+      new Error("D1_ERROR: Currently processing a long-running import."),
+    ]) {
+      for (const optIn of [true, false]) {
+        const fn = vi.fn().mockRejectedValueOnce(err).mockResolvedValueOnce("ok");
+        const pending = runWithOverloadRetry(fn, 3, undefined, { waitOutResourceWindow: optIn });
+        await vi.advanceTimersByTimeAsync(D1_RESOURCE_WINDOW_MS - 1);
+        expect(fn).toHaveBeenCalledTimes(optIn ? 1 : 2);
+        await vi.advanceTimersByTimeAsync(1_001);
+        await expect(pending).resolves.toBe("ok");
+      }
     }
   });
 

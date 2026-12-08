@@ -1038,6 +1038,35 @@ describe("DEX liquidity scoring stage", () => {
       reason: "invalid-clock",
     }]);
   });
+
+  it("waits out a 10-second resource window and paces slow chunk batches in flushChunks", async () => {
+    vi.useFakeTimers();
+    try {
+      const { db } = openDatabase();
+      const windowErr = new Error("D1_ERROR: D1 DB is overloaded. Too many resources consumed within a 10 second window");
+      let chunkBatchCalls = 0;
+      const wrappedDb = makeNoopD1({
+        prepare: (sql: string) => db.prepare(sql),
+        batch: async <T = unknown>(statements: D1PreparedStatement[]) => {
+          if (statements.length === WRITE_BATCH_SIZE) {
+            chunkBatchCalls++;
+            if (chunkBatchCalls === 1) throw windowErr;
+            vi.setSystemTime(Date.now() + 250);
+          }
+          return db.batch<T>(statements);
+        },
+      });
+      const pending = persistAt(wrappedDb, 1_780_000_000, 1_800);
+      await vi.advanceTimersByTimeAsync(9_999);
+      expect(chunkBatchCalls).toBe(1);
+      await vi.runAllTimersAsync();
+      const persisted = await pending;
+      expect(persisted.chunkCount).toBeGreaterThan(WRITE_BATCH_SIZE);
+      expect(chunkBatchCalls).toBeGreaterThanOrEqual(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
 
 describe("DEX source-slot lifecycle", () => {

@@ -213,7 +213,9 @@ export async function checkMintBurnPublicationCoverage(
     for (const leg of legs) {
       const record = asRecord(leg);
       if (record?.status !== "pending-admission") continue;
-      if (record.reason !== "frontier-stale" && record.reason !== "reactivation-pending") continue;
+      // Only previously admitted legs paused out of the watermark are quarantined;
+      // `frontier-stale` only occurs on never-admitted (`prior == null`) onboarding legs.
+      if (record.reason !== "reactivation-pending") continue;
       if (typeof record.configKey === "string") quarantinedConfigs.push(record.configKey);
     }
     if (quarantinedConfigs.length > 0) {

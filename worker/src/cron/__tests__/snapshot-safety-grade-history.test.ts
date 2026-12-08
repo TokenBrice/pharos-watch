@@ -223,7 +223,17 @@ describe("snapshotSafetyGradeHistory", () => {
       expect(await snapshotSafetyGradeHistory(db)).toMatchObject({ itemCount: 1 });
       mockGetCache.mockResolvedValue({ value: JSON.stringify([assetId]), updatedAt: recoveryAt - 1_200 });
       publish(recoveryAt, "A", 85);
-      expect(await snapshotSafetyGradeHistory(db)).toMatchObject({ itemCount: 1 });
+      const recoveryRun = await snapshotSafetyGradeHistory(db);
+      expect(recoveryRun).toMatchObject({ itemCount: 1 });
+      expect(recoveryRun.status).toBeUndefined();
+      expect(JSON.parse(recoveryRun.metadata ?? "{}")).toMatchObject({
+        reason: "grade-history-completed",
+        recoveryBaselines: 1,
+        degradedReportCardInputs: false,
+        gradeHistorySuppressed: false,
+        suppressedSeeds: 0,
+        suppressedTransitions: 0,
+      });
       expect(mockDeleteCache).toHaveBeenCalledWith(db, "safety-score-history:v2:operationally-affected");
       const history = () => sqlite.prepare("SELECT * FROM safety_score_history_v2 ORDER BY recorded_at").all();
       expect(history()).toMatchObject([{ grade: "B" }, {

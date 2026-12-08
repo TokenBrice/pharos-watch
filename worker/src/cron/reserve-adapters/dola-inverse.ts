@@ -94,18 +94,37 @@ const TRACKED_STABLECOIN_ASSETS: Partial<Record<string, { coinId: string; risk: 
   reUSD: { coinId: "reusd-resupply", risk: "high" },
   ysyBOLD: { coinId: "ybold-yearn", risk: "medium" },
 };
+// Pendle principal tokens are fixed-maturity claims on the named Ethena asset,
+// listed by FiRM as one collateral per maturity (`PT-USDe-28FEB27`). The PT stays
+// its own slice identity; only the dependency binds the underlying. Any other PT
+// is unreviewed collateral.
+const PENDLE_PT_SYMBOL_PATTERN = /^PT-(s?USDe)-\d{2}[A-Z]{3}\d{2}$/;
+const PENDLE_PT_UNDERLYINGS: Record<"USDe" | "sUSDe", { coinId: string; risk: ReserveSlice["risk"] }> = {
+  USDe: { coinId: "usde-ethena", risk: "high" },
+  sUSDe: { coinId: "susde-ethena", risk: "high" },
+};
+
+export function pendlePtUnderlying(symbol: string): "USDe" | "sUSDe" | null {
+  const match = PENDLE_PT_SYMBOL_PATTERN.exec(symbol);
+  return match ? (match[1] as "USDe" | "sUSDe") : null;
+}
 
 function getTrackedStablecoinAsset(symbol: string): { coinId: string; risk: ReserveSlice["risk"] } | undefined {
-  if (!Object.prototype.hasOwnProperty.call(TRACKED_STABLECOIN_ASSETS, symbol)) return undefined;
-  return TRACKED_STABLECOIN_ASSETS[symbol];
+  if (Object.prototype.hasOwnProperty.call(TRACKED_STABLECOIN_ASSETS, symbol)) return TRACKED_STABLECOIN_ASSETS[symbol];
+  const underlying = pendlePtUnderlying(symbol);
+  return underlying ? PENDLE_PT_UNDERLYINGS[underlying] : undefined;
 }
 
 const KNOWN_ASSETS = new Set([...STABLECOIN_ASSETS, ...ETH_LST_ASSETS, ...BTC_ASSETS, ...GOVERNANCE_ASSETS, "sinvUSD"]);
 
+function isKnownAsset(symbol: string): boolean {
+  return KNOWN_ASSETS.has(symbol) || pendlePtUnderlying(symbol) != null;
+}
+
 export function bucketForAsset(symbol: string): DolaBucket {
   // sinvUSD wraps governance-token-backed invUSD; keep it out of the generic stable bucket.
   if (symbol === "sinvUSD") return "sinvusd";
-  if (STABLECOIN_ASSETS.has(symbol)) return "stablecoin";
+  if (STABLECOIN_ASSETS.has(symbol) || pendlePtUnderlying(symbol)) return "stablecoin";
   if (ETH_LST_ASSETS.has(symbol)) return "eth-lst";
   if (BTC_ASSETS.has(symbol)) return "btc";
   if (GOVERNANCE_ASSETS.has(symbol)) return "governance";
@@ -192,7 +211,7 @@ export function adaptFirmMarkets(
       if (getTrackedStablecoinAsset(symbol)) return "stablecoin";
       return bucketForAsset(symbol);
     },
-    isUnknown: (market) => lpSymbol(market) != null || !KNOWN_ASSETS.has(resolveBaseSymbol(market)),
+    isUnknown: (market) => lpSymbol(market) != null || !isKnownAsset(resolveBaseSymbol(market)),
   });
   const trackedStableValues = new Map<string, number>();
   const lpValues = new Map<string, number>();
@@ -262,7 +281,7 @@ export function adaptFirmMarkets(
       const config = getTrackedStablecoinAsset(symbol)!;
       return {
         sourceKey: `dola-inverse:${symbol.toLowerCase()}`,
-        name: `${symbol} collateral`,
+        name: pendlePtUnderlying(symbol) ? `${symbol} collateral (Pendle principal token)` : `${symbol} collateral`,
         value,
         risk: config.risk,
         coinId: config.coinId,
@@ -347,7 +366,7 @@ export function listUnexpectedDolaAssets(payload: FirmMarketsResponse): string[]
       items: payload.markets,
       getValue: (market) => market.totalDebt,
       getBucket: (market) => bucketForAsset(resolveBaseSymbol(market)),
-      isUnknown: (market) => lpSymbol(market) == null && !KNOWN_ASSETS.has(resolveBaseSymbol(market)),
+      isUnknown: (market) => lpSymbol(market) == null && !isKnownAsset(resolveBaseSymbol(market)),
       getUnknownKey: (market) => resolveBaseSymbol(market),
     }).unknownValuesByKey.keys(),
   );

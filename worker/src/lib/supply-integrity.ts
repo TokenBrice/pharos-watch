@@ -118,14 +118,28 @@ export const REVIEWED_SUPPLY_VALUE_REBASELINES: readonly ReviewedSupplyValueReba
   },
   {
     stablecoinId: "steakusdc-steakhouse-base",
-    baselineUsd: 106_551_522.84,
-    reviewedAt: Date.UTC(2026, 11, 5, 16, 3) / 1000,
-    expiresAt: Date.UTC(2026, 11, 19, 16, 3) / 1000,
+    baselineUsd: 113_063_857.42,
+    reviewedAt: Date.UTC(2026, 11, 8, 14, 55) / 1000,
+    expiresAt: Date.UTC(2026, 11, 22, 14, 55) / 1000,
     evidenceUrls: [
-      "https://basescan.org/block/66480549",
+      "https://basescan.org/block/67736744",
       "https://basescan.org/token/0xbeef0e0834849acc03f0089f01f4f1eeb06873c9",
     ],
-    reason: "Real withdrawal from the ~$249.9M level (~$126M on 2026-12-04). Base block 66,480,549 reads totalAssets 106,602,812.98 USDC over 101,379,695.73 shares; at the $1.05101 NAV share price that is $106,551,522.84.",
+    reason: "Renewed 2026-12-08 14:55 UTC. Real net deposits carried the vault past the ~$106.55M level reviewed on 2026-12-05 (the 2026-12-07 00:00 UTC daily row read $113.05M). Base block 67,736,744 (13:48:44 UTC) reads totalAssets 113,063,857.42 USDC over 107,490,541.99 shares at the $1.05185 NAV share price, matching the ~$113.05M publication.",
+  },
+  {
+    stablecoinId: "tmxn-tenbin",
+    baselineUsd: 213_894,
+    reviewedAt: Date.UTC(2026, 11, 8, 14, 55) / 1000,
+    expiresAt: Date.UTC(2026, 11, 22, 14, 55) / 1000,
+    evidenceUrls: [
+      "https://etherscan.io/block/26585878",
+      "https://etherscan.io/token/0x8d015afcb6f437010653352eb1e58152c4e23734",
+      "https://etherscan.io/tx/0x71a59eef4eb3b10102ce1c088b585717255579a6dd86cacda1586527fb9d1c47",
+      "https://etherscan.io/tx/0x2cc05be01f7685a0efabf3944c02eabc98b1cd8269d9272b8ce83103180cd2d3",
+      "https://stablecoins.llama.fi/stablecoin/487",
+    ],
+    reason: "Real redemption from the ~$503K (10,020,216.49 tMXN) prior-day level: 5,775,000 tMXN were burned on 2026-12-07 02:43-02:55 UTC from 0x2c56d9420d3d8b6d9db5d5f95bc3c844a6019b6f, including 3,000,000 in 0x71a59eef..., 1,000,000 in 0x2cc05be0..., 764,000 in 0x356bb0b0... and 1,000 in 0x6c136e3b.... Ethereum block 26,585,878 (2026-12-08 13:48:11 UTC) reads totalSupply 4,245,216.49 tMXN. DefiLlama 487 publishes $213,232.09 at $0.05022879 (14:50 UTC); the reviewed $213,894 level sits within the 2% band of the MXN/USD publication rate.",
   },
   {
     stablecoinId: "pathusd-bridge",

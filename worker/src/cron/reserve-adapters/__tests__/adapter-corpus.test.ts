@@ -12,6 +12,7 @@ import { describe, expect, it, vi } from "vitest";
 import { LIVE_RESERVE_ADAPTER_DEFINITIONS } from "@shared/lib/live-reserve-adapters";
 import { LIVE_RESERVE_ADAPTER_KEYS, type LiveReserveAdapterKey, type LiveReserveWarning } from "@shared/types/live-reserves";
 import {
+  ALCHEMIX_BASE_MORPHO_MARKET, ALCHEMIX_BASE_MORPHO_STRATEGY, ALCHEMIX_BASE_MYT_CAPTURE, alchemixBaseMytNetwork,
   ALCHEMIX_MYT_CAPTURE, alchemixMytNetwork,
   buildG6FaultRows, CORPUS_BACKLOG as CAPTURE_BACKLOG, CORPUS_CASES as CAPTURE_CASES, CORPUS_NOT_REPLAYABLE,
   createG6CleanBaselineLoader, runG6FaultTargets, THEO_ASSETS, THEO_BLOCK, theoSupportedAssetsRoute, THEO_MINTER, THEO_RPC, THEO_THUSD,
@@ -626,6 +627,32 @@ describe("alchemix-myt invariants", () => {
       [{ [`optimism:${opVault}:adaptersLength()`]: 2n, [`optimism:${opVault}:${slot1}`]: "0x0000000000000000000000000000000000000000" }, /zero or duplicate/],
     ] as const) {
       await expect(runAdapter("alchemix-myt", "alusd-alchemix", { network: alchemixMytNetwork(override), nowSec, validate: false }))
+        .rejects.toThrow(msg);
+    }
+  });
+
+  it("binds the Base Morpho Blue market strategy to its reviewed morpho() contract and marketId()", async () => {
+    const baseNowSec = Math.floor(Date.parse(ALCHEMIX_BASE_MYT_CAPTURE.capturedAt) / 1000);
+    const run = await runAdapter("alchemix-myt", "alusdb-alchemix", { network: alchemixBaseMytNetwork(), nowSec: baseNowSec });
+    const morpho = run.result.slices.find((s) => s.sourceKey === `alchemix-myt:base:${ALCHEMIX_BASE_MORPHO_STRATEGY}`);
+    expect(morpho).toMatchObject({ name: "USDC-denominated Morpho Blue savUSD/USDC lending claim (Base MYT)", risk: "high" });
+    expect(morpho?.coinId).toBeUndefined();
+    expect(run.result.warnings?.some((w) => w.code === "unknown-vault-asset") ?? false).toBe(false);
+    expect(run.result.metadata?.unknownExposurePct).toBe(0);
+    expect(run.result.metadata).toMatchObject({
+      alchemixMytDeployments: [expect.objectContaining({
+        strategies: expect.arrayContaining([{
+          address: ALCHEMIX_BASE_MORPHO_STRATEGY, realAssetsRaw: "225106966204", reviewed: true,
+          targetAddress: "0xbbbbbbbbbb9cc5e90e3b3af64bdaf62c37eeffcb", marketId: ALCHEMIX_BASE_MORPHO_MARKET,
+        }]),
+      })],
+    });
+    // A drifted market or Morpho contract withholds the whole Base snapshot.
+    for (const [override, msg] of [
+      [{ [`base:${ALCHEMIX_BASE_MORPHO_STRATEGY}:marketId()`]: `0x${"00".repeat(31)}ff` }, /marketId\(\) does not match the reviewed Morpho Blue market/],
+      [{ [`base:${ALCHEMIX_BASE_MORPHO_STRATEGY}:morpho()`]: "0x000000000000000000000000000000000000dead" }, /morpho\(\) does not match the reviewed target/],
+    ] as const) {
+      await expect(runAdapter("alchemix-myt", "alusdb-alchemix", { network: alchemixBaseMytNetwork(override), nowSec: baseNowSec, validate: false }))
         .rejects.toThrow(msg);
     }
   });

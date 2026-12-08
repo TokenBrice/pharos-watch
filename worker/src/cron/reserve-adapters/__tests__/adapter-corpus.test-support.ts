@@ -42,6 +42,18 @@ interface AlchemixMytCapture {
   }>;
 }
 const ALCHEMIX_MYT_CAPTURE = readGzipJsonFixture<AlchemixMytCapture>(new URL("./fixtures/alchemix-myt-2026-12-02.json.gz", import.meta.url));
+// Captured 2026-12-08 at Base block 67749883: every Alchemist, VaultV2 and strategy
+// read the adapter makes for alusdb-alchemix, including the MorphoBlueMarketStrategy
+// morpho()/marketId() pins (collateralToken() is savUSD 0xa6ef20fe…848ff).
+export const ALCHEMIX_BASE_MYT_CAPTURE = readGzipJsonFixture<AlchemixMytCapture>(new URL("./fixtures/alchemix-myt-base-2026-12-08.json.gz", import.meta.url));
+export const ALCHEMIX_BASE_MORPHO_STRATEGY = "0x688af26bb164fda2c9c87fcb9066e38ef28fc3ef";
+export const ALCHEMIX_BASE_MORPHO_MARKET = "0x4217fed63c853537fb818f4ba4416bc708c3d7534913532feb34c3511ce2aba6";
+export function alchemixBaseMytNetwork(overrides: Record<string, AdapterRpcValue> = {}): AdapterNetworkSpec {
+  const capture = ALCHEMIX_BASE_MYT_CAPTURE.chains.base!;
+  const rpc: Record<string, AdapterRpcValue> = { "base:eth_getBlockByNumber": capture.block };
+  for (const [call, answer] of Object.entries(capture.calls)) rpc[`base:${call}`] = answer;
+  return { rpc: { ...rpc, ...overrides } };
+}
 
 export interface AdapterCorpusDrift {
   /** What the upstream changed, in the words of the failure it must produce. */

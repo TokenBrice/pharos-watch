@@ -92,6 +92,39 @@ describe("mint/burn durable publication admission", () => {
     expect(scope.watermark).toEqual(resolveMintBurnWatermark(end, enabledLegacy, new Map()));
   });
 
+  it("retries transient D1 overload in readMintBurnWindowContext with resource-window backoff only when opted in", async () => {
+    vi.useFakeTimers();
+    try {
+      const { db } = fixtures.open();
+      const err = new Error("D1_ERROR: Currently processing a long-running import.");
+      for (const withCronSignal of [false, true]) {
+        let attempts = 0;
+        const flakyDb = {
+          ...db,
+          batch: async <T = unknown>(statements: D1PreparedStatement[]) => {
+            attempts++;
+            if (attempts === 1) throw err;
+            return db.batch<T>(statements);
+          },
+        } as D1Database;
+        const pending = readContext(
+          flakyDb,
+          end,
+          [usdc],
+          withCronSignal ? { signal: new AbortController().signal } : undefined,
+        );
+        await vi.advanceTimersByTimeAsync(9_999);
+        expect(attempts).toBe(withCronSignal ? 1 : 2);
+        await vi.runAllTimersAsync();
+        const scope = await pending;
+        expect(scope.configs).toEqual([usdc]);
+        expect(attempts).toBe(2);
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("requires 90 days of current-fingerprint proof, persists admission, and retains a stalled admitted leg", async () => {
     const { db, sqlite } = fixtures.open();
     await proof(db, 31);

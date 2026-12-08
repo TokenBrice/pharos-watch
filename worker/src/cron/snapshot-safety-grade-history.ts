@@ -56,7 +56,6 @@ export async function snapshotSafetyGradeHistory(db: D1Database, signal?: AbortS
   const snapshotDay = bucketUnixSecondsToUtcDay(nowSec);
   let identity: SafetyScorePublicationIdentity;
   let liveCards: HistoryCard[];
-  let degradedReportCardInputs: boolean;
   let pendingAffectedAssetIds: Set<string>;
   let previousAffectedCache:
     | { value: string; updatedAt: number }
@@ -120,9 +119,6 @@ export async function snapshotSafetyGradeHistory(db: D1Database, signal?: AbortS
         recovering: currentAttemptPublished && previouslyAffectedAssetIds.has(card.id) && !currentAffectedAssetIds.has(card.id),
       }]);
     pendingAffectedAssetIds = new Set([...currentAffectedAssetIds, ...previouslyAffectedAssetIds]);
-    degradedReportCardInputs = liveCards.some(
-      (card) => card.operationallyAffected,
-    );
   } catch (err) {
     recordCronFailure("snapshot-safety-grade-history", err, {
       metadata: { stage: "loadActiveSafetyScoreIndex" },
@@ -292,6 +288,8 @@ export async function snapshotSafetyGradeHistory(db: D1Database, signal?: AbortS
       OPERATIONALLY_AFFECTED_HISTORY_CACHE_KEY,
     );
   }
+  const gradeHistorySuppressed = suppressedSeeds + suppressedTransitions > 0;
+  const degradedReportCardInputs = gradeHistorySuppressed;
   return createCronResult({
     ...(degradedReportCardInputs || suppressedIdentityTransitions > 0 ? { status: "degraded" as const } : {}),
     itemCount: seeded + changed + identityBoundaryBaselines + recoveryBaselines,
@@ -318,7 +316,7 @@ export async function snapshotSafetyGradeHistory(db: D1Database, signal?: AbortS
       recoveryBaselines,
       skipped,
       degradedReportCardInputs,
-      gradeHistorySuppressed: degradedReportCardInputs,
+      gradeHistorySuppressed,
       suppressedSeeds,
       suppressedTransitions,
       identityHistorySuppressed: suppressedIdentityTransitions > 0,

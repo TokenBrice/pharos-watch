@@ -162,6 +162,23 @@ export const STABLECOIN_PRICE_GAP_REVIEWS: readonly StablecoinPriceGapReview[] =
     expiresAt: Date.UTC(2026, 11, 21, 15, 0) / 1000,
   },
   {
+    stablecoinId: "usdn-smardex",
+    owner: "ops",
+    reason:
+      "Restored 2026-12-08 14:50 UTC with fresh GETs after the premature 2026-12-06 retirement (#2261, Due 2026-12-18): Pharos still publishes no price. Keyed CoinGecko smardex-usdn still reports $0.999298 ($805,176.71 cap, $165,021.64 24h vol) frozen at 2026-10-13T14:37:27Z, 56 days stale and beyond both the 15-minute primary and 7-day low-volume budgets, and /coins/smardex-usdn/tickers returns HTTP 404. coins.llama.fi returns no quote for coingecko:smardex-usdn or Ethereum 0xde17a000ba631c5d7c2bd9fb692efea52d90dee2, and DefiLlama detail 277 publishes price null. The only new quote is a single-venue CoinMarketCap (id 35672) $1.0847 on $1,189.76 24h volume, +847 bps off peg, which the weak-fallback corroboration gate refuses as weak_fallback_depeg_requires_corroboration (above the unchanged 500 bps WEAK_FALLBACK_FIXED_PEG_DEPEG_BPS cap), so no fallback is admitted and the December 6 recovery was not real. Keep USDN active and the price missing; all admission gates preserved. Owner ops resolves a permanent primary lane or lifecycle disposition under #2261 (Due 2026-12-18) before this 14-day review expires.",
+    sources: [
+      "https://api.coingecko.com/api/v3/simple/price?ids=smardex-usdn&vs_currencies=usd&include_market_cap=true&include_24hr_vol=true&include_last_updated_at=true",
+      "https://api.coingecko.com/api/v3/coins/smardex-usdn/tickers",
+      "https://stablecoins.llama.fi/stablecoin/277",
+      "https://coins.llama.fi/prices/current/coingecko:smardex-usdn,ethereum:0xde17a000ba631c5d7c2bd9fb692efea52d90dee2",
+      "https://coinmarketcap.com/currencies/smardex-usdn/",
+      "https://github.com/TokenBrice/pharos-watch/issues/2073",
+      "https://github.com/TokenBrice/pharos-watch/issues/2261",
+    ],
+    reviewedAt: Date.UTC(2026, 11, 8, 14, 50) / 1000,
+    expiresAt: Date.UTC(2026, 11, 22, 14, 50) / 1000,
+  },
+  {
     stablecoinId: "tryb-bilira",
     owner: "ops",
     reason: "Re-reviewed 2026-12-06 15:00 UTC. Pharos still publishes no price. CoinGecko bilira still reports $0.01950153 on $2.02 of 24h volume, frozen since 2026-11-21T07:42:35Z and beyond the 168-hour low-volume window, and /coins/bilira/tickers returns no tickers. coins.llama.fi has no quote. Ethereum TRYB/3Crv holds $1,259.66 with zero 24h volume and TRYB/ETH holds $47.58 on $3.11, far below the $50K floor. Ops rechecks for an admitted dated source by expiry under the existing TRY FX and price bounds.",

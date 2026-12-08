@@ -28,4 +28,7 @@ export const LIVE_RESERVE_STRUCTURAL_SCORE_INELIGIBLE_WARNING_CODES = [
   "self-referential-reserve",
   "undercollateralized",
   "usdai-composition-unverified",
+  // Owner decision A7 (2026-12-08) on #2480 D8: the sfrxUSD Fraxtal lockbox v1.2.0
+  // route is codified fail-closed, so its identity gate rejects every run.
+  "sfrxusd-crosschain-redemption-implementation-drift",
 ] as const;

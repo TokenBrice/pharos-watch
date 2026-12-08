@@ -5,7 +5,7 @@ import {
 } from "@shared/types/measured-execution";
 import { isRecord } from "@shared/lib/type-guards";
 import { executeAtomicBatch } from "../../lib/db";
-import { runWithOverloadRetry } from "../../lib/d1-overload-retry";
+import { D1_HEAVY_STATEMENT_IDLE_RATIO, runWithOverloadRetry } from "../../lib/d1-overload-retry";
 import { rethrowIfAborted, sleepWithSignal, throwIfAborted } from "../../lib/abort";
 import { parseJson } from "../../lib/json-parse";
 import { createDexGenerationStore } from "./generation-store";
@@ -957,16 +957,28 @@ export async function persistDexLiquidityScoringStage(
     { signal },
   );
 
+  const DEX_LIQUIDITY_SCORING_STAGE_PACING_THRESHOLD_MS = 200;
+  const DEX_LIQUIDITY_SCORING_STAGE_MIN_BATCH_IDLE_MS = 250;
+  const DEX_LIQUIDITY_SCORING_STAGE_MAX_BATCH_IDLE_MS = 500;
   let chunkCount = 0;
   let recordCount = 0;
   let payloadBytes = 0;
   let lastReportedChunkCount = 0;
   const pendingChunks: D1PreparedStatement[] = [];
-  const flushChunks = async (): Promise<void> => {
+  const flushChunks = async (isFinal = false): Promise<void> => {
     if (pendingChunks.length === 0) return;
-    await runWithOverloadRetry(() => db.batch(pendingChunks), 3, signal);
+    const batchStartedAtMs = Date.now();
+    await runWithOverloadRetry(() => db.batch(pendingChunks), 3, signal, { waitOutResourceWindow: true });
+    const batchElapsedMs = Math.max(0, Date.now() - batchStartedAtMs);
     pendingChunks.length = 0;
     await reportPersistedProgress();
+    if (!isFinal && batchElapsedMs >= DEX_LIQUIDITY_SCORING_STAGE_PACING_THRESHOLD_MS) {
+      const idleMs = Math.min(
+        DEX_LIQUIDITY_SCORING_STAGE_MAX_BATCH_IDLE_MS,
+        Math.max(DEX_LIQUIDITY_SCORING_STAGE_MIN_BATCH_IDLE_MS, batchElapsedMs * D1_HEAVY_STATEMENT_IDLE_RATIO),
+      );
+      await sleepWithSignal(idleMs, signal);
+    }
   };
   const reportPersistedProgress = async (force = false): Promise<void> => {
     if (
@@ -1005,7 +1017,7 @@ export async function persistDexLiquidityScoringStage(
       chunk.payload = "";
       if (pendingChunks.length === DEX_LIQUIDITY_SCORING_STAGE_WRITE_BATCH_SIZE) await flushChunks();
     }
-    await flushChunks();
+    await flushChunks(true);
     await reportPersistedProgress(true);
     if (chunkCount === 0 || recordCount === 0) {
       throw new Error("DEX liquidity scoring stage produced no records");

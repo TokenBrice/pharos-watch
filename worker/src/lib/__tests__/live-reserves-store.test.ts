@@ -509,6 +509,9 @@ describe("live-reserves-store", () => {
     const unreadable = await inspect("{not-json");
     expect([...unreadable.scoreIneligibleIds]).toEqual([]);
     expect([...unreadable.unknownIds]).toEqual([id]);
+    // The codified fail-closed sfrxUSD route (owner A7 on #2480 D8) is structural,
+    // and structural-only never means score-eligible.
+    expect(LIVE_RESERVE_STRUCTURAL_SCORE_INELIGIBLE_WARNING_CODES).toContain("sfrxusd-crosschain-redemption-implementation-drift");
     for (const code of LIVE_RESERVE_STRUCTURAL_SCORE_INELIGIBLE_WARNING_CODES) {
       const warnings = [warn(code)];
       for (const [extra, now, operational] of [[[], 1_200, 0], [[warn("new-failure")], 1_200, 1], [[], 1_000_000, 1]] as const) {
@@ -520,7 +523,9 @@ describe("live-reserves-store", () => {
         expect([overview.degradedCoins, overview.healthDegradedCoins]).toEqual([1, operational]);
       }
       const assess = (row: Record<string, unknown> = {}, state = {}, now = 1_200) => inspect(JSON.stringify(warnings), row, state, now);
-      expect([...(await assess()).structuralOnlyIds]).toEqual(["iusd-infinifi"]);
+      const structural = await assess();
+      expect([...structural.structuralOnlyIds]).toEqual(["iusd-infinifi"]);
+      expect([...structural.scoreIneligibleIds]).toEqual(["iusd-infinifi"]);
       expect([...(await assess({}, {}, 1_000_000)).structuralOnlyIds]).toEqual([]);
       for (const [row, state] of [
         [{ config_fingerprint: null }, {}], [{ fetched_at: 1 }, {}], [{ warnings: "{not-json" }, {}],

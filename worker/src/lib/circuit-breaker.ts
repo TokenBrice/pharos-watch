@@ -262,8 +262,10 @@ export async function shouldAttemptFetch(db: D1Database, source: string): Promis
 
   if (record.state === "open" && record.openedAt != null) {
     if (now - record.openedAt >= CIRCUIT_PROBE_INTERVAL_SEC) {
-      // Transition to half-open — allow one probe request
+      // Transition to half-open — allow one probe request and stamp probe admission time
+      // so unresolved-probe expiry measures time since admission, not an ancient lastFailureAt.
       record.state = "half-open";
+      record.openedAt = now;
       await setCircuitRecord(db, source, record);
       logWorkerEvent({ scope: "lib", level: "info", event: "circuit_probe_allowed", message: "Circuit transitioned from open to half-open", provider: source, metadata: { state: "half-open" } });
       return true;
@@ -272,7 +274,7 @@ export async function shouldAttemptFetch(db: D1Database, source: string): Promis
   }
 
   if (record.state !== "half-open") return false;
-  const probeReferenceAt = record.lastFailureAt ?? record.openedAt ?? 0;
+  const probeReferenceAt = record.openedAt ?? record.lastFailureAt ?? 0;
   if (now - probeReferenceAt >= CIRCUIT_PROBE_INTERVAL_SEC * 2) {
     // The admitted probe never recorded an outcome (aborted caller): restore
     // protection instead of admitting every request from here on.
@@ -351,12 +353,41 @@ export function mapCronStatusToCircuitOutcome(status: string | null | undefined)
   return "neutral";
 }
 
+/**
+ * Reverts an admitted half-open probe back to open without incrementing
+ * consecutiveFailures or fabricating a failure timestamp. Neutral outcomes
+ * neither prove recovery nor indict the upstream, so closed/open circuits stay
+ * untouched while an admitted half-open probe does not remain stranded.
+ */
+export async function settleHalfOpenNeutral(
+  db: D1Database,
+  source: string,
+): Promise<CircuitOutcomeRecord | null> {
+  const { record, invalid } = await getCircuitRecordForAdmission(db, source);
+  if (invalid || record.state !== "half-open") return null;
+  const before = { ...record };
+  const now = Math.floor(Date.now() / 1000);
+  record.state = "open";
+  record.openedAt = now;
+  await setCircuitRecord(db, source, record);
+  logWorkerEvent({
+    scope: "lib",
+    level: "info",
+    event: "circuit_probe_neutral",
+    message: "Circuit reverted from half-open to open after a neutral probe",
+    provider: source,
+    metadata: { state: "open" },
+  });
+  return { before, after: { ...record } };
+}
+
 export async function recordOutcomeDecision(
   db: D1Database,
   source: string,
   outcome: CircuitOutcomeDecision,
 ): Promise<void> {
   if (outcome === "neutral") {
+    await settleHalfOpenNeutral(db, source);
     return;
   }
   await recordOutcome(db, source, outcome === "success");
