@@ -57,24 +57,30 @@ interface MyrcIndexRow {
 const index = readGzipJsonFixture<MyrcIndexRow[]>(new URL("./fixtures/myrc-index-2026-10-07.json.gz", import.meta.url));
 
 const SITE = "https://framerusercontent.com/sites/3LisDBBNdK504GXe51PoGF";
-const MAIN_URL = `${SITE}/script_main.Cc-iKyX0.mjs`;
+const MAIN_URL = `${SITE}/script_main.wa79stHA.mjs`;
+// Full page-module captures (2026-12-08T14:24Z) of the re-published product pages
+// named by script_main.wa79stHA; every listed PDF is archived and none is newer.
+const PAGE_CAPTURES = {
+  PAXG: { bytes: 30_448, sha256: "b27755075f94b284a2f962fce0ae7737c8887eb809a4a54c6fffacb4a3e2ecf0", reports: 86 },
+  PYUSD: { bytes: 27_018, sha256: "776c1d20248fb24486948e00a8dc77f98df4c16b698a47fcfc5eeb457513d34b", reports: 40 },
+  USDG: { bytes: 23_327, sha256: "d9be0777402bb1ffebb8834f0968f425cb132df401d43b3a55ca75594a770533", reports: 24 },
+  USDP: { bytes: 31_489, sha256: "8ea9671a2834af54a7a0ee00ffc7156f9f4c31d7b814eac94a227aa93ff6b275", reports: 98 },
+} as const;
 const CASES = [
-  { product: "PAXG", id: "paxg-paxos", module: "kkw0nC4Cv0YbJtQV-I9u1llZMJlBulKC3X_C2pl39Tk.B9KE-a2r.mjs", capture: "2026-12-01", now: "2026-12-01T00:00:00Z", assets: 446552, liabilities: 446552, asOf: "2026-10-30T17:00:00-04:00", classes: ["commodity-allocated"] },
-  { product: "PYUSD", id: "pyusd-paypal", module: "siYoAdYLZgy6gCza5ddTLVkJvAu8CvhKv0kxEM749bQ.IUYjyTJQ.mjs", capture: "2026-12-01", now: "2026-12-01T00:00:00Z", assets: 2841351208, liabilities: 2834081181, asOf: "2026-10-30T17:00:00-04:00", classes: ["bank-deposit", "repo", "treasury-bill"] },
-  { product: "USDG", id: "usdg-paxos", module: "DIAUvcXOB9nOYLw3a2fyfs-NJgh1Sht8DtgV4mAgIZY.hK2rEng6.mjs", capture: "2026-10-24", now: "2026-10-24T00:00:00Z", assets: 3168423407, liabilities: 3164996248, asOf: "2026-09-30T17:00:00-04:00", classes: ["bank-deposit", "money-market-fund", "treasury-bill"] },
-  { product: "USDP", id: "usdp-paxos", module: "OA7EoSagNvhOsRPdhbnbLBZHFRQONMtA-SkY0N_4uxI.iMBgicdm.mjs", capture: "2026-12-01", now: "2026-12-01T00:00:00Z", assets: 22536743, liabilities: 22498494, asOf: "2026-10-30T17:00:00-04:00", classes: ["bank-deposit", "repo"] },
+  { product: "PAXG", id: "paxg-paxos", module: "avuWnv-e4HFIELSNnQP7baCWD7zHbPbWAQvl15RQSvE.COc2L5Bz.mjs", now: "2026-12-08T00:00:00Z", assets: 446552, liabilities: 446552, asOf: "2026-10-30T17:00:00-04:00", classes: ["commodity-allocated"] },
+  { product: "PYUSD", id: "pyusd-paypal", module: "SAVHUiEw0HPq6DH05ipqb0NsQ55rBrp9DKKYEGwJw58.BbQRZPiU.mjs", now: "2026-12-08T00:00:00Z", assets: 2841351208, liabilities: 2834081181, asOf: "2026-10-30T17:00:00-04:00", classes: ["bank-deposit", "repo", "treasury-bill"] },
+  { product: "USDG", id: "usdg-paxos", module: "pT8AlYCZoInyP9KV6PbItdUTMjmgkVkLRwzQ5IziDpw.B7vJkjpc.mjs", now: "2026-12-08T00:00:00Z", assets: 3168423407, liabilities: 3164996248, asOf: "2026-09-30T17:00:00-04:00", classes: ["bank-deposit", "money-market-fund", "treasury-bill"] },
+  { product: "USDP", id: "usdp-paxos", module: "Q_3-xrtnLJJNxvsH7wMSKf8GP9X7Npwm0qG9kcCmT8Y.BNfXNrLg.mjs", now: "2026-12-08T00:00:00Z", assets: 22536743, liabilities: 22498494, asOf: "2026-10-30T17:00:00-04:00", classes: ["bank-deposit", "repo"] },
 ] as const;
 const stripCaptureHeader = (text: string) => text.replace(/^<!--[^]*?-->\s*/, "");
 const readText = (name: string) => stripCaptureHeader(readFileSync(new NodeURL(`./fixtures/paxos/${name}`, import.meta.url), "utf8"));
-const MIGRATED_MAIN = readText("main-2026-12-01.mjs.txt");
-function fixture(product: string, captured = "2026-12-01"): string {
-  if (product !== "USDG") return readText(`${product.toLowerCase()}-reports-${captured}.mjs.txt`);
-  if (captured !== "2026-10-24") throw new Error(`Unsupported USDG fixture capture date: ${captured}`);
-  // Captured 2026-10-24T04:44:00.000Z from
-  // https://framerusercontent.com/sites/3XxgTiMfDKU2yZKNfef9sl/Dpx7vvLtZ0_GXJdsd7UXSGLBYctWInqJeDbtf1NUTGo.1zoiA1Sy.mjs
-  const bytes = readGzipBufferFixture(new NodeURL("./fixtures/paxos/usdg-2026-10-24.module.json.gz", import.meta.url));
-  expect(bytes.byteLength).toBe(247_844);
-  expect(createHash("sha256").update(bytes).digest("hex")).toBe("6b2de2b560579ca242235227ce3f8597a60e3ee7fa7e1353c514857045b471d1");
+const MIGRATED_MAIN = readText("main-2026-12-08.mjs.txt");
+function fixture(product: string): string {
+  const capture = PAGE_CAPTURES[product as keyof typeof PAGE_CAPTURES];
+  // https://framerusercontent.com/sites/3LisDBBNdK504GXe51PoGF/<pageModuleId>.<chunk>.mjs
+  const bytes = readGzipBufferFixture(new NodeURL(`./fixtures/paxos/${product.toLowerCase()}-2026-12-08.module.txt.gz`, import.meta.url));
+  expect(bytes.byteLength).toBe(capture.bytes);
+  expect(createHash("sha256").update(bytes).digest("hex")).toBe(capture.sha256);
   return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
 }
 
@@ -89,7 +95,12 @@ describe("Paxos product assurance", () => {
     const original = assurance.getIndependentAssuranceManifest(row.product);
     const manifest = { ...original, reportByteLength: PDF.length, reportSha256: PDF_SHA };
     vi.spyOn(assurance, "getIndependentAssuranceManifest").mockReturnValue(manifest);
-    const page = fixture(row.product, row.capture);
+    const page = fixture(row.product);
+    const archive = PAXOS_REVIEWED_REPORT_ARCHIVE[row.product];
+    const selection = readPaxosReportSelection(page);
+    expect(selection).toHaveLength(PAGE_CAPTURES[row.product].reports);
+    expect(selection).toContain(manifest.reportUrl);
+    for (const url of selection) expect(archive).toContain(url.replace(/^.*\/(\w+)\.pdf$/, "$1"));
     const nextModule = row.module.replace(/\.[^.]+\.mjs$/, ".SeptemberChunk.mjs");
     let changed = false;
     const newerPage = `${page}\nconst september={file:\`${NEWER_PDF}\`};`;
@@ -211,14 +222,15 @@ describe("Paxos discovered main module and report-selection list", () => {
   });
 
   it("reads the migrated literal month selection and detects a newly listed month", async () => {
-    const page = readText("paxg-reports-2026-12-01.mjs.txt");
+    const page = fixture("PAXG");
     network(MAIN, page);
     await expect(discover(INDEX, BINDING, CURRENT_REPORT_URL)).resolves.toEqual(admitted(page));
     for (const k of ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]) {
       expect(readPaxosReportSelection(`const y=[{${k}:\`${CURRENT_REPORT_URL}\`,year:\`2026\`}];`)).toEqual([CURRENT_REPORT_URL]);
     }
     const nov = `${ASSET}UnreviewedNovember.pdf`;
-    const newerPage = `${page}const next={nov:\`${nov}\`};`;
+    // The captured module ends on its `//# sourceMappingURL=` line, so the appended entry needs its own line.
+    const newerPage = `${page}\nconst next={nov:\`${nov}\`};`;
     network(MAIN, newerPage);
     await expect(discover(INDEX, BINDING, CURRENT_REPORT_URL)).resolves.toEqual(admitted(newerPage, nov));
     network(MAIN, page.replace(CURRENT_REPORT_URL, `${ASSET}ReplacedOctober.pdf`));

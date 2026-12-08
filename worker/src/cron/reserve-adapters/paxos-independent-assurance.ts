@@ -69,10 +69,11 @@ const PAXOS_PRODUCTS: Partial<Record<PaxosProduct, { binding: PaxosProductBindin
   PAXG: {
     // Reviewed 2026-12-01: official route and October 30 KPMG report selection
     // (script_main.Cc-iKyX0 -> kkw0nC4Cv0YbJtQV-I9u1llZMJlBulKC3X_C2pl39Tk.B9KE-a2r.mjs; MYK9AZ20FCoqgvSxOMgztIRvaM.pdf).
+    // Reviewed 2026-12-08: re-published page module lists the same 86 archived PDFs, none newer.
     binding: {
       siteOrigin: PAXOS_FRAMER_SITE_ORIGIN,
       routePath: "/transparency/paxg",
-      pageModuleId: "kkw0nC4Cv0YbJtQV-I9u1llZMJlBulKC3X_C2pl39Tk",
+      pageModuleId: "avuWnv-e4HFIELSNnQP7baCWD7zHbPbWAQvl15RQSvE",
       reviewedReportAssetIds: PAXOS_REVIEWED_REPORT_ARCHIVE.PAXG,
     },
     profile: {
@@ -97,10 +98,11 @@ const PAXOS_PRODUCTS: Partial<Record<PaxosProduct, { binding: PaxosProductBindin
   PYUSD: {
     // Reviewed 2026-12-01: official route and October 30 KPMG report selection
     // (script_main.Cc-iKyX0 -> siYoAdYLZgy6gCza5ddTLVkJvAu8CvhKv0kxEM749bQ.IUYjyTJQ.mjs; VfwLRk3Dn3DTGvutNQ1mgD2e3ms.pdf).
+    // Reviewed 2026-12-08: re-published page module lists 40 archived PDFs, none newer.
     binding: {
       siteOrigin: PAXOS_FRAMER_SITE_ORIGIN,
       routePath: "/transparency/pyusd",
-      pageModuleId: "siYoAdYLZgy6gCza5ddTLVkJvAu8CvhKv0kxEM749bQ",
+      pageModuleId: "SAVHUiEw0HPq6DH05ipqb0NsQ55rBrp9DKKYEGwJw58",
       reviewedReportAssetIds: PAXOS_REVIEWED_REPORT_ARCHIVE.PYUSD,
     },
     profile: {
@@ -119,10 +121,12 @@ const PAXOS_PRODUCTS: Partial<Record<PaxosProduct, { binding: PaxosProductBindin
     // Reviewed 2026-10-24: September 2026 y397A2bek / MyKpGtOFv / LghKhDIKj
     // overrides all select SKxH..., examined September 17 and 30, signed October 23.
     // Reviewed 2026-11-04: script_main.JHWnvNrQ -> DIAUvcXOB9nOYLw3a2fyfs-NJgh1Sht8DtgV4mAgIZY.adp0H3P0.mjs; same report asset.
+    // Reviewed 2026-12-08: script_main.wa79stHA -> pT8AlYCZoInyP9KV6PbItdUTMjmgkVkLRwzQ5IziDpw.B7vJkjpc.mjs;
+    // same 24 archived PDFs, none newer.
     binding: {
       siteOrigin: PAXOS_FRAMER_SITE_ORIGIN,
       routePath: "/transparency/usdg",
-      pageModuleId: "DIAUvcXOB9nOYLw3a2fyfs-NJgh1Sht8DtgV4mAgIZY",
+      pageModuleId: "pT8AlYCZoInyP9KV6PbItdUTMjmgkVkLRwzQ5IziDpw",
       reviewedReportAssetIds: PAXOS_REVIEWED_REPORT_ARCHIVE.USDG,
     },
     profile: {
@@ -140,10 +144,11 @@ const PAXOS_PRODUCTS: Partial<Record<PaxosProduct, { binding: PaxosProductBindin
   USDP: {
     // Reviewed 2026-12-01: official route and October 30 KPMG report selection
     // (script_main.Cc-iKyX0 -> OA7EoSagNvhOsRPdhbnbLBZHFRQONMtA-SkY0N_4uxI.iMBgicdm.mjs; BgOxpoo1ulZlz8wW58pA6NRKQg.pdf).
+    // Reviewed 2026-12-08: re-published page module lists 98 archived PDFs, none newer.
     binding: {
       siteOrigin: PAXOS_FRAMER_SITE_ORIGIN,
       routePath: "/transparency/usdp",
-      pageModuleId: "OA7EoSagNvhOsRPdhbnbLBZHFRQONMtA-SkY0N_4uxI",
+      pageModuleId: "Q_3-xrtnLJJNxvsH7wMSKf8GP9X7Npwm0qG9kcCmT8Y",
       reviewedReportAssetIds: PAXOS_REVIEWED_REPORT_ARCHIVE.USDP,
     },
     profile: {
@@ -574,8 +579,9 @@ export async function verifyPaxosDiscovery(
   const pageModuleUrl = new URL(specifier, mainUrl).href;
   const pageResponse = await fetchBinaryResponseWithRetry(pageModuleUrl, signal, 10_000, ctx, {
     maxRetries: 0,
-    // Product page modules embed the full month archive across locales and run
-    // 250-670 KB today (USDP is the largest), so cap above that headroom.
+    // Product page modules embedded the full month archive across locales and ran
+    // 250-670 KB at the 2026-12-01 review (23-31 KB after the 2026-12-08 re-publication),
+    // so cap above that headroom.
     maxResponseBytes: 2 * 1024 * 1024,
     validateResponse: (res) => {
       const finalUrl = res.url || pageModuleUrl;
