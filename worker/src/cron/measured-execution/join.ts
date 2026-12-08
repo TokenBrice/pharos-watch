@@ -13,6 +13,7 @@ import {
   toDexMeasuredExecutionPublicProfile,
   validateDexMeasuredExecutionProfile,
   type DexMeasuredExecutionProfile,
+  type DexMeasuredExecutionPublicProfile,
   type DexMeasuredExecutionTarget,
   type DexMeasuredExecutionValidationReason,
 } from "@shared/types/measured-execution";
@@ -123,7 +124,7 @@ export interface DexMeasuredExecutionJoinDiagnostics {
 }
 
 export type DexMeasuredExecutionRetainedRoutePools = Map<string, PoolEntry[]>;
-type LoadedDexMeasuredQuote = LoadedDexMeasuredQuoteEvidence["byTargetId"] extends Map<string, infer T>
+export type LoadedDexMeasuredQuote = LoadedDexMeasuredQuoteEvidence["byTargetId"] extends Map<string, infer T>
   ? T
   : never;
 
@@ -266,6 +267,48 @@ function deploymentIssues(profile: DexMeasuredExecutionProfile): string[] {
   }
   issues.push(...binding.validate(profile));
   return issues;
+}
+
+/**
+ * Re-admits one loaded measured quote outside a pool join (the V9 capture route overlay), through the same
+ * profile-integrity, deployment-binding and activation gates `joinDexMeasuredExecutionEvidence` applies. No
+ * newer pool snapshot exists at capture time, so the quote's own target is the comparison target; pool and
+ * valuation gates stay with the caller. Returns the public profile with its producer history, or the issues.
+ */
+export function admitDexMeasuredQuoteForReuse(
+  quote: LoadedDexMeasuredQuote,
+  nowSec: number,
+): { profile: DexMeasuredExecutionPublicProfile } | { issues: string[] } {
+  if (quote.status !== "measured") return { issues: [`quote-${quote.status}`] };
+  let profile: DexMeasuredExecutionProfile | null;
+  try {
+    profile = materializeDexMeasuredQuoteProfile(quote);
+  } catch {
+    return { issues: ["invalid-profile"] };
+  }
+  if (!profile) return { issues: ["profile-missing"] };
+  const issues: string[] = [
+    ...validateDexMeasuredExecutionProfile({
+      profile,
+      quotedTarget: quote.quotedTarget,
+      currentTarget: quote.quotedTarget,
+      expectedTargetGenerationId: quote.targetGenerationId,
+      expectedQuoteGenerationId: quote.quoteGenerationId,
+      nowSec,
+    }),
+    ...deploymentIssues(profile),
+  ];
+  if (!isDexMeasuredExecutionTargetScoreEligible(quote.quotedTarget)) issues.push("activation-pending");
+  if (issues.length > 0) return { issues };
+  try {
+    return {
+      profile: toDexMeasuredExecutionPublicProfile(profile, {
+        ...(quote.observationHistory ? { observationHistory: quote.observationHistory } : {}),
+      }),
+    };
+  } catch {
+    return { issues: ["invalid-observation-history"] };
+  }
 }
 
 function mapValidationGate(issues: readonly string[]): DexExecutionCapabilityGate["reason"] {

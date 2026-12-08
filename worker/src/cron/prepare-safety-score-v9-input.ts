@@ -7,6 +7,8 @@ import type { ChainRpcConfig } from "../lib/chain-registry";
 import type { DwellirNativeCapability } from "../lib/dwellir-native";
 import { buildSafetyScoreV9InputIdentity } from "@shared/lib/safety-score-v9-input-identity";
 import { buildNativeSafetyScoreV9Capture, loadNativeSafetyScoreV9CaptureSources } from "../lib/safety-score-v9/capture";
+import { summarizeV9MeasuredRouteOverlay } from "../lib/safety-score-v9/measured-route-overlay";
+import { admitDexMeasuredQuoteForReuse, loadDexMeasuredExecutionJoinEvidence } from "./measured-execution/join";
 import { buildNativeV9InputCacheEntry } from "../lib/safety-score-v9/native-input";
 import {
   SAFETY_SCORE_V9_SUPPLY_ATTRIBUTION_SOURCE_CACHE_KEY,
@@ -229,6 +231,12 @@ export async function prepareSafetyScoreV9Input(
   const captureOptions = {
     ...(expectedDexGenerationId === undefined ? {} : { expectedDexGenerationId }),
     preloadedStablecoinsCache: stablecoinsReadiness.cache,
+    measuredRouteOverlaySources: {
+      // Fail-closed reader (null on any read failure) of the latest quote generation published by the clock.
+      loadEvidence: (clockSec: number) =>
+        loadDexMeasuredExecutionJoinEvidence(db, clockSec, signal, { publishedAtCeilingSec: clockSec }),
+      admitQuote: admitDexMeasuredQuoteForReuse,
+    },
   };
   const sources = await loadNativeSafetyScoreV9CaptureSources(db, captureOptions);
   const pegAnalyticsPublished = await publishPegAnalyticsCache(db, sources.pegAnalytics);
@@ -384,6 +392,7 @@ export async function prepareSafetyScoreV9Input(
       v9ExactSeed,
       captureControl,
       transferMateriality,
+      measuredRouteOverlay: summarizeV9MeasuredRouteOverlay(capture.measuredRouteOverlay),
       stablecoinsCacheReadiness: {
         expectedSlotStartedAt: expectedStablecoinsSlotStartedAt ?? null,
         waitedMs: stablecoinsReadiness.waitedMs,
