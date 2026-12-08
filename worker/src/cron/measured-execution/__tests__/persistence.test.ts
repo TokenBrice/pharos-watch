@@ -477,7 +477,7 @@ describe("measured execution durable publication", () => {
     expect(sqlite.prepare("SELECT COALESCE(SUM(record_count), 0) AS count FROM dex_measured_execution_quote_cohorts").get()).toEqual({ count: 1 });
   });
 
-  it("splits cohorts >192KiB, rejects oversized/partial/tampered cohorts, dual-reads mixed history & quarantines, prunes both families, and uses indexed PK plans", async () => {
+  it("splits cohorts >192KiB, rejects oversized/partial/tampered/legacy cohorts, prunes cohorts only, and uses indexed PK plans", async () => {
     const qC = "dex_measured_execution_quote_cohorts", tC = "dex_measured_execution_target_cohorts", spg = "surface_publication_generations", qL = "dex_measured_execution_quotes", tL = "dex_measured_execution_targets", maxB = DEX_MEASURED_HISTORY_COHORT_BATCH_MAX_BYTES;
     const pubT = publishDexMeasuredTargetInventory, loadT = loadLatestPublishedDexMeasuredTargets, loadE = loadEvidenceAt2010, loadQ = loadPositiveEmptyPoolQuarantines, prune = pruneDexMeasuredExecutionGenerations;
     const fail = (t: DexMeasuredExecutionTarget, r = "pool-revert", raw?: unknown) => ({ target: t, status: "failed" as const, failureReason: r, ...(raw === undefined ? {} : { rawPayload: raw }) });
@@ -521,37 +521,38 @@ describe("measured execution durable publication", () => {
       await expect(loadE(db)).rejects.toThrow("Unsupported");
       expect(tg.rowCount).toBe(4);
     }
-    // 2. Mixed row+cohort history, cross-format targets, and quarantine parity.
+    // 2. Legacy row-format generations fail closed; cohort history and quarantine parity hold.
     {
-      const { db, sqlite: s } = databases.open(), [tE, tB] = [fixtureTarget("ethereum"), fixtureTarget("base")], proof = mkProof(tB, "leg-q1");
-      seedGeneration(s, { generationId: "leg-q1", targetGenerationId: "leg-t1", publishedAt: 1_700, state: "published", rows: [meas(tE, "leg-t1", "leg-q1", 1_700), fail(tB, "pool-uninitialized-or-empty")] });
-      s.prepare(`UPDATE ${qL} SET raw_quote_payload_json=? WHERE generation_id='leg-q1' AND target_id=?`).run(JSON.stringify(proof), tB.targetId);
-      s.exec(`UPDATE ${spg} SET state='published' WHERE generation_id='leg-t1'`);
-      const legT = (await loadT(db))!, coins = new Map([[tE.targetId, tE.stablecoinId], [tB.targetId, tB.stablecoinId]]);
-      expect(legT.generationId).toBe("leg-t1");
-      await pub(db, "coh-q2", legT, 1_850, [meas(tE, "leg-t1", "coh-q2", 1_850), fail(tB, "budget-deferred")]);
+      const { db, sqlite: s } = databases.open(), [tE, tB] = [fixtureTarget("ethereum"), fixtureTarget("base")], proof = mkProof(tB, "coh-q1");
+      s.prepare(`INSERT INTO ${spg} (surface, generation_id, started_at, published_at, state, expected_rows, published_rows) VALUES ('dex-measured-execution-targets', 'leg-t1', 1690, 1690, 'published', 1, 1)`).run();
+      await expect(loadT(db)).rejects.toThrow("Unsupported");
+      s.exec(`DELETE FROM ${spg} WHERE generation_id='leg-t1'`);
+      const t1 = await stageT(db, [tE, tB], 1_690), coins = new Map([[tE.targetId, tE.stablecoinId], [tB.targetId, tB.stablecoinId]]);
+      await pub(db, "coh-q1", t1, 1_700, [meas(tE, t1.generationId, "coh-q1", 1_700), fail(tB, "pool-uninitialized-or-empty", proof)]);
+      await pub(db, "coh-q2", t1, 1_850, [meas(tE, t1.generationId, "coh-q2", 1_850), fail(tB, "budget-deferred")]);
       expect((await loadLatestPublishedDexMeasuredQuoteEvidence(db, 1_900, undefined, { targetIds: [tE.targetId] }))?.byTargetId.get(tE.targetId))
-        .toMatchObject({ quoteGenerationId: "coh-q2", targetGenerationId: "leg-t1", observationHistory: { completeProducerCycleCount: 2, successfulObservationCount: 2 } });
+        .toMatchObject({ quoteGenerationId: "coh-q2", targetGenerationId: t1.generationId, observationHistory: { completeProducerCycleCount: 2, successfulObservationCount: 2 } });
       expect((await loadQ(db, "active", [tB.targetId], undefined, coins)).get(tB.targetId)).toEqual(proof);
       const t3 = await stageT(db, [tE, tB], 1_950);
       await pub(db, "coh-q3", t3, 2_000, [fail(tE, "rpc-failure"), meas(tB, t3.generationId, "coh-q3", 2_000)]);
       expect((await loadLatestPublishedDexMeasuredQuoteEvidence(db, 2_010, undefined, { deferProfiles: true }))?.byTargetId.get(tE.targetId))
-        .toMatchObject({ status: "measured", resolution: "last-known-good", quoteGenerationId: "coh-q2", targetGenerationId: "leg-t1", latestFailureReason: "rpc-failure",
+        .toMatchObject({ status: "measured", resolution: "last-known-good", quoteGenerationId: "coh-q2", targetGenerationId: t1.generationId, latestFailureReason: "rpc-failure",
           observationHistory: { completeProducerCycleCount: 3, successfulObservationCount: 2, consecutiveSuccessCount: 0 } });
       expect((await loadQ(db, "active", [tB.targetId], undefined, coins)).size).toBe(0);
     }
-    // 3. Dual-family prune, in-window all-deferred protection, rollback orphan recovery, and PK plans.
+    // 3. Cohort-only prune (leaving legacy row tables untouched), in-window all-deferred protection, rollback orphan recovery, and PK plans.
     {
       const { db, sqlite: s } = databases.open(), [tE, tB] = [fixtureTarget("ethereum"), fixtureTarget("base")], now = 100_000, old = now - 20_000, q1At = now - 10_000;
-      seedGeneration(s, { generationId: "leg-q", targetGenerationId: "leg-t", publishedAt: old, state: "superseded", rows: [fail(tE)] });
+      // Orphaned rows in legacy tables are no longer read or deleted by Worker runtime (F1b Stage 1).
+      s.prepare(`INSERT INTO ${tL} (generation_id, target_id, stablecoin_id, adapter_profile_id, protocol, chain, pool_id, captured_at, target_json) VALUES ('leg-t', ?, ?, ?, ?, ?, ?, ?, '{}')`)
+        .run(tE.targetId, tE.stablecoinId, tE.adapterProfileId, tE.protocol, tE.chain, tE.poolId, old);
+      s.prepare(`INSERT INTO ${qL} (generation_id, target_generation_id, target_id, stablecoin_id, adapter_profile_id, protocol, chain, pool_id, status, failure_reason) VALUES ('leg-q', 'leg-t', ?, ?, ?, ?, ?, ?, 'failed', 'pool-revert')`)
+        .run(tE.targetId, tE.stablecoinId, tE.adapterProfileId, tE.protocol, tE.chain, tE.poolId);
       const cohT = await stageT(db, [tE, tB], old); await pub(db, "coh-q", cohT, old + 10, [fail(tE), fail(tB)]);
       const defT = await stageT(db, [tE], old); await pub(db, "def-q1", defT, q1At, [fail(tE, "budget-deferred")]);
       const liveT = await stageT(db, [tE], now - 60); await pub(db, "live-q", liveT, now - 30, [fail(tE)]);
-      seedGeneration(s, { generationId: "p-q", targetGenerationId: "prot-leg-t", publishedAt: old, state: "superseded", rows: [fail(tB)] });
-      s.exec(`DELETE FROM ${qL} WHERE generation_id='p-q'; DELETE FROM ${spg} WHERE generation_id='p-q'`);
-      await pub(db, "live-cross-q", { generationId: "prot-leg-t", targets: [tB], publishedAt: old }, now - 10, [fail(tB)]);
-      expect(await prune(db, now)).toMatchObject({ deletedQuoteRows: 2, deletedTargetRows: 2, deletedGenerationRows: 4, error: null });
-      expect([rowIds(s, qL), rowIds(s, tL), rowIds(s, qC), rowIds(s, tC)]).toEqual([[], ["prot-leg-t"], ["live-cross-q", "live-q"], [defT.generationId, liveT.generationId].sort()]);
+      expect(await prune(db, now)).toMatchObject({ deletedQuoteRows: 1, deletedTargetRows: 1, deletedGenerationRows: 2, error: null });
+      expect([rowIds(s, qL), rowIds(s, tL), rowIds(s, qC), rowIds(s, tC)]).toEqual([["leg-q"], ["leg-t"], ["live-q"], [defT.generationId, liveT.generationId].sort()]);
       expect(await prune(db, q1At + 14_401)).toMatchObject({ deletedTargetRows: 1, deletedGenerationRows: 2, error: null });
       expect(rowIds(s, tC)).toEqual([liveT.generationId]);
       const rbT = await stageT(db, [tE], old); await pub(db, "rb-q", rbT, old + 10, [fail(tE)]);
@@ -779,8 +780,20 @@ describe("measured execution last-known-good selection", () => {
         }
       }
     }
-    sqlite.exec(`UPDATE dex_measured_execution_quotes SET quote_profile_json = json_remove(quote_profile_json,
-      '$.tokenIn.marketMark.valuationPolicy', '$.tokenOut.marketMark.valuationPolicy') WHERE generation_id = 'quotes-19'`);
+    for (const row of sqlite.prepare("SELECT stablecoin_id, part, payload_json FROM dex_measured_execution_quote_cohorts WHERE generation_id = 'quotes-19'").all() as Array<{ stablecoin_id: string; part: number; payload_json: string }>) {
+      const stripped = (JSON.parse(row.payload_json) as PersistedMeasuredQuoteCohortRecord[]).map((record) => {
+        if (!record.profile) return record;
+        const p = structuredClone(record.profile) as Record<string, unknown>;
+        for (const side of ["tokenIn", "tokenOut"]) {
+          const token = p[side] as { marketMark?: { valuationPolicy?: unknown } } | undefined;
+          if (token?.marketMark) delete token.marketMark.valuationPolicy;
+        }
+        return { ...record, profile: p };
+      });
+      const json = JSON.stringify(stripped);
+      sqlite.prepare("UPDATE dex_measured_execution_quote_cohorts SET payload_json = ?, payload_bytes = ? WHERE generation_id = 'quotes-19' AND stablecoin_id = ? AND part = ?")
+        .run(json, utf8ByteLength(json), row.stablecoin_id, row.part);
+    }
     const evidence = await loadLatestPublishedDexMeasuredQuoteEvidence(db, capturedAt + 3600);
     for (const target of targets) {
       expect(evidence?.byTargetId.get(target.targetId)).toMatchObject({
@@ -794,13 +807,15 @@ describe("measured execution last-known-good selection", () => {
     const profile = fixtureProfile(target, quoteIdentity("target-generation-latest", "quote-generation-latest", 2_000));
     const { db, sqlite } = evidenceDb({ target, latest: { status: "measured", failureReason: null, profile } });
     const { blockHash: _blockHash, ...legacy } = profile;
-    const retainedJson = JSON.stringify(legacy);
-    sqlite.prepare("UPDATE dex_measured_execution_quotes SET quote_profile_json = ? WHERE generation_id = ?")
-      .run(retainedJson, "quote-generation-latest");
+    const cohort = sqlite.prepare("SELECT payload_json FROM dex_measured_execution_quote_cohorts WHERE generation_id = ?")
+      .get("quote-generation-latest") as { payload_json: string };
+    const retainedJson = JSON.stringify((JSON.parse(cohort.payload_json) as PersistedMeasuredQuoteCohortRecord[]).map((r) => ({ ...r, profile: legacy })));
+    sqlite.prepare("UPDATE dex_measured_execution_quote_cohorts SET payload_json = ?, payload_bytes = ? WHERE generation_id = ?")
+      .run(retainedJson, utf8ByteLength(retainedJson), "quote-generation-latest");
     await expect(loadLatestPublishedDexMeasuredQuoteEvidence(db, 2_010, undefined, { deferProfiles }))
       .rejects.toThrow(/blockHash/);
-    expect(sqlite.prepare("SELECT quote_profile_json, quoted_at FROM dex_measured_execution_quotes WHERE generation_id = ?")
-      .get("quote-generation-latest")).toEqual({ quote_profile_json: retainedJson, quoted_at: 2_000 });
+    expect(sqlite.prepare("SELECT payload_json FROM dex_measured_execution_quote_cohorts WHERE generation_id = ?")
+      .get("quote-generation-latest")).toEqual({ payload_json: retainedJson });
   });
 
   it("selects only complete superseded history inside the inclusive lookback", async () => {
@@ -816,7 +831,7 @@ describe("measured execution last-known-good selection", () => {
         state: name === "failed" || name === "candidate" ? name : "superseded",
         rows: [{ target: historicalTarget, profile: fixtureProfile(historicalTarget, quoteIdentity(`targets-${name}`, name, publishedAt)) }] });
     }
-    sqlite.exec("DELETE FROM dex_measured_execution_quotes WHERE generation_id = 'missing-row'");
+    sqlite.exec("DELETE FROM dex_measured_execution_quote_cohorts WHERE generation_id = 'missing-row'");
     sqlite.exec("UPDATE surface_publication_generations SET published_rows = 2 WHERE generation_id = 'wrong-count'");
     const evidence = await loadLatestPublishedDexMeasuredQuoteEvidence(db, 20_000);
     expect([...evidence!.byTargetId.keys()].sort()).toEqual([
@@ -959,9 +974,13 @@ describe("measured execution clock-bounded cohort reads", () => {
       expect(entry?.observationHistory).toBeUndefined();
       expect(materializeDexMeasuredQuoteProfile(entry!)?.quotedAt).toBe(9_200);
     }
-    expect(sqlite.prepare(
-      "SELECT status, quoted_at FROM dex_measured_execution_quotes WHERE generation_id = 'current'",
-    ).get()).toEqual({ status: "measured", quoted_at: 9_200 });
+    const currentCohort = sqlite.prepare(
+      "SELECT payload_json FROM dex_measured_execution_quote_cohorts WHERE generation_id = 'current'",
+    ).get() as { payload_json: string };
+    expect((JSON.parse(currentCohort.payload_json) as PersistedMeasuredQuoteCohortRecord[])[0]).toMatchObject({
+      status: "measured",
+      quotedAt: 9_200,
+    });
   });
 
   it("retains twelve quarter-hour observations without leaking later supplemental history", async () => {
@@ -1087,7 +1106,7 @@ describe("measured execution generation prune", () => {
       seedGeneration(sqlite, { generationId, targetGenerationId: `targets-${generationId}`,
         publishedAt, state, rows: [{ target, status: "failed", failureReason: "pool-revert" }] });
     }
-    const quoteIds = () => sqlite.prepare("SELECT generation_id FROM dex_measured_execution_quotes ORDER BY generation_id")
+    const quoteIds = () => sqlite.prepare("SELECT generation_id FROM dex_measured_execution_quote_cohorts ORDER BY generation_id")
       .all().map((row: Record<string, unknown>) => row.generation_id);
     const first = await pruneDexMeasuredExecutionGenerations(db, nowSec);
     expect(first).toMatchObject({ cutoff, deletedQuoteRows: 16, deletedTargetRows: 14,
@@ -1095,7 +1114,7 @@ describe("measured execution generation prune", () => {
     expect(quoteIds()).toEqual(["candidate", "cutoff", "old-16", "old-17", "published", "recent"]);
     for (let pass = 0; pass < 3; pass++) await pruneDexMeasuredExecutionGenerations(db, nowSec);
     expect(quoteIds()).toEqual(["candidate", "cutoff", "published", "recent"]);
-    expect(sqlite.prepare("SELECT generation_id FROM dex_measured_execution_targets ORDER BY generation_id").all()
+    expect(sqlite.prepare("SELECT generation_id FROM dex_measured_execution_target_cohorts ORDER BY generation_id").all()
       .map((row: Record<string, unknown>) => row.generation_id)).toEqual(["targets-candidate", "targets-cutoff", "targets-published", "targets-recent"]);
     expect(sqlite.prepare("SELECT generation_id FROM surface_publication_generations ORDER BY generation_id").all()
       .map((row: Record<string, unknown>) => row.generation_id)).toEqual([
@@ -1113,11 +1132,11 @@ describe("measured execution generation prune", () => {
     // Cleanup may run beside a newer invocation of the same producer job.
     sqlite.prepare(`INSERT INTO cron_leases VALUES ('sync-dex-liquidity', 'unrelated-owner', ?, ?, ?)`).run(nowSec + 900, nowSec, nowSec);
     seedTargetCandidate(sqlite, generationId, nowSec - 14_401, 2037);
-    const targetInsert = sqlite.prepare(`INSERT INTO dex_measured_execution_targets
-      (generation_id, target_id, stablecoin_id, adapter_profile_id, protocol, chain, pool_id, captured_at, target_json)
-      VALUES (?, ?, 'usdc-circle', 'uniswap-v3-quoter-v2', 'uniswap-v3', 'ethereum', ?, ?, '{}')`);
-    for (let index = 0; index < 2_037; index++) targetInsert.run(generationId, `target-${index}`, `pool-${index}`, nowSec - 14_401);
-    const count = () => Number(sqlite.prepare("SELECT COUNT(*) AS count FROM dex_measured_execution_targets WHERE generation_id = ?").get(generationId)!.count);
+    const targetInsert = sqlite.prepare(`INSERT INTO dex_measured_execution_target_cohorts
+      (generation_id, stablecoin_id, part, payload_json, payload_bytes, record_count, created_at)
+      VALUES (?, 'usdc-circle', ?, '[]', 2, 1, ?)`);
+    for (let index = 0; index < 2_037; index++) targetInsert.run(generationId, index, nowSec - 14_401);
+    const count = () => Number(sqlite.prepare("SELECT COUNT(*) AS count FROM dex_measured_execution_target_cohorts WHERE generation_id = ?").get(generationId)!.count);
     const ledgerQuery = sqlite.prepare("SELECT state FROM surface_publication_generations WHERE generation_id = ?");
     expect(await pruneDexMeasuredExecutionGenerations(db, nowSec)).toMatchObject({
       deletedTargetRows: 2_000, deletedGenerationRows: 0, error: null,
@@ -1141,11 +1160,11 @@ describe("measured execution generation prune", () => {
         invocationId: "invocation", clockSec: nowSec - 14_401 });
       seedTargetCandidate(sqlite, generationId, nowSec - 14_401, 1);
       const target = fixtureTarget("ethereum");
-      sqlite.prepare(`INSERT INTO dex_measured_execution_targets
-        (generation_id, target_id, stablecoin_id, adapter_profile_id, protocol, chain, pool_id, captured_at, target_json)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-        .run(generationId, target.targetId, target.stablecoinId, target.adapterProfileId, target.protocol,
-          target.chain, target.poolId, target.capturedAt, JSON.stringify(target));
+      const targetPayload = JSON.stringify([target]);
+      sqlite.prepare(`INSERT INTO dex_measured_execution_target_cohorts
+        (generation_id, stablecoin_id, part, payload_json, payload_bytes, record_count, created_at)
+        VALUES (?, ?, 0, ?, ?, 1, ?)`)
+        .run(generationId, target.stablecoinId, targetPayload, utf8ByteLength(targetPayload), nowSec - 14_401);
       if (protection === "lease") sqlite.prepare(`INSERT INTO cron_leases VALUES ('sync-dex-liquidity', 'owner', ?, ?, ?)`).run(nowSec, nowSec, nowSec);
       if (protection === "progress") sqlite.prepare(`INSERT INTO cron_run_progress (job, started_at, updated_at, lease_owner) VALUES ('sync-dex-liquidity', ?, ?, 'owner')`).run(nowSec - 20_000, nowSec - 20_000);
       if (protection === "slot" || protection === "child") {
@@ -1176,7 +1195,7 @@ describe("measured execution generation prune", () => {
       if (protection === "published") sqlite.prepare("UPDATE surface_publication_generations SET state = 'published', published_at = ? WHERE generation_id = ?").run(nowSec - 14_401, generationId);
       if (protection === "shadow") sqlite.prepare("UPDATE surface_publication_generations SET surface = 'dex-shadow-measured-execution-targets' WHERE generation_id = ?").run(generationId);
       expect(await pruneDexMeasuredExecutionGenerations(db, nowSec)).toMatchObject({ deletedTargetRows: 0, deletedGenerationRows: 0, error: null });
-      expect(sqlite.prepare("SELECT generation_id FROM dex_measured_execution_targets WHERE generation_id = ?").get(generationId)).toBeDefined();
+      expect(sqlite.prepare("SELECT generation_id FROM dex_measured_execution_target_cohorts WHERE generation_id = ?").get(generationId)).toBeDefined();
       expect(sqlite.prepare("SELECT generation_id FROM surface_publication_generations WHERE generation_id = ?").get(generationId)).toBeDefined();
     },
   );
@@ -1199,16 +1218,27 @@ describe("measured execution generation prune", () => {
 
   it("bounds a dense terminal generation delete to physical rows rather than generation count", async () => {
     const { db, sqlite } = databases.open();
-    const target = fixtureTarget("ethereum");
-    const rows = Array.from({ length: 2_037 }, (_, index) => ({
-      target: { ...target, targetId: `dense-${index}` }, status: "failed" as const, failureReason: "pool-revert",
-    }));
-    seedGeneration(sqlite, { generationId: "dense-quotes", targetGenerationId: "dense-targets",
-      publishedAt: 10_000, state: "failed", rows });
+    sqlite.prepare(`INSERT INTO surface_publication_generations
+      (surface, generation_id, started_at, published_at, state, expected_rows, published_rows, validation_summary_json)
+      VALUES ('dex-measured-execution-targets', 'dense-targets', 9990, 9990, 'superseded', 2037, 2037, '{"storageFormat":"cohort-json"}')`).run();
+    sqlite.prepare(`INSERT INTO surface_publication_generations
+      (surface, generation_id, started_at, published_at, state, expected_rows, published_rows, dependency_snapshot_json, validation_summary_json)
+      VALUES ('dex-measured-execution-quotes', 'dense-quotes', 10000, 10000, 'failed', 2037, 2037,
+        '{"targetGenerationId":"dense-targets","storageFormat":"cohort-json"}', '{"storageFormat":"cohort-json"}')`).run();
+    const insT = sqlite.prepare(`INSERT INTO dex_measured_execution_target_cohorts
+      (generation_id, stablecoin_id, part, payload_json, payload_bytes, record_count, created_at)
+      VALUES ('dense-targets', 'usdc-circle', ?, '[]', 2, 1, 9990)`);
+    const insQ = sqlite.prepare(`INSERT INTO dex_measured_execution_quote_cohorts
+      (generation_id, stablecoin_id, part, payload_json, payload_bytes, record_count, created_at)
+      VALUES ('dense-quotes', 'usdc-circle', ?, '[]', 2, 1, 10000)`);
+    for (let index = 0; index < 2_037; index++) {
+      insT.run(index);
+      insQ.run(index);
+    }
     const result = await pruneDexMeasuredExecutionGenerations(db, 100_000);
     expect(result).toMatchObject({ deletedQuoteRows: 2_000, deletedTargetRows: 0, deletedGenerationRows: 0, error: null });
-    expect(sqlite.prepare("SELECT COUNT(*) AS count FROM dex_measured_execution_quotes").get()!.count).toBe(37);
-    expect(sqlite.prepare("SELECT COUNT(*) AS count FROM dex_measured_execution_targets").get()!.count).toBe(2_037);
+    expect(sqlite.prepare("SELECT COUNT(*) AS count FROM dex_measured_execution_quote_cohorts").get()!.count).toBe(37);
+    expect(sqlite.prepare("SELECT COUNT(*) AS count FROM dex_measured_execution_target_cohorts").get()!.count).toBe(2_037);
     expect(await pruneDexMeasuredExecutionGenerations(db, 100_000)).toMatchObject({
       deletedQuoteRows: 37, deletedTargetRows: 2_000, deletedGenerationRows: 1, error: null,
     });
@@ -1226,11 +1256,13 @@ describe("measured execution generation prune", () => {
     for (let cycle = 0; cycle < 4; cycle++) {
       seedGeneration(sqlite, { generationId: `quotes-${cycle}`, targetGenerationId: `targets-${cycle}`,
         publishedAt: 10_000 + cycle * 900, state: "superseded", rows });
+      const quoteCohortCount = Number(sqlite.prepare("SELECT COUNT(*) AS count FROM dex_measured_execution_quote_cohorts").get()!.count);
+      const targetCohortCount = Number(sqlite.prepare("SELECT COUNT(*) AS count FROM dex_measured_execution_target_cohorts").get()!.count);
       expect(await pruneDexMeasuredExecutionGenerations(db, 100_000 + cycle * 900)).toMatchObject({
-        deletedQuoteRows: 600, deletedTargetRows: 600, deletedGenerationRows: 2, error: null,
+        deletedQuoteRows: quoteCohortCount, deletedTargetRows: targetCohortCount, deletedGenerationRows: 2, error: null,
       });
-      expect(sqlite.prepare("SELECT COUNT(*) AS count FROM dex_measured_execution_quotes").get()!.count).toBe(0);
-      expect(sqlite.prepare("SELECT COUNT(*) AS count FROM dex_measured_execution_targets").get()!.count).toBe(0);
+      expect(sqlite.prepare("SELECT COUNT(*) AS count FROM dex_measured_execution_quote_cohorts").get()!.count).toBe(0);
+      expect(sqlite.prepare("SELECT COUNT(*) AS count FROM dex_measured_execution_target_cohorts").get()!.count).toBe(0);
     }
   });
 

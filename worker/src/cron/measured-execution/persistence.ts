@@ -6,7 +6,6 @@ import {
 } from "@shared/types/measured-execution";
 import { CRON_SCHEDULE_CADENCES } from "@shared/lib/cron-cadences";
 import { sleepWithSignal } from "../../lib/abort";
-import { runChunkedInRead } from "../../lib/db";
 import {
   D1_HEAVY_STATEMENT_IDLE_RATIO,
   D1_RESOURCE_WINDOW_MS,
@@ -66,11 +65,6 @@ const SCHEDULED_PUBLISHER_INVOCATION_SQL = `
    WHERE attempt.schedule_key = ? AND attempt.job = ? AND attempt.producer_path = ?
      AND attempt.producer_kind = 'scheduled-job' AND attempt.terminal_token IS NULL
      AND slot.state = 'running'`;
-interface TargetRow {
-  generation_id: string;
-  target_id: string;
-  target_json: string;
-}
 
 export interface DexMeasuredQuoteOutcome {
   target: DexMeasuredExecutionTarget;
@@ -196,14 +190,6 @@ export async function loadPositiveEmptyPoolQuarantines(
                       FROM dex_measured_execution_quote_cohorts qc
                       WHERE qc.generation_id = g.generation_id
                     )
-                    WHEN g.validation_summary_json IS NULL
-                      OR (json_valid(g.validation_summary_json)
-                        AND COALESCE(json_extract(g.validation_summary_json, '$.storageFormat'), 'row') = 'row')
-                    THEN (
-                      SELECT COUNT(*)
-                      FROM dex_measured_execution_quotes q
-                      WHERE q.generation_id = g.generation_id
-                    )
                     ELSE -1
                   END AS persisted_rows
            FROM surface_publication_generations g
@@ -261,49 +247,6 @@ export async function loadPositiveEmptyPoolQuarantines(
     // older generation in the lookback recorded a positive empty-pool failure,
     // skip reading cohort/quote payloads completely.
     if (!hasPossibleProofFrom(generationIndex)) break;
-    if (storageFormat === "row") {
-      const rows = await runChunkedInRead(
-        [...unresolved],
-        (inClause) =>
-          `SELECT target_id, status, failure_reason, raw_quote_payload_json
-           FROM dex_measured_execution_quotes
-           WHERE generation_id = ? AND target_id IN (${inClause})`,
-        async (sql, binds) => {
-          const result = await runWithOverloadRetry(
-            () =>
-              db
-                .prepare(sql)
-                .bind(generation.generation_id, ...binds)
-                .all<{
-                  target_id: string;
-                  status: string;
-                  failure_reason: string | null;
-                  raw_quote_payload_json: string | null;
-                }>(),
-            3,
-            signal,
-            { waitOutResourceWindow: true },
-          );
-          return result.results ?? [];
-        },
-      );
-      for (const row of rows) {
-        let rawPayload: unknown = null;
-        if (
-          row.status === "failed" &&
-          row.failure_reason === "pool-uninitialized-or-empty" &&
-          row.raw_quote_payload_json
-        ) {
-          try {
-            rawPayload = JSON.parse(row.raw_quote_payload_json);
-          } catch {
-            rawPayload = null;
-          }
-        }
-        resolveOutcome(row.target_id, row.status, row.failure_reason, rawPayload);
-      }
-      continue;
-    }
     let remainingCoinsJson: string | null = null;
     if (stablecoinIdByTargetId) {
       const coinSet = new Set<string>();
@@ -655,53 +598,29 @@ async function loadLatestPublishedEvmMeasuredTargets(
 ): Promise<PublishedDexMeasuredTargets | null> {
   const generation = await latestPublishedGeneration(db, config.targetSurface, signal);
   if (!generation) return null;
-  const storageFormat = resolveMeasuredExecutionStorageFormat(
+  resolveMeasuredExecutionStorageFormat(
     generation,
     `${config.label} measured target generation ${generation.generation_id}`,
   );
   const targets: DexMeasuredExecutionTarget[] = [];
-  if (storageFormat === "cohort-json") {
-    const seenTargetIds = new Set<string>();
-    await streamTargetCohortRows({
-      db,
-      generationId: generation.generation_id,
-      label: `${config.label} measured`,
-      signal,
-      onRow: (row) => {
-        for (const target of decodeTargetCohortRow(row, `${config.label} measured`)) {
-          if (seenTargetIds.has(target.targetId)) {
-            throw new Error(
-              `Published ${config.label} measured target generation ${generation.generation_id} contains duplicate target ${target.targetId}`,
-            );
-          }
-          seenTargetIds.add(target.targetId);
-          targets.push(target);
+  const seenTargetIds = new Set<string>();
+  await streamTargetCohortRows({
+    db,
+    generationId: generation.generation_id,
+    label: `${config.label} measured`,
+    signal,
+    onRow: (row) => {
+      for (const target of decodeTargetCohortRow(row, `${config.label} measured`)) {
+        if (seenTargetIds.has(target.targetId)) {
+          throw new Error(
+            `Published ${config.label} measured target generation ${generation.generation_id} contains duplicate target ${target.targetId}`,
+          );
         }
-      },
-    });
-  } else {
-    const result = await runWithOverloadRetry(
-      () =>
-        db
-          .prepare(
-            `SELECT generation_id, target_id, target_json
-         FROM dex_measured_execution_targets
-         WHERE generation_id = ?
-         ORDER BY stablecoin_id, target_id`,
-          )
-          .bind(generation.generation_id)
-          .all<TargetRow>(),
-      3,
-      signal,
-    );
-    for (const row of result.results ?? []) {
-      targets.push(
-        DexMeasuredExecutionTargetSchema.parse(
-          parsePersistedJson(row.target_json, `${config.label} measured target JSON`),
-        ),
-      );
-    }
-  }
+        seenTargetIds.add(target.targetId);
+        targets.push(target);
+      }
+    },
+  });
   if (
     (generation.expected_rows != null && generation.expected_rows !== targets.length) ||
     (generation.published_rows != null && generation.published_rows !== targets.length)
@@ -948,9 +867,7 @@ export async function pruneDexMeasuredExecutionGenerations(
           OR (reference.dependency_snapshot_json IS NOT NULL AND CASE
             WHEN json_valid(reference.dependency_snapshot_json)
             THEN json_extract(reference.dependency_snapshot_json, '$.targetGenerationId') = candidate.generation_id
-            ELSE 1 END)))
-    AND NOT EXISTS (SELECT 1 FROM dex_measured_execution_quotes reference
-      WHERE reference.target_generation_id = candidate.generation_id)`;
+            ELSE 1 END)))`;
   const retiredGenerationCandidates = `
          SELECT candidate.generation_id FROM surface_publication_generations candidate
          WHERE candidate.surface IN (?, ?) AND candidate.started_at < ?
@@ -1001,28 +918,6 @@ export async function pruneDexMeasuredExecutionGenerations(
     statements: {
       // The ledger key leads with `surface`; naming it lets each join seek
       // instead of scanning the whole ledger per batch (~30k rows, 2026-11-03).
-      quotes: {
-        sql: `DELETE FROM dex_measured_execution_quotes
-       WHERE rowid IN (
-         SELECT row.rowid FROM dex_measured_execution_quotes row
-         JOIN surface_publication_generations generation ON generation.surface IN (?, ?)
-           AND generation.generation_id = row.generation_id
-         WHERE row.generation_id IN (${retiredGenerationCandidates})
-         ORDER BY generation.started_at ASC, row.generation_id ASC, row.rowid ASC LIMIT ?
-       )`,
-        bindsForLimit: (limit) => [
-          DEX_MEASURED_QUOTE_SURFACE,
-          DEX_SHADOW_MEASURED_QUOTE_SURFACE,
-          DEX_MEASURED_QUOTE_SURFACE,
-          DEX_SHADOW_MEASURED_QUOTE_SURFACE,
-          cutoff,
-          nowSec,
-          GENERATION_PRUNE_MAX_PER_RUN,
-          limit,
-        ],
-        batchLimit: GENERATION_ROW_PRUNE_BATCH_LIMIT,
-        runLimit: GENERATION_ROW_PRUNE_RUN_LIMIT,
-      },
       quoteCohorts: {
         sql: `DELETE FROM dex_measured_execution_quote_cohorts
        WHERE rowid IN (
@@ -1074,34 +969,6 @@ export async function pruneDexMeasuredExecutionGenerations(
         batchLimit: GENERATION_ROW_PRUNE_BATCH_LIMIT,
         runLimit: GENERATION_ROW_PRUNE_RUN_LIMIT,
       },
-      targets: {
-        sql: `DELETE FROM dex_measured_execution_targets
-       WHERE rowid IN (
-         SELECT row.rowid FROM dex_measured_execution_targets row
-         JOIN surface_publication_generations generation ON generation.surface IN (?, ?)
-           AND generation.generation_id = row.generation_id
-         WHERE row.generation_id IN (${retiredGenerationCandidates})
-           AND NOT EXISTS (SELECT 1 FROM dex_measured_execution_quotes reference
-             WHERE reference.target_generation_id = row.generation_id)
-           AND NOT ${quoteCohortReferencesRowTarget}
-         ORDER BY generation.started_at ASC, row.generation_id ASC, row.rowid ASC LIMIT ?
-       )`,
-        bindsForLimit: (limit) => [
-          DEX_MEASURED_TARGET_SURFACE,
-          DEX_SHADOW_MEASURED_TARGET_SURFACE,
-          DEX_MEASURED_TARGET_SURFACE,
-          DEX_SHADOW_MEASURED_TARGET_SURFACE,
-          cutoff,
-          nowSec,
-          GENERATION_PRUNE_MAX_PER_RUN,
-          DEX_MEASURED_QUOTE_SURFACE,
-          DEX_SHADOW_MEASURED_QUOTE_SURFACE,
-          cutoff,
-          limit,
-        ],
-        batchLimit: GENERATION_ROW_PRUNE_BATCH_LIMIT,
-        runLimit: GENERATION_ROW_PRUNE_RUN_LIMIT,
-      },
       targetCohorts: {
         sql: `DELETE FROM dex_measured_execution_target_cohorts
        WHERE rowid IN (
@@ -1109,8 +976,6 @@ export async function pruneDexMeasuredExecutionGenerations(
          JOIN surface_publication_generations generation ON generation.surface IN (?, ?)
            AND generation.generation_id = row.generation_id
          WHERE row.generation_id IN (${retiredGenerationCandidates})
-           AND NOT EXISTS (SELECT 1 FROM dex_measured_execution_quotes reference
-             WHERE reference.target_generation_id = row.generation_id)
            AND NOT ${quoteCohortReferencesRowTarget}
          ORDER BY generation.started_at ASC, row.generation_id ASC, row.rowid ASC LIMIT ?
        )`,
@@ -1145,8 +1010,6 @@ export async function pruneDexMeasuredExecutionGenerations(
            )
          )
            AND row.created_at < ?
-           AND NOT EXISTS (SELECT 1 FROM dex_measured_execution_quotes reference
-             WHERE reference.target_generation_id = row.generation_id)
            AND NOT ${quoteCohortReferencesRowTarget}
          ORDER BY row.generation_id ASC, row.stablecoin_id ASC, row.part ASC LIMIT ?
        )`,
@@ -1170,15 +1033,6 @@ export async function pruneDexMeasuredExecutionGenerations(
           WHERE candidate.surface IN (?, ?, ?, ?)
             AND candidate.started_at < ?
             AND (candidate.state IN ('failed', 'rejected', 'superseded') OR (${abandonedCandidate}))
-            AND NOT EXISTS (
-              SELECT 1 FROM dex_measured_execution_quotes q
-               WHERE q.generation_id = candidate.generation_id
-                  OR q.target_generation_id = candidate.generation_id
-            )
-            AND NOT EXISTS (
-              SELECT 1 FROM dex_measured_execution_targets t
-               WHERE t.generation_id = candidate.generation_id
-            )
             AND NOT EXISTS (
               SELECT 1 FROM dex_measured_execution_quote_cohorts qc
                WHERE qc.generation_id = candidate.generation_id
@@ -1214,15 +1068,6 @@ export async function pruneDexMeasuredExecutionGenerations(
             WHERE candidate.surface IN (?, ?, ?, ?)
               AND (
                 EXISTS (
-                  SELECT 1 FROM dex_measured_execution_quotes q
-                   WHERE q.generation_id = candidate.generation_id
-                      OR q.target_generation_id = candidate.generation_id
-                )
-                OR EXISTS (
-                  SELECT 1 FROM dex_measured_execution_targets t
-                   WHERE t.generation_id = candidate.generation_id
-                )
-                OR EXISTS (
                   SELECT 1 FROM dex_measured_execution_quote_cohorts qc
                    WHERE qc.generation_id = candidate.generation_id
                 )
@@ -1247,8 +1092,8 @@ export async function pruneDexMeasuredExecutionGenerations(
   return {
     cutoff,
     deletedRows: family.changedRows,
-    deletedQuoteRows: family.changed.quotes + family.changed.quoteCohorts + family.changed.orphanQuoteCohorts,
-    deletedTargetRows: family.changed.targets + family.changed.targetCohorts + family.changed.orphanTargetCohorts,
+    deletedQuoteRows: family.changed.quoteCohorts + family.changed.orphanQuoteCohorts,
+    deletedTargetRows: family.changed.targetCohorts + family.changed.orphanTargetCohorts,
     deletedGenerationRows: family.changed.generations,
     oldestRemainingAt: family.probes.oldestRemaining.oldest_remaining_at ?? null,
     durationMs: family.durationMs,
