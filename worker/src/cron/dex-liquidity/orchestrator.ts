@@ -1083,6 +1083,7 @@ async function buildDexLiquidityPoolState(
       chainAddressToId: sourceState.lookups.chainAddressToId,
       stablecoinPriceById: sourceState.stablecoinPriceById,
       chainRpcs: ctx.chainRpcs,
+      db: ctx.db,
       signal: ctx.signal,
       deadline: ctx.deadline,
       includeShadowDeployments: includeShadowMeasuredDeployments,

@@ -1,8 +1,10 @@
+import { z } from "zod";
 import { decodeEventLog, decodeFunctionResult, encodeAbiParameters, encodeFunctionData, keccak256, parseAbi, parseAbiParameters, toBytes } from "viem/utils";
 import { isRecord } from "@shared/lib/type-guards";
 import { canonicalExitRouteAssetKey, canonicalExitRouteChain } from "@shared/types/exit-route-identity";
 import type { DexMeasuredExecutionTarget } from "@shared/types/measured-execution";
 import type { ChainRpcConfig } from "../../lib/chain-registry";
+import { readCacheWithPolicy, writeCacheWithPolicy, type CachePolicy } from "../../lib/db-cache";
 import { fetchEvmBlockHeader, fetchEvmBlockNumber, fetchEvmMulticall3Aggregate3AtBlock, fetchEvmRpcBatch, fetchEvmStorageAtBlock, type EvmRpcOptions } from "../../lib/evm-rpc";
 import { rethrowIfAborted } from "../../lib/abort";
 import type { SlotDeadline } from "../../lib/cron-timeouts";
@@ -34,6 +36,57 @@ const MIN_CHAIN_SETUP_REQUESTS = 4;
 const MAX_WALL_MS = 120_000;
 const REQUEST_TIMEOUT_MS = 8_000;
 const MAX_BLOCK_AGE_SEC = 30 * 60;
+const POOL_KEY_CACHE_VERSION = 1;
+const MAX_CACHED_POOL_KEYS = 2_000;
+
+const AddressHexSchema = z.string().regex(/^0x[0-9a-f]{40}$/).transform((value) => value as `0x${string}`);
+const PoolKeySchema = z.object({
+  currency0: AddressHexSchema,
+  currency1: AddressHexSchema,
+  feePips: z.number().int().min(0).max(1_000_000),
+  tickSpacing: z.number().int().min(1).max(32_767),
+  hookAddress: AddressHexSchema,
+});
+const PoolKeyCachePayloadSchema = z.object({
+  version: z.literal(POOL_KEY_CACHE_VERSION),
+  chain: z.string().min(1),
+  poolManagerAddress: AddressHexSchema,
+  keys: z.record(z.string(), PoolKeySchema),
+});
+
+interface PoolKeyCachePayload {
+  version: typeof POOL_KEY_CACHE_VERSION;
+  chain: string;
+  poolManagerAddress: `0x${string}`;
+  keys: Record<string, PoolKey>;
+}
+
+function poolKeyCachePolicy(deployment: UniswapV4Deployment): CachePolicy<PoolKeyCachePayload> {
+  return {
+    key: `dex-liquidity:uniswap-v4-pool-keys:v${POOL_KEY_CACHE_VERSION}:${deployment.chain}`,
+    storage: "d1-kv",
+    schemaId: `dex-liquidity:uniswap-v4-pool-keys:v${POOL_KEY_CACHE_VERSION}`,
+    ttlSec: null,
+    stale: "accept",
+    invalid: "retain",
+    decode: (value) => {
+      const parsed = PoolKeyCachePayloadSchema.safeParse(JSON.parse(value));
+      if (!parsed.success || parsed.data.chain !== deployment.chain || parsed.data.poolManagerAddress !== deployment.poolManagerAddress) return null;
+      const verified: Record<string, PoolKey> = {};
+      for (const [poolId, key] of Object.entries(parsed.data.keys)) {
+        if (!/^0x[0-9a-f]{64}$/.test(poolId) || key.currency0 >= key.currency1) continue;
+        if (computeUniswapV4PoolId(key) !== poolId) continue;
+        verified[poolId] = key;
+      }
+      return { ...parsed.data, keys: verified };
+    },
+    encode: (value) => JSON.stringify(value),
+  };
+}
+
+function isEligibleHookFreeErc20Key(key: PoolKey): boolean {
+  return key.hookAddress === UNISWAP_V4_HOOK_FREE_ADDRESS && key.currency0 !== UNISWAP_V4_HOOK_FREE_ADDRESS;
+}
 
 function extractExactUniswapV4PoolId(poolId: string, chain: string): `0x${string}` | null {
   const identity = poolId.toLowerCase();
@@ -56,10 +109,10 @@ interface PoolProbe {
   poolId: `0x${string}`;
   references: { stablecoinId: string; pool: PoolEntry }[];
   tvlUsd: number;
+  cachedKey?: PoolKey;
 }
 
-/** The indexed id bounds the log query; no fee/tick/hook permutations are tried. */
-export function resolveUniswapV4InitializePoolKey(input: {
+function decodeVerifiedInitializePoolKey(input: {
   logs: unknown;
   poolId: `0x${string}`;
   poolManagerAddress: `0x${string}`;
@@ -88,13 +141,23 @@ export function resolveUniswapV4InitializePoolKey(input: {
       hookAddress: args.hooks.toLowerCase() as `0x${string}`,
     };
     if (args.id.toLowerCase() !== input.poolId || key.currency0 >= key.currency1 ||
-      key.hookAddress !== UNISWAP_V4_HOOK_FREE_ADDRESS || key.feePips > 1_000_000 ||
-      key.tickSpacing <= 0 || key.tickSpacing > 32_767 || args.sqrtPriceX96 <= 0n ||
-      computeUniswapV4PoolId(key) !== input.poolId) return null;
+      key.feePips > 1_000_000 || key.tickSpacing <= 0 || key.tickSpacing > 32_767 ||
+      args.sqrtPriceX96 <= 0n || computeUniswapV4PoolId(key) !== input.poolId) return null;
     return key;
   } catch {
     return null;
   }
+}
+
+/** The indexed id bounds the log query; no fee/tick/hook permutations are tried. */
+export function resolveUniswapV4InitializePoolKey(input: {
+  logs: unknown;
+  poolId: `0x${string}`;
+  poolManagerAddress: `0x${string}`;
+  blockNumber: number;
+}): PoolKey | null {
+  const key = decodeVerifiedInitializePoolKey(input);
+  return key && key.hookAddress === UNISWAP_V4_HOOK_FREE_ADDRESS ? key : null;
 }
 
 interface Dependencies {
@@ -118,53 +181,62 @@ export async function readUniswapV4ExecutionCandidate(input: {
   retainedTvlUsd: number;
   blockNumber: number;
   rpcOptions: EvmRpcOptions;
+  cachedKey?: PoolKey;
+  onResolvedKey?: (key: PoolKey) => void;
   dependencies?: Pick<Dependencies, "rpcBatch" | "multicall" | "storage">;
 }): Promise<UniswapV4ExecutionCandidate | null> {
   const deps = input.dependencies ?? DEFAULT_DEPENDENCIES;
-  let response = await deps.rpcBatch(input.deployment.chain, [{
-    method: "eth_getLogs", params: [{
-      address: input.deployment.poolManagerAddress,
-      topics: [INITIALIZE_TOPIC, input.poolId],
-      fromBlock: "0x0", toBlock: `0x${input.blockNumber.toString(16)}`,
-    }],
-  }], { ...input.rpcOptions, excludeSupplementalRpc: true });
-  if (response == null) {
-    // Some official RPCs (Tempo: 100,000 blocks) refuse an all-history range
-    // even with the indexed PoolId filter. Find its initialization block from
-    // the verified manager's monotone initialized state, not provider dates.
-    // StateLibrary.POOLS_SLOT = 6; slot0's low 160 bits are sqrtPriceX96.
-    // https://github.com/Uniswap/v4-core/blob/main/src/libraries/StateLibrary.sol
-    const slot = keccak256(encodeAbiParameters(parseAbiParameters("bytes32,uint256"), [input.poolId, 6n]));
-    const mask = (1n << 160n) - 1n;
-    const historicalOptions = { ...input.rpcOptions, stateBlockHash: undefined };
-    const initialState = await deps.storage(input.deployment.chain, input.deployment.poolManagerAddress, slot, 0, historicalOptions);
-    const currentState = await deps.storage(input.deployment.chain, input.deployment.poolManagerAddress, slot, input.blockNumber, input.rpcOptions);
-    if (!initialState || !currentState || BigInt(initialState) !== 0n || (BigInt(currentState) & mask) === 0n) return null;
-    let low = 0;
-    let high = input.blockNumber;
-    for (let step = 0; high - low > 1 && step < 32; step++) {
-      const mid = low + Math.floor((high - low) / 2);
-      const state = await deps.storage(input.deployment.chain, input.deployment.poolManagerAddress, slot, mid, historicalOptions);
-      if (!state) return null;
-      if ((BigInt(state) & mask) === 0n) low = mid;
-      else high = mid;
-    }
-    if (high - low !== 1) return null;
-    const blockTag = `0x${high.toString(16)}`;
-    response = await deps.rpcBatch(input.deployment.chain, [{
+  let key: PoolKey | null =
+    input.cachedKey && computeUniswapV4PoolId(input.cachedKey) === input.poolId
+      ? input.cachedKey
+      : null;
+  if (!key) {
+    let response = await deps.rpcBatch(input.deployment.chain, [{
       method: "eth_getLogs", params: [{
-        address: input.deployment.poolManagerAddress, topics: [INITIALIZE_TOPIC, input.poolId],
-        fromBlock: blockTag, toBlock: blockTag,
+        address: input.deployment.poolManagerAddress,
+        topics: [INITIALIZE_TOPIC, input.poolId],
+        fromBlock: "0x0", toBlock: `0x${input.blockNumber.toString(16)}`,
       }],
     }], { ...input.rpcOptions, excludeSupplementalRpc: true });
+    if (response == null) {
+      // Some official RPCs (Tempo: 100,000 blocks) refuse an all-history range
+      // even with the indexed PoolId filter. Find its initialization block from
+      // the verified manager's monotone initialized state, not provider dates.
+      // StateLibrary.POOLS_SLOT = 6; slot0's low 160 bits are sqrtPriceX96.
+      // https://github.com/Uniswap/v4-core/blob/main/src/libraries/StateLibrary.sol
+      const slot = keccak256(encodeAbiParameters(parseAbiParameters("bytes32,uint256"), [input.poolId, 6n]));
+      const mask = (1n << 160n) - 1n;
+      const historicalOptions = { ...input.rpcOptions, stateBlockHash: undefined };
+      const initialState = await deps.storage(input.deployment.chain, input.deployment.poolManagerAddress, slot, 0, historicalOptions);
+      const currentState = await deps.storage(input.deployment.chain, input.deployment.poolManagerAddress, slot, input.blockNumber, input.rpcOptions);
+      if (!initialState || !currentState || BigInt(initialState) !== 0n || (BigInt(currentState) & mask) === 0n) return null;
+      let low = 0;
+      let high = input.blockNumber;
+      for (let step = 0; high - low > 1 && step < 32; step++) {
+        const mid = low + Math.floor((high - low) / 2);
+        const state = await deps.storage(input.deployment.chain, input.deployment.poolManagerAddress, slot, mid, historicalOptions);
+        if (!state) return null;
+        if ((BigInt(state) & mask) === 0n) low = mid;
+        else high = mid;
+      }
+      if (high - low !== 1) return null;
+      const blockTag = `0x${high.toString(16)}`;
+      response = await deps.rpcBatch(input.deployment.chain, [{
+        method: "eth_getLogs", params: [{
+          address: input.deployment.poolManagerAddress, topics: [INITIALIZE_TOPIC, input.poolId],
+          fromBlock: blockTag, toBlock: blockTag,
+        }],
+      }], { ...input.rpcOptions, excludeSupplementalRpc: true });
+    }
+    key = decodeVerifiedInitializePoolKey({
+      logs: response?.[0], poolId: input.poolId,
+      poolManagerAddress: input.deployment.poolManagerAddress, blockNumber: input.blockNumber,
+    });
+    if (key) input.onResolvedKey?.(key);
   }
-  const key = resolveUniswapV4InitializePoolKey({
-    logs: response?.[0], poolId: input.poolId,
-    poolManagerAddress: input.deployment.poolManagerAddress, blockNumber: input.blockNumber,
-  });
-  // Native-currency keys require an independently reviewed native-token metadata
-  // source. Never reinterpret address(0) as an ERC20 or a wrapped currency.
-  if (!key || key.currency0 === UNISWAP_V4_HOOK_FREE_ADDRESS) return null;
+  // Hooked and native-currency keys remain excluded; native keys require an
+  // independently reviewed metadata source instead of assuming wrapped ERC20.
+  if (!key || !isEligibleHookFreeErc20Key(key)) return null;
   const calls = [
     { label: "slot0", target: input.deployment.stateViewAddress, callData: encodeFunctionData({ abi: STATE_ABI, functionName: "getSlot0", args: [input.poolId] }), allowFailure: true },
     { label: "liquidity", target: input.deployment.stateViewAddress, callData: encodeFunctionData({ abi: STATE_ABI, functionName: "getLiquidity", args: [input.poolId] }), allowFailure: true },
@@ -265,6 +337,7 @@ export async function enrichUniswapV4ExecutionTargets(input: {
   chainAddressToId: SymbolLookups["chainAddressToId"];
   stablecoinPriceById: Map<string, number>;
   chainRpcs?: Map<string, ChainRpcConfig>;
+  db?: D1Database;
   signal?: AbortSignal;
   deadline?: SlotDeadline;
   /** When false, skip score-ineligible shadow deployments whose targets are discarded outside the daily shadow slot. */
@@ -272,6 +345,7 @@ export async function enrichUniswapV4ExecutionTargets(input: {
   dependencies?: Dependencies;
 }): Promise<TargetEnrichmentTelemetry> {
   const probes = new Map<string, PoolProbe>();
+  const deploymentsByChain = new Map<string, UniswapV4Deployment>();
   for (const [stablecoinId, metric] of input.metrics) {
     for (const pool of metric.pools) {
       if (normalizeProtocol(pool.project) !== "uniswap-v4" || pool.extra?.measuredExecutionTarget ||
@@ -283,6 +357,7 @@ export async function enrichUniswapV4ExecutionTargets(input: {
       if (!poolId) continue;
       pool.extra ??= {};
       pool.extra.executionCapabilityGate = { family: "measured-execution", reason: "target-unresolved" };
+      deploymentsByChain.set(chain, deployment);
       const key = canonicalExitRouteAssetKey(chain, poolId);
       const probe = probes.get(key) ?? { deployment, poolId, references: [], tvlUsd: pool.tvlUsd };
       probe.references.push({ stablecoinId, pool });
@@ -304,6 +379,37 @@ export async function enrichUniswapV4ExecutionTargets(input: {
     for (const entry of telemetry) incrementReason(entry.dropReasons, "rpc-unconfigured", entry.candidates);
     return telemetry;
   }
+  // Load immutable PoolId -> PoolKey caches so repeat runs spend 1 multicall on
+  // hook-free pools and 0 RPC calls on permanently ineligible hooked/native pools.
+  const cachedKeysByChain = new Map<string, Map<string, PoolKey>>();
+  if (input.db) {
+    const readNowSec = Math.floor(Date.now() / 1_000);
+    for (const [chain, deployment] of deploymentsByChain) {
+      try {
+        const read = await readCacheWithPolicy(input.db, poolKeyCachePolicy(deployment), readNowSec, input.signal);
+        if (read.usable) cachedKeysByChain.set(chain, new Map(Object.entries(read.value.keys)));
+      } catch (error) {
+        rethrowIfAborted(error, input.signal);
+      }
+    }
+  }
+  const activeProbes: PoolProbe[] = [];
+  const cachedIneligibleProbes = new Set<PoolProbe>();
+  for (const probe of probes.values()) {
+    const cachedKey = cachedKeysByChain.get(probe.deployment.chain)?.get(probe.poolId);
+    if (cachedKey) {
+      if (!isEligibleHookFreeErc20Key(cachedKey)) {
+        cachedIneligibleProbes.add(probe);
+        for (const { pool } of probe.references) {
+          pool.extra!.measuredExecutionDiagnostic = { adapterProfileId: UNISWAP_V4_ADAPTER_PROFILE_ID, detail: "initialize-or-state-unresolved" };
+          incrementReason(entryForChain(probe.deployment.chain).dropReasons, "initialize-or-state-unresolved");
+        }
+        continue;
+      }
+      probe.cachedKey = cachedKey;
+    }
+    activeProbes.push(probe);
+  }
   const deps = input.dependencies ?? DEFAULT_DEPENDENCIES;
   const nowMs = Date.now();
   const deadlineMs = nowMs + (input.deadline?.childCeilingMs(MAX_WALL_MS, nowMs) ?? MAX_WALL_MS);
@@ -315,9 +421,13 @@ export async function enrichUniswapV4ExecutionTargets(input: {
   const byChain = new Map<string, PoolProbe[]>();
   const selectedProbes = new Set<PoolProbe>();
   const attemptedProbes = new Set<PoolProbe>();
-  // Active score-eligible deployments must claim pool/RPC headroom ahead of shadow chains.
-  const orderedProbes = [...probes.values()].sort((a, b) =>
-    Number(b.deployment.scoreEligible) - Number(a.deployment.scoreEligible) || b.tvlUsd - a.tvlUsd,
+  // Prioritize: (1) active score-eligible chains, (2) cached PoolKeys (1 multicall each),
+  // (3) multi-tracked stablecoin pairs ahead of single-sided/untracked pools, (4) TVL.
+  const orderedProbes = activeProbes.sort((a, b) =>
+    Number(b.deployment.scoreEligible) - Number(a.deployment.scoreEligible) ||
+    Number(b.cachedKey != null) - Number(a.cachedKey != null) ||
+    Number(b.references.length > 1) - Number(a.references.length > 1) ||
+    b.tvlUsd - a.tvlUsd,
   );
   for (const probe of orderedProbes.slice(0, MAX_POOLS)) {
     selectedProbes.add(probe);
@@ -366,6 +476,7 @@ export async function enrichUniswapV4ExecutionTargets(input: {
         },
       };
       const pending: { pool: PoolEntry; target: DexMeasuredExecutionTarget }[] = [];
+      const newlyResolvedKeys = new Map<string, PoolKey>();
       for (const probe of chainProbes) {
         if (budget.stopReason || identityStopReason) break;
         if (Date.now() >= identityDeadlineMs) {
@@ -374,7 +485,9 @@ export async function enrichUniswapV4ExecutionTargets(input: {
         }
         const candidate = await readUniswapV4ExecutionCandidate({
           deployment: probe.deployment, poolId: probe.poolId, retainedTvlUsd: probe.tvlUsd,
-          blockNumber: header.number, rpcOptions: identityRpcOptions, dependencies: deps,
+          blockNumber: header.number, rpcOptions: identityRpcOptions, cachedKey: probe.cachedKey,
+          onResolvedKey: (key) => { newlyResolvedKeys.set(probe.poolId, key); },
+          dependencies: deps,
         });
         if (Date.now() >= identityDeadlineMs) identityStopReason = "runtime-deadline-exceeded";
         if (identityStopReason) break;
@@ -399,6 +512,37 @@ export async function enrichUniswapV4ExecutionTargets(input: {
         delete pool.extra!.measuredExecutionDiagnostic;
         entryForChain(chain).enriched++;
       }
+      if (input.db && newlyResolvedKeys.size > 0) {
+        const merged = new Map(cachedKeysByChain.get(chain));
+        for (const [poolId, key] of newlyResolvedKeys) merged.set(poolId, key);
+        if (merged.size > MAX_CACHED_POOL_KEYS) {
+          const retainedPoolIds = new Set(chainProbes.map((probe) => probe.poolId));
+          const trimmed = new Map<string, PoolKey>();
+          for (const [poolId, key] of merged) if (retainedPoolIds.has(poolId as `0x${string}`)) trimmed.set(poolId, key);
+          for (const [poolId, key] of [...merged.entries()].reverse()) {
+            if (trimmed.size >= MAX_CACHED_POOL_KEYS) break;
+            if (!trimmed.has(poolId)) trimmed.set(poolId, key);
+          }
+          merged.clear();
+          for (const [poolId, key] of trimmed) merged.set(poolId, key);
+        }
+        try {
+          await writeCacheWithPolicy(
+            input.db,
+            poolKeyCachePolicy(chainProbes[0]!.deployment),
+            {
+              version: POOL_KEY_CACHE_VERSION,
+              chain,
+              poolManagerAddress: chainProbes[0]!.deployment.poolManagerAddress,
+              keys: Object.fromEntries(merged),
+            },
+            header.timestamp,
+            input.signal,
+          );
+        } catch (error) {
+          rethrowIfAborted(error, input.signal);
+        }
+      }
       if (identityStopReason) {
         for (const probe of chainProbes) for (const { pool } of probe.references) {
           if (pool.extra!.measuredExecutionTarget || pool.extra!.measuredExecutionDiagnostic) continue;
@@ -415,6 +559,7 @@ export async function enrichUniswapV4ExecutionTargets(input: {
     Date.now() >= deadlineMs - REQUEST_TIMEOUT_MS ? "runtime-deadline-exceeded" : "request-budget-exhausted"
   );
   for (const probe of probes.values()) {
+    if (cachedIneligibleProbes.has(probe)) continue;
     if (!selectedProbes.has(probe)) incrementReason(entryForChain(probe.deployment.chain).dropReasons, "enrichment-cap", probe.references.length);
     else if (!attemptedProbes.has(probe)) {
       for (const { pool } of probe.references) {
