@@ -95,7 +95,7 @@ import {
   enrichCurveStableswapRateInputExecutionModels,
   refreshCurveStableswapNgNavPrices,
 } from "./curve-stableswap-rates";
-import { enrichUniswapV4ExecutionTargets } from "./uniswap-v4-identity";
+import { attachSubgraphUniswapV4ExecutionTargets, enrichUniswapV4ExecutionTargets } from "./uniswap-v4-identity";
 import { attachPinnedReviewedExecutionTargets } from "./execution-targets/pinned-reviewed";
 import {
   markDexLiquidityScoringStageConsumed,
@@ -996,11 +996,10 @@ async function buildDexLiquidityPoolState(
   logDirectApiSourceSummary(directApiIntegration, sourceState.directApiPhase.circuitEvents);
 
   // The compact direct pool list is no longer needed after integration.
+  // Keep uniswapV4ExecutionCandidates until staged V4 pools are matched below.
   sourceState.directApiPools = [];
   sourceState.subgraphEnrichment.uniV3ExecutionCandidates = new Map();
-  sourceState.subgraphEnrichment.uniswapV4ExecutionCandidates = new Map();
   sourceState.lookups.symbolToIds = new Map();
-  sourceState.lookups.symbolToChainScopedIds = new Map();
 
   await ctx.reportDexProgress("pool-processing-core-complete", {
     message: "Completed primary and direct pool integration", providerFamily: "dex-liquidity", done: metrics.size,
@@ -1030,6 +1029,20 @@ async function buildDexLiquidityPoolState(
   fluidIndex?.clear();
   mergeDexPriceObservationMap(sourceState.priceObservations, staged.priceObservations);
   staged.priceObservations.clear();
+  const includeShadowMeasuredDeployments = ctx.sourceSlotStartedAt == null ||
+    isDailyDexShadowTargetPublicationSlot(ctx.sourceSlotStartedAt + DEX_LIQUIDITY_STAGE_LEAD_SEC);
+  attachSubgraphUniswapV4ExecutionTargets({
+    metrics,
+    uniswapV4ExecutionCandidates: sourceState.subgraphEnrichment.uniswapV4ExecutionCandidates,
+    chainAddressToId: sourceState.lookups.chainAddressToId,
+    symbolToChainScopedIds: sourceState.lookups.symbolToChainScopedIds,
+    validationReferences: sourceState.validationReferences,
+    stablecoinPriceById: sourceState.stablecoinPriceById,
+    capturedAt: ctx.syncStartSec,
+    includeShadowDeployments: includeShadowMeasuredDeployments,
+  });
+  sourceState.subgraphEnrichment.uniswapV4ExecutionCandidates = new Map();
+  sourceState.lookups.symbolToChainScopedIds = new Map();
   // Best-effort memory only: publication depends on the merge above, so a D1
   // failure here costs durability, not this run's output.
   let registryWriteback: "durable" | "failed" = "durable";
@@ -1051,8 +1064,6 @@ async function buildDexLiquidityPoolState(
   // Disjoint V3/Slipstream and V4 pool families each issue serial RPCs. Their
   // bounded pair peaks at two, below the four-connection reservation.
   // Keep Curve rate -> factory ordering and direct provider intake unchanged.
-  const includeShadowQuoterDeployments = ctx.sourceSlotStartedAt == null ||
-    isDailyDexShadowTargetPublicationSlot(ctx.sourceSlotStartedAt + DEX_LIQUIDITY_STAGE_LEAD_SEC);
   const [quoterResult, v4Result] = await Promise.allSettled([
     enrichQuoterV2ExecutionTargets({
       metrics,
@@ -1065,7 +1076,7 @@ async function buildDexLiquidityPoolState(
       pancakeMeasuredTargets: sourceState.pancakeMeasuredExecutionTargets,
       slipstreamMeasuredTargets: sourceState.slipstreamMeasuredExecutionTargets,
       untrackedCounterpartyPoolKeys: staged.untrackedCounterpartyPoolKeys,
-      includeShadowDeployments: includeShadowQuoterDeployments,
+      includeShadowDeployments: includeShadowMeasuredDeployments,
     }),
     enrichUniswapV4ExecutionTargets({
       metrics,
@@ -1074,6 +1085,7 @@ async function buildDexLiquidityPoolState(
       chainRpcs: ctx.chainRpcs,
       signal: ctx.signal,
       deadline: ctx.deadline,
+      includeShadowDeployments: includeShadowMeasuredDeployments,
     }),
   ]);
   staged.untrackedCounterpartyPoolKeys?.clear();

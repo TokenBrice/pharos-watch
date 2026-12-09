@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { encodeAbiParameters, encodeEventTopics, encodeFunctionResult, parseAbi, parseAbiParameters } from "viem/utils";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { initSourcePoolGraph } from "../pool-helpers";
-import { enrichUniswapV4ExecutionTargets, readUniswapV4ExecutionCandidate, resolveUniswapV4InitializePoolKey } from "../uniswap-v4-identity";
+import { attachSubgraphUniswapV4ExecutionTargets, enrichUniswapV4ExecutionTargets, readUniswapV4ExecutionCandidate, resolveUniswapV4InitializePoolKey } from "../uniswap-v4-identity";
 import { computeUniswapV4PoolId, getUniswapV4Deployment, UNISWAP_V4_HOOK_FREE_ADDRESS } from "../../measured-execution/uniswap-v4";
 import { isDexMeasuredExecutionTargetScoreEligible } from "../../measured-execution/admission";
 import type { PoolEntry, LlamaPool } from "../types";
@@ -11,16 +11,9 @@ import type { EvmRpcOptions } from "../../../lib/evm-rpc";
 import { attachDefiLlamaV4PoolIdentities } from "../defillama-v4-identity";
 import type { DexExecutionTargetFactoryInput } from "../execution-target-registry";
 import { buildUniswapV4RegisteredExecutionTarget } from "../execution-targets/uniswap-v4";
-import {
-  buildUniswapV4ExecutionCandidateKey,
-  buildUniswapV4MeasuredExecutionTarget,
-  type UniswapV4ExecutionCandidate,
-} from "../../measured-execution/inventory";
+import { buildUniswapV4ExecutionCandidateKey, buildUniswapV4MeasuredExecutionTarget, type UniswapV4ExecutionCandidate } from "../../measured-execution/inventory";
 import { UNISWAP_V4_CANDIDATE_SNAPSHOT_MAX_AGE_SEC } from "../constants";
-import {
-  reconcileUniswapV4CandidateSnapshots,
-  uniswapV4CandidateSnapshotCacheKey,
-} from "../uniswap-v4-candidate-snapshot";
+import { reconcileUniswapV4CandidateSnapshots, uniswapV4CandidateSnapshotCacheKey } from "../uniswap-v4-candidate-snapshot";
 
 const TOKEN0 = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48";
 const TOKEN1 = "0xdac17f958d2ee523a2206206994597c13d831ec7";
@@ -38,16 +31,16 @@ type InitializePoolKey = Parameters<typeof computeUniswapV4PoolId>[0];
 
 function initializeLog(chain = "ethereum", key: InitializePoolKey = KEY) {
   return {
-    address: getUniswapV4Deployment(chain)!.poolManagerAddress,
-    blockNumber: "0x17d1327", blockHash: BLOCK_HASH, removed: false,
+    address: getUniswapV4Deployment(chain)!.poolManagerAddress, blockNumber: "0x17d1327", blockHash: BLOCK_HASH, removed: false,
     topics: encodeEventTopics({ abi: EVENT_ABI, eventName: "Initialize", args: { id: computeUniswapV4PoolId(key), currency0: key.currency0, currency1: key.currency1 } }),
     data: encodeAbiParameters(parseAbiParameters("uint24,int24,address,uint160,int24"), [key.feePips, key.tickSpacing, key.hookAddress, 2n ** 96n, 0]),
   };
 }
 
+const enc = (abi: typeof STATE_ABI | typeof TOKEN_ABI, functionName: string, result: unknown) => encodeFunctionResult({ abi, functionName: functionName as never, result: result as never });
+
 function fixture(chain = "ethereum") {
-  const timestamp = Math.floor(Date.now() / 1_000) - 60;
-  const deployment = getUniswapV4Deployment(chain)!;
+  const timestamp = Math.floor(Date.now() / 1_000) - 60, deployment = getUniswapV4Deployment(chain)!;
   const dependencies = {
     blockNumber: vi.fn().mockResolvedValue(BLOCK),
     header: vi.fn().mockResolvedValue({ number: BLOCK, timestamp, hash: BLOCK_HASH }),
@@ -55,54 +48,45 @@ function fixture(chain = "ethereum") {
     rpcBatch: vi.fn().mockResolvedValue([[initializeLog(chain)]]),
     storage: vi.fn().mockResolvedValue(null),
     multicall: vi.fn().mockResolvedValue([
-      { label: "slot0", success: true, returnData: encodeFunctionResult({ abi: STATE_ABI, functionName: "getSlot0", result: [2n ** 96n, 0, 0, KEY.feePips] }) },
-      { label: "liquidity", success: true, returnData: encodeFunctionResult({ abi: STATE_ABI, functionName: "getLiquidity", result: 10_000_000_000n }) },
-      { label: "decimals0", success: true, returnData: encodeFunctionResult({ abi: TOKEN_ABI, functionName: "decimals", result: 6 }) },
-      { label: "symbol0", success: true, returnData: encodeFunctionResult({ abi: TOKEN_ABI, functionName: "symbol", result: "USDC" }) },
-      { label: "decimals1", success: true, returnData: encodeFunctionResult({ abi: TOKEN_ABI, functionName: "decimals", result: 6 }) },
-      { label: "symbol1", success: true, returnData: encodeFunctionResult({ abi: TOKEN_ABI, functionName: "symbol", result: "USDT" }) },
+      { label: "slot0", success: true, returnData: enc(STATE_ABI, "getSlot0", [2n ** 96n, 0, 0, KEY.feePips]) },
+      { label: "liquidity", success: true, returnData: enc(STATE_ABI, "getLiquidity", 10_000_000_000n) },
+      { label: "decimals0", success: true, returnData: enc(TOKEN_ABI, "decimals", 6) },
+      { label: "symbol0", success: true, returnData: enc(TOKEN_ABI, "symbol", "USDC") },
+      { label: "decimals1", success: true, returnData: enc(TOKEN_ABI, "decimals", 6) },
+      { label: "symbol1", success: true, returnData: enc(TOKEN_ABI, "symbol", "USDT") },
     ]),
   };
   const pool: PoolEntry = {
-    poolId: `${chain}:${POOL_ID}`, chain, project: "uniswap-v4", source: "cg_onchain",
-    poolType: "cg-concentrated", symbol: "USDC / USDT 0.00%", tvlUsd: 2_000_000,
+    poolId: `${chain}:${POOL_ID}`, chain, project: "uniswap-v4", source: "cg_onchain", poolType: "cg-concentrated", symbol: "USDC / USDT 0.00%", tvlUsd: 2e6,
     volumeUsd1d: null, extra: { measurement: { tvlMeasured: true, volumeMeasured: false, balanceMeasured: false, maturityMeasured: false, priceMeasured: true, synthetic: false } },
   };
   const metric = initSourcePoolGraph("usdc-circle", "USDC");
   metric.pools.push(pool);
-  const input = {
-    metrics: new Map([["usdc-circle", metric]]),
-    chainAddressToId: new Map([[`${chain}:${TOKEN0}`, "usdc-circle"], [`${chain}:${TOKEN1}`, "usdt-tether"]]),
-    stablecoinPriceById: new Map([["usdc-circle", 1], ["usdt-tether", 1]]),
-    chainRpcs: new Map(), dependencies,
+  return {
+    input: {
+      metrics: new Map([["usdc-circle", metric]]), chainRpcs: new Map(), dependencies,
+      chainAddressToId: new Map([[`${chain}:${TOKEN0}`, "usdc-circle"], [`${chain}:${TOKEN1}`, "usdt-tether"]]),
+      stablecoinPriceById: new Map([["usdc-circle", 1], ["usdt-tether", 1]]),
+    },
+    dependencies, deployment, pool, timestamp,
   };
-  return { input, dependencies, deployment, pool, timestamp };
 }
 
 describe("on-chain V4 PoolKey resolution", () => {
   it("rejects hooked, ambiguous, removed, foreign-manager and hash-inconsistent events", () => {
-    const log = initializeLog();
-    const hooked: InitializePoolKey = { ...KEY, hookAddress: "0x0000000000000000000000000000000000000080" };
+    const log = initializeLog(), hooked: InitializePoolKey = { ...KEY, hookAddress: "0x0000000000000000000000000000000000000080" };
     for (const logs of [[], [log, log], [{ ...log, removed: true }], [{ ...log, address: TOKEN0 }], [initializeLog("ethereum", hooked)], [{ ...log, data: initializeLog("ethereum", { ...KEY, feePips: 100 }).data }]]) {
       expect(resolveUniswapV4InitializePoolKey({ logs, poolId: POOL_ID, poolManagerAddress: getUniswapV4Deployment("ethereum")!.poolManagerAddress, blockNumber: BLOCK })).toBeNull();
     }
   });
 
   it("finds the exact Initialize block from authoritative state when an RPC refuses an all-history log range", async () => {
-    const f = fixture("tempo");
-    const birthBlock = 25_000_001;
-    const log = { ...initializeLog("tempo"), blockNumber: `0x${birthBlock.toString(16)}` };
-    f.dependencies.rpcBatch.mockResolvedValueOnce(null).mockResolvedValueOnce([[log]]);
-    f.dependencies.storage.mockImplementation(async (_chain, _manager, _slot, block) =>
-      `0x${(block < birthBlock ? 0n : 2n ** 96n).toString(16).padStart(64, "0")}`);
-    const candidate = await readUniswapV4ExecutionCandidate({
-      deployment: f.deployment, poolId: POOL_ID, retainedTvlUsd: 2_000_000,
-      blockNumber: BLOCK, rpcOptions: { stateBlockHash: BLOCK_HASH }, dependencies: f.dependencies,
-    });
-    expect(candidate).toMatchObject({ poolId: POOL_ID, feePips: 5, tickSpacing: 1 });
+    const f = fixture("tempo"), birthBlock = 25_000_001;
+    f.dependencies.rpcBatch.mockResolvedValueOnce(null).mockResolvedValueOnce([[{ ...initializeLog("tempo"), blockNumber: `0x${birthBlock.toString(16)}` }]]);
+    f.dependencies.storage.mockImplementation(async (_c, _m, _s, b) => `0x${(b < birthBlock ? 0n : 2n ** 96n).toString(16).padStart(64, "0")}`);
+    expect(await readUniswapV4ExecutionCandidate({ deployment: f.deployment, poolId: POOL_ID, retainedTvlUsd: 2e6, blockNumber: BLOCK, rpcOptions: { stateBlockHash: BLOCK_HASH }, dependencies: f.dependencies })).toMatchObject({ poolId: POOL_ID, feePips: 5, tickSpacing: 1 });
     const range = f.dependencies.rpcBatch.mock.calls[1]![1][0].params[0];
-    expect(range.fromBlock).toBe(`0x${birthBlock.toString(16)}`);
-    expect(range.toBlock).toBe(range.fromBlock);
+    expect([range.fromBlock, range.toBlock]).toEqual([`0x${birthBlock.toString(16)}`, `0x${birthBlock.toString(16)}`]);
     expect(f.dependencies.storage.mock.calls.length).toBeLessThanOrEqual(34);
     expect(f.dependencies.storage.mock.calls.find((call) => call[3] !== BLOCK)?.[4].stateBlockHash).toBeUndefined();
   });
@@ -110,39 +94,31 @@ describe("on-chain V4 PoolKey resolution", () => {
   it("does not interpret an unavailable archive read as pre-initialization zero", async () => {
     const f = fixture("tempo");
     f.dependencies.rpcBatch.mockResolvedValueOnce(null);
-    expect(await readUniswapV4ExecutionCandidate({
-      deployment: f.deployment, poolId: POOL_ID, retainedTvlUsd: 2_000_000,
-      blockNumber: BLOCK, rpcOptions: {}, dependencies: f.dependencies,
-    })).toBeNull();
+    expect(await readUniswapV4ExecutionCandidate({ deployment: f.deployment, poolId: POOL_ID, retainedTvlUsd: 2e6, blockNumber: BLOCK, rpcOptions: {}, dependencies: f.dependencies })).toBeNull();
     expect(f.dependencies.multicall).not.toHaveBeenCalled();
   });
 
   it("requires the current StateView fee and positive in-range liquidity", async () => {
     for (const badState of ["fee", "liquidity", "undecodable"] as const) {
-      const f = fixture();
-      const rows = await f.dependencies.multicall();
-      if (badState === "fee") rows[0].returnData = encodeFunctionResult({ abi: STATE_ABI, functionName: "getSlot0", result: [2n ** 96n, 0, 0, 100] });
-      if (badState === "liquidity") rows[1].returnData = encodeFunctionResult({ abi: STATE_ABI, functionName: "getLiquidity", result: 0n });
+      const f = fixture(), rows = await f.dependencies.multicall();
+      if (badState === "fee") rows[0].returnData = enc(STATE_ABI, "getSlot0", [2n ** 96n, 0, 0, 100]);
+      if (badState === "liquidity") rows[1].returnData = enc(STATE_ABI, "getLiquidity", 0n);
       if (badState === "undecodable") rows[2].returnData = "0x";
-      expect(await readUniswapV4ExecutionCandidate({ deployment: f.deployment, poolId: POOL_ID, retainedTvlUsd: 2_000_000, blockNumber: BLOCK, rpcOptions: {}, dependencies: f.dependencies })).toBeNull();
+      expect(await readUniswapV4ExecutionCandidate({ deployment: f.deployment, poolId: POOL_ID, retainedTvlUsd: 2e6, blockNumber: BLOCK, rpcOptions: {}, dependencies: f.dependencies })).toBeNull();
     }
   });
 });
 
 describe("retained V4 target recovery", () => {
   it("clips identity recovery to the original executing event after waits", async () => {
-    const deadline = createSlotDeadline(Date.now());
-    const clock = vi.spyOn(Date, "now").mockReturnValue(deadline.platformDeadlineMs - 10_000);
+    const deadline = createSlotDeadline(Date.now()), clock = vi.spyOn(Date, "now").mockReturnValue(deadline.platformDeadlineMs - 10_000);
     try {
       const f = fixture();
       await enrichUniswapV4ExecutionTargets({ ...f.input, deadline });
-      expect(f.dependencies.blockNumber).toHaveBeenCalledWith("ethereum", expect.objectContaining({
-        deadlineMs: deadline.platformDeadlineMs,
-      }));
-    } finally {
-      clock.mockRestore();
-    }
+      expect(f.dependencies.blockNumber).toHaveBeenCalledWith("ethereum", expect.objectContaining({ deadlineMs: deadline.platformDeadlineMs }));
+    } finally { clock.mockRestore(); }
   });
+
   it("does not start identity recovery after the executing event expires", async () => {
     const f = fixture();
     expect(await enrichUniswapV4ExecutionTargets({ ...f.input, deadline: createSlotDeadline(Date.now() - 3_600_000) }))
@@ -151,19 +127,17 @@ describe("retained V4 target recovery", () => {
     expect(f.pool.extra?.measuredExecutionTarget).toBeUndefined();
   });
 
-  it.each(["cg_onchain", "dl"] as const)("turns a %s retained physical pool into the exact target without changing provider measurements", async (source) => {
-    const f = fixture();
-    f.pool.source = source;
-    if (source === "dl") f.pool.poolType = "generic";
-    expect(await enrichUniswapV4ExecutionTargets(f.input)).toMatchObject([{ chain: "ethereum", candidates: 1, attempted: 1, enriched: 1, dropReasons: {} }]);
-    expect(f.dependencies.verify).toHaveBeenCalledWith(expect.objectContaining({
-      deployment: f.deployment, blockNumber: BLOCK, blockHash: BLOCK_HASH,
-    }));
-    expect(f.pool.extra?.measuredExecutionTarget).toMatchObject({ poolId: `ethereum:${POOL_ID}`, poolTokenAddresses: [TOKEN0, TOKEN1], feePips: 5, tickSpacing: 1, hookAddress: UNISWAP_V4_HOOK_FREE_ADDRESS, capturedAt: f.timestamp });
-    expect(f.pool.extra?.executionCapabilityGate).toBeUndefined();
-    expect(f.pool).toMatchObject({ source, tvlUsd: 2_000_000, volumeUsd1d: null });
-    expect(f.pool.extra?.measurement?.balanceMeasured).toBe(false);
-    expect(f.dependencies.rpcBatch.mock.calls[0]![1][0].params[0].topics[1]).toBe(POOL_ID);
+  it("turns cg_onchain and dl retained pools into exact targets without altering provider measurements", async () => {
+    for (const source of ["cg_onchain", "dl"] as const) {
+      const f = fixture();
+      f.pool.source = source;
+      if (source === "dl") f.pool.poolType = "generic";
+      expect(await enrichUniswapV4ExecutionTargets(f.input)).toMatchObject([{ chain: "ethereum", candidates: 1, attempted: 1, enriched: 1, dropReasons: {} }]);
+      expect(f.dependencies.verify).toHaveBeenCalledWith(expect.objectContaining({ deployment: f.deployment, blockNumber: BLOCK, blockHash: BLOCK_HASH }));
+      expect(f.pool.extra?.measuredExecutionTarget).toMatchObject({ poolId: `ethereum:${POOL_ID}`, poolTokenAddresses: [TOKEN0, TOKEN1], feePips: 5, tickSpacing: 1, hookAddress: UNISWAP_V4_HOOK_FREE_ADDRESS, capturedAt: f.timestamp });
+      expect([f.pool.extra?.executionCapabilityGate, f.pool.extra?.measurement?.balanceMeasured, f.dependencies.rpcBatch.mock.calls[0]![1][0].params[0].topics[1]]).toEqual([undefined, false, POOL_ID]);
+      expect(f.pool).toMatchObject({ source, tvlUsd: 2e6, volumeUsd1d: null });
+    }
   });
 
   it.each(["base", "bsc", "polygon", "arbitrum", "tempo"])("does not grant %s score eligibility merely because identity/deployment recovery succeeded", async (chain) => {
@@ -184,9 +158,7 @@ describe("retained V4 target recovery", () => {
     const f = fixture("base");
     f.dependencies.verify.mockResolvedValue({ ok: false, reason: "pool-manager-code-hash-mismatch" });
     expect(await enrichUniswapV4ExecutionTargets(f.input)).toMatchObject([{ chain: "base", candidates: 1, attempted: 1, enriched: 0, dropReasons: { "pool-manager-code-hash-mismatch": 1 } }]);
-    expect(f.pool.extra?.measuredExecutionTarget).toBeUndefined();
-    expect(f.pool.extra?.executionCapabilityGate?.reason).toBe("target-unresolved");
-    expect(f.pool.extra?.measuredExecutionDiagnostic?.detail).toBe("pool-manager-code-hash-mismatch");
+    expect([f.pool.extra?.measuredExecutionTarget, f.pool.extra?.executionCapabilityGate?.reason, f.pool.extra?.measuredExecutionDiagnostic?.detail]).toEqual([undefined, "target-unresolved", "pool-manager-code-hash-mismatch"]);
     expect(f.dependencies.rpcBatch).not.toHaveBeenCalled();
   });
 
@@ -194,68 +166,42 @@ describe("retained V4 target recovery", () => {
     const f = fixture();
     f.dependencies.rpcBatch.mockResolvedValue([[initializeLog(), initializeLog()]]);
     await enrichUniswapV4ExecutionTargets(f.input);
-    expect(f.pool.extra?.measuredExecutionTarget).toBeUndefined();
-    expect(f.pool.extra?.executionCapabilityGate?.reason).toBe("target-unresolved");
+    expect([f.pool.extra?.measuredExecutionTarget, f.pool.extra?.executionCapabilityGate?.reason]).toEqual([undefined, "target-unresolved"]);
     expect(f.dependencies.multicall).not.toHaveBeenCalled();
   });
 
   it.each(["requests", "deadline"] as const)("reserves final header admission when identity %s run out", async (limit) => {
-    const f = fixture();
-    const secondKey = { ...KEY, feePips: 100 };
-    const second: PoolEntry = {
-      ...f.pool, poolId: `ethereum:${computeUniswapV4PoolId(secondKey)}`,
-      tvlUsd: 1_000_000, extra: { ...f.pool.extra },
-    };
+    const f = fixture(), secondKey = { ...KEY, feePips: 100 };
+    const second: PoolEntry = { ...f.pool, poolId: `ethereum:${computeUniswapV4PoolId(secondKey)}`, tvlUsd: 1e6, extra: { ...f.pool.extra } };
     f.input.metrics.get("usdc-circle")!.pools.push(second);
     const rows = await f.dependencies.multicall();
     f.dependencies.multicall.mockClear();
-    let nowMs = Date.now();
+    let nowMs = Date.now(), physicalRequests = 0;
     const clock = vi.spyOn(Date, "now").mockImplementation(() => nowMs);
-    let physicalRequests = 0;
-    const admit = (options: EvmRpcOptions) => {
-      if (options.beforeRequest?.("https://rpc.example.invalid") === false) return false;
-      physicalRequests++;
-      return true;
-    };
-    f.dependencies.header.mockImplementation(async (_chain, _block, options) =>
-      admit(options) ? { number: BLOCK, timestamp: f.timestamp, hash: BLOCK_HASH } : null);
-    f.dependencies.verify.mockImplementation(async ({ rpcBudget }) => {
-      if (limit === "requests") {
-        expect(rpcBudget.tryConsume(379)).toBe(true);
-        physicalRequests += 379;
-      }
-      return { ok: true };
-    });
-    f.dependencies.rpcBatch.mockImplementation(async (_chain, calls, options) => {
+    const admit = (options: EvmRpcOptions) => { if (options.beforeRequest?.("https://rpc.example.invalid") === false) return false; physicalRequests++; return true; };
+    f.dependencies.header.mockImplementation(async (_c, _b, options) => admit(options) ? { number: BLOCK, timestamp: f.timestamp, hash: BLOCK_HASH } : null);
+    f.dependencies.verify.mockImplementation(async ({ rpcBudget }) => { if (limit === "requests") { expect(rpcBudget.tryConsume(379)).toBe(true); physicalRequests += 379; } return { ok: true }; });
+    f.dependencies.rpcBatch.mockImplementation(async (_c, calls, options) => {
       const secondPool = calls[0].params[0].topics[1] !== POOL_ID;
       if (limit === "deadline" && secondPool) nowMs = options.deadlineMs;
-      if (!admit(options)) return null;
-      return [[initializeLog("ethereum", secondPool ? secondKey : KEY)]];
+      return admit(options) ? [[initializeLog("ethereum", secondPool ? secondKey : KEY)]] : null;
     });
-    f.dependencies.multicall.mockImplementation(async (_chain, _calls, _block, options) =>
-      admit(options) ? rows : null);
+    f.dependencies.multicall.mockImplementation(async (_c, _calls, _b, options) => admit(options) ? rows : null);
     try {
-      const telemetry = await enrichUniswapV4ExecutionTargets(f.input);
-      expect(f.pool.extra?.measuredExecutionTarget).toBeDefined();
-      expect(second.extra?.measuredExecutionTarget).toBeUndefined();
-      const reason = limit === "requests" ? "request-budget-exhausted" : "runtime-deadline-exceeded";
-      expect(second.extra?.measuredExecutionDiagnostic?.detail).toBe(reason);
+      const telemetry = await enrichUniswapV4ExecutionTargets(f.input), reason = limit === "requests" ? "request-budget-exhausted" : "runtime-deadline-exceeded";
+      expect([!!f.pool.extra?.measuredExecutionTarget, second.extra?.measuredExecutionTarget, second.extra?.measuredExecutionDiagnostic?.detail]).toEqual([true, undefined, reason]);
       expect(telemetry).toMatchObject([{ enriched: 1, dropReasons: { [reason]: 1 } }]);
       expect(telemetry[0].dropReasons["identity-block-reorg-or-unavailable"]).toBeUndefined();
       expect(physicalRequests).toBeLessThanOrEqual(384);
       expect(f.dependencies.header).toHaveBeenCalledTimes(2);
-    } finally {
-      clock.mockRestore();
-    }
+    } finally { clock.mockRestore(); }
   });
 
   it("does not publish pending targets after a pinned-block reorg", async () => {
     const f = fixture();
-    f.dependencies.header.mockResolvedValueOnce({ number: BLOCK, timestamp: f.timestamp, hash: BLOCK_HASH });
-    f.dependencies.header.mockResolvedValueOnce({ number: BLOCK, timestamp: f.timestamp, hash: `0x${"cd".repeat(32)}` });
+    f.dependencies.header.mockResolvedValueOnce({ number: BLOCK, timestamp: f.timestamp, hash: BLOCK_HASH }).mockResolvedValueOnce({ number: BLOCK, timestamp: f.timestamp, hash: `0x${"cd".repeat(32)}` });
     await enrichUniswapV4ExecutionTargets(f.input);
-    expect(f.pool.extra?.measuredExecutionTarget).toBeUndefined();
-    expect(f.pool.extra?.measuredExecutionDiagnostic?.detail).toBe("identity-block-reorg-or-unavailable");
+    expect([f.pool.extra?.measuredExecutionTarget, f.pool.extra?.measuredExecutionDiagnostic?.detail]).toEqual([undefined, "identity-block-reorg-or-unavailable"]);
   });
 
   it("refuses fingerprints, foreign chain prefixes, untracked inputs, and decayed rows", async () => {
@@ -263,13 +209,45 @@ describe("retained V4 target recovery", () => {
       const f = fixture();
       if (mode === "fingerprint") f.pool.poolId = `fp:ethereum:${POOL_ID}`;
       if (mode === "foreign-chain") f.pool.poolId = `base:${POOL_ID}`;
-      if (mode === "long-prefix") f.pool.poolId = `ethereum${"a".repeat(10_000)}:${POOL_ID}`;
+      if (mode === "long-prefix") f.pool.poolId = `ethereum${"a".repeat(1e4)}:${POOL_ID}`;
       if (mode === "extra-colon") f.pool.poolId = `ethereum::${POOL_ID}`;
       if (mode === "wrong-asset") f.input.chainAddressToId.delete(`ethereum:${TOKEN0}`);
       if (mode === "decayed") f.pool.extra!.measurement!.decayed = true;
       await enrichUniswapV4ExecutionTargets(f.input);
       expect(f.pool.extra?.measuredExecutionTarget).toBeUndefined();
     }
+  });
+
+  it("skips shadow chains when includeShadowDeployments is false", async () => {
+    const f = fixture("base");
+    expect([await enrichUniswapV4ExecutionTargets({ ...f.input, includeShadowDeployments: false }), f.dependencies.blockNumber.mock.calls.length, f.pool.extra?.measuredExecutionTarget]).toEqual([[], 0, undefined]);
+  });
+
+  const addBase = (f: ReturnType<typeof fixture>, tvlUsd = 2e6, front = false) => {
+    const p: PoolEntry = { ...f.pool, chain: "base", poolId: `base:${POOL_ID}`, tvlUsd, extra: { measurement: { ...f.pool.extra!.measurement! } } };
+    const pools = f.input.metrics.get("usdc-circle")!.pools;
+    if (front) pools.unshift(p); else pools.push(p);
+    f.input.chainAddressToId.set(`base:${TOKEN0}`, "usdc-circle").set(`base:${TOKEN1}`, "usdt-tether");
+    return p;
+  };
+
+  it("prioritizes ethereum over shadow pools and reports exhausted budget", async () => {
+    const f = fixture(), basePool = addBase(f, 3e9, true), chains: string[] = [];
+    f.dependencies.blockNumber.mockImplementation(async (c) => (chains.push(c), BLOCK));
+    f.dependencies.verify.mockImplementation(async ({ rpcBudget }) => (rpcBudget.tryConsume(382), { ok: true }));
+    expect(await enrichUniswapV4ExecutionTargets({ ...f.input, includeShadowDeployments: true })).toMatchObject([
+      { chain: "base", attempted: 0, enriched: 0, dropReasons: { "request-budget-exhausted": 1 } },
+      { chain: "ethereum", enriched: 1, dropReasons: {} },
+    ]);
+    expect([chains, !!f.pool.extra?.measuredExecutionTarget, basePool.extra?.measuredExecutionDiagnostic?.detail]).toEqual([["ethereum"], true, "request-budget-exhausted"]);
+  });
+
+  it("attaches subgraph candidates to staged pools and fails closed on duplicates", () => {
+    const f = fixture(), basePool = addBase(f);
+    const c = (chain: string): UniswapV4ExecutionCandidate => ({ chain, poolId: POOL_ID, hookAddress: UNISWAP_V4_HOOK_FREE_ADDRESS, feePips: 5, tickSpacing: 1, activeLiquidity: "1000000", tvlUsd: 1e6, token0Price: 1, token1Price: 1, tokens: [{ address: TOKEN0, symbol: "USDC", decimals: 6 }, { address: TOKEN1, symbol: "USDT", decimals: 6 }] });
+    const run = (m: Map<string, UniswapV4ExecutionCandidate[]>) => attachSubgraphUniswapV4ExecutionTargets({ ...f.input, uniswapV4ExecutionCandidates: m, capturedAt: f.timestamp, includeShadowDeployments: false });
+    expect([run(new Map([["k", [c("ethereum"), c("ethereum")]]])), run(new Map([["e", [c("ethereum")]], ["b", [c("base")]]]))]).toEqual([0, 1]);
+    expect([f.pool.extra?.measuredExecutionTarget?.poolId, basePool.extra?.measuredExecutionTarget]).toEqual([`ethereum:${POOL_ID}`, undefined]);
   });
 });
 
@@ -287,28 +265,16 @@ describe("DefiLlama V4 exact UUID identity", () => {
     expect(attachDefiLlamaV4PoolIdentities(pools, { data: [{ ...row, tvlUsd: 1 }] })).toBe(1);
     expect(pools[0]).toMatchObject({ pool: POOL, poolMeta: "0.00%", tvlUsd: 100125999 });
   });
-
   it.each(["Unichain", "Tempo"])("recovers %s identities without promoting chain eligibility", (chain) => {
     const pools = [{ ...pool(), chain }];
-    expect(attachDefiLlamaV4PoolIdentities(pools, {
-      data: [{ ...row, chain, pool_old: `${POOL}-${chain.toLowerCase()}-uniswap-v4` }],
-    })).toBe(1);
+    expect(attachDefiLlamaV4PoolIdentities(pools, { data: [{ ...row, chain, pool_old: `${POOL}-${chain.toLowerCase()}-uniswap-v4` }] })).toBe(1);
     expect(pools[0]!.pool).toBe(POOL);
   });
-
-  it.each([
-    { ...row, pool: "another-uuid" },
-    { ...row, chain: "Base" },
-    { ...row, project: "uniswap-v3" },
-    { ...row, pool_old: `${POOL}-base-uniswap-v4` },
-    { ...row, underlyingTokens: [TOKENS[0], TOKENS[0]] },
-    { ...row, underlyingTokens: [TOKENS[0], "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"] },
-  ])("rejects mismatched source identity %#", (invalid) => {
+  it.each([{ ...row, pool: "another-uuid" }, { ...row, chain: "Base" }, { ...row, project: "uniswap-v3" }, { ...row, pool_old: `${POOL}-base-uniswap-v4` }, { ...row, underlyingTokens: [TOKENS[0], TOKENS[0]] }, { ...row, underlyingTokens: [TOKENS[0], TOKEN0] }])("rejects mismatched source identity %#", (invalid) => {
     const pools = [pool()];
     expect(attachDefiLlamaV4PoolIdentities(pools, { data: [invalid] })).toBe(0);
     expect(pools[0]!.pool).toBe(UUID);
   });
-
   it("fails closed on duplicate UUIDs and malformed or over-budget payloads", () => {
     for (const payload of [{ data: [row, row] }, { data: Array(2001).fill(row) }, { data: null }, null]) {
       const pools = [pool()];
@@ -318,49 +284,27 @@ describe("DefiLlama V4 exact UUID identity", () => {
   });
 });
 
-const CURRENCIES = [
-  "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
-  "0xdac17f958d2ee523a2206206994597c13d831ec7",
-] as const;
+const CURRENCIES = [TOKEN0, TOKEN1] as const;
 
 function exactInput(chain = "ethereum", hookAddress: `0x${string}` = UNISWAP_V4_HOOK_FREE_ADDRESS): DexExecutionTargetFactoryInput {
   const candidate: UniswapV4ExecutionCandidate = {
-    chain,
-    poolId: computeUniswapV4PoolId({
-      currency0: CURRENCIES[0], currency1: CURRENCIES[1],
-      feePips: 750, tickSpacing: 15, hookAddress,
-    }),
-    feePips: 750,
-    tickSpacing: 15,
-    hookAddress,
-    activeLiquidity: "1000000",
-    tvlUsd: 1_000_000,
-    token0Price: 1,
-    token1Price: 1,
-    tokens: [
-      { address: CURRENCIES[0], symbol: "USDC", decimals: 6 },
-      { address: CURRENCIES[1], symbol: "USDT", decimals: 6 },
-    ],
+    chain, poolId: computeUniswapV4PoolId({ currency0: TOKEN0, currency1: TOKEN1, feePips: 750, tickSpacing: 15, hookAddress }),
+    feePips: 750, tickSpacing: 15, hookAddress, activeLiquidity: "1000000", tvlUsd: 1e6, token0Price: 1, token1Price: 1,
+    tokens: [{ address: TOKEN0, symbol: "USDC", decimals: 6 }, { address: TOKEN1, symbol: "USDT", decimals: 6 }],
   };
   return {
     stablecoinId: "usdc-circle",
     context: {
-      uniswapV4ExecutionCandidates: new Map([[
-        buildUniswapV4ExecutionCandidateKey(chain, CURRENCIES, 750)!, [candidate],
-      ]]),
-      chainAddressToId: new Map([
-        [`${chain}:${CURRENCIES[0]}`, "usdc-circle"],
-        [`${chain}:${CURRENCIES[1]}`, "usdt-tether"],
-      ]),
-      symbolToChainScopedIds: new Map(),
-      stablecoinPriceById: new Map([["usdc-circle", 1], ["usdt-tether", 1]]),
+      uniswapV4ExecutionCandidates: new Map([[buildUniswapV4ExecutionCandidateKey(chain, CURRENCIES, 750)!, [candidate]]]),
+      chainAddressToId: new Map([[`${chain}:${TOKEN0}`, "usdc-circle"], [`${chain}:${TOKEN1}`, "usdt-tether"]]),
+      symbolToChainScopedIds: new Map(), stablecoinPriceById: new Map([["usdc-circle", 1], ["usdt-tether", 1]]),
       measuredTargetCapturedAt: 1_791_146_773,
     } as unknown as DexExecutionTargetFactoryInput["context"],
     identity: {
       protocol: "uniswap-v4", chainNorm: chain, poolType: "uniswap-v4-cl",
       pool: { ...pool(), pool: `${chain}:${candidate.poolId}`, underlyingTokens: [...CURRENCIES], poolMeta: null },
     } as DexExecutionTargetFactoryInput["identity"],
-    enrichment: { rawContribTvl: 1_000_000 } as DexExecutionTargetFactoryInput["enrichment"],
+    enrichment: { rawContribTvl: 1e6 } as DexExecutionTargetFactoryInput["enrichment"],
   };
 }
 
@@ -384,17 +328,12 @@ describe("V4 recovered exact PoolKey admission", () => {
   });
 
   it("rejects hooked keys, missing currency/fee facts, and duplicate source packets", () => {
-    const hooked = exactInput("ethereum", "0x0000000000000000000000000000000000000080");
-    expect(buildUniswapV4RegisteredExecutionTarget(hooked)?.executionCapabilityGate?.reason).toBe("target-unresolved");
+    expect(buildUniswapV4RegisteredExecutionTarget(exactInput("ethereum", "0x0000000000000000000000000000000000000080"))?.executionCapabilityGate?.reason).toBe("target-unresolved");
     for (const mutation of ["currencies", "fee", "duplicate"] as const) {
-      const input = exactInput();
-      const candidates = [...input.context.uniswapV4ExecutionCandidates.values()][0]!;
+      const input = exactInput(), candidates = [...input.context.uniswapV4ExecutionCandidates.values()][0]!;
       if (mutation === "currencies") input.identity.pool.underlyingTokens = null;
       if (mutation === "fee") candidates[0]!.feePips = Number.NaN;
-      if (mutation === "duplicate") {
-        const key = buildUniswapV4ExecutionCandidateKey("ethereum", CURRENCIES, 750)!;
-        input.context.uniswapV4ExecutionCandidates = new Map([[key, [...candidates, { ...candidates[0]! }]]]);
-      }
+      if (mutation === "duplicate") input.context.uniswapV4ExecutionCandidates = new Map([[buildUniswapV4ExecutionCandidateKey("ethereum", CURRENCIES, 750)!, [...candidates, { ...candidates[0]! }]]]);
       expect(buildUniswapV4RegisteredExecutionTarget(input)?.executionCapabilityGate?.reason).toBe("target-unresolved");
     }
   });
@@ -410,66 +349,28 @@ describe("V4 recovered exact PoolKey admission", () => {
 describe("reconcileUniswapV4CandidateSnapshots", () => {
   const fixtures = createLatestSchemaFixtureTracker();
   afterEach(() => fixtures.closeAll());
-
-  const USDC = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48";
-  const USDT = "0xdac17f958d2ee523a2206206994597c13d831ec7";
   const NOW = 1_792_761_098;
-
-  function candidate(chain: string, feePips: number): UniswapV4ExecutionCandidate {
-    return {
-      chain,
-      poolId: computeUniswapV4PoolId({
-        currency0: USDC, currency1: USDT, feePips, tickSpacing: 1, hookAddress: UNISWAP_V4_HOOK_FREE_ADDRESS,
-      }),
-      hookAddress: UNISWAP_V4_HOOK_FREE_ADDRESS,
-      feePips,
-      tickSpacing: 1,
-      activeLiquidity: "1215742317323",
-      tvlUsd: 4_000_000,
-      token0Price: 1,
-      token1Price: 1,
-      tokens: [
-        { address: USDC, symbol: "USDC", decimals: 6 },
-        { address: USDT, symbol: "USDT", decimals: 6 },
-      ],
-    };
-  }
-
-  function candidateMap(...rows: UniswapV4ExecutionCandidate[]): Map<string, UniswapV4ExecutionCandidate[]> {
+  const candidate = (chain: string, feePips: number): UniswapV4ExecutionCandidate => ({
+    chain, poolId: computeUniswapV4PoolId({ currency0: TOKEN0, currency1: TOKEN1, feePips, tickSpacing: 1, hookAddress: UNISWAP_V4_HOOK_FREE_ADDRESS }),
+    hookAddress: UNISWAP_V4_HOOK_FREE_ADDRESS, feePips, tickSpacing: 1, activeLiquidity: "1215742317323", tvlUsd: 4e6, token0Price: 1, token1Price: 1,
+    tokens: [{ address: TOKEN0, symbol: "USDC", decimals: 6 }, { address: TOKEN1, symbol: "USDT", decimals: 6 }],
+  });
+  const candidateMap = (...rows: UniswapV4ExecutionCandidate[]) => {
     const map = new Map<string, UniswapV4ExecutionCandidate[]>();
-    for (const row of rows) {
-      const key = buildUniswapV4ExecutionCandidateKey(row.chain, row.tokens.map((token) => token.address), row.feePips)!;
-      map.set(key, [...(map.get(key) ?? []), row]);
-    }
+    for (const r of rows) { const k = buildUniswapV4ExecutionCandidateKey(r.chain, r.tokens.map((t) => t.address), r.feePips)!; map.set(k, [...(map.get(k) ?? []), r]); }
     return map;
-  }
-
-  const ETH_100 = candidate("ethereum", 100);
-  const ETH_500 = candidate("ethereum", 500);
-  const BASE_100 = candidate("base", 100);
-
-  async function seed(db: D1Database, nowSec: number, ...rows: UniswapV4ExecutionCandidate[]) {
-    await reconcileUniswapV4CandidateSnapshots({
-      db, nowSec, chains: [...new Set(rows.map((row) => row.chain))], failedChains: new Set(),
-      candidates: candidateMap(...rows), exactAnsweredPoolIdsByChain: new Map(),
-    });
-  }
+  };
+  const ETH_100 = candidate("ethereum", 100), ETH_500 = candidate("ethereum", 500), BASE_100 = candidate("base", 100);
+  const seed = (db: D1Database, nowSec: number, ...rows: UniswapV4ExecutionCandidate[]) => reconcileUniswapV4CandidateSnapshots({
+    db, nowSec, chains: [...new Set(rows.map((r) => r.chain))], failedChains: new Set(), candidates: candidateMap(...rows), exactAnsweredPoolIdsByChain: new Map(),
+  });
 
   it("persists fully answered chains and leaves a failed chain without a snapshot unresolved", async () => {
-    const { db, sqlite } = fixtures.open();
-    const candidates = candidateMap(ETH_100, BASE_100);
-
-    const telemetry = await reconcileUniswapV4CandidateSnapshots({
-      db, nowSec: NOW, chains: ["ethereum", "base"], failedChains: new Set(["base"]), candidates,
-      exactAnsweredPoolIdsByChain: new Map(),
-    });
-
-    expect(telemetry).toEqual([
-      { chain: "ethereum", outcome: "persisted", candidates: 1 },
-      { chain: "base", outcome: "unavailable", reason: "missing" },
+    const { db, sqlite } = fixtures.open(), candidates = candidateMap(ETH_100, BASE_100);
+    expect(await reconcileUniswapV4CandidateSnapshots({ db, nowSec: NOW, chains: ["ethereum", "base"], failedChains: new Set(["base"]), candidates, exactAnsweredPoolIdsByChain: new Map() })).toEqual([
+      { chain: "ethereum", outcome: "persisted", candidates: 1 }, { chain: "base", outcome: "unavailable", reason: "missing" },
     ]);
-    const row = sqlite.prepare("SELECT value FROM cache WHERE key = ?")
-      .get(uniswapV4CandidateSnapshotCacheKey("ethereum")) as { value: string };
+    const row = sqlite.prepare("SELECT value FROM cache WHERE key = ?").get(uniswapV4CandidateSnapshotCacheKey("ethereum")) as { value: string };
     expect(JSON.parse(row.value)).toEqual({ version: 1, chain: "ethereum", fetchedAt: NOW, candidates: [ETH_100] });
     expect(sqlite.prepare("SELECT value FROM cache WHERE key = ?").get(uniswapV4CandidateSnapshotCacheKey("base"))).toBeUndefined();
   });
@@ -477,58 +378,29 @@ describe("reconcileUniswapV4CandidateSnapshots", () => {
   it("carries a failed chain's last-known-good identity, flagged, without duplicating live or answered pools", async () => {
     const { db } = fixtures.open();
     await seed(db, NOW - 3_600, ETH_100, ETH_500);
-
-    // The live run kept ETH_100; an exact batch answered ETH_500 as absent.
     const candidates = candidateMap(ETH_100);
-    const telemetry = await reconcileUniswapV4CandidateSnapshots({
-      db, nowSec: NOW, chains: ["ethereum"], failedChains: new Set(["ethereum"]), candidates,
-      exactAnsweredPoolIdsByChain: new Map([["ethereum", new Set([ETH_500.poolId])]]),
-    });
-    expect(telemetry).toEqual([
-      { chain: "ethereum", outcome: "carried", fetchedAt: NOW - 3_600, ageSec: 3_600, candidates: 2, added: 0 },
-    ]);
+    expect(await reconcileUniswapV4CandidateSnapshots({ db, nowSec: NOW, chains: ["ethereum"], failedChains: new Set(["ethereum"]), candidates, exactAnsweredPoolIdsByChain: new Map([["ethereum", new Set([ETH_500.poolId])]]) }))
+      .toEqual([{ chain: "ethereum", outcome: "carried", fetchedAt: NOW - 3_600, ageSec: 3_600, candidates: 2, added: 0 }]);
     expect([...candidates.values()].flat()).toEqual([ETH_100]);
-
     const empty = candidateMap();
-    await reconcileUniswapV4CandidateSnapshots({
-      db, nowSec: NOW, chains: ["ethereum"], failedChains: new Set(["ethereum"]), candidates: empty,
-      exactAnsweredPoolIdsByChain: new Map(),
-    });
-    expect([...empty.values()].flat()).toEqual([
-      { ...ETH_100, carriedFromSnapshot: true },
-      { ...ETH_500, carriedFromSnapshot: true },
-    ]);
+    await reconcileUniswapV4CandidateSnapshots({ db, nowSec: NOW, chains: ["ethereum"], failedChains: new Set(["ethereum"]), candidates: empty, exactAnsweredPoolIdsByChain: new Map() });
+    expect([...empty.values()].flat()).toEqual([{ ...ETH_100, carriedFromSnapshot: true }, { ...ETH_500, carriedFromSnapshot: true }]);
   });
 
   it("rejects a snapshot older than the named max age", async () => {
     const { db } = fixtures.open();
     await seed(db, NOW - UNISWAP_V4_CANDIDATE_SNAPSHOT_MAX_AGE_SEC - 1, ETH_100);
     const candidates = candidateMap();
-
-    const telemetry = await reconcileUniswapV4CandidateSnapshots({
-      db, nowSec: NOW, chains: ["ethereum"], failedChains: new Set(["ethereum"]), candidates,
-      exactAnsweredPoolIdsByChain: new Map(),
-    });
-
-    expect(telemetry).toEqual([{ chain: "ethereum", outcome: "unavailable", reason: "stale" }]);
+    expect(await reconcileUniswapV4CandidateSnapshots({ db, nowSec: NOW, chains: ["ethereum"], failedChains: new Set(["ethereum"]), candidates, exactAnsweredPoolIdsByChain: new Map() }))
+      .toEqual([{ chain: "ethereum", outcome: "unavailable", reason: "stale" }]);
     expect(candidates.size).toBe(0);
   });
 
   it("lets a carried identity build only exact-pool-id targets, never a token-fee TVL match", () => {
-    const input = {
-      stablecoinId: "usdc-circle",
-      stablecoinPriceById: new Map([["usdc-circle", 1], ["usdt-tether", 1]]),
-      chainAddressToId: new Map([[`ethereum:${USDC}`, "usdc-circle"], [`ethereum:${USDT}`, "usdt-tether"]]),
-      retainedTvlUsd: 4_000_000,
-      capturedAt: NOW,
-    };
+    const input = { stablecoinId: "usdc-circle", stablecoinPriceById: new Map([["usdc-circle", 1], ["usdt-tether", 1]]), chainAddressToId: new Map([[`ethereum:${TOKEN0}`, "usdc-circle"], [`ethereum:${TOKEN1}`, "usdt-tether"]]), retainedTvlUsd: 4e6, capturedAt: NOW };
     const carried = { ...ETH_100, carriedFromSnapshot: true as const };
-
-    expect(buildUniswapV4MeasuredExecutionTarget({ ...input, candidate: ETH_100, identityMatch: "token-fee" }))
-      .not.toBeNull();
-    expect(buildUniswapV4MeasuredExecutionTarget({ ...input, candidate: carried, identityMatch: "token-fee" }))
-      .toBeNull();
-    expect(buildUniswapV4MeasuredExecutionTarget({ ...input, candidate: carried, identityMatch: "exact-pool-id" }))
-      .toMatchObject({ protocol: "uniswap-v4", carriedFromSnapshot: true });
+    expect(buildUniswapV4MeasuredExecutionTarget({ ...input, candidate: ETH_100, identityMatch: "token-fee" })).not.toBeNull();
+    expect(buildUniswapV4MeasuredExecutionTarget({ ...input, candidate: carried, identityMatch: "token-fee" })).toBeNull();
+    expect(buildUniswapV4MeasuredExecutionTarget({ ...input, candidate: carried, identityMatch: "exact-pool-id" })).toMatchObject({ protocol: "uniswap-v4", carriedFromSnapshot: true });
   });
 });
