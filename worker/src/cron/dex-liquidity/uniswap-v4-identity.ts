@@ -13,6 +13,7 @@ import type { UniswapV4ExecutionCandidate } from "../measured-execution/candidat
 import { normalizeProtocol } from "./pool-helpers";
 import { sqrtRatioToSpotPrice } from "./amm-math";
 import type { SourcePoolGraph, PoolEntry, SymbolLookups } from "./types";
+import type { PriceValidationReferences } from "../../lib/price-validation";
 import { incrementReason, type TargetEnrichmentTelemetry } from "./route-telemetry";
 
 const INITIALIZE_ABI = parseAbi([
@@ -29,9 +30,18 @@ const TOKEN_ABI = parseAbi([
 ]);
 const MAX_POOLS = 128;
 const MAX_REQUESTS = 384;
+const MIN_CHAIN_SETUP_REQUESTS = 4;
 const MAX_WALL_MS = 120_000;
 const REQUEST_TIMEOUT_MS = 8_000;
 const MAX_BLOCK_AGE_SEC = 30 * 60;
+
+function extractExactUniswapV4PoolId(poolId: string, chain: string): `0x${string}` | null {
+  const identity = poolId.toLowerCase();
+  const separator = identity.indexOf(":");
+  if (separator >= 0 && (separator !== chain.length || !identity.startsWith(chain))) return null;
+  const raw = separator < 0 ? identity : identity.slice(separator + 1);
+  return /^0x[0-9a-f]{64}$/.test(raw) ? raw as `0x${string}` : null;
+}
 
 interface PoolKey {
   currency0: `0x${string}`;
@@ -191,6 +201,61 @@ export async function readUniswapV4ExecutionCandidate(input: {
   }
 }
 
+/** Attach already-fetched subgraph V4 candidates to staged pools by exact PoolId
+ * before RPC recovery, avoiding redundant on-chain Initialize/StateView reads.
+ */
+export function attachSubgraphUniswapV4ExecutionTargets(input: {
+  metrics: Map<string, SourcePoolGraph>;
+  uniswapV4ExecutionCandidates: ReadonlyMap<string, readonly UniswapV4ExecutionCandidate[]>;
+  chainAddressToId: SymbolLookups["chainAddressToId"];
+  symbolToChainScopedIds?: SymbolLookups["symbolToChainScopedIds"];
+  validationReferences?: PriceValidationReferences;
+  stablecoinPriceById: Map<string, number>;
+  capturedAt: number;
+  includeShadowDeployments?: boolean;
+}): number {
+  if (!input.uniswapV4ExecutionCandidates.size) return 0;
+  const byPoolKey = new Map<string, UniswapV4ExecutionCandidate | null>();
+  for (const candidates of input.uniswapV4ExecutionCandidates.values()) {
+    for (const candidate of candidates) {
+      const chain = canonicalExitRouteChain(candidate.chain);
+      const poolId = candidate.poolId.trim().toLowerCase();
+      if (!/^0x[0-9a-f]{64}$/.test(poolId)) continue;
+      const key = canonicalExitRouteAssetKey(chain, poolId);
+      byPoolKey.set(key, byPoolKey.has(key) ? null : candidate);
+    }
+  }
+  if (!byPoolKey.size) return 0;
+  let attached = 0;
+  for (const [stablecoinId, metric] of input.metrics) {
+    for (const pool of metric.pools) {
+      if (normalizeProtocol(pool.project) !== "uniswap-v4" || pool.extra?.measuredExecutionTarget ||
+        pool.extra?.measurement?.synthetic || pool.extra?.measurement?.decayed || !Number.isFinite(pool.tvlUsd) || pool.tvlUsd <= 0) continue;
+      const chain = canonicalExitRouteChain(pool.chain);
+      const deployment = getUniswapV4Deployment(chain);
+      if (!deployment || (input.includeShadowDeployments === false && !deployment.scoreEligible)) continue;
+      const poolId = extractExactUniswapV4PoolId(pool.poolId, chain);
+      if (!poolId) continue;
+      const candidate = byPoolKey.get(canonicalExitRouteAssetKey(chain, poolId));
+      if (!candidate) continue;
+      const target = buildUniswapV4MeasuredExecutionTarget({
+        candidate, stablecoinId, chainAddressToId: input.chainAddressToId,
+        symbolToChainScopedIds: input.symbolToChainScopedIds,
+        validationReferences: input.validationReferences,
+        stablecoinPriceById: input.stablecoinPriceById,
+        retainedTvlUsd: pool.tvlUsd, identityMatch: "exact-pool-id", capturedAt: input.capturedAt,
+      });
+      if (!target) continue;
+      pool.extra ??= {};
+      pool.extra.measuredExecutionTarget = target;
+      delete pool.extra.executionCapabilityGate;
+      delete pool.extra.measuredExecutionDiagnostic;
+      attached++;
+    }
+  }
+  return attached;
+}
+
 /** Recover only retained physical identities, after primary + discovery merging.
  * Measurement values/source clocks stay with their original provider. Targets
  * still pass the ordinary quote-time deployment/state proof and maturity gates.
@@ -202,6 +267,8 @@ export async function enrichUniswapV4ExecutionTargets(input: {
   chainRpcs?: Map<string, ChainRpcConfig>;
   signal?: AbortSignal;
   deadline?: SlotDeadline;
+  /** When false, skip score-ineligible shadow deployments whose targets are discarded outside the daily shadow slot. */
+  includeShadowDeployments?: boolean;
   dependencies?: Dependencies;
 }): Promise<TargetEnrichmentTelemetry> {
   const probes = new Map<string, PoolProbe>();
@@ -211,16 +278,13 @@ export async function enrichUniswapV4ExecutionTargets(input: {
         pool.extra?.measurement?.synthetic || pool.extra?.measurement?.decayed || !Number.isFinite(pool.tvlUsd) || pool.tvlUsd <= 0) continue;
       const chain = canonicalExitRouteChain(pool.chain);
       const deployment = getUniswapV4Deployment(chain);
-      if (!deployment) continue;
-      const identity = pool.poolId.toLowerCase();
-      const separator = identity.indexOf(":");
-      if (separator >= 0 && (separator !== chain.length || !identity.startsWith(chain))) continue;
-      const poolId = separator < 0 ? identity : identity.slice(separator + 1);
-      if (!/^0x[0-9a-f]{64}$/.test(poolId)) continue;
+      if (!deployment || (input.includeShadowDeployments === false && !deployment.scoreEligible)) continue;
+      const poolId = extractExactUniswapV4PoolId(pool.poolId, chain);
+      if (!poolId) continue;
       pool.extra ??= {};
       pool.extra.executionCapabilityGate = { family: "measured-execution", reason: "target-unresolved" };
       const key = canonicalExitRouteAssetKey(chain, poolId);
-      const probe = probes.get(key) ?? { deployment, poolId: poolId as `0x${string}`, references: [], tvlUsd: pool.tvlUsd };
+      const probe = probes.get(key) ?? { deployment, poolId, references: [], tvlUsd: pool.tvlUsd };
       probe.references.push({ stablecoinId, pool });
       probe.tvlUsd = Math.max(probe.tvlUsd, pool.tvlUsd);
       probes.set(key, probe);
@@ -251,14 +315,18 @@ export async function enrichUniswapV4ExecutionTargets(input: {
   const byChain = new Map<string, PoolProbe[]>();
   const selectedProbes = new Set<PoolProbe>();
   const attemptedProbes = new Set<PoolProbe>();
-  for (const probe of [...probes.values()].sort((a, b) => b.tvlUsd - a.tvlUsd).slice(0, MAX_POOLS)) {
+  // Active score-eligible deployments must claim pool/RPC headroom ahead of shadow chains.
+  const orderedProbes = [...probes.values()].sort((a, b) =>
+    Number(b.deployment.scoreEligible) - Number(a.deployment.scoreEligible) || b.tvlUsd - a.tvlUsd,
+  );
+  for (const probe of orderedProbes.slice(0, MAX_POOLS)) {
     selectedProbes.add(probe);
     const chainProbes = byChain.get(probe.deployment.chain) ?? [];
     chainProbes.push(probe);
     byChain.set(probe.deployment.chain, chainProbes);
   }
   for (const [chain, chainProbes] of byChain) {
-    if (budget.stopReason) break;
+    if (budget.stopReason || budget.remainingRequests < MIN_CHAIN_SETUP_REQUESTS || Date.now() >= deadlineMs - REQUEST_TIMEOUT_MS) break;
     const mark = (detail: string) => {
       for (const probe of chainProbes) for (const reference of probe.references) {
         reference.pool.extra!.measuredExecutionDiagnostic = { adapterProfileId: UNISWAP_V4_ADAPTER_PROFILE_ID, detail };
@@ -273,7 +341,7 @@ export async function enrichUniswapV4ExecutionTargets(input: {
       const blockNumber = await deps.blockNumber(chain, rpcOptions);
       const header = blockNumber == null ? null : await deps.header(chain, blockNumber, rpcOptions);
       const nowSec = Math.floor(Date.now() / 1_000);
-      if (!header || header.timestamp > nowSec + 60 || nowSec - header.timestamp > MAX_BLOCK_AGE_SEC) { mark("identity-block-unavailable"); continue; }
+      if (!header || header.timestamp > nowSec + 60 || nowSec - header.timestamp > MAX_BLOCK_AGE_SEC) { mark(budget.stopReason ?? "identity-block-unavailable"); continue; }
       const verified = await deps.verify({ deployment: chainProbes[0]!.deployment, blockNumber: header.number, blockHash: header.hash, chainRpcs: input.chainRpcs, signal: input.signal, rpcBudget: budget });
       if (!verified.ok) { mark(verified.reason); continue; }
       // Pool discovery must not spend the request/time needed to confirm the
@@ -324,7 +392,7 @@ export async function enrichUniswapV4ExecutionTargets(input: {
         }
       }
       const finalHeader = await deps.header(chain, header.number, rpcOptions);
-      if (!finalHeader || finalHeader.hash !== header.hash) { mark("identity-block-reorg-or-unavailable"); continue; }
+      if (!finalHeader || finalHeader.hash !== header.hash) { mark(budget.stopReason ?? "identity-block-reorg-or-unavailable"); continue; }
       for (const { pool, target } of pending) {
         pool.extra!.measuredExecutionTarget = target;
         delete pool.extra!.executionCapabilityGate;
@@ -343,10 +411,17 @@ export async function enrichUniswapV4ExecutionTargets(input: {
       mark("identity-transport-unavailable");
     }
   }
+  const unattemptedReason = budget.stopReason ?? (
+    Date.now() >= deadlineMs - REQUEST_TIMEOUT_MS ? "runtime-deadline-exceeded" : "request-budget-exhausted"
+  );
   for (const probe of probes.values()) {
     if (!selectedProbes.has(probe)) incrementReason(entryForChain(probe.deployment.chain).dropReasons, "enrichment-cap", probe.references.length);
-    else if (!attemptedProbes.has(probe)) incrementReason(entryForChain(probe.deployment.chain).dropReasons,
-      budget.stopReason ?? "request-budget-exhausted", probe.references.length);
+    else if (!attemptedProbes.has(probe)) {
+      for (const { pool } of probe.references) {
+        pool.extra!.measuredExecutionDiagnostic = { adapterProfileId: UNISWAP_V4_ADAPTER_PROFILE_ID, detail: unattemptedReason };
+      }
+      incrementReason(entryForChain(probe.deployment.chain).dropReasons, unattemptedReason, probe.references.length);
+    }
     else if (budget.stopReason) {
       const deferred = probe.references.filter(({ pool }) => !pool.extra?.measuredExecutionTarget && !pool.extra?.measuredExecutionDiagnostic).length;
       if (deferred > 0) incrementReason(entryForChain(probe.deployment.chain).dropReasons, budget.stopReason, deferred);
