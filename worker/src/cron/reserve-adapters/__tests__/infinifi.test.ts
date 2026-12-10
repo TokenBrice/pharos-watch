@@ -343,6 +343,27 @@ describe("adaptInfiniFi", () => {
     ]);
   });
 
+  it("recognizes the five farms reviewed on 2026-12-10", () => {
+    const response = farmResponse([
+      { name: "agora-ausd", label: "Agora AUSD", assetsNormalized: 20, type: "LIQUID", underlyingAssetSymbol: "AUSD" },
+      { name: "base-tau-tokenized", label: "TAU Tokenized Stocks Yield", assetsNormalized: 20, type: "ILLIQUID" },
+      { name: "credi-vault", label: "Credi Vault", assetsNormalized: 20, type: "ILLIQUID" },
+      { name: "pharos-alpha", label: "Pharos Alpha", assetsNormalized: 20, type: "ILLIQUID" },
+      { name: "yearn-flex-usdc", label: "Flex infiniFi USDC yVault", assetsNormalized: 20, type: "ILLIQUID" },
+    ], 100);
+
+    const result = adaptInfiniFi(response);
+    expect(result.unknownFarms).toEqual([]);
+    expect(result.unknownExposurePct).toBe(0);
+    expect(result.slices).toEqual([
+      { sourceKey: "infinifi:agora-ausd", name: "Agora AUSD", pct: 20, risk: "low", coinId: "ausd-agora", depType: "collateral" },
+      { sourceKey: "infinifi:base-tau-tokenized", name: "TAU Tokenized Stocks Yield", pct: 20, risk: "high", blacklistable: true },
+      { sourceKey: "infinifi:credi-vault", name: "Credi Vault", pct: 20, risk: "high", blacklistable: true },
+      { sourceKey: "infinifi:pharos-alpha", name: "Pharos Alpha", pct: 20, risk: "high", blacklistable: true },
+      { sourceKey: "infinifi:yearn-flex-usdc", name: "Flex infiniFi USDC yVault", pct: 20, risk: "high" },
+    ]);
+  });
+
   it("preserves unknown farms and recognizes reviewed credit farms", () => {
     const names = ["dust-farm", "fasanara-mfone", "jet-stream"];
     const result = adaptInfiniFi(farmResponse(names.map((name) => ({

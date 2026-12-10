@@ -155,6 +155,22 @@ const FARM_RISK_MAP: Record<string, FarmRiskConfig> = {
   // quasi-peg has already broken twice (to ~$90 in Nov 2025 and ~$93 in Feb
   // 2026), dragging STRC-backed synthetics like apxUSD/sUSDat well below $1.
   "strcx":                   { risk: "high", ...cefiPositionMeta() },
+  // Reviewed 2026-12-10 after these five farms (12.45% of reserves) degraded
+  // the snapshot. agora-ausd is the LIQUID USDC->AUSD swap leg holding Agora
+  // AUSD on Ethereum.
+  "agora-ausd":              { risk: "low", ...wrapperAssetMeta("ausd") },
+  // IPOR Fusion "Tokenized Stocks Yield" basis trade on Base: tokenized
+  // equities in centralized custody carried in Aave plus a Hyperliquid short.
+  "base-tau-tokenized":      { risk: "high", ...cefiPositionMeta() },
+  // Credi (Phoenix Labs) off-chain UK B2B invoice and card-receivable credit
+  // through an RWA escrow farm, the same class as new-silver-junior.
+  "credi-vault":             { risk: "high", ...cefiPositionMeta() },
+  // pAlpha, Pharos Network's (an unrelated L1 namesake) RWA vault: emerging
+  // market consumer credit plus a T-bill fund behind an escrow with a lockup.
+  "pharos-alpha":            { risk: "high", ...cefiPositionMeta() },
+  // Yearn V3 allocator lending USDC to a Flex CDP market whose collateral is
+  // infiniFi's own siUSD: reflexive, so no USDC link and high risk.
+  "yearn-flex-usdc":         { risk: "high" },
 };
 
 // The protocol /data payload exposes no timestamp of its own. The transparency
