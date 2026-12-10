@@ -1164,7 +1164,14 @@ const erc4626SingleAssetParamsSchema = z
       ctx.addIssue({
         code: "custom",
         path: ["redemptionRoute"],
-        message: "Gateway-only redemption routes cannot configure vault-only redemptionLiquidity or redemptionLock",
+        message: "Gateway redemption routes cannot configure vault-only redemptionLiquidity or redemptionLock",
+      });
+    }
+    if (params.redemptionRoute === "infinifi-unstake" && (!params.slice.coinId || !params.slice.expectedAssetAddress)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["slice"],
+        message: "InfiniFi unstake requires reviewed slice.coinId and slice.expectedAssetAddress",
       });
     }
   });

@@ -1,4 +1,4 @@
-import { encodeFunctionData, parseAbi, toFunctionSelector } from "viem/utils";
+import { toFunctionSelector } from "viem/utils";
 import type { ReserveSlice } from "@shared/types/reserves";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
@@ -29,14 +29,19 @@ import {
   ratioFromRaw,
 } from "./slice-math";
 import {
+  CORE_SELECTOR,
+  GATEWAY_ENTRY_POINT_ROLE_CALLDATA,
   GATEWAY_RECEIPT_TOKEN_CALLDATA,
+  GATEWAY_STAKED_TOKEN_CALLDATA,
   GATEWAY_YIELD_SHARING_CALLDATA,
   INFINIFI_GATEWAY,
   INFINIFI_RECEIPT_DECIMALS,
   INFINIFI_RECEIPT_TOKEN,
   UNACCRUED_YIELD_SELECTOR,
+  YIELD_SHARING_SELECTOR,
   decodeInt256Word,
 } from "./infinifi";
+import { pinnedBlockPlan } from "./evm-observation-plan";
 import { hasDegradingWarnings } from "./validate";
 import { reserveInfoWarning } from "./warnings";
 import {
@@ -64,11 +69,6 @@ import { observeMorphoLenderBook } from "./morpho-lender-book";
 import { supportsLenderBookObservation } from "@shared/lib/safety-score-v9/lender-book-registry";
 
 const YEARN_V3_IS_SHUTDOWN_SELECTOR = "0xbf86d690";
-const GATEWAY_STAKED_TOKEN_CALLDATA = encodeFunctionData({
-  abi: parseAbi(["function getAddress(string) view returns (address)"]),
-  functionName: "getAddress",
-  args: ["stakedToken"],
-});
 
 // Underlying units count as USD only for a tracked, non-NAV USD stablecoin.
 function isTrackedParUsdContract(chain: string, address: string): boolean {
@@ -95,15 +95,18 @@ export async function fetchErc4626SingleAssetReserves(
   }
 
   const timeout = 12_000;
-  const call = makeContractRawCaller({
-    contractAddress,
+  const rpcOptions = {
     signal,
     ctx: _ctx,
-    rpcMode: primaryInput.rpcMode,
     chain: primaryInput.chain,
     rpcUrl: params.rpcUrl,
     fallbackRpcUrl: params.fallbackRpcUrl,
     timeoutMs: timeout,
+  };
+  const call = makeContractRawCaller({
+    ...rpcOptions,
+    contractAddress,
+    rpcMode: primaryInput.rpcMode,
   });
   const usesSfrxusdCrosschainRoute =
     params.redemptionLiquidity?.source === "fraxtal-hop-withdrawable";
@@ -112,6 +115,10 @@ export async function fetchErc4626SingleAssetReserves(
   if (usesInfiniFiUnstake && (coin.id !== "siusd-infinifi" || primaryInput.chain !== "ethereum")) {
     throw new Error("InfiniFi unstake observation requires the Ethereum siUSD vault");
   }
+  const pin = usesInfiniFiUnstake ? await pinnedBlockPlan({ ...rpcOptions, requireHash: true }) : null;
+  const batchOptions = pin
+    ? { ...rpcOptions, ctx: pin.ctx, stateBlockHash: pin.observedBlock.blockHash }
+    : rpcOptions;
   const usesVaultRedemption = !usesGatewayOnlyRoute && !usesInfiniFiUnstake;
   const usesExecutableRedemptionRoute = usesVaultRedemption && hasExecutableRedemptionObserver(coin.id);
   const usesGenericBatch = !usesExecutableRedemptionRoute && !usesSfrxusdCrosschainRoute;
@@ -137,12 +144,12 @@ export async function fetchErc4626SingleAssetReserves(
         { label: "paused", contract: contractAddress, data: PAUSED_SELECTOR },
         ...(usesInfiniFiUnstake ? [
           { label: "block-number", contract: MULTICALL3_ADDRESS, data: toFunctionSelector("getBlockNumber()") },
-          { label: "block-timestamp", contract: MULTICALL3_ADDRESS, data: toFunctionSelector("getCurrentBlockTimestamp()") },
           { label: "gateway-paused", contract: INFINIFI_GATEWAY, data: PAUSED_SELECTOR },
           { label: "gateway-staked-token", contract: INFINIFI_GATEWAY, data: GATEWAY_STAKED_TOKEN_CALLDATA },
           { label: "gateway-receipt-token", contract: INFINIFI_GATEWAY, data: GATEWAY_RECEIPT_TOKEN_CALLDATA },
           { label: "gateway-yield-sharing", contract: INFINIFI_GATEWAY, data: GATEWAY_YIELD_SHARING_CALLDATA },
-          { label: "vault-yield-sharing", contract: contractAddress, data: toFunctionSelector("yieldSharing()") },
+          { label: "gateway-core", contract: INFINIFI_GATEWAY, data: CORE_SELECTOR },
+          { label: "vault-yield-sharing", contract: contractAddress, data: YIELD_SHARING_SELECTOR },
         ] : []),
         // Asset-targeted locks read the reviewed expected asset; the asset()
         // identity check below rejects the snapshot if that address drifted.
@@ -155,12 +162,7 @@ export async function fetchErc4626SingleAssetReserves(
           ? [{ label: "yearn-shutdown", contract: contractAddress, data: YEARN_V3_IS_SHUTDOWN_SELECTOR }]
           : []),
       ],
-      signal,
-      ctx: _ctx,
-      chain: primaryInput.chain,
-      rpcUrl: params.rpcUrl,
-      fallbackRpcUrl: params.fallbackRpcUrl,
-      timeoutMs: timeout,
+      ...batchOptions,
     });
     assetResult = multicallResultOrNull(stateResults, "asset");
     totalAssetsResult = multicallResultOrNull(stateResults, "total-assets");
@@ -228,9 +230,8 @@ export async function fetchErc4626SingleAssetReserves(
     totalSupplyRaw = BigInt(totalSupplyResult);
   }
   const stateWord = (label: string) => multicallResultOrNull(stateResults, label);
-  const observedBlock = Number(decodeUint256Word(stateWord("block-number")) ?? NaN);
-  const blockNumber = Number.isSafeInteger(observedBlock) && observedBlock > 0 ? observedBlock : undefined;
   const yieldSharing = decodeNonZeroAddressWord(stateWord("gateway-yield-sharing"));
+  const gatewayCore = decodeNonZeroAddressWord(stateWord("gateway-core"));
   const dependentResults = await fetchOnchainMulticall3({
     calls: [
       ...(totalSupplyRaw != null && totalSupplyRaw > 0n
@@ -240,8 +241,13 @@ export async function fetchErc4626SingleAssetReserves(
             data: `${ERC4626_CONVERT_TO_ASSETS_SELECTOR}${encodeUint256(totalSupplyRaw)}`,
           }]
         : []),
-      ...(blockNumber != null && yieldSharing != null
-        ? [{ label: "unaccrued-yield", contract: yieldSharing, data: UNACCRUED_YIELD_SELECTOR }]
+      ...(yieldSharing != null ? [
+        { label: "unaccrued-yield", contract: yieldSharing, data: UNACCRUED_YIELD_SELECTOR },
+        { label: "yield-sharing-core", contract: yieldSharing, data: CORE_SELECTOR },
+      ] : []),
+      // The first batch supplies the Core target. YieldSharing must confirm it in this batch.
+      ...(gatewayCore != null
+        ? [{ label: "gateway-entry-point-role", contract: gatewayCore, data: GATEWAY_ENTRY_POINT_ROLE_CALLDATA }]
         : []),
       ...(assetAddress
         ? [
@@ -254,13 +260,7 @@ export async function fetchErc4626SingleAssetReserves(
           ]
         : []),
     ],
-    signal,
-    ctx: _ctx,
-    chain: primaryInput.chain,
-    rpcUrl: params.rpcUrl,
-    fallbackRpcUrl: params.fallbackRpcUrl,
-    timeoutMs: timeout,
-    blockNumberOrTag: blockNumber,
+    ...batchOptions,
   });
   const convertResult = multicallResultOrNull(dependentResults, "convert-to-assets");
   const navCheck = computeErc4626NavConsistencyFromResult({
@@ -280,10 +280,12 @@ export async function fetchErc4626SingleAssetReserves(
   let executableObservation: ExecutableRedemptionObservation | null = null;
   let configuredCapacity: Erc4626CapacityObservation | null = null;
   let unstakeUnavailableReason: string | undefined;
-  if (usesInfiniFiUnstake) {
-    const sourceTimestamp = Number(decodeUint256Word(stateWord("block-timestamp")) ?? NaN);
+  if (pin) {
+    const { number: blockNumber, timestamp: sourceTimestamp } = pin.observedBlock;
     const gatewayPaused = decodeStrictBoolWord(stateWord("gateway-paused"));
     const unaccruedYield = decodeInt256Word(multicallResultOrNull(dependentResults, "unaccrued-yield"));
+    const core = decodeStrictAddressWord(multicallResultOrNull(dependentResults, "yield-sharing-core"));
+    const gatewayHasEntryPoint = decodeStrictBoolWord(multicallResultOrNull(dependentResults, "gateway-entry-point-role"));
     if (
       assetAddress !== INFINIFI_RECEIPT_TOKEN ||
       decodeStrictAddressWord(stateWord("gateway-receipt-token")) !== assetAddress ||
@@ -291,12 +293,17 @@ export async function fetchErc4626SingleAssetReserves(
       yieldSharing == null || yieldSharing !== decodeStrictAddressWord(stateWord("vault-yield-sharing"))
     ) {
       unstakeUnavailableReason = "InfiniFi gateway, vault or YieldSharing identity could not be verified";
-    } else if (blockNumber == null || !Number.isSafeInteger(sourceTimestamp) || sourceTimestamp <= 0) {
+    } else if (decodeUint256Word(stateWord("block-number")) !== BigInt(blockNumber)) {
       unstakeUnavailableReason = "InfiniFi unstake observation block could not be verified";
+    } else if (gatewayCore == null || core !== gatewayCore) {
+      unstakeUnavailableReason = "InfiniFi YieldSharing Core identity could not be verified";
+    } else if (gatewayHasEntryPoint == null) {
+      unstakeUnavailableReason = "InfiniFi gateway ENTRY_POINT role could not be read";
     } else {
-      const pauseReason = gatewayPaused === true ? "InfiniFi gateway is paused"
-        : pauseProbe.paused === true ? "InfiniFi StakedToken is paused"
-          : unaccruedYield != null && unaccruedYield < 0n ? "InfiniFi YieldSharing has unaccrued losses" : null;
+      const pauseReason = !gatewayHasEntryPoint ? "InfiniFi gateway lacks the ENTRY_POINT role in YieldSharing Core"
+        : gatewayPaused === true ? "InfiniFi gateway is paused"
+          : pauseProbe.paused === true ? "InfiniFi StakedToken is paused"
+            : unaccruedYield != null && unaccruedYield < 0n ? "InfiniFi YieldSharing has unaccrued losses" : null;
       const paused = pauseReason != null;
       const convertible = decodeUint256Word(convertResult);
       // Bound the payout by both cash in the vault and its conversion of outstanding shares.

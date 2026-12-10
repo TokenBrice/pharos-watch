@@ -1,6 +1,6 @@
 import { LIVE_RESERVE_FRESHNESS_SEC } from "../../../lib/live-reserve-policy";
 import { describe, expect, it, afterEach, vi } from "vitest";
-import { encodeFunctionData, parseAbi, toFunctionSelector } from "viem/utils";
+import { encodeFunctionData, keccak256, parseAbi, stringToHex, toFunctionSelector } from "viem/utils";
 import { jsonResponse } from "@shared/test-utils/mock-fetch";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { deriveEffectiveDependencySet } from "@shared/lib/dependency-derivation";
@@ -1017,14 +1017,24 @@ describe("siUSD gateway unstake capacity", () => {
   const vault = "0xdbdc1ef57537e34680b898e1febd3d68c7389bcb";
   const asset = "0x48f9e38f3070ad8945dfeae3fa70987722e3d89c";
   const gateway = "0x3f04b65ddbd87f9ce0a2e7eb24d80e7fb87625b5";
+  const core = "0x0000000000000000000000000000000000000456";
   // A registry migration must be followed even when the known legacy address still exists.
   const yieldSharing = "0x0000000000000000000000000000000000000123";
   const now = 1_796_860_000;
   const blockNumber = 26_800_000;
+  const blockHash = `0x${"ab".repeat(32)}`;
   const assets = 100n * 10n ** 18n;
+  const blockNumberKey = `${MULTICALL3_ADDRESS}:getBlockNumber()`;
   const gatewayPauseKey = `${gateway}:paused()`;
+  const gatewayCoreKey = `${gateway}:core()`;
   const vaultPauseKey = `${vault}:paused()`;
+  const coreKey = `${yieldSharing}:core()`;
   const lossKey = `${yieldSharing}:unaccruedYield()`;
+  const entryPointKey = `${core}:${encodeFunctionData({
+    abi: parseAbi(["function hasRole(bytes32,address) view returns (bool)"]),
+    functionName: "hasRole",
+    args: [keccak256(stringToHex("ENTRY_POINT")), gateway],
+  })}`;
   const registryCall = (key: string) => `${gateway}:${encodeFunctionData({
     abi: parseAbi(["function getAddress(string) view returns (address)"]),
     functionName: "getAddress",
@@ -1033,15 +1043,17 @@ describe("siUSD gateway unstake capacity", () => {
 
   const runUnstake = (overrides: Record<string, AdapterRpcValue> = {}) => runAdapter("erc4626-single-asset", id, {
     nowSec: now,
-    network: { rpc: {
-      [`${MULTICALL3_ADDRESS}:getBlockNumber()`]: blockNumber,
-      [`${MULTICALL3_ADDRESS}:getCurrentBlockTimestamp()`]: now - 12,
+    network: { block: { number: blockNumber, hash: blockHash, timestamp: now - 12 }, rpc: {
+      [blockNumberKey]: blockNumber,
       [registryCall("stakedToken")]: vault,
       [registryCall("receiptToken")]: asset,
       [registryCall("yieldSharing")]: yieldSharing,
       [gatewayPauseKey]: 0,
+      [gatewayCoreKey]: core,
       [vaultPauseKey]: 0,
+      [coreKey]: core,
       [lossKey]: 0,
+      [entryPointKey]: true,
       [`${vault}:asset()`]: asset,
       [`${vault}:yieldSharing()`]: yieldSharing,
       [`${vault}:totalAssets()`]: assets,
@@ -1061,10 +1073,17 @@ describe("siUSD gateway unstake capacity", () => {
       sourceTimestamp: now - 12, settlementDelaySec: 0, outputAssetKeys: ["iusd-infinifi"],
     });
     expect(result.metadata?.redemption).not.toHaveProperty("capacityUsd");
-    expect(network.rpcCalls.filter(({ contract }) => contract === yieldSharing || contract === asset))
-      .toEqual(Array.from({ length: 3 }, () => expect.objectContaining({
-        block: `0x${blockNumber.toString(16)}`, viaMulticall: true,
-      })));
+    const rpcRequests = network.fetchSpy.mock.calls.map(([, init]) => JSON.parse(String(init?.body)));
+    expect(rpcRequests.map(({ method }) => method)).toEqual(["eth_getBlockByNumber", "eth_call", "eth_call"]);
+    expect(rpcRequests.slice(1).map(({ params }) => params[1])).toEqual([
+      { blockHash, requireCanonical: true },
+      { blockHash, requireCanonical: true },
+    ]);
+    expect(network.rpcCalls).toContainEqual(expect.objectContaining({
+      contract: vault,
+      data: `0x07a2d13a${assets.toString(16).padStart(64, "0")}`,
+      viaMulticall: true,
+    }));
     const idConfig = getRedemptionBackstopConfig(id)!;
     const entry = await buildRedemptionBackstopEntry(
       {} as D1Database, id, idConfig, 97_000_000, null, now,
@@ -1086,18 +1105,41 @@ describe("siUSD gateway unstake capacity", () => {
   });
 
   it.each([
-    [gatewayPauseKey, 1], [vaultPauseKey, 1], [lossKey, (1n << 256n) - 1n],
-  ])("publishes measured zero when %s closes the route", async (key, value) => {
-    const { result } = await runUnstake({ [key]: value });
-    expect(result.metadata?.redemption).toMatchObject({ routeStatus: "paused", capacityUsd: 0, capacityRatioOfSupply: 0 });
+    [gatewayPauseKey, 1, "InfiniFi gateway is paused"],
+    [vaultPauseKey, 1, "InfiniFi StakedToken is paused"],
+    [lossKey, (1n << 256n) - 1n, "InfiniFi YieldSharing has unaccrued losses"],
+    [entryPointKey, false, "InfiniFi gateway lacks the ENTRY_POINT role in YieldSharing Core"],
+  ])("publishes measured zero when %s closes the route", async (key, value, reason) => {
+    const { result, report } = await runUnstake({ [key]: value });
+    expect(result.metadata?.redemption).toMatchObject({
+      routeStatus: "paused", capacityUsd: 0, capacityRatioOfSupply: 0, routeStatusReason: reason,
+    });
+    expect(nonInfoWarnings(report.warnings)).toEqual([]);
   });
 
-  it.each([gatewayPauseKey, vaultPauseKey, lossKey, registryCall("stakedToken"), registryCall("receiptToken")])(
-    "withholds capacity when %s is unreadable", async (key) => {
-      const { result } = await runUnstake({ [key]: null });
+  it.each([
+    [gatewayPauseKey, null],
+    [vaultPauseKey, null],
+    [lossKey, null],
+    [registryCall("stakedToken"), null],
+    [registryCall("receiptToken"), null],
+    [blockNumberKey, null],
+    [blockNumberKey, blockNumber + 1],
+    [registryCall("yieldSharing"), `0x${"00".repeat(20)}`],
+    [`${vault}:yieldSharing()`, gateway],
+    [`${asset}:decimals()`, 6],
+    [`${vault}:convertToAssets(uint256)`, null],
+    [gatewayCoreKey, null],
+    [coreKey, null],
+    [coreKey, gateway],
+    [entryPointKey, null],
+  ])(
+    "withholds capacity when %s reads %s", async (key, value) => {
+      const { result, report } = await runUnstake({ [key]: value });
       expect(result.metadata?.redemption).toMatchObject({ routeStatus: "unknown" });
       expect(result.metadata?.redemption).not.toHaveProperty("capacityUsd");
       expect(result.metadata?.redemption).not.toHaveProperty("capacityRatioOfSupply");
+      expect(nonInfoWarnings(report.warnings)).toEqual([]);
     },
   );
 });
@@ -1358,7 +1400,7 @@ describe("ERC4626 redemption locks", () => {
     expect(gw.metadata?.redemption).toBeUndefined();
     expect(gw.slices).toEqual([expect.objectContaining({ pct: 100 })]);
     expect(nonInfoWarnings(gw.warnings)).toEqual([]);
-    await expect(runTrackedVault("syrupusdc-maple", (c) => withLocks({ ...c, params: { ...c.params, redemptionRoute: "gateway-only" } }))).rejects.toThrow(/Gateway-only/);
+    await expect(runTrackedVault("syrupusdc-maple", (c) => withLocks({ ...c, params: { ...c.params, redemptionRoute: "gateway-only" } }))).rejects.toThrow(/Gateway redemption routes/);
   });
   it("does not interpret a malformed pause word as an open or paused route", async () => {
     mockLocks(86400n, 2);

@@ -358,6 +358,18 @@ describe("LiveReservesConfigSchema adapter policy validation", () => {
     expect(LIVE_RESERVE_ADAPTER_DEFINITIONS["erc4626-single-asset"].configValidation.allowedVersions).toEqual([1, 2]);
   });
 
+  it.each(["coinId", "expectedAssetAddress"] as const)("requires slice.%s for InfiniFi unstake", (missingField) => {
+    const slice = {
+      name: "iUSD",
+      risk: "medium",
+      coinId: "iusd-infinifi",
+      expectedAssetAddress: "0x48f9e38f3070ad8945dfeae3fa70987722e3d89c",
+      [missingField]: undefined,
+    };
+    expect(() => parseLiveReserveAdapterParams("erc4626-single-asset", { redemptionRoute: "infinifi-unstake", slice }))
+      .toThrow("InfiniFi unstake requires reviewed slice.coinId and slice.expectedAssetAddress");
+  });
+
   it.each(["spark-usdc-v1-inventory", "forest-road-reserve-manager", "hliquity-hedera"] as const)(
     "requires a new config fingerprint for corrected %s reserve accounting",
     (adapterKey) => {
