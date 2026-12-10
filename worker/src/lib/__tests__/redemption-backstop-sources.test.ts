@@ -734,6 +734,22 @@ describe("buildRedemptionBackstopEntry", () => {
     if (!blk) expect(e).toMatchObject({ provider: "reserve-sync-metadata", capacityConfidence: "live-direct", immediateCapacityUsd: 212_370_000 });
   });
 
+  it.each([false, true])("keeps InfiniFi gated capacity through composition-only warnings (blocking=%s)", async (blk) => {
+    const id = "iusd-infinifi";
+    const reserveSnapshotMetadata = liveSnap(id, { freshnessMode: "verified", sourceTimestamp: now, redemption: { capacityUsd: 7.7e6, capacityKind: "live-queue", freshnessKind: "verified-source-timestamp", sourceTimestamp: now, settlementDelaySec: 0, queueDepthUsd: 0, routeStatus: "open", routeStatusSource: "onchain" } }, {
+      fetchedAt: now, source: "infinifi", syncStatus: "degraded", warningCount: blk ? 3 : 2,
+      warnings: [
+        { code: "unknown-position", message: "Unmapped reserve positions: new-farm (12.45% of reserves)", severity: "warning", effect: "degraded" },
+        { code: "material-unknown-exposure", message: "Unknown reserve exposure is 12.45% (max 5.00%)", severity: "warning", effect: "degraded" },
+        ...(blk ? [{ code: "stale-source-data", message: "InfiniFi source data is stale", severity: "warning", effect: "degraded" } as const] : []),
+      ],
+    });
+    const e = await runCfg(id, 6.4e7, { reserveSnapshotMetadata });
+    expect(e).toMatchObject(blk
+      ? { provider: "reserve-sync-fallback", capacityRejectionReason: "degraded-snapshot" }
+      : { provider: "reserve-sync-metadata", immediateCapacityUsd: 7.7e6, settlementDelaySec: 0 });
+  });
+
   it("uses fresh live redemption fee telemetry for fixed-fee routes", async () => {
     const e = await build(TEST, route({ routeFamily: "psm-swap", capacityModel: { kind: "supply-full", confidence: "documented-bound" }, costModel: { kind: "fee-bps", feeBps: 10, feeDescription: "Reviewed fallback bound is 10 bps" } }), 5e7, null, {
       reserveSnapshotMetadata: liveSnap("gho-aave", { redemption: { feeBps: 7 }, sourceTimestamp: now - 120 }, { fetchedAt: now - 120 }),
