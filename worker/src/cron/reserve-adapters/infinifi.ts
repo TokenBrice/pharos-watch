@@ -254,6 +254,8 @@ export interface AdaptInfiniFiResult {
   excludedProtocolFarms: string[];
   activeFarmCount: number;
   immediateRedeemableUsd?: number;
+  /** Issuer-LIQUID assets of unmapped farms withheld from `immediateRedeemableUsd`. */
+  unmappedLiquidUsd: number;
   supplyUsd?: number;
   /** Fatal when the farm rows materially exceed the source TVL; the attempt must not publish. */
   rowsExceedTotalWarning?: LiveReserveWarning;
@@ -270,6 +272,7 @@ export function adaptInfiniFi(payload: InfiniFiProtocolData): AdaptInfiniFiResul
       sourceTotalGapPct: 0,
       excludedProtocolFarms: [],
       activeFarmCount: 0,
+      unmappedLiquidUsd: 0,
       ...(payload.data.stats.asset.totalLiquidAssetNormalized != null
         ? { immediateRedeemableUsd: payload.data.stats.asset.totalLiquidAssetNormalized }
         : {}),
@@ -312,7 +315,7 @@ export function adaptInfiniFi(payload: InfiniFiProtocolData): AdaptInfiniFiResul
 
   for (const f of activeFarms) {
     const pct = (f.assetsNormalized / shareBasisUsd) * 100;
-    const config = FARM_RISK_MAP[f.name];
+    const config = Object.hasOwn(FARM_RISK_MAP, f.name) ? FARM_RISK_MAP[f.name] : undefined;
     if (!config) {
       unknownFarms.push(f.name);
       unknownExposurePct += pct;
@@ -356,6 +359,7 @@ export function adaptInfiniFi(payload: InfiniFiProtocolData): AdaptInfiniFiResul
     ...(payload.data.stats.asset.totalLiquidAssetNormalized != null
       ? { immediateRedeemableUsd: Math.max(0, payload.data.stats.asset.totalLiquidAssetNormalized - unmappedLiquidUsd) }
       : {}),
+    unmappedLiquidUsd,
     ...(readReceiptSupply(payload) != null ? { supplyUsd: readReceiptSupply(payload) } : {}),
     ...(rowsExceedTotalWarning ? { rowsExceedTotalWarning } : {}),
   };
@@ -662,7 +666,11 @@ export async function fetchInfiniFiReserves(
   ]);
   const freshness = resolveInfiniFiFreshness(payload, rateHistory);
   const route = routeProbe == null ? null : resolveInfiniFiRouteStatus(routeProbe);
-  const capacityUsd = route?.routeStatus === "paused" ? 0 : adapted.immediateRedeemableUsd;
+  // A nonempty queue enqueues new redemptions behind it, so nothing settles
+  // immediately for a new redeemer until the queue is funded.
+  const capacityUsd = route?.routeStatus === "paused" || route?.routeStatus === "degraded"
+    ? 0
+    : adapted.immediateRedeemableUsd;
   if (routeProbe == null) {
     warnings.push(reserveInfoWarning(
       "infinifi-redemption-route-unreadable",
@@ -681,6 +689,9 @@ export async function fetchInfiniFiReserves(
       activeFarmCount: adapted.activeFarmCount,
       unknownFarmCount: adapted.unknownFarms.length,
       unknownExposurePct: adapted.unknownExposurePct,
+      // Proves this producer withheld unmapped LIQUID farms from capacity;
+      // the redemption reader requires it before excusing unknown exposure.
+      unmappedLiquidUsd: adapted.unmappedLiquidUsd,
       sourceTotalGapPct: adapted.sourceTotalGapPct,
       ...(adapted.excludedProtocolFarms.length > 0 ? { excludedProtocolFarms: adapted.excludedProtocolFarms } : {}),
       ...freshness,

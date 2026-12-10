@@ -734,9 +734,11 @@ describe("buildRedemptionBackstopEntry", () => {
     if (!blk) expect(e).toMatchObject({ provider: "reserve-sync-metadata", capacityConfidence: "live-direct", immediateCapacityUsd: 212_370_000 });
   });
 
-  it.each([false, true])("keeps InfiniFi gated capacity through composition-only warnings (blocking=%s)", async (blk) => {
+  it.each([
+    ["excused", false, true], ["blocking", true, true], ["unproven", false, false],
+  ] as const)("keeps InfiniFi gated capacity through composition-only warnings (%s)", async (_case, blk, proven) => {
     const id = "iusd-infinifi";
-    const reserveSnapshotMetadata = liveSnap(id, { freshnessMode: "verified", sourceTimestamp: now, redemption: { capacityUsd: 7.7e6, capacityKind: "live-queue", freshnessKind: "verified-source-timestamp", sourceTimestamp: now, settlementDelaySec: 0, queueDepthUsd: 0, routeStatus: "open", routeStatusSource: "onchain" } }, {
+    const reserveSnapshotMetadata = liveSnap(id, { freshnessMode: "verified", sourceTimestamp: now, ...(proven ? { unmappedLiquidUsd: 0 } : {}), redemption: { capacityUsd: 7.7e6, capacityKind: "live-queue", freshnessKind: "verified-source-timestamp", sourceTimestamp: now, settlementDelaySec: 0, queueDepthUsd: 0, routeStatus: "open", routeStatusSource: "onchain" } }, {
       fetchedAt: now, source: "infinifi", syncStatus: "degraded", warningCount: blk ? 3 : 2,
       warnings: [
         { code: "unknown-position", message: "Unmapped reserve positions: new-farm (12.45% of reserves)", severity: "warning", effect: "degraded" },
@@ -745,7 +747,7 @@ describe("buildRedemptionBackstopEntry", () => {
       ],
     });
     const e = await runCfg(id, 6.4e7, { reserveSnapshotMetadata });
-    expect(e).toMatchObject(blk
+    expect(e).toMatchObject(blk || !proven
       ? { provider: "reserve-sync-fallback", capacityRejectionReason: "degraded-snapshot" }
       : { provider: "reserve-sync-metadata", immediateCapacityUsd: 7.7e6, settlementDelaySec: 0 });
   });

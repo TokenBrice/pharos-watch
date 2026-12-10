@@ -412,9 +412,13 @@ describe("adaptInfiniFi", () => {
       { name: "unlisted-liquid", label: "Unlisted liquid", assetsNormalized: 40, type: "LIQUID" },
       { name: "unlisted-illiquid", label: "Unlisted illiquid", assetsNormalized: 30, type: "ILLIQUID" },
     ], 100);
-    response.data.stats.asset.totalLiquidAssetNormalized = 70;
+    response.data.farms.push({ name: "constructor", label: "Prototype key", assetsNormalized: 0, type: "LIQUID" });
+    response.data.farms.push({ name: "toString", label: "Prototype key", assetsNormalized: 10, type: "LIQUID" });
+    response.data.stats.asset.totalTVLAssetNormalized = 110;
+    response.data.stats.asset.totalLiquidAssetNormalized = 80;
     const result = adaptInfiniFi(response);
-    expect(result.unknownExposurePct).toBeCloseTo(70, 9);
+    expect(result.unknownFarms).toEqual(["unlisted-liquid", "unlisted-illiquid", "toString"]);
+    expect(result.unmappedLiquidUsd).toBe(50);
     expect(result.immediateRedeemableUsd).toBe(30);
   });
 
@@ -537,7 +541,7 @@ describe("fetchInfiniFiReserves", () => {
       routeStatus: "degraded",
       routeStatusSource: "onchain",
       queueDepthUsd: 1_250,
-      capacityUsd: 35,
+      capacityUsd: 0,
     });
   });
 
