@@ -1,4 +1,4 @@
-import { toFunctionSelector } from "viem/utils";
+import { encodeFunctionData, parseAbi, toFunctionSelector } from "viem/utils";
 import type { ReserveSlice } from "@shared/types/reserves";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
@@ -14,7 +14,8 @@ import {
   encodeUint256,
 } from "../../lib/evm-selectors";
 import type { AdapterContext, AdapterResult } from "./types";
-import { decodeStrictAddressWord, decodeStrictBoolWord, decodeUint256Word } from "../../lib/evm-abi-codec";
+import { decodeNonZeroAddressWord, decodeStrictAddressWord, decodeStrictBoolWord, decodeUint256Word } from "../../lib/evm-abi-codec";
+import { MULTICALL3_ADDRESS } from "../../lib/evm-rpc";
 import { resolveCoinContractAddress } from "./evm";
 import {
   fetchOnchainMulticall3,
@@ -25,7 +26,17 @@ import {
 import {
   SOURCE_TOTAL_RECONCILIATION_THRESHOLD_PCT,
   compositionPctFromRaw,
+  ratioFromRaw,
 } from "./slice-math";
+import {
+  GATEWAY_RECEIPT_TOKEN_CALLDATA,
+  GATEWAY_YIELD_SHARING_CALLDATA,
+  INFINIFI_GATEWAY,
+  INFINIFI_RECEIPT_DECIMALS,
+  INFINIFI_RECEIPT_TOKEN,
+  UNACCRUED_YIELD_SELECTOR,
+  decodeInt256Word,
+} from "./infinifi";
 import { hasDegradingWarnings } from "./validate";
 import { reserveInfoWarning } from "./warnings";
 import {
@@ -53,6 +64,11 @@ import { observeMorphoLenderBook } from "./morpho-lender-book";
 import { supportsLenderBookObservation } from "@shared/lib/safety-score-v9/lender-book-registry";
 
 const YEARN_V3_IS_SHUTDOWN_SELECTOR = "0xbf86d690";
+const GATEWAY_STAKED_TOKEN_CALLDATA = encodeFunctionData({
+  abi: parseAbi(["function getAddress(string) view returns (address)"]),
+  functionName: "getAddress",
+  args: ["stakedToken"],
+});
 
 // Underlying units count as USD only for a tracked, non-NAV USD stablecoin.
 function isTrackedParUsdContract(chain: string, address: string): boolean {
@@ -92,7 +108,12 @@ export async function fetchErc4626SingleAssetReserves(
   const usesSfrxusdCrosschainRoute =
     params.redemptionLiquidity?.source === "fraxtal-hop-withdrawable";
   const usesGatewayOnlyRoute = params.redemptionRoute === "gateway-only";
-  const usesExecutableRedemptionRoute = !usesGatewayOnlyRoute && hasExecutableRedemptionObserver(coin.id);
+  const usesInfiniFiUnstake = params.redemptionRoute === "infinifi-unstake";
+  if (usesInfiniFiUnstake && (coin.id !== "siusd-infinifi" || primaryInput.chain !== "ethereum")) {
+    throw new Error("InfiniFi unstake observation requires the Ethereum siUSD vault");
+  }
+  const usesVaultRedemption = !usesGatewayOnlyRoute && !usesInfiniFiUnstake;
+  const usesExecutableRedemptionRoute = usesVaultRedemption && hasExecutableRedemptionObserver(coin.id);
   const usesGenericBatch = !usesExecutableRedemptionRoute && !usesSfrxusdCrosschainRoute;
   const probesYearnShutdown =
     params.redemptionLiquidity?.source === "yearn-v3-withdrawable";
@@ -101,18 +122,28 @@ export async function fetchErc4626SingleAssetReserves(
   let assetResult: string | null;
   let totalAssetsResult: string | null;
   let totalSupplyResult: string | null;
+  let stateResults: Awaited<ReturnType<typeof fetchOnchainMulticall3>> = null;
   const locks = params.redemptionLock ?? [];
   let settlementDelaySec: number | undefined;
   let unstakeWindowSec: number | undefined;
   let lockPaused = false;
 
   if (usesGenericBatch || locks.length > 0) {
-    const stateResults = await fetchOnchainMulticall3({
+    stateResults = await fetchOnchainMulticall3({
       calls: [
         { label: "asset", contract: contractAddress, data: ERC4626_ASSET_SELECTOR },
         { label: "total-assets", contract: contractAddress, data: ERC4626_TOTAL_ASSETS_SELECTOR },
         { label: "total-supply", contract: contractAddress, data: TOTAL_SUPPLY_SELECTOR },
         { label: "paused", contract: contractAddress, data: PAUSED_SELECTOR },
+        ...(usesInfiniFiUnstake ? [
+          { label: "block-number", contract: MULTICALL3_ADDRESS, data: toFunctionSelector("getBlockNumber()") },
+          { label: "block-timestamp", contract: MULTICALL3_ADDRESS, data: toFunctionSelector("getCurrentBlockTimestamp()") },
+          { label: "gateway-paused", contract: INFINIFI_GATEWAY, data: PAUSED_SELECTOR },
+          { label: "gateway-staked-token", contract: INFINIFI_GATEWAY, data: GATEWAY_STAKED_TOKEN_CALLDATA },
+          { label: "gateway-receipt-token", contract: INFINIFI_GATEWAY, data: GATEWAY_RECEIPT_TOKEN_CALLDATA },
+          { label: "gateway-yield-sharing", contract: INFINIFI_GATEWAY, data: GATEWAY_YIELD_SHARING_CALLDATA },
+          { label: "vault-yield-sharing", contract: contractAddress, data: toFunctionSelector("yieldSharing()") },
+        ] : []),
         // Asset-targeted locks read the reviewed expected asset; the asset()
         // identity check below rejects the snapshot if that address drifted.
         ...locks.map((lock, index) => ({
@@ -196,6 +227,10 @@ export async function fetchErc4626SingleAssetReserves(
   if (totalSupplyResult) {
     totalSupplyRaw = BigInt(totalSupplyResult);
   }
+  const stateWord = (label: string) => multicallResultOrNull(stateResults, label);
+  const observedBlock = Number(decodeUint256Word(stateWord("block-number")) ?? NaN);
+  const blockNumber = Number.isSafeInteger(observedBlock) && observedBlock > 0 ? observedBlock : undefined;
+  const yieldSharing = decodeNonZeroAddressWord(stateWord("gateway-yield-sharing"));
   const dependentResults = await fetchOnchainMulticall3({
     calls: [
       ...(totalSupplyRaw != null && totalSupplyRaw > 0n
@@ -204,6 +239,9 @@ export async function fetchErc4626SingleAssetReserves(
             contract: contractAddress,
             data: `${ERC4626_CONVERT_TO_ASSETS_SELECTOR}${encodeUint256(totalSupplyRaw)}`,
           }]
+        : []),
+      ...(blockNumber != null && yieldSharing != null
+        ? [{ label: "unaccrued-yield", contract: yieldSharing, data: UNACCRUED_YIELD_SELECTOR }]
         : []),
       ...(assetAddress
         ? [
@@ -222,11 +260,13 @@ export async function fetchErc4626SingleAssetReserves(
     rpcUrl: params.rpcUrl,
     fallbackRpcUrl: params.fallbackRpcUrl,
     timeoutMs: timeout,
+    blockNumberOrTag: blockNumber,
   });
+  const convertResult = multicallResultOrNull(dependentResults, "convert-to-assets");
   const navCheck = computeErc4626NavConsistencyFromResult({
     totalAssetsRaw,
     totalSupplyRaw,
-    convertResult: multicallResultOrNull(dependentResults, "convert-to-assets"),
+    convertResult,
     warningCode: "erc4626-nav-divergence",
   });
   const idleBalanceResult = multicallResultOrNull(dependentResults, "idle-underlying-balance");
@@ -239,7 +279,61 @@ export async function fetchErc4626SingleAssetReserves(
   let redemptionCapacity: RedemptionCapacityTelemetry | null = null;
   let executableObservation: ExecutableRedemptionObservation | null = null;
   let configuredCapacity: Erc4626CapacityObservation | null = null;
-  if (assetAddress && !usesGatewayOnlyRoute) {
+  let unstakeUnavailableReason: string | undefined;
+  if (usesInfiniFiUnstake) {
+    const sourceTimestamp = Number(decodeUint256Word(stateWord("block-timestamp")) ?? NaN);
+    const gatewayPaused = decodeStrictBoolWord(stateWord("gateway-paused"));
+    const unaccruedYield = decodeInt256Word(multicallResultOrNull(dependentResults, "unaccrued-yield"));
+    if (
+      assetAddress !== INFINIFI_RECEIPT_TOKEN ||
+      decodeStrictAddressWord(stateWord("gateway-receipt-token")) !== assetAddress ||
+      decodeStrictAddressWord(stateWord("gateway-staked-token")) !== contractAddress.toLowerCase() ||
+      yieldSharing == null || yieldSharing !== decodeStrictAddressWord(stateWord("vault-yield-sharing"))
+    ) {
+      unstakeUnavailableReason = "InfiniFi gateway, vault or YieldSharing identity could not be verified";
+    } else if (blockNumber == null || !Number.isSafeInteger(sourceTimestamp) || sourceTimestamp <= 0) {
+      unstakeUnavailableReason = "InfiniFi unstake observation block could not be verified";
+    } else {
+      const pauseReason = gatewayPaused === true ? "InfiniFi gateway is paused"
+        : pauseProbe.paused === true ? "InfiniFi StakedToken is paused"
+          : unaccruedYield != null && unaccruedYield < 0n ? "InfiniFi YieldSharing has unaccrued losses" : null;
+      const paused = pauseReason != null;
+      const convertible = decodeUint256Word(convertResult);
+      // Bound the payout by both cash in the vault and its conversion of outstanding shares.
+      const availableRaw = idleUnderlyingBalanceRaw != null && convertible != null && convertible > 0n &&
+        underlyingDecimalsRaw === BigInt(INFINIFI_RECEIPT_DECIMALS)
+        ? (idleUnderlyingBalanceRaw < convertible ? idleUnderlyingBalanceRaw : convertible)
+        : null;
+      const capacityRaw = paused ? 0n : availableRaw;
+      if (!paused && (gatewayPaused == null || pauseProbe.paused == null || unaccruedYield == null)) {
+        unstakeUnavailableReason = "InfiniFi unstake gate could not be read";
+      } else if (capacityRaw == null) {
+        unstakeUnavailableReason = "InfiniFi unstake backing could not be measured";
+      } else {
+        redemptionCapacity = {
+          capacityRaw: capacityRaw.toString(),
+          capacityRatioOfSupply: capacityRaw === 0n ? 0
+            : convertible != null ? ratioFromRaw(capacityRaw, convertible) : undefined,
+          ...(capacityRaw === 0n ? { capacityUsd: 0 } : {}),
+          underlyingDecimals: INFINIFI_RECEIPT_DECIMALS,
+          capacitySource: "infinifi-unstake",
+          capacityKind: "live-direct-bounded",
+          freshnessKind: "same-run-onchain",
+          blockNumber,
+          sourceTimestamp,
+          holderEligibility: "any-holder",
+          outputAssetKeys: ["iusd-infinifi"],
+          settlementDelaySec: 0,
+          routeStatus: paused ? "paused" : "open",
+          routeStatusSource: "onchain",
+          routeStatusReason: pauseReason ?? "InfiniFi unstake gates are open and vault iUSD is measured at the same block",
+        };
+      }
+    }
+    if (unstakeUnavailableReason) {
+      warnings.push(reserveInfoWarning("infinifi-unstake-unavailable", unstakeUnavailableReason));
+    }
+  } else if (assetAddress && usesVaultRedemption) {
     const supplyAssetsRaw = convertToAssetsRaw ?? totalAssetsRaw;
     executableObservation = usesExecutableRedemptionRoute ? await observeExecutableRedemptionRoute(
       coin.id,
@@ -446,14 +540,14 @@ export async function fetchErc4626SingleAssetReserves(
     }
   }
 
-  const onchainPaused = !usesGatewayOnlyRoute && (lockPaused || pauseProbe.paused === true || pauseProbe.shutdown === true);
+  const onchainPaused = usesVaultRedemption && (lockPaused || pauseProbe.paused === true || pauseProbe.shutdown === true);
   const observedRoute = redemptionCapacity ?? configuredCapacity?.route;
   const routeStatus = onchainPaused ? "paused" as const : observedRoute?.routeStatus ?? "unknown" as const;
   const routeStatusSource = onchainPaused ? "onchain" as const : observedRoute?.routeStatusSource;
   const routeStatusReason = redemptionCapacity?.routeStatusReason
     ?? (onchainPaused
       ? "Vault pause or shutdown flag is active on-chain"
-      : configuredCapacity?.route.routeStatusReason);
+      : configuredCapacity?.route.routeStatusReason ?? unstakeUnavailableReason);
   const unboundedCrosschainRoute = !redemptionCapacity && configuredCapacity?.route.settlementBoundUnproven
     ? configuredCapacity.route
     : null;
@@ -511,7 +605,9 @@ export async function fetchErc4626SingleAssetReserves(
         redemption: {
           ...(redemptionCapacity
             ? projectErc4626RedemptionTelemetry(redemptionCapacity)
-            : { capacityKind: unboundedCrosschainRoute ? "documented-bound" as const : "documented-eventual" as const }),
+            : usesInfiniFiUnstake ? {}
+              : { capacityKind: unboundedCrosschainRoute ? "documented-bound" as const : "documented-eventual" as const }),
+          ...(usesInfiniFiUnstake && redemptionCapacity ? { outputAssetKeys: redemptionCapacity.outputAssetKeys } : {}),
           ...(unboundedCrosschainRoute ? {
             settlementBoundUnproven: true,
             freshnessKind: unboundedCrosschainRoute.freshnessKind,

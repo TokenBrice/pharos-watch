@@ -1119,7 +1119,7 @@ const erc4626SingleAssetParamsSchema = z
     // Whole-token pooled claim, not an allocation to its accounting asset.
     // Underlying observations remain contextual and look-through stays unknown.
     pooledClaim: erc4626DeployedExposureSchema.optional(),
-    redemptionRoute: z.enum(["async-request", "gateway-only"]).optional(),
+    redemptionRoute: z.enum(["async-request", "gateway-only", "infinifi-unstake"]).optional(),
     redemptionLock: z.array(z.object({
       selector: z.union([EvmSelectorSchema, z.string().regex(/^[A-Za-z_][A-Za-z0-9_]*\(\)$/)]),
       kind: z.enum(["cooldown-seconds", "unstake-window-seconds", "paused-bool"]),
@@ -1157,7 +1157,10 @@ const erc4626SingleAssetParamsSchema = z
         message: "Asset-targeted redemption locks require a reviewed slice.expectedAssetAddress",
       });
     }
-    if (params.redemptionRoute === "gateway-only" && (params.redemptionLiquidity || params.redemptionLock?.length)) {
+    if (
+      (params.redemptionRoute === "gateway-only" || params.redemptionRoute === "infinifi-unstake") &&
+      (params.redemptionLiquidity || params.redemptionLock?.length)
+    ) {
       ctx.addIssue({
         code: "custom",
         path: ["redemptionRoute"],

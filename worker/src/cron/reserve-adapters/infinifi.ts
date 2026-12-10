@@ -362,20 +362,20 @@ export function adaptInfiniFi(payload: InfiniFiProtocolData): AdaptInfiniFiResul
 // reads the route's capacity. What the chain does expose same-run is whether
 // the route is passable at all, and how much is already queued ahead of a new
 // redeemer — which is what this probe reads.
-const INFINIFI_GATEWAY = "0x3f04b65ddbd87f9ce0a2e7eb24d80e7fb87625b5";
-const INFINIFI_RECEIPT_TOKEN = "0x48f9e38f3070ad8945dfeae3fa70987722e3d89c"; // iUSD
+export const INFINIFI_GATEWAY = "0x3f04b65ddbd87f9ce0a2e7eb24d80e7fb87625b5";
+export const INFINIFI_RECEIPT_TOKEN = "0x48f9e38f3070ad8945dfeae3fa70987722e3d89c"; // iUSD
 const INFINIFI_ASSET_TOKEN = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"; // USDC
-const INFINIFI_RECEIPT_DECIMALS = 18;
+export const INFINIFI_RECEIPT_DECIMALS = 18;
 const INFINIFI_ASSET_DECIMALS = 6;
 const ROUTE_PROBE_TIMEOUT_MS = 10_000;
 
 const GATEWAY_REDEEM_CONTROLLER_CALLDATA =
   "0xbf40fac10000000000000000000000000000000000000000000000000000000000000020"
   + "000000000000000000000000000000000000000000000000000000000000001072656465656d436f6e74726f6c6c657200000000000000000000000000000000";
-const GATEWAY_YIELD_SHARING_CALLDATA =
+export const GATEWAY_YIELD_SHARING_CALLDATA =
   "0xbf40fac10000000000000000000000000000000000000000000000000000000000000020"
   + "000000000000000000000000000000000000000000000000000000000000000c7969656c6453686172696e670000000000000000000000000000000000000000";
-const GATEWAY_RECEIPT_TOKEN_CALLDATA =
+export const GATEWAY_RECEIPT_TOKEN_CALLDATA =
   "0xbf40fac10000000000000000000000000000000000000000000000000000000000000020"
   + "000000000000000000000000000000000000000000000000000000000000000c72656365697074546f6b656e0000000000000000000000000000000000000000";
 
@@ -386,7 +386,7 @@ const TOTAL_ENQUEUED_REDEMPTIONS_SELECTOR = "0x3f3b03ca"; // totalEnqueuedRedemp
 const TOTAL_PENDING_CLAIMS_SELECTOR = "0x70bf2381"; // totalPendingClaims()
 const LIQUIDITY_SELECTOR = "0x1a686502"; // liquidity()
 const RECEIPT_TO_ASSET_SELECTOR = "0xf308cf65"; // receiptToAsset(uint256)
-const UNACCRUED_YIELD_SELECTOR = "0xf843336c"; // unaccruedYield()
+export const UNACCRUED_YIELD_SELECTOR = "0xf843336c"; // unaccruedYield()
 
 const ZERO_ADDRESS = "0x0000000000000000000000000000000000000000";
 
@@ -409,7 +409,7 @@ export interface InfiniFiRouteProbe {
 }
 
 /** int256 word -> bigint. unaccruedYield() is signed and negative closes the route. */
-function decodeInt256Word(raw: string | null | undefined): bigint | null {
+export function decodeInt256Word(raw: string | null | undefined): bigint | null {
   const unsigned = decodeUint256Word(raw);
   if (unsigned == null) return null;
   return unsigned >= 1n << 255n ? unsigned - (1n << 256n) : unsigned;

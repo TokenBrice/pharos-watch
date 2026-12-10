@@ -2088,7 +2088,10 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
     outputAssetType: "stable-single",
     outputAssets: ["iusd-infinifi"],
     routeExitCorrelation: "wrapper-to-parent-dependency",
-    capacityModel: { kind: "unquantified" },
+    capacityModel: {
+      kind: "reserve-sync-metadata",
+      requiredOutputAssetKeys: ["iusd-infinifi"],
+    },
     costModel: fixedFee(
       0,
       "InfiniFiGatewayV4.unstake() redeems siUSD into canonical iUSD at the vault exchange rate with zero wrapper exit fee; direct StakedToken.redeem() reverts StakedTokenNotAvailable outside the gateway, and exits halt while paused or when YieldSharing.unaccruedYield() is negative.",
@@ -2096,10 +2099,6 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
     v9RouteReviewTerms: {
       settlementModel: "atomic",
       settlementDelaySec: 0,
-      scoringDisposition: "bounded-terms-gap",
-      missingScoringFields: ["capacity"],
-      rationale:
-        "InfiniFiGatewayV4.unstake() redeems siUSD into canonical iUSD atomically with zero wrapper fee, but direct StakedToken.redeem() reverts outside the gateway and exits halt when paused or when YieldSharing.unaccruedYield() is negative. Generic ERC-4626 reserve telemetry measures StakedToken idle iUSD without observing gateway pause/loss gates or emitting gateway output identity, so capacity remains unquantified until a gateway-aware observer is implemented.",
       reviewedAt: "2026-11-27",
       docs: [
         sourceRef("infiniFi StakedToken documentation", "https://docs.infinifi.xyz/dev-docs/tokens/staked-token", ["route", "access", "settlement"]),
@@ -2116,8 +2115,8 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
       sourceRef("infiniFi risk disclosures", "https://docs.infinifi.xyz/risk-disclosures", ["capacity", "settlement"]),
     ],
     notes: [
-      "siUSD holds 100% of its totalAssets as idle canonical Ethereum iUSD; ordinary holders exit atomically via InfiniFiGatewayV4.unstake() (0x3f04b65ddbd87f9ce0a2e7eb24d80e7fb87625b5) rather than calling StakedToken.redeem() directly.",
-      "Because generic ERC-4626 reserve telemetry does not observe gateway pause or negative-unaccruedYield() gates, the route remains explicitly unquantified pending a gateway-aware observer. Onward conversion from iUSD to USDC remains governed by the parent iusd-infinifi buffer and queue-redeem route, and siUSD principal is slashable via applyLosses() after liUSD.",
+      "Ordinary holders exit atomically via InfiniFiGatewayV4.unstake() (0x3f04b65ddbd87f9ce0a2e7eb24d80e7fb87625b5). Same-block reserve evidence binds capacity to idle canonical iUSD as a share of convertible backing and checks both pause flags and the current YieldSharing loss gate.",
+      "Onward conversion from iUSD to USDC depends on the parent iusd-infinifi buffer and queue-redeem route. siUSD principal is slashable via applyLosses() after liUSD.",
     ],
   }),
   "bread-bread-coop": defineStablecoinRedeemConfig({

@@ -84,14 +84,6 @@ export const REDEMPTION_BACKSTOP_POLICY_ENTRIES: readonly RedemptionBackstopPoli
   },
   {
     kind: "unused-live-redemption-telemetry",
-    stablecoinId: "siusd-infinifi",
-    reason:
-      "Generic ERC-4626 reserve telemetry measures idle iUSD held by StakedToken, but ordinary holders cannot call StakedToken.redeem() directly and must exit through InfiniFiGatewayV4.unstake(), which is subject to gateway pause and negative YieldSharing.unaccruedYield() gates. Because the generic adapter neither observes those gateway gates nor proves gateway output identity, the configured iUSD route remains explicitly unquantified.",
-    owner: POLICY_OWNER,
-    reviewedAt: "2026-11-27",
-  },
-  {
-    kind: "unused-live-redemption-telemetry",
     stablecoinId: "sfrxusd-frax",
     reason:
       "Owner decision D8 (#2480): the cross-chain RemoteHop route stays fail-closed while the Ethereum frxUSD/sfrxUSD OFT and both Fraxtal lockbox implementations drift from their pins, so the unquantified route must not consume the withheld reserve telemetry. Restore reserve-sync-metadata and retire this entry once all four contracts are reviewed and re-pinned.",

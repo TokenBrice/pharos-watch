@@ -6,6 +6,7 @@ import { MAX_REDEMPTION_OUTPUT_ASSETS, RedemptionBackstopConfigSchema } from "@s
 import {
   getAllowedRedemptionCapacityWarningReason,
   isRedemptionFreshnessAllowedByPolicy,
+  REDEMPTION_BACKSTOP_POLICY_ENTRIES,
 } from "@shared/lib/redemption-backstop-configs/policies";
 import { validateRedemptionOutputIdentity, getRedemptionBackstopConfig } from "@shared/lib/redemption-backstops";
 import { validateRedemptionBackstopRegistry } from "../lib/redemption-backstop-validation";
@@ -89,6 +90,15 @@ describe("validateRedemptionBackstopRegistry", () => {
     expect(isRedemptionFreshnessAllowedByPolicy({ stablecoinId: "usdt-tether", freshnessKind: "unverified", hasScoringEligibleFreshness: false })).toBe(false);
     expect(getAllowedRedemptionCapacityWarningReason("gho-aave", { code: "aggregated-residual-issuance", effect: "degraded" })).not.toBeNull();
     expect(getAllowedRedemptionCapacityWarningReason("usdt-tether", { code: "aggregated-residual-issuance", effect: "degraded" })).toBeNull();
+  });
+
+  it("requires the siUSD gateway packet to bind live capacity to canonical iUSD", () => {
+    const id = "siusd-infinifi";
+    const config = getRedemptionBackstopConfig(id)!;
+    expect(config.capacityModel).toEqual({ kind: "reserve-sync-metadata", requiredOutputAssetKeys: ["iusd-infinifi"] });
+    expect(config.v9RouteReviewTerms?.scoringDisposition).toBeUndefined();
+    expect(REDEMPTION_BACKSTOP_POLICY_ENTRIES.some((policy) => policy.stablecoinId === id)).toBe(false);
+    expect(validateCliFixture({ [id]: config }).findings.filter((f) => f.stablecoinId === id && f.severity === "error")).toEqual([]);
   });
 
   it("allows conservative V9 route reviews and requires cited evidence for a faster settlement", () => {

@@ -1,6 +1,6 @@
 import { LIVE_RESERVE_FRESHNESS_SEC } from "../../../lib/live-reserve-policy";
 import { describe, expect, it, afterEach, vi } from "vitest";
-import { toFunctionSelector } from "viem/utils";
+import { encodeFunctionData, parseAbi, toFunctionSelector } from "viem/utils";
 import { jsonResponse } from "@shared/test-utils/mock-fetch";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { deriveEffectiveDependencySet } from "@shared/lib/dependency-derivation";
@@ -44,11 +44,13 @@ import {
   withRedemptionLiquidity,
 } from "./erc4626-single-asset.test-support";
 import { resolveRedemptionCapacity } from "../../../lib/redemption-backstop/capacity";
+import { buildRedemptionBackstopEntry } from "../../../lib/redemption-backstop/sources";
 import { liveSnapshot } from "../../../lib/__tests__/redemption-backstop-sources.test-support";
 import { readFileSync } from "node:fs";
 import { StablecoinMetaAssetSchema } from "@shared/lib/stablecoins/schema";
 import { getRedemptionBackstopConfig } from "@shared/lib/redemption-backstops";
 import { REDEMPTION_BACKSTOP_POLICY_ENTRIES } from "@shared/lib/redemption-backstop-configs/policies";
+import { MULTICALL3_ADDRESS } from "../../../lib/evm-rpc";
 
 /** Runs the syrupUSDC vault with its redemption-liquidity source swapped to `liquidity`. */
 const runSyrupWith = (liquidity: Parameters<typeof withRedemptionLiquidity>[0], ctx?: Parameters<typeof runTrackedVault>[2]) =>
@@ -1008,6 +1010,96 @@ describe("fetchErc4626SingleAssetReserves", () => {
     });
   });
 
+});
+
+describe("siUSD gateway unstake capacity", () => {
+  const id = "siusd-infinifi";
+  const vault = "0xdbdc1ef57537e34680b898e1febd3d68c7389bcb";
+  const asset = "0x48f9e38f3070ad8945dfeae3fa70987722e3d89c";
+  const gateway = "0x3f04b65ddbd87f9ce0a2e7eb24d80e7fb87625b5";
+  // A registry migration must be followed even when the known legacy address still exists.
+  const yieldSharing = "0x0000000000000000000000000000000000000123";
+  const now = 1_796_860_000;
+  const blockNumber = 26_800_000;
+  const assets = 100n * 10n ** 18n;
+  const gatewayPauseKey = `${gateway}:paused()`;
+  const vaultPauseKey = `${vault}:paused()`;
+  const lossKey = `${yieldSharing}:unaccruedYield()`;
+  const registryCall = (key: string) => `${gateway}:${encodeFunctionData({
+    abi: parseAbi(["function getAddress(string) view returns (address)"]),
+    functionName: "getAddress",
+    args: [key],
+  })}`;
+
+  const runUnstake = (overrides: Record<string, AdapterRpcValue> = {}) => runAdapter("erc4626-single-asset", id, {
+    nowSec: now,
+    network: { rpc: {
+      [`${MULTICALL3_ADDRESS}:getBlockNumber()`]: blockNumber,
+      [`${MULTICALL3_ADDRESS}:getCurrentBlockTimestamp()`]: now - 12,
+      [registryCall("stakedToken")]: vault,
+      [registryCall("receiptToken")]: asset,
+      [registryCall("yieldSharing")]: yieldSharing,
+      [gatewayPauseKey]: 0,
+      [vaultPauseKey]: 0,
+      [lossKey]: 0,
+      [`${vault}:asset()`]: asset,
+      [`${vault}:yieldSharing()`]: yieldSharing,
+      [`${vault}:totalAssets()`]: assets,
+      [`${vault}:totalSupply()`]: assets,
+      [`${vault}:convertToAssets(uint256)`]: assets,
+      [`${asset}:balanceOf(address)`]: assets,
+      [`${asset}:decimals()`]: 18,
+      ...overrides,
+    } },
+  });
+
+  it("admits atomic iUSD capacity using the measured share of backing and the siUSD supply value", async () => {
+    const { result, network } = await runUnstake();
+    expect(result.metadata?.redemption).toMatchObject({
+      routeStatus: "open", routeStatusSource: "onchain", capacityKind: "live-direct-bounded",
+      capacityRatioOfSupply: 1, freshnessKind: "same-run-onchain", blockNumber,
+      sourceTimestamp: now - 12, settlementDelaySec: 0, outputAssetKeys: ["iusd-infinifi"],
+    });
+    expect(result.metadata?.redemption).not.toHaveProperty("capacityUsd");
+    expect(network.rpcCalls.filter(({ contract }) => contract === yieldSharing || contract === asset))
+      .toEqual(Array.from({ length: 3 }, () => expect.objectContaining({
+        block: `0x${blockNumber.toString(16)}`, viaMulticall: true,
+      })));
+    const idConfig = getRedemptionBackstopConfig(id)!;
+    const entry = await buildRedemptionBackstopEntry(
+      {} as D1Database, id, idConfig, 97_000_000, null, now,
+      { reserveSnapshotMetadata: liveSnapshot(id, result.metadata, { fetchedAt: now, source: "erc4626-single-asset" }) },
+    );
+    expect(entry).toMatchObject({
+      immediateCapacityUsd: 97_000_000, routeStatus: "open", resolutionState: "resolved",
+      capacityProfile: { exitRouteObservations: [expect.objectContaining({
+        evidenceKind: "onchain-contract-state",
+        scoreEligible: true,
+        output: { kind: "tracked-stablecoin", trackedAssetIds: ["iusd-infinifi"] },
+      })] },
+    });
+  });
+
+  it("uses measured idle units even when less than the vault's convertible assets", async () => {
+    const { result } = await runUnstake({ [`${asset}:balanceOf(address)`]: assets / 2n });
+    expect(result.metadata?.redemption).toMatchObject({ capacityRatioOfSupply: 0.5, routeStatus: "open" });
+  });
+
+  it.each([
+    [gatewayPauseKey, 1], [vaultPauseKey, 1], [lossKey, (1n << 256n) - 1n],
+  ])("publishes measured zero when %s closes the route", async (key, value) => {
+    const { result } = await runUnstake({ [key]: value });
+    expect(result.metadata?.redemption).toMatchObject({ routeStatus: "paused", capacityUsd: 0, capacityRatioOfSupply: 0 });
+  });
+
+  it.each([gatewayPauseKey, vaultPauseKey, lossKey, registryCall("stakedToken"), registryCall("receiptToken")])(
+    "withholds capacity when %s is unreadable", async (key) => {
+      const { result } = await runUnstake({ [key]: null });
+      expect(result.metadata?.redemption).toMatchObject({ routeStatus: "unknown" });
+      expect(result.metadata?.redemption).not.toHaveProperty("capacityUsd");
+      expect(result.metadata?.redemption).not.toHaveProperty("capacityRatioOfSupply");
+    },
+  );
 });
 
 describe("Morpho V2 operational conditions and composition admission", () => {
