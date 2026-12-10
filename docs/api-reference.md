@@ -1096,10 +1096,10 @@ Modeled issuer/protocol redemption routes and effective-exit scoring for configu
 {
   "coins": {},
   "methodology": {
-    "version": "4.61",
-    "versionLabel": "v4.61",
-    "currentVersion": "4.61",
-    "currentVersionLabel": "v4.61",
+    "version": "4.62",
+    "versionLabel": "v4.62",
+    "currentVersion": "4.62",
+    "currentVersionLabel": "v4.62",
     "changelogPath": "/methodology/redemption-backstop-changelog/",
     "asOf": 0,
     "isCurrent": true,

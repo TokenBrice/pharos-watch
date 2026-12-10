@@ -71,7 +71,7 @@
       }
     },
     "params": {
-      "redemptionRoute": "gateway-only",
+      "redemptionRoute": "infinifi-unstake",
       "slice": {
         "name": "Staked infiniFi USD vault iUSD holdings",
         "risk": "high",

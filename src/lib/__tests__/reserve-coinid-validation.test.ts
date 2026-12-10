@@ -28,6 +28,10 @@ const RE_POOLED_ATTRIBUTION_WITHHELD =
   "Re protocol-pooled reserve; token attribution withheld without an attributable denominator and tranche waterfall (WS1.B3 gate, NC-116)";
 const REVIEWED_WARNING_IDS = new Map<string, string>([
   [
+    "iusd-infinifi::Flex infiniFi USDC yVault (Yearn allocator lending USDC on Flex)::USDC",
+    "infiniFi farm review (2026-12-10): a USDC loan to a Flex CDP market collateralized by infiniFi's own siUSD; a usdc-circle link would hide that reflexive collateral (FARM_RISK_MAP yearn-flex-usdc).",
+  ],
+  [
     "sgho-aave::sGHO yield-index accrual above the vault GHO balance::GHO",
     "W1B-01 (2026-12-06): DAO-funded yield-index accounting accrual not yet backed by vault GHO (nonLinkDispositions: not-applicable); direct vault GHO is separately linked to gho-aave.",
   ],

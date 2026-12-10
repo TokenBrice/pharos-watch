@@ -155,6 +155,22 @@ const FARM_RISK_MAP: Record<string, FarmRiskConfig> = {
   // quasi-peg has already broken twice (to ~$90 in Nov 2025 and ~$93 in Feb
   // 2026), dragging STRC-backed synthetics like apxUSD/sUSDat well below $1.
   "strcx":                   { risk: "high", ...cefiPositionMeta() },
+  // Reviewed 2026-12-10 after these five farms (12.45% of reserves) degraded
+  // the snapshot. agora-ausd is the LIQUID USDC->AUSD swap leg holding Agora
+  // AUSD on Ethereum.
+  "agora-ausd":              { risk: "low", ...wrapperAssetMeta("ausd") },
+  // IPOR Fusion "Tokenized Stocks Yield" basis trade on Base: tokenized
+  // equities in centralized custody carried in Aave plus a Hyperliquid short.
+  "base-tau-tokenized":      { risk: "high", ...cefiPositionMeta() },
+  // Credi (Phoenix Labs) off-chain UK B2B invoice and card-receivable credit
+  // through an RWA escrow farm, the same class as new-silver-junior.
+  "credi-vault":             { risk: "high", ...cefiPositionMeta() },
+  // pAlpha, Pharos Network's (an unrelated L1 namesake) RWA vault: emerging
+  // market consumer credit plus a T-bill fund behind an escrow with a lockup.
+  "pharos-alpha":            { risk: "high", ...cefiPositionMeta() },
+  // Yearn V3 allocator lending USDC to a Flex CDP market whose collateral is
+  // infiniFi's own siUSD: reflexive, so no USDC link and high risk.
+  "yearn-flex-usdc":         { risk: "high" },
 };
 
 // The protocol /data payload exposes no timestamp of its own. The transparency
@@ -238,6 +254,8 @@ export interface AdaptInfiniFiResult {
   excludedProtocolFarms: string[];
   activeFarmCount: number;
   immediateRedeemableUsd?: number;
+  /** Issuer-LIQUID assets of unmapped farms withheld from `immediateRedeemableUsd`. */
+  unmappedLiquidUsd: number;
   supplyUsd?: number;
   /** Fatal when the farm rows materially exceed the source TVL; the attempt must not publish. */
   rowsExceedTotalWarning?: LiveReserveWarning;
@@ -254,6 +272,7 @@ export function adaptInfiniFi(payload: InfiniFiProtocolData): AdaptInfiniFiResul
       sourceTotalGapPct: 0,
       excludedProtocolFarms: [],
       activeFarmCount: 0,
+      unmappedLiquidUsd: 0,
       ...(payload.data.stats.asset.totalLiquidAssetNormalized != null
         ? { immediateRedeemableUsd: payload.data.stats.asset.totalLiquidAssetNormalized }
         : {}),
@@ -287,15 +306,20 @@ export function adaptInfiniFi(payload: InfiniFiProtocolData): AdaptInfiniFiResul
 
   const unknownFarms: string[] = [];
   let unknownExposurePct = 0;
+  // An unreviewed farm the issuer labels LIQUID still sits inside
+  // totalLiquidAssetNormalized; withhold it so redemption capacity stays a
+  // lower bound over reviewed liquid positions only.
+  let unmappedLiquidUsd = 0;
 
   const rawSlices: ReserveSlice[] = [];
 
   for (const f of activeFarms) {
     const pct = (f.assetsNormalized / shareBasisUsd) * 100;
-    const config = FARM_RISK_MAP[f.name];
+    const config = Object.hasOwn(FARM_RISK_MAP, f.name) ? FARM_RISK_MAP[f.name] : undefined;
     if (!config) {
       unknownFarms.push(f.name);
       unknownExposurePct += pct;
+      if (f.type === "LIQUID") unmappedLiquidUsd += f.assetsNormalized;
     }
     const risk: ReserveSlice["risk"] = config?.risk
       ?? (f.type === "LIQUID" ? "low" : "medium");
@@ -333,8 +357,9 @@ export function adaptInfiniFi(payload: InfiniFiProtocolData): AdaptInfiniFiResul
     excludedProtocolFarms: excludedProtocolFarms.map((farm) => farm.name).sort(),
     activeFarmCount: activeFarms.length,
     ...(payload.data.stats.asset.totalLiquidAssetNormalized != null
-      ? { immediateRedeemableUsd: payload.data.stats.asset.totalLiquidAssetNormalized }
+      ? { immediateRedeemableUsd: Math.max(0, payload.data.stats.asset.totalLiquidAssetNormalized - unmappedLiquidUsd) }
       : {}),
+    unmappedLiquidUsd,
     ...(readReceiptSupply(payload) != null ? { supplyUsd: readReceiptSupply(payload) } : {}),
     ...(rowsExceedTotalWarning ? { rowsExceedTotalWarning } : {}),
   };
@@ -346,22 +371,29 @@ export function adaptInfiniFi(payload: InfiniFiProtocolData): AdaptInfiniFiResul
 // reads the route's capacity. What the chain does expose same-run is whether
 // the route is passable at all, and how much is already queued ahead of a new
 // redeemer — which is what this probe reads.
-const INFINIFI_GATEWAY = "0x3f04b65ddbd87f9ce0a2e7eb24d80e7fb87625b5";
-const INFINIFI_RECEIPT_TOKEN = "0x48f9e38f3070ad8945dfeae3fa70987722e3d89c"; // iUSD
+export const INFINIFI_GATEWAY = "0x3f04b65ddbd87f9ce0a2e7eb24d80e7fb87625b5";
+export const INFINIFI_RECEIPT_TOKEN = "0x48f9e38f3070ad8945dfeae3fa70987722e3d89c"; // iUSD
 const INFINIFI_ASSET_TOKEN = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"; // USDC
-const INFINIFI_RECEIPT_DECIMALS = 18;
+export const INFINIFI_RECEIPT_DECIMALS = 18;
 const INFINIFI_ASSET_DECIMALS = 6;
 const ROUTE_PROBE_TIMEOUT_MS = 10_000;
 
 const GATEWAY_REDEEM_CONTROLLER_CALLDATA =
   "0xbf40fac10000000000000000000000000000000000000000000000000000000000000020"
   + "000000000000000000000000000000000000000000000000000000000000001072656465656d436f6e74726f6c6c657200000000000000000000000000000000";
-const GATEWAY_YIELD_SHARING_CALLDATA =
+export const GATEWAY_YIELD_SHARING_CALLDATA =
   "0xbf40fac10000000000000000000000000000000000000000000000000000000000000020"
   + "000000000000000000000000000000000000000000000000000000000000000c7969656c6453686172696e670000000000000000000000000000000000000000";
-const GATEWAY_RECEIPT_TOKEN_CALLDATA =
+export const GATEWAY_RECEIPT_TOKEN_CALLDATA =
   "0xbf40fac10000000000000000000000000000000000000000000000000000000000000020"
   + "000000000000000000000000000000000000000000000000000000000000000c72656365697074546f6b656e0000000000000000000000000000000000000000";
+export const GATEWAY_STAKED_TOKEN_CALLDATA =
+  "0xbf40fac10000000000000000000000000000000000000000000000000000000000000020"
+  + "000000000000000000000000000000000000000000000000000000000000000b7374616b6564546f6b656e000000000000000000000000000000000000000000";
+export const GATEWAY_ENTRY_POINT_ROLE_CALLDATA =
+  "0x91d14854" // hasRole(bytes32,address)
+  + "276ea66e969b021a947c47a128f4d53c55387336443ef7a5391a75f0d2e48d25" // keccak256("ENTRY_POINT")
+  + INFINIFI_GATEWAY.slice(2).padStart(64, "0");
 
 const ASSET_TOKEN_SELECTOR = "0x1083f761"; // assetToken()
 const BEFORE_REDEEM_HOOK_SELECTOR = "0xce25b2c6"; // beforeRedeemHook()
@@ -370,7 +402,9 @@ const TOTAL_ENQUEUED_REDEMPTIONS_SELECTOR = "0x3f3b03ca"; // totalEnqueuedRedemp
 const TOTAL_PENDING_CLAIMS_SELECTOR = "0x70bf2381"; // totalPendingClaims()
 const LIQUIDITY_SELECTOR = "0x1a686502"; // liquidity()
 const RECEIPT_TO_ASSET_SELECTOR = "0xf308cf65"; // receiptToAsset(uint256)
-const UNACCRUED_YIELD_SELECTOR = "0xf843336c"; // unaccruedYield()
+export const CORE_SELECTOR = "0xf2f4eb26"; // core()
+export const YIELD_SHARING_SELECTOR = "0xad0b93bd"; // yieldSharing()
+export const UNACCRUED_YIELD_SELECTOR = "0xf843336c"; // unaccruedYield()
 
 const ZERO_ADDRESS = "0x0000000000000000000000000000000000000000";
 
@@ -393,7 +427,7 @@ export interface InfiniFiRouteProbe {
 }
 
 /** int256 word -> bigint. unaccruedYield() is signed and negative closes the route. */
-function decodeInt256Word(raw: string | null | undefined): bigint | null {
+export function decodeInt256Word(raw: string | null | undefined): bigint | null {
   const unsigned = decodeUint256Word(raw);
   if (unsigned == null) return null;
   return unsigned >= 1n << 255n ? unsigned - (1n << 256n) : unsigned;
@@ -632,7 +666,11 @@ export async function fetchInfiniFiReserves(
   ]);
   const freshness = resolveInfiniFiFreshness(payload, rateHistory);
   const route = routeProbe == null ? null : resolveInfiniFiRouteStatus(routeProbe);
-  const capacityUsd = route?.routeStatus === "paused" ? 0 : adapted.immediateRedeemableUsd;
+  // A nonempty queue enqueues new redemptions behind it, so nothing settles
+  // immediately for a new redeemer until the queue is funded.
+  const capacityUsd = route?.routeStatus === "paused" || route?.routeStatus === "degraded"
+    ? 0
+    : adapted.immediateRedeemableUsd;
   if (routeProbe == null) {
     warnings.push(reserveInfoWarning(
       "infinifi-redemption-route-unreadable",
@@ -651,6 +689,9 @@ export async function fetchInfiniFiReserves(
       activeFarmCount: adapted.activeFarmCount,
       unknownFarmCount: adapted.unknownFarms.length,
       unknownExposurePct: adapted.unknownExposurePct,
+      // Proves this producer withheld unmapped LIQUID farms from capacity;
+      // the redemption reader requires it before excusing unknown exposure.
+      unmappedLiquidUsd: adapted.unmappedLiquidUsd,
       sourceTotalGapPct: adapted.sourceTotalGapPct,
       ...(adapted.excludedProtocolFarms.length > 0 ? { excludedProtocolFarms: adapted.excludedProtocolFarms } : {}),
       ...freshness,

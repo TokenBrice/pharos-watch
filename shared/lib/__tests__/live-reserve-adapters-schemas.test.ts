@@ -162,43 +162,32 @@ describe("LiveReservesConfigSchema URL validation", () => {
     ).toThrow(/Invalid option/);
   });
 
+  const strategy = {
+    address: `0x${"00".repeat(19)}a1`, targetGetter: "vault()", targetAddress: `0x${"00".repeat(19)}a2`,
+    name: "Strategy", risk: "low",
+  };
+  const deployment = {
+    chain: "ethereum",
+    alchemistAddress: `0x${"00".repeat(19)}b1`, vaultAddress: `0x${"00".repeat(19)}b2`,
+    transmuterAddress: `0x${"00".repeat(19)}b3`, assetAddress: `0x${"00".repeat(19)}b4`,
+    assetDecimals: 6, rpcUrl: "https://rpc.example", idle: { name: "Idle", risk: "very-low" },
+    strategies: [strategy],
+  };
+  const parseMyt = (deployments: unknown[]) =>
+    parseLiveReserveAdapterParams("alchemix-myt", { deployments, sourceUrls: ["https://docs.example"] });
+
   it("rejects alchemix-myt params with duplicate chains, duplicate strategies or a coinId without depType", () => {
-    const strategy = {
-      address: "0x00000000000000000000000000000000000000a1", targetGetter: "vault()" as const,
-      targetAddress: "0x00000000000000000000000000000000000000a2", name: "Strategy", risk: "low" as const,
-    };
-    const deployment = {
-      chain: "ethereum",
-      alchemistAddress: "0x00000000000000000000000000000000000000b1", vaultAddress: "0x00000000000000000000000000000000000000b2",
-      transmuterAddress: "0x00000000000000000000000000000000000000b3", assetAddress: "0x00000000000000000000000000000000000000b4",
-      assetDecimals: 6, rpcUrl: "https://rpc.example", idle: { name: "Idle", risk: "very-low" as const },
-      strategies: [strategy],
-    };
-    const parse = (deployments: unknown[]) =>
-      parseLiveReserveAdapterParams("alchemix-myt", { deployments, sourceUrls: ["https://docs.example"] });
-    expect(() => parse([deployment])).not.toThrow();
-    expect(() => parse([{ ...deployment, chain: "Ethereum" }])).toThrow(/lowercase chain id/);
-    expect(() => parse([deployment, deployment])).toThrow(/chains must be unique/);
-    expect(() => parse([{ ...deployment, strategies: [strategy, { ...strategy, address: strategy.address.toUpperCase().replace("0X", "0x") }] }]))
+    expect(() => parseMyt([deployment])).not.toThrow();
+    expect(() => parseMyt([{ ...deployment, chain: "Ethereum" }])).toThrow(/lowercase chain id/);
+    expect(() => parseMyt([deployment, deployment])).toThrow(/chains must be unique/);
+    expect(() => parseMyt([{ ...deployment, strategies: [strategy, { ...strategy, address: strategy.address.toUpperCase().replace("0X", "0x") }] }]))
       .toThrow(/strategy addresses must be unique/);
-    expect(() => parse([{ ...deployment, idle: { ...deployment.idle, coinId: "usdc-circle" } }])).toThrow(/set together/);
+    expect(() => parseMyt([{ ...deployment, idle: { ...deployment.idle, coinId: "usdc-circle" } }])).toThrow(/set together/);
   });
 
   it("requires a Morpho Blue market strategy to pin both morpho() and its bytes32 marketId", () => {
-    const morphoStrategy = {
-      address: "0x00000000000000000000000000000000000000a1", targetGetter: "morpho()" as const,
-      targetAddress: "0x00000000000000000000000000000000000000a2",
-      marketId: `0x${"ab".repeat(32)}`, name: "Morpho Blue market", risk: "high" as const,
-    };
-    const deployment = {
-      chain: "base",
-      alchemistAddress: "0x00000000000000000000000000000000000000b1", vaultAddress: "0x00000000000000000000000000000000000000b2",
-      transmuterAddress: "0x00000000000000000000000000000000000000b3", assetAddress: "0x00000000000000000000000000000000000000b4",
-      assetDecimals: 6, rpcUrl: "https://rpc.example", idle: { name: "Idle", risk: "very-low" as const },
-      strategies: [morphoStrategy],
-    };
-    const parse = (strategies: unknown[]) =>
-      parseLiveReserveAdapterParams("alchemix-myt", { deployments: [{ ...deployment, strategies }], sourceUrls: ["https://docs.example"] });
+    const morphoStrategy = { ...strategy, targetGetter: "morpho()", marketId: `0x${"ab".repeat(32)}` };
+    const parse = (strategies: unknown[]) => parseMyt([{ ...deployment, chain: "base", strategies }]);
     expect(() => parse([morphoStrategy])).not.toThrow();
     expect(() => parse([{ ...morphoStrategy, marketId: undefined }])).toThrow(/marketId must accompany the morpho\(\) target getter/);
     expect(() => parse([{ ...morphoStrategy, targetGetter: "vault()" }])).toThrow(/marketId must accompany the morpho\(\) target getter/);
@@ -356,6 +345,16 @@ describe("LiveReservesConfigSchema adapter policy validation", () => {
 
   it("admits both ERC-4626 config generations for the measured exposure cutover", () => {
     expect(LIVE_RESERVE_ADAPTER_DEFINITIONS["erc4626-single-asset"].configValidation.allowedVersions).toEqual([1, 2]);
+  });
+
+  it.each(["coinId", "expectedAssetAddress"] as const)("requires slice.%s for InfiniFi unstake", (missingField) => {
+    expect(() => parseLiveReserveAdapterParams("erc4626-single-asset", {
+      redemptionRoute: "infinifi-unstake",
+      slice: {
+        name: "iUSD", risk: "medium", coinId: "iusd-infinifi",
+        expectedAssetAddress: `0x${"ab".repeat(20)}`, [missingField]: undefined,
+      },
+    })).toThrow(/InfiniFi unstake requires reviewed slice/);
   });
 
   it.each(["spark-usdc-v1-inventory", "forest-road-reserve-manager", "hliquity-hedera"] as const)(

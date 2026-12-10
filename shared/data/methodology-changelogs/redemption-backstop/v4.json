@@ -1,5 +1,20 @@
 [
   {
+    "version": "4.62",
+    "title": "Composition-only degraded warnings and on-chain siUSD unstake capacity",
+    "date": "2026-12-10",
+    "effectiveAt": 1796860800,
+    "summary": "A reviewed per-route exception now lets iUSD's gated redemption capacity survive the composition-only `unknown-position` and `material-unknown-exposure` warnings when the producer proves it withheld unmapped issuer-LIQUID farms from that capacity, and a nonempty iUSD redemption queue now publishes zero immediate capacity. siUSD's gateway unstake route is quantified from same-block on-chain gate, permission and vault-balance reads instead of staying unquantified.",
+    "impact": [
+      "On 2026-12-10 five new infiniFi farms (12.45% of reserves) were unmapped by the reserve adapter. The degraded snapshot withdrew iUSD's live redemption telemetry (empty queue, open gates, about $7.8M liquid capacity, zero delay), and the reserve-sync fallback priced a 30-day heuristic queue at low model confidence. Two `degraded-sync-warning-exception` entries for `iusd-infinifi` now excuse those two composition-classification warnings for capacity, alongside the existing `source-total-gap` exception; every other degrading warning still blocks it. The reader excuses them only when the snapshot carries the producer's `unmappedLiquidUsd` proof, so retained snapshots from earlier producers stay rejected. Backing still withholds the degraded composition through the unallowlistable reserve-scoring warnings (R2/R8).",
+      "The infiniFi adapter subtracts unmapped farms the issuer labels `LIQUID` from `totalLiquidAssetNormalized` (with an own-key farm lookup), so the excused capacity stays a lower bound over reviewed liquid positions. When `queueLength()` is nonzero the RedeemController enqueues new redemptions behind the backlog, so the degraded route now publishes measured zero immediate capacity with its queue depth instead of the liquid-farm total.",
+      "The new `infinifi-unstake` ERC-4626 route mode binds the InfiniFi gateway's registered StakedToken, iUSD receipt and YieldSharing to the siUSD vault, checks the gateway's ENTRY_POINT permission, both pause flags and the signed `unaccruedYield()` at one hash-pinned block, and emits same-run on-chain capacity as vault-held iUSD bounded by full-share conversion. A closed gate or revoked permission publishes `paused` with measured zero capacity. Unreadable gates or identity drift leave the route unknown. The `siusd-infinifi` route moves from `unquantified` to payout-bound `reserve-sync-metadata` (`requiredOutputAssetKeys: [\"iusd-infinifi\"]`), and its unused-telemetry waiver is retired. Onward iUSD-to-USDC liquidity stays governed by the parent route, and the Safety Score parent limit still caps the wrapper.",
+      "Component weights, score ladders and freshness budgets are unchanged. Provisional activation is 2026-12-10 00:00:00 UTC (1796860800)."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "4.61",
     "title": "Stale adverse route status, re-read output masks and cost-reference caps",
     "date": "2026-12-04",
@@ -180,7 +195,11 @@
       "This domain bump is required because withdrawing configured capacity, settlement and eligibility assumptions changes route-score inputs, not merely explanatory prose. The final Safety accepted-pair current-redemption scenario shows zero movers, not standalone redemption equivalence; route-level comparison and fresh producer-dependent evidence remain separate release prerequisites.",
       "Activation: 2026-10-14 12:40 UTC (release cut; 1791981600)."
     ],
-    "commits": ["1b9e00fc3", "390151db0", "7d3cb1be2"],
+    "commits": [
+      "1b9e00fc3",
+      "390151db0",
+      "7d3cb1be2"
+    ],
     "reconstructed": false
   },
   {

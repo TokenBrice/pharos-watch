@@ -84,14 +84,6 @@ export const REDEMPTION_BACKSTOP_POLICY_ENTRIES: readonly RedemptionBackstopPoli
   },
   {
     kind: "unused-live-redemption-telemetry",
-    stablecoinId: "siusd-infinifi",
-    reason:
-      "Generic ERC-4626 reserve telemetry measures idle iUSD held by StakedToken, but ordinary holders cannot call StakedToken.redeem() directly and must exit through InfiniFiGatewayV4.unstake(), which is subject to gateway pause and negative YieldSharing.unaccruedYield() gates. Because the generic adapter neither observes those gateway gates nor proves gateway output identity, the configured iUSD route remains explicitly unquantified.",
-    owner: POLICY_OWNER,
-    reviewedAt: "2026-11-27",
-  },
-  {
-    kind: "unused-live-redemption-telemetry",
     stablecoinId: "sfrxusd-frax",
     reason:
       "Owner decision D8 (#2480): the cross-chain RemoteHop route stays fail-closed while the Ethereum frxUSD/sfrxUSD OFT and both Fraxtal lockbox implementations drift from their pins, so the unquantified route must not consume the withheld reserve telemetry. Restore reserve-sync-metadata and retire this entry once all four contracts are reviewed and re-pinned.",
@@ -190,6 +182,17 @@ export const REDEMPTION_BACKSTOP_POLICY_ENTRIES: readonly RedemptionBackstopPoli
     owner: POLICY_OWNER,
     reviewedAt: "2026-08-12",
   },
+  ...(["unknown-position", "material-unknown-exposure"] as const).map((warningCode) => ({
+    kind: "degraded-sync-warning-exception" as const,
+    stablecoinId: "iusd-infinifi",
+    warningCode,
+    capacityNote:
+      "Using InfiniFi's reviewed liquid-farm total as redemption capacity despite unmapped farm risk tiers; unmapped LIQUID farms are withheld from that total",
+    reason:
+      "An unmapped infiniFi farm is a composition-classification gap. The adapter subtracts unmapped LIQUID farms from the issuer's totalLiquidAssetNormalized, so capacity stays a lower bound over reviewed liquid positions, and same-run on-chain Gateway, RedeemController, YieldSharing and BeforeRedeemHook pause, unaccruedYield and queue reads decide whether the route is open. Backing still withholds the degraded composition through the unallowlistable reserve-scoring warnings; only the independently gated route facts stay usable (2026-12-10 review after five new farms reached 12.45%).",
+    owner: POLICY_OWNER,
+    reviewedAt: "2026-12-10",
+  })),
   {
     kind: "unused-live-redemption-telemetry",
     stablecoinId: "frax-frax",

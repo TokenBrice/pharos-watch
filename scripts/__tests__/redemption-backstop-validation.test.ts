@@ -6,6 +6,7 @@ import { MAX_REDEMPTION_OUTPUT_ASSETS, RedemptionBackstopConfigSchema } from "@s
 import {
   getAllowedRedemptionCapacityWarningReason,
   isRedemptionFreshnessAllowedByPolicy,
+  REDEMPTION_BACKSTOP_POLICY_ENTRIES,
 } from "@shared/lib/redemption-backstop-configs/policies";
 import { validateRedemptionOutputIdentity, getRedemptionBackstopConfig } from "@shared/lib/redemption-backstops";
 import { validateRedemptionBackstopRegistry } from "../lib/redemption-backstop-validation";
@@ -254,6 +255,10 @@ describe("check-redemption-backstops CLI", () => {
     expect(report.auditRows).toHaveLength(report.summary.configuredCount);
     expect(new Set(report.auditRows.map((row) => row.stablecoinId)).size).toBe(report.auditRows.length);
     expect(report.findings.filter((f) => f.severity === "error")).toEqual([]);
+    const siusd = getRedemptionBackstopConfig("siusd-infinifi");
+    expect(siusd?.capacityModel).toEqual({ kind: "reserve-sync-metadata", requiredOutputAssetKeys: ["iusd-infinifi"] });
+    expect(siusd?.v9RouteReviewTerms?.scoringDisposition).toBeUndefined();
+    expect(REDEMPTION_BACKSTOP_POLICY_ENTRIES.map((policy) => policy.stablecoinId)).not.toContain("siusd-infinifi");
   }, GATE_LOAD_TIMEOUT_MS);
 
   it.each([false, true])("retains failed status and report output (json=%s)", async (json) => {

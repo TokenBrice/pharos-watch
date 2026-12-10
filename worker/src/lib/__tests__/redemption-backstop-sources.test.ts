@@ -65,6 +65,12 @@ describe("buildRedemptionBackstopEntry", () => {
       md: { freshnessMode: "not-applicable", assetAddress: "0x65c9a641afceb9c0e6034e558a319488fa0fa3be", redemption: { capacityUsd: 2e6, capacityRatioOfSupply: 0.2, capacityKind: "live-direct", freshnessKind: "same-run-onchain", routeStatus: "unknown", routeStatusSource: "onchain" } },
       ov: { fetchedAt: now - 120, source: "erc4626-single-asset", sourceModel: "single-bucket" },
       exp: { sourceMode: "dynamic", capacityBasis: "live-direct-telemetry", capacitySemantics: "immediate-bounded", immediateCapacityUsd: 2e6, immediateCapacityRatio: 0.2 } },
+    { d: "siUSD's iUSD payout", id: "siusd-infinifi", sup: 97e6, dex: null,
+      md: { freshnessMode: "not-applicable", redemption: { capacityRatioOfSupply: 1, capacityKind: "live-direct-bounded", freshnessKind: "same-run-onchain", sourceTimestamp: now, blockNumber: 26_800_000, settlementDelaySec: 0, routeStatus: "open", routeStatusSource: "onchain", outputAssetKeys: ["iusd-infinifi"] } },
+      ov: { fetchedAt: now, source: "erc4626-single-asset" },
+      exp: { routeStatus: "open", immediateCapacityUsd: 97e6, capacityProfile: { exitRouteObservations: [
+        expect.objectContaining({ evidenceKind: "onchain-contract-state", scoreEligible: true, output: { kind: "tracked-stablecoin", trackedAssetIds: ["iusd-infinifi"] } }),
+      ] } } },
     { d: "BOLD Liquity v2 branch debt", id: "bold-liquity", sup: 4e7, dex: null,
       md: { freshnessMode: "not-applicable", redemption: { capacityUsd: 32e6, capacityKind: "live-direct-bounded", freshnessKind: "same-run-onchain", routeStatus: "open", routeStatusSource: "onchain", feeBps: 52 } },
       ov: { fetchedAt: now - 120, source: "liquity-v2-branches" },
@@ -81,12 +87,17 @@ describe("buildRedemptionBackstopEntry", () => {
   });
   beforeEach(() => { mSync.mockReset().mockResolvedValue(null); mLatest.mockReset().mockResolvedValue(null); mObs.mockReset(); });
 
+  const infinifiQueue = (capacityUsd: number, routeStatus: "open" | "paused", settlementDelaySec?: number) => ({
+    freshnessMode: "verified", sourceTimestamp: now,
+    redemption: { capacityUsd, capacityKind: "live-queue", freshnessKind: "verified-source-timestamp", sourceTimestamp: now, settlementDelaySec, queueDepthUsd: 0, routeStatus, routeStatusSource: "onchain" },
+  });
+
   it.each([
     ["paused", 0, undefined, 0, "impaired"], ["paused", 1e7, undefined, 0, "impaired"],
     ["open", 1e7, 0, 1e7, "resolved"], ["open", 1e7, undefined, 1e7, "resolved"],
   ] as const)("publishes InfiniFi %s inventory %s as executable capacity %s only with open gates", async (routeStatus, capacityUsd, settlementDelaySec, execUsd, resolutionState) => {
     const id = "iusd-infinifi";
-    const reserveSnapshotMetadata = liveSnap(id, { freshnessMode: "verified", sourceTimestamp: now, redemption: { capacityUsd, capacityKind: "live-queue", freshnessKind: "verified-source-timestamp", sourceTimestamp: now, settlementDelaySec, queueDepthUsd: 0, routeStatus, routeStatusSource: "onchain" } }, { fetchedAt: now, source: "infinifi" });
+    const reserveSnapshotMetadata = liveSnap(id, infinifiQueue(capacityUsd, routeStatus, settlementDelaySec), { fetchedAt: now, source: "infinifi" });
     expect(await runCfg(id, 2e7, { reserveSnapshotMetadata })).toMatchObject({ routeStatus, resolutionState, immediateCapacityUsd: execUsd, immediateCapacityRatio: execUsd / 2e7, capacityProfile: { immediateUsd: execUsd, scoringUsd: execUsd } });
   });
 
@@ -436,14 +447,6 @@ describe("buildRedemptionBackstopEntry", () => {
     expect(e.eventualRedeemabilityScore).toBeLessThanOrEqual(65);
   });
 
-  it("floors zero eventual supply at a zero eventual redemption score", async () => {
-    expect(await build(TEST, offchain, 0)).toMatchObject({ eventualRedeemabilityScore: 0, capacityProfile: { eventualUsd: 0 } });
-  });
-
-  it("returns missing-cache when supply is null for supply-full model", async () => {
-    expect(await build(TEST, route(), null, 50)).toMatchObject({ resolutionState: "missing-cache", score: null, immediateCapacityUsd: null });
-  });
-
   describe("absence-preserving asset wrapper", () => {
     const models = [{ kind: "fixed-usd", amountUsd: 1e6 }, { kind: "supply-ratio", ratio: 0.5 }, { kind: "supply-full" }, resSyncCap] as const;
     const cases: { label: string; circulating: StablecoinData["circulating"] | undefined }[] = [
@@ -460,7 +463,10 @@ describe("buildRedemptionBackstopEntry", () => {
           expect(e).not.toBeNull(); expect(e!.immediateCapacityRatio).toBeNull();
           if (capacityModel.kind === "supply-full") {
             if (circulating?.peggedUSD === 0) expect(e).toMatchObject({ capacityProfile: { eventualUsd: 0 }, eventualRedeemabilityScore: 0 });
-            else { expect(e!.resolutionState).toBe("missing-cache"); expect(e!.capacityProfile?.eventualUsd ?? null).toBeNull(); expect(e!.eventualRedeemabilityScore).toBeNull(); }
+            else {
+              expect(e).toMatchObject({ resolutionState: "missing-cache", score: null, immediateCapacityUsd: null, eventualRedeemabilityScore: null });
+              expect(e!.capacityProfile?.eventualUsd ?? null).toBeNull();
+            }
           } else if (capacityModel.kind === "supply-ratio") {
             expect(e).toMatchObject({ resolutionState: circulating?.peggedUSD === 0 ? "missing-capacity" : "missing-cache", immediateCapacityUsd: null });
           } else expect(e!.immediateCapacityUsd).toBe(circulating?.peggedUSD === 0 ? 0 : 1e6);
@@ -732,6 +738,21 @@ describe("buildRedemptionBackstopEntry", () => {
     expect(e.resolutionState).toBe(blk ? "missing-capacity" : "resolved");
     expect(e.notes).toContain(blk ? "Live reserve metadata degraded; latest snapshot not in ok state" : "Using tracked live GSM backing as a lower-bound redemption capacity despite aggregated residual issuance outside configured GSM modules");
     if (!blk) expect(e).toMatchObject({ provider: "reserve-sync-metadata", capacityConfidence: "live-direct", immediateCapacityUsd: 212_370_000 });
+  });
+
+  it.each(["composition-only", "blocking", "unproven"])("evaluates InfiniFi capacity with %s degradation", async (scenario) => {
+    const id = "iusd-infinifi";
+    const codes = ["unknown-position", "material-unknown-exposure"];
+    if (scenario === "blocking") codes.push("stale-source-data");
+    const reserveSnapshotMetadata = liveSnap(id, {
+      ...infinifiQueue(7.7e6, "open", 0), ...(scenario === "unproven" ? {} : { unmappedLiquidUsd: 0 }),
+    }, {
+      fetchedAt: now, source: "infinifi", syncStatus: "degraded", warningCount: codes.length,
+      warnings: codes.map((code) => ({ code, message: code, severity: "warning", effect: "degraded" })),
+    });
+    expect(await runCfg(id, 6.4e7, { reserveSnapshotMetadata })).toMatchObject(scenario === "composition-only"
+      ? { provider: "reserve-sync-metadata", immediateCapacityUsd: 7.7e6, settlementDelaySec: 0 }
+      : { provider: "reserve-sync-fallback", capacityRejectionReason: "degraded-snapshot" });
   });
 
   it("uses fresh live redemption fee telemetry for fixed-fee routes", async () => {

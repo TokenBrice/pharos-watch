@@ -1,6 +1,6 @@
 import { LIVE_RESERVE_FRESHNESS_SEC } from "../../../lib/live-reserve-policy";
 import { describe, expect, it, afterEach, vi } from "vitest";
-import { toFunctionSelector } from "viem/utils";
+import { encodeFunctionData, keccak256, parseAbi, stringToHex, toFunctionSelector } from "viem/utils";
 import { jsonResponse } from "@shared/test-utils/mock-fetch";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { deriveEffectiveDependencySet } from "@shared/lib/dependency-derivation";
@@ -49,6 +49,7 @@ import { readFileSync } from "node:fs";
 import { StablecoinMetaAssetSchema } from "@shared/lib/stablecoins/schema";
 import { getRedemptionBackstopConfig } from "@shared/lib/redemption-backstops";
 import { REDEMPTION_BACKSTOP_POLICY_ENTRIES } from "@shared/lib/redemption-backstop-configs/policies";
+import { MULTICALL3_ADDRESS } from "../../../lib/evm-rpc";
 
 /** Runs the syrupUSDC vault with its redemption-liquidity source swapped to `liquidity`. */
 const runSyrupWith = (liquidity: Parameters<typeof withRedemptionLiquidity>[0], ctx?: Parameters<typeof runTrackedVault>[2]) =>
@@ -157,6 +158,10 @@ describe("fetchErc4626SingleAssetReserves", () => {
       expect(dependencies.mappedLiveReserveWeight).toBe(0);
       expect(dependencies.baseSource).toBe("live-unmapped");
       expect(result.metadata).not.toHaveProperty("deployedExposureBasis");
+      expect(result.metadata).not.toHaveProperty("deployedPct");
+      if (idleBalance === null) expect(result.warnings).toContainEqual(
+        expect.objectContaining({ code: "erc4626-idle-balance-unavailable", effect: "degraded" }),
+      );
     },
   );
 
@@ -210,6 +215,8 @@ describe("fetchErc4626SingleAssetReserves", () => {
         routeStatus: "unknown",
       },
     });
+    expect(result.metadata?.unknownExposurePct).toBe(75);
+    expect(result.metadata).not.toHaveProperty("deployedPct");
     expect(balanceOfCalls).toHaveLength(1);
     expect(balanceOfCalls[0]?.to?.toLowerCase()).toBe("0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48");
     expect(balanceOfCalls[0]?.data).toContain("80ac24aa929eaf5013f6436cda2a7ba190f5cc0b");
@@ -400,111 +407,46 @@ describe("fetchErc4626SingleAssetReserves", () => {
     });
   });
 
-  it("uses Yearn V3 default-queue withdrawable capacity when configured", async () => {
-    mockYearnV3Rpc();
-
-    const result = await runSyrupWith({ source: "yearn-v3-withdrawable", settlementDelaySec: 0 });
-
-    expect(nonInfoWarnings(result.warnings)).toEqual([]);
-    expect(result.metadata).toMatchObject({
-      idleUnderlyingBalanceRaw: "5000000",
-      redemptionCapacityRaw: "85000000",
-      redemptionCapacitySource: "yearn-v3-withdrawable",
+  it.each([
+    [undefined, "unknown", undefined],
+    [0, "open", "Yearn V3 withdrawable liquidity positive and isShutdown() false this run"],
+    [1, "paused", "Yearn vault isShutdown() returned true on-chain"],
+  ] as const)("publishes Yearn V3 withdrawable capacity with a %s shutdown flag", async (shutdown, routeStatus, routeStatusReason) => {
+    mockYearnV3Rpc(shutdown, shutdown === 0 ? 0 : undefined);
+    const { metadata, warnings } = await runSyrupWith({ source: "yearn-v3-withdrawable", settlementDelaySec: 0 });
+    expect(metadata).toMatchObject({
+      idleUnderlyingBalanceRaw: "5000000", underlyingDecimals: 6,
+      redemptionCapacityRaw: "85000000", redemptionCapacitySource: "yearn-v3-withdrawable",
       yearnV3WithdrawableRaw: "85000000",
-      underlyingDecimals: 6,
       redemption: {
-        capacityUsd: 85,
-        capacityRatioOfSupply: 0.85,
-        capacityKind: "live-direct",
-        freshnessKind: "same-run-onchain",
-        routeStatus: "unknown",
-        settlementDelaySec: 0,
+        capacityUsd: 85, capacityRatioOfSupply: 0.85,
+        capacityKind: "live-direct", freshnessKind: "same-run-onchain", settlementDelaySec: 0, routeStatus,
       },
     });
-    expect(result.metadata?.redemption).not.toHaveProperty("routeStatusSource");
+    if (routeStatusReason) expect(metadata?.redemption).toMatchObject({ routeStatusReason, routeStatusSource: "onchain" });
+    else expect(metadata?.redemption).not.toHaveProperty("routeStatusSource");
+    expect(nonInfoWarnings(warnings)).toEqual(shutdown === 1
+      ? [expect.objectContaining({ code: "erc4626-redemption-paused", effect: "degraded" })]
+      : []);
   });
 
-  it("opens the Yearn V3 route when withdrawable capacity is positive and isShutdown() is false", async () => {
-    mockYearnV3Rpc(0, 0);
-
-    const result = await runSyrupWith({ source: "yearn-v3-withdrawable", settlementDelaySec: 0 });
-
-    expect(nonInfoWarnings(result.warnings)).toEqual([]);
-    expect(result.metadata).toMatchObject({
-      redemptionCapacityRaw: "85000000",
-      redemptionCapacitySource: "yearn-v3-withdrawable",
+  it.each([
+    [0n, "open", "live-direct", "collateral-health gate open"],
+    [7_500_001n, "degraded", "documented-bound", "exceeds maxCollInBold"],
+  ])("publishes sBOLD capacity with collateral %s against the withdrawal gate", async (collateral, routeStatus, capacityKind, reason) => {
+    const onFragments = vi.fn();
+    installSbold({ paused: 0, fragments: calcFragmentsResult(85_000_000n, collateral), onFragments });
+    const { metadata, warnings } = await runSyrupWith({ source: "sbold-sp-withdrawable" });
+    expect(nonInfoWarnings(warnings)).toEqual([]);
+    expect(metadata).toMatchObject({
+      idleUnderlyingBalanceRaw: "1000000", underlyingDecimals: 6,
+      redemptionCapacityRaw: "85000000", redemptionCapacitySource: "sbold-sp-withdrawable", sboldSpWithdrawableRaw: "85000000",
       redemption: {
-        capacityUsd: 85,
-        routeStatus: "open",
-        routeStatusReason: "Yearn V3 withdrawable liquidity positive and isShutdown() false this run",
-        routeStatusSource: "onchain",
+        capacityUsd: 85, capacityRatioOfSupply: 0.85, capacityKind, freshnessKind: "same-run-onchain",
+        routeStatus, routeStatusSource: "onchain", routeStatusReason: expect.stringContaining(reason),
       },
     });
-  });
-
-  it("reports a paused Yearn V3 route when isShutdown() returns true", async () => {
-    mockYearnV3Rpc(1);
-
-    const result = await runSyrupWith({ source: "yearn-v3-withdrawable", settlementDelaySec: 0 });
-
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "erc4626-redemption-paused", effect: "degraded" }));
-    expect(result.metadata).toMatchObject({
-      redemptionCapacityRaw: "85000000",
-      redemption: {
-        capacityUsd: 85,
-        routeStatus: "paused",
-        routeStatusReason: "Yearn vault isShutdown() returned true on-chain",
-        routeStatusSource: "onchain",
-      },
-    });
-  });
-
-  it("uses sBOLD Stability-Pool-withdrawable capacity from calcFragments instead of the ~0 idle balance", async () => {
-    const calcFragmentsCalls: Array<{ to?: string; data: string }> = [];
-    installSbold({ paused: 0, onFragments: (call) => calcFragmentsCalls.push(call) });
-
-    const result = await runSyrupWith({ source: "sbold-sp-withdrawable" });
-
-    expect(nonInfoWarnings(result.warnings)).toEqual([]);
-    expect(result.metadata).toMatchObject({
-      idleUnderlyingBalanceRaw: "1000000",
-      redemptionCapacityRaw: "85000000",
-      redemptionCapacitySource: "sbold-sp-withdrawable",
-      sboldSpWithdrawableRaw: "85000000",
-      underlyingDecimals: 6,
-      redemption: {
-        capacityUsd: 85,
-        capacityRatioOfSupply: 0.85,
-        capacityKind: "live-direct",
-        freshnessKind: "same-run-onchain",
-        routeStatus: "open",
-        routeStatusReason:
-          "sBOLD Stability Pool withdrawable BOLD positive and collateral-health gate open on-chain this run",
-        routeStatusSource: "onchain",
-      },
-    });
-    expect(calcFragmentsCalls).toHaveLength(1);
-  });
-
-  it("degrades sBOLD when collateral exceeds the maxCollInBold withdrawal gate", async () => {
-    installSbold({ fragments: calcFragmentsResult(85_000_000n, 7_500_001n) });
-
-    const result = await runSyrupWith({ source: "sbold-sp-withdrawable" });
-
-    expect(nonInfoWarnings(result.warnings)).toEqual([]);
-    expect(result.metadata).toMatchObject({
-      redemptionCapacityRaw: "85000000",
-      redemptionCapacitySource: "sbold-sp-withdrawable",
-      sboldSpWithdrawableRaw: "85000000",
-      redemption: {
-        capacityUsd: 85,
-        capacityKind: "documented-bound",
-        routeStatus: "degraded",
-        routeStatusReason:
-          "sBOLD collateral in BOLD exceeds maxCollInBold; _maxWithdraw() and _maxRedeem() return zero",
-        routeStatusSource: "onchain",
-      },
-    });
+    expect(onFragments).toHaveBeenCalledOnce();
   });
 
   it.each(["maxCollInBold", "collInBold"] as const)("withholds sBOLD route openness when %s is unreadable", async (unreadable) => {
@@ -643,21 +585,13 @@ describe("fetchErc4626SingleAssetReserves", () => {
   it.each([
     ["a missing Clipper Due() word", { dropDue: true }],
     ["a Jug rho in the future", { rhoOffsetSec: -10n }],
+    ["an implausible Jug accrual age", { rhoOffsetSec: 400n * 86_400n }],
   ] as const)("withholds stUSDS capacity on %s instead of publishing a measured zero", async (_label, fault) => {
     installErc4626Network({ idleBalance: 100_000_000n, extraHandlers: [
       ({ call }: { call?: { to?: string; data: string } }) =>
         "dropDue" in fault && call?.data === "0x08bf162f" ? jsonResponse({ result: "0x" }) : undefined,
       stusdsHandlers({ art: 10_000_000n, rate: RAY, ...("rhoOffsetSec" in fault ? { rhoOffsetSec: fault.rhoOffsetSec } : {}) }),
     ] });
-    const result = await runStusds();
-    expect(nonInfoWarnings(result.warnings)).toEqual([
-      expect.objectContaining({ code: "stusds-unused-funds-unavailable", severity: "warning" }),
-    ]);
-    expect(result.metadata).not.toHaveProperty("redemptionCapacityRaw");
-  });
-
-  it("withholds stUSDS capacity on an implausible Jug accrual age instead of publishing zero", async () => {
-    installStusds({ art: 10_000_000n, rate: RAY, rhoOffsetSec: 400n * 86_400n });
     const result = await runStusds();
     expect(nonInfoWarnings(result.warnings)).toEqual([
       expect.objectContaining({ code: "stusds-unused-funds-unavailable", severity: "warning" }),
@@ -1010,6 +944,110 @@ describe("fetchErc4626SingleAssetReserves", () => {
 
 });
 
+describe("siUSD gateway unstake capacity", () => {
+  const vault = "0xdbdc1ef57537e34680b898e1febd3d68c7389bcb";
+  const asset = "0x48f9e38f3070ad8945dfeae3fa70987722e3d89c";
+  const gateway = "0x3f04b65ddbd87f9ce0a2e7eb24d80e7fb87625b5";
+  const core = "0x0000000000000000000000000000000000000456";
+  const yieldSharing = "0x0000000000000000000000000000000000000123";
+  const timestamp = 1_796_860_000;
+  const blockNumber = 26_800_000;
+  const blockHash = `0x${"ab".repeat(32)}`;
+  const assets = 100n * 10n ** 18n;
+  const blockNumberKey = `${MULTICALL3_ADDRESS}:getBlockNumber()`;
+  const gatewayPauseKey = `${gateway}:paused()`;
+  const gatewayCoreKey = `${gateway}:core()`;
+  const vaultPauseKey = `${vault}:paused()`;
+  const coreKey = `${yieldSharing}:core()`;
+  const lossKey = `${yieldSharing}:unaccruedYield()`;
+  const convertKey = `${vault}:convertToAssets(uint256)`;
+  const vaultYieldKey = `${vault}:yieldSharing()`;
+  const entryPointKey = `${core}:${encodeFunctionData({
+    abi: parseAbi(["function hasRole(bytes32,address) view returns (bool)"]), functionName: "hasRole",
+    args: [keccak256(stringToHex("ENTRY_POINT")), gateway],
+  })}`;
+  const registryCall = (key: string) => `${gateway}:${encodeFunctionData({
+    abi: parseAbi(["function getAddress(string) view returns (address)"]), functionName: "getAddress", args: [key],
+  })}`;
+
+  async function runUnstake(overrides: Record<string, AdapterRpcValue> = {}) {
+    const { result, report, network } = await runAdapter("erc4626-single-asset", "siusd-infinifi", {
+      nowSec: timestamp + 12,
+      network: { block: { number: blockNumber, hash: blockHash, timestamp }, rpc: {
+        [blockNumberKey]: blockNumber,
+        [registryCall("stakedToken")]: vault,
+        [registryCall("receiptToken")]: asset,
+        [registryCall("yieldSharing")]: yieldSharing,
+        [gatewayPauseKey]: false, [vaultPauseKey]: false, [lossKey]: 0, [entryPointKey]: true,
+        [gatewayCoreKey]: core, [coreKey]: core, [vaultYieldKey]: yieldSharing,
+        [`${vault}:asset()`]: asset, [`${vault}:totalAssets()`]: assets, [`${vault}:totalSupply()`]: assets,
+        [convertKey]: assets, [`${asset}:balanceOf(address)`]: assets, [`${asset}:decimals()`]: 18,
+        ...overrides,
+      } },
+    });
+    expect(nonInfoWarnings(report.warnings)).toEqual([]);
+    expect(result.slices).toEqual([expect.objectContaining({ coinId: "iusd-infinifi", pct: 100 })]);
+    return { redemption: result.metadata?.redemption, network };
+  }
+
+  it("admits atomic iUSD capacity from two hash-pinned batches", async () => {
+    const { redemption, network } = await runUnstake();
+    expect(redemption).toMatchObject({
+      routeStatus: "open", routeStatusSource: "onchain", capacityKind: "live-direct-bounded",
+      capacityRatioOfSupply: 1, freshnessKind: "same-run-onchain", blockNumber,
+      sourceTimestamp: timestamp, settlementDelaySec: 0, outputAssetKeys: ["iusd-infinifi"],
+    });
+    expect(redemption).not.toHaveProperty("capacityUsd");
+    const rpcRequests = network.fetchSpy.mock.calls.map(([, init]) => JSON.parse(String(init?.body)));
+    expect(rpcRequests.map(({ method }) => method)).toEqual(["eth_getBlockByNumber", "eth_call", "eth_call"]);
+    expect(rpcRequests.slice(1).map(({ params }) => params[1])).toEqual([
+      { blockHash, requireCanonical: true },
+      { blockHash, requireCanonical: true },
+    ]);
+    expect(network.rpcCalls).toContainEqual(expect.objectContaining({
+      contract: vault,
+      data: `0x07a2d13a${assets.toString(16).padStart(64, "0")}`,
+      viaMulticall: true,
+    }));
+  });
+
+  it.each([
+    [gatewayPauseKey, true, "gateway is paused"],
+    [vaultPauseKey, true, "StakedToken is paused"],
+    [lossKey, (1n << 256n) - 1n, "unaccrued losses"],
+    [entryPointKey, false, "lacks the ENTRY_POINT"],
+  ])("publishes measured zero when %s closes the route", async (key, value, reason) => {
+    const { redemption } = await runUnstake({ [key]: value });
+    expect(redemption).toMatchObject({
+      routeStatus: "paused", capacityUsd: 0, capacityRatioOfSupply: 0,
+      routeStatusReason: expect.stringContaining(reason),
+    });
+  });
+
+  it.each([
+    [gatewayPauseKey, null],
+    [vaultPauseKey, null],
+    [lossKey, null],
+    [registryCall("stakedToken"), null],
+    [registryCall("receiptToken"), null],
+    [registryCall("yieldSharing"), `0x${"00".repeat(20)}`],
+    [blockNumberKey, null],
+    [blockNumberKey, blockNumber + 1],
+    [vaultYieldKey, gateway],
+    [convertKey, null],
+    [`${asset}:decimals()`, 6],
+    [gatewayCoreKey, null],
+    [coreKey, null],
+    [coreKey, gateway],
+    [entryPointKey, null],
+  ])("withholds capacity when %s reads %s", async (key, value) => {
+    const { redemption } = await runUnstake({ [key]: value });
+    expect(redemption).toMatchObject({ routeStatus: "unknown", routeStatusReason: expect.any(String) });
+    expect(redemption).not.toHaveProperty("capacityUsd");
+    expect(redemption).not.toHaveProperty("capacityRatioOfSupply");
+  });
+});
+
 describe("Morpho V2 operational conditions and composition admission", () => {
   it("keeps a raw 1 / 10^18 idle balance as a positive share and never quantizes it to zero", async () => {
     const id = "ethenausdc-steakhouse";
@@ -1198,19 +1236,6 @@ describe("ERC-4626 held versus deployed exposure", () => {
     expect(result.metadata?.unknownExposurePct).toBe(100);
   });
 
-  it("attributes only measured idle USDC while retaining the deployed remainder", async () => {
-    installErc4626Network({ idleBalance: 25_000_000n });
-    const result = await runTrackedVault("syrupusdc-maple", asUnderlyingFixture);
-    expect(result.slices).toEqual([
-      expect.objectContaining({ pct: 25, coinId: "usdc-circle" }),
-      expect.objectContaining({ pct: 75, risk: "high" }),
-    ]);
-    expect(result.slices[1]).not.toHaveProperty("coinId");
-    expect(result.slices[1]).not.toHaveProperty("depType");
-    expect(result.metadata?.unknownExposurePct).toBe(75);
-    expect(result.metadata).not.toHaveProperty("deployedPct");
-  });
-
   it.each([100_000_000n, 120_000_000n])("keeps a single underlying slice when holdings cover totalAssets (%s)", async (idleBalance) => {
     installErc4626Network({ idleBalance });
     const result = await runTrackedVault("syrupusdc-maple", asUnderlyingFixture);
@@ -1218,16 +1243,6 @@ describe("ERC-4626 held versus deployed exposure", () => {
     expect(result.metadata?.unknownExposurePct).toBe(0);
   });
 
-  it("does not invent an idle holding when the balance probe is unreadable", async () => {
-    installErc4626Network({ idleBalance: null });
-    const result = await runTrackedVault("syrupusdc-maple");
-    expect(result.slices).toEqual([expect.objectContaining({ pct: 100, assetClass: "protocol-position" })]);
-    expect(result.slices[0]).not.toHaveProperty("coinId");
-    expect(result.metadata?.unknownExposurePct).toBe(100);
-    expect(result.metadata).not.toHaveProperty("deployedPct");
-    expect(result.metadata).not.toHaveProperty("deployedExposureBasis");
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "erc4626-idle-balance-unavailable", effect: "degraded" }));
-  });
 });
 
 describe("ERC4626 redemption locks", () => {
@@ -1255,18 +1270,14 @@ describe("ERC4626 redemption locks", () => {
     const result = await runTrackedVault("syrupusdc-maple", withLocks);
     expect(result.metadata?.redemption).toMatchObject({ capacityKind: "live-direct", settlementDelaySec: 0 });
   });
-  it("handles async-request and gateway-only routes", async () => {
+  it("leaves settlement unbounded for async requests", async () => {
     installErc4626Network({ idleBalance: 100_000_000n });
-    const run = (redemptionRoute: "async-request" | "gateway-only") =>
-      runTrackedVault("syrupusdc-maple", (c) => ({ ...c, params: { ...c.params, redemptionRoute } }));
-    const m = (await run("async-request")).metadata?.redemption;
+    const result = await runTrackedVault("syrupusdc-maple", (c) => ({
+      ...c, params: { ...c.params, redemptionRoute: "async-request" },
+    }));
+    const m = result.metadata?.redemption;
     expect(m).toMatchObject({ capacityKind: "documented-bound", settlementBoundUnproven: true, capacityRatioOfSupply: 1 });
     expect(m).not.toHaveProperty("settlementDelaySec");
-    const gw = await run("gateway-only");
-    expect(gw.metadata?.redemption).toBeUndefined();
-    expect(gw.slices).toEqual([expect.objectContaining({ pct: 100 })]);
-    expect(nonInfoWarnings(gw.warnings)).toEqual([]);
-    await expect(runTrackedVault("syrupusdc-maple", (c) => withLocks({ ...c, params: { ...c.params, redemptionRoute: "gateway-only" } }))).rejects.toThrow(/Gateway-only/);
   });
   it("does not interpret a malformed pause word as an open or paused route", async () => {
     mockLocks(86400n, 2);
@@ -1295,16 +1306,12 @@ describe("ERC4626 asset-targeted redemption locks", () => {
     });
   }
 
-  it("reads the fxSP cooldown from the reviewed asset and bounds full backing instead of zero idle", async () => {
+  it("projects full fxSP backing to USD on the asset cooldown horizon", async () => {
     mockFxSave(3600n);
     const result = await runTrackedVault("fxsave-f-x-protocol");
     expect(result.metadata?.redemption).toMatchObject({
       capacityKind: "documented-bound", capacityRatioOfSupply: 1, settlementDelaySec: 3600,
     });
-  });
-  it("projects the fxSP supply ratio to USD on the delayed settlement horizon", async () => {
-    mockFxSave(3600n);
-    const result = await runTrackedVault("fxsave-f-x-protocol");
     // 70M fxSP units are not $70M; withholding the unit amount keeps the
     // consumer from reading 70M / 72.8M (96.15%) instead of the measured 100%.
     expect(result.metadata?.redemption).not.toHaveProperty("capacityUsd");
