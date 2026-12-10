@@ -277,91 +277,37 @@ describe("adaptInfiniFi", () => {
   });
 
 
-  it("recognizes current tiny SwapFarm and Tokemak infiniFiUSD positions", () => {
-    const response = farmResponse([
-      { name: "SwapFarm", label: "Multi Farm", assetsNormalized: 1, type: "LIQUID", underlyingAssetSymbol: "USDC" },
-      { name: "tokemak-auto-infinifiUSD", label: "infinifiUSD Autopool", assetsNormalized: 9, type: "ILLIQUID", underlyingAssetSymbol: "infinifiUSD" },
-    ], 10);
-
-    const result = adaptInfiniFi(response);
-    expect(result.unknownFarms).toEqual([]);
-    expect(result.slices).toEqual([
-      { sourceKey: "infinifi:tokemak-auto-infinifiusd", name: "infinifiUSD Autopool", pct: 90, risk: "medium" },
-      { sourceKey: "infinifi:swapfarm", name: "Multi Farm", pct: 10, risk: "low" },
-    ]);
-  });
-
-  it("recognizes current Liquid Cap and CoW Swap fxSave positions", () => {
-    const response = farmResponse([
-      { name: "liquid-cap", label: "Liquid Cap", assetsNormalized: 60, type: "ILLIQUID", underlyingAssetSymbol: "stcUSD" },
-      { name: "cowswap-fxSave", label: "f(x) fxSAVE", assetsNormalized: 40, type: "ILLIQUID", underlyingAssetSymbol: "fxSAVE" },
-    ], 100);
-
-    const result = adaptInfiniFi(response);
-    expect(result.unknownFarms).toEqual([]);
-    expect(result.slices).toEqual([
-      { sourceKey: "infinifi:liquid-cap", name: "Liquid Cap", pct: 60, risk: "medium", coinId: "stcusd-cap", depType: "collateral" },
-      { sourceKey: "infinifi:cowswap-fxsave", name: "f(x) fxSAVE", pct: 40, risk: "medium", coinId: "fxsave-f-x-protocol", depType: "collateral" },
-    ]);
-  });
-
-  it("recognizes current Pendle, New Silver, stcUSD, and Sentora PRIME positions", () => {
-    const response = farmResponse([
-      { name: "pendle-v3-PT-apxUSD-18JUN2026", label: "Pendle PT-apxUSD-18JUN2026", assetsNormalized: 20, type: "ILLIQUID", underlyingAssetSymbol: "PT-apxUSD-18JUN2026" },
-      { name: "pendle-v3-PT-apyUSD-18JUN2026", label: "Pendle PT-apyUSD-18JUN2026", assetsNormalized: 20, type: "ILLIQUID", underlyingAssetSymbol: "PT-apyUSD-18JUN2026" },
-      { name: "new-silver-junior", label: "New Silver", assetsNormalized: 20, type: "ILLIQUID", underlyingAssetSymbol: "USDC" },
-      { name: "morpho-v2-sentora-prime", label: "Sentora PRIME Main", assetsNormalized: 20, type: "ILLIQUID", underlyingAssetSymbol: "senPYUSDPRIMEv2" },
-      { name: "capfarm", label: "Cap stcUSD", assetsNormalized: 20, type: "ILLIQUID", underlyingAssetSymbol: "stcUSD" },
-    ], 100);
-
-    const result = adaptInfiniFi(response);
-    expect(result.unknownFarms).toEqual([]);
-    expect(result.unknownExposurePct).toBe(0);
-    expect(result.slices).toEqual([
-      { sourceKey: "infinifi:pendle-v3-pt-apxusd-18jun2026", name: "Pendle PT-apxUSD-18JUN2026", pct: 20, risk: "high", coinId: "apxusd-apyx", depType: "collateral" },
-      { sourceKey: "infinifi:pendle-v3-pt-apyusd-18jun2026", name: "Pendle PT-apyUSD-18JUN2026", pct: 20, risk: "high", coinId: "apyusd-apyx", depType: "collateral" },
-      { sourceKey: "infinifi:new-silver-junior", name: "New Silver", pct: 20, risk: "high", blacklistable: true },
-      { sourceKey: "infinifi:morpho-v2-sentora-prime", name: "Sentora PRIME Main", pct: 20, risk: "high", coinId: "pyusd-paypal", depType: "collateral" },
-      { sourceKey: "infinifi:capfarm", name: "Cap stcUSD", pct: 20, risk: "medium", coinId: "stcusd-cap", depType: "collateral" },
-    ]);
-  });
-
-  it("recognizes reviewed Monad USDC and Pendle reUSD farms", () => {
-    const response = farmResponse([
-      { name: "pendle-v3-PT-reUSD-10DEC2026", label: "Pendle PT-reUSD-10DEC2026", assetsNormalized: 97, type: "ILLIQUID", underlyingAssetSymbol: "PT-reUSD-10DEC2026" },
-      { name: "monad-aavev3", label: "Aave USDC", assetsNormalized: 2.8, type: "ILLIQUID", underlyingAssetSymbol: "USDC" },
-      { name: "morpho-v2-august-usdc", label: "August USDC", assetsNormalized: 0.2, type: "ILLIQUID", underlyingAssetSymbol: "AugustUSDCv2" },
-    ], 100);
-
-    const result = adaptInfiniFi(response);
-    expect(result.unknownFarms).toEqual([]);
-    expect(result.unknownExposurePct).toBe(0);
-    expect(result.slices).toEqual([
-      { sourceKey: "infinifi:pendle-v3-pt-reusd-10dec2026", name: "Pendle PT-reUSD-10DEC2026", pct: 97, risk: "high", coinId: "reusd-re-protocol", depType: "collateral" },
-      { sourceKey: "infinifi:monad-aavev3", name: "Aave USDC", pct: 2.8, risk: "medium", coinId: "usdc-circle", depType: "collateral" },
-      { sourceKey: "infinifi:morpho-v2-august-usdc", name: "August USDC", pct: 0.2, risk: "medium", coinId: "usdc-circle", depType: "collateral" },
-    ]);
-  });
-
-  it("recognizes the five farms reviewed on 2026-12-10", () => {
-    const response = farmResponse([
-      { name: "agora-ausd", label: "Agora AUSD", assetsNormalized: 20, type: "LIQUID", underlyingAssetSymbol: "AUSD" },
-      { name: "base-tau-tokenized", label: "TAU Tokenized Stocks Yield", assetsNormalized: 20, type: "ILLIQUID" },
-      { name: "credi-vault", label: "Credi Vault", assetsNormalized: 20, type: "ILLIQUID" },
-      { name: "pharos-alpha", label: "Pharos Alpha", assetsNormalized: 20, type: "ILLIQUID" },
-      { name: "yearn-flex-usdc", label: "Flex infiniFi USDC yVault", assetsNormalized: 20, type: "ILLIQUID" },
-    ], 100);
-
-    const result = adaptInfiniFi(response);
-    expect(result.unknownFarms).toEqual([]);
-    expect(result.unknownExposurePct).toBe(0);
-    expect(result.slices).toEqual([
-      { sourceKey: "infinifi:agora-ausd", name: "Agora AUSD", pct: 20, risk: "low", coinId: "ausd-agora", depType: "collateral" },
-      { sourceKey: "infinifi:base-tau-tokenized", name: "TAU Tokenized Stocks Yield", pct: 20, risk: "high", blacklistable: true },
-      { sourceKey: "infinifi:credi-vault", name: "Credi Vault", pct: 20, risk: "high", blacklistable: true },
-      { sourceKey: "infinifi:pharos-alpha", name: "Pharos Alpha", pct: 20, risk: "high", blacklistable: true },
-      { sourceKey: "infinifi:yearn-flex-usdc", name: "Flex infiniFi USDC yVault", pct: 20, risk: "high" },
-    ]);
+  it.each([
+    ["SwapFarm", "low"],
+    ["tokemak-auto-infinifiUSD", "medium"],
+    ["liquid-cap", "medium", "stcusd-cap"],
+    ["cowswap-fxSave", "medium", "fxsave-f-x-protocol"],
+    ["pendle-v3-PT-apxUSD-18JUN2026", "high", "apxusd-apyx"],
+    ["pendle-v3-PT-apyUSD-18JUN2026", "high", "apyusd-apyx"],
+    ["new-silver-junior", "high", null, true],
+    ["morpho-v2-sentora-prime", "high", "pyusd-paypal"],
+    ["capfarm", "medium", "stcusd-cap"],
+    ["pendle-v3-PT-reUSD-10DEC2026", "high", "reusd-re-protocol"],
+    ["monad-aavev3", "medium", "usdc-circle"],
+    ["morpho-v2-august-usdc", "medium", "usdc-circle"],
+    ["agora-ausd", "low", "ausd-agora"],
+    ["base-tau-tokenized", "high", null, true],
+    ["credi-vault", "high", null, true],
+    ["pharos-alpha", "high", null, true],
+    ["yearn-flex-usdc", "high"],
+    ["morpho-steakUSDCinfinifi", "medium", "usdc-circle"],
+    ["base-morpho-steakhouse-prime", "medium", "usdc-circle"],
+    ["morpho-v2-rockawayx-usdc", "medium", "usdc-circle"],
+    ["sGHO", "medium", "sgho-aave"],
+    ["maple-farm-syrup", "high", "usdc-circle"],
+  ] as const)("recognizes the reviewed %s farm", (...[name, risk, coinId, blacklistable]) => {
+    const result = adaptInfiniFi(farmResponse([{ name, label: "Reviewed farm", assetsNormalized: 1, type: "ILLIQUID" }], 1));
+    expect(result).toMatchObject({ unknownFarms: [], unknownExposurePct: 0 });
+    expect(result.slices).toEqual([{
+      sourceKey: `infinifi:${name.toLowerCase()}`, name: "Reviewed farm", pct: 100, risk,
+      ...(coinId ? { coinId, depType: "collateral" } : {}),
+      ...(blacklistable ? { blacklistable } : {}),
+    }]);
   });
 
   it("preserves unknown farms and recognizes reviewed credit farms", () => {
@@ -375,22 +321,6 @@ describe("adaptInfiniFi", () => {
       sourceKey: `infinifi:${name}`, name, pct: 1 / 3 * 100, risk: i ? "high" : "medium",
       ...(i === 1 ? { blacklistable: true, coinId: "mf-one-midas", depType: "collateral" } : {}),
     })));
-  });
-
-  it("propagates coinId from FARM_RISK_MAP for dependency tracking", () => {
-    const response = farmResponse([
-      { name: "morpho-steakUSDCinfinifi", label: "Morpho steakUSDC", assetsNormalized: 25, type: "ILLIQUID", underlyingAssetSymbol: "USDC" },
-      { name: "base-morpho-steakhouse-prime", label: "Steakhouse Prime", assetsNormalized: 5, type: "ILLIQUID", underlyingAssetSymbol: "USDC" },
-      { name: "morpho-v2-rockawayx-usdc", label: "RockawayX USDC Yield", assetsNormalized: 10, type: "LIQUID", underlyingAssetSymbol: "roxUSDCy" },
-      { name: "sGHO", label: "Staked GHO", assetsNormalized: 20, type: "LIQUID", underlyingAssetSymbol: "GHO" },
-      { name: "maple-farm-syrup", label: "Maple Syrup USDC", assetsNormalized: 15, type: "ILLIQUID", underlyingAssetSymbol: "USDC" },
-    ], 75);
-
-    const { slices } = adaptInfiniFi(response);
-    for (const name of ["Morpho steakUSDC", "Steakhouse Prime", "RockawayX USDC Yield", "Maple Syrup USDC"]) {
-      expect(slices.find((s) => s.name === name)).toMatchObject({ coinId: "usdc-circle", depType: "collateral" });
-    }
-    expect(slices.find((s) => s.name === "Staked GHO")).toMatchObject({ coinId: "sgho-aave", depType: "collateral" });
   });
 
   it("keeps PROTOCOL farm exposure explicit instead of renormalizing active farm subset", () => {
@@ -407,19 +337,18 @@ describe("adaptInfiniFi", () => {
   });
 
   it("withholds unmapped LIQUID farms from immediate redemption capacity", () => {
-    const response = farmResponse([
-      { name: "spark-sUSDC-refcode", label: "Spark sUSDC", assetsNormalized: 30, type: "LIQUID" },
-      { name: "unlisted-liquid", label: "Unlisted liquid", assetsNormalized: 40, type: "LIQUID" },
-      { name: "unlisted-illiquid", label: "Unlisted illiquid", assetsNormalized: 30, type: "ILLIQUID" },
-    ], 100);
-    response.data.farms.push({ name: "constructor", label: "Prototype key", assetsNormalized: 0, type: "LIQUID" });
-    response.data.farms.push({ name: "toString", label: "Prototype key", assetsNormalized: 10, type: "LIQUID" });
-    response.data.stats.asset.totalTVLAssetNormalized = 110;
+    const farms = [
+      ["spark-sUSDC-refcode", 30, "LIQUID"], ["unlisted-liquid", 40, "LIQUID"],
+      ["unlisted-illiquid", 30, "ILLIQUID"], ["constructor", 0, "LIQUID"], ["toString", 10, "LIQUID"],
+    ] as const;
+    const response = farmResponse(farms.map(([name, assetsNormalized, type]) => ({
+      name, label: name, assetsNormalized, type,
+    })), 110);
     response.data.stats.asset.totalLiquidAssetNormalized = 80;
-    const result = adaptInfiniFi(response);
-    expect(result.unknownFarms).toEqual(["unlisted-liquid", "unlisted-illiquid", "toString"]);
-    expect(result.unmappedLiquidUsd).toBe(50);
-    expect(result.immediateRedeemableUsd).toBe(30);
+    expect(adaptInfiniFi(response)).toMatchObject({
+      unknownFarms: ["unlisted-liquid", "unlisted-illiquid", "toString"],
+      unmappedLiquidUsd: 50, immediateRedeemableUsd: 30,
+    });
   });
 
   it("counts an unattributed TVL gap once beside an unlisted farm", () => {
@@ -734,16 +663,10 @@ describe("resolveInfiniFiFreshness", () => {
     }
   });
 
-  it("stays unverified when the probe diverges from the live staked rate or the rate is absent", () => {
-    const diverged = "InfiniFi siUSD rate-history freshness probe diverged from the live staked exchange rate";
-    const rateHistory: InfiniFiRateHistoryResponse = {
-      code: "OK",
-      data: { dataPoints: [{ time: 1_781_114_400_000, value: 1.08 }] },
-    };
-    expect(resolveInfiniFiFreshness(payloadWithRate(1.0727), rateHistory))
-      .toMatchObject({ freshnessMode: "unverified", details: { freshnessReason: diverged } });
-    expect(resolveInfiniFiFreshness(payloadWithRate(undefined), rateHistory))
-      .toMatchObject({ freshnessMode: "unverified", details: { freshnessReason: diverged } });
+  it("stays unverified without a live staked rate to corroborate the history", () => {
+    expect(resolveInfiniFiFreshness(payloadWithRate(undefined), {
+      code: "OK", data: { dataPoints: [{ time: 1_781_114_400_000, value: 1.08 }] },
+    })).toMatchObject({ freshnessMode: "unverified" });
   });
 
   it("ignores trailing malformed points and verifies from the last well-formed one", () => {

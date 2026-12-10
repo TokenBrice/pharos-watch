@@ -110,7 +110,6 @@ export async function fetchErc4626SingleAssetReserves(
   });
   const usesSfrxusdCrosschainRoute =
     params.redemptionLiquidity?.source === "fraxtal-hop-withdrawable";
-  const usesGatewayOnlyRoute = params.redemptionRoute === "gateway-only";
   const usesInfiniFiUnstake = params.redemptionRoute === "infinifi-unstake";
   if (usesInfiniFiUnstake && (coin.id !== "siusd-infinifi" || primaryInput.chain !== "ethereum")) {
     throw new Error("InfiniFi unstake observation requires the Ethereum siUSD vault");
@@ -119,7 +118,7 @@ export async function fetchErc4626SingleAssetReserves(
   const batchOptions = pin
     ? { ...rpcOptions, ctx: pin.ctx, stateBlockHash: pin.observedBlock.blockHash }
     : rpcOptions;
-  const usesVaultRedemption = !usesGatewayOnlyRoute && !usesInfiniFiUnstake;
+  const usesVaultRedemption = !usesInfiniFiUnstake;
   const usesExecutableRedemptionRoute = usesVaultRedemption && hasExecutableRedemptionObserver(coin.id);
   const usesGenericBatch = !usesExecutableRedemptionRoute && !usesSfrxusdCrosschainRoute;
   const probesYearnShutdown =
@@ -558,7 +557,7 @@ export async function fetchErc4626SingleAssetReserves(
   const unboundedCrosschainRoute = !redemptionCapacity && configuredCapacity?.route.settlementBoundUnproven
     ? configuredCapacity.route
     : null;
-  if (!usesGatewayOnlyRoute && routeStatus === "paused") {
+  if (routeStatus === "paused") {
     const warning = unknownExposurePct === 0 && !hasDegradingWarnings(warnings)
       ? reserveInfoWarning
       : reserveDegradedWarning;
@@ -608,28 +607,26 @@ export async function fetchErc4626SingleAssetReserves(
         : {}),
       ...(totalSupplyRaw != null ? { totalSupplyRaw: totalSupplyRaw.toString() } : {}),
       ...(convertToAssetsRaw != null ? { convertToAssetsRaw: convertToAssetsRaw.toString() } : {}),
-      ...(!usesGatewayOnlyRoute ? {
-        redemption: {
-          ...(redemptionCapacity
-            ? projectErc4626RedemptionTelemetry(redemptionCapacity)
-            : usesInfiniFiUnstake ? {}
-              : { capacityKind: unboundedCrosschainRoute ? "documented-bound" as const : "documented-eventual" as const }),
-          ...(usesInfiniFiUnstake && redemptionCapacity ? { outputAssetKeys: redemptionCapacity.outputAssetKeys } : {}),
-          ...(unboundedCrosschainRoute ? {
-            settlementBoundUnproven: true,
-            freshnessKind: unboundedCrosschainRoute.freshnessKind,
-            sourceTimestamp: unboundedCrosschainRoute.sourceTimestamp,
-            sourceUrls: unboundedCrosschainRoute.sourceUrls,
-            holderEligibility: unboundedCrosschainRoute.holderEligibility,
-          } : {}),
-          routeStatus,
-          ...(routeStatusSource != null ? { routeStatusSource } : {}),
-          ...(routeStatusReason != null ? { routeStatusReason } : {}),
-          ...(configuredCapacity?.v9RouteAttempt
-            ? { v9RouteAttempt: configuredCapacity.v9RouteAttempt }
-            : {}),
-        },
-      } : {}),
+      redemption: {
+        ...(redemptionCapacity
+          ? projectErc4626RedemptionTelemetry(redemptionCapacity)
+          : usesInfiniFiUnstake ? {}
+            : { capacityKind: unboundedCrosschainRoute ? "documented-bound" as const : "documented-eventual" as const }),
+        ...(usesInfiniFiUnstake && redemptionCapacity ? { outputAssetKeys: redemptionCapacity.outputAssetKeys } : {}),
+        ...(unboundedCrosschainRoute ? {
+          settlementBoundUnproven: true,
+          freshnessKind: unboundedCrosschainRoute.freshnessKind,
+          sourceTimestamp: unboundedCrosschainRoute.sourceTimestamp,
+          sourceUrls: unboundedCrosschainRoute.sourceUrls,
+          holderEligibility: unboundedCrosschainRoute.holderEligibility,
+        } : {}),
+        routeStatus,
+        ...(routeStatusSource != null ? { routeStatusSource } : {}),
+        ...(routeStatusReason != null ? { routeStatusReason } : {}),
+        ...(configuredCapacity?.v9RouteAttempt
+          ? { v9RouteAttempt: configuredCapacity.v9RouteAttempt }
+          : {}),
+      },
     },
   };
 }

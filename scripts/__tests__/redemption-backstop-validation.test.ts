@@ -92,15 +92,6 @@ describe("validateRedemptionBackstopRegistry", () => {
     expect(getAllowedRedemptionCapacityWarningReason("usdt-tether", { code: "aggregated-residual-issuance", effect: "degraded" })).toBeNull();
   });
 
-  it("requires the siUSD gateway packet to bind live capacity to canonical iUSD", () => {
-    const id = "siusd-infinifi";
-    const config = getRedemptionBackstopConfig(id)!;
-    expect(config.capacityModel).toEqual({ kind: "reserve-sync-metadata", requiredOutputAssetKeys: ["iusd-infinifi"] });
-    expect(config.v9RouteReviewTerms?.scoringDisposition).toBeUndefined();
-    expect(REDEMPTION_BACKSTOP_POLICY_ENTRIES.some((policy) => policy.stablecoinId === id)).toBe(false);
-    expect(validateCliFixture({ [id]: config }).findings.filter((f) => f.stablecoinId === id && f.severity === "error")).toEqual([]);
-  });
-
   it("allows conservative V9 route reviews and requires cited evidence for a faster settlement", () => {
     expect(parseCfg({ v9RouteReviewTerms: { minRedeemUsd: 100_000, settlementModel: "days" } }).success).toBe(true);
     expectParseErr({ settlementModel: "days", v9RouteReviewTerms: { settlementModel: "same-day" } }, { path: ["v9RouteReviewTerms", "settlementModel"], code: "custom" });
@@ -264,6 +255,10 @@ describe("check-redemption-backstops CLI", () => {
     expect(report.auditRows).toHaveLength(report.summary.configuredCount);
     expect(new Set(report.auditRows.map((row) => row.stablecoinId)).size).toBe(report.auditRows.length);
     expect(report.findings.filter((f) => f.severity === "error")).toEqual([]);
+    const siusd = getRedemptionBackstopConfig("siusd-infinifi");
+    expect(siusd?.capacityModel).toEqual({ kind: "reserve-sync-metadata", requiredOutputAssetKeys: ["iusd-infinifi"] });
+    expect(siusd?.v9RouteReviewTerms?.scoringDisposition).toBeUndefined();
+    expect(REDEMPTION_BACKSTOP_POLICY_ENTRIES.map((policy) => policy.stablecoinId)).not.toContain("siusd-infinifi");
   }, GATE_LOAD_TIMEOUT_MS);
 
   it.each([false, true])("retains failed status and report output (json=%s)", async (json) => {

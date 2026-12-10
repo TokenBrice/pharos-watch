@@ -1119,7 +1119,7 @@ const erc4626SingleAssetParamsSchema = z
     // Whole-token pooled claim, not an allocation to its accounting asset.
     // Underlying observations remain contextual and look-through stays unknown.
     pooledClaim: erc4626DeployedExposureSchema.optional(),
-    redemptionRoute: z.enum(["async-request", "gateway-only", "infinifi-unstake"]).optional(),
+    redemptionRoute: z.enum(["async-request", "infinifi-unstake"]).optional(),
     redemptionLock: z.array(z.object({
       selector: z.union([EvmSelectorSchema, z.string().regex(/^[A-Za-z_][A-Za-z0-9_]*\(\)$/)]),
       kind: z.enum(["cooldown-seconds", "unstake-window-seconds", "paused-bool"]),
@@ -1158,13 +1158,13 @@ const erc4626SingleAssetParamsSchema = z
       });
     }
     if (
-      (params.redemptionRoute === "gateway-only" || params.redemptionRoute === "infinifi-unstake") &&
+      params.redemptionRoute === "infinifi-unstake" &&
       (params.redemptionLiquidity || params.redemptionLock?.length)
     ) {
       ctx.addIssue({
         code: "custom",
         path: ["redemptionRoute"],
-        message: "Gateway redemption routes cannot configure vault-only redemptionLiquidity or redemptionLock",
+        message: "InfiniFi unstake cannot configure vault-only redemptionLiquidity or redemptionLock",
       });
     }
     if (params.redemptionRoute === "infinifi-unstake" && (!params.slice.coinId || !params.slice.expectedAssetAddress)) {
