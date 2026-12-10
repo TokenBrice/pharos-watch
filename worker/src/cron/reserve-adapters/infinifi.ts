@@ -303,6 +303,10 @@ export function adaptInfiniFi(payload: InfiniFiProtocolData): AdaptInfiniFiResul
 
   const unknownFarms: string[] = [];
   let unknownExposurePct = 0;
+  // An unreviewed farm the issuer labels LIQUID still sits inside
+  // totalLiquidAssetNormalized; withhold it so redemption capacity stays a
+  // lower bound over reviewed liquid positions only.
+  let unmappedLiquidUsd = 0;
 
   const rawSlices: ReserveSlice[] = [];
 
@@ -312,6 +316,7 @@ export function adaptInfiniFi(payload: InfiniFiProtocolData): AdaptInfiniFiResul
     if (!config) {
       unknownFarms.push(f.name);
       unknownExposurePct += pct;
+      if (f.type === "LIQUID") unmappedLiquidUsd += f.assetsNormalized;
     }
     const risk: ReserveSlice["risk"] = config?.risk
       ?? (f.type === "LIQUID" ? "low" : "medium");
@@ -349,7 +354,7 @@ export function adaptInfiniFi(payload: InfiniFiProtocolData): AdaptInfiniFiResul
     excludedProtocolFarms: excludedProtocolFarms.map((farm) => farm.name).sort(),
     activeFarmCount: activeFarms.length,
     ...(payload.data.stats.asset.totalLiquidAssetNormalized != null
-      ? { immediateRedeemableUsd: payload.data.stats.asset.totalLiquidAssetNormalized }
+      ? { immediateRedeemableUsd: Math.max(0, payload.data.stats.asset.totalLiquidAssetNormalized - unmappedLiquidUsd) }
       : {}),
     ...(readReceiptSupply(payload) != null ? { supplyUsd: readReceiptSupply(payload) } : {}),
     ...(rowsExceedTotalWarning ? { rowsExceedTotalWarning } : {}),

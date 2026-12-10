@@ -406,6 +406,18 @@ describe("adaptInfiniFi", () => {
     expect(result.unknownExposurePct).toBe(0);
   });
 
+  it("withholds unmapped LIQUID farms from immediate redemption capacity", () => {
+    const response = farmResponse([
+      { name: "spark-sUSDC-refcode", label: "Spark sUSDC", assetsNormalized: 30, type: "LIQUID" },
+      { name: "unlisted-liquid", label: "Unlisted liquid", assetsNormalized: 40, type: "LIQUID" },
+      { name: "unlisted-illiquid", label: "Unlisted illiquid", assetsNormalized: 30, type: "ILLIQUID" },
+    ], 100);
+    response.data.stats.asset.totalLiquidAssetNormalized = 70;
+    const result = adaptInfiniFi(response);
+    expect(result.unknownExposurePct).toBeCloseTo(70, 9);
+    expect(result.immediateRedeemableUsd).toBe(30);
+  });
+
   it("counts an unattributed TVL gap once beside an unlisted farm", () => {
     const result = adaptInfiniFi(farmResponse([
       { name: "spark-sUSDC-refcode", label: "Spark sUSDC", assetsNormalized: 94, type: "LIQUID" },

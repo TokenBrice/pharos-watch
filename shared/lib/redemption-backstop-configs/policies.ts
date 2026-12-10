@@ -187,9 +187,9 @@ export const REDEMPTION_BACKSTOP_POLICY_ENTRIES: readonly RedemptionBackstopPoli
     stablecoinId: "iusd-infinifi",
     warningCode,
     capacityNote:
-      "Using InfiniFi's live liquid-farm total as redemption capacity despite unmapped farm risk tiers, which change reserve classification but not the issuer-reported liquid total or the on-chain gate and queue reads",
+      "Using InfiniFi's reviewed liquid-farm total as redemption capacity despite unmapped farm risk tiers; unmapped LIQUID farms are withheld from that total",
     reason:
-      "An unmapped infiniFi farm is a composition-classification gap: the adapter still publishes the farm at its issuer liquidity type, and redemption capacity is the issuer's totalLiquidAssetNormalized bound by same-run on-chain Gateway, RedeemController, YieldSharing and BeforeRedeemHook pause, unaccruedYield and queue reads. Backing keeps the degraded composition withheld (R8); only the independently gated route facts stay usable (2026-12-10 review after five new farms reached 12.45%).",
+      "An unmapped infiniFi farm is a composition-classification gap. The adapter subtracts unmapped LIQUID farms from the issuer's totalLiquidAssetNormalized, so capacity stays a lower bound over reviewed liquid positions, and same-run on-chain Gateway, RedeemController, YieldSharing and BeforeRedeemHook pause, unaccruedYield and queue reads decide whether the route is open. Backing still withholds the degraded composition through the unallowlistable reserve-scoring warnings; only the independently gated route facts stay usable (2026-12-10 review after five new farms reached 12.45%).",
     owner: POLICY_OWNER,
     reviewedAt: "2026-12-10",
   })),
