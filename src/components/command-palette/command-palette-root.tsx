@@ -30,6 +30,7 @@ import {
 } from "@/components/command-palette/live-metadata";
 import { buildCommandPaletteSearchResults } from "@/components/command-palette/results";
 import { useCommandPaletteVerbActions } from "@/components/command-palette/use-verb-actions";
+import { useSafetyScoreFreshness } from "@/hooks/use-safety-score-freshness";
 import { useFreshnessBoundary } from "@/hooks/use-freshness-boundary";
 import { DATA_HEALTH_PRESETS } from "@/lib/data-health-config";
 import { formatDataHealthTimestamp } from "@/lib/data-health";
@@ -116,25 +117,33 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
   // The one exceptional-state ladder; its live reads run only while the palette is open.
   const { byId: coinStates } = useCoinStates({ enabled: open });
 
+  // Order whole publications by their accepted clock. A missing grade in the
+  // winner is a gap, never permission to reach into an older projection.
+  const publication = useMemo(() => {
+    const candidates = [reportCardsTableData, reportCardsFullData, safetyGradesData]
+      .filter((value) => value !== undefined);
+    const latest = Math.max(...candidates.map((value) => value.updatedAt));
+    const newest = candidates.filter((value) => value.updatedAt === latest);
+    const generations = new Set(newest.flatMap((value) =>
+      "safetyScoreIdentity" in value ? [value.safetyScoreIdentity.publicationGenerationId] : [],
+    ));
+    if (generations.size > 1) return undefined;
+    // A held attempt can share its accepted timestamp with a cached current copy.
+    return newest.find((value) =>
+      ("publicationStatus" in value ? value.publicationStatus : value.publicationHealth.status) === "held",
+    ) ?? newest[0];
+  }, [reportCardsTableData, reportCardsFullData, safetyGradesData]);
+  const evidence = useSafetyScoreFreshness(open ? publication : undefined);
+  const current = evidence?.withinBudget && !evidence.held;
   const cachedSafetyGrades = useMemo(() => {
     const map = new Map<string, ReportCardGrade>();
-    if (safetyGradesData?.grades) {
-      for (const row of safetyGradesData.grades) {
+    if (current && publication) {
+      for (const row of "grades" in publication ? publication.grades : publication.cards) {
         if (row.grade && !isClientTokenizedFundId(row.id)) map.set(row.id, row.grade);
       }
     }
-    if (reportCardsFullData?.cards) {
-      for (const card of reportCardsFullData.cards) {
-        if (card.grade && !isClientTokenizedFundId(card.id)) map.set(card.id, card.grade);
-      }
-    }
-    if (reportCardsTableData?.cards) {
-      for (const card of reportCardsTableData.cards) {
-        if (card.grade && !isClientTokenizedFundId(card.id)) map.set(card.id, card.grade);
-      }
-    }
     return map;
-  }, [reportCardsTableData, reportCardsFullData, safetyGradesData]);
+  }, [publication, current]);
   const freshnessNow = useFreshnessBoundary([{
     ...DATA_HEALTH_PRESETS.stablecoins,
     dataUpdatedAt,

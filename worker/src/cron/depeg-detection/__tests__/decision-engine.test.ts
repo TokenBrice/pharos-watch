@@ -3,15 +3,20 @@ import type { PegAssetBase } from "@shared/types/price";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { REFERENCE_CLOSURE_HOLD_BANDS_BPS } from "@shared/lib/depeg-config";
 import { DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC } from "@shared/lib/depeg-closure";
+import { buildPrimaryConsensusResults } from "../../sync-stablecoins/enrich-prices-primary-consensus";
+import { createEmptyPrimaryConsensusQuoteMaps } from "../../sync-stablecoins/enrich-prices-primary-provider-collection";
+import type { PeggedAsset, PrimaryPriceResult } from "../../sync-stablecoins/enrich-prices-shared";
+import { applyConsensusResults, createValidationContextResolver } from "../../sync-stablecoins/pricing";
+import { normalizeStablecoinsPayload } from "../../sync-stablecoins/shared";
 import { makeDepegRow } from "../../../test-helpers/__shared/fixtures";
 import { decideDepegAsset, emitDepegDiagnostics } from "../decision-engine";
 import type { DepegDetectionRow } from "../types";
-import { attachDetectionReferenceContext } from "../reference-policy";
-import { referenceState, tradedPair } from "./reference-fixtures";
+import { attachDetectionReferenceContext, sourceObservationClock } from "../reference-policy";
+import {
+  BRZ, D, T0, T0_60, T1, T1_60, T2, T3, USDT, cgDlAsset, cgUpAsset, makeAsset, makeDexRow,
+  pool, proto, recWin, referenceState, tradedPair, twoProtos, upAt, usdPeg,
+} from "./reference-fixtures";
 
-const T0 = 1_750_259_200, T0_60 = T0 - 60, T1 = 1_750_260_100, T1_60 = T1 - 60, T2 = 1_780_630_000, T3 = 1_790_231_427;
-const USDT = "usdt-tether", BRZ = "brz-transfero", D = 86_400;
-const usdPeg = { pegRates: { peggedUSD: 1 }, pegRateSources: { peggedUSD: "median" as const }, pegRateCounts: { peggedUSD: 4 } };
 const brlPeg = clockedBenchmark("peggedREAL", 0.191895, T0_60);
 
 const usdMeta: StablecoinMeta = {
@@ -44,18 +49,12 @@ function clockedBenchmark(peg: string, value: number, observedAt: number, kind: 
 }
 const peerMetadata = (peers: PegAssetBase[], meta: StablecoinMeta) => new Map(peers.map(({ id }) => [id, meta]));
 
-function makeAsset(overrides: Partial<PegAssetBase> = {}): PegAssetBase {
-  return { id: USDT, symbol: "USDT", price: 0.98, priceSource: "pyth", priceConfidence: "single-source", priceUpdatedAt: T0_60, pegType: "peggedUSD", circulating: { ethereum: 50_000_000 }, ...overrides };
-}
 function makeExistingEvent(overrides: Partial<DepegDetectionRow> = {}): DepegDetectionRow {
   return {
     ...makeDepegRow({ id: 7, stablecoin_id: BRZ, symbol: "BRZ", peg_type: "peggedREAL", direction: "above", peak_deviation_bps: 180, started_at: T0 - 3600, start_price: 0.1909, peak_price: 0.191, peg_reference: 0.18765951 }),
     confirmation_sources: null, pending_reason: null, ...overrides,
   };
 }
-const makeDexRow = (dex_price_usd: number, overrides = {}) => ({
-  dex_price_usd, stablecoin_id: USDT, deviation_from_primary_bps: null, source_pool_count: 2, source_total_tvl: 5_000_000, updated_at: T1_60, aggregateObservedAt: T1_60, ...overrides,
-});
 const makeUsdEvent = (overrides: Partial<DepegDetectionRow> = {}, pricing = true): DepegDetectionRow =>
   makeExistingEvent({ stablecoin_id: USDT, symbol: "USDT", peg_type: "peggedUSD", direction: "below", ...(pricing ? { peak_deviation_bps: -200, start_price: 0.98, peak_price: 0.98 } : {}), peg_reference: 1, ...overrides });
 
@@ -66,17 +65,6 @@ const runUsd = (asset: Partial<PegAssetBase> = {}, extra: Partial<DecIn> = {}) =
 const runBrl = (price: number, extra: Partial<DecIn> = {}, assetExtra: Partial<PegAssetBase> = {}) =>
   decide({ now: T1, asset: makeAsset({ ...brzAssetFields, price, ...assetExtra }), meta: brlMeta, ...brlPeg, ...extra });
 
-const upAt = (at: number) => ({ priceObservedAt: at, priceUpdatedAt: at, priceObservedAtMode: "upstream" as const });
-const cgDlAsset = (price: number, at: number, extra: Partial<PegAssetBase> = {}) =>
-  makeAsset({ price, priceSource: "coingecko+defillama-list", priceConfidence: "high", agreeSources: ["coingecko", "defillama-list"], priceUpdatedAt: at, circulating: { ethereum: 353_000_000 }, ...extra });
-const cgUpAsset = (price: number, at: number, extra: Partial<PegAssetBase> = {}) =>
-  makeAsset({ price, priceSource: "coingecko", agreeSources: ["coingecko"], ...upAt(at), ...extra });
-const pool = (price: number, tvlUsd: number, protocol: string, chain = "ethereum", sourceFamily = "cg_onchain", observedAt?: number) =>
-  ({ price, tvlUsd, protocol, chain, sourceFamily, ...(observedAt !== undefined ? { observedAt } : {}) });
-const proto = (protocol: string, price: number, tvl = 2_500_000, at = T1_60, sourceFamily = protocol, extra: Record<string, unknown> = {}) =>
-  ({ protocol, chain: "ethereum", sourceFamily, price, tvl, observedAt: at, updatedAt: at, ...extra });
-const twoProtos = (p1: number, p2 = p1, tvl = 2_500_000, at = T1_60, second = "uniswap-v3") => [proto("curve", p1, tvl, at), proto(second, p2, tvl, at)];
-const recWin = (now: number) => ({ recovery_first_seen_at: now - 1_000, recovery_last_seen_at: now - 450 });
 const diag = (message: string, level: "warn" | "log" = "warn") => [{ level, message }];
 const keptOpen = (sym: string, dir: "below" | "above", g: number, c: number, highTvl = false) =>
   diag(`[depeg] Kept ${sym} open despite primary recovery: pool challengers still show the ${dir} depeg (groups=${g}, corroborating=${c}, highTvl=${highTvl})`);
@@ -87,31 +75,44 @@ const brzAssetFields = { id: BRZ, symbol: "BRZ", pegType: "peggedREAL" } as cons
 const brzNativeEvent = () => makeExistingEvent({ direction: "below", peak_deviation_bps: -242, start_price: 0.9758, peak_price: 0.9758, peg_reference: 1 });
 const brzAsset = (price: number, overrides: Partial<PegAssetBase> = {}) => makeAsset({ ...brzAssetFields, price, priceObservedAt: T0_60, priceObservedAtMode: "upstream", ...overrides });
 const brzQuote = (price: number, updatedAt = T0_60) => ({ stablecoinId: BRZ, geckoId: "brz", pegCurrency: "BRL", price, updatedAt, derivation: tradedPair });
-const withheldBrz = diag("[depeg] Withheld implausible BRL native quote for BRZ: reason=native-quote-extreme-move");
-
-function assertNativeOpening({ circulating, nativePrice, expectedBps, expectedReason, expectSeenEventIds = false, dexCorroboration, admitted = true }: {
-  circulating: Record<string, number>; nativePrice: number; expectedBps: number; expectedReason: string; expectSeenEventIds?: boolean;
-  dexCorroboration?: { price: number; tvl: number; aggregateObservedAt?: number }; admitted?: boolean;
-}) {
-  const d = decide({
-    now: T0, asset: brzAsset(0.191187, { priceSource: "coingecko", circulating }), meta: brlMeta, ...brlPeg,
-    dexRow: dexCorroboration && makeDexRow(dexCorroboration.price, { stablecoin_id: BRZ, source_total_tvl: dexCorroboration.tvl, updated_at: T0_60, aggregateObservedAt: dexCorroboration.aggregateObservedAt }),
-    protocolSources: dexCorroboration && twoProtos(dexCorroboration.price, dexCorroboration.price, dexCorroboration.tvl, T0_60),
-    nativePegQuote: brzQuote(nativePrice),
-  });
-  expect(d.trackedCoinId).toBe(BRZ);
-  if (expectSeenEventIds) expect(d.seenEventIds).toEqual([]);
-  if (!admitted) {
-    expect(d.commands).toEqual([]);
-    expect(d.diagnostics).toEqual(withheldBrz);
-    return;
-  }
-  expect(d.commands).toHaveLength(1);
-  expect(d.commands[0]).toMatchObject({ type: "upsert-pending", payload: { stablecoinId: BRZ, direction: "below", bps: expectedBps, price: nativePrice, pegReference: 1, reason: expectedReason } });
-  expect(d.diagnostics).toEqual(diag(`[depeg] Pending native-peg confirmation for BRZ: ${expectedBps}bps against BRL quote`, "log"));
-}
 
 describe("decideDepegAsset", () => {
+  it("orders promoted DEX consensus by its oldest agreeing observation across polls and changes of venue", () => {
+    const meta = makeMeta("alusd-alchemix", "alUSD"), at = T0 - 840;
+    function published(now: number, clock: number, price = 1, other = "balancer") {
+      const { id, symbol } = meta;
+      const asset: PeggedAsset = { id, symbol, name: symbol, pegType: "peggedUSD", circulating: { ethereum: 5e6 } };
+      const legs = ["fluid", other].map((protocol, i) => ({
+        ...proto(protocol, price - i * 0.0001, 3e6, clock + i * 30),
+        pricePoolKeys: [`ethereum:0x${String(i + 1).padStart(40, "0")}`],
+      }));
+      const results = new Map<string, PrimaryPriceResult>();
+      buildPrimaryConsensusResults({ candidates: [asset], quoteMaps: createEmptyPrimaryConsensusQuoteMaps(), nowSec: now,
+        dexRows: new Map(), dexPriceSources: new Map([[id, legs]]), resolveDlListQuote: () => undefined,
+        results, stats: { attempted: 0, high: 0, singleSource: 0, cgOnly: 0, low: 0 } });
+      applyConsensusResults({ assets: [asset], primaryPriceResults: results, validationContexts: createValidationContextResolver(),
+        syncStartSec: now, reason: "primary" });
+      const mark = normalizeStablecoinsPayload({ peggedAssets: [asset] }, now).peggedAssets[0];
+      expect(mark).toMatchObject({ priceObservedAt: clock, priceSyncedAt: now, priceObservedAtMode: "local_fetch", priceConfidence: "high" });
+      expect(sourceObservationClock(mark)).toBeNull();
+      return { now, asset: mark, meta, ...usdPeg };
+    }
+    const open = makeUsdEvent({ stablecoin_id: meta.id, symbol: meta.symbol });
+    const off = published(T1, at, 0.98);
+    expect(decide(off).commands).toMatchObject([{ type: "upsert-pending", payload: { seenAt: T1, quoteObservedAt: at } }]);
+    expect(decide({ ...off, existing: open }).priceCoverage?.lastTrustedObservationAt).toBe(at);
+    expect(decide(published(T1, T1 - 1801, 0.98)).commands).toEqual([]);
+    const first = published(T0, at);
+    expect(first.asset.price).toBeCloseTo(0.99995, 6);
+    expect(decide({ ...first, existing: open }).commands).toEqual([{ type: "begin-recovery", id: 7, firstSeenAt: at, lastSeenAt: at }]);
+    const existing = { ...open, recovery_first_seen_at: at, recovery_last_seen_at: at, last_trusted_price_at: at,
+      price_coverage_gap_started_at: at, price_coverage_json: JSON.stringify({ intervals: [], atParIntervals: [[at, at]], lastObservationKind: "trusted-at-par" }) };
+    for (const input of [published(T1, at), published(T1, at - 1), published(T1, at, 1, "curve"), off]) {
+      expect(decide({ ...input, existing })).toMatchObject({ commands: [], seenEventIds: [7], priceCoverage: { lastTrustedObservationAt: at } });
+    }
+    expect(decide({ ...published(T1, at + 900, 1, "curve"), existing }).commands).toMatchObject([{ type: "close-event", closeReason: "recovered-primary" }]);
+  });
+
   it("does not build persistence from repeated polls of the same explicitly undated Kraken trade", () => {
     const asset = makeAsset({ price: 0.987, priceSource: "kraken", agreeSources: ["kraken"], priceObservedAt: null, priceUpdatedAt: null, priceObservedAtMode: "unknown" });
     for (const now of [T0, T0 + 900]) {
@@ -530,14 +531,25 @@ describe("decideDepegAsset", () => {
   });
 
   it.each([
-    ["a supported native-peg depeg through pending confirmation", 22_000_000, "confirmation-window+native-origin", false],
-    ["large-cap native-peg openings to pending confirmation", 2_000_000_000, "confirmation-window+large-cap+native-origin", true],
-  ])("routes %s", (_label, gnosis, expectedReason, expectSeenEventIds) => {
-    assertNativeOpening({ circulating: { gnosis }, nativePrice: 0.9758, expectedBps: -242, expectedReason, expectSeenEventIds });
-  });
-
-  it.each([60, 21_600, undefined])("routes extreme native-peg openings only with fresh original DEX clocks (%s)", (age) => {
-    assertNativeOpening({ circulating: { gnosis: 22_000_000 }, nativePrice: 0.2, expectedBps: -8000, expectedReason: "confirmation-window+extreme-move+native-origin", expectSeenEventIds: true, dexCorroboration: { price: 0.038379, tvl: 2_500_000, aggregateObservedAt: age == null ? undefined : T0 - age }, admitted: age === 60 });
+    [22e6, 0.9758, -242, "confirmation-window+native-origin", undefined],
+    [2e9, 0.9758, -242, "confirmation-window+large-cap+native-origin", undefined],
+    [22e6, 0.2, -8000, "confirmation-window+extreme-move+native-origin", 60],
+    [22e6, 0.2, -8000, null, 21_600], [22e6, 0.2, -8000, null, null],
+    [22e6, 0.2, -8000, null, undefined], [22e6, 0.2, -8000, null, "par"],
+  ] as const)("checks native opening at supply %s, price %s (%s bps), reason %s and DEX age %s", (gnosis, price, bps, reason, age) => {
+    const row = { stablecoin_id: BRZ, updated_at: T0_60 };
+    const d = decide({
+      now: T0, meta: brlMeta, ...brlPeg, nativePegQuote: brzQuote(price),
+      asset: brzAsset(0.191187, { priceSource: "coingecko", circulating: { gnosis } }),
+      dexRow: age === undefined ? undefined : age === "par" ? makeDexRow(0.1919, { ...row, aggregateObservedAt: T0_60 })
+        : makeDexRow(0.038379, { ...row, source_total_tvl: 2.5e6, aggregateObservedAt: age === null ? undefined : T0 - age }),
+      protocolSources: age === undefined || age === "par" ? undefined : twoProtos(0.038379, 0.038379, 2.5e6, T0_60),
+    });
+    expect(d.trackedCoinId).toBe(BRZ);
+    expect(d.seenEventIds).toEqual([]);
+    expect(d.commands).toMatchObject(reason ? [{ type: "upsert-pending", payload: { stablecoinId: BRZ, direction: "below", bps, price, pegReference: 1, reason } }] : []);
+    expect(d.diagnostics).toEqual(reason ? diag(`[depeg] Pending native-peg confirmation for BRZ: ${bps}bps against BRL quote`, "log")
+      : diag("[depeg] Withheld implausible BRL native quote for BRZ: reason=native-quote-extreme-move"));
   });
 
   it.each([60, 21_600, undefined])("requires fresh DEX support for an extreme native-quote veto at age %s", (age) => {
@@ -548,15 +560,6 @@ describe("decideDepegAsset", () => {
     });
     expect(d.commands.map(({ type }) => type)).toEqual(age === 60 ? [] : ["upsert-pending"]);
     expect(d.diagnostics.some(({ message }) => message.includes("Suppressed live depeg mutation"))).toBe(age === 60);
-  });
-
-  it.each([
-    ["an uncorroborated extreme native-peg opening as unavailable evidence", undefined],
-    ["an extreme native quote when a trusted DEX aggregate stays at peg", makeDexRow(0.1919, { stablecoin_id: BRZ, updated_at: T0_60, aggregateObservedAt: T0_60 })],
-  ])("withholds %s", (_label, dexRow) => {
-    const d = decide({ now: T0, asset: brzAsset(0.191187, { priceSource: "coingecko", circulating: { gnosis: 22_000_000 } }), meta: brlMeta, ...brlPeg, dexRow, nativePegQuote: brzQuote(0.2) });
-    expect(d.commands).toEqual([]);
-    expect(d.diagnostics).toEqual(withheldBrz);
   });
 
   it("withholds an above-peg native quote instead of opening a pending row", () => {
@@ -944,7 +947,8 @@ describe("decideDepegAsset", () => {
 
     it("cannot seed or advance escalation from local-fetch or clockless quotes", () => {
       const unseeded = makeUsdEvent({ started_at: t0 - 31 * D, peak_deviation_bps: -400 });
-      for (const extra of [{ priceObservedAtMode: "local_fetch" as const }, { priceObservedAt: null }]) {
+      const local = { priceObservedAtMode: "local_fetch" as const };
+      for (const extra of [local, { ...local, priceSource: "pyth+fluid-dex", priceConfidence: "high" as const }, { priceObservedAt: null }]) {
         expect(escOf(t0, unseeded, 0.93, extra)).toBeUndefined();
         expect(escOf(t0 + 900, armed, 0.93, extra)).toEqual(uEsc(400));
       }

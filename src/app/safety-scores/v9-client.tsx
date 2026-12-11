@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FilterSearchInput } from "@/components/filter-search-input";
 import { QueryFreshnessNotices } from "@/components/query-freshness-notices";
+import { SafetyPublicationNotice } from "@/components/safety-scores/publication-notice";
+import { useSafetyScoreFreshness } from "@/hooks/use-safety-score-freshness";
 import { TablePagination } from "@/components/table-pagination";
 import { TableToolbar } from "@/components/table-toolbar";
 import {
@@ -580,6 +582,7 @@ export function ReportCardsV9Client({
   );
 
   const liveData = reportCardsQuery.data;
+  const evidence = useSafetyScoreFreshness(liveData);
   // A live publication wins unless it is the same methodology and strictly
   // older than the build preview. A methodology change is never compared.
   const previewOutranksLive = initialPreview !== null
@@ -722,6 +725,7 @@ export function ReportCardsV9Client({
           },
         ]}
       />
+      <SafetyPublicationNotice evidence={evidence} />
       <SafetyScoresHero
         data={liveData ? {
           stats: headlineStats,

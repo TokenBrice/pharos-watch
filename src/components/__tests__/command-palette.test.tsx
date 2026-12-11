@@ -125,6 +125,7 @@ describe("CommandPalette", () => {
     });
   });
 
+  const search = (value: string) => fireEvent.change(screen.getByRole("combobox", { name: "Search" }), { target: { value } });
   function renderPalette() {
     return render(
       <QueryClientProvider client={queryClient}>
@@ -157,7 +158,7 @@ describe("CommandPalette", () => {
     });
     renderPalette();
     expect(useCoinStatesMock).toHaveBeenCalledWith({ enabled: true });
-    fireEvent.change(screen.getByRole("combobox", { name: "Search" }), { target: { value: "USDC" } });
+    search("USDC");
     const depegRow = screen.getByRole("option", { name: /^USD CoinDepeg/i });
     expect(depegRow.querySelector("[data-coin-state=depeg]")?.textContent).toContain("Depeg");
     // Calm coins add nothing: one state, one chip.
@@ -176,7 +177,7 @@ describe("CommandPalette", () => {
       queryClient.setQueryData(stressSignals.queryKey, { meta, data: { signals: {} } });
       queryClient.setQueryData(depegResolver.queryKey, { meta, data: { rows: [] } });
       renderPalette();
-      fireEvent.change(screen.getByRole("combobox", { name: "Search" }), { target: { value: "EURC" } });
+      search("EURC");
       const chip = screen.getByRole("option", { name: /EURCDepeg/ }).querySelector("[data-coin-state=depeg]");
       expect(chip?.getAttribute("title")).toBe(title);
     },
@@ -187,9 +188,7 @@ describe("CommandPalette", () => {
     queryClient.clear();
     renderPalette();
 
-    fireEvent.change(screen.getByRole("combobox", { name: "Search" }), {
-      target: { value: "USDC" },
-    });
+    search("USDC");
     expect(screen.getByRole("option", { name: /USD CoinUSDC/i }).textContent).not.toContain("$76.00B");
 
     act(() => {
@@ -215,7 +214,7 @@ describe("CommandPalette", () => {
       meta: { updatedAt: savedAt / 1000, ageSeconds: 0, status: "fresh", freshBudgetSec: 1, degradedBudgetSec: 2 },
     });
     renderPalette();
-    fireEvent.change(screen.getByRole("combobox", { name: "Search" }), { target: { value: "USDC" } });
+    search("USDC");
     expect(screen.getByRole("option", { name: /USD CoinUSDC/i }).textContent).not.toContain("As of");
     const reads = fetch.mock.calls.length;
     act(() => vi.advanceTimersByTime(1001));
@@ -232,7 +231,7 @@ describe("CommandPalette", () => {
       error: new Error("offline"), status: "error",
     });
     renderPalette();
-    fireEvent.change(screen.getByRole("combobox", { name: "Search" }), { target: { value: "USDC" } });
+    search("USDC");
     const row = screen.getByRole("option", { name: /USD CoinUSDC/i });
     expect(row.textContent).toContain("As of");
     fireEvent.click(row);
@@ -242,7 +241,7 @@ describe("CommandPalette", () => {
   it("keeps static navigation available when the producer clock is missing", () => {
     queryClient.setQueryData(STABLECOINS_QUERY_KEY, { data: stablecoinsPayload(), meta: null });
     renderPalette();
-    fireEvent.change(screen.getByRole("combobox", { name: "Search" }), { target: { value: "USDC" } });
+    search("USDC");
     const row = screen.getByRole("option", { name: /USD CoinUSDC/i });
     expect(row.textContent).not.toContain("$76.00B");
     fireEvent.click(row);
@@ -253,9 +252,7 @@ describe("CommandPalette", () => {
     window.gtag = vi.fn();
     renderPalette();
 
-    fireEvent.change(screen.getByRole("combobox", { name: "Search" }), {
-      target: { value: "USDT" },
-    });
+    search("USDT");
     fireEvent.keyDown(screen.getByRole("combobox", { name: "Search" }), { key: "Enter" });
 
     expect(window.gtag).toHaveBeenCalledWith("event", "palette_selected", {
@@ -268,24 +265,43 @@ describe("CommandPalette", () => {
     delete window.gtag;
   });
 
-  it("shows compact SafetyGradeBadge inline when grade data is cached", () => {
-    queryClient.setQueryData(FRONTEND_API_QUERY_DESCRIPTORS.reportCardsV9Table.queryKey, {
-      data: {
-        cards: [
-          { id: "usdc-circle", grade: "A", score: 86 },
-        ],
-      },
-      meta: { updatedAt: Date.now() / 1000, ageSeconds: 0, status: "fresh" },
+  const { reportCardsV9, reportCardsV9Table, safetyGrades } = FRONTEND_API_QUERY_DESCRIPTORS;
+  const cachedA = (updatedAt: number, status = "current", publicationGenerationId = "one") => ({
+    data: { updatedAt, publicationHealth: { status }, safetyScoreIdentity: { publicationGenerationId }, cards: [{ id: "usdc-circle", grade: "A" }] },
+  });
+
+  it.each([true, false])("uses one publication even when the newer gap arrives first: %s", (newerFirst) => {
+    const updatedAt = Math.floor(Date.now() / 1000);
+    const older = () => queryClient.setQueryData(reportCardsV9Table.queryKey, cachedA(updatedAt - 1));
+    const newer = () => queryClient.setQueryData(safetyGrades.queryKey, {
+      updatedAt, publicationStatus: "current", grades: [{ id: "usdc-circle", grade: null }, { id: "usdt-tether", grade: "NR" }],
     });
+    const [first, second] = newerFirst ? [newer, older] : [older, newer];
+    vi.useFakeTimers();
+    first();
     renderPalette();
-    fireEvent.change(screen.getByRole("combobox", { name: "Search" }), { target: { value: "USDC" } });
-    const row = screen.getByRole("option", { name: /USD Coin.*USDC/i });
-    expect(row.querySelector('[aria-label="Safety grade A"]')?.textContent).toBe("A");
+    expect(Boolean(screen.queryByLabelText("Safety grade A"))).toBe(!newerFirst);
+    act(() => { second(); vi.advanceTimersByTime(50); });
+    expect(screen.queryByLabelText("Safety grade A")).toBeNull();
+    expect(screen.getByLabelText("Safety grade NR")).toBeTruthy();
+  });
+
+  it.each(["held", "current", "conflict"])("ages cached grades and rejects a hold or identity conflict: %s", (state) => {
+    vi.useFakeTimers({ now: 1_800_000_000_000 });
+    const updatedAt = Math.floor(Date.now() / 1000) - 7_200;
+    queryClient.setQueryData(reportCardsV9Table.queryKey, cachedA(updatedAt));
+    queryClient.setQueryData(reportCardsV9.queryKey, state === "conflict" ? cachedA(updatedAt, "current", "two") : cachedA(updatedAt, state));
+    renderPalette();
+    act(() => vi.advanceTimersByTime(50)); // Hydrate before the age crossing.
+    expect(screen.queryByLabelText("Safety grade A")?.textContent).toBe(state === "current" ? "A" : undefined);
+    act(() => vi.advanceTimersByTime(950));
+    expect(screen.queryByLabelText("Safety grade A")).toBeNull();
   });
 
   it("shows Not graded only for active tokenized funds and suppresses cached grades on inactive funds", () => {
-    queryClient.setQueryData(FRONTEND_API_QUERY_DESCRIPTORS.reportCardsV9Table.queryKey, {
+    queryClient.setQueryData(reportCardsV9Table.queryKey, {
       data: {
+        updatedAt: Math.floor(Date.now() / 1000), publicationHealth: { status: "current" },
         cards: [
           { id: "buidl-blackrock", grade: "NR", score: null },
           { id: "msy-main-street", grade: "B", score: 75 },
@@ -295,8 +311,7 @@ describe("CommandPalette", () => {
       meta: { updatedAt: Date.now() / 1000, ageSeconds: 0, status: "fresh" },
     });
     renderPalette();
-    const input = screen.getByRole("combobox", { name: "Search" });
-    fireEvent.change(input, { target: { value: "BUIDL" } });
+    search("BUIDL");
     const activeRow = screen.getByRole("option", { name: /BlackRock USD Institutional Digital Liquidity Fund/i });
     expect(activeRow.textContent).toContain("Not graded");
     expect(activeRow.querySelector('[aria-label="Safety grade NR"]')).toBeNull();
@@ -305,7 +320,7 @@ describe("CommandPalette", () => {
       ["msy-main-street", /msY/i],
       ["bib01-backed", /bIB01/i],
     ] as const) {
-      fireEvent.change(input, { target: { value: query } });
+      search(query);
       const row = screen.getByRole("option", { name: pattern });
       expect(row.textContent).not.toContain("Not graded");
       expect(row.querySelector('[aria-label^="Safety grade"]')).toBeNull();
@@ -346,7 +361,7 @@ describe("CommandPalette", () => {
     fireEvent.click(screen.getByRole("option", { name: /Open watchlist in Portfolio \(2\)/i }));
     expect(pushMock).toHaveBeenCalledWith("/portfolio/?coins=usdc-circle,usds-sky");
 
-    fireEvent.change(screen.getByRole("combobox", { name: "Search" }), { target: { value: "usdc reserves" } });
+    search("usdc reserves");
     fireEvent.keyDown(screen.getByRole("combobox", { name: "Search" }), { key: "Enter" });
     expect(pushMock).toHaveBeenCalledWith("/stablecoin/usdc-circle/#reserves");
   });

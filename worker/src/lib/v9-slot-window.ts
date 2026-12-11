@@ -50,7 +50,12 @@ export interface V9SlotWindowOptions {
   onV9PublicationAlreadyAccepted?: (signal: AbortSignal, window: V9ExecutionWindow) => Promise<CronResult>;
 }
 
+export type V9SecondChanceIntent =
+  | { kind: "compute"; publicationGenerationId: string | null }
+  | { kind: "materialize"; publicationGenerationId: string };
+
 export interface V9ExecutionWindow {
+  secondChance?: V9SecondChanceIntent;
   slotStartedAtSec: number;
   deadlineMs: number;
   minimumRemainingMs: number;
@@ -373,14 +378,15 @@ export async function runV9AfterCoreWithinWindow(
   }
   const workerVersion = options.workerVersion;
 
-  let recoverAcceptedPublication = false;
+  let secondChance: V9SecondChanceIntent | undefined;
   if (options.v9PublicationSecondChance) {
     let acceptedAtSec: number | null;
-    let pendingRecovery = false;
+    secondChance = { kind: "compute", publicationGenerationId: null };
     try {
       acceptedAtSec = await loadV9PublicationHourAcceptedAtSec(options.db, options.slotStartedAt, options.signal);
       if (options.onV9PublicationAlreadyAccepted) {
         const recovery = await options.db.prepare(`SELECT
+          json_extract(p.value, '$.identity.publicationGenerationId') AS generation_id,
           CASE WHEN json_extract(m.value, '$.publicationGenerationId') = json_extract(p.value, '$.identity.publicationGenerationId')
             AND json_extract(m.value, '$.payloadSha256') = json_extract(p.value, '$.payloadSha256')
             AND json_extract(m.value, '$.projectionVersion') = ? THEN 0 ELSE 1 END AS pending,
@@ -389,8 +395,14 @@ export async function runV9AfterCoreWithinWindow(
           FROM cache p LEFT JOIN cache m ON m.key = ? LEFT JOIN cache f ON f.key = ? WHERE p.key = ?`)
           .bind(V9_PUBLIC_REPRESENTATION_VERSION, V9_PUBLIC_MATERIALIZATION_CACHE_KEY,
             SAFETY_SCORE_V9_CACHE_KEYS.publicMaterializationFailure, SAFETY_SCORE_V9_CACHE_KEYS.publication)
-          .first<{ pending: number; failed: number }>();
-        pendingRecovery = recovery?.pending === 1 && (acceptedAtSec !== null || recovery.failed === 0);
+          .first<{ generation_id: string; pending: number; failed: number }>();
+        if (recovery) {
+          if (!recovery.generation_id) throw new Error("Missing V9 recovery generation");
+          secondChance = {
+            kind: recovery.pending === 1 && (acceptedAtSec !== null || recovery.failed === 0) ? "materialize" : "compute",
+            publicationGenerationId: recovery.generation_id,
+          };
+        }
       }
     } catch (error) {
       if (options.signal?.aborted) throw error;
@@ -400,15 +412,15 @@ export async function runV9AfterCoreWithinWindow(
         code: error instanceof Error ? error.name : "Error",
       });
     }
-    if (acceptedAtSec != null && !pendingRecovery) {
+    if (acceptedAtSec != null && secondChance?.kind === "compute") {
       return neutralSkip("v9-publication-hourly-already-accepted", {
         lane: options.lane,
         coreSlotStartedAt,
         acceptedAtSec,
       });
     }
-    recoverAcceptedPublication = pendingRecovery;
   }
+  const recoverAcceptedPublication = secondChance?.kind === "materialize";
 
   if (options.yieldToV9Publication) {
     let duePublication: Awaited<ReturnType<typeof loadDueV9PublicationSlot>>;
@@ -543,6 +555,7 @@ export async function runV9AfterCoreWithinWindow(
 
         const execute = recoverAcceptedPublication ? options.onV9PublicationAlreadyAccepted! : run;
         return execute(signal, {
+          ...(secondChance ? { secondChance } : {}),
           slotStartedAtSec: options.slotStartedAt,
           deadlineMs,
           minimumRemainingMs: options.minimumRemainingMs,

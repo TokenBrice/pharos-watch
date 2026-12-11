@@ -119,6 +119,21 @@ describe("StablecoinDetailClient", () => {
     check(true);
   });
 
+  it.each([[7_200, "current", "A"], [7_201, "current", null], [0, "held", null]] as const)(
+    "only passes a current grade to History at age %s, status %s", (age, status, grade) => {
+      const now = 1_800_000_000;
+      const clock = vi.spyOn(Date, "now").mockReturnValue(now * 1000);
+      const reportCard = v9({ id: ID, grade: "A" });
+      const response = v9Res({ cards: [reportCard], updatedAt: now - age });
+      response.publicationHealth.status = status;
+      mockReady({ reportCard, reportCardsResponse: response });
+      mount(USDS, { depegHistoryPreview: PREVIEW });
+      clock.mockRestore();
+      expect(tid("history-tabs").getAttribute("data-live")).toBe(grade);
+      expect(tid("history-tabs").dataset.rated).toBe(String(grade !== null));
+    },
+  );
+
   it("keeps the History shell outside the viewport gate with preview, and lazy without preview", () => {
     useNearMock.mockImplementation(() => ({ ref: () => {}, near: false }));
     const { container: c, unmount } = renderDetail(USDS, { depegHistoryPreview: PREVIEW });

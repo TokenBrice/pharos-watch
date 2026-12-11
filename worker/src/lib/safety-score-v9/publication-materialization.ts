@@ -20,6 +20,7 @@ export type SafetyScoreV9PublicMaterializationRunResult =
   | { status: "skipped"; reason: "insufficient-budget"; remainingMs: number; requiredMs: number };
 
 export interface SafetyScoreV9PublicMaterializationRetryOptions {
+  expectedPublicationGenerationId?: string;
   /** Skip generations that already recorded a failed recovery attempt. */
   skipPriorFailedGeneration?: boolean;
 }
@@ -126,6 +127,11 @@ export async function retryPendingSafetyScoreV9PublicMaterialization(
     checkBudget();
     return { status: "skipped", publishedAtSec: null, publicationGenerationId: null,
       reason: "v9-public-materialization-retry-source-unavailable", budgetMs };
+  }
+  // The accepted pointer can move between slot election and acquisition of the memory lease.
+  if (options?.expectedPublicationGenerationId && options.expectedPublicationGenerationId !== row.generation_id) {
+    return { status: "superseded", publishedAtSec: null, publicationGenerationId: options.expectedPublicationGenerationId,
+      reason: "v9-public-materialization-retry-superseded", budgetMs };
   }
   if (row.materialized === 1) return null;
   if (options?.skipPriorFailedGeneration && row.failed === 1) {

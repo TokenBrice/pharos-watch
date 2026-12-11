@@ -92,8 +92,10 @@ function claimMessage(
   });
 }
 
+const donorMessage = claimMessage(donorAccount);
+
 async function claim(
-  message: string,
+  message: string = donorMessage,
   options: {
     signer?: typeof donorAccount;
     signature?: string;
@@ -110,14 +112,28 @@ async function claim(
   return handleDonorKeyClaim(db, makeJsonRequest(CLAIM_URL, body), { rateLimiter: limiter, pepper }, options.nowSec ?? NOW_SEC);
 }
 
+async function expectRefusal(response: Response, status: number, reason: string, keys = 0) {
+  expect(response.status).toBe(status);
+  await expect(response.json()).resolves.toMatchObject({ reason });
+  expect(countApiKeys()).toBe(keys);
+}
+
 async function issuedKey(response: Response) {
   const payload = DonorKeyClaimResponseSchema.parse(await response.json());
   if (payload.status !== "issued") throw new Error(`expected an issued key, got ${payload.status}`);
   return payload;
 }
 
-function gradeCards(cards: NonNullable<Parameters<typeof makeReportCardsV9Response>[0]>["cards"]) {
-  return vi.mocked(loadActiveSafetyScoreIndex).mockResolvedValue({ kind: "v9", snapshot: makeReportCardsV9Response({ cards }) });
+async function expectValidToken(response: Response) {
+  const { token } = await issuedKey(response);
+  await expect(authenticateApiKey(db, token, PEPPER)).resolves.toMatchObject({ kind: "valid" });
+}
+
+function gradeCards(
+  cards: NonNullable<Parameters<typeof makeReportCardsV9Response>[0]>["cards"] = [makeWorkerV9Card({ id: "usdc-circle", grade: "B" })],
+  updatedAt = NOW_SEC,
+) {
+  return vi.mocked(loadActiveSafetyScoreIndex).mockResolvedValue({ kind: "v9", snapshot: makeReportCardsV9Response({ cards, updatedAt }) });
 }
 
 /** A database whose statements containing `fragment` throw; `state.failed` records that one did. */
@@ -135,7 +151,7 @@ beforeEach(() => {
   claimSwitch.open = true;
   resetApiKeyStateForTests();
   vi.mocked(loadActiveSafetyScoreIndex).mockReset();
-  gradeCards([makeWorkerV9Card({ id: "usdc-circle", grade: "B" })]);
+  gradeCards();
   ({ sqlite, db } = createLatestSchemaSqlite());
 });
 
@@ -151,10 +167,8 @@ describe("POST /api/donor-key-claims", () => {
     const response = await handleDonorKeyClaim(db, new Request(CLAIM_URL, { method: "POST", body: "bad" }), {
       rateLimiter: { limit }, pepper: PEPPER,
     }, NOW_SEC);
-    expect(response.status).toBe(403);
-    await expect(response.json()).resolves.toMatchObject({ reason: "claims_closed" });
+    await expectRefusal(response, 403, "claims_closed");
     expect(limit).not.toHaveBeenCalled();
-    expect(countApiKeys()).toBe(0);
   });
 
   it.each([
@@ -164,24 +178,20 @@ describe("POST /api/donor-key-claims", () => {
   ] as const)("distinguishes unavailable grades from insufficient donations for %s", async (account, status, reason) => {
     gradeCards([]);
     const response = await claim(claimMessage(account), { signer: account });
-    expect(response.status).toBe(status);
     expect(response.headers.get("Cache-Control")).toBe("no-store");
     if (status === 503) expect(response.headers.get("Retry-After")).toBe("60");
-    await expect(response.json()).resolves.toMatchObject({ reason });
-    expect(countApiKeys()).toBe(0);
+    await expectRefusal(response, status, reason);
   });
 
   it.each(["not-json", JSON.stringify({ message: "missing signature" })])("rejects an invalid JSON body without issuing a key", async (body) => {
     const response = await handleDonorKeyClaim(db, new Request(CLAIM_URL, {
       method: "POST", headers: { "Content-Type": "application/json" }, body,
     }), { rateLimiter: allowLimiter, pepper: PEPPER }, NOW_SEC);
-    expect(response.status).toBe(400);
-    await expect(response.json()).resolves.toMatchObject({ reason: "body_invalid" });
-    expect(countApiKeys()).toBe(0);
+    await expectRefusal(response, 400, "body_invalid");
   });
 
   it("issues one donor key for an eligible wallet and records the claim", async () => {
-    const response = await claim(claimMessage(donorAccount));
+    const response = await claim();
 
     expect(response.status).toBe(201);
     expect(response.headers.get("Cache-Control")).toBe("no-store");
@@ -207,36 +217,40 @@ describe("POST /api/donor-key-claims", () => {
 
   it("treats pipeline-gap donations as temporarily unavailable rather than outside the grade band", async () => {
     gradeCards([makeReportCardsV9PipelineGapCard("control", "A", { id: "usdc-circle" })]);
-    const response = await claim(claimMessage(donorAccount));
-    expect(response.status).toBe(503);
-    await expect(response.json()).resolves.toMatchObject({ reason: "grade_unavailable" });
-    expect(countApiKeys()).toBe(0);
+    await expectRefusal(await claim(), 503, "grade_unavailable");
   });
 
   it.each(["C", "NR"] as const)("excludes donations when the current grade is %s", async (grade) => {
     gradeCards([makeWorkerV9Card({ id: "usdc-circle", grade })]);
-    const response = await claim(claimMessage(donorAccount));
+    const response = await claim();
     expect(response.status).toBe(403);
     await expect(response.json()).resolves.toMatchObject({ reason: "ineligible", qualifyingUsd: 0, countedAssets: [] });
     expect(countApiKeys()).toBe(0);
   });
 
-  it.each(["held", "error"] as const)("fails closed when current grades are %s", async (kind) => {
-    vi.mocked(loadActiveSafetyScoreIndex).mockResolvedValue(kind === "held" ? {
-      kind, reason: "v9-publication-held", detail: "held", snapshot: makeReportCardsV9Response(),
+  it.each(["held", "error", 7_201, -1, NaN] as const)("refuses new claims and extensions without writes for %s", async (kind) => {
+    gradeCards(undefined, NOW_SEC - 7_200);
+    await issuedKey(await claim());
+    sqlite.exec("DELETE FROM api_key_donor_credits; UPDATE api_keys SET expires_at = 1800000000");
+    if (typeof kind === "number") gradeCards(undefined, NOW_SEC - kind);
+    else vi.mocked(loadActiveSafetyScoreIndex).mockResolvedValue(kind === "held" ? {
+      kind, reason: "v9-publication-held", detail: "held", snapshot: makeReportCardsV9Response({ updatedAt: NOW_SEC }),
     } : {
       kind, reason: "v9-snapshot-unavailable", detail: "unavailable", snapshot: null,
     });
 
-    const response = await claim(claimMessage(donorAccount));
-    expect(response.status).toBe(503);
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
-    await expect(response.json()).resolves.toMatchObject({ reason: "safety_scores_unavailable" });
-    expect(countApiKeys()).toBe(0);
+    const changes = () => sqlite.prepare("SELECT total_changes()").get();
+    const before = changes();
+    for (const signer of [thresholdAccount, donorAccount]) {
+      const response = await claim(claimMessage(signer), { signer });
+      expect(response.headers.get("Cache-Control")).toBe("no-store");
+      await expectRefusal(response, 503, "safety_scores_unavailable", 1);
+      expect(changes()).toEqual(before);
+    }
   });
 
   it("preserves issued access and terminal replay after a grade downgrade", async () => {
-    const payload = await issuedKey(await claim(claimMessage(donorAccount)));
+    const payload = await issuedKey(await claim());
     vi.mocked(loadActiveSafetyScoreIndex).mockClear();
     gradeCards([makeWorkerV9Card({ id: "usdc-circle", grade: "C" })]);
 
@@ -248,10 +262,12 @@ describe("POST /api/donor-key-claims", () => {
     expect(loadActiveSafetyScoreIndex).not.toHaveBeenCalled();
   });
 
+  const DAY = 86_400;
+  const at0 = TERM_DONATION_SEC + 3 * 3600;
+  const sign = (nonce: string, at: number) => claim(claimMessage(termAccount, { nonce, issuedAtSec: at }), { signer: termAccount, nowSec: at });
+
   it("credits each later donation once: a live key grows from its expiry, a lapsed one from the signature", async () => {
-    const DAY = 86_400;
-    const at0 = TERM_DONATION_SEC + 3 * 3600;
-    const sign = (nonce: string, at: number) => claim(claimMessage(termAccount, { nonce, issuedAtSec: at }), { signer: termAccount, nowSec: at });
+    gradeCards(undefined, at0);
     const extendedTo = async (response: Response) => DonorKeyClaimResponseSchema.parse(await response.json()).key.expiresAt;
     // As if the $10 row was listed after the claim, with the key at the given expiry.
     const uncredit = (expiresAt: number) => sqlite.exec(
@@ -277,9 +293,7 @@ describe("POST /api/donor-key-claims", () => {
   });
 
   it("does not burn donations when a concurrent extension wins the expiry CAS", async () => {
-    const DAY = 86_400;
-    const at0 = TERM_DONATION_SEC + 3 * 3600;
-    const sign = (nonce: string, at: number) => claim(claimMessage(termAccount, { nonce, issuedAtSec: at }), { signer: termAccount, nowSec: at });
+    gradeCards(undefined, at0);
     await issuedKey(await sign("raceburn00000001", at0));
     // Leave the $10 transfer donation uncredited on an expiring key.
     sqlite.exec(
@@ -298,30 +312,26 @@ describe("POST /api/donor-key-claims", () => {
     db = createSqliteD1(sqlite);
 
     // The loser recorded no credits, so a later re-sign still buys 30 days.
-    expect(
-      (sqlite.prepare("SELECT COUNT(*) AS n FROM api_key_donor_transfer_credits WHERE transfer_discriminator = 'log:2'").get() as { n: number }).n,
-    ).toBe(0);
+    const credits = sqlite.prepare("SELECT COUNT(*) AS n FROM api_key_donor_transfer_credits WHERE transfer_discriminator = 'log:2'");
+    expect(credits.get()).toEqual({ n: 0 });
     const later = at0 + 180;
     const extended = DonorKeyClaimResponseSchema.parse(await (await sign("raceburn00000003", later)).json());
     expect(extended.key.expiresAt).toBe(at0 + 76 * DAY);
-    expect(
-      (sqlite.prepare("SELECT COUNT(*) AS n FROM api_key_donor_transfer_credits WHERE transfer_discriminator = 'log:2'").get() as { n: number }).n,
-    ).toBe(1);
+    expect(credits.get()).toEqual({ n: 1 });
   });
 
   it("never lifts an operator-set expiry or extends a key moved off the donor tier", async () => {
-    const DAY = 86_400;
     const resign = (nonce: string) => claim(claimMessage(donorAccount, { nonce }));
     const stored = () => (sqlite.prepare("SELECT expires_at FROM api_keys").get() as { expires_at: number | null }).expires_at;
     // A no-expiry-terms wallet whose key an operator gave an expiry.
-    expect((await issuedKey(await claim(claimMessage(donorAccount)))).key.expiresAt).toBeNull();
+    expect((await issuedKey(await claim())).key.expiresAt).toBeNull();
     sqlite.exec(`UPDATE api_keys SET expires_at = ${NOW_SEC + DAY}`);
     await expect((await resign("termsresign00001")).json()).resolves.toMatchObject({ reason: "claim_exists" });
     // A later-listed $6 waits for its grade, then extends pro rata from the current expiry.
     sqlite.exec("DELETE FROM api_key_donor_credits WHERE tx_hash = '0xaa02'");
     gradeCards([]);
     await expect((await resign("termsresign00002")).json()).resolves.toMatchObject({ reason: "grade_unavailable" });
-    gradeCards([makeWorkerV9Card({ id: "usdc-circle", grade: "B" })]);
+    gradeCards();
     const extended = DonorKeyClaimResponseSchema.parse(await (await resign("termsresign00003")).json());
     expect([extended.key.expiresAt, stored()]).toEqual([NOW_SEC + 19 * DAY, NOW_SEC + 19 * DAY]);
     // Moved to a paid plan: terminal before grading, and the compare-and-set fences a racing move.
@@ -338,7 +348,7 @@ describe("POST /api/donor-key-claims", () => {
   it("enforces the issued donor key's ten-request minute quota through the access gate", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW_SEC * 1000);
-    const payload = await issuedKey(await claim(claimMessage(donorAccount)));
+    const payload = await issuedKey(await claim());
     expect(payload.key.expiresAt).toBeNull();
     const env = createWorkerEnv({ DB: db, API_KEY_HASH_PEPPER: PEPPER });
     const request = new Request("https://api.pharos.watch/api/stablecoins", {
@@ -363,7 +373,7 @@ describe("POST /api/donor-key-claims", () => {
   });
 
   it("keeps the wallet mapped to its key across an admin rotation", async () => {
-    const payload = await issuedKey(await claim(claimMessage(donorAccount)));
+    const payload = await issuedKey(await claim());
     const { id } = sqlite.prepare("SELECT id FROM api_keys WHERE key_prefix = ?").get(payload.key.keyPrefix) as { id: number };
     const rotated = await rotateApiKey(db, PEPPER, id, NOW_SEC + 60);
     expect(rotated).not.toBeInstanceOf(Response);
@@ -374,7 +384,7 @@ describe("POST /api/donor-key-claims", () => {
   });
 
   it.each(["UPDATE api_key_donor_claims", "UPDATE api_keys"])("rolls back rotation when %s fails", async (failingSql) => {
-    const payload = await issuedKey(await claim(claimMessage(donorAccount)));
+    const payload = await issuedKey(await claim());
     const original = sqlite.prepare("SELECT * FROM api_keys").get() as { id: number };
     const flaky = createSqliteD1(sqlite, {
       onRun(sql) {
@@ -396,7 +406,7 @@ describe("POST /api/donor-key-claims", () => {
   });
 
   it("lets only one concurrent rotation win and keeps the donor mapping attached", async () => {
-    await claim(claimMessage(donorAccount));
+    await claim();
     const { id } = sqlite.prepare("SELECT id FROM api_keys").get() as { id: number };
 
     const rotations = await Promise.all([
@@ -416,12 +426,9 @@ describe("POST /api/donor-key-claims", () => {
     ["an orphaned claim whose key row is gone", "DELETE FROM api_keys", 409, "claim_orphaned", 0],
     ["a key an operator deactivated", "UPDATE api_keys SET is_active = 0", 403, "claim_revoked", 1],
   ] as const)("keeps %s terminal", async (_label, sql, status, reason, keys) => {
-    expect((await claim(claimMessage(donorAccount))).status).toBe(201);
+    expect((await claim()).status).toBe(201);
     sqlite.exec(sql);
-    const response = await claim(claimMessage(donorAccount, { nonce: "eeeeeeeeeeeeeeee" }));
-    expect(response.status).toBe(status);
-    await expect(response.json()).resolves.toMatchObject({ reason });
-    expect(countApiKeys()).toBe(keys);
+    await expectRefusal(await claim(claimMessage(donorAccount, { nonce: "eeeeeeeeeeeeeeee" })), status, reason, keys);
   });
 
   it("still returns the token when the post-commit id lookup fails", async () => {
@@ -444,8 +451,8 @@ describe("POST /api/donor-key-claims", () => {
     const response = await handleDonorKeyClaim(
       flaky,
       makeJsonRequest(CLAIM_URL, {
-        message: claimMessage(donorAccount),
-        signature: await donorAccount.signMessage({ message: claimMessage(donorAccount) }),
+        message: donorMessage,
+        signature: await donorAccount.signMessage({ message: donorMessage }),
       }),
       { rateLimiter: allowLimiter, pepper: PEPPER },
       NOW_SEC,
@@ -454,34 +461,29 @@ describe("POST /api/donor-key-claims", () => {
     expect(response.status).toBe(201);
     expect(countApiKeys()).toBe(1);
     expect((sqlite.prepare("SELECT COUNT(*) AS n FROM api_key_audit_log").get() as { n: number }).n).toBe(0);
-    const payload = await issuedKey(response);
-    await expect(authenticateApiKey(db, payload.token, PEPPER)).resolves.toMatchObject({ kind: "valid" });
+    await expectValidToken(response);
   });
 
   it("rolls back an issuance outage and allows a clean retry", async () => {
     const { failing, state } = failingOn("INSERT INTO api_key_donor_claims");
     db = failing;
-    const failedResponse = await claim(claimMessage(donorAccount));
-    expect(failedResponse.status).toBe(503);
-    await expect(failedResponse.json()).resolves.toMatchObject({ reason: "issue_failed" });
+    const failedResponse = await claim();
+    await expectRefusal(failedResponse, 503, "issue_failed");
     expect(state.failed).toBe(true);
-    expect(countApiKeys()).toBe(0);
     expect(sqlite.prepare("SELECT COUNT(*) AS n FROM api_key_donor_claims").get()).toEqual({ n: 0 });
     db = createSqliteD1(sqlite);
-    const response = await claim(claimMessage(donorAccount));
+    const response = await claim();
     expect(response.status).toBe(201);
-    const payload = await issuedKey(response);
-    await expect(authenticateApiKey(db, payload.token, PEPPER)).resolves.toMatchObject({ kind: "valid" });
+    await expectValidToken(response);
   });
 
   it("preserves the issued token when audit insertion fails", async () => {
     const { failing, state } = failingOn("INSERT INTO api_key_audit_log");
     db = failing;
-    const response = await claim(claimMessage(donorAccount));
+    const response = await claim();
     expect(response.status).toBe(201);
     expect(state.failed).toBe(true);
-    const payload = await issuedKey(response);
-    await expect(authenticateApiKey(db, payload.token, PEPPER)).resolves.toMatchObject({ kind: "valid" });
+    await expectValidToken(response);
     expect(countApiKeys()).toBe(1);
     expect(sqlite.prepare("SELECT COUNT(*) AS n FROM api_key_donor_claims").get()).toEqual({ n: 1 });
     expect(sqlite.prepare("SELECT COUNT(*) AS n FROM api_key_audit_log").get()).toEqual({ n: 0 });
@@ -492,22 +494,16 @@ describe("POST /api/donor-key-claims", () => {
     ["the rate limit binding is missing", { limiter: undefined }, "rate_limiter_missing"],
     ["the API key pepper is unset", { pepper: undefined }, "pepper_missing"],
   ] as const)("answers 503 when %s", async (_label, options, reason) => {
-    const response = await claim(claimMessage(donorAccount), options);
-    expect(response.status).toBe(503);
-    await expect(response.json()).resolves.toMatchObject({ reason });
-    expect(countApiKeys()).toBe(0);
+    await expectRefusal(await claim(donorMessage, options), 503, reason);
   });
 
   it("answers 409 on a replayed message without issuing a second key", async () => {
-    const message = claimMessage(donorAccount);
-    const signature = await donorAccount.signMessage({ message });
+    const signature = await donorAccount.signMessage({ message: donorMessage });
 
-    expect((await claim(message, { signature })).status).toBe(201);
-    const replay = await claim(message, { signature });
+    expect((await claim(donorMessage, { signature })).status).toBe(201);
+    const replay = await claim(donorMessage, { signature });
 
-    expect(replay.status).toBe(409);
-    await expect(replay.json()).resolves.toMatchObject({ reason: "claim_exists" });
-    expect(countApiKeys()).toBe(1);
+    await expectRefusal(replay, 409, "claim_exists", 1);
   });
 
   it("issues exactly one key when two first claims race", async () => {
@@ -518,7 +514,7 @@ describe("POST /api/donor-key-claims", () => {
 
     expect([first.status, second.status].sort()).toEqual([201, 409]);
     expect(countApiKeys()).toBe(1);
-    expect((sqlite.prepare("SELECT COUNT(*) AS n FROM api_key_donor_claims").get() as { n: number }).n).toBe(1);
+    expect(sqlite.prepare("SELECT COUNT(*) AS n FROM api_key_donor_claims").get()).toEqual({ n: 1 });
   });
 
   it.each([
@@ -533,39 +529,31 @@ describe("POST /api/donor-key-claims", () => {
   });
 
   it.each([
-    ["wrong domain", () => claimMessage(donorAccount).replace("pharos.watch wants", "evil.example wants")],
-    ["wrong URI", () => claimMessage(donorAccount).replace("URI: https://pharos.watch/api/", "URI: https://evil.example/api/")],
-    ["wrong chain", () => claimMessage(donorAccount).replace("Chain ID: 1", "Chain ID: 137")],
-    ["expired", () => claimMessage(donorAccount, { issuedAtSec: NOW_SEC - 600 })],
-    ["issued in the future", () => claimMessage(donorAccount, { issuedAtSec: NOW_SEC + 600 })],
-    ["tampered statement", () => claimMessage(donorAccount).replace("Claim or extend your Pharos supporter API key", "Approve this transfer")],
-    ["unparseable Issued At", () => claimMessage(donorAccount).replace(/Issued At: .*/, "Issued At: garbage")],
-    ["far-future expiration", () => claimMessage(donorAccount).replace(/Expiration Time: .*/, "Expiration Time: 2099-01-01T00:00:00.000Z")],
-    ["SIWE version 2", () => claimMessage(donorAccount).replace("Version: 1", "Version: 2")],
-    ["short nonce", () => claimMessage(donorAccount, { nonce: "abc" })],
-    ["trailing text", () => `${claimMessage(donorAccount)}\nResources:\n- https://evil.example`],
-    ["not-before in the future", () => `${claimMessage(donorAccount)}\nNot Before: 2099-01-01T00:00:00.000Z`],
-  ])("rejects a %s claim message with 400", async (_label, build) => {
-    const response = await claim(build());
-
-    expect(response.status).toBe(400);
-    await expect(response.json()).resolves.toMatchObject({ reason: "siwe_invalid" });
-    expect(countApiKeys()).toBe(0);
+    ["wrong domain", donorMessage.replace("pharos.watch wants", "evil.example wants")],
+    ["wrong URI", donorMessage.replace("URI: https://pharos.watch/api/", "URI: https://evil.example/api/")],
+    ["wrong chain", donorMessage.replace("Chain ID: 1", "Chain ID: 137")],
+    ["expired", claimMessage(donorAccount, { issuedAtSec: NOW_SEC - 600 })],
+    ["issued in the future", claimMessage(donorAccount, { issuedAtSec: NOW_SEC + 600 })],
+    ["tampered statement", donorMessage.replace("Claim or extend your Pharos supporter API key", "Approve this transfer")],
+    ["unparseable Issued At", donorMessage.replace(/Issued At: .*/, "Issued At: garbage")],
+    ["far-future expiration", donorMessage.replace(/Expiration Time: .*/, "Expiration Time: 2099-01-01T00:00:00.000Z")],
+    ["SIWE version 2", donorMessage.replace("Version: 1", "Version: 2")],
+    ["short nonce", claimMessage(donorAccount, { nonce: "abc" })],
+    ["trailing text", `${donorMessage}\nResources:\n- https://evil.example`],
+    ["not-before in the future", `${donorMessage}\nNot Before: 2099-01-01T00:00:00.000Z`],
+  ] as const)("rejects a %s claim message with 400", async (_label, message) => {
+    await expectRefusal(await claim(message), 400, "siwe_invalid");
   });
 
   it.each([
     ["from another wallet", { signer: strangerAccount }],
     ["that is malformed", { signature: `0x${"00".repeat(65)}` }],
   ] as const)("rejects a signature %s with 400", async (_label, options) => {
-    const response = await claim(claimMessage(donorAccount), options);
-    expect(response.status).toBe(400);
-    await expect(response.json()).resolves.toMatchObject({ reason: "signature_invalid" });
-    expect(countApiKeys()).toBe(0);
+    await expectRefusal(await claim(donorMessage, options), 400, "signature_invalid");
   });
 
   it.each(["declared", "streamed"])("rejects a %s body over the 4 KB cap before eligibility or issuance", async (mode) => {
-    const message = claimMessage(donorAccount);
-    const body = JSON.stringify({ message, signature: await donorAccount.signMessage({ message }), padding: "x".repeat(5000) });
+    const body = JSON.stringify({ message: donorMessage, signature: await donorAccount.signMessage({ message: donorMessage }), padding: "x".repeat(5000) });
     const bytes = new TextEncoder().encode(body);
     const request = new Request(CLAIM_URL, {
       method: "POST",
@@ -580,19 +568,15 @@ describe("POST /api/donor-key-claims", () => {
       duplex: "half",
     } as RequestInit & { duplex: "half" });
     const response = await handleDonorKeyClaim(db, request, { rateLimiter: allowLimiter, pepper: PEPPER }, NOW_SEC);
-    expect(response.status).toBe(413);
-    await expect(response.json()).resolves.toMatchObject({ reason: "body_invalid" });
-    expect(countApiKeys()).toBe(0);
+    await expectRefusal(response, 413, "body_invalid");
     expect(loadActiveSafetyScoreIndex).not.toHaveBeenCalled();
   });
 
   it("answers 429 when the IP rate limiter denies the claim", async () => {
-    const response = await claim(claimMessage(donorAccount), { limiter: denyLimiter });
+    const response = await claim(donorMessage, { limiter: denyLimiter });
 
-    expect(response.status).toBe(429);
+    await expectRefusal(response, 429, "rate_limited");
     expect(response.headers.get("Retry-After")).toBe("60");
-    await expect(response.json()).resolves.toMatchObject({ reason: "rate_limited" });
-    expect(countApiKeys()).toBe(0);
   });
 
   it.each([["2001:0DB8:1:0002::abcd", "2001:db8:1:2::/64"], ["::ffff:192.0.2.1", "192.0.2.1"], ["garbage", "unknown"]])(
@@ -622,9 +606,7 @@ describe("POST /api/donor-key-claims", () => {
         NOW_SEC,
       );
 
-      expect(response.status).toBe(503);
-      await expect(response.json()).resolves.toMatchObject({ reason: "donations_ledger_invalid" });
-      expect(countApiKeys()).toBe(0);
+      await expectRefusal(response, 503, "donations_ledger_invalid");
     } finally {
       vi.doUnmock("@shared/data/funding/donations.json");
     }

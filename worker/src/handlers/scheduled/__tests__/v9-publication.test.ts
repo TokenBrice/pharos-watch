@@ -47,30 +47,22 @@ interface CapturedInsert {
 
 function capturingRuntime(): { scheduledRuntime: ScheduledRuntimeContext; inserts: CapturedInsert[] } {
   const inserts: CapturedInsert[] = [];
-  const scheduledRuntime = makeScheduledRuntime({
-    db: makeNoopD1({
-      prepare: (sql: string) => ({
-        bind: (...bindings: unknown[]) => ({
-          run: async () => {
-            inserts.push({ sql, bindings });
-            return { success: true };
-          },
-        }),
+  const scheduledRuntime = runtime(makeNoopD1({
+    prepare: (sql: string) => ({
+      bind: (...bindings: unknown[]) => ({
+        run: async () => {
+          inserts.push({ sql, bindings });
+          return { success: true };
+        },
       }),
     }),
-    env: {} as ScheduledRuntimeContext["env"],
-    cron: "22 * * * *",
-    scheduleKey: "v9PublicationOffset",
-    scheduledTimeMs: 1_800_000,
-    slotStartedAt: 1_800,
-    workerVersion: "worker-v1",
-  });
+  }));
   return { scheduledRuntime, inserts };
 }
 
-function runtime(): ScheduledRuntimeContext {
+function runtime(db = {} as D1Database): ScheduledRuntimeContext {
   return makeScheduledRuntime({
-    db: {} as D1Database,
+    db,
     env: {} as ScheduledRuntimeContext["env"],
     cron: "22 * * * *",
     scheduleKey: "v9PublicationOffset",
@@ -152,25 +144,19 @@ describe("V9 publication scheduling", () => {
     },
   );
 
-  it("uses the accepted-hour branch only for materialization recovery", async () => {
+  it.each(["off", "on"])("recovers the elected generation without computing (Queue %s)", async (mode) => {
     const scheduledRuntime = runtime();
     scheduledRuntime.cron = "52 * * * *";
+    (scheduledRuntime.env as { WORKER_V9_QUEUE_MODE?: string }).WORKER_V9_QUEUE_MODE = mode;
     mocks.runV9AfterCoreWithinWindow.mockImplementation(async (options) =>
-      options.onV9PublicationAlreadyAccepted(new AbortController().signal, { deadlineMs: 1_980_000 }));
-    mocks.recoverSafetyScoreV9PublicMaterialization.mockResolvedValue({ status: "ok", itemCount: 1 });
-    await runV9PublicationSlot(scheduledRuntime);
-    expect(mocks.recoverSafetyScoreV9PublicMaterialization).toHaveBeenCalledWith(scheduledRuntime.db, expect.any(AbortSignal), 1_980_000);
-    expect(mocks.computeSafetyScoreV9).not.toHaveBeenCalled();
-  });
-
-  it("tolerates malformed recovery metadata when WORKER_V9_QUEUE_MODE is on", async () => {
-    const scheduledRuntime = runtime();
-    scheduledRuntime.cron = "52 * * * *";
-    (scheduledRuntime.env as { WORKER_V9_QUEUE_MODE?: string }).WORKER_V9_QUEUE_MODE = "on";
-    mocks.runV9AfterCoreWithinWindow.mockImplementation(async (options) =>
-      options.onV9PublicationAlreadyAccepted(new AbortController().signal, { deadlineMs: 1_980_000 }));
+      options.onV9PublicationAlreadyAccepted(new AbortController().signal, {
+        deadlineMs: 1_980_000, secondChance: { kind: "materialize", publicationGenerationId: "accepted" },
+      }));
     mocks.recoverSafetyScoreV9PublicMaterialization.mockResolvedValue({ status: "ok", itemCount: 1, metadata: "{bad-json" });
     await expect(runV9PublicationSlot(scheduledRuntime)).resolves.toEqual(published);
+    expect(mocks.recoverSafetyScoreV9PublicMaterialization).toHaveBeenCalledWith(
+      scheduledRuntime.db, expect.any(AbortSignal), 1_980_000, { expectedPublicationGenerationId: "accepted" });
+    expect(mocks.computeSafetyScoreV9).not.toHaveBeenCalled();
   });
 
   it.each([["on", true], ["off", false], ["ON", false]] as const)("defers public materialization only for literal %s", async (mode, expected) => {
