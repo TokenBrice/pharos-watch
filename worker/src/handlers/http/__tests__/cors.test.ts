@@ -63,7 +63,7 @@ describe("cors helpers", () => {
     expect(preflight?.headers.get("Access-Control-Allow-Origin")).toBe("*");
     expect(preflight?.headers.get("Cross-Origin-Resource-Policy")).toBe("cross-origin");
     expect(preflight?.headers.get("Vary")).toBeNull();
-    expect(preflight?.headers.get("Content-Security-Policy")).toBe("default-src 'none'; frame-ancestors 'none'");
+    expect(preflight?.headers.get("Content-Security-Policy")).toBe("default-src 'none'; img-src data:; frame-ancestors 'none'");
 
     const response = addCorsHeaders(
       new Response("<svg/>", { headers: { Vary: "Origin" } }),
@@ -73,6 +73,6 @@ describe("cors helpers", () => {
     expect(response.headers.get("Access-Control-Allow-Origin")).toBe("*");
     expect(response.headers.get("Cross-Origin-Resource-Policy")).toBe("cross-origin");
     expect(response.headers.get("Vary")).toBeNull();
-    expect(response.headers.get("Content-Security-Policy")).toBe("default-src 'none'; frame-ancestors 'none'");
+    expect(response.headers.get("Content-Security-Policy")).toBe("default-src 'none'; img-src data:; frame-ancestors 'none'");
   });
 });

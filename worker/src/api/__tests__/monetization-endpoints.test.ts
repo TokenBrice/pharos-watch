@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { getEndpointRequiredKeyPlans, getPublicApiAccess } from "@shared/lib/api-endpoints";
 import { PUBLIC_API_CONTRACT_VERSION } from "@shared/lib/public-api-contract";
 import { renderSafetyBadgeSvg } from "@shared/lib/safety-badge-svg";
+import { SITE_ORIGIN } from "@shared/lib/runtime-origins";
+import { mockFetch } from "@shared/test-utils/mock-fetch";
 import {
   normalizeAddressForChainlessLookup,
   normalizeDeploymentAddress,
@@ -26,7 +28,7 @@ import type { AuthenticatedApiKey } from "../../lib/api-key-core";
 import { SAFETY_SCORE_V9_CACHE_KEYS } from "../../lib/safety-score-v9/publication-health";
 import { makeReportCardsV9Response } from "../../test-helpers/report-cards-v9";
 import { handleCompliance, handleComplianceCoin } from "../compliance";
-import { handleSafetyBadge } from "../badge";
+import { handleSafetyBadge, resetBadgeLogoCacheForTest } from "../badge";
 import { handleMcp } from "../mcp";
 import { handleResolve, resolveContractDeployment } from "../resolve";
 import { handleRiskCheck } from "../risk-check";
@@ -383,24 +385,14 @@ describe("Wave 2 endpoints: compliance, resolve, risk-check", () => {
     expect(getEndpointRequiredKeyPlans("/api/compliance/usdc-circle")).toEqual(["commercial", "institutional"]);
 
     const listRes = await handleCompliance(new URL("https://api.pharos.watch/api/compliance"));
-    expect(listRes.status).toBe(200);
-    expect(listRes.headers.get("Cache-Control")).toContain("s-maxage=");
+    expect(listRes.status).toBe(200); expect(listRes.headers.get("Cache-Control")).toContain("s-maxage=");
     const listBody = ComplianceListResponseSchema.parse(await listRes.json());
-    expect(listBody.regimes.genius.isEffective).toBe(false);
-    expect(listBody.regimes.genius.effectiveDate).toBe("2027-01-18");
-    expect(listBody.summary.totalCoins).toBe(listBody.coins.length);
-    expect(listBody.summary.unassessedCoins).toBeGreaterThan(0);
-
-    const unreviewed = listBody.coins.find((coin) => coin.mica === null && coin.genius === null);
-    expect(unreviewed).toMatchObject({ micaUnavailableReason: "not-reviewed", geniusUnavailableReason: "not-reviewed" });
-
+    expect(listBody.regimes.genius).toMatchObject({ isEffective: false, effectiveDate: "2027-01-18" });
+    expect(listBody.summary.totalCoins).toBe(listBody.coins.length); expect(listBody.summary.unassessedCoins).toBeGreaterThan(0);
+    expect(listBody.coins.find((c) => c.mica === null && c.genius === null)).toMatchObject({ micaUnavailableReason: "not-reviewed", geniusUnavailableReason: "not-reviewed" });
     const alusdRes = await handleComplianceCoin("alusd-alchemix");
     expect(alusdRes.status).toBe(200);
-    const alusdBody = ComplianceCoinResponseSchema.parse(await alusdRes.json());
-    // Tri-state GENIUS disclosure booleans preserve absent as null (never coalesced to false).
-    expect(alusdBody.coin.genius?.reserveDisclosurePresent).toBeNull();
-    expect(alusdBody.coin.genius?.redemptionPolicyPresent).toBe(true);
-
+    expect(ComplianceCoinResponseSchema.parse(await alusdRes.json()).coin.genius).toMatchObject({ reserveDisclosurePresent: null, redemptionPolicyPresent: true });
     expect((await handleCompliance(new URL("https://api.pharos.watch/api/compliance?regime=bogus"))).status).toBe(400);
     expect((await handleComplianceCoin("does-not-exist")).status).toBe(404);
   });
@@ -409,47 +401,38 @@ describe("Wave 2 endpoints: compliance, resolve, risk-check", () => {
     expect(getEndpointRequiredKeyPlans("/api/resolve")).toBeNull();
     const resolveQ = (q: string) => handleResolve(new URL(`https://api.pharos.watch/api/resolve?${q}`));
 
-    const singleRes = await resolveQ(`chain=eip155:1&address=${USDC_ETH_CHECKSUM}`);
-    expect(singleRes.status).toBe(200);
-    const singleBody = ResolveResponseSchema.parse(await singleRes.json());
-    expect(singleBody).toMatchObject({ mode: "deployment", coin: { id: "usdc-circle" }, query: { chain: "ethereum" } });
+    const single = await resolveQ(`chain=eip155:1&address=${USDC_ETH_CHECKSUM}`);
+    expect(single.status).toBe(200);
+    expect(ResolveResponseSchema.parse(await single.json())).toMatchObject({ mode: "deployment", coin: { id: "usdc-circle" }, query: { chain: "ethereum" } });
 
-    // Mode 2: address-only with real cross-chain collision across distinct coins
     const byAddr = new Map<string, Set<string>>();
     let collidingAddress: string | null = null;
     for (const coin of WORKER_TRACKED_STABLECOINS) {
       for (const c of coin.contracts ?? []) {
         const norm = normalizeDeploymentAddress(resolveDeploymentChainId(c.chain) ?? c.chain, c.address);
         const set = byAddr.get(norm) ?? new Set<string>();
-        set.add(coin.id);
-        byAddr.set(norm, set);
+        set.add(coin.id); byAddr.set(norm, set);
         if (set.size > 1 && !collidingAddress) collidingAddress = c.address;
       }
     }
     expect(collidingAddress).not.toBeNull();
-    const addrRes = await resolveQ(`address=${encodeURIComponent(collidingAddress!)}`);
-    expect(addrRes.status).toBe(200);
-    const addrBody = ResolveResponseSchema.parse(await addrRes.json());
-    expect(addrBody).toMatchObject({ mode: "address", ambiguousCoin: true });
-    if (addrBody.mode === "address") expect(addrBody.matchCount).toBeGreaterThan(1);
+    const addr = await resolveQ(`address=${encodeURIComponent(collidingAddress!)}`);
+    const addrBody = ResolveResponseSchema.parse(await addr.json());
+    expect([addr.status, addrBody.mode === "address" && addrBody.ambiguousCoin && addrBody.matchCount > 1]).toEqual([200, true]);
 
-    const coinRes = await resolveQ("geckoId=usd-coin");
-    expect(coinRes.status).toBe(200);
-    const coinBody = ResolveResponseSchema.parse(await coinRes.json());
-    expect(coinBody).toMatchObject({ mode: "coin", coin: { id: "usdc-circle" } });
-    if (coinBody.mode === "coin") expect(coinBody.deployments.length).toBeGreaterThan(5);
+    const coin = await resolveQ("geckoId=usd-coin");
+    const coinBody = ResolveResponseSchema.parse(await coin.json());
+    expect([coin.status, coinBody.mode === "coin" && coinBody.coin.id === "usdc-circle" && coinBody.deployments.length > 5]).toEqual([200, true]);
 
-    const batchRes = await resolveQ(`contracts=ethereum:${USDC_ETH_CHECKSUM},bogus:0x1,not-a-tuple,ethereum:0x${"0".repeat(40)}`);
-    expect(batchRes.status).toBe(200);
-    const batchBody = ResolveResponseSchema.parse(await batchRes.json());
+    const batch = await resolveQ(`contracts=ethereum:${USDC_ETH_CHECKSUM},bogus:0x1,not-a-tuple,ethereum:0x${"0".repeat(40)}`);
+    const batchBody = ResolveResponseSchema.parse(await batch.json());
+    expect(batch.status).toBe(200);
     expect(batchBody).toMatchObject({ mode: "batch", matchedCount: 1, unresolvedCount: 3 });
     if (batchBody.mode === "batch") expect(batchBody.results.map((r) => r.reason)).toEqual([null, "unknown-chain", "invalid-contract", "deployment-not-found"]);
 
     const unknownChain = await resolveQ("chain=mars&address=0x1");
-    expect(unknownChain.status).toBe(400);
-    expect(await unknownChain.json()).toMatchObject({ reason: "unknown-chain" });
-    expect((await resolveQ("id=usdc-circle&address=0x1")).status).toBe(400);
-    expect((await resolveQ(`contracts=${Array.from({ length: 51 }, () => `ethereum:${USDC_ETH}`).join(",")}`)).status).toBe(400);
+    expect(unknownChain.status).toBe(400); expect(await unknownChain.json()).toMatchObject({ reason: "unknown-chain" });
+    expect([(await resolveQ("id=usdc-circle&address=0x1")).status, (await resolveQ(`contracts=${Array.from({ length: 51 }, () => `ethereum:${USDC_ETH}`).join(",")}`)).status]).toEqual([400, 400]);
   });
 
   it("serves GET /api/risk-check healthy path with bounded cache headers, pillars, and zero calm-market DDR reads", async () => {
@@ -520,32 +503,29 @@ describe("Wave 2 endpoints: compliance, resolve, risk-check", () => {
     const nowSec = freezeNow();
     // Held safety + missing peg-analytics cache + malformed redemption on usdt-tether
     const { db } = buildRiskCheckMockDb(nowSec, { heldSafety: true, missingPegAnalytics: true, malformedRedemptionCoinId: "usdt-tether" });
-    const res = await handleRiskCheck(db, riskUrl("ids=usdc-circle,usdt-tether"));
-    expect(res.status).toBe(200);
-    expect(res.headers.get("Cache-Control")).toBe("no-store");
-    expect(res.headers.get("X-Safety-Score-Status")).toBe("held");
-    const body = RiskCheckResponseSchema.parse(await res.json());
-    expect(body.assets["usdc-circle"].safety.publicationStatus).toBe("held");
-    expect(body.assets["usdc-circle"].safety.unavailableReason).toBe("v9-publication-held");
-    expect(body.assets["usdc-circle"].peg.pegScore).toBeNull();
-    expect(body.assets["usdc-circle"].peg.unavailableReason).toBe("peg-analytics-missing-cache");
-    // The store's run admission: a row-census mismatch rejects run-1 and falls back to run-0.
-    expect(body.assets["usdc-circle"].redemption.score).toBe(92);
+    const r = await handleRiskCheck(db, riskUrl("ids=usdc-circle,usdt-tether"));
+    expect([r.status, r.headers.get("Cache-Control"), r.headers.get("X-Safety-Score-Status")]).toEqual([200, "no-store", "held"]);
+    const body = RiskCheckResponseSchema.parse(await r.json());
+    expect(body.assets["usdc-circle"]).toMatchObject({
+      safety: { publicationStatus: "held", unavailableReason: "v9-publication-held" },
+      peg: { pegScore: null, unavailableReason: "peg-analytics-missing-cache" },
+      redemption: { score: 92 },
+    });
     expect(body.assets["usdt-tether"].redemption.score).toBe(92);
-    expect(body._meta.dependencies?.redemptionBackstops).toMatchObject({ status: "fresh", generationId: "run-0", updatedAt: nowSec - 3 * 3600 });
-    expect(body._meta.dependencies?.pegAnalytics).toMatchObject({ status: "unavailable", reason: "missing-cache" });
+    expect(body._meta.dependencies).toMatchObject({
+      redemptionBackstops: { status: "fresh", generationId: "run-0", updatedAt: nowSec - 3 * 3600 },
+      pegAnalytics: { status: "unavailable", reason: "missing-cache" },
+    });
 
-    // Active DDR row triggers conditional manifest+errata lookup; erratum invalidates prediction
     const ddrCase = buildRiskCheckMockDb(nowSec, { activeDdrCoinId: "usdc-circle", ddrErratum: true });
     const ddrBody = RiskCheckResponseSchema.parse(await (await handleRiskCheck(ddrCase.db, riskUrl("ids=usdc-circle"))).json());
-    expect(hasSql(ddrCase.executedSqls, "depeg_resolver_publication_snapshots")).toBe(true);
-    expect(hasSql(ddrCase.executedSqls, ERRATA_SQL)).toBe(true);
+    expect([hasSql(ddrCase.executedSqls, "depeg_resolver_publication_snapshots"), hasSql(ddrCase.executedSqls, ERRATA_SQL)]).toEqual([true, true]);
     expect(ddrBody.assets["usdc-circle"].ddr).toMatchObject({ outlook: null, unavailableReason: "prediction-invalidated" });
-
-    // Unresolved-only returns 404; empty or >25 returns 400
-    expect((await handleRiskCheck(db, riskUrl("ids=totally-fake-coin"))).status).toBe(404);
-    expect((await handleRiskCheck(db, riskUrl())).status).toBe(400);
-    expect((await handleRiskCheck(db, riskUrl(`ids=${Array.from({ length: 26 }, (_, i) => `c${i}`).join(",")}`))).status).toBe(400);
+    expect([
+      (await handleRiskCheck(db, riskUrl("ids=totally-fake-coin"))).status,
+      (await handleRiskCheck(db, riskUrl())).status,
+      (await handleRiskCheck(db, riskUrl(`ids=${Array.from({ length: 26 }, (_, i) => `c${i}`).join(",")}`))).status,
+    ]).toEqual([404, 400, 400]);
   });
 
   it("grades each /api/risk-check dependency against its own budget and clamps the cache to the earliest runway", async () => {
@@ -605,13 +585,10 @@ describe("Wave 2 endpoints: compliance, resolve, risk-check", () => {
   it("discloses eventual-only redemption semantics and keeps /api/risk-check fresh past 30m DEWS cadence", async () => {
     const { db } = buildRiskCheckMockDb(freezeNow(), { eventualOnlyRedemptionCoinId: "usdc-circle", dewsAgeSec: 1900 });
     const res = await handleRiskCheck(db, riskUrl("ids=usdc-circle"));
-    expect(res.status).toBe(200);
-    expect(res.headers.get("Cache-Control")).toContain("s-maxage=");
+    expect(res.status).toBe(200); expect(res.headers.get("Cache-Control")).toContain("s-maxage=");
     const body = RiskCheckResponseSchema.parse(await res.json());
-    expect(body._meta.status).toBe("fresh");
-    expect(body._meta.dependencies?.dews).toMatchObject({ status: "fresh", ageSeconds: 1900, freshBudgetSec: 3600 });
-    expect(body.assets["usdc-circle"].redemption)
-      .toMatchObject({ score: null, capacitySemantics: "eventual-only", eventualRedeemabilityScore: 72, unavailableReason: "eventual-only" });
+    expect(body._meta).toMatchObject({ status: "fresh", dependencies: { dews: { status: "fresh", ageSeconds: 1900, freshBudgetSec: 3600 } } });
+    expect(body.assets["usdc-circle"].redemption).toMatchObject({ score: null, capacitySemantics: "eventual-only", eventualRedeemabilityScore: 72, unavailableReason: "eventual-only" });
   });
 
   it("quarantines per asset on /api/risk-check: degraded stablecoins, one price producer, unreadable depeg rows, DEX admission", async () => {
@@ -629,25 +606,19 @@ describe("Wave 2 endpoints: compliance, resolve, risk-check", () => {
       dexRowOverrides: { "usdt-tether": { volume_availability_json: "{}", dex_price_updated_at: freshAt - 120 } },
     });
     const res = await handleRiskCheck(db, riskUrl("ids=usdc-circle,usdt-tether"));
-    expect(res.status).toBe(200);
-    expect(res.headers.get("Cache-Control")).toBe("no-store");
+    expect([res.status, res.headers.get("Cache-Control")]).toEqual([200, "no-store"]);
     const body = RiskCheckResponseSchema.parse(await res.json());
-
-    // A malformed entry degrades the dependency; it does not blank every asset.
     expect(body._meta.dependencies?.stablecoins).toMatchObject({ status: "degraded", reason: "filtered-malformed-entries" });
-    expect(body.assets["usdt-tether"].peg.price).toBe(1);
-    // The stablecoins producer published an explicit null price: never backfilled from peg analytics.
-    expect(body.assets["usdc-circle"].peg).toMatchObject({ price: null, priceSource: "coingecko", priceObservedAt: freshAt, unavailableReason: "price-unavailable" });
-    // A readable active depeg without a DDR row reads "no-ddr-row", never "no active depeg".
-    expect(body.assets["usdc-circle"].peg.activeDepeg).toMatchObject({ eventId: 801, direction: "below" });
-    expect(body.assets["usdc-circle"].ddr.unavailableReason).toBe("no-ddr-row");
+    expect(body.assets["usdc-circle"]).toMatchObject({
+      peg: { price: null, priceSource: "coingecko", priceObservedAt: freshAt, unavailableReason: "price-unavailable", activeDepeg: { eventId: 801, direction: "below" } },
+      ddr: { unavailableReason: "no-ddr-row" },
+      liquidity: { dexPriceUsd: 0.9999 },
+    });
     expect(hasSql(executedSqls, "FROM depeg_resolver_prediction_lock_state ls")).toBe(true);
-    // One unreadable row quarantines its own coin only.
-    expect(body.assets["usdt-tether"].peg).toMatchObject({ activeDepeg: null, unavailableReason: "active-depeg-row-unreadable" });
-    // DEX: an unreadable volume record and a price from another publication are withheld.
-    expect(body.assets["usdt-tether"].liquidity)
-      .toMatchObject({ totalTvlUsd: 5_200_000_000, volume24hUsd: null, dexPriceUsd: null, unavailableReason: "volume-24h-availability-record-unreadable" });
-    expect(body.assets["usdc-circle"].liquidity.dexPriceUsd).toBe(0.9999);
+    expect(body.assets["usdt-tether"]).toMatchObject({
+      peg: { price: 1, activeDepeg: null, unavailableReason: "active-depeg-row-unreadable" },
+      liquidity: { totalTvlUsd: 5_200_000_000, volume24hUsd: null, dexPriceUsd: null, unavailableReason: "volume-24h-availability-record-unreadable" },
+    });
   });
 
   it("unit-tests risk-check runway binding and block assembly", () => {
@@ -830,47 +801,63 @@ describe("Wave 3 endpoints: MCP server & SVG safety badge", () => {
     expect(readJson("public/.well-known/ai-catalog.json").entries).toContainEqual(expect.objectContaining({ url: "https://pharos.watch/.well-known/mcp/server-card.json", type: "application/mcp-server-card+json" }));
   });
 
-  it("renders GET /api/badge/:id.svg across styles, themes, NR, held, stale, pipeline-gap, and 404 states without <style> blocks", async () => {
-    const nowSec = freezeNow();
-    const badge = (d: D1Database, id: string, q = "") => handleSafetyBadge(d, id, new URL(`https://api.pharos.watch/api/badge/${id}.svg${q}`));
-    const escaped = renderSafetyBadgeSvg({ kind: "rated", symbol: "A<B>&", name: 'Test "Coin"', grade: "A-", score: 88 }, { style: "card", theme: "light" });
-    expect(escaped).not.toContain("<style");
-    expect(escaped).not.toContain('style="');
-    expect(escaped).toContain("A&lt;B&gt;&amp;");
-    expect(escaped).toContain("88/100");
+  it("renders GET /api/badge/:id.svg across styles, themes, logos, dates, NR, held, stale, pipeline-gap, and 404 states without <style> blocks", async () => {
+    resetBadgeLogoCacheForTest();
+    const nowSec = freezeNow(), b = (d: D1Database, id: string, q = "", m = "GET") => handleSafetyBadge(d, id, new URL(`https://api.pharos.watch/api/badge/${id}.svg${q}`), m);
+    const esc = renderSafetyBadgeSvg({ kind: "rated", symbol: "A<B>&", name: 'Test "Coin"', grade: "A-", score: 88, asOfDate: "10 Dec 2026", logoDataUri: "javascript:alert(1)" }, { style: "card", theme: "light" });
+    expect(esc).not.toMatch(/<style|style="|javascript:/);
+    for (const s of ["A&lt;B&gt;&amp;", "88/100", "10 Dec 2026", "#047857"]) expect(esc).toContain(s);
+    expect(renderSafetyBadgeSvg({ kind: "rated", symbol: "GHO", name: "GHO", grade: "B", score: 71, logoDataUri: "data:image/svg+xml;base64,PHN2Zy8+" }, { style: "card" }).match(/>GHO<\/text>/g)).toHaveLength(1);
 
     const { db } = buildRiskCheckMockDb(nowSec);
-    const flatRes = await badge(db, "usdc-circle");
+    const svgLogo = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 2"><circle cx="1" cy="1" r="1"/></svg>';
+    const webp = new Uint8Array([82, 73, 70, 70, 16, 0, 0, 0, 87, 69, 80, 86, 86, 80, 56, 32]);
+    const spy = mockFetch([
+      { match: `${SITE_ORIGIN}/logos/2-usdc.svg`, respond: () => new Response(svgLogo, { headers: { "Content-Type": "image/svg+xml" } }) },
+      { match: `${SITE_ORIGIN}/logos/compact/5-dai-100.webp`, respond: () => new Response(webp, { headers: { "Content-Type": "image/webp" } }) },
+      { match: `${SITE_ORIGIN}/logos/compact/173-buidl-100.webp`, respond: () => new Response("", { status: 404 }) },
+      { match: `${SITE_ORIGIN}/logos/173-buidl.png`, respond: () => new Response("", { status: 404 }) },
+    ], { requireMatch: true, strictUrl: true });
+
+    const flatRes = await b(db, "usdc-circle");
+    expect(spy).not.toHaveBeenCalled();
     expect([flatRes.status, flatRes.headers.get("Content-Type"), flatRes.headers.get("X-Safety-Score-Status"), flatRes.headers.get("X-Safety-Score-Generation")]).toEqual([200, "image/svg+xml; charset=utf-8", "current", "v9:test-gen-1"]);
     expect(flatRes.headers.get("Cache-Control")).toContain("s-maxage=");
     const flatSvg = await flatRes.text();
     expect(flatSvg).toContain("USDC"); expect(flatSvg).toContain("A-"); expect(flatSvg).not.toContain("<style");
 
-    const nrRes = await badge(db, "dai-makerdao", "?style=card&theme=light");
+    const cardSvg = await (await b(db, "usdc-circle", "?style=card&theme=dark")).text();
+    expect(cardSvg).toContain(`data:image/svg+xml;base64,${btoa(svgLogo)}`);
+    expect(cardSvg).toContain("21 Nov 2026"); expect(cardSvg).toContain("88/100");
+    expect((await b(db, "usdc-circle", "?style=card&theme=light")).status).toBe(200);
+    expect(await (await b(db, "dai-makerdao", "?style=card&theme=light", "HEAD")).text()).toBe("");
+    expect(spy).toHaveBeenCalledTimes(1);
+
+    const nrRes = await b(db, "dai-makerdao", "?style=card&theme=light");
     expect(nrRes.status).toBe(200); expect(nrRes.headers.get("Cache-Control")).toContain("s-maxage=");
     const nrSvg = await nrRes.text();
-    expect(nrSvg).toContain("NR"); expect(nrSvg).toContain("Not rated");
+    for (const s of ["NR", "Not rated", "data:image/webp;base64,", "21 Nov 2026"]) expect(nrSvg).toContain(s);
 
-    const gapRes = await badge(db, "usdt-tether");
+    const gapRes = await b(db, "usdt-tether");
     expect([gapRes.status, gapRes.headers.get("Cache-Control"), gapRes.headers.get("X-Badge-Reason")]).toEqual([200, "no-store", "pipeline-gap"]);
     expect(await gapRes.text()).toContain("Unavailable");
 
-    const heldRes = await badge(buildRiskCheckMockDb(nowSec, { heldSafety: true }).db, "usdc-circle");
+    const heldRes = await b(buildRiskCheckMockDb(nowSec, { heldSafety: true }).db, "usdc-circle");
     expect([heldRes.status, heldRes.headers.get("Cache-Control"), heldRes.headers.get("X-Safety-Score-Status"), heldRes.headers.get("X-Badge-Reason")]).toEqual([200, "no-store", "held", "v9-publication-held"]);
     const heldSvg = await heldRes.text();
-    expect(heldSvg).toContain("Unavailable"); expect(heldSvg).not.toContain("88/100"); expect(heldSvg).not.toContain("A-");
+    expect(heldSvg).toContain("Unavailable"); expect(heldSvg).not.toMatch(/88\/100|A-/);
 
     vi.setSystemTime((nowSec + 100_000) * 1000);
-    const staleRes = await badge(db, "usdc-circle");
+    const staleRes = await b(db, "usdc-circle");
     expect([staleRes.status, staleRes.headers.get("Cache-Control"), staleRes.headers.get("X-Safety-Score-Status")]).toEqual([200, "no-store", "stale"]);
     expect(await staleRes.text()).toContain("Unavailable");
 
-    const fundFlat = await badge(db, "buidl-blackrock");
+    const fundFlat = await b(db, "buidl-blackrock");
     expect([fundFlat.status, fundFlat.headers.get("X-Badge-Reason")]).toEqual([200, "tokenized-fund-not-graded"]);
     const fundFlatSvg = await fundFlat.text();
     expect(fundFlatSvg).toContain("Not graded"); expect(fundFlatSvg).not.toContain("/100");
-    const fundCardSvg = renderSafetyBadgeSvg({ kind: "tokenized-fund", symbol: "BUIDL", name: "BlackRock USD" }, { style: "card", theme: "light" });
-    expect(fundCardSvg).toContain("Tokenized fund"); expect(fundCardSvg).toContain("Not graded");
-    expect((await badge(db, "nonexistent-coin")).status).toBe(404);
+    const fundCardSvg = await (await b(db, "buidl-blackrock", "?style=card&theme=light")).text();
+    for (const s of ["Tokenized fund", "Not graded", ">BUID</text>"]) expect(fundCardSvg).toContain(s);
+    expect((await b(db, "nonexistent-coin")).status).toBe(404);
   });
 });

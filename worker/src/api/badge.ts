@@ -1,13 +1,19 @@
+import { bytesToBase64 } from "@shared/lib/base64";
+import { SITE_ORIGIN } from "@shared/lib/runtime-origins";
 import {
+  formatSafetyBadgeAsOfDate,
   renderSafetyBadgeSvg,
   type SafetyBadgeState,
   type SafetyBadgeStyle,
   type SafetyBadgeTheme,
 } from "@shared/lib/safety-badge-svg";
+import { getRegisteredLogoPath } from "@shared/lib/registered-logos";
+import { isTrustedLogoSvg } from "@shared/lib/social-card/tokens";
 import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { isTokenizedFundId } from "@shared/lib/stablecoins/listing-governance";
 import { TOKENIZED_FUND_NOT_GRADED_REASON_CODE } from "@shared/lib/safety-score-v9/public";
 import { errorResponse } from "../lib/api-response";
+import { cancelResponseBodyQuietly, readResponseBytesWithinLimitWithSignal } from "../lib/response-body";
 import { loadActiveSafetyScoreIndex } from "../lib/safety-score-index";
 import {
   isSafetyScoreV9SnapshotFresh,
@@ -15,6 +21,90 @@ import {
 } from "../lib/safety-score-v9/consumer-freshness";
 
 const SVG_CONTENT_TYPE = "image/svg+xml; charset=utf-8";
+const BADGE_LOGO_TIMEOUT_MS = 2_000;
+const BADGE_LOGO_MAX_BYTES = 64 * 1024;
+const BADGE_LOGO_CACHE_MAX_ENTRIES = 256;
+const BADGE_LOGO_HIT_TTL_MS = 60 * 60 * 1000;
+const BADGE_LOGO_MISS_TTL_MS = 5 * 60 * 1000;
+
+const BADGE_LOGO_SIGNATURES: Readonly<Record<string, (bytes: Uint8Array) => boolean>> = {
+  "image/webp": (bytes) =>
+    bytes.byteLength >= 12
+    && bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46
+    && bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x50 && bytes[11] === 0x56,
+  "image/png": (bytes) =>
+    bytes.byteLength >= 4
+    && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47,
+  "image/jpeg": (bytes) =>
+    bytes.byteLength >= 3
+    && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff,
+  "image/svg+xml": (bytes) => isTrustedLogoSvg(new TextDecoder().decode(bytes)),
+};
+
+interface BadgeLogoCacheEntry {
+  dataUri: string | null;
+  expiresAtMs: number;
+}
+
+const badgeLogoCache = new Map<string, BadgeLogoCacheEntry>();
+
+export function resetBadgeLogoCacheForTest(): void {
+  badgeLogoCache.clear();
+}
+
+function candidateLogoPaths(registeredPath: string): string[] {
+  const rasterMatch = /^\/logos\/([^/]+)\.(?:png|jpe?g)$/i.exec(registeredPath);
+  if (rasterMatch) {
+    // Prefer compact 100px WebP (~1-4 KB) to keep card SVGs lightweight; fall back to the original small raster.
+    return [`/logos/compact/${rasterMatch[1]}-100.webp`, registeredPath];
+  }
+  return [registeredPath];
+}
+
+async function tryFetchBadgeLogoCandidate(logoPath: string, signal: AbortSignal): Promise<string | null> {
+  const response = await fetch(`${SITE_ORIGIN}${logoPath}`, { signal });
+  const contentType = response.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase() ?? "";
+  const admits = BADGE_LOGO_SIGNATURES[contentType];
+  if (!response.ok || !admits) {
+    await cancelResponseBodyQuietly(response);
+    return null;
+  }
+  const bytes = await readResponseBytesWithinLimitWithSignal(response, BADGE_LOGO_MAX_BYTES, signal);
+  if (bytes.byteLength === 0 || !admits(bytes)) return null;
+  return `data:${contentType};base64,${bytesToBase64(bytes)}`;
+}
+
+async function fetchBadgeLogoDataUri(canonicalId: string): Promise<string | undefined> {
+  const registeredPath = getRegisteredLogoPath(canonicalId);
+  if (!registeredPath) return undefined;
+
+  const nowMs = Date.now();
+  const cached = badgeLogoCache.get(canonicalId);
+  if (cached && cached.expiresAtMs > nowMs) {
+    return cached.dataUri ?? undefined;
+  }
+
+  let dataUri: string | null = null;
+  const signal = AbortSignal.timeout(BADGE_LOGO_TIMEOUT_MS);
+  try {
+    for (const candidatePath of candidateLogoPaths(registeredPath)) {
+      dataUri = await tryFetchBadgeLogoCandidate(candidatePath, signal);
+      if (dataUri) break;
+    }
+  } catch {
+    dataUri = null;
+  }
+
+  if (badgeLogoCache.size >= BADGE_LOGO_CACHE_MAX_ENTRIES && !badgeLogoCache.has(canonicalId)) {
+    const oldestKey = badgeLogoCache.keys().next().value;
+    if (oldestKey !== undefined) badgeLogoCache.delete(oldestKey);
+  }
+  badgeLogoCache.set(canonicalId, {
+    dataUri,
+    expiresAtMs: nowMs + (dataUri ? BADGE_LOGO_HIT_TTL_MS : BADGE_LOGO_MISS_TTL_MS),
+  });
+  return dataUri ?? undefined;
+}
 
 export function parseSafetyBadgeOptions(url: URL): {
   style: SafetyBadgeStyle;
@@ -67,9 +157,12 @@ export async function handleSafetyBadge(
 
   const { style, theme } = parseSafetyBadgeOptions(url);
   const headOnly = method === "HEAD";
+  const resolveCardLogo = () => (style === "card" && !headOnly ? fetchBadgeLogoDataUri(canonicalId) : Promise.resolve(undefined));
+
   if (isTokenizedFundId(canonicalId)) {
+    const logoDataUri = await resolveCardLogo();
     const svg = renderSafetyBadgeSvg(
-      { kind: "tokenized-fund", symbol: meta.symbol, name: meta.name },
+      { kind: "tokenized-fund", symbol: meta.symbol, name: meta.name, ...(logoDataUri ? { logoDataUri } : {}) },
       { style, theme },
     );
     return new Response(headOnly ? null : svg, {
@@ -133,12 +226,25 @@ export async function handleSafetyBadge(
     });
   }
 
+  const logoDataUri = await resolveCardLogo();
+  const asOfDate = formatSafetyBadgeAsOfDate(index.snapshot.asOfSec);
   const isUngradedFund = isTokenizedFundId(canonicalId) || card.notRatedReason === TOKENIZED_FUND_NOT_GRADED_REASON_CODE;
   let badgeState: SafetyBadgeState;
   if (isUngradedFund) {
-    badgeState = { kind: "tokenized-fund", symbol: meta.symbol, name: meta.name };
+    badgeState = {
+      kind: "tokenized-fund",
+      symbol: meta.symbol,
+      name: meta.name,
+      ...(logoDataUri ? { logoDataUri } : {}),
+    };
   } else if (card.ratingStatus === "not-rated" || card.score == null || card.grade == null || card.grade === "NR") {
-    badgeState = { kind: "not-rated", symbol: meta.symbol, name: meta.name };
+    badgeState = {
+      kind: "not-rated",
+      symbol: meta.symbol,
+      name: meta.name,
+      ...(asOfDate ? { asOfDate } : {}),
+      ...(logoDataUri ? { logoDataUri } : {}),
+    };
   } else {
     badgeState = {
       kind: "rated",
@@ -146,6 +252,8 @@ export async function handleSafetyBadge(
       name: meta.name,
       grade: card.grade,
       score: card.score,
+      ...(asOfDate ? { asOfDate } : {}),
+      ...(logoDataUri ? { logoDataUri } : {}),
     };
   }
 

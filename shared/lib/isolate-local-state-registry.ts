@@ -16,6 +16,14 @@ export interface IsolateLocalStateRegistryEntry {
  */
 export const ISOLATE_LOCAL_STATE_REGISTRY = [
   {
+    sourcePath: "worker/src/api/badge.ts",
+    stateNames: ["badgeLogoCache"],
+    owner: "Safety Score card badge coin logo cache",
+    kind: "cache",
+    resetOrTtl: "Up to 256 coin logo data URIs per isolate (1-hour hit TTL, 5-minute miss TTL, oldest-entry eviction); resets on isolate recycle or deploy.",
+    durableTruth: "The registered local logo files served from the Pages site (data/logos.json and public/logos/) are authoritative; misses fall back to a monogram.",
+  },
+  {
     sourcePath: "worker/src/api/compliance.ts",
     stateNames: ["complianceIndexPromise"],
     owner: "Compliance API index",

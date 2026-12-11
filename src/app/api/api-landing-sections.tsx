@@ -205,7 +205,10 @@ export function ApiBadgeSection({ badge, asOfDate }: { badge: ApiPreviewExamples
               <img src={badgeDataUri(badge, "flat", "dark")} alt={`Flat dark Safety Score badge for ${badge.symbol}`} height={26} />
               <img src={badgeDataUri(badge, "flat", "light")} alt={`Flat light Safety Score badge for ${badge.symbol}`} height={26} />
             </div>
-            <img src={badgeDataUri(badge, "card", "dark")} alt={`Card Safety Score badge for ${badge.symbol}`} height={64} />
+            <div className="flex flex-wrap items-start gap-3">
+              <img src={badgeDataUri(badge, "card", "dark")} alt={`Card dark Safety Score badge for ${badge.symbol}`} height={84} />
+              <img src={badgeDataUri(badge, "card", "light")} alt={`Card light Safety Score badge for ${badge.symbol}`} height={84} />
+            </div>
             <p className="pharos-meta">Shown with the {asOfDate} grade; the live badge always serves the current one.</p>
           </div>
         ) : null}
