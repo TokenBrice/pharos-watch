@@ -19,6 +19,7 @@ import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-sche
 import { conditionalGetResponse, scopeResponseEtag } from "../../lib/api-response";
 import { handleYieldRankingsCoin } from "../yield-rankings-cache";
 import { MORPHO_SUPPLEMENTAL_STALE_THRESHOLD_MS } from "../../lib/yield-ranking-helpers";
+import { API_FRESHNESS_ALLOWED_FUTURE_SKEW_SEC } from "../../lib/api-freshness-age";
 import { YIELD_BENCHMARK_SCORE_TTL_SEC } from "@shared/lib/status-thresholds";
 import { YIELD_SAFETY_STALE_COHERENT_MAX_AGE_SEC } from "@shared/lib/yield-safety-fallback";
 import { readEdgeCache } from "../../handlers/http/edge-cache";
@@ -356,14 +357,16 @@ describe("handleYieldRankings", () => {
 
   it.each([
     ["source", "source-stale"], ["benchmark", "benchmark-stale"], ["safety", "safety-unrated"],
+    ["source-admission", null], ["benchmark-admission", null], ["anchor-admission", null],
   ])("expires every ranking projection and its validator on the first %s transition", async (clock, reason) => {
     const at = nowS(), deadline = at + 31;
-    const observation = (name: string, budget: number) => clock === name ? deadline - 1 - budget : at;
+    const observation = (name: string, budget: number) => clock === name ? deadline - 1 - budget
+      : clock === `${name}-admission` ? deadline + API_FRESHNESS_ALLOWED_FUTURE_SKEW_SEC : at;
     const sourceObservedAt = observation("source", MORPHO_SUPPLEMENTAL_STALE_THRESHOLD_MS / 1000);
     const publishedAt = observation("safety", YIELD_SAFETY_STALE_COHERENT_MAX_AGE_SEC);
     const row = mkRank({
       yieldType: "lending-vault", benchmarkRecordDate: baseBench.recordDate,
-      provenance: mkProv({ sourceKey: "protocol-api:morpho-vault:ethereum:0xvault", sourceObservedAt, benchmarkRecordDate: baseBench.recordDate }),
+      provenance: mkProv({ sourceKey: "protocol-api:morpho-vault:ethereum:0xvault", sourceObservedAt, comparisonAnchorObservedAt: observation("anchor", 0), benchmarkRecordDate: baseBench.recordDate }),
     });
     const identity = v9Id("live");
     mIdx.mockResolvedValue(idxSrc([[row.id, 80, "A"]], identity, publishedAt));
@@ -381,7 +384,7 @@ describe("handleYieldRankings", () => {
       const stored = scopeResponseEtag(await read(), u.href, true);
       expect(stored.headers.get("Cache-Control")).toBe("public, s-maxage=31, max-age=31");
       const initial = await readJson<YieldRankingsResponse>(stored.clone(), 200);
-      expect(initial.rankings[0].pharosYieldScore).toEqual(expect.any(Number));
+      expect(initial.rankings[0].pharosYieldScore).toEqual(reason ? expect.any(Number) : null);
       const request = new Request(u, { headers: { "If-None-Match": stored.headers.get("ETag")! } });
       vi.stubGlobal("caches", { default: { match: async () => stored } });
       const hit = () => readEdgeCache({ cacheKey: new Request(u), skipCache: false });
@@ -394,7 +397,9 @@ describe("handleYieldRankings", () => {
       expect(await hit()).toBeNull();
       expect(conditionalGetResponse(request, stored).status).toBe(200);
       const cold = conditionalGetResponse(request, scopeResponseEtag(await read(), u.href, true));
-      expect((await readJson<YieldRankingsResponse>(cold, 200)).rankings[0]).toMatchObject({ pharosYieldScore: null, pysNullReason: reason });
+      const result = (await readJson<YieldRankingsResponse>(cold, 200)).rankings[0];
+      if (reason) expect(result).toMatchObject({ pharosYieldScore: null, pysNullReason: reason });
+      else expect(result.pharosYieldScore).toEqual(expect.any(Number));
     }
   });
 

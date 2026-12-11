@@ -52,7 +52,7 @@ import {
 } from "../lib/yield-rank-attribution";
 import { YIELD_METHODOLOGY_VERSION, YIELD_METHODOLOGY_VERSION_LABEL } from "@shared/lib/methodology-versions/constants";
 import { addFreshnessHeaders, buildFreshnessMeta } from "../lib/api-freshness";
-import { assessFreshnessTimestamp } from "../lib/api-freshness-age";
+import { API_FRESHNESS_ALLOWED_FUTURE_SKEW_SEC, assessFreshnessTimestamp } from "../lib/api-freshness-age";
 import { createCacheHandler } from "../lib/api-cache-read";
 import { buildMethodologyEnvelope } from "../lib/api-methodology";
 import { errorResponse, jsonResponse, jsonResponseWithHeaders } from "../lib/api-response";
@@ -972,6 +972,13 @@ function resolveYieldCohortExpiry(payload: YieldRankingsResponse, publishedAt: n
     if (origin == null || budget == null || !Number.isFinite(origin)) return;
     transitionAt(name, Math.floor(origin + budget) + 1);
   };
+  // Match ageYieldRankings: a future observation becomes usable at the
+  // skew boundary, before the clock reaches its nominal observation time.
+  const admission = (name: string, observedAt: number | null | undefined) => {
+    if (observedAt != null && Number.isFinite(observedAt)) {
+      transitionAt(name, Math.floor(observedAt) - API_FRESHNESS_ALLOWED_FUTURE_SKEW_SEC);
+    }
+  };
   const origin = (observedAt: number | null | undefined, age: number | null | undefined) =>
     finiteNumber(observedAt) ?? (finiteNumber(age) != null ? publishedAt - Math.max(0, age!) : null);
   const benchmarks = resolvePublishedBenchmarks(payload);
@@ -993,6 +1000,7 @@ function resolveYieldCohortExpiry(payload: YieldRankingsResponse, publishedAt: n
       // The exact product's fixing and fetch deadlines are handled with the registry below.
       if (productKey == null) {
         const source = origin(row.provenance?.sourceObservedAt, row.provenance?.sourceAgeSeconds ?? row.sourceRisk?.sourceAgeSeconds);
+        admission(`source-admission:${row.id}`, row.provenance?.sourceObservedAt);
         boundary(`source-aging:${row.id}`, source, getRankingAgingThresholdMs(row.dataSource, sourceKey) / 1000);
         const staleBudget = getRankingStaleThresholdMs(row.dataSource, sourceKey) / 1000;
         boundary(`source-stale:${row.id}`, source, staleBudget);
@@ -1002,6 +1010,7 @@ function resolveYieldCohortExpiry(payload: YieldRankingsResponse, publishedAt: n
         }
       }
     }
+    admission(`comparison-anchor-admission:${row.id}`, row.provenance?.comparisonAnchorObservedAt);
     boundary(`comparison-anchor-stale:${row.id}`, origin(row.provenance?.comparisonAnchorObservedAt, row.provenance?.comparisonAnchorAgeSeconds),
       getComparisonAnchorStaleThresholdMs(row.dataSource, sourceKey) / 1000);
   }
@@ -1009,7 +1018,7 @@ function resolveYieldCohortExpiry(payload: YieldRankingsResponse, publishedAt: n
     const meta = benchmarks[key];
     if (!meta) continue;
     boundary(`benchmark-fetch-stale:${key}`, origin(meta.fetchedAt, meta.ageSeconds), YIELD_BENCHMARK_SCORE_TTL_SEC);
-    if (meta.fetchedAt != null) transitionAt(`benchmark-fetch-admission:${key}`, Math.ceil(meta.fetchedAt));
+    admission(`benchmark-fetch-admission:${key}`, meta.fetchedAt);
     const recordAt = benchmarkRecordObservedAtSeconds(meta.recordDate);
     boundary(`benchmark-record-stale:${key}`, recordAt, getYieldBenchmarkRecordMaxAgeSeconds(key, meta.recordDate, meta.maxRecordAgeSec));
     // Invalid future-dated benchmark records can become admissible as time
