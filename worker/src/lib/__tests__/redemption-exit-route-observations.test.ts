@@ -590,7 +590,7 @@ describe("redemption same-notional route observations", () => {
     // The 210 bps request breaches the 200 bps budget: it stays zero-capacity
     // without a realized cost, which the published contract forbids above budget.
     expect(bounded?.capacityCurve?.filter((point) => [100_000, 1_000_000].includes(point.requestedNotionalUsd))).toEqual([
-      { requestedNotionalUsd: 100_000, maxCostBps: 200, executableUsd: 0, completionRatio: 0 },
+      { requestedNotionalUsd: 100_000, maxCostBps: 200, executableUsd: 0, completionRatio: 0, allInCostBps: 210 },
       { requestedNotionalUsd: 1_000_000, maxCostBps: 200, executableUsd: 1_000_000, completionRatio: 1, executionCostBps: 21 },
     ]);
     expect(ExitRouteObservationSchema.safeParse(bounded).error?.issues).toBeUndefined();

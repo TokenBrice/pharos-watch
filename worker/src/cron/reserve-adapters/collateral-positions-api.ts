@@ -697,6 +697,8 @@ export async function fetchCollateralPositionsApiReserves(
             ? `All ${bridgeBasketProbe.bridgeInventories.length} configured StablecoinBridge identities passed; summed idle inventory is ${bridgeBasketProbe.capacityEur} EUR`
             : `All ${bridgeBasketProbe.bridgeInventories.length} configured StablecoinBridge identities passed, but summed idle inventory is zero`,
           telemetryDetails: {
+            executionChain: params.redemptionBridgeBasket.chain,
+            capacityValueBasis: bridgeBasketProbe.outputValuation ? "valued-output" : "gross-input",
             capacityEur: bridgeBasketProbe.capacityEur,
             eurUsdReference: bridgeBasketProbe.eurUsdReference,
             eurUsdReferenceSource: params.redemptionBridgeBasket.eurUsdPriceAddress,

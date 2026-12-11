@@ -437,6 +437,8 @@ export async function fetchSkyMakercoreReserves(
         holderEligibility: "any-holder",
         settlementDelaySec: 0,
         sourceUrls: [SKY_LITE_PSM_DOC_URL, SKY_LITE_PSM_SOURCE_URL],
+        executionChain: litePsmCapacity.observedBlock.chain,
+        sharedResourceKey: `${litePsmCapacity.observedBlock.chain}:sky-lite-psm:${SKY_LITE_PSM_USDC_POCKET}`,
         litePsmAddress: SKY_LITE_PSM_ADDRESS,
         litePsmPocket: SKY_LITE_PSM_USDC_POCKET,
         litePsmGem: SKY_LITE_PSM_USDC_ADDRESS,
