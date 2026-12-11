@@ -46,7 +46,8 @@ describe("QueryErrorNotice", () => {
 
   it.each([
     ["maintenance", '{"error":"maintenance","message":"Pharos is undergoing a brief maintenance. Please retry in a few minutes."}'],
-    ["malformed cache", '{"error":"Cached stablecoins payload is malformed"}'],
+    ["malformed cache", '{"error":"Cached stablecoins payload is malformed","reason":"published-contract-invalid"}'],
+    ["failed cache read", '{"error":"Stablecoins cache read failed","reason":"cache-read-failed"}'],
     ["transport shed", '{"error":"Public API temporarily unavailable"}'],
     ["bodyless 503", null],
   ])("does not claim an unpopulated dataset for a %s 503", (_case, bodyText) => {

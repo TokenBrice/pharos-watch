@@ -147,6 +147,23 @@ describe("site-data proxy", () => {
     expect(cachePut).not.toHaveBeenCalled();
   });
 
+  it("preserves the chain validator lifetime and forwards a fresh read after Safety expires", async () => {
+    const etag = 'W/"chains"';
+    const read = () => send("/_site-data/chains", { headers: { Origin: "https://pharos.watch", "If-None-Match": etag } });
+    const headers = { Age: "1", Date: "Sun, 18 Oct 2026 12:00:00 GMT", ETag: etag,
+      "Cache-Control": "public, s-maxage=2, max-age=2, stale-while-revalidate=0" };
+    siteApi.response("/api/chains", new Response(null, { status: 304, headers }));
+    const hit = await read();
+    expect(hit.status).toBe(304);
+    expectHeaders(hit, headers);
+    siteApi.json("/api/chains", { quality: null }, 200, { "Cache-Control": "no-store" });
+    const expired = await read();
+    expectHeaders(expired, { "Cache-Control": "no-store", ETag: null });
+    expect(await expired.json()).toEqual({ quality: null });
+    expect(cacheMatch).not.toHaveBeenCalled();
+    expect(cachePut).not.toHaveBeenCalled();
+  });
+
   it.each(["fresh", "stale", "unknown"])("forwards the complete exposed freshness contract for %s evidence", async (freshness) => {
     const headers = {
       "Cache-Control": "no-store", "X-Data-Age": freshness === "unknown" ? "unavailable" : "120",

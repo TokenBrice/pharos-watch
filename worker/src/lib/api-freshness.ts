@@ -55,8 +55,11 @@ export function buildFreshnessMeta(
   };
 }
 
-export function buildCronFreshnessMeta(result: CronTimestampLookupResult, maxAgeSec: number) {
-  const assessedAt = Math.floor(Date.now() / 1000);
+export function buildCronFreshnessMeta(
+  result: CronTimestampLookupResult,
+  maxAgeSec: number,
+  assessedAt = Math.floor(Date.now() / 1000),
+) {
   const assessment = assessFreshnessTimestamp(assessedAt, result.timestamp);
   if (result.status === "ok" && result.timestamp != null && assessment.reason == null) {
     return buildFreshnessMeta(result.timestamp, maxAgeSec, "cron-output", { assessedAt });
@@ -77,10 +80,11 @@ export function buildCronFreshnessHeaders(
   result: CronTimestampLookupResult,
   maxAgeSec: number,
   cacheControl: string,
+  options: { assessedAt?: number; cacheValidUntil?: number } = {},
 ): Record<string, string> {
-  const meta = buildCronFreshnessMeta(result, maxAgeSec);
+  const meta = buildCronFreshnessMeta(result, maxAgeSec, options.assessedAt);
   if (meta.updatedAt != null) {
-    return addFreshnessHeaders({ "Cache-Control": cacheControl }, meta.updatedAt, maxAgeSec);
+    return addFreshnessHeaders({ "Cache-Control": cacheControl }, meta.updatedAt, maxAgeSec, options);
   }
   return {
     "Cache-Control": "no-store",

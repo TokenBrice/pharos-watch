@@ -180,6 +180,8 @@ export type ChainSummary = z.infer<typeof ChainSummarySchema>;
  */
 export const ChainsSupplyCoverageSchema = z.object({
   aggregateUnavailableAssetCount: z.number().int().nonnegative(),
+  /** Expected core IDs absent from the generation, included in aggregateUnavailableAssetCount. */
+  missingAssetIds: z.array(z.string()).optional(),
   chainUnavailableObservationCount: z.number().int().nonnegative(),
   chainIdsWithUnavailableObservations: z.array(z.string()),
 });
