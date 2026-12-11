@@ -5,6 +5,7 @@ import { existsSync } from "node:fs";
 import { classifyChangedFiles, normalizeExplicitFiles, readChangedFiles } from "../lib/change-contract-routing.ts";
 import { createPrStaticLeafCommand, selectPrBaselineChecks } from "./run-pr-static-checks.ts";
 import { selectLintableFiles } from "../ci/run-changed-eslint.ts";
+import { TEST_CORPUS_BUDGET_PATH } from "../ci/check-test-corpus-budget.ts";
 import {
   parseStrictCliArgs,
   runDirectCli,
@@ -156,6 +157,10 @@ export function buildFocusedCheckPlan(
   }
   if (deploy.pagesChanged || classification.changedFiles.some((file) => file.startsWith("scripts/") && /\.[cm]?[jt]sx?$/.test(file))) {
     checks.push({ command: "npm run typecheck", source: "baseline" });
+  }
+  // Explicit file plans have no frozen PR base. Prepare owns the range check.
+  if (classification.changedFiles.includes(TEST_CORPUS_BUDGET_PATH)) {
+    checks.push({ command: "npm run check:test-corpus-budget -- --metrics-only", source: "baseline" });
   }
   for (const command of baselineChecks) {
     const spawn = createPrStaticLeafCommand(command, command.args ?? []);

@@ -11,6 +11,7 @@ import {
   selectDirectImporters,
   selectImportGraphTests,
 } from "../lib/pr-import-graph.mts";
+import { DECLARED_TEST_OWNERSHIP } from "../lib/doc-ownership-registry.mts";
 import { cachedGlobMatcher, compileGlobMatcher } from "../lib/glob-matcher.mts";
 import { EXECUTABLE_TEST_PROJECTS } from "../lib/critical-ownership.mts";
 import { VITEST_SETUP_FILES } from "../lib/vitest-setup-files.mts";
@@ -37,6 +38,7 @@ import { collectSourceFiles, collectSourceFilesUnderRoots } from "../lib/source-
 import { assertFullGitHistory } from "../lib/git-history.mts";
 
 const CWD = "/repo";
+const scriptTest = (name: string) => `scripts/__tests__/${name}.test.ts`;
 
 function fixtureFs(files: Record<string, string>) {
   const relativePath = (path: string): string => path.startsWith(`${CWD}/`) ? path.slice(CWD.length + 1) : path;
@@ -108,19 +110,10 @@ const buildFixtureGraph = (files: Record<string, string>) => build(files, testFi
 describe("static import-graph PR test selection", () => {
   it("selects every test whose transitive closure reaches a changed module", () => {
     const graph = build();
-    expect(selectImportGraphTests(graph, ["shared/lib/catalog.ts"])).toEqual([
-      "scripts/__tests__/barrel.test.ts",
-      "scripts/__tests__/component.test.ts",
-      "scripts/__tests__/dynamic.test.ts",
-      "scripts/__tests__/registry.test.ts",
-    ]);
-    expect(selectImportGraphTests(graph, ["shared/lib/registry.ts"])).toEqual([
-      "scripts/__tests__/barrel.test.ts",
-      "scripts/__tests__/component.test.ts",
-      "scripts/__tests__/dynamic.test.ts",
-      "scripts/__tests__/registry.test.ts",
-    ]);
-    expect(selectImportGraphTests(graph, ["shared/lib/barrel.ts"])).toEqual(["scripts/__tests__/barrel.test.ts"]);
+    for (const file of ["shared/lib/catalog.ts", "shared/lib/registry.ts"]) {
+      expect(selectImportGraphTests(graph, [file])).toEqual(["barrel", "component", "dynamic", "registry"].map(scriptTest));
+    }
+    expect(selectImportGraphTests(graph, ["shared/lib/barrel.ts"])).toEqual([scriptTest("barrel")]);
   });
 
   it("selects a changed test file itself and a direct dynamic import", () => {
@@ -379,59 +372,36 @@ describe("static import-graph PR test selection", () => {
     expect(summarizeParityFailures([fellBack]).join("\n")).toContain("compared no non-vacuous selection across 1 commit(s)");
   });
 
-  it("routes stablecoin catalog data to direct catalog/registry owners instead of the closure", () => {
-    const graph = build();
-    expect(isStablecoinCatalogDataOnly(["shared/data/stablecoins/coins/usdc.json"])).toBe(true);
-    expect(planPrTestSelection(["shared/data/stablecoins/coins/usdc.json"], { graph })).toEqual({
-      files: ["scripts/__tests__/json.test.ts"],
-      mode: "data-only",
+  it("preserves catalog owners when a generated manifest adds its own closure", () => {
+    const coin = "shared/data/stablecoins/coins/usdc.json";
+    const generated = "shared/data/safety-score-v9/evaluation-build-manifest-v1.ts";
+    const graph = buildFixtureGraph({
+      ...BASE_FILES,
+      [generated]: "export default {};",
+      "shared/lib/catalog.ts": 'export { default as catalog } from "@shared/data/safety-score-v9/evaluation-build-manifest-v1";',
+      "shared/lib/stablecoins/registry.ts": "export const registry = [];",
+      "scripts/__tests__/catalog-entry.test.ts": 'import "@shared/lib/stablecoins/registry";',
+      "src/lib/entry.ts": 'import "@shared/lib/stablecoins/registry";',
+      "scripts/__tests__/entry-deep.test.ts": 'import "@/lib/entry";',
+      "src/lib/coin.ts": 'import "@shared/data/stablecoins/coins/usdc.json";',
+      "scripts/__tests__/wrapped.test.ts": 'import "@/lib/coin";',
+      "src/lib/wrapper.ts": 'import "./coin";',
+      "scripts/__tests__/deep.test.ts": 'import "@/lib/wrapper";',
     });
-    expect(selectDirectImporters(graph, ["shared/data/stablecoins/coins/usdc.json"])).toEqual(["scripts/__tests__/json.test.ts"]);
-    // Code and other data families keep the full closure.
-    expect(isStablecoinCatalogDataOnly(["shared/data/stablecoins/coins/usdc.json", "shared/lib/registry.ts"])).toBe(false);
+    const select = (...paths: string[]) => {
+      const { files } = planPrTestSelection(paths, { graph });
+      return selectPrTestFiles(files, [], paths, new Map(), () => true);
+    };
+    const owners = ["catalog-entry", "json", "wrapped"].map(scriptTest);
+    expect(isStablecoinCatalogDataOnly([coin])).toBe(true);
+    expect(selectDirectImporters(graph, [coin])).toEqual([scriptTest("json")]);
+    expect(planPrTestSelection([coin], { graph })).toEqual({ files: owners, mode: "data-only" });
+    expect(isStablecoinCatalogDataOnly([coin, generated])).toBe(false);
     expect(isStablecoinCatalogDataOnly(["shared/data/safety-score-v9/policy.json"])).toBe(false);
-    expect(planPrTestSelection(["shared/lib/registry.ts"], { graph }).mode).toBe("closure");
-    expect(planPrTestSelection(["shared/lib/registry.ts"], { graph }).files).toEqual([
-      "scripts/__tests__/barrel.test.ts",
-      "scripts/__tests__/component.test.ts",
-      "scripts/__tests__/dynamic.test.ts",
-      "scripts/__tests__/registry.test.ts",
-    ]);
-  });
-
-  it("directly imports changed catalog data and the catalog entry modules only, not their closure", () => {
-    const files = {
-      ...BASE_FILES,
-      "shared/data/stablecoins/coins/usdc.json": "{\"id\":\"usdc\"}\n",
-      "shared/lib/stablecoins/registry.ts": "export const registry = [];\n",
-      "shared/lib/stablecoins/full-catalog.ts": "export default [];\n",
-      "scripts/lib/stablecoin-catalog-sources.ts": "export const sources = [];\n",
-      "scripts/__tests__/catalog-entry.test.ts": testModule('import { registry } from "@shared/lib/stablecoins/registry";', "entry"),
-      "scripts/__tests__/stablecoins-deep.test.ts": testModule('import { entry } from "@/components/entry";', "deep"),
-      "src/components/entry.ts": "import { registry } from \"@shared/lib/stablecoins/registry\";\nexport const entry = registry;\n",
-    };
-    const graph = buildFixtureGraph(files);
-    expect(planPrTestSelection(["shared/data/stablecoins/coins/usdc.json"], { graph })).toEqual({
-      files: ["scripts/__tests__/catalog-entry.test.ts", "scripts/__tests__/json.test.ts"],
-      mode: "data-only",
+    expect(planPrTestSelection([generated], { graph })).toEqual({
+      files: ["barrel", "component", "dynamic", "registry"].map(scriptTest), mode: "closure",
     });
-  });
-
-  it("routes catalog data through one wrapper module and stops at two hops", () => {
-    const files = {
-      ...BASE_FILES,
-      "shared/data/stablecoins/frozen-snapshots.json": "{\"snapshots\":[]}\n",
-      "shared/lib/frozen-snapshots.ts": "import snapshots from \"@shared/data/stablecoins/frozen-snapshots.json\";\nexport const load = () => snapshots;\n",
-      "shared/lib/frozen-snapshots-wrapper.ts": "import { load } from \"./frozen-snapshots\";\nexport const value = load;\n",
-      "shared/lib/frozen-snapshots-deep.ts": "import { value } from \"./frozen-snapshots-wrapper\";\nexport const deep = value;\n",
-      "scripts/__tests__/frozen-snapshots.test.ts": testModule('import { load } from "@shared/lib/frozen-snapshots";', "wrapper", "load"),
-      "scripts/__tests__/frozen-snapshots-deep.test.ts": testModule('import { deep } from "@shared/lib/frozen-snapshots-deep";', "deep", "deep"),
-    };
-    const graph = buildFixtureGraph(files);
-    expect(planPrTestSelection(["shared/data/stablecoins/frozen-snapshots.json"], { graph })).toEqual({
-      files: ["scripts/__tests__/frozen-snapshots.test.ts"],
-      mode: "data-only",
-    });
+    expect(select(coin, generated)).toEqual(expect.arrayContaining([...select(coin), ...select(generated)]));
   });
 
   it("reports a fallback when a reachable local specifier cannot be resolved", () => {
@@ -611,13 +581,21 @@ describe("PR test plans", () => {
   });
 });
 
-const docRatchet = "scripts/__tests__/doc-ownership-registry.test.ts";
-const router = "scripts/__tests__/pharos-change-contract.test.ts";
-const manifest = "scripts/__tests__/generate-safety-score-v9-evaluation-build-manifest.test.ts";
-const isolate = "scripts/__tests__/isolate-local-state-registry.test.ts";
+const docRatchet = scriptTest("doc-ownership-registry");
+const router = scriptTest("pharos-change-contract");
+const manifest = scriptTest("generate-safety-score-v9-evaluation-build-manifest");
+const isolate = scriptTest("isolate-local-state-registry");
+const mandatory = scriptTest("run-pr-tests");
 
 describe("declared non-import-graph PR test ownership", () => {
   it.each([
+    ...[
+      ["deploy-cloudflare", "check-remote-d1-baseline-ledger", "refresh-pages-release-data"],
+      ["pages-release"], ["pull-request-checks", "pr-lanes"], ["nightly-validation", "setup-workspace-cache"],
+    ].map(([workflow, ...owners]) => [
+      `.github/workflows/${workflow}.yml`, ["ci-workflow-scope", ...owners].map(scriptTest),
+    ] as const),
+    [".ci/test-corpus-budget.json", [scriptTest("check-test-corpus-budget")]],
     ["docs/report-cards.md", [docRatchet, router]],
     ["docs/worker-infrastructure.md", [docRatchet, router]],
     ["docs/status-dashboard.md", [docRatchet, router]],
@@ -693,7 +671,6 @@ describe("declared non-import-graph PR test ownership", () => {
 
   it("retains changed, mandatory, and import-derived owners alongside declarations without duplicates", () => {
     const changed = "scripts/__tests__/adaptive-pr-checks.test.ts";
-    const mandatory = "scripts/__tests__/run-pr-tests.test.ts";
     const imported = "scripts/__tests__/critical-ownership.test.ts";
     const selected = selectPrTestFiles([changed, docRatchet], [mandatory], ["docs/report-cards.md"],
       new Map([["docs/report-cards.md", [imported]]]));
@@ -706,19 +683,14 @@ describe("declared non-import-graph PR test ownership", () => {
     expect(selected).toEqual(expect.arrayContaining([docRatchet, router]));
   });
 
-  it("fails closed when the router test is missing", () => {
-    expect(() => selectPrTestFiles([], [], ["AGENTS.md"], new Map(), (file) => file !== resolve(router)))
-      .toThrow(router);
-  });
-
-  it("fails closed rather than silently skipping a missing declared invariant", () => {
-    expect(() => selectPrTestFiles([], [], ["docs/report-cards.md"], new Map(), (file) => file !== resolve(docRatchet)))
-      .toThrow(docRatchet);
-  });
+  it.each([["AGENTS.md", router], ["docs/report-cards.md", docRatchet]])(
+    "rejects missing invariant owners for %s", (source, owner) => {
+      expect(() => selectPrTestFiles([], [], [source], new Map(), (file) => file !== resolve(owner))).toThrow(owner);
+    },
+  );
 });
 
 describe("nightly-tier exclusion", () => {
-  const mandatory = "scripts/__tests__/run-pr-tests.test.ts";
   const nightly = "scripts/__tests__/corpus-sweep.nightly.test.ts";
 
   it("drops a changed nightly-tier file and its import/declaration selection from the PR plan", () => {
@@ -733,10 +705,11 @@ describe("nightly-tier exclusion", () => {
 });
 
 describe("documentation-owner dedup", () => {
-  const mandatory = "scripts/__tests__/run-pr-tests.test.ts";
+  const selectDocs = (sources: string[], changed: string[] = []) =>
+    selectPrTestFiles(changed, [mandatory], sources, new Map(), () => true, { docsChanged: true });
 
   it("drops the docs-driven invariant suites when the docs owner already runs them", () => {
-    expect(selectPrTestFiles([], [mandatory], ["docs/testing.md"], new Map(), () => true, { docsChanged: true }))
+    expect(selectDocs(["docs/testing.md"]))
       .toEqual([mandatory]);
   });
 
@@ -744,18 +717,16 @@ describe("documentation-owner dedup", () => {
     // The static-guards docs owner runs only the two invariant suites, so a
     // doc's other declared validators must stay in the test plan.
     const doc = "docs/process/lane-freshness-matrix.md";
-    const declared = (JSON.parse(readFileSync("docs/doc-ownership.json", "utf8")) as {
-      mappings: Array<{ testOwnership?: Array<{ sources: string[]; tests: string[] }> }>;
-    }).mappings.flatMap((mapping) => mapping.testOwnership ?? [])
+    const declared = DECLARED_TEST_OWNERSHIP
       .filter((owner) => owner.sources.includes(doc))
       .flatMap((owner) => owner.tests);
     expect(declared.length).toBeGreaterThan(0);
-    const selected = selectPrTestFiles([], [mandatory], [doc], new Map(), () => true, { docsChanged: true });
+    const selected = selectDocs([doc]);
     expect(selected).toEqual(expect.arrayContaining([mandatory, ...declared]));
   });
 
   it("keeps a doc-declared suite that a non-doc source also selects", () => {
-    const selected = selectPrTestFiles([], [mandatory], ["docs/testing.md", "package.json"], new Map(), () => true, { docsChanged: true });
+    const selected = selectDocs(["docs/testing.md", "package.json"]);
     expect(selected).toContain(docRatchet);
     // Every router-declaration source is documentation, so the router suite
     // stays with the static-guards docs owner.
@@ -763,7 +734,7 @@ describe("documentation-owner dedup", () => {
   });
 
   it("keeps a doc-declared suite that is also a changed test file", () => {
-    const selected = selectPrTestFiles([router], [mandatory], ["docs/testing.md"], new Map(), () => true, { docsChanged: true });
+    const selected = selectDocs(["docs/testing.md"], [router]);
     expect(selected).toEqual([router, mandatory].sort());
   });
 

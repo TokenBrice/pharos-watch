@@ -65,12 +65,36 @@ function makePriceDb(price: number | null, updatedAt = Math.floor(Date.now() / 1
 }
 
 
+function syncEthereumRow(fields: Parameters<typeof makeCacheRow>[0]) {
+  return syncCurrentBalanceCacheForRows(fixtures.open().db, ethereumConfig, [makeCacheRow(fields)], makeContext());
+}
+
 const pendingAmount = {
   amount_native: null, amount_usd_at_event: null,
   amount_source: "unavailable", amount_status: "recoverable_pending",
 } as const;
 
+function syncA7a5Row(db: D1Database, fields: Parameters<typeof makeCacheRow>[0]) {
+  return syncCurrentBalanceCacheForRows(db, a7a5Config, [makeCacheRow({
+    stablecoin: "A7A5",
+    chain_id: "ethereum",
+    ...pendingAmount,
+    contract_address: a7a5Config.contractAddress,
+    config_key: a7a5Config.configKey,
+    event_signature: "Blacklisted(address)",
+    ...fields,
+  })], makeContext());
+}
+
 describe("syncCurrentBalanceCacheForRows", () => {
+  const oneUpdate = {
+    updated: 1,
+    failed: 0,
+    skippedDueBudget: 0,
+    budgetExhausted: false,
+    deferredToDebt: 0,
+  } as const;
+
   afterEach(() => {
     vi.clearAllMocks();
     vi.restoreAllMocks();
@@ -78,23 +102,16 @@ describe("syncCurrentBalanceCacheForRows", () => {
   });
 
   it("preserves existing ledger rows on unblacklist events", async () => {
-    const result = await syncCurrentBalanceCacheForRows(
-      fixtures.open().db,
-      ethereumConfig,
-      [
-        makeCacheRow({
-          id: "1",
-          event_type: "unblacklist",
-          address: "0x111",
-          ...pendingAmount,
-          tx_hash: "0xtx",
-          block_number: 1,
-          timestamp: 10,
-          event_signature: "RemovedBlackList(address)",
-        }),
-      ],
-      makeContext(),
-    );
+    const result = await syncEthereumRow({
+      id: "1",
+      event_type: "unblacklist",
+      address: "0x111",
+      ...pendingAmount,
+      tx_hash: "0xtx",
+      block_number: 1,
+      timestamp: 10,
+      event_signature: "RemovedBlackList(address)",
+    });
 
     expect(result).toEqual({
       updated: 0,
@@ -107,34 +124,21 @@ describe("syncCurrentBalanceCacheForRows", () => {
   });
 
   it("persists destroy-event amounts instead of deleting the ledger row", async () => {
-    const result = await syncCurrentBalanceCacheForRows(
-      fixtures.open().db,
-      ethereumConfig,
-      [
-        makeCacheRow({
-          id: "2",
-          event_type: "destroy",
-          address: "0x222",
-          amount_native: 500,
-          amount_usd_at_event: 500,
-          amount_source: "event",
-          amount_status: "resolved",
-          tx_hash: "0xdestroy",
-          block_number: 2,
-          timestamp: 11,
-          event_signature: "DestroyedBlackFunds(address,uint256)",
-        }),
-      ],
-      makeContext(),
-    );
-
-    expect(result).toEqual({
-      updated: 1,
-      failed: 0,
-      skippedDueBudget: 0,
-      budgetExhausted: false,
-      deferredToDebt: 0,
+    const result = await syncEthereumRow({
+      id: "2",
+      event_type: "destroy",
+      address: "0x222",
+      amount_native: 500,
+      amount_usd_at_event: 500,
+      amount_source: "event",
+      amount_status: "resolved",
+      tx_hash: "0xdestroy",
+      block_number: 2,
+      timestamp: 11,
+      event_signature: "DestroyedBlackFunds(address,uint256)",
     });
+
+    expect(result).toEqual(oneUpdate);
     expect(upsertBlacklistCurrentBalance).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({
@@ -154,29 +158,16 @@ describe("syncCurrentBalanceCacheForRows", () => {
   it("still refreshes blacklist rows from the latest token balance", async () => {
     vi.mocked(fetchEvmTokenBalance).mockResolvedValue(1250);
 
-    const result = await syncCurrentBalanceCacheForRows(
-      fixtures.open().db,
-      ethereumConfig,
-      [
-        makeCacheRow({
-          id: "3",
-          address: "0x333",
-          ...pendingAmount,
-          tx_hash: "0xblacklist",
-          block_number: 3,
-          timestamp: 12,
-        }),
-      ],
-      makeContext(),
-    );
-
-    expect(result).toEqual({
-      updated: 1,
-      failed: 0,
-      skippedDueBudget: 0,
-      budgetExhausted: false,
-      deferredToDebt: 0,
+    const result = await syncEthereumRow({
+      id: "3",
+      address: "0x333",
+      ...pendingAmount,
+      tx_hash: "0xblacklist",
+      block_number: 3,
+      timestamp: 12,
     });
+
+    expect(result).toEqual(oneUpdate);
     expect(fetchEvmTokenBalance).toHaveBeenCalledWith(
       ethereumConfig, expect.any(String), "latest", null, null,
       expect.any(Function), expect.any(Object), undefined, undefined,
@@ -224,13 +215,7 @@ describe("syncCurrentBalanceCacheForRows", () => {
       makeContext(),
     );
 
-    expect(result).toEqual({
-      updated: 1,
-      failed: 0,
-      skippedDueBudget: 0,
-      budgetExhausted: false,
-      deferredToDebt: 0,
-    });
+    expect(result).toEqual(oneUpdate);
     expect(fetchEvmTokenBalance).toHaveBeenCalledTimes(1);
     expect(upsertBlacklistCurrentBalance).toHaveBeenCalledWith(
       expect.anything(),
@@ -278,24 +263,17 @@ describe("syncCurrentBalanceCacheForRows", () => {
   it("records provider failures with scoped identity without supplying replacement amounts", async () => {
     vi.mocked(fetchEvmTokenBalance).mockResolvedValue(null);
 
-    const result = await syncCurrentBalanceCacheForRows(
-      fixtures.open().db,
-      ethereumConfig,
-      [
-        makeCacheRow({
-          id: "3b",
-          address: "0x333",
-          amount_native: 1250,
-          amount_usd_at_event: 1250,
-          amount_source: "historical_balance",
-          amount_status: "resolved",
-          tx_hash: "0xblacklist-fail",
-          block_number: 3,
-          timestamp: 12,
-        }),
-      ],
-      makeContext(),
-    );
+    const result = await syncEthereumRow({
+      id: "3b",
+      address: "0x333",
+      amount_native: 1250,
+      amount_usd_at_event: 1250,
+      amount_source: "historical_balance",
+      amount_status: "resolved",
+      tx_hash: "0xblacklist-fail",
+      block_number: 3,
+      timestamp: 12,
+    });
 
     expect(result).toEqual({
       updated: 0,
@@ -367,33 +345,20 @@ describe("syncCurrentBalanceCacheForRows", () => {
   it("does NOT override genuine zero balance with historical amount for non-gold stablecoins", async () => {
     vi.mocked(fetchEvmTokenBalance).mockResolvedValue(0);
 
-    const result = await syncCurrentBalanceCacheForRows(
-      fixtures.open().db,
-      ethereumConfig, // USDT — not gold
-      [
-        makeCacheRow({
-          id: "4",
-          address: "0x444",
-          amount_native: 5000,
-          amount_usd_at_event: 5000,
-          amount_source: "historical_balance",
-          amount_status: "resolved",
-          tx_hash: "0xblacklist2",
-          block_number: 4,
-          timestamp: 13,
-          methodology_version: "3.6",
-        }),
-      ],
-      makeContext(),
-    );
-
-    expect(result).toEqual({
-      updated: 1,
-      failed: 0,
-      skippedDueBudget: 0,
-      budgetExhausted: false,
-      deferredToDebt: 0,
+    const result = await syncEthereumRow({
+      id: "4",
+      address: "0x444",
+      amount_native: 5000,
+      amount_usd_at_event: 5000,
+      amount_source: "historical_balance",
+      amount_status: "resolved",
+      tx_hash: "0xblacklist2",
+      block_number: 4,
+      timestamp: 13,
+      methodology_version: "3.6",
     });
+
+    expect(result).toEqual(oneUpdate);
     expect(upsertBlacklistCurrentBalance).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({
@@ -407,35 +372,12 @@ describe("syncCurrentBalanceCacheForRows", () => {
   it("converts A7A5 ledger amounts through price_cache instead of treating RUB as USD", async () => {
     vi.mocked(fetchEvmTokenBalance).mockResolvedValue(1_000);
 
-    const result = await syncCurrentBalanceCacheForRows(
-      makePriceDb(0.0125),
-      a7a5Config,
-      [
-        makeCacheRow({
-          id: "5",
-          stablecoin: "A7A5",
-          chain_id: "ethereum",
-          address: "0x555",
-          ...pendingAmount,
-          tx_hash: "0xa7a5",
-          block_number: 5,
-          timestamp: 14,
-          methodology_version: "3.8",
-          contract_address: a7a5Config.contractAddress,
-          config_key: a7a5Config.configKey,
-          event_signature: "Blacklisted(address)",
-        }),
-      ],
-      makeContext(),
-    );
-
-    expect(result).toEqual({
-      updated: 1,
-      failed: 0,
-      skippedDueBudget: 0,
-      budgetExhausted: false,
-      deferredToDebt: 0,
+    const result = await syncA7a5Row(makePriceDb(0.0125), {
+      id: "5", address: "0x555", tx_hash: "0xa7a5",
+      block_number: 5, timestamp: 14, methodology_version: "3.8",
     });
+
+    expect(result).toEqual(oneUpdate);
     expect(upsertBlacklistCurrentBalance).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({
@@ -452,35 +394,12 @@ describe("syncCurrentBalanceCacheForRows", () => {
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const staleUpdatedAt = Math.floor(Date.now() / 1000) - (7 * 3600);
 
-    const result = await syncCurrentBalanceCacheForRows(
-      makePriceDb(0.0125, staleUpdatedAt),
-      a7a5Config,
-      [
-        makeCacheRow({
-          id: "6",
-          stablecoin: "A7A5",
-          chain_id: "ethereum",
-          address: "0x666",
-          ...pendingAmount,
-          tx_hash: "0xa7a5-stale",
-          block_number: 6,
-          timestamp: 15,
-          methodology_version: "3.996",
-          contract_address: a7a5Config.contractAddress,
-          config_key: a7a5Config.configKey,
-          event_signature: "Blacklisted(address)",
-        }),
-      ],
-      makeContext(),
-    );
-
-    expect(result).toEqual({
-      updated: 1,
-      failed: 0,
-      skippedDueBudget: 0,
-      budgetExhausted: false,
-      deferredToDebt: 0,
+    const result = await syncA7a5Row(makePriceDb(0.0125, staleUpdatedAt), {
+      id: "6", address: "0x666", tx_hash: "0xa7a5-stale",
+      block_number: 6, timestamp: 15, methodology_version: "3.996",
     });
+
+    expect(result).toEqual(oneUpdate);
     expect(upsertBlacklistCurrentBalance).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({

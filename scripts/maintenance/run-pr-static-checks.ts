@@ -6,8 +6,6 @@ import { resolve } from "node:path";
 import ts from "typescript";
 import { classifyChangedFiles } from "../ci/classify-deploy-changes.ts";
 import { readTypedLintPatterns, selectTypedLintFiles } from "../ci/run-changed-eslint.ts";
-import { selectChangedGeneratedArtifactIds } from "../ci/select-generated-artifacts.mts";
-import { selectCheckableArtifactIds } from "../lib/automation-registry.mjs";
 import { collectChangedFiles, parseChangedFileArgs } from "../lib/changed-files.mts";
 import {
   createExecutionUnit,
@@ -30,7 +28,7 @@ import {
 import { PATH_FAMILIES, enumerateDocReferences, matchesOwnershipGlob } from "../lib/doc-ownership-registry.mts";
 import { hasStaticGuardBaselineEntry } from "../lib/static-guard-baseline.mjs";
 import { runDirectCli } from "../lib/cli-args.mjs";
-import { PR_DOC_COMMANDS, type PrLaneCommandDefinition } from "../lib/pr-lanes.mts";
+import { PR_DOC_COMMANDS, prArtifactCheckArgs, type PrLaneCommandDefinition } from "../lib/pr-lanes.mts";
 import { SENSITIVE_COPY_ROOTS } from "../ci/check-sensitive-page-copy.ts";
 import { isHomepageCopyPath } from "../ci/check-homepage-health-copy.ts";
 
@@ -494,13 +492,8 @@ export function selectPrBaselineChecks(changedFiles: readonly string[]) {
   if (classification.pagesChanged) {
     commands.push({ name: "check:site-csp-sync" }, { name: "check:stablecoin-data" });
   }
-  const artifactIds = selectCheckableArtifactIds(selectChangedGeneratedArtifactIds(changedFiles));
-  if (artifactIds.length > 0) {
-    commands.push({ name: "check:generated-artifacts", args: [
-      `--only=${artifactIds.join(",")}`,
-      ...(artifactIds.includes("public-datasets") ? ["--integrity-only"] : []),
-    ] });
-  }
+  const artifactArgs = prArtifactCheckArgs(changedFiles);
+  if (artifactArgs.length) commands.push({ name: "check:generated-artifacts", args: artifactArgs });
   if (classification.workerChanged) {
     commands.push(
       { name: "typecheck:worker" },

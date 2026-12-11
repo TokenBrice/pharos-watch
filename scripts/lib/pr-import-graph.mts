@@ -95,9 +95,8 @@ const PATTERN_SCAN_EXCLUDED_DIRS = new Set([
 ]);
 
 /**
- * Stablecoin catalog data routing (C8). A PR that only edits these JSON data
- * files selects the catalog/registry contract owners instead of the JSON's
- * transitive closure; code, docs and other data families keep the closure.
+ * Stablecoin catalog data routing (C8). Catalog edits always select their
+ * contract owners. Only pure catalog edits may omit the full closure.
  */
 export const STABLECOIN_CATALOG_DATA_PREFIX = "shared/data/stablecoins/";
 const CATALOG_DATA_EXTENSIONS = new Set([".json", ".ndjson", ".csv"]);
@@ -901,16 +900,17 @@ export function planPrTestSelection(
   if (changed.some((file) => built.forceRerunFiles.has(file) || isForceRerunInput(file))) {
     return { files: [...built.testFiles].sort(), mode };
   }
-  if (dataOnly) {
-    // Two hops from the data file catch a validator that reaches the JSON via
-    // one wrapper module; entry modules keep their direct importers.
-    const files = [
-      ...selectImportersWithinHops(built, changed, 2),
-      ...selectDirectImporters(built, STABLECOIN_CATALOG_ENTRY_MODULES),
-    ];
-    return { files: [...new Set(files)].sort(), mode };
-  }
-  return { files: selectImportGraphTests(built, changed), mode };
+  const catalog = changed.filter(isStablecoinCatalogDataFile);
+  const closure = dataOnly ? [] : selectImportGraphTests(built, changed);
+  if (!catalog.length) return { files: closure, mode };
+  // A generated companion can make the diff mixed without creating any
+  // import edge from the catalog entry modules back to the edited JSON.
+  const files = new Set([
+    ...closure,
+    ...selectImportersWithinHops(built, catalog, 2),
+    ...selectDirectImporters(built, STABLECOIN_CATALOG_ENTRY_MODULES),
+  ]);
+  return { files: [...files].sort(), mode };
 }
 
 /** Whether the PR touched internal docs (the static-guards/docs-inline owner runs its suites). */

@@ -340,6 +340,14 @@ const staticLeaf = (id: string, status: "passed" | "failed", details: object = {
   expect.objectContaining({ id: `pr-static:${id}`, status, ...details });
 
 describe("readiness execution", () => {
+  it("fails the inline registry plan on a stale runbook index", async () => {
+    fixture.changedFiles = ["docs/doc-ownership.json"];
+    const check = "npm run check:generated-artifacts -- --only=runbook-index";
+    h.runCommandImpl.mockImplementation(async ({ cmd }) => commandResult(cmd, cmd === check ? 1 : 0));
+    expect(await h.run()).toBe(1);
+    expect(h.receipt.leaves).toContainEqual(expect.objectContaining({ command: check, status: "failed" }));
+  });
+
   it.each([
     ["executes mixed-PR docs as static leaves and propagates a docs failure", "check:verified-doc-links"],
     ["propagates a failing router invariant from the shared docs command", "doc-ownership-invariants"],

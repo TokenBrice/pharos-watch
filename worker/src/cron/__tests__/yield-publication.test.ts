@@ -236,6 +236,8 @@ describe("yield current-row conflict updates", () => {
 });
 
 describe("publishYieldCoordinatorResults", () => {
+  const startSec = Math.floor(FIXED_NOW.getTime() / 1000);
+
   function parseJsonBind<T>(entry: { binds: unknown[] } | undefined, index = 0): T {
     return JSON.parse(String(entry?.binds[index] ?? "[]")) as T;
   }
@@ -268,7 +270,6 @@ describe("publishYieldCoordinatorResults", () => {
     safetySnapshotHeld?: boolean;
     previousYieldPublicationSnapshot?: PreviousYieldPublicationSnapshot;
   }) {
-    const startSec = Math.floor(FIXED_NOW.getTime() / 1000);
     const source = makeEvaluatedSource();
     const evaluatedSources = overrides.evaluatedSources ?? [source];
     return {
@@ -298,7 +299,6 @@ describe("publishYieldCoordinatorResults", () => {
 
   it("keeps a stale Yearn quote in decision evidence and publishes only the admitted Aave APY", async () => {
     const { db, sqlite, readCurrent } = rankingsFixture();
-    const startSec = Math.floor(FIXED_NOW.getTime() / 1000);
     const id = "usdc-circle";
     const aaveKey = "protocol-api:aave-v3:usdc";
     const yearnKey = "protocol-api:yearn:ethereum:usdc";
@@ -335,7 +335,6 @@ describe("publishYieldCoordinatorResults", () => {
 
   it.each([1, 1.001, 0.999])("persists an anchor without publishing zero, then publishes the measured return at rate %s", async (nextRate) => {
     const { sqlite, db } = rankingsFixtures.open();
-    const startSec = Math.floor(FIXED_NOW.getTime() / 1000);
     const id = "sdai-sky";
     const sourceKey = `onchain:${id}`;
     const seed = { id, symbol: "sDAI", yield: resolvedYield({
@@ -500,7 +499,6 @@ describe("publishYieldCoordinatorResults", () => {
       makeEvaluatedSource({ id: "usdc-circle" }),
       makeEvaluatedSource({ id: "bad-source", currentApy: Number.NaN }),
     ];
-    const startSec = Math.floor(FIXED_NOW.getTime() / 1000);
     const benchmark = makeBenchmarkMeta();
     const artifacts = previewArtifacts({
       evaluatedSources: sources,
@@ -545,7 +543,6 @@ describe("publishYieldCoordinatorResults", () => {
 
   it.each([0, 1])("does not mutate a winner when an equal-second or older attempt loses (%s)", async (offset) => {
     const { sqlite, db } = rankingsFixtures.open();
-    const startSec = Math.floor(FIXED_NOW.getTime() / 1000);
     const source = makeEvaluatedSource({ id: "usdc-circle" });
     const params = makePublishParams({
       db, evaluatedSources: [source],
@@ -572,7 +569,6 @@ describe("publishYieldCoordinatorResults", () => {
 
   it("publishes rank-change attribution from the previous cached payload", async () => {
     const { sqlite, db } = rankingsFixtures.open();
-    const startSec = Math.floor(FIXED_NOW.getTime() / 1000);
     const benchmark = makeBenchmarkMeta();
     const riskFreeRates = makeBenchmarkRegistry(benchmark);
     // The cached publication ranked three coins; the run below re-ranks them so
@@ -908,7 +904,6 @@ describe("publishYieldCoordinatorResults", () => {
       dataSource: "defillama-auto",
     });
 
-    const startSec = Math.floor(FIXED_NOW.getTime() / 1000);
     const previewRankingsPayload = buildYieldRankingsPayloadFromEvaluatedSources({
       evaluatedSources: [best, altA, altB, altC],
       publicationViews: makePublicationViews(
@@ -1027,7 +1022,6 @@ describe("publishYieldCoordinatorResults", () => {
       pharosYieldScore: 44,
     });
     const db = makePublicationDb();
-    const startSec = Math.floor(FIXED_NOW.getTime() / 1000);
     const result = await publishYieldCoordinatorResults(
       makePublishParams({
         db,
@@ -1066,7 +1060,6 @@ describe("publishYieldCoordinatorResults", () => {
 
   it("does not count anchor-only seeds as rows that lost their safety evidence", async () => {
     const { sqlite, db } = rankingsFixtures.open();
-    const startSec = Math.floor(FIXED_NOW.getTime() / 1000);
     const source = makeEvaluatedSource();
     const seeds = ACTIVE_YIELD_BEARING_STABLECOINS.slice(0, 10).map((coin, index) => ({
       id: coin.id,
@@ -1103,7 +1096,6 @@ describe("publishYieldCoordinatorResults", () => {
 
   it("reports the publication as applied when a retried batch already committed", async () => {
     const { sqlite, db } = rankingsFixtures.open();
-    const startSec = Math.floor(FIXED_NOW.getTime() / 1000);
     const source = makeEvaluatedSource({ id: "sdai-sky", symbol: "sDAI", sourceKey: "defillama:sdai-sky" });
     const previewRankingsPayload = buildPayloadWithObservedAt(startSec, {
       id: "sdai-sky",
@@ -1203,6 +1195,8 @@ describe("publishYieldCoordinatorResults", () => {
 // yield-history-snapshots.test.ts; this suite keeps the lock-retry and
 // mandatory-schema fail-closed cases.
 describe("pruneYieldTables", () => {
+  const startSec = Math.floor(FIXED_NOW.getTime() / 1000);
+
   it("retries transient retention overload without dropping cleanup", async () => {
     const { db } = rankingsFixtures.open();
     const prepare = db.prepare.bind(db);
@@ -1255,7 +1249,6 @@ describe("pruneYieldTables", () => {
 
   it("materializes the last published source point for the daily history tier", async () => {
     const { sqlite, db } = rankingsFixtures.open();
-    const startSec = Math.floor(FIXED_NOW.getTime() / 1000);
     const snapshotDate = Math.floor((startSec - 31 * DAY_SECONDS) / DAY_SECONDS) * DAY_SECONDS;
     const insert = sqlite.prepare(
       `INSERT INTO yield_history (
@@ -1279,7 +1272,6 @@ describe("pruneYieldTables", () => {
 
   it("compacts cold-start and below-watermark rows, including a newer close", async () => {
     const { sqlite, db } = rankingsFixtures.open();
-    const startSec = Math.floor(FIXED_NOW.getTime() / 1000);
     const oldDay = Math.floor(startSec / DAY_SECONDS) * DAY_SECONDS - 90 * DAY_SECONDS;
     const insert = sqlite.prepare(`INSERT INTO yield_history
       (stablecoin_id, source_key, recorded_at, is_best, apy, data_source, publication_state)
@@ -1295,14 +1287,18 @@ describe("pruneYieldTables", () => {
     expect(sqlite.prepare("SELECT COUNT(*) AS count FROM yield_history").get()).toEqual({ count: 0 });
   });
 
-  it("retains unmaterialized rows while draining a bounded daily backfill", async () => {
+  function dailyBackfillFixture(count: number) {
     const { sqlite, db } = rankingsFixtures.open();
-    const startSec = Math.floor(FIXED_NOW.getTime() / 1000);
     const oldDay = Math.floor(startSec / DAY_SECONDS) * DAY_SECONDS - 60 * DAY_SECONDS;
     const insert = sqlite.prepare(`INSERT INTO yield_history
       (stablecoin_id, source_key, recorded_at, is_best, apy, data_source, publication_state)
       VALUES ('coin-a', ?, ?, 1, ?, 'test', 'published')`);
-    for (let index = 0; index < 1001; index++) insert.run(`source-${index}`, oldDay + 60, index / 100);
+    for (let index = 0; index < count; index++) insert.run(`source-${index}`, oldDay + 60, index / 100);
+    return { sqlite, db };
+  }
+
+  it("retains unmaterialized rows while draining a bounded daily backfill", async () => {
+    const { sqlite, db } = dailyBackfillFixture(1001);
     await pruneYieldTables(db, startSec, { allowDestructiveCleanup: false });
     expect(sqlite.prepare("SELECT COUNT(*) AS count FROM yield_history_daily").get()).toEqual({ count: 1000 });
     expect(sqlite.prepare("SELECT COUNT(*) AS count FROM yield_history").get()).toEqual({ count: 1 });
@@ -1315,13 +1311,7 @@ describe("pruneYieldTables", () => {
   });
 
   it("keeps the 1,000-row cap and exact count when a materialize write commits before a lost response", async () => {
-    const { sqlite, db } = rankingsFixtures.open();
-    const startSec = Math.floor(FIXED_NOW.getTime() / 1000);
-    const oldDay = Math.floor(startSec / DAY_SECONDS) * DAY_SECONDS - 60 * DAY_SECONDS;
-    const insert = sqlite.prepare(`INSERT INTO yield_history
-      (stablecoin_id, source_key, recorded_at, is_best, apy, data_source, publication_state)
-      VALUES ('coin-a', ?, ?, 1, ?, 'test', 'published')`);
-    for (let index = 0; index < 1005; index++) insert.run(`source-${index}`, oldDay + 60, index / 100);
+    const { sqlite, db } = dailyBackfillFixture(1005);
     const origPrepare = db.prepare.bind(db);
     let lostOnce = false;
     vi.spyOn(db, "prepare").mockImplementation((sql) => {
@@ -1350,7 +1340,6 @@ describe("pruneYieldTables", () => {
 
   it("chunks stale cleanup below the bind ceiling and preserves frozen and current rows", async () => {
     const { sqlite, db } = rankingsFixtures.open();
-    const startSec = Math.floor(FIXED_NOW.getTime() / 1000);
     const bindCounts: number[] = [];
     const prepare = db.prepare.bind(db);
     const prepareSpy = vi.spyOn(db, "prepare").mockImplementation((sql) => {
@@ -1384,7 +1373,6 @@ describe("pruneYieldTables", () => {
 
   it("fails closed for unclassified rows and prunes only persisted audit decisions", async () => {
     const { sqlite, db } = rankingsFixtures.open();
-    const startSec = Math.floor(FIXED_NOW.getTime() / 1000);
     const oldSec = startSec - 31 * 24 * 60 * 60;
     const recentSec = startSec - 5 * 24 * 60 * 60;
     const insertDecision = sqlite.prepare(
@@ -1611,8 +1599,9 @@ describe("yield publication migration compatibility", () => {
 });
 
 describe("buildYieldRankingsPayloadFromEvaluatedSources benchmark projection", () => {
+  const nowSec = Math.floor(FIXED_NOW.getTime() / 1000);
+
   it("projects a non-USD row's own rate and excess alongside the published registry", () => {
-    const nowSec = Math.floor(FIXED_NOW.getTime() / 1000);
     const eurBenchmark = makeBenchmarkMeta({
       key: "EUR",
       label: "EUR ESTR",
@@ -1649,7 +1638,6 @@ describe("buildYieldRankingsPayloadFromEvaluatedSources benchmark projection", (
   });
 
   it("keeps a row whose benchmark key has no registry entry on its own evaluated rate", () => {
-    const nowSec = Math.floor(FIXED_NOW.getTime() / 1000);
     const gbpBenchmark = makeBenchmarkMeta({
       key: "GBP",
       label: "GBP SONIA",
@@ -1680,7 +1668,6 @@ describe("buildYieldRankingsPayloadFromEvaluatedSources benchmark projection", (
   });
 
   it("publishes each registry entry's own record bound and publication-time record age", () => {
-    const nowSec = Math.floor(FIXED_NOW.getTime() / 1000);
     const cadBenchmark = makeBenchmarkMeta({
       key: "CAD",
       label: "CAD Bank of Canada Bank Rate",

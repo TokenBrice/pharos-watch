@@ -16,7 +16,7 @@ import {
   type TestCorpusMetrics,
 } from "../ci/check-test-corpus-budget";
 import { checkTestTier, collectTestTierViolations } from "../ci/check-test-tier";
-import { collectNightlyTestFiles } from "../lib/nightly-test-tier.mts";
+import { collectNightlyTestFiles, NIGHTLY_TEST_TAG } from "../lib/nightly-test-tier.mts";
 import { withTempRepo } from "./helpers/test-state";
 import { assertionDurations, mergeTestTimings } from "../maintenance/build-test-timings.ts";
 import FileTimingsReporter from "../test/vitest-file-timings-reporter.mts";
@@ -407,8 +407,8 @@ describe("nightly test tier guard", () => {
 
   it.each([
     ["a nightly file", [SWEEP], "it(\"sweep\", () => {});\n", "nightly-file-in-pr-tier"],
-    ["a nightly-tagged case", [OWNER], `it("slow", { tags: ["nightly"] }, () => {});\n`, "nightly-case-in-pr-tier"],
-    ["a nightly-tagged suite", [OWNER], `describe("slow", { tags: "nightly" }, () => {});\n`, "nightly-case-in-pr-tier"],
+    ["a nightly-tagged case", [OWNER], `it("slow", { tags: ["${NIGHTLY_TEST_TAG}"] }, () => {});\n`, "nightly-case-in-pr-tier"],
+    ["a nightly-tagged suite", [OWNER], `describe("slow", { tags: "${NIGHTLY_TEST_TAG}" }, () => {});\n`, "nightly-case-in-pr-tier"],
     ["a missing test", ["scripts/__tests__/absent.test.ts"], undefined, "missing-pr-tier-test"],
   ])("rejects %s in a PR-tier safety-net list", (_label, tests, source, kind) => {
     const files = source === undefined ? {} : { [tests[0]]: source };

@@ -43,6 +43,26 @@ const mockSdaiYieldPool = () => mockFetch([
   },
 ]);
 
+function disableFetch() {
+  vi.mocked(shouldAttemptFetch).mockResolvedValue(false);
+  mockFetch([]);
+}
+
+function mockRetainedBenchmark(recordDate: string, ageHours: number) {
+  const nowSec = Math.floor(Date.now() / 1000);
+  const fetchedAt = nowSec - ageHours * 3600;
+  installYieldCacheReader(vi.mocked(getCache), {
+    "dl-stablecoin-pools": dlPoolsCacheRow([
+      makeDlYieldPool({ pool: "pool-sdai", project: "maker", symbol: "sDAI", apy: 5, apyBase: 5 }),
+    ], nowSec - 60),
+    risk_free_rate: cacheRow({
+      rate: 3.71, recordDate, fetchedAt, source: "fred-dgs3mo",
+      isFallback: true, fallbackMode: "fred-api-error-retained",
+    }, fetchedAt),
+  });
+  disableFetch();
+}
+
 function makePublicationCacheDb() {
   return mockD1WithYieldPruneTables(yieldFallbackTableMatches());
 }
@@ -76,9 +96,7 @@ describe("syncYieldData", () => {
     });
     vi.mocked(safetyScoresModule.computeSafetyScoresSnapshot).mockResolvedValue(snapshot);
     mockHealthyRiskFreeRateCache();
-    mockFetch([{ match: "yields.llama.fi", body: { data: [
-      makeDlYieldPool({ pool: "pool-sdai-1", project: "maker", symbol: "sDAI", tvlUsd: 1_000_000_000, apy: 5.2, apyBase: 5.2, apyMean30d: 5.1 }),
-    ] } }]);
+    mockSdaiYieldPool();
 
     const result = await syncYieldData(db);
     expect(result.status).toBe("ok");
@@ -97,8 +115,7 @@ describe("syncYieldData", () => {
     const snapshot = testSafetyScoresSnapshot({ publishedAt, trackedCount: 1,
       scores: new Map([["100", { score: 80, grade: "B+" }]]) });
     vi.mocked(safetyScoresModule.computeSafetyScoresSnapshot).mockResolvedValue(snapshot);
-    vi.mocked(shouldAttemptFetch).mockResolvedValue(false);
-    mockFetch([]);
+    disableFetch();
 
     const result = await syncYieldData(db);
     expect(result.status).toBe("degraded");
@@ -139,8 +156,7 @@ describe("syncYieldData", () => {
     installYieldCacheReader(vi.mocked(getCache), {
       stablecoins: cacheRow(makeStablecoinsCacheValue(), updatedAt),
     });
-    vi.mocked(shouldAttemptFetch).mockResolvedValue(false);
-    mockFetch([]);
+    disableFetch();
 
     await syncYieldData(db);
 
@@ -454,23 +470,7 @@ describe("syncYieldData", () => {
 
   it("publishes retained-benchmark input degradation as quality without failing the run", async () => {
     const db = makeDb();
-    const nowSec = Math.floor(Date.now() / 1000);
-
-    installYieldCacheReader(vi.mocked(getCache), {
-      "dl-stablecoin-pools": dlPoolsCacheRow([
-        makeDlYieldPool({ pool: "pool-sdai", project: "maker", symbol: "sDAI", apy: 5, apyBase: 5 }),
-      ], nowSec - 60),
-      risk_free_rate: cacheRow({
-            rate: 3.71,
-            recordDate: "2025-06-13",
-            fetchedAt: nowSec - 6 * 3600,
-            source: "fred-dgs3mo",
-            isFallback: true,
-            fallbackMode: "fred-api-error-retained",
-          }, nowSec - 6 * 3600),
-    });
-    vi.mocked(shouldAttemptFetch).mockResolvedValue(false);
-    mockFetch([]);
+    mockRetainedBenchmark("2025-06-13", 6);
 
     const result = await syncYieldData(db);
     const metadata = JSON.parse(result.metadata ?? "{}") as {
@@ -489,23 +489,7 @@ describe("syncYieldData", () => {
 
   it("publishes the only source unscored when its retained benchmark is stale", async () => {
     const db = makeDb();
-    const nowSec = Math.floor(Date.now() / 1000);
-
-    installYieldCacheReader(vi.mocked(getCache), {
-      "dl-stablecoin-pools": dlPoolsCacheRow([
-        makeDlYieldPool({ pool: "pool-sdai", project: "maker", symbol: "sDAI", apy: 5, apyBase: 5 }),
-      ], nowSec - 60),
-      risk_free_rate: cacheRow({
-            rate: 3.71,
-            recordDate: "2025-06-10",
-            fetchedAt: nowSec - 49 * 3600,
-            source: "fred-dgs3mo",
-            isFallback: true,
-            fallbackMode: "fred-api-error-retained",
-          }, nowSec - 49 * 3600),
-    });
-    vi.mocked(shouldAttemptFetch).mockResolvedValue(false);
-    mockFetch([]);
+    mockRetainedBenchmark("2025-06-10", 49);
 
     const result = await syncYieldData(db);
     const metadata = JSON.parse(result.metadata ?? "{}") as {
@@ -535,8 +519,7 @@ describe("syncYieldData", () => {
   ])("defers publication on the upstream reason when no accepted safety publication is readable for %s", async (_label, reason) => {
     const db = makeDb();
     installYieldCacheReader(vi.mocked(getCache), {});
-    vi.mocked(shouldAttemptFetch).mockResolvedValue(false);
-    mockFetch([]);
+    disableFetch();
     vi.spyOn(safetyScoresModule, "computeSafetyScoresSnapshot").mockResolvedValue(
       testSafetyScoresSnapshot({
         kind: "degraded",
@@ -579,8 +562,7 @@ describe("syncYieldData", () => {
         makeDlYieldPool({ pool: "pool-sdai", project: "maker", symbol: "sDAI", apy: 5, apyBase: 5 }),
       ], Math.floor(Date.now() / 1000)),
     });
-    vi.mocked(shouldAttemptFetch).mockResolvedValue(false);
-    mockFetch([]);
+    disableFetch();
     // Usable identity with a partial score map (coverage below the 0.75 degraded
     // ratio): the input gate keys on usability, so this must stay publishable.
     vi.spyOn(safetyScoresModule, "computeSafetyScoresSnapshot").mockResolvedValue(
@@ -608,8 +590,7 @@ describe("syncYieldData", () => {
       // malformed, so it must not degrade into an empty supply map.
       stablecoins: { throw: new Error("D1_ERROR: Currently processing a long-running import.") },
     });
-    vi.mocked(shouldAttemptFetch).mockResolvedValue(false);
-    mockFetch([]);
+    disableFetch();
 
     await expect(syncYieldData(db)).rejects.toThrow("Currently processing a long-running import");
     expect(getYieldRankingsCachePayload(db)).toBeUndefined();
@@ -649,8 +630,7 @@ describe("syncYieldData", () => {
             fallbackMode: null,
           }, nowSec),
     });
-    vi.mocked(shouldAttemptFetch).mockResolvedValue(false);
-    mockFetch([]);
+    disableFetch();
     // Held health with the accepted generation still inside the read path's
     // stale-coherent budget: the report-card route serves exactly these ratings,
     // so yield must publish against them instead of deferring.
@@ -701,8 +681,7 @@ describe("syncYieldData", () => {
     const db = makeDb();
     const nowSec = Math.floor(Date.now() / 1000);
     installYieldCacheReader(vi.mocked(getCache), {});
-    vi.mocked(shouldAttemptFetch).mockResolvedValue(false);
-    mockFetch([]);
+    disableFetch();
     vi.spyOn(safetyScoresModule, "computeSafetyScoresSnapshot").mockResolvedValue(
       testSafetyScoresSnapshot({
         kind: "degraded",
@@ -748,8 +727,7 @@ describe("syncYieldData", () => {
             fallbackMode: "fred-api-error-retained",
           }, nowSec - 6 * 3600),
     });
-    vi.mocked(shouldAttemptFetch).mockResolvedValue(false);
-    mockFetch([]);
+    disableFetch();
 
     const result = await syncYieldData(db);
 

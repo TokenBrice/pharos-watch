@@ -12,7 +12,7 @@ import {
   type MarkdownSections,
 } from "../lib/doc-markdown.mts";
 import { getVerifiedDocFiles } from "../lib/doc-files.mts";
-import { createOwnershipGlobMatcher, enumerateDocReferences, type DocReference as StructuredDocReference, type ReadingSelector } from "../lib/doc-ownership-registry.mts";
+import { createOwnershipGlobMatcher, enumerateDocReferences, type DocReference, type DocOwnershipRegistry } from "../lib/doc-ownership-registry.mts";
 import { assertExecutableTestFiles } from "../lib/critical-ownership.mts";
 import { parseArchitectureAdrs } from "../lib/architecture-adrs.mts";
 
@@ -20,32 +20,11 @@ const REPO_ROOT = resolve(import.meta.dirname, "../..");
 const COVERAGE_ROOTS = ["src/", "shared/", "worker/", "functions/", "scripts/", "docs/", ".github/"];
 const SPECIFIC_COVERAGE_THRESHOLD = 80;
 
-type DocReference = string | StructuredDocReference;
-type RegistryMapping = {
-  alsoRead?: string[];
-  background?: DocReference[];
-  checks?: string[];
-  docs: DocReference[];
-  reading?: ReadingSelector[];
-  required?: StructuredDocReference[];
-  id: string;
-  sources: string[];
-  tier?: "specific" | "fallback";
-  testOwnership?: Array<{ sources: string[]; tests: string[] }>;
-};
-type RegistryExclusion = { reason: string; sources: string[] };
-type OwnershipRegistry = {
-  exclusions?: RegistryExclusion[];
-  mappings?: RegistryMapping[];
-  skills?: Array<{ skill: string; sources: string[] }>;
-  taskFamilies?: unknown;
-};
-
+type OwnershipRegistry = DocOwnershipRegistry & { exclusions?: { sources: string[] }[] };
 const ownership = JSON.parse(readFileSync(resolve(REPO_ROOT, "docs/doc-ownership.json"), "utf8")) as OwnershipRegistry;
 const mappings = ownership.mappings ?? [], exclusions = ownership.exclusions ?? [];
 const trackedFiles = execFileSync("git", ["ls-files", "-z"], { cwd: REPO_ROOT, encoding: "utf8" }).split("\0").filter(Boolean);
 const matcherCache = new Map<readonly string[], (f: string) => boolean>();
-const singleSourceMatchers = new Map<string, (f: string) => boolean>();
 const documentCache = new Map<string, MarkdownSections>();
 const readRepo = (p: string) => readFileSync(resolve(REPO_ROOT, p), "utf8");
 const matchesAny = (f: string, patterns: readonly string[]): boolean => {
@@ -58,12 +37,7 @@ const markdownDocument = (p: string): MarkdownSections => {
   if (!d) { d = parseMarkdownSections(readRepo(p)); documentCache.set(p, d); }
   return d;
 };
-const getSourceMatcher = (s: string): (f: string) => boolean => {
-  let m = singleSourceMatchers.get(s);
-  if (!m) { m = createOwnershipGlobMatcher(s); singleSourceMatchers.set(s, m); }
-  return m;
-};
-const sourceGlobPrefix = (s: string) => { const w = s.search(/[*?[{]/), lit = w === -1 ? s : s.slice(0, w); return lit.slice(0, lit.lastIndexOf("/") + 1); };
+const tracked = (glob: string) => trackedFiles.filter(createOwnershipGlobMatcher(glob));
 const collectFailure = (failures: string[], label: string, fn: () => void) => {
   try { fn(); } catch (e) { failures.push(`${label}: ${e instanceof Error ? e.message : String(e)}`); }
 };
@@ -121,7 +95,7 @@ describe("Markdown section ranges", () => {
 
 describe("ownership reference enumeration", () => {
   it("retains every selector mode, required ref and runbook label for downstream consumers", () => {
-    const runbook: StructuredDocReference = { path: "docs/runbooks/selector.md",
+    const runbook: DocReference = { path: "docs/runbooks/selector.md",
       runbook: { label: "Selector recovery", kind: "procedure" } };
     const mapping = {
       docs: ["default.md"], background: ["background.md"], required: [{ path: "required.md" }],
@@ -283,10 +257,7 @@ describe("doc-ownership registry integrity", () => {
     for (const m of mappings) {
       for (const d of m.testOwnership ?? []) {
         expect(d.sources.length, m.id).toBeGreaterThan(0);
-        for (const s of d.sources) {
-          const match = getSourceMatcher(s), prefix = sourceGlobPrefix(s);
-          expect(trackedFiles.some((f) => f.startsWith(prefix) && match(f)), `${m.id}: ${s}`).toBe(true);
-        }
+        for (const s of d.sources) expect(tracked(s), `${m.id}: ${s}`).not.toHaveLength(0);
         expect(() => assertExecutableTestFiles(d.tests, { cwd: REPO_ROOT })).not.toThrow();
       }
     }
@@ -317,11 +288,22 @@ describe("doc-ownership registry integrity", () => {
     expect(specPct, `Fallback-only files:\n${fallbackOnly.join("\n")}\n\nUncovered files:\n${uncovered.join("\n")}`).toBeGreaterThanOrEqual(SPECIFIC_COVERAGE_THRESHOLD);
     expect(fbPct, `Uncovered files:\n${uncovered.join("\n")}`).toBeGreaterThanOrEqual(95);
   });
-  it("hints only skills that exist, on sources that still match tracked files", () => {
-    const stale = (ownership.skills ?? []).flatMap((h) => [
-      ...(existsSync(resolve(REPO_ROOT, ".codex/skills", h.skill, "SKILL.md")) ? [] : [`${h.skill}: no such skill`]),
-      ...h.sources.filter((s) => !trackedFiles.some((f) => matchesAny(f, [s]))).map((s) => `${h.skill}: ${s} matches no tracked file`),
-    ]);
-    expect(stale).toEqual([]);
+  it("intersects each live reading glob with its parent and owns every skill input", () => {
+    const failures: string[] = [];
+    for (const m of mappings) {
+      for (const s of m.reading?.flatMap((r) => r.sources) ?? []) {
+        const files = tracked(s);
+        if (files.length && !files.some((f) => matchesAny(f, m.sources))) failures.push(`${m.id}: ${s}`);
+      }
+    }
+    for (const { skill, sources } of ownership.skills ?? []) {
+      if (!existsSync(resolve(REPO_ROOT, ".codex/skills", skill, "SKILL.md"))) failures.push(skill);
+      for (const s of sources) {
+        const files = tracked(s);
+        if (!files.length) failures.push(`${skill}: ${s}`);
+        failures.push(...files.filter((f) => !mappings.some((m) => matchesAny(f, m.sources))));
+      }
+    }
+    expect(failures).toEqual([]);
   });
 });
