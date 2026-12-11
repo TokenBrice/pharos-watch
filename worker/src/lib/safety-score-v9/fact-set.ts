@@ -49,6 +49,8 @@ import {
   type AssetBuildContext,
 } from "./fact-set-context";
 import {
+  controlIncidentEvidenceKey,
+  controlIncidentMatchesScope,
   getSafetyScoreV9ReviewedIncidents,
   projectSafetyScoreV9RealizedHolderLossEvents,
 } from "./extension-incidents";
@@ -148,6 +150,19 @@ function buildAssetFacts(
   const routes = buildRoutes(context, supply);
   const exitRoutes = routes.exitRoutes.map((route) => compileRouteFactorStatuses(context, route));
   const controls = buildControls(context);
+  const incidents = getSafetyScoreV9ReviewedIncidents(context.asset.assetId, context.fixedInput.clockSec);
+  const controlIncidentHistory = incidents.flatMap((incident) => {
+    if (incident.domain !== "control") return [];
+    // Retained extensions may have no separate incident binding. Never
+    // substitute the overlay clock or a sibling control's authority evidence.
+    const evidenceRefIds = componentResearchEvidence(context, controlIncidentEvidenceKey(incident), () => true);
+    return evidenceRefIds.length === 0 ? [] : [{
+      incidentId: incident.incidentId,
+      controlKeys: controls.controls.filter((control) => controlIncidentMatchesScope(incident, control))
+        .map((control) => control.controlKey),
+      evidenceRefIds,
+    }];
+  });
   const economicControlReview = buildEconomicControlReview(context);
   const accessReview = buildAccessReview(context, reserves, dependencies);
   const peg = buildPeg(context);
@@ -176,16 +191,14 @@ function buildAssetFacts(
     ...routes,
     exitRoutes,
     ...controls,
+    ...(controlIncidentHistory.length ? { controlIncidentHistory } : {}),
     ...(context.asset.issuanceFacts === undefined ? {} : { issuanceFacts: context.asset.issuanceFacts }),
     economicControlReview,
     accessReview,
     peg,
     supply,
     wrapperLocalFacts,
-    realizedHolderLossEvents: projectSafetyScoreV9RealizedHolderLossEvents(
-      getSafetyScoreV9ReviewedIncidents(context.asset.assetId, context.fixedInput.clockSec),
-      context.fixedInput.clockSec,
-    ),
+    realizedHolderLossEvents: projectSafetyScoreV9RealizedHolderLossEvents(incidents, context.fixedInput.clockSec),
     ...(context.causeResolutionDiagnostics.length === 0 ? {} : {
       causeResolutionDiagnostics: context.causeResolutionDiagnostics,
     }),

@@ -38,6 +38,7 @@ import {
   V9FactStatusV2Schema,
   V9ObservationStateSchema,
   canonicalArrayBy,
+  canonicalTextArray,
   canonicalV9ExecutionCostKey,
   type V9EvidenceResponsibility,
   type V9FactApplicability,
@@ -1877,6 +1878,13 @@ const V9AssetFactsV3ObjectSchema = z
     // inside its age budget. Present only on that fallback; it caps the
     // fallback's reserve component and is never a source of exposures or edges.
     expiredReviewedAdmittedReserveScore: z.number().finite().min(0).max(100).optional(),
+    // Historical witnesses retain their original freshness independently of
+    // authority status. A retired lane may no longer have a matching control.
+    controlIncidentHistory: canonicalArrayBy(z.object({
+      incidentId: CanonicalKeySchema,
+      controlKeys: CanonicalStringArraySchema,
+      evidenceRefIds: canonicalTextArray(1),
+    }).strict(), (event) => event.incidentId).optional(),
     exitRoutes: canonicalArrayBy(V9ExitRouteFactV2Schema.safeExtend({
       capacityEvidenceTier: ExitRouteCapacityEvidenceTierSchema,
       factorStatuses: V9ExitFactorStatusesSchema,
@@ -2234,6 +2242,13 @@ function validateAssetReferences(
       applicability.evidenceRefIds ?? [],
       [],
     );
+  }
+  for (const event of asset.controlIncidentHistory ?? []) {
+    captureRefs(`control-incident:${event.incidentId}`, event.evidenceRefIds, []);
+    if (event.controlKeys.some((key) => !asset.controls.some((control) => control.controlKey === key)) ||
+        event.evidenceRefIds.some((id) => evidenceById.get(id)?.sourceId !== `safety-score-v9.incident-review.${event.incidentId}`)) {
+      issue(ctx, ["assets", assetIndex, "controlIncidentHistory"], "Incident history requires matching controls and event evidence");
+    }
   }
   for (const edge of asset.dependencies.edges) captureRefs(`dependency:${edge.edgeKey}`, edge.evidenceRefIds, []);
   if (asset.cdpStressCoverage !== undefined) {
