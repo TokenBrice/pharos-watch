@@ -11,6 +11,15 @@ export interface CappedDeleteResult {
   cappedAtLimit: boolean;
 }
 
+// D1's change count can include triggers and cascades. RETURNING emits one
+// constant per direct mutation, so those extra writes never spend the row budget.
+function directChanges(result: D1Result): number | undefined {
+  const total = result?.meta?.changes;
+  if (!result?.success || !Number.isSafeInteger(total) || !Array.isArray(result.results)) return undefined;
+  const count = result.results.length;
+  return total >= count && (count > 0 || total === 0) ? count : undefined;
+}
+
 /**
  * Runs one capped `DELETE` repeatedly until a batch comes back short (nothing
  * left to prune) or the run budget is exhausted.
@@ -33,7 +42,7 @@ export async function deleteCapped(
     batchLimit,
     runLimit,
     signal,
-    deleteBatch: (limit) => db.prepare(sql).bind(...bindsForLimit(limit)).run(),
+    deleteBatch: async (limit) => directChanges(await db.prepare(`${sql} RETURNING 1`).bind(...bindsForLimit(limit)).run()),
   });
   return { pruned: result.deleted, cappedAtLimit: result.truncated };
 }
@@ -106,7 +115,7 @@ export async function deleteCappedGroup(
             const roundStartedAtMs = Date.now();
             const round = await db.batch(batches.map(({ index, limit }) => {
               const statement = current[index]!;
-              return db.prepare(statement.sql).bind(...statement.bindsForLimit(limit));
+              return db.prepare(`${statement.sql} RETURNING 1`).bind(...statement.bindsForLimit(limit));
             })).catch((caught: unknown) => {
               batchOutcomeUnknown = d1RetryDisposition(caught) !== "rejected";
               throw caught;
@@ -116,12 +125,13 @@ export async function deleteCappedGroup(
               throw new Error("Retention batch result count mismatch");
             }
             completedRounds += 1;
+            const counts = round.map(directChanges);
             for (let index = 0; index < batches.length; index += 1) {
               const work = completed[batches[index].index];
-              const meta = round[index].meta;
+              const meta = round[index]?.meta;
               const add = (total: number | null, value: number | undefined) =>
                 total !== null && typeof value === "number" && Number.isFinite(value) ? total + value : null;
-              work.pruned = add(work.pruned, meta?.changes);
+              work.pruned = add(work.pruned, counts[index]);
               work.rowsRead = add(work.rowsRead, meta?.rows_read);
               work.rowsWritten = add(work.rowsWritten, meta?.rows_written);
               work.d1DurationMs = add(work.d1DurationMs, meta?.duration);
@@ -129,7 +139,7 @@ export async function deleteCappedGroup(
             // Yield D1's rolling resource budget after each acknowledged round; a
             // failed attempt goes straight to the overload retry's own backoff.
             await sleepWithSignal(Math.max(0, Date.now() - roundStartedAtMs) * D1_HEAVY_STATEMENT_IDLE_RATIO, signal);
-            return round;
+            return counts;
           },
           signal,
         );

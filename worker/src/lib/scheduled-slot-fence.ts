@@ -1019,6 +1019,7 @@ export async function runScheduledSlotWithFence(
       // Also handles a claim/marker that committed after the caller timed out.
       // Never terminate an executing child: its ledger and lease remain the
       // recovery authority until it settles or the shared stale policy fires.
+      // Merge into the claim so catch-up and takeover evidence survive a failed stamp.
       const failedMetadata = JSON.stringify({ reason: "scheduled-slot-failed", error: toErrorMessage(error),
         disposition: admitted ? "claimed-failed" : "delivered-not-admitted",
         invocationId: opts.invocationId ?? owner, slotDeadlineMs: deadline.platformDeadlineMs });
@@ -1026,8 +1027,7 @@ export async function runScheduledSlotWithFence(
         `UPDATE cron_slot_executions
             SET state = 'finished', result_status = 'error', finished_at = ?, updated_at = ?,
                 execution_generation = execution_generation + 1,
-                metadata = CASE WHEN json_valid(metadata) AND json_type(metadata, '$.catchUp') = 'object'
-                  THEN json_set(?, '$.catchUp', json(json_extract(metadata, '$.catchUp'))) ELSE ? END
+                metadata = CASE WHEN json_valid(metadata) THEN json_patch(metadata, ?) ELSE ? END
           WHERE slot_key = ? AND slot_started_at = ? AND execution_owner = ? AND state = 'running'
             AND NOT EXISTS (SELECT 1 FROM scheduled_child_attempts
               WHERE execution_schedule_key = cron_slot_executions.slot_key

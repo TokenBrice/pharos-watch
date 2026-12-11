@@ -54,8 +54,9 @@ describe("marker-based match tables", () => {
   });
 
   it("carries fixture overrides through to the generated match table", async () => {
-    const db = mockD1([matchMarker("dews:stress-latest-upsert", [], { runMeta: { changes: 3 } })]);
-    const written = await db.prepare(`${sqlMarker("dews:stress-latest-upsert")} INSERT OR REPLACE INTO stress_signals_latest VALUES (?)`).bind("usdt-tether").run();
+    const db = mockD1([matchMarker("dews:stress-latest-upsert", ROWS, { runMeta: { changes: 3 } })]);
+    const written = await db.prepare(`${sqlMarker("dews:stress-latest-upsert")} INSERT OR REPLACE INTO stress_signals_latest VALUES (?) RETURNING stablecoin_id`).bind("usdt-tether").run();
     expect(written.meta).toEqual({ changes: 3 });
+    expect(written.results).toEqual(ROWS);
   });
 });
