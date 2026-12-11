@@ -442,5 +442,7 @@ export type MintBurnEvent = z.infer<typeof MintBurnEventSchema>;
 export const MintBurnEventsResponseSchema = z.object({
   events: z.array(MintBurnEventSchema),
   total: z.number(),
+  totalExact: z.boolean().optional().describe("When false, total is a lower bound. On cursor pages this bound counts returned rows and any lookahead row."),
+  nextCursor: z.string().nullable().optional().describe("Pass this value as cursor with the same filters and no offset. Null marks the last page."),
 });
 export type MintBurnEventsResponse = z.infer<typeof MintBurnEventsResponseSchema>;

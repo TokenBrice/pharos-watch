@@ -1344,6 +1344,8 @@ export const PUBLIC_API_RESPONSE_EXAMPLES: Record<
           },
         ],
         total: 1,
+        totalExact: true,
+        nextCursor: null,
       },
     },
   },
