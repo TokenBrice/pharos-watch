@@ -1,3 +1,4 @@
+import { z } from "zod";
 import {
   CORE_STABLECOIN_AGGREGATE_UNIVERSE,
   CORE_STABLECOIN_AGGREGATE_UNIVERSE_V1,
@@ -55,7 +56,18 @@ export const REVIEWED_CHART_BUCKET_REBASELINES: readonly ReviewedChartBucketReba
 /** Sibling cache key tracking the published aggregate perimeter identity for `stablecoin-charts`. */
 export const STABLECOIN_CHARTS_PERIMETER_CACHE_KEY = "stablecoin-charts:perimeter" as const;
 
+// A provider replay can still contain the rejected dates after the latest
+// bucket recovers. Keep only the accepted evidence and the affected interval.
+const ChartBucketQuarantinesSchema = z.array(z.object({
+  bucket: z.string().min(1).refine((bucket) => bucket !== "peggedUSD"),
+  previous: z.number().positive(),
+  baselineDate: z.number().int().positive(),
+  throughDate: z.number().int().positive(),
+}).refine(({ baselineDate, throughDate }) => baselineDate <= throughDate));
+type ChartBucketQuarantine = z.infer<typeof ChartBucketQuarantinesSchema>[number];
+
 export interface StablecoinChartsPerimeterRecord {
+  quarantines?: ChartBucketQuarantine[];
   universe: CoreStablecoinAggregateUniverse;
   cutoverDate: string;
   acceptedFromUniverse?: CoreStablecoinAggregateUniverse;
@@ -97,7 +109,10 @@ export function parseStablecoinChartsPerimeterRecord(raw: string): StablecoinCha
   if (value.acceptedAt !== undefined && (typeof value.acceptedAt !== "number" || !Number.isFinite(value.acceptedAt) || value.acceptedAt <= 0)) {
     return null;
   }
+  const quarantines = ChartBucketQuarantinesSchema.optional().safeParse(value.quarantines);
+  if (!quarantines.success) return null;
   return {
+    ...(quarantines.data ? { quarantines: quarantines.data } : {}),
     universe: universe.data,
     cutoverDate: value.cutoverDate,
     ...(acceptedFrom?.success ? { acceptedFromUniverse: acceptedFrom.data } : {}),
@@ -108,6 +123,7 @@ export function parseStablecoinChartsPerimeterRecord(raw: string): StablecoinCha
 export type ChartContinuityCode =
   | "point-count-collapse"
   | "history-start-truncated"
+  | "history-end-truncated"
   | "bucket-missing"
   | "bucket-value-drift"
   | "perimeter-universe-regression";
@@ -122,6 +138,7 @@ export interface ChartContinuityFinding {
 }
 
 export interface ChartContinuityOptions {
+  quarantines?: readonly ChartBucketQuarantine[];
   previousUniverse?: CoreStablecoinAggregateUniverse | null;
   nextUniverse?: CoreStablecoinAggregateUniverse | null;
   nowSec?: number;
@@ -153,6 +170,7 @@ function latestPoint(points: readonly StablecoinChartPoint[]): StablecoinChartPo
 function previousBucketBaselines(
   previous: readonly StablecoinChartPoint[],
   previousLatest: StablecoinChartPoint,
+  quarantines: readonly ChartBucketQuarantine[] = [],
 ): [string, number, number][] {
   const isPositive = (value: number | null | undefined): value is number =>
     value != null && Number.isFinite(value) && value > 0;
@@ -160,6 +178,9 @@ function previousBucketBaselines(
   return Object.entries(previousLatest.totalCirculatingUSD).flatMap(([bucket, value]): [string, number, number][] => {
     if (isPositive(value)) return [[bucket, value, previousLatest.date]];
     if (value !== null) return [];
+    // The sampler may have dropped the original observation during quarantine.
+    const held = quarantines.find((q) => q.bucket === bucket && q.throughDate === previousLatest.date);
+    if (held) return [[bucket, held.previous, held.baselineDate]];
     for (const point of byDateDesc) {
       const accepted = point.totalCirculatingUSD[bucket];
       if (isPositive(accepted)) return [[bucket, accepted, point.date]];
@@ -168,25 +189,61 @@ function previousBucketBaselines(
   });
 }
 
-/**
- * R1/R8: publish each quarantined bucket as unavailable (null) after its last
- * accepted observation, never as a carried value, so aggregates over that
- * point inherit unavailability while every other bucket stays fresh.
- */
+function outsideChartBand(value: number, previous: number): boolean {
+  const ratio = value / previous;
+  return ratio < STABLECOIN_CHART_CONTINUITY_THRESHOLDS.perBucketRatioFloor
+    || ratio > STABLECOIN_CHART_CONTINUITY_THRESHOLDS.perBucketRatioCeiling;
+}
+
+/** Keep active baselines across gaps, and only protect older dates still replaying rejected drift. */
+export function chartQuarantinesForPublication(
+  prior: readonly ChartBucketQuarantine[],
+  findings: readonly ChartContinuityFinding[],
+  points: readonly StablecoinChartPoint[],
+  previousLatestDate: number,
+): ChartBucketQuarantine[] {
+  const latest = latestPoint(points);
+  if (!latest) return [];
+  const quarantines = findings.flatMap(({ bucket, previous, baselineDate }) =>
+    bucket != null && baselineDate != null ? [{ bucket, previous, baselineDate, throughDate: latest.date }] : []);
+  for (const held of prior) {
+    if (quarantines.some((q) => q.bucket === held.bucket && q.baselineDate === held.baselineDate)) continue;
+    if (held.throughDate === previousLatestDate && latest.totalCirculatingUSD[held.bucket] === null) {
+      quarantines.push({ ...held, throughDate: latest.date });
+      continue;
+    }
+    let replayDate: number | undefined;
+    for (const { date, totalCirculatingUSD } of points) {
+      if (date >= latest.date || date < held.baselineDate || date > held.throughDate) continue;
+      const value = totalCirculatingUSD[held.bucket];
+      if (value != null && outsideChartBand(value, held.previous)) replayDate = date;
+    }
+    if (replayDate != null) quarantines.push({ ...held, throughDate: replayDate });
+  }
+  return quarantines;
+}
+
+/** Preserve accepted evidence only at its exact date. Later rejected observations stay unavailable. */
 export function withholdQuarantinedChartBuckets(
   points: StablecoinChartPoint[],
-  findings: readonly ChartContinuityFinding[],
+  findings: readonly (ChartContinuityFinding | ChartBucketQuarantine)[],
 ): StablecoinChartPoint[] {
   if (findings.length === 0) return points;
+  const latestDate = latestPoint(points)?.date;
   return points.map((point) => {
-    const withheld = findings.filter(({ bucket, baselineDate }) =>
-      bucket != null && baselineDate != null && point.date > baselineDate && bucket in point.totalCirculatingUSD);
-    if (withheld.length === 0) return point;
-    const nextBuckets: Record<string, number | null> = { ...point.totalCirculatingUSD };
-    for (const { bucket } of withheld) {
-      if (bucket != null) nextBuckets[bucket] = null;
+    let buckets: Record<string, number | null> | undefined;
+    for (const finding of findings) {
+      const { bucket, baselineDate, previous } = finding;
+      if (bucket == null || baselineDate == null || point.date < baselineDate) continue;
+      const value = point.totalCirculatingUSD[bucket];
+      if (value == null) continue;
+      const throughDate = "throughDate" in finding ? finding.throughDate : latestDate;
+      if (throughDate == null || point.date > throughDate) continue;
+      if (throughDate !== latestDate && !outsideChartBand(value, previous)) continue;
+      buckets ??= { ...point.totalCirculatingUSD };
+      buckets[bucket] = point.date === baselineDate ? previous : null;
     }
-    return { ...point, totalCirculatingUSD: nextBuckets };
+    return buckets ? { ...point, totalCirculatingUSD: buckets } : point;
   });
 }
 
@@ -240,7 +297,10 @@ export function assessStablecoinChartContinuityWithCutover(
   const previousLatest = latestPoint(previous);
   const nextLatest = latestPoint(next);
   if (previousLatest && nextLatest) {
-    const previousPositiveBuckets = previousBucketBaselines(previous, previousLatest);
+    if (nextLatest.date < previousLatest.date) {
+      blockingFindings.push({ code: "history-end-truncated", previous: previousLatest.date, next: nextLatest.date });
+    }
+    const previousPositiveBuckets = previousBucketBaselines(previous, previousLatest, options.quarantines);
     const nextBuckets = nextLatest.totalCirculatingUSD;
     const canRebaseline = isCurrentPerimeter
       && nextLatest.date >= previousLatest.date
@@ -265,9 +325,7 @@ export function assessStablecoinChartContinuityWithCutover(
         blockingFindings.push({ code: "bucket-value-drift", previous: previousValue, next: nextValue, bucket });
         continue;
       }
-      const ratio = nextValue / previousValue;
-      if (ratio < STABLECOIN_CHART_CONTINUITY_THRESHOLDS.perBucketRatioFloor
-        || ratio > STABLECOIN_CHART_CONTINUITY_THRESHOLDS.perBucketRatioCeiling) {
+      if (outsideChartBand(nextValue, previousValue)) {
         const finding: ChartContinuityFinding = { code: "bucket-value-drift", previous: previousValue, next: nextValue, bucket };
         if (isPlannedCutover && bucket !== "peggedUSD") {
           acceptedCutoverFindings.push(finding);

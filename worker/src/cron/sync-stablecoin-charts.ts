@@ -25,6 +25,7 @@ import {
 } from "../lib/stablecoin-charts-payload";
 import {
   assessStablecoinChartContinuityWithCutover,
+  chartQuarantinesForPublication,
   isPlannedChartPerimeterCutover,
   parseStablecoinChartsPerimeterRecord,
   STABLECOIN_CHART_CONTINUITY_THRESHOLDS,
@@ -383,8 +384,10 @@ async function runStablecoinChartsPublication(
       ?? (latestPreviousDate < CORE_STABLECOIN_AGGREGATE_V2_CUTOVER_SEC + DAY_SECONDS
         ? CORE_STABLECOIN_AGGREGATE_UNIVERSE_V1
         : CORE_STABLECOIN_AGGREGATE_UNIVERSE);
+  const priorQuarantines = previousPayload ? parsedPreviousPerimeter?.quarantines ?? [] : [];
   const continuityAssessment = assessStablecoinChartContinuityWithCutover(previousPayload ?? [], payload, {
     previousUniverse,
+    quarantines: priorQuarantines,
     nextUniverse: candidateUniverse,
     nowSec: syncStartSec,
   });
@@ -409,6 +412,7 @@ async function runStablecoinChartsPublication(
       itemCount: 0,
       metadata: {
         reason: "chart-history-truncated",
+        lastWriteAdvanced: false,
         quality: {
           reason: "chart-history-truncated",
           codes: [...new Set(continuityFindings.map((finding) => finding.code))],
@@ -430,7 +434,8 @@ async function runStablecoinChartsPublication(
   // accepted observation; peggedUSD and the other buckets publish fresh.
   const quarantinedFindings = continuityAssessment.quarantinedFindings;
   const quarantinedBuckets = [...new Set(quarantinedFindings.flatMap((finding) => finding.bucket ?? []))];
-  const publishedPayload = withholdQuarantinedChartBuckets(payload, quarantinedFindings);
+  const quarantines = chartQuarantinesForPublication(priorQuarantines, quarantinedFindings, payload, latestPreviousDate);
+  const publishedPayload = withholdQuarantinedChartBuckets(payload, quarantines);
   if (quarantinedFindings.length > 0) {
     logWorkerEvent({
       scope: "lib",
@@ -461,6 +466,7 @@ async function runStablecoinChartsPublication(
   }
 
   const perimeterRecord: StablecoinChartsPerimeterRecord = {
+    ...(quarantines.length ? { quarantines } : {}),
     universe: candidateUniverse,
     cutoverDate: CORE_STABLECOIN_AGGREGATE_V2_CUTOVER_DATE,
     ...(isPerimeterCutover && previousUniverse != null
