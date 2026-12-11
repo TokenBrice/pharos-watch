@@ -203,7 +203,10 @@ describe("live-reserves-store", () => {
     const composition = reserveCompositionRow({
       stablecoin_id: review.stablecoinId, source: review.adapterKey, fetched_at: now - 100,
       adapter_source_model: "dynamic-mix", adapter_evidence_class: "independent",
-      metadata: JSON.stringify({ freshnessMode: "verified", sourceTimestamp: now - 100 }),
+      metadata: JSON.stringify({
+        freshnessMode: "verified", sourceTimestamp: now - 100, exposureSplitTimestamp: now - 100,
+        dashboardTimestamp: now - 90, exposureSplitTimelineTimestamp: now - 101, exposureSplitTimelineTotalReserves: 100,
+      }),
     });
     const sync = reserveSyncRow({
       stablecoin_id: review.stablecoinId, adapter_key: review.adapterKey, last_attempted_at: now, last_success_at: now - 100,

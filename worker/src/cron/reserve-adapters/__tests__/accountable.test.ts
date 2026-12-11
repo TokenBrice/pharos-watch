@@ -1,7 +1,8 @@
 import { URL } from "node:url";
 import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
+import { loadFreshIndependentLiveReserveMap, loadReserveSyncStateMap } from "../../../lib/live-reserves/store";
+import { resolveReserveResult } from "../../../lib/live-reserves/store-views";
 import { adaptAccountableDashboard } from "../accountable";
 import type { LiveReservesConfig } from "@shared/types/live-reserves";
 import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
@@ -17,6 +18,10 @@ import usn from "@shared/data/stablecoins/coins/usn-noon.json";
 import trusd from "@shared/data/stablecoins/coins/trusd-tori.json";
 import toriPayload from "./fixtures/accountable-tori-2026-09-30.json";
 import {
+  dashboardPayload, datedSplit, fixtures, openAccountableStore, reserveBucket, runAccountablePayload, runReservePayload,
+  NEUTRL_ACCOUNTABLE_TEST_CONFIG, xsyBook,
+  PARTIAL_SIGNED_YUZU,
+  APYX_SEPTEMBER_BOOK,
   ACCOUNTABLE_MAPPING_CASES,
   APYX_2026_07_27_PAYLOAD,
   APYX_RESERVE_PARAMS,
@@ -35,51 +40,12 @@ const octoberCapture = readGzipJsonFixture<{ yuzu: Parameters<typeof adaptAccoun
 const toriCapture = { ...toriPayload, data: { ...toriPayload.data, ts: String(toriPayload.data.ts) } };
 const toriParams = parseLiveReserveAdapterParams("accountable", trusd.liveReservesConfig.params);
 
-// Production removed NUSD's live config after its endpoint stopped resolving.
-// Keep this inline mapping fixture to exercise the reviewed historical
-// Accountable shape without re-enabling that production feed.
-const NEUTRL_ACCOUNTABLE_TEST_CONFIG: LiveReservesConfig = {
-  adapter: "accountable",
-  version: 1,
-  semantics: "protocol-reserve",
-  breakerScope: "nusd-neutrl",
-  display: { url: "https://accountable.neutrl.finance/", label: "Accountable Dashboard" },
-  inputs: { primary: { kind: "http-json", url: "https://cache.accountable.capital/dashboard/neutrl" } },
-  params: {
-    bucket: "type_split",
-    riskMap: {
-      Stablecoin: "low", ETH: "very-low", "OTC Aggregate": "high", Other: "high", JLP: "high", "Protocol Owned Liquidity": "high",
-    },
-    renameMap: {
-      Stablecoin: "Stablecoin reserves", ETH: "ETH collateral", "OTC Aggregate": "OTC aggregate positions", Other: "Other reserve assets",
-      JLP: "JLP (Jupiter Perps LP token)",
-    },
-  },
-};
-
 /** yzUSD's production config; cases that need another coin declare their own `config`. */
 const config = yzusd.liveReservesConfig as LiveReservesConfig;
-
-const dashboardPayload = <Data extends Record<string, unknown>>(data: Data) => ({ res: "ok" as const, data });
-
-async function runAccountablePayload(config: LiveReservesConfig, data: Record<string, unknown>) {
-  const primary = config.inputs.primary;
-  if (primary.kind !== "http-json") {
-    throw new Error("expected Accountable primary input to be http-json");
-  }
-
-  const coin = { id: config.breakerScope ?? "accountable-test", symbol: "TEST", liveReservesConfig: config } as StablecoinMeta;
-  const { result } = await runAdapter("accountable", coin, { network: { json: { [primary.url]: dashboardPayload(data) } } });
-  return result;
-}
 
 const validateAccountable = (result: Parameters<typeof validateAdapterOutput>[0], now?: number) =>
   validateAdapterOutput(result, { adapter: getReserveAdapter("accountable") ?? undefined, ...(now === undefined ? {} : { now }) });
 
-const reserveBucket = (name: string, value: number | string) => ({ name, value });
-
-const runReservePayload = (config: unknown, collateralization: number, ts: string, reserves: Record<string, unknown>) =>
-  runAccountablePayload(config as LiveReservesConfig, { collateralization, ts, reserves });
 const hasSlice = (result: { slices: unknown }, slice: Record<string, unknown>) =>
   expect(result.slices).toContainEqual(expect.objectContaining(slice));
 const codes = (result: { warnings?: { code: string }[] }) => result.warnings?.map((warning) => warning.code);
@@ -93,10 +59,72 @@ const bySourceKey = <Slice extends { sourceKey?: string }>(result: { slices: Sli
   result.slices.find((slice) => slice.sourceKey === sourceKey);
 
 afterEach(() => {
+  fixtures.closeAll();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
 describe("adaptAccountableDashboard", () => {
+  it("requires a reconciled book despite reported 1x coverage and retains the original split on failure", async () => {
+    const { db, sync, patch } = openAccountableStore();
+    const now = 1_787_848_065;
+    const clock = vi.spyOn(Date, "now").mockReturnValue(now * 1000);
+    const ids = async () => [...(await loadFreshIndependentLiveReserveMap(db, now + 1)).keys()].sort();
+    const feeds = adapterCoins("accountable").map((c) => c.id).sort();
+    for (const [id, name] of [
+      [usdu.id, "Binance"], [xgld.id, "Binance"], [utyxsy.id, "Base"], [yusd.id, "Copper"],
+      [usn.id, "DeFi Lending"], [trusd.id, "Money Markets"], [yzusd.id, "Liquidity_Buffer"],
+    ]) {
+      const data = { ts: now, collateralization: 1, assetBreakdown: { [name]: 1000 } };
+      const reserves = { reserves_split: [reserveBucket(name, 1000)], deployment: { [name]: 1000 }, exposure_split: { [name]: 1000 } };
+      expect((await sync(id, { ...data, reserves: { ...reserves, total_supply: 10000 } })).status, id).toBe("failed");
+      expect(await ids()).not.toContain(id);
+      const complete = id === yzusd.id ? makeTimestampedYuzuPayload()
+        : { ...data, reserves: { ...reserves, total_reserves: { value: 1000 }, total_supply: 1000 } };
+      expect((await sync(id, complete)).status, id).toBe("synced");
+    }
+    expect((await sync(apxusd.id, { ...makeApyxGuardPayload().data, ts: now })).status).toBe("synced");
+    expect(await ids()).toEqual(feeds);
+
+    clock.mockReturnValue((now + 1) * 1000);
+    for (const ts of [undefined, null, "malformed", now + 602, now - 14 * 86400]) {
+      const attempt = makeTimestampedYuzuPayload({ exposure_split_ts: ts, timeline: [{ ts, reserves: 1000 }] });
+      expect((await sync(yzusd.id, attempt)).status).toBe("failed");
+    }
+    expect((await loadReserveSyncStateMap(db)).get(yzusd.id)?.lastSuccessAt).toBe(now);
+    expect(await ids()).toEqual(feeds);
+    expect((await loadFreshIndependentLiveReserveMap(db, now + 48 * 3600 + 1)).size).toBe(0);
+
+    // Older valid rows lack newestSourceTimestamp. Their original split and bracket still govern.
+    patch(yzusd.id, { newestSourceTimestamp: null });
+    expect(await ids()).toEqual(feeds);
+    patch(usdu.id, { totalReserves: null });
+    expect(await ids()).toEqual(feeds.filter((id) => id !== usdu.id));
+    const rest = feeds.filter((id) => id !== usdu.id && id !== yzusd.id);
+    for (const change of [
+      { exposureSplitTimelineTimestamp: now }, { exposureSplitTimelineTimestamp: now + 601 },
+      { exposureSplitTimelineTimestamp: 1_787_556_676, exposureSplitTimelineTotalReserves: null },
+      { exposureSplitTimelineTotalReserves: 1000, sourceTimestamp: now },
+      { exposureSplitTimestamp: null },
+    ]) {
+      patch(yzusd.id, change);
+      expect(await ids()).toEqual(rest);
+    }
+    expect((await resolveReserveResult(db, yzusd.id))?.mode).not.toBe("live");
+  });
+
+  it("uses the dated book without a headline total and checks both split and bracket skew", async () => {
+    const ts = 1_787_556_676;
+    const result = await runAccountablePayload(config, makeTimestampedYuzuPayload({
+      total_reserves: undefined, timeline: [{ ts: ts + 600, reserves: 1000 }],
+    }));
+    expect(validateAccountable(result, ts).valid).toBe(true);
+    expect(validateAccountable(result, ts - 1).valid).toBe(false);
+    await expect(runAccountablePayload(config, makeTimestampedYuzuPayload({
+      timeline: [{ ts, reserves: { value_rwa: 1000 } }],
+    }))).rejects.toThrow(/no valid timeline/);
+  });
+
   it("replays Yuzu's October signed book with conservative LP/PT classification but no certified identities", async () => {
     const { result } = await runAdapter("accountable", "yzusd-yuzu", {
       network: { json: { "https://cache.accountable.capital/dashboard/yuzu": octoberCapture.yuzu } },
@@ -177,7 +205,10 @@ describe("adaptAccountableDashboard", () => {
       dashboardPayload({
         collateralization: testCase.collateralization,
         ts: testCase.ts,
-        reserves: { [testCase.bucket]: testCase.buckets },
+        reserves: {
+          [testCase.bucket]: testCase.buckets, total_reserves: testCase.total,
+          ...(testCase.bucket === "exposure_split" ? datedSplit(testCase.total, 1_773_336_700) : {}),
+        },
       }),
       testCase.params,
     );
@@ -272,7 +303,7 @@ describe("adaptAccountableDashboard", () => {
       params: { bucket: "type", riskMap: { Stablecoin: "low" } },
     };
 
-    const result = await runReservePayload(config, 1.01, "2026-03-20T00:00:00Z", { type: { Stablecoin: 70, "New Bucket": 30 } });
+    const result = await runReservePayload(config, 1.01, "2026-03-20T00:00:00Z", { total_reserves: 100, type: { Stablecoin: 70, "New Bucket": 30 } });
 
     expect(result.slices).toEqual([
       { name: "Stablecoin", pct: 70, risk: "low" },
@@ -285,15 +316,7 @@ describe("adaptAccountableDashboard", () => {
   });
 
   it("maps reviewed Apyx own claims out of both sides of the reserve accounting", async () => {
-    const result = await runReservePayload(apxusd.liveReservesConfig, 1.000102, "1789502434250", {
-        total_reserves: 307593129.35, total_supply: 307573514.82,
-        inventory: 61062157.37285687, pol: 53894639.55179605,
-        reserves_split: [
-          reserveBucket("STRC", 167094567.4), reserveBucket("Inventory", 61062157.37),
-          reserveBucket("Protocol Owned Liquidity", 53894639.55),
-          reserveBucket("Cash & Equivalents", 25534632.39), reserveBucket("Other", 7132.64),
-        ],
-      });
+    const result = await runReservePayload(apxusd.liveReservesConfig, 1.000102, "1789502434250", APYX_SEPTEMBER_BOOK);
     expect(result.warnings ?? []).toEqual([]);
     // This September payload is independent of the refreshed catalog composition.
     expect(result.slices).toEqual([
@@ -465,6 +488,7 @@ describe("adaptAccountableDashboard", () => {
 
   it("maps the current Yuzu Accountable exposure buckets without unknown exposure warnings", async () => {
     const result = await runReservePayload(config, 1.101272, "2026-05-11T23:13:49.469Z", {
+        ...datedSplit(180, 1_778_540_000),
         exposure_split: Object.fromEntries([
           "[Securitize]_VBILL_Loop", "[Superstate]_USTB_Loop", "[Ethena]_USDe_Loop", "[Ethena]_USDe", "[Maple]_syrupUSDT_Loop",
           "Liquidity_Buffer", "[Paypal]_PYUSD_Loop", "[Ethena]_sUSDe_Loop", "[Aave]_USDT", "[Aave]_Gho", "[MegaEth]_USDm",
@@ -494,6 +518,7 @@ describe("adaptAccountableDashboard", () => {
 
   it("links Yuzu mGLOBAL and mGLO exposures with reviewed risk labels", async () => {
     const result = await runReservePayload(config, 1, "2026-08-07T05:13:55.000Z", {
+        ...datedSplit(100, 1_786_080_000),
         exposure_split: { "[Fasanara]_mGLOBAL_Loop": { "": 60 }, "[Fasanara]_mGLO_Loop": { "": 40 } },
       });
 
@@ -506,14 +531,14 @@ describe("adaptAccountableDashboard", () => {
   });
 
   it("maps new Yuzu USDG positions without inventing token links and keeps the dust signed bucket informational", async () => {
-    const result = await runAccountablePayload(config, makeTimestampedYuzuPayload({
+    const result = await runAccountablePayload(config, { ...makeTimestampedYuzuPayload({
       exposure_split_ts: "2026.09.11 15:47:21 UTC",
       exposure_split: {
         "[Aave]_USDG": { "": 401060.966095 }, "[Global_Dollar]_PT_USDG_Loop": { "": 1095824.4201706 },
         "[Sky]_sUSDS_Loop": { "": -0.106673148760028 }, Liquidity_Buffer: { "": 57317555.79365808 },
       },
       timeline: [{ ts: String(Date.parse("2026-09-11T15:47:21Z")), reserves: 59000823.4 }],
-    }));
+    }), ts: "2026-09-11T16:00:00Z" });
     const aave = bySourceKey(result, "accountable:yuzu:deployment:aave-usdg");
     const loop = bySourceKey(result, "accountable:yuzu:deployment:global-dollar-pt-usdg-loop");
     expect(aave).toMatchObject({ name: "Aave USDG", risk: "medium" });
@@ -529,25 +554,21 @@ describe("adaptAccountableDashboard", () => {
     expect(result.metadata?.unknownBucketCount).toBeUndefined();
   });
 
-  it("keeps sub-material signed exposure informational while material signed exposure still degrades", async () => {
-    const subMaterial = await runReservePayload(config, 1, "1787848065315", {
-        exposure_split: { Liquidity_Buffer: { "": 100 }, "[Sky]_sUSDS_Loop": { "": -4 } },
+  it.each([[-4, "info", "info"], [-6, "warning", "degraded"]] as const)(
+    "classifies signed Yuzu exposure of %i%% by materiality", async (value, severity, effect) => {
+      const result = await runReservePayload(config, 1, "1787848065315", {
+        ...datedSplit(100 + value),
+        exposure_split: { Liquidity_Buffer: { "": 100 }, "[Sky]_sUSDS_Loop": { "": value } },
       });
-    expect(subMaterial.warnings).toEqual([expect.objectContaining({ code: "signed-negative-bucket", severity: "info", effect: "info" })]);
-    expect(subMaterial.slices.map((slice) => slice.name)).toEqual(["Liquidity buffer"]);
-    expect(subMaterial.metadata).toMatchObject({ signedBucketNames: ["[Sky]_sUSDS_Loop"], signedBucketValue: -4 });
-
-    const material = await runReservePayload(config, 1, "1787848065315", {
-        exposure_split: { Liquidity_Buffer: { "": 100 }, "[Sky]_sUSDS_Loop": { "": -6 } },
-      });
-    expect(material.warnings).toEqual([
-      expect.objectContaining({ code: "signed-negative-bucket", severity: "warning", effect: "degraded" }),
-    ]);
-    expect(material.slices.map((slice) => slice.name)).toEqual(["Liquidity buffer"]);
-  });
+      expect(result.warnings).toEqual([expect.objectContaining({ code: "signed-negative-bucket", severity, effect })]);
+      expect(result.slices.map((slice) => slice.name)).toEqual(["Liquidity buffer"]);
+      expect(result.metadata).toMatchObject({ signedBucketNames: ["[Sky]_sUSDS_Loop"], signedBucketValue: value });
+    },
+  );
 
   it("maps the new Yuzu [Re]_reUSD_LP and [Morpho]_USDC buckets with reviewed classifications", async () => {
     const result = await runReservePayload(config, 1.101272, "1781945117382", {
+        ...datedSplit(100, 1_781_945_000),
         exposure_split: { "[Re]_reUSD_LP": { value: 30 }, "[Morpho]_USDC": { value: 70 } },
       });
 
@@ -567,6 +588,7 @@ describe("adaptAccountableDashboard", () => {
 
   it("omits the current signed Yuzu USDG loop bucket without inflating reserve composition", async () => {
     const result = await runReservePayload(config, 1.083117, "2026-08-27T00:00:00.000Z", {
+        ...datedSplit(84_274_738.835964),
         exposure_split: { "[Global_Dollar]_USDG_Loop": { "": -15725261.164036 }, Liquidity_Buffer: { "": 100_000_000 } },
       });
 
@@ -636,19 +658,12 @@ describe("adaptAccountableDashboard", () => {
     });
   });
 
-  it("admits Yuzu's periodic exposure snapshot inside the 14-day Accountable ceiling and degrades it beyond", async () => {
+  it("admits Yuzu's periodic exposure snapshot inside the 14-day Accountable ceiling and rejects it beyond", async () => {
     const result = await runAccountablePayload(config, makeTimestampedYuzuPayload());
     const sourceTimestamp = result.metadata?.sourceTimestamp as number;
-    const adapter = getReserveAdapter("accountable") ?? undefined;
-    const warningCodesAtAge = (ageSec: number) => validateAdapterOutput(result, {
-      adapter,
-      now: sourceTimestamp + ageSec,
-      ...(config.scoring?.maxSourceAgeSec == null ? {} : { maxSourceAgeSec: config.scoring.maxSourceAgeSec }),
-    }).warnings.map((warning) => warning.code);
-
-    // Observed republication gaps reached ~10.4 and ~12 days in 2026-09.
-    expect(warningCodesAtAge(12 * 86_400)).not.toContain("stale-source-data");
-    expect(warningCodesAtAge(14 * 86_400 + 1)).toContain("stale-source-data");
+    const limit = sourceTimestamp + 14 * 86_400;
+    expect(validateAccountable(result, limit).valid).toBe(true);
+    hasWarning(validateAccountable(result, limit + 1), "stale-source-data", "fatal");
   });
 
   it("keeps every live-dashboard Accountable feed on the 3-day budget below the adapter ceiling", () => {
@@ -750,20 +765,7 @@ describe("adaptAccountableDashboard", () => {
   it("rejects the partial signed Yuzu exposure split when it does not reconcile to total reserves", async () => {
     expect(config.params).not.toHaveProperty("skipTotalReservesValidation");
 
-    await expect(runReservePayload(config, 1.06701, "1781945117382", {
-        interval: "live",
-        verifiability: "100",
-        total_reserves: { value_rwa: 5_753_096.84, name: "Total Backing Assets", value: 44_273_802.48 },
-        exposure_split: {
-          "[Securitize]_VBILL_Loop": { "": 123_923.977512 }, "[Superstate]_USTB_Loop": { "": 4_458_036.0056144 },
-          "[Ethena]_USDe_Loop": { "": 4_801_152.47906593 }, "[Ethena]_USDe": { "": 0.0000000952939047370631 },
-          "[Strata]_srUSDe_Pendle_PT_Loop": { "": -1_500_946.168294 }, "[Maple]_syrupUSDT_Loop": { "": 6_580_976.92964618 },
-          "Liquidity_Buffer": { "": 1_050_466.213873575 }, "[Paypal]_PYUSD_Loop": { "": 8_563_449.832375925 },
-          "[Ethena]_sUSDe_Loop": { "": 11_062_254.975953272 }, "[Aave]_USDT": { "": 491_369.244057127 },
-          "[Maple]_syrupUSDC_Loop": { "": 1_378_418.93199401 }, "[Aave]_RLUSD": { "": 62.3113133180608 },
-          "Rest_of_Assets": { "": 870_168.7445106531 }, "[Yuzu]_yzPRIME": { "": 3_016_917.24160501 },
-        },
-      })).rejects.toThrow(/Accountable exposure_split bucket total .* does not match total_reserves 44273802\.48/);
+    await expect(runReservePayload(config, 1.06701, "1781945117382", PARTIAL_SIGNED_YUZU)).rejects.toThrow(/Accountable exposure_split bucket total .* does not match total_reserves 44273802\.48/);
   });
 
   it("maps the current Neutrl Accountable type_split buckets including JLP and Protocol Owned Liquidity without unknown exposure warnings", async () => {
@@ -790,24 +792,7 @@ describe("adaptAccountableDashboard", () => {
       sourceKeyMap: { ...params.sourceKeyMap, Hyperevm: "accountable:xsy:deployment:hyperevm" },
     } } : config;
 
-    const result = await runReservePayload(historical, 1.03, "1781945117382", {
-        reserves_split: [
-          reserveBucket("Avalanche", 35_000_000),
-          reserveBucket("Copper", 5_000_000),
-          reserveBucket("Katana", 3_000_000),
-          reserveBucket("Ethereum", 2_000_000),
-          reserveBucket("Base", 1_500_000),
-          reserveBucket("Plasma", 900_000),
-          reserveBucket("Arbitrum", 800_000),
-          reserveBucket("Monad", 700_000),
-          reserveBucket("Bybit", 600_000),
-          reserveBucket("Bnb_smartchain", 12.5),
-          reserveBucket("Hyperevm", value),
-          reserveBucket("Hyperliquid", 4.1),
-          reserveBucket("Megaeth", 1.9),
-          reserveBucket("Sei", 0.1),
-        ],
-      });
+    const result = await runReservePayload(historical, 1.03, "1781945117382", xsyBook(value));
 
     expect(result.warnings).toBeUndefined();
     expect(result.metadata).toMatchObject({ bucket: "reserves_split", breakdownCount: 14, mappedBucketCount: value > 0 ? 14 : 13 });
