@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { getEndpointRequiredKeyPlans, getPublicApiAccess } from "@shared/lib/api-endpoints";
 import { PUBLIC_API_CONTRACT_VERSION } from "@shared/lib/public-api-contract";
 import { renderSafetyBadgeSvg } from "@shared/lib/safety-badge-svg";
+import { SITE_ORIGIN } from "@shared/lib/runtime-origins";
+import { mockFetch } from "@shared/test-utils/mock-fetch";
 import {
   normalizeAddressForChainlessLookup,
   normalizeDeploymentAddress,
@@ -26,7 +28,7 @@ import type { AuthenticatedApiKey } from "../../lib/api-key-core";
 import { SAFETY_SCORE_V9_CACHE_KEYS } from "../../lib/safety-score-v9/publication-health";
 import { makeReportCardsV9Response } from "../../test-helpers/report-cards-v9";
 import { handleCompliance, handleComplianceCoin } from "../compliance";
-import { handleSafetyBadge } from "../badge";
+import { handleSafetyBadge, resetBadgeLogoCacheForTest } from "../badge";
 import { handleMcp } from "../mcp";
 import { handleResolve, resolveContractDeployment } from "../resolve";
 import { handleRiskCheck } from "../risk-check";
@@ -830,26 +832,73 @@ describe("Wave 3 endpoints: MCP server & SVG safety badge", () => {
     expect(readJson("public/.well-known/ai-catalog.json").entries).toContainEqual(expect.objectContaining({ url: "https://pharos.watch/.well-known/mcp/server-card.json", type: "application/mcp-server-card+json" }));
   });
 
-  it("renders GET /api/badge/:id.svg across styles, themes, NR, held, stale, pipeline-gap, and 404 states without <style> blocks", async () => {
+  it("renders GET /api/badge/:id.svg across styles, themes, logos, dates, NR, held, stale, pipeline-gap, and 404 states without <style> blocks", async () => {
+    resetBadgeLogoCacheForTest();
     const nowSec = freezeNow();
-    const badge = (d: D1Database, id: string, q = "") => handleSafetyBadge(d, id, new URL(`https://api.pharos.watch/api/badge/${id}.svg${q}`));
-    const escaped = renderSafetyBadgeSvg({ kind: "rated", symbol: "A<B>&", name: 'Test "Coin"', grade: "A-", score: 88 }, { style: "card", theme: "light" });
+    const badge = (d: D1Database, id: string, q = "", method = "GET") =>
+      handleSafetyBadge(d, id, new URL(`https://api.pharos.watch/api/badge/${id}.svg${q}`), method);
+    const escaped = renderSafetyBadgeSvg(
+      { kind: "rated", symbol: "A<B>&", name: 'Test "Coin"', grade: "A-", score: 88, asOfDate: "10 Dec 2026", logoDataUri: "javascript:alert(1)" },
+      { style: "card", theme: "light" },
+    );
     expect(escaped).not.toContain("<style");
     expect(escaped).not.toContain('style="');
+    expect(escaped).not.toContain("javascript:");
     expect(escaped).toContain("A&lt;B&gt;&amp;");
     expect(escaped).toContain("88/100");
+    expect(escaped).toContain("10 Dec 2026");
+    expect(escaped).toContain("#047857");
+
+    // Duplicate symbol/name (e.g. GHO / GHO) suppresses the redundant subtitle line.
+    const dupNameCard = renderSafetyBadgeSvg(
+      { kind: "rated", symbol: "GHO", name: "GHO", grade: "B", score: 71, asOfDate: "10 Dec 2026", logoDataUri: "data:image/svg+xml;base64,PHN2Zy8+" },
+      { style: "card", theme: "dark" },
+    );
+    expect(dupNameCard.match(/>GHO<\/text>/g)).toHaveLength(1);
 
     const { db } = buildRiskCheckMockDb(nowSec);
+    const sampleSvgLogo = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 2"><circle cx="1" cy="1" r="1"/></svg>';
+    const sampleWebpLogo = new Uint8Array([0x52, 0x49, 0x46, 0x46, 0x10, 0x00, 0x00, 0x00, 0x57, 0x45, 0x50, 0x56, 0x56, 0x50, 0x38, 0x20]);
+    const fetchSpy = mockFetch([
+      { match: `${SITE_ORIGIN}/logos/2-usdc.svg`, respond: () => new Response(sampleSvgLogo, { headers: { "Content-Type": "image/svg+xml" } }) },
+      { match: `${SITE_ORIGIN}/logos/compact/5-dai-100.webp`, respond: () => new Response(sampleWebpLogo, { headers: { "Content-Type": "image/webp" } }) },
+      { match: `${SITE_ORIGIN}/logos/compact/173-buidl-100.webp`, respond: () => new Response("missing", { status: 404 }) },
+      { match: `${SITE_ORIGIN}/logos/173-buidl.png`, respond: () => new Response("missing", { status: 404 }) },
+    ], { requireMatch: true, strictUrl: true });
+
+    // Flat badges stay zero-fetch (no logo fetch).
     const flatRes = await badge(db, "usdc-circle");
+    expect(fetchSpy).not.toHaveBeenCalled();
     expect([flatRes.status, flatRes.headers.get("Content-Type"), flatRes.headers.get("X-Safety-Score-Status"), flatRes.headers.get("X-Safety-Score-Generation")]).toEqual([200, "image/svg+xml; charset=utf-8", "current", "v9:test-gen-1"]);
     expect(flatRes.headers.get("Cache-Control")).toContain("s-maxage=");
     const flatSvg = await flatRes.text();
     expect(flatSvg).toContain("USDC"); expect(flatSvg).toContain("A-"); expect(flatSvg).not.toContain("<style");
 
+    // Card badges embed the registered SVG logo + publication date, and reuse the isolate logo cache on a second theme.
+    const cardDarkRes = await badge(db, "usdc-circle", "?style=card&theme=dark");
+    expect(cardDarkRes.status).toBe(200);
+    const cardDarkSvg = await cardDarkRes.text();
+    expect(cardDarkSvg).toContain(`data:image/svg+xml;base64,${btoa(sampleSvgLogo)}`);
+    expect(cardDarkSvg).toContain("21 Nov 2026");
+    expect(cardDarkSvg).toContain("88/100");
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    const cardLightRes = await badge(db, "usdc-circle", "?style=card&theme=light");
+    expect(cardLightRes.status).toBe(200);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+
+    // HEAD card requests skip fetching the logo body.
+    const cardHeadRes = await badge(db, "dai-makerdao", "?style=card&theme=light", "HEAD");
+    expect(cardHeadRes.status).toBe(200);
+    expect(await cardHeadRes.text()).toBe("");
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+
+    // Raster coins prefer the compact 100px WebP derivative and render explicit NR + date.
     const nrRes = await badge(db, "dai-makerdao", "?style=card&theme=light");
     expect(nrRes.status).toBe(200); expect(nrRes.headers.get("Cache-Control")).toContain("s-maxage=");
     const nrSvg = await nrRes.text();
     expect(nrSvg).toContain("NR"); expect(nrSvg).toContain("Not rated");
+    expect(nrSvg).toContain("data:image/webp;base64,");
+    expect(nrSvg).toContain("21 Nov 2026");
 
     const gapRes = await badge(db, "usdt-tether");
     expect([gapRes.status, gapRes.headers.get("Cache-Control"), gapRes.headers.get("X-Badge-Reason")]).toEqual([200, "no-store", "pipeline-gap"]);
@@ -869,8 +918,11 @@ describe("Wave 3 endpoints: MCP server & SVG safety badge", () => {
     expect([fundFlat.status, fundFlat.headers.get("X-Badge-Reason")]).toEqual([200, "tokenized-fund-not-graded"]);
     const fundFlatSvg = await fundFlat.text();
     expect(fundFlatSvg).toContain("Not graded"); expect(fundFlatSvg).not.toContain("/100");
-    const fundCardSvg = renderSafetyBadgeSvg({ kind: "tokenized-fund", symbol: "BUIDL", name: "BlackRock USD" }, { style: "card", theme: "light" });
+    // Missing compact & original logos fall back cleanly to the dashed monogram on card style.
+    const fundCardRes = await badge(db, "buidl-blackrock", "?style=card&theme=light");
+    const fundCardSvg = await fundCardRes.text();
     expect(fundCardSvg).toContain("Tokenized fund"); expect(fundCardSvg).toContain("Not graded");
+    expect(fundCardSvg).toContain(">BUID</text>");
     expect((await badge(db, "nonexistent-coin")).status).toBe(404);
   });
 });

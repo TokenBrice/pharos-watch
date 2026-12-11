@@ -1,7 +1,11 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import complianceAsset from "@shared/data/stablecoins/coins.compliance.generated.json";
 import { getSnapshotSafetyAssessment } from "@/lib/safety-grade-snapshot";
 import { GENIUS_REGIME_STATE, isGeniusRegimeEffective } from "@shared/lib/compliance-regime-state";
 import { SAFETY_SCORE_METHODOLOGY_VERSION_LABEL } from "@shared/lib/methodology-versions/constants";
+import { formatSafetyBadgeIsoDate } from "@shared/lib/safety-badge-svg";
+import { getRegisteredLogoPath } from "@shared/lib/registered-logos";
 import { isTokenizedFundId } from "@shared/lib/stablecoins/listing-governance";
 import { ACTIVE_STABLECOINS, TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 
@@ -41,7 +45,36 @@ export interface ApiPreviewExamples {
   asOfDate: string;
   riskGateResponse: string;
   complianceResponse: string;
-  badge: { symbol: string; name: string; grade: string; score: number } | null;
+  badge: {
+    symbol: string;
+    name: string;
+    grade: string;
+    score: number;
+    asOfDate?: string;
+    logoDataUri?: string;
+  } | null;
+}
+
+const LOGO_MIME_BY_EXT: Readonly<Record<string, string>> = {
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".webp": "image/webp",
+};
+
+function readPreviewLogoDataUri(stablecoinId: string): string | undefined {
+  const logoPath = getRegisteredLogoPath(stablecoinId);
+  if (!logoPath) return undefined;
+  const ext = logoPath.slice(logoPath.lastIndexOf(".")).toLowerCase();
+  const mime = LOGO_MIME_BY_EXT[ext];
+  if (!mime) return undefined;
+  try {
+    const bytes = readFileSync(resolve(process.cwd(), "public", logoPath.slice(1)));
+    return bytes.byteLength > 0 ? `data:${mime};base64,${bytes.toString("base64")}` : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 type ComplianceRecord = (typeof complianceAsset)[number];
@@ -133,10 +166,22 @@ export function buildApiPreviewExamples(asOfDate: string): ApiPreviewExamples {
     },
   };
 
+  const badgeAsOfDate = formatSafetyBadgeIsoDate(asOfDate);
+  const badgeLogoDataUri = readPreviewLogoDataUri(PREVIEW_STABLECOIN_ID);
+
   return {
     asOfDate,
     riskGateResponse: JSON.stringify(riskGate, null, 2),
     complianceResponse: JSON.stringify(compliance, null, 2),
-    badge: assessment && assessment.score != null ? { symbol, name, grade: assessment.grade, score: assessment.score } : null,
+    badge: assessment && assessment.score != null
+      ? {
+          symbol,
+          name,
+          grade: assessment.grade,
+          score: assessment.score,
+          ...(badgeAsOfDate ? { asOfDate: badgeAsOfDate } : {}),
+          ...(badgeLogoDataUri ? { logoDataUri: badgeLogoDataUri } : {}),
+        }
+      : null,
   };
 }
