@@ -115,6 +115,38 @@ describe("lapsed oracle reviews", () => {
     expect(oracleComponent(evaluate(profile, end + 1).control)).toMatchObject({ ...unknown, score: unknownQuality("control", "U") });
   });
 
+  it("keeps the last effective adverse tier through staggered path and profile expiries", () => {
+    const profile = lendingProfile();
+    profile.reviewedAt = "1970-01-03";
+    const branch = profile.branches![0]!;
+    branch.debtSharePct = 100;
+    branch.tier = "single-source-or-laggy";
+    profile.paths![0]!.applicability!.reviewedAt = "1970-01-02";
+    profile.paths![1] = path("nav", "top-level-only", morphoVault);
+    const day = 86_400;
+    const branchEnd = end + day;
+    const afterProfile = branchEnd + day + 1;
+    const before = evaluate(profile, branchEnd);
+    expect(before.oracle.knownPathTier).toBe(branch.tier);
+    expect(before.oracle.lapsedAdverseTier).toBeUndefined();
+    expect(before.control.score).toBe(45);
+    for (const clock of [branchEnd + 1, afterProfile]) {
+      const { oracle, control } = evaluate(profile, clock);
+      expect(control.score).toBe(45);
+      expect(oracle.lapsedAdverseTier).toBe(branch.tier);
+      expect(oracleComponent(control)).toMatchObject({ ...unknown, score: 45 });
+    }
+    // A shared deadline never exposed the branch alone.
+    const borrower = profile.paths![0]!.applicability!;
+    borrower.reviewedAt = "1970-01-01";
+    expect(evaluate(profile, afterProfile).oracle.lapsedAdverseTier).toBeUndefined();
+    // A favorable borrower lapse cannot erase a previously binding top-level tier.
+    borrower.reviewedAt = "1970-01-02";
+    profile.tier = "privileged-internal-pricing";
+    branch.tier = "standard-external";
+    expect(evaluate(profile, afterProfile).oracle.lapsedAdverseTier).toBe(profile.tier);
+  });
+
   it("bounds separately expired applicability until an exemption supersedes it", () => {
     const profile = internalPriceMeta().oracleRisk!;
     profile.reviewedAt = "1971-01-01";
