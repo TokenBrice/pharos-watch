@@ -1,5 +1,5 @@
-import { DatabaseSync } from "node:sqlite";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
 import type { ContractEventConfig } from "../../../lib/blacklist-contracts";
@@ -71,18 +71,6 @@ function makeBudget() {
   });
 }
 
-function retryCacheFixture() {
-  const sqlite = new DatabaseSync(":memory:");
-  sqlite.exec("CREATE TABLE cache (key TEXT PRIMARY KEY, value TEXT, updated_at INTEGER)");
-  const db = { prepare(sql: string) {
-    let args: (string | number)[] = [];
-    return { bind(...values: (string | number)[]) { args = values; return this; },
-      async first() { return sqlite.prepare(sql).get(...args) ?? null; },
-      async run() { return sqlite.prepare(sql).run(...args); } };
-  } } as unknown as D1Database;
-  return { sqlite, db };
-}
-
 function emptyPageThrough(scannedToBlock: number) {
   return { logs: [], complete: true, scannedToBlock, calls: 1, maxDepth: 0 };
 }
@@ -102,6 +90,8 @@ function scanExplorer(config: ContractEventConfig, fromBlock: number, chainHead:
 const limiter = async <T>(fn: () => Promise<T>) => fn();
 
 describe("EVM blacklist contiguous coverage", () => {
+  const fixtures = createLatestSchemaFixtureTracker();
+  afterEach(() => fixtures.closeAll());
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(fetchEvmLogsForTopicWithCompleteness).mockImplementation(
@@ -123,39 +113,37 @@ describe("EVM blacklist contiguous coverage", () => {
 
   it.each([{ data: "malformed" }, { transactionHash: "malformed" }, { topics: ["malformed"] }])(
     "holds malformed explorer intake until durable exhaustion and recovers a transient peer: %j", async (defect) => {
-      const { sqlite, db } = retryCacheFixture();
-      try {
-        const config = makeConfig();
-        const valid = { address: config.contractAddress, topics: [TOPIC_A, ADDRESS_WORD], data: "0x",
-          blockNumber: "0x64", timeStamp: "0x3e8", transactionHash: "0x" + "55".repeat(32), logIndex: "0x0" };
-        const repaired = { ...valid, blockNumber: "0x69", logIndex: "0x1" };
-        vi.mocked(fetchEvmLogsForTopicWithCompleteness).mockResolvedValue({
-          logs: [valid], rejectedLogs: [{ ...repaired, ...defect }], validatedToBlock: 120,
-          complete: false, scannedToBlock: 104, calls: 1, maxDepth: 0,
-        });
-        const first = await fetchEvmEventsIncremental(db, config, "key", 100, new Map(), makeBudget(), limiter, undefined, undefined, 10_000);
-        expect(first.scannedToBlock).toBe(104);
-        expect(first.rows).toHaveLength(1);
-        expect(first.failureSamples).toContain("invalid-log-identity");
-        vi.mocked(fetchEvmLogsForTopicWithCompleteness).mockResolvedValue({
-          logs: [valid, repaired], complete: true, scannedToBlock: 120, calls: 1, maxDepth: 0,
-        });
-        const second = await fetchEvmEventsIncremental(db, config, "key", 105, new Map(), makeBudget(), limiter, undefined, undefined, 10_000);
-        expect(second.scannedToBlock).toBe(120);
-        expect(second.rows.map((row) => row.block_number)).toContain(105);
-        vi.mocked(fetchEvmLogsForTopicWithCompleteness).mockResolvedValue({
-          logs: [valid], rejectedLogs: [{ ...repaired, ...defect }], validatedToBlock: 120,
-          complete: false, scannedToBlock: 104, calls: 1, maxDepth: 0,
-        });
-        for (let scan = 2; scan <= 3; scan++) {
-          const result = await fetchEvmEventsIncremental(db, config, "key", 100, new Map(),
-            { ...makeBudget(), deadlineMs: Date.now() + 600_000 + scan * 100 }, limiter, undefined, undefined, 10_000);
-          expect(result.scannedToBlock).toBe(scan < 3 ? 104 : 120);
-        }
-        expect(JSON.parse(String(sqlite.prepare("SELECT value FROM cache").get()!.value))).toMatchObject({
-          attempts: 3, disposition: "decode-retry-exhausted",
-        });
-      } finally { sqlite.close(); }
+      const { db, sqlite } = fixtures.open();
+      const config = makeConfig();
+      const valid = { address: config.contractAddress, topics: [TOPIC_A, ADDRESS_WORD], data: "0x",
+        blockNumber: "0x64", timeStamp: "0x3e8", transactionHash: "0x" + "55".repeat(32), logIndex: "0x0" };
+      const repaired = { ...valid, blockNumber: "0x69", logIndex: "0x1" };
+      vi.mocked(fetchEvmLogsForTopicWithCompleteness).mockResolvedValue({
+        logs: [valid], rejectedLogs: [{ ...repaired, ...defect }], validatedToBlock: 120,
+        complete: false, scannedToBlock: 104, calls: 1, maxDepth: 0,
+      });
+      const first = await fetchEvmEventsIncremental(db, config, "key", 100, new Map(), makeBudget(), limiter, undefined, undefined, 10_000);
+      expect(first.scannedToBlock).toBe(104);
+      expect(first.rows).toHaveLength(1);
+      expect(first.failureSamples).toContain("invalid-log-identity");
+      vi.mocked(fetchEvmLogsForTopicWithCompleteness).mockResolvedValue({
+        logs: [repaired], complete: true, scannedToBlock: 120, calls: 1, maxDepth: 0,
+      });
+      const second = await fetchEvmEventsIncremental(db, config, "key", 105, new Map(), makeBudget(), limiter, undefined, undefined, 10_000);
+      expect(second.scannedToBlock).toBe(120);
+      expect(second.rows.map((row) => row.block_number)).toContain(105);
+      vi.mocked(fetchEvmLogsForTopicWithCompleteness).mockResolvedValue({
+        logs: [valid], rejectedLogs: [{ ...repaired, ...defect }], validatedToBlock: 120,
+        complete: false, scannedToBlock: 104, calls: 1, maxDepth: 0,
+      });
+      for (let scan = 2; scan <= 3; scan++) {
+        const result = await fetchEvmEventsIncremental(db, config, "key", 100, new Map(),
+          { ...makeBudget(), deadlineMs: Date.now() + 600_000 + scan * 100 }, limiter, undefined, undefined, 10_000);
+        expect(result.scannedToBlock).toBe(scan < 3 ? 104 : 120);
+      }
+      expect(JSON.parse(String(sqlite.prepare("SELECT value FROM cache").get()!.value))).toMatchObject({
+        attempts: 3, disposition: "decode-retry-exhausted",
+      });
     },
   );
 
@@ -359,7 +347,7 @@ describe("EVM blacklist contiguous coverage", () => {
   });
 
   it.each([null, "[]", "42"])("holds malformed state with prior %s for two scans then durably quarantines it without losing valid rows", async (priorValue) => {
-    const { sqlite, db } = retryCacheFixture();
+    const { db, sqlite } = fixtures.open();
     const config = makeConfig();
     const valid = {
       address: config.contractAddress, topics: [TOPIC_A, ADDRESS_WORD], data: "0x",
@@ -383,7 +371,6 @@ describe("EVM blacklist contiguous coverage", () => {
     }
     const state = JSON.parse(String(sqlite.prepare("SELECT value FROM cache").get()!.value));
     expect(state).toMatchObject({ attempts: 3, quarantined: true, reason: "invalid-address", evidence: { blockNumber: "0x69" } });
-    sqlite.close();
   });
 
   it("scans above the retired 99,999,999 fence and bounds Arbitrum ranges", async () => {
@@ -477,6 +464,15 @@ describe("EVM blacklist contiguous coverage", () => {
     vi.mocked(fetchEvmLogsForTopicWithCompleteness).mockResolvedValueOnce({ logs: [log], complete: true,
       scannedToBlock: 199, calls: 1, maxDepth: 0 });
     expect(await scan(100)).toMatchObject({ rows: [{ block_number: 150 }], scannedToBlock: 9_550, coverageOutcome: "complete" });
+    // A duplicate identity in another topic or bootstrap window invalidates both copies.
+    for (const sameWindow of [true, false]) {
+      vi.mocked(fetchEvmLogsForTopicWithCompleteness).mockImplementation(async (_chain, _address, topic, _key, from, to) => ({
+        logs: topic === TOPIC_A && from === 100 ? [log] : topic === TOPIC_B && from === (sameWindow ? 100 : 200)
+          ? [{ ...log, blockNumber: sameWindow ? log.blockNumber : "0xc8", topics: [TOPIC_B, ADDRESS_WORD] }] : [],
+        complete: true, scannedToBlock: to, calls: 1, maxDepth: 0,
+      }));
+      expect(await scan(100)).toMatchObject({ rows: [], incomplete: true, scannedToBlock: 99, failureSamples: ["invalid-log-identity"] });
+    }
     const budget = makeBudget();
     vi.mocked(fetchEvmLogsForTopicWithCompleteness).mockImplementation(async (...a) => {
       if (a[4] === 200) budget.deadlineMs = 0;
@@ -547,6 +543,35 @@ describe("EVM blacklist contiguous coverage", () => {
       maxBlock: 115,
     });
     expect(secondRun.rows.map((row) => row.block_number)).toEqual([115]);
+  });
+
+  it("admits only consistent Base logs inside the requested range and rechecks the resolved head", async () => {
+    const config = makeConfig("base"), rpcs = buildChainRpcs("key");
+    vi.mocked(getChainRpc).mockReturnValue(rpcs.get("base"));
+    vi.mocked(getAlchemyBlockNumber).mockResolvedValue(650);
+    const log = { address: config.contractAddress, topics: [TOPIC_A, ADDRESS_WORD], data: "0x",
+      blockNumber: "0x69", transactionHash: TOPIC_B, logIndex: "0x0", blockHash: TOPIC_A, transactionIndex: "0x0", removed: false };
+    vi.mocked(resolveBlockTimestamps).mockResolvedValue(new Map([[105, 1000]]));
+    const scan = (logs: typeof log[]) => {
+      vi.mocked(fetchAlchemyLogs).mockResolvedValue({ logs, complete: true, scannedToBlock: 200, calls: 1, maxDepth: 0 });
+      return fetchEvmEventsIncremental(mockD1(), config, null, 100, new Map(), makeBudget(), limiter, undefined, rpcs);
+    };
+    expect(await scan([])).toMatchObject({ coverageOutcome: "quiet", scannedToBlock: 200 });
+    for (const defect of [{ removed: true }, { address: "0x" + "55".repeat(20) }, { blockNumber: "0x63" },
+      { blockNumber: "0xc9" }, { blockHash: "0xab" }, { logIndex: "0x1x" }, { transactionHash: "0xabc" }]) {
+      expect(await scan([{ ...log, ...defect }])).toMatchObject({ rows: [], incomplete: true, apiError: true, scannedToBlock: 99 });
+    }
+    for (const conflict of [{ topics: [TOPIC_A, TOPIC_B] }, { transactionHash: TOPIC_A }, { blockHash: TOPIC_B }]) {
+      expect(await scan([log, { ...log, ...conflict }])).toMatchObject({ rows: [], incomplete: true, scannedToBlock: 99 });
+    }
+    expect(resolveBlockTimestamps).not.toHaveBeenCalled();
+    expect(await scan([log, { ...log, logIndex: "0x00" }])).toMatchObject({
+      rows: [{ id: `base-${TOPIC_B}-0x0` }], coverageOutcome: "complete",
+    });
+    vi.mocked(getAlchemyBlockNumber).mockResolvedValue(549);
+    expect(await scan([])).toMatchObject({ coverageOutcome: "quiet", scannedToBlock: 99 });
+    vi.mocked(getAlchemyBlockNumber).mockResolvedValue(548);
+    expect(await scan([])).toMatchObject({ coverageOutcome: "cursor_ahead", safeHead: 98, incomplete: true, scannedToBlock: null });
   });
 
   it.each([true, false])("matches explorer/RPC zero IDs with timestamp coverage %s", async (timestampKnown) => {

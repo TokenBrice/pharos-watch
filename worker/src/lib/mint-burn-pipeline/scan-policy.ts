@@ -80,25 +80,28 @@ export async function shouldQuarantineDecodeFailure(
   }
 }
 
-/** Receipts are rare; parse in code so one corrupt row cannot hide the others. */
+// Keep the prefix range indexed. A corrupt cache value must not hide other durable receipts.
+export const MINT_BURN_RECEIPT_BOUNDS = [DECODE_RETRY_PREFIX, "mint-burn:decode-retry;"] as const;
+export const MINT_BURN_DECODE_RECEIPTS_SQL = `
+  SELECT substr(suffix, 1, instr(suffix, ':') - 1) AS configKey,
+    json_extract(receipt, '$.blockNumber') AS blockNumber,
+    json_extract(receipt, '$.blockTimestamp') AS blockTimestamp
+  FROM (
+    SELECT substr(key, ${DECODE_RETRY_PREFIX.length + 1}) AS suffix,
+      CASE WHEN json_valid(value) THEN value END AS receipt
+    FROM cache WHERE key >= ? AND key < ?
+  )
+  WHERE json_type(receipt, '$.quarantined') = 'true'
+    AND json_extract(receipt, '$.disposition') = 'decode-retry-exhausted'
+    AND json_type(receipt, '$.blockNumber') = 'integer' AND blockNumber BETWEEN 0 AND ${Number.MAX_SAFE_INTEGER}
+    AND json_type(receipt, '$.blockTimestamp') = 'integer' AND blockTimestamp BETWEEN 1 AND ${Number.MAX_SAFE_INTEGER}`;
+
 export async function loadMintBurnDecodeQuarantineReceipts(
   db: D1Database,
   configKeys: ReadonlySet<string>,
 ): Promise<MintBurnDecodeQuarantineReceipt[]> {
   if (configKeys.size === 0) return [];
-  const rows = await db.prepare(`SELECT /* pharos:mint-burn-decode-quarantine-receipts */ key, value
-    FROM cache WHERE key >= ? AND key < ?`)
-    .bind(DECODE_RETRY_PREFIX, "mint-burn:decode-retry;")
-    .all<{ key: string; value: string }>();
-  const receipts: MintBurnDecodeQuarantineReceipt[] = [];
-  for (const row of rows.results ?? []) {
-    const configKey = row.key.slice(DECODE_RETRY_PREFIX.length).split(":")[0]!;
-    if (!configKeys.has(configKey)) continue;
-    let parsed: unknown;
-    try { parsed = JSON.parse(row.value); } catch { continue; }
-    if (!isRecord(parsed) || parsed.quarantined !== true || !isDurableMintBurnDecodeReceipt(parsed)
-      || typeof parsed.blockNumber !== "number" || !Number.isSafeInteger(parsed.blockNumber)) continue;
-    receipts.push({ configKey, blockNumber: parsed.blockNumber, blockTimestamp: parsed.blockTimestamp as number });
-  }
-  return receipts;
+  const rows = await db.prepare(`/* pharos:mint-burn-decode-quarantine-receipts */ ${MINT_BURN_DECODE_RECEIPTS_SQL}`)
+    .bind(...MINT_BURN_RECEIPT_BOUNDS).all<MintBurnDecodeQuarantineReceipt>();
+  return rows.results.filter((row) => configKeys.has(row.configKey));
 }
