@@ -1,21 +1,21 @@
 "use client";
 
-import { useState, useMemo, useCallback, useEffect } from "react";
+import { useState, useMemo, useCallback, useEffect, useSyncExternalStore } from "react";
 import {
   encodePortfolioHoldings,
-  isPortfolioHolding,
   mergeCoinsParam,
-  migratePortfolioIds,
   normalizePortfolioHolding,
   parsePortfolioUrlParam,
   type PortfolioHolding,
 } from "@/lib/portfolio-codec";
-import { getWindowStorage } from "@/lib/browser-storage";
 import {
-  parseStringSearchParam,
-  readJsonStorageValue,
-  writeJsonStorageValue,
-} from "@/lib/url-storage-codecs";
+  decodePortfolioRevision,
+  mutatePortfolio,
+  readPortfolioRevision,
+  subscribePortfolio,
+  type PortfolioEdit,
+} from "@/lib/portfolio-storage";
+import { parseStringSearchParam } from "@/lib/url-storage-codecs";
 
 interface PortfolioState {
   initialized: boolean;
@@ -29,31 +29,6 @@ interface PortfolioState {
   shareUrl: () => string;
 }
 
-const STORAGE_KEY = "pharos:portfolio";
-
-function loadFromStorage(): PortfolioHolding[] {
-  const storage = getWindowStorage("local");
-  return readJsonStorageValue(
-    storage,
-    STORAGE_KEY,
-    (parsed) => {
-    if (!Array.isArray(parsed)) return [];
-    const validated = parsed.filter(isPortfolioHolding);
-    const migrated = migratePortfolioIds(validated);
-    if (JSON.stringify(parsed) !== JSON.stringify(migrated)) {
-      saveToStorage(migrated);
-    }
-    return migrated;
-    },
-    [],
-    (error) => console.warn("[usePortfolio] Failed to parse stored portfolio, resetting:", error),
-  );
-}
-
-function saveToStorage(holdings: PortfolioHolding[]): void {
-  writeJsonStorageValue(getWindowStorage("local"), STORAGE_KEY, holdings);
-}
-
 export interface UsePortfolioOptions {
   ignoreUrl?: boolean;
 }
@@ -65,35 +40,14 @@ function readLocationPortfolioParam(): string | undefined {
   );
 }
 
-function getInitialPortfolioState(
-  initialUrlParam?: string | null,
-  ignoreUrl = false,
-): {
-  holdings: PortfolioHolding[];
-  isFromUrl: boolean;
-  initialized: boolean;
-} {
-  if (typeof window === "undefined") {
-    return { holdings: [], isFromUrl: false, initialized: false };
-  }
-  if (!ignoreUrl) {
-    // Prefer a router-sourced param from the caller; fall back to the location
-    // bar only when the caller does not supply one.
-    const urlParam = initialUrlParam ?? readLocationPortfolioParam();
-    if (urlParam) {
-      return {
-        holdings: parsePortfolioUrlParam(urlParam),
-        isFromUrl: true,
-        initialized: true,
-      };
-    }
-  }
-  return {
-    holdings: loadFromStorage(),
-    isFromUrl: false,
-    initialized: true,
-  };
+function readUrlHoldings(param?: string | null): PortfolioHolding[] | null {
+  if (typeof window === "undefined") return null;
+  const value = param ?? readLocationPortfolioParam();
+  return value ? parsePortfolioUrlParam(value) : null;
 }
+
+const noRevision = () => null;
+const noSubscription = () => () => {};
 
 export function usePortfolio(
   initialUrlParam?: string | null,
@@ -102,66 +56,69 @@ export function usePortfolio(
 ): PortfolioState {
   const ignoreUrl = options?.ignoreUrl ?? false;
   // During hydration the caller has a server snapshot, not an empty shared URL.
-  const [bootState] = useState(() =>
-    getInitialPortfolioState(urlReady ? initialUrlParam : undefined, ignoreUrl),
+  const [urlHoldings, setUrlHoldings] = useState(() =>
+    ignoreUrl ? null : readUrlHoldings(urlReady ? initialUrlParam : undefined),
   );
-  const [holdings, setHoldings] = useState<PortfolioHolding[]>(bootState.holdings);
-  const [isFromUrl, setIsFromUrl] = useState(bootState.isFromUrl);
-  const initialized = bootState.initialized && urlReady;
+  const initialized = typeof window !== "undefined" && urlReady;
+  const isFromUrl = urlHoldings !== null;
+  const local = initialized && !isFromUrl;
+  const revision = useSyncExternalStore(
+    local ? subscribePortfolio : noSubscription,
+    local ? readPortfolioRevision : noRevision,
+    noRevision,
+  );
+  const holdings = useMemo(
+    () => urlHoldings ?? decodePortfolioRevision(revision).holdings,
+    [urlHoldings, revision],
+  );
 
-  // Back/forward moves between a shared `?p=`/`?coins=` entry and the plain
-  // locally owned route. Ownership and holdings switch in one batch so a
-  // shared link never overwrites localStorage and local holdings reload.
+  // A null URL state switches back to the live local snapshot, while an
+  // explicitly cleared shared portfolio stays URL-owned.
   useEffect(() => {
     if (ignoreUrl) return;
-    const handlePopState = () => {
-      const urlParam = readLocationPortfolioParam();
-      if (urlParam) {
-        setHoldings(parsePortfolioUrlParam(urlParam));
-        setIsFromUrl(true);
-      } else {
-        setHoldings(loadFromStorage());
-        setIsFromUrl(false);
-      }
-    };
+    const handlePopState = () => setUrlHoldings(readUrlHoldings());
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
   }, [ignoreUrl]);
 
-  // Persist to localStorage when holdings change (only if NOT from URL)
-  useEffect(() => {
-    if (initialized && !isFromUrl) {
-      saveToStorage(holdings);
-    }
-  }, [holdings, isFromUrl, initialized]);
+  const editHoldings = useCallback((edit: PortfolioEdit) => {
+    if (!initialized) return;
+    if (isFromUrl) setUrlHoldings((prev) => prev && edit(prev));
+    else mutatePortfolio(edit);
+  }, [initialized, isFromUrl]);
 
   const addCoin = useCallback((coinId: string, amount: number) => {
     const holding = normalizePortfolioHolding({ coinId, amount });
     if (!holding) return;
 
-    setHoldings((prev) => {
+    editHoldings((prev) => {
       // Don't add duplicates
       if (prev.some((h) => h.coinId === holding.coinId)) return prev;
       return [...prev, holding];
     });
-  }, []);
+  }, [editHoldings]);
 
   const removeCoin = useCallback((coinId: string) => {
-    setHoldings((prev) => prev.filter((h) => h.coinId !== coinId));
-  }, []);
+    editHoldings((prev) => {
+      const next = prev.filter((h) => h.coinId !== coinId);
+      return next.length === prev.length ? prev : next;
+    });
+  }, [editHoldings]);
 
   const setAmount = useCallback((coinId: string, amount: number) => {
     const holding = normalizePortfolioHolding({ coinId, amount });
     if (!holding) return;
 
-    setHoldings((prev) =>
-      prev.map((h) => (h.coinId === holding.coinId ? { ...h, amount: holding.amount } : h)),
-    );
-  }, []);
+    editHoldings((prev) => {
+      const existing = prev.find((h) => h.coinId === holding.coinId);
+      if (!existing || existing.amount === holding.amount) return prev;
+      return prev.map((h) => h === existing ? holding : h);
+    });
+  }, [editHoldings]);
 
   const clearAll = useCallback(() => {
-    setHoldings([]);
-  }, []);
+    editHoldings(() => []);
+  }, [editHoldings]);
 
   const shareUrl = useCallback((): string => {
     const encoded = encodePortfolioHoldings(holdings);

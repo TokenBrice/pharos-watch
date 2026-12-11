@@ -201,82 +201,122 @@ describe("useCommandPaletteHistory", () => {
   });
 });
 
-describe("Portfolio storage", () => {
-  const KEY = "pharos:portfolio";
-  describe("usePortfolio", () => {
-    beforeEach(() => { window.localStorage.clear(); setUrl("/portfolio/"); });
+describe("usePortfolio", () => {
+  const KEY = "pharos:portfolio", usdc = { coinId: "usdc-circle", amount: 125 }, usdt = { coinId: "usdt-tether", amount: 250 };
+  const mount = (param?: string) => renderHook(() => usePortfolio(param)).result;
+  const replay = (key: string | null = KEY) => act(() => { window.dispatchEvent(new StorageEvent("storage", { key })); });
+  beforeEach(() => { window.localStorage.clear(); setUrl("/portfolio/"); });
+  afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
-    it("normalizes stored holdings and writes the migrated state back", () => {
-      setJson(KEY, [{ coinId: "usdc-circle", amount: 0 }, { coinId: "usdt-tether", amount: -1 }, { coinId: "1", amount: 2 }, { coinId: "not-a-coin", amount: 5 }]);
-      const { result } = renderHook(() => usePortfolio());
-      expect(result.current.holdings).toEqual([{ coinId: "usdc-circle", amount: 0 }]);
-      expect(getJson(KEY)).toEqual(result.current.holdings);
-    });
+  it("normalizes only for display on load and merges duplicate amounts", () => {
+    const rows = [usdc, usdc, { ...usdt, amount: 0 }, { ...usdt, amount: -1 }, { coinId: "1", amount: 2 }, { coinId: "not-a-coin", amount: 5 }];
+    setJson(KEY, rows);
+    expect(mount().current.holdings).toEqual([{ ...usdc, amount: 250 }, { ...usdt, amount: 0 }]);
+    expect(getJson(KEY)).toEqual(rows);
+  });
 
-    it("ignores invalid programmatic amounts", () => {
-      const { result } = renderHook(() => usePortfolio());
-      act(() => { result.current.addCoin("usdc-circle", 10); result.current.setAmount("usdc-circle", Infinity); });
-      expect([result.current.holdings, result.current.totalUsd]).toEqual([[{ coinId: "usdc-circle", amount: 10 }], 10]);
-    });
+  it("shares deliberate edits across profile and portfolio writers, including explicit empty", () => {
+    const write = vi.spyOn(Storage.prototype, "setItem");
+    const book = mount(), profile = renderHook(() => usePortfolio("", true, { ignoreUrl: true })).result;
+    act(() => { book.current.setAmount(usdc.coinId, 100); profile.current.removeCoin(usdt.coinId); });
+    expect(write).not.toHaveBeenCalled();
+    act(() => { book.current.addCoin(usdc.coinId, 125); profile.current.addCoin(usdt.coinId, 250); });
+    act(() => { book.current.addCoin(usdc.coinId, 1); profile.current.setAmount(usdt.coinId, Infinity); });
+    expect([book.current.totalUsd, profile.current.holdings, getJson(KEY)]).toEqual([375, [usdc, usdt], [usdc, usdt]]);
+    act(() => profile.current.clearAll());
+    expect([book.current.holdings, getJson(KEY)]).toEqual([[], []]);
+    act(() => book.current.addCoin(usdc.coinId, 0));
+    expect(profile.current.holdings).toEqual([{ ...usdc, amount: 0 }]);
+  });
 
-    it("persists clearAll for local storage portfolios", async () => {
-      const { result } = renderHook(() => usePortfolio());
-      act(() => { result.current.addCoin("usdc-circle", 10); result.current.clearAll(); });
-      await waitFor(() => expect(window.localStorage.getItem(KEY)).toBe("[]"));
-    });
+  it("replays another tab without writing and edits the latest revision even before its event", () => {
+    const book = mount();
+    setJson(KEY, [usdc]);
+    const write = vi.spyOn(Storage.prototype, "setItem");
+    replay();
+    expect([book.current.holdings, write.mock.calls]).toEqual([[usdc], []]);
+    setJson(KEY, [usdc, usdt]);
+    act(() => book.current.removeCoin(usdc.coinId));
+    expect(getJson(KEY)).toEqual([usdt]);
+    window.localStorage.clear(); replay(null);
+    expect(book.current.holdings).toEqual([]);
+  });
 
-    it("does not persist URL-sourced holdings to storage", () => {
-      setJson(KEY, [{ coinId: "usdt-tether", amount: 50 }]);
-      setUrl("/portfolio/?p=usdc-circle:0");
-      const { result } = renderHook(() => usePortfolio());
-      expect([result.current.isFromUrl, result.current.holdings, getJson(KEY)])
-        .toEqual([true, [{ coinId: "usdc-circle", amount: 0 }], [{ coinId: "usdt-tether", amount: 50 }]]);
-    });
+  it.each([true, false])("rebases an interleaved edit with Web Locks available: %s", async (locked) => {
+    const book = mount();
+    const request = vi.fn(async (_key: string, edit: () => void) => { await Promise.resolve(); setJson(KEY, [usdc]); edit(); });
+    vi.stubGlobal("navigator", { locks: locked ? { request } : undefined });
+    if (!locked) vi.spyOn(Storage.prototype, "getItem").mockImplementationOnce(() => { setJson(KEY, [usdc]); return null; });
+    await act(async () => book.current.addCoin(usdt.coinId, 250));
+    if (locked) expect(request).toHaveBeenCalledWith(KEY, expect.any(Function));
+    expect(getJson(KEY)).toEqual([usdc, usdt]);
+  });
 
-    it("seeds URL-sourced holdings from a router-supplied param without reading the location bar", () => {
-      setJson(KEY, [{ coinId: "usdt-tether", amount: 50 }]);
-      const { result } = renderHook(() => usePortfolio("usdc-circle:0"));
-      expect([result.current.isFromUrl, result.current.holdings]).toEqual([true, [{ coinId: "usdc-circle", amount: 0 }]]);
-    });
+  it("never writes after failed reads and recovers the original holdings on a later edit", () => {
+    setJson(KEY, [usdc]);
+    const read = vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => { throw new Error("blocked"); });
+    const write = vi.spyOn(Storage.prototype, "setItem"), book = mount();
+    act(() => book.current.addCoin(usdt.coinId, 250));
+    expect(write).not.toHaveBeenCalled();
+    read.mockRestore();
+    act(() => book.current.addCoin(usdt.coinId, 250));
+    expect(getJson(KEY)).toEqual([usdc, usdt]);
+  });
 
-    it("ignores ?p= and ?coins= URL params when ignoreUrl is true and waits for urlReady", () => {
-      setJson(KEY, [{ coinId: "usde-ethena", amount: 500 }]);
-      setUrl("/pharoswatchbot/?coins=usdc-circle&p=usdt-tether:100");
-      const { result, rerender } = renderHook(({ ready }: { ready: boolean }) => usePortfolio(null, ready, { ignoreUrl: true }), { initialProps: { ready: false } });
-      expect([result.current.initialized, result.current.holdings]).toEqual([false, []]);
-      rerender({ ready: true });
-      expect([result.current.initialized, result.current.isFromUrl, result.current.holdings]).toEqual([true, false, [{ coinId: "usde-ethena", amount: 500 }]]);
-    });
+  it("does not publish a failed write", () => {
+    setJson(KEY, [usdc]);
+    const book = mount(), other = mount();
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("quota"); });
+    act(() => book.current.setAmount(usdc.coinId, 0));
+    expect([book.current.holdings, other.current.holdings, getJson(KEY)]).toEqual([[usdc], [usdc], [usdc]]);
+  });
 
-    it("switches between URL-owned and locally owned holdings on back/forward navigation", () => {
-      setJson(KEY, [{ coinId: "usdt-tether", amount: 50 }]);
-      const { result, unmount } = renderHook(() => usePortfolio());
-      expect(result.current.isFromUrl).toBe(false);
-      const nav = (path: string) => act(() => { window.history.pushState(null, "", path); window.dispatchEvent(new PopStateEvent("popstate")); });
-      nav("/portfolio/?p=usdt-tether:25&coins=usdc-circle");
-      expect([result.current.isFromUrl, result.current.holdings]).toEqual([true, [{ coinId: "usdt-tether", amount: 25 }, { coinId: "usdc-circle", amount: 0 }]]);
-      act(() => result.current.setAmount("usdc-circle", 10));
-      expect(getJson(KEY)).toEqual([{ coinId: "usdt-tether", amount: 50 }]);
-      nav("/portfolio/");
-      expect([result.current.isFromUrl, result.current.holdings]).toEqual([false, [{ coinId: "usdt-tether", amount: 50 }]]);
-      act(() => result.current.addCoin("usdc-circle", 5));
-      expect(getJson(KEY)).toEqual(result.current.holdings);
-      unmount();
-      nav("/portfolio/?p=usdc-circle:1");
-      expect(getJson(KEY)).toHaveLength(2);
-    });
+  it.each(["{", "{}", "[null]"])("does not replace invalid storage %s with an empty or partial portfolio", (raw) => {
+    window.localStorage.setItem(KEY, raw);
+    const book = mount();
+    act(() => book.current.addCoin(usdt.coinId, 250));
+    expect(window.localStorage.getItem(KEY)).toBe(raw);
+  });
 
-    it("strips ?coins= from shareUrl() after removing or clearing handoff holdings", () => {
-      setUrl("/portfolio/?coins=usdc-circle,usdt-tether");
-      const { result } = renderHook(() => usePortfolio());
-      expect(result.current.holdings).toEqual([{ coinId: "usdc-circle", amount: 0 }, { coinId: "usdt-tether", amount: 0 }]);
-      act(() => result.current.removeCoin("usdc-circle"));
-      const afterRemove = new URL(result.current.shareUrl());
-      expect([afterRemove.searchParams.has("coins"), afterRemove.searchParams.get("p")]).toEqual([false, "usdt-tether:0"]);
-      act(() => result.current.clearAll());
-      const afterClear = new URL(result.current.shareUrl());
-      expect([afterClear.searchParams.has("coins"), afterClear.searchParams.has("p")]).toEqual([false, false]);
-    });
+  it("ignores ?p= and ?coins= when requested and waits for urlReady", () => {
+    setJson(KEY, [usdc]);
+    setUrl("/pharoswatchbot/?coins=usdc-circle&p=usdt-tether:100");
+    const { result, rerender } = renderHook((ready: boolean) => usePortfolio(null, ready, { ignoreUrl: true }), { initialProps: false });
+    expect([result.current.initialized, result.current.holdings]).toEqual([false, []]);
+    rerender(true);
+    expect([result.current.initialized, result.current.isFromUrl, result.current.holdings]).toEqual([true, false, [usdc]]);
+  });
+
+  it("switches ownership on back/forward without replaying shared or stale local holdings", () => {
+    const nav = (path: string) => act(() => { setUrl(path); window.dispatchEvent(new PopStateEvent("popstate")); });
+    const shared = "/portfolio/?p=usdt-tether:25&coins=usdc-circle";
+    setJson(KEY, [usdt]);
+    const book = mount("usdt-tether:25,usdc-circle:0");
+    expect(book.current.holdings).toEqual([{ ...usdt, amount: 25 }, { ...usdc, amount: 0 }]);
+    act(() => book.current.setAmount(usdc.coinId, 10));
+    expect(getJson(KEY)).toEqual([usdt]);
+    setJson(KEY, [usdc]);
+    const write = vi.spyOn(Storage.prototype, "setItem");
+    replay();
+    expect([book.current.isFromUrl, book.current.totalUsd]).toEqual([true, 35]);
+    nav("/portfolio/");
+    expect([book.current.isFromUrl, book.current.holdings]).toEqual([false, [usdc]]);
+    nav(shared);
+    expect([book.current.isFromUrl, book.current.holdings]).toEqual([true, [{ ...usdt, amount: 25 }, { ...usdc, amount: 0 }]]);
+    act(() => book.current.clearAll());
+    expect(write).not.toHaveBeenCalled();
+  });
+
+  it("strips ?coins= from shareUrl() after removing or clearing handoff holdings", () => {
+    setUrl("/portfolio/?coins=usdc-circle,usdt-tether");
+    const book = mount();
+    expect(book.current.holdings).toEqual([{ ...usdc, amount: 0 }, { ...usdt, amount: 0 }]);
+    act(() => book.current.removeCoin(usdc.coinId));
+    const afterRemove = new URL(book.current.shareUrl());
+    expect([afterRemove.searchParams.has("coins"), afterRemove.searchParams.get("p")]).toEqual([false, "usdt-tether:0"]);
+    act(() => book.current.clearAll());
+    const afterClear = new URL(book.current.shareUrl());
+    expect([afterClear.searchParams.has("coins"), afterClear.searchParams.has("p")]).toEqual([false, false]);
   });
 });
 
