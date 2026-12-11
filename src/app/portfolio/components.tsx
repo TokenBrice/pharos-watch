@@ -235,10 +235,11 @@ function HoldingRow({
 }) {
   const meta = TRACKED_META_BY_ID.get(coinId);
   const [editing, setEditing] = useState(false);
-  const [rawValue, setRawValue] = useState("");
+  const [rawValue, setRawValue] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const inputValue = editing ? rawValue : amount > 0 ? formatDecimal(amount) : "";
+  const displayAmount = amount > 0 ? (editing ? String(amount) : formatDecimal(amount)) : "";
+  const inputValue = rawValue ?? displayAmount;
 
   useEffect(() => {
     if (!autoFocus) return;
@@ -251,26 +252,16 @@ function HoldingRow({
     if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
   }, []);
 
-  const handleFocus = useCallback(() => {
-    setEditing(true);
-    setRawValue(amount > 0 ? String(amount) : "");
-  }, [amount]);
-
   const handleBlur = useCallback(() => {
-    if (debounceTimerRef.current) {
-      clearTimeout(debounceTimerRef.current);
-      debounceTimerRef.current = null;
-    }
     setEditing(false);
+    setRawValue(null);
+    // Only a pending debounce represents an uncommitted edit.
+    if (debounceTimerRef.current === null || rawValue === null) return;
+    clearTimeout(debounceTimerRef.current);
+    debounceTimerRef.current = null;
     const parsed = parseUsdInput(rawValue);
-    // Invalid text keeps the last accepted amount instead of zeroing it.
-    if (parsed === null) {
-      setRawValue(amount > 0 ? formatDecimal(amount) : "");
-      return;
-    }
-    onSetAmount(coinId, parsed);
-    setRawValue(parsed > 0 ? formatDecimal(parsed) : "");
-  }, [rawValue, amount, coinId, onSetAmount]);
+    if (parsed !== null) onSetAmount(coinId, parsed);
+  }, [rawValue, coinId, onSetAmount]);
 
   const handleChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -321,7 +312,7 @@ function HoldingRow({
             type="text"
             inputMode="decimal"
             value={inputValue}
-            onFocus={handleFocus}
+            onFocus={() => setEditing(true)}
             onBlur={handleBlur}
             onChange={handleChange}
             onKeyDown={handleKeyDown}

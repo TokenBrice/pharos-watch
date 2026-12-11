@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useMemo, useCallback, useEffect, useSyncExternalStore } from "react";
+import { useState, useMemo, useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 import {
   encodePortfolioHoldings,
   mergeCoinsParam,
+  migratePortfolioIds,
   normalizePortfolioHolding,
   parsePortfolioUrlParam,
   type PortfolioHolding,
@@ -13,6 +14,7 @@ import {
   mutatePortfolio,
   readPortfolioRevision,
   subscribePortfolio,
+  type PortfolioChange,
   type PortfolioEdit,
 } from "@/lib/portfolio-storage";
 import { parseStringSearchParam } from "@/lib/url-storage-codecs";
@@ -22,6 +24,8 @@ interface PortfolioState {
   holdings: PortfolioHolding[];
   totalUsd: number;
   isFromUrl: boolean;
+  ownerKey: number;
+  addHoldings: (holdings: readonly PortfolioHolding[], options?: { onlyIfEmpty: boolean }) => Promise<PortfolioHolding[]>;
   addCoin: (coinId: string, amount: number) => void;
   removeCoin: (coinId: string) => void;
   setAmount: (coinId: string, amount: number) => void;
@@ -56,9 +60,13 @@ export function usePortfolio(
 ): PortfolioState {
   const ignoreUrl = options?.ignoreUrl ?? false;
   // During hydration the caller has a server snapshot, not an empty shared URL.
-  const [urlHoldings, setUrlHoldings] = useState(() =>
-    ignoreUrl ? null : readUrlHoldings(urlReady ? initialUrlParam : undefined),
-  );
+  const [source, setSource] = useState(() => ({
+    ownerKey: 0,
+    urlHoldings: ignoreUrl ? null : readUrlHoldings(urlReady ? initialUrlParam : undefined),
+  }));
+  // Consecutive URL edits need the latest accepted value even before React renders.
+  const sourceRef = useRef(source);
+  const { ownerKey, urlHoldings } = source;
   const initialized = typeof window !== "undefined" && urlReady;
   const isFromUrl = urlHoldings !== null;
   const local = initialized && !isFromUrl;
@@ -76,30 +84,44 @@ export function usePortfolio(
   // explicitly cleared shared portfolio stays URL-owned.
   useEffect(() => {
     if (ignoreUrl) return;
-    const handlePopState = () => setUrlHoldings(readUrlHoldings());
+    const handlePopState = () => {
+      const next = readUrlHoldings();
+      if (next === null && sourceRef.current.urlHoldings === null) return;
+      sourceRef.current = { ownerKey: sourceRef.current.ownerKey + 1, urlHoldings: next };
+      setSource(sourceRef.current);
+    };
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
   }, [ignoreUrl]);
 
-  const editHoldings = useCallback((edit: PortfolioEdit) => {
-    if (!initialized) return;
-    if (isFromUrl) setUrlHoldings((prev) => prev && edit(prev));
-    else mutatePortfolio(edit);
-  }, [initialized, isFromUrl]);
+  const editHoldings = useCallback(async (edit: PortfolioEdit): Promise<PortfolioChange | null> => {
+    if (!initialized || ownerKey !== sourceRef.current.ownerKey) return null;
+    const previous = sourceRef.current.urlHoldings;
+    if (previous === null) return mutatePortfolio(edit);
+    const next = edit(previous);
+    if (next === previous) return null;
+    sourceRef.current = { ownerKey, urlHoldings: next };
+    setSource(sourceRef.current);
+    return { previous, next };
+  }, [initialized, ownerKey]);
 
-  const addCoin = useCallback((coinId: string, amount: number) => {
-    const holding = normalizePortfolioHolding({ coinId, amount });
-    if (!holding) return;
-
-    editHoldings((prev) => {
-      // Don't add duplicates
-      if (prev.some((h) => h.coinId === holding.coinId)) return prev;
-      return [...prev, holding];
+  const addHoldings = useCallback<PortfolioState["addHoldings"]>(async (items, options) => {
+    const candidates = migratePortfolioIds(items);
+    const change = await editHoldings((prev) => {
+      if (options?.onlyIfEmpty && prev.length) return prev;
+      const held = new Set(prev.map((h) => h.coinId));
+      const additions = candidates.filter((h) => !held.has(h.coinId));
+      return additions.length ? [...prev, ...additions] : prev;
     });
+    return change ? change.next.slice(change.previous.length) : [];
   }, [editHoldings]);
 
+  const addCoin = useCallback((coinId: string, amount: number) => {
+    void addHoldings([{ coinId, amount }]);
+  }, [addHoldings]);
+
   const removeCoin = useCallback((coinId: string) => {
-    editHoldings((prev) => {
+    void editHoldings((prev) => {
       const next = prev.filter((h) => h.coinId !== coinId);
       return next.length === prev.length ? prev : next;
     });
@@ -109,7 +131,7 @@ export function usePortfolio(
     const holding = normalizePortfolioHolding({ coinId, amount });
     if (!holding) return;
 
-    editHoldings((prev) => {
+    void editHoldings((prev) => {
       const existing = prev.find((h) => h.coinId === holding.coinId);
       if (!existing || existing.amount === holding.amount) return prev;
       return prev.map((h) => h === existing ? holding : h);
@@ -117,7 +139,7 @@ export function usePortfolio(
   }, [editHoldings]);
 
   const clearAll = useCallback(() => {
-    editHoldings(() => []);
+    void editHoldings(() => []);
   }, [editHoldings]);
 
   const shareUrl = useCallback((): string => {
@@ -143,6 +165,8 @@ export function usePortfolio(
     holdings: initialized ? holdings : [],
     totalUsd: initialized ? totalUsd : 0,
     isFromUrl: initialized && isFromUrl,
+    ownerKey,
+    addHoldings,
     addCoin,
     removeCoin,
     setAmount,
