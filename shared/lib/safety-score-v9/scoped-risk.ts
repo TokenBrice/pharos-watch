@@ -1,7 +1,6 @@
 import { assertScore, compareText, domainKey, uniqueSorted } from "./primitives";
 import type { V9DeploymentControlFactV2 } from "../../types/safety-score-v9-facts";
 import type { V9StructuralSignal } from "../../types/safety-score-v9";
-import type { V9InfrastructureAllocation } from "../../types/safety-score-v9-public-trace";
 import type { V9ControlComponent } from "./control-primitives";
 
 export type V9EconomicLossScope = "access-only" | "deployment" | "reserve-claim" | "global-claim";
@@ -72,6 +71,15 @@ export interface V9ScopedRiskSignal {
   /** A lapsed review is a ceiling, even when the underlying supply is measured. */
   uncertainty?: boolean;
   reason: string;
+}
+
+interface V9InfrastructureAllocation {
+  method: "holding-partition" | "worst-loss-first";
+  basis: "measured-adverse" | "bounded-uncertainty" | "mixed";
+  measuredExposureShare: number | null;
+  measuredLossShare: number;
+  boundedLossShare: number;
+  fullOverlapShare: number;
 }
 
 export interface V9ScopedRiskAdjustment {
@@ -166,6 +174,11 @@ function unionShare(covered: Map<string, number>): number {
   return [...covered.keys()].sort(compareText).reduce((sum, key) => sum + covered.get(key)!, 0);
 }
 
+export function unlocatedV9ExposureShare(nominal: number, located: number): number {
+  const residual = nominal - located;
+  return residual > Number.EPSILON * 8 * located ? residual : 0;
+}
+
 /**
  * At each loss threshold the known union is the sum of disjoint holding rows.
  * Unlocated exposures can nest completely (at least the largest exposure or
@@ -187,9 +200,9 @@ function allocateInfrastructure(signals: V9CoalescedScopedRiskSignal[]) {
     }
     const knownUnion = unionShare(holdings);
     if (knownUnion > 1 + 1e-6) throw new Error("Safety Score v9 holding partition exceeds supply");
-    const residual = nominalExposureShare - located;
-    const unlocatedShare = residual > Number.EPSILON * 8 * located ? residual : 0;
-    const potential = added + extendCoverage(unlocated, signal.exposureKey, unlocatedShare);
+    const unlocatedShare = unlocatedV9ExposureShare(nominalExposureShare, located);
+    const newResidual = extendCoverage(unlocated, signal.exposureKey, unlocatedShare);
+    const potential = added + newResidual;
     const exposureShare = Math.min(1 - upperUnion, nominalExposureShare, potential);
     upperUnion = Math.min(1, knownUnion + unionShare(unlocated));
     const lowerUnion = Math.min(upperUnion, Math.max(fullOverlapUnion, knownUnion, nominalExposureShare));
@@ -198,12 +211,19 @@ function allocateInfrastructure(signals: V9CoalescedScopedRiskSignal[]) {
     const measuredExposureShare = signal.holdingSlices === undefined
       ? nominalExposureShare
       : located > 0 || nominalExposureShare === 0 ? Math.min(located, nominalExposureShare) : null;
+    // The full-overlap alternative can nest a prior residual on top of a
+    // newly located holding. A shared pool already charged cannot do that.
+    const reusedResidual = unlocatedShare - newResidual;
+    const supported = signal.uncertainty ? 0 : signal.holdingSlices === undefined
+      ? fullOverlapShare : Math.min(added, fullOverlapShare + reusedResidual);
+    const boundedLossShare = unlocatedV9ExposureShare(exposureShare, supported);
+    const measuredLossShare = boundedLossShare === 0 ? exposureShare : supported;
     const allocation: V9InfrastructureAllocation = {
       method: unlocated.size === 0 ? "holding-partition" : "worst-loss-first",
-      basis: signal.uncertainty || measuredExposureShare === null ||
-        (exposureShare > 0 && (fullOverlapShare === 0 || (signal.holdingSlices !== undefined && added === 0)))
-        ? "bounded-uncertainty" : "measured-adverse",
+      basis: measuredLossShare === 0 ? "bounded-uncertainty" : boundedLossShare > 0 ? "mixed" : "measured-adverse",
       measuredExposureShare,
+      measuredLossShare,
+      boundedLossShare,
       fullOverlapShare,
     };
     return { signal, nominalExposureShare, exposureShare, allocation, upperUnion, lowerUnion };

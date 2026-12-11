@@ -41,12 +41,7 @@ describe("Compact public cause contracts", () => {
     const ceiling = structuredClone(card);
     ceiling.breakdowns!.backing.components[0]!.admittedScoreCeiling = 40;
     expect([ok({ ...payload, cards: [ceiling] }), reader.card.safeParse(ceiling).success]).toEqual([true, false]);
-    const deployment = deploymentResponse();
-    const row = deployment.cards[0]!.scoreTrace.deploymentRisk.adjustments[0]!;
-    row.allocation = { method: "worst-loss-first", basis: "bounded-uncertainty", measuredExposureShare: null, fullOverlapShare: 0 };
-    expect([ok(deployment), reader.response.safeParse(deployment).success]).toEqual([true, false]);
-    row.allocation.basis = "measured-adverse";
-    expect(ok(deployment)).toBe(false);
+    expect(reader.response.safeParse(deploymentResponse()).success).toBe(true);
     card.pillars.backing.reasons[0] = { ...card.pillars.backing.reasons[0]!, negligibleDexRoute: true } as typeof card.pillars.backing.reasons[0];
     expect(reader.card.safeParse(card).success).toBe(false);
     expect(V9ReasonCodeSchema.options).toEqual([...PRE_DUST_REASON_CODES, "expired-reviewed-reserve-composition", "tokenized-fund-not-graded"]);
@@ -299,10 +294,15 @@ describe("SafetyScoreV9ResponseSchema", () => {
   });
 
   it("accepts reconciled nonzero loss across two holder exposures", () => {
-    const parsed = parseCard(deploymentResponse());
+    const deployment = deploymentResponse();
+    const parsed = parseCard(deployment);
     expect(parsed.pegAdjustedScore).toBe(90);
     expect(parsed.scoreTrace.deploymentRisk.totalAdjustmentPoints).toBe(2);
     expect(parsed.scoreTrace.deploymentRisk.adjustments.map((i) => [i.exposureKey, i.exposureShare])).toEqual([["a", 0.5], ["b", 0.5]]);
+    Object.assign(deployment.cards[0]!.scoreTrace.deploymentRisk.adjustments[0]!, {
+      allocation: { method: "worst-loss-first", basis: "bounded-uncertainty", measuredExposureShare: null, fullOverlapShare: 0 },
+    });
+    expectInvalidPath(deployment, ["cards", 0, "scoreTrace", "deploymentRisk", "adjustments", 0]);
   });
 
   it("rejects increasing scores and independently inconsistent modeled or applied losses", () => {

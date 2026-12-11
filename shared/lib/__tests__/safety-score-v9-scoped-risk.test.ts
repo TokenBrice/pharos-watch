@@ -7,6 +7,7 @@ import type { V9StructuralSignal } from "../../types/safety-score-v9";
 import { projectSafetyScoreV9Card } from "../safety-score-v9/public";
 import { SafetyScoreV9CurrentCardSchema } from "../../types/safety-score-v9-public";
 import { resolveV9LocalAuthorityRisk, scoreV9WithControlReplaced, type V9DeploymentAuthority } from "../safety-score-v9/formula";
+import { resolveV9PublicWitnessTexts } from "../../types/safety-score-v9-public-witness-texts";
 import { aggregateV9SmoothBoundedHeadroom } from "../safety-score-v9/aggregation";
 import { V9_CANDIDATE_POLICY_V1 as policy } from "../safety-score-v9/policy";
 import { scoreV9EvaluatedAsset } from "../safety-score-v9/score";
@@ -239,8 +240,53 @@ describe("Safety Score v9 scoped risk", () => {
       expect(after.trace[key]).toBe(before.trace[key]);
     }
     const risk = publicCard(after).scoreTrace.deploymentRisk;
-    expect(risk.adjustments.map((row) => row.allocation?.measuredExposureShare)).toEqual([0.8, 0.8]);
+    expect(after.trace.deploymentAdjustments.map((row) => row.allocation?.measuredExposureShare)).toEqual([0.8, 0.8]);
+    expect(risk.adjustments.some((row) => "allocation" in row)).toBe(false);
     expect(risk.adjustments.reduce((sum, row) => sum + row.adjustmentPoints, 0)).toBe(risk.totalAdjustmentPoints);
+  });
+
+  it("charges the unmatched bridge pool once across shared domains and attributes only the measured loss", () => {
+    const evaluate = (share: number, domains: number) => {
+      const { input, asset, run } = localFixture();
+      const bridge = bridgeControl(asset, "target", share, "first");
+      bridge.economicLossScope = "deployment";
+      bridge.failureDomains.push({ kind: "bridge-route", key: "second" });
+      asset.controls.push(bridge);
+      asset.economicControlReview.bridge = { status: bridge.status, routes: [
+        { controlKey: bridge.controlKey, tier: "canonical-rollup-bridge" },
+      ] };
+      input.assets[1]!.supply.failureDomains = bridge.failureDomains.slice(0, domains);
+      asset.supply.selectedBridgeRoutes = [
+        bridgeSupplyRow(bridge.deploymentKey, share),
+        { ...bridgeSupplyRow("ethereum:native", 0.6), reviewedRouteKind: "native" },
+      ];
+      asset.supply.selectedRouteSupplyShare = 0.6 + share;
+      asset.supply.unknownRouteSupplyShare = 0.4 - share;
+      return run();
+    };
+    const one = evaluate(0.2, 1), both = evaluate(0.2, 2), measured = evaluate(0.4, 2);
+    expect([one, both, measured].map((result) => result.trace.finalScore)).toEqual([72, 72, 72]);
+    expect(both.trace.preCapScore).toBe(measured.trace.preCapScore);
+    expect(both.trace.deploymentAdjustments).toMatchObject([
+      { exposureShare: 0.4, allocation: { basis: "mixed", measuredLossShare: 0.2, boundedLossShare: 0.2 } },
+      { exposureShare: 0 },
+    ]);
+    const trace = resolveV9PublicWitnessTexts(publicCard(both)).scoreTrace;
+    expect(trace.deploymentRisk.adjustments[0]!.reason).toMatch(/20% measured.*20% bounded.*40% at full overlap/);
+    expect(trace.adverseAttribution.items.filter((item) => item.path.startsWith("structural:critical-dependency:"))
+      .map((item) => item.message)).toEqual([expect.stringMatching(/20% measured.*40% upper bound/)]);
+  });
+
+  it("keeps distinct measured holdings when the same residual pool has already been charged", () => {
+    const signals = ["a", "b"].map((key) => deployment({
+      signalKey: key, riskEventKey: key, exposureShare: 0.4, holdingSlices: [{ key, share: 0.2 }],
+    }));
+    const result = resolveV9ScopedRisk(90, signals);
+    expect(result.finalScore).toBeCloseTo(60);
+    expect(result.adjustments[1]).toMatchObject({
+      exposureShare: 0.2, allocation: { measuredLossShare: 0.2, boundedLossShare: 0 },
+    });
+    expect(resolveV9ScopedRisk(90, [...signals].reverse())).toEqual(result);
   });
 
   it("charges intersecting measured sets once and is invariant to splitting, duplication and order", () => {

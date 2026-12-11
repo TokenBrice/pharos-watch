@@ -65,6 +65,7 @@ import {
 import { compareText, domainKey, uniqueSorted } from "./primitives";
 import { deepFreeze } from "../../types/safety-score-v9-immutable";
 import { projectV9DependencyScore } from "./score";
+import { unlocatedV9ExposureShare } from "./scoped-risk";
 import { computeV9CompactResultDigest } from "./trace";
 
 export {
@@ -1165,8 +1166,23 @@ export function commonModeSignalsByAsset(
                 (mintControlAssessment === null || mintControlAssessment.identitiesKnown)
               ? "measured-adverse"
               : "integration-missing";
+      const economicLossScope = controlDomainScope.economicLossScope === "deployment"
+        ? "deployment" : commonModeEconomicScope(group.failureDomain.kind);
+      const localDeploymentKeys = controlDomainScope.deploymentKeys;
+      const holdingSlices = economicLossScope === "deployment" && ownShare !== null
+        ? commonModeHoldings(assetsById.get(assetId), group.failureDomain, context, localDeploymentKeys, ownShare)
+        : undefined;
+      const located = holdingSlices?.reduce((sum, slice) => sum + slice.share, 0) ?? 0;
+      // Bridge domains share the unresolved route pool. Chains independently
+      // share the unattributed chain pool. Each event retains its domain key.
+      const pooled = (group.failureDomain.kind === "bridge-route" || group.failureDomain.kind === "chain") &&
+        ownShare !== null && unlocatedV9ExposureShare(ownShare, located) > 0;
       let reason: string;
-      if (ownShare !== null) {
+      if (pooled) {
+        const measured = located > 0 ? `${formatCommonModeSharePct(located)} measured` : "Share unmeasured";
+        reason = `${measured} at ${key}, ${formatCommonModeSharePct(ownShare)} upper bound including unattributed supply.`;
+        if (shareInfo?.chainMaturityUnresolved) reason += ` ${qualifier}.`;
+      } else if (ownShare !== null) {
         reason = `This asset's own reviewed share is ${formatCommonModeSharePct(ownShare)} at ${key}, ${qualifier}.`;
       } else {
         const groupClause = controlCensus
@@ -1177,12 +1193,6 @@ export function commonModeSignalsByAsset(
           : "";
         reason = `${groupClause}${memberQualityClause}, ${qualifier}.`;
       }
-      const defaultEconomicLossScope = commonModeEconomicScope(group.failureDomain.kind);
-      const economicLossScope =
-        controlDomainScope.economicLossScope === "deployment"
-          ? "deployment"
-          : defaultEconomicLossScope;
-      const localDeploymentKeys = controlDomainScope.deploymentKeys;
       const signal: V9StructuralSignal = {
         ...materiality.commonModeSignal,
         severity,
@@ -1199,15 +1209,13 @@ export function commonModeSignalsByAsset(
         economicLossScope,
         ...(economicLossScope === "deployment"
           ? {
-              exposureKey:
-                localDeploymentKeys.length === 0
+              exposureKey: pooled
+                ? `common-mode-pool:${assetId}:${group.failureDomain.kind}`
+                : localDeploymentKeys.length === 0
                   ? `common-mode-slice:${assetId}:${key}`
                   : deploymentExposureKey(localDeploymentKeys),
               riskEventKey: deploymentRiskEventKey("common-mode", [key]),
-              ...(shareInfo?.share == null || severity === "low" ? {} : {
-                holdingSlices: commonModeHoldings(assetsById.get(assetId), group.failureDomain,
-                  context, localDeploymentKeys, shareInfo.share),
-              }),
+              ...(severity !== "low" && holdingSlices && { holdingSlices }),
             }
           : {}),
         recoveryPath:

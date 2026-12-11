@@ -587,9 +587,6 @@ export async function previousReader() {
     const { SafetyScoreV9CurrentResponseSchema } = await import("../safety-score-v9-publication-response");
     // The frozen strict breakdown had no v10.48 admittedScoreCeiling field.
     const card = current.superRefine((value, ctx) => {
-      if (value.scoreTrace.deploymentRisk.adjustments.some((row) => row.allocation !== undefined)) {
-        ctx.addIssue({ code: "custom", message: "Pre-dust adjustments have no allocation field" });
-      }
       const exit = value.breakdowns?.exit;
       const capacity = exit?.primaryRoute?.capacity;
       if (capacity?.payoutAssets !== undefined || capacity?.inputCapacityUsd !== undefined || capacity?.testedNotionalUsd !== undefined || capacity?.costEvidence !== undefined ||
