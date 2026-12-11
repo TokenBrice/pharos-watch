@@ -49,6 +49,7 @@ export interface ScheduledSlotCatchUpMarker extends ScheduledSlotCatchUpRequest 
     error: string | null;
     executionGeneration: number;
     finishedAt: number | null;
+    notStartedCronRuns?: number;
   };
 }
 
@@ -595,10 +596,10 @@ async function claimCatchUpSlotExecution(
   checkpoint: () => void,
 ): Promise<ScheduledSlotClaimResult> {
   const nowSec = Math.floor(Date.now() / 1000);
-  checkpoint();
   const marker: ScheduledSlotCatchUpMarker = { ...request, claimedAt: nowSec };
-  const inserted = await runWithOverloadRetry(() =>
-    db
+  const inserted = await runWithOverloadRetry(() => {
+    checkpoint();
+    return db
       .prepare(
         `INSERT OR IGNORE INTO cron_slot_executions
            (slot_key, slot_started_at, state, result_status, execution_owner, execution_generation,
@@ -607,27 +608,38 @@ async function claimCatchUpSlotExecution(
       )
       .bind(slotKey, slotStartedAt, owner, invocationId, workerVersion, nowSec, nowSec,
         JSON.stringify({ catchUp: marker }))
-      .run(),
-  );
+      .run();
+  });
   checkpoint();
   if ((inserted.meta.changes ?? 0) > 0) return { status: "claimed", executionGeneration: 1, catchUp: marker };
 
-  const existing = await runWithOverloadRetry(() =>
+  // Both INSERT OR IGNORE and the reopen CAS can replay a committed write
+  // after a lost response. Match the exact pre-admission marker we wrote.
+  // A heartbeat can advance updated_at, but a child protocol stamp ends eligibility.
+  const readClaim = (expected: ScheduledSlotCatchUpMarker) => runWithOverloadRetry(() =>
     db
       .prepare(
-        `SELECT state, result_status, execution_generation, finished_at,
+        `SELECT state, result_status, execution_generation, finished_at, execution_owner, invocation_id,
                 CASE WHEN json_valid(metadata) THEN json_extract(metadata, '$.error') END AS error,
-                CASE WHEN json_valid(metadata) THEN json_type(metadata, '$.catchUp') END AS catch_up_type
+                CASE WHEN json_valid(metadata) THEN json_type(metadata, '$.catchUp') END AS catch_up_type,
+                metadata = ? AS marker_matches,
+                CASE WHEN json_valid(metadata) THEN json_extract(metadata, '$.staleSlotReconciliation.notStartedCronRuns') END AS not_started
            FROM cron_slot_executions
           WHERE slot_key = ? AND slot_started_at = ?`,
       )
-      .bind(slotKey, slotStartedAt)
+      .bind(JSON.stringify({ catchUp: expected }), slotKey, slotStartedAt)
       .first<{
         state: string; result_status: string | null; execution_generation: number; finished_at: number | null;
-        error: string | null; catch_up_type: string | null;
+        execution_owner: string; invocation_id: string | null; error: string | null; catch_up_type: string | null;
+        marker_matches: number | null; not_started: number | null;
       }>(),
   );
+  const ownsClaim = (row: Awaited<ReturnType<typeof readClaim>>, generation: number) =>
+    row?.state === "running" && row.execution_owner === owner && row.invocation_id === invocationId
+    && row.execution_generation === generation && row.marker_matches === 1;
+  const existing = await readClaim(marker);
   checkpoint();
+  if (ownsClaim(existing, 1)) return { status: "claimed", executionGeneration: 1, catchUp: marker };
   if (!existing || existing.state !== "finished") return { status: "running" };
   if (existing.result_status !== "error" || existing.error !== STALE_SLOT_ERROR || existing.catch_up_type != null) {
     return { status: "duplicate" };
@@ -639,10 +651,13 @@ async function claimCatchUpSlotExecution(
       error: existing.error,
       executionGeneration: existing.execution_generation,
       finishedAt: existing.finished_at,
+      ...(existing.not_started != null && Number.isSafeInteger(existing.not_started) && existing.not_started >= 0
+        ? { notStartedCronRuns: existing.not_started } : {}),
     },
   };
-  const reopened = await runWithOverloadRetry(() =>
-    db
+  const reopened = await runWithOverloadRetry(() => {
+    checkpoint();
+    return db
       .prepare(
         `UPDATE cron_slot_executions
             SET state = 'running',
@@ -666,19 +681,15 @@ async function claimCatchUpSlotExecution(
       )
       .bind(owner, invocationId, workerVersion, nowSec, nowSec, JSON.stringify({ catchUp: reopenedMarker }),
         slotKey, slotStartedAt, existing.execution_generation, STALE_SLOT_ERROR)
-      .run(),
-  );
+      .run();
+  });
   checkpoint();
   if ((reopened.meta.changes ?? 0) > 0) {
     return { status: "claimed", executionGeneration: existing.execution_generation + 1, catchUp: reopenedMarker };
   }
-  // A transport retry can replay a committed CAS and report zero changes.
-  const current = await getScheduledSlotExecution(db, slotKey, slotStartedAt);
+  const current = await readClaim(reopenedMarker);
   checkpoint();
-  return current?.state === "running"
-    && current.execution_owner === owner
-    && current.execution_generation === existing.execution_generation + 1
-    && current.invocation_id === invocationId
+  return ownsClaim(current, existing.execution_generation + 1)
     ? { status: "claimed", executionGeneration: existing.execution_generation + 1, catchUp: reopenedMarker }
     : { status: current?.state === "finished" ? "duplicate" : "running" };
 }

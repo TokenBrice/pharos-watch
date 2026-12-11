@@ -121,6 +121,7 @@ describe("runCappedPruneFamily", () => {
 
 const databases: DatabaseSync[] = [];
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
   for (const sqlite of databases.splice(0)) sqlite.close();
 });
@@ -141,6 +142,37 @@ const policy = (table: string): WindowedRetentionPolicy => ({
 });
 
 describe("batched registry retention", () => {
+  it.each([
+    ["D1 DB is overloaded. Requests queued for too long.", false],
+    ["Network connection lost", true],
+    ["missing changes", true],
+    ["D1 DB storage operation exceeded timeout", true],
+    ["D1_ERROR: internal error; reference = test", true],
+  ] as const)("bounds committed deletes after %s", async (message, committed) => {
+    vi.useFakeTimers();
+    const { sqlite, db, batch, execute } = fixture();
+    sqlite.exec("INSERT INTO alpha VALUES (1), (2), (3), (4), (5), (6)");
+    const log = vi.spyOn(console, committed ? "error" : "info").mockImplementation(() => {});
+    batch.mockImplementationOnce(async (statements) => {
+      if (message === "missing changes") {
+        const round = await execute(statements);
+        Reflect.deleteProperty(round[0].meta, "changes");
+        return round;
+      }
+      if (committed) await execute(statements);
+      throw new Error(message);
+    });
+    const result = runRetentionPolicies(db, { alpha: { ...policy("alpha"), runLimit: 4 } }, 100)
+      .catch((error: unknown) => error);
+    await vi.runAllTimersAsync();
+    expect(sqlite.prepare("SELECT COUNT(*) AS n FROM alpha").get()).toEqual({ n: committed ? 4 : 2 });
+    expect(batch).toHaveBeenCalledTimes(committed ? 1 : 3);
+    expect(JSON.parse(log.mock.calls[0][1])).toMatchObject({ batchOutcomeUnknown: committed });
+    expect(await result).toMatchObject(committed
+      ? { message: expect.stringContaining("retention-batch-outcome-unknown"), completedResults: {} }
+      : { alpha: { pruned: 4, cappedAtLimit: true } });
+  });
+
   it("attributes a later window failure while retaining earlier commits", async () => {
     const { sqlite, db } = fixture();
     sqlite.exec("INSERT INTO alpha VALUES (1)");
