@@ -37,7 +37,11 @@ function reviewedCompositionRow(fetchedAt: number) {
   const definition = getLiveReserveAdapterDefinition(acknowledgedReview.adapterKey)!;
   return {
     ...reserveCompositionRow(fetchedAt, {
-      metadata: JSON.stringify({ freshnessMode: "verified", sourceTimestamp: fetchedAt }),
+      metadata: JSON.stringify({
+        freshnessMode: "verified", sourceTimestamp: fetchedAt, accountableBookBasis: "timeline-scalar",
+        dashboardTimestamp: fetchedAt, exposureSplitTimestamp: fetchedAt,
+        exposureSplitTimelineTimestamp: fetchedAt - 1, exposureSplitTimelineTotalReserves: 100,
+      }),
     }),
     stablecoin_id: acknowledgedReview.stablecoinId,
     source: acknowledgedReview.adapterKey,

@@ -60,8 +60,6 @@ import { TRACKED_SOURCE_COINS } from "@shared/lib/stablecoins/registry";
 import { assessSafetyScoreV9ResourceBudget } from "../lib/safety-score-v9/resource-budget";
 import { admitV9Capture, assessCapturedDexGeneration } from "../lib/safety-score-v9/input-admission";
 
-export { SAFETY_SCORE_V9_STABLECOINS_CAPTURE_MAX_AGE_SEC } from "../lib/safety-score-v9/input-admission";
-
 /**
  * A held attempt is only attributable if the numbers it was decided on reach
  * `cron_runs.metadata`. The metadata compactor reduces every array diagnostic to

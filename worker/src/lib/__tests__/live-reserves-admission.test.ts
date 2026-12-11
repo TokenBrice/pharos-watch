@@ -1,3 +1,4 @@
+import { readNewestReserveTimestamp } from "../live-reserves/source-clocks";
 import { describe, expect, it } from "vitest";
 import { computeLiveReserveConfigFingerprint, getLiveReserveAdapterDefinition, LiveReservesConfigSchema } from "@shared/lib/live-reserve-adapters";
 import { TRACKED_META_BY_ID, ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
@@ -111,6 +112,9 @@ describe("live reserve admission", () => {
         details: { backingTotalReconciliation: "reconciled", issuerStatusTimestamp: "1970-01-01T00:16:40Z" } };
       const eligible = async (clocks: Record<string, unknown>) =>
         (await loadFreshIndependentLiveReserveMap(fixture(id, { ...base, ...clocks }, undefined, "error"), 1_200)).has(id);
+      const adapter = id === "usde-ethena" ? "ethena" : "sky-makercore";
+      expect(readNewestReserveTimestamp({ ...base, [legacy]: 999 }, adapter)).toBeNull();
+      expect(readNewestReserveTimestamp({ ...base, [legacy]: 1000, newestSourceTimestamp: 1000 }, adapter)).toBe(1000);
       for (const key of [legacy, "newestSourceTimestamp"]) {
         expect(await eligible({ [key]: 1_600 })).toBe(true);
         expect(await eligible({ [key]: 1_601 })).toBe(false);

@@ -1,3 +1,4 @@
+import { hasAccountableBookEvidence } from "../../../lib/live-reserves/accountable-evidence";
 import { URL } from "node:url";
 import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -124,6 +125,9 @@ describe("adaptAccountableDashboard", () => {
     const result = await runAccountablePayload(config, makeTimestampedYuzuPayload({
       total_reserves: undefined, timeline: [{ ts: ts + 600, reserves: 1000 }],
     }));
+    expect(hasAccountableBookEvidence(result.metadata!, true, ts)).toBe(true);
+    expect(hasAccountableBookEvidence(result.metadata!, false, ts)).toBe(false);
+    expect(hasAccountableBookEvidence(result.metadata!, true, ts - 1)).toBe(false);
     expect(validateAccountable(result, ts).valid).toBe(true);
     expect(validateAccountable(result, ts - 1).valid).toBe(false);
     await expect(runAccountablePayload(config, makeTimestampedYuzuPayload({
