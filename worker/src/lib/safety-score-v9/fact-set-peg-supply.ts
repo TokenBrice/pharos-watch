@@ -25,12 +25,12 @@ import {
   type AssetBuildContext,
 } from "./fact-set-context";
 import {
-  safetyScoreV9ChainRows,
+  safetyScoreV9ChainAllocation,
   safetyScoreV9ChainSupplyMaxAgeSec,
   safetyScoreV9ChainSupplyObservedAtSec,
   safetyScoreV9ChainSupplySourceId,
 } from "./supply-attribution";
-import { REVIEWED_ECONOMIC_SUPPLY_PLANS } from "./supply-attribution-contract";
+import { REVIEWED_ECONOMIC_SUPPLY_PLANS, unreconciledProviderDestination } from "./supply-attribution-contract";
 import {
   diagnoseSafetyScoreV9NullSupplyReviewOutcome,
   type SafetyScoreV9NullSupplyReviewOutcome,
@@ -562,6 +562,10 @@ function buildAggregateSupply(context: AssetBuildContext): V9AssetFactsV2["suppl
   // records no observation time there is nothing to age against, so the fact
   // falls back to the capture's own observation time.
   const observedAtSec = aggregate?.observedAtSec ?? source.observedAtSec;
+  // Withheld provider partitions retain their own age budget even when
+  // only the aggregate survives conservation checks.
+  const assetId = context.asset.assetId;
+  const withheld = unreconciledProviderDestination(assetId, context.fixedInput.chainCirculatingById[assetId] ?? {});
   const evidenceId = addEvidence(
     context,
     createV9EvidenceReference(
@@ -573,7 +577,7 @@ function buildAggregateSupply(context: AssetBuildContext): V9AssetFactsV2["suppl
         observedAtSec,
         url: replayObservation?.url ?? null,
         contentSha256: domainDigest("safety-score-v9.aggregate-supply.v1", aggregate),
-        maxAgeSec: SUPPLEMENTAL_RESTORE_MAX_AGE_SEC,
+        maxAgeSec: withheld ? safetyScoreV9ChainSupplyMaxAgeSec(context.fixedInput, assetId, source.maxAgeSec) : SUPPLEMENTAL_RESTORE_MAX_AGE_SEC,
       },
       context.fixedInput.clockSec,
     ),
@@ -622,7 +626,8 @@ function buildAggregateSupply(context: AssetBuildContext): V9AssetFactsV2["suppl
   const status =
     evidence.freshness.state === "stale"
       ? staleSupplyStatus(context, {
-          message: "The aggregate circulating observation is past the supplemental carry-forward ceiling.",
+          message: withheld ? "The provider aggregate observation is stale."
+            : "The aggregate circulating observation is past the supplemental carry-forward ceiling.",
           evidenceId,
           supplyReviewOutcome: boundedSupplyReviewOutcome,
           supplyReviewOutcomeEvidenceId,
@@ -717,24 +722,24 @@ function assertSupplyReviewSharesReconcile(
 
 export function resolveCapturedChainSupply(fixedInput: SafetyScoreV9CompilerInput, assetId: string) {
   const v9Attribution = fixedInput.safetyScoreV9SupplyAttributionById[assetId];
-  const chainRows = safetyScoreV9ChainRows(fixedInput, assetId);
+  const { chainRows, unreconciled } = safetyScoreV9ChainAllocation(fixedInput, assetId);
   const chains = Object.keys(chainRows).sort(compareText);
   const chainSubtotalUsd = chains.reduce((sum, chain) => sum + chainRows[chain]!.current, 0);
   const hasEconomicSupplyPlan = REVIEWED_ECONOMIC_SUPPLY_PLANS.has(assetId) ||
     v9Attribution?.model === "reviewed-economic-deployment-partition-v1";
-  const circulatingUsd = hasEconomicSupplyPlan
+  const circulatingUsd = hasEconomicSupplyPlan || unreconciled !== null
     ? getCirculatingRawOrNull(fixedInput.aggregateCirculatingById[assetId])
     : chainSubtotalUsd;
   const supplyPolicy = V9_CANDIDATE_POLICY_V1.policy.semantic.supplyAttribution;
   const toleranceUsd = Math.max(supplyPolicy.conservationAbsoluteToleranceUsd,
     (circulatingUsd ?? 0) * supplyPolicy.conservationRelativeTolerance);
-  // New reviewed partitions must conserve the aggregate. Legacy chain inputs
-  // keep their captured denominator until a reviewed economic plan exists.
+  // Economic plans and held destinations use the provider aggregate. Other
+  // legacy chain inputs keep their captured denominator.
   if (chains.length === 0 || circulatingUsd === null || circulatingUsd <= 0 ||
     (hasEconomicSupplyPlan && chainSubtotalUsd > circulatingUsd + toleranceUsd)) {
     return null;
   }
-  return { v9Attribution, chainRows, chains, chainSubtotalUsd, circulatingUsd };
+  return { v9Attribution, chainRows, chains, chainSubtotalUsd, circulatingUsd, unreconciled };
 }
 
 export function buildSupply(context: AssetBuildContext): V9AssetFactsV2["supply"] {
@@ -799,7 +804,7 @@ export function buildSupply(context: AssetBuildContext): V9AssetFactsV2["supply"
   for (const chain of chains) {
     const supplyUsd = chainRows[chain]!.current;
     const chainId = resolveChainId(chain);
-    if (chainId === null) {
+    if (chainId === null || chainId === capturedChainSupply.unreconciled) {
       unattributedSupplyUsd += supplyUsd;
       continue;
     }

@@ -7,7 +7,7 @@ import { resolveSafetyScoreV9ReviewedTransferFact, safetyScoreV9TransferDeployme
 import { transferMaterialScopeFromOnchainGeneration, transferMaterialScopeFromSingleDeploymentAttribution, transferMaterialScopeFromEconomicDeploymentPartition, type SafetyScoreV9TransferMaterialityGeneration } from "./transfer-materiality";
 import { hasCompleteEligibleProviderSupply, REVIEWED_ECONOMIC_SUPPLY_PLANS } from "./supply-attribution-contract";
 import { type SafetyScoreV9CompilerInput } from "./native-input";
-import { safetyScoreV9ChainRows } from "./supply-attribution";
+import { safetyScoreV9ChainAllocation } from "./supply-attribution";
 import { accessEvidenceObservationState, type ExtensionAsset, type V9ExtensionRegistryMeta, DEPLOYMENT_MATERIAL_SHARE_THRESHOLD } from "./extension-shared";
 import overlayJson from "@shared/data/safety-score-v9/access-lookthrough-reviews-v1.json";
 import { V9AccessClaimGraphSchema, V9AccessClaimGraphReviewSchema, V9AccessLookthroughOverlayEnvelopeSchema, type V9AccessClaimGraph, type V9AccessClaimGraphReview } from "@shared/types/safety-score-v9-access-lookthrough";
@@ -87,7 +87,7 @@ export function transferMaterialScope(
   review: SafetyScoreV9ReviewedTransferFact | undefined,
   supplyReview: ExtensionAsset["supplyReview"],
 ): SafetyScoreV9TransferMaterialScope {
-  const rows = safetyScoreV9ChainRows(fixedInput, assetId);
+  const { chainRows: rows, unreconciled } = safetyScoreV9ChainAllocation(fixedInput, assetId);
   const admittedExcludedRows = supplyReview ? providerRowExclusionShares(assetId, supplyReview).byDeployment : undefined;
   const exclusions = (supplyReview?.providerRowExclusions ?? []).filter((exclusion) =>
     admittedExcludedRows?.has(exclusion.deploymentRouteKey));
@@ -164,6 +164,7 @@ export function transferMaterialScope(
   }
   const deploymentsByChainId = new Map<string, string[]>();
   for (const deployment of authoritativeDeployments) {
+    if (deployment.chainId === unreconciled) continue;
     deploymentsByChainId.set(deployment.chainId, [
       ...(deploymentsByChainId.get(deployment.chainId) ?? []),
       deployment.key,
@@ -184,6 +185,7 @@ export function transferMaterialScope(
     unresolvedDeclaredDeploymentKeys,
     unresolvedMaterialChainIds: [...new Set([
       ...unresolvedDeclaredChainIds,
+      ...materialChainIds.filter(chainId => chainId === unreconciled),
       ...Object.entries(rows)
         .filter(([chain, row]) => !excludedProviderLabels.has(chain) &&
           resolveChainId(chain) === null && row.current / totalSupplyUsd >= DEPLOYMENT_MATERIAL_SHARE_THRESHOLD)

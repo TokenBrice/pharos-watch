@@ -1,3 +1,4 @@
+import { createSupplyAttributionJournalV1 } from "@shared/lib/safety-score-v9-supply-attribution-journal";
 import { deriveReportCardsBaseInputGenerationId } from "@shared/lib/report-cards-base-input-identity";
 import type { SafetyScoreV9ReviewedTransferFact } from "../safety-score-v9/extension-transfer";
 import {
@@ -37,6 +38,59 @@ export type FixedInput = ReturnType<typeof exactFixedInput>;
 export const WM_FACT_SET_CLOCK_SEC = v9CoinMaxReviewedAtSec("wm-m0") + 9 * 3_600;
 export const XAUT_FACT_SET_CLOCK_SEC = v9CoinMaxReviewedAtSec("xaut-tether") + 9 * 3_600;
 
+export function nullSupplyReviewExtension(options: {
+  bridge?: "not-applicable" | "missing" | "required";
+  chainSupplyObservedAtSec?: number;
+} = {}) {
+  const value = structuredClone(makeV9Extension());
+  const asset = value.assets[0]!;
+  asset.supplyReview = null;
+  if (options.bridge === "missing") {
+    asset.economicControlReview = null;
+  } else if (options.bridge === "required") {
+    asset.economicControlReview = {
+      ...asset.economicControlReview!,
+      bridge: {
+        ...asset.economicControlReview!.bridge,
+        status: status("known", "v9.control.bridge-review"),
+      },
+    };
+  }
+  if (options.chainSupplyObservedAtSec !== undefined) {
+    value.sources.chainSupply.observedAtSec = options.chainSupplyObservedAtSec;
+  }
+  return value;
+}
+
+export function rejectedWmAttributionRecord(
+  fixed: FixedInput,
+  completedAtSec: number,
+  rejectionCode: "chain-rpc-unavailable" | "deployment-state-unavailable",
+) {
+  return createSupplyAttributionJournalV1({
+    schemaVersion: 1,
+    lane: "supply-attribution",
+    assetId: "wm-m0",
+    attemptId: `supply-attribution:fixture:${completedAtSec}`,
+    sourceId: "wm.reviewed-deployment-unit-partition.v1",
+    sourceOriginClass: "onchain-observation",
+    baseInputGenerationId: fixed.baseInputGenerationId,
+    sourceGeneration: fixed.sourceGeneration,
+    registryFingerprint: fixed.registryFingerprint,
+    routeInventoryDigest: fixed.registryFingerprint,
+    attemptCode: "supply-attribution.collector.attempted",
+    admissionCode: "supply-attribution.admission.rejected-upstream",
+    fallbackCode: "supply-attribution.fallback.aggregate-only",
+    rejectionCode,
+    attemptedAtSec: completedAtSec - 1,
+    completedAtSec,
+    scoringClockSec: fixed.clockSec,
+    sourceObservedAtSec: null,
+    failedRouteId: null,
+    contentSha256: null,
+  });
+}
+
 export function wmFactSetMeta(): V9ExtensionRegistryMeta {
   return {
     ...structuredClone(wrappedMSource),
@@ -53,10 +107,22 @@ export function xautFactSetMeta(): V9ExtensionRegistryMeta {
   } as unknown as V9ExtensionRegistryMeta;
 }
 
+export function m0FactSetFixedInput(total: number | null = 100): FixedInput {
+  return exactFixedInput({
+    assetId: "m-m0",
+    clockSec: Date.parse("2026-12-11T22:30:22Z") / 1000,
+    chainSupplyByChain: { Solana: supplyPoint(60), ethereum: supplyPoint(40) },
+    aggregateCirculating: total === null ? {} : { peggedUSD: total },
+  });
+}
+
 export function wmFactSetFixedInput(options: V9FixedInputOptions = {}): FixedInput {
   return exactFixedInput({
     assetId: "wm-m0",
     clockSec: WM_FACT_SET_CLOCK_SEC,
+    chainSupplyByChain: {},
+    aggregateCirculating: { peggedUSD: 87_020_618.58982982 },
+    omitLiveReserve: true,
     ...options,
   });
 }
@@ -394,23 +460,21 @@ export function reviewedLockMintRoute(id: string): BridgeRoute {
   };
 }
 
+export function supplyPoint(current: number) {
+  return { current, circulatingPrevDay: current, circulatingPrevWeek: current, circulatingPrevMonth: current };
+}
+
 export function materialityFixture(unresolvedShare: number | null) {
   const totalSupply = 1_000;
   const reviewedShare = 0.05;
-  const row = (current: number) => ({
-    current,
-    circulatingPrevDay: current,
-    circulatingPrevWeek: current,
-    circulatingPrevMonth: current,
-  });
   const fixed = exactFixedInput({
     chainSupplyByChain:
       unresolvedShare === null
         ? {}
         : {
-            ethereum: row(totalSupply * (1 - reviewedShare - unresolvedShare)),
-            base: row(totalSupply * reviewedShare),
-            polygon: row(totalSupply * unresolvedShare),
+            ethereum: supplyPoint(totalSupply * (1 - reviewedShare - unresolvedShare)),
+            base: supplyPoint(totalSupply * reviewedShare),
+            polygon: supplyPoint(totalSupply * unresolvedShare),
           },
   });
   const extension = buildSafetyScoreV9BaselineExtension(fixed, {
