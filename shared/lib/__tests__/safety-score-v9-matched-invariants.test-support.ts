@@ -19,7 +19,7 @@ function dexRoute(overrides: Partial<ExitRouteObservation> = {}): ExitRouteObser
     scoreEligible: true,
     observedAt: OBSERVED_AT,
     freshnessSeconds: 0,
-    commonModeKeys: ["protocol:matched-corpus"],
+    commonModeKeys: ["chain:ethereum", "protocol:matched-corpus"],
     ...overrides,
   };
 }

@@ -1221,7 +1221,11 @@ describe("known Exit correlation publication", () => {
   });
 
   it("keeps independent route credit and emits no correlation fact", () => {
-    const evaluated = evaluateV9FactSet(compileNativeV3FactSet(coreFixture()), V9_CANDIDATE_POLICY_V1).assets.find((row) => row.assetId === "alpha")!;
+    const input = coreFixture();
+    const asset = input.assets[0]! as unknown as V9AssetFactsV2;
+    const dex = asset.exitRoutes.find((route) => route.routeId === "amm-main")!;
+    dex.failureDomains.find((domain) => domain.kind === "chain")!.key = "ethereum";
+    const evaluated = evaluateV9FactSet(compileNativeV3FactSet(input), V9_CANDIDATE_POLICY_V1).assets.find((row) => row.assetId === "alpha")!;
     expect(evaluated.exit.diversificationBonus).toBeGreaterThan(0);
     expect(evaluated.scoreInput.pillars.exit.reasons.some((reason) => reason.code === "correlated-exit-routes")).toBe(false);
   });
