@@ -323,12 +323,27 @@ describe("resolveSkyTimestampSummary", () => {
     });
   });
 
-  it.each([true, false])("withholds verified metadata for incomplete material coverage (all missing: %s)", async (allMissing) => {
-    const groups = SAMPLE_GROUPS.map((group, index) => ({
-      ...group,
-      datetime: allMissing || index === 0 ? "" : group.datetime,
-    }));
-    const { result } = await runSky(groups);
+  it.each([600, 601, 1200])("checks a +%ss clock on 99 percent of debt despite a current module", async (offset) => {
+    const latest = SKY_NOW + offset;
+    const { result, report } = await runAdapter("sky-makercore", "usds-sky", {
+      network: skyNetwork([
+        { ...SAMPLE_GROUPS[0], debt: "1", datetime: String(SKY_NOW) },
+        { ...SAMPLE_GROUPS[1], debt: "99", datetime: String(latest) },
+      ], { capacity: false }),
+      nowSec: SKY_NOW, validate: false,
+    });
+    expect(report.valid).toBe(offset === 600);
+    expect(result.metadata).toMatchObject({
+      sourceTimestamp: SKY_NOW, newestSourceTimestamp: latest, latestGroupTimestamp: latest,
+    });
+  });
+
+  it.each([true, false])("withholds freshness for 90 or 100 percent undated debt (all: %s)", async (all) => {
+    const { result } = await runSky([
+      { ...SAMPLE_GROUPS[0], debt: "100", datetime: all ? null : SAMPLE_GROUPS[0].datetime },
+      { ...SAMPLE_GROUPS[1], debt: "900", datetime: "" },
+    ]);
+    expect(result.slices.some((slice) => slice.pct === 90)).toBe(true);
     expect(result.metadata?.freshnessMode).toBe("unverified");
     expect(result.metadata?.sourceTimestamp).toBeUndefined();
     expect(result.metadata?.snapshotDate).toBeUndefined();
@@ -429,18 +444,6 @@ describe("fetchSkyMakercoreReserves PSM attribution", () => {
       .toBe("very-low");
   });
 
-
-  it.each([""])("withholds verified freshness for 90%% undated debt (%s)", async (datetime) => {
-    const { result } = await runSky([
-      { group: "stablecoins", group_name: "Stablecoins", debt: "100", collateral: "100", datetime: "2026-04-05T17:33:24" },
-      { group: "spark", group_name: "Spark", debt: "900", collateral: "900", datetime },
-    ]);
-    expect(result.metadata?.freshnessMode).toBe("unverified");
-    expect(result.metadata?.sourceTimestamp).toBeUndefined();
-    expect(result.metadata?.snapshotDate).toBeUndefined();
-    expectWarningEffect(result, "source-timestamp-coverage-incomplete", "degraded");
-    expect(result.slices.find((slice) => slice.pct === 90)?.pct).toBe(90);
-  });
 
   it("ignores an undated zero-debt row for contributing timestamp coverage", async () => {
     const { result } = await runSky([
