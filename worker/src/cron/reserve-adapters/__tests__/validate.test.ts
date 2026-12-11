@@ -261,50 +261,14 @@ describe("validateAdapterOutput redemption telemetry", () => {
     }
   });
 
-  it("rejects verified redemption freshness without a valid source timestamp", () => {
-    const adapter = getReserveAdapter("gho");
-    const missingTimestamp = validateAdapterOutput(
-      {
-        slices,
-        metadata: {
-          redemption: {
-            capacityUsd: 1_000_000,
-            capacityKind: "live-direct-bounded",
-            freshnessKind: "verified-source-timestamp",
-          },
-        },
-      },
-      { adapter: adapter ?? undefined },
-    );
-    const malformedTimestamp = validateAdapterOutput(
-      {
-        slices,
-        metadata: {
-          redemption: {
-            capacityUsd: 1_000_000,
-            capacityKind: "live-direct-bounded",
-            freshnessKind: "verified-source-timestamp",
-            sourceTimestamp: "1700000000",
-          },
-        },
-      },
-      { adapter: adapter ?? undefined },
-    );
-
-    expect(missingTimestamp.valid).toBe(false);
-    expect(missingTimestamp.warnings).toContainEqual(
-      expect.objectContaining({
-        code: "missing-redemption-source-timestamp",
-        effect: "fatal",
-      }),
-    );
-    expect(malformedTimestamp.valid).toBe(false);
-    expect(malformedTimestamp.warnings).toContainEqual(
-      expect.objectContaining({
-        code: "invalid-redemption-source-timestamp",
-        effect: "fatal",
-      }),
-    );
+  it.each([
+    [{}, "missing-redemption-source-timestamp"],
+    [{ sourceTimestamp: "1700000000" }, "invalid-redemption-source-timestamp"],
+  ] as const)("rejects verified redemption freshness with clock %j", (clock, code) => {
+    const redemption = { capacityUsd: 1_000_000, capacityKind: "live-direct-bounded", freshnessKind: "verified-source-timestamp", ...clock };
+    const result = validateAdapterOutput({ slices, metadata: { redemption } }, { adapter: getReserveAdapter("gho")! });
+    expect(result.valid).toBe(false);
+    expect(result.warnings).toContainEqual(expect.objectContaining({ code, effect: "fatal" }));
   });
 
   it.each([
@@ -512,7 +476,7 @@ describe("validateAdapterOutput", () => {
     {
       label: "upstream source data older than the adapter policy allows",
       adapterKey: "ethena" as AdapterKey,
-      metadata: { sourceTimestamp: 1_000, freshnessMode: "verified" },
+      metadata: { sourceTimestamp: 1_000, newestSourceTimestamp: 1_000, freshnessMode: "verified" },
       now: 1_000 + 4 * 86400,
       code: "stale-source-data",
     },
@@ -595,18 +559,26 @@ describe("validateAdapterOutput", () => {
     expect(dashboardResult.warnings.some((warning) => warning.code === "stale-source-data")).toBe(true);
   });
 
-  it("allows source timestamps within the future skew window", () => {
-    const result = validateAdapterOutput(
-      {
-        slices: [{ name: "A", pct: 100, risk: "low" }],
-        metadata: { sourceTimestamp: 1_000 + 600, freshnessMode: "verified" },
-      },
-      { adapter: adapterContext("ethena") as never, now: 1_000 },
-    );
-
-    expect(result.valid).toBe(true);
-    expect(result.warnings.some((warning) => warning.code === "future-source-timestamp")).toBe(false);
+  it.each(["ethena", "sky-makercore"] as const)("requires a valid newest %s component clock", (key) => {
+    const validate = (newestSourceTimestamp?: unknown) => validateAdapterOutput({
+      slices, metadata: { sourceTimestamp: 1_000, newestSourceTimestamp, freshnessMode: "verified" },
+    }, { adapter: getReserveAdapter(key)!, now: 1_000 });
+    expect(validate(1_600).valid).toBe(true);
+    expect(validate(1_601)).toMatchObject({ valid: false, warnings: [{ code: "future-source-timestamp" }] });
+    for (const clock of [undefined, null, "1000", NaN, 999]) {
+      expect(validate(clock)).toMatchObject({ valid: false, warnings: [{ code: "invalid-source-timestamp" }] });
+    }
   });
+
+  it.each([undefined, "bad", "1970-01-01T00:10:39Z", "1970-01-01T00:26:41Z"])(
+    "rejects an Ethena reconciliation with an invalid or out-of-budget status clock %s", (issuerStatusTimestamp) => {
+      const result = validateAdapterOutput({ slices, metadata: {
+        sourceTimestamp: 1_000, newestSourceTimestamp: 1_000, freshnessMode: "verified",
+        details: { backingTotalReconciliation: "reconciled", issuerStatusTimestamp },
+      } }, { adapter: getReserveAdapter("ethena")!, now: 1_000, maxSourceAgeSec: 360 });
+      expect(result).toMatchObject({ valid: false, warnings: [{ code: "invalid-source-timestamp" }] });
+    },
+  );
 
   const invalidTelemetry: [label: string, code: string, adapterKey: AdapterKey, redemptionTelemetry: boolean, metadata: Record<string, unknown>, now: number | undefined][] = [
     [

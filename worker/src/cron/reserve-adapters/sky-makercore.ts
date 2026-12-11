@@ -470,6 +470,7 @@ export async function fetchSkyMakercoreReserves(
       ...(hasCompleteTimestamps
         ? {
             ...verifiedFreshnessMetadata(sourceTimestamp),
+            newestSourceTimestamp: timestampSummary.latestSourceTimestamp,
             latestGroupTimestamp: timestampSummary.latestSourceTimestamp,
             sourceTimestampSpreadSec: timestampSummary.sourceTimestampSpreadSec,
             sourceTimestampCount: timestampSummary.timestampCount,

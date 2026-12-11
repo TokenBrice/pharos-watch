@@ -105,6 +105,26 @@ describe("live reserve admission", () => {
     expect(overview.errorCoins).toBe(1);
   });
 
+  it.each([["usde-ethena", "latestRowUpdatedAt"], ["usds-sky", "latestGroupTimestamp"]])(
+    "rechecks retained %s component clocks at the original fetch, even after a later failure", async (id, legacy) => {
+      const base = { freshnessMode: "verified", sourceTimestamp: 1_000,
+        details: { backingTotalReconciliation: "reconciled", issuerStatusTimestamp: "1970-01-01T00:16:40Z" } };
+      const eligible = async (clocks: Record<string, unknown>) =>
+        (await loadFreshIndependentLiveReserveMap(fixture(id, { ...base, ...clocks }, undefined, "error"), 1_200)).has(id);
+      for (const key of [legacy, "newestSourceTimestamp"]) {
+        expect(await eligible({ [key]: 1_600 })).toBe(true);
+        expect(await eligible({ [key]: 1_601 })).toBe(false);
+      }
+      expect(await eligible({})).toBe(false);
+      expect(await eligible({ [legacy]: 1_601, newestSourceTimestamp: 1_000 })).toBe(false);
+      if (id === "usde-ethena") {
+        for (const issuerStatusTimestamp of [undefined, "bad", "1970-01-01T00:26:41Z"]) {
+          expect(await eligible({ [legacy]: 1_000, details: { ...base.details, issuerStatusTimestamp } })).toBe(false);
+        }
+      }
+    },
+  );
+
   it("does not recover malformed snapshot metadata from clean legacy attempt metadata", async () => {
     const db = makeReservesDb({
       composition: { metadata: "{broken" },
