@@ -63,6 +63,8 @@ export interface ChainAggregatorAsset extends Partial<Pick<StablecoinData,
 
 export interface ChainAggregatorInput {
   peggedAssets: ChainAggregatorAsset[];
+  /** Absent core members have no observed partition to assign to any chain. */
+  missingAssetIds?: string[];
   safetyScores: Record<string, number>;
   /** Legacy cohort rates cover rows that predate the per-asset peg block. */
   pegRates?: Record<string, number>;
@@ -151,7 +153,7 @@ export function aggregateChains(input: ChainAggregatorInput): ChainsResponse {
   let hasAggregate7dHistory = false;
   let hasAggregate30dHistory = false;
   let hasAggregateSupply = false;
-  let aggregateUnavailableAssetCount = 0;
+  let aggregateUnavailableAssetCount = input.missingAssetIds?.length ?? 0;
   const unavailableObservationsByChain = new Map<string, number>();
 
   for (const asset of peggedAssets) {
@@ -414,6 +416,7 @@ export function aggregateChains(input: ChainAggregatorInput): ChainsResponse {
       : null,
     supplyCoverage: {
       aggregateUnavailableAssetCount,
+      ...(input.missingAssetIds && { missingAssetIds: input.missingAssetIds }),
       chainUnavailableObservationCount,
       chainIdsWithUnavailableObservations: [...unavailableObservationsByChain.keys()].sort(),
     },

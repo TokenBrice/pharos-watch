@@ -12,6 +12,8 @@ import {
 
 vi.mock("@shared/lib/stablecoins/worker-runtime-registry", () => mockWorkerRuntimeRegistry({
   stablecoins: [
+    { id: "buidl-blackrock", flags: { navToken: true } },
+    { id: "alusdb-alchemix", flags: { pegCurrency: "USD" } },
     { id: "usdt-tether", flags: { backing: "rwa-backed" }, commodityOunces: undefined },
     { id: "usdc-circle", flags: { backing: "rwa-backed" }, commodityOunces: undefined },
     { id: "eurc-circle", flags: { pegCurrency: "EUR", backing: "rwa-backed" }, commodityOunces: undefined },
@@ -21,6 +23,9 @@ vi.mock("@shared/lib/stablecoins/worker-runtime-registry", () => mockWorkerRunti
 
 
 import { handleChains } from "../chains";
+import { ChainsResponseSchema } from "@shared/types/chains";
+import { createEdgeCacheContext, readEdgeCache } from "../../handlers/http/edge-cache";
+import { conditionalGetResponse, finalizeProducerClockResponse, scopeResponseEtag } from "../../lib/api-response";
 
 function publishedStablecoins(peggedAssets: unknown[]) {
   return {
@@ -113,20 +118,23 @@ function activeV9(options: {
 
 const mockActiveV9 = () => vi.spyOn(activeSafetyScoreSource, "loadActiveSafetyScoreIndex").mockResolvedValue(activeV9());
 
+const usdcDb = (age?: number) => mockD1([stablecoinsCache([asset("usdc-circle", { Ethereum: { current: 100 } })], age)]);
+const parseChains = async (response: Response) => ChainsResponseSchema.parse(await response.json());
+
 describe("handleChains", () => {
   it("keeps chain quality unavailable when every asset has a technical pipeline gap", async () => {
     const source = activeV9();
     source.snapshot.cards = [makeReportCardsV9PipelineGapCard("control", "A", { id: "usdc-circle" })];
     vi.spyOn(activeSafetyScoreSource, "loadActiveSafetyScoreIndex").mockResolvedValue(source);
-    const response = await handleChains(mockD1([stablecoinsCache([asset("usdc-circle", { Ethereum: { current: 100 } })])]));
-    const body = await response.json() as { chains: Array<{ totalUsd: number; healthFactors: { quality: number | null } }> };
+    const response = await handleChains(usdcDb());
+    const body = await parseChains(response);
     expect(body.chains[0]?.totalUsd).toBe(100);
     expect(body.chains[0]?.healthFactors.quality).toBeNull();
   });
   const eurcAsset = (supply: number, overrides: Record<string, unknown> = {}) =>
     asset("eurc-circle", { Ethereum: { current: supply } }, { pegType: "peggedEUR", circulating: { peggedEUR: supply }, ...overrides });
 
-  const readChains = async (cache: ReturnType<typeof stablecoinsCache>) => (await handleChains(mockD1([cache]))).json();
+  const readChains = async (cache: ReturnType<typeof stablecoinsCache>) => parseChains(await handleChains(mockD1([cache])));
 
   function eurFallbackCache(assets: unknown[]) {
     const cache = stablecoinsCache(assets);
@@ -139,10 +147,14 @@ describe("handleChains", () => {
     const cache = eurFallbackCache([eurcAsset(100, { price: 1.1 })]);
     expect(await readChains(cache)).toMatchObject({ chains: [{ pegStabilityCoverage: { observedScore: 100 } }] });
   });
-  it("expires a clocked comparison from an otherwise usable list generation", async () => {
-    const now = Date.parse("2026-11-18T16:00:00Z") / 1000;
-    const quoteAt = now - 21_600;
-    const refAt = now - 18_000;
+  it.each([
+    ["2026-11-18T16:00:00Z", 21_600, 18_000, "no-store"],
+    ["2026-11-18T16:00:00Z", 18_000, 21_600, "no-store"],
+    ["2026-11-20T21:59:59Z", 18_000, 18_000, "public, s-maxage=1, max-age=1, stale-while-revalidate=0"],
+  ] as const)("expires a clocked comparison at its first deadline (%s, %s, %s)", async (date, quoteAge, refAge, policy) => {
+    const now = Date.parse(date) / 1000;
+    const quoteAt = now - quoteAge;
+    const refAt = now - refAge;
     const clock = vi.spyOn(Date, "now").mockReturnValue(now * 1000);
     try {
       mockActiveV9();
@@ -160,7 +172,9 @@ describe("handleChains", () => {
         },
       });
       const cache = stablecoinsCache([eurc], 0);
-      expect(await readChains(cache)).toMatchObject({
+      const admitted = await handleChains(mockD1([cache]));
+      expect(admitted.headers.get("Cache-Control")).toBe(policy);
+      expect(await admitted.json()).toMatchObject({
         chains: [{ healthFactors: { pegStability: 60 }, pegStabilityCoverage: { coverage: 1 } }],
       });
       clock.mockReturnValue((now + 1) * 1000);
@@ -187,26 +201,84 @@ describe("handleChains", () => {
       chains: [{ healthFactors: { pegStability: 100 }, pegStabilityCoverage: { coverage: 1 } }],
     });
   });
-  it("returns 503 when the stablecoins cache is missing", async () => {
-    const response = await handleChains(mockD1([
-      { match: "FROM cache WHERE key = ?", matchBinds: ["stablecoins"], rows: [] },
-    ]));
+  it.each([
+    [undefined, "missing-cache", "Data not yet available"],
+    [new Error("D1"), "cache-read-failed", "Stablecoins cache read failed"],
+    ["{", "json-parse-failed", "Cached stablecoins payload is malformed"],
+    ['{"peggedAssets":[{"id":"usdc-circle"}]}', "published-contract-invalid", "Cached stablecoins payload is malformed"],
+  ] as const)("reports the cache failure without guessing first sync (%#)", async (value, reason, error) => {
+    const response = await handleChains(mockD1([{
+      match: "cache", rows: [], throwError: value instanceof Error ? value : undefined,
+      first: typeof value === "string" ? { value, updated_at: 100 } : null,
+    }]));
     expect(response.status).toBe(503);
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expect(await response.json()).toEqual({ error, reason });
   });
 
-  it("returns 503 when the stablecoins cache does not satisfy the published contract", async () => {
-    const db = mockD1([{
-      match: "cache",
-      matchBinds: ["stablecoins"],
-      rows: [],
-      first: {
-        key: "stablecoins",
-        value: JSON.stringify({ peggedAssets: [{ id: "usdc-circle" }] }),
-        updated_at: Math.floor(Date.now() / 1000) - 60,
-      },
-    }]);
-    const response = await handleChains(db);
-    expect(response.status).toBe(503);
+  it("counts absent core IDs without assigning supply to a chain or counting zero or non-core assets", async () => {
+    mockActiveV9();
+    const cache = stablecoinsCache([
+      asset("usdt-tether", { Ethereum: { current: 100 } }),
+      asset("dai-makerdao", { Ethereum: { current: 0 } }),
+      eurcAsset(0), asset("buidl-blackrock", { Base: { current: 500 } }),
+    ]);
+    const entry = Date.parse("2026-12-02T00:00:00Z") / 1000;
+    for (const updatedAt of [entry - 1, entry]) {
+      cache.first.updated_at = updatedAt;
+      const body = await readChains(cache);
+      const missingAssetIds = updatedAt < entry ? ["usdc-circle"] : ["alusdb-alchemix", "usdc-circle"];
+      expect(body).toMatchObject({
+        updatedAt, globalTotalUsd: 100,
+        chains: [{ id: "ethereum", totalUsd: 100, unavailableSupplyObservationCount: 0 }],
+        supplyCoverage: { aggregateUnavailableAssetCount: missingAssetIds.length, missingAssetIds,
+          chainUnavailableObservationCount: 0, chainIdsWithUnavailableObservations: [] },
+      });
+    }
+  });
+
+  it("expires chain quality and its validators with the accepted Safety clock", async () => {
+    const now = 1_800_000_000;
+    const clock = vi.spyOn(Date, "now").mockReturnValue(now * 1000);
+    try {
+      vi.spyOn(activeSafetyScoreSource, "loadActiveSafetyScoreIndex").mockResolvedValue(
+        activeV9({ updatedAt: now - SAFETY_SCORE_V9_CONSUMER_MAX_AGE_SEC + 1 }),
+      );
+      const cache = stablecoinsCache([asset("usdt-tether", { Ethereum: { current: 100 } })]);
+      const url = new URL("https://site-api.pharos.watch/api/chains");
+      const cold = async () => scopeResponseEtag(finalizeProducerClockResponse(await handleChains(mockD1([cache]))), url.href, true);
+      const fill = await cold();
+      const policy = "public, s-maxage=1, max-age=1, stale-while-revalidate=0";
+      expect(fill.headers.get("Cache-Control")).toBe(policy);
+      const request = new Request(url, { headers: { "If-None-Match": fill.headers.get("ETag")! } });
+      const context = createEdgeCacheContext(request, url);
+      vi.stubGlobal("caches", { default: { match: () => fill.clone() } });
+      fill.headers.set("Age", "0");
+      const hit = await readEdgeCache(context);
+      expect(await hit!.clone().json()).toMatchObject({ chains: [{ healthFactors: { quality: 90 } }] });
+      const validated = conditionalGetResponse(request, hit!);
+      expect(validated.status).toBe(304);
+      expect(validated.headers.get("Cache-Control")).toBe(policy);
+      expect(validated.headers.get("Age")).toBe("0");
+      fill.headers.set("Age", "1");
+      expect(await readEdgeCache(context)).toBeNull();
+      fill.headers.delete("Age");
+      clock.mockReturnValue((now + 1) * 1000);
+      expect((await cold()).headers.get("Cache-Control")).toBe("no-store");
+      clock.mockReturnValue((now + 2) * 1000);
+      expect(await readEdgeCache(context)).toBeNull();
+      expect(conditionalGetResponse(request, fill).status).toBe(200);
+      const expired = conditionalGetResponse(request, await cold());
+      expect(expired.headers.has("ETag")).toBe(false);
+      expect(expired.headers.get("X-Data-Freshness")).toBe("degraded");
+      expect(expired.headers.get("X-Data-Freshness-Reason")).toBe("stale-cache");
+      expect(expired.headers.get("Cache-Control")).toBe("no-store");
+      expect(await expired.json()).toMatchObject({ chains: [{ healthFactors: { quality: null } }],
+        _meta: { dependencies: { reportCards: { status: "stale", ageSeconds: 7201 } } } });
+    } finally {
+      clock.mockRestore();
+      vi.unstubAllGlobals();
+    }
   });
 
   it("sorts chains and derives health only from the canonical V9 publication", async () => {
@@ -219,11 +291,7 @@ describe("handleChains", () => {
     ]);
 
     const response = await handleChains(db);
-    const body = await response.json() as {
-      chains: Array<{ id: string; healthScore: number | null; totalUsd: number }>;
-      safetyScoreIdentity: { model: string } | null;
-      _meta: { status: string; dependencies: { reportCards: { status: string } } };
-    };
+    const body = await parseChains(response);
 
     expect(response.status).toBe(200);
     expect(body.chains.map((chain) => chain.id)).toEqual(["ethereum", "base", "tron"]);
@@ -269,14 +337,7 @@ describe("handleChains", () => {
     ]);
 
     const detailResponse = await handleChains(db, new URL("https://pharos.watch/api/chains?chain=ethereum"));
-    const detailBody = await detailResponse.json() as {
-      chains: Array<{ id: string; totalUsd: number }>;
-      chainDetail?: {
-        chainId: string;
-        totalUsd: number;
-        coins: Array<Record<string, unknown>>;
-      };
-    };
+    const detailBody = await parseChains(detailResponse);
 
     expect(detailResponse.status).toBe(200);
     expect(detailBody.chainDetail?.chainId).toBe("ethereum");
@@ -304,13 +365,13 @@ describe("handleChains", () => {
     ]);
 
     const leaderboardResponse = await handleChains(db);
-    const leaderboardBody = await leaderboardResponse.json() as Record<string, unknown>;
+    const leaderboardBody = await parseChains(leaderboardResponse);
     expect(leaderboardBody).not.toHaveProperty("chainDetail");
   });
 
   it("rejects an unknown chain detail scope", async () => {
     mockActiveV9();
-    const db = mockD1([stablecoinsCache([asset("usdc-circle", { Ethereum: { current: 100 } })])]);
+    const db = usdcDb();
 
     const response = await handleChains(db, new URL("https://pharos.watch/api/chains?chain=not-a-chain"));
 
@@ -324,14 +385,10 @@ describe("handleChains", () => {
       snapshot: null,
       detail: "missing",
     });
-    const db = mockD1([stablecoinsCache([asset("usdc-circle", { Ethereum: { current: 100 } })])]);
+    const db = usdcDb();
 
     const response = await handleChains(db);
-    const body = await response.json() as {
-      chains: Array<{ healthScore: number | null }>;
-      safetyScoreIdentity: unknown;
-      _meta: { status: string; dependencies: { reportCards: { status: string; reason: string } } };
-    };
+    const body = await parseChains(response);
 
     expect(body.chains[0]?.healthScore).toBeNull();
     expect(body.safetyScoreIdentity).toBeNull();
@@ -364,16 +421,13 @@ describe("handleChains", () => {
     ],
   ])("withholds health from a %s V9 publication", async (_label, source, status, reason) => {
     vi.spyOn(activeSafetyScoreSource, "loadActiveSafetyScoreIndex").mockResolvedValue(source);
-    const db = mockD1([stablecoinsCache([asset("usdc-circle", { Ethereum: { current: 100 } })])]);
+    const db = usdcDb();
 
     const response = await handleChains(db);
-    const body = await response.json() as {
-      chains: Array<{ healthScore: number | null }>;
-      _meta: { dependencies: { reportCards: { status: string; reason: string } } };
-    };
+    const body = await parseChains(response);
 
     expect(body.chains[0]?.healthScore).toBeNull();
-    expect(body._meta.dependencies.reportCards).toMatchObject({
+    expect(body._meta?.dependencies?.reportCards).toMatchObject({
       status,
       reason,
       freshBudgetSec: 7_200,
@@ -388,27 +442,22 @@ describe("handleChains", () => {
     try {
       vi.spyOn(activeSafetyScoreSource, "loadActiveSafetyScoreIndex")
         .mockResolvedValue(activeV9({ updatedAt: nowSec + 900 }));
-      const db = mockD1([
-        stablecoinsCache([asset("usdc-circle", { Ethereum: { current: 100 } })], 60),
-      ]);
+      const db = usdcDb(60);
       const response = await handleChains(db);
-      const body = await response.json() as {
-        chains: Array<{ healthScore: number | null; healthBand: string | null; healthFactors: { quality: number | null } }>;
-        _meta: { status: string; dependencies: { reportCards: { status: string; ageSeconds: number | null; reason?: string } } };
-      };
+      const body = await parseChains(response);
       // The safety consumer has no future-skew allowance, so its scores never
       // reach Chain Health and the dependency clock is not clamped to age 0.
       expect(body.chains[0]?.healthFactors.quality).toBeNull();
       expect(body.chains[0]?.healthScore).toBeNull();
       expect(body.chains[0]?.healthBand).toBeNull();
-      expect(body._meta.dependencies.reportCards).toMatchObject({
+      expect(body._meta?.dependencies?.reportCards).toMatchObject({
         status: "stale",
         ageSeconds: null,
         reason: "future-timestamp",
         freshBudgetSec: 7_200,
         generationId: "report-cards:v9:1",
       });
-      expect(body._meta.status).not.toBe("fresh");
+      expect(body._meta?.status).not.toBe("fresh");
       expect(response.headers.get("Cache-Control")).toBe("no-store");
     } finally {
       clock.mockRestore();
@@ -422,17 +471,13 @@ describe("handleChains", () => {
     const clock = vi.spyOn(Date, "now").mockReturnValue(1_800_000_000_000);
     try {
       mockActiveV9();
-      const db = mockD1([
-        stablecoinsCache([asset("usdc-circle", { Ethereum: { current: 100 } })], age),
-      ]);
+      const db = usdcDb(age);
       const response = await handleChains(db);
-      const body = await response.json() as {
-        _meta: { status: string; assessedAt: number; updatedAt: number; freshBudgetSec: number; degradedBudgetSec: number };
-      };
-      expect(body._meta.status).toBe(status);
-      expect(body._meta.assessedAt - body._meta.updatedAt).toBe(age);
-      expect(body._meta.freshBudgetSec).toBe(1_800);
-      expect(body._meta.degradedBudgetSec).toBe(3_600);
+      const body = await parseChains(response);
+      expect(body._meta?.status).toBe(status);
+      expect(body._meta).toMatchObject({ assessedAt: 1_800_000_000, updatedAt: 1_800_000_000 - age });
+      expect(body._meta?.freshBudgetSec).toBe(1_800);
+      expect(body._meta?.degradedBudgetSec).toBe(3_600);
       if (age >= 1_800) {
         expect(response.headers.get("Cache-Control")).toBe("no-store");
       } else {
@@ -447,12 +492,10 @@ describe("handleChains", () => {
     const clock = vi.spyOn(Date, "now").mockReturnValue(1_800_000_000_000);
     try {
       vi.spyOn(activeSafetyScoreSource, "loadActiveSafetyScoreIndex").mockResolvedValue(activeV9({ held: true }));
-      const response = await handleChains(mockD1([
-        stablecoinsCache([asset("usdc-circle", { Ethereum: { current: 100 } })], 2_500),
-      ]));
-      const body = await response.json() as { _meta: { status: string } };
+      const response = await handleChains(usdcDb(2_500));
+      const body = await parseChains(response);
       const warning = response.headers.get("Warning") ?? "";
-      expect(body._meta.status).toBe("degraded");
+      expect(body._meta?.status).toBe("degraded");
       expect(warning).toContain('110 - "Response is degraded (2500s old, max 1800s)"');
       expect(warning).toContain("safety-score dependency publication held");
       expect(response.headers.get("Cache-Control")).toBe("no-store");
@@ -465,16 +508,14 @@ describe("handleChains", () => {
     const clock = vi.spyOn(Date, "now").mockReturnValue(1_800_000_000_000);
     try {
       vi.spyOn(activeSafetyScoreSource, "loadActiveSafetyScoreIndex").mockResolvedValue(activeV9({ held: true }));
-      const response = await handleChains(mockD1([
-        stablecoinsCache([asset("usdc-circle", { Ethereum: { current: 100 } })], -120),
-      ]));
-      const body = await response.json() as { _meta: { status: string; ageSeconds: number | null; warning?: string } };
-      expect(body._meta.status).toBe("degraded");
-      expect(body._meta.ageSeconds).toBeNull();
-      expect(body._meta.warning).toContain('199 - "Response timestamp is 120s in the future"');
-      expect(body._meta.warning).toContain("safety-score dependency publication held");
-      expect(body._meta.warning).not.toContain("null");
-      expect(body._meta.warning).not.toContain("110 -");
+      const response = await handleChains(usdcDb(-120));
+      const body = await parseChains(response);
+      expect(body._meta?.status).toBe("degraded");
+      expect(body._meta?.ageSeconds).toBeNull();
+      expect(body._meta?.warning).toContain('199 - "Response timestamp is 120s in the future"');
+      expect(body._meta?.warning).toContain("safety-score dependency publication held");
+      expect(body._meta?.warning).not.toContain("null");
+      expect(body._meta?.warning).not.toContain("110 -");
       expect(response.headers.get("Warning")).toBe('199 - "Response timestamp is 120s in the future"');
       expect(response.headers.get("X-Data-Age")).toBe("unavailable");
       expect(response.headers.get("X-Data-Freshness")).toBe("degraded");
@@ -488,8 +529,9 @@ describe("handleChains", () => {
   it("publishes null totals for an admitted payload with no observed supply, never $0 (K-029)", async () => {
     mockActiveV9();
     const cache = stablecoinsCache([asset("usdc-circle", {}, { circulating: {} })]);
+    cache.first.updated_at = Date.parse("2026-12-01T00:00:00Z") / 1000;
     const response = await handleChains(mockD1([cache]));
-    const body = await response.json() as Record<string, unknown>;
+    const body = await parseChains(response);
     expect(response.status).toBe(200);
     expect(body).toMatchObject({
       chains: [],
@@ -498,7 +540,7 @@ describe("handleChains", () => {
       unattributedTotalUsd: null,
       attributionDiscrepancyUsd: null,
       dominanceGeometryTotalUsd: null,
-      supplyCoverage: { aggregateUnavailableAssetCount: 1 },
+      supplyCoverage: { aggregateUnavailableAssetCount: 4, missingAssetIds: ["dai-makerdao", "eurc-circle", "usdt-tether"] },
     });
     expect(body.updatedAt).toBe(cache.first.updated_at);
   });
@@ -508,7 +550,7 @@ describe("handleChains", () => {
     const response = await handleChains(mockD1([
       stablecoinsCache([asset("usdc-circle", {}, { circulating: { peggedUSD: 100 } })]),
     ]));
-    const body = await response.json() as Record<string, unknown>;
+    const body = await parseChains(response);
     expect(response.status).toBe(200);
     expect(body).toMatchObject({
       globalTotalUsd: 100,
@@ -530,7 +572,8 @@ describe("handleChains", () => {
     ]);
 
     const response = await handleChains(db);
-    const body = await response.json() as { chains: Array<{ id: string }> };
+    const body = await parseChains(response);
     expect(body.chains.map((chain) => chain.id)).toEqual(["ethereum"]);
+    expect(body).toMatchObject({ supplyCoverage: { missingAssetIds: expect.not.arrayContaining(["usdt-tether"]) } });
   });
 });

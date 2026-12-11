@@ -468,15 +468,24 @@ describe("handleMintBurnFlows contract tests", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-10-19T23:00:00Z"));
     const now = Math.floor(Date.now() / 1000);
-    const snapshot = mockFtqPublication(now - 7200);
+    const snapshot = mockFtqPublication(now - 7199);
+    const live = await refreshAggregateMintBurnFlowCache(mintBurnScenario({
+      nowSec: now, rows: { hourly: [makeFlowHourlyRow(now)], latestSuccessfulSync: [{ started_at: now - 120 }] },
+    }), 24);
+    const policy = "public, s-maxage=1, max-age=1";
+    expect(live.headers.get("Cache-Control")).toBe(policy);
     const cachedBody = makeValidCachedAggregateFixture(now, snapshot.safetyScoreIdentity);
     const db = mintBurnScenario({ nowSec: now, flowCache: { key: "mint-burn-flows:v8:aggregate:24", value: JSON.stringify(cachedBody), updatedAt: now } });
-    const url = new URL("https://x/api/mint-burn-flows");
-    const admitted = MintBurnFlowsResponseSchema.parse(await readJsonResponse(await handleMintBurnFlows(db, url), 200));
+    expect((await flowResponse(db)).headers.get("Cache-Control")).toBe(policy);
+    vi.setSystemTime((now + 1) * 1000);
+    const boundary = await flowResponse(db);
+    expect(boundary.headers.get("Cache-Control")).toBe("no-store");
+    const admitted = MintBurnFlowsResponseSchema.parse(await readJsonResponse(boundary, 200));
     expect(admitted.gauge.classificationSource).toBe("safety-score-v9-publication");
     expect(admitted.gauge.classificationReason).toBeNull();
-    vi.setSystemTime((now + 1) * 1000);
-    const expired = await handleMintBurnFlows(db, url);
+    vi.setSystemTime((now + 2) * 1000);
+    const expired = await flowResponse(db);
+    expect(expired.headers.get("Cache-Control")).toBe("no-store");
     const body = MintBurnFlowsResponseSchema.parse(await readJsonResponse(expired, 200));
     expect(body.gauge).toMatchObject({ classificationSource: "unavailable", classificationReason: "source-stale", flightToQuality: null, flightIntensity: null });
     expect(body._meta?.dependencies?.flightToQuality).toMatchObject({ updatedAt: snapshot.updatedAt, ageSeconds: 7201, freshBudgetSec: 7200, generationId: snapshot.safetyScoreIdentity.publicationGenerationId });
@@ -486,12 +495,13 @@ describe("handleMintBurnFlows contract tests", () => {
 
   it("keeps fresh per-coin flow evidence independent of a stale Safety Score publication", async () => {
     const now = Math.floor(Date.now() / 1000);
-    mockFtqPublication(now - 4000);
+    mockFtqPublication(now - 7201);
     const db = mintBurnScenario({ nowSec: now, rows: { hourly: [makeFlowHourlyRow(now)], latestSuccessfulSync: [{ started_at: now - 120 }] } });
     const response = await flowResponse(db, "?stablecoin=usdt-tether");
     const body = await readJsonResponse<{ _meta: { status: string; dependencies?: Record<string, unknown> } }>(response, 200);
     expect(body._meta.status).toBe("fresh");
     expect(body._meta.dependencies?.flightToQuality).toBeUndefined();
+    expect(response.headers.get("Cache-Control")).toBe("public, s-maxage=300, max-age=60");
     expect(response.headers.get("Warning")).toBeNull();
     expect(activeSafetyScoreSource.loadActiveSafetyScoreIndex).not.toHaveBeenCalled();
   });

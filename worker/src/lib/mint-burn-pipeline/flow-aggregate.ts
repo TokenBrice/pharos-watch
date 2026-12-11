@@ -603,7 +603,7 @@ export async function refreshAggregateMintBurnFlowCache(db: D1Database, hours: n
   const syncStartSec = nowSec;
   const params = buildAggregateQueryParams(nowSec, hours);
 
-  const ftqSource = await loadAggregateFtqSource(db);
+  const ftqSource = await loadAggregateFtqSource(db, nowSec);
   const gradeClassification = ftqSource.classification;
 
   // Load stablecoins cache for mcap lookup. Only observed weights enter the map;
@@ -730,7 +730,7 @@ export async function refreshAggregateMintBurnFlowCache(db: D1Database, hours: n
 
   return finalizeMintBurnFlowResponse(
     db, cacheKey, syncStartSec, applyAggregateFtqState(body, ftqSource), data.freshnessLookup, data.publicationPolicy,
-    true, { receiptClassificationFiltered: true },
+    true, { receiptClassificationFiltered: true, assessedAt: nowSec },
   );
 }
 
@@ -740,7 +740,7 @@ interface AggregateFtqSource {
 }
 
 /** The compact accepted index is re-admitted on every read, including unavailable caches. */
-async function loadAggregateFtqSource(db: D1Database): Promise<AggregateFtqSource> {
+async function loadAggregateFtqSource(db: D1Database, assessedAt: number): Promise<AggregateFtqSource> {
   let classification: FlightToQualityClassification | null = null;
   let reason: string | null = null;
   let updatedAt: number | null = null;
@@ -753,7 +753,7 @@ async function loadAggregateFtqSource(db: D1Database): Promise<AggregateFtqSourc
       updatedAt = Number.isFinite(active.snapshot.updatedAt) && active.snapshot.updatedAt > 0
         ? active.snapshot.updatedAt : null;
       generationId = active.snapshot.safetyScoreIdentity.publicationGenerationId;
-      const current = buildFlightToQualityClassificationFromV9Snapshot(active.snapshot);
+      const current = buildFlightToQualityClassificationFromV9Snapshot(active.snapshot, assessedAt);
       if (active.kind === "held") reason = "publication-held";
       else if (current.kind === "ok") classification = current.classification;
       else reason = current.reason;
@@ -773,7 +773,7 @@ async function loadAggregateFtqSource(db: D1Database): Promise<AggregateFtqSourc
     classification,
     dependency: {
       updatedAt,
-      ageSeconds: updatedAt == null ? null : Math.floor(Date.now() / 1000) - updatedAt,
+      ageSeconds: updatedAt == null ? null : assessedAt - updatedAt,
       generationId,
       freshBudgetSec: SAFETY_SCORE_V9_CONSUMER_MAX_AGE_SEC,
       status: classification ? "fresh" : reason === "source-stale" ? "stale" : "unavailable",
@@ -842,7 +842,8 @@ export async function reconcileCachedAggregateSafetyResponse(
   if (hasSupersededMintBurnAggregateScope(payload)) {
     return jsonResponse({ error: "Mint/burn aggregate awaits refresh", reason: "publication-scope-changed" }, { status: 503, noStore: true });
   }
-  const source = await loadAggregateFtqSource(db);
+  const assessedAt = Math.floor(Date.now() / 1000);
+  const source = await loadAggregateFtqSource(db, assessedAt);
   let reason = source.dependency.reason ?? null;
   if (source.classification) {
     const coins = MintBurnFlowsResponseSchema.shape.coins.safeParse(payload.coins);
@@ -877,5 +878,5 @@ export async function reconcileCachedAggregateSafetyResponse(
   return cachedFlowFallbackResponse({
     ...cached,
     value: JSON.stringify(applyAggregateFtqState(payload, source, reason)),
-  });
+  }, assessedAt);
 }

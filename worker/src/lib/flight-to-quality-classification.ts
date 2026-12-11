@@ -31,6 +31,7 @@ export type FlightToQualityClassificationResult =
 /** Builds FTQ cohorts from the canonical current V9 publication. */
 export function buildFlightToQualityClassificationFromV9Snapshot(
   snapshot: SafetyScoreGradeSnapshot,
+  nowSec?: number,
 ): FlightToQualityClassificationResult {
   if (snapshot.lifecycle !== "active") {
     return { kind: "unavailable", reason: "lifecycle-not-approved" };
@@ -62,7 +63,7 @@ export function buildFlightToQualityClassificationFromV9Snapshot(
   if (source.publicationHealth.status === "held") {
     return { kind: "unavailable", reason: "publication-held" };
   }
-  if (!isSafetyScoreV9SnapshotFresh(source)) {
+  if (!isSafetyScoreV9SnapshotFresh(source, nowSec)) {
     return { kind: "unavailable", reason: "source-stale" };
   }
   const safetyScoreIdentity = identity.data;
