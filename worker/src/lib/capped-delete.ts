@@ -1,6 +1,8 @@
 import { rethrowIfAborted, sleepWithSignal, throwIfAborted } from "./abort";
-import { D1_HEAVY_STATEMENT_IDLE_RATIO, D1_RESOURCE_WINDOW_MS, isD1ResourceWindowError, runWithOverloadRetry } from "./d1-overload-retry";
-import { runBoundedPrune, runBoundedPruneGroup } from "./bounded-prune";
+import {
+  D1_HEAVY_STATEMENT_IDLE_RATIO, D1_RESOURCE_WINDOW_MS, d1RetryDisposition, isD1ResourceWindowError, runWithOverloadRetry,
+} from "./d1-overload-retry";
+import { runBoundedPrune, runBoundedPruneGroup, UnknownPruneOutcomeError } from "./bounded-prune";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { retentionDeleteStatement, type WindowedRetentionPolicy } from "@shared/lib/retention-policy";
 
@@ -106,7 +108,7 @@ export async function deleteCappedGroup(
               const statement = current[index]!;
               return db.prepare(statement.sql).bind(...statement.bindsForLimit(limit));
             })).catch((caught: unknown) => {
-              batchOutcomeUnknown = true;
+              batchOutcomeUnknown = d1RetryDisposition(caught) !== "rejected";
               throw caught;
             });
             if (round.length !== batches.length) {
@@ -139,6 +141,7 @@ export async function deleteCappedGroup(
       }
       results.push(...passes);
     } catch (caught) {
+      batchOutcomeUnknown ||= caught instanceof UnknownPruneOutcomeError;
       status = signal?.aborted || (typeof caught === "object" && caught !== null && "name" in caught && caught.name === "AbortError")
         ? "aborted" : "error";
       error = toErrorMessage(caught).slice(0, PRUNE_ERROR_TEXT_LIMIT);

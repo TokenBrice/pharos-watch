@@ -1,15 +1,23 @@
 import { abortReason, sleepWithSignal } from "./abort";
 
-export function isRetriableD1OverloadError(err: unknown): boolean {
+/** Only a refusal before execution is safe to retry for a non-idempotent write. */
+export function d1RetryDisposition(err: unknown): "rejected" | "ambiguous" | null {
   const msg = String(err);
-  return (
-    msg.includes("D1 DB is overloaded") ||
-    msg.includes("Requests queued for too long") ||
+  if (
     msg.includes("D1 DB storage operation exceeded timeout") ||
     msg.includes("D1_ERROR: internal error; reference") ||
-    msg.includes("Network connection lost") ||
-    msg.includes("Currently processing a long-running import")
-  );
+    msg.includes("Network connection lost")
+  ) return "ambiguous";
+  if (
+    msg.includes("D1 DB is overloaded") ||
+    msg.includes("Requests queued for too long") ||
+    isD1LongRunningImportError(err)
+  ) return "rejected";
+  return null;
+}
+
+export function isRetriableD1OverloadError(err: unknown): boolean {
+  return d1RetryDisposition(err) != null;
 }
 
 const d1AbortReason = (signal: AbortSignal): unknown => abortReason(signal, () => new Error("aborted"));

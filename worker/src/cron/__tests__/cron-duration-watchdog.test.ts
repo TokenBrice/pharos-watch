@@ -1,6 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { mockD1, type MockTableConfig } from "@shared/test-utils/mock-d1";
-import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
 import { CRON_TIMEOUT_MS } from "../../lib/cron-timeouts";
 import { runCronDurationWatchdog } from "../cron-duration-watchdog";
 import { runCronSentinelSources } from "../cron-sentinel-result";
@@ -307,58 +306,40 @@ describe("runCronDurationWatchdog", () => {
     });
   });
 
-  it("executes lifecycle classification against SQLite with the surviving keys", async () => {
-    const { sqlite } = sqliteFixtures.open();
-    const insertSlot = sqlite.prepare(
+  it.each([2, 3])("classifies %i takeover abandonments in 28 DEX slots", async (abandoned) => {
+    const { sqlite, db } = sqliteFixtures.open();
+    const insert = sqlite.prepare(
       `INSERT INTO cron_slot_executions (
-         slot_key, slot_started_at, state, execution_owner, started_at, updated_at,
-         result_status, metadata
+         slot_key, slot_started_at, state, execution_owner, started_at, updated_at, result_status, metadata
        ) VALUES (?, ?, 'finished', 'watchdog-owner', ?, ?, ?, ?)`,
     );
-    for (let index = 0; index < 20; index++) {
-      insertSlot.run(
-        "halfHourlyOffset", NOW_SEC - index * 60,
-        NOW_SEC - index * 60, NOW_SEC - index * 60, "ok", null,
-      );
+    const takeover = { staleSlotTakeover: { reconciliation: { syntheticCronRuns: 2, notStartedCronRuns: 1 } } };
+    const swept = { error: STALE_SLOT_ERROR, staleSlotReconciliation: { notStartedCronRuns: 1 } };
+    const recovered = { catchUp: { trigger: "abandoned", recoveredFrom: {
+      resultStatus: "error", error: STALE_SLOT_ERROR, notStartedCronRuns: 2,
+    } } };
+    for (let i = 0; i < 28; i++) {
+      const at = NOW_SEC - i * 21600;
+      insert.run("twoHourlyDexDiscovery", at, at, at, "ok", i < abandoned ? JSON.stringify(takeover) : null);
     }
-    insertSlot.run("halfHourlyOffset", NOW_SEC - 30, NOW_SEC - 30, NOW_SEC - 30, "degraded", JSON.stringify({
-      error: STALE_SLOT_ERROR,
-      staleSlotReconciliation: {
-        notStartedCronRuns: 0,
-      },
-    }));
-    insertSlot.run("halfHourlyOffset", NOW_SEC - 20, NOW_SEC - 20, NOW_SEC - 20, "error", JSON.stringify({
-      error: STALE_SLOT_ERROR,
-      staleSlotReconciliation: {
-        notStartedCronRuns: 0,
-      },
-    }));
-    insertSlot.run(
-      "halfHourlyOffset", NOW_SEC - 10, NOW_SEC - 10, NOW_SEC - 10, "error",
-      JSON.stringify({ error: STALE_SLOT_ERROR }),
-    );
-    insertSlot.run("halfHourlyOffset", NOW_SEC - 5, NOW_SEC - 5, NOW_SEC - 5, "error", JSON.stringify({
-      error: STALE_SLOT_ERROR,
-      staleSlotReconciliation: {
-        notStartedCronRuns: 1,
-      },
-    }));
-    // A catch-up reopened and completed this abandoned slot; it still counts.
-    insertSlot.run("halfHourlyOffset", NOW_SEC - 3, NOW_SEC - 3, NOW_SEC - 3, "ok", JSON.stringify({
-      catchUp: { trigger: "abandoned", recoveredFrom: { resultStatus: "error", error: STALE_SLOT_ERROR } },
-    }));
+    // Even overlapping recovery evidence counts once, independent of final status.
+    const mixed = [["degraded", swept], ["error", { ...swept, ...recovered, ...takeover }], ["ok", recovered],
+      ["error", { error: STALE_SLOT_ERROR }], ["ok", { catchUp: { trigger: "never-delivered" } }]] as const;
+    mixed.forEach(([status, metadata], i) => {
+      const at = NOW_SEC - i * 60;
+      insert.run("halfHourlyOffset", at, at, at, status, JSON.stringify(metadata));
+    });
 
-    const result = await runCronDurationWatchdog(createSqliteD1(sqlite));
-    const metadata = JSON.parse(result.metadata!);
-
+    const result = await runCronDurationWatchdog(db);
     expect(result.status).toBe("ok");
-    expect(metadata.slotStats).toEqual(expect.arrayContaining([
-      expect.objectContaining({
-        scheduleKey: "halfHourlyOffset",
-        abandonedSlots: 5,
-        notStartedSlots: 1,
-      }),
-    ]));
+    expect(JSON.parse(result.metadata!)).toMatchObject({
+      slotAbandonmentBreaching: abandoned === 3 ? ["twoHourlyDexDiscovery"] : [],
+      slotStats: expect.arrayContaining([
+        expect.objectContaining({ scheduleKey: "twoHourlyDexDiscovery", slots: 28, errorSlots: 0,
+          abandonedSlots: abandoned, notStartedSlots: abandoned, latestAbandonedAt: NOW_SEC }),
+        expect.objectContaining({ scheduleKey: "halfHourlyOffset", abandonedSlots: 4, notStartedSlots: 3 }),
+      ]),
+    });
   });
 
   it("keeps recovered slot abandonment history visible without degrading", async () => {

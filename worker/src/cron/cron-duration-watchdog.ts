@@ -444,14 +444,17 @@ export async function runCronDurationWatchdog(
                slot_key,
                slot_started_at,
                result_status,
-               CASE WHEN json_valid(metadata)
-                 THEN COALESCE(CAST(json_extract(metadata, '$.staleSlotReconciliation.notStartedCronRuns') AS INTEGER), 0)
-                 ELSE 0 END AS not_started_runs,
+               -- Several recoveries can describe one slot. Keep a single flag for each observation.
+               CASE WHEN json_valid(metadata) THEN MAX(
+                 COALESCE(CAST(json_extract(metadata, '$.staleSlotReconciliation.notStartedCronRuns') AS INTEGER), 0),
+                 COALESCE(CAST(json_extract(metadata, '$.staleSlotTakeover.reconciliation.notStartedCronRuns') AS INTEGER), 0),
+                 COALESCE(CAST(json_extract(metadata, '$.catchUp.recoveredFrom.notStartedCronRuns') AS INTEGER), 0)
+               ) ELSE 0 END AS not_started_runs,
                CASE
-                 -- A slot reopened by catch-up keeps its abandonment in catchUp.recoveredFrom.
-                 WHEN json_valid(metadata) AND json_extract(metadata, '$.catchUp.recoveredFrom.error') = ? THEN 1
-                 WHEN result_status IN ('error', 'degraded') AND json_valid(metadata) THEN
-                   CASE WHEN json_extract(metadata, '$.error') = ? THEN 1 ELSE 0 END
+                 WHEN NOT json_valid(metadata) THEN 0
+                 WHEN json_type(metadata, '$.staleSlotTakeover.reconciliation') = 'object' THEN 1
+                 WHEN json_extract(metadata, '$.catchUp.recoveredFrom.error') = ? THEN 1
+                 WHEN result_status IN ('error', 'degraded') AND json_extract(metadata, '$.error') = ? THEN 1
                  ELSE 0
                END AS is_abandoned
              -- GROUP BY otherwise favors the slot-key index and scans all retained history.
