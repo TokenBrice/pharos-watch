@@ -9,7 +9,7 @@ import { compareText, domainDigest } from "@shared/lib/safety-score-v9/primitive
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import { providerRowExclusionShares } from "@shared/lib/safety-score-v9/control-bridge-join";
 import { compileReviewedControlScope, effectiveAuthoritySignatureRequirement, partialControlScopeSemantics, reviewedControlScopeSemantics, weightedReviewIsCurrent } from "@shared/lib/safety-score-v9/control-scope";
-import { REVIEWED_ECONOMIC_SUPPLY_PLANS, reviewedSupplyRouteKind } from "./supply-attribution-contract";
+import { REVIEWED_ECONOMIC_SUPPLY_PLANS, reviewedSupplyRouteKind, unreconciledProviderDestination } from "./supply-attribution-contract";
 import type {
   V9BridgeJoinDiagnosticsV1,
   V9BridgeSupplyRouteJoinV1,
@@ -887,6 +887,7 @@ function buildUnprovenRouteJoins(
 }
 
 function buildBridgeJoinDiagnostics(
+  assetId: string,
   profileRoutes: readonly BridgeRouteDeployment[],
   chainRows: BridgeJoinChainRows | undefined,
   supplyReview: ExtensionAsset["supplyReview"],
@@ -903,6 +904,7 @@ function buildBridgeJoinDiagnostics(
   }
 
   const canonicalSupplyChains = new Set<string>();
+  const unreconciled = unreconciledProviderDestination(assetId, chainRows ?? {});
   const unmatchedRowIdentities = new Set<string>();
   const selectedRows = supplyReview?.selectedBridgeRoutes ?? [];
   const reviewedNativeRows = selectedRows.filter(
@@ -918,7 +920,7 @@ function buildBridgeJoinDiagnostics(
       continue;
     }
     canonicalSupplyChains.add(chain);
-    if ((routeCountByChain.get(chain) ?? 0) !== 1 && !reviewedNativeChains.has(chain)) {
+    if (chain === unreconciled || ((routeCountByChain.get(chain) ?? 0) !== 1 && !reviewedNativeChains.has(chain))) {
       unmatchedRowIdentities.add(rawChain);
     }
   }
@@ -1127,6 +1129,7 @@ export function adaptBridgeReview(
         lapsedReview: true,
         routes: [],
         diagnostics: buildBridgeJoinDiagnostics(
+          meta.id,
           profileRoutes,
           chainRows,
           supplyReview,
@@ -1530,6 +1533,7 @@ export function adaptBridgeReview(
         ),
         routes: [],
         diagnostics: buildBridgeJoinDiagnostics(
+          meta.id,
           profileRoutes,
           chainRows,
           supplyReview,
@@ -1554,6 +1558,7 @@ export function adaptBridgeReview(
       status: requiredStatus("v9.control.bridge-review", state, `bridge:${meta.id}`, evidenceKeys),
       routes,
       diagnostics: buildBridgeJoinDiagnostics(
+        meta.id,
         profileRoutes,
         chainRows,
         supplyReview,

@@ -1450,6 +1450,16 @@ export function reviewedEconomicDeploymentAttributionValidationError(input: {
     stableJsonStringifyV1(normalizeReviewedEconomicDeploymentAttribution(packet)) ? null : "Economic supply attribution accounting/census invalid";
 }
 
+/**
+ * #2485: DefiLlama 213 sums legacy and scaled Token-2022 M on Solana.
+ * Changing the catalog mint cannot prove those claims are additive. Hold the
+ * destination until retirement, escrow and in-flight balances reconcile to issuance.
+ */
+export function unreconciledProviderDestination(assetId: string, rows: Record<string, { current: number }>): string | null {
+  return assetId === "m-m0" && Object.keys(rows).some(label => resolveChainId(label) === "solana")
+    ? "solana" : null;
+}
+
 /** Full census coverage, not a positive subtotal, permits provider preference. */
 export function hasCompleteEligibleProviderSupply(input: {
   clockSec: number; aggregateCirculatingById: Record<string, { circulating: Record<string, number>; observedAtSec: number | null }>;
@@ -1460,7 +1470,9 @@ export function hasCompleteEligibleProviderSupply(input: {
   const policy = V9_CANDIDATE_POLICY_V1.policy.semantic.supplyAttribution;
   if (!meta || amount === null || amount <= 0 || aggregate?.observedAtSec == null ||
     aggregate.observedAtSec > input.clockSec || input.clockSec - aggregate.observedAtSec > policy.observationMaxAgeSec) return false;
-  const rows = canonicalEligibleProviderSupply(input.chainCirculatingById[assetId] ?? {});
+  const providerRows = input.chainCirculatingById[assetId] ?? {};
+  if (unreconciledProviderDestination(assetId, providerRows)) return false;
+  const rows = canonicalEligibleProviderSupply(providerRows);
   if (!rows) return false;
   const routes = meta.bridgeRouteRisk?.routes ?? [];
   if (routes.length === 0) return false;

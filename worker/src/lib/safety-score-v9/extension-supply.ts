@@ -15,6 +15,7 @@ import type { SafetyScoreV9FactSetExtensionV2 } from "./fact-set-schema";
 import { bridgeRouteObservationState, type V9ExtensionRegistryMeta } from "./extension-shared";
 import type { SafetyScoreV9CompilerInput } from "./native-input";
 import {
+  safetyScoreV9ChainAllocation,
   safetyScoreV9ChainRows,
   safetyScoreV9DeploymentSupplyCensusMaxAgeSec,
   safetyScoreV9SupplyAttributionExpectedAssetIds,
@@ -276,9 +277,6 @@ const REPRESENTATION_GROUP_MATERIAL_SHARE_THRESHOLD = Math.min(
     .commonModeShareThreshold,
 );
 
-function unmatchedRouteKey(assetId: string, chain: string, routeCount: number): string {
-  return `${routeCount === 0 ? V9_UNMATCHED_CHAIN_ROUTE_PREFIX : V9_AMBIGUOUS_CHAIN_ROUTE_PREFIX}${assetId}:${canonicalChainKey(chain)}`;
-}
 function finalizeSupplyReview(review: SupplyReview): SupplyReview {
   return {
     selectedBridgeRoutes: review.selectedBridgeRoutes
@@ -967,7 +965,7 @@ function buildSupplyReview(
   );
   if (curatedSingleRouteReview) return curatedSingleRouteReview;
 
-  const chainRows = safetyScoreV9ChainRows(fixedInput, assetId);
+  const { chainRows, unreconciled } = safetyScoreV9ChainAllocation(fixedInput, assetId);
   const chains = Object.keys(chainRows).sort(compareText);
   const hasEconomicSupplyPlan = REVIEWED_ECONOMIC_SUPPLY_PLANS.has(assetId);
   const requiresExhaustiveProviderSupply = hasEconomicSupplyPlan ||
@@ -979,7 +977,7 @@ function buildSupplyReview(
   // roster, same aggregate), so it supplies its own denominator.
   const aggregateUsd = getCirculatingRawOrNull(fixedInput.aggregateCirculatingById?.[assetId] ?? {});
   const censusAdmitted = census.byChain.size > 0;
-  const totalUsd = censusAdmitted || requiresExhaustiveProviderSupply
+  const totalUsd = censusAdmitted || requiresExhaustiveProviderSupply || unreconciled !== null
     ? aggregateUsd
     : chains.reduce((sum, chain) => sum + chainRows[chain]!.current, 0);
   if (chains.length === 0 || totalUsd === null || totalUsd <= 0 ||
@@ -1031,6 +1029,13 @@ function buildSupplyReview(
   let uncanonicalizedUsd = 0;
   let unreviewedUsd = 0;
   const failureDomains: SupplyReview["failureDomains"][number][] = [];
+  const addUnmatched = (chain: string, supplyUsd: number, ambiguous: boolean) => {
+    const prefix = ambiguous ? V9_AMBIGUOUS_CHAIN_ROUTE_PREFIX : V9_UNMATCHED_CHAIN_ROUTE_PREFIX;
+    const deploymentRouteKey = `${prefix}${assetId}:${chain}`;
+    unknownUsd += supplyUsd;
+    selectedBridgeRoutes.push({ deploymentRouteKey, supplyUsd, supplyShare: supplyUsd / totalUsd, reviewState: "unmatched" });
+    failureDomains.push({ kind: "bridge-route", key: deploymentRouteKey });
+  };
   for (const [chain, { sourceChain, supplyUsd }] of [...supplyByChain.entries()].sort(([left], [right]) =>
     compareText(left, right),
   )) {
@@ -1040,6 +1045,10 @@ function buildSupplyReview(
       // receive an independent subthreshold exemption.
       unknownUsd += supplyUsd;
       uncanonicalizedUsd += supplyUsd;
+      continue;
+    }
+    if (chain === unreconciled) {
+      addUnmatched(chain, supplyUsd, true);
       continue;
     }
     const chainRoutes = routesByChain.get(chain) ?? [];
@@ -1150,15 +1159,7 @@ function buildSupplyReview(
       // Preserve each canonical exact deployment instead of collapsing
       // independent chains into one unknown remainder. Ambiguous profile
       // matches retain a separate fail-closed disposition.
-      unknownUsd += supplyUsd;
-      const deploymentRouteKey = unmatchedRouteKey(assetId, chain, chainRoutes.length);
-      selectedBridgeRoutes.push({
-        deploymentRouteKey,
-        supplyUsd,
-        supplyShare: supplyUsd / totalUsd,
-        reviewState: "unmatched",
-      });
-      failureDomains.push({ kind: "bridge-route", key: deploymentRouteKey });
+      addUnmatched(chain, supplyUsd, chainRoutes.length > 0);
       continue;
     }
     const route = chainRoutes[0]!;

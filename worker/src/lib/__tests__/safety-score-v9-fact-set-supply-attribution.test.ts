@@ -1,9 +1,11 @@
 import { REVIEWED_DEPLOYMENT_CATALOG } from "../../test-helpers/reviewed-deployment-catalog.test-support";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { deriveReportCardsBaseInputGenerationId } from "@shared/lib/report-cards-base-input-identity";
-import { createSupplyAttributionJournalV1 } from "@shared/lib/safety-score-v9-supply-attribution-journal";
 import { evaluateV9ExitAssetFacts } from "@shared/lib/safety-score-v9/exit";
 import { evaluateV9FactSet } from "@shared/lib/safety-score-v9/evaluate-set";
+import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import { transferMaterialScope } from "../safety-score-v9/extension-access-lookthrough";
+import { buildSafetyScoreV9SupplyReview } from "../safety-score-v9/extension-supply";
 import {
   V9_CANDIDATE_POLICY_V1,
   loadV9MethodologyPolicy,
@@ -13,7 +15,7 @@ import {
 } from "../safety-score-v9/fact-set";
 import type { ReportCardsFixedInput } from "../report-cards-fixed-input";
 import { buildSafetyScoreV9BaselineExtension } from "../safety-score-v9/extension";
-import { REVIEWED_ECONOMIC_SUPPLY_PLANS } from "../safety-score-v9/supply-attribution-contract";
+import { hasCompleteEligibleProviderSupply, REVIEWED_ECONOMIC_SUPPLY_PLANS } from "../safety-score-v9/supply-attribution-contract";
 import { SAFETY_SCORE_V9_CHAIN_SUPPLY_REVIEWED_DEPLOYMENT_SOURCE_ID } from "../safety-score-v9/supply-attribution";
 import { V9_CHAIN_SUPPLY_PROVIDER_SOURCE_ID } from "@shared/types/safety-score-v9";
 import type { V9AssetFactsV3 } from "@shared/types/safety-score-v9-facts";
@@ -27,15 +29,18 @@ import {
   makeXautObservation,
   makeV9FixedInput as exactFixedInput,
   makeV9Extension as extension,
-  v9Status,
   withV9WmReviewedDeploymentAttribution as withWmReviewedDeploymentAttribution,
 } from "../../test-helpers/v9-fixed-input";
 import {
   XAUT_FACT_SET_CLOCK_SEC,
   alphaMeta,
+  m0FactSetFixedInput,
   metaMap,
   rebuildFixed,
-  wmFactSetFixedInput,
+  nullSupplyReviewExtension,
+  rejectedWmAttributionRecord,
+  supplyPoint,
+  wmFactSetFixedInput as wmFixedInput,
   wmFactSetMeta,
   xautFactSetFixedInput,
   xautFactSetMeta,
@@ -54,59 +59,6 @@ const REVIEWED_DEPLOYMENT_CHAIN_SUPPLY_CEILING_SEC =
   DEFAULT_CHAIN_SUPPLY_CEILING_SEC;
 
 afterEach(() => vi.restoreAllMocks());
-
-function nullSupplyReviewExtension(options: {
-  bridge?: "not-applicable" | "missing" | "required";
-  chainSupplyObservedAtSec?: number;
-} = {}) {
-  const value = structuredClone(extension());
-  const asset = value.assets[0]!;
-  asset.supplyReview = null;
-  if (options.bridge === "missing") {
-    asset.economicControlReview = null;
-  } else if (options.bridge === "required") {
-    asset.economicControlReview = {
-      ...asset.economicControlReview!,
-      bridge: {
-        ...asset.economicControlReview!.bridge,
-        status: v9Status("known", "v9.control.bridge-review"),
-      },
-    };
-  }
-  if (options.chainSupplyObservedAtSec !== undefined) {
-    value.sources.chainSupply.observedAtSec = options.chainSupplyObservedAtSec;
-  }
-  return value;
-}
-
-function rejectedWmAttributionRecord(
-  fixed: ReturnType<typeof exactFixedInput>,
-  completedAtSec: number,
-  rejectionCode: "chain-rpc-unavailable" | "deployment-state-unavailable",
-) {
-  return createSupplyAttributionJournalV1({
-    schemaVersion: 1,
-    lane: "supply-attribution",
-    assetId: "wm-m0",
-    attemptId: `supply-attribution:fixture:${completedAtSec}`,
-    sourceId: "wm.reviewed-deployment-unit-partition.v1",
-    sourceOriginClass: "onchain-observation",
-    baseInputGenerationId: fixed.baseInputGenerationId,
-    sourceGeneration: fixed.sourceGeneration,
-    registryFingerprint: fixed.registryFingerprint,
-    routeInventoryDigest: fixed.registryFingerprint,
-    attemptCode: "supply-attribution.collector.attempted",
-    admissionCode: "supply-attribution.admission.rejected-upstream",
-    fallbackCode: "supply-attribution.fallback.aggregate-only",
-    rejectionCode,
-    attemptedAtSec: completedAtSec - 1,
-    completedAtSec,
-    scoringClockSec: fixed.clockSec,
-    sourceObservedAtSec: null,
-    failedRouteId: null,
-    contentSha256: null,
-  });
-}
 
 const XAUT_NON_BRIDGE_CONTROL_CASES = [
   {
@@ -171,14 +123,6 @@ function reviewedXautGroupFixture() {
   };
 }
 
-function wmFixedInput() {
-  return wmFactSetFixedInput({
-    chainSupplyByChain: {},
-    aggregateCirculating: { peggedUSD: 87_020_618.58982982 },
-    omitLiveReserve: true,
-  });
-}
-
 function compileWm(fixed: ReportCardsFixedInput) {
   const baseline = buildSafetyScoreV9BaselineExtension(fixed, {
     metaById: new Map([["wm-m0", { ...wmFactSetMeta(), ...structuredClone(REVIEWED_DEPLOYMENT_CATALOG["wm-m0"]) }]]),
@@ -186,6 +130,48 @@ function compileWm(fixed: ReportCardsFixedInput) {
   const compiled = compileSafetyScoreV9FactSetFromFixedInput(fixed, baseline);
   return { baseline, compiled, wm: compiled.assets[0]! };
 }
+
+describe("M0 provider allocation", () => {
+  it("withholds gross Solana supply from both mint identities and their controls", () => {
+    const assetId = "m-m0";
+    const meta = ACTIVE_META_BY_ID.get(assetId)!;
+    const legacy = "mzerokyEX9TNDoK4o2YZQBDmMzjokAeN6M2g2S3pLJo";
+    const active = "mzerojk9tg56ebsrEAhfkyc9VgKjTW2zDqp6C5mhjzH";
+    const fixed = m0FactSetFixedInput();
+    const baseline = buildSafetyScoreV9BaselineExtension(fixed);
+    const { supply, controls, economicControlReview } = compileSafetyScoreV9FactSetFromFixedInput(fixed, baseline).assets[0]!;
+    const ambiguous = { deploymentRouteKey: "ambiguous-chain:m-m0:solana", reviewState: "unmatched", supplyUsd: 60, supplyShare: 0.6 };
+    expect(supply.selectedBridgeRoutes).toContainEqual(ambiguous);
+    expect(supply).toMatchObject({ circulatingUsd: 100, selectedRouteSupplyShare: 0.4, unknownRouteSupplyShare: 0.6,
+      chainDistribution: { chains: [{ chainId: "ethereum", supplyUsd: 40 }], unattributedSupplyUsd: 60 } });
+    expect(controls.find(c => c.deploymentKey === `solana:${legacy}`)?.materialSupplyShare).toBeNull();
+    expect(economicControlReview.bridge.diagnostics?.unmatchedRowIdentities).toEqual(["Solana"]);
+    expect(fixed.chainCirculatingById[assetId]!.Solana!.current).toBe(60);
+    expect(transferMaterialScope(fixed, assetId, meta, null, undefined, baseline.assets[0]!.supplyReview))
+      .toMatchObject({ materialDeploymentScopeComplete: false, unresolvedMaterialChainIds: ["solana"] });
+    const route = meta.bridgeRouteRisk!.routes!.find(r => r.contractAddress === legacy)!;
+    for (const address of [legacy, active, active.toLowerCase()]) {
+      const routes = [{ ...route, id: `solana:${address}`, contractAddress: address }];
+      const bridgeRouteRisk = { ...meta.bridgeRouteRisk!, routes };
+      expect(hasCompleteEligibleProviderSupply(fixed, assetId, { bridgeRouteRisk, contracts: [{ chain: "solana", address, decimals: 6 }] })).toBe(false);
+      expect(buildSafetyScoreV9SupplyReview(fixed, assetId, bridgeRouteRisk)?.selectedBridgeRoutes).toContainEqual(ambiguous);
+    }
+  });
+  it("still admits the exact Solana wrapper deployment", () => {
+    const meta = ACTIVE_META_BY_ID.get("usdk-kast")!;
+    const fixed = exactFixedInput({ assetId: meta.id, chainSupplyByChain: { solana: supplyPoint(60) } });
+    expect(hasCompleteEligibleProviderSupply(fixed, meta.id, meta)).toBe(true);
+    const contracts = meta.contracts!.map(c => ({ ...c, address: c.address.toLowerCase() }));
+    expect(hasCompleteEligibleProviderSupply(fixed, meta.id, { ...meta, contracts })).toBe(false);
+  });
+  it.each([null, 0, 90, 110])("withholds nonconserving rows while preserving the aggregate %s", total => {
+    const fixed = m0FactSetFixedInput(total);
+    const asset = compileSafetyScoreV9FactSetFromFixedInput(fixed, buildSafetyScoreV9BaselineExtension(fixed)).assets[0]!;
+    expect(asset.supply).toMatchObject({ circulatingUsd: total, chainDistribution: null, selectedBridgeRoutes: [] });
+    if (total !== null) expect(asset.evidence.find(e => e.evidenceId === "m-m0:aggregate-supply")?.freshness.maxAgeSec)
+      .toBe(PROVIDER_CHAIN_SUPPLY_CEILING_SEC);
+  });
+});
 
 describe("Safety Score v9 exact base fact-set adapter — supply attribution", { timeout: V9_EVALUATION_TEST_TIMEOUT_MS }, () => {
   it("aggregates chain aliases and conserves unresolved source supply without price multiplication", () => {
@@ -242,41 +228,19 @@ describe("Safety Score v9 exact base fact-set adapter — supply attribution", {
     expect(supply.unreviewedRouteSupplyShare).toBeNull();
   });
 
-  it("compiles exact wM route shares without bridge-materiality uncertainty", () => {
-    const fixed = withWmReviewedDeploymentAttribution(wmFixedInput());
+  it.each(["fresh", "carried"])("compiles exact wM shares for a %s packet within its window", kind => {
+    const fixed = withWmReviewedDeploymentAttribution(wmFixedInput(), kind === "fresh" ? {} : {
+      observationAgeSec: 45 * 60, carriedForwardFromGenerationId: "gen-prior",
+    });
     const { compiled, wm } = compileWm(fixed);
-
     expect(wm.supply.status.observationState).toBe("known");
     expect(wm.supply.selectedBridgeRoutes).toHaveLength(5);
     expect(wm.supply.selectedRouteSupplyShare).toBe(1);
     expect(wm.supply.unknownRouteSupplyShare).toBe(0);
     expect(wm.supply.unreviewedRouteSupplyShare).toBe(0);
-    expect(wm.gaps.map((gap) => gap.reasonCode)).not.toContain(
-      "runtime-bridge-materiality-unavailable",
-    );
-    expect(
-      wm.evidence.find((evidence) => evidence.evidenceId === "wm-m0:chain-supply"),
-    ).toMatchObject({
-      sourceId: SAFETY_SCORE_V9_CHAIN_SUPPLY_REVIEWED_DEPLOYMENT_SOURCE_ID,
-      freshness: {
-        maxAgeSec: REVIEWED_DEPLOYMENT_CHAIN_SUPPLY_CEILING_SEC,
-      },
-    });
-
-    const evaluated = evaluateV9FactSet(compiled, V9_CANDIDATE_POLICY_V1).assets[0]!;
-    expect(evaluated.scoreInput.pillars.control.reasons.map((reason) => reason.code)).not.toContain(
-      "runtime-bridge-materiality-unavailable",
-    );
-  });
-
-  it("keeps a carried-forward wM packet current through its bounded window (10.26)", () => {
-    const fixed = withWmReviewedDeploymentAttribution(wmFixedInput(), {
-      observationAgeSec: 45 * 60, carriedForwardFromGenerationId: "gen-prior",
-    });
-    const { compiled, wm } = compileWm(fixed);
-    expect(wm.supply.status.observationState).toBe("known");
     expect(wm.gaps.map((gap) => gap.reasonCode)).not.toContain("runtime-bridge-materiality-unavailable");
-    expect(wm.evidence.find((evidence) => evidence.evidenceId === "wm-m0:chain-supply")).toMatchObject({
+    expect(wm.evidence.find(e => e.evidenceId === "wm-m0:chain-supply")).toMatchObject({
+      sourceId: SAFETY_SCORE_V9_CHAIN_SUPPLY_REVIEWED_DEPLOYMENT_SOURCE_ID,
       freshness: { state: "current", maxAgeSec: REVIEWED_DEPLOYMENT_CHAIN_SUPPLY_CEILING_SEC },
     });
     const evaluated = evaluateV9FactSet(compiled, V9_CANDIDATE_POLICY_V1).assets[0]!;
@@ -628,35 +592,14 @@ describe("Safety Score v9 exact base fact-set adapter — supply attribution", {
 
   it("persists null-review outcome ownership and diagnostics for each integration and producer state", () => {
     const cases = [
-      {
-        name: "missing-profile",
-        extension: { bridge: "missing" as const },
-        responsibility: "unresearched" as const,
-        observationState: "bounded-unknown" as const,
-      },
-      {
-        name: "ambiguous-route-join",
-        extension: { bridge: "required" as const },
-        responsibility: "unresearched" as const,
-        observationState: "bounded-unknown" as const,
-      },
-      {
-        name: "stale-review",
-        extension: {
-          bridge: "required" as const,
-          chainSupplyObservedAtSec: AS_OF_SEC - PROVIDER_CHAIN_SUPPLY_CEILING_SEC - 1,
-        },
-        responsibility: "unresearched" as const,
-        observationState: "stale" as const,
-      },
-    ];
-    for (const { name, extension: extensionCase, responsibility, observationState } of cases) {
-      const fixed = exactFixedInput();
-      if (extensionCase.chainSupplyObservedAtSec !== undefined) {
-        // Per-asset evidence owns freshness when its captured observation clock exists.
-        fixed.aggregateCirculatingById.alpha!.observedAtSec = extensionCase.chainSupplyObservedAtSec;
-        fixed.baseInputGenerationId = deriveReportCardsBaseInputGenerationId(fixed);
-      }
+      { name: "missing-profile", bridge: "missing" },
+      { name: "ambiguous-route-join", bridge: "required" },
+      { name: "stale-review", bridge: "required", chainSupplyObservedAtSec: AS_OF_SEC - PROVIDER_CHAIN_SUPPLY_CEILING_SEC - 1 },
+    ] as const;
+    for (const { name, ...extensionCase } of cases) {
+      const observationState = name === "stale-review" ? "stale" : "bounded-unknown";
+      const fixed = exactFixedInput("chainSupplyObservedAtSec" in extensionCase
+        ? { supplyObservedAtSec: extensionCase.chainSupplyObservedAtSec } : {});
       const alpha = compileSafetyScoreV9FactSetFromFixedInput(
         fixed, nullSupplyReviewExtension(extensionCase),
       ).assets[0]!;
@@ -679,7 +622,7 @@ describe("Safety Score v9 exact base fact-set adapter — supply attribution", {
       });
       expect(materialityGap).toMatchObject({
         ownerDomain: "control",
-        responsibility,
+        responsibility: "unresearched",
         observationState,
         evidenceRefIds: ["alpha:chain-supply", "alpha:supply-review-outcome"],
         causeProof: { cause: "U", reason: "not-yet-researched", evidenceRefIds: [] },
@@ -789,10 +732,7 @@ describe("Safety Score v9 exact base fact-set adapter — supply attribution", {
     expect(alpha.supply.status.observationState).toBe("known");
   });
   it("ages a retained per-asset chain-supply observation against the per-source ceiling and names its budget (v10.38)", () => {
-    const chainSupplyByChain = {
-      Ethereum: { current: 4_000_000, circulatingPrevDay: 4_000_000,
-        circulatingPrevWeek: 4_000_000, circulatingPrevMonth: 4_000_000 },
-    };
+    const chainSupplyByChain = { Ethereum: supplyPoint(4_000_000) };
     const compile = (ageSec: number) => {
       const clockSec = AS_OF_SEC + ageSec;
       const fixed = exactFixedInput({
@@ -830,10 +770,7 @@ describe("Safety Score v9 exact base fact-set adapter — supply attribution", {
       : 7 * 86400 + 1;
     const clockSec = AS_OF_SEC + ageSec;
     const observedAtSec = AS_OF_SEC;
-    const chainSupplyByChain = name === "chain" ? {
-      Ethereum: { current: 4_000_000, circulatingPrevDay: 4_000_000,
-        circulatingPrevWeek: 4_000_000, circulatingPrevMonth: 4_000_000 },
-    } : undefined;
+    const chainSupplyByChain = name === "chain" ? { Ethereum: supplyPoint(4_000_000) } : undefined;
     const fixed = exactFixedInput({
       clockSec, chainSupplyByChain: chainSupplyByChain ?? {}, aggregateCirculating: { peggedUSD: 4_000_000 },
       supplyObservedAtSec: observedAtSec,
