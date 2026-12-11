@@ -28,16 +28,12 @@ interface StablecoinIdentity {
   id: string;
 }
 
-export function isCoreAggregateStablecoinId(stablecoinId: string): boolean {
-  return isCoreAggregateListingClass(getListingClass(stablecoinId));
-}
-
 function hasListingClass(stablecoinId: string, listingClass: ListingClass): boolean {
   return getListingClass(stablecoinId) === listingClass;
 }
 
 export function filterCoreAggregateStablecoins<T extends StablecoinIdentity>(rows: readonly T[]): T[] {
-  return rows.filter((row) => isCoreAggregateStablecoinId(row.id));
+  return rows.filter((row) => isCoreAggregateListingClass(getListingClass(row.id)));
 }
 
 export function filterTokenizedFunds<T extends StablecoinIdentity>(rows: readonly T[]): T[] {

@@ -22,7 +22,6 @@ import {
   filterCoreAggregateStablecoins,
   filterTokenizedFunds,
   getCoreAggregateUniverseForTimestamp,
-  isCoreAggregateStablecoinId,
 } from "../aggregate-universe";
 import {
   CORE_AGGREGATE_V1_MEMBERS_SNAPSHOT,
@@ -49,7 +48,7 @@ describe("core stablecoin aggregate universe", () => {
     for (const stablecoin of CORE_AGGREGATE_ACTIVE_STABLECOINS) {
       expect(getListingClass(stablecoin.id)).toBe("core-stablecoin");
       expect(CLIENT_CORE_AGGREGATE_ACTIVE_IDS.has(stablecoin.id)).toBe(true);
-      expect(isCoreAggregateStablecoinId(stablecoin.id)).toBe(true);
+      expect(filterCoreAggregateStablecoins([stablecoin])).toEqual([stablecoin]);
       expect(isTokenizedFundId(stablecoin.id)).toBe(false);
     }
   });
@@ -89,7 +88,6 @@ describe("core stablecoin aggregate universe", () => {
   });
 
   it("fails closed for rows without a listing decision", () => {
-    expect(isCoreAggregateStablecoinId("unreviewed-asset")).toBe(false);
     expect(isTokenizedFundId("unreviewed-asset")).toBe(false);
     expect(filterCoreAggregateStablecoins([{ id: "unreviewed-asset" }])).toEqual([]);
     expect(filterTokenizedFunds([{ id: "unreviewed-asset" }])).toEqual([]);
@@ -142,7 +140,7 @@ describe("core stablecoin aggregate universe", () => {
     expect(CORE_AGGREGATE_V1_MEMBER_IDS.has("susds-sky")).toBe(false);
     for (const [id, date] of Object.entries(CORE_AGGREGATE_V2_POST_CUTOVER_EXIT_DATES)) {
       expect(CORE_AGGREGATE_V1_MEMBER_IDS.has(id)).toBe(true);
-      expect(isCoreAggregateStablecoinId(id)).toBe(false);
+      expect(filterCoreAggregateStablecoins([{ id }])).toEqual([]);
       expect(date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       expect(getCoreAggregatePostCutoverExitSec(id)!).toBeGreaterThan(CORE_STABLECOIN_AGGREGATE_V2_CUTOVER_SEC);
     }
