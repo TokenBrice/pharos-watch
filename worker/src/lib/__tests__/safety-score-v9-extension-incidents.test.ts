@@ -1,6 +1,6 @@
 import { fanOutProviderIncidentReview, isProviderReview, projectNegativeIncidentReview, V9AttributedNegativeIncidentReviewSchema } from "../../../../scripts/lib/safety-score-v9-incident-runtime";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { V9EconomicControlReviewV2 } from "@shared/types/safety-score-v9-facts";
+import { CompiledV9FactSetV3Schema, type V9EconomicControlReviewV2 } from "@shared/types/safety-score-v9-facts";
 import { V9_REVIEW_EVIDENCE_MAX_AGE_SEC } from "@shared/lib/safety-score-v9/evidence";
 import { V9LaneIncidentCertificateSchema, V9NegativeIncidentReviewSchema, V9ProviderIncidentReviewSchema, V9ReviewedIncidentSchema, v9NegativeIncidentReviewTimeSec } from "@shared/types/safety-score-v9-incidents";
 import incidentRegistry from "@shared/data/safety-score-v9/incident-reviews-v1.json";
@@ -9,7 +9,7 @@ import {
   getSafetyScoreV9ReviewedIncidents,
   projectSafetyScoreV9RealizedHolderLossEvents,
   addSafetyScoreV9IncidentEvidence,
-  routeSafetyScoreV9ControlIncidents,
+  routeSafetyScoreV9ControlIncidents as routeControls,
   routeSafetyScoreV9NegativeIncidentReviews as routeNegatives,
   addSafetyScoreV9NegativeIncidentEvidence,
   getSafetyScoreV9NegativeIncidentReviews,
@@ -28,6 +28,8 @@ import {
 import { localRegistrySnapshot, registrySnapshotFingerprint } from "../../../scripts/lib/safety-score-v9-registry";
 import { createReplayFixedInput } from "../../../scripts/__tests__/safety-score-v9-replay.test-support";
 import { normalizeFixedInput } from "../report-cards-fixed-input";
+import { buildSafetyScoreV9Candidate } from "../safety-score-v9/candidate";
+import { V9_EVALUATION_TEST_TIMEOUT_MS } from "../../test-helpers/v9-fixed-input";
 
 const incidentReplayRegistry = localRegistrySnapshot();
 
@@ -55,6 +57,19 @@ const NEGATIVE = V9NegativeIncidentReviewSchema.parse({
   ],
 });
 
+const ROUTE_A = "ethereum:0x1111111111111111111111111111111111111111";
+const ROUTE_B = "base:0x2222222222222222222222222222222222222222";
+
+function bridgeRow(routeId: string, controlKey: string): ControlOverlay {
+  return {
+    ...control(controlKey),
+    controlKind: "bridge",
+    scope: "deployment",
+    deploymentKey: routeId,
+    incidentState: "unknown",
+  };
+}
+
 function unknownMintControl() {
   return { ...control("mint-meta:fixture:controller"), incidentState: "unknown" as const };
 }
@@ -80,7 +95,7 @@ describe("Safety Score v9 independent negative incident routing", () => {
   });
 
   it("matches exact control/deployment scopes and kinds", () => {
-    const target = { ...control("bridge-meta:fixture:controller"), controlKind: "bridge" as const, deploymentKey: "ethereum:0x1111111111111111111111111111111111111111", scope: "deployment" as const, incidentState: "unknown" as const };
+    const target = bridgeRow(ROUTE_A, "bridge-meta:fixture:controller");
     const bridgeReview = { ...NEGATIVE, scope: { kind: "control" as const, controlKey: target.controlKey } };
     expect(routeFixture([target], [bridgeReview])[0]!.incidentState).toBe("none");
     const deploymentReview = V9NegativeIncidentReviewSchema.parse({
@@ -94,18 +109,15 @@ describe("Safety Score v9 independent negative incident routing", () => {
   });
 
   it("isolates deployment incidents from sibling controls", () => {
-    const target = { ...control("bridge:target"), controlKind: "bridge" as const,
-      deploymentKey: "ethereum:0x1111111111111111111111111111111111111111",
-      scope: "deployment" as const, incidentState: "unknown" as const };
-    const sibling = { ...target, controlKey: "bridge:sibling",
-      deploymentKey: "base:0x2222222222222222222222222222222222222222" };
+    const target = bridgeRow(ROUTE_A, "bridge:target");
+    const sibling = bridgeRow(ROUTE_B, "bridge:sibling");
     const original = controlIncidentFixture();
     const incident = V9ReviewedIncidentSchema.parse({
       ...original, assetId: "fixture", status: "active", resolvedAt: null,
       scope: { kind: "deployment", deploymentKey: target.deploymentKey, exposureShare: 0.1 },
       posture: { ...original.posture, controlKinds: ["bridge"], incidentState: "active" },
     });
-    const routed = routeSafetyScoreV9ControlIncidents([target, sibling], mintReview(null), [incident]);
+    const routed = routeControls([target, sibling], mintReview(null), [incident]);
     expect(routed.controls.map((row) => row.incidentState)).toEqual(["active", "unknown"]);
     const negatives = [target, sibling].map((row) => V9NegativeIncidentReviewSchema.parse({
       ...NEGATIVE, reviewId: `negative:${row.controlKey}`,
@@ -114,14 +126,12 @@ describe("Safety Score v9 independent negative incident routing", () => {
     expect(routeNegatives(routed.controls, "fixture", NOW,
       negatives, [incident]).map((row) => row.incidentState)).toEqual(["active", "none"]);
     const root = V9ReviewedIncidentSchema.parse({ ...incident, scope: { kind: "root-claim" } });
-    expect(routeSafetyScoreV9ControlIncidents([target, sibling], mintReview(null), [root])
+    expect(routeControls([target, sibling], mintReview(null), [root])
       .controls.map((row) => row.incidentState)).toEqual(["active", "active"]);
   });
 
   it.each(["active", "mitigated", "resolved"] as const)("routes %s incidents only to their exact control", (status) => {
-    const target = { ...control("bridge-meta:fixture:target"), controlKind: "bridge" as const,
-      deploymentKey: "ethereum:0x1111111111111111111111111111111111111111",
-      scope: "deployment" as const, incidentState: "unknown" as const };
+    const target = bridgeRow(ROUTE_A, "bridge-meta:fixture:target");
     const sibling = { ...target, controlKey: "bridge-meta:fixture:sibling" };
     const root = { ...control("mint-meta:fixture:root"), incidentState: "unknown" as const };
     const wrongKind = { ...target, controlKey: "bridge-meta:fixture:upgrade", controlKind: "upgrade" as const };
@@ -133,7 +143,7 @@ describe("Safety Score v9 independent negative incident routing", () => {
       posture: { ...original.posture, controlKinds: ["bridge"], incidentState: status === "active" ? "active" : "resolved" },
     });
     const baselineMint = mintReview(root.controlKey);
-    const routed = routeSafetyScoreV9ControlIncidents([target, sibling, root, wrongKind], baselineMint, [incident]);
+    const routed = routeControls([target, sibling, root, wrongKind], baselineMint, [incident]);
     expect(routed.controls.map((row) => row.incidentState)).toEqual([status === "active" ? "active" : "resolved", "unknown", "unknown", "unknown"]);
     expect(routed.mintReview).toEqual(baselineMint);
     const negatives = [target, sibling, root].map((row) => V9NegativeIncidentReviewSchema.parse({
@@ -146,7 +156,7 @@ describe("Safety Score v9 independent negative incident routing", () => {
     expect(routeNegatives([target, sibling], "fixture", NOW, negatives, [incident])
       .map((row) => row.incidentState)).toEqual(["unknown", "none"]);
     if (status !== "active") {
-      expect(routeSafetyScoreV9ControlIncidents([target], mintReview(target.controlKey), [incident])
+      expect(routeControls([target], mintReview(target.controlKey), [incident])
         .mintReview.latestResolvedIncidentAtSec).toBe(Date.parse(`${original.remediation.lastVerifiedAt}T00:00:00Z`) / 1_000);
     }
   });
@@ -161,7 +171,7 @@ describe("Safety Score v9 independent negative incident routing", () => {
     const active = V9ReviewedIncidentSchema.parse({ ...historical, status: "active", resolvedAt: null,
       posture: { ...original.posture, incidentState: "active" } });
     for (const incidents of [[historical, active], [active, historical]]) {
-      expect(routeSafetyScoreV9ControlIncidents([target], mintReview(target.controlKey), incidents)
+      expect(routeControls([target], mintReview(target.controlKey), incidents)
         .controls[0]!.incidentState).toBe("active");
     }
   });
@@ -241,9 +251,6 @@ describe("Safety Score v9 independent negative incident routing", () => {
 });
 
 describe("Safety Score v9 authored incident-review identity", () => {
-  const ROUTE_A = "ethereum:0x1111111111111111111111111111111111111111";
-  const ROUTE_B = "base:0x2222222222222222222222222222222222222222";
-
   function runtimeReview(
     scope: unknown,
     overrides: {
@@ -262,16 +269,6 @@ describe("Safety Score v9 authored incident-review identity", () => {
       sources: [["a".repeat(64), "https://example.com/status"]],
       ...overrides,
     });
-  }
-
-  function bridgeRow(routeId: string, controlKey: string): ControlOverlay {
-    return {
-      ...control(controlKey),
-      controlKind: "bridge",
-      scope: "deployment",
-      deploymentKey: routeId,
-      incidentState: "unknown",
-    };
   }
 
   function authored(
@@ -923,34 +920,58 @@ function control(controlKey: string): ControlOverlay {
 
 
 describe("Safety Score v9 domain-routed incident adapter", () => {
+  it.each([-1, 0, 1])("separates USDT and DAI history from authority at review expiry %i s", (offset) => {
+    const reviewedAtSec = Date.parse("2026-10-11") / 1_000;
+    const clockSec = reviewedAtSec + V9_REVIEW_EVIDENCE_MAX_AGE_SEC + offset;
+    const fixedInput = createReplayFixedInput(clockSec, { activeAssetIds: ["usdt-tether", "dai-makerdao"] });
+    const result = buildSafetyScoreV9Candidate({ fixedInput, publishedAtSec: clockSec });
+    expect(result.quarantines).toEqual([]);
+    for (const asset of result.compiledFacts.assets) {
+      const { mint, bridge } = asset.economicControlReview;
+      expect([mint.status.observationState, bridge.status.observationState]).toEqual(["stale", "stale"]);
+      const history = asset.controlIncidentHistory!;
+      const refs = history.flatMap((event) => event.evidenceRefIds);
+      const expiring = asset.evidence.filter((row) => refs.includes(row.evidenceId) && row.observedAtSec === reviewedAtSec);
+      expect(expiring.length).toBeGreaterThan(0);
+      expect(expiring.every((row) => row.freshness.state === (offset > 0 ? "stale" : "current"))).toBe(true);
+      expect([asset.controlStatus, mint.status, ...asset.controls.map((row) => row.status)]
+        .some((status) => status.evidenceRefIds.some((id) => refs.includes(id)))).toBe(false);
+      const active = getSafetyScoreV9ReviewedIncidents(asset.assetId, clockSec).flatMap((row) =>
+        row.domain === "control" && row.status === "active" && row.scope.kind === "control"
+          ? [{ incidentId: row.incidentId, controlKey: row.scope.controlKey }] : []);
+      expect(active.length).toBeGreaterThan(0);
+      const evaluation = result.evaluatedSet.assets.find((row) => row.assetId === asset.assetId)!;
+      for (const { incidentId, controlKey } of active) {
+        expect(history.find((row) => row.incidentId === incidentId)?.controlKeys).toEqual([controlKey]);
+        expect(asset.controls.find((row) => row.controlKey === controlKey)?.incidentState).toBe("active");
+        expect(evaluation.control.structuralFailures).toContainEqual(expect.objectContaining({
+          kind: "active-control-incident", controlKeys: [controlKey],
+        }));
+      }
+    }
+    const dai = result.compiledFacts.assets.find((asset) => asset.assetId === "dai-makerdao")!;
+    expect(dai.controls.some((row) => row.incidentState === "unknown" &&
+      row.factorStatuses?.incidentState?.observationState === "missing")).toBe(true);
+    if (offset === 1) {
+      const broken = structuredClone(result.compiledFacts);
+      broken.assets[0]!.controlIncidentHistory!.pop();
+      expect(() => CompiledV9FactSetV3Schema.parse(broken)).toThrow(/Unreferenced evidence/);
+    }
+  }, V9_EVALUATION_TEST_TIMEOUT_MS);
 
-
-  it("routes USDp/ZSD into resolved control history", () => {
-    const usdp = routeSafetyScoreV9ControlIncidents(
-      [control("mint:usdp")],
-      mintReview("mint:usdp"),
-      getSafetyScoreV9ReviewedIncidents("usdp-parallel", CLOCK_SEC),
-    );
-    expect(usdp.controls[0]!.incidentState).toBe("resolved");
-    expect(usdp.mintReview.latestResolvedIncidentAtSec).toBe(
-      Date.parse("2026-07-02T00:00:00.000Z") / 1_000,
-    );
-
-    const zsd = routeSafetyScoreV9ControlIncidents(
-      [control("mint:zsd-consensus")],
-      mintReview(null),
-      getSafetyScoreV9ReviewedIncidents("zsd-zephyr-protocol", CLOCK_SEC),
-    );
-    expect(zsd.controls[0]!.incidentState).toBe("resolved");
-    expect(zsd.mintReview.latestResolvedIncidentAtSec).toBe(
-      Date.parse("2025-08-27T00:00:00.000Z") / 1_000,
-    );
+  it.each([
+    ["usdp-parallel", "mint:usdp", "mint:usdp", "2026-07-02"],
+    ["zsd-zephyr-protocol", "mint:zsd-consensus", null, "2025-08-27"],
+  ] as const)("routes %s into resolved control history", (id, key, mintKey, resolved) => {
+    const routed = routeControls([control(key)], mintReview(mintKey),
+      getSafetyScoreV9ReviewedIncidents(id, CLOCK_SEC));
+    expect(routed.controls[0]!.incidentState).toBe("resolved");
+    expect(routed.mintReview.latestResolvedIncidentAtSec).toBe(Date.parse(resolved) / 1_000);
   });
-
 
   it("does not route a wrapper-local incident through control", () => {
     const baselineControl = control("mint:fixture");
-    const routed = routeSafetyScoreV9ControlIncidents(
+    const routed = routeControls(
       [baselineControl],
       mintReview(baselineControl.controlKey),
       getSafetyScoreV9ReviewedIncidents("sdola-inverse-finance", CLOCK_SEC),
@@ -1083,76 +1104,58 @@ async function loadIncidents(incidents: unknown[]) {
   vi.doMock(registryPath, () => ({
     default: { schemaVersion: 1, digest: incidentRuntime.digest, incidents, negativeReviews: [] },
   }));
-  return import("../safety-score-v9/extension-incidents");
+  const { getSafetyScoreV9ReviewedIncidents: read, projectSafetyScoreV9RealizedHolderLossEvents: project } =
+    await import("../safety-score-v9/extension-incidents");
+  return { read, losses: (id: string, sec: number) => project(read(id, sec), sec) };
 }
 
 describe("reviewed incident resolution admission", () => {
-  it("quarantines a future resolution only for its owning asset", async () => {
-    const registry = structuredClone(incidentRuntime);
-    const incident = registry.incidents.find((row) => row.assetId === "usdp-parallel")!;
-    Object.assign(incident, {
-      status: "resolved", resolvedAt: "2027-01-01",
-      remediation: { ...incident.remediation, state: "verified" },
-    });
-    vi.resetModules();
-    vi.doMock(registryPath, () => ({ default: registry }));
-    const { getSafetyScoreV9ReviewedIncidents } = await import("../safety-score-v9/extension-incidents");
-    // Replace the generated projection actually consumed at module load.
-    const clockSec = Date.parse("2026-10-01T00:00:00Z") / 1000;
-    expect(() => getSafetyScoreV9ReviewedIncidents("usdp-parallel", clockSec)).toThrow(
-      expect.objectContaining({ name: "ReviewedRegistryEntryError", path: expect.stringMatching(/incidentReviews\.incidents\.\d+\.resolvedAt/) }),
-    );
-    expect(getSafetyScoreV9ReviewedIncidents("zsd-zephyr-protocol", clockSec)).toEqual(
-      incidentRuntime.incidents.filter((row) => row.assetId === "zsd-zephyr-protocol"),
-    );
-  });
-
-  it("does not admit a chronology-valid future resolution before its own review clock", async () => {
-    const registry = structuredClone(incidentRuntime);
-    const incident = registry.incidents.find((row) => row.assetId === "usdp-parallel")!;
-    Object.assign(incident, {
-      status: "resolved", resolvedAt: "2027-01-01", reviewedAt: "2027-01-01",
-      remediation: { ...incident.remediation, state: "verified", lastVerifiedAt: "2027-01-01" },
-    });
-    vi.resetModules();
-    vi.doMock(registryPath, () => ({ default: registry }));
-    // A static import would bypass this test's module-load projection replacement.
-    const { getSafetyScoreV9ReviewedIncidents } = await import("../safety-score-v9/extension-incidents");
-    const beforeReview = Date.parse("2026-10-01T00:00:00Z") / 1_000;
-    expect(getSafetyScoreV9ReviewedIncidents("usdp-parallel", beforeReview)).toEqual([]);
-    expect(getSafetyScoreV9ReviewedIncidents("zsd-zephyr-protocol", beforeReview)).toEqual(
-      incidentRuntime.incidents.filter((row) => row.assetId === "zsd-zephyr-protocol"),
-    );
-    expect(getSafetyScoreV9ReviewedIncidents("usdp-parallel", Date.parse("2027-01-01T00:00:00Z") / 1_000))
-      .toMatchObject([{ status: "resolved", resolvedAt: "2027-01-01" }]);
+  const clockSec = Date.parse("2026-10-22") / 1_000;
+  it.each([true, false])("isolates future resolution with valid chronology %s", async (valid) => {
+    const incidents = structuredClone(incidentRuntime.incidents);
+    const id = "usdp-parallel";
+    const incident = incidents.find((row) => row.assetId === id)!;
+    const resolvedAt = "2027-01-01";
+    Object.assign(incident, { status: "resolved", resolvedAt });
+    incident.remediation.state = "verified";
+    if (valid) {
+      incident.reviewedAt = resolvedAt;
+      incident.remediation.lastVerifiedAt = resolvedAt;
+    }
+    const { read } = await loadIncidents(incidents);
+    const before = Date.parse("2026-10-01") / 1_000;
+    if (valid) {
+      expect(read(id, before)).toEqual([]);
+      expect(read(id, Date.parse(resolvedAt) / 1_000)).toMatchObject([{ status: "resolved", resolvedAt }]);
+    } else {
+      expect(() => read(id, before)).toThrow(expect.objectContaining({
+        name: "ReviewedRegistryEntryError", path: expect.stringMatching(/incidentReviews\.incidents\.\d+\.resolvedAt/),
+      }));
+    }
+    const peer = "zsd-zephyr-protocol";
+    expect(read(peer, before)).toEqual(incidentRuntime.incidents.filter((row) => row.assetId === peer));
   });
 
   it("quarantines duplicate identities per owning asset", async () => {
     const first = fixtureIncident("fixture-first");
     const second = fixtureIncident("fixture-second");
     const unaffected = fixtureIncident("fixture-unaffected", "fixture-distinct");
-    const { getSafetyScoreV9ReviewedIncidents } = await loadIncidents([first, second, unaffected]);
-    const clockSec = Date.parse("2026-10-22T00:00:00Z") / 1_000;
+    const { read } = await loadIncidents([first, second, unaffected]);
     for (const assetId of [first.assetId, second.assetId]) {
-      expect(() => getSafetyScoreV9ReviewedIncidents(assetId, clockSec)).toThrow(
+      expect(() => read(assetId, clockSec)).toThrow(
         expect.objectContaining({ name: "ReviewedRegistryEntryError" }),
       );
     }
-    expect(getSafetyScoreV9ReviewedIncidents(unaffected.assetId, clockSec)).toEqual([unaffected]);
+    expect(read(unaffected.assetId, clockSec)).toEqual([unaffected]);
   });
 
   it("projects only source-admitted quantified events after the original review clock", async () => {
     const loss = { ...fixtureIncident(), realizedHolderLossPct: 2.95 };
     const covered = fixtureIncident(loss.assetId, "fixture-covered-loss");
-    const { getSafetyScoreV9ReviewedIncidents, projectSafetyScoreV9RealizedHolderLossEvents } =
-      await loadIncidents([loss, covered]);
-    const reviewedAtSec = Date.parse(`${loss.reviewedAt}T00:00:00Z`) / 1_000;
-    expect(projectSafetyScoreV9RealizedHolderLossEvents(
-      getSafetyScoreV9ReviewedIncidents(loss.assetId, reviewedAtSec - 1), reviewedAtSec - 1,
-    )).toEqual([]);
-    expect(projectSafetyScoreV9RealizedHolderLossEvents(
-      getSafetyScoreV9ReviewedIncidents(loss.assetId, reviewedAtSec), reviewedAtSec,
-    )).toEqual([{
+    const { losses } = await loadIncidents([loss, covered]);
+    const reviewedAtSec = Date.parse(loss.reviewedAt) / 1_000;
+    expect(losses(loss.assetId, reviewedAtSec - 1)).toEqual([]);
+    expect(losses(loss.assetId, reviewedAtSec)).toEqual([{
       incidentId: loss.incidentId,
       assetId: loss.assetId,
       scope: loss.scope,
@@ -1172,9 +1175,8 @@ describe("reviewed incident resolution admission", () => {
         : defect === "future-source"
           ? { ...incident, primarySources: [{ ...incident.primarySources[0], publishedAt: "2027-01-01" }] }
           : { ...incident, status: "resolved", resolvedAt: "2026-06-11" };
-      const { getSafetyScoreV9ReviewedIncidents } = await loadIncidents([invalid]);
-      expect(() => getSafetyScoreV9ReviewedIncidents(incident.assetId,
-        Date.parse("2026-10-22T00:00:00Z") / 1_000)).toThrow(
+      const { read } = await loadIncidents([invalid]);
+      expect(() => read(incident.assetId, clockSec)).toThrow(
         expect.objectContaining({ name: "ReviewedRegistryEntryError" }),
       );
     },

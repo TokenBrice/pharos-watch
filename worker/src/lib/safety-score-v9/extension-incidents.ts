@@ -706,8 +706,13 @@ export function projectSafetyScoreV9RealizedHolderLossEvents(
   return events;
 }
 
+export function controlIncidentEvidenceKey(incident: V9ControlIncident) {
+  return `control:incident:${incident.incidentId}` as const;
+}
+
 function incidentComponentKeys(incident: V9ReviewedIncident): readonly ReviewEvidenceComponentKey[] {
-  if (incident.domain === "control") return ["control", "economic-control:mint"];
+  // The event survives review expiry, but cannot substantiate a live authority.
+  if (incident.domain === "control") return [controlIncidentEvidenceKey(incident)];
   if (incident.domain === "wrapper-local") {
     return [
       "wrapper-local:shareAccountingNavOracle",
