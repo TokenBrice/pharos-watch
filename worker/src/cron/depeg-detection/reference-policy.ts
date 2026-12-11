@@ -59,6 +59,16 @@ export function sourceObservationClock(asset: PegAssetBase | undefined): number 
     asset.priceSource !== "cached" ? clock! : null;
 }
 
+/** The oldest agreeing leg dates a DEX consensus even when its mode is local_fetch.
+ * This orders observations only. Reference admission and escalation still require upstream time. */
+export function retainedDexObservation(asset: PegAssetBase, now: number) {
+  if (asset.priceObservedAtMode === undefined && asset.priceObservedAt === undefined) return undefined;
+  if (!getPrimaryTrustSources(asset).some((key) => key === "dex-promoted" || key.endsWith("-dex"))) return undefined;
+  const at = asset.priceObservedAt;
+  return { observedAt: asset.priceSource !== "cached" && at != null && Number.isSafeInteger(at) && at > 0 &&
+    at <= now && now - at <= DEPEG_PRIMARY_PRICE_MAX_AGE_SEC ? at : null };
+}
+
 export function observationPegMeta(asset: DepegPricingAsset, meta: WorkerStablecoinMetaView | undefined) {
   if (!meta || asset.id !== "xagm-matrixdock") return meta;
   const receipt = asset.commodityEntitlement;
