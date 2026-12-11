@@ -60,7 +60,7 @@ import { buildSafetyScoreV9LenderCollateralProjection } from "../safety-score-v9
 import { sha256Hex } from "@shared/lib/sha256";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import { compareCodeUnits } from "@shared/lib/compare";
-import { SAFETY_SCORE_V9_STABLECOINS_CAPTURE_MAX_AGE_SEC } from "../../cron/compute-safety-score-v9";
+import { SAFETY_SCORE_V9_STABLECOINS_CAPTURE_MAX_AGE_SEC } from "../safety-score-v9/input-admission";
 import { createV9CaptureDexSnapshot, buildNativeSafetyScoreV9Capture } from "./safety-score-v9-capture.test-support";
 
 function currentHealth(previous: { publicationGenerationId: string; publishedAtSec: number }): V9PublicationHealth {
