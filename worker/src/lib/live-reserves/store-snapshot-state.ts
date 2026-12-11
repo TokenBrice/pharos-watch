@@ -1,3 +1,4 @@
+import { hasAccountableBookEvidence } from "./accountable-evidence";
 import { LIVE_RESERVE_FRESHNESS_SEC } from "../live-reserve-policy";
 import { computeLiveReserveConfigFingerprint, getLiveReserveAdapterDefinition } from "@shared/lib/live-reserve-adapters";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
@@ -174,7 +175,10 @@ export function evaluateLiveReserveAdmission(
     reasons.push("missing-snapshot");
     return { eligible: false, reasons, freshness: null };
   }
-  if (!hasConsistentSnapshotState(syncState, record)) reasons.push("inconsistent-snapshot");
+  if (!hasConsistentSnapshotState(syncState, record)
+    || (config?.adapter === "accountable" && !hasAccountableBookEvidence(
+      record.metadata, config.params?.bucket === "exposure_split", record.fetchedAt,
+    ))) reasons.push("inconsistent-snapshot");
   if (config) {
     if (typeof record.configFingerprint !== "string"
       || !/^[a-f0-9]{64}$/.test(record.configFingerprint)

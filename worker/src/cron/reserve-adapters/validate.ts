@@ -341,12 +341,12 @@ export function validateAdapterOutput(input: ValidationInput, options?: Validati
   if (maxSourceAgeSec != null && sourceTimestamp != null) {
     const ageSec = now - sourceTimestamp;
     if (ageSec > maxSourceAgeSec) {
-      warnings.push(
-        reserveDegradedWarning(
-          "stale-source-data",
-          `Upstream reserve source timestamp is ${ageSec}s old${adapterLabel} (max ${maxSourceAgeSec}s)`,
-        ),
-      );
+      const message = `Upstream reserve source timestamp is ${ageSec}s old${adapterLabel} (max ${maxSourceAgeSec}s)`;
+      // A republished expired split must not displace a newer verified composition.
+      if (options?.adapter?.key === "accountable" && input.metadata?.bucket === "exposure_split") {
+        return { valid: false, warnings: [...warnings, reserveFatalWarning("stale-source-data", message)] };
+      }
+      warnings.push(reserveDegradedWarning("stale-source-data", message));
     }
   } else if (maxSourceAgeSec != null && !policyIsUnverifiedOnly && freshnessMode !== "not-applicable") {
     warnings.push(
