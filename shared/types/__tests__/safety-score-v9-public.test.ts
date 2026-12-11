@@ -54,6 +54,12 @@ describe("Compact public cause contracts", () => {
     const ceiling = structuredClone(card);
     ceiling.breakdowns!.backing.components[0]!.admittedScoreCeiling = 40;
     expect([ok({ ...payload, cards: [ceiling] }), reader.card.safeParse(ceiling).success]).toEqual([true, false]);
+    const deployment = deploymentResponse();
+    const row = deployment.cards[0]!.scoreTrace.deploymentRisk.adjustments[0]!;
+    row.allocation = { method: "worst-loss-first", basis: "bounded-uncertainty", measuredExposureShare: null, fullOverlapShare: 0 };
+    expect([ok(deployment), reader.response.safeParse(deployment).success]).toEqual([true, false]);
+    row.allocation.basis = "measured-adverse";
+    expect(ok(deployment)).toBe(false);
     card.pillars.backing.reasons[0] = { ...card.pillars.backing.reasons[0]!, negligibleDexRoute: true } as typeof card.pillars.backing.reasons[0];
     expect(reader.card.safeParse(card).success).toBe(false);
     expect(V9ReasonCodeSchema.options).toEqual([...PRE_DUST_REASON_CODES, "expired-reviewed-reserve-composition", "tokenized-fund-not-graded"]);

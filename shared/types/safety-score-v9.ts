@@ -5,7 +5,7 @@ import { MECHANISM_ARCHETYPE_VALUES } from "./stablecoin-taxonomy";
 import { V9EvidenceResponsibilitySchema } from "./safety-score-v9-fact-primitives";
 import { BRIDGE_ROUTE_RISK_TIER_VALUES } from "./bridge-risk";
 import { ORACLE_RISK_TIER_VALUES } from "./oracle-risk";
-import { issue, ScoreSchema } from "./safety-schema-primitives";
+import { FractionSchema, issue, ScoreSchema } from "./safety-schema-primitives";
 import { V9SupplyAttributionPolicySchema } from "./safety-score-v9-supply-attribution";
 import {
   SAFETY_SCORE_V9_DEPLOYMENT_SUPPLY_CENSUS_MODEL,
@@ -195,6 +195,8 @@ const V9StructuralSignalSchema = z
       .optional(),
     exposureKey: z.string().min(1).optional(),
     riskEventKey: z.string().min(1).optional(),
+    /** Only identifiable units in the reconciled supply partition. A conservative remainder has no row. */
+    holdingSlices: z.array(z.object({ key: z.string().min(1), share: FractionSchema }).strict()).optional(),
     recoveryPath: z
       .enum([
         "none",

@@ -511,7 +511,7 @@ function assertPreviousReaderSource() {
     reasonCodes: policy.reasonRegistry.filter(reason => reason.defaultTreatment !== "diagnostic" && PRE_DUST_REASON_CODES.includes(reason.code)).map(reason => reason.code),
   }));
   // The digest pins the reviewed reader closure. Git history records the schema changes behind each refresh.
-  if (hash.digest("hex") !== "4431d56868911be8d928fa630ce6880d246ca103f7fea0761c6bc71be34c9c74") throw new Error("Pre-dust reader source/refinement inputs changed");
+  if (hash.digest("hex") !== "15af8e91f3ea2467fbc39fbc802a59f52e744d2d105be54d0ce8b8ed27026548") throw new Error("Pre-dust reader source/refinement inputs changed");
 }
 
 export async function previousReader() {
@@ -539,6 +539,9 @@ export async function previousReader() {
     const { SafetyScoreV9CurrentResponseSchema } = await import("../safety-score-v9-publication-response");
     // The frozen strict breakdown had no v10.48 admittedScoreCeiling field.
     const card = current.superRefine((value, ctx) => {
+      if (value.scoreTrace.deploymentRisk.adjustments.some((row) => row.allocation !== undefined)) {
+        ctx.addIssue({ code: "custom", message: "Pre-dust adjustments have no allocation field" });
+      }
       const exit = value.breakdowns?.exit;
       const capacity = exit?.primaryRoute?.capacity;
       if (capacity?.payoutAssets !== undefined || capacity?.inputCapacityUsd !== undefined || capacity?.testedNotionalUsd !== undefined || capacity?.costEvidence !== undefined ||
