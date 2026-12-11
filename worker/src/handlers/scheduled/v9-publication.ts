@@ -38,6 +38,7 @@ export function buildV9PublicationSlotGroups(
                 runtime.db,
                 windowSignal,
                 executionWindow.deadlineMs,
+                { expectedPublicationGenerationId: executionWindow.secondChance?.publicationGenerationId ?? undefined },
               );
               if (queueMode === "on" && (recovered.status === "ok" || recovered.status === "skipped_neutral")) {
                 const parsedMeta = parseJsonObjectWithSchema(recovered.metadata, RecoveredMaterializationMetadataSchema);

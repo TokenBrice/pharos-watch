@@ -7,6 +7,7 @@ import type { SafetyScoreV9CurrentResponse } from "@shared/types/safety-score-v9
 import { primaryV9NotRatedReason } from "@shared/types/safety-score-v9-public-attribution";
 import { throwIfAborted } from "../abort";
 import { executeAtomicBatch } from "../db";
+import type { V9EvalRunRow } from "./chunked-eval-store";
 import { logWorkerEvent } from "../structured-log";
 import {
   parseSafetyScoreV9Publication,
@@ -153,6 +154,11 @@ async function loadStoredSafetyScoreV9PublicationReference(
 
 export interface PersistSafetyScoreV9PublicationInput {
   publication?: SafetyScoreV9CurrentResponse;
+  queueFence?: {
+    run: Pick<V9EvalRunRow, "run_id" | "execution_generation" | "execution_owner" | "quarantine_epoch" |
+      "worker_version" | "accepted_baseline_generation_id">;
+    deadlineMs: number;
+  };
   buildAcceptedProjections?: (publication: Readonly<SafetyScoreV9CurrentResponse>) => { baseline: string; lender: string; cohort: string };
   publicationReplayCaptureValue?: string;
   publicationReplayBaseValue?: string;
@@ -482,10 +488,11 @@ export async function persistSafetyScoreV9Publication(
        END`,
   );
   const statements: D1PreparedStatement[] = [];
+  let canonicalValue: string | null = null;
   if (publicationValue !== null) {
     // Always sharded: an admitted stored value can exceed D1's 2 MB row limit.
     const sharded = shardSafetyScoreV9PublicationStoredValue(publicationValue);
-    const canonicalValue = sharded.envelope;
+    canonicalValue = sharded.envelope;
     if (input.work) input.work.publicationChunks = sharded.chunks.length;
     statements.push(...shardedSafetyScoreV9PublicationChunkStatements(
       db, sharded, publicationPayloadSha256!, input.publicationClockSec,
@@ -627,11 +634,48 @@ export async function persistSafetyScoreV9Publication(
       input.publicationClockSec,
     ),
   );
+  const fence = input.queueFence;
+  if (fence) {
+    const { run } = fence;
+    // The predecessor CAS above protects the row observed during serialization.
+    // Also bind it to the baseline used for scoring, then check ownership *inside*
+    // the same transaction. A failed predicate violates cache.value NOT NULL,
+    // rolling back every chunk, projection, selection marker and sidecar.
+    const predecessor = health.status === "current"
+      ? priorPublication?.publicationGenerationId ?? null : health.acceptedPublicationGenerationId;
+    statements.push(db.prepare(
+      `INSERT INTO cache (key, value, updated_at)
+       SELECT ?, NULL, ? WHERE NOT EXISTS (
+         SELECT 1 FROM v9_eval_runs
+          WHERE run_id = ? AND state = 'active' AND stage = 'committing'
+            AND execution_generation = ? AND execution_owner = ?
+            AND quarantine_epoch = ? AND worker_version = ?
+            AND accepted_baseline_generation_id IS ? AND accepted_baseline_generation_id IS ?
+       )`,
+    ).bind(SAFETY_SCORE_V9_CACHE_KEYS.publicationAttempt, input.publicationClockSec,
+      run.run_id, run.execution_generation, run.execution_owner, run.quarantine_epoch, run.worker_version,
+      run.accepted_baseline_generation_id, predecessor));
+    if (Date.now() >= fence.deadlineMs) throw new DOMException("V9 commit deadline expired", "TimeoutError");
+  }
   if (input.timing) input.timing.persistPrepare = Date.now() - prepareStartedAtMs;
   if (input.work) input.work.commitStatements = statements.length;
   const commitStartedAtMs = Date.now();
   try {
     await executeAtomicBatch(db, statements, { signal: input.signal });
+  } catch (error) {
+    if (!fence || !canonicalValue || input.signal?.aborted || Date.now() >= fence.deadlineMs) throw error;
+    // A transport failure may follow a durable commit. Confirm the exact small
+    // sharded envelope (including digest), health and current owner before advancing.
+    const { run } = fence;
+    const confirmed = await db.prepare(
+      `SELECT 1 AS committed FROM cache p JOIN cache h ON h.key = ? JOIN v9_eval_runs r ON r.run_id = ?
+        WHERE p.key = ? AND p.value = ? AND p.updated_at = ? AND h.value = ? AND h.updated_at = ?
+          AND r.state = 'active' AND r.stage = 'committing'
+          AND r.execution_generation = ? AND r.execution_owner = ?`,
+    ).bind(SAFETY_SCORE_V9_CACHE_KEYS.publicationHealth, run.run_id, SAFETY_SCORE_V9_CACHE_KEYS.publication,
+      canonicalValue, input.publicationClockSec, healthValue, input.publicationClockSec,
+      run.execution_generation, run.execution_owner).first<{ committed: number }>();
+    if (confirmed?.committed !== 1) throw error;
   } finally {
     if (input.timing) input.timing.persistCommit = Date.now() - commitStartedAtMs;
   }

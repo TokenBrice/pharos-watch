@@ -594,6 +594,7 @@ export async function supersedeActiveV9EvalRuns(
               SET state = 'superseded',
                   stage = 'superseded',
                   superseded_by_run_id = ?,
+                  failure_reason = 'newer-evaluation-seeded',
                   updated_at = ?,
                   finished_at = ?
             WHERE run_id = ?
@@ -615,39 +616,38 @@ export async function supersedeActiveV9EvalRuns(
   return runIds;
 }
 
-export async function markV9EvalRunFailedAndPrune(
+export async function stopV9EvalRunAndPrune(
   db: D1Database,
   runId: string,
   reason: string,
   nowSec: number,
-  signal?: AbortSignal,
-  fence?: { expectedGeneration: number; expectedQuarantineEpoch?: number },
+  signal: AbortSignal | undefined,
+  fence: { expectedGeneration: number; expectedQuarantineEpoch: number },
+  terminal: "failed" | "superseded" = "failed",
 ): Promise<boolean> {
   throwIfAborted(signal);
-  const expectedGeneration = fence?.expectedGeneration ?? null;
-  const expectedQuarantineEpoch = fence?.expectedQuarantineEpoch ?? null;
+  const { expectedGeneration, expectedQuarantineEpoch } = fence;
   const results = await runWithOverloadRetry(
     () =>
       db.batch([
         db.prepare(
           `UPDATE v9_eval_runs
-              SET state = 'failed',
-                  stage = 'failed',
+              SET state = ?,
+                  stage = ?,
                   failure_reason = ?,
                   updated_at = ?,
                   finished_at = ?
             WHERE run_id = ?
               AND state = 'active'
-              AND (? IS NULL OR execution_generation = ?)
-              AND (? IS NULL OR quarantine_epoch = ?)`,
+              AND execution_generation = ?
+              AND quarantine_epoch = ?`,
         ).bind(
+          terminal, terminal,
           reason.slice(0, 500),
           nowSec,
           nowSec,
           runId,
           expectedGeneration,
-          expectedGeneration,
-          expectedQuarantineEpoch,
           expectedQuarantineEpoch,
         ),
         db.prepare(
@@ -656,16 +656,15 @@ export async function markV9EvalRunFailedAndPrune(
               AND EXISTS (
                 SELECT 1 FROM v9_eval_runs
                  WHERE run_id = ?
-                   AND state = 'failed'
-                   AND (? IS NULL OR execution_generation = ?)
-                   AND (? IS NULL OR quarantine_epoch = ?)
+                   AND state = ?
+                   AND execution_generation = ?
+                   AND quarantine_epoch = ?
               )`,
         ).bind(
           runId,
           runId,
+          terminal,
           expectedGeneration,
-          expectedGeneration,
-          expectedQuarantineEpoch,
           expectedQuarantineEpoch,
         ),
       ]),
@@ -806,7 +805,9 @@ export async function claimActiveV9EvalRunForCronResume(
     signal,
   );
   if (update.meta.changes !== 1) return null;
-  return loadV9EvalRun(db, input.runId, signal);
+  const claimed = await loadV9EvalRun(db, input.runId, signal);
+  return claimed?.state === "active" && claimed.execution_owner === input.owner &&
+    claimed.execution_generation === input.expectedGeneration + 1 ? claimed : null;
 }
 
 function expectedRunStageForMessage(stage: V9ContinuationMessage["stage"]): V9EvalRunStage {
@@ -865,13 +866,15 @@ export async function claimV9Continuation(
     run.registry_fingerprint !== input.currentRegistryFingerprint ||
     run.policy_digest !== currentPolicyDigest;
   if (buildDrift) {
-    await markV9EvalRunFailedAndPrune(db, run.run_id, "build-drift-aborted", nowSec);
+    await stopV9EvalRunAndPrune(db, run.run_id, "build-drift-aborted", nowSec, undefined,
+      { expectedGeneration: run.execution_generation, expectedQuarantineEpoch: run.quarantine_epoch });
     return { status: "build-drift", runId: run.run_id, reason: "build-drift-aborted" };
   }
 
   const runningWorkerVersion = normalizeWorkerVersion(input.workerVersion);
   if (!workerVersionsMatch(run.worker_version, runningWorkerVersion)) {
-    await markV9EvalRunFailedAndPrune(db, run.run_id, "worker-version-drift-aborted", nowSec);
+    await stopV9EvalRunAndPrune(db, run.run_id, "worker-version-drift-aborted", nowSec, undefined,
+      { expectedGeneration: run.execution_generation, expectedQuarantineEpoch: run.quarantine_epoch });
     return { status: "build-drift", runId: run.run_id, reason: "worker-version-drift-aborted" };
   }
 

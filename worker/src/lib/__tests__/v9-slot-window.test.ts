@@ -5,8 +5,7 @@ import { persistSafetyScoreV9Publication } from "../safety-score-v9/publication-
 import { makeWorkerSafetyScoreV9Publication } from "../../test-helpers/report-cards-v9";
 import { currentInput } from "./safety-score-v9-publication-store.test-support";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { makeNoopD1 } from "../../test-helpers/noop-d1";
-import { createLatestSchemaFixtureTracker, type createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
+import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { V9_PUBLIC_MATERIALIZATION_CACHE_KEY, V9_PUBLIC_REPRESENTATION_VERSION } from "@shared/types/report-cards-v9-materialization";
 
 const leaseMocks = vi.hoisted(() => ({ runCronWithLease: vi.fn() }));
@@ -26,6 +25,10 @@ import {
 } from "../v9-slot-window";
 import { SAFETY_SCORE_V9_CACHE_KEYS } from "../safety-score-v9/publication-health";
 
+import type { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
+import { makeNoopD1 } from "../../test-helpers/noop-d1";
+import { mockSuccessfulCronLease } from "../../test-helpers/scheduled-runtime.test-support";
+
 interface CoreSlotFixture {
   state: string;
   result_status: string | null;
@@ -35,7 +38,6 @@ interface CoreSlotFixture {
 type SqliteDb = ReturnType<typeof createLatestSchemaSqlite>["sqlite"];
 
 const OK_CORE: CoreSlotFixture = { state: "finished", result_status: "ok", worker_version: "worker-v2" };
-const fixtures = createLatestSchemaFixtureTracker();
 const ts = (iso: string) => Date.parse(iso);
 const sec = (iso: string) => Math.floor(Date.parse(iso) / 1_000);
 
@@ -46,12 +48,22 @@ function atTime(iso: string, offsetMs = 1_000): number {
   return scheduledTimeMs;
 }
 
-function dbWithCoreSlot(row: CoreSlotFixture | null, stablecoinsPublication: { published_at: number } | null = null) {
-  const first = vi.fn().mockResolvedValueOnce(row).mockResolvedValueOnce(stablecoinsPublication).mockResolvedValue(null);
+/** The window reads several scalar results in sequence and defaults to no row. */
+function slotDb(...rows: unknown[]) {
+  const first = vi.fn().mockResolvedValue(null);
+  for (const row of rows) {
+    if (row instanceof Error) first.mockRejectedValueOnce(row);
+    else first.mockResolvedValueOnce(row);
+  }
   const bind = vi.fn(() => ({ first }));
   const prepare = vi.fn((_sql?: string) => ({ bind }));
   return { db: makeNoopD1({ prepare }), prepare, bind, first };
 }
+
+const dbWithCoreSlot = (row: CoreSlotFixture | null, publication: { published_at: number } | null = null) =>
+  slotDb(row, publication);
+const dbWithPublicationSlot = (publication: { state: string } | null) => slotDb(publication, OK_CORE);
+const dbWithHealth = (health: { accepted_at: number | null } | null | Error) => slotDb(health, OK_CORE);
 
 function seedSlot(sqlite: SqliteDb, slot: string, startedAt: number, state = "finished", updatedAt = startedAt) {
   sqlite.prepare(`INSERT INTO cron_slot_executions
@@ -105,6 +117,20 @@ function abortableRun(delayMs: number, itemCount: number) {
   });
 }
 
+const attributionOptions = (db: D1Database, scheduledTimeMs: number) => ({
+  ...options(db, scheduledTimeMs, V9_EXECUTION_WINDOW_POLICY.supplyAttribution),
+  lane: "sync-v9-supply-attribution",
+  currentSlotKey: "v9SupplyAttributionOffset",
+  yieldToV9Publication: true,
+});
+
+const secondChanceMs = ts("2026-10-23T16:52:00Z");
+const secondChanceOptions = (db: D1Database) => ({
+  ...options(db, secondChanceMs, V9_EXECUTION_WINDOW_POLICY.publication),
+  v9PublicationSecondChance: true,
+});
+
+const fixtures = createLatestSchemaFixtureTracker();
 afterEach(() => {
   vi.useRealTimers();
   fixtures.closeAll();
@@ -112,15 +138,7 @@ afterEach(() => {
 
 describe("runV9AfterCoreWithinWindow", () => {
   beforeEach(() => {
-    leaseMocks.runCronWithLease.mockReset().mockImplementation(async (
-      _db: D1Database,
-      _job: string,
-      run: (input: { signal: AbortSignal }) => Promise<unknown>,
-      leaseOptions?: { abortSignal?: AbortSignal },
-    ) => ({
-      status: "ok",
-      result: await run({ signal: leaseOptions?.abortSignal ?? new AbortController().signal }),
-    }));
+    mockSuccessfulCronLease(leaseMocks.runCronWithLease.mockReset());
   });
 
   it("runs after the matching quarter-hour core slot completed on the current Worker", async () => {
@@ -150,19 +168,6 @@ describe("runV9AfterCoreWithinWindow", () => {
   });
 
   describe("publication priority over supply attribution", () => {
-    const attributionOptions = (db: D1Database, scheduledTimeMs: number) => ({
-      ...options(db, scheduledTimeMs, V9_EXECUTION_WINDOW_POLICY.supplyAttribution),
-      lane: "sync-v9-supply-attribution",
-      currentSlotKey: "v9SupplyAttributionOffset",
-      yieldToV9Publication: true,
-    });
-
-    function dbWithPublicationSlot(publication: { state: string } | null) {
-      const first = vi.fn().mockResolvedValueOnce(publication).mockResolvedValueOnce(OK_CORE).mockResolvedValue(null);
-      const bind = vi.fn(() => ({ first }));
-      return { db: makeNoopD1({ prepare: vi.fn(() => ({ bind })) }), bind };
-    }
-
     it.each([null, { state: "running" }])("yields to a late :22 publication that has not finished (%o)", async (publication) => {
       const scheduledTimeMs = atTime("2026-10-23T09:23:00Z");
       const fixture = dbWithPublicationSlot(publication);
@@ -259,8 +264,7 @@ describe("runV9AfterCoreWithinWindow", () => {
 
     it("yields at :53 to the :52 second chance only while its hour has no accepted publication", async () => {
       const scheduledTimeMs = atTime("2026-10-23T09:53:00Z");
-      const first = vi.fn().mockResolvedValueOnce({ accepted_at: sec("2026-10-23T08:46:00Z") }).mockResolvedValueOnce(null).mockResolvedValue(null);
-      const db = makeNoopD1({ prepare: vi.fn(() => ({ bind: vi.fn(() => ({ first })) })) });
+      const { db } = slotDb({ accepted_at: sec("2026-10-23T08:46:00Z") });
       const run = okRun();
 
       const result = await runV9AfterCoreWithinWindow(attributionOptions(db, scheduledTimeMs), run);
@@ -271,19 +275,17 @@ describe("runV9AfterCoreWithinWindow", () => {
       });
       expect(run).not.toHaveBeenCalled();
 
-      const accepted = vi.fn().mockResolvedValueOnce({ accepted_at: sec("2026-10-23T09:16:30Z") }).mockResolvedValueOnce(OK_CORE).mockResolvedValue(null);
-      const acceptedBind = vi.fn(() => ({ first: accepted }));
+      const accepted = dbWithHealth({ accepted_at: sec("2026-10-23T09:16:30Z") });
       const acceptedResult = await runV9AfterCoreWithinWindow(
-        attributionOptions(makeNoopD1({ prepare: vi.fn(() => ({ bind: acceptedBind })) }), scheduledTimeMs), run,
+        attributionOptions(accepted.db, scheduledTimeMs), run,
       );
       expect(acceptedResult.status).toBe("ok");
-      expect(acceptedBind).not.toHaveBeenCalledWith(sec("2026-10-23T09:52:00Z"));
+      expect(accepted.bind).not.toHaveBeenCalledWith(sec("2026-10-23T09:52:00Z"));
     });
 
     it("fails closed without suppressing publication when the slot ledger is unreadable", async () => {
       const scheduledTimeMs = atTime("2026-10-23T09:23:00Z");
-      const first = vi.fn().mockRejectedValueOnce(new Error("D1 unavailable"));
-      const db = makeNoopD1({ prepare: vi.fn(() => ({ bind: vi.fn(() => ({ first })) })) });
+      const { db } = slotDb(new Error("D1 unavailable"));
       const result = await runV9AfterCoreWithinWindow(attributionOptions(db, scheduledTimeMs), vi.fn());
       expect(result).toMatchObject({ status: "degraded", productivity: { reason: "v9-publication-priority-unknown" } });
       expect(leaseMocks.runCronWithLease).not.toHaveBeenCalled();
@@ -291,21 +293,6 @@ describe("runV9AfterCoreWithinWindow", () => {
   });
 
   describe(":52 second chance", () => {
-    const secondChanceMs = ts("2026-10-23T16:52:00Z");
-    const secondChanceOptions = (db: D1Database) => ({
-      ...options(db, secondChanceMs, V9_EXECUTION_WINDOW_POLICY.publication),
-      v9PublicationSecondChance: true,
-    });
-
-    function dbWithHealth(health: { accepted_at: number | null } | null | Error) {
-      const first = vi.fn();
-      if (health instanceof Error) first.mockRejectedValueOnce(health);
-      else first.mockResolvedValueOnce(health);
-      first.mockResolvedValueOnce(OK_CORE).mockResolvedValue(null);
-      const bind = vi.fn(() => ({ first }));
-      return { db: makeNoopD1({ prepare: vi.fn(() => ({ bind })) }), bind };
-    }
-
     it("reads the publication-health cache identity", () => {
       expect(V9_PUBLICATION_HEALTH_CACHE_KEY).toBe(SAFETY_SCORE_V9_CACHE_KEYS.publicationHealth);
     });
@@ -362,7 +349,7 @@ describe("runV9AfterCoreWithinWindow", () => {
       atTime("2026-10-23T16:52:00Z");
       const fixture = dbWithHealth({ accepted_at: secondChanceMs / 1000 - 30 * 60 });
       fixture.bind().first.mockReset().mockResolvedValueOnce({ accepted_at: secondChanceMs / 1000 - 30 * 60 })
-        .mockResolvedValueOnce({ pending: 1, failed: 1 }).mockResolvedValue(null);
+        .mockResolvedValueOnce({ generation_id: "accepted", pending: 1, failed: 1 }).mockResolvedValue(null);
       const run = vi.fn();
       const recover = vi.fn(async () => ({ status, itemCount: status === "ok" ? 1 : 0 }));
       const result = await runV9AfterCoreWithinWindow({
@@ -371,6 +358,7 @@ describe("runV9AfterCoreWithinWindow", () => {
       expect(result.status).toBe(status);
       expect(leaseMocks.runCronWithLease).toHaveBeenCalledOnce();
       expect(recover).toHaveBeenCalledWith(expect.any(AbortSignal), expect.objectContaining({
+        secondChance: { kind: "materialize", publicationGenerationId: "accepted" },
         deadlineMs: secondChanceMs + 180_000, slotStartedAtSec: secondChanceMs / 1000,
       }));
       expect(run).not.toHaveBeenCalled();
@@ -401,12 +389,18 @@ describe("runV9AfterCoreWithinWindow", () => {
         expect(recover).toHaveBeenCalledOnce();
         expect(materialize).toHaveBeenCalledTimes(failureStage === "staging" ? 1 : 0);
         expect(run).toHaveBeenCalledTimes(2);
+        expect(run).toHaveBeenCalledWith(expect.any(AbortSignal), expect.objectContaining({
+          secondChance: { kind: "compute", publicationGenerationId: publication.publicationGenerationId },
+        }));
         const failed = sqlite.prepare("SELECT value FROM cache WHERE key = ?").get(SAFETY_SCORE_V9_CACHE_KEYS.publicMaterializationFailure);
         expect(JSON.parse(failed!.value as string)).toMatchObject({
           publicationGenerationId: publication.publicationGenerationId, reason: "v9-public-materialization-retry-failed",
         });
         sqlite.prepare("UPDATE cache SET value = json_set(value, '$.identity.publicationGenerationId', ?) WHERE key = ?")
           .run("report-cards:v9:next", SAFETY_SCORE_V9_CACHE_KEYS.publication);
+        const displaced = await recoverSafetyScoreV9PublicMaterialization(db, new AbortController().signal,
+          Date.now() + 90_000, { expectedPublicationGenerationId: publication.publicationGenerationId });
+        expect(displaced.productivity?.reason).toBe("v9-public-materialization-retry-superseded");
         const nextHourMs = secondChanceMs + 3 * 3600_000;
         vi.setSystemTime(nextHourMs + 1000);
         await runV9AfterCoreWithinWindow({
@@ -641,9 +635,8 @@ describe("runV9AfterCoreWithinWindow", () => {
 describe("waitForV9MemoryLaneRelease", () => {
   it("waits without loading scheduled work until the V9 lane is released", async () => {
     atTime("2026-07-26T12:09:00Z", 0);
-    const first = vi.fn().mockResolvedValueOnce({ lease_until: sec("2026-07-26T12:10:00Z") }).mockResolvedValueOnce(null);
-    const bind = vi.fn(() => ({ first }));
-    const pending = waitForV9MemoryLaneRelease(makeNoopD1({ prepare: vi.fn(() => ({ bind })) }));
+    const { db, first, bind } = slotDb({ lease_until: sec("2026-07-26T12:10:00Z") });
+    const pending = waitForV9MemoryLaneRelease(db);
     await vi.advanceTimersByTimeAsync(999);
     expect(first).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(1);
@@ -656,11 +649,9 @@ describe("waitForV9MemoryLaneRelease", () => {
 describe("waitForInFlightV9InputCapture", () => {
   const lease = { lease_until: sec("2026-12-08T14:05:00Z") };
   const leaseDb = (...rows: Array<{ lease_until: number } | null | Error>) => {
-    const first = vi.fn();
-    for (const r of rows) { if (r instanceof Error) first.mockRejectedValueOnce(r); else first.mockResolvedValueOnce(r); }
-    first.mockResolvedValue(rows.at(-1) instanceof Error ? null : rows.at(-1));
-    const bind = vi.fn(() => ({ first }));
-    return { db: makeNoopD1({ prepare: vi.fn(() => ({ bind })) }), first, bind };
+    const fixture = slotDb(...rows);
+    fixture.first.mockResolvedValue(rows.at(-1) instanceof Error ? null : rows.at(-1));
+    return fixture;
   };
 
   it("handles idle, settling, compile-reserve cutoff, lease read errors, and abort", async () => {
