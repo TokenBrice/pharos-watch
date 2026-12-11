@@ -606,14 +606,36 @@ describe("buildSafetyScoreV9RetainedRedemptionRoutes", () => {
     expect(result.diversificationBonus).toBe(0);
   });
 
-  function deuro(lossBps: number, feeBps: number | null, delayed: boolean, basis: "gross-input" | "valued-output") {
+  it.each([0, 1])("charges the reviewed lisUSD fee on legacy points with %s bp payout loss", loss => {
+    const id = "lisusd-lista", config = getCfg(id)!;
+    const row = mkFull({ stablecoinId: id, routeFamily: config.routeFamily, accessModel: config.accessModel,
+      executionModel: config.executionModel, outputAssetType: "stable-basket", feeBps: null, holderEligibility: "any-holder" });
+    const capacityProfile = row.capacityProfile = { ...row.capacityProfile!, scoringUsd: 5e5,
+      scoringHorizon: "daily" as const, modeledExitSizeUsd: 1e6 };
+    const obs = buildRedObs({ ...row, config, capacityProfile, scoringCapacityUsd: 5e5,
+      supplyUsd: 20e6, resolvedFeeBps: null, now: NOW })!;
+    delete obs.executionCostBps;
+    for (const p of obs.capacityCurve!) delete p.executionCostBps;
+    setObs(row, [obs]);
+    const { comp } = compileRed(id, row, NOW, "redemption:lista", f => {
+      for (const key of [USDC, USDT]) f.pegDataById[key] = { ...f.pegDataById[id]!, id: key,
+        currentDeviationBps: -loss, priceObservedAt: NOW, priceUpdatedAt: NOW };
+    });
+    const route = projExit(comp.exitRoutes.find(r => r.lane === RED)!);
+    const trace = evalExit({ circulatingUsd: 20e6, routes: [route], gaps: comp.gaps }, POL).routes[0]!;
+    expect(trace.included).toBe(loss === 0);
+    if (!loss) expect(trace).toMatchObject({ costEvidence: "measured", components: { cost: 0 } });
+    for (const p of route.capacityCurve) expect(p.allInCostBps).toBeCloseTo(200 + loss);
+  });
+
+  function deuro(lossBps: number, feeBps: number | null, delayed: boolean, basis: "gross-input" | "valued-output", inventory = 10_150) {
     const id = "deuro-deuro", config = getCfg(id)!, retention = 1 - lossBps / 10_000;
     const settlementModel = delayed ? "same-day" : "atomic";
     const row = mkFull({ stablecoinId: id, routeFamily: config.routeFamily, accessModel: config.accessModel,
       executionModel: config.executionModel, outputAssetType: "stable-basket", feeBps, settlementModel,
       sourceMode: "dynamic", provider: "reserve-sync-metadata", capacityConfidence: "live-direct",
       capacityKind: "live-direct-bounded", modelConfidence: "high", holderEligibility: "any-holder" });
-    const scoringUsd = 10_150 * (basis === "valued-output" ? retention : 1);
+    const scoringUsd = inventory * (basis === "valued-output" ? retention : 1);
     const capacityProfile = row.capacityProfile = { ...row.capacityProfile!, scoringUsd,
       scoringHorizon: delayed ? "daily" as const : "immediate" as const, modeledExitSizeUsd: 1e6 };
     const obs = buildRedObs({
@@ -675,6 +697,13 @@ describe("buildSafetyScoreV9RetainedRedemptionRoutes", () => {
     expect(trace.included).toBe(false);
     expect(route.capacityCurve.find(p => p.requestedNotionalUsd === 1e6)!.executableUsd).toBe(0);
     expect(route.capacityCurve.find(p => p.requestedNotionalUsd === 1e5)!.executableUsd).toBe(10_150);
+  });
+
+  it.each([2e6, 995_000])("clips premium dEURO proceeds after recovering $%s of gross inventory", inventory => {
+    const { trace, route } = scoreDeuro(deuro(-100, 0, false, "valued-output", inventory).row);
+    const gross = scoreDeuro(deuro(-100, 0, false, "gross-input", inventory).row);
+    expect(trace.capacityPoint!.executableUsd).toBeCloseTo(Math.min(1e6, inventory));
+    expect(route.capacityCurve).toEqual(gross.route.capacityCurve);
   });
 
   it.each([0, 100])("values a pinned nine-member basket once at %s bps loss", loss => {

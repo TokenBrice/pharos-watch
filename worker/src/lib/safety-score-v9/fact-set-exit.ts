@@ -56,6 +56,7 @@ import {
   redemptionExecutionModel,
   redemptionHolderAccess,
   redemptionSettlement,
+  resolveUnquotedRedemptionCostBps,
 } from "./extension-routes";
 import type {
   V9AssetFactsV3,
@@ -512,6 +513,11 @@ function buildRoute(
   // clipping. Undo only the producer mark, never a weaker review valuation.
   const inventoryMark = modelledRedemption && usableCapacity && observation.capacityValueBasis === "valued-output"
     ? observation.outputUnitValueUsd! / observation.outputExpectedUnitValueUsd! : 1;
+  // The primary profile retains the proceeds before the producer caps each
+  // request. A premium can make a partial gross fill look fully funded.
+  const profileProceeds = inventoryMark > 1 && redemption &&
+    observation.routeId === redemptionRouteId(redemption.stablecoinId, redemption.routeFamily)
+    ? redemption.capacityProfile?.scoringUsd : null;
   const unquantified = args.review.feeEvidence === undefined ? observation.feeEvidence : args.review.feeEvidence;
   const pricedCurve = rawCurve.map((point) => {
     const cost = costByKey.get(canonicalV9ExecutionCostKey(point));
@@ -520,17 +526,21 @@ function buildRoute(
     const sameRequest = point.requestedNotionalUsd === observation.requestedNotionalUsd &&
       point.maxCostBps === observation.maxCostBps;
     const recorded = Math.max(point.allInCostBps ?? 0, sameRequest ? observation.allInCostBps ?? 0 : 0);
-    // Legacy unknown fees use the ceiling as a sentinel. A known payout loss
-    // alone can still rule out a path. A scalar rejection binds only its rung.
+    // Legacy reviews encode null as the ceiling. For an unquoted boundary
+    // point check the nullable resolution before charging the reviewed fee.
     const measuredFee = cost.executionCostBps !== point.maxCostBps || (!unquantified &&
-      (point.executionCostBps !== undefined || (sameRequest && observation.executionCostBps !== undefined)));
+      (point.executionCostBps !== undefined || (sameRequest && observation.executionCostBps !== undefined) ||
+        (modelledRedemption && redemption !== undefined &&
+          resolveUnquotedRedemptionCostBps(redemption, point.requestedNotionalUsd, context.fixedInput) === point.maxCostBps)));
     const allIn = modelledRedemption ? Math.max(
       redemptionAllInCostBps(measuredFee ? cost.executionCostBps : 0, retention, point.maxCostBps),
       exitRouteCostBpsAtBound(recorded, point.maxCostBps),
     ) : undefined;
     const rejected = cost.executionCostBps > point.maxCostBps || (allIn !== undefined && allIn > point.maxCostBps);
+    const proceeds = point.executableUsd === point.requestedNotionalUsd &&
+      profileProceeds != null && profileProceeds > point.executableUsd ? profileProceeds : point.executableUsd;
     const executableUsd = rejected ? 0 : inventoryMark === 1 ? point.executableUsd :
-      Math.min(point.requestedNotionalUsd, point.executableUsd / inventoryMark);
+      Math.min(point.requestedNotionalUsd, proceeds / inventoryMark);
     const retainAllIn = allIn !== undefined && (allIn > cost.executionCostBps ||
       (measuredFee && cost.executionCostBps === point.maxCostBps));
     return {
