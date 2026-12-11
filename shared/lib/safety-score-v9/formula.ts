@@ -514,7 +514,7 @@ function compareCapCandidates(
   );
 }
 
-/** Apply a public-only premium without changing any methodology ceiling. */
+/** Apply a public-only premium while the ordinary pre-cap score is still unrounded. */
 export function applyV9AssetPremium(
   trace: V9ScoreTrace,
   premium: V9AssetPremiumPolicy,
@@ -559,7 +559,7 @@ export function applyV9AssetPremium(
       label: premium.label,
       configuredPoints: premium.points,
       appliedPoints,
-      scoreBefore: trace.preCapScore,
+      scoreBefore: roundTo(trace.preCapScore, 4),
       scoreAfter,
       publishedScoreBefore,
       publishedScoreAfter: finalScore,
@@ -678,6 +678,7 @@ export function scoreV9Input(
   pillarReasonProvenance: readonly V9PillarReasonProvenance[] = [],
   aggregationStrategy: V9AggregationStrategy = aggregateV9SmoothBoundedHeadroom,
   coverage?: V9ScoreCoverage,
+  resolvePremium?: (ordinary: V9ScoreTrace) => V9AssetPremiumPolicy | null,
 ): V9ScoreTrace {
   assertV9ValidatedPolicyEnvelope(policy);
   const input = validatedScoringInputs.has(rawInput) ? rawInput : V9ScoringInputSchema.parse(rawInput);
@@ -982,7 +983,7 @@ export function scoreV9Input(
     nrReasons.map((reason) => reason.code),
   );
 
-  return {
+  const ordinary: V9ScoreTrace = {
     assetId: input.assetId,
     ratingStatus: pipelineGap ? "pipeline-gap" : finalScore === null ? "not-rated" : "rated",
     partialEvidence: coverage?.partialEvidence ?? null,
@@ -1025,7 +1026,7 @@ export function scoreV9Input(
         adjustmentPoints: roundTo(adjustment.adjustmentPoints, 4),
       })) ?? [],
     unresolvedDeploymentSignals: scopedRisk?.unresolvedDeploymentSignals ?? [],
-    preCapScore: preCapScoreRaw === null ? null : roundTo(preCapScoreRaw, 4),
+    preCapScore: preCapScoreRaw,
     scoreAdjustments: [],
     caps: finalCaps,
     bindingCap: finalBindingCap,
@@ -1039,6 +1040,12 @@ export function scoreV9Input(
     nrReasons,
     propagatedParentReasons,
   };
+  // Eligibility uses the ordinary capped result. Round the diagnostic only
+  // after the premium has consumed the same raw score as the ordinary path.
+  const premium = resolvePremium?.(ordinary);
+  const trace = premium ? applyV9AssetPremium(ordinary, premium, policy) : ordinary;
+  if (trace === ordinary && preCapScoreRaw !== null) trace.preCapScore = roundTo(preCapScoreRaw, 4);
+  return trace;
 }
 
 

@@ -1,7 +1,8 @@
 import type { V9ApplicableWrapperLocalFacts, V9WrapperForm } from "../../types/safety-score-v9-wrapper";
 import type { V9FactStatusV2, V9ReserveExposureFactV2 } from "../../types/safety-score-v9-facts";
 import type { V9ResolvedDependencyInputs } from "./dependencies";
-import { V9_WRAPPER_INHERITANCE_MIN_PARENT_WEIGHT } from "./backing-inheritance";
+import { meetsV9ParentWeight } from "../../types/dependency-types";
+import { sumReserveWeights } from "../dependency-derivation";
 import { assertScore } from "./primitives";
 
 export type { V9WrapperForm } from "../../types/safety-score-v9-wrapper";
@@ -46,9 +47,9 @@ export function resolveV9SingleCollateralParent(
 ): V9ResolvedDependencyInputs["basket"][number] | undefined {
   if (inputs.cycleBlocked || status.applicability.state !== "required" ||
       status.observationState !== "known" || status.evidenceRefIds.length === 0) return undefined;
-  return inputs.basket.find((parent) =>
-    parent.weight >= V9_WRAPPER_INHERITANCE_MIN_PARENT_WEIGHT &&
-    exposures.reduce((weight, exposure) => weight + (
+  return inputs.basket.find((parent) => {
+    if (!meetsV9ParentWeight(parent.weight)) return false;
+    const claims = exposures.filter((exposure) =>
       exposure.trackedAssetId === parent.upstreamAssetId &&
       (exposure.assetClass === "stablecoin" || exposure.assetClass === "fund-share") &&
       exposure.status.applicability.state === "required" &&
@@ -56,6 +57,7 @@ export function resolveV9SingleCollateralParent(
       exposure.status.evidenceRefIds.length > 0 &&
       (exposure.factorStatuses?.assetClass?.observationState ?? "known") === "known" &&
       exposure.factorStatuses?.assetClass?.applicability.state !== "unresolved"
-        ? exposure.weight : 0
-    ), 0) >= V9_WRAPPER_INHERITANCE_MIN_PARENT_WEIGHT);
+    );
+    return meetsV9ParentWeight(sumReserveWeights(claims.map((exposure) => exposure.weight)));
+  });
 }

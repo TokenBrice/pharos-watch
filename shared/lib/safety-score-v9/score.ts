@@ -11,7 +11,6 @@ import {
 import type { V9EvidenceCause, V9PartialEvidence, V9RatingStatus } from "../../types/safety-score-v9-causes";
 import type { V9AdmittedHolderLossEvent } from "../../types/safety-score-v9-incidents";
 import {
-  applyV9AssetPremium,
   parseV9ScoringInput,
   scoreV9Input,
   type V9AdverseAttribution,
@@ -531,7 +530,7 @@ export function scoreV9EvaluatedAsset(
       unresolved: normalizedScoreBearingReasons,
     },
   );
-  const ordinaryTrace = scoreV9Input(
+  const trace = scoreV9Input(
     scoringInput,
     envelope,
     input.parent.propagatedReasons,
@@ -554,12 +553,8 @@ export function scoreV9EvaluatedAsset(
         ? { lapsedBridgeDeploymentCeilings: input.pillars.control.lapsedBridgeDeploymentCeilings }
         : {}),
     },
+    (ordinary) => resolveV9AssetPremium(input, ordinary, envelope),
   );
-  const premium = resolveV9AssetPremium(input, ordinaryTrace, envelope);
-  const trace =
-    premium === null
-      ? ordinaryTrace
-      : applyV9AssetPremium(ordinaryTrace, premium, envelope);
   // Preserve economic witnesses independently of the resulting letter grade.
   const boundedUncertaintyAttribution = trace.boundedUncertaintyAttribution;
   const emissionReasons = baseScoreBearingReasons;

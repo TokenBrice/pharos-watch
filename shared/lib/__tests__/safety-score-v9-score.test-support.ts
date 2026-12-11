@@ -22,6 +22,32 @@ export function makeV9Pillar(
   };
 }
 
+export const makeV9Pillars = (backing: number, exit = backing, control = backing) => ({
+  backing: makeV9Pillar(backing), exit: makeV9Pillar(exit), control: makeV9Pillar(control),
+});
+
+export function makeV9HolderLoss(assetId: string) {
+  const occurredAt = "2024-01-01";
+  return {
+    incidentId: "holder-loss", assetId, scope: { kind: "holder-exit" as const },
+    occurredAt, realizedHolderLossPct: 2.95,
+    primarySources: [{ label: "Executed holder haircut", url: "https://example.com/holder-loss", publishedAt: occurredAt }],
+    finding: "A mandatory withdrawal haircut reduced the whole holder claim.",
+  };
+}
+
+export function makeV9PremiumInput(backing = 75, exit = 75, control = 75, evidenceLevel: V9PillarEvaluation["evidenceLevel"] = "strong") {
+  const pillars = makeV9Pillars(backing, exit, control);
+  pillars.control.evidenceLevel = evidenceLevel;
+  pillars.control.structuralSignals = [{
+    kind: "centralized-mint", severity: "low", reason: "centralized-mint low fixture", failureDomainKeys: [], evidence: [],
+  }];
+  return makeV9ProductionScoreInput({
+    assetId: "usdt-tether", marketRank: 1, trackRecordMonths: 141, pillars,
+    identity: { ...makeV9ProductionScoreInput().identity, sourceGenerations: { dex: "dex:1", reserves: "reserves:1" } },
+  });
+}
+
 export function makeV9ProductionScoreInput(
   overrides: Partial<V9ProductionScoreInput> = {},
 ): V9ProductionScoreInput {
@@ -35,7 +61,7 @@ export function makeV9ProductionScoreInput(
   };
   return {
     assetId: "asset",
-    pillars: { backing: makeV9Pillar(95), exit: makeV9Pillar(95), control: makeV9Pillar(95) },
+    pillars: makeV9Pillars(95),
     peg: { applicable: true, score: 100, activeDepegBps: null, reasons: [] },
     trackRecordMonths: 48,
     parent: { required: false, score: null, propagatedReasons: [] },
