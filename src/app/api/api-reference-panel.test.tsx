@@ -25,31 +25,13 @@ vi.mock("@/components/api-reference/api-reference-layout", () => ({
 }));
 
 it("gives both API badge examples USDC-specific alt text and renders dark/light flat and card previews", () => {
-  const { container } = render(
-    <ApiBadgeSection
-      badge={{
-        symbol: "USDC",
-        name: "USD Coin",
-        grade: "A+",
-        score: 88,
-        asOfDate: "7 Nov 2026",
-        logoDataUri: "data:image/svg+xml;base64,PHN2Zy8+",
-      }}
-      asOfDate="2026-11-07"
-    />,
-  );
+  const { container } = render(<ApiBadgeSection badge={{ symbol: "USDC", name: "USD Coin", grade: "A+", score: 88, asOfDate: "7 Nov 2026", logoDataUri: "data:image/svg+xml;base64,PHN2Zy8+" }} asOfDate="2026-11-07" />);
   const [markdown, html] = [...container.querySelectorAll("pre")].map((snippet) => snippet.textContent);
   expect(markdown).toContain("[![USDC Safety Score on Pharos](");
   expect(html).toContain('alt="USDC Safety Score on Pharos"');
-  const images = [...container.querySelectorAll("img")];
-  expect(images.map((img) => img.getAttribute("alt"))).toEqual([
-    "Flat dark Safety Score badge for USDC",
-    "Flat light Safety Score badge for USDC",
-    "Card dark Safety Score badge for USDC",
-    "Card light Safety Score badge for USDC",
-  ]);
-  expect(decodeURIComponent(images[2].getAttribute("src") ?? "")).toContain("7 Nov 2026");
-  expect(decodeURIComponent(images[2].getAttribute("src") ?? "")).toContain("data:image/svg+xml;base64,PHN2Zy8+");
+  const imgs = [...container.querySelectorAll("img")];
+  expect(imgs.map((i) => i.alt)).toEqual(["Flat dark", "Flat light", "Card dark", "Card light"].map((p) => `${p} Safety Score badge for USDC`));
+  expect(decodeURIComponent(imgs[2].src)).toMatch(/7 Nov 2026.*data:image\/svg\+xml;base64,PHN2Zy8\+/);
 });
 
 describe("API reference authentication guidance", () => {

@@ -308,6 +308,23 @@ export const PROVIDER_RESILIENCE_REGISTRY = [
     requiredMarkers: ["AbortSignal.timeout", "readResponseBytesWithinLimitWithSignal", "cancelResponseBodyQuietly", "LOGO_MAX_BYTES"],
   },
   {
+    id: "safety-badge-logo",
+    family: "provider-transport",
+    description: "The card Safety Score badge's coin logo, read from the same-owned Pages site on style=card GET cache misses.",
+    files: ["worker/src/api/badge.ts"],
+    tests: ["worker/src/api/__tests__/monetization-endpoints.test.ts"],
+    allowBareFetch: true,
+    directFetchJustification:
+      "The coin logo is optional visual identity on a same-owned Pages asset: at most two sequential bounded GETs (compact 100px WebP then original fallback) under one shared 2-second AbortSignal, cached per isolate, and any failure, oversize body or invalid format yields the monogram instead of an error.",
+    resilience: {
+      transport: "direct-fetch",
+      timeout: "One 2-second AbortSignal covers the logo request(s) and body read.",
+      body: "Cancels unsuccessful or unsupported responses before any fallback and reads accepted bodies through the bounded byte reader under BADGE_LOGO_MAX_BYTES.",
+      circuitSources: [],
+    },
+    requiredMarkers: ["AbortSignal.timeout", "readResponseBytesWithinLimitWithSignal", "cancelResponseBodyQuietly", "BADGE_LOGO_MAX_BYTES"],
+  },
+  {
     id: "safety-map-producer-dispatch",
     family: "provider-transport",
     description: "Pre-digest GitHub workflow_dispatch of the Safety Score map producer.",
