@@ -605,6 +605,12 @@ function mintBurnDetailScopeChangedResponse(): Response {
   return jsonResponse({ error: "Mint/burn detail awaits refresh", reason: "publication-scope-changed" }, { status: 503, noStore: true });
 }
 
+function mintBurnWatermarkDeadline(body: Record<string, unknown>): number {
+  const window = isRecord(body.window) ? body.window : null;
+  const watermark = isRecord(window?.watermark) ? window.watermark : null;
+  return typeof watermark?.timestamp === "number" ? watermark.timestamp + MINT_BURN_WATERMARK_MAX_AGE_SEC : Infinity;
+}
+
 export function cachedFlowFallbackResponse(
   cached: { value: string; updatedAt: number },
   assessedAt = Math.floor(Date.now() / 1000),
@@ -622,10 +628,7 @@ export function cachedFlowFallbackResponse(
   )) {
     return mintBurnDetailScopeChangedResponse();
   }
-  const window = isRecord(parsed.data.window) ? parsed.data.window : null;
-  const watermark = isRecord(window?.watermark) ? window.watermark : null;
-  if (typeof watermark?.timestamp === "number"
-    && assessedAt - watermark.timestamp > MINT_BURN_WATERMARK_MAX_AGE_SEC) {
+  if (assessedAt > mintBurnWatermarkDeadline(parsed.data)) {
     return jsonResponse({ error: "Mint/burn scan watermark is stale", reason: "scan-watermark-stale" }, { status: 503, noStore: true });
   }
   const timestamp = resolveCachedFlowFreshnessTimestamp(parsed.data, cached.updatedAt);
@@ -648,10 +651,10 @@ function buildMintBurnFlowResponse(
   const meta = isRecord(body._meta) ? body._meta : {};
   const dependencies = isRecord(meta.dependencies) ? meta.dependencies : null;
   const ftq = dependencies?.[MINT_BURN_FTQ_DEPENDENCY_KEY];
-  // Reuse ends with the classification, even when the flow generation is still fresh.
-  const cacheValidUntil = ftq === undefined ? undefined
+  const ftqDeadline = ftq === undefined ? Infinity
     : isRecord(ftq) && ftq.status === "fresh" && typeof ftq.updatedAt === "number" && typeof ftq.freshBudgetSec === "number"
       ? ftq.updatedAt + ftq.freshBudgetSec : assessedAt;
+  const cacheValidUntil = Math.min(ftqDeadline, mintBurnWatermarkDeadline(body));
   const headers = new Headers(buildCronFreshnessHeaders(
     freshness, MINT_BURN_PUBLIC_FRESHNESS_MAX_AGE_SEC, CACHE_PROFILES.standard, { assessedAt, cacheValidUntil },
   ));
