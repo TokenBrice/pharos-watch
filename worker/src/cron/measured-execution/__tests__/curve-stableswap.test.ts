@@ -144,6 +144,11 @@ function target(inputIndex: number, outputIndex: number): DexMeasuredExecutionTa
 }
 
 describe("Curve legacy StableSwap 3pool policy", () => {
+  const pinnedHeader = async () => ({
+    number: BLOCK_NUMBER, timestamp: BLOCK_TIMESTAMP, hash: `0x${"ab".repeat(32)}` as const,
+  });
+  const verificationAt = (nowSec: number) => ({ blockNumber: BLOCK_NUMBER, nowSec, chainRpcs: new Map() });
+
   it("is exact to the reviewed main-registry pool and distinct from CryptoSwap", () => {
     expect(CURVE_STABLESWAP_ADAPTER_PROFILE_ID).toBe(DEX_MEASURED_ADAPTER_PROFILE_IDS.curveStableSwap);
     expect(CURVE_3POOL_STABLESWAP_POLICY).toMatchObject({
@@ -231,21 +236,13 @@ describe("Curve legacy StableSwap 3pool policy", () => {
     const verify = createCurveStableSwapDeploymentVerifier({
       fetchCodeStatus,
       fetchCall: vi.fn(async () => null),
-      fetchBlockHeader: vi.fn(async () => ({ number: BLOCK_NUMBER, timestamp: BLOCK_TIMESTAMP, hash: `0x${"ab".repeat(32)}` as const })),
+      fetchBlockHeader: vi.fn(pinnedHeader),
     });
 
-    await expect(verify({
-      blockNumber: BLOCK_NUMBER,
-      nowSec: BLOCK_TIMESTAMP + 10_801,
-      chainRpcs: new Map(),
-    })).resolves.toEqual({ ok: false, reason: "stale-pinned-block" });
+    await expect(verify(verificationAt(BLOCK_TIMESTAMP + 10_801))).resolves.toEqual({ ok: false, reason: "stale-pinned-block" });
     expect(fetchCodeStatus).not.toHaveBeenCalled();
 
-    await expect(verify({
-      blockNumber: BLOCK_NUMBER,
-      nowSec: BLOCK_TIMESTAMP + 60,
-      chainRpcs: new Map(),
-    })).resolves.toEqual({ ok: false, reason: "runtime-code-hash-mismatch" });
+    await expect(verify(verificationAt(BLOCK_TIMESTAMP + 60))).resolves.toEqual({ ok: false, reason: "runtime-code-hash-mismatch" });
   });
 
   it("distinguishes absent runtime code from transport unavailability", async () => {
@@ -253,12 +250,8 @@ describe("Curve legacy StableSwap 3pool policy", () => {
       createCurveStableSwapDeploymentVerifier({
         fetchCodeStatus: vi.fn(async () => ({ status })),
         fetchCall: vi.fn(async () => null),
-        fetchBlockHeader: vi.fn(async () => ({ number: BLOCK_NUMBER, timestamp: BLOCK_TIMESTAMP, hash: `0x${"ab".repeat(32)}` as const })),
-      })({
-        blockNumber: BLOCK_NUMBER,
-        nowSec: BLOCK_TIMESTAMP + 60,
-        chainRpcs: new Map(),
-      });
+        fetchBlockHeader: vi.fn(pinnedHeader),
+      })(verificationAt(BLOCK_TIMESTAMP + 60));
 
     await expect(verify("absent")).resolves.toEqual({
       ok: false,
@@ -315,16 +308,12 @@ describe("Curve legacy StableSwap 3pool policy", () => {
         code: address === policy.poolAddress ? "0x6000" as const : "0x6001" as const,
       })),
       fetchCall,
-      fetchBlockHeader: vi.fn(async () => ({ number: BLOCK_NUMBER, timestamp: BLOCK_TIMESTAMP, hash: `0x${"ab".repeat(32)}` as const })),
+      fetchBlockHeader: vi.fn(pinnedHeader),
       hashCode: (code) =>
         code === "0x6000" ? policy.expectedPoolCodeHash : policy.expectedRegistryCodeHash,
     });
 
-    const result = await verify({
-      blockNumber: BLOCK_NUMBER,
-      nowSec: BLOCK_TIMESTAMP + 60,
-      chainRpcs: new Map(),
-    });
+    const result = await verify(verificationAt(BLOCK_TIMESTAMP + 60));
 
     expect(result).toMatchObject({
       ok: true,
@@ -346,6 +335,14 @@ describe("Curve legacy StableSwap 3pool policy", () => {
 });
 
 describe("Curve legacy StableSwap 3pool quoting", () => {
+  function quoteRequest(target: DexMeasuredExecutionTarget, inputUsd: number) {
+    return {
+      target, inputUsd, blockNumber: BLOCK_NUMBER, blockHash: `0x${"ab".repeat(32)}` as const,
+      blockObservedAt: BLOCK_TIMESTAMP + 60, endpointAddress: CURVE_3POOL_STABLESWAP_POLICY.poolAddress,
+      runtimeEvidence: runtimeEvidence(),
+    };
+  }
+
   it("rejects DAI inputs and cross-wired tracked labels at the consumer token resolver", () => {
     for (const inputIndex of [1, 2]) {
       expect(resolveCurveStableSwapTokenIndices(target(inputIndex, 0)).ok).toBe(true);
@@ -405,24 +402,8 @@ describe("Curve legacy StableSwap 3pool quoting", () => {
     const usdcToUsdt = target(1, 2);
     const outcomes = await quote({
       requests: [
-        {
-          target: usdtToUsdc,
-          inputUsd: 25_000_000,
-          blockNumber: BLOCK_NUMBER,
-          blockHash: `0x${"ab".repeat(32)}`,
-          blockObservedAt: BLOCK_TIMESTAMP + 60,
-          endpointAddress: CURVE_3POOL_STABLESWAP_POLICY.poolAddress,
-          runtimeEvidence: runtimeEvidence(),
-        },
-        {
-          target: usdcToUsdt,
-          inputUsd: 25_000_000,
-          blockNumber: BLOCK_NUMBER,
-          blockHash: `0x${"ab".repeat(32)}`,
-          blockObservedAt: BLOCK_TIMESTAMP + 60,
-          endpointAddress: CURVE_3POOL_STABLESWAP_POLICY.poolAddress,
-          runtimeEvidence: runtimeEvidence(),
-        },
+        quoteRequest(usdtToUsdc, 25_000_000),
+        quoteRequest(usdcToUsdt, 25_000_000),
       ],
       chainRpcs: new Map(),
     });
@@ -458,15 +439,7 @@ describe("Curve legacy StableSwap 3pool quoting", () => {
   });
 
   it("fails the affected target on RPC failure and quote revert", async () => {
-    const requests = [target(2, 1), target(1, 2)].map((quoteTarget) => ({
-      target: quoteTarget,
-      inputUsd: 100_000,
-      blockNumber: BLOCK_NUMBER,
-      blockHash: `0x${"ab".repeat(32)}` as const,
-      blockObservedAt: BLOCK_TIMESTAMP + 60,
-      endpointAddress: CURVE_3POOL_STABLESWAP_POLICY.poolAddress,
-      runtimeEvidence: runtimeEvidence(),
-    }));
+    const requests = [quoteRequest(target(2, 1), 100_000), quoteRequest(target(1, 2), 100_000)];
     const rpcFailure = createCurveStableSwapQuoteExecutor({
       executeMulticall: vi.fn(async () => null),
     });
@@ -502,15 +475,7 @@ describe("Curve legacy StableSwap 3pool quoting", () => {
     });
     const measuredTarget = target(2, 1);
     const [outcome] = await quote({
-      requests: [{
-        target: measuredTarget,
-        inputUsd: 100_000,
-        blockNumber: BLOCK_NUMBER,
-        blockHash: `0x${"ab".repeat(32)}`,
-        blockObservedAt: BLOCK_TIMESTAMP + 60,
-        endpointAddress: CURVE_3POOL_STABLESWAP_POLICY.poolAddress,
-        runtimeEvidence: runtimeEvidence(),
-      }],
+      requests: [quoteRequest(measuredTarget, 100_000)],
       chainRpcs: new Map(),
     });
 

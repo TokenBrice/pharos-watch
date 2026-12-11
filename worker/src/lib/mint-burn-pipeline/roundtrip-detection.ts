@@ -48,20 +48,6 @@ function groupRows<T extends RoundtripIdentity>(rows: readonly T[]): Map<string,
   return groups;
 }
 
-/** Only exactly cancelling, resolved standard legs can leave the accounting net. */
-export function detectAtomicRoundtrips(rows: MintBurnRow[]): number {
-  let flagged = 0;
-  // A proof reference needs the persisted acceptance read below.
-  for (const group of groupRows(rows.filter((row) => row.supply_proof_id == null && isAtomicRoundtripCandidate(row))).values()) {
-    if (!hasExactRawBalance(group)) continue;
-    for (const row of group) {
-      row.flow_type = "atomic_roundtrip";
-      flagged++;
-    }
-  }
-  return flagged;
-}
-
 export interface RoundtripReconcileResult {
   changed: number;
   toRoundtrip: number;

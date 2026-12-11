@@ -10,11 +10,22 @@ const url = "https://retry-budget.n.dwellir.com";
 const calls = [{ method: "eth_call", params: [{ to: "0xToken", data: "0x18160ddd" }, "latest"] }];
 type Transport = "single" | "batch" | "no-batch";
 
-function invoke(transport: Transport, options: EvmRpcOptions) {
-  const chainRpcs = options.chainRpcs ?? new Map<string, ChainRpcConfig>([["retry-test", {
-    chainId: "retry-test", chainName: "Retry test", type: "evm", explorerUrl: "https://explorer.invalid",
-    endpoints: [{ url, operator: "dwellir", keyed: true, position: "supplemental", stateHistory: "archive", logsHistory: "full", noBatch: transport === "no-batch" }],
+function retryChain(transport: Transport, registryUrl?: string) {
+  const endpoints: ChainRpcConfig["endpoints"][number][] = [];
+  if (registryUrl) {
+    endpoints.push({ url: registryUrl, operator: "public", keyed: false, position: "registry", stateHistory: "archive", logsHistory: "full" });
+  }
+  endpoints.push({
+    url, operator: "dwellir", keyed: true, position: "supplemental",
+    stateHistory: "archive", logsHistory: "full", noBatch: transport === "no-batch",
+  });
+  return new Map<string, ChainRpcConfig>([["retry-test", {
+    chainId: "retry-test", chainName: "Retry test", type: "evm", explorerUrl: "https://explorer.invalid", endpoints,
   }]]);
+}
+
+function invoke(transport: Transport, options: EvmRpcOptions) {
+  const chainRpcs = options.chainRpcs ?? retryChain(transport);
   return transport === "single"
     ? fetchEvmUint256AtBlock("retry-test", "0xToken", "0x18160ddd", "latest", { ...options, chainRpcs })
     : fetchEvmRpcBatch("retry-test", calls, { ...options, chainRpcs });
@@ -46,10 +57,7 @@ describe.each(["single", "batch", "no-batch"] as const)("physical RPC retries: %
   }
 
   it("keeps a supplemental provider available when the deadline expires at fetch admission", async () => {
-    const chainRpcs = new Map<string, ChainRpcConfig>([["retry-test", {
-      chainId: "retry-test", chainName: "Retry test", type: "evm", explorerUrl: "https://explorer.invalid",
-      endpoints: [{ url, operator: "dwellir", keyed: true, position: "supplemental", stateHistory: "archive", logsHistory: "full", noBatch: transport === "no-batch" }],
-    }]]);
+    const chainRpcs = retryChain(transport);
     const fetchMock = vi.fn(async (_url: string, init: RequestInit) => {
       const payload = JSON.parse(String(init.body));
       const result = { jsonrpc: "2.0", id: 1, result: "0x10" };
@@ -73,13 +81,7 @@ describe.each(["single", "batch", "no-batch"] as const)("physical RPC retries: %
 
   it("keeps an untried supplemental provider available for a later admitted operation in the same run", async () => {
     const registryUrl = "https://registry.invalid";
-    const chainRpcs = new Map<string, ChainRpcConfig>([["retry-test", {
-      chainId: "retry-test", chainName: "Retry test", type: "evm", explorerUrl: "https://explorer.invalid",
-      endpoints: [
-        { url: registryUrl, operator: "public", keyed: false, position: "registry", stateHistory: "archive", logsHistory: "full" },
-        { url, operator: "dwellir", keyed: true, position: "supplemental", stateHistory: "archive", logsHistory: "full", noBatch: transport === "no-batch" },
-      ],
-    }]]);
+    const chainRpcs = retryChain(transport, registryUrl);
     const fetchMock = vi.fn(async (requestedUrl: string, init: RequestInit) => {
       if (requestedUrl === registryUrl) return Response.json({ error: "unavailable" }, { status: 503 });
       const payload = JSON.parse(String(init.body));
@@ -116,10 +118,7 @@ describe.each(["single", "batch", "no-batch"] as const)("physical RPC retries: %
   });
 
   it("still demotes a provider that actually failed before its retry was denied", async () => {
-    const chainRpcs = new Map<string, ChainRpcConfig>([["retry-test", {
-      chainId: "retry-test", chainName: "Retry test", type: "evm", explorerUrl: "https://explorer.invalid",
-      endpoints: [{ url, operator: "dwellir", keyed: true, position: "supplemental", stateHistory: "archive", logsHistory: "full", noBatch: transport === "no-batch" }],
-    }]]);
+    const chainRpcs = retryChain(transport);
     const fetchMock = setupFetch();
     const beforeRequest = vi.fn().mockReturnValueOnce(true).mockReturnValue(false);
     const pending = invoke(transport, { chainRpcs, beforeRequest });

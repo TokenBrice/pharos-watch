@@ -64,23 +64,24 @@ function insertRun(sqlite: DatabaseSync, job: string, startedAt: number, metadat
     .run(job, startedAt, typeof metadata === "string" || metadata === null ? metadata : JSON.stringify(metadata));
 }
 
+function insertCoverage(sqlite: DatabaseSync, startedAt: number, prices?: Record<string, unknown>) {
+  insertRun(sqlite, "sync-stablecoins", startedAt, {
+    activePublicationCoverage: publicationCoverage(),
+    activePriceCoverage: priceCoverage(prices),
+  });
+}
+
 describe("stablecoin publication health", () => {
   afterEach(fixtures.closeAll);
 
   it("selects exact publication evidence over wrappers, other jobs, partial evidence and timestamp ties", async () => {
     const { sqlite, db } = fixtures.open();
-    insertRun(sqlite, "sync-stablecoins", 100, {
-      activePublicationCoverage: publicationCoverage(),
-      activePriceCoverage: priceCoverage(),
-    });
+    insertCoverage(sqlite, 100);
     insertRun(sqlite, "sync-stablecoins", 200, {
       activePublicationCoverage: publicationCoverage({ complete: false }),
       activePriceCoverage: priceCoverage(),
     });
-    insertRun(sqlite, "sync-stablecoins", 200, {
-      activePublicationCoverage: publicationCoverage(),
-      activePriceCoverage: priceCoverage(),
-    });
+    insertCoverage(sqlite, 200);
     insertRun(sqlite, "sync-stablecoins", 300, { childDisposition: "abandoned" });
     insertRun(sqlite, "other-job", 400, {
       activePublicationCoverage: publicationCoverage(),
@@ -180,10 +181,7 @@ describe("stablecoin publication health", () => {
       expect(publication.status, `override ${JSON.stringify(override)}`).toBe("incomplete");
       startedAt += 100;
     }
-    insertRun(sqlite, "sync-stablecoins", startedAt, {
-      activePublicationCoverage: publicationCoverage(),
-      activePriceCoverage: priceCoverage(),
-    });
+    insertCoverage(sqlite, startedAt);
     expect((await loadStablecoinCoverageHealth(db, 1_000)).publication.status).toBe("complete");
   });
 
@@ -208,10 +206,7 @@ describe("stablecoin publication health", () => {
     { missingActiveAssets: [{ stablecoinId: activeIds[0] }] },
   ])("withholds malformed coverage rather than zero-filling it: %j", async (override) => {
     const { sqlite, db } = fixtures.open();
-    insertRun(sqlite, "sync-stablecoins", 100, {
-      activePublicationCoverage: publicationCoverage(),
-      activePriceCoverage: priceCoverage(override),
-    });
+    insertCoverage(sqlite, 100, override);
     expect((await loadStablecoinCoverageHealth(db, 1_000)).activePriceCoverage).toMatchObject({
       status: "unknown",
       unavailableReason: "coverage-malformed",
@@ -223,13 +218,10 @@ describe("stablecoin publication health", () => {
 
   it("withholds non-array missing-price evidence", async () => {
     const { sqlite, db } = fixtures.open();
-    insertRun(sqlite, "sync-stablecoins", 100, {
-      activePublicationCoverage: publicationCoverage(),
-      activePriceCoverage: priceCoverage({
-        complete: false,
-        missingActiveState: "junk",
-        missingActiveAssets: 42,
-      }),
+    insertCoverage(sqlite, 100, {
+      complete: false,
+      missingActiveState: "junk",
+      missingActiveAssets: 42,
     });
 
     const price = (await loadStablecoinCoverageHealth(db, 1_000)).activePriceCoverage;
@@ -249,10 +241,7 @@ describe("stablecoin publication health", () => {
       null,
       null,
     ]);
-    insertRun(sqlite, "sync-stablecoins", 100, {
-      activePublicationCoverage: publicationCoverage(),
-      activePriceCoverage: priceCoverage({ complete: false, missingActiveState: state }),
-    });
+    insertCoverage(sqlite, 100, { complete: false, missingActiveState: state });
 
     const price = (await loadStablecoinCoverageHealth(db, 1_000)).activePriceCoverage;
     expect(price.missingActiveAssets).toHaveLength(activeIds.length);
@@ -278,38 +267,29 @@ describe("stablecoin publication health", () => {
     ];
     let startedAt = 100;
     for (const override of mutations) {
-      insertRun(sqlite, "sync-stablecoins", startedAt, {
-        activePublicationCoverage: publicationCoverage(),
-        activePriceCoverage: priceCoverage(override),
-      });
+      insertCoverage(sqlite, startedAt, override);
       const { activePriceCoverage } = await loadStablecoinCoverageHealth(db, 1_000);
       expect(activePriceCoverage.status, `override ${JSON.stringify(override)}`).toBe("incomplete");
       startedAt += 100;
     }
-    insertRun(sqlite, "sync-stablecoins", startedAt, {
-      activePublicationCoverage: publicationCoverage(),
-      activePriceCoverage: priceCoverage(),
-    });
+    insertCoverage(sqlite, startedAt);
     expect((await loadStablecoinCoverageHealth(db, 1_000)).activePriceCoverage.status).toBe("complete");
   });
 
   it("recomputes reviews for compact legacy state and re-arms an acknowledged streak at exact expiry", async () => {
     const { sqlite, db } = fixtures.open();
     const review = STABLECOIN_PRICE_GAP_REVIEWS.find((entry) => entry.stablecoinId === "dllr-sovryn")!;
-    insertRun(sqlite, "sync-stablecoins", review.expiresAt - 60, {
-      activePublicationCoverage: publicationCoverage(),
-      activePriceCoverage: priceCoverage({
-        complete: false,
-        pricedActiveCount: activeIds.length - 1,
-        pricedActiveIds: activeIds.filter((id) => id !== review.stablecoinId),
-        missingActiveIds: [review.stablecoinId],
-        missingPriceCount: 1,
-        missingActiveState: [[review.stablecoinId, 800, 0.99, "coingecko", review.reviewedAt, "no-accepted-price"]],
-        // An acknowledged producer writes zero eligible IDs. The compact
-        // streak, not this persisted decision, must re-arm at expiry.
-        alertEligibleIds: [],
-        alertEligibleCount: 0,
-      }),
+    insertCoverage(sqlite, review.expiresAt - 60, {
+      complete: false,
+      pricedActiveCount: activeIds.length - 1,
+      pricedActiveIds: activeIds.filter((id) => id !== review.stablecoinId),
+      missingActiveIds: [review.stablecoinId],
+      missingPriceCount: 1,
+      missingActiveState: [[review.stablecoinId, 800, 0.99, "coingecko", review.reviewedAt, "no-accepted-price"]],
+      // An acknowledged producer writes zero eligible IDs. The compact
+      // streak, not this persisted decision, must re-arm at expiry.
+      alertEligibleIds: [],
+      alertEligibleCount: 0,
     });
     const before = (await loadStablecoinCoverageHealth(db, review.expiresAt - 1)).activePriceCoverage;
     expect(before).toMatchObject({
@@ -342,18 +322,15 @@ describe("stablecoin publication health", () => {
     const id = "chfm-mento";
     const close = Date.UTC(2026, 9, 30, 21) / 1000;
     const startedAt = exempt ? close : close - 60;
-    insertRun(sqlite, "sync-stablecoins", startedAt, {
-      activePublicationCoverage: publicationCoverage(),
-      activePriceCoverage: priceCoverage({
-        complete: false, pricedActiveCount: activeIds.length - 1,
-        pricedActiveIds: activeIds.filter((candidate) => candidate !== id),
-        missingActiveIds: [id], missingPriceCount: 1,
-        missingActiveState: [[id, 800, 1.2, "mento-fpmm", close - 900, "no-accepted-price",
-          ...(exempt ? [null, null, null, null, null, startedAt] : [])]],
-        alertEligibleIds: [id], alertEligibleCount: 1,
-        // Legacy review/closure decisions are never read as current truth.
-        acknowledgedGapIds: [id], expiredGapReviewIds: [id], scheduledClosureGapIds: [id],
-      }),
+    insertCoverage(sqlite, startedAt, {
+      complete: false, pricedActiveCount: activeIds.length - 1,
+      pricedActiveIds: activeIds.filter((candidate) => candidate !== id),
+      missingActiveIds: [id], missingPriceCount: 1,
+      missingActiveState: [[id, 800, 1.2, "mento-fpmm", close - 900, "no-accepted-price",
+        ...(exempt ? [null, null, null, null, null, startedAt] : [])]],
+      alertEligibleIds: [id], alertEligibleCount: 1,
+      // Legacy review/closure decisions are never read as current truth.
+      acknowledgedGapIds: [id], expiredGapReviewIds: [id], scheduledClosureGapIds: [id],
     });
     if (!exempt) {
       const before = (await loadStablecoinCoverageHealth(db, close - 1)).activePriceCoverage;
@@ -385,9 +362,7 @@ describe("stablecoin publication health", () => {
     ["expiredMarketHoursCalendarIds", Date.UTC(2027, 9, 30, 12) / 1000],
   ] as const)("exposes %s independently of persisted calendar decisions", async (field, nowSec) => {
     const { sqlite, db } = fixtures.open();
-    insertRun(sqlite, "sync-stablecoins", nowSec - 60, {
-      activePublicationCoverage: publicationCoverage(), activePriceCoverage: priceCoverage(),
-    });
+    insertCoverage(sqlite, nowSec - 60);
     const result = (await loadStablecoinCoverageHealth(db, nowSec)).activePriceCoverage;
     expect(result[field]).toEqual(["mento-fx"]);
   });
@@ -403,13 +378,10 @@ describe("stablecoin publication health", () => {
         null, 100, review.reviewedAt, "publication", null];
       const compact = parsePersistedMissingActivePriceState(tuple, { nowSec })!;
       const override = { ...compact, symbol: "verbose", currentPrice: 1, consecutiveMissingGenerations: 6 };
-      insertRun(sqlite, "sync-stablecoins", nowSec - 1, {
-        activePublicationCoverage: publicationCoverage(),
-        activePriceCoverage: priceCoverage({
-          complete: false, missingActiveIds: explicitIds ? [id, "no-detail"] : [],
-          missingActiveState: [[id, 2, null, null, null, "no-accepted-price"], tuple],
-          missingActiveAssets: verbose ? [compact, override] : [],
-        }),
+      insertCoverage(sqlite, nowSec - 1, {
+        complete: false, missingActiveIds: explicitIds ? [id, "no-detail"] : [],
+        missingActiveState: [[id, 2, null, null, null, "no-accepted-price"], tuple],
+        missingActiveAssets: verbose ? [compact, override] : [],
       });
       const price = (await loadStablecoinCoverageHealth(db, nowSec)).activePriceCoverage;
       expect(price.status).toBe("incomplete");
@@ -422,20 +394,14 @@ describe("stablecoin publication health", () => {
   it.each(["unknown-source", { malformed: true }])("retains the health schema gate for verbose cap source %j", async (source) => {
     const { sqlite, db } = fixtures.open();
     const detail = parsePersistedMissingActivePriceState([activeIds[0], 3, null, null, null, "no-accepted-price"])!;
-    insertRun(sqlite, "sync-stablecoins", 100, {
-      activePublicationCoverage: publicationCoverage(),
-      activePriceCoverage: priceCoverage({ missingActiveAssets: [{ ...detail, lastKnownMarketCapSource: source }] }),
-    });
+    insertCoverage(sqlite, 100, { missingActiveAssets: [{ ...detail, lastKnownMarketCapSource: source }] });
     expect((await loadStablecoinCoverageHealth(db, 1_000)).activePriceCoverage)
       .toMatchObject({ status: "unknown", unavailableReason: "coverage-malformed" });
   });
 
   it("exposes the publication slice through loadStablecoinPublicationHealth", async () => {
     const { sqlite, db } = fixtures.open();
-    insertRun(sqlite, "sync-stablecoins", 100, {
-      activePublicationCoverage: publicationCoverage(),
-      activePriceCoverage: priceCoverage(),
-    });
+    insertCoverage(sqlite, 100);
     expect(await loadStablecoinPublicationHealth(db, 1_000)).toMatchObject({
       status: "complete",
       observedAt: 100,
@@ -456,20 +422,24 @@ function observed(storedBytes: number, compressedBytes: number, uncompressedByte
 }
 
 describe("Safety Score publication size headroom", () => {
+  function insertEnvelope(sqlite: DatabaseSync, value: string) {
+    sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run("report-cards:v9", value, 1);
+  }
+
   afterEach(() => fixtures.closeAll());
 
   it("reads stored bytes and the admitted compressed size without decoding the payload", async () => {
     const { sqlite, db } = fixtures.open();
     expect(await loadSafetyPublicationSize(db)).toEqual({ kind: "absent" });
     const value = JSON.stringify({ compressedBytes: 1_340_000, uncompressedBytes: 8_000_000, payload: "é".repeat(10) });
-    sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run("report-cards:v9", value, 1);
+    insertEnvelope(sqlite, value);
     expect(await loadSafetyPublicationSize(db)).toEqual(observed(new TextEncoder().encode(value).byteLength, 1_340_000));
   });
 
   it("reads sharded stored size and raw size from the same envelope", async () => {
     const { sqlite, db } = fixtures.open();
     const value = JSON.stringify({ compressedBytes: 1_250_000, uncompressedBytes: 9_100_000, payloadChunks: { storedBytes: 1_670_000 } });
-    sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run("report-cards:v9", value, 1);
+    insertEnvelope(sqlite, value);
     expect(await loadSafetyPublicationSize(db)).toEqual(observed(1_670_000, 1_250_000, 9_100_000));
   });
 
@@ -478,7 +448,7 @@ describe("Safety Score publication size headroom", () => {
     const value = JSON.stringify({ compressedBytes: SAFETY_SCORE_V9_PUBLICATION_MAX_READ_COMPRESSED_BYTES,
       uncompressedBytes: SAFETY_SCORE_V9_PUBLICATION_MAX_READ_UNCOMPRESSED_BYTES,
       payloadChunks: { storedBytes: SAFETY_SCORE_V9_PUBLICATION_MAX_READ_STORED_BYTES } });
-    sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run("report-cards:v9", value, 1);
+    insertEnvelope(sqlite, value);
     const size = await loadSafetyPublicationSize(db);
     expect(size).toEqual(observed(SAFETY_SCORE_V9_PUBLICATION_MAX_READ_STORED_BYTES,
       SAFETY_SCORE_V9_PUBLICATION_MAX_READ_COMPRESSED_BYTES, SAFETY_SCORE_V9_PUBLICATION_MAX_READ_UNCOMPRESSED_BYTES));
@@ -491,7 +461,7 @@ describe("Safety Score publication size headroom", () => {
   it.each([undefined, null, 0, -1, 1.5, "9100000", 1e30, true, false, [], {}])("rejects missing or malformed raw size %s", async (uncompressedBytes) => {
     const { sqlite, db } = fixtures.open();
     const value = JSON.stringify({ compressedBytes: 1_250_000, uncompressedBytes });
-    sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run("report-cards:v9", value, 1);
+    insertEnvelope(sqlite, value);
     expect(await loadSafetyPublicationSize(db)).toEqual({ kind: "unavailable", reason: "safety-publication-size-malformed" });
   });
 
@@ -503,7 +473,7 @@ describe("Safety Score publication size headroom", () => {
 
   it("names a machine-readable reason when the envelope lacks a compressed size", async () => {
     const { sqlite, db } = fixtures.open();
-    sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run("report-cards:v9", "{}", 1);
+    insertEnvelope(sqlite, "{}");
     expect(await loadSafetyPublicationSize(db)).toEqual({ kind: "unavailable", reason: "safety-publication-size-malformed" });
     expect(evaluateSafetyPublicationSizeCauses({ kind: "unavailable", reason: "safety-publication-size-malformed" }))
       .toEqual([expect.objectContaining({ code: "safety_score_publication_size_unavailable", severity: "info" })]);
