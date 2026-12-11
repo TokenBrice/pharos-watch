@@ -8,6 +8,7 @@ import { collectActiveDepegs, collectResolvedDepegs } from "../collectors-market
 import { collectDewsStress, collectYieldAnomalies } from "../collectors-risk";
 import { buildChangeSummary } from "../digest-change-summary";
 import { buildForwardLookOutcomes, buildNextTriggers } from "../digest-next-triggers";
+import { buildWeeklyInputData } from "../../weekly-recap/input-data";
 import { comparableDepegs, currentDepegBps, type DigestEvidence } from "../digest-evidence";
 import { buildEditorialCandidates } from "../editorial-candidates";
 import { buildUserPrompt } from "../prompt";
@@ -62,10 +63,35 @@ describe("canonical comparable digest evidence", () => {
     if (!after) expect(buildNextTriggers(current, previous).some((row) => row.metric === "depeg-bps")).toBe(false);
   });
 
-  it.each(["reference", "event", "stale", "legacy"])("withholds a %s mismatch", (kind) => {
+  it("starts a new widening threshold and lifetime for a replacement, without scoring its subsequent narrowing", () => {
+    const week = Array.from({ length: 5 }, (_, index) => input((index + 1) * DAY_SECONDS));
+    const [, , first, replacement, narrowed] = week;
+    first.nextTriggers = buildNextTriggers(first);
+    expect(first.nextTriggers[0].thresholdValue).toBe(125);
+    const startedAt = 4 * DAY_SECONDS - HOUR_SECONDS;
+    Object.assign(replacement.topDepegs[0], { startedAt, currentBps: -500 });
+    Object.assign(narrowed.topDepegs[0], { startedAt, currentBps: -300 });
+    replacement.forwardLookOutcomes = buildForwardLookOutcomes(replacement, first);
+    replacement.nextTriggers = buildNextTriggers(replacement, first, { activeDepegs: replacement.topDepegs });
+    expect(replacement.forwardLookOutcomes[0].status).toBe("unavailable");
+    expect.soft(replacement.nextTriggers).toEqual(buildNextTriggers(replacement));
+    expect.soft(replacement.nextTriggers[0].thresholdValue).toBe(575);
+    narrowed.forwardLookOutcomes = buildForwardLookOutcomes(narrowed, replacement);
+    expect.soft(narrowed.forwardLookOutcomes[0].status).toBe("pending");
+    expect.soft(buildNextTriggers(narrowed, replacement)[0]).toMatchObject({ thresholdValue: 575, repeatedCount: 1 });
+
+    const weekly = buildWeeklyInputData(week.map((day) => ({
+      generated_at: day.dataQuality!.generatedAt, digest_title: null, digest_text: "Daily",
+      input_data: JSON.stringify({ ...day, stabilityIndex: { score: 90, band: "BEDROCK" } }),
+    })));
+    expect(weekly?.forwardLookScoreboard).toMatchObject({ hit: 0, pending: 1, unavailable: 1 });
+  });
+
+  it.each(["reference", "event", "unknown", "stale", "legacy"])("withholds movement on a mismatch (%s)", (kind) => {
     const previous = { ...input(113600), nextTriggers: [trigger] }, current = input(200000);
     if (kind === "reference") current.topDepegs[0].pegReference = 2;
     if (kind === "event") current.topDepegs[0].startedAt = 2;
+    if (kind === "unknown") delete current.topDepegs[0].startedAt;
     if (kind === "stale") {
       expect(currentDepegBps({ ...current.topDepegs[0], priceObservedAt: 198200 }, 200000)).toBe(200);
       current.topDepegs[0].priceObservedAt = 198199;

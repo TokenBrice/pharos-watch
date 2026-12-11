@@ -53,7 +53,7 @@ export function healthyRiskFreeRateCacheRow(
   }, updatedAt);
 }
 
-export function stablecoinsCacheRow(updatedAt = 0): CacheRow {
+export function stablecoinsCacheRow(updatedAt = Math.floor(Date.now() / 1000)): CacheRow {
   return cacheRow([
     { id: "100", circulating: { peggedUSD: 10_000_000 } },
     { id: "usdc-circle", circulating: { peggedUSD: 10_000_000 } },
@@ -254,3 +254,23 @@ export function healthyFamilyFetch(
 export function degradedFamilyFetch(): { candidates: ResolvedYieldCandidate[]; degraded: boolean } {
   return { candidates: [], degraded: true };
 }
+
+export const retainedUsdBenchmark = (nowSec: number, source = "fred-dgs3mo") => cacheRow({
+  rate: 4, source, fetchedAt: nowSec - 3600, recordDate: "2025-06-15", isFallback: false, fallbackMode: null,
+}, nowSec - 3600);
+export const morphoFamily = (nowSec: number) =>
+  supplementalFamilyCacheRow([{ ...morphoCandidate(nowSec), stablecoinId: undefined }], nowSec);
+export const cooldownHealth = (nowSec: number) => cacheRow({
+  version: 1, consecutiveAllFailRuns: 2, consecutiveMaskedAllFailRuns: 2, cooldownUntil: nowSec + 3600,
+  lastAttemptedAt: nowSec - 3600, lastAllFailedAt: nowSec - 3600, lastSuccessAt: null, lastSkippedAt: null,
+  lastFailureMissingIds: [],
+}, nowSec - 60);
+export const lendingCandidate = (
+  symbol: string, apy: number, sourcePool: string | null, sourceTvlUsd: number | null, sourceKey: string,
+  yieldSource: string, observedAt: number,
+): ResolvedYieldCandidate => ({
+  symbol, chain: "ethereum", address: null,
+  yield: { currentApy: apy, apyBase: apy, apyReward: null, sourcePool, sourceTvlUsd, dataSource: "protocol-api",
+    exchangeRate: null, sourceKey, yieldSource, yieldType: "lending-opportunity", sourceObservedAt: observedAt,
+    comparisonAnchorObservedAt: null },
+});

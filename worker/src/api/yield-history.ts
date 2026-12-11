@@ -430,29 +430,28 @@ export const handleYieldHistory = async (db: D1Database, url: URL): Promise<Resp
           status: "stale" as const,
         }
       : buildFreshnessMeta(publishedCutoff, interval, "yield-data", { assessedAt: assessedAtSec });
-    const futureSkewed = !clockUnavailable && freshness.ageSeconds == null;
+    const cutoffUnavailable = authorityUnavailable || clockUnavailable;
     const freshnessMeta = {
       ...freshness,
-      status: authorityUnavailable || clockUnavailable ? "stale" as const : freshness.status,
-      reason: authorityUnavailable || clockUnavailable ? "publication-cutoff-unavailable"
-        : futureSkewed ? "future-timestamp"
+      status: cutoffUnavailable ? "stale" as const : freshness.status,
+      reason: cutoffUnavailable ? "publication-cutoff-unavailable"
+        : freshness.ageSeconds == null ? "future-timestamp"
           : freshness.status !== "fresh" ? "yield-publication-age" : null,
     };
-    const responseHeaders = clockUnavailable
+    const responseHeaders: Record<string, string> = clockUnavailable
       ? {
-          "Cache-Control": "no-store",
           "X-Data-Age": "unavailable",
           "X-Data-Updated-At": "unknown",
-          "X-Data-Freshness": freshnessMeta.status,
-          "X-Data-Freshness-Reason": freshnessMeta.reason ?? "publication-cutoff-unavailable",
-          Warning: `110 - "Yield publication ${freshnessMeta.status} (${freshnessMeta.reason ?? "publication-cutoff-unavailable"})"`,
+          "X-Data-Freshness-Budget": String(freshnessMeta.freshBudgetSec),
         }
-      : addFreshnessHeaders({
-          "Cache-Control": freshnessMeta.status !== "fresh" ? "no-store" : CACHE_PROFILES.slow,
-          ...(freshnessMeta.status !== "fresh" && !futureSkewed ? {
-            Warning: `110 - "Yield publication ${freshnessMeta.status} (${freshnessMeta.reason})"`,
-          } : {}),
-        }, publishedCutoff, interval, freshness);
+      : addFreshnessHeaders({ "Cache-Control": CACHE_PROFILES.slow }, publishedCutoff, interval, freshnessMeta);
+    // A fallback cap can bound the query without establishing publication freshness.
+    if (freshnessMeta.reason === "publication-cutoff-unavailable" || freshnessMeta.reason === "yield-publication-age") {
+      responseHeaders["Cache-Control"] = "no-store";
+      responseHeaders["X-Data-Freshness"] = freshnessMeta.status;
+      responseHeaders["X-Data-Freshness-Reason"] = freshnessMeta.reason;
+      responseHeaders.Warning = `110 - "Yield publication ${freshnessMeta.status} (${freshnessMeta.reason})"`;
+    }
     const methodology = buildMethodologyEnvelope({
       version: YIELD_METHODOLOGY_VERSION,
       versionLabel: YIELD_METHODOLOGY_VERSION_LABEL,

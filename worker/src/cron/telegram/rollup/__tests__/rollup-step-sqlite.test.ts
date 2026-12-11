@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
+import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
 import { TELEGRAM_ALERT_POLICY } from "@shared/lib/telegram-delivery-policy";
 import { enqueueTelegramJob } from "../../../../telegram/delivery/jobs";
+import { drainTelegramDeliveries } from "../../../../telegram/delivery/job-drain";
 import { freezeAlertsToChangeLogEntries, recordTelegramChangeLog, type TelegramChangeLogEntry } from "../change-log";
 import { applyTelegramChatCap } from "../chat-cap";
 import {
@@ -206,7 +208,7 @@ async function fanOutFreezeBatch(db: D1Database, payloadJson: string, limit = 20
   let pages = 0;
   do {
     const page = await buildFreezeBatchJobPage({
-      db, job: {} as TelegramJobRow, payload: JSON.parse(payloadJson) as FreezeBatchJobPayload, cursor, nowSec: 0, limit,
+      db, job: {} as TelegramJobRow, payload: JSON.parse(payloadJson) as FreezeBatchJobPayload, cursor, nowSec: DAY1_0905Z, limit,
     });
     deliveries.push(...page.deliveries);
     cursor = page.nextCursor;
@@ -271,6 +273,46 @@ describe("roll-up after an ambiguous live alert", () => {
 });
 
 describe("hourly freeze batch", () => {
+  it("filters snoozes before composing each page and gates already queued messages as a whole", async () => {
+    const { sqlite, db, subscriber, follow } = fixture();
+    try {
+      const now = DAY1_0905Z;
+      for (const id of ["1", "2", "3"]) {
+        subscriber.run(id, null, 0, null, null, 0, 0);
+        for (const coin of ["usdc", "usdt"]) follow.run(id, coin, 0, 1);
+      }
+      sqlite.prepare(`UPDATE telegram_subscriptions SET alert_snooze_until_ts = ?
+        WHERE chat_id = '1' OR (chat_id = '2' AND stablecoin_id = 'usdc')`).run(now + 60);
+      sqlite.prepare("UPDATE telegram_subscriptions SET alert_snooze_until_ts = ? WHERE chat_id = '3'").run(now);
+      await recordTelegramChangeLog(db, [freeze("usdc", "c", 5_000, now), freeze("usdt", "t", 10, now)]);
+      const payload = { fromChangeId: 0, toChangeId: 2 };
+      const { deliveries, pages } = await fanOutFreezeBatch(db, JSON.stringify(payload), 1);
+      expect(pages).toBe(3);
+      expect(deliveries.map(({ chatId, coinIds, freezeSourceKeys }) => [chatId, coinIds, freezeSourceKeys])).toEqual([
+        ["2", ["usdt"], ["freeze:t"]], ["3", ["usdc", "usdt"], ["freeze:c", "freeze:t"]],
+      ]);
+      expect(deliveries[0].body).toContain("1 event ($10 known)");
+      expect(deliveries[0].body).not.toContain("USDC");
+      expect(deliveries[1].body).toContain("2 events ($5,010 known)");
+
+      await enqueueTelegramJob(db, { jobId: "freeze_batch:0-2", kind: "freeze_batch", payload, deliveries, createdAt: now, expiresAt: now + 600 });
+      sqlite.prepare("UPDATE telegram_subscriptions SET alert_snooze_until_ts = ? WHERE stablecoin_id = 'usdt'").run(now + 60);
+      const sent: string[][] = [];
+      await drainTelegramDeliveries(db, "mock", {
+        nowSec: () => now + 1, validateFreezeClaims: async () => new Set(),
+        sendMessage: async (id, body) => {
+          sent.push([id, body]);
+          return { ok: true, blocked: false, retryable: false, permanentFailure: false, statusCode: 200,
+            errorClass: null, delivery: "sent", retryAfterSec: null };
+        },
+      });
+      expect(sqlite.prepare("SELECT reason FROM telegram_deliveries WHERE chat_id = '2'").get()).toEqual({ reason: "coin_snoozed" });
+      expect(sent).toEqual([["3", deliveries[1].body]]);
+    } finally {
+      sqlite.close();
+    }
+  });
+
   it("keeps freezes logged before the first batch, then batches once per interval for direct followers only", async () => {
     const { sqlite, db, subscriber, follow, deliveries } = fixture();
     try {
@@ -363,17 +405,8 @@ describe("hourly freeze batch", () => {
       subscriber.run("1", null, 0, null, null, 0, 0);
       follow.run("1", "usdx", 1, 0);
       await recordTelegramChangeLog(db, [safety("usdx", "B", "C", DAY1_0905Z - 60)]);
-      const failingFreezeDb = new Proxy(db, {
-        get(target, key) {
-          if (key === "prepare") {
-            return (sql: string) => {
-              if (sql.includes("kind = 'freeze'")) throw new Error("freeze read failed");
-              return target.prepare(sql);
-            };
-          }
-          const value = Reflect.get(target, key);
-          return typeof value === "function" ? value.bind(target) : value;
-        },
+      const failingFreezeDb = createSqliteD1(sqlite, {
+        onAll(sql) { if (sql.includes("kind = 'freeze'")) throw new Error("freeze read failed"); },
       });
       const result = await runTelegramRollupStep(failingFreezeDb, DAY1_0905Z);
       expect(result.freezeBatch.state).toBe("failed");
@@ -497,17 +530,8 @@ describe("bounded freeze batch audience", () => {
       });
       expect(page.deliveries.map((row) => row.coinIds)).toEqual([["usdc"]]);
       expect(page.deliveries[0]!.body).not.toContain("USDT");
-      const failing = new Proxy(db, {
-        get(target, key) {
-          if (key === "prepare") {
-            return (sql: string) => {
-              if (sql.includes("SELECT DISTINCT chat_id")) throw new Error("subscriptions unavailable");
-              return target.prepare(sql);
-            };
-          }
-          const value = Reflect.get(target, key);
-          return typeof value === "function" ? value.bind(target) : value;
-        },
+      const failing = createSqliteD1(sqlite, {
+        onAll(sql) { if (sql.includes("SELECT DISTINCT chat_id")) throw new Error("subscriptions unavailable"); },
       });
       await expect(buildFreezeBatchJobPage({
         db: failing, job: {} as TelegramJobRow, payload: { fromChangeId: 0, toChangeId: 1 }, cursor: null, nowSec: 0, limit: 10,

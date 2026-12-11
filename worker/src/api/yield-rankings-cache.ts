@@ -778,7 +778,7 @@ function buildYieldRankingsResponse(
   payload: YieldRankingsResponse | YieldRankingsSummaryResponse,
   cached: { updatedAt: number },
   warningReasons: string[],
-  cacheValidUntil = Infinity,
+  cacheValidUntil: number,
 ): Response {
   const freshness = buildFreshnessMeta(cached.updatedAt, YIELD_RANKINGS_MAX_AGE_SEC, "yield-data");
   const poolDeliveryAt = getDefiLlamaDeliveryAt(payload, freshness.assessedAt);
@@ -921,20 +921,24 @@ function createYieldRankingsCacheHandler(
       if (!hasYieldPublicationContract(published)) {
         return errorResponse(503, "Cached yield-rankings payload is malformed");
       }
-      let now = Math.floor(Date.now() / 1000);
+      let active: ActiveSafetyScoreIndex | null = null;
+      let hydrated: ReturnType<typeof hydrateYieldPayload>;
+      let now: number;
       try {
-        const active = await loadActiveSafetyScoreIndex(db);
+        active = await loadActiveSafetyScoreIndex(db);
         now = Math.floor(Date.now() / 1000);
-        const hydrated = hydrateYieldPayload(ageYieldRankings(published, cached.updatedAt, now), cached, active, now);
-        return buildYieldRankingsResponse(project(hydrated.payload), cached, hydrated.degradationReasons);
+        hydrated = hydrateYieldPayload(ageYieldRankings(published, cached.updatedAt, now), cached, active, now);
       } catch (err) {
         logWorkerEventArgs("api", "warn", "[yield-rankings] Live safety hydration failed:", err instanceof Error ? err.message : err);
-        const degraded = resolveDegradedYieldRankings(ageYieldRankings(published, cached.updatedAt, now), cached, "safety-hydration-error", {
+        now = Math.floor(Date.now() / 1000);
+        hydrated = resolveDegradedYieldRankings(ageYieldRankings(published, cached.updatedAt, now), cached, "safety-hydration-error", {
           source: "safety-score-v9-publication", safetyScoreIdentity: null, publicationGenerationId: null,
           methodologyVersion: null, publishedAt: null, degradationReasons: ["safety-hydration-error"],
         }, now);
-        return buildYieldRankingsResponse(project(degraded.payload), cached, degraded.degradationReasons);
       }
+      // Use original clocks, before aging or summary projection can discard evidence.
+      const { validUntil } = resolveYieldCohortExpiry(published, cached.updatedAt, now, active);
+      return buildYieldRankingsResponse(project(hydrated.payload), cached, hydrated.degradationReasons, validUntil);
     },
   });
 }
@@ -955,7 +959,7 @@ export async function handleYieldRankings(db: D1Database, url?: URL): Promise<Re
 
 /** Comparator/coverage values are piecewise constant between evidence deadlines.
  * Ages themselves are still advanced from the original publication per coin. */
-function resolveYieldCohortExpiry(payload: YieldRankingsResponse, publishedAt: number, now: number, active: ActiveSafetyScoreIndex) {
+function resolveYieldCohortExpiry(payload: YieldRankingsResponse, publishedAt: number, now: number, active: ActiveSafetyScoreIndex | null) {
   let validUntil = Number.MAX_SAFE_INTEGER;
   let validUntilBoundary: string | undefined;
   const transitionAt = (name: string, at: number) => {
@@ -1014,7 +1018,7 @@ function resolveYieldCohortExpiry(payload: YieldRankingsResponse, publishedAt: n
       transitionAt(`benchmark-record-recheck:${key}`, now + 1);
     }
   }
-  const liveSafetyPublishedAt = active.kind === "error" ? null : active.snapshot.updatedAt;
+  const liveSafetyPublishedAt = active?.snapshot?.updatedAt;
   for (const [name, timestamp] of [
     ["yield-publication", publishedAt],
     ["published-safety-snapshot", payload.provenance?.safetySnapshot.publishedAt],
