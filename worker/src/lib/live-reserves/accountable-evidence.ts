@@ -16,13 +16,15 @@ export function accountableInstant(value: unknown): number | null {
   return seconds > 0 ? Math.floor(seconds) : null;
 }
 
-/** Prior adapters only reconciled when the relevant total was present. */
+/** Legacy totals could be sums of arbitrary component keys. Only a fresh
+ * reconciliation can distinguish those from actual reserve scalars. */
 export function hasAccountableBookEvidence(
   metadata: LiveReserveSnapshotMetadata,
   split: boolean,
   fetchedAt: number,
 ): boolean {
   if (metadata.freshnessMode !== "verified") return false;
+  if (metadata.accountableBookBasis !== (split ? "timeline-scalar" : "headline-scalar")) return false;
   if (!split) return isFiniteNumber(metadata.totalReserves) && metadata.totalReserves > 0;
   const source = accountableInstant(metadata.exposureSplitTimestamp);
   const live = accountableInstant(metadata.dashboardTimestamp);

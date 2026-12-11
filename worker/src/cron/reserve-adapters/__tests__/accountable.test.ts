@@ -95,7 +95,13 @@ describe("adaptAccountableDashboard", () => {
     expect(await ids()).toEqual(feeds);
     expect((await loadFreshIndependentLiveReserveMap(db, now + 48 * 3600 + 1)).size).toBe(0);
 
-    // Older valid rows lack newestSourceTimestamp. Their original split and bracket still govern.
+    // A normalized legacy total could be an arbitrary subset of the book.
+    for (const id of [yzusd.id, usdu.id]) {
+      patch(id, { accountableBookBasis: null });
+      expect(await ids()).toEqual(feeds.filter((feed) => feed !== id));
+      patch(id, { accountableBookBasis: id === yzusd.id ? "timeline-scalar" : "headline-scalar" });
+    }
+    // The original split and bracket govern even without newestSourceTimestamp.
     patch(yzusd.id, { newestSourceTimestamp: null });
     expect(await ids()).toEqual(feeds);
     patch(usdu.id, { totalReserves: null });

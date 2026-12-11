@@ -205,6 +205,7 @@ describe("live-reserves-store", () => {
       adapter_source_model: "dynamic-mix", adapter_evidence_class: "independent",
       metadata: JSON.stringify({
         freshnessMode: "verified", sourceTimestamp: now - 100, exposureSplitTimestamp: now - 100,
+        accountableBookBasis: "timeline-scalar",
         dashboardTimestamp: now - 90, exposureSplitTimelineTimestamp: now - 101, exposureSplitTimelineTotalReserves: 100,
       }),
     });

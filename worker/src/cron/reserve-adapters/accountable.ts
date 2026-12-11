@@ -780,6 +780,7 @@ export function adaptAccountableDashboard(
       interval: payload.data.reserves.interval,
       verifiability: payload.data.reserves.verifiability,
       totalReserves,
+      accountableBookBasis: isExposureSplit ? "timeline-scalar" : "headline-scalar",
       ...(verifiedPrivateZero ? { privateZeroMappedBucket: TORI_PRIVATE_EQUITY_BUCKET } : {}),
       ...(unattributedBackingUsd > 0 ? { unattributedBackingUsd, unattributedBackingShare } : {}),
       ...(exposureSplitSourceTimestamp != null
