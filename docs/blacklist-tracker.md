@@ -94,6 +94,8 @@ Event counts describe supported observed history. They are symbol-level counts, 
 
 Canonical account/log identities count once. Batch events expand to individual affected addresses. Invalid addresses, event fields or identities cannot become default freezes. Tron account spellings normalize to the same validated byte identity; transaction hashes alone never establish execution order.
 
+EVM scans check each log against the requested contract, event family and block range. RPC logs also require a non-removed status and a valid block hash. Equivalent transaction hash and log index spellings count once. Conflicting payloads, positions or block hashes invalidate the scan. A failed identity check cannot advance the cursor or renew coverage through repeated retries. A cursor ahead of the safe head remains incomplete even when the scanner learns the head only from a fallback provider.
+
 Conflicting Tron effects without proven transaction positions remain ambiguous. They are excluded from confirmed active-state counts and balance-capture candidates until ordering is proved. Same-direction repetition is unambiguous; a later ordered transition may resolve state. Freeze-then-destroy records destroyed funds, not active frozen value.
 
 ### Amount evidence

@@ -255,7 +255,7 @@ function makeAlchemyLog() {
   return {
     address: BASE_USDC, topics: [BLACKLISTED_TOPIC, TOPIC_USER], data: "0x",
     blockNumber: "0x1312d00", transactionHash: "0x" + "ba".repeat(32),
-    transactionIndex: "0x0", blockHash: "0xblockhash", logIndex: "0x0", removed: false,
+    transactionIndex: "0x0", blockHash: "0x" + "11".repeat(32), logIndex: "0x0", removed: false,
   };
 }
 

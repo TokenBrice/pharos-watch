@@ -197,21 +197,21 @@ describe("parseEvmLogs", () => {
     const t0 = usdf.events[0]!.topicHash;
     const b = (v: boolean) => encodeAbiParameters([{ type: "bool" }], [v]);
     const ok = parseEvmLogsWithCoverage(usdf, [true, false].map((f, i) => (
-      { ...makeEtherscanLog(21_818_200, i), topics: [t0, `0x${"0".repeat(24)}${a1.slice(2)}`], data: b(f) }
+      { ...makeEtherscanLog(21_818_200, i), address: usdf.contractAddress, topics: [t0, `0x${"0".repeat(24)}${a1.slice(2)}`], data: b(f) }
     )));
     expect([ok.failures, ok.rows.map((r) => [r.stablecoin, r.event_type, r.address])]).toEqual([[], [["USDF", "blacklist", a1], ["USDF", "unblacklist", a1]]]);
 
-    const bad = parseEvmLogsWithCoverage(usdf, [{ ...makeEtherscanLog(21_818_201, 0), topics: [t0], data: b(true) }]);
+    const bad = parseEvmLogsWithCoverage(usdf, [{ ...makeEtherscanLog(21_818_201, 0), address: usdf.contractAddress, topics: [t0], data: b(true) }]);
     expect([bad.rows, bad.failures.map((f) => f.reason)]).toEqual([[], ["invalid-address"]]);
 
     const batch = parseEvmLogsWithCoverage(usdgo, [
-      { ...makeEtherscanLog(26_000_500, 0), topics: [usdgo.events[0]!.topicHash], data: encodeAbiParameters([{ type: "address[]" }], [[a1, a2]]) },
+      { ...makeEtherscanLog(26_000_500, 0), address: usdgo.contractAddress, topics: [usdgo.events[0]!.topicHash], data: encodeAbiParameters([{ type: "address[]" }], [[a1, a2]]) },
     ]);
     expect([batch.failures, batch.rows.map((r) => [r.stablecoin, r.event_type, r.address])]).toEqual([[], [["USDGO", "blacklist", a1], ["USDGO", "blacklist", a2]]]);
 
     const usd0 = CONTRACT_CONFIGS.find((c) => c.stablecoinId === "usd0-usual")!;
     const usual = parseEvmLogsWithCoverage(usd0, usd0.events.map((e, i) => (
-      { ...makeEtherscanLog(24_641_012, i), topics: [e.topicHash], data: encodeAbiParameters([{ type: "address" }], [a1]) }
+      { ...makeEtherscanLog(24_641_012, i), address: usd0.contractAddress, topics: [e.topicHash], data: encodeAbiParameters([{ type: "address" }], [a1]) }
     )));
     expect([usual.failures, usual.rows.map((r) => [r.stablecoin, r.event_type, r.address])]).toEqual([[], [["USD0", "blacklist", a1], ["USD0", "unblacklist", a1]]]);
 
@@ -219,13 +219,13 @@ describe("parseEvmLogs", () => {
     const role = susde.events[0]!.indexedTopicFilter!.value;
     const pad = (a: string) => `0x${"0".repeat(24)}${a.slice(2)}`;
     const susdeParsed = parseEvmLogsWithCoverage(susde, [
-      { ...makeEtherscanLog(19_762_268, 0), topics: [susde.events[0]!.topicHash, role, pad(a1), pad(a2)], data: "0x" },
-      { ...makeEtherscanLog(19_762_269, 1), topics: [susde.events[1]!.topicHash, role, pad(a1), pad(a2)], data: "0x" },
-      { ...makeEtherscanLog(19_762_270, 2), topics: [susde.events[0]!.topicHash, `0x${"0".repeat(64)}`, pad(a2), pad(a1)], data: "0x" },
-      { ...makeEtherscanLog(19_762_271, 3), topics: [susde.events[0]!.topicHash, "0xf988e4fb62b8e14f4820fed03192306ddf4d7dbfa215595ba1c6ba4b76b369ee", pad(a2), pad(a1)], data: "0x" },
+      { ...makeEtherscanLog(19_762_268, 0), address: susde.contractAddress, topics: [susde.events[0]!.topicHash, role, pad(a1), pad(a2)], data: "0x" },
+      { ...makeEtherscanLog(19_762_269, 1), address: susde.contractAddress, topics: [susde.events[1]!.topicHash, role, pad(a1), pad(a2)], data: "0x" },
+      { ...makeEtherscanLog(19_762_270, 2), address: susde.contractAddress, topics: [susde.events[0]!.topicHash, `0x${"0".repeat(64)}`, pad(a2), pad(a1)], data: "0x" },
+      { ...makeEtherscanLog(19_762_271, 3), address: susde.contractAddress, topics: [susde.events[0]!.topicHash, "0xf988e4fb62b8e14f4820fed03192306ddf4d7dbfa215595ba1c6ba4b76b369ee", pad(a2), pad(a1)], data: "0x" },
     ]);
     expect([susdeParsed.failures, susdeParsed.rows.map((r) => [r.stablecoin, r.event_type, r.address])]).toEqual([[], [["SUSDE", "blacklist", a1], ["SUSDE", "unblacklist", a1]]]);
-    expect(parseEvmLogsWithCoverage(susde, [{ ...makeEtherscanLog(19_762_272, 0), topics: [susde.events[0]!.topicHash, role], data: "0x" }]).failures.map((f) => f.reason)).toEqual(["invalid-address"]);
+    expect(parseEvmLogsWithCoverage(susde, [{ ...makeEtherscanLog(19_762_272, 0), address: susde.contractAddress, topics: [susde.events[0]!.topicHash, role], data: "0x" }]).failures.map((f) => f.reason)).toEqual(["invalid-address"]);
   });
 });
 
