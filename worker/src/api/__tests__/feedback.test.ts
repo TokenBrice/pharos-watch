@@ -81,6 +81,15 @@ function mockD1(tables: MockTableConfig[] = [], options: MockD1Options = {}): Mo
   } as MockD1Database;
 }
 
+const quotaDb = (...extra: MockTableConfig[]) =>
+  mockD1([{ match: "feedback_rate_limit", rows: [], runMeta: { changes: 1 } }, ...extra]);
+const quotaCount = (sqlite: DatabaseSync) => sqlite.prepare("SELECT COUNT(*) AS count FROM feedback_rate_limit").get();
+const createdIssue = (id: number, number: number) => new Response(JSON.stringify({ id, number }), { status: 201 });
+
+function submitFeedback(db: D1Database, overrides?: Parameters<typeof makeFeedbackBody>[0]) {
+  return handleFeedback(db, makeRequest(makeFeedbackBody(overrides)), makeEnv());
+}
+
 function createDurableFeedbackDb(): { sqlite: DatabaseSync; db: D1Database } {
   return fixtures.open();
 }
@@ -173,16 +182,16 @@ describe("handleFeedback", () => {
   });
 
   it("returns 400 when title is missing for bug type", async () => {
-    const db = mockD1([{ match: "feedback_rate_limit", rows: [], runMeta: { changes: 1 } }]);
-    const res = await handleFeedback(db, makeRequest(makeFeedbackBody({ type: "bug", title: "" })), makeEnv());
+    const db = quotaDb();
+    const res = await submitFeedback(db, { type: "bug", title: "" });
 
     const body = (await readJsonResponse(res, 400)) as { error: string };
     expect(body.error).toMatch(/Title/i);
   });
 
   it("returns 400 when pageUrl does not start with /", async () => {
-    const db = mockD1([{ match: "feedback_rate_limit", rows: [], runMeta: { changes: 1 } }]);
-    const res = await handleFeedback(db, makeRequest(makeFeedbackBody({ pageUrl: "https://evil.com" })), makeEnv());
+    const db = quotaDb();
+    const res = await submitFeedback(db, { pageUrl: "https://evil.com" });
 
     const body = (await readJsonResponse(res, 400)) as { error: string };
     expect(body.error).toMatch(/pageUrl/i);
@@ -190,7 +199,7 @@ describe("handleFeedback", () => {
 
   it("returns 400 when stablecoinId is invalid", async () => {
     const db = mockD1([]);
-    const res = await handleFeedback(db, makeRequest(makeFeedbackBody({ stablecoinId: "not-a-real-coin" })), makeEnv());
+    const res = await submitFeedback(db, { stablecoinId: "not-a-real-coin" });
 
     expect(res.status).toBe(400);
     await expect(res.json()).resolves.toEqual({ error: "Invalid stablecoinId" });
@@ -232,7 +241,7 @@ describe("handleFeedback", () => {
 
   it("silently accepts honeypot submissions", async () => {
     const db = mockD1([]);
-    const res = await handleFeedback(db, makeRequest(makeFeedbackBody({ website: "I am a bot" })), makeEnv());
+    const res = await submitFeedback(db, { website: "I am a bot" });
 
     const body = (await readJsonResponse(res, 200)) as { ok: boolean };
     expect(body.ok).toBe(true);
@@ -242,7 +251,7 @@ describe("handleFeedback", () => {
 
   it("rejects oversized honeypot fields before side effects", async () => {
     const db = mockD1([]);
-    const res = await handleFeedback(db, makeRequest(makeFeedbackBody({ website: "x".repeat(301) })), makeEnv());
+    const res = await submitFeedback(db, { website: "x".repeat(301) });
 
     expect(res.status).toBe(400);
     expect(db.getHistory()).toHaveLength(0);
@@ -255,10 +264,10 @@ describe("handleFeedback", () => {
     let suffix = 0;
     const request = (key: string) => makeRequest(makeFeedbackBody(), key, `2001:0DB8:1:0002::${++suffix}`);
     queueFetch(
-      new Response(JSON.stringify({ id: 11, number: 52 }), { status: 201 }),
-      new Response(JSON.stringify({ id: 11, number: 52 }), { status: 201 }),
-      new Response(JSON.stringify({ id: 11, number: 52 }), { status: 201 }),
-      new Response(JSON.stringify({ id: 11, number: 52 }), { status: 201 }),
+      createdIssue(11, 52),
+      createdIssue(11, 52),
+      createdIssue(11, 52),
+      createdIssue(11, 52),
     );
 
     for (const key of ["feedback-quota-1", "feedback-quota-2", "feedback-quota-3"]) {
@@ -273,7 +282,7 @@ describe("handleFeedback", () => {
         .prepare("SELECT COUNT(*) AS count FROM admin_idempotency_keys WHERE idempotency_key = ?")
         .get("feedback-quota-retry"),
     ).toEqual({ count: 0 });
-    expect(sqlite.prepare("SELECT COUNT(*) AS count FROM feedback_rate_limit").get()).toEqual({ count: 3 });
+    expect(quotaCount(sqlite)).toEqual({ count: 3 });
 
     sqlite.prepare("DELETE FROM feedback_rate_limit WHERE rowid = (SELECT MIN(rowid) FROM feedback_rate_limit)").run();
     const retry = await handleFeedback(db, request("feedback-quota-retry"), env);
@@ -281,7 +290,7 @@ describe("handleFeedback", () => {
     expect(retry.status).toBe(200);
     expect(retry.headers.get("X-Idempotent-Replay")).toBe("false");
     expect(fetchSpy).toHaveBeenCalledTimes(4);
-    expect(sqlite.prepare("SELECT COUNT(*) AS count FROM feedback_rate_limit").get()).toEqual({ count: 3 });
+    expect(quotaCount(sqlite)).toEqual({ count: 3 });
     expect(vi.mocked(env.FEEDBACK_PREAUTH_RATE_LIMIT!.limit).mock.calls.map(([arg]) => arg.key))
       .toEqual(Array(5).fill("2001:db8:1:2::/64"));
   });
@@ -290,17 +299,17 @@ describe("handleFeedback", () => {
     const { sqlite, db } = createDurableFeedbackDb();
     const now = Math.floor(Date.now() / 1000);
     for (let i = 0; i < 30; i++) sqlite.prepare("INSERT INTO feedback_rate_limit (ip_hash, submitted_at) VALUES (?, ?)").run(`source-${i}`, now);
-    const response = await handleFeedback(db, makeRequest(makeFeedbackBody()), makeEnv());
+    const response = await submitFeedback(db);
     expect(response.status).toBe(429);
     await expect(response.json()).resolves.toEqual({ error: "Too many submissions. Please wait a few minutes." });
     expect(fetchSpy).not.toHaveBeenCalled();
-    expect(sqlite.prepare("SELECT COUNT(*) AS count FROM feedback_rate_limit").get()).toEqual({ count: 30 });
+    expect(quotaCount(sqlite)).toEqual({ count: 30 });
   });
 
   it("returns explicit degraded-service 503 when feedback rate-limit storage fails", async () => {
     const db = mockD1([{ match: "feedback_rate_limit", rows: [], throwError: new Error("D1 unavailable") }]);
 
-    const res = await handleFeedback(db, makeRequest(makeFeedbackBody()), makeEnv());
+    const res = await submitFeedback(db);
 
     expect(res.status).toBe(503);
     expect(res.headers.get("Retry-After")).toBe("60");
@@ -353,7 +362,7 @@ describe("handleFeedback", () => {
 
   it("retries the same key after pre-execution configuration recovers", async () => {
     const { sqlite, db } = createDurableFeedbackDb();
-    queueFetch(new Response(JSON.stringify({ id: 11, number: 52 }), { status: 201 }));
+    queueFetch(createdIssue(11, 52));
 
     const unavailable = await handleFeedback(db, makeRequest(makeFeedbackBody()), {
       FEEDBACK_IP_SALT: "test-salt",
@@ -361,21 +370,21 @@ describe("handleFeedback", () => {
     });
     expect(unavailable.status).toBe(503);
     expect(sqlite.prepare("SELECT COUNT(*) AS count FROM admin_idempotency_keys").get()).toEqual({ count: 0 });
-    expect(sqlite.prepare("SELECT COUNT(*) AS count FROM feedback_rate_limit").get()).toEqual({ count: 0 });
+    expect(quotaCount(sqlite)).toEqual({ count: 0 });
 
-    const retry = await handleFeedback(db, makeRequest(makeFeedbackBody()), makeEnv());
+    const retry = await submitFeedback(db);
 
     expect(retry.status).toBe(200);
     expect(retry.headers.get("X-Idempotent-Replay")).toBe("false");
     expect(fetchSpy).toHaveBeenCalledTimes(1);
-    expect(sqlite.prepare("SELECT COUNT(*) AS count FROM feedback_rate_limit").get()).toEqual({ count: 1 });
+    expect(quotaCount(sqlite)).toEqual({ count: 1 });
   });
 
   it("returns 200 and creates GitHub issue for bug report", async () => {
-    const db = mockD1([{ match: "feedback_rate_limit", rows: [], runMeta: { changes: 1 } }]);
+    const db = quotaDb();
 
     // Mock successful GitHub Issues API response
-    const response = new Response(JSON.stringify({ id: 1, number: 42 }), { status: 201 });
+    const response = createdIssue(1, 42);
     queueFetch(response);
 
     const res = await handleFeedback(
@@ -400,28 +409,25 @@ describe("handleFeedback", () => {
     ["xaut-tether", "XAUT", "peggedGOLD", 2990, 3025, "fallback", "gold-api.com", -1.157],
   ] as const)("marks a clock-matched held %s report pending", async (id, symbol, pegType, price, reference, kind, source, deviation) => {
     const observedAt = Date.parse("2026-11-14T15:00:00Z") / 1000;
-    const db = mockD1([
-      { match: "feedback_rate_limit", rows: [], runMeta: { changes: 1 } },
-      { match: "cache", rows: [], first: {
-        value: JSON.stringify({
-          peggedAssets: [{ id, symbol, price, pegType, priceObservedAt: observedAt, priceObservedAtMode: "upstream",
-            priceSource: "coingecko", circulating: { [pegType]: 5_000_000 }, currentPeg: {
-              currentDeviationBps: deviation * 100, admittedDeviationBps: null, primaryTrust: "authoritative",
-              dexPriceCheck: null, pegReferenceUnavailable: false, currentPriceUnavailable: false,
-              pegReference: { valueUsd: reference, source: kind, contributorCount: 0, asOf: observedAt },
-              referenceAdmission: { status: "held-closed-session", reason: "reference-market-closed", kind, source,
-                cadence: "intraday", referenceObservedAtSec: observedAt, quoteObservedAtSec: observedAt,
-                decisionAtSec: observedAt, budgetSec: 1800, sessionOpenedAtSec: null, generation: "held", policyVersion: 1 },
-            } }],
-        }),
-        updated_at: observedAt,
-      } },
-    ]);
-    queueFetch(new Response(JSON.stringify({ id: 5, number: 46 }), { status: 201 }));
-    const res = await handleFeedback(db, makeRequest(makeFeedbackBody({
+    const db = quotaDb({ match: "cache", rows: [], first: {
+      value: JSON.stringify({
+        peggedAssets: [{ id, symbol, price, pegType, priceObservedAt: observedAt, priceObservedAtMode: "upstream",
+          priceSource: "coingecko", circulating: { [pegType]: 5_000_000 }, currentPeg: {
+            currentDeviationBps: deviation * 100, admittedDeviationBps: null, primaryTrust: "authoritative",
+            dexPriceCheck: null, pegReferenceUnavailable: false, currentPriceUnavailable: false,
+            pegReference: { valueUsd: reference, source: kind, contributorCount: 0, asOf: observedAt },
+            referenceAdmission: { status: "held-closed-session", reason: "reference-market-closed", kind, source,
+              cadence: "intraday", referenceObservedAtSec: observedAt, quoteObservedAtSec: observedAt,
+              decisionAtSec: observedAt, budgetSec: 1800, sessionOpenedAtSec: null, generation: "held", policyVersion: 1 },
+          } }],
+      }),
+      updated_at: observedAt,
+    } });
+    queueFetch(createdIssue(5, 46));
+    const res = await submitFeedback(db, {
       type: "data-correction", stablecoinId: id, stablecoinName: symbol,
       description: "The reported peg deviation appears incorrect.",
-    })), makeEnv());
+    });
     expect(res.status).toBe(200);
     const [, init] = fetchSpy.mock.calls[0]!;
     const issuePayload = JSON.parse(String(init?.body)) as { body: string; labels: string[] };
@@ -436,18 +442,15 @@ describe("handleFeedback", () => {
   ) {
     const clock = vi.spyOn(Date, "now").mockReturnValue(now * 1000);
     try {
-      const db = mockD1([
-        { match: "feedback_rate_limit", rows: [], runMeta: { changes: 1 } },
-        { match: "cache", rows: [], first: {
-          value: JSON.stringify({ fxReferenceObservations, fxFallbackRates: { peggedEUR: 1.1 },
-            peggedAssets: [{ pegType: "peggedEUR", priceObservedAtMode: "upstream", ...asset }] }),
-          updated_at: publishedAt,
-        } },
-      ]);
-      queueFetch(new Response(JSON.stringify({ id: 5, number: 46 }), { status: 201 }));
-      const response = await handleFeedback(db, makeRequest(makeFeedbackBody({
+      const db = quotaDb({ match: "cache", rows: [], first: {
+        value: JSON.stringify({ fxReferenceObservations, fxFallbackRates: { peggedEUR: 1.1 },
+          peggedAssets: [{ pegType: "peggedEUR", priceObservedAtMode: "upstream", ...asset }] }),
+        updated_at: publishedAt,
+      } });
+      queueFetch(createdIssue(5, 46));
+      const response = await submitFeedback(db, {
         type: "data-correction", stablecoinId: asset.id, description: "The reported peg deviation appears incorrect.",
-      })), makeEnv());
+      });
       expect(response.status).toBe(200);
       const issue = JSON.parse(String(fetchSpy.mock.calls[0]![1]?.body)) as { body: string; labels: string[] };
       expect(issue.labels).toContain(`verified: ${label}`);
@@ -507,15 +510,15 @@ describe("handleFeedback", () => {
   });
 
   it("canonicalizes a client-supplied name from the attached stablecoin ID", async () => {
-    const db = mockD1([{ match: "feedback_rate_limit", rows: [], runMeta: { changes: 1 } }]);
-    queueFetch(new Response(JSON.stringify({ id: 12, number: 53 }), { status: 201 }));
+    const db = quotaDb();
+    queueFetch(createdIssue(12, 53));
 
-    const res = await handleFeedback(db, makeRequest(makeFeedbackBody({
+    const res = await submitFeedback(db, {
       type: "data-correction",
       stablecoinId: "usdc-circle",
       stablecoinName: "Tether USD",
       description: "The peg deviation shown for this asset is wrong.",
-    })), makeEnv());
+    });
 
     expect(res.status).toBe(200);
     const [, init] = fetchSpy.mock.calls[0]!;
@@ -526,14 +529,14 @@ describe("handleFeedback", () => {
   });
 
   it("keeps an ID-less chain label unchanged", async () => {
-    const db = mockD1([{ match: "feedback_rate_limit", rows: [], runMeta: { changes: 1 } }]);
-    queueFetch(new Response(JSON.stringify({ id: 13, number: 54 }), { status: 201 }));
+    const db = quotaDb();
+    queueFetch(createdIssue(13, 54));
 
-    const res = await handleFeedback(db, makeRequest(makeFeedbackBody({
+    const res = await submitFeedback(db, {
       type: "data-correction",
       stablecoinName: "Ethereum",
       description: "The chain health panel shows the wrong status for this chain.",
-    })), makeEnv());
+    });
 
     expect(res.status).toBe(200);
     const [, init] = fetchSpy.mock.calls[0]!;
@@ -564,18 +567,15 @@ describe("handleFeedback", () => {
       stablecoinName: "XAUT",
     }],
   ])("%s", async (_title, { peggedAssets, issue, stablecoinId, stablecoinName }) => {
-    const db = mockD1([
-      { match: "feedback_rate_limit", rows: [], runMeta: { changes: 1 } },
-      { match: "cache", rows: [], first: {
-        value: JSON.stringify({ peggedAssets }),
-        updated_at: Math.floor(Date.now() / 1000) - 60,
-      } },
-    ]);
+    const db = quotaDb({ match: "cache", rows: [], first: {
+      value: JSON.stringify({ peggedAssets }),
+      updated_at: Math.floor(Date.now() / 1000) - 60,
+    } });
     queueFetch(new Response(JSON.stringify(issue), { status: 201 }));
-    const res = await handleFeedback(db, makeRequest(makeFeedbackBody({
+    const res = await submitFeedback(db, {
       type: "data-correction", stablecoinId, stablecoinName,
       description: "The reported peg deviation appears incorrect.",
-    })), makeEnv());
+    });
     expect(res.status).toBe(200);
     const [, init] = fetchSpy.mock.calls[0]!;
     const issuePayload = JSON.parse(String(init?.body)) as { body: string; labels: string[] };
@@ -588,15 +588,15 @@ describe("handleFeedback", () => {
 
     queueFetch(new Response("Forbidden", { status: 403 }));
 
-    const first = await handleFeedback(db, makeRequest(makeFeedbackBody()), makeEnv());
-    const replay = await handleFeedback(db, makeRequest(makeFeedbackBody()), makeEnv());
+    const first = await submitFeedback(db);
+    const replay = await submitFeedback(db);
 
     const body = (await readJsonResponse(first, 500)) as { error: string };
     expect(body.error).toMatch(/Failed to submit/i);
     expect(replay.status).toBe(500);
     expect(replay.headers.get("X-Idempotent-Replay")).toBe("true");
     expect(fetchSpy).toHaveBeenCalledTimes(1);
-    expect(sqlite.prepare("SELECT COUNT(*) AS count FROM feedback_rate_limit").get()).toEqual({ count: 0 });
+    expect(quotaCount(sqlite)).toEqual({ count: 0 });
     expect(logWorkerEventMock).toHaveBeenCalledWith(expect.objectContaining({
       event: "feedback_submission_rejected",
       level: "warn",
@@ -608,15 +608,15 @@ describe("handleFeedback", () => {
     const { sqlite, db } = createDurableFeedbackDb();
     queueFetch(new TypeError("network reset"));
 
-    const first = await handleFeedback(db, makeRequest(makeFeedbackBody()), makeEnv());
-    const replay = await handleFeedback(db, makeRequest(makeFeedbackBody()), makeEnv());
+    const first = await submitFeedback(db);
+    const replay = await submitFeedback(db);
 
     expect(first.status).toBe(503);
     expect(first.headers.get("X-Execution-Certainty")).toBe("unknown");
     expect(replay.status).toBe(503);
     expect(replay.headers.get("X-Idempotent-Replay")).toBe("true");
     expect(fetchSpy).toHaveBeenCalledTimes(1);
-    expect(sqlite.prepare("SELECT COUNT(*) AS count FROM feedback_rate_limit").get()).toEqual({ count: 1 });
+    expect(quotaCount(sqlite)).toEqual({ count: 1 });
     expect(logWorkerEventMock).toHaveBeenCalledWith(expect.objectContaining({
       event: "feedback_execution_outcome_unknown",
       level: "error",
@@ -626,26 +626,26 @@ describe("handleFeedback", () => {
 
   it("replays a successful submission without consuming quota or posting twice", async () => {
     const { sqlite, db } = createDurableFeedbackDb();
-    queueFetch(new Response(JSON.stringify({ id: 11, number: 52 }), { status: 201 }));
+    queueFetch(createdIssue(11, 52));
 
-    const first = await handleFeedback(db, makeRequest(makeFeedbackBody()), makeEnv());
-    const replay = await handleFeedback(db, makeRequest(makeFeedbackBody()), makeEnv());
+    const first = await submitFeedback(db);
+    const replay = await submitFeedback(db);
 
     expect(first.status).toBe(200);
     expect(replay.status).toBe(200);
     expect(replay.headers.get("X-Idempotent-Replay")).toBe("true");
     expect(fetchSpy).toHaveBeenCalledTimes(1);
-    expect(sqlite.prepare("SELECT COUNT(*) AS count FROM feedback_rate_limit").get()).toEqual({ count: 1 });
+    expect(quotaCount(sqlite)).toEqual({ count: 1 });
   });
 
   it("neutralizes markdown mentions and code fences in GitHub issue bodies", async () => {
-    const db = mockD1([{ match: "feedback_rate_limit", rows: [], runMeta: { changes: 1 } }]);
-    queueFetch(new Response(JSON.stringify({ id: 8, number: 49 }), { status: 201 }));
-    const res = await handleFeedback(db, makeRequest(makeFeedbackBody({
+    const db = quotaDb();
+    queueFetch(createdIssue(8, 49));
+    const res = await submitFeedback(db, {
       title: "@ops broken",
       description: "Ping @ops and **please** fix this regression.\n```markdown\n@team",
       pageUrl: "/x [a](//e.x) o/r#1 ``<b> <!--",
-    })), makeEnv());
+    });
 
     expect(res.status).toBe(200);
     const [, init] = fetchSpy.mock.calls[0]!;

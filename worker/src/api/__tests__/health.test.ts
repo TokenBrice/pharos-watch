@@ -18,6 +18,8 @@ import { evaluateStablecoinActivePriceCoverage } from "../../lib/stablecoin-publ
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import { assessD1Capacity } from "@shared/lib/d1-capacity";
 
+const nowSec = () => Math.floor(Date.now() / 1000);
+
 const queryFirst = (match: string, first: MockTableConfig["first"]): MockTableConfig => ({ match, rows: [], first });
 const cacheKeyEntry = (key: string, first: MockTableConfig["first"]): MockTableConfig => ({
   match: "SELECT value, updated_at FROM cache WHERE key = ?", matchBinds: [key], rows: [], first,
@@ -128,7 +130,7 @@ function makeHealthyHealthDb(now: number, options: HealthDbOptions = {}) {
 }
 
 function telegramHealthDb(deliveries: Pick<MockTableConfig, "first" | "throwError">, metadata: string | null) {
-  const now = Math.floor(Date.now() / 1000);
+  const now = nowSec();
   return healthD1([
     { match: "cache", rows: [] },
     queryFirst("blacklist_events", { total: 0, missing: 0 }),
@@ -147,12 +149,21 @@ function telegramHealthDb(deliveries: Pick<MockTableConfig, "first" | "throwErro
 
 const healthBody = async (db: D1Database) => (await readJsonResponse(await handleHealth(db), 200)) as HealthResponse;
 
+const healthyBody = (now: number, options?: HealthDbOptions) => healthBody(makeHealthyHealthDb(now, options));
+
+function snapshotDb(now: number, publicHealth: HealthResponse, ...extras: MockTableConfig[]) {
+  const row = makePublicHealthSnapshotRow(now, publicHealth);
+  return buildStatusD1Scenario({
+    sections: [], overrides: [cacheKeyEntry(STATUS_PUBLIC_HEALTH_SNAPSHOT_CACHE_KEY, row), ...extras],
+  });
+}
+
 describe("handleHealth", () => {
   afterEach(cleanupStatusTest);
   it.each(["nominal", "observed", "neither"] as const)(
     "keeps %s coverage distinct through the health handler",
     async (kind) => {
-      const now = Math.floor(Date.now() / 1000);
+      const now = nowSec();
       const id = [...ACTIVE_IDS][0]!;
       const nominalPriceReference = { price: 1, source: "protocol-par", mode: "nominal_reference" as const };
       const assets = [...ACTIVE_IDS].map((stablecoinId) => ({
@@ -168,9 +179,9 @@ describe("handleHealth", () => {
       );
       prior.missingActiveAssets[0].consecutiveMissingGenerations = 800;
       const coverage = evaluateStablecoinActivePriceCoverage(assets, undefined, { previousCoverage: prior, nowSec: now });
-      const body = await healthBody(makeHealthyHealthDb(now, {
+      const body = await healthyBody(now, {
         publicationEntry: completePublicationEntry(now, coverage),
-      }));
+      });
       expect(body.activePriceCoverage).toMatchObject({
         status: kind === "neither" ? "incomplete" : "complete",
         pricedActiveCount: ACTIVE_IDS.size - (kind === "observed" ? 0 : 1),
@@ -193,7 +204,7 @@ describe("handleHealth", () => {
   it.each(["read-error", "malformed", "missing"] as const)(
     "preserves publication continuity through the writer and health handler: %s",
     async (priorState) => {
-      const now = Math.floor(Date.now() / 1000);
+      const now = nowSec();
       const priorDb = mockD1([{
         match: "activePriceCoverage",
         rows: [],
@@ -215,12 +226,12 @@ describe("handleHealth", () => {
         previousActivePriceCoverage: continuity.previousActivePriceCoverage,
       });
       const metadata = JSON.parse(written.metadata!);
-      const body = await healthBody(makeHealthyHealthDb(now, {
+      const body = await healthyBody(now, {
         publicationEntry: {
           match: STABLECOIN_COVERAGE_QUERY_MATCH, rows: [],
           first: { started_at: now, metadata: written.metadata },
         },
-      }));
+      });
       const gap = body.activePriceCoverage!.missingActiveAssets[0];
       if (priorState === "missing") {
         expect(gap.consecutiveMissingGenerations).toBe(1);
@@ -240,13 +251,13 @@ describe("handleHealth", () => {
   );
 
   it("publishes null rather than zero for unreadable affected market cap", async () => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = nowSec();
     const publicationEntry = completePublicationEntry(now);
     const row = publicationEntry.first as { started_at: number; metadata: string };
     const metadata = JSON.parse(row.metadata);
     metadata.activePriceCoverage.affectedMarketCapUsd = "malformed";
     row.metadata = JSON.stringify(metadata);
-    const body = await healthBody(makeHealthyHealthDb(now, { publicationEntry }));
+    const body = await healthyBody(now, { publicationEntry });
     expect(body.activePriceCoverage).toMatchObject({
       status: "unknown", unavailableReason: "coverage-malformed", affectedMarketCapUsd: null,
     });
@@ -257,17 +268,13 @@ describe("handleHealth", () => {
     // second boundary between the two handleHealth calls would flake.
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(Date.now());
-    const now = Math.floor(Date.now() / 1000);
+    const now = nowSec();
     // Producer-side contract: the frontend reader parses this exact schema.
     const publicHealth = HealthResponseSchema.parse(await (await handleHealth(makeHealthyHealthDb(now))).json());
     expect(publicHealth.status).toBe("healthy");
     expect(publicHealth.caches["fx-rates"].healthy).toBe(true);
     expect(publicHealth.activePriceCoverage).toMatchObject({ status: "complete" });
-    const row = makePublicHealthSnapshotRow(now, publicHealth);
-    const db = buildStatusD1Scenario({
-      sections: [],
-      overrides: [cacheKeyEntry(STATUS_PUBLIC_HEALTH_SNAPSHOT_CACHE_KEY, row)],
-    });
+    const db = snapshotDb(now, publicHealth);
 
     const response = await handleHealth(db);
     const body = await response.json() as HealthResponse;
@@ -286,7 +293,7 @@ describe("handleHealth", () => {
 
   it("keeps a held colour at read time and re-dates its label", async () => {
     const now = pinnedNow();
-    const publicHealth = await healthBody(makeHealthyHealthDb(now));
+    const publicHealth = await healthyBody(now);
     Object.assign(publicHealth, { circuits: null, circuitsUnavailableReason: "circuits-read-failed", assessedAt: now - 60 });
     const held = { since: now - 960, confirmedAt: now - 1801, sections: ["circuits"], expired: false };
     const degraded = (withHeld: boolean) => projectPublicStatus(publicHealth).components.map(({ held: _held, ...item }) =>
@@ -306,14 +313,14 @@ describe("handleHealth", () => {
 
   it.each(["none", "stale", "future", "scheduler"] as const)("holds a publication over the live fallback (snapshot: %s)", async (mode) => {
     const now = pinnedNow();
-    const published = await healthBody(makeHealthyHealthDb(now));
+    const published = await healthyBody(now);
     const at = mode === "scheduler" ? now - 60 : now - 4000;
     const publicHealth = { ...published, assessedAt: at,
       components: published.components!.map((item) => item.id === "data-refresh" ? { ...item, state: "degraded" as const } : item),
       schedulerLiveness: { ...published.schedulerLiveness!, status: mode === "scheduler" ? "degraded" as const : "healthy" as const } };
     const extras: MockTableConfig[] = [{ match: "key >= 'circuit:'", rows: [], throwError: new Error("D1 unavailable") },
       ...(mode === "none" ? [] : [snapshotEntry(at, publicHealth, mode === "future" ? now + 4000 : at)])];
-    const body = await healthBody(makeHealthyHealthDb(now, { extras }));
+    const body = await healthyBody(now, { extras });
     // With no admitted publication the failed read keeps its colour (R2).
     expect(dataRefresh(body)).toMatchObject(mode === "stale" || mode === "scheduler"
       ? { state: "degraded", held: { confirmedAt: at, expired: mode === "stale" } }
@@ -328,7 +335,7 @@ describe("handleHealth", () => {
   ] as const)("ages cached evidence across the %ss band within snapshot TTL", async (band, before, after, state, healthy) => {
     const now = pinnedNow();
     const assessedAt = now - 60;
-    const publicHealth = await healthBody(makeHealthyHealthDb(now));
+    const publicHealth = await healthyBody(now);
     publicHealth.timestamp = assessedAt;
     publicHealth.status = before;
     for (const evidence of ["published", "legacy"] as const) {
@@ -340,8 +347,7 @@ describe("handleHealth", () => {
         ageSeconds: band - 30, maxAge: 600, healthy: band <= 7200,
         ...(evidence === "published" ? { publishedAt: assessedAt - band + 30, generationId: "retained-generation" } : {}),
       };
-      const row = makePublicHealthSnapshotRow(now, publicHealth);
-      const db = buildStatusD1Scenario({ sections: [], overrides: [cacheKeyEntry(STATUS_PUBLIC_HEALTH_SNAPSHOT_CACHE_KEY, row)] });
+      const db = snapshotDb(now, publicHealth);
       const body = await healthBody(db);
       expect(body).toMatchObject({ status: after, timestamp: now, assessedAt });
       expect(body.caches.stablecoins).toMatchObject({ ageSeconds: band + 30, healthy, maxAge: 600 });
@@ -364,7 +370,7 @@ describe("handleHealth", () => {
       statusExcludingCacheFreshness?: HealthResponse["status"],
       options: { statusExcludingCacheEvidence?: HealthResponse["status"]; degradedReason?: string } = {},
     ) {
-      const publicHealth = await healthBody(makeHealthyHealthDb(now));
+      const publicHealth = await healthyBody(now);
       publicHealth.timestamp = now - 60;
       publicHealth.assessedAt = now - 60;
       publicHealth.status = "degraded";
@@ -637,7 +643,7 @@ describe("handleHealth", () => {
 
   it.each([false, true])("retains independent raw and quality blockers (rejected clock: %s)", async (rejectedClock) => {
     const now = pinnedNow();
-    const publicHealth = await healthBody(makeHealthyHealthDb(now));
+    const publicHealth = await healthyBody(now);
     publicHealth.timestamp = now - 60;
     publicHealth.assessedAt = now - 60;
     publicHealth.status = "stale";
@@ -652,8 +658,7 @@ describe("handleHealth", () => {
         publishedAt: now - 30, timestampReason: "future-timestamp",
       };
     }
-    const row = makePublicHealthSnapshotRow(now, publicHealth);
-    const db = buildStatusD1Scenario({ sections: [], overrides: [cacheKeyEntry(STATUS_PUBLIC_HEALTH_SNAPSHOT_CACHE_KEY, row)] });
+    const db = snapshotDb(now, publicHealth);
     const body = await healthBody(db);
     expect(body).toMatchObject({ status: "stale", timestamp: now, assessedAt: now - 60 });
     expect(body.warnings).toContain("independent-blocker");
@@ -671,13 +676,11 @@ describe("handleHealth", () => {
       .toContain("cache:stablecoins:quality:retained-input-failure");
   });
   it("detects a stall from live starts despite a healthy fresh snapshot", async () => {
-    const now = Math.floor(Date.now() / 1000);
-    const publicHealth = await healthBody(makeHealthyHealthDb(now));
-    const row = makePublicHealthSnapshotRow(now, publicHealth);
-    const db = buildStatusD1Scenario({ sections: [], overrides: [
-      cacheKeyEntry(STATUS_PUBLIC_HEALTH_SNAPSHOT_CACHE_KEY, row),
-      queryFirst("AS last_any", { observed_at: now, last_any: now - 1, reserve: now - 1201, telegram: now - 1201, digest: now - 1201, heavy: now - 30 }),
-    ] });
+    const now = nowSec();
+    const publicHealth = await healthyBody(now);
+    const db = snapshotDb(now, publicHealth, queryFirst("AS last_any", {
+      observed_at: now, last_any: now - 1, reserve: now - 1201, telegram: now - 1201, digest: now - 1201, heavy: now - 30,
+    }));
     const body = await healthBody(db);
     expect(body.status).toBe("stale");
     expect(body.warnings).toContain("scheduled_delivery_stalled");
@@ -690,16 +693,12 @@ describe("handleHealth", () => {
   ] as const)("detects heavy delivery loss (%s) through a healthy cached projection", async (age, status, warning) => {
     // Keep the exact age assertion independent of a wall-clock second boundary.
     const now = pinnedNow();
-    const publicHealth = await healthBody(makeHealthyHealthDb(now));
-    const row = makePublicHealthSnapshotRow(now, publicHealth);
-    const db = buildStatusD1Scenario({ sections: [], overrides: [
-      cacheKeyEntry(STATUS_PUBLIC_HEALTH_SNAPSHOT_CACHE_KEY, row),
-      queryFirst("AS last_any", {
-        observed_at: now,
-        last_any: now - 1, reserve: now - 30, telegram: now - 30, digest: now - 30,
-        heavy: age == null ? null : now - age,
-      }),
-    ] });
+    const publicHealth = await healthyBody(now);
+    const db = snapshotDb(now, publicHealth, queryFirst("AS last_any", {
+      observed_at: now,
+      last_any: now - 1, reserve: now - 30, telegram: now - 30, digest: now - 30,
+      heavy: age == null ? null : now - age,
+    }));
     const body = await healthBody(db);
     expect(body.status).toBe(status);
     expect(body.schedulerLiveness?.status).toBe("healthy");
@@ -708,20 +707,20 @@ describe("handleHealth", () => {
     expect(body.warnings).not.toContain("scheduled_delivery_stalled");
   });
   it("clears a cached heavy scheduler floor by recomputing independent blockers live", async () => {
-    const now = Math.floor(Date.now() / 1000);
-    const publicHealth = await healthBody(makeHealthyHealthDb(now));
+    const now = nowSec();
+    const publicHealth = await healthyBody(now);
     publicHealth.status = "stale";
     publicHealth.warnings = ["heavy_scheduled_delivery_stalled"];
     publicHealth.schedulerLiveness!.heavy.status = "stale";
     const row = makePublicHealthSnapshotRow(now, publicHealth);
-    const body = await healthBody(makeHealthyHealthDb(now, { dexAge: 1_000_000, extraCacheRows: [row] }));
+    const body = await healthyBody(now, { dexAge: 1_000_000, extraCacheRows: [row] });
     expect(body.schedulerLiveness?.heavy.status).toBe("healthy");
     expect(body.warnings).not.toContain("heavy_scheduled_delivery_stalled");
     expect(body.status).toBe("stale");
   });
   it("clears a cached scheduler floor only through live recomputation, retaining independent stale caches", async () => {
-    const now = Math.floor(Date.now() / 1000);
-    const publicHealth = await healthBody(makeHealthyHealthDb(now));
+    const now = nowSec();
+    const publicHealth = await healthyBody(now);
     publicHealth.status = "stale";
     publicHealth.warnings = ["scheduled_delivery_stalled"];
     publicHealth.schedulerLiveness!.status = "stale";
@@ -750,7 +749,7 @@ describe("handleHealth", () => {
     fresh_uncertain_sample_count: 0,
   };
   it("returns 200 with health status", async () => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = nowSec();
     const db = healthD1([
       completePublicationEntry(now),
       dewsPublicationEntry(now),
@@ -789,7 +788,7 @@ describe("handleHealth", () => {
   });
 
   it("does not expose exact D1 capacity telemetry on the public response", async () => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = nowSec();
     const assessment = {
       observedAt: now, databaseSizeBytes: 7_500_000_000, maximumSizeBytes: 10_000_000_000,
       utilizationRatio: 0.75, utilizationPercent: 75, thresholdState: "warning",
@@ -812,7 +811,7 @@ describe("handleHealth", () => {
   it.each(["missing", "malformed", "expired", "future-clock"] as const)(
     "exposes only the sanitized unavailable capacity reason (%s)",
     async (reason) => {
-      const now = Math.floor(Date.now() / 1000);
+      const now = nowSec();
       const observedAt = reason === "expired" ? now - 26 * 3600 - 1 : reason === "future-clock" ? now + 3600 : now;
       const first = reason === "missing" ? null : {
         value: reason === "malformed" ? "{" : JSON.stringify({
@@ -838,7 +837,7 @@ describe("handleHealth", () => {
     ["warns without degrading when a complete active publication has alert-eligible missing prices", 2, true],
     ["does not degrade public health for a transient (non-alert-eligible) price miss", 1, false],
   ] as const)("%s", async (_name, consecutiveMissingGenerations, alertEligible) => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = nowSec();
     const activeIds = [...ACTIVE_IDS];
     const missingId = activeIds[0]!;
     const db = makeHealthyHealthDb(now, {
@@ -882,7 +881,7 @@ describe("handleHealth", () => {
   });
 
   it("returns the bounded realtime Cache-Control profile", async () => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = nowSec();
     const db = healthD1([
       { match: "cache", rows: [] },
       queryFirst("blacklist_events", { total: 0, missing: 0 }),
@@ -1088,18 +1087,18 @@ describe("handleHealth", () => {
   });
 
   it("degrades and surfaces warnings when subqueries fail", async () => {
-    const now = Math.floor(Date.now() / 1000);
-    const body = await healthBody(makeHealthyHealthDb(now, {
+    const now = nowSec();
+    const body = await healthyBody(now, {
       blacklistEntry: { match: "blacklist_events", rows: [], throwError: new Error("blacklist failed") },
-    }));
+    });
     expect(body.status).toBe("degraded");
     expect(body.warnings).toContain("blacklist-query-failed");
     expect(body.warnings.join(" ")).not.toContain("blacklist failed");
   });
 
   it("keeps health degraded rather than stale when FX is in repeated cached-fallback with fresh usable sync", async () => {
-    const now = Math.floor(Date.now() / 1000);
-    const body = await healthBody(makeHealthyHealthDb(now, {
+    const now = nowSec();
+    const body = await healthyBody(now, {
       extraCacheRows: [{
         key: "fx-rates-meta", updated_at: now - 60,
         value: JSON.stringify({
@@ -1107,7 +1106,7 @@ describe("handleHealth", () => {
           sourceModeByPeg: { peggedEUR: "cached" }, sourceCadenceByPeg: { peggedEUR: "intraday" }, consecutiveFallbackRuns: 4,
         }),
       }],
-    }));
+    });
     expect(body.status).toBe("degraded");
     expect(body.caches["fx-rates"]).toMatchObject({ mode: "cached-fallback", sourceStatus: "degraded" });
     expect(body.warnings.some((w) => w.includes("cached fallback FX rates"))).toBe(true);
@@ -1119,7 +1118,7 @@ describe("handleHealth", () => {
     ["keeps public health healthy when only live-reserve circuit groups are open",
       ["circuit:live-reserves:ethena", "circuit:live-reserves:feusd-felix", "circuit:live-reserves:mf-one-midas"], "healthy"],
   ] as const)("%s", async (_name, circuitKeys, expectedStatus) => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = nowSec();
     const db = makeHealthyHealthDb(now, {
       extras: [{
         match: "key >= 'circuit:' AND key < 'circuit;'",
@@ -1146,7 +1145,7 @@ describe("handleHealth", () => {
   });
 
   it("filters stale removed live-reserve circuit keys from the health payload", async () => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = nowSec();
     const db = makeHealthyHealthDb(now, {
       extras: [{
         match: "key >= 'circuit:' AND key < 'circuit;'",

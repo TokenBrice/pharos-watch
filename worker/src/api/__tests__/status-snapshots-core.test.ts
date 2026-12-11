@@ -46,9 +46,16 @@ const queryRows = (match: string, rows: MockTableConfig["rows"] = []): MockTable
 const queryFirst = (match: string, first: MockTableConfig["first"]): MockTableConfig => ({ match, rows: [], first });
 const queryBinds = (match: string, matchBinds: unknown[], rows: MockTableConfig["rows"] = []): MockTableConfig => ({ match, matchBinds, rows });
 const rawSnapshotQuery = (rows: MockTableConfig["rows"]) => queryBinds("FROM cache WHERE key = ?", [STATUS_RAW_SNAPSHOT_CACHE_KEY], rows);
+const snapshotQuery = (...args: Parameters<typeof makeRawStatusSnapshotRow>) =>
+  rawSnapshotQuery([makeRawStatusSnapshotRow(...args)]);
+
 const stablecoinsCacheRow = (now: number, value = USDT_CACHE_PAYLOAD): MockTableConfig =>
   ({ match: "FROM cache WHERE key = ?", matchBinds: ["stablecoins"], rows: [], first: { value, updated_at: now - 60 } });
 const availCauses = (cause: Record<string, unknown>) => ({ availability: [cause], dataQuality: [], overall: [cause] });
+
+const staleOnchainRow = (now: number) => queryFirst("MAX(updated_at) as latest", { latest: now - 5 * 86400, tracked: 12 });
+const statusWithoutRequest = async (db: D1Database) =>
+  StatusResponseSchema.parse(await readJsonResponse(await handleStatus({ db, trustedAdmin: true }), 200));
 
 function adminStatus(db: Parameters<typeof handleStatus>[0]["db"], extra: Omit<Parameters<typeof handleStatus>[0], "db"> = {}) {
   return handleStatus({ db, trustedAdmin: true, request: fixtureMakeApiRequest("/api/status", { adminKey: "secret-key" }), ...extra });
@@ -164,12 +171,12 @@ describe("handleStatus", () => {
   ])("recomputes malformed nested evidence in a fresh healthy-scheduler snapshot %j", async (overrides) => {
     const now = nowSec();
     const db = fixtureMockD1([
-      rawSnapshotQuery([makeRawStatusSnapshotRow(now, 60, overrides)]),
+      snapshotQuery(now, 60, overrides),
       queryFirst("FROM dex_liquidity_publication_generations", null),
       queryFirst("FROM yield_publication_generations", null),
       ...makeMinimalLiveStatusRows(now, null, true).filter((row) => row.match !== "dex_liquidity"),
     ]);
-    const body = StatusResponseSchema.parse(await readJsonResponse(await handleStatus({ db, trustedAdmin: true }), 200));
+    const body = await statusWithoutRequest(db);
     expect(body.sectionErrors.statusSnapshot?.code).toBe("status_snapshot_unreadable");
     expect(body.causes.availability).toBeInstanceOf(Array);
     expect(db.getHistory().some((entry) => entry.sql.includes("SELECT 1"))).toBe(true);
@@ -206,11 +213,11 @@ describe("handleStatus", () => {
     const publicMarker = { worker: "public", scriptName: "stablecoin-api", workerVersion: "11111111-1111-1111-1111-111111111111", activatedAt: now - 100 };
     const heavyMarker = { worker: "heavy", scriptName: "stablecoin-heavy", workerVersion: "22222222-2222-2222-2222-222222222222", activatedAt: now - 50 };
     const db = fixtureMockD1([
-      rawSnapshotQuery([makeRawStatusSnapshotRow(now, 120)]),
+      snapshotQuery(now, 120),
       { match: "FROM cache WHERE key = ?", matchBinds: ["worker-active-version:public"], rows: [], first: { value: JSON.stringify(publicMarker), updated_at: publicMarker.activatedAt } },
       { match: "FROM cache WHERE key = ?", matchBinds: ["worker-active-version:heavy"], rows: [], first: { value: JSON.stringify(heavyMarker), updated_at: heavyMarker.activatedAt }, ...(heavyFails ? { throwError: "heavy marker unavailable" } : {}) },
     ]);
-    const body = StatusResponseSchema.parse(await readJsonResponse(await handleStatus({ db, trustedAdmin: true }), 200));
+    const body = await statusWithoutRequest(db);
     expect(body.workerVersions.public).toEqual({
       scriptName: publicMarker.scriptName, workerVersion: publicMarker.workerVersion, activatedAt: publicMarker.activatedAt,
     });
@@ -228,13 +235,13 @@ describe("handleStatus", () => {
   ] as const)("folds live heavy delivery loss (%s) into admin snapshot status", async (age, status, code, confidence) => {
     const now = nowSec();
     const db = fixtureMockD1([
-      rawSnapshotQuery([makeRawStatusSnapshotRow(now, 120)]),
+      snapshotQuery(now, 120),
       queryFirst("AS last_any", {
         observed_at: now, last_any: now - 30, reserve: now - 30, telegram: now - 30, digest: now - 30,
         heavy: age == null ? null : now - age,
       }),
     ]);
-    const body = StatusResponseSchema.parse(await readJsonResponse(await handleStatus({ db, trustedAdmin: true }), 200));
+    const body = await statusWithoutRequest(db);
     expect(body.schedulerLiveness?.status).toBe("healthy");
     expect(body.schedulerLiveness?.heavy.ageSeconds).toBe(age);
     expect(body.availabilityStatus).toBe(status);
@@ -253,7 +260,7 @@ describe("handleStatus", () => {
     delete snapshot.raw.schedulerLiveness.heavy;
     row.value = JSON.stringify(snapshot);
     const db = fixtureMockD1([rawSnapshotQuery([row])]);
-    const body = StatusResponseSchema.parse(await readJsonResponse(await handleStatus({ db, trustedAdmin: true }), 200));
+    const body = await statusWithoutRequest(db);
     expect(body.schedulerLiveness?.heavy.status).toBe("healthy");
     expect(db.getHistory().some((entry) => entry.sql.includes("blacklist_events"))).toBe(true);
   });
@@ -263,7 +270,7 @@ describe("handleStatus", () => {
       { match: "FROM cache WHERE key = ?", matchBinds: ["worker-active-version:public"], rows: [], first: { value: "not-json", updated_at: 100 } },
       { match: "FROM cache WHERE key = ?", matchBinds: ["worker-active-version:heavy"], rows: [], first: null },
     ]);
-    const body = StatusResponseSchema.parse(await readJsonResponse(await handleStatus({ db, trustedAdmin: true }), 200));
+    const body = await statusWithoutRequest(db);
     expect(body.workerVersions).toEqual({ public: null, heavy: null });
     expect(body.sectionErrors.workerVersions).toBeUndefined();
   });
@@ -272,12 +279,12 @@ describe("handleStatus", () => {
     const now = nowSec();
     const job = "reserve-recovery";
     const db = fixtureMockD1([
-      rawSnapshotQuery([makeRawStatusSnapshotRow(now, 120, {
+      snapshotQuery(now, 120, {
         sectionErrors: {
           scheduledSlots: { code: "old-slot-error", message: "old snapshot error" },
           crons: { code: "cron-history-read-failed", message: "Cron history unavailable." },
         },
-      })]),
+      }),
       {
         match: "cron_runs",
         rows: [{ job, started_at: now - 30, duration_ms: 1000, status: "ok", error: null, item_count: 0, metadata: null }],
@@ -298,12 +305,12 @@ describe("handleStatus", () => {
   it("rebuilds cron-derived availability causes from the same live cron evidence as the summary", async () => {
     const now = nowSec();
     const db = fixtureMockD1([
-      rawSnapshotQuery([makeRawStatusSnapshotRow(now, 120, {
+      snapshotQuery(now, 120, {
         causes: availCauses({
           code: "degraded_cron_warning", layer: "availability", severity: "info",
           message: "2 cron job(s) are in fallback/degraded mode (warning-only).", metric: "degradedCrons", value: 2, threshold: 1,
         }),
-      })]),
+      }),
       { match: "cron_runs", rows: Object.keys(CRON_INTERVALS).map((job) => makeCronRow(job, job === "sync-v9-supply-attribution" ? "degraded" : "ok", 60)) },
     ]);
     const body = await getParsedStatus(db);
@@ -319,13 +326,13 @@ describe("handleStatus", () => {
     const now = nowSec();
     const laneStarts = Object.fromEntries(Object.keys(SCHEDULED_SLOT_PLANS).map((scheduleKey) => [scheduleKey, now - 30]));
     const db = fixtureMockD1([
-      rawSnapshotQuery([makeRawStatusSnapshotRow(now, 120, {
+      snapshotQuery(now, 120, {
         causes: availCauses({
           code: "expected_scheduled_lane_unhealthy", layer: "availability", severity: "info",
           message: "1 scheduled slot lane(s) lack a start inside their delivery budget: daily0300Utc (stale 259201s; warn >172800s / stale >259200s).",
           metric: "unhealthyExpectedLanes", value: 1, threshold: 1,
         }),
-      })]),
+      }),
       queryFirst("AS last_any", {
         observed_at: now, last_any: now - 30, reserve: now - 30, telegram: now - 30, digest: now - 30, heavy: now - 30,
         lanes: JSON.stringify(laneStarts),
@@ -342,7 +349,7 @@ describe("handleStatus", () => {
   it.each([false, true])("keeps ok quality findings out of degraded counts (live refresh: %s)", async (live) => {
     const now = nowSec();
     const db = fixtureMockD1([
-      ...(!live ? [rawSnapshotQuery([makeRawStatusSnapshotRow(now, 120)])] : []),
+      ...(!live ? [snapshotQuery(now, 120)] : []),
       { match: "cron_runs", rows: Object.keys(CRON_INTERVALS).map((job) => ({
         ...makeCronRow(job, "ok", 60),
         metadata: job === "cron-sentinel" ? JSON.stringify({ quality: { reason: "observed-staleness" } })
@@ -365,10 +372,10 @@ describe("handleStatus", () => {
   it("serves raw status fields from a fresh cron snapshot", async () => {
     const now = nowSec();
     const db = fixtureMockD1([
-      rawSnapshotQuery([makeRawStatusSnapshotRow(now, 60, {
+      snapshotQuery(now, 60, {
         rawOverallStatus: "degraded", availabilityStatus: "degraded", confidence: 0.72,
         causes: availCauses({ code: "snapshot-availability", layer: "availability", severity: "warning", message: "from snapshot" }),
-      })]),
+      }),
     ]);
     const body = await getStatus(db);
     expect(body).toMatchObject({ rawOverallStatus: "degraded", availabilityStatus: "degraded", overallStatus: "degraded", confidence: 0.72 });
@@ -418,7 +425,7 @@ describe("handleStatus", () => {
 
     for (const scenario of scenarios) {
       const db = fixtureMockD1([
-        rawSnapshotQuery([makeRawStatusSnapshotRow(now, 60, scenario.raw)]),
+        snapshotQuery(now, 60, scenario.raw),
         liveCronHistoryRead, liveDeliveryLagRead, ...scenario.tables,
       ]);
       const payload = await (await adminStatus(db)).json();
@@ -442,7 +449,7 @@ describe("handleStatus", () => {
     const canaryRow = (check_id: string, status: string, severity: string, age: number, duration_ms: number, label: string, description: string, error: string | null = null) =>
       ({ check_id, status, severity, observed_at: now - age, duration_ms, metadata_json: JSON.stringify({ label, description }), error });
     const db = fixtureMockD1([
-      rawSnapshotQuery([makeRawStatusSnapshotRow(now, 60)]),
+      snapshotQuery(now, 60),
       queryRows("FROM worker_canary_runs", [
         canaryRow("bad-check", "error", "critical", 30, 5, "Bad check", "Failed invariant", "boom"),
         canaryRow("warn-check", "degraded", "warning", 40, 7, "Warn check", "Soft invariant"),
@@ -462,7 +469,7 @@ describe("handleStatus", () => {
       "canaryDegradedCount", "canarySkippedCount", "canaryStaleCount", "diagnosticIssueCount", "worstCacheRatio", "transitionsLast24h",
     ].map((k) => [k, 0]));
     const db = fixtureMockD1([
-      rawSnapshotQuery([makeRawStatusSnapshotRow(now, 60, { summary: zeroSummary })]),
+      snapshotQuery(now, 60, { summary: zeroSummary }),
       { match: "FROM worker_canary_runs", rows: [], throwError: new Error("D1_ERROR: no such table: worker_canary_runs") },
     ]);
     const body = await getStatus(db, { workerCanaryMode: "status" });
@@ -477,7 +484,7 @@ describe("handleStatus", () => {
     const dependencyHealthSpy = vi.spyOn(fixtureDependencyHealthModule, "buildDependencyHealth").mockImplementationOnce(() => {
       throw new Error("dependency graph failed");
     });
-    const db = fixtureMockD1([rawSnapshotQuery([makeRawStatusSnapshotRow(nowSec(), 60)])]);
+    const db = fixtureMockD1([snapshotQuery(nowSec(), 60)]);
     const body = await getStatus(db);
     expect(dependencyHealthSpy).toHaveBeenCalledOnce();
     expect(body.dependencyHealth).toBeNull();
@@ -489,10 +496,10 @@ describe("handleStatus", () => {
   it("falls back to live raw status when the cron snapshot is stale", async () => {
     const now = nowSec();
     const db = fixtureMockD1([
-      rawSnapshotQuery([makeRawStatusSnapshotRow(now, STATUS_RAW_SNAPSHOT_MAX_AGE_SEC + 60, {
+      snapshotQuery(now, STATUS_RAW_SNAPSHOT_MAX_AGE_SEC + 60, {
         rawOverallStatus: "stale", availabilityStatus: "stale",
         causes: availCauses({ code: "stale-snapshot-sentinel", layer: "availability", severity: "critical", message: "must not be served" }),
-      })]),
+      }),
       ...makeMinimalLiveStatusRows(now),
     ]);
     const body = await getStatus(db);
@@ -612,7 +619,7 @@ describe("handleStatus", () => {
       baselineReadFailures: ["cron-history-read-failed", "top-ten-read-failed", "coverage-classes-read-failed"],
     };
     const db = fixtureMockD1([
-      rawSnapshotQuery([makeRawStatusSnapshotRow(now, 60)]),
+      snapshotQuery(now, 60),
       queryRows("cron_runs", [{
         job: "sync-dex-liquidity", started_at: now - 30, duration_ms: 1000, status: "degraded", error: null, item_count: 120,
         metadata: JSON.stringify({
@@ -631,7 +638,7 @@ describe("handleStatus", () => {
   it("rejects malformed liquidity coverage-class metadata without inventing counts", async () => {
     const now = nowSec();
     const db = fixtureMockD1([
-      rawSnapshotQuery([makeRawStatusSnapshotRow(now, 60)]),
+      snapshotQuery(now, 60),
       queryRows("cron_runs", [{
         job: "sync-dex-liquidity", started_at: now - 30, duration_ms: 1000, status: "ok", error: null, item_count: 120,
         metadata: JSON.stringify({
@@ -997,7 +1004,7 @@ describe("handleStatus telegram and cron surfaces", () => {
       queryRows("cron_run_progress", [progressRow("sync-blacklist", now, "lease-456")]),
       stablecoinsCacheRow(now),
       queryFirst("blacklist_events", { total: 1000, missing: 0, missing_recent: 0 }),
-      queryFirst("MAX(updated_at) as latest", { latest: now - 5 * 86400, tracked: 12 }),
+      staleOnchainRow(now),
     ], true);
     const body = await getStatus(db);
     expect(body.crons["sync-blacklist"]?.healthy).toBe(true);
@@ -1028,7 +1035,7 @@ describe("handleStatus telegram and cron surfaces", () => {
     const db = telegramStatusMockD1([
       { match: "cron_runs", rows: cronRows },
       stablecoinsCacheRow(now),
-      queryFirst("MAX(updated_at) as latest", { latest: now - 5 * 86400, tracked: 12 }),
+      staleOnchainRow(now),
     ], true);
     const body = await getStatus(db);
     expect(body.availabilityStatus).toBe("healthy");
@@ -1095,7 +1102,7 @@ describe("handleStatus telegram and cron surfaces", () => {
       { match: "cron_runs", rows: cronRows },
       stablecoinsCacheRow(now),
       queryFirst("blacklist_events", { total: 1000, missing: 1, missing_recent: 0 }),
-      queryFirst("MAX(updated_at) as latest", { latest: now - 5 * 86400, tracked: 12 }),
+      staleOnchainRow(now),
     ], true);
     const body = await getStatus(db);
     expect(body.crons["fetch-tbill-rate"]?.healthy).toBe(true);

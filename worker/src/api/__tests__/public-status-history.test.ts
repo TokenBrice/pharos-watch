@@ -17,7 +17,24 @@ vi.mock("../../lib/public-health-assessment", async (importOriginal) => ({
 
 const { handlePublicStatusHistory } = await import("../public-status-history");
 const fixtures = createLatestSchemaFixtureTracker();
+const nowSec = () => Math.floor(Date.now() / 1000);
 
+function recovery(id: number, created_at: number, cause: Pick<StatusCause, "code" | "message"> = {
+  code: "onchain_monitor_low_sample", message: "On-chain monitor has a structurally low sample.",
+}) {
+  return transition({
+    id, created_at, previous_status: "degraded", next_status: "healthy",
+    transition_type: "recover", reason: "raw-healthy-recovery-threshold",
+    causes: [{ ...cause, layer: "data-quality", severity: "info" }],
+  });
+}
+
+function staleTransition(created_at: number, code: StatusCause["code"], message: string) {
+  return transition({
+    id: 1, created_at, next_status: "stale", reason: "raw-stale-immediate-escalation",
+    causes: [{ code, layer: "availability", severity: "critical", message }],
+  });
+}
 
 describe("handlePublicStatusHistory", () => {
   beforeEach(() => {
@@ -238,7 +255,7 @@ describe("handlePublicStatusHistory", () => {
       { name: "mixed public and admin", status: "degraded", next: "degraded", codes: ["missing_prices_degraded", "cache_ratio_degraded"], severity: "warning", retained: true },
       { name: "info-only", status: "healthy", next: "degraded", codes: ["watch_unhealthy_crons_present", "onchain_monitor_low_sample"], severity: "info", retained: false },
     ] as const)("filters $name causes", async ({ status, next, codes, severity, retained }) => {
-      const now = Math.floor(Date.now() / 1000);
+      const now = nowSec();
       const causes: StatusCause[] = codes.map((code) => ({
         code, layer: code.startsWith("missing") || code.startsWith("onchain") ? "data-quality" : "availability",
         severity, message: code,
@@ -259,7 +276,7 @@ describe("handlePublicStatusHistory", () => {
       // says 'healthy' because /api/health does not include data-quality
       // signals. The public history endpoint must report the public view so
       // the hero badge and uptime bar agree.
-      const now = Math.floor(Date.now() / 1000);
+      const now = nowSec();
       const db = makeDb({
         transitions: [],
         stateStatus: "degraded",
@@ -274,26 +291,10 @@ describe("handlePublicStatusHistory", () => {
     });
 
     it("omits lastChangedAt when the latest public transition does not match live health", async () => {
-      const now = Math.floor(Date.now() / 1000);
+      const now = nowSec();
       const db = makeDb({
         transitions: [
-          {
-            id: 1,
-            previous_status: "healthy",
-            next_status: "stale",
-            raw_status: "stale",
-            transition_type: "degrade",
-            reason: "raw-stale-immediate-escalation",
-            causes: [
-              {
-                code: "cache_ratio_stale",
-                layer: "availability",
-                severity: "critical",
-                message: "Cache freshness exceeded stale threshold.",
-              },
-            ],
-            created_at: now - 3600,
-          },
+          staleTransition(now - 3600, "cache_ratio_stale", "Cache freshness exceeded stale threshold."),
         ],
       });
       assessPublicHealthMock.mockResolvedValue(makePublicHealth("degraded"));
@@ -305,24 +306,10 @@ describe("handlePublicStatusHistory", () => {
     });
 
     it("keeps info-only recovery rows that close a public-impact incident", async () => {
-      const now = Math.floor(Date.now() / 1000);
+      const now = nowSec();
       const db = makeDb({
         transitions: [
-          {
-            id: 3,
-            previous_status: "degraded",
-            next_status: "healthy",
-            raw_status: "healthy",
-            transition_type: "recover",
-            reason: "raw-healthy-recovery-threshold",
-            causes: [{
-              code: "onchain_monitor_low_sample",
-              layer: "data-quality",
-              severity: "info",
-              message: "On-chain monitor has a structurally low sample.",
-            }],
-            created_at: now - 1800,
-          },
+          recovery(3, now - 1800),
           {
             id: 2,
             previous_status: "stale",
@@ -338,21 +325,7 @@ describe("handlePublicStatusHistory", () => {
             }],
             created_at: now - 2700,
           },
-          {
-            id: 1,
-            previous_status: "healthy",
-            next_status: "stale",
-            raw_status: "stale",
-            transition_type: "degrade",
-            reason: "raw-stale-immediate-escalation",
-            causes: [{
-              code: "unhealthy_crons_present",
-              layer: "availability",
-              severity: "critical",
-              message: "One availability-impacting cron job errored.",
-            }],
-            created_at: now - 3600,
-          },
+          staleTransition(now - 3600, "unhealthy_crons_present", "One availability-impacting cron job errored."),
         ],
       });
 
@@ -370,31 +343,12 @@ describe("handlePublicStatusHistory", () => {
     });
 
     it("omits admin-only degradation and recovery pairs", async () => {
-      const now = Math.floor(Date.now() / 1000);
+      const now = nowSec();
       const db = makeDb({
         transitions: [
-          {
-            id: 2,
-            previous_status: "degraded",
-            next_status: "healthy",
-            raw_status: "healthy",
-            transition_type: "recover",
-            reason: "raw-healthy-recovery-threshold",
-            causes: [{
-              code: "onchain_monitor_low_sample",
-              layer: "data-quality",
-              severity: "info",
-              message: "On-chain monitor has a structurally low sample.",
-            }],
-            created_at: now - 1800,
-          },
-          {
-            id: 1,
-            previous_status: "healthy",
-            next_status: "degraded",
-            raw_status: "degraded",
-            transition_type: "degrade",
-            reason: "raw-degraded-consecutive-threshold",
+          recovery(2, now - 1800),
+          transition({
+            id: 1, next_status: "degraded",
             causes: [{
               code: "missing_prices_degraded",
               layer: "data-quality",
@@ -402,7 +356,7 @@ describe("handlePublicStatusHistory", () => {
               message: "Missing price ratio is degraded.",
             }],
             created_at: now - 3600,
-          },
+          }),
         ],
       });
 
@@ -415,23 +369,12 @@ describe("handlePublicStatusHistory", () => {
     });
 
     it("keeps a duration-driven degradation and its recovery as public incidents", async () => {
-      const now = Math.floor(Date.now() / 1000);
+      const now = nowSec();
       const db = makeDb({
         transitions: [
-          transition({
-            id: 2,
-            previous_status: "degraded",
-            next_status: "healthy",
-            raw_status: "healthy",
-            transition_type: "recover",
-            reason: "raw-healthy-recovery-threshold",
-            causes: [{
-              code: "active_price_coverage_incomplete",
-              layer: "data-quality",
-              severity: "info",
-              message: "Transient live-price miss; not degrading public status.",
-            }],
-            created_at: now - 1800,
+          recovery(2, now - 1800, {
+            code: "active_price_coverage_incomplete",
+            message: "Transient live-price miss; not degrading public status.",
           }),
           transition({
             id: 1,
@@ -459,7 +402,7 @@ describe("handlePublicStatusHistory", () => {
     });
   });
   it("serves persisted public-projection rows and legacy rows only before the cutover", async () => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = nowSec();
     const startedAt = now - 3600;
     const publicCause = [{ code: "unhealthy_crons_present", layer: "availability", severity: "warning", message: "x" }] as StatusCause[];
     const db = makeDb({

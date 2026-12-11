@@ -13,6 +13,22 @@ import type * as RedemptionBackstopsStoreModule from "../../lib/redemption-backs
 
 import { COMPLETED_RUNS_SQL, completedRun, makeCompletedRunsDb, makeRedemptionRow } from "./redemption-backstops.test-support";
 
+async function expectUnavailable(db: ReturnType<typeof mockD1Strict>, error: string) {
+  const response = await handleRedemptionBackstops(db);
+  expect(response.status).toBe(503);
+  await expect(response.json()).resolves.toEqual({ error });
+  assertAllD1MatchesUsed(db);
+}
+
+function withPriorRun(latest: ReturnType<typeof completedRun>) {
+  return makeCompletedRunsDb([
+    latest,
+    completedRun("run-old-valid", { completed_at: 1_700_000_000, min_updated_at: 1_699_999_990, max_updated_at: 1_699_999_990 }),
+  ], {
+    "run-old-valid": [makeRedemptionRow({ snapshot_run_id: "run-old-valid", updated_at: 1_699_999_990 })],
+  });
+}
+
 describe("handleRedemptionBackstops", () => {
   afterEach(() => {
     vi.useRealTimers();
@@ -152,12 +168,7 @@ describe("handleRedemptionBackstops", () => {
       },
     ]);
 
-    const response = await handleRedemptionBackstops(db);
-    expect(response.status).toBe(503);
-    await expect(response.json()).resolves.toEqual({
-      error: "Redemption backstop snapshot unavailable",
-    });
-    assertAllD1MatchesUsed(db);
+    await expectUnavailable(db, "Redemption backstop snapshot unavailable");
   });
 
   it("returns 503 without reading current rows when no completed run exists", async () => {
@@ -172,12 +183,7 @@ describe("handleRedemptionBackstops", () => {
       },
     ]);
 
-    const response = await handleRedemptionBackstops(db);
-    expect(response.status).toBe(503);
-    await expect(response.json()).resolves.toEqual({
-      error: "Redemption backstop snapshot unavailable",
-    });
-    assertAllD1MatchesUsed(db);
+    await expectUnavailable(db, "Redemption backstop snapshot unavailable");
   });
 
   it("returns the current redemption backstop map and methodology from the completed run", async () => {
@@ -227,12 +233,7 @@ describe("handleRedemptionBackstops", () => {
   it("returns 503 when a completed run has no immutable rows", async () => {
     const db = makeCompletedRunsDb([completedRun("run-mirror")], { "run-mirror": [] });
 
-    const response = await handleRedemptionBackstops(db);
-    expect(response.status).toBe(503);
-    await expect(response.json()).resolves.toEqual({
-      error: "Redemption backstop snapshot unavailable",
-    });
-    assertAllD1MatchesUsed(db);
+    await expectUnavailable(db, "Redemption backstop snapshot unavailable");
   });
 
   it.each([null, "not-json"])(
@@ -241,10 +242,7 @@ describe("handleRedemptionBackstops", () => {
       const db = makeCompletedRunsDb([completedRun("run-corrupt")], {
         "run-corrupt": [makeRedemptionRow({ score: 88, details_json: detailsJson })],
       });
-      const response = await handleRedemptionBackstops(db);
-      expect(response.status).toBe(503);
-      await expect(response.json()).resolves.toEqual({ error: "Redemption backstop snapshot unavailable" });
-      assertAllD1MatchesUsed(db);
+      await expectUnavailable(db, "Redemption backstop snapshot unavailable");
     },
   );
 
@@ -255,10 +253,7 @@ describe("handleRedemptionBackstops", () => {
         details_json: JSON.stringify({ ...details, reserveInput: { generationId: "reserve-new" } }),
       })],
     });
-    const response = await handleRedemptionBackstops(db);
-    expect(response.status).toBe(503);
-    await expect(response.json()).resolves.toEqual({ error: "Redemption backstop snapshot unavailable" });
-    assertAllD1MatchesUsed(db);
+    await expectUnavailable(db, "Redemption backstop snapshot unavailable");
   });
 
   it("retains the earlier immutable timestamp, methodology and stale headers after corrupt latest details", async () => {
@@ -344,12 +339,7 @@ describe("handleRedemptionBackstops", () => {
   });
 
   it("serves an earlier valid completed run when the newest completed run is invalid", async () => {
-    const db = makeCompletedRunsDb([
-      completedRun("run-new-bad", { expected_count: 2 }),
-      completedRun("run-old-valid", { completed_at: 1_700_000_000, min_updated_at: 1_699_999_990, max_updated_at: 1_699_999_990 }),
-    ], {
-      "run-old-valid": [makeRedemptionRow({ snapshot_run_id: "run-old-valid", updated_at: 1_699_999_990 })],
-    });
+    const db = withPriorRun(completedRun("run-new-bad", { expected_count: 2 }));
 
     const response = await handleRedemptionBackstops(db);
     const rawBody = await readJsonResponse(response, 200);
@@ -396,12 +386,7 @@ describe("handleRedemptionBackstops", () => {
   });
 
   it("falls back to an earlier valid run when the newest completed run has no max timestamp", async () => {
-    const db = makeCompletedRunsDb([
-      completedRun("run-missing-max", { max_updated_at: null }),
-      completedRun("run-old-valid", { completed_at: 1_700_000_000, min_updated_at: 1_699_999_990, max_updated_at: 1_699_999_990 }),
-    ], {
-      "run-old-valid": [makeRedemptionRow({ snapshot_run_id: "run-old-valid", updated_at: 1_699_999_990 })],
-    });
+    const db = withPriorRun(completedRun("run-missing-max", { max_updated_at: null }));
 
     const response = await handleRedemptionBackstops(db);
     const rawBody = await readJsonResponse(response, 200);
@@ -417,10 +402,7 @@ describe("handleRedemptionBackstops", () => {
       completedRun("run-empty", { expected_count: 0, written_count: 0, min_updated_at: null, max_updated_at: 0 }),
     ], { "run-empty": [] });
 
-    const response = await handleRedemptionBackstops(db);
-    expect(response.status).toBe(503);
-    await expect(response.json()).resolves.toEqual({ error: "Data not yet available" });
-    assertAllD1MatchesUsed(db);
+    await expectUnavailable(db, "Data not yet available");
   });
 
   it("rethrows unexpected snapshot building errors instead of masking them as 503", async () => {
