@@ -6,11 +6,11 @@ import { compileNativeV3FactSet, coreFixture, evaluateV9FactSet, type V9AssetFac
 import type { V9StructuralSignal } from "../../types/safety-score-v9";
 import { projectSafetyScoreV9Card } from "../safety-score-v9/public";
 import { SafetyScoreV9CurrentCardSchema } from "../../types/safety-score-v9-public";
-import { resolveV9LocalAuthorityRisk, scoreV9WithControlReplaced, applyV9AssetPremium, type V9DeploymentAuthority } from "../safety-score-v9/formula";
+import { resolveV9LocalAuthorityRisk, scoreV9WithControlReplaced, type V9DeploymentAuthority } from "../safety-score-v9/formula";
 import { aggregateV9SmoothBoundedHeadroom } from "../safety-score-v9/aggregation";
 import { V9_CANDIDATE_POLICY_V1 as policy } from "../safety-score-v9/policy";
 import { scoreV9EvaluatedAsset } from "../safety-score-v9/score";
-import { makeV9Pillar as pillar, makeV9ProductionScoreInput, makeV9Signal } from "./safety-score-v9-score.test-support";
+import { makeV9PremiumInput, makeV9Pillar as pillar, makeV9ProductionScoreInput, makeV9Signal } from "./safety-score-v9-score.test-support";
 
 function deployment(overrides: Partial<V9ScopedRiskSignal> = {}): V9ScopedRiskSignal {
   return {
@@ -534,9 +534,13 @@ describe("Q* resolved local authority mixture", () => {
     }, policy);
     expect(capped.deploymentAdjustments).toEqual(baseline.deploymentAdjustments);
     expect(capped.finalScore).toBeLessThanOrEqual(20);
-    const premium = policy.policy.semantic.formula.assetPremiums[0]!;
-    const adjusted = applyV9AssetPremium({ ...baseline, assetId: premium.assetId }, premium, policy);
-    expect(adjusted.deploymentAdjustments).toEqual(baseline.deploymentAdjustments);
+    const premium = makeV9PremiumInput(80, 80, 80);
+    premium.pillars.control.deploymentAuthorities = [local];
+    const adjusted = scoreV9EvaluatedAsset(premium, policy);
+    expect(adjusted.scoreAdjustments).toHaveLength(1);
+    expect(adjusted.deploymentAdjustments).toEqual(
+      scoreV9EvaluatedAsset({ ...premium, marketRank: 2 }, policy).deploymentAdjustments,
+    );
     const strategy = (...args: Parameters<typeof aggregateV9SmoothBoundedHeadroom>) => {
       const result = aggregateV9SmoothBoundedHeadroom(...args);
       return result === null ? null : { ...result, score: result.score / 2 };

@@ -519,7 +519,7 @@ function compareCapCandidates(
 }
 
 /** Apply a public-only premium while the ordinary pre-cap score is still unrounded. */
-export function applyV9AssetPremium(
+function applyV9AssetPremium(
   trace: V9ScoreTrace,
   premium: V9AssetPremiumPolicy,
   policy: V9ValidatedPolicyEnvelope,
