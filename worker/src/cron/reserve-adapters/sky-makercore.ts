@@ -257,7 +257,7 @@ function resolveParsedSkyTimestampSummary(groups: ParsedSkyGroup[]) {
   // Preserve their prior Worker-UTC interpretation explicitly; this is an assumed
   // UTC source policy, not a claim that the publisher supplies timezone evidence.
   return summarizeSourceTimestampsRequiringCoverage(
-    groups.filter((group) => group.debtValue > 0).map((group) => group.datetime),
+    groups.filter((group) => group.debtValue > 0 || parseSkyCollateral(group) > 0).map((group) => group.datetime),
     "assumed-utc",
   );
 }
@@ -382,6 +382,7 @@ export async function fetchSkyMakercoreReserves(
 
   const timestampSummary = resolveParsedSkyTimestampSummary(groups);
   const sourceTimestamp = timestampSummary.sourceTimestamp;
+  const latestGroupTimestamp = timestampSummary.latestSourceTimestamp;
   const hasCompleteTimestamps = sourceTimestamp != null && timestampSummary.untimestampedCount === 0;
 
   const totalDebt = psmReconciliation.totalDebt;
@@ -408,7 +409,7 @@ export async function fetchSkyMakercoreReserves(
   if (!hasCompleteTimestamps) {
     warnings.push(reserveDegradedWarning(
       "source-timestamp-coverage-incomplete",
-      "Sky positive-debt modules do not all expose parseable source timestamps",
+      "Sky modules with positive debt or collateral do not all expose parseable source timestamps",
     ));
   }
   if (timestampSummary.sourceTimestampSpreadSec != null && timestampSummary.sourceTimestampSpreadSec > SOURCE_TIMESTAMP_SPREAD_DEGRADE_SEC) {
@@ -466,18 +467,17 @@ export async function fetchSkyMakercoreReserves(
         : {}),
       ...(totalDebt > 0 ? { collateralizationRatio: totalCollateralUsd / totalDebt } : {}),
       ...(immediateRedeemableUsd != null ? { skyStablecoinsModuleCollateralUsd: immediateRedeemableUsd } : {}),
-      ...(hasCompleteTimestamps ? { snapshotDate: sourceTimestamp } : {}),
+      ...(latestGroupTimestamp != null ? { newestSourceTimestamp: latestGroupTimestamp, latestGroupTimestamp } : {}),
       ...(hasCompleteTimestamps
         ? {
+            snapshotDate: sourceTimestamp,
             ...verifiedFreshnessMetadata(sourceTimestamp),
-            newestSourceTimestamp: timestampSummary.latestSourceTimestamp,
-            latestGroupTimestamp: timestampSummary.latestSourceTimestamp,
             sourceTimestampSpreadSec: timestampSummary.sourceTimestampSpreadSec,
             sourceTimestampCount: timestampSummary.timestampCount,
           }
         : unverifiedFreshnessMetadata(
             "module-groups-api",
-            "Sky positive-debt modules do not all expose trustworthy snapshot timestamps",
+            "Sky modules with positive debt or collateral do not all expose trustworthy snapshot timestamps",
           )),
       unknownExposurePct,
       details: {
