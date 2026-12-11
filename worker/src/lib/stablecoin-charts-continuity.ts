@@ -195,7 +195,7 @@ function outsideChartBand(value: number, previous: number): boolean {
     || ratio > STABLECOIN_CHART_CONTINUITY_THRESHOLDS.perBucketRatioCeiling;
 }
 
-/** Keep active baselines across gaps, and only protect older dates still replaying rejected drift. */
+/** Keep active baselines and historical rejection intervals across sampling gaps. */
 export function chartQuarantinesForPublication(
   prior: readonly ChartBucketQuarantine[],
   findings: readonly ChartContinuityFinding[],
@@ -212,13 +212,10 @@ export function chartQuarantinesForPublication(
       quarantines.push({ ...held, throughDate: latest.date });
       continue;
     }
-    let replayDate: number | undefined;
-    for (const { date, totalCirculatingUSD } of points) {
-      if (date >= latest.date || date < held.baselineDate || date > held.throughDate) continue;
-      const value = totalCirculatingUSD[held.bucket];
-      if (value != null && outsideChartBand(value, held.previous)) replayDate = date;
-    }
-    if (replayDate != null) quarantines.push({ ...held, throughDate: replayDate });
+    // Recovery admits the latest observation, even on a same-date revision.
+    // An absent sample says nothing about the rest of the rejected interval.
+    const throughDate = Math.min(held.throughDate, latest.date - 1);
+    if (throughDate >= held.baselineDate) quarantines.push({ ...held, throughDate });
   }
   return quarantines;
 }

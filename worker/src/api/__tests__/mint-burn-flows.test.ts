@@ -9,6 +9,9 @@ import {
 import { mintBurnScenario } from "../../test-helpers/__shared/mint-burn";
 import { flowResponse, makeFlowHourlyRow, makeFlowFallbackScenario, makeValidCachedAggregateFixture, withoutActiveMintBurn } from "./mint-burn-flows.test-support";
 import { handleMintBurnFlows } from "../mint-burn-flows";
+import { createEdgeCacheContext, readEdgeCache } from "../../handlers/http/edge-cache";
+import { conditionalGetResponse, finalizeProducerClockResponse, scopeResponseEtag } from "../../lib/api-response";
+import { MINT_BURN_WATERMARK_MAX_AGE_SEC } from "../../lib/mint-burn-flows-service";
 import { refreshAggregateMintBurnFlowCache } from "../../lib/mint-burn-pipeline/flow-aggregate";
 import { MintBurnFlowsResponseSchema, type MintBurnValuationCompleteness } from "@shared/types/mint-burn";
 
@@ -48,6 +51,7 @@ describe("handleMintBurnFlows contract tests", () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   const nowSec = Math.floor(Date.now() / 1000);
@@ -491,6 +495,36 @@ describe("handleMintBurnFlows contract tests", () => {
     expect(body._meta?.dependencies?.flightToQuality).toMatchObject({ updatedAt: snapshot.updatedAt, ageSeconds: 7201, freshBudgetSec: 7200, generationId: snapshot.safetyScoreIdentity.publicationGenerationId });
     expect(body._meta?.updatedAt).toBe(cachedBody.sync.lastSuccessfulSyncAt);
     expect(expired.headers.get("Warning")).toContain("source-stale");
+  });
+
+  it("expires flow validators with the scan watermark even when sync and FTQ stay fresh", async () => {
+    const timestamp = Date.UTC(2026, 9, 19, 15) / 1000;
+    const now = timestamp + MINT_BURN_WATERMARK_MAX_AGE_SEC - 1;
+    vi.useFakeTimers().setSystemTime(now * 1000);
+    const value = JSON.stringify({
+      ...makeValidCachedAggregateFixture(now, mockFtqPublication(now).safetyScoreIdentity),
+      window: { watermark: { timestamp } },
+    });
+    const db = mintBurnScenario({ nowSec: now, flowCache: { key: "mint-burn-flows:v8:aggregate:24", value, updatedAt: now } });
+    const url = new URL("https://x/api/mint-burn-flows");
+    const cold = async () => scopeResponseEtag(finalizeProducerClockResponse(await flowResponse(db)), url.href, true);
+    const fill = await cold();
+    const request = new Request(url, { headers: { "If-None-Match": fill.headers.get("ETag")! } });
+    const context = createEdgeCacheContext(request, url);
+    vi.stubGlobal("caches", { default: { match: () => fill.clone() } });
+    const conditional = async () => conditionalGetResponse(request, await readEdgeCache(context) ?? await cold());
+    expect(fill.status).toBe(200);
+    expect(fill.headers.get("Cache-Control")).toBe("public, s-maxage=1, max-age=1");
+    expect((await conditional()).status).toBe(304);
+    vi.setSystemTime((now + 1) * 1000);
+    const boundary = await conditional();
+    expect(boundary.status).toBe(200);
+    expect(boundary.headers.get("Cache-Control")).toBe("no-store");
+    expect(boundary.headers.has("ETag")).toBe(false);
+    vi.setSystemTime((now + 2) * 1000);
+    for (const read of [cold, conditional]) {
+      expect(await readJsonResponse(await read(), 503)).toMatchObject({ reason: "scan-watermark-stale" });
+    }
   });
 
   it("keeps fresh per-coin flow evidence independent of a stale Safety Score publication", async () => {
