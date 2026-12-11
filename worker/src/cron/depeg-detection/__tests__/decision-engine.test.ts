@@ -82,10 +82,10 @@ describe("decideDepegAsset", () => {
     function published(now: number, clock: number, price = 1, other = "balancer") {
       const { id, symbol } = meta;
       const asset: PeggedAsset = { id, symbol, name: symbol, pegType: "peggedUSD", circulating: { ethereum: 5e6 } };
-      const legs = ["fluid", other].map((protocol, i) => ({
-        ...proto(protocol, price - i * 0.0001, 3e6, clock + i * 30),
-        pricePoolKeys: [`ethereum:0x${String(i + 1).padStart(40, "0")}`],
-      }));
+      const legs = ["fluid", other].map((protocol, i) => {
+        const pricePoolKeys = [`ethereum:0x${String(i + 1).padStart(40, "0")}`];
+        return { ...proto(protocol, price - i * 0.0001, 3e6, clock + i * 30), pricePoolKeys, upstreamKeys: pricePoolKeys };
+      });
       const results = new Map<string, PrimaryPriceResult>();
       buildPrimaryConsensusResults({ candidates: [asset], quoteMaps: createEmptyPrimaryConsensusQuoteMaps(), nowSec: now,
         dexRows: new Map(), dexPriceSources: new Map([[id, legs]]), resolveDlListQuote: () => undefined,
@@ -110,6 +110,23 @@ describe("decideDepegAsset", () => {
     for (const input of [published(T1, at), published(T1, at - 1), published(T1, at, 1, "curve"), off]) {
       expect(decide({ ...input, existing })).toMatchObject({ commands: [], seenEventIds: [7], priceCoverage: { lastTrustedObservationAt: at } });
     }
+    const replay = { ...published(T1, at), existing };
+    const curve = { ...pool(0.95, 52e6, "curve", "ethereum", "curve", T1_60),
+      pricePoolKeys: [`ethereum:0x${"3".repeat(40)}`] };
+    for (const veto of [
+      { challengerPools: [curve] },
+      { dexRow: makeDexRow(0.95), protocolSources: twoProtos(0.95) },
+      { nativePegQuote: { ...brzQuote(0.95, T1_60), stablecoinId: meta.id, pegCurrency: "USD" } },
+    ]) {
+      expect.soft(decide({ ...replay, ...veto })).toMatchObject({
+        commands: [{ type: "clear-recovery", id: 7 }], priceCoverage: { lastTrustedObservationAt: at },
+      });
+    }
+    for (const ignored of [{ tvlUsd: 250_000 }, { observedAt: T1 + 1 }, { protocol: "fluid" }]) {
+      expect(decide({ ...replay, challengerPools: [{ ...curve, ...ignored }] }).commands, JSON.stringify(ignored)).toEqual([]);
+    }
+    expect(decide({ ...replay, existing: { ...existing, recovery_evidence_source: "dex" },
+      challengerPools: [{ ...curve, tvlUsd: 250_000 }] }).commands).toEqual([{ type: "clear-recovery", id: 7 }]);
     expect(decide({ ...published(T1, at + 900, 1, "curve"), existing }).commands).toMatchObject([{ type: "close-event", closeReason: "recovered-primary" }]);
   });
 

@@ -165,6 +165,37 @@ const readSelectedPending = (sqlite: DatabaseSync) =>
 afterEach(() => { for (const sqlite of openDbs.splice(0)) sqlite.close(); });
 
 describe("buildConfirmationPlan", () => {
+  it("orders mixed DEX confirmation, peaks and cancellation by the retained quote, not the poll", async () => {
+    const { db, sqlite } = fixture();
+    const now = NOW_SEC, latest = now - 180;
+    for (const seenAt of [now - 960, now - 60]) {
+      await buildUpsertPendingDepegStmt(db, {
+        stablecoinId: "usdt-tether", symbol: "USDT", pegType: "peggedUSD", pegReference: 1,
+        price: 0.98, bps: -200, direction: "below", reason: "large-cap", seenAt, quoteObservedAt: seenAt - 120,
+      }).run();
+    }
+    const row = readSelectedPending(sqlite);
+    const agreeSources = ["bitstamp", "fluid-dex", "balancer-dex"];
+    const read = (price: number, priceObservedAt: number | null) => buildConfirmationPlan(makeInput(db, {
+      kind: "ready", row, asset: { price, priceObservedAt, priceObservedAtMode: "local_fetch", priceConfidence: "high",
+        priceSource: agreeSources.join("+"), agreeSources },
+    }));
+    const delayed = read(0.95, latest - 60);
+    if (delayed.kind !== "ready") throw new Error("Expected a pending episode");
+    expect.soft(evaluatePromotionDecision({ db, plan: delayed, evidence: delayed.evidence, now })).toHaveLength(0);
+    for (const clock of [null, latest - 60, latest, now + 1]) {
+      for (const price of [0.95, 1]) {
+        expect.soft(read(price, clock)).toMatchObject({ kind: "ready", primaryStatus: "insufficient", authoritativePrice: null });
+      }
+    }
+    expect.soft(read(1, latest + 60).kind).toBe("mutate");
+    expect(read(0.98, latest)).toMatchObject({ primaryStatus: "confirm", trustedObservationAt: latest });
+    expect.soft(read(0.95, latest + 60)).toMatchObject({ primaryStatus: "confirm", trustedObservationAt: latest + 60 });
+    await db.batch(evaluatePromotionDecision({ db, plan: delayed, evidence: { ...delayed.evidence, dexStatus: "confirm" }, now }));
+    expect(sqlite.prepare("SELECT peak_deviation_bps, last_trusted_price_at FROM depeg_events").get())
+      .toEqual({ peak_deviation_bps: -200, last_trusted_price_at: latest });
+  });
+
   it("requires the XAGm entitlement to match the challenger quote with legacy FX", async () => {
     const { db } = fixture();
     const now = Date.UTC(2026, 10, 18, 0, 3) / 1_000;
