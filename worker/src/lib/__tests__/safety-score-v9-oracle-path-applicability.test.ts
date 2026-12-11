@@ -5,7 +5,7 @@ import type { OracleRiskProfile, OracleRiskBranch } from "@shared/types/stableco
 import { evaluateV9FactSet } from "@shared/lib/safety-score-v9/evaluate-set";
 import { unknownQuality, V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import type { V9EconomicControlResult } from "@shared/lib/safety-score-v9/control-primitives";
-import type { V9EconomicControlReviewV2 } from "@shared/types/safety-score-v9-facts";
+import { V9EconomicControlReviewV2Schema, type V9EconomicControlReviewV2 } from "@shared/types/safety-score-v9-facts";
 import { OracleRiskProfileSchema } from "@shared/types/stablecoin-meta-control-schemas";
 import { buildSafetyScoreV9BaselineExtension } from "../safety-score-v9/extension";
 import { compileSafetyScoreV9FactSetFromFixedInput } from "../safety-score-v9/fact-set";
@@ -23,6 +23,12 @@ import { adaptOracleReview, deriveMorphoOracleBranchMateriality, deriveOracleBra
 import type { V9ExtensionRegistryMeta } from "../safety-score-v9/extension-shared";
 import type { OracleRiskTier } from "@shared/types/oracle-risk";
 
+const morphoCore = "0x1111111111111111111111111111111111111111";
+const morphoOracle = "0x2222222222222222222222222222222222222222";
+const morphoVault = "0x3333333333333333333333333333333333333333";
+const marketWord = (digit: string) => `0x${digit.repeat(64)}`;
+
+const directMinter = "0x4444444444444444444444444444444444444444";
 type Path = NonNullable<OracleRiskProfile["paths"]>[number];
 const sources = [{ label: "Verified deployed source", url: "https://example.com/deployed-source" }];
 
@@ -38,19 +44,16 @@ function path(id: string, disposition: "branches-required" | "top-level-only" | 
       reviewedAt: "1970-01-01",
       reviewer: "Fixture path reviewer",
       confidence: "verified",
-      rationale: disposition === "not-applicable"
-        ? "The exact allocation contract has no price-sensitive or internal valuation authority."
-        : "The exact contract uses price-sensitive authority in its economically effective issuance path.",
+      rationale: disposition === "not-applicable" ? "No pricing authority." : "Reviewed pricing authority.",
       sources,
     },
   };
 }
 
-const allocationPath = () => path("allocation", "not-applicable", "0x2222222222222222222222222222222222222222");
+const allocationPath = () => path("allocation", "not-applicable", morphoOracle);
 
-function evaluate(profile: OracleRiskProfile, clockSec?: number) {
+function evaluate(profile: OracleRiskProfile, clockSec?: number, meta = reviewedOracleMeta()) {
   const fixed = makeV9FixedInput({ clockSec });
-  const meta = reviewedOracleMeta();
   meta.oracleRisk = OracleRiskProfileSchema.parse(profile);
   const extension = buildSafetyScoreV9BaselineExtension(fixed, { metaById: metaMap(meta) });
   const facts = compileSafetyScoreV9FactSetFromFixedInput(fixed, extension);
@@ -62,11 +65,93 @@ function lendingProfile(): OracleRiskProfile {
   const profile = reviewedOracleMeta().oracleRisk!;
   profile.tier = "standard-external";
   profile.branches![0]!.tier = "standard-external";
-  profile.paths = [path("core", "branches-required", "0x1111111111111111111111111111111111111111"), allocationPath()];
+  profile.paths = [path("core", "branches-required", morphoCore), allocationPath()];
   return profile;
 }
 
+const policy = V9_CANDIDATE_POLICY_V1.policy.semantic;
+const quality = (tier: OracleRiskTier) => tier === "opaque-or-unknown"
+  ? unknownQuality("control", undefined) : policy.control.oracleTierQuality[tier];
+const oracleComponent = (control: V9EconomicControlResult) => control.components.find((c) => c.componentKey === "oracle");
 const oracleReasons = (control: V9EconomicControlResult) => control.reasons.filter((reason) => reason.path.includes("oracle"));
+
+describe("lapsed oracle reviews", () => {
+  const end = policy.evidence.evidenceExpiry.reviewedResearchMaxAgeSec; // Fixtures were reviewed at Unix epoch.
+  const unknown = { posture: "opaque-or-unknown", cause: "U", scoringDisposition: "bounded-uncertainty" };
+
+  it.each(["privileged-internal-pricing", "single-source-or-laggy"] as const)("bounds %s until replaced", (tier) => {
+    const profile = { ...internalPriceMeta().oracleRisk!, tier };
+    const score = quality(tier);
+    for (const clock of [end - 1, end]) {
+      const { oracle, control } = evaluate(profile, clock);
+      expect(oracle.lapsedAdverseTier).toBeUndefined();
+      expect(oracleComponent(control)).toMatchObject({ posture: tier, score, cause: null });
+    }
+    const { oracle, control, trace, facts } = evaluate(profile, end + 1);
+    expect(oracle).toMatchObject({ status: { observationState: "stale" }, tier: null, lapsedAdverseTier: tier, branches: [] });
+    expect(oracleComponent(control)).toMatchObject({ ...unknown, score, binding: true, causeGapIds: expect.arrayContaining(oracle.status.gapIds) });
+    expect(control.structuralFailures.some((f) => f.kind === "weak-oracle-branch")).toBe(false);
+    expect(trace.unresolvedFacts).toContainEqual(expect.objectContaining({
+      code: "unreviewed-oracle-profile", reason: expect.stringContaining("last adverse tier"), scoringDisposition: "bounded-uncertainty",
+    }));
+    const review = facts.assets[0]!.economicControlReview;
+    const valid = (patch: object) => V9EconomicControlReviewV2Schema.safeParse({ ...review, oracle: { ...oracle, ...patch } }).success;
+    expect(valid({})).toBe(true);
+    expect(valid({ lapsedAdverseTier: "standard-external" })).toBe(false);
+    profile.reviewedAt = profile.branchApplicability!.reviewedAt = "1971-01-01";
+    const fresh = evaluate({ ...profile, tier: "standard-external" }, end + 1);
+    expect(valid(fresh.oracle)).toBe(false);
+    expect(oracleComponent(fresh.control)).toMatchObject({ posture: "standard-external", score: 70 });
+  });
+
+  it("uses the effective material branch tier in both directions", () => {
+    const profile = reviewedOracleMeta().oracleRisk!;
+    const branch = profile.branches![0]!;
+    branch.debtSharePct = 100;
+    branch.tier = "single-source-or-laggy";
+    expect(oracleComponent(evaluate(profile, end + 1).control)).toMatchObject({ ...unknown, score: 45 });
+    profile.tier = branch.tier;
+    branch.tier = "standard-external";
+    expect(oracleComponent(evaluate(profile, end + 1).control)).toMatchObject({ ...unknown, score: unknownQuality("control", "U") });
+  });
+
+  it("bounds separately expired applicability until an exemption supersedes it", () => {
+    const profile = internalPriceMeta().oracleRisk!;
+    profile.reviewedAt = "1971-01-01";
+    expect(oracleComponent(evaluate(profile, end + 1).control)).toMatchObject({ ...unknown, score: 45 });
+    profile.paths = [path("feed", "top-level-only", morphoCore)];
+    const { oracle, control } = evaluate(profile, end + 1);
+    expect(oracle.status.applicability.state).toBe("unresolved");
+    expect(oracleComponent(control)).toMatchObject({ ...unknown, score: 45 });
+    profile.paths = [allocationPath()];
+    profile.paths[0]!.applicability!.reviewedAt = profile.reviewedAt;
+    expect(oracleComponent(evaluate(profile, end + 1).control)).toBeUndefined();
+  });
+
+  it("never infers adverse history from absent, unresolved, favorable, invalid or savings-rate reviews", () => {
+    const meta = internalPriceMeta();
+    const profile = meta.oracleRisk!;
+    const compile = (patch: Partial<OracleRiskProfile>) => adaptOracleReview(
+      { ...meta, oracleRisk: { ...profile, ...patch } }, "cdp", new ReviewEvidenceBuilder(meta.id, end + 1), end + 1,
+    );
+    for (const patch of [{ reviewedAt: undefined }, { reviewer: undefined }, { sources: undefined }, { confidence: "limited" },
+      { reviewedAt: "1970-02-30" }, { tier: "opaque-or-unknown" }, { tier: "oracleless" }, { paths: [allocationPath()] }] satisfies Partial<OracleRiskProfile>[]) {
+      expect(compile(patch).lapsedAdverseTier).toBeUndefined();
+    }
+    expect(() => compile({ reviewedAt: "invalid" })).toThrow(/invalid review date/);
+    expect(() => compile({ reviewedAt: "1972-01-01" })).toThrow(/later than the scoring clock/);
+    meta.variantKind = "savings-passthrough";
+    expect(compile({}).lapsedAdverseTier).toBeUndefined();
+  });
+
+  it("keeps a current fund NAV independent of a stale liquidation disposition", () => {
+    const meta = internalPriceMeta();
+    meta.mechanismArchetype = "tbill";
+    const { oracle, facts } = evaluate({ ...meta.oracleRisk!, reviewedAt: "1971-01-01" }, end + 1, meta);
+    expect(oracle).toMatchObject({ status: { observationState: "known" }, tier: "privileged-internal-pricing" });
+    expect(facts.assets[0]!.evidence.some((e) => e.sourceId === "stablecoin-meta.oracle-risk-applicability")).toBe(false);
+  });
+});
 
 describe("reviewed per-path oracle applicability", { timeout: V9_EVALUATION_TEST_TIMEOUT_MS }, () => {
   it.each([
@@ -91,7 +176,7 @@ describe("reviewed per-path oracle applicability", { timeout: V9_EVALUATION_TEST
     expect(applicabilityEvidence).toMatchObject({
       observedAtSec: Date.parse(`${reviewedAt}T00:00:00Z`) / 1000,
       url: "https://example.com/applicability",
-      maxAgeSec: V9_CANDIDATE_POLICY_V1.policy.semantic.evidence.evidenceExpiry.reviewedResearchMaxAgeSec,
+      maxAgeSec: policy.evidence.evidenceExpiry.reviewedResearchMaxAgeSec,
     });
     expect(facts.assets[0]!.evidence).toContainEqual(expect.objectContaining({
       sourceId: applicabilityEvidence.sourceId, contentSha256: applicabilityEvidence.contentSha256,
@@ -116,11 +201,11 @@ describe("reviewed per-path oracle applicability", { timeout: V9_EVALUATION_TEST
   it("does not apply a stale aggregate exemption when explicit applicable paths are current", () => {
     const profile = internalPriceMeta().oracleRisk!;
     profile.tier = "standard-external";
-    profile.paths = [path("core", "top-level-only", "0x1111111111111111111111111111111111111111")];
+    profile.paths = [path("core", "top-level-only", morphoCore)];
     profile.branchApplicability = { ...profile.branchApplicability!, disposition: "not-applicable", reviewedAt: "1960-01-01" };
     const { oracle, control } = evaluate(profile);
     expect(oracle.status.applicability.state).not.toBe("not-applicable");
-    expect(control.components.find((component) => component.kind === "oracle")).toMatchObject({ posture: "standard-external", score: 70 });
+    expect(oracleComponent(control)).toMatchObject({ posture: "standard-external", score: 70 });
   });
   it("scores only the price-sensitive Core market in a mixed allocation inventory", () => {
     const { oracle, control } = evaluate(lendingProfile());
@@ -138,7 +223,7 @@ describe("reviewed per-path oracle applicability", { timeout: V9_EVALUATION_TEST
     expect(oracleReasons(control)).toEqual([
       expect.objectContaining({ code: "incomplete-oracle-liquidation-branch", path: expect.stringContaining("oracle:feed") }),
     ]);
-    expect(control.components.find((component) => component.kind === "oracle")).toMatchObject({ posture: "standard-external", score: 70 });
+    expect(oracleComponent(control)).toMatchObject({ posture: "standard-external", score: 70 });
     expect(trace.caps.map((cap) => cap.kind)).not.toContain("reason:incomplete-oracle-liquidation-branch");
   });
 
@@ -154,14 +239,14 @@ describe("reviewed per-path oracle applicability", { timeout: V9_EVALUATION_TEST
     const profile = lendingProfile();
     const unreviewed = allocationPath();
     unreviewed.id = "new-facilitator";
-    unreviewed.address = "0x3333333333333333333333333333333333333333";
+    unreviewed.address = morphoVault;
     delete unreviewed.applicability;
     profile.paths!.push(unreviewed);
     const { oracle, control, trace } = evaluate(profile);
     expect(oracle.status.applicability.state).toBe("unresolved");
     expect(oracle.paths).toContainEqual(expect.objectContaining({ id: "new-facilitator", observationState: "missing" }));
     expect(oracleReasons(control)).toContainEqual(expect.objectContaining({ code: "unresolved-oracle-branch-applicability" }));
-    expect(control.components.find((component) => component.kind === "oracle")).toMatchObject({
+    expect(oracleComponent(control)).toMatchObject({
       posture: "opaque-or-unknown", score: unknownQuality("control", "U"),
     });
     expect(trace.caps.map((cap) => cap.kind)).not.toContain("reason:unresolved-oracle-branch-applicability");
@@ -170,9 +255,9 @@ describe("reviewed per-path oracle applicability", { timeout: V9_EVALUATION_TEST
   it("prices unresolved opaque topology without measured danger and retains its scoped gap", () => {
     const profile = internalPriceMeta().oracleRisk!;
     profile.tier = "opaque-or-unknown";
-    profile.paths = [path("opaque-minter", "top-level-only", "0x4444444444444444444444444444444444444444")];
+    profile.paths = [path("opaque-minter", "top-level-only", directMinter)];
     const { control, trace } = evaluate(profile);
-    expect(control.components.find((component) => component.kind === "oracle")).toMatchObject({
+    expect(oracleComponent(control)).toMatchObject({
       posture: "opaque-or-unknown", score: unknownQuality("control", "U"),
     });
     expect(control.structuralFailures.filter((failure) => failure.kind === "weak-oracle-branch")).toEqual([]);
@@ -188,9 +273,9 @@ describe("reviewed per-path oracle applicability", { timeout: V9_EVALUATION_TEST
   it("retains measured adverse attribution for verified owner-set pricing", () => {
     const profile = internalPriceMeta().oracleRisk!;
     profile.tier = "single-source-or-laggy";
-    profile.paths = [path("owner-set-minter", "top-level-only", "0x4444444444444444444444444444444444444444")];
+    profile.paths = [path("owner-set-minter", "top-level-only", directMinter)];
     const { control, trace } = evaluate(profile);
-    expect(control.components.find((component) => component.kind === "oracle")).toMatchObject({
+    expect(oracleComponent(control)).toMatchObject({
       posture: "single-source-or-laggy", score: 45,
     });
     expect(trace.adverseAttribution).toContainEqual(expect.objectContaining({
@@ -207,7 +292,7 @@ describe("reviewed per-path oracle applicability", { timeout: V9_EVALUATION_TEST
     const profile = lending ? lendingProfile() : internalPriceMeta().oracleRisk!;
     profile.tier = tier;
     if (lending) profile.branches![0]!.tier = tier;
-    profile.paths = [path("known", lending ? "branches-required" : "top-level-only", "0x4444444444444444444444444444444444444444")];
+    profile.paths = [path("known", lending ? "branches-required" : "top-level-only", directMinter)];
     const before = evaluate(profile);
     profile.paths.push({ id: "unknown", chain: "base", address: "0x5555555555555555555555555555555555555555", pricingAuthority: "unknown" });
     const after = evaluate(profile);
@@ -225,20 +310,25 @@ describe("reviewed per-path oracle applicability", { timeout: V9_EVALUATION_TEST
 
   it("keeps internal-price direct issuance applicable without borrower liquidation", () => {
     const profile = internalPriceMeta().oracleRisk!;
-    profile.paths = [path("internal-direct-minter", "top-level-only", "0x4444444444444444444444444444444444444444"), allocationPath()];
+    profile.paths = [path("internal-direct-minter", "top-level-only", directMinter), allocationPath()];
     const { oracle, control } = evaluate(profile);
     expect(oracle.liquidationBranchesApplicable).toBe(false);
-    expect(control.components.find((component) => component.kind === "oracle")).toMatchObject({ posture: "privileged-internal-pricing", score: 45, binding: true });
+    expect(oracleComponent(control)).toMatchObject({ posture: "privileged-internal-pricing", score: 45, binding: true });
     expect(oracleReasons(control)).toEqual([]);
   });
   it("does not let measured lending-market shares erase an applicable internal-price direct minter", () => {
     const profile = lendingProfile();
     profile.tier = "privileged-internal-pricing";
     profile.branches![0]!.debtSharePct = 100;
-    profile.paths!.push(path("internal-direct-minter", "top-level-only", "0x4444444444444444444444444444444444444444"));
+    profile.paths!.push(path("internal-direct-minter", "top-level-only", directMinter));
     const { control } = evaluate(profile);
-    expect(control.components.find((component) => component.kind === "oracle")).toMatchObject({ posture: "privileged-internal-pricing", score: 45, binding: true });
+    expect(oracleComponent(control)).toMatchObject({ posture: "privileged-internal-pricing", score: 45, binding: true });
     expect(oracleReasons(control)).toEqual([]);
+
+    profile.reviewedAt = profile.paths![0]!.applicability!.reviewedAt = "1971-01-01";
+    const after = evaluate(profile, policy.evidence.evidenceExpiry.reviewedResearchMaxAgeSec + 1);
+    expect(after.oracle.knownPathTier).toBe("standard-external");
+    expect(oracleComponent(after.control)).toMatchObject({ posture: "opaque-or-unknown", score: 45, cause: "U" });
   });
 
 
@@ -246,7 +336,7 @@ describe("reviewed per-path oracle applicability", { timeout: V9_EVALUATION_TEST
     const profile = lendingProfile();
     profile.paths![1]!.applicability!.confidence = "limited";
     const { control } = evaluate(profile);
-    expect(control.components.find((component) => component.kind === "oracle")).toMatchObject({
+    expect(oracleComponent(control)).toMatchObject({
       posture: "opaque-or-unknown", score: unknownQuality("control", "U"),
     });
     expect(oracleReasons(control)).toContainEqual(expect.objectContaining({ code: "unresolved-oracle-branch-applicability" }));
@@ -262,14 +352,13 @@ describe("structured savings-rate authority classification", () => {
     const meta = internalPriceMeta();
     meta.variantKind = variantKind;
     meta.oracleRisk!.tier = tier;
-    const result = adaptOracleReview(meta, "cdp", new ReviewEvidenceBuilder(meta.id, 100000), 100000);
+    const result = compileOracle(meta);
     expect(result.pricingKind).toBe(classified ? "savings-rate" : undefined);
     expect(result.status.observationState).toBe("known");
     expect(result.tier).toBe(tier);
   });
 
   it("binds missing savings-setter uncertainty to a compiled causal gap", () => {
-    const fixed = makeV9FixedInput();
     const meta = reviewedOracleMeta();
     meta.variantKind = "savings-passthrough";
     meta.oracleRisk = internalPriceMeta().oracleRisk;
@@ -281,13 +370,11 @@ describe("structured savings-rate authority classification", () => {
       review: { reviewedAt: "1970-01-01", reviewer: "Fixture reviewer", sources,
         evidence: "The immutable share token has no privileged share minter or upgrade authority." },
     };
-    const extension = buildSafetyScoreV9BaselineExtension(fixed, { metaById: metaMap(meta) });
-    const facts = compileSafetyScoreV9FactSetFromFixedInput(fixed, extension);
-    const authority = facts.assets[0]!.economicControlReview.oracle.factorStatuses!.authority!;
+    const { oracle, control } = evaluate(meta.oracleRisk!, undefined, meta);
+    const authority = oracle.factorStatuses!.authority!;
     expect(authority.observationState).toBe("missing");
     expect(authority.gapIds).not.toEqual([]);
-    const evaluated = evaluateV9FactSet(facts, V9_CANDIDATE_POLICY_V1).assets[0]!;
-    expect(evaluated.control.components).toContainEqual(expect.objectContaining({
+    expect(control.components).toContainEqual(expect.objectContaining({
       componentKey: "mint:savings-rate", score: 60, cause: "U", causeGapIds: authority.gapIds,
     }));
   });
@@ -296,11 +383,11 @@ describe("structured savings-rate authority classification", () => {
     const meta = reviewedOracleMeta();
     meta.variantKind = "savings-passthrough";
     meta.oracleRisk!.tier = "privileged-internal-pricing";
-    expect(adaptOracleReview(meta, "cdp", new ReviewEvidenceBuilder(meta.id, 100000), 100000).pricingKind).toBeUndefined();
+    expect(compileOracle(meta).pricingKind).toBeUndefined();
     const internal = internalPriceMeta();
     internal.variantKind = "savings-passthrough";
     delete internal.oracleRisk!.branchApplicability;
-    expect(adaptOracleReview(internal, "cdp", new ReviewEvidenceBuilder(internal.id, 100000), 100000).pricingKind).toBeUndefined();
+    expect(compileOracle(internal).pricingKind).toBeUndefined();
   });
 });
 
@@ -355,9 +442,6 @@ describe("issuer-administered fund NAV pricing", () => {
 });
 
 const lenderAssetId = "kpkusdcprime-kpk";
-const lenderRoot = "0x3333333333333333333333333333333333333333";
-const lenderCore = "0x1111111111111111111111111111111111111111";
-const lenderOracle = "0x2222222222222222222222222222222222222222";
 const lenderClock = 100000;
 
 function morphoFixture(weakAssets = "999", clockSec = lenderClock) {
@@ -373,55 +457,38 @@ function morphoFixture(weakAssets = "999", clockSec = lenderClock) {
     debtSharePct: digit === "a" ? 99 : 1,
   }));
   profile.paths = [
-    path("vault-nav", "top-level-only", lenderRoot),
-    ...profile.branches.map((branch) => ({
-      ...path(branch.id, "branches-required", lenderOracle), branchId: branch.id,
-    })),
+    path("vault-nav", "top-level-only", morphoVault),
+    ...borrowerPaths(profile.branches),
   ];
   for (const oraclePath of profile.paths) oraclePath.applicability!.reviewedAt = reviewedAt;
   const amounts = ["99001", weakAssets];
   const total = amounts.reduce((sum, amount) => sum + BigInt(amount), 0n).toString();
-  const payload: Extract<LenderBookObservation, { status: "ok" }> = {
-    schemaVersion: 1, status: "ok", assetId: lenderAssetId, sourceGenerationId: "pending",
-    contentSha256: "0".repeat(64), acquiredAtSec: clockSec - 100, maxAgeSec: 28800,
-    censusScope: "complete-nav-accounted-current-book",
-    deployments: [{
-      chain: "ethereum", vault: lenderRoot, kind: "vault-v2",
-      pin: { chain: "ethereum", number: 1, hash: `0x${"a".repeat(64)}`, timestampSec: clockSec - 100, finality: "finalized" },
-      loanToken: lenderOracle, loanDecimals: 6, totalAssetsRaw: total, totalSupplyRaw: total,
-      idleAssetsRaw: "0", reconciledAssetsRaw: total, reconciliationResidualRaw: "0",
-      codeHashes: { [lenderRoot]: `0x${"b".repeat(64)}` }, selectorsRead: ["totalAssets()"],
-      markets: amounts.map((amount, index) => ({
-        account: lenderRoot, adapter: lenderCore, morpho: lenderCore, marketId: `0x${index === 0 ? "a".repeat(64) : "b".repeat(64)}`,
-        loanToken: lenderOracle, collateralToken: lenderOracle, oracle: lenderOracle, irm: lenderCore,
-        lltvRaw: "860000000000000000", supplySharesRaw: amount,
-        positionBorrowSharesRaw: "0", positionCollateralRaw: "0",
-        marketSupplyAssetsRaw: amount, marketSupplySharesRaw: amount,
-        marketBorrowAssetsRaw: "0", marketBorrowSharesRaw: "0",
-        marketLastUpdateSec: clockSec - 100, marketFeeRaw: "0", includedAssetsRaw: amount,
-        accruedMethod: "adapter-expected-supply-assets", collateralMode: "collateralized",
-      })),
-    }],
-  };
+  const payload = lenderBook(amounts.map((amount, i) => ({
+    ...lenderClaim(i === 0 ? "a" : "b", amount), adapter: morphoCore, marketLastUpdateSec: clockSec - 100,
+  })), total);
+  const deployment = payload.deployments[0]!;
+  payload.acquiredAtSec = deployment.pin.timestampSec = clockSec - 100;
+  deployment.codeHashes = { [morphoVault]: marketWord("b") };
+  deployment.selectorsRead = ["totalAssets()"];
   const book = canonicalizeLenderBookObservation({ ...payload, ...deriveLenderBookObservationIdentity(payload) });
   return { meta, profile, book };
 }
 
-function compileMorphoOracle(meta: V9ExtensionRegistryMeta, book?: LenderBookObservation) {
+function compileOracle(meta: V9ExtensionRegistryMeta, book?: LenderBookObservation) {
   return adaptOracleReview(meta, "cdp", new ReviewEvidenceBuilder(meta.id, lenderClock), lenderClock, book);
 }
 
 describe("admitted Morpho share-accounting oracle exception", { timeout: V9_EVALUATION_TEST_TIMEOUT_MS }, () => {
   it("bypasses only matching known vault-nav while retaining paths and all five kind obligations", () => {
     const { meta, profile, book } = morphoFixture();
-    const result = compileMorphoOracle(meta, book);
+    const result = compileOracle(meta, book);
     expect(result.tier).toBe("standard-external");
     expect(result).not.toHaveProperty("subMaterialWeakBand");
     expect(result.paths).toHaveLength(3);
     expect(result.paths).toContainEqual(expect.objectContaining({ id: "vault-nav", observationState: "known" }));
     expect(result.branches).toHaveLength(5);
     delete profile.branches![1]!.backstop;
-    const incomplete = compileMorphoOracle(meta, book);
+    const incomplete = compileOracle(meta, book);
     expect(incomplete.tier).toBe("standard-external");
     expect(incomplete.branches.find((branch) => branch.branch === "backstop")!.status.observationState).toBe("missing");
     expect(profile.branches![1]!.debtSharePct).toBe(1);
@@ -430,11 +497,11 @@ describe("admitted Morpho share-accounting oracle exception", { timeout: V9_EVAL
   it.each(["wrong-root", "unrelated-top-level", "unresolved", "wrong-path-id"] as const)(
     "retains the aggregate tier for %s instead of erasing accounting evidence", (change) => {
       const { meta, profile, book } = morphoFixture();
-      if (change === "wrong-root") profile.paths![0]!.address = lenderCore;
-      if (change === "unrelated-top-level") profile.paths!.push(path("direct-minter", "top-level-only", lenderCore));
+      if (change === "wrong-root") profile.paths![0]!.address = morphoCore;
+      if (change === "unrelated-top-level") profile.paths!.push(path("direct-minter", "top-level-only", morphoCore));
       if (change === "unresolved") delete profile.paths![0]!.applicability;
       if (change === "wrong-path-id") profile.paths![0]!.id = "unrelated-accounting";
-      expect(compileMorphoOracle(meta, book).tier).toBe("single-source-or-laggy");
+      expect(compileOracle(meta, book).tier).toBe("single-source-or-laggy");
     },
   );
 
@@ -458,7 +525,7 @@ describe("admitted Morpho share-accounting oracle exception", { timeout: V9_EVAL
         if (failure !== "bad-digest") Object.assign(book, deriveLenderBookObservationIdentity(book));
       }
       if (failure === "bad-digest") book.contentSha256 = "f".repeat(64);
-      expect(compileMorphoOracle(meta, input).tier).toBe("single-source-or-laggy");
+      expect(compileOracle(meta, input).tier).toBe("single-source-or-laggy");
     },
   );
 
@@ -468,26 +535,26 @@ describe("admitted Morpho share-accounting oracle exception", { timeout: V9_EVAL
     book.deployments[0]!.pin.timestampSec = lenderClock - 28800;
     for (const market of book.deployments[0]!.markets) market.marketLastUpdateSec = lenderClock - 28800;
     Object.assign(book, deriveLenderBookObservationIdentity(book));
-    expect(compileMorphoOracle(meta, book).tier).toBe("standard-external");
+    expect(compileOracle(meta, book).tier).toBe("standard-external");
     book.deployments[0]!.pin.timestampSec -= 1;
     for (const market of book.deployments[0]!.markets) market.marketLastUpdateSec -= 1;
     Object.assign(book, deriveLenderBookObservationIdentity(book));
-    expect(compileMorphoOracle(meta, book).tier).toBe("single-source-or-laggy");
+    expect(compileOracle(meta, book).tier).toBe("single-source-or-laggy");
   });
 
   it("does not activate the NAV exception for a non-Morpho asset or an absent reviewed profile", () => {
     const { meta, book } = morphoFixture();
     meta.id = "alpha";
-    expect(compileMorphoOracle(meta, book).tier).toBe("single-source-or-laggy");
+    expect(compileOracle(meta, book).tier).toBe("single-source-or-laggy");
     delete meta.oracleRisk;
-    expect(compileMorphoOracle(meta, book)).toMatchObject({ tier: null, status: { observationState: "missing" } });
+    expect(compileOracle(meta, book)).toMatchObject({ tier: null, status: { observationState: "missing" } });
   });
 
   it("retains the pre-v10.19 aggregate and diagnoses a newly funded unreviewed market without changing reviewed kind obligations", () => {
     const { meta, profile, book } = morphoFixture();
     profile.branches!.pop();
     profile.paths!.pop();
-    const baseline = compileMorphoOracle(meta);
+    const baseline = compileOracle(meta);
     const evidence = new ReviewEvidenceBuilder(meta.id, lenderClock);
     const oracle = adaptOracleReview(meta, "cdp", evidence, lenderClock, book);
     expect(oracle.tier).toBe(baseline.tier);
@@ -505,7 +572,7 @@ describe("admitted Morpho share-accounting oracle exception", { timeout: V9_EVAL
     "keeps a fully reviewed %s profile known when the materiality join succeeds", (form) => {
       const { meta, profile, book } = morphoFixture();
       if (book.status !== "ok") throw new Error("Expected complete fixture");
-      book.deployments[0]!.markets[1]!.oracle = lenderCore;
+      book.deployments[0]!.markets[1]!.oracle = morphoCore;
       for (const [index, branch] of profile.branches!.entries()) {
         const market = book.deployments[0]!.markets[index]!;
         if (form === "bare-market") branch.id = market.marketId;
@@ -515,7 +582,7 @@ describe("admitted Morpho share-accounting oracle exception", { timeout: V9_EVAL
         profile.paths![index + 1]!.address = market.oracle;
       }
       Object.assign(book, deriveLenderBookObservationIdentity(book));
-      const oracle = compileMorphoOracle(meta, book);
+      const oracle = compileOracle(meta, book);
       expect(oracle.tier).toBe("standard-external");
       expect(oracle.status.observationState).toBe("known");
       expect(oracle.status.applicability.rationale).toBeNull();
@@ -528,8 +595,8 @@ describe("admitted Morpho share-accounting oracle exception", { timeout: V9_EVAL
       const { meta, profile, book } = morphoFixture("1001");
       profile.tier = baselineTier;
       profile.branches![0]!.tier = baselineTier;
-      const baseline = compileMorphoOracle(meta);
-      const result = compileMorphoOracle(meta, book);
+      const baseline = compileOracle(meta);
+      const result = compileOracle(meta, book);
       expect(result.tier).toBe(baseline.tier);
       expect(result.status.observationState).toBe("known");
       expect(result.branches.map((branch) => branch.status.observationState))
@@ -544,8 +611,6 @@ describe("admitted Morpho share-accounting oracle exception", { timeout: V9_EVAL
       const observations = JSON.parse(readFileSync(process.env.PHAROS_ORACLE_SMOKE_METADATA!, "utf8")) as
         Record<string, { metadata: { lenderBookObservation: LenderBookObservation } }>;
       const admitted = Object.keys(observations).sort().map(assetId => ({ assetId }));
-      const quality = (tier: OracleRiskProfile["tier"]): number => tier === "opaque-or-unknown"
-        ? unknownQuality("control", undefined) : V9_CANDIDATE_POLICY_V1.policy.semantic.control.oracleTierQuality[tier];
       const changes: { assetId: string; baseline: OracleRiskProfile["tier"] | null; candidate: OracleRiskProfile["tier"] | null }[] = [];
       let admittedBooks = 0;
       let fallbackDiagnostics = 0;
@@ -618,6 +683,7 @@ function adaptKindProfile(value: OracleRiskProfile) {
   return { oracle, evidence: evidence.finish() };
 }
 
+const parameterState = (value: OracleRiskProfile) => kindStatus(adaptKindProfile(value).oracle, "collateral-parameter").observationState;
 const kindStatus = (oracle: V9EconomicControlReviewV2["oracle"], kind: string) =>
   oracle.branches.find((branch) => branch.branch === kind)!.status;
 
@@ -639,12 +705,7 @@ describe("independent oracle branch-kind admission", { timeout: V9_EVALUATION_TE
   });
 
   it("compiles known-kind facts without their old public gap IDs while preserving the feed gap", () => {
-    const fixed = makeV9FixedInput({ clockSec: kindClockSec });
-    const meta = reviewedOracleMeta("2026-10-09");
-    meta.oracleRisk = kindProfile();
-    const extension = buildSafetyScoreV9BaselineExtension(fixed, { metaById: metaMap(meta) });
-    const facts = compileSafetyScoreV9FactSetFromFixedInput(fixed, extension);
-    const oracle = facts.assets[0]!.economicControlReview.oracle;
+    const { oracle } = evaluate(kindProfile(), kindClockSec);
     for (const kind of independentKinds) {
       expect(kindStatus(oracle, kind)).toMatchObject({ observationState: "known", gapIds: [] });
     }
@@ -657,7 +718,7 @@ describe("independent oracle branch-kind admission", { timeout: V9_EVALUATION_TE
     const value = kindProfile();
     value.confidence = "verified";
     value.branchKindReviews![0]!.confidence = confidence;
-    expect(kindStatus(adaptKindProfile(value).oracle, "collateral-parameter").observationState)
+    expect(parameterState(value))
       .toBe(confidence === "limited" ? "bounded-unknown" : confidence === "unknown" ? "missing" : "known");
   });
 
@@ -665,24 +726,21 @@ describe("independent oracle branch-kind admission", { timeout: V9_EVALUATION_TE
     const value = kindProfile();
     value.confidence = "verified";
     value.branches!.push({ ...value.branches![0]!, id: "new-market" });
-    expect(kindStatus(adaptKindProfile(value).oracle, "collateral-parameter").observationState).toBe("missing");
+    expect(parameterState(value)).toBe("missing");
     for (const review of value.branchKindReviews!) review.branchIds.push("new-market");
     delete value.branches![1]!.collateralParameters;
-    expect(kindStatus(adaptKindProfile(value).oracle, "collateral-parameter").observationState).toBe("missing");
+    expect(parameterState(value)).toBe("missing");
     expect(kindStatus(adaptKindProfile(value).oracle, "liquidation").observationState).toBe("known");
   });
 
   it("checks every declared borrower branch even if its pricing applicability remains limited", () => {
     const value = kindProfile();
     value.branches!.push({ ...value.branches![0]!, id: "new-market" });
-    value.paths = value.branches!.map((branch, index) => ({
-      id: branch.id, chain: "ethereum", address: `0x${String(index + 1).repeat(40)}`,
-      pricingAuthority: "external-price", branchId: branch.id,
-      applicability: { disposition: "branches-required", reviewedAt: "2026-10-09", reviewer: "Path reviewer",
-        confidence: index === 0 ? "verified" : "limited", rationale: "Exact market identity; nested pricing review remains incomplete.",
-        sources: [{ label: "Market source", url: "https://example.com/market" }] },
-    }));
-    expect(kindStatus(adaptKindProfile(value).oracle, "collateral-parameter").observationState).toBe("missing");
+    value.paths = borrowerPaths(value.branches!);
+    for (const item of value.paths) item.applicability!.reviewedAt = value.reviewedAt!;
+    value.paths[0]!.address = morphoCore;
+    value.paths[1]!.applicability!.confidence = "limited";
+    expect(parameterState(value)).toBe("missing");
     value.branchKindReviews![0]!.branchIds.push("new-market");
     const { oracle } = adaptKindProfile(value);
     expect(kindStatus(oracle, "collateral-parameter").observationState).toBe("known");
@@ -692,7 +750,7 @@ describe("independent oracle branch-kind admission", { timeout: V9_EVALUATION_TE
   it("keeps stale kind evidence stale and rejects future evidence rather than promoting it", () => {
     const value = kindProfile();
     value.branchKindReviews![0]!.reviewedAt = "2020-01-01";
-    expect(kindStatus(adaptKindProfile(value).oracle, "collateral-parameter").observationState).toBe("stale");
+    expect(parameterState(value)).toBe("stale");
     value.branchKindReviews![0]!.reviewedAt = "2027-01-01";
     expect(() => adaptKindProfile(value)).toThrow(/later than the scoring clock/);
   });
@@ -763,14 +821,11 @@ describe("deriveOracleBranchMateriality", () => {
     });
   });
 
-  it("keeps a share-undefined weak branch material so it fails closed at the worst tier", () => {
-    const branches = [
-      branch("safe", "standard-external", 70),
-      branch("weak", "single-source-or-laggy"), // undefined share -> material
-    ];
-    expect(deriveOracleBranchMateriality(branches, "standard-external")).toEqual({
-      tier: "single-source-or-laggy",
-    });
+  it.each([
+    [undefined, 70, "standard-external"], [10, 60, "single-source-or-laggy"],
+  ] as const)("keeps unmeasured and threshold weak branches material (%s)", (share, safe, tier) => {
+    const branches = [branch("safe", "standard-external", safe), branch("weak", "single-source-or-laggy", share)];
+    expect(deriveOracleBranchMateriality(branches, tier)).toEqual({ tier: "single-source-or-laggy" });
   });
 
   it("retains a verified material weak branch alongside MAI-shaped opacity independently of inventory order", () => {
@@ -784,16 +839,6 @@ describe("deriveOracleBranchMateriality", () => {
         tier: "single-source-or-laggy",
       });
     }
-  });
-
-  it("keeps a >=10% weak branch material -> worst tier weak (no relaxation)", () => {
-    const branches = [
-      branch("safe", "standard-external", 60),
-      branch("weak", "single-source-or-laggy", 10),
-    ];
-    expect(deriveOracleBranchMateriality(branches, "single-source-or-laggy")).toEqual({
-      tier: "single-source-or-laggy",
-    });
   });
 
   it.each([9.99, 10, undefined])("does not classify privileged pricing at share %s as a weak-oracle ceiling", (share) => {
@@ -825,11 +870,6 @@ describe("deriveOracleBranchMateriality", () => {
 
 });
 
-const morphoCore = "0x1111111111111111111111111111111111111111";
-const morphoOracle = "0x2222222222222222222222222222222222222222";
-const morphoVault = "0x3333333333333333333333333333333333333333";
-const marketWord = (digit: string) => `0x${digit.repeat(64)}`;
-
 function lenderClaim(digit: string, amount: string, account = morphoVault): LenderMarketObservation {
   return {
     account, adapter: null, morpho: morphoCore, marketId: marketWord(digit),
@@ -846,7 +886,7 @@ function lenderClaim(digit: string, amount: string, account = morphoVault): Lend
 function lenderBook(markets: LenderMarketObservation[], totalAssetsRaw = "100000"): Extract<LenderBookObservation, { status: "ok" }> {
   const included = markets.reduce((sum, market) => sum + BigInt(market.includedAssetsRaw), 0n);
   return {
-    schemaVersion: 1, status: "ok", assetId: "kpkusdcprime-kpk", sourceGenerationId: "fixture",
+    schemaVersion: 1, status: "ok", assetId: lenderAssetId, sourceGenerationId: "fixture",
     acquiredAtSec: 100, maxAgeSec: 28800, contentSha256: "a".repeat(64),
     censusScope: "complete-nav-accounted-current-book",
     deployments: [{
@@ -867,15 +907,12 @@ function morphoBranches() {
 }
 
 function borrowerPaths(branches: OracleRiskBranch[]): NonNullable<OracleRiskProfile["paths"]> {
-  return branches.map((row) => ({
-    id: row.id, branchId: row.id, chain: "ethereum", address: morphoOracle,
-    pricingAuthority: "external-price" as const,
-    applicability: {
-      disposition: "branches-required" as const, reviewedAt: "1970-01-01", reviewer: "Fixture reviewer",
-      confidence: "verified" as const, rationale: "Exact market borrower pricing path reviewed.",
-      sources: [{ label: "Source", url: "https://example.com/source" }],
-    },
-  }));
+  return branches.map(({ id }) => ({ ...path(id, "branches-required", morphoOracle), branchId: id }));
+}
+
+function navTier(branches: OracleRiskBranch[], tier: OracleRiskTier,
+  book: ReturnType<typeof lenderBook>, paths = borrowerPaths(branches)) {
+  return deriveMorphoOracleBranchMateriality(branches, tier, book, paths);
 }
 
 describe("Morpho lender NAV branch materiality", () => {
@@ -892,7 +929,7 @@ describe("Morpho lender NAV branch materiality", () => {
       }
       const paths = borrowerPaths(branches).map((path, index) => ({ ...path, address: claims[index]!.oracle }));
       const originalBranches = structuredClone(branches);
-      expect(deriveMorphoOracleBranchMateriality(branches, "single-source-or-laggy", lenderBook(claims), paths))
+      expect(navTier(branches, "single-source-or-laggy", lenderBook(claims), paths))
         .toEqual({ tier: "standard-external", missingBranch: false });
       expect(branches).toEqual(originalBranches);
     },
@@ -903,14 +940,14 @@ describe("Morpho lender NAV branch materiality", () => {
     claim.oracle = "0xabcdefabcdefabcdefabcdefabcdefabcdefabcd";
     const branches = [branch(`oracle-${claim.oracle.toUpperCase()}`, "standard-external")];
     const paths = borrowerPaths(branches).map((path) => ({ ...path, address: claim.oracle.toUpperCase() }));
-    expect(deriveMorphoOracleBranchMateriality(branches, "opaque-or-unknown", lenderBook([claim]), paths))
+    expect(navTier(branches, "opaque-or-unknown", lenderBook([claim]), paths))
       .toEqual({ tier: "standard-external", missingBranch: false });
   });
 
   it("shares an oracle-address review across distinct markets without inventing an unreviewed feed", () => {
     const branches = [branch(`oracle-${morphoOracle}`, "standard-external")];
-    expect(deriveMorphoOracleBranchMateriality(branches, "opaque-or-unknown",
-      lenderBook([lenderClaim("a", "50000"), lenderClaim("b", "50000")]), borrowerPaths(branches)))
+    expect(navTier(branches, "opaque-or-unknown",
+      lenderBook([lenderClaim("a", "50000"), lenderClaim("b", "50000")])))
       .toEqual({ tier: "standard-external", missingBranch: false });
   });
 
@@ -923,7 +960,7 @@ describe("Morpho lender NAV branch materiality", () => {
       if (failure === "wrong-branch-chain") branches[0]!.chains = ["base"];
       if (failure === "wrong-disposition") paths[0]!.applicability!.disposition = "top-level-only";
       if (failure === "duplicate-review") branches.push({ ...branches[0]! });
-      expect(deriveMorphoOracleBranchMateriality(branches, "standard-external",
+      expect(navTier(branches, "standard-external",
         lenderBook([lenderClaim("a", "1")]), paths))
         .toEqual({ tier: "standard-external", missingBranch: true });
     },
@@ -935,7 +972,7 @@ describe("Morpho lender NAV branch materiality", () => {
       lenderOracleBranchKey("ethereum", claim.morpho, claim.marketId),
       index === 0 ? "standard-external" : "single-source-or-laggy",
     ));
-    expect(deriveMorphoOracleBranchMateriality(branches, "single-source-or-laggy", lenderBook(claims), borrowerPaths(branches)))
+    expect(navTier(branches, "single-source-or-laggy", lenderBook(claims)))
       .toEqual({ tier: "standard-external", missingBranch: false });
   });
 
@@ -943,29 +980,22 @@ describe("Morpho lender NAV branch materiality", () => {
     const branches = [branch(form === "oracle-address" ? `oracle-${morphoOracle}` : `market-${marketWord("a").slice(2)}`,
       "single-source-or-laggy")];
     const claims = [lenderClaim("a", "90000"), { ...lenderClaim("a", "999"), morpho: morphoOracle }];
-    expect(deriveMorphoOracleBranchMateriality(branches, "single-source-or-laggy", lenderBook(claims), borrowerPaths(branches)))
+    expect(navTier(branches, "single-source-or-laggy", lenderBook(claims)))
       .toEqual({ tier: "single-source-or-laggy", missingBranch: true });
   });
 
-  it("disables dust relief when another positive claim cannot be joined, even below 1% NAV", () => {
-    const branches = morphoBranches();
-    expect(deriveMorphoOracleBranchMateriality(branches, "single-source-or-laggy",
-      lenderBook([lenderClaim("a", "90000"), lenderClaim("b", "999"), lenderClaim("c", "1")]), borrowerPaths(branches)))
-      .toEqual({ tier: "single-source-or-laggy", missingBranch: true });
-  });
-
-  it("does not disable dust relief for an unreviewed zero-asset claim", () => {
-    const branches = morphoBranches();
-    expect(deriveMorphoOracleBranchMateriality(branches, "single-source-or-laggy",
-      lenderBook([lenderClaim("a", "90000"), lenderClaim("b", "999"), lenderClaim("c", "0")]), borrowerPaths(branches)))
-      .toEqual({ tier: "standard-external", missingBranch: false });
+  it.each(["0", "1"])("only positive unjoined NAV disables dust relief (%s)", (value) => {
+    const book = lenderBook([lenderClaim("a", "90000"), lenderClaim("b", "999"), lenderClaim("c", value)]);
+    expect(navTier(morphoBranches(), "single-source-or-laggy", book)).toEqual({
+      tier: value === "0" ? "standard-external" : "single-source-or-laggy", missingBranch: value !== "0",
+    });
   });
 
   it("retains the aggregate when accounts report conflicting oracle identities for one core/market", () => {
     const branches = morphoBranches();
     const claims = [lenderClaim("a", "90000"), lenderClaim("b", "500"),
       { ...lenderClaim("b", "499", morphoCore), oracle: morphoCore }];
-    expect(deriveMorphoOracleBranchMateriality(branches, "single-source-or-laggy", lenderBook(claims), borrowerPaths(branches)))
+    expect(navTier(branches, "single-source-or-laggy", lenderBook(claims)))
       .toEqual({ tier: "single-source-or-laggy", missingBranch: true });
   });
 
@@ -974,8 +1004,8 @@ describe("Morpho lender NAV branch materiality", () => {
     ["1000", "single-source-or-laggy"],
   ] as const)("compares %s raw assets against NAV with the inclusive exact 1%% boundary", (amount, tier) => {
     const branches = morphoBranches();
-    const result = deriveMorphoOracleBranchMateriality(branches, "single-source-or-laggy",
-      lenderBook([lenderClaim("a", "50000"), lenderClaim("b", amount)]), borrowerPaths(branches));
+    const result = navTier(branches, "single-source-or-laggy",
+      lenderBook([lenderClaim("a", "50000"), lenderClaim("b", amount)]));
     expect(result).toEqual({ tier, missingBranch: false });
     expect(result).not.toHaveProperty("subMaterialWeakBand");
     expect(branches[1]).not.toHaveProperty("debtSharePct");
@@ -990,23 +1020,23 @@ describe("Morpho lender NAV branch materiality", () => {
       deployment.undistributedAssetsRaw = "100000";
       deployment.idleAssetsRaw = (200000n - 90000n - BigInt(amount)).toString();
       deployment.reconciledAssetsRaw = "200000";
-      expect(deriveMorphoOracleBranchMateriality(branches, "single-source-or-laggy", book, borrowerPaths(branches)))
+      expect(navTier(branches, "single-source-or-laggy", book))
         .toEqual({ tier, missingBranch: false });
     },
   );
 
   it("retains a semantic-only review with no path identity rather than inventing a match", () => {
     const branches = [branch("rlusd-wbtc-86", "standard-external")];
-    expect(deriveMorphoOracleBranchMateriality(branches, "standard-external",
+    expect(navTier(branches, "standard-external",
       lenderBook([lenderClaim("a", "90000")]), []))
       .toEqual({ tier: "standard-external", missingBranch: true });
   });
 
   it("aggregates accounts of the same core/market before thresholding", () => {
     const branches = morphoBranches();
-    expect(deriveMorphoOracleBranchMateriality(branches, "single-source-or-laggy",
+    expect(navTier(branches, "single-source-or-laggy",
       lenderBook([lenderClaim("a", "90000"), lenderClaim("b", "600"),
-        lenderClaim("b", "600", "0x4444444444444444444444444444444444444444")]), borrowerPaths(branches)))
+        lenderClaim("b", "600", directMinter)])))
       .toEqual({ tier: "single-source-or-laggy", missingBranch: false });
   });
 
@@ -1016,11 +1046,11 @@ describe("Morpho lender NAV branch materiality", () => {
     book.deployments.push({ ...book.deployments[0]!, chain: "base",
       pin: { ...book.deployments[0]!.pin, chain: "base" } });
     const paths = borrowerPaths(branches);
-    expect(deriveMorphoOracleBranchMateriality(branches, "single-source-or-laggy", book,
+    expect(navTier(branches, "single-source-or-laggy", book,
       [...paths, ...paths.map((path) => ({ ...path, id: `base:${path.id}`, chain: "base" }))]))
       .toEqual({ tier: "standard-external", missingBranch: false });
     book.deployments[1]!.markets = [lenderClaim("a", "90000"), lenderClaim("b", "1000")];
-    expect(deriveMorphoOracleBranchMateriality(branches, "single-source-or-laggy", book,
+    expect(navTier(branches, "single-source-or-laggy", book,
       [...paths, ...paths.map((path) => ({ ...path, id: `base:${path.id}`, chain: "base" }))]).tier)
       .toBe("single-source-or-laggy");
   });
@@ -1028,10 +1058,10 @@ describe("Morpho lender NAV branch materiality", () => {
   it("retains unknown reviewed weights as material and diagnoses newly funded unreviewed markets without a new tier", () => {
     const branches = morphoBranches();
     const book = lenderBook([lenderClaim("a", "90000")]);
-    expect(deriveMorphoOracleBranchMateriality(branches, "standard-external", book, borrowerPaths(branches)).tier)
+    expect(navTier(branches, "standard-external", book).tier)
       .toBe("single-source-or-laggy");
     book.deployments[0]!.markets.push(lenderClaim("c", "1000"));
-    expect(deriveMorphoOracleBranchMateriality([branches[0]!], "standard-external", book, borrowerPaths(branches)))
+    expect(navTier([branches[0]!], "standard-external", book, borrowerPaths(branches)))
       .toEqual({ tier: "standard-external", missingBranch: true });
   });
 
@@ -1039,10 +1069,10 @@ describe("Morpho lender NAV branch materiality", () => {
     const branches = morphoBranches();
     branches[1]!.tier = "opaque-or-unknown";
     const book = lenderBook([lenderClaim("a", "90000"), lenderClaim("b", "1000")]);
-    expect(deriveMorphoOracleBranchMateriality(branches, "standard-external", book, borrowerPaths(branches)).tier)
+    expect(navTier(branches, "standard-external", book).tier)
       .toBe("opaque-or-unknown");
     book.deployments[0]!.markets.push({ ...lenderClaim("b", "1"), morpho: morphoOracle });
-    expect(deriveMorphoOracleBranchMateriality(branches, "opaque-or-unknown", book, borrowerPaths(branches)))
+    expect(navTier(branches, "opaque-or-unknown", book))
       .toEqual({ tier: "opaque-or-unknown", missingBranch: true });
   });
 
@@ -1050,10 +1080,9 @@ describe("Morpho lender NAV branch materiality", () => {
     const branches = morphoBranches();
     branches[1]!.tier = "privileged-internal-pricing";
     branches.push(branch(`market-${marketWord("c").slice(2)}`, "single-source-or-laggy"));
-    expect(deriveMorphoOracleBranchMateriality(branches, "privileged-internal-pricing",
-      lenderBook([lenderClaim("a", "90000"), lenderClaim("b", "8060"), lenderClaim("c", "981")]),
-      borrowerPaths(branches))).toEqual({ tier: "privileged-internal-pricing", missingBranch: false });
-    expect(V9_CANDIDATE_POLICY_V1.policy.semantic.control.oracleTierQuality["privileged-internal-pricing"]).toBe(45);
+    expect(navTier(branches, "privileged-internal-pricing",
+      lenderBook([lenderClaim("a", "90000"), lenderClaim("b", "8060"), lenderClaim("c", "981")]))).toEqual({ tier: "privileged-internal-pricing", missingBranch: false });
+    expect(quality("privileged-internal-pricing")).toBe(45);
   });
 
   it("does not round a uint256-scale claim just below the 1% integer boundary up to material", () => {
@@ -1061,9 +1090,8 @@ describe("Morpho lender NAV branch materiality", () => {
     const nav = 10n ** 60n;
     for (const difference of [-1n, 0n, 1n]) {
       const claim = nav / 100n + difference;
-      expect(deriveMorphoOracleBranchMateriality(branches, "single-source-or-laggy",
-        lenderBook([lenderClaim("a", (nav / 2n).toString()), lenderClaim("b", claim.toString())], nav.toString()),
-        borrowerPaths(branches)).tier).toBe(difference < 0n ? "standard-external" : "single-source-or-laggy");
+      expect(navTier(branches, "single-source-or-laggy",
+        lenderBook([lenderClaim("a", (nav / 2n).toString()), lenderClaim("b", claim.toString())], nav.toString())).tier).toBe(difference < 0n ? "standard-external" : "single-source-or-laggy");
     }
   });
 
@@ -1071,15 +1099,12 @@ describe("Morpho lender NAV branch materiality", () => {
     const branches = morphoBranches();
     const paths = borrowerPaths(branches);
     paths.push({ ...paths[1]!, id: "unjoined", address: morphoCore });
-    expect(deriveMorphoOracleBranchMateriality(branches, "standard-external",
+    expect(navTier(branches, "standard-external",
       lenderBook([lenderClaim("a", "90000"), lenderClaim("b", "1")]), paths))
       .toEqual({ tier: "single-source-or-laggy", missingBranch: false });
   });
 
   it("can only improve or retain the pre-v10.19 worst reviewed quality across all tier pairs", () => {
-    const policy = V9_CANDIDATE_POLICY_V1.policy.semantic;
-    const quality = (tier: OracleRiskTier): number => tier === "opaque-or-unknown"
-      ? unknownQuality("control", undefined, policy) : policy.control.oracleTierQuality[tier];
     const tiers = [...Object.keys(policy.control.oracleTierQuality), "opaque-or-unknown"] as OracleRiskTier[];
     for (const first of tiers) {
       for (const second of tiers) {
@@ -1089,10 +1114,10 @@ describe("Morpho lender NAV branch materiality", () => {
         const baseline = quality(first) <= quality(second) ? first : second;
         for (const amount of ["0", "999", "1000", "1001"]) {
           const book = lenderBook([lenderClaim("a", "50000"), lenderClaim("b", amount)]);
-          const result = deriveMorphoOracleBranchMateriality(branches, baseline, book, borrowerPaths(branches));
+          const result = navTier(branches, baseline, book);
           expect(quality(result.tier), `${first}/${second} at ${amount}`).toBeGreaterThanOrEqual(quality(baseline));
           book.deployments[0]!.markets.push(lenderClaim("c", "1"));
-          expect(deriveMorphoOracleBranchMateriality(branches, baseline, book, borrowerPaths(branches)))
+          expect(navTier(branches, baseline, book))
             .toEqual({ tier: baseline, missingBranch: true });
         }
       }
@@ -1101,7 +1126,7 @@ describe("Morpho lender NAV branch materiality", () => {
 
   it("does not infer oracleless or improve the aggregate tier for all-idle books", () => {
     const branches = morphoBranches();
-    expect(deriveMorphoOracleBranchMateriality(branches, "single-source-or-laggy",
-      lenderBook([]), borrowerPaths(branches))).toEqual({ tier: "single-source-or-laggy", missingBranch: false });
+    expect(navTier(branches, "single-source-or-laggy",
+      lenderBook([]))).toEqual({ tier: "single-source-or-laggy", missingBranch: false });
   });
 });

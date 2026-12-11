@@ -6,6 +6,8 @@ import { canonicalEvmAddress } from "@shared/lib/evm-address";
 import { lenderBookAdmissionReason, lenderOracleBranchKey } from "@shared/lib/safety-score-v9/lender-book-registry";
 import type { LenderBookObservation } from "@shared/types/safety-score-v9-lender-book";
 import type { OracleRiskBranch, OracleRiskProfile } from "@shared/types/stablecoin-meta-control-schemas";
+import { V9LapsedOracleTierSchema } from "@shared/types/safety-score-v9-facts";
+import { ReviewDateSchema } from "@shared/types/stablecoin-meta-primitives";
 import type { OracleRiskTier } from "@shared/types/oracle-risk";
 import {
   confidenceForResearch,
@@ -163,6 +165,76 @@ export function deriveMorphoOracleBranchMateriality(
   return { tier, missingBranch: false };
 }
 
+type OraclePath = NonNullable<OracleRiskProfile["paths"]>[number];
+
+function reviewedPathScope(path: OraclePath) {
+  const review = path.applicability;
+  if (!review || reviewedObservationState(confidenceForResearch(review.confidence)) !== "known") return;
+  if (review.confidence === "verified" && review.disposition === "not-applicable" &&
+      path.pricingAuthority === "none") return "exempt";
+  if ((review.disposition === "branches-required" || review.disposition === "top-level-only") &&
+      (path.pricingAuthority === "external-price" || path.pricingAuthority === "internal-price")) return "applicable";
+}
+
+// Select the same effective tier for live pricing and for the historical limit.
+// This calculation creates no evidence and does not change any observation clock.
+function oracleTopology(
+  profile: OracleRiskProfile,
+  issuerNav: boolean,
+  variantKind: V9ExtensionRegistryMeta["variantKind"],
+  paths: OraclePath[] | undefined,
+  unresolvedPaths: boolean,
+  admittedBook: Extract<LenderBookObservation, { status: "ok" }> | undefined,
+) {
+  const confidence = confidenceForResearch(profile.confidence);
+  const applicableBranches = paths
+    ? profile.branches?.filter((branch) => paths.some((path) => path.branchId === branch.id)) ?? []
+    : profile.branches ?? [];
+  const lendingPaths = paths?.filter((path) => path.applicability?.disposition === "branches-required");
+  const topLevelPaths = paths?.filter((path) => path.applicability?.disposition === "top-level-only") ?? [];
+  const onlyShareAccounting = admittedBook && topLevelPaths.every((path) =>
+    path.id === "vault-nav" && path.pricingAuthority === "internal-price" &&
+    admittedBook.deployments.some((deployment) => deployment.chain === path.chain &&
+      deployment.vault === canonicalEvmAddress(path.address)),
+  );
+  const morphoMateriality = admittedBook && !unresolvedPaths && onlyShareAccounting && lendingPaths
+    ? deriveMorphoOracleBranchMateriality(applicableBranches, profile.tier, admittedBook, lendingPaths)
+    : undefined;
+  const missingPathBranch = (lendingPaths?.some((path) =>
+    !path.branchId || !applicableBranches.some((branch) => branch.id === path.branchId),
+  ) ?? false);
+  // The fund mechanism establishes top-level NAV applicability, not the state
+  // of any independently inventoried path. Retain those paths and their gaps.
+  const topState = unresolvedPaths || missingPathBranch
+    ? "bounded-unknown"
+    : issuerNav || paths || profile.branchApplicability?.disposition === "branches-required" ||
+        profile.branchApplicability?.disposition === "top-level-only"
+      ? reviewedObservationState(confidence)
+      : "bounded-unknown";
+  const branchesRequired = !issuerNav && (paths
+    ? (lendingPaths?.length ?? 0) > 0
+    : profile.branchApplicability?.disposition === "branches-required" && !!profile.branches?.length);
+  const materiality: { tier: OracleRiskTier; subMaterialWeakBand?: "moderate" | "low" } =
+    admittedBook
+      ? morphoMateriality
+        // The NAV lever may only remove reviewed constraints, never create a
+        // worse aggregate than the pre-v10.19 top-level NAV guard.
+        ? { tier: worstOracleTier(profile.tier, morphoMateriality.tier) === morphoMateriality.tier
+            ? profile.tier : morphoMateriality.tier }
+        : { tier: profile.tier }
+      : branchesRequired && topState !== "missing" && topLevelPaths.length === 0
+        ? deriveOracleBranchMateriality(applicableBranches, profile.tier)
+        : { tier: profile.tier };
+  const savingsRate = variantKind === "savings-passthrough" && topState === "known" && !branchesRequired &&
+    profile.tier === "privileged-internal-pricing" &&
+    (paths ? topLevelPaths.length > 0 && topLevelPaths.every((path) => path.pricingAuthority === "internal-price")
+      : profile.branchApplicability?.disposition === "top-level-only");
+  const knownPathTier = unresolvedPaths && reviewedObservationState(confidence) === "known" && paths?.length
+    ? materiality.tier : undefined;
+  return { applicableBranches, missingPathBranch, branchesRequired, topState, materiality, morphoMateriality,
+    savingsRate, knownPathTier };
+}
+
 export function adaptOracleReview(
   meta: V9ExtensionRegistryMeta,
   archetype: string,
@@ -210,9 +282,33 @@ export function adaptOracleReview(
     payload: profile,
     maxAgeSec: V9_REVIEW_EVIDENCE_MAX_AGE_SEC,
   });
+  const lenderPolicy = V9_CANDIDATE_POLICY_V1.policy.semantic.backing.lenderCollateralBook;
+  const admittedBook = lenderBook?.status === "ok" &&
+    lenderBookAdmissionReason(lenderBook, meta.id, clockSec, lenderPolicy) === null
+    ? lenderBook : undefined;
+  // Reconstruct only what the retained scope could substantiate before expiry.
+  // An unknown or exempt inventory and a savings-rate setter had no oracle tier
+  // to lose. Superseding the registry review replaces this limit automatically.
+  const lapsedLimit = () => {
+    if (!profile.sources?.length || reviewedObservationState(confidence) !== "known") return {};
+    const scopeDates = profile.paths?.map((path) => path.applicability?.reviewedAt)
+      ?? [profile.branchApplicability?.reviewedAt];
+    if ([profile.reviewedAt, ...scopeDates].some((date) => date !== undefined &&
+        (!ReviewDateSchema.safeParse(date).success || Date.parse(date) / 1000 > clockSec))) return {};
+    const applicable = profile.paths?.filter((path) => reviewedPathScope(path) === "applicable");
+    const unresolved = profile.paths?.some((path) => !reviewedPathScope(path)) ?? false;
+    if (!issuerNav && applicable?.length === 0) return {};
+    const prior = oracleTopology(profile, issuerNav, meta.variantKind, applicable, unresolved, admittedBook);
+    if (prior.savingsRate) return {};
+    const tier = V9LapsedOracleTierSchema.safeParse(
+      prior.topState === "known" ? prior.materiality.tier : prior.knownPathTier,
+    );
+    return tier.success ? { lapsedAdverseTier: tier.data } : {};
+  };
   if (researchReviewObservationState(profile.reviewedAt, clockSec) === "stale") {
     return {
       status: requiredStatus("v9.control.oracle-review", "stale", `oracle:${meta.id}`, evidenceKeys),
+      ...lapsedLimit(),
       tier: null,
       liquidationBranchesApplicable: !issuerNav,
       branches: [],
@@ -220,6 +316,8 @@ export function adaptOracleReview(
   }
   // Explicit paths take precedence over the aggregate inventory disposition.
   // A new/unreviewed facilitator cannot inherit another path's exemption.
+  const currentPaths: OraclePath[] | undefined = profile.paths ? [] : undefined;
+  let expiredPricingPath = false;
   const paths = profile.paths?.map((path) => {
     const review = path.applicability;
     const pathEvidenceKeys = review ? evidence.add({
@@ -233,17 +331,16 @@ export function adaptOracleReview(
       maxAgeSec: V9_REVIEW_EVIDENCE_MAX_AGE_SEC,
     }) : [];
     const current = review && researchReviewObservationState(review.reviewedAt, clockSec) === "current";
-    const known = current && reviewedObservationState(confidenceForResearch(review.confidence)) === "known";
-    const exempt = review != null && known && review.confidence === "verified" &&
-      review.disposition === "not-applicable" && path.pricingAuthority === "none";
-    const applicable = review != null && known &&
-      (review.disposition === "branches-required" || review.disposition === "top-level-only") &&
-      (path.pricingAuthority === "external-price" || path.pricingAuthority === "internal-price");
-    const status = exempt
+    const scope = reviewedPathScope(path);
+    if (scope === "applicable") {
+      if (current) currentPaths?.push(path);
+      else expiredPricingPath = true;
+    }
+    const status = current && scope === "exempt"
       ? notApplicableStatus("v9.control.oracle-review", review.rationale, pathEvidenceKeys)
       : requiredStatus(
           "v9.control.oracle-review",
-          applicable ? "known" : current ? "bounded-unknown" : review ? "stale" : "missing",
+          current && scope === "applicable" ? "known" : current ? "bounded-unknown" : review ? "stale" : "missing",
           `oracle:${meta.id}:path:${path.id}`,
           pathEvidenceKeys,
         );
@@ -270,7 +367,11 @@ export function adaptOracleReview(
     };
   }
   const aggregateApplicability = !paths ? profile.branchApplicability : undefined;
-  if (aggregateApplicability) {
+  const aggregateStale = aggregateApplicability &&
+    researchReviewObservationState(aggregateApplicability.reviewedAt, clockSec) === "stale";
+  // Fund NAV is independently applicable. An expired liquidation disposition
+  // cannot substantiate (or invalidate) a current NAV price review.
+  if (aggregateApplicability && !(issuerNav && aggregateStale)) {
     const applicabilityEvidenceKeys = evidence.add({
       componentKeys: ["economic-control:oracle"],
       sourceId: "stablecoin-meta.oracle-risk-applicability",
@@ -281,9 +382,10 @@ export function adaptOracleReview(
       payload: aggregateApplicability,
       maxAgeSec: V9_REVIEW_EVIDENCE_MAX_AGE_SEC,
     });
-    if (!issuerNav && researchReviewObservationState(aggregateApplicability.reviewedAt, clockSec) === "stale") {
+    if (aggregateStale) {
       return {
         status: requiredStatus("v9.control.oracle-review", "stale", `oracle:${meta.id}`, applicabilityEvidenceKeys),
+        ...lapsedLimit(),
         tier: null,
         liquidationBranchesApplicable: true,
         branches: [],
@@ -298,57 +400,9 @@ export function adaptOracleReview(
       };
     }
   }
-  const unresolvedPaths = paths?.some((path) => path.observationState !== "known");
-  const applicableBranches = paths
-    ? profile.branches?.filter((branch) => paths.some((path) =>
-        path.branchId === branch.id && path.applicability.state === "required" && path.observationState === "known",
-      )) ?? []
-    : profile.branches ?? [];
-  const lendingPaths = profile.paths?.filter((path) =>
-    path.applicability?.disposition === "branches-required" &&
-    paths?.some((compiled) => compiled.id === path.id && compiled.applicability.state === "required" && compiled.observationState === "known"),
-  );
-  const lenderPolicy = V9_CANDIDATE_POLICY_V1.policy.semantic.backing.lenderCollateralBook;
-  const admittedBook = lenderBook?.status === "ok" &&
-    lenderBookAdmissionReason(lenderBook, meta.id, clockSec, lenderPolicy) === null
-    ? lenderBook : undefined;
-  const topLevelPaths = profile.paths?.filter((path) =>
-    path.applicability?.disposition === "top-level-only" &&
-    paths?.some((compiled) => compiled.id === path.id && compiled.applicability.state === "required" && compiled.observationState === "known"),
-  ) ?? [];
-  const onlyShareAccounting = admittedBook && topLevelPaths.every((path) =>
-    path.id === "vault-nav" && path.pricingAuthority === "internal-price" &&
-    admittedBook.deployments.some((deployment) => deployment.chain === path.chain &&
-      deployment.vault === canonicalEvmAddress(path.address)),
-  );
-  const morphoMateriality = admittedBook && !unresolvedPaths && onlyShareAccounting && lendingPaths
-    ? deriveMorphoOracleBranchMateriality(applicableBranches, profile.tier, admittedBook, lendingPaths)
-    : undefined;
-  const missingPathBranch = (lendingPaths?.some((path) =>
-    !path.branchId || !applicableBranches.some((branch) => branch.id === path.branchId),
-  ) ?? false);
-  // The fund mechanism establishes top-level NAV applicability, not the state
-  // of any independently inventoried path. Retain those paths and their gaps.
-  const topState = unresolvedPaths || missingPathBranch
-    ? "bounded-unknown"
-    : issuerNav || paths || profile.branchApplicability?.disposition === "branches-required" ||
-        profile.branchApplicability?.disposition === "top-level-only"
-      ? reviewedObservationState(confidence)
-      : "bounded-unknown";
-  const branchesRequired = !issuerNav && (paths
-    ? (lendingPaths?.length ?? 0) > 0
-    : profile.branchApplicability?.disposition === "branches-required" && !!profile.branches?.length);
-  const materiality: { tier: OracleRiskTier; subMaterialWeakBand?: "moderate" | "low" } =
-    admittedBook
-      ? morphoMateriality
-        // The NAV lever may only remove reviewed constraints, never create a
-        // worse aggregate than the pre-v10.19 top-level NAV guard.
-        ? { tier: worstOracleTier(profile.tier, morphoMateriality.tier) === morphoMateriality.tier
-            ? profile.tier : morphoMateriality.tier }
-        : { tier: profile.tier }
-      : branchesRequired && topState !== "missing" && topLevelPaths.length === 0
-        ? deriveOracleBranchMateriality(applicableBranches, profile.tier)
-        : { tier: profile.tier };
+  const unresolvedPaths = paths?.some((path) => path.observationState !== "known") ?? false;
+  const { applicableBranches, missingPathBranch, branchesRequired, topState, materiality, morphoMateriality,
+    savingsRate, knownPathTier } = oracleTopology(profile, issuerNav, meta.variantKind, currentPaths, unresolvedPaths, admittedBook);
   if (morphoMateriality && admittedBook) {
     evidenceKeys.push(...evidence.add({
       componentKeys,
@@ -423,16 +477,9 @@ export function adaptOracleReview(
           topState === "known" || topState === "bounded-unknown" ? evidenceKeys : [],
         ),
     tier: topState === "missing" ? null : materiality.tier,
-    ...(meta.variantKind === "savings-passthrough" && topState === "known" && !branchesRequired &&
-        profile.tier === "privileged-internal-pricing" &&
-        (paths ? topLevelPaths.length > 0 && topLevelPaths.every((path) => path.pricingAuthority === "internal-price")
-          : profile.branchApplicability?.disposition === "top-level-only")
-      ? { pricingKind: "savings-rate" as const }
-      : {}),
-    ...(unresolvedPaths && reviewedObservationState(confidence) === "known" &&
-        paths?.some((path) => path.applicability.state === "required" && path.observationState === "known")
-      ? { knownPathTier: materiality.tier }
-      : {}),
+    ...(savingsRate ? { pricingKind: "savings-rate" as const } : {}),
+    ...(knownPathTier ? { knownPathTier } : {}),
+    ...(expiredPricingPath ? lapsedLimit() : {}),
     liquidationBranchesApplicable: !issuerNav &&
       (paths ? branchesRequired : profile.branchApplicability?.disposition !== "top-level-only"),
     ...(materiality.subMaterialWeakBand !== undefined

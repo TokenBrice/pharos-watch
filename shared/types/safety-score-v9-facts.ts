@@ -1169,11 +1169,16 @@ const V9OracleBranchReviewV2Schema = z
   })
   .strict();
 
+export const V9LapsedOracleTierSchema = z.enum(ORACLE_RISK_TIER_VALUES)
+  .extract(["privileged-internal-pricing", "single-source-or-laggy"]);
+
 const V9OracleControlReviewV2Schema = z
   .object({
     status: V9FactStatusV2Schema,
     factorStatuses: V9ControlFactorStatusesSchema.optional(),
     tier: z.enum(ORACLE_RISK_TIER_VALUES).nullable(),
+    // Limits unknown pricing only. This is never a current tier or an incident.
+    lapsedAdverseTier: V9LapsedOracleTierSchema.optional(),
     // Savings share-rate setters are economic authorities, not oracle topology.
     pricingKind: z.literal("savings-rate").optional(),
     // Current verified topology of positively applicable paths, independent of
@@ -1201,6 +1206,17 @@ const V9OracleControlReviewV2Schema = z
   })
   .strict()
   .superRefine((review, ctx) => {
+    if (review.lapsedAdverseTier !== undefined) {
+      const expiredProfile = review.status.observationState === "stale" &&
+        review.status.applicability.state === "required" && review.tier === null &&
+        review.knownPathTier === undefined && review.branches.length === 0;
+      const expiredPath = review.status.applicability.state === "unresolved" &&
+        review.status.observationState === "bounded-unknown" &&
+        review.paths?.some((path) => path.observationState === "stale");
+      if (review.pricingKind || !(expiredProfile || expiredPath)) {
+        issue(ctx, ["lapsedAdverseTier"], "An oracle ceiling requires a lapsed review or unresolved expired path");
+      }
+    }
     if (review.pricingKind === "savings-rate" &&
         (review.tier !== "privileged-internal-pricing" ||
           review.liquidationBranchesApplicable !== false || review.branches.length > 0)) {
@@ -2207,6 +2223,11 @@ function validateAssetReferences(
     }
     if (status.observationState === "stale" && !references.some((reference) => reference.freshness.state === "stale")) {
       issue(ctx, ["assets", assetIndex, label, "evidenceRefIds"], "Stale facts require stale last-known evidence");
+    }
+    if (label === "economic-control:oracle" && asset.economicControlReview.oracle.lapsedAdverseTier !== undefined &&
+        !references.some((ref) => ref.freshness.state === "stale" && ref.disposition !== "rejected" &&
+          (ref.sourceId === "stablecoin-meta.oracle-risk" || ref.sourceId === "stablecoin-meta.oracle-risk-applicability"))) {
+      issue(ctx, ["assets", assetIndex, label, "lapsedAdverseTier"], "An oracle ceiling requires expired oracle evidence");
     }
     if (
       status.observationState === "unsupported" &&
