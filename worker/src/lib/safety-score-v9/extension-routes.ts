@@ -20,7 +20,7 @@ import {
 import { isRedemptionSettlementFaster, resolveReviewedRedemptionSettlementDelay } from "@shared/lib/redemption-backstop-configs/settlement";
 import { resolveReviewedRouteSuspension } from "@shared/lib/redemption-route-suspension";
 import { V9_REVIEW_EVIDENCE_MAX_AGE_SEC } from "@shared/lib/safety-score-v9/evidence";
-import { compareText, domainDigest } from "@shared/lib/safety-score-v9/primitives";
+import { compareText, domainDigest, uniqueSorted } from "@shared/lib/safety-score-v9/primitives";
 import { resolveRedemptionFiatReference, REDEMPTION_FIAT_REFERENCE_MAX_AGE_SEC } from "@shared/lib/redemption-fiat-reference";
 import executionModelReviews from "@shared/data/safety-score-v9/exit-execution-model-reviews-v1.json";
 import { ExitExecutionModelReviewSchema, exitRouteCostBpsAtBound, type ExitRouteObservation, type ExitRouteOutput } from "@shared/types/exit-route";
@@ -466,7 +466,7 @@ export function buildOutputReview(
     observation.outputUnitValueObservedAt <= fixedInput.clockSec &&
     fixedInput.clockSec - observation.outputUnitValueObservedAt <= DEPEG_PRIMARY_PRICE_MAX_AGE_SEC &&
     isObservedPrice({ priceSource: observation.outputUnitValueSourceId }) &&
-    observation.allInCostBps !== undefined &&
+    (observation.allInCostBps !== undefined || (observation.feeEvidence && observation.capacityValueBasis)) &&
     (output.kind !== "unresolved-basket" || observation.outputExpectedUnitValueUsd !== undefined) &&
     (observation.evidenceKind === "onchain-contract-state" ||
       observation.evidenceKind === "live-reserve-state") &&
@@ -703,12 +703,13 @@ function buildDexRouteReview(
     queueDepthUsd: null,
     dailyLimitUsd: null,
     minRedeemUsd: null,
-    physicalResourceKeys: [
+    physicalResourceKeys: uniqueSorted([
       ...dexPhysicalResourceKeys(observation),
+      ...(observation.sharedResourceKey ? [observation.sharedResourceKey] : []),
       ...(composedExit
         ? [`wrapper:${composedExit.chain}:${composedExit.wrapperContract.toLowerCase()}`]
         : []),
-    ],
+    ]),
     executionCosts: canonicalExecutionCosts(observation, () => null),
     output: buildOutputReview(fixedInput, observation, fixedInput.dexGenerationId, assetId),
     failureDomains: composedExit
@@ -793,6 +794,15 @@ export function hasUsableRedemptionCapacityObservation(
   observation: ExitRouteObservation,
   clockSec: number,
 ): boolean {
+  // Older bridge captures mix nominal FX bounds and already-priced proceeds.
+  // Keep their output review, but never guess which dollars the curve measures.
+  if (entry.stablecoinId === "deuro-deuro" && !observation.executionModelId && observation.capacityValueBasis === undefined) return false;
+  if (observation.capacityValueBasis === "valued-output" && (
+    !observation.outputUnitValueUsd || !observation.outputExpectedUnitValueUsd ||
+    !observation.outputUnitValueSourceId || !isObservedPrice({ priceSource: observation.outputUnitValueSourceId }) ||
+    !observation.outputUnitValueObservedAt || observation.outputUnitValueObservedAt > clockSec ||
+    clockSec - observation.outputUnitValueObservedAt > DEPEG_PRIMARY_PRICE_MAX_AGE_SEC
+  )) return false;
   if (observation.evidenceKind !== "documented-terms") return true;
   if (observation.routeFamily === "eventual-redemption" && entry.capacitySemantics === "eventual-only") return false;
   const terms = getRedemptionBackstopConfig(entry.stablecoinId)?.v9RouteReviewTerms;
@@ -1097,7 +1107,7 @@ function buildRedemptionRouteReview(
     outputIdentityIssues,
   );
   const reviewedTerms = redemptionReviewTerms(entry, fixedInput.clockSec, outputIdentityMatches);
-  const physicalResourceKeys = [
+  const physicalResourceKeys = uniqueSorted([
     ...(observation.sharedResourceKey ? [observation.sharedResourceKey] : []),
     ...primaryRedemptionResourceKeys(entry.stablecoinId, observation, fixedInput.clockSec),
     ...(scope.kind === "issuer"
@@ -1105,7 +1115,7 @@ function buildRedemptionRouteReview(
       : scope.kind === "protocol"
         ? [`protocol:${scope.protocol}${scope.chain ? `:${scope.chain}` : ""}`]
         : dexPhysicalResourceKeys(observation)),
-  ].sort(compareText);
+  ]);
   const outputReview =
     outputIdentityIssues.every((issue) => issue.code === "output-identity-mismatch")
       ? buildOutputReview(fixedInput, observation, fixedInput.redemptionGenerationId, entry.stablecoinId)

@@ -71,6 +71,8 @@ export interface RedemptionBackstopLiveMetadata {
    */
   routeOutputContradicted?: boolean;
   sharedResourceKey?: string | null;
+  executionChain?: string;
+  capacityValueBasis?: LiveReserveRedemptionTelemetry["capacityValueBasis"];
 }
 
 
@@ -646,6 +648,8 @@ export function readRedemptionBackstopLiveMetadata(
     dailyLimitUsd: redemptionTelemetry.dailyLimitUsd ?? null,
     minRedeemUsd: redemptionTelemetry.minRedeemUsd ?? null,
     liveHolderEligibility: redemptionTelemetry.holderEligibility ?? null,
+    ...(preserveEvidence && redemptionTelemetry.executionChain ? { executionChain: redemptionTelemetry.executionChain } : {}),
+    ...(preserveEvidence && redemptionTelemetry.capacityValueBasis ? { capacityValueBasis: redemptionTelemetry.capacityValueBasis } : {}),
     sharedResourceKey: preserveEvidence ? coerceString(redemptionTelemetry.sharedResourceKey) : null,
     redemptionFeeBps: feeTelemetryInvalid ? null : nestedFeeBps,
     buyFeeBpsMin: buyFeeBpsMin.value,

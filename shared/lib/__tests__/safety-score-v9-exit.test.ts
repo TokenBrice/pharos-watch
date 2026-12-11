@@ -459,7 +459,7 @@ describe("evaluateV9Exit", () => {
 
   it("scales bounded redundancy credit by the independent route's own quality", () => {
     const result = evalRoutes([route(), dexRoute({
-      routeKey: "dex:independent", failureDomains: ["dex-protocol:independent"], physicalResourceKeys: ["pool:independent"],
+      routeKey: "dex:independent", failureDomains: ["dex-protocol:independent", "chain:ethereum"], physicalResourceKeys: ["pool:independent"],
     })]);
     expect(result.diversificationRouteKey).not.toBeNull();
     expect(result.diversificationBonus).toBeGreaterThan(0);
@@ -630,7 +630,7 @@ describe("evaluateV9Exit", () => {
     const primary = route();
     const zeroIndependent = dexRoute({
       routeKey: "dex:zero-capacity-independent",
-      failureDomains: ["dex-protocol:independent"], physicalResourceKeys: ["pool:independent"],
+      failureDomains: ["dex-protocol:independent", "chain:ethereum"], physicalResourceKeys: ["pool:independent"],
       capacityCurve: [pt(1_000_000, 0, 200)],
     });
     const alone = evalRoutes([primary]);
@@ -641,7 +641,7 @@ describe("evaluateV9Exit", () => {
 
   it("uses Unicode route-key ordering to break equal-score ties independent of route order", () => {
     const first = route({ routeKey: "route:ä", failureDomains: ["redemption-rail:umlaut"], physicalResourceKeys: ["rail:umlaut"] });
-    const second = dexRoute({ routeKey: "route:z", failureDomains: ["dex-protocol:z"], physicalResourceKeys: ["pool:z"] });
+    const second = dexRoute({ routeKey: "route:z", failureDomains: ["dex-protocol:z", "chain:ethereum"], physicalResourceKeys: ["pool:z"] });
     const forward = evalRoutes([first, second]);
     expect(forward.primaryRouteKey).toBe("route:z");
     expect(forward.diversificationRouteKey).toBe("route:ä");
@@ -791,7 +791,7 @@ describe("undisclosed-fee routes stay bounded at the portfolio level", () => {
   it.each(["both", "secondary"] as const)("withholds diversification for %s undisclosed fees despite independent routes", (fees) => {
     const routes = [
       route({ routeKey: "redemption:primary" }),
-      dexRoute({ routeKey: "dex:backup", failureDomains: ["dex-protocol:backup"], physicalResourceKeys: ["pool:backup"] }),
+      dexRoute({ routeKey: "dex:backup", failureDomains: ["dex-protocol:backup", "chain:ethereum"], physicalResourceKeys: ["pool:backup"] }),
     ];
     const disclosed = evalRoutes(routes);
     expect(disclosed.diversificationRouteKey).toBe("redemption:primary");

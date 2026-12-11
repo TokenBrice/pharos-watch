@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { MAX_REDEMPTION_OUTPUT_ASSETS } from "./exit-route";
+import { MAX_REDEMPTION_OUTPUT_ASSETS, RedemptionCapacityValueBasisSchema } from "./exit-route";
 import { ReserveObservationEnvelopeSchema, ReserveBoundedFactsGenerationSchema } from "./safety-score-v9-reserve-scope";
 import { LenderBookObservationSchema, LenderBookFailedAttemptSchema } from "./safety-score-v9-lender-book";
 import { LIVE_RESERVE_ADAPTER_KEYS, type LiveReserveAdapterKey } from "./live-reserve-core";
@@ -289,6 +289,8 @@ const NonNegativeFiniteSecondsSchema = /* @__PURE__ */ (() => z.number().finite(
 export const LiveReserveRedemptionTelemetrySchema = /* @__PURE__ */ (() => z
   .object({
     capacityUsd: NonNegativeFiniteUsdSchema.optional(),
+    capacityValueBasis: RedemptionCapacityValueBasisSchema.optional(),
+    executionChain: z.string().trim().min(1).optional(),
     capacityRatioOfSupply: UnitRatioSchema.optional(),
     settlementBoundUnproven: z.literal(true).optional(),
     capacityKind: z.enum(LIVE_RESERVE_REDEMPTION_CAPACITY_KIND_VALUES).optional(),
