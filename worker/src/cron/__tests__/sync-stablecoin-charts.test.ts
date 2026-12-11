@@ -590,7 +590,7 @@ describe("syncStablecoinCharts", () => {
     expect(oldPoint?.totalCirculatingUSD.peggedEUR).toBe(500);
   });
 
-  it("keeps the original same-date baseline across repeated rejection, a new day and recovery", async () => {
+  it.each([false, true])("keeps the original same-date baseline across rejections and recovery (gap: %s)", async (omitOnRecovery) => {
     const { sync, published } = chartFixture();
     const date = Date.UTC(2026, 11, 11) / 1000;
     const points = makeRawChartPoints(120, date);
@@ -605,12 +605,14 @@ describe("syncStablecoinCharts", () => {
       const peggedUSD = buckets.peggedUSD + offset;
       const revised = { date, totalCirculatingUSD: { ...buckets, peggedUSD, peggedEUR: 1_000_000 } };
       const next = { date: date + 86_400, totalCirculatingUSD: { peggedUSD, peggedEUR: recovered ? 11_000_000 : 1_000_000 } };
-      const result = await sync(now, [...points, revised, ...(now >= next.date ? [next] : [])]);
+      const gap = omitOnRecovery && offset === 90_000;
+      const result = await sync(now, [...points, ...(gap ? [] : [revised]), ...(now >= next.date ? [next] : [])]);
       expect(result.quarantinedBucketFindings).toEqual(recovered ? undefined : [
         ["bucket-value-drift", buckets.peggedEUR, 1_000_000, "peggedEUR", date],
       ]);
       const stored = await published(now);
-      expect(stored.at(now >= next.date ? -2 : -1)).toEqual({ date, totalCirculatingUSD: { ...buckets, peggedUSD } });
+      if (gap) expect(stored.some((entry) => entry.date === date)).toBe(false);
+      else expect(stored.at(now >= next.date ? -2 : -1)).toEqual({ date, totalCirculatingUSD: { ...buckets, peggedUSD } });
       if (now >= next.date) expect(stored.at(-1)).toEqual({
         date: next.date, totalCirculatingUSD: { peggedUSD, peggedEUR: recovered ? 11_000_000 : null },
       });
@@ -632,6 +634,11 @@ describe("syncStablecoinCharts", () => {
       expect(stored.some((entry) => entry.date === date)).toBe(false);
       expect(stored.at(-1)).toEqual(point(date + 86_400, null));
     }
+    const recovered = point(date + 172_800, 11_000_000);
+    await sync(recovered.date, [...points, recovered]);
+    const replay = recovered.date + 3600;
+    await sync(replay, [...points, point(date, 1_000_000), point(date + 86_400, 1_000_000), recovered]);
+    expect((await published(replay)).slice(-3)).toEqual([point(date, 10_000_000), point(date + 86_400, null), recovered]);
   });
 
   it("keeps the published history and API clock when only the newest 14 days disappear", async () => {
