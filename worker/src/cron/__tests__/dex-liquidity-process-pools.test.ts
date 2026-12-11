@@ -1028,6 +1028,11 @@ function extractPriceObservations(
 
 const usdcAddressMap = () => new Map([["0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", "usdc"]]);
 
+const usdcUsdtAddressMap = () => new Map([
+  ["0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", "usdc"],
+  ["0xdac17f958d2ee523a2206206994597c13d831ec7", "usdt"],
+]);
+
 describe("convertToGtNewPools", () => {
   it("matches pool token address to stablecoin ID", () => {
     const addressToId = usdcAddressMap();
@@ -1062,8 +1067,7 @@ describe("convertToGtNewPools", () => {
 
   it("skips pools below TVL threshold", () => {
     const pool = { ...MOCK_POOL, tvlUsd: 5_000 };
-    const addressToId = usdcAddressMap();
-    const result = convertToGtNewPools([pool], addressToId, new Map());
+    const result = convertToGtNewPools([pool], usdcAddressMap(), new Map());
     expect(result.size).toBe(0);
   });
 
@@ -1073,18 +1077,13 @@ describe("convertToGtNewPools", () => {
   });
 
   it("matches both tokens when both are tracked stablecoins", () => {
-    const addressToId = new Map([
-      ["0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", "usdc"],
-      ["0xdac17f958d2ee523a2206206994597c13d831ec7", "usdt"],
-    ]);
-    const result = convertToGtNewPools([MOCK_POOL], addressToId, new Map());
+    const result = convertToGtNewPools([MOCK_POOL], usdcUsdtAddressMap(), new Map());
     expect(result.get("usdc")).toHaveLength(1);
     expect(result.get("usdt")).toHaveLength(1);
   });
 
   it("sets correct GtNewPool fields", () => {
-    const addressToId = usdcAddressMap();
-    const result = convertToGtNewPools([MOCK_POOL], addressToId, new Map());
+    const result = convertToGtNewPools([MOCK_POOL], usdcAddressMap(), new Map());
     const gtPool = result.get("usdc")![0];
     expect(gtPool.address).toBe("0xpool1");
     expect(gtPool.chain).toBe("ethereum");
@@ -1131,8 +1130,7 @@ describe("convertToGtNewPools", () => {
 
   it("sets price to 0 when pool.price is null and no priceUsd", () => {
     const pool = { ...MOCK_POOL, price: null };
-    const addressToId = usdcAddressMap();
-    const result = convertToGtNewPools([pool], addressToId, new Map());
+    const result = convertToGtNewPools([pool], usdcAddressMap(), new Map());
     expect(result.get("usdc")![0].price).toBe(0);
   });
 
@@ -1144,12 +1142,7 @@ describe("convertToGtNewPools", () => {
         { address: "0xdAC17F958D2ee523a2206206994597C13D831ec7", symbol: "USDT", decimals: 6 },
       ],
     };
-    const addressToId = new Map([
-      ["0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", "usdc"],
-      ["0xdac17f958d2ee523a2206206994597c13d831ec7", "usdt"],
-    ]);
-
-    const result = convertToGtNewPools([pool], addressToId, new Map());
+    const result = convertToGtNewPools([pool], usdcUsdtAddressMap(), new Map());
     const gtPool = result.get("usdc")![0];
 
     expect(gtPool.symbol).toContain("0xA0b86991");
@@ -1180,11 +1173,7 @@ describe("convertToGtNewPools", () => {
     );
     hydrateDirectApiPoolMetadata([pool], contractMetaByChainAddress);
 
-    const addressToId = new Map([
-      ["0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", "usdc"],
-      ["0xdac17f958d2ee523a2206206994597c13d831ec7", "usdt"],
-    ]);
-    const result = convertToGtNewPools([pool], addressToId, new Map());
+    const result = convertToGtNewPools([pool], usdcUsdtAddressMap(), new Map());
     const gtPool = result.get("usdc")![0];
 
     expect(pool.tokens[0]?.symbol).toBe("USDC");
@@ -1193,8 +1182,7 @@ describe("convertToGtNewPools", () => {
   });
 
   it("applies correct quality multiplier for pool type", () => {
-    const addressToId = usdcAddressMap();
-    const result = convertToGtNewPools([MOCK_POOL], addressToId, new Map());
+    const result = convertToGtNewPools([MOCK_POOL], usdcAddressMap(), new Map());
     // fluid-dex quality multiplier is 0.85
     expect(result.get("usdc")![0].qualityMultiplier).toBe(0.85);
   });
@@ -1207,12 +1195,7 @@ describe("convertToGtNewPools", () => {
       feeRate: 0.0001,
       balances: [200_000, 300_000],
     };
-    const addressToId = new Map([
-      ["0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", "usdc"],
-      ["0xdac17f958d2ee523a2206206994597c13d831ec7", "usdt"],
-    ]);
-
-    const result = convertToGtNewPools([pool], addressToId, new Map());
+    const result = convertToGtNewPools([pool], usdcUsdtAddressMap(), new Map());
     const gtPool = result.get("usdc")![0];
 
     expect(gtPool.feeTierBps).toBe(1);
@@ -1433,15 +1416,13 @@ describe("convertToGtNewPools", () => {
 
   it("falls back to generic quality multiplier for unknown pool types", () => {
     const pool = { ...MOCK_POOL, poolType: "unknown-pool-type" };
-    const addressToId = usdcAddressMap();
-    const result = convertToGtNewPools([pool], addressToId, new Map());
+    const result = convertToGtNewPools([pool], usdcAddressMap(), new Map());
     expect(result.get("usdc")![0].qualityMultiplier).toBe(0.3);
   });
 
   it("includes pool at exactly the TVL threshold", () => {
     const pool = { ...MOCK_POOL, tvlUsd: DIRECT_API_POOL_MIN_TVL_USD };
-    const addressToId = usdcAddressMap();
-    const result = convertToGtNewPools([pool], addressToId, new Map());
+    const result = convertToGtNewPools([pool], usdcAddressMap(), new Map());
     expect(result.get("usdc")).toHaveLength(1);
   });
 });
@@ -1449,21 +1430,14 @@ describe("convertToGtNewPools", () => {
 describe("extractPriceObservations", () => {
   it("extracts observations for matched tokens above TVL threshold", () => {
     // USDC is token[0], USDT (token[1]) is a USD reference via address lookup
-    const addressToId = new Map([
-      ["0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", "usdc"],
-      ["0xdac17f958d2ee523a2206206994597c13d831ec7", "usdt"],
-    ]);
-    const result = extractPriceObservations([MOCK_POOL], addressToId, new Map());
+    const result = extractPriceObservations([MOCK_POOL], usdcUsdtAddressMap(), new Map());
     expect(result.get("usdc")).toHaveLength(1);
     expect(result.get("usdc")![0].price).toBeCloseTo(0.9998);
     expect(result.get("usdc")![0].protocol).toBe("fluid");
   });
 
   it("excludes only paused Balancer pools from direct price observations", () => {
-    const addressToId = new Map([
-      ["0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", "usdc"],
-      ["0xdac17f958d2ee523a2206206994597c13d831ec7", "usdt"],
-    ]);
+    const addressToId = usdcUsdtAddressMap();
     const paused: DexApiPool = {
       ...MOCK_POOL,
       source: "balancer",
@@ -1487,25 +1461,19 @@ describe("extractPriceObservations", () => {
 
   it("skips pools with null price and no per-token priceUsd", () => {
     const pool = { ...MOCK_POOL, price: null };
-    const addressToId = usdcAddressMap();
-    const result = extractPriceObservations([pool], addressToId, new Map());
+    const result = extractPriceObservations([pool], usdcAddressMap(), new Map());
     expect(result.size).toBe(0);
   });
 
   it("skips pools below $50K TVL", () => {
     const pool = { ...MOCK_POOL, tvlUsd: 40_000 };
-    const addressToId = usdcAddressMap();
-    const result = extractPriceObservations([pool], addressToId, new Map());
+    const result = extractPriceObservations([pool], usdcAddressMap(), new Map());
     expect(result.size).toBe(0);
   });
 
   it("includes pool at exactly $50K TVL", () => {
     const pool = { ...MOCK_POOL, tvlUsd: DIRECT_API_PRICE_MIN_TVL_USD };
-    const addressToId = new Map([
-      ["0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", "usdc"],
-      ["0xdac17f958d2ee523a2206206994597c13d831ec7", "usdt"],
-    ]);
-    const result = extractPriceObservations([pool], addressToId, new Map());
+    const result = extractPriceObservations([pool], usdcUsdtAddressMap(), new Map());
     expect(result.get("usdc")).toHaveLength(1);
   });
 
@@ -1518,8 +1486,7 @@ describe("extractPriceObservations", () => {
       ],
     };
     // USDC is tracked but WETH is not a USD reference and not in addressToId
-    const addressToId = usdcAddressMap();
-    const result = extractPriceObservations([pool], addressToId, new Map());
+    const result = extractPriceObservations([pool], usdcAddressMap(), new Map());
     // No price can be derived (WETH is not a USD reference)
     expect(result.size).toBe(0);
   });
@@ -1571,11 +1538,7 @@ describe("extractPriceObservations", () => {
         { address: "0xdac17f958d2ee523a2206206994597c13d831ec7", symbol: "USDT", decimals: 6, priceUsd: 0.9999 },
       ],
     };
-    const addressToId = new Map([
-      ["0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", "usdc"],
-      ["0xdac17f958d2ee523a2206206994597c13d831ec7", "usdt"],
-    ]);
-    const result = extractPriceObservations([pool], addressToId, new Map());
+    const result = extractPriceObservations([pool], usdcUsdtAddressMap(), new Map());
     expect(result.get("usdc")![0].price).toBeCloseTo(1.0003);
     expect(result.get("usdt")![0].price).toBeCloseTo(0.9999);
   });
@@ -1585,8 +1548,7 @@ describe("extractPriceObservations", () => {
       ...MOCK_POOL,
       price: 0,
     };
-    const addressToId = usdcAddressMap();
-    const result = extractPriceObservations([pool], addressToId, new Map());
+    const result = extractPriceObservations([pool], usdcAddressMap(), new Map());
     expect(result.size).toBe(0);
   });
 
@@ -1597,11 +1559,7 @@ describe("extractPriceObservations", () => {
       price: 1.0001,
       chain: "arbitrum",
     };
-    const addressToId = new Map([
-      ["0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", "usdc"],
-      ["0xdac17f958d2ee523a2206206994597c13d831ec7", "usdt"],
-    ]);
-    const result = extractPriceObservations([MOCK_POOL, pool2], addressToId, new Map());
+    const result = extractPriceObservations([MOCK_POOL, pool2], usdcUsdtAddressMap(), new Map());
     expect(result.get("usdc")).toHaveLength(2);
     expect(result.get("usdc")![0].chain).toBe("ethereum");
     expect(result.get("usdc")![1].chain).toBe("arbitrum");

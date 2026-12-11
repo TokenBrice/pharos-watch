@@ -229,6 +229,8 @@ const evaluate = (overrides: Parameters<typeof baseEvaluationInput>[0] = {}, opt
   evaluateYieldSourcesCooperative(baseEvaluationInput(overrides), options);
 
 describe("evaluateYieldSourcesCooperative", () => {
+  const startSec = 1776729600;
+
   it("evaluates linked iTRY with the same TRY product and fixing window as wiTRY", async () => {
     const startSec = Math.floor(Date.now() / 1000);
     const fixingAt = startSec - 60 * 3600;
@@ -290,7 +292,6 @@ describe("evaluateYieldSourcesCooperative", () => {
   });
 
   it("covers source-risk golden rows from evaluation inputs", async () => {
-    const startSec = 1776729600;
     for (const row of SOURCE_RISK_GOLDEN_ROWS) {
       const scenario = SOURCE_RISK_EVALUATION_SCENARIOS[row.label];
       const source = resolvedYield(scenario.yield);
@@ -334,7 +335,6 @@ describe("evaluateYieldSourcesCooperative", () => {
   });
 
   it("excludes non-finite history APY from trailing averages", async () => {
-    const startSec = 1776729600;
     const source = resolvedYield({ currentApy: 4.5 });
     const result = await evaluate({
       startSec,
@@ -353,7 +353,6 @@ describe("evaluateYieldSourcesCooperative", () => {
   });
 
   it("explains default and explicitly not-rated safety inputs", async () => {
-    const startSec = 1776729600;
     // Constant trailing history: measured zero variance keeps the full stability credit.
     const sourceHistory = new Map([[
       buildHistoryKey("coin-a", "defillama:coin-a:base"),
@@ -520,7 +519,6 @@ describe("evaluateYieldSourcesCooperative", () => {
   });
 
   it("derives source-risk penalties from measured fields before same-tier arbitration", async () => {
-    const startSec = 1776729600;
     const result = await evaluate({
       startSec,
       resolved: [
@@ -550,7 +548,6 @@ describe("evaluateYieldSourcesCooperative", () => {
   });
 
   it("uses stale DeFiLlama batch age for delivery while preserving an unknown observation clock", async () => {
-    const startSec = 1776729600;
     const result = await evaluate({
       startSec,
       dlPoolsMeta: {
@@ -579,7 +576,6 @@ describe("evaluateYieldSourcesCooperative", () => {
   });
 
   it("uses DeFiLlama row-level observed timestamps before input metadata age", async () => {
-    const startSec = 1776729600;
     const rowObservedAt = startSec - 8 * 60 * 60;
     const result = await evaluate({
       startSec,
@@ -604,7 +600,6 @@ describe("evaluateYieldSourcesCooperative", () => {
   });
 
   it("marks derived rows with materially stale comparison anchors", async () => {
-    const startSec = 1776729600;
     const result = await evaluate({
       startSec,
       resolved: [
@@ -713,7 +708,6 @@ describe("evaluateYieldSourcesCooperative", () => {
   });
 
   it("derives depth, observation count, and 30d switch count from existing cache and history", async () => {
-    const startSec = 1776729600;
     const result = await evaluate({
       startSec,
       sevenDaysAgoSec: startSec - 7 * 86400,
@@ -753,7 +747,6 @@ describe("evaluateYieldSourcesCooperative", () => {
   });
 
   it("counts distinct UTC history days instead of hourly samples for maturity", async () => {
-    const startSec = 1776729600;
     const historyRows = Array.from({ length: 8 }, (_, index) => ({
       stablecoin_id: "coin-a",
       source_key: "defillama:coin-a:base",
@@ -809,7 +802,6 @@ describe("evaluateYieldSourcesCooperative", () => {
   });
 
   it("rejects an expired deterministic source before arbitration and retains it behind a fresh curated source", async () => {
-    const startSec = 1776729600;
     const result = await evaluate({
       startSec,
       resolved: [
@@ -839,7 +831,6 @@ describe("evaluateYieldSourcesCooperative", () => {
   });
 
   it("publishes stale no-alternative observations only as unscored last-known context", async () => {
-    const startSec = 1776729600;
     const result = await evaluate({
       startSec,
       resolved: [coinA(resolvedYield({
@@ -860,7 +851,6 @@ describe("evaluateYieldSourcesCooperative", () => {
   });
 
   it("marks a fresh GBP source unscored when its native benchmark is stale", async () => {
-    const startSec = 1776729600;
     const staleAgeSeconds = 49 * 60 * 60;
     const input = baseEvaluationInput({
       startSec,
@@ -906,7 +896,6 @@ describe("evaluateYieldSourcesCooperative", () => {
   });
 
   it("publishes a fresh non-USD row unscored when the USD normalization reference is stale", async () => {
-    const startSec = 1776729600;
     const staleAgeSeconds = 49 * 60 * 60;
     const input = baseEvaluationInput({
       startSec,
@@ -1040,7 +1029,6 @@ describe("evaluateYieldSourcesCooperative", () => {
   });
 
   it.each(["onchain", "protocol-api"] as const)("excludes %s seed rows from rolling APY stats", async (dataSource) => {
-    const startSec = 1776729600;
     const onchain = dataSource === "onchain";
     const id = onchain ? "iusd-infinifi" : "usyc-hashnote";
     const symbol = onchain ? "iUSD" : "USYC";
@@ -1106,7 +1094,6 @@ describe("evaluateYieldSourcesCooperative", () => {
   });
 
   it("records a transiently missing previous winner instead of a switch", async () => {
-    const startSec = 1776729600;
     const result = await evaluate({
       startSec,
       resolved: [
@@ -1131,7 +1118,6 @@ describe("evaluateYieldSourcesCooperative", () => {
   });
 
   it("keeps the incumbent when the churn penalty has already saturated (B3 ratchet)", async () => {
-    const startSec = 1776729600;
     for (const prior of [0, 3]) {
       const result = await evaluate({
         startSec,
@@ -1183,7 +1169,6 @@ describe("evaluateYieldSourcesCooperative", () => {
   });
 
   it("does not re-base non-USD rows on a degraded or stale USD reference", async () => {
-    const startSec = 1776729600;
     const run = async (usd: ParsedYieldBenchmarkMeta) =>
       (await evaluate({
         startSec,
@@ -1240,7 +1225,6 @@ describe("evaluateYieldSourcesCooperative", () => {
   });
 
   it("gates on the benchmark's own observation age, not just the fetch age (A2)", async () => {
-    const startSec = 1776729600;
     const nineDaysAgo = new Date(Date.now() - 9 * 86_400_000).toISOString().slice(0, 10);
     // A fresh fetch carrying a nine-day-old observation is a rewound upstream:
     // the fetch-age TTL alone would stamp it as current market data.
@@ -1295,8 +1279,9 @@ describe("evaluateYieldSourcesCooperative", () => {
 });
 
 describe("opportunity-level risk (yield v8.32)", () => {
+  const startSec = 1776729600;
+
   it("scores a reviewed blue-chip lending opportunity at the underlying safety", async () => {
-    const startSec = 1776729600;
     const [source] = (await evaluate({
       startSec,
       resolved: [coinA(resolvedYield({
@@ -1399,7 +1384,6 @@ describe("opportunity-level risk (yield v8.32)", () => {
   });
 
   it("leaves holder yield untouched by opportunity evidence requirements", async () => {
-    const startSec = 1776729600;
     const [source] = (await evaluate({
       startSec,
       resolved: [coinA(resolvedYield({
@@ -1451,7 +1435,6 @@ describe("opportunity-level risk (yield v8.32)", () => {
   });
 
   it.each([null, undefined])("retains Royco APY but withholds PYS when market status is %s", async (marketStatus) => {
-    const startSec = 1776729600;
     const sourceKey = "royco-dawn:ethereum:0xmarket:junior";
     const [source] = (await evaluate({
       startSec,

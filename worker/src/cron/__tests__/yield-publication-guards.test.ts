@@ -29,6 +29,26 @@ import {
   makeYieldSourceMeta,
 } from "./yield-publication.test-support";
 
+type Source = ReturnType<typeof makeEvaluatedSource>;
+
+function rankingsFor(evaluatedSources: Source[], selected: Source[]) {
+  const startSec = Math.floor(FIXED_NOW.getTime() / 1000);
+  const benchmark = makeBenchmarkMeta();
+  const bestKeys = new Map(selected.map((source) => [source.id, source.sourceKey]));
+  return buildYieldRankingsPayloadFromEvaluatedSources({
+    evaluatedSources,
+    publicationViews: makePublicationViews(evaluatedSources, bestKeys, startSec),
+    rankingProvenanceByKey: new Map(),
+    riskFreeRate: benchmark.rate,
+    riskFreeRateMeta: benchmark,
+    riskFreeRateRegistry: { USD: benchmark, EUR: null, CHF: null },
+    dlPoolsMeta: makeYieldSourceMeta(),
+    safetySnapshot: makeSafetySnapshotMeta(),
+    medianApy: 4.5,
+    startSec,
+  });
+}
+
 function previousSnapshot(
   rankings: readonly { id?: unknown; dataSource?: unknown; provenance?: unknown }[],
   status: PreviousYieldPublicationSnapshot["status"] = "ok",
@@ -277,8 +297,6 @@ describe("buildYieldRankingsPayloadFromEvaluatedSources", () => {
   });
 
   it("populates source-switch APY30d delta when the previous selected source is evaluated", () => {
-    const startSec = Math.floor(FIXED_NOW.getTime() / 1000);
-    const benchmark = makeBenchmarkMeta();
     const selected = makeEvaluatedSource({
       sourceKey: "defillama:selected",
       yieldSource: "Selected",
@@ -299,22 +317,7 @@ describe("buildYieldRankingsPayloadFromEvaluatedSources", () => {
       previousBestSourceKey: "price-derived:previous",
     });
 
-    const payload = buildYieldRankingsPayloadFromEvaluatedSources({
-      evaluatedSources: [selected, previous],
-      publicationViews: makePublicationViews(
-        [selected, previous],
-        new Map([[selected.id, selected.sourceKey]]),
-        startSec,
-      ),
-      rankingProvenanceByKey: new Map(),
-      riskFreeRate: benchmark.rate,
-      riskFreeRateMeta: benchmark,
-      riskFreeRateRegistry: { USD: benchmark, EUR: null, CHF: null },
-      dlPoolsMeta: makeYieldSourceMeta(),
-      safetySnapshot: makeSafetySnapshotMeta(),
-      medianApy: 4.5,
-      startSec,
-    });
+    const payload = rankingsFor([selected, previous], [selected]);
 
     expect(payload.rankings[0]?.decisionLedger?.sourceSwitch).toBe(true);
     expect(payload.rankings[0]?.decisionLedger?.previousBestSourceKey).toBe("price-derived:previous");
@@ -514,8 +517,6 @@ describe("validateYieldRankingsPayloadForPublish", () => {
   });
 
   it("keeps alternate sources with distinct source keys even when display labels match", () => {
-    const startSec = Math.floor(FIXED_NOW.getTime() / 1000);
-    const benchmark = makeBenchmarkMeta();
     const best = makeEvaluatedSource({
       sourceKey: "defillama:best",
       yieldSource: "Shared Venue",
@@ -546,22 +547,7 @@ describe("validateYieldRankingsPayloadForPublish", () => {
       sourceRiskAdjustedUtility: 40,
     });
 
-    const payload = buildYieldRankingsPayloadFromEvaluatedSources({
-      evaluatedSources: [best, altA, altB],
-      publicationViews: makePublicationViews(
-        [best, altA, altB],
-        new Map([[best.id, best.sourceKey]]),
-        startSec,
-      ),
-      rankingProvenanceByKey: new Map(),
-      riskFreeRate: benchmark.rate,
-      riskFreeRateMeta: benchmark,
-      riskFreeRateRegistry: { USD: benchmark, EUR: null, CHF: null },
-      dlPoolsMeta: makeYieldSourceMeta(),
-      safetySnapshot: makeSafetySnapshotMeta(),
-      medianApy: 4.5,
-      startSec,
-    });
+    const payload = rankingsFor([best, altA, altB], [best]);
 
     expect(payload.rankings[0]?.altSources.map((source) => source.sourceKey)).toEqual([
       "defillama:alt-a",
@@ -607,8 +593,6 @@ describe("validateYieldRankingsPayloadForPublish", () => {
   });
 
   it("deduplicates alternate source keys using the richer current APY row", () => {
-    const startSec = Math.floor(FIXED_NOW.getTime() / 1000);
-    const benchmark = makeBenchmarkMeta();
     const best = makeEvaluatedSource({
       sourceKey: "defillama:best",
       yieldSource: "Best Source",
@@ -635,22 +619,7 @@ describe("validateYieldRankingsPayloadForPublish", () => {
       pharosYieldScore: 70,
     });
 
-    const payload = buildYieldRankingsPayloadFromEvaluatedSources({
-      evaluatedSources: [best, lowerRankedDuplicate, richerDuplicate],
-      publicationViews: makePublicationViews(
-        [best, lowerRankedDuplicate, richerDuplicate],
-        new Map([[best.id, best.sourceKey]]),
-        startSec,
-      ),
-      rankingProvenanceByKey: new Map(),
-      riskFreeRate: benchmark.rate,
-      riskFreeRateMeta: benchmark,
-      riskFreeRateRegistry: { USD: benchmark, EUR: null, CHF: null },
-      dlPoolsMeta: makeYieldSourceMeta(),
-      safetySnapshot: makeSafetySnapshotMeta(),
-      medianApy: 4.5,
-      startSec,
-    });
+    const payload = rankingsFor([best, lowerRankedDuplicate, richerDuplicate], [best]);
 
     const ranking = payload.rankings[0];
     expect(ranking?.altSources).toHaveLength(1);
@@ -669,8 +638,6 @@ describe("validateYieldRankingsPayloadForPublish", () => {
   });
 
   it("publishes opportunity-level risk evidence for selected and alternate sources", () => {
-    const startSec = Math.floor(FIXED_NOW.getTime() / 1000);
-    const benchmark = makeBenchmarkMeta();
     const selectedOpportunityRisk = {
       opportunityClass: "lending" as const,
       underlyingSafetyScore: 82,
@@ -702,30 +669,13 @@ describe("validateYieldRankingsPayloadForPublish", () => {
       sourceRisk: { opportunityRisk: alternateOpportunityRisk },
     });
 
-    const payload = buildYieldRankingsPayloadFromEvaluatedSources({
-      evaluatedSources: [selected, alternate],
-      publicationViews: makePublicationViews(
-        [selected, alternate],
-        new Map([[selected.id, selected.sourceKey]]),
-        startSec,
-      ),
-      rankingProvenanceByKey: new Map(),
-      riskFreeRate: benchmark.rate,
-      riskFreeRateMeta: benchmark,
-      riskFreeRateRegistry: { USD: benchmark, EUR: null, CHF: null },
-      dlPoolsMeta: makeYieldSourceMeta(),
-      safetySnapshot: makeSafetySnapshotMeta(),
-      medianApy: 4.5,
-      startSec,
-    });
+    const payload = rankingsFor([selected, alternate], [selected]);
 
     expect(payload.rankings[0]?.sourceRisk?.opportunityRisk).toEqual(selectedOpportunityRisk);
     expect(payload.rankings[0]?.altSources[0]?.sourceRisk?.opportunityRisk).toEqual(alternateOpportunityRisk);
   });
 
   it("publishes golden source-risk rows only under nested public sourceRisk", () => {
-    const startSec = Math.floor(FIXED_NOW.getTime() / 1000);
-    const benchmark = makeBenchmarkMeta();
     const rewardHeavyRow = getSourceRiskGoldenRow("reward-heavy");
     const staleAgeRow = getSourceRiskGoldenRow("stale-source-age");
     const best = makeEvaluatedSource({
@@ -747,22 +697,7 @@ describe("validateYieldRankingsPayloadForPublish", () => {
       sourceRiskPenaltyProvided: true,
     });
 
-    const payload = buildYieldRankingsPayloadFromEvaluatedSources({
-      evaluatedSources: [best, alt],
-      publicationViews: makePublicationViews(
-        [best, alt],
-        new Map([[best.id, best.sourceKey]]),
-        startSec,
-      ),
-      rankingProvenanceByKey: new Map(),
-      riskFreeRate: benchmark.rate,
-      riskFreeRateMeta: benchmark,
-      riskFreeRateRegistry: { USD: benchmark, EUR: null, CHF: null },
-      dlPoolsMeta: makeYieldSourceMeta(),
-      safetySnapshot: makeSafetySnapshotMeta(),
-      medianApy: 4.5,
-      startSec,
-    });
+    const payload = rankingsFor([best, alt], [best]);
 
     const ranking = payload.rankings[0];
     const firstAlt = ranking?.altSources[0];
@@ -782,8 +717,6 @@ describe("validateYieldRankingsPayloadForPublish", () => {
 
 describe("buildYieldRankingsPayloadFromEvaluatedSources source-risk invariants", () => {
   it("reproduces published source risk from row evidence and fixture cadence verdicts", () => {
-    const startSec = Math.floor(FIXED_NOW.getTime() / 1000);
-    const benchmark = makeBenchmarkMeta();
     // The scored penalties come from golden literals (never from the derivation this
     // test runs), so a publisher that bypasses `derivePysSourceRiskPenalty` — or
     // publishes terms the score never used — cannot satisfy the invariant below.
@@ -861,25 +794,7 @@ describe("buildYieldRankingsPayloadFromEvaluatedSources source-risk invariants",
       churnSelected,
     ];
 
-    const payload = buildYieldRankingsPayloadFromEvaluatedSources({
-      evaluatedSources,
-      publicationViews: makePublicationViews(
-        evaluatedSources,
-        new Map([
-          [selected.id, selected.sourceKey],
-          [churnSelected.id, churnSelected.sourceKey],
-        ]),
-        startSec,
-      ),
-      rankingProvenanceByKey: new Map(),
-      riskFreeRate: benchmark.rate,
-      riskFreeRateMeta: benchmark,
-      riskFreeRateRegistry: { USD: benchmark, EUR: null, CHF: null },
-      dlPoolsMeta: makeYieldSourceMeta(),
-      safetySnapshot: makeSafetySnapshotMeta(),
-      medianApy: 4.5,
-      startSec,
-    });
+    const payload = rankingsFor(evaluatedSources, [selected, churnSelected]);
 
     expect(payload.rankings).toHaveLength(2);
     const altRows = payload.rankings.flatMap((ranking) => ranking.altSources ?? []);

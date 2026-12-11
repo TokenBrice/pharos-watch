@@ -66,9 +66,9 @@ function makeDeps(
   return deps as typeof deps & StalePoolRefreshDependencies;
 }
 
-function refreshFixturePools(db: Parameters<typeof refreshStaleRegistryPools>[0]["db"], deps: ReturnType<typeof makeDeps>) {
+function refreshFixturePools(db: Parameters<typeof refreshStaleRegistryPools>[0]["db"], deps: ReturnType<typeof makeDeps>, nowSec = NOW) {
   return refreshStaleRegistryPools({
-    db, cgApiKey: "key", stablecoins: STABLECOINS, nowSec: NOW, deadlineMs: Date.now() + 60_000, dependencies: deps,
+    db, cgApiKey: "key", stablecoins: STABLECOINS, nowSec, deadlineMs: Date.now() + 60_000, dependencies: deps,
   });
 }
 
@@ -181,9 +181,7 @@ describe("refreshStaleRegistryPools", () => {
         { ...unparseable, relationships: { ...unparseable.relationships, dex: undefined } } as unknown as CgPool,
       ],
     });
-    const run = (nowSec: number, deps = makeDeps(respond)) => refreshStaleRegistryPools({
-      db, cgApiKey: "key", stablecoins: STABLECOINS, nowSec, deadlineMs: Date.now() + 60_000, dependencies: deps,
-    });
+    const run = (nowSec: number, deps = makeDeps(respond)) => refreshFixturePools(db, deps, nowSec);
 
     const first = await run(NOW);
 
@@ -233,9 +231,7 @@ describe("refreshStaleRegistryPools", () => {
       .run(JSON.stringify({ [`ethereum:${t(1)}`]: entry, [`ethereum:${t(2)}`]: entry }));
 
     const failing = makeDeps(async () => ({ transportOk: false, schemaDegraded: false, pools: [] as CgPool[] }));
-    const summary = await refreshStaleRegistryPools({
-      db, cgApiKey: "key", stablecoins: STABLECOINS, nowSec: NOW, deadlineMs: Date.now() + 60_000, dependencies: failing,
-    });
+    const summary = await refreshFixturePools(db, failing);
 
     expect(failing.fetchCgPoolsByAddressesWithStatus.mock.calls.map(([, addresses]) => addresses)).toEqual([[t(1)]]);
     expect(summary).toMatchObject({ poolsDue: 2, backedOff: 1, failed: 1, failures: expect.objectContaining({ transport: 1 }) });
@@ -267,9 +263,7 @@ describe("refreshStaleRegistryPools", () => {
     // An unparseable row degrades to "no backoff": every due pool is attempted and the row is replaced.
     sqlite.prepare("UPDATE kv_config SET value = '{not json' WHERE key = 'dex_stale_pool_refresh_backoff'").run();
     const all = notReturned();
-    await expect(refreshStaleRegistryPools({
-      db, cgApiKey: "key", stablecoins: STABLECOINS, nowSec: NOW, deadlineMs: Date.now() + 60_000, dependencies: all,
-    })).resolves.toMatchObject({ backedOff: 0, failed: 4 });
+    await expect(refreshFixturePools(db, all)).resolves.toMatchObject({ backedOff: 0, failed: 4 });
     expect(Object.keys(JSON.parse(readRow()))).toHaveLength(4);
   });
 
@@ -403,9 +397,7 @@ describe("refreshStaleRegistryPools", () => {
       Array.from({ length: 30 }, (_, index) => r(30 - index)),
     );
 
-    const next = await refreshStaleRegistryPools({
-      db, cgApiKey: "key", stablecoins: STABLECOINS, nowSec: NOW + 2 * HOUR, deadlineMs: Date.now() + 60_000, dependencies: deps,
-    });
+    const next = await refreshFixturePools(db, deps, NOW + 2 * HOUR);
     expect(deps.fetchCgPoolsByAddressesWithStatus.mock.calls[1]![1]).toEqual([r(0)]);
     expect(next).toMatchObject({ outcome: "completed", poolsDue: 1, refreshed: 1, stalePoolsRemaining: 0 });
   });
@@ -439,15 +431,11 @@ describe("refreshStaleRegistryPools", () => {
     const failing = async () => ({ transportOk: false, schemaDegraded: false, pools: [] as CgPool[] });
 
     const closedCircuit = makeDeps(failing, { circuitAllowed: false });
-    await expect(refreshStaleRegistryPools({
-      db, cgApiKey: "key", stablecoins: STABLECOINS, nowSec: NOW, deadlineMs: Date.now() + 60_000, dependencies: closedCircuit,
-    })).resolves.toMatchObject({ outcome: "skipped-circuit-open", requests: 0, deferred: 2, staleTvlRemaining: 3_000_000 });
+    await expect(refreshFixturePools(db, closedCircuit)).resolves.toMatchObject({ outcome: "skipped-circuit-open", requests: 0, deferred: 2, staleTvlRemaining: 3_000_000 });
     expect(closedCircuit.fetchCgPoolsByAddressesWithStatus).not.toHaveBeenCalled();
 
     const tripping = makeDeps(failing, { circuitAfter: "open" });
-    await expect(refreshStaleRegistryPools({
-      db, cgApiKey: "key", stablecoins: STABLECOINS, nowSec: NOW, deadlineMs: Date.now() + 60_000, dependencies: tripping,
-    })).resolves.toMatchObject({ outcome: "stopped-circuit-opened", requests: 1, failed: 1, deferred: 1 });
+    await expect(refreshFixturePools(db, tripping)).resolves.toMatchObject({ outcome: "stopped-circuit-opened", requests: 1, failed: 1, deferred: 1 });
   });
 
   it("reports a registry read failure as a failed pass instead of throwing", async () => {
