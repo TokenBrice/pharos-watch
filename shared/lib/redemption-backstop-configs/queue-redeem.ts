@@ -480,9 +480,10 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
   })(),
   "iusd-infinifi": defineQueueRedeemConfig({
     outputAssets: ["usdc-circle"],
+    // No configured fallback: an unreadable gate/queue probe withholds route
+    // telemetry, and a failed read must not publish positive capacity (R2).
     capacityModel: {
       kind: "reserve-sync-metadata",
-      fallbackRatio: 0.15,
     },
     costModel: fixedFee(0, "Tracked protocol metadata describes 1:1 mint/redeem against USDC with no fees"),
   }),
