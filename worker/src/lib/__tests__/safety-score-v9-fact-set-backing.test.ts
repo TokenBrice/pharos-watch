@@ -510,6 +510,12 @@ describe("v10.01 cause compilation reserve proof boundaries", () => {
     risk: "high", unclassifiedResidual: true, residualReason: "insufficient-evidence",
   });
 
+  it("preserves a 99% exposure across repeated identical rows", () => {
+    const split = compPart([...Array.from({ length: 25 }, () => bankCash(3.96)), publishedResidual(1)]);
+    expect(split.quarantines).toEqual([]);
+    expect(split.factSet.assets[0]!.reserveExposures[0]!.weight).toBe(0.99);
+  });
+
   it.each([0.0014195216154720709, 1, 1.000001, 10])("retains bounded pricing but applies published residual gate at %s percent", (pct) => {
     const res = compPart([
       bankCash(100 - pct),

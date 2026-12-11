@@ -1,3 +1,4 @@
+import { sumReserveWeights } from "@shared/lib/dependency-derivation";
 import { normalizeFailureDomains } from "@shared/lib/safety-score-v9/primitives";
 import { canonicalV9DependencyEdgeKey } from "@shared/lib/safety-score-v9/facts";
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
@@ -767,7 +768,7 @@ export function buildReserves(context: AssetBuildContext): {
     ) {
       throw new Error(`Reserve exposure identity ${exposureKey} is ambiguous for ${context.asset.assetId}`);
     }
-    const weight = groupedSlices.reduce((sum, slice) => sum + slice.pct / 100, 0);
+    const weight = sumReserveWeights(groupedSlices.map((slice) => slice.pct)) / 100;
     if (weight > 1.000001) throw new Error(`Reserve exposure ${exposureKey} exceeds full notional weight`);
     const classification = classificationByKey.get(exposureKey);
     if (classification) consumedClassifications.add(exposureKey);
