@@ -33,11 +33,10 @@ type DisplayHistoryPoint = SafetyScoreHistoryPoint & {
   transitionKind?: SafetyScoreHistoryV2TransitionKind;
 };
 
-/** A grade the producer re-baselined rather than an organic grade change. */
-const BASELINE_LABELS: Partial<Record<SafetyScoreHistoryV2TransitionKind, string>> = {
+/** Restoration after operational quarantine starts a new comparison baseline, without proving a methodology change. */
+const METHODOLOGY_LABELS: Partial<Record<SafetyScoreHistoryV2TransitionKind, string>> = {
   "methodology-boundary-baseline": "Methodology update",
   "rollback-baseline": "Methodology rollback",
-  "restoration-baseline": "Methodology restored",
 };
 
 /**
@@ -49,7 +48,7 @@ export function findMethodologyBlips(history: readonly DisplayHistoryPoint[]): S
   const blips = new Set<number>();
   for (let i = 1; i < history.length - 1; i++) {
     const point = history[i];
-    if (!point.transitionKind || !BASELINE_LABELS[point.transitionKind]) continue;
+    if (!point.transitionKind || !METHODOLOGY_LABELS[point.transitionKind]) continue;
     if (history[i + 1].date - point.date > DAY_SECONDS) continue;
     if (history[i - 1].grade === history[i + 1].grade) blips.add(i);
   }
@@ -120,7 +119,7 @@ function StatBox({ label, className, children }: { label: string; className?: st
 /**
  * The one row grammar for a grade change: a direction glyph, then "from X".
  * An organic change tints the glyph with its direction; a re-baseline keeps
- * it neutral and adds the methodology tag.
+ * it neutral and names the reason.
  */
 function GradeStep({ step, from, organic }: { step: number; from: ReportCardGrade; organic: boolean }) {
   const glyph = step > 0 ? "▲" : step < 0 ? "▼" : null;
@@ -146,8 +145,8 @@ function TransitionIndicator({
   previousGrade: ReportCardGrade | null;
   blip: boolean;
 }) {
-  const baselineLabel = point.transitionKind ? BASELINE_LABELS[point.transitionKind] : undefined;
-  if (baselineLabel) {
+  const methodology = point.transitionKind ? METHODOLOGY_LABELS[point.transitionKind] : undefined;
+  if (methodology || point.transitionKind === "restoration-baseline") {
     // A re-baselined grade is not an organic change: name where it came from
     // with a neutral glyph and tag the cause, never the up/down tone.
     const from = point.prevGrade ?? previousGrade;
@@ -157,9 +156,11 @@ function TransitionIndicator({
         {from ? <GradeStep step={step} from={from} organic={false} /> : null}
         <span
           className="whitespace-nowrap rounded-sm border border-dashed border-border px-1.5 py-0.5 text-2xs leading-none"
-          title={`${baselineLabel} (methodology v${point.methodologyVersion}): the grade was re-baselined, not changed by the asset.${blip ? " It reverted the next day." : ""}`}
+          title={methodology
+            ? `${methodology} (methodology v${point.methodologyVersion}): the grade was re-baselined, not changed by the asset.${blip ? " It reverted the next day." : ""}`
+            : "The first grade after an interruption sets a new baseline for future changes."}
         >
-          {blip ? "Methodology · reverted next day" : "Methodology"}
+          {blip ? "Methodology · reverted next day" : methodology ? "Methodology" : "Recovery"}
         </span>
       </span>
     );
@@ -267,7 +268,7 @@ export function SafetyScoreHistorySection({
   // A segment bounded before its own start has no defensible duration.
   const endpoint = rawEndpoint != null && lastDate != null && rawEndpoint >= lastDate ? rawEndpoint : null;
 
-  const blips = useMemo(() => findMethodologyBlips(history), [history]);
+  const blips = useMemo(() => historyIncomplete ? new Set<number>() : findMethodologyBlips(history), [history, historyIncomplete]);
 
   const stats = useMemo(() => {
     // Best and lowest over an incomplete series would be unfounded all-time extremes.

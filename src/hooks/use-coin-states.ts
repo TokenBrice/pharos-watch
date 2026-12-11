@@ -11,12 +11,11 @@ import { isDdrBookUsable, selectCurrentDdrVerdicts } from "@shared/lib/depeg-res
 import { CLIENT_TRACKED_STABLECOINS } from "@shared/lib/stablecoins/client-registry";
 
 export interface CoinStatesResult {
-  /** Exceptional states per tracked coin id, highest precedence first; calm coins are absent. */
+  /** Exceptional states per tracked coin id, highest precedence first. Missing means no known exception. */
   byId: ReadonlyMap<string, readonly CoinState[]>;
   /**
-   * The live peg summary and DEWS bands have both loaded: before that only
-   * curated states (lifecycle, notices) are known, so a coin with no state is
-   * "unknown", never "none".
+   * Both feeds loaded. A quiet verdict still requires the asset's own
+   * observations where applicable (see getComparisonCoinStates).
    */
   liveReady: boolean;
   /** The visitor's day clock is known, so deadline states can be claimed (false on the server and first hydration). */
@@ -72,5 +71,6 @@ export function useCoinStates({ enabled = true, chainId = null }: { enabled?: bo
     return map;
   }, [pegCoins, signals, resolverData, dayIndex, chainId]);
 
-  return { byId, liveReady: peg.isSuccess && stress.isSuccess, clockReady: dayIndex !== null };
+  const liveReady = peg.isSuccess && pegCoins != null && stress.isSuccess && signals != null;
+  return { byId, liveReady, clockReady: dayIndex !== null };
 }
