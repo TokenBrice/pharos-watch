@@ -750,9 +750,8 @@ describe("buildRedemptionBackstopEntry", () => {
       fetchedAt: now, source: "infinifi", syncStatus: "degraded", warningCount: codes.length,
       warnings: codes.map((code) => ({ code, message: code, severity: "warning", effect: "degraded" })),
     });
-    expect(await runCfg(id, 6.4e7, { reserveSnapshotMetadata })).toMatchObject(scenario === "composition-only"
-      ? { provider: "reserve-sync-metadata", immediateCapacityUsd: 7.7e6, settlementDelaySec: 0 }
-      : { provider: "reserve-sync-fallback", capacityRejectionReason: "degraded-snapshot" });
+    expect(await runCfg(id, 6.4e7, { reserveSnapshotMetadata })).toMatchObject({ provider: "reserve-sync-metadata", ...scenario === "composition-only"
+      ? { immediateCapacityUsd: 7.7e6, settlementDelaySec: 0 } : { immediateCapacityUsd: null, capacityRejectionReason: "degraded-snapshot" } });
   });
 
   it("uses fresh live redemption fee telemetry for fixed-fee routes", async () => {

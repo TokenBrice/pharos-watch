@@ -1,5 +1,18 @@
 [
   {
+    "version": "4.63",
+    "title": "No heuristic fallback for iUSD's gated redemption route",
+    "date": "2026-12-11",
+    "effectiveAt": 1796947200,
+    "summary": "iUSD's queue-redeem route no longer carries a configured 15% fallback capacity ratio. When the infiniFi gate and queue probe is unreadable, or the reserve snapshot is degraded by a non-excused warning, the route publishes unavailable capacity instead of a positive heuristic.",
+    "impact": [
+      "The infiniFi adapter withholds redemption telemetry when its gateway, controller, YieldSharing, hook and queue reads fail (`infinifi-redemption-route-unreadable`). The route status then stays unobserved, and the configured `fallbackRatio: 0.15` previously published 15% of supply as open capacity at heuristic confidence. That ratio has no published holder-route floor, and a failed read must not become a positive claim (R2). `iusd-infinifi` now has no configured fallback, so an unreadable probe, a stale snapshot or a blocking degraded warning yields missing capacity and an unrated route score.",
+      "Runs with readable gates are unchanged: open routes still publish the measured liquid-farm capacity, and a nonempty queue or closed gate still publishes measured zero. Component weights, score ladders and freshness budgets are unchanged. Provisional activation is 2026-12-11 00:00:00 UTC (1796947200)."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "4.62",
     "title": "Composition-only degraded warnings and on-chain siUSD unstake capacity",
     "date": "2026-12-10",
