@@ -274,6 +274,8 @@ Stage 1 treats a last trade with an explicitly unknown market clock as unavailab
 
 When a promoted DEX protocol or aggregate contributes to the primary price, the oldest agreeing observation dates the price even under `local_fetch`. A later poll, FX update or change of venue cannot use the same or an older clock to advance recovery, change the peak or extend trusted coverage. Cached primary replays and explicitly missing, invalid, future or stale DEX clocks supply no new primary evidence. Legacy prices with both observation fields absent retain run ordering. A local clock confers no upstream trust for reference admission, sustained single-source recovery or escalation.
 
+A fresh independent contradiction can still clear recovery during primary replay. Pending confirmation uses the retained quote clock to compare the sample with the latest pending observation. Stage 2 can evaluate the sample Stage 1 just stored. An older consensus cannot promote the incident, deepen its peak or cancel it.
+
 Before those gates are applied, `priceSource` and `agreeSources` are normalized through the pricing-source registry. Composite labels are expanded into their component source keys, unknown sources do not become pool-challenge eligible by accident, and each known key resolves to its registered `depegSourceFamily`. CoinGecko variants, DefiLlama list/detail/contract variants, and CoinMarketCap-style list aggregators are therefore not counted as independent hard corroboration just because their labels differ; promoted DEX protocol lanes and hard market/oracle/protocol sources keep provider- or protocol-specific families.
 
 Deviation calculation:
