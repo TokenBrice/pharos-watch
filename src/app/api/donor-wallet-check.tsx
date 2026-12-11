@@ -3,7 +3,7 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useSafetyScoreClock } from "@/hooks/use-safety-score-freshness";
+import { useCachedSafetyPublication, useSafetyScoreClock } from "@/hooks/use-safety-score-freshness";
 import { useSafetyGrades } from "@/hooks/api-hooks";
 import { checkDonorWallet, isWalletAddress, resolveDonorWalletGrades } from "@/lib/donor-wallet-check";
 import { formatAddress, formatDecimal } from "@shared/lib/format";
@@ -46,10 +46,17 @@ export function DonorWalletCheck({
   const [readingWallet, setReadingWallet] = useState(false);
   const gradesQuery = useSafetyGrades({ enabled: checkedAddress !== null });
   const { data: gradesData, isError: gradesError, isLoading: gradesLoading } = gradesQuery;
-  const nowSec = useSafetyScoreClock(checkedAddress ? gradesData?.updatedAt : undefined);
+  const cached = useCachedSafetyPublication(checkedAddress !== null);
+  const nowSec = useSafetyScoreClock(cached?.feed?.updatedAt);
   const { state: gradesState, gradesById } = useMemo(
-    () => resolveDonorWalletGrades({ data: gradesData, isError: gradesError, isLoading: gradesLoading }, nowSec),
-    [gradesData, gradesError, gradesLoading, nowSec],
+    () => cached?.held && !gradesError
+      ? { state: "held", gradesById: null }
+      : resolveDonorWalletGrades({
+          data: cached?.feed === gradesData ? gradesData : undefined,
+          isError: gradesError,
+          isLoading: gradesLoading,
+        }, nowSec),
+    [cached, gradesData, gradesError, gradesLoading, nowSec],
   );
   const result = useMemo(
     () => (checkedAddress ? checkDonorWallet(checkedAddress, donations, gradesById) : null),

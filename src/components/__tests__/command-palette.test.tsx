@@ -126,10 +126,10 @@ describe("CommandPalette", () => {
   });
 
   const search = (value: string) => fireEvent.change(screen.getByRole("combobox", { name: "Search" }), { target: { value } });
-  function renderPalette() {
+  function renderPalette(open = true, onOpenChange = vi.fn()) {
     return render(
       <QueryClientProvider client={queryClient}>
-        <CommandPalette open={true} onOpenChange={vi.fn()} />
+        <CommandPalette open={open} onOpenChange={onOpenChange} />
       </QueryClientProvider>,
     );
   }
@@ -265,14 +265,26 @@ describe("CommandPalette", () => {
     delete window.gtag;
   });
 
-  const { reportCardsV9, reportCardsV9Table, safetyGrades } = FRONTEND_API_QUERY_DESCRIPTORS;
-  const cachedA = (updatedAt: number, status = "current", publicationGenerationId = "one") => ({
-    data: { updatedAt, publicationHealth: { status }, safetyScoreIdentity: { publicationGenerationId }, cards: [{ id: "usdc-circle", grade: "A" }] },
+  const { reportCardsV9, reportCardsV9Table, reportCardsV9Detail, safetyGrades } = FRONTEND_API_QUERY_DESCRIPTORS;
+  const cachedReport = (updatedAt: number, status = "current", publicationGenerationId = "one", grade: string | null = "A") => ({
+    data: { updatedAt, publicationHealth: { status }, safetyScoreIdentity: { publicationGenerationId }, cards: [{ id: "usdc-circle", grade }] },
+  });
+
+  it.each(["held", "gap"])("honors a cached detail %s while open without fetching", (status) => {
+    const updatedAt = Math.floor(Date.now() / 1000) - 60;
+    vi.stubGlobal("fetch", vi.fn());
+    queryClient.setQueryData(reportCardsV9.queryKey, cachedReport(updatedAt));
+    renderPalette();
+    expect(screen.getByLabelText("Safety grade A")).toBeTruthy();
+    const detail = status === "held" ? cachedReport(updatedAt, status) : cachedReport(updatedAt + 1, "current", "two", null);
+    act(() => { queryClient.setQueryData(reportCardsV9Detail("usdc-circle").queryKey, detail); });
+    expect(screen.queryByLabelText("Safety grade A")).toBeNull();
+    expect(fetch).not.toHaveBeenCalled();
   });
 
   it.each([true, false])("uses one publication even when the newer gap arrives first: %s", (newerFirst) => {
     const updatedAt = Math.floor(Date.now() / 1000);
-    const older = () => queryClient.setQueryData(reportCardsV9Table.queryKey, cachedA(updatedAt - 1));
+    const older = () => queryClient.setQueryData(reportCardsV9Table.queryKey, cachedReport(updatedAt - 1));
     const newer = () => queryClient.setQueryData(safetyGrades.queryKey, {
       updatedAt, publicationStatus: "current", grades: [{ id: "usdc-circle", grade: null }, { id: "usdt-tether", grade: "NR" }],
     });
@@ -289,8 +301,8 @@ describe("CommandPalette", () => {
   it.each(["held", "current", "conflict"])("ages cached grades and rejects a hold or identity conflict: %s", (state) => {
     vi.useFakeTimers({ now: 1_800_000_000_000 });
     const updatedAt = Math.floor(Date.now() / 1000) - 7_200;
-    queryClient.setQueryData(reportCardsV9Table.queryKey, cachedA(updatedAt));
-    queryClient.setQueryData(reportCardsV9.queryKey, state === "conflict" ? cachedA(updatedAt, "current", "two") : cachedA(updatedAt, state));
+    queryClient.setQueryData(reportCardsV9Table.queryKey, cachedReport(updatedAt));
+    queryClient.setQueryData(reportCardsV9.queryKey, state === "conflict" ? cachedReport(updatedAt, "current", "two") : cachedReport(updatedAt, state));
     renderPalette();
     act(() => vi.advanceTimersByTime(50)); // Hydrate before the age crossing.
     expect(screen.queryByLabelText("Safety grade A")?.textContent).toBe(state === "current" ? "A" : undefined);
@@ -371,11 +383,7 @@ describe("CommandPalette", () => {
     vi.stubGlobal("fetch", fetchSpy);
     queryClient.clear();
 
-    render(
-      <QueryClientProvider client={queryClient}>
-        <CommandPalette open={false} onOpenChange={vi.fn()} />
-      </QueryClientProvider>,
-    );
+    renderPalette(false);
 
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(useCoinStatesMock).toHaveBeenCalledWith({ enabled: false });
@@ -433,11 +441,7 @@ describe("CommandPalette", () => {
     trigger.focus();
 
     const onOpenChange = vi.fn();
-    const { rerender } = render(
-      <QueryClientProvider client={queryClient}>
-        <CommandPalette open={true} onOpenChange={onOpenChange} />
-      </QueryClientProvider>,
-    );
+    const { rerender } = renderPalette(true, onOpenChange);
 
     expect(dismissSources).toContain("command-palette");
 
