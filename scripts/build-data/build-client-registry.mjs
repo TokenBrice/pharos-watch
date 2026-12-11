@@ -33,6 +33,7 @@ import { resolveMechanismArchetype } from "../../shared/lib/classification/resol
 import { BLACKLIST_TRACKED_STABLECOIN_IDS } from "../../shared/lib/blacklist-contract-specs.ts";
 import { getHeroPegLabel } from "../../shared/lib/classification.ts";
 import { getReserves } from "../../shared/lib/reserve-templates.ts";
+import { decodeClientList } from "../../shared/lib/stablecoins/client-list.ts";
 import {
   WORKER_RUNTIME_LINK_LABELS,
   WORKER_RUNTIME_ROUTE_ASSET_IDS,
@@ -622,6 +623,57 @@ export function validateListProjection(slim, sourceCoin, index, listFields, list
   }
 }
 
+function encodeClientList(listCoins) {
+  // A field set describes exactly the keys present, in projection order. No sentinel
+  // is needed for missing values, and null remains an ordinary value.
+  const fields = [];
+  const indexByKeys = new Map();
+  const rows = listCoins.map((coin) => {
+    const keys = Object.keys(coin);
+    const signature = JSON.stringify(keys);
+    let index = indexByKeys.get(signature);
+    if (index === undefined) {
+      index = fields.length;
+      fields.push(keys);
+      indexByKeys.set(signature, index);
+    }
+    return [index, ...Object.values(coin)];
+  });
+  return `${JSON.stringify({ fields, rows })}\n`;
+}
+
+export function validateClientList({ fields, rows }, listCoins, canonicalOrder) {
+  for (const keys of fields) {
+    if (
+      !Array.isArray(keys) || new Set(keys).size !== keys.length ||
+      keys.some((key) => typeof key !== "string" || key === "__proto__")
+    ) {
+      throw new Error("[client-registry] duplicate or invalid list field");
+    }
+  }
+  for (const [i, row] of rows.entries()) {
+    const index = row?.[0];
+    if (
+      !Array.isArray(row) || !Number.isInteger(index) || index < 0 || index >= fields.length ||
+      row.length !== fields[index].length + 1
+    ) {
+      throw new Error(`[client-registry] invalid field index or value count at list row ${i}`);
+    }
+  }
+  const decoded = decodeClientList({ fields, rows });
+  if (
+    decoded.length !== canonicalOrder.length || decoded.length !== listCoins.length ||
+    decoded.some((coin, i) => coin.id !== canonicalOrder[i])
+  ) {
+    throw new Error("[client-registry] decoded list diverges from canonical order");
+  }
+  for (const [i, coin] of decoded.entries()) {
+    if (JSON.stringify(coin) !== JSON.stringify(listCoins[i])) {
+      throw new Error(`[client-registry] decoded list row ${i} (${coin.id}) diverges from projection`);
+    }
+  }
+}
+
 export function buildClientRegistryOutput({
   sourceJsonPath = SOURCE_JSON_ABS,
   sourceCoins = readSourceCoins(sourceJsonPath),
@@ -644,6 +696,8 @@ export function buildClientRegistryOutput({
     validateListProjection(list, coin, index, clientFields, listingClass, sourceById);
     return list;
   });
+  const output = encodeClientList(listCoins);
+  validateClientList(JSON.parse(output), listCoins, canonicalOrder);
   const detailCoins = orderedCoins.map((coin) => projectDetailCoin(coin, detailFields));
   const detailOutputs = detailCoins.map((detail) => ({
     id: detail.id,
@@ -652,7 +706,7 @@ export function buildClientRegistryOutput({
   }));
 
   return {
-    output: `${JSON.stringify(listCoins)}\n`,
+    output,
     listCoins,
     detailCoins,
     detailOutputs,
@@ -937,7 +991,7 @@ export function runCli({ checkMode = process.argv.includes("--check") } = {}) {
       );
       process.exit(1);
     }
-    console.log(`${LIST_OUTPUT_JSON_REL}: client list is current (${listCoins.length} entries, ${output.length} bytes)`);
+    console.log(`${LIST_OUTPUT_JSON_REL}: client list is current (${listCoins.length} entries, ${Buffer.byteLength(output)} bytes)`);
     console.log(
       `${DETAIL_OUTPUT_DIR_REL}: client details are current (${detailOutputs.length} entries, ${detailOutputs.reduce((sum, entry) => sum + entry.output.length, 0)} bytes)`,
     );
@@ -963,7 +1017,7 @@ export function runCli({ checkMode = process.argv.includes("--check") } = {}) {
     atomicWriteFileSync(TELEGRAM_MINI_APP_OUTPUT_JSON_ABS, telegramMiniAppOutput);
     mkdirSync(dirname(WORKER_RUNTIME_OUTPUT_JSON_ABS), { recursive: true });
     atomicWriteFileSync(WORKER_RUNTIME_OUTPUT_JSON_ABS, workerRuntimeOutput);
-    console.log(`${LIST_OUTPUT_JSON_REL}: wrote client list (${listCoins.length} entries, ${output.length} bytes)`);
+    console.log(`${LIST_OUTPUT_JSON_REL}: wrote client list (${listCoins.length} entries, ${Buffer.byteLength(output)} bytes)`);
     console.log(
       `${DETAIL_OUTPUT_DIR_REL}: wrote client details (${detailOutputs.length} entries, ${detailOutputs.reduce((sum, entry) => sum + entry.output.length, 0)} bytes)`,
     );

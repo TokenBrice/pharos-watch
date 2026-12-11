@@ -417,6 +417,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
       "shared/lib/classification/pegs.ts",
       "shared/lib/peg-taxonomy.ts",
       "shared/lib/reserve-templates.ts",
+      "shared/lib/stablecoins/client-list.ts",
       "shared/types/stablecoin-client-meta.ts",
       "scripts/lib/ts-ast.mts",
       "scripts/lib/atomic-artifact-write.mts",

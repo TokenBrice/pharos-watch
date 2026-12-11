@@ -2,7 +2,7 @@ import type {
   StablecoinClientListMeta,
 } from "../../types/stablecoin-client-meta";
 import clientListAsset from "../../data/stablecoins/coins.client.list.generated.json";
-import canonicalOrderAsset from "../../data/stablecoins/canonical-order.json";
+import { decodeClientList } from "./client-list";
 import { buildStablecoinRegistryIndexes } from "./registry-indexes";
 import { isActiveStablecoinMeta } from "./status";
 
@@ -14,11 +14,9 @@ import { isActiveStablecoinMeta } from "./status";
  * one JSON file per coin and loaded through `client-detail.ts`.
  */
 
-const CANONICAL_ORDER = canonicalOrderAsset as readonly string[];
-const registry = buildStablecoinRegistryIndexes(clientListAsset as StablecoinClientListMeta[], {
-  canonicalOrder: CANONICAL_ORDER,
+// Generation verifies canonical order, so the client needs no second copy of every ID.
+const registry = buildStablecoinRegistryIndexes(decodeClientList(clientListAsset), {
   isActive: isActiveStablecoinMeta,
-  canonicalOrderErrorPrefix: "[client-registry] ",
 });
 
 /** Tracked stablecoins in canonical market-cap order (compact list projection). */
