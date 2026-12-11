@@ -250,12 +250,13 @@ export function adaptEthenaCollateral(
     ...(totalReconciled
       ? { totalBackingAssetsInUsd: payload.totalBackingAssetsInUsd }
       : {}),
-    ...(lastUpdatedAt != null ? { lastUpdatedAt } : {}),
+    // A missing row clock cannot hide a future clock on another holding.
+    ...(lastUpdatedAt != null
+      ? { lastUpdatedAt, newestSourceTimestamp: lastUpdatedAt, latestRowUpdatedAt: lastUpdatedAt }
+      : {}),
     ...(timestampSummary.sourceTimestamp != null && timestampSummary.untimestampedCount === 0
       ? {
           ...verifiedFreshnessMetadata(timestampSummary.sourceTimestamp),
-          newestSourceTimestamp: timestampSummary.latestSourceTimestamp,
-          latestRowUpdatedAt: timestampSummary.latestSourceTimestamp,
           sourceTimestampSpreadSec: timestampSummary.sourceTimestampSpreadSec,
           sourceTimestampCount: timestampSummary.timestampCount,
         }

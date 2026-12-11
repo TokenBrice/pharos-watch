@@ -104,21 +104,24 @@ describe("adaptEthenaCollateral", () => {
     expect(listUnexpectedEthenaAssets(payload)).toEqual([]);
   });
 
-  it.each([600, 601, 1200, 3700])("checks the oldest row and 99 percent of collateral at +%ss", (offset) => {
+  it.each([
+    [600, true], [601, true], [1200, true], [3700, true], [600, false], [601, false],
+  ] as const)("checks 99 percent of collateral at +%ss with dated remainder: %s", (offset, dated) => {
     const latest = statusNow + offset;
     const result = adaptEthenaCollateral({
       totalBackingAssetsInUsd: 100,
       collateral: [
-        { asset: "ETH", timestamp: statusNow, usdAmount: 1 },
+        { asset: "ETH", timestamp: dated ? statusNow : null, usdAmount: 1 },
         { asset: "BTC", timestamp: latest, usdAmount: 99 },
         { asset: "Liquid Cash", timestamp: 100, usdAmount: 0 },
       ],
     }, undefined, { timestamp: statusTime, totalBackingAssetsInUsd: 100 }, statusNow);
     expect(validateAdapterOutput(result, { now: statusNow, adapter: getReserveAdapter("ethena")! }).valid).toBe(offset === 600);
     expect(result.metadata).toMatchObject({
-      sourceTimestamp: statusNow, newestSourceTimestamp: latest, latestRowUpdatedAt: latest,
-      lastUpdatedAt: latest, sourceTimestampSpreadSec: offset, sourceTimestampCount: 2,
+      newestSourceTimestamp: latest, latestRowUpdatedAt: latest, lastUpdatedAt: latest,
+      ...(dated ? { sourceTimestampSpreadSec: offset, sourceTimestampCount: 2 } : { freshnessMode: "unverified" }),
     });
+    expect(result.metadata?.sourceTimestamp).toBe(dated ? statusNow : undefined);
     expect(result.warnings?.some((w) => w.code === "source-timestamp-spread") ?? false).toBe(offset === 3700);
   });
 
