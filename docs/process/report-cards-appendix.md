@@ -584,7 +584,9 @@ XAUT remains explicitly `transparency-stale` until genuinely fresh original-date
 
 ## Scoped Evidence And Exit Evaluation
 
-**v10.62 deployment losses.** Keep event identity separate from the units affected. Deduplicate equivalent signals. On identified common units charge only the worst loss, then account for each remainder. Preserve disjoint measured shares. When the intersection is unknown, a conservative bound allocates the largest per-unit loss first and stops at the available supply. This bound does not establish where units sit. Preserve the nominal shares for attribution. A risk whose exposed score exceeds the base costs zero and cannot dilute a charge.
+**v10.62 deployment losses.** Keep event identity separate from the units affected. Deduplicate equivalent signals. On identified common units charge only the worst loss, then account for each remainder. Preserve disjoint measured shares. When the intersection is unknown, a conservative bound allocates the largest per-unit loss first and stops at the available supply. This bound does not establish where units sit. Several hazards that can reach the same unresolved pool share its capacity. Preserve the nominal shares for attribution. A risk whose exposed score exceeds the base costs zero and cannot dilute a charge.
+
+For [M0 on Solana](https://github.com/TokenBrice/pharos-watch/issues/2485), keep provider observations and aggregate USD. Migrated balances can remain locked in the legacy mint while also backing the new mint. Until scaled balances, escrow and transfers reconcile to issuance, the destination cannot establish a deployment or control weight. Nonconserving splits retain only aggregate supply and its original freshness budget.
 
 For example, start at 60 with 80% of supply exposed to a score of 45. The 12-point loss leaves 48. A second 80% exposure at 59 can reach 20% outside the first group. The conservative result is 47.8. If the second exposure covers exactly the original units, the result stays 48. The local authority calculation retains its separate controller exclusions and loss bound.
 
