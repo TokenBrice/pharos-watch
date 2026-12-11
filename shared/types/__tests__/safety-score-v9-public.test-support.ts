@@ -555,7 +555,7 @@ function assertPreviousReaderSource() {
     reasonCodes: policy.reasonRegistry.filter(reason => reason.defaultTreatment !== "diagnostic" && PRE_DUST_REASON_CODES.includes(reason.code)).map(reason => reason.code),
   }));
   // The digest pins the reviewed reader closure. Git history records the schema changes behind each refresh.
-  if (hash.digest("hex") !== "678ab4df04c4f3610b7e5d4c09d17acd31629e57c183251dc83e05661df74514") throw new Error("Pre-dust reader source/refinement inputs changed");
+  if (hash.digest("hex") !== "be870dbf20aedb2bebc5f1d30bab198249ada66ecc64b71395a783ac5f793384") throw new Error("Pre-dust reader source/refinement inputs changed");
 }
 
 export async function previousReader() {
@@ -577,10 +577,6 @@ export async function previousReader() {
     V9_REASON_CODES: PRE_DUST_REASON_CODES,
     V9ReasonCodeSchema: z.enum(PRE_DUST_REASON_CODES),
   }));
-  // Retain the earlier reader's strict comparison on already-summed fractions.
-  vi.doMock("../dependency-types", async (original) => ({
-    ...await original<typeof import("../dependency-types")>(), meetsV9ParentWeight: (weight: number) => weight >= 0.99,
-  }));
   try {
     const { SafetyScoreV9PreviousCardSchema: current } = await import("../safety-score-v9-public");
     const { ReportCardsV9TableCardSchema: table } = await import("../report-cards-v9-projections");
@@ -600,7 +596,6 @@ export async function previousReader() {
     const response = SafetyScoreV9CurrentResponseSchema.safeExtend({ cards: z.array(card) });
     return { card, table, response };
   } finally {
-    vi.doUnmock("../dependency-types");
     vi.doUnmock("../safety-score-v9");
     vi.resetModules();
   }

@@ -491,12 +491,12 @@ describe("SafetyScoreV9ResponseSchema", () => {
     const previous = await previousReader();
     const card = parentBoundCard("concentrated-collateral");
     const edge = card.dependencies.basket[0]!;
-    for (const weight of [10.4 / 100 + 88.6 / 100, 0.99, 0.9900000000000001]) {
+    for (const weight of [0.99, 0.9900000000000001]) {
       edge.weight = weight;
       expect(SafetyScoreV9CurrentCardSchema.parse(card).dependencies.basket[0]!.weight).toBe(weight);
-      expect(previous.card.safeParse(card).success).toBe(weight >= 0.99);
+      expect(previous.card.safeParse(card).success).toBe(true);
     }
-    edge.weight = 0.99 - Number.EPSILON;
+    edge.weight = 98.99999999999999 / 100;
     expect(() => SafetyScoreV9CurrentCardSchema.parse(card)).toThrow(/concentrated-collateral parent/);
   });
 

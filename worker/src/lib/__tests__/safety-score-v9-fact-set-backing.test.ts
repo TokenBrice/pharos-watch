@@ -13,6 +13,7 @@ import { buildReserves, reconcileCollateralDependencyMappings as recDeps } from 
 import { factBuilderContext as fbCtx } from "./safety-score-v9-fact-builders.test-support";
 import type { ReserveSlice } from "@shared/types/reserves";
 import { ReserveBoundedFactSchema as BoundSchema, type ReserveBoundedFact as BoundFact } from "@shared/types/reserve-bounded-facts";
+import { sumReserveWeights } from "@shared/lib/dependency-derivation";
 import { evaluateV9ReserveExposures as evalRes } from "@shared/lib/safety-score-v9/backing";
 import { V9_CANDIDATE_POLICY_V1 as POL } from "@shared/lib/safety-score-v9/policy";
 import { CompiledV9FactSetV3Schema as SetSchema, V9AssetFactsV3Schema as AssetSchema, V1019LenderBookFactSchema as BookFactSchema } from "@shared/types/safety-score-v9-facts";
@@ -508,6 +509,17 @@ describe("v10.01 cause compilation reserve proof boundaries", () => {
   const publishedResidual = (pct: number): ReserveSlice => ({
     sourceKey: "fixture:published", name: "Other Cash and Cash Equivalents", pct,
     risk: "high", unclassifiedResidual: true, residualReason: "insufficient-evidence",
+  });
+
+  it("keeps source percentages for distinct tracked exposures through fact serialization", () => {
+    const reserves = [16.08, 16.08, 16.08, 50.76].map((pct, n): ReserveSlice => ({
+      ...bankCash(pct), sourceKey: `fixture:claim:${n}`, coinId: "usdc-circle", depType: "wrapper", assetClass: "stablecoin",
+    }));
+    const a = AssetSchema.parse(jp(js(comp0(mkFixed({ reserves })))));
+    expect(a.reserveExposures).toHaveLength(4);
+    expect(sumReserveWeights(a.reserveExposures)).toBe(0.99);
+    a.reserveExposures[0]!.sourcePercentages = [99];
+    expect(okAsset(a)).toBe(false);
   });
 
   it("preserves a 99% exposure across repeated identical rows", () => {

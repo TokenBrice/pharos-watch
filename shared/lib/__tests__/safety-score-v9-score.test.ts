@@ -1024,6 +1024,17 @@ describe("Safety Score V9 USDT market-anchor premium", () => {
     expect(trace.finalScore).toBe(score);
   });
 
+  it.each([[640, 87], [650, 88], [730, 100]])("keeps holder loss nonbinding at or above the premium maximum on day %s", (age, limit) => {
+    const h = healthyInput(80, 80, 80);
+    const event = makeV9HolderLoss(h.assetId);
+    h.identity.asOfSec = Date.parse(event.occurredAt) / 1000 + age * 86_400;
+    h.realizedHolderLossEvents = [event];
+    expect(scoreAsset(h)).toMatchObject({
+      finalScore: 87, inheritableScore: 80, preCapScore: 92, bindingCap: null,
+      caps: [{ source: "realized-holder-loss", limit, binding: false }],
+    });
+  });
+
   it("lifts the current production-shaped healthy B+ base to the A+ floor", () => {
     const h = healthyInput(74.748258875, 73.88, 81.55);
     h.peg.score = 99;

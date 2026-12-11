@@ -1506,7 +1506,7 @@ function resolveInheritedStablecoinBacking(
     verifiedLiveInheritedExposures(asset, parentClaim) ??
     verifiedLiveLenderBookExposures(asset, parentClaim, envelope);
   if (exposures === undefined) return undefined;
-  let weight = sumReserveWeights(exposures.map((exposure) => exposure.weight));
+  let weight = sumReserveWeights(exposures);
   if (!wrapped) weight = Math.min(weight, resolved.basket[0].weight);
   const admittedClaimEvidenceRefIds = hasWrapperEdge
     ? undefined

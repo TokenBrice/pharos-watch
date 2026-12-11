@@ -2,7 +2,7 @@ import type { DependencyWeight } from "../types/stablecoin-meta-primitives";
 import type { ReserveSlice } from "../types/reserves";
 import type { StablecoinMeta } from "../types/stablecoin-meta-schemas";
 import type { ReserveIntermediary } from "../types/reserves";
-import { DependencyTypeSchema } from "../types/dependency-types";
+import { DependencyTypeSchema, reserveWeightFromPercentages } from "../types/dependency-types";
 
 export type DependencyDerivationBaseSource =
   | "live-reserve"
@@ -47,24 +47,19 @@ export type DependencyFallbackReason =
   | "live-unmapped-to-manual"
   | "live-cycle-to-curated";
 
-/** Sum the admitted decimals in their original units, independent of row order.
- * A fixed decimal scale would discard tiny but positive reserve shares. */
-export function sumReserveWeights(values: readonly number[]): number {
-  if (values.length <= 1) return values[0] ?? 0;
-  let total = 0n;
-  let scale = 0;
-  for (const value of values) {
-    if (!Number.isFinite(value)) return NaN;
-    const [mantissa, exponent] = value.toString().split("e");
-    const [whole, fraction = ""] = mantissa!.split(".");
-    const places = fraction.length - Number(exponent ?? 0);
-    if (places > scale) {
-      total *= 10n ** BigInt(places - scale);
-      scale = places;
+/** Only combine the claims admitted by the caller, never the dependency edge. */
+export function sumReserveWeights(rows: readonly { weight: number; sourcePercentages?: readonly number[] }[]): number {
+  const percentages: number[] = [];
+  const fractions: number[] = [];
+  for (const row of rows) {
+    if (!Number.isFinite(row.weight)) return NaN;
+    if (row.sourcePercentages === undefined) {
+      fractions.push(row.weight);
+    } else {
+      for (const pct of row.sourcePercentages) percentages.push(pct);
     }
-    total += BigInt(whole! + fraction) * 10n ** BigInt(scale - places);
   }
-  return Number(`${total}e-${scale}`);
+  return reserveWeightFromPercentages(percentages, fractions);
 }
 
 function aggregateReserveDependencies(
@@ -103,7 +98,7 @@ function aggregateReserveDependencies(
   }
 
   return Array.from(aggregated.values(), ({ id, percentages, type, intermediary }) => ({
-    id, weight: sumReserveWeights(percentages) / 100, type,
+    id, weight: reserveWeightFromPercentages(percentages), type,
     ...(intermediary ? { intermediary } : {}),
   }));
 }

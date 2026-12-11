@@ -749,12 +749,17 @@ function concentratedParent(weight: number, {
 }
 
 describe("near-total admitted collateral parent limits", () => {
-  it("prices split and single 99% claims identically across row orders and retained fractional inputs", () => {
-    for (const percentages of [[99], [10.4, 88.6], [88.6, 10.4], [0.1, 64.1, 34.8], [34.8, 0.1, 64.1], Array<number>(25).fill(3.96)]) {
-      const reserves = percentages.map((pct, n) => ({
-        name: String(n), pct, risk: "low" as const, coinId: "collateral", depType: "collateral" as const,
-      }));
-      const rows = reserves.map(({ name, pct }) => claim(pct / 100, { exposureKey: name }));
+  function splitClaims(percentages: number[]) {
+    const reserves = percentages.map((pct, n) => ({
+      name: String(n), pct, risk: "low" as const, coinId: "collateral", depType: "collateral" as const,
+    }));
+    const rows = reserves.map(({ name, pct }) => claim(pct / 100, { exposureKey: name, sourcePercentages: [pct] }));
+    return { rows, reserves };
+  }
+
+  it("prices split and single 99% claims identically across row orders", () => {
+    for (const percentages of [[99], [16.08, 16.08, 16.08, 50.76], [10.4, 88.6], [88.6, 10.4], [0.1, 64.1, 34.8], [34.8, 0.1, 64.1], Array<number>(25).fill(3.96)]) {
+      const { rows, reserves } = splitClaims(percentages);
       expect(verifiedLiveInheritedExposures(reserveAsset(rows), { parentAssetId: "collateral" })).toEqual(rows);
       for (const [edge] of [deriveEffectiveDependencies({ reserves }), deriveEffectiveDependencies({}, { liveReserveSlices: reserves })]) {
         expect(edge!.weight).toBe(0.99);
@@ -763,12 +768,23 @@ describe("near-total admitted collateral parent limits", () => {
           .toMatchObject({ finalScore: 61, bindingCap: { source: "parent" } });
       }
     }
-    const retained = 10.4 / 100 + 88.6 / 100;
-    expect(concentratedParent(retained).score).toBe(61);
+  });
+
+  it("rejects a genuine shortfall at either gate", () => {
+    // Both final slices divide to the same binary64 weight. Even the smaller
+    // shortfall in the last case rounds to 99 if summed as a JS number.
+    expect(50.75999999999999 / 100).toBe(50.76 / 100);
+    for (const split of [[98.99999999999999], [16.08, 16.08, 16.08, 50.75999999999999], [98, 0.9999999999999999]]) {
+      const { rows, reserves } = splitClaims(split);
+      const weight = deriveEffectiveDependencies({ reserves })[0]!.weight;
+      expect(concentratedParent(weight, { rows: [claim(1)] }).required).toBe(false);
+      expect(concentratedParent(1, { rows }).required).toBe(false);
+      expect(verifiedLiveInheritedExposures(reserveAsset(rows), { parentAssetId: "collateral" })).toBeUndefined();
+    }
   });
 
   it("requires each admitted total independently and respects serial limits and cycles", () => {
-    const below = 0.99 - Number.EPSILON;
+    const below = 98.99999999999999 / 100;
     expect(concentratedParent(below, { rows: [claim(1)] }).required).toBe(false);
     for (const rows of [
       [claim(below)], [claim(0.6), claim(0.4, { trackedAssetId: "dust" })],

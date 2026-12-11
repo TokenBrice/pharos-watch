@@ -13,6 +13,7 @@ import { ReserveIntermediarySchema } from "./reserves";
 import {
   DependencyTypeSchema,
   defaultV9DependencyEconomicRole,
+  reserveWeightFromPercentages,
   V9DependencyEconomicRoleSchema,
 } from "./dependency-types";
 import { V9PathKindSchema, V9ReasonCodeSchema, V9ReasonOwnerDomainSchema } from "./safety-score-v9";
@@ -420,6 +421,7 @@ const V9ReserveExposureFactV2Schema = z
     factorStatuses: V9ReserveFactorStatusesSchema.optional(),
     name: CanonicalTextSchema,
     weight: PositiveFractionSchema,
+    sourcePercentages: z.array(z.number().nonnegative()).min(1).optional(),
     trackedAssetId: CanonicalTextSchema.nullable(),
     selfReferential: z.literal(true).optional(),
     assetClass: V9ReserveAssetClassSchema.nullable(),
@@ -431,6 +433,9 @@ const V9ReserveExposureFactV2Schema = z
   })
   .strict()
   .superRefine((exposure, ctx) => {
+    if (exposure.sourcePercentages && reserveWeightFromPercentages(exposure.sourcePercentages) !== exposure.weight) {
+      issue(ctx, ["sourcePercentages"], "Source percentages must reconcile to the admitted exposure weight");
+    }
     if (exposure.selfReferential && exposure.trackedAssetId !== null) {
       issue(ctx, ["trackedAssetId"], "Self-referential reserve exposure cannot link to backing");
     }

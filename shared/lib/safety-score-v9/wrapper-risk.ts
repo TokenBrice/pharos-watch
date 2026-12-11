@@ -58,6 +58,6 @@ export function resolveV9SingleCollateralParent(
       (exposure.factorStatuses?.assetClass?.observationState ?? "known") === "known" &&
       exposure.factorStatuses?.assetClass?.applicability.state !== "unresolved"
     );
-    return meetsV9ParentWeight(sumReserveWeights(claims.map((exposure) => exposure.weight)));
+    return meetsV9ParentWeight(sumReserveWeights(claims));
   });
 }

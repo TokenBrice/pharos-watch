@@ -541,12 +541,12 @@ function applyV9AssetPremium(
   if (appliedPoints <= 0) return trace;
 
   const adjustedCandidates = trace.caps.map<Omit<V9CapTrace, "binding">>(({ binding: _binding, ...cap }) => cap);
-  const quantizedUncapped = roundTo(adjustedPreCapRaw, 0);
+  const quantizedUncapped = Math.min(roundTo(adjustedPreCapRaw, 0), premium.maximumPublishedScore);
   const bindingCandidate =
     [...adjustedCandidates]
       .sort((left, right) => compareCapCandidates(left, right, policy))
       .find((cap) => cap.limit < quantizedUncapped) ?? null;
-  const finalScore = Math.min(quantizedUncapped, premium.maximumPublishedScore, bindingCandidate?.limit ?? SCORE_MAX);
+  const finalScore = Math.min(quantizedUncapped, bindingCandidate?.limit ?? SCORE_MAX);
   const caps = adjustedCandidates.map<V9CapTrace>((cap) => ({
     ...cap,
     binding: cap === bindingCandidate,
