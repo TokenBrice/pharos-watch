@@ -17,9 +17,11 @@ import {
   projectBlacklistStatus,
   projectGeniusProfile,
   projectMintAuthorityStatus,
+  validateClientList,
   validateGeniusComplianceProjection,
   validateListProjection,
 } from "../build-data/build-client-registry.mjs";
+import { decodeClientList } from "@shared/lib/stablecoins/client-list";
 import { TRACKED_SOURCE_COINS } from "@shared/lib/stablecoins/registry";
 import { resolveMintAuthorityStatusKind } from "@shared/lib/classification/mint-authority";
 import { resolveMechanismArchetype } from "@shared/lib/classification/resolve-mechanism-archetype";
@@ -58,17 +60,28 @@ function canonicalOrder(onTestFinished: TestContext["onTestFinished"], prefix: s
 const fiatFlags = { pegCurrency: "USD", backing: "fiat", governance: "centralized" } as const;
 
 describe("client registry field contract", () => {
-  it("keeps compact yield taxonomy identical to every source and generated detail sidecar", () => {
-    const { output, detailOutputs } = buildClientRegistryOutput();
-    const list = JSON.parse(output) as StablecoinClientListMeta[];
+  it("round-trips the list and preserves yield taxonomy and reader suspensions across both projections", () => {
+    const { output, listCoins, detailOutputs } = buildClientRegistryOutput();
+    const list = decodeClientList(JSON.parse(output));
+    expect(JSON.stringify(list)).toBe(JSON.stringify(listCoins));
+    const byId = new Map(list.map((coin) => [coin.id, coin]));
     const details = new Map<string, StablecoinClientDetailMeta>(
       detailOutputs.map((entry: { id: string; output: string }) => [entry.id, JSON.parse(entry.output)]),
     );
     for (const source of TRACKED_SOURCE_COINS) {
-      const compact = list.find((coin) => coin.id === source.id);
+      const compact = byId.get(source.id);
+      const detail = details.get(source.id);
       expect(compact, source.id).toBeDefined();
+      expect(detail, source.id).toBeDefined();
       expect(compact?.yieldType, source.id).toBe(source.yieldConfig?.yieldType);
-      expect(compact?.yieldType, source.id).toBe(details.get(source.id)?.yieldConfig?.yieldType);
+      expect(compact?.yieldType, source.id).toBe(detail?.yieldConfig?.yieldType);
+      if (source.liveReservesConfig?.suspended) {
+        for (const projected of [compact, detail]) {
+          expect(projected).not.toHaveProperty("liveReserveAdapter");
+          expect(projected).not.toHaveProperty("liveReservesConfig");
+        }
+        expect(detail?.reserves).toEqual(source.reserves);
+      }
     }
   });
 
@@ -171,42 +184,29 @@ describe("client registry field contract", () => {
     },
   );
 
-  it("omits every authored suspended reader from both generated client outputs", () => {
-    const suspendedCoins = TRACKED_SOURCE_COINS.filter((coin) => coin.liveReservesConfig?.suspended);
-    const { output, detailOutputs } = buildClientRegistryOutput();
-    const listCoins = JSON.parse(output) as StablecoinClientListMeta[];
-    for (const sourceCoin of suspendedCoins) {
-      const list = listCoins.find((coin) => coin.id === sourceCoin.id);
-      const detailOutput = detailOutputs.find((entry: { id: string; output: string }) => entry.id === sourceCoin.id);
-      expect(list).toBeDefined();
-      expect(detailOutput).toBeDefined();
-      const detail = JSON.parse(detailOutput!.output) as StablecoinClientDetailMeta;
-      for (const projected of [list!, detail]) {
-        expect(projected).not.toHaveProperty("liveReserveAdapter");
-        expect(projected).not.toHaveProperty("liveReservesConfig");
-      }
-      expect(detail.reserves).toEqual(sourceCoin.reserves);
+  it("distinguishes absent fields from null and rejects malformed or reordered rows", () => {
+    const fields = [["id"], ["id", "value"]];
+    const rows = [[0, "a"], [1, "b", null]];
+    const coins = [{ id: "a" }, { id: "b", value: null }];
+    const check = (asset: object) => validateClientList({ fields, rows, ...asset }, coins, ["a", "b"]);
+    expect(decodeClientList({ fields, rows })).toStrictEqual(coins);
+    expect(() => check({ fields: [["id"], ["id", "id"]] })).toThrow(/duplicate/);
+    for (const row of [[2, "a"], [0.5, "a"], [0, "a", null], [1, "a"]]) {
+      expect(() => check({ rows: [row] })).toThrow(/index or value count/);
     }
+    expect(() => check({ rows: rows.slice().reverse() })).toThrow(/canonical order/);
+    expect(() => check({ rows: [rows[0], [1, "b", false]] })).toThrow(/projection/);
   });
 
   it("rejects a length-preserving duplicate canonical ID before projecting either ordered output", ({ onTestFinished }) => {
     let projectionReads = 0;
-    const sourceCoins = [
-      {
-        id: "kept",
-        get symbol() {
-          projectionReads += 1;
-          return "KEPT";
-        },
+    const sourceCoins = ["kept", "replaced"].map((id) => ({
+      id,
+      get symbol() {
+        projectionReads += 1;
+        return id.toUpperCase();
       },
-      {
-        id: "replaced",
-        get symbol() {
-          projectionReads += 1;
-          return "REPLACED";
-        },
-      },
-    ];
+    }));
     const canonicalOrderJsonPath = canonicalOrder(onTestFinished, "pharos-client-registry-order-", ["kept", "kept"]);
 
     for (const build of [buildClientRegistryOutput, buildWorkerRuntimeRegistryOutput]) {
