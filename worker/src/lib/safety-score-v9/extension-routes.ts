@@ -962,6 +962,18 @@ export function redemptionSettlement(
   }
 }
 
+/** Keep null distinguishable from a reviewed fee exactly at the request ceiling. */
+export function resolveUnquotedRedemptionCostBps(
+  entry: RedemptionBackstopEntry,
+  requestedNotionalUsd: number,
+  fixedInput: Readonly<SafetyScoreV9CompilerInput>,
+): number | null {
+  const config = getRedemptionBackstopConfig(entry.stablecoinId);
+  return config
+    ? resolveV9RedemptionRouteCostBpsAtNotional(config, requestedNotionalUsd, entry.feeBps, fixedInput)
+    : entry.feeBps !== null && Number.isFinite(entry.feeBps) ? entry.feeBps : null;
+}
+
 function redemptionExecutionCosts(
   entry: RedemptionBackstopEntry,
   observation: ExitRouteObservation,
@@ -992,16 +1004,7 @@ function redemptionExecutionCosts(
       point.requestedNotionalUsd === observation.requestedNotionalUsd &&
         point.maxCostBps === observation.maxCostBps && observation.executionCostBps !== undefined
         ? observation.executionCostBps
-        : (config
-        ? resolveV9RedemptionRouteCostBpsAtNotional(
-            config,
-            point.requestedNotionalUsd,
-            entry.feeBps,
-            fixedInput,
-          )
-        : entry.feeBps !== null && Number.isFinite(entry.feeBps)
-          ? entry.feeBps
-          : null),
+        : resolveUnquotedRedemptionCostBps(entry, point.requestedNotionalUsd, fixedInput),
   );
 }
 
