@@ -19,7 +19,9 @@
  *      0 violations, and Control <= 25 under both expiry and retirement.
  *   5. Remove a single common-mode signal at fixed supply and re-add it.
  *      Duplicating or reordering the same evidence must be score-neutral.
- *   6. Negative self-test: verifies `detectMonotonicityViolations` catches a
+ *   6. Expire oracle profiles and their applicability reviews independently.
+ *      Neither may raise Control, even when a binding cap hides the change.
+ *   7. Negative self-test: verifies `detectMonotonicityViolations` catches a
  *      counterfactual removed-evidence rise and rejects mismatched `fixedInput`
  *      / missing `evaluatedSet.assets` with `CliUsageError` (exit 2).
  */
@@ -1106,6 +1108,36 @@ async function runSweeps(
     }
   }
   sweeps.push(bindingExpirySweep, bindingRetiredSweep);
+
+  // Change only the targeted evidence. Advancing the global clock would also
+  // expire unrelated reviews and change the meaning of this comparison.
+  const controlBefore = new Map(baseline.evaluatedSet.assets.map(a => [a.assetId, a.scoreInput.pillars.control.score]));
+  for (const scope of ["profile", "applicability"] as const) {
+    const reviewedAt = "2020-01-01";
+    const lapse = cloneMetaMap((_id, meta) => {
+      const profile = meta.oracleRisk;
+      if (!profile?.reviewedAt) return null;
+      if (scope === "profile") return { ...meta, oracleRisk: { ...profile, reviewedAt } };
+      if (profile.paths?.some(path => path.applicability)) {
+        const paths = profile.paths.map(path => path.applicability
+          ? { ...path, applicability: { ...path.applicability, reviewedAt } }
+          : path);
+        return { ...meta, oracleRisk: { ...profile, paths } };
+      }
+      if (!profile.branchApplicability) return null;
+      return { ...meta, oracleRisk: { ...profile, branchApplicability: { ...profile.branchApplicability, reviewedAt } } };
+    });
+    const name = `oracle-${scope}-expiry`;
+    if (!lapse.mutatedCount) throw new Error(`${name} found no reviewed profiles`);
+    const candidate = await runCandidate(lapse.metaById);
+    const result = summarizeSweep(name, lapse.mutatedCount, baseline, candidate);
+    for (const asset of candidate.evaluatedSet.assets) {
+      const prior = controlBefore.get(asset.assetId);
+      const next = asset.scoreInput.pillars.control.score;
+      if (prior != null && next != null && next > prior) result.scoreRises.push(`${asset.assetId}:Control ${prior}->${next}`);
+    }
+    sweeps.push(result);
+  }
 
   return sweeps;
 }
