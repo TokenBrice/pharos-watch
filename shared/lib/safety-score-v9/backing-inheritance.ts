@@ -34,7 +34,7 @@ function verifiedLiveParentDenominatedExposures(
       exposure.trackedAssetId !== inherited.parentAssetId ||
       !Number.isFinite(exposure.weight) || exposure.weight < 0)
   ) return undefined;
-  const weight = sumReserveWeights(exposures.map((exposure) => exposure.weight));
+  const weight = sumReserveWeights(exposures);
   const residualWeight = (asset.reserveResiduals ?? []).reduce((sum, residual) => sum + residual.weight, 0);
   return meetsV9ParentWeight(weight) &&
     weight + residualWeight <= 1 + SCORE_EPSILON ? exposures : undefined;
