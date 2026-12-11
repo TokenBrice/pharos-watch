@@ -41,6 +41,13 @@ function stablecoinsCache(peggedAssets: unknown[], now: number) {
   return stablecoinsCacheRow(JSON.stringify({ peggedAssets }), now);
 }
 
+const comparisonStatus = (assets: unknown[], now: number) =>
+  getStatus(statusLoadersD1([stablecoinsCache(assets, now)]), { coingeckoApiKey: "cg-test-key" });
+const tetherQuote = (priceSource: string, priceConfidence: string) =>
+  peggedAsset("usdt-tether", { name: "Tether", symbol: "USDT", geckoId: "tether", priceSource, priceConfidence });
+const llamaQuote = (id: string, name: string, symbol: string, geckoId: string, options: { frozen?: boolean } = {}) =>
+  peggedAsset(id, { name, symbol, geckoId, ...options, price: 0.9, priceSource: "defillama", priceConfidence: "single-source" });
+
 const singleUsdt = (circulating = 100_000_000) => [{ id: "usdt-tether", symbol: "USDT", price: 1.0, circulating: { peggedUSD: circulating } }];
 
 describe("handleStatus", () => {
@@ -61,7 +68,7 @@ describe("handleStatus", () => {
         "paypal-usd": { usd: 20, last_updated_at: now - 60 },
       })),
     }]);
-    const body = await getStatus(statusLoadersD1([stablecoinsCache(assets, now)]), { coingeckoApiKey: "cg-test-key" });
+    const body = await comparisonStatus(assets, now);
     if (malformed) {
       expect(body.coingeckoPriceDiff).toBeNull();
       expect(body.sectionErrors).toHaveProperty("coingeckoPriceDiff");
@@ -76,15 +83,15 @@ describe("handleStatus", () => {
   it("surfaces tracked CoinGecko price mismatches above threshold", async () => {
     const now = nowSec();
     const assets = [
-      peggedAsset("usdt-tether", { name: "Tether", symbol: "USDT", geckoId: "tether", priceSource: "coingecko+defillama-list", priceConfidence: "high" }),
-      peggedAsset("pyusd-paypal", { name: "PayPal USD", symbol: "PYUSD", geckoId: "paypal-usd", frozen: true, price: 0.9, priceSource: "defillama", priceConfidence: "single-source" }),
+      tetherQuote("coingecko+defillama-list", "high"),
+      llamaQuote("pyusd-paypal", "PayPal USD", "PYUSD", "paypal-usd", { frozen: true }),
       { id: "buck-buck-assets", name: "Buck", symbol: "BUCK", geckoId: "buck-2", frozen: true, price: 1, priceSource: "coinmarketcap", priceConfidence: "fallback", circulating: { peggedUSD: 4_600 }, chainCirculating: {}, chains: [] },
     ];
     fixtureMockFetch([{
       match: "/simple/price",
       body: { tether: { usd: 1, last_updated_at: now - 60 }, "paypal-usd": { usd: 1, last_updated_at: now - 60 }, "buck-2": { usd: 0.09 } },
     }]);
-    const body = await getStatus(statusLoadersD1([stablecoinsCache(assets, now)]), { coingeckoApiKey: "cg-test-key" });
+    const body = await comparisonStatus(assets, now);
 
     expect(body.coingeckoPriceDiff).toMatchObject({ trackedWithGeckoId: 2, comparedCoins: 2, mismatchedCount: 1, thresholdPct: 5 });
     expect(body.coingeckoPriceDiff?.rows[0]).toMatchObject({
@@ -98,10 +105,10 @@ describe("handleStatus", () => {
   it("only compares CoinGecko quotes with valid current upstream timestamps", async () => {
     const now = nowSec();
     const assets = [
-      peggedAsset("usdt-tether", { name: "Tether", symbol: "USDT", geckoId: "tether", priceSource: "coingecko+defillama-list", priceConfidence: "high" }),
-      peggedAsset("pyusd-paypal", { name: "PayPal USD", symbol: "PYUSD", geckoId: "paypal-usd", price: 0.9, priceSource: "defillama", priceConfidence: "single-source" }),
-      peggedAsset("usdc-circle", { name: "USD Coin", symbol: "USDC", geckoId: "usd-coin", price: 0.9, priceSource: "defillama", priceConfidence: "single-source" }),
-      peggedAsset("usds-sky", { name: "USDS", symbol: "USDS", geckoId: "usds", price: 0.9, priceSource: "defillama", priceConfidence: "single-source" }),
+      tetherQuote("coingecko+defillama-list", "high"),
+      llamaQuote("pyusd-paypal", "PayPal USD", "PYUSD", "paypal-usd"),
+      llamaQuote("usdc-circle", "USD Coin", "USDC", "usd-coin"),
+      llamaQuote("usds-sky", "USDS", "USDS", "usds"),
     ];
     fixtureMockFetch([{
       match: "include_last_updated_at=true",
@@ -112,16 +119,16 @@ describe("handleStatus", () => {
         usds: { usd: 1, last_updated_at: now + 11 * 60 },
       },
     }]);
-    const body = await getStatus(statusLoadersD1([stablecoinsCache(assets, now)]), { coingeckoApiKey: "cg-test-key" });
+    const body = await comparisonStatus(assets, now);
 
     expect(body.coingeckoPriceDiff).toMatchObject({ trackedWithGeckoId: 4, comparedCoins: 1, mismatchedCount: 0, rows: [] });
   });
 
   it("surfaces CoinGecko comparison loader failures through sectionErrors", async () => {
     const now = nowSec();
-    const assets = [peggedAsset("usdt-tether", { name: "Tether", symbol: "USDT", geckoId: "tether", priceSource: "coingecko", priceConfidence: "single-source" })];
+    const assets = [tetherQuote("coingecko", "single-source")];
     fixtureMockFetch([{ match: "/simple/price", body: { error: "cg down" }, status: 503 }]);
-    const body = await getStatus(statusLoadersD1([stablecoinsCache(assets, now)]), { coingeckoApiKey: "cg-test-key" });
+    const body = await comparisonStatus(assets, now);
 
     expect(body.coingeckoPriceDiff).toBeNull();
     expect(body.sectionErrors.coingeckoPriceDiff).toEqual({
@@ -150,9 +157,9 @@ describe("handleStatus", () => {
   it("limits CoinGecko drift comparisons to active tracked Pharos assets", async () => {
     const now = nowSec();
     const assets = [
-      peggedAsset("usdt-tether", { name: "Tether", symbol: "USDT", geckoId: "tether", priceSource: "coingecko", priceConfidence: "single-source" }),
+      tetherQuote("coingecko", "single-source"),
       peggedAsset("usds-thestandard", { name: "TheStandard USD", symbol: "USDS", geckoId: "the-standard-usd", pegMechanism: "crypto-backed", price: 1.0001, priceSource: "coinbase+kraken", priceConfidence: "high", circulating: { peggedUSD: 10_000_000 } }),
-      peggedAsset("pyusd-paypal", { name: "PayPal USD", symbol: "PYUSD", geckoId: "paypal-usd", price: 0.9, priceSource: "defillama", priceConfidence: "single-source" }),
+      llamaQuote("pyusd-paypal", "PayPal USD", "PYUSD", "paypal-usd"),
     ];
     fixtureMockFetch([{
       match: "/simple/price",
@@ -162,7 +169,7 @@ describe("handleStatus", () => {
         "paypal-usd": { usd: 1, last_updated_at: now - 60 },
       },
     }]);
-    const body = await getStatus(statusLoadersD1([stablecoinsCache(assets, now)]), { coingeckoApiKey: "cg-test-key" });
+    const body = await comparisonStatus(assets, now);
 
     expect(body.coingeckoPriceDiff).toMatchObject({ trackedWithGeckoId: 2, comparedCoins: 2, mismatchedCount: 1 });
     expect(body.coingeckoPriceDiff?.rows).toEqual([

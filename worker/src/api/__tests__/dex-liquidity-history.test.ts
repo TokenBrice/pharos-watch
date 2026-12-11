@@ -7,6 +7,11 @@ import { handleDexLiquidityHistory, handleDexLiquidityChartHistory } from "../de
 import { summarizeDexVolumeWindow } from "@shared/lib/dex-volume-availability";
 import { DexLiquidityHistoryResponseSchema } from "@shared/types/dex-liquidity";
 
+function usdtHistory(rows: Record<string, unknown>[]) {
+  const db = mockD1([{ match: "dex_liquidity_history", rows }]);
+  return handleDexLiquidityHistory(db, new URL("https://x/api/dex-liquidity-history?stablecoin=usdt-tether"));
+}
+
 describe("handleDexLiquidityHistory", () => {
   const row = makeDexLiquidityHistoryRow();
 
@@ -39,10 +44,9 @@ describe("handleDexLiquidityHistory", () => {
     { coverage_class: "primary", coverage_confidence: 2 },
   ])("isolates a malformed historical coverage point %j", async (coverage) => {
     const badDate = row.snapshot_date + 86_400;
-    const db = mockD1([{ match: "dex_liquidity_history", rows: [
+    const res = await usdtHistory([
       row, makeDexLiquidityHistoryRow({ snapshot_date: badDate, ...coverage }),
-    ] }]);
-    const res = await handleDexLiquidityHistory(db, new URL("https://x/api/dex-liquidity-history?stablecoin=usdt-tether"));
+    ]);
     const body = DexLiquidityHistoryResponseSchema.parse(await readJsonResponse(res, 200));
     expect(body).toHaveLength(2);
     expect(body[0].score).toBe(row.liquidity_score);
@@ -55,11 +59,7 @@ describe("handleDexLiquidityHistory", () => {
   });
 
   it("returns 200 with history array", async () => {
-    const db = mockD1([{ match: "dex_liquidity_history", rows: [row] }]);
-    const res = await handleDexLiquidityHistory(
-      db,
-      new URL("https://x/api/dex-liquidity-history?stablecoin=usdt-tether"),
-    );
+    const res = await usdtHistory([row]);
     const body = (await readJsonResponse(res, 200)) as Array<{
       tvl: number;
       volume24h: number;
@@ -116,11 +116,7 @@ describe("handleDexLiquidityHistory", () => {
         },
       }),
     });
-    const db = mockD1([{ match: "dex_liquidity_history", rows: [withSummary] }]);
-    const res = await handleDexLiquidityHistory(
-      db,
-      new URL("https://x/api/dex-liquidity-history?stablecoin=usdt-tether"),
-    );
+    const res = await usdtHistory([withSummary]);
     const body = (await res.json()) as Array<Record<string, unknown>>;
     expect(body[0]).toMatchObject({
       exitRouteObservations: [{ routeId: "dex:test", scoreEligible: false }],
@@ -129,43 +125,24 @@ describe("handleDexLiquidityHistory", () => {
   });
 
   it("returns 200 with empty array when no data", async () => {
-    const db = mockD1([{ match: "dex_liquidity_history", rows: [] }]);
-    const res = await handleDexLiquidityHistory(
-      db,
-      new URL("https://x/api/dex-liquidity-history?stablecoin=usdt-tether"),
-    );
+    const res = await usdtHistory([]);
     const body = await readJsonResponse(res, 200);
     expect(body).toEqual([]);
   });
 
   it("passes the stored methodology_version through unchanged", async () => {
-    const db = mockD1([
-      { match: "dex_liquidity_history", rows: [makeDexLiquidityHistoryRow({ methodology_version: "5.91" })] },
-    ]);
-    const res = await handleDexLiquidityHistory(
-      db,
-      new URL("https://x/api/dex-liquidity-history?stablecoin=usdt-tether"),
-    );
+    const res = await usdtHistory([makeDexLiquidityHistoryRow({ methodology_version: "5.91" })]);
     const body = (await res.json()) as Array<{ methodologyVersion: string }>;
     expect(body[0]?.methodologyVersion).toBe("5.91");
   });
 
   it("marks low-confidence snapshots as informational rather than trendworthy", async () => {
-    const db = mockD1([
-      {
-        match: "dex_liquidity_history",
-        rows: [
-          makeDexLiquidityHistoryRow({
-            coverage_class: "fallback",
-            coverage_confidence: 0.5,
-          }),
-        ],
-      },
+    const res = await usdtHistory([
+      makeDexLiquidityHistoryRow({
+        coverage_class: "fallback",
+        coverage_confidence: 0.5,
+      }),
     ]);
-    const res = await handleDexLiquidityHistory(
-      db,
-      new URL("https://x/api/dex-liquidity-history?stablecoin=usdt-tether"),
-    );
     const body = (await res.json()) as Array<{
       liquidityEvidenceClass: string;
       hasMeasuredLiquidityEvidence: boolean;
@@ -182,29 +159,20 @@ describe("handleDexLiquidityHistory", () => {
       JSON.stringify({
         "24h": summarizeDexVolumeWindow(pools, "24h", { asOfSec, maxObservationAgeSec: 86_400 }).availability,
       });
-    const db = mockD1([
+    const res = await usdtHistory([
+      makeDexLiquidityHistoryRow({ total_volume_24h_usd: 7_000, snapshot_date: asOfSec - 3 * 86_400 }),
       {
-        match: "dex_liquidity_history",
-        rows: [
-          makeDexLiquidityHistoryRow({ total_volume_24h_usd: 7_000, snapshot_date: asOfSec - 3 * 86_400 }),
-          {
-            ...makeDexLiquidityHistoryRow({ total_volume_24h_usd: 0, snapshot_date: asOfSec - 2 * 86_400 }),
-            volume_availability_json: availability([{ volumeUsd: 0, observedAtSec: asOfSec - 60 }]),
-          },
-          {
-            ...makeDexLiquidityHistoryRow({ total_volume_24h_usd: 4_000, snapshot_date: asOfSec - 86_400 }),
-            volume_availability_json: availability([
-              { volumeUsd: 4_000, observedAtSec: asOfSec - 60 },
-              { volumeUsd: 9_000, observedAtSec: asOfSec - 180 * 3600 },
-            ]),
-          },
-        ],
+        ...makeDexLiquidityHistoryRow({ total_volume_24h_usd: 0, snapshot_date: asOfSec - 2 * 86_400 }),
+        volume_availability_json: availability([{ volumeUsd: 0, observedAtSec: asOfSec - 60 }]),
+      },
+      {
+        ...makeDexLiquidityHistoryRow({ total_volume_24h_usd: 4_000, snapshot_date: asOfSec - 86_400 }),
+        volume_availability_json: availability([
+          { volumeUsd: 4_000, observedAtSec: asOfSec - 60 },
+          { volumeUsd: 9_000, observedAtSec: asOfSec - 180 * 3600 },
+        ]),
       },
     ]);
-    const res = await handleDexLiquidityHistory(
-      db,
-      new URL("https://x/api/dex-liquidity-history?stablecoin=usdt-tether"),
-    );
     const body = (await res.json()) as Array<Record<string, unknown>>;
     expect(DexLiquidityHistoryResponseSchema.safeParse(body).success).toBe(true);
     // Legacy: historical number kept, no completeness claimed.

@@ -58,6 +58,17 @@ const { handleStablecoinDetail } = await import("../stablecoin-detail");
 const { handleStablecoinLiveSummary } = await import("../stablecoin-live-summary");
 const config = { stablecoinId: "xaut-tether", geckoId: "tether-gold", protocolSlug: "tether-gold", pegType: "peggedGOLD" };
 const pending: Promise<unknown>[] = [];
+function commodityDetail(rows: Record<string, unknown>[] = [], cached: Parameters<typeof createDetailResponseHelpers>[0]["cached"] = null) {
+  const db = mockD1([
+    { match: "FROM supply_history", rows },
+    { match: "", rows: [], allowUnused: true },
+  ]);
+  return createDetailResponseHelpers({
+    db, stablecoinId: config.stablecoinId, pegType: config.pegType, cached,
+    execCtx: { waitUntil: (promise: Promise<unknown>) => { pending.push(promise); } } as ExecutionContext,
+  });
+}
+
 const fixtures = createLatestSchemaFixtureTracker();
 afterEach(async () => { await Promise.all(pending.splice(0)); fixtures.closeAll(); vi.restoreAllMocks(); });
 
@@ -103,12 +114,7 @@ describe("fetchCommodityTokens", () => {
         tvl: [{ date: day1, totalLiquidityUSD: null }, { date: day2, totalLiquidityUSD: 500_000 }],
       }), { status: 200 }));
 
-    const tokens = await fetchCommodityTokens({
-      stablecoinId: "xaut-tether",
-      geckoId: "tether-gold",
-      protocolSlug: "tether-gold",
-      pegType: "peggedGOLD",
-    });
+    const tokens = await fetchCommodityTokens({ ...config });
 
     expect(tokens).toMatchObject([{
       date: day2,
@@ -134,12 +140,7 @@ describe("fetchCommodityTokens", () => {
         new Response(JSON.stringify({ market_data: { circulating_supply: 1_000 } }), { status: 200 }),
       );
 
-    const tokens = await fetchCommodityTokens({
-      stablecoinId: "xaut-tether",
-      geckoId: "tether-gold",
-      protocolSlug: "tether-gold",
-      pegType: "peggedGOLD",
-    });
+    const tokens = await fetchCommodityTokens({ ...config });
 
     expect(tokens).toMatchObject([
       {
@@ -162,12 +163,7 @@ describe("fetchCommodityTokens", () => {
       .mockResolvedValueOnce(new Response(JSON.stringify({ error: "bad gateway" }), { status: 502 }))
       .mockResolvedValueOnce(new Response(JSON.stringify({ market_data: {} }), { status: 200 }));
 
-    const tokens = await fetchCommodityTokens({
-      stablecoinId: "xaut-tether",
-      geckoId: "tether-gold",
-      protocolSlug: "tether-gold",
-      pegType: "peggedGOLD",
-    });
+    const tokens = await fetchCommodityTokens({ ...config });
 
     expect(tokens).toEqual([]);
   });
@@ -226,14 +222,7 @@ describe("fetchCommodityTokens", () => {
   });
 
   it.each([null, 0])("retains D1 USD history when price %s cannot supply native units", async (price) => {
-    const detail = createDetailResponseHelpers({
-      db: mockD1([
-        { match: "FROM supply_history", rows: [{ snapshot_date: 100, circulating_usd: 100, price }] },
-        { match: "", rows: [], allowUnused: true },
-      ]),
-      stablecoinId: config.stablecoinId, pegType: config.pegType, cached: null,
-      execCtx: { waitUntil: (promise: Promise<unknown>) => { pending.push(promise); } } as ExecutionContext,
-    });
+    const detail = commodityDetail([{ snapshot_date: 100, circulating_usd: 100, price }]);
     const response = await detail.trySupplyHistoryFallback("commodity-history-empty");
     expect(await response!.json()).toMatchObject({ tokens: [
       { date: 100, totalCirculatingUSD: { peggedGOLD: 100 }, totalCirculating: {} },
@@ -242,15 +231,10 @@ describe("fetchCommodityTokens", () => {
 
   it.each(["supply", "stale", "error"] as const)("serves %s after thrown upstream work", async (mode) => {
     fetchWithRetryMock.mockRejectedValue(new Error("upstream unavailable"));
-    const db = mockD1([
-      { match: "FROM supply_history", rows: mode === "supply" ? [{ snapshot_date: 100, circulating_usd: 200, circulating_native: 50 }] : [] },
-      { match: "", rows: [], allowUnused: true },
-    ]);
-    const detail = createDetailResponseHelpers({
-      db, stablecoinId: config.stablecoinId, pegType: config.pegType,
-      cached: mode === "stale" ? { value: JSON.stringify({ commodityHistoryVersion: 3, tokens: [{ date: 50 }] }), updatedAt: 50 } : null,
-      execCtx: { waitUntil: (promise: Promise<unknown>) => { pending.push(promise); } } as ExecutionContext,
-    });
+    const detail = commodityDetail(
+      mode === "supply" ? [{ snapshot_date: 100, circulating_usd: 200, circulating_native: 50 }] : [],
+      mode === "stale" ? { value: JSON.stringify({ commodityHistoryVersion: 3, tokens: [{ date: 50 }] }), updatedAt: 50 } : null,
+    );
     const response = await handleCommodityDetail(config, detail);
     expect(response.status).toBe(mode === "error" ? 502 : 200);
     if (mode === "supply") {
@@ -283,15 +267,7 @@ describe("commodity detail missing upstream history", () => {
         totalCirculating: { peggedGOLD: 200_000 },
       }],
     });
-    const db = mockD1([
-      { match: "FROM supply_history", rows: [] },
-      { match: "", rows: [], allowUnused: true },
-    ]);
-    const detail = createDetailResponseHelpers({
-      db, stablecoinId: config.stablecoinId, pegType: config.pegType,
-      cached: { value: cachedBody, updatedAt: now - 3_600 },
-      execCtx: { waitUntil: (promise: Promise<unknown>) => { pending.push(promise); } } as ExecutionContext,
-    });
+    const detail = commodityDetail([], { value: cachedBody, updatedAt: now - 3_600 });
 
     const response = await handleCommodityDetail(config, detail);
 
@@ -307,14 +283,7 @@ describe("commodity detail missing upstream history", () => {
   it("returns an unavailable error instead of an empty 200 when no retained cache exists", async () => {
     fetchJsonWithRetryMock.mockReset();
     fetchJsonWithRetryMock.mockResolvedValue(null);
-    const db = mockD1([
-      { match: "FROM supply_history", rows: [] },
-      { match: "", rows: [], allowUnused: true },
-    ]);
-    const detail = createDetailResponseHelpers({
-      db, stablecoinId: config.stablecoinId, pegType: config.pegType, cached: null,
-      execCtx: { waitUntil: (promise: Promise<unknown>) => { pending.push(promise); } } as ExecutionContext,
-    });
+    const detail = commodityDetail();
 
     const response = await handleCommodityDetail(config, detail);
 
