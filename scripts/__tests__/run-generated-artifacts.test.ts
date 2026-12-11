@@ -19,7 +19,7 @@ import {
 } from "../maintenance/run-generated-artifacts";
 import { selectChangedGeneratedArtifactIds } from "../ci/select-generated-artifacts.mts";
 import pkg from "../../package.json";
-import { withTempRepo } from "./helpers/test-state";
+import { withEnv, withTempRepo } from "./helpers/test-state";
 import * as v9 from "../maintenance/generate-safety-score-v9-evaluation-build-manifest";
 import * as shock from "../maintenance/generate-safety-score-v9-shock-coverage-registry";
 import * as automationRegistry from "../lib/automation-registry.mjs";
@@ -29,7 +29,7 @@ import { collectModuleSpecifiers, resolveModuleSpecifier } from "../lib/pr-impor
 import { V9_SCORE_INPUT_DATA_PATHS } from "../lib/safety-score-v9-evaluation-inputs.mts";
 import { buildGeneratedArtifactPhases as phases, GENERATED_ARTIFACT_REGISTRY, selectCheckableArtifactIds } from "../lib/automation-registry.mjs";
 import { tmpdir } from "node:os";
-import { refreshArtifactsIfChanged } from "../test/ensure-fresh-stablecoin-artifacts";
+import ensureFresh, { refreshArtifactsIfChanged, stablecoinWorkspaceDigest } from "../test/ensure-fresh-stablecoin-artifacts";
 import { assertBootstrapTrackedOutputsUnchanged } from "../lib/bootstrap-tracked-outputs.mts";
 import { collectStagedFiles } from "../lib/changed-files.mts";
 import {
@@ -410,135 +410,118 @@ describe("cold-output producer deps", () => {
 });
 
 describe("stablecoin artifact bootstrap", () => {
-  it("skips unchanged trees and rebuilds for source edits/deletions and missing/corrupt outputs", async () => {
-    const root = mkdtempSync(join(tmpdir(), "pharos-artifact-freshness-"));
-    try {
-      const inputs = join(root, "inputs");
-      const outputs = join(root, "outputs");
-      mkdirSync(inputs);
-      mkdirSync(outputs);
-      const source = join(inputs, "coin.json");
-      const detail = join(outputs, "coin.generated.json");
-      writeFileSync(source, "original");
-      writeFileSync(detail, "stale");
-      // Rewriting existing details does not update the containing directory's mtime.
-      utimesSync(outputs, new Date(0), new Date(0));
-      const build = vi.fn(() => {
-        writeFileSync(detail, existsSync(source) ? readFileSync(source) : "removed");
+  it("reuses a verified restore and regenerates on missing evidence, changed inputs or damaged details", () =>
+    withTempRepo("prepared", {
+      source: "good", "details/coin": "good",
+      "build.mjs": 'import { copyFileSync } from "node:fs"; copyFileSync(import.meta.dirname + "/source", import.meta.dirname + "/details/coin");',
+    }, async (root) => {
+      const path = relative(process.cwd(), root);
+      using _registry = vi.spyOn(automationRegistry, "selectGeneratedArtifacts").mockReturnValue([{
+        id: relative(resolve(".cache/vitest-stablecoin-artifacts"), join(root, "test")),
+        sourcePaths: [join(path, "source")], outputPaths: [join(path, "details")], script: join(path, "build.mjs"),
+      }]);
+      const detail = join(root, "details/coin");
+      const stamp = join(root, "test.stamp");
+      const key = "PHAROS_STABLECOIN_WORKSPACE_DIGEST";
+      await withEnv(key, stablecoinWorkspaceDigest(), async () => {
+        utimesSync(detail, 0, 0);
+        await ensureFresh();
+        expect(statSync(detail).mtimeMs).toBe(0);
+        expect(existsSync(stamp)).toBe(false);
+        writeFileSync(detail, "evil");
+        utimesSync(detail, 0, 0);
+        await ensureFresh();
+        expect(readFileSync(detail, "utf8")).toBe("good");
+        rmSync(detail);
+        await ensureFresh();
+        expect(readFileSync(detail, "utf8")).toBe("good");
+        writeFileSync(join(root, "source"), "edit");
+        await ensureFresh();
+        expect(readFileSync(detail, "utf8")).toBe("edit");
       });
-      const refresh = () => refreshArtifactsIfChanged({
-        inputPaths: [inputs], artifactPaths: [outputs], cachePath: join(root, "cache/fresh.stamp"), build,
-      });
+      rmSync(stamp);
+      await withEnv(key, "", ensureFresh);
+      expect(existsSync(stamp)).toBe(true);
+    }));
 
-      await refresh();
-      await refresh();
+  const withTree = (run: (tree: ReturnType<typeof fixture>) => Promise<void>) =>
+    withTempRepo("fresh", { "inputs/coin": "original", "outputs/coin": "stale" }, (root) => run(fixture(root)));
+
+  function fixture(root: string) {
+    const inputs = join(root, "inputs"), outputs = join(root, "outputs");
+    const cachePath = join(root, "cache/fresh.stamp");
+    return {
+      source: join(inputs, "coin"), detail: join(outputs, "coin"), cachePath, lock: `${cachePath}.lock`,
+      refresh: (build: () => void | Promise<void>) =>
+        refreshArtifactsIfChanged({ inputPaths: [inputs], artifactPaths: [outputs], cachePath, build }),
+    };
+  }
+
+  it("skips unchanged trees and rebuilds for source edits/deletions and missing/corrupt outputs", () =>
+    withTree(async ({ source, detail, refresh }) => {
+      utimesSync(dirname(detail), 0, 0);
+      const build = vi.fn(() => writeFileSync(detail, existsSync(source) ? readFileSync(source) : "removed"));
+      await refresh(build);
+      await refresh(build);
       expect(build).toHaveBeenCalledTimes(1);
 
       writeFileSync(source, "edited");
-      await refresh();
+      await refresh(build);
       expect(readFileSync(detail, "utf8")).toBe("edited");
       rmSync(source);
-      await refresh();
+      await refresh(build);
       expect(readFileSync(detail, "utf8")).toBe("removed");
       rmSync(detail);
-      await refresh();
+      await refresh(build);
       expect(existsSync(detail)).toBe(true);
 
       const previous = statSync(detail);
       writeFileSync(detail, "corrupt");
       utimesSync(detail, previous.atime, previous.mtime);
-      await refresh();
-      await refresh();
+      await refresh(build);
+      await refresh(build);
       expect(readFileSync(detail, "utf8")).toBe("removed");
       expect(build).toHaveBeenCalledTimes(5);
-    } finally {
-      rmSync(root, { recursive: true, force: true });
-    }
-  });
+    }));
 
-  it("does not cache a failed build", async () => {
-    const root = mkdtempSync(join(tmpdir(), "pharos-artifact-freshness-"));
-    try {
-      const cachePath = join(root, "fresh.stamp");
-      await expect(refreshArtifactsIfChanged({
-        inputPaths: [], artifactPaths: [join(root, "missing.json")], cachePath,
-        build: () => { throw new Error("invalid source"); },
-      })).rejects.toThrow("invalid source");
-      expect(existsSync(cachePath)).toBe(false);
-    } finally {
-      rmSync(root, { recursive: true, force: true });
-    }
-  });
-
-  it("admits one bootstrap at a time and lets the waiter observe the winner's output", async () => {
-    const root = mkdtempSync(join(tmpdir(), "pharos-artifact-freshness-"));
-    try {
-      const inputs = join(root, "inputs");
-      const output = join(root, "out.json");
-      mkdirSync(inputs);
-      writeFileSync(join(inputs, "coin.json"), "source");
-      let active = 0;
-      let maxActive = 0;
+  it("admits one bootstrap and lets the waiter observe its output", () =>
+    withTree(async ({ refresh, detail, lock }) => {
+      rmSync(detail);
       const build = vi.fn(async () => {
-        active += 1;
-        maxActive = Math.max(maxActive, active);
-        await new Promise((resolveBuild) => setTimeout(resolveBuild, 120));
-        writeFileSync(output, "built");
-        active -= 1;
+        await new Promise((done) => setTimeout(done, 120));
+        writeFileSync(detail, "built");
       });
-      const refresh = () => refreshArtifactsIfChanged({
-        inputPaths: [inputs], artifactPaths: [output], cachePath: join(root, "cache/fresh.stamp"), build,
-      });
-      await Promise.all([refresh(), refresh()]);
+      await Promise.all([refresh(build), refresh(build)]);
       expect(build).toHaveBeenCalledTimes(1);
-      expect(maxActive).toBe(1);
-      expect(existsSync(join(root, "cache/fresh.stamp.lock"))).toBe(false);
-    } finally {
-      rmSync(root, { recursive: true, force: true });
-    }
-  });
+      expect(existsSync(lock)).toBe(false);
+    }));
 
-  it("releases the lock after a failed build and rejects inputs that change during the build", async () => {
-    const root = mkdtempSync(join(tmpdir(), "pharos-artifact-freshness-"));
-    try {
-      const inputs = join(root, "inputs");
-      const source = join(inputs, "coin.json");
-      const cachePath = join(root, "cache/fresh.stamp");
-      mkdirSync(inputs);
-      writeFileSync(source, "source");
-      await expect(refreshArtifactsIfChanged({
-        inputPaths: [inputs], artifactPaths: [], cachePath, build: () => { throw new Error("invalid source"); },
-      })).rejects.toThrow("invalid source");
-      expect(existsSync(`${cachePath}.lock`)).toBe(false);
-      await expect(refreshArtifactsIfChanged({
-        inputPaths: [inputs], artifactPaths: [], cachePath,
-        build: () => { writeFileSync(source, "edited while building, longer"); },
-      })).rejects.toThrow(/inputs changed during/);
+  it("releases the lock without stamping failed or incoherent builds", () =>
+    withTree(async ({ refresh, source, detail, cachePath, lock }) => {
+      rmSync(detail);
+      await expect(refresh(() => { throw new Error("invalid source"); })).rejects.toThrow("invalid source");
       expect(existsSync(cachePath)).toBe(false);
-      expect(existsSync(`${cachePath}.lock`)).toBe(false);
-    } finally {
-      rmSync(root, { recursive: true, force: true });
-    }
-  });
+      expect(existsSync(lock)).toBe(false);
+      await expect(refresh(() => writeFileSync(source, "edited while building"))).rejects.toThrow(/inputs changed during/);
+      expect(existsSync(cachePath)).toBe(false);
+      expect(existsSync(lock)).toBe(false);
+    }));
 
-  it("times out on a held lock without stealing it", async () => {
-    vi.useFakeTimers();
-    const root = mkdtempSync(join(tmpdir(), "pharos-artifact-freshness-"));
-    try {
-      const cachePath = join(root, "cache/fresh.stamp");
-      mkdirSync(`${cachePath}.lock`, { recursive: true });
+  it("times out on a held lock without stealing it", () =>
+    withTree(async ({ refresh, lock }) => {
+      mkdirSync(lock, { recursive: true });
       const build = vi.fn();
-      const pending = refreshArtifactsIfChanged({ inputPaths: [], artifactPaths: [], cachePath, build });
-      const assertion = expect(pending).rejects.toThrow(/Timed out/);
-      await vi.advanceTimersByTimeAsync(61_000);
-      await assertion;
-      expect(build).not.toHaveBeenCalled();
-      expect(existsSync(`${cachePath}.lock`)).toBe(true);
-    } finally {
-      vi.useRealTimers();
-      rmSync(root, { recursive: true, force: true });
-    }
-  });
+      vi.useFakeTimers();
+      try {
+        const assertion = expect(refresh(build)).rejects.toThrow(/Timed out/);
+        await vi.advanceTimersByTimeAsync(61_000);
+        await assertion;
+        expect(build).not.toHaveBeenCalled();
+        expect(existsSync(lock)).toBe(true);
+      } finally {
+        vi.useRealTimers();
+      }
+    }));
 });
 
 it("rejects bootstrap/cache repairs of a stale committed manifest, including staged repairs", () => {
