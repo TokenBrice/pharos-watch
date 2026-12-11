@@ -23,6 +23,7 @@ import { sha256HexFromUtf8Chunks } from "../sha256";
 import { stableJsonStringifyChunksV1 } from "../stable-json";
 import { isV9MaterialShare, v9StructuralSignalSharePct } from "./backing-primitives";
 import { assertV9FactSetCompiledInProcess } from "./compile";
+import { deploymentHoldingSlices } from "./control-bridge-join";
 import {
   buildV9DependencyEvaluationPlan,
   createV9DependencyResolutionContext,
@@ -250,6 +251,7 @@ export interface V9ConservativeShareBounds {
 
 export interface V9BridgeDomainExposure {
   shareBounds: V9ConservativeShareBounds;
+  holdingSlices?: V9StructuralSignal["holdingSlices"];
   reviewedTiers: readonly V9BridgeRouteTier[];
   reviewedTiersComplete: boolean;
 }
@@ -620,6 +622,7 @@ function summarizeBridgeDomainExposure(
     asset.supply.selectedBridgeRoutes.map((route) => [route.deploymentRouteKey, route]),
   );
   const lowerByDomain = new Map<string, number>();
+  const holdingsByDomain = new Map<string, NonNullable<V9StructuralSignal["holdingSlices"]>>();
   const tiersByDomain = new Map<string, Set<V9BridgeRouteTier>>();
   const validJoinedDeployments = new Set<string>();
   const lapsedBridgeDeployments = new Set<string>();
@@ -695,6 +698,11 @@ function summarizeBridgeDomainExposure(
       const joinedDomainDeployment = `${key}\u0000${control.deploymentKey}`;
       if (!joinedDomainDeployments.has(joinedDomainDeployment)) {
         lowerByDomain.set(key, (lowerByDomain.get(key) ?? 0) + selected.supplyShare);
+        if (selected.evidenceKind !== "upper-bound") {
+          const slices = holdingsByDomain.get(key) ?? [];
+          slices.push({ key: selected.deploymentRouteKey, share: selected.supplyShare });
+          holdingsByDomain.set(key, slices);
+        }
         joinedDomainDeployments.add(joinedDomainDeployment);
       }
     }
@@ -728,6 +736,7 @@ function summarizeBridgeDomainExposure(
         key,
         {
           shareBounds: { lower, upper },
+          holdingSlices: holdingsByDomain.get(key),
           reviewedTiers: [...(tiersByDomain.get(key) ?? [])].sort(compareText),
           reviewedTiersComplete: !unresolvedJoin && !unresolvedDomains.has(key),
         },
@@ -805,6 +814,30 @@ interface V9CommonModeShareInfo {
   share: number | null;
   mature: boolean;
   chainMaturityUnresolved?: boolean;
+}
+
+function commonModeHoldings(
+  asset: V9PlanningFacts | undefined,
+  domain: V9FailureDomainRef,
+  context: V9CommonModeContext,
+  deploymentKeys: readonly string[],
+  share: number,
+) {
+  if (!asset) return [];
+  if (domain.kind === "bridge-route") {
+    return context.bridgeExposureByDomain.get(domainKey(domain))?.holdingSlices ?? [];
+  }
+  if (domain.kind !== "chain") {
+    return deploymentHoldingSlices(asset, (row) => deploymentKeys.includes(row.deploymentRouteKey), share);
+  }
+  const chain = resolveChainId(domain.key) ?? domain.key.toLowerCase();
+  // A conservative unattributed addon is not a measured holding on this chain.
+  const chainShare = context.supplyExposure.shareBySlug.get(chain) ?? 0;
+  const slices = deploymentHoldingSlices(asset, (row) =>
+    resolveChainId(row.deploymentRouteKey.split(":")[0]!) === chain, chainShare);
+  const remainder = chainShare - slices.reduce((sum, slice) => sum + slice.share, 0);
+  if (remainder > 0) slices.push({ key: `chain-remainder:${chain}`, share: remainder });
+  return slices;
 }
 
 // Factored out of commonModeSignalSeverity so the reason-text builder in
@@ -1171,6 +1204,10 @@ export function commonModeSignalsByAsset(
                   ? `common-mode-slice:${assetId}:${key}`
                   : deploymentExposureKey(localDeploymentKeys),
               riskEventKey: deploymentRiskEventKey("common-mode", [key]),
+              ...(shareInfo?.share == null || severity === "low" ? {} : {
+                holdingSlices: commonModeHoldings(assetsById.get(assetId), group.failureDomain,
+                  context, localDeploymentKeys, shareInfo.share),
+              }),
             }
           : {}),
         recoveryPath:

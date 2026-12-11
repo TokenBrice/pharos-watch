@@ -1,6 +1,7 @@
 import { assertScore, compareText, domainKey, uniqueSorted } from "./primitives";
 import type { V9DeploymentControlFactV2 } from "../../types/safety-score-v9-facts";
 import type { V9StructuralSignal } from "../../types/safety-score-v9";
+import type { V9InfrastructureAllocation } from "../../types/safety-score-v9-public-trace";
 import type { V9ControlComponent } from "./control-primitives";
 
 export type V9EconomicLossScope = "access-only" | "deployment" | "reserve-claim" | "global-claim";
@@ -66,6 +67,10 @@ export interface V9ScopedRiskSignal {
   economicLossScope: V9EconomicLossScope;
   exposedScore: number;
   exposureShare: number | null;
+  /** Known supply rows, independent of failure identity. Omitted for an unlocated measured share. */
+  holdingSlices?: V9StructuralSignal["holdingSlices"];
+  /** A lapsed review is a ceiling, even when the underlying supply is measured. */
+  uncertainty?: boolean;
   reason: string;
 }
 
@@ -76,6 +81,7 @@ export interface V9ScopedRiskAdjustment {
   riskEventKey: string;
   failureDomainKey: string;
   nominalExposureShare: number;
+  allocation?: V9InfrastructureAllocation;
   exposureShare: number;
   exposedScore: number;
   scoreBefore: number;
@@ -95,92 +101,113 @@ interface V9CoalescedScopedRiskSignal extends V9ScopedRiskSignal {
   sourceSignalKeys: readonly string[];
 }
 
-function applyV9AllocatedScopedRiskAdjustments(
-  baseScore: number,
-  adjustments: readonly { exposureShare: number; exposedScore: number }[],
-): number {
-  assertScore(baseScore, "base score");
-  const totalExposureShare = adjustments.reduce((sum, adjustment) => {
-    assertScore(adjustment.exposedScore, "allocated exposed score");
-    if (
-      !Number.isFinite(adjustment.exposureShare) ||
-      adjustment.exposureShare < 0 ||
-      adjustment.exposureShare > 1
-    ) {
-      throw new Error("Safety Score v9 allocated exposure share must be between 0 and 1");
-    }
-    return sum + adjustment.exposureShare;
-  }, 0);
-  const normalization = totalExposureShare > 1 ? 1 / totalExposureShare : 1;
-  const totalAdjustment = adjustments.reduce((sum, adjustment) => {
-    const exposedScore = Math.min(baseScore, adjustment.exposedScore);
-    return sum + (baseScore - exposedScore) * adjustment.exposureShare * normalization;
-  }, 0);
-  return Math.max(0, baseScore - totalAdjustment);
-}
-
 function compareSignal(left: V9ScopedRiskSignal, right: V9ScopedRiskSignal): number {
   return (
     compareText(left.exposureKey, right.exposureKey) ||
     compareText(left.riskEventKey, right.riskEventKey) ||
     compareText(left.failureDomainKeys.join("+"), right.failureDomainKeys.join("+")) ||
-    compareText(left.signalKey, right.signalKey)
+    compareText(left.signalKey, right.signalKey) ||
+    left.exposedScore - right.exposedScore ||
+    (right.exposureShare ?? -1) - (left.exposureShare ?? -1) ||
+    compareText(left.reason, right.reason)
   );
 }
 
 function coalesceIdenticalDeploymentEvents(
-  baseScore: number,
   signals: readonly V9ScopedRiskSignal[],
 ): V9CoalescedScopedRiskSignal[] {
   const groups = new Map<string, V9ScopedRiskSignal[]>();
-  for (const signal of [...signals].sort(compareSignal)) {
-    const key = [
-      signal.economicLossScope,
-      signal.exposureKey,
-      signal.riskEventKey,
-      signal.exposureShare === null ? "unresolved" : "measured",
-    ].join("\u0000");
+  const extents = new Map<string, Set<number>>();
+  for (const signal of signals) {
+    // A narrower observation of the same event can be more severe. Retain
+    // both extents for the overlap calculation instead of choosing the
+    // largest standalone loss before accounting for competing events.
+    const event = [signal.exposureKey, signal.riskEventKey].join("\u0000");
+    if (signal.exposureShare !== null) {
+      const shares = extents.get(event) ?? new Set<number>();
+      extents.set(event, shares.add(signal.exposureShare));
+    }
+    const key = [event, signal.exposureShare ?? "unresolved"].join("\u0000");
     groups.set(key, [...(groups.get(key) ?? []), signal]);
   }
 
   return [...groups.values()].map((group) => {
     const selected = [...group].sort(
       (left, right) =>
-        modeledLoss(baseScore, right) - modeledLoss(baseScore, left) ||
+        left.exposedScore - right.exposedScore ||
         compareSignal(left, right),
     )[0]!;
+    const sourceSignalKeys = uniqueSorted(group.map((signal) => signal.signalKey));
+    // The public trace requires a unique adjustment key, even when one
+    // source reports both extents. Keep its attribution identity intact.
+    const event = [selected.exposureKey, selected.riskEventKey].join("\u0000");
+    const suffix = selected.exposureShare !== null && (extents.get(event)?.size ?? 0) > 1
+      ? `:share:${selected.exposureShare}` : "";
     return {
       ...selected,
-      signalKey: [...new Set(group.map((signal) => signal.signalKey))].sort().join("+"),
-      sourceSignalKeys: [...new Set(group.map((signal) => signal.signalKey))].sort(),
+      signalKey: sourceSignalKeys.join("+") + suffix,
+      sourceSignalKeys,
       failureDomainKeys: [...selected.failureDomainKeys].sort(),
     };
   }).sort(compareSignal);
 }
 
-function modeledLoss(baseScore: number, signal: V9ScopedRiskSignal): number {
-  if (signal.exposureShare === null) return 0;
-  return (baseScore - Math.min(baseScore, signal.exposedScore)) * signal.exposureShare;
+/** Events on the same holding are nested. Charge only the newly covered remainder. */
+function extendCoverage(covered: Map<string, number>, key: string, share: number): number {
+  const previous = covered.get(key) ?? 0;
+  if (previous >= share) return 0;
+  covered.set(key, share);
+  return share - previous;
 }
 
-function selectWorstEventPerExposure(
-  baseScore: number,
-  signals: readonly V9CoalescedScopedRiskSignal[],
-): V9CoalescedScopedRiskSignal[] {
-  const groups = new Map<string, V9CoalescedScopedRiskSignal[]>();
-  for (const signal of signals) {
-    groups.set(signal.exposureKey, [...(groups.get(signal.exposureKey) ?? []), signal]);
-  }
-  return [...groups.values()]
-    .map(
-      (group) =>
-        [...group].sort(
-          (left, right) =>
-            modeledLoss(baseScore, right) - modeledLoss(baseScore, left) ||
-            compareSignal(left, right),
-        )[0]!,
-    )
-    .sort(compareSignal);
+// Sum the same units in the same order even when a provider is represented
+// by several equal-quality signals instead of one aggregate.
+function unionShare(covered: Map<string, number>): number {
+  return [...covered.keys()].sort(compareText).reduce((sum, key) => sum + covered.get(key)!, 0);
+}
+
+/**
+ * At each loss threshold the known union is the sum of disjoint holding rows.
+ * Unlocated exposures can nest completely (at least the largest exposure or
+ * known union), or cover fresh units until supply runs out. Taking differences
+ * between successive unions charges the worst event on every shared unit.
+ */
+function allocateInfrastructure(signals: V9CoalescedScopedRiskSignal[]) {
+  const holdings = new Map<string, number>();
+  const unlocated = new Map<string, number>();
+  let fullOverlapUnion = 0;
+  let upperUnion = 0;
+  return signals.sort((a, b) => a.exposedScore - b.exposedScore || compareSignal(a, b)).map((signal) => {
+    const nominalExposureShare = signal.exposureShare!;
+    let located = 0;
+    let added = 0;
+    for (const { key, share } of signal.holdingSlices ?? []) {
+      located += share;
+      added += extendCoverage(holdings, key, share);
+    }
+    const knownUnion = unionShare(holdings);
+    if (knownUnion > 1 + 1e-6) throw new Error("Safety Score v9 holding partition exceeds supply");
+    const residual = nominalExposureShare - located;
+    const unlocatedShare = residual > Number.EPSILON * 8 * located ? residual : 0;
+    const potential = added + extendCoverage(unlocated, signal.exposureKey, unlocatedShare);
+    const exposureShare = Math.min(1 - upperUnion, nominalExposureShare, potential);
+    upperUnion = Math.min(1, knownUnion + unionShare(unlocated));
+    const lowerUnion = Math.min(upperUnion, Math.max(fullOverlapUnion, knownUnion, nominalExposureShare));
+    const fullOverlapShare = lowerUnion - fullOverlapUnion;
+    fullOverlapUnion = lowerUnion;
+    const measuredExposureShare = signal.holdingSlices === undefined
+      ? nominalExposureShare
+      : located > 0 || nominalExposureShare === 0 ? Math.min(located, nominalExposureShare) : null;
+    const allocation: V9InfrastructureAllocation = {
+      method: unlocated.size === 0 ? "holding-partition" : "worst-loss-first",
+      basis: signal.uncertainty || measuredExposureShare === null ||
+        (exposureShare > 0 && (fullOverlapShare === 0 || (signal.holdingSlices !== undefined && added === 0)))
+        ? "bounded-uncertainty" : "measured-adverse",
+      measuredExposureShare,
+      fullOverlapShare,
+    };
+    return { signal, nominalExposureShare, exposureShare, allocation, upperUnion, lowerUnion };
+  });
 }
 
 /**
@@ -192,7 +219,7 @@ function selectWorstEventPerExposure(
 export function resolveV9ScopedRisk(
   baseScore: number,
   rawSignals: readonly V9ScopedRiskSignal[],
-): V9ScopedRiskResolution {
+): V9ScopedRiskResolution & { fullOverlapScore: number } {
   assertScore(baseScore, "base score");
   for (const signal of rawSignals) {
     assertScore(signal.exposedScore, `exposed score for ${signal.signalKey}`);
@@ -201,6 +228,18 @@ export function resolveV9ScopedRisk(
       (!Number.isFinite(signal.exposureShare) || signal.exposureShare < 0 || signal.exposureShare > 1)
     ) {
       throw new Error(`Safety Score v9 exposure share for ${signal.signalKey} must be between 0 and 1`);
+    }
+    const seen = new Set<string>();
+    let located = 0;
+    for (const { key, share } of signal.holdingSlices ?? []) {
+      if (!key || seen.has(key) || !Number.isFinite(share) || share < 0 || share > 1) {
+        throw new Error(`Safety Score v9 invalid holding slice for ${signal.signalKey}`);
+      }
+      seen.add(key);
+      located += share;
+    }
+    if (located > (signal.exposureShare ?? 0) + 1e-6) {
+      throw new Error(`Safety Score v9 holding slices exceed exposure for ${signal.signalKey}`);
     }
   }
 
@@ -215,7 +254,7 @@ export function resolveV9ScopedRisk(
     if (signal.economicLossScope === "deployment") deploymentSignals.push(signal);
   }
 
-  const coalescedDeploymentSignals = coalesceIdenticalDeploymentEvents(baseScore, deploymentSignals);
+  const coalescedDeploymentSignals = coalesceIdenticalDeploymentEvents(deploymentSignals);
   const knownDeploymentSignals = coalescedDeploymentSignals.filter((signal) => {
     if (signal.exposureShare === null) {
       const { sourceSignalKeys: _sourceSignalKeys, ...unresolvedSignal } = signal;
@@ -224,28 +263,18 @@ export function resolveV9ScopedRisk(
     }
     return true;
   });
-  const selectedDeploymentSignals = selectWorstEventPerExposure(baseScore, knownDeploymentSignals);
-  const maximumNominalShareByExposure = new Map<string, number>();
-  for (const signal of knownDeploymentSignals) {
-    maximumNominalShareByExposure.set(
-      signal.exposureKey,
-      Math.max(maximumNominalShareByExposure.get(signal.exposureKey) ?? 0, signal.exposureShare!),
-    );
-  }
-  const totalNominalExposureShare = [...maximumNominalShareByExposure.values()].reduce(
-    (sum, share) => sum + share,
-    0,
-  );
-  const exposureNormalization =
-    totalNominalExposureShare > 1 ? 1 / totalNominalExposureShare : 1;
   const adjustments: V9ScopedRiskAdjustment[] = [];
   let score = baseScore;
-  for (const signal of selectedDeploymentSignals) {
-    const nominalExposureShare = signal.exposureShare!;
-    const exposureShare = nominalExposureShare * exposureNormalization;
-    const exposedScore = Math.min(baseScore, signal.exposedScore);
-    const adjustmentPoints = (baseScore - exposedScore) * exposureShare;
-    const scoreAfter = Math.max(0, score - adjustmentPoints);
+  let fullOverlapScore = baseScore;
+  let start = { score, fullOverlapScore, upperUnion: 0, lowerUnion: 0 };
+  const allocated = allocateInfrastructure(knownDeploymentSignals);
+  for (const [index, { signal, nominalExposureShare, exposureShare, allocation, upperUnion, lowerUnion }] of allocated.entries()) {
+    // Apply each severity to its entire band once. Splitting or merging a
+    // signal must not introduce intermediate rounding at a grade boundary.
+    const severity = Math.max(0, baseScore - signal.exposedScore);
+    const adjustmentPoints = severity * exposureShare;
+    const scoreAfter = Math.max(0, start.score - severity * (upperUnion - start.upperUnion));
+    fullOverlapScore = Math.max(0, start.fullOverlapScore - severity * (lowerUnion - start.lowerUnion));
     adjustments.push({
       signalKey: signal.signalKey,
       sourceSignalKeys: signal.sourceSignalKeys,
@@ -253,6 +282,7 @@ export function resolveV9ScopedRisk(
       riskEventKey: signal.riskEventKey,
       failureDomainKey: signal.failureDomainKeys.join("+"),
       nominalExposureShare,
+      allocation,
       exposureShare,
       exposedScore: signal.exposedScore,
       scoreBefore: score,
@@ -261,12 +291,15 @@ export function resolveV9ScopedRisk(
       reason: signal.reason,
     });
     score = scoreAfter;
+    if (signal.exposedScore !== allocated[index + 1]?.signal.exposedScore) {
+      start = { score, fullOverlapScore, upperUnion, lowerUnion };
+    }
   }
-  score = applyV9AllocatedScopedRiskAdjustments(baseScore, adjustments);
 
   return {
     baseScore,
     finalScore: score,
+    fullOverlapScore,
     adjustments,
     unresolvedDeploymentSignals,
   };

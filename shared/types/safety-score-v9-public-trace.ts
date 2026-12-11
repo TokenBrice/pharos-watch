@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { issue } from "./safety-schema-primitives";
+import { FractionSchema, issue } from "./safety-schema-primitives";
 import { isV9WitnessTextReference } from "./safety-score-v9-public-witness-texts";
 import { SafetyScoreV9HistoricalWrapperParentLimitSchema } from "./safety-score-v9-public-historical";
 import { AdmittedProviderRowExclusionSchema } from "./safety-score-v9-supply-attribution";
@@ -73,6 +73,14 @@ const SafetyScoreV9AggregationTraceSchema = z
     }
   });
 
+const V9InfrastructureAllocationSchema = z.object({
+  method: z.enum(["holding-partition", "worst-loss-first"]),
+  basis: z.enum(["measured-adverse", "bounded-uncertainty"]),
+  measuredExposureShare: FractionSchema.nullable(),
+  fullOverlapShare: FractionSchema,
+}).strict();
+export type V9InfrastructureAllocation = z.output<typeof V9InfrastructureAllocationSchema>;
+
 const SafetyScoreV9DeploymentAdjustmentSchema = z
   .object({
     signalKey: z.string().min(1),
@@ -80,8 +88,10 @@ const SafetyScoreV9DeploymentAdjustmentSchema = z
     exposureKey: z.string().min(1),
     riskEventKey: z.string().min(1),
     failureDomainKey: z.string().min(1),
-    nominalExposureShare: z.number().finite().min(0).max(1),
-    exposureShare: z.number().finite().min(0).max(1),
+    nominalExposureShare: FractionSchema,
+    exposureShare: FractionSchema,
+    // Absent on historical adjustments and on the separate local-authority lane.
+    allocation: V9InfrastructureAllocationSchema.optional(),
     exposedScore: ScoreSchema,
     scoreBefore: ScoreSchema,
     scoreAfter: ScoreSchema,
@@ -93,6 +103,15 @@ const SafetyScoreV9DeploymentAdjustmentSchema = z
   .superRefine((adjustment, ctx) => {
     if (!isUniqueSorted(adjustment.sourceSignalKeys)) {
       issue(ctx, ["sourceSignalKeys"], "V9 deployment source signals must be unique and sorted");
+    }
+    const allocation = adjustment.allocation;
+    if (allocation && (
+      allocation.fullOverlapShare > adjustment.nominalExposureShare + SCORE_TOLERANCE ||
+      (allocation.measuredExposureShare ?? 0) > adjustment.nominalExposureShare + SCORE_TOLERANCE ||
+      (allocation.basis === "measured-adverse" && allocation.measuredExposureShare === null) ||
+      (allocation.method === "holding-partition" && !numbersAgree(allocation.fullOverlapShare, adjustment.exposureShare))
+    )) {
+      issue(ctx, ["allocation"], "V9 infrastructure bounds must reconcile to the nominal exposure and holding partition");
     }
     if (
       adjustment.scoreAfter > adjustment.scoreBefore + SCORE_TOLERANCE ||

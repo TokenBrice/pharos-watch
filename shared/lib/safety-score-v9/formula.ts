@@ -323,6 +323,9 @@ function scopedRiskSignal(signal: V9StructuralSignal, policy: V9ValidatedPolicyE
     economicLossScope: signal.economicLossScope,
     exposedScore,
     exposureShare: rawShare === null ? null : rawShare * (1 - lossAbsorption),
+    ...(signal.holdingSlices && rawShare !== null ? {
+      holdingSlices: signal.holdingSlices.map(({ key, share }) => ({ key, share: share * (1 - lossAbsorption) })),
+    } : {}),
     reason: signal.reason,
   };
 }
@@ -350,6 +353,7 @@ function structuralSignalAffectedScore(
   return scopedRisk?.adjustments.some(
     (adjustment) =>
       adjustment.adjustmentPoints > 0 &&
+      adjustment.allocation?.basis !== "bounded-uncertainty" &&
       adjustment.sourceSignalKeys.includes(scopedKey),
   ) ?? false;
 }
@@ -608,7 +612,7 @@ export function scoreV9WithControlReplaced(
 
 /**
  * Resolve infrastructure at both endpoints, then mix disjoint authority slices.
- * Authority never enters infrastructure normalization. Every slice retains its
+ * Authority never enters the infrastructure partition. Every slice retains its
  * own share; total loss is capped at the worst global counterfactual. Only real
  * overlap beyond rounding tolerance emits a public row diagnostic.
  */
