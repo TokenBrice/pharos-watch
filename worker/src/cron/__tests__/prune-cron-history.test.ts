@@ -77,6 +77,15 @@ describe("runPruneCronHistory", () => {
 
   it("retains producer boundaries and counters across slices", async () => {
     const { db, sqlite } = createTestDb();
+    // Like Miniflare, include trigger writes in the D1 change count.
+    const total = sqlite.prepare("SELECT total_changes() AS n");
+    const execute = db.batch;
+    vi.spyOn(db, "batch").mockImplementation(async (statements) => {
+      const before = Number(total.get()!.n);
+      const round = await execute(statements);
+      round[0].meta.changes = Number(total.get()!.n) - before;
+      return round;
+    });
     const now = nowSec();
     const row = `INSERT INTO worker_producer_history
       (idempotency_key, schedule_key, job, producer_path, producer_kind, invocation_id,

@@ -1,12 +1,11 @@
 import { throwIfAborted } from "./abort";
 import { d1RetryDisposition, runWithOverloadRetry } from "./d1-overload-retry";
-import type { MinimalD1RunResult } from "./minimal-d1";
 
 interface BoundedPruneOptions {
   batchLimit: number;
   runLimit: number;
   signal?: AbortSignal;
-  deleteBatch: (limit: number) => Promise<MinimalD1RunResult>;
+  deleteBatch: (limit: number) => Promise<number | undefined>;
 }
 
 /**
@@ -39,7 +38,7 @@ export interface BoundedPruneResult {
  */
 export async function runBoundedPruneGroup(
   entries: readonly { batchLimit: number; runLimit: number }[],
-  deleteBatches: (batches: readonly { index: number; limit: number }[]) => Promise<readonly MinimalD1RunResult[]>,
+  deleteBatches: (batches: readonly { index: number; limit: number }[]) => Promise<readonly (number | undefined)[]>,
   signal?: AbortSignal,
 ): Promise<BoundedPruneResult[]> {
   const results = entries.map(({ runLimit }) => ({ deleted: 0, truncated: runLimit <= 0 }));
@@ -64,7 +63,7 @@ export async function runBoundedPruneGroup(
     const next: number[] = [];
     for (let offset = 0; offset < batches.length; offset += 1) {
       const { index, limit } = batches[offset];
-      const changed = round[offset]?.meta?.changes;
+      const changed = round[offset];
       if (changed == null || !Number.isSafeInteger(changed) || changed < 0 || changed > limit) {
         throw new UnknownPruneOutcomeError();
       }

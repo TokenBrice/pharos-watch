@@ -24,7 +24,10 @@ function makeScriptedD1(script: {
     calls.push(call);
     const outcome = script[method]?.(call) ?? (method === "run" ? 0 : null);
     if (outcome instanceof Error) throw outcome;
-    return method === "run" ? { success: true, meta: { changes: outcome } } : outcome;
+    // Each direct row also fires a trigger. Only RETURNING reports the direct rows.
+    return typeof outcome === "number"
+      ? { success: true, meta: { changes: outcome * 2 }, results: Array(outcome).fill({ "1": 1 }) }
+      : outcome;
   };
   const statement = (sql: string, binds: unknown[]): unknown => ({
     bind: (...next: unknown[]) => statement(sql, next),
@@ -89,7 +92,9 @@ describe("runCappedPruneFamily", () => {
     expect(family).toMatchObject({ changedRows: 8, changed: { alpha: 3, beta: 5 }, cappedAtLimit: true, error: null });
     expect(family.probes.remaining.oldest_remaining_at ?? null).toBe(17);
     expect(family.probes.eligible.oldest_eligible_at ?? null).toBeNull();
-    expect(calls.map((call) => call.sql)).toEqual([alpha.sql, alpha.sql, beta.sql, probes.remaining.sql, probes.eligible.sql]);
+    expect(calls.map((call) => call.sql)).toEqual([
+      ...[alpha, alpha, beta].map(({ sql }) => `${sql} RETURNING 1`), probes.remaining.sql, probes.eligible.sql,
+    ]);
     expect(calls[4].binds).toEqual([99]);
   });
 
@@ -115,7 +120,7 @@ describe("runCappedPruneFamily", () => {
     expect(family.changedRows).toBe(1);
     expect(family.error).toBe("x".repeat(500));
     expect(family.probes.remaining.oldest_remaining_at ?? null).toBeNull();
-    expect(calls.map((call) => call.sql)).toEqual([alpha.sql, beta.sql]);
+    expect(calls.map((call) => call.sql)).toEqual([alpha, beta].map(({ sql }) => `${sql} RETURNING 1`));
   });
 });
 
@@ -146,6 +151,7 @@ describe("batched registry retention", () => {
     ["D1 DB is overloaded. Requests queued for too long.", false],
     ["Network connection lost", true],
     ["missing changes", true],
+    ["missing direct count", true],
     ["D1 DB storage operation exceeded timeout", true],
     ["D1_ERROR: internal error; reference = test", true],
   ] as const)("bounds committed deletes after %s", async (message, committed) => {
@@ -154,9 +160,10 @@ describe("batched registry retention", () => {
     sqlite.exec("INSERT INTO alpha VALUES (1), (2), (3), (4), (5), (6)");
     const log = vi.spyOn(console, committed ? "error" : "info").mockImplementation(() => {});
     batch.mockImplementationOnce(async (statements) => {
-      if (message === "missing changes") {
+      if (message === "missing changes" || message === "missing direct count") {
         const round = await execute(statements);
-        Reflect.deleteProperty(round[0].meta, "changes");
+        if (message === "missing changes") Reflect.deleteProperty(round[0].meta, "changes");
+        else Reflect.deleteProperty(round[0], "results");
         return round;
       }
       if (committed) await execute(statements);
@@ -207,7 +214,7 @@ describe("batched registry retention", () => {
     const key = "a".repeat(101);
     if (costs) batch.mockImplementation(async (statements) => (await execute(statements)).map((result, i) => {
       const n = batch.mock.calls.length * 10 + i;
-      return { ...result, meta: { ...result.meta, rows_read: n, rows_written: n + 1, duration: n + 2 } };
+      return { ...result, meta: { ...result.meta, changes: result.meta.changes * 2, rows_read: n, rows_written: n + 1, duration: n + 2 } };
     }));
     sqlite.exec("INSERT INTO alpha VALUES (1), (2), (3), (4), (90); INSERT INTO beta VALUES (1), (90)");
     const alphaPolicy = { ...policy("alpha"), windows: windowed ? [
