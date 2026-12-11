@@ -15,6 +15,8 @@ import usd1Metadata from "../../data/stablecoins/coins/usd1-world-liberty-financ
 import usdtMetadata from "../../data/stablecoins/coins/usdt-tether.json";
 import usdtReserves from "../../data/stablecoins/domains/reserves/usdt-tether.json";
 import yldsReserves from "../../data/stablecoins/domains/reserves/ylds-figure.json";
+import yuzu from "../../data/stablecoins/coins/yzusd-yuzu.json";
+import yuzuReserves from "../../data/stablecoins/domains/reserves/yzusd-yuzu.json";
 import mechanismOverlays from "../../data/safety-score-v9/mechanism-review-overlays-v1.json";
 import cashMintAuthority from "../../data/stablecoins/domains/mint-authority/cash-phantom.json";
 import fusdMetadata from "../../data/stablecoins/coins/fusd-finchain.json";
@@ -22,6 +24,16 @@ import fusdMintAuthority from "../../data/stablecoins/domains/mint-authority/fus
 import fusdRiskReview from "../../data/stablecoins/domains/risk-review/fusd-finchain.json";
 
 describe("stablecoin source-data regressions", () => {
+  it("links Yuzu to the Sky vault and the leveraged Maple collateral", () => {
+    const { coinIdMap, sourceKeyMap } = yuzu.liveReservesConfig.params;
+    const loop = "[Maple]_syrupUSDG_Loop";
+    expect(coinIdMap["[Morpho]_sky.money_USDT_Savings"]).toBe("skymoneyusdtsavings-sky");
+    expect(coinIdMap[loop]).toBe("syrupusdg-maple");
+    expect(yuzuReserves.reserves.find(row => row.sourceKey === sourceKeyMap[loop])).toMatchObject({
+      coinId: coinIdMap[loop], risk: "high", riskFactors: expect.arrayContaining(["leverage"]),
+    });
+  });
+
   it.each([
     ["CASH", cashMintAuthority, "76m8dWSAYTuNWMfZS5tR1Az8sYnCGkEJ8WYWJhxAhQ5Q", ["H79WsaPgtctdpmhykRQZ91r8HNr5uqxUWEBe6DZXuhMu", "parsed upgrade authority"]],
   ] as const)("%s Solana renewal binds its authority reads to the execution-scope slot", (_name, data, controlAddress, rotationFacts) => {
