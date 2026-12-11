@@ -328,30 +328,34 @@ describe("static import-graph PR test selection", () => {
     expect(graph.unresolved).toEqual([]);
   });
 
+  const closure = { mode: "closure" as const, files: ["scripts/a.test.ts"] };
+  const dataSelection = { mode: "data-only" as const, files: closure.files };
+  const emptySelection = { mode: "closure" as const, files: [] };
+
   it("reports selection parity, skips data-only routing and rejects a vacuous Vite result", () => {
-    expect(compareCommitSelections("data-only", ["scripts/a.test.ts"], ["scripts/b.test.ts"])).toMatchObject({
+    expect(compareCommitSelections(dataSelection, ["scripts/b.test.ts"])).toMatchObject({
       skipped: "data-only", missing: [], vacuous: false, comparable: false, unproven: false,
     });
-    expect(compareCommitSelections("closure", ["scripts/a.test.ts"], [])).toMatchObject({ vacuous: true, missing: [], comparable: true });
-    expect(compareCommitSelections("closure", ["scripts/a.test.ts"], ["scripts/b.test.ts"])).toMatchObject({
+    expect(compareCommitSelections(closure, [])).toMatchObject({ vacuous: true, missing: [], comparable: true });
+    expect(compareCommitSelections(closure, ["scripts/b.test.ts"])).toMatchObject({
       missing: ["scripts/b.test.ts"], vacuous: false, comparable: true,
     });
-    expect(compareCommitSelections("closure", [], [])).toMatchObject({ vacuous: false, comparable: false, unproven: false });
+    expect(compareCommitSelections(emptySelection, [])).toMatchObject({ vacuous: false, comparable: false, unproven: false });
   });
 
   it("fails a parity run that compares nothing or drops a changed executable test", () => {
     const result = (commit: string, comparison: ReturnType<typeof compareCommitSelections>) => ({
       commit, parent: `${commit}^`, changed: 1, ...comparison,
     });
-    const compared = result("a".repeat(40), compareCommitSelections("closure", ["scripts/a.test.ts"], ["scripts/a.test.ts"]));
+    const compared = result("a".repeat(40), compareCommitSelections(closure, closure.files));
     expect(summarizeParityFailures([compared])).toEqual([]);
     // A changed executable test that neither side selects is missing evidence.
-    const unproven = result("b".repeat(40), compareCommitSelections("closure", [], [], 1));
+    const unproven = result("b".repeat(40), compareCommitSelections(emptySelection, [], 1));
     expect(unproven.unproven).toBe(true);
     expect(summarizeParityFailures([compared, unproven]).join("\n")).toContain("changed executable test(s) selected nothing");
     // Empty comparisons and data-only skips prove nothing, however many run.
-    const empty = result("c".repeat(40), compareCommitSelections("closure", [], []));
-    const dataOnly = result("d".repeat(40), compareCommitSelections("data-only", ["scripts/a.test.ts"], []));
+    const empty = result("c".repeat(40), compareCommitSelections(emptySelection, []));
+    const dataOnly = result("d".repeat(40), compareCommitSelections(dataSelection, []));
     expect(summarizeParityFailures([empty, dataOnly]).join("\n")).toContain("compared no non-vacuous selection across 2 commit(s)");
     // A single real comparison keeps an otherwise empty window valid.
     expect(summarizeParityFailures([empty, dataOnly, compared])).toEqual([]);
@@ -360,7 +364,7 @@ describe("static import-graph PR test selection", () => {
   it("reports a commit the current planner cannot plan as not comparable", () => {
     const compared = {
       commit: "a".repeat(40), parent: `${"a".repeat(40)}^`, changed: 1,
-      ...compareCommitSelections("closure", ["scripts/a.test.ts"], ["scripts/a.test.ts"]),
+      ...compareCommitSelections(closure, closure.files),
     };
     const fellBack = incomparableCommit("c".repeat(40), `${"c".repeat(40)}^`, 2, "closure", "2 unresolved local specifier(s): a; b");
     expect(fellBack).toMatchObject({
@@ -402,6 +406,20 @@ describe("static import-graph PR test selection", () => {
       files: ["barrel", "component", "dynamic", "registry"].map(scriptTest), mode: "closure",
     });
     expect(select(coin, generated)).toEqual(expect.arrayContaining([...select(coin), ...select(generated)]));
+
+    const mixed = planPrTestSelection(["shared/data/stablecoins/coins/a7a5-old-vector.json", "docs/testing.md"], { graph });
+    expect(mixed.files).toEqual([scriptTest("catalog-entry")]);
+    expect(compareCommitSelections(mixed, [])).toMatchObject({
+      staticCount: 0, vacuous: false, comparable: false,
+    });
+    const imported = planPrTestSelection([coin, "docs/testing.md"], { graph });
+    expect(compareCommitSelections(imported, [])).toMatchObject({ staticCount: 3, vacuous: true });
+    const broken = { ...graph, unresolved: ["missing"] };
+    for (const paths of [[coin], [coin, generated]]) {
+      const fallback = planPrTestSelection(paths, { graph: broken });
+      expect(fallback.fallback).toContain("missing");
+      expect(fallback.files).toEqual(owners);
+    }
   });
 
   it("reports a fallback when a reachable local specifier cannot be resolved", () => {

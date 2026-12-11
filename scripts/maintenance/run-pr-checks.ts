@@ -5,7 +5,7 @@ import { runLocalTrustedGitleaks } from "../ci/run-gitleaks.ts";
 import { assertPinnedRuntime, readRuntimeVersions, type RuntimeVersions } from "../lib/runtime-guard.mts";
 import { computeReceiptOutcome, explainPrCheckReceipt, firstActionableError, writePrCheckReceipt, type PrCheckReceiptLeaf, type PrReceiptCheckout } from "../lib/pr-check-receipt.mts";
 import { buildPrStaticCheckPlan, createPrStaticLeafCommand, prStaticLeafArgs } from "./run-pr-static-checks.ts";
-import { selectPlanTestFiles } from "./run-pr-tests.ts";
+import { collectPrTestPaths, selectPlanTestFiles } from "./run-pr-tests.ts";
 import { createPrTestPlan } from "../lib/pr-test-plan.mts";
 import { classifyChangedFiles, type DeployClassification } from "../ci/classify-deploy-changes.ts";
 import { selectChangedGeneratedArtifactIds } from "../ci/select-generated-artifacts.mts";
@@ -393,7 +393,8 @@ export async function runPrChecks(
       log(`[check:pr] Selected lanes: ${lanes.join(", ")}`);
       for (const command of commands) log(`[check:pr] ${command.lane}: ${command.cmd}`);
       if (lanes.includes("pr-tests")) {
-        const plan = createPrTestPlan(baseSha, selectTests(baseSha, changedFiles, env));
+        const testPaths = collectPrTestPaths(changedFiles, { cwd: repoRoot });
+        const plan = createPrTestPlan(baseSha, selectTests(baseSha, testPaths, env));
         log(`[check:pr] Selected test files (${plan.fileCount}):\n${plan.shards.flat().join("\n")}`);
         log(`[check:pr] CI partitions (${plan.shardCount}; local tests are unsharded): ${JSON.stringify(plan.shards)}`);
       } else log("[check:pr] Selected test files/partitions: none (docs-only).");

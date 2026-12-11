@@ -11,10 +11,11 @@ import type * as CriticalOwnershipModule from "../lib/critical-ownership.mts";
 import { RESOURCE_HARNESS_REVISION, RESOURCE_PHASES } from "../../worker/scripts/lib/v9-resource-policy";
 import { V9_EVALUATION_BUILD_SOURCE_PATHS, runV9EvaluationBuildManifestGenerator as runManifest } from "../maintenance/generate-safety-score-v9-evaluation-build-manifest";
 
-const fixture = vi.hoisted(() => ({ changedFiles: [] as string[] }));
+const fixture = vi.hoisted(() => ({ changedFiles: [] as string[], working: vi.fn<typeof ChangedFilesModule.collectGitPaths>() }));
 vi.mock("../lib/changed-files.mts", async (importOriginal) => ({
   ...await importOriginal<typeof ChangedFilesModule>(),
   collectChangedFiles: () => fixture.changedFiles,
+  collectGitPaths: fixture.working,
 }));
 vi.mock("../lib/critical-ownership.mts", async (importOriginal) => ({
   ...await importOriginal<typeof CriticalOwnershipModule>(),
@@ -371,10 +372,15 @@ describe("readiness execution", () => {
   });
 
   it("plans every selected command and test partition without executing a gate", async () => {
+    const coin = "shared/data/stablecoins/coins/a7a5-old-vector.json";
+    fixture.changedFiles = [".github/workflows/deploy-cloudflare.yml"];
+    fixture.working.mockReturnValueOnce([coin, ...fixture.changedFiles]);
+    h.options.inspectCheckout = () => checkout(false);
     expect(await h.run(["--plan", `--base=${baseSha}`])).toBe(0);
     expect(h.commands.every((cmd) => cmd.startsWith("git "))).toBe(true);
     expect(h.runSecrets).not.toHaveBeenCalled();
-    expect(h.selectPlanTestFiles).toHaveBeenCalledWith(baseSha, fixture.changedFiles, testEnv);
+    expect(fixture.working).toHaveBeenCalledWith({ kind: "working", includeUntracked: true }, { cwd: repoRoot });
+    expect(h.selectPlanTestFiles).toHaveBeenCalledWith(baseSha, [...fixture.changedFiles, coin], testEnv);
     const output = outputOf(h.stdout);
     expect(output).toContain(headSha);
     expect(output).toContain("npm run check:test-corpus-budget");

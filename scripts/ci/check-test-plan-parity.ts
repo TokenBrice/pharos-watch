@@ -29,7 +29,7 @@ import { parseCliInteger, parseStrictCliArgs, runDirectCli, writeCliHelpIfReques
 import { collectGitPaths } from "../lib/changed-files.mts";
 import { localBin } from "../lib/local-bin.mts";
 import { isNightlyTestFile } from "../lib/nightly-test-tier.mts";
-import { buildPrImportGraph, collectExecutableTestFiles, planPrTestSelection, type PrTestSelectionMode } from "../lib/pr-import-graph.mts";
+import { buildPrImportGraph, collectExecutableTestFiles, planPrTestSelection, type PrTestSelectionMode, type PrTestSelectionResult } from "../lib/pr-import-graph.mts";
 import { parseVitestFileList } from "../lib/pr-test-selection.mts";
 
 const DEFAULT_COMMITS = 5;
@@ -105,11 +105,13 @@ export function incomparableCommit(
  * on both sides, so two empty sets mean the planner or the filter is broken.
  */
 export function compareCommitSelections(
-  mode: PrTestSelectionMode,
-  staticFiles: readonly string[],
+  selection: PrTestSelectionResult,
   viteFiles: readonly string[],
   changedExecutableTests = 0,
 ): Pick<CommitParity, "mode" | "staticCount" | "viteCount" | "skipped" | "missing" | "staticOnly" | "vacuous" | "comparable" | "unproven"> {
+  // Vitest sees imports, not the extra catalog contracts. Keep overlapping
+  // owners in the comparison when the import graph reaches them too.
+  const { mode, closureFiles: staticFiles = selection.files } = selection;
   if (mode === "data-only") {
     return {
       mode,
@@ -242,7 +244,7 @@ export function checkCommitParity(commit: string, { root = process.cwd(), workDi
         commit,
         parent,
         changed: changed.length,
-        ...compareCommitSelections(staticSelection.mode, staticSelection.files, [], changedExecutableTests),
+        ...compareCommitSelections(staticSelection, [], changedExecutableTests),
       };
     }
     writeFileSync(join(tree, RELATED_FILES_NAME), JSON.stringify(changed.map((file) => join(tree, file))));
@@ -260,7 +262,7 @@ export function checkCommitParity(commit: string, { root = process.cwd(), workDi
       commit,
       parent,
       changed: changed.length,
-      ...compareCommitSelections(staticSelection.mode, staticSelection.files, viteFiles, changedExecutableTests),
+      ...compareCommitSelections(staticSelection, viteFiles, changedExecutableTests),
     };
   } finally {
     rmSync(tree, { recursive: true, force: true });
