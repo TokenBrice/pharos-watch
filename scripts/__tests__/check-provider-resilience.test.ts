@@ -35,6 +35,21 @@ const validDirectFetchRegistry = [
 ];
 
 describe("provider resilience checker", () => {
+  type Registry = NonNullable<Parameters<typeof scanProviderResilience>[0]>["registry"];
+
+  function scan(cwd: string, registry: Registry = []) {
+    return scanProviderResilience({
+      cwd, registry, requiredFamilies: registry.length ? ["demo"] : [], directFetchRoots: ["worker/src"],
+    }).violations;
+  }
+
+  function scanRegistered(source: string, registry: Registry = validDirectFetchRegistry) {
+    return withTempRepo("pharos-provider-resilience", {
+      "worker/src/provider.ts": source,
+      "worker/src/provider.test.ts": "export {};",
+    }, (cwd) => scan(cwd, registry));
+  }
+
   it.each([
     ["fetch(url);", 1],
     ["const request = fetch; request(url);", 1],
@@ -61,23 +76,12 @@ describe("provider resilience checker", () => {
     const parityTrial = PROVIDER_RESILIENCE_REGISTRY.find((entry) => entry.id === "rpc-provider-parity-trial")!;
     expect(parityTrial.requiredMarkers).toContain("CIRCUIT_SOURCE.DWELLIR_EVM");
 
-    withTempRepo("pharos-provider-resilience", {
-      "worker/src/provider.ts": "AbortSignal.timeout; cancelResponseBodyQuietly;",
-      "worker/src/provider.test.ts": "export {};",
-    }, (cwd) => {
-      const report = scanProviderResilience({
-        cwd,
-        registry: validDirectFetchRegistry,
-        requiredFamilies: ["demo"],
-        directFetchRoots: ["worker/src"],
-      });
-      expect(report.violations.map((violation) => violation.kind)).toEqual(["missing-circuit-source-marker"]);
-    });
+    const violations = scanRegistered("AbortSignal.timeout; cancelResponseBodyQuietly;");
+    expect(violations.map((v) => v.kind)).toEqual(["missing-circuit-source-marker"]);
   });
 
   it.each(["fetch", "request"])("passes a registered direct %s provider with resilience coverage", (callee) => {
-    withTempRepo("pharos-provider-resilience", {
-      "worker/src/provider.ts": `
+    expect(scanRegistered(`
         const marker = "CIRCUIT_SOURCE.DEMO";
         const request = fetch;
         async function cancelResponseBodyQuietly(res: Response) { await res.body?.cancel(); }
@@ -85,69 +89,40 @@ describe("provider resilience checker", () => {
           const res = await ${callee}("https://example.test", { signal: AbortSignal.timeout(1000) });
           await cancelResponseBodyQuietly(res);
         }
-      `,
-      "worker/src/provider.test.ts": "export {};",
-    }, (cwd) => {
-      const report = scanProviderResilience({
-        cwd,
-        registry: validDirectFetchRegistry,
-        requiredFamilies: ["demo"],
-        directFetchRoots: ["worker/src"],
-      });
-
-      expect(report.violations).toEqual([]);
-    });
+      `)).toEqual([]);
   });
 
   it.each(["fetch", "request"])("fails when a registered fetchWithRetry surface adds bare %s", (callee) => {
-    withTempRepo("pharos-provider-resilience", {
-      "worker/src/provider.ts": `
+    const violations = scanRegistered(`
         import { fetchWithRetry } from "./fetch-retry";
         const request = fetch;
         export async function run() {
           await ${callee}("https://example.test", { signal: AbortSignal.timeout(1000) });
           await fetchWithRetry("https://example.test");
         }
-      `,
-      "worker/src/provider.test.ts": "export {};",
-    }, (cwd) => {
-      const report = scanProviderResilience({
-        cwd,
-        registry: [{
-          id: "demo-wrapper",
-          family: "demo",
-          description: "Demo wrapper provider",
-          files: ["worker/src/provider.ts"],
-          tests: ["worker/src/provider.test.ts"],
-          allowBareFetch: false,
-          resilience: {
-            transport: "fetchWithRetry",
-            timeout: "Uses fetchWithRetry.",
-            body: "Uses fetchWithRetry.",
-            circuitSources: [],
-          },
-          requiredMarkers: ["fetchWithRetry"],
-        }],
-        requiredFamilies: ["demo"],
-        directFetchRoots: ["worker/src"],
-      });
-
-      expect(report.violations.map((violation) => violation.kind)).toContain("direct-fetch-not-allowed");
-    });
+      `, [{
+      id: "demo-wrapper",
+      family: "demo",
+      description: "Demo wrapper provider",
+      files: ["worker/src/provider.ts"],
+      tests: ["worker/src/provider.test.ts"],
+      allowBareFetch: false,
+      resilience: {
+        transport: "fetchWithRetry",
+        timeout: "Uses fetchWithRetry.",
+        body: "Uses fetchWithRetry.",
+        circuitSources: [],
+      },
+      requiredMarkers: ["fetchWithRetry"],
+    }]);
+    expect(violations.map((v) => v.kind)).toContain("direct-fetch-not-allowed");
   });
 
   it("still scans a bare fetch spelled with a unicode escape", () => {
     withTempRepo("pharos-provider-resilience", {
       "worker/src/escaped.ts": "export async function run() { return \\u0066etch(url); }",
     }, (cwd) => {
-      const report = scanProviderResilience({
-        cwd,
-        registry: [],
-        requiredFamilies: [],
-        directFetchRoots: ["worker/src"],
-      });
-
-      expect(report.violations.map((violation) => violation.kind)).toContain("unregistered-direct-fetch");
+      expect(scan(cwd).map((violation) => violation.kind)).toContain("unregistered-direct-fetch");
     });
   });
 
@@ -165,14 +140,7 @@ describe("provider resilience checker", () => {
       for (const file of ["worker/src/one.ts", "worker/src/two.ts"]) {
         expect(findBareFetchCalls(readFileSync(join(cwd, file), "utf8"), file)).toHaveLength(1);
       }
-      const report = scanProviderResilience({
-        cwd,
-        registry: [],
-        requiredFamilies: [],
-        directFetchRoots: ["worker/src"],
-      });
-
-      expect(report.violations
+      expect(scan(cwd)
         .map((violation) => `${violation.kind}:${violation.file}:${violation.line}`)
         .sort()).toEqual([
         "unregistered-direct-fetch:worker/src/one.ts:1",
@@ -190,14 +158,7 @@ describe("provider resilience checker", () => {
         }
       `,
     }, (cwd) => {
-      const report = scanProviderResilience({
-        cwd,
-        registry: [],
-        requiredFamilies: [],
-        directFetchRoots: ["worker/src"],
-      });
-
-      expect(report.violations.map((violation) => violation.kind)).toContain("unregistered-direct-fetch");
+      expect(scan(cwd).map((violation) => violation.kind)).toContain("unregistered-direct-fetch");
     });
   });
 });

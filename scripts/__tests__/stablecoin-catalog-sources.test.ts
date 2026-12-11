@@ -66,21 +66,22 @@ describe("stablecoin catalog source helpers", () => {
     });
   });
 
+  const data = "shared/data/stablecoins";
+
+  function catalog(coin: StablecoinSourceEntry["coin"], domains: Record<string, object> = {}, sidecarId = coin.id) {
+    const rootDir = makeTempRoot();
+    writeJson(rootDir, `${data}/coins/${coin.id}.json`, coin);
+    for (const [domain, fields] of Object.entries(domains)) {
+      writeJson(rootDir, `${data}/domains/${domain}/${sidecarId}.json`, { id: sidecarId, ...fields });
+    }
+    return rootDir;
+  }
 
   it("merges reserves sidecars into per-coin source entries", () => {
-    const rootDir = makeTempRoot();
     const reserves = makeReserves();
     const reserveReview = makeReserveReview();
     const custodyProfile = makeCustodyProfile();
-
-    writeJson(rootDir, "shared/data/stablecoins/coins/sidecar-usd.json", makeCoin("sidecar-usd"));
-    writeJson(rootDir, "shared/data/stablecoins/domains/reserves/sidecar-usd.json", {
-      id: "sidecar-usd",
-      reserves,
-      reserveReview,
-      custodyProfile,
-    });
-
+    const rootDir = catalog(makeCoin("sidecar-usd"), { reserves: { reserves, reserveReview, custodyProfile } });
     const entries = loadPerCoinStablecoinEntries(rootDir);
     expect(entries).toHaveLength(1);
     expect(entries[0]?.coin.reserves).toEqual(reserves);
@@ -89,40 +90,19 @@ describe("stablecoin catalog source helpers", () => {
     expect(entries[0]?.sidecarFiles).toEqual(["shared/data/stablecoins/domains/reserves/sidecar-usd.json"]);
   });
 
-
   it("rejects a review-only reserve sidecar when the merged record has no reserves", () => {
-    const rootDir = makeTempRoot();
-
-    writeJson(rootDir, "shared/data/stablecoins/coins/review-only-usd.json", makeCoin("review-only-usd"));
-    writeJson(rootDir, "shared/data/stablecoins/domains/reserves/review-only-usd.json", {
-      id: "review-only-usd",
-      reserveReview: makeReserveReview(),
-    });
-
+    const rootDir = catalog(makeCoin("review-only-usd"), { reserves: { reserveReview: makeReserveReview() } });
     expect(() => loadPerCoinStablecoinEntries(rootDir)).toThrow(/reserveReview requires a reserve composition/);
   });
 
   it("merges all research sidecar domains into one stablecoin projection", () => {
-    const rootDir = makeTempRoot();
     const mintAuthority = makeMintAuthority();
     const genius = makeGeniusProfile();
     const { blacklistabilityReview, oracleRisk, bridgeRouteRisk } = makeRiskReview();
-
-    writeJson(rootDir, "shared/data/stablecoins/coins/sidecar-usd.json", makeCoin("sidecar-usd"));
-    writeJson(rootDir, "shared/data/stablecoins/domains/mint-authority/sidecar-usd.json", {
-      id: "sidecar-usd",
-      mintAuthority,
-    });
-    writeJson(rootDir, "shared/data/stablecoins/domains/compliance/sidecar-usd.json", {
-      id: "sidecar-usd",
-      mica: { status: "out-of-scope" },
-      genius,
-    });
-    writeJson(rootDir, "shared/data/stablecoins/domains/risk-review/sidecar-usd.json", {
-      id: "sidecar-usd",
-      blacklistabilityReview,
-      oracleRisk,
-      bridgeRouteRisk,
+    const rootDir = catalog(makeCoin("sidecar-usd"), {
+      "mint-authority": { mintAuthority },
+      compliance: { mica: { status: "out-of-scope" }, genius },
+      "risk-review": { blacklistabilityReview, oracleRisk, bridgeRouteRisk },
     });
 
     const [entry] = loadPerCoinStablecoinEntries(rootDir);
@@ -141,108 +121,49 @@ describe("stablecoin catalog source helpers", () => {
     ]);
   });
 
-  it("rejects sidecars whose id does not match the sidecar file id", () => {
-    const rootDir = makeTempRoot();
-
-    writeJson(rootDir, "shared/data/stablecoins/coins/sidecar-usd.json", makeCoin("sidecar-usd"));
-    writeJson(rootDir, "shared/data/stablecoins/domains/reserves/sidecar-usd.json", {
-      id: "other-usd",
-      reserves: makeReserves(),
-    });
-
-    expect(() => loadPerCoinStablecoinEntries(rootDir)).toThrow(
+  it.each<[name: string, fixture: () => string, error: RegExp]>([
+    [
+      "rejects sidecars whose id does not match the sidecar file id",
+      () => catalog(makeCoin("sidecar-usd"), { reserves: { id: "other-usd", reserves: makeReserves() } }),
       /sidecar id "other-usd" must match file id "sidecar-usd"/,
-    );
-  });
-
-
-  it("rejects sidecars that duplicate a field still present in the base coin", () => {
-    const rootDir = makeTempRoot();
-
-    writeJson(
-      rootDir,
-      "shared/data/stablecoins/coins/sidecar-usd.json",
-      makeCoin("sidecar-usd", { reserves: makeReserves() }),
-    );
-    writeJson(rootDir, "shared/data/stablecoins/domains/reserves/sidecar-usd.json", {
-      id: "sidecar-usd",
-      reserves: makeReserves(),
-    });
-
-    expect(() => loadPerCoinStablecoinEntries(rootDir)).toThrow(
+    ],
+    [
+      "rejects sidecars that duplicate a field still present in the base coin",
+      () => catalog(makeCoin("sidecar-usd", { reserves: makeReserves() }), { reserves: { reserves: makeReserves() } }),
       /field "reserves" already exists in shared\/data\/stablecoins\/coins\/sidecar-usd\.json/,
-    );
-  });
-
-  it("rejects research sidecars while any field from that domain remains in the base", () => {
-    const rootDir = makeTempRoot();
-
-    writeJson(
-      rootDir,
-      "shared/data/stablecoins/coins/sidecar-usd.json",
-      makeCoin("sidecar-usd", { mica: { status: "out-of-scope" } }),
-    );
-    writeJson(rootDir, "shared/data/stablecoins/domains/compliance/sidecar-usd.json", {
-      id: "sidecar-usd",
-      genius: makeGeniusProfile(),
-    });
-
-    expect(() => loadPerCoinStablecoinEntries(rootDir)).toThrow(
+    ],
+    [
+      "rejects research sidecars while any field from that domain remains in the base",
+      () => catalog(makeCoin("sidecar-usd", { mica: { status: "out-of-scope" } }), { compliance: { genius: makeGeniusProfile() } }),
       /field "mica" already exists in shared\/data\/stablecoins\/coins\/sidecar-usd\.json/,
-    );
-  });
-
-  it("rejects unknown fields in strict sidecar schemas", () => {
-    const rootDir = makeTempRoot();
-
-    writeJson(rootDir, "shared/data/stablecoins/coins/sidecar-usd.json", makeCoin("sidecar-usd"));
-    writeJson(rootDir, "shared/data/stablecoins/domains/reserves/sidecar-usd.json", {
-      id: "sidecar-usd",
-      reserves: makeReserves(),
-      notes: "not part of the reserves sidecar schema",
-    });
-
-    expect(() => loadPerCoinStablecoinEntries(rootDir)).toThrow(/Unrecognized key/);
-  });
-
-
-  it("rejects unsupported sidecar domain directories", () => {
-    const rootDir = makeTempRoot();
-
-    writeJson(rootDir, "shared/data/stablecoins/coins/sidecar-usd.json", makeCoin("sidecar-usd"));
-    writeJson(rootDir, "shared/data/stablecoins/domains/ratings/sidecar-usd.json", {
-      id: "sidecar-usd",
-      riskRating: "low",
-    });
-
-    expect(() => loadPerCoinStablecoinEntries(rootDir)).toThrow(
+    ],
+    [
+      "rejects unknown fields in strict sidecar schemas",
+      () => catalog(makeCoin("sidecar-usd"), {
+        reserves: { reserves: makeReserves(), notes: "not part of the reserves sidecar schema" },
+      }),
+      /Unrecognized key/,
+    ],
+    [
+      "rejects unsupported sidecar domain directories",
+      () => catalog(makeCoin("sidecar-usd"), { ratings: { riskRating: "low" } }),
       /Unsupported stablecoin sidecar domain directories: shared\/data\/stablecoins\/domains\/ratings/,
-    );
-  });
-
-  it("rejects research sidecars without a matching base coin", () => {
-    const rootDir = makeTempRoot();
-
-    writeJson(rootDir, "shared/data/stablecoins/coins/other-usd.json", makeCoin("other-usd"));
-    writeJson(rootDir, "shared/data/stablecoins/domains/mint-authority/orphan-usd.json", {
-      id: "orphan-usd",
-      mintAuthority: makeMintAuthority(),
-    });
-
-    expect(() => loadPerCoinStablecoinEntries(rootDir)).toThrow(/no matching base coin found.*"orphan-usd"/);
+    ],
+    [
+      "rejects research sidecars without a matching base coin",
+      () => catalog(makeCoin("other-usd"), { "mint-authority": { mintAuthority: makeMintAuthority() } }, "orphan-usd"),
+      /no matching base coin found.*"orphan-usd"/,
+    ],
+  ])("%s", (_name, fixture, error) => {
+    const rootDir = fixture();
+    expect(() => loadPerCoinStablecoinEntries(rootDir)).toThrow(error);
   });
 
   it("keeps generated aggregate shape equivalent after splitting a sidecar field", () => {
-    const rootDir = makeTempRoot();
     const reserves = makeReserves();
     const expectedCoin = makeCoin("split-usd", { reserves });
-
-    writeJson(rootDir, "shared/data/stablecoins/coins/split-usd.json", makeCoin("split-usd"));
-    writeJson(rootDir, "shared/data/stablecoins/domains/reserves/split-usd.json", {
-      id: "split-usd",
-      reserves,
-    });
-    writeJson(rootDir, "shared/data/stablecoins/coins.generated.json", []);
+    const rootDir = catalog(makeCoin("split-usd"), { reserves: { reserves } });
+    writeJson(rootDir, `${data}/coins.generated.json`, []);
 
     const result = syncGeneratedPerCoinAsset({ rootDir });
     expect(result.changed).toBe(true);
@@ -251,19 +172,16 @@ describe("stablecoin catalog source helpers", () => {
 
 
   it("fails check mode when the generated per-coin aggregate is stale", () => {
-    const rootDir = makeTempRoot();
-    writeJson(rootDir, "shared/data/stablecoins/coins/per-coin-usd.json", makeCoin("per-coin-usd"));
-    writeJson(rootDir, "shared/data/stablecoins/coins.generated.json", []);
+    const rootDir = catalog(makeCoin("per-coin-usd"));
+    writeJson(rootDir, `${data}/coins.generated.json`, []);
 
     expect(() => syncGeneratedPerCoinAsset({ check: true, rootDir })).toThrow(/stale/);
   });
 
   it("writes the generated per-coin aggregate and then passes check mode", () => {
-    const rootDir = makeTempRoot();
     const perCoin = makeCoin("per-coin-usd");
-
-    writeJson(rootDir, "shared/data/stablecoins/coins/per-coin-usd.json", perCoin);
-    writeJson(rootDir, "shared/data/stablecoins/coins.generated.json", []);
+    const rootDir = catalog(perCoin);
+    writeJson(rootDir, `${data}/coins.generated.json`, []);
 
     const result = syncGeneratedPerCoinAsset({ rootDir });
     expect(result.changed).toBe(true);
@@ -273,9 +191,7 @@ describe("stablecoin catalog source helpers", () => {
 
 
   it("publishes the aggregate atomically with no temporary left and byte-stable check mode", () => {
-    const rootDir = makeTempRoot();
-    const data = "shared/data/stablecoins";
-    writeJson(rootDir, `${data}/coins/per-coin-usd.json`, makeCoin("per-coin-usd"));
+    const rootDir = catalog(makeCoin("per-coin-usd"));
     writeJson(rootDir, `${data}/coins.generated.json`, []);
     const generated = resolve(rootDir, data, "coins.generated.json");
     const old = readFileSync(generated, "utf8");
@@ -293,9 +209,7 @@ describe("stablecoin catalog source helpers", () => {
   });
 
   it("validates the newly generated aggregate before writing it", () => {
-    const rootDir = makeTempRoot();
-
-    writeJson(rootDir, "shared/data/stablecoins/coins/parent-usd.json", makeCoin("parent-usd"));
+    const rootDir = catalog(makeCoin("parent-usd"));
     writeJson(
       rootDir,
       "shared/data/stablecoins/coins/variant-usd.json",
@@ -312,7 +226,7 @@ describe("stablecoin catalog source helpers", () => {
         variantOf: "parent-usd",
       }),
     );
-    writeJson(rootDir, "shared/data/stablecoins/coins.generated.json", []);
+    writeJson(rootDir, `${data}/coins.generated.json`, []);
 
     expect(() => syncGeneratedPerCoinAsset({ rootDir })).toThrow(/active variants require mintAuthority review/);
   });
@@ -324,7 +238,7 @@ describe("stablecoin catalog source helpers", () => {
     const betaFile = "shared/data/stablecoins/coins/beta-usd.json";
     writeJson(rootDir, alphaFile, makeCoin("alpha-usd", { contracts: [deployment] }));
     writeJson(rootDir, betaFile, makeCoin("beta-usd", { tradedContracts: [deployment] }));
-    writeJson(rootDir, "shared/data/stablecoins/coins.generated.json", []);
+    writeJson(rootDir, `${data}/coins.generated.json`, []);
 
     let failure: unknown;
     try {
@@ -340,12 +254,10 @@ describe("stablecoin catalog source helpers", () => {
   });
 
   it("rejects copied per-coin files before generating the aggregate", () => {
-    const rootDir = makeTempRoot();
     const duplicateCoin = makeCoin("duplicate-usd");
-
-    writeJson(rootDir, "shared/data/stablecoins/coins/duplicate-usd.json", duplicateCoin);
+    const rootDir = catalog(duplicateCoin);
     writeJson(rootDir, "shared/data/stablecoins/coins/duplicate-usd-copy.json", duplicateCoin);
-    writeJson(rootDir, "shared/data/stablecoins/coins.generated.json", []);
+    writeJson(rootDir, `${data}/coins.generated.json`, []);
 
     expect(() => syncGeneratedPerCoinAsset({ rootDir })).toThrow(
       /coin id "duplicate-usd" must match file id "duplicate-usd-copy"/,

@@ -192,17 +192,15 @@ describe("smoke-api path scopes", () => {
   });
 });
 
+const proxyUrl = "https://ops.pharos.watch/api/admin/status";
+
 describe("fetchOpsUiProxyStatus", () => {
   it("retries the proxied status request with a bootstrapped Access cookie after a 401", async () => {
     const fetchMock = vi.fn()
       .mockResolvedValueOnce(jsonResponse({ error: "Unauthorized" }, 401, { "set-cookie": "CF_Authorization=ui-session; Expires=Sun, 05 Apr 2026 12:51:17 GMT; Path=/; Secure; SameSite=none" }))
       .mockResolvedValueOnce(jsonResponse({ overallStatus: "degraded" }, 200));
 
-    const result = await fetchOpsUiProxyStatus(
-      "https://ops.pharos.watch/api/admin/status",
-      ACCESS_HEADERS,
-      { fetchImpl: fetchMock },
-    );
+    const result = await fetchOpsUiProxyStatus(proxyUrl, ACCESS_HEADERS, { fetchImpl: fetchMock });
 
     expect(result.retriedWithCookie).toBe(true);
     expect(result.cookieHeader).toBe("CF_Authorization=ui-session");
@@ -225,11 +223,7 @@ describe("fetchOpsUiProxyStatus", () => {
   it("does not retry a 401 when only non-Access cookies are present", async () => {
     const fetchMock = vi.fn().mockResolvedValueOnce(jsonResponse({ error: "Unauthorized" }, 401, { "set-cookie": "cf_clearance=bot-cookie; Path=/; Secure" }));
 
-    const result = await fetchOpsUiProxyStatus(
-      "https://ops.pharos.watch/api/admin/status",
-      ACCESS_HEADERS,
-      { fetchImpl: fetchMock },
-    );
+    const result = await fetchOpsUiProxyStatus(proxyUrl, ACCESS_HEADERS, { fetchImpl: fetchMock });
 
     expect(result.retriedWithCookie).toBe(false);
     expect(result.cookieHeader).toBe("cf_clearance=bot-cookie");
@@ -238,27 +232,24 @@ describe("fetchOpsUiProxyStatus", () => {
 });
 
 describe("fetchOpsUiProxyStatusWithRetry", () => {
-  it.each<{ body: string; status: number }>([
+  async function retryProxy(responses: Response[], options: { retryCount?: number; retryDelayMs?: number; onRetry?: () => void } = {}) {
+    const fetchMock = vi.fn();
+    for (const response of responses) fetchMock.mockResolvedValueOnce(response);
+    const sleepMock = vi.fn().mockResolvedValue(undefined);
+    const result = await fetchOpsUiProxyStatusWithRetry(proxyUrl, ACCESS_HEADERS, {
+      fetchImpl: fetchMock, sleepImpl: sleepMock, ...options,
+    });
+    return { result, fetchMock, sleepMock };
+  }
+
+  it.each([
     { status: 502, body: "bad gateway" },
     { status: 504, body: "gateway timeout" },
   ])("retries a transient proxied $status once before failing the smoke", async ({ status, body }) => {
-    const fetchMock = vi.fn()
-      .mockResolvedValueOnce(textResponse(body, status))
-      .mockResolvedValueOnce(jsonResponse({ overallStatus: "degraded" }, 200));
-    const sleepMock = vi.fn().mockResolvedValue(undefined);
     const onRetry = vi.fn();
-
-    const result = await fetchOpsUiProxyStatusWithRetry(
-      "https://ops.pharos.watch/api/admin/status",
-      ACCESS_HEADERS,
-      {
-        fetchImpl: fetchMock,
-        retryCount: 1,
-        retryDelayMs: 2_000,
-        sleepImpl: sleepMock,
-        onRetry,
-      },
-    );
+    const { result, fetchMock, sleepMock } = await retryProxy([
+      textResponse(body, status), jsonResponse({ overallStatus: "degraded" }, 200),
+    ], { retryCount: 1, retryDelayMs: 2_000, onRetry });
 
     expect(result.proxiedStatus.response.status).toBe(200);
     expect(fetchMock).toHaveBeenCalledTimes(2);
@@ -266,19 +257,12 @@ describe("fetchOpsUiProxyStatusWithRetry", () => {
     expect(onRetry).toHaveBeenCalledWith({ attemptNumber: 1, retryCount: 1, retryDelayMs: 2_000, status });
   });
 
+  const timeout = () => textResponse("gateway timeout", 504);
+
   it("uses the default retry budget when proxied 504s persist", async () => {
-    const fetchMock = vi.fn()
-      .mockResolvedValueOnce(textResponse("gateway timeout", 504))
-      .mockResolvedValueOnce(textResponse("gateway timeout", 504))
-      .mockResolvedValueOnce(jsonResponse({ overallStatus: "healthy" }, 200));
-    const sleepMock = vi.fn().mockResolvedValue(undefined);
-
-    const result = await fetchOpsUiProxyStatusWithRetry(
-      "https://ops.pharos.watch/api/admin/status",
-      ACCESS_HEADERS,
-      { fetchImpl: fetchMock, sleepImpl: sleepMock },
-    );
-
+    const { result, fetchMock, sleepMock } = await retryProxy([
+      timeout(), timeout(), jsonResponse({ overallStatus: "healthy" }, 200),
+    ]);
     expect(result.proxiedStatus.response.status).toBe(200);
     expect(fetchMock).toHaveBeenCalledTimes(3);
     expect(sleepMock).toHaveBeenCalledTimes(2);
@@ -287,22 +271,7 @@ describe("fetchOpsUiProxyStatusWithRetry", () => {
   });
 
   it("still returns the last failure when the proxied 504 persists after the retry budget", async () => {
-    const fetchMock = vi.fn()
-      .mockResolvedValueOnce(textResponse("gateway timeout", 504))
-      .mockResolvedValueOnce(textResponse("gateway timeout", 504))
-      .mockResolvedValueOnce(textResponse("gateway timeout", 504));
-    const sleepMock = vi.fn().mockResolvedValue(undefined);
-
-    const result = await fetchOpsUiProxyStatusWithRetry(
-      "https://ops.pharos.watch/api/admin/status",
-      ACCESS_HEADERS,
-      {
-        fetchImpl: fetchMock,
-        retryDelayMs: 2_000,
-        sleepImpl: sleepMock,
-      },
-    );
-
+    const { result, fetchMock, sleepMock } = await retryProxy([timeout(), timeout(), timeout()], { retryDelayMs: 2_000 });
     expect(result.proxiedStatus.response.status).toBe(504);
     expect(fetchMock).toHaveBeenCalledTimes(3);
     expect(sleepMock).toHaveBeenCalledTimes(2);
