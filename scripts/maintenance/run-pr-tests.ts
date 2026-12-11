@@ -48,11 +48,38 @@ function takePathOption(args: readonly string[], name: string): { args: string[]
   return { args: args.filter((_, position) => position !== index && (arg !== name || position !== index + 1)), value };
 }
 
+/** Both the hosted plan and local check:pr --plan must display the final union. */
+export function selectPlanTestFiles(
+  base: string,
+  changedFiles: readonly string[],
+  env: NodeJS.ProcessEnv,
+  { spawn = spawnSync, planSelection = planPrTestSelection }: Pick<RunPrTestsOptions, "spawn" | "planSelection"> = {},
+) {
+  const selection = planSelection(changedFiles);
+  let affected: string[];
+  if (selection.fallback) {
+    process.stderr.write(`[pr-tests] static import graph unavailable, using \`vitest list --changed\`: ${selection.fallback}\n`);
+    const listResult = spawn(localBin("vitest"), ["list", "--changed", base, "--filesOnly"], { encoding: "utf8", env });
+    if (listResult.error) throw listResult.error;
+    if (listResult.status !== 0) {
+      process.stderr.write(listResult.stderr ?? "");
+      throw new Error(`Vitest could not resolve tests changed since ${base}.`);
+    }
+    affected = parseVitestFileList(String(listResult.stdout ?? ""));
+  } else {
+    affected = selection.files;
+  }
+  const files = selectPrTestFiles(affected, undefined, changedFiles, undefined, undefined, {
+    docsChanged: hasDocsChanges(changedFiles),
+  });
+  return { files, mode: selection.mode };
+}
+
 export function runPrTests({
   argv = process.argv.slice(2),
   env = process.env,
   spawn = spawnSync,
-  planSelection = planPrTestSelection,
+  planSelection,
 }: RunPrTestsOptions = {}): number {
   const { base, head, rest } = parseChangedFileArgs(argv, env);
   const planOut = takePathOption(rest, "--plan-out");
@@ -69,23 +96,8 @@ export function runPrTests({
     files = plan.shards[shard.shard - 1];
   } else {
     const changedFiles = collectChangedFilePaths(base, head, env, spawn);
-    const selection = planSelection(changedFiles);
-    let affected: string[];
-    if (selection.fallback) {
-      process.stderr.write(`[pr-tests] static import graph unavailable, using \`vitest list --changed\`: ${selection.fallback}\n`);
-      const listResult = spawn(vitest, ["list", "--changed", base, "--filesOnly"], { encoding: "utf8", env });
-      if (listResult.error) throw listResult.error;
-      if (listResult.status !== 0) {
-        process.stderr.write(listResult.stderr ?? "");
-        throw new Error(`Vitest could not resolve tests changed since ${base}.`);
-      }
-      affected = parseVitestFileList(String(listResult.stdout ?? ""));
-    } else {
-      affected = selection.files;
-    }
-    files = selectPrTestFiles(affected, undefined, changedFiles, undefined, undefined, {
-      docsChanged: hasDocsChanges(changedFiles),
-    });
+    const selection = selectPlanTestFiles(base, changedFiles, env, { spawn, planSelection });
+    files = selection.files;
     if (planOut.value) {
       if (shard) throw new Error("--plan-out cannot be combined with --shard");
       const loaded = timings.value ? readTestTimings(timings.value) : undefined;

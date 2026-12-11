@@ -1,5 +1,7 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { selectChangedGeneratedArtifactIds } from "../ci/select-generated-artifacts.mts";
+import { selectCheckableArtifactIds } from "./automation-registry.mjs";
 
 const require = createRequire(import.meta.url);
 
@@ -90,6 +92,22 @@ export const PR_DOC_COMMANDS: readonly PrLaneCommandDefinition[] = [
   { id: "doc-sync", program: "npm", args: ["run", "check:doc-sync"] },
   { id: "doc-ownership-invariants", program: "npm", args: ["exec", "--", "vitest", "run", "scripts/__tests__/doc-ownership-registry.test.ts", "scripts/__tests__/pharos-change-contract.test.ts"] },
 ];
+
+/** Mixed changes run this leaf in static guards. Docs-only changes have no guards job. */
+export function prArtifactCheckArgs(changedFiles: readonly string[]): string[] {
+  const ids = selectCheckableArtifactIds(selectChangedGeneratedArtifactIds(changedFiles));
+  if (!ids.length) return [];
+  return [`--only=${ids.join(",")}`, ...(ids.includes("public-datasets") ? ["--integrity-only"] : [])];
+}
+
+export function selectInlineDocCommands(changedFiles: readonly string[]): readonly PrLaneCommandDefinition[] {
+  const args = prArtifactCheckArgs(changedFiles);
+  if (!args.length) return PR_DOC_COMMANDS;
+  return [
+    ...PR_DOC_COMMANDS,
+    { id: "doc-artifacts", program: "npm", args: ["run", "check:generated-artifacts", "--", ...args] },
+  ];
+}
 
 /** Local check:pr runs the single combined V9 resource leaf. */
 export const PR_LOCAL_V9_RESOURCE_COMMAND: PrLaneCommandDefinition = {
