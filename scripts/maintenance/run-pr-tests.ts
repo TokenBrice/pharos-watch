@@ -30,11 +30,14 @@ function collectChangedFilePaths(
     if (result.status !== 0) throw new Error(`Git change selection failed: ${String(result.stderr ?? "").trim()}`);
     return String(result.stdout ?? "");
   };
-  // The committed range is what CI plans; the working tree is what Vitest's
-  // `--changed` also saw, so local plans keep selecting tests for uncommitted edits.
+  return collectPrTestPaths(collectChangedFiles({ base, head, execFile }), { execFile });
+}
+
+/** Vitest's --changed includes uncommitted edits alongside the frozen range. */
+export function collectPrTestPaths(committed: readonly string[], options: Parameters<typeof collectGitPaths>[1]): string[] {
   return [...new Set([
-    ...collectChangedFiles({ base, head, execFile }),
-    ...collectGitPaths({ kind: "working", includeUntracked: true }, { execFile }),
+    ...committed,
+    ...collectGitPaths({ kind: "working", includeUntracked: true }, options),
   ])].sort();
 }
 
@@ -65,7 +68,7 @@ export function selectPlanTestFiles(
       process.stderr.write(listResult.stderr ?? "");
       throw new Error(`Vitest could not resolve tests changed since ${base}.`);
     }
-    affected = parseVitestFileList(String(listResult.stdout ?? ""));
+    affected = [...selection.files, ...parseVitestFileList(listResult.stdout)];
   } else {
     affected = selection.files;
   }

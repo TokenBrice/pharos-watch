@@ -863,8 +863,10 @@ export function selectImportersWithinHops(graph: PrImportGraph, files: readonly 
 export type PrTestSelectionMode = "closure" | "data-only";
 
 export interface PrTestSelectionResult {
-  /** Affected tests; empty when `fallback` is set. */
+  /** Affected tests. On fallback, only known catalog owners remain. */
   files: string[];
+  /** For mixed catalog edits, the import closure before supplemental owners. */
+  closureFiles?: string[];
   mode: PrTestSelectionMode;
   /** Non-empty reason to run the authoritative `vitest list --changed` path. */
   fallback?: string;
@@ -890,9 +892,16 @@ export function planPrTestSelection(
   const dataOnly = isStablecoinCatalogDataOnly(changed);
   const mode: PrTestSelectionMode = dataOnly ? "data-only" : "closure";
   const built = graph ?? buildPrImportGraph({ cwd, fs });
+  // Entry modules need not import the edited JSON. Their owners supplement
+  // both the ordinary import closure and Vitest's unresolved-import fallback.
+  const catalog = changed.filter(isStablecoinCatalogDataFile);
+  const owners = catalog.length ? [...new Set([
+    ...selectImportersWithinHops(built, catalog, 2),
+    ...selectDirectImporters(built, STABLECOIN_CATALOG_ENTRY_MODULES),
+  ])].sort() : [];
   if (built.unresolved.length > 0) {
     return {
-      files: [],
+      files: owners,
       mode,
       fallback: `${built.unresolved.length} unresolved local specifier(s): ${built.unresolved.slice(0, 3).join("; ")}`,
     };
@@ -900,17 +909,10 @@ export function planPrTestSelection(
   if (changed.some((file) => built.forceRerunFiles.has(file) || isForceRerunInput(file))) {
     return { files: [...built.testFiles].sort(), mode };
   }
-  const catalog = changed.filter(isStablecoinCatalogDataFile);
-  const closure = dataOnly ? [] : selectImportGraphTests(built, changed);
-  if (!catalog.length) return { files: closure, mode };
-  // A generated companion can make the diff mixed without creating any
-  // import edge from the catalog entry modules back to the edited JSON.
-  const files = new Set([
-    ...closure,
-    ...selectImportersWithinHops(built, catalog, 2),
-    ...selectDirectImporters(built, STABLECOIN_CATALOG_ENTRY_MODULES),
-  ]);
-  return { files: [...files].sort(), mode };
+  if (dataOnly) return { files: owners, mode };
+  const closureFiles = selectImportGraphTests(built, changed);
+  if (!catalog.length) return { files: closureFiles, mode };
+  return { files: [...new Set([...closureFiles, ...owners])].sort(), closureFiles, mode };
 }
 
 /** Whether the PR touched internal docs (the static-guards/docs-inline owner runs its suites). */

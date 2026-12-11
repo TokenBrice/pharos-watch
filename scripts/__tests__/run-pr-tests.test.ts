@@ -116,15 +116,16 @@ describe("PR test runner prepared plans", () => {
     expect(() => runPrTests({ argv: ["--timings", timings], env, spawn: selectingSpawn() as never, planSelection: selection(files) })).toThrow("--timings requires --plan-out");
   });
 
-  it("falls back to the authoritative vitest list when the static planner reports unresolved specifiers", () => {
+  it("keeps catalog owners alongside Vitest results on unresolved imports", () => {
     const stderr = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
-    const spawn = selectingSpawn();
+    const spawn = selectingSpawn("shared/data/stablecoins/coins/usdc.json\0");
+    const owner = "scripts/__tests__/stablecoin-catalog-sources.test.ts";
     try {
       expect(runPrTests({
         argv: ["--base=base"],
         env,
         spawn: spawn as never,
-        planSelection: () => ({ files: [], mode: "closure", fallback: "1 unresolved local specifier" }),
+        planSelection: () => ({ files: [owner], mode: "data-only", fallback: "1 unresolved local specifier" }),
       })).toBe(0);
     } finally {
       stderr.mockRestore();
@@ -132,6 +133,7 @@ describe("PR test runner prepared plans", () => {
     expect(spawn.mock.calls.some(([, args]) => args[0] === "list")).toBe(true);
     const run = spawn.mock.calls.find(([, args]) => args[0] === "run")![1].slice(1);
     expect(run).toContain("scripts/__tests__/critical-ownership.test.ts");
+    expect(run).toContain(owner);
   });
 
   it("drops the doc invariant suites from the docs-driven selection only", () => {
