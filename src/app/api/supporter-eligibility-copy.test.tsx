@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { FRONTEND_API_QUERY_DESCRIPTORS } from "@/lib/api-query-descriptors";
 import { describe, expect, it, vi } from "vitest";
 import type { DonorKeyQualifyingCoin } from "@/lib/donor-key-qualifying-coins";
 import {
@@ -21,6 +23,39 @@ import { isTokenizedFundId } from "@shared/lib/stablecoins/listing-governance";
 // The claim transaction and wallet lookup are independent of this static grade copy.
 vi.mock("@/components/api-access/donor-key-claim", () => ({ DonorKeyClaim: () => null }));
 vi.mock("./donor-wallet-check", () => ({ DonorWalletCheck: () => null }));
+
+it("withholds a cached wallet verdict until the free feed clears a sibling hold", async () => {
+  const { DonorWalletCheck } = await vi.importActual<typeof import("./donor-wallet-check")>("./donor-wallet-check");
+  const { safetyGrades, reportCardsV9, reportCardsV9Detail } = FRONTEND_API_QUERY_DESCRIPTORS;
+  const client = new QueryClient();
+  const updatedAt = Math.floor(Date.now() / 1000) - 60;
+  const feed = { schemaVersion: 1, updatedAt, publicationStatus: "current", grades: [{ id: "usdc-circle", grade: "A" }] };
+  client.setQueryData(safetyGrades.queryKey, feed, { updatedAt: updatedAt * 1000 });
+  const report = (status: string, time: number) => ({ data: { updatedAt: time, publicationHealth: { status },
+    safetyScoreIdentity: { publicationGenerationId: String(time) }, cards: feed.grades } });
+  client.setQueryData(reportCardsV9.queryKey, report("held", updatedAt));
+  const from_address = "0x" + "a".repeat(40);
+  const fetchSpy = vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("unexpected fetch"));
+  render(<QueryClientProvider client={client}><DonorWalletCheck ledgerDate="today" chainNames={{}} donations={[{
+    from_address, chain: "ethereum", tx_hash: "0x1", block_timestamp: updatedAt, display: "donor", kind: "community",
+    asset_symbol: "USDC", token_address: "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", amount_decimal: 10,
+    usd_at_receipt: 10, price_note: "stablecoin-par",
+  }]} /></QueryClientProvider>);
+  fireEvent.change(screen.getByLabelText("Wallet address"), { target: { value: from_address } });
+  fireEvent.click(screen.getByText("Check"));
+  const unconfirmed = () => expect(screen.getByRole("status").textContent).toContain("eligibility cannot be confirmed");
+  unconfirmed();
+  act(() => { client.removeQueries({ queryKey: reportCardsV9.queryKey }); });
+  unconfirmed();
+  act(() => { client.setQueryData(safetyGrades.queryKey, { ...feed, updatedAt: updatedAt + 1 }); });
+  expect(await screen.findByText(/Enough to claim/)).toBeTruthy();
+  act(() => { client.setQueryData(reportCardsV9Detail("usdc-circle").queryKey, report("current", updatedAt + 2)); });
+  unconfirmed();
+  act(() => { client.removeQueries({ queryKey: reportCardsV9.queryKey }); });
+  unconfirmed();
+  expect(fetchSpy).not.toHaveBeenCalled();
+  fetchSpy.mockRestore();
+});
 
 const unavailable: DonorKeyQualifyingCoin = { label: "USDC", stablecoinId: "usdc-circle", grade: null, score: null, status: "unavailable" };
 const outsideBand: DonorKeyQualifyingCoin = { label: "USDT", stablecoinId: "usdt-tether", grade: "C", score: 50, status: "outside-band" };
