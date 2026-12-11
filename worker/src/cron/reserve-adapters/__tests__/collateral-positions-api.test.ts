@@ -517,6 +517,8 @@ describe("fetchCollateralPositionsApiReserves bridge basket", () => {
     expect(result.metadata).toMatchObject({
       redemption: {
         capacityEur: expect.closeTo(126.26, 6),
+        capacityValueBasis: "gross-input",
+        executionChain: "ethereum",
         capacityUsd: expect.closeTo(151.512, 6),
         eurUsdReference: 1.2,
         eurUsdReferenceSource: DEURO,
@@ -601,7 +603,8 @@ describe("fetchCollateralPositionsApiReserves bridge basket", () => {
       warnings: result.warnings ?? [],
       warningCount: result.warnings?.length ?? 0,
     }), BRIDGE_NOW);
-    expect(admitted.v9OutputValuation?.observedAt).toBe(BRIDGE_NOW - 120);
+    expect(admitted).toMatchObject({ executionChain: "ethereum", capacityValueBasis: "valued-output",
+      v9OutputValuation: { observedAt: BRIDGE_NOW - 120, sourceId: expect.stringContaining(DEURO) } });
   });
 
   it.each([undefined, BRIDGE_NOW - LIVE_RESERVE_FRESHNESS_SEC - 1, BRIDGE_NOW + MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC + 1])("requires a qualified FX reference clock (%s)", async (timestamp) => {

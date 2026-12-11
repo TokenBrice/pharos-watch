@@ -91,6 +91,14 @@ Physical `physicalCommodityDelivery` uses `commodity:xau`/`commodity:xag` from t
 
 Per-asset physical terms reviewed on September 21 are recorded in the [route evidence log](./process/redemption-route-evidence.md#september-21-terms-pass).
 
+### Safety Exit admission and valuation
+
+Each redemption request compares its execution fee plus any payout shortfall against that point's cost budget. A premium cannot offset a fee. A cost exactly at the budget passes at micro-bps precision and earns zero cost quality when measured. A rejected quote retains its `allInCostBps` and zero executable capacity. A stored observation's scalar verdict applies only at its matching notional and budget. Safety rechecks the curve with reviewed costs and payout evidence, including older fee-only curves. Neither settlement discounts nor unknown terms can rescue a known breach or a closed channel. Independently qualified alternatives still compete. An unquantified fee keeps the bounded-terms treatment only when the known loss alone fits the budget.
+
+Redemption inventory can represent gross input or already-valued proceeds. The dEURO adapter retains raw bridge quantities, EUR face amount, the EUR/USD reference, member weights and the oldest contributing price clock. It labels market-valued USD capacity `capacityValueBasis: "valued-output"` and nominal FX capacity `"gross-input"`. The latter establishes no market valuation on its own. At the Safety fact boundary, divide valued proceeds by the pinned market-to-expected ratio to recover gross input, bounded by the request. Exit applies the admitted payout retention once to gross capacity for completion. Older dEURO observations without a unit basis and valued proceeds without current price provenance remain diagnostic.
+
+The observer or verified reserve route supplies the execution chain. Token deployments alone cannot establish it. Sky's DAI and USDS LitePSM observations identify the Ethereum execution chain and the shared USDC pocket. An on-chain alternative with no identified execution chain can compete alone. Diversification requires evidenced disjoint failure domains and physical resources. Shared inventory cannot count twice.
+
 ### Captured local-fiat costs and outputs
 
 `costModel.feeComponents` (or Safety-only `v9RouteCostTerms.feeComponents`) adds a complete reviewed, additive currency-denominated fee schedule. Each component names an uppercase ISO `currency` and either `terms` or `tiers`. Terms may carry `flatAmount`, `feeBps`, `minAmount` and `maxAmount`: the native charge is `min(max(flatAmount + nativeNotional × feeBps / 10,000, minAmount), maxAmount)`. Omitted amounts/percentage are zero; omitted caps are unbounded. Percentage-with-minimum/maximum therefore uses one component, while separately additive bank charges use another. Existing bps, USD minimum and USD network/bridge terms are unchanged and still additive to these components.

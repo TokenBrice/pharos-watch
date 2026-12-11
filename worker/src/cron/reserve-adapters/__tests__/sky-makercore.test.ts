@@ -387,6 +387,7 @@ describe("fetchSkyMakercoreReserves PSM attribution", () => {
       balanceSheetScope: "shared-sky-maker",
       sharedBookAssetIds: ["dai-makerdao", "usds-sky"],
       sharedBookMeasuredHoldings: { "usdc-circle": measuredUsd },
+      redemption: { executionChain: "ethereum", sharedResourceKey: `ethereum:sky-lite-psm:${SKY_LITE_PSM_USDC_POCKET.toLowerCase()}` },
       reconciliationExcessUsd: measuredUsd - groupDebt,
     });
     expect(result.metadata?.reconciliationExcessShare).toBeCloseTo((measuredUsd - groupDebt) / captureDerived.totalGroupDebtUsd, 12);

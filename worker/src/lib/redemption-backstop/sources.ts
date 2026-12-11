@@ -422,6 +422,9 @@ export async function buildRedemptionBackstopEntry(
           ? { settlementBoundUnproven: true }
           : {}),
         ...(liveMetadata.v9OutputValuation ? { outputValuation: liveMetadata.v9OutputValuation } : {}),
+        executionChain: descriptor?.chain ?? (capacity.consumedReserveCapacity ? liveMetadata.executionChain : undefined),
+        ...(capacity.consumedReserveCapacity && liveMetadata.capacityValueBasis
+          ? { capacityValueBasis: liveMetadata.capacityValueBasis } : {}),
         ...(capacity.sharedResourceKey ? { sharedResourceKey: capacity.sharedResourceKey } : {}),
         resolvedFeeBps: observerModel ? (outputBound ? directObservation?.allInFeeBps ?? null : null) : staticFields.feeBps,
         fiatReferences,

@@ -42,6 +42,9 @@ export type ExitRouteConfidence = z.infer<typeof ExitRouteConfidenceSchema>;
 export const ExitRouteCapacityEvidenceTierSchema = z.enum(["live-direct", "live-queue-proxy", "documented", "heuristic", "unknown"]);
 export type ExitRouteCapacityEvidenceTier = z.infer<typeof ExitRouteCapacityEvidenceTierSchema>;
 
+/** Units of the observed redemption inventory before Safety prices the payout. */
+export const RedemptionCapacityValueBasisSchema = z.enum(["gross-input", "valued-output"]);
+
 const ExitRouteScopeSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("chain-contract"),
@@ -148,6 +151,8 @@ export const ExitRouteCapacityPointSchema = z
     maxCostBps: z.number().finite().nonnegative(),
     executableUsd: z.number().finite().nonnegative(),
     completionRatio: z.number().finite().min(0).max(1),
+    /** Explicit redemption budget verdict, even when capacity is rejected. */
+    allInCostBps: z.number().finite().nonnegative().optional(),
     /** Realized cost of the defining passing quote; absent on legacy or zero-capacity points. */
     executionCostBps: z.number().finite().nonnegative().optional(),
   })
@@ -569,6 +574,7 @@ const ExitRouteObservationBaseSchema = z.object({
   /** Oldest contributing market mark or reserve block used for freshnessSeconds. */
   freshnessBasisAt: z.number().int().positive().optional(),
   commonModeKeys: z.array(z.string().min(1)).max(MAX_EXIT_ROUTE_COMMON_MODE_KEYS),
+  capacityValueBasis: RedemptionCapacityValueBasisSchema.optional(),
   /** One physical inventory reused across routes; never additive capacity. */
   sharedResourceKey: z.string().trim().min(1).optional(),
   capacityCurve: z.array(ExitRouteCapacityPointSchema).min(1).max(16).optional(),

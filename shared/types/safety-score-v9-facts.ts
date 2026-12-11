@@ -473,6 +473,8 @@ const V9RouteCapacityPointV2Schema = z
     executableUsd: NonNegativeUsdSchema,
     completionRatio: FractionSchema,
     executionCostBps: z.number().finite().nonnegative().nullable(),
+    /** Reviewed redemption cost including payout loss. Omitted for unquantified fees. */
+    allInCostBps: z.number().finite().nonnegative().optional(),
   })
   .strict()
   .superRefine((point, ctx) => {
