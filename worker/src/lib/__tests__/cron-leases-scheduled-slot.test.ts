@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
+import { runCronDurationWatchdog } from "../../cron/cron-duration-watchdog";
 import {
   runScheduledSlotWithFence,
   sweepStaleScheduledSlotExecutions,
@@ -164,6 +165,24 @@ describe("runScheduledSlotWithFence", () => {
         reconciliation: { syntheticCronRuns: 1, notStartedCronRuns: 0, progressRowsCleared: 0, leasesCleared: 0 },
       },
     });
+  });
+
+  it("keeps a reconciled abandonment visible when the takeover marker fails", async () => {
+    const key = "twoHourlyDexDiscovery";
+    const slotStartedAt = nowSec() - 3600;
+    const db = makeLeaseDb({ slots: [makeRunningSlot(key, slotStartedAt, "old", slotStartedAt)] });
+    db.sqlite.exec(`UPDATE cron_slot_executions SET child_marker_version = 1;
+      CREATE TEMP TRIGGER fail_stamp BEFORE UPDATE OF child_marker_version ON cron_slot_executions
+      BEGIN SELECT RAISE(ABORT, 'stamp failed'); END`);
+    const work = vi.fn(async () => ZERO_COUNTS);
+    await expect(runScheduledSlotWithFence(db, key, work, { slotStartedAt })).rejects.toThrow("stamp failed");
+    expect(work).not.toHaveBeenCalled();
+    expect(db.getRuns()).toHaveLength(1);
+    expect(runMeta(db, "sync-dex-discovery").childDisposition).toBe("not_started");
+    const { metadata } = await runCronDurationWatchdog(db);
+    expect(parseMeta(metadata).slotStats).toContainEqual(expect.objectContaining({
+      scheduleKey: key, errorSlots: 1, abandonedSlots: 1, notStartedSlots: 1,
+    }));
   });
 
   it.each(["pre-commit", "post-commit", "post-commit heartbeat"] as const)(
