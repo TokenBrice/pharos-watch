@@ -1041,7 +1041,7 @@ async function recheckV9RunCapture(
       pinned.sourceGeneration !== capture.sourceGeneration || pinned.updatedAt !== capture.updatedAt))
   ) return supersede("base-v9-exact-identity-mismatch");
 
-  const admission = await admitV9Capture(db, capture);
+  const admission = await admitV9Capture(db, capture, "retry");
   throwIfAborted(options.signal);
   if (!admission.admitted) return supersede(admission.reason);
 

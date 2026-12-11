@@ -1,6 +1,6 @@
 import type { CronMetadataRecord } from "../cron-result";
 import { getCacheUpdatedAt } from "../db-cache";
-import { loadExactDexPublicationGeneration } from "../report-cards-snapshot";
+import { InvalidDexPublicationError, loadExactDexPublicationGeneration } from "../report-cards-snapshot";
 import type { SafetyScoreV9CompilerInput } from "./native-input";
 import { CRON_SCHEDULE_CADENCES, DEX_LIQUIDITY_EVIDENCE_MAX_AGE_SEC } from "@shared/lib/cron-cadences";
 import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
@@ -60,6 +60,7 @@ export function assessCapturedDexGeneration(
 export async function admitV9Capture(
   db: D1Database,
   fixedInput: Pick<SafetyScoreV9CompilerInput, "dexGenerationId" | "updatedAt" | "inputFreshness">,
+  readFailure: "unavailable" | "retry" = "unavailable",
 ) {
   const unavailable = (reason: string, metadata: CronMetadataRecord = {}) =>
     ({ admitted: false, reason, metadata } as const);
@@ -67,6 +68,7 @@ export async function admitV9Capture(
   try {
     latestStablecoinsUpdatedAt = await getCacheUpdatedAt(db, "stablecoins");
   } catch (error) {
+    if (readFailure === "retry") throw error;
     return unavailable("latest-stablecoins-generation-unavailable", {
       code: error instanceof Error ? error.name : "Error",
     });
@@ -99,6 +101,7 @@ export async function admitV9Capture(
   try {
     latestDexGeneration = await loadExactDexPublicationGeneration(db);
   } catch (error) {
+    if (readFailure === "retry" && !(error instanceof InvalidDexPublicationError)) throw error;
     return unavailable("latest-dex-generation-unavailable", {
       code: error instanceof Error ? error.name : "Error",
     });

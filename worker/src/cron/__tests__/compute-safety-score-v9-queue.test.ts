@@ -137,6 +137,26 @@ async function confirmSelection(db: D1Database, message: V9ContinuationMessage) 
 }
 
 describe("Safety Score V9 ADR-26 chunked Queue evaluation", () => {
+  it.each(["eval", "commit"])("retries an unreadable DEX generation during %s without losing the capture", async (stage) => {
+    const { db } = fixtures.open();
+    atAge(3_960);
+    await seedDb(db);
+    const { first } = await seedRun(db, 4);
+    const message = stage === "eval" ? first : await advanceToCommit(db, first);
+    const prepare = db.prepare.bind(db);
+    const spy = vi.spyOn(db, "prepare").mockImplementation((sql) => {
+      if (sql.includes("FROM dex_liquidity")) throw new Error("Network connection lost");
+      return prepare(sql);
+    });
+    const failed = await deliverV9Continuation(db, message);
+    spy.mockRestore();
+    expect(failed).toEqual({ acked: false, retried: true, sent: [] });
+    const retry = await deliverV9Continuation(db, message, { attempts: 2 });
+    expect(retry.acked).toBe(true);
+    const next = retry.sent[0]!;
+    await confirmSelection(db, stage === "eval" ? (await deliverV9Continuation(db, next)).sent[0]! : next);
+  });
+
   it.each([4_500, 4_501])("rechecks a lagging capture after %i seconds before Queue Commit", async (age) => {
     const { db, sqlite } = fixtures.open();
     const commit = await readyCommit(db);
