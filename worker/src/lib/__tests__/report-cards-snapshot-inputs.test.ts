@@ -45,6 +45,25 @@ function supplyPoint(current: number) {
 }
 
 describe("report-card DEX deployment supply join", () => {
+  function twoChainSupply({ total, ethereum, base }: { total: number; ethereum: number; base: number }) {
+    return {
+      circulating: { peggedUSD: total },
+      chainCirculating: { Ethereum: supplyPoint(ethereum), Base: supplyPoint(base) },
+      contracts: [
+        { chain: "ethereum", address: "0x111", decimals: 18 },
+        { chain: "base", address: "0x222", decimals: 18 },
+      ],
+    };
+  }
+
+  function ethereumSupply() {
+    return {
+      circulating: { peggedUSD: 10_000_000 },
+      chainCirculating: { Ethereum: supplyPoint(10_000_000) },
+      contracts: [{ chain: "ethereum", address: "0x111", decimals: 18 }],
+    };
+  }
+
   it.each([null, 0])("distinguishes unavailable chain supply from observed zero (%s)", (current) => {
     const coverage = computeDexDeploymentSupplyCoverage(
       {
@@ -61,17 +80,7 @@ describe("report-card DEX deployment supply join", () => {
 
   it("weights exact deployment outcomes by current chain supply", () => {
     const coverage = computeDexDeploymentSupplyCoverage(
-      {
-        circulating: { peggedUSD: 100_000_000 },
-        chainCirculating: {
-          Ethereum: supplyPoint(80_000_000),
-          Base: supplyPoint(20_000_000),
-        },
-        contracts: [
-          { chain: "ethereum", address: "0x111", decimals: 18 },
-          { chain: "base", address: "0x222", decimals: 18 },
-        ],
-      },
+      twoChainSupply({ total: 100_000_000, ethereum: 80_000_000, base: 20_000_000 }),
       [
         { chain: "Ethereum", contractAddress: "0x111", outcome: "observed_pools" },
         { chain: "Base", contractAddress: "0x222", outcome: "provider_inaccessible" },
@@ -118,11 +127,7 @@ describe("report-card DEX deployment supply join", () => {
 
   it("treats contradictory observed-pool and chain-TVL evidence as unknown", () => {
     const coverage = computeDexDeploymentSupplyCoverage(
-      {
-        circulating: { peggedUSD: 10_000_000 },
-        chainCirculating: { Ethereum: supplyPoint(10_000_000) },
-        contracts: [{ chain: "ethereum", address: "0x111", decimals: 18 }],
-      },
+      ethereumSupply(),
       [{ chain: "ethereum", contractAddress: "0x111", outcome: "observed_pools" }],
       new Map([["ethereum", 0]]),
     );
@@ -139,11 +144,7 @@ describe("report-card DEX deployment supply join", () => {
     ["keeps future-dated deployment outcomes unknown at a fixed scoring clock", 10_001],
   ])("%s", (_name, observedAt) => {
     const coverage = computeDexDeploymentSupplyCoverage(
-      {
-        circulating: { peggedUSD: 10_000_000 },
-        chainCirculating: { Ethereum: supplyPoint(10_000_000) },
-        contracts: [{ chain: "ethereum", address: "0x111", decimals: 18 }],
-      },
+      ethereumSupply(),
       [{ chain: "ethereum", contractAddress: "0x111", outcome: "observed_pools", observedAt }],
       new Map([["ethereum", 1_000_000]]),
       { asOfSec: 10_000, maxOutcomeAgeSec: 1_000 },
@@ -191,17 +192,7 @@ describe("report-card DEX deployment supply join", () => {
 
   it("distinguishes verified empty supply from provider-inaccessible supply", () => {
     const coverage = computeDexDeploymentSupplyCoverage(
-      {
-        circulating: { peggedUSD: 100 },
-        chainCirculating: {
-          Ethereum: supplyPoint(60),
-          Base: supplyPoint(40),
-        },
-        contracts: [
-          { chain: "ethereum", address: "0x111", decimals: 18 },
-          { chain: "base", address: "0x222", decimals: 18 },
-        ],
-      },
+      twoChainSupply({ total: 100, ethereum: 60, base: 40 }),
       [
         { chain: "ethereum", contractAddress: "0x111", outcome: "verified_no_pools" },
         { chain: "base", contractAddress: "0x222", outcome: "provider_inaccessible" },
@@ -219,17 +210,7 @@ describe("report-card DEX deployment supply join", () => {
 
   it("clamps floating-point ratio noise at the serialized contract boundary", () => {
     const coverage = computeDexDeploymentSupplyCoverage(
-      {
-        circulating: { peggedUSD: 0.3 },
-        chainCirculating: {
-          Ethereum: supplyPoint(0.1),
-          Base: supplyPoint(0.2),
-        },
-        contracts: [
-          { chain: "ethereum", address: "0x111", decimals: 18 },
-          { chain: "base", address: "0x222", decimals: 18 },
-        ],
-      },
+      twoChainSupply({ total: 0.3, ethereum: 0.1, base: 0.2 }),
       [],
       new Map(),
     );
@@ -413,6 +394,10 @@ function stablecoinsCache() {
   };
 }
 
+function loadWithCache() {
+  return loadReportCardsSnapshotInputs(db(), { preloadedStablecoinsCache: stablecoinsCache() });
+}
+
 function liveReserves() {
   return Object.assign(new Map(), {
     provenanceById: new Map(),
@@ -465,9 +450,7 @@ describe("report-card V9 publication input health", () => {
         // Explicit observed zero closes each satellite without inventing a
         // positive supply allocation; the Ethereum liability reconciles to 100.
         const current = deployment.chain === "ethereum" ? 100 : 0;
-        return [deployment.chain, {
-          current, circulatingPrevDay: current, circulatingPrevWeek: current, circulatingPrevMonth: current,
-        }];
+        return [deployment.chain, supplyPoint(current)];
       })),
     });
     mocks.loadDexLiquiditySnapshot.mockResolvedValue({
@@ -504,9 +487,7 @@ describe("report-card V9 publication input health", () => {
       latestUpdatedAt: 1,
     });
 
-    const inputs = await loadReportCardsSnapshotInputs(db(), {
-      preloadedStablecoinsCache: stablecoinsCache(),
-    });
+    const inputs = await loadWithCache();
 
     expect(inputs.v9PublicationInputHealth.dex).toEqual({
       state: "stale",
@@ -521,9 +502,7 @@ describe("report-card V9 publication input health", () => {
       latestUpdatedAt: null,
     });
 
-    const inputs = await loadReportCardsSnapshotInputs(db(), {
-      preloadedStablecoinsCache: stablecoinsCache(),
-    });
+    const inputs = await loadWithCache();
 
     expect(inputs.liquidityStale).toBe(true);
     expect(inputs.inputFreshness.dexLiquidity.stale).toBe(true);
@@ -535,9 +514,7 @@ describe("report-card V9 publication input health", () => {
       new Error("DEX worker unavailable"),
     );
 
-    const inputs = await loadReportCardsSnapshotInputs(db(), {
-      preloadedStablecoinsCache: stablecoinsCache(),
-    });
+    const inputs = await loadWithCache();
 
     expect(inputs.v9PublicationInputHealth.dex).toEqual({
       state: "unavailable",
@@ -556,9 +533,7 @@ describe("report-card V9 publication input health", () => {
       new Error("live reserves unavailable"),
     );
 
-    const inputs = await loadReportCardsSnapshotInputs(db(), {
-      preloadedStablecoinsCache: stablecoinsCache(),
-    });
+    const inputs = await loadWithCache();
 
     expect(inputs.v9PublicationInputHealth.redemption).toEqual({
       state: "unavailable",
@@ -572,9 +547,7 @@ describe("report-card V9 publication input health", () => {
   });
 
   it("records zero coverage for a fulfilled empty independent reserve map", async () => {
-    const inputs = await loadReportCardsSnapshotInputs(db(), {
-      preloadedStablecoinsCache: stablecoinsCache(),
-    });
+    const inputs = await loadWithCache();
 
     expect(inputs.v9PublicationInputHealth.liveReserves).toEqual({
       state: "available",
@@ -587,7 +560,7 @@ describe("report-card V9 publication input health", () => {
       map: { test: { stablecoinId: "test" } }, latestUpdatedAt: NOW_SEC - 60,
       runId: "redemption:actual", methodologyVersion: "redemption:test", reserveInputAssessment: { state: "unavailable", quarantined: {} },
     });
-    const inputs = await loadReportCardsSnapshotInputs(db(), { preloadedStablecoinsCache: stablecoinsCache() });
+    const inputs = await loadWithCache();
     expect(inputs.redemptionBackstopMap).toEqual({});
     expect(inputs.v9PublicationInputHealth.redemption).toEqual({ state: "unavailable", generationId: "redemption:actual", updatedAtSec: NOW_SEC - 60 });
     expect(inputs.inputFreshness.redemptionBackstops.ageSeconds).toBe(60);
@@ -599,15 +572,13 @@ describe("report-card V9 publication input health", () => {
       map, latestUpdatedAt: NOW_SEC - 60, runId: "redemption:actual", methodologyVersion: "redemption:test",
       reserveInputAssessment: { state: "fresh", quarantined: { test: "freshness-unverified" } },
     });
-    const inputs = await loadReportCardsSnapshotInputs(db(), { preloadedStablecoinsCache: stablecoinsCache() });
+    const inputs = await loadWithCache();
     expect(inputs.redemptionBackstopMap).toEqual(map);
     expect(inputs.v9PublicationInputHealth.redemption.state).toBe("current");
   });
 
   it("marks a completed empty redemption snapshot as not applicable", async () => {
-    const inputs = await loadReportCardsSnapshotInputs(db(), {
-      preloadedStablecoinsCache: stablecoinsCache(),
-    });
+    const inputs = await loadWithCache();
 
     expect(inputs.v9PublicationInputHealth.redemption).toEqual({
       state: "not-applicable",

@@ -177,19 +177,33 @@ describe("resolveMetalReferenceRates", () => {
     expect(result.sources["gold-api.com"]).toBe("error");
   });
 
-  it("re-anchors silver from a corroborated fresh spot when the cached reference is stale", async () => {
-    const syncStartSec = Math.floor(Date.parse("2026-11-02T10:45:00Z") / 1000);
+  const syncStartSec = Math.floor(Date.parse("2026-11-02T10:45:00Z") / 1000);
+  const silverMedian = (count: number) => ({
+    rates: { peggedSILVER: 50.5 },
+    counts: { peggedSILVER: count },
+    contributorsByPeg: { peggedSILVER: silverContributors(syncStartSec - 120) },
+  });
+
+  function mockSpotPair() {
     vi.mocked(fetchJsonWithRetry)
       .mockResolvedValueOnce(okResult({ price: 2_900, updatedAt: "2026-11-02T10:44:00Z" }))
       .mockResolvedValueOnce(okResult({ price: 50.378, updatedAt: "2026-11-02T10:42:22Z" }));
+  }
 
-    const result = await resolveMetalReferenceRates({
+  function resolveSpot(overrides: Partial<Parameters<typeof resolveMetalReferenceRates>[0]>) {
+    return resolveMetalReferenceRates({
       prevRates: { peggedGOLD: 2_900, peggedSILVER: 40.448374 },
-      prevRateIsFresh: (pegKey) => pegKey !== "peggedSILVER",
       commodityPeerMedian: emptyPeerMedian(),
+      syncStartSec, validateRate: validateWithPriorDelta, ...overrides,
+    });
+  }
+
+  it("re-anchors silver from a corroborated fresh spot when the cached reference is stale", async () => {
+    mockSpotPair();
+
+    const result = await resolveSpot({
+      prevRateIsFresh: (pegKey) => pegKey !== "peggedSILVER",
       freshChainlinkRates: { peggedSILVER: 50.39 },
-      syncStartSec,
-      validateRate: validateWithPriorDelta,
     });
 
     expect(result.resolvedByPeg.peggedSILVER).toMatchObject({
@@ -200,17 +214,12 @@ describe("resolveMetalReferenceRates", () => {
   });
 
   it("keeps gold live and falls back to the clocked cache when silver fails", async () => {
-    const syncStartSec = Math.floor(Date.parse("2026-11-02T10:45:00Z") / 1000);
     vi.mocked(fetchJsonWithRetry)
       .mockResolvedValueOnce(okResult({ price: 2_900, updatedAt: "2026-11-02T10:44:00Z" }))
       .mockResolvedValueOnce(null);
 
-    const result = await resolveMetalReferenceRates({
-      prevRates: { peggedGOLD: 2_900, peggedSILVER: 40.448374 },
+    const result = await resolveSpot({
       prevRateIsFresh: () => true,
-      commodityPeerMedian: emptyPeerMedian(),
-      syncStartSec,
-      validateRate: validateWithPriorDelta,
     });
 
     expect(result.resolvedByPeg.peggedGOLD).toMatchObject({ source: "gold-api.com", rate: 2_900 });
@@ -226,17 +235,10 @@ describe("resolveMetalReferenceRates", () => {
   });
 
   it("still vetoes a spot jump against a fresh previous reference", async () => {
-    const syncStartSec = Math.floor(Date.parse("2026-11-02T10:45:00Z") / 1000);
-    vi.mocked(fetchJsonWithRetry)
-      .mockResolvedValueOnce(okResult({ price: 2_900, updatedAt: "2026-11-02T10:44:00Z" }))
-      .mockResolvedValueOnce(okResult({ price: 50.378, updatedAt: "2026-11-02T10:42:22Z" }));
+    mockSpotPair();
 
-    const result = await resolveMetalReferenceRates({
-      prevRates: { peggedGOLD: 2_900, peggedSILVER: 40.448374 },
+    const result = await resolveSpot({
       prevRateIsFresh: () => true,
-      commodityPeerMedian: emptyPeerMedian(),
-      syncStartSec,
-      validateRate: validateWithPriorDelta,
     });
 
     expect(result.resolvedByPeg.peggedSILVER).toMatchObject({
@@ -246,18 +248,14 @@ describe("resolveMetalReferenceRates", () => {
   });
 
   it("keeps a non-fresh incumbent when a dated spot move has no fresh corroboration", async () => {
-    const syncStartSec = Math.floor(Date.parse("2026-11-02T10:45:00Z") / 1000);
     vi.mocked(fetchJsonWithRetry)
       .mockResolvedValueOnce(okResult({ price: 5_000, updatedAt: "2026-11-02T10:44:00Z" }))
       .mockResolvedValueOnce(okResult({ price: 5.0378, updatedAt: "2026-11-02T10:44:00Z" }));
 
-    const result = await resolveMetalReferenceRates({
+    const result = await resolveSpot({
       prevRates: { peggedGOLD: 5_000, peggedSILVER: 40.448374 },
       prevRateIsFresh: () => false,
-      commodityPeerMedian: emptyPeerMedian(),
       freshChainlinkRates: {},
-      syncStartSec,
-      validateRate: validateWithPriorDelta,
     });
 
     expect(result.resolvedByPeg.peggedSILVER).toMatchObject({
@@ -268,22 +266,14 @@ describe("resolveMetalReferenceRates", () => {
   });
 
   it("accepts a >20% spot move corroborated by a three-contributor peer median", async () => {
-    const syncStartSec = Math.floor(Date.parse("2026-11-02T10:45:00Z") / 1000);
     vi.mocked(fetchJsonWithRetry)
       .mockResolvedValueOnce(okResult({ price: 2_900, updatedAt: "2026-11-02T10:44:00Z" }))
       .mockResolvedValueOnce(okResult({ price: 50.39, updatedAt: "2026-11-02T10:44:00Z" }));
 
-    const result = await resolveMetalReferenceRates({
-      prevRates: { peggedGOLD: 2_900, peggedSILVER: 40.448374 },
+    const result = await resolveSpot({
       prevRateIsFresh: () => false,
-      commodityPeerMedian: {
-        rates: { peggedSILVER: 50.5 },
-        counts: { peggedSILVER: 3 },
-        contributorsByPeg: { peggedSILVER: silverContributors(syncStartSec - 120) },
-      },
+      commodityPeerMedian: silverMedian(3),
       freshChainlinkRates: {},
-      syncStartSec,
-      validateRate: validateWithPriorDelta,
     });
 
     expect(result.resolvedByPeg.peggedSILVER).toMatchObject({
@@ -293,18 +283,14 @@ describe("resolveMetalReferenceRates", () => {
   });
 
   it("rejects an undated spot move against a stale incumbent", async () => {
-    const syncStartSec = Math.floor(Date.parse("2026-11-02T10:45:00Z") / 1000);
     vi.mocked(fetchJsonWithRetry)
       .mockResolvedValueOnce(okResult({ price: 2_900 }))
       .mockResolvedValueOnce(okResult({ price: 30 }));
 
-    const result = await resolveMetalReferenceRates({
+    const result = await resolveSpot({
       prevRates: { peggedGOLD: 2_900, peggedSILVER: 50 },
       prevRateIsFresh: () => false,
-      commodityPeerMedian: emptyPeerMedian(),
       freshChainlinkRates: {},
-      syncStartSec,
-      validateRate: validateWithPriorDelta,
     });
 
     expect(result.resolvedByPeg.peggedSILVER).toMatchObject({
@@ -316,16 +302,11 @@ describe("resolveMetalReferenceRates", () => {
 
   it("does not admit a commodity peer median with fewer than three contributors", async () => {
     vi.mocked(fetchJsonWithRetry).mockResolvedValue(null);
-    const syncStartSec = Math.floor(Date.parse("2026-11-02T10:45:00Z") / 1000);
 
     const thin = await resolveMetalReferenceRates({
       prevRates: {},
       prevRateIsFresh: () => true,
-      commodityPeerMedian: {
-        rates: { peggedSILVER: 50.5 },
-        counts: { peggedSILVER: 2 },
-        contributorsByPeg: { peggedSILVER: silverContributors(syncStartSec - 120) },
-      },
+      commodityPeerMedian: silverMedian(2),
       syncStartSec,
       validateRate: validateMetalRate,
     });
@@ -334,11 +315,7 @@ describe("resolveMetalReferenceRates", () => {
     const broad = await resolveMetalReferenceRates({
       prevRates: {},
       prevRateIsFresh: () => true,
-      commodityPeerMedian: {
-        rates: { peggedSILVER: 50.5 },
-        counts: { peggedSILVER: 3 },
-        contributorsByPeg: { peggedSILVER: silverContributors(syncStartSec - 120) },
-      },
+      commodityPeerMedian: silverMedian(3),
       syncStartSec,
       validateRate: validateMetalRate,
     });
@@ -352,6 +329,12 @@ describe("resolveMetalReferenceRates", () => {
 
 
 describe("commodity peer observation provenance", () => {
+  function peerCache(peggedAssets: unknown[], now: number) {
+    return mockD1([{ match: "cache", rows: [], first: {
+      value: JSON.stringify({ peggedAssets, fxFallbackRates: {} }), updated_at: now,
+    } }]);
+  }
+
   it.each([null, 1_799_000_000, 1_800_000_001])("rejects missing, stale, or future quotes in a new cache: %s", async (observedAt) => {
     const now = 1_800_000_000;
     const asset = {
@@ -359,9 +342,7 @@ describe("commodity peer observation provenance", () => {
       price: 2900, priceSource: "coingecko", priceObservedAt: observedAt, priceUpdatedAt: now,
       priceObservedAtMode: "upstream", circulating: { peggedGOLD: 10_000_000 },
     };
-    const db = mockD1([{ match: "cache", rows: [], first: {
-      value: JSON.stringify({ peggedAssets: [asset], fxFallbackRates: {} }), updated_at: now,
-    } }]);
+    const db = peerCache([asset], now);
     expect(await loadCommodityPeerMedianReference(db, now)).toEqual({ rates: {}, counts: {}, contributorsByPeg: {} });
   });
 
@@ -377,9 +358,7 @@ describe("commodity peer observation provenance", () => {
       id: `gold-${index}`, name: "Gold", symbol: "GOLD", pegType: "peggedGOLD", price: 2900 + index,
       priceSource, priceObservedAtMode, priceObservedAt: now - 60, circulating: { peggedGOLD: 10_000_000 },
     }));
-    const db = mockD1([{ match: "cache", rows: [], first: {
-      value: JSON.stringify({ peggedAssets, fxFallbackRates: {} }), updated_at: now,
-    } }]);
+    const db = peerCache(peggedAssets, now);
     const median = await loadCommodityPeerMedianReference(db, now);
     const contributors = median.contributorsByPeg.peggedGOLD!;
     expect(contributors.map(({ derivation }) => derivation)).toEqual(["traded-market", "traded-market", "spot-derived", "nav", "oracle"]);
@@ -399,9 +378,7 @@ describe("commodity peer observation provenance", () => {
       price: 2900, priceSource: "coingecko", priceObservedAt: now - age, priceObservedAtMode: "upstream",
       circulating: { peggedGOLD: 10_000_000 },
     }));
-    const db = mockD1([{ match: "cache", rows: [], first: {
-      value: JSON.stringify({ peggedAssets, fxFallbackRates: {} }), updated_at: now,
-    } }]);
+    const db = peerCache(peggedAssets, now);
     expect(await loadCommodityPeerMedianReference(db, now)).toEqual({
       rates: { peggedGOLD: 2900 },
       counts: { peggedGOLD: 2 },

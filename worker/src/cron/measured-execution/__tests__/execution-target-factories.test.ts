@@ -31,6 +31,24 @@ const V4_POOL = computeUniswapV4PoolId({
   hookAddress: UNISWAP_V4_HOOK_FREE_ADDRESS,
 });
 
+function stablePair() {
+  return {
+    chain: "ethereum", feePips: 100, tvlUsd: 1_000_000, token0Price: 1, token1Price: 1,
+    tokens: [{ address: TOKEN0, symbol: "USDC", decimals: 6 }, { address: TOKEN1, symbol: "USDT", decimals: 6 }],
+  } as const;
+}
+
+function v3Candidate(poolAddress: string) {
+  return { ...stablePair(), poolAddress };
+}
+
+function v4Candidate(overrides: Partial<UniswapV4ExecutionCandidate> = {}): UniswapV4ExecutionCandidate {
+  return {
+    ...stablePair(), poolId: V4_POOL, tickSpacing: 1,
+    hookAddress: UNISWAP_V4_HOOK_FREE_ADDRESS, activeLiquidity: "1000000", ...overrides,
+  };
+}
+
 function factoryInput(
   protocol: "uniswap-v3" | "uniswap-v4",
   pool: string,
@@ -90,18 +108,13 @@ describe("registered concentrated execution-target factories", () => {
   ] as const)("resolves primary %s once with resolved=%s", (protocol, resolved) => {
     const input = factoryInput(protocol, protocol === "uniswap-v3" ? V3_POOL : V4_POOL);
     if (resolved) {
-      const tokens = [{ address: TOKEN0, symbol: "USDC", decimals: 6 }, { address: TOKEN1, symbol: "USDT", decimals: 6 }] as const;
       if (protocol === "uniswap-v3") {
         input.context.uniV3ExecutionCandidates.set(buildUniV3ExecutionCandidateKey("ethereum", [TOKEN0, TOKEN1], 100)!, [
-          { chain: "ethereum", poolAddress: V3_POOL, feePips: 100, tvlUsd: 1_000_000, token0Price: 1, token1Price: 1, tokens },
+          v3Candidate(V3_POOL),
         ]);
       } else {
-        const candidates = new Map<string, readonly UniswapV4ExecutionCandidate[]>();
-        candidates.set(buildUniswapV4ExecutionCandidateKey("ethereum", [TOKEN0, TOKEN1], 100)!, [
-          { chain: "ethereum", poolId: V4_POOL, feePips: 100, tickSpacing: 1, hookAddress: UNISWAP_V4_HOOK_FREE_ADDRESS,
-            activeLiquidity: "1000000", tvlUsd: 1_000_000, token0Price: 1, token1Price: 1, tokens },
-        ]);
-        input.context.uniswapV4ExecutionCandidates = candidates;
+        const key = buildUniswapV4ExecutionCandidateKey("ethereum", [TOKEN0, TOKEN1], 100)!;
+        input.context.uniswapV4ExecutionCandidates = new Map([[key, [v4Candidate()]]]);
       }
     }
     const leaf = protocol === "uniswap-v3" ? buildQuoterV2RegisteredExecutionTarget : buildUniswapV4RegisteredExecutionTarget;
@@ -165,13 +178,7 @@ describe("registered concentrated execution-target factories", () => {
   it("keeps the two-percent affinity boundary and collision guard on token-fee fallback", () => {
     const input = factoryInput("uniswap-v4", "unresolved-uuid");
     const key = buildUniswapV4ExecutionCandidateKey("ethereum", [TOKEN0, TOKEN1], 100)!;
-    const candidate = {
-      chain: "ethereum", poolId: V4_POOL, feePips: 100, tickSpacing: 1,
-      hookAddress: UNISWAP_V4_HOOK_FREE_ADDRESS, activeLiquidity: "1000000",
-      tvlUsd: 1_019_999, token0Price: 1, token1Price: 1,
-      tokens: [{ address: TOKEN0, symbol: "USDC", decimals: 6 },
-        { address: TOKEN1, symbol: "USDT", decimals: 6 }],
-    } as const;
+    const candidate = v4Candidate({ tvlUsd: 1_019_999 });
     input.context.uniswapV4ExecutionCandidates = new Map([
       [key, [{ ...candidate, tokens: [...candidate.tokens] }]],
     ]);
@@ -200,30 +207,8 @@ describe("registered concentrated execution-target factories", () => {
       100,
     )!;
     input.context.uniV3ExecutionCandidates.set(key, [
-      {
-        chain: "ethereum",
-        poolAddress: "0x1111111111111111111111111111111111111111",
-        feePips: 100,
-        tvlUsd: 1_000_000,
-        token0Price: 1,
-        token1Price: 1,
-        tokens: [
-          { address: TOKEN0, symbol: "USDC", decimals: 6 },
-          { address: TOKEN1, symbol: "USDT", decimals: 6 },
-        ],
-      },
-      {
-        chain: "ethereum",
-        poolAddress: V3_POOL,
-        feePips: 100,
-        tvlUsd: 1_000_000,
-        token0Price: 1,
-        token1Price: 1,
-        tokens: [
-          { address: TOKEN0, symbol: "USDC", decimals: 6 },
-          { address: TOKEN1, symbol: "USDT", decimals: 6 },
-        ],
-      },
+      v3Candidate("0x1111111111111111111111111111111111111111"),
+      v3Candidate(V3_POOL),
     ]);
 
     expect(buildQuoterV2RegisteredExecutionTarget(input)).toMatchObject({
@@ -246,18 +231,7 @@ describe("registered concentrated execution-target factories", () => {
       [TOKEN0, TOKEN1],
       100,
     )!;
-    input.context.uniV3ExecutionCandidates.set(key, [{
-      chain: "ethereum",
-      poolAddress: V3_POOL,
-      feePips: 100,
-      tvlUsd: 1_000_000,
-      token0Price: 1,
-      token1Price: 1,
-      tokens: [
-        { address: TOKEN0, symbol: "USDC", decimals: 6 },
-        { address: TOKEN1, symbol: "USDT", decimals: 6 },
-      ],
-    }]);
+    input.context.uniV3ExecutionCandidates.set(key, [v3Candidate(V3_POOL)]);
 
     expect(buildQuoterV2RegisteredExecutionTarget(input)).toEqual({
       executionCapabilityGate: {
@@ -277,12 +251,7 @@ describe("registered concentrated execution-target factories", () => {
     input.identity.pool.pool = poolId;
     input.context.uniswapV4ExecutionCandidates = new Map([[
       buildUniswapV4ExecutionCandidateKey("ethereum", [TOKEN0, TOKEN1], 5)!,
-      [{ chain: "ethereum", poolId, feePips: 5, tickSpacing: 1,
-        hookAddress: UNISWAP_V4_HOOK_FREE_ADDRESS, activeLiquidity: "1000000",
-        tvlUsd: 1_000_000, token0Price: 1, token1Price: 1,
-        tokens: [{ address: TOKEN0, symbol: "USDC", decimals: 6 },
-          { address: TOKEN1, symbol: "USDT", decimals: 6 }],
-      }],
+      [v4Candidate({ poolId, feePips: 5 })],
     ]]);
     expect(buildUniswapV4RegisteredExecutionTarget(input)?.measuredExecutionTarget)
       .toMatchObject({ feePips: 5, poolId: `ethereum:${poolId}` });
@@ -305,36 +274,8 @@ describe("registered concentrated execution-target factories", () => {
       100,
     )!;
     input.context.uniswapV4ExecutionCandidates = new Map([[key, [
-      {
-        chain: "ethereum",
-        poolId: hookedPool,
-        feePips: 100,
-        tickSpacing: 1,
-        hookAddress: "0x0000000000000000000000000000000000000001",
-        activeLiquidity: "1000000",
-        tvlUsd: 1_000_000,
-        token0Price: 1,
-        token1Price: 1,
-        tokens: [
-          { address: TOKEN0, symbol: "USDC", decimals: 6 },
-          { address: TOKEN1, symbol: "USDT", decimals: 6 },
-        ],
-      },
-      {
-        chain: "ethereum",
-        poolId: V4_POOL,
-        feePips: 100,
-        tickSpacing: 1,
-        hookAddress: UNISWAP_V4_HOOK_FREE_ADDRESS,
-        activeLiquidity: "1000000",
-        tvlUsd: 1_000_000,
-        token0Price: 1,
-        token1Price: 1,
-        tokens: [
-          { address: TOKEN0, symbol: "USDC", decimals: 6 },
-          { address: TOKEN1, symbol: "USDT", decimals: 6 },
-        ],
-      },
+      v4Candidate({ poolId: hookedPool, hookAddress: "0x0000000000000000000000000000000000000001" }),
+      v4Candidate(),
     ]] as const]);
 
     expect(buildUniswapV4RegisteredExecutionTarget(input)).toMatchObject({

@@ -119,33 +119,35 @@ describe("parsePaginatedEventParams cursor validation", () => {
   });
 });
 
+type PageQuery = Parameters<typeof fetchPaginatedEvents<Row, Row>>[1];
+
+function pageQuery(overrides: Partial<PageQuery>): PageQuery {
+  return {
+    tableName: "depeg_events", orderBy: "started_at DESC", conditions: [], filterBindings: [],
+    limit: 10, offset: 0, mapRow: (row) => row, ...overrides,
+  };
+}
+
 describe("fetchPaginatedEvents cursor WHERE clause", () => {
+  const usdcRows = () => [3, 2, 1].map((id) => ({ id, started_at: id * 100, stablecoin: "usdc" }));
+  const blacklistQuery = (indexName: string) => pageQuery({
+    tableName: "blacklist_events", indexName, orderBy: "timestamp DESC, id DESC",
+    conditions: ["suppression_reason IS NULL"],
+  });
+  const cursorPage = () => pageQuery({
+    orderBy: "started_at DESC, id DESC", limit: 2, includeTotal: false,
+    cursor: TWO_COLUMN_CURSOR, cursorValues: null,
+  });
+
   it("rejects an unknown table", async () => {
     await expect(
-      fetchPaginatedEvents<Row, Row>(mockD1([]), {
-        tableName: "not_a_table",
-        orderBy: "started_at DESC",
-        conditions: [],
-        filterBindings: [],
-        limit: 10,
-        offset: 0,
-        mapRow: (r) => r,
-      }),
+      fetchPaginatedEvents(mockD1([]), pageQuery({ tableName: "not_a_table" })),
     ).rejects.toThrow(/Invalid table/);
   });
 
   it("rejects an index that is not allowlisted for the selected table", async () => {
     await expect(
-      fetchPaginatedEvents<Row, Row>(mockD1([]), {
-        tableName: "blacklist_events",
-        indexName: "idx_untrusted_runtime_input",
-        orderBy: "timestamp DESC, id DESC",
-        conditions: ["suppression_reason IS NULL"],
-        filterBindings: [],
-        limit: 10,
-        offset: 0,
-        mapRow: (r) => r,
-      }),
+      fetchPaginatedEvents(mockD1([]), blacklistQuery("idx_untrusted_runtime_input")),
     ).rejects.toThrow(/Invalid pagination index/);
   });
 
@@ -154,16 +156,8 @@ describe("fetchPaginatedEvents cursor WHERE clause", () => {
       { match: "COUNT(*) as total", rows: [{ total: 0 }] },
       { match: "FROM blacklist_events INDEXED BY", rows: [] },
     ]);
-    await fetchPaginatedEvents<Row, Row>(db, {
-      tableName: "blacklist_events",
-      indexName: "idx_blacklist_events_public_date_page",
-      orderBy: "timestamp DESC, id DESC",
-      conditions: ["suppression_reason IS NULL"],
-      filterBindings: [],
-      limit: 10,
-      offset: 0,
-      includeTotal: true,
-      mapRow: (r) => r,
+    await fetchPaginatedEvents(db, {
+      ...blacklistQuery("idx_blacklist_events_public_date_page"), includeTotal: true,
     });
 
     const queries = db.getHistory().filter((entry) => entry.sql.includes("FROM blacklist_events"));
@@ -173,19 +167,12 @@ describe("fetchPaginatedEvents cursor WHERE clause", () => {
 
   it("rejects a cursor config referencing a non-allowlisted column", async () => {
     await expect(
-      fetchPaginatedEvents<Row, Row>(mockD1([]), {
-        tableName: "depeg_events",
-        orderBy: "started_at DESC",
-        conditions: [],
-        filterBindings: [],
-        limit: 10,
-        offset: 0,
-        mapRow: (r) => r,
+      fetchPaginatedEvents(mockD1([]), pageQuery({
         cursor: {
           columns: [{ column: "not_allowed", type: "number", direction: "DESC", getValue: (r) => r.id }],
         },
         cursorValues: [1],
-      }),
+      })),
     ).rejects.toThrow(/Invalid cursor column/);
   });
 
@@ -227,98 +214,42 @@ describe("fetchPaginatedEvents cursor WHERE clause", () => {
       { id: 2, started_at: 200, stablecoin: "a" },
       { id: 1, started_at: 100, stablecoin: "a" },
     ] }]);
-    const result = await fetchPaginatedEvents<Row, Row>(db, {
-      tableName: "depeg_events", orderBy: "id DESC", conditions: [], filterBindings: [],
-      limit: 1, offset: 0, includeTotal: false, mapRow: (r) => r,
+    const result = await fetchPaginatedEvents(db, pageQuery({
+      orderBy: "id DESC", limit: 1, includeTotal: false,
       cursor: { columns: [{ column: "id", type: "number", direction: "DESC", getValue: () => null }] },
-    });
+    }));
     expect(result.events.map((r) => r.id)).toEqual([2]);
     expect(result.nextCursor).toBeNull();
   });
 
   it("emits a nextCursor when more rows exist and null when the page is short", async () => {
-    const rows = [
-      { id: 3, started_at: 300, stablecoin: "usdc" },
-      { id: 2, started_at: 200, stablecoin: "usdc" },
-      { id: 1, started_at: 100, stablecoin: "usdc" },
-    ];
+    const rows = usdcRows();
     const more = mockD1([{ match: "FROM depeg_events", rows }]);
-    const moreResult = await fetchPaginatedEvents<Row, Row>(more, {
-      tableName: "depeg_events",
-      orderBy: "started_at DESC, id DESC",
-      conditions: [],
-      filterBindings: [],
-      limit: 2,
-      offset: 0,
-      includeTotal: false,
-      mapRow: (r) => r,
-      cursor: TWO_COLUMN_CURSOR,
-      cursorValues: null,
-    });
+    const moreResult = await fetchPaginatedEvents(more, cursorPage());
     expect(moreResult.events).toHaveLength(2);
     expect(JSON.parse(atob(moreResult.nextCursor!))).toEqual({ v: 1, values: [200, 2] });
 
     const short = mockD1([{ match: "FROM depeg_events", rows: rows.slice(0, 1) }]);
-    const shortResult = await fetchPaginatedEvents<Row, Row>(short, {
-      tableName: "depeg_events",
-      orderBy: "started_at DESC, id DESC",
-      conditions: [],
-      filterBindings: [],
-      limit: 2,
-      offset: 0,
-      includeTotal: false,
-      mapRow: (r) => r,
-      cursor: TWO_COLUMN_CURSOR,
-      cursorValues: null,
-    });
+    const shortResult = await fetchPaginatedEvents(short, cursorPage());
     expect(shortResult.events).toHaveLength(1);
     expect(shortResult.nextCursor).toBeNull();
   });
 
   it("rejects invalid order clauses and unsafe query comments", async () => {
     await expect(
-      fetchPaginatedEvents<Row, Row>(mockD1([]), {
-        tableName: "depeg_events",
-        orderBy: "started_at DESC NULLS LAST",
-        conditions: [],
-        filterBindings: [],
-        limit: 10,
-        offset: 0,
-        mapRow: (r) => r,
-      }),
+      fetchPaginatedEvents(mockD1([]), pageQuery({ orderBy: "started_at DESC NULLS LAST" })),
     ).rejects.toThrow(/Invalid orderBy/);
 
     await expect(
-      fetchPaginatedEvents<Row, Row>(mockD1([]), {
-        tableName: "depeg_events",
-        orderBy: "started_at DESC",
-        queryComment: "unsafe comment",
-        conditions: [],
-        filterBindings: [],
-        limit: 10,
-        offset: 0,
-        mapRow: (r) => r,
-      }),
+      fetchPaginatedEvents(mockD1([]), pageQuery({ queryComment: "unsafe comment" })),
     ).rejects.toThrow(/Invalid query comment/);
   });
 
   it("reports an inexact lower-bound total for cursor pages without totals", async () => {
-    const rows = [
-      { id: 3, started_at: 300, stablecoin: "usdc" },
-      { id: 2, started_at: 200, stablecoin: "usdc" },
-      { id: 1, started_at: 100, stablecoin: "usdc" },
-    ];
+    const rows = usdcRows();
     const db = mockD1([{ match: "FROM depeg_events", rows }]);
     const result = await fetchPaginatedEvents<Row, Row>(db, {
-      tableName: "depeg_events",
-      orderBy: "started_at DESC, id DESC",
-      conditions: ["stablecoin = ?"],
-      filterBindings: ["usdc"],
-      limit: 2,
-      offset: 25,
-      includeTotal: false,
-      mapRow: (r) => r,
-      cursor: TWO_COLUMN_CURSOR,
+      ...cursorPage(), conditions: ["stablecoin = ?"], filterBindings: ["usdc"], offset: 25,
       cursorValues: [400, 4],
     });
 
@@ -329,16 +260,9 @@ describe("fetchPaginatedEvents cursor WHERE clause", () => {
 
   it.each([0, 50_000])("does not infer population from an empty uncounted page at offset %s", async (offset) => {
     const db = mockD1([{ match: "FROM depeg_events", rows: [] }]);
-    const result = await fetchPaginatedEvents<Row, Row>(db, {
-      tableName: "depeg_events",
-      orderBy: "started_at DESC, id DESC",
-      conditions: [],
-      filterBindings: [],
-      limit: 10,
-      offset,
-      includeTotal: false,
-      mapRow: (row) => row,
-    });
+    const result = await fetchPaginatedEvents(db, pageQuery({
+      orderBy: "started_at DESC, id DESC", offset, includeTotal: false,
+    }));
     expect(result).toEqual({ events: [], total: 0, totalExact: false });
   });
 
@@ -483,34 +407,16 @@ describe("fetchPaginatedEvents", () => {
   });
 
   it("rejects non-allowlisted tables and malformed order clauses", async () => {
-    await expect(fetchPaginatedEvents(makeNoopD1(), {
-      tableName: "cache",
-      orderBy: "timestamp DESC",
-      conditions: [],
-      filterBindings: [],
-      limit: 10,
-      offset: 0,
-      mapRow: (row) => row,
-    })).rejects.toThrow("Invalid table: cache");
+    await expect(fetchPaginatedEvents(makeNoopD1(), pageQuery({
+      tableName: "cache", orderBy: "timestamp DESC",
+    }))).rejects.toThrow("Invalid table: cache");
 
-    await expect(fetchPaginatedEvents(makeNoopD1(), {
-      tableName: "blacklist_events",
-      orderBy: "timestamp DOWN",
-      conditions: [],
-      filterBindings: [],
-      limit: 10,
-      offset: 0,
-      mapRow: (row) => row,
-    })).rejects.toThrow("Invalid orderBy direction: DOWN");
+    await expect(fetchPaginatedEvents(makeNoopD1(), pageQuery({
+      tableName: "blacklist_events", orderBy: "timestamp DOWN",
+    }))).rejects.toThrow("Invalid orderBy direction: DOWN");
 
-    await expect(fetchPaginatedEvents(makeNoopD1(), {
-      tableName: "blacklist_events",
-      orderBy: "timestamp DESC NULLS LAST",
-      conditions: [],
-      filterBindings: [],
-      limit: 10,
-      offset: 0,
-      mapRow: (row) => row,
-    })).rejects.toThrow("Invalid orderBy: timestamp DESC NULLS LAST");
+    await expect(fetchPaginatedEvents(makeNoopD1(), pageQuery({
+      tableName: "blacklist_events", orderBy: "timestamp DESC NULLS LAST",
+    }))).rejects.toThrow("Invalid orderBy: timestamp DESC NULLS LAST");
   });
 });
