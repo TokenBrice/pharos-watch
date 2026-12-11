@@ -295,15 +295,45 @@ export function adaptOracleReview(
       ?? [profile.branchApplicability?.reviewedAt];
     if ([profile.reviewedAt, ...scopeDates].some((date) => date !== undefined &&
         (!ReviewDateSchema.safeParse(date).success || Date.parse(date) / 1000 > clockSec))) return {};
-    const applicable = profile.paths?.filter((path) => reviewedPathScope(path) === "applicable");
-    const unresolved = profile.paths?.some((path) => !reviewedPathScope(path)) ?? false;
-    if (!issuerNav && applicable?.length === 0) return {};
-    const prior = oracleTopology(profile, issuerNav, meta.variantKind, applicable, unresolved, admittedBook);
-    if (prior.savingsRate) return {};
-    const tier = V9LapsedOracleTierSchema.safeParse(
-      prior.topState === "known" ? prior.materiality.tier : prior.knownPathTier,
-    );
-    return tier.success ? { lapsedAdverseTier: tier.data } : {};
+    const limitFor = (applicable: OraclePath[] | undefined, unresolved: boolean) => {
+      if (!issuerNav && applicable?.length === 0) return;
+      const prior = oracleTopology(profile, issuerNav, meta.variantKind, applicable, unresolved, admittedBook);
+      if (prior.savingsRate) return;
+      const tier = V9LapsedOracleTierSchema.safeParse(
+        prior.topState === "known" ? prior.materiality.tier : prior.knownPathTier,
+      );
+      if (tier.success) return { lapsedAdverseTier: tier.data };
+    };
+    if (!profile.paths) return limitFor(undefined, false) ?? {};
+
+    // At each last valid second, simultaneous lapses still share one topology.
+    // Search newest first: a later favorable lapse cannot clear an earlier limit.
+    const profileStart = Date.parse(profile.reviewedAt!) / 1000;
+    const profileEnd = profileStart + V9_REVIEW_EVIDENCE_MAX_AGE_SEC;
+    const boundaries = new Set([profileEnd]);
+    const inventory = profile.paths.map((path) => {
+      const scope = reviewedPathScope(path);
+      if (!scope || !path.applicability) return;
+      const start = Date.parse(path.applicability.reviewedAt) / 1000;
+      const end = start + V9_REVIEW_EVIDENCE_MAX_AGE_SEC;
+      if (scope === "applicable") boundaries.add(end);
+      return { path, scope, start, end };
+    });
+    for (const at of [...boundaries].sort((a, b) => b - a)) {
+      if (at >= clockSec || at < profileStart || at > profileEnd) continue;
+      const applicable: OraclePath[] = [];
+      let unresolved = false;
+      for (const entry of inventory) {
+        if (!entry || at < entry.start || at > entry.end) {
+          unresolved = true;
+        } else if (entry.scope === "applicable") {
+          applicable.push(entry.path);
+        }
+      }
+      const limit = limitFor(applicable, unresolved);
+      if (limit) return limit;
+    }
+    return {};
   };
   if (researchReviewObservationState(profile.reviewedAt, clockSec) === "stale") {
     return {
