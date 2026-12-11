@@ -48,7 +48,7 @@ import { MethodologyLabel } from "@/components/methodology-hint";
 import { resolveMintAuthorityStatus } from "@/lib/mint-authority-display";
 import { humanizeSafetyScoreV9Value } from "@/lib/stablecoin-safety-score-v9-presentation";
 import { buildStablecoinUrl } from "@shared/lib/urls";
-import { getComparisonSupplyAmount, type ComparisonCoinEntry } from "@/lib/compare-derive";
+import { getComparisonCoinStates, getComparisonSupplyAmount, type ComparisonCoinEntry } from "@/lib/compare-derive";
 import { stablecoinLabel } from "@/lib/stablecoin-label";
 import { FlowSignedNetValue } from "@/components/mint-burn/flow-valuation-value";
 import {
@@ -197,23 +197,13 @@ function score100Key(value: number | null | undefined): string {
   return value == null ? NULL_KEY : formatScore(value, { trimInteger: true });
 }
 
-/**
- * DEWS scores every non-NAV, non-frozen asset (as `useCoinStates` resolves it): such an asset with no
- * stress row has an unobserved DEWS band, so an empty state list cannot claim it is calm.
- */
-function isDewsUnobserved(coin: ComparisonCoinEntry): boolean {
-  return coin.meta.flags.navToken !== true && coin.meta.status !== "frozen" && coin.stress == null;
-}
-
-/** Every exceptional state, the top one with its specifics; "None" only once the live state inputs, including this asset's DEWS band, have loaded. */
 function renderCoinStates(coin: ComparisonCoinEntry): ReactNode {
-  if (coin.coinStates == null) return NULL_VALUE;
-  if (coin.coinStates.length === 0) {
-    return isDewsUnobserved(coin) ? NULL_VALUE : <span className="text-muted-foreground">None</span>;
-  }
+  const states = getComparisonCoinStates(coin);
+  if (states == null) return NULL_VALUE;
+  if (states.length === 0) return <span className="text-muted-foreground">None</span>;
   return (
     <span className="flex flex-col items-center gap-1">
-      {coin.coinStates.map((state, index) => (
+      {states.map((state, index) => (
         <CoinStateChip key={state.kind} state={state} showDetail={index === 0} />
       ))}
     </span>
@@ -221,9 +211,10 @@ function renderCoinStates(coin: ComparisonCoinEntry): ReactNode {
 }
 
 function coinStatesKey(coin: ComparisonCoinEntry): string {
-  if (coin.coinStates == null) return NULL_KEY;
-  if (coin.coinStates.length === 0) return isDewsUnobserved(coin) ? NULL_KEY : "none";
-  return coin.coinStates.map((state) => JSON.stringify(state)).join("|");
+  const states = getComparisonCoinStates(coin);
+  if (states == null) return NULL_KEY;
+  if (states.length === 0) return "none";
+  return states.map((state) => JSON.stringify(state)).join("|");
 }
 
 /** Under a critical or paused notice, a price that is unavailable, unusable or inherited leaves Peg Score reading only past history. */

@@ -62,11 +62,13 @@ vi.mock("../use-mint-burn-flows", () => ({
 vi.mock("../use-coin-states", () => ({ useCoinStates: useCoinStatesMock }));
 
 import { useCompareDataModel } from "../use-compare-data-model";
+import { ApiFetchError } from "@/lib/api";
 import { COMPARE_COLORS } from "@/lib/compare-config";
 import { STABLECOIN_DETAIL_SUPPLY_HISTORY_DAYS } from "@/lib/api-query-descriptors";
 import type { TimeRangeOption } from "@/lib/chart-time-range";
 import { makeReportCardsV9Response, makeV9Card } from "@/test/fixtures/safety-score-v9";
 import { makeStablecoin } from "@shared/test-utils/stablecoin";
+import { makePegSummaryCoin } from "@/test-utils/peg-summary-fixtures";
 import { loadClientStablecoinDetail } from "@shared/lib/stablecoins/client-detail";
 import { CLIENT_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/client-registry";
 
@@ -81,6 +83,12 @@ function makeQueryResult(overrides: Record<string, unknown> = {}) {
     refetch: vi.fn().mockResolvedValue({ status: "success", error: null }),
     ...overrides,
   };
+}
+
+function renderComparison(initialProps = ["usdc-circle", "usdt-tether"]) {
+  return renderHook((selectedIds) => useCompareDataModel({
+    selectedIds, flowHours: 24, radarCohort: "peg", range: "all",
+  }), { initialProps });
 }
 
 describe("useCompareDataModel", () => {
@@ -123,7 +131,7 @@ describe("useCompareDataModel", () => {
     }));
     useMintBurnFlowsMock.mockReturnValue(makeQueryResult({ data: { coins: [] } }));
     supplyHistoryQueryOptionsMock.mockReturnValue({});
-    mintBurnFlowsCoinQueryOptionsMock.mockReturnValue({});
+    mintBurnFlowsCoinQueryOptionsMock.mockImplementation((id) => ({ queryKey: [id], retry: 2 }));
   });
   it.each([false, true])("isolates failed detail imports and fences superseded=%s batches", async (superseded) => {
     const ids = ["usdc-circle", "usdt-tether"];
@@ -135,15 +143,12 @@ describe("useCompareDataModel", () => {
     useStablecoinsMock.mockReturnValue(makeQueryResult({
       data: { peggedAssets: ids.map((id) => makeStablecoin({ id })), fxFallbackRates: {} },
     }));
-    const { result, rerender } = renderHook(
-      ({ selectedIds }) => useCompareDataModel({ selectedIds, flowHours: 24, radarCohort: "peg", range: "all" }),
-      { initialProps: { selectedIds: ids } },
-    );
+    const { result, rerender } = renderComparison(ids);
     expect(result.current.comparisonCoins.map((coin) => coin.meta))
       .toEqual(ids.map((id) => CLIENT_TRACKED_META_BY_ID.get(id)));
     if (superseded) {
       vi.mocked(loadClientStablecoinDetail).mockResolvedValue(null);
-      await act(async () => rerender({ selectedIds: [ids[0]] }));
+      await act(async () => rerender([ids[0]]));
     }
     await act(async () => { resolve(); await pending; });
     expect(result.current.comparisonCoins.map((coin) => coin.meta)).toEqual(superseded
@@ -151,17 +156,14 @@ describe("useCompareDataModel", () => {
       : [detail, CLIENT_TRACKED_META_BY_ID.get(ids[1])]);
   });
   it("keeps the seven result reads off until two coins are selected", () => {
-    const { result, rerender } = renderHook(
-      ({ selectedIds }) => useCompareDataModel({ selectedIds, flowHours: 24, radarCohort: "peg", range: "all" }),
-      { initialProps: { selectedIds: [] as string[] } },
-    );
+    const { result, rerender } = renderComparison([]);
     const metricHooks = [
       usePegSummaryMock, useDexLiquidityMock, useReportCardsV9Mock,
       useRedemptionBackstopsMock, useYieldRankingsMock, useStressSignalsMock,
     ];
     expect(useQueriesMock).toHaveBeenCalledWith({ queries: [] });
     for (const selectedIds of [[], ["usdc-circle"], ["usdc-circle", "usdt-tether"]]) {
-      rerender({ selectedIds });
+      rerender(selectedIds);
       const enabled = selectedIds.length >= 2;
       for (const hook of metricHooks) expect(hook).toHaveBeenLastCalledWith({ enabled });
       expect(useMintBurnFlowsMock).toHaveBeenLastCalledWith(24, { enabled });
@@ -170,16 +172,20 @@ describe("useCompareDataModel", () => {
     }
   });
 
-  it("carries coin states, claiming calm only once the peg summary loads", () => {
+  it("keeps notices and requires per-coin live observations to claim calm", () => {
     const selectedIds = ["iusd-initia", "usdc-circle"];
     useStablecoinsMock.mockReturnValue(makeQueryResult({ data: { peggedAssets: selectedIds.map((id) => makeStablecoin({ id })), fxFallbackRates: {} } }));
     const byId = new Map([["iusd-initia", [{ kind: "critical", notice: { type: "danger", title: "Halted" } }]]]);
     useCoinStatesMock.mockReturnValue({ byId, liveReady: false });
-    const { result, rerender } = renderHook(() => useCompareDataModel({ selectedIds, flowHours: 24, radarCohort: "peg", range: "all" }));
+    const { result, rerender } = renderComparison(selectedIds);
     expect(result.current.comparisonCoins.map((coin) => coin.coinStates?.[0]?.kind ?? coin.coinStates)).toEqual(["critical", null]);
     expect(result.current.coinStatesById.get("iusd-initia")?.[0]?.kind).toBe("critical");
     useCoinStatesMock.mockReturnValue({ byId, liveReady: true });
-    rerender();
+    useStressSignalsMock.mockReturnValue(makeQueryResult({ data: { signals: { "usdc-circle": { band: "CALM" } } } }));
+    rerender(selectedIds);
+    expect(result.current.comparisonCoins[1]?.coinStates).toBeNull();
+    usePegSummaryMock.mockReturnValue(makeQueryResult({ data: { coins: [makePegSummaryCoin()] } }));
+    rerender(selectedIds);
     expect(result.current.comparisonCoins[1]?.coinStates).toEqual([]);
   });
 
@@ -206,12 +212,7 @@ describe("useCompareDataModel", () => {
       dataUpdatedAt: 202,
     }));
 
-    const { result } = renderHook(() => useCompareDataModel({
-      selectedIds: ["usdc-circle", "usdt-tether"],
-      flowHours: 24,
-      radarCohort: "peg",
-      range: "all",
-    }));
+    const { result } = renderComparison();
 
     expect(result.current.freshnessQueries.map((query) => query.preset)).toEqual([
       "stablecoins",
@@ -259,9 +260,7 @@ describe("useCompareDataModel", () => {
         },
       })])
       .mockReturnValueOnce([]);
-    const { result } = renderHook(() => useCompareDataModel({
-      selectedIds: ["usdc-circle"], flowHours: 24, radarCohort: "peg", range: "all",
-    }));
+    const { result } = renderComparison(["usdc-circle"]);
     expect(result.current.supplySeries).toEqual([
       expect.objectContaining({ id: "usdc-circle", data: [{ ts: 1_700_000_000_000, value: 123 }] }),
     ]);
@@ -286,31 +285,46 @@ describe("useCompareDataModel", () => {
     );
   });
 
-  it("returns only the flow-error retry controls needed by the client", () => {
-    const flowError = new Error("flow unavailable");
-    const refetchFlowCoin = vi.fn().mockResolvedValue({ status: "success", error: null });
-    useQueriesMock
-      .mockReturnValueOnce([])
-      .mockReturnValueOnce([{
-        data: undefined,
-        error: flowError,
-        isError: true,
-        refetch: refetchFlowCoin,
-      }]);
+  it("skips unconfigured pairs and retains the selected color and zero for a covered peer", () => {
+    const ids = ["susdt-spark", "susdc-spark"];
+    const covered = "usdc-circle";
+    useMintBurnFlowsMock.mockReturnValue(makeQueryResult({ data: {
+      coins: [{ stablecoinId: covered, netFlow24hUsd: 0 }],
+      publication: { legsScope: "non-admitted", admittedPairs: [[covered, "ethereum"]], legs: [] },
+    } }));
+    useQueriesMock.mockImplementation(({ queries }) => queries[0]?.queryKey ? [makeQueryResult({
+      data: { data: { hourly: [{ hourTs: 12, netFlowUsd: 0, valuation: "complete" }] } },
+    })] : []);
+    const { result, rerender } = renderComparison(ids);
+    expect(mintBurnFlowsCoinQueryOptionsMock).not.toHaveBeenCalled();
+    expect(result.current.flowErrorNotice).toBeNull();
+    rerender([ids[0], covered]);
+    expect(mintBurnFlowsCoinQueryOptionsMock).toHaveBeenCalledExactlyOnceWith(covered, 24);
+    expect(result.current.flowSeries).toMatchObject([{ id: covered, color: COMPARE_COLORS[1], data: [{ netFlowUsd: 0 }] }]);
+    expect(result.current.flowCardData[0].netFlow24h.valueUsd).toBe(0);
+    rerender([ids[0], "vusd-virtue"]);
+    expect(mintBurnFlowsCoinQueryOptionsMock).toHaveBeenLastCalledWith("vusd-virtue", 24);
+  });
 
-    const { result } = renderHook(() => useCompareDataModel({
-      selectedIds: ["usdc-circle"],
-      flowHours: 24,
-      radarCohort: "peg",
-      range: "all",
-    }));
-
-    expect(result.current.flowErrorNotice).toMatchObject({
-      error: flowError,
-      hasData: false,
-    });
+  it("only suppresses retries for the per-coin handler's untracked response", async () => {
+    const id = "usr-resolv";
+    const untracked = new ApiFetchError("", 404, JSON.stringify({ error: `Stablecoin "${id}" is not tracked for mint/burn flows` }));
+    const unsupported = makeQueryResult({ error: untracked, isError: true });
+    const transient = makeQueryResult({ error: new Error("flow unavailable"), isError: true });
+    useQueriesMock.mockImplementation(({ queries }) => queries[0]?.queryKey ? [unsupported, transient] : []);
+    const { result } = renderComparison([id, "usdc-circle"]);
+    const { retry, enabled } = useQueriesMock.mock.lastCall![0].queries[0];
+    expect(enabled({ state: unsupported })).toBe(false);
+    expect(enabled({ state: transient })).toBe(true);
+    expect(retry(0, untracked)).toBe(false);
+    expect(retry(0, new ApiFetchError("", 404, "Not found"))).toBe(true);
+    expect(retry(1, transient.error)).toBe(true);
+    expect(retry(2, transient.error)).toBe(false);
+    expect(result.current.flowErrorNotice).toMatchObject({ error: transient.error, hasData: false });
     act(() => result.current.flowErrorNotice?.onRetry());
-    expect(refetchFlowCoin).toHaveBeenCalledTimes(1);
+    await act(async () => { await result.current.handleRetry(); });
+    expect(transient.refetch).toHaveBeenCalledTimes(2);
+    expect(unsupported.refetch).not.toHaveBeenCalled();
   });
 
   it("keeps aggregate flow failure unavailable despite successful per-coin histories", () => {
@@ -319,12 +333,8 @@ describe("useCompareDataModel", () => {
     const histories = ["usdc-circle", "usdt-tether"].map(() => makeQueryResult({
       data: { data: { hourly: [{ hourTs: 1_700_000_000, netFlowUsd: 100, valuation: "complete" }] } },
     }));
-    useQueriesMock.mockImplementation(({ queries }: { queries: unknown[] }) =>
-      queries[0] === "flow" ? histories : []);
-    mintBurnFlowsCoinQueryOptionsMock.mockReturnValue("flow");
-    const { result } = renderHook(() => useCompareDataModel({
-      selectedIds: ["usdc-circle", "usdt-tether"], flowHours: 24, radarCohort: "peg", range: "all",
-    }));
+    useQueriesMock.mockImplementation(({ queries }) => queries[0]?.queryKey ? histories : []);
+    const { result } = renderComparison();
     expect(result.current.flowSeries).toHaveLength(2);
     expect(result.current.globalError).toBe(error);
     expect(result.current.flowCoverageCount).toBeNull();
@@ -338,9 +348,7 @@ describe("useCompareDataModel", () => {
     useMintBurnFlowsMock.mockReturnValue(makeQueryResult({
       data: { coins: [] }, dataUpdatedAt: 1_700_000_010_000, meta, error, isError: true,
     }));
-    const { result } = renderHook(() => useCompareDataModel({
-      selectedIds: ["usdc-circle", "usdt-tether"], flowHours: 24, radarCohort: "peg", range: "all",
-    }));
+    const { result } = renderComparison();
     expect(result.current.globalError).toBe(error);
     expect(result.current.flowCoverageCount).toBeNull();
     expect(result.current.freshnessQueries.find((query) => query.preset === "mintBurnFlows"))
@@ -352,9 +360,7 @@ describe("useCompareDataModel", () => {
       data: { coins: [], updatedAt: 1_699_990_000 },
       meta: { updatedAt: 1_699_997_000, ageSeconds: 10, status: "fresh" },
     }));
-    const { result } = renderHook(() => useCompareDataModel({
-      selectedIds: ["usdc-circle", "usdt-tether"], flowHours: 24, radarCohort: "peg", range: "all",
-    }));
+    const { result } = renderComparison();
     expect(result.current.flowUpdatedAt).toBe(1_699_997_000);
   });
 
@@ -364,12 +370,8 @@ describe("useCompareDataModel", () => {
       makeQueryResult({ error, isError: true }),
       makeQueryResult({ data: { data: { hourly: [{ hourTs: 1_700_000_000, netFlowUsd: 100 }] } } }),
     ];
-    useQueriesMock.mockImplementation(({ queries }: { queries: unknown[] }) =>
-      queries[0] === "flow" ? histories : []);
-    mintBurnFlowsCoinQueryOptionsMock.mockReturnValue("flow");
-    const { result } = renderHook(() => useCompareDataModel({
-      selectedIds: ["usdc-circle", "usdt-tether"], flowHours: 24, radarCohort: "peg", range: "all",
-    }));
+    useQueriesMock.mockImplementation(({ queries }) => queries[0]?.queryKey ? histories : []);
+    const { result } = renderComparison();
     expect(result.current.flowSeries).toHaveLength(1);
     expect(result.current.flowErrorNotice).toMatchObject({ error, hasData: true });
     act(() => result.current.flowErrorNotice?.onRetry());
@@ -398,9 +400,7 @@ describe("useCompareDataModel", () => {
       meta: { updatedAt: 200, status: "fresh" },
     }));
 
-    const { result } = renderHook(() => useCompareDataModel({
-      selectedIds: ["usdc-circle"], flowHours: 24, radarCohort: "peg", range: "all",
-    }));
+    const { result } = renderComparison(["usdc-circle"]);
 
     expect(result.current.shareAsOfUpdatedAt).toBe(200);
   });
@@ -424,9 +424,7 @@ describe("useCompareDataModel", () => {
       meta: { updatedAt: 200, status: "fresh" },
     }));
 
-    const { result } = renderHook(() => useCompareDataModel({
-      selectedIds: ["usdc-circle"], flowHours: 24, radarCohort: "peg", range: "all",
-    }));
+    const { result } = renderComparison(["usdc-circle"]);
 
     expect(result.current.shareAsOfUpdatedAt).toBeNull();
   });
@@ -449,9 +447,7 @@ describe("useCompareDataModel", () => {
       meta: { updatedAt: 200, status: "fresh" },
     }));
 
-    const { result } = renderHook(() => useCompareDataModel({
-      selectedIds: ["usdc-circle"], flowHours: 24, radarCohort: "peg", range: "all",
-    }));
+    const { result } = renderComparison(["usdc-circle"]);
 
     expect(result.current.shareAsOfUpdatedAt).toBeNull();
   });

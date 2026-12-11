@@ -6,6 +6,8 @@
 import type { CompareRadarCohort } from "@/lib/compare-data-model-types";
 import { getQuoteMatchedNavPriceReference } from "@/lib/nav-price-reference";
 import { COMPARE_COLORS } from "@/lib/compare-config";
+import { readPublishedDeviation } from "@/lib/current-peg";
+import { isDewsAlertBand, isThreatBand } from "@shared/lib/classification";
 import type {
   DexLiquidityData,
   DexLiquidityMap,
@@ -93,8 +95,19 @@ export interface ComparisonCoinEntry {
   yield?: YieldRanking | null;
   stress?: StressSignalEntry | null;
   flow?: MintBurnCoinFlow | null;
-  /** Exceptional states, highest first (`useCoinStates`); null while none is known and the live inputs have not loaded. */
+  /** Known exceptions, [] for observed quiet, null when required evidence is missing. */
   coinStates?: readonly CoinState[] | null;
+}
+
+/** Preserve positive evidence even if a sibling feed is missing. Only a measured absence can read "None". */
+export function getComparisonCoinStates({
+  meta, pegDetails, stress, coinStates,
+}: Pick<ComparisonCoinEntry, "meta" | "pegDetails" | "stress" | "coinStates">): readonly CoinState[] | null {
+  if (!coinStates || coinStates.length > 0) return coinStates ?? null;
+  if (meta.flags.navToken || meta.status === "frozen") return coinStates;
+  if (!stress || !isThreatBand(stress.band) || isDewsAlertBand(stress.band)) return null;
+  return pegDetails?.activeDepeg === false && readPublishedDeviation(meta.flags.pegCurrency, pegDetails).deviationBps != null
+    ? coinStates : null;
 }
 
 export interface SupplySeriesEntry {
@@ -230,7 +243,7 @@ export function deriveComparisonCoins({
   yieldMap?: Map<string, YieldRanking>;
   stressMap?: Record<string, StressSignalEntry>;
   coinStatesById?: ReadonlyMap<string, readonly CoinState[]>;
-  /** The live state inputs have loaded, so a coin with no state is known calm rather than unknown. */
+  /** Both live feeds loaded. Coverage is checked separately for each asset. */
   coinStatesReady?: boolean;
 }): ComparisonCoinEntry[] {
   if (assetMap.size === 0) return [];
@@ -243,6 +256,7 @@ export function deriveComparisonCoins({
       const dexCoin = dexData?.[id];
       const flowCoin = flowCoinMap.get(id);
       const coinStates = coinStatesById?.get(id) ?? [];
+      const stress = stressMap?.[id] ?? null;
       return {
         id,
         symbol: data.symbol,
@@ -257,9 +271,11 @@ export function deriveComparisonCoins({
         safetyCard: cardMap.get(id) ?? null,
         redemption: redemptionMap?.[id] ?? null,
         yield: yieldMap?.get(id) ?? null,
-        stress: stressMap?.[id] ?? null,
+        stress,
         flow: flowCoin ?? null,
-        coinStates: coinStates.length > 0 || coinStatesReady ? coinStates : null,
+        coinStates: getComparisonCoinStates({
+          meta, pegDetails: pegCoin, stress, coinStates: coinStates.length || coinStatesReady ? coinStates : null,
+        }),
       };
     })
     .filter((coin): coin is NonNullable<typeof coin> => coin != null);

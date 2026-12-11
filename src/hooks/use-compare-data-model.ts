@@ -17,10 +17,12 @@ import type { TimeRangeOption } from "@/hooks/use-time-range-filter";
 import { useLiveYieldRankings } from "@/hooks/use-yield-source-clock";
 import { mintBurnFlowsCoinQueryOptions, useMintBurnFlows } from "@/hooks/use-mint-burn-flows";
 import { COMPARE_COLORS } from "@/lib/compare-config";
+import { ApiFetchError } from "@/lib/api";
 import { STABLECOIN_DETAIL_SUPPLY_HISTORY_DAYS } from "@/lib/api-query-descriptors";
 import { refetchQueryGroup } from "@/lib/query-refetch-group";
 import { buildPegSummaryCoinMap } from "@/lib/stablecoin-lookups";
 import {
+  CLIENT_ACTIVE_IDS,
   CLIENT_TRACKED_META_BY_ID as TRACKED_META_BY_ID,
 } from "@shared/lib/stablecoins/client-registry";
 import { loadClientStablecoinDetail } from "@shared/lib/stablecoins/client-detail";
@@ -62,6 +64,33 @@ function toFreshnessQuery(
 
 function isProducerUpdatedAt(value: number | null | undefined): value is number {
   return typeof value === "number" && Number.isFinite(value) && value > 0;
+}
+
+// The aggregate omits archived configurations. Only the per-coin handler's
+// explicit unsupported response proves absence there, never a generic 404.
+function isUntrackedFlow(id: string, error: unknown): boolean {
+  if (!(error instanceof ApiFetchError) || error.status !== 404 || !error.bodyText) return false;
+  try {
+    const body: unknown = JSON.parse(error.bodyText);
+    return typeof body === "object" && body !== null && "error" in body
+      && body.error === `Stablecoin "${id}" is not tracked for mint/burn flows`;
+  } catch {
+    return false;
+  }
+}
+
+function flowHistoryOptions(id: string, hours: number): ReturnType<typeof mintBurnFlowsCoinQueryOptions> {
+  const options = mintBurnFlowsCoinQueryOptions(id, hours);
+  const { retry } = options;
+  return {
+    ...options,
+    enabled: (query) => !isUntrackedFlow(id, query.state.error),
+    retry: (attempt, error) => {
+      if (isUntrackedFlow(id, error)) return false;
+      if (typeof retry === "function") return retry(attempt, error);
+      return typeof retry === "number" ? attempt < retry : retry === true;
+    },
+  };
 }
 
 export function useCompareDataModel({
@@ -196,9 +225,25 @@ export function useCompareDataModel({
     queries: selectedIds.map((id) => supplyHistoryQueryOptions(id, supplyHistoryWindow)),
   });
 
-  const flowCoinQueries = useQueries({
-    queries: selectedIds.map((id) => mintBurnFlowsCoinQueryOptions(id, flowHours)),
+  const flowIds = useMemo(() => {
+    if (!metricsEnabled || flow.isLoading) return [];
+    // Only a complete active roster can rule out coverage. A failed aggregate
+    // must not suppress independent history, including quarantined assets.
+    const publication = flowData?.publication;
+    if (!publication || flow.error || flow.isError
+      || (publication.legsScope === "non-admitted" && !publication.admittedPairs)) return selectedIds;
+    const configured = new Set(publication.legs.map((leg) => leg.stablecoinId));
+    for (const [id] of publication.admittedPairs ?? []) configured.add(id);
+    for (const coin of flowData.coins) configured.add(coin.stablecoinId);
+    return selectedIds.filter((id) => !CLIENT_ACTIVE_IDS.has(id) || configured.has(id));
+  }, [flow, flowData, metricsEnabled, selectedIds]);
+  const flowHistories = useQueries({
+    queries: flowIds.map((id) => flowHistoryOptions(id, flowHours)),
   });
+  const flowHistoryById = useMemo(() => new Map(flowHistories.flatMap((query, i) =>
+    isUntrackedFlow(flowIds[i], query.error) ? [] : [[flowIds[i], query] as const],
+  )), [flowHistories, flowIds]);
+  const flowCoinQueries = Array.from(flowHistoryById.values());
 
   const detailErrors = useMemo(() => {
     const errors: Record<string, boolean> = {};
@@ -266,10 +311,10 @@ export function useCompareDataModel({
   const flowSeries = useMemo(() => {
     return deriveFlowSeries({
       selectedIds,
-      flowDetails: selectedIds.map((_, index) => flowCoinQueries[index]?.data?.data),
+      flowDetails: selectedIds.map((id) => flowHistoryById.get(id)?.data?.data),
       metaMap: TRACKED_META_BY_ID,
     });
-  }, [flowCoinQueries, selectedIds]);
+  }, [flowHistoryById, selectedIds]);
 
   const flowCardData = useMemo(() => {
     return deriveFlowCardData({

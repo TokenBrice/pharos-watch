@@ -101,7 +101,7 @@ function makeCoin(id: string, symbol: string): ComparisonCoinEntry {
       yieldSource: "Issuer yield",
       sourceTvlUsd: 900_000_000,
     },
-    stress: { band: "LOW", score: 12 },
+    stress: { band: "CALM", score: 12 },
     safetyCard: makeReportCardsV9Card({
       score: 84,
       grade: "A-",
@@ -159,13 +159,15 @@ describe("ComparisonTable", () => {
     const html = renderToStaticMarkup(<ComparisonTable coins={[halted, calm, unknown]} logos={{}} />);
     const firstRow = html.split("</tr>").find((chunk) => chunk.includes('scope="row"'));
     for (const text of ["Current state", "Critical notice · Initia chain halted", ">None<", "No comparable data available"]) expect(firstRow).toContain(text);
-    // An asset DEWS scores but has no observed band cannot read calm; a NAV token outside DEWS still can.
-    const unobservedDews = { ...calm, stress: null };
-    const nav = { ...unobservedDews, meta: { ...calm.meta, flags: { ...calm.meta.flags, navToken: true } } };
-    const stateRow = (coin: ComparisonCoinEntry) => renderSingleCoin(coin).split("</tr>").find((chunk) => chunk.includes('scope="row"'));
-    expect(stateRow(unobservedDews)).not.toContain(">None<");
-    expect(stateRow(unobservedDews)).toContain("No comparable data available");
-    expect(stateRow(nav)).toContain(">None<");
+    const stateRow = (coin: ComparisonCoinEntry) => metricRow(renderSingleCoin(coin), 'scope="row"');
+    for (const gap of [
+      { stress: null }, { pegDetails: null }, { pegDetails: makePegSummaryCoin({ currentPriceUnavailable: true }) },
+      { pegDetails: makePegSummaryCoin({ pegReferenceUnavailable: true }) }, { pegDetails: makePegSummaryCoin({ currentDeviationBps: null }) },
+    ]) {
+      expect(stateRow({ ...calm, ...gap })).toContain("No comparable data available");
+    }
+    expect(stateRow({ ...calm, pegDetails: null, stress: null,
+      meta: { ...calm.meta, flags: { ...calm.meta.flags, navToken: true } } })).toContain(">None<");
     const pegScore = metricRow(html, "Peg Score");
     expect(pegScore?.match(/>no usable current price</g)).toHaveLength(1);
     for (const text of ["100/100", "95/100"]) expect(pegScore).toContain(text);

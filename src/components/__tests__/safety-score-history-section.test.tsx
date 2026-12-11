@@ -107,39 +107,20 @@ describe("SafetyScoreHistorySection", () => {
     expect(html).not.toMatch(/\bnow\b/i);
   });
 
+  const baseline = (date: number, grade: string, score: number, version: string, transitionKind = "methodology-boundary-baseline") => ({
+    date, grade, score, prevGrade: null, prevScore: null,
+    transitionKind, safetyScoreIdentity: makeV9Identity(version, `g-${version}`),
+  });
+
   it("merges identity-aware grade changes and collapses repeated baselines", () => {
     mockRead({
       legacyHistory: [
         { date: 1_740_000_000, grade: "C+", score: 61, prevGrade: "B-", prevScore: 65, methodologyVersion: "8.17" },
       ],
       history: [
-        {
-          date: 1_740_100_000,
-          grade: "C+",
-          score: 64,
-          prevGrade: null,
-          prevScore: null,
-          transitionKind: "methodology-boundary-baseline",
-          safetyScoreIdentity: makeV9Identity("9.1", "test"),
-        },
-        {
-          date: 1_740_200_000,
-          grade: "D",
-          score: 49,
-          prevGrade: null,
-          prevScore: null,
-          transitionKind: "methodology-boundary-baseline",
-          safetyScoreIdentity: makeV9Identity("9.2", "test-2"),
-        },
-        {
-          date: 1_740_300_000,
-          grade: "D",
-          score: 48,
-          prevGrade: null,
-          prevScore: null,
-          transitionKind: "methodology-boundary-baseline",
-          safetyScoreIdentity: makeV9Identity("9.21", "test-3"),
-        },
+        baseline(1_740_100_000, "C+", 64, "9.1"),
+        baseline(1_740_200_000, "D", 49, "9.2"),
+        baseline(1_740_300_000, "D", 48, "9.21"),
       ],
     });
 
@@ -156,10 +137,6 @@ describe("SafetyScoreHistorySection", () => {
 
   describe("methodology blips, timeline axis and the live grade", () => {
     const DAY = 86_400;
-    const baseline = (date: number, grade: string, score: number, version: string) => ({
-      date, grade, score, prevGrade: null, prevScore: null,
-      transitionKind: "methodology-boundary-baseline", safetyScoreIdentity: makeV9Identity(version, `g-${version}`),
-    });
     beforeEach(() => {
       mockRead({ history: [
         baseline(NOW_SEC - 3 * DAY, "A+", 90, "9.90"),
@@ -180,6 +157,35 @@ describe("SafetyScoreHistorySection", () => {
       expect(html).toContain("Methodology · reverted next day");
       // The grade that did not revert keeps its plain methodology tag.
       expect(html.match(/reverted next day/g)).toHaveLength(1);
+    });
+
+    it("counts a recovery grade in extremes and keeps the next organic move distinct", () => {
+      const history = [
+        baseline(NOW_SEC - 3 * DAY, "B", 72, "9.9", "initial-baseline"),
+        baseline(NOW_SEC - 2 * DAY, "D", 42, "9.9", "restoration-baseline"),
+        { ...baseline(NOW_SEC - DAY, "B", 72, "9.9", "organic-grade-change"), prevGrade: "D", prevScore: 42 },
+      ];
+      mockRead({ history });
+      const html = renderUsdtHistory();
+      expect(html.slice(html.indexOf("Lowest grade"), html.indexOf("Streak as of"))).toContain("Safety grade D, score 42");
+      expect(html).toContain(">Recovery</span>");
+      expect(html).toContain("Upgraded </span>from D");
+      expect(html).not.toMatch(/Downgraded|Methodology restored|methodology blip|reverted next day/);
+      mockRead({ history: history.slice(1), legacyHistory: undefined });
+      expect(renderUsdtHistory()).not.toMatch(/Lowest grade|reverted next day/);
+      mockRead({ legacyHistory: history.map(({ date, score, grade }) => ({
+        date, score, grade, prevGrade: null, prevScore: null, methodologyVersion: "6.0",
+      })) });
+      expect(renderUsdtHistory()).not.toMatch(/Recovery|methodology blip/);
+    });
+
+    it("excludes a one-day rollback with an explicit methodology transition", () => {
+      mockRead({ history: [
+        baseline(NOW_SEC - 3 * DAY, "B", 72, "9.9"),
+        baseline(NOW_SEC - 2 * DAY, "D", 42, "9.8", "rollback-baseline"),
+        baseline(NOW_SEC - DAY, "B", 72, "9.9", "restoration-baseline"),
+      ] });
+      expect(renderUsdtHistory()).toContain("Lowest grade excludes a one-day methodology blip: D (42)");
     });
 
     it("dates the grade strip at its start, middle and end and keys its colours", () => {
