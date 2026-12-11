@@ -170,7 +170,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/dependency-derivation.ts",
-      "sha256": "9aa677629a4d35e6c41b20590f5f3d686aa7cffea69ecd702103161e5d26aa56"
+      "sha256": "6d2db70700040438156503269ed57e27f88c7d38fed485b4f7cc8ac8cd3f4bb0"
     },
     {
       "path": "shared/lib/dependency-graph.ts",
@@ -510,7 +510,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/safety-score-v9/backing-inheritance.ts",
-      "sha256": "34fe1e57631d111648c6b0bfa7d87507061b5f6a31ce7e80f6d6fe24ffcba430"
+      "sha256": "38ec6f2c35eef0f28fdfb17ab9de11e132efbfa1be42d3c5b85ca7436fecc36d"
     },
     {
       "path": "shared/lib/safety-score-v9/backing-primitives.ts",
@@ -558,11 +558,11 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/safety-score-v9/evaluate-asset.ts",
-      "sha256": "6c217837b7b9b9aeaa21a5f4934f5fc7c0056f72c1d3e473c58583749a2bf33e"
+      "sha256": "c96439c64953e480ced28f751d30acca1363b4cf5837283d7c21223892fd3ae5"
     },
     {
       "path": "shared/lib/safety-score-v9/evaluate-set.ts",
-      "sha256": "82be78d73a8cadaa0734a1cdcd3e4e637482d13462cd9506c1845abe07fce910"
+      "sha256": "da4813e465828f87c9c84d7699a4ffb81f250c9b4c371a3c46b7fbd4b25bdeb1"
     },
     {
       "path": "shared/lib/safety-score-v9/evidence.ts",
@@ -590,7 +590,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/safety-score-v9/formula.ts",
-      "sha256": "37168344c0369da7806a9aaeaf1a8d94a979c87203d33f70a394b8daab125a3d"
+      "sha256": "f0fb6178a3b6075968d2899a9bddff3ad0a9d66c7a0643f146c0963e19ff97cd"
     },
     {
       "path": "shared/lib/safety-score-v9/gap-index.ts",
@@ -658,7 +658,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/safety-score-v9/public.ts",
-      "sha256": "ccf2777f23920a3f42b73efd93bfaacbb609dff5230ca70b81dbe2420f0c183e"
+      "sha256": "afbcac61fd72cc314eed02c89699ac2af84a909ea7220c79fa8177eea72f025b"
     },
     {
       "path": "shared/lib/safety-score-v9/reasons.ts",
@@ -694,7 +694,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/safety-score-v9/scoped-risk.ts",
-      "sha256": "d163cf048bb82a76f5fb30218a23095e4d616aa27f4a94e532c885f8e3d3903c"
+      "sha256": "7e6948ae29a60bc5d45c32289f7dcd46986743e6a018c646b13dc29ed8284e4e"
     },
     {
       "path": "shared/lib/safety-score-v9/score.ts",
@@ -714,7 +714,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/safety-score-v9/wrapper-risk.ts",
-      "sha256": "915d0b360deb87b10db11c858f8f8b8fef8e8bd6fdd0f612b596ec9c5c317dbe"
+      "sha256": "edf13aad12ebb671ee4a03c56f03cfc85b78ef705a15a1e16e8e25b5fa9b7139"
     },
     {
       "path": "shared/lib/sha256.ts",
@@ -842,7 +842,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/types/dependency-types.ts",
-      "sha256": "04a012fa059db102f1c825149bfd1454313ff9369c52560cf38d06b214345775"
+      "sha256": "aa590937ed60ff563bd2237d2f517772299b81c11b49d830a9d9122e6bb53dff"
     },
     {
       "path": "shared/types/deployment-amounts.ts",
@@ -1010,7 +1010,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/types/safety-score-v9-facts.ts",
-      "sha256": "b9c0db0d1885d4927b7bbcbab9030331da3517ecce9df8a4cfb01288ec79647c"
+      "sha256": "9fef517f098794e4a5fb7eeab5f1a64d9b24d2d4e00eb1cbc9ae173f6827122a"
     },
     {
       "path": "shared/types/safety-score-v9-grade.ts",
@@ -1082,7 +1082,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/types/safety-score-v9-public-trace.ts",
-      "sha256": "8ffe78907bc42f1763744d80f6ad55200de4394b67ea3e226ceaf25778af3ce3"
+      "sha256": "c3d47fcd51e3c0adb4c1de885ea69fae529dfe825de88301f47bd2968b9f31a5"
     },
     {
       "path": "shared/types/safety-score-v9-public-witness-texts.ts",
@@ -1254,7 +1254,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "worker/src/lib/safety-score-v9/extension-oracle.ts",
-      "sha256": "d3066ed71aa8c5c7da44c83508c2996330395eef782dd48ce3905475c8a7ed85"
+      "sha256": "04ecbf1d960e2954ea8ebe3fe42511b703d9698305ae14e9e28d4424dea98f9e"
     },
     {
       "path": "worker/src/lib/safety-score-v9/extension-peg-reference.ts",
@@ -1270,7 +1270,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "worker/src/lib/safety-score-v9/extension-routes.ts",
-      "sha256": "df22ef948176fe5c90ce350faf690577d178af56271d7ee0f3eab47ea8fdaad0"
+      "sha256": "14fc4036b845d3de50300cd986f3f023701674bd7d17e9ab4e439c23867fc2ee"
     },
     {
       "path": "worker/src/lib/safety-score-v9/extension-shared.ts",
@@ -1298,7 +1298,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "worker/src/lib/safety-score-v9/fact-set-backing.ts",
-      "sha256": "680217f1f9dfc02fd6dffb2308c483c40ff8f0fb424afe499d81e8eb8663abbf"
+      "sha256": "d154a6e323b3e8ed3d3ad01407eb0da9a8a93972f636a65e8f0499343cc35fa6"
     },
     {
       "path": "worker/src/lib/safety-score-v9/fact-set-boundary.ts",
@@ -1314,7 +1314,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "worker/src/lib/safety-score-v9/fact-set-exit.ts",
-      "sha256": "d6ae20a6ec492124b4e77a9c156b576ade07aa630034a82b938b827dbb44fe87"
+      "sha256": "f53eb6948db224470d5d953d03b365580e1fe08765ffdd9bfb8db73fa8ecef4e"
     },
     {
       "path": "worker/src/lib/safety-score-v9/fact-set-lender-book.ts",
@@ -1411,7 +1411,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
       "r2Key": "captures/lusd-liquity/2026-12-11-block-26609164-shock-coverage.json.gz"
     }
   ],
-  "digest": "2d2b493cc8df47eb20eba962d0ee2fdc37a3d2621ee87f876022cd0d5d57c408"
+  "digest": "588afc183d5c8ba3f0560ca7a67f07a6e6707c00cdb5ab2cdf8eea36b3282eed"
 } as const;
 
 export const SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST =
