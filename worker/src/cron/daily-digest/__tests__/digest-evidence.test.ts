@@ -63,9 +63,10 @@ describe("canonical comparable digest evidence", () => {
     if (!after) expect(buildNextTriggers(current, previous).some((row) => row.metric === "depeg-bps")).toBe(false);
   });
 
-  it("starts a new widening threshold and lifetime for a replacement, without scoring its subsequent narrowing", () => {
+  it.each([true, false])("starts a new widening threshold on confirmed identity (previous start known %s)", (known) => {
     const week = Array.from({ length: 5 }, (_, index) => input((index + 1) * DAY_SECONDS));
     const [, , first, replacement, narrowed] = week;
+    if (!known) delete first.topDepegs[0].startedAt;
     first.nextTriggers = buildNextTriggers(first);
     expect(first.nextTriggers[0].thresholdValue).toBe(125);
     const startedAt = 4 * DAY_SECONDS - HOUR_SECONDS;

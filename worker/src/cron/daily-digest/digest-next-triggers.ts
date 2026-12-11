@@ -44,11 +44,11 @@ function applyTriggerLifecycle(
   if (!previous || (previous.supplyValuationPriceUsd == null) !== (trigger.supplyValuationPriceUsd == null)) return trigger;
   if (trigger.metric === "depeg-bps" && previousData) {
     // The public trigger ID follows the coin, but the threshold and TTL
-    // belong to the incident. Missing evidence alone proves no replacement.
+    // belong to the incident. A dated incident cannot inherit an undated threshold.
     const prior = findTriggerTarget(previousData.topDepegs, previous);
     const current = findTriggerTarget(evidence?.activeDepegs ?? data.topDepegs, trigger);
     if (prior?.stablecoinId && prior.stablecoinId === current?.stablecoinId &&
-        prior.startedAt != null && current.startedAt != null && prior.startedAt !== current.startedAt) return trigger;
+        current.startedAt != null && prior.startedAt !== current.startedAt) return trigger;
   }
   if (previous.thresholdValue != null && triggerHit(previous, data, previousData, evidence).status === "hit") {
     return trigger;
