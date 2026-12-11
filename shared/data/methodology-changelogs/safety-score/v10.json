@@ -1,5 +1,21 @@
 [
   {
+    "version": "10.62",
+    "title": "Overlapping deployment losses, redemption costs and expiring evidence",
+    "date": "2026-12-11",
+    "effectiveAt": 1796947200,
+    "summary": "A second deployment hazard can no longer dilute an existing loss. Exit accounts for the cost of receiving an impaired payout and for shared execution infrastructure. Expired reviews preserve uncertainty and independently supported adverse evidence.",
+    "impact": [
+      "The worse loss applies once to the same holdings. Separate holdings retain their measured shares. For uncertain overlap, the model allocates the largest losses first up to the available supply. This is a conservative bound on damage, separate from the measured exposure.",
+      "The 99% parent tests use consistent arithmetic across row orderings. A public premium uses the unrounded score and never passes through to a dependent.",
+      "Known over-budget redemption paths cannot regain eligibility through a settlement discount. Payout impairment enters valuation once. Route diversification requires evidence of independence.",
+      "Accountable books require a reconciled scalar total. Yuzu uses the dated split and corrected Sky and Maple identities. Unreconciled M0 Solana deployment weights are withheld while the provider aggregate remains available.",
+      "A lapsed weak oracle review can limit the unknown fallback without earning current evidence credit. Custody and incident reviews can expire without discarding independently supported evidence or leaving an orphaned witness."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "10.61",
     "title": "Monotonic wrapper curated-reserve expiry, serial-wrapper admitted-score ceiling, and per-route bridge observation-clock enforcement",
     "date": "2026-12-07",

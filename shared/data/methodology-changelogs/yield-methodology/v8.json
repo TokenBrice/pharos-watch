@@ -1,5 +1,17 @@
 [
   {
+    "version": "8.66",
+    "title": "Require current supply for yield discovery",
+    "date": "2026-12-11",
+    "effectiveAt": 1796947200,
+    "summary": "Discovery uses the observed supply denominator only while its publication is within the 30-minute budget.",
+    "impact": [
+      "Unusable clocks withhold supply-dependent comparisons. Independent observations retain their evidence and quality findings. Ranking caches expire when the evidence used for scoring changes state."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "8.65",
     "title": "Authenticated BCB SELIC Relay for the BRL Benchmark",
     "date": "2026-12-04",

@@ -1,5 +1,17 @@
 [
   {
+    "version": "6.52",
+    "title": "Keep unresolved decode gaps in issuance coverage",
+    "date": "2026-12-11",
+    "effectiveAt": 1796947200,
+    "summary": "An unresolved decode receipt makes its UTC hour incomplete across both scan and writer coverage.",
+    "impact": [
+      "A later block in the same hour cannot restore missing coverage. Windows spanning the gap retain observed subtotals and withhold an exact net."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "6.51",
     "title": "Never-admitted legs get a rotating catch-up turn",
     "date": "2026-12-06",

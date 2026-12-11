@@ -32,7 +32,7 @@ Apply the [unknown-quality contract](../report-cards.md#v10-model) only to the g
 
 Historical v10.29 controller suppression is superseded for authority by v10.31 above. Shared-controller common-mode diagnostics and independent bridge/oracle measurements retain their existing rules.
 
-Deployment exposed quality comes from its evaluated slice when available, otherwise the small deployment-only table: critical-dependency moderate/high 79/64, material-bridge moderate/high 74/59, active-control-incident critical 39. Charge only `(base − min(base, exposedQuality)) × measuredShare`, retaining existing disjoint-slice allocation and event coalescing. Unknown shares remain unresolved diagnostics. These values do not authorize whole-score caps.
+Deployment exposed quality comes from its evaluated slice when available, otherwise the small deployment-only table: critical-dependency moderate/high 79/64, material-bridge moderate/high 74/59, active-control-incident critical 39. Charge `(base − min(base, exposedQuality)) × allocatedShare` using the v10.62 overlap rule below. Unknown shares remain unresolved diagnostics. These values do not authorize whole-score caps.
 
 
 ## v10.15 Code-Sweep Release
@@ -584,6 +584,12 @@ XAUT remains explicitly `transparency-stale` until genuinely fresh original-date
 
 ## Scoped Evidence And Exit Evaluation
 
+**v10.62 deployment losses.** Keep event identity separate from the units affected. Deduplicate equivalent signals. On identified common units charge only the worst loss, then account for each remainder. Preserve disjoint measured shares. When the intersection is unknown, a conservative bound allocates the largest per-unit loss first and stops at the available supply. This bound does not establish where units sit. Preserve the nominal shares for attribution. A risk whose exposed score exceeds the base costs zero and cannot dilute a charge.
+
+For example, start at 60 with 80% of supply exposed to a score of 45. The 12-point loss leaves 48. A second 80% exposure at 59 can reach 20% outside the first group. The conservative result is 47.8. If the second exposure covers exactly the original units, the result stays 48. The local authority calculation retains its separate controller exclusions and loss bound.
+
+**Exit and expiry.** Check fees and payout impairment at the amount requested. Apply a proceeds discount once, preserving the original gross amount and price clock. Missing evidence of execution independence cannot support a diversification bonus. A closed or known over-budget path cannot become eligible through relaxation for a settlement delay. Evaluate the remaining alternatives. Bind retained custody questions to the existing gap. Historical incident evidence can survive expiration of the authority review without renewing that authority.
+
 When a peg summary omits its quote clock, the peg fact uses its source generation's observation time. Tracked exit outputs use the retained update time or the route observation time and the original review budget. A supplied clock must be valid and current. Scheduled pegs use their summary deviation and the existing fiat or commodity reference until the generation supplies reference evidence. An explicitly empty map activates admission. A history-only sidecar leaves the legacy reference path available.
 
 A supplied direct bullion map requires a benchmark generation available by the scoring clock and a sample within its 24-hour expiry. Older inputs retain their captured commodity marks. The vault certificate's review digest identifies its cost formula. Legacy receipts use their captured expected and market values, while new in-kind receipts use market value for both cost legs. EUR receipts from FX-admission generations also require a separate session-qualified retention basis.
@@ -955,6 +961,8 @@ Post-publication diagnostic retention is documented separately in [Publication j
 
 
 ### Chunked publication
+
+Eval and Commit recheck the pinned generation, the paired seed and live producer clocks, including scheduled recovery. A lagging stablecoins capture is admissible through 4,500 seconds. The exact current generation keeps its existing exemption. A confirmed invalid capture is superseded. If D1 cannot establish the verdict, Queue delivery retries with the staged input intact. All stage writes require the current execution generation and quarantine epoch. The acceptance batch also checks ownership. An accepted generation awaiting public materialization can finish by identity without recomputing its scores.
 
 Seed stages pinned input and replay transports at `run_context[1,4]`, plus the dependency plan and commit metadata at `run_context[0,2]`. The run row binds the accepted baseline by generation and digest. Eval recompiles one asset at a time and stages card drafts, exported upstream state, and per-chunk summaries including projection failures. It retains cumulative documentation classifications at `run_context[3]` for the next Eval chunk. Commit escalates the union of projection failures before assembling the candidate. The open-evidence summaries carry gap identity, cause, authored control identity and review date. Commit resolves referenced gaps in topological order against the advancing documentation classification, using the same counter as the monolithic path.
 

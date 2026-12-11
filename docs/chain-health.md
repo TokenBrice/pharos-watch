@@ -14,6 +14,8 @@ Chain Health Score is the 0-100 composite used by `GET /api/chains`, `/chains/`,
 
 `GET /api/chains` loads the strict stablecoins cache, restricts it to `CORE_AGGREGATE_ACTIVE_IDS`, reads the published per-asset peg reference, and hydrates Safety Score inputs only from a fresh accepted V9 publication. The endpoint returns `503` if the stablecoins cache is unavailable. A missing, held, stale, or invalid V9 dependency does not fail the route; the score map stays empty, so quality and the composite are `null`/NR. Under listing policy v2 (`v1.91`, `core-stablecoins-v2`, dated cutover `CORE_STABLECOIN_AGGREGATE_V2_CUTOVER_DATE`), tokenized fund shares leave the core aggregate so `CORE_AGGREGATE_ACTIVE_IDS` covers active core stablecoins without restating prior history.
 
+The expected roster follows the supply generation, including dated entries and exits. `supplyCoverage.missingAssetIds` lists absent core members. They count as exclusions and carry no invented chain balances. Cached results expire at the earliest applicable supply, quote, reference, trading session or Safety evidence boundary.
+
 The Chain Environment factor reads the static L2BEAT chain-risk snapshot in `shared/lib/chains/l2beat-risk.ts` before using the legacy Pharos resilience tier. The snapshot is sourced from `https://l2beat.com/api/scaling/summary` and is not fetched live at request time.
 
 The response reports the V9 dependency as degraded, stale, or unavailable as appropriate and switches to `no-store`; it never carries stale or held ratings into Chain Health.

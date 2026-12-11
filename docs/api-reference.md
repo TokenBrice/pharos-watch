@@ -93,7 +93,7 @@ All claim responses use `Cache-Control: no-store`. `201` returns the plaintext t
 | 429 | `rate_limited` (`Retry-After: 60`) |
 | 503 | `rate_limiter_missing`, `rate_limit_unavailable`, `donations_ledger_invalid`, `safety_scores_unavailable`, `grade_unavailable`, `pepper_missing`, `issue_failed` |
 
-The `403 ineligible` body additionally returns `ledgerUpdatedAt` (Unix seconds), `qualifyingUsd` (number), and `countedAssets` (string array of counted stablecoin labels). A missing coin grade is unavailable, not a zero observation: if counted donations plus donations with unavailable grades could reach the threshold, the route returns `503 grade_unavailable` with `Retry-After: 60` instead of `403`. Published grades outside A/B do not count. Missing or held canonical accepted V9 publications return `503 safety_scores_unavailable`.
+The `403 ineligible` body additionally returns `ledgerUpdatedAt` (Unix seconds), `qualifyingUsd` (number), and `countedAssets` (string array of counted stablecoin labels). A missing coin grade is unavailable, not a zero observation: if counted donations plus donations with unavailable grades could reach the threshold, the route returns `503 grade_unavailable` with `Retry-After: 60` instead of `403`. Published grades outside A/B do not count. New claims and extensions require a current accepted Safety publication. Missing, held, invalid, future-dated or older-than-7,200-second publications return `503 safety_scores_unavailable`. At exactly 7,200 seconds the publication still qualifies. A retained letter on a current card remains authoritative.
 
 One key is issued per wallet, atomically with its `api_key_donor_claims` row. Existing claim lookup precedes grading: revoked, orphaned, no-expiry and non-donor-tier claims (for example a key an operator moved to a partner plan) answer before grades are read, and only an active expiring donor-tier key is graded for extension. Later grade changes never shorten an issued key, and re-signing never rotates it. For a lost key or record removal, message [@TokenBrice on Telegram](https://t.me/TokenBrice), with [@PharosWatch on X](https://x.com/PharosWatch) as secondary. An operator verifies the donating wallet before rotating a lost key. Claim outcome logs contain codes only, not signed messages, signatures, or wallet addresses.
 
@@ -509,6 +509,8 @@ Mint/Burn v6.42 adds reviewed conditional range supply proof and retained range 
 
 ## Chain Supply Availability
 
+`GET /api/chains` reports missing core members for the supply generation in `supplyCoverage.missingAssetIds`. They count toward exclusions without assigning supply to a chain. Reuse ends when the earliest underlying supply, quote, reference, session or Safety evidence changes state. A non-cacheable 503 carries a `reason` distinguishing an absent cache (`missing-cache`), a failed read (`cache-read-failed`) and a malformed payload.
+
 `GET /api/chains` readers must accept `null` for `globalTotalUsd`, `chainAttributedTotalUsd`, `unattributedTotalUsd`, `attributionDiscrepancyUsd`, `dominanceGeometryTotalUsd` and each chain's `dominanceShare`. Null means unavailable, not observed zero: global supply is null only when neither aggregate nor chain supply was observed, attribution is null without an observed chain current, residual/discrepancy/geometry are null unless both totals exist, and shares are null unless global supply is positive. Derived ratios and conservation claims require their observed totals. Published chain rows and optional `chainDetail` retain numeric observed totals. The shared PharosVille chains contract uses the same schema: external consumers must deploy null guards before a producer introduces null values.
 
 ## Supply Provenance
@@ -749,8 +751,8 @@ Normalized issuer freeze, unfreeze, blacklist, and destruction events with optio
 
 ```json
 {
-  "currentVersion": "4.68",
-  "currentVersionLabel": "v4.68"
+  "currentVersion": "4.69",
+  "currentVersionLabel": "v4.69"
 }
 ```
 
@@ -778,7 +780,7 @@ Historical and active depeg incidents with constituent threshold-crossing counts
 
 ```json
 {
-  "currentVersion": "6.60"
+  "currentVersion": "6.61"
 }
 ```
 
@@ -816,7 +818,7 @@ Per-coin peg scores, reference evidence, coverage-aware recent metrics, and aggr
 
 ```json
 {
-  "currentVersion": "6.60"
+  "currentVersion": "6.61"
 }
 ```
 
@@ -1159,8 +1161,8 @@ Yield-bearing stablecoin rankings with safety, benchmark-aware context, and opti
 
 ```json
 {
-  "currentVersion": "8.65",
-  "methodologyVersion": "10.61"
+  "currentVersion": "8.66",
+  "methodologyVersion": "10.62"
 }
 ```
 
@@ -1178,7 +1180,7 @@ Machine-readable source-list manifest for every yield-bearing asset, including a
 
 ```json
 {
-  "methodologyVersion": "8.65"
+  "methodologyVersion": "8.66"
 }
 ```
 
@@ -1196,8 +1198,8 @@ Historical yield observations for a stablecoin, with optional publication/source
 
 ```json
 {
-  "currentVersion": "8.65",
-  "methodologyVersion": "8.65"
+  "currentVersion": "8.66",
+  "methodologyVersion": "8.66"
 }
 ```
 
@@ -1237,8 +1239,8 @@ Freshness threshold: 3600 s.
 
 ```json
 {
-  "currentVersion": "6.60",
-  "methodologyVersion": "6.60"
+  "currentVersion": "6.61",
+  "methodologyVersion": "6.61"
 }
 ```
 

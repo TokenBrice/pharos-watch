@@ -1,5 +1,17 @@
 [
   {
+    "version": "4.69",
+    "title": "Validate freeze events against the scanned range",
+    "date": "2026-12-11",
+    "effectiveAt": 1796947200,
+    "summary": "FreezeWatch checks each log against the requested contract, event family and block range before publishing coverage.",
+    "impact": [
+      "Removed logs, conflicting block or transaction positions and out-of-range records cannot certify a complete scan. Equivalent copies of the same event count once."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "4.68",
     "title": "Wave-2B-1 Ethereum role-filtered coverage for Ethena sUSDe",
     "date": "2026-12-07",

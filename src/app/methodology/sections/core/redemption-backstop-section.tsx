@@ -32,7 +32,9 @@ export function RedemptionBackstopMethodologySection() {
         The Redemption Backstop score rates one issuer or protocol redemption route from 0 to 100. It is a standalone
         route diagnostic, separate from the Safety Score Exit pillar. Both consume the same reviewed access, settlement,
         execution, capacity, output, and cost primitives; Safety Score re-evaluates exact same-notional evidence under its own
-        stress request, evidence ceilings, danger interlocks, and redundancy policy.
+        stress request, evidence ceilings, danger interlocks, and redundancy policy. For that request, execution
+        fees and payout losses share a single cost budget. An amount already expressed as proceeds receives
+        the payout discount only once.
       </p>
       <MethodologyFacts
         facts={[

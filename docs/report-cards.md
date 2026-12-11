@@ -10,7 +10,7 @@ The public grade-distribution total is labeled **assets**, since its A/B/C/D/F/N
 ## Methodology Identity
 
 - Active model: <!-- GENERATED-START: report-cards-active-model -->`v10`<!-- GENERATED-END: report-cards-active-model -->
-- **Current methodology version:** <!-- GENERATED-START: methodology-version-safety-score -->`v10.61`<!-- GENERATED-END: methodology-version-safety-score -->
+- **Current methodology version:** <!-- GENERATED-START: methodology-version-safety-score -->`v10.62`<!-- GENERATED-END: methodology-version-safety-score -->
 - Public breakdown/publication schema v8, API wrapper v9 and score trace v4; retained older publications require explicit historical dispatch or refusal, never fabricated causes or route identity
 - Policy: `shared/data/safety-score-v9/methodology-policy-candidate-v1.json`, parsed and digested by `shared/lib/safety-score-v9/policy.ts`
 - **Evaluation build:** `SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST` in `shared/data/safety-score-v9/evaluation-build-manifest-v1.ts` binds the offline candidate runtime import graph: captured fixed-input normalization, extension construction, fact-set compilation, evaluation and projection, including executable admission schemas, reviewed score-input data and full-catalog bytes/decoder. Edits anywhere in that evaluation-time closure rotate replay/publication identity; domain `safety-score-v9.evaluation-build.v2` hashes reviewed JSON data by its stable parsed value, so formatting/key-order-only edits do not, while executable sources stay byte-hashed. Capture-only network observers/producers and build-time generators are outside it; exact-input/fact digests bind their admitted output. Capture binding and runtime identity consumers are unchanged.
@@ -45,7 +45,7 @@ v10.31: known-share local authority, including bounded powers/incidents, is non-
 
 Admitted facts retain canonical order, causes, traces and inventory under the control contract below.
 
-Custody/bridge/incident/oracle/reserve credit requires exact identity and current evidence/denominator. MPC/HSM needs its own complete/current profile; custody gaps retain technical credit/scoped U, not quorum proof ([gates](process/report-cards-appendix.md#campaign-admission-rules)). Since v10.61, per-route bridge `observedAt` clocks (including exact UTC pin timestamps) are enforced across bridge and supply attribution so future-pinned reviewed route claims stay withheld until their observation instant while any observed supply remains on the unresolved route, stale reviewed representation routes enter the v10.57 lapsed-review ceiling (`45`), and independently evidenced active control incidents remain active even when ordinary control review semantics are incomplete, stale, or future.
+Custody, bridge, incident, oracle and reserve credit require current evidence with exact scope. On expiry, a weak oracle tier may cap the unknown fallback until superseded. It earns no current credit. MPC/HSM needs its own complete/current profile; custody gaps retain technical credit/scoped U, not quorum proof ([gates](process/report-cards-appendix.md#campaign-admission-rules)). Since v10.61, per-route bridge `observedAt` clocks (including exact UTC pin timestamps) are enforced across bridge and supply attribution so future-pinned reviewed route claims stay withheld until their observation instant while any observed supply remains on the unresolved route, stale reviewed representation routes enter the v10.57 lapsed-review ceiling (`45`), and independently evidenced active control incidents remain active even when ordinary control review semantics are incomplete, stale, or future.
 
 Match full issuer phrases/exact reviewed aliases, never leading words; shared control does not merge reserves. Crossed/unresolved groups retain constraints ([contract](process/report-cards-appendix.md#scoped-evidence-and-exit-evaluation)).
 
@@ -69,7 +69,7 @@ Rated cards are **Provisional** at **>50% unknown-constant scoring weight**. Opt
 
 XRPL liabilities bind the validated ledger hash/true close time. Pending proof is role-specific: escrow support grants no independent-liability eligibility. Missing/rejected reads prove no zero pending supply.
 
-Exit selects the best admissible singleton/independent pair. Same-resource alternatives remain selectable but gain no diversification and share at most their maximum executable capacity; stale/diagnostic rows reserve no resources.
+Exit compares eligible single routes and proven independent pairs. A known all-in cost breach excludes that amount even with delayed settlement. Count impaired proceeds once. Same-resource alternatives remain selectable but gain no diversification and share at most their maximum executable capacity; stale/diagnostic rows reserve no resources.
 
 Require ≥2 usable pillars; price a missing third via `unknownQuality` (unclassified=U), retaining40/35/25. With m=min, M=weighted mean, `Q = m + 20 × tanh((M − m)/20)`. Measurements, applicable reviewed subjects with bounded gaps and admitted claims are usable; defaults are not. Keep peg exponent .4, nearest rounding/bands/hysteresis.
 
@@ -89,7 +89,7 @@ Causes: A pipeline unavailable, B public uncurated, C researched non-disclosure,
 
 Local authority has no shared-root suppression: dominated paths cost zero, worse paths cost their share. Control shows global paths; deployment rows disclose local quality/share and resolved counterfactual score.
 
-Shared-chain/bridge losses remain proportional, never caps. Evaluated quality wins; fallback policy: shared-dependency moderate/high79/64, material-bridge74/59, active-incident critical39. Authority leaves this resolver pool: inputs stay unchanged; allocations/deductions may move. Unknown shares remain unresolved.
+Shared-chain and bridge losses use measured shares. v10.62 charges the worse loss once on common holdings and keeps disjoint holdings separate. Uncertain overlap uses the [conservative loss bound](process/report-cards-appendix.md#scoped-evidence-and-exit-evaluation). Unknown shares remain unresolved. Evaluated quality takes precedence over the shared-dependency 79/64, material-bridge 74/59 and active-incident 39 defaults.
 
 Shared-chain maturity charges require a date-admitted authored failing gate. Pending, unreviewed/missing, expired-passing or dead/non-supporting citation reviews remain Pharos-side **U diagnostics**, retaining measured exposure but adding no synthetic scored gap or chain charge. Authored failures retain proportional losses. There is no new below-5% deployment floor.
 
@@ -101,7 +101,7 @@ Headlines follow score-matching binding Control components/credited Exit routes.
 
 Suspension removes only its channel's credit/masked obligations, not alternatives, proving no global exhaustion/danger. Insufficient alternatives retain scoped U census proof under the admission details above.
 
-Wrapper limit=`max(0, floor(min(required parents' premium-free inheritable scores) − formDeduction))`: pure 3, native-staked 5, active strategy-allocation vault 10. Since v10.56 every `risk-absorption` (first-loss) wrapper publishes its own `risk-absorption` form and takes the 10-point vault deduction whoever operates it; native-staked is reserved for senior savings wrappers. Final=min(independently constrained own score, limit); unavailable parents stay unavailable. Local risks belong in pillars, not another fallback/factor-sum/floor. USDT returns to +12 after the artefact fixes, retaining max87 and eligibility; no inheritance.
+Use consistent 99% parent tests across equivalent splits. Apply a public premium before rounding, independently of the premium-free parent score. Wrapper limit=`max(0, floor(min(required parents' premium-free inheritable scores) − formDeduction))`: pure 3, native-staked 5, active strategy-allocation vault 10. Since v10.56 every `risk-absorption` (first-loss) wrapper publishes its own `risk-absorption` form and takes the 10-point vault deduction whoever operates it; native-staked is reserved for senior savings wrappers. Final=min(independently constrained own score, limit); unavailable parents stay unavailable. Local risks belong in pillars, not another fallback/factor-sum/floor. USDT returns to +12 after the artefact fixes, retaining max87 and eligibility; no inheritance.
 
 Collateral children receive premium-free parent−3 when **≥99% of admitted direct reserve rows are stablecoin/fund-share claims in that scored parent**. Sum same-parent rows; denomination/composite strategies do not qualify. Keep lower own scores/stricter serial limits; missing/unadmitted dependencies prove nothing. Trace `parentKind: "concentrated-collateral"`/`parentAssetId`; `collateralParentScore` differs from Backing inheritance.
 
