@@ -1015,7 +1015,7 @@ describe("adaptAvantReserves", () => {
 
 function falconPayload(
   assets: Array<{ label: string; [venue: string]: string | number }>,
-  { timestamp = 1773316982, supply = "100", insurance = "5", tvl }: {
+  { timestamp = FIXTURE_TIMESTAMP, supply = "100", insurance = "5", tvl }: {
     timestamp?: number;
     supply?: string;
     insurance?: string;
@@ -1035,7 +1035,6 @@ function falconPayload(
   };
 }
 const FALCON_URL = "https://api.falcon.finance/api/v1/transparency";
-/** Publication instant of the compact fixture payloads, used as their replay clock. */
 const FIXTURE_TIMESTAMP = 1773316982;
 
 /** Wire capture of the transparency API: 140 assets, 96 of them unmapped
@@ -1061,16 +1060,15 @@ describe("adaptFalconTransparency", () => {
     });
   });
 
-  it("groups Falcon asset-level reserves into reserve buckets", () => {
-    const payload = falconPayload([
+  it("keeps ambiguous USDB in unknown reserves and out of Falcon redemption capacity", () => {
+    const result = adaptFalconTransparency(falconPayload([
       { label: "USDC", ceffu: "20", fireblocks: "10" },
       { label: "BTC", multisig: "25" },
       { label: "ETH", multisig: "10" },
       { label: "USTB", fireblocks: "15" },
-      { label: "AVAX", fireblocks: "15" },
-    ]);
-
-    const result = adaptFalconTransparency(payload);
+      { label: "AVAX", fireblocks: "5" },
+      { label: "USDB", fireblocks: "10" },
+    ]));
 
     expect(result.slices).toEqual([
       { name: "USDC cash-equivalent assets", pct: 30, risk: "low", coinId: "usdc-circle", depType: "collateral" },
@@ -1081,12 +1079,13 @@ describe("adaptFalconTransparency", () => {
       { name: "Insurance fund", pct: 5, risk: "medium" },
     ]);
     expect(result.metadata).toMatchObject({
-      snapshotDate: 1773316982,
+      snapshotDate: FIXTURE_TIMESTAMP,
       supply: "100",
       supplyUsd: 100,
       insuranceFund: "5",
-      assetCount: 5,
-      sourceTimestamp: 1773316982,
+      assetCount: 6,
+      unknownExposurePct: 15,
+      sourceTimestamp: FIXTURE_TIMESTAMP,
       freshnessMode: "verified",
       redemption: {
         capacityUsd: 30,
@@ -1096,11 +1095,8 @@ describe("adaptFalconTransparency", () => {
     });
     expect(result.metadata?.redemption).not.toHaveProperty("routeStatus");
     expect(result.metadata?.redemption).not.toHaveProperty("routeStatusSource");
-    // AVAX stays in the high-risk "other" bucket and the unknown-exposure
-    // total; discovery is one info warning, and the shared cap decides whether
-    // the snapshot degrades.
     expect(result.warnings).toEqual([
-      expect.objectContaining({ code: "unknown-asset", effect: "info", message: expect.stringContaining("AVAX") }),
+      expect.objectContaining({ code: "unknown-asset", effect: "info", message: expect.stringContaining("USDB, AVAX") }),
     ]);
     expect(() => adaptFalconTransparency(falconPayload([
       { label: "USDC", ceffu: "malformed", fireblocks: "100" },
@@ -1109,40 +1105,26 @@ describe("adaptFalconTransparency", () => {
 
   it("fails closed when the breakdown does not reconcile with the issuer tvl", () => {
     const payload = falconPayload([{ label: "USDC", ceffu: "100" }], { tvl: "100.5" });
-    expect(() => adaptFalconTransparency(payload))
-      .toThrow(/does not reconcile with tvl/);
-    const missing = falconPayload([{ label: "USDC", ceffu: "100" }]);
-    delete missing.tvl;
-    expect(() => adaptFalconTransparency(missing)).toThrow(/missing or invalid tvl/);
-  });
-
-  it("degrades through the shared 5% unknown-exposure cap", () => {
-    const result = adaptFalconTransparency(falconPayload([
-      { label: "BTC", multisig: "94" },
-      { label: "FLOKI", ceffu: "6" },
-    ], { insurance: "0" }));
-
-    expect(result.metadata?.unknownExposurePct).toBeCloseTo(6);
-    expect(result.warnings).toEqual([expect.objectContaining({ code: "unknown-asset", effect: "info" })]);
-    const report = expectValidAdapterOutput("falcon", result, { now: FIXTURE_TIMESTAMP });
-    expect(report.warnings).toEqual([
-      expect.objectContaining({ code: "material-unknown-exposure", effect: "degraded" }),
-    ]);
+    expect(() => adaptFalconTransparency(payload)).toThrow(/does not reconcile with tvl/);
+    delete payload.tvl;
+    expect(() => adaptFalconTransparency(payload)).toThrow(/missing or invalid tvl/);
   });
 
   it.each([
-    ["0", 6, true],
-    ["20", 5, false],
-    ["100", 3, false],
-  ])("uses insurance %s in the same unknown-exposure book as slices", (insurance, pct, degraded) => {
+    ["BTC", "0", 6, true],
+    ["USDC", "0", 6, true],
+    ["USDC", "20", 5, false],
+    ["USDC", "100", 3, false],
+  ])("applies the 5% unknown cap to %s with insurance %s", (label, insurance, pct, degraded) => {
     const result = adaptFalconTransparency(falconPayload([
-      { label: "USDC", ceffu: "94" }, { label: "FLOKI", ceffu: "6" },
+      { label, ceffu: "94" }, { label: "FLOKI", ceffu: "6" },
     ], { insurance }));
     expect(result.metadata?.unknownExposurePct).toBe(pct);
     expect(result.slices.find((slice) => slice.name === "Other crypto / tokenized assets")?.pct).toBe(pct);
+    expect(result.warnings).toEqual([expect.objectContaining({ code: "unknown-asset", effect: "info" })]);
     expect(result.warnings?.[0].message).toContain(`${pct.toFixed(2)}% of reserves`);
-    const report = expectValidAdapterOutput("falcon", result, { now: FIXTURE_TIMESTAMP });
-    expect(report.warnings.some((warning) => warning.code === "material-unknown-exposure")).toBe(degraded);
+    const { warnings } = expectValidAdapterOutput("falcon", result, { now: FIXTURE_TIMESTAMP });
+    expect(warnings).toEqual(degraded ? [expect.objectContaining({ code: "material-unknown-exposure", effect: "degraded" })] : []);
   });
 
   it("keeps the live capture's unmapped long tail informational", () => {
@@ -1155,8 +1137,6 @@ describe("adaptFalconTransparency", () => {
     ]);
 
     const report = expectValidAdapterOutput("falcon", result, { now: LIVE_CAPTURE.snapshot_date });
-    // Sync status is derived from adapter and validation warnings together, so
-    // the capture must carry no degraded effect on either side.
     expect([...(result.warnings ?? []), ...report.warnings].filter((warning) => warning.effect === "degraded"))
       .toEqual([]);
   });
