@@ -187,28 +187,26 @@ export function PortfolioClient({ scenarioCoinIds = EMPTY_SCENARIO_COIN_IDS }: {
   }, [portfolio]);
 
   const handleApplyPreset = useCallback(
-    (preset: PortfolioPreset) => {
+    async (preset: PortfolioPreset) => {
+      const added = await portfolio.addHoldings(preset.holdings, { onlyIfEmpty: true });
+      if (!added.length) return;
       setShareFallbackUrl(null);
       setLastAddedCoinId(null);
       trackEvent("portfolio_preset_loaded", { preset: preset.title });
-      portfolio.clearAll();
-      for (const holding of preset.holdings) {
-        portfolio.addCoin(holding.coinId, holding.amount);
-      }
     },
     [portfolio],
   );
 
-  const handleImportWatchlist = useCallback(() => {
+  const handleImportWatchlist = useCallback(async () => {
     if (importableWatchlistIds.length === 0) return;
+    setToast(null);
+    const added = await portfolio.addHoldings(importableWatchlistIds.map((coinId) => ({ coinId, amount: 0 })));
+    if (!added.length) return;
     setShareFallbackUrl(null);
-    for (const coinId of importableWatchlistIds) {
-      portfolio.addCoin(coinId, 0);
-    }
-    setLastAddedCoinId(importableWatchlistIds[0] ?? null);
-    trackEvent("portfolio_watchlist_imported", { coin_count: importableWatchlistIds.length });
+    setLastAddedCoinId(added[0]!.coinId);
+    trackEvent("portfolio_watchlist_imported", { coin_count: added.length });
     showToast(
-      `Imported ${importableWatchlistIds.length} watchlist ${importableWatchlistIds.length === 1 ? "coin" : "coins"}. Enter USD amounts.`,
+      `Imported ${added.length} watchlist ${added.length === 1 ? "coin" : "coins"}. Enter USD amounts.`,
     );
   }, [importableWatchlistIds, portfolio, showToast]);
 
@@ -259,6 +257,7 @@ export function PortfolioClient({ scenarioCoinIds = EMPTY_SCENARIO_COIN_IDS }: {
         <PortfolioStateCallout holdings={exceptionalHoldings} totalUsd={portfolio.totalUsd} />
 
         <PortfolioHoldingsEditor
+          key={portfolio.ownerKey}
           holdings={portfolio.holdings}
           totalUsd={portfolio.totalUsd}
           heldCardIds={heldCardIds}

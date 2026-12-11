@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { renderToStaticMarkup, renderToString } from "react-dom/server";
 import { readFileSync } from "node:fs";
 import { compile } from "tailwindcss";
@@ -17,6 +17,7 @@ import { makeReportCardsV9PartialCard, makeReportCardsV9PipelineGapCard } from "
 import { mutateWatchlist } from "@/lib/watchlist-storage";
 
 type Holding = { coinId: string; amount: number };
+let realPortfolio = false;
 let portfolioState: {
   holdings: Holding[]; initialized: boolean; totalUsd: number; isFromUrl: boolean;
   addCoin: ReturnType<typeof vi.fn>; clearAll: ReturnType<typeof vi.fn>;
@@ -47,7 +48,13 @@ vi.mock("@/hooks/api-hooks", () => ({
 vi.mock("@/hooks/use-coin-states", () => ({ useCoinStates: () => ({ byId: coinStates.byId, liveReady: true }) }));
 vi.mock("@/lib/clipboard", () => ({ copyText: (...args: unknown[]) => copyTextMock(...args) }));
 vi.mock("@/lib/logos", () => ({ logosById: {} }));
-vi.mock("@/hooks/use-portfolio", () => ({ usePortfolio: () => portfolioState }));
+vi.mock("@/hooks/use-portfolio", async (original) => {
+  const { usePortfolio } = await original<typeof import("@/hooks/use-portfolio")>();
+  return { usePortfolio: (...args: Parameters<typeof usePortfolio>) => {
+    const actual = usePortfolio(...args);
+    return realPortfolio ? actual : portfolioState;
+  } };
+});
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/components/ui/card", () => {
   const Box = ({ children }: { children: ReactNode }) => <div>{children}</div>;
@@ -100,6 +107,10 @@ describe("PortfolioClient URL sync and risk workspace", () => {
   });
 
   afterEach(() => {
+    cleanup();
+    realPortfolio = false;
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
     vi.useRealTimers();
     mutateWatchlist(() => []);
     window.localStorage.clear();
@@ -125,12 +136,80 @@ describe("PortfolioClient URL sync and risk workspace", () => {
     expect(screen.getByText("portfolio-empty-state")).toBeTruthy();
   });
 
-  it("shows Import my Watchlist (N) when starred coins exist and imports them into the portfolio", () => {
+  const key = "pharos:portfolio";
+  const saved = () => JSON.parse(localStorage.getItem(key) ?? "null");
+  const store = (amount: number) => localStorage.setItem(key, JSON.stringify([h(USDC, amount)]));
+  const input = () => screen.getByLabelText<HTMLInputElement>("Amount in USD for USD Coin");
+
+  it("never replays untouched or already debounced input over a newer tab", () => {
+    realPortfolio = true;
+    vi.useFakeTimers();
+    store(125);
+    renderPortfolio();
+    for (const amount of [250, 500]) {
+      fireEvent.focus(input());
+      if (amount === 500) {
+        fireEvent.change(input(), { target: { value: "300" } });
+        act(() => { vi.advanceTimersByTime(260); });
+        expect(saved()).toEqual([h(USDC, 300)]);
+      }
+      store(amount);
+      act(() => { window.dispatchEvent(new StorageEvent("storage", { key })); });
+      fireEvent.blur(input());
+      expect(saved()).toEqual([h(USDC, amount)]);
+    }
+    fireEvent.focus(input());
+    fireEvent.change(input(), { target: { value: "" } });
+    fireEvent.blur(input());
+    expect(saved()).toEqual([h(USDC, 0)]);
+  });
+
+  it("retires a focused shared draft on history navigation", () => {
+    realPortfolio = true;
+    vi.useFakeTimers();
+    store(125);
+    setPath("/portfolio/?p=usdc-circle:99");
+    renderPortfolio();
+    for (const path of ["/portfolio/?p=usdc-circle:55", "/portfolio/"]) {
+      fireEvent.focus(input());
+      if (path.includes("?")) fireEvent.change(input(), { target: { value: "333" } });
+      act(() => { setPath(path); window.dispatchEvent(new PopStateEvent("popstate")); });
+      fireEvent.blur(input());
+      act(() => { vi.advanceTimersByTime(260); });
+      expect(input().value).toBe(path.includes("?") ? "55.00" : "125.00");
+    }
+    expect(saved()).toEqual([h(USDC, 125)]);
+  });
+
+  it.each([true, false])("loads a mix in one write only on a fresh empty book (recovered %s)", async (recovered) => {
+    realPortfolio = true;
+    if (recovered) store(125);
+    const read = vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => { throw Error(); });
+    renderPortfolio();
+    read.mockRestore();
+    const write = vi.spyOn(Storage.prototype, "setItem");
+    await act(async () => { fireEvent.click(screen.getByText("CeFi Core")); });
+    expect(saved()).toEqual(recovered ? [h(USDC, 125)] : PORTFOLIO_PRESETS[0]!.holdings);
+    expect(write.mock.calls.filter(([k]) => k === key)).toHaveLength(recovered ? 0 : 1);
+  });
+
+  it("announces only confirmed new watchlist coins", async () => {
+    realPortfolio = true;
     mutateWatchlist(() => [USDC, USDT]);
     renderPortfolio();
-    fireEvent.click(screen.getByRole("button", { name: /Import my Watchlist \(2\)/i }));
-    expect(portfolioState.addCoin).toHaveBeenCalledWith(USDC, 0);
-    expect(portfolioState.addCoin).toHaveBeenCalledWith(USDT, 0);
+    const click = () => act(async () => { fireEvent.click(screen.getByText("Import my Watchlist (2)")); });
+    const write = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw Error(); });
+    await click();
+    expect(saved()).toBeNull();
+    expect(screen.queryByText(/Imported/)).toBeNull();
+    write.mockRestore();
+    vi.stubGlobal("navigator", { locks: { request: async (_: string, commit: () => unknown) => {
+      store(125);
+      return commit();
+    } } });
+    await click();
+    expect(saved()).toEqual([h(USDC, 125), h(USDT, 0)]);
+    screen.getByText(/Imported 1 watchlist coin\./);
   });
 
   it("auto-focuses newly added holding inputs, debounces amount edits, and shows live % weights", () => {

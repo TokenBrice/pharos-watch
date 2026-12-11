@@ -4,6 +4,7 @@ import { isPortfolioHolding, migratePortfolioIds, type PortfolioHolding } from "
 const KEY = "pharos:portfolio";
 const CHANGE_EVENT = `pharos-storage:${KEY}`;
 export type PortfolioEdit = (previous: PortfolioHolding[]) => PortfolioHolding[];
+export type PortfolioChange = { previous: PortfolioHolding[]; next: PortfolioHolding[] };
 
 // The raw string doubles as a stable React snapshot and a revision. Only a
 // successful getItem can report a missing key (null).
@@ -45,7 +46,7 @@ export function subscribePortfolio(listener: () => void): () => void {
   };
 }
 
-function commitEdit(edit: PortfolioEdit): void {
+function commitEdit(edit: PortfolioEdit): PortfolioChange | null {
   // Without Web Locks the final check narrows the race but cannot make
   // localStorage atomic. Reapply only the requested operation on conflict.
   for (let attempt = 0; attempt < 3; attempt++) {
@@ -59,20 +60,19 @@ function commitEdit(edit: PortfolioEdit): void {
     const current = readPortfolioRevision();
     if (current === undefined) break;
     if (current !== raw) continue;
-    safeStorageSetItem(getWindowStorage("local"), KEY, encoded);
-    break;
+    return safeStorageSetItem(getWindowStorage("local"), KEY, encoded) ? { previous: holdings, next } : null;
   }
-  // Subscribers always re-read storage, including after a failed or skipped
-  // edit. Never publish an optimistic value that another tab cannot see.
-  window.dispatchEvent(new Event(CHANGE_EVENT));
+  return null;
 }
 
-export function mutatePortfolio(edit: PortfolioEdit): void {
-  if (navigator.locks) {
-    void navigator.locks.request(KEY, () => commitEdit(edit)).catch(() => {
-      window.dispatchEvent(new Event(CHANGE_EVENT));
-    });
-  } else {
-    commitEdit(edit);
+export async function mutatePortfolio(edit: PortfolioEdit): Promise<PortfolioChange | null> {
+  try {
+    if (!navigator.locks) return commitEdit(edit);
+    return await navigator.locks.request(KEY, () => commitEdit(edit));
+  } catch {
+    return null;
+  } finally {
+    // Re-read storage even after a failed or skipped edit.
+    window.dispatchEvent(new Event(CHANGE_EVENT));
   }
 }
