@@ -811,7 +811,7 @@ describe("Wave 3 endpoints: MCP server & SVG safety badge", () => {
 
     const { db } = buildRiskCheckMockDb(nowSec);
     const svgLogo = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 2"><circle cx="1" cy="1" r="1"/></svg>';
-    const webp = new Uint8Array([82, 73, 70, 70, 16, 0, 0, 0, 87, 69, 80, 86, 86, 80, 56, 32]);
+    const webp = new TextEncoder().encode("RIFF\x10\0\0\0WEBPVP8 ");
     const spy = mockFetch([
       { match: `${SITE_ORIGIN}/logos/2-usdc.svg`, respond: () => new Response(svgLogo, { headers: { "Content-Type": "image/svg+xml" } }) },
       { match: `${SITE_ORIGIN}/logos/compact/5-dai-100.webp`, respond: () => new Response(webp, { headers: { "Content-Type": "image/webp" } }) },
