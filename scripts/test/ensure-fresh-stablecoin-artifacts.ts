@@ -15,13 +15,52 @@
  */
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, globSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { existsSync, globSync, lstatSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
+import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { atomicWriteFileSync } from "../lib/atomic-artifact-write.mts";
 import { selectGeneratedArtifacts } from "../lib/automation-registry.mjs";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+
+function* stablecoinArtifacts() {
+  // Expand each dependent's inputs only after its prerequisite has been materialized.
+  for (const artifact of selectGeneratedArtifacts({ only: ["stablecoin-client-registry"] })) {
+    yield {
+      ...artifact,
+      artifactPaths: artifact.outputPaths.map((path: string) => join(REPO_ROOT, path)),
+      inputPaths: [
+        fileURLToPath(import.meta.url),
+        ...globSync(artifact.sourcePaths, { cwd: REPO_ROOT })
+          .map((path) => join(REPO_ROOT, path))
+          .filter((path) => statSync(path).isFile()),
+      ],
+    };
+  }
+}
+
+// The prepare job publishes this through its run/attempt/SHA-scoped artifact name.
+// Include relative paths and file boundaries so renames and missing details invalidate reuse.
+export function stablecoinWorkspaceDigest(): string {
+  const hash = createHash("sha256");
+  function visit(path: string) {
+    const stats = lstatSync(path);
+    hash.update(JSON.stringify([relative(REPO_ROOT, path), stats.isDirectory() ? null : stats.size]));
+    if (stats.isDirectory()) {
+      for (const name of readdirSync(path).sort()) visit(join(path, name));
+    } else if (stats.isFile()) {
+      hash.update(readFileSync(path));
+    } else {
+      throw new Error(`Unexpected stablecoin workspace entry: ${path}`);
+    }
+  }
+  const paths = new Set<string>();
+  for (const { inputPaths, artifactPaths } of stablecoinArtifacts()) {
+    for (const path of [...inputPaths, ...artifactPaths]) paths.add(path);
+  }
+  for (const path of [...paths].sort()) visit(path);
+  return hash.digest("hex");
+}
 
 function metadataFingerprint(paths: string[]): string {
   const hash = createHash("sha256");
@@ -66,17 +105,18 @@ async function withBootstrapLock<T>(lockPath: string, run: () => Promise<T>): Pr
   }
 }
 
-export async function refreshArtifactsIfChanged({ artifactPaths, inputPaths, cachePath, build }: {
+export async function refreshArtifactsIfChanged({ artifactPaths, inputPaths, cachePath, build, force = false }: {
   artifactPaths: string[];
   inputPaths: string[];
   cachePath: string;
   build: () => void | Promise<void>;
+  force?: boolean;
 }): Promise<void> {
   await withBootstrapLock(`${cachePath}.lock`, async () => {
     // Fingerprint only after admission, so a waiter observes the winner's output.
     const inputs = metadataFingerprint(inputPaths);
     const current = `${inputs}\n${metadataFingerprint(artifactPaths)}\n`;
-    if (existsSync(cachePath) && readFileSync(cachePath, "utf8") === current) return;
+    if (!force && existsSync(cachePath) && readFileSync(cachePath, "utf8") === current) return;
     rmSync(cachePath, { force: true });
     await build();
     if (metadataFingerprint(inputPaths) !== inputs) {
@@ -89,19 +129,39 @@ export async function refreshArtifactsIfChanged({ artifactPaths, inputPaths, cac
 }
 
 export default async function ensureFreshStablecoinArtifacts(): Promise<void> {
-  for (const artifact of selectGeneratedArtifacts({ only: ["stablecoin-client-registry"] })) {
+  const expected = process.env.PHAROS_STABLECOIN_WORKSPACE_DIGEST;
+  if (expected) {
+    const start = performance.now();
+    try {
+      if (stablecoinWorkspaceDigest() === expected) {
+        console.log(`[vitest-setup] verified prepared stablecoin artifacts in ${Math.round(performance.now() - start)}ms`);
+        return;
+      }
+    } catch {
+      // A missing or unreadable tree must go through the normal locked bootstrap.
+    }
+  }
+  for (const artifact of stablecoinArtifacts()) {
     await refreshArtifactsIfChanged({
-      artifactPaths: artifact.outputPaths.map((path: string) => join(REPO_ROOT, path)),
-      inputPaths: [
-        fileURLToPath(import.meta.url),
-        ...globSync(artifact.sourcePaths, { cwd: REPO_ROOT })
-          .map((path) => join(REPO_ROOT, path))
-          .filter((path) => statSync(path).isFile()),
-      ],
+      // A content mismatch overrides metadata. Without proof, use the ordinary
+      // locked bootstrap (its local stamps never travel in the archive).
+      force: Boolean(expected),
+      artifactPaths: artifact.artifactPaths,
+      inputPaths: artifact.inputPaths,
       cachePath: join(REPO_ROOT, ".cache/vitest-stablecoin-artifacts", `${artifact.id}.stamp`),
       build: async () => {
         if (artifact.id === "stablecoin-catalog") {
-          const { syncGeneratedPerCoinAsset } = await import("../lib/stablecoin-catalog-sources");
+          const { GENERATED_PER_COIN_ASSET_FILE, syncGeneratedPerCoinAsset } = await import("../lib/stablecoin-catalog-sources");
+          // The generator parses any existing aggregate before replacing it.
+          const aggregate = join(REPO_ROOT, GENERATED_PER_COIN_ASSET_FILE);
+          if (expected !== undefined && existsSync(aggregate)) {
+            try {
+              JSON.parse(readFileSync(aggregate, "utf8"));
+            } catch (error) {
+              if (!(error instanceof SyntaxError)) throw error;
+              rmSync(aggregate);
+            }
+          }
           if (syncGeneratedPerCoinAsset({ rootDir: REPO_ROOT }).changed) {
             console.log("[vitest-setup] regenerated stale shared/data/stablecoins/coins.generated.json");
           }

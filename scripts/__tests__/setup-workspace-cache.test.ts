@@ -1,10 +1,11 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parse as parseYaml } from "yaml";
 import { z } from "zod";
+import { stablecoinWorkspaceDigest } from "../test/ensure-fresh-stablecoin-artifacts";
+import { withTempRepo } from "./helpers/test-state";
 
 const stepSchema = z.object({
   id: z.string().optional(), name: z.string().optional(), uses: z.string().optional(), run: z.string().optional(),
@@ -13,7 +14,7 @@ const stepSchema = z.object({
   env: z.record(z.string(), z.unknown()).default({}),
 });
 const readYaml = (path: string): unknown => parseYaml(readFileSync(resolve(process.cwd(), path), "utf8"));
-const { runs: { steps } } = z.object({
+const { inputs, runs: { steps } } = z.object({
   inputs: z.record(z.string(), z.object({ default: z.string() })),
   outputs: z.record(z.string(), z.object({ value: z.string() })),
   runs: z.object({ steps: z.array(stepSchema) }),
@@ -37,43 +38,45 @@ describe("setup-workspace caches", () => {
     expect(steps[guard].if).toBe("${{ inputs.workspace-artifact != 'none' || (inputs.install-deps == 'true' && inputs.bootstrap-generated == 'true') }}");
   });
 
-
-  it("publishes the producer attempt and restores that name unchanged on a partial rerun", () => {
+  it("restores the producer workspace but reuses its digest only on the same attempt", () => {
     const resolver = steps.find((step) => step.id === "workspace-artifact-name")!;
     const download = steps.find((step) => step.uses?.startsWith("actions/download-artifact@"))!;
     expect(resolver.env.WORKSPACE_ARTIFACT_NAME).toBe("${{ inputs.workspace-artifact-name }}");
     expect(resolver.run).not.toContain("${{");
     expect(steps.indexOf(resolver)).toBeLessThan(steps.indexOf(download));
-    const root = mkdtempSync(join(tmpdir(), "pharos-workspace-name-"));
-    try {
+    withTempRepo("workspace", {}, (root) => {
       const output = join(root, "output");
       const env = {
         ...process.env, GITHUB_RUN_ID: "123", GITHUB_RUN_ATTEMPT: "2",
-        GITHUB_SHA: "a".repeat(40), GITHUB_OUTPUT: output,
+        GITHUB_SHA: "a".repeat(40), GITHUB_OUTPUT: output, GITHUB_ENV: join(root, "env"),
       };
       const run = (mode: string, name: string) => spawnSync("bash", ["-e", "-c", resolver.run!], {
         env: { ...env, WORKSPACE_ARTIFACT_MODE: mode, WORKSPACE_ARTIFACT_NAME: name },
         encoding: "utf8",
       });
       expect(run("publish", "").status).toBe(0);
-      expect(readFileSync(output, "utf8")).toBe(`name=pr-workspace-123-2-${env.GITHUB_SHA}\n`);
+      const digest = stablecoinWorkspaceDigest();
+      const name = `pr-workspace-123-2-${env.GITHUB_SHA}-${digest}`;
+      expect(readFileSync(output, "utf8")).toBe(`name=${name}\n`);
+      expect(run("restore", name).status).toBe(0);
+      expect(readFileSync(env.GITHUB_ENV, "utf8")).toBe(`PHAROS_STABLECOIN_WORKSPACE_DIGEST=${digest}\n`);
+      rmSync(env.GITHUB_ENV);
       rmSync(output);
-      const producerName = `pr-workspace-123-1-${env.GITHUB_SHA}`;
+      const producerName = `pr-workspace-123-1-${env.GITHUB_SHA}-${digest}`;
       expect(run("restore", producerName).status).toBe(0);
       expect(readFileSync(output, "utf8")).toBe(`name=${producerName}\n`);
+      expect(readFileSync(env.GITHUB_ENV, "utf8")).toBe("PHAROS_STABLECOIN_WORKSPACE_DIGEST=\n");
       rmSync(output);
-      for (const name of [
+      for (const invalid of [
         "", `pr-workspace-456-1-${env.GITHUB_SHA}`, "pr-workspace-123-1-" + "b".repeat(40),
-        `pr-workspace-123-0-${env.GITHUB_SHA}`, `${producerName}\ninjected=value`,
+        `pr-workspace-123-0-${env.GITHUB_SHA}`, `${producerName}\ninjected=value`, `${name}x`,
         `$(touch ${join(root, "injected")})`,
       ]) {
-        expect(run("restore", name).status).toBe(1);
+        expect(run("restore", invalid).status).toBe(1);
       }
       expect(() => readFileSync(output)).toThrow();
       expect(() => readFileSync(join(root, "injected"))).toThrow();
-    } finally {
-      rmSync(root, { recursive: true, force: true });
-    }
+    });
   });
 
   it("cleans up a timed-out Firefox install and repairs dpkg before retrying", () => {
@@ -113,9 +116,6 @@ describe("setup-workspace caches", () => {
   });
 
   it("restores an exact-key dependency cache without generated outputs", () => {
-    const { inputs } = z.object({
-      inputs: z.record(z.string(), z.object({ default: z.string() })),
-    }).parse(readYaml(".github/actions/setup-workspace/action.yml"));
     expect(inputs["node-modules-cache"].default).toBe("false");
     const restore = steps.find((step) => step.id === "node-modules-cache")!;
     expect(restore.uses).toMatch(/^actions\/cache\/restore@[0-9a-f]{40}$/);
