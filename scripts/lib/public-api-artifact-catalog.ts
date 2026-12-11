@@ -521,7 +521,7 @@ const PUBLIC_API_ARTIFACT_INPUTS = {
     referenceOrder: 30,
     summary: "Safety Score grades (no key)",
     description:
-      "Free schema-1, no-key projection of the accepted V9 publication: nullable score/grade, ratingStatus, optional notRatedReason (present only on not-rated rows, such as `tokenized-fund-not-graded`), and compact partialEvidence per tracked stablecoin, plus methodology version and publication status. Each grade row also carries `listingClass` under Listing Policy 2.0, distinguishing `core-stablecoin`, `stablecoin-variant`, `tokenized-fund`, and `review-hold` even during `pipeline-gap`. Pipeline-gap never means NR. See [Safety Score availability](https://pharos.watch/api/reference/#safety-score-availability).",
+      "Free schema-1, no-key projection of the accepted V9 publication: nullable score/grade, ratingStatus, optional notRatedReason (present only on not-rated rows, such as `tokenized-fund-not-graded`), and compact partialEvidence per tracked stablecoin, plus methodology version and publication status. Each grade row also carries `listingClass` under Listing Policy 2.0, distinguishing `core-stablecoin`, `stablecoin-variant`, `tokenized-fund`, and `review-hold` even during `pipeline-gap`. Pipeline-gap never means NR. Use the published `grade` even when `score` falls in another band. For example, a B asset scoring 59 retains B on the first C reading and changes to C on a second consecutive C reading. Only the full report card exposes `gradeHold`. See [Safety Score availability](https://pharos.watch/api/reference/#safety-score-availability).",
     tags: ["Risk"],
     responseSchema: "SafetyGradesResponse",
     postman: {
