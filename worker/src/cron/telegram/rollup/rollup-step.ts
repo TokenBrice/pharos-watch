@@ -118,13 +118,14 @@ async function withoutRetractedFreezes(
  * next `limit` chats after `cursor` in chat-id order, with each selected chat's
  * alerts. Only `limit + 1` candidate ids and the selected chats' subscription
  * rows are resident, however large the audience. The continuation comes from
- * the selected ids, so a chat unsubscribed between the two reads still advances.
+ * the selected ids, so even fully snoozed or unsubscribed chats advance.
  */
 async function loadFreezeBatchAlertsByChat(
   db: D1Database,
   range: { fromChangeId: number; toChangeId: number },
   cursor: string | null,
   limit: number,
+  nowSec: number,
 ): Promise<{ alertsByChat: Map<string, FreezeAlert[]>; nextCursor: string | null }> {
   const changes = await withoutRetractedFreezes(db, await loadFreezeChangesAfter(db, range.fromChangeId, range.toChangeId));
   const coinChunks = chunkArray(
@@ -151,8 +152,9 @@ async function loadFreezeBatchAlertsByChat(
       const rows = await db.prepare(
         `SELECT chat_id, stablecoin_id FROM telegram_subscriptions
           WHERE alert_freeze = 1 AND stablecoin_id IN (${clause.sql})
+            AND (alert_snooze_until_ts IS NULL OR alert_snooze_until_ts <= ?)
             AND chat_id IN (SELECT value FROM json_each(?))`,
-      ).bind(...clause.binds, JSON.stringify(page)).all<{ chat_id: string; stablecoin_id: string }>();
+      ).bind(...clause.binds, nowSec, JSON.stringify(page)).all<{ chat_id: string; stablecoin_id: string }>();
       for (const row of rows.results ?? []) {
         followersByCoin.set(row.stablecoin_id, [...(followersByCoin.get(row.stablecoin_id) ?? []), row.chat_id]);
       }
@@ -181,7 +183,7 @@ export interface FreezeBatchJobPayload {
 export async function buildFreezeBatchJobPage(
   ctx: TelegramJobPageContext<FreezeBatchJobPayload>,
 ): Promise<TelegramJobPage> {
-  const { alertsByChat, nextCursor } = await loadFreezeBatchAlertsByChat(ctx.db, ctx.payload, ctx.cursor, ctx.limit);
+  const { alertsByChat, nextCursor } = await loadFreezeBatchAlertsByChat(ctx.db, ctx.payload, ctx.cursor, ctx.limit, ctx.nowSec);
   const deliveries: TelegramDeliveryInput[] = [];
   for (const [chatId, freeze] of alertsByChat) {
     const alerts = { dews: [], depegTriggered: [], depegResolved: [], depegWorsening: [], safety: [], reserve: [], freeze };
@@ -278,7 +280,6 @@ interface LiveAlertRow {
   coin_ids: string | null;
   families: string | null;
   job_id: string;
-  kind: string;
   payload_json: string;
   created_at: number;
 }
@@ -286,10 +287,9 @@ interface LiveAlertRow {
 type LiveAlertedAt = Map<string, Map<string, number>>;
 
 /** `family:coin` pairs a live job's payload alerted on. */
-function liveJobFamilyCoins(kind: string, payloadJson: string): string[] {
+function liveJobFamilyCoins(payloadJson: string): string[] {
   const payload = parseJsonObject(payloadJson, "telegram live job payload");
   if (!payload) return [];
-  if (kind === "freeze") return typeof payload.stablecoinId === "string" ? [`freeze:${payload.stablecoinId}`] : [];
   const events = payload.events as Record<string, Array<{ stablecoinId?: unknown }> | undefined> | undefined;
   const pairs: string[] = [];
   for (const [family, list] of [["safety", events?.safetyChanges], ["dews", events?.dewsChanges], ["reserve", events?.reservePromoted]] as const) {
@@ -310,17 +310,17 @@ export async function loadLiveAlertedAt(db: D1Database, chatIds: readonly string
     const chats = buildInClause(chunk);
     const states = buildInClause([...LIVE_DELIVERED_STATES]);
     const rows = await db.prepare(
-      `SELECT d.chat_id, d.coin_ids, d.families, j.job_id, j.kind, j.payload_json, j.created_at
+      `SELECT d.chat_id, d.coin_ids, d.families, j.job_id, j.payload_json, j.created_at
          FROM telegram_deliveries d
          JOIN telegram_jobs j ON j.job_id = d.job_id
         WHERE d.chat_id IN (${chats.sql}) AND d.seq = 0
-          AND d.kind IN ('alert', 'freeze') AND d.state IN (${states.sql})
+          AND d.kind = 'alert' AND d.state IN (${states.sql})
           AND j.created_at > ?`,
     ).bind(...chats.binds, ...states.binds, sinceSec).all<LiveAlertRow>();
     for (const row of rows.results ?? []) {
       let pairs = pairsByJob.get(row.job_id);
       if (!pairs) {
-        pairs = liveJobFamilyCoins(row.kind, row.payload_json);
+        pairs = liveJobFamilyCoins(row.payload_json);
         pairsByJob.set(row.job_id, pairs);
       }
       // A job covers many coins and families; this chat got only the coins
@@ -351,6 +351,12 @@ function chatChanges(
 ): StoredTelegramChange[] {
   return changes.filter((change) => {
     if (change.kind === "overflow" || change.observedAt <= sinceSec) return false;
+    // Freeze detection logs only non-live Tape events. A live freeze on the
+    // same coin cannot cover them. Direct followers use the hourly batch.
+    if (change.kind === "freeze") {
+      return coverage.global.freeze && !coverage.coins.freeze.has(change.stablecoinId) &&
+        !coverage.excluded.freeze.has(change.stablecoinId);
+    }
     // Already told live: only moves after that alert are new to this chat.
     // Global safety/DEWS is never sent live, so only a direct or preset
     // follow can have been the live delivery; a mixed message delivered
@@ -358,11 +364,6 @@ function chatChanges(
     const liveAt = liveAlertedAt.get(`${change.kind}:${change.stablecoinId}`) ?? 0;
     const liveCapable = (change.kind !== "safety" && change.kind !== "dews") || coverage.coins[change.kind].has(change.stablecoinId);
     if (liveCapable && change.observedAt <= liveAt) return false;
-    // Direct freeze followers already got these in the hourly batch.
-    if (change.kind === "freeze") {
-      return coverage.global.freeze && !coverage.coins.freeze.has(change.stablecoinId) &&
-        !coverage.excluded.freeze.has(change.stablecoinId);
-    }
     return coversCoin(coverage, change.kind, change.stablecoinId);
   });
 }

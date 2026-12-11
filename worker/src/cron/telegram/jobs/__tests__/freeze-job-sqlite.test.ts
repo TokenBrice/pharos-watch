@@ -4,6 +4,7 @@ import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlit
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
 import { cancelRetractedFreezeDeliveries, detectTelegramFreezeJobs, FREEZE_CURSOR_KEY } from "../freeze-job";
 import { fanOutPlanningTelegramJobs } from "../run-jobs";
+import { runDailyRollup, runFreezeBatch } from "../../rollup/rollup-step";
 import { loadFreshFreezeAlerts } from "../../freeze/telegram-alert-freeze";
 import { makeNoopD1 } from "../../../../test-helpers/noop-d1";
 
@@ -44,6 +45,35 @@ function fixture() {
 }
 
 describe("freeze job detection", () => {
+  it("keeps distinct batch events alongside a live freeze through detection and roll-up retries", async () => {
+    const { sqlite, db, insertFreeze, addChat } = fixture();
+    addChat("1", false);
+    addChat("2", true);
+    addChat("3", true);
+    sqlite.exec(`INSERT INTO telegram_subscriptions (chat_id, stablecoin_id, alert_freeze)
+      VALUES ('1', 'usdc-circle', 1), ('3', 'usdc-circle', 1)`);
+    insertFreeze("baseline");
+    await detectTelegramFreezeJobs(db, NOW);
+    insertFreeze("small", { amount: 5_000 });
+    insertFreeze("unknown", { amount: null });
+    insertFreeze("large");
+    await detectTelegramFreezeJobs(db, NOW + 1);
+    sqlite.prepare("UPDATE cache SET value = '1' WHERE key = ?").run(FREEZE_CURSOR_KEY);
+    await detectTelegramFreezeJobs(db, NOW + 2);
+    expect(await runFreezeBatch(db, NOW + 2)).toMatchObject({ changes: 2 });
+    await fanOutPlanningTelegramJobs(db, NOW + 2);
+    await runDailyRollup(db, NOW + 6 * 3600);
+    await runDailyRollup(db, NOW + 6 * 3600 + 1);
+    const rows = sqlite.prepare("SELECT kind, chat_id, body, options_json FROM telegram_deliveries ORDER BY kind, chat_id").all();
+    expect(rows.map(({ kind, chat_id }) => [kind, chat_id])).toEqual([
+      ["freeze", "1"], ["freeze", "2"], ["freeze", "3"], ["freeze_batch", "1"], ["freeze_batch", "3"], ["rollup", "2"],
+    ]);
+    for (const row of rows.slice(3)) {
+      expect(JSON.parse(String(row.options_json)).freezeSourceKeys).toEqual(["freeze:small", "freeze:unknown"]);
+      expect(row.body).toContain("$5,000 known, 1");
+    }
+  });
+
   it("holds a chat over the per-chat cap back as roll-up overflow instead of a live row", async () => {
     const { sqlite, db, insertFreeze, addChat } = fixture();
     addChat("1", true);
