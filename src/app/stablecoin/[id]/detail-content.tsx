@@ -10,6 +10,8 @@ import { BackToSource } from "@/components/back-to-source";
 import { NoticeStack, placeCoinNotices } from "@/components/coin-notice";
 import { LongformScrollspyNav } from "@/components/longform-scrollspy-nav";
 import { OpsStatusChip } from "@/components/ops-status-chip";
+import { SafetyPublicationNotice } from "@/components/safety-scores/publication-notice";
+import { useSafetyScoreFreshness } from "@/hooks/use-safety-score-freshness";
 import { QueryFreshnessNotices } from "@/components/query-freshness-notices";
 import { ContractDeployments } from "@/components/stablecoin-detail/contract-deployments";
 import { KeyLinksCard } from "@/components/stablecoin-detail/key-links-card";
@@ -274,6 +276,7 @@ function DetailSecondaryOpsChip({
 }
 
 function DetailIdentity({
+  safetyEvidence,
   firstFoldContent,
   heading,
   heroModel,
@@ -281,6 +284,7 @@ function DetailIdentity({
   onOpenFeedback,
   viewModel,
 }: {
+  safetyEvidence: ReturnType<typeof useSafetyScoreFreshness>;
   firstFoldContent: ReactNode;
   heading?: string;
   heroModel: ReadyDetailViewModel["hero"];
@@ -304,6 +308,7 @@ function DetailIdentity({
         onRetry={viewModel.handleRetryAll}
         queries={viewModel.staleQueries.filter((query) => !query.secondary)}
       />
+      <SafetyPublicationNotice evidence={safetyEvidence} />
       <HeroIdentityHeader
         heading={heading}
         model={heroModel}
@@ -650,6 +655,7 @@ export function DetailContent({
     }
   }, [prepareAnchor]);
   const heroModel = viewModel.hero;
+  const safetyEvidence = useSafetyScoreFreshness(viewModel.reportCardsResponse);
   const frozenNote = viewModel.coin.status === "frozen" && viewModel.coin.frozenAt
     ? <FrozenDataNote frozenAt={viewModel.coin.frozenAt} />
     : null;
@@ -729,6 +735,7 @@ export function DetailContent({
   return (
     <div ref={detailRootRef}>
       <DetailIdentity
+        safetyEvidence={safetyEvidence}
         firstFoldContent={firstFoldContent}
         heading={heading}
         heroModel={heroModel}
@@ -797,6 +804,7 @@ export function DetailContent({
               viewModel={viewModel}
             />
             <DetailHistoryExploreSections
+              safetyCurrent={!!safetyEvidence?.withinBudget && !safetyEvidence.held}
               activeBannerId={activeBannerId}
               depegHistoryPreview={depegHistoryPreview}
               exploreNextContent={exploreNextContent}

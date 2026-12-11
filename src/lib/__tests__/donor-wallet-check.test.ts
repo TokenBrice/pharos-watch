@@ -112,28 +112,27 @@ describe("donor wallet check", () => {
     const grades = donorKeyGradesFromResponse({ ...RESPONSE, grades: [{
       id: "usdc-circle", score: null, grade: null, ratingStatus: "pipeline-gap",
       partialEvidence: { reasonCode: "partial-evidence-pipeline-gap", excludedPillars: ["backing", "exit"], causes: ["A"] },
-    }] });
+    }] }, RESPONSE.updatedAt);
     expect(checkDonorWallet(DONOR, [donation({ asset_symbol: "USDC", usd_at_receipt: 25 })], grades))
       .toMatchObject({ verdict: "unconfirmed", qualifyingUsd: 0, rows: [{ status: "grade-unavailable" }] });
   });
 
-  it("drops grades from a held publication", () => {
-    expect(donorKeyGradesFromResponse({ ...RESPONSE, publicationStatus: "held" })).toBeNull();
-    expect(donorKeyGradesFromResponse(RESPONSE)?.get("usdc-circle")).toBe("A");
-  });
-
-  it("stops confirming eligibility when a refetch fails after an earlier success", () => {
+  it.each([
+    [7_200, "current", false, "ready"],
+    [7_201, "current", false, "unavailable"],
+    [-1, "current", false, "unavailable"],
+    [NaN, "current", false, "unavailable"],
+    [0, "held", false, "held"],
+    [0, "current", true, "unavailable"],
+  ] as const)("rechecks cached grades at age %s, status %s, refresh failure %s", (age, publicationStatus, isError, expected) => {
+    const data = { ...RESPONSE, publicationStatus, updatedAt: RESPONSE.updatedAt - age };
+    const { state, gradesById } = resolveDonorWalletGrades({ data, isError, isLoading: false }, RESPONSE.updatedAt);
+    expect(state).toBe(expected);
+    const ready = expected === "ready";
+    expect(gradesById?.get("usdc-circle") ?? null).toBe(ready ? "A" : null);
     const ledger = [donation({ asset_symbol: "USDC", usd_at_receipt: 25 })];
-    const loaded = resolveDonorWalletGrades({ data: RESPONSE, isError: false, isLoading: false });
-    expect(loaded.state).toBe("ready");
-    expect(checkDonorWallet(DONOR, ledger, loaded.gradesById).verdict).toBe("eligible");
-
-    // TanStack Query keeps the last `data` when a refetch errors.
-    const refetchFailed = resolveDonorWalletGrades({ data: RESPONSE, isError: true, isLoading: false });
-    expect(refetchFailed).toEqual({ state: "unavailable", gradesById: null });
-    expect(checkDonorWallet(DONOR, ledger, refetchFailed.gradesById)).toMatchObject({
-      verdict: "unconfirmed",
-      qualifyingUsd: 0,
+    expect(checkDonorWallet(DONOR, ledger, gradesById)).toMatchObject({
+      verdict: ready ? "eligible" : "unconfirmed", qualifyingUsd: ready ? 25 : 0,
     });
   });
 });

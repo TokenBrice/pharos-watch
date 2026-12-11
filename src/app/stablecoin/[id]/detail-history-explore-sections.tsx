@@ -39,6 +39,7 @@ interface DetailHistoryExploreSectionsProps {
   frozenNote: ReactNode;
   historyActive: boolean;
   historyGateRef: Ref<HTMLDivElement>;
+  safetyCurrent: boolean;
   viewModel: ReadyDetailViewModel;
 }
 
@@ -49,15 +50,12 @@ export function DetailHistoryExploreSections({
   frozenNote,
   historyActive,
   historyGateRef,
+  safetyCurrent,
   viewModel,
 }: DetailHistoryExploreSectionsProps) {
-  // A frozen archive and a card outside `rated` carry no current-publication grade,
-  // so Grade History must not date a streak at the grade-history cron's writing run.
-  const currentlyRated = viewModel.reportCard
-    ? viewModel.reportCard.ratingStatus === "rated"
-    : viewModel.coin.status === "frozen"
-      ? false
-      : null;
+  // A retained card cannot date a streak or contradict a daily close as a live grade.
+  const currentlyRated = viewModel.coin.status === "frozen" ? false
+    : viewModel.reportCard ? safetyCurrent && viewModel.reportCard.ratingStatus === "rated" : null;
   return (
     <>
       {/* Gaps sit only between non-empty children: a module that renders
@@ -81,7 +79,7 @@ export function DetailHistoryExploreSections({
           depegEventCoverageLimited={viewModel.pegScoreResult?.depegEventCoverageLimited === true}
           historyCoverage={viewModel.pegScoreResult?.historyCoverage ?? null}
           recent90d={viewModel.pegScoreResult?.recent90d ?? null}
-          liveGrade={viewModel.reportCard?.ratingStatus === "rated" && viewModel.reportCard.grade != null
+          liveGrade={currentlyRated && viewModel.reportCard?.grade != null
             ? { grade: viewModel.reportCard.grade, score: viewModel.reportCard.score }
             : null}
         />
