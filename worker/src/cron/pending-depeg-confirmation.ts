@@ -12,7 +12,7 @@ import { PSI_ELIGIBLE_META_BY_ID } from "@shared/lib/psi-eligible";
 import { getPegReference, normalizePegType, type PegRateSource } from "@shared/lib/peg-rates";
 import { getLegacyReferenceClosureStart, getReferenceMarket, getReferenceSessionState } from "@shared/lib/reference-market-hours";
 import { getCommodityOuncesAtQuote } from "@shared/lib/commodity-median";
-import { assessDetectionReference, assessIndependentPeerMove, benchmarkAdmission, canPersistPeerEvents, getClockedTradedNativeQuote, getTradedNativeEvidence, hasIncompatibleParityPrice, independentPrimaryTrustInput, observationPegMeta, independenceKey, isIndependentVenue, sourceObservationClock } from "./depeg-detection/reference-policy";
+import { assessDetectionReference, assessIndependentPeerMove, benchmarkAdmission, canPersistPeerEvents, getClockedTradedNativeQuote, getTradedNativeEvidence, hasIncompatibleParityPrice, independentPrimaryTrustInput, observationPegMeta, independenceKey, isIndependentVenue, retainedDexObservation, sourceObservationClock } from "./depeg-detection/reference-policy";
 import { normalizePegTypeFromCurrency } from "@shared/lib/peg-price-bounds";
 import { getDepegRecoveryThresholdBps, getDepegThresholdBps } from "../lib/depeg-threshold-policy";
 import {
@@ -404,7 +404,25 @@ export function buildConfirmationPlan(input: ConfirmationPlanInput): Confirmatio
     }) != null;
   const suppliedNativePegQuote = silverEntitlementRequired ? undefined : inputNativePegQuote;
   const incompatibleParity = suppliedAsset != null && hasIncompatibleParityPrice(suppliedAsset);
-  const asset = incompatibleParity ? { ...suppliedAsset, price: null, priceObservedAt: null } : suppliedAsset;
+  const pendingReceipt = readPendingObservationReceipt(row.peer_basis_json);
+  const onset = pendingReceipt?.onset;
+  const latest = pendingReceipt?.latest;
+  const onsetMatches = onset?.seenAt === seenState.firstSeenAt && onset.price === seenState.firstPrice;
+  const latestMatches = latest?.seenAt === seenState.lastSeenAt && latest.price === seenState.lastPrice;
+  // Persistence and expiry start at discovery. Evidence ordering still uses the original quote clocks.
+  const pendingState = {
+    ...seenState,
+    firstSeenAt: onsetMatches ? onset.observedAt : seenState.firstSeenAt,
+    lastSeenAt: latestMatches ? latest.observedAt : seenState.lastSeenAt,
+  };
+  const isNativeOrigin = isNativeOriginPending(pendingState.reason);
+  // Stage 1 may just have persisted this quote. A tie can confirm that sample,
+  // but a recomposed price at the same clock cannot replace it or cancel it.
+  const retained = suppliedAsset && retainedDexObservation(suppliedAsset, now);
+  const unorderedDex = retained != null && (retained.observedAt == null || retained.observedAt < pendingState.lastSeenAt ||
+    (retained.observedAt === pendingState.lastSeenAt && !isNativeOrigin && suppliedAsset?.price !== pendingState.lastPrice));
+  const asset = suppliedAsset && (incompatibleParity || unorderedDex)
+    ? { ...suppliedAsset, price: null, priceObservedAt: null } : suppliedAsset;
   const pegType = registryPeg;
   const market = getReferenceMarket(registryMeta?.flags.pegCurrency);
   const native = isNativeQuoteForPending(row, suppliedNativePegQuote) ? getTradedNativeEvidence(suppliedNativePegQuote, now) : null;
@@ -424,18 +442,6 @@ export function buildConfirmationPlan(input: ConfirmationPlanInput): Confirmatio
       ? getPegReference(pegType, pegRates, meta.commodityOunces, { assetId: row.stablecoin_id,
         commodityEntitlement: asset?.commodityEntitlement, quoteObservedAtSec: sourceObservationClock(asset) }) ?? Number.NaN
       : Number.NaN;
-  const pendingReceipt = readPendingObservationReceipt(row.peer_basis_json);
-  const onset = pendingReceipt?.onset;
-  const latest = pendingReceipt?.latest;
-  const onsetMatches = onset?.seenAt === seenState.firstSeenAt && onset.price === seenState.firstPrice;
-  const latestMatches = latest?.seenAt === seenState.lastSeenAt && latest.price === seenState.lastPrice;
-  // Persistence and expiry start at discovery. Evidence ordering still uses the original quote clocks.
-  const pendingState = {
-    ...seenState,
-    firstSeenAt: onsetMatches ? onset.observedAt : seenState.firstSeenAt,
-    lastSeenAt: latestMatches ? latest.observedAt : seenState.lastSeenAt,
-  };
-  const isNativeOrigin = isNativeOriginPending(pendingState.reason);
   const onsetNativeVenue = isNativeOrigin && onset?.basis === "native-peg" && onset.observedAt === pendingState.firstSeenAt
     ? independenceKey(onset.venue) : "";
   const isPeerRelative = onset?.basis === "peer-relative" || parsePendingReason(pendingState.reason).has("peer-relative");
@@ -596,9 +602,10 @@ export function buildConfirmationPlan(input: ConfirmationPlanInput): Confirmatio
       ? deriveDepegSignal(primarySignalPrice, pegReference)
       : null;
   const classifiedPrimary = classifyDirectionalSignal(currentPrimarySignal, threshold, pendingState.direction, recoveryThreshold);
+  const orderedQuoteAt = retained?.observedAt ?? sourceObservationClock(asset);
   // Pre-clock USD producers dated an eligible primary quote with priceUpdatedAt.
   const primaryClock = pegType === "peggedUSD" && asset?.priceObservedAt === undefined && asset?.priceObservedAtMode === undefined
-    ? asset?.priceUpdatedAt : sourceObservationClock(asset);
+    ? asset?.priceUpdatedAt : orderedQuoteAt;
   const currentPrimaryStatus = isOpposingConfirmationStatus(classifiedPrimary) &&
     (primaryClock == null || !Number.isSafeInteger(primaryClock) || primaryClock > now || primaryClock < pendingState.lastSeenAt)
     ? "insufficient" : classifiedPrimary;
@@ -683,7 +690,7 @@ export function buildConfirmationPlan(input: ConfirmationPlanInput): Confirmatio
     ? latestIndependentClock : pendingState.lastSeenAt;
   const trustedObservationAt = isNativeOrigin
     ? admittedNativePegQuote?.updatedAt ?? latestClock
-    : (primarySameDirectionDepegged ? sourceObservationClock(asset) : null) ?? latestClock;
+    : (primarySameDirectionDepegged ? orderedQuoteAt : null) ?? latestClock;
   const lastSeenRunAt = latestClock > pendingState.lastSeenAt ? now : seenState.lastSeenAt;
   const temporalSameDirectionConfirmed =
     lastSeenRunAt - seenState.firstSeenAt >= DEPEG_PENDING_MIN_AGE_SEC &&

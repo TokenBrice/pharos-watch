@@ -155,6 +155,10 @@ function isDexFresh(
   return dexAbsBps != null && dexRow != null && isTrustedDexPriceRow(dexRow, now, "depeg");
 }
 
+function primaryRecoveryContradicted(ctx: DecisionContext): boolean {
+  return ctx.poolRecoveryVeto || (ctx.dexSupportsExistingDirection && isDexFresh(ctx.dexRow, ctx.dexAbsBps, ctx.now));
+}
+
 function hasRecoveryChallenge(
   challengers: DexPoolChallenger[] | undefined,
   pegRef: number,
@@ -1014,8 +1018,7 @@ function decideRecovery(
     primaryPrice: price,
     recoveryThreshold,
     primarySupportsRecovery: primarySupportsRecovery && !ctx.independentNativeBasis,
-    primaryRecoveryContradicted:
-      (isDexFresh(dexRow, dexAbsBps, now) && dexSupportsExistingDirection) || poolRecoveryVeto,
+    primaryRecoveryContradicted: primaryRecoveryContradicted(ctx),
   });
 
   // Publication-fresh aggregates retain vetoes, but only original clocks can prove recovery.
@@ -1231,7 +1234,7 @@ function withPriceCoverage(
     (native || (
       (ctx.primarySupportsRecovery || (ctx.dexSupportsRecovery && ctx.dexRow != null &&
         isAffirmativeDexPriceRow(ctx.dexRow, input.now, "depeg"))) &&
-      !ctx.poolRecoveryVeto && !(ctx.dexSupportsExistingDirection && isDexFresh(ctx.dexRow, ctx.dexAbsBps, input.now))
+      !primaryRecoveryContradicted(ctx)
     )) &&
     (native || ctx.nativeSignal == null || signalIsWithinThreshold(ctx.nativeSignal, ctx.recoveryThreshold));
   const trusted = trustedOffPeg || trustedAtPar;
@@ -1366,15 +1369,6 @@ export function decideDepegAsset(input: DepegAssetDecisionInput): DepegAssetDeci
   }
   // A usable context is an observation, not proof of recovery or of a trusted event.
   const observed: DepegObservationOutcome = ctx.supply < DEPEG_EVENT_MIN_SUPPLY_USD ? { kind: "below-floor" } : { kind: "observed" };
-  // Recomposition can change price or direction without advancing the oldest contributing clock.
-  // Do not clear timers, change a peak or renew coverage on that replay.
-  const { existing } = input;
-  if (existing && retained?.observedAt != null && !ctx.independentNativeBasis && !isNativePegEvent(existing) &&
-      (retained.observedAt < existing.started_at || retained.observedAt <= Math.max(
-        existing.last_trusted_price_at ?? 0, existing.recovery_last_seen_at ?? existing.recovery_first_seen_at ?? 0))) {
-    return { ...emptyDecision(ctx.trackedCoinId, observed), seenEventIds: [existing.id],
-      priceCoverage: rowPriceCoverage(existing) ?? undefined, referenceHold: readDepegReferenceHold(existing) ?? undefined };
-  }
   // The native-quote veto protects the USD primary path. A native-domain row is
   // decided by its own native quote, so it must still reach the existing-event
   // peak, direction and recovery rules.
@@ -1395,6 +1389,19 @@ export function decideDepegAsset(input: DepegAssetDecisionInput): DepegAssetDeci
         ? [withheldNativeDiagnostic, ...nativeVeto.diagnostics]
         : nativeVeto.diagnostics,
     }, input, nativeVetoContext);
+  }
+
+  // Recomposition alone cannot change a timer, peak or coverage. Independently
+  // admitted vetoes still interrupt the recovery window on a primary replay.
+  const { existing } = input;
+  if (existing && retained?.observedAt != null && !ctx.independentNativeBasis && !isNativePegEvent(existing) &&
+      (retained.observedAt < existing.started_at || retained.observedAt <= Math.max(
+        existing.last_trusted_price_at ?? 0, existing.recovery_last_seen_at ?? existing.recovery_first_seen_at ?? 0))) {
+    const veto = primaryRecoveryContradicted(ctx) || (existing.recovery_evidence_source === "dex" && ctx.dexRecoveryChallenged);
+    const recovering = existing.recovery_first_seen_at != null || existing.recovery_last_seen_at != null;
+    return { ...emptyDecision(ctx.trackedCoinId, observed), seenEventIds: [existing.id],
+      commands: recovering && veto ? [{ type: "clear-recovery", id: existing.id }] : [],
+      priceCoverage: rowPriceCoverage(existing) ?? undefined, referenceHold: readDepegReferenceHold(existing) ?? undefined };
   }
 
   const nativeOpening = input.existing ? null : decideNewNativePegDepeg(ctx);
