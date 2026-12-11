@@ -185,92 +185,67 @@ export function buildWriteV9EvalChunkStatements(
     value: unknown;
     createdAt: number;
     maxPartBytes?: number;
-    fence?: V9EvalChunkWriteFence;
+    fence: V9EvalChunkWriteFence;
   },
 ): { statements: D1PreparedStatement[]; totalBytes: number; partCount: number } {
   const parts = encodeV9EvalChunkParts(input.value, input.maxPartBytes);
   const statements: D1PreparedStatement[] = [
-    input.fence
-      ? db.prepare(
-          `DELETE FROM v9_eval_chunks
-            WHERE run_id = ?
-              AND chunk_kind = ?
-              AND chunk_index = ?
-              AND EXISTS (
-                SELECT 1 FROM v9_eval_runs
-                 WHERE run_id = ?
-                   AND state = 'active'
-                   AND execution_generation = ?
-                   AND quarantine_epoch = ?
-                   AND worker_version IS COALESCE(?, worker_version)
-              )`,
-        ).bind(
-          input.runId,
-          input.chunkKind,
-          input.chunkIndex,
-          input.runId,
-          input.fence.executionGeneration,
-          input.fence.expectedQuarantineEpoch,
-          input.fence.workerVersion ?? null,
-        )
-      : db.prepare(
-          `DELETE FROM v9_eval_chunks
-            WHERE run_id = ?
-              AND chunk_kind = ?
-              AND chunk_index = ?`,
-        ).bind(input.runId, input.chunkKind, input.chunkIndex),
+    db.prepare(
+      `DELETE FROM v9_eval_chunks
+        WHERE run_id = ?
+          AND chunk_kind = ?
+          AND chunk_index = ?
+          AND EXISTS (
+            SELECT 1 FROM v9_eval_runs
+             WHERE run_id = ?
+               AND state = 'active'
+               AND execution_generation = ?
+               AND quarantine_epoch = ?
+               AND worker_version IS COALESCE(?, worker_version)
+          )`,
+    ).bind(
+      input.runId,
+      input.chunkKind,
+      input.chunkIndex,
+      input.runId,
+      input.fence.executionGeneration,
+      input.fence.expectedQuarantineEpoch,
+      input.fence.workerVersion ?? null,
+    ),
   ];
   let totalBytes = 0;
   for (const part of parts) {
     totalBytes += part.payloadBytes;
     statements.push(
-      input.fence
-        ? db.prepare(
-            `INSERT INTO v9_eval_chunks (
-              run_id, chunk_kind, chunk_index, part_index, quarantine_epoch,
-              encoding, payload, payload_bytes, payload_sha256, created_at
-            ) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
-              WHERE EXISTS (
-                SELECT 1 FROM v9_eval_runs
-                 WHERE run_id = ?
-                   AND state = 'active'
-                   AND execution_generation = ?
-                   AND quarantine_epoch = ?
-                   AND worker_version IS COALESCE(?, worker_version)
-              )`,
-          ).bind(
-            input.runId,
-            input.chunkKind,
-            input.chunkIndex,
-            part.partIndex,
-            input.quarantineEpoch,
-            part.encoding,
-            part.payload,
-            part.payloadBytes,
-            part.payloadSha256,
-            input.createdAt,
-            input.runId,
-            input.fence.executionGeneration,
-            input.fence.expectedQuarantineEpoch,
-            input.fence.workerVersion ?? null,
-          )
-        : db.prepare(
-            `INSERT INTO v9_eval_chunks (
-              run_id, chunk_kind, chunk_index, part_index, quarantine_epoch,
-              encoding, payload, payload_bytes, payload_sha256, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          ).bind(
-            input.runId,
-            input.chunkKind,
-            input.chunkIndex,
-            part.partIndex,
-            input.quarantineEpoch,
-            part.encoding,
-            part.payload,
-            part.payloadBytes,
-            part.payloadSha256,
-            input.createdAt,
-          ),
+      db.prepare(
+        `INSERT INTO v9_eval_chunks (
+          run_id, chunk_kind, chunk_index, part_index, quarantine_epoch,
+          encoding, payload, payload_bytes, payload_sha256, created_at
+        ) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+          WHERE EXISTS (
+            SELECT 1 FROM v9_eval_runs
+             WHERE run_id = ?
+               AND state = 'active'
+               AND execution_generation = ?
+               AND quarantine_epoch = ?
+               AND worker_version IS COALESCE(?, worker_version)
+          )`,
+      ).bind(
+        input.runId,
+        input.chunkKind,
+        input.chunkIndex,
+        part.partIndex,
+        input.quarantineEpoch,
+        part.encoding,
+        part.payload,
+        part.payloadBytes,
+        part.payloadSha256,
+        input.createdAt,
+        input.runId,
+        input.fence.executionGeneration,
+        input.fence.expectedQuarantineEpoch,
+        input.fence.workerVersion ?? null,
+      ),
     );
   }
   return { statements, totalBytes, partCount: parts.length };
@@ -278,31 +253,18 @@ export function buildWriteV9EvalChunkStatements(
 
 export async function writeV9EvalChunk(
   db: D1Database,
-  input: {
-    runId: string;
-    chunkKind: V9EvalChunkKind;
-    chunkIndex: number;
-    quarantineEpoch: number;
-    value: unknown;
-    createdAt: number;
-    maxPartBytes?: number;
-    fence?: V9EvalChunkWriteFence;
-  },
+  input: Parameters<typeof buildWriteV9EvalChunkStatements>[1],
   signal?: AbortSignal,
 ): Promise<{ totalBytes: number; partCount: number }> {
   throwIfAborted(signal);
   const { statements, totalBytes, partCount } = buildWriteV9EvalChunkStatements(db, input);
-  if (input.fence) {
-    const results = await runWithOverloadRetry(() => db.batch(statements), 3, signal);
-    for (let index = 1; index < statements.length; index++) {
-      if ((results[index]?.meta.changes ?? 0) !== 1) {
-        throw new Error(
-          `V9 eval run ${input.runId} lost ownership writing ${input.chunkKind}[${input.chunkIndex}]`,
-        );
-      }
+  const results = await runWithOverloadRetry(() => db.batch(statements), 3, signal);
+  for (let index = 1; index < statements.length; index++) {
+    if ((results[index]?.meta.changes ?? 0) !== 1) {
+      throw new Error(
+        `V9 eval run ${input.runId} lost ownership writing ${input.chunkKind}[${input.chunkIndex}]`,
+      );
     }
-  } else {
-    await executeAtomicBatch(db, statements, { signal });
   }
   return { totalBytes, partCount };
 }

@@ -34,6 +34,7 @@ import {
   prepareV9SeedPayload, seedPreparedV9Db, V9_QUEUE_TEST_WORKER_META, V9_QUEUE_TEST_WORKER_VERSION,
 } from "../../test-helpers/v9-queue-harness";
 
+const seedFence = { executionGeneration: 1, expectedQuarantineEpoch: 0 };
 const COHORT_IDS = ["usdc-circle", "usds-sky", "susds-sky", "buidl-blackrock"] as const;
 const COHORT_INPUT = makePublishableV9Input(createNativeSafetyScoreV9CohortInput(COHORT_IDS));
 let cachedSeed: ReturnType<typeof prepareV9SeedPayload> | null = null;
@@ -75,7 +76,7 @@ describe("Safety Score V9 ADR-26 chunked Queue evaluation", () => {
     await seedPreparedV9Db(db, await prepareV9SeedPayload(input));
     const { first } = await seedRun(db, 4, "test:eval-pending", true, input);
     await writeV9EvalChunk(db, {
-      runId: first.runId, chunkKind: "run_context", chunkIndex: 1, quarantineEpoch: 0, value: { schemaVersion: 1, fixedInput }, createdAt: clockSec,
+      fence: seedFence, runId: first.runId, chunkKind: "run_context", chunkIndex: 1, quarantineEpoch: 0, value: { schemaVersion: 1, fixedInput }, createdAt: clockSec,
     });
     await expect(runChunkedV9EvalStep(db, (await loadV9EvalRun(db, first.runId))!, "test:pending", {
       workerVersion: V9_QUEUE_TEST_WORKER_VERSION, deadlineMs: Date.now() + 60_000,
@@ -104,7 +105,7 @@ describe("Safety Score V9 ADR-26 chunked Queue evaluation", () => {
     expect((JSON.parse(seedRes.metadata!) as { mode: string }).mode).toBe("queue-seed");
 
     await insertSyntheticV9Run(mono.db, "rollback-run", nowSec, COHORT_INPUT.registryFingerprint, { evalDigest: first.evaluationBuildDigest });
-    await writeV9EvalChunk(mono.db, { runId: "rollback-run", chunkKind: "fact_shard", chunkIndex: 0, quarantineEpoch: 0, value: { a: 1 }, createdAt: nowSec });
+    await writeV9EvalChunk(mono.db, { fence: seedFence, runId: "rollback-run", chunkKind: "fact_shard", chunkIndex: 0, quarantineEpoch: 0, value: { a: 1 }, createdAt: nowSec });
     await insertSyntheticV9Exec(mono.db, { ...first, runId: "rollback-run" }, "expired-exec", "running", null, 1_000);
     expect(await deliverV9Continuation(mono.db, { ...first, runId: "rollback-run" }, { mode: "off" })).toEqual({ acked: true, retried: false, sent: [] });
     const monoRes = await computeSafetyScoreV9(mono.db, undefined, undefined, { queueMode: "off", deferPublicMaterialization: true, workerMetadata: V9_QUEUE_TEST_WORKER_META });
@@ -336,7 +337,7 @@ describe("Safety Score V9 ADR-26 chunked Queue evaluation", () => {
     await insertSyntheticV9Run(f.db, "stale-run-1", staleSec, COHORT_INPUT.registryFingerprint, { evalDigest: msg.evaluationBuildDigest });
     const payload = { items: Array.from({ length: 120 }, (_, i) => `item-${i}-${"x".repeat(20)}`) };
     expect(encodeV9EvalChunkParts(payload, 128).length).toBeGreaterThan(1);
-    await writeV9EvalChunk(f.db, { runId: "stale-run-1", chunkKind: "fact_shard", chunkIndex: 0, quarantineEpoch: 0, value: payload, createdAt: staleSec, maxPartBytes: 128 });
+    await writeV9EvalChunk(f.db, { fence: seedFence, runId: "stale-run-1", chunkKind: "fact_shard", chunkIndex: 0, quarantineEpoch: 0, value: payload, createdAt: staleSec, maxPartBytes: 128 });
     expect(await readV9EvalChunk<typeof payload>(f.db, { runId: "stale-run-1", chunkKind: "fact_shard", chunkIndex: 0, quarantineEpoch: 0 })).toEqual(payload);
     await f.db.prepare("UPDATE v9_eval_chunks SET payload_sha256 = ? WHERE run_id = 'stale-run-1' AND part_index = 0").bind("0".repeat(64)).run();
     await expect(readV9EvalChunk(f.db, { runId: "stale-run-1", chunkKind: "fact_shard", chunkIndex: 0, quarantineEpoch: 0 })).rejects.toThrow(/integrity check/);
