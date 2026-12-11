@@ -47,6 +47,26 @@ export type DependencyFallbackReason =
   | "live-unmapped-to-manual"
   | "live-cycle-to-curated";
 
+/** Sum the admitted decimals in their original units, independent of row order.
+ * A fixed decimal scale would discard tiny but positive reserve shares. */
+export function sumReserveWeights(values: readonly number[]): number {
+  if (values.length <= 1) return values[0] ?? 0;
+  let total = 0n;
+  let scale = 0;
+  for (const value of values) {
+    if (!Number.isFinite(value)) return NaN;
+    const [mantissa, exponent] = value.toString().split("e");
+    const [whole, fraction = ""] = mantissa!.split(".");
+    const places = fraction.length - Number(exponent ?? 0);
+    if (places > scale) {
+      total *= 10n ** BigInt(places - scale);
+      scale = places;
+    }
+    total += BigInt(whole! + fraction) * 10n ** BigInt(scale - places);
+  }
+  return Number(`${total}e-${scale}`);
+}
+
 function aggregateReserveDependencies(
   reserves: readonly ReserveSlice[],
   subjectId?: string,
@@ -56,14 +76,14 @@ function aggregateReserveDependencies(
   );
   if (linked.length === 0) return [];
 
-  const aggregated = new Map<string, DerivedDependency>();
+  const aggregated = new Map<string, Omit<DerivedDependency, "weight"> & { percentages: number[] }>();
   for (const reserve of linked) {
     if (reserve.coinId === subjectId) continue;
     const type = reserve.depType!;
     const key = `${reserve.coinId}::${type}`;
     const existing = aggregated.get(key);
     if (existing) {
-      existing.weight += reserve.pct / 100;
+      existing.percentages.push(reserve.pct);
       // One edge cannot claim a bridge/vault route for only part of its share.
       // Retain an annotation only when every merged slice has the same route.
       if (
@@ -77,12 +97,15 @@ function aggregateReserveDependencies(
       continue;
     }
     aggregated.set(key, {
-      id: reserve.coinId, weight: reserve.pct / 100, type,
+      id: reserve.coinId, percentages: [reserve.pct], type,
       ...(reserve.intermediary ? { intermediary: reserve.intermediary } : {}),
     });
   }
 
-  return Array.from(aggregated.values());
+  return Array.from(aggregated.values(), ({ id, percentages, type, intermediary }) => ({
+    id, weight: sumReserveWeights(percentages) / 100, type,
+    ...(intermediary ? { intermediary } : {}),
+  }));
 }
 
 function sumDependencyWeight(dependencies: readonly DependencyWeight[]): number {

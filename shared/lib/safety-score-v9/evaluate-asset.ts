@@ -15,7 +15,9 @@ import { isDexMeasuredExecutionObservationHistoryMature } from "../../types/meas
 import { V9_NEUTRAL_CONTROL_SCORE } from "../../types/safety-score-v9-public-facts";
 import { evaluateV9AccessPosture, type V9AccessPostureResult } from "./access-posture";
 import { createUnavailableV9BackingResult } from "./archetypes/evaluation";
-import { verifiedLiveInheritedExposures, verifiedLiveLenderBookExposures, V9_WRAPPER_INHERITANCE_MIN_PARENT_WEIGHT } from "./backing-inheritance";
+import { verifiedLiveInheritedExposures, verifiedLiveLenderBookExposures } from "./backing-inheritance";
+import { meetsV9ParentWeight } from "../../types/dependency-types";
+import { sumReserveWeights } from "../dependency-derivation";
 import {
   v9StructuralSignalSharePct,
   type V9BackingResult,
@@ -1504,12 +1506,12 @@ function resolveInheritedStablecoinBacking(
     verifiedLiveInheritedExposures(asset, parentClaim) ??
     verifiedLiveLenderBookExposures(asset, parentClaim, envelope);
   if (exposures === undefined) return undefined;
-  let weight = exposures.reduce((sum, exposure) => sum + exposure.weight, 0);
+  let weight = sumReserveWeights(exposures.map((exposure) => exposure.weight));
   if (!wrapped) weight = Math.min(weight, resolved.basket[0].weight);
   const admittedClaimEvidenceRefIds = hasWrapperEdge
     ? undefined
     : asset.dependencies.status.evidenceRefIds;
-  if (weight < V9_WRAPPER_INHERITANCE_MIN_PARENT_WEIGHT) return undefined;
+  if (!meetsV9ParentWeight(weight)) return undefined;
   const parentPillar = parent.scoreInput.pillars.backing;
   const cause = parentPillar.reasons.some((reason) => reason.cause === "D")
     ? "D"

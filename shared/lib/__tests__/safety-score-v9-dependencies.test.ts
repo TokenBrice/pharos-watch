@@ -32,13 +32,13 @@ import { unresolvedArchetype } from "./safety-score-v9-facts.test-support";
 import type { V9WrapperForm } from "../../types/safety-score-v9-wrapper";
 import { resolveV9ParentLimitInput, type V9EvaluatedAsset } from "../safety-score-v9/evaluate-asset";
 import { scoreV9EvaluatedAsset, projectV9DependencyScore } from "../safety-score-v9/score";
-import { makeV9Pillar, makeV9ProductionScoreInput } from "./safety-score-v9-score.test-support";
+import { makeV9Pillars as pillars3, makeV9PremiumInput, makeV9ProductionScoreInput } from "./safety-score-v9-score.test-support";
 import { resolveV9WrapperParentLimit } from "../safety-score-v9/wrapper-risk";
-import { applyV9AssetPremium } from "../safety-score-v9/formula";
+import { deriveEffectiveDependencies } from "../dependency-derivation";
+import { verifiedLiveInheritedExposures } from "../safety-score-v9/backing-inheritance";
 
 const POLICY = V9_CANDIDATE_POLICY_V1;
 const STATUS = backingKnownStatus("fixture:claim", "fixture");
-const pillars3 = (n: number) => ({ backing: makeV9Pillar(n), exit: makeV9Pillar(n), control: makeV9Pillar(n) });
 const domain = (kind: "reserve-custodian" | "mint-control", key: string) => ({ kind, key }) as const;
 
 function dependencyPlan(activeAssetIds: readonly string[], assets: Parameters<typeof buildV9DependencyEvaluationPlan>[0]["assets"]) {
@@ -724,13 +724,22 @@ describe("wrapper form parent limits", () => {
   });
 });
 
-function concentratedParent(weight: number, parentScore: number | null = 64, status = STATUS, assetClass = "stablecoin", reserveWeight = weight) {
+const claim = (weight: number, overrides: Partial<V9ReserveExposureFactV2> = {}) => ({
+  ...reserveExposure({ key: "claim", weight, trackedAssetId: "collateral", provenance: "live", assetClass: "stablecoin" }), ...overrides,
+});
+
+function concentratedParent(weight: number, {
+  parentScore = 64, status = STATUS, rows = [claim(weight)], serial = [], cycleBlocked = false,
+}: {
+  parentScore?: number | null; status?: typeof STATUS; rows?: V9ReserveExposureFactV2[];
+  serial?: V9ResolvedDependencyInputs["serial"]; cycleBlocked?: boolean;
+} = {}) {
   const facts = {
     assetId: "child", dependencies: { status }, wrapperLocalFacts: { applicability: "not-applicable" },
-    reserveExposures: [{ trackedAssetId: "collateral", weight: reserveWeight, assetClass, status: STATUS }],
+    reserveExposures: rows,
   } as unknown as V9AssetFactsV3;
   const inputs: V9ResolvedDependencyInputs = {
-    assetId: "child", serial: [], cycleBlocked: false,
+    assetId: "child", serial, cycleBlocked,
     basket: [{ upstreamAssetId: "collateral", weight, score: 95, boundedUnknown: false }, { upstreamAssetId: "dust", weight: 1 - weight, score: 99, boundedUnknown: false }],
   };
   const trace = scoreV9EvaluatedAsset(makeV9ProductionScoreInput({ assetId: "collateral", trackRecordMonths: 120, pillars: pillars3(64) }), POLICY);
@@ -740,6 +749,38 @@ function concentratedParent(weight: number, parentScore: number | null = 64, sta
 }
 
 describe("near-total admitted collateral parent limits", () => {
+  it("prices split and single 99% claims identically across row orders and retained fractional inputs", () => {
+    for (const percentages of [[99], [10.4, 88.6], [88.6, 10.4], [0.1, 64.1, 34.8], [34.8, 0.1, 64.1], Array<number>(25).fill(3.96)]) {
+      const reserves = percentages.map((pct, n) => ({
+        name: String(n), pct, risk: "low" as const, coinId: "collateral", depType: "collateral" as const,
+      }));
+      const rows = reserves.map(({ name, pct }) => claim(pct / 100, { exposureKey: name }));
+      expect(verifiedLiveInheritedExposures(reserveAsset(rows), { parentAssetId: "collateral" })).toEqual(rows);
+      for (const [edge] of [deriveEffectiveDependencies({ reserves }), deriveEffectiveDependencies({}, { liveReserveSlices: reserves })]) {
+        expect(edge!.weight).toBe(0.99);
+        const parent = concentratedParent(edge!.weight, { rows });
+        expect(scoreV9EvaluatedAsset(makeV9ProductionScoreInput({ parent, pillars: pillars3(80) }), POLICY))
+          .toMatchObject({ finalScore: 61, bindingCap: { source: "parent" } });
+      }
+    }
+    const retained = 10.4 / 100 + 88.6 / 100;
+    expect(concentratedParent(retained).score).toBe(61);
+  });
+
+  it("requires each admitted total independently and respects serial limits and cycles", () => {
+    const below = 0.99 - Number.EPSILON;
+    expect(concentratedParent(below, { rows: [claim(1)] }).required).toBe(false);
+    for (const rows of [
+      [claim(below)], [claim(0.6), claim(0.4, { trackedAssetId: "dust" })],
+      [claim(0.6), claim(0.4, { status: { ...STATUS, evidenceRefIds: [] } })],
+    ]) expect(concentratedParent(1, { rows }).required).toBe(false);
+    expect(concentratedParent(1, { cycleBlocked: true })).toMatchObject({ score: null, ratingStatus: "pipeline-gap" });
+    for (const score of [50, 70, null]) {
+      const serial = [{ upstreamAssetId: "other", score, blocked: false }];
+      expect(concentratedParent(1, { serial }).score).toBe(score === null ? null : Math.min(61, score));
+    }
+  });
+
   it.each([0.99, 0.991, 0.99999996, 1])("caps a %s collateral share at the premium-free parent minus three", (weight) => {
     expect(concentratedParent(weight)).toMatchObject({
       required: true, score: 61, wrapperParentLimit: { form: "pure", appliedDiscount: 3, parentScore: 64 },
@@ -755,7 +796,7 @@ describe("near-total admitted collateral parent limits", () => {
       { ...STATUS, observationState: "missing" as const },
       { ...STATUS, evidenceRefIds: [] },
       { ...STATUS, applicability: { state: "unresolved" as const, policyRuleId: STATUS.applicability.policyRuleId, gapId: "gap:fixture", rationale: "Unresolved fixture." } },
-    ]) expect(concentratedParent(1, 64, status).required).toBe(false);
+    ]) expect(concentratedParent(1, { status }).required).toBe(false);
   });
 
   it("keeps an independently lower child score", () => {
@@ -764,14 +805,13 @@ describe("near-total admitted collateral parent limits", () => {
   });
 
   it("does not invent a limit for an unscored collateral card", () => {
-    expect(concentratedParent(1, null)).toMatchObject({ required: false, score: null });
+    expect(concentratedParent(1, { parentScore: null })).toMatchObject({ required: false, score: null });
   });
 
   it("requires direct token holdings, not a strategy denomination or composite claim", () => {
-    expect(concentratedParent(1, 64, STATUS, "protocol-position").required).toBe(false);
-    expect(concentratedParent(1, 64, STATUS, "bank-deposit").required).toBe(false);
-    expect(concentratedParent(1, 64, STATUS, "stablecoin", 0.98).required).toBe(false);
-    expect(concentratedParent(1, 64, STATUS, "fund-share").required).toBe(true);
+    for (const assetClass of ["protocol-position", "bank-deposit", "fund-share"] as const) {
+      expect(concentratedParent(1, { rows: [claim(1, { assetClass })] }).required).toBe(assetClass === "fund-share");
+    }
   });
 });
 
@@ -828,11 +868,7 @@ describe("wrapper score assembly", () => {
     expect(trace).toMatchObject({ finalScore: null, ratingStatus: "not-rated" });
   });
   it("never transmits the public longevity premium to a wrapper", () => {
-    const premium = POLICY.policy.semantic.formula.assetPremiums[0];
-    const ordinary = scoreV9EvaluatedAsset(makeV9ProductionScoreInput({
-      assetId: premium.assetId, trackRecordMonths: 120, pillars: pillars3(75),
-    }), POLICY);
-    const adjusted = applyV9AssetPremium(ordinary, premium, POLICY);
+    const adjusted = scoreV9EvaluatedAsset(makeV9PremiumInput(), POLICY);
     expect(adjusted.finalScore).toBe(87);
     expect(projectV9DependencyScore(adjusted)).toBe(75);
     expect(scoreChild(95, projectV9DependencyScore(adjusted)! - 10).finalScore).toBe(65);

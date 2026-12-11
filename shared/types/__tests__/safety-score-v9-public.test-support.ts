@@ -258,6 +258,50 @@ export function currentResponse() {
   return current;
 }
 
+export function setUniformCardScores(card: CurrentResponse["cards"][number], pillarScore: number, publishedScore = pillarScore, grade = "C+") {
+  for (const pillar of Object.values(card.pillars)) pillar.score = pillarScore;
+  Object.assign(card, {
+    score: publishedScore, grade, qualityScore: pillarScore, pegAdjustedScore: pillarScore,
+    weakestPillar: { pillar: "backing", score: pillarScore }, breakdowns: breakdowns(pillarScore, pillarScore, pillarScore),
+  });
+  Object.assign(card.scoreTrace.aggregation!, { score: pillarScore, weightedPillarMean: pillarScore, weakestScore: pillarScore, supportCeiling: pillarScore });
+  Object.assign(card.scoreTrace.stages, {
+    weightedPillarMean: pillarScore, aggregatedQualityScore: pillarScore, baseAssetScore: pillarScore,
+    deploymentAdjustedScore: pillarScore, preCapScore: pillarScore, publishedScore,
+  });
+}
+
+export function parentBoundCard(kind: "serial" | "concentrated-collateral") {
+  const serial = kind === "serial";
+  const card = (serial ? boundedResponse() : currentResponse()).cards[0]!;
+  const limit = serial ? 40 : 61;
+  card.bindingCap = { kind: "parent", limit, source: "parent", reason: "A child cannot rate above its required parent.", binding: true };
+  card.caps = [card.bindingCap];
+  card.scoreTrace.adverseAttribution.items = [{
+    source: "parent-score", path: "parent:higher:structural:centralized-mint:high",
+    message: "Required parent higher: Economically effective minting is unbounded.", responsibility: "measured-adverse",
+  }];
+  card.scoreTrace.boundedUncertaintyAttribution.items = [];
+  if (serial) {
+    Object.assign(card, { foreignCauseGapRefs: [0, 1], score: limit, grade: "D" });
+    card.scoreTrace.stages.publishedScore = limit;
+    card.dependencies.serial = [
+      { upstreamAssetId: "higher", score: 45, blocked: false, ratingStatus: "rated", partialEvidence: null, causeGapRefs: [1], limitedEvidenceCauses: ["D"] },
+      { upstreamAssetId: "lower", score: 40, blocked: false, ratingStatus: "rated", partialEvidence: null, causeGapRefs: [2], limitedEvidenceCauses: ["D"] },
+    ];
+  } else {
+    setUniformCardScores(card, 80, limit);
+    card.scoreTrace.wrapperParentLimit = {
+      schemaVersion: 1, parentKind: kind, parentAssetId: "higher", parentScore: 64, form: "pure", appliedDiscount: 3, limit,
+    };
+    card.dependencies.basket = [{
+      upstreamAssetId: "higher", weight: 0.99, score: 95, collateralParentScore: 64, boundedUnknown: false,
+      ratingStatus: "rated", partialEvidence: null, causeGapRefs: [], limitedEvidenceCauses: [],
+    }];
+  }
+  return card;
+}
+
 export function adjustedResponse() {
   const adjusted = currentResponse();
   const card = adjusted.cards[0]!;
@@ -511,7 +555,7 @@ function assertPreviousReaderSource() {
     reasonCodes: policy.reasonRegistry.filter(reason => reason.defaultTreatment !== "diagnostic" && PRE_DUST_REASON_CODES.includes(reason.code)).map(reason => reason.code),
   }));
   // The digest pins the reviewed reader closure. Git history records the schema changes behind each refresh.
-  if (hash.digest("hex") !== "15af8e91f3ea2467fbc39fbc802a59f52e744d2d105be54d0ce8b8ed27026548") throw new Error("Pre-dust reader source/refinement inputs changed");
+  if (hash.digest("hex") !== "caf83920ce01aa321905c206d8c35fa673e3b051ec9c362db5916c75dd833efd") throw new Error("Pre-dust reader source/refinement inputs changed");
 }
 
 export async function previousReader() {
@@ -532,6 +576,10 @@ export async function previousReader() {
     ...await original<typeof import("../safety-score-v9")>(),
     V9_REASON_CODES: PRE_DUST_REASON_CODES,
     V9ReasonCodeSchema: z.enum(PRE_DUST_REASON_CODES),
+  }));
+  // Retain the earlier reader's strict comparison on already-summed fractions.
+  vi.doMock("../dependency-types", async (original) => ({
+    ...await original<typeof import("../dependency-types")>(), meetsV9ParentWeight: (weight: number) => weight >= 0.99,
   }));
   try {
     const { SafetyScoreV9PreviousCardSchema: current } = await import("../safety-score-v9-public");
@@ -555,6 +603,7 @@ export async function previousReader() {
     const response = SafetyScoreV9CurrentResponseSchema.safeExtend({ cards: z.array(card) });
     return { card, table, response };
   } finally {
+    vi.doUnmock("../dependency-types");
     vi.doUnmock("../safety-score-v9");
     vi.resetModules();
   }

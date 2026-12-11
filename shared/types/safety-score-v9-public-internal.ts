@@ -1,4 +1,5 @@
 import { V9_QUALITY_PILLARS, type V9QualityPillar } from "./safety-score-v9-quality-pillars";
+import { meetsV9ParentWeight } from "./dependency-types";
 import { issue } from "./safety-schema-primitives";
 import type { z } from "zod";
 import {
@@ -62,7 +63,7 @@ export function attributedScoredParent(
   const limit = card.scoreTrace?.wrapperParentLimit;
   if (limit && "parentKind" in limit && limit.parentKind === "concentrated-collateral") {
     const parent = card.dependencies.basket.find((dependency) =>
-      dependency.upstreamAssetId === limit.parentAssetId && dependency.weight >= 0.99 &&
+      dependency.upstreamAssetId === limit.parentAssetId && meetsV9ParentWeight(dependency.weight) &&
       dependency.collateralParentScore === limit.parentScore &&
       path.startsWith(`parent:${dependency.upstreamAssetId}:`) &&
       message.startsWith(`Required parent ${dependency.upstreamAssetId}: `));
@@ -107,7 +108,7 @@ export function refineCard(
     const concentratedParent = concentratedLimit
       ? card.dependencies.basket.find((dependency) =>
           dependency.upstreamAssetId === concentratedLimit.parentAssetId &&
-          dependency.weight >= 0.99 && dependency.collateralParentScore !== undefined)
+          meetsV9ParentWeight(dependency.weight) && dependency.collateralParentScore !== undefined)
       : undefined;
     const reconciledParentScore = concentratedLimit
       ? (!card.dependencies.cycleBlocked ? concentratedParent?.collateralParentScore ?? null : null)
