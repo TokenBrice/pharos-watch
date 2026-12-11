@@ -126,16 +126,12 @@ describe("EVM blacklist contiguous coverage", () => {
       expect(first.scannedToBlock).toBe(104);
       expect(first.rows).toHaveLength(1);
       expect(first.failureSamples).toContain("invalid-log-identity");
-      vi.mocked(fetchEvmLogsForTopicWithCompleteness).mockResolvedValue({
-        logs: [repaired], complete: true, scannedToBlock: 120, calls: 1, maxDepth: 0,
+      vi.mocked(fetchEvmLogsForTopicWithCompleteness).mockResolvedValueOnce({
+        ...emptyPageThrough(120), logs: [repaired],
       });
       const second = await fetchEvmEventsIncremental(db, config, "key", 105, new Map(), makeBudget(), limiter, undefined, undefined, 10_000);
       expect(second.scannedToBlock).toBe(120);
       expect(second.rows.map((row) => row.block_number)).toContain(105);
-      vi.mocked(fetchEvmLogsForTopicWithCompleteness).mockResolvedValue({
-        logs: [valid], rejectedLogs: [{ ...repaired, ...defect }], validatedToBlock: 120,
-        complete: false, scannedToBlock: 104, calls: 1, maxDepth: 0,
-      });
       for (let scan = 2; scan <= 3; scan++) {
         const result = await fetchEvmEventsIncremental(db, config, "key", 100, new Map(),
           { ...makeBudget(), deadlineMs: Date.now() + 600_000 + scan * 100 }, limiter, undefined, undefined, 10_000);
@@ -146,6 +142,25 @@ describe("EVM blacklist contiguous coverage", () => {
       });
     },
   );
+
+  it.each([TOPIC_A, TOPIC_B])("never releases a conflicting explorer position through quarantine for %s", async (topic) => {
+    const { db } = fixtures.open();
+    const config = makeConfig("arbitrum", [TOPIC_A, TOPIC_B]);
+    const log = { address: config.contractAddress, topics: [TOPIC_A, ADDRESS_WORD], data: "0x",
+      blockNumber: "0x69", timeStamp: "0x3e8", transactionHash: TOPIC_A, logIndex: "0x0" };
+    vi.mocked(fetchEvmLogsForTopicWithCompleteness).mockImplementation(async (_chain, _address, query) => ({
+      ...emptyPageThrough(200), logs: query === TOPIC_A ? [log] : [],
+      ...(query === topic && { complete: false, scannedToBlock: 104, validatedToBlock: 200,
+        rejectedLogs: [{ ...log, topics: [topic, ADDRESS_WORD], logIndex: "0x00", transactionHash: TOPIC_B, timeStamp: "bad" }] }),
+    }));
+    const budget = makeBudget();
+    for (let scan = 1; scan <= 3; scan++) {
+      const result = await fetchEvmEventsIncremental(db, config, "key", 100, new Map(),
+        { ...budget, deadlineMs: budget.deadlineMs + scan }, limiter, undefined, undefined, 3_800);
+      expect(result).toMatchObject({ rows: [], scannedToBlock: 99, coverageOutcome: "incomplete",
+        failureSamples: ["invalid-log-identity"] });
+    }
+  });
 
   it("advances Avalanche fallback faster than a moving six-hour safe head without exceeding per-call caps", async () => {
     const config = { ...makeConfig("avalanche"), chain: { ...makeConfig("avalanche").chain, evmChainId: 43114 } };
@@ -561,12 +576,16 @@ describe("EVM blacklist contiguous coverage", () => {
       { blockNumber: "0xc9" }, { blockHash: "0xab" }, { logIndex: "0x1x" }, { transactionHash: "0xabc" }]) {
       expect(await scan([{ ...log, ...defect }])).toMatchObject({ rows: [], incomplete: true, apiError: true, scannedToBlock: 99 });
     }
-    for (const conflict of [{ topics: [TOPIC_A, TOPIC_B] }, { transactionHash: TOPIC_A }, { blockHash: TOPIC_B }]) {
+    for (const conflict of [{ topics: [TOPIC_A, TOPIC_B] }, { transactionHash: TOPIC_A }, { blockHash: TOPIC_B },
+      { logIndex: "0x1", transactionHash: TOPIC_A, transactionIndex: "0x00" },
+      { logIndex: "0x1", transactionIndex: "0x1" }, { logIndex: "0x1", blockNumber: "0x6a", blockHash: TOPIC_B }]) {
       expect(await scan([log, { ...log, ...conflict }])).toMatchObject({ rows: [], incomplete: true, scannedToBlock: 99 });
     }
     expect(resolveBlockTimestamps).not.toHaveBeenCalled();
-    expect(await scan([log, { ...log, logIndex: "0x00" }])).toMatchObject({
-      rows: [{ id: `base-${TOPIC_B}-0x0` }], coverageOutcome: "complete",
+    expect(await scan([log, { ...log, logIndex: "0x00" }, { ...log, logIndex: "0x1", transactionIndex: "0x00" },
+      { ...log, logIndex: "0x2", transactionIndex: "0x1", transactionHash: TOPIC_A }])).toMatchObject({
+      rows: [{ id: `base-${TOPIC_B}-0x0` }, { id: `base-${TOPIC_B}-0x1` }, { id: `base-${TOPIC_A}-0x2` }],
+      coverageOutcome: "complete",
     });
     vi.mocked(getAlchemyBlockNumber).mockResolvedValue(549);
     expect(await scan([])).toMatchObject({ coverageOutcome: "quiet", scannedToBlock: 99 });
