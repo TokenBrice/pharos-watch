@@ -89,7 +89,7 @@
   "oneLiner": "HYUSD is Hylo's stable claim across independent SOL-LST, cbBTC, HYPE, ZEC, ONYC, and USDC collateral pools.",
   "flags": {
     "backing": "crypto-backed",
-    "governance": "decentralized"
+    "governance": "centralized-dependent"
   },
   "collateral": "Independent SOL-LST, cbBTC, HYPE, ZEC, ONYC, and USDC pools under Hylo V2; each volatile-asset pool has an xASSET tranche that absorbs collateral-price exposure before HYUSD",
   "pegMechanism": "Hylo targets $1 per hyUSD. Each volatile pool has an xASSET tranche designed to absorb collateral price changes. The protocol can burn hyUSD from the Earn Pool to cover shortfalls.",
