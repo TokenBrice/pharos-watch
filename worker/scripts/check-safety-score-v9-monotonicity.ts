@@ -33,6 +33,7 @@ import { SAFETY_SCORE_METHODOLOGY_VERSION } from "@shared/lib/methodology-versio
 import { scoreV9EvaluatedAsset, type V9ProductionScoreTrace } from "@shared/lib/safety-score-v9/score";
 import { loadV9CandidateMethodologyPolicy, V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import { computeRedemptionPayloadFingerprint, computeReportCardsRegistryFingerprint } from "@shared/lib/report-cards-fixed-input-identity";
+import { V9_REVIEW_EVIDENCE_MAX_AGE_SEC } from "@shared/lib/safety-score-v9/evidence";
 import { resolveChainId } from "@shared/types/chain-identity";
 import type { BridgeRouteDeployment } from "@shared/types/stablecoin-meta-control-schemas";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
@@ -1109,28 +1110,39 @@ async function runSweeps(
   }
   sweeps.push(bindingExpirySweep, bindingRetiredSweep);
 
-  // Change only the targeted evidence. Advancing the global clock would also
-  // expire unrelated reviews and change the meaning of this comparison.
-  const controlBefore = new Map(baseline.evaluatedSet.assets.map(a => [a.assetId, a.scoreInput.pillars.control.score]));
+  // Pair adjacent review dates across the inclusive UTC cutoff. Backdating
+  // one review by years can erase all historical overlap between the profile
+  // and its paths, leaving no prior effective tier to test.
+  const day = 86_400;
+  const cutoff = captureInput.fixedInput.clockSec - V9_REVIEW_EVIDENCE_MAX_AGE_SEC;
+  const firstCurrentDay = Math.ceil(cutoff / day);
+  const reviewDate = (expired: boolean) =>
+    new Date((firstCurrentDay - Number(expired)) * day * 1000).toISOString().slice(0, 10);
+  const oracleCohort = (scope?: "profile" | "applicability") => cloneMetaMap((_id, meta) => {
+    const profile = meta.oracleRisk;
+    if (!profile?.reviewedAt) return null;
+    const reviewedAt = reviewDate(scope === "applicability");
+    const paths = profile.paths?.map(path => path.applicability
+      ? { ...path, applicability: { ...path.applicability, reviewedAt } }
+      : path);
+    return { ...meta, oracleRisk: {
+      ...profile, reviewedAt: reviewDate(scope === "profile"),
+      ...(paths ? { paths } : {}),
+      ...(profile.branchApplicability ? { branchApplicability: { ...profile.branchApplicability, reviewedAt } } : {}),
+    } };
+  });
+  const current = oracleCohort();
+  const oracleBaseline = await runCandidate(current.metaById);
+  const controlBefore = new Map(oracleBaseline.evaluatedSet.assets.map(a => [a.assetId, a.scoreInput.pillars.control.score]));
   for (const scope of ["profile", "applicability"] as const) {
-    const reviewedAt = "2020-01-01";
-    const lapse = cloneMetaMap((_id, meta) => {
-      const profile = meta.oracleRisk;
-      if (!profile?.reviewedAt) return null;
-      if (scope === "profile") return { ...meta, oracleRisk: { ...profile, reviewedAt } };
-      if (profile.paths?.some(path => path.applicability)) {
-        const paths = profile.paths.map(path => path.applicability
-          ? { ...path, applicability: { ...path.applicability, reviewedAt } }
-          : path);
-        return { ...meta, oracleRisk: { ...profile, paths } };
-      }
-      if (!profile.branchApplicability) return null;
-      return { ...meta, oracleRisk: { ...profile, branchApplicability: { ...profile.branchApplicability, reviewedAt } } };
-    });
+    const lapse = oracleCohort(scope);
+    const count = scope === "profile" ? current.mutatedCount : [...current.metaById.values()].filter(({ oracleRisk }) =>
+      oracleRisk?.reviewedAt && (oracleRisk.branchApplicability || oracleRisk.paths?.some(path => path.applicability)),
+    ).length;
     const name = `oracle-${scope}-expiry`;
-    if (!lapse.mutatedCount) throw new Error(`${name} found no reviewed profiles`);
+    if (!count) throw new Error(`${name} found no reviewed profiles`);
     const candidate = await runCandidate(lapse.metaById);
-    const result = summarizeSweep(name, lapse.mutatedCount, baseline, candidate);
+    const result = summarizeSweep(name, count, oracleBaseline, candidate);
     for (const asset of candidate.evaluatedSet.assets) {
       const prior = controlBefore.get(asset.assetId);
       const next = asset.scoreInput.pillars.control.score;
