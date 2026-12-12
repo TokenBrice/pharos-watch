@@ -66,6 +66,7 @@ interface BackfillTestDb extends D1Database {
 
 function makeDb(options?: {
   earliest?: number | null;
+  legacyDuplicateDays?: boolean;
   depegRows?: Array<{
     stablecoin_id: string;
     peak_deviation_bps: number;
@@ -93,6 +94,9 @@ function makeDb(options?: {
   onExec?: (sql: string) => void;
 }): BackfillTestDb {
   const { sqlite, db } = fixtures.open();
+  if (options?.legacyDuplicateDays) {
+    sqlite.exec("DROP INDEX idx_stability_index_computed_at; CREATE INDEX idx_stability_index_computed_at ON stability_index(computed_at)");
+  }
   const depegRows = options?.depegRows ?? (
     options?.earliest == null
       ? []
@@ -222,6 +226,7 @@ describe("handleBackfillStabilityIndex", () => {
     const at = day + 1800;
     const referenceMarketRepair = { method: "samples", sampleScores: { [at + 60]: 91 } };
     const db = makeDb({
+      legacyDuplicateDays: true,
       stabilityRows: [
         { computed_at: day, score: 87.3, band: "STEADY", methodology_version: "3.0", input_snapshot: JSON.stringify({ referenceMarketRepair }) },
         { computed_at: day, score: 70, band: "TREMOR", methodology_version: "3.0", input_snapshot: "{}" },
