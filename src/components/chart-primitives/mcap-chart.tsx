@@ -242,7 +242,7 @@ function McapChartBody({
     // Full width even inside a flex card header, so the controls sit at the
     // right edge (and stay right-aligned when they wrap under the title).
     <div className="flex w-full flex-row flex-wrap items-center justify-between gap-3">
-      <div className="flex min-w-0 flex-col gap-1">
+      <div className={embedded ? "flex min-w-0 flex-col gap-1 lg:flex-1" : "flex min-w-0 flex-col gap-1"}>
         <Title as={embedded ? "h3" : "h2"} className={DETAIL_MODULE_TITLE_CLASS}>Market cap</Title>
         {readout || current ? (
           <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">

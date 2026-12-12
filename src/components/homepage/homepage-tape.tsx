@@ -115,7 +115,7 @@ const TAPE_SHELL_CLASS: Record<HomepageTapePlacement, string> = {
 
 // Apply edge fade only to the scrolling track so the static loading text never fades at the left edge.
 const TAPE_VIEWPORT_SCROLL_CLASS =
-  "relative min-w-0 flex-1 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_1.25rem,black_calc(100%-1.5rem),transparent)] motion-reduce:overflow-x-auto motion-reduce:[mask-image:none]";
+  "group/tape relative min-w-0 flex-1 overflow-clip scroll-px-1 [mask-image:linear-gradient(to_right,transparent,black_1.25rem,black_calc(100%-1.5rem),transparent)] has-focus-visible:overflow-x-auto has-focus-visible:[mask-image:none] motion-reduce:overflow-x-auto motion-reduce:[mask-image:none]";
 const TAPE_VIEWPORT_LOADING_CLASS = "relative min-w-0 flex-1 overflow-hidden";
 
 function resolveEventLogoId(event: TapeEvent, logos: Record<string, string>): string | null {
@@ -199,7 +199,7 @@ function TapeSequence({
       aria-hidden={isClone ? true : undefined}
       className={
         isClone
-          ? "inline-flex shrink-0 items-center gap-2 pr-2 motion-reduce:hidden"
+          ? "inline-flex shrink-0 items-center gap-2 pr-2 group-has-focus-visible/tape:hidden motion-reduce:hidden"
           : "inline-flex shrink-0 items-center gap-2 pr-2"
       }
     >
@@ -330,7 +330,14 @@ export function HomepageTape({ placement = "inline" }: { placement?: HomepageTap
             Events
           </div>
         )}
-        <div className={isLoading ? TAPE_VIEWPORT_LOADING_CLASS : TAPE_VIEWPORT_SCROLL_CLASS}>
+        <div
+          className={isLoading ? TAPE_VIEWPORT_LOADING_CLASS : TAPE_VIEWPORT_SCROLL_CLASS}
+          onFocus={({ target }) => {
+            if (target.matches(":focus-visible")) {
+              target.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
+            }
+          }}
+        >
           {isLoading ? (
             <div className="flex items-center px-3 py-2 text-xs text-muted-foreground" aria-live="polite">
               Loading recent events…

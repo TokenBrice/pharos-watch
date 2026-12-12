@@ -72,6 +72,17 @@ describe("HomepageTape", () => {
     const cloneLinks = document.querySelectorAll('.pharos-tape-track a[aria-hidden="true"]');
     expect(cloneLinks.length).toBeGreaterThan(0);
     for (const clone of cloneLinks) expect(clone.getAttribute("tabindex")).toBe("-1");
+
+    const [first, last] = screen.getAllByRole("link");
+    const reveal = vi.fn();
+    first.scrollIntoView = last.scrollIntoView = reveal;
+    first.focus();
+    last.focus();
+    allEventsLink.focus();
+    last.focus();
+    first.focus();
+    expect(reveal.mock.contexts).toEqual([first, last, last, first]);
+    expect(reveal).toHaveBeenCalledWith({ block: "nearest", inline: "nearest", behavior: "instant" });
   });
 
   it("collapses repeated same-coin same-type events into one cell with a count badge", () => {

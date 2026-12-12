@@ -279,18 +279,19 @@ export function PegDeviationChart({
             ticks={parCharted ? yAxis.ticks : usdAxis.ticks}
           />
 
-          {/* Peg severity bands clip at the visible domain so they do not push the axis. */}
+          {/* Recharts anchors labels to the full rectangle, even when its fill is clipped. */}
           {parCharted ? pegSeverityBands.map((band) => {
             const clampedLow = Math.max(domMin, band.y1);
             const clampedHigh = Math.min(domMax, band.y2);
-            const visibleFraction = clampedHigh > clampedLow ? (clampedHigh - clampedLow) / domSpan : 0;
+            if (clampedHigh <= clampedLow) return null;
+            const visibleFraction = (clampedHigh - clampedLow) / domSpan;
             const isCurrentBand = readout?.bandLabel === band.bandKey;
             const showGutterLabel = band.gutterLabel != null && visibleFraction >= 0.08;
             return (
               <ReferenceArea
                 key={band.id}
-                y1={band.y1}
-                y2={band.y2}
+                y1={clampedLow}
+                y2={clampedHigh}
                 fill={band.fill}
                 fillOpacity={isCurrentBand ? band.fillOpacity + 0.04 : band.fillOpacity}
                 ifOverflow="hidden"

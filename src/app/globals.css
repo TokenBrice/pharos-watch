@@ -560,6 +560,13 @@
     animation-play-state: paused;
   }
 
+  /* Keyboard focus needs the original link in normal scroll coordinates.
+     Pointer focus keeps the paused link under the cursor until click. */
+  .pharos-tape-track:has(:focus-visible) {
+    animation: none;
+    transform: none;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .pharos-tape-track {
       animation: none;
