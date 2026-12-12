@@ -541,7 +541,7 @@ export function HeroIdentityHeader({
   const labelledActionClass =
     "pharos-focus-ring inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-border/70 bg-card px-3 text-sm font-medium text-foreground/85 transition-colors hover:border-border hover:bg-muted/60 hover:text-foreground lg:min-h-9 lg:rounded-md";
   const splitCompareLeadClass =
-    "pharos-focus-ring inline-flex min-h-11 min-w-0 shrink items-center gap-1.5 rounded-l-full border border-border/70 bg-card px-2 max-sm:flex-1 max-sm:justify-center sm:pl-3 sm:pr-2.5 text-sm font-medium text-foreground/85 transition-colors hover:border-border hover:bg-muted/60 hover:text-foreground lg:min-h-9 lg:rounded-l-md";
+    "pharos-focus-ring inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-l-full border border-border/70 bg-card px-2 sm:flex-initial sm:justify-start sm:pl-3 sm:pr-2.5 text-sm font-medium text-foreground/85 transition-colors hover:border-border hover:bg-muted/60 hover:text-foreground lg:min-h-9 lg:rounded-l-md";
   const splitCompareCaretClass =
     "pharos-focus-ring inline-flex min-h-11 w-10 shrink-0 items-center justify-center rounded-r-full border border-l-0 border-border/70 bg-card text-muted-foreground transition-colors hover:border-border hover:bg-muted/60 hover:text-foreground lg:min-h-9 lg:w-8 lg:rounded-r-md";
   const iconActionClass =
@@ -585,7 +585,7 @@ export function HeroIdentityHeader({
           <SafetyGradeHero liveAsOf={liveAsOf} reportCard={reportCard} savedGrade={model.savedGrade} read={gradeRead} mobile tokenizedFund={isTokenizedFund} />
         </div>
         {variantParent && variantChipClass ? (
-          <div className="col-start-1 mt-1.5 max-sm:col-span-2">
+          <div className="col-start-1 col-end-3 mt-1.5 sm:col-end-auto">
             <HeroVariantChip variantParent={variantParent} variantChipClass={variantChipClass} />
           </div>
         ) : null}
@@ -593,7 +593,7 @@ export function HeroIdentityHeader({
           // The grade's reason, beside it wherever the rail is absent. Inline
           // text with the separator bound by no-break spaces, so a wrap never
           // leaves it at a line's end or start.
-          <p className="col-start-1 mt-1.5 text-sm leading-snug max-sm:col-span-2 xl:hidden" data-safety-verdict-line>
+          <p className="col-start-1 col-end-3 mt-1.5 text-sm leading-snug sm:col-end-auto xl:hidden" data-safety-verdict-line>
             <span className="font-medium text-foreground">{verdictLine.lead}</span>
             <span aria-hidden="true" className="text-muted-foreground/60">{"\u00a0·\u00a0"}</span>
             <span className="text-muted-foreground">{verdictLine.detail}</span>
@@ -607,7 +607,7 @@ export function HeroIdentityHeader({
             onClick={() => watchlist.toggle(coin.id)}
             aria-pressed={watched}
             aria-label={watched ? `Remove ${coin.symbol} from watchlist` : `Watch ${coin.symbol}`}
-            className={cn(labelledActionClass, "justify-center max-sm:w-11 max-sm:px-0")}
+            className={cn(labelledActionClass, "w-11 justify-center px-0 sm:w-auto sm:px-3")}
           >
             <Star
               className={cn("size-4 shrink-0", watched && "fill-state-warn-solid text-state-warn-solid")}
@@ -615,7 +615,7 @@ export function HeroIdentityHeader({
             />
             <span className="sr-only sm:not-sr-only">{watched ? "Watching" : "Watch"}</span>
           </button>
-          <div className="inline-flex min-w-0 items-center max-sm:flex-1">
+          <div className="inline-flex min-w-0 flex-1 items-center sm:flex-initial">
             <IntentLink
               href={header.compareHref}
               className={splitCompareLeadClass}
