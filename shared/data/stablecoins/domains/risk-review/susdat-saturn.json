@@ -204,7 +204,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "external-validated-network",
-    "summary": "Ethereum is the native sUSDat ERC-4626 liability with a Chainlink CCIP v2.0.0 LockReleaseTokenPool and dedicated LockBox escrow; BNB, Monad, and X Layer are CCIP v2.0.0 BurnWithFromMintTokenPool representations, not independent vault supply. Pinned 2026-11-23 reads verify the completed v1.6.1-to-v2.0.0 pool migration across Ethereum (block 26481011), BNB (block 135357827), Monad (block 124847711), and X Layer (block 76707885), complete current peer/rate-limit inventories across all four chains, exact wei conservation across LockBox and all three satellite supplies, complete destination token getRoleMembers() censuses, complete RBACTimelock owner role/bypasser censuses, SaturnTimelock role censuses (representation admin 172800s on BNB/Monad and 3600s on X Layer; rate-limit admins 86400s), and CCIP OffRamp 2.0.0 / CommitteeVerifier 2.0.0 9-of-15 (9-of-16 for X Layer source lanes) signer configurations. Mutable per-lane buckets, RBACTimelock bypassers, X Layer's 1-hour representation admin timelock, unverified human signer independence, and asset-specific historical incident closure remain outside favorable bounds; destination token supplies are not summed as additional native liabilities.",
+    "summary": "Ethereum is the native sUSDat ERC-4626 liability with a Chainlink CCIP v2.0.0 LockReleaseTokenPool and dedicated LockBox escrow; BNB, Monad, and X Layer are CCIP v2.0.0 BurnWithFromMintTokenPool representations, not independent vault supply. Pinned 2026-11-23 reads verify the completed v1.6.1-to-v2.0.0 pool migration across Ethereum (block 26481011), BNB (block 135357827), Monad (block 124847711), and X Layer (block 76707885), complete current peer/rate-limit inventories across all four chains, exact wei conservation across LockBox and all three satellite supplies, complete destination token getRoleMembers() censuses, complete RBACTimelock owner role/bypasser censuses, SaturnTimelock role censuses (representation admin 172800s on BNB/Monad and then 3600s on X Layer; rate-limit admins 86400s), and CCIP OffRamp 2.0.0 / CommitteeVerifier 2.0.0 9-of-15 (9-of-16 for X Layer source lanes) signer configurations. On November 25 the X Layer admin delay increased to five days. Mutable per-lane buckets, RBACTimelock bypassers and unverified signer independence remain risks. Remote supplies do not add to native liabilities.",
     "reviewedAt": "2026-11-23",
     "reviewer": "CTRL night run 2026-11-23 (ctrl-1 pinned on-chain census); cur-chains 2026-11-23 X Layer route/control addition",
     "confidence": "verified",
@@ -638,7 +638,7 @@
       },
       {
         "id": "susdat-xlayer-representation-admin",
-        "label": "sUSDat X Layer one-hour representation admin timelock",
+        "label": "sUSDat X Layer representation admin timelock",
         "routeRefs": [
           "xlayer:0x9cd57d3685e6868cacaa8bdcaaf52cbdebf4fa25"
         ],
@@ -649,10 +649,10 @@
         "controllerChain": "xlayer",
         "controllerAddress": "0xf0237a1cb794ea830129966049ef99243082ff0c",
         "authorityType": "timelock",
-        "timelockDelaySec": 3600,
+        "timelockDelaySec": 432000,
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-11-23",
-        "observedBlock": 76707885,
+        "observedAt": "2026-12-12",
+        "observedBlock": 78306140,
         "sources": [
           {
             "label": "Saturn representation source",
@@ -663,11 +663,11 @@
             "url": "https://www.oklink.com/xlayer/address/0x9cd57d3685e6868cacaa8bdcaaf52cbdebf4fa25"
           },
           {
-            "label": "Pinned X Layer role, ProxyAdmin owner, and SaturnTimelock creation-block + hasRole checks at block 76707885",
+            "label": "X Layer pinned role, delay and EIP-1967 reads at 78306140, observed 2026-12-12T11:52:03Z and 11:52:59Z, with delay change receipt at 76800099",
             "url": "https://rpc.xlayer.tech"
           }
         ],
-        "evidence": "cur-chains 2026-11-23, header-checked X Layer block 76707885 (hash 0x3fafa6077dc3f8c8a202c8c75271017841bfc4f9fe530e2a04124c35e326da70, 2026-11-23T23:35:21Z). EIP-1967 admin is ProxyAdmin 0x158828e0476f6e52bdcb35f7c141b19ce9455f8e with owner() = SaturnTimelock 0xf0237a1cb794ea830129966049ef99243082ff0c and getMinDelay() = 3600s (1 hour, shorter than the 172800s delay on BNB and Monad); implementation is 0xffc951d1e93b83e71184836cad37442cb712fc9e. Complete token getRoleMembers() returned sole DEFAULT_ADMIN_ROLE and UNPAUSER_ROLE = timelock; sole MINTER_ROLE/BURNER_ROLE = v2.0.0 CCIP pool 0xa60c3e10bd91b7825d73c49ce21978c562d5f178; sole PAUSER_ROLE = codeless EOA 0xd72ffdb6db8373e26650673d116a443a94d8c072; sole BLACKLISTER_ROLE/WHITELISTER_ROLE = codeless EOA 0x03b01dc1be2cb1f3836d4d7b5a25c32b5035f394; pendingDefaultAdmin() = 0x0, isPaused() = false, allowlistMode() = 1. Creation-block 75822390 RoleGranted/MinDelayChange logs plus pinned hasRole() at 76707885 confirm self DEFAULT_ADMIN_ROLE, PROPOSER_ROLE and CANCELLER_ROLE = codeless EOA 0x7ad1b17a468689be83a4c690fa9bf4ebe12ad78e, and EXECUTOR_ROLE = codeless EOA 0x59ebb7143dddd7b045de7b0bd0f99446143f1624 (open executor 0x0 = false); full creation-to-pin intermediate log replay was bounded by X Layer public RPCs' 100-block eth_getLogs cap. Single-proposer EOA signing custody, direct pause/blacklist EOAs, and unenumerated intermediate role mutations remain unverified."
+        "evidence": "At 78306140 (0x41e4d80991eeeec23f63cb414730a848c1269b9960d4e489e6b0cf16f1ea3190, 2026-12-12T11:32:56.000Z), the CCIP pool owner 0x17826aeeadda9e5f15917fdfe7f05dcba931ae61 had a 10800-second delay. Its rate-limit admin 0xd691b6da5b61b4106b3355295b94a4a4b66cbc8d had an 86400-second delay. EIP-1967 ProxyAdmin 0x158828e0476f6e52bdcb35f7c141b19ce9455f8e reported owner 0xf0237a1cb794ea830129966049ef99243082ff0c. This timelock had a 432000-second delay and held both token admin and unpauser roles. Implementation 0xffc951d1e93b83e71184836cad37442cb712fc9e. Pauser 0xd72ffdb6db8373e26650673d116a443a94d8c072. Blacklister and whitelister 0x03b01dc1be2cb1f3836d4d7b5a25c32b5035f394. Current hasRole checks confirm self-administration, proposer and canceller 0x7ad1b17a468689be83a4c690fa9bf4ebe12ad78e, executor 0x59ebb7143dddd7b045de7b0bd0f99446143f1624 and no open executor. X Layer block 76800099 (0x126270fc7ab25f366b0bd4bad42af4e4cd68487f6b1395eea99dbcfe854684cf, 2026-11-25T01:12:15.000Z), transaction 0xf0548062c2c7ca1b7dfba3eee7be32d552f07817882f1f663046fe35a3def40c, receipt observed 2026-12-12T11:54:12.618Z. MinDelayChange and CallExecuted record the increase from 3600 to 432000 seconds. The X Layer RPC permits only 100 blocks per log request. The review does not establish uninterrupted role membership, signing independence or off-chain custody."
       }
     ]
   }

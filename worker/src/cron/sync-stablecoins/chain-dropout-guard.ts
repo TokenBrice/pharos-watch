@@ -3,7 +3,7 @@ import { SUPPLY_PERIMETER_CHANGES } from "@shared/lib/supply-perimeter-changes";
 import { z } from "zod";
 import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { canonicalizeChainCirculating, normalizeChainSupplyValue } from "@shared/lib/chains/circulating";
-import { CHAIN_META } from "@shared/types/chain-identity";
+import { CHAIN_META, resolveChainId } from "@shared/types/chain-identity";
 import { pegTypeFromCurrency } from "@shared/lib/peg-taxonomy";
 import { getCirculatingRawOrNull, SUPPLEMENTAL_RESTORE_MAX_AGE_SEC, SUPPLEMENTAL_RESTORE_MAX_FUTURE_SKEW_SEC, type SupplyChangeBaselines } from "@shared/lib/supply";
 import { REVIEWED_ONCHAIN_SUPPLY_PLANS, selectCuratedAggregateOnchainSupplyProbeContracts } from "@shared/lib/onchain-supply-probe";
@@ -410,6 +410,19 @@ export async function guardChainDropouts(input: {
     && state.pairs[key].releasedAt == null && stateClock - state.pairs[key].baselineObservedAt > SUPPLEMENTAL_RESTORE_MAX_AGE_SEC
     && newlyGuarded(state.pairs[key].assetId)));
   if (input.previousAssetsById) recoverStateFromPublication(state, input.previousAssetsById, now, staleKeys);
+  // A label pair whose chain has since been registered is that chain's pair. Left as `label:`, it reads as an
+  // omitted identity, nulls the registered row and stays flagged forever. The chain's own pair wins.
+  for (const [key, pair] of Object.entries(state.pairs)) {
+    const chainId = pair.chainId == null ? resolveChainId(pair.chainLabel) : null;
+    if (!chainId) continue;
+    delete state.pairs[key];
+    const chainKey = pairKey(pair.assetId, chainId);
+    if (!state.pairs[chainKey]) {
+      state.pairs[chainKey] = { ...pair, chainId };
+      if (staleKeys.has(key)) staleKeys.add(chainKey);
+    }
+    staleKeys.delete(key);
+  }
   // A reviewed retirement removes the pair, persisted or recovered, only while it holds exactly the reviewed
   // baseline (same observation clock and stored value); a different clock or value keeps its guard. It runs
   // outside the per-asset loop, which skips gap-filled assets.

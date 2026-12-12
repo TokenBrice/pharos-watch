@@ -65,6 +65,9 @@ outputs:
   workspace-artifact-name:
     description: Published workspace artifact name, including the producer attempt and stablecoin digest.
     value: ${{ steps.workspace-artifact-name.outputs.name }}
+  stablecoin-workspace-digest:
+    description: Validated stablecoin digest for a same-attempt restore, otherwise empty.
+    value: ${{ steps.workspace-artifact-name.outputs.digest }}
   static-cache-key:
     description: Restore key for a designated workflow writer to save after validation.
     value: ${{ steps.static-cache.outputs.cache-primary-key }}
@@ -154,7 +157,7 @@ runs:
         if [ "${WORKSPACE_ARTIFACT_MODE}" = "restore" ]; then
           digest=""
           if [ "${BASH_REMATCH[1]}" = "${GITHUB_RUN_ATTEMPT}" ]; then digest="${BASH_REMATCH[3]}"; fi
-          echo "PHAROS_STABLECOIN_WORKSPACE_DIGEST=${digest}" >> "$GITHUB_ENV"
+          echo "digest=${digest}" >> "$GITHUB_OUTPUT"
         fi
         echo "name=${WORKSPACE_ARTIFACT_NAME}" >> "$GITHUB_OUTPUT"
 

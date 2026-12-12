@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-adverse",
     "confidence": "verified",
-    "summary": "WMXN has six reviewed native issuer deployments on Ethereum, Base, Worldchain, BSC, Polygon, and Gnosis. Ripio's issuer EOA directly holds MINTER_ROLE and UPGRADER_ROLE on each native token, the 4-of-7 Safe holds DEFAULT_ADMIN_ROLE, and the fixed-destination LimitedMinter is an additional native issuer facility where currently authorized. The separate LimitedMinterBridge burn/mint adapter and Celo representation are reviewed only in Bridge Risk.",
+    "summary": "On Ethereum, Base, World Chain, BSC, Polygon and Gnosis, the issuer EOA can directly mint and upgrade WMXN. The 4-of-7 Safe administers those tokens and has direct mint and upgrade rights on Arc and HyperEVM. HyperEVM has a different owner roster. The fixed-destination LimitedMinter has a mutable daily limit. The issuer can mint outside it. Bridge operators are assessed separately.",
     "upgradeability": {
       "model": "uups",
       "deploymentRefs": [
@@ -27,8 +27,8 @@
       ],
       "canChangeMintLogic": true,
       "controlRef": "Ripio shared WMXN admin and MINTER_ROLE holder (EOA)",
-      "observedAt": "2026-08-16",
-      "observedBlock": 25770925,
+      "observedAt": "2026-12-12",
+      "observedBlock": 26613790,
       "sources": [
         {
           "label": "Ethereum WMXN proxy and verified UUPS implementation",
@@ -41,6 +41,14 @@
         {
           "label": "Ethereum PublicNode RPC",
           "url": "https://ethereum.publicnode.com"
+        },
+        {
+          "label": "Verified LatamStable implementation",
+          "url": "https://worldchain-mainnet.explorer.alchemy.com/api/v2/smart-contracts/0x425abec6165c83d30fcf81ec66635c6c7ee2bbf7"
+        },
+        {
+          "label": "Verified LatamStable implementation with compliance roles",
+          "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x425abec6165c83d30fcf81ec66635c6c7ee2bbf7"
         }
       ]
     },
@@ -62,11 +70,11 @@
         "directMintAbility": "direct",
         "canRaiseCap": "unknown",
         "modulesOrGuardsStatus": "none-detected",
-        "observedAt": "2026-10-01",
-        "evidence": "At Ethereum block 25770925, Base block 50066834, Worldchain block 33793694, BSC block 116360770, Polygon block 92145385, and Gnosis block 47762454 (all 2026-08-16 UTC), issuer EOA 0x466c02e2cc67b81a696af5afdb61605c41fe247b held MINTER_ROLE on each reviewed native WMXN deployment. The verified LatamStable source gives the same EOA the immediate UPGRADER_ROLE path, and the EOA has no contract code where checked. Celo is excluded from this native control because its current role graph is representation-like. Rechecked on 2026-10-01: MINTER_ROLE, UPGRADER_ROLE and PAUSER_ROLE remain granted at Ethereum block 26096091, Base block 52025882, Worldchain block 35752737, Polygon block 94757316 and Gnosis block 48529969; all three are absent on Celo at block 78940356. BSC role rechecks returned unavailable historical state, so its prior observation is retained rather than refreshed."
+        "observedAt": "2026-12-12",
+        "evidence": "At Ethereum 26613790, Base 69427600, World Chain 38869771, BSC 138906819, Polygon 98913119, Gnosis 49750010, hasRole returned true for DEFAULT_ADMIN_ROLE, MINTER_ROLE, PAUSER_ROLE and UPGRADER_ROLE on WMXN. eth_getCode returned 0x. Both verified LatamStable revisions allow direct minting without a supply limit and authorize UUPS upgrades through UPGRADER_ROLE."
       },
       {
-        "chain": "ethereum",
+        "chain": "multichain",
         "address": "0x2b839174fe62466067c22e2a4c8054071f9d8d68",
         "deploymentRefs": [
           "ethereum:0x337e7456b420bd3481e7fa61fa9850343d610d34",
@@ -99,30 +107,258 @@
           "guard": "0x0000000000000000000000000000000000000000",
           "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
           "version": "1.4.1",
-          "observedBlock": 25770925,
-          "observedAt": "2026-08-16",
-          "source": "onchain"
+          "source": "onchain",
+          "observedAt": "2026-12-12",
+          "observedBlock": 26613790
         },
-        "evidence": "At Ethereum block 25770925, hasRole(DEFAULT_ADMIN_ROLE) returned true on WMXN. The current 4-of-7 Safe owner set is 0xf7104ad39080c53e2c8c74a34c34e622d8abe2c5, 0x5ca3f8eeba12d83408fc097c2dad79212456f20f, 0x5b72e13f78feb8f5b44392f2e32940d4f37fa313, 0x23cec92f92bde95e401f0a2b50b072a6069dfbd5, 0x9850b4f631f1cae37bb1c42c8004ffc2cd31dcbe, 0x00a74411ddbc50c04353543d5d3f4296936da645, and 0xa40d7d22873001f0140d76afc0ff0779e4210ed0. The prior on-chain Safe read found no enabled modules and no guard; the bridge adapter is not counted in this native control."
+        "evidence": "At Ethereum 26613790, Base 69427600, World Chain 38869771, BSC 138906819, Polygon 98913119, Gnosis 49750010, the Safe held DEFAULT_ADMIN_ROLE, without a direct mint or upgrade grant. getOwners included 0x5ca3f8eeba12d83408fc097c2dad79212456f20f. That ownership survives the account’s separate operator change. getThreshold returned 4, getModulesPaginated returned an empty page ending at the sentinel and the guard slot was zero. The Safe block field identifies the Ethereum read. The Ethereum singleton was 0x41675c099f32341bf84bfc5382af534df5c7461a. The other five used 0x29fcb43b46531bca003ddc8fcb67ffe91900c762.",
+        "observedAt": "2026-12-12"
       },
       {
-        "chain": "ethereum",
+        "chain": "arc",
+        "address": "0x2b839174fe62466067c22e2a4c8054071f9d8d68",
+        "deploymentRefs": [
+          "arc:0x337e7456b420bd3481e7fa61fa9850343d610d34"
+        ],
+        "label": "Ripio WMXN Safe multisig (Arc direct MINTER_ROLE and UPGRADER_ROLE)",
+        "role": "direct-minter",
+        "authorityType": "safe",
+        "directMintAbility": "direct",
+        "canRaiseCap": "unknown",
+        "threshold": 4,
+        "signerCount": 7,
+        "safe": {
+          "owners": [
+            "0xf7104ad39080c53e2c8c74a34c34e622d8abe2c5",
+            "0x5ca3f8eeba12d83408fc097c2dad79212456f20f",
+            "0x5b72e13f78feb8f5b44392f2e32940d4f37fa313",
+            "0x23cec92f92bde95e401f0a2b50b072a6069dfbd5",
+            "0x9850b4f631f1cae37bb1c42c8004ffc2cd31dcbe",
+            "0x00a74411ddbc50c04353543d5d3f4296936da645",
+            "0xa40d7d22873001f0140d76afc0ff0779e4210ed0"
+          ],
+          "threshold": 4,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
+          "masterCopy": "0x29fcb43b46531bca003ddc8fcb67ffe91900c762",
+          "version": "1.4.1",
+          "source": "onchain",
+          "observedAt": "2026-12-12",
+          "observedBlock": 35969221
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "observedAt": "2026-12-12",
+        "observedBlock": 35969221,
+        "sources": [
+          {
+            "label": "Arc role and configuration reads at 35969221",
+            "url": "https://rpc.mainnet.arc.io"
+          },
+          {
+            "label": "Verified LatamStable implementation with compliance roles",
+            "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x425abec6165c83d30fcf81ec66635c6c7ee2bbf7"
+          }
+        ],
+        "evidence": "At Arc 35969221, the 4-of-7 Safe held DEFAULT_ADMIN_ROLE, MINTER_ROLE, UPGRADER_ROLE and PAUSER_ROLE. getOwners returned 0xf7104ad39080c53e2c8c74a34c34e622d8abe2c5 as the first owner. The module list was empty and the guard slot was zero."
+      },
+      {
+        "chain": "arc",
+        "address": "0x2b839174fe62466067c22e2a4c8054071f9d8d68",
+        "deploymentRefs": [
+          "arc:0x337e7456b420bd3481e7fa61fa9850343d610d34"
+        ],
+        "label": "Ripio WMXN Arc UUPS upgrade Safe",
+        "role": "proxy-admin",
+        "authorityType": "safe",
+        "directMintAbility": "upgrade-only",
+        "threshold": 4,
+        "signerCount": 7,
+        "safe": {
+          "owners": [
+            "0xf7104ad39080c53e2c8c74a34c34e622d8abe2c5",
+            "0x5ca3f8eeba12d83408fc097c2dad79212456f20f",
+            "0x5b72e13f78feb8f5b44392f2e32940d4f37fa313",
+            "0x23cec92f92bde95e401f0a2b50b072a6069dfbd5",
+            "0x9850b4f631f1cae37bb1c42c8004ffc2cd31dcbe",
+            "0x00a74411ddbc50c04353543d5d3f4296936da645",
+            "0xa40d7d22873001f0140d76afc0ff0779e4210ed0"
+          ],
+          "threshold": 4,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
+          "masterCopy": "0x29fcb43b46531bca003ddc8fcb67ffe91900c762",
+          "version": "1.4.1",
+          "source": "onchain",
+          "observedAt": "2026-12-12",
+          "observedBlock": 35969221
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "observedAt": "2026-12-12",
+        "observedBlock": 35969221,
+        "sources": [
+          {
+            "label": "Arc role and configuration reads at 35969221",
+            "url": "https://rpc.mainnet.arc.io"
+          },
+          {
+            "label": "Verified LatamStable implementation with compliance roles",
+            "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x425abec6165c83d30fcf81ec66635c6c7ee2bbf7"
+          }
+        ],
+        "evidence": "At Arc 35969221 the implementation slot resolved to 0x425abec6165c83d30fcf81ec66635c6c7ee2bbf7. The Safe held UPGRADER_ROLE. The verified implementation requires this role to replace the mint logic."
+      },
+      {
+        "chain": "hyperevm",
+        "address": "0x2b839174fe62466067c22e2a4c8054071f9d8d68",
+        "deploymentRefs": [
+          "hyperevm:0x337e7456b420bd3481e7fa61fa9850343d610d34"
+        ],
+        "label": "Ripio WMXN Safe multisig (HyperEVM direct MINTER_ROLE and UPGRADER_ROLE)",
+        "role": "direct-minter",
+        "authorityType": "safe",
+        "directMintAbility": "direct",
+        "canRaiseCap": "unknown",
+        "threshold": 4,
+        "signerCount": 7,
+        "safe": {
+          "owners": [
+            "0x067823401127ca6647481c68011805b90d42231e",
+            "0x5ca3f8eeba12d83408fc097c2dad79212456f20f",
+            "0x5b72e13f78feb8f5b44392f2e32940d4f37fa313",
+            "0x23cec92f92bde95e401f0a2b50b072a6069dfbd5",
+            "0x9850b4f631f1cae37bb1c42c8004ffc2cd31dcbe",
+            "0x00a74411ddbc50c04353543d5d3f4296936da645",
+            "0xa40d7d22873001f0140d76afc0ff0779e4210ed0"
+          ],
+          "threshold": 4,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
+          "masterCopy": "0x29fcb43b46531bca003ddc8fcb67ffe91900c762",
+          "version": "1.4.1",
+          "source": "onchain",
+          "observedAt": "2026-12-12",
+          "observedBlock": 53698900
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "observedAt": "2026-12-12",
+        "observedBlock": 53698900,
+        "sources": [
+          {
+            "label": "HyperEVM role and configuration reads at 53698900",
+            "url": "https://api-hyperliquid-mainnet-evm.n.dwellir.com"
+          },
+          {
+            "label": "Verified LatamStable implementation with compliance roles",
+            "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x425abec6165c83d30fcf81ec66635c6c7ee2bbf7"
+          }
+        ],
+        "evidence": "At HyperEVM 53698900, the 4-of-7 Safe held DEFAULT_ADMIN_ROLE, MINTER_ROLE, UPGRADER_ROLE and PAUSER_ROLE. getOwners returned 0x067823401127ca6647481c68011805b90d42231e as the first owner. The module list was empty and the guard slot was zero."
+      },
+      {
+        "chain": "hyperevm",
+        "address": "0x2b839174fe62466067c22e2a4c8054071f9d8d68",
+        "deploymentRefs": [
+          "hyperevm:0x337e7456b420bd3481e7fa61fa9850343d610d34"
+        ],
+        "label": "Ripio WMXN HyperEVM UUPS upgrade Safe",
+        "role": "proxy-admin",
+        "authorityType": "safe",
+        "directMintAbility": "upgrade-only",
+        "threshold": 4,
+        "signerCount": 7,
+        "safe": {
+          "owners": [
+            "0x067823401127ca6647481c68011805b90d42231e",
+            "0x5ca3f8eeba12d83408fc097c2dad79212456f20f",
+            "0x5b72e13f78feb8f5b44392f2e32940d4f37fa313",
+            "0x23cec92f92bde95e401f0a2b50b072a6069dfbd5",
+            "0x9850b4f631f1cae37bb1c42c8004ffc2cd31dcbe",
+            "0x00a74411ddbc50c04353543d5d3f4296936da645",
+            "0xa40d7d22873001f0140d76afc0ff0779e4210ed0"
+          ],
+          "threshold": 4,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
+          "masterCopy": "0x29fcb43b46531bca003ddc8fcb67ffe91900c762",
+          "version": "1.4.1",
+          "source": "onchain",
+          "observedAt": "2026-12-12",
+          "observedBlock": 53698900
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "observedAt": "2026-12-12",
+        "observedBlock": 53698900,
+        "sources": [
+          {
+            "label": "HyperEVM role and configuration reads at 53698900",
+            "url": "https://api-hyperliquid-mainnet-evm.n.dwellir.com"
+          },
+          {
+            "label": "Verified LatamStable implementation with compliance roles",
+            "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x425abec6165c83d30fcf81ec66635c6c7ee2bbf7"
+          }
+        ],
+        "evidence": "At HyperEVM 53698900 the implementation slot resolved to 0x425abec6165c83d30fcf81ec66635c6c7ee2bbf7. The Safe held UPGRADER_ROLE. The verified implementation requires this role to replace the mint logic."
+      },
+      {
+        "chain": "arc",
+        "address": "0x466c02e2cc67b81a696af5afdb61605c41fe247b",
+        "deploymentRefs": [
+          "arc:0x337e7456b420bd3481e7fa61fa9850343d610d34"
+        ],
+        "label": "Ripio WMXN Arc token administrator",
+        "role": "minter-admin",
+        "authorityType": "eoa",
+        "directMintAbility": "can-authorize",
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-12",
+        "observedBlock": 35969221,
+        "sources": [
+          {
+            "label": "Arc role and configuration reads at 35969221",
+            "url": "https://rpc.mainnet.arc.io"
+          },
+          {
+            "label": "Verified LatamStable implementation with compliance roles",
+            "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x425abec6165c83d30fcf81ec66635c6c7ee2bbf7"
+          }
+        ],
+        "evidence": "At Arc block 35969221 this account had no code and held DEFAULT_ADMIN_ROLE. It could grant roles but did not directly hold MINTER_ROLE or UPGRADER_ROLE."
+      },
+      {
+        "chain": "multichain",
         "address": "0xD168CFbBE260D48cd119497a9a2eE8482080C5E7",
         "deploymentRefs": [
           "ethereum:0x337e7456b420bd3481e7fa61fa9850343d610d34",
           "bsc:0x337e7456b420bd3481e7fa61fa9850343d610d34",
           "polygon:0x337e7456b420bd3481e7fa61fa9850343d610d34",
-          "gnosis:0x337e7456b420bd3481e7fa61fa9850343d610d34"
+          "gnosis:0x337e7456b420bd3481e7fa61fa9850343d610d34",
+          "arc:0x337e7456b420bd3481e7fa61fa9850343d610d34"
         ],
-        "label": "Ripio WMXN Ethereum minter-router contract",
+        "label": "Ripio WMXN fixed-destination LimitedMinter",
         "role": "direct-minter",
         "authorityType": "contract",
         "directMintAbility": "direct",
         "canRaiseCap": "unknown",
         "modulesOrGuardsStatus": "none-detected",
-        "observedAt": "2026-10-01",
-        "observedBlock": 26096091,
-        "evidence": "At the reviewed role reads, fixed-destination LimitedMinter 0xD168CFbBE260D48cd119497a9a2eE8482080C5E7 held WMXN MINTER_ROLE on Ethereum, BSC, Polygon, and Gnosis, but not on Base or Worldchain. Its verified AccessControl path is administered by the Ripio issuer EOA and Safe; it remains a separate fixed-destination issuer facility and is not the cross-chain LimitedMinterBridge adapter. At Ethereum block 26096091 on 2026-10-01, WMXN hasRole(MINTER_ROLE, LimitedMinter) returned true and tokenConfigs(WMXN) returned destination 0xb6c9e6451a4b4f65249f60de4fd12da1088a2807, dailyMaxMint 650000000000000000000000, exists true. This current observation is Ethereum-specific; historical grants on other chains are not re-dated."
+        "observedAt": "2026-12-12",
+        "evidence": "At Ethereum 26613790, BSC 138906819, Polygon 98913119, Gnosis 49750010, Arc 35969221, the token granted MINTER_ROLE to LimitedMinter. tokenConfigs confirmed registration, destination and limit. All five facilities were unpaused. getRoleMembers showed 0x9e6475c19da6c1e3eb8e9d408cefd1fb511e1d8b on each. The issuer EOA can also call the four original facilities and 0xa5970b0b35f2c1facf55c08bd2be936cdfbfddc2 can call the Ethereum one. On Arc the other callers are the issuer EOA and the Safe. The issuer EOA and the Safe administer the four original facilities. Both also administer the Arc facility.",
+        "capDescription": "Token administrators can change the 650,000 WMXN daily limit and fixed destination 0xb6c9e6451a4b4f65249f60de4fd12da1088a2807.",
+        "sources": [
+          {
+            "label": "Verified Ethereum LimitedMinter source",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xd168cfbbe260d48cd119497a9a2ee8482080c5e7"
+          },
+          {
+            "label": "Verified LimitedMinter source on Celo",
+            "url": "https://celo.blockscout.com/api/v2/smart-contracts/0xd168cfbbe260d48cd119497a9a2ee8482080c5e7"
+          }
+        ]
       }
     ],
     "economicCapSemantics": "unbounded",
@@ -157,9 +393,41 @@
         {
           "label": "Ripio wFIAT current attestations and releases",
           "url": "https://www.ripio.com/en/wfiat"
+        },
+        {
+          "label": "Ethereum block 26613790 (0x88c5caa3816cb6d22d4a08f2288bb4b6cc602d674f45cbdf70c809cec2bf0037, 2026-12-12T11:15:11Z), read 11:46:43.437–11:50:34.325 UTC",
+          "url": "https://api-ethereum-mainnet.n.dwellir.com"
+        },
+        {
+          "label": "Base block 69427600 (0xb42bfd7662aa9491b476eb2f7ae2c803af3eb4143937ff978d8a2cda7e73e7be, 2026-12-12T11:44:55Z), read 11:46:50.122–11:50:35.006 UTC",
+          "url": "https://api-base-mainnet-archive.n.dwellir.com"
+        },
+        {
+          "label": "World Chain block 38869771 (0x39828f00154862efea55dcd4c5dc7c6ddcc6362b7dfaa31d05e8a3fd78b6920d, 2026-12-12T11:33:01Z), read 11:47:08.592–11:50:35.727 UTC",
+          "url": "https://api-worldchain-mainnet.n.dwellir.com"
+        },
+        {
+          "label": "BSC block 138906819 (0x8d7b407928bced5e5bff4fa8ec324752f99c32fe413c5b2ac601b7fceb49282b, 2026-12-12T11:33:39Z), read 11:46:38.257–11:50:34.298 UTC",
+          "url": "https://bnb-mainnet.g.alchemy.com/v2/"
+        },
+        {
+          "label": "Polygon block 98913119 (0x57ed68316a4e84c407aa532dc411e8b09742852a90ab0d06cdc7a9c248fabc00, 2026-12-12T11:33:12Z), read 11:46:44.596–11:50:34.917 UTC",
+          "url": "https://polygon-mainnet.g.alchemy.com/v2/"
+        },
+        {
+          "label": "Gnosis block 49750010 (0xb11ba9ed6d93afed617bf9ec07da49c4dc5607cd0e069ef0c9c3489cf20883be, 2026-12-12T11:37:00Z), read 11:46:56.811–11:50:36.432 UTC",
+          "url": "https://api-gnosis-mainnet.n.dwellir.com"
+        },
+        {
+          "label": "Arc block 35969221 (0xb38901e73a35bc5ef011f8fccef076caa9f9185ec5399659871214fcd83814de, 2026-12-12T11:46:18Z), read 11:48:10.117–11:50:34.145 UTC",
+          "url": "https://rpc.mainnet.arc.io"
+        },
+        {
+          "label": "HyperEVM block 53698900 (0xb6e2eed9dde31f6ff5a0ac99fa3e2dd961c9b93f4a4726e8b8b296d5b68de22d, 2026-12-12T11:42:47Z), read 11:47:08.700–11:50:37.943 UTC",
+          "url": "https://api-hyperliquid-mainnet-evm.n.dwellir.com"
         }
       ],
-      "evidence": "Current native-scope review on 2026-08-16 found issuer EOA 0x466c02e2cc67b81a696af5afdb61605c41fe247b with MINTER_ROLE and immediate UUPS UPGRADER_ROLE on the six independent Ethereum, Base, Worldchain, BSC, Polygon, and Gnosis deployments. The 4-of-7 Safe 0x2b839174fe62466067c22e2a4c8054071f9d8d68 remains DEFAULT_ADMIN_ROLE on the native routes; its current Ethereum read at block 25770925 returned the refreshed owner set recorded above. LatamStable.mint() has no intrinsic supply ceiling, so the native issuer posture remains unbounded. The separate fixed-destination LimitedMinter is retained only on its currently authorized native deployments. LimitedMinterBridge arbitrary-recipient bridge minting, daily limits, pause, BridgeDeposit/operator controls, and the Celo representation are intentionally excluded from Mint Authority and retained in bridgeRouteRisk. Supervision review (2026-08-08): wMXN has its own independent certification - Pablo Eduardo Soto, CPA (CPCECABA Vol. 275 Folio 153) reconciled 518,689 wMXN outstanding across six chains against MXN 937,364.13 in a Mexican bank account as of 2026-03-31 - so reserve evidence is attestation-backed. Reconciliation stays unknown because Ripio labels it the first attestation of wMXN collateral, the whitepaper's cadence language is permissive, and later-period certifications return 404. No prudential regime applies to the unnamed Ripio group affiliate that issues wFIAT.",
+      "evidence": "On December 12, 2026, EIP-1967 slot and runtime code reads matched the verified LatamStable implementations at 0x425abec6165c83d30fcf81ec66635c6c7ee2bbf7. Ethereum, Base and World Chain use the earlier revision. The other reviewed proxies use the compliance revision. Neither BridgeDeposit operator nor 0x5ca3f8ee held direct token admin, mint or upgrade roles on the listed native deployments. The operator rotation leaves the issuer’s uncapped mint path in place. The token does not enumerate roles. These hasRole checks cover named accounts and do not establish exhaustive membership or key custody. Supervision review (2026-08-08): wMXN has its own independent certification - Pablo Eduardo Soto, CPA (CPCECABA Vol. 275 Folio 153) reconciled 518,689 wMXN outstanding across six chains against MXN 937,364.13 in a Mexican bank account as of 2026-03-31 - so reserve evidence is attestation-backed. Reconciliation stays unknown because Ripio labels it the first attestation of wMXN collateral, the whitepaper's cadence language is permissive, and later-period certifications return 404. No prudential regime applies to the unnamed Ripio group affiliate that issues wFIAT.",
       "reviewer": "Claude Phase 0c continuation; Sol economic-posture batch 2026-08-15; Codex reconciliation wave 1 2026-08-15",
       "reviewedAt": "2026-08-16",
       "disposition": "scoreable"

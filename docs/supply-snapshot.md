@@ -690,6 +690,17 @@ DefiLlama's zero Polygon, Monad and Tempo rows for SOFID are coverage leads, not
 
 ## Chain Dropout Guard
 
+**MegaUSD on Ethereum, December 2026.** A [500,000 USDM burn](https://etherscan.io/tx/0xc92dae09beb5e78a5720b2dca7231ffee9011f750ab10bf93f880e2719b8dd53) and a [1,608,771.04 USDM burn](https://etherscan.io/tx/0x9eb327475997343a28ecd8a8bfc93566e5d843c2602c694c33fac5fdee6388f4) explain the drop from 2,110,209.9534561386 to 1,438.9134561386 USDM. The guard accepts the provider's observed Ethereum amount only within the reviewed $1,425–$1,435 interval. The burns supply evidence for that review. They do not replace the provider aggregate.
+
+The December 12 review used Ethereum `eth_call` for `totalSupply()` at the following pins. [Alchemy](https://eth-mainnet.g.alchemy.com/v2/) also returned the matching burn receipts at 11:29:51.928 and 11:29:52.342 UTC. [PublicNode](https://ethereum-rpc.publicnode.com) returned 1,438.9135221386 USDM at the final pin.
+
+| Ethereum block | Block time UTC | Hash | Provider and read time UTC |
+| --- | --- | --- | --- |
+| 26608526 | Dec 11 17:39:47 | `0x911776b317cf7c5840d36470d0a40b706ff15c1a0375024096b9181f91d20fcc` | Alchemy 11:29:49.880 |
+| 26608527 | Dec 11 17:39:59 | `0x6d15e16600c9fbf2ff7caee36a34624aed7c68ba7c8639f61ac51216bec79077` | Alchemy 11:29:50.311 |
+| 26608546 | Dec 11 17:43:47 | `0x452f3699ad56d6e7bfbd6573ef8bd92cce95e6e5d688c415febf79eebe8a58f2` | Alchemy 11:29:51.144 |
+| 26613792 | Dec 12 11:15:35 | `0x9753ecdfd5628ab2793623118c3deaf09e1dc148ac8d9860ba0316151dbe13ba` | PublicNode 11:30:18.800 |
+
 The guard closes a specific blind spot: a chain can collapse or disappear while the asset aggregate stays positive, so whole-asset zero repair and absent-chain gap-fill alone do not detect it. This section owns detection and release; structured Pricing history retains the original regression chronology.
 
 **DOLA circulating perimeter (Pricing v7.5).** DefiLlama excludes unborrowed FiRM market liquidity, anDOLA and Fed farmer inventory from circulating DOLA. A pinned Ethereum read at block 26,526,483 found 133,493,118.24 DOLA gross and 76,167,245.62 held by FiRM markets and anDOLA. The remainder, 57,325,872.62 DOLA, matches [Inverse's circulation endpoint](https://www.inverse.finance/api/dola/circulating-supply) and corroborates [DefiLlama's revised perimeter](https://github.com/DefiLlama/peggedassets-server/pull/1036). The provisional cutover is 2026-11-30 at 12:00 UTC. The reviewed release requires an observed Ethereum value of $47M–$63M that passes the fill-price check. A collapse that fails either check stays on the guard’s quarantine path. Comparisons that cross the asset-scoped cutover are withheld.
@@ -702,6 +713,9 @@ The guard evaluates the union of present chain identities and known material/qua
 recoverable identities in the last accepted publication. An omitted row (even an empty current chain map) is reintroduced
 with `current: null` and passes through the same repair, attribution-ambiguity and carry-ceiling rules. Provider omission
 alone never releases a quarantine or advances its first-detection clock; an explicit reviewed omitted-chain release follows the rule below.
+A pair keyed by an unregistered label (`label:<chainLabel>`) is rekeyed to the chain ID once that label resolves to a
+registered chain, keeping its baseline and clocks; if the chain already has its own pair, the label pair is dropped. Left
+under the label it would read as an omitted identity and null the registered row (USDC Elysium, December 2026).
 
 A fill-default incident also withholds same-provider low-chart releases: its rescaled daily history cannot establish a lower baseline for an unresolved chain.
 

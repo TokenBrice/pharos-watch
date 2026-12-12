@@ -87,6 +87,7 @@ const ADAPTER_KEYS = [
   "rlusd-independent-assurance",
   "sgforge-coinvertible",
   "saturn-pyusdx",
+  "saturn-susdat",
   "sbc-independent-assurance",
   "solstice-attestation",
   "single-asset",

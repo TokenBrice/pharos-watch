@@ -285,6 +285,19 @@ export const REVIEWED_CHAIN_SUPPLY_COLLAPSES: readonly ReviewedChainSupplyCollap
     reviewedChainUsdRange: [1_500_000, 3_000_000],
     evidenceUrl: "https://explore.tempo.xyz/token/0x20c0000000000000000000000000000000000000",
   },
+  // MegaUSD Ethereum, 2026-12-11: totalSupply() fell from 2,110,209.9534561386 USDM at block
+  // 26608526 to 1,438.9134561386 at 26608546. Burns of 500,000 at 26608527
+  // (https://etherscan.io/tx/0xc92dae09beb5e78a5720b2dca7231ffee9011f750ab10bf93f880e2719b8dd53)
+  // and 1,608,771.04 at 26608546 account for the entire drop. Finalized block 26613792
+  // (2026-12-12 11:15:35 UTC) reads 1,438.9135221386 USDM, matching DefiLlama detail 342.
+  // Accept only the observed Ethereum level ($1,429.47), leaving the provider aggregate intact.
+  {
+    assetId: "usdm-mega", chainId: "ethereum",
+    policy: "accept-observed-collapse",
+    reviewedAt: Date.parse("2026-12-12T11:32:00Z") / 1000,
+    reviewedChainUsdRange: [1_425, 1_435],
+    evidenceUrl: "https://etherscan.io/tx/0x9eb327475997343a28ecd8a8bfc93566e5d843c2602c694c33fac5fdee6388f4",
+  },
   // GHO, 2026-11-13: not a dropout. DefiLlama peggedassets-server PR #987 (merged 2026-11-12
   // 08:05 UTC) reports GHO pre-minted into Aave's GhoReserve contracts and unborrowed
   // GhoDirectMinter liquidity as unreleased. Recomputed from chain state at Ethereum block 26404723,

@@ -1,7 +1,7 @@
 import { sha256HexFromBytes } from "@shared/lib/sha256";
 import type { XautLockMintObservation, XautRepresentationGroupSupplyAttributionV2 } from "@shared/types/safety-score-v9-supply-attribution";
 import { throwIfAborted } from "../abort";
-import { decodeNonZeroAddressWord, decodeStrictAddressWord } from "../evm-abi-codec";
+import { decodeNonZeroAddressWord } from "../evm-abi-codec";
 import { getChainRpc, hasRegistryRpc, type ChainRpcConfig } from "../chain-registry";
 import { fetchTextWithRetry } from "../fetch-retry";
 import {
@@ -636,7 +636,8 @@ export async function readXautLockMintState(
   const peers: Record<number, string | null> = {};
   input.peerEids?.forEach((eid, index) => {
     const result = results[peerOffset + index];
-    peers[eid] = result?.success ? decodeStrictAddressWord(result.returnData) : null;
+    // peers(uint32) is bytes32. Solana and TON use all 32 bytes.
+    peers[eid] = decodeEvmUint256(result) === null ? null : result!.returnData.toLowerCase();
   });
   return { status: "observed", state, peers };
 }

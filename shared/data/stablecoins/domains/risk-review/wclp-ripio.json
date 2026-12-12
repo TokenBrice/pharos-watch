@@ -50,7 +50,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "issuer-native-burn-mint",
-    "summary": "WCLP now has ten registered issuer-listed deployments. Nine are reviewed native local-mint/burn liabilities, including Arc, HyperEVM, and the newly promoted Tempo TIP-20 deployment; the Celo issuer-operated direct-burn/mint representation is preserved. Local native issuance and Ripio's reviewed BridgeDeposit/LimitedMinterBridge (Tip20BridgeDeposit/Tip20LimitedMinterBridge on Tempo) rail do not conserve canonical escrow. Tempo's Tip20BridgeDeposit and Tip20LimitedMinterBridge controls are structured below; no static supply shares or favorable zero-supply exclusions are authored.",
+    "summary": "WCLP now has ten registered issuer-listed deployments. Nine are reviewed native local-mint/burn liabilities, including Arc, HyperEVM, and the newly promoted Tempo TIP-20 deployment; the Celo issuer-operated direct-burn/mint representation is preserved. Local native issuance and Ripio's reviewed BridgeDeposit/LimitedMinterBridge (Tip20BridgeDeposit/Tip20LimitedMinterBridge on Tempo) rail do not conserve canonical escrow. Tempo's Tip20BridgeDeposit and Tip20LimitedMinterBridge controls are structured below; no static supply shares or favorable zero-supply exclusions are authored. On December 12, 2026, BridgeDeposit on Ethereum, Base, World Chain, BSC, Polygon, Gnosis, Celo, Arc allowed either the continuing 0xbc924f70 account or a 2-of-2 Safe at 0xb7747743 to fulfill transfers. The adapter limit was 4,750,000 WCLP per day on each. The 4-of-7 administrator Safe still included 0x5ca3f8ee as one owner.",
     "reviewedAt": "2026-12-06",
     "reviewer": "Wave 2B bridge-route curation 2026-12-06 (W2B-BRDG-UNRES-2); prior census: Sol curation campaign 2026-10-09 (W3ReadmitRipio)",
     "confidence": "probable",
@@ -62,7 +62,7 @@
         "bridgeTypes": [
           "burn-mint"
         ],
-        "note": "Ripio's official BridgeDeposit, LimitedMinterBridge, and LimitedMinter sources define issuer-operated burn/mint infrastructure; the Celo deployment and its live contract/operator binding were verified on 2026-08-28."
+        "note": "On December 12, 2026, routeConfigs enabled the other seven destinations among Ethereum, Base, World Chain, BSC, Polygon, Gnosis, Celo and Arc on each listed BridgeDeposit checked for WCLP. Base also enabled chain 4217. These are local settings. They do not establish settlement or add a destination to the catalog. HyperEVM lacked token registration and the adapter mint grant."
       }
     ],
     "sources": [
@@ -109,6 +109,42 @@
       {
         "label": "Ripio bridge deployment directory (Tempo chainId 4217 Tip20BridgeDeposit and Tip20LimitedMinterBridge; rechecked 2026-12-06)",
         "url": "https://bridge.ripio.com/developers"
+      },
+      {
+        "label": "Ethereum block 26613790 (0x88c5caa3816cb6d22d4a08f2288bb4b6cc602d674f45cbdf70c809cec2bf0037, 2026-12-12T11:15:11Z), read 11:46:41.560–11:49:59.169 UTC",
+        "url": "https://api-ethereum-mainnet.n.dwellir.com"
+      },
+      {
+        "label": "Base block 69427600 (0xb42bfd7662aa9491b476eb2f7ae2c803af3eb4143937ff978d8a2cda7e73e7be, 2026-12-12T11:44:55Z), read 11:46:48.237–11:49:59.196 UTC",
+        "url": "https://api-base-mainnet-archive.n.dwellir.com"
+      },
+      {
+        "label": "World Chain block 38869771 (0x39828f00154862efea55dcd4c5dc7c6ddcc6362b7dfaa31d05e8a3fd78b6920d, 2026-12-12T11:33:01Z), read 11:47:06.712–11:49:09.456 UTC",
+        "url": "https://api-worldchain-mainnet.n.dwellir.com"
+      },
+      {
+        "label": "BSC block 138906819 (0x8d7b407928bced5e5bff4fa8ec324752f99c32fe413c5b2ac601b7fceb49282b, 2026-12-12T11:33:39Z), read 11:46:36.457–11:48:59.238 UTC",
+        "url": "https://bnb-mainnet.g.alchemy.com/v2/"
+      },
+      {
+        "label": "Polygon block 98913119 (0x57ed68316a4e84c407aa532dc411e8b09742852a90ab0d06cdc7a9c248fabc00, 2026-12-12T11:33:12Z), read 11:46:42.805–11:49:04.255 UTC",
+        "url": "https://polygon-mainnet.g.alchemy.com/v2/"
+      },
+      {
+        "label": "Gnosis block 49750010 (0xb11ba9ed6d93afed617bf9ec07da49c4dc5607cd0e069ef0c9c3489cf20883be, 2026-12-12T11:37:00Z), read 11:46:54.928–11:49:14.540 UTC",
+        "url": "https://api-gnosis-mainnet.n.dwellir.com"
+      },
+      {
+        "label": "Celo block 85174977 (0x3c734a920d32461cac605cc43a174ed07d746484f69559869ac8a4bc143d0b8a, 2026-12-12T11:42:15Z), read 11:47:01.605–11:49:19.615 UTC",
+        "url": "https://api-celo-mainnet-archive.n.dwellir.com"
+      },
+      {
+        "label": "Arc block 35969221 (0xb38901e73a35bc5ef011f8fccef076caa9f9185ec5399659871214fcd83814de, 2026-12-12T11:46:18Z), read 11:48:10.117–11:48:57.646 UTC",
+        "url": "https://rpc.mainnet.arc.io"
+      },
+      {
+        "label": "HyperEVM block 53698900 (0xb6e2eed9dde31f6ff5a0ac99fa3e2dd961c9b93f4a4726e8b8b296d5b68de22d, 2026-12-12T11:42:47Z), read 11:47:08.700–11:49:24.717 UTC",
+        "url": "https://api-hyperliquid-mainnet-evm.n.dwellir.com"
       }
     ],
     "routes": [
@@ -322,7 +358,8 @@
           "eoa:celo:0x5ca3f8eeba12d83408fc097c2dad79212456f20f",
           "eoa:celo:0x9e6475c19da6c1e3eb8e9d408cefd1fb511e1d8b",
           "operator:celo:0xbc924f707ca021f9b220088afe56c85b9cb43085",
-          "safe:celo:0x2b839174fe62466067c22e2a4c8054071f9d8d68"
+          "safe:celo:0x2b839174fe62466067c22e2a4c8054071f9d8d68",
+          "safe:celo:0xb7747743042d3b14d4344f17cbec9db0da771f8d"
         ],
         "observedAt": "2026-08-28",
         "observedBlock": 75967600,
@@ -478,36 +515,39 @@
         "controllerAddress": "0x46167cb034fec6cec46caed4f61281f5aa0eb0e6",
         "failureDomainKeys": [
           "protocol:ripio-limited-minter-bridge",
+          "contract:ethereum:0x465e642387d3d73a57cdc1368ffa53a800ba5d47",
           "contract:ethereum:0x46167cb034fec6cec46caed4f61281f5aa0eb0e6",
-          "contract:ethereum:0x61d450a098b6a7f69fc4b98ce68198fe59768651",
           "eoa:ethereum:0x466c02e2cc67b81a696af5afdb61605c41fe247b",
-          "safe:ethereum:0x2b839174fe62466067c22e2a4c8054071f9d8d68"
+          "safe:ethereum:0x2b839174fe62466067c22e2a4c8054071f9d8d68",
+          "operator:ethereum:0xbc924f707ca021f9b220088afe56c85b9cb43085",
+          "safe:ethereum:0xb7747743042d3b14d4344f17cbec9db0da771f8d"
         ],
         "authorityType": "contract",
         "modulesOrGuardsStatus": "not-applicable",
-        "capDescription": "At Ethereum block 26095805 on 2026-10-01, tokenConfigs returned a 4,750,000 WCLP daily limit and exists=true. The prior 2026-08-16 review recorded 76,000,000 WCLP. External token administrators can change registration and route limits, while adapter administrators control pause state and arbitrary-recipient mint access.",
+        "capDescription": "Token administrators can change the 4,750,000 WCLP daily limit. The adapter cannot constrain direct native minting.",
         "canRaiseCap": true,
         "routeChecks": {
-          "caps": "Pinned Ethereum tokenConfigs returned dailyMaxMint=4750000000000000000000000 base units (4,750,000 WCLP) and exists=true. The issuer source lets an external token administrator register or unregister WCLP and change this limit.",
-          "trustedPeerOrRemote": "The adapter retains WCLP MINTER_ROLE. At Ethereum block 26095805, its own MINTER_ROLE member count was 2; the prior review had counted zero. Caller identities and remote-message authentication were not established by this count read.",
-          "pausersAdminsUpgraders": "Verified source exposes administrator-controlled token registration, daily-limit changes, minter grants, and pause state."
+          "caps": "Token administrators can change the 4,750,000 WCLP daily limit. The adapter cannot constrain direct native minting.",
+          "trustedPeerOrRemote": "getRoleMembers(MINTER_ROLE) returned BridgeDeposit 0x465e642387d3d73a57cdc1368ffa53a800ba5d47 and direct caller 0x466c02e2cc67b81a696af5afdb61605c41fe247b.",
+          "pausersAdminsUpgraders": "0x466c02e2cc67b81a696af5afdb61605c41fe247b and 0x2b839174fe62466067c22e2a4c8054071f9d8d68 administer adapter roles and pause. Only the external token administrator can change registration and limits."
         },
-        "observedAt": "2026-10-01",
+        "observedAt": "2026-12-12",
         "sources": [
           {
-            "label": "Ripio LimitedMinterBridge source",
-            "url": "https://raw.githubusercontent.com/ripio/latam-stables/main/src/LimitedMinterBridge.sol"
+            "label": "Verified BridgeDeposit source",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x465e642387d3d73a57cdc1368ffa53a800ba5d47"
           },
           {
-            "label": "Ripio latam-stables repository",
-            "url": "https://github.com/ripio/latam-stables"
+            "label": "Verified LimitedMinterBridge source",
+            "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x46167cb034fec6cec46caed4f61281f5aa0eb0e6"
           },
           {
-            "label": "Ethereum JSON-RPC fixed reads",
-            "url": "https://ethereum-rpc.publicnode.com"
+            "label": "Ethereum role and configuration reads at 26613790",
+            "url": "https://api-ethereum-mainnet.n.dwellir.com"
           }
         ],
-        "evidence": "At Ethereum block 26095805 on 2026-10-01, the adapter tokenConfigs call returned an enabled WCLP registration with a 4,750,000-token daily limit, getRoleMemberCount(MINTER_ROLE) returned 2, and paused() returned false. The issuer source retains administrator-controlled registration, limits, pause, and arbitrary-recipient minting; these limits remain raiseable rather than immutable economic caps."
+        "evidence": "WCLP granted MINTER_ROLE to this unpaused adapter. tokenConfigs returned a registered daily limit of 4,750,000 WCLP. Pinned at Ethereum 26613790.",
+        "observedBlock": 26613790
       },
       {
         "id": "wclp-base-limited-minter-bridge",
@@ -515,30 +555,49 @@
         "routeRefs": [
           "base:0x61d450a098b6a7f69fc4b98ce68198fe59768651"
         ],
-        "capabilities": ["bridge-mint", "rate-limit", "admin", "pause"],
+        "capabilities": [
+          "bridge-mint",
+          "rate-limit",
+          "admin",
+          "pause"
+        ],
         "controllerChain": "base",
         "controllerAddress": "0x46167cb034fec6cec46caed4f61281f5aa0eb0e6",
         "failureDomainKeys": [
           "protocol:ripio-limited-minter-bridge",
+          "contract:base:0x465e642387d3d73a57cdc1368ffa53a800ba5d47",
           "contract:base:0x46167cb034fec6cec46caed4f61281f5aa0eb0e6",
-          "contract:base:0x61d450a098b6a7f69fc4b98ce68198fe59768651",
           "eoa:base:0x466c02e2cc67b81a696af5afdb61605c41fe247b",
-          "safe:base:0x2b839174fe62466067c22e2a4c8054071f9d8d68"
+          "safe:base:0x2b839174fe62466067c22e2a4c8054071f9d8d68",
+          "operator:base:0xbc924f707ca021f9b220088afe56c85b9cb43085",
+          "safe:base:0xb7747743042d3b14d4344f17cbec9db0da771f8d"
         ],
         "authorityType": "contract",
         "modulesOrGuardsStatus": "not-applicable",
-        "capDescription": "At pinned Base block 52024165 on 2026-10-01, tokenConfigs returned dailyMaxMint=4750000000000000000000000 base units (4,750,000 WCLP) and exists=true. The issuer source permits external token administrators to change registration and this daily limit.",
+        "capDescription": "Token administrators can change the 4,750,000 WCLP daily limit. The adapter cannot constrain direct native minting.",
         "canRaiseCap": true,
         "routeChecks": {
-          "trustedPeerOrRemote": "The fixed 2026-08-16 role review identified the local adapter as a WCLP minter; active adapter callers were not re-enumerated in this refresh.",
-          "pausersAdminsUpgraders": "Verified source exposes administrator-controlled registration, daily limits, minter grants, and pause state."
+          "caps": "Token administrators can change the 4,750,000 WCLP daily limit. The adapter cannot constrain direct native minting.",
+          "trustedPeerOrRemote": "getRoleMembers(MINTER_ROLE) returned BridgeDeposit 0x465e642387d3d73a57cdc1368ffa53a800ba5d47 and direct caller 0x466c02e2cc67b81a696af5afdb61605c41fe247b.",
+          "pausersAdminsUpgraders": "0x466c02e2cc67b81a696af5afdb61605c41fe247b and 0x2b839174fe62466067c22e2a4c8054071f9d8d68 administer adapter roles and pause. Only the external token administrator can change registration and limits."
         },
-        "observedAt": "2026-08-16",
+        "observedAt": "2026-12-12",
         "sources": [
-          {"label": "Ripio LimitedMinterBridge source", "url": "https://raw.githubusercontent.com/ripio/latam-stables/main/src/LimitedMinterBridge.sol"},
-          {"label": "Ripio latam-stables repository", "url": "https://github.com/ripio/latam-stables"}
+          {
+            "label": "Verified BridgeDeposit source",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x465e642387d3d73a57cdc1368ffa53a800ba5d47"
+          },
+          {
+            "label": "Verified LimitedMinterBridge source",
+            "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x46167cb034fec6cec46caed4f61281f5aa0eb0e6"
+          },
+          {
+            "label": "Base role and configuration reads at 69427600",
+            "url": "https://api-base-mainnet-archive.n.dwellir.com"
+          }
         ],
-        "evidence": "The fixed 2026-08-16 review identified Base LimitedMinterBridge 0x46167c... as a WCLP MINTER_ROLE holder. This chain-qualified control preserves that exact local contract rather than attributing Base authority to the same-address Ethereum deployment."
+        "evidence": "WCLP granted MINTER_ROLE to this unpaused adapter. tokenConfigs returned a registered daily limit of 4,750,000 WCLP. Pinned at Base 69427600.",
+        "observedBlock": 69427600
       },
       {
         "id": "wclp-worldchain-limited-minter-bridge",
@@ -546,30 +605,49 @@
         "routeRefs": [
           "worldchain:0x61d450a098b6a7f69fc4b98ce68198fe59768651"
         ],
-        "capabilities": ["bridge-mint", "rate-limit", "admin", "pause"],
+        "capabilities": [
+          "bridge-mint",
+          "rate-limit",
+          "admin",
+          "pause"
+        ],
         "controllerChain": "worldchain",
         "controllerAddress": "0x46167cb034fec6cec46caed4f61281f5aa0eb0e6",
         "failureDomainKeys": [
           "protocol:ripio-limited-minter-bridge",
+          "contract:worldchain:0x465e642387d3d73a57cdc1368ffa53a800ba5d47",
           "contract:worldchain:0x46167cb034fec6cec46caed4f61281f5aa0eb0e6",
-          "contract:worldchain:0x61d450a098b6a7f69fc4b98ce68198fe59768651",
           "eoa:worldchain:0x466c02e2cc67b81a696af5afdb61605c41fe247b",
-          "safe:worldchain:0x2b839174fe62466067c22e2a4c8054071f9d8d68"
+          "safe:worldchain:0x2b839174fe62466067c22e2a4c8054071f9d8d68",
+          "operator:worldchain:0xbc924f707ca021f9b220088afe56c85b9cb43085",
+          "safe:worldchain:0xb7747743042d3b14d4344f17cbec9db0da771f8d"
         ],
         "authorityType": "contract",
         "modulesOrGuardsStatus": "not-applicable",
-        "capDescription": "At pinned Worldchain block 35751020 on 2026-10-01, tokenConfigs returned dailyMaxMint=4750000000000000000000000 base units (4,750,000 WCLP) and exists=true. The issuer source permits external token administrators to change registration and this daily limit.",
+        "capDescription": "Token administrators can change the 4,750,000 WCLP daily limit. The adapter cannot constrain direct native minting.",
         "canRaiseCap": true,
         "routeChecks": {
-          "trustedPeerOrRemote": "The fixed 2026-08-16 role review identified the local adapter as a WCLP minter; active adapter callers were not re-enumerated in this refresh.",
-          "pausersAdminsUpgraders": "Verified source exposes administrator-controlled registration, daily limits, minter grants, and pause state."
+          "caps": "Token administrators can change the 4,750,000 WCLP daily limit. The adapter cannot constrain direct native minting.",
+          "trustedPeerOrRemote": "getRoleMembers(MINTER_ROLE) returned BridgeDeposit 0x465e642387d3d73a57cdc1368ffa53a800ba5d47 and direct caller 0x466c02e2cc67b81a696af5afdb61605c41fe247b.",
+          "pausersAdminsUpgraders": "0x466c02e2cc67b81a696af5afdb61605c41fe247b and 0x2b839174fe62466067c22e2a4c8054071f9d8d68 administer adapter roles and pause. Only the external token administrator can change registration and limits."
         },
-        "observedAt": "2026-08-16",
+        "observedAt": "2026-12-12",
         "sources": [
-          {"label": "Ripio LimitedMinterBridge source", "url": "https://raw.githubusercontent.com/ripio/latam-stables/main/src/LimitedMinterBridge.sol"},
-          {"label": "Ripio latam-stables repository", "url": "https://github.com/ripio/latam-stables"}
+          {
+            "label": "Verified BridgeDeposit source",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x465e642387d3d73a57cdc1368ffa53a800ba5d47"
+          },
+          {
+            "label": "Verified LimitedMinterBridge source",
+            "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x46167cb034fec6cec46caed4f61281f5aa0eb0e6"
+          },
+          {
+            "label": "World Chain role and configuration reads at 38869771",
+            "url": "https://api-worldchain-mainnet.n.dwellir.com"
+          }
         ],
-        "evidence": "The fixed 2026-08-16 review identified Worldchain LimitedMinterBridge 0x46167c... as a WCLP MINTER_ROLE holder. This chain-qualified control preserves that exact local contract rather than attributing Worldchain authority to Ethereum."
+        "evidence": "WCLP granted MINTER_ROLE to this unpaused adapter. tokenConfigs returned a registered daily limit of 4,750,000 WCLP. Pinned at World Chain 38869771.",
+        "observedBlock": 38869771
       },
       {
         "id": "wclp-bsc-limited-minter-bridge",
@@ -577,30 +655,49 @@
         "routeRefs": [
           "bsc:0x61d450a098b6a7f69fc4b98ce68198fe59768651"
         ],
-        "capabilities": ["bridge-mint", "rate-limit", "admin", "pause"],
+        "capabilities": [
+          "bridge-mint",
+          "rate-limit",
+          "admin",
+          "pause"
+        ],
         "controllerChain": "bsc",
         "controllerAddress": "0x46167cb034fec6cec46caed4f61281f5aa0eb0e6",
         "failureDomainKeys": [
           "protocol:ripio-limited-minter-bridge",
+          "contract:bsc:0x465e642387d3d73a57cdc1368ffa53a800ba5d47",
           "contract:bsc:0x46167cb034fec6cec46caed4f61281f5aa0eb0e6",
-          "contract:bsc:0x61d450a098b6a7f69fc4b98ce68198fe59768651",
           "eoa:bsc:0x466c02e2cc67b81a696af5afdb61605c41fe247b",
-          "safe:bsc:0x2b839174fe62466067c22e2a4c8054071f9d8d68"
+          "safe:bsc:0x2b839174fe62466067c22e2a4c8054071f9d8d68",
+          "operator:bsc:0xbc924f707ca021f9b220088afe56c85b9cb43085",
+          "safe:bsc:0xb7747743042d3b14d4344f17cbec9db0da771f8d"
         ],
         "authorityType": "contract",
         "modulesOrGuardsStatus": "not-applicable",
-        "capDescription": "At pinned BSC block 125060440 on 2026-10-01, tokenConfigs returned dailyMaxMint=4750000000000000000000000 base units (4,750,000 WCLP) and exists=true. The issuer source permits external token administrators to change registration and this daily limit.",
+        "capDescription": "Token administrators can change the 4,750,000 WCLP daily limit. The adapter cannot constrain direct native minting.",
         "canRaiseCap": true,
         "routeChecks": {
-          "trustedPeerOrRemote": "The fixed 2026-08-16 role review identified the local adapter as a WCLP minter; active adapter callers were not re-enumerated in this refresh.",
-          "pausersAdminsUpgraders": "Verified source exposes administrator-controlled registration, daily limits, minter grants, and pause state."
+          "caps": "Token administrators can change the 4,750,000 WCLP daily limit. The adapter cannot constrain direct native minting.",
+          "trustedPeerOrRemote": "getRoleMembers(MINTER_ROLE) returned BridgeDeposit 0x465e642387d3d73a57cdc1368ffa53a800ba5d47 and direct caller 0x466c02e2cc67b81a696af5afdb61605c41fe247b.",
+          "pausersAdminsUpgraders": "0x466c02e2cc67b81a696af5afdb61605c41fe247b and 0x2b839174fe62466067c22e2a4c8054071f9d8d68 administer adapter roles and pause. Only the external token administrator can change registration and limits."
         },
-        "observedAt": "2026-08-16",
+        "observedAt": "2026-12-12",
         "sources": [
-          {"label": "Ripio LimitedMinterBridge source", "url": "https://raw.githubusercontent.com/ripio/latam-stables/main/src/LimitedMinterBridge.sol"},
-          {"label": "Ripio latam-stables repository", "url": "https://github.com/ripio/latam-stables"}
+          {
+            "label": "Verified BridgeDeposit source",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x465e642387d3d73a57cdc1368ffa53a800ba5d47"
+          },
+          {
+            "label": "Verified LimitedMinterBridge source",
+            "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x46167cb034fec6cec46caed4f61281f5aa0eb0e6"
+          },
+          {
+            "label": "BSC role and configuration reads at 138906819",
+            "url": "https://bnb-mainnet.g.alchemy.com/v2/"
+          }
         ],
-        "evidence": "The fixed 2026-08-16 review identified BSC LimitedMinterBridge 0x46167c... as a WCLP MINTER_ROLE holder. This chain-qualified control preserves that exact local contract rather than attributing BSC authority to Ethereum."
+        "evidence": "WCLP granted MINTER_ROLE to this unpaused adapter. tokenConfigs returned a registered daily limit of 4,750,000 WCLP. Pinned at BSC 138906819.",
+        "observedBlock": 138906819
       },
       {
         "id": "wclp-polygon-limited-minter-bridge",
@@ -608,30 +705,49 @@
         "routeRefs": [
           "polygon:0x61d450a098b6a7f69fc4b98ce68198fe59768651"
         ],
-        "capabilities": ["bridge-mint", "rate-limit", "admin", "pause"],
+        "capabilities": [
+          "bridge-mint",
+          "rate-limit",
+          "admin",
+          "pause"
+        ],
         "controllerChain": "polygon",
         "controllerAddress": "0x46167cb034fec6cec46caed4f61281f5aa0eb0e6",
         "failureDomainKeys": [
           "protocol:ripio-limited-minter-bridge",
+          "contract:polygon:0x465e642387d3d73a57cdc1368ffa53a800ba5d47",
           "contract:polygon:0x46167cb034fec6cec46caed4f61281f5aa0eb0e6",
-          "contract:polygon:0x61d450a098b6a7f69fc4b98ce68198fe59768651",
           "eoa:polygon:0x466c02e2cc67b81a696af5afdb61605c41fe247b",
-          "safe:polygon:0x2b839174fe62466067c22e2a4c8054071f9d8d68"
+          "safe:polygon:0x2b839174fe62466067c22e2a4c8054071f9d8d68",
+          "operator:polygon:0xbc924f707ca021f9b220088afe56c85b9cb43085",
+          "safe:polygon:0xb7747743042d3b14d4344f17cbec9db0da771f8d"
         ],
         "authorityType": "contract",
         "modulesOrGuardsStatus": "not-applicable",
-        "capDescription": "At pinned Polygon block 94756352 on 2026-10-01, tokenConfigs returned dailyMaxMint=4750000000000000000000000 base units (4,750,000 WCLP) and exists=true. The issuer source permits external token administrators to change registration and this daily limit.",
+        "capDescription": "Token administrators can change the 4,750,000 WCLP daily limit. The adapter cannot constrain direct native minting.",
         "canRaiseCap": true,
         "routeChecks": {
-          "trustedPeerOrRemote": "The fixed 2026-08-16 role review identified the local adapter as a WCLP minter; active adapter callers were not re-enumerated in this refresh.",
-          "pausersAdminsUpgraders": "Verified source exposes administrator-controlled registration, daily limits, minter grants, and pause state."
+          "caps": "Token administrators can change the 4,750,000 WCLP daily limit. The adapter cannot constrain direct native minting.",
+          "trustedPeerOrRemote": "getRoleMembers(MINTER_ROLE) returned BridgeDeposit 0x465e642387d3d73a57cdc1368ffa53a800ba5d47 and direct caller 0x466c02e2cc67b81a696af5afdb61605c41fe247b.",
+          "pausersAdminsUpgraders": "0x466c02e2cc67b81a696af5afdb61605c41fe247b and 0x2b839174fe62466067c22e2a4c8054071f9d8d68 administer adapter roles and pause. Only the external token administrator can change registration and limits."
         },
-        "observedAt": "2026-08-16",
+        "observedAt": "2026-12-12",
         "sources": [
-          {"label": "Ripio LimitedMinterBridge source", "url": "https://raw.githubusercontent.com/ripio/latam-stables/main/src/LimitedMinterBridge.sol"},
-          {"label": "Ripio latam-stables repository", "url": "https://github.com/ripio/latam-stables"}
+          {
+            "label": "Verified BridgeDeposit source",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x465e642387d3d73a57cdc1368ffa53a800ba5d47"
+          },
+          {
+            "label": "Verified LimitedMinterBridge source",
+            "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x46167cb034fec6cec46caed4f61281f5aa0eb0e6"
+          },
+          {
+            "label": "Polygon role and configuration reads at 98913119",
+            "url": "https://polygon-mainnet.g.alchemy.com/v2/"
+          }
         ],
-        "evidence": "The fixed 2026-08-16 review identified Polygon LimitedMinterBridge 0x46167c... as a WCLP MINTER_ROLE holder. This chain-qualified control preserves that exact local contract rather than attributing Polygon authority to Ethereum."
+        "evidence": "WCLP granted MINTER_ROLE to this unpaused adapter. tokenConfigs returned a registered daily limit of 4,750,000 WCLP. Pinned at Polygon 98913119.",
+        "observedBlock": 98913119
       },
       {
         "id": "wclp-gnosis-limited-minter-bridge",
@@ -639,30 +755,49 @@
         "routeRefs": [
           "gnosis:0x61d450a098b6a7f69fc4b98ce68198fe59768651"
         ],
-        "capabilities": ["bridge-mint", "rate-limit", "admin", "pause"],
+        "capabilities": [
+          "bridge-mint",
+          "rate-limit",
+          "admin",
+          "pause"
+        ],
         "controllerChain": "gnosis",
         "controllerAddress": "0x46167cb034fec6cec46caed4f61281f5aa0eb0e6",
         "failureDomainKeys": [
           "protocol:ripio-limited-minter-bridge",
+          "contract:gnosis:0x465e642387d3d73a57cdc1368ffa53a800ba5d47",
           "contract:gnosis:0x46167cb034fec6cec46caed4f61281f5aa0eb0e6",
-          "contract:gnosis:0x61d450a098b6a7f69fc4b98ce68198fe59768651",
           "eoa:gnosis:0x466c02e2cc67b81a696af5afdb61605c41fe247b",
-          "safe:gnosis:0x2b839174fe62466067c22e2a4c8054071f9d8d68"
+          "safe:gnosis:0x2b839174fe62466067c22e2a4c8054071f9d8d68",
+          "operator:gnosis:0xbc924f707ca021f9b220088afe56c85b9cb43085",
+          "safe:gnosis:0xb7747743042d3b14d4344f17cbec9db0da771f8d"
         ],
         "authorityType": "contract",
         "modulesOrGuardsStatus": "not-applicable",
-        "capDescription": "At pinned Gnosis block 48529297 on 2026-10-01, tokenConfigs returned dailyMaxMint=4750000000000000000000000 base units (4,750,000 WCLP) and exists=true. The issuer source permits external token administrators to change registration and this daily limit.",
+        "capDescription": "Token administrators can change the 4,750,000 WCLP daily limit. The adapter cannot constrain direct native minting.",
         "canRaiseCap": true,
         "routeChecks": {
-          "trustedPeerOrRemote": "The fixed 2026-08-16 role review identified the local adapter as a WCLP minter; active adapter callers were not re-enumerated in this refresh.",
-          "pausersAdminsUpgraders": "Verified source exposes administrator-controlled registration, daily limits, minter grants, and pause state."
+          "caps": "Token administrators can change the 4,750,000 WCLP daily limit. The adapter cannot constrain direct native minting.",
+          "trustedPeerOrRemote": "getRoleMembers(MINTER_ROLE) returned BridgeDeposit 0x465e642387d3d73a57cdc1368ffa53a800ba5d47 and direct caller 0x466c02e2cc67b81a696af5afdb61605c41fe247b.",
+          "pausersAdminsUpgraders": "0x466c02e2cc67b81a696af5afdb61605c41fe247b and 0x2b839174fe62466067c22e2a4c8054071f9d8d68 administer adapter roles and pause. Only the external token administrator can change registration and limits."
         },
-        "observedAt": "2026-08-16",
+        "observedAt": "2026-12-12",
         "sources": [
-          {"label": "Ripio LimitedMinterBridge source", "url": "https://raw.githubusercontent.com/ripio/latam-stables/main/src/LimitedMinterBridge.sol"},
-          {"label": "Ripio latam-stables repository", "url": "https://github.com/ripio/latam-stables"}
+          {
+            "label": "Verified BridgeDeposit source",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x465e642387d3d73a57cdc1368ffa53a800ba5d47"
+          },
+          {
+            "label": "Verified LimitedMinterBridge source",
+            "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x46167cb034fec6cec46caed4f61281f5aa0eb0e6"
+          },
+          {
+            "label": "Gnosis role and configuration reads at 49750010",
+            "url": "https://api-gnosis-mainnet.n.dwellir.com"
+          }
         ],
-        "evidence": "The fixed 2026-08-16 review identified Gnosis LimitedMinterBridge 0x46167c... as a WCLP MINTER_ROLE holder. This chain-qualified control preserves that exact local contract rather than attributing Gnosis authority to Ethereum."
+        "evidence": "WCLP granted MINTER_ROLE to this unpaused adapter. tokenConfigs returned a registered daily limit of 4,750,000 WCLP. Pinned at Gnosis 49750010.",
+        "observedBlock": 49750010
       },
       {
         "id": "wclp-celo-limited-minter-bridge",
@@ -670,33 +805,49 @@
         "routeRefs": [
           "celo:0x61d450a098b6a7f69fc4b98ce68198fe59768651"
         ],
-        "capabilities": ["bridge-mint", "rate-limit", "admin", "pause"],
+        "capabilities": [
+          "bridge-mint",
+          "rate-limit",
+          "admin",
+          "pause"
+        ],
         "controllerChain": "celo",
         "controllerAddress": "0x46167cb034fec6cec46caed4f61281f5aa0eb0e6",
         "failureDomainKeys": [
           "protocol:ripio-limited-minter-bridge",
-          "contract:celo:0x46167cb034fec6cec46caed4f61281f5aa0eb0e6",
           "contract:celo:0x465e642387d3d73a57cdc1368ffa53a800ba5d47",
+          "contract:celo:0x46167cb034fec6cec46caed4f61281f5aa0eb0e6",
           "eoa:celo:0x5ca3f8eeba12d83408fc097c2dad79212456f20f",
-          "safe:celo:0x2b839174fe62466067c22e2a4c8054071f9d8d68"
+          "safe:celo:0x2b839174fe62466067c22e2a4c8054071f9d8d68",
+          "operator:celo:0xbc924f707ca021f9b220088afe56c85b9cb43085",
+          "safe:celo:0xb7747743042d3b14d4344f17cbec9db0da771f8d"
         ],
         "authorityType": "contract",
         "modulesOrGuardsStatus": "not-applicable",
-        "capDescription": "The Celo adapter registered WCLP with a mutable 4,750,000-token daily limit. External token administrators can change registration and limits, while adapter administrators control minter grants and pause state.",
+        "capDescription": "Token administrators can change the 4,750,000 WCLP daily limit. The adapter cannot constrain direct native minting.",
         "canRaiseCap": true,
         "routeChecks": {
-          "caps": "At Celo block 75967600, tokenConfigs returned exists=true and dailyMaxMint=4,750,000 WCLP.",
-          "trustedPeerOrRemote": "The adapter granted MINTER_ROLE to BridgeDeposit 0x465e6423... and direct EOA 0x5ca3f8ee....",
-          "pausersAdminsUpgraders": "The adapter had DEFAULT_ADMIN_ROLE holders EOA 0x5ca3f8ee... and 4-of-7 Safe 0x2b839174..., and paused() was false."
+          "caps": "Token administrators can change the 4,750,000 WCLP daily limit. The adapter cannot constrain direct native minting.",
+          "trustedPeerOrRemote": "getRoleMembers(MINTER_ROLE) returned BridgeDeposit 0x465e642387d3d73a57cdc1368ffa53a800ba5d47 and direct caller 0x5ca3f8eeba12d83408fc097c2dad79212456f20f.",
+          "pausersAdminsUpgraders": "0x5ca3f8eeba12d83408fc097c2dad79212456f20f and 0x2b839174fe62466067c22e2a4c8054071f9d8d68 administer adapter roles and pause. Only the external token administrator can change registration and limits."
         },
-        "observedAt": "2026-08-28",
-        "observedBlock": 75967600,
+        "observedAt": "2026-12-12",
+        "observedBlock": 85174977,
         "sources": [
-          {"label": "Ripio LimitedMinterBridge source", "url": "https://raw.githubusercontent.com/ripio/latam-stables/main/src/LimitedMinterBridge.sol"},
-          {"label": "Celo WCLP LimitedMinterBridge", "url": "https://celo.blockscout.com/address/0x46167cb034fec6cec46caed4f61281f5aa0eb0e6"},
-          {"label": "Celo JSON-RPC fixed reads", "url": "https://forno.celo.org"}
+          {
+            "label": "Verified BridgeDeposit source",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x465e642387d3d73a57cdc1368ffa53a800ba5d47"
+          },
+          {
+            "label": "Verified LimitedMinterBridge source",
+            "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x46167cb034fec6cec46caed4f61281f5aa0eb0e6"
+          },
+          {
+            "label": "Celo role and configuration reads at 85174977",
+            "url": "https://api-celo-mainnet-archive.n.dwellir.com"
+          }
         ],
-        "evidence": "At Celo block 75967600 on 2026-08-28, LimitedMinterBridge held WCLP MINTER_ROLE, registered WCLP with a 4,750,000-token daily limit, and had two live MINTER_ROLE members: EOA 0x5ca3f8ee... and BridgeDeposit 0x465e6423.... This chain-qualified row records the Celo adapter separately from same-address deployments."
+        "evidence": "WCLP granted MINTER_ROLE to this unpaused adapter. tokenConfigs returned a registered daily limit of 4,750,000 WCLP. Pinned at Celo 85174977."
       },
       {
         "id": "wclp-celo-bridge-deposit",
@@ -709,7 +860,6 @@
           "bridge-mint",
           "admin",
           "pause",
-          "validator",
           "peer-config"
         ],
         "controllerChain": "celo",
@@ -718,36 +868,36 @@
           "protocol:ripio-bridge-deposit",
           "contract:celo:0x465e642387d3d73a57cdc1368ffa53a800ba5d47",
           "contract:celo:0x46167cb034fec6cec46caed4f61281f5aa0eb0e6",
-          "operator:celo:0x5ca3f8eeba12d83408fc097c2dad79212456f20f",
+          "eoa:celo:0x5ca3f8eeba12d83408fc097c2dad79212456f20f",
+          "safe:celo:0x2b839174fe62466067c22e2a4c8054071f9d8d68",
           "operator:celo:0xbc924f707ca021f9b220088afe56c85b9cb43085",
-          "safe:celo:0x2b839174fe62466067c22e2a4c8054071f9d8d68"
+          "safe:celo:0xb7747743042d3b14d4344f17cbec9db0da771f8d"
         ],
         "authorityType": "contract",
         "modulesOrGuardsStatus": "not-applicable",
-        "capDescription": "BridgeDeposit is the issuer-operated source-burn and destination-fulfillment controller. Its administrators can change enabled peers, fees, the LimitedMinterBridge pointer, operator membership, and pause state.",
         "canRaiseCap": true,
         "routeChecks": {
-          "trustedPeerOrRemote": "At Celo block 75967600, BridgeDeposit pointed to LimitedMinterBridge 0x46167c..., held the adapter's MINTER_ROLE, and enabled WCLP outbound routes to Ethereum, Base, Worldchain, BSC, Polygon, and Gnosis. Two BRIDGE_OPERATOR_ROLE holders can submit destination fulfillments.",
-          "onchainAmountBounds": "depositForBridge() burns source WCLP and records totalBurnedTo; fulfillBridgeMint() records totalMintedFrom and bridgeFulfilled keyed by source chain, transaction hash, and deposit ID. The six current Celo peer counters were zero at the observation block.",
-          "pausersAdminsUpgraders": "BridgeDeposit had two DEFAULT_ADMIN_ROLE holders (EOA 0x5ca3f8ee... and Safe 0x2b839174...), two bridge operators, one fee manager, and paused()=false. Administrators can reconfigure peers, operators, fees, pause state, and the adapter pointer."
+          "trustedPeerOrRemote": "limitedMinter() resolves to 0x46167cb034fec6cec46caed4f61281f5aa0eb0e6. Both 0xbc924f707ca021f9b220088afe56c85b9cb43085 and the 2-of-2 Safe 0xb7747743042d3b14d4344f17cbec9db0da771f8d hold BRIDGE_OPERATOR_ROLE.",
+          "onchainAmountBounds": "depositForBridge burns the source principal. fulfillBridgeMint checks replay and routes the mint through the daily limit. The operator supplies the transaction, recipient and amount without an on-chain proof of the burn.",
+          "pausersAdminsUpgraders": "0x5ca3f8eeba12d83408fc097c2dad79212456f20f and 0x2b839174fe62466067c22e2a4c8054071f9d8d68 administer BridgeDeposit and can change operators, peers, the adapter and pause state. The fee manager set includes 0x5ca3f8eeba12d83408fc097c2dad79212456f20f."
         },
-        "observedAt": "2026-08-28",
-        "observedBlock": 75967600,
+        "observedAt": "2026-12-12",
+        "observedBlock": 85174977,
         "sources": [
           {
-            "label": "Ripio BridgeDeposit source",
-            "url": "https://raw.githubusercontent.com/ripio/latam-stables/main/src/BridgeDeposit.sol"
+            "label": "Verified BridgeDeposit source",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x465e642387d3d73a57cdc1368ffa53a800ba5d47"
           },
           {
-            "label": "Celo WCLP BridgeDeposit",
-            "url": "https://celo.blockscout.com/address/0x465e642387d3d73a57cdc1368ffa53a800ba5d47"
+            "label": "Verified LimitedMinterBridge source",
+            "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x46167cb034fec6cec46caed4f61281f5aa0eb0e6"
           },
           {
-            "label": "Celo JSON-RPC fixed reads",
-            "url": "https://forno.celo.org"
+            "label": "Celo role and configuration reads at 85174977",
+            "url": "https://api-celo-mainnet-archive.n.dwellir.com"
           }
         ],
-        "evidence": "The verified Celo BridgeDeposit is the live WCLP bridge caller: it points to LimitedMinterBridge 0x46167c..., appears in that adapter's MINTER_ROLE, has two operator principals, and enables all six source/destination chain IDs authored by WCLP. Its source enforces a burn on deposit, operator-gated destination fulfillment, replay protection, and per-peer accounting, while its two administrators can reconfigure those controls."
+        "evidence": "BridgeDeposit was unpaused and held MINTER_ROLE on LimitedMinterBridge. getRoleMembers returned two operators. 0x5ca3f8eeba12d83408fc097c2dad79212456f20f was absent from that role. Pinned at Celo 85174977."
       },
       {
         "id": "wclp-celo-fixed-destination-minter",
@@ -798,63 +948,13 @@
         "evidence": "Celo WCLP grants MINTER_ROLE to the verified fixed-destination LimitedMinter. Current state identifies its two authorized callers, 4-of-7 Safe administrator, 28,000,000-token daily cap, and destination EOA; this separately controlled representation-mint path is included so the route inventory does not hide an alternate mint surface."
       },
       {
-        "id": "wclp-celo-bridge-admin-eoa",
-        "label": "Ripio WCLP Celo bridge administrator and direct minter EOA",
-        "routeRefs": [
-          "celo:0x61d450a098b6a7f69fc4b98ce68198fe59768651"
-        ],
-        "capabilities": [
-          "bridge-mint",
-          "rate-limit",
-          "admin",
-          "pause",
-          "validator",
-          "peer-config"
-        ],
-        "controllerChain": "celo",
-        "controllerAddress": "0x5ca3f8eeba12d83408fc097c2dad79212456f20f",
-        "failureDomainKeys": [
-          "protocol:ripio-limited-minter-bridge",
-          "contract:celo:0x46167cb034fec6cec46caed4f61281f5aa0eb0e6",
-          "contract:celo:0x465e642387d3d73a57cdc1368ffa53a800ba5d47",
-          "eoa:celo:0x5ca3f8eeba12d83408fc097c2dad79212456f20f"
-        ],
-        "authorityType": "eoa",
-        "modulesOrGuardsStatus": "none-detected",
-        "capDescription": "This EOA can mint directly through LimitedMinterBridge and administer that adapter and BridgeDeposit, including mutable WCLP limits, caller roles, enabled peers, pause state, fees, and the active adapter pointer.",
-        "canRaiseCap": true,
-        "routeChecks": {
-          "caps": "The EOA's LimitedMinterBridge administrator role can change WCLP's 4,750,000-token daily cap and registration.",
-          "trustedPeerOrRemote": "The EOA was both a direct adapter minter and a BridgeDeposit administrator/operator, so it can submit destination fulfillment and reconfigure enabled peers and operator membership.",
-          "pausersAdminsUpgraders": "At Celo block 75967600, the EOA held LimitedMinterBridge DEFAULT_ADMIN_ROLE and MINTER_ROLE plus BridgeDeposit DEFAULT_ADMIN_ROLE and BRIDGE_OPERATOR_ROLE."
-        },
-        "observedAt": "2026-08-28",
-        "observedBlock": 75967600,
-        "sources": [
-          {
-            "label": "Ripio LimitedMinterBridge source",
-            "url": "https://raw.githubusercontent.com/ripio/latam-stables/main/src/LimitedMinterBridge.sol"
-          },
-          {
-            "label": "Ripio BridgeDeposit source",
-            "url": "https://raw.githubusercontent.com/ripio/latam-stables/main/src/BridgeDeposit.sol"
-          },
-          {
-            "label": "Celo JSON-RPC fixed reads",
-            "url": "https://forno.celo.org"
-          }
-        ],
-        "evidence": "Fixed-block role enumeration at Celo block 75967600 identifies 0x5ca3f8eeba12d83408fc097c2dad79212456f20f as a direct LimitedMinterBridge minter and administrator and as a BridgeDeposit administrator/operator. This row exposes the single-EOA authority behind the delivery contracts instead of stopping at their contract addresses."
-      },
-      {
         "id": "wclp-celo-bridge-operator-eoa",
         "label": "Ripio WCLP Celo BridgeDeposit operator EOA",
         "routeRefs": [
           "celo:0x61d450a098b6a7f69fc4b98ce68198fe59768651"
         ],
         "capabilities": [
-          "bridge-mint",
-          "validator"
+          "bridge-mint"
         ],
         "controllerChain": "celo",
         "controllerAddress": "0xbc924f707ca021f9b220088afe56c85b9cb43085",
@@ -868,22 +968,22 @@
         "capDescription": "This EOA can submit replay-protected BridgeDeposit destination fulfillments, but it cannot change the LimitedMinterBridge daily cap through the observed operator role.",
         "canRaiseCap": false,
         "routeChecks": {
-          "trustedPeerOrRemote": "At Celo block 75967600, the EOA held BRIDGE_OPERATOR_ROLE on BridgeDeposit and could call fulfillBridgeMint for enabled peers; no administrator or adapter role was observed for it.",
+          "trustedPeerOrRemote": "This account can submit fulfillBridgeMint independently of the operator Safe.",
           "onchainAmountBounds": "Fulfillments pass through BridgeDeposit replay protection and the LimitedMinterBridge 4,750,000-token daily cap."
         },
-        "observedAt": "2026-08-28",
-        "observedBlock": 75967600,
+        "observedAt": "2026-12-12",
+        "observedBlock": 85174977,
         "sources": [
           {
-            "label": "Ripio BridgeDeposit source",
-            "url": "https://raw.githubusercontent.com/ripio/latam-stables/main/src/BridgeDeposit.sol"
+            "label": "Verified BridgeDeposit source",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x465e642387d3d73a57cdc1368ffa53a800ba5d47"
           },
           {
-            "label": "Celo JSON-RPC fixed reads",
-            "url": "https://forno.celo.org"
+            "label": "Celo role and configuration reads at 85174977",
+            "url": "https://api-celo-mainnet-archive.n.dwellir.com"
           }
         ],
-        "evidence": "Fixed-block role enumeration at Celo block 75967600 identifies 0xbc924f707ca021f9b220088afe56c85b9cb43085 as one of two BridgeDeposit operators. The verified source gates destination fulfillment on that role, while cap administration belongs to separate principals."
+        "evidence": "At Celo block 85174977 getRoleMembers returned this account and the 2-of-2 Safe for BRIDGE_OPERATOR_ROLE. The account had no code and held neither bridge admin role nor the adapter mint role."
       },
       {
         "id": "wclp-celo-fixed-minter-eoa",
@@ -935,7 +1035,6 @@
           "admin",
           "pause",
           "upgrade",
-          "validator",
           "peer-config"
         ],
         "controllerChain": "celo",
@@ -959,8 +1058,8 @@
           "trustedPeerOrRemote": "The Safe can reconfigure BridgeDeposit peers, operator membership, fees, and the LimitedMinterBridge pointer; it also held direct token and LimitedMinter mint roles.",
           "pausersAdminsUpgraders": "Current role enumeration found the Safe in the WCLP token's DEFAULT_ADMIN, MINTER, PAUSER, and UPGRADER roles and in the administrator roles of LimitedMinterBridge, BridgeDeposit, and LimitedMinter."
         },
-        "observedAt": "2026-08-28",
-        "observedBlock": 75967626,
+        "observedAt": "2026-12-12",
+        "observedBlock": 85174977,
         "sources": [
           {
             "label": "Celo Ripio Safe",
@@ -973,9 +1072,33 @@
           {
             "label": "Ripio latam-stables repository",
             "url": "https://github.com/ripio/latam-stables"
+          },
+          {
+            "label": "Celo role and configuration reads at 85174977",
+            "url": "https://api-celo-mainnet-archive.n.dwellir.com"
           }
         ],
-        "evidence": "At the Celo fixed blocks reviewed on 2026-08-28, 0x2b839174fe62466067c22e2a4c8054071f9d8d68 was a 4-of-7 Safe and held the enumerated token, adapter, BridgeDeposit, and LimitedMinter roles. This exact multisig is recorded alongside the weaker direct EOA callers; it does not replace them in route-authority assessment."
+        "evidence": "At Celo block 85174977 the 4-of-7 Safe administered both bridge contracts, the token and LimitedMinter. It held direct token mint, upgrade and pause roles and could call LimitedMinter. It was absent from BRIDGE_OPERATOR_ROLE.",
+        "safe": {
+          "owners": [
+            "0xf7104ad39080c53e2c8c74a34c34e622d8abe2c5",
+            "0x5ca3f8eeba12d83408fc097c2dad79212456f20f",
+            "0x5b72e13f78feb8f5b44392f2e32940d4f37fa313",
+            "0x23cec92f92bde95e401f0a2b50b072a6069dfbd5",
+            "0x9850b4f631f1cae37bb1c42c8004ffc2cd31dcbe",
+            "0x00a74411ddbc50c04353543d5d3f4296936da645",
+            "0xa40d7d22873001f0140d76afc0ff0779e4210ed0"
+          ],
+          "threshold": 4,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
+          "masterCopy": "0x29fcb43b46531bca003ddc8fcb67ffe91900c762",
+          "version": "1.4.1",
+          "source": "onchain",
+          "observedAt": "2026-12-12",
+          "observedBlock": 85174977
+        }
       },
       {
         "id": "wclp-tempo-bridge-deposit",
@@ -1056,6 +1179,791 @@
           }
         ],
         "evidence": "At pinned Tempo block 52582024 (hash 0x59522b243aa7940d65ce006a17897567ded8c395edd8335992e185c6a42d5364, 2026-12-06T22:11:57Z), issuer-listed Tip20LimitedMinterBridge 0x854e404902a24557d9a2aadc8e05b2c502c12fd8 carries live bytecode, holds TIP-20 ISSUER_ROLE on Tempo wCLP, is unpaused, has Ripio Safe 0x2b839174fe62466067c22e2a4c8054071f9d8d68 as DEFAULT_ADMIN_ROLE, and grants MINTER_ROLE to the Safe and Tip20BridgeDeposit 0xba370290e94af389284fca4afc5dc6fcdbf3a2fc. Standard EVM LimitedMinterBridge 0x46167cb0... has empty code on Tempo. Source code is not yet verified on Sourcify chainId 4217."
+      },
+      {
+        "id": "wclp-ethereum-bridge-deposit",
+        "label": "Ripio WCLP Ethereum BridgeDeposit",
+        "routeRefs": [
+          "ethereum:0x61d450a098b6a7f69fc4b98ce68198fe59768651"
+        ],
+        "capabilities": [
+          "bridge-burn",
+          "bridge-mint",
+          "admin",
+          "pause",
+          "peer-config"
+        ],
+        "controllerChain": "ethereum",
+        "controllerAddress": "0x465e642387d3d73a57cdc1368ffa53a800ba5d47",
+        "failureDomainKeys": [
+          "protocol:ripio-bridge-deposit",
+          "contract:ethereum:0x465e642387d3d73a57cdc1368ffa53a800ba5d47",
+          "contract:ethereum:0x46167cb034fec6cec46caed4f61281f5aa0eb0e6",
+          "eoa:ethereum:0x466c02e2cc67b81a696af5afdb61605c41fe247b",
+          "safe:ethereum:0x2b839174fe62466067c22e2a4c8054071f9d8d68",
+          "operator:ethereum:0xbc924f707ca021f9b220088afe56c85b9cb43085",
+          "safe:ethereum:0xb7747743042d3b14d4344f17cbec9db0da771f8d"
+        ],
+        "authorityType": "contract",
+        "modulesOrGuardsStatus": "not-applicable",
+        "routeChecks": {
+          "trustedPeerOrRemote": "limitedMinter() resolves to 0x46167cb034fec6cec46caed4f61281f5aa0eb0e6. Both 0xbc924f707ca021f9b220088afe56c85b9cb43085 and the 2-of-2 Safe 0xb7747743042d3b14d4344f17cbec9db0da771f8d hold BRIDGE_OPERATOR_ROLE.",
+          "onchainAmountBounds": "depositForBridge burns the source principal. fulfillBridgeMint checks replay and routes the mint through the daily limit. The operator supplies the transaction, recipient and amount without an on-chain proof of the burn.",
+          "pausersAdminsUpgraders": "0x466c02e2cc67b81a696af5afdb61605c41fe247b and 0x2b839174fe62466067c22e2a4c8054071f9d8d68 administer BridgeDeposit and can change operators, peers, the adapter and pause state. The fee manager set includes 0x466c02e2cc67b81a696af5afdb61605c41fe247b."
+        },
+        "observedAt": "2026-12-12",
+        "observedBlock": 26613790,
+        "sources": [
+          {
+            "label": "Verified BridgeDeposit source",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x465e642387d3d73a57cdc1368ffa53a800ba5d47"
+          },
+          {
+            "label": "Verified LimitedMinterBridge source",
+            "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x46167cb034fec6cec46caed4f61281f5aa0eb0e6"
+          },
+          {
+            "label": "Ethereum role and configuration reads at 26613790",
+            "url": "https://api-ethereum-mainnet.n.dwellir.com"
+          }
+        ],
+        "evidence": "BridgeDeposit was unpaused and held MINTER_ROLE on LimitedMinterBridge. getRoleMembers returned two operators. 0x5ca3f8eeba12d83408fc097c2dad79212456f20f was absent from that role. Pinned at Ethereum 26613790."
+      },
+      {
+        "id": "wclp-base-bridge-deposit",
+        "label": "Ripio WCLP Base BridgeDeposit",
+        "routeRefs": [
+          "base:0x61d450a098b6a7f69fc4b98ce68198fe59768651"
+        ],
+        "capabilities": [
+          "bridge-burn",
+          "bridge-mint",
+          "admin",
+          "pause",
+          "peer-config"
+        ],
+        "controllerChain": "base",
+        "controllerAddress": "0x465e642387d3d73a57cdc1368ffa53a800ba5d47",
+        "failureDomainKeys": [
+          "protocol:ripio-bridge-deposit",
+          "contract:base:0x465e642387d3d73a57cdc1368ffa53a800ba5d47",
+          "contract:base:0x46167cb034fec6cec46caed4f61281f5aa0eb0e6",
+          "eoa:base:0x466c02e2cc67b81a696af5afdb61605c41fe247b",
+          "safe:base:0x2b839174fe62466067c22e2a4c8054071f9d8d68",
+          "operator:base:0xbc924f707ca021f9b220088afe56c85b9cb43085",
+          "safe:base:0xb7747743042d3b14d4344f17cbec9db0da771f8d"
+        ],
+        "authorityType": "contract",
+        "modulesOrGuardsStatus": "not-applicable",
+        "routeChecks": {
+          "trustedPeerOrRemote": "limitedMinter() resolves to 0x46167cb034fec6cec46caed4f61281f5aa0eb0e6. Both 0xbc924f707ca021f9b220088afe56c85b9cb43085 and the 2-of-2 Safe 0xb7747743042d3b14d4344f17cbec9db0da771f8d hold BRIDGE_OPERATOR_ROLE.",
+          "onchainAmountBounds": "depositForBridge burns the source principal. fulfillBridgeMint checks replay and routes the mint through the daily limit. The operator supplies the transaction, recipient and amount without an on-chain proof of the burn.",
+          "pausersAdminsUpgraders": "0x466c02e2cc67b81a696af5afdb61605c41fe247b and 0x2b839174fe62466067c22e2a4c8054071f9d8d68 administer BridgeDeposit and can change operators, peers, the adapter and pause state. The fee manager set includes 0x466c02e2cc67b81a696af5afdb61605c41fe247b."
+        },
+        "observedAt": "2026-12-12",
+        "observedBlock": 69427600,
+        "sources": [
+          {
+            "label": "Verified BridgeDeposit source",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x465e642387d3d73a57cdc1368ffa53a800ba5d47"
+          },
+          {
+            "label": "Verified LimitedMinterBridge source",
+            "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x46167cb034fec6cec46caed4f61281f5aa0eb0e6"
+          },
+          {
+            "label": "Base role and configuration reads at 69427600",
+            "url": "https://api-base-mainnet-archive.n.dwellir.com"
+          }
+        ],
+        "evidence": "BridgeDeposit was unpaused and held MINTER_ROLE on LimitedMinterBridge. getRoleMembers returned two operators. 0x5ca3f8eeba12d83408fc097c2dad79212456f20f was absent from that role. Pinned at Base 69427600."
+      },
+      {
+        "id": "wclp-worldchain-bridge-deposit",
+        "label": "Ripio WCLP World Chain BridgeDeposit",
+        "routeRefs": [
+          "worldchain:0x61d450a098b6a7f69fc4b98ce68198fe59768651"
+        ],
+        "capabilities": [
+          "bridge-burn",
+          "bridge-mint",
+          "admin",
+          "pause",
+          "peer-config"
+        ],
+        "controllerChain": "worldchain",
+        "controllerAddress": "0x465e642387d3d73a57cdc1368ffa53a800ba5d47",
+        "failureDomainKeys": [
+          "protocol:ripio-bridge-deposit",
+          "contract:worldchain:0x465e642387d3d73a57cdc1368ffa53a800ba5d47",
+          "contract:worldchain:0x46167cb034fec6cec46caed4f61281f5aa0eb0e6",
+          "eoa:worldchain:0x466c02e2cc67b81a696af5afdb61605c41fe247b",
+          "safe:worldchain:0x2b839174fe62466067c22e2a4c8054071f9d8d68",
+          "operator:worldchain:0xbc924f707ca021f9b220088afe56c85b9cb43085",
+          "safe:worldchain:0xb7747743042d3b14d4344f17cbec9db0da771f8d"
+        ],
+        "authorityType": "contract",
+        "modulesOrGuardsStatus": "not-applicable",
+        "routeChecks": {
+          "trustedPeerOrRemote": "limitedMinter() resolves to 0x46167cb034fec6cec46caed4f61281f5aa0eb0e6. Both 0xbc924f707ca021f9b220088afe56c85b9cb43085 and the 2-of-2 Safe 0xb7747743042d3b14d4344f17cbec9db0da771f8d hold BRIDGE_OPERATOR_ROLE.",
+          "onchainAmountBounds": "depositForBridge burns the source principal. fulfillBridgeMint checks replay and routes the mint through the daily limit. The operator supplies the transaction, recipient and amount without an on-chain proof of the burn.",
+          "pausersAdminsUpgraders": "0x466c02e2cc67b81a696af5afdb61605c41fe247b and 0x2b839174fe62466067c22e2a4c8054071f9d8d68 administer BridgeDeposit and can change operators, peers, the adapter and pause state. The fee manager set includes 0x466c02e2cc67b81a696af5afdb61605c41fe247b."
+        },
+        "observedAt": "2026-12-12",
+        "observedBlock": 38869771,
+        "sources": [
+          {
+            "label": "Verified BridgeDeposit source",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x465e642387d3d73a57cdc1368ffa53a800ba5d47"
+          },
+          {
+            "label": "Verified LimitedMinterBridge source",
+            "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x46167cb034fec6cec46caed4f61281f5aa0eb0e6"
+          },
+          {
+            "label": "World Chain role and configuration reads at 38869771",
+            "url": "https://api-worldchain-mainnet.n.dwellir.com"
+          }
+        ],
+        "evidence": "BridgeDeposit was unpaused and held MINTER_ROLE on LimitedMinterBridge. getRoleMembers returned two operators. 0x5ca3f8eeba12d83408fc097c2dad79212456f20f was absent from that role. Pinned at World Chain 38869771."
+      },
+      {
+        "id": "wclp-bsc-bridge-deposit",
+        "label": "Ripio WCLP BSC BridgeDeposit",
+        "routeRefs": [
+          "bsc:0x61d450a098b6a7f69fc4b98ce68198fe59768651"
+        ],
+        "capabilities": [
+          "bridge-burn",
+          "bridge-mint",
+          "admin",
+          "pause",
+          "peer-config"
+        ],
+        "controllerChain": "bsc",
+        "controllerAddress": "0x465e642387d3d73a57cdc1368ffa53a800ba5d47",
+        "failureDomainKeys": [
+          "protocol:ripio-bridge-deposit",
+          "contract:bsc:0x465e642387d3d73a57cdc1368ffa53a800ba5d47",
+          "contract:bsc:0x46167cb034fec6cec46caed4f61281f5aa0eb0e6",
+          "eoa:bsc:0x466c02e2cc67b81a696af5afdb61605c41fe247b",
+          "safe:bsc:0x2b839174fe62466067c22e2a4c8054071f9d8d68",
+          "operator:bsc:0xbc924f707ca021f9b220088afe56c85b9cb43085",
+          "safe:bsc:0xb7747743042d3b14d4344f17cbec9db0da771f8d"
+        ],
+        "authorityType": "contract",
+        "modulesOrGuardsStatus": "not-applicable",
+        "routeChecks": {
+          "trustedPeerOrRemote": "limitedMinter() resolves to 0x46167cb034fec6cec46caed4f61281f5aa0eb0e6. Both 0xbc924f707ca021f9b220088afe56c85b9cb43085 and the 2-of-2 Safe 0xb7747743042d3b14d4344f17cbec9db0da771f8d hold BRIDGE_OPERATOR_ROLE.",
+          "onchainAmountBounds": "depositForBridge burns the source principal. fulfillBridgeMint checks replay and routes the mint through the daily limit. The operator supplies the transaction, recipient and amount without an on-chain proof of the burn.",
+          "pausersAdminsUpgraders": "0x466c02e2cc67b81a696af5afdb61605c41fe247b and 0x2b839174fe62466067c22e2a4c8054071f9d8d68 administer BridgeDeposit and can change operators, peers, the adapter and pause state. The fee manager set includes 0x466c02e2cc67b81a696af5afdb61605c41fe247b."
+        },
+        "observedAt": "2026-12-12",
+        "observedBlock": 138906819,
+        "sources": [
+          {
+            "label": "Verified BridgeDeposit source",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x465e642387d3d73a57cdc1368ffa53a800ba5d47"
+          },
+          {
+            "label": "Verified LimitedMinterBridge source",
+            "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x46167cb034fec6cec46caed4f61281f5aa0eb0e6"
+          },
+          {
+            "label": "BSC role and configuration reads at 138906819",
+            "url": "https://bnb-mainnet.g.alchemy.com/v2/"
+          }
+        ],
+        "evidence": "BridgeDeposit was unpaused and held MINTER_ROLE on LimitedMinterBridge. getRoleMembers returned two operators. 0x5ca3f8eeba12d83408fc097c2dad79212456f20f was absent from that role. Pinned at BSC 138906819."
+      },
+      {
+        "id": "wclp-polygon-bridge-deposit",
+        "label": "Ripio WCLP Polygon BridgeDeposit",
+        "routeRefs": [
+          "polygon:0x61d450a098b6a7f69fc4b98ce68198fe59768651"
+        ],
+        "capabilities": [
+          "bridge-burn",
+          "bridge-mint",
+          "admin",
+          "pause",
+          "peer-config"
+        ],
+        "controllerChain": "polygon",
+        "controllerAddress": "0x465e642387d3d73a57cdc1368ffa53a800ba5d47",
+        "failureDomainKeys": [
+          "protocol:ripio-bridge-deposit",
+          "contract:polygon:0x465e642387d3d73a57cdc1368ffa53a800ba5d47",
+          "contract:polygon:0x46167cb034fec6cec46caed4f61281f5aa0eb0e6",
+          "eoa:polygon:0x466c02e2cc67b81a696af5afdb61605c41fe247b",
+          "safe:polygon:0x2b839174fe62466067c22e2a4c8054071f9d8d68",
+          "operator:polygon:0xbc924f707ca021f9b220088afe56c85b9cb43085",
+          "safe:polygon:0xb7747743042d3b14d4344f17cbec9db0da771f8d"
+        ],
+        "authorityType": "contract",
+        "modulesOrGuardsStatus": "not-applicable",
+        "routeChecks": {
+          "trustedPeerOrRemote": "limitedMinter() resolves to 0x46167cb034fec6cec46caed4f61281f5aa0eb0e6. Both 0xbc924f707ca021f9b220088afe56c85b9cb43085 and the 2-of-2 Safe 0xb7747743042d3b14d4344f17cbec9db0da771f8d hold BRIDGE_OPERATOR_ROLE.",
+          "onchainAmountBounds": "depositForBridge burns the source principal. fulfillBridgeMint checks replay and routes the mint through the daily limit. The operator supplies the transaction, recipient and amount without an on-chain proof of the burn.",
+          "pausersAdminsUpgraders": "0x466c02e2cc67b81a696af5afdb61605c41fe247b and 0x2b839174fe62466067c22e2a4c8054071f9d8d68 administer BridgeDeposit and can change operators, peers, the adapter and pause state. The fee manager set includes 0x466c02e2cc67b81a696af5afdb61605c41fe247b."
+        },
+        "observedAt": "2026-12-12",
+        "observedBlock": 98913119,
+        "sources": [
+          {
+            "label": "Verified BridgeDeposit source",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x465e642387d3d73a57cdc1368ffa53a800ba5d47"
+          },
+          {
+            "label": "Verified LimitedMinterBridge source",
+            "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x46167cb034fec6cec46caed4f61281f5aa0eb0e6"
+          },
+          {
+            "label": "Polygon role and configuration reads at 98913119",
+            "url": "https://polygon-mainnet.g.alchemy.com/v2/"
+          }
+        ],
+        "evidence": "BridgeDeposit was unpaused and held MINTER_ROLE on LimitedMinterBridge. getRoleMembers returned two operators. 0x5ca3f8eeba12d83408fc097c2dad79212456f20f was absent from that role. Pinned at Polygon 98913119."
+      },
+      {
+        "id": "wclp-gnosis-bridge-deposit",
+        "label": "Ripio WCLP Gnosis BridgeDeposit",
+        "routeRefs": [
+          "gnosis:0x61d450a098b6a7f69fc4b98ce68198fe59768651"
+        ],
+        "capabilities": [
+          "bridge-burn",
+          "bridge-mint",
+          "admin",
+          "pause",
+          "peer-config"
+        ],
+        "controllerChain": "gnosis",
+        "controllerAddress": "0x465e642387d3d73a57cdc1368ffa53a800ba5d47",
+        "failureDomainKeys": [
+          "protocol:ripio-bridge-deposit",
+          "contract:gnosis:0x465e642387d3d73a57cdc1368ffa53a800ba5d47",
+          "contract:gnosis:0x46167cb034fec6cec46caed4f61281f5aa0eb0e6",
+          "eoa:gnosis:0x466c02e2cc67b81a696af5afdb61605c41fe247b",
+          "safe:gnosis:0x2b839174fe62466067c22e2a4c8054071f9d8d68",
+          "operator:gnosis:0xbc924f707ca021f9b220088afe56c85b9cb43085",
+          "safe:gnosis:0xb7747743042d3b14d4344f17cbec9db0da771f8d"
+        ],
+        "authorityType": "contract",
+        "modulesOrGuardsStatus": "not-applicable",
+        "routeChecks": {
+          "trustedPeerOrRemote": "limitedMinter() resolves to 0x46167cb034fec6cec46caed4f61281f5aa0eb0e6. Both 0xbc924f707ca021f9b220088afe56c85b9cb43085 and the 2-of-2 Safe 0xb7747743042d3b14d4344f17cbec9db0da771f8d hold BRIDGE_OPERATOR_ROLE.",
+          "onchainAmountBounds": "depositForBridge burns the source principal. fulfillBridgeMint checks replay and routes the mint through the daily limit. The operator supplies the transaction, recipient and amount without an on-chain proof of the burn.",
+          "pausersAdminsUpgraders": "0x466c02e2cc67b81a696af5afdb61605c41fe247b and 0x2b839174fe62466067c22e2a4c8054071f9d8d68 administer BridgeDeposit and can change operators, peers, the adapter and pause state. The fee manager set includes 0x466c02e2cc67b81a696af5afdb61605c41fe247b."
+        },
+        "observedAt": "2026-12-12",
+        "observedBlock": 49750010,
+        "sources": [
+          {
+            "label": "Verified BridgeDeposit source",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x465e642387d3d73a57cdc1368ffa53a800ba5d47"
+          },
+          {
+            "label": "Verified LimitedMinterBridge source",
+            "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x46167cb034fec6cec46caed4f61281f5aa0eb0e6"
+          },
+          {
+            "label": "Gnosis role and configuration reads at 49750010",
+            "url": "https://api-gnosis-mainnet.n.dwellir.com"
+          }
+        ],
+        "evidence": "BridgeDeposit was unpaused and held MINTER_ROLE on LimitedMinterBridge. getRoleMembers returned two operators. 0x5ca3f8eeba12d83408fc097c2dad79212456f20f was absent from that role. Pinned at Gnosis 49750010."
+      },
+      {
+        "id": "wclp-arc-limited-minter-bridge",
+        "label": "Ripio WCLP Arc LimitedMinterBridge",
+        "routeRefs": [
+          "arc:0x61d450a098b6a7f69fc4b98ce68198fe59768651"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "rate-limit",
+          "admin",
+          "pause"
+        ],
+        "controllerChain": "arc",
+        "controllerAddress": "0x46167cb034fec6cec46caed4f61281f5aa0eb0e6",
+        "failureDomainKeys": [
+          "protocol:ripio-limited-minter-bridge",
+          "contract:arc:0x465e642387d3d73a57cdc1368ffa53a800ba5d47",
+          "contract:arc:0x46167cb034fec6cec46caed4f61281f5aa0eb0e6",
+          "eoa:arc:0x5ca3f8eeba12d83408fc097c2dad79212456f20f",
+          "eoa:arc:0x466c02e2cc67b81a696af5afdb61605c41fe247b",
+          "safe:arc:0x2b839174fe62466067c22e2a4c8054071f9d8d68",
+          "operator:arc:0xbc924f707ca021f9b220088afe56c85b9cb43085",
+          "safe:arc:0xb7747743042d3b14d4344f17cbec9db0da771f8d"
+        ],
+        "authorityType": "contract",
+        "modulesOrGuardsStatus": "not-applicable",
+        "routeChecks": {
+          "caps": "Token administrators can change the 4,750,000 WCLP daily limit. The adapter cannot constrain direct native minting.",
+          "trustedPeerOrRemote": "getRoleMembers(MINTER_ROLE) returned BridgeDeposit 0x465e642387d3d73a57cdc1368ffa53a800ba5d47 and direct caller 0x5ca3f8eeba12d83408fc097c2dad79212456f20f.",
+          "pausersAdminsUpgraders": "0x5ca3f8eeba12d83408fc097c2dad79212456f20f and 0x466c02e2cc67b81a696af5afdb61605c41fe247b and 0x2b839174fe62466067c22e2a4c8054071f9d8d68 administer adapter roles and pause. Only the external token administrator can change registration and limits."
+        },
+        "observedAt": "2026-12-12",
+        "observedBlock": 35969221,
+        "sources": [
+          {
+            "label": "Verified BridgeDeposit source",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x465e642387d3d73a57cdc1368ffa53a800ba5d47"
+          },
+          {
+            "label": "Verified LimitedMinterBridge source",
+            "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x46167cb034fec6cec46caed4f61281f5aa0eb0e6"
+          },
+          {
+            "label": "Arc role and configuration reads at 35969221",
+            "url": "https://rpc.mainnet.arc.io"
+          }
+        ],
+        "evidence": "WCLP granted MINTER_ROLE to this unpaused adapter. tokenConfigs returned a registered daily limit of 4,750,000 WCLP. Pinned at Arc 35969221.",
+        "capDescription": "Token administrators can change the 4,750,000 WCLP daily limit. The adapter cannot constrain direct native minting.",
+        "canRaiseCap": true
+      },
+      {
+        "id": "wclp-arc-bridge-deposit",
+        "label": "Ripio WCLP Arc BridgeDeposit",
+        "routeRefs": [
+          "arc:0x61d450a098b6a7f69fc4b98ce68198fe59768651"
+        ],
+        "capabilities": [
+          "bridge-burn",
+          "bridge-mint",
+          "admin",
+          "pause",
+          "peer-config"
+        ],
+        "controllerChain": "arc",
+        "controllerAddress": "0x465e642387d3d73a57cdc1368ffa53a800ba5d47",
+        "failureDomainKeys": [
+          "protocol:ripio-bridge-deposit",
+          "contract:arc:0x465e642387d3d73a57cdc1368ffa53a800ba5d47",
+          "contract:arc:0x46167cb034fec6cec46caed4f61281f5aa0eb0e6",
+          "eoa:arc:0x5ca3f8eeba12d83408fc097c2dad79212456f20f",
+          "eoa:arc:0x466c02e2cc67b81a696af5afdb61605c41fe247b",
+          "safe:arc:0x2b839174fe62466067c22e2a4c8054071f9d8d68",
+          "operator:arc:0xbc924f707ca021f9b220088afe56c85b9cb43085",
+          "safe:arc:0xb7747743042d3b14d4344f17cbec9db0da771f8d"
+        ],
+        "authorityType": "contract",
+        "modulesOrGuardsStatus": "not-applicable",
+        "routeChecks": {
+          "trustedPeerOrRemote": "limitedMinter() resolves to 0x46167cb034fec6cec46caed4f61281f5aa0eb0e6. Both 0xbc924f707ca021f9b220088afe56c85b9cb43085 and the 2-of-2 Safe 0xb7747743042d3b14d4344f17cbec9db0da771f8d hold BRIDGE_OPERATOR_ROLE.",
+          "onchainAmountBounds": "depositForBridge burns the source principal. fulfillBridgeMint checks replay and routes the mint through the daily limit. The operator supplies the transaction, recipient and amount without an on-chain proof of the burn.",
+          "pausersAdminsUpgraders": "0x5ca3f8eeba12d83408fc097c2dad79212456f20f and 0x466c02e2cc67b81a696af5afdb61605c41fe247b and 0x2b839174fe62466067c22e2a4c8054071f9d8d68 administer BridgeDeposit and can change operators, peers, the adapter and pause state. The fee manager set includes all three administrators."
+        },
+        "observedAt": "2026-12-12",
+        "observedBlock": 35969221,
+        "sources": [
+          {
+            "label": "Verified BridgeDeposit source",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x465e642387d3d73a57cdc1368ffa53a800ba5d47"
+          },
+          {
+            "label": "Verified LimitedMinterBridge source",
+            "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x46167cb034fec6cec46caed4f61281f5aa0eb0e6"
+          },
+          {
+            "label": "Arc role and configuration reads at 35969221",
+            "url": "https://rpc.mainnet.arc.io"
+          }
+        ],
+        "evidence": "BridgeDeposit was unpaused and held MINTER_ROLE on LimitedMinterBridge. getRoleMembers returned two operators. 0x5ca3f8eeba12d83408fc097c2dad79212456f20f was absent from that role. Pinned at Arc 35969221."
+      },
+      {
+        "id": "wclp-limited-minter-bridge-admin-eoa",
+        "label": "Ripio WCLP bridge administrator and adapter minter",
+        "routeRefs": [
+          "ethereum:0x61d450a098b6a7f69fc4b98ce68198fe59768651",
+          "base:0x61d450a098b6a7f69fc4b98ce68198fe59768651",
+          "worldchain:0x61d450a098b6a7f69fc4b98ce68198fe59768651",
+          "bsc:0x61d450a098b6a7f69fc4b98ce68198fe59768651",
+          "polygon:0x61d450a098b6a7f69fc4b98ce68198fe59768651",
+          "gnosis:0x61d450a098b6a7f69fc4b98ce68198fe59768651"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "admin",
+          "pause",
+          "rate-limit",
+          "peer-config"
+        ],
+        "controllerChain": "multichain",
+        "controllerAddress": "0x466c02e2cc67b81a696af5afdb61605c41fe247b",
+        "failureDomainKeys": [
+          "eoa:0x466c02e2cc67b81a696af5afdb61605c41fe247b"
+        ],
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-12",
+        "sources": [
+          {
+            "label": "Verified BridgeDeposit source",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x465e642387d3d73a57cdc1368ffa53a800ba5d47"
+          },
+          {
+            "label": "Verified LimitedMinterBridge source",
+            "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x46167cb034fec6cec46caed4f61281f5aa0eb0e6"
+          }
+        ],
+        "evidence": "This account holds DEFAULT_ADMIN_ROLE on both bridge contracts and the token, MINTER_ROLE on the adapter and FEE_MANAGER_ROLE on BridgeDeposit. It can mint directly through the adapter, change limits and reassign operators. Pinned at Ethereum 26613790, Base 69427600, World Chain 38869771, BSC 138906819, Polygon 98913119, Gnosis 49750010."
+      },
+      {
+        "id": "wclp-limited-minter-bridge-admin-safe",
+        "label": "Ripio WCLP bridge administrator Safe",
+        "routeRefs": [
+          "ethereum:0x61d450a098b6a7f69fc4b98ce68198fe59768651",
+          "base:0x61d450a098b6a7f69fc4b98ce68198fe59768651",
+          "worldchain:0x61d450a098b6a7f69fc4b98ce68198fe59768651",
+          "bsc:0x61d450a098b6a7f69fc4b98ce68198fe59768651",
+          "polygon:0x61d450a098b6a7f69fc4b98ce68198fe59768651",
+          "gnosis:0x61d450a098b6a7f69fc4b98ce68198fe59768651"
+        ],
+        "capabilities": [
+          "admin",
+          "pause",
+          "rate-limit",
+          "peer-config"
+        ],
+        "controllerChain": "multichain",
+        "controllerAddress": "0x2b839174fe62466067c22e2a4c8054071f9d8d68",
+        "failureDomainKeys": [
+          "safe:ethereum:0x2b839174fe62466067c22e2a4c8054071f9d8d68",
+          "safe:base:0x2b839174fe62466067c22e2a4c8054071f9d8d68",
+          "safe:worldchain:0x2b839174fe62466067c22e2a4c8054071f9d8d68",
+          "safe:bsc:0x2b839174fe62466067c22e2a4c8054071f9d8d68",
+          "safe:polygon:0x2b839174fe62466067c22e2a4c8054071f9d8d68",
+          "safe:gnosis:0x2b839174fe62466067c22e2a4c8054071f9d8d68"
+        ],
+        "authorityType": "safe",
+        "threshold": 4,
+        "signerCount": 7,
+        "safe": {
+          "owners": [
+            "0xf7104ad39080c53e2c8c74a34c34e622d8abe2c5",
+            "0x5ca3f8eeba12d83408fc097c2dad79212456f20f",
+            "0x5b72e13f78feb8f5b44392f2e32940d4f37fa313",
+            "0x23cec92f92bde95e401f0a2b50b072a6069dfbd5",
+            "0x9850b4f631f1cae37bb1c42c8004ffc2cd31dcbe",
+            "0x00a74411ddbc50c04353543d5d3f4296936da645",
+            "0xa40d7d22873001f0140d76afc0ff0779e4210ed0"
+          ],
+          "threshold": 4,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
+          "version": "1.4.1",
+          "source": "onchain",
+          "observedAt": "2026-12-12",
+          "observedBlock": 26613790
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-12",
+        "sources": [
+          {
+            "label": "Verified BridgeDeposit source",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x465e642387d3d73a57cdc1368ffa53a800ba5d47"
+          },
+          {
+            "label": "Verified LimitedMinterBridge source",
+            "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x46167cb034fec6cec46caed4f61281f5aa0eb0e6"
+          }
+        ],
+        "evidence": "The 4-of-7 Safe holds DEFAULT_ADMIN_ROLE on both contracts and the token. It can change limits, grant roles and replace the adapter. getOwners and getThreshold agreed across the six pins. The Safe block field identifies the Ethereum read. The Ethereum singleton differs from the other five. Pinned at Ethereum 26613790, Base 69427600, World Chain 38869771, BSC 138906819, Polygon 98913119, Gnosis 49750010."
+      },
+      {
+        "id": "wclp-celo-bridge-admin-eoa",
+        "label": "Ripio WCLP Celo adapter minter and bridge administrator",
+        "routeRefs": [
+          "celo:0x61d450a098b6a7f69fc4b98ce68198fe59768651"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "admin",
+          "pause",
+          "peer-config"
+        ],
+        "controllerChain": "celo",
+        "controllerAddress": "0x5ca3f8eeba12d83408fc097c2dad79212456f20f",
+        "failureDomainKeys": [
+          "eoa:celo:0x5ca3f8eeba12d83408fc097c2dad79212456f20f"
+        ],
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "canRaiseCap": false,
+        "observedAt": "2026-12-12",
+        "observedBlock": 85174977,
+        "sources": [
+          {
+            "label": "Verified BridgeDeposit source",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x465e642387d3d73a57cdc1368ffa53a800ba5d47"
+          },
+          {
+            "label": "Verified LimitedMinterBridge source",
+            "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x46167cb034fec6cec46caed4f61281f5aa0eb0e6"
+          },
+          {
+            "label": "Celo role and configuration reads at 85174977",
+            "url": "https://api-celo-mainnet-archive.n.dwellir.com"
+          }
+        ],
+        "evidence": "This account can mint directly through the adapter, change roles, pause both contracts, set fees and replace the adapter. It lacked BRIDGE_OPERATOR_ROLE and token DEFAULT_ADMIN_ROLE. Its adapter role alone cannot raise the token limit. Pinned at Celo 85174977."
+      },
+      {
+        "id": "wclp-arc-bridge-admin-466c02",
+        "label": "Ripio WCLP Arc bridge administrator",
+        "routeRefs": [
+          "arc:0x61d450a098b6a7f69fc4b98ce68198fe59768651"
+        ],
+        "capabilities": [
+          "admin",
+          "pause",
+          "rate-limit",
+          "peer-config"
+        ],
+        "controllerChain": "arc",
+        "controllerAddress": "0x466c02e2cc67b81a696af5afdb61605c41fe247b",
+        "failureDomainKeys": [
+          "eoa:arc:0x466c02e2cc67b81a696af5afdb61605c41fe247b"
+        ],
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-12",
+        "observedBlock": 35969221,
+        "sources": [
+          {
+            "label": "Verified BridgeDeposit source",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x465e642387d3d73a57cdc1368ffa53a800ba5d47"
+          },
+          {
+            "label": "Verified LimitedMinterBridge source",
+            "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x46167cb034fec6cec46caed4f61281f5aa0eb0e6"
+          },
+          {
+            "label": "Arc role and configuration reads at 35969221",
+            "url": "https://rpc.mainnet.arc.io"
+          }
+        ],
+        "evidence": "The issuer administers the token and both bridge contracts. It can change the limit and route configuration. It was absent from the adapter minter and BridgeDeposit operator sets. Pinned at Arc 35969221."
+      },
+      {
+        "id": "wclp-arc-bridge-admin-eoa",
+        "label": "Ripio WCLP Arc adapter minter and bridge administrator",
+        "routeRefs": [
+          "arc:0x61d450a098b6a7f69fc4b98ce68198fe59768651"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "admin",
+          "pause",
+          "peer-config"
+        ],
+        "controllerChain": "arc",
+        "controllerAddress": "0x5ca3f8eeba12d83408fc097c2dad79212456f20f",
+        "failureDomainKeys": [
+          "eoa:arc:0x5ca3f8eeba12d83408fc097c2dad79212456f20f"
+        ],
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "canRaiseCap": false,
+        "observedAt": "2026-12-12",
+        "observedBlock": 35969221,
+        "sources": [
+          {
+            "label": "Verified BridgeDeposit source",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x465e642387d3d73a57cdc1368ffa53a800ba5d47"
+          },
+          {
+            "label": "Verified LimitedMinterBridge source",
+            "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x46167cb034fec6cec46caed4f61281f5aa0eb0e6"
+          },
+          {
+            "label": "Arc role and configuration reads at 35969221",
+            "url": "https://rpc.mainnet.arc.io"
+          }
+        ],
+        "evidence": "This account can mint directly through the adapter, change roles, pause both contracts, set fees and replace the adapter. It lacked BRIDGE_OPERATOR_ROLE and token DEFAULT_ADMIN_ROLE. Its adapter role alone cannot raise the token limit. Pinned at Arc 35969221."
+      },
+      {
+        "id": "wclp-arc-bridge-admin-safe",
+        "label": "Ripio WCLP Arc bridge administrator Safe",
+        "routeRefs": [
+          "arc:0x61d450a098b6a7f69fc4b98ce68198fe59768651"
+        ],
+        "capabilities": [
+          "admin",
+          "pause",
+          "rate-limit",
+          "peer-config"
+        ],
+        "controllerChain": "arc",
+        "controllerAddress": "0x2b839174fe62466067c22e2a4c8054071f9d8d68",
+        "failureDomainKeys": [
+          "safe:arc:0x2b839174fe62466067c22e2a4c8054071f9d8d68"
+        ],
+        "authorityType": "safe",
+        "threshold": 4,
+        "signerCount": 7,
+        "safe": {
+          "owners": [
+            "0xf7104ad39080c53e2c8c74a34c34e622d8abe2c5",
+            "0x5ca3f8eeba12d83408fc097c2dad79212456f20f",
+            "0x5b72e13f78feb8f5b44392f2e32940d4f37fa313",
+            "0x23cec92f92bde95e401f0a2b50b072a6069dfbd5",
+            "0x9850b4f631f1cae37bb1c42c8004ffc2cd31dcbe",
+            "0x00a74411ddbc50c04353543d5d3f4296936da645",
+            "0xa40d7d22873001f0140d76afc0ff0779e4210ed0"
+          ],
+          "threshold": 4,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
+          "masterCopy": "0x29fcb43b46531bca003ddc8fcb67ffe91900c762",
+          "version": "1.4.1",
+          "source": "onchain",
+          "observedAt": "2026-12-12",
+          "observedBlock": 35969221
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "canRaiseCap": true,
+        "observedAt": "2026-12-12",
+        "observedBlock": 35969221,
+        "sources": [
+          {
+            "label": "Verified BridgeDeposit source",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x465e642387d3d73a57cdc1368ffa53a800ba5d47"
+          },
+          {
+            "label": "Verified LimitedMinterBridge source",
+            "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x46167cb034fec6cec46caed4f61281f5aa0eb0e6"
+          },
+          {
+            "label": "Arc role and configuration reads at 35969221",
+            "url": "https://rpc.mainnet.arc.io"
+          }
+        ],
+        "evidence": "This 4-of-7 Safe administers BridgeDeposit and LimitedMinterBridge. Its token administrator role permits changes to the daily limit. Pinned at Arc 35969221."
+      },
+      {
+        "id": "wclp-bridge-operator-bc924f",
+        "label": "Ripio WCLP BridgeDeposit operator EOA",
+        "routeRefs": [
+          "ethereum:0x61d450a098b6a7f69fc4b98ce68198fe59768651",
+          "base:0x61d450a098b6a7f69fc4b98ce68198fe59768651",
+          "worldchain:0x61d450a098b6a7f69fc4b98ce68198fe59768651",
+          "bsc:0x61d450a098b6a7f69fc4b98ce68198fe59768651",
+          "polygon:0x61d450a098b6a7f69fc4b98ce68198fe59768651",
+          "gnosis:0x61d450a098b6a7f69fc4b98ce68198fe59768651",
+          "arc:0x61d450a098b6a7f69fc4b98ce68198fe59768651"
+        ],
+        "capabilities": [
+          "bridge-mint"
+        ],
+        "controllerChain": "multichain",
+        "controllerAddress": "0xbc924f707ca021f9b220088afe56c85b9cb43085",
+        "failureDomainKeys": [
+          "eoa:0xbc924f707ca021f9b220088afe56c85b9cb43085"
+        ],
+        "authorityType": "eoa",
+        "modulesOrGuardsStatus": "not-applicable",
+        "canRaiseCap": false,
+        "observedAt": "2026-12-12",
+        "sources": [
+          {
+            "label": "Verified BridgeDeposit source",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x465e642387d3d73a57cdc1368ffa53a800ba5d47"
+          }
+        ],
+        "evidence": "This account can independently call fulfillBridgeMint. getRoleMembers lists it alongside the operator Safe. It has no code and held neither bridge admin role nor the adapter mint role. Pinned at Ethereum 26613790, Base 69427600, World Chain 38869771, BSC 138906819, Polygon 98913119, Gnosis 49750010, Arc 35969221."
+      },
+      {
+        "id": "wclp-bridge-operator-b77477",
+        "label": "Ripio WCLP BridgeDeposit operator Safe",
+        "routeRefs": [
+          "ethereum:0x61d450a098b6a7f69fc4b98ce68198fe59768651",
+          "base:0x61d450a098b6a7f69fc4b98ce68198fe59768651",
+          "worldchain:0x61d450a098b6a7f69fc4b98ce68198fe59768651",
+          "bsc:0x61d450a098b6a7f69fc4b98ce68198fe59768651",
+          "polygon:0x61d450a098b6a7f69fc4b98ce68198fe59768651",
+          "gnosis:0x61d450a098b6a7f69fc4b98ce68198fe59768651",
+          "celo:0x61d450a098b6a7f69fc4b98ce68198fe59768651",
+          "arc:0x61d450a098b6a7f69fc4b98ce68198fe59768651"
+        ],
+        "capabilities": [
+          "bridge-mint"
+        ],
+        "controllerChain": "multichain",
+        "controllerAddress": "0xb7747743042d3b14d4344f17cbec9db0da771f8d",
+        "failureDomainKeys": [
+          "safe:ethereum:0xb7747743042d3b14d4344f17cbec9db0da771f8d",
+          "safe:base:0xb7747743042d3b14d4344f17cbec9db0da771f8d",
+          "safe:worldchain:0xb7747743042d3b14d4344f17cbec9db0da771f8d",
+          "safe:bsc:0xb7747743042d3b14d4344f17cbec9db0da771f8d",
+          "safe:polygon:0xb7747743042d3b14d4344f17cbec9db0da771f8d",
+          "safe:gnosis:0xb7747743042d3b14d4344f17cbec9db0da771f8d",
+          "safe:celo:0xb7747743042d3b14d4344f17cbec9db0da771f8d",
+          "safe:arc:0xb7747743042d3b14d4344f17cbec9db0da771f8d"
+        ],
+        "authorityType": "safe",
+        "threshold": 2,
+        "signerCount": 2,
+        "safe": {
+          "owners": [
+            "0x946d883c6e558c8b2c54beea77917ba0a9a8108d",
+            "0xb59626fdd5d3cb016a9494080809bdaaa3184e28"
+          ],
+          "threshold": 2,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
+          "masterCopy": "0x29fcb43b46531bca003ddc8fcb67ffe91900c762",
+          "version": "1.4.1",
+          "source": "onchain",
+          "observedAt": "2026-12-12",
+          "observedBlock": 26613790
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "canRaiseCap": false,
+        "observedAt": "2026-12-12",
+        "sources": [
+          {
+            "label": "Verified BridgeDeposit source",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x465e642387d3d73a57cdc1368ffa53a800ba5d47"
+          },
+          {
+            "label": "World Chain operator self-revocation at block 37202182",
+            "url": "https://worldscan.org/tx/0xa5c532064becec25ab4c6ddc9d81d47aa42ad44fbb1320615b9e43e8dfcaf1ca"
+          },
+          {
+            "label": "World Chain operator grant at block 38351986",
+            "url": "https://worldscan.org/tx/0x1d79742de99f92174172d85e58e13df7d93eff126d8ed69d35dc49caba2c95de"
+          },
+          {
+            "label": "BSC operator self-revocation at block 131501838",
+            "url": "https://bscscan.com/tx/0xbe882e8cae8741d111322381a9259adb8d1a620d4add3c56b4fb789eb16f5beb"
+          },
+          {
+            "label": "BSC operator grant at block 137049945",
+            "url": "https://bscscan.com/tx/0x09f9e4d13d72e6dc5d81793741d3d56d2819d2a6f15fb5cf9cb2ba8f10d4a8a6"
+          },
+          {
+            "label": "Polygon operator self-revocation at block 96689681",
+            "url": "https://polygonscan.com/tx/0x1ecafe421470bf15b5ba9f9eb30107412312cda176338c788867e53aa359d1dd"
+          },
+          {
+            "label": "Polygon operator grant at block 98358967",
+            "url": "https://polygonscan.com/tx/0x986b7bdcd0cef5e297520477b0282ccf61ca9cb3e434406aff67fedf65c9239f"
+          }
+        ],
+        "evidence": "The Safe block field identifies the Ethereum read. The operator Safe has two owners and a signature threshold of two for ordinary transactions. Each chain returned the same getOwners, getThreshold, VERSION, singleton, fallback handler, empty getModulesPaginated page and zero guard slot. The other operator can act independently. Neither operator held the adapter mint role or a bridge admin role. Key custody remains unknown. Pinned at Ethereum 26613790, Base 69427600, World Chain 38869771, BSC 138906819, Polygon 98913119, Gnosis 49750010, Celo 85174977, Arc 35969221. BridgeDeposit receipts show 0x5ca3f8ee relinquishing BRIDGE_OPERATOR_ROLE on November 3, 2026. The admin Safe granted the role to this Safe on November 30 on World Chain and December 2 on BSC and Polygon."
       }
     ]
   }

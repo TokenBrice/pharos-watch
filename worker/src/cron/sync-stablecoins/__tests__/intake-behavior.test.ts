@@ -7,6 +7,7 @@ import * as transport from "../../../lib/fetch-retry";
 import * as circuit from "../../../lib/circuit-breaker";
 import { CIRCUIT_SOURCE } from "../../../lib/constants";
 import { MIN_VALID_ASSET_COUNT } from "../../../lib/stablecoin-intake-policy";
+import type { PeggedAsset } from "../enrich-prices-shared";
 import { makePeggedAsset } from "./_fixtures";
 import * as shared from "../shared";
 import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
@@ -23,7 +24,8 @@ import { fxRatesCacheRows } from "../../../lib/__tests__/fx-rate-state.test-supp
 import { getReferenceSessionState } from "@shared/lib/reference-market-hours";
 
 const fixtures = createLatestSchemaFixtureTracker();
-const cgData = { "fixture-usd": { usd: 1, usd_market_cap: 100, last_updated_at: 1_777_000_000 } };
+const NOW = 1_777_000_000;
+const cgData = { "fixture-usd": { usd: 1, usd_market_cap: 100, last_updated_at: NOW } };
 const fallbackResult = { status: "degraded" as const, itemCount: 0, metadata: "fallback unavailable" };
 beforeEach(() => {
   vi.spyOn(supplemental, "fetchCoinGeckoMarketData").mockResolvedValue(cgData);
@@ -50,21 +52,47 @@ function intakeRows(overrides: Parameters<typeof makePeggedAsset>[0] = {}) {
   }));
 }
 
-async function mainIntake(db: Parameters<typeof loadStablecoinsIntake>[0]["db"], syncStartSec: number) {
-  const result = await loadStablecoinsIntake({ db, syncStartSec, fallbackToCoingecko: async () => fallbackResult });
+type IntakeInput = Parameters<typeof loadStablecoinsIntake>[0];
+
+function runIntake(db: D1Database, options: Partial<Omit<IntakeInput, "db">> = {}) {
+  return loadStablecoinsIntake({ db, syncStartSec: NOW, fallbackToCoingecko: async () => fallbackResult, ...options });
+}
+
+async function mainIntake(db: D1Database, syncStartSec = NOW) {
+  const result = await runIntake(db, { syncStartSec });
   if (result.kind !== "main") throw new Error("Expected main intake");
   return result;
 }
 
-function datedHistoryFixture() {
-  const now = 1_777_000_000;
-  vi.spyOn(Date, "now").mockReturnValue(now * 1000);
-  return { now, ...fixtures.open() };
+function datedFixture() {
+  vi.spyOn(Date, "now").mockReturnValue(NOW * 1000);
+  const { db, sqlite } = fixtures.open();
+  function seedClose(
+    id: string, source: string | undefined, at: number, usd: number,
+    { native = null, price = null, valuedAt = null }: { native?: number | null; price?: number | null; valuedAt?: number | null } = {},
+  ) {
+    sqlite.prepare(`INSERT INTO supply_history (stablecoin_id, snapshot_date, circulating_usd, circulating_native,
+      valuation_price_usd, valuation_observed_at_sec, supply_provenance) VALUES (?, ?, ?, ?, ?, ?, ?)`)
+      .run(id, bucketUnixSecondsToUtcDay(at), usd, native, price, valuedAt, historyProvenance(source, at));
+  }
+  return { now: NOW, db, sqlite, seedClose };
 }
 
 function historyProvenance(supplySource: string | undefined, supplyObservedAt: number) {
   return JSON.stringify({ supplySource, supplyObservedAt, supplyChainGuard: null });
 }
+
+function seedPrevious(sqlite: ReturnType<typeof fixtures.open>["sqlite"], previous: PeggedAsset) {
+  sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)")
+    .run("stablecoins", JSON.stringify({ peggedAssets: [previous] }), NOW - 60);
+  upstream({ peggedAssets: intakeRows() });
+}
+
+const publish = (asset: PeggedAsset, now: number) =>
+  shared.normalizeStablecoinsPayload({ peggedAssets: [asset] }, now).peggedAssets[0];
+
+const nativeSupply = { primary: 100, supplemental: 200, expected: 200, source: "onchain-total-supply", observedAt: NOW };
+const listSupply = { source: "defillama", observedAt: 1_776_999_940 };
 
 describe("stablecoin intake admission", () => {
   it("projects selected same-provider FX evidence from the digest-bound intake read", async () => {
@@ -103,19 +131,18 @@ describe("stablecoin intake admission", () => {
       await args[12];
       return { goldTokens: [], silverTokens: [], fiatCgTokens: [] };
     });
-    await mainIntake(db, 1_777_000_000);
+    await mainIntake(db);
     expect(order).toEqual(["dl", "gate"]);
   });
 
   it("keeps a reported DefiLlama USD cap when the same-packet quote cannot value its units", async () => {
-    const nowSec = 1_777_000_000;
     const { db } = fixtures.open();
     upstream({ peggedAssets: [
       ...intakeRows(),
       makePeggedAsset({ id: "1", symbol: "USDT", price: 10, priceSource: "defillama",
         circulating: { peggedUSD: 100_000_000 } }),
     ] });
-    const result = await mainIntake(db, nowSec);
+    const result = await mainIntake(db);
     expect(result.assets.find((row) => row.id === "usdt-tether")).toMatchObject({
       circulating: { peggedUSD: 100_000_000 },
       circulatingNative: null,
@@ -126,8 +153,7 @@ describe("stablecoin intake admission", () => {
 
   it.each(["onchain-total-supply", "coingecko-fallback"])(
     "keeps preferred USYC with a fresh price after failed native reads and a cached %s row", async (supplySource) => {
-      const nowSec = 1_777_000_000;
-      vi.spyOn(Date, "now").mockReturnValue(nowSec * 1000);
+      const { db, sqlite, now: nowSec } = datedFixture();
       const meta = ACTIVE_META_BY_ID.get("usyc-hashnote")!;
       const previous = makePeggedAsset({
         id: meta.id, name: meta.name, symbol: meta.symbol, geckoId: meta.geckoId,
@@ -138,10 +164,7 @@ describe("stablecoin intake admission", () => {
         chainCirculating: { Ethereum: { chainId: "ethereum", current: 100 }, BSC: { chainId: "bsc", current: 100 }, Solana: { chainId: "solana", current: 100 }, Arc: { chainId: "arc", current: 0 } },
         chains: ["Ethereum", "BSC", "Solana", "Arc"],
       });
-      const { db, sqlite } = fixtures.open();
-      sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)")
-        .run("stablecoins", JSON.stringify({ peggedAssets: [previous] }), nowSec - 60);
-      upstream({ peggedAssets: intakeRows() });
+      seedPrevious(sqlite, previous);
       vi.mocked(supplemental.fetchCoinGeckoMarketData).mockResolvedValue({
         [meta.geckoId!]: { usd: 1.14, usd_market_cap: 1_000_000, last_updated_at: nowSec },
       });
@@ -161,7 +184,7 @@ describe("stablecoin intake admission", () => {
         expect(result.assets.filter((asset) => asset.id.startsWith("intake-fixture-"))).toHaveLength(MIN_VALID_ASSET_COUNT);
         const asset = result.assets.find((row) => row.id === meta.id);
         expect(asset).toBeDefined();
-        const [published] = shared.normalizeStablecoinsPayload({ peggedAssets: [asset!] }, nowSec).peggedAssets;
+        const published = publish(asset!, nowSec);
         expect(published).toMatchObject({ id: meta.id, price: 1.14, priceObservedAt: nowSec, priceSource: "coingecko" });
         expect(StablecoinDataSchema.safeParse(published).success).toBe(true);
         expect(JSON.parse(JSON.stringify(published))).not.toHaveProperty("supplyUnavailableReason");
@@ -209,14 +232,13 @@ describe("stablecoin intake admission", () => {
         ...intakeRows(),
       ],
     });
-    const result = await mainIntake(db, 1_777_000_000);
+    const result = await mainIntake(db);
     expect(result.assets.find((asset) => asset.id === "u-united-stables")?.pegMechanism).toBe("fiat-backed");
     expect(result.assets.find((asset) => asset.id === "intake-fixture-untracked")?.pegMechanism).toBe("commodity-backed");
   });
 
   it("keeps a preferred coin omitted by a deadline-skipped supplemental batch with unavailable supply", async () => {
-    const nowSec = 1_777_000_000;
-    vi.spyOn(Date, "now").mockReturnValue(nowSec * 1000);
+    const { db, sqlite, now: nowSec } = datedFixture();
     const meta = ACTIVE_META_BY_ID.get("myrc-blox")!;
     const previous = makePeggedAsset({
       id: meta.id, name: meta.name, symbol: meta.symbol, geckoId: meta.geckoId,
@@ -226,17 +248,13 @@ describe("stablecoin intake admission", () => {
       circulating: { peggedMYR: 5_000_000 }, supplySource: "coingecko-fallback", supplyObservedAt: nowSec - 60,
       chainCirculating: {}, chains: [],
     });
-    const { db, sqlite } = fixtures.open();
     const log = vi.spyOn(structuredLog, "logWorkerEvent");
-    sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)")
-      .run("stablecoins", JSON.stringify({ peggedAssets: [previous] }), nowSec - 60);
-    upstream({ peggedAssets: intakeRows() });
-    // Exercise the intake omission boundary without cancelling the whole publication.
-    vi.mocked(supplemental.fetchSupplementalTrackedTokens).mockResolvedValue({ goldTokens: [], silverTokens: [], fiatCgTokens: [] });
+    seedPrevious(sqlite, previous);
+    // The default empty supplemental batch exercises omission without cancelling the publication.
     const result = await mainIntake(db, nowSec);
     const asset = result.assets.find((row) => row.id === meta.id);
     expect(asset).toBeDefined();
-    const [published] = shared.normalizeStablecoinsPayload({ peggedAssets: [asset!] }, nowSec).peggedAssets;
+    const published = publish(asset!, nowSec);
     expect(published).toMatchObject({ id: meta.id, price: 0.24, pegType: "peggedMYR",
       circulating: {} });
     expect(JSON.parse(JSON.stringify(published))).not.toHaveProperty("supplyUnavailableReason");
@@ -252,13 +270,12 @@ describe("stablecoin intake admission", () => {
 
   it("publishes valid peers while quarantining a malformed row, preserving observed zero and upstream FX", async () => {
     const { db } = fixtures.open();
-    const rows = Array.from({ length: MIN_VALID_ASSET_COUNT }, (_, index) => makePeggedAsset({
-      id: `intake-fixture-${index}`, circulating: { peggedUSD: index === 0 ? 0 : 100 },
-    }));
+    const rows = intakeRows();
+    rows[0].circulating = { peggedUSD: 0 };
     rows.push(makePeggedAsset({ id: "199", price: 0.17939308404234408, circulating: { peggedREAL: 201_972.94022000663 } }));
     upstream({ peggedAssets: [...rows, null], fxFallbackRates: { EUR: 1.1, BAD: "missing" } });
     const fallbackToCoingecko = vi.fn(async () => fallbackResult);
-    const result = await loadStablecoinsIntake({ db, syncStartSec: 1_777_000_000, fallbackToCoingecko });
+    const result = await runIntake(db, { fallbackToCoingecko });
     expect(result.kind).toBe("main");
     if (result.kind !== "main") throw new Error("Expected the healthy intake cohort");
     expect(result.rawAssetCount).toBe(MIN_VALID_ASSET_COUNT + 2);
@@ -287,10 +304,7 @@ describe("stablecoin intake admission", () => {
     const rows = intakeRows({ circulatingPrevDay: { peggedUSD: 90 }, supplyObservedAt: 1_776_999_940,
       chainCirculating: { Ethereum: { current: 100, circulatingPrevDay: 90 } }, chains: ["Ethereum"] });
     upstream({ peggedAssets: rows, fxFallbackRates: { EUR: 1.1 } });
-    const result = await loadStablecoinsIntake({
-      db, syncStartSec: 1_777_000_000, fallbackToCoingecko: async () => fallbackResult,
-      reportProgress: async (update) => { events.push(update.message!); },
-    });
+    const result = await runIntake(db, { reportProgress: async (update) => { events.push(update.message!); } });
     if (result.kind !== "main") throw new Error("Expected main intake");
     expect(fx).toHaveBeenCalledOnce();
     expect(events).toEqual(["fx", "Loading DefiLlama stablecoin intake", "Loaded DefiLlama stablecoin intake"]);
@@ -308,19 +322,17 @@ describe("stablecoin intake admission", () => {
   });
 
   it.each([60, null, -60])("admits list USD baselines only with a known source clock (%s seconds)", async (ageSec) => {
-    const { now, db, sqlite } = datedHistoryFixture();
+    const { now, db, seedClose } = datedFixture();
     const id = "intake-fixture-0";
     const observedAt = now - 60 - 86_400;
-    sqlite.prepare(`INSERT INTO supply_history
-      (stablecoin_id, snapshot_date, circulating_usd, circulating_native, supply_provenance) VALUES (?, ?, ?, ?, ?)`)
-      .run(id, bucketUnixSecondsToUtcDay(observedAt), 110, 90, historyProvenance("defillama", observedAt));
+    seedClose(id, "defillama", observedAt, 110, { native: 90 });
     upstream({ peggedAssets: intakeRows({
       supplySource: "defillama", supplyObservedAt: ageSec == null ? undefined : now - ageSec,
     }) });
     const result = await mainIntake(db, now);
     const asset = result.assets.find((row) => row.id === id)!;
     await fillMissingSupplyHistory(db, [asset]);
-    const [published] = shared.normalizeStablecoinsPayload({ peggedAssets: [asset] }, now).peggedAssets;
+    const published = publish(asset, now);
     expect(published.supplyObservedAt).toBe(ageSec === 60 ? now - 60 : undefined);
     expect(published.supplyChangeBaselines).toEqual(ageSec === 60
       ? { day: { observedAt, circulatingUsd: 110, circulatingNative: 90 } } : { day: null });
@@ -335,7 +347,7 @@ describe("stablecoin intake admission", () => {
   });
 
   it("fills empty ordinary USD buckets from plausible unassessed closes on the exact UTC dates", async () => {
-    const { now, db, sqlite } = datedHistoryFixture();
+    const { now, db, sqlite } = datedFixture();
     const asset = makePeggedAsset({ supplySource: "defillama", circulating: { peggedUSD: 100 } });
     const insert = sqlite.prepare("INSERT INTO supply_history (stablecoin_id, snapshot_date, circulating_usd) VALUES (?, ?, ?)");
     for (const [days, usd] of [[1, 99], [7, 95], [30, 85], [29, 90]]) {
@@ -360,16 +372,14 @@ describe("stablecoin intake admission", () => {
   });
 
   it("retains each rejected EUR valuation when only the weekly close becomes admissible", async () => {
-    const { now, db, sqlite } = datedHistoryFixture();
+    const { now, db, sqlite, seedClose } = datedFixture();
     const bucket = { peggedEUR: 110 };
     const asset = makePeggedAsset({ id: "eurc-circle", pegType: "peggedEUR", supplySource: "coingecko-fallback",
       supplyObservedAt: now, circulating: bucket, circulatingPrevDay: bucket, circulatingPrevWeek: bucket,
       circulatingPrevMonth: bucket });
     for (const days of [1, 7, 30]) {
       const stockAt = now - days * DAY_SECONDS;
-      sqlite.prepare(`INSERT INTO supply_history (stablecoin_id, snapshot_date, circulating_usd, circulating_native,
-        valuation_price_usd, valuation_observed_at_sec, supply_provenance) VALUES (?, ?, 100, 100, 1, ?, ?)`)
-        .run(asset.id, bucketUnixSecondsToUtcDay(stockAt), stockAt - DAY_SECONDS, historyProvenance("onchain-total-supply", stockAt));
+      seedClose(asset.id, "onchain-total-supply", stockAt, 100, { native: 100, price: 1, valuedAt: stockAt - DAY_SECONDS });
     }
     await fillMissingSupplyHistory(db, [asset]);
     expect(asset.supplyChangeBaselines).toEqual({ day: null, week: null, month: null });
@@ -383,7 +393,7 @@ describe("stablecoin intake admission", () => {
     }, month: null });
     expect(getUsdMarketCapBaselineOrNull(asset, "day")).toBeNull();
     expect(getUsdMarketCapBaselineOrNull(asset, "month")).toBeNull();
-    const [wire] = shared.normalizeStablecoinsPayload({ peggedAssets: [asset] }, now).peggedAssets;
+    const wire = publish(asset, now);
     expect([wire.circulatingPrevDay, wire.circulatingPrevWeek, wire.circulatingPrevMonth]).toEqual([
       {}, { peggedEUR: 100 }, {},
     ]);
@@ -391,12 +401,11 @@ describe("stablecoin intake admission", () => {
   });
 
   it("compares same-source XAUT dollar caps while withholding unscoped native quantities", async () => {
-    const { now, db, sqlite } = datedHistoryFixture();
+    const { now, db, seedClose } = datedFixture();
     const asset = makePeggedAsset({ id: "xaut-tether", pegType: "peggedGOLD", supplySource: "coingecko-fallback",
       supplyObservedAt: now, circulating: { peggedGOLD: 3_300_000_000 }, circulatingNative: null });
     const weekAt = now - 7 * DAY_SECONDS;
-    sqlite.prepare(`INSERT INTO supply_history (stablecoin_id, snapshot_date, circulating_usd, circulating_native, supply_provenance)
-      VALUES (?, ?, ?, ?, ?)`).run(asset.id, bucketUnixSecondsToUtcDay(weekAt), 3_000_000_000, 1_000_000, historyProvenance(asset.supplySource, weekAt));
+    seedClose(asset.id, asset.supplySource, weekAt, 3_000_000_000, { native: 1_000_000 });
     await fillMissingSupplyHistory(db, [asset]);
     expect(asset.supplyChangeBaselines?.week).toEqual({
       observedAt: weekAt, circulatingUsd: 3_000_000_000, circulatingNative: null,
@@ -408,19 +417,18 @@ describe("stablecoin intake admission", () => {
     ["peggedEUR", "defillama", true],
     ["peggedEUR", "coingecko-fallback", false],
   ] as const)("compares dated %s DefiLlama caps against %s closes", async (peg, source, comparable) => {
-    const { now, db, sqlite } = datedHistoryFixture();
+    const { now, db, seedClose } = datedFixture();
     const stockAt = now - 60;
     const weekAt = stockAt - 7 * DAY_SECONDS;
     const asset = makePeggedAsset({ id: peg === "peggedUSD" ? "usdt-tether" : "eurc-circle", pegType: peg, supplySource: "defillama",
       supplyObservedAt: stockAt, circulating: { [peg]: 100_000_000 }, circulatingPrevWeek: { [peg]: 98_000_000 },
       circulatingNative: 100_000_000 / 0.999, valuationPriceUsd: 0.999, valuationObservedAtSec: null });
-    sqlite.prepare(`INSERT INTO supply_history (stablecoin_id, snapshot_date, circulating_usd, circulating_native,
-      valuation_price_usd, valuation_observed_at_sec, supply_provenance) VALUES (?, ?, ?, ?, ?, ?, ?)`)
-      .run(asset.id, bucketUnixSecondsToUtcDay(weekAt), 98_000_000, 98_000_000 / 0.999, 0.999,
-        source === "defillama" ? null : weekAt, historyProvenance(source, weekAt));
+    seedClose(asset.id, source, weekAt, 98_000_000, {
+      native: 98_000_000 / 0.999, price: 0.999, valuedAt: source === "defillama" ? null : weekAt,
+    });
 
     await fillMissingSupplyHistory(db, [asset]);
-    const [wire] = shared.normalizeStablecoinsPayload({ peggedAssets: [asset] }, now).peggedAssets;
+    const wire = publish(asset, now);
     expect(wire.supplyChangeBaselines?.week).toEqual(comparable
       ? { observedAt: weekAt, circulatingUsd: 98_000_000, circulatingNative: null } : null);
     if (comparable) expect(getCirculatingRawOrNull(wire)! - getUsdMarketCapBaselineOrNull(wire, "week")!).toBe(2_000_000);
@@ -429,14 +437,12 @@ describe("stablecoin intake admission", () => {
   });
 
   it("withholds a weekly ZSD dollar comparison when the current valuation is undated", async () => {
-    const { now, db, sqlite } = datedHistoryFixture();
+    const { now, db, seedClose } = datedFixture();
     const asset = makePeggedAsset({ id: "zsd-zephyr-protocol", supplySource: "zephyr-protocol-stats",
       supplyObservedAt: now, circulating: { peggedUSD: 100_000_000 }, circulatingNative: 100_000_000,
       valuationPriceUsd: 1, valuationObservedAtSec: null });
     const weekAt = now - 7 * DAY_SECONDS;
-    sqlite.prepare(`INSERT INTO supply_history (stablecoin_id, snapshot_date, circulating_usd, circulating_native,
-      valuation_price_usd, valuation_observed_at_sec, supply_provenance) VALUES (?, ?, ?, ?, ?, ?, ?)`)
-      .run(asset.id, bucketUnixSecondsToUtcDay(weekAt), 98_000_000, 100_000_000, 0.98, weekAt, historyProvenance(asset.supplySource, weekAt));
+    seedClose(asset.id, asset.supplySource, weekAt, 98_000_000, { native: 100_000_000, price: 0.98, valuedAt: weekAt });
     await fillMissingSupplyHistory(db, [asset]);
     expect(getUsdMarketCapBaselineOrNull(asset, "week")).toBeNull();
     expect(asset.circulatingNative).toBe(100_000_000);
@@ -444,7 +450,7 @@ describe("stablecoin intake admission", () => {
   });
 
   it("keeps USD list buckets but compares non-USD list caps only with the provider's snapshotted caps", async () => {
-    const { now, db, sqlite } = datedHistoryFixture();
+    const { now, db, sqlite } = datedFixture();
     // Non-USD list buckets price old balances at today's rate; D1 keeps each day's cap.
     const listed = JSON.stringify({ supplySource: "defillama", supplyObservedAt: null, supplyChainGuard: null,
       nativeQuantityUnavailable: true });
@@ -471,12 +477,11 @@ describe("stablecoin intake admission", () => {
   });
 
   it("keeps an explicit EUR week refusal despite a matching dated close", async () => {
-    const { now, db, sqlite } = datedHistoryFixture();
+    const { now, db, seedClose } = datedFixture();
     const asset = makePeggedAsset({ pegType: "peggedEUR", supplySource: "defillama", supplyObservedAt: now,
       circulating: { peggedEUR: 100 }, supplyChangeBaselines: { week: null } });
     const week = now - 7 * DAY_SECONDS;
-    sqlite.prepare("INSERT INTO supply_history (stablecoin_id, snapshot_date, circulating_usd, supply_provenance) VALUES (?, ?, ?, ?)")
-      .run(asset.id, bucketUnixSecondsToUtcDay(week), 95, historyProvenance("defillama", week));
+    seedClose(asset.id, "defillama", week, 95);
     const withheld = { ...asset, supplyChangeBaselines: {} };
     for (let attempt = 0; attempt < 2; attempt++) {
       await fillMissingSupplyHistory(db, [asset, withheld]);
@@ -492,10 +497,7 @@ describe("stablecoin intake admission", () => {
     });
     const progress = vi.fn();
     const fallbackToCoingecko = vi.fn(async () => fallbackResult);
-    const result = await loadStablecoinsIntake({
-      db: fixtures.open().db, syncStartSec: 1_777_000_000, signal: controller.signal,
-      reportProgress: progress, fallbackToCoingecko,
-    });
+    const result = await runIntake(fixtures.open().db, { signal: controller.signal, reportProgress: progress, fallbackToCoingecko });
     if (result.kind !== "withheld") throw new Error("Expected cancelled intake");
     expect(JSON.parse(result.result.metadata!)).toMatchObject({
       reason: "aborted", stage: "fetch-stablecoins-and-supplementals", detail: "cancel intake",
@@ -506,22 +508,25 @@ describe("stablecoin intake admission", () => {
   });
 
   it.each([
-    { label: "BUIDL native beats relisted supply", id: "buidl-blackrock", primary: 100, supplemental: 200, expected: 200, source: "onchain-total-supply", observedAt: 1_777_000_000 },
+    { label: "BUIDL native beats relisted supply", id: "buidl-blackrock", ...nativeSupply },
     { label: "BUIDL skipped native beats relisted supply", id: "buidl-blackrock", primary: 100, supplemental: null, expected: undefined, source: "onchain-supply-withheld", observedAt: undefined },
-    { label: "EURCV preferred native beats DefiLlama list supply", id: "eurcv-societe-generale-forge", primary: 100, supplemental: 200, expected: 200, source: "onchain-total-supply", observedAt: 1_777_000_000 },
-    { label: "EURC preferred circulating native beats DefiLlama list supply", id: "eurc-circle", primary: 100, supplemental: 200, expected: 200, source: "onchain-circulating-supply", observedAt: 1_777_000_000 },
-    { label: "CoinGecko-detail ZARm native beats its DefiLlama 368 row", id: "zarm-mento", llamaId: "368", primary: 100, supplemental: 200, expected: 200, source: "onchain-total-supply", observedAt: 1_777_000_000 },
-    { label: "USYC native beats a relisted DefiLlama 237 row", id: "usyc-hashnote", llamaId: "237", primary: 100, supplemental: 200, expected: 200, source: "onchain-total-supply", observedAt: 1_777_000_000 },
-    { label: "positive primary beats positive supplemental", primary: 100, supplemental: 200, expected: 100, source: "defillama", observedAt: 1_776_999_940 },
-    { label: "observed zero beats positive supplemental", primary: 0, supplemental: 200, expected: 0, source: "defillama", observedAt: 1_776_999_940 },
-    { label: "observed zero beats zero supplemental", primary: 0, supplemental: 0, expected: 0, source: "defillama", observedAt: 1_776_999_940 },
+    { label: "EURCV preferred native beats DefiLlama list supply", id: "eurcv-societe-generale-forge", ...nativeSupply },
+    { label: "EURC preferred circulating native beats DefiLlama list supply", id: "eurc-circle", ...nativeSupply, source: "onchain-circulating-supply" },
+    { label: "CoinGecko-detail ZARm native beats its DefiLlama 368 row", id: "zarm-mento", llamaId: "368", ...nativeSupply },
+    { label: "USYC native beats a relisted DefiLlama 237 row", id: "usyc-hashnote", llamaId: "237", ...nativeSupply },
+    { label: "positive primary beats positive supplemental", primary: 100, supplemental: 200, expected: 100, ...listSupply },
+    { label: "observed zero beats positive supplemental", primary: 0, supplemental: 200, expected: 0, ...listSupply },
+    { label: "observed zero beats zero supplemental", primary: 0, supplemental: 0, expected: 0, ...listSupply },
     { label: "absent primary admits positive supplemental", primary: "absent", supplemental: 200, expected: 200 },
     { label: "invalid primary admits positive supplemental", primary: -1, supplemental: 200, expected: 200 },
     { label: "omitted primary admits positive supplemental", primary: "omitted", supplemental: 200, expected: 200 },
     { label: "absent primary leaves supplemental unavailable", primary: "absent", supplemental: undefined, expected: undefined },
     { label: "invalid primary leaves supplemental unavailable", primary: -1, supplemental: undefined, expected: undefined },
     { label: "omitted providers leave no asset", primary: "omitted", supplemental: null, expected: undefined, source: null, observedAt: null },
-  ])("$label with original supply provenance", async ({ id = "intake-supply-fixture", llamaId, primary, supplemental: supplementalSupply, expected, source = "coingecko-fallback", observedAt = source === "onchain-supply-withheld" ? undefined : 1_777_000_000 }) => {
+  ])("$label with original supply provenance", async (scenario) => {
+    const { id = "intake-supply-fixture", primary, supplemental: supplementalSupply, expected,
+      source = "coingecko-fallback", observedAt = source === "onchain-supply-withheld" ? undefined : NOW } = scenario;
+    const llamaId = "llamaId" in scenario ? scenario.llamaId : undefined;
     const { db } = fixtures.open();
     const rows = intakeRows();
     if (primary !== "omitted") rows.push(makePeggedAsset({
@@ -535,8 +540,7 @@ describe("stablecoin intake admission", () => {
       })],
     });
     upstream({ peggedAssets: rows });
-    const result = await loadStablecoinsIntake({ db, syncStartSec: 1_777_000_000, fallbackToCoingecko: async () => fallbackResult });
-    if (result.kind !== "main") throw new Error("Expected the healthy intake cohort");
+    const result = await mainIntake(db);
     const matches = result.assets.filter((asset) => asset.id === id);
     expect(result.droppedMalformedAssets).toBe(primary === "absent" || primary === -1 ? 1 : 0);
     expect(matches).toHaveLength(source === null ? 0 : 1);
@@ -555,7 +559,7 @@ describe("stablecoin intake admission", () => {
     const { db } = fixtures.open();
     upstream(payload);
     const fallbackToCoingecko = vi.fn(async () => fallbackResult);
-    const result = await loadStablecoinsIntake({ db, syncStartSec: 1_777_000_000, fallbackToCoingecko });
+    const result = await runIntake(db, { fallbackToCoingecko });
     expect(result).toMatchObject({ kind: "fallback", result: fallbackResult });
     expect(fallbackToCoingecko).toHaveBeenCalledWith(cgData);
     expect(circuit.recordOutcome).toHaveBeenCalledWith(db, CIRCUIT_SOURCE.DL_STABLECOINS, false);
@@ -566,7 +570,7 @@ describe("stablecoin intake admission", () => {
     const { db } = fixtures.open();
     vi.mocked(circuit.shouldAttemptFetch).mockResolvedValue(false);
     const fetch = upstream({ peggedAssets: [] });
-    const result = await loadStablecoinsIntake({ db, syncStartSec: 1_777_000_000, fallbackToCoingecko: async () => fallbackResult });
+    const result = await runIntake(db);
     expect(result).toEqual({
       kind: "fallback", result: fallbackResult,
       errorMessage: "DefiLlama stablecoins circuit open and CoinGecko fallback was insufficient",
@@ -581,7 +585,7 @@ describe("stablecoin intake admission", () => {
     insert.run("stablecoins", "{", 1_776_999_000);
     insert.run("sync-stablecoins:chain-dropout-state", "{", 1_776_999_000);
     upstream({ peggedAssets: intakeRows() });
-    const result = await loadStablecoinsIntake({ db, syncStartSec: 1_777_000_000, fallbackToCoingecko: async () => fallbackResult });
+    const result = await runIntake(db);
     expect(result).toMatchObject({ kind: "withheld", result: { status: "degraded", itemCount: 0 } });
     if (result.kind !== "withheld") throw new Error("Expected a withheld generation");
     expect(JSON.parse(String(result.result.metadata))).toEqual({ reason: "supply-chain-guard-baselines-unavailable", previousCacheState: "malformed" });
@@ -590,9 +594,7 @@ describe("stablecoin intake admission", () => {
   it("defers exact-par USD list native derivation until high multi-source consensus", async () => {
     const syncStartSec = 1_795_347_918;
     const { db } = fixtures.open();
-    const baseRows = Array.from({ length: MIN_VALID_ASSET_COUNT }, (_, i) => makePeggedAsset({
-      id: `intake-fixture-${i}`, price: 0.9999 - i * 1e-6, circulating: { peggedUSD: 100 },
-    }));
+    const baseRows = intakeRows().map((row, i) => ({ ...row, price: 0.9999 - i * 1e-6 }));
     const usdc = makePeggedAsset({ id: "2", symbol: "USDC", pegType: "peggedUSD", price: 1, priceSource: "defillama", circulating: { peggedUSD: 60_000_000_000 } });
     const eurc = makePeggedAsset({ id: "50", symbol: "EURC", pegType: "peggedEUR", price: 1.08, priceSource: "defillama", circulating: { peggedEUR: 500_000_000 } });
     upstream({ peggedAssets: [...baseRows, usdc, eurc] });
@@ -620,8 +622,9 @@ describe("stablecoin intake admission", () => {
       expect(deriveExactParListNativeQuantities([clone], obs, syncStartSec + 45)).toBe(0);
       expect(clone.circulatingNative).toBeNull();
     }
-    const localFetch = { ...target, price: 0.99985, priceSource: "bitstamp+coingecko+kraken", priceConfidence: "high" as const, priceObservedAt: syncStartSec + 36, priceObservedAtMode: "local_fetch" as const };
-    const upstreamClock = { ...target, id: "usdt-tether", price: 0.9999, priceSource: "coinbase+coingecko", priceConfidence: "high" as const, priceObservedAt: syncStartSec + 36, priceObservedAtMode: "upstream" as const };
+    const confirmed = { ...target, priceConfidence: "high" as const, priceObservedAt: syncStartSec + 36 };
+    const localFetch = { ...confirmed, price: 0.99985, priceSource: "bitstamp+coingecko+kraken", priceObservedAtMode: "local_fetch" as const };
+    const upstreamClock = { ...confirmed, id: "usdt-tether", price: 0.9999, priceSource: "coinbase+coingecko", priceObservedAtMode: "upstream" as const };
     const map = new Map([["usdc-circle", 60_000_000_000], ["usdt-tether", 60_000_000_000]]);
     expect(deriveExactParListNativeQuantities([localFetch, upstreamClock], map, syncStartSec + 45)).toBe(2);
     expect(localFetch).toMatchObject({ circulatingNative: 60_000_000_000 / 0.99985, valuationPriceUsd: 0.99985, valuationObservedAtSec: null });

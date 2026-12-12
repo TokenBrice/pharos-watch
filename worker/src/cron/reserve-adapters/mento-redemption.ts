@@ -8,6 +8,7 @@ import {
   readObservationBlockHeader,
   uint256Observation,
 } from "./evm-observation-plan";
+import { MENTO_FPMM_MAX_FEE_BPS } from "@shared/lib/redemption-backstop-configs/shared";
 import type { LiveReserveInput } from "@shared/types/live-reserves";
 import type { LiveReserveAdapterParamsByKey } from "@shared/lib/live-reserve-adapters";
 import {
@@ -648,7 +649,7 @@ async function fetchMentoFpmmPoolsRedemption(
     }
     const inventoryBound = reserve > 0n ? reserve - 1n : 0n;
     const fee = lp + protocol;
-    if (fee > 200n) throw new Error("mento fpmm-pools: invalid quote or fee");
+    if (fee > BigInt(MENTO_FPMM_MAX_FEE_BPS)) throw new Error("mento fpmm-pools: invalid quote or fee");
     if (tradingSuspended) {
       // The pool's own oracle adapter refused the quote because the reference
       // rate feed's trading mode is breaker-restricted. A readable pause is an

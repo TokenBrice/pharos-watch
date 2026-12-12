@@ -88,14 +88,6 @@ export const REVIEWED_LIVE_RESERVE_SOURCE_NOTES: Record<string, LiveReserveSourc
     scoreGradePlausible: false,
     note: "Require a complete same-block roster, receipt conversions/prices including BBTC/cemBTC/ceaBNBc, PSM/Venus assets and debt, and full supply reconciliation. Generic branch balances are only a component; Liquity ABIs are incompatible. Unknown categories must not be dropped into a known-only 100% book.",
   },
-  "susdat-saturn": {
-    sourceUrl: "https://raw.githubusercontent.com/saturn-organization/saturn-yield-dollar/main/docs/v2-deployment-runbook.md",
-    sourceQuality: "weak-proof",
-    expectedAdapterFamily: "composition-preserving saturn-susdat vault and recognized-module reader",
-    freshnessEvidence: "Reviewed 2026-10-07: verified V2 totalAssets combines USDat, vested surplus, STRCon and legacy STRCMirror recognized values. Current accounting/module/oracle values were not pinned in this review.",
-    scoreGradePlausible: false,
-    note: "Require same-block proxy/module identities, asset, totalAssets, USDat balance, surplus, both recognizedValue terms and STRCon balance/oracle currency/as-of. Preserve the known STRCon/USDat split; a generic opaque pooledClaim or 100% parent USDat exposure would discard known composition. Nonzero unknown mirrors remain unresolved.",
-  },
   "earnusd-lido": {
     sourceUrl: "https://points.mellow.finance/v1/vaults",
     sourceQuality: "weak-proof",

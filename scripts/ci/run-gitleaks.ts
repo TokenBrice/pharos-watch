@@ -345,9 +345,11 @@ const runGitleaksMode: GitleaksRunner = (binary, args, options) => spawnSync(bin
   args[0], "--input-type=module", "--eval",
   // Older trusted CLIs used exit 1 for both setup errors and findings. Calling
   // their existing mode function preserves scans while distinguishing throws.
-  "import(process.argv[1]).then(({runGitleaks}) => runGitleaks({argv:process.argv.slice(2)}))" +
+  // Frozen CLI guards call realpathSync on argv[1]. Node's executable exists
+  // and is distinct from the scanner, so only the explicit call runs.
+  "import(process.argv[2]).then(({runGitleaks}) => runGitleaks({argv:process.argv.slice(3)}))" +
     ".then(({status}) => { process.exitCode = status; }).catch(() => { process.exitCode = 2; });",
-  pathToFileURL(args[1]).href, ...args.slice(2),
+  binary, pathToFileURL(args[1]).href, ...args.slice(2),
 ], options);
 
 /**

@@ -171,6 +171,9 @@ export function fixedFee(feeBps: number, feeDescription?: string): RedemptionCos
 
 export const NO_PUBLIC_NUMERIC_REDEMPTION_FEE = "Public docs reviewed do not publish a numeric redemption fee.";
 
+// Celo FPMM.setLPFee and setProtocolFee cap the sum of both rates.
+export const MENTO_FPMM_MAX_FEE_BPS = 200;
+
 export const LIQUITY_STYLE_REDEMPTION_FEE = "Minimum 50 bps + baseRate (decays over time).";
 
 export function documentedBoundSupplyFull(

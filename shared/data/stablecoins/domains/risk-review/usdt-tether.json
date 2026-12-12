@@ -571,28 +571,45 @@
         "id": "scroll:0xf55bec9cafdbe8730f096aa55dad6d22d44099df",
         "destinationChain": "scroll",
         "contractAddress": "0xf55bec9cafdbe8730f096aa55dad6d22d44099df",
-        "protocol": "Scroll canonical bridge (L1 USDT gateway)",
+        "protocol": "Scroll canonical bridge (standard ERC20 gateways)",
         "issuanceModel": "bridge-representation",
         "routeClass": "canonical",
         "riskTier": "canonical-rollup-bridge",
         "semantics": "lock-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Controller verified on-chain 2026-07-20: token reads name 'Tether USD', symbol USDT, 6 decimals; gateway() returns 0xe2b4795039517653c5ae8c2a9bfdd783b48f447a (Scroll L2 USDT gateway); the L1-side mint/escrow controller is the Scroll L1USDTGateway 0xf1AF3b23DE0A5Ca3CAb7261cb0061C0D779A5c7B on Ethereum.",
+        "reviewNote": "At Ethereum block 26613850 the router selected L1StandardERC20Gateway for Tether USDT (0xdac17f958d2ee523a2206206994597c13d831ec7). Its getL2ERC20Address returned this deployment. At Scroll block 36624700 the token and router both identified L2StandardERC20Gateway 0xe2b4795039517653c5ae8c2a9bfdd783b48f447a. The token's counterpart and the gateway's getL1ERC20Address returned Ethereum USDT. The gateways point to each other. The L1 gateway holds escrow and the L2 gateway mints and burns the six-decimal representation. Both gateways are upgradeable. Their respective ProxyAdmins 0xeb803eb3f501998126bf37bb823646ed3d59d072 and 0xa76acf000c890b0dd7aeef57627d9899f955d026 share each gateway's local ScrollOwner. Signer independence, execution delays and escrow reconciliation remain unverified.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-07-20",
+        "observedAt": "2026-12-12T11:40:57Z",
+        "observedBlock": 36624700,
         "sourceChain": "ethereum",
         "canonicalChain": "ethereum",
         "controllerChain": "ethereum",
-        "controllerAddress": "0xf1AF3b23DE0A5Ca3CAb7261cb0061C0D779A5c7B",
+        "controllerAddress": "0xD8A791fE2bE73eb6E6cF1eb0cb3F36adC9B3F8f9",
         "failureDomainKeys": [
           "protocol:scroll-canonical-bridge",
-          "contract:ethereum:0xf1af3b23de0a5ca3cab7261cb0061c0d779a5c7b"
+          "contract:ethereum:0xd8a791fe2be73eb6e6cf1eb0cb3f36adc9b3f8f9"
         ],
         "sources": [
           {
-            "label": "Scroll contracts (L1 gateways)",
+            "label": "Scroll mainnet routers, messengers and standard ERC20 gateways",
             "url": "https://docs.scroll.io/en/developers/scroll-contracts/"
+          },
+          {
+            "label": "Scroll token list, Ethereum and Scroll USDT",
+            "url": "https://raw.githubusercontent.com/scroll-tech/token-list/18ee6c9107b63ccb8e3548110d182aec071faf5e/data/USDT/data.json"
+          },
+          {
+            "label": "Scroll standard ERC20 deposit and mint path",
+            "url": "https://docs.scroll.io/en/technology/bridge/deposit-gateways/"
+          },
+          {
+            "label": "Ethereum block 26613850 (2026-12-12T11:27:23Z, 0x7ae0e60fc75458956722b08cec107453d966e467df7cb7a14fc2eed943a02404)",
+            "url": "https://api-ethereum-mainnet.n.dwellir.com"
+          },
+          {
+            "label": "Scroll block 36624700 (2026-12-12T11:40:57Z, 0x6faa88f29bb1f050ae230b7437d931dccc62f64785a69ee46a638202ea69b118)",
+            "url": "https://api-scroll-mainnet.n.dwellir.com"
           },
           {
             "label": "USDT on Scrollscan",

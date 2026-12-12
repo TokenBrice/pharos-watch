@@ -1,3 +1,6 @@
+import { URL } from "node:url";
+import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
+import type { ReserveSlice } from "@shared/types/reserves";
 import usdx from "@shared/data/stablecoins/coins/usdx-kava.json";
 import swanusdSource from "@shared/data/stablecoins/coins/swanusd-swan.json";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
@@ -458,7 +461,30 @@ export type NumericCorpusFixture = Omit<AdapterCorpusCase, "coin" | "drift"> & {
   drift: AdapterCorpusCase["drift"] & { error?: RegExp; nowSec?: number };
 };
 
+// Ethereum block 26613851. The independent expected weights come from Saturn's
+// 2026-12-12T10:59:59Z token=susdat reserve and TVL series.
+const saturn = readGzipJsonFixture<AdapterNetworkSpec>(new URL("./saturn-susdat.json.gz", import.meta.url));
+const saturnConversion = Object.keys(saturn.rpc!).find((key) => key.includes(":0x07a2d13a"))!;
+export const SATURN_SUSDAT_EXPECTED = {
+  slices: [
+    { sourceKey: "saturn-susdat:strcon", name: "STRCon note tracking Strategy Stretch Preferred (STRC)",
+      pct: 93.40773915281386, risk: "high", assetClass: "tokenized-security" },
+    { sourceKey: "saturn-susdat:usdat", name: "USDat cash buffer held by the Saturn sUSDat vault",
+      pct: 6.59226084718614, risk: "low", assetClass: "stablecoin", coinId: "usdat-saturn", depType: "collateral" },
+  ] satisfies ReserveSlice[],
+  metadata: { sourceTimestamp: 1797022307, newestSourceTimestamp: 1797074855, details: { convertedSupplyRaw: "31697107495343" } },
+  warnings: [], absentMetadata: ["supplyUsd", "redemption", "collateralizationRatio"],
+};
+
 export const NUMERIC_CORPUS_FIXTURES = {
+  "saturn-susdat": {
+    coinId: "susdat-saturn", nowSec: 1797075048, network: saturn,
+    drift: {
+      label: "full share conversion differs from recognized NAV",
+      network: { ...saturn, rpc: { ...saturn.rpc, [saturnConversion]: 31697107495342n } },
+      outcome: "error", error: /full-supply conversion mismatch/,
+    },
+  },
   "monolith-lender": {
     coinId: "swanusd-swan", coin: MONOLITH_LENDER_COIN, nowSec: MONOLITH_LENDER_NOW_SEC, network: pinnedNetwork(),
     drift: { label: "the Lender's own PSM sell accounting read is dropped", network: pinnedNetwork({ [`ethereum:${MONOLITH_LENDER_PIN.lender}:freePsmAssets()`]: null }), outcome: "error" as const, error: /free-psm-assets/ },
