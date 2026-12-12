@@ -49,6 +49,30 @@ export interface ReviewedSupplyValueRebaseline {
 
 export const REVIEWED_SUPPLY_VALUE_REBASELINES: readonly ReviewedSupplyValueRebaseline[] = [
   {
+    stablecoinId: "usdglo-glo",
+    baselineUsd: 2_391_401.42,
+    reviewedAt: Date.UTC(2026, 11, 12, 3, 13) / 1000,
+    expiresAt: Date.UTC(2026, 11, 26, 3, 13) / 1000,
+    evidenceUrls: [
+      "https://www.glodollar.org/articles/smart-contract-addresses",
+      "https://stablecoins.llama.fi/stablecoin/155",
+      "https://basescan.org/token/0x4f604735c1cf31399c6e711d5962b2b3e0225ad3",
+    ],
+    reason: "Base stock rose from 91,355.74 to 1,642,905.89 USDGLO between blocks 67,488,126 and 69,270,867. The eight issuer-listed deployments totaled 2,391,407.81 tokens on Dec 12, within 0.02% of the DefiLlama implied units.",
+  },
+  {
+    stablecoinId: "xgld-unitas",
+    baselineUsd: 9_811_811.72,
+    reviewedAt: Date.UTC(2026, 11, 12, 3, 13) / 1000,
+    expiresAt: Date.UTC(2026, 11, 26, 3, 13) / 1000,
+    evidenceUrls: [
+      "https://docs.unitas.so/overview/xgld.md",
+      "https://bscscan.com/token/0xe60106a5cab7e7c64830919d36ab20caaf50ac91",
+      "https://api.coingecko.com/api/v3/coins/unitas-gold",
+    ],
+    reason: "BNB Chain supply rose from 433.121036 to 2,623.213529 xGLD between blocks 138,047,028 and 138,838,777. The four deployments totaled 2,623.232342 tokens on Dec 12, within 0.1% of CoinGecko circulation. Backing remains unverified.",
+  },
+  {
     stablecoinId: "senpathusd-sentora",
     baselineUsd: 276_147.07,
     reviewedAt: Date.UTC(2026, 11, 5, 16, 3) / 1000,

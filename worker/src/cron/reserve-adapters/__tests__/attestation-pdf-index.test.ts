@@ -810,6 +810,21 @@ const publisher = `# Product Facts - JPMorgan OnChain Liquidity-Token Money Mark
 `;
 
 describe("JPMorgan exact-class NAV publisher", () => {
+  it("accepts the Product Snapshot labels only for consistent JLTXX identity", () => {
+    const snapshot = publisher.replace("Product Facts", "Product Snapshot")
+      .replace("**Fund Name**", "**Product name**")
+      .replace("- **Ticker**", "- **Ticker Symbol**: JLTXX\n- **Ticker**");
+    expect(parseJpmorganNav(snapshot, dealingAt)).toEqual(parseJpmorganNav(publisher, dealingAt));
+    for (const [from, to, error] of [
+      ["Product name**: JPMorgan", "Product name**: Other", /identity/],
+      ["Product name", "Title", /missing/],
+      ["Symbol**: JLTXX", "Symbol**: MONY", /identity/],
+      ["- **Ticker**: JLTXX", "", /missing/],
+    ] as const) expect(() => parseJpmorganNav(snapshot.replace(from, to), dealingAt)).toThrow(error);
+    expect(() => parseJpmorganNav(snapshot + "- **Fund Name**: Other\n", dealingAt)).toThrow(/conflicting/);
+    expect(() => parseJpmorganNav(publisher + "- **Product name**:\n", dealingAt)).toThrow(/schema/);
+  });
+
   it("keeps issuer class assets diagnostic and uses the dealing date rather than the render clock", () => {
     const result = parseJpmorganNav(publisher + "> Generated: 2026-10-02T22:42:44Z.\n", dealingAt + 86400);
     expect(result.metadata).toMatchObject({ navPerToken: 1, sourceTimestamp: dealingAt, freshnessMode: "verified", details: { classAssetsUsd: 626_640_000, dealingDate: "2026-10-01" } });

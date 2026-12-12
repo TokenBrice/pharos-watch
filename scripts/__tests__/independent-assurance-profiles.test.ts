@@ -3,11 +3,13 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { getIndependentAssuranceManifest } from "@shared/lib/independent-assurance";
 import { PROFILE as audd } from "../lib/independent-assurance-profiles/audd";
+import { PROFILE as audm } from "../lib/independent-assurance-profiles/audm";
 import { PROFILE as ausd } from "../lib/independent-assurance-profiles/ausd";
 import { PROFILE as brla } from "../lib/independent-assurance-profiles/brla";
 import { PROFILE as fdusd } from "../lib/independent-assurance-profiles/fdusd";
 import { PROFILE as gusd } from "../lib/independent-assurance-profiles/gusd";
 import { PROFILE as myrc } from "../lib/independent-assurance-profiles/myrc";
+import { PROFILE as usdg } from "../lib/independent-assurance-profiles/usdg";
 import { PROFILE as rlusd } from "../lib/independent-assurance-profiles/rlusd";
 import { assertProfileText, prepareAssuranceExtractionText } from "../lib/independent-assurance-profiles/shared";
 
@@ -71,6 +73,25 @@ const text = readFileSync(new URL("../../worker/src/cron/reserve-adapters/__test
 function amount(pattern: RegExp, source = text) {
   return source.match(pattern)?.[1]?.replaceAll(",", "");
 }
+
+it("keeps the revised November AUDM cash column separate from the four chain supplies", () => {
+  const revised = `
+Catena Digital   Stablecoin and Wrapped Token Relief) Instrument 2025/867
+30th November 2026   1:1 ratio
+Westpac Banking Corporation   Asset Class   Balance   Blockchain   Token supply
+Cash   $3,486,817.78   Ethereum   $3,178,842.25
+Cash          $80.00   Redbelly      $51,012.00
+Cash          $15.00   Solana       $174,815.02
+Cash              $-   Base          $81,128.52
+Total Reserve Accounts AUD   $3,486,912.78   Total AUDM   $3,485,797.79
+Drew Bradford   CEO`;
+  const manifest = getIndependentAssuranceManifest("AUDM");
+  assertProfileText(revised, audm);
+  expect(audm.assetRows.map((row) => amount(row.pattern, revised))).toEqual(manifest.assets.map((row) => row.amount));
+  expect(audm.liabilityRows.map((row) => amount(row.pattern, revised))).toEqual(manifest.liabilities.map((row) => row.amount));
+  const superseded = revised.replace("$3,486,912.78   Total AUDM   $3,485,797.79", "$3,485,797.79   Total AUDM   $3,486,912.78");
+  expect(() => assertProfileText(superseded, audm)).toThrow("AUDM reserve total");
+});
 
 it.each([
   { profile: fdusd, heading: "Fixed Deposit", text: `
@@ -152,71 +173,49 @@ describe("MYRC examined schedule extraction", () => {
   });
 });
 
-describe("RLUSD reviewed offline compiler", () => {
-  const manifest = getIndependentAssuranceManifest("RLUSD");
-  const rlusdText = readFileSync(new URL("./fixtures/rlusd-october-2026.txt", import.meta.url), "utf8");
-  const artifact: Parameters<typeof prepareAssuranceExtractionText>[1] = {
+describe.each([usdg, rlusd, ausd])("$product reviewed visual extraction", (profile) => {
+  const manifest = getIndependentAssuranceManifest(profile.product);
+  const snippet = profile === usdg;
+  const layout = snippet
+    ? `Total Redemption Assets    $3,121,100,848    $3,010,206,586
+Total Redemption assets    $3,121,100,848    $3,010,206,586
+Less: Amount of USDG redeemable tokens outstandingi    3,117,690,283    3,005,563,294`
+    : readFileSync(new URL(`./fixtures/${profile.product.toLowerCase()}-october-2026.txt`, import.meta.url), "utf8");
+  const artifact = {
     reportSha256: manifest.reportSha256,
     reportByteLength: manifest.reportByteLength,
-    normalizedTextSha256: createHash("sha256").update(rlusdText).digest("hex"),
+    normalizedTextSha256: snippet ? manifest.extraction.normalizedTextSha256 : createHash("sha256").update(layout).digest("hex"),
     pageCount: manifest.extraction.pageCount,
-    text: rlusdText,
+    text: layout,
   };
 
-  it("rejects a reversed examined-column header rather than blending periods", () => {
-    const check = rlusd.requiredText.find((entry) => entry.label === "examined column order")!;
-    expect(check.pattern.test("October 30, 2026 October 13, 2026")).toBe(false);
-  });
-
-  it("extracts only the later examined book from exact pdftotext -layout output", () => {
-    const prepared = prepareAssuranceExtractionText(rlusd, artifact);
-    for (const check of rlusd.requiredText) expect(check.pattern.test(prepared), check.label).toBe(true);
-    for (const check of rlusd.rejectedText) expect(check.pattern.test(prepared), check.label).toBe(false);
-    for (const [rows, amounts] of [[rlusd.assetRows, manifest.assets], [rlusd.liabilityRows, manifest.liabilities]] as const) {
-      expect(rows.map((row) => prepared.match(row.pattern)?.[1]?.replaceAll(",", "")))
-        .toEqual(amounts.map((row) => row.amount));
-      expect(rows.map(({ code, label }) => ({ code, label }))).toEqual(amounts.map(({ code, label }) => ({ code, label })));
+  it("matches the reviewed totals and exact artifact", () => {
+    const prepared = prepareAssuranceExtractionText(profile, artifact);
+    if (snippet) {
+      expect(usdg.reportedTotals.map((row) => amount(row.pattern, prepared)))
+        .toEqual(["3005563294", "3010206586", "3010206586", "3005563294"]);
+      return;
     }
-    for (const total of rlusd.reportedTotals) expect(prepared.match(total.pattern)?.[1]?.replaceAll(",", ""), total.label).toBe(total.expected);
-    for (const field of ["product", "profile", "officialIndexUrl", "reportUrl", "reportDate", "reportAsOf", "reportTimeZone", "reportIssuedAt", "attestor", "engagement", "conclusion", "unit", "reportedAssetTotal", "computedAssetTotal", "reportedLiabilityTotal"] as const) {
-      expect(rlusd[field], field).toBe(manifest[field]);
+    assertProfileText(prepared, profile);
+    for (const [rows, amounts] of [[profile.assetRows, manifest.assets], [profile.liabilityRows, manifest.liabilities]] as const) {
+      expect(rows.map(({ code, label, pattern }) => ({ code, label, amount: amount(pattern, prepared) })))
+        .toEqual(amounts.map(({ code, label, amount }) => ({ code, label, amount })));
+    }
+    if (profile === ausd) {
+      expect(ausd.adjustments!.map((row) => amount(row.pattern, prepared))).toEqual(manifest.adjustments!.map((row) => row.amount));
+    } else {
+      expect(rlusd.requiredText.find((r) => r.label === "examined column order")!.pattern.test("October 30, 2026 October 13, 2026")).toBe(false);
+      for (const row of rlusd.reportedTotals) expect(amount(row.pattern, prepared), row.label).toBe(row.expected);
+      for (const field of ["product", "profile", "officialIndexUrl", "reportUrl", "reportDate", "reportAsOf", "reportTimeZone", "reportIssuedAt", "attestor", "engagement", "conclusion", "unit", "reportedAssetTotal", "computedAssetTotal", "reportedLiabilityTotal"] as const) {
+        expect(rlusd[field], field).toBe(manifest[field]);
+      }
     }
     expect(artifact.normalizedTextSha256).toBe(manifest.extraction.normalizedTextSha256);
   });
 
   it.each(["reportSha256", "reportByteLength", "normalizedTextSha256", "pageCount"] as const)("refuses image transcription when %s changes", (key) => {
     const changed = { ...artifact, [key]: typeof artifact[key] === "number" ? artifact[key] + 1 : "changed" };
-    expect(() => prepareAssuranceExtractionText(rlusd, changed)).toThrow(/re-review the report/);
-  });
-});
-
-describe("AUSD reviewed offline compiler", () => {
-  const manifest = getIndependentAssuranceManifest("AUSD");
-  const ausdText = readFileSync(new URL("./fixtures/ausd-october-2026.txt", import.meta.url), "utf8");
-  const artifact: Parameters<typeof prepareAssuranceExtractionText>[1] = {
-    reportSha256: manifest.reportSha256,
-    reportByteLength: manifest.reportByteLength,
-    normalizedTextSha256: createHash("sha256").update(ausdText).digest("hex"),
-    pageCount: manifest.extraction.pageCount,
-    text: ausdText,
-  };
-
-  it("extracts October 31 amounts and binds page 1 text plus reviewed visual schedules", () => {
-    const prepared = prepareAssuranceExtractionText(ausd, artifact);
-    expect(() => assertProfileText(prepared, ausd)).not.toThrow();
-    for (const [rows, amounts] of [[ausd.assetRows, manifest.assets], [ausd.liabilityRows, manifest.liabilities]] as const) {
-      expect(rows.map((row) => prepared.match(row.pattern)?.[1]?.replaceAll(",", "")))
-        .toEqual(amounts.map((row) => row.amount));
-      expect(rows.map(({ code, label }) => ({ code, label }))).toEqual(amounts.map(({ code, label }) => ({ code, label })));
-    }
-    expect(ausd.adjustments!.map((row) => prepared.match(row.pattern)?.[1]?.replaceAll(",", "")))
-      .toEqual(manifest.adjustments!.map((row) => row.amount));
-    expect(artifact.normalizedTextSha256).toBe(manifest.extraction.normalizedTextSha256);
-  });
-
-  it.each(["reportSha256", "reportByteLength", "normalizedTextSha256", "pageCount"] as const)("refuses image transcription when %s changes", (key) => {
-    const changed = { ...artifact, [key]: typeof artifact[key] === "number" ? artifact[key] + 1 : "changed" };
-    expect(() => prepareAssuranceExtractionText(ausd, changed)).toThrow(/re-review the report/);
+    expect(() => prepareAssuranceExtractionText(profile, changed)).toThrow(/re-review the report/);
   });
 });
 

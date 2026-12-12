@@ -4,11 +4,11 @@
   "profile": "audm-v1",
   "officialIndexUrl": "https://www.macropod.com/transparency",
   "reportUrl": "https://docs.macropod.com/legal/reserve-verification-report-30th-november-2026.pdf",
-  "reportSha256": "fe4acefe38a22b86e9025abb0e9e3c12faf4cf77822831e0811a3db191ddb74a",
-  "reportByteLength": 85651,
+  "reportSha256": "2f9bca24d06c5604ce0b2737b01120944d957faad5e0fc575818367be7506fab",
+  "reportByteLength": 94395,
   "reportDate": "2026-11-30",
   "reportAsOf": "2026-11-30T23:59:59+10:00",
-  "reportTimeZone": "Australian Eastern Standard Time (AEST, UTC+10)",
+  "reportTimeZone": "AEST (UTC+10) end-of-day convention for a date-only report",
   "attestor": "Catena Digital Pty Ltd (trading as Macropod Global) — issuer CEO",
   "engagement": "Issuer self-attestation under paragraph 12 of ASIC Corporations (Stablecoin and Wrapped Token Relief) Instrument 2025/867; not an independent examination",
   "conclusion": "issuer-attested",
@@ -17,38 +17,38 @@
     {
       "code": "cash",
       "label": "Cash held at Westpac Banking Corporation in the AUDM Trust Class A Reserve",
-      "amount": "3485797.79"
+      "amount": "3486912.78"
     }
   ],
   "liabilities": [
     {
       "code": "ethereum",
       "label": "Ethereum AUDM on-chain supply",
-      "amount": "3486817.78"
+      "amount": "3178842.25"
     },
     {
       "code": "redbelly",
       "label": "Redbelly AUDM on-chain supply",
-      "amount": "80.00"
+      "amount": "51012.00"
     },
     {
       "code": "solana",
       "label": "Solana AUDM on-chain supply",
-      "amount": "15.00"
+      "amount": "174815.02"
     },
     {
       "code": "base",
       "label": "Base AUDM on-chain supply",
-      "amount": "0"
+      "amount": "81128.52"
     }
   ],
-  "reportedAssetTotal": "3485797.79",
-  "computedAssetTotal": "3485797.79",
-  "reportedLiabilityTotal": "3486912.78",
+  "reportedAssetTotal": "3486912.78",
+  "computedAssetTotal": "3486912.78",
+  "reportedLiabilityTotal": "3485797.79",
   "extraction": {
     "tool": "Poppler pdftotext -layout",
     "parserVersion": "26.11.0",
-    "normalizedTextSha256": "2af0a15919e7881fddbd3689ce5e6a5e0a9453f55a9722843ff2bc30f1ff6ff2",
+    "normalizedTextSha256": "b8fdd5faa028532759cd9bcd0e80ad98824adbc713c327970f0c24d83717f14b",
     "pageCount": 2
   },
   "assuranceTier": "issuer-attested"

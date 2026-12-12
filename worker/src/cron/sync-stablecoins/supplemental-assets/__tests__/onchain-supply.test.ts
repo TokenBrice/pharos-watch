@@ -45,6 +45,7 @@ vi.mock("../../../../lib/chain-observation", async (importOriginal) => ({
 }));
 
 import { fetchCuratedAggregateOnChainMcap, fetchOnChainMcap, fetchOnChainSupplyPartition, prefersOnChainSupplyMcap } from "../onchain-supply";
+import { resolveCuratedAggregateSupplementalSupply } from "../shared";
 import * as xrplSupply from "../xrpl-supply";
 const BLOCK_HASH = `0x${"1".repeat(64)}` as const;
 const expectWithheld = (warn: { mock: { calls: unknown[][] } }, metadata: Record<string, unknown>) => expect(warn.mock.calls.map(([line]) => JSON.parse(String(line))))
@@ -243,10 +244,6 @@ const makeSusdeMeta = () => makeMeta({ id: "susde-ethena", name: "Staked USDe", 
   { chain: "ethereum", address: "0x9d39a5de30e57443bff2a8307a4256c8797a3497", decimals: 18 },
   ...SUSDE_REPRESENTATION_CHAINS.map((chain) => ({ chain, address: SUSDE_OFT, decimals: 18 })),
 ] });
-const makeGldtMeta = () => makeMeta({ id: "gldt-gold-dao", name: "Gold Token", symbol: "GLDT", detailProvider: "commodity",
-  contracts: [...["ethereum", "base", "arbitrum"].map((chain) => ({ chain, address: "0x86856814e74456893cfc8946bedcbb472b5fa856", decimals: 8 })),
-    { chain: "icp", address: "6c7su-kiaaa-aaaar-qaira-cai", decimals: 8 }],
-  flags: { pegCurrency: "GOLD", yieldBearing: false, navToken: false } });
 const makeSingleContractMeta = () => makeMeta({ id: "susdc-spark", name: "Spark Savings USDC", symbol: "sUSDC", flags: YIELD_NAV_FLAGS,
   contracts: [{ chain: "ethereum", address: "0x0000000000000000000000000000000000000009", decimals: 18 }] });
 
@@ -581,13 +578,19 @@ describe("fetchCuratedAggregateOnChainMcap", () => {
     });
     fetchErc20TotalSupplyMock.mockResolvedValue(0n);
 
-    const result = await fetchCuratedAggregateOnChainMcap(makeGldtMeta(), 1);
-
-    expect(result?.mcap).toBe(594_500);
-    expect(result?.chainCirculating?.["Internet Computer"]?.current).toBeCloseTo(589_146.951629, 6);
-    expect(result?.chainCirculating?.Base?.current).toBeCloseTo(5_345.40392636, 6);
-    expect(result?.chainCirculating?.Ethereum?.current).toBeCloseTo(7.64444464, 6);
-    expect(result?.chainCirculating?.Arbitrum?.current).toBe(0);
+    const meta = TRACKED_META_BY_ID.get("gldt-gold-dao")!;
+    const quote = (timestamp: number) => resolveCuratedAggregateSupplementalSupply(meta, {
+      coins: { "icp:6c7su-kiaaa-aaaar-qaira-cai": { price: 1.2, symbol: "GLDT", confidence: 0.9, timestamp } },
+    }, {});
+    const now = Math.floor(Date.now() / 1000);
+    expect(await quote(now - 86400)).toBeNull();
+    const result = await quote(now - 60);
+    expect(result).toMatchObject({ mcap: 594_500 * 1.2, valuationPriceUsd: 1.2, valuationObservedAtSec: now - 60 });
+    const chains = result?.chainCirculating;
+    expect(chains?.["Internet Computer"]?.current).toBeCloseTo(589_146.951629 * 1.2, 6);
+    expect(chains?.Base?.current).toBeCloseTo(5_345.40392636 * 1.2, 6);
+    expect(chains?.Ethereum?.current).toBeCloseTo(7.64444464 * 1.2, 6);
+    expect(chains?.Arbitrum?.current).toBe(0);
     expect(fetchIcrcLedgerTotalSupplyMock.mock.calls[0]?.[0]).toMatchObject({ canisterId: "6c7su-kiaaa-aaaar-qaira-cai" });
   });
 

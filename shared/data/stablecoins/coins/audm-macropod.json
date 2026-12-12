@@ -27,7 +27,7 @@
       "assuranceMethod": "self-verification",
       "scope": "assets-and-liabilities",
       "liabilityReconciliation": "full",
-      "reviewer": "Wave 2B reserve renewal 2026-12-06: 30 November 2026 issuer self-verification (SHA-256 fe4acefe...1ddb74a); publication date undisclosed; AUD 3,485,797.79 cash vs AUD 3,486,912.78 supply (AUD 1,114.99 shortfall despite issuer text saying match); historical reports retained separately",
+      "reviewer": "Pharos rechecked the revised 30 November 2026 issuer report on 12 December 2026 (SHA-256 2f9bca24...e7506fab). It reports AUD 3,486,912.78 in cash against 3,485,797.79 AUDM. The issuer gives no publication date and its website snapshot differs.",
       "confidence": "verified",
       "sources": [
         {

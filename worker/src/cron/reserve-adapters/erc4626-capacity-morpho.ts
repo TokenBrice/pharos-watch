@@ -62,8 +62,8 @@ const MORPHO_STATE_MAX_AGE_SEC = 1_800;
 const MORPHO_STATE_MAX_FUTURE_SKEW_SEC = 300;
 const MORPHO_PRICE_MAX_AGE_SEC = 86_400;
 
-// Morpho applies a 7-day IP ban at 3,334 req/10 min; trip a run-scoped flag
-// and share the Retry-After-aware D1 backoff row with the yield Morpho lane
+// Morpho can impose a seven-day IP ban. Trip a run-scoped flag
+// and share the Retry-After-aware D1 backoff row with both yield readers
 // so remaining Morpho coins and scheduled continuations short-circuit immediately.
 const morphoRateLimitedRuns = new WeakMap<object, boolean>();
 const morphoRateLimitLoadPromises = new WeakMap<object, Promise<boolean>>();

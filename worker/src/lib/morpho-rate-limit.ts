@@ -3,7 +3,7 @@ import { isRecord } from "@shared/lib/type-guards";
 
 /**
  * Single D1 cache authority (R5) for Morpho Read API HTTP 429 cooldowns shared
- * across both the yield supplemental lane and the reserve-adapter lane.
+ * across direct and supplemental yield readers and reserve adapters.
  */
 export const MORPHO_RATE_LIMIT_CACHE_KEY = "yield:supplemental-sources:v1:morpho-backoff";
 export const MORPHO_RATE_LIMIT_BACKOFF_REASON = "morpho-rate-limited-backoff";
@@ -12,7 +12,7 @@ const MORPHO_RATE_LIMIT_MAX_BACKOFF_SEC = 7 * 86_400;
 const MORPHO_RATE_LIMIT_MAX_FUTURE_SKEW_SEC = 60;
 
 type MorphoRateLimitBackoffSource = "retry-after" | "default";
-type MorphoRateLimitOrigin = "yield-supplemental" | "reserve-adapter";
+type MorphoRateLimitOrigin = "yield-supplemental" | "yield-direct" | "reserve-adapter";
 
 export interface MorphoRateLimitBackoff {
   backoffSec: number;
@@ -79,7 +79,7 @@ export function parseMorphoRateLimitBackoff(
     }
     const source: MorphoRateLimitBackoffSource = parsed.source === "retry-after" ? "retry-after" : "default";
     const origin: MorphoRateLimitOrigin | undefined =
-      parsed.origin === "yield-supplemental" || parsed.origin === "reserve-adapter"
+      parsed.origin === "yield-supplemental" || parsed.origin === "yield-direct" || parsed.origin === "reserve-adapter"
         ? parsed.origin
         : undefined;
     return {

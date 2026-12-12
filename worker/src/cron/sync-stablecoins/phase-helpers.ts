@@ -233,6 +233,8 @@ export function applyTrackedAssetOverrides(assets: PeggedAsset[]): void {
     }
     if (meta) {
       asset.navToken = meta.flags.navToken === true;
+      // Cached publication rows omit the token weight needed by fallback price bounds.
+      if (meta.commodityOunces != null) asset.commodityOunces = meta.commodityOunces;
     }
     if (!asset.address && TRACKED_ASSET_ADDRESS_OVERRIDES[asset.id]) {
       asset.address = TRACKED_ASSET_ADDRESS_OVERRIDES[asset.id];

@@ -12,10 +12,10 @@ export function straitsxProfile(
     profile: "straitsx-v1",
     officialIndexUrl: `https://www.straitsx.com/${product.toLowerCase()}`,
     reportUrl: xsgd
-      ? "https://cdn.prod.website-files.com/6119d1f2b05f8e65b1739721/6ad973a1e88fb48cf516f04d_XSGD%20SCS%20Reserve%20Account%20Report%20(30%20September%202026).pdf"
-      : "https://cdn.prod.website-files.com/6119d1f2b05f8e65b1739721/6ad97333a5d664d8e3a09df9_XUSD%20SCS%20Reserve%20Account%20Report%20(30%20Sep%202026).pdf",
-    reportDate: "2026-09-30",
-    reportAsOf: "2026-09-30T23:59:00+08:00",
+      ? "https://cdn.prod.website-files.com/6119d1f2b05f8e65b1739721/6b0d2069d02f528fd6cc2caf_XSGD%20SCS%20Reserve%20Account%20Report%20(31%20October%202026).pdf"
+      : "https://cdn.prod.website-files.com/6119d1f2b05f8e65b1739721/6b0d212df054333d8976760a_XUSD%20SCS%20Reserve%20Account%20Report%20(31%20Oct%202026).pdf",
+    reportDate: "2026-10-31",
+    reportAsOf: "2026-10-31T23:59:00+08:00",
     reportTimeZone: "Singapore Time (GMT+8)",
     attestor: "KK Yap & Associates",
     engagement: "Independent accountant's reasonable-assurance examination under SSAE 3000 (Revised)",
@@ -44,18 +44,20 @@ export function straitsxProfile(
           { code: "base", label: "XSGD BASE circulation", pattern: linePattern("XSGD \\(BASE\\)") },
           { code: "sol", label: "XSGD SOL circulation", pattern: linePattern("XSGD \\(SOL\\)") },
           { code: "xlayer", label: "XSGD XLAYER circulation", pattern: linePattern("XSGD \\(XLAYER\\)") },
+          { code: "monad", label: "XSGD MONAD circulation", pattern: linePattern("XSGD \\(MONAD\\)") },
         ]
       : [
           { code: "erc20", label: "XUSD ERC20 circulation", pattern: linePattern("XUSD \\(ERC20\\)") },
           { code: "bep20", label: "XUSD BEP20 circulation", pattern: linePattern("XUSD \\(BEP20\\)") },
-          { code: "pol", label: "XUSD POL circulation", pattern: linePattern("XUSD \\(POL\\)") },
+          { code: "pos", label: "XUSD POS circulation", pattern: linePattern("XUSD \\(POS\\)") },
           { code: "sol", label: "XUSD SOL circulation", pattern: linePattern("XUSD \\(SOL\\)") },
+          { code: "monad", label: "XUSD MONAD circulation", pattern: linePattern("XUSD \\(MONAD\\)") },
         ],
     requiredText: [
       { label: "KK Yap & Associates", pattern: /KK YAP & ASSOCIATES/i },
       { label: "SSAE 3000", pattern: /SSAE\)?\s*3000/i },
       { label: "reasonable assurance", pattern: /reasonable assurance/i },
-      { label: `${product} report date`, pattern: /30 September 2026/i },
+      { label: `${product} report date`, pattern: /31 October 2026 at 11\.59 PM Singapore Time/i },
       { label: "favorable StraitsX conclusion", pattern: /in our opinion[\s\S]*fairly stated/i },
     ],
     rejectedText: [
