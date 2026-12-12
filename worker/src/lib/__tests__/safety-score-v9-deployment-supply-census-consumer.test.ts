@@ -675,21 +675,35 @@ const atBarPacket = packetFromRows([boundaryRequiredRow], {
 });
 
 describe("v10.38 deployment supply census admission (end to end)", () => {
+  function admitBoundary(aggregateUsd: number, packet?: SafetyScoreV9DeploymentSupplyCensus) {
+    const assetId = "census-boundary";
+    const input = boundFixedInput({
+      assetId, clockSec: BOUNDARY_CLOCK_SEC, aggregateUsd, chains: { ethereum: aggregateUsd }, packet,
+    });
+    return buildSafetyScoreV9SupplyAdmission(input, assetId, profileWithRoutes([BOUNDARY_ROUTE]));
+  }
+
+  function evaluateNativeBridge(facts: V9EconomicControlAssetFacts, controlKey: string) {
+    return evaluateV9EconomicControl(makeEconomicControlArgs({
+      facts,
+      bridge: { status: requiredKnown("bridge"), routes: [{ controlKey, tier: "issuer-native-burn-mint" }] },
+    }));
+  }
+
+  function recordedInput(clockSec: number, packet?: SafetyScoreV9DeploymentSupplyCensus) {
+    return boundFixedInput({
+      assetId: USDC_ASSET,
+      clockSec,
+      aggregateUsd: recordedGeneration.aggregateSupplyUsd,
+      chains: recordedGeneration.chainSupplyUsdByChainId,
+      packet,
+    });
+  }
+
   it("admits a recorded sub-bar bound as a reconciled partition the documentation class reads", () => {
     expect(SafetyScoreV9DeploymentSupplyCensusSchema.parse(boundaryPacket)).toEqual(boundaryPacket);
 
-    const input = boundFixedInput({
-      assetId: "census-boundary",
-      clockSec: BOUNDARY_CLOCK_SEC,
-      aggregateUsd: boundaryPacket.conservation.aggregateSupplyUsd,
-      chains: { ethereum: boundaryPacket.conservation.aggregateSupplyUsd },
-      packet: boundaryPacket,
-    });
-    const { review: admitted, censusDiagnostics } = buildSafetyScoreV9SupplyAdmission(
-      input,
-      "census-boundary",
-      profileWithRoutes([BOUNDARY_ROUTE]),
-    );
+    const { review: admitted, censusDiagnostics } = admitBoundary(boundaryPacket.conservation.aggregateSupplyUsd, boundaryPacket);
     const review = admitted!;
     const rows = new Map(review.selectedBridgeRoutes.map((row) => [row.deploymentRouteKey, row]));
     expect(rows.get(BOUNDARY_ROUTE)).toMatchObject({ evidenceKind: "upper-bound", reviewState: "selected-reviewed" });
@@ -742,36 +756,20 @@ describe("v10.38 deployment supply census admission (end to end)", () => {
     )).toBeNull();
 
     // The scorer's own binding predicate agrees: the deployment is non-binding.
-    const evaluated = evaluateV9EconomicControl(makeEconomicControlArgs({
-      facts,
-      bridge: { status: requiredKnown("bridge"), routes: [{ controlKey: control.controlKey, tier: "issuer-native-burn-mint" }] },
-    }));
+    const evaluated = evaluateNativeBridge(facts, control.controlKey);
     expect(evaluated.reasons.map((reason) => reason.code)).not.toContain("runtime-bridge-materiality-unavailable");
     expect(evaluated.reasons.map((reason) => reason.code)).not.toContain("selected-bridge-route-unresolved");
   });
 
   it("isolates the scorer read: the same control without the census datum stays required", () => {
-    const input = boundFixedInput({
-      assetId: "census-boundary",
-      clockSec: BOUNDARY_CLOCK_SEC,
-      aggregateUsd: boundaryPacket.conservation.aggregateSupplyUsd,
-      chains: { ethereum: boundaryPacket.conservation.aggregateSupplyUsd },
-    });
-    const { review: admitted, censusDiagnostics } = buildSafetyScoreV9SupplyAdmission(
-      input,
-      "census-boundary",
-      profileWithRoutes([BOUNDARY_ROUTE]),
-    );
+    const { review: admitted, censusDiagnostics } = admitBoundary(boundaryPacket.conservation.aggregateSupplyUsd);
     const review = admitted!;
     expect(review.selectedBridgeRoutes.some((row) => row.evidenceKind === "upper-bound")).toBe(false);
     expect(censusDiagnostics).toEqual([]);
 
     const { control, facts } = factsFromReview(review);
     expect(provenNullShareDeploymentBound(facts, control)).toBe(1);
-    const evaluated = evaluateV9EconomicControl(makeEconomicControlArgs({
-      facts,
-      bridge: { status: requiredKnown("bridge"), routes: [{ controlKey: control.controlKey, tier: "issuer-native-burn-mint" }] },
-    }));
+    const evaluated = evaluateNativeBridge(facts, control.controlKey);
     expect(evaluated.reasons.map((reason) => reason.code)).toContain("runtime-bridge-materiality-unavailable");
   });
 
@@ -779,11 +777,7 @@ describe("v10.38 deployment supply census admission (end to end)", () => {
     expect(SafetyScoreV9DeploymentSupplyCensusSchema.parse(atBarPacket)).toEqual(atBarPacket);
     expect(atBarPacket.deployments[0]!.shareUpper).toBeGreaterThanOrEqual(0.01);
     expect(atBarPacket.deployments[0]!.shareUpper).toBeLessThan(0.1);
-    const agg = atBarPacket.conservation.aggregateSupplyUsd;
-    const { review: admitted, censusDiagnostics } = buildSafetyScoreV9SupplyAdmission(
-      boundFixedInput({ assetId: "census-boundary", clockSec: BOUNDARY_CLOCK_SEC, aggregateUsd: agg, chains: { ethereum: agg }, packet: atBarPacket }),
-      "census-boundary", profileWithRoutes([BOUNDARY_ROUTE]),
-    );
+    const { review: admitted, censusDiagnostics } = admitBoundary(atBarPacket.conservation.aggregateSupplyUsd, atBarPacket);
     const review = admitted!;
     expect(review.selectedBridgeRoutes.find((row) => row.deploymentRouteKey === BOUNDARY_ROUTE)).toMatchObject({ evidenceKind: "upper-bound", reviewState: "selected-reviewed" });
     expect(safetyScoreV9RouteSupplyShare(review, BOUNDARY_ROUTE)).toBeNull();
@@ -795,9 +789,7 @@ describe("v10.38 deployment supply census admission (end to end)", () => {
     const gap = materialityGap(control.controlKey);
     expect(classifyV9DocumentationGap(V9_CANDIDATE_POLICY_V1, documentationFacts(facts, gap), gap)).toBeNull();
 
-    const evaluated = evaluateV9EconomicControl(makeEconomicControlArgs({
-      facts, bridge: { status: requiredKnown("bridge"), routes: [{ controlKey: control.controlKey, tier: "issuer-native-burn-mint" }] },
-    }));
+    const evaluated = evaluateNativeBridge(facts, control.controlKey);
     const codes = evaluated.reasons.map((r) => r.code);
     expect(codes).not.toContain("runtime-bridge-materiality-unavailable");
     expect(codes).not.toContain("selected-bridge-route-unresolved");
@@ -805,13 +797,10 @@ describe("v10.38 deployment supply census admission (end to end)", () => {
 
   it("requires the datum at the 10% materiality bar and admits 9.99% only as an upper bound", () => {
     const runAt = (shareUpper: number) => {
-      const adm = buildSafetyScoreV9SupplyAdmission(
-        boundFixedInput({
-          assetId: "census-boundary", clockSec: BOUNDARY_CLOCK_SEC, aggregateUsd: 1_000_000_000, chains: { ethereum: 1_000_000_000 },
-          packet: packetFromRows([{ ...boundaryRequiredRow, supplyUsdUpper: shareUpper * 1_000_000_000, shareUpper }], { aggregateSupplyUsd: 1_000_000_000, observedAtSec: BOUNDARY_CLOCK_SEC }),
-        }),
-        "census-boundary", profileWithRoutes([BOUNDARY_ROUTE]),
-      );
+      const adm = admitBoundary(1_000_000_000, packetFromRows(
+        [{ ...boundaryRequiredRow, supplyUsdUpper: shareUpper * 1_000_000_000, shareUpper }],
+        { aggregateSupplyUsd: 1_000_000_000, observedAtSec: BOUNDARY_CLOCK_SEC },
+      ));
       const { control, facts } = factsFromReview(adm.review!);
       const evaluated = evaluateV9EconomicControl(makeEconomicControlArgs({
         facts, bridge: { status: requiredKnown("bridge"), routes: [{ controlKey: control.controlKey, tier: "external-lock-mint" }] },
@@ -833,13 +822,7 @@ describe("v10.38 deployment supply census admission (end to end)", () => {
 
   it("returns every deployment datum to required when the recorded bound is expired", () => {
     const expiredClock = RECORDED_CLOCK_SEC + deploymentSupplyCensusMaxAgeSec() + 1;
-    const expiredInput = boundFixedInput({
-      assetId: USDC_ASSET,
-      clockSec: expiredClock,
-      aggregateUsd: recordedGeneration.aggregateSupplyUsd,
-      chains: recordedGeneration.chainSupplyUsdByChainId,
-      packet: recordedPacket,
-    });
+    const expiredInput = recordedInput(expiredClock, recordedPacket);
     const profile = profileWithRoutes(recordedRows.map((row) => row.routeId));
     const expiredAdmission = buildSafetyScoreV9SupplyAdmission(expiredInput, USDC_ASSET, profile);
     const expired = expiredAdmission.review!;
@@ -850,16 +833,7 @@ describe("v10.38 deployment supply census admission (end to end)", () => {
     ]);
     expect(expired.selectedBridgeRoutes.some((row) => row.evidenceKind === "upper-bound")).toBe(false);
     // No carry-forward, no re-dating: the review is the ordinary lane's review.
-    const current = buildSafetyScoreV9SupplyReview(
-      boundFixedInput({
-        assetId: USDC_ASSET,
-        clockSec: expiredClock,
-        aggregateUsd: recordedGeneration.aggregateSupplyUsd,
-        chains: recordedGeneration.chainSupplyUsdByChainId,
-      }),
-      USDC_ASSET,
-      profile,
-    )!;
+    const current = buildSafetyScoreV9SupplyReview(recordedInput(expiredClock), USDC_ASSET, profile)!;
     expect(expired).toEqual(current);
   });
 
@@ -918,12 +892,7 @@ describe("v10.38 deployment supply census admission (end to end)", () => {
   it("leaves a capture without a census map unchanged through replay normalization", () => {
     // The census is an accepted enrichment: the base-input identity must not move
     // when a capture gains it, so a capture that never carried the map replays as-is.
-    const capture = boundFixedInput({
-      assetId: USDC_ASSET,
-      clockSec: RECORDED_CLOCK_SEC,
-      aggregateUsd: recordedGeneration.aggregateSupplyUsd,
-      chains: recordedGeneration.chainSupplyUsdByChainId,
-    });
+    const capture = recordedInput(RECORDED_CLOCK_SEC);
     const enriched = bindCensus(capture, recordedPacket);
     expect(normalizeSafetyScoreV9CompilerInput(capture).safetyScoreV9DeploymentSupplyCensusById).toBeUndefined();
     expect(normalizeSafetyScoreV9CompilerInput(enriched).safetyScoreV9DeploymentSupplyCensusById)
@@ -949,12 +918,7 @@ describe("v10.38 deployment supply census admission (end to end)", () => {
       })),
     };
     expect(SafetyScoreV9DeploymentSupplyCensusSchema.parse(packet)).toEqual(packet);
-    const capture = boundFixedInput({
-      assetId: USDC_ASSET,
-      clockSec,
-      aggregateUsd: recordedGeneration.aggregateSupplyUsd,
-      chains: recordedGeneration.chainSupplyUsdByChainId,
-    });
+    const capture = recordedInput(clockSec);
     const enriched = bindCensus(capture, packet);
     const artifactOf = (value: unknown) => buildSafetyScoreV9ReplayArtifact({
       fixedInput: value,

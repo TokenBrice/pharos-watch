@@ -32,6 +32,20 @@ const ZERO_WORD_HEX = `0x${"0".repeat(64)}` as `0x${string}`;
 /** gtUSDC (Gauntlet) at its fixture $128M circulating supply. */
 const gtusdc = () => asset("gtusdc-gauntlet", { circulating: { peggedUSD: 128_000_000 } });
 
+const currentTimeSec = () => Math.floor(Date.now() / 1000);
+const ONE_SHARE_USDC_HEX = `0x${1_010_000n.toString(16).padStart(64, "0")}`;
+const gtusdcPair = (nowSec: number) => [gtusdc(), freshParent("usdc-circle", 0.9999, "coingecko+pyth", { nowSec })];
+const corroboratedUsdc = (nowSec: number) =>
+  freshParent("usdc-circle", 0.9999, "bitstamp+coingecko+coingecko-onchain-address+kraken+pyth+redstone", {
+    nowSec,
+    priceObservedAtMode: "local_fetch",
+  });
+const emptyCacheRead = () => ({ match: "SELECT value, updated_at FROM cache WHERE key = ?", rows: [], first: null });
+const cachedVaultRate = (observedAt: number) => ({
+  match: "FROM authoritative_vault_rates",
+  rows: [{ stablecoin_id: "gtusdc-gauntlet", rate: 1.0221, observed_at: observedAt }],
+});
+
 describe("authoritative-price-sources", () => {
   beforeEach(() => {
     resetAuthoritativePriceSourceMocks();
@@ -98,14 +112,10 @@ describe("authoritative-price-sources", () => {
   });
   it("prices an ERC-4626 NAV vault from convertToAssets() x parent price", async () => {
     // convertToAssets(10^18 gtUSDC shares) -> 1_010_000 USDC (1.01 per share)
-    const oneShareUsdcRaw = 1_010_000n.toString(16).padStart(64, "0");
-    fetchEvmCallHexAtBlockMock.mockResolvedValueOnce(`0x${oneShareUsdcRaw}`);
-    const nowSec = Math.floor(Date.now() / 1000);
+    fetchEvmCallHexAtBlockMock.mockResolvedValueOnce(ONE_SHARE_USDC_HEX);
+    const nowSec = currentTimeSec();
 
-    const overrides = await fetchLiveOverrides([
-      gtusdc(),
-      freshParent("usdc-circle", 0.9999, "coingecko+pyth", { nowSec }),
-    ]);
+    const overrides = await fetchLiveOverrides(gtusdcPair(nowSec));
 
     expect(fetchEvmCallHexAtBlockMock).toHaveBeenCalledTimes(1);
     expect(fetchEvmCallHexAtBlockMock).toHaveBeenCalledWith(
@@ -131,9 +141,8 @@ describe("authoritative-price-sources", () => {
   });
 
   it.each([301, 900, 86400])("withholds a NAV vault when a composite parent is %ss old despite a recent sync", async (ageSec) => {
-    const oneShareUsdcRaw = 1_115_989n.toString(16).padStart(64, "0");
-    fetchEvmCallHexAtBlockMock.mockResolvedValueOnce(`0x${oneShareUsdcRaw}`);
-    const nowSec = Math.floor(Date.now() / 1000);
+    fetchEvmCallHexAtBlockMock.mockResolvedValueOnce(`0x${1_115_989n.toString(16).padStart(64, "0")}`);
+    const nowSec = currentTimeSec();
 
     const overrides = await fetchLiveOverrides([
       gtusdc(),
@@ -149,10 +158,10 @@ describe("authoritative-price-sources", () => {
   });
 
   it("preserves the original source clock at the composite parent's age boundary", async () => {
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = currentTimeSec();
     const clock = vi.spyOn(Date, "now").mockReturnValue(nowSec * 1000);
     try {
-      fetchEvmCallHexAtBlockMock.mockResolvedValueOnce(`0x${1_010_000n.toString(16).padStart(64, "0")}`);
+      fetchEvmCallHexAtBlockMock.mockResolvedValueOnce(ONE_SHARE_USDC_HEX);
       const overrides = await fetchLiveOverrides([
         gtusdc(),
         freshParent("usdc-circle", 0.9999, "coingecko+pyth", {
@@ -168,7 +177,7 @@ describe("authoritative-price-sources", () => {
   });
 
   it("prices audited ERC-4626 NAV vaults from their configured parent assets", async () => {
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = currentTimeSec();
     const cases: ReadonlyArray<readonly [string, string, string, number, bigint, number]> = [
       ["susdt-spark", "usdt-tether", "0xe2e7a17dff93280dec073c995595155283e3c372", 6, 1_020_856n, 1.020856],
       ["susdc-spark", "usdc-circle", "0x28b3a8fb53b741a8fd78c0fb9a6b2393d896a43d", 6, 1_022_324n, 1.022324],
@@ -203,7 +212,7 @@ describe("authoritative-price-sources", () => {
   });
 
   it("normalizes legacy Spark's 18-decimal shares into 6-decimal USDC without changing V2", async () => {
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = currentTimeSec();
     fetchEvmCallHexAtBlockMock.mockImplementation(async (_chain, vault, calldata) => {
       if (vault === "0xbc65ad17c5c0a2a4d159fa5a503f4992c7b545fe"
         && calldata === `0x07a2d13a${encodeUint256(10n ** 18n)}`) {
@@ -228,7 +237,7 @@ describe("authoritative-price-sources", () => {
   it("allows scoped BOLD ERC-4626 wrappers to use a fresh high-confidence address-composite parent", async () => {
     const outputRaw = 1_062_000_000_000_000_000n.toString(16).padStart(64, "0");
     fetchEvmCallHexAtBlockMock.mockResolvedValueOnce(`0x${outputRaw}`);
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = currentTimeSec();
 
     const overrides = await fetchLiveOverrides([
       gtusdc(),
@@ -267,16 +276,12 @@ describe("authoritative-price-sources", () => {
     // Reproduces the 2026-07-19 outage: the exact-address augmentation lane
     // joined the USDC winning cluster, and the every-member replay-safety rule
     // rejected the parent for every unscoped wrapper.
-    const oneShareUsdcRaw = 1_010_000n.toString(16).padStart(64, "0");
-    fetchEvmCallHexAtBlockMock.mockResolvedValueOnce(`0x${oneShareUsdcRaw}`);
-    const nowSec = Math.floor(Date.now() / 1000);
+    fetchEvmCallHexAtBlockMock.mockResolvedValueOnce(ONE_SHARE_USDC_HEX);
+    const nowSec = currentTimeSec();
 
     const overrides = await fetchLiveOverrides([
       gtusdc(),
-      freshParent("usdc-circle", 0.9999, "bitstamp+coingecko+coingecko-onchain-address+kraken+pyth+redstone", {
-        nowSec,
-        priceObservedAtMode: "local_fetch",
-      }),
+      corroboratedUsdc(nowSec),
     ]);
 
     const override = overrides.get("gtusdc-gauntlet");
@@ -300,9 +305,8 @@ describe("authoritative-price-sources", () => {
       (entry) => !entry.isReplaySafe && entry.trustTier !== "cached_replay" && entry.trustTier !== "nominal_reference",
     ).map((entry) => entry.key);
     expect(softLanes.length).toBeGreaterThan(0);
-    const oneShareUsdcRaw = 1_010_000n.toString(16).padStart(64, "0");
-    fetchEvmCallHexAtBlockMock.mockResolvedValue(`0x${oneShareUsdcRaw}`);
-    const nowSec = Math.floor(Date.now() / 1000);
+    fetchEvmCallHexAtBlockMock.mockResolvedValue(ONE_SHARE_USDC_HEX);
+    const nowSec = currentTimeSec();
 
     for (const lane of softLanes) {
       const overrides = await fetchLiveOverrides([
@@ -319,7 +323,7 @@ describe("authoritative-price-sources", () => {
     fetchEvmCallHexAtBlockMock.mockResolvedValue(`0x${(1_000_000n).toString(16).padStart(64, "0")}`);
     await fetchLiveOverrides([
       asset("gtusdc-gauntlet"),
-      freshParent("usdc-circle", 1, "coingecko+kraken", { nowSec: Math.floor(Date.now() / 1000) }),
+      freshParent("usdc-circle", 1, "coingecko+kraken", { nowSec: currentTimeSec() }),
     ], { chainRpcs });
     expect(fetchEvmCallHexAtBlockMock.mock.calls[fetchEvmCallHexAtBlockMock.mock.calls.length - 1]?.[4].chainRpcs).toBe(chainRpcs);
     expect(fetchEvmCallHexAtBlockMock.mock.calls[fetchEvmCallHexAtBlockMock.mock.calls.length - 1]?.[4].extraRpcUrls).toContain("https://ethereum-rpc.publicnode.com");
@@ -333,7 +337,7 @@ describe("authoritative-price-sources", () => {
       asset("deuro-deuro"),
       asset("cusd-cap"),
       freshParent("usdc-circle", 1, "coingecko+pyth"),
-      freshParent("eurc-circle", 1.15, "coingecko+kraken", { nowSec: Math.floor(Date.now() / 1000) }),
+      freshParent("eurc-circle", 1.15, "coingecko+kraken", { nowSec: currentTimeSec() }),
     ], { stats });
     expect(stats.assetAttempts.find((row) => row.assetId === "deuro-deuro")).toMatchObject({
       result: "empty", rejectionClass: "deuro-eurc-bridge:head-unavailable",
@@ -347,7 +351,7 @@ describe("authoritative-price-sources", () => {
     // No-upgrade guard: a single replay-safe member padded to "high" by a soft
     // corroborator must not become a trusted composite for unscoped vaults, and
     // the rejection must be attributable in the persisted attempt ledger.
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = currentTimeSec();
     const stats = createAuthoritativeLivePriceOverrideStats();
 
     const overrides = await fetchLiveOverrides(
@@ -376,14 +380,11 @@ describe("authoritative-price-sources", () => {
   it("prices inheritance wrappers from a high-confidence parent carrying an agreeing non-replay-safe corroborator", async () => {
     // WEUSD has no on-chain leg at all — its 2026-07-19 outage was purely the
     // poisoned-parent gate, so it is the cleanest inheritance regression.
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = currentTimeSec();
 
     const overrides = await fetchLiveOverrides([
       asset("weusd-picwe", { circulating: { peggedUSD: 500_000 } }),
-      freshParent("usdc-circle", 0.9999, "bitstamp+coingecko+coingecko-onchain-address+kraken+pyth+redstone", {
-        nowSec,
-        priceObservedAtMode: "local_fetch",
-      }),
+      corroboratedUsdc(nowSec),
     ]);
 
     expect(overrides.get("weusd-picwe")).toMatchObject({
@@ -399,27 +400,14 @@ describe("authoritative-price-sources", () => {
 
   it("publishes a cached-rate degradation price when the live vault read fails for a missing asset", async () => {
     fetchEvmCallHexAtBlockMock.mockRejectedValue(new Error("rpc down"));
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = currentTimeSec();
     const db = mockD1([
-      {
-        match: "SELECT value, updated_at FROM cache WHERE key = ?",
-        rows: [],
-        first: null,
-      },
-      {
-        match: "FROM authoritative_vault_rates",
-        rows: [{ stablecoin_id: "gtusdc-gauntlet", rate: 1.0221, observed_at: nowSec - 3600 }],
-      },
+      emptyCacheRead(),
+      cachedVaultRate(nowSec - 3600),
     ], { assertMatchesUsed: true });
     const stats = createAuthoritativeLivePriceOverrideStats();
 
-    const overrides = await fetchLiveOverrides(
-      [
-        gtusdc(),
-        freshParent("usdc-circle", 0.9999, "coingecko+pyth", { nowSec }),
-      ],
-      { db, stats },
-    );
+    const overrides = await fetchLiveOverrides(gtusdcPair(nowSec), { db, stats });
 
     const override = overrides.get("gtusdc-gauntlet");
     expect(override).toMatchObject({
@@ -451,7 +439,7 @@ describe("authoritative-price-sources", () => {
     const { db, sqlite } = createLatestSchemaSqlite();
     try {
       const id = "sbold-k3-capital";
-      const at = Math.floor(Date.now() / 1000) - 60;
+      const at = currentTimeSec() - 60;
       const parent = freshParent("bold-liquity", 1, "coingecko+pyth");
       sqlite.prepare("INSERT INTO authoritative_vault_rates (stablecoin_id, rate, observed_at, updated_at) VALUES (?, ?, ?, ?)")
         .run(id, 1.09, at, at);
@@ -469,7 +457,7 @@ describe("authoritative-price-sources", () => {
   it.each(["fresh", "stale", "incumbent"] as const)("evaluates the bounded offline vault rate with an open circuit (%s)", async (kind) => {
     const { db, sqlite } = createLatestSchemaSqlite();
     try {
-      const nowSec = Math.floor(Date.now() / 1000);
+      const nowSec = currentTimeSec();
       const circuit = JSON.stringify({
         state: "open", consecutiveFailures: 3, openedAt: nowSec,
         lastFailureAt: nowSec, lastSuccessAt: null,
@@ -510,13 +498,10 @@ describe("authoritative-price-sources", () => {
           options?.signal?.addEventListener("abort", () => reject(options.signal?.reason), { once: true });
         }),
       );
-      const nowSec = Math.floor(Date.now() / 1000);
+      const nowSec = currentTimeSec();
       const db = mockD1([
         makeCircuitCacheRow(CIRCUIT_SOURCE.PROTOCOL_REDEEM),
-        {
-          match: "FROM authoritative_vault_rates",
-          rows: [{ stablecoin_id: "gtusdc-gauntlet", rate: 1.0221, observed_at: nowSec - 3600 }],
-        },
+        cachedVaultRate(nowSec - 3600),
       ], { assertMatchesUsed: true });
       const pending = fetchLiveOverrides([
         unpricedChild("gtusdc-gauntlet"),
@@ -534,29 +519,16 @@ describe("authoritative-price-sources", () => {
 
   it("keeps failing hard when the cached vault rate is too old to trust", async () => {
     fetchEvmCallHexAtBlockMock.mockRejectedValue(new Error("rpc down"));
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = currentTimeSec();
     const db = mockD1([
-      {
-        match: "SELECT value, updated_at FROM cache WHERE key = ?",
-        rows: [],
-        first: null,
-      },
-      {
-        // The 24h read-side WHERE bound excludes this row, and even a returned
-        // stale row would fail the in-memory trust check.
-        match: "FROM authoritative_vault_rates",
-        rows: [{ stablecoin_id: "gtusdc-gauntlet", rate: 1.0221, observed_at: nowSec - 25 * 3600 }],
-      },
+      emptyCacheRead(),
+      // The 24h read-side WHERE bound excludes this row, and even a returned
+      // stale row would fail the in-memory trust check.
+      cachedVaultRate(nowSec - 25 * 3600),
     ], { assertMatchesUsed: true });
     const stats = createAuthoritativeLivePriceOverrideStats();
 
-    const overrides = await fetchLiveOverrides(
-      [
-        gtusdc(),
-        freshParent("usdc-circle", 0.9999, "coingecko+pyth", { nowSec }),
-      ],
-      { db, stats },
-    );
+    const overrides = await fetchLiveOverrides(gtusdcPair(nowSec), { db, stats });
 
     expect(overrides.size).toBe(0);
     expect(stats.cachedRateFallbacks).toBe(0);
@@ -564,28 +536,17 @@ describe("authoritative-price-sources", () => {
   });
 
   it("persists fresh live vault rates for the durable cache after a successful read", async () => {
-    const oneShareUsdcRaw = 1_010_000n.toString(16).padStart(64, "0");
-    fetchEvmCallHexAtBlockMock.mockResolvedValueOnce(`0x${oneShareUsdcRaw}`);
-    const nowSec = Math.floor(Date.now() / 1000);
+    fetchEvmCallHexAtBlockMock.mockResolvedValueOnce(ONE_SHARE_USDC_HEX);
+    const nowSec = currentTimeSec();
     const db = mockD1([
-      {
-        match: "SELECT value, updated_at FROM cache WHERE key = ?",
-        rows: [],
-        first: null,
-      },
+      emptyCacheRead(),
       {
         match: "INSERT INTO authoritative_vault_rates",
         rows: [],
       },
     ], { assertMatchesUsed: true });
 
-    const overrides = await fetchLiveOverrides(
-      [
-        gtusdc(),
-        freshParent("usdc-circle", 0.9999, "coingecko+pyth", { nowSec }),
-      ],
-      { db },
-    );
+    const overrides = await fetchLiveOverrides(gtusdcPair(nowSec), { db });
 
     expect(overrides.get("gtusdc-gauntlet")).toMatchObject({ source: "protocol-redeem" });
     const rateWrite = db
@@ -652,7 +613,7 @@ describe("authoritative-price-sources", () => {
     },
   ] as const)("$title", async (row) => {
     fetchEvmCallHexAtBlockMock.mockResolvedValueOnce(typeof row.word === "bigint" ? `0x${encodeUint256(row.word)}` : row.word);
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = currentTimeSec();
     const observedAt = nowSec - 60;
     const overrides = await fetchLiveOverrides([
       row.supply === undefined ? unpricedChild(row.child) : asset(row.child, { circulating: { peggedUSD: row.supply } }),
@@ -685,7 +646,7 @@ describe("authoritative-price-sources", () => {
     { priceSource: "cached", priceConfidence: "single-source" as const },
     { priceSource: "coingecko", priceConfidence: "single-source" as const, stale: true },
   ])("keeps senpathUSD missing for an untrusted pathUSD parent (%j)", async (input) => {
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = currentTimeSec();
     const overrides = await fetchLiveOverrides([
       unpricedChild("senpathusd-sentora"),
       freshParent("pathusd-bridge", 1, input.priceSource, {
@@ -699,7 +660,7 @@ describe("authoritative-price-sources", () => {
 
   it("still rejects cached, stale, or low-confidence non-replay-safe AID parents for sAID", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = currentTimeSec();
     const parentCases = [
       {
         priceSource: "cached+alchemy-address+moralis-address",
@@ -737,7 +698,7 @@ describe("authoritative-price-sources", () => {
 
   it("skips ERC-4626 NAV override when parent price is stale or untrusted", async () => {
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = currentTimeSec();
 
     const overrides = await fetchLiveOverrides([
       gtusdc(),
@@ -754,7 +715,7 @@ describe("authoritative-price-sources", () => {
     { childId: "susde-ethena", parentId: "usde-ethena" },
   ])("keeps $childId unpriced when its parent is stale or untrusted", async ({ childId, parentId }) => {
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = currentTimeSec();
     const parents = [
       freshParent(parentId, 1, "coingecko+pyth", { nowSec, priceConfidence: "low" }),
       freshParent(parentId, 1, "coingecko+pyth", { nowSec, observedAt: nowSec - 24 * 60 * 60 }),
@@ -773,7 +734,7 @@ describe("authoritative-price-sources", () => {
     // virtualPrice returns 1_081_076 (= 1.081076 USDC per AA share, 6 decimals)
     const virtualPriceRaw = 1_081_076n.toString(16).padStart(64, "0");
     fetchEvmCallHexAtBlockMock.mockResolvedValueOnce(`0x${virtualPriceRaw}`);
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = currentTimeSec();
 
     const overrides = await fetchLiveOverrides([
       asset("aa-falconx-mev-capital", { circulating: { peggedUSD: 117_450_000 } }),
@@ -804,13 +765,10 @@ describe("authoritative-price-sources", () => {
   ])("rejects ERC-4626 NAV override when convertToAssets ratio is %s", async (_label, raw) => {
     fetchEvmCallHexAtBlockMock.mockResolvedValueOnce(raw);
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = currentTimeSec();
     const stats = createAuthoritativeLivePriceOverrideStats();
 
-    const overrides = await fetchLiveOverrides([
-      gtusdc(),
-      freshParent("usdc-circle", 0.9999, "coingecko+pyth", { nowSec }),
-    ], { stats });
+    const overrides = await fetchLiveOverrides(gtusdcPair(nowSec), { stats });
 
     expect(overrides.has("gtusdc-gauntlet")).toBe(false);
     expect(stats.assetAttempts).toEqual([

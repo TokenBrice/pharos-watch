@@ -30,62 +30,43 @@ afterEach(() => {
   closeOpenLeaseDatabases();
 });
 
-describe("cron lease primitives", () => {
-  beforeEach(() => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-03-03T10:00:00Z"));
-  });
+function setLeaseClock() {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date("2026-03-03T10:00:00Z"));
+}
 
+function seededLeaseDb(expiresInSec: number, heartbeatAgeSec = 0) {
+  const now = Math.floor(Date.now() / 1000);
+  return makeLeaseDb({
+    leases: [{
+      job: "sync-stablecoins",
+      lease_owner: "owner-a",
+      lease_until: now + expiresInSec,
+      heartbeat_at: now - heartbeatAgeSec,
+      updated_at: now - heartbeatAgeSec,
+    }],
+  });
+}
+
+describe("cron lease primitives", () => {
+  beforeEach(setLeaseClock);
 
   it("acquires lease when previous lease is expired", async () => {
-    const now = Math.floor(Date.now() / 1000);
-    const db = makeLeaseDb({
-      leases: [
-        {
-          job: "sync-stablecoins",
-          lease_owner: "owner-a",
-          lease_until: now - 1,
-          heartbeat_at: now - 60,
-          updated_at: now - 60,
-        },
-      ],
-    });
+    const db = seededLeaseDb(-1, 60);
 
     const ok = await acquireCronLease(db, "sync-stablecoins", "owner-b", 120);
     expect(ok).toBe(true);
   });
 
   it("renews lease for current owner and rejects others", async () => {
-    const now = Math.floor(Date.now() / 1000);
-    const db = makeLeaseDb({
-      leases: [
-        {
-          job: "sync-stablecoins",
-          lease_owner: "owner-a",
-          lease_until: now + 10,
-          heartbeat_at: now,
-          updated_at: now,
-        },
-      ],
-    });
+    const db = seededLeaseDb(10);
 
     await expect(renewCronLease(db, "sync-stablecoins", "owner-a", 120)).resolves.toBe(true);
     await expect(renewCronLease(db, "sync-stablecoins", "owner-b", 120)).resolves.toBe(false);
   });
 
   it("release is owner-scoped", async () => {
-    const now = Math.floor(Date.now() / 1000);
-    const db = makeLeaseDb({
-      leases: [
-        {
-          job: "sync-stablecoins",
-          lease_owner: "owner-a",
-          lease_until: now + 120,
-          heartbeat_at: now,
-          updated_at: now,
-        },
-      ],
-    });
+    const db = seededLeaseDb(120);
 
     await expect(releaseCronLease(db, "sync-stablecoins", "owner-b")).resolves.toBeUndefined();
     const stillLocked = await acquireCronLease(db, "sync-stablecoins", "owner-c", 120);
@@ -136,25 +117,24 @@ describe("D1 overload retry classification", () => {
 });
 
 describe("runCronWithLease", () => {
-  beforeEach(() => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-03-03T10:00:00Z"));
-  });
+  beforeEach(setLeaseClock);
 
+  const leaseOptions = (heartbeatSec: number) => ({ owner: "owner-z", ttlSec: 120, heartbeatSec });
+  const neverSettles = async () => new Promise(() => {});
+  const finishAfter = (ms: number) => async () => new Promise((resolve) => setTimeout(() => resolve("done"), ms));
+  const rejectOnAbort = async ({ signal }: { signal: AbortSignal }) =>
+    new Promise((_resolve, reject) => {
+      signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+    });
+  const rejectAfterAbort = (ms: number) => async ({ signal }: { signal: AbortSignal }) =>
+    new Promise((_resolve, reject) => {
+      const rejectSoon = () => setTimeout(() => reject(signal.reason), ms);
+      if (signal.aborted) rejectSoon();
+      else signal.addEventListener("abort", rejectSoon, { once: true });
+    });
 
   it("returns skipped_locked when lease acquisition fails", async () => {
-    const now = Math.floor(Date.now() / 1000);
-    const db = makeLeaseDb({
-      leases: [
-        {
-          job: "sync-stablecoins",
-          lease_owner: "owner-a",
-          lease_until: now + 600,
-          heartbeat_at: now,
-          updated_at: now,
-        },
-      ],
-    });
+    const db = seededLeaseDb(600);
 
     const result = await runCronWithLease(db, "sync-stablecoins", async () => ({ itemCount: 1 }), {
       owner: "owner-b",
@@ -176,7 +156,7 @@ describe("runCronWithLease", () => {
         expect(typeof leaseOwner).toBe("string");
         return { itemCount: 2 };
       },
-      { owner: "owner-z", ttlSec: 120, heartbeatSec: 30 },
+      leaseOptions(30),
     );
 
     expect(result.status).toBe("ok");
@@ -194,11 +174,9 @@ describe("runCronWithLease", () => {
     const runPromise = runCronWithLease(
       db,
       "sync-stablecoins",
-      async () => new Promise((resolve) => setTimeout(() => resolve("done"), 1500)),
+      finishAfter(1500),
       {
-        owner: "owner-z",
-        ttlSec: 120,
-        heartbeatSec: 1,
+        ...leaseOptions(1),
         onLeaseState: (state) => {
           updates.push({
             event: state.event,
@@ -225,9 +203,7 @@ describe("runCronWithLease", () => {
 
     try {
       const result = await runCronWithLease(db, "sync-stablecoins", async () => "done", {
-        owner: "owner-z",
-        ttlSec: 120,
-        heartbeatSec: 30,
+        ...leaseOptions(30),
         onLeaseState: () => {
           throw new Error("observer failed");
         },
@@ -277,11 +253,9 @@ describe("runCronWithLease", () => {
       const runPromise = runCronWithLease(
         db,
         "sync-stablecoins",
-        async () => new Promise((resolve) => setTimeout(() => resolve("done"), 1500)),
+        finishAfter(1500),
         {
-          owner: "owner-z",
-          ttlSec: 120,
-          heartbeatSec: 1,
+          ...leaseOptions(1),
           maxRenewFailures: 1,
           onLeaseState: (state) => {
             if (state.event === "renewed") {
@@ -316,14 +290,9 @@ describe("runCronWithLease", () => {
       const runPromise = runCronWithLease(
         db,
         "sync-stablecoins",
-        async ({ signal }) =>
-          new Promise((_resolve, reject) => {
-            signal.addEventListener("abort", () => reject(signal.reason), { once: true });
-          }),
+        rejectOnAbort,
         {
-          owner: "owner-z",
-          ttlSec: 120,
-          heartbeatSec: 1,
+          ...leaseOptions(1),
           leaseStateObserverMode: "required",
           onLeaseState: (state) => {
             events.push(state.event);
@@ -352,11 +321,8 @@ describe("runCronWithLease", () => {
     const runPromise = runCronWithLease(
       sequencedRenewDb,
       "sync-stablecoins",
-      async ({ signal }) =>
-        new Promise((_resolve, reject) => {
-          signal.addEventListener("abort", () => reject(signal.reason), { once: true });
-        }),
-      { owner: "owner-z", ttlSec: 120, heartbeatSec: 1, maxRenewFailures: 2 },
+      rejectOnAbort,
+      { ...leaseOptions(1), maxRenewFailures: 2 },
     );
 
     await vi.advanceTimersByTimeAsync(3200);
@@ -384,8 +350,8 @@ describe("runCronWithLease", () => {
       const runPromise = runCronWithLease(
         transientRenewDb,
         "sync-stablecoins",
-        async () => new Promise((resolve) => setTimeout(() => resolve("done"), 1500)),
-        { owner: "owner-z", ttlSec: 120, heartbeatSec: 1, maxRenewFailures: 1 },
+        finishAfter(1500),
+        { ...leaseOptions(1), maxRenewFailures: 1 },
       );
 
       await vi.advanceTimersByTimeAsync(1500);
@@ -409,11 +375,8 @@ describe("runCronWithLease", () => {
     const runPromise = runCronWithLease(
       ownershipLostDb,
       "sync-stablecoins",
-      async ({ signal }) =>
-        new Promise((_resolve, reject) => {
-          signal.addEventListener("abort", () => reject(signal.reason), { once: true });
-        }),
-      { owner: "owner-z", ttlSec: 120, heartbeatSec: 1, maxRenewFailures: 3 },
+      rejectOnAbort,
+      { ...leaseOptions(1), maxRenewFailures: 3 },
     );
 
     const leaseLostExpectation = expect(runPromise).rejects.toBeInstanceOf(CronLeaseLostError);
@@ -426,10 +389,8 @@ describe("runCronWithLease", () => {
     const { db: countingDb, observations } = makeRenewalDb([]);
 
     const ac = new AbortController();
-    const runPromise = runCronWithLease(countingDb, "sync-stablecoins", async () => new Promise(() => {}), {
-      owner: "owner-z",
-      ttlSec: 120,
-      heartbeatSec: 1,
+    const runPromise = runCronWithLease(countingDb, "sync-stablecoins", neverSettles, {
+      ...leaseOptions(1),
       abortSignal: ac.signal,
     });
 
@@ -448,10 +409,8 @@ describe("runCronWithLease", () => {
   it("does not release an abandoned job lease before TTL expiry", async () => {
     const db = makeLeaseDb();
     const ac = new AbortController();
-    const runPromise = runCronWithLease(db, "sync-stablecoins", async () => new Promise(() => {}), {
-      owner: "owner-z",
-      ttlSec: 120,
-      heartbeatSec: 30,
+    const runPromise = runCronWithLease(db, "sync-stablecoins", neverSettles, {
+      ...leaseOptions(30),
       abortSignal: ac.signal,
     });
 
@@ -475,24 +434,8 @@ describe("runCronWithLease", () => {
     const runPromise = runCronWithLease(
       db,
       "sync-stablecoins",
-      async ({ signal }) =>
-        new Promise((_resolve, reject) => {
-          const rejectSoon = () => {
-            setTimeout(() => reject(signal.reason), 10);
-          };
-          if (signal.aborted) {
-            rejectSoon();
-            return;
-          }
-          signal.addEventListener(
-            "abort",
-            () => {
-              rejectSoon();
-            },
-            { once: true },
-          );
-        }),
-      { owner: "owner-z", ttlSec: 120, heartbeatSec: 30, abortSignal: ac.signal },
+      rejectAfterAbort(10),
+      { ...leaseOptions(30), abortSignal: ac.signal },
     );
 
     await vi.advanceTimersByTimeAsync(0);
@@ -511,18 +454,8 @@ describe("runCronWithLease", () => {
     const runPromise = runCronWithLease(
       renewLostDb,
       "sync-stablecoins",
-      async ({ signal }) =>
-        new Promise((_resolve, reject) => {
-          const rejectSoon = () => {
-            setTimeout(() => reject(signal.reason), 10);
-          };
-          if (signal.aborted) {
-            rejectSoon();
-            return;
-          }
-          signal.addEventListener("abort", () => rejectSoon(), { once: true });
-        }),
-      { owner: "owner-z", ttlSec: 120, heartbeatSec: 1, maxRenewFailures: 2 },
+      rejectAfterAbort(10),
+      { ...leaseOptions(1), maxRenewFailures: 2 },
     );
 
     const leaseLostExpectation = expect(runPromise).rejects.toBeInstanceOf(CronLeaseLostError);
@@ -539,8 +472,8 @@ describe("runCronWithLease", () => {
       db,
       "sync-stablecoins",
       // Job ignores the abort and fulfills shortly after, inside the grace window.
-      async () => new Promise((resolve) => setTimeout(() => resolve("done"), 10)),
-      { owner: "owner-z", ttlSec: 120, heartbeatSec: 30, abortSignal: ac.signal },
+      finishAfter(10),
+      { ...leaseOptions(30), abortSignal: ac.signal },
     );
 
     let captured: unknown;
@@ -558,10 +491,8 @@ describe("runCronWithLease", () => {
   it("classifies an abandoned job with stopReason 'timeout' when the timeout abort fires", async () => {
     const db = makeLeaseDb();
     const ac = new AbortController();
-    const runPromise = runCronWithLease(db, "sync-stablecoins", async () => new Promise(() => {}), {
-      owner: "owner-z",
-      ttlSec: 120,
-      heartbeatSec: 30,
+    const runPromise = runCronWithLease(db, "sync-stablecoins", neverSettles, {
+      ...leaseOptions(30),
       abortSignal: ac.signal,
     });
 
@@ -581,10 +512,8 @@ describe("runCronWithLease", () => {
   it("classifies an abandoned job with stopReason 'lease_lost' when renewals fail", async () => {
     const { db: renewLostDb } = makeRenewalDb([0]);
 
-    const runPromise = runCronWithLease(renewLostDb, "sync-stablecoins", async () => new Promise(() => {}), {
-      owner: "owner-z",
-      ttlSec: 120,
-      heartbeatSec: 1,
+    const runPromise = runCronWithLease(renewLostDb, "sync-stablecoins", neverSettles, {
+      ...leaseOptions(1),
       maxRenewFailures: 2,
     });
 
@@ -606,19 +535,9 @@ describe("runCronWithLease", () => {
     const runPromise = runCronWithLease(
       db,
       "sync-stablecoins",
-      async ({ signal }) =>
-        new Promise((_resolve, reject) => {
-          // Job rejects almost simultaneously with the abort observation.
-          const rejectSoon = () => {
-            setTimeout(() => reject(signal.reason), 0);
-          };
-          if (signal.aborted) {
-            rejectSoon();
-            return;
-          }
-          signal.addEventListener("abort", () => rejectSoon(), { once: true });
-        }),
-      { owner: "owner-z", ttlSec: 120, heartbeatSec: 30, abortSignal: ac.signal },
+      // Job rejects almost simultaneously with the abort observation.
+      rejectAfterAbort(0),
+      { ...leaseOptions(30), abortSignal: ac.signal },
     );
 
     const settled = runPromise.catch(() => {});
@@ -632,11 +551,7 @@ describe("runCronWithLease", () => {
 });
 
 describe("scheduled runtime timeout budgeting", () => {
-  beforeEach(() => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-03-03T10:00:00Z"));
-  });
-
+  beforeEach(setLeaseClock);
 
   function buildRuntime(db: D1Database, slotBudgetStartedAtMs: number) {
     return createScheduledRuntimeContext(
