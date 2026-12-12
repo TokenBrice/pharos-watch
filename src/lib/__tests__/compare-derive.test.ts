@@ -335,7 +335,7 @@ describe("deriveSupplySeries", () => {
     });
     expect(series.data.map((point) => point.value)).toEqual([900_000, 1_000_000, 1_100_000, 1_200_000]);
     const rows = series.data.map((point) => ({ ts: point.ts, "frxusd-frax": point.value }));
-    const normalized = normalizeSupplyComparisonData(rows, [series]).map((row) => row["frxusd-frax"]);
+    const normalized = normalizeSupplyComparisonData(rows, [series]).rows.map((row) => row["frxusd-frax"]);
     expect(normalized.map((value) => value == null ? null : Math.round(value))).toEqual([null, 0, null, 20]);
   });
 
@@ -529,7 +529,8 @@ it("normalizes GHO only after its reviewed perimeter change, leaving USDT unchan
     ts: Date.UTC(2026, 10, 12 + i), "gho-aave": value, "usdt-tether": 100,
   }));
   const series = [{ id: "gho-aave" }, { id: "usdt-tether" }];
-  const values = (rows: typeof data) => normalizeSupplyComparisonData(rows, series)
+  expect(normalizeSupplyComparisonData(data, series).anchors["gho-aave"]).toMatchObject({ ts: data[2].ts, value: 268_200_000 });
+  const values = (rows: typeof data) => normalizeSupplyComparisonData(rows, series).rows
     .map((row) => [row["gho-aave"], row["usdt-tether"]]);
   expect(values(data)).toEqual([[null, 0], [null, 0], [0, 0], [100, 0]]);
   expect(values(data.slice(0, 1))).toEqual([[0, 0]]);

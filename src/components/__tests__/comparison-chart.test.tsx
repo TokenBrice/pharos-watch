@@ -6,6 +6,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 const captured = vi.hoisted(() => ({
   charts: [] as Array<{
     ariaLabel: string;
+    yTickFormatter: (value: number) => string;
+    valueFormatter: (value: number) => string;
     tooltipLabelFormatter: (timestamp: number) => string;
     tableDateFormatter: (timestamp: number) => string;
   }>,
@@ -32,6 +34,7 @@ vi.mock("@/components/chart-primitives/multi-series-line-chart", () => ({
 }));
 
 import { ComparisonChart } from "@/components/compare/comparison-chart";
+import { formatCurrency } from "@shared/lib/format";
 import type { TimeRangeOption } from "@/hooks/use-time-range-filter";
 
 const SERIES = [
@@ -64,6 +67,7 @@ function renderChart(
     <ComparisonChart
       title="Supply"
       series={series}
+      formatValue={formatCurrency}
       range={range}
       onRangeChange={vi.fn()}
       normalizable={normalizable}
@@ -93,6 +97,20 @@ describe("ComparisonChart date labels", () => {
 });
 
 describe("ComparisonChart plotted series", () => {
+  it.each([2, 5])("labels each of %i normalized starts and compacts only the axis", (count) => {
+    const series = Array.from({ length: count }, (_, i) => ({
+      ...SERIES[0], id: `coin-${i}`, label: `Coin ${i}`,
+      data: [{ ts: Date.UTC(2022, 0, i + 1), value: i + 1 }, { ts: Date.UTC(2024, 0, 5), value: 100_000_001 }],
+    }));
+    renderChart("all", series, true);
+    fireEvent.click(screen.getByText("Normalized %"));
+    const chart = captured.charts.at(-1)!;
+    expect([-2.5, 0, 2500, 1e6, 2.5e9, 5e9, 1e10].map(chart.yTickFormatter))
+      .toEqual(["-2.5%", "0%", "+2.5K%", "+1M%", "+2.5B%", "+5B%", "+10B%"]);
+    expect(chart.valueFormatter(2.5e9)).toBe("+2500000000.0%");
+    series.forEach(({ label }, i) => expect(screen.getByText(label).textContent).toContain(`$${i + 1}.00 on Jan ${i + 1}, 2022`));
+  });
+
   it("counts only series with a value in the filtered window and dashes the rest", () => {
     const chart = renderChart("7d", [
       SERIES[0],
@@ -123,5 +141,6 @@ describe("ComparisonChart plotted series", () => {
     fireEvent.click(screen.getByText("Normalized %"));
 
     expect(captured.charts.at(-1)!.ariaLabel).toBe("Supply comparison chart with 1 series");
+    expect(screen.getByText("USD Coin").textContent).toContain("No comparable start");
   });
 });

@@ -8,7 +8,7 @@ import { useTimeRangeFilter } from "@/hooks/use-time-range-filter";
 import type { TimeRangeOption } from "@/hooks/use-time-range-filter";
 import { ChartLegendChip } from "@/components/chart-primitives/legend";
 import { MultiSeriesLineChart, mergeMultiSeriesData } from "@/components/chart-primitives/multi-series-line-chart";
-import { formatChartDate, formatChartPercent } from "@shared/lib/format";
+import { abbreviateNumberParts, formatChartDate, formatChartPercent } from "@shared/lib/format";
 import { exactTickFormatter } from "@/lib/chart-ticks";
 import { normalizeSupplyComparisonData, type SupplySeriesEntry } from "@/lib/compare-derive";
 // Raw boolean options keep the normalization toggle free of a per-render
@@ -18,7 +18,16 @@ const NORMALIZATION_OPTIONS = [false, true] as const;
 const formatNormalizationLabel = (normalized: boolean): string =>
   normalized ? "Normalized %" : "Absolute";
 
-const formatNormalizedTick = exactTickFormatter(formatChartPercent);
+// A small initial supply can turn an all-time change into billions of percent.
+// Compact only the axis, keeping the signed percentage in the table and tooltip.
+const formatNormalizedTick = exactTickFormatter((value, decimals) => {
+  const parts = abbreviateNumberParts(value);
+  if (!parts || value === 0) return formatChartPercent(value, decimals);
+  if (Math.abs(value) < 1e-3 || Math.abs(value) >= 1e15) {
+    return `${value > 0 ? "+" : ""}${value.toExponential().replace("e+", "e")}%`;
+  }
+  return formatChartPercent(parts.short, decimals).replace("%", `${parts.suffix}%`);
+});
 
 interface ComparisonChartProps {
   title: string;
@@ -58,9 +67,10 @@ export function ComparisonChart({
     onRangeChange?.(r);
   }, [setLocalRange, onRangeChange]);
 
-  const displayData = useMemo(() => normalized
+  const normalization = useMemo(() => normalized
     ? normalizeSupplyComparisonData(filteredData, series)
-    : filteredData, [normalized, filteredData, series]);
+    : null, [normalized, filteredData, series]);
+  const displayData = normalization?.rows ?? filteredData;
 
   // A series is plotted only when the displayed rows actually carry a value for
   // it; a range cut or a failed normalized anchor can leave it with none.
@@ -101,7 +111,9 @@ export function ComparisonChart({
             {title}
           </CardTitle>
           <p className="pharos-meta">
-            Read absolute scale first, then switch to normalized mode to compare trajectory instead of raw size.
+            {normalized
+              ? "Each coin’s first comparable positive market cap in this range sets its 0% baseline. Start dates can differ."
+              : "Read absolute scale first, then switch to normalized mode to compare trajectory instead of raw size."}
           </p>
         </div>
         <div className="flex flex-col items-stretch gap-2 sm:items-end">
@@ -120,26 +132,37 @@ export function ComparisonChart({
       </CardHeader>
       <CardContent>
         {series.length > 0 && (
-          <div className="mb-3 flex flex-wrap gap-2">
+          <div className="mb-3 flex flex-wrap gap-x-4 gap-y-2">
             {series.map((s) => {
               const plotted = plottedIds.has(s.id);
+              const anchor = normalization?.anchors[s.id];
               return (
                 <ChartLegendChip
                   key={s.id}
+                  className="min-w-0 wrap-anywhere"
                   markerClassName={plotted
-                    ? "inline-block h-0.5 w-4 rounded-full"
-                    : "inline-block h-0 w-4 border-t border-dashed"}
+                    ? "inline-block h-0.5 w-4 shrink-0 rounded-full"
+                    : "inline-block h-0 w-4 shrink-0 border-t border-dashed"}
                   markerStyle={plotted
                     ? { backgroundColor: s.color }
                     : { borderTopColor: s.color }}
                 >
-                  <span>{s.label}</span>
+                  <span className="text-foreground">
+                    {s.label}
+                    {normalization && (
+                      <span className="block text-muted-foreground">
+                        {anchor
+                          ? `From ${anchor.value < 0.01 ? "<$0.01" : valueFormatter(anchor.value)} on ${formatChartDate(anchor.ts, "short-year")}`
+                          : "No comparable start"}
+                      </span>
+                    )}
+                  </span>
                 </ChartLegendChip>
               );
             })}
           </div>
         )}
-        {displayData.length > 0 ? (
+        {plottedIds.size > 0 ? (
           <div className="pharos-chart-stage">
             <MultiSeriesLineChart
               series={series}

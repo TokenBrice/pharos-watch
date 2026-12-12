@@ -187,7 +187,7 @@ Each pair page ends with a "Related comparisons" section: "More {A} comparisons"
 - Query param `coins` accepts canonical ticker-issuer IDs only (for example `usdt-tether`). Unknown IDs, legacy DefiLlama/historical IDs, and raw ticker symbols are dropped rather than guessed.
 - Query param `range` stores the market-cap chart window. Accepted values are `7d`, `30d`, `90d`, `1y`, and `all`; `all` is the default and is cleared from the URL instead of persisted.
 - Static comparison landing pages are generated from `STATIC_COMPARISON_PAGES` in `src/lib/compare-pages.ts` and live at `/compare/<left-id>-vs-<right-id>/`.
-- Mobile selection renders selected-coin chips plus one add selector instead of all five selector slots up front. Each selected chip carries its coin's top exceptional state with specifics, because the phone matrix shows one column at a time. The underlying URL state and five-coin maximum are unchanged; desktop keeps the full slot grid.
+- Mobile selection renders selected-coin chips plus one add selector instead of all five selector slots up front. Each chip carries its coin's top exceptional state with specifics even when its matrix column is offscreen. The underlying URL state and five-coin maximum are unchanged; desktop keeps the full slot grid.
 - The shared coin selector publishes an active-option reference only for a rendered option; empty results have no active option. Every dismissal clears search and option focus, Escape restores trigger focus, and disabled options remain unselectable.
 
 Static HTML never links a `/compare/?coins=` facet: `buildStaticCompareHref()` (`src/lib/compare-links.ts`) links the curated pair page when one exists (a coin's primary pair; for two coins, their pair) and otherwise `/compare/#coins=<ids>`, which crawlers read as `/compare/`. Once the query is readable, `useCompareSelection()` adopts that fragment into `?coins=` (an explicit `?coins=` selection wins on first load) and drops the fragment; later same-route `#coins=` navigations are re-adopted through the history-change signal. `buildLiveCompareUrl()` stays for client-side navigation and the pair pages' "Open live compare" tool links.
@@ -203,6 +203,8 @@ Per-coin detail imports settle independently: a failed import keeps that coin's 
 An empty comparison admits only the stablecoin list used by its selector. Metric feeds enable as soon as at least one accepted comparison ID exists, including URL-initialized selections. Empty-state retries do not bypass those gates; pending evidence remains unavailable, not an empty or safe verdict.
 
 Compare uses the current stablecoins quote and resolves its display reference against the matching peg-summary observation.
+
+Normalized % compares each coin with its own first comparable positive market cap in the selected range. The legend gives each starting amount and UTC date or marks the start unavailable. Large tick labels use compact units such as `+2.5B%`. The tooltip and accessible table retain unabbreviated percentages.
 
 In Normalized % mode, a displayed range that reaches a reviewed supply perimeter change (its adoption time or the ambiguous change-day label) resets that asset’s anchor to its first positive, unambiguous observation at or after adoption; earlier observations are unavailable (no tooltip value, a dash in the accessible table), while absolute mode and unaffected series retain their observations. Supply history separates amount from change completeness (`classifySupplyAmountCoverage` vs `classifySupplyCoverage` in `shared/lib/supply-provenance.ts`): a recorded partial-chain remainder is omitted from both modes, while a day whose chain gap stays below the guard's materiality bound plots in absolute mode but is unavailable in Normalized % mode and never anchors it.
 
@@ -224,7 +226,7 @@ Compare includes client-side share/export rendering:
 
 The table and exported image share a price projection. Fixed-peg conversion uses the reference for the same observation and falls back to the observed USD mark when conversion evidence is unavailable. USD labels use adaptive precision.
 
-The horizontally scrollable matrix is the comparable-field surface at every width; preserve accessible/narrow-screen access. Directional market-cap/issuance/yield fields are not universal winners.
+The matrix keeps a pair side by side with its metric labels from 320 px of available table width. Larger sets scroll horizontally when needed. The metric column and section notes stay in view as the reader scrolls across assets. Directional market-cap/issuance/yield fields are not universal winners.
 
 The reserve cell names the scoped report as the denominator for measured selected-slice shares and uses the reviewed display label for own-liability claims. XO's share describes measured holdings in its observed Solana vault. Alto DUSD's cell names the reviewed nominal issuance paths as its denominator. Unweighted selected holdings show a scope label without ranking or percentages. A selected-slice review with entirely unknown allocation shows `Allocation unavailable`.
 

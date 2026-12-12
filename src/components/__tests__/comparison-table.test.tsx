@@ -120,6 +120,18 @@ function metricRow(html: string, label: string): string | undefined {
 const renderSingleCoin = (coin: ComparisonCoinEntry) => renderToStaticMarkup(<ComparisonTable coins={[coin]} logos={{}} />);
 
 describe("ComparisonTable", () => {
+  it.each([2, 3, 5])("keeps the last of %i assets in the matrix and hints when sideways scrolling is needed", (count) => {
+    const coins = Array.from({ length: count }, (_, i) => makeCoin(`coin-${i}`, `TST${i}`));
+    const last = coins[count - 1];
+    last.data.price = 0.9876;
+    const html = renderToStaticMarkup(<ComparisonTable coins={coins} />);
+    expect(html.includes("Swipe sideways")).toBe(count > 2);
+    expect(html.split("</thead>")[0]).toContain(`>${last.symbol}<`);
+    expect(metricRow(html, ">Price<")).toContain("$0.9876");
+    expect(html.match(/aria-label="Safety grade A-, score 84"/g)).toHaveLength(count);
+    expect(metricRow(html, ">Top driver<")).toContain(`href="/stablecoin/${last.id}/#report-card"`);
+  });
+
   it.each([
     ["usdu-usdu-finance", "Self-referential claim (Morpho USDU Core vault shares) 61% of scoped reserve report"],
     ["alusd-alchemix", "InfiniFi siUSD position (Ethereum MYT) 37% of scoped reserve report"],
