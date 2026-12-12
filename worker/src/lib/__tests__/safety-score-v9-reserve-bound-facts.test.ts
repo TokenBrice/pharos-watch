@@ -15,7 +15,7 @@ import rawReserveBounds from "@shared/data/safety-score-v9/reserve-bound-facts-v
 import { V9FactSetCoreV3Schema } from "@shared/types/safety-score-v9-facts";
 import { compileV9FactSetV3, safeParseV9AssetFactsV3 } from "@shared/lib/safety-score-v9/compile";
 import { computeV9FactSetDigest, computeValidatedV9FactSetDigest, parseCompiledV9FactSetV3 } from "@shared/lib/safety-score-v9/facts";
-import { findV9ReserveBoundFactorStatusIssues } from "@shared/lib/safety-score-v9/reserve-bound-facts";
+import { findV9ReserveBoundFactorStatusIssues, resolveV9ReserveFactorBounds } from "@shared/lib/safety-score-v9/reserve-bound-facts";
 
 // The selection tests below run at fixed historical clocks against the OUSD and
 // STAC authored rows. Freeze those two rows so routine renewals of the live
@@ -181,6 +181,58 @@ describe("reserve bound compiler admission", () => {
     const future = compile(research({ asOfSec: clock + 1 }));
     expect(future.reserveBoundFacts?.[0]?.rejectionReason).toBe("snapshot-future");
     expect(future.reserveExposures).toEqual([]);
+  });
+  it("binds share and deposit maturities to their exact reserve rows without inventing finite terms", () => {
+    const usdg = ACTIVE_META_BY_ID.get("usdg-paxos")!.reserves!;
+    const combined: ReserveSlice = {
+      name: "Government money market funds (PDS and PIE)", sourceKey: "paxos-independent-assurance:usdg:government-mmf",
+      pct: usdg.filter(row => row.assetClass === "money-market-fund").reduce((sum, row) => sum + row.pct, 0),
+      risk: "very-low", assetClass: "money-market-fund", liquidityHorizon: "one-day",
+    };
+    const live = [...usdg.filter(row => row.assetClass !== "money-market-fund"), combined];
+    function compileRows(assetId: string, reserves: readonly ReserveSlice[], clockSec: number) {
+      const fixed = makeV9FixedInput({ assetId, clockSec, reserves });
+      const meta = ACTIVE_META_BY_ID.get(assetId)!;
+      const extension = buildSafetyScoreV9BaselineExtension(fixed, {
+        metaById: new Map([[assetId, { id: assetId, mechanismArchetype: meta.mechanismArchetype }]]),
+      });
+      return compileSafetyScoreV9FactSetFromFixedInput(fixed, extension).assets.find(row => row.assetId === assetId)!;
+    }
+    const cases = [
+      ["usdg-paxos", 3, 1, usdg],
+      ["usdg-paxos", 1, 1, live],
+      ["usdpt-western-union", 2, 0],
+      ["jltxx-jpmorgan", 1, 0],
+      ["usat-tether", 0, 1],
+      ["usdp-paxos", 0, 1],
+    ] as const;
+    const admittedAt = (id: typeof cases[number][0]) =>
+      Math.max(...rawReserveBounds.assets[id].map(row => Date.parse(row.provenance.reviewedAt) / 1000)) + 86400;
+    for (const [assetId, shares, deposits, reserves] of cases) {
+      const clockSec = admittedAt(assetId);
+      const asset = compileRows(assetId, reserves ?? ACTIVE_META_BY_ID.get(assetId)!.reserves!, clockSec);
+      expect(asset.reserveBoundFacts?.map(row => row.rejectionReason)).toEqual(Array(shares + deposits).fill(null));
+      const resolved = asset.reserveExposures.filter(row => row.maturityDaysMax === null);
+      expect(resolved).toHaveLength(shares + deposits);
+      expect(resolved.filter(row => row.assetClass === "bank-deposit")).toHaveLength(deposits);
+      for (const row of resolved) {
+        const deposit = row.assetClass === "bank-deposit";
+        expect(row.factorStatuses?.maturity).toMatchObject({
+          observationState: "known", applicability: { state: deposit ? "not-applicable" : "required" }, gapIds: [],
+        });
+        const bounds = resolveV9ReserveFactorBounds(row, asset.reserveBoundFacts!, V9_CANDIDATE_RESERVE_BOUND_POLICY.backing,
+          clockSec, { maturity: 50, liquidity: 50 });
+        expect(bounds.maturity).toBe(deposit ? 100 : 48);
+      }
+    }
+    const clockSec = admittedAt("usdg-paxos");
+    const renamed = usdg.map((row, index) => index === 0 ? { ...row, name: "Different fund" } : row);
+    expect(compileRows("usdg-paxos", renamed, clockSec).reserveBoundFacts?.map(row => row.rejectionReason))
+      .toContain("scope-unmatched");
+    expect(compileRows("usdg-paxos", live, clockSec - 1).reserveBoundFacts?.map(row => row.rejectionReason))
+      .toContain("review-day-not-elapsed");
+    expect(() => buildSafetyScoreV9ReserveBoundFacts("usdg-paxos", [...usdg, combined], { clockSec }))
+      .toThrow("Overlapping reserve maturity presentations");
   });
   it("isolates equal-generation contradictory bounds to the affected asset", () => {
     const fixed = makeV9TwoAssetFixedInput({ clockSec: clock });

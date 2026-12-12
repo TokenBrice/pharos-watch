@@ -14320,34 +14320,6 @@
       "rationale": "No finite maturityDaysMax for the actual demand-deposit claims or held money-market-fund share claims is published. The report gives demand deposits and fund Maturity Date N/A, not portfolio maxima. Underlying bill limits/WAM/WAL do not establish expiry of the fund-share claims. Do not invent zero or apply an underlying mandate across the mixed fund bucket."
     },
     {
-      "id": "uw-usdpt-western-union-d411f37e55f00d50",
-      "assetId": "usdpt-western-union",
-      "scope": {
-        "componentKey": "reserve-exposure",
-        "exposureId": "reserve:d13fcab416f093397ce8fabd",
-        "factorKey": "maturity",
-        "pillar": "backing",
-        "requiredDatum": "maturityDaysMax",
-        "routeKey": null
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-10-03T22:56:16Z",
-      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R45)",
-      "sourcesRefs": [
-        "source:3c61c55617de505c1b8fd590",
-        "source:681211267a0ab5b63fa3d212"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:026c83a1ad17102408a70177",
-        "surface:07657c13d02da98ae4acd07c",
-        "surface:772333e45b3b413b9f476ed2",
-        "surface:287d680a220e5ec43788ec3d",
-        "surface:d8c7500817ef6c5e6b233074"
-      ],
-      "rationale": "No finite maturityDaysMax for the actual demand-deposit claims or held money-market-fund share claims is published. The report gives demand deposits and fund Maturity Date N/A, not portfolio maxima. Underlying bill limits/WAM/WAL do not establish expiry of the fund-share claims. Do not invent zero or apply an underlying mandate across the mixed fund bucket."
-    },
-    {
       "id": "uw-cgusd-cygnus-finance-85b6f4975dba8149",
       "assetId": "cgusd-cygnus-finance",
       "scope": {

@@ -1,3 +1,4 @@
+import { z } from "zod";
 import rawRegistry from "@shared/data/safety-score-v9/reserve-bound-facts-v1.json";
 import { ReserveBoundedFactSchema, type ReserveBoundedFact, type V9ReserveBoundedFact } from "@shared/types/reserve-bounded-facts";
 import type { ReserveSlice } from "@shared/types/reserves";
@@ -13,12 +14,49 @@ import { computeSafetyScoreV9ReserveExposureKey } from "./fact-set-schema";
 
 export const SAFETY_SCORE_V9_RESERVE_BOUND_FACTS_DIGEST = domainDigest("safety-score-v9.reserve-bound-facts.v1", rawRegistry);
 // Validate rows per asset in the baseline builder; one malformed entry never rejects the cohort.
-const registry = rawRegistry as { schemaVersion: number; assets: Record<string, unknown[]> };
+const registry: {
+  schemaVersion: number;
+  assets: Record<string, unknown[]>;
+  maturityPresentations?: Record<string, unknown>;
+} = rawRegistry;
+const MaturityPresentationSchema = z.strictObject({
+  aggregate: z.string().min(1),
+  positions: z.array(z.string().min(1)).min(2),
+});
 if (registry.schemaVersion !== 1 || !registry.assets || Array.isArray(registry.assets)) throw new Error("Invalid bounded reserve registry envelope");
 interface ReserveBoundAdmissionContext {
   clockSec: number;
   liveProvenance?: AssetBuildContext["fixedInput"]["liveReserveProvenanceMap"][string];
   liveMaxAgeSec?: AssetBuildContext["extension"]["sources"]["liveReserves"]["maxAgeSec"];
+}
+
+function findExposure(rows: readonly ReserveSlice[], key: string) {
+  return rows.find((entry) => entry.sourceKey === key) ?? rows.find((entry) => computeSafetyScoreV9ReserveExposureKey(entry) === key);
+}
+
+// A report can expose one total in the live adapter and its individual positions
+// in the reviewed fallback. Select only a declared presentation of that same
+// report. Never infer one claim from another or discard a missing position.
+function selectAuthoredBounds(assetId: string, rows: readonly ReserveSlice[]) {
+  const facts = (registry.assets[assetId] ?? []).map((row) => ReserveBoundedFactSchema.parse(row));
+  const presentation = registry.maturityPresentations?.[assetId];
+  if (presentation === undefined) return facts;
+  const { aggregate, positions } = MaturityPresentationSchema.parse(presentation);
+  const keys = [aggregate, ...positions];
+  const group = facts.filter((fact) => keys.includes(fact.factKey));
+  const total = group.find((fact) => fact.factKey === aggregate);
+  if (!total || total.scope.kind !== "exposure" || group.length !== keys.length ||
+      new Set(group.map((fact) => fact.factKey)).size !== keys.length ||
+      group.some((fact) => fact.kind !== "maturity-applicability" || fact.conclusion !== "open-ended" ||
+        !fact.allInScope || fact.scope.kind !== "exposure" || fact.contentDigest !== total.contentDigest ||
+        fact.asOfSec !== total.asOfSec)) {
+    throw new Error(`Invalid reserve maturity presentation for ${assetId}`);
+  }
+  if (!findExposure(rows, total.scope.exposureKey)) return facts.filter((fact) => fact !== total);
+  if (group.some((fact) => fact !== total && fact.scope.kind === "exposure" && findExposure(rows, fact.scope.exposureKey))) {
+    throw new Error(`Overlapping reserve maturity presentations for ${assetId}`);
+  }
+  return facts.filter((fact) => !positions.includes(fact.factKey));
 }
 
 /** Selection and compilation share the same generation, identity and freshness gates. */
@@ -39,7 +77,7 @@ function admitReserveBound(payload: ReserveBoundedFact, rows: readonly ReserveSl
   }
   if (fact.scope.kind !== "reserve-envelope") {
     const exposureKey = fact.scope.exposureKey;
-    const row = rows.find((entry) => entry.sourceKey === exposureKey) ?? rows.find((entry) => computeSafetyScoreV9ReserveExposureKey(entry) === exposureKey);
+    const row = findExposure(rows, exposureKey);
     if (!row) rejectionReason = "scope-unmatched";
     else fact = { ...fact, scope: { ...fact.scope, exposureKey: computeSafetyScoreV9ReserveExposureKey(row) } };
     if (fact.kind === "currently-liquid-fraction") {
@@ -63,7 +101,7 @@ function admitReserveBound(payload: ReserveBoundedFact, rows: readonly ReserveSl
 }
 
 export function buildSafetyScoreV9ReserveBoundFacts(assetId: string, rows: readonly ReserveSlice[], context: ReserveBoundAdmissionContext): ReserveBoundedFact[] {
-  const authored = (registry.assets[assetId] ?? []).map((row) => ReserveBoundedFactSchema.parse(row));
+  const authored = selectAuthoredBounds(assetId, rows);
   const live = rows.flatMap((row) => (row.boundedFacts ?? []).map((fact) => {
     const parsed = ReserveBoundedFactSchema.parse(fact);
     if (parsed.provenance.kind !== "producer-observation") throw new Error("Live bounds cannot impersonate reviewed research");
