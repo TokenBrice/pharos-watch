@@ -931,16 +931,16 @@ describe("DEX liquidity scoring stage", () => {
          generation_id, schema_version, state, source_slot_started_at,
          sync_started_at, created_at, expected_chunk_count, written_chunk_count,
          expected_record_count, payload_bytes
-       ) VALUES (?, 1, ?, ?, ?, ?, 1, 1, 1, 2)`,
+       ) VALUES (?, 1, ?, ?, ?, ?, 3, 3, 3, 6)`,
     );
     const insertChunk = harness.sqlite.prepare(
       `INSERT INTO dex_liquidity_scoring_stage_chunks (
          generation_id, chunk_index, payload_json, payload_bytes, record_count, created_at
-       ) VALUES (?, 0, '{}', 2, 1, ?)`,
+       ) VALUES (?, ?, '{}', 2, 1, ?)`,
     );
     const seed = (generationId: string, state: string, createdAt: number, slot: number) => {
       insertStage.run(generationId, state, slot, slot, createdAt);
-      insertChunk.run(generationId, createdAt);
+      for (let i = 0; i < 3; i++) insertChunk.run(generationId, i, createdAt);
     };
     seed("consumed-a", "consumed", cutoff + 100, 1);
     seed("consumed-b", "consumed", cutoff + 101, 2);
@@ -957,9 +957,9 @@ describe("DEX liquidity scoring stage", () => {
 
     expect(first).toMatchObject({
       cutoff,
-      deletedChunkRows: 2,
+      deletedChunkRows: 6,
       deletedStageRows: 2,
-      deletedRows: 4,
+      deletedRows: 8,
       error: null,
     });
     expect(second.deletedStageRows).toBe(2);

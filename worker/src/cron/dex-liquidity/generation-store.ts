@@ -7,7 +7,7 @@ export interface DexGenerationStoreSpec<ChildRowsKey extends string = "deletedCh
   manifestTable: string;
   childTable: string;
   columns: {
-    generationId: string;
+    generationId: "generation_id";
     state: string;
     createdAt: string;
     failureReason: string;
@@ -137,8 +137,7 @@ export function createDexGenerationStore<ChildRowsKey extends string = "deletedC
           sql: `DELETE FROM ${spec.childTable}
             WHERE ${spec.columns.generationId} IN (${childCandidates})`,
           bindsForLimit: (limit) => [...protectedBinds(), cutoff, limit],
-          batchLimit: spec.maxGenerationsPerRun,
-          runLimit: spec.maxGenerationsPerRun,
+          generationLimit: spec.maxGenerationsPerRun,
         },
         // SAFETY: spec.manifestTable and column names are closed literal unions from
         // DexGenerationStoreSpec, and candidateWhere is internally constructed.

@@ -138,7 +138,9 @@ function makeDb(options: {
       },
       run: async () => {
         history.push({ sql, binds: [...boundValues] });
-        const results = sql.endsWith(" RETURNING 1") ? [{ "1": 1 }] : [];
+        const results = sql.endsWith(" RETURNING generation_id")
+          ? [{ generation_id: "expired" }]
+          : sql.endsWith(" RETURNING 1") ? [{ "1": 1 }] : [];
         return { success: true, meta: { changes: 1 }, results };
       },
     } as unknown as PreparedStatementWithMeta;

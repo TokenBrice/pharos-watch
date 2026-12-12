@@ -77,6 +77,24 @@ describe("capped batch lifecycle", () => {
 });
 
 describe("runCappedPruneFamily", () => {
+  it.each([
+    { ids: ["a", "a", "a"], rows: 3, capped: false },
+    { ids: ["a", "a", "b"], rows: 3, capped: true },
+    { ids: ["a", "b", "c"], rows: 0, capped: false },
+    { ids: ["a", null], rows: 0, capped: false },
+  ])("checks the generation limit separately from child rows for $ids", async ({ ids, rows, capped }) => {
+    const run = vi.fn(async () => ({
+      success: true, meta: { changes: ids.length * 2 }, results: ids.map((generation_id) => ({ generation_id })),
+    }));
+    const db = makeNoopD1({ prepare: () => ({ bind: () => ({ run }) }) });
+    const groups = { sql: alpha.sql, bindsForLimit: alpha.bindsForLimit, generationLimit: 2 };
+    const pass = await runCappedPruneFamily({ db, statements: { groups } });
+    expect(run).toHaveBeenCalledTimes(1);
+    expect(pass).toMatchObject({
+      changedRows: rows, cappedAtLimit: capped, error: rows ? null : "retention-batch-outcome-unknown",
+    });
+  });
+
   it("runs every statement before its probes and reports counts, cap and probe rows", async () => {
     let alphaRuns = 0;
     const { db, calls } = makeScriptedD1({
