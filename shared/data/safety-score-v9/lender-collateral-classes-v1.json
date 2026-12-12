@@ -161,6 +161,27 @@
     },
     {
       "chain": "base",
+      "address": "0x91cea5ee73eed4fa2bede28c1f86128d725e523c",
+      "class": "structured-credit",
+      "reviewedAt": "2026-12-12",
+      "sources": [
+        {
+          "label": "Hastra identifies the exact Base mainnet PRIME StakingVault proxy on chain 8453 and its NAV-priced shares issued for staked wYLDS",
+          "url": "https://github.com/provenance-io/hastra-eth-vault/blob/263f09f8bb00f12e6b445049e6b5290882f5170e/docs/CURATOR_INTEGRATION_BASE.md"
+        },
+        {
+          "label": "PRIME exposes holders to Demo Prime home-equity lending and counterparty risk. Recovery depends on the credit strategy.",
+          "url": "https://help.hastra.io/prime/what-is-prime-%28staked-wylds%29"
+        },
+        {
+          "label": "Morpho confirms this collateral contract in the PRIME/USDC market on chain 8453",
+          "url": "https://api.morpho.org/v0/blue/markets/8453:0xae1cc0381fb28381ef9a846fc5150f3b7e9a4869bb07946506f7e4407c607030"
+        }
+      ],
+      "reviewer": "Codex Safety Score collateral review 2026-12-12"
+    },
+    {
+      "chain": "base",
       "address": "0x97be14dd8f994a5364573bc035d85309e7cb34de",
       "class": "major-alt-l1",
       "reviewedAt": "2026-10-14",
@@ -377,6 +398,31 @@
     },
     {
       "chain": "ethereum",
+      "address": "0x14d60e7fdc0d71d8611742720e4c50e7a974020c",
+      "class": "yield-bearing-stable",
+      "reviewedAt": "2026-12-12",
+      "sources": [
+        {
+          "label": "Superstate identifies this exact Ethereum mainnet USCC token proxy",
+          "url": "https://docs.superstate.com/investors/smart-contracts.md"
+        },
+        {
+          "label": "Bitwise Crypto Carry Fund issues USCC as a USD-denominated share of a Delaware statutory trust series pursuing market-neutral crypto basis and Treasury returns",
+          "url": "https://bitwiseinvestments.com/crypto-funds/uscc"
+        },
+        {
+          "label": "USCC accrues yield in variable NAV per share. USD or USDC settlement does not guarantee par or confer USDC ownership.",
+          "url": "https://docs.superstate.com/investors/tokenized-funds/available-funds/bitwise-uscc"
+        },
+        {
+          "label": "Morpho confirms this collateral contract in the USCC/USDC market on chain 1",
+          "url": "https://api.morpho.org/v0/blue/markets/1:0x1a9ccaca2dba9469cd9cba3d077466761b05f465c412d2bf2c71614c4963dd84"
+        }
+      ],
+      "reviewer": "Codex Safety Score collateral review 2026-12-12"
+    },
+    {
+      "chain": "ethereum",
       "address": "0x19ebb35279a16207ec4ba82799cc64715065f7f6",
       "class": "structured-credit",
       "reviewedAt": "2026-10-14",
@@ -459,6 +505,31 @@
         }
       ],
       "reviewer": "Pharos v10.19 owner-approved collateral review (individual reviewer not recorded)"
+    },
+    {
+      "chain": "ethereum",
+      "address": "0x425c0ba61271e6b7a538a4c34a77ed825a81017c",
+      "class": "principal-token",
+      "reviewedAt": "2026-12-12",
+      "sources": [
+        {
+          "label": "Pendle identifies this Ethereum contract as PT-sUSDE-25FEB2027, type PT, expiring 2027-02-25",
+          "url": "https://api-v2.pendle.finance/core/v1/1/assets/0x425c0ba61271e6b7a538a4c34a77ed825a81017c"
+        },
+        {
+          "label": "Pendle lists this contract as the principal token of the sUSDe market 0x643c3a3ba7af0151ad7e1ab5873a32aa197fd0a2 on chain 1",
+          "url": "https://api-v2.pendle.finance/core/v1/markets/all"
+        },
+        {
+          "label": "PT represents a separate principal claim measured in the accounting asset at maturity. It does not confer the underlying token's identity.",
+          "url": "https://docs.pendle.finance/pendle-v2/ProtocolMechanics/YieldTokenization/PT"
+        },
+        {
+          "label": "Morpho confirms this collateral contract in the PT-sUSDE-25FEB2027/USDC market on chain 1",
+          "url": "https://api.morpho.org/v0/blue/markets/1:0x00f01e6f516adca8e48311fcbb9e86417ea8b8067d2c584dabb9d10edb220c5d"
+        }
+      ],
+      "reviewer": "Codex Safety Score collateral review 2026-12-12"
     },
     {
       "chain": "ethereum",
@@ -565,6 +636,31 @@
         }
       ],
       "reviewer": "Pharos v10.19 owner-approved collateral review (individual reviewer not recorded)"
+    },
+    {
+      "chain": "ethereum",
+      "address": "0x5fa2b8e778eefc416811cd13322fac6eb36f29e0",
+      "class": "principal-token",
+      "reviewedAt": "2026-12-12",
+      "sources": [
+        {
+          "label": "Pendle identifies this Ethereum contract as PT-reUSD-20MAY2027, type PT, expiring 2027-05-20",
+          "url": "https://api-v2.pendle.finance/core/v1/1/assets/0x5fa2b8e778eefc416811cd13322fac6eb36f29e0"
+        },
+        {
+          "label": "Pendle lists this contract as the principal token of the reUSD market 0x081e16e607d66c87066ec56aa82dc98844bcb411 on chain 1",
+          "url": "https://api-v2.pendle.finance/core/v1/markets/all"
+        },
+        {
+          "label": "PT represents a separate principal claim measured in the accounting asset at maturity. It does not confer the underlying token's identity.",
+          "url": "https://docs.pendle.finance/pendle-v2/ProtocolMechanics/YieldTokenization/PT"
+        },
+        {
+          "label": "Morpho confirms this collateral contract in the PT-reUSD-20MAY2027/USDC market on chain 1",
+          "url": "https://api.morpho.org/v0/blue/markets/1:0x3db97ef6275e32389d0b6fb5d342e8c1d04b6bd867d99cb8bdcef177a8dc5b3b"
+        }
+      ],
+      "reviewer": "Codex Safety Score collateral review 2026-12-12"
     },
     {
       "chain": "ethereum",
@@ -1282,6 +1378,27 @@
     },
     {
       "chain": "robinhood",
+      "address": "0x12f190a9f9d7d37a250758b26824b97ce941bf54",
+      "class": "structured-credit",
+      "reviewedAt": "2026-12-12",
+      "sources": [
+        {
+          "label": "Robinhood lists the exact chain 4663 deployment for AMZN Amazon Robinhood Token (underlying ISIN US0231351067)",
+          "url": "https://api.robinhood.com/rhj/assets"
+        },
+        {
+          "label": "Robinhood Assets (Jersey) Limited issues transferable Stock Tokens as debt securities. Holders receive economic exposure without ownership of the underlying security.",
+          "url": "https://docs.robinhood.com/chain/stock-tokens/"
+        },
+        {
+          "label": "Morpho confirms this collateral contract in the AMZN/USDG market on chain 4663",
+          "url": "https://api.morpho.org/v0/blue/markets/4663:0xb35a172b251c20798f57c94c00533f68c55d7b887980ea859c3f8327d7879e42"
+        }
+      ],
+      "reviewer": "Codex Safety Score collateral review 2026-12-12"
+    },
+    {
+      "chain": "robinhood",
       "address": "0x2e0847e8910a9732eb3fb1bb4b70a580adad4fe3",
       "class": "structured-credit",
       "reviewedAt": "2026-10-20",
@@ -1391,6 +1508,27 @@
     },
     {
       "chain": "robinhood",
+      "address": "0xa30fa36db767ad9ed3f7a60fc79526fb4d56d344",
+      "class": "structured-credit",
+      "reviewedAt": "2026-12-12",
+      "sources": [
+        {
+          "label": "Robinhood lists the exact chain 4663 deployment for USO United States Oil Fund Robinhood Token (underlying ISIN US91232N2071)",
+          "url": "https://api.robinhood.com/rhj/assets"
+        },
+        {
+          "label": "Robinhood Assets (Jersey) Limited issues transferable Stock Tokens as debt securities. Holders receive economic exposure without ownership of the underlying security.",
+          "url": "https://docs.robinhood.com/chain/stock-tokens/"
+        },
+        {
+          "label": "Morpho confirms this collateral contract in the USO/USDG market on chain 4663",
+          "url": "https://api.morpho.org/v0/blue/markets/4663:0x51318ab2a26817c793a1c17965388a4f345075d605ffd282a5a496cf92622926"
+        }
+      ],
+      "reviewer": "Codex Safety Score collateral review 2026-12-12"
+    },
+    {
+      "chain": "robinhood",
       "address": "0xaf3d76f1834a1d425780943c99ea8a608f8a93f9",
       "class": "structured-credit",
       "reviewedAt": "2026-10-20",
@@ -1409,6 +1547,27 @@
         }
       ],
       "reviewer": "INFRA-LENDER bottom-up refinement 2026-10-21"
+    },
+    {
+      "chain": "robinhood",
+      "address": "0xc0d6457c16cc70d6790dd43521c899c87ce02f35",
+      "class": "structured-credit",
+      "reviewedAt": "2026-12-12",
+      "sources": [
+        {
+          "label": "Robinhood lists the exact chain 4663 deployment for META Meta Platforms Robinhood Token (underlying ISIN US30303M1027)",
+          "url": "https://api.robinhood.com/rhj/assets"
+        },
+        {
+          "label": "Robinhood Assets (Jersey) Limited issues transferable Stock Tokens as debt securities. Holders receive economic exposure without ownership of the underlying security.",
+          "url": "https://docs.robinhood.com/chain/stock-tokens/"
+        },
+        {
+          "label": "Morpho confirms this collateral contract in the META/USDG market on chain 4663",
+          "url": "https://api.morpho.org/v0/blue/markets/4663:0x54f3f301f3a45a9c3093269159a3163f321b3992a498829ed16c129d6927c31d"
+        }
+      ],
+      "reviewer": "Codex Safety Score collateral review 2026-12-12"
     },
     {
       "chain": "robinhood",
@@ -1433,6 +1592,27 @@
     },
     {
       "chain": "robinhood",
+      "address": "0xd5f3879160bc7c32ebb4dc785f8a4f505888de68",
+      "class": "structured-credit",
+      "reviewedAt": "2026-12-12",
+      "sources": [
+        {
+          "label": "Robinhood lists the exact chain 4663 deployment for QQQ Invesco QQQ Robinhood Token (underlying ISIN US46090E1038)",
+          "url": "https://api.robinhood.com/rhj/assets"
+        },
+        {
+          "label": "Robinhood Assets (Jersey) Limited issues transferable Stock Tokens as debt securities. Holders receive economic exposure without ownership of the underlying security.",
+          "url": "https://docs.robinhood.com/chain/stock-tokens/"
+        },
+        {
+          "label": "Morpho confirms this collateral contract in the QQQ/USDG market on chain 4663",
+          "url": "https://api.morpho.org/v0/blue/markets/4663:0x7508bd22c3b5623163666c34ef911c0bc36e36b4fce1a9093b7f22237e9016b0"
+        }
+      ],
+      "reviewer": "Codex Safety Score collateral review 2026-12-12"
+    },
+    {
+      "chain": "robinhood",
       "address": "0xde770c84fe66e063336b31737cfe9790f18c4087",
       "class": "yield-bearing-stable",
       "reviewedAt": "2026-10-14",
@@ -1451,6 +1631,27 @@
         }
       ],
       "reviewer": "Pharos v10.19 owner-approved collateral review (individual reviewer not recorded)"
+    },
+    {
+      "chain": "robinhood",
+      "address": "0xe93237c50d904957cf27e7b1133b510c669c2e74",
+      "class": "structured-credit",
+      "reviewedAt": "2026-12-12",
+      "sources": [
+        {
+          "label": "Robinhood lists the exact chain 4663 deployment for MSFT Microsoft Robinhood Token (underlying ISIN US5949181045)",
+          "url": "https://api.robinhood.com/rhj/assets"
+        },
+        {
+          "label": "Robinhood Assets (Jersey) Limited issues transferable Stock Tokens as debt securities. Holders receive economic exposure without ownership of the underlying security.",
+          "url": "https://docs.robinhood.com/chain/stock-tokens/"
+        },
+        {
+          "label": "Morpho confirms this collateral contract in the MSFT/USDG market on chain 4663",
+          "url": "https://api.morpho.org/v0/blue/markets/4663:0x6a3c410359177f0a921fc0990373c9ebb8703f079442c566e9d1b3a47dcbab09"
+        }
+      ],
+      "reviewer": "Codex Safety Score collateral review 2026-12-12"
     },
     {
       "chain": "robinhood",
