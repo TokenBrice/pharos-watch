@@ -54,6 +54,7 @@ export interface HeroPassportItemViewModel {
     | "Chains";
   /** Authored-short value from a bounded vocabulary — never CSS-truncated. */
   value: string;
+  routeStatus?: RedemptionBackstopEntry["routeStatus"];
   href: string;
   /** Text tone on the value for data-driven states (freeze, attestor tier). */
   valueClass?: string;
@@ -220,6 +221,7 @@ export function buildHeroPassportItems({
     items.push({
       key: "redeemability",
       category: "Redeemability",
+      routeStatus,
       value: stopped
         ? `${statusLabel.charAt(0).toUpperCase()}${statusLabel.slice(1)}`
         : REDEMPTION_ACCESS_PASSPORT_LABELS[redemptionBackstop.accessModel],

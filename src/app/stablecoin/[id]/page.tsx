@@ -79,6 +79,7 @@ function buildInitialRedeemability(id: string): HeroPassportItemViewModel | null
   return {
     key: "redeemability",
     category: "Redeemability",
+    routeStatus,
     value: stopped
       ? `${statusLabel.charAt(0).toUpperCase()}${statusLabel.slice(1)}`
       : REDEMPTION_ACCESS_PASSPORT_LABELS[config.accessModel],

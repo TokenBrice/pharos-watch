@@ -268,6 +268,12 @@ describe("HeroIdentityHeader", () => {
     const html = toHtml(<HeroCard model={buildHero({ pendingReads: { redemption: true }, redemptionBackstop: null })} initialRedeemability={{ key: "redeemability", category: "Redeemability", value: "Issuer API", href: "#redemption", ariaLabel: "Redeemability: Issuer API - jump to redemption route" }} />);
     has(html, "Issuer API");
     lacks(html, 'data-passport-reserve="redeemability"');
+    const model = buildHero();
+    const item = { key: "redeemability", category: "Redeemability", href: "#redemption", ariaLabel: "Redeemability" } as const;
+    model.passportItems = [...model.passportItems, { ...item, routeStatus: "unknown", value: "Permissionless" }];
+    const paused = toHtml(<HeroCard model={model} initialRedeemability={{ ...item, routeStatus: "suspended", value: "Suspended" }} />);
+    has(paused, "Suspended");
+    lacks(paused, "Permissionless");
   });
 
   it("stamps snapshot age only after hydration and preserves coin context on Portfolio popover Open link", () => {

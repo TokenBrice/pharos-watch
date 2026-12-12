@@ -102,6 +102,10 @@ This linked evidence boundary preserves the distinction between direct observati
 
 **USDR, reviewed October 30, 2026.** The StablR direct issuer channel is source-confirmed suspended **as of August 25, 2026**, when the issuer's recovery update still reported minting and redemption of EURR and USDR temporarily suspended after the May 2026 cybersecurity incident. That date is the notice's as-of boundary, not an inferred onset; the separately reviewed EURR channel keeps its own record.
 
+### Hylo emergency pause (2026-12-12)
+
+[Hylo’s preliminary report](https://x.com/hylo_so/status/2131576253475946896) dates the exchange pause to December 11 at 22:29 UTC. Finalized Solana exchange state at slots 480365000, 480380000 and 480695318 shows the protocol flag changing from clear to set and still set on December 12 at 17:50 UTC. Suspend only `redemption:hyusd-hylo:collateral-redeem`. The October fee review remains historical evidence. Require a verified restart and renewed route evidence before restoring availability.
+
 ## Zero-route producer evidence review (PKT-12, 2026-10-14)
 
 The [v4.5 release record](https://pharos.watch/methodology/redemption-backstop-changelog/archive/v4/#changelog-v-4-5) owns the conservative config-correction chronology.

@@ -640,6 +640,9 @@ function buildRedemptionAnswer(coin: StablecoinMeta): string | null {
   if (!isActiveStablecoinMeta(coin)) return null;
   const config = getCurrentRedemptionConfig(coin.id);
   if (!config?.reviewedAt) return null;
+  if (config.routeStatus === "suspended") {
+    return `Pharos records the reviewed redemption route for ${coin.symbol} as suspended.`;
+  }
   const output = describeRedemptionOutput(coin, config);
   const subject = REDEMPTION_ELIGIBILITY_SUBJECTS[getRedemptionEligibility(config)];
   const qualification = REDEMPTION_DISPLAY_QUALIFICATIONS[coin.id];
@@ -652,7 +655,6 @@ function buildRedemptionAnswer(coin: StablecoinMeta): string | null {
       : subject
         ? `${lead} ${subject} can redeem ${coin.symbol} ${output}.`
         : `${lead} ${coin.symbol} redeems ${output}; holder eligibility is not documented.`,
-    config.routeStatus === "suspended" ? "Pharos records this route as suspended." : null,
     qualification?.settlement ?? REDEMPTION_SETTLEMENT_SENTENCES[resolveReviewedRedemptionSettlement(config)],
     qualification?.fee ?? describeRedemptionFee(config),
     qualification?.sources

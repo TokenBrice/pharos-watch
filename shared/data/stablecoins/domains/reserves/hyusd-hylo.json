@@ -2,9 +2,9 @@
   "id": "hyusd-hylo",
   "reserves": [
     {
-      "name": "SOL LST pool collateral at current Hylo program state",
+      "name": "SOL LST pool collateral",
       "sourceKey": "hylo-solana:lst-pool",
-      "pct": 68.17324402074382,
+      "pct": 30.059054833224298,
       "risk": "high",
       "assetClass": "cryptoasset",
       "issuerOrObligor": "Hylo SOL LST pool and underlying Solana LST protocols",
@@ -17,9 +17,9 @@
       "liquidityHorizon": "unknown"
     },
     {
-      "name": "cbBTC pool collateral at current Hylo program state",
+      "name": "cbBTC pool collateral",
       "sourceKey": "hylo-solana:cbbtc-pool",
-      "pct": 10.613359879957363,
+      "pct": 11.64085309588839,
       "risk": "high",
       "assetClass": "cryptoasset",
       "issuerOrObligor": "Coinbase cbBTC held by the Hylo cbBTC pool",
@@ -33,9 +33,9 @@
       "liquidityHorizon": "unknown"
     },
     {
-      "name": "USDC pool collateral at current Hylo program state",
+      "name": "USDC pool collateral",
       "sourceKey": "hylo-solana:usdc-pool",
-      "pct": 10.203497227766906,
+      "pct": 0.29721426886637625,
       "risk": "low",
       "coinId": "usdc-circle",
       "depType": "collateral",
@@ -50,9 +50,9 @@
       "liquidityHorizon": "unknown"
     },
     {
-      "name": "HYPE pool collateral at current Hylo program state",
+      "name": "HYPE pool collateral",
       "sourceKey": "hylo-solana:hype-pool",
-      "pct": 6.028415032596922,
+      "pct": 9.401594716197401,
       "risk": "high",
       "assetClass": "cryptoasset",
       "issuerOrObligor": "Hyperliquid HYPE held by the Hylo HYPE pool",
@@ -65,9 +65,9 @@
       "liquidityHorizon": "unknown"
     },
     {
-      "name": "ZEC pool collateral at current Hylo program state",
+      "name": "ZEC pool collateral",
       "sourceKey": "hylo-solana:zec-pool",
-      "pct": 4.981483111380337,
+      "pct": 6.7810258919654265,
       "risk": "high",
       "assetClass": "cryptoasset",
       "riskFactors": [
@@ -80,9 +80,9 @@
       "issuerOrObligor": "Near One Omni Bridge (Solana wrapper) / Intents Technology Limited PoA Bridge (zec.omft.near)"
     },
     {
-      "name": "ONYC pool collateral at current Hylo program state",
+      "name": "ONYC pool collateral",
       "sourceKey": "hylo-solana:onyc-pool",
-      "pct": 7.275546527704881e-07,
+      "pct": 41.82025719385809,
       "risk": "high",
       "coinId": "onyc-onre",
       "depType": "collateral",
@@ -100,8 +100,8 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-11-13",
-    "reviewer": "OpenAI Codex Hylo ONYC admission review (owner-approved 2026-11-13)",
+    "reviewedAt": "2026-12-12",
+    "reviewer": "Pharos Hylo post-incident reserve review",
     "confidence": "verified",
     "sources": [
       {
@@ -109,8 +109,12 @@
         "url": "https://github.com/hylo-so/sdk/tree/c5f358dcf367c62ba2c97cefbe8cb76079dd1b75"
       },
       {
-        "label": "Solana mainnet getMultipleAccounts and getBlock at finalized slot 468852221, observed 2026-11-13T08:02:03.380453Z",
-        "url": "https://api.mainnet-beta.solana.com"
+        "label": "Alchemy finalized Solana getAccountInfo at slot 480695318, observed December 12, 2026, 17:50:23 to 17:56:45 UTC",
+        "url": "https://solana-mainnet.g.alchemy.com/v2/"
+      },
+      {
+        "label": "DefiLlama historical collateral prices near slot 480695318, retrieved 2026-12-12T17:56:23Z",
+        "url": "https://coins.llama.fi/prices/historical/1797097817/coingecko:coinbase-wrapped-btc,coingecko:hyperliquid,coingecko:jito-staked-sol,coingecko:onyc,coingecko:usd-coin,coingecko:zcash,solana:hy1oXYgrBW6PVcJ4s6s2FKavRdwgWTXdfE69AxT7kPT"
       },
       {
         "label": "NEAR Intents Omni Bridge operator documentation, retrieved 2026-11-10",
@@ -129,38 +133,38 @@
         "url": "https://rpc.mainnet.near.org"
       }
     ],
-    "rationale": "At finalized Solana slot 468852221 (block time 2026-11-13T08:02:03Z; observed 2026-11-13T08:02:03.380453Z), one getMultipleAccounts response covered the complete reviewed account inventory, including ONYC pair/vault/mint/oracle, both LST headers and vaults, other active exogenous vaults, USDC and hyUSD supply. Same-slot fully verified Pyth observations and LST SOL conversions value gross collateral at $29,910,280.211256653. Pool liabilities total 21,753,934.698444 hyUSD against mint supply 21,753,912.486178, a 22.212266 excess within the owner-approved max(50 hyUSD, supply times 0.000001) tolerance. The same fixed excess was observed on November 12/13; its origin is not established. All pause flags are clear; PST and WETH candidate accounts returned null. ONYC vault holds 0.186715986 units at oracle price $1.16547940. Exact pair/mint/vault/oracle/feed identities match the pinned SDK and prior PDA verification. The ONYC holding links to tracked onyc-onre as collateral, classified as a high-risk fund share; it establishes no new custody, look-through or redemption guarantee. Runtime pricing remains the existing DefiLlama CoinGecko ONYC path; these curated weights use the census Pyth observations. Scoped identity research on 2026-11-10 identifies the ZEC parties only. The exact Hylo SDK mint A7bdiYdS5GjqGFtxf17ppRHtDKPkkRqbKtR27dxvQXaS maps to zec.omft.near in omni.bridge.near get_token_id, and get_token_address(Sol, zec.omft.near) returns that mint, at NEAR height 223940163, block C1zxbbZUnfPbNGFTccw5SCbBbHHsa4s35bMCWxwJKZCw (2026-11-10T16:18:29.910769385Z). The pinned Near One SDK calls zec.omft.near the PoA version; current NEAR Intents docs name Near One for Omni Bridge, while the October 7 terms name Intents Technology Limited as PoA developer/operator. The combined identity names serial bridge counterparties, without asserting a legal redemption guarantee, independent custodians or a final-cash deadline.",
-    "compositionBasis": "Single finalized Solana account census with SDK v2.0.5 layouts, reviewed vault identities, current LST SOL conversions, same-slot fully verified Pyth SOL/USD, BTC/USD, HYPE/USD, ZEC/USD, ONYC/USD and USDC/USD prices, and bounded pool-liability reconciliation to the hyUSD mint",
-    "compositionAsOf": "2026-11-13",
+    "rationale": "At 2026-12-12T17:50:17Z (block 7zY2qVHhueKqRHs32VG5STsA3bjPCjVYufwVR2BfP7Vq), the reviewed vaults held about $12.42 million in gross collateral, including 4,428,559.776529583 ONYC. Pool liabilities totaled 6,413,667.644852 hyUSD against mint supply of 6,413,645.050022. The unexplained 22.594830 hyUSD difference falls within the adapter’s 50 hyUSD tolerance. The exchange pause flag was set. The inventory includes collateral supporting leveraged claims and cannot establish holder recovery or executable redemptions. Scoped identity research on 2026-11-10 identifies the ZEC parties only. The exact Hylo SDK mint A7bdiYdS5GjqGFtxf17ppRHtDKPkkRqbKtR27dxvQXaS maps to zec.omft.near in omni.bridge.near get_token_id, and get_token_address(Sol, zec.omft.near) returns that mint, at NEAR height 223940163, block C1zxbbZUnfPbNGFTccw5SCbBbHHsa4s35bMCWxwJKZCw (2026-11-10T16:18:29.910769385Z). The pinned Near One SDK calls zec.omft.near the PoA version; current NEAR Intents docs name Near One for Omni Bridge, while the October 7 terms name Intents Technology Limited as PoA developer/operator. The combined identity names serial bridge counterparties, without asserting a legal redemption guarantee, independent custodians or a final-cash deadline.",
+    "compositionBasis": "Gross market value of the six reviewed pools at finalized Solana slot 480695318, using the Hylo adapter’s account layouts and DefiLlama prices from 493 seconds before to 155 seconds after the block.",
+    "compositionAsOf": "2026-12-12",
     "scope": "full-composition",
-    "knownUnknownExposure": "The complete reviewed SDK inventory contains two LST headers, cbBTC/HYPE/ZEC/ONYC exogenous pools and USDC; PST and WETH candidates returned null at the capture slot. ZEC serial bridge parties retain the scoped November 10 identity review; underlying custody and redemption guarantees remain unverified. ONYC links only the measured fund-share holding to onyc-onre, without inferring reciprocal backing. The fixed 22.212266 hyUSD liability excess has no established origin.",
+    "knownUnknownExposure": "All measured collateral in the reviewed six pools is classified. Null reads for the two inactive candidates cannot exclude other deployments. ZEC bridge custody and redemption guarantees remain unverified. ONYC represents exposure to the measured fund shares only.",
     "knownUnknownExposurePct": 0,
     "nonLinkDispositions": [
       {
         "reserveIndex": 0,
-        "reserveName": "SOL LST pool collateral at current Hylo program state",
-        "pct": 68.17324402074382,
+        "reserveName": "SOL LST pool collateral",
+        "pct": 30.059054833224298,
         "disposition": "untracked-exogenous-asset",
         "rationale": "The measured SOL-equivalent LST collateral is an exogenous cryptoasset pool rather than a tracked stablecoin dependency."
       },
       {
         "reserveIndex": 1,
-        "reserveName": "cbBTC pool collateral at current Hylo program state",
-        "pct": 10.613359879957363,
+        "reserveName": "cbBTC pool collateral",
+        "pct": 11.64085309588839,
         "disposition": "untracked-exogenous-asset",
         "rationale": "cbBTC is an exogenous cryptoasset and has no canonical tracked stablecoin ID."
       },
       {
         "reserveIndex": 3,
-        "reserveName": "HYPE pool collateral at current Hylo program state",
-        "pct": 6.028415032596922,
+        "reserveName": "HYPE pool collateral",
+        "pct": 9.401594716197401,
         "disposition": "untracked-exogenous-asset",
         "rationale": "HYPE is an exogenous cryptoasset and has no canonical tracked stablecoin ID."
       },
       {
         "reserveIndex": 4,
-        "reserveName": "ZEC pool collateral at current Hylo program state",
-        "pct": 4.981483111380337,
+        "reserveName": "ZEC pool collateral",
+        "pct": 6.7810258919654265,
         "disposition": "untracked-exogenous-asset",
         "rationale": "The exact SDK mint is ZEC collateral linked by pinned Omni Bridge views to zec.omft.near. Near One/Omni Bridge and Intents Technology Limited/PoA are the named serial parties; underlying custody and a legal redemption guarantee remain unproved. This exogenous cryptoasset has no tracked stablecoin ID."
       }

@@ -1,0 +1,3 @@
+[
+  {"date":"2026-12-11T23:35:00Z","kind":"depeg","label":"hyUSD falls below $0.90 after Hylo pauses redemptions","severity":"high","href":"https://x.com/hylo_so/status/2131576253475946896","note":"Hylo reported a hyloSOL pricing exploit at 22:16 UTC and an exchange pause at 22:29. CoinGecko hylo-usd five-minute USD quotes moved from 0.994483 at 23:30 to 0.890524 at 23:35 UTC. The annotation dates the observed break, independent of automated confirmation."}
+]

@@ -775,7 +775,11 @@ export function HeroCard({ model, keyMetric = null, initialRedeemability = null 
     ? model.passportItems.length > 0 && model.passportItems[0]!.key === "mechanism"
       ? [model.passportItems[0]!, initialRedeemability, ...model.passportItems.slice(1)]
       : [initialRedeemability, ...model.passportItems]
-    : model.passportItems;
+    : initialRedeemability?.routeStatus === "suspended"
+      ? model.passportItems.map((item) =>
+          item.key === "redeemability" && item.routeStatus === "unknown" ? initialRedeemability : item,
+        )
+      : model.passportItems;
   const passportPendingKeys = useInitialRedeemability
     ? model.passportPendingKeys.filter((key) => key !== "redeemability")
     : model.passportPendingKeys;

@@ -89,10 +89,10 @@
   "oneLiner": "HYUSD is Hylo's stable claim across independent SOL-LST, cbBTC, HYPE, ZEC, ONYC, and USDC collateral pools.",
   "flags": {
     "backing": "crypto-backed",
-    "governance": "decentralized"
+    "governance": "centralized-dependent"
   },
   "collateral": "Independent SOL-LST, cbBTC, HYPE, ZEC, ONYC, and USDC pools under Hylo V2; each volatile-asset pool has an xASSET tranche that absorbs collateral-price exposure before HYUSD",
-  "pegMechanism": "Each isolated pool maintains the Hylo invariant in which its xASSET tranche absorbs collateral-price changes while HYUSD remains the stable claim; pool liabilities reconcile to HYUSD supply.",
+  "pegMechanism": "Hylo targets $1 per hyUSD. Each volatile pool has an xASSET tranche designed to absorb collateral price changes. The protocol can burn hyUSD from the Earn Pool to cover shortfalls.",
   "mechanismArchetype": "synthetic-delta-neutral",
   "llamaId": "302",
   "detailProvider": "defillama",
@@ -120,5 +120,32 @@
   ],
   "collateralQuality": "alt-lst-bridged-or-mixed",
   "governanceQuality": "multisig",
-  "launchDate": "2025-06-01"
+  "launchDate": "2025-06-01",
+  "notices": [
+    {
+      "type": "danger",
+      "title": "Hylo paused after hyloSOL pricing exploit",
+      "message": "Hylo suspended minting and redemption on December 11, 2026. An attacker exploited a difference between live and stored hyloSOL exchange rates. The Earn Pool burned 9.86 million hyUSD, and Hylo estimates the attacker received $5.19 million. Bitquery recorded a hyUSD trade near $0.31. The protocol remained paused on December 12. Reopening and depositor recovery terms remain unconfirmed.",
+      "kind": "paused",
+      "asOf": "2026-12-12",
+      "sources": [
+        {
+          "label": "Hylo: incident report",
+          "url": "https://x.com/hylo_so/status/2131576253475946896"
+        },
+        {
+          "label": "Hylo: financial impact",
+          "url": "https://x.com/hylo_so/status/2131576257728991546"
+        },
+        {
+          "label": "Bitquery: trade analysis",
+          "url": "https://bitquery.io/investigations/hylo-exploit-solana-stablecoin"
+        },
+        {
+          "label": "Hylo: Earn Pool",
+          "url": "https://docs.hylo.so/protocol-overview/earn-pool"
+        }
+      ]
+    }
+  ]
 }
