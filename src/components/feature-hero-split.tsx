@@ -1,4 +1,4 @@
-import { CardExpandButton } from "@/components/home-alt-mini-cards/pulse-card-header";
+import { ArrowDown } from "lucide-react";
 
 /**
  * Shared interior-page hero shell, modeled on the locked homepage `HomeAltHero`
@@ -24,8 +24,8 @@ export interface FeatureHeroSplitProps {
   universe?: React.ReactNode;
   /** Optional `title` tooltip on the beam label (e.g. shadow-asset note). */
   beamTitle?: string;
-  /** Corner module-jump button. Omit to hide. */
-  expand?: { href: string; label: string };
+  /** Visible shortcut to the route's search controls or results, before the chart. */
+  jump?: { href: `#${string}`; label: string };
   /** Lower-left kicker eyebrow over the sub-metrics. */
   subKicker?: React.ReactNode;
   /** Lower-left sub-metric content (mono rows, deltas, coverage, etc.). */
@@ -86,7 +86,7 @@ export function FeatureHeroSplit({
   beamValueClassName,
   beamTitle,
   universe,
-  expand,
+  jump,
   subKicker,
   sub,
   children,
@@ -99,14 +99,22 @@ export function FeatureHeroSplit({
   const hasSub = subKicker != null || sub != null;
   const beamBlock = (
     <div className="space-y-2.5">
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <div className="flex min-w-0 grow basis-36 flex-wrap items-center gap-x-2 gap-y-1">
           <p className="text-sm font-medium text-muted-foreground" title={beamTitle}>
             {beamLabel}
           </p>
           {status}
         </div>
-        {expand ? <CardExpandButton href={expand.href} expandLabel={expand.label} className="-mr-2" /> : null}
+        {jump ? (
+          <a
+            href={jump.href}
+            className="pharos-control-pill pharos-focus-ring min-h-11 gap-1.5 text-brand-accent-text md:min-h-9"
+          >
+            {jump.label}
+            <ArrowDown className="size-3.5" aria-hidden="true" />
+          </a>
+        ) : null}
       </div>
       <p className={beamValueClassName ?? "pharos-hero-kpi"}>{beamValue}</p>
       {universe ? <div>{universe}</div> : null}

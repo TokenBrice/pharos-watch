@@ -157,6 +157,7 @@ describe("FreezeWatchClient", () => {
     currentSearch = "?stablecoin=USDT&chain=tron";
     const address = `0x${"1".repeat(40)}`;
     const { rerender } = render(<FreezeWatchClient initialCoin="PAXG" />);
+    expect(screen.queryByRole("link", { name: "View events" })).toBeNull();
     expect(mocks.useBlacklistEventsPage).toHaveBeenCalledWith(expect.objectContaining({ stablecoin: "PAXG", chainId: undefined }));
     fireEvent.change(screen.getByLabelText("Check an address"), { target: { value: address } });
     fireEvent.click(screen.getByText("Show in ledger"));
@@ -404,6 +405,10 @@ describe("FreezeWatchClient", () => {
     );
 
     const { container } = render(<FreezeWatchClient />);
+
+    const jump = screen.getByRole("link", { name: "View events" });
+    const search = screen.getByLabelText("Search events by address");
+    expect(search.closest(jump.getAttribute("href")!)?.getAttribute("tabindex")).toBe("-1");
 
     // Renamed tiers & zero "Safe haven" or duplicate "Unfreezable market share" card.
     expect(screen.getByText("Direct freeze")).toBeTruthy();

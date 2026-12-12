@@ -303,6 +303,9 @@ describe("YieldClient", () => {
 
   it("wires scatter click-to-row to highlight the selected leaderboard row", () => {
     render(<YieldClient />);
+    const jump = screen.getByRole("link", { name: "Find a coin" });
+    expect(jump.compareDocumentPosition(screen.getByTestId("yield-scatter-plot"))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(screen.getByLabelText("Search yield opportunities").closest(jump.getAttribute("href")!)?.getAttribute("tabindex")).toBe("-1");
     const scatterProps = latestProps<{ onSelectRow?: (id: string) => void }>(scatterPropsMock);
     expect(typeof scatterProps.onSelectRow).toBe("function");
 

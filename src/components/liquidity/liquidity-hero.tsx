@@ -70,6 +70,7 @@ export function LiquidityHero({
       layout="stacked"
       ariaLabel="Secondary exit depth"
       beamLabel="Secondary exit depth"
+      jump={{ href: "#data", label: "Find a coin" }}
       beamValue={stats.totalTvl == null ? "—" : formatCurrency(stats.totalTvl)}
       status={status}
       universe={

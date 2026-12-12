@@ -155,6 +155,8 @@ describe("ReportCardsV9Client", () => {
     ]);
 
     const searchInput = screen.getByLabelText(/Search safety scores/);
+    const jump = screen.getByRole("link", { name: "Find a coin" });
+    expect(searchInput.closest(jump.getAttribute("href")!)?.getAttribute("tabindex")).toBe("-1");
     fireEvent.change(searchInput, { target: { value: "tether" } });
     expect(window.location.search).toContain("q=tether");
     expect(getMatrixRows()).toHaveLength(1);
@@ -366,6 +368,7 @@ describe("ReportCardsV9Client", () => {
     expect(html).toContain('href="/stablecoin/asset-a/"');
     mocks.useReportCardsV9.mockClear();
     const { container, rerender } = renderSync(page());
+    const previewJump = screen.getByRole("link", { name: "View grades" }).getAttribute("href");
     const link = screen.getByText("Asset A").closest("a")!;
     const image = container.querySelector("img")!;
     fireEvent.error(image);
@@ -382,6 +385,7 @@ describe("ReportCardsV9Client", () => {
     image.closest("a")!.focus();
     mockCards([makeV9Card({ id: "asset-a", grade: "C", score: 55 })], { updatedAt: PREVIEW_PUBLISHED_AT_SEC });
     rerender(page());
+    expect(screen.getByRole("link", { name: "Find a coin" }).getAttribute("href")).toBe(previewJump);
     expect(document.activeElement).toBe(screen.getByRole("link", { name: "Open the Safety Score Map" }));
     expect(container.querySelector("img")?.getAttribute("src")).toBe("/safety-scores/map.png");
     expect(screen.queryByText("Grades as of 2026-10-27")).toBeNull();

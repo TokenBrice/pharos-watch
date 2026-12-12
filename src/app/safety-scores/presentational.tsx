@@ -120,7 +120,7 @@ export function SafetyScoresHero({
         </span>
       }
       universe={<UniverseChip universe="scored" value={`${data.scoredCount} of ${data.cardCount} active`} />}
-      expand={{ href: "#data", label: "Jump to the full grade table" }}
+      jump={{ href: "#ratings", label: "Find a coin" }}
       subKicker="Ecosystem read"
       sub={
         abSupply || pillarAverages.length > 0 ? (

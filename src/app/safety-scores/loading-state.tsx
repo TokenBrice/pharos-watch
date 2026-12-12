@@ -12,14 +12,14 @@ import { StaticSafetyScoresPreview } from "./static-preview";
 const SAFETY_SKELETON_ROW_COUNT = 12;
 
 /** The live hero's frame with neutral stat slots, framed bar skeleton, and the LCP map teaser; no preview-derived number. */
-function SafetyScoresHeroSkeleton() {
+function SafetyScoresHeroSkeleton({ hasPreview }: { hasPreview: boolean }) {
   return (
     <FeatureHeroSplit
       ariaLabel="Ecosystem safety overview"
       beamLabel={<span className="inline-block h-3.5 w-28 animate-pulse rounded-sm bg-accent" />}
       beamValue={<span className="inline-block h-10 w-32 animate-pulse rounded-md bg-accent" />}
       universe={<Skeleton className="h-6 w-40 rounded-full" />}
-      expand={{ href: "#data", label: "Jump to the full grade table" }}
+      jump={hasPreview ? { href: "#ratings", label: "View grades" } : undefined}
       subKicker="Ecosystem read"
       sub={
         <div className="space-y-3 py-2">
@@ -45,7 +45,7 @@ function SafetyScoresHeroSkeleton() {
 export function SafetyScoresContentLoadingState({ preview = null }: { preview?: SafetyScoresPreview | null }) {
   return (
     <>
-      <SafetyScoresHeroSkeleton />
+      <SafetyScoresHeroSkeleton hasPreview={!!preview} />
 
       {/* With a dated preview, the static explainer keeps the live layout's
           order so the view does not jump when live ratings replace it. */}
@@ -72,7 +72,11 @@ export function SafetyScoresContentLoadingState({ preview = null }: { preview?: 
       </div>
 
       {preview ? (
-        <StaticSafetyScoresPreview preview={preview} />
+        // The island restores focus by href. Keep the live shortcut's fragment
+        // while bypassing the placeholder controls until search is available.
+        <div id="ratings" tabIndex={-1}>
+          <StaticSafetyScoresPreview preview={preview} />
+        </div>
       ) : (
         <PageLoadingRowList
           rowCount={SAFETY_SKELETON_ROW_COUNT}

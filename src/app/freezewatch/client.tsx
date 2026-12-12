@@ -264,6 +264,7 @@ export default function FreezeWatchClient({
             layout="stacked"
             ariaLabel="Freeze exposure overview"
             beamLabel="Freeze-exposed share of tracked supply"
+            jump={{ href: "#event-search", label: "View events" }}
             beamValueClassName="pharos-hero-kpi"
             beamValue={
               heroLoading && !heroUnavailable ? (
@@ -364,14 +365,16 @@ export default function FreezeWatchClient({
                 onEventTypeChange={handleEventTypeChange}
                 onResetFilters={handleResetFilters}
               />
-              <FilterSearchInput
-                value={searchInput}
-                onValueChange={handleSearchChange}
-                placeholder="Search address..."
-                className="relative w-full sm:w-56"
-                inputClassName="pl-8 h-11 sm:h-8 text-sm sm:text-xs"
-                ariaLabel="Search events by address"
-              />
+              <div id="event-search" tabIndex={-1} className="w-full scroll-mt-24 sm:w-56">
+                <FilterSearchInput
+                  value={searchInput}
+                  onValueChange={handleSearchChange}
+                  placeholder="Search address..."
+                  className="relative"
+                  inputClassName="pl-8 h-11 sm:h-8 text-sm sm:text-xs"
+                  ariaLabel="Search events by address"
+                />
+              </div>
             </div>
           </div>
         )}
