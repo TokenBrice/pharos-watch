@@ -198,10 +198,15 @@ describe("ScreenerClient freshness notices", () => {
     mocks.useStressSignals.mockReturnValue({ ...mocks.useStressSignals(), data: { signals: { "usdc-circle": { score: 44, band: "ALERT" } } } });
     const depeg = { kind: "depeg", deviationBps: -900, ddrTier: null, ddrMethodologyVersion: null } as const;
     mocks.useCoinStates.mockReturnValue({ byId: new Map([["usdc-circle", [depeg]]]), liveReady: true });
-    setUrlFilters("states=depeg");
-    render(<ScreenerClient />);
-    const table = tableProps() as { rows: ScreenerRow[] };
-    expect(table.rows).toMatchObject([{ id: "usdc-circle", states: [depeg], dewsBand: "ALERT", dewsScore: 44 }]);
+    setUrlFilters("states=depeg&ref=test");
+    const view = render(<ScreenerClient />);
+    expect(tableProps().rows).toMatchObject([{ id: "usdc-circle", states: [depeg], dewsBand: "ALERT", dewsScore: 44 }]);
+    const chip = view.getByRole("button", { name: "Remove State · Depeg" });
+    expect(chip.closest(".hidden")).toBeNull();
+    fireEvent.click(chip);
+    const { searchParams, replaceParams } = mocks.useUrlFilters();
+    replaceParams.mock.calls[0][0](searchParams);
+    expect(searchParams.toString()).toBe("ref=test");
   });
 
   it("exports every filtered sorted row, independently of the table's displayed page", () => {
@@ -254,6 +259,7 @@ describe("ScreenerClient freshness notices", () => {
   });
 
   it("keeps retained rows and their current deviation after refresh failure", () => {
+    mocks.usePegSummary.mockReturnValue(queryResult({ coins: [] }));
     mocks.useStablecoins.mockReturnValue({
       data: { peggedAssets: [makeStablecoin({ price: 0.8, currentPeg: {
         currentDeviationBps: -2000, pegReference: null, pegReferenceUnavailable: false,
@@ -265,8 +271,7 @@ describe("ScreenerClient freshness notices", () => {
     const table = tableProps();
     expect(table.dataState).toBe("ready");
     const row = table.rows.find((row: ScreenerRow) => row.id === "usdc-circle");
-    expect(row.liquidityScore).toBe(80);
-    expect(row.pegDeviationSeries.at(-1)).toBe(-2000);
+    expect(row).toMatchObject({ liquidityScore: 80, currentDeviationBps: -2000, worstDeviationBps: null });
     expect(exportProps().disabled).toBe(false);
   });
 
@@ -512,10 +517,10 @@ describe("ScreenerClient freshness notices", () => {
     const sourceUpdatedAt = Date.parse("2026-05-16T06:00:00.000Z");
     mocks.useStablecoins.mockReturnValue(queryResult({
         peggedAssets: [
-          makeStablecoin({ id: "usdc-circle", circulating: { peggedUSD: 0 } }),
+          makeStablecoin({ circulating: { peggedUSD: 0 }, circulatingPrevMonth: { peggedUSD: 100 } }),
           makeStablecoin({ id: "usdt-tether", circulating: {} }),
           makeStablecoin({ id: "dai-makerdao", circulating: { peggedUSD: Number.NaN } }),
-          makeStablecoin({ id: "usds-sky", circulating: { peggedUSD: 500 } }),
+          makeStablecoin({ id: "usds-sky", circulating: { peggedUSD: 500 }, circulatingPrevMonth: { peggedUSD: 0 } }),
         ],
       }, sourceUpdatedAt));
     setUrlFilters("supplyMax=1000");
@@ -530,8 +535,8 @@ describe("ScreenerClient freshness notices", () => {
     const supplyColumn = props.columns.find((column) => column.header === "supply_usd");
     const exported = Object.fromEntries(props.data.map((row) => [row.id, supplyColumn?.accessor(row, 0)]));
 
-    // Max-only supply filter: explicit zero and in-range supply pass; unknown supply (empty,
-    // invalid-only, or an asset absent from the list such as a pre-launch row) never matches.
+    expect(props.data.find(row => row.id === "usdc-circle")?.supplyChange30d).toBe(-100);
+    expect(props.data.find(row => row.id === "usds-sky")?.supplyChange30d).toBeNull();
     expect(exported).toEqual({ "usdc-circle": 0, "usds-sky": 500 });
     expect(props.asOfISO).toBe("unknown");
   });

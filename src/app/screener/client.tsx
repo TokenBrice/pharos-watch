@@ -6,6 +6,7 @@ import { QueryFreshnessNotices } from "@/components/query-freshness-notices";
 import { TableExportMenu } from "@/components/table-export-menu";
 import { ScreenerToolbar } from "@/components/screener/screener-toolbar";
 import { ScreenerTable } from "@/components/screener/screener-table";
+import { getSupplyChangePercent } from "@/components/stablecoin-directory/stablecoin-table-logic";
 import { useStablecoins } from "@/hooks/use-stablecoins";
 import { logosById } from "@/lib/logos";
 import { usePegSummary, useReportCardsV9Table, useStressSignals, useDexLiquidityTable } from "@/hooks/api-hooks";
@@ -18,7 +19,6 @@ import {
   SCREENER_FILTER_DEFAULTS,
   SCREENER_URL_SCHEMA,
   applyFilters,
-  countActiveScreenerFilters,
   resolveScreenerFilterDataState,
   hasActiveFilters,
   normalizeScreenerDeepLinkAliases,
@@ -40,11 +40,9 @@ import {
 import { toMethodologyVersionLabel } from "@shared/lib/methodology-versions/base";
 import { MINT_AUTHORITY_SCORE_FILTER_CONFIG, MINT_AUTHORITY_STATUS_CONFIG } from "@shared/lib/classification";
 import { buildV9SafetyTableMap } from "@/lib/safety-score-v9-consumers";
-import { getCirculatingRawOrNull, getPrevMonthRawOrNull } from "@shared/lib/supply";
+import { getCirculatingRawOrNull } from "@shared/lib/supply";
 import type { CsvColumn } from "@/lib/exports/csv";
 import { GOVERNANCE_LABELS, PEG_METADATA, getMechanismArchetypeLabel } from "@shared/lib/classification";
-import type { PegSummaryCoin } from "@shared/types/peg";
-import type { StablecoinData } from "@shared/types/supply";
 import { buildPegSummaryCoinMap } from "@/lib/stablecoin-lookups";
 import type { TablePaginationProps } from "@/components/table-pagination";
 import { describePartialEvidence, formatPartialEvidenceGap } from "@/lib/safety-score-reason-labels";
@@ -111,21 +109,6 @@ const EXPORT_COLUMNS: CsvColumn<ScreenerRow>[] = [
       : MINT_AUTHORITY_SCORE_FILTER_CONFIG[row.mintAuthorityScoreBand].label,
   },
 ];
-
-function buildSupplySeries(asset: StablecoinData | undefined): ReadonlyArray<number | null> | undefined {
-  if (!asset) return undefined;
-  const prevMonth = getPrevMonthRawOrNull(asset);
-  // A missing current bucket stays a gap, never a fabricated zero endpoint.
-  return prevMonth == null ? undefined : [prevMonth, getCirculatingRawOrNull(asset)];
-}
-
-// The two endpoints are the all-time worst tracked deviation and the current
-// published deviation; this is a range, not a 30-day history window. Null means
-// the row has no fixed peg (NAV), so no reference market can hold its reading.
-function buildPegDeviationSeries(asset: StablecoinData | undefined, pegCoin: PegSummaryCoin | undefined, referenceCurrency: string | null): ReadonlyArray<number | null> | undefined {
-  const current = resolveCurrentDeviationBps(asset, pegCoin, referenceCurrency);
-  return current == null ? undefined : [pegCoin?.worstDeviationBps ?? current, current];
-}
 
 export function ScreenerClient() {
   const hasHydrated = useHydrated();
@@ -245,19 +228,13 @@ export function ScreenerClient() {
   // Optional score reads preserve unknown values until their sources arrive.
   const allRows = useMemo<ScreenerRow[]>(() => {
     if (!stablecoinsData?.peggedAssets) return [];
-    const supplyById = new Map<string, number | null>();
-    const supplySeriesById = new Map<string, ReadonlyArray<number | null>>();
     const assetById = new Map(stablecoinsData.peggedAssets.map((asset) => [asset.id, asset]));
-    for (const asset of stablecoinsData.peggedAssets) {
-      supplyById.set(asset.id, getCirculatingRawOrNull(asset));
-      const supplySeries = buildSupplySeries(asset);
-      if (supplySeries) supplySeriesById.set(asset.id, supplySeries);
-    }
 
     const rows: ScreenerRow[] = [];
     for (const { meta, mechanism, mechanismIncluded, custodyModel, blacklistable, isTokenizedFund } of SCREENABLE_COINS) {
       const safety = safetyById[meta.id] ?? null;
       const suppressFundSafety = isTokenizedFund && safety?.ratingStatus !== "pipeline-gap";
+      const asset = assetById.get(meta.id);
       const pegCoin = pegById.get(meta.id);
       const mintAuthorityScore = safetyPublicationAvailable
         ? resolveMintAuthorityScoreDisplay(safety?.mint)
@@ -273,7 +250,11 @@ export function ScreenerClient() {
         mechanism,
         mechanismIncluded,
         peg: meta.flags.pegCurrency,
-        supplyUsd: supplyById.get(meta.id) ?? null,
+        supplyUsd: getCirculatingRawOrNull(asset),
+        supplyChange30d: asset ? getSupplyChangePercent(asset, "month") : null,
+        worstDeviationBps: pegCoin?.worstDeviationBps ?? null,
+        // The registry peg unit owns the reference market; a NAV token has none to close.
+        currentDeviationBps: resolveCurrentDeviationBps(asset, pegCoin, meta.flags.navToken ? null : meta.flags.pegCurrency),
         pegScore: pegCoin?.pegScore ?? null,
         dewsScore: stressData?.signals[meta.id]?.score ?? null,
         dewsBand: dewsBand !== undefined && isThreatBand(dewsBand) ? dewsBand : null,
@@ -305,9 +286,6 @@ export function ScreenerClient() {
         mintAuthorityScoreBandLabel: mintAuthorityScore?.bandLabel ?? null,
         mintAuthorityScoreBadgeClassName: mintAuthorityScore?.badgeClassName ?? null,
         mintAuthorityScoreDetail: mintAuthorityScore?.detail ?? null,
-        // The registry peg unit owns the reference market; a NAV token has none to close.
-        pegDeviationSeries: buildPegDeviationSeries(assetById.get(meta.id), pegCoin, meta.flags.navToken ? null : meta.flags.pegCurrency),
-        supplySeries: supplySeriesById.get(meta.id),
         states: coinStates.get(meta.id),
       });
     }
@@ -438,7 +416,6 @@ export function ScreenerClient() {
     : totalTracked;
   const matchingRows = filteredRows.length;
   const active = hasActiveFilters(filters) || normalizedSearch.length > 0;
-  const activeFilterCount = countActiveScreenerFilters(filters) + (normalizedSearch.length > 0 ? 1 : 0);
   // One coin-count story: the default screener universe is tracked stablecoins
   // (visible pre-launch and frozen rows included; tokenized funds opt-in via
   // `includeFunds`), unlike the active-only dashboard table. Policy-withheld
@@ -455,7 +432,6 @@ export function ScreenerClient() {
         totalRows={totalRows}
         fundCount={SCREENABLE_FUND_COUNT}
         dataState={dataState}
-        activeFilterCount={activeFilterCount}
         onChange={setFilters}
         onReset={resetFilters}
         rightSlot={

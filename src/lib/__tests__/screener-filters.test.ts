@@ -25,6 +25,7 @@ function makeRow(overrides: Partial<ScreenerRow> = {}): ScreenerRow {
     mechanism: "fiat-cash",
     peg: "USD",
     supplyUsd: 50_000_000_000,
+    supplyChange30d: null, worstDeviationBps: null, currentDeviationBps: null,
     pegScore: 95,
     dewsScore: 20,
     liquidityScore: 85,

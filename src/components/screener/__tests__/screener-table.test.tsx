@@ -28,6 +28,7 @@ const row: ScreenerRow = {
   type: "centralized",
   peg: "USD",
   supplyUsd: 100_000_000,
+  supplyChange30d: -5, worstDeviationBps: -203, currentDeviationBps: 1,
   pegScore: 98,
   dewsScore: 12,
   liquidityScore: 86,
@@ -62,12 +63,6 @@ const secondRow: ScreenerRow = {
   safetyScore: null,
 };
 
-const rowWithSeries: ScreenerRow = {
-  ...row,
-  pegDeviationSeries: [0, 3, -2, 1],
-  supplySeries: [98_000_000, 99_000_000, 100_000_000],
-};
-
 function makeSort(
   overrides: Partial<DataTableSortControls<ScreenerSortKey>> = {},
 ): DataTableSortControls<ScreenerSortKey> {
@@ -87,7 +82,7 @@ describe("ScreenerTable responsive @container layout", () => {
     const client = new QueryClient();
     const html = renderToStaticMarkup(
       <QueryClientProvider client={client}>
-        <ScreenerTable rows={[rowWithSeries]} dataState="ready" hasActiveFilters={false} sort={makeSort()} />
+        <ScreenerTable rows={[row]} dataState="ready" hasActiveFilters={false} sort={makeSort()} />
       </QueryClientProvider>,
     );
 
@@ -189,16 +184,16 @@ describe("ScreenerTable desktop table and batch selection tray", () => {
     expect(table.queryByText("Limited")).toBeNull();
   });
 
-  it("renders xl sparkline SVGs inside xl:table-cell columns with accurate Peg range labels", () => {
-    render(<ScreenerTable rows={[rowWithSeries]} dataState="ready" hasActiveFilters={false} sort={makeSort()} />);
-
-    const table = within(screen.getByTestId("stablecoin-screener-table"));
-    expect(table.getByRole("img", { name: /Peg range: worst \/ current for USDT/i })).toBeTruthy();
-    expect(table.getByRole("img", { name: /30-day supply trajectory for USDT/i })).toBeTruthy();
-    expect(table.queryByText("30d Peg")).toBeNull();
-    expect(table.getByText("Peg range").closest("th")?.getAttribute("title")).toBe(
-      "Peg range: worst / current deviation (±bps around the peg)",
-    );
+  it("names signed readings and separates unknown from zero in both layouts", () => {
+    const zero = { ...secondRow, worstDeviationBps: null, currentDeviationBps: 0, supplyChange30d: 0 };
+    const missing = { ...row, id: "missing", currentDeviationBps: null, supplyChange30d: null };
+    render(<ScreenerTable rows={[row, zero, missing]} dataState="ready" hasActiveFilters={false} sort={makeSort()} />);
+    for (const id of ["stablecoin-screener-table", "stablecoin-screener-mobile"]) {
+      const view = within(screen.getByTestId(id));
+      expect(view.getAllByText("Worst").map(dt => dt.nextElementSibling?.textContent)).toEqual(["-203 bps", "—", "-203 bps"]);
+      expect(view.getAllByText("Current").map(dt => dt.nextElementSibling?.textContent)).toEqual(["+1 bps", "+0 bps", "—"]);
+      expect(view.getAllByText("30d").map(el => el.textContent)).toEqual(["30d -5.00%", "30d 0.00%", "30d —"]);
+    }
   });
 
   it("selects rows via checkboxes and exposes Compare, Model in Portfolio, and Copy link in the batch tray", () => {
@@ -395,25 +390,16 @@ describe("ScreenerTable pagination", () => {
   });
 });
 
-function renderToolbar(
-  filters: Partial<ScreenerFilters> = {},
-  overrides: {
-    activeFilterCount?: number;
-    searchQuery?: string;
-    onSearchChange?: (q: string) => void;
-  } = {},
-) {
+function renderToolbar(filters: Partial<ScreenerFilters> = {}) {
   const onChange = vi.fn();
-  const onSearchChange = overrides.onSearchChange ?? vi.fn();
+  const onSearchChange = vi.fn();
   rtlRender(
     <ScreenerToolbar
       filters={{ ...SCREENER_FILTER_DEFAULTS, ...filters }}
-      searchQuery={overrides.searchQuery ?? ""}
       onSearchChange={onSearchChange}
       matchingRows={1}
       totalRows={1}
       dataState="ready"
-      activeFilterCount={overrides.activeFilterCount ?? 0}
       onChange={onChange}
       onReset={vi.fn()}
     />,
@@ -456,18 +442,17 @@ describe("useJustEntered", () => {
 
 describe("ScreenerToolbar primary bar and collapsible All filters drawer", () => {
   it("defaults the All filters drawer to collapsed on both desktop and mobile and reveals controls on click", () => {
-    const { onChange, onSearchChange } = renderToolbar({ coins: ["usdc-circle"] }, { activeFilterCount: 2 });
+    const { onChange, onSearchChange } = renderToolbar({ coins: ["usdc-circle"], dewsMax: 0 });
 
-    const toggle = screen.getByRole("button", { name: /All filters \(2 active\)/i });
+    const toggle = screen.getByRole("button", { name: /All filters \(1 active\)/i });
     const panel = document.getElementById(toggle.getAttribute("aria-controls")!)!;
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     expect(panel.classList.contains("hidden")).toBe(true);
-    expect(
-      screen.getByText("Showing an exact 1-coin selection. Reset filters to restore the full universe."),
-    ).toBeTruthy();
-    expect(screen.queryByText(/Picker shortlist/i)).toBeNull();
+    expect(screen.getByText(/Removing the last coin applies the saved filters/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Remove Coin · usdc-circle" }));
+    expect(onChange).toHaveBeenCalledWith({ ...SCREENER_FILTER_DEFAULTS, dewsMax: 0 });
+    expect(screen.getByRole("link", { name: "View 1 result" }).getAttribute("href")).toBe("#data");
 
-    // Primary search + 1-click preset pills work while the drawer stays collapsed.
     const searchInput = screen.getByLabelText(/Search stablecoins by name or ticker/i);
     expect(searchInput.getAttribute("placeholder")).toBe("Search coin...");
     fireEvent.change(searchInput, {
@@ -481,7 +466,6 @@ describe("ScreenerToolbar primary bar and collapsible All filters drawer", () =>
     fireEvent.click(screen.getByRole("button", { name: /Include tokenized funds/i }));
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ includeFunds: true }));
 
-    // Expanding the drawer exposes the full 18-control panel.
     fireEvent.click(toggle);
     expect(panel.classList.contains("hidden")).toBe(false);
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
@@ -535,6 +519,8 @@ describe("ScreenerToolbar floor/ceiling guard", () => {
   it("keeps a non-default ceiling the floor does not cross", () => {
     const { onChange } = renderToolbar({ dewsMax: 40, supplyMax: 5_000_000 });
 
+    fireEvent.click(screen.getByRole("button", { name: "Remove Supply ≤ $5,000,000" }));
+    expect(onChange).toHaveBeenCalledWith({ ...SCREENER_FILTER_DEFAULTS, dewsMax: 40 });
     setFloor("DEWS Stress", "20");
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ dewsMax: 40 }));
 

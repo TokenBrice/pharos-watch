@@ -29,11 +29,12 @@ import { SafetyGradeBadge } from "@/components/safety-scores/safety-grade-badge"
 import { StablecoinIdentity } from "@/components/stablecoin-identity";
 import { StablecoinLogo } from "@/components/stablecoin-logo";
 import { StablecoinIdentityTransition } from "@/components/view-transitions";
-import { RowSparkline } from "@/components/row-sparkline";
 import { SafetyScoreTopDriver, type SafetyScoreTopDriverProps } from "@/components/safety-scores/safety-score-top-driver";
 import { buildStablecoinUrl } from "@shared/lib/urls";
-import { formatCompactUsd } from "@shared/lib/format";
+import { formatBps, formatCompactUsdOrSubDollar, formatSignedPercent, roundForDisplay } from "@shared/lib/format";
+import { getNetColor } from "@shared/lib/classification/flows";
 import {
+  DIRECTION_TONE_CLASSES,
   MECHANISM_ARCHETYPE_SHORT_LABELS,
   MINT_AUTHORITY_STATUS_CONFIG,
   PEG_METADATA,
@@ -59,14 +60,6 @@ export const SCREENER_REFRESH_QUERY_KEYS: readonly QueryKey[] = [
   FRONTEND_API_QUERY_DESCRIPTORS.stressSignals.queryKey,
   FRONTEND_API_QUERY_DESCRIPTORS.dexLiquidityTable.queryKey,
 ];
-
-function getRowPegDeviationSeries(row: ScreenerRow): ReadonlyArray<number | null> {
-  return row.pegDeviationSeries ?? [];
-}
-
-function getRowSupplySeries(row: ScreenerRow): ReadonlyArray<number | null> {
-  return row.supplySeries ?? [];
-}
 
 const COPY_LINK_LIMIT = 8;
 
@@ -110,16 +103,10 @@ const DATA_COLUMNS: readonly DataTableColumn<ScreenerSortKey>[] = [
   { id: "mechanism", label: "Mechanism", className: "max-w-[140px] text-left" },
   { id: "peg", label: "Peg", className: "text-left whitespace-nowrap" },
   {
-    id: "peg30d",
-    label: "Peg range",
-    className: "text-right w-[100px] hidden xl:table-cell whitespace-nowrap",
-    title: "Peg range: worst / current deviation (±bps around the peg)",
-  },
-  {
-    id: "supply30d",
-    label: "30d Supply",
-    className: "text-right w-[100px] hidden xl:table-cell whitespace-nowrap",
-    title: "30-day supply trajectory",
+    id: "pegDeviation",
+    label: "Peg deviation",
+    className: "text-right whitespace-nowrap",
+    title: "Worst tracked event and current deviation from peg, in basis points",
   },
 ] as const;
 
@@ -591,6 +578,40 @@ function ScreenerEmptyState({
   );
 }
 
+function SupplyReading({ row }: { row: ScreenerRow }) {
+  const change = row.supplyChange30d;
+  const tone = change == null || !Number.isFinite(change) ? "text-muted-foreground"
+    : getNetColor(roundForDisplay(change, 2), {
+        positiveClass: row.states?.length ? "text-foreground" : DIRECTION_TONE_CLASSES.up,
+        negativeClass: DIRECTION_TONE_CLASSES.down,
+      });
+  return (
+    <>
+      <span className="pharos-numeric">
+        {row.supplyUsd == null ? "—" : formatCompactUsdOrSubDollar(row.supplyUsd)}
+      </span>
+      <span className="block text-xs font-normal text-muted-foreground">
+        30d <span className={`pharos-numeric ${tone}`}>{formatSignedPercent(change, 2, "—")}</span>
+      </span>
+    </>
+  );
+}
+
+function PegDeviation({ row }: { row: ScreenerRow }) {
+  return (
+    <dl className="space-y-0.5 text-xs">
+      <div className="flex flex-wrap justify-between gap-x-2">
+        <dt className="text-muted-foreground">Worst</dt>
+        <dd className="pharos-numeric">{row.worstDeviationBps == null ? "—" : formatBps(row.worstDeviationBps)}</dd>
+      </div>
+      <div className="flex flex-wrap justify-between gap-x-2">
+        <dt className="text-muted-foreground">Current</dt>
+        <dd className="pharos-numeric">{row.currentDeviationBps == null ? "—" : formatBps(row.currentDeviationBps)}</dd>
+      </div>
+    </dl>
+  );
+}
+
 function ScreenerMobileCard({
   row,
   logo,
@@ -633,8 +654,8 @@ function ScreenerMobileCard({
         </div>
         <div className="shrink-0 text-right">
           <p className="pharos-label">Supply</p>
-          <p className="pharos-numeric text-sm font-semibold text-foreground">
-            {row.supplyUsd != null ? formatCompactUsd(row.supplyUsd) : "—"}
+          <p className="text-sm font-semibold text-foreground">
+            <SupplyReading row={row} />
           </p>
         </div>
       </div>
@@ -686,6 +707,10 @@ function ScreenerMobileCard({
               ? ` / ${MINT_AUTHORITY_STATUS_CONFIG[row.mintAuthority].spokenLabel}`
               : null}
           </p>
+        </div>
+        <div className="pharos-inset space-y-0.5 px-3 py-2">
+          <p className="text-muted-foreground">Peg deviation</p>
+          <PegDeviation row={row} />
         </div>
       </div>
     </article>
@@ -751,10 +776,8 @@ function ScreenerTableRow({
         </StablecoinIdentityTransition>
         {row.states?.[0] ? <CoinStateChip state={row.states[0]} className="mt-1 flex w-fit" /> : null}
       </TableCell>
-      <TableCell className="whitespace-nowrap text-right pharos-numeric">
-        {row.supplyUsd != null ? formatCompactUsd(row.supplyUsd) : (
-          <span className="text-muted-foreground">—</span>
-        )}
+      <TableCell className="whitespace-nowrap text-right">
+        <SupplyReading row={row} />
       </TableCell>
       <DesktopScoreCell value={row.pegScore} />
       <TableCell className="text-right">
@@ -795,29 +818,8 @@ function ScreenerTableRow({
       <TableCell className="whitespace-nowrap text-left text-muted-foreground">
         {PEG_METADATA[row.peg]?.filterLabel ?? row.peg}
       </TableCell>
-      <TableCell
-        data-column-id="peg30d"
-        className="hidden w-[100px] text-right xl:table-cell"
-      >
-        <RowSparkline
-          data={getRowPegDeviationSeries(row)}
-          signed
-          referenceValue={0}
-          ariaLabel={`Peg range: worst / current for ${row.symbol}`}
-          width={80}
-          height={16}
-        />
-      </TableCell>
-      <TableCell
-        data-column-id="supply30d"
-        className="hidden w-[100px] text-right xl:table-cell"
-      >
-        <RowSparkline
-          data={getRowSupplySeries(row)}
-          ariaLabel={`30-day supply trajectory for ${row.symbol}`}
-          width={80}
-          height={16}
-        />
+      <TableCell className="whitespace-nowrap text-right">
+        <PegDeviation row={row} />
       </TableCell>
     </TableRow>
   );
