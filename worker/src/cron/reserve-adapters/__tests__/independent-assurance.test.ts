@@ -375,6 +375,8 @@ describe("independent-assurance manifest framework", () => {
 
   it.each([
     ["audx-aussie-dollar-token", 403, "1", 0],
+    ["xsgd-straitsx", 403, "1", 0],
+    ["xusd-straitsx", 403, "1", 0],
     ["audx-aussie-dollar-token", 500, "1", 0],
     ["audx-aussie-dollar-token", 429, "4", 0],
     ["audx-aussie-dollar-token", 429, "2", 1_000],
@@ -514,10 +516,10 @@ describe("independent-assurance manifest framework", () => {
     await expect(verifyFixtureIndex("XSGD", straitsxIndependentAssuranceProfile("XSGD"), fixture)).rejects.toThrow("PDF byte length");
 
     const withNewReport = indexFixture(fixture) +
-      '<button data-gated-asset="XSGD Attestation Report October 2026" data-gated-url="https://cdn.prod.website-files.com/6119d1f2b05f8e65b1739721/XSGD_SCS_Reserve_Account_Report_(31_October_2026).pdf"></button>';
+      '<button data-gated-asset="XSGD Attestation Report November 2026" data-gated-url="https://cdn.prod.website-files.com/6119d1f2b05f8e65b1739721/XSGD_SCS_Reserve_Account_Report_(30_November_2026).pdf"></button>';
     await expect(
       verifyFixtureIndex("XSGD", straitsxIndependentAssuranceProfile("XSGD"), fixture, withNewReport, true),
-    ).resolves.toMatchObject({ newerUnreviewedReport: { reportDate: "2026-10-31" } });
+    ).resolves.toMatchObject({ newerUnreviewedReport: { reportDate: "2026-11-30" } });
   });
 
   it("still fails closed when the USDGO family has two reports for the reviewed latest date", async () => {
@@ -585,6 +587,11 @@ describe("independent-assurance manifest framework", () => {
     for (const product of ["XUSD", "XSGD"] as const) {
       const reviewed = getIndependentAssuranceManifest(product);
       expect(reconcileIndependentAssuranceManifest(reviewed)).toMatchObject({ reportedAssetDifference: "0", reportedLiabilityDifference: "0" });
+      expect(reviewed.liabilities).toContainEqual(expect.objectContaining({ code: "monad", amount: "10" }));
+      expect(() => reconcileIndependentAssuranceManifest({
+        ...reviewed,
+        liabilities: reviewed.liabilities.filter((row) => row.code !== "monad"),
+      })).toThrow(/liability total .* does not match manifest/);
     }
     const xsgd = getIndependentAssuranceManifest("XSGD");
     expect(() => reconcileIndependentAssuranceManifest({
