@@ -26,7 +26,7 @@ const formatNormalizedTick = exactTickFormatter((value, decimals) => {
   if (Math.abs(value) < 1e-3 || Math.abs(value) >= 1e15) {
     return `${value > 0 ? "+" : ""}${value.toExponential().replace("e+", "e")}%`;
   }
-  return formatChartPercent(parts.short, decimals).replace("%", `${parts.suffix}%`);
+  return formatChartPercent(parts.short, decimals).replaceAll("%", `${parts.suffix}%`);
 });
 
 interface ComparisonChartProps {
