@@ -11,6 +11,43 @@
   "variantOf": "xdai-gnosis",
   "variantKind": "pure-wrapper",
   "pegReferenceId": "xdai-gnosis",
+  "dependencies": [
+    { "id": "sdai-gnosis", "weight": 1, "type": "mechanism" }
+  ],
+  "dependencyReview": {
+    "reviewedAt": "2026-12-12",
+    "reviewer": "Pharos dependency review",
+    "confidence": "verified",
+    "sources": [
+      {
+        "label": "Bread Cooperative deposit and redemption terms",
+        "url": "https://docs.bread.coop/tools/solidarity-fund/how-it-works/"
+      },
+      {
+        "label": "Sourcify exact-match Bread.sol implementation",
+        "url": "https://sourcify.dev/server/v2/contract/100/0x3146b62466b76642127b9f4fe34fa7cd9968bf96?fields=sources"
+      },
+      {
+        "label": "Gnosis block 49744390 (2026-12-12T03:41:10.000Z, 0x3135654781056c84b15d7284ab859a727773437cddf56a650b19327f3d396a69), read 2026-12-12T03:56:45.599Z",
+        "url": "https://rpc.gnosischain.com"
+      }
+    ],
+    "rationale": "The BREAD proxy's EIP-1967 implementation slot identifies the verified Bread.sol. Its sexyDai() points to Gnosis Savings xDAI at 0xaf204776c7245bf4147c2612bf6e5972ee483701. The vault's asset() matches BREAD's wxDai(). Every burn requires a withdrawal from that vault, including burns of BREAD minted against accrued yield. Both constraints apply to the same claim, so the weaker parent binds without adding a second reserve position.",
+    "relationships": [
+      {
+        "id": "sdai-gnosis",
+        "weight": 1,
+        "type": "mechanism",
+        "reason": "mint() deposits WXDAI into the savings vault. burn() must withdraw the full amount from that vault before unwrapping WXDAI."
+      },
+      {
+        "id": "xdai-gnosis",
+        "weight": 1,
+        "type": "wrapper",
+        "reason": "The contract issues one BREAD per native xDAI deposited and pays one native xDAI per BREAD burned."
+      }
+    ]
+  },
   "collateral": "100% tracked Gnosis Savings xDAI (sDAI) ERC-4626 vault shares (over WXDAI) held directly by the BREAD contract on Gnosis Chain, giving 1:1 atomic backing in native xDAI while routing surplus yield above totalSupply to the Bread Cooperative YieldDistributor.",
   "pegMechanism": "Permissionless 1:1 ERC-20 wrapper around native xDAI on Gnosis Chain. Calling mint(receiver) wraps sent native xDAI into WXDAI, deposits it into the Gnosis Savings xDAI (sDAI) vault, and mints BREAD 1:1 with zero fee. Calling burn(amount, receiver) burns caller BREAD, withdraws the exact WXDAI amount from sDAI, unwraps WXDAI, and returns native xDAI 1:1 atomically with zero fee. Accrued savings yield above totalSupply is claimed separately by the Bread Cooperative YieldDistributor for solidarity grants, so BREAD balances stay fixed at 1:1 xDAI.",
   "mechanismArchetype": "protocol-position",
