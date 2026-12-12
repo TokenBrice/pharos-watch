@@ -142,6 +142,7 @@ describe("YieldScatterPlot", () => {
       expect(list.getAllByRole("button", { name: /30d APY/ }).map((button) => button.tabIndex)).toEqual([0, 0, 0]);
       fireEvent.click(list.getByRole("button", { name: (name) => name.startsWith(row.symbol) }));
       expect(onSelectRow).toHaveBeenLastCalledWith(row.id);
+      await waitFor(() => expect(document.activeElement).toBe(trigger));
     }
 
     expect(screen.getByText("Ring:")).toBeTruthy();
