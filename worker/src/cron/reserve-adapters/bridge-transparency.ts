@@ -3,9 +3,11 @@ import type { ReserveSlice } from "@shared/types/reserves";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
 import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
+import { canonicalizeDecimal } from "@shared/lib/protocol-api-sources/decimal";
 import type { AdapterContext, AdapterResult } from "./types";
 import {
   computeUnknownExposurePct,
+  decimalNumberFromBigInt,
   fetchJsonAdapterInput,
   parseTimestampLikeToUnixSeconds,
   requireJsonInputFromConfig,
@@ -21,8 +23,8 @@ const ADAPTER_KEY = "bridge-transparency";
 /** Absolute USD tolerance for reconciliation of disclosed components.
  *  Bridge rounds headline totals to cents. Itemized components short of the
  *  measured on-chain liability beyond $1 degrade; components that cover the
- *  liability but differ from the published reserve total (CASH and OUSD publish
- *  constant unitemized surpluses) are reported as info with the signed residual. */
+ *  liability but differ from the published reserve total are reported as info
+ *  with the signed residual. */
 const COMPONENT_SUM_TOLERANCE_USD = 1;
 /** Relative bound on itemized components exceeding the published reserve
  *  total. Components cannot genuinely exceed gross assets; only rounding may
@@ -31,8 +33,8 @@ const COMPONENT_SUM_TOLERANCE_USD = 1;
 const COMPONENT_EXCESS_REL_TOLERANCE = 1e-4;
 /** Published remainder for a coin whose params declare `maxUnattributedResidualShare`.
  *  The exact reported reserve total minus the itemized components is reserve assets
- *  the issuer reports but neither allocates nor names (OUSD's ~$2.0M collateral
- *  cushion). It is published as one unclassified slice instead of being normalized
+ *  the issuer reports but neither allocates nor names. A positive remainder
+ *  is published as one unclassified slice instead of being normalized
  *  away, and a share above the declared band fails the attempt rather than being
  *  clamped into it. */
 const UNATTRIBUTED_RESIDUAL_SOURCE_KEY = "bridge-transparency:unclassified-residual";
@@ -115,6 +117,18 @@ const CASH_COMPONENT_CONFIG: Record<string, BridgeComponentConfig> = {
 
 const parseStrictAmount = strictAmountParser(ADAPTER_KEY);
 
+// Keep the issuer's decimal digits through summation and subtraction. Even a
+// sub-cent remainder can be real, so a floating-point tolerance would hide it.
+function parseBridgeDecimal(input: unknown, label: string) {
+  const value = parseStrictAmount(input, label);
+  // The strict parser also accepts a missing leading zero (e.g. ".25").
+  const literal = String(input).trim().replace(/^([+-]?)\./, (_, sign: string) => `${sign}0.`);
+  const [whole, fraction = ""] = canonicalizeDecimal(literal).split(".");
+  const units = BigInt(whole + fraction);
+  if (value === 0 && units !== 0n) throw new Error(`${ADAPTER_KEY} ${label} underflows`);
+  return { value, units, decimals: fraction.length };
+}
+
 export function adaptBridgeTransparency(
   payload: BridgeTransparencyPayload,
   slug: string,
@@ -129,18 +143,21 @@ export function adaptBridgeTransparency(
     throw new Error(`${ADAPTER_KEY} payload has an unreadable last_updated`);
   }
 
-  const reservesUsd = parseStrictAmount(payload.total_reserve_amount, "total_reserve_amount");
+  const reserves = parseBridgeDecimal(payload.total_reserve_amount, "total_reserve_amount");
+  const reservesUsd = reserves.value;
   if (!(reservesUsd > 0)) {
     throw new Error(`${ADAPTER_KEY} payload has invalid total_reserve_amount`);
   }
 
-  const liabilitiesUsd = parseStrictAmount(payload.total_onchain_amount, "total_onchain_amount");
+  const liabilities = parseBridgeDecimal(payload.total_onchain_amount, "total_onchain_amount");
+  const liabilitiesUsd = liabilities.value;
   if (!(liabilitiesUsd > 0)) {
     throw new Error(`${ADAPTER_KEY} payload has invalid total_onchain_amount`);
   }
 
   const warnings: LiveReserveWarning[] = [];
-  const componentTotals = new Map<string, number>();
+  let scale = Math.max(reserves.decimals, liabilities.decimals);
+  const components = [];
   for (const [index, component] of payload.reserves.entries()) {
     if (component == null || typeof component !== "object") {
       throw new Error(`${ADAPTER_KEY} reserves entry ${index} is not an object`);
@@ -148,12 +165,21 @@ export function adaptBridgeTransparency(
     if (typeof component.type !== "string" || component.type.trim() === "") {
       throw new Error(`${ADAPTER_KEY} reserves entry ${index} has no type`);
     }
-    const amount = parseStrictAmount(component.amount, `reserves entry ${index} amount`);
-    if (amount < 0) {
+    const amount = parseBridgeDecimal(component.amount, `reserves entry ${index} amount`);
+    if (amount.value < 0) {
       throw new Error(`${ADAPTER_KEY} reserves entry ${index} has a negative amount`);
     }
-    const normalizedType = component.type.trim().toLowerCase();
-    componentTotals.set(normalizedType, (componentTotals.get(normalizedType) ?? 0) + amount);
+    scale = Math.max(scale, amount.decimals);
+    components.push({ type: component.type.trim().toLowerCase(), amount });
+  }
+
+  const toUnits = (amount: ReturnType<typeof parseBridgeDecimal>) => amount.units * 10n ** BigInt(scale - amount.decimals);
+  const toUsd = (units: bigint) => decimalNumberFromBigInt(units, scale);
+  const reserveUnits = toUnits(reserves);
+  const liabilityUnits = toUnits(liabilities);
+  const componentTotals = new Map<string, bigint>();
+  for (const { type, amount } of components) {
+    componentTotals.set(type, (componentTotals.get(type) ?? 0n) + toUnits(amount));
   }
 
   const sliceInputs: Array<{
@@ -165,16 +191,19 @@ export function adaptBridgeTransparency(
     issuerOrObligor?: string;
   }> = [];
   const componentConfig = slug === "cash" ? CASH_COMPONENT_CONFIG : BRIDGE_COMPONENT_CONFIG;
-  let unmappedComponentUsd = 0;
-  for (const [type, amount] of componentTotals) {
-    if (amount <= 0) continue;
+  let unmappedUnits = 0n;
+  let componentUnits = 0n;
+  for (const [type, units] of componentTotals) {
+    if (units === 0n) continue;
+    componentUnits += units;
+    const amount = toUsd(units);
     const config = Object.prototype.hasOwnProperty.call(componentConfig, type) ? componentConfig[type] : undefined;
     if (!config) {
       warnings.push(reserveDegradedWarning(
         "unknown-component",
         `Unmapped ${ADAPTER_KEY} reserve component: ${type} ($${amount.toFixed(2)})`,
       ));
-      unmappedComponentUsd += amount;
+      unmappedUnits += units;
       sliceInputs.push({ name: `${type} (unmapped)`, value: amount, risk: "high" });
       continue;
     }
@@ -192,16 +221,16 @@ export function adaptBridgeTransparency(
     throw new Error(`${ADAPTER_KEY} payload contained no positive reserve component amounts`);
   }
 
-  const componentSumUsd = sliceInputs.reduce((sum, slice) => sum + slice.value, 0);
-  const driftVsReservesUsd = componentSumUsd - reservesUsd;
-  const driftVsLiabilitiesUsd = componentSumUsd - liabilitiesUsd;
-  const residualVsReservesUsd = reservesUsd - componentSumUsd;
+  const componentSumUsd = toUsd(componentUnits);
+  const residualUnits = reserveUnits - componentUnits;
+  const driftVsReservesUsd = toUsd(-residualUnits);
+  const driftVsLiabilitiesUsd = toUsd(componentUnits - liabilityUnits);
   const maxUnattributedResidualShare = options?.maxUnattributedResidualShare;
-  const unattributedBackingUsd = maxUnattributedResidualShare != null
-    ? Math.max(residualVsReservesUsd, 0)
-    : 0;
+  const unattributedUnits = maxUnattributedResidualShare != null && residualUnits > 0n ? residualUnits : 0n;
+  const unattributedBackingUsd = toUsd(unattributedUnits);
   if (maxUnattributedResidualShare != null) {
-    if (unattributedBackingUsd > reservesUsd * maxUnattributedResidualShare) {
+    const band = parseBridgeDecimal(maxUnattributedResidualShare, "maxUnattributedResidualShare");
+    if (unattributedUnits * 10n ** BigInt(band.decimals) > reserveUnits * band.units) {
       throw new Error(
         `${ADAPTER_KEY} non-itemized reserve remainder $${unattributedBackingUsd.toFixed(2)} is `
         + `${(unattributedBackingUsd / reservesUsd * 100).toFixed(4)}% of published reserve assets, above the `
@@ -239,13 +268,13 @@ export function adaptBridgeTransparency(
     warnings.push(reserveInfoWarning(
       "bridge-unitemized-reserve-surplus",
       `Published reserve assets ($${reservesUsd.toFixed(2)}) differ from itemized components `
-      + `($${componentSumUsd.toFixed(2)}) by a signed $${residualVsReservesUsd.toFixed(2)} residual; `
+      + `($${componentSumUsd.toFixed(2)}) by a signed $${toUsd(residualUnits).toFixed(2)} residual; `
       + `itemized components cover the on-chain liability`,
     ));
   }
 
   const collateralizationRatio = reservesUsd / liabilitiesUsd;
-  if (liabilitiesUsd - reservesUsd > COMPONENT_SUM_TOLERANCE_USD) {
+  if (toUsd(liabilityUnits - reserveUnits) > COMPONENT_SUM_TOLERANCE_USD) {
     warnings.push(reserveDegradedWarning(
       "reserve-undercollateralized",
       `${ADAPTER_KEY} reserves cover ${(collateralizationRatio * 100).toFixed(6)}% of the on-chain liability`,
@@ -270,8 +299,9 @@ export function adaptBridgeTransparency(
   }
 
   const slices = slicesFromValues(sliceInputs);
-  if (unattributedBackingUsd > 0) {
-    const residual = slices.find((slice) => slice.sourceKey === UNATTRIBUTED_RESIDUAL_SOURCE_KEY)!;
+  if (unattributedUnits > 0n) {
+    const residual = slices.find((slice) => slice.sourceKey === UNATTRIBUTED_RESIDUAL_SOURCE_KEY);
+    if (!residual) throw new Error(`${ADAPTER_KEY} non-itemized reserve share is not representable`);
     residual.unclassifiedResidual = true;
     residual.residualReason = "insufficient-evidence";
   }
@@ -287,7 +317,7 @@ export function adaptBridgeTransparency(
       ...(maxUnattributedResidualShare != null
         ? {
             unknownExposurePct: computeUnknownExposurePct(
-              unattributedBackingUsd + unmappedComponentUsd,
+              toUsd(unattributedUnits + unmappedUnits),
               reservesUsd,
             ),
           }
