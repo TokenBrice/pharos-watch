@@ -15,7 +15,7 @@ import {
 } from "../safety-score-v9/publication-store";
 import { loadSafetyScoreV9PublicationHealth } from "../safety-score-v9/publication-health";
 import { SAFETY_SCORE_V9_CACHE_KEYS } from "../safety-score-v9/publication-cache-keys";
-import { loadSafetyScoreV9PublicationAttempt, loadSafetyScoreV9FailedPublicationAttempt } from "../safety-score-v9/publication-attempts";
+import { loadSafetyScoreV9PublicationAttempt, loadSafetyScoreV9FailedPublicationAttempt, type V9PublicationAttempt } from "../safety-score-v9/publication-attempts";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { currentInput, persistAndMaterialize } from "./safety-score-v9-publication-store.test-support";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
@@ -56,6 +56,21 @@ import { handleReportCardsV9Detail } from "../../api/report-cards-v9-projections
 
 function publishedFixture(publicationGenerationId: string, publishedAtSec: number) {
   return makeWorkerSafetyScoreV9Publication({ publicationGenerationId, publishedAtSec });
+}
+
+function heldAttempt(attemptedAtSec: number): V9PublicationAttempt {
+  return {
+    schemaVersion: 1,
+    attemptedAtSec,
+    outcome: "held",
+    publicationGenerationId: null,
+    quarantines: [],
+    affectedAssetIds: [],
+  };
+}
+
+function cacheRows(sqlite: DatabaseSync) {
+  return sqlite.prepare("SELECT key, value, updated_at FROM cache ORDER BY key").all();
 }
 
 const { open: database, closeAll } = createLatestSchemaFixtureTracker();
@@ -300,13 +315,13 @@ describe("Safety Score V9 publication store", () => {
       const prior = makeWorkerSafetyScoreV9Publication({ publishedAtSec: 110 });
       await persistSafetyScoreV9Publication(db, { ...currentInput(prior),
         publicationReplayBaseValue: "prior-base", publicationReplayCaptureValue: "prior-delta" });
-      const before = sqlite.prepare("SELECT key, value, updated_at FROM cache ORDER BY key").all();
+      const before = cacheRows(sqlite);
       sqlite.exec(`CREATE TRIGGER reject_projection BEFORE UPDATE ON cache
         WHEN NEW.key = '${SAFETY_SCORE_V9_CACHE_KEYS[field]}' BEGIN SELECT RAISE(ABORT, 'forced constraint failure'); END`);
       const next = publishedFixture("report-cards:v9:next", 120);
       await expect(persistSafetyScoreV9Publication(db, { ...currentInput(next),
         publicationReplayBaseValue: "next-base", publicationReplayCaptureValue: "next-delta" })).rejects.toThrow();
-      expect(sqlite.prepare("SELECT key, value, updated_at FROM cache ORDER BY key").all()).toEqual(before);
+      expect(cacheRows(sqlite)).toEqual(before);
     },
   );
 
@@ -320,14 +335,14 @@ describe("Safety Score V9 publication store", () => {
       const publication = makeWorkerSafetyScoreV9Publication();
       const input = { ...currentInput(publication), publicationReplayBaseValue: "base", publicationReplayCaptureValue: "delta" };
       await persistSafetyScoreV9Publication(db, input);
-      const before = sqlite.prepare("SELECT key, value, updated_at FROM cache ORDER BY key").all();
+      const before = cacheRows(sqlite);
       await persistSafetyScoreV9Publication(db, input);
-      expect(sqlite.prepare("SELECT key, value, updated_at FROM cache ORDER BY key").all()).toEqual(before);
+      expect(cacheRows(sqlite)).toEqual(before);
       await expect(persistSafetyScoreV9Publication(db, { ...input, buildAcceptedProjections: value => {
         const projections = buildSafetyScoreV9AcceptedProjections(value);
         return { ...projections, [field]: projections[field] + " " };
       } })).rejects.toThrow();
-      expect(sqlite.prepare("SELECT key, value, updated_at FROM cache ORDER BY key").all()).toEqual(before);
+      expect(cacheRows(sqlite)).toEqual(before);
     } finally {
       vi.useRealTimers();
     }
@@ -341,12 +356,12 @@ describe("Safety Score V9 publication store", () => {
     vi.spyOn(db, "batch").mockImplementationOnce(async statements => {
       const concurrent = publishedFixture("report-cards:v9:concurrent", 115);
       await persistSafetyScoreV9Publication(db, { ...currentInput(concurrent), deferPublicMaterialization: true });
-      concurrentRows = sqlite.prepare("SELECT key, value, updated_at FROM cache ORDER BY key").all();
+      concurrentRows = cacheRows(sqlite);
       return originalBatch(statements);
     });
     const next = publishedFixture("report-cards:v9:next", 120);
     await expect(persistSafetyScoreV9Publication(db, { ...currentInput(next), deferPublicMaterialization: true })).rejects.toThrow();
-    expect(sqlite.prepare("SELECT key, value, updated_at FROM cache ORDER BY key").all()).toEqual(concurrentRows);
+    expect(cacheRows(sqlite)).toEqual(concurrentRows);
   });
 
   it("rejects projection construction failure before committing any accepted row", async () => {
@@ -446,14 +461,7 @@ describe("Safety Score V9 publication store", () => {
         heldSinceSec: 120,
         reasons: [{ code: "assessment-failed", detail: "read failed" }],
       },
-      publicationAttempt: {
-        schemaVersion: 1,
-        attemptedAtSec: 120,
-        outcome: "held",
-        publicationGenerationId: null,
-        quarantines: [],
-        affectedAssetIds: [],
-      },
+      publicationAttempt: heldAttempt(120),
       publicationClockSec: 120,
     })).rejects.toThrow(/does not match the stored publication/);
     await expect(loadSafetyScoreV9PublicationHealth(db)).resolves.toEqual(
@@ -517,14 +525,7 @@ describe("Safety Score V9 publication store", () => {
 
     await persistSafetyScoreV9Publication(db, {
       publicationHealth: health,
-      publicationAttempt: {
-        schemaVersion: 1,
-        attemptedAtSec: 100,
-        outcome: "held",
-        publicationGenerationId: null,
-        quarantines: [],
-        affectedAssetIds: [],
-      },
+      publicationAttempt: heldAttempt(100),
       publicationClockSec: 100,
     });
 
@@ -567,10 +568,7 @@ describe("Safety Score V9 publication store", () => {
       };
       const heldInput = {
         publicationHealth: health,
-        publicationAttempt: {
-          schemaVersion: 1 as const, attemptedAtSec: 120, outcome: "held" as const,
-          publicationGenerationId: null, quarantines: [], affectedAssetIds: [],
-        },
+        publicationAttempt: heldAttempt(120),
         publicationClockSec: 120,
       };
       await expect(persistSafetyScoreV9Publication(db, {
@@ -611,13 +609,9 @@ describe("Safety Score V9 publication store", () => {
     const older = publishedFixture("report-cards:v9:older", 100);
     const newer = publishedFixture("report-cards:v9:newer", 200);
     await persistSafetyScoreV9Publication(db, currentInput(older));
-    const olderRows = sqlite
-      .prepare("SELECT key, value, updated_at FROM cache ORDER BY key")
-      .all() as Array<{ key: string; value: string; updated_at: number }>;
+    const olderRows = cacheRows(sqlite) as Array<{ key: string; value: string; updated_at: number }>;
     await persistSafetyScoreV9Publication(db, currentInput(newer));
-    const newerRows = sqlite
-      .prepare("SELECT key, value, updated_at FROM cache ORDER BY key")
-      .all() as Array<{ key: string; value: string; updated_at: number }>;
+    const newerRows = cacheRows(sqlite) as Array<{ key: string; value: string; updated_at: number }>;
     for (const row of olderRows) {
       sqlite
         .prepare("UPDATE cache SET value = ?, updated_at = ? WHERE key = ?")
@@ -659,14 +653,7 @@ describe("Safety Score V9 publication store", () => {
         heldSinceSec: 300,
         reasons: [{ code: "dex-stale" }],
       },
-      publicationAttempt: {
-        schemaVersion: 1,
-        attemptedAtSec: 300,
-        outcome: "held",
-        publicationGenerationId: null,
-        quarantines: [],
-        affectedAssetIds: [],
-      },
+      publicationAttempt: heldAttempt(300),
       publicationClockSec: 300,
     })).rejects.toThrow();
     await expect(loadSafetyScoreV9Publication(db)).resolves.toEqual(newer);
@@ -733,14 +720,7 @@ describe("Safety Score V9 publication store", () => {
         heldSinceSec: 120,
         reasons: [{ code: "dex-stale" }],
       },
-      publicationAttempt: {
-        schemaVersion: 1,
-        attemptedAtSec: 120,
-        outcome: "held",
-        publicationGenerationId: null,
-        quarantines: [],
-        affectedAssetIds: [],
-      },
+      publicationAttempt: heldAttempt(120),
       publicationClockSec: 120,
     });
     expect(readProjections(sqlite)).toEqual(projectionRows);
@@ -1162,15 +1142,14 @@ describe("Safety Score cohort payload chunks", () => {
     await write(first, 110);
     const second = shardSafetyScoreV9CohortStoredValue(JSON.stringify("c".repeat(600_000)));
     await write(second, 120);
-    const rows = () => sqlite.prepare("SELECT key, value, updated_at FROM cache ORDER BY key").all();
-    const snapshot = rows();
+    const snapshot = cacheRows(sqlite);
     expect(snapshot.filter(row => String(row.key).startsWith(SAFETY_SCORE_V9_COHORT_CHUNK_KEY_PREFIX)).map(row => row.key))
       .toEqual(second.chunks.map(chunk => chunk.key));
     expect(snapshot.filter(row => String(row.key).startsWith(SAFETY_SCORE_V9_PUBLICATION_CHUNK_KEY_PREFIX))).toHaveLength(canonical.chunks.length);
     sqlite.exec(`CREATE TRIGGER reject_cohort BEFORE UPDATE ON cache WHEN NEW.key = '${SAFETY_SCORE_V9_CACHE_KEYS.cohort}' BEGIN SELECT RAISE(ABORT, 'failed cohort commit'); END`);
     await expect(write(first, 130)).rejects.toThrow(/failed cohort commit/);
-    expect(rows()).toEqual(snapshot);
+    expect(cacheRows(sqlite)).toEqual(snapshot);
     await db.batch([db.prepare("DELETE FROM cache WHERE key >= ? AND key < ?").bind(...SAFETY_SCORE_V9_PUBLICATION_CHUNK_KEY_RANGE)]);
-    expect(rows().filter(row => String(row.key).startsWith(SAFETY_SCORE_V9_COHORT_CHUNK_KEY_PREFIX))).toHaveLength(second.chunks.length);
+    expect(cacheRows(sqlite).filter(row => String(row.key).startsWith(SAFETY_SCORE_V9_COHORT_CHUNK_KEY_PREFIX))).toHaveLength(second.chunks.length);
   });
 });

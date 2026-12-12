@@ -143,42 +143,22 @@ describe("reviewed deployment supply attribution contract", () => {
     );
   });
 
+  function corruptFirst(field: Parameters<typeof corruptWmDeploymentObservation>[2], value: string | number) {
+    return () => corruptWmDeploymentObservation(observations(), (_row, index) => index === 0, field, value);
+  }
+
   it.each([
     ["omitted route", () => observations().slice(1)],
     ["duplicate route", () => [...observations().slice(0, -1), observations()[0]!]],
-    [
-      "unexpected route",
-      () => corruptWmDeploymentObservation(observations(), (_row, index) => index === 0, "routeId", "arbitrum:unexpected"),
-    ],
-    [
-      "wrong chain",
-      () => corruptWmDeploymentObservation(observations(), (_row, index) => index === 0, "chainId", "base"),
-    ],
-    [
-      "wrong address",
-      () => corruptWmDeploymentObservation(observations(), (_row, index) => index === 0, "contractAddress", "0x0000000000000000000000000000000000000001"),
-    ],
-    [
-      "wrong decimals",
-      () => corruptWmDeploymentObservation(observations(), (_row, index) => index === 0, "decimals", 18),
-    ],
-    [
-      "malformed raw supply",
-      () => corruptWmDeploymentObservation(observations(), (_row, index) => index === 0, "rawSupply", "-1"),
-    ],
+    ["unexpected route", corruptFirst("routeId", "arbitrum:unexpected")],
+    ["wrong chain", corruptFirst("chainId", "base")],
+    ["wrong address", corruptFirst("contractAddress", "0x0000000000000000000000000000000000000001")],
+    ["wrong decimals", corruptFirst("decimals", 18)],
+    ["malformed raw supply", corruptFirst("rawSupply", "-1")],
     ["all-zero raw supply", () => observations().map((row) => ({ ...row, rawSupply: "0" }))],
-    [
-      "wrong EVM code identity",
-      () => corruptWmDeploymentObservation(observations(), (_row, index) => index === 0, "runtimeCodeSha256", "0".repeat(64)),
-    ],
-    [
-      "wrong EVM implementation code identity",
-      () => corruptWmDeploymentObservation(observations(), (_row, index) => index === 0, "implementationCodeSha256", "0".repeat(64)),
-    ],
-    [
-      "missing block hash",
-      () => corruptWmDeploymentObservation(observations(), (_row, index) => index === 0, "blockHash", ""),
-    ],
+    ["wrong EVM code identity", corruptFirst("runtimeCodeSha256", "0".repeat(64))],
+    ["wrong EVM implementation code identity", corruptFirst("implementationCodeSha256", "0".repeat(64))],
+    ["missing block hash", corruptFirst("blockHash", "")],
     [
       "malformed Solana block hash",
       () => corruptWmDeploymentObservation(observations(), (row) => row.chainId === "solana", "blockHash", "0".repeat(44)),
@@ -537,14 +517,18 @@ function xautObservation(): XautLockMintObservation {
   return makeXautObservation({ clockSec: CLOCK_SEC });
 }
 
+function deriveXaut(observation = xautObservation()) {
+  return deriveXautRepresentationGroupSupplyAttribution({
+    aggregateSupplyUsd: XAUT_AGGREGATE_SUPPLY_USD,
+    registryFingerprint: REGISTRY_FINGERPRINT,
+    scoringClockSec: CLOCK_SEC,
+    observation,
+  });
+}
+
 describe("XAUT representation-group supply attribution contract", () => {
   it("preserves canonical XAUT packets and positive group wire constraints", () => {
-    const attribution = deriveXautRepresentationGroupSupplyAttribution({
-      aggregateSupplyUsd: XAUT_AGGREGATE_SUPPLY_USD,
-      registryFingerprint: REGISTRY_FINGERPRINT,
-      scoringClockSec: CLOCK_SEC,
-      observation: xautObservation(),
-    })!;
+    const attribution = deriveXaut()!;
     expect(stableJsonStringifyV1(XautRepresentationGroupSupplyAttributionV2Schema.parse(attribution)))
       .toBe(stableJsonStringifyV1(attribution));
     for (const patch of [{ currentSupplyUsd: 0 }, { routeIds: [] }, { failureDomainKeys: [] }, { extra: true }]) {
@@ -570,13 +554,7 @@ describe("XAUT representation-group supply attribution contract", () => {
     });
     expect(inventory!.routes).toHaveLength(14);
 
-    const attribution =
-      deriveXautRepresentationGroupSupplyAttribution({
-        aggregateSupplyUsd: XAUT_AGGREGATE_SUPPLY_USD,
-        registryFingerprint: REGISTRY_FINGERPRINT,
-        scoringClockSec: CLOCK_SEC,
-        observation: xautObservation(),
-      });
+    const attribution = deriveXaut();
     expect(attribution).not.toBeNull();
     expect(
       attribution!.canonical.currentSupplyUsd +
@@ -634,13 +612,7 @@ describe("XAUT representation-group supply attribution contract", () => {
       },
     }), "does not conserve"],
   ])("rejects %s drift", (_label, overrides, expected) => {
-    const attribution =
-      deriveXautRepresentationGroupSupplyAttribution({
-        aggregateSupplyUsd: XAUT_AGGREGATE_SUPPLY_USD,
-        registryFingerprint: REGISTRY_FINGERPRINT,
-        scoringClockSec: CLOCK_SEC,
-        observation: xautObservation(),
-      })!;
+    const attribution = deriveXaut()!;
     expect(
       xautRepresentationGroupAttributionValidationError({
         attribution,
@@ -657,22 +629,10 @@ describe("XAUT representation-group supply attribution contract", () => {
     ["treasury balance", "treasuryBalanceRaw", "94923429467"],
     ["quarantined disclosure supply", "disclosure.quarantinedRaw", "1"],
   ] as const)("rejects invalid %s", (_label, field, value) => {
-    expect(deriveXautRepresentationGroupSupplyAttribution({
-      aggregateSupplyUsd: XAUT_AGGREGATE_SUPPLY_USD,
-      registryFingerprint: REGISTRY_FINGERPRINT,
-      scoringClockSec: CLOCK_SEC,
-      observation: corruptXautObservation(xautObservation(), field, value),
-    })).toBeNull();
+    expect(deriveXaut(corruptXautObservation(xautObservation(), field, value))).toBeNull();
   });
 
   it("reconciles the disclosed circulating liability instead of the unissued treasury inventory", () => {
-    const derive = (observation: XautLockMintObservation) =>
-      deriveXautRepresentationGroupSupplyAttribution({
-        aggregateSupplyUsd: XAUT_AGGREGATE_SUPPLY_USD,
-        registryFingerprint: REGISTRY_FINGERPRINT,
-        scoringClockSec: CLOCK_SEC,
-        observation,
-      });
     const validationError = (
       attribution: XautRepresentationGroupSupplyAttributionV2,
     ) =>
@@ -682,10 +642,10 @@ describe("XAUT representation-group supply attribution contract", () => {
         registryFingerprint: REGISTRY_FINGERPRINT,
         clockSec: CLOCK_SEC,
       });
-    const baseline = derive(xautObservation())!;
+    const baseline = deriveXaut()!;
     // Tether's 2026-09-28 treasury mint after its daily disclosure snapshot.
     const treasuryMintRaw = 119_670_541_000n;
-    const minted = derive(
+    const minted = deriveXaut(
       patchXautObservation(xautObservation(), {
         canonicalTotalSupplyRaw: (707_747_089_000n + treasuryMintRaw).toString(),
         treasuryBalanceRaw: (94_923_429_468n + treasuryMintRaw).toString(),
@@ -703,7 +663,7 @@ describe("XAUT representation-group supply attribution contract", () => {
     const circulatingDrift = patchXautObservation(xautObservation(), {
       canonicalTotalSupplyRaw: (707_747_089_000n + treasuryMintRaw).toString(),
     });
-    expect(derive(circulatingDrift)).toBeNull();
+    expect(deriveXaut(circulatingDrift)).toBeNull();
     expect(
       validationError({ ...baseline, observation: circulatingDrift }),
     ).toContain("does not reconcile");
@@ -751,12 +711,7 @@ describe("XAUT transparency source and route inventory fail closed", () => {
     const canonicalRoute = routes.find((route) => route.id === XAUT_CANONICAL_ROUTE_ID)!;
     Object.assign(canonicalRoute, { routeClass: "third-party" });
     expect(buildXautRepresentationGroupInventory()).toBeNull();
-    expect(deriveXautRepresentationGroupSupplyAttribution({
-      aggregateSupplyUsd: XAUT_AGGREGATE_SUPPLY_USD,
-      registryFingerprint: REGISTRY_FINGERPRINT,
-      scoringClockSec: CLOCK_SEC,
-      observation,
-    })).toBeNull();
+    expect(deriveXaut(observation)).toBeNull();
 
     Object.assign(canonicalRoute, { routeClass: "native" });
     const groupedRoute = routes.find((route) => route.representationId === "xaut0-omnichain")!;
@@ -767,12 +722,7 @@ describe("XAUT transparency source and route inventory fail closed", () => {
   it("preserves the representation-group inventory and packet validation when a member route is retired", () => {
     const observation = xautObservation();
     const beforeInventory = buildXautRepresentationGroupInventory()!;
-    const beforePacket = deriveXautRepresentationGroupSupplyAttribution({
-      aggregateSupplyUsd: XAUT_AGGREGATE_SUPPLY_USD,
-      registryFingerprint: REGISTRY_FINGERPRINT,
-      scoringClockSec: CLOCK_SEC,
-      observation,
-    })!;
+    const beforePacket = deriveXaut(observation)!;
     const member = routes.find((route) => route.representationId === "xaut0-omnichain")!;
     Object.assign(member, {
       reviewDisposition: "retired",
@@ -787,12 +737,7 @@ describe("XAUT transparency source and route inventory fail closed", () => {
       registryFingerprint: REGISTRY_FINGERPRINT,
       clockSec: CLOCK_SEC,
     })).toBeNull();
-    expect(deriveXautRepresentationGroupSupplyAttribution({
-      aggregateSupplyUsd: XAUT_AGGREGATE_SUPPLY_USD,
-      registryFingerprint: REGISTRY_FINGERPRINT,
-      scoringClockSec: CLOCK_SEC,
-      observation,
-    })?.routeInventoryDigest).toBe(beforeInventory.digest);
+    expect(deriveXaut(observation)?.routeInventoryDigest).toBe(beforeInventory.digest);
   });
 
   it("names a non-safe observation field as malformed rather than admitting it", () => {
