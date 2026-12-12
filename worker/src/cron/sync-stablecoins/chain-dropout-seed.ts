@@ -298,6 +298,16 @@ export const REVIEWED_CHAIN_SUPPLY_COLLAPSES: readonly ReviewedChainSupplyCollap
     reviewedChainUsdRange: [1_425, 1_435],
     evidenceUrl: "https://etherscan.io/tx/0x9eb327475997343a28ecd8a8bfc93566e5d843c2602c694c33fac5fdee6388f4",
   },
+  // Hylo exchange exploit. Finalized Solana slots 480366400 and 480366800 bracket
+  // the fall from 15,470,507.786601 to 6,411,720.728846 hyUSD. Slot 480695318
+  // matches DefiLlama detail 302 at 6,413,645.050022. Accept only the discounted list level.
+  {
+    assetId: "hyusd-hylo", chainId: "solana",
+    policy: "accept-observed-collapse",
+    reviewedAt: Date.parse("2026-12-12T17:56:59Z") / 1000,
+    reviewedChainUsdRange: [4_100_000, 5_000_000],
+    evidenceUrl: "https://solscan.io/token/5YMkXAYccHSGnHn9nob9xEvv6Pvka9DZWH7nTbotTu9E",
+  },
   // GHO, 2026-11-13: not a dropout. DefiLlama peggedassets-server PR #987 (merged 2026-11-12
   // 08:05 UTC) reports GHO pre-minted into Aave's GhoReserve contracts and unborrowed
   // GhoDirectMinter liquidity as unreleased. Recomputed from chain state at Ethereum block 26404723,
