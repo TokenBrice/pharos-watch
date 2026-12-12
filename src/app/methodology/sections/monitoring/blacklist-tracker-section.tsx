@@ -28,11 +28,14 @@ export function BlacklistTrackerMethodologySection() {
       changelogClassName={METHODOLOGY_SECTION_ACCENT_CLASSES.blacklist.changelogHover}
     >
       <p>
-        The Blacklist Tracker monitors issuer intervention events across 36 live-monitored stablecoins (USDC, USDT,
+        The Blacklist Tracker monitors issuer intervention events across 39 assets (USDC, USDT,
         PAXG, XAUT, PYUSD, USD1, USDG, RLUSD, U, USDtb, A7A5, FDUSD, BRZ, AUSD, EURI, USDQ, USDO, USDX, AID, tGBP,
-        EURC, BUIDL, USDP, TUSD, NUSD, EURCV, USAT, XUSD, XAUm, JPYC, FRXUSD, FIDD, USDf, USDGO, USD0, and sUSDe), including
+        EURC, BUIDL, USDP, TUSD, NUSD, EURCV, USAT, XUSD, XAUm, JPYC, FRXUSD, FIDD, USDf, USDGO, USD0, sUSDe,
+        GDLR, SDLR, and STT), including
         blacklist, unblacklist, block/unblock, account pause/unpause, and destroy/wipe actions across supported EVM
         and Tron networks, while retired identities retain their recorded ledger history without live scans.
+        For GDLR, SDLR and STT on Ethereum, FreezeWatch counts only blocklist additions and releases
+        with an indexed account. It excludes STT forced transfers from all event counts.
       </p>
       <p>
         Blacklistability uses the report-card four-status model: Yes, Upstream, Possible, and No. The sourced{" "}

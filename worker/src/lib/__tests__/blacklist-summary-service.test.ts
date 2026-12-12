@@ -223,11 +223,11 @@ describe("blacklist summary freeze aggregates", () => {
     const now = 2_000_000_000;
     sqlite.prepare("INSERT INTO blacklist_current_balances (id, stablecoin, chain_id, address, amount_native, amount_usd, source, status, observed_at) VALUES ('b1', 'USDC', 'ethereum', '0xabc', 100, 100, 'current_balance', 'resolved', ?)").run(now);
     await materializeBlacklistSummarySnapshot(db, now, now);
-    sqlite.prepare("UPDATE cache SET value = json_remove(value, '$.payload.chart[0].USDF', '$.payload.chart[0].USDGO', '$.payload.chart[0].USD0', '$.payload.chart[0].SUSDE') WHERE key = ?").run(BLACKLIST_SUMMARY_SNAPSHOT_CACHE_KEY);
+    sqlite.prepare("UPDATE cache SET value = json_remove(value, '$.payload.chart[0].USDF', '$.payload.chart[0].USDGO', '$.payload.chart[0].USD0', '$.payload.chart[0].SUSDE', '$.payload.chart[0].GDLR', '$.payload.chart[0].SDLR', '$.payload.chart[0].STT') WHERE key = ?").run(BLACKLIST_SUMMARY_SNAPSHOT_CACHE_KEY);
     sqlite.prepare("DELETE FROM blacklist_current_balances").run();
     const res = await handleBlacklistSummary(db);
     expect(res.status).toBe(200);
-    expect(((await res.json()) as BlacklistSummaryResponse).chart[0]).toMatchObject({ USDC: 100, USDF: 0, USDGO: 0, USD0: 0, SUSDE: 0, total: 100 });
+    expect(((await res.json()) as BlacklistSummaryResponse).chart[0]).toMatchObject({ USDC: 100, USDF: 0, USDGO: 0, USD0: 0, SUSDE: 0, GDLR: 0, SDLR: 0, STT: 0, total: 100 });
 
     sqlite.prepare("UPDATE cache SET value = json_remove(value, '$.payload.chart[0].USDC') WHERE key = ?").run(BLACKLIST_SUMMARY_SNAPSHOT_CACHE_KEY);
     const damagedRes = await handleBlacklistSummary(db);

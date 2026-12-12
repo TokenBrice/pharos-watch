@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { keccak256, toBytes } from "viem/utils";
+import { encodeAbiParameters, keccak256, toBytes } from "viem/utils";
 import {
   ACTIVE_STABLECOINS,
   TRACKED_META_BY_ID,
@@ -119,6 +119,26 @@ describe("blacklist-contracts shared metadata alignment", () => {
     logIndex: `0x${index.toString(16)}`,
     ...meta,
   }));
+
+  it.each([
+    ["GDLR", 25_530_163], ["SDLR", 25_530_195], ["STT", 25_521_339],
+  ] as const)("requires indexed %s accounts", (symbol, start) => {
+    const [config] = getBlacklistConfigsForSymbolAndChain(symbol, "ethereum");
+    expect(config.bootstrapWindows).toEqual([[start, 26_614_878]]);
+    const stt = symbol === "STT";
+    const signatures = [
+      stt ? "AddressBlocklisted(address,string)" : "AddressBlocklisted(address)", "AddressUnblocklisted(address)",
+    ];
+    expect(config.events.map((e) => e.signature)).toEqual(signatures);
+    const address = `0x${"1".repeat(40)}`;
+    const logs = makeIndexedLogs(config.contractAddress, address, signatures, {
+      blockNumber: "0x1962000", transactionHash: `0x${"2".repeat(64)}`, timeStamp: "0x69300000",
+    }, (i) => stt && i === 0 ? encodeAbiParameters([{ type: "string" }], ["reason"]) : "0x");
+    expect(parseEvmLogsWithCoverage(config, logs).rows.map((r) => [r.event_type, r.address, r.amount_native]))
+      .toEqual([["blacklist", address, null], ["unblacklist", address, null]]);
+    for (const log of logs) log.topics.pop();
+    expect(parseEvmLogsWithCoverage(config, logs).failures.map((f) => f.reason)).toEqual(["invalid-address", "invalid-address"]);
+  });
 
   it("decodes current and historical PAXG freeze events without duplicating wipe coverage", () => {
     const config = CONTRACT_CONFIGS.find((entry) => entry.stablecoinId === "paxg-paxos")!;

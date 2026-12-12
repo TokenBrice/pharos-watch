@@ -1,6 +1,6 @@
 import {
   computeBlacklistAmountUsdAtEvent,
-  isGoldBlacklistStablecoin,
+  allowsBlacklistZeroBalanceSubstitution,
 } from "@shared/lib/blacklist";
 import {
   upsertBlacklistCurrentBalance,
@@ -230,12 +230,8 @@ export async function syncCurrentBalanceCacheForRows(
     let amount = await fetchCurrentBalanceForAddress(config, row.address, context);
     let source = "current_balance";
 
-    // Gold contracts (PAXG, XAUT) override balanceOf() to return 0 for frozen
-    // addresses.  When the on-chain balance is 0 but the event captured a
-    // pre-freeze amount, use the event-time amount so the freeze ledger
-    // reflects the actual seized value.  Only apply to gold stablecoins —
-    // for others, a 0 balance means funds were genuinely moved or destroyed.
-    if (isGoldBlacklistStablecoin(config.stablecoin) && amount === 0 && row.amount_native != null && row.amount_native > 0) {
+    // Only reviewed contracts can mask a frozen balance. GDLR reports its actual balance.
+    if (allowsBlacklistZeroBalanceSubstitution(config.stablecoin) && amount === 0 && row.amount_native != null && row.amount_native > 0) {
       amount = row.amount_native;
       source = "gold_event_zero_balance";
     }

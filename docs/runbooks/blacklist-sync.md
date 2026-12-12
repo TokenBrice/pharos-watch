@@ -282,7 +282,7 @@ applicability basis. Every leg is fail-closed: one supported-chain deployment, o
 review, and the asset keeps gapping as `missing-access-review`.
 
 Observed tracker history is evidence, not policy probability. Event counts describe supported observed history and are symbol-level in the current summary payload; the UI must not label them as contract-level totals.
-The published `goldBlacklisted` counter sums per-symbol blacklist counts through `isGoldBlacklistStablecoin()`, the same gold-cohort authority used by amount handling.
+The published `goldBlacklisted` counter sums per-symbol blacklist counts through `isGoldBlacklistStablecoin()`, which also controls gold display precision. GDLR contributes to that count and retains its observed balance.
 
 The tracker has two amount layers:
 
@@ -476,7 +476,7 @@ Canonical event rows retain these amount-source meanings:
 
 Provider refresh failures preserve the last successful value (including observed zero) and its successful-observation clock while updating failure/attempt metadata. Net-active hydration uses this retained successful evidence even when the latest attempt is `provider_failed`; it falls back to an EVM event-time amount, or unavailable on Tron, only without a successful ledger value. A failed first read is not successful evidence, and failed refreshes do not renew freshness or turn a known total into zero.
 
-Gold zero-read substitution applies only after an actual observed zero and a positive event-native amount; the ledger records `source=gold_event_zero_balance`. A null gold provider read is still `provider_failed` and preserves the previous value and successful-observation timestamp.
+Capture and replay use `allowsBlacklistZeroBalanceSubstitution()` only for PAXG, XAUT and XAUM after an observed zero and a positive event-native amount. The ledger records `source=gold_event_zero_balance`. A null gold provider read is still `provider_failed` and preserves the previous value and successful-observation timestamp.
 
 Before cursor finalization, capture work (including budget-skipped and order-withheld rows) is retained without TTL in D1 `cache` under `blacklist:current-balance-debt:`. The maintenance tail admits at most 24 debt rows, respecting the same runtime, subrequest budget, serial limiters and provider circuit gates. Provider-eligible contract configs are filtered before that limit, so older blocked debt stays queued without starving eligible work. Quiet scans can reconcile missing snapshots without rewinding cursors. Successful Tron block-order recovery also enqueues affected rows, including pre-deploy conflicts; release markers preserve prior ledger captures and destroy snapshots use the emitted historical value.
 
