@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
 import { SafetyScoreV9CurrentCardSchema } from "@shared/types/safety-score-v9-public";
 import { StablecoinSafetyScoreV9Card } from "@/components/stablecoin-detail/stablecoin-safety-score-v9-card";
 
@@ -13,54 +13,17 @@ import { makeReportCardsV9Response, makeV9Card, makeV9Pillars } from "@/test/fix
 const EXIT_WEAKEST_PILLARS = makeV9Pillars({ backing: 88, exit: 84, control: 86 });
 
 describe("StablecoinSafetyScoreV9Card", () => {
-  it("shows a display-only provisional badge beside the grade with a keyboard-accessible explanation", async () => {
-    vi.stubGlobal("ResizeObserver", class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    });
-    const card = makeV9Card({ provisional: true, unknownPricedWeightShare: 0.65 });
-    const response = makeReportCardsV9Response();
-    const { rerender } = render(
-      <StablecoinSafetyScoreV9Card card={card} identity={response.safetyScoreIdentity} updatedAtMs={null} />,
-    );
-    const badge = screen.getByRole("button", { name: "Provisional Safety Score" });
-    expect(badge.parentElement?.textContent).toContain(card.grade);
-    fireEvent.focus(badge);
-    expect((await screen.findByRole("tooltip")).textContent).toContain("65.0% of scoring weight is priced as unknown. This label does not change the score.");
-    rerender(
-      <StablecoinSafetyScoreV9Card card={makeV9Card()} identity={response.safetyScoreIdentity} updatedAtMs={null} />,
-    );
-    expect(screen.queryByRole("button", { name: "Provisional Safety Score" })).toBeNull();
-  });
-
-
-  it("discloses a held grade beside the raw score and removes the badge when the hold clears", async () => {
-    vi.stubGlobal("ResizeObserver", class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    });
+  it("shows provisional weight and held letters separately beside the grade, clearing both on a normal rating", () => {
     const identity = makeReportCardsV9Response().safetyScoreIdentity;
-    const held = makeV9Card({
-      score: 62,
-      grade: "B",
-      gradeHold: { rawGrade: "C+", heldFromGenerationId: "generation-1" },
-    });
-    const { rerender } = render(
-      <StablecoinSafetyScoreV9Card card={held} identity={identity} updatedAtMs={null} />,
-    );
-
-    const badge = screen.getByRole("button", { name: "Grade held" });
-    fireEvent.focus(badge);
-    expect((await screen.findByRole("tooltip")).textContent).toContain(
-      "Published letter retained; this score's raw band is C+.",
-    );
-
-    rerender(
-      <StablecoinSafetyScoreV9Card card={makeV9Card()} identity={identity} updatedAtMs={null} />,
-    );
-    expect(screen.queryByRole("button", { name: "Grade held" })).toBeNull();
+    const view = (card: ReturnType<typeof makeV9Card>) => <StablecoinSafetyScoreV9Card card={card} identity={identity} updatedAtMs={null} />;
+    const { rerender } = render(view(makeV9Card({ id: "qcad-stablecorp", grade: "C-", score: 53, provisional: true, unknownPricedWeightShare: 0.75 })));
+    expect(screen.getByText("Provisional").parentElement?.parentElement?.textContent).toMatch(/C-53 \/ 100.*75% of scoring weight is priced as unknown/);
+    expect(screen.queryByText("Grade held")).toBeNull();
+    rerender(view(makeV9Card({ score: 62, grade: "B", gradeHold: { rawGrade: "C+", heldFromGenerationId: "generation-1" } })));
+    expect(screen.getByText("Grade held").parentElement?.textContent).toContain("Published letter retained. The raw band is C+");
+    expect(screen.queryByText("Provisional")).toBeNull();
+    rerender(view(makeV9Card()));
+    expect(screen.queryByText("Grade held")).toBeNull();
   });
 
   it.each([
@@ -87,7 +50,7 @@ describe("StablecoinSafetyScoreV9Card", () => {
     expect(evidenceLinks).toEqual(linked.map((label) => `${label} evidence`));
   });
 
-  it("renders rated V9 data in one full-width card without a reserve column", () => {
+  it("renders rated V9 data in one full-width card and explains adjustments in a single dialog", async () => {
     const bindingCap = {
       kind: "track-record",
       limit: 84,
@@ -118,6 +81,7 @@ describe("StablecoinSafetyScoreV9Card", () => {
       },
     });
     card.scoreTrace.stages.preCapScore = 86.9;
+    card.scoreTrace.stages.deploymentAdjustmentPoints = 1.2;
     const response = makeReportCardsV9Response({ cards: [card] });
 
     render(
@@ -137,6 +101,13 @@ describe("StablecoinSafetyScoreV9Card", () => {
     expect(screen.getByText("Exit")).toBeTruthy();
     expect(screen.getByText("Economic Control")).toBeTruthy();
     expect(screen.getByText("Binding cap")).toBeTruthy();
+    const trigger = screen.getByRole("button", { name: /Explain score adjustments.*Peg history.*Shared exposure.*Capped at 84/ });
+    fireEvent.click(trigger);
+    const dialog = screen.getByRole("dialog", { name: "Score adjustments" });
+    expect(dialog.textContent).toMatch(/Measured peg history.*share a chain or bridge.*Less than two years/);
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    await waitFor(() => expect(document.activeElement).toBe(trigger));
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.queryByText("Resilience")).toBeNull();
     expect(screen.queryByText("Decentralization")).toBeNull();
 
@@ -305,6 +276,7 @@ describe("StablecoinSafetyScoreV9Card", () => {
     );
 
     expect(screen.getByText("Not rated")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Explain score adjustments/ })).toBeNull();
     expect(screen.getByText("Required pillar evidence is missing.")).toBeTruthy();
     expect(screen.queryByText(/Pre-cap/)).toBeNull();
   });

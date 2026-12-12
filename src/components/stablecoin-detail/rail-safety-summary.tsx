@@ -8,6 +8,7 @@ import { getSafetyGradeMetadata } from "@/lib/report-card-ui";
 import { cn } from "@/lib/utils";
 import type { ReportCardGrade } from "@shared/types/report-card-grade";
 import type { HeroSignalRailItem } from "./hero-card-metrics";
+import { SafetyGradeQualifiers } from "./hero-card-identity";
 import {
   DETAIL_HEADER_ICON_BUTTON_CLASS,
   DETAIL_MODULE_TITLE_CLASS,
@@ -145,7 +146,8 @@ export function RailSafetySummary({
   if (!hero) return null;
   const rest = signals.filter((item) => hasSignalReading(item, navToken));
 
-  const graded = !tokenizedFund && hero.primary !== UNAVAILABLE;
+  const graded = !tokenizedFund && hero.primary !== UNAVAILABLE && hero.primary !== "NR";
+  const gradeAsOf = hero.note ?? liveAsOf;
   const gradeClass = graded
     ? getSafetyGradeMetadata(hero.primary as ReportCardGrade).pulse.accentClassName
     : "text-muted-foreground";
@@ -181,6 +183,10 @@ export function RailSafetySummary({
             <span className="font-mono text-base text-muted-foreground">· {hero.secondary}</span>
           ) : null}
         </Link>
+      ) : !frozen && (hero.primary === "NR" || card?.ratingStatus === "pipeline-gap") ? (
+        <p className="mt-2.5 text-lg font-semibold leading-tight text-muted-foreground">
+          {hero.primary === "NR" ? "Not rated" : "Pipeline gap"}
+        </p>
       ) : gradeRead === "pending" && !frozen ? (
         <div className="mt-2.5" role="status" aria-label="Loading Safety Score" data-safety-state="loading">
           <span aria-hidden="true" className="block h-12 w-28 animate-pulse rounded-md bg-muted motion-reduce:animate-none" />
@@ -197,13 +203,14 @@ export function RailSafetySummary({
           {frozen ? <span className="text-sm text-muted-foreground">· not scored</span> : null}
         </p>
       )}
+      {graded && card ? <SafetyGradeQualifiers card={card} className="mt-1" /> : null}
       {graded ? (
         // One dated line under the grade in either state: the saved release
         // names its date, the live card its own clock. The row reserves the
         // text-2xs line height even without a stamp, so the cards below the
         // rail summary never shift when the live card replaces the saved one.
         <p className="mt-1 min-h-4 text-2xs text-muted-foreground" data-safety-state={hero.note ? "saved" : "live"}>
-          {hero.note ?? liveAsOf ?? null}
+          {gradeAsOf ? `Grade ${gradeAsOf}` : null}
         </p>
       ) : null}
       {graded && card ? (

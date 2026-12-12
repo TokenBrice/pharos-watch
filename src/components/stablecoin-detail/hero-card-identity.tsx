@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { ScoreBadgeWrapper } from "@/components/score-badge-wrapper";
 import { StablecoinLogo } from "@/components/stablecoin-logo";
+import { Badge } from "@/components/ui/badge";
+import { formatDecimal } from "@shared/lib/format";
 import { getInfrastructureLabel } from "@shared/lib/infrastructure";
 import { getSafetyGradeMetadata } from "@/lib/report-card-ui";
 import type { Infrastructure } from "@shared/types/stablecoin-taxonomy";
@@ -12,6 +14,7 @@ import { formatSavedAssessmentAsOf } from "@/lib/stablecoin-detail-hero-metrics"
 import type { StablecoinClientMeta } from "@shared/lib/stablecoins/client-registry";
 import { buildStablecoinUrl } from "@shared/lib/urls";
 import { logosById } from "@/lib/logos";
+import { cn } from "@/lib/utils";
 
 export function InfrastructureBadge({ value }: { value: Infrastructure }) {
   const label = getInfrastructureLabel(value);
@@ -28,6 +31,44 @@ export function InfrastructureBadge({ value }: { value: Infrastructure }) {
   );
 }
 
+/** Only the publication can qualify a grade. A retained letter and unknown weight can coexist. */
+export function SafetyGradeQualifiers({
+  card,
+  expanded = false,
+  className,
+}: {
+  card: V9ConsumerCard;
+  expanded?: boolean;
+  className?: string;
+}) {
+  const { provisional, unknownPricedWeightShare, gradeHold } = card;
+  if (card.ratingStatus !== "rated" || (!provisional && !gradeHold)) return null;
+  const badgeClass = "border-border/60 bg-muted/40 text-2xs font-medium text-foreground";
+  const rowClass = cn("flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-2xs text-muted-foreground", className);
+  return (
+    <>
+      {provisional ? (
+        <span className={rowClass}>
+          <Badge variant="outline" className={badgeClass}>Provisional</Badge>
+          {unknownPricedWeightShare != null ? (
+            <span>
+              {formatDecimal(unknownPricedWeightShare * 100, 0, 2)}% {expanded
+                ? "of scoring weight is priced as unknown. This label does not change the score."
+                : "unknown weight"}
+            </span>
+          ) : null}
+        </span>
+      ) : null}
+      {gradeHold ? (
+        <span className={rowClass}>
+          <Badge variant="outline" className={badgeClass}>Grade held</Badge>
+          <span>{expanded ? `Published letter retained. The raw band is ${gradeHold.rawGrade}.` : `Raw band ${gradeHold.rawGrade}`}</span>
+        </span>
+      ) : null}
+    </>
+  );
+}
+
 /**
  * Hero grade, in the same form as the desktop summary rail (RailSafetySummary):
  * a bare band-colored letter followed by `· 87/100`. Deliberately not a boxed,
@@ -36,6 +77,7 @@ export function InfrastructureBadge({ value }: { value: Infrastructure }) {
 export function SafetyGradeHero({
   reportCard,
   savedGrade = null,
+  liveAsOf = null,
   read = "settled",
   mobile = false,
   tokenizedFund = false,
@@ -43,6 +85,8 @@ export function SafetyGradeHero({
   reportCard: V9ConsumerCard | null;
   /** The release's dated grade, shown while the live read is pending. */
   savedGrade?: SavedSafetyAssessment | null;
+  /** The live report card's own formatted update clock, including "as of". */
+  liveAsOf?: string | null;
   /**
    * The report-card read behind the grade (see `RailSafetySummary`): a first
    * fetch in flight is a neutral placeholder and a failed read says so, so
@@ -79,29 +123,9 @@ export function SafetyGradeHero({
     );
   }
 
-  if (!reportCard && read === "pending" && savedGrade?.grade) {
-    // The release's grade, dated, until the live card arrives.
-    return (
-      <div className={trackClass} data-safety-grade-track data-safety-state="saved">
-        {caption}
-        <ScoreBadgeWrapper topic="safetyScore" variant="tooltip-only">
-          <span className={gradeGroupClass}>
-            <span className={`pharos-numeric font-extrabold leading-none tracking-tight ${letterClass} ${getSafetyGradeMetadata(savedGrade.grade).pulse.accentClassName}`}>
-              {savedGrade.grade}
-            </span>
-            {savedGrade.score !== null && (
-              <span className={`whitespace-nowrap font-mono text-muted-foreground ${scoreClass}`}>
-                · {savedGrade.score}/100
-              </span>
-            )}
-          </span>
-        </ScoreBadgeWrapper>
-        <span className="w-full text-right text-2xs text-muted-foreground">{formatSavedAssessmentAsOf(savedGrade.asOfMs)}</span>
-      </div>
-    );
-  }
-
-  if (!reportCard && read === "pending") {
+  const saved = !reportCard && read === "pending" && savedGrade?.grade ? savedGrade : null;
+  const assessment = reportCard ?? saved;
+  if (!assessment && read === "pending") {
     return (
       <div className={trackClass} role="status" aria-label="Loading Safety Score" data-safety-grade-track>
         <span aria-hidden="true" className={`block animate-pulse rounded-md bg-muted motion-reduce:animate-none ${mobile ? "h-8 w-16" : "h-12 w-24"}`} />
@@ -109,7 +133,7 @@ export function SafetyGradeHero({
     );
   }
 
-  if (!reportCard && read === "failed") {
+  if (!assessment && read === "failed") {
     return (
       <div className={trackClass} data-safety-state="unavailable" data-safety-grade-track>
         <span className="text-right text-xs font-semibold leading-tight text-muted-foreground">Grade unavailable</span>
@@ -117,7 +141,7 @@ export function SafetyGradeHero({
     );
   }
 
-  if (!reportCard) {
+  if (!assessment) {
     return (
       <div className={trackClass} data-safety-grade-track>
         <span className={`pharos-numeric font-extrabold leading-none text-muted-foreground ${letterClass}`}>—</span>
@@ -125,27 +149,36 @@ export function SafetyGradeHero({
     );
   }
 
-  // The grade block never shrinks and sits beside the identity column, so it
-  // carries only the grade and score.
+  const { grade, score } = assessment;
+  const asOf = saved ? formatSavedAssessmentAsOf(saved.asOfMs) : reportCard?.ratingStatus === "rated" ? liveAsOf : null;
+  const gradeLabel = grade ?? "Pipeline gap";
   return (
-    <div className={trackClass} data-safety-grade-track>
+    <div className={trackClass} data-safety-grade-track data-safety-state={saved ? "saved" : undefined}>
       {caption}
-      <ScoreBadgeWrapper topic="safetyScore" variant="tooltip-only">
+      <ScoreBadgeWrapper
+        topic="safetyScore"
+        variant="tooltip-only"
+        triggerAriaLabel={`Explain Safety Score ${gradeLabel}${score === null ? "" : ` · ${score}/100`}`}
+      >
         <span className={gradeGroupClass}>
           <span
-            className={reportCard.grade === null
+            className={grade === null
               ? "text-right text-xs font-semibold leading-tight text-muted-foreground"
-              : `pharos-numeric font-extrabold leading-none tracking-tight ${letterClass} ${getSafetyGradeMetadata(reportCard.grade).pulse.accentClassName}`}
+              : `pharos-numeric font-extrabold leading-none tracking-tight ${letterClass} ${getSafetyGradeMetadata(grade).pulse.accentClassName}`}
           >
-            {reportCard.grade === null ? "Pipeline gap" : reportCard.grade}
+            {gradeLabel}
           </span>
-          {reportCard.score !== null && (
+          {score !== null && (
             <span className={`whitespace-nowrap font-mono text-muted-foreground ${scoreClass}`}>
-              · {reportCard.score}/100
+              · {score}/100
             </span>
           )}
         </span>
       </ScoreBadgeWrapper>
+      {reportCard ? <SafetyGradeQualifiers card={reportCard} className="w-full justify-end text-right" /> : null}
+      {asOf ? (
+        <span className="w-full text-right text-2xs text-muted-foreground">Grade {asOf}</span>
+      ) : null}
     </div>
   );
 }
