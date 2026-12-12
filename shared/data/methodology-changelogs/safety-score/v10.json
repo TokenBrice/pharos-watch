@@ -1,5 +1,18 @@
 [
   {
+    "version": "10.63",
+    "title": "Exit coverage and rounding differences",
+    "date": "2026-12-12",
+    "effectiveAt": 1797033600,
+    "summary": "Exit now uses the same USD tolerance to distinguish full and partial coverage when no routes are available. A rounding difference can no longer turn missing deployment evidence into an apparent zero score.",
+    "impact": [
+      "When the verified pool-free supply matches total circulation within tolerance, a missing deployment keeps Exit uncertain. A complete, current census can still prove that no viable exit exists.",
+      "When a genuine shortfall exceeds tolerance, only the uncovered share receives the unknown Exit score. The existing ceiling for a recently verified empty market still applies."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "10.62",
     "title": "Overlapping deployment losses, redemption costs and expiring evidence",
     "date": "2026-12-11",

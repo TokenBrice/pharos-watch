@@ -295,12 +295,17 @@ const base = { chain: "base", address: "0x22222222222222222222222222222222222222
 const point = (current: number) => ({ current, circulatingPrevDay: current, circulatingPrevWeek: current, circulatingPrevMonth: current });
 
 describe("exhaustive DEX exit census admission", () => {
-  it.each(["partial", "omitted-deployment", "unavailable-aggregate", "legacy-subtotal", "overlapping-raw", "complete", "verified-zero-deployment", "stale-empty"] as const)(
-    "requires aggregate-reconciled deployment coverage before global empty exit: %s", (scenario) => {
+  const nextAfter100 = 100.00000000000001;
+  it.each([
+    ["partial", 100], ["omitted-deployment", 100], ["omitted-deployment", nextAfter100], ["omitted-deployment", 100.0000005],
+    ["unavailable-aggregate", 100], ["legacy-subtotal", 100], ["overlapping-raw", 100],
+    ["complete", 100], ["complete", nextAfter100], ["verified-zero-deployment", 100], ["stale-empty", 100],
+  ] as const)(
+    "requires aggregate-reconciled deployment coverage before global empty exit: %s at %s USD", (scenario, total) => {
       const complete = scenario === "complete" || scenario === "verified-zero-deployment";
       const chainCirculating = { ethereum: point(scenario === "partial" || scenario === "legacy-subtotal" ? 60 : scenario === "overlapping-raw" ? 120 : 100),
         ...(scenario === "verified-zero-deployment" ? { base: point(0) } : {}) };
-      const draft = makeV9FixedInput({ aggregateCirculating: { peggedUSD: 100 }, chainSupplyByChain: chainCirculating,
+      const draft = makeV9FixedInput({ aggregateCirculating: { peggedUSD: total }, chainSupplyByChain: chainCirculating,
         dexOverrides: { exitRouteObservations: [], exitRouteObservationCoverage: {
           status: "populated", capabilityMatrixVersion: DEX_ROUTE_CAPABILITY_MATRIX_VERSION,
           retainedPoolCount: 0, observationCount: 0, scoreEligibleObservationCount: 0,
@@ -324,7 +329,8 @@ describe("exhaustive DEX exit census admission", () => {
       else delete draft.dexDeploymentSupplyCoverageById.alpha;
       if (scenario === "partial") expect(coverage).toMatchObject({ totalSupplyUsd: 100, unknownSupplyUsd: 40,
         verifiedNoPoolsSupplyRatio: 0.6, unknownChains: ["base"] });
-      if (scenario === "omitted-deployment") expect(coverage?.unknownChains).toEqual(["base"]);
+      if (total === nextAfter100) expect(coverage?.verifiedNoPoolsSupplyRatio).toBe(0.9999999999999999);
+      if (scenario === "omitted-deployment") expect(coverage).toMatchObject({ unknownSupplyUsd: 0, unknownChains: ["base"] });
       if (scenario === "unavailable-aggregate" || scenario === "overlapping-raw") expect(coverage).toBeNull();
       if (scenario === "legacy-subtotal") draft.dexDeploymentSupplyCoverageById.alpha = {
         totalSupplyUsd: 60, verifiedNoPoolsSupplyUsd: 60, verifiedNoPoolsSupplyRatio: 1,
@@ -350,6 +356,10 @@ describe("exhaustive DEX exit census admission", () => {
           expect(card.pillars.exit.score).toBe(20);
         } else {
           expect(asset.exitCoverage).toBeUndefined();
+          if (scenario === "omitted-deployment") {
+            expect(card.pillars.exit.score).toBe(50);
+            expect(card.reasonCodes).toContain("missing-same-notional-route");
+          }
         }
       }
     },

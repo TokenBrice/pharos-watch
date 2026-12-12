@@ -1436,27 +1436,29 @@ export function buildRoutes(context: AssetBuildContext, supply: V9AssetFactsV3["
     // raw balances alone cannot establish disjoint liabilities.
     const economicCensusAdmitted = !REVIEWED_ECONOMIC_SUPPLY_PLANS.has(context.asset.assetId) ||
       hasCompleteEligibleProviderSupply(context.fixedInput, context.asset.assetId, ACTIVE_META_BY_ID.get(context.asset.assetId));
-    const fullSupplyVerifiedEmpty =
+    const verifiedSupplyAdmitted =
       aggregateSupplyUsd !== null && aggregateSupplyUsd > 0 &&
+      supplyCurrent && economicCensusAdmitted && supplyCoverage != null &&
+      supplyCoverage.verifiedNoPoolsSupplyUsd > 0 && supplyCoverage.verifiedNoPoolsSupplyRatio > 0 &&
+      Math.abs(supplyCoverage.totalSupplyUsd - aggregateSupplyUsd) <= supplyToleranceUsd &&
+      Math.abs(supplyCoverage.verifiedNoPoolsSupplyUsd -
+        aggregateSupplyUsd * supplyCoverage.verifiedNoPoolsSupplyRatio) <= supplyToleranceUsd;
+    // A rounding remainder is not an uncovered deployment. Reconciled totals
+    // still need an exhaustive census before they can prove an empty market.
+    const fullSupplyVerifiedEmpty = verifiedSupplyAdmitted &&
+      Math.abs(supplyCoverage.verifiedNoPoolsSupplyUsd - aggregateSupplyUsd) <= supplyToleranceUsd &&
       Math.abs(capturedChainSupplyUsd - aggregateSupplyUsd) <= supplyToleranceUsd &&
-      deploymentCensusComplete && supplyCurrent && economicCensusAdmitted &&
-      supplyCoverage != null &&
+      deploymentCensusComplete &&
       supplyCoverage.unknownChains.length === 0 &&
       supplyCoverage.unknownSupplyUsd === 0 &&
       supplyCoverage.unknownSupplyRatio === 0 &&
       supplyCoverage.providerInaccessibleSupplyUsd === 0 &&
       supplyCoverage.providerInaccessibleSupplyRatio === 0 &&
       supplyCoverage.observedSupplyUsd === 0 &&
-      supplyCoverage.observedSupplyRatio === 0 &&
-      supplyCoverage.verifiedNoPoolsSupplyRatio === 1 &&
-      Math.abs(supplyCoverage.totalSupplyUsd - aggregateSupplyUsd) <= supplyToleranceUsd &&
-      Math.abs(supplyCoverage.verifiedNoPoolsSupplyUsd - aggregateSupplyUsd) <= supplyToleranceUsd;
-    const partialVerifiedEmpty = aggregateSupplyUsd !== null && aggregateSupplyUsd > 0 &&
-      supplyCurrent && economicCensusAdmitted && supplyCoverage != null &&
-      supplyCoverage.verifiedNoPoolsSupplyRatio > 0 && supplyCoverage.verifiedNoPoolsSupplyRatio < 1 &&
-      Math.abs(supplyCoverage.totalSupplyUsd - aggregateSupplyUsd) <= supplyToleranceUsd &&
-      Math.abs(supplyCoverage.verifiedNoPoolsSupplyUsd -
-        aggregateSupplyUsd * supplyCoverage.verifiedNoPoolsSupplyRatio) <= supplyToleranceUsd &&
+      supplyCoverage.observedSupplyRatio === 0;
+    const partialVerifiedEmpty = verifiedSupplyAdmitted &&
+      aggregateSupplyUsd - supplyCoverage.verifiedNoPoolsSupplyUsd > supplyToleranceUsd &&
+      supplyCoverage.verifiedNoPoolsSupplyRatio < 1 &&
       capturedChainSupplyUsd <= aggregateSupplyUsd + supplyToleranceUsd &&
       supplyCoverage.verifiedNoPoolsSupplyUsd <= capturedChainSupplyUsd + supplyToleranceUsd;
     if (locallyEmptySurface || partialVerifiedEmpty) {
