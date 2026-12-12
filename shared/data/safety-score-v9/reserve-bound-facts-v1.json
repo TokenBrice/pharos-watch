@@ -1,5 +1,16 @@
 {
   "schemaVersion": 1,
+  "maturityPresentations": {
+    "usdg-paxos": {
+      "previousAggregate": "usdg-paxos:government-mmf-shares:2026-08-31:open-ended-maturity",
+      "aggregate": "usdg-paxos:government-mmf-shares:2026-10-30:open-ended-maturity",
+      "positions": [
+        "usdg-paxos:262006208:open-ended-maturity",
+        "usdg-paxos:IE00B14RXK43:open-ended-maturity",
+        "usdg-paxos:IE0004WWOG99:open-ended-maturity"
+      ]
+    }
+  },
   "assets": {
     "syusd-aegis": [
       {
@@ -200,29 +211,52 @@
     ],
     "usdpt-western-union": [
       {
-        "factKey": "usdpt-western-union:two-cusip-mmf-shares:open-ended-maturity",
+        "factKey": "usdpt-western-union:09250C572:open-ended-maturity",
         "kind": "maturity-applicability",
-        "scope": { "kind": "exposure", "exposureKey": "reserve:d13fcab416f093397ce8fabd" },
-        "asOfSec": 1788220799,
-        "publisher": "Anchorage Digital Bank, Deloitte, BlackRock Liquidity Funds and JPMorgan Trust IV",
+        "scope": { "kind": "exposure", "exposureKey": "anchorage-independent-assurance:usdpt:mmf-09250c572" },
+        "asOfSec": 1793491199,
+        "publisher": "Anchorage Digital Bank, N.A. / Deloitte & Touche LLP / BlackRock Liquidity Funds",
         "sourceUrls": [
-          "https://learn.anchorage.com/08.31.26_USDPT_Stablecoin_Attestation_Report%20(FINAL)%20signed_9.28.26.pdf",
-          "https://www.sec.gov/Archives/edgar/data/97098/000119312526330700/d51165d497.htm",
-          "https://www.sec.gov/Archives/edgar/data/1659326/000119312526217424/d44657d485bpos.htm",
+          "https://learn.anchorage.com/10.31.26_USDPT-Stablecoin-Attestation-Report.pdf",
           "https://www.blackrock.com/cash/en-us/products/351793/blackrock-select-treasury-based-liquidity-fund-onchain-shares",
-          "https://am.jpmorgan.com/us/en/asset-management/adv/products/jpmorgan-onchain-liquidity-token-money-market-fund-token-class-46655r119"
+          "https://www.sec.gov/Archives/edgar/data/97098/000119312526330700/d51165d497.htm"
         ],
-        "assertion": "Deloitte USDPT Reserve Report as of August 31, 2026 23:59:59 UTC, signed September 28, Schedule II page5: the entire money-market-fund reserve slice comprises CUSIP09250C572 NAV USD7,440,000 and CUSIP46655R119 NAV USD1,942,429, both with Maturity Date N/A. The BlackRock July31 2026 SAI General Information pageI-3 states The Trust is an open-end management investment company and identifies BlackRock Select Treasury Based Liquidity Fund among its series; exact CUSIP09250C572 is DOLXX OnChain Shares. JPMorgan May13 2026 SAI General/The Trust and the Fund/JPMT IV Historical Information states JPMT IV is an open-end, management investment company formed as a statutory trust under the laws of the State of Delaware and identifies the OnChain Liquidity-Token Money Market Fund series; CUSIP46655R119 is JLTXX Token Class. These whole held share claims have open-ended maturity, not a finite contractual term; underlying portfolio maturity and normal redemption targets are not share maturity maxima.",
-        "contentDigest": "d874ea21f4c4892cd3b2e026ba78ac9d170505bc3bf1ae21b6d6e95df9924c77",
+        "assertion": "At October 31, 2026 23:59:59 UTC, Schedule II lists the entire 09250C572 position at $12,083,417 NAV with maturity N/A. BlackRock identifies DOLXX as the OnChain class and its SAI identifies the fund as a series of an open-end trust. The shares have no scheduled repayment date. The digest pins the Deloitte-examined report.",
+        "contentDigest": "23e0430b0df8886a513ab4511f6e87acbcfa268bb025d0324964efe9b2261e07",
         "provenance": {
           "kind": "reviewed-research",
-          "reviewedAt": "2026-10-07",
-          "reviewer": "Sol unknown-resolver wave 2026-10-07 (RESERVE_1)",
+          "reviewedAt": "2026-12-12",
+          "reviewer": "Pharos Safety Score reserve maturity review",
           "confidence": "high"
         },
-        "claimId": "USDPT examined MMF share claims: DOLXX OnChain CUSIP09250C572 and JLTXX TokenClass CUSIP46655R119",
+        "claimId": "USDPT holding of BlackRock Select Treasury Based Liquidity Fund OnChain Shares (DOLXX), CUSIP 09250C572",
         "conclusion": "open-ended",
-        "governingInstrument": "BlackRock Liquidity Funds SAI July31 2026 GeneralInformation I-3; JPMorgan Trust IV SAI May13 2026 General/TheTrustandtheFund/JPMTIV HistoricalInformation; examined USDPT ScheduleII August31 2026",
+        "governingInstrument": "USDPT Reserve Report, October 31, 2026, Schedule II section 2, p. 5 and BlackRock Liquidity Funds SAI, General Information, p. I-2",
+        "allInScope": true
+      },
+      {
+        "factKey": "usdpt-western-union:46655R119:open-ended-maturity",
+        "kind": "maturity-applicability",
+        "scope": { "kind": "exposure", "exposureKey": "anchorage-independent-assurance:usdpt:mmf-46655r119" },
+        "asOfSec": 1793491199,
+        "publisher": "Anchorage Digital Bank, N.A. / Deloitte & Touche LLP / JPMorgan Trust IV",
+        "sourceUrls": [
+          "https://learn.anchorage.com/10.31.26_USDPT-Stablecoin-Attestation-Report.pdf",
+          "https://am.jpmorgan.com/FundsMarketingHandler/slim/product.md?cusip=46655r119&country=us&role=adv&language=en",
+          "https://www.sec.gov/Archives/edgar/data/1659326/000119312526217424/d44657d485bpos.htm",
+          "https://www.sec.gov/Archives/edgar/data/1659326/000119312526470983/d154824d497.htm"
+        ],
+        "assertion": "At October 31, 2026 23:59:59 UTC, Schedule II lists the entire 46655R119 position at $2,857,125 NAV with maturity N/A. JPMorgan identifies JLTXX Token Class shares in an open-end trust, redeemable at shareholder request. The 93-day Treasury purchase limit governs portfolio securities only. The digest pins the Deloitte-examined report.",
+        "contentDigest": "23e0430b0df8886a513ab4511f6e87acbcfa268bb025d0324964efe9b2261e07",
+        "provenance": {
+          "kind": "reviewed-research",
+          "reviewedAt": "2026-12-12",
+          "reviewer": "Pharos Safety Score reserve maturity review",
+          "confidence": "high"
+        },
+        "claimId": "USDPT holding of JPMorgan OnChain Liquidity-Token Money Market Fund Token Class (JLTXX), CUSIP 46655R119",
+        "conclusion": "open-ended",
+        "governingInstrument": "USDPT Reserve Report, October 31, 2026, Schedule II section 2, p. 5, JPMorgan Trust IV SAI, The Trust and the Fund, Part I p. 1, and JLTXX Token Class prospectus supplemented November 23, 2026, pp. 1 and 23-24",
         "allInScope": true
       }
     ],
@@ -249,6 +283,201 @@
         "claimId": "USDG government MMF shares: PDS CUSIP 262006208; PIE ISIN IE00B14RXK43; PIE ISIN IE0004WWOG99",
         "conclusion": "open-ended",
         "governingInstrument": "USDG Redemption Assets Report Exhibit B exact share Maturity Date column at August 31, 2026; Dreyfus June 1, 2026 SAI Part II p.39; Institutional Cash Series plc September 18, 2026 prospectus p.36",
+        "allInScope": true
+      },
+      {
+        "factKey": "usdg-paxos:262006208:open-ended-maturity",
+        "kind": "maturity-applicability",
+        "scope": { "kind": "exposure", "exposureKey": "reserve:7153a708cb4ae55891f41ec2" },
+        "asOfSec": 1793394000,
+        "publisher": "Paxos Digital Singapore and Paxos Issuance Europe / KPMG LLP / BNY Dreyfus",
+        "sourceUrls": [
+          "https://framerusercontent.com/assets/4NMxaHYuJDy57R5ExgOA8MKNBTk.pdf",
+          "https://www.dreyfus.com/content/dam/im/documents/compliancedocs/factsheet/monthly/0289.pdf",
+          "https://www.sec.gov/Archives/edgar/data/740766/000003014626000246/c485bpos.htm"
+        ],
+        "assertion": "The October 30 column lists the full PDS position in 262006208 at $1,346,658,793 NAV with maturity N/A. The BNY factsheet identifies the Institutional class and the SAI establishes the open-end structure. No fixed maturity applies to the shares. The digest pins the KPMG-examined report.",
+        "contentDigest": "b3514c81539986b53b77a3092e40360b9941c00aac452748895f875869bca433",
+        "provenance": {
+          "kind": "reviewed-research",
+          "reviewedAt": "2026-12-12",
+          "reviewer": "Pharos Safety Score reserve maturity review",
+          "confidence": "high"
+        },
+        "claimId": "USDG PDS holding of BNY Dreyfus Government Cash Management Institutional Shares (DGCXX), CUSIP 262006208",
+        "conclusion": "open-ended",
+        "governingInstrument": "USDG Redemption Assets Report, October 30, 2026, Exhibit B section 2, pp. 9-10 and BNY Dreyfus SAI, Information About the Funds' Organization and Structure, p. II-40",
+        "allInScope": true
+      },
+      {
+        "factKey": "usdg-paxos:IE00B14RXK43:open-ended-maturity",
+        "kind": "maturity-applicability",
+        "scope": { "kind": "exposure", "exposureKey": "reserve:60e6269db0863ac9295fad18" },
+        "asOfSec": 1793394000,
+        "publisher": "Paxos Digital Singapore and Paxos Issuance Europe / KPMG LLP / BNY Mellon Liquidity Funds plc",
+        "sourceUrls": [
+          "https://framerusercontent.com/assets/4NMxaHYuJDy57R5ExgOA8MKNBTk.pdf",
+          "https://www.bny.com/assets/investments/im/documents/compliancedocs/prospectus/annual/0704_adv.pdf"
+        ],
+        "assertion": "The October 30 column lists the full PIE position in IE00B14RXK43 at $3,405,235 NAV with maturity N/A. The exact-class KID identifies an open-ended umbrella and expressly states that this product has no maturity date. Discretionary termination creates no scheduled repayment. The digest pins the KPMG-examined report.",
+        "contentDigest": "b3514c81539986b53b77a3092e40360b9941c00aac452748895f875869bca433",
+        "provenance": {
+          "kind": "reviewed-research",
+          "reviewedAt": "2026-12-12",
+          "reviewer": "Pharos Safety Score reserve maturity review",
+          "confidence": "high"
+        },
+        "claimId": "USDG PIE holding of BNY Mellon U.S. Treasury Fund Advantage Shares, ISIN IE00B14RXK43",
+        "conclusion": "open-ended",
+        "governingInstrument": "USDG Redemption Assets Report, October 30, 2026, Exhibit B section 2, pp. 9-10 and BNY Mellon U.S. Treasury Fund Advantage KID, February 10, 2025, Product Term, p. 1",
+        "allInScope": true
+      },
+      {
+        "factKey": "usdg-paxos:IE0004WWOG99:open-ended-maturity",
+        "kind": "maturity-applicability",
+        "scope": { "kind": "exposure", "exposureKey": "reserve:b1af3f04368a65a70b436455" },
+        "asOfSec": 1793394000,
+        "publisher": "Paxos Digital Singapore and Paxos Issuance Europe / KPMG LLP / Institutional Cash Series plc",
+        "sourceUrls": [
+          "https://framerusercontent.com/assets/4NMxaHYuJDy57R5ExgOA8MKNBTk.pdf",
+          "https://www.blackrock.com/cash/literature/kiid/ucits_kiid-blackrock-ics-us-treasury-fund-banking-circle-dis-usd-gb-ie0004wwog99-en.pdf",
+          "https://www.blackrock.com/es/profesionales/literature/prospectus/institutional-cash-series-prospectus-en.pdf"
+        ],
+        "assertion": "The October 30 column lists the full PIE position in IE0004WWOG99 at $3,539,100 NAV with maturity N/A. The KIID identifies the daily dealing share class and the prospectus establishes the open-ended structure. The 397-day limit applies only to underlying assets. The digest pins the KPMG-examined report.",
+        "contentDigest": "b3514c81539986b53b77a3092e40360b9941c00aac452748895f875869bca433",
+        "provenance": {
+          "kind": "reviewed-research",
+          "reviewedAt": "2026-12-12",
+          "reviewer": "Pharos Safety Score reserve maturity review",
+          "confidence": "high"
+        },
+        "claimId": "USDG PIE holding of BlackRock ICS US Treasury Fund Banking Circle Dis USD Dist, ISIN IE0004WWOG99",
+        "conclusion": "open-ended",
+        "governingInstrument": "USDG Redemption Assets Report, October 30, 2026, Exhibit B section 2, pp. 9-10, BlackRock KIID of October 29, 2026 and Institutional Cash Series plc prospectus, September 18, 2026, Summary Information, p. 29",
+        "allInScope": true
+      },
+      {
+        "factKey": "usdg-paxos:government-mmf-shares:2026-10-30:open-ended-maturity",
+        "kind": "maturity-applicability",
+        "scope": { "kind": "exposure", "exposureKey": "paxos-independent-assurance:usdg:government-mmf" },
+        "asOfSec": 1793394000,
+        "publisher": "Paxos Digital Singapore and Paxos Issuance Europe / KPMG LLP",
+        "sourceUrls": [
+          "https://framerusercontent.com/assets/4NMxaHYuJDy57R5ExgOA8MKNBTk.pdf",
+          "https://www.dreyfus.com/content/dam/im/documents/compliancedocs/factsheet/monthly/0289.pdf",
+          "https://www.sec.gov/Archives/edgar/data/740766/000003014626000246/c485bpos.htm",
+          "https://www.bny.com/assets/investments/im/documents/compliancedocs/prospectus/annual/0704_adv.pdf",
+          "https://www.blackrock.com/cash/literature/kiid/ucits_kiid-blackrock-ics-us-treasury-fund-banking-circle-dis-usd-gb-ie0004wwog99-en.pdf",
+          "https://www.blackrock.com/es/profesionales/literature/prospectus/institutional-cash-series-prospectus-en.pdf"
+        ],
+        "assertion": "The October 30 aggregate disclosed in Exhibit B reconciles exactly to the three open-ended share positions on p. 10. PDS 262006208 ($1,346,658,793), PIE IE00B14RXK43 ($3,405,235) and PIE IE0004WWOG99 ($3,539,100) total $1,353,603,128 at NAV. All three have maturity N/A. This covers only the combined presentation of these claims. The digest pins the KPMG-examined report.",
+        "contentDigest": "b3514c81539986b53b77a3092e40360b9941c00aac452748895f875869bca433",
+        "provenance": {
+          "kind": "reviewed-research",
+          "reviewedAt": "2026-12-12",
+          "reviewer": "Pharos Safety Score reserve maturity review",
+          "confidence": "high"
+        },
+        "claimId": "USDG combined government money market funds at October 30, 2026 21:00 UTC",
+        "conclusion": "open-ended",
+        "governingInstrument": "USDG Redemption Assets Report, October 30, 2026, Exhibit B section 2, pp. 9-10, BNY Dreyfus SAI, Information About the Funds' Organization and Structure, p. II-40, BNY Mellon U.S. Treasury Fund Advantage KID, February 10, 2025, Product Term, p. 1 and Institutional Cash Series plc prospectus, September 18, 2026, Summary Information, p. 29",
+        "allInScope": true
+      },
+      {
+        "factKey": "usdg-paxos:cash-demand-deposits:2026-10-30:maturity-applicability",
+        "kind": "maturity-applicability",
+        "scope": { "kind": "exposure", "exposureKey": "paxos-independent-assurance:usdg:cash" },
+        "asOfSec": 1793394000,
+        "publisher": "Paxos Digital Singapore and Paxos Issuance Europe / KPMG LLP",
+        "sourceUrls": [
+          "https://framerusercontent.com/assets/4NMxaHYuJDy57R5ExgOA8MKNBTk.pdf"
+        ],
+        "assertion": "Exhibit B identifies all $139,748,447 of cash as uninsured USD demand deposits. The PDS Singapore balance of $131,557,661 and PIE Luxembourg balance of $8,190,786 reconcile to the entire cash row. These on-demand balances have no scheduled repayment maturity. Bank identity and timing of holder redemptions remain separate questions.",
+        "contentDigest": "b3514c81539986b53b77a3092e40360b9941c00aac452748895f875869bca433",
+        "provenance": {
+          "kind": "reviewed-research",
+          "reviewedAt": "2026-12-12",
+          "reviewer": "Pharos Safety Score reserve maturity review",
+          "confidence": "high"
+        },
+        "claimId": "USDG PDS and PIE commercial-bank demand deposits at October 30, 2026 21:00 UTC",
+        "conclusion": "not-applicable",
+        "governingInstrument": "USDG Redemption Assets Report, October 30, 2026, Exhibit B section 1, p. 9",
+        "allInScope": true
+      }
+    ],
+    "jltxx-jpmorgan": [
+      {
+        "factKey": "jltxx-jpmorgan:46655R119:open-ended-maturity",
+        "kind": "maturity-applicability",
+        "scope": { "kind": "exposure", "exposureKey": "jpmorgan-nav:class:4397" },
+        "asOfSec": 1795392000,
+        "publisher": "JPMorgan Trust IV / J.P. Morgan Asset Management",
+        "sourceUrls": [
+          "https://www.sec.gov/Archives/edgar/data/1659326/000119312526470983/d154824d497.htm",
+          "https://www.sec.gov/Archives/edgar/data/1659326/000119312526217424/d44657d485bpos.htm",
+          "https://am.jpmorgan.com/FundsMarketingHandler/slim/product.md?cusip=46655r119&country=us&role=adv&language=en"
+        ],
+        "assertion": "The SAI identifies the open-end trust, fund series and Token Class. The prospectus provides for continuing purchase and shareholder-initiated redemption of fund shares. The entire direct class 4397 claim is open-ended. Neither the 93-day Treasury purchase limit nor the redemption process sets a share maturity. The digest pins the issuer class snapshot generated December 12, 2026 at 03:54:46 UTC.",
+        "contentDigest": "dbf4bf408527af2b9b540dfe2836206ff368516fe34b31eeef04099524d4b643",
+        "provenance": {
+          "kind": "reviewed-research",
+          "reviewedAt": "2026-12-12",
+          "reviewer": "Pharos Safety Score reserve maturity review",
+          "confidence": "high"
+        },
+        "claimId": "JPMorgan OnChain Liquidity-Token Money Market Fund, Token Class 4397, JLTXX, CUSIP 46655R119",
+        "conclusion": "open-ended",
+        "governingInstrument": "JPMorgan Trust IV SAI, The Trust and the Fund, Part I p. 1, and JLTXX Token Class prospectus supplemented November 23, 2026, pp. 1 and 23-24",
+        "allInScope": true
+      }
+    ],
+    "usat-tether": [
+      {
+        "factKey": "usat-tether:cash-demand-deposits:2026-10-31:maturity-applicability",
+        "kind": "maturity-applicability",
+        "scope": { "kind": "exposure", "exposureKey": "anchorage-independent-assurance:usat:cash" },
+        "asOfSec": 1793491199,
+        "publisher": "Anchorage Digital Bank, N.A. / Deloitte & Touche LLP",
+        "sourceUrls": [
+          "https://learn.anchorage.com/10.31.26_USAT-Stablecoin-Attestation-Report.pdf"
+        ],
+        "assertion": "The sole account type in Schedule II covers all $15,683,872 of cash in directly held demand deposits at US FDIC-insured depository institutions. The footnote identifies $15,433,872 as uninsured. The full account balance is payable on demand with no scheduled maturity. This establishes no stressed withdrawal or holder settlement deadline.",
+        "contentDigest": "3e41cecb74a43e4586ff71d6bed0d660adb829c17725e6444d170867693da78b",
+        "provenance": {
+          "kind": "reviewed-research",
+          "reviewedAt": "2026-12-12",
+          "reviewer": "Pharos Safety Score reserve maturity review",
+          "confidence": "high"
+        },
+        "claimId": "USAT directly held demand deposit accounts at October 31, 2026 23:59:59 UTC",
+        "conclusion": "not-applicable",
+        "governingInstrument": "Deloitte-examined USAT Reserve Report, October 31, 2026, Schedule II section 1, p. 6",
+        "allInScope": true
+      }
+    ],
+    "usdp-paxos": [
+      {
+        "factKey": "usdp-paxos:cash-demand-deposits:2026-10-30:maturity-applicability",
+        "kind": "maturity-applicability",
+        "scope": { "kind": "exposure", "exposureKey": "paxos-independent-assurance:usdp:cash" },
+        "asOfSec": 1793394000,
+        "publisher": "Paxos Trust Company, National Association / KPMG LLP",
+        "sourceUrls": [
+          "https://framerusercontent.com/assets/BgOxpoo1ulZlz8wW58pA6NRKQg.pdf",
+          "https://www.govinfo.gov/content/pkg/PLAW-119publ27/pdf/PLAW-119publ27.pdf"
+        ],
+        "assertion": "Paxos expressly applies section 4(a)(1)(A) to all Exhibit B redemption assets. Exhibit B identifies $10,642,743 of cash in commercial-bank accounts, including $798,353 of uninsured demand deposits. Clause (ii) requires deposits to be demand deposits or otherwise withdrawable at any time on request. The applied criterion covers the whole bank-deposit balance without extrapolating from the uninsured subset. Scheduled maturity is inapplicable. The digest pins the KPMG-examined report.",
+        "contentDigest": "930333d4156e7b0cce561e791bbe7ebcecc06b18c979cd380a04ccda7a07f9f2",
+        "provenance": {
+          "kind": "reviewed-research",
+          "reviewedAt": "2026-12-12",
+          "reviewer": "Pharos Safety Score reserve maturity review",
+          "confidence": "high"
+        },
+        "claimId": "USDP commercial-bank cash held for authorized token holders at October 30, 2026 21:00 UTC",
+        "conclusion": "not-applicable",
+        "governingInstrument": "USDP Redemption Assets Report, October 30, 2026, Management's Assertion pp. 3-4 and Exhibit B section 1, p. 6, applying Public Law 119-27 section 4(a)(1)(A)(ii)",
         "allInScope": true
       }
     ],

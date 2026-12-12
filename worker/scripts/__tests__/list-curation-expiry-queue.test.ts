@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
 import executionReviewRegistry from "@shared/data/safety-score-v9/exit-execution-model-reviews-v1.json";
+import reserveBounds from "@shared/data/safety-score-v9/reserve-bound-facts-v1.json";
 import { compileReviewedControlScope, v1005ReviewIsCurrent, weightedReviewIsCurrent } from "@shared/lib/safety-score-v9/control-scope";
 import { V9_REVIEW_EVIDENCE_MAX_AGE_SEC } from "@shared/lib/safety-score-v9/evidence";
 import { exitExecutionInKindReviewDigest, exitExecutionReviewDigest } from "@shared/lib/safety-score-v9/exit-execution";
@@ -520,9 +521,22 @@ describe("evidence family boundary parity with production resolvers (canonical r
 
   it("matches the production bound selection: a stale bound is filtered from compilation one second after its boundary", () => {
     const rows = boundaries.filter((entry) => entry.family === "reserve-bound-fact");
+    const { aggregate, previousAggregate } = reserveBounds.maturityPresentations["usdg-paxos"];
+    const live = [{
+      name: "Government money market funds (PDS and PIE)", sourceKey: "paxos-independent-assurance:usdg:government-mmf",
+      pct: 100, risk: "very-low", assetClass: "money-market-fund", liquidityHorizon: "one-day",
+    }] as const;
     for (const row of rows) {
-      const selected = (clockSec: number) => buildSafetyScoreV9ReserveBoundFacts(row.assetId, [], { clockSec })
-        .some((fact) => fact.factKey === row.scope);
+      const portfolio = row.scope === aggregate || row.scope === previousAggregate ? live : [];
+      const selected = (clockSec: number, key = row.scope) => buildSafetyScoreV9ReserveBoundFacts(row.assetId, portfolio, { clockSec })
+        .some((fact) => fact.factKey === key);
+      if (row.scope === previousAggregate) {
+        // The replacement takes effect before the previous review's nominal expiry.
+        for (const clock of [row.lastAdmittedSec, row.lastAdmittedSec + 1]) {
+          expect([selected(clock), selected(clock, aggregate)]).toEqual([false, true]);
+        }
+        continue;
+      }
       expect([row.scope, selected(row.lastAdmittedSec), selected(row.lastAdmittedSec + 1)]).toEqual([row.scope, true, false]);
     }
     expect(rows.length).toBeGreaterThan(0);

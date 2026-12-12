@@ -82,7 +82,7 @@ export const DATA_SOURCE_GROUPS = [
     label: "On-chain reads & events",
     summary: "Block explorers, multi-chain RPC providers, and pinned contract reads for supply, freezes, and mint/burn flows.",
     sources:
-      "Dwellir, Alchemy, dRPC, Etherscan v2, TronGrid, selected public EVM and non-EVM RPC/indexer endpoints (Solana, Starknet, Sui, Aptos, Stellar Horizon/Soroban, Noble LCD, XRPL, Initia, ICP, Hydration Substrate), pinned vault and redemption-queue contract reads, and reconciled freeze-ledger bootstrap records from kyc.rip / stables.rip.",
+      "Dwellir, Alchemy, dRPC, Etherscan v2, TronGrid, selected public EVM and non-EVM RPC/indexer endpoints (Solana, Starknet, Sui, Aptos, Stellar Horizon/Soroban, Noble LCD, XRPL, Initia, ICP, Hydration Substrate), pinned vault and redemption-queue contract reads, and reconciled freeze-ledger bootstrap records from kyc.rip / stables.rip. Bridge research also checks Frax balance sheets, Ethena deployments, TON Center, Tether Gold and Tenet. These research checks do not change published supply.",
   },
   {
     label: "Reference data",

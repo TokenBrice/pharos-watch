@@ -1,13 +1,17 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, assert, beforeEach, describe, expect, it, vi } from "vitest";
 import { encodeAbiParameters, keccak256, parseAbiParameters, toFunctionSelector, toHex } from "viem/utils";
 import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { sha256Hex } from "@shared/lib/sha256";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { ReviewedEconomicSupplyPlanSchema, type CcipPendingRead, type CurveLzPendingRead, type LayerZeroOftPendingRead, type ReviewedEconomicSupplyPlan } from "@shared/types/safety-score-v9-supply-attribution";
+import * as chainObservation from "../chain-observation";
+import { readAttributionEvidence as readSusdeEvidence } from "../safety-score-v9/susde-attribution-evidence";
+import type { SafetyScoreV9TransferMaterialityObservation } from "../safety-score-v9/transfer-materiality";
 import * as evmRpc from "../evm-rpc";
 import type { ChainRpcConfig } from "../chain-registry";
 import { ECONOMIC_SUPPLY_BODY_CAPS, observeCurveLzPending, observeEconomicSolanaMint, observeReviewedEconomicDeploymentPartitionAttempt } from "../safety-score-v9/economic-supply-observer";
 import { readEconomicXrplHolding } from "../safety-score-v9/economic-supply-observer-readers";
+import { readAttributionEvidence as readSfrxUsd } from "../safety-score-v9/sfrxusd-attribution-evidence";
 import { REVIEWED_ECONOMIC_SUPPLY_PLANS, reviewedEconomicDeploymentAttributionValidationError } from "../safety-score-v9/supply-attribution-contract";
 import { makeV9FixedInput } from "../../test-helpers/v9-fixed-input";
 import { admissionCodeForSupplyAttributionRejection, computeSupplyAttributionJournalIdV1, createSupplyAttributionJournalV1, SupplyAttributionJournalV1Schema, withSupplyAttributionJournalDiagnosticV1, type SupplyAttributionJournalV1Payload } from "@shared/lib/safety-score-v9-supply-attribution-journal";
@@ -18,6 +22,7 @@ import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import { createDwellirNativeCapability } from "../dwellir-native";
 import { DWELLIR_NATIVE_ENDPOINTS } from "@shared/lib/dwellir-native-endpoints";
 
+import { uint256 as word, addressWord } from "./safety-score-v9-supply-observation.test-support";
 import { expectRecentPinRouting } from "../../test-helpers/recent-pin-routing";
 const CLOCK = 1790850000;
 const HASH: `0x${string}` = `0x${"a".repeat(64)}`;
@@ -27,7 +32,6 @@ const OWNER = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
 const MINT = "So11111111111111111111111111111111111111112";
 const apiSource = (sourceId: string) => ({ sourceId, url: `https://issuer.example/${sourceId}`, amountPath: ["data", "amount"], observedAtPath: ["data", "observedAt"], generationPath: ["data", "generation"] });
 const apiBody = (amount: unknown = "1", observedAt: unknown = CLOCK - 60) => ({ data: { amount, observedAt, generation: "issuer-snapshot" } });
-const word = (value: bigint): `0x${string}` => `0x${value.toString(16).padStart(64, "0")}`;
 const account = (supply = "100000000") => ({ context: { slot: 100 }, value: { owner: OWNER, data: { parsed: { type: "mint", info: { supply, decimals: 6 } } } } });
 const diagnosticFixture = (detail: Partial<SupplyAttributionAttemptDiagnostic>): SupplyAttributionAttemptDiagnostic => ({
   observer: "economic-deployment", sourceId: "alpha", laneId: null, chainId: null, providerOrigin: null,
@@ -60,27 +64,119 @@ function fixture() {
   return { plan, fixedInput, assetId: "alpha", chainRpcs, scoringClockSec: CLOCK, run(signal?: AbortSignal, scoringClockSec = CLOCK) { return observeReviewedEconomicDeploymentPartitionAttempt({ assetId: "alpha", fixedInput, chainRpcs, signal, scoringClockSec }); } };
 }
 
+function spyOnEvmRpc() {
+  return {
+    blockNumber: vi.spyOn(evmRpc, "fetchEvmBlockNumber").mockResolvedValue(102),
+    blockHeader: vi.spyOn(evmRpc, "fetchEvmBlockHeader"),
+    multicall: vi.spyOn(evmRpc, "fetchEvmMulticall3Aggregate3AtBlock"),
+    batch: vi.spyOn(evmRpc, "fetchEvmRpcBatch").mockResolvedValue(["0xde0b6b3a7640000"]),
+  };
+}
+
+let rpc: ReturnType<typeof spyOnEvmRpc>;
+
+function mockHoldings(amounts: Record<string, bigint> = {}, defaultAmount = 100000000n) {
+  rpc.multicall.mockImplementation(async (_chain, calls) => calls.map(({ label }) => ({
+    label, success: true, returnData: word(label.endsWith(":decimals") ? 6n : amounts[label] ?? defaultAmount),
+  })));
+}
+
 beforeEach(() => {
-  vi.spyOn(evmRpc, "fetchEvmBlockNumber").mockResolvedValue(102);
-  vi.spyOn(evmRpc, "fetchEvmBlockHeader").mockImplementation(async (_chain, number) => ({ number: number === "finalized" ? 100 : number, timestamp: CLOCK - 60, hash: HASH }));
-  vi.spyOn(evmRpc, "fetchEvmMulticall3Aggregate3AtBlock").mockImplementation(async (_chain, calls) => calls.map(call => ({ label: call.label, success: true, returnData: word(call.label.endsWith(":decimals") ? 6n : 100000000n) })));
-  vi.spyOn(evmRpc, "fetchEvmRpcBatch").mockResolvedValue(["0xde0b6b3a7640000"]);
+  rpc = spyOnEvmRpc();
+  mockFinalizedAt(100, CLOCK - 60);
+  mockHoldings();
   vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("Unexpected network request")));
 });
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
+function header(number = 100, timestamp = CLOCK - 60) {
+  return { number, timestamp, hash: HASH };
+}
+
 /** Headers keep the requested height; "finalized" resolves to `finalized`. Every header carries `timestamp`. */
 function mockFinalizedAt(finalized: number, timestamp: number): void {
-  vi.mocked(evmRpc.fetchEvmBlockHeader).mockImplementation(async (_chain, number) =>
-    ({ number: number === "finalized" ? finalized : number, timestamp, hash: HASH }));
+  rpc.blockHeader.mockImplementation(async (_chain, number) =>
+    header(number === "finalized" ? finalized : number, timestamp));
 }
 
 function mockMissingFinalizedHead(): void {
-  vi.mocked(evmRpc.fetchEvmBlockHeader).mockImplementation(async (_chain, number) =>
-    number === "finalized" ? null : { number, timestamp: CLOCK - 60, hash: HASH });
+  rpc.blockHeader.mockImplementation(async (_chain, number) =>
+    number === "finalized" ? null : header(number));
+}
+
+function addDeployment(plan: ReviewedEconomicSupplyPlan, chainId: string) {
+  const address = `0x${"2".repeat(40)}`;
+  const row = { ...plan.deployments[0]!, deploymentKey: `${chainId}:${address}`, chainId, address };
+  plan.deployments.push(row);
+  return row;
+}
+
+function addEscrow(
+  plan: ReviewedEconomicSupplyPlan,
+  inFlightSource: ReviewedEconomicSupplyPlan["escrows"][number]["inFlightSource"],
+  account: string,
+  receiptChainId = "base",
+  escrowAmount = 20000000n,
+) {
+  const receipt = addDeployment(plan, receiptChainId);
+  plan.accountingFamily = "lock-mint";
+  plan.escrows = [{
+    id: "bridge", canonicalDeploymentKey: plan.deployments[0]!.deploymentKey, account,
+    receiptDeploymentKeys: [receipt.deploymentKey], receiptClaimSources: [], independentReceiptLiability: false, inFlightSource,
+  }];
+  mockHoldings({ bridge: escrowAmount, [receipt.deploymentKey]: 19000000n });
 }
 
 describe("reviewed economic supply observation", () => {
+  it("compares Frax signed E18 rows to exact deployment units without admitting a partial sheet", async () => {
+    const contracts = ACTIVE_META_BY_ID.get("sfrxusd-frax")!.contracts!;
+    const token = (chain: string) => contracts.find(row => row.chain === chain)!;
+    const supply = (chain: string, name: string, tokenQuantityE18: string) => ({
+      chain, tokenAddress: token(chain).address, contractAddress: token(chain).address, address: "",
+      tokenSymbol: "sfrxUSD", category: "liability:remaining_frax_supply", tokenQuantityE18,
+      description: `Total supply of sfrxUSD on ${name}`, tokenQuantity: 1,
+    });
+    const remote = supply("fraxtal", "solana (LayerZero EID 30168)", "123000000000");
+    const eth = supply("ethereum", "ethereum", "100000000000000000001");
+    const bridge = { ...eth, address: "0x34C0bD5877A5Ee7099D0f5688D65F4bB9158BDE2", description: "L1 bridge", tokenQuantityE18: "-99999999999999999999" };
+    const rows = [remote, bridge, supply("fraxtal", "celo (LayerZero EID 30125)", "7"), eth, supply("fraxtal", "fraxtal", "0")];
+    const capture = (chain: string, rawTokenUnits: string) => ({
+      deploymentKey: `${chain}:${token(chain).address}`, status: "accepted" as const, rawTokenUnits,
+      decimals: token(chain).decimals, blockNumber: "10", observedAtSec: CLOCK,
+    });
+    const sol = capture("solana", "123");
+    const run = (liabilities: unknown[], asOfTimestamp: string | null, observations = [sol, capture("ethereum", "100000000000000000000")]) => {
+      vi.mocked(fetch).mockResolvedValueOnce(Response.json({ asOfBlock: { ethereum: 10, fraxtal: 20 }, asOfTimestamp, liabilities }));
+      return readSfrxUsd({ clockSec: CLOCK, observations, signal: new AbortController().signal });
+    };
+    const iso = (offset = 0) => new Date((CLOCK + offset) * 1000).toISOString();
+    const now = iso();
+    const report = await run(rows, now);
+    expect(JSON.parse(JSON.stringify(report))).toMatchObject({
+      status: "blocked", comparable: 2, exact: 1, source: { sourceObservedAtSec: CLOCK, responseSha256: expect.stringMatching(/^[a-f0-9]{64}$/) },
+      reportedTotalsE18: { native: eth.tokenQuantityE18, remote: "123000000007", deductions: bridge.tokenQuantityE18, net: "123000000009" },
+    });
+    const deployment = (chain: string) => report.deployments.find(row => row.chain === chain);
+    expect(deployment("ethereum")).toMatchObject({ deltaE18: "1", reasons: ["quantity-mismatch"] });
+    expect(deployment("solana")).toMatchObject({ eid: 30168, deltaE18: "0", reasons: [] });
+    expect(deployment("celo")).toMatchObject({ eid: 30125, reported: { tokenQuantityE18: "7" }, deploymentKey: null });
+    expect(deployment("somnia")).toMatchObject({ eid: 30380, reported: null, deltaE18: null });
+    expect(report.deployments.filter(row => row.deploymentKey && row.eid === null).map(row => row.chain)).toEqual(["ethereum", "fraxtal"]);
+    for (const [change, reason] of [
+      [{ tokenQuantityE18: 123 }, "invalid-sheet"], [{ tokenQuantityE18: "-1" }, "unrecognized-liability"],
+      [{ tokenAddress: eth.tokenAddress }, "token-identity-mismatch"], [{ description: remote.description.replace("30168", "30125") }, "eid-chain-mismatch"],
+      [{ description: remote.description.replace("30168", "39999") }, "unknown-eid"], [{}, "duplicate-supply"],
+    ] as const) {
+      const invalid = await run([...rows, { ...remote, ...change }], now);
+      expect(invalid.blockers).toContain(reason);
+      expect(invalid.reportedTotalsE18).toBeNull();
+    }
+    expect((await run(rows, null, [sol, sol])).blockers).toEqual(expect.arrayContaining(["duplicate-observation", "invalid-source-clock"]));
+    expect((await run(rows, iso(1), [{ ...sol, decimals: 18 }])).blockers)
+      .toEqual(expect.arrayContaining(["future-source-clock", "invalid-observation"]));
+    expect((await run(rows, iso(-report.observationMaxAgeSec - 1))).blockers)
+      .toEqual(expect.arrayContaining(["stale-source-clock", "source-observation-skew"]));
+  });
   it("journals typed body rejection and bounded exact leaf provenance without changing old IDs", () => {
     const payload: SupplyAttributionJournalV1Payload = { schemaVersion: 1, lane: "supply-attribution", assetId: "alpha", attemptId: "attempt", sourceId: "reviewed.economic-deployment-partition.v1", sourceOriginClass: "issuer-disclosure-plus-onchain", baseInputGenerationId: "input", sourceGeneration: "source", registryFingerprint: "a".repeat(64), routeInventoryDigest: null, attemptCode: "supply-attribution.collector.attempted", admissionCode: admissionCodeForSupplyAttributionRejection("observer-body-over-cap"), fallbackCode: "supply-attribution.fallback.aggregate-only", rejectionCode: "observer-body-over-cap", attemptedAtSec: CLOCK, completedAtSec: CLOCK, scoringClockSec: CLOCK, sourceObservedAtSec: null, failedRouteId: "route", contentSha256: null };
     let diagnostic: SupplyAttributionAttemptDiagnostic | undefined;
@@ -102,35 +198,37 @@ describe("reviewed economic supply observation", () => {
   it("admits a pinned EVM supply with its rechecked block identity and conserved allocation", async () => {
     const f = fixture();
     const result = await f.run();
-    expect(result.status).toBe("accepted");
-    if (result.status !== "accepted") throw new Error("Expected accepted partition");
+    assert(result.status === "accepted");
     expect(result.attribution.observations).toEqual([expect.objectContaining({ deploymentKey: f.plan.deployments[0]!.deploymentKey, amount: "100000000", anchor: "100", anchorHash: HASH, observedAtSec: CLOCK - 60 })]);
     expect(result.attribution.deployments[0]!.currentSupplyUsd).toBe(100);
     expect(result.attribution.unattributedSupplyUsd).toBe(0);
     // Reviewed safety lag is not an authenticated finalized head.
-    expect(vi.mocked(evmRpc.fetchEvmMulticall3Aggregate3AtBlock).mock.calls[0][3]?.recentStatePin).toBeUndefined();
+    expect(rpc.multicall.mock.calls[0][3]?.recentStatePin).toBeUndefined();
   });
   it("passes the observed chain head to numbered header searches", async () => {
     const f = fixture();
     expect((await f.run()).status).toBe("accepted");
-    expect(evmRpc.fetchEvmBlockHeader).toHaveBeenCalledWith("ethereum", 100,
+    expect(rpc.blockHeader).toHaveBeenCalledWith("ethereum", 100,
       expect.objectContaining({ observedHeadBlock: 102 }));
   });
-  it("passes the observed chain head to the finalized-preferred canonical recheck", async () => {
+  function finalizedPreferredFixture() {
     const f = fixture();
     f.plan.deployments[0]!.read = { kind: "evm-total-supply", safeBlockLag: 15059, pinPolicy: "finalized-preferred" };
-    vi.mocked(evmRpc.fetchEvmBlockNumber).mockResolvedValue(20000);
+    rpc.blockNumber.mockResolvedValue(20000);
+    return f;
+  }
+
+  it("passes the observed chain head to the finalized-preferred canonical recheck", async () => {
+    const f = finalizedPreferredFixture();
     mockFinalizedAt(19000, CLOCK - 900);
     expect((await f.run()).status).toBe("accepted");
-    expect(evmRpc.fetchEvmBlockHeader).toHaveBeenCalledWith("ethereum", 19000,
+    expect(rpc.blockHeader).toHaveBeenCalledWith("ethereum", 19000,
       expect.objectContaining({ observedHeadBlock: 20000 }));
   });
 
   it("replaces the reviewed heuristic with authenticated finalized state, never a latest substitution", async () => {
-    const f = fixture();
-    f.plan.deployments[0]!.read = { kind: "evm-total-supply", safeBlockLag: 15059, pinPolicy: "finalized-preferred" };
-    vi.mocked(evmRpc.fetchEvmBlockNumber).mockResolvedValue(20000);
-    vi.mocked(evmRpc.fetchEvmBlockHeader).mockImplementation(async (_chain, number) => {
+    const f = finalizedPreferredFixture();
+    rpc.blockHeader.mockImplementation(async (_chain, number) => {
       const height = number === "finalized" ? 19000 : number;
       return { number: height, hash: HASH, timestamp: height === 4941 ? CLOCK - 1847 : CLOCK - 900 };
     });
@@ -140,23 +238,13 @@ describe("reviewed economic supply observation", () => {
       aggregate: { observedAtSec: CLOCK - 60 },
       observations: [expect.objectContaining({ anchor: "19000", observedAtSec: CLOCK - 900 })],
     } });
-    expect(evmRpc.fetchEvmBlockHeader).not.toHaveBeenCalledWith("ethereum", 4941, expect.anything());
+    expect(rpc.blockHeader).not.toHaveBeenCalledWith("ethereum", 4941, expect.anything());
   });
-  it("retains the reviewed lag fallback when finalized proof is unavailable", async () => {
+  it.each(["missing", "stale"])("retains reviewed lag when optional finalized proof is %s", async failure => {
     const f = fixture();
     f.plan.deployments[0]!.read = { kind: "evm-total-supply", safeBlockLag: 2, pinPolicy: "finalized-preferred" };
-    mockMissingFinalizedHead();
-    expect(await f.run()).toMatchObject({ status: "accepted", attribution: {
-      observations: [expect.objectContaining({ anchor: "100" })],
-    } });
-    expect(vi.mocked(evmRpc.fetchEvmMulticall3Aggregate3AtBlock).mock.calls[0][3]?.recentStatePin).toBeUndefined();
-    expect(evmRpc.fetchEvmBlockHeader).toHaveBeenCalledWith("ethereum", "finalized",
-      expect.objectContaining({ chainRpcs: f.chainRpcs, signal: undefined, minTimestampSec: expect.any(Number) }));
-  });
-  it("falls back to the reviewed lag when optional finalized proof is stale", async () => {
-    const f = fixture();
-    f.plan.deployments[0]!.read = { kind: "evm-total-supply", safeBlockLag: 2, pinPolicy: "finalized-preferred" };
-    vi.mocked(evmRpc.fetchEvmBlockHeader).mockImplementation(async (_chain, number) => ({
+    if (failure === "missing") mockMissingFinalizedHead();
+    else rpc.blockHeader.mockImplementation(async (_chain, number) => ({
       number: number === "finalized" ? 90 : number,
       timestamp: number === "finalized" || number === 90 ? CLOCK - 3600 : CLOCK - 60,
       hash: HASH,
@@ -164,23 +252,23 @@ describe("reviewed economic supply observation", () => {
     expect(await f.run()).toMatchObject({ status: "accepted", attribution: {
       observations: [expect.objectContaining({ anchor: "100", observedAtSec: CLOCK - 60 })],
     } });
-    expect(evmRpc.fetchEvmBlockHeader).toHaveBeenCalledWith("ethereum", "finalized",
-      expect.objectContaining({ minTimestampSec: expect.any(Number) }));
-    expect(vi.mocked(evmRpc.fetchEvmMulticall3Aggregate3AtBlock).mock.calls[0][3]?.recentStatePin).toBeUndefined();
+    expect(rpc.blockHeader).toHaveBeenCalledWith("ethereum", "finalized",
+      expect.objectContaining({ chainRpcs: f.chainRpcs, signal: undefined, minTimestampSec: expect.any(Number) }));
+    expect(rpc.multicall.mock.calls[0][3]?.recentStatePin).toBeUndefined();
   });
   it.each([1847, 1790])("rejects %is-old pins without enough capture headroom before reading quantities", async age => {
     const f = fixture();
     mockFinalizedAt(100, CLOCK - age);
     const result = await observeReviewedEconomicDeploymentPartitionAttempt({ ...f, assetDeadlineMs: Date.now() + 30_000 });
     expect(result).toMatchObject({ status: "rejected" });
-    expect(evmRpc.fetchEvmMulticall3Aggregate3AtBlock).not.toHaveBeenCalled();
+    expect(rpc.multicall).not.toHaveBeenCalled();
   });
   it("ages original observations through final derivation instead of renewing their clocks", async () => {
     const f = fixture();
     let elapsed = 0;
     vi.spyOn(Date, "now").mockImplementation(() => CLOCK * 1000 + elapsed);
     mockFinalizedAt(100, CLOCK - 1790);
-    vi.mocked(evmRpc.fetchEvmMulticall3Aggregate3AtBlock).mockImplementation(async (_chain, calls) => {
+    rpc.multicall.mockImplementation(async (_chain, calls) => {
       elapsed = 20_000;
       return calls.map(call => ({ label: call.label, success: true, returnData: word(call.label.endsWith(":decimals") ? 6n : 100000000n) }));
     });
@@ -188,25 +276,17 @@ describe("reviewed economic supply observation", () => {
   });
   it("batches same-chain supplies and balance exclusions at one pin without mixing amounts", async () => {
     const f = fixture();
-    const first = f.plan.deployments[0]!;
-    const second = { ...first, deploymentKey: `ethereum:0x${"2".repeat(40)}`, address: `0x${"2".repeat(40)}` };
-    f.plan.deployments.push(second);
+    const second = addDeployment(f.plan, "ethereum");
     f.plan.exclusions = [{ id: "treasury", deploymentKey: second.deploymentKey, account: `0x${"3".repeat(40)}` }];
-    vi.mocked(evmRpc.fetchEvmMulticall3Aggregate3AtBlock).mockImplementation(async (_chain, calls) =>
-      calls.map(call => ({ label: call.label, success: true, returnData: word(
-        call.label.endsWith(":decimals") ? 6n : call.label === first.deploymentKey ? 100000000n :
-          call.label === "treasury" ? 100000000n : 1000000000n,
-      ) })),
-    );
+    mockHoldings({ [f.plan.deployments[0]!.deploymentKey]: 100000000n, treasury: 100000000n }, 1000000000n);
     const result = await f.run();
-    expect(result.status).toBe("accepted");
-    if (result.status !== "accepted") throw new Error("Expected accepted batch partition");
+    assert(result.status === "accepted");
     expect(result.attribution.deployments.map(row => row.currentSupplyUsd)).toEqual([10, 90]);
     expect(result.attribution.observations.map(row => row.amount)).toEqual(["100000000", "1000000000", "100000000"]);
     expect(new Set(result.attribution.observations.map(row => row.anchorHash))).toEqual(new Set([HASH]));
-    expect(evmRpc.fetchEvmMulticall3Aggregate3AtBlock).toHaveBeenCalledTimes(1);
-    expect(vi.mocked(evmRpc.fetchEvmMulticall3Aggregate3AtBlock).mock.calls[0][1]).toHaveLength(6);
-    expect(vi.mocked(evmRpc.fetchEvmMulticall3Aggregate3AtBlock).mock.calls[0][3])
+    expect(rpc.multicall).toHaveBeenCalledTimes(1);
+    expect(rpc.multicall.mock.calls[0][1]).toHaveLength(6);
+    expect(rpc.multicall.mock.calls[0][3])
       .toMatchObject({ stateBlockHash: HASH, multicallFallbackBlockHash: HASH });
   });
 
@@ -216,7 +296,7 @@ describe("reviewed economic supply observation", () => {
       f.plan.deployments.push({ ...first, deploymentKey: `base:${first.address}`, chainId: "base" });
       const oldest = CLOCK - (scenario === "stale oldest pin" ? 1801 + BASE_FINALITY_MARGIN_SEC : 300);
       const target = oldest + 120;
-      vi.mocked(evmRpc.fetchEvmBlockHeader).mockImplementation(async (chain, number) => {
+      rpc.blockHeader.mockImplementation(async (chain, number) => {
         const height = number === "finalized" ? 100 : number;
         if (chain === "base" && height !== 100 && scenario === "lookup unavailable") return null;
         return {
@@ -228,7 +308,7 @@ describe("reviewed economic supply observation", () => {
       const result = await f.run();
       if (scenario !== "coherent") {
         expect(result.status).toBe("rejected");
-        if (scenario !== "stale oldest pin") expect(evmRpc.fetchEvmMulticall3Aggregate3AtBlock).not.toHaveBeenCalled();
+        if (scenario !== "stale oldest pin") expect(rpc.multicall).not.toHaveBeenCalled();
         return;
       }
       expect(result).toMatchObject({ status: "accepted", attribution: {
@@ -238,11 +318,11 @@ describe("reviewed economic supply observation", () => {
           expect.objectContaining({ anchor: "92", observedAtSec: target - 72 }),
         ],
       } });
-      expect(vi.mocked(evmRpc.fetchEvmMulticall3Aggregate3AtBlock).mock.calls.map(call => [call[0], call[2]]))
+      expect(rpc.multicall.mock.calls.map(call => [call[0], call[2]]))
         .toEqual([["ethereum", 100], ["base", 92]]);
       // Stop at the first in-window header and reuse it for the state reads;
       // the only repeat of that number is the mandatory final reorg check.
-      expect(vi.mocked(evmRpc.fetchEvmBlockHeader).mock.calls
+      expect(rpc.blockHeader.mock.calls
         .filter(([chain]) => chain === "base").map(([, number]) => number))
         .toEqual([100, 99, 98, 96, 92, 92]);
     },
@@ -250,17 +330,15 @@ describe("reviewed economic supply observation", () => {
 
   it("rejects the exact failed batch leaf, never treating its unavailable amount as zero", async () => {
     const f = fixture();
-    const first = f.plan.deployments[0]!;
-    const second = { ...first, deploymentKey: `ethereum:0x${"2".repeat(40)}`, address: `0x${"2".repeat(40)}` };
-    f.plan.deployments.push(second);
-    vi.mocked(evmRpc.fetchEvmMulticall3Aggregate3AtBlock).mockImplementation(async (_chain, calls) =>
+    const second = addDeployment(f.plan, "ethereum");
+    rpc.multicall.mockImplementation(async (_chain, calls) =>
       calls.map(call => ({ label: call.label, success: call.label !== second.deploymentKey,
         returnData: word(call.label.endsWith(":decimals") ? 6n : 100000000n) })),
     );
     expect(await f.run()).toEqual({
       status: "rejected", rejectionCode: "deployment-state-unavailable", failedRouteId: second.deploymentKey,
     });
-    expect(evmRpc.fetchEvmMulticall3Aggregate3AtBlock).toHaveBeenCalledTimes(1);
+    expect(rpc.multicall).toHaveBeenCalledTimes(1);
   });
 
   it("admits pre-capture state newer than the previous source clock without redating its source", async () => {
@@ -281,42 +359,46 @@ describe("reviewed economic supply observation", () => {
 
   it("fails closed when a reviewed deployment observer throws", async () => {
     const f = fixture();
-    vi.mocked(evmRpc.fetchEvmBlockNumber).mockRejectedValue(new Error("RPC unavailable"));
+    rpc.blockNumber.mockRejectedValue(new Error("RPC unavailable"));
     expect(await f.run()).toEqual({ status: "rejected", rejectionCode: "deployment-state-unavailable", failedRouteId: f.plan.deployments[0]!.deploymentKey });
   });
 
   it.each(["hash", "timestamp", "missing"])("rejects a changed %s on the pinned block recheck", async change => {
     const f = fixture();
-    vi.mocked(evmRpc.fetchEvmBlockHeader).mockResolvedValueOnce({ number: 100, timestamp: CLOCK - 60, hash: HASH }).mockResolvedValueOnce(change === "missing" ? null : { number: 100, timestamp: CLOCK - (change === "timestamp" ? 61 : 60), hash: change === "hash" ? `0x${"b".repeat(64)}` : HASH });
+    rpc.blockHeader.mockResolvedValueOnce(header()).mockResolvedValueOnce(change === "missing" ? null : { number: 100, timestamp: CLOCK - (change === "timestamp" ? 61 : 60), hash: change === "hash" ? `0x${"b".repeat(64)}` : HASH });
     expect(await f.run()).toEqual({ status: "rejected", rejectionCode: "deployment-state-invalid", failedRouteId: "anchor:ethereum" });
   });
 
   it.each(["malformed", "oversized", "wrong decimals", "failed call"])("fails closed on %s EVM results", async failure => {
     const f = fixture();
-    vi.mocked(evmRpc.fetchEvmMulticall3Aggregate3AtBlock).mockResolvedValue([{ label: "supply", success: failure !== "failed call", returnData: failure === "malformed" ? "0xzz" : failure === "oversized" ? `0x${"1".repeat(66)}` : word(100000000n) }, { label: "decimals", success: true, returnData: word(failure === "wrong decimals" ? 18n : 6n) }]);
+    rpc.multicall.mockResolvedValue([{ label: "supply", success: failure !== "failed call", returnData: failure === "malformed" ? "0xzz" : failure === "oversized" ? `0x${"1".repeat(66)}` : word(100000000n) }, { label: "decimals", success: true, returnData: word(failure === "wrong decimals" ? 18n : 6n) }]);
     expect(await f.run()).toEqual({ status: "rejected", rejectionCode: "deployment-state-unavailable", failedRouteId: f.plan.deployments[0]!.deploymentKey });
   });
 
   it("rejects unavailable safe heads, missing aggregate clocks and unreviewed assets", async () => {
     const f = fixture();
-    vi.mocked(evmRpc.fetchEvmBlockNumber).mockResolvedValue(1);
+    rpc.blockNumber.mockResolvedValue(1);
     expect(await f.run()).toMatchObject({ status: "rejected", rejectionCode: "deployment-state-unavailable" });
     f.fixedInput.aggregateCirculatingById.alpha!.observedAtSec = null;
     expect(await f.run()).toEqual({ status: "rejected", rejectionCode: "packet-reconciliation-failed", failedRouteId: null });
     expect(await observeReviewedEconomicDeploymentPartitionAttempt({ ...f, assetId: "unreviewed" })).toEqual({ status: "rejected", rejectionCode: "route-inventory-unavailable", failedRouteId: null });
   });
 
-  it("reads reviewed nested API price and conversion amounts and retains their provenance", async () => {
+  function apiFixture() {
     const f = fixture();
     f.plan.referencePriceSource = apiSource("reference");
+    return f;
+  }
+
+  it("reads reviewed nested API price and conversion amounts and retains their provenance", async () => {
+    const f = apiFixture();
     f.plan.conversionSources = [apiSource("conversion")];
     f.plan.deployments[0]!.claimUnit = "shares";
     f.plan.deployments[0]!.conversionSourceId = "conversion";
     const text = JSON.stringify(apiBody("1.25"));
     vi.mocked(fetch).mockImplementation(async () => new Response(text));
     const result = await f.run();
-    expect(result.status).toBe("accepted");
-    if (result.status !== "accepted") throw new Error("Expected accepted partition");
+    assert(result.status === "accepted");
     expect(result.attribution.referencePrice).toEqual({ sourceId: "reference", value: "1.25", observedAtSec: CLOCK - 60, sourceGeneration: "issuer-snapshot", responseSha256: sha256Hex(text) });
     expect(result.attribution.conversions[0]).toMatchObject({ sourceId: "conversion", value: "1.25" });
   });
@@ -328,8 +410,8 @@ describe("reviewed economic supply observation", () => {
     f.plan.conversionSources = [{ kind: "evm-erc4626-convert-to-assets", sourceId: "vault-nav",
       chainId: row.chainId, vaultAddress: row.address!, vaultRuntimeCodeSha256: sha256Hex("0x6000"),
       immutable: true, assetAddress, shareDecimals: 6, assetDecimals: 18 }];
-    const state = ["0x6000", `0x${assetAddress.slice(2).padStart(64, "0")}`, word(6n), word(18n), word(1067335739311306659n)];
-    vi.mocked(evmRpc.fetchEvmRpcBatch).mockResolvedValue(state);
+    const state = ["0x6000", addressWord(assetAddress), word(6n), word(18n), word(1067335739311306659n)];
+    rpc.batch.mockResolvedValue(state);
     return { ...f, state };
   }
 
@@ -337,14 +419,13 @@ describe("reviewed economic supply observation", () => {
     const f = erc4626Fixture();
     expect(ReviewedEconomicSupplyPlanSchema.safeParse(f.plan).success).toBe(true);
     const result = await f.run();
-    expect(result.status).toBe("accepted");
-    if (result.status !== "accepted") throw new Error("Expected exact pinned vault conversion");
+    assert(result.status === "accepted");
     expect(result.attribution.conversions).toEqual([expect.objectContaining({
       value: "1.067335739311306659", observedAtSec: CLOCK - 60,
       sourceGeneration: `ethereum:100:${HASH}`, erc4626Proof: { anchor: 100, anchorHash: HASH, assets: "1067335739311306659" },
     })]);
     expect(result.attribution.deployments[0]!.currentSupplyUsd).toBe(100);
-    const calls = vi.mocked(evmRpc.fetchEvmRpcBatch).mock.calls[0][1];
+    const calls = rpc.batch.mock.calls[0][1];
     expect(calls).toHaveLength(5);
     expect(calls.every(call => JSON.stringify(call.params[call.params.length - 1]) === JSON.stringify({ blockHash: HASH, requireCanonical: true }))).toBe(true);
     expect(calls[4].params[0]).toEqual({ to: f.plan.deployments[0]!.address,
@@ -360,21 +441,21 @@ describe("reviewed economic supply observation", () => {
     if (failure === "asset decimals") f.state[3] = word(6n);
     if (failure === "zero") f.state[4] = word(0n);
     if (failure === "malformed") f.state[4] = "0x1";
-    if (failure === "missing") vi.mocked(evmRpc.fetchEvmRpcBatch).mockResolvedValue(null);
-    if (failure === "revert") vi.mocked(evmRpc.fetchEvmRpcBatch).mockRejectedValue(new Error("RPC reverted"));
-    if (failure === "stale") vi.mocked(evmRpc.fetchEvmBlockHeader).mockResolvedValue({ number: 100, hash: HASH, timestamp: CLOCK - 1801 });
+    if (failure === "missing") rpc.batch.mockResolvedValue(null);
+    if (failure === "revert") rpc.batch.mockRejectedValue(new Error("RPC reverted"));
+    if (failure === "stale") rpc.blockHeader.mockResolvedValue({ number: 100, hash: HASH, timestamp: CLOCK - 1801 });
     expect(await f.run()).toMatchObject({ status: "rejected" });
     expect(fetch).not.toHaveBeenCalled();
   });
 
   it.each(["1e3", "-1", "0", "9".repeat(400)])("rejects invalid reviewed API amount %s", async amount => {
-    const f = fixture(); f.plan.referencePriceSource = apiSource("reference");
+    const f = apiFixture();
     vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify(apiBody(amount))));
     expect(await f.run()).toMatchObject({ status: "rejected", rejectionCode: "packet-reconciliation-failed" });
   });
 
   it.each([undefined, CLOCK - 86400, CLOCK + 1])("rejects missing, stale or future API observation time %s", async time => {
-    const f = fixture(); f.plan.referencePriceSource = apiSource("reference");
+    const f = apiFixture();
     const body = apiBody(); body.data.observedAt = time;
     vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify(body)));
     expect(await f.run()).toMatchObject({ status: "rejected", rejectionCode:
@@ -382,21 +463,21 @@ describe("reviewed economic supply observation", () => {
   });
 
   it.each(["malformed JSON", "HTTP error"])("fails closed on reviewed API %s", async failure => {
-    const f = fixture(); f.plan.referencePriceSource = apiSource("reference");
+    const f = apiFixture();
     vi.mocked(fetch).mockResolvedValue(failure === "malformed JSON" ? new Response("{") : new Response(JSON.stringify(apiBody()), { status: 503 }));
     expect(await f.run()).toMatchObject({ status: "rejected", rejectionCode: failure === "malformed JSON" ? "deployment-state-unavailable" : "packet-reconciliation-failed" });
   });
   it("accepts an API body exactly at its UTF-8 ceiling without changing its hash", async () => {
-    const f = fixture(); f.plan.referencePriceSource = apiSource("reference");
+    const f = apiFixture();
     const body = JSON.stringify(apiBody()), text = body + " ".repeat(ECONOMIC_SUPPLY_BODY_CAPS.conversion - body.length);
     vi.mocked(fetch).mockResolvedValue(new Response(text));
     const result = await f.run();
-    expect(result.status).toBe("accepted");
-    if (result.status === "accepted") expect(result.attribution.referencePrice.responseSha256).toBe(sha256Hex(text));
+    assert(result.status === "accepted");
+    expect(result.attribution.referencePrice.responseSha256).toBe(sha256Hex(text));
   });
 
   it.each(["declared", "streamed"])("rejects %s API overflow with cancellation and typed provenance", async mode => {
-    const f = fixture(); f.plan.referencePriceSource = apiSource("reference");
+    const f = apiFixture();
     const cancel = vi.fn(), onDiagnostic = vi.fn();
     const body = new ReadableStream<Uint8Array>({ start(controller) { if (mode === "streamed") controller.enqueue(new TextEncoder().encode("é".repeat(ECONOMIC_SUPPLY_BODY_CAPS.conversion / 2 + 1))); }, cancel });
     const response = new Response(body, { headers: mode === "declared" ? { "Content-Length": String(ECONOMIC_SUPPLY_BODY_CAPS.conversion + 1) } : { "Content-Length": "1" } });
@@ -408,7 +489,7 @@ describe("reviewed economic supply observation", () => {
   });
 
   it("cancels an API HTTP error before decoding its body", async () => {
-    const f = fixture(); f.plan.referencePriceSource = apiSource("reference");
+    const f = apiFixture();
     const cancel = vi.fn(), response = new Response(new ReadableStream({ cancel }), { status: 503 });
     const text = vi.spyOn(response, "text"); vi.mocked(fetch).mockResolvedValue(response);
     expect(await f.run()).toMatchObject({ status: "rejected", rejectionCode: "packet-reconciliation-failed" });
@@ -422,110 +503,65 @@ describe("reviewed economic supply observation", () => {
     f.plan.exclusions = [{ id: "treasury", deploymentKey: row.deploymentKey, account: `0x${"3".repeat(40)}` }];
     f.plan.liabilityInFlightSource = apiSource("pending");
     vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify(apiBody("1000000"))));
-    vi.mocked(evmRpc.fetchEvmMulticall3Aggregate3AtBlock).mockImplementation(async (_chain, calls) => calls.map(call => ({ label: call.label, success: true, returnData: word(call.label.endsWith(":decimals") ? 6n : call.label === "treasury" ? 20000000n : 100000000n) })));
+    mockHoldings({ treasury: 20000000n });
     const result = await f.run();
-    expect(result.status).toBe("accepted");
-    if (result.status !== "accepted") throw new Error("Expected accepted partition");
+    assert(result.status === "accepted");
     expect(result.attribution.deployments[0]!.currentSupplyUsd).toBeCloseTo(100 * 80 / 81);
     expect(result.attribution.unattributedSupplyUsd).toBeCloseTo(100 / 81);
     expect(result.attribution.inFlight[0]).toMatchObject({ id: "in-flight:liability", amount: "1000000" });
   });
 
   function pendingFixture(pendingAmount = 1000000n, escrowAmount = 20000000n, receiptChainId = "base") {
-    const f = fixture(), canonical = f.plan.deployments[0]!;
-    const receipt = { ...canonical, deploymentKey: `${receiptChainId}:0x${"2".repeat(40)}`, chainId: receiptChainId, address: `0x${"2".repeat(40)}` };
-    f.plan.deployments.push(receipt);
-    f.plan.accountingFamily = "lock-mint";
+    const f = fixture();
     const messageId = `0x${"f".repeat(64)}`;
-    f.plan.escrows = [{ id: "bridge", canonicalDeploymentKey: canonical.deploymentKey, account: `0x${"3".repeat(40)}`,
-      receiptDeploymentKeys: [receipt.deploymentKey], receiptClaimSources: [], independentReceiptLiability: false,
-      inFlightSource: { kind: "evm-pending-state", sourceId: "pending", chainId: "ethereum", bridgeAddress: `0x${"3".repeat(40)}`,
-        bridgeRuntimeCodeSha256: sha256Hex("0x6000"), finality: "finalized", messageCountSelector: "0x11111111",
-        messageIdSelector: "0x22222222", pendingAmountSelector: "0x33333333", messageIds: [messageId] } }];
-    vi.mocked(evmRpc.fetchEvmMulticall3Aggregate3AtBlock).mockImplementation(async (_chain, calls) =>
-      calls.map(call => ({ label: call.label, success: true, returnData: word(call.label.endsWith(":decimals") ? 6n :
-        call.label === "bridge" ? escrowAmount : call.label === receipt.deploymentKey ? 19000000n : 100000000n) })));
-    vi.mocked(evmRpc.fetchEvmRpcBatch).mockImplementation(async (_chain, calls) =>
+    const bridgeAddress = `0x${"3".repeat(40)}`;
+    addEscrow(f.plan, {
+      kind: "evm-pending-state", sourceId: "pending", chainId: "ethereum", bridgeAddress,
+      bridgeRuntimeCodeSha256: sha256Hex("0x6000"), finality: "finalized", messageCountSelector: "0x11111111",
+      messageIdSelector: "0x22222222", pendingAmountSelector: "0x33333333", messageIds: [messageId],
+    }, bridgeAddress, receiptChainId, escrowAmount);
+    rpc.batch.mockImplementation(async (_chain, calls) =>
       calls[0]!.method === "eth_getCode" ? ["0x6000", word(1n)] : [messageId, word(pendingAmount)]);
     return f;
   }
 
   it("conserves independently observed finalized pending messages without counting them as free float", async () => {
     const result = await pendingFixture().run();
-    expect(result.status).toBe("accepted");
-    expect(evmRpc.fetchEvmBlockHeader).toHaveBeenCalledWith("ethereum", "finalized",
+    assert(result.status === "accepted");
+    expect(rpc.blockHeader).toHaveBeenCalledWith("ethereum", "finalized",
       expect.objectContaining({ minBlockNumber: 100 }));
-    if (result.status !== "accepted") throw new Error("Expected accepted partition");
     expect(result.attribution.deployments.map(row => row.currentSupplyUsd)).toEqual([80, 19]);
     expect(result.attribution.unattributedSupplyUsd).toBe(1);
     expect(result.attribution.inFlight[0]).toMatchObject({ amount: "1000000", anchor: "100", anchorHash: HASH });
   });
-  it("requires mandatory finalized heads to remain fresh through the admitted capture window", async () => {
-    vi.spyOn(Date, "now").mockReturnValue(CLOCK * 1000);
-    const f = pendingFixture(undefined, undefined, "polygon");
-    const result = await observeReviewedEconomicDeploymentPartitionAttempt({
-      ...f, assetDeadlineMs: CLOCK * 1000 + 30_000,
-    });
-    expect(result.status).toBe("accepted");
-    expect(evmRpc.fetchEvmBlockHeader).toHaveBeenCalledWith("ethereum", "finalized",
-      { chainRpcs: f.chainRpcs, signal: undefined, minTimestampSec: CLOCK + 30 - 1800 });
-  });
-  it("widens the whole coherent pin set by its largest reviewed finality margin", async () => {
-    vi.spyOn(Date, "now").mockReturnValue(CLOCK * 1000);
-    const f = pendingFixture();
-    // A pin captured by the previous run's finalized heads is ~1806 s old once the reserve is added.
-    mockFinalizedAt(100, CLOCK - 1776);
-    const result = await observeReviewedEconomicDeploymentPartitionAttempt({
-      ...f, assetDeadlineMs: CLOCK * 1000 + 30_000,
-    });
-    expect(result.status).toBe("accepted");
-    expect(evmRpc.fetchEvmBlockHeader).toHaveBeenCalledWith("ethereum", "finalized",
-      { chainRpcs: f.chainRpcs, signal: undefined, minTimestampSec: CLOCK + 30 - 1800 - BASE_FINALITY_MARGIN_SEC });
-  });
-  it("rejects a margin-chain pin set beyond the base window plus its finality margin", async () => {
-    vi.spyOn(Date, "now").mockReturnValue(CLOCK * 1000);
-    const f = pendingFixture(), onDiagnostic = vi.fn();
-    const pinAgeSec = 1800 + BASE_FINALITY_MARGIN_SEC - 20;
-    mockFinalizedAt(100, CLOCK - pinAgeSec);
-    expect(await observeReviewedEconomicDeploymentPartitionAttempt({
-      ...f, onDiagnostic, assetDeadlineMs: CLOCK * 1000 + 30_000,
-    })).toEqual({ status: "rejected", rejectionCode: "deployment-state-unavailable",
-      failedRouteId: "anchor:ethereum:capture-freshness-window-insufficient" });
-    expect(onDiagnostic).toHaveBeenCalledWith(expect.objectContaining({
-      failurePredicate: "capture-freshness-window-insufficient",
-      operands: { freshnessClock: CLOCK + 30, maxAgeSec: 1800 + BASE_FINALITY_MARGIN_SEC } }));
-    expect(evmRpc.fetchEvmMulticall3Aggregate3AtBlock).not.toHaveBeenCalled();
-  });
+  // Reserve 30s of the entire pin window, including the largest reviewed
+  // finality margin. witry-brix's MegaETH head trailed by about 2010s.
   it.each([
-    ["admits", 2010],
-    ["rejects", 1800 + MEGAETH_FINALITY_MARGIN_SEC - 20],
-  ] as const)("%s a MegaETH finalized pin set %s seconds old under its reviewed margin", async (verdict, pinAgeSec) => {
+    ["polygon", 0, 60, "accepted"],
+    ["polygon", 0, 1790, "rejected"],
+    ["base", BASE_FINALITY_MARGIN_SEC, 1776, "accepted"],
+    ["base", BASE_FINALITY_MARGIN_SEC, 1780 + BASE_FINALITY_MARGIN_SEC, "rejected"],
+    ["megaeth", MEGAETH_FINALITY_MARGIN_SEC, 2010, "accepted"],
+    ["megaeth", MEGAETH_FINALITY_MARGIN_SEC, 1780 + MEGAETH_FINALITY_MARGIN_SEC, "rejected"],
+  ] as const)("%s margin %is, mandatory pin %is old is %s", async (chain, margin, age, verdict) => {
     vi.spyOn(Date, "now").mockReturnValue(CLOCK * 1000);
-    // witry-brix's MegaETH finalized head trailed by ~2010 s; the reserved 30 s capture window still has to fit.
-    const f = pendingFixture(undefined, undefined, "megaeth");
-    mockFinalizedAt(100, CLOCK - pinAgeSec);
+    const f = pendingFixture(undefined, undefined, chain), onDiagnostic = vi.fn();
+    const maxAgeSec = 1800 + margin, freshnessClock = CLOCK + 30;
+    mockFinalizedAt(100, CLOCK - age);
     const result = await observeReviewedEconomicDeploymentPartitionAttempt({
-      ...f, assetDeadlineMs: CLOCK * 1000 + 30_000,
+      ...f, onDiagnostic, assetDeadlineMs: freshnessClock * 1000,
     });
-    if (verdict === "admits") expect(result.status).toBe("accepted");
-    else expect(result).toEqual({ status: "rejected", rejectionCode: "deployment-state-unavailable",
+    expect(rpc.blockHeader).toHaveBeenCalledWith("ethereum", "finalized",
+      { chainRpcs: f.chainRpcs, signal: undefined, minTimestampSec: freshnessClock - maxAgeSec });
+    expect(result.status).toBe(verdict);
+    if (verdict === "accepted") return;
+    expect(result).toEqual({ status: "rejected", rejectionCode: "deployment-state-unavailable",
       failedRouteId: "anchor:ethereum:capture-freshness-window-insufficient" });
-    expect(evmRpc.fetchEvmBlockHeader).toHaveBeenCalledWith("ethereum", "finalized",
-      { chainRpcs: f.chainRpcs, signal: undefined, minTimestampSec: CLOCK + 30 - 1800 - MEGAETH_FINALITY_MARGIN_SEC });
-  });
-  it("rejects mandatory pins before quantities when the reserved capture window would expire them", async () => {
-    vi.spyOn(Date, "now").mockReturnValue(CLOCK * 1000);
-    const f = pendingFixture(undefined, undefined, "polygon"), onDiagnostic = vi.fn();
-    mockFinalizedAt(100, CLOCK - 1790);
-    expect(await observeReviewedEconomicDeploymentPartitionAttempt({
-      ...f, onDiagnostic, assetDeadlineMs: CLOCK * 1000 + 30_000,
-    })).toEqual({ status: "rejected", rejectionCode: "deployment-state-unavailable",
-      failedRouteId: "anchor:ethereum:capture-freshness-window-insufficient" });
-    expect(onDiagnostic.mock.calls).toEqual([[diagnosticFixture({ laneId: null, chainId: "ethereum",
+    expect(onDiagnostic.mock.calls).toEqual([[diagnosticFixture({ chainId: "ethereum",
       phase: "pinning", method: "capture-window", failurePredicate: "capture-freshness-window-insufficient",
-      pinObservedAtSec: CLOCK - 1790, operands: { freshnessClock: CLOCK + 30, maxAgeSec: 1800 } })]]);
-    expect(evmRpc.fetchEvmMulticall3Aggregate3AtBlock).not.toHaveBeenCalled();
-    expect(evmRpc.fetchEvmRpcBatch).not.toHaveBeenCalled();
+      pinObservedAtSec: CLOCK - age, operands: { freshnessClock, maxAgeSec } })]]);
+    expect(rpc.multicall).not.toHaveBeenCalled();
+    expect(rpc.batch).not.toHaveBeenCalled();
   });
   it("keeps enumerable pending state escrow-only and rejects liability admission before acquisition", async () => {
     const f = pendingFixture(), onDiagnostic = vi.fn();
@@ -534,19 +570,19 @@ describe("reviewed economic supply observation", () => {
     expect(await observeReviewedEconomicDeploymentPartitionAttempt({ ...f, onDiagnostic }))
       .toEqual({ status: "rejected", rejectionCode: "route-inventory-unavailable", failedRouteId: null });
     expect(onDiagnostic.mock.calls).toEqual([[diagnosticFixture({ failurePredicate: "route-inventory-unavailable" })]]);
-    expect(evmRpc.fetchEvmBlockNumber).not.toHaveBeenCalled();
-    expect(evmRpc.fetchEvmRpcBatch).not.toHaveBeenCalled();
+    expect(rpc.blockNumber).not.toHaveBeenCalled();
+    expect(rpc.batch).not.toHaveBeenCalled();
   });
   it("propagates only the existing finalized holding pin and original economic clock", async () => {
     const f = pendingFixture();
     expect((await f.run()).status).toBe("accepted");
-    const options = vi.mocked(evmRpc.fetchEvmMulticall3Aggregate3AtBlock).mock.calls[0][3]!;
+    const options = rpc.multicall.mock.calls[0][3]!;
     expect(options.recentStatePin).toEqual({ chainId: "ethereum",
-      header: { number: 100, timestamp: CLOCK - 60, hash: HASH },
-      finalized: { number: 100, timestamp: CLOCK - 60, hash: HASH },
+      header: header(),
+      finalized: header(),
       observedAtSec: CLOCK, maxAgeSec: 1800 + BASE_FINALITY_MARGIN_SEC });
     expect(options.observedHeadBlock).toBe(100);
-    for (const [, , stateOptions] of vi.mocked(evmRpc.fetchEvmRpcBatch).mock.calls) {
+    for (const [, , stateOptions] of rpc.batch.mock.calls) {
       expect(stateOptions?.recentStatePin?.observedAtSec).toBe(CLOCK);
     }
     await expectRecentPinRouting(options);
@@ -555,7 +591,7 @@ describe("reviewed economic supply observation", () => {
   it.each(["missing", "identity", "count", "code", "finalized head unavailable"])("rejects an unavailable or unauthenticated pending %s read", async failure => {
     const f = pendingFixture();
     if (failure === "finalized head unavailable") mockMissingFinalizedHead();
-    else vi.mocked(evmRpc.fetchEvmRpcBatch).mockImplementation(async (_chain, calls) =>
+    else rpc.batch.mockImplementation(async (_chain, calls) =>
       failure === "missing" ? null : calls[0]!.method === "eth_getCode" ?
         [failure === "code" ? "0x6001" : "0x6000", word(failure === "count" ? 2n : 1n)] :
         [word(0n), word(1000000n)]);
@@ -567,13 +603,12 @@ describe("reviewed economic supply observation", () => {
     const source = f.plan.escrows[0]!.inFlightSource!;
     if (!("kind" in source) || source.kind !== "evm-pending-state") throw new Error("Expected enumerable on-chain pending source");
     source.messageIds = [];
-    vi.mocked(evmRpc.fetchEvmRpcBatch).mockResolvedValue(["0x6000", word(0n)]);
+    rpc.batch.mockResolvedValue(["0x6000", word(0n)]);
     const result = await f.run();
-    expect(result.status).toBe("accepted");
-    if (result.status !== "accepted") throw new Error("Expected accepted partition");
+    assert(result.status === "accepted");
     expect(result.attribution.unattributedSupplyUsd).toBe(0);
     expect(result.attribution.inFlight[0]!.amount).toBe("0");
-    vi.mocked(evmRpc.fetchEvmRpcBatch).mockResolvedValue(null);
+    rpc.batch.mockResolvedValue(null);
     expect(await f.run()).toMatchObject({ status: "rejected", rejectionCode: "deployment-state-unavailable" });
   });
 
@@ -583,10 +618,15 @@ describe("reviewed economic supply observation", () => {
     expect(onDiagnostic).toHaveBeenCalledWith(expect.objectContaining({ failurePredicate: "escrow-represented-equals-backing", laneId: "bridge", hardEvidenceFailure: true, operands: { representedNumerator: "19000000", representedDenominator: "1000000", backingNumerator: "20000000", backingDenominator: "1000000", pendingNumerator: "0", pendingDenominator: "1000000" } }));
   });
 
-  it("uses reviewed receipt subsets and API pending amounts to conserve the escrow rather than its gross receipt supply", async () => {
+  function apiEscrowFixture() {
     const f = pendingFixture(), escrow = f.plan.escrows[0]!;
     escrow.receiptClaimSources = [{ deploymentKey: escrow.receiptDeploymentKeys[0]!, source: apiSource("receipt") }];
     escrow.inFlightSource = apiSource("pending");
+    return { f, escrow };
+  }
+
+  it("uses reviewed receipt subsets and API pending amounts to conserve the escrow rather than its gross receipt supply", async () => {
+    const { f, escrow } = apiEscrowFixture();
     vi.mocked(fetch).mockImplementation(async url => new Response(JSON.stringify(apiBody(
       String(url).endsWith("/receipt") ? "19000000" : "1000000",
     ))));
@@ -602,9 +642,7 @@ describe("reviewed economic supply observation", () => {
   });
 
   it.each(["receipt", "pending"])("rejects unavailable API %s accounting instead of replacing it with a residual", async failure => {
-    const f = pendingFixture(), escrow = f.plan.escrows[0]!;
-    escrow.receiptClaimSources = [{ deploymentKey: escrow.receiptDeploymentKeys[0]!, source: apiSource("receipt") }];
-    escrow.inFlightSource = apiSource("pending");
+    const { f, escrow } = apiEscrowFixture();
     vi.mocked(fetch).mockImplementation(async url => String(url).endsWith(`/${failure}`)
       ? new Response("{}", { status: 503 })
       : new Response(JSON.stringify(apiBody("19000000"))));
@@ -636,7 +674,7 @@ describe("reviewed economic supply observation", () => {
       f.plan.escrows[0]!.inFlightSource = source;
     }
     vi.mocked(fetch).mockImplementation(async () => new Response(JSON.stringify({ data: [] })));
-    vi.mocked(evmRpc.fetchEvmRpcBatch).mockImplementation(async (chain, calls) => calls.map(call => {
+    rpc.batch.mockImplementation(async (chain, calls) => calls.map(call => {
       if (call.method === "eth_getCode") return "0x6000";
       const query = call.params[0];
       if (!query || typeof query !== "object" || !("data" in query) || typeof query.data !== "string") {
@@ -644,7 +682,6 @@ describe("reviewed economic supply observation", () => {
       }
       const data = query.data.slice(0, 10);
       const index = chain === "ethereum" ? 0 : 1, local = source.sides[index]!, remote = source.sides[1 - index]!;
-      const addressWord = (value: string) => `0x${value.slice(2).padStart(64, "0")}`;
       if (data === toFunctionSelector("endpoint()")) return addressWord(local.endpointAddress);
       if (data === toFunctionSelector("eid()")) return word(BigInt(local.eid));
       if (data === toFunctionSelector("token()")) return addressWord(local.tokenAddress);
@@ -674,7 +711,7 @@ describe("reviewed economic supply observation", () => {
   });
   it.each([false, true])("caps the shared OFT holding pin at the actual finalized head for liability=%s", async liability => {
     const f = oftFixture(liability);
-    vi.mocked(evmRpc.fetchEvmBlockNumber).mockResolvedValue(110);
+    rpc.blockNumber.mockResolvedValue(110);
     const result = await f.run();
     expect(result).toMatchObject({ status: "accepted", attribution: {
       observations: expect.arrayContaining([expect.objectContaining({ anchor: "100" })]),
@@ -682,7 +719,7 @@ describe("reviewed economic supply observation", () => {
         pins: [expect.objectContaining({ anchor: 100 }), expect.objectContaining({ anchor: 100 })],
       }) })],
     } });
-    expect(evmRpc.fetchEvmBlockHeader).not.toHaveBeenCalledWith(expect.anything(), 108, expect.anything());
+    expect(rpc.blockHeader).not.toHaveBeenCalledWith(expect.anything(), 108, expect.anything());
   });
 
   it("rejects an unavailable finalized OFT head without reading a synthetic zero holding", async () => {
@@ -691,20 +728,20 @@ describe("reviewed economic supply observation", () => {
     expect(await f.run()).toEqual({
       status: "rejected", rejectionCode: "deployment-state-unavailable", failedRouteId: f.plan.deployments[0]!.deploymentKey,
     });
-    expect(evmRpc.fetchEvmMulticall3Aggregate3AtBlock).not.toHaveBeenCalled();
+    expect(rpc.multicall).not.toHaveBeenCalled();
   });
 
   it("retains the escrow OFT history-incomplete cause after successful holding and identity reads", async () => {
-    const f = oftFixture(), original = vi.mocked(evmRpc.fetchEvmRpcBatch).getMockImplementation()!, onDiagnostic = vi.fn();
+    const f = oftFixture(), original = rpc.batch.getMockImplementation()!, onDiagnostic = vi.fn();
     // Keep the source pin beyond eight 1,000,000-block discovery windows.
     // The send occurs after the eight scanned windows. Each empty page has
     // a zero historical outbound counter, authenticating that sparse prefix.
-    vi.mocked(evmRpc.fetchEvmBlockNumber).mockResolvedValue(8_001_002);
-    vi.mocked(evmRpc.fetchEvmBlockHeader).mockImplementation(async (_chain, number) => {
+    rpc.blockNumber.mockResolvedValue(8_001_002);
+    rpc.blockHeader.mockImplementation(async (_chain, number) => {
       const height = number === "finalized" ? 8_001_000 : number;
       return { number: height, timestamp: CLOCK - 60, hash: word(BigInt(height)) };
     });
-    vi.mocked(evmRpc.fetchEvmRpcBatch).mockImplementation(async (chain, calls, options) => {
+    rpc.batch.mockImplementation(async (chain, calls, options) => {
       const results = await original(chain, calls, options);
       if (!results) throw new Error("Expected OFT fixture state");
       return calls.map((call, index) => {
@@ -721,13 +758,13 @@ describe("reviewed economic supply observation", () => {
       status: "rejected", rejectionCode: "deployment-state-unavailable", failedRouteId: "in-flight:bridge:history-incomplete",
     });
     expect(onDiagnostic.mock.calls.every(([diagnostic]) => !diagnostic.hardEvidenceFailure)).toBe(true);
-    expect(evmRpc.fetchEvmMulticall3Aggregate3AtBlock).toHaveBeenCalled();
+    expect(rpc.multicall).toHaveBeenCalled();
     expect(fetch).toHaveBeenCalledTimes(8);
   });
 
   it.each([false, true])("fails closed on unauthenticated OFT runtime for liability=%s", async liability => {
     const f = oftFixture(liability), onDiagnostic = vi.fn(), onPhase = vi.fn();
-    vi.mocked(evmRpc.fetchEvmRpcBatch).mockResolvedValue(["0x6001"]);
+    rpc.batch.mockResolvedValue(["0x6001"]);
     expect(await observeReviewedEconomicDeploymentPartitionAttempt({ ...f, onDiagnostic, onPhase })).toEqual({
       status: "rejected", rejectionCode: "deployment-state-unavailable",
       failedRouteId: liability ? "in-flight:liability:runtime-mismatch" : "in-flight:bridge:runtime-mismatch",
@@ -742,9 +779,9 @@ describe("reviewed economic supply observation", () => {
     ]);
     expect(onPhase.mock.calls.flat()).toEqual(["reference", "holdings", "pinning", "holdings", "holdings",
       ...(liability ? [] : ["holdings"]), "conversions", "pending", "pending-authentication"]);
-    const holdingCallOrder = vi.mocked(evmRpc.fetchEvmMulticall3Aggregate3AtBlock).mock.invocationCallOrder;
+    const holdingCallOrder = rpc.multicall.mock.invocationCallOrder;
     expect(holdingCallOrder[holdingCallOrder.length - 1])
-      .toBeLessThan(vi.mocked(evmRpc.fetchEvmRpcBatch).mock.invocationCallOrder[0]!);
+      .toBeLessThan(rpc.batch.mock.invocationCallOrder[0]!);
   });
 
   function ccipFixture(liability: boolean) {
@@ -769,23 +806,21 @@ describe("reviewed economic supply observation", () => {
 
   it.each([false, true])("caps the shared CCIP holding pin at the actual finalized head for liability=%s instead of rejecting it", async liability => {
     const f = ccipFixture(liability);
-    vi.mocked(evmRpc.fetchEvmBlockNumber).mockResolvedValue(110);
-    vi.mocked(evmRpc.fetchEvmBlockHeader).mockImplementation(async (_chain, number) => ({
-      number: number === "finalized" ? 99 : number, timestamp: CLOCK - 60, hash: HASH,
-    }));
+    rpc.blockNumber.mockResolvedValue(110);
+    mockFinalizedAt(99, CLOCK - 60);
     const result = await f.run();
     // Pins land on the finalized head (99); the CCIP reader then runs past its
     // finality gate, so whatever it reports is no longer `pin-not-finalized`.
     expect(result).not.toMatchObject({ failedRouteId: expect.stringContaining("pin-not-finalized") });
-    expect(evmRpc.fetchEvmMulticall3Aggregate3AtBlock).toHaveBeenCalledWith("ethereum", expect.anything(), 99, expect.anything());
-    expect(evmRpc.fetchEvmBlockHeader).not.toHaveBeenCalledWith(expect.anything(), 108, expect.anything());
+    expect(rpc.multicall).toHaveBeenCalledWith("ethereum", expect.anything(), 99, expect.anything());
+    expect(rpc.blockHeader).not.toHaveBeenCalledWith(expect.anything(), 108, expect.anything());
   });
 
   it.each([false, true])("rejects an unavailable finalized CCIP head for liability=%s without assuming no pending messages", async liability => {
     const f = ccipFixture(liability);
     mockMissingFinalizedHead();
     expect(await f.run()).toEqual({ status: "rejected", rejectionCode: "deployment-state-unavailable", failedRouteId: f.plan.deployments[0]!.deploymentKey });
-    expect(evmRpc.fetchEvmMulticall3Aggregate3AtBlock).not.toHaveBeenCalled();
+    expect(rpc.multicall).not.toHaveBeenCalled();
   });
 
   it.each([false, true])("keeps messenger pending escrow-only without substituting escrow surplus, liability=%s", async liability => {
@@ -811,20 +846,17 @@ describe("reviewed economic supply observation", () => {
     expect(await f.run()).toEqual({
       status: "rejected", rejectionCode: liability ? "route-inventory-unavailable" : "deployment-state-unavailable", failedRouteId: liability ? null : canonical!.deploymentKey,
     });
-    expect(evmRpc.fetchEvmMulticall3Aggregate3AtBlock).not.toHaveBeenCalled();
-    if (liability) expect(evmRpc.fetchEvmBlockNumber).not.toHaveBeenCalled();
+    expect(rpc.multicall).not.toHaveBeenCalled();
+    if (liability) expect(rpc.blockNumber).not.toHaveBeenCalled();
   });
 
   it.each(["number", "hash"])("rejects pending generations whose escrow block %s changed", async failure => {
     const f = pendingFixture();
-    vi.mocked(evmRpc.fetchEvmBlockHeader).mockImplementation(async (_chain, number) => ({
-      number: number === "finalized" ? 100 : number, timestamp: CLOCK - 60, hash: HASH,
-    })).mockResolvedValueOnce({ number: 100, timestamp: CLOCK - 60, hash: HASH })
-      .mockResolvedValueOnce({ number: 100, timestamp: CLOCK - 60, hash: HASH })
-      .mockResolvedValueOnce({ number: 100, timestamp: CLOCK - 60, hash: HASH })
-      .mockResolvedValueOnce({ number: 100, timestamp: CLOCK - 60, hash: HASH })
-      .mockResolvedValueOnce({ number: failure === "number" ? 101 : 100, timestamp: CLOCK - 60,
-        hash: failure === "hash" ? `0x${"b".repeat(64)}` : HASH });
+    for (let read = 0; read < 4; read++) rpc.blockHeader.mockResolvedValueOnce(header());
+    rpc.blockHeader.mockResolvedValueOnce({
+      ...header(), number: failure === "number" ? 101 : 100,
+      hash: failure === "hash" ? `0x${"b".repeat(64)}` : HASH,
+    });
     expect(await f.run()).toMatchObject({ status: "rejected", rejectionCode: "deployment-state-invalid" });
   });
 
@@ -930,8 +962,7 @@ describe("validated XRPL issued-currency observations", () => {
   });
   it("reads liabilities and the pinned ledger close time, normalizing amount and hash", async () => {
     const result = await xrplFixture().run();
-    expect(result.status).toBe("accepted");
-    if (result.status !== "accepted") throw new Error("Expected accepted partition");
+    assert(result.status === "accepted");
     const hash = "A".repeat(64);
     const gatewayText = JSON.stringify({ result: { validated: true, ledger_index: 100, ledger_hash: hash, obligations: { USD: "1.00e2" } } });
     const ledgerText = JSON.stringify({ result: { ledger: { ledger_hash: hash, close_time: CLOCK - 60 - 946684800 } } });
@@ -1092,10 +1123,10 @@ describe("nonce-authenticated Curve LayerZero pending history", () => {
     };
     const receive = (direction: number, name = "Delayed", nonce = 1n, index = 0) => {
       const side = 1 - direction;
-      received[side]!.push(rawLog(source.sides[side]!.bridgeAddress, [topic(`${name}(uint64,address,uint256)`), word(nonce), `0x${receiver.slice(2).padStart(64, "0")}`], word(1000000n), 96, index));
+      received[side]!.push(rawLog(source.sides[side]!.bridgeAddress, [topic(`${name}(uint64,address,uint256)`), word(nonce), addressWord(receiver)], word(1000000n), 96, index));
     };
     let badCommitment = false;
-    vi.mocked(evmRpc.fetchEvmRpcBatch).mockImplementation(async (chain, calls) => {
+    rpc.batch.mockImplementation(async (chain, calls) => {
       const i = chain === "ethereum" ? 0 : 1, side = source.sides[i]!;
       if (calls[0]!.method === "eth_getCode") return calls.map(() => "0x6000");
       if (calls[0]!.method === "eth_getLogs") {
@@ -1105,14 +1136,14 @@ describe("nonce-authenticated Curve LayerZero pending history", () => {
       }
       if (calls[0]!.method === "eth_getTransactionByHash") return [{ hash: HASH, to: side.bridgeAddress, input: toFunctionSelector("bridge(uint256)") + word(1000000n).slice(2) }];
       const call = calls[0]!.params[0] as { data: string };
-      if (call.data === toFunctionSelector("LZ_ENDPOINT()")) return [`0x${side.endpointAddress.slice(2).padStart(64, "0")}`, word(BigInt(source.sides[1 - i]!.lzChainId))];
+      if (call.data === toFunctionSelector("LZ_ENDPOINT()")) return [addressWord(side.endpointAddress), word(BigInt(source.sides[1 - i]!.lzChainId))];
       if (call.data === "0x11111111") return [word(BigInt(sent[i]!.length))];
       if (call.data.startsWith(toFunctionSelector("getInboundNonce(uint16,bytes)"))) return [word(BigInt(received[i]!.filter(row => (row.topics as string[])[0] !== topic("Issued(uint64,address,uint256)")).length))];
       if (call.data.startsWith(toFunctionSelector("delayed(uint64)"))) return [badCommitment ? word(0n) : keccak256(encodeAbiParameters(parseAbiParameters("uint256,bytes"), [BigInt(CLOCK - 60), payload]))];
       if (call.data.startsWith(toFunctionSelector("failed(uint64)"))) return [keccak256(payload)];
       throw new Error("Unexpected RPC method");
     });
-    const input = { source, clockSec: CLOCK, headers: [{ number: 100, timestamp: CLOCK - 60, hash: HASH }, { number: 100, timestamp: CLOCK - 60, hash: HASH }], chainRpcs: new Map<string, ChainRpcConfig>() };
+    const input = { source, clockSec: CLOCK, headers: [header(), header()], chainRpcs: new Map<string, ChainRpcConfig>() };
     return { input, send, receive, sent, received, rejectCommitment() { badCommitment = true; } };
   }
 
@@ -1125,10 +1156,10 @@ describe("nonce-authenticated Curve LayerZero pending history", () => {
     const f = curveFixture();
     expect((await observeCurveLzPending(f.input)).status).toBe("accepted");
     for (const side of f.input.source.sides) {
-      expect(evmRpc.fetchEvmBlockHeader).toHaveBeenCalledWith(side.chainId, "finalized",
+      expect(rpc.blockHeader).toHaveBeenCalledWith(side.chainId, "finalized",
         expect.objectContaining({ minBlockNumber: 100 }));
     }
-    const options = vi.mocked(evmRpc.fetchEvmRpcBatch).mock.calls[0][2]!;
+    const options = rpc.batch.mock.calls[0][2]!;
     expect(options.recentStatePin).toMatchObject({ chainId: "ethereum",
       header: f.input.headers[0], finalized: f.input.headers[0], observedAtSec: CLOCK, maxAgeSec: 1800 });
     await expectRecentPinRouting(options);
@@ -1187,31 +1218,168 @@ describe("nonce-authenticated Curve LayerZero pending history", () => {
   });
 
   it("feeds a conserved canonical-free/receipt/pending partition into existing admission", async () => {
-    const f = fixture(), history = curveFixture(), canonical = f.plan.deployments[0]!;
+    const f = fixture(), history = curveFixture();
     history.send(0); history.receive(0);
-    const receipt = { ...canonical, deploymentKey: `base:0x${"2".repeat(40)}`, chainId: "base", address: `0x${"2".repeat(40)}` };
-    f.plan.deployments.push(receipt);
-    f.plan.accountingFamily = "lock-mint";
-    f.plan.escrows = [{ id: "bridge", canonicalDeploymentKey: canonical.deploymentKey, account: history.input.source.sides[0].bridgeAddress,
-      receiptDeploymentKeys: [receipt.deploymentKey], receiptClaimSources: [], independentReceiptLiability: false, inFlightSource: history.input.source }];
-    vi.mocked(evmRpc.fetchEvmMulticall3Aggregate3AtBlock).mockImplementation(async (_chain, calls) =>
-      calls.map(call => ({ label: call.label, success: true, returnData: word(call.label.endsWith(":decimals") ? 6n :
-        call.label === "bridge" ? 20000000n : call.label === receipt.deploymentKey ? 19000000n : 100000000n) })));
+    addEscrow(f.plan, history.input.source, history.input.source.sides[0].bridgeAddress);
     const result = await f.run();
-    expect(result.status).toBe("accepted");
-    if (result.status !== "accepted") throw new Error("Expected conserved partition");
+    assert(result.status === "accepted");
     expect(result.attribution.deployments.map(row => row.currentSupplyUsd)).toEqual([80, 19]);
     expect(result.attribution.unattributedSupplyUsd).toBe(1);
     expect(result.attribution.inFlight[0]!.curvePendingProof).toBeDefined();
   });
   it("keeps Curve history escrow-only rather than widening independent-liability support", async () => {
-    const f = fixture(), history = curveFixture(), canonical = f.plan.deployments[0]!, onDiagnostic = vi.fn();
-    f.plan.deployments.push({ ...canonical, deploymentKey: `base:0x${"2".repeat(40)}`, chainId: "base", address: `0x${"2".repeat(40)}` });
+    const f = fixture(), history = curveFixture(), onDiagnostic = vi.fn();
+    addDeployment(f.plan, "base");
     f.plan.liabilityInFlightSource = history.input.source;
     expect(await observeReviewedEconomicDeploymentPartitionAttempt({ ...f, onDiagnostic }))
       .toEqual({ status: "rejected", rejectionCode: "route-inventory-unavailable", failedRouteId: null });
     expect(onDiagnostic.mock.calls).toEqual([[diagnosticFixture({ failurePredicate: "route-inventory-unavailable" })]]);
-    expect(evmRpc.fetchEvmBlockNumber).not.toHaveBeenCalled();
-    expect(evmRpc.fetchEvmMulticall3Aggregate3AtBlock).not.toHaveBeenCalled();
+    expect(rpc.blockNumber).not.toHaveBeenCalled();
+    expect(rpc.multicall).not.toHaveBeenCalled();
+  });
+});
+
+describe("sUSDe diagnostic escrow observation", () => {
+  const adapter = "0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2";
+  const tempoOft = "0x100c123770be9015321a9fcfa4ae3e77dcb2cf1a";
+  const tempoToken = "0x20c000000000000000000000bd95bfb69fbe6ce3";
+  const aptosOft = "0xa84fcc405fa7e5415f02f50167aac3d4ec2947187aabb9087f6b16d31c8715e5";
+  const unit = 10n ** 18n;
+
+  function setup(escrow = 25n * unit + 1n) {
+    const contracts = ACTIVE_META_BY_ID.get("susde-ethena")!.contracts!;
+    const observations: SafetyScoreV9TransferMaterialityObservation[] = contracts.map(({ chain, address, decimals }) => ({
+      deploymentKey: `${chain}:${address}`, blockNumber: "100", observedAtSec: CLOCK - 60, status: "accepted", decimals,
+      ...(/^0x[0-9a-f]{40}$/.test(address) ? { blockHash: HASH } : {}),
+      rawTokenUnits: (chain === "ethereum" ? 100n * unit : chain === "xlayer" ? 0n : 10n ** BigInt(decimals!)).toString(),
+    }));
+    const signals = { tempoRole: 1n, tempoHubPeer: tempoOft, aptosHubPeer: aptosOft };
+    vi.spyOn(chainObservation, "fetchTonJettonSupply").mockResolvedValue({
+      rawSupply: 800000000000n, decimals: 6, blockTimestampSec: CLOCK - 60, masterchainSeqno: 100,
+      blockHash: "masterchain-hash", responseSha256: "b".repeat(64),
+    });
+    vi.spyOn(chainObservation, "fetchMoveFungibleAssetSupply").mockResolvedValue({
+      rawSupply: 319538008259n, decimals: 6, ledgerVersion: "500", ledgerTimestampSec: CLOCK - 60,
+      metadataAddress: contracts.find(d => d.chain === "aptos")!.address, responseSha256: "a".repeat(64),
+    });
+    rpc.multicall.mockImplementation(async (chain, calls) =>
+      calls.map(({ target, label, callData }) => {
+        let value: bigint;
+        switch (callData.slice(0, 10)) {
+          case "0x18160ddd": value = chain === "ethereum" ? 100n * unit : 5876462n; break;
+          case "0x313ce567": value = chain === "tempo" ? 6n : 18n; break;
+          case "0x70a08231":
+            expect(callData.slice(-40)).toBe(adapter.slice(2));
+            value = escrow;
+            break;
+          case "0xfc0c546a":
+            value = BigInt(chain === "ethereum" ? contracts.find(d => d.chain === "ethereum")!.address :
+              chain === "tempo" ? tempoToken : adapter);
+            break;
+          case "0x5e280f11": value = BigInt("0x1a44076050125825900e736c501f859c50fe728c"); break;
+          case "0x857749b0": value = 6n; break;
+          case "0xac4ab3fb":
+            expect(target).toBe(tempoToken);
+            expect(callData.slice(34, 74)).toBe(tempoOft.slice(2));
+            value = signals.tempoRole;
+            break;
+          case "0xbb0b6a53": {
+            const eid = Number(BigInt("0x" + callData.slice(10)));
+            value = eid === 30108 ? BigInt(signals.aptosHubPeer) : eid === 30410 ? BigInt(signals.tempoHubPeer)
+              : eid === 30343 || eid === 30151 ? 0n : BigInt(adapter);
+            break;
+          }
+          default: throw new Error("Unexpected sUSDe observation");
+        }
+        return { label, success: true, returnData: word(value) };
+      }));
+    return { observations, signals, run: (signal = new AbortController().signal) => readSusdeEvidence({ clockSec: CLOCK, observations, signal }) };
+  }
+
+  it("compares only the complete reviewed basket in raw shares and never infers pending, even on equality", async () => {
+    const f = setup();
+    const result = await f.run();
+    expect(result.deployments).toHaveLength(27);
+    expect(result.ethereum?.peers.map(p => p.chain)).toEqual(expect.arrayContaining(
+      result.deployments.filter(d => d.chain !== "ethereum").map(d => d.chain),
+    ));
+    expect(new Set(result.ethereum?.peers.map(p => p.eid)).size).toBe(result.ethereum?.peers.length);
+    expect(result.deployments.filter(d => d.inStockProbe)).toHaveLength(25);
+    expect(result.deployments.find(d => d.chain === "xlayer")?.stock?.rawTokenUnits).toBe("0");
+    expect(result.ethereum).toMatchObject({ blockHash: HASH, escrowRaw: String(25n * unit + 1n), outsideAdapterRaw: String(75n * unit - 1n) });
+    expect(result.probeReceiptStockRaw).toBe(String(23n * unit));
+    expect(result.probeStockDifferenceRaw).toBe(String(2n * unit + 1n));
+    expect(result.blockers).toEqual(expect.arrayContaining(["unpeered-catalog-deployment:metis", "uncatalogued-peer:stellar", "uncatalogued-peer:tron"]));
+    expect(result.aptos).toMatchObject({ hubNamesOft: true, rawSupply: "319538008259" });
+    expect(chainObservation.fetchMoveFungibleAssetSupply).toHaveBeenCalledWith(aptosOft, expect.anything(), expect.any(String), undefined,
+      expect.objectContaining({ identityKind: "oft-package", expectedMetadataAddress: result.aptos!.metadataAddress }));
+    expect(result.ton?.rawSupply).toBe("800000000000");
+    expect(result.supplemental.find(d => d.chain === "tempo")?.observation).toMatchObject({ reciprocal: true, oftHasIssuerRole: true });
+    expect(rpc.multicall).toHaveBeenCalledWith("ethereum", expect.any(Array), 100, expect.objectContaining({ stateBlockHash: HASH }));
+    expect(JSON.parse(JSON.stringify(result))).toEqual(result);
+    expect(await setup(23n * unit).run()).toMatchObject({ probeStockDifferenceRaw: "0", pendingRaw: null, status: "blocked" });
+    const deficit = await setup(23n * unit - 1n).run();
+    expect(deficit.probeStockDifferenceRaw).toBe("-1");
+    expect(deficit.blockers).toContain("receipt-stock-exceeds-escrow");
+  });
+
+  it("retains independent non-EVM probes without backfilling missing census rows or proving liability", async () => {
+    const f = setup();
+    for (const row of f.observations.filter(d => /^(aptos|ton):/.test(d.deploymentKey))) {
+      Object.assign(row, { rawTokenUnits: null, status: "rejected" });
+    }
+    const evidence = await f.run();
+    expect(evidence.census).toEqual({ expected: 27, observed: 25, extraRows: 0 });
+    expect(evidence.blockers).toEqual(expect.arrayContaining([
+      "census-rejected:ton", "census-rejected:aptos", "tsusde-escrow-backing-split-unknown", "oft-pending-unobserved",
+    ]));
+    expect(evidence.probeStockDifferenceRaw).toBe(String(2n * unit + 1n));
+    expect(evidence.pendingRaw).toBeNull();
+    expect(evidence.ton?.masterchainSeqno).toBe(100);
+    expect(evidence.aptos?.ledgerVersion).toBe("500");
+    const impossible = await setup(101n * unit).run();
+    expect(impossible.ethereum?.outsideAdapterRaw).toBeNull();
+    expect(impossible.probeStockDifferenceRaw).toBeNull();
+    expect(impossible.blockers).toContain("escrow-exceeds-vault-supply");
+  });
+
+  it("withholds partial, duplicate, malformed, mismatched and skewed comparisons", async () => {
+    const f = setup();
+    const ethereum = f.observations.find(d => d.deploymentKey.startsWith("ethereum:"))!;
+    const zero = f.observations.find(d => d.deploymentKey.startsWith("xlayer:"))!;
+    for (const change of [{ decimals: 6 }, { rawTokenUnits: "-1" }, { rawTokenUnits: "1".repeat(79) },
+      { observedAtSec: CLOCK - 181 }, { observedAtSec: CLOCK + 1 }, { observedAtSec: CLOCK - 1801 }, { blockHash: undefined }]) {
+      const saved = { ...zero };
+      Object.assign(zero, change);
+      expect((await f.run()).probeStockDifferenceRaw).toBeNull();
+      Object.assign(zero, saved);
+    }
+    f.observations.push(zero);
+    expect((await f.run()).probeStockDifferenceRaw).toBeNull();
+    f.observations.pop();
+    ethereum.rawTokenUnits = "0";
+    expect((await f.run()).blockers).toContain("ethereum-census-stock-mismatch");
+    f.observations.splice(f.observations.indexOf(zero), 1);
+    expect((await f.run()).probeStockDifferenceRaw).toBeNull();
+  });
+
+  it("rejects a changed pin, one-way peers and missing mint authority without leaking transport details", async () => {
+    const f = setup();
+    f.signals.tempoHubPeer = adapter;
+    f.signals.aptosHubPeer = adapter;
+    f.signals.tempoRole = 0n;
+    vi.mocked(chainObservation.fetchTonJettonSupply).mockRejectedValue(new Error("sensitive RPC URL"));
+    const result = await f.run();
+    expect(result.blockers).toEqual(expect.arrayContaining(["tempo-reciprocal-peer-unverified", "tempo-issuer-role-unverified", "aptos-oft-binding-unverified", "ton-read-failed"]));
+    expect(JSON.stringify(result)).not.toContain("sensitive");
+    let reads = 0;
+    rpc.blockHeader.mockImplementation(async (chain, n) => ({
+      number: n === "finalized" ? 100 : n, timestamp: CLOCK - 60, hash: chain === "ethereum" && ++reads === 3 ? word(9n) : HASH,
+    }));
+    const reorg = await f.run();
+    expect(reorg).toMatchObject({ ethereum: null, pendingRaw: null, probeStockDifferenceRaw: null });
+    expect(reorg.aptos?.hubNamesOft).toBeNull();
+    expect(reorg.supplemental.find(d => d.chain === "tempo")?.observation?.reciprocal).toBeNull();
+    await expect(f.run(AbortSignal.abort(new Error("cancel")))).rejects.toThrow("cancel");
   });
 });

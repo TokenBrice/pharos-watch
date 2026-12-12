@@ -43,15 +43,22 @@ import { createRuntimeGapVerdict } from "./fact-set-context";
 import type { PipelineGapByAssetId } from "@shared/lib/report-cards-fixed-input-identity";
 import type { ReportCardEvidenceJournalByIdV1 } from "@shared/lib/report-card-evidence-journal";
 import { compareCodeUnits } from "@shared/lib/compare";
+import { canonicalEvmAddress } from "@shared/lib/evm-address";
+import type { LenderBookCandidate } from "../live-reserves/store";
 import { assessConsumedRedemptionReserves } from "../accepted-reserve-generation";
 import { logWorkerEvent } from "../structured-log";
 import { getRedemptionBackstopConfig } from "@shared/lib/redemption-backstops";
 import type { DexLiquidityRowQuarantineReason } from "../dex-liquidity";
 import { captureRedemptionReserveQuarantine } from "./redemption-reserve-quarantine";
 import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
-import { resolveLenderTokenIds, deriveLenderBookObservationIdentity, canonicalizeLenderBookObservation, supportsLenderBookObservation } from "@shared/lib/safety-score-v9/lender-book-registry";
+import {
+  canonicalizeLenderBookObservation, deriveLenderBookObservationIdentity, lenderBookAdmissionReason,
+  resolveLenderTokenIds, supportsLenderBookObservation,
+} from "@shared/lib/safety-score-v9/lender-book-registry";
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
-import { LenderBookObservationSchema, LenderCollateralBackingSchema, type LenderCollateralBacking } from "@shared/types/safety-score-v9-lender-book";
+import {
+  LenderBookFailedAttemptSchema, LenderBookObservationSchema, LenderCollateralBackingSchema, type LenderCollateralBacking,
+} from "@shared/types/safety-score-v9-lender-book";
 import type { LiveReserveSnapshotProvenance } from "@shared/types/safety-score-v9-reserve-scope";
 import { loadSafetyScoreV9LenderCollateralState } from "./accepted-projection-readers";
 import { SAFETY_SCORE_V9_CONSUMER_MAX_AGE_SEC } from "./consumer-freshness";
@@ -220,18 +227,50 @@ export async function captureLenderCollateralBacking(
   }
 }
 
+function captureIndependentLenderBook(
+  coin: StablecoinMeta,
+  candidate: LenderBookCandidate,
+  clockSec: number,
+): LiveReserveSnapshotProvenance | null {
+  const policy = V9_CANDIDATE_POLICY_V1.policy.semantic.backing.lenderCollateralBook;
+  const book = candidate.lenderBookObservation;
+  if (!Number.isSafeInteger(candidate.fetchedAt) || candidate.fetchedAt > clockSec || book?.status !== "ok" ||
+      lenderBookAdmissionReason(book, coin.id, clockSec, policy) !== null) return null;
+  const contracts = coin.contracts ?? [];
+  if (book.deployments.length !== contracts.length || book.deployments.some(deployment =>
+    !contracts.some(contract => contract.chain === deployment.chain && canonicalEvmAddress(contract.address) === deployment.vault))) return null;
+
+  const failure = candidate.lenderBookLatestAttemptFailure;
+  if (failure !== undefined) {
+    if (!LenderBookFailedAttemptSchema.safeParse(failure).success || failure.assetId !== coin.id ||
+        failure.acquiredAtSec < book.acquiredAtSec || failure.acquiredAtSec > clockSec || failure.maxAgeSec !== book.maxAgeSec) return null;
+    const identity = deriveLenderBookObservationIdentity(failure);
+    if (failure.contentSha256 !== identity.contentSha256 || failure.sourceGenerationId !== identity.sourceGenerationId) return null;
+  }
+  // The book carries its own original clocks. No composition fetch contributes to reserve freshness.
+  return {
+    source: "morpho-lender-book", fetchedAt: 0, lenderBookObservation: book,
+    ...(failure === undefined ? {} : { lenderBookLatestAttemptFailure: failure }),
+  };
+}
+
 /** New captures name missing outcomes; retained captures are never backfilled. */
 function captureLenderBookOutcomes(
   provenanceMap: ReadonlyMap<string, LiveReserveSnapshotProvenance>,
   clockSec: number,
+  candidates?: ReadonlyMap<string, LenderBookCandidate>,
 ): Map<string, LiveReserveSnapshotProvenance> {
   const captured = new Map(provenanceMap);
   const policy = V9_CANDIDATE_POLICY_V1.policy.semantic.backing.lenderCollateralBook;
   for (const coin of ACTIVE_STABLECOINS) {
     if (!supportsLenderBookObservation(coin.liveReservesConfig)) continue;
     const assetId = coin.id;
-    const provenance = captured.get(assetId);
-    if (provenance?.lenderBookObservation !== undefined) continue;
+    const candidate = candidates?.get(assetId);
+    const provenance = captured.get(assetId) ?? (candidate && captureIndependentLenderBook(coin, candidate, clockSec));
+    if (provenance?.lenderBookObservation !== undefined) {
+      captured.set(assetId, provenance);
+      continue;
+    }
     const payload = {
       schemaVersion: 1 as const, assetId, acquiredAtSec: clockSec, maxAgeSec: policy.observationMaxAgeSec,
       status: "unavailable" as const, reason: "missing-observation" as const,
@@ -362,6 +401,7 @@ export async function buildNativeSafetyScoreV9Capture(
     redemptionSnapshotProvenance,
     liveReserveMap,
     liveReserveProvenanceMap,
+    lenderBookCandidatesById,
     liquidityStale,
     redemptionStale: readRedemptionStale,
     inputFreshness,
@@ -376,7 +416,7 @@ export async function buildNativeSafetyScoreV9Capture(
     directMetalReferences = {};
   }
   const registryFingerprint = computeReportCardsRegistryFingerprint();
-  const capturedReserveProvenanceMap = captureLenderBookOutcomes(liveReserveProvenanceMap, clockSec);
+  const capturedReserveProvenanceMap = captureLenderBookOutcomes(liveReserveProvenanceMap, clockSec, lenderBookCandidatesById);
   const lenderCollateralBacking = await captureLenderCollateralBacking(db, capturedReserveProvenanceMap, registryFingerprint, clockSec);
   const nonNavPegDataById = new Map(
     [...pegAnalytics.pegDataById].filter(([id]) => ACTIVE_META_BY_ID.get(id)?.flags.navToken !== true),

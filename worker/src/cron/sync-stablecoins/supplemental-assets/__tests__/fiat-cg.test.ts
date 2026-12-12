@@ -368,6 +368,7 @@ describe("fetchFiatCoinGeckoTokens", () => {
     probeTrackedTokenSupplyMock.mockImplementation(async (_meta, input) => {
       if (input.chain === "ethereum") return 1_884_739_402_999n;
       if (input.chain === "sonic") return 37_578_423_196n;
+      if (input.chain === "bsc") return 15_179_716_900n;
       return null;
     });
 
@@ -383,8 +384,8 @@ describe("fetchFiatCoinGeckoTokens", () => {
     const ftusd = result.find((asset) => asset.id === "ftusd-flying-tulip")!;
     expect(ftusd.chainCirculating?.Ethereum).not.toHaveProperty("circulatingPrevDay");
     expect(ftusd).toMatchObject({ id: "ftusd-flying-tulip", supplySource: "onchain-total-supply", supplyObservedAt: expect.any(Number),
-      circulating: { peggedUSD: 1_922_317.826195 }, chainCirculating: { Ethereum: { current: 1_884_739.402999 }, Sonic: { current: 37_578.423196 } } });
-    expect(probeTrackedTokenSupplyMock).toHaveBeenCalledTimes(2);
+      circulating: { peggedUSD: 1_937_497.543095 }, chainCirculating: { Ethereum: { current: 1_884_739.402999 }, Sonic: { current: 37_578.423196 }, BSC: { current: 15_179.7169 } } });
+    expect(probeTrackedTokenSupplyMock).toHaveBeenCalledTimes(3);
   });
 
   it("publishes DUSD from its Ethereum-canonical roster when the CoinGecko cap is stale", async () => {

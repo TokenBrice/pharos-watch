@@ -11,18 +11,18 @@ import {
   ReviewedProviderChainPartitionSchema,
   type ReviewedEconomicSupplyPlan,
   type ReviewedEconomicDeploymentPartition,
-  type EconomicSupplyReference,
   type EconomicSupplyObservation,
 } from "@shared/types/safety-score-v9-supply-attribution";
 import { safetyScoreV9TransferDeploymentKey, type SafetyScoreV9ReviewedTransferFact } from "@shared/types/safety-score-v9-transfer-overlays";
 import reviewRegistry from "@shared/data/safety-score-v9/supply-attribution-reviews-v1.json";
 import {
-  deriveReviewedEconomicDeploymentPartition, buildReviewedEconomicDeploymentInventory, hasCompleteEligibleProviderSupply,
+  deriveReviewedEconomicDeploymentPartition as derivePartition,
+  buildReviewedEconomicDeploymentInventory as buildInventory, hasCompleteEligibleProviderSupply,
   loadReviewedEconomicSupplyPlans, REVIEWED_ECONOMIC_SUPPLY_PLANS, REVIEWED_ECONOMIC_SUPPLY_PLAN_QUARANTINES,
   reviewedEconomicDeploymentAttributionValidationError, reviewedSupplyRouteKind,
   REVIEWED_PROVIDER_CHAIN_PARTITIONS, deriveReviewedProviderChainPartition, normalizeReviewedDeploymentAddress,
 } from "../safety-score-v9/supply-attribution-contract";
-import { buildSafetyScoreV9SupplyReview } from "../safety-score-v9/extension-supply";
+import { buildSafetyScoreV9SupplyReview as buildReview } from "../safety-score-v9/extension-supply";
 import {
   transferMaterialScopeFromEconomicDeploymentPartition,
   createSafetyScoreV9TransferMaterialityGeneration,
@@ -33,6 +33,7 @@ import { resolveSafetyScoreV9ReviewedTransferFact } from "../safety-score-v9/ext
 import { makeV9FixedInput } from "../../test-helpers/v9-fixed-input";
 import type * as SupplyAttributionContract from "../safety-score-v9/supply-attribution-contract";
 import { supplyAttributionPinMaxAgeSec, V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
+import { holdingObservation, pendingDeployment, pendingSupplyPlan } from "./safety-score-v9-pending-observer-contract.test-support";
 import { chainRpcs } from "./safety-score-v9-supply-observation.test-support";
 import { createSupplyAttributionJournalV1 } from "@shared/lib/safety-score-v9-supply-attribution-journal";
 import { sha256Hex } from "@shared/lib/sha256";
@@ -44,12 +45,13 @@ import { buildSupply } from "../safety-score-v9/fact-set-peg-supply";
 import { factBuilderContext } from "./safety-score-v9-fact-builders.test-support";
 import { normalizeDeploymentId } from "@shared/types/deployment-id";
 
-const derivePartition = deriveReviewedEconomicDeploymentPartition;
-const PlanSchema = ReviewedEconomicSupplyPlanSchema;
+const raw = (units: number, decimals: number) => (BigInt(units) * 10n ** BigInt(decimals)).toString();
 const digest = (v: unknown) => sha256Hex(stableJsonStringifyV1(v));
 const ZERO_HIST = { circulatingPrevDay: 0, circulatingPrevWeek: 0, circulatingPrevMonth: 0 };
 const CLOCK = 1790850000;
-const BASE_FINALITY_MARGIN_SEC = V9_CANDIDATE_POLICY_V1.policy.semantic.supplyAttribution.finalityMarginSecByChainId.base!;
+const supplyPolicy = V9_CANDIDATE_POLICY_V1.policy.semantic.supplyAttribution;
+const margins = supplyPolicy.finalityMarginSecByChainId;
+const BASE_FINALITY_MARGIN_SEC = margins.base!;
 const CANONICAL = `ethereum:0x${"1".repeat(40)}`;
 const REMOTE = `base:0x${"2".repeat(40)}`;
 const pendingSource = { sourceId: "pending", url: "https://issuer.example/pending", amountPath: ["amount"], observedAtPath: ["observedAt"], generationPath: ["generation"] };
@@ -80,41 +82,89 @@ function asEconomicPacket(packet: unknown): ReviewedEconomicDeploymentPartition 
   return packet as ReviewedEconomicDeploymentPartition;
 }
 
-interface EconomicFixture {
-  plan: ReviewedEconomicSupplyPlan;
+type Mutation<T> = [name: string, mutate: (input: T) => void];
+type EconomicFixture = Parameters<typeof derivePartition>[0] & {
   meta: Pick<StablecoinMeta, "contracts" | "bridgeRouteRisk">;
-  baseInputGenerationId: string;
-  sourceGeneration: string;
-  registryFingerprint: string;
-  clockSec: number;
-  aggregate: ReviewedEconomicDeploymentPartition["aggregate"];
-  referencePrice: EconomicSupplyReference;
-  conversions: EconomicSupplyReference[];
-  observations: EconomicSupplyObservation[];
-  inFlight: EconomicSupplyObservation[];
+};
+
+const validPlan = (plan: ReviewedEconomicSupplyPlan) => ReviewedEconomicSupplyPlanSchema.safeParse(plan).success;
+
+function expectAllocation(packet: ReviewedEconomicDeploymentPartition, canonical: number, remote: number) {
+  expect(packet.deployments[0]!.currentSupplyUsd).toBeCloseTo(canonical);
+  expect(packet.deployments[1]!.currentSupplyUsd).toBeCloseTo(remote);
+}
+
+function supplyAmounts(packet: ReviewedEconomicDeploymentPartition) {
+  return packet.deployments.map(row => row.currentSupplyUsd);
 }
 
 function fixture(): EconomicFixture {
-  const plan: ReviewedEconomicSupplyPlan = {
-    assetId: "alpha", reviewer: "reviewer", reviewedAtSec: CLOCK - 86400, expiresAtSec: CLOCK + 86400,
+  const plan = pendingSupplyPlan({
+    assetId: "alpha", reviewedAtSec: CLOCK - 86400, expiresAtSec: CLOCK + 86400,
     evidenceUrls: ["https://issuer.example/accounting"], economicScope: "All circulating holder claims; excludes the listed treasury and duplicate backing",
-    sourceId: "reference", accountingFamily: "lock-mint", commonClaimUnit: "claim", exhaustive: true, inFlightTreatment: "observed-reconciled",
     deployments: [
-      { deploymentKey: CANONICAL, chainId: "ethereum", address: CANONICAL.split(":")[1]!, holdingKind: "contract", amountBasis: "fixed-token-units", decimals: 6, routeId: CANONICAL, read: { kind: "evm-total-supply", safeBlockLag: 2 }, claimUnit: "claim", conversionSourceId: null },
-      { deploymentKey: REMOTE, chainId: "base", address: REMOTE.split(":")[1]!, holdingKind: "contract", amountBasis: "fixed-token-units", decimals: 18, routeId: REMOTE, read: { kind: "evm-total-supply", safeBlockLag: 2 }, claimUnit: "claim", conversionSourceId: null },
+      pendingDeployment("ethereum", CANONICAL.split(":")[1]!, 6, "claim", CANONICAL),
+      pendingDeployment("base", REMOTE.split(":")[1]!, 18, "claim", REMOTE),
     ],
-    excludedRegistryDeploymentKeys: [], exclusions: [], conversionSources: [], referencePriceSource: null, liabilityInFlightSource: null,
     escrows: [{ id: "bridge-escrow", canonicalDeploymentKey: CANONICAL, account: `0x${"3".repeat(40)}`, receiptDeploymentKeys: [REMOTE], receiptClaimSources: [], independentReceiptLiability: false, inFlightSource: pendingSource }],
-  };
+  }, { accountingFamily: "lock-mint", commonClaimUnit: "claim", liabilityInFlightSource: null });
   const routes = plan.deployments.map(row => ({ id: row.deploymentKey, destinationChain: row.chainId, contractAddress: row.address!, protocol: "bridge", issuanceModel: "bridge-representation", routeClass: "canonical", riskTier: "external-validated-network", semantics: "lock-mint", scope: "peripheral", reviewDisposition: "reviewed" })) as NonNullable<BridgeRouteRiskProfile["routes"]>;
   const meta = { contracts: plan.deployments.map(row => ({ chain: row.chainId, address: row.address!, decimals: row.decimals! })), bridgeRouteRisk: { tier: "external-validated-network", summary: "Reviewed exact bridge paths", routes } } as Pick<StablecoinMeta, "contracts" | "bridgeRouteRisk">;
-  const observation = (id: string, deploymentKey: string, amount: string): EconomicSupplyObservation => ({ id, deploymentKey, amount, observedAtSec: CLOCK - 60, anchor: "100", anchorHash: `0x${"a".repeat(64)}`, responseSha256: "b".repeat(64) });
-  return { plan, meta, baseInputGenerationId: `report-cards-input:v1:${"c".repeat(64)}`, sourceGeneration: "source", registryFingerprint: "d".repeat(64), clockSec: CLOCK,
-    aggregate: { supplyUsd: 100, sourceGeneration: "source", observedAtSec: CLOCK - 60 },
-    referencePrice: { sourceId: "reference", sourceGeneration: "price", observedAtSec: CLOCK - 60, value: "1", responseSha256: "e".repeat(64) }, conversions: [],
-    observations: [observation(CANONICAL, CANONICAL, "100000000"), observation(REMOTE, REMOTE, "20000000000000000000"), observation("bridge-escrow", CANONICAL, "20000000")],
-    inFlight: [observation("in-flight:bridge-escrow", CANONICAL, "0")],
+  const pin = { number: 100, timestamp: CLOCK - 60, hash: `0x${"a".repeat(64)}` };
+  const observation = (key: string, amount: string, id = key) => holdingObservation(pin, key, amount, "b".repeat(64), id);
+  return {
+    ...economicInput(plan, meta, CLOCK, "source", { sourceGeneration: "price", value: "1" }),
+    observations: [observation(CANONICAL, "100000000"), observation(REMOTE, raw(20, 18)), observation(CANONICAL, "20000000", "bridge-escrow")],
+    inFlight: [observation(CANONICAL, "0", "in-flight:bridge-escrow")],
   };
+}
+
+function economicInput(
+  plan: ReviewedEconomicSupplyPlan, meta: EconomicFixture["meta"], clockSec: number,
+  sourceGeneration: string, price: { sourceGeneration: string; value: string; responseSha256?: string },
+) {
+  const observedAtSec = clockSec - 60;
+  return {
+    plan, meta, clockSec, sourceGeneration, conversions: [],
+    baseInputGenerationId: `report-cards-input:v1:${"c".repeat(64)}`, registryFingerprint: "d".repeat(64),
+    aggregate: { supplyUsd: 100, sourceGeneration, observedAtSec },
+    referencePrice: { sourceId: plan.sourceId, observedAtSec, responseSha256: "e".repeat(64), ...price },
+  };
+}
+
+function addExclusion(input: EconomicFixture, observation: EconomicSupplyObservation, id: string, amount: string) {
+  input.plan.exclusions = [{ id, deploymentKey: observation.deploymentKey, account: `0x${"4".repeat(40)}` }];
+  const balance = { ...observation, id, amount };
+  input.observations.push(balance);
+  return balance;
+}
+
+function inFlightFixture() {
+  const input = fixture();
+  input.observations[1]!.amount = raw(19, 18);
+  input.inFlight[0]!.amount = "1000000";
+  return input;
+}
+
+function useNativeEther(input: EconomicFixture) {
+  const deploymentKey = "ethereum:native:ether";
+  Object.assign(input.plan.deployments[0]!, {
+    deploymentKey, holdingKind: "native-gas", amountBasis: "native-ledger",
+    address: "ether", decimals: null, routeId: null, read: { kind: "native-from-aggregate", safeBlockLag: 2 },
+  });
+  input.meta.contracts!.shift();
+  Object.assign(input.observations[0]!, { id: deploymentKey, deploymentKey, amount: "100", anchor: "attributed:source" });
+  return deploymentKey;
+}
+
+function transferScope(fixedInput: SafetyScoreV9CompilerInput) {
+  return transferMaterialScopeFromEconomicDeploymentPartition({
+    assetId: "alpha", fixedInput,
+    baseScope: {
+      authoritativeDeploymentKeys: [CANONICAL, REMOTE], materialDeploymentKeys: [],
+      materialDeploymentScopeComplete: false, deploymentModel: "contract-addressable",
+    },
+  });
 }
 
 function independentFixture(): EconomicFixture {
@@ -142,7 +192,7 @@ describe("reviewed economic supply accounting", () => {
   });
   it("deduplicates 20 escrow-backed receipt claims from 100 canonical units", () => {
     const packet = derivePartition(fixture())!;
-    expect(packet.deployments.map(row => row.currentSupplyUsd)).toEqual([80, 20]);
+    expect(supplyAmounts(packet)).toEqual([80, 20]);
     expect(packet.aggregate.supplyUsd).toBe(100);
     expect(packet.unattributedSupplyUsd).toBe(0);
   });
@@ -181,9 +231,7 @@ describe("reviewed economic supply accounting", () => {
     });
   });
   it("retains independently issued remote liability without subtracting it as a receipt", () => {
-    const rows = derivePartition(independentFixture())!.deployments;
-    expect(rows[0]!.currentSupplyUsd).toBeCloseTo(100 * 5 / 6);
-    expect(rows[1]!.currentSupplyUsd).toBeCloseTo(100 / 6);
+    expectAllocation(derivePartition(independentFixture())!, 100 * 5 / 6, 100 / 6);
   });
   function vaultConversionFixture() {
     const input = independentFixture();
@@ -205,12 +253,12 @@ describe("reviewed economic supply accounting", () => {
     expect(decoded.conversions).toEqual(packet.conversions);
     expect(derivePartition({ ...input, conversions: decoded.conversions })).toEqual(packet);
   });
-  it.each(["1.25", "1.2500"])("admits an exact canonical fractional ERC-4626 rate %s", value => {
-    const input = vaultConversionFixture(); input.conversions[0]!.value = value;
-    expect(derivePartition(input)).not.toBeNull();
-  });
-  it.each(["2", "2.0"])("admits an exact canonical integral ERC-4626 rate %s", value => {
-    const input = vaultConversionFixture(); input.conversions[1]!.value = value;
+  it.each([
+    ["fractional", "1.25", 0], ["fractional", "1.2500", 0],
+    ["integral", "2", 1], ["integral", "2.0", 1],
+  ] as const)("admits an exact canonical %s ERC-4626 rate %s", (_, value, index) => {
+    const input = vaultConversionFixture();
+    input.conversions[index]!.value = value;
     expect(derivePartition(input)).not.toBeNull();
   });
   it.each(["01.25", "+1.25", "-1.25", ".125", "1.", "1.25.0", "1e0"])("keeps malformed ERC-4626 decimal shape unavailable: %s", value => {
@@ -225,30 +273,30 @@ describe("reviewed economic supply accounting", () => {
   });
   it("allocates distinct immutable vault/Pot share claims by their own pinned common-unit rates", () => {
     const input = vaultConversionFixture();
-    expect(PlanSchema.safeParse(input.plan).success).toBe(true);
+    expect(validPlan(input.plan)).toBe(true);
     const packet = derivePartition(input)!;
     expect(packet.aggregate.supplyUsd).toBe(100);
-    expect(packet.deployments[0]!.currentSupplyUsd).toBeCloseTo(100 * 125 / 165);
-    expect(packet.deployments[1]!.currentSupplyUsd).toBeCloseTo(100 * 40 / 165);
+    expectAllocation(packet, 100 * 125 / 165, 100 * 40 / 165);
     spyPlanAndMeta(input);
     const fixed = boundFixedInput(input, packet);
-    const baseScope = { authoritativeDeploymentKeys: [CANONICAL, REMOTE], materialDeploymentKeys: [], materialDeploymentScopeComplete: false, deploymentModel: "contract-addressable" as const };
-    expect(transferMaterialScopeFromEconomicDeploymentPartition({ assetId: "alpha", fixedInput: fixed, baseScope }).materialDeploymentScopeComplete).toBe(true);
+    expect(transferScope(fixed).materialDeploymentScopeComplete).toBe(true);
     packet.conversions[0]!.value = "1";
-    expect(transferMaterialScopeFromEconomicDeploymentPartition({ assetId: "alpha", fixedInput: fixed, baseScope }).materialDeploymentScopeComplete).toBe(false);
+    expect(transferScope(fixed).materialDeploymentScopeComplete).toBe(false);
   });
-  it.each(["missing proof", "number", "hash", "time", "generation", "digest", "rate", "stale", "future", "missing source"])("keeps %s ERC-4626 conversion unavailable to materiality", failure => {
-    const input = vaultConversionFixture(), rate = input.conversions[0]!;
-    if (failure === "missing proof") delete rate.erc4626Proof;
-    if (failure === "number") rate.erc4626Proof!.anchor--;
-    if (failure === "hash") rate.erc4626Proof!.anchorHash = `0x${"f".repeat(64)}`;
-    if (failure === "time") rate.observedAtSec--;
-    if (failure === "generation") rate.sourceGeneration = "unrelated";
-    if (failure === "digest") rate.responseSha256 = "f".repeat(64);
-    if (failure === "rate") rate.value = "1";
-    if (failure === "stale") rate.observedAtSec = CLOCK - 1801;
-    if (failure === "future") rate.observedAtSec = CLOCK + 1;
-    if (failure === "missing source") input.conversions.pop();
+  it.each<[string, (rate: EconomicFixture["conversions"][number], input: EconomicFixture) => void]>([
+    ["missing proof", rate => { delete rate.erc4626Proof; }],
+    ["number", rate => { rate.erc4626Proof!.anchor--; }],
+    ["hash", rate => { rate.erc4626Proof!.anchorHash = `0x${"f".repeat(64)}`; }],
+    ["time", rate => { rate.observedAtSec--; }],
+    ["generation", rate => { rate.sourceGeneration = "unrelated"; }],
+    ["digest", rate => { rate.responseSha256 = "f".repeat(64); }],
+    ["rate", rate => { rate.value = "1"; }],
+    ["stale", rate => { rate.observedAtSec = CLOCK - 1801; }],
+    ["future", rate => { rate.observedAtSec = CLOCK + 1; }],
+    ["missing source", (_, input) => input.conversions.pop()],
+  ])("keeps %s ERC-4626 conversion unavailable to materiality", (_, mutate) => {
+    const input = vaultConversionFixture();
+    mutate(input.conversions[0]!, input);
     expect(derivePartition(input)).toBeNull();
   });
   it.each(["vault", "chain", "decimals", "unbound", "mutable", "provider", "reused"])("rejects %s ERC-4626 source identity in a plan", failure => {
@@ -262,80 +310,76 @@ describe("reviewed economic supply accounting", () => {
     if (failure === "mutable") Object.assign(source, { immutable: false });
     if (failure === "provider") row.read = { kind: "provider-chain", sourceChain: "Ethereum" };
     if (failure === "reused") input.plan.deployments[1]!.conversionSourceId = source.sourceId;
-    expect(PlanSchema.safeParse(input.plan).success).toBe(false);
+    expect(validPlan(input.plan)).toBe(false);
   });
   it("reconciles only verified escrow-backed subsets when a destination also issues independent liabilities", () => {
     const input = fixture();
-    input.observations[1]!.amount = "50000000000000000000";
+    input.observations[1]!.amount = raw(50, 18);
     input.plan.escrows[0]!.receiptClaimSources = [{ deploymentKey: REMOTE, source: pendingSource }];
-    input.observations.push({ ...input.observations[1]!, id: `receipt:bridge-escrow:${REMOTE}`, amount: "20000000000000000000" });
-    const packet = derivePartition(input)!;
-    expect(packet.deployments[0]!.currentSupplyUsd).toBeCloseTo(100 * 80 / 130);
-    expect(packet.deployments[1]!.currentSupplyUsd).toBeCloseTo(100 * 50 / 130);
+    input.observations.push({ ...input.observations[1]!, id: `receipt:bridge-escrow:${REMOTE}`, amount: raw(20, 18) });
+    expectAllocation(derivePartition(input)!, 100 * 80 / 130, 100 * 50 / 130);
     input.observations.pop();
     expect(derivePartition(input)).toBeNull();
   });
-  it.each(["missing escrow", "receipt exceeds backing", "negative free", "missing pending", "duplicate escrow"])("rejects %s rather than granting allocation relief", failure => {
+  it.each<Mutation<EconomicFixture>>([
+    ["missing escrow", input => input.observations.pop()],
+    ["receipt exceeds backing", input => { input.observations[1]!.amount = raw(21, 18); }],
+    ["negative free", input => { input.observations[0]!.amount = "19000000"; }],
+    ["missing pending", input => { input.inFlight = []; }],
+    ["duplicate escrow", ({ plan }) => plan.escrows.push(structuredClone(plan.escrows[0]!))],
+  ])("rejects %s rather than granting allocation relief", (_, mutate) => {
     const input = fixture();
-    if (failure === "missing escrow") input.observations.pop();
-    if (failure === "receipt exceeds backing") input.observations[1]!.amount = "21000000000000000000";
-    if (failure === "negative free") input.observations[0]!.amount = "19000000";
-    if (failure === "missing pending") input.inFlight = [];
-    if (failure === "duplicate escrow") input.plan.escrows.push(structuredClone(input.plan.escrows[0]!));
+    mutate(input);
     expect(derivePartition(input)).toBeNull();
   });
   it("keeps a quantitatively bounded in-flight remainder out of canonical free float", () => {
-    const input = fixture(); input.observations[1]!.amount = "19000000000000000000"; input.inFlight[0]!.amount = "1000000";
+    const input = inFlightFixture();
     const packet = derivePartition(input)!;
-    expect(packet.deployments.map(row => row.currentSupplyUsd)).toEqual([80, 19]);
+    expect(supplyAmounts(packet)).toEqual([80, 19]);
     expect(packet.unattributedSupplyUsd).toBe(1);
   });
   it("keeps excluded receipts in escrow conservation while removing them from circulating allocation", () => {
     const input = fixture();
-    input.plan.exclusions = [{ id: "receipt-treasury", deploymentKey: REMOTE, account: `0x${"4".repeat(40)}` }];
-    input.observations.push({ ...input.observations[1]!, id: "receipt-treasury", amount: "5000000000000000000" });
-    const packet = derivePartition(input)!;
-    expect(packet.deployments[0]!.currentSupplyUsd).toBeCloseTo(100 * 80 / 95);
-    expect(packet.deployments[1]!.currentSupplyUsd).toBeCloseTo(100 * 15 / 95);
+    addExclusion(input, input.observations[1]!, "receipt-treasury", raw(5, 18));
+    expectAllocation(derivePartition(input)!, 100 * 80 / 95, 100 * 15 / 95);
     input.observations[2]!.amount = "15000000";
     expect(derivePartition(input)).toBeNull();
   });
   it.each(["duplicate", "escrow overlap"])("rejects %s balance deduction identities", failure => {
+    const duplicate = failure === "duplicate";
     const input = fixture(), escrow = input.plan.escrows[0]!;
-    const rule = { id: "treasury-a", deploymentKey: failure === "duplicate" ? REMOTE : CANONICAL,
-      account: failure === "duplicate" ? `0x${"4".repeat(40)}` : escrow.account };
-    input.plan.exclusions = [rule, ...(failure === "duplicate" ? [{ ...rule, id: "treasury-b" }] : [])];
-    input.observations.push(...input.plan.exclusions.map(row => ({ ...input.observations[failure === "duplicate" ? 1 : 0]!, id: row.id, amount: "0" })));
-    expect(PlanSchema.safeParse(input.plan).success).toBe(false);
+    const rule = { id: "treasury-a", deploymentKey: duplicate ? REMOTE : CANONICAL,
+      account: duplicate ? `0x${"4".repeat(40)}` : escrow.account };
+    input.plan.exclusions = [rule, ...(duplicate ? [{ ...rule, id: "treasury-b" }] : [])];
+    input.observations.push(...input.plan.exclusions.map(row => ({ ...input.observations[duplicate ? 1 : 0]!, id: row.id, amount: "0" })));
+    expect(validPlan(input.plan)).toBe(false);
     expect(derivePartition(input)).toBeNull();
   });
-  it.each(["number", "hash", "time"])("rejects API-pending escrow from a different EVM snapshot %s", mismatch => {
-    const input = fixture(), escrow = input.observations[2]!;
-    if (mismatch === "number") escrow.anchor = "99";
-    if (mismatch === "hash") escrow.anchorHash = `0x${"f".repeat(64)}`;
-    if (mismatch === "time") escrow.observedAtSec--;
+  const snapshotMismatches = (anchor: string): Mutation<EconomicSupplyObservation>[] => [
+    ["number", row => { row.anchor = anchor; }],
+    ["hash", row => { row.anchorHash = `0x${"f".repeat(64)}`; }],
+    ["time", row => { row.observedAtSec--; }],
+  ];
+  it.each(snapshotMismatches("99"))("rejects API-pending escrow from a different EVM snapshot %s", (_, mutate) => {
+    const input = fixture();
+    mutate(input.observations[2]!);
     expect(derivePartition(input)).toBeNull();
   });
   it("joins excluded holders to the deployment's exact EVM snapshot", () => {
     const input = fixture();
-    input.plan.exclusions = [{ id: "treasury", deploymentKey: CANONICAL, account: `0x${"4".repeat(40)}` }];
-    const balance = { ...input.observations[0]!, id: "treasury", amount: "1000000" };
-    input.observations.push(balance);
+    const balance = addExclusion(input, input.observations[0]!, "treasury", "1000000");
     expect(derivePartition(input)!.deployments[0]!.currentSupplyUsd).toBeCloseTo(100 * 79 / 99);
     balance.anchor = "99";
     expect(derivePartition(input)).toBeNull();
   });
   it("joins native-gas exclusions and escrows at one chain-state anchor without confusing the aggregate for state", () => {
-    const input = fixture(), native = input.plan.deployments[0]!, nativeKey = "ethereum:native:ether";
-    Object.assign(native, { deploymentKey: nativeKey, address: "ether", routeId: null, holdingKind: "native-gas", amountBasis: "native-ledger", decimals: null, read: { kind: "native-from-aggregate", safeBlockLag: 2 } });
-    input.meta.contracts!.shift();
+    const input = fixture();
+    const nativeKey = useNativeEther(input);
+    input.observations[0]!.anchorHash = "a".repeat(64);
     input.plan.escrows[0]!.canonicalDeploymentKey = nativeKey;
-    Object.assign(input.observations[0]!, { id: nativeKey, deploymentKey: nativeKey, amount: "100", anchor: "attributed:source", anchorHash: "a".repeat(64) });
     Object.assign(input.observations[2]!, { deploymentKey: nativeKey, amount: "20" });
     input.inFlight[0]!.deploymentKey = nativeKey;
-    input.plan.exclusions = [{ id: "native-treasury", deploymentKey: nativeKey, account: `0x${"4".repeat(40)}` }];
-    const balance = { ...input.observations[2]!, id: "native-treasury", amount: "1" };
-    input.observations.push(balance);
+    const balance = addExclusion(input, input.observations[2]!, "native-treasury", "1");
     expect(derivePartition(input)!.deployments[0]!.currentSupplyUsd).toBeCloseTo(100 * 79 / 99);
     balance.anchorHash = `0x${"f".repeat(64)}`;
     expect(derivePartition(input)).toBeNull();
@@ -349,8 +393,8 @@ describe("reviewed economic supply accounting", () => {
     expect([...loaded.plans.keys()]).toEqual(["alpha"]);
     expect(loaded.quarantines.get("beta")).toMatchObject({ name: "ReviewedRegistryEntryError", path: "supplyAttribution.reviews.1.deployments.0" });
     vi.spyOn(REVIEWED_ECONOMIC_SUPPLY_PLAN_QUARANTINES, "get").mockImplementation(id => loaded.quarantines.get(id));
-    expect(() => buildSafetyScoreV9SupplyReview(makeV9FixedInput({ assetId: "alpha", clockSec: CLOCK }), "beta", input.meta.bridgeRouteRisk)).toThrow("Only fixed token units have fixed decimals");
-    expect(derivePartition(input)!.deployments.map(row => row.currentSupplyUsd)).toEqual([80, 20]);
+    expect(() => buildReview(makeV9FixedInput({ assetId: "alpha", clockSec: CLOCK }), "beta", input.meta.bridgeRouteRisk)).toThrow("Only fixed token units have fixed decimals");
+    expect(supplyAmounts(derivePartition(input)!)).toEqual([80, 20]);
   });
   it("quarantines duplicate asset plans without suppressing another admitted asset", () => {
     const plan = fixture().plan;
@@ -368,15 +412,13 @@ describe("reviewed economic supply accounting", () => {
     expect(validate({ Ethereum: { current: 60 }, ethereum: { current: 10 }, Base: { current: 20 } })).toBe("Economic supply attribution contradicts eligible provider chain");
     for (const current of [NaN, Infinity, -1]) expect(validate({ ethereum: { current } })).toBe("Economic supply attribution contradicts eligible provider chain");
   });
-  it.each(["number", "hash", "time"])("rejects on-chain pending with a different canonical generation %s", mismatch => {
+  it.each(snapshotMismatches("101"))("rejects on-chain pending with a different canonical generation %s", (_, mutate) => {
     const input = fixture();
     input.plan.escrows[0]!.inFlightSource = { kind: "evm-pending-state", sourceId: "pending", chainId: "ethereum",
       bridgeAddress: `0x${"3".repeat(40)}`, bridgeRuntimeCodeSha256: "f".repeat(64), finality: "finalized",
       messageCountSelector: "0x11111111", messageIdSelector: "0x22222222", pendingAmountSelector: "0x33333333", messageIds: [] };
     expect(derivePartition(input)).not.toBeNull();
-    if (mismatch === "number") input.inFlight[0]!.anchor = "101";
-    if (mismatch === "hash") input.inFlight[0]!.anchorHash = `0x${"f".repeat(64)}`;
-    if (mismatch === "time") input.inFlight[0]!.observedAtSec--;
+    mutate(input.inFlight[0]!);
     expect(derivePartition(input)).toBeNull();
   });
   it("preserves tiny nonzero receipts and distinguishes an observed zero from an absent row", () => {
@@ -389,15 +431,16 @@ describe("reviewed economic supply accounting", () => {
     expect(derivePartition(input)).toBeNull();
   });
   it.each([1800 + BASE_FINALITY_MARGIN_SEC, 1801 + BASE_FINALITY_MARGIN_SEC])("admits observations through the exact %s-second age boundary", age => {
-    const input = fixture(); input.observations.forEach(row => row.observedAtSec = CLOCK - age); input.inFlight.forEach(row => row.observedAtSec = CLOCK - age);
+    const input = fixture();
+    for (const row of [...input.observations, ...input.inFlight]) row.observedAtSec = CLOCK - age;
     expect(derivePartition(input) === null).toBe(age > 1800 + BASE_FINALITY_MARGIN_SEC);
   });
   it("adds only the largest reviewed finality margin, once, to an asset's pin window", () => {
-    const margins = V9_CANDIDATE_POLICY_V1.policy.semantic.supplyAttribution.finalityMarginSecByChainId;
+    const longestWindow = 1800 + Math.max(margins.arbitrum!, margins.base!, margins.optimism!);
     expect(supplyAttributionPinMaxAgeSec(["ethereum", "polygon"])).toBe(1800);
     expect(supplyAttributionPinMaxAgeSec(["ethereum", "base"])).toBe(1800 + BASE_FINALITY_MARGIN_SEC);
-    expect(supplyAttributionPinMaxAgeSec(["ethereum", "arbitrum", "base", "optimism"])).toBe(1800 + Math.max(margins.arbitrum!, margins.base!, margins.optimism!));
-    expect(supplyAttributionPinMaxAgeSec(REVIEWED_ECONOMIC_SUPPLY_PLANS.get("sdola-inverse-finance")!.deployments.map(row => row.chainId))).toBe(1800 + Math.max(margins.arbitrum!, margins.base!, margins.optimism!));
+    expect(supplyAttributionPinMaxAgeSec(["ethereum", "arbitrum", "base", "optimism"])).toBe(longestWindow);
+    expect(supplyAttributionPinMaxAgeSec(REVIEWED_ECONOMIC_SUPPLY_PLANS.get("sdola-inverse-finance")!.deployments.map(row => row.chainId))).toBe(longestWindow);
   });
   it.each([120, 121])("enforces the %s-second cross-observation skew boundary", skew => {
     const input = fixture(); input.observations[1]!.observedAtSec -= skew;
@@ -409,19 +452,19 @@ describe("reviewed economic supply accounting", () => {
     const badHash = fixture(); badHash.observations[0]!.anchorHash = "not-a-block";
     expect(derivePartition(badHash)).toBeNull();
     const expanded = fixture(); expanded.meta.contracts!.push({ chain: "optimism", address: `0x${"4".repeat(40)}`, decimals: 18 });
-    expect(buildReviewedEconomicDeploymentInventory("alpha", expanded.plan, expanded.meta)).toBeNull();
+    expect(buildInventory("alpha", expanded.plan, expanded.meta)).toBeNull();
   });
   it("rejects a lock-mint route relabelled as independent supply, even with a pending API", () => {
     const input = independentFixture();
     input.meta.bridgeRouteRisk!.routes![1]!.semantics = "lock-mint";
-    expect(PlanSchema.safeParse(input.plan).success).toBe(true);
-    expect(buildReviewedEconomicDeploymentInventory("alpha", input.plan, input.meta)).toBeNull();
+    expect(validPlan(input.plan)).toBe(true);
+    expect(buildInventory("alpha", input.plan, input.meta)).toBeNull();
     input.plan.liabilityInFlightSource = pendingSource;
-    expect(buildReviewedEconomicDeploymentInventory("alpha", input.plan, input.meta)).toBeNull();
+    expect(buildInventory("alpha", input.plan, input.meta)).toBeNull();
   });
   it("admits native-only multichain liabilities without manufacturing pending messages", () => {
     const input = independentFixture();
-    expect(buildReviewedEconomicDeploymentInventory("alpha", input.plan, input.meta)).not.toBeNull();
+    expect(buildInventory("alpha", input.plan, input.meta)).not.toBeNull();
     expect(derivePartition(input)!.inFlight).toEqual([]);
   });
   it("does not certify a missing deployment zero even when the visible provider subtotal equals aggregate", () => {
@@ -437,20 +480,21 @@ describe("reviewed economic supply accounting", () => {
     const chainTemplate = fixed.chainCirculatingById.alpha!.ethereum!;
     fixed.chainCirculatingById = { alpha: { ethereum: { ...chainTemplate, current: 80 }, base: { ...chainTemplate, current: 20 } } };
     vi.spyOn(ACTIVE_META_BY_ID, "get").mockReturnValue(input.meta as StablecoinMeta);
-    const legacy = buildSafetyScoreV9SupplyReview(fixed, "alpha", input.meta.bridgeRouteRisk)!;
+    const review = () => buildReview(fixed, "alpha", input.meta.bridgeRouteRisk);
+    const legacy = review()!;
     expect(legacy.selectedBridgeRoutes.map(row => row.supplyShare)).toEqual([0.2, 0.8]);
     expect(legacy.selectedRouteSupplyShare).toBe(1);
     vi.spyOn(REVIEWED_ECONOMIC_SUPPLY_PLANS, "has").mockImplementation(assetId => assetId === "alpha");
     vi.spyOn(REVIEWED_ECONOMIC_SUPPLY_PLANS, "get").mockReturnValue(input.plan);
-    expect(buildSafetyScoreV9SupplyReview(fixed, "alpha", input.meta.bridgeRouteRisk)).toBeNull();
+    expect(review()).toBeNull();
     fixed.aggregateCirculatingById.alpha!.circulating.peggedUSD = 100;
-    expect(buildSafetyScoreV9SupplyReview(fixed, "alpha", input.meta.bridgeRouteRisk)!.selectedBridgeRoutes.map(row => row.supplyShare)).toEqual([0.2, 0.8]);
+    expect(review()!.selectedBridgeRoutes.map(row => row.supplyShare)).toEqual([0.2, 0.8]);
     delete fixed.chainCirculatingById.alpha!.base;
-    expect(buildSafetyScoreV9SupplyReview(fixed, "alpha", input.meta.bridgeRouteRisk)).toBeNull();
+    expect(review()).toBeNull();
   });
   it("rejects duplicate reviewed identities at the shared schema boundary", () => {
     const plan = fixture().plan; plan.deployments.push(structuredClone(plan.deployments[0]!));
-    expect(PlanSchema.safeParse(plan).success).toBe(false);
+    expect(validPlan(plan)).toBe(false);
   });
   it("keeps native liabilities controlled when an exact NTT/OFT acceptance path applies", () => {
     const profile = structuredClone(ACTIVE_META_BY_ID.get("xdai-gnosis")!.bridgeRouteRisk!);
@@ -461,25 +505,25 @@ describe("reviewed economic supply accounting", () => {
 });
 
 describe("economic materiality consumers", () => {
-  it.each(["unresolved", "missing"] as const)(
+  it.each([
+    ["unresolved", REMOTE, "selected-unresolved", 0.19, 0.01],
+    ["missing", `unmatched-economic:alpha:${REMOTE}`, "unmatched", 0, 0.2],
+  ] as const)(
     "keeps an %s economic route and in-flight liability out of reviewed supply",
-    (disposition) => {
-      const input = fixture();
-      input.observations[1]!.amount = "19000000000000000000";
-      input.inFlight[0]!.amount = "1000000";
+    (disposition, deploymentRouteKey, reviewState, unreviewed, unknownShare) => {
+      const input = inFlightFixture();
       const packet = derivePartition(input)!;
       spyPlanAndMeta(input);
       const fixed = boundFixedInput(input, packet);
       const profile = structuredClone(input.meta.bridgeRouteRisk!);
       if (disposition === "missing") profile.routes!.pop();
       else profile.routes![1]!.reviewDisposition = "unresolved";
-      const review = buildSafetyScoreV9SupplyReview(fixed, "alpha", profile)!;
+      const review = buildReview(fixed, "alpha", profile)!;
       expect(review.selectedRouteSupplyShare).toBe(0.8);
-      expect(review.unreviewedRouteSupplyShare).toBe(disposition === "missing" ? 0 : 0.19);
-      expect(review.unknownRouteSupplyShare).toBe(disposition === "missing" ? 0.2 : 0.01);
+      expect(review.unreviewedRouteSupplyShare).toBe(unreviewed);
+      expect(review.unknownRouteSupplyShare).toBe(unknownShare);
       expect(review.selectedBridgeRoutes).toEqual(expect.arrayContaining([
-        { deploymentRouteKey: disposition === "missing" ? `unmatched-economic:alpha:${REMOTE}` : REMOTE,
-          supplyUsd: 19, supplyShare: 0.19, reviewState: disposition === "missing" ? "unmatched" : "selected-unresolved" },
+        { deploymentRouteKey, supplyUsd: 19, supplyShare: 0.19, reviewState },
         { deploymentRouteKey: "unmatched-economic:alpha:in-flight", supplyUsd: 1, supplyShare: 0.01, reviewState: "unmatched" },
       ]));
       expect(review.failureDomains).toContainEqual({ kind: "bridge-route", key: "unmatched-economic:alpha:in-flight" });
@@ -487,9 +531,7 @@ describe("economic materiality consumers", () => {
   );
 
   it("captures reviewed economic liabilities with an auditable journal and a bounded freshness window", async () => {
-    const input = fixture();
-    input.observations[1]!.amount = "19000000000000000000";
-    input.inFlight[0]!.amount = "1000000";
+    const input = inFlightFixture();
     const packet = derivePartition(input)!, fixed = boundFixedInput(input, undefined, false);
     vi.resetModules();
     vi.doMock("../safety-score-v9/supply-attribution-contract", async (importOriginal) => ({
@@ -512,7 +554,7 @@ describe("economic materiality consumers", () => {
       })]);
       const captured = { ...fixed, safetyScoreV9SupplyAttributionById: capture.attributionById };
       expect(safetyScoreV9ChainRows(captured, "alpha")).toEqual({ ethereum: { current: 80 }, base: { current: 19 }, "unmatched-economic:alpha": { current: 1 } });
-      expect(safetyScoreV9ChainSupplyMaxAgeSec(captured, "alpha", null)).toBe(V9_CANDIDATE_POLICY_V1.policy.semantic.supplyAttribution.observationMaxAgeSec + BASE_FINALITY_MARGIN_SEC);
+      expect(safetyScoreV9ChainSupplyMaxAgeSec(captured, "alpha", null)).toBe(supplyPolicy.observationMaxAgeSec + BASE_FINALITY_MARGIN_SEC);
     } finally {
       vi.doUnmock("../safety-score-v9/supply-attribution-contract");
       vi.doUnmock("../safety-score-v9/economic-supply-observer");
@@ -521,18 +563,17 @@ describe("economic materiality consumers", () => {
   });
 
   it("grants exact below-threshold transfer scope and fails closed on a changed binding", () => {
-    const input = fixture(); input.observations[1]!.amount = "5000000000000000000"; input.observations[2]!.amount = "5000000";
+    const input = fixture(); input.observations[1]!.amount = raw(5, 18); input.observations[2]!.amount = "5000000";
     const packet = derivePartition(input)!;
     spyPlanAndMeta(input);
     const fixed = boundFixedInput(input, packet);
-    const baseScope = { authoritativeDeploymentKeys: [CANONICAL, REMOTE], materialDeploymentKeys: [], materialDeploymentScopeComplete: false, deploymentModel: "contract-addressable" as const };
-    const scope = transferMaterialScopeFromEconomicDeploymentPartition({ assetId: "alpha", fixedInput: fixed, baseScope });
+    const scope = transferScope(fixed);
     expect(scope.materialDeploymentKeys).toEqual([CANONICAL]);
     expect(scope.materialDeploymentScopeComplete).toBe(true);
-    expect(buildSafetyScoreV9SupplyReview(fixed, "alpha", input.meta.bridgeRouteRisk)!.selectedBridgeRoutes.map(row => row.supplyUsd)).toEqual([5, 95]);
+    expect(buildReview(fixed, "alpha", input.meta.bridgeRouteRisk)!.selectedBridgeRoutes.map(row => row.supplyUsd)).toEqual([5, 95]);
     fixed.baseInputGenerationId = `report-cards-input:v1:${"f".repeat(64)}`;
-    expect(transferMaterialScopeFromEconomicDeploymentPartition({ assetId: "alpha", fixedInput: fixed, baseScope }).materialDeploymentScopeComplete).toBe(false);
-    expect(buildSafetyScoreV9SupplyReview(fixed, "alpha", input.meta.bridgeRouteRisk)).toBeNull();
+    expect(transferScope(fixed).materialDeploymentScopeComplete).toBe(false);
+    expect(buildReview(fixed, "alpha", input.meta.bridgeRouteRisk)).toBeNull();
   });
   it("cannot substitute a safe WXDAI review for the independently material native xDAI surface", () => {
     const review: SafetyScoreV9ReviewedTransferFact = { assetId: "alpha", reviewer: "reviewer", reviewedAt: "2026-09-30", deployments: [{ chainId: "gnosis", contractOrTokenId: `0x${"1".repeat(40)}`, scope: "canonical", posture: "permissionless", evidence: "Immutable wrapper only", sources: [{ label: "primary", url: "https://issuer.example" }] }] };
@@ -569,12 +610,12 @@ describe("economic materiality consumers", () => {
       fixed.chainCirculatingById[entry.assetId] = {};
       fixed.safetyScoreV9SupplyAttributionById = {};
       fixed.aggregateCirculatingById[entry.assetId] = { circulating: { peggedUSD: 100 }, observedAtSec: CLOCK - 60 };
-      const result = buildSafetyScoreV9SupplyReview(fixed, entry.assetId, meta.bridgeRouteRisk)!;
+      const result = buildReview(fixed, entry.assetId, meta.bridgeRouteRisk)!;
       const expected = { selectedBridgeRoutes: [{ deploymentRouteKey: entry.routeId, supplyUsd: 100, supplyShare: 1, reviewState: "selected-reviewed", reviewedRouteKind: "controlled" }], selectedRouteSupplyShare: 1, unknownRouteSupplyShare: 0, unreviewedRouteSupplyShare: 0,
         failureDomains: [...new Set(meta.bridgeRouteRisk!.routes![0]!.failureDomainKeys ?? [entry.routeId])].sort().map(key => ({ kind: "bridge-route", key })) };
       expect(JSON.stringify(result)).toBe(JSON.stringify(expected));
       fixed.clockSec = Date.parse(entry.reviewedAt) / 1000 - 1;
-      expect(buildSafetyScoreV9SupplyReview(fixed, entry.assetId, meta.bridgeRouteRisk)).toBeNull();
+      expect(buildReview(fixed, entry.assetId, meta.bridgeRouteRisk)).toBeNull();
     }
   });
 });
@@ -590,10 +631,9 @@ function rebindHandoffInput(fixedInput: SafetyScoreV9CompilerInput) {
 async function withEconomicHandoff(
   input: EconomicFixture,
   run: (context: {
-    source: SafetyScoreV9CompilerInput;
     consumer: SafetyScoreV9CompilerInput;
     generation: SupplyAttributionGeneration.SafetyScoreV9SupplyAttributionGeneration;
-    apply: typeof SupplyAttributionGeneration.applySafetyScoreV9SupplyAttributionGeneration;
+    apply: (input?: SafetyScoreV9CompilerInput) => SupplyAttributionGeneration.SafetyScoreV9SupplyAttributionGenerationApplication;
   }) => void,
 ) {
   vi.resetModules();
@@ -616,7 +656,7 @@ async function withEconomicHandoff(
     const packet = derivePartition(input)!;
     const journal = createSupplyAttributionJournalV1({
       schemaVersion: 1, lane: "supply-attribution", assetId: "alpha", attemptId: "supply-attribution:economic-handoff",
-      sourceId: V9_CANDIDATE_POLICY_V1.policy.semantic.supplyAttribution.journalSourceId,
+      sourceId: supplyPolicy.journalSourceId,
       sourceOriginClass: "issuer-disclosure-plus-onchain", baseInputGenerationId: source.baseInputGenerationId,
       sourceGeneration: source.sourceGeneration, registryFingerprint: source.registryFingerprint,
       routeInventoryDigest: packet.routeInventoryDigest, attemptCode: "supply-attribution.collector.attempted",
@@ -630,13 +670,13 @@ async function withEconomicHandoff(
     Object.assign(consumer, { clockSec: CLOCK + 600, sourceGeneration: "consumer-source" });
     consumer.aggregateCirculatingById.alpha = { circulating: { peggedUSD: 200 }, observedAtSec: CLOCK + 600 };
     consumer.navPriceById!.alpha = { sourceId: "reference", priceUsd: 2, observedAtSec: CLOCK + 600, confidence: "high" };
-    const applyConsumer: typeof apply = (fixedInput, captured) => {
+    const applyConsumer = (fixedInput: SafetyScoreV9CompilerInput = consumer) => {
       const normalized = rebindHandoffInput(fixedInput);
       Object.assign(fixedInput, normalized);
-      return apply(normalized, captured);
+      return apply(normalized, generation);
     };
     Object.assign(consumer, rebindHandoffInput(consumer));
-    run({ source, consumer, generation, apply: applyConsumer });
+    run({ consumer, generation, apply: applyConsumer });
   } finally {
     vi.doUnmock("../safety-score-v9/supply-attribution-contract");
     vi.resetModules();
@@ -644,10 +684,19 @@ async function withEconomicHandoff(
 }
 
 describe("economic capture handoff", () => {
+  function refreshConsumer(consumer: SafetyScoreV9CompilerInput, clockSec: number) {
+    consumer.clockSec = clockSec;
+    consumer.aggregateCirculatingById.alpha!.observedAtSec = clockSec;
+    consumer.navPriceById!.alpha!.observedAtSec = clockSec;
+  }
+
+  const accepted = { status: "applied", acceptedAssetIds: ["alpha"], invalidAssetIds: [] };
+  const rejected = { status: "applied", acceptedAssetIds: [], invalidAssetIds: ["alpha"] };
+
   it("re-derives raw observations against the exact consumer base, source, aggregate and price", async () => {
     await withEconomicHandoff(fixture(), ({ consumer, generation, apply }) => {
-      const result = apply(consumer, generation);
-      expect(result).toMatchObject({ status: "applied", acceptedAssetIds: ["alpha"], invalidAssetIds: [] });
+      const result = apply();
+      expect(result).toMatchObject(accepted);
       const packet = asEconomicPacket(result.fixedInput.safetyScoreV9SupplyAttributionById.alpha);
       expect(packet).toMatchObject({ baseInputGenerationId: consumer.baseInputGenerationId, sourceGeneration: "consumer-source",
         scoringClockSec: consumer.clockSec, aggregate: { supplyUsd: 200, observedAtSec: CLOCK + 600, sourceGeneration: "consumer-source" },
@@ -665,35 +714,31 @@ describe("economic capture handoff", () => {
       if (binding === "source") packet.sourceGeneration = consumer.sourceGeneration;
       if (binding === "clock") packet.scoringClockSec++;
       if (binding === "aggregate") packet.aggregate.sourceGeneration = consumer.sourceGeneration;
-      expect(apply(consumer, generation)).toMatchObject({ status: "applied", acceptedAssetIds: [], invalidAssetIds: ["alpha"] });
+      expect(apply()).toMatchObject(rejected);
     });
   });
 
   it("admits the capture clock, but never consumes a post-publication capture or stale raw state", async () => {
     const input = fixture(); input.clockSec = CLOCK + 300;
-    input.observations.forEach(row => row.observedAtSec = CLOCK + 299);
-    input.inFlight.forEach(row => row.observedAtSec = CLOCK + 299);
-    await withEconomicHandoff(input, ({ consumer, generation, apply }) => {
-      expect(apply(consumer, generation)).toMatchObject({ status: "applied", acceptedAssetIds: ["alpha"] });
-      expect(apply({ ...consumer, clockSec: CLOCK + 299 }, generation)).toMatchObject({ status: "incompatible", reason: "capture-clock-after-consumer" });
-      consumer.clockSec = CLOCK + 2100 + BASE_FINALITY_MARGIN_SEC;
-      consumer.aggregateCirculatingById.alpha!.observedAtSec = consumer.clockSec;
-      consumer.navPriceById!.alpha!.observedAtSec = consumer.clockSec;
-      expect(apply(consumer, generation)).toMatchObject({ status: "applied", acceptedAssetIds: [], invalidAssetIds: ["alpha"] });
+    for (const row of [...input.observations, ...input.inFlight]) row.observedAtSec = CLOCK + 299;
+    await withEconomicHandoff(input, ({ consumer, apply }) => {
+      expect(apply()).toMatchObject({ status: "applied", acceptedAssetIds: ["alpha"] });
+      expect(apply({ ...consumer, clockSec: CLOCK + 299 })).toMatchObject({ status: "incompatible", reason: "capture-clock-after-consumer" });
+      refreshConsumer(consumer, CLOCK + 2100 + BASE_FINALITY_MARGIN_SEC);
+      expect(apply()).toMatchObject(rejected);
     });
   });
 
   it("rebuilds input-derived provider quantities instead of stamping captured provider rows with a new generation", async () => {
     const input = independentFixture();
     input.plan.deployments.forEach(row => { row.read = { kind: "provider-chain", sourceChain: row.chainId }; row.amountBasis = "circulating-usd"; row.decimals = null; });
-    input.observations = input.observations.slice(0, 2);
     input.meta.contracts!.forEach(contract => contract.decimals = null);
     input.observations[0]!.amount = "80"; input.observations[1]!.amount = "20";
-    await withEconomicHandoff(input, ({ consumer, generation, apply }) => {
+    await withEconomicHandoff(input, ({ consumer, apply }) => {
       consumer.aggregateCirculatingById.alpha!.circulating.peggedUSD = 210;
       consumer.chainCirculatingById.alpha = { ethereum: { ...ZERO_HIST, current: 150 }, base: { ...ZERO_HIST, current: 50 } };
-      const result = apply(consumer, generation);
-      expect(result).toMatchObject({ status: "applied", acceptedAssetIds: ["alpha"], invalidAssetIds: [] });
+      const result = apply();
+      expect(result).toMatchObject(accepted);
       expect(result.fixedInput.safetyScoreV9SupplyAttributionById.alpha).toMatchObject({
         deployments: expect.arrayContaining([expect.objectContaining({ deploymentKey: CANONICAL, currentSupplyUsd: 150 }),
           expect.objectContaining({ deploymentKey: REMOTE, currentSupplyUsd: 50 })]), unattributedSupplyUsd: 10,
@@ -704,19 +749,14 @@ describe("economic capture handoff", () => {
   });
 
   it("recomputes native aggregate-derived units from the actual consumer aggregate and reference price", async () => {
-    const input = independentFixture(), nativeKey = "ethereum:native:ether";
-    Object.assign(input.plan.deployments[0]!, { deploymentKey: nativeKey, holdingKind: "native-gas", amountBasis: "native-ledger",
-      address: "ether", decimals: null, routeId: null, read: { kind: "native-from-aggregate", safeBlockLag: 2 } });
-    input.meta.contracts!.shift(); input.meta.bridgeRouteRisk!.routes!.shift();
-    input.observations = input.observations.slice(0, 2);
-    Object.assign(input.observations[0]!, { id: nativeKey, deploymentKey: nativeKey, amount: "100", anchor: "attributed:source" });
-    await withEconomicHandoff(input, ({ consumer, generation, apply }) => {
+    const input = independentFixture();
+    const nativeKey = useNativeEther(input);
+    input.meta.bridgeRouteRisk!.routes!.shift();
+    await withEconomicHandoff(input, ({ consumer, apply }) => {
       consumer.aggregateCirculatingById.alpha!.circulating.peggedUSD = 300;
-      consumer.clockSec = CLOCK + 60;
-      consumer.aggregateCirculatingById.alpha!.observedAtSec = CLOCK + 60;
-      consumer.navPriceById!.alpha!.observedAtSec = CLOCK + 60;
-      const result = apply(consumer, generation);
-      expect(result).toMatchObject({ status: "applied", acceptedAssetIds: ["alpha"], invalidAssetIds: [] });
+      refreshConsumer(consumer, CLOCK + 60);
+      const result = apply();
+      expect(result).toMatchObject(accepted);
       const packet = asEconomicPacket(result.fixedInput.safetyScoreV9SupplyAttributionById.alpha);
       expect(packet.observations.find(row => row.id === nativeKey)).toMatchObject({ amount: "150", anchor: "attributed:consumer-source", observedAtSec: CLOCK + 60 });
       expect(packet.deployments.find(row => row.deploymentKey === nativeKey)!.currentSupplyUsd).toBeCloseTo(300 * 150 / 170);
@@ -736,24 +776,26 @@ describe("reviewed same-chain provider partition", () => {
       deploymentKey: row.routeId, rawTokenUnits: index === 0 ? "20000000" : "80000000",
       decimals: row.decimals, blockNumber: "100", blockHash: `0x${"a".repeat(64)}`, observedAtSec: chainClock - 60, status: "accepted",
     }));
-    const derive = () => deriveReviewedProviderChainPartition({ review, meta, clockSec: fixedInput.clockSec, supplyUsd: 100, observations });
+    const derive = (supplyUsd = 100) => deriveReviewedProviderChainPartition({ review, meta, clockSec: fixedInput.clockSec, supplyUsd, observations });
     const generation = () => createSafetyScoreV9TransferMaterialityGeneration({
       schemaVersion: 1, kind: "safety-score-v9-transfer-materiality-generation",
       sourceBaseInputGenerationId: fixedInput.baseInputGenerationId, registryFingerprint: fixedInput.registryFingerprint,
       capturedAtSec: chainClock, observationsByAssetId: { [assetId]: observations },
     });
-    return { review, meta, fixedInput, observations, derive, generation };
+    const supplyReview = (transferMaterialityGeneration = generation()) =>
+      buildReview(fixedInput, assetId, meta.bridgeRouteRisk, { meta, transferMaterialityGeneration })!;
+    const secondRoute = () => meta.bridgeRouteRisk!.routes!.find(route => route.id === review.deployments[1]!.routeId)!;
+    const setAge = (age: number) => observations.forEach(row => row.observedAtSec = chainClock - age);
+    return { review, meta, fixedInput, observations, derive, generation, supplyReview, secondRoute, setAge };
   }
 
   it("conserves only the exact mixed chain row and preserves native/bridged control attribution", () => {
     const input = chainFixture();
-    const review = buildSafetyScoreV9SupplyReview(input.fixedInput, assetId, input.meta.bridgeRouteRisk, {
-      meta: input.meta, transferMaterialityGeneration: input.generation(),
-    })!;
-    expect(review.selectedBridgeRoutes.filter(row => row.deploymentRouteKey.startsWith("xlayer:"))).toEqual([
-      { deploymentRouteKey: input.review.deployments[0]!.routeId, supplyUsd: 20, supplyShare: 0.02, reviewState: "selected-reviewed", reviewedRouteKind: "controlled" },
-      { deploymentRouteKey: input.review.deployments[1]!.routeId, supplyUsd: 80, supplyShare: 0.08, reviewState: "selected-reviewed", reviewedRouteKind: "native" },
-    ]);
+    const review = input.supplyReview();
+    const controlled = { deploymentRouteKey: input.review.deployments[0]!.routeId, supplyUsd: 20, supplyShare: 0.02, reviewState: "selected-reviewed", reviewedRouteKind: "controlled" };
+    const native = { deploymentRouteKey: input.review.deployments[1]!.routeId, supplyUsd: 80, supplyShare: 0.08 };
+    const xlayerRows = (result: typeof review) => result.selectedBridgeRoutes.filter(row => row.deploymentRouteKey.startsWith("xlayer:"));
+    expect(xlayerRows(review)).toEqual([controlled, { ...native, reviewState: "selected-reviewed", reviewedRouteKind: "native" }]);
     expect(review.selectedBridgeRoutes.find(row => row.deploymentRouteKey.startsWith("ethereum:"))?.supplyUsd).toBe(900);
     expect(review.selectedBridgeRoutes.reduce((sum, row) => sum + row.supplyUsd!, 0)).toBe(1000);
     expect(exactInputBoundTransferMaterialityPacket({
@@ -761,38 +803,36 @@ describe("reviewed same-chain provider partition", () => {
       baseInputGenerationId: input.fixedInput.baseInputGenerationId, clockSec: chainClock,
     })).toBeNull();
     // Moving one partitioned route's pin past the scoring clock preserves the measured split but marks it selected-unresolved.
-    input.meta.bridgeRouteRisk!.routes!.find(route => route.id === input.review.deployments[1]!.routeId)!.observedAt = new Date((chainClock + 1) * 1_000).toISOString().replace(/\.\d{3}Z$/, "Z");
-    const futureReview = buildSafetyScoreV9SupplyReview(input.fixedInput, assetId, input.meta.bridgeRouteRisk, { meta: input.meta, transferMaterialityGeneration: input.generation() })!;
-    expect(futureReview.selectedBridgeRoutes.filter(row => row.deploymentRouteKey.startsWith("xlayer:"))).toEqual([
-      { deploymentRouteKey: input.review.deployments[0]!.routeId, supplyUsd: 20, supplyShare: 0.02, reviewState: "selected-reviewed", reviewedRouteKind: "controlled" },
-      { deploymentRouteKey: input.review.deployments[1]!.routeId, supplyUsd: 80, supplyShare: 0.08, reviewState: "selected-unresolved" },
-    ]);
+    input.secondRoute().observedAt = new Date((chainClock + 1) * 1_000).toISOString().replace(/\.\d{3}Z$/, "Z");
+    const futureReview = input.supplyReview();
+    expect(xlayerRows(futureReview)).toEqual([controlled, { ...native, reviewState: "selected-unresolved" }]);
     expect(futureReview.unreviewedRouteSupplyShare).toBeCloseTo(0.08, 8);
   });
 
-  it.each(["missing", "duplicate", "rejected", "decimals", "number", "hash", "time", "stale", "future", "expanded", "unreviewed", "expired"] as const)(
-    "retains ambiguity for a %s chain census", failure => {
-      const input = chainFixture();
-      const row = input.observations[1]!;
-      if (failure === "missing") input.observations.pop();
-      if (failure === "duplicate") input.observations[1] = { ...input.observations[0]! };
-      if (failure === "rejected") Object.assign(row, { status: "rejected", rawTokenUnits: null, decimals: null, blockNumber: null, observedAtSec: null });
-      if (failure === "decimals") row.decimals = 18;
-      if (failure === "number") row.blockNumber = "101";
-      if (failure === "hash") row.blockHash = `0x${"b".repeat(64)}`;
-      if (failure === "time") row.observedAtSec!--;
-      if (failure === "stale") input.observations.forEach(value => value.observedAtSec = chainClock - 1801);
-      if (failure === "future") input.observations.forEach(value => value.observedAtSec = chainClock + 1);
-      if (failure === "expanded") input.meta.contracts!.push({ chain: "xlayer", address: `0x${"f".repeat(40)}`, decimals: 6 });
-      if (failure === "unreviewed") input.meta.bridgeRouteRisk!.routes!.find(route => route.id === input.review.deployments[1]!.routeId)!.reviewDisposition = "unresolved";
-      if (failure === "expired") input.review.expiresAtSec = chainClock;
-      expect(input.derive()).toBeNull();
-    },
-  );
+  it.each<Mutation<ReturnType<typeof chainFixture>>>([
+    ["missing", input => input.observations.pop()],
+    ["duplicate", ({ observations }) => { observations[1] = { ...observations[0]! }; }],
+    ["rejected", ({ observations }) => Object.assign(observations[1]!, {
+      status: "rejected", rawTokenUnits: null, decimals: null, blockNumber: null, observedAtSec: null,
+    })],
+    ["decimals", input => { input.observations[1]!.decimals = 18; }],
+    ["number", input => { input.observations[1]!.blockNumber = "101"; }],
+    ["hash", input => { input.observations[1]!.blockHash = `0x${"b".repeat(64)}`; }],
+    ["time", input => { input.observations[1]!.observedAtSec!--; }],
+    ["stale", input => input.setAge(1801)],
+    ["future", input => input.setAge(-1)],
+    ["expanded", input => input.meta.contracts!.push({ chain: "xlayer", address: `0x${"f".repeat(40)}`, decimals: 6 })],
+    ["unreviewed", input => { input.secondRoute().reviewDisposition = "unresolved"; }],
+    ["expired", input => { input.review.expiresAtSec = chainClock; }],
+  ])("retains ambiguity for a %s chain census", (_, mutate) => {
+    const input = chainFixture();
+    mutate(input);
+    expect(input.derive()).toBeNull();
+  });
 
   it.each([1800, 1801])("honors the exact %s-second observation boundary", age => {
     const input = chainFixture();
-    input.observations.forEach(row => row.observedAtSec = chainClock - age);
+    input.setAge(age);
     expect(input.derive() === null).toBe(age > 1800);
   });
 
@@ -804,16 +844,18 @@ describe("reviewed same-chain provider partition", () => {
     expect(input.derive()![0]!.supplyUsd).toBeGreaterThan(0);
     input.observations.forEach(row => row.rawTokenUnits = "0");
     expect(input.derive()).toBeNull();
-    expect(deriveReviewedProviderChainPartition({ review: input.review, meta: input.meta, clockSec: chainClock, supplyUsd: 0, observations: input.observations })?.map(row => row.supplyUsd)).toEqual([0, 0]);
+    expect(input.derive(0)?.map(row => row.supplyUsd)).toEqual([0, 0]);
   });
 
-  it.each(["base", "registry", "stale", "future"] as const)("does not join a %s generation", mismatch => {
-    const input = chainFixture(), generation = input.generation();
-    if (mismatch === "base") generation.sourceBaseInputGenerationId = `report-cards-input:v1:${"e".repeat(64)}`;
-    if (mismatch === "registry") generation.registryFingerprint = "f".repeat(64);
-    if (mismatch === "stale") generation.capturedAtSec = chainClock - 1801;
-    if (mismatch === "future") generation.capturedAtSec = chainClock + 1;
-    const review = buildSafetyScoreV9SupplyReview(input.fixedInput, assetId, input.meta.bridgeRouteRisk, { meta: input.meta, transferMaterialityGeneration: generation })!;
+  it.each([
+    ["base", { sourceBaseInputGenerationId: `report-cards-input:v1:${"e".repeat(64)}` }],
+    ["registry", { registryFingerprint: "f".repeat(64) }],
+    ["stale", { capturedAtSec: chainClock - 1801 }],
+    ["future", { capturedAtSec: chainClock + 1 }],
+  ] as const)("does not join a %s generation", (_, changes) => {
+    const input = chainFixture();
+    const generation = Object.assign(input.generation(), changes);
+    const review = input.supplyReview(generation);
     expect(review.selectedBridgeRoutes.find(row => row.deploymentRouteKey === `ambiguous-chain:${assetId}:xlayer`))
       .toMatchObject({ supplyUsd: 100, supplyShare: 0.1, reviewState: "unmatched" });
   });
@@ -827,18 +869,16 @@ describe("reviewed same-chain provider partition", () => {
     expect(ReviewedProviderChainPartitionSchema.safeParse(input.review).success).toBe(true);
     input.review.deployments.push({ address: `0x${"f".repeat(40)}`, routeId: `xlayer:0x${"f".repeat(40)}`, decimals: 6 });
     expect(ReviewedProviderChainPartitionSchema.safeParse(input.review).success).toBe(false);
-    const whole = fixture().plan;
-    whole.accountingFamily = "independent-liability";
-    whole.escrows = [];
+    const whole = independentFixture().plan;
     whole.deployments = Array.from({ length: 88 }, (_, index) => {
       const address = `0x${(index + 1).toString(16).padStart(40, "0")}`;
       return { ...whole.deployments[0]!, address, deploymentKey: `ethereum:${address}` };
     });
-    expect(PlanSchema.safeParse(whole).success).toBe(false);
+    expect(validPlan(whole)).toBe(false);
     whole.deployments = whole.deployments.slice(0, 65);
-    expect(PlanSchema.safeParse(whole).success).toBe(false);
+    expect(validPlan(whole)).toBe(false);
     whole.deployments.pop();
-    expect(PlanSchema.safeParse(whole).success).toBe(true);
+    expect(validPlan(whole)).toBe(true);
   });
 });
 
@@ -850,11 +890,10 @@ describe("reviewed CCIP vault-share plans", () => {
       lane.sourceStartWitness?.kind === "reviewed-creation" ? lane.sourceStartWitness.reviewedAtSec : 0)) + 60;
     const meta = ACTIVE_META_BY_ID.get(assetId)!;
     const canonical = plan.deployments.find(row => row.deploymentKey === escrow.canonicalDeploymentKey)!;
-    const raw = (units: number, decimals: number) => (BigInt(units) * 10n ** BigInt(decimals)).toString();
-    const observations: EconomicSupplyObservation[] = plan.deployments.map(row => ({
-      id: row.deploymentKey, deploymentKey: row.deploymentKey, amount: raw(row.deploymentKey === canonical.deploymentKey ? 100 : 10, row.decimals!),
-      observedAtSec: clockSec - 60, anchor: "100", anchorHash: `0x${"a".repeat(64)}`, responseSha256: "b".repeat(64),
-    }));
+    const pin = { number: 100, timestamp: clockSec - 60, hash: `0x${"a".repeat(64)}` };
+    const observations = plan.deployments.map(row => holdingObservation(
+      pin, row.deploymentKey, raw(row.deploymentKey === canonical.deploymentKey ? 100 : 10, row.decimals!), "b".repeat(64),
+    ));
     const canonicalObs = observations.find(row => row.deploymentKey === canonical.deploymentKey)!;
     observations.push({ ...canonicalObs, id: escrow.id, amount: raw(escrow.receiptDeploymentKeys.length * 10 + 1, canonical.decimals!) });
     const amount = raw(1, canonical.decimals!);
@@ -876,11 +915,10 @@ describe("reviewed CCIP vault-share plans", () => {
       })),
     };
     return {
-      plan, meta, clockSec, baseInputGenerationId: `report-cards-input:v1:${"e".repeat(64)}`,
-      sourceGeneration: "ccip-accounting-regression", registryFingerprint: "f".repeat(64),
-      aggregate: { supplyUsd: 100, sourceGeneration: "ccip-accounting-regression", observedAtSec: clockSec - 60 },
-      referencePrice: { sourceId: plan.sourceId, value: "1", sourceGeneration: "ccip-accounting-regression", observedAtSec: clockSec - 60, responseSha256: "b".repeat(64) },
-      conversions: [], observations,
+      ...economicInput(plan, meta, clockSec, "ccip-accounting-regression", {
+        sourceGeneration: "ccip-accounting-regression", value: "1", responseSha256: "b".repeat(64),
+      }),
+      baseInputGenerationId: `report-cards-input:v1:${"e".repeat(64)}`, registryFingerprint: "f".repeat(64), observations,
       inFlight: [{ ...canonicalObs, id: `in-flight:${escrow.id}`, amount, ccipPendingProof: proof, responseSha256: digest({ proof, amount }) }],
     };
   }
@@ -889,12 +927,13 @@ describe("reviewed CCIP vault-share plans", () => {
     "%s deducts the lockbox once and keeps failed in-flight claims visible",
     assetId => {
       const input = reviewedFixture(assetId);
+      const { canonicalDeploymentKey, receiptDeploymentKeys } = input.plan.escrows[0]!;
       const packet = derivePartition(input)!;
       expect(packet).not.toBeNull();
-      expect(packet.deployments.find(row => row.deploymentKey === input.plan.escrows[0]!.canonicalDeploymentKey)?.currentSupplyUsd)
-        .toBe(99 - input.plan.escrows[0]!.receiptDeploymentKeys.length * 10);
+      expect(packet.deployments.find(row => row.deploymentKey === canonicalDeploymentKey)?.currentSupplyUsd)
+        .toBe(99 - receiptDeploymentKeys.length * 10);
       expect(packet.deployments.filter(row => row.chainId !== "ethereum").map(row => row.currentSupplyUsd))
-        .toEqual(input.plan.escrows[0]!.receiptDeploymentKeys.map(() => 10));
+        .toEqual(receiptDeploymentKeys.map(() => 10));
       expect(packet.unattributedSupplyUsd).toBe(1);
       expect(packet.deployments.reduce((sum, row) => sum + row.currentSupplyUsd, packet.unattributedSupplyUsd)).toBe(100);
     },
@@ -902,7 +941,7 @@ describe("reviewed CCIP vault-share plans", () => {
 
   it("keeps syrupusdt on D02 state and admits susdat's X Layer catalog", () => {
     const id = "susdat-saturn";
-    expect(buildReviewedEconomicDeploymentInventory(id, REVIEWED_ECONOMIC_SUPPLY_PLANS.get(id), ACTIVE_META_BY_ID.get(id))?.plan.deployments.some(row => row.chainId === "xlayer")).toBe(true);
+    expect(buildInventory(id, REVIEWED_ECONOMIC_SUPPLY_PLANS.get(id), ACTIVE_META_BY_ID.get(id))?.plan.deployments.some(row => row.chainId === "xlayer")).toBe(true);
     const p = REVIEWED_ECONOMIC_SUPPLY_PLANS.get("syrupusdt-maple")!;
     expect(p.reviewer).toContain("D02 evidence lane");
     expect([p.reviewedAtSec, p.expiresAtSec]).toEqual([1793120053, 1795712053]);
@@ -940,7 +979,7 @@ describe("reviewed CCIP vault-share plans", () => {
       mut(b.plan, p => { p.escrows[0]!.additionalAccounts = [src.lanes[0]!.destination.tokenPoolAddress]; }),
       mut(b.plan, p => { p.escrows[0]!.account = lb; delete p.escrows[0]!.additionalAccounts; }),
       mut(b.plan, p => { const s = p.escrows[0]!.inFlightSource; if (s && "lockBoxes" in s && s.lockBoxes) delete s.lockBoxes[0]!.staged; }),
-    ]) expect(PlanSchema.safeParse(bad).success).toBe(false);
+    ]) expect(validPlan(bad)).toBe(false);
   });
 
   it.each(["missing", "digest", "review-clock", "initial-sequence"] as const)(
@@ -958,18 +997,17 @@ describe("reviewed CCIP vault-share plans", () => {
     },
   );
 
-  it.each(["receipt", "pending", "historical lane", "holding pin"] as const)(
-    "does not publish an sUSDat subtotal with missing or mismatched %s",
-    failure => {
-      const input = reviewedFixture("susdat-saturn");
-      expect(derivePartition(input)).not.toBeNull();
-      if (failure === "receipt") input.observations.splice(1, 1);
-      if (failure === "pending") input.inFlight = [];
-      if (failure === "historical lane") input.inFlight[0]!.ccipPendingProof!.lanes.pop();
-      if (failure === "holding pin") input.observations[1]!.anchorHash = `0x${"1".repeat(64)}`;
-      expect(derivePartition(input)).toBeNull();
-    },
-  );
+  it.each<Mutation<EconomicFixture>>([
+    ["receipt", input => input.observations.splice(1, 1)],
+    ["pending", input => { input.inFlight = []; }],
+    ["historical lane", input => input.inFlight[0]!.ccipPendingProof!.lanes.pop()],
+    ["holding pin", input => { input.observations[1]!.anchorHash = `0x${"1".repeat(64)}`; }],
+  ])("does not publish an sUSDat subtotal with missing or mismatched %s", (_, mutate) => {
+    const input = reviewedFixture("susdat-saturn");
+    expect(derivePartition(input)).not.toBeNull();
+    mutate(input);
+    expect(derivePartition(input)).toBeNull();
+  });
 });
 
 describe("reviewed XGLD, srUSD and wiTRY OFT supply plans", () => {
@@ -977,12 +1015,10 @@ describe("reviewed XGLD, srUSD and wiTRY OFT supply plans", () => {
     const plan = structuredClone(REVIEWED_ECONOMIC_SUPPLY_PLANS.get(assetId)!), meta = ACTIVE_META_BY_ID.get(assetId)!;
     const clockSec = plan.reviewedAtSec + 60, source = plan.liabilityInFlightSource ?? plan.escrows[0]!.inFlightSource!;
     if (!("kind" in source) || source.kind !== "evm-layerzero-oft-pending") throw new Error("Expected reviewed OFT pending source");
-    const observations = plan.deployments.map((row, index): EconomicSupplyObservation => ({
-      id: row.deploymentKey, deploymentKey: row.deploymentKey,
-      amount: ((index === 0 ? 100n : index === 1 ? 20n : 0n) * 10n ** BigInt(row.decimals!)).toString(),
-      observedAtSec: clockSec - 60, anchor: String(source.sides[index]!.deploymentBlock + 100),
-      anchorHash: `0x${String(index + 1).repeat(64)}`, responseSha256: "b".repeat(64),
-    }));
+    const observations = plan.deployments.map((row, index) => holdingObservation(
+      { number: source.sides[index]!.deploymentBlock + 100, timestamp: clockSec - 60, hash: `0x${String(index + 1).repeat(64)}` },
+      row.deploymentKey, raw(index === 0 ? 100 : index === 1 ? 20 : 0, row.decimals!), "b".repeat(64),
+    ));
     if (assetId === "xgld-unitas") observations[3]!.amount = "1";
     const canonical = observations[0]!;
     for (const escrow of plan.escrows) observations.push({ ...canonical, id: escrow.id, amount: observations[1]!.amount });
@@ -999,11 +1035,8 @@ describe("reviewed XGLD, srUSD and wiTRY OFT supply plans", () => {
       amount: "0", layerZeroOftPendingProof: proof, responseSha256: digest({ proof, amount: "0" }),
     };
     return {
-      plan, meta, clockSec, baseInputGenerationId: `report-cards-input:v1:${"c".repeat(64)}`,
-      sourceGeneration: "live-aggregate", registryFingerprint: "d".repeat(64),
-      aggregate: { supplyUsd: 100, sourceGeneration: "live-aggregate", observedAtSec: clockSec - 60 },
-      referencePrice: { sourceId: plan.sourceId, sourceGeneration: "independent-price", observedAtSec: clockSec - 60, value: "4000", responseSha256: "e".repeat(64) },
-      conversions: [], observations, inFlight: [pending],
+      ...economicInput(plan, meta, clockSec, "live-aggregate", { sourceGeneration: "independent-price", value: "4000" }),
+      observations, inFlight: [pending],
     };
   }
 
@@ -1019,8 +1052,8 @@ describe("reviewed XGLD, srUSD and wiTRY OFT supply plans", () => {
     input.plan.deployments = input.plan.deployments.slice(0, 2);
     source.sides = source.sides.slice(0, 2);
     source.pathways = source.pathways.filter(path => path.sourceIndex < 2 && path.destinationIndex < 2);
-    expect(PlanSchema.safeParse(input.plan).success).toBe(true);
-    expect(buildReviewedEconomicDeploymentInventory(input.plan.assetId, input.plan, input.meta)).toBeNull();
+    expect(validPlan(input.plan)).toBe(true);
+    expect(buildInventory(input.plan.assetId, input.plan, input.meta)).toBeNull();
   });
 
   it("retains XGLD's measured Ethereum zero and Mantle dust without treating missing pending as zero", () => {
@@ -1033,56 +1066,54 @@ describe("reviewed XGLD, srUSD and wiTRY OFT supply plans", () => {
     expect(derivePartition(input)).toBeNull();
   });
 
-  it.each(["missing holding", "different holding pin", "missing pathway", "different price source"] as const)(
-    "rejects XGLD's %s rather than granting control materiality", failure => {
-      const input = cohortFixture("xgld-unitas");
-      if (failure === "missing holding") input.observations.pop();
-      if (failure === "different holding pin") input.observations[3]!.anchorHash = `0x${"a".repeat(64)}`;
-      if (failure === "missing pathway") input.inFlight[0]!.layerZeroOftPendingProof!.pathways.pop();
-      if (failure === "different price source") input.referencePrice.sourceId = "gold-par";
-      expect(derivePartition(input)).toBeNull();
-    },
-  );
+  it.each<Mutation<EconomicFixture>>([
+    ["missing holding", input => input.observations.pop()],
+    ["different holding pin", input => { input.observations[3]!.anchorHash = `0x${"a".repeat(64)}`; }],
+    ["missing pathway", input => input.inFlight[0]!.layerZeroOftPendingProof!.pathways.pop()],
+    ["different price source", input => { input.referencePrice.sourceId = "gold-par"; }],
+  ])("rejects XGLD's %s rather than granting control materiality", (_, mutate) => {
+    const input = cohortFixture("xgld-unitas");
+    mutate(input);
+    expect(derivePartition(input)).toBeNull();
+  });
 
   it("subtracts srUSD backing once and retains authenticated in-flight shares as unattributed", () => {
     const input = cohortFixture("srusd-reservoir"), pending = input.inFlight[0]!, proof = pending.layerZeroOftPendingProof!;
     Object.assign(proof.pathways[0]!, { sentNonce: "1", pendingCount: 1, pendingAmountSD: "1000000" });
-    pending.amount = "1000000000000000000";
+    pending.amount = raw(1, 18);
     pending.responseSha256 = digest({ proof, amount: pending.amount });
-    input.observations[2]!.amount = "21000000000000000000";
+    input.observations[2]!.amount = raw(21, 18);
     const packet = derivePartition(input)!;
-    expect(packet.deployments.map(row => row.currentSupplyUsd)).toEqual([79, 20]);
+    expect(supplyAmounts(packet)).toEqual([79, 20]);
     expect(packet.unattributedSupplyUsd).toBe(1);
-    input.observations[2]!.amount = "20000000000000000000";
+    input.observations[2]!.amount = raw(20, 18);
     expect(derivePartition(input)).toBeNull();
   });
 
   it("rejects a srUSD receipt or escrow balance from a different same-chain state", () => {
     const input = cohortFixture("srusd-reservoir");
-    expect(derivePartition(input)!.deployments.map(row => row.currentSupplyUsd)).toEqual([80, 20]);
+    expect(supplyAmounts(derivePartition(input)!)).toEqual([80, 20]);
     input.observations[2]!.anchor = String(Number(input.observations[2]!.anchor) - 1);
     expect(derivePartition(input)).toBeNull();
   });
 
   it("joins both wiTRY spokes to one canonical escrow and rejects an omitted Robinhood share holding", () => {
     const input = cohortFixture("witry-brix");
-    input.observations[2]!.amount = "10000000000000000000";
-    input.observations[3]!.amount = "30000000000000000000";
+    input.observations[2]!.amount = raw(10, 18);
+    input.observations[3]!.amount = raw(30, 18);
     const packet = derivePartition(input)!;
-    expect(packet.deployments.map(row => row.currentSupplyUsd)).toEqual([70, 20, 10]);
+    expect(supplyAmounts(packet)).toEqual([70, 20, 10]);
     expect(packet.unattributedSupplyUsd).toBe(0);
     input.observations.splice(2, 1);
     expect(derivePartition(input)).toBeNull();
   });
 
   it.each([2010, 1800 + 1500, 1801 + 1500])("ages wiTRY's MegaETH-bound pin set %s seconds under the reviewed 1500 s margin", age => {
-    expect(V9_CANDIDATE_POLICY_V1.policy.semantic.supplyAttribution.finalityMarginSecByChainId.megaeth).toBe(1500);
+    expect(margins.megaeth).toBe(1500);
     const input = cohortFixture("witry-brix");
     expect(supplyAttributionPinMaxAgeSec(input.plan.deployments.map(row => row.chainId))).toBe(1800 + 1500);
     const pending = input.inFlight[0]!, proof = pending.layerZeroOftPendingProof!;
-    input.observations.forEach(row => row.observedAtSec = input.clockSec - age);
-    proof.pins.forEach(pin => pin.observedAtSec = input.clockSec - age);
-    pending.observedAtSec = input.clockSec - age;
+    for (const row of [...input.observations, ...proof.pins, pending]) row.observedAtSec = input.clockSec - age;
     pending.responseSha256 = digest({ proof, amount: pending.amount });
     expect(derivePartition(input) === null).toBe(age > 1800 + 1500);
   });

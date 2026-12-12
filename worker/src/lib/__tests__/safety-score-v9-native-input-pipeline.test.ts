@@ -16,6 +16,7 @@ import {
   type LenderBookObservation,
   LenderCollateralBackingSchema,
   type LenderCollateralBacking,
+  type LenderDeploymentObservation,
   type LenderMarketObservation,
 } from "@shared/types/safety-score-v9-lender-book";
 import { LiveReserveSnapshotMetadataSchema } from "@shared/types/live-reserves";
@@ -49,8 +50,11 @@ import {
   parseSafetyScoreV9PublicationReplayCapture,
 } from "../safety-score-v9/publication-replay-capture";
 import { parseSafetyScoreV9Publication, serializeSafetyScoreV9Publication } from "../safety-score-v9/publication-codec";
-import { loadFreshIndependentLiveReserveMap } from "../live-reserves/store-overview";
+import { loadFreshIndependentLiveReserveMap, loadReserveSnapshotMetadataMap } from "../live-reserves/store-overview";
 import { reserveCompositionRow, reserveSyncRow } from "./live-reserves-store.test-support";
+import * as dex from "../dex-liquidity";
+import * as redemption from "../redemption-backstops-store";
+import { readRedemptionBackstopLiveMetadata } from "../redemption-backstop/live-metadata";
 import * as snapshotInputs from "../report-cards-snapshot-inputs";
 import * as snapshot from "../report-cards-snapshot";
 import * as pegAnalytics from "../peg-analytics";
@@ -77,7 +81,29 @@ function currentHealth(previous: { publicationGenerationId: string; publishedAtS
 // coverage-lane setup measured 102s and 151s in consecutive runs (plain lane: 34s).
 const V9_EVALUATION_TEST_TIMEOUT_MS = 240_000;
 
-function cardsById(candidate: SafetyScoreV9CandidatePipelineResult["candidate"]) {
+type Pipeline = Readonly<SafetyScoreV9CandidatePipelineResult>;
+
+function evaluate(fixedInput: NativeSafetyScoreV9Input | ReturnType<typeof createSafetyScoreV9FullRegistryInput>) {
+  return buildSafetyScoreV9Candidate({ fixedInput, publishedAtSec: fixedInput.clockSec });
+}
+
+function cardFor(result: Pipeline, id: string) {
+  return result.candidate.cards.find(card => card.id === id)!;
+}
+
+function factsFor(result: Pipeline, id: string) {
+  return result.compiledFacts.assets.find(asset => asset.assetId === id)!;
+}
+
+async function cacheInput(input: NativeSafetyScoreV9Input) {
+  const identity = buildSafetyScoreV9InputIdentity({
+    methodologyVersion: input.methodologyVersion, baseInputGenerationId: input.baseInputGenerationId,
+    publicationGenerationId: input.sourceGeneration,
+  });
+  return { identity, stored: await buildNativeV9InputCacheEntry(input, identity) };
+}
+
+function cardsById(candidate: Pipeline["candidate"]) {
   return new Map(candidate.cards.map((card) => [card.id, {
     grade: card.grade, score: card.score, ratingStatus: card.ratingStatus, partialEvidence: card.partialEvidence,
   }]));
@@ -93,12 +119,26 @@ const FTUSD = "0xf7d85ec4e7710f71992752eac2111312e73e9c9c";
 const WEETH = "0xcd5fe23c85820f7b72d0926fc9b05b43e359b7ee";
 const WORD = `0x${"a".repeat(64)}`;
 
+function ethereumAddress(id: string) {
+  return ACTIVE_META_BY_ID.get(id)!.contracts!.find(row => row.chain === "ethereum")!.address.toLowerCase();
+}
+
+function vaultParams(id: string) {
+  return LIVE_RESERVE_ADAPTER_DESCRIPTOR_DECLARATIONS["erc4626-single-asset"].paramsSchema.parse(
+    ACTIVE_META_BY_ID.get(id)!.liveReservesConfig!.params);
+}
+
+function completeBook(observation: LenderBookObservation) {
+  if (observation.status !== "ok") throw new Error("Expected complete fixture");
+  return observation;
+}
+
 // Synthetic current observations, not re-dated production pins. Exact market
 // identities are the reviewed KPK deployments; amounts intentionally include
 // one raw-unit claim to prove display-rounded dust still contributes to Backing.
-function book(assetId: string, clockSec: number): LenderBookObservation {
+function book(assetId: string, clockSec: number) {
   const prime = assetId === PRIME;
-  const vault = ACTIVE_META_BY_ID.get(assetId)!.contracts!.find(row => row.chain === "ethereum")!.address.toLowerCase();
+  const vault = ethereumAddress(assetId);
   const account = prime ? "0x1d511811aca9d8817a3e50f29cadff6243a02902" : "0x4f74895557bea2de5d51d8c06e944da92dbc8550";
   const row = (marketId: string, collateralToken: string, oracle: string, includedAssetsRaw: string, lltvRaw: string): LenderMarketObservation => ({
     account, adapter: account, morpho: CORE, marketId, loanToken: USDC, collateralToken, oracle, irm: IRM, lltvRaw,
@@ -129,9 +169,9 @@ function book(assetId: string, clockSec: number): LenderBookObservation {
       ],
     }],
   };
-  return LenderBookObservationSchema.parse(canonicalizeLenderBookObservation({
+  return completeBook(LenderBookObservationSchema.parse(canonicalizeLenderBookObservation({
     ...payload, ...deriveLenderBookObservationIdentity(payload),
-  }));
+  })));
 }
 
 function unavailableBook(assetId: string, clockSec: number, reason: "rpc-unavailable" | "unreconciled"): LenderBookObservation {
@@ -141,6 +181,27 @@ function unavailableBook(assetId: string, clockSec: number, reason: "rpc-unavail
     deployments: null, contentSha256: "0".repeat(64), sourceGenerationId: "fixture",
   };
   return LenderBookObservationSchema.parse({ ...payload, ...deriveLenderBookObservationIdentity(payload) });
+}
+
+function rateLimitedRows(id: string, clockSec: number, observation: LenderBookObservation, failure?: LenderBookObservation) {
+  const adapter = "erc4626-single-asset";
+  const fetchedAt = clockSec - 90;
+  const source = id === "bbqusdc-steakhouse" ? "morpho-vault-v1" : "morpho-vault-v2";
+  return {
+    composition: reserveCompositionRow({
+      stablecoin_id: id, source: adapter, fetched_at: fetchedAt, attempt_id: "retained",
+      warning_count: 1, warnings: JSON.stringify([{ code: `${source}-rate-limited`, effect: "degraded", message: "429" }]),
+      metadata: JSON.stringify({
+        freshnessMode: "not-applicable", lenderBookObservation: observation, lenderBookLatestAttemptFailure: failure,
+        boundedFactsGeneration: { sourceGenerationId: "not-admitted", observedAtSec: fetchedAt, maxAgeSec: 600 },
+        redemption: { capacityUsd: 100 },
+      }),
+    }),
+    sync: reserveSyncRow({
+      stablecoin_id: id, adapter_key: adapter, last_success_at: fetchedAt, last_success_attempt_id: "retained",
+      last_status: "degraded", last_attempted_at: fetchedAt,
+    }),
+  };
 }
 
 function acceptedBundle(input: NativeSafetyScoreV9Input): LenderCollateralBacking {
@@ -156,8 +217,17 @@ function acceptedBundle(input: NativeSafetyScoreV9Input): LenderCollateralBackin
   };
 }
 
-function subsetInput(template: NativeSafetyScoreV9Input, observations: Record<string, unknown> = {}, bundle?: LenderCollateralBacking): NativeSafetyScoreV9Input {
-  const ids = [PRIME, YIELD, "usdc-circle"];
+function unavailableBundle(bundle: LenderCollateralBacking, reason: NonNullable<LenderCollateralBacking["reason"]>): LenderCollateralBacking {
+  return {
+    ...bundle, status: "unavailable", reason, publicationGenerationId: null, publishedAtSec: null,
+    policyDigest: null, evaluationBuildDigest: null, byAssetId: {},
+  };
+}
+
+function lenderInput(
+  template: NativeSafetyScoreV9Input, ids: string[], liveReserveMap: Record<string, unknown>,
+  observations: Record<string, unknown> = {}, bundle?: LenderCollateralBacking,
+) {
   const pick = <T>(map: Record<string, T>): Record<string, T> => Object.fromEntries(Object.entries(map).filter(([id]) => ids.includes(id)));
   const { baseInputGenerationId: _base, ...draft } = template;
   const dexLiqMap = pick(template.dexLiqMap);
@@ -165,18 +235,23 @@ function subsetInput(template: NativeSafetyScoreV9Input, observations: Record<st
     ...draft, activeAssetIds: ids, pegDataById: pick(template.pegDataById),
     dexLiqMap, dexPayloadFingerprint: computeNativeDexLiquidityPayloadFingerprint(dexLiqMap, template.dexGenerationId),
     chainCirculatingById: pick(template.chainCirculatingById),
-    // The lender-book lane adjusts an independently admitted denomination
-    // reserve, not a reserve made known by the collateral-book observation.
-    liveReserveMap: Object.fromEntries([PRIME, YIELD].map(id => [id, [{
-      name: "Synthetic USDC denomination reserve", pct: 100, risk: "high",
-      coinId: "usdc-circle", depType: "wrapper", assetClass: "stablecoin",
-    }]])),
-    liveReserveProvenanceMap: Object.fromEntries([PRIME, YIELD].map(id => [id, {
+    liveReserveMap,
+    liveReserveProvenanceMap: Object.fromEntries(Object.keys(liveReserveMap).map(id => [id, {
       source: "erc4626-single-asset", fetchedAt: template.clockSec - 60,
       ...(observations[id] === undefined ? {} : { lenderBookObservation: observations[id] }),
     }])),
     ...(bundle === undefined ? {} : { lenderCollateralBacking: bundle }),
   });
+}
+
+function subsetInput(template: NativeSafetyScoreV9Input, observations: Record<string, unknown> = {}, bundle?: LenderCollateralBacking) {
+  // The lender-book lane adjusts an independently admitted denomination
+  // reserve, not a reserve made known by the collateral-book observation.
+  const reserves = Object.fromEntries([PRIME, YIELD].map(id => [id, [{
+    name: "Synthetic USDC denomination reserve", pct: 100, risk: "high",
+    coinId: "usdc-circle", depType: "wrapper", assetClass: "stablecoin",
+  }]]));
+  return lenderInput(template, [PRIME, YIELD, "usdc-circle"], reserves, observations, bundle);
 }
 
 afterEach(() => {
@@ -187,11 +262,11 @@ afterEach(() => {
 describe("native v4 input through the V9 candidate pipeline", { timeout: V9_EVALUATION_TEST_TIMEOUT_MS }, () => {
   const input = createNativeSafetyScoreV9FullRegistryInput();
   const legacy = createSafetyScoreV9FullRegistryInput();
-  let pipeline: Readonly<SafetyScoreV9CandidatePipelineResult>;
-  let legacyCandidate: SafetyScoreV9CandidatePipelineResult["candidate"];
+  let pipeline: Pipeline;
+  let legacyCandidate: Pipeline["candidate"];
   beforeAll(() => {
-    pipeline = buildSafetyScoreV9Candidate({ fixedInput: input, publishedAtSec: input.clockSec });
-    legacyCandidate = buildSafetyScoreV9Candidate({ fixedInput: legacy, publishedAtSec: legacy.clockSec }).candidate;
+    pipeline = evaluate(input);
+    legacyCandidate = evaluate(legacy).candidate;
   }, V9_EVALUATION_TEST_TIMEOUT_MS);
 
   it("compiles, evaluates, and projects a full publication end to end", () => {
@@ -204,8 +279,8 @@ describe("native v4 input through the V9 candidate pipeline", { timeout: V9_EVAL
     expect(pipeline.compilerFactSchemaIdentity.fixedInputSchemaVersion).toBe(4);
     expect(pipeline.producerCapabilityIdentity.inputContractVersions.fixedInput).toBe(4);
 
-    const boldCard = pipeline.candidate.cards.find((card) => card.id === "bold-liquity");
-    const boldFacts = pipeline.compiledFacts.assets.find((asset) => asset.assetId === "bold-liquity");
+    const boldCard = cardFor(pipeline, "bold-liquity");
+    const boldFacts = factsFor(pipeline, "bold-liquity");
     expect(boldCard?.grade).not.toBe("NR");
     expect(boldCard?.score).not.toBeNull();
     expect(boldFacts?.gaps.map((gap) => gap.reasonCode)).not.toContain("missing-mechanism-review");
@@ -236,14 +311,10 @@ describe("native v4 input through the V9 candidate pipeline", { timeout: V9_EVAL
       ["senpyusdprimev2-sentora", "pyusd-paypal", .97307414633756, "Sentora PRIME Main", true],
       ["senrlusdv2-sentora", "rlusd-ripple", .9500723688575201, "Sentora RLUSD Main", false],
     ] as const;
-    let previous: Readonly<SafetyScoreV9CandidatePipelineResult>;
-    let current: Readonly<SafetyScoreV9CandidatePipelineResult>;
+    let previous: Pipeline;
+    let current: Pipeline;
     beforeAll(() => {
       const ids: string[] = [...new Set(shapes.flatMap(([id, parent]) => [id, parent]))];
-      const pick = <T>(map: Record<string, T>): Record<string, T> =>
-        Object.fromEntries(Object.entries(map).filter(([id]) => ids.includes(id)));
-      const { baseInputGenerationId: _base, ...draft } = input;
-      const dexLiqMap = pick(input.dexLiqMap);
       const liveReserveMap = Object.fromEntries(shapes.map(([id, parent, deployed, name]) => [id, [
         { name: `${name} deployed strategy positions`, pct: deployed * 100, risk: "high",
           coinId: parent, depType: "wrapper", assetClass: "protocol-position" },
@@ -252,11 +323,9 @@ describe("native v4 input through the V9 candidate pipeline", { timeout: V9_EVAL
       ]]));
       const observations = Object.fromEntries(shapes.map(([id, parent, , , weakBook]) => {
         const source = book(PRIME, input.clockSec);
-        if (source.status !== "ok") throw new Error("Expected complete synthetic book");
-        const vault = ACTIVE_META_BY_ID.get(id)!.contracts!.find(row => row.chain === "ethereum")!.address.toLowerCase();
-        const loanToken = ACTIVE_META_BY_ID.get(parent)!.contracts!.find(row => row.chain === "ethereum")!.address.toLowerCase();
-        const params = LIVE_RESERVE_ADAPTER_DESCRIPTOR_DECLARATIONS["erc4626-single-asset"].paramsSchema.parse(
-          ACTIVE_META_BY_ID.get(id)!.liveReservesConfig!.params);
+        const vault = ethereumAddress(id);
+        const loanToken = ethereumAddress(parent);
+        const params = vaultParams(id);
         const kind = params.redemptionLiquidity?.source === "morpho-vault-v2" ? "vault-v2" as const : "metamorpho-v1" as const;
         const payload = { ...source, assetId: id, deployments: source.deployments.map(deployment => ({
           ...deployment, vault, loanToken, kind,
@@ -270,70 +339,88 @@ describe("native v4 input through the V9 candidate pipeline", { timeout: V9_EVAL
           ...payload, ...deriveLenderBookObservationIdentity(payload),
         }))];
       }));
-      const fixed = {
-        ...draft, activeAssetIds: ids, pegDataById: pick(input.pegDataById),
-        dexLiqMap, dexPayloadFingerprint: computeNativeDexLiquidityPayloadFingerprint(dexLiqMap, input.dexGenerationId),
-        chainCirculatingById: pick(input.chainCirculatingById), liveReserveMap,
-      };
-      const provenance = (withBooks: boolean) => Object.fromEntries(shapes.map(([id]) => [id, {
-        source: "erc4626-single-asset", fetchedAt: input.clockSec - 60,
-        ...(withBooks ? { lenderBookObservation: observations[id] } : {}),
-      }]));
-      previous = buildSafetyScoreV9Candidate({
-        fixedInput: normalizeNativeV9Input({ ...fixed, liveReserveProvenanceMap: provenance(false) }), publishedAtSec: input.clockSec,
-      });
-      current = buildSafetyScoreV9Candidate({
-        fixedInput: normalizeNativeV9Input({ ...fixed, liveReserveProvenanceMap: provenance(true) }), publishedAtSec: input.clockSec,
-      });
+      previous = evaluate(lenderInput(input, ids, liveReserveMap));
+      current = evaluate(lenderInput(input, ids, liveReserveMap, observations));
     });
 
     it.each(shapes)("consumes %s complete book independently of reserve row splits", (id, parent, deployed, _name, weakBook) => {
       expect(current.quarantines).toEqual([]);
-      const facts = current.compiledFacts.assets.find(row => row.assetId === id)!;
+      const facts = factsFor(current, id);
       expect(facts.reserveExposures.every(row => row.trackedAssetId === parent && row.provenance === "live" &&
         row.status.observationState === "known" && row.status.applicability.state === "required")).toBe(true);
       expect(facts.reserveExposures.find(row => row.assetClass === "protocol-position")!.weight).toBeCloseTo(deployed, 12);
       expect(facts.lenderBook?.status.observationState).toBe("known");
-      const after = current.candidate.cards.find(row => row.id === id)!;
+      const after = cardFor(current, id);
       expect(after.ratingStatus).toBe("rated");
       const reserve = after.breakdowns!.backing.groups.find(row => row.key === "reserves")!;
-      const parentBacking = current.candidate.cards.find(row => row.id === parent)!.pillars.backing.score!;
+      const parentBacking = cardFor(current, parent).pillars.backing.score!;
       expect(reserve.score).toBeCloseTo(parentBacking * (weakBook ? .35 : 1), 7);
       const factors = after.breakdowns!.backing.components.flatMap(row => row.factors ?? [])
         .filter(row => row.componentKey.includes(":lender-book:"));
       expect(factors.length).toBeGreaterThan(0);
       expect(factors.some(row => resolveV9EffectiveScoringWeight(row) > 0)).toBe(true);
-      expect(facts.dependencies.edges).toEqual(previous.compiledFacts.assets.find(row => row.assetId === id)!.dependencies.edges);
+      expect(facts.dependencies.edges).toEqual(factsFor(previous, id).dependencies.edges);
     });
   });
   describe("v10.19 frozen lender-book capture and publication", () => {
     const observations = { [PRIME]: book(PRIME, input.clockSec), [YIELD]: book(YIELD, input.clockSec) };
     const frozen = subsetInput(input, observations, acceptedBundle(input));
-    let baseline: Readonly<SafetyScoreV9CandidatePipelineResult>;
-    let admitted: Readonly<SafetyScoreV9CandidatePipelineResult>;
-    const failed = new Map<string, Readonly<SafetyScoreV9CandidatePipelineResult>>();
+    let baseline: Pipeline;
+    let admitted: Pipeline;
+    const failed = new Map<string, Pipeline>();
+
+    function spyOnCollateralRead() {
+      return vi.spyOn(acceptedProjectionReaders, "loadSafetyScoreV9LenderCollateralState");
+    }
+
+    function mockAccepted(previous = pipeline.candidate, health = currentHealth(previous)) {
+      const projection = buildSafetyScoreV9LenderCollateralProjection(previous);
+      const sourceRead = spyOnCollateralRead().mockResolvedValue({ kind: "accepted", projection, health });
+      return { projection, sourceRead };
+    }
+
+    function yieldProvenance() {
+      return new Map([[YIELD, frozen.liveReserveProvenanceMap[YIELD]!]]);
+    }
+
+    function captureBacking(
+      provenance: Parameters<typeof captureLenderCollateralBacking>[1] = yieldProvenance(),
+      clock = input.clockSec + 1,
+    ) {
+      return captureLenderCollateralBacking(mockD1(), provenance, input.registryFingerprint, clock);
+    }
+
+    function mockCaptureSources(observedAt: number) {
+      vi.spyOn(pegAnalytics, "derivePegAnalyticsSnapshot").mockResolvedValue({
+        nowSec: input.clockSec, allEvents: [], eventsByCoin: new Map(), pegDataById: new Map(),
+        admittedPegById: new Map(), lastAffectedAtById: new Map(),
+      });
+      vi.spyOn(pegCache, "publishPegAnalyticsCache").mockResolvedValue(true);
+      vi.spyOn(snapshot, "loadExactDexPublicationGeneration").mockResolvedValue({
+        generationId: input.dexGenerationId, updatedAt: observedAt,
+      });
+      vi.spyOn(evidenceJournalStore, "loadReportCardEvidenceJournalByIdV1").mockResolvedValue({});
+    }
 
     beforeAll(() => {
-      baseline = buildSafetyScoreV9Candidate({ fixedInput: subsetInput(input), publishedAtSec: input.clockSec });
-      admitted = buildSafetyScoreV9Candidate({ fixedInput: frozen, publishedAtSec: input.clockSec });
+      baseline = evaluate(subsetInput(input));
+      admitted = evaluate(frozen);
       for (const reason of ["rpc-unavailable", "unreconciled"] as const) {
         const unavailable = Object.fromEntries([PRIME, YIELD].map(id => [id, unavailableBook(id, input.clockSec, reason)]));
-        failed.set(reason, buildSafetyScoreV9Candidate({
-          fixedInput: subsetInput(input, unavailable, acceptedBundle(input)), publishedAtSec: input.clockSec,
-        }));
+        failed.set(reason, evaluate(subsetInput(input, unavailable, acceptedBundle(input))));
       }
     });
 
     it("differentiates admitted books through normalization, facts, scoring and public factor projection", () => {
       expect(admitted.quarantines).toEqual([]);
-      const parent = admitted.candidate.cards.find(card => card.id === "usdc-circle")!;
-      const prime = admitted.candidate.cards.find(card => card.id === PRIME)!;
-      const yieldCard = admitted.candidate.cards.find(card => card.id === YIELD)!;
+      const parent = cardFor(admitted, "usdc-circle");
+      const prime = cardFor(admitted, PRIME);
+      const yieldCard = cardFor(admitted, YIELD);
       const parentBacking = parent.pillars.backing.score!;
       const primeQuality = .799999 * (100 - .86 ** 2 * 15) + .2 * (100 - .86 ** 2 * 20) + .000001 * (100 - .77 ** 2 * 20);
       const yieldQuality = .799999 * (100 - .915 ** 2 * 47.5) + .2 * (100 - .86 ** 2 * (100 - 59.61669994438998)) + .000001 * (100 - .77 ** 2 * 20);
       for (const [card, quality] of [[prime, primeQuality], [yieldCard, yieldQuality]] as const) {
-        const asset = admitted.compiledFacts.assets.find(row => row.assetId === card.id)!;
+        const asset = factsFor(admitted, card.id);
         expect(asset.lenderBook?.status.observationState).toBe("known");
         expect(asset.lenderBook?.observation).toEqual(observations[card.id as keyof typeof observations]);
         expect(card.ratingStatus).toBe("rated");
@@ -341,7 +428,7 @@ describe("native v4 input through the V9 candidate pipeline", { timeout: V9_EVAL
         const backing = card.breakdowns!.backing;
         const reserve = backing.groups.find(group => group.key === "reserves")!;
         expect(reserve.score).toBeCloseTo(parentBacking * quality / 100, 7);
-        expect(card.pillars.backing.score!).toBeLessThan(baseline.candidate.cards.find(row => row.id === card.id)!.pillars.backing.score!);
+        expect(card.pillars.backing.score!).toBeLessThan(cardFor(baseline, card.id).pillars.backing.score!);
         const inherited = backing.components.find(component => component.key.startsWith("reserve:inherited-backing:"))!;
         expect(inherited.score).toBeCloseTo(reserve.score!, 7);
         const factors = inherited.factors!;
@@ -352,7 +439,7 @@ describe("native v4 input through the V9 candidate pipeline", { timeout: V9_EVAL
         const mirror = backing.components.find(component => component.source === "reserve-concentration")!;
         expect(mirror.score).toBeCloseTo(reserve.score!, 7);
         expect(asset.dependencies.edges.map(edge => edge.upstreamAssetId)).toEqual(["usdc-circle"]);
-        expect(asset.dependencies.edges).toEqual(baseline.compiledFacts.assets.find(row => row.assetId === card.id)!.dependencies.edges);
+        expect(asset.dependencies.edges).toEqual(factsFor(baseline, card.id).dependencies.edges);
         for (const [, , reference, , , , references] of iterateEvidenceResponsibilityFacts(card.scoreTrace.evidenceResponsibility)) {
           for (const ref of reference === null ? references : [reference]) {
             expect(resolveCauseGapId(admitted.candidate, card, ref)).toBeTruthy();
@@ -361,11 +448,11 @@ describe("native v4 input through the V9 candidate pipeline", { timeout: V9_EVAL
       }
       expect(prime.pillars.backing.score!).toBeGreaterThan(yieldCard.pillars.backing.score!);
       expect(cardsById(admitted.candidate).get(parent.id)).toEqual(cardsById(baseline.candidate).get(parent.id));
-      const baselineParent = baseline.candidate.cards.find(card => card.id === parent.id)!;
+      const baselineParent = cardFor(baseline, parent.id);
       for (const pillar of ["backing", "exit", "control"] as const) {
         expect(parent.pillars[pillar].score).toBe(baselineParent.pillars[pillar].score);
       }
-      expect(admitted.compiledFacts.assets.find(row => row.assetId === YIELD)!.lenderBook!.collaterals).toContainEqual(expect.objectContaining({
+      expect(factsFor(admitted, YIELD).lenderBook!.collaterals).toContainEqual(expect.objectContaining({
         trackedAssetId: "savusd-avant", qualitySource: "previous-accepted-backing", quality: 52.5,
       }));
     });
@@ -374,11 +461,11 @@ describe("native v4 input through the V9 candidate pipeline", { timeout: V9_EVAL
       const result = failed.get(reason)!;
       expect(result.quarantines).toEqual([]);
       for (const id of [PRIME, YIELD]) {
-        const asset = result.compiledFacts.assets.find(row => row.assetId === id)!;
+        const asset = factsFor(result, id);
         expect(asset.lenderBook?.observation).toMatchObject({ status: "unavailable", reason, deployments: null });
         expect(asset.lenderBook?.status.observationState).not.toBe("known");
-        const card = result.candidate.cards.find(row => row.id === id)!;
-        const previous = baseline.candidate.cards.find(row => row.id === id)!;
+        const card = cardFor(result, id);
+        const previous = cardFor(baseline, id);
         expect(card.pillars.backing.score).toBe(previous.pillars.backing.score);
         expect(card.ratingStatus).toBe(previous.ratingStatus);
         expect(card.breakdowns).not.toBeNull();
@@ -402,15 +489,15 @@ describe("native v4 input through the V9 candidate pipeline", { timeout: V9_EVAL
           lenderBookLatestAttemptFailure: unavailableBook(id, input.clockSec, "rpc-unavailable"),
         }])),
       });
-      const retained = buildSafetyScoreV9Candidate({ fixedInput: retainedInput, publishedAtSec: input.clockSec });
+      const retained = evaluate(retainedInput);
       expect(retained.quarantines).toEqual([]);
       for (const id of [PRIME, YIELD]) {
-        const before = admitted.candidate.cards.find(card => card.id === id)!;
-        const after = retained.candidate.cards.find(card => card.id === id)!;
+        const before = cardFor(admitted, id);
+        const after = cardFor(retained, id);
         expect(after.pillars.backing.score).toBe(before.pillars.backing.score);
         expect(after.score).toBe(before.score);
         expect(after.grade).toBe(before.grade);
-        expect(retained.compiledFacts.assets.find(asset => asset.assetId === id)!.lenderBook!.observation)
+        expect(factsFor(retained, id).lenderBook!.observation)
           .toEqual(frozen.liveReserveProvenanceMap[id]!.lenderBookObservation);
         const diagnostic = after.breakdowns!.backing.components.flatMap(component => component.factors ?? [])
           .find(factor => factor.componentKey.endsWith(":latest-attempt"))!;
@@ -451,18 +538,14 @@ describe("native v4 input through the V9 candidate pipeline", { timeout: V9_EVAL
 
     it("retains legacy absence and original base identities without fabricating a successful book", async () => {
       const oldInput = subsetInput(input);
-      const identity = buildSafetyScoreV9InputIdentity({
-        methodologyVersion: oldInput.methodologyVersion, baseInputGenerationId: oldInput.baseInputGenerationId,
-        publicationGenerationId: oldInput.sourceGeneration,
-      });
-      const stored = await buildNativeV9InputCacheEntry(oldInput, identity);
+      const { stored } = await cacheInput(oldInput);
       const restored = await parseNativeV9InputCacheArtifact(stored.value);
       expect(restored.input.baseInputGenerationId).toBe(oldInput.baseInputGenerationId);
       expect(restored.input.lenderCollateralBacking).toBeUndefined();
       expect(restored.input.liveReserveProvenanceMap).toEqual(oldInput.liveReserveProvenanceMap);
       for (const id of [PRIME, YIELD]) {
         expect(restored.input.liveReserveProvenanceMap[id]).not.toHaveProperty("lenderBookObservation");
-        const asset = baseline.compiledFacts.assets.find(asset => asset.assetId === id)!;
+        const asset = factsFor(baseline, id);
         expect(asset.lenderBook).toBeUndefined();
         expect(asset.gaps.some(gap => gap.message.includes("legacy-unobserved"))).toBe(false);
       }
@@ -497,11 +580,8 @@ describe("native v4 input through the V9 candidate pipeline", { timeout: V9_EVAL
       expect(live.provenanceById?.get(YIELD)?.lenderBookLatestAttemptFailure).toEqual(failedAttempt);
       expect(live.provenanceById?.get(YIELD)).not.toHaveProperty("details");
       const previous = pipeline.candidate;
-      const health: V9PublicationHealth = currentHealth(previous);
-      vi.spyOn(acceptedProjectionReaders, "loadSafetyScoreV9LenderCollateralState").mockResolvedValue({
-        kind: "accepted", projection: buildSafetyScoreV9LenderCollateralProjection(previous), health,
-      });
-      const captured = await captureLenderCollateralBacking(mockD1(), live.provenanceById!, input.registryFingerprint, input.clockSec + 1);
+      mockAccepted(previous);
+      const captured = await captureBacking(live.provenanceById!);
       expect(captured.status).toBe("ok");
       expect(Object.keys(captured.tokenToAssetId).sort()).toEqual([`ethereum:${SAVUSD}`, `ethereum:${FTUSD}`].sort());
       expect(captured.byAssetId["savusd-avant"]).toBeDefined();
@@ -532,20 +612,14 @@ describe("native v4 input through the V9 candidate pipeline", { timeout: V9_EVAL
       });
       expect(captured).toEqual(oracle);
       const base = subsetInput(input, { [YIELD]: live.provenanceById!.get(YIELD)!.lenderBookObservation }, captured);
-      const native = normalizeNativeV9Input({
+      const withProvenance = {
         ...base, baseInputGenerationId: undefined,
         liveReserveProvenanceMap: { ...base.liveReserveProvenanceMap, [YIELD]: live.provenanceById!.get(YIELD)! },
-      });
+      };
+      const native = normalizeNativeV9Input(withProvenance);
       expect(native.baseInputGenerationId).not.toBe(base.baseInputGenerationId);
-      expect(native).toEqual(normalizeNativeV9Input({
-        ...base, baseInputGenerationId: undefined, lenderCollateralBacking: oracle,
-        liveReserveProvenanceMap: { ...base.liveReserveProvenanceMap, [YIELD]: live.provenanceById!.get(YIELD)! },
-      }));
-      const identity = buildSafetyScoreV9InputIdentity({
-        methodologyVersion: native.methodologyVersion, baseInputGenerationId: native.baseInputGenerationId,
-        publicationGenerationId: native.sourceGeneration,
-      });
-      const stored = await buildNativeV9InputCacheEntry(native, identity);
+      expect(native).toEqual(normalizeNativeV9Input({ ...withProvenance, lenderCollateralBacking: oracle }));
+      const { stored, identity } = await cacheInput(native);
       expect(stored.key).toBe("report-cards:fixed-input:exact");
       expect(JSON.parse(stored.value).schemaVersion).toBe(2);
       const restored = await parseNativeV9InputCacheArtifact(stored.value);
@@ -555,21 +629,17 @@ describe("native v4 input through the V9 candidate pipeline", { timeout: V9_EVAL
     });
 
     it("binds every consumed market, score, pin and exact-token resolution to base identity", () => {
+      const changeBook = (mutate: (deployment: LenderDeploymentObservation) => void) =>
+        (draft: NativeSafetyScoreV9Input) => {
+          const observation = completeBook(draft.liveReserveProvenanceMap[YIELD]!.lenderBookObservation!);
+          mutate(observation.deployments[0]!);
+          Object.assign(observation, deriveLenderBookObservationIdentity(observation));
+        };
       const mutations: Array<(draft: NativeSafetyScoreV9Input) => void> = [
         draft => { draft.lenderCollateralBacking!.byAssetId["savusd-avant"]!.backingScore += 1; },
         draft => { draft.lenderCollateralBacking!.tokenToAssetId[`ethereum:${FTUSD}`] = "savusd-avant"; delete draft.lenderCollateralBacking!.byAssetId["ftusd-flying-tulip"]; },
-        draft => {
-          const observation = draft.liveReserveProvenanceMap[YIELD]!.lenderBookObservation!;
-          if (observation.status !== "ok") throw new Error("Expected complete fixture");
-          observation.deployments[0]!.pin.hash = `0x${"b".repeat(64)}`;
-          Object.assign(observation, deriveLenderBookObservationIdentity(observation));
-        },
-        draft => {
-          const observation = draft.liveReserveProvenanceMap[YIELD]!.lenderBookObservation!;
-          if (observation.status !== "ok") throw new Error("Expected complete fixture");
-          observation.deployments[0]!.markets[0]!.marketBorrowAssetsRaw = "500001";
-          Object.assign(observation, deriveLenderBookObservationIdentity(observation));
-        },
+        changeBook(({ pin }) => { pin.hash = `0x${"b".repeat(64)}`; }),
+        changeBook(({ markets }) => { markets[0]!.marketBorrowAssetsRaw = "500001"; }),
       ];
       for (const mutate of mutations) {
         const draft = structuredClone(frozen);
@@ -583,8 +653,7 @@ describe("native v4 input through the V9 candidate pipeline", { timeout: V9_EVAL
 
     it("canonicalizes market/selector/map ordering without changing captured identity", () => {
       const draft = structuredClone(frozen);
-      const observation = draft.liveReserveProvenanceMap[YIELD]!.lenderBookObservation!;
-      if (observation.status !== "ok") throw new Error("Expected complete fixture");
+      const observation = completeBook(draft.liveReserveProvenanceMap[YIELD]!.lenderBookObservation!);
       observation.deployments[0]!.markets.reverse();
       observation.deployments[0]!.selectorsRead.reverse();
       draft.lenderCollateralBacking!.tokenToAssetId = Object.fromEntries(Object.entries(draft.lenderCollateralBacking!.tokenToAssetId).reverse());
@@ -610,7 +679,6 @@ describe("native v4 input through the V9 candidate pipeline", { timeout: V9_EVAL
     ])("freezes %s accepted-source failure without fabricating score zero", async (scenario, reason) => {
       const previous: SafetyScoreV9CurrentResponse = structuredClone(pipeline.candidate);
       const health: V9PublicationHealth = currentHealth(previous);
-      const sourceRead = vi.spyOn(acceptedProjectionReaders, "loadSafetyScoreV9LenderCollateralState");
       let clock = input.clockSec + 1;
       if (scenario === "held") Object.assign(health, { status: "held", heldSinceSec: previous.publishedAtSec, reasons: [{ code: "dex-stale" }] });
       if (scenario === "stale") clock = input.clockSec + SAFETY_SCORE_V9_CONSUMER_MAX_AGE_SEC + 1;
@@ -624,16 +692,14 @@ describe("native v4 input through the V9 candidate pipeline", { timeout: V9_EVAL
       if (scenario === "fractional-clock") clock += 0.5;
       if (scenario === "negative-attempt") health.attemptedAtSec = -1;
       if (scenario === "fractional-attempt") health.attemptedAtSec += 0.5;
-      const projection = buildSafetyScoreV9LenderCollateralProjection(previous);
+      const { projection, sourceRead } = mockAccepted(previous, health);
       if (scenario === "negative-publication") projection.publishedAtSec = -1;
       if (scenario === "fractional-publication") projection.publishedAtSec += 0.5;
-      sourceRead.mockResolvedValue({ kind: "accepted", projection, health });
       if (scenario === "identity-mismatch") sourceRead.mockResolvedValue({ kind: "unavailable", reason: "health-mismatch" });
       if (scenario === "read-failed") sourceRead.mockResolvedValue({ kind: "unavailable", reason: "read-failed" });
       if (scenario === "missing") sourceRead.mockResolvedValue({ kind: "bootstrap", health: null });
       if (scenario === "read-threw") sourceRead.mockRejectedValue(new Error("Accepted projection read interrupted"));
-      const provenance = new Map([[YIELD, frozen.liveReserveProvenanceMap[YIELD]!]]);
-      const captured = await captureLenderCollateralBacking(mockD1(), provenance, frozen.registryFingerprint, clock);
+      const captured = await captureLenderCollateralBacking(mockD1(), yieldProvenance(), frozen.registryFingerprint, clock);
       expect(captured).toMatchObject({
         status: "unavailable", reason, publicationGenerationId: null, publishedAtSec: null,
         policyDigest: null, evaluationBuildDigest: null,
@@ -645,33 +711,23 @@ describe("native v4 input through the V9 candidate pipeline", { timeout: V9_EVAL
     });
 
     it("admits the accepted-publication freshness boundary inclusively", async () => {
-      const previous = pipeline.candidate;
-      vi.spyOn(acceptedProjectionReaders, "loadSafetyScoreV9LenderCollateralState").mockResolvedValue({
-        kind: "accepted", projection: buildSafetyScoreV9LenderCollateralProjection(previous),
-        health: currentHealth(previous),
-      });
-      const captured = await captureLenderCollateralBacking(mockD1(), new Map([[YIELD, frozen.liveReserveProvenanceMap[YIELD]!]]), input.registryFingerprint, input.clockSec + SAFETY_SCORE_V9_CONSUMER_MAX_AGE_SEC);
+      mockAccepted();
+      const captured = await captureBacking(yieldProvenance(), input.clockSec + SAFETY_SCORE_V9_CONSUMER_MAX_AGE_SEC);
       expect(captured.status).toBe("ok");
-      expect(captured.publishedAtSec).toBe(previous.publishedAtSec);
+      expect(captured.publishedAtSec).toBe(pipeline.candidate.publishedAtSec);
       expect(captured.maxAgeSec).toBe(SAFETY_SCORE_V9_CONSUMER_MAX_AGE_SEC);
     });
 
     it("resolves a newly referenced token from the complete accepted collateral inventory", async () => {
-      const previous = pipeline.candidate;
-      const projection = buildSafetyScoreV9LenderCollateralProjection(previous);
-      vi.spyOn(acceptedProjectionReaders, "loadSafetyScoreV9LenderCollateralState").mockResolvedValue({
-        kind: "accepted", projection,
-        health: currentHealth(previous),
-      });
-      const provenance = new Map([[YIELD, frozen.liveReserveProvenanceMap[YIELD]!]]);
-      const before = await captureLenderCollateralBacking(mockD1(), provenance, input.registryFingerprint, input.clockSec + 1);
+      const { projection } = mockAccepted();
+      const provenance = yieldProvenance();
+      const before = await captureBacking(provenance);
       expect(before.byAssetId).not.toHaveProperty("usdc-circle");
       const changed = structuredClone(observations[YIELD]);
-      if (changed.status !== "ok") throw new Error("Expected complete fixture");
       changed.deployments[0]!.markets[0]!.collateralToken = USDC;
       Object.assign(changed, deriveLenderBookObservationIdentity(changed));
       provenance.set(YIELD, { ...provenance.get(YIELD)!, lenderBookObservation: changed });
-      const after = await captureLenderCollateralBacking(mockD1(), provenance, input.registryFingerprint, input.clockSec + 1);
+      const after = await captureBacking(provenance);
       expect(after.status).toBe("ok");
       expect(after.tokenToAssetId[`ethereum:${USDC}`]).toBe("usdc-circle");
       expect(after.byAssetId["usdc-circle"]).toEqual(projection.byAssetId["usdc-circle"]);
@@ -685,15 +741,8 @@ describe("native v4 input through the V9 candidate pipeline", { timeout: V9_EVAL
           ? [...contracts, { assetId: "ftusd-flying-tulip", chain: "ethereum", address: SAVUSD }]
           : contracts.filter(contract => !(contract.chain === "ethereum" && contract.address.toLowerCase() === SAVUSD)),
       ));
-      const previous = pipeline.candidate;
-      const projection = buildSafetyScoreV9LenderCollateralProjection(previous);
-      vi.spyOn(acceptedProjectionReaders, "loadSafetyScoreV9LenderCollateralState").mockResolvedValue({
-        kind: "accepted", projection,
-        health: currentHealth(previous),
-      });
-      const captured = await captureLenderCollateralBacking(
-        mockD1(), new Map([[YIELD, frozen.liveReserveProvenanceMap[YIELD]!]]), input.registryFingerprint, input.clockSec + 1,
-      );
+      const { projection } = mockAccepted();
+      const captured = await captureBacking();
       expect(captured.status).toBe("ok");
       expect(captured.tokenToAssetId).toEqual({ [`ethereum:${FTUSD}`]: "ftusd-flying-tulip" });
       expect(captured.byAssetId).toEqual({ "ftusd-flying-tulip": projection.byAssetId["ftusd-flying-tulip"] });
@@ -711,11 +760,8 @@ describe("native v4 input through the V9 candidate pipeline", { timeout: V9_EVAL
           card.pillars.backing.limitedEvidenceCauses = ["U"];
           card.pillars.backing.causeGapRefs = [];
         }
-        vi.spyOn(acceptedProjectionReaders, "loadSafetyScoreV9LenderCollateralState").mockResolvedValue({
-          kind: "accepted", projection: buildSafetyScoreV9LenderCollateralProjection(previous),
-          health: currentHealth(previous),
-        });
-        const captured = await captureLenderCollateralBacking(mockD1(), new Map([[YIELD, frozen.liveReserveProvenanceMap[YIELD]!]]), input.registryFingerprint, input.clockSec + 1);
+        mockAccepted(previous);
+        const captured = await captureBacking();
         expect(captured.status).toBe("ok");
         expect(captured.byAssetId).not.toHaveProperty("savusd-avant");
         expect(captured.tokenToAssetId[`ethereum:${SAVUSD}`]).toBe("savusd-avant");
@@ -724,7 +770,6 @@ describe("native v4 input through the V9 candidate pipeline", { timeout: V9_EVAL
 
     it("isolates a malformed raw book and preserves independently valid denomination and peer inputs", () => {
       const malformed = structuredClone(observations[YIELD]);
-      if (malformed.status !== "ok") throw new Error("Expected complete fixture");
       malformed.deployments[0]!.markets[0]!.includedAssetsRaw = "unreadable";
       const normalized = subsetInput(input, { ...observations, [YIELD]: malformed }, acceptedBundle(input));
       expect(normalized.liveReserveProvenanceMap[YIELD]!.lenderBookObservation).toBeUndefined();
@@ -732,15 +777,15 @@ describe("native v4 input through the V9 candidate pipeline", { timeout: V9_EVAL
         code: "producer-failed", reason: "malformed-lender-book-observation", sourceSha256: expect.stringMatching(/^[0-9a-f]{64}$/),
       });
       expect(normalized.liveReserveProvenanceMap[YIELD]!.fetchedAt).toBe(input.clockSec - 60);
-      const result = buildSafetyScoreV9Candidate({ fixedInput: normalized, publishedAtSec: input.clockSec });
-      expect(result.candidate.cards.find(card => card.id === PRIME)!.pillars.backing.score).toBe(admitted.candidate.cards.find(card => card.id === PRIME)!.pillars.backing.score);
-      expect(result.candidate.cards.find(card => card.id === YIELD)!.pillars.backing.score).toBe(baseline.candidate.cards.find(card => card.id === YIELD)!.pillars.backing.score);
-      expect(result.compiledFacts.assets.find(asset => asset.assetId === YIELD)!.lenderBook?.observation).toBeNull();
+      const result = evaluate(normalized);
+      expect(cardFor(result, PRIME).pillars.backing.score).toBe(cardFor(admitted, PRIME).pillars.backing.score);
+      expect(cardFor(result, YIELD).pillars.backing.score).toBe(cardFor(baseline, YIELD).pillars.backing.score);
+      expect(factsFor(result, YIELD).lenderBook?.observation).toBeNull();
     });
 
     it("replays frozen token resolutions against a supplied registry without network or recapture", () => {
       const fetch = vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("Offline replay must not fetch"));
-      const source = vi.spyOn(acceptedProjectionReaders, "loadSafetyScoreV9LenderCollateralState").mockRejectedValue(new Error("Offline replay must not recapture"));
+      const source = spyOnCollateralRead().mockRejectedValue(new Error("Offline replay must not recapture"));
       const metaById = new Map([PRIME, YIELD, "usdc-circle"].map(id => [id, structuredClone(ACTIVE_META_BY_ID.get(id)!)] as const));
       const resolve = vi.spyOn(lenderRegistry, "resolveLenderTokenIds").mockImplementation(() => {
         throw new Error("Offline replay must consume frozen token identities");
@@ -750,18 +795,14 @@ describe("native v4 input through the V9 candidate pipeline", { timeout: V9_EVAL
         registry: { metaById, registryFingerprint: frozen.registryFingerprint },
       });
       expect(cardsById(replayed.candidate)).toEqual(cardsById(admitted.candidate));
-      expect(replayed.compiledFacts.assets.find(asset => asset.assetId === YIELD)!.lenderBook).toEqual(admitted.compiledFacts.assets.find(asset => asset.assetId === YIELD)!.lenderBook);
+      expect(factsFor(replayed, YIELD).lenderBook).toEqual(factsFor(admitted, YIELD).lenderBook);
       expect(fetch).not.toHaveBeenCalled();
       expect(source).not.toHaveBeenCalled();
       expect(resolve).not.toHaveBeenCalled();
     });
 
     it("retains lender inputs in accepted replay base bytes and validates public factor transport", async () => {
-      const identity = buildSafetyScoreV9InputIdentity({
-        methodologyVersion: frozen.methodologyVersion, baseInputGenerationId: frozen.baseInputGenerationId,
-        publicationGenerationId: frozen.sourceGeneration,
-      });
-      const base = await buildNativeV9InputCacheEntry(frozen, identity);
+      const { stored: base } = await cacheInput(frozen);
       const enriched = {
         ...frozen, safetyScoreV9SupplyAttributionById: {}, evidenceJournalById: {},
         supplyAttributionJournalById: {}, pegProvenanceById: {},
@@ -778,15 +819,9 @@ describe("native v4 input through the V9 candidate pipeline", { timeout: V9_EVAL
     });
 
     it("applies authored quality fallback rather than zero or missing-book inheritance when accepted scores are unavailable", () => {
-      const source = acceptedBundle(input);
-      const unavailable: LenderCollateralBacking = {
-        ...source, status: "unavailable", reason: "accepted-source-held", publicationGenerationId: null,
-        publishedAtSec: null, policyDigest: null, evaluationBuildDigest: null, byAssetId: {},
-      };
-      const result = buildSafetyScoreV9Candidate({
-        fixedInput: subsetInput(input, observations, unavailable), publishedAtSec: input.clockSec,
-      });
-      const fact = result.compiledFacts.assets.find(asset => asset.assetId === YIELD)!.lenderBook!;
+      const unavailable = unavailableBundle(acceptedBundle(input), "accepted-source-held");
+      const result = evaluate(subsetInput(input, observations, unavailable));
+      const fact = factsFor(result, YIELD).lenderBook!;
       expect(fact.status.observationState).toBe("known");
       expect(fact.status.gapIds).toEqual([]);
       expect(fact.acceptedSourceStatus?.gapIds).toContain(`${YIELD}:gap:lender-collateral-accepted-source`);
@@ -796,9 +831,9 @@ describe("native v4 input through the V9 candidate pipeline", { timeout: V9_EVAL
           fallbackReason: "accepted-source-held", acceptedPublicationGenerationId: null,
         }));
       }
-      const parentBacking = result.candidate.cards.find(card => card.id === "usdc-circle")!.pillars.backing.score!;
+      const parentBacking = cardFor(result, "usdc-circle").pillars.backing.score!;
       const quality = .799999 * (100 - .915 ** 2 * 45) + .2 * (100 - .86 ** 2 * 45) + .000001 * (100 - .77 ** 2 * 20);
-      const card = result.candidate.cards.find(row => row.id === YIELD)!;
+      const card = cardFor(result, YIELD);
       expect(card.ratingStatus).toBe("rated");
       expect(card.breakdowns).not.toBeNull();
       expect(card.breakdowns!.backing.groups.find(group => group.key === "reserves")!.score).toBeCloseTo(parentBacking * quality / 100, 7);
@@ -810,6 +845,73 @@ describe("native v4 input through the V9 candidate pipeline", { timeout: V9_EVAL
       for (const ref of diagnostic!.causeGapRefs ?? []) {
         expect(resolveCauseGapId(result.candidate, card, ref)).toBe(`${YIELD}:gap:lender-collateral-accepted-source`);
       }
+    });
+
+    it("captures rate-limited Morpho books and prior collateral without admitting composition or redemption", async () => {
+      const clock = input.clockSec;
+      const budget = loadV9CandidateMethodologyPolicy().policy.semantic.backing.lenderCollateralBook.observationMaxAgeSec;
+      const v1 = "bbqusdc-steakhouse";
+      const retained = book(PRIME, clock - budget + 100);
+      const direct = book(v1, clock);
+      direct.deployments[0]!.kind = "metamorpho-v1";
+      Object.assign(direct, deriveLenderBookObservationIdentity(direct));
+      const failed = unavailableBook(PRIME, clock, "rpc-unavailable");
+      const expired = "armusdcs-wintermute";
+      const future = "gtusdtp-gauntlet";
+      const corrupt = "pendleusdc-pendle";
+      const badAttempt = "steakusdc-steakhouse";
+      const retainedRows = rateLimitedRows(PRIME, clock, retained, failed);
+      Object.assign(retainedRows.sync, { last_status: "error", last_attempted_at: clock - 10, last_error: "later attempt failed" });
+      const rows = [
+        rateLimitedRows(v1, clock, direct),
+        retainedRows,
+        rateLimitedRows(expired, clock, book(expired, clock - budget + 99)),
+        rateLimitedRows(future, clock, book(future, clock + 61)),
+        rateLimitedRows(corrupt, clock, { ...book(corrupt, clock), contentSha256: "0".repeat(64) }),
+        rateLimitedRows(badAttempt, clock, book(badAttempt, clock), unavailableBook(badAttempt, clock - 1, "rpc-unavailable")),
+        rateLimitedRows(YIELD, clock, observations[YIELD]), // Ethereum only, missing the configured Base vault.
+      ];
+      const db = mockD1([
+        { match: "FROM reserve_composition", rows: rows.map(row => row.composition) },
+        { match: "FROM reserve_sync_state", rows: rows.map(row => row.sync) },
+        { match: "FROM dex_liquidity dl", rows: [] },
+      ]);
+      const snapshots = await loadReserveSnapshotMetadataMap(db, [v1, PRIME], clock);
+      for (const id of [v1, PRIME]) {
+        const stored = snapshots.get(id);
+        expect(stored?.admission).toMatchObject({ eligible: false, reasons: ["degraded-snapshot"] });
+        expect(readRedemptionBackstopLiveMetadata(id, stored, clock)).toMatchObject({
+          canUseCapacity: false, capacityRejectionReason: "degraded-snapshot",
+        });
+      }
+      // The older block expires between the store read and the fixed scoring clock.
+      vi.useFakeTimers().setSystemTime((clock - 1) * 1000);
+      vi.spyOn(dex, "loadDexLiquiditySnapshot").mockResolvedValue(createV9CaptureDexSnapshot(legacy, clock - 100));
+      vi.spyOn(redemption, "loadRedemptionBackstopSnapshot").mockResolvedValue({ map: {}, latestUpdatedAt: null });
+      mockCaptureSources(clock - 100);
+      const previous = pipeline.candidate;
+      mockAccepted(previous);
+      const { input: captured } = await buildNativeSafetyScoreV9Capture(db, {
+        preloadedStablecoinsCache: { kind: "ok", updatedAt: clock - 1, payload: { peggedAssets: [] } },
+      });
+      expect(captured.liveReserveMap).toEqual({});
+      expect(captured.v9PublicationInputHealth.liveReserves.coverageRatio).toBe(0);
+      expect(captured.redemptionBackstopMap).toEqual({});
+      expect(captured.liveReserveProvenanceMap[v1]).toEqual({
+        source: "morpho-lender-book", fetchedAt: 0, lenderBookObservation: direct,
+      });
+      expect(captured.liveReserveProvenanceMap[PRIME]).toEqual({
+        source: "morpho-lender-book", fetchedAt: 0, lenderBookObservation: retained, lenderBookLatestAttemptFailure: failed,
+      });
+      for (const id of [expired, future, corrupt, badAttempt, YIELD]) {
+        expect(captured.liveReserveProvenanceMap[id]?.lenderBookObservation).toMatchObject({
+          status: "unavailable", reason: "missing-observation",
+        });
+      }
+      expect(captured.lenderCollateralBacking?.publicationGenerationId).toBe(previous.publicationGenerationId);
+      expect(captured.lenderCollateralBacking?.tokenToAssetId[`ethereum:${SAVUSD}`]).toBe("savusd-avant");
+      expect(captured.lenderCollateralBacking?.byAssetId["savusd-avant"]?.backingScore)
+        .toBe(previous.cards.find(card => card.id === "savusd-avant")!.pillars.backing.score);
     });
 
     it("prepares an explicit outcome for every admitted asset without adding network observation work", async () => {
@@ -828,16 +930,8 @@ describe("native v4 input through the V9 candidate pipeline", { timeout: V9_EVAL
           liveReserves: { state: "available", coverageRatio: 1 },
         },
       });
-      vi.spyOn(pegAnalytics, "derivePegAnalyticsSnapshot").mockResolvedValue({
-        nowSec: input.clockSec, allEvents: [], eventsByCoin: new Map(), pegDataById: new Map(),
-        admittedPegById: new Map(), lastAffectedAtById: new Map(),
-      });
-      vi.spyOn(pegCache, "publishPegAnalyticsCache").mockResolvedValue(true);
-      vi.spyOn(snapshot, "loadExactDexPublicationGeneration").mockResolvedValue({
-        generationId: input.dexGenerationId, updatedAt: observedAt,
-      });
-      vi.spyOn(evidenceJournalStore, "loadReportCardEvidenceJournalByIdV1").mockResolvedValue({});
-      vi.spyOn(acceptedProjectionReaders, "loadSafetyScoreV9LenderCollateralState").mockResolvedValue({ kind: "bootstrap", health: null });
+      mockCaptureSources(observedAt);
+      spyOnCollateralRead().mockResolvedValue({ kind: "bootstrap", health: null });
       const fetch = vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("Preparation must only consume captured lender data"));
       const captured = await buildNativeSafetyScoreV9Capture(mockD1(), { expectedDexGenerationId: input.dexGenerationId });
       expect(captured.input.lenderCollateralBacking).toMatchObject({
@@ -861,9 +955,37 @@ describe("v10.19 lender-book wire and policy admission", () => {
   const policy = loadV9CandidateMethodologyPolicy().policy.semantic.backing.lenderCollateralBook;
   const complete = book(YIELD, clockSec);
 
+  it("isolates only the matching rate-limited Morpho liquidity warning and requires every other reserve gate", async () => {
+    const { composition, sync } = rateLimitedRows(PRIME, clockSec, book(PRIME, clockSec));
+    const warning = { code: "morpho-vault-v2-rate-limited", message: "429", effect: "degraded" };
+    const withWarnings = (...warnings: (typeof warning)[]) => ({
+      warning_count: warnings.length, warnings: JSON.stringify(warnings),
+    });
+    const read = (overrides = {}, minSlices = 1) => loadFreshIndependentLiveReserveMap(mockD1([
+      { match: "FROM reserve_composition", rows: [{ ...composition, ...overrides }] },
+      { match: "FROM reserve_sync_state", rows: [sync] },
+    ]), clockSec, undefined, minSlices);
+    const live = await read(withWarnings(warning, { ...warning, code: "note", effect: "info" }));
+    expect(live.lenderBookCandidatesById.has(PRIME)).toBe(true);
+    expect(live.has(PRIME)).toBe(false);
+    expect(live.provenanceById.has(PRIME)).toBe(false);
+    const metadata = JSON.parse(String(composition.metadata));
+    for (const overrides of [
+      { config_fingerprint: "0".repeat(64) }, { attempt_id: "wrong" }, { adapter_evidence_class: "weak-live-probe" },
+      { warning_count: 2 }, withWarnings({ ...warning, effect: "fatal" }),
+      withWarnings({ ...warning, code: "morpho-vault-v1-rate-limited" }),
+      withWarnings({ ...warning, code: "morpho-vault-v2-liquidity-unavailable" }),
+      withWarnings(warning, { ...warning, code: "another-degradation" }),
+      withWarnings(warning, { ...warning, effect: "fatal" }),
+      { metadata: JSON.stringify({ ...metadata, freshnessMode: "unverified" }) },
+      { metadata: JSON.stringify({ ...metadata, details: { compositionSource: "reviewed-report-dollars" } }) },
+      { metadata: JSON.stringify({ ...metadata, lenderBookObservation: unavailableBook(PRIME, clockSec, "unreconciled") }) },
+    ]) expect((await read(overrides)).lenderBookCandidatesById.size).toBe(0);
+    expect((await read({}, 2)).lenderBookCandidatesById.size).toBe(0);
+  });
+
   it("selects direct lender capability rather than an asset identity", () => {
-    const params = LIVE_RESERVE_ADAPTER_DESCRIPTOR_DECLARATIONS["erc4626-single-asset"].paramsSchema.parse(
-      ACTIVE_META_BY_ID.get(PRIME)!.liveReservesConfig!.params);
+    const params = vaultParams(PRIME);
     const config = { adapter: "erc4626-single-asset" as const, params };
     expect(supportsLenderBookObservation(config)).toBe(true);
     expect(supportsLenderBookObservation({ ...config, params: { ...params, redemptionLiquidity: undefined } })).toBe(false);
@@ -896,36 +1018,41 @@ describe("v10.19 lender-book wire and policy admission", () => {
     expect(ambiguous.get(`ethereum:${SAVUSD}`)).toEqual(["a-collateral", "z-collateral"]);
   });
 
-  type OkBook = Extract<LenderBookObservation, { status: "ok" }>;
-  const invalidBooks: Array<[string, (observation: OkBook) => void]> = [
-    ["uint256 overflow", observation => { observation.deployments[0]!.markets[0]!.includedAssetsRaw = (1n << 256n).toString(); }],
-    ["malformed raw value", observation => { observation.deployments[0]!.markets[0]!.lltvRaw = "unreadable"; }],
-    ["signed raw value", observation => { observation.deployments[0]!.markets[0]!.includedAssetsRaw = "-1"; }],
-    ["noncanonical raw value", observation => { observation.deployments[0]!.markets[0]!.includedAssetsRaw = "01"; }],
-    ["duplicate deployments", observation => { observation.deployments.push(structuredClone(observation.deployments[0]!)); }],
-    ["unsorted deployments", observation => {
-      const later = structuredClone(observation.deployments[0]!);
+  type BookParts = {
+    deployments: LenderDeploymentObservation[];
+    deployment: LenderDeploymentObservation;
+    market: LenderMarketObservation;
+  };
+  const invalidBooks: Array<[string, (parts: BookParts) => void]> = [
+    ["uint256 overflow", ({ market }) => { market.includedAssetsRaw = (1n << 256n).toString(); }],
+    ["malformed raw value", ({ market }) => { market.lltvRaw = "unreadable"; }],
+    ["signed raw value", ({ market }) => { market.includedAssetsRaw = "-1"; }],
+    ["noncanonical raw value", ({ market }) => { market.includedAssetsRaw = "01"; }],
+    ["duplicate deployments", ({ deployments, deployment }) => { deployments.push(structuredClone(deployment)); }],
+    ["unsorted deployments", ({ deployments, deployment }) => {
+      const later = structuredClone(deployment);
       later.chain = "z-chain"; later.pin.chain = "z-chain";
-      observation.deployments.unshift(later);
+      deployments.unshift(later);
     }],
-    ["duplicate market/account claims", observation => { observation.deployments[0]!.markets.push(structuredClone(observation.deployments[0]!.markets[0]!)); }],
-    ["unsorted markets", observation => { observation.deployments[0]!.markets.reverse(); }],
-    ["duplicate selectors", observation => { observation.deployments[0]!.selectorsRead.push(observation.deployments[0]!.selectorsRead[0]!); }],
-    ["unsorted selectors", observation => { observation.deployments[0]!.selectorsRead.reverse(); }],
-    ["one-unit unexplained residual", observation => { observation.deployments[0]!.totalAssetsRaw = "1000001"; }],
-    ["signed residual", observation => { observation.deployments[0]!.reconciliationResidualRaw = "-1"; }],
-    ["pin/chain mismatch", observation => { observation.deployments[0]!.pin.chain = "base"; }],
-    ["market/loan mismatch", observation => { observation.deployments[0]!.markets[0]!.loanToken = FTUSD; }],
-    ["LLTV above WAD", observation => { observation.deployments[0]!.markets[0]!.lltvRaw = "1000000000000000001"; }],
-    ["fee above WAD", observation => { observation.deployments[0]!.markets[0]!.marketFeeRaw = "1000000000000000001"; }],
-    ["borrower position", observation => { observation.deployments[0]!.markets[0]!.positionBorrowSharesRaw = "1"; }],
-    ["posted collateral", observation => { observation.deployments[0]!.markets[0]!.positionCollateralRaw = "1"; }],
-    ["zero NAV as successful book", observation => { observation.deployments[0]!.totalAssetsRaw = "0"; }],
+    ["duplicate market/account claims", ({ deployment, market }) => { deployment.markets.push(structuredClone(market)); }],
+    ["unsorted markets", ({ deployment }) => { deployment.markets.reverse(); }],
+    ["duplicate selectors", ({ deployment }) => { deployment.selectorsRead.push(deployment.selectorsRead[0]!); }],
+    ["unsorted selectors", ({ deployment }) => { deployment.selectorsRead.reverse(); }],
+    ["one-unit unexplained residual", ({ deployment }) => { deployment.totalAssetsRaw = "1000001"; }],
+    ["signed residual", ({ deployment }) => { deployment.reconciliationResidualRaw = "-1"; }],
+    ["pin/chain mismatch", ({ deployment }) => { deployment.pin.chain = "base"; }],
+    ["market/loan mismatch", ({ market }) => { market.loanToken = FTUSD; }],
+    ["LLTV above WAD", ({ market }) => { market.lltvRaw = "1000000000000000001"; }],
+    ["fee above WAD", ({ market }) => { market.marketFeeRaw = "1000000000000000001"; }],
+    ["borrower position", ({ market }) => { market.positionBorrowSharesRaw = "1"; }],
+    ["posted collateral", ({ market }) => { market.positionCollateralRaw = "1"; }],
+    ["zero NAV as successful book", ({ deployment }) => { deployment.totalAssetsRaw = "0"; }],
   ];
   it.each(invalidBooks)("rejects %s as a schema result without throwing or repairing quantities", (_label, mutate) => {
-    if (complete.status !== "ok") throw new Error("Expected complete fixture");
     const observation = structuredClone(complete);
-    mutate(observation);
+    const { deployments } = observation;
+    const deployment = deployments[0]!;
+    mutate({ deployments, deployment, market: deployment.markets[0]! });
     let accepted: boolean | undefined;
     expect(() => { accepted = LenderBookObservationSchema.safeParse(observation).success; }).not.toThrow();
     expect(accepted).toBe(false);
@@ -947,25 +1074,24 @@ describe("v10.19 lender-book wire and policy admission", () => {
   });
 
   it("requires accepted-row identity joins, canonical gap IDs and explicit unavailable nullability", () => {
-    const template = createNativeSafetyScoreV9FullRegistryInput();
-    const bundle = acceptedBundle(template);
+    const bundle = acceptedBundle(createNativeSafetyScoreV9FullRegistryInput());
     expect(LenderCollateralBackingSchema.safeParse(bundle).success).toBe(true);
     expect(LenderCollateralBackingSchema.safeParse({ ...bundle, status: "unavailable", reason: "accepted-source-unavailable" }).success).toBe(false);
-    const unavailable = {
-      ...bundle, status: "unavailable", reason: "accepted-source-unavailable", publicationGenerationId: null,
-      publishedAtSec: null, policyDigest: null, evaluationBuildDigest: null, byAssetId: {},
-    };
+    const unavailable = unavailableBundle(bundle, "accepted-source-unavailable");
     expect(LenderCollateralBackingSchema.safeParse(unavailable).success).toBe(true);
-    const row = bundle.byAssetId["savusd-avant"]!;
-    expect(LenderCollateralBackingSchema.safeParse({ ...bundle, byAssetId: { "savusd-avant": { ...row, assetId: "iusd-infinifi" } } }).success).toBe(false);
+    const validRow = (overrides: Partial<(typeof bundle.byAssetId)[string]>) =>
+      LenderCollateralBackingSchema.safeParse({
+        ...bundle, byAssetId: { "savusd-avant": { ...bundle.byAssetId["savusd-avant"], ...overrides } },
+      }).success;
+    expect(validRow({ assetId: "iusd-infinifi" })).toBe(false);
     expect(LenderCollateralBackingSchema.safeParse({ ...bundle, tokenToAssetId: {} }).success).toBe(false);
     for (const sourceGapIds of [["gap:2", "gap:1"], ["gap:1", "gap:1"]]) {
-      expect(LenderCollateralBackingSchema.safeParse({ ...bundle, byAssetId: { "savusd-avant": { ...row, sourceGapIds } } }).success).toBe(false);
+      expect(validRow({ sourceGapIds })).toBe(false);
     }
     for (const backingScore of [NaN, Infinity, -1, 101]) {
-      expect(LenderCollateralBackingSchema.safeParse({ ...bundle, byAssetId: { "savusd-avant": { ...row, backingScore } } }).success).toBe(false);
+      expect(validRow({ backingScore })).toBe(false);
     }
-    expect(LenderCollateralBackingSchema.safeParse({ ...bundle, byAssetId: { "savusd-avant": { ...row, sourceCause: "U", sourceGapIds: [] } } }).success).toBe(false);
+    expect(validRow({ sourceCause: "U", sourceGapIds: [] })).toBe(false);
   });
 });
 
@@ -987,7 +1113,7 @@ describe("Safety Score V9 compile clock", () => {
     const compileAt = (wallSec: number) => {
       vi.useFakeTimers();
       vi.setSystemTime(wallSec * 1_000);
-      const result = buildSafetyScoreV9Candidate({ fixedInput, publishedAtSec: fixedInput.clockSec });
+      const result = evaluate(fixedInput);
       vi.useRealTimers();
       return stableJsonStringifyV1(result.candidate);
     };

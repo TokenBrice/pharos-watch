@@ -59,6 +59,11 @@
       "chain": "sonic",
       "address": "0xf7d85ec4e7710f71992752eac2111312e73e9c9c",
       "decimals": 6
+    },
+    {
+      "chain": "bsc",
+      "address": "0xf7d85ec4e7710f71992752eac2111312e73e9c9c",
+      "decimals": 6
     }
   ],
   "collateralQuality": "exotic",

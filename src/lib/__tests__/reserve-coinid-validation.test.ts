@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { TRACKED_STABLECOINS } from "@shared/lib/stablecoins/registry";
+import { deriveEffectiveDependencies } from "@shared/lib/dependency-derivation";
+import { TRACKED_META_BY_ID, TRACKED_STABLECOINS } from "@shared/lib/stablecoins/registry";
 
 // Known stablecoin tickers that should be linked when referenced in reserves
 const KNOWN_TICKERS = [
@@ -301,12 +302,28 @@ describe("reserve ticker boundaries", () => {
 });
 
 describe("reserve coinId validation", () => {
+  const serialVaultClaims = [
+    { id: "bread-bread-coop", denomination: "xdai-gnosis", vault: "sdai-gnosis" },
+  ];
+
+  it.each(serialVaultClaims)("keeps $id's two serial claims separate from reserve weights", ({ id, denomination, vault }) => {
+    const meta = TRACKED_META_BY_ID.get(id)!;
+    expect(meta.reserves?.some((slice) => slice.coinId === vault && slice.pct > 0)).toBe(true);
+    for (const liveReserveSlices of [undefined, meta.reserves, []]) {
+      expect(deriveEffectiveDependencies(meta, { liveReserveSlices })).toEqual([
+        { id: denomination, weight: 1, type: "wrapper" },
+        { id: vault, weight: 1, type: "mechanism" },
+      ]);
+    }
+  });
+
   it("no coin has both dependencies and reserve-linked coinIds (unless allowed)", () => {
     // Coins that intentionally use both: dependencies for dependency-map
     // weights and coinId on reserves for blacklist inheritance.
     // USSD is a wrapper of frxUSD (dependencies) but its reserve slices attribute to
     // underlying treasury products (BUIDL/USTB) via coinId for blacklist inheritance.
     const ALLOWED_BOTH = new Set([
+      ...serialVaultClaims.map(({ id }) => id),
       "aa-falconx-mev-capital",
       "audm-mento",
       "brlm-mento",

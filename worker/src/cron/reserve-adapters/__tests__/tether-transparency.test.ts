@@ -712,6 +712,45 @@ describe("fetchBridgeTransparencyReserves", () => {
     expectWarnings(result, []);
   });
 
+  it("reconciles Open USD decimals without creating or erasing a sub-cent remainder", async () => {
+    // Bridge OUSD capture. Binary addition leaves a spurious $2.384185791015625e-7 gap.
+    const payload = {
+      last_updated: "2026-12-12T03:50:33Z",
+      total_onchain_amount: "1494067835.536219",
+      total_reserve_amount: "1496067953.2",
+      reserves: [{ type: "cash", amount: "177153989.87" }, { type: "treasury", amount: "1318913963.33" }],
+      collateralization_ratio: "1.0013",
+    };
+    const { result } = await runAdapter("bridge-transparency", "ousd-open-standard", {
+      network: { json: { [OUSD_ENDPOINT]: payload } },
+      nowSec: Date.parse(payload.last_updated) / 1000,
+    });
+    expectWarnings(result, []);
+    expect(result.slices.map((slice) => slice.sourceKey)).toEqual(["bridge-transparency:treasury", "bridge-transparency:cash"]);
+    expect(result.metadata).toMatchObject({
+      unknownExposurePct: 0,
+      details: {
+        componentSumUsd: 1_496_067_953.2, driftVsReservesUsd: 0, driftVsLiabilitiesUsd: 2_000_117.663781,
+        unattributedBackingUsd: 0, unattributedBackingShare: 0,
+      },
+    });
+
+    const options = { maxUnattributedResidualShare: 0.01 };
+    const tiny = adaptBridgeTransparency({ ...payload, total_reserve_amount: "1496067953.20000001" }, "ousd", options);
+    expect(tiny.metadata?.details?.unattributedBackingUsd).toBe(1e-8);
+    expect(tiny.metadata?.unknownExposurePct).toBeGreaterThan(0);
+    expect(tiny.slices[2]).toMatchObject({ unclassifiedResidual: true, residualReason: "insufficient-evidence" });
+    const underflow = { ...payload, total_reserve_amount: `1496067953.2${"0".repeat(324)}1` };
+    expect(() => adaptBridgeTransparency(underflow, "ousd", options)).toThrow("not representable");
+
+    const atBand = (amount: string) => adaptBridgeTransparency({
+      ...payload, total_reserve_amount: "1e9", total_onchain_amount: 990_000_000,
+      reserves: [{ type: "cash", amount: "989999999.99" }, { type: "Cash", amount }],
+    }, "ousd", options);
+    expect(atBand(".01").metadata?.details?.unattributedBackingUsd).toBe(10_000_000);
+    expect(() => atBand(".00999999")).toThrow("above the declared 1.0000% band");
+  });
+
   it("publishes Open USD's non-itemized remainder as one unclassified residual slice", async () => {
     const { result, network } = await runAdapter("bridge-transparency", "ousd-open-standard", {
       network: { json: { [OUSD_ENDPOINT]: OUSD_PAYLOAD } },

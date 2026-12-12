@@ -113,8 +113,8 @@
     {
       "type": "info",
       "title": "Whitelisted fund shares and multi-chain issuance",
-      "asOf": "2026-11-27",
-      "message": "TBILL represents shares of OpenEden's BVI-registered professional fund and is restricted to KYC-whitelisted accredited and professional investors across Ethereum, Arbitrum, BNB Chain, Solana, and XRPL. Pharos aggregates native on-chain supply across all five deployments, excluding the documented XRPL operational hotwallet, and tracks reserve NAV through Chainlink.",
+      "asOf": "2026-12-12",
+      "message": "TBILL represents shares of OpenEden's BVI-registered professional fund and is restricted to KYC-whitelisted accredited and professional investors across Ethereum, Arbitrum, BNB Chain, Solana, and XRPL. Pharos aggregates native on-chain supply across all five deployments, excluding the documented XRPL operational hotwallet, and reads fund NAV from OpenEden's Ethereum price oracle.",
       "sources": [
         {
           "label": "OpenEden TBILL FAQ and investor eligibility",
@@ -123,6 +123,10 @@
         {
           "label": "OpenEden TBILL smart contract addresses",
           "url": "https://docs.openeden.com/tbill/smart-contract-addresses"
+        },
+        {
+          "label": "OpenEden TBILL token price and on-chain oracle",
+          "url": "https://docs.openeden.com/tbill/token-price"
         }
       ]
     }

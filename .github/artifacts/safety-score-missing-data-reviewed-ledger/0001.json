@@ -1,0 +1,2167 @@
+{
+  "schemaVersion": 2,
+  "segment": 1,
+  "description": "Durable reviewed outcomes for Safety Score V9 missing-data registry claim groups. Registry regeneration never deletes this history. Append segment 1; segment 0000 holds the frozen v1 history.",
+  "decisionFields": [
+    "claimGroupId",
+    "taskIds",
+    "workType",
+    "resolutionMode",
+    "decision",
+    "deferState",
+    "reviewedAt",
+    "reviewer",
+    "evidence",
+    "rationale",
+    "changeRefs",
+    "sentinels",
+    "nextReviewTrigger",
+    "factsClosed"
+  ],
+  "allowedDecisions": [
+    "promote",
+    "reject",
+    "defer"
+  ],
+  "historicalWorkTypeAliases": {
+    "DEPLOYMENT_CONTROL": "DEPLOYMENT_CONTROLS"
+  },
+  "decisions": [
+    {
+      "claimGroupId": "ACCESS_REVIEW:gpyusdse-galaxy",
+      "taskIds": [
+        "V9G-09a8b0439ddb31b1"
+      ],
+      "workType": "ACCESS_REVIEW",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-12T04:16:21Z",
+      "reviewer": "Pharos Safety Score evidence review",
+      "evidence": [
+        "Accepted 10.62 generation cf1d3fea, 2026-12-12T02:17:47Z.",
+        "shared/data/safety-score-v9/transfer-review-overlays-v1.json · gpyusdse-galaxy deployment evidence and exact scope"
+      ],
+      "rationale": "Reviewed direct share transfer on the material deployments. The access question cleared on the pinned captured inventory. Redemption eligibility and inherited restrictions remain separate.",
+      "changeRefs": [
+        "shared/data/safety-score-v9/transfer-review-overlays-v1.json"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "gpyusdse-galaxy:gap:access:transfer",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Verify the listed sentinels in a fresh accepted production replay after deployment.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "ACCESS_REVIEW:gtusdcp-gauntlet",
+      "taskIds": [
+        "V9G-f190d47fab94850d"
+      ],
+      "workType": "ACCESS_REVIEW",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-12T04:16:21Z",
+      "reviewer": "Pharos Safety Score evidence review",
+      "evidence": [
+        "Accepted 10.62 generation cf1d3fea, 2026-12-12T02:17:47Z.",
+        "shared/data/safety-score-v9/transfer-review-overlays-v1.json · gtusdcp-gauntlet deployment evidence and exact scope"
+      ],
+      "rationale": "Reviewed direct share transfer on the material deployments. The access question cleared on the pinned captured inventory. Redemption eligibility and inherited restrictions remain separate.",
+      "changeRefs": [
+        "shared/data/safety-score-v9/transfer-review-overlays-v1.json"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "gtusdcp-gauntlet:gap:access:transfer",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Verify the listed sentinels in a fresh accepted production replay after deployment.",
+      "factsClosed": 0,
+      "unpark": {
+        "rationale": "Reviewed direct share transfer on the material deployments. The access question cleared on the pinned captured inventory. Redemption eligibility and inherited restrictions remain separate.",
+        "evidence": [
+          "2b6c3239a: matching deployment and transfer scope for gtusdcp-gauntlet verified by cf1d3fea replay."
+        ]
+      }
+    },
+    {
+      "claimGroupId": "ACCESS_REVIEW:invusd-inverse-finance",
+      "taskIds": [
+        "V9G-c7ca19515a4939ec"
+      ],
+      "workType": "ACCESS_REVIEW",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-12T04:16:21Z",
+      "reviewer": "Pharos Safety Score evidence review",
+      "evidence": [
+        "Accepted 10.62 generation cf1d3fea, 2026-12-12T02:17:47Z.",
+        "shared/data/safety-score-v9/transfer-review-overlays-v1.json · invusd-inverse-finance deployment evidence and exact scope"
+      ],
+      "rationale": "Reviewed direct share transfer on the material deployments. The access question cleared on the pinned captured inventory. Redemption eligibility and inherited restrictions remain separate.",
+      "changeRefs": [
+        "shared/data/safety-score-v9/transfer-review-overlays-v1.json"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "invusd-inverse-finance:gap:access:transfer",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Verify the listed sentinels in a fresh accepted production replay after deployment.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "ACCESS_REVIEW:jpydf-deltaforesight",
+      "taskIds": [
+        "V9G-7f8dd0e2cc9bfd06"
+      ],
+      "workType": "ACCESS_REVIEW",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-12T04:16:21Z",
+      "reviewer": "Pharos Safety Score evidence review",
+      "evidence": [
+        "Accepted 10.62 generation cf1d3fea, 2026-12-12T02:17:47Z.",
+        "shared/data/safety-score-v9/transfer-review-overlays-v1.json · jpydf-deltaforesight deployment evidence and exact scope"
+      ],
+      "rationale": "Reviewed direct share transfer on the material deployments. The access question cleared on the pinned captured inventory. Redemption eligibility and inherited restrictions remain separate.",
+      "changeRefs": [
+        "shared/data/safety-score-v9/transfer-review-overlays-v1.json"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "jpydf-deltaforesight:gap:access:transfer",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Verify the listed sentinels in a fresh accepted production replay after deployment.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "ACCESS_REVIEW:nxusd-nereus",
+      "taskIds": [
+        "V9G-9937d730f3049375"
+      ],
+      "workType": "ACCESS_REVIEW",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-12T04:16:21Z",
+      "reviewer": "Pharos Safety Score evidence review",
+      "evidence": [
+        "Accepted 10.62 generation cf1d3fea, 2026-12-12T02:17:47Z.",
+        "shared/data/safety-score-v9/transfer-review-overlays-v1.json · nxusd-nereus deployment evidence and exact scope"
+      ],
+      "rationale": "Reviewed direct share transfer on the material deployments. The access question cleared on the pinned captured inventory. Redemption eligibility and inherited restrictions remain separate.",
+      "changeRefs": [
+        "shared/data/safety-score-v9/transfer-review-overlays-v1.json"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "nxusd-nereus:gap:access:transfer",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Verify the listed sentinels in a fresh accepted production replay after deployment.",
+      "factsClosed": 0,
+      "unpark": {
+        "rationale": "Reviewed direct share transfer on the material deployments. The access question cleared on the pinned captured inventory. Redemption eligibility and inherited restrictions remain separate.",
+        "evidence": [
+          "2b6c3239a: matching deployment and transfer scope for nxusd-nereus verified by cf1d3fea replay."
+        ]
+      }
+    },
+    {
+      "claimGroupId": "ACCESS_REVIEW:siusd-infinifi",
+      "taskIds": [
+        "V9G-cc0ff8cce450ab38"
+      ],
+      "workType": "ACCESS_REVIEW",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-12T04:16:21Z",
+      "reviewer": "Pharos Safety Score evidence review",
+      "evidence": [
+        "Accepted 10.62 generation cf1d3fea, 2026-12-12T02:17:47Z.",
+        "shared/data/safety-score-v9/transfer-review-overlays-v1.json · siusd-infinifi deployment evidence and exact scope"
+      ],
+      "rationale": "Reviewed direct share transfer on the material deployments. The access question cleared on the pinned captured inventory. Redemption eligibility and inherited restrictions remain separate.",
+      "changeRefs": [
+        "shared/data/safety-score-v9/transfer-review-overlays-v1.json"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "siusd-infinifi:gap:access:transfer",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Verify the listed sentinels in a fresh accepted production replay after deployment.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "ACCESS_REVIEW:steakusdc-steakhouse-base",
+      "taskIds": [
+        "V9G-8bf0f23289fbe721"
+      ],
+      "workType": "ACCESS_REVIEW",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-12T04:16:21Z",
+      "reviewer": "Pharos Safety Score evidence review",
+      "evidence": [
+        "Accepted 10.62 generation cf1d3fea, 2026-12-12T02:17:47Z.",
+        "shared/data/safety-score-v9/transfer-review-overlays-v1.json · steakusdc-steakhouse-base deployment evidence and exact scope"
+      ],
+      "rationale": "Reviewed direct share transfer on the material deployments. The access question cleared on the pinned captured inventory. Redemption eligibility and inherited restrictions remain separate.",
+      "changeRefs": [
+        "shared/data/safety-score-v9/transfer-review-overlays-v1.json"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "steakusdc-steakhouse-base:gap:access:transfer",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Verify the listed sentinels in a fresh accepted production replay after deployment.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "ACCESS_REVIEW:susn-noon",
+      "taskIds": [
+        "V9G-8a9bebb6a2ff5f05"
+      ],
+      "workType": "ACCESS_REVIEW",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-12T04:16:21Z",
+      "reviewer": "Pharos Safety Score evidence review",
+      "evidence": [
+        "Accepted 10.62 generation cf1d3fea, 2026-12-12T02:17:47Z.",
+        "shared/data/safety-score-v9/transfer-review-overlays-v1.json · susn-noon deployment evidence and exact scope"
+      ],
+      "rationale": "Reviewed direct share transfer on the material deployments. The access question cleared on the pinned captured inventory. Redemption eligibility and inherited restrictions remain separate.",
+      "changeRefs": [
+        "shared/data/safety-score-v9/transfer-review-overlays-v1.json"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "susn-noon:gap:access:transfer",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Verify the listed sentinels in a fresh accepted production replay after deployment.",
+      "factsClosed": 0,
+      "unpark": {
+        "rationale": "Reviewed direct share transfer on the material deployments. The access question cleared on the pinned captured inventory. Redemption eligibility and inherited restrictions remain separate.",
+        "evidence": [
+          "2b6c3239a: matching deployment and transfer scope for susn-noon verified by cf1d3fea replay."
+        ]
+      }
+    },
+    {
+      "claimGroupId": "ACCESS_REVIEW:svzchf-frankencoin",
+      "taskIds": [
+        "V9G-481aa3836b1ddab5"
+      ],
+      "workType": "ACCESS_REVIEW",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-12T04:16:21Z",
+      "reviewer": "Pharos Safety Score evidence review",
+      "evidence": [
+        "Accepted 10.62 generation cf1d3fea, 2026-12-12T02:17:47Z.",
+        "shared/data/safety-score-v9/transfer-review-overlays-v1.json · svzchf-frankencoin deployment evidence and exact scope"
+      ],
+      "rationale": "Reviewed direct share transfer on the material deployments. The access question cleared on the pinned captured inventory. Redemption eligibility and inherited restrictions remain separate.",
+      "changeRefs": [
+        "shared/data/safety-score-v9/transfer-review-overlays-v1.json"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "svzchf-frankencoin:gap:access:transfer",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Verify the listed sentinels in a fresh accepted production replay after deployment.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "ACCESS_REVIEW:tbrl-tenbin",
+      "taskIds": [
+        "V9G-1557b0b437740ed1"
+      ],
+      "workType": "ACCESS_REVIEW",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-12T04:16:21Z",
+      "reviewer": "Pharos Safety Score evidence review",
+      "evidence": [
+        "Accepted 10.62 generation cf1d3fea, 2026-12-12T02:17:47Z.",
+        "shared/data/safety-score-v9/transfer-review-overlays-v1.json · tbrl-tenbin deployment evidence and exact scope"
+      ],
+      "rationale": "Reviewed direct share transfer on the material deployments. The access question cleared on the pinned captured inventory. Redemption eligibility and inherited restrictions remain separate.",
+      "changeRefs": [
+        "shared/data/safety-score-v9/transfer-review-overlays-v1.json"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "tbrl-tenbin:gap:access:transfer",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Verify the listed sentinels in a fresh accepted production replay after deployment.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "ACCESS_REVIEW:tmxn-tenbin",
+      "taskIds": [
+        "V9G-f0f314a7e9747354"
+      ],
+      "workType": "ACCESS_REVIEW",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-12T04:16:21Z",
+      "reviewer": "Pharos Safety Score evidence review",
+      "evidence": [
+        "Accepted 10.62 generation cf1d3fea, 2026-12-12T02:17:47Z.",
+        "shared/data/safety-score-v9/transfer-review-overlays-v1.json · tmxn-tenbin deployment evidence and exact scope"
+      ],
+      "rationale": "Reviewed direct share transfer on the material deployments. The access question cleared on the pinned captured inventory. Redemption eligibility and inherited restrictions remain separate.",
+      "changeRefs": [
+        "shared/data/safety-score-v9/transfer-review-overlays-v1.json"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "tmxn-tenbin:gap:access:transfer",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Verify the listed sentinels in a fresh accepted production replay after deployment.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "ACCESS_REVIEW:wcop-ripio",
+      "taskIds": [
+        "V9G-eaecd6024c24f46f"
+      ],
+      "workType": "ACCESS_REVIEW",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-12T04:16:21Z",
+      "reviewer": "Pharos Safety Score evidence review",
+      "evidence": [
+        "Accepted 10.62 generation cf1d3fea, 2026-12-12T02:17:47Z.",
+        "shared/data/safety-score-v9/transfer-review-overlays-v1.json · wcop-ripio deployment evidence and exact scope"
+      ],
+      "rationale": "Reviewed direct share transfer on the material deployments. The access question cleared on the pinned captured inventory. Redemption eligibility and inherited restrictions remain separate.",
+      "changeRefs": [
+        "shared/data/safety-score-v9/transfer-review-overlays-v1.json"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "wcop-ripio:gap:access:transfer",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Verify the listed sentinels in a fresh accepted production replay after deployment.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "BRIDGE_ROUTE_REVIEW:ftusd-flying-tulip",
+      "taskIds": [
+        "V9G-8b1886b27c12b30f"
+      ],
+      "workType": "BRIDGE_ROUTE_REVIEW",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-12T04:16:21Z",
+      "reviewer": "Pharos Safety Score evidence review",
+      "evidence": [
+        "Accepted 10.62 generation cf1d3fea, 2026-12-12T02:17:47Z.",
+        "https://flyingtulip.com/address-book/flying-tulip-address-book-prod.json"
+      ],
+      "rationale": "Verified BSC local issuance, the controller and core debt at block 138845969. This route is ineligible before its observation clock.",
+      "changeRefs": [
+        "shared/data/stablecoins/domains/risk-review/ftusd-flying-tulip.json",
+        "shared/data/stablecoins/domains/mint-authority/ftusd-flying-tulip.json"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "ftusd-flying-tulip:gap:economic-control:bridge::tier",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Verify a fresh accepted capture after deployment and the BSC observation at 2026-12-12T03:56:09Z.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "BRIDGE_ROUTE_REVIEW:usdv-delpho",
+      "taskIds": [
+        "V9G-683d330a2b20f23d",
+        "V9G-fcaf0b704f2040c8"
+      ],
+      "workType": "BRIDGE_ROUTE_REVIEW",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-12T04:16:21Z",
+      "reviewer": "Pharos Safety Score evidence review",
+      "evidence": [
+        "Accepted 10.62 generation cf1d3fea, 2026-12-12T02:17:47Z.",
+        "https://delpho.gitbook.io/delpho-docs/for-developers/contract-addresses",
+        "https://github.com/DefiLlama/peggedassets-server/blob/3966fc41b8c1afc396c05b26575426ecdc0bd414/src/peggedData/peggedData.ts#L13164"
+      ],
+      "rationale": "DefiLlama ID 431 and the reviewed HyperEVM proxy match the issuer deployment. No HyperCore token linkage is inferred.",
+      "changeRefs": [
+        "worker/src/lib/safety-score-v9/extension-supply.ts"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "usdv-delpho:gap:economic-control:bridge",
+          "doneWhenScoreReasonAbsent": null
+        },
+        {
+          "doneWhenGapIdAbsent": "usdv-delpho:gap:economic-control:bridge::tier",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Verify the listed sentinels in a fresh accepted production replay after deployment.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "DEPENDENCY_REVIEW:bread-bread-coop",
+      "taskIds": [
+        "V9S-645b3d09f2499dd5"
+      ],
+      "workType": "DEPENDENCY_REVIEW",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-12T04:16:21Z",
+      "reviewer": "Pharos Safety Score evidence review",
+      "evidence": [
+        "Accepted 10.62 generation cf1d3fea, 2026-12-12T02:17:47Z.",
+        "https://sourcify.dev/server/v2/contract/100/0x3146b62466b76642127b9f4fe34fa7cd9968bf96?fields=sources",
+        "https://sourcify.dev/server/v2/contract/100/0xaf204776c7245bf4147c2612bf6e5972ee483701?fields=sources"
+      ],
+      "rationale": "BREAD minting and redemption require the Gnosis Savings xDAI vault as well as the xDAI denomination. Preserve both exposures.",
+      "changeRefs": [
+        "shared/data/stablecoins/coins/bread-bread-coop.json"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": null,
+          "doneWhenScoreReasonAbsent": {
+            "reasonCode": "material-dependency-unavailable",
+            "path": "backing:reserve:reserve:31fe6a19fe4a1c69b8ff10da:cause:8"
+          }
+        }
+      ],
+      "nextReviewTrigger": "Verify the listed sentinels in a fresh accepted production replay after deployment.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "DEPENDENCY_REVIEW:susdc-spark-v1",
+      "taskIds": [
+        "V9S-5bd486a176add074",
+        "V9S-714af46fe069e689",
+        "V9S-760d2d96bf52a5a1",
+        "V9S-cea61dc5e10a8b4c",
+        "V9S-e8424e703b8b557e"
+      ],
+      "workType": "DEPENDENCY_REVIEW",
+      "resolutionMode": "agent-curation",
+      "decision": "defer",
+      "reviewedAt": "2026-12-12T04:16:21Z",
+      "reviewer": "Pharos Safety Score evidence review",
+      "evidence": [
+        "Accepted 10.62 generation cf1d3fea, 2026-12-12T02:17:47Z.",
+        "https://docs.spark.finance/products/spark-savings",
+        "https://sourcify.dev/server/v2/contract/1/0xf943cb8d5f06f2bbf352878ebef3ec5c537a20ba?fields=sources",
+        "Matched clock replay of cf1d3fea against proposed dependency. Four unresolved liquidity contributions raised the unknown-credit guard."
+      ],
+      "rationale": "Five deployments require sUSDS, but the proposed serial dependency raises four unresolved liquidity contributions from 35 to 61.25. The final score remains capped at 64.",
+      "changeRefs": [],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": null,
+          "doneWhenScoreReasonAbsent": {
+            "reasonCode": "material-dependency-unavailable",
+            "path": "backing:reserve:reserve:90b926b76f812b5bf363d80e:cause:22"
+          }
+        },
+        {
+          "doneWhenGapIdAbsent": null,
+          "doneWhenScoreReasonAbsent": {
+            "reasonCode": "material-dependency-unavailable",
+            "path": "backing:reserve:reserve:7421715d45fbb696b66763f7:cause:22"
+          }
+        },
+        {
+          "doneWhenGapIdAbsent": null,
+          "doneWhenScoreReasonAbsent": {
+            "reasonCode": "material-dependency-unavailable",
+            "path": "backing:reserve:reserve:fce41eadacbcf55fd6413d00:cause:22"
+          }
+        },
+        {
+          "doneWhenGapIdAbsent": null,
+          "doneWhenScoreReasonAbsent": {
+            "reasonCode": "material-dependency-unavailable",
+            "path": "backing:reserve:reserve:4d0669ee8f55769e0b498bd5:cause:22"
+          }
+        },
+        {
+          "doneWhenGapIdAbsent": null,
+          "doneWhenScoreReasonAbsent": {
+            "reasonCode": "material-dependency-unavailable",
+            "path": "backing:reserve:reserve:7b7a2400377376a6abb337bf:cause:22"
+          }
+        }
+      ],
+      "nextReviewTrigger": "Reopen on reviewed liquidity evidence or an explicit owner ruling on the four monotonicity witnesses.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "DEPENDENCY_REVIEW:zchf-frankencoin",
+      "taskIds": [
+        "V9G-400f85604f5124d1"
+      ],
+      "workType": "DEPENDENCY_REVIEW",
+      "resolutionMode": "producer-runtime",
+      "decision": "promote",
+      "reviewedAt": "2026-12-12T04:26:40Z",
+      "reviewer": "Pharos Safety Score evidence review",
+      "evidence": [
+        "Accepted 10.62 generation cf1d3fea, 2026-12-12T02:17:47Z.",
+        "https://api.frankencoin.com/ecosystem/collateral/positions/details",
+        "https://api.frankencoin.com/prices/mapping",
+        "Frankencoin position history: https://api.frankencoin.com/positions/list",
+        "Accepted production generation 1ee4fa3705421bd18615f4f98c811611e7dfca2e330cb6e70dc68ebade7c12b1."
+      ],
+      "rationale": "The unpriced collateral position was denied. The registered adapter then reconciled 16 collateral slices without warnings in the December 12 reserve run. The seven root questions disappeared on the next accepted input. Independent issuer disclosures remain unresolved.",
+      "changeRefs": [],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "zchf-frankencoin:gap:effective-dependencies",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Recheck if another active collateral has no admitted price or the eight-hour observation budget expires.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "DEPLOYMENT_CONTROLS:usdv-delpho",
+      "taskIds": [
+        "V9G-44f38196cf2c1a99",
+        "V9G-4fa4935da190175c",
+        "V9G-5643a1222a0ffa71",
+        "V9G-91c31f1ce181a4c7",
+        "V9G-9e2171054e5e6cf9"
+      ],
+      "workType": "DEPLOYMENT_CONTROLS",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-12T04:16:21Z",
+      "reviewer": "Pharos Safety Score evidence review",
+      "evidence": [
+        "Accepted 10.62 generation cf1d3fea, 2026-12-12T02:17:47Z.",
+        "https://delpho.gitbook.io/delpho-docs/for-developers/contract-addresses",
+        "https://github.com/DefiLlama/peggedassets-server/blob/3966fc41b8c1afc396c05b26575426ecdc0bd414/src/peggedData/peggedData.ts#L13164"
+      ],
+      "rationale": "DefiLlama ID 431 and the reviewed HyperEVM proxy match the issuer deployment. No HyperCore token linkage is inferred.",
+      "changeRefs": [
+        "worker/src/lib/safety-score-v9/extension-supply.ts"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "usdv-delpho:gap:control:bridge-supply:usdv-delpho:32c1c40268375339576d:authority",
+          "doneWhenScoreReasonAbsent": null
+        },
+        {
+          "doneWhenGapIdAbsent": "usdv-delpho:gap:control:bridge-supply:usdv-delpho:32c1c40268375339576d:claimImpairment",
+          "doneWhenScoreReasonAbsent": null
+        },
+        {
+          "doneWhenGapIdAbsent": "usdv-delpho:gap:control:bridge-supply:usdv-delpho:32c1c40268375339576d:capAuthority",
+          "doneWhenScoreReasonAbsent": null
+        },
+        {
+          "doneWhenGapIdAbsent": "usdv-delpho:gap:control:bridge-supply:usdv-delpho:32c1c40268375339576d:incidentState",
+          "doneWhenScoreReasonAbsent": null
+        },
+        {
+          "doneWhenGapIdAbsent": "usdv-delpho:gap:deployment-control:bridge-supply:usdv-delpho:32c1c40268375339576d",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Verify the listed sentinels in a fresh accepted production replay after deployment.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "ORACLE_PROFILE:bread-bread-coop",
+      "taskIds": [
+        "V9G-58aec761171ca75a",
+        "V9G-8f5b56eb55f1866b"
+      ],
+      "workType": "ORACLE_PROFILE",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-12T04:16:21Z",
+      "reviewer": "Pharos Safety Score evidence review",
+      "evidence": [
+        "Accepted 10.62 generation cf1d3fea, 2026-12-12T02:17:47Z.",
+        "shared/data/stablecoins/domains/risk-review/bread-bread-coop.json · oracleRisk sources"
+      ],
+      "rationale": "The BREAD vault converts shares locally without a price oracle. The oracle profile question cleared in replay.",
+      "changeRefs": [
+        "shared/data/stablecoins/domains/risk-review/bread-bread-coop.json"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "bread-bread-coop:gap:economic-control:oracle",
+          "doneWhenScoreReasonAbsent": null
+        },
+        {
+          "doneWhenGapIdAbsent": "bread-bread-coop:gap:economic-control:oracle::tier",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Verify the listed sentinels in a fresh accepted production replay after deployment.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "ORACLE_PROFILE:tbill-openeden",
+      "taskIds": [
+        "V9G-5d948e753aa3555c",
+        "V9G-b46171ea58f711d8"
+      ],
+      "workType": "ORACLE_PROFILE",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-12T04:16:21Z",
+      "reviewer": "Pharos Safety Score evidence review",
+      "evidence": [
+        "Accepted 10.62 generation cf1d3fea, 2026-12-12T02:17:47Z.",
+        "shared/data/stablecoins/domains/risk-review/tbill-openeden.json · oracleRisk sources"
+      ],
+      "rationale": "The fund uses administered NAV. The evidence establishes a privileged valuation path without independent relay credit. The oracle profile question cleared in replay.",
+      "changeRefs": [
+        "shared/data/stablecoins/domains/risk-review/tbill-openeden.json"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "tbill-openeden:gap:economic-control:oracle",
+          "doneWhenScoreReasonAbsent": null
+        },
+        {
+          "doneWhenGapIdAbsent": "tbill-openeden:gap:economic-control:oracle::tier",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Verify the listed sentinels in a fresh accepted production replay after deployment.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "ORACLE_PROFILE:wtgxx-wisdomtree",
+      "taskIds": [
+        "V9G-823f2a33e408fe05",
+        "V9G-88767558926868d0"
+      ],
+      "workType": "ORACLE_PROFILE",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-12T04:16:21Z",
+      "reviewer": "Pharos Safety Score evidence review",
+      "evidence": [
+        "Accepted 10.62 generation cf1d3fea, 2026-12-12T02:17:47Z.",
+        "shared/data/stablecoins/domains/risk-review/wtgxx-wisdomtree.json · oracleRisk sources"
+      ],
+      "rationale": "The fund uses administered NAV. The evidence establishes a privileged valuation path without independent relay credit. The oracle profile question cleared in replay.",
+      "changeRefs": [
+        "shared/data/stablecoins/domains/risk-review/wtgxx-wisdomtree.json"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "wtgxx-wisdomtree:gap:economic-control:oracle::tier",
+          "doneWhenScoreReasonAbsent": null
+        },
+        {
+          "doneWhenGapIdAbsent": "wtgxx-wisdomtree:gap:economic-control:oracle",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Verify the listed sentinels in a fresh accepted production replay after deployment.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "PEG_INPUT:copm-minteo",
+      "taskIds": [
+        "V9G-de1a20cb06081d98"
+      ],
+      "workType": "PEG_INPUT",
+      "resolutionMode": "mixed-curation-and-runtime",
+      "decision": "defer",
+      "reviewedAt": "2026-12-12T04:16:21Z",
+      "reviewer": "Pharos Safety Score evidence review",
+      "evidence": [
+        "Accepted 10.62 generation cf1d3fea, 2026-12-12T02:17:47Z.",
+        "Dated DefiLlama deployment observation in the 2026-12-12 contract reader check for copm-minteo."
+      ],
+      "rationale": "A dated contract mark can replace the undated list price only inside the original clock, identity, conflict and fill checks. Independent fresh FX admission remains required.",
+      "changeRefs": [
+        "worker/src/cron/sync-stablecoins/price-short-lived-refresh.ts",
+        "worker/src/cron/sync-stablecoins/post-enrichment.ts"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "copm-minteo:gap:peg",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Recheck on the first production contract observation with an independently admitted FX reference.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "PEG_INPUT:itry-brix",
+      "taskIds": [
+        "V9G-e68a614d1885e307"
+      ],
+      "workType": "PEG_INPUT",
+      "resolutionMode": "mixed-curation-and-runtime",
+      "decision": "defer",
+      "reviewedAt": "2026-12-12T04:16:21Z",
+      "reviewer": "Pharos Safety Score evidence review",
+      "evidence": [
+        "Accepted 10.62 generation cf1d3fea, 2026-12-12T02:17:47Z.",
+        "Dated DefiLlama deployment observation in the 2026-12-12 contract reader check for itry-brix."
+      ],
+      "rationale": "A dated contract mark can replace the undated list price only inside the original clock, identity, conflict and fill checks. Independent fresh FX admission remains required.",
+      "changeRefs": [
+        "worker/src/cron/sync-stablecoins/price-short-lived-refresh.ts",
+        "worker/src/cron/sync-stablecoins/post-enrichment.ts"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "itry-brix:gap:peg",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Recheck on the first production contract observation with an independently admitted FX reference.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "PEG_INPUT:iusd-indigo-protocol",
+      "taskIds": [
+        "V9G-ec6d9e94ed9432e0"
+      ],
+      "workType": "PEG_INPUT",
+      "resolutionMode": "mixed-curation-and-runtime",
+      "decision": "promote",
+      "reviewedAt": "2026-12-12T04:16:21Z",
+      "reviewer": "Pharos Safety Score evidence review",
+      "evidence": [
+        "Accepted 10.62 generation cf1d3fea, 2026-12-12T02:17:47Z.",
+        "Dated DefiLlama deployment observation in the 2026-12-12 contract reader check for iusd-indigo-protocol."
+      ],
+      "rationale": "A dated contract mark can replace the undated list price only inside the original clock, identity, conflict and fill checks.",
+      "changeRefs": [
+        "worker/src/cron/sync-stablecoins/price-short-lived-refresh.ts",
+        "worker/src/cron/sync-stablecoins/post-enrichment.ts"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "iusd-indigo-protocol:gap:peg",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Verify the listed sentinels in a fresh accepted production replay after deployment.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "PEG_INPUT:rcusd-r25",
+      "taskIds": [
+        "V9G-42703d992a682a9e"
+      ],
+      "workType": "PEG_INPUT",
+      "resolutionMode": "mixed-curation-and-runtime",
+      "decision": "promote",
+      "reviewedAt": "2026-12-12T04:16:21Z",
+      "reviewer": "Pharos Safety Score evidence review",
+      "evidence": [
+        "Accepted 10.62 generation cf1d3fea, 2026-12-12T02:17:47Z.",
+        "Dated DefiLlama deployment observation in the 2026-12-12 contract reader check for rcusd-r25."
+      ],
+      "rationale": "A dated contract mark can replace the undated list price only inside the original clock, identity, conflict and fill checks.",
+      "changeRefs": [
+        "worker/src/cron/sync-stablecoins/price-short-lived-refresh.ts",
+        "worker/src/cron/sync-stablecoins/post-enrichment.ts"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "rcusd-r25:gap:peg",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Verify the listed sentinels in a fresh accepted production replay after deployment.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "PEG_INPUT:rusd-reservoir",
+      "taskIds": [
+        "V9G-0d90784f74ca0f70"
+      ],
+      "workType": "PEG_INPUT",
+      "resolutionMode": "mixed-curation-and-runtime",
+      "decision": "promote",
+      "reviewedAt": "2026-12-12T04:16:21Z",
+      "reviewer": "Pharos Safety Score evidence review",
+      "evidence": [
+        "Accepted 10.62 generation cf1d3fea, 2026-12-12T02:17:47Z.",
+        "Dated DefiLlama deployment observation in the 2026-12-12 contract reader check for rusd-reservoir."
+      ],
+      "rationale": "A dated contract mark can replace the undated list price only inside the original clock, identity, conflict and fill checks.",
+      "changeRefs": [
+        "worker/src/cron/sync-stablecoins/price-short-lived-refresh.ts",
+        "worker/src/cron/sync-stablecoins/post-enrichment.ts"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "rusd-reservoir:gap:peg",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Verify the listed sentinels in a fresh accepted production replay after deployment.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "PEG_INPUT:tbrl-tenbin",
+      "taskIds": [
+        "V9G-eb5bbf1db6494066"
+      ],
+      "workType": "PEG_INPUT",
+      "resolutionMode": "mixed-curation-and-runtime",
+      "decision": "defer",
+      "reviewedAt": "2026-12-12T04:16:21Z",
+      "reviewer": "Pharos Safety Score evidence review",
+      "evidence": [
+        "Accepted 10.62 generation cf1d3fea, 2026-12-12T02:17:47Z.",
+        "Dated DefiLlama deployment observation in the 2026-12-12 contract reader check for tbrl-tenbin."
+      ],
+      "rationale": "A dated contract mark can replace the undated list price only inside the original clock, identity, conflict and fill checks. Independent fresh FX admission remains required.",
+      "changeRefs": [
+        "worker/src/cron/sync-stablecoins/price-short-lived-refresh.ts",
+        "worker/src/cron/sync-stablecoins/post-enrichment.ts"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "tbrl-tenbin:gap:peg",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Recheck on the first production contract observation with an independently admitted FX reference.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "PEG_INPUT:usdr-rise",
+      "taskIds": [
+        "V9G-1a22715f55d7e937"
+      ],
+      "workType": "PEG_INPUT",
+      "resolutionMode": "mixed-curation-and-runtime",
+      "decision": "promote",
+      "reviewedAt": "2026-12-12T04:16:21Z",
+      "reviewer": "Pharos Safety Score evidence review",
+      "evidence": [
+        "Accepted 10.62 generation cf1d3fea, 2026-12-12T02:17:47Z.",
+        "Dated DefiLlama deployment observation in the 2026-12-12 contract reader check for usdr-rise."
+      ],
+      "rationale": "A dated contract mark can replace the undated list price only inside the original clock, identity, conflict and fill checks.",
+      "changeRefs": [
+        "worker/src/cron/sync-stablecoins/price-short-lived-refresh.ts",
+        "worker/src/cron/sync-stablecoins/post-enrichment.ts"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "usdr-rise:gap:peg",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Verify the listed sentinels in a fresh accepted production replay after deployment.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "PEG_INPUT:usdso-somnia",
+      "taskIds": [
+        "V9G-2e7a85e7c8d8d13a"
+      ],
+      "workType": "PEG_INPUT",
+      "resolutionMode": "mixed-curation-and-runtime",
+      "decision": "promote",
+      "reviewedAt": "2026-12-12T04:16:21Z",
+      "reviewer": "Pharos Safety Score evidence review",
+      "evidence": [
+        "Accepted 10.62 generation cf1d3fea, 2026-12-12T02:17:47Z.",
+        "Dated DefiLlama deployment observation in the 2026-12-12 contract reader check for usdso-somnia."
+      ],
+      "rationale": "A dated contract mark can replace the undated list price only inside the original clock, identity, conflict and fill checks.",
+      "changeRefs": [
+        "worker/src/cron/sync-stablecoins/price-short-lived-refresh.ts",
+        "worker/src/cron/sync-stablecoins/post-enrichment.ts"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "usdso-somnia:gap:peg",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Verify the listed sentinels in a fresh accepted production replay after deployment.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "PEG_INPUT:uusd-youves",
+      "taskIds": [
+        "V9G-7aae8ee89ee226ac"
+      ],
+      "workType": "PEG_INPUT",
+      "resolutionMode": "mixed-curation-and-runtime",
+      "decision": "promote",
+      "reviewedAt": "2026-12-12T04:16:21Z",
+      "reviewer": "Pharos Safety Score evidence review",
+      "evidence": [
+        "Accepted 10.62 generation cf1d3fea, 2026-12-12T02:17:47Z.",
+        "Dated DefiLlama deployment observation in the 2026-12-12 contract reader check for uusd-youves."
+      ],
+      "rationale": "A dated contract mark can replace the undated list price only inside the original clock, identity, conflict and fill checks.",
+      "changeRefs": [
+        "worker/src/cron/sync-stablecoins/price-short-lived-refresh.ts",
+        "worker/src/cron/sync-stablecoins/post-enrichment.ts"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "uusd-youves:gap:peg",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Verify the listed sentinels in a fresh accepted production replay after deployment.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "PEG_INPUT:yzusd-yuzu",
+      "taskIds": [
+        "V9G-7b54bc490c3c7c28"
+      ],
+      "workType": "PEG_INPUT",
+      "resolutionMode": "mixed-curation-and-runtime",
+      "decision": "promote",
+      "reviewedAt": "2026-12-12T04:16:21Z",
+      "reviewer": "Pharos Safety Score evidence review",
+      "evidence": [
+        "Accepted 10.62 generation cf1d3fea, 2026-12-12T02:17:47Z.",
+        "Dated DefiLlama deployment observation in the 2026-12-12 contract reader check for yzusd-yuzu."
+      ],
+      "rationale": "A dated contract mark can replace the undated list price only inside the original clock, identity, conflict and fill checks.",
+      "changeRefs": [
+        "worker/src/cron/sync-stablecoins/price-short-lived-refresh.ts",
+        "worker/src/cron/sync-stablecoins/post-enrichment.ts"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "yzusd-yuzu:gap:peg",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Verify the listed sentinels in a fresh accepted production replay after deployment.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:arcusdc-galaxy",
+      "taskIds": [
+        "V9G-54206f9d316588e5"
+      ],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-12T04:16:21Z",
+      "reviewer": "Pharos Safety Score evidence review",
+      "evidence": [
+        "Accepted 10.62 generation cf1d3fea, 2026-12-12T02:17:47Z.",
+        "Stored reserve book matched configuration, attempt, deployment roster, observation digest and eight-hour budget at the original scoring clock."
+      ],
+      "rationale": "A separately validated lender book survived the liquidity API rate limit. Pinned capture tests accepted the book while withholding reserve slices and redemption credit. Review newly exposed collateral separately.",
+      "changeRefs": [
+        "worker/src/lib/live-reserves/store-overview.ts",
+        "worker/src/lib/safety-score-v9/capture.ts"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "arcusdc-galaxy:gap:lender-book",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Verify the listed sentinels in a fresh accepted production replay after deployment.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:armusdcs-wintermute",
+      "taskIds": [
+        "V9G-488dcb71baf1205e"
+      ],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-12T04:16:21Z",
+      "reviewer": "Pharos Safety Score evidence review",
+      "evidence": [
+        "Accepted 10.62 generation cf1d3fea, 2026-12-12T02:17:47Z.",
+        "Stored reserve book matched configuration, attempt, deployment roster, observation digest and eight-hour budget at the original scoring clock."
+      ],
+      "rationale": "A separately validated lender book survived the liquidity API rate limit. Pinned capture tests accepted the book while withholding reserve slices and redemption credit. Review newly exposed collateral separately.",
+      "changeRefs": [
+        "worker/src/lib/live-reserves/store-overview.ts",
+        "worker/src/lib/safety-score-v9/capture.ts"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "armusdcs-wintermute:gap:lender-book",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Verify the listed sentinels in a fresh accepted production replay after deployment.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:bbqusdc-steakhouse",
+      "taskIds": [
+        "V9G-74d843923a96689b"
+      ],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-12T04:16:21Z",
+      "reviewer": "Pharos Safety Score evidence review",
+      "evidence": [
+        "Accepted 10.62 generation cf1d3fea, 2026-12-12T02:17:47Z.",
+        "Stored reserve book matched configuration, attempt, deployment roster, observation digest and eight-hour budget at the original scoring clock."
+      ],
+      "rationale": "A separately validated lender book survived the liquidity API rate limit. Pinned capture tests accepted the book while withholding reserve slices and redemption credit. Review newly exposed collateral separately.",
+      "changeRefs": [
+        "worker/src/lib/live-reserves/store-overview.ts",
+        "worker/src/lib/safety-score-v9/capture.ts"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "bbqusdc-steakhouse:gap:lender-book",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Verify the listed sentinels in a fresh accepted production replay after deployment.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:bbqusdc-steakhouse-v2",
+      "taskIds": [
+        "V9G-cf761c7e5fadcdd1"
+      ],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-12T04:16:21Z",
+      "reviewer": "Pharos Safety Score evidence review",
+      "evidence": [
+        "Accepted 10.62 generation cf1d3fea, 2026-12-12T02:17:47Z.",
+        "Stored reserve book matched configuration, attempt, deployment roster, observation digest and eight-hour budget at the original scoring clock."
+      ],
+      "rationale": "A separately validated lender book survived the liquidity API rate limit. Pinned capture tests accepted the book while withholding reserve slices and redemption credit. Review newly exposed collateral separately.",
+      "changeRefs": [
+        "worker/src/lib/live-reserves/store-overview.ts",
+        "worker/src/lib/safety-score-v9/capture.ts"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "bbqusdc-steakhouse-v2:gap:lender-book",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Verify the listed sentinels in a fresh accepted production replay after deployment.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:cscbusdc-clearstar",
+      "taskIds": [
+        "V9G-13131ccfc821e19f"
+      ],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-12T04:16:21Z",
+      "reviewer": "Pharos Safety Score evidence review",
+      "evidence": [
+        "Accepted 10.62 generation cf1d3fea, 2026-12-12T02:17:47Z.",
+        "Stored reserve book matched configuration, attempt, deployment roster, observation digest and eight-hour budget at the original scoring clock."
+      ],
+      "rationale": "A separately validated lender book survived the liquidity API rate limit. Pinned capture tests accepted the book while withholding reserve slices and redemption credit. Review newly exposed collateral separately.",
+      "changeRefs": [
+        "worker/src/lib/live-reserves/store-overview.ts",
+        "worker/src/lib/safety-score-v9/capture.ts"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "cscbusdc-clearstar:gap:lender-book",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Verify the listed sentinels in a fresh accepted production replay after deployment.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:ethenausdc-steakhouse",
+      "taskIds": [
+        "V9G-0a86378937a032d5"
+      ],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-12T04:16:21Z",
+      "reviewer": "Pharos Safety Score evidence review",
+      "evidence": [
+        "Accepted 10.62 generation cf1d3fea, 2026-12-12T02:17:47Z.",
+        "Stored reserve book matched configuration, attempt, deployment roster, observation digest and eight-hour budget at the original scoring clock."
+      ],
+      "rationale": "A separately validated lender book survived the liquidity API rate limit. Pinned capture tests accepted the book while withholding reserve slices and redemption credit. Review newly exposed collateral separately.",
+      "changeRefs": [
+        "worker/src/lib/live-reserves/store-overview.ts",
+        "worker/src/lib/safety-score-v9/capture.ts"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "ethenausdc-steakhouse:gap:lender-book",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Verify the listed sentinels in a fresh accepted production replay after deployment.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:gtusdc-gauntlet",
+      "taskIds": [
+        "V9G-e67834f021e14e3a"
+      ],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-12T04:16:21Z",
+      "reviewer": "Pharos Safety Score evidence review",
+      "evidence": [
+        "Accepted 10.62 generation cf1d3fea, 2026-12-12T02:17:47Z.",
+        "Stored reserve book matched configuration, attempt, deployment roster, observation digest and eight-hour budget at the original scoring clock."
+      ],
+      "rationale": "A separately validated lender book survived the liquidity API rate limit. Pinned capture tests accepted the book while withholding reserve slices and redemption credit. Review newly exposed collateral separately.",
+      "changeRefs": [
+        "worker/src/lib/live-reserves/store-overview.ts",
+        "worker/src/lib/safety-score-v9/capture.ts"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "gtusdc-gauntlet:gap:lender-book",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Verify the listed sentinels in a fresh accepted production replay after deployment.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:gtusdcp-gauntlet",
+      "taskIds": [
+        "V9G-6888b2b43d496893"
+      ],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-12T04:16:21Z",
+      "reviewer": "Pharos Safety Score evidence review",
+      "evidence": [
+        "Accepted 10.62 generation cf1d3fea, 2026-12-12T02:17:47Z.",
+        "Stored reserve book matched configuration, attempt, deployment roster, observation digest and eight-hour budget at the original scoring clock."
+      ],
+      "rationale": "A separately validated lender book survived the liquidity API rate limit. Pinned capture tests accepted the book while withholding reserve slices and redemption credit. Review newly exposed collateral separately.",
+      "changeRefs": [
+        "worker/src/lib/live-reserves/store-overview.ts",
+        "worker/src/lib/safety-score-v9/capture.ts"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "gtusdcp-gauntlet:gap:lender-book",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Verify the listed sentinels in a fresh accepted production replay after deployment.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:gtusdtp-gauntlet",
+      "taskIds": [
+        "V9G-7a55b69c394e6c66"
+      ],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-12T04:16:21Z",
+      "reviewer": "Pharos Safety Score evidence review",
+      "evidence": [
+        "Accepted 10.62 generation cf1d3fea, 2026-12-12T02:17:47Z.",
+        "Stored reserve book matched configuration, attempt, deployment roster, observation digest and eight-hour budget at the original scoring clock."
+      ],
+      "rationale": "A separately validated lender book survived the liquidity API rate limit. Pinned capture tests accepted the book while withholding reserve slices and redemption credit. Review newly exposed collateral separately.",
+      "changeRefs": [
+        "worker/src/lib/live-reserves/store-overview.ts",
+        "worker/src/lib/safety-score-v9/capture.ts"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "gtusdtp-gauntlet:gap:lender-book",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Verify the listed sentinels in a fresh accepted production replay after deployment.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:gusdcq-galaxy",
+      "taskIds": [
+        "V9G-74e5a9534397f4d0"
+      ],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-12T04:16:21Z",
+      "reviewer": "Pharos Safety Score evidence review",
+      "evidence": [
+        "Accepted 10.62 generation cf1d3fea, 2026-12-12T02:17:47Z.",
+        "Stored reserve book matched configuration, attempt, deployment roster, observation digest and eight-hour budget at the original scoring clock."
+      ],
+      "rationale": "A separately validated lender book survived the liquidity API rate limit. Pinned capture tests accepted the book while withholding reserve slices and redemption credit. Review newly exposed collateral separately.",
+      "changeRefs": [
+        "worker/src/lib/live-reserves/store-overview.ts",
+        "worker/src/lib/safety-score-v9/capture.ts"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "gusdcq-galaxy:gap:lender-book",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Verify the listed sentinels in a fresh accepted production replay after deployment.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:gusdtq-galaxy",
+      "taskIds": [
+        "V9G-6f2e0cb921bb5ee0"
+      ],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-12T04:16:21Z",
+      "reviewer": "Pharos Safety Score evidence review",
+      "evidence": [
+        "Accepted 10.62 generation cf1d3fea, 2026-12-12T02:17:47Z.",
+        "Stored reserve book matched configuration, attempt, deployment roster, observation digest and eight-hour budget at the original scoring clock."
+      ],
+      "rationale": "A separately validated lender book survived the liquidity API rate limit. Pinned capture tests accepted the book while withholding reserve slices and redemption credit. Review newly exposed collateral separately.",
+      "changeRefs": [
+        "worker/src/lib/live-reserves/store-overview.ts",
+        "worker/src/lib/safety-score-v9/capture.ts"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "gusdtq-galaxy:gap:lender-book",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Verify the listed sentinels in a fresh accepted production replay after deployment.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:kpkusdcprime-kpk",
+      "taskIds": [
+        "V9G-f0b66ecfc6537ed2"
+      ],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-12T04:16:21Z",
+      "reviewer": "Pharos Safety Score evidence review",
+      "evidence": [
+        "Accepted 10.62 generation cf1d3fea, 2026-12-12T02:17:47Z.",
+        "Stored reserve book matched configuration, attempt, deployment roster, observation digest and eight-hour budget at the original scoring clock."
+      ],
+      "rationale": "A separately validated lender book survived the liquidity API rate limit. Pinned capture tests accepted the book while withholding reserve slices and redemption credit. Review newly exposed collateral separately.",
+      "changeRefs": [
+        "worker/src/lib/live-reserves/store-overview.ts",
+        "worker/src/lib/safety-score-v9/capture.ts"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "kpkusdcprime-kpk:gap:lender-book",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Verify the listed sentinels in a fresh accepted production replay after deployment.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:kpkusdcyield-kpk",
+      "taskIds": [
+        "V9G-721808cf6941a069"
+      ],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-12T04:16:21Z",
+      "reviewer": "Pharos Safety Score evidence review",
+      "evidence": [
+        "Accepted 10.62 generation cf1d3fea, 2026-12-12T02:17:47Z.",
+        "Stored reserve book matched configuration, attempt, deployment roster, observation digest and eight-hour budget at the original scoring clock."
+      ],
+      "rationale": "A separately validated lender book survived the liquidity API rate limit. Pinned capture tests accepted the book while withholding reserve slices and redemption credit. Review newly exposed collateral separately.",
+      "changeRefs": [
+        "worker/src/lib/live-reserves/store-overview.ts",
+        "worker/src/lib/safety-score-v9/capture.ts"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "kpkusdcyield-kpk:gap:lender-book",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Verify the listed sentinels in a fresh accepted production replay after deployment.",
+      "factsClosed": 0,
+      "unpark": {
+        "rationale": "A separately validated lender book survived the liquidity API rate limit. Pinned capture tests accepted the book while withholding reserve slices and redemption credit. Review newly exposed collateral separately.",
+        "evidence": [
+          "840d27b88: isolated lender-book admission verified against the previously rejected observation for kpkusdcyield-kpk."
+        ]
+      }
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:krusdc-keyrock",
+      "taskIds": [
+        "V9G-9d4107775d65edbf"
+      ],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-12T04:16:21Z",
+      "reviewer": "Pharos Safety Score evidence review",
+      "evidence": [
+        "Accepted 10.62 generation cf1d3fea, 2026-12-12T02:17:47Z.",
+        "Stored reserve book matched configuration, attempt, deployment roster, observation digest and eight-hour budget at the original scoring clock."
+      ],
+      "rationale": "A separately validated lender book survived the liquidity API rate limit. Pinned capture tests accepted the book while withholding reserve slices and redemption credit. Review newly exposed collateral separately.",
+      "changeRefs": [
+        "worker/src/lib/live-reserves/store-overview.ts",
+        "worker/src/lib/safety-score-v9/capture.ts"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "krusdc-keyrock:gap:lender-book",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Verify the listed sentinels in a fresh accepted production replay after deployment.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:ousd-open-standard",
+      "taskIds": [
+        "V9G-bb168e3d7fe084a9"
+      ],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "issuer-or-onchain-evidence",
+      "decision": "promote",
+      "reviewedAt": "2026-12-12T04:16:21Z",
+      "reviewer": "Pharos Safety Score evidence review",
+      "evidence": [
+        "Accepted 10.62 generation cf1d3fea, 2026-12-12T02:17:47Z.",
+        "https://reserves.bridge.xyz/attestations/ousd/2026/ousd_attestation_2026_10.pdf",
+        "https://transparency.bridge.xyz/v0/stablecoins/ousd"
+      ],
+      "rationale": "The issuer reports cash and Treasury holdings that sum to reserve assets in cents. Exact decimal reconciliation removes the floating remainder while preserving real balances.",
+      "changeRefs": [
+        "worker/src/cron/reserve-adapters/bridge-transparency.ts"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "ousd-open-standard:gap:reserve-residual:reserve:6ab01299e2eee79e1066a25f",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Verify the listed sentinels in a fresh accepted production replay after deployment.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:pendleusdc-pendle",
+      "taskIds": [
+        "V9G-8efc0a754e7c4824"
+      ],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-12T04:16:21Z",
+      "reviewer": "Pharos Safety Score evidence review",
+      "evidence": [
+        "Accepted 10.62 generation cf1d3fea, 2026-12-12T02:17:47Z.",
+        "Stored reserve book matched configuration, attempt, deployment roster, observation digest and eight-hour budget at the original scoring clock."
+      ],
+      "rationale": "A separately validated lender book survived the liquidity API rate limit. Pinned capture tests accepted the book while withholding reserve slices and redemption credit. Review newly exposed collateral separately.",
+      "changeRefs": [
+        "worker/src/lib/live-reserves/store-overview.ts",
+        "worker/src/lib/safety-score-v9/capture.ts"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "pendleusdc-pendle:gap:lender-book",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Verify the listed sentinels in a fresh accepted production replay after deployment.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:senpathusd-sentora",
+      "taskIds": [
+        "V9G-f080e88301e6a4ea"
+      ],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-12T04:16:21Z",
+      "reviewer": "Pharos Safety Score evidence review",
+      "evidence": [
+        "Accepted 10.62 generation cf1d3fea, 2026-12-12T02:17:47Z.",
+        "Stored reserve book matched configuration, attempt, deployment roster, observation digest and eight-hour budget at the original scoring clock."
+      ],
+      "rationale": "A separately validated lender book survived the liquidity API rate limit. Pinned capture tests accepted the book while withholding reserve slices and redemption credit. Review newly exposed collateral separately.",
+      "changeRefs": [
+        "worker/src/lib/live-reserves/store-overview.ts",
+        "worker/src/lib/safety-score-v9/capture.ts"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "senpathusd-sentora:gap:lender-book",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Verify the listed sentinels in a fresh accepted production replay after deployment.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:sirloinusdc-steakhouse",
+      "taskIds": [
+        "V9G-95e6718d8d75aacb"
+      ],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-12T04:16:21Z",
+      "reviewer": "Pharos Safety Score evidence review",
+      "evidence": [
+        "Accepted 10.62 generation cf1d3fea, 2026-12-12T02:17:47Z.",
+        "Stored reserve book matched configuration, attempt, deployment roster, observation digest and eight-hour budget at the original scoring clock."
+      ],
+      "rationale": "A separately validated lender book survived the liquidity API rate limit. Pinned capture tests accepted the book while withholding reserve slices and redemption credit. Review newly exposed collateral separately.",
+      "changeRefs": [
+        "worker/src/lib/live-reserves/store-overview.ts",
+        "worker/src/lib/safety-score-v9/capture.ts"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "sirloinusdc-steakhouse:gap:lender-book",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Verify the listed sentinels in a fresh accepted production replay after deployment.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:skymoneyusdtsavings-sky",
+      "taskIds": [
+        "V9G-045dd0b39c076044"
+      ],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-12T04:16:21Z",
+      "reviewer": "Pharos Safety Score evidence review",
+      "evidence": [
+        "Accepted 10.62 generation cf1d3fea, 2026-12-12T02:17:47Z.",
+        "Stored reserve book matched configuration, attempt, deployment roster, observation digest and eight-hour budget at the original scoring clock."
+      ],
+      "rationale": "A separately validated lender book survived the liquidity API rate limit. Pinned capture tests accepted the book while withholding reserve slices and redemption credit. Review newly exposed collateral separately.",
+      "changeRefs": [
+        "worker/src/lib/live-reserves/store-overview.ts",
+        "worker/src/lib/safety-score-v9/capture.ts"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "skymoneyusdtsavings-sky:gap:lender-book",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Verify the listed sentinels in a fresh accepted production replay after deployment.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:sparkusdc-spark",
+      "taskIds": [
+        "V9G-09e832b8a4198f2f"
+      ],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-12T04:16:21Z",
+      "reviewer": "Pharos Safety Score evidence review",
+      "evidence": [
+        "Accepted 10.62 generation cf1d3fea, 2026-12-12T02:17:47Z.",
+        "Stored reserve book matched configuration, attempt, deployment roster, observation digest and eight-hour budget at the original scoring clock."
+      ],
+      "rationale": "A separately validated lender book survived the liquidity API rate limit. Pinned capture tests accepted the book while withholding reserve slices and redemption credit. Review newly exposed collateral separately.",
+      "changeRefs": [
+        "worker/src/lib/live-reserves/store-overview.ts",
+        "worker/src/lib/safety-score-v9/capture.ts"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "sparkusdc-spark:gap:lender-book",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Verify the listed sentinels in a fresh accepted production replay after deployment.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:sparkusdtbc-spark",
+      "taskIds": [
+        "V9G-58bb5727b9e747a8"
+      ],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-12T04:16:21Z",
+      "reviewer": "Pharos Safety Score evidence review",
+      "evidence": [
+        "Accepted 10.62 generation cf1d3fea, 2026-12-12T02:17:47Z.",
+        "Stored reserve book matched configuration, attempt, deployment roster, observation digest and eight-hour budget at the original scoring clock."
+      ],
+      "rationale": "A separately validated lender book survived the liquidity API rate limit. Pinned capture tests accepted the book while withholding reserve slices and redemption credit. Review newly exposed collateral separately.",
+      "changeRefs": [
+        "worker/src/lib/live-reserves/store-overview.ts",
+        "worker/src/lib/safety-score-v9/capture.ts"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "sparkusdtbc-spark:gap:lender-book",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Verify the listed sentinels in a fresh accepted production replay after deployment.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:steakcusdc-steakhouse",
+      "taskIds": [
+        "V9G-2f77c53c1ced7d38"
+      ],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-12T04:16:21Z",
+      "reviewer": "Pharos Safety Score evidence review",
+      "evidence": [
+        "Accepted 10.62 generation cf1d3fea, 2026-12-12T02:17:47Z.",
+        "Stored reserve book matched configuration, attempt, deployment roster, observation digest and eight-hour budget at the original scoring clock."
+      ],
+      "rationale": "A separately validated lender book survived the liquidity API rate limit. Pinned capture tests accepted the book while withholding reserve slices and redemption credit. Review newly exposed collateral separately.",
+      "changeRefs": [
+        "worker/src/lib/live-reserves/store-overview.ts",
+        "worker/src/lib/safety-score-v9/capture.ts"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "steakcusdc-steakhouse:gap:lender-book",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Verify the listed sentinels in a fresh accepted production replay after deployment.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:steakeurcv-steakhouse",
+      "taskIds": [
+        "V9G-d4ca1b54dcffcf1a"
+      ],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-12T04:16:21Z",
+      "reviewer": "Pharos Safety Score evidence review",
+      "evidence": [
+        "Accepted 10.62 generation cf1d3fea, 2026-12-12T02:17:47Z.",
+        "Stored reserve book matched configuration, attempt, deployment roster, observation digest and eight-hour budget at the original scoring clock."
+      ],
+      "rationale": "A separately validated lender book survived the liquidity API rate limit. Pinned capture tests accepted the book while withholding reserve slices and redemption credit. Review newly exposed collateral separately.",
+      "changeRefs": [
+        "worker/src/lib/live-reserves/store-overview.ts",
+        "worker/src/lib/safety-score-v9/capture.ts"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "steakeurcv-steakhouse:gap:lender-book",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Verify the listed sentinels in a fresh accepted production replay after deployment.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:steakusdc-steakhouse",
+      "taskIds": [
+        "V9G-e1604a83487e03ae"
+      ],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-12T04:16:21Z",
+      "reviewer": "Pharos Safety Score evidence review",
+      "evidence": [
+        "Accepted 10.62 generation cf1d3fea, 2026-12-12T02:17:47Z.",
+        "Stored reserve book matched configuration, attempt, deployment roster, observation digest and eight-hour budget at the original scoring clock."
+      ],
+      "rationale": "A separately validated lender book survived the liquidity API rate limit. Pinned capture tests accepted the book while withholding reserve slices and redemption credit. Review newly exposed collateral separately.",
+      "changeRefs": [
+        "worker/src/lib/live-reserves/store-overview.ts",
+        "worker/src/lib/safety-score-v9/capture.ts"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "steakusdc-steakhouse:gap:lender-book",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Verify the listed sentinels in a fresh accepted production replay after deployment.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:steakusdc-steakhouse-base",
+      "taskIds": [
+        "V9G-789fa32f5d1ca38e"
+      ],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-12T04:16:21Z",
+      "reviewer": "Pharos Safety Score evidence review",
+      "evidence": [
+        "Accepted 10.62 generation cf1d3fea, 2026-12-12T02:17:47Z.",
+        "Stored reserve book matched configuration, attempt, deployment roster, observation digest and eight-hour budget at the original scoring clock."
+      ],
+      "rationale": "A separately validated lender book survived the liquidity API rate limit. Pinned capture tests accepted the book while withholding reserve slices and redemption credit. Review newly exposed collateral separately.",
+      "changeRefs": [
+        "worker/src/lib/live-reserves/store-overview.ts",
+        "worker/src/lib/safety-score-v9/capture.ts"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "steakusdc-steakhouse-base:gap:lender-book",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Verify the listed sentinels in a fresh accepted production replay after deployment.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:steakusdg-steakhouse",
+      "taskIds": [
+        "V9G-d59efad25645fdf8"
+      ],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-12T04:16:21Z",
+      "reviewer": "Pharos Safety Score evidence review",
+      "evidence": [
+        "Accepted 10.62 generation cf1d3fea, 2026-12-12T02:17:47Z.",
+        "Stored reserve book matched configuration, attempt, deployment roster, observation digest and eight-hour budget at the original scoring clock."
+      ],
+      "rationale": "A separately validated lender book survived the liquidity API rate limit. Pinned capture tests accepted the book while withholding reserve slices and redemption credit. Review newly exposed collateral separately.",
+      "changeRefs": [
+        "worker/src/lib/live-reserves/store-overview.ts",
+        "worker/src/lib/safety-score-v9/capture.ts"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "steakusdg-steakhouse:gap:lender-book",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Verify the listed sentinels in a fresh accepted production replay after deployment.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:steakusdt-steakhouse",
+      "taskIds": [
+        "V9G-79b06c9827b5bcf9"
+      ],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-12T04:16:21Z",
+      "reviewer": "Pharos Safety Score evidence review",
+      "evidence": [
+        "Accepted 10.62 generation cf1d3fea, 2026-12-12T02:17:47Z.",
+        "Stored reserve book matched configuration, attempt, deployment roster, observation digest and eight-hour budget at the original scoring clock."
+      ],
+      "rationale": "A separately validated lender book survived the liquidity API rate limit. Pinned capture tests accepted the book while withholding reserve slices and redemption credit. Review newly exposed collateral separately.",
+      "changeRefs": [
+        "worker/src/lib/live-reserves/store-overview.ts",
+        "worker/src/lib/safety-score-v9/capture.ts"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "steakusdt-steakhouse:gap:lender-book",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Verify the listed sentinels in a fresh accepted production replay after deployment.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:usdg-paxos",
+      "taskIds": [
+        "V9G-826d7b02724af1ed"
+      ],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-12T04:16:21Z",
+      "reviewer": "Pharos Safety Score evidence review",
+      "evidence": [
+        "Accepted 10.62 generation cf1d3fea, 2026-12-12T02:17:47Z.",
+        "https://framerusercontent.com/assets/4NMxaHYuJDy57R5ExgOA8MKNBTk.pdf",
+        "https://framerusercontent.com/assets/SKxHUTNlo82s3Rrqw0ZL09z2vc.pdf",
+        "https://www.blackrock.com/es/profesionales/literature/prospectus/institutional-cash-series-prospectus-en.pdf",
+        "https://www.bny.com/assets/investments/im/documents/compliancedocs/factsheet/monthly/6135.pdf#page=3",
+        "https://www.sec.gov/Archives/edgar/data/740766/000003014626000246/c485bpos.htm"
+      ],
+      "rationale": "Reconciled the exact reserve scope to current instrument evidence. Open-ended shares retain null maximum maturity and demand-deposit treatment requires whole-position coverage. Aggregate and individual scopes are mutually exclusive.",
+      "changeRefs": [
+        "shared/data/safety-score-v9/reserve-bound-facts-v1.json"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "usdg-paxos:reserve-bound:usdg-paxos:government-mmf-shares:2026-08-31:open-ended-maturity:unavailable",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Verify the exact scope on the first accepted replay after both deployment and 2026-12-13T00:00:00Z review admission.",
+      "factsClosed": 0,
+      "unpark": {
+        "rationale": "Reconciled the exact reserve scope to current instrument evidence. Open-ended shares retain null maximum maturity and demand-deposit treatment requires whole-position coverage. Aggregate and individual scopes are mutually exclusive.",
+        "evidence": [
+          "8e6167179: exact October 30 fund share facts and aggregate keyed to the signed USDG examination."
+        ]
+      }
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:usdpt-western-union",
+      "taskIds": [
+        "V9G-f133c060f00e1995"
+      ],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-12T04:16:21Z",
+      "reviewer": "Pharos Safety Score evidence review",
+      "evidence": [
+        "Accepted 10.62 generation cf1d3fea, 2026-12-12T02:17:47Z.",
+        "https://learn.anchorage.com/10.31.26_USDPT-Stablecoin-Attestation-Report.pdf",
+        "https://www.sec.gov/Archives/edgar/data/1659326/000119312526217424/d44657d485bpos.htm",
+        "https://www.sec.gov/Archives/edgar/data/97098/000119312526330700/d51165d497.htm"
+      ],
+      "rationale": "Reconciled the exact reserve scope to current instrument evidence. Open-ended shares retain null maximum maturity and demand-deposit treatment requires whole-position coverage. Aggregate and individual scopes are mutually exclusive.",
+      "changeRefs": [
+        "shared/data/safety-score-v9/reserve-bound-facts-v1.json"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "usdpt-western-union:reserve-bound:usdpt-western-union:two-cusip-mmf-shares:open-ended-maturity:unavailable",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Verify the exact scope on the first accepted replay after both deployment and 2026-12-13T00:00:00Z review admission.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:zchf-frankencoin",
+      "taskIds": [
+        "V9G-4118b012b07cb0dd",
+        "V9G-6554180547cc8893",
+        "V9G-79de01bee969453c",
+        "V9G-ba2e4dad6710279e",
+        "V9G-c181e2c73fe617ed",
+        "V9G-d00a1113c8a8cae4"
+      ],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "producer-runtime",
+      "decision": "promote",
+      "reviewedAt": "2026-12-12T04:26:40Z",
+      "reviewer": "Pharos Safety Score evidence review",
+      "evidence": [
+        "Accepted 10.62 generation cf1d3fea, 2026-12-12T02:17:47Z.",
+        "https://api.frankencoin.com/ecosystem/collateral/positions/details",
+        "https://api.frankencoin.com/prices/mapping",
+        "Frankencoin position history: https://api.frankencoin.com/positions/list",
+        "Accepted production generation 1ee4fa3705421bd18615f4f98c811611e7dfca2e330cb6e70dc68ebade7c12b1."
+      ],
+      "rationale": "The unpriced collateral position was denied. The registered adapter then reconciled 16 collateral slices without warnings in the December 12 reserve run. The seven root questions disappeared on the next accepted input. Independent issuer disclosures remain unresolved.",
+      "changeRefs": [],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "zchf-frankencoin:gap:reserve:reserve:110fa719f73a2e4f46843431:stale",
+          "doneWhenScoreReasonAbsent": null
+        },
+        {
+          "doneWhenGapIdAbsent": "zchf-frankencoin:gap:reserve:reserve:91020048724febe29e9f7c4b:stale",
+          "doneWhenScoreReasonAbsent": null
+        },
+        {
+          "doneWhenGapIdAbsent": "zchf-frankencoin:gap:reserve:reserve:9590a174ca5687be95e08d3d:stale",
+          "doneWhenScoreReasonAbsent": null
+        },
+        {
+          "doneWhenGapIdAbsent": "zchf-frankencoin:gap:reserve:reserve:a9d3383bd4da4c49cda44990:stale",
+          "doneWhenScoreReasonAbsent": null
+        },
+        {
+          "doneWhenGapIdAbsent": "zchf-frankencoin:gap:reserve:reserve:c2cd8696adf39c862c7a9ab5:stale",
+          "doneWhenScoreReasonAbsent": null
+        },
+        {
+          "doneWhenGapIdAbsent": "zchf-frankencoin:gap:reserve:reserve:ef0ac3be087c1767931e656a:stale",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Recheck if another active collateral has no admitted price or the eight-hour observation budget expires.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "RESERVE_SLICE:jltxx-jpmorgan",
+      "taskIds": [
+        "V9G-7f3d9bb520cb6c49"
+      ],
+      "workType": "RESERVE_SLICE",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-12T04:16:21Z",
+      "reviewer": "Pharos Safety Score evidence review",
+      "evidence": [
+        "Accepted 10.62 generation cf1d3fea, 2026-12-12T02:17:47Z.",
+        "https://www.sec.gov/Archives/edgar/data/1659326/000119312526470983/d154824d497.htm"
+      ],
+      "rationale": "Reconciled the exact reserve scope to current instrument evidence. Open-ended shares retain null maximum maturity and demand-deposit treatment requires whole-position coverage. Aggregate and individual scopes are mutually exclusive.",
+      "changeRefs": [
+        "shared/data/safety-score-v9/reserve-bound-facts-v1.json"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "jltxx-jpmorgan:gap:reserve:reserve:3c497bcc1d57e0e59dec7218:maturity",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Verify the exact scope on the first accepted replay after both deployment and 2026-12-13T00:00:00Z review admission.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "RESERVE_SLICE:usat-tether",
+      "taskIds": [
+        "V9G-4a1410f5fc1f1d0b"
+      ],
+      "workType": "RESERVE_SLICE",
+      "resolutionMode": "issuer-or-onchain-evidence",
+      "decision": "promote",
+      "reviewedAt": "2026-12-12T04:16:21Z",
+      "reviewer": "Pharos Safety Score evidence review",
+      "evidence": [
+        "Accepted 10.62 generation cf1d3fea, 2026-12-12T02:17:47Z.",
+        "https://learn.anchorage.com/10.31.26_USAT-Stablecoin-Attestation-Report.pdf#page=6"
+      ],
+      "rationale": "Reconciled the exact reserve scope to current instrument evidence. Open-ended shares retain null maximum maturity and demand-deposit treatment requires whole-position coverage. Aggregate and individual scopes are mutually exclusive.",
+      "changeRefs": [
+        "shared/data/safety-score-v9/reserve-bound-facts-v1.json"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "usat-tether:gap:reserve:reserve:4a28c5b1649aad4b67f65051:maturity",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Verify the exact scope on the first accepted replay after both deployment and 2026-12-13T00:00:00Z review admission.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "RESERVE_SLICE:usdg-paxos",
+      "taskIds": [
+        "V9G-820192c443551717",
+        "V9G-8a1ccb298b6e4563",
+        "V9G-9e5f720e9a59916c",
+        "V9G-d7b8602cd4ac73d6"
+      ],
+      "workType": "RESERVE_SLICE",
+      "resolutionMode": "issuer-or-onchain-evidence",
+      "decision": "promote",
+      "reviewedAt": "2026-12-12T04:16:21Z",
+      "reviewer": "Pharos Safety Score evidence review",
+      "evidence": [
+        "Accepted 10.62 generation cf1d3fea, 2026-12-12T02:17:47Z.",
+        "https://framerusercontent.com/assets/4NMxaHYuJDy57R5ExgOA8MKNBTk.pdf",
+        "https://framerusercontent.com/assets/SKxHUTNlo82s3Rrqw0ZL09z2vc.pdf",
+        "https://www.blackrock.com/es/profesionales/literature/prospectus/institutional-cash-series-prospectus-en.pdf",
+        "https://www.bny.com/assets/investments/im/documents/compliancedocs/factsheet/monthly/6135.pdf#page=3",
+        "https://www.sec.gov/Archives/edgar/data/740766/000003014626000246/c485bpos.htm",
+        "https://framerusercontent.com/assets/4NMxaHYuJDy57R5ExgOA8MKNBTk.pdf#page=9",
+        "https://framerusercontent.com/assets/SKxHUTNlo82s3Rrqw0ZL09z2vc.pdf#page=9"
+      ],
+      "rationale": "Reconciled the exact reserve scope to current instrument evidence. Open-ended shares retain null maximum maturity and demand-deposit treatment requires whole-position coverage. Aggregate and individual scopes are mutually exclusive.",
+      "changeRefs": [
+        "shared/data/safety-score-v9/reserve-bound-facts-v1.json"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "usdg-paxos:gap:reserve:reserve:60e6269db0863ac9295fad18:maturity",
+          "doneWhenScoreReasonAbsent": null
+        },
+        {
+          "doneWhenGapIdAbsent": "usdg-paxos:gap:reserve:reserve:7153a708cb4ae55891f41ec2:maturity",
+          "doneWhenScoreReasonAbsent": null
+        },
+        {
+          "doneWhenGapIdAbsent": "usdg-paxos:gap:reserve:reserve:b1af3f04368a65a70b436455:maturity",
+          "doneWhenScoreReasonAbsent": null
+        },
+        {
+          "doneWhenGapIdAbsent": "usdg-paxos:gap:reserve:reserve:e28b774af2fc383cd452e6c4:maturity",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Verify the exact scope on the first accepted replay after both deployment and 2026-12-13T00:00:00Z review admission.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "RESERVE_SLICE:usdp-paxos",
+      "taskIds": [
+        "V9G-935cdda5f0258af7"
+      ],
+      "workType": "RESERVE_SLICE",
+      "resolutionMode": "issuer-or-onchain-evidence",
+      "decision": "promote",
+      "reviewedAt": "2026-12-12T04:16:21Z",
+      "reviewer": "Pharos Safety Score evidence review",
+      "evidence": [
+        "Accepted 10.62 generation cf1d3fea, 2026-12-12T02:17:47Z.",
+        "https://framerusercontent.com/assets/BgOxpoo1ulZlz8wW58pA6NRKQg.pdf#page=3",
+        "https://www.govinfo.gov/content/pkg/PLAW-119publ27/pdf/PLAW-119publ27.pdf#page=7"
+      ],
+      "rationale": "Reconciled the exact reserve scope to current instrument evidence. Open-ended shares retain null maximum maturity and demand-deposit treatment requires whole-position coverage. Aggregate and individual scopes are mutually exclusive.",
+      "changeRefs": [
+        "shared/data/safety-score-v9/reserve-bound-facts-v1.json"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "usdp-paxos:gap:reserve:reserve:1b2fd4c390933bf636a4dd88:maturity",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Verify the exact scope on the first accepted replay after both deployment and 2026-12-13T00:00:00Z review admission.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "RESERVE_SLICE:usdpt-western-union",
+      "taskIds": [
+        "V9G-abc66824542590cb",
+        "V9G-ffc06bf7641a95d7"
+      ],
+      "workType": "RESERVE_SLICE",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-12-12T04:16:21Z",
+      "reviewer": "Pharos Safety Score evidence review",
+      "evidence": [
+        "Accepted 10.62 generation cf1d3fea, 2026-12-12T02:17:47Z.",
+        "https://learn.anchorage.com/10.31.26_USDPT-Stablecoin-Attestation-Report.pdf",
+        "https://www.sec.gov/Archives/edgar/data/1659326/000119312526217424/d44657d485bpos.htm",
+        "https://www.sec.gov/Archives/edgar/data/97098/000119312526330700/d51165d497.htm"
+      ],
+      "rationale": "Reconciled the exact reserve scope to current instrument evidence. Open-ended shares retain null maximum maturity and demand-deposit treatment requires whole-position coverage. Aggregate and individual scopes are mutually exclusive.",
+      "changeRefs": [
+        "shared/data/safety-score-v9/reserve-bound-facts-v1.json"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "usdpt-western-union:gap:reserve:reserve:5a93141d5c5742867a192dce:maturity",
+          "doneWhenScoreReasonAbsent": null
+        },
+        {
+          "doneWhenGapIdAbsent": "usdpt-western-union:gap:reserve:reserve:6185076df20d4fe92bdc7f66:maturity",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Verify the exact scope on the first accepted replay after both deployment and 2026-12-13T00:00:00Z review admission.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "RESERVE_SLICE:zchf-frankencoin",
+      "taskIds": [
+        "V9G-09689f51c3c400a4",
+        "V9G-188c13fc0d72f8e3",
+        "V9G-188f139fa23a935b",
+        "V9G-246b61d8e2939cca",
+        "V9G-25674c4ef498f597",
+        "V9G-2a7714353d1a5b97",
+        "V9G-36abf39976ed95d7",
+        "V9G-380513dc1a834cbe",
+        "V9G-442daa70a11f3793",
+        "V9G-47d4bbaeb8b4a392",
+        "V9G-4cf95a469899da40",
+        "V9G-69a95c8b12b11b8f",
+        "V9G-6fbabb2e989be520",
+        "V9G-7bb8011d001432ed",
+        "V9G-9af70b2638ed8818",
+        "V9G-9f76da1e0b4300f6",
+        "V9G-a0f1ec3829c4425b",
+        "V9G-b3713fc3391a0829",
+        "V9G-b5c2efa5ba42db74",
+        "V9G-b63f1f288af92a6c",
+        "V9G-c153302f20b46fde",
+        "V9G-e5d83a3d9ec310cd",
+        "V9G-f07d7ce82b972599",
+        "V9G-fba8db21d38164ca"
+      ],
+      "workType": "RESERVE_SLICE",
+      "resolutionMode": "producer-runtime",
+      "decision": "promote",
+      "reviewedAt": "2026-12-12T04:26:40Z",
+      "reviewer": "Pharos Safety Score evidence review",
+      "evidence": [
+        "Accepted 10.62 generation cf1d3fea, 2026-12-12T02:17:47Z.",
+        "https://api.frankencoin.com/ecosystem/collateral/positions/details",
+        "https://api.frankencoin.com/prices/mapping",
+        "Frankencoin position history: https://api.frankencoin.com/positions/list",
+        "Accepted production generation 1ee4fa3705421bd18615f4f98c811611e7dfca2e330cb6e70dc68ebade7c12b1."
+      ],
+      "rationale": "The unpriced collateral position was denied. The registered adapter then reconciled 16 collateral slices without warnings in the December 12 reserve run. The seven root questions disappeared on the next accepted input. Independent issuer disclosures remain unresolved.",
+      "changeRefs": [],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "zchf-frankencoin:gap:reserve:reserve:110fa719f73a2e4f46843431:maturity",
+          "doneWhenScoreReasonAbsent": null
+        },
+        {
+          "doneWhenGapIdAbsent": "zchf-frankencoin:gap:reserve:reserve:110fa719f73a2e4f46843431:obligorConcentration",
+          "doneWhenScoreReasonAbsent": null
+        },
+        {
+          "doneWhenGapIdAbsent": "zchf-frankencoin:gap:reserve:reserve:110fa719f73a2e4f46843431:liquidity",
+          "doneWhenScoreReasonAbsent": null
+        },
+        {
+          "doneWhenGapIdAbsent": "zchf-frankencoin:gap:reserve:reserve:110fa719f73a2e4f46843431:assetClass",
+          "doneWhenScoreReasonAbsent": null
+        },
+        {
+          "doneWhenGapIdAbsent": "zchf-frankencoin:gap:reserve:reserve:91020048724febe29e9f7c4b:maturity",
+          "doneWhenScoreReasonAbsent": null
+        },
+        {
+          "doneWhenGapIdAbsent": "zchf-frankencoin:gap:reserve:reserve:91020048724febe29e9f7c4b:assetClass",
+          "doneWhenScoreReasonAbsent": null
+        },
+        {
+          "doneWhenGapIdAbsent": "zchf-frankencoin:gap:reserve:reserve:91020048724febe29e9f7c4b:obligorConcentration",
+          "doneWhenScoreReasonAbsent": null
+        },
+        {
+          "doneWhenGapIdAbsent": "zchf-frankencoin:gap:reserve:reserve:91020048724febe29e9f7c4b:liquidity",
+          "doneWhenScoreReasonAbsent": null
+        },
+        {
+          "doneWhenGapIdAbsent": "zchf-frankencoin:gap:reserve:reserve:9590a174ca5687be95e08d3d:assetClass",
+          "doneWhenScoreReasonAbsent": null
+        },
+        {
+          "doneWhenGapIdAbsent": "zchf-frankencoin:gap:reserve:reserve:9590a174ca5687be95e08d3d:liquidity",
+          "doneWhenScoreReasonAbsent": null
+        },
+        {
+          "doneWhenGapIdAbsent": "zchf-frankencoin:gap:reserve:reserve:9590a174ca5687be95e08d3d:obligorConcentration",
+          "doneWhenScoreReasonAbsent": null
+        },
+        {
+          "doneWhenGapIdAbsent": "zchf-frankencoin:gap:reserve:reserve:9590a174ca5687be95e08d3d:maturity",
+          "doneWhenScoreReasonAbsent": null
+        },
+        {
+          "doneWhenGapIdAbsent": "zchf-frankencoin:gap:reserve:reserve:a9d3383bd4da4c49cda44990:assetClass",
+          "doneWhenScoreReasonAbsent": null
+        },
+        {
+          "doneWhenGapIdAbsent": "zchf-frankencoin:gap:reserve:reserve:a9d3383bd4da4c49cda44990:obligorConcentration",
+          "doneWhenScoreReasonAbsent": null
+        },
+        {
+          "doneWhenGapIdAbsent": "zchf-frankencoin:gap:reserve:reserve:a9d3383bd4da4c49cda44990:liquidity",
+          "doneWhenScoreReasonAbsent": null
+        },
+        {
+          "doneWhenGapIdAbsent": "zchf-frankencoin:gap:reserve:reserve:a9d3383bd4da4c49cda44990:maturity",
+          "doneWhenScoreReasonAbsent": null
+        },
+        {
+          "doneWhenGapIdAbsent": "zchf-frankencoin:gap:reserve:reserve:c2cd8696adf39c862c7a9ab5:assetClass",
+          "doneWhenScoreReasonAbsent": null
+        },
+        {
+          "doneWhenGapIdAbsent": "zchf-frankencoin:gap:reserve:reserve:c2cd8696adf39c862c7a9ab5:obligorConcentration",
+          "doneWhenScoreReasonAbsent": null
+        },
+        {
+          "doneWhenGapIdAbsent": "zchf-frankencoin:gap:reserve:reserve:c2cd8696adf39c862c7a9ab5:liquidity",
+          "doneWhenScoreReasonAbsent": null
+        },
+        {
+          "doneWhenGapIdAbsent": "zchf-frankencoin:gap:reserve:reserve:c2cd8696adf39c862c7a9ab5:maturity",
+          "doneWhenScoreReasonAbsent": null
+        },
+        {
+          "doneWhenGapIdAbsent": "zchf-frankencoin:gap:reserve:reserve:ef0ac3be087c1767931e656a:obligorConcentration",
+          "doneWhenScoreReasonAbsent": null
+        },
+        {
+          "doneWhenGapIdAbsent": "zchf-frankencoin:gap:reserve:reserve:ef0ac3be087c1767931e656a:assetClass",
+          "doneWhenScoreReasonAbsent": null
+        },
+        {
+          "doneWhenGapIdAbsent": "zchf-frankencoin:gap:reserve:reserve:ef0ac3be087c1767931e656a:maturity",
+          "doneWhenScoreReasonAbsent": null
+        },
+        {
+          "doneWhenGapIdAbsent": "zchf-frankencoin:gap:reserve:reserve:ef0ac3be087c1767931e656a:liquidity",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Recheck if another active collateral has no admitted price or the eight-hour observation budget expires.",
+      "factsClosed": 0
+    }
+  ]
+}

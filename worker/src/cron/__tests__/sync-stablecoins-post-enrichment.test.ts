@@ -154,11 +154,8 @@ describe("runPostEnrichmentPricePipeline", () => {
         id, source, price, observedAt: now - observationAge, observedAtMode: "upstream",
       }], now - stageAge);
       const result = await runPostEnrichmentPricePipeline({
-        assets: [asset], db, syncStartSec: now,
-        priceCache: new Map(), validationContexts: { get: makeValidationContext },
+        ...pipelineInput(asset, db), syncStartSec: now,
         validationReferences: { rates: { [pegType]: pegType === "peggedUSD" ? 1 : price }, type: "fresh", updatedAt: now },
-        previousTrustedPrices: new Map(),
-        authoritativeOverrides: new Map(), authoritativeOverrideStats: createAuthoritativeLivePriceOverrideStats(),
       }, "");
       expect(isAbortResult(result)).toBe(false);
       const normalized = normalizeStablecoinsPayload({ peggedAssets: [asset] }).peggedAssets[0]!;
@@ -174,7 +171,7 @@ describe("runPostEnrichmentPricePipeline", () => {
     }
   });
 
-  it("accounts for superseded observations without changing already-priced assets", async () => {
+  it("accounts for staged quotes and recovers only eligible undated list prices", async () => {
     const now = 1_800_000_000;
     const clock = vi.spyOn(Date, "now").mockReturnValue(now * 1000);
     const { sqlite, db } = makeCacheDb();
@@ -193,7 +190,7 @@ describe("runPostEnrichmentPricePipeline", () => {
         { ...observation(missing.id), observedAt: now - 3600 },
       ], now - 30);
       const result = await runPostEnrichmentPricePipeline({
-        ...pipelineInput(missing, db), assets: [missing, priced], priceCache: new Map(),
+        ...pipelineInput(missing, db), assets: [missing, priced],
       }, "");
       if (isAbortResult(result)) throw new Error("unexpected abort");
       expect(missing.price).toBe(1);
@@ -214,36 +211,44 @@ describe("runPostEnrichmentPricePipeline", () => {
       expect(Object.values(effectiveness.publication).reduce((sum, count) => sum + count, 0))
         .toBe(effectiveness.eligibleObservationCount);
       // Even with no missing assets, the read measures observations that are not needed.
-      const second = await runPostEnrichmentPricePipeline({
-        ...pipelineInput(priced, db), priceCache: new Map(),
-      }, "");
+      const second = await runPostEnrichmentPricePipeline(pipelineInput(priced, db), "");
       if (isAbortResult(second)) throw new Error("unexpected abort");
       expect(second.priceObservationEffectiveness?.publication).toEqual({
         alreadyPriced: 1, assetAbsent: 2, policyRejected: 0, selected: 0, notNeededAfterSelection: 0,
       });
       expect(second.cachedFallbackCount).toBe(0);
-      // Repeated staged defillama-contract placeholders across unrelated assets are rejected via policyRejected.
-      const nusd = makeAsset({ id: "nusd-nexus", pegType: "peggedUSD", price: null, priceSource: undefined, priceConfidence: null });
-      const usdu = makeAsset({ id: "usdu-usdu-finance", pegType: "peggedUSD", price: null, priceSource: undefined, priceConfidence: null });
-      const usdc = makeAsset({ id: "usdc-circle", pegType: "peggedUSD", price: null, priceSource: undefined, priceConfidence: null });
-      const iusd = makeAsset({ id: "iusd-initia", pegType: "peggedUSD", price: null, priceSource: undefined, priceConfidence: null });
+      // Contract fills collapse related variants, even alongside undated list recoveries.
+      const assets = ["nusd-nexus", "usdu-usdu-finance", "usdc-circle", "iusd-initia"].map((id) =>
+        makeAsset({ id, pegType: "peggedUSD", price: null, priceSource: undefined, priceConfidence: null }));
+      const list = (id: string, pegType = "peggedUSD", price = 0.999) => makeAsset({
+        id, pegType, price, priceSource: "defillama", priceObservedAt: null, priceObservedAtMode: "unknown", priceSyncedAt: now,
+      });
+      const recovered = list("iusd-indigo-protocol");
+      const rejected: [PeggedAsset, number, number?][] = [
+        [list("rcusd-r25"), 0.9987, 1801], [list("rusd-reservoir"), 0.98],
+        [list("usdso-somnia"), 1], [list("usdr-rise"), 0.99987355779],
+        [list("itry-brix", "peggedTRY", 0.0195), 0.01951], [list("alusdb-alchemix"), 0.9995],
+      ];
+      const retained = rejected.map(([asset]) => asset);
+      const before = structuredClone(retained);
+      const contract = (asset: PeggedAsset, price: number, age = 120) => ({
+        ...observation(asset.id, price), source: "defillama-contract", observedAt: now - age,
+      });
       await writePriceCorroborationObservations(db, [
-        { id: nusd.id, source: "defillama-contract", price: 0.99987355779, observedAt: now - 120, observedAtMode: "upstream" },
-        { id: usdu.id, source: "defillama-contract", price: 0.99987355779, observedAt: now - 120, observedAtMode: "upstream" },
-        { id: usdc.id, source: "defillama-contract", price: 0.999746, observedAt: now - 120, observedAtMode: "upstream" },
-        { id: iusd.id, source: "defillama-contract", price: 0.999746, observedAt: now - 120, observedAtMode: "upstream" },
+        ...assets.map((asset, i) => contract(asset, i < 2 ? 0.99987355779 : 0.999746)),
+        contract(recovered, 0.9988, 1800), ...rejected.map((row) => contract(...row)), observation(recovered.id),
       ], now - 10);
       const fillResult = await runPostEnrichmentPricePipeline({
-        ...pipelineInput(nusd, db), assets: [nusd, usdu, usdc, iusd], priceCache: new Map(),
+        ...pipelineInput(recovered, db), assets: [...assets, recovered, ...retained], syncStartSec: now,
       }, "");
-      if (isAbortResult(fillResult)) throw new Error("unexpected abort");
-      expect(nusd.price).toBeNull();
-      expect(usdu.price).toBeNull();
-      expect(usdc.price).toBe(0.999746);
-      expect(iusd.price).toBe(0.999746);
-      expect(fillResult.priceObservationEffectiveness?.publication).toEqual({
-        alreadyPriced: 0, assetAbsent: 0, policyRejected: 2, selected: 2, notNeededAfterSelection: 0,
-      });
+      expect(assets.map((asset) => asset.price)).toEqual([null, null, 0.999746, 0.999746]);
+      expect(retained).toEqual(before);
+      expect(recovered).toMatchObject({ price: 0.9988, priceObservedAt: now - 1800, priceUpdatedAt: now - 1800,
+        priceSource: "defillama-contract", priceConfidence: "fallback", priceObservedAtMode: "upstream",
+        agreeSources: ["defillama-contract"], consensusSources: ["defillama-contract"] });
+      expect(fillResult).toMatchObject({ priceCacheEntries: [], priceObservationEffectiveness: { publication: {
+        alreadyPriced: 2, assetAbsent: 0, policyRejected: 7, selected: 3, notNeededAfterSelection: 0,
+      } } });
     } finally {
       clock.mockRestore();
       sqlite.close();
@@ -374,14 +379,7 @@ describe("runPostEnrichmentPricePipeline", () => {
     ]);
 
     const result = await runPostEnrichmentPricePipeline({
-      assets: [asset],
-      db: mockD1(),
-      syncStartSec: 1_700_000_050,
-      validationContexts: { get: makeValidationContext },
-      primaryPriceResults,
-      previousTrustedPrices: new Map(),
-      priceCache: new Map(), authoritativeOverrides: new Map(),
-      authoritativeOverrideStats: createAuthoritativeLivePriceOverrideStats(),
+      ...pipelineInput(asset), primaryPriceResults, validationReferences: undefined,
     }, "");
 
     expect(isAbortResult(result)).toBe(false);
@@ -415,11 +413,8 @@ describe("runPostEnrichmentPricePipeline", () => {
     };
     try {
       const result = await runPostEnrichmentPricePipeline({
-        assets: [asset], db, syncStartSec: now,
-        priceCache: new Map([[asset.id, legacyParRow]]), validationContexts: { get: makeValidationContext },
+        ...pipelineInput(asset, db), syncStartSec: now, priceCache: new Map([[asset.id, legacyParRow]]),
         validationReferences: { rates: { peggedCHF: 1.27 }, type: "fresh", updatedAt: now, typeByPeg: { peggedCHF: "fresh" } },
-        previousTrustedPrices: new Map(),
-        authoritativeOverrides: new Map(), authoritativeOverrideStats: createAuthoritativeLivePriceOverrideStats(),
       }, "");
       if (isAbortResult(result)) throw new Error("unexpected abort");
       expect(asset.price ?? null).toBe(expected);
@@ -444,11 +439,9 @@ describe("runPostEnrichmentPricePipeline", () => {
       circulating: { peggedUSD: 9_800_000 }, price: null, priceSource: undefined, priceConfidence: null, priceObservedAt: null, priceObservedAtMode: null });
     try {
       const result = await runPostEnrichmentPricePipeline({
-        assets: [asset], db, syncStartSec: now, hiveVetoPrice: 0.93,
+        ...pipelineInput(asset, db), syncStartSec: now, hiveVetoPrice: 0.93, validationReferences: undefined,
         priceCache: new Map([["hbd-hive", { price: cgPrice, updatedAt: now - 60, source: "coingecko", confidence: "single-source",
           observedAt: now - 60, observedAtMode: "upstream", syncedAt: now - 60, agreeSources: ["coingecko"], consensusSources: ["coingecko"] }]]),
-        validationContexts: { get: makeValidationContext }, previousTrustedPrices: new Map(),
-        authoritativeOverrides: new Map(), authoritativeOverrideStats: createAuthoritativeLivePriceOverrideStats(),
       }, "");
       if (isAbortResult(result)) throw new Error("unexpected abort");
       expect(asset.price ?? null).toBe(expected);

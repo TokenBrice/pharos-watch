@@ -1133,9 +1133,9 @@
         {
           "chainId": "polygon",
           "contractOrTokenId": "0xf955a6694c6f5629f5ecd514094b3bd450b59000",
-          "scope": "additional",
+          "scope": "canonical",
           "posture": "permissionless",
-          "evidence": "At Polygon block 91674352, the tracked direct NXUSD deployment was non-proxied and owner() returned 0xc4eca7d55db3dc217a2edfff3da05fca4d8a7ef8. Its verified NXUSD transfer implementation has no blacklist, freeze, pause, seizure, or transfer hook. Polygon represented about 9.5% of observed NXUSD supply, below the material-deployment threshold but included for completeness. Owner-address correction (Kimi ACCESS-FREEZE AF02 re-verification, 2026-08-09): this entry originally recorded owner() as 0xc4eca396272c12bbcc6fba2acc84984a43f77ef8, which is wrong; a direct read at Polygon block 91734460 via https://polygon-bor-rpc.publicnode.com returns 0xc4eca7d55db3dc217a2edfff3da05fca4d8a7ef8. The permissionless posture is unaffected — the owner can only mint, plus an onlyOwner withdraw(token,to,value) that rescues tokens held by the contract address itself, not holder balances.",
+          "evidence": "At Polygon block 91674352, the tracked direct NXUSD deployment was non-proxied and owner() returned 0xc4eca7d55db3dc217a2edfff3da05fca4d8a7ef8. Its verified NXUSD transfer implementation has no blacklist, freeze, pause, seizure, or transfer hook. The owner issues NXUSD directly on Polygon through the NXUSDV2 mint and mintToBentoBox functions. Owner-address correction (Kimi ACCESS-FREEZE AF02 re-verification, 2026-08-09): this entry originally recorded owner() as 0xc4eca396272c12bbcc6fba2acc84984a43f77ef8, which is wrong; a direct read at Polygon block 91734460 via https://polygon-bor-rpc.publicnode.com returns 0xc4eca7d55db3dc217a2edfff3da05fca4d8a7ef8. The permissionless posture is unaffected — the owner can only mint, plus an onlyOwner withdraw(token,to,value) that rescues tokens held by the contract address itself, not holder balances.",
           "sources": [
             {
               "label": "Polygonscan verified NXUSD contract",
@@ -3357,23 +3357,27 @@
     },
     {
       "assetId": "gtusdcp-gauntlet",
-      "reviewedAt": "2026-10-01",
-      "reviewer": "Sol curation pass 2026-10-01 (R2WCircle), native deployment and transfer-gate review",
+      "reviewedAt": "2026-12-12",
+      "reviewer": "Pharos transfer review (OpenAI Codex)",
       "deployments": [
         {
           "chainId": "ethereum",
           "contractOrTokenId": "0x8c106eedad96553e64287a5a6839c3cc78afa3d0",
           "scope": "canonical",
           "posture": "permissionless",
-          "evidence": "Ethereum block26098754: immutable VaultV2 has zero sendSharesGate/receiveSharesGate and permanently abdicated share-gate setters; each setter retains604800-second timelock. Share transfer is permissionless. Asset-redemption gates have distinct mutability and do not change this local share-transfer verdict.",
+          "evidence": "At Ethereum block 26611524 (2026-12-12T03:41:35Z, 0x22adbf5e2a04da49234fd039415ba1b1debd49b3a377726be20490dfa13071db), the deployed runtime matched the verified VaultV2 contract and the EIP-1967 implementation slot was zero. VaultV2 checks sendSharesGate and receiveSharesGate on transfer and transferFrom. Both gates were zero, and abdicated(bytes4) returned true for the setSendSharesGate and setReceiveSharesGate selectors. Both setters remain permanently disabled despite their configured seven-day timelocks. Asset gates apply separately to deposits and withdrawals.",
           "sources": [
             {
-              "label": "Exact ethereum deployed source",
-              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x8c106eedad96553e64287a5a6839c3cc78afa3d0"
+              "label": "Sourcify VaultV2 source and deployed bytecode on Ethereum",
+              "url": "https://sourcify.dev/server/v2/contract/1/0x8c106eedad96553e64287a5a6839c3cc78afa3d0?fields=all"
             },
             {
-              "label": "Pinned ethereum RPC",
-              "url": "https://api-ethereum-mainnet-erigon.n.dwellir.com"
+              "label": "Gauntlet USDC Prime V2 deployments on Ethereum and Base",
+              "url": "https://vaultbook.gauntlet.xyz/vaults/morpho-vaults/v2-vaults.md"
+            },
+            {
+              "label": "Ethereum block 26611524 RPC reads (symbol, asset, gates, abdicated and timelock), observed 2026-12-12T03:59:17.901Z",
+              "url": "https://ethereum-rpc.publicnode.com"
             }
           ]
         },
@@ -3382,15 +3386,15 @@
           "contractOrTokenId": "0xee8f4ec5672f09119b96ab6fb59c27e1b7e44b61",
           "scope": "canonical",
           "posture": "permissionless",
-          "evidence": "base block52041959: exact verified MetaMorpho is an immutable native ERC4626 vault over chain-local USDC with ordinary ERC20 share transfers and no holder freeze, blacklist, pause or transfer gate. This deployment issues its own vault shares against deposits, not bridged shares.",
+          "evidence": "At Base block 69286814 (2026-12-12T03:55:38Z, 0x66294a464bdebd50e3d7e93e84e5cde9a0bd66fdacb798a88974bf13212f960d), the deployed runtime matched the verified MetaMorpho contract and the EIP-1967 implementation slot was zero. The vault issues its own shares against local USDC. It inherits OpenZeppelin ERC20 transfer and transferFrom without a holder list, pause or discretionary transfer hook.",
           "sources": [
             {
-              "label": "Exact base deployed source",
-              "url": "https://base.blockscout.com/api/v2/smart-contracts/0xee8f4ec5672f09119b96ab6fb59c27e1b7e44b61"
+              "label": "Sourcify MetaMorpho source and deployed bytecode on Base",
+              "url": "https://sourcify.dev/server/v2/contract/8453/0xee8f4ec5672f09119b96ab6fb59c27e1b7e44b61?fields=all"
             },
             {
-              "label": "Pinned base RPC",
-              "url": "https://api-base-mainnet-archive.n.dwellir.com"
+              "label": "Base block 69286814 RPC reads (symbol() and asset()), observed 2026-12-12T03:56:30.040Z",
+              "url": "https://mainnet.base.org"
             }
           ]
         },
@@ -3399,15 +3403,36 @@
           "contractOrTokenId": "0x7c574174da4b2be3f705c6244b4bfa0815a8b3ed",
           "scope": "canonical",
           "posture": "permissionless",
-          "evidence": "arbitrum block510719674: exact verified MetaMorphoV1_1 is an immutable native ERC4626 vault over chain-local USDC with ordinary ERC20 share transfers and no holder freeze, blacklist, pause or transfer gate. This deployment issues its own vault shares against deposits, not bridged shares.",
+          "evidence": "At Arbitrum block 532558218 (2026-12-12T03:46:10Z, 0x85c299bbdf85e72dbf224e70c66e54e2ec9aa8666156883d2ab14ef85cc2919a), the deployed runtime matched the verified MetaMorphoV1_1 contract and the EIP-1967 implementation slot was zero. The vault issues its own shares against local USDC. It inherits OpenZeppelin ERC20 transfer and transferFrom without a holder list, pause or discretionary transfer hook.",
           "sources": [
             {
-              "label": "Exact arbitrum deployed source",
-              "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0x7c574174da4b2be3f705c6244b4bfa0815a8b3ed"
+              "label": "Sourcify MetaMorphoV1_1 source and deployed bytecode on Arbitrum",
+              "url": "https://sourcify.dev/server/v2/contract/42161/0x7c574174da4b2be3f705c6244b4bfa0815a8b3ed?fields=all"
             },
             {
-              "label": "Pinned arbitrum RPC",
-              "url": "https://api-arbitrum-mainnet-archive.n.dwellir.com"
+              "label": "Arbitrum block 532558218 RPC reads (symbol() and asset()), observed 2026-12-12T03:56:30.872Z",
+              "url": "https://arb1.arbitrum.io/rpc"
+            }
+          ]
+        },
+        {
+          "chainId": "base",
+          "contractOrTokenId": "0x050ce30b927da55177a4914ec73480238bad56f0",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "At Base block 69257461 (2026-12-12T02:17:47Z, 0x3b1168a8601dc5bb9a52c0c5b40957862c127285efc9b24d1d1e26cfae5d244e), the deployed runtime matched the verified VaultV2 contract and the EIP-1967 implementation slot was zero. Gauntlet lists this vault as USDC Prime V2 on Base. Its shares are distinct from those of the Base MetaMorpho vault. VaultV2 checks sendSharesGate and receiveSharesGate on transfer and transferFrom. Both gates were zero, and abdicated(bytes4) returned true for the setSendSharesGate and setReceiveSharesGate selectors. The operator has permanently relinquished both controls.",
+          "sources": [
+            {
+              "label": "Sourcify VaultV2 source and deployed bytecode on Base",
+              "url": "https://sourcify.dev/server/v2/contract/8453/0x050ce30b927da55177a4914ec73480238bad56f0?fields=all"
+            },
+            {
+              "label": "Gauntlet USDC Prime V2 deployments on Ethereum and Base",
+              "url": "https://vaultbook.gauntlet.xyz/vaults/morpho-vaults/v2-vaults.md"
+            },
+            {
+              "label": "Base block 69257461 RPC reads (symbol(), asset(), share gates and abdicated(bytes4)), observed 2026-12-12T03:54:29.781Z",
+              "url": "https://mainnet.base.org"
             }
           ]
         }
@@ -4324,7 +4349,7 @@
         {
           "chainId": "base",
           "contractOrTokenId": "0x34a2798d47b238a7cba9d87d49618dee6c4d999f",
-          "scope": "additional",
+          "scope": "material-bridge",
           "posture": "restrictable",
           "evidence": "Sol curation campaign 2026-10-09 (W2L28Hydrated): issuer registry plus block 52378239 (0xdae1be2c8531ec5231d086f5223b72bf8689f9fd580cfc553efd622da264008a, 2026-10-09T11:37:05Z), observed 2026-10-09T11:38:00.236Z, establishes Staked USN/sUSN, 18 decimals, totalSupply 6236386238822830820430272 atomic shares, and the stated owner. EIP-1967 implementation is 0xa02ca8c6130b75b320faa785034e95d4374a8942; its pinned runtime equals the Sourcify exact-match StakedUSNHyperlane runtime byte-for-byte. handle() mints only through a configured mailbox against a registered remote sender; outgoing bridge transfers burn shares. mailbox()=0xea87ae93fa0019a82a727bfd3ebd1cfca8f64f1d, token ISM()=0, hyperlaneEnabled()=true. Owner has BLACKLIST_MANAGER_ROLE and DEFAULT_ADMIN_ROLE; paused()=false. _update() enforces per-account blacklist and global pause. Default mailbox ISM, validator quorum, proxy upgrade topology and runtime materiality remain unreviewed; atomic shares are not circulating USD or proof of immateriality.",
           "sources": [
@@ -12168,7 +12193,7 @@
         {
           "chainId": "base",
           "contractOrTokenId": "0x8a1d45e102e886510e891d2ec656a708991e2d76",
-          "scope": "additional",
+          "scope": "canonical",
           "posture": "restrictable",
           "evidence": "At base block 52872566 (0x5fc10a6d5956aeeabedd27196a7f33f2d3c2a7c9062e963d0648cf85b315abec, 2026-10-20T22:14:39.000Z), observed 2026-10-20T22:15:32.611Z, wCOP at 0x8a1d45e102e886510e891d2ec656a708991e2d76 resolves to LatamStable 0x6f6206fac28d9f60d221a63aae5fb5c3a9ea6652; paused() is false and 0x466c02e2cc67b81a696af5afdb61605c41fe247b holds PAUSER_ROLE. The verified LatamStable ERC20Pausable _update blocks all holder transfers when that role pauses the token. The pinned Ethereum/Base/World Chain runtimes match the pause-only revision. This is a restriction capability, not a current suspension, full execution-scope certificate or independent signer-custody finding.",
           "sources": [
@@ -12185,7 +12210,7 @@
         {
           "chainId": "worldchain",
           "contractOrTokenId": "0x8a1d45e102e886510e891d2ec656a708991e2d76",
-          "scope": "additional",
+          "scope": "canonical",
           "posture": "restrictable",
           "evidence": "At worldchain block 36599420 (0x4cb5e530b4409f3722158db5132d15e54ecef3fb099f2895b77e45a043dd2399, 2026-10-20T22:14:39.000Z), observed 2026-10-20T22:15:32.614Z, wCOP at 0x8a1d45e102e886510e891d2ec656a708991e2d76 resolves to LatamStable 0x6f6206fac28d9f60d221a63aae5fb5c3a9ea6652; paused() is false and 0x466c02e2cc67b81a696af5afdb61605c41fe247b holds PAUSER_ROLE. The verified LatamStable ERC20Pausable _update blocks all holder transfers when that role pauses the token. The pinned Ethereum/Base/World Chain runtimes match the pause-only revision. This is a restriction capability, not a current suspension, full execution-scope certificate or independent signer-custody finding.",
           "sources": [
@@ -13714,6 +13739,206 @@
             {
               "label": "Official Alchemix V3 Base contracts",
               "url": "https://docs.alchemix.fi/dev/contracts/base"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "assetId": "gpyusdse-galaxy",
+      "reviewedAt": "2026-12-12",
+      "reviewer": "Pharos transfer review (OpenAI Codex)",
+      "deployments": [
+        {
+          "chainId": "stable",
+          "contractOrTokenId": "0x8c3250f028a2c8d29319eb3ee3214b90462394ba",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "At Stable block 50253472 (2026-12-12T03:55:37Z, 0x2f7ecdbc95a3c507a24f171a58a61057bd0c1d71d3a3ab43dba2357205bd7afe), the deployed runtime matched the verified VaultV2 contract and the EIP-1967 implementation slot was zero. VaultV2 checks sendSharesGate and receiveSharesGate on transfer and transferFrom. Both gates were zero, and abdicated(bytes4) returned true for the setSendSharesGate and setReceiveSharesGate selectors. The operator has permanently relinquished both controls. Controls on the underlying PYUSD remain separate.",
+          "sources": [
+            {
+              "label": "Sourcify VaultV2 source and deployed bytecode on Stable",
+              "url": "https://sourcify.dev/server/v2/contract/988/0x8c3250f028a2c8d29319eb3ee3214b90462394ba?fields=all"
+            },
+            {
+              "label": "Stable block 50253472 RPC reads (symbol(), asset(), share gates and abdicated(bytes4)), observed 2026-12-12T03:55:42.367Z",
+              "url": "https://rpc.stable.xyz"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "assetId": "steakusdc-steakhouse-base",
+      "reviewedAt": "2026-12-12",
+      "reviewer": "Pharos transfer review (OpenAI Codex)",
+      "deployments": [
+        {
+          "chainId": "base",
+          "contractOrTokenId": "0xbeef0e0834849acc03f0089f01f4f1eeb06873c9",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "At Base block 69286814 (2026-12-12T03:55:38Z, 0x66294a464bdebd50e3d7e93e84e5cde9a0bd66fdacb798a88974bf13212f960d), the deployed runtime matched the verified VaultV2 contract and the EIP-1967 implementation slot was zero. VaultV2 checks sendSharesGate and receiveSharesGate on transfer and transferFrom. Both gates were zero, and abdicated(bytes4) returned true for the setSendSharesGate and setReceiveSharesGate selectors. The operator has permanently relinquished both controls. Controls on the underlying USDC remain separate.",
+          "sources": [
+            {
+              "label": "Sourcify VaultV2 source and deployed bytecode on Base",
+              "url": "https://sourcify.dev/server/v2/contract/8453/0xbeef0e0834849acc03f0089f01f4f1eeb06873c9?fields=all"
+            },
+            {
+              "label": "Base block 69286814 RPC reads (symbol(), asset(), share gates and abdicated(bytes4)), observed 2026-12-12T03:56:29.252Z",
+              "url": "https://mainnet.base.org"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "assetId": "invusd-inverse-finance",
+      "reviewedAt": "2026-12-12",
+      "reviewer": "Pharos transfer review (OpenAI Codex)",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0x5377680b5986296aa4f9e684e5315a4f24832e56",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "At Ethereum block 26611524 (2026-12-12T03:41:35Z, 0x22adbf5e2a04da49234fd039415ba1b1debd49b3a377726be20490dfa13071db), the deployed runtime matched the verified Coin contract and the EIP-1967 implementation slot was zero. invUSD inherits Solmate ERC20 transfer and transferFrom, which check balances and delegated allowances without a pause or account filter. Only the immutable minter can mint, and burn debits the caller.",
+          "sources": [
+            {
+              "label": "Sourcify Coin source and deployed bytecode on Ethereum",
+              "url": "https://sourcify.dev/server/v2/contract/1/0x5377680b5986296aa4f9e684e5315a4f24832e56?fields=all"
+            },
+            {
+              "label": "Ethereum block 26611524 RPC reads (symbol()), observed 2026-12-12T03:56:27.290Z",
+              "url": "https://ethereum-rpc.publicnode.com"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "assetId": "jpydf-deltaforesight",
+      "reviewedAt": "2026-12-12",
+      "reviewer": "Pharos transfer review (OpenAI Codex)",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0xb122f4a154f84708407213d6a715181180012f45",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "At Ethereum block 26611524 (2026-12-12T03:41:35Z, 0x22adbf5e2a04da49234fd039415ba1b1debd49b3a377726be20490dfa13071db), the deployed runtime matched the verified JpydfToken contract and the EIP-1967 implementation slot was zero. JPYdf checks transfer and transferFrom recipients against the zero address, the token itself, the collateral registry and registered branch contracts. Only the owner can register core contracts, and owner() returned zero. These fixed safeguards leave ordinary wallet transfers open. Core pool operations and bridge minting have separate permissions.",
+          "sources": [
+            {
+              "label": "Sourcify JpydfToken source and deployed bytecode on Ethereum",
+              "url": "https://sourcify.dev/server/v2/contract/1/0xb122f4a154f84708407213d6a715181180012f45?fields=all"
+            },
+            {
+              "label": "Ethereum block 26611524 RPC reads (symbol() and owner()), observed 2026-12-12T03:56:27.958Z",
+              "url": "https://ethereum-rpc.publicnode.com"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "assetId": "siusd-infinifi",
+      "reviewedAt": "2026-12-12",
+      "reviewer": "Pharos transfer review (OpenAI Codex)",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0xdbdc1ef57537e34680b898e1febd3d68c7389bcb",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "At Ethereum block 26611524 (2026-12-12T03:41:35Z, 0x22adbf5e2a04da49234fd039415ba1b1debd49b3a377726be20490dfa13071db), the deployed runtime matched the verified StakedToken contract and the EIP-1967 implementation slot was zero. Pausing StakedToken sets the vault limits for deposits, minting, withdrawals and redemptions to zero. The inherited ERC20 transfer and transferFrom paths consult neither the pause flag nor a holder list. This finding covers siUSD shares only.",
+          "sources": [
+            {
+              "label": "Sourcify StakedToken source and deployed bytecode on Ethereum",
+              "url": "https://sourcify.dev/server/v2/contract/1/0xdbdc1ef57537e34680b898e1febd3d68c7389bcb?fields=all"
+            },
+            {
+              "label": "Ethereum block 26611524 RPC reads (symbol() and asset()), observed 2026-12-12T03:56:26.061Z",
+              "url": "https://ethereum-rpc.publicnode.com"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "assetId": "svzchf-frankencoin",
+      "reviewedAt": "2026-12-12",
+      "reviewer": "Pharos transfer review (OpenAI Codex)",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0xe5f130253ff137f9917c0107659a4c5262abf6b0",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "At Ethereum block 26611524 (2026-12-12T03:41:35Z, 0x22adbf5e2a04da49234fd039415ba1b1debd49b3a377726be20490dfa13071db), the deployed runtime matched the verified SavingsVaultZCHF_2 contract and the EIP-1967 implementation slot was zero. The vault uses OpenZeppelin ERC20 transfers without a pause, wallet filter or override of the balance update. Its custom deposit and withdrawal logic and the underlying ZCHF controls are separate from svZCHF share transfers.",
+          "sources": [
+            {
+              "label": "Sourcify SavingsVaultZCHF_2 source and deployed bytecode on Ethereum",
+              "url": "https://sourcify.dev/server/v2/contract/1/0xe5f130253ff137f9917c0107659a4c5262abf6b0?fields=all"
+            },
+            {
+              "label": "Ethereum block 26611524 RPC reads (symbol() and asset()), observed 2026-12-12T03:56:26.729Z",
+              "url": "https://ethereum-rpc.publicnode.com"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "assetId": "tbrl-tenbin",
+      "reviewedAt": "2026-12-12",
+      "reviewer": "Pharos transfer review (OpenAI Codex)",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0x4c1b46adb8877e389171ec6ef67b385094c0afad",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "At Ethereum block 26611524 (2026-12-12T03:41:35Z, 0x22adbf5e2a04da49234fd039415ba1b1debd49b3a377726be20490dfa13071db), the deployed runtime matched the verified AssetToken contract and the EIP-1967 implementation slot was zero. tBRL inherits OpenZeppelin ERC20 transfer and transferFrom with no pause or account filter. Its minter is the verified Controller at 0x0ef47cc8e244dbc8628fdeffd4ee4dd747d14081. Controller.verifyOrder checks restricted payers and recipients on mint and redeem orders. Ordinary token transfers never call that check. Both burn(address,uint256) and burnFrom require an allowance to burn another holder’s tokens.",
+          "sources": [
+            {
+              "label": "Blockscout AssetToken source and deployed bytecode on Ethereum",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x4c1b46adb8877e389171ec6ef67b385094c0afad"
+            },
+            {
+              "label": "tBRL Controller source and deployed bytecode",
+              "url": "https://sourcify.dev/server/v2/contract/1/0x0ef47cc8e244dbc8628fdeffd4ee4dd747d14081?fields=all"
+            },
+            {
+              "label": "Ethereum block 26611524 RPC reads (symbol(), minter() and Controller bytecode), observed 2026-12-12T03:56:24.635Z",
+              "url": "https://ethereum-rpc.publicnode.com"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "assetId": "tmxn-tenbin",
+      "reviewedAt": "2026-12-12",
+      "reviewer": "Pharos transfer review (OpenAI Codex)",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0x8d015afcb6f437010653352eb1e58152c4e23734",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "At Ethereum block 26611524 (2026-12-12T03:41:35Z, 0x22adbf5e2a04da49234fd039415ba1b1debd49b3a377726be20490dfa13071db), the deployed runtime matched the verified AssetToken contract and the EIP-1967 implementation slot was zero. tMXN inherits OpenZeppelin ERC20 transfer and transferFrom with no pause or account filter. Its minter is the verified Controller at 0xb5ebdec6da02119dd7beb4782c181261f8bfecc2. Controller.verifyOrder checks restricted payers and recipients on mint and redeem orders. Ordinary token transfers never call that check. Both burn(address,uint256) and burnFrom require an allowance to burn another holder’s tokens.",
+          "sources": [
+            {
+              "label": "Sourcify AssetToken source and deployed bytecode on Ethereum",
+              "url": "https://sourcify.dev/server/v2/contract/1/0x8d015afcb6f437010653352eb1e58152c4e23734?fields=all"
+            },
+            {
+              "label": "tMXN Controller source and deployed bytecode",
+              "url": "https://sourcify.dev/server/v2/contract/1/0xb5ebdec6da02119dd7beb4782c181261f8bfecc2?fields=all"
+            },
+            {
+              "label": "Ethereum block 26611524 RPC reads (symbol(), minter() and Controller bytecode), observed 2026-12-12T03:56:25.397Z",
+              "url": "https://ethereum-rpc.publicnode.com"
             }
           ]
         }

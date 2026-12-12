@@ -239,6 +239,9 @@ const DEFILLAMA_HYPEREVM_SUPPLY_IDENTITIES: Readonly<Record<string, {
   // src/peggedData/peggedData.ts: Monetrix USDM id 404, hyperliquid.issued.
   // src/peggedAssets/utils/importAdapter.ts uses chainConfig when its module is absent.
   "usdm-monetrix": { llamaId: "404", address: "0xe2d2959f89b6389deb624bf076fe7d9e5401f377" },
+  // 2026-12-12, peggedassets-server 3966fc41b8c1afc396c05b26575426ecdc0bd414:
+  // src/peggedData/peggedData.ts: Delpho USDV id 431, hyperliquid.issued.
+  "usdv-delpho": { llamaId: "431", address: "0x8c6eb3c8d1fddc752684274fb4a3eb98dbe9cd26" },
 };
 
 function canonicalProviderSupplyChainKey(

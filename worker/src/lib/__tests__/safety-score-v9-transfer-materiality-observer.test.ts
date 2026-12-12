@@ -4,7 +4,7 @@ import type { SafetyScoreV9SolanaRpcFetcher, fetchSafetyScoreV9SolanaRpc } from 
 import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { CHAIN_META, resolveChainId } from "@shared/types/chain-identity";
 import { buildChainRpcs, logScanRpcEndpoints } from "../chain-registry";
-import { observeSafetyScoreV9TransferMaterialityGeneration, TRANSFER_MATERIALITY_CAPTURE_BUDGET, transferMaterialityObserverResolvesRpc } from "../safety-score-v9/transfer-materiality-observer";
+import { observeSafetyScoreV9TransferMaterialityGeneration, probeDeploymentSupply, TRANSFER_MATERIALITY_CAPTURE_BUDGET, transferMaterialityObserverResolvesRpc } from "../safety-score-v9/transfer-materiality-observer";
 import {
   exactInputBoundTransferMaterialityPacket,
   SAFETY_SCORE_V9_TRANSFER_MATERIALITY_ASSET_IDS,
@@ -603,6 +603,9 @@ describe("transfer census admission and execution budgets", () => {
       expect(generation.observationsByAssetId[unsupportedAsset]).toHaveLength(64);
       expect(generation.observationsByAssetId[unsupportedAsset].every(row =>
         row.status === "rejected" && row.rawTokenUnits === null && row.decimals === null)).toBe(true);
+      const probe = await probeDeploymentSupply(unsupportedAsset, input(ids), dependencies);
+      expect(probe[0]).toMatchObject({ status: "rejected", rawTokenUnits: null });
+      expect(probe.filter(row => row.status === "accepted")).toHaveLength(63);
       for (const assetId of ids.filter(id => id !== unsupportedAsset)) {
         expect(exactInputBoundTransferMaterialityPacket({
           assetId, meta: ACTIVE_META_BY_ID.get(assetId)!, generation,

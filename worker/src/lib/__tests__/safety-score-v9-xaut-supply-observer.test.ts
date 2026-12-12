@@ -23,6 +23,8 @@ import {
   parseXautTransparencyDisclosure,
 } from "../safety-score-v9/xaut-supply-observer";
 
+import { readAttributionEvidence } from "../safety-score-v9/xaut-attribution-evidence";
+import * as observer from "../safety-score-v9/xaut-supply-observer";
 import { expectRecentPinRouting } from "../../test-helpers/recent-pin-routing";
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
@@ -33,6 +35,27 @@ const TOTAL_SUPPLY_RAW = 707_747_089_000n;
 const TREASURY_BALANCE_RAW = 94_923_429_468n;
 const LOCKED_SUPPLY_RAW = 29_720_802_896n;
 const AGGREGATE_SUPPLY_USD = 2_480_000_000;
+const HEADER = { number: BLOCK_NUMBER, timestamp: BLOCK_TIME_SEC, hash: BLOCK_HASH };
+const CODES: Record<string, `0x${string}`> = {
+  [XAUT_CANONICAL_TOKEN_ADDRESS]: "0x01",
+  [XAUT0_ADAPTER_ADDRESS]: "0x02",
+  [XAUT_CANONICAL_IMPLEMENTATION_ADDRESS]: "0x03",
+  [XAUT0_ADAPTER_IMPLEMENTATION_ADDRESS]: "0x04",
+};
+
+function implementationSlot(address: unknown) {
+  return addressWord(address === XAUT_CANONICAL_TOKEN_ADDRESS
+    ? XAUT_CANONICAL_IMPLEMENTATION_ADDRESS : XAUT0_ADAPTER_IMPLEMENTATION_ADDRESS);
+}
+
+function observe(
+  dependencies: Parameters<typeof observeXautRepresentationGroupSupplyAttributionAttempt>[1],
+  { aggregateSupplyUsd = AGGREGATE_SUPPLY_USD, scoringClockSec = BLOCK_TIME_SEC + 100 } = {},
+) {
+  return observeXautRepresentationGroupSupplyAttributionAttempt({
+    aggregateSupplyUsd, scoringClockSec, registryFingerprint: "a".repeat(64), chainRpcs: chainRpcs(),
+  }, dependencies);
+}
 
 function transparencyBody(input: {
   sourceTimestampSec?: number;
@@ -63,6 +86,7 @@ function transparencyBody(input: {
 interface OnchainSupplyOverrides {
   totalSupplyRaw?: bigint;
   treasuryBalanceRaw?: bigint;
+  adapterToken?: string;
 }
 
 function requireStateHash(options?: EvmRpcOptions): void {
@@ -70,11 +94,7 @@ function requireStateHash(options?: EvmRpcOptions): void {
 }
 
 function observerDependencies(onchain: OnchainSupplyOverrides = {}) {
-  const fetchEvmBlockHeader = vi.fn().mockResolvedValue({
-    number: BLOCK_NUMBER,
-    timestamp: BLOCK_TIME_SEC,
-    hash: BLOCK_HASH,
-  });
+  const fetchEvmBlockHeader = vi.fn().mockResolvedValue({ ...HEADER });
   const fetchEvmMulticall3Aggregate3AtBlock = vi.fn(async (
     chainId: string | undefined, calls: readonly EvmMulticall3Call[], block?: number | "latest",
     options?: EvmRpcOptions,
@@ -88,7 +108,9 @@ function observerDependencies(onchain: OnchainSupplyOverrides = {}) {
       [`${token}:0x313ce567`]: uint256(6n),
       [`${token}:0x70a082310000000000000000000000005754284f345afc66a98fbb0a0afe71e0f007b949`]: uint256(onchain.treasuryBalanceRaw ?? TREASURY_BALANCE_RAW),
       [`${token}:0x70a08231000000000000000000000000b9c2321bb7d0db468f570d10a424d1cc8efd696c`]: uint256(LOCKED_SUPPLY_RAW),
-      [`${adapter}:0xfc0c546a`]: addressWord(token),
+      [`${adapter}:0xbb0b6a53${uint256(30390n).slice(2)}`]: addressWord("0x21caef8a43163eea865baee23b9c2e327696a3bf"),
+      [`${adapter}:0xbb0b6a53${uint256(33002n).slice(2)}`]: addressWord("0x21caef8a43163eea865baee23b9c2e327696a3bf"),
+      [`${adapter}:0xfc0c546a`]: addressWord(onchain.adapterToken ?? token),
       [`${adapter}:0x5e280f11`]: addressWord("0x1a44076050125825900e736c501f859c50fe728c"),
     };
     return calls.map((call) => {
@@ -100,26 +122,13 @@ function observerDependencies(onchain: OnchainSupplyOverrides = {}) {
   const fetchEvmCodeAtBlock = vi.fn(
     async (_chainId: string | undefined, address: string, _block?: number | "latest", options?: EvmRpcOptions) => {
       requireStateHash(options);
-      switch (address.toLowerCase()) {
-        case XAUT_CANONICAL_TOKEN_ADDRESS:
-          return "0x01";
-        case XAUT0_ADAPTER_ADDRESS:
-          return "0x02";
-        case XAUT_CANONICAL_IMPLEMENTATION_ADDRESS:
-          return "0x03";
-        case XAUT0_ADAPTER_IMPLEMENTATION_ADDRESS:
-          return "0x04";
-        default:
-          return null;
-      }
+      return CODES[address.toLowerCase()] ?? null;
     },
   );
   const fetchEvmStorageAtBlock = vi.fn(
     async (_chainId: string | undefined, address: string, _slot: string, _block?: number | "latest", options?: EvmRpcOptions) => {
       requireStateHash(options);
-      return address.toLowerCase() === XAUT_CANONICAL_TOKEN_ADDRESS
-        ? addressWord(XAUT_CANONICAL_IMPLEMENTATION_ADDRESS)
-        : addressWord(XAUT0_ADAPTER_IMPLEMENTATION_ADDRESS);
+      return implementationSlot(address.toLowerCase());
     },
   );
   const sha256HexFromBytes = vi.fn((bytes: Uint8Array) => {
@@ -180,16 +189,7 @@ describe("XAUT representation-group supply observer", () => {
 
   it("binds one finalized block to token, adapter, inventory, and conserved supply", async () => {
     const dependencies = observerDependencies();
-    const attempt =
-      await observeXautRepresentationGroupSupplyAttributionAttempt(
-        {
-          aggregateSupplyUsd: AGGREGATE_SUPPLY_USD,
-          registryFingerprint: "a".repeat(64),
-          scoringClockSec: BLOCK_TIME_SEC + 100,
-          chainRpcs: chainRpcs(),
-        },
-        dependencies,
-      );
+    const attempt = await observe(dependencies);
 
     expect(attempt.status).toBe("accepted");
     if (attempt.status !== "accepted") return;
@@ -246,8 +246,8 @@ describe("XAUT representation-group supply observer", () => {
     );
     const options = vi.mocked(dependencies.fetchEvmMulticall3Aggregate3AtBlock).mock.calls[0][3]!;
     expect(options.recentStatePin).toEqual({ chainId: "ethereum",
-      header: { number: BLOCK_NUMBER, hash: BLOCK_HASH, timestamp: BLOCK_TIME_SEC },
-      finalized: { number: BLOCK_NUMBER, hash: BLOCK_HASH, timestamp: BLOCK_TIME_SEC },
+      header: HEADER,
+      finalized: HEADER,
       observedAtSec: BLOCK_TIME_SEC + 100, maxAgeSec: XAUT_SUPPLY_ATTRIBUTION_MAX_AGE_SEC });
     expect(dependencies.fetchEvmCodeAtBlock).toHaveBeenCalledTimes(4);
     expect(dependencies.fetchEvmCodeAtBlock.mock.calls.map(([, address]) => address)).toEqual([
@@ -283,10 +283,6 @@ describe("XAUT representation-group supply observer", () => {
   it.each([true, false])("keeps state on the admitted fork when EIP-1898 support is %s", async supportsHash => {
     vi.spyOn(Date, "now").mockReturnValue((BLOCK_TIME_SEC + 100) * 1_000);
     const selectors: unknown[] = [];
-    const codes: Record<string, `0x${string}`> = {
-      [XAUT_CANONICAL_TOKEN_ADDRESS]: "0x01", [XAUT0_ADAPTER_ADDRESS]: "0x02",
-      [XAUT_CANONICAL_IMPLEMENTATION_ADDRESS]: "0x03", [XAUT0_ADAPTER_IMPLEMENTATION_ADDRESS]: "0x04",
-    };
     const transport = mockFetchStrict([{ match: request => new URL(request.url).href === "https://ethereum.example/", respond: async request => {
       const rpc = await request.json() as { id: number; method: string; params: unknown[] };
       const selector = rpc.params[rpc.method === "eth_getStorageAt" ? 2 : 1];
@@ -304,20 +300,18 @@ describe("XAUT representation-group supply observer", () => {
           addressWord(XAUT_CANONICAL_TOKEN_ADDRESS), addressWord(XAUT0_LAYERZERO_ENDPOINT_ADDRESS)];
         result = encodeAbiParameters(parseAbiParameters("(bool success,bytes returnData)[]"),
           [values.map(returnData => ({ success: true, returnData }))]);
-      } else if (rpc.method === "eth_getCode" && typeof rpc.params[0] === "string" && codes[rpc.params[0]]) {
-        result = codes[rpc.params[0]]!;
+      } else if (rpc.method === "eth_getCode" && typeof rpc.params[0] === "string" && CODES[rpc.params[0]]) {
+        result = CODES[rpc.params[0]]!;
       } else if (rpc.method === "eth_getStorageAt") {
-        result = addressWord(rpc.params[0] === XAUT_CANONICAL_TOKEN_ADDRESS
-          ? XAUT_CANONICAL_IMPLEMENTATION_ADDRESS : XAUT0_ADAPTER_IMPLEMENTATION_ADDRESS);
+        result = implementationSlot(rpc.params[0]);
       } else throw new Error(`Unexpected XAUT RPC method ${rpc.method}`);
       return { body: { jsonrpc: "2.0", id: rpc.id, result } };
     } }]);
     const dependencies = observerDependencies();
     dependencies.fetchTetherTransparencyText.mockResolvedValue(transparencyBody({ totalAuthorized: "1000", notIssued: "0" }));
-    const result = await observeXautRepresentationGroupSupplyAttributionAttempt({
-      aggregateSupplyUsd: 1000, registryFingerprint: "a".repeat(64),
-      scoringClockSec: BLOCK_TIME_SEC + 100, chainRpcs: chainRpcs(),
-    }, { ...dependencies, fetchEvmCodeAtBlock, fetchEvmStorageAtBlock, fetchEvmMulticall3Aggregate3AtBlock });
+    const result = await observe({
+      ...dependencies, fetchEvmCodeAtBlock, fetchEvmStorageAtBlock, fetchEvmMulticall3Aggregate3AtBlock,
+    }, { aggregateSupplyUsd: 1000 });
     if (supportsHash) {
       expect(result).toMatchObject({ status: "accepted", attribution: { representationGroup: { currentSupplyUsd: 100 } } });
       expect(selectors).toHaveLength(7);
@@ -379,27 +373,10 @@ describe("XAUT representation-group supply observer", () => {
     },
   ])(
     "rejects $label with a disclosure-specific code",
-    async ({
-      body,
-      scoringClockSec,
-      rejectionCode,
-      rejectedSourceObservedAtSec,
-    }) => {
+    async ({ body, scoringClockSec, rejectionCode, rejectedSourceObservedAtSec }) => {
       const dependencies = observerDependencies();
-      dependencies.fetchTetherTransparencyText.mockResolvedValueOnce(
-        body,
-      );
-      await expect(
-        observeXautRepresentationGroupSupplyAttributionAttempt(
-          {
-            aggregateSupplyUsd: AGGREGATE_SUPPLY_USD,
-            registryFingerprint: "a".repeat(64),
-            scoringClockSec,
-            chainRpcs: chainRpcs(),
-          },
-          dependencies,
-        ),
-      ).resolves.toMatchObject({
+      dependencies.fetchTetherTransparencyText.mockResolvedValueOnce(body);
+      await expect(observe(dependencies, { scoringClockSec })).resolves.toMatchObject({
         status: "rejected",
         rejectionCode,
         rejectedSourceObservedAtSec,
@@ -408,20 +385,11 @@ describe("XAUT representation-group supply observer", () => {
   );
 
   it("reconciles a treasury-only mint after the daily disclosure on the circulating liability", async () => {
-    const observe = (onchain: OnchainSupplyOverrides = {}) =>
-      observeXautRepresentationGroupSupplyAttributionAttempt(
-        {
-          aggregateSupplyUsd: AGGREGATE_SUPPLY_USD,
-          registryFingerprint: "a".repeat(64),
-          scoringClockSec: BLOCK_TIME_SEC + 100,
-          chainRpcs: chainRpcs(),
-        },
-        observerDependencies(onchain),
-      );
+    const observeSupply = (onchain?: OnchainSupplyOverrides) => observe(observerDependencies(onchain));
     // Tether's 2026-09-28 treasury mint after its daily disclosure snapshot.
     const treasuryMintRaw = 119_670_541_000n;
-    const baseline = await observe();
-    const minted = await observe({
+    const baseline = await observeSupply();
+    const minted = await observeSupply({
       totalSupplyRaw: TOTAL_SUPPLY_RAW + treasuryMintRaw,
       treasuryBalanceRaw: TREASURY_BALANCE_RAW + treasuryMintRaw,
     });
@@ -439,7 +407,7 @@ describe("XAUT representation-group supply observer", () => {
     );
 
     await expect(
-      observe({ totalSupplyRaw: TOTAL_SUPPLY_RAW + treasuryMintRaw }),
+      observeSupply({ totalSupplyRaw: TOTAL_SUPPLY_RAW + treasuryMintRaw }),
     ).resolves.toMatchObject({
       status: "rejected",
       rejectionCode: "transparency-onchain-mismatch",
@@ -447,72 +415,53 @@ describe("XAUT representation-group supply observer", () => {
   });
 
   it("rejects adapter identity drift", async () => {
-    const dependencies = observerDependencies();
-    dependencies.fetchEvmMulticall3Aggregate3AtBlock.mockResolvedValueOnce([
-      {
-        label: "canonical-total-supply",
-        success: true,
-        returnData: uint256(TOTAL_SUPPLY_RAW),
-      },
-      {
-        label: "canonical-decimals",
-        success: true,
-        returnData: uint256(6n),
-      },
-      {
-        label: "treasury-not-issued-balance",
-        success: true,
-        returnData: uint256(TREASURY_BALANCE_RAW),
-      },
-      {
-        label: "adapter-locked-supply",
-        success: true,
-        returnData: uint256(LOCKED_SUPPLY_RAW),
-      },
-      {
-        label: "adapter-token",
-        success: true,
-        returnData: addressWord(
-          "0x0000000000000000000000000000000000000001",
-        ),
-      },
-      {
-        label: "adapter-endpoint",
-        success: true,
-        returnData: addressWord(XAUT0_LAYERZERO_ENDPOINT_ADDRESS),
-      },
-    ]);
-
-    await expect(
-      observeXautRepresentationGroupSupplyAttributionAttempt(
-        {
-          aggregateSupplyUsd: AGGREGATE_SUPPLY_USD,
-          registryFingerprint: "a".repeat(64),
-          scoringClockSec: BLOCK_TIME_SEC + 100,
-          chainRpcs: chainRpcs(),
-        },
-        dependencies,
-      ),
-    ).resolves.toMatchObject({
+    const dependencies = observerDependencies({ adapterToken: "0x0000000000000000000000000000000000000001" });
+    await expect(observe(dependencies)).resolves.toMatchObject({
       status: "rejected",
       rejectionCode: "deployment-identity-mismatch",
     });
   });
 
+  it.each([false, true])("cross-checks dated issuer, lockbox and chain-qualified Tenet evidence (drift %s)", async drift => {
+    const token = "0x01bff41798a0bcf287b996046ca68b395dbc1071";
+    const destination = (chainId: number) => ({ name: chainId === 143 ? "Monad" : "Zero [EVM Zone]", chainId,
+      lzEid: chainId === 143 ? "30390" : "33002", contracts: [{ name: "Token", address: token },
+        { name: "OFT", address: chainId === 143 && drift ? token : "0x21caef8a43163eea865baee23b9c2e327696a3bf" }] });
+    const native = [{ name: "Ethereum", chainId: 1, isSource: true, lzEid: "30101", contracts: [
+      { name: "Source Token (XAUT)", address: XAUT_CANONICAL_TOKEN_ADDRESS }, { name: "OFT Adapter", address: drift ? token : XAUT0_ADAPTER_ADDRESS },
+    ] }, destination(143), destination(33002)];
+    const sourceTimestampSec = BLOCK_TIME_SEC - 172_800 - Number(!drift);
+    const transport = mockFetchStrict([
+      { match: "https://app.tether.to/transparency.json", body: { ...JSON.parse(transparencyBody({ sourceTimestampSec })),
+        data: { xaut: { id: sourceTimestampSec, currency_iso: "xaut", totaltokens_eth: "707747.089",
+          reserve_balance_eth: drift ? "94923.429469" : "94923.429468", quarantined_eth: 0 } } } },
+      { match: "https://gold.tether.to/api/stats", body: { success: true, data: { marketCap: 1, massKg: 2, barsCount: 3 } } },
+      { match: "https://docs.tenet.network/api/deployments", body: { xaut0: { native, legacyMesh: [] } } },
+    ]);
+    const read = observer.readXautLockMintState, mocks = observerDependencies({ treasuryBalanceRaw: TREASURY_BALANCE_RAW + BigInt(drift) });
+    vi.spyOn(observer, "readXautLockMintState").mockImplementation(input => read(input, mocks));
+    const row = { deploymentKey: `monad:${token}`, status: "accepted" as const, rawTokenUnits: "0", decimals: 6,
+      blockNumber: "777", blockHash: BLOCK_HASH, observedAtSec: BLOCK_TIME_SEC };
+    const result = await readAttributionEvidence({ clockSec: BLOCK_TIME_SEC, signal: new AbortController().signal,
+      observations: drift ? [row, row] : [row] });
+    expect(result.sources.transparency).toMatchObject({ observedAtSec: sourceTimestampSec, rejection: drift ? null : "transparency-stale",
+      rawMirror: { issue: drift ? "transparency-amount-mismatch" : null } });
+    expect(result.sources.goldStats.blockers).toContain("gold-stats-no-observation-clock");
+    expect(result.sources.lockbox).toMatchObject({ state: { adapterLockedSupplyRaw: String(LOCKED_SUPPLY_RAW) },
+      identityAndLiabilityComparison: drift ? "transparency-onchain-mismatch" : "matched" });
+    expect(result.deployments.find(d => d.deploymentKey === row.deploymentKey)).toMatchObject({
+      rawTokenUnits: drift ? null : "0", issues: drift ? ["lockbox-peer-mismatch", "quantity-duplicate"] : [] });
+    expect(result.deployments.find(d => d.tenet?.chainId === 33002)).toMatchObject({
+      ethereumPeer: "0x21caef8a43163eea865baee23b9c2e327696a3bf", rawTokenUnits: null, issues: ["unreviewed-deployment", "quantity-missing"] });
+    expect(result.blockers.includes("tenet-lockbox-identity-mismatch")).toBe(drift);
+    expect(JSON.parse(JSON.stringify(result))).toMatchObject({ status: "diagnostic-only", observedQuantityCount: drift ? 0 : 2 });
+    transport.assertAllRoutesUsed();
+  });
+
   it("rejects stale finalized state and a changed confirmation hash", async () => {
     const stale = observerDependencies();
-    await expect(
-      observeXautRepresentationGroupSupplyAttributionAttempt(
-        {
-          aggregateSupplyUsd: AGGREGATE_SUPPLY_USD,
-          registryFingerprint: "a".repeat(64),
-          scoringClockSec:
-            BLOCK_TIME_SEC + XAUT_SUPPLY_ATTRIBUTION_MAX_AGE_SEC + 1,
-          chainRpcs: chainRpcs(),
-        },
-        stale,
-      ),
-    ).resolves.toMatchObject({
+    const scoringClockSec = BLOCK_TIME_SEC + XAUT_SUPPLY_ATTRIBUTION_MAX_AGE_SEC + 1;
+    await expect(observe(stale, { scoringClockSec })).resolves.toMatchObject({
       status: "rejected",
       rejectionCode: "observation-stale",
       rejectedSourceObservedAtSec: BLOCK_TIME_SEC,
@@ -521,27 +470,9 @@ describe("XAUT representation-group supply observer", () => {
 
     const reorg = observerDependencies();
     reorg.fetchEvmBlockHeader
-      .mockResolvedValueOnce({
-        number: BLOCK_NUMBER,
-        timestamp: BLOCK_TIME_SEC,
-        hash: BLOCK_HASH,
-      })
-      .mockResolvedValueOnce({
-        number: BLOCK_NUMBER,
-        timestamp: BLOCK_TIME_SEC,
-        hash: `0x${"cd".repeat(32)}`,
-      });
-    await expect(
-      observeXautRepresentationGroupSupplyAttributionAttempt(
-        {
-          aggregateSupplyUsd: AGGREGATE_SUPPLY_USD,
-          registryFingerprint: "a".repeat(64),
-          scoringClockSec: BLOCK_TIME_SEC + 100,
-          chainRpcs: chainRpcs(),
-        },
-        reorg,
-      ),
-    ).resolves.toMatchObject({
+      .mockResolvedValueOnce({ ...HEADER })
+      .mockResolvedValueOnce({ ...HEADER, hash: `0x${"cd".repeat(32)}` });
+    await expect(observe(reorg)).resolves.toMatchObject({
       status: "rejected",
       rejectionCode: "finalized-block-unavailable",
     });

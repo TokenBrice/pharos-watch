@@ -804,10 +804,12 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
     ],
     canonicalSupplyChain: "ethereum",
   },
-  // CoinGecko only exposes an Ethereum market-cap row for ftUSD and currently
-  // leaves it stale; aggregate the verified native Ethereum + Sonic supplies.
+  // 2026-12-12: Flying Tulip's address book and DefiLlama 421 identify three
+  // additive native registers. Each token's minter is its local FtUSDCore
+  // (Ethereum 26611528, Sonic 83988100, BSC 138845969). DefiLlama stays primary.
+  // https://flyingtulip.com/address-book/flying-tulip-address-book-prod.json
   "ftusd-flying-tulip": {
-    aggregateContracts: [{ chain: "ethereum" }, { chain: "sonic" }],
+    aggregateContracts: [{ chain: "ethereum" }, { chain: "sonic" }, { chain: "bsc" }],
   },
   // Reviewed 2026-11-22: Ethereum CCIP LockRelease escrows apyUSD for Base,
   // BNB, Monad (reciprocally peer-verified at blocks 26471570/124473582) and

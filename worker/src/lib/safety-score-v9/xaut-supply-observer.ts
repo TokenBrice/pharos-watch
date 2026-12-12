@@ -1,7 +1,7 @@
 import { sha256HexFromBytes } from "@shared/lib/sha256";
 import type { XautLockMintObservation, XautRepresentationGroupSupplyAttributionV2 } from "@shared/types/safety-score-v9-supply-attribution";
 import { throwIfAborted } from "../abort";
-import { decodeNonZeroAddressWord } from "../evm-abi-codec";
+import { decodeNonZeroAddressWord, decodeStrictAddressWord } from "../evm-abi-codec";
 import { getChainRpc, hasRegistryRpc, type ChainRpcConfig } from "../chain-registry";
 import { fetchTextWithRetry } from "../fetch-retry";
 import {
@@ -14,6 +14,7 @@ import {
 import {
   DECIMALS_SELECTOR,
   encodeBalanceOfCallData,
+  encodeUint256,
   TOTAL_SUPPLY_SELECTOR,
 } from "../evm-selectors";
 import { tryParseJson } from "../json-parse";
@@ -122,16 +123,6 @@ const DEFAULT_DEPENDENCIES: XautObserverDependencies = {
   fetchTetherTransparencyText,
 };
 
-function rpcOptions(
-  chainRpcs: Map<string, ChainRpcConfig>,
-  signal?: AbortSignal,
-) {
-  return safetyScoreV9EvmObservationOptions({
-    chainRpcs,
-    signal,
-  });
-}
-
 function parseTimestampSec(value: unknown): number | null {
   const parsed =
     typeof value === "number"
@@ -198,8 +189,7 @@ export function parseXautTransparencyDisclosure(
   );
   if (xautRows.length !== 1) return null;
   const xautRow = xautRows[0]!;
-  const sourceTimestampSec = parseTimestampSec(xautRow.id);
-  if (!Array.isArray(xautRow.blockChains) || sourceTimestampSec === null) {
+  if (!Array.isArray(xautRow.blockChains)) {
     return null;
   }
   const ethereumRows = xautRow.blockChains.filter(
@@ -212,7 +202,15 @@ export function parseXautTransparencyDisclosure(
         .toLowerCase() === "ethereum",
   );
   if (ethereumRows.length !== 1) return null;
-  const ethereum = ethereumRows[0]!;
+  return parseXautEthereumDisclosure(xautRow.id, ethereumRows[0]!);
+}
+
+export function parseXautEthereumDisclosure(
+  timestamp: unknown,
+  ethereum: Record<string, unknown>,
+): XautTransparencyDisclosure | null {
+  const sourceTimestampSec = parseTimestampSec(timestamp);
+  if (sourceTimestampSec === null) return null;
   const totalAuthorizedRaw = parseSixDecimalRaw(
     ethereum.totalAuthorized,
   );
@@ -239,7 +237,7 @@ function reject(
   rejectionCode: XautSupplyAttributionRejectionCode,
   failedRouteId: string | null,
   rejectedSourceObservedAtSec: number | null = null,
-): XautSupplyAttributionObservationAttempt {
+): Extract<XautSupplyAttributionObservationAttempt, { status: "rejected" }> {
   return {
     status: "rejected",
     rejectionCode,
@@ -250,11 +248,9 @@ function reject(
 
 async function finalizedHeaderAtScoringClock(
   scoringClockSec: number,
-  chainRpcs: Map<string, ChainRpcConfig>,
+  options: ReturnType<typeof safetyScoreV9EvmObservationOptions>,
   dependencies: XautObserverDependencies,
-  signal?: AbortSignal,
 ): Promise<{ header: EvmBlockHeader; finalized: EvmBlockHeader } | null> {
-  const options = rpcOptions(chainRpcs, signal);
   const header = await dependencies.fetchEvmBlockHeader(
     XAUT_CANONICAL_CHAIN_ID,
     "finalized",
@@ -264,7 +260,7 @@ async function finalizedHeaderAtScoringClock(
   const pinned = await rewindEvmBlockHeaderToScoringClock({
     initialHeader: header,
     scoringClockSec,
-    signal,
+    signal: options.signal,
     fetchHeader: (blockNumber) => dependencies.fetchEvmBlockHeader(
       XAUT_CANONICAL_CHAIN_ID,
       blockNumber,
@@ -327,7 +323,68 @@ export async function observeXautRepresentationGroupSupplyAttributionAttempt(
   if (!disclosure) {
     return reject("transparency-payload-invalid", null);
   }
-  if (disclosure.sourceTimestampSec > input.scoringClockSec) {
+  const rejectedDisclosure = xautDisclosureRejection(disclosure, input.scoringClockSec);
+  if (rejectedDisclosure) return rejectedDisclosure;
+  const result = await readXautLockMintState({
+    scoringClockSec: input.scoringClockSec, chainRpcs: input.chainRpcs, signal: input.signal,
+  }, dependencies);
+  if (result.status === "rejected") return result;
+  const { state } = result;
+  const observation: XautLockMintObservation = {
+    ...state,
+    disclosure: {
+      sourceId: XAUT_TRANSPARENCY_SOURCE_ID,
+      sourceConfigDigest: transparencySource.configDigest,
+      sourceTimestampSec: disclosure.sourceTimestampSec,
+      responseSha256: dependencies.sha256HexFromBytes(
+        new TextEncoder().encode(transparencyText),
+      ),
+      totalAuthorizedRaw: disclosure.totalAuthorizedRaw,
+      notIssuedRaw: disclosure.notIssuedRaw,
+      quarantinedRaw: disclosure.quarantinedRaw,
+    },
+  };
+  const mismatch = xautReconciliationRejection(observation);
+  if (mismatch) return mismatch;
+
+  const attribution = deriveXautRepresentationGroupSupplyAttribution({
+    aggregateSupplyUsd: input.aggregateSupplyUsd,
+    registryFingerprint: input.registryFingerprint,
+    scoringClockSec: input.scoringClockSec,
+    observation,
+  });
+  return attribution
+    ? { status: "accepted", attribution }
+    : reject("packet-reconciliation-failed", null);
+}
+
+export function xautReconciliationRejection(observation: XautLockMintObservation) {
+  const { disclosure } = observation;
+  if (
+    !xautCirculatingLiabilityReconciles({
+      canonicalTotalSupplyRaw: BigInt(observation.canonicalTotalSupplyRaw),
+      treasuryBalanceRaw: BigInt(observation.treasuryBalanceRaw),
+      disclosedTotalAuthorizedRaw: BigInt(disclosure.totalAuthorizedRaw),
+      disclosedNotIssuedRaw: BigInt(disclosure.notIssuedRaw),
+    })
+  ) {
+    return reject(
+      "transparency-onchain-mismatch",
+      XAUT_CANONICAL_ROUTE_ID,
+    );
+  }
+
+  if (xautLockMintIdentityValidationError(observation)) {
+    return reject(
+      "deployment-identity-mismatch",
+      XAUT_CANONICAL_ROUTE_ID,
+    );
+  }
+  return null;
+}
+
+export function xautDisclosureRejection(disclosure: XautTransparencyDisclosure, scoringClockSec: number) {
+  if (disclosure.sourceTimestampSec > scoringClockSec) {
     return reject(
       "transparency-clock-skew",
       null,
@@ -335,7 +392,7 @@ export async function observeXautRepresentationGroupSupplyAttributionAttempt(
     );
   }
   if (
-    input.scoringClockSec - disclosure.sourceTimestampSec >
+    scoringClockSec - disclosure.sourceTimestampSec >
     XAUT_DISCLOSURE_MAX_AGE_SEC
   ) {
     return reject(
@@ -347,13 +404,32 @@ export async function observeXautRepresentationGroupSupplyAttributionAttempt(
   if (BigInt(disclosure.quarantinedRaw) !== 0n) {
     return reject("transparency-liability-state-invalid", null);
   }
+  return null;
+}
+
+type XautLockMintState = Omit<XautLockMintObservation, "disclosure">;
+
+// Raw pinned observations only. The production observer gates the issuer clock before
+// any RPC and must still reconcile the disclosure and verify both contract identities.
+export async function readXautLockMintState(
+  input: {
+    scoringClockSec: number;
+    chainRpcs: Map<string, ChainRpcConfig>;
+    signal?: AbortSignal;
+    beforeRequest?: (url: string) => boolean;
+    /** Diagnostic-only peer IDs. Production reads just the six reviewed quantities and identities. */
+    peerEids?: readonly number[];
+  },
+  dependencies: XautObserverDependencies = DEFAULT_DEPENDENCIES,
+): Promise<{
+  status: "observed"; state: XautLockMintState; peers: Record<number, string | null>;
+} | ReturnType<typeof reject>> {
   throwIfAborted(input.signal);
-  const pin = await finalizedHeaderAtScoringClock(
-    input.scoringClockSec,
-    input.chainRpcs,
-    dependencies,
-    input.signal,
-  );
+  const rpcOptions = {
+    ...safetyScoreV9EvmObservationOptions({ chainRpcs: input.chainRpcs, signal: input.signal }),
+    ...(input.beforeRequest ? { beforeRequest: input.beforeRequest } : {}),
+  };
+  const pin = await finalizedHeaderAtScoringClock(input.scoringClockSec, rpcOptions, dependencies);
   if (!pin) return reject("finalized-block-unavailable", null);
   const blockHeader = pin.header;
   if (
@@ -364,7 +440,7 @@ export async function observeXautRepresentationGroupSupplyAttributionAttempt(
   }
 
   const options = {
-    ...rpcOptions(input.chainRpcs, input.signal),
+    ...rpcOptions,
     stateBlockHash: blockHeader.hash,
     recentStatePin: { chainId: XAUT_CANONICAL_CHAIN_ID, header: blockHeader,
       finalized: pin.finalized, observedAtSec: input.scoringClockSec,
@@ -409,6 +485,15 @@ export async function observeXautRepresentationGroupSupplyAttributionAttempt(
       allowFailure: false,
     },
   ];
+  const peerOffset = calls.length;
+  for (const eid of input.peerEids ?? []) {
+    calls.push({
+      label: `adapter-peer-${eid}`,
+      target: XAUT0_ADAPTER_ADDRESS,
+      callData: `0xbb0b6a53${encodeUint256(eid)}`, // peers(uint32)
+      allowFailure: true,
+    });
+  }
   const [results, canonicalRuntimeCode, canonicalImplementationSlot] =
     await Promise.all([
       dependencies.fetchEvmMulticall3Aggregate3AtBlock(
@@ -523,21 +608,7 @@ export async function observeXautRepresentationGroupSupplyAttributionAttempt(
   ) {
     return reject("finalized-block-unavailable", null);
   }
-  if (
-    !xautCirculatingLiabilityReconciles({
-      canonicalTotalSupplyRaw,
-      treasuryBalanceRaw,
-      disclosedTotalAuthorizedRaw: BigInt(disclosure.totalAuthorizedRaw),
-      disclosedNotIssuedRaw: BigInt(disclosure.notIssuedRaw),
-    })
-  ) {
-    return reject(
-      "transparency-onchain-mismatch",
-      XAUT_CANONICAL_ROUTE_ID,
-    );
-  }
-
-  const observation: XautLockMintObservation = {
+  const state: XautLockMintState = {
     chainId: XAUT_CANONICAL_CHAIN_ID,
     canonicalTokenAddress: XAUT_CANONICAL_TOKEN_ADDRESS,
     adapterAddress: XAUT0_ADAPTER_ADDRESS,
@@ -561,32 +632,11 @@ export async function observeXautRepresentationGroupSupplyAttributionAttempt(
       dependencies.sha256HexFromBytes(adapterImplementationBytes),
     adapterTokenAddress,
     adapterEndpointAddress,
-    disclosure: {
-      sourceId: XAUT_TRANSPARENCY_SOURCE_ID,
-      sourceConfigDigest: transparencySource.configDigest,
-      sourceTimestampSec: disclosure.sourceTimestampSec,
-      responseSha256: dependencies.sha256HexFromBytes(
-        new TextEncoder().encode(transparencyText),
-      ),
-      totalAuthorizedRaw: disclosure.totalAuthorizedRaw,
-      notIssuedRaw: disclosure.notIssuedRaw,
-      quarantinedRaw: disclosure.quarantinedRaw,
-    },
   };
-  if (xautLockMintIdentityValidationError(observation)) {
-    return reject(
-      "deployment-identity-mismatch",
-      XAUT_CANONICAL_ROUTE_ID,
-    );
-  }
-
-  const attribution = deriveXautRepresentationGroupSupplyAttribution({
-    aggregateSupplyUsd: input.aggregateSupplyUsd,
-    registryFingerprint: input.registryFingerprint,
-    scoringClockSec: input.scoringClockSec,
-    observation,
+  const peers: Record<number, string | null> = {};
+  input.peerEids?.forEach((eid, index) => {
+    const result = results[peerOffset + index];
+    peers[eid] = result?.success ? decodeStrictAddressWord(result.returnData) : null;
   });
-  return attribution
-    ? { status: "accepted", attribution }
-    : reject("packet-reconciliation-failed", null);
+  return { status: "observed", state, peers };
 }

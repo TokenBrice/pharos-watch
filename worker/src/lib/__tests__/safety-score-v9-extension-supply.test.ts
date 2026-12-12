@@ -22,9 +22,9 @@ import {
 import { ReviewEvidenceBuilder } from "@shared/lib/safety-score-v9/review-evidence";
 import {
   buildSafetyScoreV9SupplyAdmission,
-  buildSafetyScoreV9SupplyReview,
+  buildSafetyScoreV9SupplyReview as buildSupplyReview,
   diagnoseSafetyScoreV9NullSupplyReviewOutcome,
-  safetyScoreV9RouteSupplyShare,
+  safetyScoreV9RouteSupplyShare as routeSupplyShare,
   V9_DEPLOYMENT_SUPPLY_SHARE_REQUIRES_REVIEWED_ESCROW,
 } from "../safety-score-v9/extension-supply";
 import { deploymentSupplyCensusTargets } from "../safety-score-v9/deployment-supply-census";
@@ -59,6 +59,29 @@ const ETH_ROUTE = {
   issuanceModel: "native-issuance", failureDomainKeys: ["chain:Ethereum"],
 } as unknown as BridgeRoutes[number];
 
+function deploymentRoute(destinationChain: string, contractAddress: string, reviewDisposition = "reviewed") {
+  return { id: `${destinationChain}:${contractAddress}`, destinationChain, contractAddress, reviewDisposition } as BridgeRoutes[number];
+}
+
+function nativeShareClasses(): BridgeRoutes {
+  return [ETH_ROUTE, { ...ETH_ROUTE, id: "ethereum:class-i" }].map((route) => ({ ...route, semantics: "native-mint" }));
+}
+
+type SupplyReview = NonNullable<ReturnType<typeof buildSupplyReview>>;
+
+function expectCompletePartition(review: SupplyReview) {
+  expect(review.selectedRouteSupplyShare).toBe(1);
+  expect(review.unknownRouteSupplyShare).toBe(0);
+  expect(review.unreviewedRouteSupplyShare).toBe(0);
+}
+
+function expectAmbiguousChain(review: SupplyReview, chain: string) {
+  expect(review.selectedBridgeRoutes).toEqual([{
+    deploymentRouteKey: `ambiguous-chain:alpha:${chain}`, supplyUsd: 100, supplyShare: 1, reviewState: "unmatched",
+  }]);
+  expect(review.unknownRouteSupplyShare).toBe(1);
+}
+
 function deploymentPacketInput(
   assetId: string,
   deployments: ReturnType<typeof supplyRoute>[],
@@ -89,7 +112,7 @@ function xautGroupInput(groupUsd: number, routeIds: string[]): ReportCardsFixedI
 
 function adaptAlpha(
   bridgeRouteRisk: BridgeRouteRiskProfile,
-  review: ReturnType<typeof buildSafetyScoreV9SupplyReview>,
+  review: ReturnType<typeof buildSupplyReview>,
   clockSec: number,
   rows?: Record<string, { current: number }>,
   metaExtra: Record<string, unknown> = {},
@@ -101,6 +124,12 @@ function adaptAlpha(
 }
 
 describe("buildSafetyScoreV9SupplyReview", () => {
+  function expectNativeCoverage(bridge: ReturnType<typeof adaptAlpha>) {
+    expect(bridge.review.status.applicability.state).toBe("not-applicable");
+    expect(bridge.controls).toEqual([]);
+    expect(bridge.review.diagnostics?.reviewedNativeCoverage.complete).toBe(true);
+  }
+
   it("classifies null-review producer outcomes without synthesizing supply", () => {
     const base = {
       activeAssetIds: ["alpha"], aggregateCirculatingById: {},
@@ -110,15 +139,17 @@ describe("buildSafetyScoreV9SupplyReview", () => {
     const withPatch = (patch: Record<string, unknown>) => ({ ...base, ...patch }) as unknown as ReportCardsFixedInput;
     const diagnose = (fixedInput: ReportCardsFixedInput, bridgeObservationState: "missing" | "stale" | "bounded-unknown" | "known", chainInputStale = false) =>
       diagnoseSafetyScoreV9NullSupplyReviewOutcome({ fixedInput, assetId: fixedInput.activeAssetIds[0]!, bridgeObservationState, reviewRouteCount: 2, chainInputStale });
+    const ambiguous = { state: "ambiguous-route-join", responsibility: "integration-missing" };
+    const noRows = { chainRowCount: 0, canonicalizationFailureCount: 0, reviewRouteCount: 2, attributionRejectionCode: null };
 
     expect(diagnose(base, "missing")).toEqual({
       state: "missing-profile", responsibility: "integration-missing",
       chainRowCount: 2, canonicalizationFailureCount: 1, reviewRouteCount: 2, attributionRejectionCode: null,
     });
-    expect(diagnose(base, "bounded-unknown")).toMatchObject({ state: "ambiguous-route-join", responsibility: "integration-missing" });
+    expect(diagnose(base, "bounded-unknown")).toMatchObject(ambiguous);
     expect(diagnose(withPatch({
       supplyAttributionJournalById: { alpha: [{ completedAtSec: 9_900, admissionCode: "supply-attribution.admission.rejected-route-inventory", rejectionCode: "route-inventory-unavailable" }] },
-    }), "bounded-unknown")).toMatchObject({ state: "ambiguous-route-join", responsibility: "integration-missing", attributionRejectionCode: "route-inventory-unavailable" });
+    }), "bounded-unknown")).toMatchObject({ ...ambiguous, attributionRejectionCode: "route-inventory-unavailable" });
     expect(diagnose(base, "stale")).toMatchObject({ state: "stale-review", responsibility: "producer-failed" });
 
     expect(diagnose(withPatch({
@@ -136,20 +167,16 @@ describe("buildSafetyScoreV9SupplyReview", () => {
     const missingGeneration = withPatch({ activeAssetIds: ["wm-m0"], chainCirculatingById: { "wm-m0": {} } });
     expect(diagnose(missingGeneration, "bounded-unknown")).toEqual({
       state: "generation-outcome-missing", responsibility: "producer-failed",
-      chainRowCount: 0, canonicalizationFailureCount: 0, reviewRouteCount: 2, attributionRejectionCode: null,
+      ...noRows,
     });
 
+    const address = "0x437cc33344a0b27a429f795ff6b469c72698b291";
     expect(diagnose({
       ...missingGeneration,
-      safetyScoreV9SupplyAttributionById: {
-        "wm-m0": {
-          model: "reviewed-deployment-unit-partition-v1",
-          deployments: [supplyRoute("ethereum:0x437cc33344a0b27a429f795ff6b469c72698b291", "ethereum", "0x437cc33344a0b27a429f795ff6b469c72698b291", 100)],
-        },
-      },
+      ...deploymentPacketInput("wm-m0", [supplyRoute(`ethereum:${address}`, "ethereum", address, 100)]),
       supplyAttributionJournalById: { "wm-m0": [{ completedAtSec: 9_900, admissionCode: "supply-attribution.admission.accepted" }] },
     } as unknown as ReportCardsFixedInput, "bounded-unknown")).toMatchObject({
-      state: "ambiguous-route-join", responsibility: "integration-missing", attributionRejectionCode: null,
+      ...ambiguous, attributionRejectionCode: null,
     });
 
     const wmRejected = (admissionCode: string, rejectionCode: string) => ({
@@ -158,18 +185,18 @@ describe("buildSafetyScoreV9SupplyReview", () => {
     }) as unknown as ReportCardsFixedInput;
     expect(diagnose(wmRejected("supply-attribution.admission.rejected-upstream", "chain-rpc-unavailable"), "bounded-unknown")).toEqual({
       state: "attribution-rpc-rejection", responsibility: "producer-failed",
-      chainRowCount: 0, canonicalizationFailureCount: 0, reviewRouteCount: 2, attributionRejectionCode: "chain-rpc-unavailable",
+      ...noRows, attributionRejectionCode: "chain-rpc-unavailable",
     });
     for (const rejectionCode of ["deployment-identity-unavailable", "deployment-identity-authored-withholding"]) {
       expect(diagnose(wmRejected("supply-attribution.admission.rejected-identity-drift", rejectionCode), "bounded-unknown")).toMatchObject({
-        state: "ambiguous-route-join", responsibility: "integration-missing", attributionRejectionCode: rejectionCode,
+        ...ambiguous, attributionRejectionCode: rejectionCode,
       });
     }
 
     // No per-chain rows, no runtime partition owed, nothing rejected: cause is absent partition.
     expect(diagnose(withPatch({ chainCirculatingById: { alpha: {} } }), "bounded-unknown")).toEqual({
       state: "unpartitioned-aggregate", responsibility: "integration-missing",
-      chainRowCount: 0, canonicalizationFailureCount: 0, reviewRouteCount: 2, attributionRejectionCode: null,
+      ...noRows,
     });
   });
 
@@ -179,32 +206,25 @@ describe("buildSafetyScoreV9SupplyReview", () => {
     const fixedInput = deploymentPacketInput(
       "wm-m0", wmProfile.routes!.map((r) => supplyRoute(r.id, r.destinationChain, r.contractAddress, supplyUsdByChain[r.destinationChain]!)),
     );
-    const review = buildSafetyScoreV9SupplyReview(fixedInput, "wm-m0", wmProfile)!;
+    const review = buildSupplyReview(fixedInput, "wm-m0", wmProfile)!;
     expect(review.selectedBridgeRoutes).toHaveLength(5);
-    expect(review.selectedRouteSupplyShare).toBe(1);
-    expect(review.unknownRouteSupplyShare).toBe(0);
-    expect(review.unreviewedRouteSupplyShare).toBe(0);
+    expectCompletePartition(review);
     expect(review.selectedBridgeRoutes.find((r) => r.deploymentRouteKey.startsWith("plume:")))
       .toMatchObject({ supplyUsd: 0, supplyShare: 0, reviewState: "selected-reviewed" });
   });
 
   it("keeps same-chain contracts separate when direct route identity is available", () => {
-    const routes = [ADDR_1, ADDR_2].map((addr) => ({
-      id: `ethereum:${addr}`, destinationChain: "ethereum", contractAddress: addr, reviewDisposition: "reviewed",
-    })) as unknown as BridgeRoutes;
+    const routes = [ADDR_1, ADDR_2].map((addr) => deploymentRoute("ethereum", addr));
     const fixedInput = deploymentPacketInput("alpha", routes.map((r, i) => supplyRoute(r.id, "ethereum", r.contractAddress, i === 0 ? 60 : 40)));
-    const review = buildSafetyScoreV9SupplyReview(fixedInput, "alpha", profile(routes))!;
+    const review = buildSupplyReview(fixedInput, "alpha", profile(routes))!;
     expect(review.selectedBridgeRoutes.map((r) => r.deploymentRouteKey)).toEqual(routes.map((r) => r.id));
     expect(review.selectedBridgeRoutes.map((r) => r.supplyShare)).toEqual([0.6, 0.4]);
   });
 
   it("fails closed when a direct packet is partial or mismatched", () => {
-    const routes = [
-      ETH_ROUTE,
-      { id: `base:${ADDR_2}`, destinationChain: "base", contractAddress: ADDR_2, reviewDisposition: "reviewed" } as unknown as BridgeRoutes[number],
-    ];
+    const routes = [ETH_ROUTE, deploymentRoute("base", ADDR_2)];
     const fixedInput = deploymentPacketInput("alpha", [supplyRoute(ETH_ROUTE.id, "ethereum", "native", 100)], { ethereum: { current: 100 } });
-    expect(buildSafetyScoreV9SupplyReview(fixedInput, "alpha", profile(routes))).toBeNull();
+    expect(buildSupplyReview(fixedInput, "alpha", profile(routes))).toBeNull();
   });
 
   it.each(["duplicate-route", "wrong-chain", "wrong-contract"] as const)(
@@ -216,27 +236,27 @@ describe("buildSafetyScoreV9SupplyReview", () => {
       ];
       const deployments = [supplyRoute("ethereum:native", "ethereum", "native", 60), supplyRoute("base:0x02", "base", "0x02", 40)];
       const fixed = deploymentPacketInput("alpha", deployments);
-      expect(buildSafetyScoreV9SupplyReview(fixed, "alpha", profile(routes))?.selectedBridgeRoutes).toMatchObject([
+      expect(buildSupplyReview(fixed, "alpha", profile(routes))?.selectedBridgeRoutes).toMatchObject([
         { deploymentRouteKey: "base:0x02", supplyShare: 0.4 },
         { deploymentRouteKey: "ethereum:native", supplyShare: 0.6 },
       ]);
       if (mutation === "duplicate-route") deployments[1] = { ...deployments[0]!, currentSupplyUsd: 40 };
       else if (mutation === "wrong-chain") deployments[1]!.chainId = "arbitrum";
       else deployments[1]!.contractAddress = "0x03";
-      expect(buildSafetyScoreV9SupplyReview(fixed, "alpha", profile(routes))).toBeNull();
+      expect(buildSupplyReview(fixed, "alpha", profile(routes))).toBeNull();
     },
   );
 
   it("reports an unreviewed deployment route as unresolved instead of reviewed supply", () => {
     const routes = [
       { ...ETH_ROUTE, destinationChain: "ethereum", contractAddress: "native" },
-      { id: `base:${ADDR_2}`, destinationChain: "base", contractAddress: ADDR_2, reviewDisposition: "unreviewed" },
-    ] as unknown as BridgeRoutes;
+      deploymentRoute("base", ADDR_2, "unreviewed"),
+    ];
     const fixed = deploymentPacketInput("alpha", [
       supplyRoute("ethereum:native", "ethereum", "native", 60),
       supplyRoute(`base:${ADDR_2}`, "base", ADDR_2, 40),
     ]);
-    const review = buildSafetyScoreV9SupplyReview(fixed, "alpha", profile(routes))!;
+    const review = buildSupplyReview(fixed, "alpha", profile(routes))!;
     expect(review.selectedBridgeRoutes).toEqual([
       { deploymentRouteKey: `base:${ADDR_2}`, supplyUsd: 40, supplyShare: 0.4, reviewState: "selected-unresolved" },
       { deploymentRouteKey: "ethereum:native", supplyUsd: 60, supplyShare: 0.6, reviewState: "selected-reviewed", reviewedRouteKind: "native" },
@@ -247,8 +267,8 @@ describe("buildSafetyScoreV9SupplyReview", () => {
   });
 
   it("returns null without supply rows and without routes on a multi-chain asset", () => {
-    expect(buildSafetyScoreV9SupplyReview(fixedInputStub({}), "alpha", undefined)).toBeNull();
-    expect(buildSafetyScoreV9SupplyReview(fixedInputStub({ ethereum: { current: 60 }, tron: { current: 40 } }), "alpha", undefined)).toBeNull();
+    expect(buildSupplyReview(fixedInputStub({}), "alpha", undefined)).toBeNull();
+    expect(buildSupplyReview(fixedInputStub({ ethereum: { current: 60 }, tron: { current: 40 } }), "alpha", undefined)).toBeNull();
   });
 
   it("does not substitute yzUSD chain rows for aggregate-only syzUSD supply", () => {
@@ -260,11 +280,11 @@ describe("buildSafetyScoreV9SupplyReview", () => {
       },
     } as unknown as ReportCardsFixedInput;
     expect(safetyScoreV9ChainRows(fixedInput, "syzusd-yuzu")).toEqual({});
-    expect(buildSafetyScoreV9SupplyReview(fixedInput, "syzusd-yuzu", syzusdRiskReview.bridgeRouteRisk as BridgeRouteRiskProfile)).toBeNull();
+    expect(buildSupplyReview(fixedInput, "syzusd-yuzu", syzusdRiskReview.bridgeRouteRisk as BridgeRouteRiskProfile)).toBeNull();
   });
 
   it("reconciles per-chain supply onto single reviewed routes and buckets the rest", () => {
-    const review = buildSafetyScoreV9SupplyReview(
+    const review = buildSupplyReview(
       fixedInputStub({ ethereum: { current: 60 }, tron: { current: 25 }, base: { current: 15 } }),
       "alpha",
       profile([ETH_ROUTE, { id: "tron:bridge", reviewDisposition: "unreviewed" } as unknown as BridgeRoutes[number]]),
@@ -277,13 +297,13 @@ describe("buildSafetyScoreV9SupplyReview", () => {
     expect(review.unknownRouteSupplyShare).toBeCloseTo(0.15, 6);
     expect(review.unreviewedRouteSupplyShare).toBeCloseTo(0.25, 6);
     expect(review.failureDomains).toContainEqual({ kind: "bridge-route", key: "chain:Ethereum" });
-    expect(safetyScoreV9RouteSupplyShare(review, "ethereum:native")).toBeCloseTo(0.6, 6);
-    expect(safetyScoreV9RouteSupplyShare(review, "unknown:route")).toBeNull();
-    expect(safetyScoreV9RouteSupplyShare(null, "ethereum:native")).toBeNull();
+    expect(routeSupplyShare(review, "ethereum:native")).toBeCloseTo(0.6, 6);
+    expect(routeSupplyShare(review, "unknown:route")).toBeNull();
+    expect(routeSupplyShare(null, "ethereum:native")).toBeNull();
   });
 
   it("collapses a two-route chain aggregate into one chain-level unmatched row", () => {
-    const review = buildSafetyScoreV9SupplyReview(
+    const review = buildSupplyReview(
       fixedInputStub({ tempo: { current: 100 } }),
       "alpha",
       profile([
@@ -291,12 +311,11 @@ describe("buildSafetyScoreV9SupplyReview", () => {
         { id: "tempo:0x20c000000000000000000000383a23bacb546ab9", reviewDisposition: "unresolved" },
       ] as unknown as BridgeRoutes),
     )!;
-    expect(review.selectedBridgeRoutes).toEqual([{ deploymentRouteKey: "ambiguous-chain:alpha:tempo", supplyUsd: 100, supplyShare: 1, reviewState: "unmatched" }]);
-    expect(review.unknownRouteSupplyShare).toBe(1);
+    expectAmbiguousChain(review, "tempo");
   });
 
   it("normalizes captured display names to route chain ids", () => {
-    const review = buildSafetyScoreV9SupplyReview(
+    const review = buildSupplyReview(
       fixedInputStub({ Ethereum: { current: 60 }, "OP Mainnet": { current: 25 }, BSC: { current: 15 } }),
       "alpha",
       profile([
@@ -311,11 +330,10 @@ describe("buildSafetyScoreV9SupplyReview", () => {
   });
 
   it("keeps chains with multiple route rows unknown rather than splitting supply", () => {
-    const review = buildSafetyScoreV9SupplyReview(
+    const review = buildSupplyReview(
       fixedInputStub({ ethereum: { current: 100 } }), "alpha", profile([ETH_ROUTE, { ...ETH_ROUTE, id: "ethereum:wormhole" }]),
     )!;
-    expect(review.selectedBridgeRoutes).toEqual([{ deploymentRouteKey: "ambiguous-chain:alpha:ethereum", reviewState: "unmatched", supplyShare: 1, supplyUsd: 100 }]);
-    expect(review.unknownRouteSupplyShare).toBe(1);
+    expectAmbiguousChain(review, "ethereum");
   });
 
   it("resolves an exact canonical native partition like the same reviewed asset without rows", () => {
@@ -324,7 +342,7 @@ describe("buildSafetyScoreV9SupplyReview", () => {
     const contracts = [{ chain: "ethereum", address: "0x01" }];
     const meta = { id: "alpha", bridgeRouteRisk, contracts } as unknown as V9ExtensionRegistryMeta;
     const rows = { Ethereum: { current: 100 } };
-    const review = buildSafetyScoreV9SupplyReview(fixedInputStub(rows), "alpha", bridgeRouteRisk, { meta })!;
+    const review = buildSupplyReview(fixedInputStub(rows), "alpha", bridgeRouteRisk, { meta })!;
     const exact = adaptAlpha(bridgeRouteRisk, review, clockSec, rows, { contracts });
     const absent = adaptAlpha(bridgeRouteRisk, null, clockSec, undefined, { contracts });
 
@@ -332,12 +350,10 @@ describe("buildSafetyScoreV9SupplyReview", () => {
       selectedRouteSupplyShare: 1, unknownRouteSupplyShare: 0, unreviewedRouteSupplyShare: 0,
       selectedBridgeRoutes: [{ supplyUsd: 100, supplyShare: 1, reviewState: "selected-reviewed", reviewedRouteKind: "native" }],
     });
-    expect(exact.review.status.applicability.state).toBe("not-applicable");
+    expectNativeCoverage(exact);
     expect(exact.review.status.applicability.state).toBe(absent.review.status.applicability.state);
-    expect(exact.controls).toEqual([]);
-    expect(exact.review.diagnostics?.reviewedNativeCoverage.complete).toBe(true);
 
-    const foreign = buildSafetyScoreV9SupplyReview(fixedInputStub({ Base: { current: 100 } }), "alpha", bridgeRouteRisk, { meta })!;
+    const foreign = buildSupplyReview(fixedInputStub({ Base: { current: 100 } }), "alpha", bridgeRouteRisk, { meta })!;
     const foreignBridge = adaptAlpha(bridgeRouteRisk, foreign, clockSec, undefined, { contracts });
     expect(foreign.unknownRouteSupplyShare).toBe(1);
     expect(foreignBridge.controls).toMatchObject([{ deploymentKey: "unmatched-chain:alpha:base", materialSupplyShare: 1 }]);
@@ -346,19 +362,17 @@ describe("buildSafetyScoreV9SupplyReview", () => {
 
   it("attributes same-chain reviewed native share classes without inventing a within-chain split", () => {
     const clockSec = v9TestClockSec();
-    const bridgeRouteRisk = reviewedProfile([{ ...ETH_ROUTE, semantics: "native-mint" }, { ...ETH_ROUTE, id: "ethereum:class-i", semantics: "native-mint" }], clockSec);
+    const bridgeRouteRisk = reviewedProfile(nativeShareClasses(), clockSec);
     const rows = { Ethereum: { current: 100 } };
-    const review = buildSafetyScoreV9SupplyReview(fixedInputStub(rows), "alpha", bridgeRouteRisk)!;
+    const review = buildSupplyReview(fixedInputStub(rows), "alpha", bridgeRouteRisk)!;
     const bridge = adaptAlpha(bridgeRouteRisk, review, clockSec, rows);
 
     expect(review.selectedBridgeRoutes).toMatchObject([{ supplyUsd: 100, supplyShare: 1, reviewState: "selected-reviewed", reviewedRouteKind: "native" }]);
     expect(review.unknownRouteSupplyShare).toBe(0);
     expect(review.selectedRouteSupplyShare).toBe(1);
-    expect(safetyScoreV9RouteSupplyShare(review, "ethereum:native")).toBeNull();
-    expect(safetyScoreV9RouteSupplyShare(review, "ethereum:class-i")).toBeNull();
-    expect(bridge.review.status.applicability.state).toBe("not-applicable");
-    expect(bridge.controls).toEqual([]);
-    expect(bridge.review.diagnostics?.reviewedNativeCoverage.complete).toBe(true);
+    expect(routeSupplyShare(review, "ethereum:native")).toBeNull();
+    expect(routeSupplyShare(review, "ethereum:class-i")).toBeNull();
+    expectNativeCoverage(bridge);
   });
 
   it.each(["bridge", "unreviewed"] as const)(
@@ -369,11 +383,10 @@ describe("buildSafetyScoreV9SupplyReview", () => {
         ? { ...ETH_ROUTE, id: "ethereum:bridge", routeClass: "third-party", issuanceModel: "wrapped-representation", semantics: "lock-mint", riskTier: "external-lock-mint" }
         : { ...ETH_ROUTE, id: "ethereum:unreviewed", semantics: "native-mint", reviewDisposition: "unreviewed" };
       const bridgeRouteRisk = reviewedProfile([{ ...ETH_ROUTE, semantics: "native-mint" }, candidate] as BridgeRoutes, clockSec);
-      const review = buildSafetyScoreV9SupplyReview(fixedInputStub({ Ethereum: { current: 100 } }), "alpha", bridgeRouteRisk)!;
+      const review = buildSupplyReview(fixedInputStub({ Ethereum: { current: 100 } }), "alpha", bridgeRouteRisk)!;
       const bridge = adaptAlpha(bridgeRouteRisk, review, clockSec);
 
-      expect(review.unknownRouteSupplyShare).toBe(1);
-      expect(review.selectedBridgeRoutes).toEqual([{ deploymentRouteKey: "ambiguous-chain:alpha:ethereum", supplyUsd: 100, supplyShare: 1, reviewState: "unmatched" }]);
+      expectAmbiguousChain(review, "ethereum");
       expect(bridge.controls).toContainEqual(expect.objectContaining({
         deploymentKey: "ambiguous-chain:alpha:ethereum", materialSupplyShare: 1, authority: expect.objectContaining({ model: "unknown" }),
       }));
@@ -384,19 +397,18 @@ describe("buildSafetyScoreV9SupplyReview", () => {
 
   it("does not use native share-class labels to erase a referenced bridge control", () => {
     const bridgeRouteRisk = {
-      ...profile([{ ...ETH_ROUTE, semantics: "native-mint" }, { ...ETH_ROUTE, id: "ethereum:class-i", semantics: "native-mint" }]),
+      ...profile(nativeShareClasses()),
       controls: [{ routeRefs: ["ethereum:class-i"], capabilities: ["bridge-mint"] }],
     } as unknown as BridgeRouteRiskProfile;
-    const review = buildSafetyScoreV9SupplyReview(fixedInputStub({ Ethereum: { current: 100 } }), "alpha", bridgeRouteRisk)!;
-    expect(review.selectedBridgeRoutes).toEqual([{ deploymentRouteKey: "ambiguous-chain:alpha:ethereum", supplyUsd: 100, supplyShare: 1, reviewState: "unmatched" }]);
+    const review = buildSupplyReview(fixedInputStub({ Ethereum: { current: 100 } }), "alpha", bridgeRouteRisk)!;
+    expectAmbiguousChain(review, "ethereum");
     expect(review.selectedRouteSupplyShare).toBe(0);
-    expect(review.unknownRouteSupplyShare).toBe(1);
   });
 
   it("pools uncanonicalized labels and scopes unmatched failure domains to the asset", () => {
     const fixed = fixedInputStub({ ethereum: { current: 80 }, "Future Chain": { current: 12 }, future_chain: { current: 8 } });
-    const alpha = buildSafetyScoreV9SupplyReview(fixed, "alpha", profile([ETH_ROUTE]))!;
-    const beta = buildSafetyScoreV9SupplyReview({ ...fixed, chainCirculatingById: { beta: fixed.chainCirculatingById.alpha } }, "beta", profile([ETH_ROUTE]))!;
+    const alpha = buildSupplyReview(fixed, "alpha", profile([ETH_ROUTE]))!;
+    const beta = buildSupplyReview({ ...fixed, chainCirculatingById: { beta: fixed.chainCirculatingById.alpha } }, "beta", profile([ETH_ROUTE]))!;
 
     expect(alpha.selectedBridgeRoutes.find((r) => r.reviewState === "unmatched")).toEqual({
       deploymentRouteKey: "unmatched-chain-label-pool:alpha", reviewState: "unmatched", supplyShare: 0.2, supplyUsd: 20,
@@ -423,7 +435,7 @@ describe("buildSafetyScoreV9SupplyReview", () => {
       aggregateCirculatingById: { "xaut-tether": { circulating: { peggedGOLD: aggregateSupplyUsd }, observedAtSec: 1_774_000_000 } },
       safetyScoreV9SupplyAttributionById: { "xaut-tether": partition! },
     } as unknown as ReportCardsFixedInput;
-    const review = buildSafetyScoreV9SupplyReview(fixedInput, "xaut-tether", xautProfile)!;
+    const review = buildSupplyReview(fixedInput, "xaut-tether", xautProfile)!;
     expect(review.selectedBridgeRoutes).toHaveLength(2);
     expect(review.selectedBridgeRoutes).toContainEqual(expect.objectContaining({
       deploymentRouteKey: XAUT_ETH_ROUTE, reviewState: "selected-reviewed", reviewedRouteKind: "native",
@@ -431,9 +443,7 @@ describe("buildSafetyScoreV9SupplyReview", () => {
     expect(review.selectedBridgeRoutes).toContainEqual(expect.objectContaining({
       deploymentRouteKey: XAUT_GROUP_KEY, reviewState: "selected-reviewed", reviewedRouteKind: "controlled",
     }));
-    expect(review.selectedRouteSupplyShare).toBe(1);
-    expect(review.unknownRouteSupplyShare).toBe(0);
-    expect(review.unreviewedRouteSupplyShare).toBe(0);
+    expectCompletePartition(review);
     expect(review.selectedBridgeRoutes.reduce((sum, r) => sum + r.supplyUsd, 0)).toBe(aggregateSupplyUsd);
     expect(review.selectedBridgeRoutes.filter((r) => r.deploymentRouteKey.includes("xaut0-omnichain"))).toHaveLength(1);
     expect(review.failureDomains).toEqual(XAUT_DOMAINS.map((key) => ({ kind: "bridge-route", key })));
@@ -443,7 +453,7 @@ describe("buildSafetyScoreV9SupplyReview", () => {
     [9.99, "selected-reviewed", 1, 0],
     [10, "selected-unresolved", 0.9, 0.1],
   ] as const)("classifies a representation group with %s percent supply at the materiality boundary", (groupUsd, reviewState, selectedShare, unreviewedShare) => {
-    const review = buildSafetyScoreV9SupplyReview(xautGroupInput(groupUsd, xautGroupRouteIds()), "xaut-tether", xautProfile)!;
+    const review = buildSupplyReview(xautGroupInput(groupUsd, xautGroupRouteIds()), "xaut-tether", xautProfile)!;
     expect(review.selectedBridgeRoutes.find((r) => r.deploymentRouteKey.startsWith("representation-group:")))
       .toMatchObject({ reviewState, supplyShare: groupUsd / 100 });
     expect(review.selectedRouteSupplyShare).toBe(selectedShare);
@@ -452,7 +462,7 @@ describe("buildSafetyScoreV9SupplyReview", () => {
   });
 
   it("fails closed when a representation-group packet omits one reviewed route", () => {
-    expect(buildSafetyScoreV9SupplyReview(xautGroupInput(10, xautGroupRouteIds().slice(0, -1)), "xaut-tether", xautProfile)).toBeNull();
+    expect(buildSupplyReview(xautGroupInput(10, xautGroupRouteIds().slice(0, -1)), "xaut-tether", xautProfile)).toBeNull();
   });
 
   it("preserves the measured pool and emits one lapsed row when a representation-group member is retired", () => {
@@ -463,7 +473,7 @@ describe("buildSafetyScoreV9SupplyReview", () => {
     delete member.observedAt;
     delete member.sources;
     const input = { ...xautGroupInput(4.85, xautGroupRouteIds()), clockSec } as unknown as ReportCardsFixedInput;
-    const review = buildSafetyScoreV9SupplyReview(input, "xaut-tether", retired)!;
+    const review = buildSupplyReview(input, "xaut-tether", retired)!;
     expect(review.selectedBridgeRoutes.find((r) => r.deploymentRouteKey === XAUT_GROUP_KEY)?.supplyShare).toBeCloseTo(0.0485, 8);
     const adapted = adaptBridgeReview({ id: "xaut-tether", bridgeRouteRisk: retired } as unknown as V9ExtensionRegistryMeta, review, 2, new ReviewEvidenceBuilder("xaut-tether", clockSec), clockSec);
     expect(adapted.controls).toHaveLength(1);
@@ -483,6 +493,7 @@ describe("provider-origin HyperEVM supply identity", () => {
     ["feusd-felix", "0x02c6a2fa58cc01a18b8d9e00ea48d65e4df26c70"],
     ["usdxl-last", "0xca79db4b49f608ef54a5cb813fbed3a6387bc645"],
     ["usdm-monetrix", "0xe2d2959f89b6389deb624bf076fe7d9e5401f377"],
+    ["usdv-delpho", "0x8c6eb3c8d1fddc752684274fb4a3eb98dbe9cd26"],
   ] as const;
 
   const input = (assetId: string, label = "Hyperliquid L1"): ReportCardsFixedInput => ({
@@ -490,38 +501,39 @@ describe("provider-origin HyperEVM supply identity", () => {
     safetyScoreV9SupplyAttributionById: {},
   } as unknown as ReportCardsFixedInput);
 
-  const routes = (address: string): BridgeRoutes => [
-    ETH_ROUTE,
-    { ...ETH_ROUTE, id: `hyperevm:${address}`, routeClass: "canonical", issuanceModel: "bridge-representation" },
-    { ...ETH_ROUTE, id: "hyperliquid:core-token", routeClass: "canonical", issuanceModel: "bridge-representation" },
+  const canonicalRoute = (id: string): BridgeRoutes[number] => ({
+    ...ETH_ROUTE, id, routeClass: "canonical", issuanceModel: "bridge-representation",
+  });
+  const routes = (address: string) => [
+    ETH_ROUTE, canonicalRoute(`hyperevm:${address}`), canonicalRoute("hyperliquid:core-token"),
   ];
 
-  it.each(identities)("joins the provider EVM observation for %s without changing its amount", (assetId, address) => {
-    const fixed = input(assetId);
-    const review = buildSafetyScoreV9SupplyReview(fixed, assetId, profile(routes(address)))!;
-    expect(safetyScoreV9RouteSupplyShare(review, `hyperevm:${address}`)).toBe(0.2);
-    expect(safetyScoreV9RouteSupplyShare(review, "hyperliquid:core-token")).toBeNull();
-    expect(review.selectedBridgeRoutes.reduce((sum, r) => sum + r.supplyUsd, 0)).toBe(100);
-    expect(fixed.chainCirculatingById[assetId]!["Hyperliquid L1"]!.current).toBe(20);
-  });
-
-  it.each(identities)("also joins the raw SDK hyperliquid chain label for %s", (assetId, address) => {
-    const fixed = input(assetId, "hyperliquid");
-    const review = buildSafetyScoreV9SupplyReview(fixed, assetId, profile(routes(address)));
-    expect(safetyScoreV9RouteSupplyShare(review, `hyperevm:${address}`)).toBe(0.2);
-    expect(fixed.chainCirculatingById[assetId]!.hyperliquid!.current).toBe(20);
-  });
+  for (const [title, label] of [
+    ["joins the provider EVM observation for %s without changing its amount", "Hyperliquid L1"],
+    ["also joins the raw SDK hyperliquid chain label for %s", "hyperliquid"],
+  ] as const) {
+    it.each(identities)(title, (assetId, address) => {
+      const fixed = input(assetId, label);
+      const review = buildSupplyReview(fixed, assetId, profile(routes(address)))!;
+      expect(routeSupplyShare(review, `hyperevm:${address}`)).toBe(0.2);
+      if (label === "Hyperliquid L1") {
+        expect(routeSupplyShare(review, "hyperliquid:core-token")).toBeNull();
+        expect(review.selectedBridgeRoutes.reduce((sum, r) => sum + r.supplyUsd, 0)).toBe(100);
+      }
+      expect(fixed.chainCirculatingById[assetId]![label]!.current).toBe(20);
+    });
+  }
 
   it("keeps USDC's genuine HyperCore provider row on HyperCore", () => {
-    const review = buildSafetyScoreV9SupplyReview(input("usdc-circle"), "usdc-circle", profile(routes("0xevm")));
-    expect(safetyScoreV9RouteSupplyShare(review, "hyperliquid:core-token")).toBe(0.2);
-    expect(safetyScoreV9RouteSupplyShare(review, "hyperevm:0xevm")).toBeNull();
+    const review = buildSupplyReview(input("usdc-circle"), "usdc-circle", profile(routes("0xevm")));
+    expect(routeSupplyShare(review, "hyperliquid:core-token")).toBe(0.2);
+    expect(routeSupplyShare(review, "hyperevm:0xevm")).toBeNull();
   });
 
   it.each(identities)("does not invent a split between competing EVM routes for %s", (assetId, address) => {
-    const competing = [...routes(address), { ...ETH_ROUTE, id: "hyperevm:second", routeClass: "canonical" as const, issuanceModel: "bridge-representation" as const }];
-    const review = buildSafetyScoreV9SupplyReview(input(assetId), assetId, profile(competing))!;
-    expect(safetyScoreV9RouteSupplyShare(review, `hyperevm:${address}`)).toBeNull();
+    const competing = [...routes(address), canonicalRoute("hyperevm:second")];
+    const review = buildSupplyReview(input(assetId), assetId, profile(competing))!;
+    expect(routeSupplyShare(review, `hyperevm:${address}`)).toBeNull();
     expect(review.selectedBridgeRoutes).toContainEqual({
       deploymentRouteKey: `ambiguous-chain:${assetId}:hyperevm`, supplyUsd: 20, supplyShare: 0.2, reviewState: "unmatched",
     });
@@ -529,11 +541,11 @@ describe("provider-origin HyperEVM supply identity", () => {
 
   it.each(identities)("requires the exact catalog deployment identity for %s", (assetId, address) => {
     const meta = ACTIVE_META_BY_ID.get(assetId)!;
-    const review = buildSafetyScoreV9SupplyReview(input(assetId), assetId, profile(routes(address)), {
+    const review = buildSupplyReview(input(assetId), assetId, profile(routes(address)), {
       meta: { ...meta, contracts: meta.contracts?.filter(c => c.chain !== "hyperevm") },
     });
-    expect(safetyScoreV9RouteSupplyShare(review, "hyperliquid:core-token")).toBe(0.2);
-    expect(safetyScoreV9RouteSupplyShare(review, `hyperevm:${address}`)).toBeNull();
+    expect(routeSupplyShare(review, "hyperliquid:core-token")).toBe(0.2);
+    expect(routeSupplyShare(review, `hyperevm:${address}`)).toBeNull();
   });
 });
 
@@ -550,7 +562,7 @@ describe("curated native single-route supply attribution", () => {
   } as unknown as ReportCardsFixedInput);
 
   const xdaiReview = (overrides?: Parameters<typeof xdaiFixedInput>[0], prof = XDAI_PROFILE) =>
-    buildSafetyScoreV9SupplyReview(xdaiFixedInput(overrides), "xdai-gnosis", prof);
+    buildSupplyReview(xdaiFixedInput(overrides), "xdai-gnosis", prof);
 
   it("attributes the published aggregate to the single reviewed xdai-gnosis route", () => {
     const review = xdaiReview()!;
@@ -558,11 +570,9 @@ describe("curated native single-route supply attribution", () => {
       deploymentRouteKey: XDAI_ROUTE_ID, supplyUsd: XDAI_AGGREGATE_USD, supplyShare: 1,
       reviewState: "selected-reviewed", reviewedRouteKind: "controlled",
     }]);
-    expect(review.selectedRouteSupplyShare).toBe(1);
-    expect(review.unknownRouteSupplyShare).toBe(0);
-    expect(review.unreviewedRouteSupplyShare).toBe(0);
+    expectCompletePartition(review);
     expect(review.failureDomains).toEqual([...(XDAI_PROFILE.routes![0]!.failureDomainKeys ?? [])].sort().map((key) => ({ kind: "bridge-route", key })));
-    expect(safetyScoreV9RouteSupplyShare(review, CURATED_NATIVE_SINGLE_ROUTE_SUPPLY_ATTRIBUTION["xdai-gnosis"]!.routeId)).toBe(1);
+    expect(routeSupplyShare(review, CURATED_NATIVE_SINGLE_ROUTE_SUPPLY_ATTRIBUTION["xdai-gnosis"]!.routeId)).toBe(1);
   });
 
   it("feeds materialSupplyShare 1 into every xdai bridge control via the attribution review", () => {
@@ -604,7 +614,7 @@ describe("curated native single-route supply attribution", () => {
       chainCirculatingById: { alpha: {} },
       aggregateCirculatingById: { alpha: { circulating: { peggedUSD: XDAI_AGGREGATE_USD }, observedAtSec: null } },
     } as unknown as ReportCardsFixedInput;
-    expect(buildSafetyScoreV9SupplyReview(fixedInput, "alpha", XDAI_PROFILE)).toBeNull();
+    expect(buildSupplyReview(fixedInput, "alpha", XDAI_PROFILE)).toBeNull();
   });
 });
 
@@ -658,7 +668,7 @@ describe("escrow and unmatched-supply evidence log citations (#1683)", () => {
     const clockSec = v9TestClockSec();
     const chainRows = { Base: { current: 100 } };
     const bridgeRouteRisk = reviewedProfile([{ id: "base:0x1", reviewDisposition: "unresolved" } as unknown as BridgeRoutes[number]], clockSec);
-    const review = buildSafetyScoreV9SupplyReview(fixedInputStub(chainRows), "alpha", bridgeRouteRisk)!;
+    const review = buildSupplyReview(fixedInputStub(chainRows), "alpha", bridgeRouteRisk)!;
     const adapted = adaptAlpha(bridgeRouteRisk, review, clockSec, chainRows);
     expect(review.selectedBridgeRoutes).toEqual([{ deploymentRouteKey: "base:0x1", supplyUsd: 100, supplyShare: 1, reviewState: "selected-unresolved" }]);
     expect(review.unreviewedRouteSupplyShare).toBe(1);
@@ -674,8 +684,8 @@ describe("escrow and unmatched-supply evidence log citations (#1683)", () => {
     const chainRows = { Ethereum: { current: 91 }, Base: { current: 5 }, Arbitrum: { current: 4 } };
     const bridgeRouteRisk = reviewedProfile([
       { ...ETH_ROUTE, id: `ethereum:${ADDR_1}`, destinationChain: "ethereum", contractAddress: ADDR_1 },
-      { id: `base:${ADDR_2}`, destinationChain: "base", contractAddress: ADDR_2, reviewDisposition: "reviewed", issuanceModel: "bridge-representation" } as unknown as BridgeRoutes[number],
-      { id: `arbitrum:${ADDR_3}`, destinationChain: "arbitrum", contractAddress: ADDR_3, reviewDisposition: "reviewed", issuanceModel: "bridge-representation" } as unknown as BridgeRoutes[number],
+      { ...deploymentRoute("base", ADDR_2), issuanceModel: "bridge-representation" },
+      { ...deploymentRoute("arbitrum", ADDR_3), issuanceModel: "bridge-representation" },
     ], clockSec);
     const contracts = [
       { chain: "ethereum", address: ADDR_1, decimals: 18 },

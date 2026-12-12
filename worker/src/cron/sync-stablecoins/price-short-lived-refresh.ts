@@ -10,7 +10,7 @@ import type { EnrichPassResult } from "./enrich-prices-pass-common";
 import type { PeggedAsset } from "./enrich-prices-shared";
 import { applyTrackedAssetOverrides } from "./phase-helpers";
 import type { PriceCorroborationObservation } from "./price-corroboration-observations";
-import { clearPriceMetadata } from "./shared";
+import { canRecoverUndatedListPrice, clearPriceMetadata } from "./shared";
 
 // Each existing fallback pass is serial and gets a bounded slot envelope.
 // Quote admission, source clocks, request caps and circuit ownership stay in the passes.
@@ -57,16 +57,24 @@ export async function runShortLivedPriceRefresh(params: {
     source: string,
     run: (assets: PeggedAsset[], signal: AbortSignal) => Promise<EnrichPassResult>,
   ): Promise<ShortLivedRefreshSummary> => {
-    const assets = params.assets.filter((asset) => {
-      if (!WORKER_ACTIVE_META_BY_ID.has(asset.id)) return false;
+    const assets: PeggedAsset[] = [];
+    const undated: PeggedAsset[] = [];
+    for (const asset of params.assets) {
+      if (!WORKER_ACTIVE_META_BY_ID.has(asset.id)) continue;
       const hasCurrentPrice = hasPublishableCurrentPrice(asset);
       const sourceOwned = splitCompositePriceSource(asset.priceSource ?? "").includes(source);
-      const laneActive = isShortLivedLaneActiveForAsset(asset, source);
       // Reviewed price gaps keep only the lane-owned exception; corroboration
       // alone must not sustain a price the review keeps missing.
-      return (!params.reviewedGapIds?.has(asset.id) || (hasCurrentPrice && sourceOwned)) &&
-        (laneActive || !hasCurrentPrice);
-    }).map((asset) => ({ ...asset }));
+      if (params.reviewedGapIds?.has(asset.id) && !(hasCurrentPrice && sourceOwned)) continue;
+      if (source === "defillama-contract" && canRecoverUndatedListPrice(asset)) {
+        // Use tracked deployments, never an address supplied by the list.
+        undated.push({ ...asset, address: undefined });
+      } else if (!hasCurrentPrice || isShortLivedLaneActiveForAsset(asset, source)) {
+        assets.push({ ...asset });
+      }
+    }
+    // Keep existing recovery and refresh targets first under the shared batch cap.
+    assets.push(...undated);
     applyTrackedAssetOverrides(assets);
     for (const asset of assets) clearPriceMetadata(asset);
     const summary: ShortLivedRefreshSummary = {

@@ -109,6 +109,7 @@ export const CLI_ARGV_POLICY = Object.freeze({
     strict("worker/scripts/build-safety-score-v9-admission-receipt.ts"),
     strict("worker/scripts/calibrate-v9-resource.ts"),
     strict("worker/scripts/capture-report-cards-fixed-input.ts"),
+    strict("worker/scripts/check-safety-score-attribution-evidence.ts"),
     strict("worker/scripts/check-safety-score-v9-anchor-gate.ts"),
     strict("worker/scripts/check-safety-score-v9-ledger-sentinels.ts"),
     strict("worker/scripts/check-safety-score-v9-live-withheld.ts"),

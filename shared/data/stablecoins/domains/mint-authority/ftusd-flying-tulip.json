@@ -4,23 +4,28 @@
     "mintPath": "permissioned-minter",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "ftUSD on Ethereum and Sonic is controlled by the same no-timelock 3-of-5 Safe. FtUSDCore owner authority can admit arbitrary modules and remove both global and module debt ceilings; core minting checks authorization and ceilings, not posted collateral. D14 issuance is economically unbounded with continuous reconciliation. Ethereum’s transfer-only Safe Allowance Module does not establish an additional mint/admin bypass.",
+    "summary": "On Ethereum, Sonic and BNB Smart Chain, the same five signer addresses control ftUSD through 3-of-5 Safes. They can replace the minter, remove supply and debt limits, authorize modules and upgrade the token and FtUSDCore without a timelock. The Ethereum and BSC Safe Allowance Modules permit transfers. Neither provides a demonstrated mint or admin bypass.",
     "upgradeability": {
-      "model": "custom",
+      "model": "uups",
       "deploymentRefs": [
         "ethereum:0xf7d85ec4e7710f71992752eac2111312e73e9c9c",
-        "sonic:0xf7d85ec4e7710f71992752eac2111312e73e9c9c"
+        "sonic:0xf7d85ec4e7710f71992752eac2111312e73e9c9c",
+        "bsc:0xf7d85ec4e7710f71992752eac2111312e73e9c9c"
       ],
       "proxyAddresses": [
+        "0xf7d85ec4e7710f71992752eac2111312e73e9c9c",
         "0x56c5892b0cf41b792217cCDd208f0Fa85B178cA9"
+      ],
+      "implementationAddresses": [
+        "0xf47bb65fb0886be183db541afce555345e3e1885",
+        "0x986841b77f3aa934d315d48121842e3c622e5440"
       ],
       "adminAddresses": [
         "0x1118E1C057211306A40A4D7006C040dBFE1370cb"
       ],
       "canChangeMintLogic": true,
       "controlRef": "ftUSD token owner / masterMinter",
-      "observedAt": "2026-08-09",
-      "observedBlock": 25720088,
+      "observedAt": "2026-12-12",
       "sources": [
         {
           "label": "Flying Tulip contract addresses",
@@ -37,6 +42,26 @@
         {
           "label": "ftUSD owner Safe",
           "url": "https://app.safe.global/eth:0x1118e1c057211306a40a4d7006c040dbfe1370cb/home"
+        },
+        {
+          "label": "FlyingTulipUSD source matching the BSC implementation runtime",
+          "url": "https://etherscan.io/address/0xf47bb65fb0886be183db541afce555345e3e1885#code"
+        },
+        {
+          "label": "Verified FtUSDCore implementation source",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x986841b77f3aa934d315d48121842e3c622e5440"
+        },
+        {
+          "label": "Ethereum block 26611528 (2026-12-12T03:42:23Z, 0x6b2e428edb2f46aae226908d9bb104865f1eab7573b6e19ce137d1f0a79fbb5a)",
+          "url": "https://ethereum-rpc.publicnode.com"
+        },
+        {
+          "label": "Sonic block 83988100 (2026-12-12T03:47:50Z, 0xeb219cc5b4a0ccc01888616888f5fbdda5dc34ebe88fbc114b5bd616740bd023)",
+          "url": "https://rpc.soniclabs.com"
+        },
+        {
+          "label": "BSC block 138845969 (2026-12-12T03:56:09Z, 0x7350931f65c5de66e10c78952a5217f9abbd653f13b54de7093a7d8b26128a89)",
+          "url": "https://bsc-dataseed.binance.org"
         }
       ]
     },
@@ -186,6 +211,96 @@
           }
         ],
         "evidence": "At Sonic block 77315268, token owner(), masterMinter(), and minter owner() all returned this Safe. The Sonic Safe API separately returned the same five owners, threshold 3, zero guard, no enabled modules, and the same fallback handler as Ethereum. No timelock was established."
+      },
+      {
+        "chain": "bsc",
+        "address": "0x56c5892b0cf41b792217ccdd208f0fa85b178ca9",
+        "deploymentRefs": [
+          "bsc:0xf7d85ec4e7710f71992752eac2111312e73e9c9c"
+        ],
+        "label": "ftUSD minter contract",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "cap-limited",
+        "canRaiseCap": false,
+        "modulesOrGuardsStatus": "not-applicable",
+        "observedAt": "2026-12-12",
+        "observedBlock": 138845969,
+        "capDescription": "The token's maxSupply(), FtUSDCore.globalDebtCeiling() and the MintAndRedeem module ceiling each measured 1,000,000 ftUSD. The Safe can change all three immediately.",
+        "sources": [
+          {
+            "label": "Flying Tulip production address book",
+            "url": "https://flyingtulip.com/address-book/flying-tulip-address-book-prod.json"
+          },
+          {
+            "label": "BSC block 138845969 (2026-12-12T03:56:09Z, 0x7350931f65c5de66e10c78952a5217f9abbd653f13b54de7093a7d8b26128a89)",
+            "url": "https://bsc-dataseed.binance.org"
+          },
+          {
+            "label": "FlyingTulipUSD source matching the BSC implementation runtime",
+            "url": "https://etherscan.io/address/0xf47bb65fb0886be183db541afce555345e3e1885#code"
+          },
+          {
+            "label": "Verified FtUSDCore implementation source",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x986841b77f3aa934d315d48121842e3c622e5440"
+          }
+        ],
+        "evidence": "The token's minter() and the core's ftUSD() linked the two proxies. The EIP-1967 implementation slots held 0xf47bb65fb0886be183db541afce555345e3e1885 for ftUSD and 0x986841b77f3aa934d315d48121842e3c622e5440 for FtUSDCore. Both admin slots were zero. Both implementation runtimes matched the verified Ethereum code byte for byte. FtUSDCore.mint checks the calling module and debt limits, with no collateral check in the core. moduleConfig(0x7d73863178a3ecb9767f0be1bf50f55305a52743) was enabled and its moduleDebt equalled totalDebt of 15,179.716900 ftUSD. The Safe owned this module. The address book's PermissionedMint proxy 0x4f40842a9ad01309e25ee9373156be37ff1cc4a6 was disabled in moduleConfig. These checks do not enumerate every possible module."
+      },
+      {
+        "chain": "bsc",
+        "address": "0x1118e1c057211306a40a4d7006c040dbfe1370cb",
+        "deploymentRefs": [
+          "bsc:0xf7d85ec4e7710f71992752eac2111312e73e9c9c"
+        ],
+        "label": "ftUSD token owner / masterMinter",
+        "role": "minter-admin",
+        "authorityType": "safe",
+        "directMintAbility": "can-authorize",
+        "threshold": 3,
+        "signerCount": 5,
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "present",
+        "safe": {
+          "version": "1.3.0",
+          "threshold": 3,
+          "owners": [
+            "0xb7b543337539219a5a1326acb71dba8bba408bc8",
+            "0x3c42749709bf354b3ae0db29fd2dd88089b21b4e",
+            "0xf9e5af16243041ce3141284d225cafc0fc749a10",
+            "0x09e2b49280f1879172b2c3345d08896921707881",
+            "0xd0ca88388d1732594d611535314e9b6745396f5a"
+          ],
+          "enabledModules": [
+            "0xcfbfac74c26f8647cbdb8c5caf80bb5b32e43134"
+          ],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "fallbackHandler": "0xf48f2b2d2a534e402487b3ee7c18c33aec0fe5e4",
+          "masterCopy": "0xfb1bffc9d739b8d520daf37df666da4c687191ea",
+          "observedBlock": 138845969,
+          "source": "onchain"
+        },
+        "observedAt": "2026-12-12",
+        "observedBlock": 138845969,
+        "sources": [
+          {
+            "label": "BSC block 138845969 (2026-12-12T03:56:09Z, 0x7350931f65c5de66e10c78952a5217f9abbd653f13b54de7093a7d8b26128a89)",
+            "url": "https://bsc-dataseed.binance.org"
+          },
+          {
+            "label": "FlyingTulipUSD source matching the BSC implementation runtime",
+            "url": "https://etherscan.io/address/0xf47bb65fb0886be183db541afce555345e3e1885#code"
+          },
+          {
+            "label": "Verified FtUSDCore implementation source",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x986841b77f3aa934d315d48121842e3c622e5440"
+          },
+          {
+            "label": "Verified BSC Safe Allowance Module",
+            "url": "https://sourcify.dev/server/v2/contract/56/0xcfbfac74c26f8647cbdb8c5caf80bb5b32e43134?fields=abi,sources,runtimeBytecode,compilation"
+          }
+        ],
+        "evidence": "Token owner(), masterMinter() and core owner() returned this Safe. It can replace the minter via configureMinter, remove the token and core limits via setMaxSupply, setGlobalDebtCeiling and configureModule, and authorize both UUPS upgrades. getOwners() and getThreshold() confirmed 3 of 5. getModulesPaginated(0x1,100) returned only the Allowance Module and the end sentinel. getDelegates returned one delegate, 0xf9e5af16243041ce3141284d225cafc0fc749a10. getTokens and getTokenAllowance showed a 3 BNB allowance per 43,200 minutes and zero ftUSD allowance. Its verified transfer function allows empty-data native payments and ERC-20 transfers. Signer independence and key custody remain unverified."
       }
     ],
     "economicCapSemantics": "unbounded",

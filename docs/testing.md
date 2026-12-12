@@ -539,6 +539,8 @@ Repeat the measurement-and-backlog campaign with the [`ci-slim-pass`](../.codex/
 
 ## ESLint Configuration
 
+`npm run lint:typed` runs Worker and root TypeScript projects in consecutive ESLint processes so the first program's heap is released before the second loads. Keep all quoted source globs in that script. The changed-file selector reads them directly, and both passes reject warnings.
+
 [`eslint.config.mjs`](../eslint.config.mjs) and [`eslint.typed.config.mjs`](../eslint.typed.config.mjs) own scopes, rules and exclusions; do not duplicate their rule tables, allowlists or ignored-path arrays. Typed unsafe-value and promise rules remain blocking in configured scopes. Decode external data as `unknown` and validate it at the typed boundary.
 
 The ADR-2 import-boundary rules (`pharos/require-shared-alias`, `pharos/frontend-dynamic-import-boundaries`, `pharos/worker-import-boundaries`) and their shared specifier helpers (covering declarations, `import()`, literal `require()`, `import("…").T` and `import x = require()`) live in [`eslint-architecture-rules.mjs`](../scripts/lib/eslint-architecture-rules.mjs); `eslint.config.mjs` registers them and owns their scopes and the lib→cron baseline. `eslint-config-ratchet.test.ts` exercises them, and `pharos/no-zero-coercing-supply-helpers`, directly with `RuleTester`. A change to either module selects the full `lint` lane in PR static checks rather than `lint:changed`.

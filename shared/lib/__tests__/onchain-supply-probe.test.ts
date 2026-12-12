@@ -320,18 +320,13 @@ describe("curated on-chain supply paths", () => {
     expect(resolveChainId(CURATED_AGGREGATE_ESCROW_RESIDUALS["savusd-avant"]!.unattributedChainLabel)).toBeNull();
   });
 
-  it("resolves configured aggregate chains only when every chain is present and supported", () => {
-    const ethereumContract = { chain: "ethereum", address: "0x0000000000000000000000000000000000000001", decimals: 6 };
-    const sonicContract = { chain: "sonic", address: "0x0000000000000000000000000000000000000002", decimals: 6 };
-    const selected = selectCuratedAggregateOnchainSupplyProbeContracts(makeMeta([
-      ethereumContract,
-      sonicContract,
-    ], "ftusd-flying-tulip"));
-
-    expect(selected?.map((entry) => entry.contract)).toEqual([ethereumContract, sonicContract]);
-    expect(selectCuratedAggregateOnchainSupplyProbeContracts(makeMeta([
-      ethereumContract,
-    ], "ftusd-flying-tulip"))).toBeNull();
+  it("requires all three native ftUSD registers", () => {
+    const meta = TRACKED_META_BY_ID.get("ftusd-flying-tulip")!;
+    const select = selectCuratedAggregateOnchainSupplyProbeContracts;
+    expect(select(meta)?.map(({ contract }) => contract.chain)).toEqual(["ethereum", "sonic", "bsc"]);
+    for (const missing of meta.contracts!) {
+      expect(select({ ...meta, contracts: meta.contracts!.filter(c => c !== missing) })).toBeNull();
+    }
   });
 
   it("resolves DUSD's canonical Ethereum and Ink NTT representation path", () => {

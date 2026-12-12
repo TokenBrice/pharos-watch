@@ -1,6 +1,6 @@
 import { LIVE_RESERVE_FRESHNESS_SEC } from "../live-reserve-policy";
 import { emptyReserveCompositionOverview, ReserveContinuationExecutionStatusSchema } from "@shared/types/live-reserves";
-import { getLiveReserveAdapterDefinition } from "@shared/lib/live-reserve-adapters";
+import { getLiveReserveAdapterDefinition, parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
 import { STATUS_RESERVE_COHORT_SLO } from "@shared/lib/status-thresholds";
 import { LIVE_RESERVE_STRUCTURAL_SCORE_INELIGIBLE_WARNING_CODES } from "@shared/lib/live-reserve-reliability";
 import { percentileNearestRank } from "@shared/lib/stats";
@@ -11,6 +11,7 @@ import {
   PERSISTENTLY_STALE_INDEPENDENT_THRESHOLD_SEC,
   selectScoringDegradedWarnings,
   type AuthoritativeReserveSnapshot,
+  type LenderBookCandidate,
   type LiveReserveScoringMap,
   type ReserveCompositionRow,
   type ReserveSyncStateRecord,
@@ -517,20 +518,37 @@ async function loadFreshAuthoritativeReserveSnapshots(
   now = Math.floor(Date.now() / 1000),
   freshnessSec = LIVE_RESERVE_FRESHNESS_SEC,
   minSlices = 1,
-): Promise<Map<string, AuthoritativeReserveSnapshot>> {
+) {
   const configuredCoins = getConfiguredLiveReserveCoins();
   const [syncById, compositionById] = await Promise.all([
     loadReserveSyncStateMap(db),
     loadReserveCompositionRowMap(db),
   ]);
   const snapshots = new Map<string, AuthoritativeReserveSnapshot>();
+  const lenderBookCandidatesById = new Map<string, LenderBookCandidate>();
 
   const coinsById = new Map(configuredCoins.map((coin) => [coin.id, coin]));
-  for (const { stablecoinId, record } of iterateReserveSnapshots(coinsById.keys(), syncById, compositionById)) {
+  for (const { stablecoinId, syncState, record } of iterateReserveSnapshots(coinsById.keys(), syncById, compositionById)) {
     const coin = coinsById.get(stablecoinId)!;
     if (!record) continue;
-    const admission = evaluateLiveReserveAdmission(record, syncById.get(stablecoinId) ?? null, coin, now, freshnessSec, minSlices);
-    if (!admission.eligible) continue;
+    const admission = evaluateLiveReserveAdmission(record, syncState, coin, now, freshnessSec, minSlices);
+    if (!admission.eligible) {
+      // Only the matching liquidity API throttle is independent of the pinned RPC book.
+      // Re-run every gate, including non-warning causes of degraded-snapshot.
+      const config = coin.liveReservesConfig;
+      const { lenderBookObservation, lenderBookLatestAttemptFailure } = record.metadata;
+      if (lenderBookObservation?.status !== "ok" || config.adapter !== "erc4626-single-asset" ||
+          record.source !== config.adapter || admission.reasons.length !== 1 || admission.reasons[0] !== "degraded-snapshot") continue;
+      const source = parseLiveReserveAdapterParams(config.adapter, config.params).redemptionLiquidity?.source;
+      if (source !== "morpho-vault-v1" && source !== "morpho-vault-v2") continue;
+      const warnings = record.warnings.filter(warning =>
+        warning.effect !== "degraded" || warning.code !== `${source}-rate-limited`);
+      if (warnings.length === record.warnings.length || !evaluateLiveReserveAdmission(
+        { ...record, warnings, warningCount: warnings.length }, syncState, coin, now, freshnessSec, minSlices,
+      ).eligible) continue;
+      lenderBookCandidatesById.set(coin.id, { fetchedAt: record.fetchedAt, lenderBookObservation, lenderBookLatestAttemptFailure });
+      continue;
+    }
 
     snapshots.set(coin.id, {
       stablecoinId: coin.id,
@@ -545,7 +563,7 @@ async function loadFreshAuthoritativeReserveSnapshots(
     });
   }
 
-  return snapshots;
+  return { snapshots, lenderBookCandidatesById };
 }
 
 export async function loadFreshIndependentLiveReserveMap(
@@ -554,11 +572,12 @@ export async function loadFreshIndependentLiveReserveMap(
   freshnessSec = LIVE_RESERVE_FRESHNESS_SEC,
   minSlices = 1,
 ): Promise<LiveReserveScoringMap> {
-  const snapshots = await loadFreshAuthoritativeReserveSnapshots(db, now, freshnessSec, minSlices);
+  const { snapshots, lenderBookCandidatesById } = await loadFreshAuthoritativeReserveSnapshots(db, now, freshnessSec, minSlices);
   const eligibleSnapshots = Array.from(snapshots.entries());
   const map = new Map(
     eligibleSnapshots.map(([coinId, snapshot]) => [coinId, snapshot.slices]),
   ) as LiveReserveScoringMap;
+  Object.defineProperty(map, "lenderBookCandidatesById", { value: lenderBookCandidatesById, enumerable: false });
   Object.defineProperty(map, "provenanceById", {
     value: new Map(
       eligibleSnapshots.map(([coinId, snapshot]) => [
