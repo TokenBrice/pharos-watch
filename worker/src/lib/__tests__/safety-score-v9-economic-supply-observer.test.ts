@@ -4,6 +4,9 @@ import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { sha256Hex } from "@shared/lib/sha256";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { ReviewedEconomicSupplyPlanSchema, type CcipPendingRead, type CurveLzPendingRead, type LayerZeroOftPendingRead, type ReviewedEconomicSupplyPlan } from "@shared/types/safety-score-v9-supply-attribution";
+import * as chainObservation from "../chain-observation";
+import { readAttributionEvidence as readSusdeEvidence } from "../safety-score-v9/susde-attribution-evidence";
+import type { SafetyScoreV9TransferMaterialityObservation } from "../safety-score-v9/transfer-materiality";
 import * as evmRpc from "../evm-rpc";
 import type { ChainRpcConfig } from "../chain-registry";
 import { ECONOMIC_SUPPLY_BODY_CAPS, observeCurveLzPending, observeEconomicSolanaMint, observeReviewedEconomicDeploymentPartitionAttempt } from "../safety-score-v9/economic-supply-observer";
@@ -1214,5 +1217,150 @@ describe("nonce-authenticated Curve LayerZero pending history", () => {
     expect(onDiagnostic.mock.calls).toEqual([[diagnosticFixture({ failurePredicate: "route-inventory-unavailable" })]]);
     expect(evmRpc.fetchEvmBlockNumber).not.toHaveBeenCalled();
     expect(evmRpc.fetchEvmMulticall3Aggregate3AtBlock).not.toHaveBeenCalled();
+  });
+});
+
+describe("sUSDe diagnostic escrow observation", () => {
+  const adapter = "0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2";
+  const tempoOft = "0x100c123770be9015321a9fcfa4ae3e77dcb2cf1a";
+  const tempoToken = "0x20c000000000000000000000bd95bfb69fbe6ce3";
+  const aptosOft = "0xa84fcc405fa7e5415f02f50167aac3d4ec2947187aabb9087f6b16d31c8715e5";
+  const unit = 10n ** 18n;
+
+  function setup(escrow = 25n * unit + 1n) {
+    const contracts = ACTIVE_META_BY_ID.get("susde-ethena")!.contracts!;
+    const observations: SafetyScoreV9TransferMaterialityObservation[] = contracts.map(({ chain, address, decimals }) => ({
+      deploymentKey: `${chain}:${address}`, blockNumber: "100", observedAtSec: CLOCK - 60, status: "accepted", decimals,
+      ...(/^0x[0-9a-f]{40}$/.test(address) ? { blockHash: HASH } : {}),
+      rawTokenUnits: (chain === "ethereum" ? 100n * unit : chain === "xlayer" ? 0n : 10n ** BigInt(decimals!)).toString(),
+    }));
+    const signals = { tempoRole: 1n, tempoHubPeer: tempoOft, aptosHubPeer: aptosOft };
+    vi.spyOn(chainObservation, "fetchTonJettonSupply").mockResolvedValue({
+      rawSupply: 800000000000n, decimals: 6, blockTimestampSec: CLOCK - 60, masterchainSeqno: 100,
+      blockHash: "masterchain-hash", responseSha256: "b".repeat(64),
+    });
+    vi.spyOn(chainObservation, "fetchMoveFungibleAssetSupply").mockResolvedValue({
+      rawSupply: 319538008259n, decimals: 6, ledgerVersion: "500", ledgerTimestampSec: CLOCK - 60,
+      metadataAddress: contracts.find(d => d.chain === "aptos")!.address, responseSha256: "a".repeat(64),
+    });
+    vi.mocked(evmRpc.fetchEvmMulticall3Aggregate3AtBlock).mockImplementation(async (chain, calls) =>
+      calls.map(({ target, label, callData }) => {
+        let value: bigint;
+        switch (callData.slice(0, 10)) {
+          case "0x18160ddd": value = chain === "ethereum" ? 100n * unit : 5876462n; break;
+          case "0x313ce567": value = chain === "tempo" ? 6n : 18n; break;
+          case "0x70a08231":
+            expect(callData.slice(-40)).toBe(adapter.slice(2));
+            value = escrow;
+            break;
+          case "0xfc0c546a":
+            value = BigInt(chain === "ethereum" ? contracts.find(d => d.chain === "ethereum")!.address :
+              chain === "tempo" ? tempoToken : adapter);
+            break;
+          case "0x5e280f11": value = BigInt("0x1a44076050125825900e736c501f859c50fe728c"); break;
+          case "0x857749b0": value = 6n; break;
+          case "0xac4ab3fb":
+            expect(target).toBe(tempoToken);
+            expect(callData.slice(34, 74)).toBe(tempoOft.slice(2));
+            value = signals.tempoRole;
+            break;
+          case "0xbb0b6a53": {
+            const eid = Number(BigInt("0x" + callData.slice(10)));
+            value = eid === 30108 ? BigInt(signals.aptosHubPeer) : eid === 30410 ? BigInt(signals.tempoHubPeer)
+              : eid === 30343 || eid === 30151 ? 0n : BigInt(adapter);
+            break;
+          }
+          default: throw new Error("Unexpected sUSDe observation");
+        }
+        return { label, success: true, returnData: word(value) };
+      }));
+    return { observations, signals, run: (signal = new AbortController().signal) => readSusdeEvidence({ clockSec: CLOCK, observations, signal }) };
+  }
+
+  it("compares only the complete reviewed basket in raw shares and never infers pending, even on equality", async () => {
+    const f = setup();
+    const result = await f.run();
+    expect(result.deployments).toHaveLength(27);
+    expect(result.ethereum?.peers.map(p => p.chain)).toEqual(expect.arrayContaining(
+      result.deployments.filter(d => d.chain !== "ethereum").map(d => d.chain),
+    ));
+    expect(new Set(result.ethereum?.peers.map(p => p.eid)).size).toBe(result.ethereum?.peers.length);
+    expect(result.deployments.filter(d => d.inStockProbe)).toHaveLength(25);
+    expect(result.deployments.find(d => d.chain === "xlayer")?.stock?.rawTokenUnits).toBe("0");
+    expect(result.ethereum).toMatchObject({ blockHash: HASH, escrowRaw: String(25n * unit + 1n), outsideAdapterRaw: String(75n * unit - 1n) });
+    expect(result.probeReceiptStockRaw).toBe(String(23n * unit));
+    expect(result.probeStockDifferenceRaw).toBe(String(2n * unit + 1n));
+    expect(result.blockers).toEqual(expect.arrayContaining(["unpeered-catalog-deployment:metis", "uncatalogued-peer:stellar", "uncatalogued-peer:tron"]));
+    expect(result.aptos).toMatchObject({ hubNamesOft: true, rawSupply: "319538008259" });
+    expect(chainObservation.fetchMoveFungibleAssetSupply).toHaveBeenCalledWith(aptosOft, expect.anything(), expect.any(String), undefined,
+      expect.objectContaining({ identityKind: "oft-package", expectedMetadataAddress: result.aptos!.metadataAddress }));
+    expect(result.ton?.rawSupply).toBe("800000000000");
+    expect(result.supplemental.find(d => d.chain === "tempo")?.observation).toMatchObject({ reciprocal: true, oftHasIssuerRole: true });
+    expect(evmRpc.fetchEvmMulticall3Aggregate3AtBlock).toHaveBeenCalledWith("ethereum", expect.any(Array), 100, expect.objectContaining({ stateBlockHash: HASH }));
+    expect(JSON.parse(JSON.stringify(result))).toEqual(result);
+    expect(await setup(23n * unit).run()).toMatchObject({ probeStockDifferenceRaw: "0", pendingRaw: null, status: "blocked" });
+    const deficit = await setup(23n * unit - 1n).run();
+    expect(deficit.probeStockDifferenceRaw).toBe("-1");
+    expect(deficit.blockers).toContain("receipt-stock-exceeds-escrow");
+  });
+
+  it("retains independent non-EVM probes without backfilling missing census rows or proving liability", async () => {
+    const f = setup();
+    for (const row of f.observations.filter(d => /^(aptos|ton):/.test(d.deploymentKey))) {
+      Object.assign(row, { rawTokenUnits: null, status: "rejected" });
+    }
+    const evidence = await f.run();
+    expect(evidence.census).toEqual({ expected: 27, observed: 25, extraRows: 0 });
+    expect(evidence.blockers).toEqual(expect.arrayContaining([
+      "census-rejected:ton", "census-rejected:aptos", "tsusde-escrow-backing-split-unknown", "oft-pending-unobserved",
+    ]));
+    expect(evidence.probeStockDifferenceRaw).toBe(String(2n * unit + 1n));
+    expect(evidence.pendingRaw).toBeNull();
+    expect(evidence.ton?.masterchainSeqno).toBe(100);
+    expect(evidence.aptos?.ledgerVersion).toBe("500");
+    const impossible = await setup(101n * unit).run();
+    expect(impossible.ethereum?.outsideAdapterRaw).toBeNull();
+    expect(impossible.probeStockDifferenceRaw).toBeNull();
+    expect(impossible.blockers).toContain("escrow-exceeds-vault-supply");
+  });
+
+  it("withholds partial, duplicate, malformed, mismatched and skewed comparisons", async () => {
+    const f = setup();
+    const ethereum = f.observations.find(d => d.deploymentKey.startsWith("ethereum:"))!;
+    const zero = f.observations.find(d => d.deploymentKey.startsWith("xlayer:"))!;
+    for (const change of [{ decimals: 6 }, { rawTokenUnits: "-1" }, { rawTokenUnits: "1".repeat(79) },
+      { observedAtSec: CLOCK - 181 }, { observedAtSec: CLOCK + 1 }, { observedAtSec: CLOCK - 1801 }, { blockHash: undefined }]) {
+      const saved = { ...zero };
+      Object.assign(zero, change);
+      expect((await f.run()).probeStockDifferenceRaw).toBeNull();
+      Object.assign(zero, saved);
+    }
+    f.observations.push(zero);
+    expect((await f.run()).probeStockDifferenceRaw).toBeNull();
+    f.observations.pop();
+    ethereum.rawTokenUnits = "0";
+    expect((await f.run()).blockers).toContain("ethereum-census-stock-mismatch");
+    f.observations.splice(f.observations.indexOf(zero), 1);
+    expect((await f.run()).probeStockDifferenceRaw).toBeNull();
+  });
+
+  it("rejects a changed pin, one-way peers and missing mint authority without leaking transport details", async () => {
+    const f = setup();
+    f.signals.tempoHubPeer = adapter;
+    f.signals.aptosHubPeer = adapter;
+    f.signals.tempoRole = 0n;
+    vi.mocked(chainObservation.fetchTonJettonSupply).mockRejectedValue(new Error("sensitive RPC URL"));
+    const result = await f.run();
+    expect(result.blockers).toEqual(expect.arrayContaining(["tempo-reciprocal-peer-unverified", "tempo-issuer-role-unverified", "aptos-oft-binding-unverified", "ton-read-failed"]));
+    expect(JSON.stringify(result)).not.toContain("sensitive");
+    let reads = 0;
+    vi.mocked(evmRpc.fetchEvmBlockHeader).mockImplementation(async (chain, n) => ({
+      number: n === "finalized" ? 100 : n, timestamp: CLOCK - 60, hash: chain === "ethereum" && ++reads === 3 ? word(9n) : HASH,
+    }));
+    const reorg = await f.run();
+    expect(reorg).toMatchObject({ ethereum: null, pendingRaw: null, probeStockDifferenceRaw: null });
+    expect(reorg.aptos?.hubNamesOft).toBeNull();
+    expect(reorg.supplemental.find(d => d.chain === "tempo")?.observation?.reciprocal).toBeNull();
+    await expect(f.run(AbortSignal.abort(new Error("cancel")))).rejects.toThrow("cancel");
   });
 });
