@@ -336,7 +336,7 @@ Reviewed each added ArbitrumUk register (EURSAFO, SAFO, GBPSAFO, CHFSAFO) indepe
 
 ### HyperEVM provider-origin identity pin
 
-The provider-origin identity repair maps only source-pinned DefiLlama Hyperliquid rows for USDT, USDe, M0, frxUSD, rUSD, BOLD, FEUSD, USDXL and Monetrix USDM to their exact catalog HyperEVM ERC-20 deployments. The [global configuration at commit `43ea0e28655f7391e57ac687f84377c0bcf8a39a`](https://raw.githubusercontent.com/DefiLlama/peggedassets-server/43ea0e28655f7391e57ac687f84377c0bcf8a39a/src/peggedData/peggedData.ts) binds:
+The provider-origin identity repair maps only source-pinned DefiLlama Hyperliquid rows for USDT, USDe, M0, frxUSD, rUSD, BOLD, FEUSD, USDXL, Monetrix USDM and Delpho USDV to their exact catalog HyperEVM ERC-20 deployments. The [global configuration at commit `43ea0e28655f7391e57ac687f84377c0bcf8a39a`](https://raw.githubusercontent.com/DefiLlama/peggedassets-server/43ea0e28655f7391e57ac687f84377c0bcf8a39a/src/peggedData/peggedData.ts) binds:
 
 | Asset | Provider ID | Provider configuration | Contract |
 | --- | --- | --- | --- |
@@ -346,6 +346,8 @@ The provider-origin identity repair maps only source-pinned DefiLlama Hyperliqui
 | Monetrix USDM | 404 | `hyperliquid.issued` | `0xe2d2959f89b6389deb624bf076fe7d9e5401f377` |
 
 The pinned [adapter resolver](https://raw.githubusercontent.com/DefiLlama/peggedassets-server/43ea0e28655f7391e57ac687f84377c0bcf8a39a/src/peggedAssets/utils/importAdapter.ts) uses inline `chainConfig` before module import, including Monetrix's generic issued read. [SDK 5.0.236 provider identity](https://unpkg.com/@defillama/sdk@5.0.236/build/providers.json) resolves that adapter chain to EVM chain 999.
+
+[DefiLlama 431](https://github.com/DefiLlama/peggedassets-server/blob/3966fc41b8c1afc396c05b26575426ecdc0bd414/src/peggedData/peggedData.ts#L13164-L13190) lists [Delpho's USDV proxy](https://delpho.gitbook.io/delpho-docs/for-developers/contract-addresses) `0x8c6eb3c8d1fddc752684274fb4a3eb98dbe9cd26` under `hyperliquid.issued`. [SDK 5.0.255](https://unpkg.com/@defillama/sdk@5.0.255/build/providers.json) maps that key to chain 999. At [HyperEVM block 53670300](https://hyperliquid.drpc.org) (2026-12-12T03:53:02Z, `0xdabde1fd56cb4a542d45b29fae15ce9d2263dd4f87548d9e49ca09d9e4ac5a3c`), the proxy returned Delpho Stable Token, USDV, six decimals and 132,061.664400 tokens. [HyperCore spotMeta](https://api.hyperliquid.xyz/info) reported no EVM link for USDV index 448 on December 12.
 
 The repair requires matching provider asset ID and contract identity, preserves captured raw rows, quantities and denominator, and does not rename genuine HyperCore USDC or infer HyperCore balances for FEUSD/USDXL. Competing HyperEVM routes remain ambiguous; other unproved chain labels keep their gaps. This is attribution identity correction, not a materiality threshold, exhaustive liability census or supply override. The source paragraph recorded these immutable pins, not a dated calibration capture.
 

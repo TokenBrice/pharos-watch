@@ -141,6 +141,11 @@ function supplyPacket(asset: PeggedAsset): string {
   });
 }
 
+function mockFtSupply(total = 100) {
+  const units: Record<string, number> = { ethereum: total - 30, sonic: 20, bsc: 10 };
+  mocks.read.mockImplementation(async (chain) => BigInt(units[chain]) * 10n ** 6n);
+}
+
 function mockSusdeSupply(canonicalUnits = 1_000): void {
   setMetas(susdeMeta);
   mocks.read.mockImplementation(async (chain) => BigInt(chain === "ethereum" ? canonicalUnits : 10)
@@ -165,7 +170,8 @@ describe("CoinGecko on-chain share partitions", () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     vi.spyOn(console, "info").mockImplementation(() => {});
     setMetas(ftMeta);
-    mocks.read.mockReset().mockImplementation(async (chain) => BigInt(chain === "ethereum" ? 70 : 30) * 10n ** 6n);
+    mocks.read.mockReset();
+    mockFtSupply();
     mocks.escrow.mockReset();
     mocks.partitionRead.mockClear();
     vi.mocked(fetchEvmBlockHeader).mockReset().mockResolvedValue({
@@ -213,7 +219,7 @@ describe("CoinGecko on-chain share partitions", () => {
     const base = { candidates: 1, entered: 0, retained: 0, carried: 0, divergent: 0, unreadable: 0,
       deadlineSkipped: 0, carryExpired: 0, divergences: [], divergencesTruncated: 0 };
     expect(report).toHaveBeenLastCalledWith({ ...base, entered: 1 });
-    mocks.read.mockImplementation(async (chain) => BigInt(chain === "ethereum" ? 84 : 30) * 10n ** 6n);
+    mockFtSupply(114);
     await readFt(100, previous, report);
     expect(report).toHaveBeenLastCalledWith({ ...base, retained: 1 });
     const divergent = await readFt(100, undefined, report);
@@ -258,7 +264,8 @@ describe("CoinGecko on-chain share partitions", () => {
     const admitted = await readFt(101);
     expect(admitted.chainCirculating).toEqual({
       Ethereum: { chainId: "ethereum", current: expect.closeTo(70.7, 10) },
-      Sonic: { chainId: "sonic", current: expect.closeTo(30.3, 10) },
+      Sonic: { chainId: "sonic", current: expect.closeTo(20.2, 10) },
+      BSC: { chainId: "bsc", current: expect.closeTo(10.1, 10) },
     });
     expect(Math.abs(sumRows(admitted) - 101)).toBeLessThanOrEqual(Math.max(0.01, 101 * 1e-9));
     expect(admitted.chainPartition).toEqual({
@@ -277,7 +284,7 @@ describe("CoinGecko on-chain share partitions", () => {
 
   it.each([[90, true], [110, true], [89, false], [111, false]] as const)(
     "admits entry-band on-chain USD %s against CG 100: %s", async (onchainUsd, admitted) => {
-      mocks.read.mockImplementation(async (chain) => BigInt(chain === "ethereum" ? onchainUsd - 30 : 30) * 10n ** 6n);
+      mockFtSupply(onchainUsd);
       const asset = await readFt();
       expect(asset.chainPartition?.admission).toBe(admitted ? "entered" : undefined);
       expect(asset.circulating).toEqual({ peggedUSD: 100 });
@@ -288,11 +295,11 @@ describe("CoinGecko on-chain share partitions", () => {
 
   it("uses the retain band only after an admitted partition, and does not carry a divergent read", async () => {
     const previous = await readFt();
-    mocks.read.mockImplementation(async (chain) => BigInt(chain === "ethereum" ? 84 : 30) * 10n ** 6n);
+    mockFtSupply(114);
     expect((await readFt()).chainPartition).toBeUndefined();
     expect((await readFt(100, previous)).chainPartition).toMatchObject({ admission: "retained", ratio: 1.14 });
 
-    mocks.read.mockImplementation(async (chain) => BigInt(chain === "ethereum" ? 90 : 30) * 10n ** 6n);
+    mockFtSupply(120);
     const divergent = await readFt(100, previous);
     expect(divergent.chainCirculating).toEqual({});
     expect(divergent.chainPartition).toBeUndefined();
@@ -305,25 +312,25 @@ describe("CoinGecko on-chain share partitions", () => {
   it("requires entry-band re-admission after a carried partition", async () => {
     const previous = await readFt();
     previous.chainPartition!.admission = "carried";
-    mocks.read.mockImplementation(async (chain) => BigInt(chain === "ethereum" ? 84 : 30) * 10n ** 6n);
+    mockFtSupply(114);
     const rejected = await readFt(100, previous);
     expect(rejected.chainPartition).toBeUndefined();
     expect(rejected.chainCirculating).toEqual({});
-    mocks.read.mockImplementation(async (chain) => BigInt(chain === "ethereum" ? 70 : 30) * 10n ** 6n);
+    mockFtSupply();
     expect((await readFt(100, previous)).chainPartition?.admission).toBe("entered");
   });
 
   it("never publishes partial rows when one deployment is unreadable", async () => {
-    mocks.read.mockImplementation(async (chain) => chain === "ethereum" ? 70n * 10n ** 6n : null);
+    mocks.read.mockImplementation(async (chain) => chain === "bsc" ? null : 50_000_000n);
     const asset = await readFt();
     expect(asset.chainCirculating).toEqual({});
     expect(asset.chainPartition).toBeUndefined();
     expect(asset.circulating).toEqual({ peggedUSD: 100 });
   });
 
-  it.each(["ethereum", "sonic"])("does not carry when a required %s leg is observed at zero", async (zeroChain) => {
+  it.each(["ethereum", "sonic", "bsc"])("does not carry when a required %s leg is observed at zero", async (zeroChain) => {
     const previous = await readFt();
-    mocks.read.mockImplementation(async (chain) => chain === zeroChain ? 0n : BigInt(chain === "ethereum" ? 70 : 30) * 10n ** 6n);
+    mocks.read.mockImplementation(async (chain) => chain === zeroChain ? 0n : 60_000_000n);
     const asset = await readFt(120, previous);
     expect(asset.circulating).toEqual({ peggedUSD: 120 });
     expect(asset.chainCirculating).toEqual({});
@@ -348,7 +355,7 @@ describe("CoinGecko on-chain share partitions", () => {
           .toContainEqual(expect.objectContaining(partitionDivergence(expect.objectContaining({ stablecoinId: ftMeta.id, reason: "carry-expired" }))));
       } else {
         expect(carried.chainCirculating).toEqual({
-          Ethereum: { chainId: "ethereum", current: 84 }, Sonic: { chainId: "sonic", current: 36 },
+          Ethereum: { chainId: "ethereum", current: 84 }, Sonic: { chainId: "sonic", current: 24 }, BSC: { chainId: "bsc", current: 12 },
         });
         expect(carried.chainPartition).toEqual({ ...previous.chainPartition, admission: "carried" });
         expect(sumRows(carried)).toBe(120);

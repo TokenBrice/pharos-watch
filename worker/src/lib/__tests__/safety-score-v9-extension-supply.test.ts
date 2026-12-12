@@ -483,6 +483,7 @@ describe("provider-origin HyperEVM supply identity", () => {
     ["feusd-felix", "0x02c6a2fa58cc01a18b8d9e00ea48d65e4df26c70"],
     ["usdxl-last", "0xca79db4b49f608ef54a5cb813fbed3a6387bc645"],
     ["usdm-monetrix", "0xe2d2959f89b6389deb624bf076fe7d9e5401f377"],
+    ["usdv-delpho", "0x8c6eb3c8d1fddc752684274fb4a3eb98dbe9cd26"],
   ] as const;
 
   const input = (assetId: string, label = "Hyperliquid L1"): ReportCardsFixedInput => ({
