@@ -4,12 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import type { ReserveResult } from "@shared/lib/reserve-templates";
-import type { ReserveQualityClientSummary } from "@/lib/stablecoin-detail-reserve-quality-client";
-import type { ReserveLookThroughClientSummary } from "@/lib/stablecoin-detail-reserve-look-through-client";
 import { ReservesSection, type ReservesSectionProps } from "../reserves-section";
-import { projectReserveQualityClientSummary } from "@/lib/stablecoin-detail-reserve-quality-client";
+import { projectReserveQualityClientSummary, type ReserveQualityClientSummary } from "@/lib/stablecoin-detail-reserve-quality-client";
 import { buildStablecoinDetailClientCoin } from "@/lib/stablecoin-detail-client-coin";
-import { projectReserveLookThroughClientSummary } from "@/lib/stablecoin-detail-reserve-look-through-client";
+import { projectReserveLookThroughClientSummary, type ReserveLookThroughClientSummary } from "@/lib/stablecoin-detail-reserve-look-through-client";
 
 vi.mock("next/link", async () => (await import("@/test-utils/frontend")).createNextLinkMock());
 
@@ -36,14 +34,16 @@ const makeReserves = (overrides: Partial<ReserveResult> = {}): ReserveResult => 
   reserves: [{ name: "Live farm", pct: 100, risk: "low" }], estimated: false, mode: "live", liveAt: 1_700_000_000, source: "fixture", ...overrides,
 });
 
+const REVIEWED_LABEL = "Reviewed reserve slices: U.S. Treasury bills 80% (very low risk), Bank deposits 20% (very low risk)";
+const SOURCE_TIMESTAMP = Date.parse("2026-09-24T00:00:00Z") / 1000;
+const AGE_WARNING = "Redemption source timestamp is 1066290s old for dynamic-mix/independent (max 604800s)";
 const STALE_USDC = makeReserves({
   mode: "live-stale", source: "circle-transparency", displayBadge: { kind: "proof", label: "Attestation" },
   provenance: { evidenceClass: "independent", sourceModel: "dynamic-mix", scoringEligible: false },
-  metadata: { sourceTimestamp: Date.parse("2026-09-24T00:00:00Z") / 1000 },
+  metadata: { sourceTimestamp: SOURCE_TIMESTAMP },
   sync: {
     enabled: true, status: "error", stale: true, bootstrap: false, failureCategory: "validation",
-    lastError: "Validation failed: Redemption source timestamp is 1066290s old for dynamic-mix/independent (max 604800s)",
-    warnings: ["Redemption source timestamp is 1066290s old for dynamic-mix/independent (max 604800s)"],
+    lastError: `Validation failed: ${AGE_WARNING}`, warnings: [AGE_WARNING],
   },
   reserves: [
     { name: "<3-Month U.S. Treasuries", pct: 49.9, risk: "very-low" },
@@ -53,15 +53,29 @@ const STALE_USDC = makeReserves({
   ],
 });
 
-const renderSection = (props: Partial<ReservesSectionProps> = {}) =>
-  render(<ReservesSection coin={COIN} reserves={null} reserveFetchError={null} qualitySummary={SUMMARY} {...props} />);
+const section = (props: Partial<ReservesSectionProps>) =>
+  <ReservesSection coin={COIN} reserves={null} reserveFetchError={null} qualitySummary={SUMMARY} {...props} />;
+const renderSection = (props: Partial<ReservesSectionProps> = {}) => render(section(props));
+const figureLabel = () => screen.getByRole("figure").getAttribute("aria-label");
+const expectText = (text: string) => expect(screen.getByText(text)).toBeDefined();
+const expectNoText = (text: string | RegExp) => expect(screen.queryByText(text)).toBeNull();
+const expectNoFacts = () => expect(screen.queryByRole("group", { name: "Reserve facts" })).toBeNull();
+const feedDisclosure = () => screen.getByText("Live reserve feed").closest("details")!;
 const rankedList = () => within(screen.getByRole("list", { name: "Reserve composition, largest first" }));
 const findProvenanceFold = (container: HTMLElement, url: string) =>
   Array.from(container.querySelectorAll("details")).find((fold) => fold.querySelector(`a[href="${url}"]`));
 
-function factValue(label: string): HTMLElement {
-  const value = screen.getByText(label).nextElementSibling;
-  if (!(value instanceof HTMLElement)) throw new Error(`No value for fact ${label}`);
+function renderReviewedCoin(id: string, withParent = false) {
+  const coin = TRACKED_META_BY_ID.get(id)!;
+  const qualitySummary = projectReserveQualityClientSummary(coin)!;
+  const lookThrough = withParent ? projectReserveLookThroughClientSummary(coin, TRACKED_META_BY_ID) : undefined;
+  const { container } = renderSection({ coin, qualitySummary, lookThrough });
+  return { coin, qualitySummary, lookThrough, container };
+}
+
+function liquidityValue(): HTMLElement {
+  const value = screen.getByText("Liquid ≤ 1 day").nextElementSibling;
+  if (!(value instanceof HTMLElement)) throw new Error("Missing liquidity value");
   return value;
 }
 
@@ -78,30 +92,26 @@ describe("ReservesSection", () => {
   });
 
   it.each(["zaru-blocktower", "stusd-stoneyield"])("keeps selected historical slices contextual rather than whole-basket quality (%s)", (id) => {
-    const coin = TRACKED_META_BY_ID.get(id)!;
-    const lookThrough = projectReserveLookThroughClientSummary(coin, TRACKED_META_BY_ID);
+    const { coin, container, lookThrough } = renderReviewedCoin(id, true);
     expect(lookThrough).toBeNull();
-    const { container } = renderSection({ coin, qualitySummary: projectReserveQualityClientSummary(coin), lookThrough });
-    expect(screen.queryByText(/Highly liquid|Liquid ≤ 1 day/)).toBeNull();
+    expectNoText(/Highly liquid|Liquid ≤ 1 day/);
     expect(screen.queryByLabelText("Liquidity horizon ladder")).toBeNull();
     expect(container.textContent).not.toContain("100% convertible within one day");
-    expect(screen.getByRole("figure").getAttribute("aria-label")).toContain("Contextual reserve slices");
+    expect(figureLabel()).toContain("Contextual reserve slices");
     expect(container.textContent).toContain(coin.reserves![0]!.name);
     expect(container.textContent).toContain(coin.reserveReview!.compositionBasis);
   });
 
   it.each([["usde-ethena", "Review confidence · Verified"], ["usdon-ondo", "Review confidence · Probable"]])("shows review provenance without a verdict, ladder or slice detail for %s", (id, confidence) => {
-    const coin = TRACKED_META_BY_ID.get(id)!;
-    const qualitySummary = projectReserveQualityClientSummary(coin)!;
-    const { container } = renderSection({ coin, qualitySummary, reserves: null });
+    const { container, coin, qualitySummary } = renderReviewedCoin(id);
     expect(qualitySummary.evidenceBasis).toBe("provenance-only");
-    expect(screen.getByText(confidence)).toBeDefined();
+    expectText(confidence);
     expect(container.textContent).toContain(`Reviewed ${coin.reserveReview!.reviewedAt}`);
     expect(container.innerHTML).toContain(coin.reserveReview!.sources[0]!.url);
     expect(container.textContent).toContain(coin.reserveReview!.compositionBasis!);
     expect(container.textContent).toContain(coin.reserveReview!.knownUnknownExposure!);
-    expect(screen.getByRole("figure").getAttribute("aria-label")).toContain(coin.reserves![0]!.name);
-    expect(screen.queryByText(/Highly liquid|Liquidity ladder|Liquid ≤ 1 day|Slice detail & risk factors/)).toBeNull();
+    expect(figureLabel()).toContain(coin.reserves![0]!.name);
+    expectNoText(/Highly liquid|Liquidity ladder|Liquid ≤ 1 day|Slice detail & risk factors/);
     expect(container.textContent).not.toContain("convertible within one day");
   });
 
@@ -112,19 +122,18 @@ describe("ReservesSection", () => {
     const alias = region.querySelector("#reserve-quality")!;
     expect(alias.compareDocumentPosition(screen.getByRole("figure")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(container.querySelectorAll("#reserve-quality")).toHaveLength(1);
-    expect(screen.getByText("Highly liquid")).toBeDefined();
-    expect(screen.getByText(SUMMARY.lede!)).toBeDefined();
+    expectText("Highly liquid");
+    expectText(SUMMARY.lede!);
     expect(container.querySelectorAll('[role="figure"]')).toHaveLength(1);
-    expect(screen.getByRole("figure").getAttribute("aria-label"))
-      .toBe("Reviewed reserve slices: U.S. Treasury bills 80% (very low risk), Bank deposits 20% (very low risk)");
+    expect(figureLabel()).toBe(REVIEWED_LABEL);
     expect(rankedList().getAllByRole("listitem").map((r) => r.textContent)).toEqual([
       "U.S. Treasury billsVery low risk · Treasury bills80.0%", "Bank depositsVery low risk · Bank deposits20.0%",
     ]);
     expect(screen.queryByLabelText("Reserve risk tiers")).toBeNull();
-    expect(screen.queryByRole("group", { name: "Reserve facts" })).toBeNull();
-    expect(screen.queryByText(/Top position|As of/)).toBeNull();
-    expect(screen.getByText("Composition as of 2026-06-30")).toBeDefined();
-    expect(screen.getByText("Reviewed 2026-07-18")).toBeDefined();
+    expectNoFacts();
+    expectNoText(/Top position|As of/);
+    expectText("Composition as of 2026-06-30");
+    expectText("Reviewed 2026-07-18");
     expect(container.innerHTML).toContain("https://example.com/reserves");
 
     const segments = Array.from(container.querySelectorAll('[role="figure"] > span[data-tier-step]'));
@@ -141,7 +150,7 @@ describe("ReservesSection", () => {
       ...SUMMARY.slices[0]!, key: `reviewed:${i}`, name: `Reviewed ${i}`, assetClassLabel: `Class ${i}`, pct, risk: i === 9 ? "high" as const : "very-low" as const,
     }));
     renderSection({ qualitySummary: { ...SUMMARY, slices, sliceCount: slices.length } });
-    const label = screen.getByRole("figure").getAttribute("aria-label");
+    const label = figureLabel();
     expect(label).toContain("Reviewed 8 2% (very low risk), Reviewed 9 2% (high risk)");
     expect(label).not.toContain("Unreviewed");
     expect(rankedList().getAllByRole("listitem")).toHaveLength(8);
@@ -154,9 +163,7 @@ describe("ReservesSection", () => {
   });
 
   it.each(["usdt-tether", "frax-frax"])("keeps the full real-registry basket weight and actual tiers in the bar for %s", (id) => {
-    const coin = TRACKED_META_BY_ID.get(id)!;
-    const qualitySummary = projectReserveQualityClientSummary(coin)!;
-    renderSection({ coin, qualitySummary });
+    const { qualitySummary } = renderReviewedCoin(id);
     const segments = Array.from(screen.getByRole("figure").children) as HTMLElement[];
     expect(segments.reduce((sum, s) => sum + Number.parseFloat(s.style.flex), 0)).toBeCloseTo(qualitySummary.slices.reduce((sum, s) => sum + s.pct, 0), 3);
     expect(segments.length).toBeLessThanOrEqual(8 + 5 + 1);
@@ -168,14 +175,14 @@ describe("ReservesSection", () => {
 
   it("draws a partial slice with an unreviewed remainder and treats float dust as the whole basket", () => {
     const { unmount } = renderSection({ qualitySummary: { ...SUMMARY, slices: [{ ...SUMMARY.slices[0]!, pct: 72.5 }], sliceCount: 1 } });
-    expect(screen.getByRole("figure").getAttribute("aria-label")).toContain("Unreviewed remainder 27.5%");
+    expect(figureLabel()).toContain("Unreviewed remainder 27.5%");
     expect(screen.getByText("Unreviewed remainder").closest("li")!.textContent).toContain("27.5%");
     unmount();
 
     const dust = [33.4, 33.3, 33.3].map((pct, i) => ({ ...SUMMARY.slices[0]!, key: `d:${i}`, name: `Dust ${i}`, pct }));
     renderSection({ qualitySummary: { ...SUMMARY, slices: dust, sliceCount: dust.length } });
-    expect(screen.getByRole("figure").getAttribute("aria-label")).not.toContain("Unreviewed");
-    expect(screen.queryByText("Unreviewed remainder")).toBeNull();
+    expect(figureLabel()).not.toContain("Unreviewed");
+    expectNoText("Unreviewed remainder");
   });
 
   it("folds review notes and sources together last under one footer line", () => {
@@ -193,35 +200,38 @@ describe("ReservesSection", () => {
   });
 
   it("calibrates liquid ≤ 1 day, unresolved exposure, and concentration facts accurately", () => {
-    const NO_VERDICT = { ...SUMMARY, lede: null };
-    const { rerender } = renderSection({ qualitySummary: NO_VERDICT });
-    expect(factValue("Liquid ≤ 1 day").className).not.toContain(AMBER_VALUE_CLASS);
-    expect(factValue("Liquid ≤ 1 day").textContent).toBe("87.1%");
+    const noVerdict = { ...SUMMARY, lede: null };
+    const { rerender } = renderSection({ qualitySummary: noVerdict });
+    const showLiquidity = (liquidWithinOneDayPct: number, unknownHorizonPct: number) =>
+      rerender(section({ qualitySummary: { ...noVerdict, liquidWithinOneDayPct, unknownHorizonPct } }));
+    expect(liquidityValue().className).not.toContain(AMBER_VALUE_CLASS);
+    expect(liquidityValue().textContent).toBe("87.1%");
     expect(screen.getByText("0% unresolved exposure").className).not.toContain(AMBER_VALUE_CLASS);
     expect(rankedList().getAllByRole("listitem")[0]!.querySelector(`.${AMBER_VALUE_CLASS}`)).toBeNull();
 
-    rerender(<ReservesSection coin={COIN} reserves={null} reserveFetchError={null} qualitySummary={{ ...NO_VERDICT, liquidWithinOneDayPct: 30, unknownHorizonPct: 10 }} />);
-    expect(factValue("Liquid ≤ 1 day").className).toContain(AMBER_VALUE_CLASS);
-    expect(factValue("Liquid ≤ 1 day").textContent).toBe("≥ 30%");
+    showLiquidity(30, 10);
+    expect(liquidityValue().className).toContain(AMBER_VALUE_CLASS);
+    expect(liquidityValue().textContent).toBe("≥ 30%");
 
-    rerender(<ReservesSection coin={COIN} reserves={null} reserveFetchError={null} qualitySummary={{ ...NO_VERDICT, liquidWithinOneDayPct: 9.9, unknownHorizonPct: 90.1 }} />);
-    expect(factValue("Liquid ≤ 1 day").className).not.toContain(AMBER_VALUE_CLASS);
+    showLiquidity(9.9, 90.1);
+    expect(liquidityValue().className).not.toContain(AMBER_VALUE_CLASS);
 
-    rerender(<ReservesSection coin={COIN} reserves={null} reserveFetchError={null} qualitySummary={{ ...NO_VERDICT, liquidWithinOneDayPct: 0, unknownHorizonPct: 100 }} />);
-    expect(screen.queryByText(/Liquid ≤ 1 day|Not published/)).toBeNull();
+    showLiquidity(0, 100);
+    expectNoText(/Liquid ≤ 1 day|Not published/);
 
-    rerender(<ReservesSection coin={COIN} reserves={null} reserveFetchError={null} qualitySummary={SUMMARY} />);
-    expect(screen.getByText(SUMMARY.lede!)).toBeDefined();
-    expect(screen.queryByText("Liquid ≤ 1 day")).toBeNull();
+    rerender(section({}));
+    expectText(SUMMARY.lede!);
+    expectNoText("Liquid ≤ 1 day");
 
-    const flagged = { ...SUMMARY, unidentifiedObligorsPct: 12.6, topPositionName: "Hedged basis book", topPositionPct: 62.4 };
-    rerender(<ReservesSection coin={COIN} reserves={null} reserveFetchError={null} qualitySummary={{ ...flagged, lede: null }} />);
+    const flagged = { ...noVerdict, unidentifiedObligorsPct: 12.6, topPositionName: "Hedged basis book", topPositionPct: 62.4 };
+    rerender(section({ qualitySummary: flagged }));
     expect(screen.getByText("12.6% unresolved exposure").className).toContain(AMBER_VALUE_CLASS);
     expect(rankedList().getAllByRole("listitem")[0]!.querySelector(`.${AMBER_VALUE_CLASS}`)?.textContent).toContain("80.0%");
-    expect(screen.queryByText("Top position")).toBeNull();
+    expectNoText("Top position");
 
-    rerender(<ReservesSection coin={COIN} reserves={null} reserveFetchError={null} qualitySummary={{ ...flagged, lede: "2 reviewed reserve slices — 100% convertible within one day. 12.6% of the basket has unresolved reserve exposure." }} />);
-    expect(screen.queryByRole("group", { name: "Reserve facts" })).toBeNull();
+    const lede = `${SUMMARY.lede} 12.6% of the basket has unresolved reserve exposure.`;
+    rerender(section({ qualitySummary: { ...flagged, lede } }));
+    expectNoFacts();
   });
 
   describe("wrapper look-through", () => {
@@ -238,6 +248,10 @@ describe("ReservesSection", () => {
       ],
     };
 
+    const wrapper = (overrides: Partial<ReserveLookThroughClientSummary> = {}, reserves: ReserveResult | null = null) =>
+      section({ qualitySummary: WRAPPER_SUMMARY, lookThrough: { ...LOOK_THROUGH, ...overrides }, reserves });
+    const parentSource = LOOK_THROUGH.parentSources[0]!.url;
+
     it("keeps parent's reviewed own-liability labels in sFRAX's ranked list", () => {
       const coin = buildStablecoinDetailClientCoin(TRACKED_META_BY_ID.get("sfrax-frax")!, { parentById: TRACKED_META_BY_ID });
       renderSection({ coin, qualitySummary: coin.reserveQualitySummary, lookThrough: coin.reserveLookThrough });
@@ -245,60 +259,57 @@ describe("ReservesSection", () => {
     });
 
     it("draws parent slices labelled via parent, words verdict over parent slices, and folds provenance dates", () => {
-      const { container } = renderSection({ qualitySummary: WRAPPER_SUMMARY, lookThrough: LOOK_THROUGH });
+      const { container } = render(wrapper());
       expect(container.querySelectorAll('[role="figure"]')).toHaveLength(1);
-      const label = screen.getByRole("figure").getAttribute("aria-label") ?? "";
+      const label = figureLabel() ?? "";
       for (const t of ["Liquid cash strategy basket 70%", "BTC collateral 30%", "PAR staking vault shares"]) expect(label).toContain(t);
       const via = screen.getByRole("link", { name: "PAR" });
       expect(via.getAttribute("href")).toBe("/stablecoin/par-coin/#reserves");
       expect(via.closest("p")?.textContent).toMatch(/PAR staking vault shares.*via PAR/);
-      expect(screen.queryByText(WRAPPER_SUMMARY.chipLabel!)).toBeNull();
-      expect(screen.queryByText(SUMMARY.lede!)).toBeNull();
-      expect(screen.queryByRole("group", { name: "Reserve facts" })).toBeNull();
-      expect(screen.queryByText(/Liquidity ladder|Not published/)).toBeNull();
+      expectNoText(WRAPPER_SUMMARY.chipLabel!);
+      expectNoText(SUMMARY.lede!);
+      expectNoFacts();
+      expectNoText(/Liquidity ladder|Not published/);
       const verdict = screen.getByText(/^Via PAR: 2 reviewed slices/);
       expect(verdict.textContent).toContain("Liquid cash strategy basket");
       expect(verdict.textContent).toContain("70%");
 
-      const provenance = findProvenanceFold(container, LOOK_THROUGH.parentSources[0]!.url)!;
+      const provenance = findProvenanceFold(container, parentSource)!;
       expect(provenance.open).toBe(false);
       expect(provenance.textContent).toContain("PAR reserves as of 2026-09-15, reviewed 2026-09-30");
       expect(container.textContent?.split("PAR reserves as of").length).toBe(2);
     });
 
     it("handles matching parent review dates, missing parent dates, duplicate sources, and fallbacks", () => {
-      const { container, rerender } = renderSection({ qualitySummary: WRAPPER_SUMMARY, lookThrough: { ...LOOK_THROUGH, parentCompositionAsOf: "2026-09-30" } });
-      let prov = findProvenanceFold(container, LOOK_THROUGH.parentSources[0]!.url)!;
+      const { container, rerender } = render(wrapper({ parentCompositionAsOf: "2026-09-30" }));
+      let prov = findProvenanceFold(container, parentSource)!;
       expect(prov.textContent).toContain("PAR reserves reviewed 2026-09-30");
       expect(prov.textContent).not.toContain("as of 2026-09-30");
 
-      rerender(<ReservesSection coin={COIN} reserves={makeReserves({ reserves: [] })} reserveFetchError={null} qualitySummary={WRAPPER_SUMMARY} lookThrough={{ ...LOOK_THROUGH, parentReviewedAt: null, parentCompositionAsOf: null }} />);
-      prov = findProvenanceFold(container, LOOK_THROUGH.parentSources[0]!.url)!;
+      rerender(wrapper({ parentReviewedAt: null, parentCompositionAsOf: null }, makeReserves({ reserves: [] })));
+      prov = findProvenanceFold(container, parentSource)!;
       expect(prov.textContent).toContain("IUSD basis as of 2026-06-30");
       expect(prov.textContent).toContain("Live feed: ");
 
-      rerender(<ReservesSection coin={COIN} reserves={null} reserveFetchError={null} qualitySummary={WRAPPER_SUMMARY} lookThrough={{ ...LOOK_THROUGH, parentSources: [...LOOK_THROUGH.parentSources, ...WRAPPER_SUMMARY.sources] }} />);
+      rerender(wrapper({ parentSources: [...LOOK_THROUGH.parentSources, ...WRAPPER_SUMMARY.sources] }));
       expect(findProvenanceFold(container, WRAPPER_SUMMARY.sources[0]!.url)!.querySelectorAll(`a[href="${WRAPPER_SUMMARY.sources[0]!.url}"]`)).toHaveLength(1);
 
-      rerender(<ReservesSection coin={COIN} reserves={null} reserveFetchError={null} qualitySummary={SUMMARY} lookThrough={LOOK_THROUGH} />);
-      expect(screen.getByRole("figure").getAttribute("aria-label")).toBe("Reviewed reserve slices: U.S. Treasury bills 80% (very low risk), Bank deposits 20% (very low risk)");
+      rerender(section({ lookThrough: LOOK_THROUGH }));
+      expect(figureLabel()).toBe(REVIEWED_LABEL);
       expect(screen.queryByRole("link", { name: "PAR" })).toBeNull();
 
-      rerender(<ReservesSection coin={COIN} reserves={null} reserveFetchError={null} qualitySummary={WRAPPER_SUMMARY} lookThrough={{ ...LOOK_THROUGH, slices: [{ ...LOOK_THROUGH.slices[0]!, pct: 0 }] }} />);
-      expect(screen.getByRole("figure").getAttribute("aria-label")).toContain("PAR staking vault shares 100%");
+      rerender(wrapper({ slices: [{ ...LOOK_THROUGH.slices[0]!, pct: 0 }] }));
+      expect(figureLabel()).toContain("PAR staking vault shares 100%");
       expect(screen.queryByRole("link", { name: "PAR" })).toBeNull();
     });
 
     it("never prints a wrapper's single-slice chip or liquidity facts over the parent basket", () => {
-      const coin = TRACKED_META_BY_ID.get("usdcx-movement")!;
-      const qualitySummary = projectReserveQualityClientSummary(coin);
-      const lookThrough = projectReserveLookThroughClientSummary(coin, TRACKED_META_BY_ID);
+      const { coin, qualitySummary, lookThrough } = renderReviewedCoin("usdcx-movement", true);
       expect(qualitySummary?.populationId).toBe(coin.id);
       expect(qualitySummary?.populationId).not.toBe(lookThrough?.parentId);
       expect(qualitySummary?.chipLabel).toBe("Opaque exit");
-      renderSection({ coin, qualitySummary, lookThrough });
-      expect(screen.queryByText(/Opaque exit|Not published/)).toBeNull();
-      expect(screen.queryByRole("group", { name: "Reserve facts" })).toBeNull();
+      expectNoText(/Opaque exit|Not published/);
+      expectNoFacts();
       expect(screen.getByText(/^Via /).textContent).toContain(`${lookThrough!.parentSymbol}: ${lookThrough!.slices.length} reviewed slices`);
     });
   });
@@ -315,9 +326,9 @@ describe("ReservesSection", () => {
       const caption = document.getElementById(bar.getAttribute("aria-describedby")!)!;
       expect(caption.textContent).toMatch(/Composition as of 2026-05-31.*100% unresolved exposure/);
       expect(bar.firstElementChild?.className).toContain("repeating-linear-gradient");
-      expect(screen.getByText("Reviewed 2026-08-08")).toBeDefined();
+      expectText("Reviewed 2026-08-08");
       expect(screen.getByRole("button", { name: "Issuer totals · checked 2026-12-12" })).toBeDefined();
-      expect(screen.getByText("Live reserve feed").closest("details")?.textContent).toContain("does not measure the mix");
+      expect(feedDisclosure().textContent).toContain("does not measure the mix");
       expect(screen.queryByLabelText("Live reserve feed composition")).toBeNull();
     });
 
@@ -331,7 +342,7 @@ describe("ReservesSection", () => {
       expect(within(screen.getByLabelText("Live reserve feed composition")).getByText("<3-Month U.S. Treasuries")).toBeDefined();
       expect(screen.getAllByText(/Report as of|Source as of|Composition as of/).length).toBeGreaterThan(0);
       expect(document.body.textContent?.split("Checked ").length).toBe(2);
-      expect(screen.getByRole("figure").getAttribute("aria-label")).not.toContain("49.9");
+      expect(figureLabel()).not.toContain("49.9");
       cleanup();
       renderSection({ reserves: STALE_USDC, scoreAdmissionNote: "Why." });
       expect(document.body.textContent).toContain("Not used by the Safety Score. Why.");
@@ -342,7 +353,7 @@ describe("ReservesSection", () => {
     });
 
     it("dates an undated reviewed-config feed only when it replays the reviewed basket", () => {
-      const replay = (reserves: ReserveResult["reserves"]) => makeReserves({ metadata: { sourceTimestamp: Date.parse("2026-09-24T00:00:00Z") / 1000, details: { compositionSource: "reviewed-config" } }, reserves });
+      const replay = (reserves: ReserveResult["reserves"]) => makeReserves({ metadata: { sourceTimestamp: SOURCE_TIMESTAMP, details: { compositionSource: "reviewed-config" } }, reserves });
       const { container, unmount } = renderSection({ reserves: replay([{ name: "U.S. Treasury bills", pct: 80, risk: "very-low" }, { name: "Bank deposits", pct: 20, risk: "very-low" }]) });
       expect(container.textContent).toContain("Composition as of 2026-06-30 · Checked");
       expect(container.textContent).not.toContain("Composition date unavailable");
@@ -356,10 +367,10 @@ describe("ReservesSection", () => {
       unmount();
 
       const onRetry = vi.fn();
-      const { container, unmount: u2 } = renderSection({ reserves: null, reserveFetchError: new Error("boom"), onRetry });
+      const { container, unmount: u2 } = renderSection({ reserveFetchError: new Error("boom"), onRetry });
       expect(screen.getByRole("button", { name: "Live reserve feed unavailable" })).toBeDefined();
       expect(container.querySelector("details#reserve-feed-status")).not.toBeNull();
-      expect(screen.getByRole("figure").getAttribute("aria-label")).toContain("U.S. Treasury bills 80%");
+      expect(figureLabel()).toContain("U.S. Treasury bills 80%");
       fireEvent.click(screen.getByRole("button", { name: "Retry", hidden: true }));
       expect(onRetry).toHaveBeenCalledTimes(1);
       u2();
@@ -374,12 +385,12 @@ describe("ReservesSection", () => {
   it("never promotes unreviewed live feed into summary, draws curated slices without quality facts, and detects asset mismatches", () => {
     const { container, unmount } = renderSection({
       coin: NO_REVIEW_COIN, qualitySummary: null,
-      reserves: makeReserves({ metadata: { sourceTimestamp: Date.parse("2026-09-24T00:00:00Z") / 1000 }, reserves: [{ name: "GhoDirectFacilitator GSM Arbitrum", pct: 60, risk: "high", issuerOrObligor: "Aave DAO Arbitrum GHO Reserve and remote GSM" }, { name: "Cash", pct: 40, risk: "very-low" }] }),
+      reserves: makeReserves({ metadata: { sourceTimestamp: SOURCE_TIMESTAMP }, reserves: [{ name: "GhoDirectFacilitator GSM Arbitrum", pct: 60, risk: "high", issuerOrObligor: "Aave DAO Arbitrum GHO Reserve and remote GSM" }, { name: "Cash", pct: 40, risk: "very-low" }] }),
     });
-    expect(screen.getByText("No reviewed reserve composition yet.")).toBeDefined();
+    expectText("No reviewed reserve composition yet.");
     expect(screen.queryByRole("figure")).toBeNull();
-    expect(screen.queryByRole("group", { name: "Reserve facts" })).toBeNull();
-    const disclosure = screen.getByText("Live reserve feed").closest("details") as HTMLElement;
+    expectNoFacts();
+    const disclosure = feedDisclosure();
     expect(disclosure.textContent).toContain("Source as of 2026-09-24");
     expect(disclosure.textContent).toContain("do not drive the Safety Score basis");
     expect(within(disclosure).getByText("Cash")).toBeDefined();
@@ -388,17 +399,17 @@ describe("ReservesSection", () => {
 
     const curated = { ...COIN, reserves: [{ name: "Liquid Cash strategy basket", pct: 81.3, risk: "medium" as const, assetClass: "cash" as const }, { name: "BTC", pct: 9.8, risk: "medium" as const }, { name: "ETH / LST", pct: 7.6, risk: "low" as const }, { name: "Other", pct: 1.3, risk: "high" as const }] };
     const { container: c2, unmount: u2 } = renderSection({ coin: curated, qualitySummary: null, reserves: makeReserves({ metadata: { sourceTimestamp: Date.parse("2026-10-06T00:00:00Z") / 1000 }, reserves: [{ name: "Live strategy", pct: 100, risk: "low" }] }) });
-    expect(screen.getByRole("figure").getAttribute("aria-label")).toBe("Reviewed reserve slices: Liquid Cash strategy basket 81.3% (medium risk), BTC 9.8% (medium risk), ETH / LST 7.6% (low risk), Other 1.3% (high risk)");
-    expect(screen.queryByRole("group", { name: "Reserve facts" })).toBeNull();
-    expect(screen.queryByText(/No reviewed reserve composition yet\.|Liquidity ladder|Slice detail & risk factors/)).toBeNull();
-    const d2 = screen.getByText("Live reserve feed").closest("details") as HTMLElement;
+    expect(figureLabel()).toBe("Reviewed reserve slices: Liquid Cash strategy basket 81.3% (medium risk), BTC 9.8% (medium risk), ETH / LST 7.6% (low risk), Other 1.3% (high risk)");
+    expectNoFacts();
+    expectNoText(/No reviewed reserve composition yet\.|Liquidity ladder|Slice detail & risk factors/);
+    const d2 = feedDisclosure();
     expect(d2.textContent).toContain("can differ from the reviewed slices");
     expect(within(d2).getByText("Live strategy")).toBeDefined();
     expect(c2.textContent?.replace(d2.textContent ?? "", "")).not.toContain("Live strategy");
     u2();
 
     renderSection({ qualitySummary: { ...SUMMARY, sliceCount: 1, slices: [{ ...SUMMARY.slices[0]!, name: "ETH", pct: 100 }] }, reserves: makeReserves({ reserves: [{ name: "USDC", pct: 100, risk: "low" }] }) });
-    const d3 = screen.getByText("Live reserve feed").closest("details") as HTMLElement;
+    const d3 = feedDisclosure();
     expect(d3.textContent).toContain("can differ from the reviewed slices");
     expect(within(d3).getByText("USDC")).toBeDefined();
   });

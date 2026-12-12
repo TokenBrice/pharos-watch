@@ -27,22 +27,30 @@ import {
   formatReserveSnapshotLabel,
 } from "../reserve-presentation";
 
-const AMBER = "caution";
-const NEUTRAL = "neutral";
 const SEC = (iso: string) => Date.parse(iso) / 1000;
 const networkError = () => new TypeError("Failed to fetch");
 
-const makeReserves = (overrides: Partial<ReserveResult> & { mode: ReservePresentationMode }): ReserveResult => ({
+const makeReserves = (overrides: Partial<ReserveResult> = {}): ReserveResult => ({
   reserves: [{ name: "Cash & Bank Deposits", pct: 100, risk: "very-low" }],
-  estimated: false,
+  estimated: false, mode: "live",
   ...overrides,
 });
+const PROOF: ReserveDisplayBadgeView = { kind: "proof", label: "Proof" };
 const makeProvenance = (overrides: Partial<ReserveProvenanceView> = {}): ReserveProvenanceView => ({
   evidenceClass: "independent", sourceModel: "dynamic-mix", scoringEligible: true, ...overrides,
 });
 const makeSync = (overrides: Partial<ReserveSyncStateView> = {}): ReserveSyncStateView => ({
   enabled: true, status: "ok", stale: false, bootstrap: false, ...overrides,
 });
+
+const STATIC_WARNING = "Upstream reserve source timestamp is 700000s old for static-validated (max 604800s)";
+const DYNAMIC_WARNING = "Upstream reserve source timestamp is 5775332s old for dynamic-mix/independent (max 4000000s)";
+const staleAgeSync = (warning: string, extra: Partial<ReserveSyncStateView> = {}) =>
+  makeSync({ status: "degraded", stale: true, warnings: [warning], ...extra });
+const footnoteText = (reserves: ReserveResult, backing = "rwa backed", asOf?: string) =>
+  buildReserveFootnoteModel(reserves, true, backing, asOf)?.text;
+
+const expectNoChip = (reserves: ReserveResult | null) => expect(buildReserveFeedStatus(reserves, null)).toBeNull();
 
 describe("buildReserveFetchNotice", () => {
   it("keeps non-age sync faults (even acknowledged ones) out of the reader chip across fallback and stale modes", () => {
@@ -55,22 +63,26 @@ describe("buildReserveFetchNotice", () => {
           sources: [{ url: "https://example.com/report", evidenceDate: "2026-09-18" }],
         },
       }) });
-      expect(buildReserveFeedStatus(reserves, null)).toBeNull();
+      expectNoChip(reserves);
     }
   });
 
+  const unavailable = new ApiFetchError("/r", 503, null);
+  const delayed = "Live reserve refresh delayed";
   it.each([
-    ["live → amber refresh-delayed tone", new Error("boom"), makeReserves({ mode: "live" }), "Live reserve refresh delayed", AMBER, null, null],
-    ["503 ApiFetchError with no fallback → neutral not yet available", new ApiFetchError("/r", 503, null), null, "Live reserve data not yet available", NEUTRAL, "check back shortly", null],
-    ["network error with no fallback → connection issue", networkError(), null, "Connection issue", AMBER, "check your connection", null],
-    ["generic error with no fallback → generic message", new Error("upstream exploded"), null, "Live reserve feed unavailable", AMBER, null, "Unable to load reserve composition right now."],
-    ["mode precedence: live-stale wins over 503", new ApiFetchError("/r", 503, null), makeReserves({ mode: "live-stale" }), "Live reserve refresh delayed", null, null, null],
-  ] as const)("%s", (_name, error, reserves, title, tone, msgContains, msgExact) => {
-    const notice = buildReserveFetchNotice(error, reserves);
-    expect(notice.title).toBe(title);
-    if (tone) expect(notice.tone).toBe(tone);
-    if (msgContains) expect(notice.message).toContain(msgContains);
-    if (msgExact) expect(notice.message).toBe(msgExact);
+    ["live refresh", new Error("boom"), makeReserves(), { title: delayed, tone: "caution" }],
+    ["503 without fallback", unavailable, null, {
+      title: "Live reserve data not yet available", tone: "neutral", message: expect.stringContaining("check back shortly"),
+    }],
+    ["network error without fallback", networkError(), null, {
+      title: "Connection issue", tone: "caution", message: expect.stringContaining("check your connection"),
+    }],
+    ["generic error without fallback", new Error("upstream exploded"), null, {
+      title: "Live reserve feed unavailable", tone: "caution", message: "Unable to load reserve composition right now.",
+    }],
+    ["live-stale wins over 503", unavailable, makeReserves({ mode: "live-stale" }), { title: delayed }],
+  ] as const)("%s", (_name, error, reserves, expected) => {
+    expect(buildReserveFetchNotice(error, reserves)).toMatchObject(expected);
   });
 });
 
@@ -80,13 +92,14 @@ describe("buildReserveFootnoteModel", () => {
     [0, "1970-01-01 00:00 UTC"],
     [1_700_000_000, "2023-11-14 22:13 UTC"],
   ] as const)("preserves the represented checked time for liveAt %s", (liveAt, checked) => {
-    const reserves = makeReserves({ mode: "live", liveAt });
-    expect(formatReserveSnapshotLabel(reserves)).toBe(`Source date unavailable · Checked ${checked}`);
-    expect(buildReserveFootnoteModel(reserves, true, "rwa backed")?.text).toBe(`Source date unavailable · Checked ${checked}`);
+    const reserves = makeReserves({ liveAt });
+    const expected = `Source date unavailable · Checked ${checked}`;
+    expect(formatReserveSnapshotLabel(reserves)).toBe(expected);
+    expect(footnoteText(reserves)).toBe(expected);
   });
 
   it.each([
-    ["live → fresh label with references", makeReserves({ mode: "live", liveAt: 1_700_000_000, displayUrl: "https://src", evidenceUrls: ["https://e1", "https://e2"] }), true, { contains: "Checked", refs: [{ label: "Source", url: "https://src" }, { label: "Evidence", url: "https://e1" }, { label: "Evidence 2", url: "https://e2" }] }],
+    ["live → fresh label with references", makeReserves({ liveAt: 1_700_000_000, displayUrl: "https://src", evidenceUrls: ["https://e1", "https://e2"] }), true, { contains: "Checked", refs: [{ label: "Source", url: "https://src" }, { label: "Evidence", url: "https://e1" }, { label: "Evidence 2", url: "https://e2" }] }],
     ["live-stale keeps neutral dated label", makeReserves({ mode: "live-stale", liveAt: 1_700_000_000 }), true, { contains: " · Checked", excludes: "Stale" }],
     ["curated-fallback with live enabled → live-sync-unavailable", makeReserves({ mode: "curated-fallback", displayUrl: "https://src" }), true, { exact: "Live sync unavailable; showing curated reserve baseline", refs: [] }],
     ["template-fallback with live disabled + estimated → classification", makeReserves({ mode: "template-fallback", estimated: true }), false, { exact: "Estimated composition based on rwa backed classification" }],
@@ -100,36 +113,39 @@ describe("buildReserveFootnoteModel", () => {
 });
 
 describe("buildReserveCompositionNote", () => {
+  const compositionNote = (metadata?: ReserveResult["metadata"], mode: ReservePresentationMode = "live") =>
+    buildReserveCompositionNote(makeReserves({ mode, metadata }));
+
   it("discloses only explicitly scoped live evidence, never retained unmarked or curated fallback evidence", () => {
     const metadata = { balanceSheetScope: "shared-sky-maker" as const, sharedBookAssetIds: ["dai-makerdao", "usds-sky"] };
-    expect(buildReserveCompositionNote(makeReserves({ mode: "live-stale", metadata }))).toMatch(/shared Sky\/Maker/);
-    expect(buildReserveCompositionNote(makeReserves({ mode: "live-stale", metadata: {} }))).toBeNull();
-    expect(buildReserveCompositionNote(makeReserves({ mode: "curated-fallback", metadata }))).toBeNull();
+    expect(compositionNote(metadata, "live-stale")).toMatch(/shared Sky\/Maker/);
+    expect(compositionNote({}, "live-stale")).toBeNull();
+    expect(compositionNote(metadata, "curated-fallback")).toBeNull();
   });
 
   it("returns null when no positive yield-basis share", () => {
-    expect(buildReserveCompositionNote(makeReserves({ mode: "live", metadata: { yieldBasisCollateralPct: 0 } }))).toBeNull();
-    expect(buildReserveCompositionNote(makeReserves({ mode: "live" }))).toBeNull();
+    expect(compositionNote({ yieldBasisCollateralPct: 0 })).toBeNull();
+    expect(compositionNote()).toBeNull();
   });
 
   it("labels a gross-asset denominator and its excluded financing debt", () => {
-    const note = buildReserveCompositionNote(makeReserves({ mode: "live", metadata: {
+    const note = compositionNote({
       details: { compositionScope: "gross-assets", compositionDenominatorUsd: 4_308_294.317841 },
       totalLiabilitiesUsd: 2_462_439.015314,
-    } }));
+    });
     expect(note).toBe("Composition shares are of gross assets ($4,308,294.32); $2,462,439.02 of protocol financing debt is excluded and shown separately.");
-    expect(buildReserveCompositionNote(makeReserves({ mode: "live", metadata: { details: { compositionScope: "whole-v3-myt-vaults" } } })))
+    expect(compositionNote({ details: { compositionScope: "whole-v3-myt-vaults" } }))
       .toMatch(/gross assets of the configured Alchemix V3 MYT vaults.*not backing attributed to the token alone/);
   });
 
   it("combines reference NAV with existing composition notes", () => {
-    const note = buildReserveCompositionNote(makeReserves({ mode: "live", metadata: { referenceNavUsd: 1.034963, yieldBasisCollateralPct: 33.456 } }));
+    const note = compositionNote({ referenceNavUsd: 1.034963, yieldBasisCollateralPct: 33.456 });
     expect(note).toBe("Strategy reference NAV is $1.0350. Yield Basis positions account for 33.5% of this live reserve mix.");
     expect(note).not.toMatch(/per share/);
   });
 
   it("does not assert a per-share price for a producer's book-total reference NAV", () => {
-    const note = buildReserveCompositionNote(makeReserves({ mode: "live", metadata: { referenceNavUsd: 289_656_147.33 } }));
+    const note = compositionNote({ referenceNavUsd: 289_656_147.33 });
     expect(note).toBe("Strategy reference NAV is $289,656,147.3300.");
     expect(note).not.toMatch(/per share/);
   });
@@ -137,59 +153,56 @@ describe("buildReserveCompositionNote", () => {
 
 describe("buildReserveProvenanceNotice", () => {
   it("returns null without provenance or live mode", () => {
-    expect(buildReserveProvenanceNotice(makeReserves({ mode: "live" }))).toBeNull();
+    expect(buildReserveProvenanceNotice(makeReserves())).toBeNull();
     expect(buildReserveProvenanceNotice(makeReserves({ mode: "curated-fallback", provenance: makeProvenance() }))).toBeNull();
   });
 
   it.each([
     ["curated-validated badge takes precedence", { provenance: makeProvenance(), displayBadge: { kind: "curated-validated" as const, label: "Curated" } }, { title: "Curated-validated reserve baseline", tone: "neutral" }],
-    ["proof badge outranks independent provenance", { provenance: makeProvenance({ evidenceClass: "independent", scoringEligible: true }), displayBadge: { kind: "proof" as const, label: "Proof" } }, { title: "Reserve evidence", msg: "does not advance the underlying evidence date" }],
-    ["independent + scoring-eligible → independent disclosure", { provenance: makeProvenance({ evidenceClass: "independent", scoringEligible: true }) }, { title: "Independent live reserve disclosure", msg: "independently measured" }],
-    ["independent + not scoring-eligible + unverified freshness → caveat", { provenance: makeProvenance({ scoringEligible: false, freshnessMode: "unverified" }) }, { msg: "freshness is not verified strongly enough" }],
+    ["proof badge outranks independent provenance", { provenance: makeProvenance(), displayBadge: PROOF }, { title: "Reserve evidence", message: expect.stringContaining("does not advance the underlying evidence date") }],
+    ["independent + scoring-eligible → independent disclosure", { provenance: makeProvenance() }, { title: "Independent live reserve disclosure", message: expect.stringContaining("independently measured") }],
+    ["independent + not scoring-eligible + unverified freshness → caveat", { provenance: makeProvenance({ scoringEligible: false, freshnessMode: "unverified" }) }, { message: expect.stringContaining("freshness is not verified strongly enough") }],
     ["static-validated → live disclosure", { provenance: makeProvenance({ evidenceClass: "static-validated" }) }, { title: "Live reserve disclosure" }],
     ["weak-live-probe → proof-based view", { provenance: makeProvenance({ evidenceClass: "weak-live-probe" }) }, { title: "Proof-based reserve view" }],
   ] as const)("%s", (_name, overrides, expected) => {
-    const notice = buildReserveProvenanceNotice(makeReserves({ mode: "live", ...overrides }));
-    if ("title" in expected) expect(notice?.title).toBe(expected.title);
-    if ("tone" in expected) expect(notice?.tone).toBe(expected.tone);
-    if ("msg" in expected) expect(notice?.message).toContain(expected.msg);
+    expect(buildReserveProvenanceNotice(makeReserves(overrides))).toMatchObject(expected);
   });
 });
 
 describe("buildReserveFeedStatus", () => {
+  const skippedBootstrap = (evidence: Partial<ReserveSyncStateView> = {}) =>
+    makeReserves({ mode: "curated-fallback", sync: makeSync({ status: "skipped", bootstrap: true, ...evidence }) });
+
   it("returns null for healthy ok sync without uncertain write", () => {
-    expect(buildReserveFeedStatus(makeReserves({ mode: "live", sync: makeSync() }), null)).toBeNull();
-    expect(buildReserveFeedStatus(makeReserves({ mode: "live" }), null)).toBeNull();
-    expect(buildReserveFeedStatus(null, null)).toBeNull();
+    expectNoChip(makeReserves({ sync: makeSync() }));
+    expectNoChip(makeReserves());
+    expectNoChip(null);
   });
 
   it("keeps non-age sync faults over a served book as operator signal, not a reader chip", () => {
     for (const reserves of [
-      makeReserves({ mode: "live", sync: makeSync({ status: "ok", uncertainWrite: true }) }),
-      makeReserves({ mode: "live", sync: makeSync({ status: "error", failureCategory: "upstream", lastError: "503 from adapter", uncertainWrite: true }) }),
+      makeReserves({ sync: makeSync({ status: "ok", uncertainWrite: true }) }),
+      makeReserves({ sync: makeSync({ status: "error", failureCategory: "upstream", lastError: "503 from adapter", uncertainWrite: true }) }),
       makeReserves({ mode: "curated-fallback", sync: makeSync({ status: "degraded", warnings: ["Upstream reserve source timestamp exceeds the accepted age"] }) }),
-      makeReserves({ mode: "live", sync: makeSync({ status: "degraded", warnings: ["liquity-v2-branches unavailable or unclassified constituents: WETH (balance-unavailable)"] }) }),
-    ]) expect(buildReserveFeedStatus(reserves, null)).toBeNull();
+      makeReserves({ sync: makeSync({ status: "degraded", warnings: ["liquity-v2-branches unavailable or unclassified constituents: WETH (balance-unavailable)"] }) }),
+    ]) expectNoChip(reserves);
   });
 
   it("a validation error that only reports source age is operator signal, not a reader chip", () => {
-    const status = buildReserveFeedStatus(makeReserves({
+    const warning = "Redemption source timestamp is 1066290s old for dynamic-mix/independent (max 604800s)";
+    expectNoChip(makeReserves({
       mode: "live-stale", liveAt: SEC("2026-10-04T12:00:00Z"), metadata: { sourceTimestamp: SEC("2026-09-24T00:00:00Z") },
       sync: makeSync({
         status: "error", stale: true, failureCategory: "validation",
-        lastError: "Validation failed: Redemption source timestamp is 1066290s old for dynamic-mix/independent (max 604800s)",
-        warnings: ["Redemption source timestamp is 1066290s old for dynamic-mix/independent (max 604800s)"],
+        lastError: `Validation failed: ${warning}`, warnings: [warning],
       }),
-    }), null);
-    expect(status).toBeNull();
+    }));
   });
 
   it("keeps a published source-age freshness verdict out of the reader chip", () => {
-    const status = buildReserveFeedStatus(makeReserves({
+    expectNoChip(makeReserves({
       mode: "live-stale",
-      sync: makeSync({
-        status: "degraded", stale: true,
-        warnings: ["Upstream reserve source timestamp is 700000s old for static-validated (max 604800s)"],
+      sync: staleAgeSync(STATIC_WARNING, {
         freshness: {
           stale: true, staleReasons: ["source-age"], assessedAt: 1_790_000_000, fetchedAt: 1_789_900_000,
           attemptId: null, fetchAgeSec: 100_000, fetchBudgetSec: 172_800, freshnessMode: "verified",
@@ -197,14 +210,13 @@ describe("buildReserveFeedStatus", () => {
           sourceAgeBudgetSec: 345_600, sourceAgeBudgetCap: "adapter",
         },
       }),
-    }), null);
-    expect(status).toBeNull();
+    }));
   });
 
   it("never-attempted live adapter → neutral pending chip, not degraded", () => {
-    const pending = makeReserves({ mode: "curated-fallback", sync: makeSync({ status: "skipped", bootstrap: true }) });
+    const pending = skippedBootstrap();
     expect(buildReserveFeedStatus(pending, null)).toMatchObject({ label: "Live sync pending first run", tone: "neutral", reason: "bootstrap-pending" });
-    expect(buildReserveFootnoteModel(pending, true, "rwa backed")?.text).toBe("Live sync pending first run; showing curated reserve baseline");
+    expect(footnoteText(pending)).toBe("Live sync pending first run; showing curated reserve baseline");
   });
 
   it.each([
@@ -213,13 +225,13 @@ describe("buildReserveFeedStatus", () => {
     { failureCategory: "circuit-open" },
     { warnings: ["Adapter returned a partial slice set"] },
   ])("skipped bootstrap with attempt or failure evidence %o leaves the chip to operators", (evidence) => {
-    const reserves = makeReserves({ mode: "curated-fallback", sync: makeSync({ status: "skipped", bootstrap: true, ...evidence }) });
-    expect(buildReserveFeedStatus(reserves, null)).toBeNull();
-    expect(buildReserveFootnoteModel(reserves, true, "rwa backed")?.text).toBe("Live sync unavailable; showing curated reserve baseline");
+    const reserves = skippedBootstrap(evidence);
+    expectNoChip(reserves);
+    expect(footnoteText(reserves)).toBe("Live sync unavailable; showing curated reserve baseline");
   });
 
   it("a failed fetch is retryable only when no reserve read is retained", () => {
-    expect(buildReserveFeedStatus(makeReserves({ mode: "live", sync: makeSync({ status: "degraded", warnings: ["Adapter returned a partial slice set"] }) }), new Error("boom"))).toBeNull();
+    expect(buildReserveFeedStatus(makeReserves({ sync: makeSync({ status: "degraded", warnings: ["Adapter returned a partial slice set"] }) }), new Error("boom"))).toBeNull();
     expect(buildReserveFeedStatus(null, new Error("boom"))).toMatchObject({ label: "Live reserve feed unavailable", reason: "fetch-failed", retryable: true });
     expect(buildReserveFeedStatus(null, new ApiFetchError("/r", 503, null))?.reason).toBe("api-unavailable");
     expect(buildReserveFeedStatus(null, networkError())?.reason).toBe("network");
@@ -228,9 +240,10 @@ describe("buildReserveFeedStatus", () => {
 
 describe("reserve source chip", () => {
   it("distinguishes a weak feed check from independent proof", () => {
-    const badge: ReserveDisplayBadgeView = { kind: "proof", label: "Proof" };
-    expect(buildReserveSourceChip(makeReserves({ mode: "live", displayBadge: badge, provenance: makeProvenance({ evidenceClass: "independent" }) }))?.label).toBe("Proof");
-    expect(buildReserveSourceChip(makeReserves({ mode: "live", displayBadge: badge, provenance: makeProvenance({ evidenceClass: "weak-live-probe" }) }))?.label).toBe("Limited feed");
+    const proofLabel = (evidenceClass: ReserveProvenanceView["evidenceClass"]) =>
+      buildReserveSourceChip(makeReserves({ displayBadge: PROOF, provenance: makeProvenance({ evidenceClass }) }))?.label;
+    expect(proofLabel("independent")).toBe("Proof");
+    expect(proofLabel("weak-live-probe")).toBe("Limited feed");
     expect(buildReserveSourceChip(makeReserves({ mode: "curated-fallback" }))).toBeNull();
   });
 });
@@ -243,16 +256,19 @@ describe("reserve composition slices", () => {
   });
 
   it("leaves human names alone, including parenthetical expansions", () => {
-    expect(reserveSliceLabel("cbBTC (Coinbase Wrapped BTC)", "Coinbase")).toBe("cbBTC (Coinbase Wrapped BTC)");
-    expect(reserveSliceLabel("U.S. Treasury bills", "United States Treasury")).toBe("U.S. Treasury bills");
-    expect(reserveSliceLabel("USDe staking vault shares", "Ethena")).toBe("USDe staking vault shares");
+    for (const [name, obligor] of [
+      ["cbBTC (Coinbase Wrapped BTC)", "Coinbase"],
+      ["U.S. Treasury bills", "United States Treasury"],
+      ["USDe staking vault shares", "Ethena"],
+    ] as const) expect(reserveSliceLabel(name, obligor)).toBe(name);
   });
 
   it("treats the live feed as the same composition only when both share and identity match per rank", () => {
     const slice = (label: string, pct: number): ReserveCompositionSlice => ({ key: label + pct, label, pct, risk: "low", detail: null });
-    expect(liveCompositionDiffers([slice("T-bills", 60), slice("Cash", 40)], [slice("T-bills", 59.7), slice("Cash", 40.3)])).toBe(false);
-    expect(liveCompositionDiffers([slice("T-bills", 60), slice("Cash", 40)], [slice("T-bills", 67.6), slice("Cash", 32.4)])).toBe(true);
-    expect(liveCompositionDiffers([slice("ETH", 100)], [slice("T-bills", 60), slice("Cash", 40)])).toBe(true);
+    const basket = [slice("T-bills", 60), slice("Cash", 40)];
+    expect(liveCompositionDiffers(basket, [slice("T-bills", 59.7), slice("Cash", 40.3)])).toBe(false);
+    expect(liveCompositionDiffers(basket, [slice("T-bills", 67.6), slice("Cash", 32.4)])).toBe(true);
+    expect(liveCompositionDiffers([slice("ETH", 100)], basket)).toBe(true);
     expect(liveCompositionDiffers([slice("cbBTC (Coinbase Wrapped BTC)", 100)], [slice("cbBTC", 100)])).toBe(false);
   });
 
@@ -291,44 +307,45 @@ describe("dated reserve disclosures", () => {
   const SRC_SEP = SEC("2026-09-26T00:00:00Z");
   const CHECKED_EARLY = SEC("2026-09-05T12:14:32Z");
   const SRC_JUN = SEC("2026-06-30T15:59:00Z");
-  const staleAgeSync = (warning: string, extra: Partial<ReserveSyncStateView> = {}) =>
-    makeSync({ status: "degraded", stale: true, warnings: [warning], ...extra });
+  const liveModes = ["live", "live-stale"] as const;
+  const reviewedConfig = (dates: { compositionAsOf?: string | number } = {}) =>
+    ({ sourceTimestamp: SRC_SEP, details: { compositionSource: "reviewed-config", ...dates } });
   const datedReserves = (mode: ReservePresentationMode, overrides: Partial<ReserveResult> = {}) =>
     makeReserves({ mode, liveAt: CHECKED_SEP, metadata: { sourceTimestamp: SRC_SEP }, ...overrides });
 
-  it.each(["live", "live-stale"] as const)("keeps reviewed composition separate from totals and source-age clocks in %s mode", (mode) => {
+  it.each(liveModes)("keeps reviewed composition separate from totals and source-age clocks in %s mode", (mode) => {
     const reserves = datedReserves(mode, {
-      metadata: { sourceTimestamp: SRC_SEP, details: { compositionSource: "reviewed-config", compositionAsOf: "2026-06-30" } },
-      sync: staleAgeSync("Upstream reserve source timestamp is 700000s old for static-validated (max 604800s)"),
+      metadata: reviewedConfig({ compositionAsOf: "2026-06-30" }),
+      sync: staleAgeSync(STATIC_WARNING),
     });
-    const composition = buildReserveFootnoteModel(reserves, true, "rwa backed")?.text;
+    const composition = footnoteText(reserves);
     expect(composition).toContain("Composition as of 2026-06-30 · Checked 2026-09-27 12:14 UTC");
     expect(composition).not.toContain("2026-09-26");
     const totals = formatReserveSnapshotLabel(reserves);
     expect(totals).toContain("Source as of 2026-09-26 · Checked 2026-09-27 12:14 UTC");
     expect(totals).not.toContain("2026-06-30");
-    expect(buildReserveFeedStatus(reserves, null)).toBeNull();
+    expectNoChip(reserves);
   });
 
-  it.each(["live", "live-stale"] as const)("withholds an undated XAUT reviewed-config composition clock in %s mode", (mode) => {
-    const reserves = datedReserves(mode, { metadata: { sourceTimestamp: SRC_SEP, details: { compositionSource: "reviewed-config" } } });
-    expect(buildReserveFootnoteModel(reserves, true, "commodity backed")?.text).toContain("Composition date unavailable · Checked 2026-09-27 12:14 UTC");
-    expect(formatReserveSnapshotLabel(reserves)).toContain("Source as of 2026-09-26");
-    expect(buildReserveFootnoteModel(reserves, true, "commodity backed", "2026-06-30")?.text).toBe("Composition as of 2026-06-30 · Checked 2026-09-27 12:14 UTC");
-  });
-
-  it.each(["live", "live-stale"] as const)("withholds retained legacy Tether composition dates without new metadata in %s mode", (mode) => {
-    const reserves = datedReserves(mode, { source: "tether-transparency" });
-    expect(buildReserveFootnoteModel(reserves, true, "rwa backed")?.text).toContain("Composition date unavailable · Checked 2026-09-27 12:14 UTC");
-    expect(buildReserveFootnoteModel(reserves, true, "rwa backed", "2026-06-30")?.text).toContain("Composition date unavailable");
-    expect(formatReserveSnapshotLabel(reserves)).toContain("Source as of 2026-09-26");
+  describe.each(liveModes)("undated composition in %s mode", (mode) => {
+    it.each([
+      ["accepts a matching XAUT review date", { metadata: reviewedConfig() }, "commodity backed",
+        "Composition as of 2026-06-30 · Checked 2026-09-27 12:14 UTC"],
+      ["withholds a legacy Tether date without new metadata", { source: "tether-transparency" }, "rwa backed",
+        expect.stringContaining("Composition date unavailable")],
+    ] as const)("%s", (_name, overrides, backing, withReview) => {
+      const reserves = datedReserves(mode, overrides);
+      expect(footnoteText(reserves, backing)).toContain("Composition date unavailable · Checked 2026-09-27 12:14 UTC");
+      expect(formatReserveSnapshotLabel(reserves)).toContain("Source as of 2026-09-26");
+      expect(footnoteText(reserves, backing, "2026-06-30")).toEqual(withReview);
+    });
   });
 
   it.each(["2026-02-30", "2026-13-01", "2026-6-30", 20260630])(
     "rejects invalid reviewed composition date %s without borrowing the totals clock",
     (compositionAsOf) => {
-      const reserves = makeReserves({ mode: "live", metadata: { sourceTimestamp: SRC_SEP, details: { compositionSource: "reviewed-config", compositionAsOf } } });
-      expect(buildReserveFootnoteModel(reserves, true, "rwa backed")?.text).toContain("Composition date unavailable · Checked");
+      const reserves = makeReserves({ metadata: reviewedConfig({ compositionAsOf }) });
+      expect(footnoteText(reserves)).toContain("Composition date unavailable · Checked");
     },
   );
 
@@ -336,27 +353,27 @@ describe("dated reserve disclosures", () => {
     const reserves = makeReserves({
       mode: "live-stale", liveAt: CHECKED_EARLY,
       metadata: { sourceTimestamp: SRC_JUN, details: { assurance: { reportDate: "2026-06-30" } } },
-      sync: staleAgeSync("Upstream reserve source timestamp is 5775332s old for dynamic-mix/independent (max 4000000s)"),
+      sync: staleAgeSync(DYNAMIC_WARNING),
     });
-    const footnote = buildReserveFootnoteModel(reserves, true, "rwa backed");
-    expect(footnote?.text).toContain("Report as of 2026-06-30 · Checked 2026-09-05 12:14 UTC");
-    expect(footnote?.text).not.toContain("Stale");
-    expect(buildReserveFeedStatus(reserves, null)).toBeNull();
-    expect(buildReserveFeedStatus({ ...reserves, sync: { ...reserves.sync!, status: "error", lastError: "HTTP 503" } }, null)).toBeNull();
+    const footnote = footnoteText(reserves);
+    expect(footnote).toContain("Report as of 2026-06-30 · Checked 2026-09-05 12:14 UTC");
+    expect(footnote).not.toContain("Stale");
+    expectNoChip(reserves);
+    expectNoChip({ ...reserves, sync: { ...reserves.sync!, status: "error", lastError: "HTTP 503" } });
   });
 
   it("prefers the report date over the source timestamp", () => {
-    const label = buildReserveFootnoteModel(makeReserves({
-      mode: "live", liveAt: CHECKED_EARLY,
+    const label = footnoteText(makeReserves({
+      liveAt: CHECKED_EARLY,
       metadata: { sourceTimestamp: SEC("2026-08-31T00:00:00Z"), details: { assurance: { reportDate: "2026-06-30" } } },
-    }), true, "rwa backed")?.text;
+    }));
     expect(label).toContain("Report as of 2026-06-30");
     expect(label).not.toContain("Source as of");
     expect(label).not.toContain("2026-08-31");
   });
 
   it("falls back to the source date when no report date is attested", () => {
-    const label = buildReserveFootnoteModel(makeReserves({ mode: "live", liveAt: CHECKED_EARLY, metadata: { sourceTimestamp: SRC_JUN } }), true, "rwa backed")?.text;
+    const label = footnoteText(makeReserves({ liveAt: CHECKED_EARLY, metadata: { sourceTimestamp: SRC_JUN } }));
     expect(label).toBe("Source as of 2026-06-30 · Checked 2026-09-05 12:14 UTC");
     expect(label).not.toContain("Report as of");
     expect(label).not.toContain("Source date unavailable");
@@ -368,9 +385,9 @@ describe("dated reserve disclosures", () => {
   ])("leaves a stale-age warning mixed with %s to the shared page health banner", (_label, extra) => {
     const reserves = makeReserves({
       mode: "live-stale",
-      sync: staleAgeSync("Upstream reserve source timestamp is 5775332s old for dynamic-mix/independent (max 4000000s)", extra),
+      sync: staleAgeSync(DYNAMIC_WARNING, extra),
     });
-    expect(buildReserveFeedStatus(reserves, null)).toBeNull();
+    expectNoChip(reserves);
   });
 });
 
