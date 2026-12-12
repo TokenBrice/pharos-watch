@@ -13,6 +13,14 @@ const { useDexLiquidityMock, useStablecoinsMock } = vi.hoisted(() => ({
 vi.mock("@/hooks/api-hooks", () => ({ useDexLiquidityCoin: useDexLiquidityMock }));
 vi.mock("@/hooks/use-stablecoins", () => ({ useStablecoins: useStablecoinsMock }));
 vi.mock("@/hooks/use-hydrated", () => ({ useHydrated: () => true }));
+vi.mock("@shared/lib/stablecoins/client-registry", () => ({
+  CLIENT_ACTIVE_META_BY_ID: new Map([["test-coin", { alerts: [
+    { type: "warning", title: "Solana balances may overlap", chains: ["solana"] },
+    { type: "warning", title: "Base coverage is incomplete", chains: ["base"] },
+    { type: "warning", title: "Transfer deadline", chains: ["solana"], kind: "deadline" },
+    { type: "danger", title: "Asset-wide alert" },
+  ] }]]),
+}));
 
 afterEach(() => {
   vi.clearAllMocks();
@@ -189,6 +197,21 @@ it("names the top six chains and folds the rest into a counted Other row", () =>
   // Polygon's 3% and the folded Avalanche + Optimism remainder.
   expect(within(figure).getAllByText("3.0%")).toHaveLength(2);
   expect(within(figure).queryByText("Avalanche")).toBeNull();
+});
+
+it("links standing warnings for contributing chains beside the figures on a direct distribution visit", () => {
+  const query = { isLoading: false, error: null, dataUpdatedAt: Date.now(), refetch: vi.fn() };
+  useStablecoinsMock.mockReturnValue({
+    ...query,
+    data: { peggedAssets: [{ id: "test-coin", chainCirculating: { Solana: { current: 60 }, Ethereum: { current: 40 } } }] },
+  });
+  useDexLiquidityMock.mockReturnValue({ ...query, data: {} });
+  render(<DistributionSection stablecoinId="test-coin" />);
+  const card = within(screen.getByRole("figure", { name: /Circulating supply distribution/ }).parentElement!);
+  expect(card.getByRole("link", { name: /Solana balances may overlap/ }).getAttribute("href")).toBe("#holder-notices");
+  expect(card.getAllByRole("link")).toHaveLength(1);
+  expect(card.getByText("60.0%")).toBeTruthy();
+  expect(card.getByText("$60.00")).toBeTruthy();
 });
 
 it("keeps a dominant chain in the ranked list and flags deployments without tracked supply", () => {

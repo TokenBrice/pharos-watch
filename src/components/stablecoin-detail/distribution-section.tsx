@@ -10,6 +10,7 @@ import { useDexLiquidityCoin } from "@/hooks/api-hooks";
 import { hasMeaningfulDexData } from "@/components/liquidity/dex-liquidity-card";
 import { canonicalizeChainCirculating, chainCirculatingForDisplay } from "@shared/lib/chains/circulating";
 import { formatCurrency } from "@shared/lib/format";
+import { CLIENT_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/client-registry";
 import { CHAIN_META } from "@shared/types/chain-identity";
 import { normalizeChain, prettifyProtocol, protocolLogo } from "@/lib/dex-display-constants";
 import { resolveCompactLogoSrc } from "@/lib/logo-variants";
@@ -206,12 +207,12 @@ function ChainDistributionCard({ stablecoinId }: { stablecoinId: string }) {
   const nowMs = useFreshnessBoundary([healthInput]);
   const health = deriveDataHealth(healthInput, nowMs ?? query.dataUpdatedAt);
 
-  const { rows, total, categoryCount, unattributed, unavailable, deployedChainCount } = useMemo(() => {
+  const { rows, total, categoryCount, unattributed, unavailable, deployedChainCount, warnings } = useMemo(() => {
     const coin = listData?.peggedAssets.find((a) => a.id === stablecoinId);
     // A chain-dropout carry shows each carried chain at its baseline when the rows then sum to the headline.
     const chainCirculating = coin && chainCirculatingForDisplay(coin);
     const deployedChainCount = new Set(coin?.contracts?.map((contract) => contract.chain)).size;
-    const empty = { rows: [], total: 0, categoryCount: 0, unattributed: 0, deployedChainCount };
+    const empty = { rows: [], total: 0, categoryCount: 0, unattributed: 0, deployedChainCount, warnings: [] };
     if (!chainCirculating) return { ...empty, unavailable: false };
 
     const raw: Record<string, number> = {};
@@ -233,6 +234,10 @@ function ChainDistributionCard({ stablecoinId }: { stablecoinId: string }) {
     }
     if (unavailable) return { ...empty, unavailable: true };
 
+    // Match standing caveats before smaller chains fold into Other.
+    const warnings = CLIENT_ACTIVE_META_BY_ID.get(stablecoinId)?.alerts?.filter(
+      (alert) => alert.type === "warning" && !alert.kind && alert.chains?.some((chain) => Object.hasOwn(raw, chain)),
+    ) ?? [];
     return { ...buildDistribution(raw, {
       ungroupedKey: "unattributed",
       labelForKey: (key) => key === "unattributed" ? "Unattributed" : normalizeChain(key),
@@ -240,7 +245,7 @@ function ChainDistributionCard({ stablecoinId }: { stablecoinId: string }) {
         const meta = CHAIN_META[key];
         return meta?.logoPath ? { path: meta.logoPath, darkInvert: meta.darkInvert } : null;
       },
-    }), unattributed: raw.unattributed ?? 0, unavailable: false, deployedChainCount };
+    }), unattributed: raw.unattributed ?? 0, unavailable: false, deployedChainCount, warnings };
   }, [listData, stablecoinId]);
   const title = <MethodologyLabel topic="supplyByChain">Supply by chain</MethodologyLabel>;
 
@@ -276,6 +281,15 @@ function ChainDistributionCard({ stablecoinId }: { stablecoinId: string }) {
       bodyClassName="space-y-3"
     >
       <DataHealthBanner entries={[health]} />
+      {warnings.map((warning, index) => (
+        <a
+          key={`${warning.title}-${index}`}
+          href="#holder-notices"
+          className="pharos-focus-ring flex min-h-11 items-center text-sm font-medium text-state-warn underline underline-offset-4"
+        >
+          {warning.title}
+        </a>
+      ))}
       <DistributionFigure
         ariaLabel={`Circulating supply distribution across ${categoryCount} ${categoryCount === 1 ? "chain" : "chains"}${unattributed > 0 ? `, plus ${formatCurrency(unattributed)} Unattributed supply` : ""}`}
         rows={rows}
