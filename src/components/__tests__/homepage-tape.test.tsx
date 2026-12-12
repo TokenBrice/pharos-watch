@@ -12,6 +12,8 @@ type LatestEventsResult = {
   meta: null;
 };
 
+const useHydrated = vi.fn(() => true);
+vi.mock("@/hooks/use-hydrated", () => ({ useHydrated: () => useHydrated() }));
 const useLatestEventsMock = vi.fn<() => LatestEventsResult>();
 const useHomepageSnapshotMock = vi.fn<() => { data: unknown }>(() => ({ data: undefined }));
 vi.mock("@/hooks/use-events", () => ({ useLatestEvents: () => useLatestEventsMock() }));
@@ -158,7 +160,10 @@ describe("HomepageTape", () => {
     screen.getByText("Chains");
     unmount();
     useHomepageSnapshotMock.mockReturnValue({ data: { incidents: { data: { activeDepegCount: 18 } } } });
-    render(<HomepageTape placement="top" />);
+    useHydrated.mockReturnValueOnce(false);
+    const { rerender } = render(<HomepageTape placement="top" />);
+    expect(screen.getByText("Chains")).toBeTruthy();
+    rerender(<HomepageTape placement="top" />);
     expect(screen.getByRole("link", { name: "18 active depegs" }).getAttribute("href")).toMatch(/^\/depeg/);
     expect(screen.queryByText("Chains")).toBeNull();
   });

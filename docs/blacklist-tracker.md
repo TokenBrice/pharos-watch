@@ -152,7 +152,7 @@ Scan progress uses EVM block numbers or Tron millisecond timestamps. A frontier 
 
 ## Exposure Supply And Display
 
-Reviewed registry membership determines exposure bucket counts independently of available runtime supply. Market-cap totals include only observed current circulating supply. Missing or invalid supply is excluded and counted as unavailable, never added as $0; observed zero remains measured zero.
+The Active assets denominator includes active stablecoins and tokenized funds. Reviewed registry membership determines exposure bucket counts independently of available runtime supply. View events jumps to the ledger’s address search. Market-cap totals include only observed current circulating supply. Missing or invalid supply is excluded and counted as unavailable, never added as $0; observed zero remains measured zero.
 
 Complete coverage supports full-cohort shares. Partial coverage qualifies shares and totals as observed-only and discloses the excluded-asset count; the share card is withheld. With no observed supply, totals and shares are unavailable while reviewed coin counts remain visible. A bucket with no observed member supply has no value or share; the combined exposed share is also unavailable when no exposed member has observed supply, even if non-freezable supply is known.
 

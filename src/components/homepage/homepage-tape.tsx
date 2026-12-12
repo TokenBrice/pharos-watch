@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Fragment, useMemo } from "react";
 import { ArrowRight } from "lucide-react";
 import { useHomepageSnapshot, usePegSummary } from "@/hooks/api-hooks";
+import { useHydrated } from "@/hooks/use-hydrated";
 import { useLatestEvents } from "@/hooks/use-events";
 import { useMinuteClockSec } from "@/hooks/use-minute-clock-sec";
 import { getLogoSrc, logosById } from "@/lib/logos";
@@ -250,11 +251,15 @@ function PinnedAllEventsLink({ placement }: { placement: HomepageTapePlacement }
 }
 
 export function HomepageTape({ placement = "inline" }: { placement?: HomepageTapePlacement }) {
-  const { data, isLoading, error } = useLatestEvents({ limit: 100, severityFloor: "notice" });
+  // Shared queries can settle before this lazy boundary hydrates. Its first
+  // client render must still show the server's registry census and loading row.
+  const hydrated = useHydrated();
+  const { data, isLoading: loadingEvents, error } = useLatestEvents({ limit: 100, severityFloor: "notice" });
   const snapshotIncidents = useHomepageSnapshot().data?.incidents.data ?? null;
   // Passive cache fallback: if another mounted surface already fetched peg-summary, reuse its summary.
   const pegFallbackSummary = usePegSummary({ enabled: false }).data?.summary ?? null;
-  const incidentData = snapshotIncidents ?? pegFallbackSummary;
+  const isLoading = !hydrated || loadingEvents;
+  const incidentData = hydrated ? snapshotIncidents ?? pegFallbackSummary : null;
   const activeDepegCount = incidentData?.activeDepegCount ?? null;
   const hasIncidentSplit =
     incidentData != null
@@ -267,13 +272,13 @@ export function HomepageTape({ placement = "inline" }: { placement?: HomepageTap
   const nowSec = useMinuteClockSec();
   const nowMs = nowSec * 1000;
   const logos = logosById;
-  const events = data?.events ?? EMPTY_EVENTS;
+  const events = hydrated ? data?.events ?? EMPTY_EVENTS : EMPTY_EVENTS;
   const collapsed = useMemo(
     () => collapseForHomepageStrip(projectTapeEventsForReader(events).filter((event) => eventClassSlug(event.type) !== "score"), nowMs),
     [events, nowMs],
   );
 
-  if (error || (!isLoading && collapsed.length === 0)) {
+  if (hydrated && (error || (!isLoading && collapsed.length === 0))) {
     return null;
   }
 
