@@ -792,7 +792,7 @@ export function DetailContent({
             onBeforeAlign={prepareAnchor}
             viewModel={viewModel}
           />
-          <div className="max-w-prose text-sm leading-relaxed text-muted-foreground">
+          <div className="text-sm leading-relaxed text-muted-foreground">
             {viewModel.coin.oneLiner && (!viewModel.summary || viewModel.id === "usdc-circle" || viewModel.id === "usdt-tether") ? <p className="mt-3">{viewModel.coin.oneLiner}</p> : null}
             {firstFoldContent}
           </div>
