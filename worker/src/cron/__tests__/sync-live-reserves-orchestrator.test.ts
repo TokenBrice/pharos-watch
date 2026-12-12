@@ -40,6 +40,21 @@ function mockD1(tables: MockTableConfig[] = []): MockD1Database {
 
 const mockAdapterRegistry = mockLiveReserveAdapterRegistry;
 
+function mockFarmAdapter() {
+  mockAdapterRegistry(async () => ({
+    slices: [{ name: "Mock Farm", pct: 100, risk: "low" as const }],
+  }));
+}
+
+function initialCheckpoint(owner: string, state: "running" | "recovering") {
+  const identity = checkpointIdentity(1, owner);
+  const db = mockD1([checkpointTable({
+    attemptNo: 1, invocationId: identity.invocationId, state,
+    nextItemKey: SYNC_ORDERED_CONFIGURED_COINS[0]!.id, itemsDone: 0,
+  })]);
+  return { identity, db };
+}
+
 const CONFIGURED_COIN_COUNT = ACTIVE_STABLECOINS.filter((coin) => coin.liveReservesConfig).length;
 
 // Tight budget seam values so the queue loop defers without real timers:
@@ -156,15 +171,16 @@ describe("syncLiveReserves orchestrator run-budget behavior", () => {
     expect(parseMetadata(result.metadata)).toMatchObject({ runBudgetTruncated: true, failed: 1 });
   });
 
+  const runCounts = { skipped: 0, deferredSkipped: 0, circuitSkipped: 0, deferredCoins: 0, attemptedCoins: 20 };
   it.each([
-    ["at the failure budget", { synced: 15, failed: 5, skipped: 0, deferredSkipped: 0, circuitSkipped: 0, deferredCoins: 0, attemptedCoins: 20 }, false, "ok"],
-    ["above the failure budget", { synced: 14, failed: 6, skipped: 0, deferredSkipped: 0, circuitSkipped: 0, deferredCoins: 0, attemptedCoins: 20 }, false, "degraded"],
-    ["a continuation within budget", { synced: 15, failed: 5, skipped: 0, deferredSkipped: 0, circuitSkipped: 0, deferredCoins: 80, attemptedCoins: 20 }, true, "ok"],
-    ["a continuation above budget", { synced: 14, failed: 6, skipped: 0, deferredSkipped: 0, circuitSkipped: 0, deferredCoins: 80, attemptedCoins: 20 }, true, "degraded"],
-    ["one circuit-held member of a hundred", { synced: 99, failed: 0, skipped: 1, deferredSkipped: 0, circuitSkipped: 1, deferredCoins: 0, attemptedCoins: 99 }, false, "degraded"],
-    ["every member failed", { synced: 0, failed: 20, skipped: 0, deferredSkipped: 0, circuitSkipped: 0, deferredCoins: 0, attemptedCoins: 20 }, false, "error"],
-    ["a clean run", { synced: 20, failed: 0, skipped: 0, deferredSkipped: 0, circuitSkipped: 0, deferredCoins: 0, attemptedCoins: 20 }, false, "ok"],
-    ["a clean checkpoint-owned continuation", { synced: 10, failed: 0, skipped: 0, deferredSkipped: 10, circuitSkipped: 0, deferredCoins: 10, attemptedCoins: 10 }, true, "ok"],
+    ["at the failure budget", { ...runCounts, synced: 15, failed: 5 }, false, "ok"],
+    ["above the failure budget", { ...runCounts, synced: 14, failed: 6 }, false, "degraded"],
+    ["a continuation within budget", { ...runCounts, synced: 15, failed: 5, deferredCoins: 80 }, true, "ok"],
+    ["a continuation above budget", { ...runCounts, synced: 14, failed: 6, deferredCoins: 80 }, true, "degraded"],
+    ["one circuit-held member of a hundred", { ...runCounts, synced: 99, failed: 0, skipped: 1, circuitSkipped: 1, attemptedCoins: 99 }, false, "degraded"],
+    ["every member failed", { ...runCounts, synced: 0, failed: 20 }, false, "error"],
+    ["a clean run", { ...runCounts, synced: 20, failed: 0 }, false, "ok"],
+    ["a clean checkpoint-owned continuation", { ...runCounts, synced: 10, failed: 0, deferredSkipped: 10, deferredCoins: 10, attemptedCoins: 10 }, true, "ok"],
   ] as const)("grades %s against the attempted-feed budget", async (_name, counts, checkpointOwned, status) => {
     const { resolveReserveSyncRunStatus } = await import("../sync-live-reserves-finalize");
     expect(resolveReserveSyncRunStatus({ counts: { ...counts, persistenceFailed: 0 }, total: 100, checkpointOwned })).toBe(status);
@@ -190,9 +206,7 @@ describe("syncLiveReserves orchestrator run-budget behavior", () => {
   });
 
   it("batches each checkpoint/begin pair and bulk-reads closed breakers without changing frontier order", async () => {
-    mockAdapterRegistry(async () => ({
-      slices: [{ name: "Mock Farm", pct: 100, risk: "low" as const }],
-    }));
+    mockFarmAdapter();
     // The pairing/ordering invariants are per-slice. A 40-coin tail cohort keeps
     // the per-coin binding ratio meaningful (per-run reads amortize) without
     // sweeping the full configured queue.
@@ -331,9 +345,7 @@ describe("syncLiveReserves orchestrator run-budget behavior", () => {
   });
 
   it.each([false, true])("packs a 93-coin suffix with the unchanged admission floor (slow tail: %s)", async (slowTail) => {
-    mockAdapterRegistry(async () => ({
-      slices: [{ name: "Mock Farm", pct: 100, risk: "low" as const }],
-    }));
+    mockFarmAdapter();
     const { syncLiveReserves } = await import("../sync-live-reserves");
     const frontier = SYNC_ORDERED_CONFIGURED_COINS.length - 93;
     const identity = checkpointIdentity(1, "packed-suffix");
@@ -377,15 +389,9 @@ describe("syncLiveReserves orchestrator run-budget behavior", () => {
   });
 
   it("yields the producer slice at 60% of its run budget and leaves the suffix on the frontier", async () => {
-    mockAdapterRegistry(async () => ({
-      slices: [{ name: "Mock Farm", pct: 100, risk: "low" as const }],
-    }));
+    mockFarmAdapter();
     const { syncLiveReserves } = await import("../sync-live-reserves");
-    const identity = checkpointIdentity(1, "producer-headroom");
-    const db = mockD1([checkpointTable({
-      attemptNo: 1, invocationId: identity.invocationId, state: "running",
-      nextItemKey: SYNC_ORDERED_CONFIGURED_COINS[0]!.id, itemsDone: 0,
-    })]);
+    const { identity, db } = initialCheckpoint("producer-headroom", "running");
     const budget = resolveLiveReserveSyncBudgetConfig(LIVE_RESERVE_PRODUCER_BUDGETS);
     const startedMs = nowMs;
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -446,15 +452,9 @@ describe("syncLiveReserves orchestrator run-budget behavior", () => {
   });
 
   it("keeps counting a genuine run-budget stop as a checkpoint truncation", async () => {
-    mockAdapterRegistry(async () => ({
-      slices: [{ name: "Mock Farm", pct: 100, risk: "low" as const }],
-    }));
+    mockFarmAdapter();
     const { syncLiveReserves } = await import("../sync-live-reserves");
-    const identity = checkpointIdentity(1, "run-budget-stop");
-    const db = mockD1([checkpointTable({
-      attemptNo: 1, invocationId: identity.invocationId, state: "running",
-      nextItemKey: SYNC_ORDERED_CONFIGURED_COINS[0]!.id, itemsDone: 0,
-    })]);
+    const { identity, db } = initialCheckpoint("run-budget-stop", "running");
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
 
     const result = await syncLiveReserves(db, new AbortController().signal, {}, async (update) => {
@@ -473,15 +473,9 @@ describe("syncLiveReserves orchestrator run-budget behavior", () => {
   });
 
   it("defers coin 126 even with the full 300-second wall allowance remaining", async () => {
-    mockAdapterRegistry(async () => ({
-      slices: [{ name: "Mock Farm", pct: 100, risk: "low" as const }],
-    }));
+    mockFarmAdapter();
     const { syncLiveReserves } = await import("../sync-live-reserves");
-    const identity = checkpointIdentity(1, "cpu-capped");
-    const db = mockD1([checkpointTable({
-      attemptNo: 1, invocationId: identity.invocationId, state: "recovering",
-      nextItemKey: SYNC_ORDERED_CONFIGURED_COINS[0]!.id, itemsDone: 0,
-    })]);
+    const { identity, db } = initialCheckpoint("cpu-capped", "recovering");
     const result = await syncLiveReserves(db, new AbortController().signal, {}, undefined,
       LIVE_RESERVE_CONTINUATION_BUDGETS, identity);
     expect(JSON.parse(result.metadata!)).toMatchObject({

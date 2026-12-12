@@ -66,9 +66,8 @@ function retainedExpiredCustodyEvidence(
     control.scopedQuestionSubject !== "key-custody-independence"
   ) return null;
   const componentKey = `control:${control.controlKey}:keyCustody` as const;
-  if (!context.asset.componentEvidence.some((row) => row.componentKey === componentKey)) return null;
-  const evidenceRefIds = componentResearchEvidence(context, componentKey).filter(
-    (evidenceId) => context.evidence.get(evidenceId)?.freshness.state === "stale",
+  const evidenceRefIds = componentResearchEvidence(
+    context, componentKey, (reference) => reference.freshness.state === "stale",
   );
   if (evidenceRefIds.length === 0) return null;
   return {
@@ -172,6 +171,7 @@ export function buildControls(context: AssetBuildContext): {
           })
         : boundedControlSemanticsStatus(context, control, evidenceIds);
       const factorStatuses: NonNullable<V9DeploymentControlFactV2["factorStatuses"]> = {};
+      const retainedCustody = retainedExpiredCustodyEvidence(context, control);
       for (const [factorKey, unknown] of [
         ["authority", control.authority === null || control.authority.model === "unknown"],
         ["capAuthority", control.capSemantics.kind === "unknown"],
@@ -191,14 +191,16 @@ export function buildControls(context: AssetBuildContext): {
           message: factorKey === "keyCustody" && control.scopedQuestionFresh === true && control.scopedQuestionSubject === "key-custody-independence"
             ? `Human independence or approval policy for independently identified control ${control.controlKey} remains unresolved; its admitted technical key-custody fact is retained.`
             : `The ${factorKey} datum for independently identified control ${control.controlKey} remains unresolved.`,
-          evidenceRefIds: evidenceIds,
+          // The hardware gap owns this datum even when its independence question
+          // has also lapsed. Keep the dated witness on that same missing factor.
+          evidenceRefIds: factorKey === "keyCustody" && retainedCustody
+            ? [...new Set([...evidenceIds, ...retainedCustody.evidenceRefIds])] : evidenceIds,
           causeScope: { pillar: "control", componentKey: `control:${control.controlKey}`, factorKey,
             routeKey: null, exposureId: control.scope === "deployment" ? control.deploymentKey : null, requiredDatum: factorKey },
         }).status;
       }
       // A lapsed custody question is documentation, not resolution: keep the
       // authored review date as stale evidence instead of dropping the datum.
-      const retainedCustody = retainedExpiredCustodyEvidence(context, control);
       if (retainedCustody !== null && factorStatuses.keyCustody === undefined) {
         const reviewedAt = new Date(retainedCustody.reviewedAtSec * 1_000).toISOString().slice(0, 10);
         factorStatuses.keyCustody = missingLocalFact(context, {

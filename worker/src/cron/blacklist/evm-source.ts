@@ -6,7 +6,6 @@ import {
   fetchAlchemyLogs,
   getAlchemyBlockNumber,
   resolveBlockTimestamps,
-  type AlchemyLogEntry,
   type AlchemyLogsFetchResult,
   type AlchemyTopicFilter,
 } from "../../lib/alchemy-logs";
@@ -74,7 +73,95 @@ type EvmLogLike = Pick<
   "address" | "topics" | "data" | "blockNumber" | "transactionHash" | "logIndex"
 > & {
   timeStamp?: string;
+  removed?: boolean;
+  blockHash?: string;
+  transactionIndex?: string;
 };
+
+const EVM_HASH = /^0x[0-9a-f]{64}$/i;
+function isHexQuantity(value: unknown): boolean {
+  return typeof value === "string" && /^0x[0-9a-f]+$/i.test(value) && Number.isSafeInteger(Number(value));
+}
+
+function isLogIndex(value: unknown, rpc = false): boolean {
+  return isHexQuantity(value) || (!rpc && typeof value === "string" && /^[0-9]+$/.test(value) && Number.isSafeInteger(Number(value)));
+}
+
+function bindIdentity<K, V>(map: Map<K, V>, key: K, value: V): boolean {
+  if (map.has(key)) return map.get(key) === value;
+  map.set(key, value);
+  return true;
+}
+
+// A provider identity conflict invalidates the range, even after repeated observations.
+// Only isolated malformed rows can enter the bounded retry/quarantine path.
+function createLogAdmission(config: ContractEventConfig) {
+  const emitter = config.contractAddress.toLowerCase();
+  const byId = new Map<string, EvmLogLike>();
+  const positions = new Map<string, string>();
+  const hashes = new Map<number, string>();
+  const transactionPositions = new Map<string, string>();
+  const transactionHashes = new Map<string, string>();
+  const rejectedById = new Map<string, number>();
+
+  // Even a rejected explorer row can supply usable identity evidence. Never
+  // decode it or let it consume the valid copy in the deduplication map.
+  function observe(log: Partial<Record<keyof EvmLogLike, unknown>>, rejected: boolean): boolean {
+    if (!isHexQuantity(log.blockNumber)) return true;
+    const block = Number(log.blockNumber);
+    if (typeof log.blockHash === "string" && EVM_HASH.test(log.blockHash)
+      && !bindIdentity(hashes, block, log.blockHash.toLowerCase())) return false;
+    if (typeof log.transactionHash !== "string" || !EVM_HASH.test(log.transactionHash)) return true;
+    const tx = log.transactionHash.toLowerCase();
+    if (isHexQuantity(log.transactionIndex)) {
+      const position = `${block}:${Number(log.transactionIndex)}`;
+      if (!bindIdentity(transactionPositions, tx, position) || !bindIdentity(transactionHashes, position, tx)) return false;
+    }
+    if (!isLogIndex(log.logIndex)) return true;
+    const index = Number(log.logIndex);
+    const id = `${tx}:${index}`;
+    if (!bindIdentity(positions, `${block}:${index}`, id)) return false;
+    return rejected ? !byId.has(id) && bindIdentity(rejectedById, id, block) : !rejectedById.has(id);
+  }
+
+  function admit<T extends EvmLogLike>(
+    logs: T[], request?: { from: number; to: number; queries: readonly BlacklistTopicQuery[]; rpc: boolean },
+  ): { logs: T[]; invalid?: undefined } | { invalid: T } {
+    const unique: T[] = [];
+    for (const log of logs) {
+      const block = Number(log.blockNumber);
+      const index = Number(log.logIndex);
+      if (typeof log.address !== "string" || log.address.toLowerCase() !== emitter
+        || typeof log.transactionHash !== "string" || !EVM_HASH.test(log.transactionHash) || !isHexQuantity(log.blockNumber)
+        || (log.blockHash !== undefined && (typeof log.blockHash !== "string" || !EVM_HASH.test(log.blockHash)))
+        || (log.removed !== undefined && log.removed !== false)
+        || (request?.rpc && (log.removed !== false || !log.blockHash || !isHexQuantity(log.transactionIndex)))
+        || !isLogIndex(log.logIndex, request?.rpc)
+        || (request && (block < request.from || block > request.to
+          || !request.queries.some((query) => query.topicHash === log.topics[0]?.toLowerCase())))) {
+        return { invalid: log };
+      }
+      if (!observe(log, false)) return { invalid: log };
+      const id = `${log.transactionHash.toLowerCase()}:${index}`;
+      const previous = byId.get(id);
+      if (previous) {
+        if (Number(previous.blockNumber) !== block || previous.data.toLowerCase() !== log.data.toLowerCase()
+          || previous.topics.length !== log.topics.length
+          || previous.topics.some((topic, i) => topic.toLowerCase() !== log.topics[i]?.toLowerCase())
+          || previous.blockHash?.toLowerCase() !== log.blockHash?.toLowerCase()
+          || Number(previous.transactionIndex ?? -1) !== Number(log.transactionIndex ?? -1)
+          || Number(previous.timeStamp ?? -1) !== Number(log.timeStamp ?? -1)) {
+          return { invalid: log };
+        }
+        continue;
+      }
+      byId.set(id, log);
+      unique.push(log);
+    }
+    return { logs: unique };
+  }
+  return { admit, observe };
+}
 
 type RpcLogTarget = {
   rpcUrl: string;
@@ -185,6 +272,16 @@ export function parseEvmLogsWithCoverage(
   logs: EvmLogLike[],
   blockTimestamps?: Map<number, number>,
 ): ParsedEvmLogs {
+  const admitted = createLogAdmission(config).admit(logs);
+  if (admitted.invalid) {
+    return { rows: [], coverageCeiling: -1, failures: [{ log: admitted.invalid, reason: "invalid-log-identity" }] };
+  }
+  return decodeEvmLogs(config, admitted.logs, blockTimestamps);
+}
+
+function decodeEvmLogs(
+  config: ContractEventConfig, logs: EvmLogLike[], blockTimestamps?: Map<number, number>,
+): ParsedEvmLogs {
   const rows: BlacklistRow[] = [];
   const failures: ParsedEvmLogs["failures"] = [];
   let droppedForTimestamp = 0;
@@ -206,19 +303,11 @@ export function parseEvmLogsWithCoverage(
       continue;
     }
     try {
-    if (!/^0x[0-9a-f]{64}$/i.test(log.transactionHash)
-      || !/^(0x[0-9a-f]+|[0-9]+)$/i.test(log.logIndex)
-      || !Number.isSafeInteger(Number(log.logIndex))
-      || !/^0x[0-9a-f]+$/i.test(log.blockNumber)
-      || !Number.isSafeInteger(Number(log.blockNumber))) {
-      throw new BlacklistDecodeError("invalid-log-identity");
-    }
-    const blockNumber = parseInt(log.blockNumber, 16);
-    const timestamp = log.timeStamp ? parseInt(log.timeStamp, 16) : (blockTimestamps?.get(blockNumber) ?? Number.NaN);
-    if (isNaN(blockNumber) || isNaN(timestamp)) {
+    const blockNumber = Number(log.blockNumber);
+    const timestamp = blockTimestamps ? blockTimestamps.get(blockNumber) : Number(log.timeStamp);
+    if (timestamp == null || !Number.isSafeInteger(timestamp) || timestamp <= 0) {
       droppedForTimestamp++;
-      const candidateCeiling = Number.isFinite(blockNumber) ? blockNumber - 1 : -1;
-      coverageCeiling = coverageCeiling == null ? candidateCeiling : Math.min(coverageCeiling, candidateCeiling);
+      coverageCeiling = Math.min(coverageCeiling ?? Infinity, blockNumber - 1);
       continue;
     }
 
@@ -278,7 +367,7 @@ async function parseEvmLogsWithRetry(
   observation: number,
   blockTimestamps?: Map<number, number>,
 ): Promise<ParsedEvmLogs> {
-  const parsed = parseEvmLogsWithCoverage(config, logs, blockTimestamps);
+  const parsed = decodeEvmLogs(config, logs, blockTimestamps);
   if (parsed.failures.length === 0) return parsed;
   const quarantined = new Set<EvmLogLike>();
   for (const failure of parsed.failures) {
@@ -289,7 +378,7 @@ async function parseEvmLogsWithRetry(
     }
   }
   return quarantined.size === 0 ? parsed
-    : parseEvmLogsWithCoverage(config, logs.filter((log) => !quarantined.has(log)), blockTimestamps);
+    : decodeEvmLogs(config, logs.filter((log) => !quarantined.has(log)), blockTimestamps);
 }
 
 async function resolveRpcLogTarget(
@@ -369,6 +458,7 @@ export async function fetchEvmEventsIncremental(
     ...(config.bootstrapWindows ?? []).map(([, to]) => to).filter((to) => to >= fromBlock),
     null,
   ];
+  const admission = createLogAdmission(config);
   let cursor = fromBlock;
   let chainHead = knownChainHead ?? null;
   let merged: FetchEvmEventsIncrementalResult | null = null;
@@ -377,7 +467,13 @@ export async function fetchEvmEventsIncremental(
       return { ...merged, incomplete: true, coverageOutcome: "incomplete" };
     }
     const result = await scanEvmEventRange(db, config, apiKey, cursor, timestampCache, runBudget, rateLimit,
-      signal, chainRpcs, chainHead, ceiling);
+      signal, chainRpcs, chainHead, ceiling, admission);
+    // Conflicts may implicate a previous bootstrap window. Do not commit either copy.
+    if (result.coverageOutcome === "incomplete" && result.scannedToBlock == null) {
+      return { ...result, maxBlock: fromBlock - 1, scannedToBlock: fromBlock - 1,
+        maxSplitDepth: Math.max(merged?.maxSplitDepth ?? 0, result.maxSplitDepth),
+        providerCalls: (merged?.providerCalls ?? 0) + result.providerCalls };
+    }
     merged = merged ? mergeBootstrapWindow(merged, result) : result;
     chainHead = result.chainHead ?? chainHead;
     if (ceiling == null || result.apiError || result.incomplete || result.scannedToBlock !== ceiling) return merged;
@@ -398,6 +494,7 @@ async function scanEvmEventRange(
   chainRpcs: Map<string, ChainRpcConfig> | undefined,
   knownChainHead: number | null | undefined,
   ceilingBlock: number | null,
+  { admit, observe }: ReturnType<typeof createLogAdmission>,
 ): Promise<FetchEvmEventsIncrementalResult> {
   const evmChainId = config.chain.evmChainId;
   if (evmChainId == null) {
@@ -443,7 +540,7 @@ async function scanEvmEventRange(
     safeHead: number;
     scanToBlock: number;
     logs: AlchemyLogsFetchResult | null;
-  }> => {
+  } | null> => {
     const topicFilters: AlchemyTopicFilter[] = [
       { index: 0, value: queries.length === 1 ? queries[0]!.topicHash : queries.map((query) => query.topicHash) },
     ];
@@ -484,7 +581,13 @@ async function scanEvmEventRange(
         batches.push({ logs: [], complete: false, scannedToBlock: start - 1, calls: 0, maxDepth: 0 });
         break;
       }
-      batches.push(batch);
+      const accepted = admit(batch.logs, { from: start, to: Math.min(end, batch.scannedToBlock), queries, rpc: true });
+      if (accepted.invalid) {
+        providerCalls += calls + batch.calls;
+        maxSplitDepth = Math.max(maxSplitDepth, batch.maxDepth, ...batches.map((page) => page.maxDepth));
+        return null;
+      }
+      batches.push({ ...batch, logs: accepted.logs });
       calls += batch.calls;
       if (!batch.complete || blacklistRuntimeBudgetReached(runBudget) || blacklistSubrequestBudgetReached(runBudget)
         || (catchUpCalls != null && calls >= catchUpCalls)) break;
@@ -514,24 +617,12 @@ async function scanEvmEventRange(
       && query.indexedTopic?.value === topicQueries[0]?.indexedTopic?.value,
   );
   throwIfAborted(signal);
-  if (safeHead != null && fromBlock > safeHead + 1) {
-    return {
-      rows: [],
-      maxBlock: fromBlock - 1,
-      apiError: true,
-      chainHead,
-      usedRpcLogs: false,
-      scannedToBlock: null,
-      safeHead,
-      incomplete: true,
-      coverageOutcome: "cursor_ahead",
-      topicCount: topicQueries.length,
-      coveredTopicCount: 0,
-      providerCalls: 0,
-      maxSplitDepth: 0,
-      failureSamples: [],
-    };
-  }
+  const failedRange = (reason: "cursor_ahead" | "invalid-log-identity"): FetchEvmEventsIncrementalResult => ({
+    rows: [], maxBlock: fromBlock - 1, apiError: true, chainHead, usedRpcLogs, scannedToBlock: null,
+    safeHead, incomplete: true, coverageOutcome: reason === "cursor_ahead" ? reason : "incomplete",
+    topicCount: topicQueries.length, coveredTopicCount: 0, providerCalls, maxSplitDepth, failureSamples: [reason],
+  });
+  if (safeHead != null && fromBlock > safeHead + 1) return failedRange("cursor_ahead");
   for (let topicIndex = 0; topicIndex < topicQueries.length; topicIndex++) {
     const query = topicQueries[topicIndex]!;
     if (canBatchRpcQueries && topicIndex > 0) break;
@@ -595,8 +686,15 @@ async function scanEvmEventRange(
         }
         let providerScannedToBlock = Math.min(fetchedLogs.scannedToBlock, scanToBlock);
         let malformedHeld = false;
-        for (const [index, rejected] of (fetchedLogs.rejectedLogs ?? []).entries()) {
-          const raw = rejected != null && typeof rejected === "object" ? rejected as Record<string, unknown> : {};
+        const rejectedLogs: Record<string, unknown>[] = (fetchedLogs.rejectedLogs ?? []).map((log) =>
+          log != null && typeof log === "object" ? log as Record<string, unknown> : {});
+        // Check the entire page before writing retries, including a first-block
+        // rejection where the explorer has no contiguous prefix to decode.
+        if (rejectedLogs.length && (!rejectedLogs.every((log) => observe(log, true))
+          || !fetchedLogs.logs.every((log) => observe(log, false)))) {
+          return failedRange("invalid-log-identity");
+        }
+        for (const [index, raw] of rejectedLogs.entries()) {
           const retained = await quarantineBlacklistDecodeFailure(db, config.configKey,
             `${String(raw.blockNumber)}:${String(raw.transactionHash)}:${String(raw.logIndex)}:${index}`,
             "invalid-log-identity", raw, runBudget.deadlineMs);
@@ -606,10 +704,9 @@ async function scanEvmEventRange(
         const intakeComplete = fetchedLogs.complete || (fetchedLogs.validatedToBlock != null && !malformedHeld);
         if (intakeComplete && fetchedLogs.validatedToBlock != null) providerScannedToBlock = Math.min(fetchedLogs.validatedToBlock, scanToBlock);
         if (providerScannedToBlock >= fromBlock) {
-          const contiguousLogs = fetchedLogs.logs.filter((log) => {
-            const block = parseInt(log.blockNumber, 16);
-            return !Number.isFinite(block) || block <= providerScannedToBlock;
-          });
+          const accepted = admit(fetchedLogs.logs, { from: fromBlock, to: scanToBlock, queries: [query], rpc: false });
+          if (accepted.invalid) return failedRange("invalid-log-identity");
+          const contiguousLogs = accepted.logs.filter((log) => Number(log.blockNumber) <= providerScannedToBlock);
           const parsed = await parseEvmLogsWithRetry(db, config, contiguousLogs, runBudget.deadlineMs);
           failureSamples.push(...parsed.failures.slice(0, 4 - failureSamples.length).map((failure) => failure.reason));
           if (parsed.coverageCeiling != null && parsed.failures.length === 0 && failureSamples.length < 4) {
@@ -634,7 +731,14 @@ async function scanEvmEventRange(
       if (rpcTarget) {
         chainHead = rpcTarget.chainHead;
         usedRpcLogs = true;
+        const observedSafeHead = getEvmSafeHead(evmChainId, chainHead);
+        if (fromBlock > observedSafeHead + 1) {
+          safeHead = observedSafeHead;
+          return failedRange("cursor_ahead");
+        }
+        safeHead ??= observedSafeHead;
         const rpcWindow = await fetchRpcWindow(rpcTarget, rpcQueries);
+        if (!rpcWindow) return failedRange("invalid-log-identity");
         safeHead = rpcWindow.safeHead;
         let scanToBlock = rpcWindow.scanToBlock;
         let fetchedLogs = rpcWindow.logs;
@@ -658,6 +762,11 @@ async function scanEvmEventRange(
               failureSamples.push(`primary-failover:${primaryFailureReason}`.slice(0, 120));
             }
             const fallbackWindow = await fetchRpcWindow(fallbackTarget, rpcQueries);
+            if (!fallbackWindow) {
+              providerCalls += fetchedLogs.calls;
+              maxSplitDepth = Math.max(maxSplitDepth, fetchedLogs.maxDepth);
+              return failedRange("invalid-log-identity");
+            }
             const fallbackLogs = fallbackWindow.logs;
             if (fallbackLogs && fallbackLogs.scannedToBlock > fetchedLogs.scannedToBlock) {
               providerCalls += fetchedLogs.calls;
@@ -684,11 +793,7 @@ async function scanEvmEventRange(
             failureSamples.push(fetchedLogs.failureReason.slice(0, 120));
           }
           noRangeRequired = fromBlock > scanToBlock;
-          const uniqueBlocks = [
-            ...new Set(
-              fetchedLogs.logs.map((log) => parseInt(log.blockNumber, 16)).filter((block) => Number.isFinite(block)),
-            ),
-          ];
+          const uniqueBlocks = [...new Set(fetchedLogs.logs.map((log) => Number(log.blockNumber)))];
           const blockTimestamps =
             uniqueBlocks.length > 0
               ? await resolveBlockTimestamps(rpcTarget.rpcUrl, uniqueBlocks, runBudget.subrequestBudget, {
@@ -713,7 +818,7 @@ async function scanEvmEventRange(
           }
           topicScannedToBlock = eventScannedToBlock;
 
-          const parsed = await parseEvmLogsWithRetry(db, config, fetchedLogs.logs as Array<AlchemyLogEntry>, runBudget.deadlineMs, blockTimestamps);
+          const parsed = await parseEvmLogsWithRetry(db, config, fetchedLogs.logs, runBudget.deadlineMs, blockTimestamps);
           failureSamples.push(...parsed.failures.slice(0, 4 - failureSamples.length).map((failure) => failure.reason));
           if (parsed.coverageCeiling != null) {
             eventScannedToBlock = Math.min(eventScannedToBlock, Math.max(fromBlock - 1, parsed.coverageCeiling));

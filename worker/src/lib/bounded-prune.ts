@@ -1,12 +1,11 @@
 import { throwIfAborted } from "./abort";
-import { runWithOverloadRetry } from "./d1-overload-retry";
-import type { MinimalD1RunResult } from "./minimal-d1";
+import { d1RetryDisposition, runWithOverloadRetry } from "./d1-overload-retry";
 
 interface BoundedPruneOptions {
   batchLimit: number;
   runLimit: number;
   signal?: AbortSignal;
-  deleteBatch: (limit: number) => Promise<MinimalD1RunResult>;
+  deleteBatch: (limit: number) => Promise<number | undefined>;
 }
 
 /**
@@ -21,6 +20,12 @@ export const RETENTION_DELETE_RUN_LIMIT = 100_000;
 export const RETENTION_SMALL_DELETE_BATCH_LIMIT = 5_000;
 export const RETENTION_SMALL_DELETE_RUN_LIMIT = 20_000;
 
+export class UnknownPruneOutcomeError extends Error {
+  constructor(cause?: unknown) {
+    super("retention-batch-outcome-unknown", { cause });
+  }
+}
+
 export interface BoundedPruneResult {
   deleted: number;
   truncated: boolean;
@@ -33,7 +38,7 @@ export interface BoundedPruneResult {
  */
 export async function runBoundedPruneGroup(
   entries: readonly { batchLimit: number; runLimit: number }[],
-  deleteBatches: (batches: readonly { index: number; limit: number }[]) => Promise<readonly MinimalD1RunResult[]>,
+  deleteBatches: (batches: readonly { index: number; limit: number }[]) => Promise<readonly (number | undefined)[]>,
   signal?: AbortSignal,
 ): Promise<BoundedPruneResult[]> {
   const results = entries.map(({ runLimit }) => ({ deleted: 0, truncated: runLimit <= 0 }));
@@ -44,12 +49,24 @@ export async function runBoundedPruneGroup(
       index,
       limit: Math.min(entries[index].batchLimit, entries[index].runLimit - results[index].deleted),
     }));
-    const round = await runWithOverloadRetry(() => deleteBatches(batches), 3, signal);
+    // A LIMIT subquery selects fresh rows after a commit. Never replay a
+    // possibly applied round or spend the remaining budget on an unknown count.
+    const round = await runWithOverloadRetry(async () => {
+      try {
+        return await deleteBatches(batches);
+      } catch (cause) {
+        if (d1RetryDisposition(cause) === "ambiguous") throw new UnknownPruneOutcomeError(cause);
+        throw cause;
+      }
+    }, 3, signal);
     if (round.length !== batches.length) throw new Error("Retention batch result count mismatch");
     const next: number[] = [];
     for (let offset = 0; offset < batches.length; offset += 1) {
       const { index, limit } = batches[offset];
-      const changed = Number(round[offset].meta?.changes ?? 0);
+      const changed = round[offset];
+      if (changed == null || !Number.isSafeInteger(changed) || changed < 0 || changed > limit) {
+        throw new UnknownPruneOutcomeError();
+      }
       results[index].deleted += changed;
       results[index].truncated = results[index].deleted >= entries[index].runLimit;
       if (changed >= limit && !results[index].truncated) next.push(index);

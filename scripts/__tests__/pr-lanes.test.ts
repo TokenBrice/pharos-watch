@@ -6,7 +6,7 @@ import { parse as parseYaml } from "yaml";
 import { z } from "zod";
 
 import { execFileSync, spawnSync } from "node:child_process";
-import { PR_DOC_COMMANDS, PR_LANES, PR_PREPARE_BUDGET_SECONDS, buildPrLaneCommandArgs, getPrLane } from "../lib/pr-lanes.mts";
+import { PR_DOC_COMMANDS, PR_LANES, PR_PREPARE_BUDGET_SECONDS, buildPrLaneCommandArgs, getPrLane, selectInlineDocCommands } from "../lib/pr-lanes.mts";
 import { GENERATED_ARTIFACT_REGISTRY } from "../lib/automation-registry.mjs";
 import { buildWorkerStablecoinCatalog } from "../build-data/generate-worker-stablecoin-catalog";
 import { buildPrWorkflowMatrix, formatPrWorkflowOutputs } from "../maintenance/generate-pr-workflow-matrix.ts";
@@ -65,7 +65,15 @@ describe("PR lane manifest", () => {
   it("keeps docs-only checks inline without scheduling validation jobs", () => {
     expect(buildPrWorkflowMatrix({ docsOnly: true }).include).toEqual([]);
     const docs = WORKFLOW.jobs.prepare.steps.find((step) => step.id === "docs");
-    expect(docs?.env.PR_LANE_ID).toBe("docs-inline");
+    expect(docs?.env).toMatchObject({
+      PR_LANE_ID: "docs-inline", PR_BASE_SHA: "${{ github.event.pull_request.base.sha }}",
+      PR_HEAD_SHA: "${{ github.event.pull_request.head.sha }}",
+    });
+    expect(selectInlineDocCommands(["docs/testing.md"])).toEqual(PR_DOC_COMMANDS);
+    expect(selectInlineDocCommands(["docs/doc-ownership.json"])).toEqual([
+      ...PR_DOC_COMMANDS,
+      { id: "doc-artifacts", program: "npm", args: ["run", "check:generated-artifacts", "--", "--only=runbook-index"] },
+    ]);
     expect(PR_DOC_COMMANDS.map((command) => command.id)).toEqual([
       "verified-doc-links", "doc-sync",
       "doc-ownership-invariants",

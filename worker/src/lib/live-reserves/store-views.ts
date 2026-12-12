@@ -163,7 +163,8 @@ export async function resolveReserveResult(
   // projected as the current composition, not even as `live-stale`.
   const expiredComposition = consistentSnapshot.record != null
     && getExpiredReviewedCompositionAgeSec(consistentSnapshot.record.metadata.details, now) != null;
-  const liveSnapshot = admission.reasons.includes("config-mismatch") || fatalSnapshot || expiredComposition
+  const inconsistent = admission.reasons.includes("inconsistent-snapshot");
+  const liveSnapshot = admission.reasons.includes("config-mismatch") || inconsistent || fatalSnapshot || expiredComposition
     ? null
     : consistentSnapshot.record;
   // The served live snapshot is judged by admission's own assessment (same
@@ -230,6 +231,7 @@ export async function resolveReserveResult(
 
   const snapshotIntegrityWarning = consistentSnapshot.issue
     ? describeSnapshotIssue(consistentSnapshot.issue)
+    : inconsistent ? "Stored live reserve snapshot has inconsistent evidence"
     : fatalSnapshot ? "Stored live reserve snapshot contains fatal warnings"
       : expiredComposition ? "Stored live reserve composition is past its reviewed attestation budget" : null;
   const statusOverride = snapshotIntegrityWarning

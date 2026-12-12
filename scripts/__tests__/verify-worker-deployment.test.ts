@@ -1,9 +1,9 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { createTempRepoTracker } from "./helpers/test-state";
 
 import {
   type ActiveWorkerDeployment,
@@ -18,18 +18,12 @@ import {
 const SHA = "1f2e3d4c5b6a7988990011223344556677889900";
 const SCRIPT = resolve(process.cwd(), "scripts/ci/verify-worker-deployment.ts");
 const ACTIVATED_AT = "2026-03-01T08:15:00.000Z";
-const tempDirs: string[] = [];
+const { makeRoot: tempDir, cleanup } = createTempRepoTracker("verify-worker-deployment");
 
 afterEach(() => {
   vi.useRealTimers();
-  for (const path of tempDirs.splice(0)) rmSync(path, { recursive: true, force: true });
+  cleanup();
 });
-
-function tempDir(): string {
-  const dir = mkdtempSync(join(tmpdir(), "verify-worker-deployment-"));
-  tempDirs.push(dir);
-  return dir;
-}
 
 function activeDeployment(overrides: ActiveWorkerDeployment = {}): ActiveWorkerDeployment {
   return {
@@ -169,6 +163,15 @@ describe("Cloudflare deployment API verification", () => {
     };
   }
 
+  function pollingEnv() {
+    vi.useFakeTimers();
+    const env = apiEnv();
+    writeFileSync(env.GITHUB_OUTPUT!, "");
+    return env;
+  }
+
+  const output = (env: NodeJS.ProcessEnv) => readFileSync(env.GITHUB_OUTPUT!, "utf8");
+
   it("uses one authenticated GET when already active and publishes the activation second", async () => {
     const env = apiEnv();
     const fetchApi = vi.fn<typeof fetch>().mockResolvedValue(Response.json(apiFixture()));
@@ -182,7 +185,7 @@ describe("Cloudflare deployment API verification", () => {
         signal: expect.any(AbortSignal),
       },
     );
-    expect(readFileSync(env.GITHUB_OUTPUT!, "utf8")).toBe(
+    expect(output(env)).toBe(
       `worker_version=version-2\nworker_activation_at=${Date.parse(ACTIVATED_AT) / 1000}\n`,
     );
   });
@@ -195,13 +198,11 @@ describe("Cloudflare deployment API verification", () => {
     await runWorkerDeploymentVerification(env, fetchApi, scriptName);
     expect(fetchApi).toHaveBeenCalledTimes(1);
     expect(String(fetchApi.mock.calls[0][0])).toContain(`/workers/scripts/${scriptName}/deployments`);
-    expect(readFileSync(env.GITHUB_OUTPUT!, "utf8")).toContain("worker_version=version-2");
+    expect(output(env)).toContain("worker_version=version-2");
   });
 
   it("polls until the SHA-tagged deployment is the sole version at 100%", async () => {
-    vi.useFakeTimers();
-    const env = apiEnv();
-    writeFileSync(env.GITHUB_OUTPUT!, "");
+    const env = pollingEnv();
     const fetchApi = vi.fn<typeof fetch>()
       .mockImplementationOnce(async () => Response.json(apiFixture([activeDeployment({
         annotations: { "workers/message": workerDeployMessage("other-sha") },
@@ -213,15 +214,15 @@ describe("Cloudflare deployment API verification", () => {
     const verification = runWorkerDeploymentVerification(env, fetchApi, "stablecoin-heavy");
     await vi.advanceTimersByTimeAsync(9_999);
     expect(fetchApi).toHaveBeenCalledTimes(1);
-    expect(readFileSync(env.GITHUB_OUTPUT!, "utf8")).toBe("");
+    expect(output(env)).toBe("");
     await vi.advanceTimersByTimeAsync(1);
     expect(fetchApi).toHaveBeenCalledTimes(2);
-    expect(readFileSync(env.GITHUB_OUTPUT!, "utf8")).toBe("");
+    expect(output(env)).toBe("");
     await vi.advanceTimersByTimeAsync(10_000);
     await verification;
     expect(fetchApi).toHaveBeenCalledTimes(3);
     expect(String(fetchApi.mock.calls[2][0])).toContain("/workers/scripts/stablecoin-heavy/deployments");
-    expect(readFileSync(env.GITHUB_OUTPUT!, "utf8")).toContain("worker_version=version-2");
+    expect(output(env)).toContain("worker_version=version-2");
   });
 
   it("keeps version verification but skips the D1 marker when created_on is invalid", async () => {
@@ -230,8 +231,10 @@ describe("Cloudflare deployment API verification", () => {
       Response.json(apiFixture([{ ...activeDeployment(), created_on: "invalid", source: "api", strategy: "percentage" }])),
     );
     await runWorkerDeploymentVerification(env, fetchApi);
-    expect(readFileSync(env.GITHUB_OUTPUT!, "utf8")).toBe("worker_version=version-2\n");
+    expect(output(env)).toBe("worker_version=version-2\n");
   });
+
+  const malformedDeployment = (deployment: object) => Response.json({ success: true, result: { deployments: [deployment] } });
 
   it.each<[string, () => Response, RegExp]>([
     ["authentication error", () => new Response("unauthorized", { status: 401 }), /HTTP 401/],
@@ -239,35 +242,23 @@ describe("Cloudflare deployment API verification", () => {
     ["API failure", () => Response.json({ success: false, errors: [{ code: 10000, message: "Authentication error" }] }), /unsuccessful or malformed/],
     ["missing history", () => Response.json({ success: true, result: {} }), /unsuccessful or malformed/],
     ["Wrangler array", () => Response.json(unorderedHistory()), /unsuccessful or malformed/],
-    ["malformed deployment identity", () => Response.json({
-      success: true, result: { deployments: [{ ...activeDeployment(), id: 123 }] },
-    }), /unsuccessful or malformed/],
-    ["malformed deployment annotations", () => Response.json({
-      success: true, result: { deployments: [{ ...activeDeployment(), annotations: [] }] },
-    }), /unsuccessful or malformed/],
-    ["malformed active deployment", () => Response.json({
-      success: true, result: { deployments: [{ versions: "invalid" }] },
-    }), /unsuccessful or malformed/],
-    ["malformed active version", () => Response.json({
-      success: true, result: { deployments: [{ versions: [{ percentage: "100", version_id: "version-2" }] }] },
-    }), /unsuccessful or malformed/],
+    ["malformed deployment identity", () => malformedDeployment({ ...activeDeployment(), id: 123 }), /unsuccessful or malformed/],
+    ["malformed deployment annotations", () => malformedDeployment({ ...activeDeployment(), annotations: [] }), /unsuccessful or malformed/],
+    ["malformed active deployment", () => malformedDeployment({ versions: "invalid" }), /unsuccessful or malformed/],
+    ["malformed active version", () => malformedDeployment({ versions: [{ percentage: "100", version_id: "version-2" }] }), /unsuccessful or malformed/],
     ["empty history", () => Response.json(apiFixture([])), /history is empty/],
     ["invalid JSON", () => new Response("<html>gateway timeout</html>"), /JSON/],
   ])("fails closed without outputs on %s", async (_case, response, error) => {
-    vi.useFakeTimers();
-    const env = apiEnv();
-    writeFileSync(env.GITHUB_OUTPUT!, "");
+    const env = pollingEnv();
     const fetchApi = vi.fn<typeof fetch>().mockResolvedValue(response());
     await expect(runWorkerDeploymentVerification(env, fetchApi)).rejects.toThrow(error);
     expect(fetchApi).toHaveBeenCalledTimes(1);
     expect(vi.getTimerCount()).toBe(0);
-    expect(readFileSync(env.GITHUB_OUTPUT!, "utf8")).toBe("");
+    expect(output(env)).toBe("");
   });
 
   it("exhausts the 60-second deadline with no outputs and names the last observed identity", async () => {
-    vi.useFakeTimers();
-    const env = apiEnv();
-    writeFileSync(env.GITHUB_OUTPUT!, "");
+    const env = pollingEnv();
     const fetchApi = vi.fn<typeof fetch>().mockImplementation(async () => Response.json(apiFixture([
       activeDeployment({
         id: `deployment-${fetchApi.mock.calls.length}`,
@@ -280,18 +271,16 @@ describe("Cloudflare deployment API verification", () => {
     );
     await vi.advanceTimersByTimeAsync(59_999);
     expect(fetchApi).toHaveBeenCalledTimes(6);
-    expect(readFileSync(env.GITHUB_OUTPUT!, "utf8")).toBe("");
+    expect(output(env)).toBe("");
     await vi.advanceTimersByTimeAsync(1);
     await rejected;
     expect(fetchApi).toHaveBeenCalledTimes(6);
     expect(vi.getTimerCount()).toBe(0);
-    expect(readFileSync(env.GITHUB_OUTPUT!, "utf8")).toBe("");
+    expect(output(env)).toBe("");
   });
 
   it("names the last observed identity if the final API request reaches the deadline", async () => {
-    vi.useFakeTimers();
-    const env = apiEnv();
-    writeFileSync(env.GITHUB_OUTPUT!, "");
+    const env = pollingEnv();
     const fetchApi = vi.fn<typeof fetch>().mockImplementation(async () => {
       if (fetchApi.mock.calls.length === 6) {
         return new Promise((_resolve, reject) => setTimeout(() => reject(new Error("request timed out")), 10_000));
@@ -302,13 +291,11 @@ describe("Cloudflare deployment API verification", () => {
     await vi.advanceTimersByTimeAsync(60_000);
     await rejected;
     expect(fetchApi).toHaveBeenCalledTimes(6);
-    expect(readFileSync(env.GITHUB_OUTPUT!, "utf8")).toBe("");
+    expect(output(env)).toBe("");
   });
 
   it("does not publish a matching response that arrives after the deadline", async () => {
-    vi.useFakeTimers();
-    const env = apiEnv();
-    writeFileSync(env.GITHUB_OUTPUT!, "");
+    const env = pollingEnv();
     const fetchApi = vi.fn<typeof fetch>().mockImplementation(async () => {
       await new Promise((resolveWait) => setTimeout(resolveWait, 60_001));
       return Response.json(apiFixture());
@@ -317,20 +304,18 @@ describe("Cloudflare deployment API verification", () => {
     await vi.advanceTimersByTimeAsync(60_001);
     await rejected;
     expect(fetchApi).toHaveBeenCalledTimes(1);
-    expect(readFileSync(env.GITHUB_OUTPUT!, "utf8")).toBe("");
+    expect(output(env)).toBe("");
   });
 
   it("propagates network failures instead of claiming history or active identity is available", async () => {
-    vi.useFakeTimers();
-    const env = apiEnv();
-    writeFileSync(env.GITHUB_OUTPUT!, "");
+    const env = pollingEnv();
     const fetchApi = vi.fn<typeof fetch>().mockRejectedValue(new Error("network unavailable"));
     await expect(fetchWorkerDeployments(env, fetchApi)).rejects.toThrow("network unavailable");
     fetchApi.mockClear();
     await expect(runWorkerDeploymentVerification(env, fetchApi)).rejects.toThrow("network unavailable");
     expect(fetchApi).toHaveBeenCalledTimes(1);
     expect(vi.getTimerCount()).toBe(0);
-    expect(readFileSync(env.GITHUB_OUTPUT!, "utf8")).toBe("");
+    expect(output(env)).toBe("");
   });
 
   it.each(["CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_API_TOKEN", "GITHUB_SHA"])(

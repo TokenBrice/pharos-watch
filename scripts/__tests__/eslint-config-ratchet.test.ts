@@ -85,8 +85,12 @@ describe("ESLint config ratchets", () => {
   }, 60_000);
 
   const guard = 'typeof p === "object" && p !== null && !Array.isArray(p)';
-  const styleProbes: Array<{ rule: string; name: string; source: string; count: number; filePath?: string }> = [
-    ...([
+  function probes(rule: string, defaultPath: string, rows: [name: string, source: string, count: number, filePath?: string][]) {
+    return rows.map(([name, source, count, filePath = defaultPath]) => ({ rule, name, source, count, filePath }));
+  }
+
+  const styleProbes = [
+    ...probes("pharos/no-raw-palette-colour", "src/components/__state-colour-fixture.tsx", [
       ["text pair", 'export const A = () => <p className="text-amber-700 dark:text-amber-400">x</p>;', 2],
       ["opacity tint", 'export const c = "bg-red-500/10 border-red-500/30";', 2],
       ["arbitrary opacity", 'export const c = "bg-amber-500/[0.06]";', 1],
@@ -96,35 +100,26 @@ describe("ESLint config ratchets", () => {
       ["template chunk", "export const c = `hover:${'x'} bg-emerald-500 px-2`;", 1],
       ["route file", 'export const c = "text-red-700";', 1, "src/app/__state-colour-fixture.tsx"],
       ["lib class constant", 'export const c = "text-red-700";', 1, "src/lib/__state-colour-fixture.ts"],
-    ] satisfies Array<[string, string, number, string?]>).map(([name, source, count, filePath]) => ({
-      rule: "pharos/no-raw-palette-colour", name, source, count,
-      filePath: filePath ?? "src/components/__state-colour-fixture.tsx",
-    })),
-    ...([
-      ["plain", 'export const A = () => <p className="text-[11px]">x</p>;'],
-      ["variant", 'export const A = () => <p className="sm:text-[10.5px]">x</p>;'],
-      ["leading important", 'export const A = () => <p className="!text-[11px]">x</p>;'],
-      ["variant important", 'export const A = () => <p className="md:!text-[11px]">x</p>;'],
-      ["trailing important", 'export const A = () => <p className="text-[11px]!">x</p>;'],
-      ["arbitrary variant", "export const c = `[&_h2]:text-[10px] font-medium`;"],
-      ["route file", 'export const c = "text-[12px]";', "src/app/__type-scale-fixture.tsx"],
-      ["lib class constant", 'export const c = "text-[11px]";', "src/lib/__type-scale-fixture.ts"],
-    ] satisfies Array<[string, string, string?]>).map(([name, source, filePath]) => ({
-      rule: "pharos/no-arbitrary-text-px", name, source, count: 1,
-      filePath: filePath ?? "src/components/__type-scale-fixture.tsx",
-    })),
-    ...([
-      ["arbitrary", 'export const A = () => <p className="z-[100]">x</p>;'],
-      ["arbitrary variant", 'export const A = () => <p className="sm:z-[5]">x</p>;'],
-      ["important", 'export const A = () => <p className="!z-[70]">x</p>;'],
-      ["numeric above 10", 'export const A = () => <p className="fixed z-50">x</p>;'],
-      ["variant numeric above 10", "export const c = `sm:z-20 flex`;"],
-      ["route file", 'export const c = "z-40";', "src/app/__z-index-fixture.tsx"],
-    ] satisfies Array<[string, string, string?]>).map(([name, source, filePath]) => ({
-      rule: "pharos/no-arbitrary-z-index", name, source, count: 1,
-      filePath: filePath ?? "src/components/__z-index-fixture.tsx",
-    })),
-    ...([
+    ]),
+    ...probes("pharos/no-arbitrary-text-px", "src/components/__type-scale-fixture.tsx", [
+      ["plain", 'export const A = () => <p className="text-[11px]">x</p>;', 1],
+      ["variant", 'export const A = () => <p className="sm:text-[10.5px]">x</p>;', 1],
+      ["leading important", 'export const A = () => <p className="!text-[11px]">x</p>;', 1],
+      ["variant important", 'export const A = () => <p className="md:!text-[11px]">x</p>;', 1],
+      ["trailing important", 'export const A = () => <p className="text-[11px]!">x</p>;', 1],
+      ["arbitrary variant", "export const c = `[&_h2]:text-[10px] font-medium`;", 1],
+      ["route file", 'export const c = "text-[12px]";', 1, "src/app/__type-scale-fixture.tsx"],
+      ["lib class constant", 'export const c = "text-[11px]";', 1, "src/lib/__type-scale-fixture.ts"],
+    ]),
+    ...probes("pharos/no-arbitrary-z-index", "src/components/__z-index-fixture.tsx", [
+      ["arbitrary", 'export const A = () => <p className="z-[100]">x</p>;', 1],
+      ["arbitrary variant", 'export const A = () => <p className="sm:z-[5]">x</p>;', 1],
+      ["important", 'export const A = () => <p className="!z-[70]">x</p>;', 1],
+      ["numeric above 10", 'export const A = () => <p className="fixed z-50">x</p>;', 1],
+      ["variant numeric above 10", "export const c = `sm:z-20 flex`;", 1],
+      ["route file", 'export const c = "z-40";', 1, "src/app/__z-index-fixture.tsx"],
+    ]),
+    ...probes("pharos/no-arbitrary-radius", "src/components/__radius-fixture.tsx", [
       ["arbitrary", 'export const A = () => <p className="rounded-[3px]">x</p>;', 1],
       ["side arbitrary", "export const c = `rounded-t-[3px] border`;", 1],
       ["bare", 'export const A = () => <p className="rounded border">x</p>;', 1],
@@ -135,11 +130,8 @@ describe("ESLint config ratchets", () => {
       ["variable shorthand", "export const c = `rounded-(--r) rounded-t-(--r)`;", 2],
       ["lib class constant", 'export const c = "rounded-[2px]";', 1, "src/lib/__radius-fixture.ts"],
       ["shadcn primitive passes", 'export const c = "rounded-[2px]";', 0, "src/components/ui/__radius-fixture.tsx"],
-    ] satisfies Array<[string, string, number, string?]>).map(([name, source, count, filePath]) => ({
-      rule: "pharos/no-arbitrary-radius", name, source, count,
-      filePath: filePath ?? "src/components/__radius-fixture.tsx",
-    })),
-    ...([
+    ]),
+    ...probes("pharos/no-bare-frost-blue-text", "src/components/__frost-fixture.tsx", [
       ["bare foreground", 'export const A = () => <p className="text-frost-blue">x</p>;', 1],
       ["bare brand-accent foreground", 'export const c = "text-brand-accent hover:text-brand-accent text-brand-accent/80";', 3],
       ["arbitrary css-var frost-blue and brand-accent", 'export const c = "text-[var(--frost-blue)] text-[var(--brand-accent)] hover:text-[var(--brand-accent)]/80";', 3],
@@ -150,10 +142,7 @@ describe("ESLint config ratchets", () => {
       ["dark-qualified passes", 'export const c = "dark:text-frost-blue sm:dark:hover:text-frost-blue/80 dark:text-brand-accent dark:text-[var(--brand-accent)] dark:text-[var(--frost-blue)]";', 0],
       ["brand-accent-text and non-text utilities pass", 'export const c = "border-frost-blue/30 bg-frost-blue/10 bg-brand-accent/10 ring-brand-accent text-brand-accent-text";', 0],
       ["test file passes", 'export const c = "text-frost-blue";', 0, "src/components/__tests__/__frost-fixture.test.tsx"],
-    ] satisfies Array<[string, string, number, string?]>).map(([name, source, count, filePath]) => ({
-      rule: "pharos/no-bare-frost-blue-text", name, source, count,
-      filePath: filePath ?? "src/components/__frost-fixture.tsx",
-    })),
+    ]),
     ...([
       ["Worker guard and parser copies", 4, "worker/src/lib/__helper-copy-fixture.ts"],
       ["frontend guard copy", 2, "src/lib/__helper-copy-fixture.ts"],
@@ -172,7 +161,7 @@ describe("ESLint config ratchets", () => {
       rule: "pharos/no-local-helper-copies", name, count, filePath: filePath ?? "src/lib/__helper-copy-fixture.ts",
       source: source ?? `function isRecord() {} let parseJson = () => null; var tryParseJson = function () {}; const record = p => ${guard};`,
     })),
-    ...([
+    ...probes("pharos/no-fail-open-reads", "worker/src/lib/__f.ts", [
       ["G1-a/b/c/e", 'export const a = tryParseJson(x) ?? {}, b = parseJsonObject(x) || [], c = parseJsonStringArray(x), r = fetch(u, { redirect: "error" as const }), g = (p: Promise<number>) => p.catch(() => 0); export function f() { try { return 1; } catch { return []; } }', 6],
       ["G1-b ok", "export const c = parseJsonStringArray(x);", 0, "worker/src/lib/json-parse.ts"],
       ["G1-c ok", "function hasInvalid() { try { return 0; } catch { return true; } } export const x = xs.some(() => { try { return 0; } catch { return true; } });", 0],
@@ -181,18 +170,13 @@ describe("ESLint config ratchets", () => {
       ["G1 functions", 'export const a = tryParseJson(x) ?? {}, r = fetch(u, { redirect: "error" });', 2, "functions/__f.ts"],
       ["G1-e shared", 'fetch(u, { redirect: "error" });', 1, "shared/lib/__f.ts"],
       ["G1 allow", "// pharos-allow-fail-open: bounded default\nexport const a = tryParseJson(x) ?? {};\n// pharos-allow-fail-open: bad\nexport const b = parseJsonObject(x) ?? {};", 1],
-    ] satisfies Array<[string, string, number, string?]>).map(([name, source, count, filePath]) => ({
-      rule: "pharos/no-fail-open-reads", name, source, count, filePath: filePath ?? "worker/src/lib/__f.ts",
-    })),
-    ...([
+    ]),
+    ...probes("no-restricted-syntax", "worker/src/cron/reserve-adapters/__fan-out-fixture.ts", [
       ["dynamic map and spread fan-outs", "export const f = (xs: number[]) => [Promise.all(xs.map(async (x) => x)), Promise.all([g(), ...xs.map(async (x) => x)])];", 2],
       ["fixed tuple and bounded map pass", "export const f = (xs: number[]) => [Promise.all([g(), h()]), mapWithConcurrency(xs, 4, async (x) => x)];", 0],
       ["/api/ literal guard retained", 'export const r = fetch("/api/stablecoins");', 1],
       ["other cron passes", "export const f = (xs: number[]) => Promise.all(xs.map(async (x) => x));", 0, "worker/src/cron/__fan-out-fixture.ts"],
-    ] satisfies Array<[string, string, number, string?]>).map(([name, source, count, filePath]) => ({
-      rule: "no-restricted-syntax", name, source, count,
-      filePath: filePath ?? "worker/src/cron/reserve-adapters/__fan-out-fixture.ts",
-    })),
+    ]),
   ];
 
   it.each(styleProbes)("$rule rejects $name", async ({ rule, source, count, filePath }) => {

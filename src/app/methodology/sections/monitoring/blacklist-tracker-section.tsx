@@ -70,6 +70,8 @@ export function BlacklistTrackerMethodologySection() {
           quotes; historical event-time USD valuation requires a quote attributed to the event, never today&apos;s price.
         </p>
         <p>
+          EVM logs must match the contract, event and requested block range. Removed logs and conflicting
+          block or transaction positions prevent a complete scan. Equivalent copies count once.
           Historical quantities require evidence at the event&apos;s execution position. Amountless EVM freezes
           and releases use every affected-account transfer in the event block, reconciled exactly against
           balances before and after the block, then replay transfers before the target log. Ambiguous positions,

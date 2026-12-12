@@ -15,7 +15,9 @@ import { isDexMeasuredExecutionObservationHistoryMature } from "../../types/meas
 import { V9_NEUTRAL_CONTROL_SCORE } from "../../types/safety-score-v9-public-facts";
 import { evaluateV9AccessPosture, type V9AccessPostureResult } from "./access-posture";
 import { createUnavailableV9BackingResult } from "./archetypes/evaluation";
-import { verifiedLiveInheritedExposures, verifiedLiveLenderBookExposures, V9_WRAPPER_INHERITANCE_MIN_PARENT_WEIGHT } from "./backing-inheritance";
+import { verifiedLiveInheritedExposures, verifiedLiveLenderBookExposures } from "./backing-inheritance";
+import { meetsV9ParentWeight } from "../../types/dependency-types";
+import { sumReserveWeights } from "../dependency-derivation";
 import {
   v9StructuralSignalSharePct,
   type V9BackingResult,
@@ -25,7 +27,7 @@ import {
 import { evaluateV9Backing } from "./archetypes";
 import { selectV9CdpLiquidationCapacity } from "./archetypes/cdp";
 import { evaluateV9EconomicControl } from "./control";
-import { provenNullShareDeploymentBound } from "./control-bridge-join";
+import { deploymentHoldingSlices, provenNullShareDeploymentBound } from "./control-bridge-join";
 import { v9BridgeMintControlKey } from "./control-component-keys";
 import { deriveV9MintPosture, resolveV9StatusCauses, type V9EconomicControlResult } from "./control-primitives";
 import { isUnboundedMintPosture } from "./mint-posture";
@@ -394,6 +396,10 @@ function structuralSignalFromControl(
       ? {
           exposureKey: deploymentExposureKey(deploymentKeys),
           riskEventKey: deploymentRiskEventKey(failure.kind, failureDomainKeys),
+          ...(failure.materialSharePct === null ? {} : {
+            holdingSlices: deploymentHoldingSlices(asset, (row) =>
+              deploymentKeys.includes(row.deploymentRouteKey), failure.materialSharePct / 100),
+          }),
         }
       : {}),
     recoveryPath,
@@ -1332,19 +1338,15 @@ function controlPillar(
           sum + (row.reviewState === "selected-reviewed" && row.reviewedRouteKind === "native" ? row.supplyShare : 0),
         0,
       );
-      const activeBridgeIncidentShare = pillar.structuralSignals.reduce(
-        (sum, signal) =>
-          sum +
-          (signal.kind === "active-control-incident" &&
-          signal.economicLossScope === "deployment" &&
-          signal.responsibility === "measured-adverse" &&
-          signal.pricedInPillar === undefined &&
-          signal.materialSharePct !== undefined &&
-          (signal.exposedScore ?? bridgeFloor) < bridgeFloor
-            ? signal.materialSharePct / 100
-            : 0),
-        0,
-      );
+      const activeIncidents = pillar.structuralSignals.filter((signal) =>
+        signal.kind === "active-control-incident" &&
+        signal.economicLossScope === "deployment" &&
+        signal.responsibility === "measured-adverse" &&
+        signal.pricedInPillar === undefined &&
+        signal.materialSharePct !== undefined &&
+        (signal.exposedScore ?? bridgeFloor) < bridgeFloor);
+      const activeKeys = new Set(activeIncidents.flatMap((signal) => signal.holdingSlices?.map((row) => row.key) ?? []));
+      const activeBridgeIncidentShare = activeIncidents.reduce((sum, signal) => sum + signal.materialSharePct! / 100, 0);
       const rawBridgedShare = selectedRows.length === 0 ? 1 : Math.min(1, Math.max(0, 1 - sNative));
       const exposureShare = Math.min(1, Math.max(0, rawBridgedShare - activeBridgeIncidentShare));
       if (exposureShare > 0) {
@@ -1354,6 +1356,10 @@ function controlPillar(
           riskEventKey: `lapsed-bridge-review:${asset.assetId}`,
           failureDomainKeys: [`bridge-review:${asset.assetId}`],
           economicLossScope: "deployment",
+          uncertainty: true,
+          holdingSlices: deploymentHoldingSlices(asset, (row) =>
+            row.reviewState !== "unmatched" && row.reviewedRouteKind !== "native" &&
+            !activeKeys.has(row.deploymentRouteKey), exposureShare),
           exposureShare,
           exposedScore: bridgeFloor,
           reason: "Bridge review lapsed (capped at 45)",
@@ -1378,6 +1384,9 @@ function controlPillar(
           riskEventKey: `lapsed-bridge-route:${route.controlKey}`,
           failureDomainKeys,
           economicLossScope: "deployment",
+          uncertainty: true,
+          holdingSlices: control.materialSupplyShare === null ? [] :
+            deploymentHoldingSlices(asset, (row) => row.deploymentRouteKey === control.deploymentKey, exposureShare),
           exposureShare,
           exposedScore: bridgeFloor,
           reason: "Bridge review lapsed (capped at 45)",
@@ -1497,12 +1506,12 @@ function resolveInheritedStablecoinBacking(
     verifiedLiveInheritedExposures(asset, parentClaim) ??
     verifiedLiveLenderBookExposures(asset, parentClaim, envelope);
   if (exposures === undefined) return undefined;
-  let weight = exposures.reduce((sum, exposure) => sum + exposure.weight, 0);
+  let weight = sumReserveWeights(exposures);
   if (!wrapped) weight = Math.min(weight, resolved.basket[0].weight);
   const admittedClaimEvidenceRefIds = hasWrapperEdge
     ? undefined
     : asset.dependencies.status.evidenceRefIds;
-  if (weight < V9_WRAPPER_INHERITANCE_MIN_PARENT_WEIGHT) return undefined;
+  if (!meetsV9ParentWeight(weight)) return undefined;
   const parentPillar = parent.scoreInput.pillars.backing;
   const cause = parentPillar.reasons.some((reason) => reason.cause === "D")
     ? "D"

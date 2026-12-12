@@ -2,7 +2,7 @@ import type { DependencyWeight } from "../types/stablecoin-meta-primitives";
 import type { ReserveSlice } from "../types/reserves";
 import type { StablecoinMeta } from "../types/stablecoin-meta-schemas";
 import type { ReserveIntermediary } from "../types/reserves";
-import { DependencyTypeSchema } from "../types/dependency-types";
+import { DependencyTypeSchema, reserveWeightFromPercentages } from "../types/dependency-types";
 
 export type DependencyDerivationBaseSource =
   | "live-reserve"
@@ -47,6 +47,21 @@ export type DependencyFallbackReason =
   | "live-unmapped-to-manual"
   | "live-cycle-to-curated";
 
+/** Only combine the claims admitted by the caller, never the dependency edge. */
+export function sumReserveWeights(rows: readonly { weight: number; sourcePercentages?: readonly number[] }[]): number {
+  const percentages: number[] = [];
+  const fractions: number[] = [];
+  for (const row of rows) {
+    if (!Number.isFinite(row.weight)) return NaN;
+    if (row.sourcePercentages === undefined) {
+      fractions.push(row.weight);
+    } else {
+      for (const pct of row.sourcePercentages) percentages.push(pct);
+    }
+  }
+  return reserveWeightFromPercentages(percentages, fractions);
+}
+
 function aggregateReserveDependencies(
   reserves: readonly ReserveSlice[],
   subjectId?: string,
@@ -56,14 +71,14 @@ function aggregateReserveDependencies(
   );
   if (linked.length === 0) return [];
 
-  const aggregated = new Map<string, DerivedDependency>();
+  const aggregated = new Map<string, Omit<DerivedDependency, "weight"> & { percentages: number[] }>();
   for (const reserve of linked) {
     if (reserve.coinId === subjectId) continue;
     const type = reserve.depType!;
     const key = `${reserve.coinId}::${type}`;
     const existing = aggregated.get(key);
     if (existing) {
-      existing.weight += reserve.pct / 100;
+      existing.percentages.push(reserve.pct);
       // One edge cannot claim a bridge/vault route for only part of its share.
       // Retain an annotation only when every merged slice has the same route.
       if (
@@ -77,12 +92,15 @@ function aggregateReserveDependencies(
       continue;
     }
     aggregated.set(key, {
-      id: reserve.coinId, weight: reserve.pct / 100, type,
+      id: reserve.coinId, percentages: [reserve.pct], type,
       ...(reserve.intermediary ? { intermediary: reserve.intermediary } : {}),
     });
   }
 
-  return Array.from(aggregated.values());
+  return Array.from(aggregated.values(), ({ id, percentages, type, intermediary }) => ({
+    id, weight: reserveWeightFromPercentages(percentages), type,
+    ...(intermediary ? { intermediary } : {}),
+  }));
 }
 
 function sumDependencyWeight(dependencies: readonly DependencyWeight[]): number {

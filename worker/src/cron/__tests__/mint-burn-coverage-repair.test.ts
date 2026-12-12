@@ -1,3 +1,7 @@
+import { handleMintBurnFlows } from "../../api/mint-burn-flows";
+import { MintBurnPerCoinResponseSchema } from "@shared/types/mint-burn";
+import { makeWorkerReportCardsV9Response } from "../../test-helpers/report-cards-v9";
+import { buildAggregateQueryParams, buildCoinSummaries, fetchAggregateData } from "../../lib/mint-burn-pipeline/flow-aggregate";
 import { COVERAGE_REPAIR_MAX_BLOCKS } from "../mint-burn/repair-policy";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
@@ -5,7 +9,7 @@ import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
 import { makeMintBurnConfig } from "../../test-helpers/__shared/mint-burn-config";
 import { mintBurnConfigKey } from "../../lib/mint-burn-contract-identity";
 import { upsertMintBurnSyncState } from "../../lib/mint-burn-pipeline/sync-state";
-import { hasMintBurnScanCoverage, mintBurnScanFingerprint, type MintBurnScanCoverage } from "../../lib/mint-burn-pipeline/scan-coverage";
+import { hasMintBurnScanCoverage, mintBurnScanFingerprint, prepareMintBurnWriterEpochCoverage, type MintBurnScanCoverage } from "../../lib/mint-burn-pipeline/scan-coverage";
 import { isMintBurnCapacityOnlyRepairDebt, loadMintBurnCoverageGaps as loadGaps, repairMintBurnCoverage } from "../mint-burn/repair-coverage";
 import { publishMintBurnScan } from "../mint-burn/recalc";
 import { createMintBurnConfigSummary as configSummary, syncMintBurnConfig } from "../mint-burn/sync-config";
@@ -47,8 +51,8 @@ function proof(fromBlock: number, toBlock: number, overrides: Partial<MintBurnSc
     fromBlock, toBlock, fromTimestamp: now - 3600, toTimestamp: now - 60, finalizedBlock: 100_000,
     acceptedAt: now, ...overrides };
 }
-function receipt(db: D1Database, block: number, blockTimestamp: number | null) {
-  return db.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").bind(`mint-burn:decode-retry:${key}:0x${block.toString(16)}:0x1:0x0`,
+function receipt(db: D1Database, block: number, blockTimestamp: number | null, configKey = key) {
+  return db.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").bind(`mint-burn:decode-retry:${configKey}:0x${block.toString(16)}:0x1:0x0`,
     JSON.stringify({ quarantined: true, disposition: "decode-retry-exhausted", blockNumber: block, blockTimestamp }), now).run();
 }
 async function commit(db: D1Database, p: MintBurnScanCoverage) {
@@ -207,6 +211,50 @@ describe("bounded scanner coverage repair", () => {
     expect(sqlite.prepare("SELECT from_block, to_block FROM mint_burn_scan_coverage").all()).toEqual([{ from_block: 150, to_block: 160 }]);
     expect(sqlite.prepare("SELECT hour_ts, writer_epoch FROM mint_burn_writer_epoch_hours ORDER BY hour_ts").all()).toEqual([
       { hour_ts: hour, writer_epoch: null }, { hour_ts: hour + 3600, writer_epoch: "holder-accounting-v2" }]);
+  });
+  it("holds the opening hour and day when adjacent Arbitrum blocks share midnight", async () => {
+    const { db, sqlite } = fixtures.open();
+    const start = Date.parse("2026-11-01T00:00:00Z") / 1000, end = start + 86400;
+    vi.setSystemTime(end * 1000);
+    const id = "usdai-usd-ai", safe = "usdt-tether";
+    const leg = MINT_BURN_CONFIGS.find((c) => c.stablecoinId === id && c.chain.chainId === "arbitrum")!;
+    const block = leg.startBlock + 100;
+    for (const c of MINT_BURN_CONFIGS) {
+      const last = c.startBlock + 1_000_000;
+      await commit(db, proof(c === leg ? block + 1 : c.startBlock, last, {
+        configKey: mintBurnConfigKey(c), configFingerprint: mintBurnScanFingerprint(c), chainId: c.chain.chainId,
+        fromTimestamp: c === leg ? start : end - 90 * 86400, toTimestamp: end, acceptedAt: end, finalizedBlock: last,
+      }));
+    }
+    // Safe inflow exceeds the activation threshold, so missing risky flow can change the verdict.
+    sqlite.prepare(`INSERT INTO mint_burn_hourly
+      (stablecoin_id, chain_id, hour_ts, mint_count, burn_count, mint_volume_usd, burn_volume_usd, net_flow_usd,
+       mint_unpriced_event_count, burn_unpriced_event_count, mint_unresolved_event_count, burn_unresolved_event_count)
+      VALUES (?, 'ethereum', ?, 1, 0, 2e8, 0, 2e8, 0, 0, 0, 0)`).run(safe, start);
+    await receipt(db, block, start, mintBurnConfigKey(leg));
+    expect((await prepareMintBurnWriterEpochCoverage(db, [leg], start, end).all()).results)
+      .toMatchObject([{ config_key: mintBurnConfigKey(leg), dirty_hour_ts: start }]);
+    const url = new URL(`https://x/api/mint-burn-flows?stablecoin=${id}&hours=24`);
+    for (const complete of [false, true]) {
+      const net = complete ? 0 : null;
+      const detail = MintBurnPerCoinResponseSchema.parse(await (await handleMintBurnFlows(db, url)).json());
+      expect(detail).toMatchObject({ netFlowUsd: net, scanCoverage: { complete } });
+      expect(detail.hourly[0]).toMatchObject({ hourTs: start, netFlowUsd: net, scanCoverage: { complete } });
+      expect(detail.hourly[1]?.netFlowUsd).toBe(0);
+      const data = await fetchAggregateData(db, buildAggregateQueryParams(end, 24));
+      const result = buildCoinSummaries(data, new Map([[id, 100]]), {
+        safeIds: new Set([safe]), riskyIds: new Set([id]), safetyScoreIdentity: makeWorkerReportCardsV9Response().safetyScoreIdentity,
+      });
+      expect(result.coins.find((c) => c.stablecoinId === id)).toMatchObject({
+        netFlow24hUsd: net, has24hActivity: complete ? false : null, coverage: { has24hWindow: complete },
+      });
+      expect(result.flightToQualityReason).toBe(complete ? null : "flow-window-unavailable");
+      if (complete) break;
+      expect(result).toMatchObject({ scoredMcapUsd: 0, flightToQuality: null });
+      sqlite.exec("DELETE FROM cache WHERE key GLOB 'mint-burn:decode-retry:*'");
+      await commit(db, proof(block, block, { configKey: mintBurnConfigKey(leg), configFingerprint: mintBurnScanFingerprint(leg),
+        chainId: leg.chain.chainId, fromTimestamp: start, toTimestamp: start, acceptedAt: end, finalizedBlock: block }));
+    }
   });
   it("joins recent repairs through the real 24h reader", async () => {
     const { db, sqlite } = fixtures.open();

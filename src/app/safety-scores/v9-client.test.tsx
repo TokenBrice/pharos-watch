@@ -264,19 +264,22 @@ describe("ReportCardsV9Client", () => {
     expect(preview.textContent).toContain("Full market map");
   });
 
-  it("leaves held publication to /status while keeping accepted ratings visible", async () => {
+  it.each(["held", "current"] as const)("distinguishes a %s publication from its age while retaining ratings", async (status) => {
+    vi.useFakeTimers({ now: 1_800_000_000_000 });
     const nowSec = Math.floor(Date.now() / 1000);
-    const response = makeReportCardsV9Response({ updatedAt: nowSec, cards: [makeV9Card({ id: "asset-a", grade: "A", score: 90 })] });
-    response.publicationHealth = {
-      ...response.publicationHealth, status: "held", heldSinceSec: nowSec - 60, attemptedAtSec: nowSec,
+    const response = mockCards([usdcCard()], { updatedAt: nowSec - 7_200 }, { dataUpdatedAt: nowSec * 1000 });
+    if (status === "held") Object.assign(response.publicationHealth, {
+      status, heldSinceSec: nowSec - 60, attemptedAtSec: nowSec,
       reasons: [{ code: "assessment-failed", detail: "internal assessment detail" }],
-    };
-    mocks.useReportCardsV9.mockReturnValue(query(response, { dataUpdatedAt: nowSec * 1000 }));
+    });
     await renderClient();
-    expect(screen.queryByText(/Ratings are held at the last verified snapshot/)).toBeNull();
-    expect(document.body.textContent).not.toMatch(/assessment-failed|internal assessment detail/);
-    expect(getMatrixRows()).toHaveLength(1);
-    expect(getMatrixRows()[0].textContent).toContain("asset-a");
+    act(() => vi.advanceTimersByTime(50)); // Hydrate before the age crossing.
+    expect(Boolean(screen.queryByText(/Ratings are held/))).toBe(status === "held");
+    expect(document.body.textContent).not.toMatch(/assessment-failed|internal assessment detail|Safety Scores as of/i);
+    act(() => vi.advanceTimersByTime(950));
+    expect(screen.getByText(/Safety Scores as of .*UTC/)).toBeTruthy();
+    expect(Boolean(screen.queryByText(/Ratings are held/))).toBe(status === "held");
+    expect(getMatrixRows()[0].textContent).toContain("USDC");
   });
 
   it("filters technical gaps separately from NR while retaining rated partial cards", async () => {

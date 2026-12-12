@@ -194,15 +194,13 @@ vi.mock("../../lib/constants", () => ({
   },
 }));
 
-vi.mock("../../lib/yield-config/policy", () => ({
+vi.mock("../../lib/yield-config/policy", async (importOriginal) => ({
+  ...await importOriginal<typeof import("../../lib/yield-config/policy")>(),
   RISK_FREE_RATE_FALLBACK: 4.5,
   PYS_SCALING_FACTOR: 1.0,
   DEFAULT_SAFETY_SCORE: 50,
   MIN_SAFETY_SCORE_FOR_YIELD: 50,
   MIN_LENDING_POOL_APY: 0.5,
-  MIN_LENDING_POOL_TVL_USD: 1_000_000,
-  MIN_LENDING_POOL_TVL_USD_SMALL_ECOSYSTEM: 250_000,
-  MIN_LENDING_POOL_TVL_SHARE_OF_STABLECOIN_SUPPLY: 0.001,
 }));
 
 import { batchExecute } from "../../lib/db";
@@ -586,6 +584,33 @@ function testSafetyScoresSnapshot(fixture: {
   };
 }
 
+function fixtureSafetyScores(extra: Array<[string, { score: number; grade: string }]> = []) {
+  return new Map<string, { score: number; grade: string }>([
+    ["100", { score: 80, grade: "B+" }], ["usdc-circle", { score: 78, grade: "B+" }],
+    ["u-united-stables", { score: 55, grade: "C" }], ["lusd-liquity", { score: 86, grade: "A-" }], ...extra,
+  ]);
+}
+
+/** One tracked score per extra entry on top of the four fixture coins. */
+export function mockPublishedSafetyScores(...extra: Array<[string, { score: number; grade: string }]>) {
+  vi.spyOn(safetyScoresModule, "computeSafetyScoresSnapshot").mockResolvedValue(testSafetyScoresSnapshot({
+    safetyScoreIdentity: testSafetyScoreIdentity({
+      methodologyVersion: "vTEST", policyDigest: "c".repeat(64), evaluationBuildDigest: "a".repeat(64),
+      baseInputGenerationId: `report-cards-input:v1:${"b".repeat(64)}`, publicationGenerationId: "report-cards-test",
+    }),
+    scores: fixtureSafetyScores(extra),
+  }));
+}
+
+/** Superset of the run-metadata fields these cases read. */
+interface RunMeta {
+  [field: string]: unknown;
+  quality: { degraded: boolean; reasons: string[] };
+  sourceCoverage?: Record<string, unknown>;
+  inputDiagnostics?: Record<string, unknown>;
+}
+export const runMeta = (result: { metadata?: string | null }) => JSON.parse(result.metadata ?? "{}") as RunMeta;
+
 function resetSyncYieldDataTest() {
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2025-06-15T12:00:00Z"));
@@ -616,15 +641,7 @@ function resetSyncYieldDataTest() {
   vi.mocked(yieldHelpersModule.findBestLendingPool).mockReset().mockReturnValue(null);
   vi.mocked(yieldHelpersModule.detectWarningSignals).mockReset().mockReturnValue([]);
   vi.spyOn(safetyScoresModule, "computeSafetyScoresSnapshot").mockResolvedValue(
-    testSafetyScoresSnapshot({
-      trackedCount: 4,
-      scores: new Map([
-        ["100", { score: 80, grade: "B+" }],
-        ["usdc-circle", { score: 78, grade: "B+" }],
-        ["u-united-stables", { score: 55, grade: "C" }],
-        ["lusd-liquity", { score: 86, grade: "A-" }],
-      ]),
-    }),
+    testSafetyScoresSnapshot({ scores: fixtureSafetyScores() }),
   );
   // Identity-only publish-time guard: mirror whatever published snapshot the
   // test has staged so per-test safety identities keep driving the guard. The

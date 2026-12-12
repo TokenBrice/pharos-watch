@@ -109,7 +109,7 @@ function objectKeysDeep(value: unknown): string[] {
   return Object.entries(value).flatMap(([key, child]) => [key, ...objectKeysDeep(child)]);
 }
 
-function buildFixture() {
+function buildFixture(rail: "captured" | "independent") {
   const sourceDex = donorFixed.dexLiqMap["dai-makerdao"]!;
   const dexObservation = clone(findRoute(sourceDex.exitRouteObservations!, DAI_DEX_ROUTE_ID));
   dexObservation.routeId = ownerRekey(dexObservation.routeId);
@@ -117,6 +117,13 @@ function buildFixture() {
   const sourceRedemption = donorFixed.redemptionBackstopMap["dai-makerdao"]!;
   const redemptionObservation = clone(sourceRedemption.capacityProfile!.exitRouteObservations![0]!);
   redemptionObservation.routeId = ownerRekey(redemptionObservation.routeId);
+  // Only the synthetic positive control locates the composite's redemption
+  // on a second chain. The captured DAI observation names no execution chain.
+  if (rail === "independent") {
+    if (redemptionObservation.scope.kind !== "protocol") throw new Error("Expected protocol redemption");
+    redemptionObservation.scope.chain = "arbitrum";
+    redemptionObservation.commonModeKeys.push("chain:arbitrum");
+  }
 
   const fixedInput = createReportCardsFixedInput({
     captureKind: "exact-publication-inputs",
@@ -314,15 +321,23 @@ function buildFixture() {
 }
 
 describe("Safety Score v9 real-donor A+ fixture", { timeout: 30_000 }, () => {
-  it("attains A+ through the normal production compiler and evaluator", () => {
-    const { fixedInput, extension } = buildFixture();
+  it("withholds diversification when the captured protocol route has no chain proof", () => {
+    const result = buildSafetyScoreV9Candidate({
+      ...buildFixture("captured"), publishedAtSec: PUBLISHED_AT_SEC, policy: V9_CANDIDATE_POLICY_V1,
+    });
+    expect(result.candidate.cards.find(card => card.id === COMPOSITE_ID)?.grade).toBe("A");
+    expect(result.evaluatedSet.assets.find(asset => asset.assetId === COMPOSITE_ID)?.exit.diversificationBonus).toBe(0);
+  });
+
+  it("attains A+ through the normal production compiler and evaluator with independent rails", () => {
+    const { fixedInput, extension } = buildFixture("independent");
     const result = buildSafetyScoreV9Candidate({
       fixedInput,
       extension,
       publishedAtSec: PUBLISHED_AT_SEC,
       policy: V9_CANDIDATE_POLICY_V1,
     });
-    const repeatedFixture = buildFixture();
+    const repeatedFixture = buildFixture("independent");
     const repeatedResult = buildSafetyScoreV9Candidate({
       fixedInput: repeatedFixture.fixedInput,
       extension: repeatedFixture.extension,

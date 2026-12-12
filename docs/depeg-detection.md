@@ -6,7 +6,7 @@ Two-stage depeg detection pipeline for stablecoins. Stage 1 runs every 15 minute
 
 ## Methodology Versioning
 
-- **Current methodology version:** <!-- GENERATED-START: methodology-version-depeg-detection -->`v6.60`<!-- GENERATED-END: methodology-version-depeg-detection -->
+- **Current methodology version:** <!-- GENERATED-START: methodology-version-depeg-detection -->`v6.61`<!-- GENERATED-END: methodology-version-depeg-detection -->
 - **Runtime/version source:** `shared/lib/methodology-versions/registry.ts`
 - **Public changelog route:** `/methodology/depeg-changelog/`
 - **Structured changelog:** `shared/data/methodology-changelogs/depeg-dews/`
@@ -272,6 +272,10 @@ Primary-price trust gates:
 
 Stage 1 treats a last trade with an explicitly unknown market clock as unavailable primary evidence. Successive polls of a standalone Kraken display price supply zero qualifying observations for pending persistence.
 
+When a promoted DEX protocol or aggregate contributes to the primary price, the oldest agreeing observation dates the price even under `local_fetch`. A later poll, FX update or change of venue cannot use the same or an older clock to advance recovery, change the peak or extend trusted coverage. Cached primary replays and explicitly missing, invalid, future or stale DEX clocks supply no new primary evidence. Legacy prices with both observation fields absent retain run ordering. A local clock confers no upstream trust for reference admission, sustained single-source recovery or escalation.
+
+A fresh independent contradiction can still clear recovery during primary replay. Pending confirmation uses the retained quote clock to compare the sample with the latest pending observation. Stage 2 can evaluate the sample Stage 1 just stored. An older consensus cannot promote the incident, deepen its peak or cancel it.
+
 Before those gates are applied, `priceSource` and `agreeSources` are normalized through the pricing-source registry. Composite labels are expanded into their component source keys, unknown sources do not become pool-challenge eligible by accident, and each known key resolves to its registered `depegSourceFamily`. CoinGecko variants, DefiLlama list/detail/contract variants, and CoinMarketCap-style list aggregators are therefore not counted as independent hard corroboration just because their labels differ; promoted DEX protocol lanes and hard market/oracle/protocol sources keep provider- or protocol-specific families.
 
 Deviation calculation:
@@ -363,7 +367,7 @@ A native quote, or a stored native-origin sample, that fails the same plausibili
 
 Confirmation uses the detector’s monitoring registry, including historical UST and IRON. An unsupported or mismatched pending row can expire after the unavailable-reference window. For USD recovery, a legacy authoritative primary uses its quote update time when both observation clock fields are absent. An explicit clock verdict governs ordering when supplied.
 
-The 15-minute wait and dynamic expiry start at the detection run that first saw the continuous episode. When a quote has an upstream clock, its original time also governs ordering and persistence. A repeated quote cannot advance the episode. Pending first, latest and peak deviations are stored in whole basis points. Original price/reference pairs resolve peaks that round to the same value.
+The 15-minute wait and dynamic expiry start at the detection run that first saw the continuous episode. For upstream-dated prices and promoted DEX consensus, the original quote time also governs ordering and persistence. A repeated quote cannot advance the episode. Pending first, latest and peak deviations are stored in whole basis points. Original price/reference pairs resolve peaks that round to the same value.
 
 If the primary disappears in an open session, confirmation can pair an eligible independent USD secondary quote with the selected reference at the secondary quote's own observation time. The pending episode must still meet the temporal requirement.
 

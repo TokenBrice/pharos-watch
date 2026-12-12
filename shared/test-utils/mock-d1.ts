@@ -11,7 +11,7 @@ export interface MockTableConfig {
   match: string;
   /** Optional bind array to match in order. */
   matchBinds?: unknown[];
-  /** Rows to return from .all() */
+  /** .all() or RETURNING rows */
   rows: Record<string, unknown>[];
   /** Explicit .first() result, including null; otherwise inferred from rows. */
   first?: Record<string, unknown> | null;
@@ -179,12 +179,13 @@ export function mockD1(tables: MockTableConfig[] = [], options: MockD1Options = 
       return table;
     };
 
-    const executeAll = async <T>() => {
+    const result = async (run: boolean) => {
       const table = await execute();
+      const results = !run || /\bRETURNING\b/i.test(sql) ? table.rows : undefined;
       return {
-        results: table.rows as T[],
+        ...(results && { results }),
         success: true,
-        meta: {},
+        meta: run ? table.runMeta ?? { changes: options.runChanges?.(sql) ?? results?.length ?? 1 } : {},
       };
     };
 
@@ -200,14 +201,6 @@ export function mockD1(tables: MockTableConfig[] = [], options: MockD1Options = 
       return (table.rows[0] ?? null) as T | null;
     };
 
-    const executeRun = async () => {
-      const table = await execute();
-      return {
-        success: true,
-        meta: table.runMeta ?? { changes: options.runChanges?.(sql) ?? 1 },
-      };
-    };
-
     const executeRaw = async <T extends unknown[]>() => {
       const table = await execute();
       return table.rows.map((row) => Object.values(row)) as T[];
@@ -217,9 +210,9 @@ export function mockD1(tables: MockTableConfig[] = [], options: MockD1Options = 
       sql,
       boundValues: [...boundValues],
       bind: (...args: unknown[]) => createStatement(sql, args),
-      all: executeAll,
+      all: () => result(false),
       first: executeFirst,
-      run: executeRun,
+      run: () => result(true),
       raw: executeRaw,
     } as unknown as MockPreparedStatement;
   }

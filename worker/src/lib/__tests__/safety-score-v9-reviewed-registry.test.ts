@@ -37,6 +37,11 @@ import { SCOPE_CONTROLLER } from "@shared/lib/__tests__/safety-score-v9-control-
 import { buildSafetyScoreV9BaselineExtension } from "../safety-score-v9/extension";
 import { compileSafetyScoreV9FactSetFromFixedInput } from "../safety-score-v9/fact-set";
 import candidatePolicyAsset from "@shared/data/safety-score-v9/methodology-policy-candidate-v1.json";
+import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import { V9_REVIEW_EVIDENCE_MAX_AGE_SEC } from "@shared/lib/safety-score-v9/evidence";
+import { createReplayFixedInput } from "../../../scripts/__tests__/safety-score-v9-replay.test-support";
+import { buildSafetyScoreV9Candidate } from "../safety-score-v9/candidate";
+import { planV9ChunkedEvaluation } from "../safety-score-v9/chunked-eval-plan";
 
 describe("reviewed registry provenance identity", () => {
   // Full authored-registry admission exceeds 20s under weekly V8 coverage.
@@ -87,13 +92,22 @@ describe("reviewed registry provenance identity", () => {
     expect(authored.entries[0]).toHaveProperty("sourcesRefs", ["second", "first"]);
   });
 
-  it("keeps shared observations independent by review scope and isolates a dangling asset", () => {
+  function classificationFixture(disclosed: boolean) {
+    const assertion = disclosed ? "Required datum is public." : "Required datum is not disclosed.";
     const source = { url: "https://example.com/source", observedAt: "1970-01-01T00:00:00Z",
-      datumAsOf: null, location: "Report", excerpt: "Published report", assertion: "Required datum is public." };
-    const entry = { id: "first", assetId: "alpha", cause: "B", assertion: "required-data-public",
+      datumAsOf: null, location: "Report", excerpt: "Published report", assertion };
+    const entry = { id: "first", assetId: "alpha",
       reviewedAt: "1970-01-01T01:00:00Z", reviewer: "Reviewer", sourcesRefs: ["shared"],
       scope: { pillar: "control", componentKey: "mint", factorKey: null, routeKey: null,
-        exposureId: null, requiredDatum: "mint" } };
+        exposureId: null, requiredDatum: "mint" },
+      ...(disclosed ? { cause: "B", assertion: "required-data-public" } : {
+        cause: "C", assertion: "researched-nondisclosure", searchedSurfacesRefs: ["shared"], rationale: assertion,
+      }) };
+    return { source, entry };
+  }
+
+  it("keeps shared observations independent by review scope and isolates a dangling asset", () => {
+    const { source, entry } = classificationFixture(true);
     const rows = [entry,
       { ...entry, id: "second", reviewedAt: "1970-01-01T02:00:00Z", scope: { ...entry.scope, componentKey: "upgrade", requiredDatum: "upgrade" } },
       { ...entry, id: "broken", assetId: "beta", sourcesRefs: ["missing"] }];
@@ -114,20 +128,14 @@ describe("reviewed registry provenance identity", () => {
   });
 
   it.each(["sources", "searchedSurfaces"] as const)("isolates duplicate %s table IDs to referencing assets", (field) => {
-    const source = { url: "https://example.com/source", observedAt: "1970-01-01T00:00:00Z",
-      datumAsOf: null, location: "Report", excerpt: "Published report", assertion: "Required datum is not disclosed." };
+    const { source, entry } = classificationFixture(false);
     const tables = {
       sources: [{ id: "shared", value: source }],
-      searchedSurfaces: [{ id: "shared", value: "https://example.com/source" }],
+      searchedSurfaces: [{ id: "shared", value: source.url }],
     };
-    const duplicateValue = field === "sources" ? source : "https://example.com/source";
+    const duplicateValue = field === "sources" ? source : source.url;
     const duplicates = [{ id: "ambiguous", value: duplicateValue }, { id: "ambiguous", value: duplicateValue },
       { id: "unused", value: duplicateValue }, { id: "unused", value: duplicateValue }];
-    const entry = { id: "first", assetId: "alpha", cause: "C", assertion: "researched-nondisclosure",
-      reviewedAt: "1970-01-01T01:00:00Z", reviewer: "Reviewer",
-      sourcesRefs: ["shared"], searchedSurfacesRefs: ["shared"], rationale: "Required datum is not disclosed.",
-      scope: { pillar: "control", componentKey: "mint", factorKey: null, routeKey: null,
-        exposureId: null, requiredDatum: "mint" } };
     const rows = [entry, { ...entry, id: "broken", assetId: "beta", [`${field}Refs`]: ["ambiguous"] }];
     const registry = createReviewedAssetRegistry({
       rows, schema: V9EvidenceGapClassificationSchema, path: "classifications.entries",
@@ -192,10 +200,7 @@ describe("reviewed registry admitted graph retention", () => {
   });
 });
 
-// Alpha is the malformed/duplicate review owner and beta its healthy peer. The
-// nine further assets keep ten of the eleven candidates healthy, because a
-// producer failure holds globally below nine healthy in ten: that keeps one
-// quarantined asset on the publish path without paying for a 20-asset build.
+// Keep ten of eleven assets healthy so quarantining alpha clears the 90% publication floor.
 const extraIds = Array.from({ length: 9 }, (_, index) => `gamma-${String(index + 1).padStart(2, "0")}`);
 const fixedInput = makeV9CohortFixedInput(extraIds);
 const mechanismPath = "@shared/data/safety-score-v9/mechanism-review-overlays-v1.json";
@@ -261,14 +266,8 @@ describe("reviewed registry asset isolation", { timeout: V9_EVALUATION_TEST_TIME
     vi.resetModules();
   });
 
-  it.each([
-    { name: "mechanism", path: mechanismPath, review: mechanismReview, bad: { ...mechanismReview, reviewedAt: "not-a-date" }, field: "mechanismReviews.overlays.0.reviewedAt" },
-    { name: "transfer", path: transferPath, review: transferReview, bad: { ...transferReview, deployments: [{ ...transferReview.deployments[0], posture: "invalid-posture" }] }, field: "transferReviews.reviews.0.deployments.0.posture" },
-  ])("publishes healthy B while malformed $name evidence quarantines A with its exact path", async ({ path, review, bad, field }) => {
-    const healthyB = { ...structuredClone(review), assetId: "beta" };
-    const clean = await runCandidate(path, [review, healthyB]);
-    expect(clean.quarantines).toEqual([]);
-    const isolated = await runCandidate(path, [bad, healthyB]);
+  type Candidate = Awaited<ReturnType<typeof runCandidate>>;
+  function expectIsolated(clean: Candidate, isolated: Candidate, field: string) {
     expect(isolated.extension.assets.find((asset) => asset.assetId === "alpha")?.admissionQuarantine).toMatchObject({ code: "fact-build-failed", path: field });
     expect(isolated.quarantines).toEqual([{ assetId: "alpha", code: "fact-build-failed", message: expect.any(String) }]);
     expect(isolated.candidate.cards.find((card) => card.id === "alpha")).toMatchObject({ ratingStatus: "pipeline-gap", grade: null, score: null });
@@ -283,6 +282,17 @@ describe("reviewed registry asset isolation", { timeout: V9_EVALUATION_TEST_TIME
       }, candidate: isolated.candidate, acceptedPublication: null, coverageFloors: [],
       quarantinedAssetIds: ["alpha"], quarantineAffectedAssetIds: isolated.quarantineAffectedAssetIds,
     })).toEqual({ decision: "publish", reasons: [], affectedAssetIds: ["alpha"] });
+  }
+
+  it.each([
+    { name: "mechanism", path: mechanismPath, review: mechanismReview, bad: { ...mechanismReview, reviewedAt: "not-a-date" }, field: "mechanismReviews.overlays.0.reviewedAt" },
+    { name: "transfer", path: transferPath, review: transferReview, bad: { ...transferReview, deployments: [{ ...transferReview.deployments[0], posture: "invalid-posture" }] }, field: "transferReviews.reviews.0.deployments.0.posture" },
+  ])("publishes healthy B while malformed $name evidence quarantines A with its exact path", async ({ path, review, bad, field }) => {
+    const healthyB = { ...structuredClone(review), assetId: "beta" };
+    const clean = await runCandidate(path, [review, healthyB]);
+    expect(clean.quarantines).toEqual([]);
+    const isolated = await runCandidate(path, [bad, healthyB]);
+    expectIsolated(clean, isolated, field);
   });
 
   it("quarantines only the owner of duplicate asset reviews", async () => {
@@ -317,24 +327,7 @@ describe("reviewed registry asset isolation", { timeout: V9_EVALUATION_TEST_TIME
     const clean = await runCandidate(supplyPath, healthyPlans, healthyExclusions);
     expect(clean.quarantines).toEqual([]);
     const isolated = await runCandidate(supplyPath, plans, exclusions);
-    expect(isolated.extension.assets.find(asset => asset.assetId === "alpha")?.admissionQuarantine).toMatchObject({
-      code: "fact-build-failed", path: field,
-    });
-    expect(isolated.quarantines).toEqual([{
-      assetId: "alpha", code: "fact-build-failed", message: expect.any(String),
-    }]);
-    expect(isolated.candidate.cards.find(card => card.id === "alpha")).toMatchObject({ ratingStatus: "pipeline-gap", grade: null, score: null });
-    const healthyCard = isolated.candidate.cards.find(card => card.id === "beta")!;
-    expect(healthyCard).toMatchObject({ ratingStatus: "rated", grade: expect.any(String), score: expect.any(Number) });
-    expect(stableJsonStringifyV1(healthyCard)).toBe(stableJsonStringifyV1(clean.candidate.cards.find(card => card.id === "beta")));
-    expect(assessV9Publication({
-      inputHealth: {
-        dex: { state: "current", generationId: fixedInput.dexGenerationId, updatedAtSec: fixedInput.clockSec },
-        redemption: { state: "not-applicable", generationId: null, updatedAtSec: null },
-        liveReserves: { state: "available", coverageRatio: 1 },
-      }, candidate: isolated.candidate, acceptedPublication: null, coverageFloors: [],
-      quarantinedAssetIds: ["alpha"], quarantineAffectedAssetIds: isolated.quarantineAffectedAssetIds,
-    })).toEqual({ decision: "publish", reasons: [], affectedAssetIds: ["alpha"] });
+    expectIsolated(clean, isolated, field);
   });
 });
 
@@ -423,7 +416,7 @@ const LAPSED_REVIEWED_AT = "2026-10-01";
 const LAPSED_REVIEWED_AT_SEC = Date.parse(`${LAPSED_REVIEWED_AT}T00:00:00.000Z`) / 1_000;
 const FRESH_REVIEWED_AT = "2027-01-20";
 
-function compileWithQuestions(
+function questionFixture(
   scopedQuestions: readonly {
     subject: "execution-scope" | "key-custody-independence";
     reviewedAt: string;
@@ -443,6 +436,11 @@ function compileWithQuestions(
     }));
   }
   metadata.mintAuthority = MintAuthorityProfileSchema.parse(metadata.mintAuthority);
+  return { fixed, metadata };
+}
+
+function compileWithQuestions(questions: Parameters<typeof questionFixture>[0]) {
+  const { fixed, metadata } = questionFixture(questions);
   const extension = buildSafetyScoreV9BaselineExtension(fixed, { metaById: metaMap(metadata) });
   const compiled = compileSafetyScoreV9FactSetFromFixedInput(fixed, extension);
   const asset = compiled.assets[0]!;
@@ -457,26 +455,64 @@ function compileWithQuestion(reviewedAt: string | null) {
 }
 
 describe("Safety Score v9 durable custody lapse (documentation class)", { timeout: V9_EVALUATION_TEST_TIMEOUT_MS }, () => {
+  type Compilation = ReturnType<typeof compileWithQuestions>;
+  function expectLapsedWitness(asset: Compilation["asset"], gapId: string) {
+    const gap = asset.gaps.find((row) => row.gapId === gapId)!;
+    expect(asset.evidence.filter((row) => gap.evidenceRefIds.includes(row.evidenceId) &&
+      row.sourceId === "stablecoin-meta.mint-authority.scoped-question")).toMatchObject([
+      { observedAtSec: LAPSED_REVIEWED_AT_SEC, freshness: { state: "stale" } },
+    ]);
+    return gap;
+  }
+
+  function ratings({ evaluated: { control, trace, scoreInput } }: Compilation) {
+    return [control.score, trace.finalScore, trace.finalGrade,
+      ...(["backing", "exit", "control"] as const).map((key) => scoreInput.pillars[key].evidenceLevel)];
+  }
+
+  it.each([-1, 0, 1])("plans one RLUSD custody gap at mint review expiry %i s", (offset) => {
+    const id = "rlusd-ripple";
+    const meta = structuredClone(ACTIVE_META_BY_ID.get(id)!);
+    const review = meta.mintAuthority!.review;
+    const clockSec = Date.parse(review.reviewedAt) / 1_000 + V9_REVIEW_EVIDENCE_MAX_AGE_SEC + offset;
+    const fixedInput = createReplayFixedInput(clockSec, { activeAssetIds: [id, "lusd-liquity"] });
+    const input = { fixedInput, publishedAtSec: clockSec };
+    const result = buildSafetyScoreV9Candidate(input);
+    const plan = planV9ChunkedEvaluation({ fixedInput: result.fixedInput, extensionOptions: {},
+      evaluationFailures: new Map(), policy: V9_CANDIDATE_POLICY_V1, maxChunkAssets: 1 });
+    expect(plan.quarantines).toEqual([]);
+    expect(plan.factSetDigest).toBe(result.compiledFacts.v9FactSetDigest);
+    const asset = result.compiledFacts.assets.find((a) => a.assetId === id)!;
+    const control = asset.controls.find((c) => c.keyCustody === "hardware-wallet" || c.keyCustodyReviewUnavailable)!;
+    expect(control.keyCustody).toBe(offset > 0 ? "unknown" : "hardware-wallet");
+    const gapId = `${id}:gap:control:${control.controlKey}:keyCustody`;
+    expect(control.factorStatuses?.keyCustody).toMatchObject({
+      gapIds: [gapId], observationState: offset > 0 ? "missing" : "stale",
+    });
+    expect(["C", "U"]).toContain(expectLapsedWitness(asset, gapId).causeProof.cause);
+    if (offset <= 0) return;
+    delete review.scopedQuestions;
+    const baseline = buildSafetyScoreV9Candidate({ ...input, registry: { metaById: new Map(ACTIVE_META_BY_ID).set(id, meta) } });
+    expect(baseline.quarantines).toEqual([]);
+    expect(result.candidate.cards.map((card) => card.id)).toContain("lusd-liquity");
+    expect(result.candidate.cards.find((card) => card.id === "lusd-liquity"))
+      .toEqual(baseline.candidate.cards.find((card) => card.id === "lusd-liquity"));
+    expect(result.evaluatedSet.assets.find((a) => a.assetId === id)!.control.score)
+      .toBe(baseline.evaluatedSet.assets.find((a) => a.assetId === id)!.control.score);
+  });
+
   it("retains a lapsed custody question as a stale factor gap with its original review date", () => {
     const { asset, control } = compileWithQuestion(LAPSED_REVIEWED_AT);
     expect(control.scopedQuestionFresh).toBeUndefined();
     expect(control.scopedQuestionSubject).toBe("key-custody-independence");
     const factor = control.factorStatuses?.keyCustody;
     expect(factor?.observationState).toBe("stale");
-    const gap = asset.gaps.find((row) => row.gapId === factor?.gapIds[0])!;
+    const gap = expectLapsedWitness(asset, `alpha:gap:control:${control.controlKey}:keyCustody`);
+    expect(factor?.gapIds).toEqual([gap.gapId]);
     expect(gap).toMatchObject({
       observationState: "stale",
       reasonCode: "unresolved-control-identity",
       causeScope: { factorKey: "keyCustody", requiredDatum: "keyCustody" },
-    });
-    // The gap identity replaces the fresh missing datum in place; the authored
-    // review date survives as evidence observation, never re-dated to the clock.
-    expect(gap.gapId).toBe(`alpha:gap:control:${control.controlKey}:keyCustody`);
-    const reviewed = asset.evidence.filter((row) => gap.evidenceRefIds.includes(row.evidenceId))
-      .find((row) => row.sourceId === "stablecoin-meta.mint-authority.scoped-question")!;
-    expect(reviewed).toMatchObject({
-      observedAtSec: LAPSED_REVIEWED_AT_SEC,
-      freshness: { state: "stale" },
     });
     expect(gap.message).toContain(LAPSED_REVIEWED_AT);
   });
@@ -490,10 +526,6 @@ describe("Safety Score v9 durable custody lapse (documentation class)", { timeou
   it("never relabels a fresh semantic question as custody when an older custody question lapses", () => {
     const semantic = { subject: "execution-scope" as const, reviewedAt: FRESH_REVIEWED_AT };
     const fresh = compileWithQuestions([semantic]);
-    // The custody question lapsed on the same control while the semantic one
-    // stays inside its window: it must be dropped, not retained as a custody
-    // subject, so the fresh obligation keeps softening and no stale custody
-    // datum (or duplicate evidence row) appears.
     const mixed = compileWithQuestions([
       semantic,
       { subject: "key-custody-independence", reviewedAt: LAPSED_REVIEWED_AT },
@@ -501,33 +533,20 @@ describe("Safety Score v9 durable custody lapse (documentation class)", { timeou
     expect(mixed.control.scopedQuestionFresh).toBe(true);
     expect(mixed.control.scopedQuestionSubject).toBeUndefined();
     expect(mixed.control.factorStatuses).toEqual(fresh.control.factorStatuses);
-    expect(mixed.evaluated.control.score).toBe(fresh.evaluated.control.score);
+    expect(ratings(mixed)).toEqual(ratings(fresh));
     for (const pillar of ["backing", "exit", "control"] as const) {
       expect(mixed.evaluated.scoreInput.pillars[pillar].limitingCauseGapIds)
         .toEqual(fresh.evaluated.scoreInput.pillars[pillar].limitingCauseGapIds);
-      expect(mixed.evaluated.scoreInput.pillars[pillar].evidenceLevel)
-        .toBe(fresh.evaluated.scoreInput.pillars[pillar].evidenceLevel);
     }
-    expect(mixed.evaluated.trace.finalScore).toBe(fresh.evaluated.trace.finalScore);
-    expect(mixed.evaluated.trace.finalGrade).toBe(fresh.evaluated.trace.finalGrade);
     expect(mixed.asset.gaps.some((gap) => gap.causeScope?.factorKey === "keyCustody")).toBe(false);
     expect(mixed.asset.evidence.some((row) => row.sourceId === "stablecoin-meta.mint-authority.scoped-question"))
       .toBe(false);
   });
 
   it("changes no control score, evidence level or final grade versus no question and a fresh question", () => {
-    const base = compileWithQuestion(null);
-    const fresh = compileWithQuestion(FRESH_REVIEWED_AT);
-    const lapsed = compileWithQuestion(LAPSED_REVIEWED_AT);
-    for (const pillar of ["backing", "exit", "control"] as const) {
-      expect(lapsed.evaluated.scoreInput.pillars[pillar].evidenceLevel)
-        .toBe(base.evaluated.scoreInput.pillars[pillar].evidenceLevel);
-      expect(lapsed.evaluated.scoreInput.pillars[pillar].evidenceLevel)
-        .toBe(fresh.evaluated.scoreInput.pillars[pillar].evidenceLevel);
-    }
-    expect(lapsed.evaluated.control.score).toBe(base.evaluated.control.score);
-    expect(lapsed.evaluated.trace.finalScore).toBe(base.evaluated.trace.finalScore);
-    expect(lapsed.evaluated.trace.finalGrade).toBe(base.evaluated.trace.finalGrade);
+    const lapsed = ratings(compileWithQuestion(LAPSED_REVIEWED_AT));
+    expect(lapsed).toEqual(ratings(compileWithQuestion(null)));
+    expect(lapsed).toEqual(ratings(compileWithQuestion(FRESH_REVIEWED_AT)));
   });
 
   it("drops the lapsed question exactly like today when the policy retention switch is off", async () => {
@@ -537,21 +556,10 @@ describe("Safety Score v9 durable custody lapse (documentation class)", { timeou
     vi.resetModules();
     vi.doMock("../../../../shared/data/safety-score-v9/methodology-policy-candidate-v1.json", () => ({ default: policy }));
     try {
-      // Dynamic imports are the point of this test: the mocked policy must be
-      // applied before these modules (and their policy envelope) are created.
+      // Import after replacing the policy envelope.
       const { buildSafetyScoreV9BaselineExtension: build } = await import("../safety-score-v9/extension");
       const { compileSafetyScoreV9FactSetFromFixedInput: compile } = await import("../safety-score-v9/fact-set");
-      const fixed = makeV9FixedInput({ clockSec: CLOCK_SEC });
-      const metadata = cappedMinterMeta();
-      metadata.mintAuthority!.review.reviewedAt = "2027-01-25";
-      metadata.mintAuthority!.review.scopedQuestions = [{
-        controlRef: SCOPE_CONTROLLER,
-        subject: "key-custody-independence",
-        question: "Which entity protects this exact signer key and its independent approval policy?",
-        reviewedAt: LAPSED_REVIEWED_AT,
-        reviewer: "Fixture reviewer",
-      }];
-      metadata.mintAuthority = MintAuthorityProfileSchema.parse(metadata.mintAuthority);
+      const { fixed, metadata } = questionFixture([{ subject: "key-custody-independence", reviewedAt: LAPSED_REVIEWED_AT }]);
       const extension = build(fixed, { metaById: metaMap(metadata) });
       const asset = compile(fixed, extension).assets[0]!;
       const control = asset.controls.find((row) => row.authority?.authorityKey === SCOPE_CONTROLLER)!;

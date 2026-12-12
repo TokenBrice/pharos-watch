@@ -17,7 +17,7 @@ import {
 // producer did not join to its control; a partial or absent partition proves
 // nothing about any deployment.
 function reconciledSupplyPartition(
-  facts: V9EconomicControlAssetFacts,
+  facts: Pick<V9EconomicControlAssetFacts, "supply">,
 ): V9EconomicControlAssetFacts["supply"]["selectedBridgeRoutes"] | null {
   if (!isKnownRequired(facts.supply.status)) return null;
   const { selectedRouteSupplyShare, unreviewedRouteSupplyShare, unknownRouteSupplyShare } = facts.supply;
@@ -46,6 +46,22 @@ function reconciledSupplyPartition(
     return null;
   }
   return rows;
+}
+
+/** Keep only identified supply units. A census ceiling cannot establish overlap. */
+export function deploymentHoldingSlices(
+  facts: Pick<V9EconomicControlAssetFacts, "supply">,
+  includes: (row: V9EconomicControlAssetFacts["supply"]["selectedBridgeRoutes"][number]) => boolean,
+  share: number,
+) {
+  const rows = reconciledSupplyPartition(facts);
+  if (!rows) return [];
+  const slices = rows.filter((row) => row.evidenceKind !== "upper-bound" && includes(row))
+    .map((row) => ({ key: row.deploymentRouteKey, share: row.supplyShare }));
+  const total = slices.reduce((sum, slice) => sum + slice.share, 0);
+  // A control can affect less than a whole deployment. Without a proved
+  // sub-partition its amount alone cannot locate the affected units.
+  return total <= share || bridgeSharesReconcile(total, share) ? slices : [];
 }
 
 // Upper bound for a null-share deployment control's supply share, proven by a

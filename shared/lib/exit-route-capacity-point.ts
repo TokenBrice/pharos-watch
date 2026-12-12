@@ -1,5 +1,10 @@
 import { exitRouteCostBpsAtBound, exitRouteCostBpsWithinBound, type ExitRouteCapacityPoint } from "../types/exit-route";
 
+/** Payout premiums cannot offset execution fees. Preserve the micro-bps boundary. */
+export function redemptionAllInCostBps(feeBps: number, retention: number, maxCostBps: number): number {
+  return exitRouteCostBpsAtBound(feeBps + Math.max(0, 1 - retention) * 10_000, maxCostBps);
+}
+
 export interface ExitRouteCapacityPointOptions {
   /** Clamp negative capacity to zero. When false, negative capacity is rejected. */
   clampNegativeCapacity: boolean;

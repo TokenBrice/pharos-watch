@@ -1,3 +1,5 @@
+import { redemptionAllInCostBps } from "@shared/lib/exit-route-capacity-point";
+import { exitRouteCostBpsAtBound } from "@shared/types/exit-route";
 import { redemptionRouteId } from "@shared/lib/redemption-route-identity";
 import { hasUnresolvedFluidSwaps } from "@shared/lib/fluid-swap-status";
 import { normalizeFailureDomains } from "@shared/lib/safety-score-v9/primitives";
@@ -54,6 +56,7 @@ import {
   redemptionExecutionModel,
   redemptionHolderAccess,
   redemptionSettlement,
+  resolveUnquotedRedemptionCostBps,
 } from "./extension-routes";
 import type {
   V9AssetFactsV3,
@@ -499,28 +502,54 @@ function buildRoute(
   const costByKey = new Map(
     args.review.executionCosts.map((point) => [canonicalV9ExecutionCostKey(point), point]),
   );
-  const rawCurve = args.observation.capacityCurve ?? [
-    {
-      requestedNotionalUsd: args.observation.requestedNotionalUsd,
-      maxCostBps: args.observation.maxCostBps,
-      executableUsd: args.observation.executableUsd,
-      completionRatio: args.observation.completionRatio,
-    },
-  ];
+  const rawCurve = args.observation.capacityCurve ?? [args.observation];
   const usableCapacity = !redemption ||
     hasUsableRedemptionCapacityObservation(redemption, args.observation, context.fixedInput.clockSec);
+  const observation = args.observation;
+  const modelledRedemption = args.lane === "redemption" && !observation.executionModelId && !observation.physicalToUsd;
+  const valuation = args.review.output?.valuation;
+  const retention = valuation ? valuation.unitValueUsd / valuation.expectedUnitValueUsd : 1;
+  // Normalize priced inventory to gross input before materiality and request
+  // clipping. Undo only the producer mark, never a weaker review valuation.
+  const inventoryMark = modelledRedemption && usableCapacity && observation.capacityValueBasis === "valued-output"
+    ? observation.outputUnitValueUsd! / observation.outputExpectedUnitValueUsd! : 1;
+  // The primary profile retains the proceeds before the producer caps each
+  // request. A premium can make a partial gross fill look fully funded.
+  const profileProceeds = inventoryMark > 1 && redemption &&
+    observation.routeId === redemptionRouteId(redemption.stablecoinId, redemption.routeFamily)
+    ? redemption.capacityProfile?.scoringUsd : null;
+  const unquantified = args.review.feeEvidence === undefined ? observation.feeEvidence : args.review.feeEvidence;
   const pricedCurve = rawCurve.map((point) => {
     const cost = costByKey.get(canonicalV9ExecutionCostKey(point));
     if (!cost) throw new Error(`Missing execution cost for ${context.asset.assetId}:${routeKey}`);
     costByKey.delete(canonicalV9ExecutionCostKey(point));
-    // Curated terms can supersede the captured quote's cost. Re-apply the
-    // request budget without claiming the underlying route has no liquidity.
-    const withinBudget = cost.executionCostBps <= point.maxCostBps;
+    const sameRequest = point.requestedNotionalUsd === observation.requestedNotionalUsd &&
+      point.maxCostBps === observation.maxCostBps;
+    const recorded = Math.max(point.allInCostBps ?? 0, sameRequest ? observation.allInCostBps ?? 0 : 0);
+    // Legacy reviews encode null as the ceiling. For an unquoted boundary
+    // point check the nullable resolution before charging the reviewed fee.
+    const measuredFee = cost.executionCostBps !== point.maxCostBps || (!unquantified &&
+      (point.executionCostBps !== undefined || (sameRequest && observation.executionCostBps !== undefined) ||
+        (modelledRedemption && redemption !== undefined &&
+          resolveUnquotedRedemptionCostBps(redemption, point.requestedNotionalUsd, context.fixedInput) === point.maxCostBps)));
+    const allIn = modelledRedemption ? Math.max(
+      redemptionAllInCostBps(measuredFee ? cost.executionCostBps : 0, retention, point.maxCostBps),
+      exitRouteCostBpsAtBound(recorded, point.maxCostBps),
+    ) : undefined;
+    const rejected = cost.executionCostBps > point.maxCostBps || (allIn !== undefined && allIn > point.maxCostBps);
+    const proceeds = point.executableUsd === point.requestedNotionalUsd &&
+      profileProceeds != null && profileProceeds > point.executableUsd ? profileProceeds : point.executableUsd;
+    const executableUsd = rejected ? 0 : inventoryMark === 1 ? point.executableUsd :
+      Math.min(point.requestedNotionalUsd, proceeds / inventoryMark);
+    const retainAllIn = allIn !== undefined && (allIn > cost.executionCostBps ||
+      (measuredFee && cost.executionCostBps === point.maxCostBps));
     return {
-      ...point,
-      executableUsd: withinBudget ? point.executableUsd : 0,
-      completionRatio: withinBudget ? point.completionRatio : 0,
+      requestedNotionalUsd: point.requestedNotionalUsd,
+      maxCostBps: point.maxCostBps,
+      executableUsd,
+      completionRatio: rejected ? 0 : inventoryMark === 1 ? point.completionRatio : executableUsd / point.requestedNotionalUsd,
       executionCostBps: cost.executionCostBps,
+      ...(retainAllIn ? { allInCostBps: allIn } : {}),
     };
   });
   if (costByKey.size > 0) throw new Error(`Unmatched execution costs for ${context.asset.assetId}:${routeKey}`);
@@ -560,7 +589,9 @@ function buildRoute(
           executionAdmission?.state === "unavailable" ? executionAdmission.responsibility : routeState === "missing" ? "unresearched"
             : routeState === "stale" ? "producer-failed" : "method-unsupported",
           executionAdmission?.state === "unavailable" ? executionAdmission.reason : routeState === "missing"
-            ? "The documented channel has no admitted executable capacity bound; legal entitlement is diagnostic only."
+            ? observation.evidenceKind === "documented-terms"
+              ? "The documented channel has no admitted executable capacity bound; legal entitlement is diagnostic only."
+              : "The captured redemption capacity lacks a verified unit basis or current payout price."
             : routeState === "stale" ? "The retained route observation is older than the lane freshness bound."
               : "The retained route observation was rejected by its producer or review process.",
           [evidenceId],
@@ -666,7 +697,10 @@ function buildRoute(
   // score-bearing contract after the review has been materialized.
   const settlementBoundUnproven = args.review.settlementBoundUnproven ??
     (args.observation.settlementBoundUnproven === true);
-  const meetsExecutionRequirements = physicalDeliveryCapacityNotApplicable
+  const requestRejected = modelledRedemption && capacityCurve.some(point => point.requestedNotionalUsd === observation.requestedNotionalUsd &&
+    point.maxCostBps === observation.maxCostBps && (point.allInCostBps ?? point.executionCostBps) > point.maxCostBps);
+  const rejectedCurve = requestRejected && !capacityCurve.some(point => point.executableUsd > 0);
+  const meetsExecutionRequirements = physicalDeliveryCapacityNotApplicable || requestRejected
     ? false
     : isDexExitRouteScoreEligible({
     producerScoreEligible: args.observation.scoreEligible && executionAdmission?.state !== "unavailable",
@@ -720,7 +754,7 @@ function buildRoute(
     ...(args.observation.physicalToUsd ? { physicalToUsd: args.observation.physicalToUsd } : {}),
     ...(args.observation.executionModelId ? { executionModelId: args.observation.executionModelId } : {}),
     ...(certificate ? { executionCertificate: certificate } : {}),
-    coverageClass: !usableCapacity || (args.review.retainsInputExposure && !meetsExecutionRequirements) ? "diagnostic" : executionAdmission
+    coverageClass: !usableCapacity || rejectedCurve || (args.review.retainsInputExposure && !meetsExecutionRequirements) ? "diagnostic" : executionAdmission
       ? executionAdmission.state === "unavailable" ? "diagnostic" : executionAdmission.point.certification
       : args.review.coverageClass,
     capacityScoringHorizon: args.review.capacityScoringHorizon ?? "unknown",

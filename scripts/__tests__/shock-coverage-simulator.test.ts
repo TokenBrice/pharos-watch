@@ -43,13 +43,14 @@ function position(id: string, debt: number, collateral: number, liquidationOrder
   };
 }
 
+const liquityTerms = { price: WAD, mcr: (11n * WAD) / 10n, ccr: (15n * WAD) / 10n };
+
 describe("Liquity V1 shock simulator", () => {
   it("returns full coverage when the unlimited run has no liquidation demand", () => {
     const scenario = simulateLiquityV1Scenario(
       {
+        ...liquityTerms,
         price: 2_000n * WAD,
-        mcr: (11n * WAD) / 10n,
-        ccr: (15n * WAD) / 10n,
         protocolDebt: 4_000n * WAD,
         protocolCollateral: 10n * WAD,
         stabilityPoolDeposits: 500n * WAD,
@@ -67,9 +68,7 @@ describe("Liquity V1 shock simulator", () => {
   it("preserves Recovery Mode redistribution and full-position offset requirements", () => {
     const scenario = simulateLiquityV1Scenario(
       {
-        price: WAD,
-        mcr: (11n * WAD) / 10n,
-        ccr: (15n * WAD) / 10n,
+        ...liquityTerms,
         protocolDebt: 400n * WAD,
         protocolCollateral: 495n * WAD,
         stabilityPoolDeposits: 150n * WAD,
@@ -96,7 +95,7 @@ describe("Liquity V1 shock simulator", () => {
 
   it("stops recovery-only liquidations after restoring normal mode", () => {
     const scenario = simulateLiquityV1Scenario({
-      price: WAD, mcr: 11n * WAD / 10n, ccr: 15n * WAD / 10n,
+      ...liquityTerms,
       protocolDebt: 300n * WAD, protocolCollateral: 440n * WAD,
       stabilityPoolDeposits: 300n * WAD,
       positions: [position("restore", 100, 105, 0), position("normal-safe", 100, 120, 1), position("survivor", 100, 215, 2)],
@@ -113,11 +112,16 @@ describe("Liquity V1 shock simulator", () => {
 });
 
 describe("Liquity V2 shock simulator", () => {
+  function smallBranch(
+    stabilityPoolDeposits: bigint,
+    positions: ShockPositionInput[] = [position("debt", 100, 100, 0), position("survivor", 0, 1, 1)],
+  ): LiquityV2SimulationInput {
+    return { ...liquityTerms, protocolDebt: 100n * WAD, protocolCollateral: 101n * WAD, stabilityPoolDeposits, positions };
+  }
+
   it("leaves one BOLD in each branch and keeps aggregate Q/O order-invariant", () => {
     const branch: LiquityV2SimulationInput = {
-      price: WAD,
-      mcr: (11n * WAD) / 10n,
-      ccr: (15n * WAD) / 10n,
+      ...liquityTerms,
       protocolDebt: 200n * WAD - 1n,
       protocolCollateral: 301n * WAD,
       stabilityPoolDeposits: 101n * WAD,
@@ -149,9 +153,7 @@ describe("Liquity V2 shock simulator", () => {
 
   it("protects the last system Trove and preserves caller-supplied order", () => {
     const input = {
-      price: WAD,
-      mcr: (11n * WAD) / 10n,
-      ccr: (15n * WAD) / 10n,
+      ...liquityTerms,
       protocolDebt: 200n * WAD,
       protocolCollateral: 180n * WAD,
       stabilityPoolDeposits: 101n * WAD,
@@ -175,18 +177,10 @@ describe("Liquity V2 shock simulator", () => {
   });
 
   it("treats a fully redeemed zero-debt zombie as infinitely collateralized", () => {
-    const scenario = simulateLiquityV2Scenario(
-      {
-        price: WAD,
-        mcr: (11n * WAD) / 10n,
-        ccr: (15n * WAD) / 10n,
-        protocolDebt: 100n * WAD,
-        protocolCollateral: 101n * WAD,
-        stabilityPoolDeposits: 50n * WAD,
-        positions: [{ ...position("redeemed-zombie", 0, 1, 0), status: "zombie" }, position("active", 100, 100, 1)],
-      },
-      0,
-    );
+    const scenario = simulateLiquityV2Scenario(smallBranch(50n * WAD, [
+      { ...position("redeemed-zombie", 0, 1, 0), status: "zombie" },
+      position("active", 100, 100, 1),
+    ]), 0);
 
     expect(scenario.unlimited.outcomes[0]).toMatchObject({
       positionId: "redeemed-zombie",
@@ -197,34 +191,14 @@ describe("Liquity V2 shock simulator", () => {
   });
 
   it("aggregates branches without cross-subsidizing their Stability Pools", () => {
-    const branchA = [
-      simulateLiquityV2Scenario(
-        {
-          price: WAD,
-          mcr: (11n * WAD) / 10n,
-          ccr: (15n * WAD) / 10n,
-          protocolDebt: 100n * WAD,
-          protocolCollateral: 101n * WAD,
-          stabilityPoolDeposits: 101n * WAD,
-          positions: [position("a", 100, 100, 0), { ...position("a-safe", 0, 1, 1), status: "zombie" }],
-        },
-        0,
-      ),
+    const branch = (id: string, deposits: bigint) => [
+      simulateLiquityV2Scenario(smallBranch(deposits, [
+        position(id, 100, 100, 0),
+        { ...position(`${id}-safe`, 0, 1, 1), status: "zombie" },
+      ]), 0),
     ];
-    const branchB = [
-      simulateLiquityV2Scenario(
-        {
-          price: WAD,
-          mcr: (11n * WAD) / 10n,
-          ccr: (15n * WAD) / 10n,
-          protocolDebt: 100n * WAD,
-          protocolCollateral: 101n * WAD,
-          stabilityPoolDeposits: WAD,
-          positions: [position("b", 100, 100, 0), { ...position("b-safe", 0, 1, 1), status: "zombie" }],
-        },
-        0,
-      ),
-    ];
+    const branchA = branch("a", 101n * WAD);
+    const branchB = branch("b", WAD);
 
     expect(aggregateShockScenarios([branchA, branchB])).toEqual([
       {
@@ -238,11 +212,7 @@ describe("Liquity V2 shock simulator", () => {
   });
 
   it("rejects incompatible branch scenarios and invalid shock fractions", () => {
-    const input: LiquityV2SimulationInput = {
-      price: WAD, mcr: 11n * WAD / 10n, ccr: 15n * WAD / 10n,
-      protocolDebt: 100n * WAD, protocolCollateral: 101n * WAD, stabilityPoolDeposits: WAD,
-      positions: [position("debt", 100, 100, 0), position("survivor", 0, 1, 1)],
-    };
+    const input = smallBranch(WAD);
     const baseline = simulateLiquityV2Scenario(input, 0);
     const shocked = simulateLiquityV2Scenario(input, 999_999);
     expect(shocked.shockedPrice).toBe(WAD / 1_000_000n);
@@ -258,11 +228,7 @@ describe("Liquity V2 shock simulator", () => {
   it.each([[WAD / 2n, 0n], [500n * WAD, 100n * WAD]])(
     "clamps deposits %s to available debt %s after the reserve",
     (stabilityPoolDeposits, expectedOffset) => {
-      const scenario = simulateLiquityV2Scenario({
-        price: WAD, mcr: 11n * WAD / 10n, ccr: 15n * WAD / 10n,
-        protocolDebt: 100n * WAD, protocolCollateral: 101n * WAD, stabilityPoolDeposits,
-        positions: [position("debt", 100, 100, 0), position("survivor", 0, 1, 1)],
-      }, 0);
+      const scenario = simulateLiquityV2Scenario(smallBranch(stabilityPoolDeposits), 0);
       expect(scenario.actual.startingPoolDebt).toBe(expectedOffset);
       expect(scenario.actual.poolOffsetDebt).toBe(expectedOffset);
       expect(scenario.actual.redistributedDebt).toBe(100n * WAD - expectedOffset);

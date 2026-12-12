@@ -29,7 +29,7 @@ const TRIGGER_MAX_EDITIONS = 3;
  * - Sticky condition: an already-armed trigger keeps its complete original
  *   condition, so daily metric drift or a direction reversal cannot move the
  *   goalpost or turn a pending condition into an unrelated hit.
- * - Re-arm on fire: a trigger that hit yesterday re-derives fresh today.
+ * - Re-arm on a hit or a confirmed replacement of the armed depeg incident.
  * - TTL: a trigger pending for TRIGGER_MAX_EDITIONS editions expires (dropped
  *   here; buildForwardLookOutcomes records the "expired" outcome).
  */
@@ -42,6 +42,14 @@ function applyTriggerLifecycle(
 ): DigestNextTrigger | null {
   const previous = previousTriggers.get(trigger.id);
   if (!previous || (previous.supplyValuationPriceUsd == null) !== (trigger.supplyValuationPriceUsd == null)) return trigger;
+  if (trigger.metric === "depeg-bps" && previousData) {
+    // The public trigger ID follows the coin, but the threshold and TTL
+    // belong to the incident. A dated incident cannot inherit an undated threshold.
+    const prior = findTriggerTarget(previousData.topDepegs, previous);
+    const current = findTriggerTarget(evidence?.activeDepegs ?? data.topDepegs, trigger);
+    if (prior?.stablecoinId && prior.stablecoinId === current?.stablecoinId &&
+        current.startedAt != null && prior.startedAt !== current.startedAt) return trigger;
+  }
   if (previous.thresholdValue != null && triggerHit(previous, data, previousData, evidence).status === "hit") {
     return trigger;
   }

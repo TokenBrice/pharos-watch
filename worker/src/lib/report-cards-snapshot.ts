@@ -92,6 +92,9 @@ export function buildExitOutputPriceById(
   return prices;
 }
 
+/** A completed read proved the generation unusable. A failed read cannot establish this. */
+export class InvalidDexPublicationError extends Error {}
+
 export function resolveExactDexPublicationGeneration(
   rows: readonly DexPublicationRow[],
   activeIds: readonly string[] = WORKER_ACTIVE_STABLECOINS.map((coin) => coin.id),
@@ -99,21 +102,21 @@ export function resolveExactDexPublicationGeneration(
   const byId = new Map(rows.map((row) => [row.stablecoin_id, row]));
   const missingIds = activeIds.filter((id) => !byId.has(id));
   if (missingIds.length > 0) {
-    throw new Error(`Exact fixed-input capture missing ${missingIds.length} active DEX rows: ${missingIds.join(",")}`);
+    throw new InvalidDexPublicationError(`Exact fixed-input capture missing ${missingIds.length} active DEX rows: ${missingIds.join(",")}`);
   }
   const activeRows = activeIds.map((id) => byId.get(id)!);
   const generations = new Set(activeRows.map((row) => row.publication_generation_id));
   const timestamps = new Set(activeRows.map((row) => row.updated_at));
   if (generations.size !== 1 || generations.has(null)) {
-    throw new Error(`Exact fixed-input capture spans ${generations.size} active DEX generations`);
+    throw new InvalidDexPublicationError(`Exact fixed-input capture spans ${generations.size} active DEX generations`);
   }
   if (timestamps.size !== 1 || timestamps.has(null)) {
-    throw new Error(`Exact fixed-input capture spans ${timestamps.size} active DEX timestamps`);
+    throw new InvalidDexPublicationError(`Exact fixed-input capture spans ${timestamps.size} active DEX timestamps`);
   }
   const generationId = activeRows[0]!.publication_generation_id!;
   const updatedAt = activeRows[0]!.updated_at!;
   if (generationId !== `dex-liquidity-${updatedAt}`) {
-    throw new Error(`Active DEX generation ${generationId} does not match row timestamp ${updatedAt}`);
+    throw new InvalidDexPublicationError(`Active DEX generation ${generationId} does not match row timestamp ${updatedAt}`);
   }
   return { generationId, updatedAt };
 }

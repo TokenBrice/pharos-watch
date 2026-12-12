@@ -19,6 +19,7 @@ import {
 import { buildBrowserHeaders } from "./request";
 import { coerceFiniteNumber, isRecord } from "@shared/lib/type-guards";
 import { canonicalizeDecimal } from "@shared/lib/protocol-api-sources/decimal";
+import { accountableInstant, EXPOSURE_SPLIT_TIMELINE_MAX_GAP_SECONDS } from "../../lib/live-reserves/accountable-evidence";
 import { decimalNumberFromBigInt } from "../../lib/bigint";
 
 const AccountableTimelinePointSchema = z.object({
@@ -73,7 +74,6 @@ const TOTAL_RESERVES_RELATIVE_TOLERANCE = 0.01;
 const TOTAL_RESERVES_ABSOLUTE_TOLERANCE = 1;
 const NESTED_HOLDINGS_ABSOLUTE_TOLERANCE_USD = 0.01;
 const NESTED_HOLDINGS_RELATIVE_TOLERANCE = 1e-9;
-const EXPOSURE_SPLIT_TIMELINE_MAX_GAP_SECONDS = 24 * 60 * 60;
 /** The dashboard publishes `collateralization` to six decimals, so cent-level rounding of the
  *  reserve/supply inputs moves a derived ratio by <1e-6. This stays far below the ~2e-2 spread
  *  between the gross and net-of-protocol-owned bases it has to tell apart. */
@@ -214,13 +214,21 @@ function extractBucketEntries(
   }
 }
 
+// A total is a scalar, never a sum of whichever component keys survive
+// (e.g. Yuzu's value_rwa is only a subset of the backing assets).
+function reserveTotalValue(value: unknown): number | null {
+  if (!isRecord(value)) return coerceFiniteNumber(value);
+  const field = ["value", "usd", "amount", "total", ""].find((key) => key in value);
+  return field == null ? null : coerceFiniteNumber(value[field]);
+}
+
 function extractOptionalReserveScalar(
   value: unknown,
   field: string,
   options?: { requirePositive?: boolean },
 ): number | undefined {
   if (value == null) return undefined;
-  const numeric = extractAccountableBucketValue(value);
+  const numeric = field === "total_reserves" ? reserveTotalValue(value) : extractAccountableBucketValue(value);
   if (numeric == null || numeric < 0 || (options?.requirePositive && numeric === 0)) {
     throw new Error(`Accountable ${field} has invalid value: ${String(value)}`);
   }
@@ -353,7 +361,7 @@ function validateMappedBucketValues(
  *  instead of failing the snapshot. */
 function validateBucketTotalAgainstReserves(
   breakdown: Array<{ name: string; value: number }>,
-  totalReserves: number | undefined,
+  totalReserves: number,
   bucket: string,
   options?: {
     excludeBuckets?: ReadonlySet<string>;
@@ -361,7 +369,6 @@ function validateBucketTotalAgainstReserves(
     maxUnattributedResidualShare?: number;
   },
 ): number | null {
-  if (totalReserves == null) return null;
   const totalValue = sumReconciledBuckets(breakdown, options?.excludeBuckets);
   const exact = options?.maxUnattributedResidualShare == null ? null : reconcileUnattributedBacking(
     breakdown.filter((entry) => !options.excludeBuckets?.has(entry.name)).map((entry) => entry.value),
@@ -419,10 +426,11 @@ function findExposureSplitBracketReserveTotal(
   maxUnattributedResidualShare?: number,
   bucketValues?: readonly number[],
 ): { totalReserves: number; timestamp: number } {
+  if (liveTimestamp == null) throw new Error("Accountable exposure_split cannot exclude the live point without a dashboard timestamp");
   const timeline = Array.isArray(reserves.timeline) ? reserves.timeline : [];
   const candidates = timeline.flatMap((point) => {
-    const timestamp = parseTimestampLikeToUnixSeconds(point?.ts);
-    const totalReserves = extractAccountableBucketValue(point?.reserves);
+    const timestamp = accountableInstant(point?.ts);
+    const totalReserves = reserveTotalValue(point?.reserves);
     return timestamp != null && timestamp !== liveTimestamp && totalReserves != null && totalReserves > 0
       ? [{ totalReserves, timestamp }]
       : [];
@@ -621,31 +629,34 @@ export function adaptAccountableDashboard(
     requirePositive: true,
   });
   const protocolOwnedUsd = extractProtocolOwnedUsd(payload.data.reserves);
-  const exposureSplitSourceTimestamp = layout === "reserves-types" && bucket === "exposure_split" && payload.data.reserves.exposure_split_ts != null
-    ? parseTimestampLikeToUnixSeconds(payload.data.reserves.exposure_split_ts)
+  const isExposureSplit = breakdownBucket === "exposure_split";
+  const exposureSplitSourceTimestamp = isExposureSplit
+    ? accountableInstant(payload.data.reserves.exposure_split_ts)
     : null;
-  if (layout === "reserves-types" && bucket === "exposure_split" && payload.data.reserves.exposure_split_ts != null && exposureSplitSourceTimestamp == null) {
+  if (isExposureSplit && exposureSplitSourceTimestamp == null) {
     throw new Error(`Accountable exposure_split_ts is invalid: ${String(payload.data.reserves.exposure_split_ts)}`);
   }
   const exposureSplitTimelineTotal = exposureSplitSourceTimestamp != null
     ? findExposureSplitBracketReserveTotal(
         payload.data.reserves,
         exposureSplitSourceTimestamp,
-        parseTimestampLikeToUnixSeconds(payload.data.ts),
+        accountableInstant(payload.data.ts),
         sumReconciledBuckets(breakdown, totalReservesExcludeBuckets),
         maxUnattributedResidualShare,
         maxUnattributedResidualShare != null ? reconciledBreakdown.map((entry) => entry.value) : undefined,
       )
     : null;
+  const bookTotal = exposureSplitTimelineTotal?.totalReserves ?? totalReserves;
+  if (bookTotal == null) throw new Error(`Accountable ${breakdownBucket} is missing total_reserves for reconciliation`);
   const reconciliationResidual = validateBucketTotalAgainstReserves(
     breakdown,
-    exposureSplitTimelineTotal?.totalReserves ?? totalReserves,
+    bookTotal,
     breakdownBucket,
     { excludeBuckets: totalReservesExcludeBuckets, hasSignedBuckets: signedBuckets.length > 0, maxUnattributedResidualShare },
   );
   const unattributedBackingUsd = reconciliationResidual != null && reconciliationResidual < 0 ? -reconciliationResidual : 0;
   const unattributedBackingShare = unattributedBackingUsd > 0
-    ? unattributedBackingUsd / (exposureSplitTimelineTotal?.totalReserves ?? totalReserves!) : 0;
+    ? unattributedBackingUsd / bookTotal : 0;
   const undercoverageWarning = unattributedBackingUsd > 0
     ? reserveDegradedWarning("exposure-split-undercovered", `Accountable exposure_split has unattributed backing share ${unattributedBackingShare}`)
     : null;
@@ -653,7 +664,7 @@ export function adaptAccountableDashboard(
   const totalValue = positiveBreakdown.reduce((sum, entry) => sum + entry.value, 0);
   const unknownValue = unknown.reduce((sum, entry) => sum + entry.value, 0);
   const unknownExposurePct = unattributedBackingUsd > 0
-    ? computeUnknownExposurePct(unknownValue + unattributedBackingUsd, exposureSplitTimelineTotal?.totalReserves ?? totalReserves!)
+    ? computeUnknownExposurePct(unknownValue + unattributedBackingUsd, bookTotal)
     : computeUnknownExposurePct(unknownValue, totalValue);
   const signedBucketWarning = signedBuckets.length > 0
     ? buildSignedBucketWarning(signedBuckets, totalValue, reconciliationResidual)
@@ -769,10 +780,12 @@ export function adaptAccountableDashboard(
       interval: payload.data.reserves.interval,
       verifiability: payload.data.reserves.verifiability,
       totalReserves,
+      accountableBookBasis: isExposureSplit ? "timeline-scalar" : "headline-scalar",
       ...(verifiedPrivateZero ? { privateZeroMappedBucket: TORI_PRIVATE_EQUITY_BUCKET } : {}),
       ...(unattributedBackingUsd > 0 ? { unattributedBackingUsd, unattributedBackingShare } : {}),
       ...(exposureSplitSourceTimestamp != null
         ? {
+            newestSourceTimestamp: Math.max(exposureSplitSourceTimestamp, exposureSplitTimelineTotal!.timestamp),
             exposureSplitTimestamp: payload.data.reserves.exposure_split_ts,
             exposureSplitTimelineTimestamp: exposureSplitTimelineTotal!.timestamp,
             exposureSplitTimelineTotalReserves: exposureSplitTimelineTotal!.totalReserves,

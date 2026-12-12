@@ -405,6 +405,18 @@ describe("reading selectors and context modes", () => {
     expect(result.stdout).toBe("");
   });
 
+  it.each(["auto", "contract"] as const)("routes aggregate, archive and test budget inputs in %s", (mode) => {
+    const route = (file: string) => classifyChangedFiles([file], mode);
+    expectDocs(route("worker/src/lib/mint-burn-pipeline/flow-aggregate.ts"), ["docs/api-reference.md#get-apimint-burn-flows"]);
+    expectDocs(route(".github/workflows/validation-archive-roll.yml"), [
+      "docs/process/pre-cliff-baseline.md", "docs/process/pre-cliff-baseline-log.md", "docs/scripts.md#pre-cliff-validation-archive",
+    ]);
+    const budget = ".ci/test-corpus-budget.json";
+    expect(mappingIds(route(budget))).toContain("validation-ci-policy");
+    expectDocs(route(budget), ["docs/testing.md#test-corpus-budget"]);
+    expect(focusedCommands([budget])).toContain("npm run check:test-corpus-budget -- --metrics-only");
+  });
+
   it.each(["auto", "contract"] as const)("fails unmapped CLI routing without a runnable plan in %s mode", async (context) => {
     const result = await runContractCli([`--context=${context}`, "--new-file", "--file", "unmapped.fixture", "--file", DIRECTORY_TABLE, "--json"]);
     expect(result.status).toBe(1);

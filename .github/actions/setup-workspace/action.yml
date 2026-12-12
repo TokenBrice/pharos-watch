@@ -63,7 +63,7 @@ inputs:
 
 outputs:
   workspace-artifact-name:
-    description: Published workspace artifact name, including the producer attempt.
+    description: Published workspace artifact name, including the producer attempt and stablecoin digest.
     value: ${{ steps.workspace-artifact-name.outputs.name }}
   static-cache-key:
     description: Restore key for a designated workflow writer to save after validation.
@@ -142,11 +142,19 @@ runs:
         WORKSPACE_ARTIFACT_NAME: ${{ inputs.workspace-artifact-name }}
       run: |
         if [ "${WORKSPACE_ARTIFACT_MODE}" = "publish" ]; then
-          WORKSPACE_ARTIFACT_NAME="pr-workspace-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${GITHUB_SHA}"
+          # The prepare job passes this digest independently of the archive via needs.prepare.outputs.
+          digest="$(node --input-type=module -e 'import { stablecoinWorkspaceDigest } from "./scripts/test/ensure-fresh-stablecoin-artifacts.ts"; console.log(stablecoinWorkspaceDigest());')"
+          WORKSPACE_ARTIFACT_NAME="pr-workspace-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${GITHUB_SHA}-${digest}"
         fi
-        if [[ ! "${WORKSPACE_ARTIFACT_NAME}" =~ ^pr-workspace-"${GITHUB_RUN_ID}"-[1-9][0-9]*-"${GITHUB_SHA}"$ ]]; then
+        if [[ ! "${WORKSPACE_ARTIFACT_NAME}" =~ ^pr-workspace-"${GITHUB_RUN_ID}"-([1-9][0-9]*)-"${GITHUB_SHA}"(-([a-f0-9]{64}))?$ ]]; then
           echo "::error::Invalid producer workspace artifact name."
           exit 1
+        fi
+        # Partial reruns may restore an earlier attempt, but must regenerate its test inputs.
+        if [ "${WORKSPACE_ARTIFACT_MODE}" = "restore" ]; then
+          digest=""
+          if [ "${BASH_REMATCH[1]}" = "${GITHUB_RUN_ATTEMPT}" ]; then digest="${BASH_REMATCH[3]}"; fi
+          echo "PHAROS_STABLECOIN_WORKSPACE_DIGEST=${digest}" >> "$GITHUB_ENV"
         fi
         echo "name=${WORKSPACE_ARTIFACT_NAME}" >> "$GITHUB_OUTPUT"
 

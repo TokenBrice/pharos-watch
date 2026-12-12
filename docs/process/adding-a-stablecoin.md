@@ -422,9 +422,9 @@ every bootstrap-safe unit in `GENERATED_ARTIFACT_REGISTRY` (`scripts/lib/automat
 which owns the artifact inventory and each unit's command, so no downstream projection is left
 stale behind the catalog aggregate.
 
-Gotcha worth recognising: a stale client projection makes unrelated test files fail at import with
-`[client-registry] canonical-order.json references unknown stablecoin ID: <id>` rather than a catalog
-assertion. Finish source integration before the coordinator refreshes generation and checks.
+The compact client projection carries canonical row order. Generation verifies unique keys,
+field sets and exact object reconstruction against the authored list. Finish source integration
+before refreshing outputs so consumers see one consistent catalog.
 
 ---
 

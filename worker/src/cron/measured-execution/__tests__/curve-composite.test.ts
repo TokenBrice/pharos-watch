@@ -16,7 +16,7 @@ import {
   CURVE_DOLA_SUSDE_RATE_BEARING_POLICY, CURVE_GUSD_3CRV_METAPOOL_POLICY,
   CURVE_METAPOOL_ADAPTER_PROFILE_ID, CURVE_NXUSD_METAPOOL_POLICY,
   CURVE_RATE_BEARING_ADAPTER_PROFILE_ID, CURVE_R3_METAPOOL_POLICIES,
-  CURVE_USD1_METAPOOL_POLICY, type CurveCompositePoolPolicy, type CurveMetapoolPolicy,
+  CURVE_USD1_METAPOOL_POLICY, type CurveCompositePoolPolicy, type CurveCompositeToken, type CurveMetapoolPolicy,
 } from "@shared/lib/curve-composite-policies";
 import {
   buildCurveCompositeMeasuredExecutionTarget,
@@ -73,119 +73,69 @@ const BLOCK_NUMBER = 25_618_327;
 const BLOCK_TIMESTAMP = 1_784_970_583;
 
 
+type CompositeInput = Parameters<typeof buildCurveCompositeMeasuredExecutionTarget>[0];
+
+function compositeTarget(
+  policy: CurveCompositePoolPolicy,
+  retainedTvlUsd: number,
+  curveData: CompositeInput["curveData"],
+  references = makeCurveCompositeReferenceMaps(),
+) {
+  return buildCurveCompositeMeasuredExecutionTarget({
+    curveData, chain: policy.chain, stablecoinId: policy.stablecoinId, ...references,
+    retainedTvlUsd, capturedAt: BLOCK_TIMESTAMP - 60,
+  });
+}
+
+function pricedCoin({ address, symbol, decimals }: CurveCompositeToken, usdPrice: number) {
+  return { address, symbol, decimals, usdPrice };
+}
+
+function metaCoins(policy: CurveMetapoolPolicy, firstPrice: number, lpPrice: number) {
+  return policy.poolTokens.map((token, index) => ({
+    ...pricedCoin(token, index === 0 ? firstPrice : lpPrice), isBasePoolLpToken: index === 1,
+  }));
+}
+
 function rateTarget() {
   const policy = CURVE_DOLA_SUSDE_RATE_BEARING_POLICY;
-  return buildCurveCompositeMeasuredExecutionTarget({
-    curveData: {
-      poolAddress: policy.poolAddress,
-      registryId: "factory-stable-ng",
-      isMetaPool: false,
-      poolCoins: policy.poolTokens.map((token) => ({
-        address: token.address,
-        symbol: token.symbol,
-        decimals: token.decimals,
-        usdPrice: token.symbol === "sUSDe" ? 1.24 : 0.996,
-        isBasePoolLpToken: false,
-      })),
-    },
-    chain: policy.chain,
-    stablecoinId: policy.stablecoinId,
-    ...makeCurveCompositeReferenceMaps(),
-    retainedTvlUsd: 39_000_000,
-    capturedAt: BLOCK_TIMESTAMP - 60,
+  return compositeTarget(policy, 39_000_000, {
+    poolAddress: policy.poolAddress, registryId: "factory-stable-ng", isMetaPool: false,
+    poolCoins: policy.poolTokens.map((token) => ({
+      ...pricedCoin(token, token.symbol === "sUSDe" ? 1.24 : 0.996), isBasePoolLpToken: false,
+    })),
   });
 }
 
 function metapoolTarget(basePoolAddress = CURVE_USD1_METAPOOL_POLICY.metapool.basePoolAddress) {
   const policy = CURVE_USD1_METAPOOL_POLICY;
-  return buildCurveCompositeMeasuredExecutionTarget({
-    curveData: {
-      poolAddress: policy.poolAddress,
-      registryId: "factory-stable-ng",
-      isMetaPool: true,
-      basePoolAddress,
-      poolCoins: policy.poolTokens.map((token, index) => ({
-        address: token.address,
-        symbol: token.symbol,
-        decimals: token.decimals,
-        usdPrice: index === 0 ? 0.999 : 1.018,
-        isBasePoolLpToken: index === 1,
-      })),
-    },
-    chain: policy.chain,
-    stablecoinId: policy.stablecoinId,
-    ...makeCurveCompositeReferenceMaps(),
-    retainedTvlUsd: 6_800_000,
-    capturedAt: BLOCK_TIMESTAMP - 60,
+  return compositeTarget(policy, 6_800_000, {
+    poolAddress: policy.poolAddress, registryId: "factory-stable-ng", isMetaPool: true,
+    basePoolAddress, poolCoins: metaCoins(policy, 0.999, 1.018),
   });
 }
 
 function nxusdTarget(
-  underlyingCoins = CURVE_NXUSD_METAPOOL_POLICY.executionTokens.map((token, index) => ({
-    address: token.address,
-    symbol: token.symbol,
-    decimals: token.decimals,
-    usdPrice: index === 0 ? 0.8094 : index === 2 ? 0.99986 : 0.999,
-  })),
+  underlyingCoins = CURVE_NXUSD_METAPOOL_POLICY.executionTokens.map((token, index) =>
+    pricedCoin(token, index === 0 ? 0.8094 : index === 2 ? 0.99986 : 0.999)),
 ) {
   const policy = CURVE_NXUSD_METAPOOL_POLICY;
-  return buildCurveCompositeMeasuredExecutionTarget({
-    curveData: {
-      poolAddress: policy.poolAddress,
-      registryId: "factory",
-      isMetaPool: true,
-      basePoolAddress: policy.metapool.basePoolAddress,
-      poolCoins: policy.poolTokens.map((token, index) => ({
-        address: token.address,
-        symbol: token.symbol,
-        decimals: token.decimals,
-        usdPrice: index === 0 ? 0.8094 : 1.135,
-        isBasePoolLpToken: index === 1,
-      })),
-      underlyingCoins,
-    },
-    chain: policy.chain,
-    stablecoinId: policy.stablecoinId,
-    ...makeCurveCompositeReferenceMaps(),
-    retainedTvlUsd: 328_267,
-    capturedAt: BLOCK_TIMESTAMP - 60,
+  return compositeTarget(policy, 328_267, {
+    poolAddress: policy.poolAddress, registryId: "factory", isMetaPool: true,
+    basePoolAddress: policy.metapool.basePoolAddress, poolCoins: metaCoins(policy, 0.8094, 1.135), underlyingCoins,
   });
 }
 
 function reviewedMetapoolData(policy: CurveMetapoolPolicy) {
   return {
-    poolAddress: policy.poolAddress,
-    registryId: policy.expectedRegistryId,
-    isMetaPool: true,
-    basePoolAddress: policy.metapool.basePoolAddress,
-    poolCoins: policy.poolTokens.map((token, index) => ({
-      address: token.address,
-      symbol: token.symbol,
-      decimals: token.decimals,
-      usdPrice: 1,
-      isBasePoolLpToken: index === 1,
-    })),
-    underlyingCoins: policy.executionTokens.map((token) => ({
-      address: token.address,
-      symbol: token.symbol,
-      decimals: token.decimals,
-      usdPrice: 1,
-    })),
+    poolAddress: policy.poolAddress, registryId: policy.expectedRegistryId, isMetaPool: true,
+    basePoolAddress: policy.metapool.basePoolAddress, poolCoins: metaCoins(policy, 1, 1),
+    underlyingCoins: policy.executionTokens.map((token) => pricedCoin(token, 1)),
   };
 }
 
-function reviewedMetapoolTarget(
-  policy: CurveMetapoolPolicy,
-  references = makeCurveCompositeReferenceMaps(),
-) {
-  return buildCurveCompositeMeasuredExecutionTarget({
-    curveData: reviewedMetapoolData(policy),
-    chain: policy.chain,
-    stablecoinId: policy.stablecoinId,
-    ...references,
-    retainedTvlUsd: 1_000_000,
-    capturedAt: BLOCK_TIMESTAMP - 60,
-  });
+function reviewedMetapoolTarget(policy: CurveMetapoolPolicy, references = makeCurveCompositeReferenceMaps()) {
+  return compositeTarget(policy, 1_000_000, reviewedMetapoolData(policy), references);
 }
 
 function bindingCall(
@@ -647,7 +597,7 @@ describe("reviewed Curve rate-bearing and metapool targets", () => {
     for (const policy of CURVE_R3_METAPOOL_POLICIES) {
       const valid = reviewedMetapoolData(policy);
       const build = (
-        curveData: Parameters<typeof buildCurveCompositeMeasuredExecutionTarget>[0]["curveData"],
+        curveData: CompositeInput["curveData"],
       ) =>
         buildCurveCompositeMeasuredExecutionTarget({
           curveData,
@@ -881,33 +831,14 @@ describe("reviewed Curve rate-bearing and metapool targets", () => {
   });
 
   it("pins the direct and underlying quote ABIs to reviewed indices", () => {
-    const direct = decodeFunctionData({
-      abi: POOL_ABI,
-      data: encodeCurveCompositeQuote({
-        policy: CURVE_DOLA_SUSDE_RATE_BEARING_POLICY,
-        inputIndex: 1,
-        outputIndex: 0,
-        amountInRaw: 1_000_000_000_000_000_000n,
-      }),
-    });
-    const underlying = decodeFunctionData({
-      abi: POOL_ABI,
-      data: encodeCurveCompositeQuote({
-        policy: CURVE_USD1_METAPOOL_POLICY,
-        inputIndex: 0,
-        outputIndex: 1,
-        amountInRaw: 1_000_000_000_000_000_000n,
-      }),
-    });
-    const nxusdUnderlying = decodeFunctionData({
-      abi: POOL_ABI,
-      data: encodeCurveCompositeQuote({
-        policy: CURVE_NXUSD_METAPOOL_POLICY,
-        inputIndex: 0,
-        outputIndex: 2,
-        amountInRaw: 1_000_000_000_000_000_000n,
-      }),
-    });
+    const decodeQuote = (policy: CurveCompositePoolPolicy, inputIndex: number, outputIndex: number) =>
+      decodeFunctionData({
+        abi: POOL_ABI,
+        data: encodeCurveCompositeQuote({ policy, inputIndex, outputIndex, amountInRaw: 1_000_000_000_000_000_000n }),
+      });
+    const direct = decodeQuote(CURVE_DOLA_SUSDE_RATE_BEARING_POLICY, 1, 0);
+    const underlying = decodeQuote(CURVE_USD1_METAPOOL_POLICY, 0, 1);
+    const nxusdUnderlying = decodeQuote(CURVE_NXUSD_METAPOOL_POLICY, 0, 2);
     expect(direct.functionName).toBe("get_dy");
     expect(direct.args).toEqual([1n, 0n, 1_000_000_000_000_000_000n]);
     expect(underlying.functionName).toBe("get_dy_underlying");
@@ -1111,35 +1042,20 @@ describe("reviewed Curve rate-bearing and metapool targets", () => {
       })
     );
     const quote = createCurveCompositeQuoteExecutor({ executeMulticall });
+    const request = (
+      target: DexMeasuredExecutionTarget,
+      endpointAddress: `0x${string}`,
+      blockHash: `0x${string}`,
+      runtimeEvidence: CurveCompositeRuntimeEvidence,
+    ) => ({
+      target, inputUsd: 1_000, blockNumber: BLOCK_NUMBER, blockHash, blockObservedAt: BLOCK_TIMESTAMP + 60,
+      endpointAddress, runtimeEvidence,
+    });
     const outcomes = await quote({
       requests: [
-        {
-          target: directTarget,
-          inputUsd: 1_000,
-          blockNumber: BLOCK_NUMBER,
-          blockHash: `0x${"11".repeat(32)}`,
-          blockObservedAt: BLOCK_TIMESTAMP + 60,
-          endpointAddress: CURVE_DOLA_SUSDE_RATE_BEARING_POLICY.poolAddress,
-          runtimeEvidence: rateEvidence(),
-        },
-        {
-          target: metaTarget,
-          inputUsd: 1_000,
-          blockNumber: BLOCK_NUMBER,
-          blockHash: `0x${"22".repeat(32)}`,
-          blockObservedAt: BLOCK_TIMESTAMP + 60,
-          endpointAddress: CURVE_USD1_METAPOOL_POLICY.poolAddress,
-          runtimeEvidence: metapoolEvidence(),
-        },
-        {
-          target: nxusd,
-          inputUsd: 1_000,
-          blockNumber: BLOCK_NUMBER,
-          blockHash: `0x${"22".repeat(32)}`,
-          blockObservedAt: BLOCK_TIMESTAMP + 60,
-          endpointAddress: CURVE_NXUSD_METAPOOL_POLICY.poolAddress,
-          runtimeEvidence: metapoolEvidence(CURVE_NXUSD_METAPOOL_POLICY),
-        },
+        request(directTarget, CURVE_DOLA_SUSDE_RATE_BEARING_POLICY.poolAddress, `0x${"11".repeat(32)}`, rateEvidence()),
+        request(metaTarget, CURVE_USD1_METAPOOL_POLICY.poolAddress, `0x${"22".repeat(32)}`, metapoolEvidence()),
+        request(nxusd, CURVE_NXUSD_METAPOOL_POLICY.poolAddress, `0x${"22".repeat(32)}`, metapoolEvidence(CURVE_NXUSD_METAPOOL_POLICY)),
       ],
       chainRpcs: new Map(),
     });

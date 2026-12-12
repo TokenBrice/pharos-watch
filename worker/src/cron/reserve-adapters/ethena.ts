@@ -7,6 +7,7 @@ import type {
 } from "@shared/types/live-reserves";
 import { encodeAddress, encodeBalanceOfCallData } from "../../lib/evm-selectors";
 import { rethrowIfAborted } from "../../lib/abort";
+import { isEthenaStatusClockAdmissible } from "../../lib/live-reserves/source-clocks";
 import { getPublicRpcUrl, getSecondaryFallbackRpcUrl } from "../../lib/public-rpc-registry";
 import { ETHENA_PROTOCOL_API_URLS } from "@shared/lib/protocol-api-sources/ethena";
 import { toErrorMessage } from "@shared/lib/error-utils";
@@ -119,6 +120,8 @@ export function adaptEthenaCollateral(
   payload: EthenaCollateralResponse,
   _sourceUrl?: string,
   issuerStatus?: EthenaCollateralizationStatusResponse | null,
+  nowSec = Math.floor(Date.now() / 1000),
+  maxSourceAgeSec?: number,
 ): AdapterResult {
   if (!Number.isFinite(payload.totalBackingAssetsInUsd) || payload.totalBackingAssetsInUsd <= 0) {
     throw new Error("Ethena missing or invalid totalBackingAssetsInUsd");
@@ -217,12 +220,14 @@ export function adaptEthenaCollateral(
   }
 
   let reconciliation: EthenaBackingTotalReconciliation | null = null;
-  if (issuerStatus === null) {
+  if (!issuerStatus || !isEthenaStatusClockAdmissible(issuerStatus.timestamp, nowSec, nowSec, maxSourceAgeSec)) {
     warnings.push(reserveDegradedWarning(
       "source-total-reconciliation-unavailable",
-      "Ethena collateralization status was unavailable; the positions total was not published against a second issuer surface",
+      issuerStatus
+        ? "Ethena collateralization status timestamp was invalid or outside the source freshness budget"
+        : "Ethena collateralization status was unavailable",
     ));
-  } else if (issuerStatus !== undefined) {
+  } else {
     reconciliation = reconcileEthenaBackingTotal(
       payload.totalBackingAssetsInUsd,
       issuerStatus.totalBackingAssetsInUsd,
@@ -242,14 +247,16 @@ export function adaptEthenaCollateral(
   const metadata: NonNullable<AdapterResult["metadata"]> = {
     assetCount,
     computedTotalBackingAssetsInUsd,
-    ...(issuerStatus === undefined || totalReconciled
+    ...(totalReconciled
       ? { totalBackingAssetsInUsd: payload.totalBackingAssetsInUsd }
       : {}),
-    ...(lastUpdatedAt != null ? { lastUpdatedAt } : {}),
+    // A missing row clock cannot hide a future clock on another holding.
+    ...(lastUpdatedAt != null
+      ? { lastUpdatedAt, newestSourceTimestamp: lastUpdatedAt, latestRowUpdatedAt: lastUpdatedAt }
+      : {}),
     ...(timestampSummary.sourceTimestamp != null && timestampSummary.untimestampedCount === 0
       ? {
           ...verifiedFreshnessMetadata(timestampSummary.sourceTimestamp),
-          latestRowUpdatedAt: timestampSummary.latestSourceTimestamp,
           sourceTimestampSpreadSec: timestampSummary.sourceTimestampSpreadSec,
           sourceTimestampCount: timestampSummary.timestampCount,
         }
@@ -265,19 +272,15 @@ export function adaptEthenaCollateral(
         : 0,
   };
 
-  if (issuerStatus !== undefined) {
-    metadata.details = {
-      ...(metadata.details ?? {}),
-      backingTotalReconciliation: reconciliation?.status ?? "unavailable",
-      ...(reconciliation
-        ? {
-            issuerStatusTotalBackingAssetsInUsd: reconciliation.issuerStatusTotalBackingAssetsInUsd,
-            backingTotalReconciliationDiffPct: reconciliation.relativeDiff * 100,
-            ...(issuerStatus ? { issuerStatusTimestamp: issuerStatus.timestamp } : {}),
-          }
-        : {}),
-    };
-  }
+  metadata.details = {
+    ...metadata.details,
+    backingTotalReconciliation: reconciliation?.status ?? "unavailable",
+    ...(reconciliation && issuerStatus ? {
+      issuerStatusTotalBackingAssetsInUsd: reconciliation.issuerStatusTotalBackingAssetsInUsd,
+      backingTotalReconciliationDiffPct: reconciliation.relativeDiff * 100,
+      issuerStatusTimestamp: issuerStatus.timestamp,
+    } : {}),
+  };
 
   return {
     slices,
@@ -494,7 +497,7 @@ export async function fetchEthenaReserves(
     ));
   }
 
-  const adapted = adaptEthenaCollateral(payload, primaryInput.url, issuerStatus);
+  const adapted = adaptEthenaCollateral(payload, primaryInput.url, issuerStatus, ctx?.nowSec, config.scoring?.maxSourceAgeSec);
   const warnings: LiveReserveWarning[] = [
     ...statusWarnings,
     ...listUnexpectedEthenaAssets(payload).map((asset) => reserveDegradedWarning(

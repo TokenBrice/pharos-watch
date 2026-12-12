@@ -52,7 +52,7 @@ import {
 } from "../lib/yield-rank-attribution";
 import { YIELD_METHODOLOGY_VERSION, YIELD_METHODOLOGY_VERSION_LABEL } from "@shared/lib/methodology-versions/constants";
 import { addFreshnessHeaders, buildFreshnessMeta } from "../lib/api-freshness";
-import { assessFreshnessTimestamp } from "../lib/api-freshness-age";
+import { API_FRESHNESS_ALLOWED_FUTURE_SKEW_SEC, assessFreshnessTimestamp } from "../lib/api-freshness-age";
 import { createCacheHandler } from "../lib/api-cache-read";
 import { buildMethodologyEnvelope } from "../lib/api-methodology";
 import { errorResponse, jsonResponse, jsonResponseWithHeaders } from "../lib/api-response";
@@ -778,7 +778,7 @@ function buildYieldRankingsResponse(
   payload: YieldRankingsResponse | YieldRankingsSummaryResponse,
   cached: { updatedAt: number },
   warningReasons: string[],
-  cacheValidUntil = Infinity,
+  cacheValidUntil: number,
 ): Response {
   const freshness = buildFreshnessMeta(cached.updatedAt, YIELD_RANKINGS_MAX_AGE_SEC, "yield-data");
   const poolDeliveryAt = getDefiLlamaDeliveryAt(payload, freshness.assessedAt);
@@ -921,20 +921,24 @@ function createYieldRankingsCacheHandler(
       if (!hasYieldPublicationContract(published)) {
         return errorResponse(503, "Cached yield-rankings payload is malformed");
       }
-      let now = Math.floor(Date.now() / 1000);
+      let active: ActiveSafetyScoreIndex | null = null;
+      let hydrated: ReturnType<typeof hydrateYieldPayload>;
+      let now: number;
       try {
-        const active = await loadActiveSafetyScoreIndex(db);
+        active = await loadActiveSafetyScoreIndex(db);
         now = Math.floor(Date.now() / 1000);
-        const hydrated = hydrateYieldPayload(ageYieldRankings(published, cached.updatedAt, now), cached, active, now);
-        return buildYieldRankingsResponse(project(hydrated.payload), cached, hydrated.degradationReasons);
+        hydrated = hydrateYieldPayload(ageYieldRankings(published, cached.updatedAt, now), cached, active, now);
       } catch (err) {
         logWorkerEventArgs("api", "warn", "[yield-rankings] Live safety hydration failed:", err instanceof Error ? err.message : err);
-        const degraded = resolveDegradedYieldRankings(ageYieldRankings(published, cached.updatedAt, now), cached, "safety-hydration-error", {
+        now = Math.floor(Date.now() / 1000);
+        hydrated = resolveDegradedYieldRankings(ageYieldRankings(published, cached.updatedAt, now), cached, "safety-hydration-error", {
           source: "safety-score-v9-publication", safetyScoreIdentity: null, publicationGenerationId: null,
           methodologyVersion: null, publishedAt: null, degradationReasons: ["safety-hydration-error"],
         }, now);
-        return buildYieldRankingsResponse(project(degraded.payload), cached, degraded.degradationReasons);
       }
+      // Use original clocks, before aging or summary projection can discard evidence.
+      const { validUntil } = resolveYieldCohortExpiry(published, cached.updatedAt, now, active);
+      return buildYieldRankingsResponse(project(hydrated.payload), cached, hydrated.degradationReasons, validUntil);
     },
   });
 }
@@ -955,7 +959,7 @@ export async function handleYieldRankings(db: D1Database, url?: URL): Promise<Re
 
 /** Comparator/coverage values are piecewise constant between evidence deadlines.
  * Ages themselves are still advanced from the original publication per coin. */
-function resolveYieldCohortExpiry(payload: YieldRankingsResponse, publishedAt: number, now: number, active: ActiveSafetyScoreIndex) {
+function resolveYieldCohortExpiry(payload: YieldRankingsResponse, publishedAt: number, now: number, active: ActiveSafetyScoreIndex | null) {
   let validUntil = Number.MAX_SAFE_INTEGER;
   let validUntilBoundary: string | undefined;
   const transitionAt = (name: string, at: number) => {
@@ -967,6 +971,13 @@ function resolveYieldCohortExpiry(payload: YieldRankingsResponse, publishedAt: n
   const boundary = (name: string, origin: number | null | undefined, budget: number | null | undefined) => {
     if (origin == null || budget == null || !Number.isFinite(origin)) return;
     transitionAt(name, Math.floor(origin + budget) + 1);
+  };
+  // Match ageYieldRankings: a future observation becomes usable at the
+  // skew boundary, before the clock reaches its nominal observation time.
+  const admission = (name: string, observedAt: number | null | undefined) => {
+    if (observedAt != null && Number.isFinite(observedAt)) {
+      transitionAt(name, Math.floor(observedAt) - API_FRESHNESS_ALLOWED_FUTURE_SKEW_SEC);
+    }
   };
   const origin = (observedAt: number | null | undefined, age: number | null | undefined) =>
     finiteNumber(observedAt) ?? (finiteNumber(age) != null ? publishedAt - Math.max(0, age!) : null);
@@ -989,6 +1000,7 @@ function resolveYieldCohortExpiry(payload: YieldRankingsResponse, publishedAt: n
       // The exact product's fixing and fetch deadlines are handled with the registry below.
       if (productKey == null) {
         const source = origin(row.provenance?.sourceObservedAt, row.provenance?.sourceAgeSeconds ?? row.sourceRisk?.sourceAgeSeconds);
+        admission(`source-admission:${row.id}`, row.provenance?.sourceObservedAt);
         boundary(`source-aging:${row.id}`, source, getRankingAgingThresholdMs(row.dataSource, sourceKey) / 1000);
         const staleBudget = getRankingStaleThresholdMs(row.dataSource, sourceKey) / 1000;
         boundary(`source-stale:${row.id}`, source, staleBudget);
@@ -998,6 +1010,7 @@ function resolveYieldCohortExpiry(payload: YieldRankingsResponse, publishedAt: n
         }
       }
     }
+    admission(`comparison-anchor-admission:${row.id}`, row.provenance?.comparisonAnchorObservedAt);
     boundary(`comparison-anchor-stale:${row.id}`, origin(row.provenance?.comparisonAnchorObservedAt, row.provenance?.comparisonAnchorAgeSeconds),
       getComparisonAnchorStaleThresholdMs(row.dataSource, sourceKey) / 1000);
   }
@@ -1005,7 +1018,7 @@ function resolveYieldCohortExpiry(payload: YieldRankingsResponse, publishedAt: n
     const meta = benchmarks[key];
     if (!meta) continue;
     boundary(`benchmark-fetch-stale:${key}`, origin(meta.fetchedAt, meta.ageSeconds), YIELD_BENCHMARK_SCORE_TTL_SEC);
-    if (meta.fetchedAt != null) transitionAt(`benchmark-fetch-admission:${key}`, Math.ceil(meta.fetchedAt));
+    admission(`benchmark-fetch-admission:${key}`, meta.fetchedAt);
     const recordAt = benchmarkRecordObservedAtSeconds(meta.recordDate);
     boundary(`benchmark-record-stale:${key}`, recordAt, getYieldBenchmarkRecordMaxAgeSeconds(key, meta.recordDate, meta.maxRecordAgeSec));
     // Invalid future-dated benchmark records can become admissible as time
@@ -1014,7 +1027,7 @@ function resolveYieldCohortExpiry(payload: YieldRankingsResponse, publishedAt: n
       transitionAt(`benchmark-record-recheck:${key}`, now + 1);
     }
   }
-  const liveSafetyPublishedAt = active.kind === "error" ? null : active.snapshot.updatedAt;
+  const liveSafetyPublishedAt = active?.snapshot?.updatedAt;
   for (const [name, timestamp] of [
     ["yield-publication", publishedAt],
     ["published-safety-snapshot", payload.provenance?.safetySnapshot.publishedAt],

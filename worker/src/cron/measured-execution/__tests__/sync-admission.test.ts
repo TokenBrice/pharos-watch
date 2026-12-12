@@ -246,6 +246,26 @@ describe("PKT-5 current-policy lane fencing — 2026-10-14", () => {
 });
 
 describe("measured execution overflow admission", () => {
+  const stableSwapPacket = () => [curveStableSwapTarget(0), curveStableSwapTarget(1)];
+  const untrackedOutputTarget = () => target("coin-a", 100_000, "untracked-output", {
+    tokenOut: {
+      address: "0x3333333333333333333333333333333333333333",
+      symbol: "PRD", decimals: 10, referencePriceUsd: 0.00052,
+    },
+  });
+
+  function singleCycleStatus(attemptedFailureCount: number) {
+    return resolveMeasuredExecutionCronStatus({
+      attemptedFailureCount, deferredCount: 0, admissionRotationCycles: 1, cursorWriteStatus: "not-needed",
+    });
+  }
+
+  function deferredStatus(admissionRotationCycles: number | null, cursorWriteStatus: "written" | "write-failed") {
+    return resolveMeasuredExecutionCronStatus({
+      attemptedFailureCount: 0, deferredCount: 2, admissionRotationCycles, cursorWriteStatus,
+    });
+  }
+
   it("estimates setup, execution phases, and singleton-retry headroom", () => {
     expect(estimateAdmissionCohortRpcRequestBreakdown([target("coin-low", 100_000)]))
       .toEqual({ setupRpcRequests: 4, quoteRpcRequests: 7, totalRpcRequests: 11 });
@@ -315,7 +335,7 @@ describe("measured execution overflow admission", () => {
   });
 
   it("recognizes both reviewed StableSwap directions as one quote-batch cohort", () => {
-    const packet = [curveStableSwapTarget(0), curveStableSwapTarget(1)];
+    const packet = stableSwapPacket();
 
     expect(estimateAdmissionCohortRpcRequestBreakdown(packet)).toEqual({
       setupRpcRequests: 12,
@@ -387,7 +407,7 @@ describe("measured execution overflow admission", () => {
   });
 
   it("keeps the two reviewed StableSwap directions atomic in priority admission", () => {
-    const packet = [curveStableSwapTarget(0), curveStableSwapTarget(1)];
+    const packet = stableSwapPacket();
     const selected = selectExpiringScoreBearingPriorityPacket(
       packet,
       packet.map((row) => publishedRoute(row, 1_000)),
@@ -405,7 +425,7 @@ describe("measured execution overflow admission", () => {
   });
 
   it("does not reserve a partial StableSwap priority packet", () => {
-    const packet = [curveStableSwapTarget(0), curveStableSwapTarget(1)];
+    const packet = stableSwapPacket();
 
     expect(
       selectExpiringScoreBearingPriorityPacket(
@@ -451,7 +471,7 @@ describe("measured execution overflow admission", () => {
   });
 
   it("rejects a priority packet above its separate reservation cap", () => {
-    const packet = [curveStableSwapTarget(0), curveStableSwapTarget(1)];
+    const packet = stableSwapPacket();
     const admission = admitTargetsWithinBudget(packet, {
       maxEstimatedRpcRequests: 20,
       priorityTargetIds: new Set(packet.map((row) => row.targetId)),
@@ -631,30 +651,9 @@ describe("measured execution overflow admission", () => {
   });
 
   it("keeps durable budget deferral healthy while degrading actionable or non-durable gaps", () => {
-    expect(
-      resolveMeasuredExecutionCronStatus({
-        attemptedFailureCount: 0,
-        deferredCount: 2,
-        admissionRotationCycles: 2,
-        cursorWriteStatus: "written",
-      }),
-    ).toBe("ok");
-    expect(
-      resolveMeasuredExecutionCronStatus({
-        attemptedFailureCount: 0,
-        deferredCount: 2,
-        admissionRotationCycles: 2,
-        cursorWriteStatus: "write-failed",
-      }),
-    ).toBe("degraded");
-    expect(
-      resolveMeasuredExecutionCronStatus({
-        attemptedFailureCount: 1,
-        deferredCount: 0,
-        admissionRotationCycles: 1,
-        cursorWriteStatus: "not-needed",
-      }),
-    ).toBe("degraded");
+    expect(deferredStatus(2, "written")).toBe("ok");
+    expect(deferredStatus(2, "write-failed")).toBe("degraded");
+    expect(singleCycleStatus(1)).toBe("degraded");
   });
 
   it("classifies score-eligible EVM targets separately from shadow diagnostics", () => {
@@ -705,10 +704,7 @@ describe("measured execution overflow admission", () => {
       scoreEligibleDiagnosticFailureCount: 0,
       scoreEligibleBlockingFailureCount: 1,
     });
-    expect(resolveMeasuredExecutionCronStatus({
-      attemptedFailureCount: summary.scoreEligibleBlockingFailureCount,
-      deferredCount: 0, admissionRotationCycles: 1, cursorWriteStatus: "not-needed",
-    })).toBe("degraded");
+    expect(singleCycleStatus(summary.scoreEligibleBlockingFailureCount)).toBe("degraded");
   });
 
   it("excludes only proven empty pool outcomes and does not recount retained observations as attempts", () => {
@@ -788,14 +784,7 @@ describe("measured execution overflow admission", () => {
   });
 
   it("keeps untracked pool-implied price mismatches diagnostic for cron status", () => {
-    const poolImpliedDrift = target("coin-a", 100_000, "untracked-output", {
-      tokenOut: {
-        address: "0x3333333333333333333333333333333333333333",
-        symbol: "PRD",
-        decimals: 10,
-        referencePriceUsd: 0.00052,
-      },
-    });
+    const poolImpliedDrift = untrackedOutputTarget();
     const trackedMismatch = target("coin-b", 100_000, "tracked-output");
     const summary = summarizeMeasuredExecutionQuoteFailures([
       quotePriceMismatch(poolImpliedDrift),
@@ -816,25 +805,11 @@ describe("measured execution overflow admission", () => {
       scoreEligibleBlockingFailureCount: 2,
       diagnosticAttemptedFailureCount: 1,
     });
-    expect(
-      resolveMeasuredExecutionCronStatus({
-        attemptedFailureCount: summary.scoreEligibleBlockingFailureCount,
-        deferredCount: 0,
-        admissionRotationCycles: 1,
-        cursorWriteStatus: "not-needed",
-      }),
-    ).toBe("degraded");
+    expect(singleCycleStatus(summary.scoreEligibleBlockingFailureCount)).toBe("degraded");
   });
 
   it("does not degrade when only pool-implied price drift fails score-eligible quotes", () => {
-    const poolImpliedDrift = target("coin-a", 100_000, "untracked-output", {
-      tokenOut: {
-        address: "0x3333333333333333333333333333333333333333",
-        symbol: "PRD",
-        decimals: 10,
-        referencePriceUsd: 0.00052,
-      },
-    });
+    const poolImpliedDrift = untrackedOutputTarget();
     const summary = summarizeMeasuredExecutionQuoteFailures([
       quotePriceMismatch(poolImpliedDrift),
     ]);
@@ -842,14 +817,7 @@ describe("measured execution overflow admission", () => {
     expect(summary.scoreEligibleAttemptedFailureCount).toBe(1);
     expect(summary.scoreEligibleBlockingFailureCount).toBe(0);
     expect(summary.diagnosticAttemptedFailureCount).toBe(1);
-    expect(
-      resolveMeasuredExecutionCronStatus({
-        attemptedFailureCount: summary.scoreEligibleBlockingFailureCount,
-        deferredCount: 0,
-        admissionRotationCycles: 1,
-        cursorWriteStatus: "not-needed",
-      }),
-    ).toBe("ok");
+    expect(singleCycleStatus(summary.scoreEligibleBlockingFailureCount)).toBe("ok");
   });
 
   it("keeps targets outside the published score-bearing set diagnostic", () => {
@@ -866,14 +834,7 @@ describe("measured execution overflow admission", () => {
       scoreEligibleAttemptedFailureCount: 0,
       scoreEligibleBlockingFailureCount: 0,
     });
-    expect(
-      resolveMeasuredExecutionCronStatus({
-        attemptedFailureCount: summary.scoreEligibleBlockingFailureCount,
-        deferredCount: 0,
-        admissionRotationCycles: 1,
-        cursorWriteStatus: "not-needed",
-      }),
-    ).toBe("ok");
+    expect(singleCycleStatus(summary.scoreEligibleBlockingFailureCount)).toBe("ok");
   });
 
   it("allows four quarter-hour active opportunities but retains the shadow rotation guard", () => {
@@ -895,22 +856,8 @@ describe("measured execution overflow admission", () => {
   });
 
   it("degrades rotation that cannot refresh every admitted target within one hour", () => {
-    expect(
-      resolveMeasuredExecutionCronStatus({
-        attemptedFailureCount: 0,
-        deferredCount: 2,
-        admissionRotationCycles: 3,
-        cursorWriteStatus: "written",
-      }),
-    ).toBe("degraded");
-    expect(
-      resolveMeasuredExecutionCronStatus({
-        attemptedFailureCount: 0,
-        deferredCount: 2,
-        admissionRotationCycles: null,
-        cursorWriteStatus: "written",
-      }),
-    ).toBe("degraded");
+    expect(deferredStatus(3, "written")).toBe("degraded");
+    expect(deferredStatus(null, "written")).toBe("degraded");
   });
 });
 

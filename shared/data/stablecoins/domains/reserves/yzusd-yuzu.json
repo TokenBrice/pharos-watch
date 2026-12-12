@@ -46,11 +46,11 @@
       "name": "Maple syrupUSDG loop",
       "pct": 9.510649,
       "risk": "high",
-      "coinId": "usdg-paxos",
+      "coinId": "syrupusdg-maple",
       "depType": "collateral",
       "blacklistable": true,
       "assetClass": "protocol-position",
-      "issuerOrObligor": "Maple Finance syrupUSDG (Global Dollar) lending and loop positions",
+      "issuerOrObligor": "Maple Finance syrupUSDG shares pledged on Morpho against USDG debt (net equity)",
       "riskFactors": [
         "credit",
         "smart-contract",
@@ -602,9 +602,41 @@
       {
         "label": "Sky sUSDS token and vault identity (Yuzu loop is not direct immediately redeemable sUSDS)",
         "url": "https://developers.skyeco.com/protocol/tokens/susds/"
+      },
+      {
+        "label": "Maple syrupUSDG deployments on Arbitrum and Robinhood Chain",
+        "url": "https://docs.maple.finance/integrate/crosschain/syrupusd-crosschain.md"
+      },
+      {
+        "label": "Morpho syrupUSDG/USDG market on Arbitrum",
+        "url": "https://app.morpho.org/arbitrum/market/0xfc2a80cb390c45e7e79ad24792123fbf5a96d4653db44e29646fa7af159dda7c"
+      },
+      {
+        "label": "Morpho syrupUSDG/USDG market on Robinhood Chain",
+        "url": "https://app.morpho.org/robinhood-chain/market/0x919a9b6b94dae7c86620eaf7a08e597aae8a4c3a9e9c7671771fbaf62b6b61c7"
+      },
+      {
+        "label": "Arbitrum block 524976808 at the November 17 split, Morpho positions and oracle read on 2026-12-11 at 22:56:38 UTC",
+        "url": "https://api-arbitrum-mainnet-archive.n.dwellir.com"
+      },
+      {
+        "label": "Robinhood Chain block 116418330 at the November 17 split, Morpho positions and oracle read on 2026-12-11 at 22:56:41 UTC",
+        "url": "https://api-robinhood-mainnet-archive.n.dwellir.com"
+      },
+      {
+        "label": "Sky curated Morpho vaults",
+        "url": "https://sky.money/vaults"
+      },
+      {
+        "label": "Morpho sky.money USDT Savings vault",
+        "url": "https://app.morpho.org/ethereum/vault/0x23f5e9c35820f4bab695ac1f19c203cc3f8e1e11"
+      },
+      {
+        "label": "Ethereum block 24697671 at 2026-03-20 08:59:59 UTC, Sky and Spark vault identities and balances read on 2026-12-11 at 22:56 UTC",
+        "url": "https://api-ethereum-mainnet.n.dwellir.com"
       }
     ],
-    "rationale": "Renewed on 2026-11-22 from the live Accountable dashboard API (dashboard ts 2026-11-22T15:31:11.623Z; exposure_split_ts 2026.11.17 07:50:11 UTC). The Alpha exposure_split reports 21 buckets (20 positive totaling $49,714,082.39 and one signed negative [Ethena]_USDe_Loop entry of -$10,088,325.50, netting to $39,625,756.89). Cross-checking reserves_breakdown_defi.Reserves.Ethena ($21,115,792.79) matches the exact net of [Ethena]_sUSDe_Loop (+$31,204,118.30) plus [Ethena]_USDe_Loop (-$10,088,325.50 = $21,115,792.80), so net Ethena loop equity is assigned to Ethena sUSDe loop (51.238320%) while retaining the Ethena USDe loop sourceKey row at 0% for live-adapter classification. Denominated against the nearest contemporaneous timeline reserve total ($41,210,938.74 at 2026-11-16T23:46:10.812Z, 8.07 hours before exposure_split_ts; the +15.93h bracket at 2026-11-17T23:46:09.935Z is $40,955,301.48), an unattributed reconciliation shortfall of $1,585,181.85 (3.846507%) persists (3.246331% against the later bracket). Rather than normalizing attributed buckets to 100%, that exact 3.846507% gap is preserved explicitly as an Unattributed backing unclassifiedResidual slice alongside Rest_of_Assets ($205,698.44, 0.499136%) and unverified [Re]_PT_reUSD ($179,025.31, 0.434412%), totaling 4.780055% knownUnknownExposurePct. Prime RWA exposure_split_rwa ($7.71M) remains excluded from Alpha (yzUSD). All previously reviewed sourceKey classification rows that currently sit at zero are retained at 0% so live adapter matching stays intact. Confidence remains probable because both the 3.846507% unattributed shortfall (exceeding the 2% maxUnattributedResidualShare ceiling so the live accountable adapter fails closed) and the -$10.09M signed negative Ethena leg persist without gross asset-versus-debt or contract-level disclosure. On 2026-11-27, row 8 (Fasanara mGLO loop, 1.407969%) was linked directly to newly admitted mglo-midas-fasanara while keeping composition weights and knownUnknownExposurePct (4.780055%) unchanged.",
+    "rationale": "Renewed on 2026-11-22 from the live Accountable dashboard API (dashboard ts 2026-11-22T15:31:11.623Z; exposure_split_ts 2026.11.17 07:50:11 UTC). The Alpha exposure_split reports 21 buckets (20 positive totaling $49,714,082.39 and one signed negative [Ethena]_USDe_Loop entry of -$10,088,325.50, netting to $39,625,756.89). Cross-checking reserves_breakdown_defi.Reserves.Ethena ($21,115,792.79) matches the exact net of [Ethena]_sUSDe_Loop (+$31,204,118.30) plus [Ethena]_USDe_Loop (-$10,088,325.50 = $21,115,792.80), so net Ethena loop equity is assigned to Ethena sUSDe loop (51.238320%) while retaining the Ethena USDe loop sourceKey row at 0% for live-adapter classification. Denominated against the nearest contemporaneous timeline reserve total ($41,210,938.74 at 2026-11-16T23:46:10.812Z, 8.07 hours before exposure_split_ts; the +15.93h bracket at 2026-11-17T23:46:09.935Z is $40,955,301.48), an unattributed reconciliation shortfall of $1,585,181.85 (3.846507%) persists (3.246331% against the later bracket). Rather than normalizing attributed buckets to 100%, that exact 3.846507% gap is preserved explicitly as an Unattributed backing unclassifiedResidual slice alongside Rest_of_Assets ($205,698.44, 0.499136%) and unverified [Re]_PT_reUSD ($179,025.31, 0.434412%), totaling 4.780055% knownUnknownExposurePct. Prime RWA exposure_split_rwa ($7.71M) remains excluded from Alpha (yzUSD). All previously reviewed sourceKey classification rows that currently sit at zero are retained at 0% so live adapter matching stays intact. Confidence remains probable because both the 3.846507% unattributed shortfall (exceeding the 2% maxUnattributedResidualShare ceiling so the live accountable adapter fails closed) and the -$10.09M signed negative Ethena leg persist without gross asset-versus-debt or contract-level disclosure. On 2026-11-27, row 8 (Fasanara mGLO loop, 1.407969%) was linked directly to newly admitted mglo-midas-fasanara while keeping composition weights and knownUnknownExposurePct (4.780055%) unchanged. A separate identity review used the 14 main EVM wallets disclosed by Accountable on 2026-12-11 at 22:54 UTC. At the November 17 split, Main Wallet 3 pledged 38.565 million Maple syrupUSDG shares against approximately 35.391 million USDG of debt on Morpho across Arbitrum and Robinhood Chain. Market oracle prices and recorded borrow shares imply net equity of 3.91665 million USDG, about 0.071% below the reviewed $3.91943 million at USDG parity. The 9.510649% weight represents net exposure to the leveraged Maple position. Adding the USDG borrowing as a second holding would double count exposure. For the historical Sky USDT Savings label, Main Wallet 1 held 4,992,968.15 Sky vault shares convertible to 5,000,026.61 USDT at the March 20 block. The wallets held no Spark spUSDT at that block. This identifies the adapter mapping only. The November weights, unresolved exposure and review date remain unchanged.",
     "compositionBasis": "Accountable Alpha exposure_split snapshot dated 2026-11-17 07:50:11 UTC (with Ethena sUSDe/USDe loop legs netted to match reserves_breakdown_defi.Reserves.Ethena), divided by the nearest contemporaneous timeline reserve total ($41,210,938.74 at 2026-11-16T23:46:10.812Z) with the exact 3.846507% ($1,585,181.85) unattributed reconciliation shortfall preserved as an explicit slice",
     "compositionAsOf": "2026-11-17",
     "scope": "full-composition",

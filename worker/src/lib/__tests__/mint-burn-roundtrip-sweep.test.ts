@@ -4,7 +4,8 @@ import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-sche
 import { sweepRecentRoundtrips } from "../mint-burn-pipeline/roundtrip-sweep";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
 import { rebuildMintBurnMaterializationHours } from "../mint-burn-pipeline/materialization-debt";
-import { detectAtomicRoundtrips } from "../mint-burn-pipeline/roundtrip-detection";
+import { insertMintBurnRows } from "../mint-burn-pipeline/persistence";
+import { reconcileAtomicRoundtripGroups } from "../mint-burn-pipeline/roundtrip-detection";
 import { makeMintBurnRow } from "../../test-helpers/__shared/fixtures";
 import type { MintBurnRow } from "../mint-burn-pipeline/types";
 
@@ -109,19 +110,12 @@ describe("sweepRecentRoundtrips", () => {
     expect(await sweepRecentRoundtrips(db, 1700001000)).toMatchObject({ reclassified: 2, saturated: false });
   });
 
-  it("keeps unresolved/excluded legs out of candidate sums and preserves legacy null tags", async () => {
+  it.each(["standard", "atomic_roundtrip"])("preserves legacy %s tags without raw evidence", async (flow_type) => {
     const { db, sqlite } = fixtures.open();
-    for (const tx of ["bridge", "internal", "review", "legacy", "legacy-standard"]) seedPair(sqlite, tx);
-    sqlite.exec(`UPDATE mint_burn_events SET flow_type = 'bridge_transfer' WHERE id = 'bridge-burn';
-      UPDATE mint_burn_events SET flow_type = 'protocol_internal' WHERE id = 'internal-burn';
-      UPDATE mint_burn_events SET burn_type = 'review_required' WHERE id = 'review-burn';
-      UPDATE mint_burn_events SET amount_raw = NULL, flow_type = 'atomic_roundtrip' WHERE tx_hash = 'legacy';
-      UPDATE mint_burn_events SET amount_raw = NULL WHERE tx_hash = 'legacy-standard';`);
+    seedPair(sqlite, "legacy");
+    sqlite.prepare("UPDATE mint_burn_events SET amount_raw = NULL, flow_type = ?").run(flow_type);
     expect((await sweepRecentRoundtrips(db, 1700001000)).reclassified).toBe(0);
-    expect(sqlite.prepare("SELECT flow_type FROM mint_burn_events WHERE tx_hash = 'legacy'").all())
-      .toEqual([{ flow_type: "atomic_roundtrip" }, { flow_type: "atomic_roundtrip" }]);
-    expect(sqlite.prepare("SELECT DISTINCT flow_type FROM mint_burn_events WHERE tx_hash = 'legacy-standard'").all())
-      .toEqual([{ flow_type: "standard" }]);
+    expect(sqlite.prepare("SELECT flow_type FROM mint_burn_events").all()).toEqual([{ flow_type }, { flow_type }]);
   });
 
   it("fences the BigInt decision against a concurrent transaction sibling", async () => {
@@ -140,59 +134,63 @@ describe("sweepRecentRoundtrips", () => {
     expect(sqlite.prepare("SELECT DISTINCT flow_type FROM mint_burn_events").all()).toEqual([{ flow_type: "standard" }]);
     expect(sqlite.prepare("SELECT * FROM mint_burn_dirty_hours").all()).toEqual([]);
   });
-
 });
 
-const row = (direction: "mint" | "burn", amount = 100, overrides: Partial<MintBurnRow> = {}) => makeMintBurnRow({
-  id: direction, direction, amount, amount_usd: amount, amount_raw: String(Math.round(amount * 1000)),
-  tx_hash: "tx", ...overrides,
+const row = (direction: "mint" | "burn", overrides: Partial<MintBurnRow> = {}) => makeMintBurnRow({
+  id: direction, direction, amount: 100, amount_usd: 100, amount_raw: "100000",
+  tx_hash: "tx", block_number: 1, timestamp: 1700000000, ...overrides,
 });
 
-describe("detectAtomicRoundtrips", () => {
+describe("reconcileAtomicRoundtripGroups", () => {
   it.each([
-    [row("mint"), row("mint", 100, { id: "second" })],
+    [row("mint"), row("mint", { id: "second" })],
     [row("burn")],
-    [row("mint"), row("burn", 100, { tx_hash: "other" })],
-    [row("mint"), row("burn", 100, { stablecoin_id: "other" })],
-    [row("mint"), row("burn", 100, { chain_id: "arbitrum" })],
-    [row("mint", 100, { tx_hash: "" }), row("burn", 100, { tx_hash: "" })],
-    [row("mint"), row("burn", 100, { supply_proof_id: "pending-proof" })],
-  ])("keeps one-sided or separately identified groups standard (%#)", (...rows) => {
-    expect(detectAtomicRoundtrips(rows)).toBe(0);
-    expect(rows.every((r) => r.flow_type === "standard")).toBe(true);
+    [row("mint"), row("burn", { tx_hash: "other" })],
+    [row("mint"), row("burn", { stablecoin_id: "other" })],
+    [row("mint"), row("burn", { chain_id: "arbitrum" })],
+    [row("mint", { tx_hash: "" }), row("burn", { tx_hash: "" })],
+    [row("mint"), row("burn", { supply_proof_id: "missing" })],
+    [row("mint"), row("burn", { flow_type: "bridge_transfer" })],
+    [row("mint"), row("burn", { flow_type: "protocol_internal" })],
+    [row("mint"), row("burn", { burn_type: "review_required" })],
+    [row("mint"), row("burn", { burn_type: "bridge_burn" })],
+    [row("mint", { burn_type: "review_required" }), row("burn")],
+  ])("preserves one-sided, separately identified or excluded legs (%#)", async (...rows) => {
+    const { db, sqlite } = fixtures.open();
+    await insertMintBurnRows(db, rows);
+    expect((await reconcileAtomicRoundtripGroups(db, rows)).changed).toBe(0);
+    expect(sqlite.prepare("SELECT id, flow_type, burn_type FROM mint_burn_events ORDER BY rowid").all())
+      .toEqual(rows.map(({ id, flow_type, burn_type }) => ({ id, flow_type, burn_type })));
   });
 
-  it("tags exact multi-row sums independently and preserves a signed residual", () => {
-    const rows = [row("mint", 60), row("mint", 40, { id: "second" }), row("burn"),
-      row("mint", 100, { tx_hash: "residual" }), row("burn", 100.4, { tx_hash: "residual" })];
-    expect(detectAtomicRoundtrips(rows)).toBe(3);
-    expect(rows.map((r) => r.flow_type)).toEqual(["atomic_roundtrip", "atomic_roundtrip", "atomic_roundtrip", "standard", "standard"]);
-    expect(rows.filter((r) => r.flow_type === "standard")
-      .reduce((net, r) => net + (r.direction === "mint" ? r.amount : -r.amount), 0)).toBeCloseTo(-0.4);
-  });
-
-  it("admits only resolved standard legs, leaving excluded legs out of the sum", () => {
-    for (const exclusion of [{ flow_type: "bridge_transfer" }, { flow_type: "protocol_internal" },
-      { burn_type: "review_required" }, { burn_type: "bridge_burn" }] as const) {
-      const rows = [row("mint"), row("burn", 100, exclusion)];
-      expect(detectAtomicRoundtrips(rows)).toBe(0);
-      expect(rows[0].flow_type).toBe("standard");
-      expect(rows[1]).toMatchObject(exclusion);
+  it("rejects missing, zero or malformed raw legs alongside an exact pair", async () => {
+    const { db, sqlite } = fixtures.open();
+    await insertMintBurnRows(db, [row("mint"), row("burn"), row("burn", { id: "extra" })]);
+    for (const raw of [null, "0", "", "1.2", "-1", "garbage"]) {
+      // Simulate corrupt evidence that the current schema rejects on write.
+      sqlite.exec("PRAGMA ignore_check_constraints = ON");
+      sqlite.prepare("UPDATE mint_burn_events SET amount_raw = ? WHERE id = 'extra'").run(raw);
+      sqlite.exec("PRAGMA ignore_check_constraints = OFF");
+      expect((await sweepRecentRoundtrips(db, 1700001000)).reclassified, String(raw)).toBe(0);
     }
-    expect(detectAtomicRoundtrips([row("mint", 100, { burn_type: "review_required" }), row("burn")])).toBe(0);
-    const excluded = row("mint", 999, { id: "bridge", flow_type: "bridge_transfer", amount_raw: null });
-    expect(detectAtomicRoundtrips([row("mint"), row("burn"), excluded])).toBe(2);
-    expect(excluded.flow_type).toBe("bridge_transfer");
   });
 
-  it("compares raw integers beyond REAL precision and rejects missing or invalid amounts", () => {
-    const mint = row("mint", 1e18, { amount_raw: "1000000000000000000000000000000000000" });
-    const burn = row("burn", 1e18, { amount_raw: "1000000000000000000000000000000000001" });
-    expect(detectAtomicRoundtrips([mint, burn])).toBe(0);
-    burn.amount_raw = mint.amount_raw;
-    expect(detectAtomicRoundtrips([mint, burn])).toBe(2);
-    for (const amount_raw of [null, "", "1.2", "-1", "garbage"]) {
-      expect(detectAtomicRoundtrips([row("mint"), row("burn", 100, { amount_raw })])).toBe(0);
-    }
+  it("requires exact split sums beyond REAL precision and preserves a separate signed residual", async () => {
+    const { db, sqlite } = fixtures.open();
+    const raw = 10n ** 36n;
+    const large = { amount_raw: String(raw), amount: 1e18, amount_usd: 1e18 };
+    await insertMintBurnRows(db, [
+      row("mint", large), row("burn", large),
+      row("mint", { id: "dust", amount_raw: "1", amount: 1e-18, amount_usd: 1e-18 }),
+      row("mint", { id: "bridge", flow_type: "bridge_transfer", amount_raw: null }),
+      row("mint", { id: "plus", tx_hash: "residual" }),
+      row("burn", { id: "minus", tx_hash: "residual", amount: 100.4, amount_usd: 100.4, amount_raw: "100400" }),
+    ]);
+    expect((await sweepRecentRoundtrips(db, 1700001000)).reclassified).toBe(0);
+    sqlite.prepare("UPDATE mint_burn_events SET amount_raw = ? WHERE id = 'burn'").run(String(raw + 1n));
+    expect((await sweepRecentRoundtrips(db, 1700001000)).reclassified).toBe(3);
+    expect(sqlite.prepare("SELECT id, flow_type FROM mint_burn_events WHERE flow_type != 'atomic_roundtrip' ORDER BY id").all())
+      .toEqual([{ id: "bridge", flow_type: "bridge_transfer" }, { id: "minus", flow_type: "standard" }, { id: "plus", flow_type: "standard" }]);
+    expect(sqlite.prepare("SELECT net_flow_usd FROM mint_burn_hourly").get()?.net_flow_usd).toBeCloseTo(-0.4);
   });
 });

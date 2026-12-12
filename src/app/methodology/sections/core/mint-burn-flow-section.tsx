@@ -270,6 +270,8 @@ export function MintBurnFlowMethodologySection() {
                   for an incomplete scan, even when events were observed; the additive observed24hActivity field
                   preserves that observed fact without requiring older readers to understand it. A false observed
                   activity value is not proof of quiet. Quiet-zero days need affirmative scan coverage.
+                  An unresolved decoding gap excludes its entire UTC hour from complete windows even if a
+                  later block in the hour was processed successfully.
                   Earlier fingerprint evidence does not establish current long-window coverage, and sealed
                   historical bytes keep their original identity.
                   A log whose amount stays undecodable across three separate scans is quarantined with a durable

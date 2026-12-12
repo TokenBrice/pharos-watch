@@ -1,5 +1,17 @@
 [
   {
+    "version": "6.61",
+    "title": "Order depeg evidence by observation time",
+    "date": "2026-12-11",
+    "effectiveAt": 1796947200,
+    "summary": "Promoted exchange prices retain their original observation time across repeated polls.",
+    "impact": [
+      "An older or repeated observation cannot extend a recovery window, confirm a later candidate or renew trusted coverage. An independent contradiction can still interrupt recovery."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "6.60",
     "title": "Record the DEWS generation clock and make backtests causal",
     "date": "2026-12-04",

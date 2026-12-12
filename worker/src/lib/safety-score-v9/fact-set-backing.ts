@@ -18,6 +18,7 @@ import { compareText, domainDigest } from "@shared/lib/safety-score-v9/primitive
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import {
   defaultV9DependencyEconomicRole,
+  reserveWeightFromPercentages,
   type V9DependencyEconomicRole,
 } from "@shared/types/dependency-types";
 import type {
@@ -767,7 +768,8 @@ export function buildReserves(context: AssetBuildContext): {
     ) {
       throw new Error(`Reserve exposure identity ${exposureKey} is ambiguous for ${context.asset.assetId}`);
     }
-    const weight = groupedSlices.reduce((sum, slice) => sum + slice.pct / 100, 0);
+    const sourcePercentages = groupedSlices.map((slice) => slice.pct).sort((a, b) => a - b);
+    const weight = reserveWeightFromPercentages(sourcePercentages);
     if (weight > 1.000001) throw new Error(`Reserve exposure ${exposureKey} exceeds full notional weight`);
     const classification = classificationByKey.get(exposureKey);
     if (classification) consumedClassifications.add(exposureKey);
@@ -931,6 +933,9 @@ export function buildReserves(context: AssetBuildContext): {
       factorStatuses,
       name: selfReferential && !name.startsWith("Self-referential claim (") ? `Self-referential claim (${name})` : name,
       weight,
+      // Decimal percentages can coincide after division by 100. Preserve
+      // the original operands for the independent same-parent claim sum.
+      ...(trackedAssetId ? { sourcePercentages } : {}),
       trackedAssetId,
       ...(selfReferential ? { selfReferential: true as const } : {}),
       assetClass,
@@ -1010,7 +1015,7 @@ export function buildReserves(context: AssetBuildContext): {
     );
   }
   const envelopeEvidenceRefIds = [...new Set(envelopeEvidenceIds)];
-  let admittedWeight = exposures.reduce((sum, row) => sum + row.weight, 0) + residuals.reduce((sum, row) => sum + row.weight, 0);
+  let admittedWeight = reserveWeightFromPercentages(slices.map((slice) => slice.pct));
   if (admittedWeight > 1 + RESERVE_COMPOSITION_TOTAL_TOLERANCE_PCT / 100) {
     throw new Error(`Reserve rows and remainders exceed the whole-asset denominator for ${context.asset.assetId}`);
   }
@@ -1018,7 +1023,7 @@ export function buildReserves(context: AssetBuildContext): {
     const excess = admittedWeight - 1;
     // Match approved static composition rounding: correct one positive financial
     // row, never a known-only denominator, and never erase an identified dust row.
-    let reconciliationRow: { weight: number } | undefined;
+    let reconciliationRow: { weight: number; sourcePercentages?: number[] } | undefined;
     for (let index = exposures.length - 1; index >= 0; index--) {
       if (exposures[index]!.weight > excess) { reconciliationRow = exposures[index]; break; }
     }
@@ -1029,6 +1034,8 @@ export function buildReserves(context: AssetBuildContext): {
     }
     if (reconciliationRow === undefined) throw new Error(`Reserve rounding has no positive reconciliation row for ${context.asset.assetId}`);
     reconciliationRow.weight -= excess;
+    // The reconciled share now owns this row, not its pre-reconciliation percentages.
+    delete reconciliationRow.sourcePercentages;
     admittedWeight = 1;
   }
   if (1 - admittedWeight > RESERVE_DENOMINATOR_FLOAT_TOLERANCE) {

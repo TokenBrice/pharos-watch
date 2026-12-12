@@ -355,25 +355,8 @@ describe("handleYieldHistory", () => {
     }
   });
 
-  it("uses the post-V9 yield freshness budget for history responses", async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-03-28T12:00:00Z"));
-    const updatedAt = Math.floor(Date.now() / 1000) - 1_700;
-    const db = mockD1([
-      { match: "as started_at FROM cron_runs", rows: [], first: { started_at: updatedAt } },
-      { match: "yield_history", rows: [makeYieldHistoryRow({ recorded_at: updatedAt })] },
-    ]);
-    const res = await usdtYieldHistory(db);
-    expect(res.status).toBe(200);
-    expect(res.headers.get("Warning")).toBeNull();
-    expect(res.headers.get("X-Data-Age")).toBe("1700");
-    expect((await res.json() as YieldHistoryResponse)._meta).toMatchObject({
-      updatedAt, ageSeconds: 1_700, status: "fresh", freshBudgetSec: 21_600, degradedBudgetSec: 43_200, reason: null,
-    });
-  });
-
   it.each([
-    [21599, "fresh"], [21600, "fresh"], [21601, "degraded"], [43200, "degraded"], [43201, "stale"],
+    [1700, "fresh"], [21599, "fresh"], [21600, "fresh"], [21601, "degraded"], [43200, "degraded"], [43201, "stale"],
   ] as const)("aligns history body and HTTP freshness at age %s", async (age, status) => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-03-28T12:00:00Z"));
@@ -383,29 +366,19 @@ describe("handleYieldHistory", () => {
       { match: "yield_history", rows: [makeYieldHistoryRow({ recorded_at: updatedAt })] },
     ]);
     const response = await usdtYieldHistory(db);
-    const body = await response.json() as YieldHistoryResponse;
-    expect(body._meta).toMatchObject({ ageSeconds: age, status, reason: status === "fresh" ? null : "yield-publication-age" });
+    const body = await readJsonResponse<YieldHistoryResponse>(response, 200);
+    expect(body._meta).toMatchObject({
+      updatedAt, ageSeconds: age, status, freshBudgetSec: 21_600, degradedBudgetSec: 43_200,
+      reason: status === "fresh" ? null : "yield-publication-age",
+    });
     expect(response.headers.get("X-Data-Age")).toBe(String(age));
+    expect(response.headers.get("X-Data-Freshness")).toBe(status);
+    expect(response.headers.get("X-Data-Freshness-Reason")).toBe(body._meta?.reason);
     if (status === "fresh") expect(response.headers.get("Warning")).toBeNull();
     else expect(response.headers.get("Warning")).toMatch(/^110 /);
     // The verdict is inclusive, but at its boundary no cache runway remains.
     if (age >= 21600) expect(response.headers.get("Cache-Control")).toBe("no-store");
-    else expect(response.headers.get("Cache-Control")).toContain("s-maxage=1");
-  });
-
-  it("falls back to the latest successful yield cron timestamp when the yield-rankings cache is malformed", async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-03-28T12:00:00Z"));
-    const nowSec = Math.floor(Date.now() / 1000);
-    const latestSuccessfulCronAt = nowSec - 1_800;
-    const db = mockD1([
-      { match: "FROM cache WHERE key = ?", matchBinds: ["yield-rankings"], rows: [], first: { value: "{bad-json", updated_at: nowSec - 60 } },
-      { match: "as started_at FROM cron_runs", rows: [], first: { started_at: latestSuccessfulCronAt } },
-      { match: "yield_history", rows: [row] },
-    ]);
-    expect((await usdtYieldHistory(db)).status).toBe(200);
-    expect(db.getHistory().find((entry) => entry.sql.includes("FROM yield_history h"))?.binds).toContain(latestSuccessfulCronAt);
-    expect(logMalformedJsonPathMock).toHaveBeenCalledOnce();
+    else if (age === 21599) expect(response.headers.get("Cache-Control")).toContain("s-maxage=1");
   });
 
   it("uses published generation metadata to cap history and expose row generation IDs", async () => {
@@ -565,21 +538,33 @@ describe("handleYieldHistory", () => {
     expect(body.methodology.asOf).toBeNull();
   });
 
-  it("surfaces a warning and uses cache metadata when the cron timestamp lookup fails", async () => {
+  it.each(["confirmed", "missing", "failed"])("bounds history after a malformed cache read when cron output is %s", async (lookup) => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-03-28T12:00:00Z"));
     const nowSec = Math.floor(Date.now() / 1000);
+    const cron = lookup === "confirmed" ? { started_at: nowSec - 1800 } : null;
+    const cutoff = cron?.started_at ?? nowSec - 60;
     const db = mockD1([
       { match: "FROM cache WHERE key = ?", matchBinds: ["yield-rankings"], rows: [], first: { value: "{bad-json", updated_at: nowSec - 60 } },
-      { match: "as started_at FROM cron_runs", rows: [], throwError: new Error("cron lookup failed") },
+      { match: "as started_at FROM cron_runs", rows: [], first: cron, ...(lookup === "failed" ? { throwError: new Error("cron lookup failed") } : {}) },
       { match: "yield_history", rows: [row] },
     ]);
     const res = await usdtYieldHistory(db);
     const body = await readJsonResponse<YieldHistoryResponse>(res, 200);
-    expect(body.warning).toContain("freshness lookup failed");
-    expect(res.headers.get("Cache-Control")).toBe("no-store");
-    expect(body._meta).toMatchObject({ updatedAt: nowSec - 60, status: "stale", reason: "publication-cutoff-unavailable" });
-    expect(db.getHistory().find((entry) => entry.sql.includes("FROM yield_history h"))?.binds).toContain(nowSec - 60);
+    expect(logMalformedJsonPathMock).toHaveBeenCalledOnce();
+    expect(db.getHistory().find(entry => entry.sql.includes("FROM yield_history h"))?.binds).toContain(cutoff);
+    if (lookup === "failed") expect(body.warning).toContain("freshness lookup failed");
+    expect(res.headers.get("X-Data-Freshness")).toBe(body._meta?.status);
+    expect(res.headers.get("X-Data-Freshness-Reason")).toBe(body._meta?.reason);
+    if (cron) {
+      expect(body._meta).toMatchObject({ updatedAt: cutoff, status: "fresh", reason: null });
+      expect(res.headers.get("Warning")).toBeNull();
+      expect(res.headers.get("Cache-Control")).not.toBe("no-store");
+    } else {
+      expect(body._meta).toMatchObject({ updatedAt: cutoff, status: "stale", reason: "publication-cutoff-unavailable" });
+      expect(res.headers.get("Warning")).toBe('110 - "Yield publication stale (publication-cutoff-unavailable)"');
+      expect(res.headers.get("Cache-Control")).toBe("no-store");
+    }
   });
 
   it.each(["{broken", "{}", "null", ""])("marks present invalid PYS evidence invalid: %s", async (snapshot) => {

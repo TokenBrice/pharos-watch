@@ -1,4 +1,6 @@
 import { runWithOverloadRetry } from "../../lib/d1-overload-retry";
+import { STABLECOINS_GENERATION_CONSUMER_MAX_AGE_SEC } from "@shared/lib/api-freshness";
+import { assessFreshnessTimestamp, type FreshnessTimestampReason } from "@shared/lib/api-freshness-age";
 import { YIELD_BENCHMARK_KEY_VALUES } from "@shared/types/yield-vocabulary";
 import {
   DAY_SECONDS,
@@ -220,7 +222,7 @@ export async function loadRiskFreeRateRegistryWithState(
   };
 }
 
-export type StablecoinSupplyMapState = "ok" | "missing" | "malformed";
+export type StablecoinSupplyMapState = "ok" | "missing" | "malformed" | "stale" | FreshnessTimestampReason;
 
 export interface StablecoinSupplyMapLoadResult {
   state: StablecoinSupplyMapState;
@@ -244,7 +246,7 @@ function buildStablecoinSupplyMapFromCacheValue(value: string): Map<string, numb
     const id = (asset as { id?: unknown }).id;
     if (typeof id !== "string" || id.length === 0) continue;
     const supplyUsd = getCirculatingRawOrNull(asset as Parameters<typeof getCirculatingRawOrNull>[0]);
-    if (supplyUsd !== null && supplyUsd > 0) {
+    if (supplyUsd !== null) {
       supplyById.set(id, supplyUsd);
     }
   }
@@ -537,7 +539,7 @@ export function buildNextDeterministicOnChainHealthState(params: {
   };
 }
 
-async function loadStablecoinSupplyMap(db: D1Database): Promise<StablecoinSupplyMapLoadResult> {
+async function loadStablecoinSupplyMap(db: D1Database, startSec: number): Promise<StablecoinSupplyMapLoadResult> {
   // R2: a failed read must never become a claim about the data. This used to
   // catch the D1 error and return `malformed`, which made an unreachable cache
   // indistinguishable from a genuinely unparseable payload — the run then
@@ -547,6 +549,14 @@ async function loadStablecoinSupplyMap(db: D1Database): Promise<StablecoinSupply
   // belongs to the run as a visible failure with the previous generation
   // retained; only real payload problems keep the `malformed` state.
   const cacheRow = await getCache(db, "stablecoins");
+  // Discovery, final TVL admission and depth ratios all consume this same map.
+  if (cacheRow) {
+    const clock = assessFreshnessTimestamp(startSec, cacheRow.updatedAt, 0);
+    if (clock.reason != null) return { state: clock.reason, supplyById: new Map() };
+    if (clock.ageSeconds > STABLECOINS_GENERATION_CONSUMER_MAX_AGE_SEC) {
+      return { state: "stale", supplyById: new Map() };
+    }
+  }
   const result = loadStablecoinSupplyMapFromCacheValue(cacheRow?.value);
   if (result.state === "malformed") {
     logWorkerEventArgs(
@@ -576,7 +586,7 @@ export async function loadYieldSyncState(params: {
     loadYieldSupplementalCandidates(params.db, params.startSec),
     getCache(params.db, DETERMINISTIC_ONCHAIN_HEALTH_CACHE_KEY),
     loadRiskFreeRateRegistryWithState(params.db, params.startSec),
-    loadStablecoinSupplyMap(params.db),
+    loadStablecoinSupplyMap(params.db, params.startSec),
   ]);
   const { registry: riskFreeRates, cacheState: riskFreeRateRegistryCacheState } = riskFreeRateRegistry;
   const { pools: dlPools, meta: dlPoolsMeta, envelopeRejectedCount } = dlPoolsResult;

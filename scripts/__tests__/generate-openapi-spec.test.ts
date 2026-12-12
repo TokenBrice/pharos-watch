@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import Ajv from "ajv";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { PUBLIC_API_CONTRACT_VERSION } from "@shared/lib/public-api-contract";
@@ -106,6 +107,17 @@ describe("OpenAPI runtime response contracts", () => {
     expect(op.description).toContain("pass nextCursor URL-encoded as cursor with the same filters, sortBy, sortDirection and limit, and omit offset");
     expect(op.description).toContain("The maximum offset is 25,000, and totalExact: false means total is a lower bound.");
     expect((resolveSchemaTree({ $ref: "#/components/schemas/BlacklistResponse" }, docSchemas) as { properties: Record<string, unknown> }).properties).toHaveProperty("nextCursor");
+  });
+
+  it("documents terminal mint/burn pages and accepts legacy responses without cursor metadata", () => {
+    const media = doc.paths["/api/mint-burn-events"].get.responses["200"].content["application/json"];
+    const validate = new Ajv().compile({ ...media.schema, components: doc.components });
+    const legacy = { events: [], total: 0 };
+    expect(validate(legacy)).toBe(true);
+    expect(PUBLIC_API_RESPONSE_SCHEMAS.MintBurnEventsResponse.parse(legacy)).toEqual(legacy);
+    expect(media.examples?.sample.value).toMatchObject({ totalExact: true, nextCursor: null });
+    expect(validate({ ...legacy, totalExact: "false" })).toBe(false);
+    expect(validate({ ...legacy, nextCursor: 0 })).toBe(false);
   });
 
   it("states the strict non-USD days bounds and omission default", () => {

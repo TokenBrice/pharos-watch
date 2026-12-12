@@ -97,6 +97,7 @@ const CATCH_UP = { trigger: "never-delivered", armedAt: QUARTER_SLOT + 600, arme
 
 describe("one-shot scheduled slot catch-up", () => {
   afterEach(() => {
+    vi.useRealTimers();
     vi.restoreAllMocks();
     fixtures.closeAll();
   });
@@ -176,10 +177,8 @@ describe("one-shot scheduled slot catch-up", () => {
 
       const abandoned = openWithLanes(scheduleKey);
       seedStaleRunningSlot(abandoned.sqlite, scheduleKey, slot);
-      await expect(armDueSlotCatchUps(
-        { DB: abandoned.db, RESERVE_CONTINUATION_QUEUE: queue, WORKER_SLOT_CATCH_UP_MODE: "on" } as never,
-        { invocationId: "minute-lane", nowSec: due, reconcileStale: true },
-      )).resolves.toEqual([{ scheduleKey, slotStartedAt: slot, trigger: "abandoned", disposition: "sent" }]);
+      await expect(arm(abandoned.db, queue, due, "on", true)).resolves.toEqual([
+        { scheduleKey, slotStartedAt: slot, trigger: "abandoned", disposition: "sent" }]);
       expect(slotRow(abandoned.sqlite, scheduleKey, slot)?.metadata?.error).toBe(STALE_SLOT_ERROR);
       expect(sent.map((message) => message.trigger)).toEqual(["never-delivered", "abandoned"]);
     },
@@ -290,10 +289,7 @@ describe("one-shot scheduled slot catch-up", () => {
       },
     });
 
-    await expect(armDueSlotCatchUps(
-      { DB: db, RESERVE_CONTINUATION_QUEUE: queue, WORKER_SLOT_CATCH_UP_MODE: "on" } as never,
-      { invocationId: "digest-poll", nowSec: QUARTER_SLOT + 600 },
-    )).resolves.toEqual([{ scheduleKey: "quarterHourly", slotStartedAt: QUARTER_SLOT,
+    await expect(arm(db, queue, QUARTER_SLOT + 600)).resolves.toEqual([{ scheduleKey: "quarterHourly", slotStartedAt: QUARTER_SLOT,
       trigger: "never-delivered", disposition: "sent" }]);
     expect(replaying).toBe(true);
     expect(sent).toEqual([expect.objectContaining({
@@ -337,6 +333,39 @@ describe("one-shot scheduled slot catch-up", () => {
     expect(prepare).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    "expired", "updated_at = updated_at + 1", "execution_owner = 'other'", "invocation_id = 'other'",
+    "execution_generation = 2", "metadata = json_set(metadata, '$.catchUp.armedAt', 0)", "metadata = NULL",
+    "child_marker_version = 1, metadata = json_set(metadata, '$.slotDeadlineMs', 123)",
+  ])("admits only its own catch-up after a lost insert acknowledgement (%s)", async (mutation) => {
+    vi.useFakeTimers({ now: CATCH_UP.armedAt * 1000 });
+    const { sqlite } = fixtures.open();
+    const expired = mutation === "expired";
+    const db = createSqliteD1(sqlite, {
+      rowsWritten(sql, changes) {
+        if (changes && sql.includes("INSERT OR IGNORE INTO cron_slot_executions")) {
+          if (!expired) sqlite.exec(`UPDATE cron_slot_executions SET ${mutation}`);
+          throw new Error("Network connection lost");
+        }
+        return changes;
+      },
+    });
+    const work = vi.fn(async () => {});
+    const deadlineMs = Date.now() + (expired ? 50 : 1000);
+    const pass = runScheduledSlotWithFence(db, "quarterHourly", work, {
+      slotStartedAt: QUARTER_SLOT, owner: "queue", invocationId: "inv", catchUp: CATCH_UP, deadlineMs,
+    });
+    const self = mutation.startsWith("updated_at");
+    const check = expired ? expect(pass).rejects.toThrow("exceeded controlled deadline")
+      : expect(pass).resolves.toMatchObject({ status: self ? "ok" : "skipped_running" });
+    await vi.advanceTimersByTimeAsync(200);
+    await check;
+    expect(work).toHaveBeenCalledTimes(self ? 1 : 0);
+    if (self) expect(slotRow(sqlite, "quarterHourly", QUARTER_SLOT)?.metadata).toMatchObject({
+      catchUp: { ...CATCH_UP, claimedAt: CATCH_UP.armedAt }, slotDeadlineMs: deadlineMs,
+    });
+  });
+
   it("runs a never-delivered slot once and deduplicates the late original", async () => {
     const { sqlite, db } = fixtures.open();
     const work = vi.fn(async () => undefined);
@@ -378,7 +407,7 @@ describe("one-shot scheduled slot catch-up", () => {
   it("reopens a platform-abandoned slot once at the next generation and keeps its evidence", async () => {
     const { sqlite, db } = fixtures.open();
     seedStaleRunningSlot(sqlite, "hourlyYieldSync", YIELD_SLOT);
-    await sweepStaleScheduledSlotExecutions(db, { nowSec: YIELD_SLOT + 900 });
+    const { notStartedCronRuns } = await sweepStaleScheduledSlotExecutions(db, { nowSec: YIELD_SLOT + 900 });
     const reconciled = slotRow(sqlite, "hourlyYieldSync", YIELD_SLOT)!;
     const work = vi.fn(async () => undefined);
     const catchUp = { ...CATCH_UP, trigger: "abandoned" } as const;
@@ -391,6 +420,7 @@ describe("one-shot scheduled slot catch-up", () => {
       execution_generation: reconciled.execution_generation + 1,
       metadata: { catchUp: { trigger: "abandoned", recoveredFrom: {
         resultStatus: "error", error: STALE_SLOT_ERROR, executionGeneration: reconciled.execution_generation,
+        notStartedCronRuns,
       } } },
     });
 

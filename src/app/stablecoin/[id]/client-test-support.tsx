@@ -1,4 +1,5 @@
 import type { ComponentProps, ReactNode } from "react";
+import type { HistoryTabs } from "@/components/stablecoin-detail/history-tabs";
 import { LazySection } from "@/components/lazy-section";
 import { vi } from "vitest";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
@@ -40,15 +41,9 @@ function DetailSectionPlaceholder() {
 }
 
 /** C1 wiring probe: the History shell keeps its single anchor and preview slot. */
-function HistoryTabsProbe({
-  depegHistoryPreview,
-  isNavToken,
-}: {
-  depegHistoryPreview?: ReactNode;
-  isNavToken: boolean;
-}) {
+function HistoryTabsProbe({ depegHistoryPreview, isNavToken, liveGrade, currentlyRated }: ComponentProps<typeof HistoryTabs>) {
   return (
-    <div data-testid="history-tabs" id="depeg-history">
+    <div data-testid="history-tabs" id="depeg-history" data-live={liveGrade?.grade} data-rated={currentlyRated}>
       {!isNavToken ? depegHistoryPreview : null}
     </div>
   );

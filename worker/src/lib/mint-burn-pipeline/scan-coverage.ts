@@ -3,6 +3,7 @@ import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import type { MintBurnContractConfig } from "../mint-burn-contracts";
 import { mintBurnConfigKey } from "../mint-burn-contract-identity";
 import { needsCurrentMintBurnReceiptClassification } from "../mint-burn-published-gauge";
+import { MINT_BURN_DECODE_RECEIPTS_SQL, MINT_BURN_RECEIPT_BOUNDS } from "./scan-policy";
 import legacyFingerprints from "./legacy-cutover-fingerprints.json";
 
 /** Last closed hour before T1 deployed at 12:03Z; remove after 2027-01-18T12:00Z
@@ -246,6 +247,13 @@ export async function commitMintBurnMaterializedCoverage(
   }
 }
 
+// Adjacent blocks can share a timestamp. A later scan beginning at midnight does
+// not cover an earlier quarantined block at midnight, even for a quiet hour.
+const receiptHoursSql = `
+  SELECT DISTINCT configKey, blockTimestamp - blockTimestamp % 3600 AS hour_ts
+  FROM (${MINT_BURN_DECODE_RECEIPTS_SQL})
+  WHERE blockTimestamp >= ? AND blockTimestamp < ?`;
+
 export function prepareMintBurnWriterEpochCoverage(
   db: D1Database, configs: readonly MintBurnContractConfig[], start: number, end: number,
 ): D1PreparedStatement {
@@ -268,7 +276,10 @@ export function prepareMintBurnWriterEpochCoverage(
         WHERE c.config_key = scope.config_key AND c.config_fingerprint = scope.config_fingerprint
           AND c.chain_id = h.chain_id AND c.writer_epoch != h.writer_epoch
           AND c.from_timestamp < h.hour_ts + 3600 AND c.to_timestamp > h.hour_ts))
-    ORDER BY 1, 2`).bind(identities, start, end, end, start);
+    UNION ALL
+    SELECT scope.config_key, 0, 0, r.hour_ts, r.hour_ts + 3600, NULL, r.hour_ts
+    FROM (${receiptHoursSql}) r JOIN scope ON scope.config_key = r.configKey
+    ORDER BY 1, 2`).bind(identities, start, end, end, start, ...MINT_BURN_RECEIPT_BOUNDS, start, end);
 }
 
 export interface MintBurnScanSegment {
@@ -323,9 +334,13 @@ export function prepareMintBurnScanCoverage(
     FROM json_each(?) i JOIN mint_burn_dirty_hours d
       ON d.stablecoin_id = json_extract(i.value, '$[3]') AND d.chain_id = json_extract(i.value, '$[2]')
     WHERE d.hour_ts >= ? AND d.hour_ts < ?
+    UNION ALL
+    SELECT r.configKey, 0, 0, r.hour_ts, r.hour_ts + 3600, r.hour_ts, 1
+    FROM (${receiptHoursSql}) r JOIN json_each(?) i ON json_extract(i.value, '$[0]') = r.configKey
     ${invalidRevisions}
     ORDER BY config_key, from_block
-  `).bind(identitiesJson, fromTimestamp, toTimestamp, identitiesJson, fromTimestamp, toTimestamp, ...revisionBinds);
+  `).bind(identitiesJson, fromTimestamp, toTimestamp, identitiesJson, fromTimestamp, toTimestamp,
+    ...MINT_BURN_RECEIPT_BOUNDS, fromTimestamp, toTimestamp, identitiesJson, ...revisionBinds);
 }
 
 export function decodeMintBurnScanCoverage(

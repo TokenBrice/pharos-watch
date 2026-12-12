@@ -50,6 +50,47 @@ describe("syncLiveReserves", () => {
     };
   }
 
+  function findSuccessWrite(db: ReturnType<typeof mockLiveReserveD1>) {
+    return db.getHistory().find((entry) => (
+      entry.sql.includes("UPDATE reserve_sync_state")
+      && entry.sql.includes("last_success_at = ?")
+    ));
+  }
+
+  function fixtureBreakerKey(coin: ConfiguredCoin) {
+    return `live-reserves:${coin.liveReservesConfig.breakerScope ?? coin.liveReservesConfig.adapter}`;
+  }
+
+  function syncInputs(db: D1Database, coin: ConfiguredCoin, canFetch = true) {
+    return {
+      db,
+      coin,
+      signal: new AbortController().signal,
+      adapter: adapterForCoin(coin),
+      breakerCanFetch: new Map([[fixtureBreakerKey(coin), canFetch]]),
+      d1FinalizeTimeoutMs: 30_000,
+      previousState: null,
+    };
+  }
+
+  function previousSuccess(coin: ConfiguredCoin, lastSuccessAt: number, attemptId: string) {
+    return {
+      stablecoinId: coin.id,
+      adapterKey: coin.liveReservesConfig.adapter,
+      breakerKey: fixtureBreakerKey(coin),
+      lastAttemptedAt: lastSuccessAt,
+      lastSuccessAt,
+      lastStatus: "ok" as const,
+      warningCount: 0,
+      warnings: [],
+      lastError: null,
+      metadata: {},
+      lastAttemptId: attemptId,
+      pendingAttemptId: null,
+      lastSuccessAttemptId: attemptId,
+    };
+  }
+
   function buildPreviousLiveReserveRows(args: {
     coin: ConfiguredCoin;
     lastStatus: ReserveSyncStatus;
@@ -118,30 +159,11 @@ describe("syncLiveReserves", () => {
       lastSuccessAt: args.previousLastSuccessAt,
     }));
     const result = await syncReserveCoin({
-      db,
-      coin: args.coin,
-      signal: new AbortController().signal,
-      adapter: adapterForCoin(args.coin),
+      ...syncInputs(db, args.coin),
       runAdapter: async () => {
         throw args.error;
       },
-      breakerCanFetch: new Map([[`live-reserves:${args.coin.liveReservesConfig.breakerScope ?? args.coin.liveReservesConfig.adapter}`, true]]),
-      d1FinalizeTimeoutMs: 30_000,
-      previousState: {
-        stablecoinId: args.coin.id,
-        adapterKey: args.coin.liveReservesConfig.adapter,
-        breakerKey: `live-reserves:${args.coin.liveReservesConfig.breakerScope ?? args.coin.liveReservesConfig.adapter}`,
-        lastAttemptedAt: args.previousLastSuccessAt,
-        lastSuccessAt: args.previousLastSuccessAt,
-        lastStatus: "ok",
-        warningCount: 0,
-        warnings: [],
-        lastError: null,
-        metadata: {},
-        lastAttemptId: args.previousLastSuccessAttemptId,
-        pendingAttemptId: null,
-        lastSuccessAttemptId: args.previousLastSuccessAttemptId,
-      },
+      previousState: previousSuccess(args.coin, args.previousLastSuccessAt, args.previousLastSuccessAttemptId),
     });
 
     expect(result.status).toBe("failed");
@@ -201,31 +223,12 @@ describe("syncLiveReserves", () => {
     }));
     const previousLastSuccessAttemptId = `${coin.id}:previous-success`;
     const result = await syncReserveCoin({
-      db,
-      coin,
-      signal: new AbortController().signal,
-      adapter: adapterForCoin(coin),
+      ...syncInputs(db, coin),
       runAdapter: async () => ({
         slices: [{ name: "Broken parser output", pct: 80, risk: "low" as const }],
         metadata: { freshnessMode: "not-applicable" as const },
       }),
-      breakerCanFetch: new Map([[`live-reserves:${coin.liveReservesConfig.breakerScope ?? coin.liveReservesConfig.adapter}`, true]]),
-      d1FinalizeTimeoutMs: 30_000,
-      previousState: {
-        stablecoinId: coin.id,
-        adapterKey: coin.liveReservesConfig.adapter,
-        breakerKey: `live-reserves:${coin.liveReservesConfig.breakerScope ?? coin.liveReservesConfig.adapter}`,
-        lastAttemptedAt: lastSuccessAt,
-        lastSuccessAt,
-        lastStatus: "ok",
-        warningCount: 0,
-        warnings: [],
-        lastError: null,
-        metadata: {},
-        lastAttemptId: previousLastSuccessAttemptId,
-        pendingAttemptId: null,
-        lastSuccessAttemptId: previousLastSuccessAttemptId,
-      },
+      previousState: previousSuccess(coin, lastSuccessAt, previousLastSuccessAttemptId),
     });
     expect(result.status).toBe("failed");
 
@@ -271,10 +274,7 @@ describe("syncLiveReserves", () => {
     } as ConfiguredCoin;
     const db = mockLiveReserveD1();
     const result = await syncReserveCoin({
-      db,
-      coin,
-      signal: new AbortController().signal,
-      adapter: adapterForCoin(coin),
+      ...syncInputs(db, coin),
       runAdapter: async () => ({
         slices: [{ name: "Mento reserve", pct: 100, risk: "low" as const }],
         metadata: {
@@ -282,16 +282,10 @@ describe("syncLiveReserves", () => {
           sourceTimestamp: Math.floor(Date.now() / 1000) - 35 * 24 * 60 * 60,
         },
       }),
-      breakerCanFetch: new Map([[`live-reserves:${coin.liveReservesConfig.breakerScope ?? coin.liveReservesConfig.adapter}`, true]]),
-      d1FinalizeTimeoutMs: 30_000,
-      previousState: null,
     });
 
     expect(result.status).toBe("synced");
-    const finalizeSuccess = db.getHistory().find((entry) => (
-      entry.sql.includes("UPDATE reserve_sync_state")
-      && entry.sql.includes("last_success_at = ?")
-    ));
+    const finalizeSuccess = findSuccessWrite(db);
     expect(finalizeSuccess?.binds).toContain("degraded");
     expect(finalizeSuccess?.binds.some((bind) =>
       typeof bind === "string" && bind.includes("stale-source-data")
@@ -333,10 +327,9 @@ describe("syncLiveReserves", () => {
   it("still rejects genuine separately observed stale redemption evidence", async () => {
     const coin = getIndependentConfiguredCoin();
     const { sqlite, db } = fixtures.open();
-    const breakerKey = `live-reserves:${coin.liveReservesConfig.breakerScope ?? coin.liveReservesConfig.adapter}`;
     const timestamp = Math.floor(Date.now() / 1000) - 100 * 86400;
     const result = await syncReserveCoin({
-      db, coin, signal: new AbortController().signal, adapter: adapterForCoin(coin),
+      ...syncInputs(db, coin),
       runAdapter: async () => ({
         slices: [{ name: "Observed reserves", pct: 100, risk: "low" }],
         metadata: {
@@ -344,7 +337,6 @@ describe("syncLiveReserves", () => {
           redemption: buildDocumentedRedemptionTelemetry(timestamp, { holderEligibility: "verified-customer" }),
         },
       }),
-      breakerCanFetch: new Map([[breakerKey, true]]), d1FinalizeTimeoutMs: 30_000, previousState: null,
     });
     expect(result).toMatchObject({ status: "failed", breakerOutcome: true });
     expect(sqlite.prepare("SELECT COUNT(*) AS count FROM reserve_composition").get()).toEqual({ count: 0 });
@@ -369,10 +361,7 @@ describe("syncLiveReserves", () => {
     const db = mockLiveReserveD1();
     const now = Math.floor(Date.now() / 1000);
     const result = await syncReserveCoin({
-      db,
-      coin: coin!,
-      signal: new AbortController().signal,
-      adapter: adapterForCoin(coin!),
+      ...syncInputs(db, coin!),
       runAdapter: async () => ({
         slices: [{ name: "Aggregated reserve", pct: 100, risk: "low" as const }],
         metadata: { freshnessMode: "verified" as const, sourceTimestamp: now },
@@ -383,16 +372,10 @@ describe("syncLiveReserves", () => {
           effect: "degraded" as const,
         }],
       }),
-      breakerCanFetch: new Map([[`live-reserves:${coin!.liveReservesConfig.breakerScope ?? coin!.liveReservesConfig.adapter}`, true]]),
-      d1FinalizeTimeoutMs: 30_000,
-      previousState: null,
     });
 
     expect(result.status).toBe("synced");
-    const finalizeSuccess = db.getHistory().find((entry) => (
-      entry.sql.includes("UPDATE reserve_sync_state")
-      && entry.sql.includes("last_success_at = ?")
-    ));
+    const finalizeSuccess = findSuccessWrite(db);
     const compositionWrite = db.getHistory().find((entry) => (
       entry.sql.includes("INSERT INTO reserve_composition (")
     ));
@@ -446,6 +429,19 @@ describe("syncLiveReserves", () => {
     expect(scoringMap.has(coin!.id)).toBe(true);
   });
 
+  function unverifiedReservoirBalanceSheet() {
+    return {
+      slices: [{ name: "Reservoir reserve", pct: 100, risk: "low" as const }],
+      metadata: {
+        freshnessMode: "unverified" as const,
+        details: {
+          freshnessSource: "protocol-balance-sheet-api",
+          freshnessReason: "fixture balance sheet carries no timestamp",
+        },
+      },
+    };
+  }
+
   it("keeps the sync degraded when an allowlisted warning accompanies an unallowlisted warning", async () => {
     const coin = CONFIGURED_COINS.find((candidate) =>
       candidate.liveReservesConfig?.adapter === "reservoir"
@@ -454,19 +450,9 @@ describe("syncLiveReserves", () => {
     expect(coin).toBeDefined();
     const db = mockLiveReserveD1();
     const result = await syncReserveCoin({
-      db,
-      coin: coin!,
-      signal: new AbortController().signal,
-      adapter: adapterForCoin(coin!),
+      ...syncInputs(db, coin!),
       runAdapter: async () => ({
-        slices: [{ name: "Reservoir reserve", pct: 100, risk: "low" as const }],
-        metadata: {
-          freshnessMode: "unverified" as const,
-          details: {
-            freshnessSource: "protocol-balance-sheet-api",
-            freshnessReason: "fixture balance sheet carries no timestamp",
-          },
-        },
+        ...unverifiedReservoirBalanceSheet(),
         warnings: [
           {
             code: "unknown-position",
@@ -482,16 +468,10 @@ describe("syncLiveReserves", () => {
           },
         ],
       }),
-      breakerCanFetch: new Map([[`live-reserves:${coin!.liveReservesConfig.breakerScope ?? coin!.liveReservesConfig.adapter}`, true]]),
-      d1FinalizeTimeoutMs: 30_000,
-      previousState: null,
     });
 
     expect(result.status).toBe("synced");
-    const finalizeSuccess = db.getHistory().find((entry) => (
-      entry.sql.includes("UPDATE reserve_sync_state")
-      && entry.sql.includes("last_success_at = ?")
-    ));
+    const finalizeSuccess = findSuccessWrite(db);
     expect(finalizeSuccess?.binds).toContain("degraded");
     expect(finalizeSuccess?.binds.some((bind) => (
       typeof bind === "string"
@@ -507,19 +487,9 @@ describe("syncLiveReserves", () => {
     expect(coin).toBeDefined();
     const db = mockLiveReserveD1();
     await syncReserveCoin({
-      db,
-      coin: coin!,
-      signal: new AbortController().signal,
-      adapter: adapterForCoin(coin!),
+      ...syncInputs(db, coin!),
       runAdapter: async () => ({
-        slices: [{ name: "Reservoir reserve", pct: 100, risk: "low" as const }],
-        metadata: {
-          freshnessMode: "unverified" as const,
-          details: {
-            freshnessSource: "protocol-balance-sheet-api",
-            freshnessReason: "fixture balance sheet carries no timestamp",
-          },
-        },
+        ...unverifiedReservoirBalanceSheet(),
         warnings: [{
           code: "newer-unreviewed-report",
           message: "A newer report is listed on the official index",
@@ -527,15 +497,9 @@ describe("syncLiveReserves", () => {
           effect: "degraded" as const,
         }],
       }),
-      breakerCanFetch: new Map([[`live-reserves:${coin!.liveReservesConfig.breakerScope ?? coin!.liveReservesConfig.adapter}`, true]]),
-      d1FinalizeTimeoutMs: 30_000,
-      previousState: null,
     });
 
-    const finalizeSuccess = db.getHistory().find((entry) => (
-      entry.sql.includes("UPDATE reserve_sync_state")
-      && entry.sql.includes("last_success_at = ?")
-    ));
+    const finalizeSuccess = findSuccessWrite(db);
     expect(finalizeSuccess?.binds).toContain("degraded");
   });
 
@@ -547,10 +511,7 @@ describe("syncLiveReserves", () => {
     expect(coin).toBeDefined();
     const db = mockLiveReserveD1();
     const result = await syncReserveCoin({
-      db,
-      coin: coin!,
-      signal: new AbortController().signal,
-      adapter: adapterForCoin(coin!),
+      ...syncInputs(db, coin!),
       runAdapter: async () => ({
         slices: [{ name: "Reservoir reserve", pct: 100, risk: "low" as const }],
         metadata: { freshnessMode: "verified" as const, sourceTimestamp: Math.floor(Date.now() / 1000) },
@@ -561,9 +522,6 @@ describe("syncLiveReserves", () => {
           effect: "fatal" as const,
         }],
       }),
-      breakerCanFetch: new Map([[`live-reserves:${coin!.liveReservesConfig.breakerScope ?? coin!.liveReservesConfig.adapter}`, true]]),
-      d1FinalizeTimeoutMs: 30_000,
-      previousState: null,
     });
 
     expect(result.status).toBe("failed");
@@ -635,20 +593,11 @@ describe("syncLiveReserves", () => {
     const db = mockLiveReserveD1();
 
     const result = await syncReserveCoin({
-      db,
-      coin,
-      signal: new AbortController().signal,
-      adapter: adapterForCoin(coin),
+      ...syncInputs(db, coin),
       runAdapter: async () => ({
         slices: [{ name: "Preview reserve", pct: 100, risk: "low" as const }],
         metadata: { freshnessMode: "not-applicable" as const },
       }),
-      breakerCanFetch: new Map([[
-        `live-reserves:${coin.liveReservesConfig.breakerScope ?? coin.liveReservesConfig.adapter}`,
-        true,
-      ]]),
-      d1FinalizeTimeoutMs: 30_000,
-      previousState: null,
       onAuthoritativeWrite: async () => {
         throw abruptFault("after_authoritative_write", coin.id);
       },
@@ -672,28 +621,9 @@ describe("syncLiveReserves", () => {
     }));
 
     const result = await syncReserveCoin({
-      db,
-      coin,
-      signal: new AbortController().signal,
-      adapter: adapterForCoin(coin),
+      ...syncInputs(db, coin, false),
       runAdapter,
-      breakerCanFetch: new Map([[`live-reserves:${coin.liveReservesConfig.breakerScope ?? coin.liveReservesConfig.adapter}`, false]]),
-      d1FinalizeTimeoutMs: 30_000,
-      previousState: {
-        stablecoinId: coin.id,
-        adapterKey: coin.liveReservesConfig.adapter,
-        breakerKey: `live-reserves:${coin.liveReservesConfig.breakerScope ?? coin.liveReservesConfig.adapter}`,
-        lastAttemptedAt: lastSuccessAt,
-        lastSuccessAt,
-        lastStatus: "ok",
-        warningCount: 0,
-        warnings: [],
-        lastError: null,
-        metadata: {},
-        lastAttemptId: `${coin.id}:previous-success`,
-        pendingAttemptId: null,
-        lastSuccessAttemptId: `${coin.id}:previous-success`,
-      },
+      previousState: previousSuccess(coin, lastSuccessAt, `${coin.id}:previous-success`),
     });
     expect(result.status).toBe("skipped");
     expect(runAdapter).not.toHaveBeenCalled();
@@ -720,15 +650,11 @@ describe("syncLiveReserves", () => {
       const now = Math.floor(Date.now() / 1000);
       const lastSuccessAt = now - args.storedAgeSec;
       const previousLastSuccessAttemptId = `${coin.id}:previous-success`;
-      const breakerKey = `live-reserves:${coin.liveReservesConfig.breakerScope ?? coin.liveReservesConfig.adapter}`;
       const db = dbWithPreviousLiveReserveRows(buildPreviousLiveReserveRows({
         coin, lastStatus: "ok", lastAttemptedAt: lastSuccessAt, lastSuccessAt,
       }));
       const result = await syncReserveCoin({
-        db,
-        coin,
-        signal: new AbortController().signal,
-        adapter: adapterForCoin(coin),
+        ...syncInputs(db, coin),
         // Shape of the orchestrator runner's output after the primary threw.
         runAdapter: async () => ({
           slices: [{ name: "Fallback API reserves", pct: 100, risk: "low" as const }],
@@ -740,23 +666,7 @@ describe("syncLiveReserves", () => {
             effect: "info" as const,
           }],
         }),
-        breakerCanFetch: new Map([[breakerKey, true]]),
-        d1FinalizeTimeoutMs: 30_000,
-        previousState: {
-          stablecoinId: coin.id,
-          adapterKey: coin.liveReservesConfig.adapter,
-          breakerKey,
-          lastAttemptedAt: lastSuccessAt,
-          lastSuccessAt,
-          lastStatus: "ok",
-          warningCount: 0,
-          warnings: [],
-          lastError: null,
-          metadata: {},
-          lastAttemptId: previousLastSuccessAttemptId,
-          pendingAttemptId: null,
-          lastSuccessAttemptId: previousLastSuccessAttemptId,
-        },
+        previousState: previousSuccess(coin, lastSuccessAt, previousLastSuccessAttemptId),
       });
       const readNow = Math.floor(Date.now() / 1000);
       return {

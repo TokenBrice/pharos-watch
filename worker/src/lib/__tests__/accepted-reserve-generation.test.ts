@@ -26,16 +26,40 @@ const ASSET = "iusd-infinifi";
 const coin = ACTIVE_META_BY_ID.get(ASSET)!;
 const fingerprint = computeLiveReserveConfigFingerprint(coin.liveReservesConfig!);
 const openDatabases: Array<{ close(): void }> = [];
+function completeQueue(sqlite: ReturnType<typeof createLatestSchemaSqlite>["sqlite"], slot: number) {
+  sqlite.prepare(`UPDATE worker_scheduled_checkpoints SET queue_hash = 'test', items_done = 2, items_total = 2, next_item_key = NULL, child_dispositions_json = '{"sync-live-reserves":"running"}' WHERE slot_started_at = ?`).run(slot);
+}
+
 async function harness(slot = CLOCK, fetchedAt = CLOCK - 60) {
   const sqlite = createLatestSchemaSqlite().sqlite;
   openDatabases.push(sqlite);
   const db = createSqliteD1(sqlite);
   const identity = await beginLiveReserveCheckpoint(db, { slotStartedAt: slot, invocationId: `owner:${slot}`, nowSec: CLOCK });
-  sqlite.prepare(`UPDATE worker_scheduled_checkpoints SET queue_hash = 'test', items_done = 2, items_total = 2, next_item_key = NULL, child_dispositions_json = '{"sync-live-reserves":"running"}' WHERE slot_started_at = ?`).run(slot);
+  completeQueue(sqlite, slot);
   sqlite.prepare(`INSERT INTO reserve_composition (stablecoin_id, slices, fetched_at, source, attempt_id, metadata, warning_count, warnings, adapter_source_model, adapter_evidence_class, config_fingerprint) VALUES (?, ?, ?, ?, 'success', ?, 0, '[]', 'dynamic-mix', 'independent', ?)`).run(ASSET, '[{"name":"Cash","pct":100,"risk":"low"}]', fetchedAt, coin.liveReservesConfig!.adapter, '{"freshnessMode":"not-applicable","redemption":{"capacityUsd":1000000}}', fingerprint);
   sqlite.prepare(`INSERT INTO reserve_sync_state (stablecoin_id, adapter_key, breaker_key, last_attempted_at, last_success_at, last_status, warning_count, warnings, metadata, last_attempt_id, last_success_attempt_id) VALUES (?, ?, 'breaker', ?, ?, 'error', 0, '[]', '{}', 'failed-latest', 'success')`).run(ASSET, coin.liveReservesConfig!.adapter, CLOCK, fetchedAt);
   const ids = [ASSET, "missing-member"];
-  return { sqlite, db, identity, ids };
+  const seal = (
+    status: Parameters<typeof sealAcceptedReserveGeneration>[4]["status"],
+    completedAt = CLOCK,
+    checkpoint = identity,
+  ) => sealAcceptedReserveGeneration(db, checkpoint, "test", ids, { status }, completedAt);
+  return { sqlite, db, ids, seal };
+}
+
+async function newerCheckpoint({ sqlite, db }: Awaited<ReturnType<typeof harness>>) {
+  const newer = await beginLiveReserveCheckpoint(db, { slotStartedAt: CLOCK + 14400, invocationId: "newer", nowSec: CLOCK });
+  completeQueue(sqlite, newer.slotStartedAt);
+  return newer;
+}
+
+function consumedBinding(generation: Parameters<typeof consumedReserveInput>[0], input: ReturnType<typeof consumedReserveInput>) {
+  const entries = [{ stablecoinId: ASSET, reserveInput: input }] as RedemptionBackstopEntry[];
+  const metadata = {
+    reserveViewSchemaVersion: 2, reserveGenerationId: generation.generationId,
+    reserveContentSha256: generation.contentSha256, runClockSec: CLOCK, consumedReserveInputs: { [ASSET]: input },
+  };
+  return { entries, metadata };
 }
 
 describe("producer-owned accepted reserve generations", () => {
@@ -43,7 +67,7 @@ describe("producer-owned accepted reserve generations", () => {
 
   it("seals a complete metadata census with retained successes and explicit absence", async () => {
     const h = await harness();
-    const accepted = await sealAcceptedReserveGeneration(h.db, h.identity, "test", h.ids, { status: "degraded" }, CLOCK);
+    const accepted = await h.seal("degraded");
     expect(accepted?.members).toHaveLength(2);
     expect(accepted?.members[0]).toMatchObject({ stablecoinId: ASSET, snapshot: { attemptId: "success", sliceCount: 1 }, latestAttempt: { attemptId: "failed-latest", status: "error" } });
     expect(accepted?.members[1].snapshot).toBeNull();
@@ -59,7 +83,7 @@ describe("producer-owned accepted reserve generations", () => {
   ])("uses the same strict warning-integrity boundary when sealing %s", async (warnings, count) => {
     const h = await harness();
     h.sqlite.prepare("UPDATE reserve_composition SET warnings = ?, warning_count = ?").run(warnings, count);
-    const accepted = await sealAcceptedReserveGeneration(h.db, h.identity, "test", h.ids, { status: "ok" }, CLOCK);
+    const accepted = await h.seal("ok");
     expect(accepted?.members[0].snapshot).toBeNull();
     expect(accepted?.members).toHaveLength(2);
   });
@@ -74,7 +98,7 @@ describe("producer-owned accepted reserve generations", () => {
       h.sqlite.prepare(`UPDATE reserve_sync_state SET last_success_attempt_id = NULL, last_attempted_at = last_success_at,
         last_status = 'ok', warnings = ?, warning_count = 1, metadata = '{"freshnessMode":"not-applicable"}'`).run(warnings);
     }
-    await sealAcceptedReserveGeneration(h.db, h.identity, "test", h.ids, { status: "ok" }, CLOCK);
+    await h.seal("ok");
     const accepted = await loadAcceptedReserveGeneration(h.db);
     expect(accepted.members).toHaveLength(2);
     expect(accepted.members[0].snapshot).toBeNull();
@@ -93,7 +117,7 @@ describe("producer-owned accepted reserve generations", () => {
     h.sqlite.prepare("UPDATE reserve_composition SET metadata = ?").run(JSON.stringify({
       freshnessMode: "not-applicable", immediateRedeemableUsd: 2_000_000, redemption,
     }));
-    await sealAcceptedReserveGeneration(h.db, h.identity, "test", h.ids, { status: "ok" }, CLOCK);
+    await h.seal("ok");
     const accepted = await loadAcceptedReserveGeneration(h.db);
     expect(accepted.members).toHaveLength(2);
     expect(accepted.members[0].snapshot).toBeNull();
@@ -109,7 +133,7 @@ describe("producer-owned accepted reserve generations", () => {
     h.sqlite.prepare("UPDATE reserve_sync_state SET metadata = ?").run(JSON.stringify({
       redemption: { capacityUsd: 1_000_000, dailyLimitUsd: -1 },
     }));
-    const accepted = await sealAcceptedReserveGeneration(h.db, h.identity, "test", h.ids, { status: "degraded" }, CLOCK);
+    const accepted = await h.seal("degraded");
     expect(accepted?.members[0].snapshot?.metadata.redemption?.capacityUsd).toBe(0);
   });
 
@@ -122,7 +146,7 @@ describe("producer-owned accepted reserve generations", () => {
     h.sqlite.prepare("UPDATE reserve_composition SET attempt_id = NULL, metadata = '{}'").run();
     h.sqlite.prepare("UPDATE reserve_sync_state SET last_success_attempt_id = NULL, last_attempted_at = last_success_at, last_status = 'ok', metadata = ?")
       .run(metadata);
-    const accepted = await sealAcceptedReserveGeneration(h.db, h.identity, "test", h.ids, { status: "ok" }, CLOCK);
+    const accepted = await h.seal("ok");
     expect(accepted?.members[0].snapshot).toBeNull();
   });
 
@@ -131,7 +155,7 @@ describe("producer-owned accepted reserve generations", () => {
     h.sqlite.prepare("UPDATE reserve_composition SET attempt_id = NULL, metadata = '{}'").run();
     h.sqlite.prepare("UPDATE reserve_sync_state SET last_success_attempt_id = NULL, last_attempted_at = last_success_at, last_status = 'ok', metadata = ?")
       .run(JSON.stringify({ freshnessMode: "not-applicable", immediateRedeemableUsd: 1_000 }));
-    await sealAcceptedReserveGeneration(h.db, h.identity, "test", h.ids, { status: "ok" }, CLOCK);
+    await h.seal("ok");
     expect((await loadAcceptedReserveGeneration(h.db)).members[0].snapshot?.metadata.redemption?.capacityUsd).toBe(1_000);
   });
 
@@ -140,7 +164,7 @@ describe("producer-owned accepted reserve generations", () => {
     h.sqlite.prepare("UPDATE reserve_composition SET metadata = ?").run(JSON.stringify({
       freshnessMode: "not-applicable", diag: { rawSumDeviation },
     }));
-    const accepted = await sealAcceptedReserveGeneration(h.db, h.identity, "test", h.ids, { status: "ok" }, CLOCK);
+    const accepted = await h.seal("ok");
     expect(accepted?.members[0].snapshot).toBeNull();
   });
 
@@ -151,37 +175,36 @@ describe("producer-owned accepted reserve generations", () => {
   ])("refuses changed ownership or incomplete frontier: %s", async (change) => {
     const h = await harness();
     h.sqlite.exec(`UPDATE worker_scheduled_checkpoints SET ${change}`);
-    expect(await sealAcceptedReserveGeneration(h.db, h.identity, "test", h.ids, { status: "ok" }, CLOCK)).toBeNull();
+    expect(await h.seal("ok")).toBeNull();
     expect(h.sqlite.prepare("SELECT * FROM cache WHERE key = 'live-reserves:accepted-generation:v2'").get()).toBeUndefined();
   });
 
   it.each(["error", "skipped_locked", "skipped_neutral"] as const)("never seals an unsuccessful result: %s", async (status) => {
     const h = await harness();
-    expect(await sealAcceptedReserveGeneration(h.db, h.identity, "test", h.ids, { status }, CLOCK)).toBeNull();
+    expect(await h.seal(status)).toBeNull();
   });
 
   it("seals each root once and older compatible replay consumes retained newer acceptance", async () => {
     const h = await harness();
-    const first = await sealAcceptedReserveGeneration(h.db, h.identity, "test", h.ids, { status: "ok" }, CLOCK);
+    const first = await h.seal("ok");
     h.sqlite.prepare("UPDATE reserve_composition SET fetched_at = fetched_at + 1").run();
-    const replay = await sealAcceptedReserveGeneration(h.db, h.identity, "test", h.ids, { status: "ok" }, CLOCK + 100);
+    const replay = await h.seal("ok", CLOCK + 100);
     expect(replay).toEqual(first);
-    const newer = await beginLiveReserveCheckpoint(h.db, { slotStartedAt: CLOCK + 14400, invocationId: "newer", nowSec: CLOCK });
-    h.sqlite.prepare(`UPDATE worker_scheduled_checkpoints SET queue_hash = 'test', items_done = 2, items_total = 2, next_item_key = NULL, child_dispositions_json = '{"sync-live-reserves":"running"}' WHERE slot_started_at = ?`).run(newer.slotStartedAt);
-    const latest = await sealAcceptedReserveGeneration(h.db, newer, "test", h.ids, { status: "ok" }, CLOCK + 14500);
-    expect(await sealAcceptedReserveGeneration(h.db, h.identity, "test", h.ids, { status: "ok" }, CLOCK + 15000)).toEqual(latest);
+    const newer = await newerCheckpoint(h);
+    const latest = await h.seal("ok", CLOCK + 14500, newer);
+    expect(await h.seal("ok", CLOCK + 15000)).toEqual(latest);
   });
 
   it.each(["slices = 'invalid'", "metadata = 'invalid'", "warnings = '[{}]'", "adapter_evidence_class = 'invalid'"])("quarantines malformed members without losing the cohort: %s", async (change) => {
     const h = await harness();
     h.sqlite.exec(`UPDATE reserve_composition SET ${change}`);
-    expect((await sealAcceptedReserveGeneration(h.db, h.identity, "test", h.ids, { status: "ok" }, CLOCK))?.members[0].snapshot).toBeNull();
+    expect((await h.seal("ok"))?.members[0].snapshot).toBeNull();
   });
 
   it.each([null, "", "a".repeat(63), "G".repeat(64)])("keeps the full cohort while rejecting unbound fingerprint %s", async (configFingerprint) => {
     const h = await harness();
     h.sqlite.prepare("UPDATE reserve_composition SET config_fingerprint = ?").run(configFingerprint);
-    const envelope = (await sealAcceptedReserveGeneration(h.db, h.identity, "test", h.ids, { status: "ok" }, CLOCK))!;
+    const envelope = (await h.seal("ok"))!;
     expect(envelope.schemaVersion).toBe(2);
     expect(envelope.members.map((member) => member.stablecoinId)).toEqual(h.ids);
     expect(envelope.members[0].snapshot).toBeNull();
@@ -190,7 +213,7 @@ describe("producer-owned accepted reserve generations", () => {
 
   it("never rereads v1 cache evidence and rejects a v1 envelope under the new key", async () => {
     const h = await harness();
-    const envelope = (await sealAcceptedReserveGeneration(h.db, h.identity, "test", h.ids, { status: "ok" }, CLOCK))!;
+    const envelope = (await h.seal("ok"))!;
     h.sqlite.prepare("UPDATE cache SET key = 'live-reserves:accepted-generation:v1', value = ?").run(JSON.stringify({ ...envelope, schemaVersion: 1 }));
     await expect(loadAcceptedReserveGeneration(h.db)).rejects.toThrow("accepted-reserve-view-unavailable");
     h.sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES ('live-reserves:accepted-generation:v2', ?, ?)").run(JSON.stringify({ ...envelope, schemaVersion: 1 }), CLOCK);
@@ -205,15 +228,15 @@ describe("producer-owned accepted reserve generations", () => {
     h.sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)")
       .run(ACCEPTED_RESERVE_GENERATION_KEY, value, CLOCK);
     await expect(loadAcceptedReserveGeneration(h.db)).rejects.toThrow("accepted-reserve-view-invalid");
-    const accepted = await sealAcceptedReserveGeneration(h.db, h.identity, "test", h.ids, { status: "ok" }, CLOCK);
+    const accepted = await h.seal("ok");
     expect(accepted?.root.slotStartedAt).toBe(CLOCK);
     expect(await loadAcceptedReserveGeneration(h.db)).toEqual(accepted);
-    expect(await sealAcceptedReserveGeneration(h.db, h.identity, "test", h.ids, { status: "ok" }, CLOCK + 1)).toEqual(accepted);
+    expect(await h.seal("ok", CLOCK + 1)).toEqual(accepted);
   });
 
   it.each(["schema", "digest"] as const)("repairs an invalid %s even when its root clock is newer", async (invalidity) => {
     const h = await harness();
-    const first = (await sealAcceptedReserveGeneration(h.db, h.identity, "test", h.ids, { status: "ok" }, CLOCK))!;
+    const first = (await h.seal("ok"))!;
     const corrupt = {
       ...first, root: { ...first.root, slotStartedAt: CLOCK + 14400 },
       generationId: `reserve:${CLOCK + 14400}:test`,
@@ -221,18 +244,17 @@ describe("producer-owned accepted reserve generations", () => {
     };
     h.sqlite.prepare("UPDATE cache SET value = ? WHERE key = ?").run(JSON.stringify(corrupt), ACCEPTED_RESERVE_GENERATION_KEY);
     await expect(loadAcceptedReserveGeneration(h.db)).rejects.toThrow("accepted-reserve-view-invalid");
-    const repaired = await sealAcceptedReserveGeneration(h.db, h.identity, "test", h.ids, { status: "ok" }, CLOCK + 1);
+    const repaired = await h.seal("ok", CLOCK + 1);
     expect(repaired?.root.slotStartedAt).toBe(CLOCK);
     expect(await loadAcceptedReserveGeneration(h.db)).toEqual(repaired);
   });
 
   it.each([null, "{}"])("supersedes a concurrently published older seal while repairing %s", async (prior) => {
     const h = await harness();
-    const older = (await sealAcceptedReserveGeneration(h.db, h.identity, "test", h.ids, { status: "ok" }, CLOCK))!;
+    const older = (await h.seal("ok"))!;
     if (prior === null) h.sqlite.prepare("DELETE FROM cache WHERE key = ?").run(ACCEPTED_RESERVE_GENERATION_KEY);
     else h.sqlite.prepare("UPDATE cache SET value = ? WHERE key = ?").run(prior, ACCEPTED_RESERVE_GENERATION_KEY);
-    const newer = await beginLiveReserveCheckpoint(h.db, { slotStartedAt: CLOCK + 14400, invocationId: "newer", nowSec: CLOCK });
-    h.sqlite.prepare(`UPDATE worker_scheduled_checkpoints SET queue_hash = 'test', items_done = 2, items_total = 2, next_item_key = NULL, child_dispositions_json = '{"sync-live-reserves":"running"}' WHERE slot_started_at = ?`).run(newer.slotStartedAt);
+    const newer = await newerCheckpoint(h);
     const batch = h.db.batch.bind(h.db);
     const concurrentPublish = vi.spyOn(h.db, "batch").mockImplementationOnce((statements) => {
       h.sqlite.prepare("INSERT OR REPLACE INTO cache (key, value, updated_at) VALUES (?, ?, ?)")
@@ -240,7 +262,7 @@ describe("producer-owned accepted reserve generations", () => {
       return batch(statements);
     });
     try {
-      const accepted = await sealAcceptedReserveGeneration(h.db, newer, "test", h.ids, { status: "ok" }, CLOCK + 14500);
+      const accepted = await h.seal("ok", CLOCK + 14500, newer);
       expect(accepted?.root.slotStartedAt).toBe(newer.slotStartedAt);
       expect(await loadAcceptedReserveGeneration(h.db)).toEqual(accepted);
     } finally { concurrentPublish.mockRestore(); }
@@ -248,9 +270,8 @@ describe("producer-owned accepted reserve generations", () => {
 
   it.each([null, "{}"])("cannot replace a concurrently published newer valid seal while repairing %s", async (prior) => {
     const h = await harness();
-    const newer = await beginLiveReserveCheckpoint(h.db, { slotStartedAt: CLOCK + 14400, invocationId: "newer", nowSec: CLOCK });
-    h.sqlite.prepare(`UPDATE worker_scheduled_checkpoints SET queue_hash = 'test', items_done = 2, items_total = 2, next_item_key = NULL, child_dispositions_json = '{"sync-live-reserves":"running"}' WHERE slot_started_at = ?`).run(newer.slotStartedAt);
-    const latest = (await sealAcceptedReserveGeneration(h.db, newer, "test", h.ids, { status: "ok" }, CLOCK + 14500))!;
+    const newer = await newerCheckpoint(h);
+    const latest = (await h.seal("ok", CLOCK + 14500, newer))!;
     if (prior === null) h.sqlite.prepare("DELETE FROM cache WHERE key = ?").run(ACCEPTED_RESERVE_GENERATION_KEY);
     else h.sqlite.prepare("UPDATE cache SET value = ? WHERE key = ?").run(prior, ACCEPTED_RESERVE_GENERATION_KEY);
     const batch = h.db.batch.bind(h.db);
@@ -260,7 +281,7 @@ describe("producer-owned accepted reserve generations", () => {
       return batch(statements);
     });
     try {
-      expect(await sealAcceptedReserveGeneration(h.db, h.identity, "test", h.ids, { status: "ok" }, CLOCK + 15000)).toEqual(latest);
+      expect(await h.seal("ok", CLOCK + 15000)).toEqual(latest);
       expect(await loadAcceptedReserveGeneration(h.db)).toEqual(latest);
     } finally { concurrentPublish.mockRestore(); }
   });
@@ -268,7 +289,7 @@ describe("producer-owned accepted reserve generations", () => {
   it("fails closed for absent, malformed and tampered envelopes", async () => {
     const h = await harness();
     await expect(loadAcceptedReserveGeneration(h.db)).rejects.toThrow("accepted-reserve-view-unavailable");
-    await sealAcceptedReserveGeneration(h.db, h.identity, "test", h.ids, { status: "ok" }, CLOCK);
+    await h.seal("ok");
     h.sqlite.exec("UPDATE cache SET value = json_set(value, '$.producerCompletedAtSec', 1)");
     await expect(loadAcceptedReserveGeneration(h.db)).rejects.toThrow("accepted-reserve-view-invalid");
   });
@@ -276,17 +297,16 @@ describe("producer-owned accepted reserve generations", () => {
   it("does not complete the producer child when acceptance persistence rolls back", async () => {
     const h = await harness();
     h.sqlite.exec("CREATE TRIGGER refuse_seal BEFORE INSERT ON cache BEGIN SELECT RAISE(ABORT, 'seal write failed'); END");
-    await expect(sealAcceptedReserveGeneration(h.db, h.identity, "test", h.ids, { status: "ok" }, CLOCK)).rejects.toThrow("seal write failed");
+    await expect(h.seal("ok")).rejects.toThrow("seal write failed");
     expect(h.sqlite.prepare("SELECT child_dispositions_json FROM worker_scheduled_checkpoints").get()).toMatchObject({ child_dispositions_json: '{"sync-live-reserves":"running"}' });
   });
 
   it("reassesses consumed fetch clocks at the strict 48-hour boundary without renewing the run", async () => {
     const h = await harness(CLOCK, CLOCK - 48 * 3600 + 60);
-    const accepted = (await sealAcceptedReserveGeneration(h.db, h.identity, "test", h.ids, { status: "ok" }, CLOCK))!;
+    const accepted = (await h.seal("ok"))!;
     const record = acceptedReserveMetadataMap(accepted, CLOCK).get(ASSET)!;
     const input = consumedReserveInput(accepted, ASSET, record);
-    const entries = [{ stablecoinId: ASSET, reserveInput: input }] as RedemptionBackstopEntry[];
-    const metadata = { reserveViewSchemaVersion: 2, reserveGenerationId: accepted.generationId, reserveContentSha256: accepted.contentSha256, runClockSec: CLOCK, consumedReserveInputs: { [ASSET]: input } };
+    const { entries, metadata } = consumedBinding(accepted, input);
     const fresh = { state: "fresh", quarantined: {} };
     const unavailable = { state: "unavailable", quarantined: {} };
     expect(assessConsumedRedemptionReserves(entries, metadata, CLOCK, CLOCK + 59)).toEqual(fresh);
@@ -304,7 +324,7 @@ describe("producer-owned accepted reserve generations", () => {
 
   it("expires consumed source evidence independently of a fresh fetch and checks binding identity", async () => {
     const h = await harness(CLOCK, CLOCK - 60);
-    const accepted = (await sealAcceptedReserveGeneration(h.db, h.identity, "test", h.ids, { status: "ok" }, CLOCK))!;
+    const accepted = (await h.seal("ok"))!;
     const input = consumedReserveInput(accepted, ASSET, acceptedReserveMetadataMap(accepted, CLOCK).get(ASSET)!);
     const budget = assessReserveSnapshotFreshness({ fetchedAt: CLOCK - 60, attemptId: "success", metadata: {
       freshnessMode: "verified", sourceTimestamp: CLOCK - 60,
@@ -312,8 +332,7 @@ describe("producer-owned accepted reserve generations", () => {
     input.freshness = assessReserveSnapshotFreshness({ fetchedAt: CLOCK - 60, attemptId: "success", metadata: {
       freshnessMode: "verified", sourceTimestamp: CLOCK - budget + 60,
     } }, coin, CLOCK, 172800);
-    const entries = [{ stablecoinId: ASSET, reserveInput: input }] as RedemptionBackstopEntry[];
-    const metadata = { reserveViewSchemaVersion: 2, reserveGenerationId: accepted.generationId, reserveContentSha256: accepted.contentSha256, runClockSec: CLOCK, consumedReserveInputs: { [ASSET]: input } };
+    const { entries, metadata } = consumedBinding(accepted, input);
     expect(assessConsumedRedemptionReserves(entries, metadata, CLOCK, CLOCK + 60)).toEqual({ state: "fresh", quarantined: {} });
     expect(assessConsumedRedemptionReserves(entries, metadata, CLOCK, CLOCK + 61)).toMatchObject({ quarantined: {},
       carriedForward: { [ASSET]: { assessedAtSec: CLOCK, carriedUntilSec: CLOCK + CONSUMED_RESERVE_CARRY_FORWARD_SEC } } });
@@ -342,14 +361,12 @@ describe("producer-owned accepted reserve generations", () => {
   ] as const)("preserves captured source mode and diagnosis through seal and consumed readback: %j", async (sourceMetadata, quarantined) => {
     const h = await harness();
     h.sqlite.prepare("UPDATE reserve_composition SET metadata = ?").run(JSON.stringify(sourceMetadata));
-    await sealAcceptedReserveGeneration(h.db, h.identity, "test", h.ids, { status: "ok" }, CLOCK);
+    await h.seal("ok");
     const envelope = await loadAcceptedReserveGeneration(h.db);
     const input = consumedReserveInput(envelope, ASSET, acceptedReserveMetadataMap(envelope, CLOCK).get(ASSET)!);
     expect(input.freshness.freshnessMode).toBe("freshnessMode" in sourceMetadata ? sourceMetadata.freshnessMode : null);
     expect(input.freshness.sourceFreshnessInvalid).toBe("diag" in sourceMetadata);
-    const entries = [{ stablecoinId: ASSET, reserveInput: input }] as RedemptionBackstopEntry[];
-    const metadata = { reserveViewSchemaVersion: 2, reserveGenerationId: envelope.generationId, reserveContentSha256: envelope.contentSha256,
-      runClockSec: CLOCK, consumedReserveInputs: { [ASSET]: input } };
+    const { entries, metadata } = consumedBinding(envelope, input);
     expect(assessConsumedRedemptionReserves(entries, JSON.parse(JSON.stringify(metadata)), CLOCK, CLOCK)).toEqual({ state: "fresh", quarantined });
     expect(assessConsumedRedemptionReserves(entries, { ...metadata, reserveViewSchemaVersion: 1 }, CLOCK, CLOCK).state).toBe("unavailable");
     const { freshnessMode: _mode, ...modeLessFreshness } = input.freshness;
@@ -360,7 +377,7 @@ describe("producer-owned accepted reserve generations", () => {
 
   it("rejects future Worker fetch clocks before and after consumed round-trip", async () => {
     const h = await harness(CLOCK, CLOCK + 1);
-    const envelope = (await sealAcceptedReserveGeneration(h.db, h.identity, "test", h.ids, { status: "ok" }, CLOCK))!;
+    const envelope = (await h.seal("ok"))!;
     const record = acceptedReserveMetadataMap(envelope, CLOCK).get(ASSET)!;
     expect(record.admission?.reasons).toEqual(expect.arrayContaining(["stale", "invalid-freshness"]));
     expect(record.admission?.freshness).toMatchObject({ fetchAgeSec: -1, staleReasons: ["invalid-fetch-clock"] });

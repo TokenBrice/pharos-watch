@@ -9,9 +9,9 @@ import { PHYSICAL_TO_USD_EXIT_POLICY, resolveExitScoringRequest } from "@shared/
 import { getRedemptionBackstopConfig, type RedemptionBackstopConfig } from "@shared/lib/redemption-backstops";
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import type { ExitRouteObservation, ExitRouteOutput } from "@shared/types/exit-route";
-import { EXIT_ROUTE_OUTPUT_VALUATION_TIMESTAMP_TOLERANCE_SEC } from "@shared/types/exit-route";
+import { EXIT_ROUTE_OUTPUT_VALUATION_TIMESTAMP_TOLERANCE_SEC, exitRouteCostBpsAtBound } from "@shared/types/exit-route";
 import type { LiveReserveRedemptionOutputValuation } from "@shared/types/live-reserves";
-import { buildExitRouteCapacityPoint, mergeExitCurveRequests } from "@shared/lib/exit-route-capacity-point";
+import { buildExitRouteCapacityPoint, mergeExitCurveRequests, redemptionAllInCostBps } from "@shared/lib/exit-route-capacity-point";
 import { resolveRedemptionFiatReference, resolveRedemptionFiatUsdRate, type RedemptionFiatReferenceContext } from "@shared/lib/redemption-fiat-reference";
 import { DEPEG_PRIMARY_PRICE_MAX_AGE_SEC } from "@shared/lib/depeg-config";
 import type {
@@ -70,6 +70,8 @@ interface BuildRedemptionExitRouteObservationInput {
   resolvedFeeBps: number | null;
   outputValuation?: LiveReserveRedemptionOutputValuation | null;
   fiatReferences?: RedemptionFiatReferenceContext;
+  executionChain?: string;
+  capacityValueBasis?: ExitRouteObservation["capacityValueBasis"];
   sharedResourceKey?: ExitRouteObservation["sharedResourceKey"];
   now: number;
 }
@@ -301,9 +303,9 @@ export function resolveOutput(
 function resolveScopeAndCommonModes(
   stablecoinId: string,
   routeFamily: RedemptionBackstopConfig["routeFamily"],
+  chain?: string,
 ): { scope: ExitRouteObservation["scope"]; commonModeKeys: string[] } {
   const meta = WORKER_TRACKED_META_BY_ID.get(stablecoinId);
-  const chain = meta?.contracts?.length === 1 ? meta.contracts[0]!.chain : undefined;
   return {
     scope:
       routeFamily === "offchain-issuer"
@@ -361,6 +363,7 @@ export function buildRedemptionExitRouteObservation(
   const outputValuation =
     (input.config.outputAssetType === "stable-basket" || input.config.outputAssetType === "stable-single") &&
     input.outputValuation &&
+    (input.capacityValueBasis !== "valued-output" || input.outputValuation.expectedUnitValueUsd !== undefined) &&
     input.outputValuation.observedAt <= input.now &&
     input.now - input.outputValuation.observedAt <= DEPEG_PRIMARY_PRICE_MAX_AGE_SEC &&
     configuredOutputAssetIds.length > 0 &&
@@ -369,11 +372,9 @@ export function buildRedemptionExitRouteObservation(
       ? input.outputValuation
       : null;
   const outputExpectedUnitValueUsd = outputValuation?.expectedUnitValueUsd ?? 1;
-  const allInCostBps =
-    mainCostBps != null && outputValuation
-      ? mainCostBps +
-        Math.max(0, (1 - outputValuation.unitValueUsd / outputExpectedUnitValueUsd) * 10_000)
-      : null;
+  const retention = outputValuation ? outputValuation.unitValueUsd / outputExpectedUnitValueUsd : 1;
+  const { maxCostBps } = SAME_NOTIONAL_EXIT_REQUEST_POLICY;
+  const allInCostBps = mainCostBps === null ? null : redemptionAllInCostBps(mainCostBps, retention, maxCostBps);
   // Retain a reviewed modeled capacity without asserting a measured fee or
   // certifying execution inside the request budget.
   const boundedUnknownFee =
@@ -386,15 +387,15 @@ export function buildRedemptionExitRouteObservation(
     resolveRedemptionFiatUsdRate(output.currency, fiatReferences) !== null;
   const scoreEligible =
     fiatOutputValued &&
+    (input.capacityValueBasis !== "valued-output" || outputValuation !== null) &&
     input.config.outputAssetType !== "physical-commodity-delivery" &&
     !input.settlementBoundUnproven &&
     input.resolutionState === "resolved" &&
     input.routeStatus === "open" &&
     routeIsImmediate &&
     evidence.supportsScoring &&
-    mainCostBps != null &&
-    mainCostBps <= SAME_NOTIONAL_EXIT_REQUEST_POLICY.maxCostBps &&
-    (allInCostBps == null || allInCostBps <= SAME_NOTIONAL_EXIT_REQUEST_POLICY.maxCostBps);
+    allInCostBps !== null &&
+    allInCostBps <= maxCostBps;
   const maxCurveRequest = input.supplyUsd != null && input.supplyUsd > 0 ? input.supplyUsd : modeledExitSizeUsd;
   const requests = mergeExitCurveRequests(modeledExitSizeUsd, maxCurveRequest);
   const scoringCapacityUsd = input.scoringCapacityUsd;
@@ -408,17 +409,19 @@ export function buildRedemptionExitRouteObservation(
             input.resolvedFeeBps,
             fiatReferences,
           );
+          // Even an unknown fee cannot rescue an over-budget payout loss.
+          const minimumCostBps = redemptionAllInCostBps(costBps ?? 0, retention, maxCostBps);
           const point = buildExitRouteCapacityPoint({
             requestedNotionalUsd: request,
-            maxCostBps: SAME_NOTIONAL_EXIT_REQUEST_POLICY.maxCostBps,
+            maxCostBps,
             capacityUsd: scoringCapacityUsd,
-            admitted: (costBps != null && costBps <= SAME_NOTIONAL_EXIT_REQUEST_POLICY.maxCostBps)
-              || boundedUnknownFee,
+            admitted: input.routeStatus !== "paused" && input.routeStatus !== "suspended" &&
+              (costBps !== null || boundedUnknownFee) && minimumCostBps <= maxCostBps,
           }, { clampNegativeCapacity: true, usdDecimals: null, ratioDecimals: null });
-          // The exit-route contract carries realized cost only for a point that
-          // passed its request budget; a rejected point stays zero-capacity.
-          if (costBps !== null && costBps <= SAME_NOTIONAL_EXIT_REQUEST_POLICY.maxCostBps) {
-            point.executionCostBps = costBps;
+          // Keep the rejected all-in quote without claiming a realized fill.
+          if (costBps !== null) {
+            if (minimumCostBps > maxCostBps) point.allInCostBps = minimumCostBps;
+            else point.executionCostBps = exitRouteCostBpsAtBound(costBps, maxCostBps);
           }
           return point;
         });
@@ -428,7 +431,7 @@ export function buildRedemptionExitRouteObservation(
     executableUsd: 0,
     completionRatio: 0,
   };
-  const { scope, commonModeKeys } = resolveScopeAndCommonModes(input.stablecoinId, input.config.routeFamily);
+  const { scope, commonModeKeys } = resolveScopeAndCommonModes(input.stablecoinId, input.config.routeFamily, input.executionChain);
   // A live same-run settlement delay is the observed horizon (R6); the
   // reviewed model's ceiling is the fallback when no positive integer live
   // delay exists (the exit-route contract requires a positive integer horizon,
@@ -457,14 +460,13 @@ export function buildRedemptionExitRouteObservation(
             ? "disclosed-unquantified" as const
             : "undisclosed-reviewed" as const }
       : {}),
-    ...(outputValuation && mainCostBps != null && allInCostBps != null
+    ...(outputValuation && (mainCostBps != null || boundedUnknownFee)
       ? {
-          executionCostBps: mainCostBps,
+          ...(mainCostBps != null && allInCostBps != null ? { executionCostBps: mainCostBps, allInCostBps } : {}),
           outputUnitValueUsd: outputValuation.unitValueUsd,
           outputExpectedUnitValueUsd,
           outputUnitValueSourceId: outputValuation.sourceId,
           outputUnitValueObservedAt: outputValuation.observedAt,
-          allInCostBps,
         }
       : {}),
     confidence: evidence.confidence,
@@ -472,6 +474,7 @@ export function buildRedemptionExitRouteObservation(
     observedAt: evidence.observedAt,
     freshnessSeconds: Math.max(0, (floorTimestampSec(input.now) ?? 0) - evidence.observedAt),
     commonModeKeys,
+    ...(input.capacityValueBasis ? { capacityValueBasis: input.capacityValueBasis } : {}),
     ...(input.sharedResourceKey ? { sharedResourceKey: input.sharedResourceKey } : {}),
     ...(capacityCurve ? { capacityCurve } : {}),
   };
@@ -580,11 +583,10 @@ export function deriveSupplyModelExitRouteObservation(
       requestedNotionalUsd: request,
       maxCostBps: SAME_NOTIONAL_EXIT_REQUEST_POLICY.maxCostBps,
       capacityUsd: eventualUsd,
-      admitted: (costBps !== null && costBps <= SAME_NOTIONAL_EXIT_REQUEST_POLICY.maxCostBps) || boundedUnknownFee,
+      admitted: costBps !== null ? costBps <= SAME_NOTIONAL_EXIT_REQUEST_POLICY.maxCostBps : boundedUnknownFee,
     }, { clampNegativeCapacity: true, usdDecimals: null, ratioDecimals: null });
-    if (evaluatesSchedule && costBps !== null && costBps <= SAME_NOTIONAL_EXIT_REQUEST_POLICY.maxCostBps) {
-      point.executionCostBps = costBps;
-    }
+    if (costBps !== null && costBps > point.maxCostBps) point.allInCostBps = costBps;
+    else if (costBps !== null && (evaluatesSchedule || costBps === point.maxCostBps)) point.executionCostBps = costBps;
     return point;
   });
   const point = capacityCurve.find((candidate) => candidate.requestedNotionalUsd === modeledExitSizeUsd)!;

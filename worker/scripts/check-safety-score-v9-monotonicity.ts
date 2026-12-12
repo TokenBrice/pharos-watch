@@ -2,7 +2,7 @@
  * Standing Safety Score V9 synthetic monotonicity sweep.
  *
  * Runs offline against the full-registry V9 fixture (enriched with deterministic
- * multi-chain bridge shares across every authored `bridgeRouteRisk.routes[]`
+ * skewed and uniform multi-chain bridge shares across every authored `bridgeRouteRisk.routes[]`
  * chain), or against a supplied production capture via `--capture <path>`:
  *   1. Whole-profile bridge expiry (`reviewedAt = "2020-01-01"` across all
  *      assets with `bridgeRouteRisk`): asserts 0 score rises, 0 preCap rises,
@@ -17,7 +17,11 @@
  *   4. Binding active-bridge-incident lapse (`>= 10%` supply share pinned onto
  *      every active-incident bridge chain): asserts 0 rises, 0 quarantines,
  *      0 violations, and Control <= 25 under both expiry and retirement.
- *   5. Negative self-test: verifies `detectMonotonicityViolations` catches a
+ *   5. Remove a single common-mode signal at fixed supply and re-add it.
+ *      Duplicating or reordering the same evidence must be score-neutral.
+ *   6. Expire oracle profiles and their applicability reviews independently.
+ *      Neither may raise Control, even when a binding cap hides the change.
+ *   7. Negative self-test: verifies `detectMonotonicityViolations` catches a
  *      counterfactual removed-evidence rise and rejects mismatched `fixedInput`
  *      / missing `evaluatedSet.assets` with `CliUsageError` (exit 2).
  */
@@ -26,8 +30,10 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { ACTIVE_META_BY_ID, ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
 import { SAFETY_SCORE_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
-import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
+import { scoreV9EvaluatedAsset, type V9ProductionScoreTrace } from "@shared/lib/safety-score-v9/score";
+import { loadV9CandidateMethodologyPolicy, V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import { computeRedemptionPayloadFingerprint, computeReportCardsRegistryFingerprint } from "@shared/lib/report-cards-fixed-input-identity";
+import { V9_REVIEW_EVIDENCE_MAX_AGE_SEC } from "@shared/lib/safety-score-v9/evidence";
 import { resolveChainId } from "@shared/types/chain-identity";
 import type { BridgeRouteDeployment } from "@shared/types/stablecoin-meta-control-schemas";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
@@ -71,6 +77,7 @@ interface SweepOutcome {
   checkedAssets: number;
   scoreRises: string[];
   preCapRises: string[];
+  inheritableRises: string[];
   newQuarantines: string[];
   violations: MonotonicityViolation[];
 }
@@ -97,7 +104,9 @@ function deriveSweepClockSec(): number {
   return maxSec + 86_400;
 }
 
-function buildMultiChainFullRegistryInput(): SafetyScoreV9CompilerInput {
+type Distribution = "skewed" | "uniform";
+
+function buildMultiChainFullRegistryInput(distribution: Distribution): SafetyScoreV9CompilerInput {
   const clockSec = deriveSweepClockSec();
   const dexUpdatedAtSec = clockSec - 100;
   const dexGenerationId = `dex-liquidity-${dexUpdatedAtSec}`;
@@ -175,16 +184,14 @@ function buildMultiChainFullRegistryInput(): SafetyScoreV9CompilerInput {
     const allChains = [...nativeChains, ...bridgedChains];
     if (allChains.length <= 1) {
       chainCirculatingById[coin.id] = { ethereum: { current: 10_000_000 } };
+    } else if (distribution === "uniform") {
+      chainCirculatingById[coin.id] = Object.fromEntries(
+        allChains.map((chain) => [chain, { current: 10_000_000 / allChains.length }]),
+      );
     } else if (nativeChains.length > 0 && bridgedChains.length > 0) {
       const rows: Record<string, { current: number }> = {};
-      // Mirror realistic multi-chain supply skew (75% native, 25% geometric across
-      // bridged routes) so every bridged route stays populated and both >=10% and
-      // <10% bridged shares are exercised. Uniform 1/N shares trigger a pre-existing
-      // `resolveV9ScopedRisk` proportional-normalization interaction when 6+ common-mode
-      // domains cross 10% simultaneously (e.g. eurc-circle preCap +0.55 on per-route
-      // retirement, tracked outside v10.57 Owner Decision A3); binding >=10% active
-      // bridge incidents are explicitly exercised separately below so they are never
-      // masked by native skew.
+      // The original skew tests sub-material tails. Uniform shares also activate
+      // multiple material common-mode domains on the same bridge holdings.
       const perNative = Math.round(7_500_000 / nativeChains.length);
       for (const chain of nativeChains) rows[chain] = { current: perNative };
       const weights = bridgedChains.map((_, idx) => 2 ** Math.max(0, bridgedChains.length - 1 - idx));
@@ -343,6 +350,49 @@ function cloneMetaMap(
   return { metaById, mutatedCount };
 }
 
+function recordRises(
+  outcome: SweepOutcome,
+  id: string,
+  before: V9ProductionScoreTrace,
+  after: V9ProductionScoreTrace,
+): void {
+  for (const [score, rises] of [
+    ["finalScore", outcome.scoreRises],
+    ["preCapScore", outcome.preCapRises],
+    ["inheritableScore", outcome.inheritableRises],
+  ] as const) {
+    const left = before[score], right = after[score];
+    if (left !== null && right !== null && right > left) rises.push(`${id}:${left}->${right}`);
+  }
+}
+
+function sweepCommonModeEvidence(baseline: ReturnType<typeof buildSafetyScoreV9Candidate>): SweepOutcome {
+  const policy = loadV9CandidateMethodologyPolicy(baseline.fixedInput.clockSec);
+  const outcome: SweepOutcome = {
+    name: "deployment-common-mode", mutatedAssets: 0, checkedAssets: baseline.evaluatedSet.assets.length,
+    scoreRises: [], preCapRises: [], inheritableRises: [], newQuarantines: [], violations: [],
+  };
+  for (const { assetId, scoreInput, trace } of baseline.evaluatedSet.assets) {
+    const signals = scoreInput.dependencyStructuralSignals;
+    const measured = signals.filter((signal) => signal.economicLossScope === "deployment" &&
+      signal.responsibility === "measured-adverse" && signal.pricedInPillar === undefined &&
+      signal.materialSharePct !== undefined && signal.severity !== "low");
+    if (!measured.length || trace.finalScore === null) continue;
+    outcome.mutatedAssets++;
+    const replay = (dependencyStructuralSignals: typeof signals) =>
+      scoreV9EvaluatedAsset({ ...scoreInput, dependencyStructuralSignals }, policy);
+    const repeated = replay([...signals, ...measured].reverse());
+    for (const stage of ["preCapScore", "finalScore", "inheritableScore"] as const) {
+      if (repeated[stage] !== trace[stage]) throw new Error(`Duplicate common-mode evidence changed ${assetId} ${stage}`);
+    }
+    for (const signal of measured) {
+      const without = replay(signals.filter((other) => other !== signal));
+      recordRises(outcome, `${assetId}@${signal.riskEventKey}`, without, trace);
+    }
+  }
+  return outcome;
+}
+
 function summarizeSweep(
   name: string,
   mutatedAssets: number,
@@ -353,44 +403,20 @@ function summarizeSweep(
   const afterArtifact = { pipeline: afterPipeline };
   const { violations, checkedAssetCount } = detectMonotonicityViolations(beforeArtifact, afterArtifact);
   const beforeById = new Map(beforePipeline.evaluatedSet.assets.map((asset) => [asset.assetId, asset]));
-  const scoreRises: string[] = [];
-  const preCapRises: string[] = [];
+  const outcome: SweepOutcome = {
+    name, mutatedAssets, checkedAssets: checkedAssetCount,
+    scoreRises: [], preCapRises: [], inheritableRises: [], newQuarantines: [], violations,
+  };
   for (const afterAsset of afterPipeline.evaluatedSet.assets) {
     const beforeAsset = beforeById.get(afterAsset.assetId);
-    if (!beforeAsset) continue;
-    if (
-      beforeAsset.trace.finalScore !== null &&
-      afterAsset.trace.finalScore !== null &&
-      afterAsset.trace.finalScore > beforeAsset.trace.finalScore + 1e-6
-    ) {
-      scoreRises.push(
-        `${afterAsset.assetId}:${beforeAsset.trace.finalScore}->${afterAsset.trace.finalScore}`,
-      );
-    }
-    if (
-      beforeAsset.trace.preCapScore !== null &&
-      afterAsset.trace.preCapScore !== null &&
-      afterAsset.trace.preCapScore > beforeAsset.trace.preCapScore + 1e-6
-    ) {
-      preCapRises.push(
-        `${afterAsset.assetId}:${beforeAsset.trace.preCapScore.toFixed(4)}->${afterAsset.trace.preCapScore.toFixed(4)}`,
-      );
-    }
+    if (beforeAsset) recordRises(outcome, afterAsset.assetId, beforeAsset.trace, afterAsset.trace);
   }
   const beforeQuarantines = new Set(beforePipeline.quarantines.map((q) => q.assetId));
-  const newQuarantines = afterPipeline.quarantines
+  outcome.newQuarantines = afterPipeline.quarantines
     .map((q) => q.assetId)
     .filter((assetId) => !beforeQuarantines.has(assetId))
     .sort();
-  return {
-    name,
-    mutatedAssets,
-    checkedAssets: checkedAssetCount,
-    scoreRises,
-    preCapRises,
-    newQuarantines,
-    violations,
-  };
+  return outcome;
 }
 
 function runNegativeSelfTest(
@@ -709,10 +735,11 @@ function sliceFixedInput(
 }
 
 function buildBindingIncidentFixedInput(
+  distribution: Distribution,
   incidentChainsByAssetId: ReadonlyMap<string, ReadonlySet<string>>,
   subsetIds: ReadonlySet<string>,
 ): SafetyScoreV9CompilerInput {
-  const base = buildMultiChainFullRegistryInput();
+  const base = buildMultiChainFullRegistryInput(distribution);
   const nextChainCirculatingById: Record<string, Record<string, { current: number }>> = {
     ...base.chainCirculatingById,
   };
@@ -746,7 +773,7 @@ function buildBindingIncidentFixedInput(
     const perIncident = Math.round(incidentBudget / incidentList.length);
     for (const chain of incidentList) rows[chain] = { current: perIncident };
     const remaining = 10_000_000 - perIncident * incidentList.length;
-    if (nativeChains.length > 0 && otherBridgedChains.length > 0) {
+    if (distribution === "skewed" && nativeChains.length > 0 && otherBridgedChains.length > 0) {
       const nativeBudget = Math.round(remaining * 0.75);
       const bridgedBudget = remaining - nativeBudget;
       const perNative = Math.round(nativeBudget / nativeChains.length);
@@ -780,16 +807,53 @@ async function main(): Promise<void> {
   });
   if (writeCliHelpIfRequested(values, USAGE)) return;
 
-  const captureInput =
-    typeof values.capture === "string"
-      ? loadCaptureInput(String(values.capture))
-      : {
-          fixedInput: buildMultiChainFullRegistryInput(),
-          transferMaterialityGeneration: null,
-          laneIncidentCertificates: undefined,
-          laneEmitterDescriptors: undefined,
-        };
+  const sweeps: SweepOutcome[] = [];
+  const capture = typeof values.capture === "string" ? loadCaptureInput(values.capture) : null;
+  const distributions: Distribution[] = capture ? ["skewed"] : ["skewed", "uniform"];
+  for (const distribution of distributions) {
+    const input = capture ?? {
+      fixedInput: buildMultiChainFullRegistryInput(distribution),
+      transferMaterialityGeneration: null,
+      laneIncidentCertificates: undefined,
+      laneEmitterDescriptors: undefined,
+    };
+    for (const sweep of await runSweeps(input, distribution)) {
+      sweeps.push({ ...sweep, name: capture ? sweep.name : `${distribution}/${sweep.name}` });
+    }
+  }
+  const clockSec = capture?.fixedInput.clockSec ?? deriveSweepClockSec();
+  const failures = sweeps.filter(
+    (s) => s.scoreRises.length > 0 || s.preCapRises.length > 0 || s.inheritableRises.length > 0 || s.newQuarantines.length > 0 || s.violations.length > 0,
+  );
+  if (values.json === true) {
+    process.stdout.write(`${JSON.stringify({ clockSec, sweeps, negativeSelfTest: "passed" }, null, 2)}\n`);
+  } else {
+    for (const s of sweeps) {
+      const routeDetail = s.mutatedRoutes === undefined ? "" : ` routes=${s.mutatedRoutes}`;
+      process.stdout.write(
+        `${s.name}: mutated=${s.mutatedAssets}${routeDetail} checked=${s.checkedAssets} scoreRises=${s.scoreRises.length} preCapRises=${s.preCapRises.length} inheritableRises=${s.inheritableRises.length} newQuarantines=${s.newQuarantines.length} violations=${s.violations.length}\n`,
+      );
+      if (s.scoreRises.length > 0) process.stderr.write(`  scoreRises: ${s.scoreRises.slice(0, 15).join(", ")}\n`);
+      if (s.preCapRises.length > 0) process.stderr.write(`  preCapRises: ${s.preCapRises.slice(0, 15).join(", ")}\n`);
+      if (s.inheritableRises.length > 0) process.stderr.write(`  inheritableRises: ${s.inheritableRises.slice(0, 15).join(", ")}\n`);
+      if (s.newQuarantines.length > 0) process.stderr.write(`  newQuarantines: ${s.newQuarantines.join(", ")}\n`);
+      for (const v of s.violations.slice(0, 15)) {
+        process.stderr.write(`  violation ${v.assetId}: ${v.scoreBefore}->${v.scoreAfter} [${v.witnesses.map((w) => w.code).join(",")}]\n`);
+      }
+    }
+    process.stdout.write("negative-self-test: passed (caught removed-evidence rise, mismatched fixedInput, missing evaluatedSet)\n");
+  }
+  if (failures.length > 0) {
+    throw new Error(
+      `V9 monotonicity sweep failed in ${failures.map((f) => f.name).join(", ")}`,
+    );
+  }
+}
 
+async function runSweeps(
+  captureInput: ReturnType<typeof loadCaptureInput>,
+  distribution: Distribution,
+): Promise<SweepOutcome[]> {
   const runCandidateOnInput = async (
     fixedInput: Readonly<SafetyScoreV9CompilerInput>,
     metaById?: Map<string, StablecoinMeta>,
@@ -821,7 +885,7 @@ async function main(): Promise<void> {
   const baseline = await runCandidate();
   runNegativeSelfTest(baseline);
 
-  const sweeps: SweepOutcome[] = [];
+  const sweeps: SweepOutcome[] = [sweepCommonModeEvidence(baseline)];
 
   // Sweep 1: Whole-profile bridge review expiry across all assets with bridgeRouteRisk
   const expired = cloneMetaMap((_id, meta) =>
@@ -896,9 +960,13 @@ async function main(): Promise<void> {
     checkedAssets: baseline.evaluatedSet.assets.length,
     scoreRises: [],
     preCapRises: [],
+    inheritableRises: [],
     newQuarantines: [],
     violations: [],
   };
+  // Consecutive rounds often exercise different routes on the same cohort.
+  // Reuse only the unchanged baseline for that exact fixed-input generation.
+  let slicedBaseline: typeof baseline | undefined;
   for (let routeIndex = 0; routeIndex < maxElmRoutes; routeIndex += 1) {
     const retiredByAssetId = new Map<string, string>();
     const roundMutated = cloneMetaMap((assetId, meta) => {
@@ -928,7 +996,10 @@ async function main(): Promise<void> {
         false,
       );
       const roundInput = sliceFixedInput(captureInput.fixedInput, closure);
-      const roundBaseline = await runCandidateOnInput(roundInput, undefined, true);
+      if (slicedBaseline?.fixedInput.baseInputGenerationId !== roundInput.baseInputGenerationId) {
+        slicedBaseline = await runCandidateOnInput(roundInput, undefined, true);
+      }
+      const roundBaseline = slicedBaseline;
       for (const assetId of retiredByAssetId.keys()) {
         const fullPreCap = baselinePreCapById.get(assetId);
         const slicedPreCap = roundBaseline.evaluatedSet.assets.find((a) => a.assetId === assetId)?.trace.preCapScore;
@@ -959,6 +1030,7 @@ async function main(): Promise<void> {
     };
     perRouteAggregate.scoreRises.push(...roundOutcome.scoreRises.map(tag));
     perRouteAggregate.preCapRises.push(...roundOutcome.preCapRises.map(tag));
+    perRouteAggregate.inheritableRises.push(...roundOutcome.inheritableRises.map(tag));
     perRouteAggregate.newQuarantines.push(...roundOutcome.newQuarantines);
     perRouteAggregate.violations.push(...roundOutcome.violations);
   }
@@ -989,7 +1061,7 @@ async function main(): Promise<void> {
     baseline.compiledFacts.assets,
     true,
   );
-  const bindingIncidentInput = buildBindingIncidentFixedInput(incidentChainsByAssetId, incidentClosure);
+  const bindingIncidentInput = buildBindingIncidentFixedInput(distribution, incidentChainsByAssetId, incidentClosure);
   const incidentBaseline = await runCandidateOnInput(bindingIncidentInput, undefined, false);
   const materialShareThreshold = V9_CANDIDATE_POLICY_V1.policy.semantic.materiality.deploymentMaterialSharePct / 100;
   const compromisedQuality = V9_CANDIDATE_POLICY_V1.policy.semantic.control.authorityLadder.compromised;
@@ -1038,31 +1110,48 @@ async function main(): Promise<void> {
   }
   sweeps.push(bindingExpirySweep, bindingRetiredSweep);
 
-  const failures = sweeps.filter(
-    (s) => s.scoreRises.length > 0 || s.preCapRises.length > 0 || s.newQuarantines.length > 0 || s.violations.length > 0,
-  );
-  if (values.json === true) {
-    process.stdout.write(`${JSON.stringify({ clockSec: captureInput.fixedInput.clockSec, sweeps, negativeSelfTest: "passed" }, null, 2)}\n`);
-  } else {
-    for (const s of sweeps) {
-      const routeDetail = s.mutatedRoutes === undefined ? "" : ` routes=${s.mutatedRoutes}`;
-      process.stdout.write(
-        `${s.name}: mutated=${s.mutatedAssets}${routeDetail} checked=${s.checkedAssets} scoreRises=${s.scoreRises.length} preCapRises=${s.preCapRises.length} newQuarantines=${s.newQuarantines.length} violations=${s.violations.length}\n`,
-      );
-      if (s.scoreRises.length > 0) process.stderr.write(`  scoreRises: ${s.scoreRises.slice(0, 15).join(", ")}\n`);
-      if (s.preCapRises.length > 0) process.stderr.write(`  preCapRises: ${s.preCapRises.slice(0, 15).join(", ")}\n`);
-      if (s.newQuarantines.length > 0) process.stderr.write(`  newQuarantines: ${s.newQuarantines.join(", ")}\n`);
-      for (const v of s.violations.slice(0, 15)) {
-        process.stderr.write(`  violation ${v.assetId}: ${v.scoreBefore}->${v.scoreAfter} [${v.witnesses.map((w) => w.code).join(",")}]\n`);
-      }
+  // Pair adjacent review dates across the inclusive UTC cutoff. Backdating
+  // one review by years can erase all historical overlap between the profile
+  // and its paths, leaving no prior effective tier to test.
+  const day = 86_400;
+  const cutoff = captureInput.fixedInput.clockSec - V9_REVIEW_EVIDENCE_MAX_AGE_SEC;
+  const firstCurrentDay = Math.ceil(cutoff / day);
+  const reviewDate = (expired: boolean) =>
+    new Date((firstCurrentDay - Number(expired)) * day * 1000).toISOString().slice(0, 10);
+  const oracleCohort = (scope?: "profile" | "applicability") => cloneMetaMap((_id, meta) => {
+    const profile = meta.oracleRisk;
+    if (!profile?.reviewedAt) return null;
+    const reviewedAt = reviewDate(scope === "applicability");
+    const paths = profile.paths?.map(path => path.applicability
+      ? { ...path, applicability: { ...path.applicability, reviewedAt } }
+      : path);
+    return { ...meta, oracleRisk: {
+      ...profile, reviewedAt: reviewDate(scope === "profile"),
+      ...(paths ? { paths } : {}),
+      ...(profile.branchApplicability ? { branchApplicability: { ...profile.branchApplicability, reviewedAt } } : {}),
+    } };
+  });
+  const current = oracleCohort();
+  const oracleBaseline = await runCandidate(current.metaById);
+  const controlBefore = new Map(oracleBaseline.evaluatedSet.assets.map(a => [a.assetId, a.scoreInput.pillars.control.score]));
+  for (const scope of ["profile", "applicability"] as const) {
+    const lapse = oracleCohort(scope);
+    const count = scope === "profile" ? current.mutatedCount : [...current.metaById.values()].filter(({ oracleRisk }) =>
+      oracleRisk?.reviewedAt && (oracleRisk.branchApplicability || oracleRisk.paths?.some(path => path.applicability)),
+    ).length;
+    const name = `oracle-${scope}-expiry`;
+    if (!count) throw new Error(`${name} found no reviewed profiles`);
+    const candidate = await runCandidate(lapse.metaById);
+    const result = summarizeSweep(name, count, oracleBaseline, candidate);
+    for (const asset of candidate.evaluatedSet.assets) {
+      const prior = controlBefore.get(asset.assetId);
+      const next = asset.scoreInput.pillars.control.score;
+      if (prior != null && next != null && next > prior) result.scoreRises.push(`${asset.assetId}:Control ${prior}->${next}`);
     }
-    process.stdout.write("negative-self-test: passed (caught removed-evidence rise, mismatched fixedInput, missing evaluatedSet)\n");
+    sweeps.push(result);
   }
-  if (failures.length > 0) {
-    throw new Error(
-      `V9 monotonicity sweep failed in ${failures.map((f) => f.name).join(", ")}`,
-    );
-  }
+
+  return sweeps;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {

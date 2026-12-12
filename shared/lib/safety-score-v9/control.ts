@@ -143,9 +143,12 @@ export function evaluateV9EconomicControl(args: EvaluateV9EconomicControlArgs): 
       throw new Error(`Safety Score v9 reason ${code} cannot describe ${pathKind}`);
     }
     const key = `${code}:${pathKind}:${path}:${controlKey ?? ""}`;
+    const lapsedTier = code === "unreviewed-oracle-profile" && path === "oracle"
+      ? args.oracle.lapsedAdverseTier : undefined;
     reasons.set(key, {
       code,
-      label: resolved.reason.publicLabel,
+      label: lapsedTier === undefined ? resolved.reason.publicLabel
+        : `The oracle review lapsed. The last adverse tier limits the unknown oracle score to ${policy.control.oracleTierQuality[lapsedTier]} without establishing current risk.`,
       critical: resolved.critical,
       pathKind,
       path,
@@ -473,12 +476,13 @@ function evaluateOraclePhase(context: ControlEvaluationContext): void {
     // Not-applicable is neutral rather than evidence of a strong control.
   } else if (oracle.status.applicability.state === "unresolved") {
     addReason("unresolved-oracle-branch-applicability", "local-component", "oracle");
+    if (oracle.lapsedAdverseTier) addReason("unreviewed-oracle-profile", "local-component", "oracle");
     if (retainedOracleTier !== null) {
       // Keep sibling uncertainty binding independently of the reviewed paths.
       // Components compete by minimum quality; they are not additive charges.
       components.push({
         componentKey: "oracle", kind: "oracle", posture: "opaque-or-unknown",
-        score: unknownQuality("control", resolveV9StatusCauses([oracle.status], facts.gaps).cause, policy), binding: true,
+        score: null, binding: true, // Priced with the other fallbacks in normalizeControlComponents.
         controlKeys: [], failureDomains: [],
       });
     }
@@ -780,7 +784,7 @@ function evaluateBridgePhase(context: ControlEvaluationContext): void {
 }
 
 function appendControlFallbacks(context: ControlEvaluationContext): void {
-  const { args, policy, facts, controlsByKey, components, reasons } = context;
+  const { args, facts, controlsByKey, components, reasons } = context;
   const fallbacks = [
     { kind: "mint", componentKey: "mint", posture: "unknown" },
     { kind: "oracle", componentKey: "oracle", posture: "opaque-or-unknown" },
@@ -803,15 +807,10 @@ function appendControlFallbacks(context: ControlEvaluationContext): void {
       }
     }
     if (!hasBindingGap) continue;
-    const cause = resolveV9StatusCauses(causeStatuses, facts.gaps).cause;
-    const anyBridgeLapsed =
-      args.bridge.lapsedReview === true ||
-      args.bridge.routes.some((route) => route.lapsedReview === true);
+    // Price once in normalizeControlComponents, after including the factor gaps.
     components.push({
       componentKey: fallback.componentKey, kind: fallback.kind, posture: fallback.posture,
-      score: fallback.kind === "bridge"
-        ? bridgeUnknownQuality(cause, anyBridgeLapsed, policy)
-        : unknownQuality("control", cause, policy),
+      score: null,
       binding: true, controlKeys: [], failureDomains: [], causeStatuses,
     });
   }
@@ -913,6 +912,11 @@ function normalizeControlComponents(
         : component.score,
       binding: excludedUnknown ? false : component.binding,
     };
+    // Preserve the ordinary cause, weight and posture. Only the unknown lane
+    // can be limited, never a separately supported current path.
+    if (component.componentKey === "oracle" && unknown && metadata.score !== null && args.oracle.lapsedAdverseTier) {
+      metadata.score = Math.min(metadata.score, context.policy.control.oracleTierQuality[args.oracle.lapsedAdverseTier]);
+    }
     const { causeStatuses: _causeStatuses, ...componentFacts } = component;
     const priced = Object.assign(componentFacts, metadata);
     if (priced.score === null) {

@@ -1,4 +1,5 @@
 import { LIVE_RESERVE_FRESHNESS_SEC } from "../../lib/live-reserve-policy";
+import { isEthenaStatusClockAdmissible, readNewestReserveTimestamp } from "../../lib/live-reserves/source-clocks";
 import type { ReserveSlice } from "@shared/types/reserves";
 import { ReserveSliceSchema } from "@shared/types/reserves";
 import { DEPENDENCY_TYPE_VALUES } from "@shared/types/dependency-types";
@@ -175,11 +176,12 @@ export function validateAdapterOutput(input: ValidationInput, options?: Validati
     ));
   }
   const sourceTimestamp = getFiniteMetadataNumber(input.metadata, "sourceTimestamp");
+  const newest = readNewestReserveTimestamp(input.metadata, options?.adapter?.key);
   const redemption = getMetadataObject(input.metadata, "redemption");
   const redemptionSourceTimestamp = getFiniteMetadataNumber(redemption ?? undefined, "sourceTimestamp");
   const futureTimestampWarning =
     validateFutureTimestamp(sourceTimestamp, "Upstream reserve source timestamp", now, options?.adapter) ??
-    validateFutureTimestamp(getFiniteMetadataNumber(input.metadata, "newestSourceTimestamp"), "Newest reserve component timestamp", now, options?.adapter) ??
+    validateFutureTimestamp(newest ?? null, "Newest reserve component timestamp", now, options?.adapter) ??
     validateFutureTimestamp(redemptionSourceTimestamp, "Redemption source timestamp", now, options?.adapter);
   if (futureTimestampWarning) {
     return { valid: false, warnings: [futureTimestampWarning] };
@@ -193,6 +195,16 @@ export function validateAdapterOutput(input: ValidationInput, options?: Validati
   if (input.metadata?.freshnessMode === "verified" && sourceTimestamp == null) {
     return { valid: false, warnings: [reserveFatalWarning("verified-freshness-missing-source-timestamp",
       `Live reserve output marked freshness as verified without sourceTimestamp${describeAdapter(options?.adapter)}`)] };
+  }
+  if (newest === null) {
+    return { valid: false, warnings: [reserveFatalWarning("invalid-source-timestamp",
+      `Newest reserve component timestamp is missing or inconsistent${describeAdapter(options?.adapter)}`)] };
+  }
+  const details = getMetadataDetails(input.metadata);
+  if (options?.adapter?.key === "ethena" && details?.backingTotalReconciliation === "reconciled"
+    && !isEthenaStatusClockAdmissible(details.issuerStatusTimestamp, now, now, options.maxSourceAgeSec)) {
+    return { valid: false, warnings: [reserveFatalWarning("invalid-source-timestamp",
+      "Ethena reconciliation lacks an admissible collateralization status clock")] };
   }
 
   const redemptionWarnings = validateRedemptionTelemetry(input.metadata, options?.adapter);
@@ -341,12 +353,12 @@ export function validateAdapterOutput(input: ValidationInput, options?: Validati
   if (maxSourceAgeSec != null && sourceTimestamp != null) {
     const ageSec = now - sourceTimestamp;
     if (ageSec > maxSourceAgeSec) {
-      warnings.push(
-        reserveDegradedWarning(
-          "stale-source-data",
-          `Upstream reserve source timestamp is ${ageSec}s old${adapterLabel} (max ${maxSourceAgeSec}s)`,
-        ),
-      );
+      const message = `Upstream reserve source timestamp is ${ageSec}s old${adapterLabel} (max ${maxSourceAgeSec}s)`;
+      // A republished expired split must not displace a newer verified composition.
+      if (options?.adapter?.key === "accountable" && input.metadata?.bucket === "exposure_split") {
+        return { valid: false, warnings: [...warnings, reserveFatalWarning("stale-source-data", message)] };
+      }
+      warnings.push(reserveDegradedWarning("stale-source-data", message));
     }
   } else if (maxSourceAgeSec != null && !policyIsUnverifiedOnly && freshnessMode !== "not-applicable") {
     warnings.push(
@@ -415,7 +427,6 @@ export function validateAdapterOutput(input: ValidationInput, options?: Validati
     }
 
     if (freshnessMode === "unverified") {
-      const details = getMetadataDetails(input.metadata);
       const freshnessSource = details?.freshnessSource;
       const freshnessReason = details?.freshnessReason;
       if (

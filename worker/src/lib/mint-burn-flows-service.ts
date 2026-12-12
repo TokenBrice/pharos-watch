@@ -605,7 +605,16 @@ function mintBurnDetailScopeChangedResponse(): Response {
   return jsonResponse({ error: "Mint/burn detail awaits refresh", reason: "publication-scope-changed" }, { status: 503, noStore: true });
 }
 
-export function cachedFlowFallbackResponse(cached: { value: string; updatedAt: number }): Response {
+function mintBurnWatermarkDeadline(body: Record<string, unknown>): number {
+  const window = isRecord(body.window) ? body.window : null;
+  const watermark = isRecord(window?.watermark) ? window.watermark : null;
+  return typeof watermark?.timestamp === "number" ? watermark.timestamp + MINT_BURN_WATERMARK_MAX_AGE_SEC : Infinity;
+}
+
+export function cachedFlowFallbackResponse(
+  cached: { value: string; updatedAt: number },
+  assessedAt = Math.floor(Date.now() / 1000),
+): Response {
   const parsed = readCachedJsonOr503<Record<string, unknown>>("mint-burn-flows", "mint-burn-flows", cached);
   if (!parsed.ok) {
     return parsed.response;
@@ -619,10 +628,7 @@ export function cachedFlowFallbackResponse(cached: { value: string; updatedAt: n
   )) {
     return mintBurnDetailScopeChangedResponse();
   }
-  const window = isRecord(parsed.data.window) ? parsed.data.window : null;
-  const watermark = isRecord(window?.watermark) ? window.watermark : null;
-  if (typeof watermark?.timestamp === "number"
-    && Math.floor(Date.now() / 1000) - watermark.timestamp > MINT_BURN_WATERMARK_MAX_AGE_SEC) {
+  if (assessedAt > mintBurnWatermarkDeadline(parsed.data)) {
     return jsonResponse({ error: "Mint/burn scan watermark is stale", reason: "scan-watermark-stale" }, { status: 503, noStore: true });
   }
   const timestamp = resolveCachedFlowFreshnessTimestamp(parsed.data, cached.updatedAt);
@@ -633,24 +639,33 @@ export function cachedFlowFallbackResponse(cached: { value: string; updatedAt: n
       ? "lookup_failed" : timestamp == null ? "missing" : "ok",
   };
 
-  return buildMintBurnFlowResponse(parsed.data, freshness).response;
+  return buildMintBurnFlowResponse(parsed.data, freshness, assessedAt).response;
 }
 
 /** All response paths age the flow clock and expose the same optional FTQ advisory. */
-function buildMintBurnFlowResponse(body: Record<string, unknown>, freshness: CronTimestampLookupResult) {
-  const headers = new Headers(
-    buildCronFreshnessHeaders(freshness, MINT_BURN_PUBLIC_FRESHNESS_MAX_AGE_SEC, CACHE_PROFILES.standard),
-  );
-  const freshnessMeta = buildCronFreshnessMeta(freshness, MINT_BURN_PUBLIC_FRESHNESS_MAX_AGE_SEC);
-  headers.set("X-Data-Freshness", freshnessMeta.status);
+function buildMintBurnFlowResponse(
+  body: Record<string, unknown>,
+  freshness: CronTimestampLookupResult,
+  assessedAt = Math.floor(Date.now() / 1000),
+) {
   const meta = isRecord(body._meta) ? body._meta : {};
   const dependencies = isRecord(meta.dependencies) ? meta.dependencies : null;
+  const ftq = dependencies?.[MINT_BURN_FTQ_DEPENDENCY_KEY];
+  const ftqDeadline = ftq === undefined ? Infinity
+    : isRecord(ftq) && ftq.status === "fresh" && typeof ftq.updatedAt === "number" && typeof ftq.freshBudgetSec === "number"
+      ? ftq.updatedAt + ftq.freshBudgetSec : assessedAt;
+  const cacheValidUntil = Math.min(ftqDeadline, mintBurnWatermarkDeadline(body));
+  const headers = new Headers(buildCronFreshnessHeaders(
+    freshness, MINT_BURN_PUBLIC_FRESHNESS_MAX_AGE_SEC, CACHE_PROFILES.standard, { assessedAt, cacheValidUntil },
+  ));
+  const freshnessMeta = buildCronFreshnessMeta(freshness, MINT_BURN_PUBLIC_FRESHNESS_MAX_AGE_SEC, assessedAt);
+  headers.set("X-Data-Freshness", freshnessMeta.status);
   const sync = isRecord(body.sync) ? body.sync : null;
   // Only aggregate payloads carry this typed dependency. Per-coin responses do
   // not acquire a market-wide classification warning.
   const classificationWarning = typeof sync?.classificationWarning === "string"
     ? sync.classificationWarning : typeof meta.warning === "string" ? meta.warning : null;
-  if (dependencies?.[MINT_BURN_FTQ_DEPENDENCY_KEY] && classificationWarning) {
+  if (ftq && classificationWarning) {
     const warning = classificationWarning.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
     headers.append("Warning", `199 - "${warning}"`);
   }
@@ -676,7 +691,7 @@ export async function finalizeMintBurnFlowResponse(
   freshness: CronTimestampLookupResult,
   publicationPolicy?: string,
   persist = true,
-  options?: { receiptClassificationFiltered: true },
+  options?: { receiptClassificationFiltered: true; assessedAt?: number },
 ): Promise<Response> {
   if (typeof body.stablecoinId === "string" && needsCurrentMintBurnReceiptClassification(body.stablecoinId)
     && !options?.receiptClassificationFiltered) return mintBurnDetailScopeChangedResponse();
@@ -684,7 +699,7 @@ export async function finalizeMintBurnFlowResponse(
   const { responseBody, response } = buildMintBurnFlowResponse({
     ...flowBody,
     ...(options?.receiptClassificationFiltered ? { receiptClassificationVersion: MINT_BURN_RECEIPT_CLASSIFICATION_VERSION } : {}),
-  }, freshness);
+  }, freshness, options?.assessedAt);
   const respondWithoutWrite = async (): Promise<Response> => {
     if (publicationPolicy !== undefined) {
       const current = await runWithOverloadRetry(() => prepareMintBurnPublicationPolicy(db).first<{ disabled_keys: string }>());

@@ -17,6 +17,9 @@ import {
 import { computeV9ResultDigest, projectCompactV9ScoreTrace } from "../safety-score-v9/trace";
 import {
   makeV9Pillar as pillar,
+  makeV9Pillars as pillars3,
+  makeV9HolderLoss,
+  makeV9PremiumInput as healthyInput,
   makeV9ProductionScoreInput,
   makeV9ScoringInput,
   makeV9Signal,
@@ -37,8 +40,6 @@ const POLICY = V9_CANDIDATE_POLICY_V1;
 const DIGEST = "a".repeat(64);
 const BUILD_DIGEST = "b".repeat(64);
 const BASE_ID = `report-cards-input:v1:${"c".repeat(64)}`;
-
-const pillars3 = (b: number, e = b, c = b) => ({ backing: pillar(b), exit: pillar(e), control: pillar(c) });
 
 function input(overrides: Partial<V9ProductionScoreInput> = {}): V9ProductionScoreInput {
   const identity = makeV9ProductionScoreInput().identity;
@@ -419,14 +420,8 @@ describe("simplified score limits", () => {
 });
 
 describe("source-bound realized holder loss", () => {
-  const occurredAt = "2024-01-01";
-  const occurredSec = Date.parse(occurredAt) / 1000;
-  const event = {
-    incidentId: "holder-loss", assetId: "loss-fixture", scope: { kind: "holder-exit" as const },
-    occurredAt, realizedHolderLossPct: 2.95,
-    primarySources: [{ label: "Executed holder haircut", url: "https://example.com/holder-loss", publishedAt: occurredAt }],
-    finding: "A mandatory withdrawal haircut reduced the whole holder claim.",
-  };
+  const event = makeV9HolderLoss("loss-fixture");
+  const occurredSec = Date.parse(event.occurredAt) / 1000;
   function lossScore(ageDays: number, events = [event]) {
     const fixture = input({ assetId: "loss-fixture", realizedHolderLossEvents: events });
     return scoreV9EvaluatedAsset({ ...fixture, identity: { ...fixture.identity, asOfSec: occurredSec + ageDays * 86_400 } }, POLICY);
@@ -944,21 +939,22 @@ describe("reserve concentration scope", () => {
   });
 });
 
-const premiumSignal = (kind: V9StructuralSignal["kind"], severity: V9StructuralSignal["severity"]): V9StructuralSignal => ({
-  kind, severity, reason: `${kind} ${severity} fixture`, failureDomainKeys: [], evidence: [],
-});
-
-function healthyInput(): V9ProductionScoreInput {
-  return makeV9ProductionScoreInput({
-    assetId: "usdt-tether", marketRank: 1, trackRecordMonths: 141,
-    identity: { ...makeV9ProductionScoreInput().identity, sourceGenerations: { dex: "dex:1", reserves: "reserves:1" } },
-    pillars: { backing: pillar(75), exit: pillar(75), control: pillar(75, { structuralSignals: [premiumSignal("centralized-mint", "low")] }) },
-  });
-}
-
 describe("Safety Score V9 USDT market-anchor premium", () => {
+  it.each([
+    [68, 82.27, 75, 74, 86], [74.499999, 74.499999, 74.499999, 74, 86],
+    [74.5, 74.5, 74.5, 75, 87], [74.500001, 74.500001, 74.500001, 75, 87],
+  ])("rounds the premium from raw quality for %d/%d/%d", (b, e, c, ordinary, published) => {
+    const h = healthyInput(b, e, c);
+    const trace = scoreAsset(h);
+    expect(trace).toMatchObject({
+      inheritableScore: ordinary, finalScore: published, finalGrade: published === 87 ? "A+" : "A",
+      scoreAdjustments: [{ scoreBefore: 74.5, scoreAfter: 86.5, publishedScoreBefore: ordinary, publishedScoreAfter: published }],
+    });
+    expect(scoreAsset({ ...h, marketRank: 2 })).toMatchObject({ finalScore: ordinary, scoreAdjustments: [] });
+  });
+
   it("publishes a healthy native USDT at the A+ floor without exporting the premium", () => {
-    const trace = scoreV9EvaluatedAsset(healthyInput(), POLICY);
+    const trace = scoreAsset(healthyInput());
     expect(trace).toMatchObject({
       finalScore: 87, inheritableScore: 75, finalGrade: "A+", preCapScore: 87, bindingCap: null,
       scoreAdjustments: [{
@@ -972,26 +968,25 @@ describe("Safety Score V9 USDT market-anchor premium", () => {
   it("adds the restored twelve-point premium without guaranteeing a grade band", () => {
     const h = healthyInput();
     h.pillars = { backing: pillar(56, { evidenceLevel: "limited" }), exit: pillar(75), control: pillar(75) };
-    const trace = scoreV9EvaluatedAsset(h, POLICY);
+    const trace = scoreAsset(h);
     expect(trace).toMatchObject({
       finalScore: 78, finalGrade: "B+", inheritableScore: 66,
       scoreAdjustments: [{ configuredPoints: 12, appliedPoints: 12, publishedScoreBefore: 66 }],
     });
     expect(projectV9DependencyScore(trace)).toBe(66);
-    expect(scoreV9EvaluatedAsset({ ...h, assetId: "non-premium-fixture" }, POLICY)).toMatchObject({ finalScore: 66, scoreAdjustments: [] });
+    expect(scoreAsset({ ...h, assetId: "non-premium-fixture" })).toMatchObject({ finalScore: 66, scoreAdjustments: [] });
   });
 
   it("preserves own-score rounding while applying the premium without cap relief", () => {
-    const h = healthyInput();
-    h.pillars = { backing: pillar(74.7481), exit: pillar(94.51), control: pillar(81.55, { structuralSignals: [premiumSignal("centralized-mint", "low")] }) };
+    const h = healthyInput(74.7481, 94.51, 81.55);
     h.peg.score = 99;
-    const trace = scoreV9EvaluatedAsset(h, POLICY);
+    const trace = scoreAsset(h);
     expect(trace.scoreAdjustments[0]).toMatchObject({ scoreBefore: 82.5364, scoreAfter: 94.5364, publishedScoreBefore: 83, publishedScoreAfter: 87 });
     expect(trace).toMatchObject({ inheritableScore: 83, finalScore: 87, bindingCap: null, caps: [] });
   });
 
   it("binds both the adjustment and non-inheritable score to the result identity", () => {
-    const trace = scoreV9EvaluatedAsset(healthyInput(), POLICY);
+    const trace = scoreAsset(healthyInput());
     const digest = computeV9ResultDigest([trace]);
     expect(computeV9ResultDigest([{ ...trace, scoreAdjustments: [] }])).not.toBe(digest);
     expect(computeV9ResultDigest([{ ...trace, inheritableScore: trace.finalScore }])).not.toBe(digest);
@@ -1012,41 +1007,46 @@ describe("Safety Score V9 USDT market-anchor premium", () => {
   ])("withholds the premium for %s", (_name, mutate) => {
     const h = healthyInput();
     mutate(h);
-    const trace = scoreV9EvaluatedAsset(h, POLICY);
+    const trace = scoreAsset(h);
     expect(trace.scoreAdjustments).toEqual([]);
     expect(trace.finalScore).not.toBe(87);
     expect(trace.inheritableScore).toBe(trace.finalScore);
   });
 
-  it("cannot bypass a realized holder-loss ceiling", () => {
+  it.each([[31, 49, 49], [630, 86, 75]])("cannot bypass a realized holder-loss ceiling at day %s", (age, cap, score) => {
     const h = healthyInput();
-    h.identity.asOfSec = Date.parse("2026-02-01") / 1000;
-    h.realizedHolderLossEvents = [{
-      incidentId: "premium-holder-loss", assetId: h.assetId, scope: { kind: "holder-exit" },
-      occurredAt: "2026-01-01", realizedHolderLossPct: 2,
-      primarySources: [{ label: "Holder haircut", url: "https://example.com/haircut", publishedAt: "2026-01-01" }],
-      finding: "A mandatory holder haircut was executed.",
-    }];
-    const trace = scoreV9EvaluatedAsset(h, POLICY);
+    const event = makeV9HolderLoss(h.assetId);
+    h.identity.asOfSec = Date.parse(event.occurredAt) / 1000 + age * 86_400;
+    h.realizedHolderLossEvents = [event];
+    const trace = scoreAsset(h);
     expect(trace.scoreAdjustments).toEqual([]);
-    expect(trace.bindingCap?.source).toBe("realized-holder-loss");
-    expect(trace.finalScore).toBe(49);
+    expect(trace.caps).toMatchObject([{ source: "realized-holder-loss", limit: cap, binding: score === cap }]);
+    expect(trace.finalScore).toBe(score);
+  });
+
+  it.each([[640, 87], [650, 88], [730, 100]])("keeps holder loss nonbinding at or above the premium maximum on day %s", (age, limit) => {
+    const h = healthyInput(80, 80, 80);
+    const event = makeV9HolderLoss(h.assetId);
+    h.identity.asOfSec = Date.parse(event.occurredAt) / 1000 + age * 86_400;
+    h.realizedHolderLossEvents = [event];
+    expect(scoreAsset(h)).toMatchObject({
+      finalScore: 87, inheritableScore: 80, preCapScore: 92, bindingCap: null,
+      caps: [{ source: "realized-holder-loss", limit, binding: false }],
+    });
   });
 
   it("lifts the current production-shaped healthy B+ base to the A+ floor", () => {
-    const h = healthyInput();
-    h.pillars = { backing: pillar(74.748258875), exit: pillar(73.88), control: pillar(81.55, { structuralSignals: [premiumSignal("centralized-mint", "low")] }) };
+    const h = healthyInput(74.748258875, 73.88, 81.55);
     h.peg.score = 99;
-    expect(scoreV9EvaluatedAsset(h, POLICY)).toMatchObject({
+    expect(scoreAsset(h)).toMatchObject({
       finalScore: 87, inheritableScore: 76, finalGrade: "A+",
       scoreAdjustments: [{ configuredPoints: 12, appliedPoints: 12, publishedScoreBefore: 76, publishedScoreAfter: 87 }],
     });
   });
 
   it("applies below the B+ floor with limited Control evidence and issuer opacity", () => {
-    const h = healthyInput();
-    h.pillars = { backing: pillar(60.22), exit: pillar(97.32), control: pillar(79, { evidenceLevel: "limited", structuralSignals: [premiumSignal("centralized-mint", "low")] }) };
-    const trace = scoreV9EvaluatedAsset(h, POLICY);
+    const h = healthyInput(60.22, 97.32, 79, "limited");
+    const trace = scoreAsset(h);
     const [adjustment] = trace.scoreAdjustments;
     expect(adjustment).toMatchObject({ kind: "market-anchor-longevity", configuredPoints: 12, appliedPoints: 12 });
     expect(adjustment!.publishedScoreBefore).toBeLessThan(75);

@@ -93,7 +93,7 @@ All claim responses use `Cache-Control: no-store`. `201` returns the plaintext t
 | 429 | `rate_limited` (`Retry-After: 60`) |
 | 503 | `rate_limiter_missing`, `rate_limit_unavailable`, `donations_ledger_invalid`, `safety_scores_unavailable`, `grade_unavailable`, `pepper_missing`, `issue_failed` |
 
-The `403 ineligible` body additionally returns `ledgerUpdatedAt` (Unix seconds), `qualifyingUsd` (number), and `countedAssets` (string array of counted stablecoin labels). A missing coin grade is unavailable, not a zero observation: if counted donations plus donations with unavailable grades could reach the threshold, the route returns `503 grade_unavailable` with `Retry-After: 60` instead of `403`. Published grades outside A/B do not count. Missing or held canonical accepted V9 publications return `503 safety_scores_unavailable`.
+The `403 ineligible` body additionally returns `ledgerUpdatedAt` (Unix seconds), `qualifyingUsd` (number), and `countedAssets` (string array of counted stablecoin labels). A missing coin grade is unavailable, not a zero observation: if counted donations plus donations with unavailable grades could reach the threshold, the route returns `503 grade_unavailable` with `Retry-After: 60` instead of `403`. Published grades outside A/B do not count. New claims and extensions require a current accepted Safety publication. Missing, held, invalid, future-dated or older-than-7,200-second publications return `503 safety_scores_unavailable`. At exactly 7,200 seconds the publication still qualifies. A retained letter on a current card remains authoritative.
 
 One key is issued per wallet, atomically with its `api_key_donor_claims` row. Existing claim lookup precedes grading: revoked, orphaned, no-expiry and non-donor-tier claims (for example a key an operator moved to a partner plan) answer before grades are read, and only an active expiring donor-tier key is graded for extension. Later grade changes never shorten an issued key, and re-signing never rotates it. For a lost key or record removal, message [@TokenBrice on Telegram](https://t.me/TokenBrice), with [@PharosWatch on X](https://x.com/PharosWatch) as secondary. An operator verifies the donating wallet before rotating a lost key. Claim outcome logs contain codes only, not signed messages, signatures, or wallet addresses.
 
@@ -455,6 +455,8 @@ The standalone redemption contract is described in [Redemption Backstops](./rede
 
 `/api/safety-grades` returns compact Safety Score availability rows from the same accepted publication, without an API key. The changed response adds `schemaVersion: 1`; each `grades[]` row carries `id`, nullable `score`, nullable `grade`, `ratingStatus`, optional `notRatedReason`, and nullable compact `partialEvidence`. `notRatedReason` carries the primary `V9ReasonCode` (for example `"tokenized-fund-not-graded"` on active tokenized funds) and is emitted only when `ratingStatus === "not-rated"` (rejected on non-NR rows by the strict schema). Compact partial metadata contains only `reasonCode`, `excludedPillars` and A/B `causes`, not full component/gap lists. Rated rows have a numeric score and letter grade; not-rated rows have null score and `"NR"`; pipeline-gap rows have null score and null grade. A partial rated result can omit one pillar. Technical availability is not an NR grade, a zero score or a historical downgrade. `methodologyVersion`, `asOfSec`, `updatedAt` and `publicationStatus` describe the same snapshot as the full cards. `X-Safety-Score-Status` is `current`, `held`, or `stale` once the publication exceeds `X-Safety-Score-Freshness-Budget` (7,200 seconds); see [Safety Score contract](./report-cards.md#api).
 
+Use the published `grade` for band-based decisions. A rated asset changes letter after two consecutive publications in the same new band. For example, an asset previously graded B that scores 59 displays **59 / B** on the first C reading. If it scores 58 next, it displays **58 / C**. Each score belongs to the publication served. A retained letter can occur in a current publication and is independent of a publication-wide hold. Changes into or out of NR or a pipeline gap take effect immediately. Schema 1 omits hold provenance. Read `cards[].gradeHold` on `/api/report-cards/v9` for the computed band and prior generation.
+
 ### Dependency graph
 
 [Graph contract](./dependency-map.md). Current response body `schemaVersion` is 2; path and operation ID remain `/api/dependency-graph/v1` and `dependencyGraphV1`. Nodes preserve published `ratingStatus`, nullable grade/score and compact partial metadata. Pipeline-gap is technical unavailability, not NR; null parent scores do not become zero or perfect support. Graph exposure still uses original admitted whole-asset weights. No alternate scoring authority or on-demand evaluator is introduced.
@@ -506,6 +508,8 @@ Since Mint/Burn v6.38, classification completeness is a separate axis. Coin `cla
 Mint/Burn v6.42 adds reviewed conditional range supply proof and retained range repair without changing this response shape. Accepted exact-range proof can resolve internal burns while retaining independent bridge/atomic/internal exclusions; missing proof or negative source-only residual leaves affected events unresolved. USYC requires a complete mint-free range, and proxy/delegate identities require implementation-era guards. Any window containing unresolved events or legacy unknown classification still publishes null net and withheld derived signals. Repaired recent windows can recover before longer windows; pruned hours require separately audited replay or must age out. Config/law changes withdraw scan coverage independently of expired raw/proof records. See [conditional range supply proof](./mint-burn-flows.md#conditional-range-supply-proof-v642).
 
 ## Chain Supply Availability
+
+`GET /api/chains` reports missing core members for the supply generation in `supplyCoverage.missingAssetIds`. They count toward exclusions without assigning supply to a chain. Reuse ends when the earliest underlying supply, quote, reference, session or Safety evidence changes state. A non-cacheable 503 carries a `reason` distinguishing an absent cache (`missing-cache`), a failed read (`cache-read-failed`) and a malformed payload.
 
 `GET /api/chains` readers must accept `null` for `globalTotalUsd`, `chainAttributedTotalUsd`, `unattributedTotalUsd`, `attributionDiscrepancyUsd`, `dominanceGeometryTotalUsd` and each chain's `dominanceShare`. Null means unavailable, not observed zero: global supply is null only when neither aggregate nor chain supply was observed, attribution is null without an observed chain current, residual/discrepancy/geometry are null unless both totals exist, and shares are null unless global supply is positive. Derived ratios and conservation claims require their observed totals. Published chain rows and optional `chainDetail` retain numeric observed totals. The shared PharosVille chains contract uses the same schema: external consumers must deploy null guards before a producer introduces null values.
 
@@ -747,8 +751,8 @@ Normalized issuer freeze, unfreeze, blacklist, and destruction events with optio
 
 ```json
 {
-  "currentVersion": "4.68",
-  "currentVersionLabel": "v4.68"
+  "currentVersion": "4.69",
+  "currentVersionLabel": "v4.69"
 }
 ```
 
@@ -776,7 +780,7 @@ Historical and active depeg incidents with constituent threshold-crossing counts
 
 ```json
 {
-  "currentVersion": "6.60"
+  "currentVersion": "6.61"
 }
 ```
 
@@ -814,7 +818,7 @@ Per-coin peg scores, reference evidence, coverage-aware recent metrics, and aggr
 
 ```json
 {
-  "currentVersion": "6.60"
+  "currentVersion": "6.61"
 }
 ```
 
@@ -1157,8 +1161,8 @@ Yield-bearing stablecoin rankings with safety, benchmark-aware context, and opti
 
 ```json
 {
-  "currentVersion": "8.65",
-  "methodologyVersion": "10.61"
+  "currentVersion": "8.66",
+  "methodologyVersion": "10.62"
 }
 ```
 
@@ -1176,7 +1180,7 @@ Machine-readable source-list manifest for every yield-bearing asset, including a
 
 ```json
 {
-  "methodologyVersion": "8.65"
+  "methodologyVersion": "8.66"
 }
 ```
 
@@ -1194,8 +1198,8 @@ Historical yield observations for a stablecoin, with optional publication/source
 
 ```json
 {
-  "currentVersion": "8.65",
-  "methodologyVersion": "8.65"
+  "currentVersion": "8.66",
+  "methodologyVersion": "8.66"
 }
 ```
 
@@ -1235,8 +1239,8 @@ Freshness threshold: 3600 s.
 
 ```json
 {
-  "currentVersion": "6.60",
-  "methodologyVersion": "6.60"
+  "currentVersion": "6.61",
+  "methodologyVersion": "6.61"
 }
 ```
 

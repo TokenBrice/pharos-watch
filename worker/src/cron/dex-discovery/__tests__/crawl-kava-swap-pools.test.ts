@@ -46,6 +46,16 @@ afterEach(() => {
 
 const ukavaUsdx = pool("ukava:usdx", "ukava", "532718097661", "usdx", "33684838465");
 
+async function crawlModule(moduleParams: ReturnType<typeof params>, poolsResponse: unknown) {
+  const fetchMock = mockFetch([
+    { match: KAVA_SWAP_PARAMS_URL, body: moduleParams },
+    { match: KAVA_SWAP_POOLS_URL, body: poolsResponse },
+  ], { requireMatch: true, strictUrl: true });
+  const stageContext = context();
+  const result = await crawlKavaSwapPoolsStage({ coinTargets: [target()], context: stageContext.value });
+  return { stageContext, result, fetchMock };
+}
+
 async function runRetryScenario() {
   const stageContext = context();
 
@@ -75,16 +85,10 @@ describe("Kava swap pool discovery", () => {
   it("queries active module params and stages USDX pool reserves", async () => {
     const ukavaUsdx = pool("ukava:usdx", "ukava", "532718097661", "usdx", "33684838465");
     const unrelatedPool = pool("uabc:ukava", "uabc", "1000", "ukava", "2000");
-    const fetchMock = mockFetch([
-      { match: KAVA_SWAP_PARAMS_URL, body: params([{ token_a: "ukava", token_b: "usdx" }, { token_a: "uabc", token_b: "ukava" }]) },
-      { match: KAVA_SWAP_POOLS_URL, body: { pools: [ukavaUsdx, unrelatedPool], pagination: { next_key: null, total: "2" } } },
-    ], { requireMatch: true, strictUrl: true });
-    const stageContext = context();
-
-    const result = await crawlKavaSwapPoolsStage({
-      coinTargets: [target()],
-      context: stageContext.value,
-    });
+    const { fetchMock, stageContext, result } = await crawlModule(
+      params([{ token_a: "ukava", token_b: "usdx" }, { token_a: "uabc", token_b: "ukava" }]),
+      { pools: [ukavaUsdx, unrelatedPool], pagination: { next_key: null, total: "2" } },
+    );
 
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(fetchMock.getHistory().map(({ url }) => url)).toEqual([KAVA_SWAP_PARAMS_URL, KAVA_SWAP_POOLS_URL]);
@@ -122,16 +126,7 @@ describe("Kava swap pool discovery", () => {
   });
 
   it("records a completed empty census when params and pool records are valid but no USDX pool exists", async () => {
-    mockFetch([
-      { match: KAVA_SWAP_PARAMS_URL, body: params() },
-      { match: KAVA_SWAP_POOLS_URL, body: { pools: [], pagination: { next_key: null, total: "0" } } },
-    ], { requireMatch: true, strictUrl: true });
-    const stageContext = context();
-
-    const result = await crawlKavaSwapPoolsStage({
-      coinTargets: [target()],
-      context: stageContext.value,
-    });
+    const { stageContext, result } = await crawlModule(params(), { pools: [], pagination: { next_key: null, total: "0" } });
 
     expect(result.providerChecks).toEqual([
       {
@@ -146,16 +141,7 @@ describe("Kava swap pool discovery", () => {
   });
 
   it("does not certify an empty census when the pools response is malformed", async () => {
-    mockFetch([
-      { match: KAVA_SWAP_PARAMS_URL, body: params() },
-      { match: KAVA_SWAP_POOLS_URL, body: { pools: null } },
-    ], { requireMatch: true, strictUrl: true });
-    const stageContext = context();
-
-    const result = await crawlKavaSwapPoolsStage({
-      coinTargets: [target()],
-      context: stageContext.value,
-    });
+    const { stageContext, result } = await crawlModule(params(), { pools: null });
 
     expect(result.providerChecks).toEqual([
       {
@@ -303,36 +289,21 @@ describe("Kava swap pool discovery", () => {
 
   it("degrades partial pages and inconsistent totals instead of certifying empty", async () => {
     for (const pagination of [{ next_key: "more", total: "0" }, { next_key: null, total: "1" }]) {
-      mockFetch([
-        { match: KAVA_SWAP_PARAMS_URL, body: params() },
-        { match: KAVA_SWAP_POOLS_URL, body: { pools: [], pagination } },
-      ], { requireMatch: true, strictUrl: true });
-      const stage = context();
-      const result = await crawlKavaSwapPoolsStage({ coinTargets: [target()], context: stage.value });
+      const { stageContext: stage, result } = await crawlModule(params(), { pools: [], pagination });
       expect(result.providerChecks).toEqual([{ chain: "kava", address: "usdx", provider: "kava-swap", status: "degraded" }]);
       expect(stage.pools).toEqual([]);
     }
   });
 
   it("does not stage or count a disabled USDX pair", async () => {
-    mockFetch([
-      { match: KAVA_SWAP_PARAMS_URL, body: params([]) },
-      { match: KAVA_SWAP_POOLS_URL, body: { pools: [pool("ukava:usdx", "ukava", "100", "usdx", "200")] } },
-    ], { requireMatch: true, strictUrl: true });
-    const stage = context();
-    const result = await crawlKavaSwapPoolsStage({ coinTargets: [target()], context: stage.value });
+    const { stageContext: stage, result } = await crawlModule(params([]), { pools: [pool("ukava:usdx", "ukava", "100", "usdx", "200")] });
     expect(result.providerChecks).toEqual([{ chain: "kava", address: "usdx", provider: "kava-swap", status: "success", observedPoolCount: 0 }]);
     expect(stage.pools).toEqual([]);
   });
 
   it("accepts reversed coin order but rejects a mismatched pool name", async () => {
     for (const [name, status] of [["ukava:usdx", "success"], ["uatom:usdx", "degraded"]] as const) {
-      mockFetch([
-        { match: KAVA_SWAP_PARAMS_URL, body: params() },
-        { match: KAVA_SWAP_POOLS_URL, body: { pools: [pool(name, "usdx", "200", "ukava", "100")] } },
-      ], { requireMatch: true, strictUrl: true });
-      const stage = context();
-      const result = await crawlKavaSwapPoolsStage({ coinTargets: [target()], context: stage.value });
+      const { stageContext: stage, result } = await crawlModule(params(), { pools: [pool(name, "usdx", "200", "ukava", "100")] });
       expect(result.providerChecks).toEqual([{
         chain: "kava", address: "usdx", provider: "kava-swap", status,
         ...(status === "success" ? { observedPoolCount: 1 } : {}),

@@ -1,12 +1,11 @@
 #!/usr/bin/env node
 
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import { runLocalTrustedGitleaks } from "../ci/run-gitleaks.ts";
 import { assertPinnedRuntime, readRuntimeVersions, type RuntimeVersions } from "../lib/runtime-guard.mts";
 import { computeReceiptOutcome, explainPrCheckReceipt, firstActionableError, writePrCheckReceipt, type PrCheckReceiptLeaf, type PrReceiptCheckout } from "../lib/pr-check-receipt.mts";
 import { buildPrStaticCheckPlan, createPrStaticLeafCommand, prStaticLeafArgs } from "./run-pr-static-checks.ts";
-import { localBin } from "../lib/local-bin.mts";
-import { parseVitestFileList, selectPrTestFiles } from "../lib/pr-test-selection.mts";
+import { collectPrTestPaths, selectPlanTestFiles } from "./run-pr-tests.ts";
 import { createPrTestPlan } from "../lib/pr-test-plan.mts";
 import { classifyChangedFiles, type DeployClassification } from "../ci/classify-deploy-changes.ts";
 import { selectChangedGeneratedArtifactIds } from "../ci/select-generated-artifacts.mts";
@@ -22,7 +21,7 @@ import {
   reportGateResult,
   type OutputWriter,
 } from "../lib/report-violations.mts";
-import { PR_DOC_COMMANDS, PR_LOCAL_V9_RESOURCE_COMMAND, PR_PREPARE_COMMANDS, buildPrLaneCommandArgs, getPrLane } from "../lib/pr-lanes.mts";
+import { PR_DOC_COMMANDS, PR_LOCAL_V9_RESOURCE_COMMAND, PR_PREPARE_COMMANDS, buildPrLaneCommandArgs, getPrLane, selectInlineDocCommands } from "../lib/pr-lanes.mts";
 import { parseStrictCliArgs, runDirectCli } from "../lib/cli-args.mjs";
 
 const DOC_CHECK_LANES = PR_DOC_COMMANDS.map((command) => command.id as PrCheckLane);
@@ -44,6 +43,7 @@ export type PrCheckLane =
   | "verified-doc-links"
   | "doc-sync"
   | "doc-ownership-invariants"
+  | "doc-artifacts"
   | "pr-static"
   | "pr-tests"
   | "v9-resource"
@@ -108,7 +108,7 @@ export function buildPrCheckPlan(
   lanes.push("classifier-smoke", "gitleaks");
 
   if (classification.docsOnly) {
-    return [...lanes, ...DOC_CHECK_LANES];
+    return [...lanes, ...selectInlineDocCommands(changedFiles).map((command) => command.id as PrCheckLane)];
   }
 
   lanes.push("pr-static", "pr-tests");
@@ -177,8 +177,9 @@ async function resolveBaseSha(
 
 export function createLaneCommand(
   lane: PrCheckLane,
-  { base, forwardedTestArgs, head, resolvedBaseSha }: {
+  { base, docCommands = PR_DOC_COMMANDS, forwardedTestArgs, head, resolvedBaseSha }: {
     base: string;
+    docCommands?: typeof PR_DOC_COMMANDS;
     forwardedTestArgs: readonly string[];
     head: string;
     resolvedBaseSha: string;
@@ -195,7 +196,7 @@ export function createLaneCommand(
     ? { ...getPrLane("static-compile").commands[0], id: "pr-static", args: ["run", "check:pr:static", "--"] }
     : lane === "v9-resource"
       ? PR_LOCAL_V9_RESOURCE_COMMAND
-      : (DOC_CHECK_LANES.includes(lane) ? PR_DOC_COMMANDS : getPrLane(
+      : (lane === "doc-artifacts" || DOC_CHECK_LANES.includes(lane) ? docCommands : getPrLane(
           ["classifier-smoke", "gitleaks"].includes(lane)
             ? "preflight"
             : lane === "pr-tests"
@@ -229,6 +230,7 @@ export function createLaneCommand(
     case "verified-doc-links":
     case "doc-sync":
     case "doc-ownership-invariants":
+    case "doc-artifacts":
       return withLane(command, { PR_BASE_SHA: resolvedBaseSha, PR_HEAD_SHA: head });
     case "pr-static":
     case "test-corpus-budget":
@@ -268,15 +270,6 @@ export function inspectPrReceiptCheckout(base: string, repoRoot = process.cwd())
   return { headSha, treeClean, baseRef: base, localBaseSha };
 }
 
-function selectPlanTestFiles(base: string, changedFiles: readonly string[], env: NodeJS.ProcessEnv): string[] {
-  // This is collection only, using the same dependency selector as test:pr.
-  // No assertions, gate commands or test partitions execute in plan mode.
-  const result = spawnSync(localBin("vitest"), ["list", "--changed", base, "--filesOnly"], { encoding: "utf8", env });
-  if (result.error) throw result.error;
-  if (result.status !== 0) throw new Error(`Vitest test selection failed: ${result.stderr}`);
-  return selectPrTestFiles(parseVitestFileList(result.stdout), undefined, changedFiles);
-}
-
 function expandStaticLeaves(
   commands: readonly PrCheckCommand[], changedFiles: readonly string[], base: string, head: string,
 ): PrCheckCommand[] {
@@ -300,7 +293,7 @@ export async function runPrChecks(
     runtimeVersions = readRuntimeVersions,
     inspectCheckout: inspect = (base, head) => inspectPrCheckout(base, head, repoRoot),
     inspectReceiptCheckout = (base) => inspectPrReceiptCheckout(base, repoRoot),
-    selectPlanTestFiles: selectTests = selectPlanTestFiles,
+    selectPlanTestFiles: selectTests = (base, files, env) => selectPlanTestFiles(base, files, env).files,
     runSecrets = runLocalTrustedGitleaks,
     writeReceipt = writePrCheckReceipt,
   }: RunPrChecksOptions = {},
@@ -380,7 +373,8 @@ export async function runPrChecks(
     const changedFiles = collectChangedFiles({ base: baseSha, head: headSha, cwd: repoRoot });
     const classification = classifyChangedFiles(changedFiles);
     const lanes = buildPrCheckPlan(changedFiles, classification, flags);
-    const context = { base: baseSha, forwardedTestArgs: flags.forwardedTestArgs, head: headSha, resolvedBaseSha: baseSha };
+    const docCommands = classification.docsOnly ? selectInlineDocCommands(changedFiles) : PR_DOC_COMMANDS;
+    const context = { base: baseSha, docCommands, forwardedTestArgs: flags.forwardedTestArgs, head: headSha, resolvedBaseSha: baseSha };
     const commands = expandStaticLeaves(lanes.map((lane) => createLaneCommand(lane, context)), changedFiles, baseSha, headSha);
     // Keep omissions explicit without inventing an executed parent static leaf.
     // The selected Pages lane stays required on GitHub when not opted into locally.
@@ -399,7 +393,8 @@ export async function runPrChecks(
       log(`[check:pr] Selected lanes: ${lanes.join(", ")}`);
       for (const command of commands) log(`[check:pr] ${command.lane}: ${command.cmd}`);
       if (lanes.includes("pr-tests")) {
-        const plan = createPrTestPlan(baseSha, selectTests(baseSha, changedFiles, env));
+        const testPaths = collectPrTestPaths(changedFiles, { cwd: repoRoot });
+        const plan = createPrTestPlan(baseSha, selectTests(baseSha, testPaths, env));
         log(`[check:pr] Selected test files (${plan.fileCount}):\n${plan.shards.flat().join("\n")}`);
         log(`[check:pr] CI partitions (${plan.shardCount}; local tests are unsharded): ${JSON.stringify(plan.shards)}`);
       } else log("[check:pr] Selected test files/partitions: none (docs-only).");

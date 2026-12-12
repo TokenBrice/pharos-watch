@@ -29,6 +29,11 @@ afterEach(() => {
 describe("computeDepegResolver", () => {
   const NOW_SEC = 1_779_984_600;
 
+  function freezeRunClock() {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW_SEC * 1000);
+  }
+
   function activeEvent(overrides: Partial<DdrEventDbRow> = {}): DdrEventDbRow & Record<string, unknown> {
     return {
       id: 42,
@@ -131,11 +136,17 @@ describe("computeDepegResolver", () => {
     });
   }
 
+  function activeEventReads(event: ReturnType<typeof activeEvent>) {
+    return [
+      queryRows("FROM depeg_events_with_provenance WHERE (provenance_audit_verdict", [event]),
+      queryRows("FROM depeg_events_with_provenance WHERE ended_at IS NULL", [event]),
+    ];
+  }
+
   /** The active-event read pair plus healthy DEWS, empty assessments and a writable cache. */
   function activeEventDb(event: DdrEventDbRow & Record<string, unknown>, extra: MockTableConfig[] = []): MockD1Database {
     return resolverDb([
-      queryRows("FROM depeg_events_with_provenance WHERE (provenance_audit_verdict", [event]),
-      queryRows("FROM depeg_events_with_provenance WHERE ended_at IS NULL", [event]),
+      ...activeEventReads(event),
       ...healthyDewsPublicationTables(),
       queryRows("FROM depeg_resolver_assessments"),
       ...extra,
@@ -261,8 +272,7 @@ describe("computeDepegResolver", () => {
     primarySafe = true,
     failure = new Error("review unavailable"),
   ) {
-    vi.useFakeTimers();
-    vi.setSystemTime(NOW_SEC * 1000);
+    freezeRunClock();
     const event = activeEvent({ started_at: NOW_SEC - 72 * 3600 });
     const { stores, sealed } = storesFor();
     const created: DdrSealedPublicPrediction[] = [];
@@ -286,8 +296,7 @@ describe("computeDepegResolver", () => {
       return makeDdrPublicationManifest({ publishedAt: NOW_SEC });
     });
     const db = resolverDb([
-      queryRows("FROM depeg_events_with_provenance WHERE (provenance_audit_verdict", [event]),
-      queryRows("FROM depeg_events_with_provenance WHERE ended_at IS NULL", [event]),
+      ...activeEventReads(event),
       ...(mode === "degraded" ? [{
         match: "FROM depeg_resolver_incident_event_links", rows: [],
         throwError: new Error("D1_ERROR: lineage query unavailable"),
@@ -398,8 +407,7 @@ describe("computeDepegResolver", () => {
   });
 
   it("publishes an unavailable lineage instead of a zero-size corpus when no training history was read", async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(NOW_SEC * 1000);
+    freezeRunClock();
     const { stores } = storesFor();
     const db = resolverDb([]);
 
@@ -426,14 +434,12 @@ describe("computeDepegResolver", () => {
     [false, true, "stablecoins-cache-unsafe"],
     [true, false, "depeg-pipeline-unhealthy"],
   ] as const)("preallocates a DDR run and defers locks when cacheSafe=%s pipelineHealthy=%s", async (cacheSafe, pipelineHealthy, reason) => {
-    vi.useFakeTimers();
-    vi.setSystemTime(NOW_SEC * 1000);
+    freezeRunClock();
     const event = activeEvent();
     const { stores } = storesFor();
     stores.closeRecoveredPreLockIncidents = vi.fn(async () => 30);
     const db = resolverDb([
-      queryRows("FROM depeg_events_with_provenance WHERE (provenance_audit_verdict", [event]),
-      queryRows("FROM depeg_events_with_provenance WHERE ended_at IS NULL", [event]),
+      ...activeEventReads(event),
     ]);
 
     const result = await runResolver(db, stores, { ddrRunId: undefined, stablecoinsCacheSafe: cacheSafe, depegPipelineHealthy: pipelineHealthy });
@@ -462,8 +468,7 @@ describe("computeDepegResolver", () => {
   });
 
   it("preserves cached rows as stale when scheduler health is degraded", async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(NOW_SEC * 1000);
+    freezeRunClock();
     const event = activeEvent();
     const { stores } = storesFor();
     const previousSnapshot = buildDdrResponse({
@@ -488,8 +493,7 @@ describe("computeDepegResolver", () => {
       degradedReason: "previous-context-failure",
     };
     const db = resolverDb([
-      queryRows("FROM depeg_events_with_provenance WHERE (provenance_audit_verdict", [event]),
-      queryRows("FROM depeg_events_with_provenance WHERE ended_at IS NULL", [event]),
+      ...activeEventReads(event),
       queryRows("FROM cache WHERE key = ?", [
         {
           key: "depeg-resolver:snapshot",
@@ -521,13 +525,11 @@ describe("computeDepegResolver", () => {
   });
 
   it("publishes degraded empty rows when context loading cannot use stablecoins cache", async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(NOW_SEC * 1000);
+    freezeRunClock();
     const event = activeEvent();
     const { stores } = storesFor();
     const db = resolverDb([
-      queryRows("FROM depeg_events_with_provenance WHERE (provenance_audit_verdict", [event]),
-      queryRows("FROM depeg_events_with_provenance WHERE ended_at IS NULL", [event]),
+      ...activeEventReads(event),
       queryRows("FROM cache WHERE key = ?"),
       queryRows("INSERT INTO cache"),
     ]);
@@ -548,13 +550,11 @@ describe("computeDepegResolver", () => {
   });
 
   it("falls back to degraded empty rows when prior snapshot cache read fails", async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(NOW_SEC * 1000);
+    freezeRunClock();
     const event = activeEvent();
     const { stores } = storesFor();
     const db = resolverDb([
-      queryRows("FROM depeg_events_with_provenance WHERE (provenance_audit_verdict", [event]),
-      queryRows("FROM depeg_events_with_provenance WHERE ended_at IS NULL", [event]),
+      ...activeEventReads(event),
       { match: "FROM cache WHERE key = ?", throwError: new Error("cache unavailable"), rows: [] },
       queryRows("INSERT INTO cache"),
     ]);
@@ -569,8 +569,7 @@ describe("computeDepegResolver", () => {
   });
 
   it("seals a backstop-eligible insufficient-signal incident as a no-call before publication", async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(NOW_SEC * 1000);
+    freezeRunClock();
     const event = activeEvent({ started_at: NOW_SEC - 72 * 3600 });
     const { stores, sealed } = storesFor();
     const db = activeEventDb(event);
@@ -595,8 +594,7 @@ describe("computeDepegResolver", () => {
   });
 
   it("publishes first-sealed rows with manifest payload hashes matching sealed rows", async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(NOW_SEC * 1000);
+    freezeRunClock();
     const event = activeEvent({ started_at: NOW_SEC - 72 * 3600 });
     const { stores, sealed } = storesFor();
     let created: typeof sealed | null = null;
@@ -712,8 +710,7 @@ describe("computeDepegResolver", () => {
   });
 
   it("marks the public snapshot degraded when the manifest write fails after sealing", async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(NOW_SEC * 1000);
+    freezeRunClock();
     const event = activeEvent({ started_at: NOW_SEC - 72 * 3600 });
     const { stores, sealed } = storesFor();
     let created: typeof sealed | null = null;
@@ -755,8 +752,7 @@ describe("computeDepegResolver", () => {
   });
 
   it("projects first-published sealed no-calls as invalidated when errata exist", async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(NOW_SEC * 1000);
+    freezeRunClock();
     const event = activeEvent();
     const { stores, sealed } = storesFor();
     stores.loadSealedPublicPredictions = vi.fn(async () => [sealed]);
@@ -819,8 +815,7 @@ describe("computeDepegResolver", () => {
   });
 
   it("degrades instead of finalizing an errata-free manifest when the errata read fails", async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(NOW_SEC * 1000);
+    freezeRunClock();
     const event = activeEvent();
     const { stores, sealed } = storesFor();
     stores.loadSealedPublicPredictions = vi.fn(async () => [sealed]);
@@ -856,8 +851,7 @@ describe("computeDepegResolver", () => {
   });
 
   it("uses durable pending promotion outcome time for late confirmation locks", async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(NOW_SEC * 1000);
+    freezeRunClock();
     const event = activeEvent({
       started_at: NOW_SEC - 73 * 3600,
       confirmation_sources: "dex:curve+dex:uniswap",
@@ -866,8 +860,7 @@ describe("computeDepegResolver", () => {
     const confirmationAt = NOW_SEC - 1_200;
     const { stores } = storesFor();
     const db = resolverDb([
-      queryRows("FROM depeg_events_with_provenance WHERE (provenance_audit_verdict", [event]),
-      queryRows("FROM depeg_events_with_provenance WHERE ended_at IS NULL", [event]),
+      ...activeEventReads(event),
       queryRows("FROM depeg_pending_outcomes", [
         {
           stablecoin_id: "lane-b-test",
@@ -902,8 +895,7 @@ describe("computeDepegResolver", () => {
   });
 
   it("leaves a promoted lock unsealed when the pending-outcome clock read fails", async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(NOW_SEC * 1000);
+    freezeRunClock();
     // Backstop crossed five minutes ago: inside the on-time grace window, so a
     // default verdict would be the fabricated `on_time`.
     const event = activeEvent({
@@ -922,8 +914,7 @@ describe("computeDepegResolver", () => {
       // Training-history reads also join `depeg_pending_outcomes`; keep them on
       // their own empty fixture so only the promotion-clock read fails.
       queryRows("pharos:ddr-training-history"),
-      queryRows("FROM depeg_events_with_provenance WHERE (provenance_audit_verdict", [event]),
-      queryRows("FROM depeg_events_with_provenance WHERE ended_at IS NULL", [event]),
+      ...activeEventReads(event),
       {
         match: "FROM depeg_pending_outcomes",
         rows: [
@@ -958,6 +949,23 @@ describe("computeDepegResolver", () => {
     });
   });
 
+  function lockRun() {
+    return {
+      confirmationTimingUnknownEventIds: new Set<number>(),
+      nowSec: NOW_SEC,
+      ddrRunId: "ddr:quarter-hour:1779984600:test",
+      runAt: NOW_SEC,
+    };
+  }
+
+  function singleIncident(row: DdrRow, incident: DdrCanonicalIncident) {
+    return {
+      rows: [row],
+      activeEventById: new Map([[42, activeEvent({ started_at: row.startedAt })]]),
+      incidentsByEventId: new Map([[42, incident]]),
+    };
+  }
+
   it("seals a policy-eligible prediction with canonical row hash metadata", async () => {
     const row = resolverRow();
     const incident = canonicalIncident();
@@ -973,14 +981,9 @@ describe("computeDepegResolver", () => {
     const result = await sealEligibleLocks({
       stores,
       db,
-      rows: [row],
-      activeEventById: new Map([[42, activeEvent({ started_at: row.startedAt })]]),
-      incidentsByEventId: new Map([[42, incident]]),
+      ...singleIncident(row, incident),
       existingSealed: [],
-      confirmationTimingUnknownEventIds: new Set(),
-      nowSec: NOW_SEC,
-      ddrRunId: "ddr:quarter-hour:1779984600:test",
-      runAt: NOW_SEC,
+      ...lockRun(),
     });
 
     const sealInput = stores.sealPublicPrediction.mock.calls[0]?.[1];
@@ -1040,10 +1043,7 @@ describe("computeDepegResolver", () => {
       ]),
       incidentsByEventId: new Map([[42, incident]]),
       existingSealed: [],
-      confirmationTimingUnknownEventIds: new Set(),
-      nowSec: NOW_SEC,
-      ddrRunId: "ddr:quarter-hour:1779984600:test",
-      runAt: NOW_SEC,
+      ...lockRun(),
     });
 
     const sealInput = stores.sealPublicPrediction.mock.calls[0]?.[1];
@@ -1086,14 +1086,9 @@ describe("computeDepegResolver", () => {
     const result = await sealEligibleLocks({
       stores,
       db,
-      rows: [row],
-      activeEventById: new Map([[42, activeEvent({ started_at: row.startedAt })]]),
-      incidentsByEventId: new Map([[42, incident]]),
+      ...singleIncident(row, incident),
       existingSealed: [],
-      confirmationTimingUnknownEventIds: new Set(),
-      nowSec: NOW_SEC,
-      ddrRunId: "ddr:quarter-hour:1779984600:test",
-      runAt: NOW_SEC,
+      ...lockRun(),
     });
 
     expect(result).toMatchObject({ lockedCount: 0, noCallCount: 0, pendingCount: 1 });
@@ -1163,10 +1158,7 @@ describe("computeDepegResolver", () => {
         [43, noCallIncident],
       ]),
       existingSealed: [],
-      confirmationTimingUnknownEventIds: new Set(),
-      nowSec: NOW_SEC,
-      ddrRunId: "ddr:quarter-hour:1779984600:test",
-      runAt: NOW_SEC,
+      ...lockRun(),
     });
 
     expect(result.lockedCount).toBe(1);
@@ -1212,14 +1204,9 @@ describe("computeDepegResolver", () => {
     const result = await sealEligibleLocks({
       stores,
       db,
-      rows: [row],
-      activeEventById: new Map([[42, activeEvent({ started_at: row.startedAt })]]),
-      incidentsByEventId: new Map([[42, incident]]),
+      ...singleIncident(row, incident),
       existingSealed: [existing],
-      confirmationTimingUnknownEventIds: new Set(),
-      nowSec: NOW_SEC,
-      ddrRunId: "ddr:quarter-hour:1779984600:test",
-      runAt: NOW_SEC,
+      ...lockRun(),
     });
 
     expect(result.lockedCount).toBe(0);
@@ -1230,8 +1217,7 @@ describe("computeDepegResolver", () => {
   });
 
   it("quarantines a genuine canonical identity mismatch and completes publication for the remaining asset", async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(NOW_SEC * 1000);
+    freezeRunClock();
     const startedAt = NOW_SEC - 72 * 3600;
     const events = [
       activeEvent({ started_at: startedAt }),
@@ -1272,8 +1258,7 @@ describe("computeDepegResolver", () => {
   });
 
   it("alerts once per newly quarantined event id and never re-alerts the same id", async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(NOW_SEC * 1000);
+    freezeRunClock();
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
 
     const quarantiningStores = (eventIds: number[]) => {

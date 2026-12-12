@@ -125,6 +125,12 @@ import { handleBackfillDEWS } from "../backfill-dews";
 
 stubCryptoForAuth();
 
+function backfill(db: D1Database, request?: Request) {
+  return handleBackfillDEWS({
+    db, url: makeApiUrl(request?.url ?? "/api/backfill-dews"), trustedAdmin: true, ...(request && { request }),
+  });
+}
+
 function dexClock(asOfSec: number): string {
   const clock = { asOfSec, maxObservationAgeSec: 3600 };
   return JSON.stringify({ "24h": summarizeDexVolumeWindow([], "24h", clock).availability, "7d": summarizeDexVolumeWindow([], "7d", clock).availability });
@@ -159,7 +165,7 @@ describe("handleBackfillDEWS", () => {
       signals: {},
     }) as DEWSResult);
     try {
-      const response = await handleBackfillDEWS({ db, url: makeApiUrl("/api/backfill-dews"), trustedAdmin: true });
+      const response = await backfill(db);
       const body = await readJsonResponse<{
         summary: { totalEvents: number; evaluableEvents: number; excludedEvents: number; partialEvents: number; truePositives: number; tpRate: string | null };
         events: Array<{ stablecoinId: string; predicted: boolean | null; evaluation: { availability: string; evaluatedPreDepegDays: number; reasons: string[] } }>;
@@ -188,7 +194,7 @@ describe("handleBackfillDEWS", () => {
       { match: "FROM supply_history", rows: [] },
       { match: "FROM dex_liquidity_history", rows: [] },
     ]);
-    const response = await handleBackfillDEWS({ db, url: makeApiUrl("/api/backfill-dews"), trustedAdmin: true });
+    const response = await backfill(db);
     const body = await readJsonResponse<{
       summary: { evaluableEvents: number; excludedEvents: number; tpRate: string | null };
     }>(response, 200);
@@ -306,7 +312,7 @@ describe("handleBackfillDEWS", () => {
       insert.run(evaluation, 200, 80, current, dexClock(evaluation));
       insert.run(evaluation - 7 * 86400, 100, 73, historical, dexClock(evaluation - 7 * 86400));
       insert.run(evaluation - 6 * 86400, 9999, 90, current, dexClock(evaluation + 1));
-      const response = await handleBackfillDEWS({ db, url: makeApiUrl("/api/backfill-dews"), trustedAdmin: true });
+      const response = await backfill(db);
       expect(response.status).toBe(200);
       expect(computeHistoricalDEWS).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
         liquidityScore: 80, liquidityScore7dAgo: 73, tvlCurrent: 200, tvl7dAgo,
@@ -320,7 +326,7 @@ describe("handleBackfillDEWS", () => {
     const db = mockD1();
     const request = makeApiRequest("/api/backfill-dews?repair=refresh-current", { adminKey: "secret" });
 
-    const response = await handleBackfillDEWS({ db, url: makeApiUrl(request.url), trustedAdmin: true, request });
+    const response = await backfill(db, request);
     const body = (await readJsonResponse(response, 405)) as { error: string };
     expect(body.error).toContain("dry-run=true");
   });
@@ -329,7 +335,7 @@ describe("handleBackfillDEWS", () => {
     const db = mockD1();
     const request = makeApiRequest("/api/backfill-dews?repair=refresh-current&dry-run=true", { adminKey: "secret" });
 
-    const response = await handleBackfillDEWS({ db, url: makeApiUrl(request.url), trustedAdmin: true, request });
+    const response = await backfill(db, request);
     const body = (await readJsonResponse(response, 200)) as {
       repair: string;
       dryRun: boolean;
@@ -358,7 +364,7 @@ describe("handleBackfillDEWS", () => {
       method: "POST",
     });
 
-    const response = await handleBackfillDEWS({ db, url: makeApiUrl(request.url), trustedAdmin: true, request });
+    const response = await backfill(db, request);
     const body = (await readJsonResponse(response, 200)) as {
       repair: string;
       dryRun: boolean;
@@ -408,7 +414,7 @@ describe("handleBackfillDEWS", () => {
       { adminKey: "secret" },
     );
 
-    const response = await handleBackfillDEWS({ db, url: makeApiUrl(request.url), trustedAdmin: true, request });
+    const response = await backfill(db, request);
     const body = (await readJsonResponse(response, 200)) as {
       repair: string;
       dryRun: boolean;
@@ -470,7 +476,7 @@ describe("handleBackfillDEWS", () => {
       method: "POST",
     });
 
-    const response = await handleBackfillDEWS({ db, url: makeApiUrl(request.url), trustedAdmin: true, request });
+    const response = await backfill(db, request);
     const body = (await readJsonResponse(response, 200)) as {
       repair: string;
       dryRun: boolean;
@@ -512,13 +518,13 @@ describe("historical reconstruction evidence boundaries", () => {
         insert.run(at, at + 1200, JSON.stringify({ onset, latest: { basis: "peer-relative", observedAt: at + 900,
           price: 1.02, pegReference: 1.1, bps: -727 } }));
       }
-      const response = await handleBackfillDEWS({ db, url: makeApiUrl("/api/backfill-dews"), trustedAdmin: true });
+      const response = await backfill(db);
       expect(await readJsonResponse(response, 200)).toMatchObject({
         summary: { totalEvents: 1, excludedTargets: { onsetUnavailable: 1 } },
         events: [{ stablecoinId: "eurc-circle", startedAt: start }],
       });
       sqlite.exec("ALTER TABLE depeg_events DROP COLUMN peer_basis_json");
-      const legacy = await handleBackfillDEWS({ db, url: makeApiUrl("/api/backfill-dews"), trustedAdmin: true });
+      const legacy = await backfill(db);
       expect(await readJsonResponse(legacy, 200)).toMatchObject({ summary: { totalEvents: 0,
         excludedTargets: { onsetUnavailable: 2 } } });
     } finally {
@@ -561,7 +567,7 @@ describe("historical reconstruction evidence boundaries", () => {
         insertLiquidity.run(eventDay - d * 86_400, 750_000, 80, dexClock(eventDay - d * 86_400));
       }
 
-      const response = await handleBackfillDEWS({ db, url: makeApiUrl("/api/backfill-dews"), trustedAdmin: true });
+      const response = await backfill(db);
       expect(response.status).toBe(200);
       const body = await readJsonResponse<{
         summary: { truePositives: number; tpRate: string | null; avgLeadTimeDays: number | null };
@@ -677,15 +683,12 @@ describe("DEWS history repair", () => {
     sqlite.prepare(
       "INSERT INTO stress_signals (stablecoin_id, computed_at, score, band, signals_json) VALUES (?, ?, ?, ?, ?)",
     ).run("usdt-tether", 1_775_700_000, 25, "WATCH", signalsJson);
-    sqlite.prepare(
+    const insertHistory = sqlite.prepare(
       "INSERT INTO stress_signal_history (stablecoin_id, snapshot_date, score, band, signals_json) VALUES (?, ?, ?, ?, ?)",
-    ).run("usdt-tether", 1_772_928_000, 11, "CALM", signalsJson);
-    sqlite.prepare(
-      "INSERT INTO stress_signal_history (stablecoin_id, snapshot_date, score, band, signals_json) VALUES (?, ?, ?, ?, ?)",
-    ).run("usdt-tether", 1_773_100_800, 44, "ALERT", signalsJson);
-    sqlite.prepare(
-      "INSERT INTO stress_signal_history (stablecoin_id, snapshot_date, score, band, signals_json) VALUES (?, ?, ?, ?, ?)",
-    ).run("usdt-tether", 1_773_187_200, 52, "ALERT", signalsJson);
+    );
+    insertHistory.run("usdt-tether", 1_772_928_000, 11, "CALM", signalsJson);
+    insertHistory.run("usdt-tether", 1_773_100_800, 44, "ALERT", signalsJson);
+    insertHistory.run("usdt-tether", 1_773_187_200, 52, "ALERT", signalsJson);
 
     const db = createSqliteD1(sqlite);
     const repairRequest = makeApiRequest(
@@ -693,7 +696,7 @@ describe("DEWS history repair", () => {
       { adminKey: "secret", method: "POST" },
     );
 
-    const repairResponse = await handleBackfillDEWS({ db, url: makeApiUrl(repairRequest.url), trustedAdmin: true, request: repairRequest });
+    const repairResponse = await backfill(db, repairRequest);
     const repairBody = (await readJsonResponse(repairResponse, 200)) as { prunedRows: number };
     expect(repairBody.prunedRows).toBe(2);
 

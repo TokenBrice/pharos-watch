@@ -4,10 +4,18 @@ import { hasPublishedDeviation } from "@shared/lib/depeg-signals";
 import { loadStablecoinsCache } from "../lib/stablecoins-cache";
 import { aggregateChains } from "@shared/lib/chains/aggregator";
 import { CHAIN_META } from "@shared/types/chain-identity";
-import { WORKER_ACTIVE_IDS } from "@shared/lib/stablecoins/worker-runtime-registry";
-import { isCoreAggregateStablecoinId } from "@shared/lib/stablecoins/aggregate-universe";
+import { WORKER_ACTIVE_IDS, WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
+import { CORE_STABLECOIN_AGGREGATE_V2_CUTOVER_SEC } from "@shared/lib/stablecoins/aggregate-universe";
+import {
+  CORE_AGGREGATE_V1_MEMBER_IDS,
+  getCoreAggregatePostCutoverEntrySec,
+  getCoreAggregatePostCutoverExitSec,
+} from "@shared/lib/stablecoins/aggregate-universe-v1";
+import { WORKER_CORE_AGGREGATE_ACTIVE_IDS } from "@shared/lib/stablecoins/worker-aggregate-registry";
+import { REFERENCE_INTRADAY_BUDGET_SEC } from "@shared/lib/reference-admission";
+import { getReferenceMarket, getReferenceSessionState } from "@shared/lib/reference-market-hours";
 import { API_FRESHNESS_MAX_AGE_SEC } from "@shared/lib/api-freshness";
-import { errorResponse, jsonResponseWithHeaders } from "../lib/api-response";
+import { errorResponse, jsonResponse, jsonResponseWithHeaders } from "../lib/api-response";
 import { API_CACHE_PROFILES as CACHE_PROFILES } from "@shared/lib/api-cache-profiles";
 import type { SafetyScorePublicationIdentity } from "@shared/types/safety-score-publication";
 import {
@@ -81,14 +89,24 @@ function buildV9ExpectedDependencyMeta(
   };
 }
 
+function expectedChainAssetIds(updatedAt: number): Set<string> {
+  // A retained generation can precede a listing change.
+  return new Set([...WORKER_ACTIVE_IDS].filter((id) => {
+    if (updatedAt < CORE_STABLECOIN_AGGREGATE_V2_CUTOVER_SEC) return CORE_AGGREGATE_V1_MEMBER_IDS.has(id);
+    if (WORKER_CORE_AGGREGATE_ACTIVE_IDS.has(id)) return updatedAt >= (getCoreAggregatePostCutoverEntrySec(id) ?? 0);
+    const exit = getCoreAggregatePostCutoverExitSec(id);
+    return exit != null && updatedAt < exit;
+  }));
+}
+
 export function isActiveChainAggregateAsset(asset: {
   id: string;
   frozen?: boolean;
   isDefunct?: boolean;
   defunct?: boolean;
-}): boolean {
+}, expectedIds = WORKER_CORE_AGGREGATE_ACTIVE_IDS): boolean {
   return (
-    WORKER_ACTIVE_IDS.has(asset.id) && isCoreAggregateStablecoinId(asset.id) &&
+    expectedIds.has(asset.id) &&
     asset.frozen !== true &&
     asset.isDefunct !== true &&
     asset.defunct !== true
@@ -99,8 +117,11 @@ function buildChainsFreshnessMeta(
   updatedAt: number,
   reportCards: ChainsDependencyMeta,
   safetyScoreIdentity: SafetyScorePublicationIdentity | null,
+  assessedAt: number,
+  cacheValidUntil: number,
 ): { headers: Record<string, string>; meta: ChainsFreshnessMeta } {
   const freshness = buildFreshnessMeta(updatedAt, CHAINS_FRESHNESS_MAX_AGE_SEC, "chains", {
+    assessedAt,
     freshBudgetSec: CHAINS_FRESHNESS_MAX_AGE_SEC,
     degradedBudgetSec: CHAINS_STALE_THRESHOLD_SEC,
   });
@@ -125,8 +146,10 @@ function buildChainsFreshnessMeta(
   const dependencyWarning = warnings.length > 0 ? warnings.join("; ") : null;
   const headers = addFreshnessHeaders({
     "Cache-Control": status === "fresh" ? CACHE_PROFILES.producerBacked : "no-store",
+    "X-Data-Freshness": status,
+    ...(status !== freshness.status ? { "X-Data-Freshness-Reason": reportCards.reason ?? reportCards.status } : {}),
     ...(dependencyWarning ? { Warning: dependencyWarning } : {}),
-  }, updatedAt, CHAINS_FRESHNESS_MAX_AGE_SEC, freshness);
+  }, updatedAt, CHAINS_FRESHNESS_MAX_AGE_SEC, { ...freshness, cacheValidUntil });
   const metaWarnings = futureSkewed && headers.Warning ? [headers.Warning, ...warnings] : warnings;
   const warning = metaWarnings.length > 0 ? metaWarnings.join("; ") : null;
 
@@ -150,11 +173,16 @@ export const handleChains = async (db: D1Database, url?: URL): Promise<Response>
     contract: "published",
   });
   if (stablecoinsResult.kind !== "ok") {
-    return errorResponse(503, "Data not yet available");
+    const { reason } = stablecoinsResult;
+    const error = reason === "missing-cache" ? "Data not yet available"
+      : reason === "cache-read-failed" ? "Stablecoins cache read failed" : "Cached stablecoins payload is malformed";
+    return jsonResponse({ error, reason }, { status: 503, noStore: true });
   }
 
   const { peggedAssets } = stablecoinsResult.payload;
-  const activePeggedAssets = peggedAssets.filter(isActiveChainAggregateAsset);
+  const expectedAssetIds = expectedChainAssetIds(stablecoinsResult.updatedAt);
+  const receivedIds = new Set(peggedAssets.map((asset) => asset.id));
+  const activePeggedAssets = peggedAssets.filter((asset) => isActiveChainAggregateAsset(asset, expectedAssetIds));
 
   // Optional chain scope: publish the full per-chain coin rows the chain-detail
   // route renders. Unknown ids are rejected rather than silently dropping the
@@ -185,20 +213,39 @@ export const handleChains = async (db: D1Database, url?: URL): Promise<Response>
     asOf: stablecoinsResult.updatedAt,
     now,
   });
+  let cacheValidUntil = reportCards.status === "fresh" && reportCards.updatedAt != null
+    ? reportCards.updatedAt + SAFETY_SCORE_V9_CONSUMER_MAX_AGE_SEC : now;
   const response = aggregateChains({
+    missingAssetIds: [...expectedAssetIds].filter((id) => !receivedIds.has(id)).sort(),
     peggedAssets: activePeggedAssets.map((asset) => {
       const peg = asset.currentPeg;
       // A legacy list comparison uses the list's cohort. Explicit refusals still hold.
       const useChainReference = !hasFxEvidence && peg?.currentDeviationBps != null &&
         !peg.currentPriceUnavailable && !peg.pegReferenceUnavailable && !hasPublishedDeviation(peg);
-      return { ...asset, currentPeg: readPeg(useChainReference ? { ...asset, currentPeg: undefined } : asset) };
+      const currentPeg = readPeg(useChainReference ? { ...asset, currentPeg: undefined } : asset);
+      const admission = currentPeg?.referenceAdmission;
+      if (admission?.status === "admitted" && currentPeg?.admittedDeviationBps != null) {
+        cacheValidUntil = Math.min(cacheValidUntil,
+          admission.referenceObservedAtSec + admission.budgetSec,
+          admission.quoteObservedAtSec + REFERENCE_INTRADAY_BUDGET_SEC);
+        // An admitted comparison also expires on a reference session change.
+        const market = getReferenceMarket(WORKER_ACTIVE_META_BY_ID.get(asset.id)?.flags.pegCurrency);
+        if (market && cacheValidUntil > now) {
+          const session = getReferenceSessionState(market, Math.min(cacheValidUntil, now + CHAINS_FRESHNESS_MAX_AGE_SEC));
+          const start = session.open ? session.sessionOpenedAtSec : session.closureStartSec;
+          if (start > now) cacheValidUntil = start;
+        }
+      }
+      return { ...asset, currentPeg };
     }),
     safetyScores,
     updatedAt: stablecoinsResult.updatedAt,
     ...(detailChainId != null ? { detailChainId } : {}),
   });
 
-  const freshness = buildChainsFreshnessMeta(stablecoinsResult.updatedAt, reportCards, safetyScoreIdentity);
+  const freshness = buildChainsFreshnessMeta(
+    stablecoinsResult.updatedAt, reportCards, safetyScoreIdentity, now, cacheValidUntil,
+  );
 
   return jsonResponseWithHeaders(
     {

@@ -38,6 +38,7 @@ type FalconBucket = "stable" | "btc" | "eth" | "rwa" | "other";
 
 const FALCON_BTC_ASSETS = new Set(["BTC", "WBTC", "MBTC", "ENZOBTC"]);
 const FALCON_ETH_ASSETS = new Set(["ETH", "ETH-AETH", "stETH", "WBETH", "mETH", "LsETH", "WETH_BASECHAIN_ETH_QV3S"]);
+// Falcon reports venue balances by label. USDB alone cannot distinguish Blast from Bridge.
 const FALCON_STABLE_ASSETS = new Set([
   "USDC",
   "USDT",
@@ -51,7 +52,6 @@ const FALCON_STABLE_ASSETS = new Set([
   "USDS",
   "TUSD",
   "AUSD",
-  "USDB",
   "GHO",
 ]);
 const FALCON_TRACKED_STABLE_ASSETS: Partial<Record<string, { name: string; coinId: string; risk: "low" }>> = {
@@ -64,7 +64,6 @@ const FALCON_TRACKED_STABLE_ASSETS: Partial<Record<string, { name: string; coinI
   USDS: { name: "USDS cash-equivalent assets", coinId: "usds-sky", risk: "low" },
   TUSD: { name: "TUSD cash-equivalent assets", coinId: "tusd-trueusd", risk: "low" },
   AUSD: { name: "AUSD cash-equivalent assets", coinId: "ausd-agora", risk: "low" },
-  USDB: { name: "USDB cash-equivalent assets", coinId: "usdb-blast", risk: "low" },
   GHO: { name: "GHO cash-equivalent assets", coinId: "gho-aave", risk: "low" },
 };
 const FALCON_RWA_ASSETS = new Set(["USTB", "JTRSY", "JAAA", "XAUT"]);

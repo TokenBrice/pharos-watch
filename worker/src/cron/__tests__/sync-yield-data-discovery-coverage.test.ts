@@ -10,8 +10,8 @@ import {
   yieldFallbackTableMatches,
   mockHealthyRiskFreeRateCache,
   resetSyncYieldDataTest,
-  testSafetyScoreIdentity,
-  testSafetyScoresSnapshot,
+  mockPublishedSafetyScores,
+  runMeta,
   cleanupSyncYieldDataTest,
   makeEthereumRpcHandler,
   makeEthereumRpcMap,
@@ -26,7 +26,6 @@ import { batchExecute } from "../../lib/db";
 import { getCache, getCaches } from "../../lib/db-cache";
 import { recordOutcome, shouldAttemptFetch } from "../../lib/circuit-breaker";
 import { getChainRpc } from "../../lib/chain-registry";
-import * as safetyScoresModule from "../../lib/safety-scores";
 import * as yieldRateSources from "../../lib/yield-config/yield-config-rate-sources";
 import * as yieldPools from "../../lib/yield-config/yield-config-pools";
 import * as yieldExplicitPools from "../../lib/yield-config/yield-config-explicit-pools";
@@ -35,6 +34,10 @@ import {
   dlPoolsCacheRow,
   installYieldCacheReader,
   morphoCandidate,
+  retainedUsdBenchmark,
+  morphoFamily,
+  cooldownHealth,
+  lendingCandidate,
   supplementalCandidate,
   supplementalFamilyCacheRow,
   healthyRiskFreeRateCacheRow,
@@ -50,45 +53,10 @@ import * as evmRpcModule from "../../lib/evm-rpc";
 import type * as YieldHelpers from "../yield-helpers";
 import { getPublishableNonOnchainCoverageIds } from "../yield-sync/health-policy";
 import type { EvaluatedYieldSource } from "../yield-sync/evaluation";
-import type { ResolvedYieldCandidate } from "../yield-sync/types";
 
 const nowSecs = () => Math.floor(Date.now() / 1000);
 const readCaches = (rows: Parameters<typeof installYieldCacheReader>[1]) => installYieldCacheReader(vi.mocked(getCache), rows);
 const breakersOpen = () => vi.mocked(shouldAttemptFetch).mockResolvedValue(false);
-const retainedUsdBenchmark = (nowSec: number, source = "fred-dgs3mo") => cacheRow({
-  rate: 4, source, fetchedAt: nowSec - 3600, recordDate: "2025-06-15", isFallback: false, fallbackMode: null,
-}, nowSec - 3600);
-const morphoFamily = (nowSec: number) =>
-  supplementalFamilyCacheRow([{ ...morphoCandidate(nowSec), stablecoinId: undefined }], nowSec);
-const cooldownHealth = (nowSec: number) => cacheRow({
-  version: 1, consecutiveAllFailRuns: 2, consecutiveMaskedAllFailRuns: 2, cooldownUntil: nowSec + 3600,
-  lastAttemptedAt: nowSec - 3600, lastAllFailedAt: nowSec - 3600, lastSuccessAt: null, lastSkippedAt: null,
-  lastFailureMissingIds: [],
-}, nowSec - 60);
-const lendingCandidate = (
-  symbol: string, apy: number, sourcePool: string | null, sourceTvlUsd: number | null, sourceKey: string,
-  yieldSource: string, observedAt: number,
-): ResolvedYieldCandidate => ({
-  symbol, chain: "ethereum", address: null,
-  yield: { currentApy: apy, apyBase: apy, apyReward: null, sourcePool, sourceTvlUsd, dataSource: "protocol-api",
-    exchangeRate: null, sourceKey, yieldSource, yieldType: "lending-opportunity", sourceObservedAt: observedAt,
-    comparisonAnchorObservedAt: null },
-});
-/** One tracked score per extra entry on top of the four fixture coins. */
-function mockPublishedSafetyScores(...extra: Array<[string, { score: number; grade: string }]>) {
-  vi.spyOn(safetyScoresModule, "computeSafetyScoresSnapshot").mockResolvedValue(testSafetyScoresSnapshot({
-    trackedCount: 4 + extra.length,
-    safetyScoreIdentity: testSafetyScoreIdentity({
-      methodologyVersion: "vTEST", policyDigest: "c".repeat(64), evaluationBuildDigest: "a".repeat(64),
-      baseInputGenerationId: `report-cards-input:v1:${"b".repeat(64)}`, publicationGenerationId: "report-cards-test",
-    }),
-    publishedAt: nowSecs(),
-    scores: new Map([
-      ["100", { score: 80, grade: "B+" }], ["usdc-circle", { score: 78, grade: "B+" }],
-      ["u-united-stables", { score: 55, grade: "C" }], ["lusd-liquity", { score: 86, grade: "A-" }], ...extra,
-    ]),
-  }));
-}
 const rateDerivedConfigs = () => yieldRateSources.RATE_DERIVED_CONFIGS as typeof yieldRateSources.RATE_DERIVED_CONFIGS;
 /** Registers a generic exchangeRate read for id 100; callers empty the list again. */
 function addExchangeRateConfig() {
@@ -99,14 +67,6 @@ function addExchangeRateConfig() {
   } as never);
   return onChainConfigs;
 }
-/** Superset of the run-metadata fields these cases read. */
-interface RunMeta {
-  [field: string]: unknown;
-  quality: { degraded: boolean; reasons: string[] };
-  sourceCoverage?: Record<string, unknown>;
-  inputDiagnostics?: Record<string, unknown>;
-}
-const runMeta = (result: { metadata?: string | null }) => JSON.parse(result.metadata ?? "{}") as RunMeta;
 function useEthereumRpcs(urls?: Parameters<typeof makeEthereumRpcMap>[0]) {
   const rpcs = makeEthereumRpcMap(urls);
   vi.mocked(getChainRpc).mockReturnValue(rpcs.get("ethereum"));
@@ -370,31 +330,57 @@ describe("syncYieldData", () => {
     expect(droppedRow).toBeUndefined();
   });
 
-  it("drops lending suggestions smaller than 0.1% of tracked stablecoin supply", async () => {
-    const db = makeDb();
-    const nowSec = nowSecs();
-
+  it.each([
+    [1800, 100_000_000, "ok", true],
+    [1801, 100_000_000, "stale", false],
+    [-1, 100_000_000, "future-timestamp", false],
+    [null, 100_000_000, "missing-timestamp", false],
+    [NaN, 100_000_000, "invalid-timestamp", false],
+    [0, null, "missing", false],
+    [0, null, "malformed", false],
+    [0, 200_000_000, "ok", false],
+    [0, 0, "ok", false],
+    [0, null, "ok", false],
+  ] as const)("sizes $150k opportunities against supply aged %s with value %s (%s)", async (age, supply, state, admitted) => {
+    const db = makeDb(), now = nowSecs(), key = "protocol-api:morpho-vault:ethereum:0xusdc-small";
+    const peggedAssets = ["usdc-circle", "u-united-stables"].map(id => ({ id, circulating: { peggedUSD: supply } }));
+    const stablecoins = state === "missing" ? null : cacheRow(
+      state === "malformed" ? { unexpected: [] } : { peggedAssets }, now - (age ?? 0),
+    );
+    if (age == null && stablecoins) Reflect.deleteProperty(stablecoins, "updatedAt");
+    (yieldPools.YIELD_POOL_MAP as Record<string, string>)["100"] = "pool-sdai-native";
     readCaches({
-      stablecoins: cacheRow({
-        peggedAssets: [
-          { id: "usdc-circle", symbol: "USDC", name: "USD Coin", price: 1, circulating: { peggedUSD: 20_000_000_000 } },
-        ],
-      }, nowSec),
-      "yield:supplemental-sources:v1:morpho": supplementalFamilyCacheRow([lendingCandidate("USDC", 4.1, "vault-usdc-small", 5_000_000, "protocol-api:morpho-vault:ethereum:0xusdc-small",
-          "Morpho: USDC Small", nowSec)], nowSec),
+      stablecoins,
+      "dl-stablecoin-pools": dlPoolsCacheRow([
+        makeDlYieldPool(),
+        makeDlYieldPool({ pool: "pool-u-venus", chain: "BSC", project: "venus-core-pool", symbol: "U", tvlUsd: 150_000 }),
+      ], now),
+      "yield:supplemental-sources:v1:morpho": supplementalFamilyCacheRow([
+        lendingCandidate("USDC", 4.1, "vault-usdc-small", 150_000, key, "Morpho: USDC Small", now),
+      ], now),
     });
     breakersOpen();
-    mockFetch([]);
+    const fetch = mockFetch([]);
+    const result = await syncYieldData(db);
+    const metadata = runMeta(result);
+    expect(result.status).toBe("ok");
+    expect(findPublishedYieldRow(db, "100", row => row.source_key === "pool-sdai-native")).toBeDefined();
+    expect(Boolean(findPublishedYieldRow(db, "usdc-circle", row => row.source_key === key))).toBe(admitted);
+    expect(Boolean(findPublishedYieldRow(db, "u-united-stables", row => row.source_key === "pool-u-venus"))).toBe(admitted);
+    expect(metadata.sourceCoverage?.stablecoinSupplyMapState).toBe(state);
+    if (state !== "ok") {
+      expect(metadata.quality.degraded).toBe(true);
+      expect(metadata.quality.reasons).toContain(`yield-supply-map:${state}`);
+    }
+    expect(fetch).not.toHaveBeenCalled();
+  });
 
-    await syncYieldData(db);
-
-    const droppedRow = findPublishedYieldRow(
-      db,
-      "usdc-circle",
-      (row) => row.source_key === "protocol-api:morpho-vault:ethereum:0xusdc-small",
-    );
-
-    expect(droppedRow).toBeUndefined();
+  it("preserves measured zero separately from missing supply", async () => {
+    const startSec = nowSecs();
+    readCaches({ stablecoins: cacheRow([{ id: "100", circulating: { peggedUSD: 0 } }, { id: "usdc-circle" }], startSec) });
+    breakersOpen();
+    const state = await loadYieldSyncState({ db: makeDb(), startSec });
+    expect(state.stablecoinSupplyById).toEqual(new Map([["100", 0]]));
   });
 
   it("skips deterministic on-chain reads while cooldown is active", async () => {
@@ -458,30 +444,15 @@ describe("syncYieldData", () => {
     }
   });
 
-  it("applies deterministic auto-discovery override for U (id 336)", async () => {
-    const db = makeDb();
-
-    readCaches({
-      "dl-stablecoin-pools": dlPoolsCacheRow([
-        makeDlYieldPool({
-          pool: "pool-u-venus",
-          chain: "BSC",
-          project: "venus-core-pool",
-          symbol: "U",
-          tvlUsd: 15_000_000,
-          apy: 2.4,
-          apyBase: 2.4,
-          apyMean30d: 2.3,
-        }),
-      ], nowSecs()),
+  it.each([[15_000_000, 1], [50_000, 0]])("gates deterministic U discovery at $%s TVL", async (tvlUsd, count) => {
+    const pool = makeDlYieldPool({
+      pool: "pool-u-venus", chain: "BSC", project: "venus-core-pool", symbol: "U", tvlUsd,
+      apy: 2.4, apyBase: 2.4, apyMean30d: 2.3,
     });
+    readCaches({ "dl-stablecoin-pools": dlPoolsCacheRow([pool], nowSecs()) });
     breakersOpen();
     mockFetch([]);
-
-    const result = await syncYieldData(db);
-
-    // sDAI cannot resolve in this fixture; deterministic override should add U.
-    expect(result.itemCount).toBe(1);
+    expect((await syncYieldData(makeDb())).itemCount).toBe(count);
   });
 
   it("publishes curated exact-pool coverage for XAUT without enabling generic gold auto-discovery", async () => {
@@ -556,73 +527,6 @@ describe("syncYieldData", () => {
       delete explicitPoolMap["xaut-tether"];
       mutableTrackedMetaById.delete("xaut-tether");
       mutableActiveStablecoins.pop();
-    }
-  });
-
-  it("keeps deterministic override quality-gated (min TVL/APY/allowlist still apply)", async () => {
-    const db = makeDb();
-
-    readCaches({
-      "dl-stablecoin-pools": dlPoolsCacheRow([
-        makeDlYieldPool({
-          pool: "pool-u-venus",
-          chain: "BSC",
-          project: "venus-core-pool",
-          symbol: "U",
-          tvlUsd: 250_000, // below min TVL threshold
-          apy: 2.4,
-          apyBase: 2.4,
-          apyMean30d: 2.3,
-        }),
-      ], nowSecs()),
-    });
-    breakersOpen();
-    mockFetch([]);
-
-    const result = await syncYieldData(db);
-
-    // Override pool exists but fails min TVL gate, so nothing should be written.
-    expect(result.itemCount).toBe(0);
-  });
-
-  it.each([
-    ["missing", null],
-    ["malformed", cacheRow({ unexpected: [] }, nowSecs())],
-  ] as const)("degrades and blocks auto-lending when the stablecoin supply map is %s", async (state, stablecoins) => {
-    const db = makeDb();
-    const nowSec = nowSecs();
-    const poolMap = yieldPools.YIELD_POOL_MAP as Record<string, string>;
-    poolMap["100"] = "pool-sdai-native";
-
-    readCaches({
-      "dl-stablecoin-pools": dlPoolsCacheRow([
-        makeDlYieldPool({ pool: "pool-sdai-native", symbol: "sDAI", tvlUsd: 10_000_000, apy: 4, apyBase: 4 }),
-        makeDlYieldPool({
-          pool: "pool-u-venus",
-          chain: "BSC",
-          project: "venus-core-pool",
-          symbol: "U",
-          tvlUsd: 1_000_000,
-          apy: 2.4,
-          apyBase: 2.4,
-        }),
-      ], nowSec),
-      risk_free_rate: retainedUsdBenchmark(nowSec, "fred"),
-      stablecoins,
-    });
-    breakersOpen();
-    mockFetch([]);
-
-    try {
-      const result = await syncYieldData(db);
-      const metadata = runMeta(result);
-
-      expect(result.status).toBe("ok");
-      expect(metadata.quality.reasons).toContain(`yield-supply-map:${state}`);
-      expect(metadata.sourceCoverage?.stablecoinSupplyMapState).toBe(state);
-      expect(findPublishedYieldRow(db, "u-united-stables", (row) => row.source_key === "pool-u-venus")).toBeUndefined();
-    } finally {
-      delete poolMap["100"];
     }
   });
 

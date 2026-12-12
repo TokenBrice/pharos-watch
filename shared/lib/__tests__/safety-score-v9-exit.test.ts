@@ -7,6 +7,7 @@ import {
   projectV9ExitEvaluationRoute,
   selectV9ExitCirculatingUsd,
   resolveV9DistinctExitCapacity,
+  resolveV9ExitCapacityAtRequest,
   selectV9ExitStressRequest,
   type V9ExitEvaluationRoute,
 } from "../safety-score-v9/exit";
@@ -325,6 +326,14 @@ describe("evaluateV9Exit", () => {
     },
   );
 
+  it("distinguishes a cost rejection from contradictory depth on a larger request", () => {
+    const request = stressReq(20_000_000);
+    const small = pt(100_000, 100_000);
+    const larger = pt(25_000_000, 0);
+    expect(resolveV9ExitCapacityAtRequest([larger, small], request)).toBeNull();
+    expect(resolveV9ExitCapacityAtRequest([{ ...larger, executionCostBps: 201 }, small], request)?.executableUsd).toBe(100_000);
+  });
+
   it("lets a complete 1:1 redemption route support a strong exit score despite absent DEX depth", () => {
     const result = evalRoutes([route()]);
     expect(result.primaryRouteKey).toBe("redemption:issuer");
@@ -459,7 +468,7 @@ describe("evaluateV9Exit", () => {
 
   it("scales bounded redundancy credit by the independent route's own quality", () => {
     const result = evalRoutes([route(), dexRoute({
-      routeKey: "dex:independent", failureDomains: ["dex-protocol:independent"], physicalResourceKeys: ["pool:independent"],
+      routeKey: "dex:independent", failureDomains: ["dex-protocol:independent", "chain:ethereum"], physicalResourceKeys: ["pool:independent"],
     })]);
     expect(result.diversificationRouteKey).not.toBeNull();
     expect(result.diversificationBonus).toBeGreaterThan(0);
@@ -630,7 +639,7 @@ describe("evaluateV9Exit", () => {
     const primary = route();
     const zeroIndependent = dexRoute({
       routeKey: "dex:zero-capacity-independent",
-      failureDomains: ["dex-protocol:independent"], physicalResourceKeys: ["pool:independent"],
+      failureDomains: ["dex-protocol:independent", "chain:ethereum"], physicalResourceKeys: ["pool:independent"],
       capacityCurve: [pt(1_000_000, 0, 200)],
     });
     const alone = evalRoutes([primary]);
@@ -641,7 +650,7 @@ describe("evaluateV9Exit", () => {
 
   it("uses Unicode route-key ordering to break equal-score ties independent of route order", () => {
     const first = route({ routeKey: "route:ä", failureDomains: ["redemption-rail:umlaut"], physicalResourceKeys: ["rail:umlaut"] });
-    const second = dexRoute({ routeKey: "route:z", failureDomains: ["dex-protocol:z"], physicalResourceKeys: ["pool:z"] });
+    const second = dexRoute({ routeKey: "route:z", failureDomains: ["dex-protocol:z", "chain:ethereum"], physicalResourceKeys: ["pool:z"] });
     const forward = evalRoutes([first, second]);
     expect(forward.primaryRouteKey).toBe("route:z");
     expect(forward.diversificationRouteKey).toBe("route:ä");
@@ -791,7 +800,7 @@ describe("undisclosed-fee routes stay bounded at the portfolio level", () => {
   it.each(["both", "secondary"] as const)("withholds diversification for %s undisclosed fees despite independent routes", (fees) => {
     const routes = [
       route({ routeKey: "redemption:primary" }),
-      dexRoute({ routeKey: "dex:backup", failureDomains: ["dex-protocol:backup"], physicalResourceKeys: ["pool:backup"] }),
+      dexRoute({ routeKey: "dex:backup", failureDomains: ["dex-protocol:backup", "chain:ethereum"], physicalResourceKeys: ["pool:backup"] }),
     ];
     const disclosed = evalRoutes(routes);
     expect(disclosed.diversificationRouteKey).toBe("redemption:primary");
@@ -1113,6 +1122,9 @@ describe("bounded settlement subfactors", () => {
       },
     };
     const projectedPhysical = projectV9ExitEvaluationRoute(basePhysical);
+    expect(projectV9ExitEvaluationRoute({ ...basePhysical, holderAccess: "issuer-only" })).toMatchObject({
+      access: "manual", holderEligibility: "issuer-discretionary",
+    });
     expect(projectedPhysical).toMatchObject({ applicability: "not-applicable", outputResolved: false });
     const reqMissing = gap("U", "req-cap").status;
     expect(projectV9ExitEvaluationRoute({ ...basePhysical, status: reqMissing, output: { ...basePhysical.output, kind: "fiat", sameNotionalEligible: undefined } }).applicability).toBe("required");

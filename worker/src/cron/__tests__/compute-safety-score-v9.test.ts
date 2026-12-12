@@ -1,3 +1,4 @@
+import { SAFETY_SCORE_V9_STABLECOINS_CAPTURE_MAX_AGE_SEC, assessCapturedDexGeneration } from "../../lib/safety-score-v9/input-admission";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { buildSafetyScoreV9InputIdentity } from "@shared/lib/safety-score-v9-input-identity";
 import { createNativeSafetyScoreV9FullRegistryInput } from "../../lib/__tests__/fixtures/safety-score-v9-full-registry-input";
@@ -115,7 +116,7 @@ vi.mock("../../lib/safety-score-v9/publication-health", async (importOriginal) =
   loadSafetyScoreV9PublicationHealth: mocks.loadPublicationHealth,
 }));
 
-const { computeSafetyScoreV9, SAFETY_SCORE_V9_STABLECOINS_CAPTURE_MAX_AGE_SEC } = await import("../compute-safety-score-v9");
+const { computeSafetyScoreV9 } = await import("../compute-safety-score-v9");
 
 // Parsers/publication are mocked in gate cases; build the valid transport control only once.
 /** The cron entry point; every read below is mocked, so the D1 handle is inert. */
@@ -665,7 +666,9 @@ describe("computeSafetyScoreV9", () => {
       vi.useFakeTimers();
       vi.setSystemTime((fixedInput.updatedAt + stablecoinsAgeSec) * 1_000);
       const input = withCapturedDex(dexAgeBeforeUpdatedSec);
-      mocks.loadDexGeneration.mockReset().mockResolvedValue(live(fixedInput.updatedAt));
+      const generation = live(fixedInput.updatedAt);
+      expect(assessCapturedDexGeneration(input, generation, fixedInput.updatedAt + stablecoinsAgeSec).verdict).toBe(verdict);
+      mocks.loadDexGeneration.mockReset().mockResolvedValue(generation);
       mockPublishedPreparation();
       const result = await runCompute();
       const metadata = JSON.parse(result.metadata!);

@@ -129,6 +129,10 @@ describe("fetchWithRetry", () => {
     }
   });
 
+  const healthUrl = "https://api.pharos.watch/api/health";
+  const fetchHealth = (retry: Partial<Parameters<typeof fetchWithRetry>[2]> = {}, init: RequestInit = {}) =>
+    fetchWithRetry(healthUrl, init, { logLabel: "test", backoffMs: [0], ...retry });
+
   it("cancels a failed streaming body before retrying", async () => {
     let cancelled = false;
     let calls = 0;
@@ -139,9 +143,7 @@ describe("fetchWithRetry", () => {
       expect(cancelled).toBe(true);
       return new Response("ok");
     });
-    const response = await fetchWithRetry("https://api.pharos.watch/api/health", {}, {
-      logLabel: "test", backoffMs: [0],
-    });
+    const response = await fetchHealth();
     expect(await response.text()).toBe("ok");
   });
 
@@ -150,9 +152,7 @@ describe("fetchWithRetry", () => {
       options.signal?.addEventListener("abort", () => reject(options.signal?.reason), { once: true });
     }));
     vi.stubGlobal("fetch", fetchMock);
-    await expect(fetchWithRetry("https://api.pharos.watch/api/health", {}, {
-      logLabel: "test", timeoutMs: 10, backoffMs: [0],
-    })).rejects.toMatchObject({ name: "TimeoutError" });
+    await expect(fetchHealth({ timeoutMs: 10 })).rejects.toMatchObject({ name: "TimeoutError" });
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
@@ -162,7 +162,7 @@ describe("fetchWithRetry", () => {
     controller.abort(reason);
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
-    await expect(fetchWithRetry("https://api.pharos.watch/api/health", { signal: controller.signal }, {
+    await expect(fetchWithRetry(healthUrl, { signal: controller.signal }, {
       logLabel: "test",
     })).rejects.toBe(reason);
     expect(fetchMock).not.toHaveBeenCalled();
@@ -176,9 +176,7 @@ describe("fetchWithRetry", () => {
     vi.spyOn(console, "log").mockImplementation(() => { enteredBackoff(); });
     const fetchMock = vi.fn().mockResolvedValue(new Response("", { status: 503 }));
     vi.stubGlobal("fetch", fetchMock);
-    const pending = fetchWithRetry("https://api.pharos.watch/api/health", { signal: controller.signal }, {
-      logLabel: "test", backoffMs: [60_000],
-    });
+    const pending = fetchHealth({ backoffMs: [60_000] }, { signal: controller.signal });
     const rejected = expect(pending).rejects.toMatchObject({ name: "AbortError", cause: reason });
     try {
       await backoffStarted;
@@ -195,9 +193,7 @@ describe("fetchWithRetry", () => {
       .mockRejectedValueOnce(new TypeError("connection reset"))
       .mockResolvedValueOnce(new Response("recovered"));
     vi.stubGlobal("fetch", fetchMock);
-    const response = await fetchWithRetry("https://api.pharos.watch/api/health", {}, {
-      logLabel: "test", backoffMs: [0],
-    });
+    const response = await fetchHealth();
     expect(await response.text()).toBe("recovered");
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
@@ -208,26 +204,20 @@ describe("fetchWithRetry", () => {
       .mockRejectedValueOnce(new TypeError("first connection reset"))
       .mockRejectedValueOnce(finalError);
     vi.stubGlobal("fetch", fetchMock);
-    await expect(fetchWithRetry("https://api.pharos.watch/api/health", {}, {
-      logLabel: "test", attempts: 2, backoffMs: [0],
-    })).rejects.toBe(finalError);
+    await expect(fetchHealth({ attempts: 2 })).rejects.toBe(finalError);
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it("retries caller-declared transient statuses", async () => {
     const fetchMock = mockFetchStrict([{
-      match: "https://api.pharos.watch/api/health",
+      match: healthUrl,
       outcomes: [
         { body: "", status: 403 },
         { body: "ok", status: 200 },
       ],
     }]);
 
-    const response = await fetchWithRetry(
-      "https://api.pharos.watch/api/health",
-      {},
-      { logLabel: "test", retryStatuses: [403], backoffMs: [0] },
-    );
+    const response = await fetchHealth({ retryStatuses: [403] });
 
     expect(response.status).toBe(200);
     expect(fetchMock).toHaveBeenCalledTimes(2);
@@ -235,50 +225,30 @@ describe("fetchWithRetry", () => {
 
   it("does not retry undeclared client errors", async () => {
     const fetchMock = mockFetchStrict([{
-      match: "https://api.pharos.watch/api/health",
+      match: healthUrl,
       body: "",
       status: 401,
     }]);
 
-    const response = await fetchWithRetry(
-      "https://api.pharos.watch/api/health",
-      {},
-      { logLabel: "test", retryStatuses: [403], backoffMs: [0] },
-    );
+    const response = await fetchHealth({ retryStatuses: [403] });
 
     expect(response.status).toBe(401);
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
 
-  it("preserves a valid existing JSON array after a release-time fetch failure", () => {
-    const root = makeRoot();
-    const outputPath = join(root, "snapshot.json");
-    writeFileSync(outputPath, JSON.stringify([{ id: "existing" }]));
-
-    expect(
-      preserveExistingJsonArrayOnFetchFailure({
-        allow: true,
-        error: new Error("API returned 403"),
-        label: "test-sync",
-        outputPath: new URL(`file://${outputPath}`),
-      }),
-    ).toBe(true);
-  });
-
-  it("rejects the existing-data fallback when the checked-in JSON is empty", () => {
-    const root = makeRoot();
-    const outputPath = join(root, "snapshot.json");
-    writeFileSync(outputPath, "[]");
-
-    expect(
-      preserveExistingJsonArrayOnFetchFailure({
-        allow: true,
-        error: new Error("API returned 403"),
-        label: "test-sync",
-        outputPath: new URL(`file://${outputPath}`),
-      }),
-    ).toBe(false);
+  it.each([
+    ["preserves a valid existing JSON array after a release-time fetch failure", [{ id: "existing" }], true],
+    ["rejects the existing-data fallback when the checked-in JSON is empty", [], false],
+  ] as const)("%s", (_name, entries, preserved) => {
+    const outputPath = join(makeRoot(), "snapshot.json");
+    writeFileSync(outputPath, JSON.stringify(entries));
+    expect(preserveExistingJsonArrayOnFetchFailure({
+      allow: true,
+      error: new Error("API returned 403"),
+      label: "test-sync",
+      outputPath: new URL(`file://${outputPath}`),
+    })).toBe(preserved);
   });
 });
 

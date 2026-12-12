@@ -562,6 +562,7 @@
         "worker/src/routes/**",
         "worker/src/router.ts",
         "worker/src/api/**",
+        "worker/src/lib/mint-burn-pipeline/flow-aggregate.ts",
         "worker/src/telegram/webhook/**",
         "worker/src/telegram/commands/**",
         "worker/src/telegram/callbacks/**",
@@ -1535,6 +1536,7 @@
         "scripts/lib/critical-*.m*",
         ".ci/critical-coverage-baseline.json",
         ".ci/static-guard-baselines.json",
+        ".ci/test-corpus-budget.json",
         "scripts/lib/static-guard-baseline.mjs",
         "scripts/lib/static-guard-baseline.d.mts",
         "scripts/lib/vitest-ci-args.mts",
@@ -1578,6 +1580,10 @@
         { "path": "docs/scripts.md", "anchor": "pr-and-release-gates" }
       ],
       "reading": [
+        {
+          "sources": [".ci/test-corpus-budget.json"],
+          "local": [{ "path": "docs/testing.md", "anchor": "test-corpus-budget" }]
+        },
         {
           "sources": [".github/workflows/post-deploy-first-execution.yml", "scripts/ci/check-post-deploy-first-execution.ts"],
           "local": [{ "path": "docs/deployment-process.md", "anchor": "independent-production-monitors" }]
@@ -1626,6 +1632,7 @@
       "risk": "medium",
       "sources": [
         "scripts/**",
+        ".github/workflows/validation-archive-roll.yml",
         "assets/fonts/**",
         "public/critical-css-loader.js",
         "public/datasets/top-stablecoins/**",
@@ -1719,6 +1726,30 @@
         "npx vitest run scripts/maintenance/__tests__/probe-page-performance.test.ts scripts/maintenance/__tests__/report-build-size.test.ts scripts/maintenance/__tests__/analyze-web-vitals.test.ts"
       ],
       "testOwnership": [
+        {
+          "sources": [".ci/test-corpus-budget.json"],
+          "tests": ["scripts/__tests__/check-test-corpus-budget.test.ts"]
+        },
+        {
+          "sources": [".github/workflows/deploy-cloudflare.yml"],
+          "tests": [
+            "scripts/__tests__/ci-workflow-scope.test.ts",
+            "scripts/__tests__/check-remote-d1-baseline-ledger.test.ts",
+            "scripts/__tests__/refresh-pages-release-data.test.ts"
+          ]
+        },
+        {
+          "sources": [".github/workflows/pages-release.yml"],
+          "tests": ["scripts/__tests__/ci-workflow-scope.test.ts"]
+        },
+        {
+          "sources": [".github/workflows/pull-request-checks.yml"],
+          "tests": ["scripts/__tests__/ci-workflow-scope.test.ts", "scripts/__tests__/pr-lanes.test.ts"]
+        },
+        {
+          "sources": [".github/workflows/nightly-validation.yml"],
+          "tests": ["scripts/__tests__/ci-workflow-scope.test.ts", "scripts/__tests__/setup-workspace-cache.test.ts"]
+        },
         {
           "sources": [".github/workflows/post-deploy-first-execution.yml", "scripts/ci/check-post-deploy-first-execution.ts"],
           "tests": ["scripts/__tests__/first-execution-acceptance.test.ts"]

@@ -1,4 +1,6 @@
 import type { V9ReserveExposureFactV2 } from "../../types/safety-score-v9-facts";
+import { meetsV9ParentWeight } from "../../types/dependency-types";
+import { sumReserveWeights } from "../dependency-derivation";
 import { clampScore } from "../math";
 import { decimalSnap } from "./formula";
 import { evaluateV1019LenderBook, v1019LenderMarketQuality } from "./lender-book";
@@ -16,8 +18,6 @@ import {
   type V9InheritedStablecoinBacking,
 } from "./backing-primitives";
 
-/** Minimum mapped single-parent weight for a wrapper to qualify as ~100% backed. */
-export const V9_WRAPPER_INHERITANCE_MIN_PARENT_WEIGHT = 0.99;
 function verifiedLiveParentDenominatedExposures(
   asset: Pick<V9BackingAssetInput, "reserveStatus" | "reserveExposures" | "reserveResiduals">,
   inherited: Pick<V9InheritedStablecoinBacking, "parentAssetId">,
@@ -34,9 +34,9 @@ function verifiedLiveParentDenominatedExposures(
       exposure.trackedAssetId !== inherited.parentAssetId ||
       !Number.isFinite(exposure.weight) || exposure.weight < 0)
   ) return undefined;
-  const weight = exposures.reduce((sum, exposure) => sum + exposure.weight, 0);
+  const weight = sumReserveWeights(exposures);
   const residualWeight = (asset.reserveResiduals ?? []).reduce((sum, residual) => sum + residual.weight, 0);
-  return weight >= V9_WRAPPER_INHERITANCE_MIN_PARENT_WEIGHT &&
+  return meetsV9ParentWeight(weight) &&
     weight + residualWeight <= 1 + SCORE_EPSILON ? exposures : undefined;
 }
 

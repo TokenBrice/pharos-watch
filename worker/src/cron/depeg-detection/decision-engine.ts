@@ -72,7 +72,7 @@ import {
 } from "./escalation";
 import { deriveAuthoritativePegSignal } from "../authoritative-peg-signal";
 import { isNativePegEvent } from "@shared/lib/depeg-quote-domain";
-import { assessDetectionReference, assessIndependentPeerMove, benchmarkAdmission, canPersistPeerEvents, getClockedTradedNativeQuote, getTradedNativeEvidence, hasIncompatibleParityPrice, independentPrimaryTrustInput, observationPegMeta, independenceKey, isIndependentDexObservation, isIndependentVenue, primaryVenueKeys, sourceObservationClock } from "./reference-policy";
+import { assessDetectionReference, assessIndependentPeerMove, benchmarkAdmission, canPersistPeerEvents, getClockedTradedNativeQuote, getTradedNativeEvidence, hasIncompatibleParityPrice, independentPrimaryTrustInput, observationPegMeta, independenceKey, isIndependentDexObservation, isIndependentVenue, primaryVenueKeys, retainedDexObservation, sourceObservationClock } from "./reference-policy";
 
 interface DecisionContext {
   trackedCoinId: string;
@@ -114,7 +114,8 @@ interface DecisionContext {
   /** Set when this run's native quote was withheld from admission. */
   nativeQuoteImplausibility: NativeQuoteImplausibility | null;
   independentNativeOnset?: boolean;
-  quoteObservedAt?: number | null;
+  /** Ordering only. Never use a local collection time to attest upstream trust. */
+  quoteObservedAt: number | null;
   nativeObservedAt?: number;
   translatedUsdObservedAt?: number;
   nativeVenue?: string;
@@ -152,6 +153,10 @@ function isDexFresh(
   now: number,
 ): boolean {
   return dexAbsBps != null && dexRow != null && isTrustedDexPriceRow(dexRow, now, "depeg");
+}
+
+function primaryRecoveryContradicted(ctx: DecisionContext): boolean {
+  return ctx.poolRecoveryVeto || (ctx.dexSupportsExistingDirection && isDexFresh(ctx.dexRow, ctx.dexAbsBps, ctx.now));
 }
 
 function hasRecoveryChallenge(
@@ -427,7 +432,7 @@ function independentlyPricedUsdMark({ asset, dexRow, now }: DepegAssetDecisionIn
   });
 }
 
-function deriveDecisionContext(input: DepegAssetDecisionInput): DecisionContextDerivation {
+function deriveDecisionContext(input: DepegAssetDecisionInput, quoteObservedAt: number | null): DecisionContextDerivation {
   const { now, asset, meta, existing } = input;
   if (!meta) return { kind: "skip", decision: emptyDecision() };
   if (meta.flags.navToken) return { kind: "skip", decision: emptyDecision() };
@@ -715,7 +720,7 @@ function deriveDecisionContext(input: DepegAssetDecisionInput): DecisionContextD
       nativeVetoSignal: peerMove ? null : nativeVetoSignal,
       nativePegPrice: peerMove || nativeSignal == null ? null : translatedRecovery?.price ?? clockedNative?.price ?? null,
       independentNativeOnset: !existing && independentNative != null,
-      quoteObservedAt: sourceObservationClock(asset),
+      quoteObservedAt,
       nativeObservedAt: translatedRecovery?.observedAt ?? clockedNative?.updatedAt,
       translatedUsdObservedAt: translatedRecovery?.usdObservedAt,
       nativeVenue: independenceKey(clockedNative?.derivation?.lineage.venue) || undefined,
@@ -884,7 +889,7 @@ function decideExistingEvent(
     primaryTrust,
     nativeSignal: ctx.nativeSignal,
     recoveryThreshold: ctx.recoveryThreshold,
-    quoteObservedAt: ctx.quoteObservedAt,
+    quoteObservedAt: sourceObservationClock(asset),
     nativeObservedAt: ctx.nativeObservedAt,
     closedSessionEvidence: ctx.closedSessionEvidence,
     peerMoveActive: ctx.peerMove != null,
@@ -1013,8 +1018,7 @@ function decideRecovery(
     primaryPrice: price,
     recoveryThreshold,
     primarySupportsRecovery: primarySupportsRecovery && !ctx.independentNativeBasis,
-    primaryRecoveryContradicted:
-      (isDexFresh(dexRow, dexAbsBps, now) && dexSupportsExistingDirection) || poolRecoveryVeto,
+    primaryRecoveryContradicted: primaryRecoveryContradicted(ctx),
   });
 
   // Publication-fresh aggregates retain vetoes, but only original clocks can prove recovery.
@@ -1176,7 +1180,7 @@ function decideRecoveryDeadband(ctx: DecisionContext, existing: DepegDetectionRo
       primaryTrust: ctx.primaryTrust,
       nativeSignal: ctx.nativeSignal,
       recoveryThreshold: ctx.recoveryThreshold,
-      quoteObservedAt: ctx.quoteObservedAt,
+      quoteObservedAt: sourceObservationClock(ctx.asset),
       nativeObservedAt: ctx.nativeObservedAt,
       closedSessionEvidence: ctx.closedSessionEvidence,
       peerMoveActive: ctx.peerMove != null,
@@ -1230,7 +1234,7 @@ function withPriceCoverage(
     (native || (
       (ctx.primarySupportsRecovery || (ctx.dexSupportsRecovery && ctx.dexRow != null &&
         isAffirmativeDexPriceRow(ctx.dexRow, input.now, "depeg"))) &&
-      !ctx.poolRecoveryVeto && !(ctx.dexSupportsExistingDirection && isDexFresh(ctx.dexRow, ctx.dexAbsBps, input.now))
+      !primaryRecoveryContradicted(ctx)
     )) &&
     (native || ctx.nativeSignal == null || signalIsWithinThreshold(ctx.nativeSignal, ctx.recoveryThreshold));
   const trusted = trustedOffPeg || trustedAtPar;
@@ -1335,10 +1339,11 @@ export function decideDepegAsset(input: DepegAssetDecisionInput): DepegAssetDeci
   // Polling a display-only trade again does not establish a new market observation.
   const undatedTrade = input.asset.priceQuoteBasis === "last-trade" &&
     input.asset.priceObservedAtMode === "unknown" && input.asset.priceObservedAt === null;
-  if (hasIncompatibleParityPrice(input.asset) || undatedTrade) {
+  const retained = retainedDexObservation(input.asset, input.now);
+  if (hasIncompatibleParityPrice(input.asset) || undatedTrade || retained?.observedAt === null) {
     input = { ...input, asset: { ...input.asset, price: null, priceObservedAt: null } };
   }
-  const derived = deriveDecisionContext(input);
+  const derived = deriveDecisionContext(input, retained?.observedAt ?? sourceObservationClock(input.asset));
   if (derived.kind === "skip") {
     if (input.existing && !derived.decision.commands.some((command) => command.type === "close-event" || command.type === "delete-event")) {
       appendCandidateClearOnIneligibleExit(derived.decision.commands, input.existing, input.now);
@@ -1384,6 +1389,19 @@ export function decideDepegAsset(input: DepegAssetDecisionInput): DepegAssetDeci
         ? [withheldNativeDiagnostic, ...nativeVeto.diagnostics]
         : nativeVeto.diagnostics,
     }, input, nativeVetoContext);
+  }
+
+  // Recomposition alone cannot change a timer, peak or coverage. Independently
+  // admitted vetoes still interrupt the recovery window on a primary replay.
+  const { existing } = input;
+  if (existing && retained?.observedAt != null && !ctx.independentNativeBasis && !isNativePegEvent(existing) &&
+      (retained.observedAt < existing.started_at || retained.observedAt <= Math.max(
+        existing.last_trusted_price_at ?? 0, existing.recovery_last_seen_at ?? existing.recovery_first_seen_at ?? 0))) {
+    const veto = primaryRecoveryContradicted(ctx) || (existing.recovery_evidence_source === "dex" && ctx.dexRecoveryChallenged);
+    const recovering = existing.recovery_first_seen_at != null || existing.recovery_last_seen_at != null;
+    return { ...emptyDecision(ctx.trackedCoinId, observed), seenEventIds: [existing.id],
+      commands: recovering && veto ? [{ type: "clear-recovery", id: existing.id }] : [],
+      priceCoverage: rowPriceCoverage(existing) ?? undefined, referenceHold: readDepegReferenceHold(existing) ?? undefined };
   }
 
   const nativeOpening = input.existing ? null : decideNewNativePegDepeg(ctx);

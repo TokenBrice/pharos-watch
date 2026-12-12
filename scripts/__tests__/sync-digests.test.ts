@@ -66,6 +66,21 @@ describe("sync-digests archive guard", () => {
 });
 
 describe("digest mirror publication", () => {
+  function seedMirror(entry: object = digest("2026-07-17")) {
+    const output = join(makeRoot(), "digests.json");
+    const bytes = JSON.stringify([entry]);
+    writeFileSync(output, bytes);
+    return { output, bytes };
+  }
+
+  const sync = (output: string, ...flags: string[]) =>
+    runDigestSync(["--api-url", "https://api.example.com", "--output", output, ...flags]);
+
+  async function expectIntegrityFailure(output: string, bytes: string) {
+    await expect(sync(output, "--allow-existing-on-fetch-failure")).rejects.toThrow(SnapshotIntegrityError);
+    expect(readFileSync(output, "utf8")).toBe(bytes);
+  }
+
   function serve(digests: Record<string, unknown>[]) {
     return mockFetchStrict([{
       match: (request) => {
@@ -86,7 +101,7 @@ describe("digest mirror publication", () => {
       { digestText: "Weekly", generatedAt, digestType: "weekly",
         editorialStyleVersion: "pre-policy", editorialStyleHash: "pre-policy" },
     ]);
-    await runDigestSync(["--api-url", "https://api.example.com", "--output", output]);
+    await sync(output);
     const stored = JSON.parse(readFileSync(output, "utf8"));
     expect(DigestStoredSnapshotSchema.safeParse(stored).success).toBe(true);
     expect(stored).toEqual([
@@ -129,7 +144,7 @@ describe("digest mirror publication", () => {
       return Response.json(page);
     }));
 
-    await runDigestSync(["--api-url", "https://api.example.com", "--output", output]);
+    await sync(output);
 
     const stored = JSON.parse(readFileSync(output, "utf8")) as DigestContentEntry[];
     expect(stored).toHaveLength(editions.length);
@@ -151,16 +166,11 @@ describe("digest mirror publication", () => {
     { editionNumber: "8" },
     { llm: { servedModel: 42 } },
   ])("rejects malformed API fields %j without using the fetch fallback", async (invalidFields) => {
-    const output = join(makeRoot(), "digests.json");
     // Legacy stored editions may lack optional edition metadata.
-    const bytes = JSON.stringify([{ date: "2026-07-17", title: "Legacy", text: "Summary",
-      extended: "", generatedAt: digest("2026-07-17").generatedAt }]);
-    writeFileSync(output, bytes);
+    const { output, bytes } = seedMirror({ date: "2026-07-17", title: "Legacy", text: "Summary",
+      extended: "", generatedAt: digest("2026-07-17").generatedAt });
     serve([{ digestText: "New", generatedAt: digest("2026-07-17").generatedAt, ...invalidFields }]);
-    await expect(runDigestSync([
-      "--api-url", "https://api.example.com", "--output", output, "--allow-existing-on-fetch-failure",
-    ])).rejects.toThrow(SnapshotIntegrityError);
-    expect(readFileSync(output, "utf8")).toBe(bytes);
+    await expectIntegrityFailure(output, bytes);
   });
 
   it.each([
@@ -170,39 +180,27 @@ describe("digest mirror publication", () => {
     { nextCursor: 123 },
     { nextCursor: "bad-cursor" },
   ])("rejects invalid pagination %j before writing with fallback enabled", async (invalidPagination) => {
-    const output = join(makeRoot(), "digests.json");
-    const bytes = JSON.stringify([digest("2026-07-17")]);
-    writeFileSync(output, bytes);
+    const { output, bytes } = seedMirror();
     vi.stubGlobal("fetch", vi.fn(async () => Response.json({
       digests: [{ digestText: "New", generatedAt: digest("2026-07-17").generatedAt }],
       pagination: { horizon: 1, total: 1, scanned: 1, nextCursor: null, ...invalidPagination },
     })));
-    await expect(runDigestSync([
-      "--api-url", "https://api.example.com", "--output", output, "--allow-existing-on-fetch-failure",
-    ])).rejects.toThrow(SnapshotIntegrityError);
-    expect(readFileSync(output, "utf8")).toBe(bytes);
+    await expectIntegrityFailure(output, bytes);
   });
 
   it("rejects malformed JSON as integrity failure rather than a fetch outage", async () => {
-    const output = join(makeRoot(), "digests.json");
-    const bytes = JSON.stringify([digest("2026-07-17")]);
-    writeFileSync(output, bytes);
+    const { output, bytes } = seedMirror();
     vi.stubGlobal("fetch", vi.fn(async () => new Response("{invalid")));
-    await expect(runDigestSync([
-      "--api-url", "https://api.example.com", "--output", output, "--allow-existing-on-fetch-failure",
-    ])).rejects.toThrow(SnapshotIntegrityError);
-    expect(readFileSync(output, "utf8")).toBe(bytes);
+    await expectIntegrityFailure(output, bytes);
   });
 
 
   it("rejects archive shrink before overwriting the mirror", async () => {
     vi.stubEnv("PAGES_RELEASE_ALLOW_EXISTING_DATA_ON_FETCH_FAILURE", "");
     vi.stubEnv("DIGEST_SYNC_ALLOW_EXISTING_ON_FETCH_FAILURE", "");
-    const output = join(makeRoot(), "digests.json");
-    const bytes = JSON.stringify([digest("2026-07-17")]);
-    writeFileSync(output, bytes);
+    const { output, bytes } = seedMirror();
     serve([{ digestText: "New", generatedAt: digest("2026-07-18").generatedAt }]);
-    await expect(runDigestSync(["--api-url", "https://api.example.com", "--output", output]))
+    await expect(sync(output))
       .rejects.toThrow(/2026-07-17/);
     expect(readFileSync(output, "utf8")).toBe(bytes);
   });
@@ -213,9 +211,7 @@ describe("digest mirror publication", () => {
     async (failure) => {
       vi.stubEnv("PAGES_RELEASE_ALLOW_EXISTING_DATA_ON_FETCH_FAILURE", "");
       vi.stubEnv("DIGEST_SYNC_ALLOW_EXISTING_ON_FETCH_FAILURE", "");
-      const output = join(makeRoot(), "digests.json");
-      const bytes = JSON.stringify([digest("2026-07-17")]);
-      writeFileSync(output, bytes);
+      const { output, bytes } = seedMirror();
       let page = 0;
       vi.stubGlobal("fetch", vi.fn(async () => {
         page++;
@@ -231,9 +227,7 @@ describe("digest mirror publication", () => {
           } }),
         });
       }));
-      await expect(runDigestSync([
-        "--api-url", "https://api.example.com", "--output", output, "--allow-archive-shrink",
-      ])).rejects.toThrow(/traversal|API returned/);
+      await expect(sync(output, "--allow-archive-shrink")).rejects.toThrow(/traversal|API returned/);
       expect(readFileSync(output, "utf8")).toBe(bytes);
     },
   );

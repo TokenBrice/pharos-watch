@@ -20,7 +20,7 @@ export function SafetyScoresTechnicalDetails() {
     .filter((ceiling) => ceiling.limit !== null)
     .map((ceiling) => `<${ceiling.maxMonthsExclusive}m → ${ceiling.limit}`)
     .join(" · ");
-  const rounding = "nearest own score; floor each ceiling once, then integer minimum";
+  const rounding = "Apply any asset premium before rounding the own score to the nearest integer. Floor each ceiling once and take the minimum. Parents pass on no premium.";
 
   return (
     <>
@@ -81,6 +81,21 @@ export function SafetyScoresTechnicalDetails() {
             },
           ]}
         />
+        <p>
+          If two hazards affect the same holdings, only the larger loss applies to those holdings. When we know
+          the shares but cannot establish their overlap, we estimate the largest plausible loss by counting the
+          most exposed units first, up to the total supply. This is a conservative estimate. An unknown share
+          stays unknown.
+        </p>
+        <p>
+          An expired oracle review earns no credit. If it documented a weakness, its last assessment can limit
+          the fallback score until new evidence supersedes it. Expiry alone cannot make the oracle safer.
+        </p>
+        <p>
+          Exit counts payout impairment once alongside fees. A known cost above the budget rules out that
+          redemption amount, even if the holder can wait. Two routes need evidence of independence to earn a
+          diversification benefit.
+        </p>
         <p>
           A disclosure the redemption run admitted as fresh is carried forward until that run&apos;s own budget (the
           next scheduled refresh plus one retry) expires, keeping its original observation time, so a source budget

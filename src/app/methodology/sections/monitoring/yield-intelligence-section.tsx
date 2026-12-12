@@ -243,6 +243,7 @@ export function YieldIntelligenceMethodologySection() {
                     chain floor or 0.1% of current tracked supply; null or non-finite TVL fails closed, and
                     structured-tranche floors augment Royco&apos;s bespoke market/vault floors. The supply-relative floor
                     applies to every peg currency, including GOLD/SILVER, because tracked supply is USD-denominated.
+                    Discovery needs a valid supply publication no more than 30 minutes old to apply that floor.
                     Holder-versus-deposit typing is assigned before this gate. Curated receipt sources retain holder yield;
                     auto-discovered pools remain lending opportunities because symbol and deployment matches do not
                     establish receipt ownership. A base-symbol fallback that resolves to an authored lending venue is

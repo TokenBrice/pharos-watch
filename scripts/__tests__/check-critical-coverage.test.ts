@@ -448,25 +448,37 @@ const rebaselineContext = {
   now: new Date("2026-10-16T12:00:00Z"),
 };
 
+type InvalidRebaseline = [label: string, mutate: (record: CriticalCoverageRebaselineRecord) => void, message: string];
+
+function rebaselineGit(base: string, record: CriticalCoverageRebaselineRecord, present: boolean) {
+  return mockExecFileSync((_cmd, args) => {
+    if (args[0] === "show" && args[1] === `${base}:.ci/critical-coverage-baseline.json`) return baselineAt(90);
+    if (args[0] === "rev-parse") return rebaselineBaseSha;
+    if (args[0] === "ls-tree") return present ? `${rebaselineRecordPath}\0` : "";
+    if (args[0] === "show" && args[1] === `HEAD:${rebaselineRecordPath}`) return JSON.stringify(record);
+    throw new Error(`Unexpected git command: ${args.join(" ")}`);
+  });
+}
+
 describe("reviewed critical coverage rebaseline", () => {
   it("accepts a valid record with exact decreased sources and unchanged absolute floors", () => {
     const record = reviewedRebaseline();
     expect(validateCriticalCoverageRebaseline(record, rebaselineContext)).toBe(record);
   });
 
-  it.each([
-    ["below minimum", (record: CriticalCoverageRebaselineRecord) => {
+  it.each<InvalidRebaseline>([
+    ["below minimum", (record) => {
       record.entries[0].newFloor = record.entries[0].measuredAfter = 60;
     }, "below the configured line minimum"],
-    ["without owner", (record: CriticalCoverageRebaselineRecord) => { record.entries[0].survivingOwners = []; }, "surviving owner"],
-    ["expired", (record: CriticalCoverageRebaselineRecord) => { record.transitionExpiresAt = "2026-10-16T11:00:00Z"; }, "expired"],
-    ["missing entry", (record: CriticalCoverageRebaselineRecord) => { record.entries = []; }, "exactly the set of decreased sources"],
-    ["extra entry", (record: CriticalCoverageRebaselineRecord) => {
+    ["without owner", (record) => { record.entries[0].survivingOwners = []; }, "surviving owner"],
+    ["expired", (record) => { record.transitionExpiresAt = "2026-10-16T11:00:00Z"; }, "expired"],
+    ["missing entry", (record) => { record.entries = []; }, "exactly the set of decreased sources"],
+    ["extra entry", (record) => {
       record.entries.push({ ...record.entries[0], source: "worker/src/lib/evm-rpc.ts", previousFloor: 80 });
     }, "exactly the set of decreased sources"],
-    ["unmeasured floor", (record: CriticalCoverageRebaselineRecord) => { record.entries[0].measuredAfter = 79; }, "equal measuredAfter"],
-    ["changed branch floor", (record: CriticalCoverageRebaselineRecord) => { record.entries[0].branchFloor = 30; }, "branchFloor"],
-  ] as const)("rejects a record %s", (_label, mutate, message) => {
+    ["unmeasured floor", (record) => { record.entries[0].measuredAfter = 79; }, "equal measuredAfter"],
+    ["changed branch floor", (record) => { record.entries[0].branchFloor = 30; }, "branchFloor"],
+  ])("rejects a record %s", (_label, mutate, message) => {
     const record = reviewedRebaseline();
     mutate(record);
     const extra: Record<string, number> = message === "exactly the set of decreased sources"
@@ -500,15 +512,7 @@ describe("reviewed critical coverage rebaseline", () => {
         env: { CRITICAL_COVERAGE_COMPARE_REF: "base", CRITICAL_COVERAGE_CHANGED_FILES: rebaselineSource },
         lcov: lcovAt(80),
         baseline: { files: { [rebaselineSource]: 80 } },
-        execFile: mockExecFileSync((_cmd, args) => {
-          if (args[0] === "show" && args[1] === "base:.ci/critical-coverage-baseline.json") {
-            return baselineAt(90);
-          }
-          if (args[0] === "rev-parse") return rebaselineBaseSha;
-          if (args[0] === "ls-tree") return evidence === "missing" || evidence === "uncommitted" ? "" : `${rebaselineRecordPath}\0`;
-          if (args[0] === "show" && args[1] === `HEAD:${rebaselineRecordPath}`) return JSON.stringify(record);
-          throw new Error(`Unexpected git command: ${args.join(" ")}`);
-        }),
+        execFile: rebaselineGit("base", record, evidence !== "missing" && evidence !== "uncommitted"),
       });
       if (evidence === "present") {
         expect(exits).toEqual([]);
@@ -548,15 +552,7 @@ describe("critical coverage completeness baseline enforcement", () => {
         existsSync: (path) => path === ".ci/critical-coverage-baseline.json",
         readFileSync: () => baselineAt(80),
       }),
-      execFile: mockExecFileSync((_cmd, args) => {
-        if (args[0] === "show" && args[1] === `${rebaselineBaseSha}:.ci/critical-coverage-baseline.json`) {
-          return baselineAt(90);
-        }
-        if (args[0] === "rev-parse") return rebaselineBaseSha;
-        if (args[0] === "ls-tree") return present ? `${rebaselineRecordPath}\0` : "";
-        if (args[0] === "show" && args[1] === `HEAD:${rebaselineRecordPath}`) return JSON.stringify(record);
-        throw new Error(`Unexpected git command: ${args.join(" ")}`);
-      }),
+      execFile: rebaselineGit(rebaselineBaseSha, record, present),
       completenessOptions: rebaselineCompleteness(),
       consoleImpl: mockConsole({ error: (message: string) => errors.push(message), log: () => {} }),
       exit: captureExitCodes(exits),
@@ -650,15 +646,15 @@ describe("critical coverage baseline maintenance", () => {
     expect(JSON.parse(String(f.writeFileSync.mock.calls[0][1])).files).toEqual({ [source]: 80 });
   });
 
-  it.each([
-    ["below minimum", (record: CriticalCoverageRebaselineRecord) => { record.entries[0].configuredLineMinimum = 60; }, "configuredLineMinimum"],
-    ["without surviving owner", (record: CriticalCoverageRebaselineRecord) => { record.entries[0].survivingOwners = []; }, "surviving owner"],
-    ["expired", (record: CriticalCoverageRebaselineRecord) => { record.transitionExpiresAt = "2026-10-16T11:00:00Z"; }, "expired"],
-    ["unmeasured floor", (record: CriticalCoverageRebaselineRecord) => { record.entries[0].measuredAfter = 79; }, "equal measuredAfter"],
-    ["changed branch floor", (record: CriticalCoverageRebaselineRecord) => { record.entries[0].branchFloor = 30; }, "branchFloor"],
-    ["wrong LCOV", (record: CriticalCoverageRebaselineRecord) => { record.measurement.candidateLcovSha256 = "d".repeat(64); }, "candidateLcovSha256"],
-    ["different base", (record: CriticalCoverageRebaselineRecord) => { record.entries[0].previousFloor = 95; }, "previousFloor"],
-  ] as const)("fails closed before writes for a record %s", (_label, mutate, message) => {
+  it.each<InvalidRebaseline>([
+    ["below minimum", (record) => { record.entries[0].configuredLineMinimum = 60; }, "configuredLineMinimum"],
+    ["without surviving owner", (record) => { record.entries[0].survivingOwners = []; }, "surviving owner"],
+    ["expired", (record) => { record.transitionExpiresAt = "2026-10-16T11:00:00Z"; }, "expired"],
+    ["unmeasured floor", (record) => { record.entries[0].measuredAfter = 79; }, "equal measuredAfter"],
+    ["changed branch floor", (record) => { record.entries[0].branchFloor = 30; }, "branchFloor"],
+    ["wrong LCOV", (record) => { record.measurement.candidateLcovSha256 = "d".repeat(64); }, "candidateLcovSha256"],
+    ["different base", (record) => { record.entries[0].previousFloor = 95; }, "previousFloor"],
+  ])("fails closed before writes for a record %s", (_label, mutate, message) => {
     const f = fixture();
     mutate(f.record);
     expect(() => f.run([`--rebaseline=${recordPath}`])).toThrow(message);

@@ -1037,8 +1037,12 @@ function projectScoreTrace(
         compareText(left.failureDomainKey, right.failureDomainKey) ||
         compareText(left.signalKey, right.signalKey),
     )
-    .map((adjustment) => ({
+    .map(({ allocation, ...adjustment }) => ({
       ...adjustment,
+      reason: allocation && (allocation.method === "worst-loss-first" || allocation.boundedLossShare > 0)
+        ? `${adjustment.reason} Modeled share ${round4(allocation.measuredLossShare * 100)}% measured + ` +
+          `${round4(allocation.boundedLossShare * 100)}% bounded (${round4(allocation.fullOverlapShare * 100)}% at full overlap).`
+        : adjustment.reason,
       sourceSignalKeys: uniqueSorted(adjustment.sourceSignalKeys),
       adjustmentPoints: round4(adjustment.scoreBefore - adjustment.scoreAfter),
       modeledLossPoints: adjustment.adjustmentPoints,

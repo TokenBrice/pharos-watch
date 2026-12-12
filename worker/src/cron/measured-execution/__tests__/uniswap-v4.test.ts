@@ -18,7 +18,7 @@ vi.mock("../../../lib/evm-rpc", () => ({
     rpcMocks.fetchEvmMulticall3Aggregate3AtBlock,
 }));
 
-import { buildDexMeasuredExecutionTargetId } from "@shared/types/measured-execution";
+import { buildDexMeasuredExecutionTargetId, type DexMeasuredExecutionTarget } from "@shared/types/measured-execution";
 import {
   buildUniswapV4MeasuredExecutionTarget,
   type UniswapV4ExecutionCandidate,
@@ -94,11 +94,11 @@ function candidate(
   };
 }
 
-function target() {
-  const result = buildUniswapV4MeasuredExecutionTarget({
+function buildTarget(pool: UniswapV4ExecutionCandidate) {
+  return buildUniswapV4MeasuredExecutionTarget({
     stablecoinId: "usdc-circle",
     identityMatch: "exact-pool-id",
-    candidate: candidate(),
+    candidate: pool,
     stablecoinPriceById: new Map([
       ["usdc-circle", 1],
       ["usdt-tether", 1],
@@ -110,8 +110,30 @@ function target() {
     retainedTvlUsd: 20_000_000,
     capturedAt: 1_785_000_000,
   });
+}
+
+function target() {
+  const result = buildTarget(candidate());
   if (!result) throw new Error("missing V4 target fixture");
   return result;
+}
+
+function ethereumDeployment() {
+  const deployment = getUniswapV4Deployment("ethereum");
+  if (!deployment) throw new Error("missing V4 deployment");
+  return deployment;
+}
+
+function pinnedBlock() {
+  return { blockHash: `0x${"ab".repeat(32)}` as const, blockNumber: BLOCK, chainRpcs: new Map() };
+}
+
+function quoteBatch(target: DexMeasuredExecutionTarget, endpointAddress: `0x${string}`) {
+  return Array.from({ length: 8 }, (_, index) => ({
+    target: { ...target, targetId: `${target.targetId}-${index}` },
+    inputUsd: 1_000 + index,
+    endpointAddress,
+  }));
 }
 
 async function runV4ProofScenario({
@@ -135,8 +157,7 @@ async function runV4ProofScenario({
   ];
   profile: ReturnType<typeof buildDexMeasuredExecutionProfile>;
 }> {
-  const deployment = getUniswapV4Deployment("ethereum");
-  if (!deployment) throw new Error("missing V4 deployment");
+  const deployment = ethereumDeployment();
   const poolManagerAbi = parseAbi([
     "function poolManager() view returns (address)",
   ]);
@@ -191,20 +212,16 @@ async function runV4ProofScenario({
 
   const runtimeEvidence = v4RuntimeEvidence(deployment, poolManagerCallData, poolManagerReturnData);
   const bindings = await resolveUniswapV4PoolBindings({
-    blockHash: `0x${"ab".repeat(32)}`,
+    ...pinnedBlock(),
     requests: [{ target: measuredTarget, deployment, runtimeEvidence }],
-    blockNumber: BLOCK,
-    chainRpcs: new Map(),
   });
   const quotes = await quoteUniswapV4Requests({
-    blockHash: `0x${"ab".repeat(32)}`,
+    ...pinnedBlock(),
     requests: notionals.map((inputUsd) => ({
       target: measuredTarget,
       inputUsd,
       endpointAddress: deployment.endpointAddress,
     })),
-    blockNumber: BLOCK,
-    chainRpcs: new Map(),
   });
   const binding = bindings[0];
   const exactQuotes = quotes.flatMap((quote) => quote.point ? [{ ...quote, point: quote.point }] : []);
@@ -237,10 +254,8 @@ describe("hook-free Uniswap V4 measured execution", () => {
     rpcMocks.fetchEvmCodeStatusAtBlock.mockResolvedValue({ status: "available", code: "0x00" });
 
     await expect(verifyUniswapV4Deployment({
-      blockHash: `0x${"ab".repeat(32)}`,
+      ...pinnedBlock(),
       deployment,
-      blockNumber: BLOCK,
-      chainRpcs: new Map(),
     })).resolves.toEqual({
       ok: false,
       reason: "pool-manager-code-hash-mismatch",
@@ -256,10 +271,8 @@ describe("hook-free Uniswap V4 measured execution", () => {
     rpcMocks.fetchEvmCodeStatusAtBlock.mockResolvedValue({ status: "absent" });
 
     const result = await verifyUniswapV4Deployment({
-      blockHash: `0x${"ab".repeat(32)}`,
+      ...pinnedBlock(),
       deployment,
-      blockNumber: BLOCK,
-      chainRpcs: new Map(),
     });
 
     expect(result).toEqual({ ok: false, reason: "pool-manager-code-absent" });
@@ -310,41 +323,8 @@ describe("hook-free Uniswap V4 measured execution", () => {
   });
 
   it("rejects zero active liquidity and a favorable direction above the consumer ceiling", () => {
-    expect(
-      buildUniswapV4MeasuredExecutionTarget({
-        stablecoinId: "usdc-circle",
-        identityMatch: "exact-pool-id",
-        candidate: { ...candidate(), activeLiquidity: "0" },
-        stablecoinPriceById: new Map([
-          ["usdc-circle", 1],
-          ["usdt-tether", 1],
-        ]),
-        chainAddressToId: new Map([
-          [`ethereum:${USDC}`, "usdc-circle"],
-          [`ethereum:${USDT}`, "usdt-tether"],
-        ]),
-        retainedTvlUsd: 20_000_000,
-        capturedAt: 1_785_000_000,
-      }),
-    ).toBeNull();
-
-    expect(
-      buildUniswapV4MeasuredExecutionTarget({
-        stablecoinId: "usdc-circle",
-        identityMatch: "exact-pool-id",
-        candidate: { ...candidate(), token0Price: 0.97, token1Price: 1 / 0.97 },
-        stablecoinPriceById: new Map([
-          ["usdc-circle", 1],
-          ["usdt-tether", 1],
-        ]),
-        chainAddressToId: new Map([
-          [`ethereum:${USDC}`, "usdc-circle"],
-          [`ethereum:${USDT}`, "usdt-tether"],
-        ]),
-        retainedTvlUsd: 20_000_000,
-        capturedAt: 1_785_000_000,
-      }),
-    ).toBeNull();
+    expect(buildTarget({ ...candidate(), activeLiquidity: "0" })).toBeNull();
+    expect(buildTarget({ ...candidate(), token0Price: 0.97, token1Price: 1 / 0.97 })).toBeNull();
   });
 
   it.each(["cg_onchain", "gecko_terminal", "dl"] as const)("decode-binds pinned state and admits an exact %s retained pool", async (source) => {
@@ -494,8 +474,7 @@ describe("hook-free Uniswap V4 measured execution", () => {
 
   it("fragments a failed V4 transport batch and recovers successful quotes", async () => {
     const measuredTarget = target();
-    const deployment = getUniswapV4Deployment("ethereum");
-    if (!deployment) throw new Error("missing V4 deployment");
+    const deployment = ethereumDeployment();
     const quoteReturnData = encodeAbiParameters(
       parseAbiParameters("uint256 amountOut,uint256 gasEstimate"),
       [999_500_000n, 130_000n],
@@ -512,14 +491,8 @@ describe("hook-free Uniswap V4 measured execution", () => {
     );
 
     const outcomes = await quoteUniswapV4Requests({
-      blockHash: `0x${"ab".repeat(32)}`,
-      requests: Array.from({ length: 8 }, (_, index) => ({
-        target: { ...measuredTarget, targetId: `${measuredTarget.targetId}-${index}` },
-        inputUsd: 1_000 + index,
-        endpointAddress: deployment.endpointAddress,
-      })),
-      blockNumber: BLOCK,
-      chainRpcs: new Map(),
+      ...pinnedBlock(),
+      requests: quoteBatch(measuredTarget, deployment.endpointAddress),
     });
 
     expect(outcomes).toEqual(Array.from({ length: 8 }, (_, index) => expect.objectContaining({
@@ -536,8 +509,7 @@ describe("hook-free Uniswap V4 measured execution", () => {
 
   it("fragments a failed V4 binding transport batch without losing sibling proofs", async () => {
     const measuredTarget = target();
-    const deployment = getUniswapV4Deployment("ethereum");
-    if (!deployment) throw new Error("missing V4 deployment");
+    const deployment = ethereumDeployment();
     const slot0ReturnData = encodeAbiParameters(
       parseAbiParameters("uint160 sqrtPriceX96,int24 tick,uint24 protocolFee,uint24 lpFee"),
       [2n ** 96n, 0, 0, 100],
@@ -563,14 +535,12 @@ describe("hook-free Uniswap V4 measured execution", () => {
     const runtimeEvidence = v4RuntimeEvidence(deployment, poolManagerCallData, poolManagerReturnData);
 
     const outcomes = await resolveUniswapV4PoolBindings({
-      blockHash: `0x${"ab".repeat(32)}`,
+      ...pinnedBlock(),
       requests: Array.from({ length: 8 }, (_, index) => ({
         target: { ...measuredTarget, targetId: `${measuredTarget.targetId}-${index}` },
         deployment,
         runtimeEvidence,
       })),
-      blockNumber: BLOCK,
-      chainRpcs: new Map(),
     });
 
     expect(outcomes).toEqual(Array.from({ length: 8 }, (_, index) =>
@@ -588,19 +558,16 @@ describe("hook-free Uniswap V4 measured execution", () => {
 
   it("keeps a terminal V4 transport failure operationally degraded", async () => {
     const measuredTarget = target();
-    const deployment = getUniswapV4Deployment("ethereum");
-    if (!deployment) throw new Error("missing V4 deployment");
+    const deployment = ethereumDeployment();
     rpcMocks.fetchEvmMulticall3Aggregate3AtBlock.mockResolvedValue(null);
 
     const [outcome] = await quoteUniswapV4Requests({
-      blockHash: `0x${"ab".repeat(32)}`,
+      ...pinnedBlock(),
       requests: [{
         target: measuredTarget,
         inputUsd: 1_000,
         endpointAddress: deployment.endpointAddress,
       }],
-      blockNumber: BLOCK,
-      chainRpcs: new Map(),
     });
 
     expect(outcome).toEqual({
@@ -616,8 +583,7 @@ describe("hook-free Uniswap V4 measured execution", () => {
 
   it("does not fragment a V4 batch after request-budget exhaustion", async () => {
     const measuredTarget = target();
-    const deployment = getUniswapV4Deployment("ethereum");
-    if (!deployment) throw new Error("missing V4 deployment");
+    const deployment = ethereumDeployment();
     rpcMocks.fetchEvmMulticall3Aggregate3AtBlock.mockImplementation(
       async (
         _chain: string,
@@ -635,14 +601,8 @@ describe("hook-free Uniswap V4 measured execution", () => {
     });
 
     const outcomes = await quoteUniswapV4Requests({
-      blockHash: `0x${"ab".repeat(32)}`,
-      requests: Array.from({ length: 8 }, (_, index) => ({
-        target: { ...measuredTarget, targetId: `${measuredTarget.targetId}-${index}` },
-        inputUsd: 1_000 + index,
-        endpointAddress: deployment.endpointAddress,
-      })),
-      blockNumber: BLOCK,
-      chainRpcs: new Map(),
+      ...pinnedBlock(),
+      requests: quoteBatch(measuredTarget, deployment.endpointAddress),
       rpcBudget,
     });
 

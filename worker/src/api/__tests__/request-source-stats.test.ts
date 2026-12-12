@@ -20,6 +20,13 @@ afterEach(() => {
   }
 });
 
+function seedPartnerStats(sqlite: ReturnType<typeof fixtures.open>["sqlite"], requests: number, sourceV2: number) {
+  sqlite.prepare("INSERT INTO api_keys (id, key_prefix, secret_hash, name, created_at, updated_at) VALUES (1, 'prefix', 'secret', 'Partner', ?, ?)")
+    .run(FROM, FROM);
+  sqlite.prepare("INSERT INTO api_key_request_stats (api_key_id, bucket_start, request_count, source_v2_request_count) VALUES (1, ?, ?, ?)")
+    .run(FROM, requests, sourceV2);
+}
+
 async function readStats(db: D1Database) {
   const request = new Request("https://ops-api.pharos.watch/api/request-source-stats?measurementVersion=2&hours=1&bucketSec=3600&routeLimit=2&apiKeyLimit=2");
   const response = await handleRequestSourceStats({ db, trustedAdmin: true, request });
@@ -99,9 +106,8 @@ describe("handleRequestSourceStats", () => {
       INSERT INTO site_data_request_samples VALUES (${FROM}, 'a', '/a', 'pages-upstream-fetch', 'site-api', 64, 30);
       INSERT INTO site_data_request_samples VALUES (${FROM}, 'a', '/a', 'pages-upstream-timeout', 'site-api', 1, 2);
       INSERT INTO site_data_request_samples VALUES (${NOW}, 'excluded', '/excluded', 'pages-upstream-fetch', 'site-api', 64, 1000);
-      INSERT INTO api_keys (id, key_prefix, secret_hash, name, created_at, updated_at) VALUES (1, 'prefix', 'secret', 'Partner', ${FROM}, ${FROM});
-      INSERT INTO api_key_request_stats (api_key_id, bucket_start, request_count, source_v2_request_count) VALUES (1, ${FROM}, 90, 70);
     `);
+    seedPartnerStats(sqlite, 90, 70);
     const body = await readStats(db);
     expect(body.totals).toMatchObject({ siteRequests: 1922, externalRequests: 2084, totalRequests: 4006 });
     expect(body.totals.measurement.totalRequests).toMatchObject({
@@ -134,9 +140,8 @@ describe("handleRequestSourceStats", () => {
       INSERT INTO api_request_source_samples VALUES (${FROM}, 'internal', '/internal', 'site-api', 'site', 'not-applicable', 64, 4);
       INSERT INTO site_data_request_samples VALUES (${FROM}, 'a', '/a', 'pages-upstream-fetch', 'site-api', 64, 3);
       INSERT INTO site_data_request_samples VALUES (${FROM}, 'a', '/a', 'pages-upstream-timeout', 'site-api', 1, 2);
-      INSERT INTO api_keys (id, key_prefix, secret_hash, name, created_at, updated_at) VALUES (1, 'prefix', 'secret', 'Partner', ${FROM}, ${FROM});
-      INSERT INTO api_key_request_stats (api_key_id, bucket_start, request_count, source_v2_request_count) VALUES (1, ${FROM}, 100, 94);
     `);
+    seedPartnerStats(sqlite, 100, 94);
     const response = await handleRequestSourceStats({
       db, trustedAdmin: true,
       request: new Request(`https://ops-api.pharos.watch/api/request-source-stats?measurementVersion=2${query}`),
@@ -184,9 +189,8 @@ describe("handleRequestSourceStats", () => {
     const { sqlite, db } = fixtures.open();
     sqlite.exec(`
       INSERT INTO api_request_consumer_stats VALUES (${FROM}, 'a', '/a', 'public-api', 'external', 5);
-      INSERT INTO api_keys (id, key_prefix, secret_hash, name, created_at, updated_at) VALUES (1, 'prefix', 'secret', 'Partner', ${FROM}, ${FROM});
-      INSERT INTO api_key_request_stats (api_key_id, bucket_start, request_count, source_v2_request_count) VALUES (1, ${FROM}, ${count}, ${marker});
     `);
+    seedPartnerStats(sqlite, count, marker);
     const body = await readStats(db);
     expect(body.totals.totalRequests).toBe(5);
     expect(body.keyedPublicApi).toMatchObject({ keyedRequests: count, unkeyedRequests: null, totalRequests: null, keyedSharePct: null });
@@ -211,9 +215,8 @@ describe("handleRequestSourceStats", () => {
     const { sqlite, db } = fixtures.open();
     sqlite.exec(`
       INSERT INTO api_request_consumer_stats VALUES (${FROM}, 'a', '/a', 'public-api', 'external', 5);
-      INSERT INTO api_keys (id, key_prefix, secret_hash, name, created_at, updated_at) VALUES (1, 'prefix', 'secret', 'Partner', ${FROM}, ${FROM});
-      INSERT INTO api_key_request_stats (api_key_id, bucket_start, request_count, source_v2_request_count) VALUES (1, ${FROM}, 10, 10);
     `);
+    seedPartnerStats(sqlite, 10, 10);
     const body = await readStats(db);
     expect(body.totals.measurement.totalRequests).toMatchObject({ kind: "mixed", reason: "low-sample", standardError: null });
     expect(body.keyedPublicApi.measurement.totalRequests).toMatchObject({ kind: "mixed", reason: "low-sample" });

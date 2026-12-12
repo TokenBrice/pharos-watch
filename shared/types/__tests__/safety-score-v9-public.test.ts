@@ -8,7 +8,7 @@ import { SafetyScoreV9AccessPostureSchema } from "../safety-score-v9-public-fact
 import { SafetyScoreV9HistoricalScoreTraceSchema, SafetyScoreV9ScoreTraceSchema } from "../safety-score-v9-public-trace";
 import { evaluateV9AccessLookthrough } from "../../lib/safety-score-v9/access-lookthrough";
 import { makeAccessGraph } from "../../lib/__tests__/safety-score-v9-access-lookthrough.test-support";
-import { adjustedResponse, boundedResponse, breakdowns, currentResponse, deploymentResponse, partialResponse, PRE_DUST_REASON_CODES, previousReader } from "./safety-score-v9-public.test-support";
+import { adjustedResponse, boundedResponse, breakdowns, currentResponse, deploymentResponse, partialResponse, parentBoundCard, setUniformCardScores, PRE_DUST_REASON_CODES, previousReader } from "./safety-score-v9-public.test-support";
 import { SafetyGradesResponseSchema } from "../report-cards-v9";
 import { projectV9CompactPartialEvidence } from "../safety-score-v9-causes";
 import { resolveCauseGapId } from "../safety-score-v9-public-cause-gaps";
@@ -26,19 +26,6 @@ function expectInvalidPath(v: unknown, path: (string | number)[]) {
   if (!res.success) expect(res.error.issues.map((i) => i.path)).toContainEqual(path);
 }
 
-function setUniformCardScores(card: SafetyScoreV9CurrentCard, pillarScore: number, publishedScore = pillarScore, grade = "C+") {
-  for (const pillar of Object.values(card.pillars)) pillar.score = pillarScore;
-  Object.assign(card, {
-    score: publishedScore, grade, qualityScore: pillarScore, pegAdjustedScore: pillarScore,
-    weakestPillar: { pillar: "backing", score: pillarScore }, breakdowns: breakdowns(pillarScore, pillarScore, pillarScore),
-  });
-  Object.assign(card.scoreTrace.aggregation!, { score: pillarScore, weightedPillarMean: pillarScore, weakestScore: pillarScore, supportCeiling: pillarScore });
-  Object.assign(card.scoreTrace.stages, {
-    weightedPillarMean: pillarScore, aggregatedQualityScore: pillarScore, baseAssetScore: pillarScore,
-    deploymentAdjustedScore: pillarScore, preCapScore: pillarScore, publishedScore,
-  });
-}
-
 describe("Compact public cause contracts", () => {
   it("keeps the pre-dust reader vocabulary and strict object contract", async () => {
     const reader = await previousReader();
@@ -54,6 +41,7 @@ describe("Compact public cause contracts", () => {
     const ceiling = structuredClone(card);
     ceiling.breakdowns!.backing.components[0]!.admittedScoreCeiling = 40;
     expect([ok({ ...payload, cards: [ceiling] }), reader.card.safeParse(ceiling).success]).toEqual([true, false]);
+    expect(reader.response.safeParse(deploymentResponse()).success).toBe(true);
     card.pillars.backing.reasons[0] = { ...card.pillars.backing.reasons[0]!, negligibleDexRoute: true } as typeof card.pillars.backing.reasons[0];
     expect(reader.card.safeParse(card).success).toBe(false);
     expect(V9ReasonCodeSchema.options).toEqual([...PRE_DUST_REASON_CODES, "expired-reviewed-reserve-composition", "tokenized-fund-not-graded"]);
@@ -306,10 +294,15 @@ describe("SafetyScoreV9ResponseSchema", () => {
   });
 
   it("accepts reconciled nonzero loss across two holder exposures", () => {
-    const parsed = parseCard(deploymentResponse());
+    const deployment = deploymentResponse();
+    const parsed = parseCard(deployment);
     expect(parsed.pegAdjustedScore).toBe(90);
     expect(parsed.scoreTrace.deploymentRisk.totalAdjustmentPoints).toBe(2);
     expect(parsed.scoreTrace.deploymentRisk.adjustments.map((i) => [i.exposureKey, i.exposureShare])).toEqual([["a", 0.5], ["b", 0.5]]);
+    Object.assign(deployment.cards[0]!.scoreTrace.deploymentRisk.adjustments[0]!, {
+      allocation: { method: "worst-loss-first", basis: "bounded-uncertainty", measuredExposureShare: null, fullOverlapShare: 0 },
+    });
+    expectInvalidPath(deployment, ["cards", 0, "scoreTrace", "deploymentRisk", "adjustments", 0]);
   });
 
   it("rejects increasing scores and independently inconsistent modeled or applied losses", () => {
@@ -463,19 +456,7 @@ describe("SafetyScoreV9ResponseSchema", () => {
   });
 
   it("requires attribution to a binding minimum serial parent, including ties and cycles", () => {
-    const higherParent = boundedResponse().cards[0]!;
-    const parentCap = { kind: "parent" as const, limit: 40, source: "parent" as const, reason: "A child cannot rate above its required parent.", binding: true };
-    Object.assign(higherParent, { foreignCauseGapRefs: [0, 1], score: 40, grade: "D", caps: [parentCap], bindingCap: parentCap });
-    higherParent.dependencies.serial = [
-      { upstreamAssetId: "higher", score: 45, blocked: false, ratingStatus: "rated", partialEvidence: null, causeGapRefs: [1], limitedEvidenceCauses: ["D"] },
-      { upstreamAssetId: "lower", score: 40, blocked: false, ratingStatus: "rated", partialEvidence: null, causeGapRefs: [2], limitedEvidenceCauses: ["D"] },
-    ];
-    higherParent.scoreTrace.stages.publishedScore = 40;
-    higherParent.scoreTrace.adverseAttribution.items = [{
-      source: "parent-score", path: "parent:higher:structural:centralized-mint:high",
-      message: "Required parent higher: Economically effective minting is unbounded.", responsibility: "measured-adverse",
-    }];
-    higherParent.scoreTrace.boundedUncertaintyAttribution.items = [];
+    const higherParent = parentBoundCard("serial");
     expect(() => SafetyScoreV9CurrentCardSchema.parse(higherParent)).toThrow(/binding declared parent/);
 
     const tiedParent = structuredClone(higherParent);
@@ -504,6 +485,19 @@ describe("SafetyScoreV9ResponseSchema", () => {
     const cycleBlockedParent = structuredClone(tiedParent);
     cycleBlockedParent.dependencies.cycleBlocked = true;
     expect(() => SafetyScoreV9CurrentCardSchema.parse(cycleBlockedParent)).toThrow(/binding parent cap must reconcile/);
+  });
+
+  it("reconciles the concentrated parent and attribution without rewriting its public weight", async () => {
+    const previous = await previousReader();
+    const card = parentBoundCard("concentrated-collateral");
+    const edge = card.dependencies.basket[0]!;
+    for (const weight of [0.99, 0.9900000000000001]) {
+      edge.weight = weight;
+      expect(SafetyScoreV9CurrentCardSchema.parse(card).dependencies.basket[0]!.weight).toBe(weight);
+      expect(previous.card.safeParse(card).success).toBe(true);
+    }
+    edge.weight = 98.99999999999999 / 100;
+    expect(() => SafetyScoreV9CurrentCardSchema.parse(card)).toThrow(/concentrated-collateral parent/);
   });
 
   it("reconciles every score adjustment to its ordinary score without cap relief", () => {

@@ -6,6 +6,7 @@ import {
   type SkyGroupResult,
 } from "../sky-makercore";
 import {
+  evaluateAdapterSnapshotAdmission,
   expectWarningEffect,
   installAdapterNetwork,
   runAdapter,
@@ -288,17 +289,11 @@ describe("resolveSkyImmediateRedeemableUsd", () => {
 });
 
 describe("resolveSkyTimestampSummary", () => {
-  it("uses the oldest positive-debt group datetime as source timestamp", () => {
+  it("includes collateral-only groups in the oldest source timestamp", () => {
     const summary = resolveSkyTimestampSummary([
-      {
-        group: "stablecoins",
-        group_name: "Stablecoins",
-        debt: "100",
-        collateral: "100",
-        datetime: "2026-04-05T17:33:24",
-      },
-      { group: "spark", group_name: "Spark", debt: "50", collateral: "50", datetime: "2026-04-05T18:33:24" },
-      { group: "legacy-rwa", group_name: "Legacy", debt: "0", collateral: "0", datetime: "2026-04-01T00:00:00" },
+      { group: "stablecoins", debt: "0", collateral: "100", datetime: "2026-04-05T17:33:24" },
+      { group: "spark", debt: "50", collateral: "0", datetime: "2026-04-05T18:33:24" },
+      { group: "legacy-rwa", debt: "0", collateral: "0", datetime: "2026-04-01T00:00:00" },
     ]);
 
     expect(summary).toMatchObject({
@@ -323,12 +318,33 @@ describe("resolveSkyTimestampSummary", () => {
     });
   });
 
-  it.each([true, false])("withholds verified metadata for incomplete material coverage (all missing: %s)", async (allMissing) => {
-    const groups = SAMPLE_GROUPS.map((group, index) => ({
-      ...group,
-      datetime: allMissing || index === 0 ? "" : group.datetime,
-    }));
-    const { result } = await runSky(groups);
+  it.each([
+    [600, 99, true], [601, 99, true], [1200, 99, true], [601, 99, false],
+    [600, 0, true], [601, 0, true], [601, 0, false],
+  ] as const)("checks +%ss on 99 percent of collateral (debt %s, dated remainder %s)", async (offset, debt, dated) => {
+    const latest = SKY_NOW + offset;
+    const run = await runAdapter("sky-makercore", "usds-sky", {
+      network: skyNetwork([
+        { group: "stablecoins", debt: 100 - debt, collateral: "1", datetime: dated ? String(SKY_NOW) : null },
+        { group: "spark", debt, collateral: "99", datetime: String(latest) },
+      ], { capacity: false }),
+      nowSec: SKY_NOW, validate: false,
+    });
+    expect(run.report.valid).toBe(offset === 600);
+    if (offset > 600) expectWarningEffect(run.report, "future-source-timestamp", "fatal");
+    expect(evaluateAdapterSnapshotAdmission(run, SKY_NOW).eligible).toBe(dated && offset === 600);
+    expect(run.result.metadata).toMatchObject({
+      collateralizationRatio: 1, newestSourceTimestamp: latest, latestGroupTimestamp: latest,
+    });
+    expect(run.result.metadata?.sourceTimestamp).toBe(dated ? SKY_NOW : undefined);
+  });
+
+  it.each([true, false])("withholds freshness for 90 or 100 percent undated debt (all: %s)", async (all) => {
+    const { result } = await runSky([
+      { ...SAMPLE_GROUPS[0], debt: "100", datetime: all ? null : SAMPLE_GROUPS[0].datetime },
+      { ...SAMPLE_GROUPS[1], debt: "900", datetime: "" },
+    ]);
+    expect(result.slices.some((slice) => slice.pct === 90)).toBe(true);
     expect(result.metadata?.freshnessMode).toBe("unverified");
     expect(result.metadata?.sourceTimestamp).toBeUndefined();
     expect(result.metadata?.snapshotDate).toBeUndefined();
@@ -387,6 +403,7 @@ describe("fetchSkyMakercoreReserves PSM attribution", () => {
       balanceSheetScope: "shared-sky-maker",
       sharedBookAssetIds: ["dai-makerdao", "usds-sky"],
       sharedBookMeasuredHoldings: { "usdc-circle": measuredUsd },
+      redemption: { executionChain: "ethereum", sharedResourceKey: `ethereum:sky-lite-psm:${SKY_LITE_PSM_USDC_POCKET.toLowerCase()}` },
       reconciliationExcessUsd: measuredUsd - groupDebt,
     });
     expect(result.metadata?.reconciliationExcessShare).toBeCloseTo((measuredUsd - groupDebt) / captureDerived.totalGroupDebtUsd, 12);
@@ -430,26 +447,15 @@ describe("fetchSkyMakercoreReserves PSM attribution", () => {
   });
 
 
-  it.each([""])("withholds verified freshness for 90%% undated debt (%s)", async (datetime) => {
+  it.each(["0", "99"])("requires a clock on zero debt with %s collateral only when funded", async (collateral) => {
     const { result } = await runSky([
-      { group: "stablecoins", group_name: "Stablecoins", debt: "100", collateral: "100", datetime: "2026-04-05T17:33:24" },
-      { group: "spark", group_name: "Spark", debt: "900", collateral: "900", datetime },
+      SAMPLE_GROUPS[0],
+      { group: "spark", debt: "0", collateral, datetime: "" },
     ]);
-    expect(result.metadata?.freshnessMode).toBe("unverified");
-    expect(result.metadata?.sourceTimestamp).toBeUndefined();
-    expect(result.metadata?.snapshotDate).toBeUndefined();
-    expectWarningEffect(result, "source-timestamp-coverage-incomplete", "degraded");
-    expect(result.slices.find((slice) => slice.pct === 90)?.pct).toBe(90);
-  });
-
-  it("ignores an undated zero-debt row for contributing timestamp coverage", async () => {
-    const { result } = await runSky([
-      { group: "stablecoins", group_name: "Stablecoins", debt: "100", collateral: "100", datetime: "2026-04-05T17:33:24" },
-      { group: "spark", group_name: "Spark", debt: "0", collateral: "0", datetime: "" },
-    ]);
-    expect(result.metadata?.freshnessMode).toBe("verified");
-    expect(result.metadata?.sourceTimestampCount).toBe(1);
-    expect(result.warnings?.some((warning) => warning.code === "source-timestamp-coverage-incomplete") ?? false).toBe(false);
+    const empty = collateral === "0";
+    expect(result.metadata?.freshnessMode).toBe(empty ? "verified" : "unverified");
+    expect(result.metadata?.sourceTimestampCount).toBe(empty ? 1 : undefined);
+    expect(result.warnings?.some((warning) => warning.code === "source-timestamp-coverage-incomplete") ?? false).toBe(!empty);
   });
 
   it("publishes one shared system book for both DAI and USDS without allocation", async () => {

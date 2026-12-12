@@ -1,3 +1,5 @@
+import { resolveChainId } from "../../types/chain-identity";
+import { redemptionAllInCostBps } from "../exit-route-capacity-point";
 import type { V9ReasonCode, V9ValidatedPolicyEnvelope } from "../../types/safety-score-v9";
 import {
   PHYSICAL_DELIVERY_CAPACITY_POLICY_RULE_ID,
@@ -61,6 +63,7 @@ export interface V9ExitCapacityPoint {
   executableUsd: number;
   completionRatio: number;
   executionCostBps: number;
+  allInCostBps?: number;
 }
 
 export interface V9ExitEvaluationRoute {
@@ -217,6 +220,9 @@ function curveIssue(points: readonly V9ExitCapacityPoint[]): string | null {
     const key = `${point.maxCostBps}:${point.requestedNotionalUsd}`;
     if (seen.has(key)) return "duplicate-capacity-point";
     seen.add(key);
+    // An explicit cost rejection is not a depth measurement. Keep the rung
+    // for exact selection without treating it as a decrease in inventory.
+    if (point.executableUsd === 0 && (point.allInCostBps ?? point.executionCostBps) > point.maxCostBps) continue;
     byCost.set(point.maxCostBps, [...(byCost.get(point.maxCostBps) ?? []), point]);
   }
   for (const costPoints of byCost.values()) {
@@ -496,6 +502,19 @@ function resolveIncludedRouteCapacity(
       : request);
   if (selected === null) return { state: "incomparable" };
   const { capacityPoint, sourcePoint } = selected;
+  // Settlement relief and unknown terms cannot override a known budget veto.
+  // Legacy facts lack the all-in field, so recheck the available lower bound.
+  if (route.lane === "redemption" && !route.executionModelId && !route.physicalToUsd && capacityPoint.executableUsd > 0) {
+    const unknownFee = sourcePoint.allInCostBps === undefined &&
+      capacityPoint.executionCostBps === capacityPoint.maxCostBps;
+    const cost = Math.max(sourcePoint.allInCostBps ?? 0, redemptionAllInCostBps(
+      unknownFee ? 0 : capacityPoint.executionCostBps, route.outputValueRetention, capacityPoint.maxCostBps,
+    ));
+    if (cost > capacityPoint.maxCostBps || capacityPoint.executionCostBps > capacityPoint.maxCostBps) {
+      return { state: "excluded", exclusionReason: "missing-same-notional-route" };
+    }
+    if (!unknownFee) capacityPoint.executionCostBps = cost;
+  }
   // A modeled zero is not an exhaustion measurement. A missing settlement
   // bound also cannot turn a zero lower bound into executable recovery.
   if (capacityPoint.executableUsd === 0 && !isExhaustionMeasurement(route) && !includeDiagnosticZero) {
@@ -514,12 +533,12 @@ function resolveIncludedRouteCapacity(
   return {
     state: "included",
     capacityPoint, sourcePoint,
-    // Certified receipts and physical-sale models quantify cost. Legacy curves
+    // Explicit all-in quotes, certificates and physical-sale models quantify cost. Legacy curves
     // used the request ceiling as an unknown-cost sentinel; keep that evidence
     // distinction here rather than relabelling a measured boundary cost.
     costEvidence: hasUnquantifiedFee(route)
       ? "upper-bound"
-      : (route.executionModelId && proof) || route.physicalToUsd || capacityPoint.executionCostBps < request.maxCostBps
+      : sourcePoint.allInCostBps !== undefined || (route.executionModelId && proof) || route.physicalToUsd || capacityPoint.executionCostBps < request.maxCostBps
         ? "measured"
         : "upper-bound",
     valuedExecutableUsd:
@@ -1118,6 +1137,14 @@ export function evaluateV9ExitAssetFacts(
   return evaluateV9Exit({ ...executionContext, ...projectV9ExitAssetFacts(asset) }, envelope);
 }
 
+/** Absence of an execution chain is not evidence of a separate failure domain. */
+function hasExitRailIdentity(route: V9ExitEvaluationRoute): boolean {
+  if (!route.physicalResourceKeys.length || !route.failureDomains.length) return false;
+  if (route.routeFamily === "issuer-redemption" || route.routeFamily === "dex-orderbook" ||
+      (route.routeFamily === "eventual-redemption" && route.physicalResourceKeys.some(key => key.startsWith("issuer:")))) return true;
+  return route.failureDomains.some(key => key.startsWith("chain:") && resolveChainId(key.slice(6)) !== null);
+}
+
 function disjoint(left: readonly string[], right: readonly string[]): boolean {
   let l = 0;
   let r = 0;
@@ -1315,10 +1342,10 @@ export function evaluateV9Exit(
     };
   }
 
-  type Candidate = typeof evaluated[number] & { domains: string[]; resources: string[]; bonusEligible: boolean };
+  type Candidate = typeof evaluated[number] & { domains: string[]; resources: string[]; identified: boolean; bonusEligible: boolean };
   const candidates: Candidate[] = evaluated.map((candidate) => ({
     ...candidate, domains: uniqueSorted(candidate.route.failureDomains), resources: uniqueSorted(candidate.route.physicalResourceKeys),
-    bonusEligible: !feePreventsBonus(candidate.route),
+    identified: hasExitRailIdentity(candidate.route), bonusEligible: !feePreventsBonus(candidate.route),
   }));
   if (candidates.length > envelope.policy.semantic.exit.maximumScoreEligiblePortfolioCandidates) {
     const overflow = args.gaps?.find((gap) => args.portfolioFactStatus?.gapIds.includes(gap.gapId) &&
@@ -1361,7 +1388,7 @@ export function evaluateV9Exit(
     consider(left);
     for (let j = i + 1; j < candidates.length; j++) {
       const right = candidates[j]!;
-      if (disjoint(left.domains, right.domains) && disjoint(left.resources, right.resources)) consider(left, right);
+      if (left.identified && right.identified && disjoint(left.domains, right.domains) && disjoint(left.resources, right.resources)) consider(left, right);
     }
   }
   const hasOtherIncludedRoute = evaluated.length > 1;

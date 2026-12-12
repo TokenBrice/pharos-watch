@@ -28,13 +28,15 @@ import {
 
 const fixtures = createLatestSchemaFixtureTracker();
 
+function sourceEnvelope({ cards, safetyScoreIdentity, updatedAt }: ReportCardsV9CurrentResponse) {
+  return buildAlertSafetyV9SourceEnvelopeFromParts({ cards, safetyScoreIdentity, publishedAt: updatedAt });
+}
+
 function persistedDb(response: ReportCardsV9CurrentResponse | null) {
   const { sqlite, db } = fixtures.open();
   if (response) {
     const insert = sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)");
-    insert.run("alert-safety-v9-source", JSON.stringify(buildAlertSafetyV9SourceEnvelopeFromParts({
-      cards: response.cards, safetyScoreIdentity: response.safetyScoreIdentity, publishedAt: response.updatedAt,
-    })), response.updatedAt);
+    insert.run("alert-safety-v9-source", JSON.stringify(sourceEnvelope(response)), response.updatedAt);
     insert.run("report-cards:v9:publication-health", stableJsonStringifyV1(response.publicationHealth), response.publicationHealth.attemptedAtSec);
   }
   return db;
@@ -49,7 +51,7 @@ describe("canonical V9 alert safety source", () => {
       cards: [makeWorkerV9Card({ id: "usdc-circle", grade: "A+", score: 91 })],
     });
 
-    expect(buildAlertSafetyV9SourceEnvelopeFromParts({ cards: response.cards, safetyScoreIdentity: response.safetyScoreIdentity, publishedAt: response.updatedAt })).toMatchObject({
+    expect(sourceEnvelope(response)).toMatchObject({
       generation: ALERT_SAFETY_V9_SOURCE_GENERATION,
       safetyScoreIdentity: response.safetyScoreIdentity,
       publishedAt: response.updatedAt,
@@ -110,7 +112,7 @@ describe("canonical V9 alert safety source", () => {
 
   it("round-trips the V9 dispatch baseline and compares only like identities", () => {
     const response = makeWorkerReportCardsV9Response();
-    const source = buildAlertSafetyV9SourceEnvelopeFromParts({ cards: response.cards, safetyScoreIdentity: response.safetyScoreIdentity, publishedAt: response.updatedAt });
+    const source = sourceEnvelope(response);
     expect(source).not.toBeNull();
     const envelope = buildAlertSafetySnapshotEnvelope(
       source!.snapshot,
@@ -140,7 +142,7 @@ describe("canonical V9 alert safety source", () => {
     const card = kind === "partial" ? makeReportCardsV9PartialCard("exit", "B")
       : makeReportCardsV9PipelineGapCard(kind === "single-pillar" ? "control" : null);
     const response = makeWorkerReportCardsV9Response({ cards: [card] });
-    const source = buildAlertSafetyV9SourceEnvelopeFromParts({ cards: response.cards, safetyScoreIdentity: response.safetyScoreIdentity, publishedAt: response.updatedAt })!;
+    const source = sourceEnvelope(response);
     const envelope = buildAlertSafetySnapshotEnvelope(source.snapshot, source.generation, source.safetyScoreIdentity);
     const parsed = parseAlertSafetySnapshotEnvelope({ value: JSON.stringify(envelope), updatedAt: response.updatedAt });
     expect(parsed?.snapshot[card.id]).toMatchObject({
@@ -157,7 +159,7 @@ describe("canonical V9 alert safety source", () => {
 
   it("rejects old-generation and falsely graded pipeline-gap baselines", () => {
     const response = makeWorkerReportCardsV9Response({ cards: [makeReportCardsV9PipelineGapCard()] });
-    const source = buildAlertSafetyV9SourceEnvelopeFromParts({ cards: response.cards, safetyScoreIdentity: response.safetyScoreIdentity, publishedAt: response.updatedAt })!;
+    const source = sourceEnvelope(response);
     const parse = (value: unknown) => parseAlertSafetySnapshotEnvelope({ value: JSON.stringify(value), updatedAt: response.updatedAt });
     expect(parse({ ...source, generation: "safety-v9-alert-source-v1" })).toBeNull();
     const row = source.snapshot["usdc-circle"];
@@ -176,7 +178,7 @@ describe("persisted V9 alert source envelope", () => {
       updatedAt: 1_700_000_000,
       cards: [makeWorkerV9Card({ id: "usdc-circle", grade: "A+", score: 91 })],
     });
-    const envelope = buildAlertSafetyV9SourceEnvelopeFromParts({ cards: response.cards, safetyScoreIdentity: response.safetyScoreIdentity, publishedAt: response.updatedAt });
+    const envelope = sourceEnvelope(response);
     expect(envelope).not.toBeNull();
 
     const parsed = parsePersistedAlertSafetyV9SourceEnvelope({
@@ -193,9 +195,7 @@ describe("persisted V9 alert source envelope", () => {
 
   it("retains the old parser's projection bytes while stripping unknown envelope, row and explanation keys", () => {
     const response = makeWorkerReportCardsV9Response({ cards: [makeWorkerV9Card({ grade: "A+", score: 91 })] });
-    const source = buildAlertSafetyV9SourceEnvelopeFromParts({
-      cards: response.cards, safetyScoreIdentity: response.safetyScoreIdentity, publishedAt: response.updatedAt,
-    });
+    const source = sourceEnvelope(response);
     const row = source.snapshot["usdc-circle"];
     const decorated = { ...source, ignored: true, snapshot: { "usdc-circle": {
       ...row, id: "ignored", ignored: true, v9Explain: {
@@ -223,9 +223,7 @@ describe("persisted V9 alert source envelope", () => {
     ["methodologyVersion", undefined], ["partialEvidence", undefined],
   ])("preserves old-parser rejection for malformed nested %s=%j", (path, value) => {
     const response = makeWorkerReportCardsV9Response();
-    const source = buildAlertSafetyV9SourceEnvelopeFromParts({
-      cards: response.cards, safetyScoreIdentity: response.safetyScoreIdentity, publishedAt: response.updatedAt,
-    });
+    const source = sourceEnvelope(response);
     const raw: Record<string, unknown> = JSON.parse(JSON.stringify(source.snapshot["usdc-circle"]));
     const keys = (path as string).split(".");
     let target = raw;
@@ -238,9 +236,7 @@ describe("persisted V9 alert source envelope", () => {
 
   it("preserves nullable/optional fields and the distinct source-versus-baseline model rule", () => {
     const response = makeWorkerReportCardsV9Response();
-    const source = buildAlertSafetyV9SourceEnvelopeFromParts({
-      cards: response.cards, safetyScoreIdentity: response.safetyScoreIdentity, publishedAt: response.updatedAt,
-    });
+    const source = sourceEnvelope(response);
     const row = source.snapshot["usdc-circle"];
     const snapshot = { "usdc-circle": { ...row, methodologyVersion: null, operationallyAffected: false,
       v9Explain: { reasons: [], bindingCap: null, weakestPillar: null, pillars: {
@@ -268,7 +264,7 @@ describe("persisted V9 alert source envelope", () => {
       updatedAt: 1_700_000_000,
       cards: [makeWorkerV9Card({ id: "usdc-circle", grade: "A+", score: 91 })],
     });
-    const envelope = buildAlertSafetyV9SourceEnvelopeFromParts({ cards: response.cards, safetyScoreIdentity: response.safetyScoreIdentity, publishedAt: response.updatedAt })!;
+    const envelope = sourceEnvelope(response);
 
     const makeDb = (healthStatus: "current" | "held"): D1Database => {
       const health = {
@@ -341,7 +337,7 @@ describe("persisted V9 alert source envelope", () => {
 
   it.each(["legacy", "missing", "malformed", "mismatched"] as const)("fails closed for a %s persisted thin projection", async (kind) => {
     const response = makeWorkerReportCardsV9Response();
-    const envelope = buildAlertSafetyV9SourceEnvelopeFromParts({ cards: response.cards, safetyScoreIdentity: response.safetyScoreIdentity, publishedAt: response.updatedAt })!;
+    const envelope = sourceEnvelope(response);
     const value = kind === "legacy" ? JSON.stringify({ ...envelope, generation: "safety-v9-alert-source-v1" })
       : kind === "malformed" ? "{"
       : JSON.stringify({ ...envelope, publicationGenerationId: "different-generation" });
@@ -368,7 +364,7 @@ describe("persisted V9 alert source envelope", () => {
 
   it.each(["health-read", "source-read", "both-read", "health-invalid", "source-invalid"] as const)("retains successful sibling provenance for %s", async (failure) => {
     const response = makeWorkerReportCardsV9Response({ updatedAt: 1_700_000_000 });
-    const envelope = buildAlertSafetyV9SourceEnvelopeFromParts({ cards: response.cards, safetyScoreIdentity: response.safetyScoreIdentity, publishedAt: response.updatedAt })!;
+    const envelope = sourceEnvelope(response);
     const db = makeNoopD1({ prepare: () => ({ bind: (key: string) => ({ first: async () => {
       if (key === "report-cards:v9:publication-health") {
         if (failure === "health-read" || failure === "both-read") throw new Error("health read failed");
@@ -394,7 +390,7 @@ describe("persisted V9 alert source envelope", () => {
 
   it("admits the exact consumer budget boundary and rejects the next second", () => {
     const response = makeWorkerReportCardsV9Response();
-    const envelope = buildAlertSafetyV9SourceEnvelopeFromParts({ cards: response.cards, safetyScoreIdentity: response.safetyScoreIdentity, publishedAt: response.updatedAt })!;
+    const envelope = sourceEnvelope(response);
     const boundary = envelope.publishedAt + SAFETY_SCORE_V9_CONSUMER_MAX_AGE_SEC;
     expect(assessAlertSafetyEnvelope(envelope, boundary)).toMatchObject({
       state: "ok", ageSeconds: SAFETY_SCORE_V9_CONSUMER_MAX_AGE_SEC,
@@ -407,7 +403,7 @@ describe("persisted V9 alert source envelope", () => {
 
   it("fails closed on a future-dated accepted clock instead of clamping it to age zero", async () => {
     const response = makeWorkerReportCardsV9Response({ updatedAt: 1_700_000_000 });
-    const envelope = buildAlertSafetyV9SourceEnvelopeFromParts({ cards: response.cards, safetyScoreIdentity: response.safetyScoreIdentity, publishedAt: response.updatedAt })!;
+    const envelope = sourceEnvelope(response);
     expect(assessAlertSafetyEnvelope(envelope, envelope.publishedAt)).toMatchObject({ state: "ok", ageSeconds: 0 });
     expect(assessAlertSafetyEnvelope(envelope, envelope.publishedAt - 1)).toMatchObject({
       state: "corrupt", failureReason: "v9-snapshot-future", ageSeconds: null, envelope: null,
@@ -423,7 +419,7 @@ describe("persisted V9 alert source envelope", () => {
 
   it("assesses a persisted envelope with the same staleness rules as the live source", async () => {
     const response = makeWorkerReportCardsV9Response({ updatedAt: 1_700_000_000 });
-    const envelope = buildAlertSafetyV9SourceEnvelopeFromParts({ cards: response.cards, safetyScoreIdentity: response.safetyScoreIdentity, publishedAt: response.updatedAt })!;
+    const envelope = sourceEnvelope(response);
 
     expect(await loadActiveAlertSafetySourceAssessment(persistedDb(response), 1_700_000_060)).toMatchObject({
       state: "ok",

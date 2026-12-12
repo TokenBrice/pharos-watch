@@ -11,7 +11,7 @@ vi.mock("@shared/types/safety-score-v9-coverage", () => ({
 }));
 
 import { computeSafetyScoreV9 } from "../compute-safety-score-v9";
-import { createNativeSafetyScoreV9CohortInput } from "../../lib/__tests__/fixtures/safety-score-v9-full-registry-input";
+import { createNativeSafetyScoreV9CohortInput, FULL_REGISTRY_CLOCK_SEC } from "../../lib/__tests__/fixtures/safety-score-v9-full-registry-input";
 import { resumeActiveChunkedV9Evaluation, runChunkedV9EvalStep, seedChunkedV9Evaluation } from "../../lib/safety-score-v9/chunked-eval-pipeline";
 import { partitionV9DependencyChunks } from "../../lib/safety-score-v9/chunked-eval-plan";
 import {
@@ -24,6 +24,8 @@ import { compileSafetyScoreV9AssetSlice, compileSafetyScoreV9FactSetFromExtensio
 import { createV9FactSetAssetValidator } from "@shared/lib/safety-score-v9/compile";
 import { createSafetyScoreV9BaselineExtensionSource } from "../../lib/safety-score-v9/extension";
 import { withNormalizedV9JournalProjections } from "../../lib/safety-score-v9/native-input";
+import { recoverSafetyScoreV9PublicMaterialization } from "../../lib/safety-score-v9/publication-materialization";
+import * as materialization from "../../lib/report-cards-v9-materialization";
 import { loadSafetyScoreV9PublicationHealth } from "../../lib/safety-score-v9/publication-health";
 import { loadSafetyScoreV9Publication } from "../../lib/safety-score-v9/publication-store";
 import * as supplyAttrGen from "../../lib/safety-score-v9/supply-attribution-generation";
@@ -35,22 +37,224 @@ import {
 } from "../../test-helpers/v9-queue-harness";
 
 const COHORT_IDS = ["usdc-circle", "usds-sky", "susds-sky", "buidl-blackrock"] as const;
-const COHORT_INPUT = makePublishableV9Input(createNativeSafetyScoreV9CohortInput(COHORT_IDS));
+const COHORT_INPUT = makePublishableV9Input(createNativeSafetyScoreV9CohortInput(COHORT_IDS, FULL_REGISTRY_CLOCK_SEC + 16 * 60));
 let cachedSeed: ReturnType<typeof prepareV9SeedPayload> | null = null;
 const seedDb = (db: D1Database) => (cachedSeed ??= prepareV9SeedPayload(COHORT_INPUT)).then((p) => seedPreparedV9Db(db, p));
-const fixtures = createLatestSchemaFixtureTracker();
-afterEach(() => { fixtures.closeAll(); coverageFloor.minRateableAssets = 3; vi.restoreAllMocks(); });
 
-async function seedRun(db: D1Database, maxChunkAssets = 2, sourceInvocationId = "test:seed", deferPublicMaterialization = true, input = COHORT_INPUT) {
+async function seedRun(db: D1Database, maxChunkAssets = 2, sourceInvocationId = "test:seed", deferPublicMaterialization = true) {
   let first: V9ContinuationMessage | undefined;
   const res = await computeSafetyScoreV9(db, undefined, undefined, {
-    queueMode: "on", deferPublicMaterialization, maxChunkAssets, slotStartedAt: input.clockSec,
+    queueMode: "on", deferPublicMaterialization, maxChunkAssets, slotStartedAt: Math.floor(Date.now() / 1_000),
     sourceInvocationId, workerMetadata: V9_QUEUE_TEST_WORKER_META, onContinuation: (m) => { first = m; },
   });
   return { res, first: first! };
 }
 
+function atAge(seconds: number) {
+  vi.spyOn(Date, "now").mockReturnValue((COHORT_INPUT.updatedAt + seconds) * 1_000);
+}
+
+async function advanceToCommit(db: D1Database, message: V9ContinuationMessage) {
+  while (message.stage === "eval") {
+    const delivery = await deliverV9Continuation(db, message);
+    if (!delivery.sent[0]) throw new Error("Eval did not produce a continuation");
+    message = delivery.sent[0]!;
+  }
+  if (message.stage !== "commit") throw new Error("Missing Commit handoff");
+  return message;
+}
+
+async function readyCommit(db: D1Database) {
+  atAge(3_960);
+  await seedDb(db);
+  return advanceToCommit(db, (await seedRun(db, 4)).first);
+}
+
+async function prepareFresh(db: D1Database) {
+  const input = makePublishableV9Input(createNativeSafetyScoreV9CohortInput(COHORT_IDS, COHORT_INPUT.clockSec + 5_400));
+  await seedPreparedV9Db(db, await prepareV9SeedPayload(input));
+  atAge(5_760);
+  return input;
+}
+
+async function secondChance(db: D1Database, publicationGenerationId: string | null = null) {
+  let next: V9ContinuationMessage | undefined;
+  const result = await computeSafetyScoreV9(db, undefined, undefined, {
+    queueMode: "on", isSecondChance: true, workerMetadata: V9_QUEUE_TEST_WORKER_META,
+    executionWindow: { deadlineMs: Date.now() + 180_000, minimumRemainingMs: 25_000, slotStartedAtSec: Date.now() / 1000,
+      secondChance: { kind: "compute", publicationGenerationId } },
+    onContinuation: (m) => { next = m; },
+  });
+  return { result, next };
+}
+
+function injectCommitFault(db: D1Database, runId: string, fault: "takeover" | "lost-ack" | "post-commit") {
+  const batch = db.batch.bind(db);
+  let fired = false;
+  db.batch = (async (statements: D1PreparedStatement[]) => {
+    if (!fired && fault === "post-commit" && statements.length >= 3 &&
+        await db.prepare("SELECT 1 FROM cache WHERE key = ?").bind(SAFETY_SCORE_V9_CACHE_KEYS.publication).first()) {
+      fired = true;
+      throw new Error("sim-crash-before-transition");
+    }
+    if (!fired && fault !== "post-commit" && statements.length >= 8) {
+      fired = true;
+      if (fault === "takeover") {
+        await db.prepare("UPDATE v9_eval_runs SET execution_owner = 'other', execution_generation = execution_generation + 1 WHERE run_id = ?").bind(runId).run();
+      } else {
+        await batch(statements);
+        throw new Error("commit acknowledgement lost");
+      }
+    }
+    return batch(statements);
+  }) as D1Database["batch"];
+  return () => fired;
+}
+
+async function readCommitEvidence(db: D1Database, runId: string) {
+  const [chunkMat, runRow, cronRow, headRow, surfaceRow] = await Promise.all([
+    db.prepare("SELECT value FROM cache WHERE key = ?").bind(V9_PUBLIC_MATERIALIZATION_CACHE_KEY).first<{ value: string }>(),
+    loadV9EvalRun(db, runId),
+    db.prepare("SELECT status, productive, publication_count, item_count, metadata FROM cron_runs WHERE idempotency_key = ?").bind(`v9-queue-commit:${runId}`).first<{ status: string; productive: number; publication_count: number; item_count: number; metadata: string }>(),
+    db.prepare("SELECT last_outcome, last_productive_item_count, last_publication_at FROM worker_producer_heads WHERE job = 'compute-safety-score-v9'").first(),
+    db.prepare("SELECT generation_id, published_at, state FROM surface_publication_generations WHERE surface = 'safety-score-v9'").first(),
+  ]);
+  return { chunkMat, runRow, cronRow, headRow, surfaceRow };
+}
+
+const seedFence = { executionGeneration: 1, expectedQuarantineEpoch: 0 };
+const fixtures = createLatestSchemaFixtureTracker();
+afterEach(() => { fixtures.closeAll(); coverageFloor.minRateableAssets = 3; vi.restoreAllMocks(); });
+
+async function confirmSelection(db: D1Database, message: V9ContinuationMessage) {
+  expect(message?.stage).toBe("materialize");
+  expect((await deliverV9Continuation(db, message)).acked).toBe(true);
+  const generation = (await loadSafetyScoreV9PublicationHealth(db))?.acceptedPublicationGenerationId;
+  expect(generation).toBeTruthy();
+  expect((await loadV9EvalRun(db, message.runId))?.publication_generation_id).toBe(generation);
+  expect(await db.prepare("SELECT json_extract(value, '$.publicationGenerationId') AS generation FROM cache WHERE key = ?")
+    .bind(V9_PUBLIC_MATERIALIZATION_CACHE_KEY).first()).toEqual({ generation });
+}
+
 describe("Safety Score V9 ADR-26 chunked Queue evaluation", () => {
+  it.each(["eval", "commit"])("retries an unreadable DEX generation during %s without losing the capture", async (stage) => {
+    const { db } = fixtures.open();
+    atAge(3_960);
+    await seedDb(db);
+    const { first } = await seedRun(db, 4);
+    const message = stage === "eval" ? first : await advanceToCommit(db, first);
+    const prepare = db.prepare.bind(db);
+    const spy = vi.spyOn(db, "prepare").mockImplementation((sql) => {
+      if (sql.includes("FROM dex_liquidity")) throw new Error("Network connection lost");
+      return prepare(sql);
+    });
+    const failed = await deliverV9Continuation(db, message);
+    spy.mockRestore();
+    expect(failed).toEqual({ acked: false, retried: true, sent: [] });
+    const retry = await deliverV9Continuation(db, message, { attempts: 2 });
+    expect(retry.acked).toBe(true);
+    const next = retry.sent[0]!;
+    await confirmSelection(db, stage === "eval" ? (await deliverV9Continuation(db, next)).sent[0]! : next);
+  });
+
+  it.each([4_500, 4_501])("rechecks a lagging capture after %i seconds before Queue Commit", async (age) => {
+    const { db, sqlite } = fixtures.open();
+    const commit = await readyCommit(db);
+    sqlite.prepare("UPDATE cache SET updated_at = ? WHERE key = 'stablecoins'").run(COHORT_INPUT.updatedAt + 900);
+    atAge(age);
+    const delivery = await deliverV9Continuation(db, commit);
+    expect(delivery.acked).toBe(true);
+    if (age === 4_501) {
+      expect((await loadV9EvalRun(db, commit.runId))?.failure_reason).toBe("stablecoins-capture-out-of-budget");
+      expect(await loadSafetyScoreV9PublicationHealth(db)).toBeNull();
+    } else {
+      atAge(5_760);
+      expect((await deliverV9Continuation(db, commit)).sent).toEqual([]);
+      await confirmSelection(db, delivery.sent[0]!);
+    }
+  });
+
+  it("resumes the latest stablecoins generation beyond the lag allowance, but rejects DEX drift", async () => {
+    const { db, sqlite } = fixtures.open();
+    atAge(3_960);
+    await seedDb(db);
+    const { first } = await seedRun(db, 4);
+    atAge(5_760);
+    const { next } = await secondChance(db);
+    expect(next).toMatchObject({ runId: first.runId, stage: "commit" });
+    sqlite.exec("UPDATE dex_liquidity SET updated_at = updated_at + 1");
+    await deliverV9Continuation(db, next!);
+    expect(await loadSafetyScoreV9PublicationHealth(db)).toBeNull();
+  });
+
+  it("discards a still-fresh Eval when the exact capture changes", async () => {
+    const { db } = fixtures.open();
+    atAge(3_960);
+    await seedDb(db);
+    const { first } = await seedRun(db, 4);
+    const replacement = makePublishableV9Input(createNativeSafetyScoreV9CohortInput(COHORT_IDS, COHORT_INPUT.clockSec + 900));
+    await seedPreparedV9Db(db, await prepareV9SeedPayload(replacement));
+    const { next } = await secondChance(db);
+    expect(await loadV9EvalRun(db, first.runId)).toMatchObject({
+      state: "superseded", failure_reason: "base-v9-exact-identity-mismatch",
+    });
+    expect((await loadV9EvalRun(db, next!.runId))?.base_input_generation_id).toBe(replacement.baseInputGenerationId);
+  });
+
+  it("leaves failed :38 materialization for its own generation when :52 elects fresh compute", async () => {
+    const { db } = fixtures.open();
+    const pending = (await deliverV9Continuation(db, await readyCommit(db))).sent[0]!;
+    const old = (await loadV9EvalRun(db, pending.runId))!.publication_generation_id;
+    atAge(4_920);
+    vi.spyOn(materialization, "materializeV9AcceptedPublication").mockRejectedValueOnce(new Error("staging failed"));
+    const retry = await recoverSafetyScoreV9PublicMaterialization(db, new AbortController().signal, Date.now() + 60_000,
+      { skipPriorFailedGeneration: true });
+    expect(retry.status).toBe("degraded");
+    await prepareFresh(db);
+    const { next } = await secondChance(db, old);
+    expect(next?.stage).toBe("eval");
+    const commit = await advanceToCommit(db, next!);
+    const fresh = (await deliverV9Continuation(db, commit)).sent[0]!;
+    expect((await loadV9EvalRun(db, commit.runId))?.publication_generation_id).not.toBe(old);
+    expect((await deliverV9Continuation(db, pending)).sent).toEqual([]);
+    await confirmSelection(db, fresh);
+  });
+
+  it("replaces a lost :22 Commit with the :46 capture at :52", async () => {
+    const { db, sqlite } = fixtures.open();
+    atAge(3_960);
+    await seedDb(db);
+    sqlite.prepare("UPDATE cache SET updated_at = ? WHERE key = 'stablecoins'").run(COHORT_INPUT.updatedAt + 3_600);
+    const lost = await advanceToCommit(db, (await seedRun(db, 4)).first);
+    const fresh = await prepareFresh(db);
+    const { next } = await secondChance(db);
+    expect(next?.stage).toBe("eval");
+    expect(await loadV9EvalRun(db, lost.runId)).toMatchObject({
+      state: "superseded", failure_reason: "stablecoins-capture-out-of-budget",
+    });
+    expect(await loadSafetyScoreV9PublicationHealth(db)).toBeNull();
+    expect((await deliverV9Continuation(db, lost)).sent).toEqual([]);
+    const commit = await advanceToCommit(db, next!);
+    await confirmSelection(db, (await deliverV9Continuation(db, commit)).sent[0]!);
+    expect((await loadV9EvalRun(db, next!.runId))?.base_input_generation_id).toBe(fresh.baseInputGenerationId);
+  });
+
+  it.each(["takeover", "lost-ack"] as const)("settles the exact acceptance batch after %s", async (fault) => {
+    const { db, sqlite } = fixtures.open();
+    const commit = await readyCommit(db);
+    const snapshot = () => sqlite.prepare("SELECT key, value, updated_at FROM cache ORDER BY key").all();
+    const prior = snapshot();
+    const fired = injectCommitFault(db, commit.runId, fault);
+    const delivery = await deliverV9Continuation(db, commit);
+    expect(fired()).toBe(true);
+    if (fault === "takeover") {
+      expect(snapshot()).toEqual(prior);
+      expect((await loadV9EvalRun(db, commit.runId))?.execution_owner).toBe("other");
+    } else {
+      await confirmSelection(db, delivery.sent[0]!);
+    }
+  });
+
   it("rejects pending reserve evidence hashes in monolithic compilation, Seed and Eval", async () => {
     const { db } = fixtures.open();
     const id = "usdfr-forest-road";
@@ -73,9 +277,9 @@ describe("Safety Score V9 ADR-26 chunked Queue evaluation", () => {
       sourceInvocationId: "test:pending", workerVersion: V9_QUEUE_TEST_WORKER_VERSION, deferPublicMaterialization: true, maxChunkAssets: 4,
     })).rejects.toThrow(message);
     await seedPreparedV9Db(db, await prepareV9SeedPayload(input));
-    const { first } = await seedRun(db, 4, "test:eval-pending", true, input);
+    const { first } = await seedRun(db, 4, "test:eval-pending");
     await writeV9EvalChunk(db, {
-      runId: first.runId, chunkKind: "run_context", chunkIndex: 1, quarantineEpoch: 0, value: { schemaVersion: 1, fixedInput }, createdAt: clockSec,
+      fence: seedFence, runId: first.runId, chunkKind: "run_context", chunkIndex: 1, quarantineEpoch: 0, value: { schemaVersion: 1, fixedInput }, createdAt: clockSec,
     });
     await expect(runChunkedV9EvalStep(db, (await loadV9EvalRun(db, first.runId))!, "test:pending", {
       workerVersion: V9_QUEUE_TEST_WORKER_VERSION, deadlineMs: Date.now() + 60_000,
@@ -104,7 +308,7 @@ describe("Safety Score V9 ADR-26 chunked Queue evaluation", () => {
     expect((JSON.parse(seedRes.metadata!) as { mode: string }).mode).toBe("queue-seed");
 
     await insertSyntheticV9Run(mono.db, "rollback-run", nowSec, COHORT_INPUT.registryFingerprint, { evalDigest: first.evaluationBuildDigest });
-    await writeV9EvalChunk(mono.db, { runId: "rollback-run", chunkKind: "fact_shard", chunkIndex: 0, quarantineEpoch: 0, value: { a: 1 }, createdAt: nowSec });
+    await writeV9EvalChunk(mono.db, { fence: seedFence, runId: "rollback-run", chunkKind: "fact_shard", chunkIndex: 0, quarantineEpoch: 0, value: { a: 1 }, createdAt: nowSec });
     await insertSyntheticV9Exec(mono.db, { ...first, runId: "rollback-run" }, "expired-exec", "running", null, 1_000);
     expect(await deliverV9Continuation(mono.db, { ...first, runId: "rollback-run" }, { mode: "off" })).toEqual({ acked: true, retried: false, sent: [] });
     const monoRes = await computeSafetyScoreV9(mono.db, undefined, undefined, { queueMode: "off", deferPublicMaterialization: true, workerMetadata: V9_QUEUE_TEST_WORKER_META });
@@ -130,19 +334,9 @@ describe("Safety Score V9 ADR-26 chunked Queue evaluation", () => {
     expect(maxBytes).toBeGreaterThan(0);
     expect(maxBytes).toBeLessThanOrEqual(V9_EVAL_CHUNK_MAX_ROW_BYTES);
 
-    const origBatch = chunk.db.batch.bind(chunk.db);
-    let crashedOnce = false;
-    chunk.db.batch = (async (stmts: D1PreparedStatement[]) => {
-      if (!crashedOnce && stmts.length >= 3 &&
-        await countRows(chunk.db, "SELECT COUNT(*) AS c FROM cache WHERE key = ?", SAFETY_SCORE_V9_CACHE_KEYS.publication) > 0) {
-        crashedOnce = true;
-        throw new Error("sim-crash-before-transition");
-      }
-      return origBatch(stmts);
-    }) as D1Database["batch"];
+    const crashed = injectCommitFault(chunk.db, first.runId, "post-commit");
     expect(await deliverV9Continuation(chunk.db, cur!, { deliveryId: "commit-1", attempts: 1 })).toEqual({ acked: false, retried: true, sent: [] });
-    expect(crashedOnce).toBe(true);
-    chunk.db.batch = origBatch;
+    expect(crashed()).toBe(true);
 
     await chunk.db.prepare("DELETE FROM cache WHERE key = ?").bind(ALERT_SAFETY_V9_SOURCE_CACHE_KEY).run();
     const recovered = await deliverV9Continuation(chunk.db, cur!, { deliveryId: "commit-1", attempts: 2 });
@@ -152,14 +346,10 @@ describe("Safety Score V9 ADR-26 chunked Queue evaluation", () => {
     expect(recovered.sent[0]?.stage).toBe("materialize");
     expect((await deliverV9Continuation(chunk.db, recovered.sent[0]!)).acked).toBe(true);
 
-    const [monoPub, chunkPub, monoRow, chunkMat, runRow, cronRow, headRow, surfaceRow] = await Promise.all([
+    const [monoPub, chunkPub, monoRow, { chunkMat, runRow, cronRow, headRow, surfaceRow }] = await Promise.all([
       loadSafetyScoreV9Publication(mono.db), loadSafetyScoreV9Publication(chunk.db),
       mono.db.prepare("SELECT value FROM cache WHERE key = ?").bind(SAFETY_SCORE_V9_CACHE_KEYS.publication).first<{ value: string }>(),
-      chunk.db.prepare("SELECT value FROM cache WHERE key = ?").bind(V9_PUBLIC_MATERIALIZATION_CACHE_KEY).first<{ value: string }>(),
-      loadV9EvalRun(chunk.db, first.runId),
-      chunk.db.prepare("SELECT status, productive, publication_count, item_count, metadata FROM cron_runs WHERE idempotency_key = ?").bind(`v9-queue-commit:${first.runId}`).first<{ status: string; productive: number; publication_count: number; item_count: number; metadata: string }>(),
-      chunk.db.prepare("SELECT last_outcome, last_productive_item_count, last_publication_at FROM worker_producer_heads WHERE job = 'compute-safety-score-v9'").first(),
-      chunk.db.prepare("SELECT generation_id, published_at, state FROM surface_publication_generations WHERE surface = 'safety-score-v9'").first(),
+      readCommitEvidence(chunk.db, first.runId),
     ]);
     expect(chunkPub).toEqual(monoPub);
     expect(alert?.generation).toBe(monoPub!.publicationGenerationId);
@@ -279,18 +469,11 @@ describe("Safety Score V9 ADR-26 chunked Queue evaluation", () => {
     })).toBe(false);
     expect(await countRows(f.db, "SELECT COUNT(*) AS c FROM v9_eval_chunks WHERE run_id = ?", msg.runId)).toBeGreaterThan(0);
 
-    let nextAfter52: V9ContinuationMessage | undefined;
-    const resEval52 = await computeSafetyScoreV9(f.db, undefined, undefined, {
-      queueMode: "on", isSecondChance: true, slotStartedAt: COHORT_INPUT.clockSec + 1_800,
-      sourceInvocationId: "test:52:eval0", workerMetadata: V9_QUEUE_TEST_WORKER_META, onContinuation: (m) => { nextAfter52 = m; },
-    });
+    const { result: resEval52, next: nextAfter52 } = await secondChance(f.db);
     expect(resEval52.status).toBe("ok");
     expect(await deliverV9Continuation(f.db, msg, { deliveryId: "late-c0" })).toEqual({ acked: true, retried: false, sent: [] });
     expect((await deliverV9Continuation(f.db, nextAfter52!)).sent[0]?.stage).toBe("commit");
-    const resumeCommit = await computeSafetyScoreV9(f.db, undefined, undefined, {
-      queueMode: "on", isSecondChance: true, slotStartedAt: COHORT_INPUT.clockSec + 1_860,
-      sourceInvocationId: "test:52:commit", workerMetadata: V9_QUEUE_TEST_WORKER_META,
-    });
+    const { result: resumeCommit } = await secondChance(f.db);
     expect(resumeCommit.status).toBe("ok");
     expect(resumeCommit.productivity?.publications?.[0]?.publishedAt).toBe(COHORT_INPUT.clockSec);
     expect((await loadV9EvalRun(f.db, msg.runId))?.state).toBe("completed");
@@ -336,7 +519,7 @@ describe("Safety Score V9 ADR-26 chunked Queue evaluation", () => {
     await insertSyntheticV9Run(f.db, "stale-run-1", staleSec, COHORT_INPUT.registryFingerprint, { evalDigest: msg.evaluationBuildDigest });
     const payload = { items: Array.from({ length: 120 }, (_, i) => `item-${i}-${"x".repeat(20)}`) };
     expect(encodeV9EvalChunkParts(payload, 128).length).toBeGreaterThan(1);
-    await writeV9EvalChunk(f.db, { runId: "stale-run-1", chunkKind: "fact_shard", chunkIndex: 0, quarantineEpoch: 0, value: payload, createdAt: staleSec, maxPartBytes: 128 });
+    await writeV9EvalChunk(f.db, { fence: seedFence, runId: "stale-run-1", chunkKind: "fact_shard", chunkIndex: 0, quarantineEpoch: 0, value: payload, createdAt: staleSec, maxPartBytes: 128 });
     expect(await readV9EvalChunk<typeof payload>(f.db, { runId: "stale-run-1", chunkKind: "fact_shard", chunkIndex: 0, quarantineEpoch: 0 })).toEqual(payload);
     await f.db.prepare("UPDATE v9_eval_chunks SET payload_sha256 = ? WHERE run_id = 'stale-run-1' AND part_index = 0").bind("0".repeat(64)).run();
     await expect(readV9EvalChunk(f.db, { runId: "stale-run-1", chunkKind: "fact_shard", chunkIndex: 0, quarantineEpoch: 0 })).rejects.toThrow(/integrity check/);

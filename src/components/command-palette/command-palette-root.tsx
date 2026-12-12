@@ -9,7 +9,6 @@ import { logosById } from "@/lib/logos";
 import { resolveCompactLogoSrc } from "@/lib/logo-variants";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useCommandPaletteHistory } from "@/hooks/use-command-palette-history";
-import { useReportCardsV9, useReportCardsV9Table, useSafetyGrades } from "@/hooks/api-hooks";
 import { useStablecoins } from "@/hooks/use-stablecoins";
 import { useThemeToggle } from "@/hooks/use-theme-toggle";
 import { useWatchlist } from "@/hooks/use-watchlist";
@@ -20,7 +19,6 @@ import {
   CLIENT_ACTIVE_TOKENIZED_FUND_IDS,
   isClientTokenizedFundId,
 } from "@shared/lib/stablecoins/aggregate-client-registry";
-import type { ReportCardGrade } from "@shared/types/report-card-grade";
 import { groupCommandPaletteResults } from "@/components/command-palette/command-palette-model";
 import { clampCommandPaletteSelectedIndex } from "@/components/command-palette/command-palette-actions";
 import {
@@ -30,6 +28,7 @@ import {
 } from "@/components/command-palette/live-metadata";
 import { buildCommandPaletteSearchResults } from "@/components/command-palette/results";
 import { useCommandPaletteVerbActions } from "@/components/command-palette/use-verb-actions";
+import { useCachedSafetyPublication, useSafetyScoreFreshness } from "@/hooks/use-safety-score-freshness";
 import { useFreshnessBoundary } from "@/hooks/use-freshness-boundary";
 import { DATA_HEALTH_PRESETS } from "@/lib/data-health-config";
 import { formatDataHealthTimestamp } from "@/lib/data-health";
@@ -106,35 +105,14 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
   const { isDark, toggleTheme } = useThemeToggle();
   const logos = logosById;
   const { data: stablecoinsData, meta, dataUpdatedAt, error } = useStablecoins({ enabled: open });
-  // Cache-only grade reads: reuse any already-populated safety-score query
-  // without issuing unsolicited network requests on static/editorial routes.
-  const { data: reportCardsTableData } = useReportCardsV9Table({ enabled: false });
-  const { data: reportCardsFullData } = useReportCardsV9({ enabled: false });
-  const { data: safetyGradesData } = useSafetyGrades({ enabled: false });
   const { history, addToHistory, clearHistory } = useCommandPaletteHistory();
   const { ids: watchlistIds, add: addToWatchlist, remove: removeFromWatchlist, clear: clearWatchlist, count: watchlistCount } = useWatchlist();
   // The one exceptional-state ladder; its live reads run only while the palette is open.
   const { byId: coinStates } = useCoinStates({ enabled: open });
 
-  const cachedSafetyGrades = useMemo(() => {
-    const map = new Map<string, ReportCardGrade>();
-    if (safetyGradesData?.grades) {
-      for (const row of safetyGradesData.grades) {
-        if (row.grade && !isClientTokenizedFundId(row.id)) map.set(row.id, row.grade);
-      }
-    }
-    if (reportCardsFullData?.cards) {
-      for (const card of reportCardsFullData.cards) {
-        if (card.grade && !isClientTokenizedFundId(card.id)) map.set(card.id, card.grade);
-      }
-    }
-    if (reportCardsTableData?.cards) {
-      for (const card of reportCardsTableData.cards) {
-        if (card.grade && !isClientTokenizedFundId(card.id)) map.set(card.id, card.grade);
-      }
-    }
-    return map;
-  }, [reportCardsTableData, reportCardsFullData, safetyGradesData]);
+  const cached = useCachedSafetyPublication(open);
+  const evidence = useSafetyScoreFreshness(cached?.publication);
+  const cachedSafetyGrades = evidence?.withinBudget && !cached?.held ? cached?.grades : undefined;
   const freshnessNow = useFreshnessBoundary([{
     ...DATA_HEALTH_PRESETS.stablecoins,
     dataUpdatedAt,
@@ -486,7 +464,8 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
                     const isSelected = currentIndex === selectedIndex;
                     const coinState = item.coinId ? coinStates.get(item.coinId)?.[0] : undefined;
                     const isTokenizedFund = item.coinId ? CLIENT_ACTIVE_TOKENIZED_FUND_IDS.has(item.coinId) : false;
-                    const safetyGrade = item.coinId ? cachedSafetyGrades.get(item.coinId) : undefined;
+                    const safetyGrade = item.coinId && !isClientTokenizedFundId(item.coinId)
+                      ? cachedSafetyGrades?.get(item.coinId) : undefined;
 
                     return (
                       <button type="button"

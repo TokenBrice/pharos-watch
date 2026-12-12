@@ -1,3 +1,6 @@
+import { SAFETY_SCORE_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/safety-score";
+import { buildSafetyScoreV9InputIdentity, safetyScoreV9InputIdentitiesMatch } from "@shared/lib/safety-score-v9-input-identity";
+import { SafetyScoreV9InputIdentitySchema } from "@shared/types/safety-score-publication";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST } from "@shared/data/safety-score-v9/evaluation-build-manifest-v1";
 import { computeReportCardsRegistryFingerprint } from "@shared/lib/report-cards-fixed-input-identity";
@@ -17,6 +20,10 @@ import type { V9PublicationHealth, V9PublicationHoldReason } from "@shared/types
 import { V9_MINIMUM_RATEABLE_ASSETS } from "@shared/types/safety-score-v9-coverage";
 import type { V9LaneEmitterDescriptor, V9LaneIncidentCertificate } from "@shared/types/safety-score-v9-incidents";
 import type { V9ContinuationMessage } from "@shared/types/v9-continuation";
+import { parseJsonObjectWithSchema } from "../json-parse";
+import type { V9SecondChanceIntent } from "../v9-slot-window";
+import { admitV9Capture } from "./input-admission";
+import { SAFETY_SCORE_V9_PEG_PROVENANCE_SEED_CACHE_KEY } from "./peg-provenance";
 import { throwIfAborted } from "../abort";
 import { persistAlertSafetyV9SourceEnvelope } from "../alert-safety-source-cache";
 import { executeAtomicBatch } from "../db";
@@ -44,7 +51,7 @@ import {
   confirmV9EvalRunOwnership,
   loadLatestActiveV9EvalRun,
   markV9EvalRunCompletedAndPrune,
-  markV9EvalRunFailedAndPrune,
+  stopV9EvalRunAndPrune,
   readV9EvalChunk,
   supersedeActiveV9EvalRuns,
   sweepStaleV9EvalRuns,
@@ -58,6 +65,7 @@ import type { V9AssetQuarantine } from "./fact-set";
 import { loadReviewedLaneEmitterCatalog } from "./lane-emitter-catalog";
 import { loadLaneIncidentCertificates } from "./lane-incident-certificate-store";
 import {
+  NATIVE_V9_INPUT_CACHE_KEY,
   withNormalizedV9JournalProjections,
   type SafetyScoreV9CompilerInput,
 } from "./native-input";
@@ -164,6 +172,7 @@ export interface V9EvalCommitContextBlob {
   dexGenerationId: string;
   redemptionGenerationId: string;
   registryFingerprint: string;
+  updatedAt: number;
   inputFreshness: SafetyScoreV9CompilerInput["inputFreshness"];
 }
 
@@ -373,6 +382,7 @@ function buildEpochStageArtifacts(input: {
     dexGenerationId: input.fixedInput.dexGenerationId,
     redemptionGenerationId: input.fixedInput.redemptionGenerationId,
     registryFingerprint: input.fixedInput.registryFingerprint,
+    updatedAt: input.fixedInput.updatedAt,
     inputFreshness: input.fixedInput.inputFreshness,
   };
 
@@ -694,7 +704,7 @@ export async function seedChunkedV9Evaluation(
       nextMessage,
     };
   } catch (error) {
-    await markV9EvalRunFailedAndPrune(
+    await stopV9EvalRunAndPrune(
       input.db,
       runId,
       `seed-failed:${toErrorMessage(error).slice(0, 200)}`,
@@ -712,17 +722,19 @@ async function abortRunFenced(
   stage: "eval" | "commit",
   reason: string,
   signal?: AbortSignal,
+  terminal: "failed" | "superseded" = "failed",
 ): Promise<Extract<V9ChunkedStageStepResult, { status: "aborted" }>> {
-  const marked = await markV9EvalRunFailedAndPrune(
+  const marked = await stopV9EvalRunAndPrune(
     db,
     run.run_id,
     reason,
     Math.floor(Date.now() / 1_000),
     signal,
     { expectedGeneration: run.execution_generation, expectedQuarantineEpoch: run.quarantine_epoch },
+    terminal,
   );
   if (!marked) throw new Error(`V9 eval run ${run.run_id} lost ownership handling ${reason}`);
-  return { status: "aborted", stage, reason, nextMessage: null };
+  return { status: "aborted", stage, reason, superseded: terminal === "superseded", nextMessage: null };
 }
 
 function failRunOnMissingBlob(
@@ -984,6 +996,7 @@ export type V9ChunkedStageStepResult =
     }
   | {
       status: "aborted";
+      superseded: boolean;
       stage: "eval" | "commit";
       reason: string;
       nextMessage: null;
@@ -1004,6 +1017,55 @@ export interface RunChunkedV9StageOptions {
   signal?: AbortSignal;
   /** Test-only hook for deterministic evaluation-error quarantine tests. */
   onBeforeEvaluateAsset?: (assetId: string, chunkIndex: number, quarantineEpoch: number) => void;
+}
+
+/** Never re-enrich an active run. The only live inputs here are admission evidence. */
+async function recheckV9RunCapture(
+  db: D1Database,
+  run: V9EvalRunRow,
+  header: V9EvalRunContextHeader,
+  capture: V9EvalCommitContextBlob,
+  options: RunChunkedV9StageOptions,
+  pinned?: SafetyScoreV9CompilerInput,
+) {
+  const supersede = (reason: string) =>
+    abortRunFenced(db, run, pinned ? "eval" : "commit", reason, options.signal, "superseded");
+  if (
+    header.runId !== run.run_id || header.quarantineEpoch !== run.quarantine_epoch ||
+    header.clockSec !== run.clock_sec || header.evaluationBuildDigest !== run.evaluation_build_digest ||
+    header.baseInputGenerationId !== run.base_input_generation_id || header.factSetDigest !== run.fact_set_digest ||
+    capture.sourceGeneration !== run.source_generation || capture.baseInputGenerationId !== run.base_input_generation_id ||
+    capture.registryFingerprint !== run.registry_fingerprint || !Number.isSafeInteger(capture.updatedAt) ||
+    capture.dexGenerationId !== run.dex_generation_id || capture.redemptionGenerationId !== run.redemption_generation_id ||
+    (pinned && (pinned.baseInputGenerationId !== capture.baseInputGenerationId || pinned.clockSec !== header.clockSec ||
+      pinned.sourceGeneration !== capture.sourceGeneration || pinned.updatedAt !== capture.updatedAt))
+  ) return supersede("base-v9-exact-identity-mismatch");
+
+  const admission = await admitV9Capture(db, capture, "retry");
+  throwIfAborted(options.signal);
+  if (!admission.admitted) return supersede(admission.reason);
+
+  // Read only the identities, never a second expanded input alongside Commit's card shards.
+  const pair = await db.prepare(`SELECT json_extract(b.value, '$.safetyScoreIdentity') AS base,
+      json_extract(s.value, '$.safetyScoreIdentity') AS seed
+    FROM cache b JOIN cache s ON s.key = ?
+    WHERE b.key = ? AND json_extract(b.value, '$.sourceGeneration') = ?
+      AND json_extract(s.value, '$.sourceGeneration') = ? AND json_extract(s.value, '$.clockSec') = ?`)
+    .bind(SAFETY_SCORE_V9_PEG_PROVENANCE_SEED_CACHE_KEY, NATIVE_V9_INPUT_CACHE_KEY,
+      run.source_generation, run.source_generation, run.clock_sec)
+    .first<{ base: string; seed: string }>();
+  throwIfAborted(options.signal);
+  if (Date.now() >= options.deadlineMs) throw new DOMException("V9 stage deadline expired", "TimeoutError");
+  const expected = buildSafetyScoreV9InputIdentity({
+    methodologyVersion: SAFETY_SCORE_METHODOLOGY_VERSION,
+    baseInputGenerationId: run.base_input_generation_id,
+    publicationGenerationId: run.source_generation,
+  });
+  if (!pair || ![pair.base, pair.seed].every((value) => {
+    const identity = parseJsonObjectWithSchema(value, SafetyScoreV9InputIdentitySchema);
+    return identity && safetyScoreV9InputIdentitiesMatch(identity, expected);
+  })) return supersede("base-v9-exact-identity-mismatch");
+  return null;
 }
 
 /** Execute one claimed `eval` chunk stage. */
@@ -1044,6 +1106,9 @@ export async function runChunkedV9EvalStep(
     options.signal,
   );
   if (!commitContext) return failRunOnMissingBlob(db, run, "eval", "run_context[2]", options.signal);
+
+  const denied = await recheckV9RunCapture(db, run, header, commitContext, options, pinned.fixedInput);
+  if (denied) return denied;
 
   const priorUpstreams = [];
   for (const priorChunkIndex of header.requiredPriorChunksByChunk[chunkIndex] ?? []) {
@@ -1268,8 +1333,9 @@ async function prepareV9Commit(
   run: V9EvalRunRow,
   header: V9EvalRunContextHeader,
   commitContext: V9EvalCommitContextBlob,
-  signal?: AbortSignal,
+  options: RunChunkedV9StageOptions,
 ) {
+  const { signal } = options;
   // Verify the live baseline before using any of its scoring inputs.
   const liveAcceptedState = await loadSafetyScoreV9AcceptedBaselineState(db, signal);
   if (liveAcceptedState.kind === "unavailable") {
@@ -1284,6 +1350,13 @@ async function prepareV9Commit(
     liveBaselineSha256 === run.accepted_baseline_sha256;
   if (!baselineMatchesPinned && liveBaseline?.publishedAtSec !== header.clockSec) {
     return { result: await abortRunFenced(db, run, "commit", "accepted-baseline-drift", signal) };
+  }
+
+  // A changed baseline at this exact clock may be our own durable commit.
+  // Only the exact generation match below can recover it without re-admission.
+  if (baselineMatchesPinned) {
+    const denied = await recheckV9RunCapture(db, run, header, commitContext, options);
+    if (denied) return { result: denied };
   }
 
   const chunkSummaries: V9EvalChunkSummaryPayload[] = [];
@@ -1304,6 +1377,7 @@ async function prepareV9Commit(
 
   const projectionFailures = chunkSummaries.flatMap((summary) => summary.projectionFailures);
   if (projectionFailures.length > 0) {
+    if (!baselineMatchesPinned) return { result: await abortRunFenced(db, run, "commit", "accepted-baseline-drift", signal) };
     return { newFailures: projectionFailures, expiryWitnesses: new Map(header.expiryWitnesses) };
   }
 
@@ -1429,7 +1503,7 @@ async function commitV9Evaluation(
   );
   if (!commitContext) return failRunOnMissingBlob(db, run, "commit", "run_context[2]", options.signal);
 
-  const prepared = await prepareV9Commit(db, run, header, commitContext, options.signal);
+  const prepared = await prepareV9Commit(db, run, header, commitContext, options);
   if (prepared.result) return prepared.result;
   if (prepared.newFailures) {
     const pinned = await readV9EvalChunk<V9EvalPinnedInputBlob>(
@@ -1523,6 +1597,7 @@ async function commitV9Evaluation(
       liveHealth.attemptedAtSec === header.clockSec;
     if (!alreadyHeld) {
       await persistSafetyScoreV9Publication(db, {
+        queueFence: { run, deadlineMs: options.deadlineMs },
         publicationHealth: heldPublicationHealth({
           attemptedAtSec: header.clockSec,
           reasons: assessment.reasons,
@@ -1626,6 +1701,7 @@ async function commitV9Evaluation(
     }
 
     const persisted = await persistSafetyScoreV9Publication(db, {
+      queueFence: { run, deadlineMs: options.deadlineMs },
       publication,
       buildAcceptedProjections: (accepted) =>
         buildSafetyScoreV9AcceptedProjections(
@@ -1855,16 +1931,18 @@ export async function runChunkedV9MaterializeStep(
     throw new Error(`V9 eval run ${run.run_id} is in stage ${run.stage}, not materializing`);
   }
 
+  if (!run.publication_generation_id) throw new Error("V9 materialization has no accepted generation");
   const retry = await retryPendingSafetyScoreV9PublicMaterialization(
     db,
     options.signal,
     options.deadlineMs,
+    { expectedPublicationGenerationId: run.publication_generation_id },
   );
   if (retry === null || retry.status === "materialized" || retry.status === "superseded") {
     await completeRunOrThrow(
       db,
       run,
-      retry?.publicationGenerationId ?? run.publication_generation_id,
+      run.publication_generation_id,
       run.payload_sha256,
       Math.floor(Date.now() / 1_000),
       "completing materialize",
@@ -1873,7 +1951,7 @@ export async function runChunkedV9MaterializeStep(
     return {
       status: "completed",
       stage: "materialize",
-      publicationGenerationId: retry?.publicationGenerationId ?? run.publication_generation_id,
+      publicationGenerationId: run.publication_generation_id,
       materializationStatus: retry?.status ?? "already-selected",
       nextMessage: null,
     };
@@ -1907,25 +1985,34 @@ export async function executeClaimedV9EvalStage(
  * its unfinished stage under the shared `worker-memory-lane:safety-score-v9` lease.
  */
 export async function resumeActiveChunkedV9Evaluation(input: {
+  intent?: V9SecondChanceIntent;
   db: D1Database;
   sourceInvocationId: string;
   options: RunChunkedV9StageOptions;
 }): Promise<{ runId: string; result: V9ChunkedStageStepResult } | null> {
   const nowMs = Date.now();
+  if (nowMs >= input.options.deadlineMs) return null;
   const nowSec = Math.floor(nowMs / 1_000);
   await sweepStaleV9EvalRuns(input.db, nowSec, nowMs, input.options.signal);
 
   const active = await loadLatestActiveV9EvalRun(input.db, input.options.signal);
-  if (!active || active.stage === "seeded") {
-    if (active?.stage === "seeded") {
-      await markV9EvalRunFailedAndPrune(input.db, active.run_id, "incomplete-seed-aborted", nowSec, input.options.signal);
-    }
+  if (!active) return null;
+
+  // A failed earlier materialization must never consume a slot elected for new work.
+  if (input.intent?.kind === "materialize") {
+    if (active.stage !== "materializing" || active.publication_generation_id !== input.intent.publicationGenerationId) return null;
+  } else if (active.stage === "materializing" ||
+      (input.intent && active.accepted_baseline_generation_id !== input.intent.publicationGenerationId)) {
+    // A crash after acceptance can leave a run in committing. Its original
+    // predecessor is no longer the one selected for this compute window.
     return null;
   }
 
-  const drift = classifyRunBuildDrift(active, input.options.workerVersion);
-  if (drift !== null) {
-    await markV9EvalRunFailedAndPrune(input.db, active.run_id, drift, nowSec, input.options.signal);
+  const reason = active.stage === "seeded" ? "incomplete-seed-aborted" : classifyRunBuildDrift(active, input.options.workerVersion);
+  if (reason !== null) {
+    const stopped = await stopV9EvalRunAndPrune(input.db, active.run_id, reason, nowSec, input.options.signal,
+      { expectedGeneration: active.execution_generation, expectedQuarantineEpoch: active.quarantine_epoch });
+    if (!stopped) throw new Error("V9 resume lost ownership");
     return null;
   }
 
@@ -1940,7 +2027,7 @@ export async function resumeActiveChunkedV9Evaluation(input: {
     },
     input.options.signal,
   );
-  if (!claimed) return null;
+  if (!claimed) throw new Error("V9 resume lost ownership");
 
   const result = await executeClaimedV9EvalStage(
     input.db,
@@ -1948,5 +2035,6 @@ export async function resumeActiveChunkedV9Evaluation(input: {
     input.sourceInvocationId,
     input.options,
   );
+  if (result.status === "aborted" && result.superseded) return null;
   return { runId: claimed.run_id, result };
 }

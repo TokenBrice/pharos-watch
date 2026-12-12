@@ -15,6 +15,13 @@ vi.mock("../../lib/safety-score-index", () => ({ loadActiveSafetyScoreIndex: mId
 
 import { handleYieldRankings as handle } from "../cache-handlers";
 import { buildYieldMethodology } from "../../cron/yield-sync/publication-generation";
+import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { conditionalGetResponse, scopeResponseEtag } from "../../lib/api-response";
+import { handleYieldRankingsCoin } from "../yield-rankings-cache";
+import { MORPHO_SUPPLEMENTAL_STALE_THRESHOLD_MS } from "../../lib/yield-ranking-helpers";
+import { API_FRESHNESS_ALLOWED_FUTURE_SKEW_SEC } from "../../lib/api-freshness-age";
+import { YIELD_BENCHMARK_SCORE_TTL_SEC } from "@shared/lib/status-thresholds";
+import { YIELD_SAFETY_STALE_COHERENT_MAX_AGE_SEC } from "@shared/lib/yield-safety-fallback";
 import { readEdgeCache } from "../../handlers/http/edge-cache";
 
 const V748_AT = Date.parse("2026-03-13T15:59:30Z") / 1000, V9_VER = "9.0";
@@ -32,14 +39,17 @@ const failIdx = (once = false) => once ? mIdx.mockRejectedValueOnce(new Error("D
 
 const baseBench = usdBench();
 const baseRow = mkRank({
-  id: "usdc-circle", symbol: "USDC", name: "USD Coin", currentApy: 4.72, apy7d: 4.69, apy30d: 4.61, apyBase: 4.61, apyReward: null,
-  yieldSource: "Aave V3 USDC", yieldSourceUrl: "https://aave.com/", yieldType: "lending-opportunity", dataSource: "protocol-api",
+  currentApy: 4.72, apy7d: 4.69, apy30d: 4.61, apyBase: 4.61,
+  yieldSource: "Aave V3 USDC", yieldSourceUrl: "https://aave.com/",
   sourceTvlUsd: 268_000_000, pharosYieldScore: 11, safetyScore: 40, safetyGrade: "NR", yieldToRisk: 0.0756, excessYield: 0.48,
-  benchmarkKey: "USD", benchmarkLabel: "USD 3M T-Bill", benchmarkCurrency: "USD", benchmarkRate: 4.13, benchmarkRecordDate: "2026-03-12",
-  benchmarkIsFallback: false, benchmarkFallbackMode: null, benchmarkSelectionMode: "native", benchmarkIsProxy: false,
-  yieldStability: 0.94, apyVariance30d: 0.06, apyMin30d: 4.4, apyMax30d: 4.9, warningSignals: [],
-  altSources: [mkAlt({ sourceKey: "defillama:auto:compound-v3:usdc", yieldSource: "Compound V3 USDC", yieldSourceUrl: "https://compound.finance/", yieldType: "lending-opportunity", currentApy: 4.21, apy30d: 4.1, sourceTvlUsd: 191_000_000, dataSource: "defillama-auto" })],
-  provenance: mkProv({ sourceKey: "protocol-api:aave-v3:usdc", sourceObservedAt: V748_AT, sourceAgeSeconds: 0, comparisonAnchorObservedAt: null, comparisonAnchorAgeSeconds: null, confidenceTier: "curated", selectionMethod: "confidence-weighted", selectionReason: "curated source selected by confidence-weighted arbitration", sourceSwitch: false, previousBestSourceKey: "protocol-api:aave-v3:usdc", usedLegacyHistory: false, usedDefaultSafety: true, safetyProvenance: "cached-publish", benchmarkKey: "USD", benchmarkLabel: "USD 3M T-Bill", benchmarkCurrency: "USD", benchmarkRate: 4.13, benchmarkRecordDate: "2026-03-12", benchmarkIsFallback: false, benchmarkFallbackMode: null, benchmarkSelectionMode: "native", benchmarkIsProxy: false, anomalies: [] }),
+  benchmarkRate: baseBench.rate, benchmarkRecordDate: baseBench.recordDate,
+  yieldStability: 0.94, apyVariance30d: 0.06, apyMin30d: 4.4, apyMax30d: 4.9,
+  altSources: [mkAlt({ sourceKey: "defillama:auto:compound-v3:usdc", yieldSource: "Compound V3 USDC", yieldSourceUrl: "https://compound.finance/", currentApy: 4.21, apy30d: 4.1, sourceTvlUsd: 191_000_000 })],
+  provenance: mkProv({
+    sourceKey: "protocol-api:aave-v3:usdc", sourceObservedAt: V748_AT, sourceAgeSeconds: 0,
+    selectionReason: "curated source selected by confidence-weighted arbitration", previousBestSourceKey: "protocol-api:aave-v3:usdc",
+    usedDefaultSafety: true, safetyProvenance: "cached-publish", benchmarkRate: baseBench.rate, benchmarkRecordDate: baseBench.recordDate,
+  }),
   publicationGenerationId: `yield-${V748_AT}`, publishedRank: 1,
 });
 const basePay: YieldRankingsResponse = {
@@ -64,11 +74,12 @@ const getJson = async (db: ReturnType<typeof mkDb>, url?: URL) => readJson<Yield
 const rowOf = async (rankings: YieldRanking[], ex: Partial<YieldRankingsResponse> = {}, at = nowS() - 30) => (await getJson(dbWith(rankings, ex, at))).rankings[0];
 
 describe("handleYieldRankings", () => {
+  const fixtures = createLatestSchemaFixtureTracker();
   beforeEach(() => {
     vi.useFakeTimers(); vi.setSystemTime(new Date("2026-03-13T16:00:00Z"));
     mIdx.mockReset().mockImplementation(async () => idxSrc([["rated-coin", 66, "B-"], ["ustbl-spiko", 66, "B-"], ["eutbl-spiko", 66, "B-"]], curId, nowS()));
   });
-  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+  afterEach(() => { fixtures.closeAll(); vi.useRealTimers(); vi.unstubAllGlobals(); });
 
   it("hydrates live safety scores from the report-card snapshot and falls back to NR defaults for missing cards", async () => {
     const at = nowS() - 30;
@@ -344,6 +355,54 @@ describe("handleYieldRankings", () => {
     expect((await getJson(db)).rankings[0]).toMatchObject({ pharosYieldScore: null, pysNullReason: "source-stale", warningSignals: expect.arrayContaining(["data-stale"]), provenance: expect.objectContaining({ sourceFreshness: "stale", sourceMaxAgeSeconds: 6 * 3600 }) });
   });
 
+  it.each([
+    ["source", "source-stale"], ["benchmark", "benchmark-stale"], ["safety", "safety-unrated"],
+    ["source-admission", null], ["benchmark-admission", null], ["anchor-admission", null],
+  ])("expires every ranking projection and its validator on the first %s transition", async (clock, reason) => {
+    const at = nowS(), deadline = at + 31;
+    const observation = (name: string, budget: number) => clock === name ? deadline - 1 - budget
+      : clock === `${name}-admission` ? deadline + API_FRESHNESS_ALLOWED_FUTURE_SKEW_SEC : at;
+    const sourceObservedAt = observation("source", MORPHO_SUPPLEMENTAL_STALE_THRESHOLD_MS / 1000);
+    const publishedAt = observation("safety", YIELD_SAFETY_STALE_COHERENT_MAX_AGE_SEC);
+    const row = mkRank({
+      yieldType: "lending-vault", benchmarkRecordDate: baseBench.recordDate,
+      provenance: mkProv({ sourceKey: "protocol-api:morpho-vault:ethereum:0xvault", sourceObservedAt, comparisonAnchorObservedAt: observation("anchor", 0), benchmarkRecordDate: baseBench.recordDate }),
+    });
+    const identity = v9Id("live");
+    mIdx.mockResolvedValue(idxSrc([[row.id, 80, "A"]], identity, publishedAt));
+    const { sqlite, db } = fixtures.open();
+    sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES ('yield-rankings', ?, ?)").run(JSON.stringify({
+      ...basePay, rankings: [row], updatedAt: at, publication: pub(at),
+      benchmarks: { USD: usdBench(observation("benchmark", YIELD_BENCHMARK_SCORE_TTL_SEC)) },
+      provenance: { ...basePay.provenance, safetySnapshot: { ...basePay.provenance!.safetySnapshot, publishedAt: publishedAt - 60, safetyScoreIdentity: identity } },
+    }), at);
+    const url = "https://site-api.pharos.watch/api/yield-rankings";
+    for (const suffix of ["", "?projection=summary", `-coin?stablecoin=${row.id}`]) {
+      const u = new URL(url + suffix);
+      const read = () => suffix.startsWith("-coin") ? handleYieldRankingsCoin(db, u) : handle(db, u);
+      vi.setSystemTime(at * 1000);
+      const stored = scopeResponseEtag(await read(), u.href, true);
+      expect(stored.headers.get("Cache-Control")).toBe("public, s-maxage=31, max-age=31");
+      const initial = await readJson<YieldRankingsResponse>(stored.clone(), 200);
+      expect(initial.rankings[0].pharosYieldScore).toEqual(reason ? expect.any(Number) : null);
+      const request = new Request(u, { headers: { "If-None-Match": stored.headers.get("ETag")! } });
+      vi.stubGlobal("caches", { default: { match: async () => stored } });
+      const hit = () => readEdgeCache({ cacheKey: new Request(u), skipCache: false });
+      vi.setSystemTime((deadline - 1) * 1000);
+      const validated = conditionalGetResponse(request, (await hit())!.clone());
+      expect(validated.status).toBe(304);
+      expect(validated.headers.get("Date")).toBe(stored.headers.get("Date"));
+      expect(validated.headers.get("Cache-Control")).toBe(stored.headers.get("Cache-Control"));
+      vi.setSystemTime(deadline * 1000);
+      expect(await hit()).toBeNull();
+      expect(conditionalGetResponse(request, stored).status).toBe(200);
+      const cold = conditionalGetResponse(request, scopeResponseEtag(await read(), u.href, true));
+      const result = (await readJson<YieldRankingsResponse>(cold, 200)).rankings[0];
+      if (reason) expect(result).toMatchObject({ pharosYieldScore: null, pysNullReason: reason });
+      else expect(result.pharosYieldScore).toEqual(expect.any(Number));
+    }
+  });
+
   it("expires a clockless DeFiLlama score on the original batch clock", async () => {
     const at = nowS();
     const db = dbWith([mkRank({ id: "rated-coin", dataSource: "defillama", yieldType: "lending-vault", warningSignals: ["data-freshness-unknown"], sourceRisk: { sourceAgeSeconds: null }, provenance: mkProv({ sourceObservedAt: null, sourceAgeSeconds: null, sourceFreshness: "unknown" }) })], { methodology: buildYieldMethodology(at), provenance: { ...basePay.provenance!, dlPools: { ...basePay.provenance!.dlPools, updatedAt: at - 6 * 3600 + 30 } } }, at);
@@ -442,12 +501,17 @@ describe("handleYieldRankings", () => {
     expect((await getJson(db)).rankings[0]).toMatchObject({ pysNullReason: "benchmark-stale", pharosYieldScore: null });
   });
 
-  it.each([null, 23 * 3600])("expires held safety from its own timestamp (age %s)", async (age) => {
+  it.each([null, YIELD_SAFETY_STALE_COHERENT_MAX_AGE_SEC - 30])("expires held safety from its own timestamp (age %s)", async (age) => {
     const at = nowS();
     const db = mkDb({ ...basePay, provenance: { ...basePay.provenance!, safetySnapshot: { ...basePay.provenance!.safetySnapshot, publishedAt: age == null ? null : at - age, publicationGenerationId: "safety-original" } } }, at);
     failIdx();
-    if (age != null) expect((await getJson(db)).provenance?.liveSafetyHydration).toMatchObject({ fallback: "publish-time-snapshot", publishedAt: at - age, publicationGenerationId: "safety-original" });
-    vi.setSystemTime((at + 2 * 3600) * 1000);
+    if (age != null) {
+      const response = await handle(db);
+      expect(response.headers.get("Cache-Control")).toBe("public, s-maxage=31, max-age=31");
+      expect((await readJson<YieldRankingsResponse>(response, 200)).provenance?.liveSafetyHydration)
+        .toMatchObject({ fallback: "publish-time-snapshot", publishedAt: at - age, publicationGenerationId: "safety-original" });
+    }
+    vi.setSystemTime((at + 31) * 1000);
     const ex = await getJson(db); expect(ex.rankings[0].safetyScore).toBeNull(); expect(ex.provenance?.liveSafetyHydration?.fallback).toBeUndefined();
   });
 

@@ -194,6 +194,43 @@ function makeTarget(fixture: ReplayFixture): DexMeasuredExecutionTarget {
 
 const deploymentFor = (fixture: ReplayFixture) => getDexMeasuredExecutionDeployment(fixture.adapterProfileId, fixture.chain)!;
 
+function firstReplay() {
+  const fixture = REPLAYS[0]!;
+  return { fixture, target: makeTarget(fixture), deployment: deploymentFor(fixture) };
+}
+
+function mockMulticallResult(success: boolean, returnData: string) {
+  rpcMocks.fetchEvmMulticall3Aggregate3AtBlock.mockImplementation(
+    async (_chain: string, calls: Array<{ label: string }>) =>
+      calls.map(({ label }) => ({ label, success, returnData })),
+  );
+}
+
+function pinnedBlock(blockNumber: number) {
+  return { blockHash: `0x${"ab".repeat(32)}` as const, blockNumber, chainRpcs: new Map() };
+}
+
+function bindReplay(fixture: ReplayFixture, target: DexMeasuredExecutionTarget, deployment: ReturnType<typeof deploymentFor>) {
+  return resolveQuoterV2PoolBindings({
+    ...pinnedBlock(fixture.blockNumber),
+    requests: [{ target, factoryAddress: deployment.factoryAddress, factoryCodeHash: deployment.expectedFactoryCodeHash }],
+  });
+}
+
+function quoteReplay(
+  fixture: ReplayFixture,
+  target: DexMeasuredExecutionTarget,
+  deployment: ReturnType<typeof deploymentFor>,
+  notionals: readonly number[],
+  rpcBudget?: ReturnType<typeof createDexMeasuredExecutionRpcBudget>,
+) {
+  return quoteQuoterV2Requests({
+    ...pinnedBlock(fixture.blockNumber),
+    requests: notionals.map((inputUsd) => ({ target, inputUsd, endpointAddress: deployment.endpointAddress })),
+    ...(rpcBudget && { rpcBudget }),
+  });
+}
+
 describe("QuoterV2 pinned-block replay proofs", () => {
   beforeEach(() => {
     rpcMocks.fetchEvmCodeStatusAtBlock.mockReset();
@@ -208,10 +245,7 @@ describe("QuoterV2 pinned-block replay proofs", () => {
     rpcMocks.fetchEvmCodeStatusAtBlock.mockResolvedValue({ status: "available", code: "0x00" });
 
     await expect(verifyDexMeasuredExecutionDeployment({
-      blockHash: `0x${"ab".repeat(32)}`,
-      deployment,
-      blockNumber: REPLAYS[0]!.blockNumber,
-      chainRpcs: new Map(),
+      ...pinnedBlock(REPLAYS[0]!.blockNumber), deployment,
     })).resolves.toEqual({ ok: false, reason: "code-hash-mismatch" });
     expect(rpcMocks.fetchEvmCodeStatusAtBlock).toHaveBeenCalledTimes(1);
   });
@@ -224,10 +258,7 @@ describe("QuoterV2 pinned-block replay proofs", () => {
     rpcMocks.fetchEvmCodeStatusAtBlock.mockResolvedValue({ status: "absent" });
 
     await expect(verifyDexMeasuredExecutionDeployment({
-      blockHash: `0x${"ab".repeat(32)}`,
-      deployment,
-      blockNumber: REPLAYS[0]!.blockNumber,
-      chainRpcs: new Map(),
+      ...pinnedBlock(REPLAYS[0]!.blockNumber), deployment,
     })).resolves.toEqual({ ok: false, reason: "code-absent" });
   });
 
@@ -236,16 +267,7 @@ describe("QuoterV2 pinned-block replay proofs", () => {
     const deployment = deploymentFor(fixture);
     rpcMocks.fetchEvmMulticall3Aggregate3AtBlock.mockResolvedValue(null);
 
-    const [outcome] = await resolveQuoterV2PoolBindings({
-      blockHash: `0x${"ab".repeat(32)}`,
-      requests: [{
-        target: makeTarget(fixture),
-        factoryAddress: deployment.factoryAddress,
-        factoryCodeHash: deployment.expectedFactoryCodeHash,
-      }],
-      blockNumber: fixture.blockNumber,
-      chainRpcs: new Map(),
-    });
+    const [outcome] = await bindReplay(fixture, makeTarget(fixture), deployment);
 
     // An unreadable factory lookup is producer health, not proof that the
     // reviewed pool binding is wrong.
@@ -258,15 +280,8 @@ describe("QuoterV2 pinned-block replay proofs", () => {
     it(`decodes the million-dollar wire vector for ${fixture.name}`, async () => {
       const target = makeTarget(fixture);
       const deployment = deploymentFor(fixture);
-      rpcMocks.fetchEvmMulticall3Aggregate3AtBlock.mockImplementation(
-        async (_chain: string, calls: Array<{ label: string }>) =>
-          calls.map((call) => ({ label: call.label, success: true, returnData: fixture.quoteReturnData })),
-      );
-      const outcomes = await quoteQuoterV2Requests({
-        blockHash: `0x${"ab".repeat(32)}`,
-        requests: [{ target, inputUsd: 1_000_000, endpointAddress: deployment.endpointAddress }],
-        blockNumber: fixture.blockNumber, chainRpcs: new Map(),
-      });
+      mockMulticallResult(true, fixture.quoteReturnData);
+      const outcomes = await quoteReplay(fixture, target, deployment, [1_000_000]);
       expect(outcomes).toEqual([expect.objectContaining({
         targetId: target.targetId,
         point: expect.objectContaining({
@@ -304,28 +319,8 @@ describe("QuoterV2 pinned-block replay proofs", () => {
           })),
       );
 
-      const binding = await resolveQuoterV2PoolBindings({
-        blockHash: `0x${"ab".repeat(32)}`,
-        requests: [
-          {
-            target,
-            factoryAddress: deployment.factoryAddress,
-            factoryCodeHash: deployment.expectedFactoryCodeHash,
-          },
-        ],
-        blockNumber: fixture.blockNumber,
-        chainRpcs: new Map(),
-      });
-      const quotes = await quoteQuoterV2Requests({
-        blockHash: `0x${"ab".repeat(32)}`,
-        requests: DEMANDED_GRID_USD.map((inputUsd) => ({
-          target,
-          inputUsd,
-          endpointAddress: deployment.endpointAddress,
-        })),
-        blockNumber: fixture.blockNumber,
-        chainRpcs: new Map(),
-      });
+      const binding = await bindReplay(fixture, target, deployment);
+      const quotes = await quoteReplay(fixture, target, deployment, DEMANDED_GRID_USD);
       const points = quotes.flatMap((quote) => quote.point ? [quote.point] : []);
       const point = points.find((quote) => quote.inputUsd === 1_000_000);
       if (!point || points.length !== DEMANDED_GRID_USD.length || !binding[0]?.proof) {
@@ -388,30 +383,10 @@ describe("QuoterV2 pinned-block replay proofs", () => {
   }
 
   it("rejects a factory return that resolves to a different physical pool", async () => {
-    const fixture = REPLAYS[0]!;
-    const target = makeTarget(fixture);
-    const deployment = deploymentFor(fixture);
-    rpcMocks.fetchEvmMulticall3Aggregate3AtBlock.mockImplementation(
-      async (_chain: string, calls: Array<{ label: string }>) =>
-        calls.map((call) => ({
-          label: call.label,
-          success: true,
-          returnData: "0x0000000000000000000000000000000000000000000000000000000000000001",
-        })),
-    );
+    const { fixture, target, deployment } = firstReplay();
+    mockMulticallResult(true, "0x0000000000000000000000000000000000000000000000000000000000000001");
 
-    const result = await resolveQuoterV2PoolBindings({
-      blockHash: `0x${"ab".repeat(32)}`,
-      requests: [
-        {
-          target,
-          factoryAddress: deployment.factoryAddress,
-          factoryCodeHash: deployment.expectedFactoryCodeHash,
-        },
-      ],
-      blockNumber: fixture.blockNumber,
-      chainRpcs: new Map(),
-    });
+    const result = await bindReplay(fixture, target, deployment);
 
     expect(result).toEqual([{ targetId: target.targetId, failureReason: "factory-pool-mismatch" }]);
   });
@@ -422,12 +397,7 @@ describe("QuoterV2 pinned-block replay proofs", () => {
     target.tokenIn.decimals = 255;
     const deployment = deploymentFor(fixture);
 
-    const result = await quoteQuoterV2Requests({
-      blockHash: `0x${"ab".repeat(32)}`,
-      requests: [{ target, inputUsd: 1_000_000, endpointAddress: deployment.endpointAddress }],
-      blockNumber: fixture.blockNumber,
-      chainRpcs: new Map(),
-    });
+    const result = await quoteReplay(fixture, target, deployment, [1_000_000]);
 
     expect(result).toEqual([
       {
@@ -440,9 +410,7 @@ describe("QuoterV2 pinned-block replay proofs", () => {
   });
 
   it("preserves the Quoter adaptive multicall golden split", async () => {
-    const fixture = REPLAYS[0]!;
-    const target = makeTarget(fixture);
-    const deployment = deploymentFor(fixture);
+    const { fixture, target, deployment } = firstReplay();
     rpcMocks.fetchEvmMulticall3Aggregate3AtBlock.mockImplementation(
       async (_chain: string, calls: Array<{ label: string }>) =>
         calls.length > 2
@@ -454,17 +422,7 @@ describe("QuoterV2 pinned-block replay proofs", () => {
       deadlineMs: Date.now() + 60_000,
     });
 
-    const outcomes = await quoteQuoterV2Requests({
-      blockHash: `0x${"ab".repeat(32)}`,
-      requests: Array.from({ length: 8 }, () => ({
-        target,
-        inputUsd: 1_000_000,
-        endpointAddress: deployment.endpointAddress,
-      })),
-      blockNumber: fixture.blockNumber,
-      chainRpcs: new Map(),
-      rpcBudget: budget,
-    });
+    const outcomes = await quoteReplay(fixture, target, deployment, Array(8).fill(1_000_000), budget);
 
     expect(outcomes).toEqual(Array.from({ length: 8 }, () => expect.objectContaining({
       targetId: target.targetId, inputUsd: 1_000_000,
@@ -480,26 +438,14 @@ describe("QuoterV2 pinned-block replay proofs", () => {
   });
 
   it("preserves the Quoter adaptive multicall golden unattempted result", async () => {
-    const fixture = REPLAYS[0]!;
-    const target = makeTarget(fixture);
-    const deployment = deploymentFor(fixture);
+    const { fixture, target, deployment } = firstReplay();
     rpcMocks.fetchEvmMulticall3Aggregate3AtBlock.mockResolvedValue(null);
     const budget = createDexMeasuredExecutionRpcBudget({
       maxRequests: 100,
       deadlineMs: Date.now() + 60_000,
     });
 
-    const outcomes = await quoteQuoterV2Requests({
-      blockHash: `0x${"ab".repeat(32)}`,
-      requests: Array.from({ length: 4 }, () => ({
-        target,
-        inputUsd: 1_000,
-        endpointAddress: deployment.endpointAddress,
-      })),
-      blockNumber: fixture.blockNumber,
-      chainRpcs: new Map(),
-      rpcBudget: budget,
-    });
+    const outcomes = await quoteReplay(fixture, target, deployment, Array(4).fill(1_000), budget);
 
     expect(rpcMocks.fetchEvmMulticall3Aggregate3AtBlock.mock.calls.map((call) => call[1].length)).toEqual([
       4, 2, 1, 1,
@@ -514,9 +460,7 @@ describe("QuoterV2 pinned-block replay proofs", () => {
   });
 
   it("retries failed inner quotes as serialized singletons", async () => {
-    const fixture = REPLAYS[0]!;
-    const target = makeTarget(fixture);
-    const deployment = deploymentFor(fixture);
+    const { fixture, target, deployment } = firstReplay();
     rpcMocks.fetchEvmMulticall3Aggregate3AtBlock.mockImplementation(
       async (_chain: string, calls: Array<{ label: string }>) =>
         calls.map((call, index) => ({
@@ -526,16 +470,7 @@ describe("QuoterV2 pinned-block replay proofs", () => {
         })),
     );
 
-    const outcomes = await quoteQuoterV2Requests({
-      blockHash: `0x${"ab".repeat(32)}`,
-      requests: Array.from({ length: 3 }, () => ({
-        target,
-        inputUsd: 1_000_000,
-        endpointAddress: deployment.endpointAddress,
-      })),
-      blockNumber: fixture.blockNumber,
-      chainRpcs: new Map(),
-    });
+    const outcomes = await quoteReplay(fixture, target, deployment, Array(3).fill(1_000_000));
 
     expect(outcomes).toEqual(Array.from({ length: 3 }, () => expect.objectContaining({
       targetId: target.targetId, inputUsd: 1_000_000,
@@ -545,20 +480,10 @@ describe("QuoterV2 pinned-block replay proofs", () => {
   });
 
   it("retains a decoded singleton revert as a non-passing capacity proof", async () => {
-    const fixture = REPLAYS[0]!;
-    const target = makeTarget(fixture);
-    const deployment = deploymentFor(fixture);
-    rpcMocks.fetchEvmMulticall3Aggregate3AtBlock.mockImplementation(
-      async (_chain: string, calls: Array<{ label: string }>) =>
-        calls.map((call) => ({ label: call.label, success: false, returnData: "0x" })),
-    );
+    const { fixture, target, deployment } = firstReplay();
+    mockMulticallResult(false, "0x");
 
-    const [outcome] = await quoteQuoterV2Requests({
-      blockHash: `0x${"ab".repeat(32)}`,
-      requests: [{ target, inputUsd: 100_000, endpointAddress: deployment.endpointAddress }],
-      blockNumber: fixture.blockNumber,
-      chainRpcs: new Map(),
-    });
+    const [outcome] = await quoteReplay(fixture, target, deployment, [100_000]);
 
     expect(outcome?.failureReason).toBeUndefined();
     expect(outcome?.point).toMatchObject({
@@ -574,17 +499,10 @@ describe("QuoterV2 pinned-block replay proofs", () => {
   });
 
   it("keeps RPC transport failures operationally degraded", async () => {
-    const fixture = REPLAYS[0]!;
-    const target = makeTarget(fixture);
-    const deployment = deploymentFor(fixture);
+    const { fixture, target, deployment } = firstReplay();
     rpcMocks.fetchEvmMulticall3Aggregate3AtBlock.mockResolvedValue(null);
 
-    const [outcome] = await quoteQuoterV2Requests({
-      blockHash: `0x${"ab".repeat(32)}`,
-      requests: [{ target, inputUsd: 100_000, endpointAddress: deployment.endpointAddress }],
-      blockNumber: fixture.blockNumber,
-      chainRpcs: new Map(),
-    });
+    const [outcome] = await quoteReplay(fixture, target, deployment, [100_000]);
 
     expect(outcome).toEqual({
       targetId: target.targetId,
@@ -594,20 +512,10 @@ describe("QuoterV2 pinned-block replay proofs", () => {
   });
 
   it("keeps malformed successful returndata operationally degraded", async () => {
-    const fixture = REPLAYS[0]!;
-    const target = makeTarget(fixture);
-    const deployment = deploymentFor(fixture);
-    rpcMocks.fetchEvmMulticall3Aggregate3AtBlock.mockImplementation(
-      async (_chain: string, calls: Array<{ label: string }>) =>
-        calls.map((call) => ({ label: call.label, success: true, returnData: "0x1234" })),
-    );
+    const { fixture, target, deployment } = firstReplay();
+    mockMulticallResult(true, "0x1234");
 
-    const [outcome] = await quoteQuoterV2Requests({
-      blockHash: `0x${"ab".repeat(32)}`,
-      requests: [{ target, inputUsd: 100_000, endpointAddress: deployment.endpointAddress }],
-      blockNumber: fixture.blockNumber,
-      chainRpcs: new Map(),
-    });
+    const [outcome] = await quoteReplay(fixture, target, deployment, [100_000]);
 
     expect(outcome).toEqual({
       targetId: target.targetId,
@@ -617,9 +525,7 @@ describe("QuoterV2 pinned-block replay proofs", () => {
   });
 
   it("rejects a reverted proof carrying ABI-decodable success data", () => {
-    const fixture = REPLAYS[0]!;
-    const target = makeTarget(fixture);
-    const deployment = deploymentFor(fixture);
+    const { fixture, target, deployment } = firstReplay();
     const profile: DexMeasuredExecutionProfile = {
       schemaVersion: DEX_MEASURED_EXECUTION_SCHEMA_VERSION,
       kind: "measured-executable-depth",
@@ -767,7 +673,7 @@ describe("Aero Slipstream Metaquoter shadow profile", () => {
     );
     const [quote] = await quoteQuoterV2Requests({
       requests: [{ target, inputUsd: 1_000, endpointAddress: deployment.endpointAddress }],
-      blockNumber: BLOCK, blockHash: `0x${"ab".repeat(32)}`, chainRpcs: new Map(),
+      ...pinnedBlock(BLOCK),
     });
     expect(quote!.point).toMatchObject({
       amountInRaw: "1000000000",
@@ -778,7 +684,7 @@ describe("Aero Slipstream Metaquoter shadow profile", () => {
 
     const [binding] = await resolveQuoterV2PoolBindings({
       requests: [{ target, factoryAddress: deployment.factoryAddress, factoryCodeHash: deployment.expectedFactoryCodeHash }],
-      blockNumber: BLOCK, blockHash: `0x${"ab".repeat(32)}`, chainRpcs: new Map(),
+      ...pinnedBlock(BLOCK),
     });
     expect(binding!.proof?.resolvedPoolAddress).toBe(POOL);
 

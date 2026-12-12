@@ -1,4 +1,6 @@
+import { hasAccountableBookEvidence } from "./accountable-evidence";
 import { LIVE_RESERVE_FRESHNESS_SEC } from "../live-reserve-policy";
+import { isEthenaStatusClockAdmissible, readNewestReserveTimestamp } from "./source-clocks";
 import { computeLiveReserveConfigFingerprint, getLiveReserveAdapterDefinition } from "@shared/lib/live-reserve-adapters";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import type { AcceptedReserveSnapshot } from "@shared/types/accepted-reserve-generation";
@@ -174,7 +176,10 @@ export function evaluateLiveReserveAdmission(
     reasons.push("missing-snapshot");
     return { eligible: false, reasons, freshness: null };
   }
-  if (!hasConsistentSnapshotState(syncState, record)) reasons.push("inconsistent-snapshot");
+  if (!hasConsistentSnapshotState(syncState, record)
+    || (config?.adapter === "accountable" && !hasAccountableBookEvidence(
+      record.metadata, config.params?.bucket === "exposure_split", record.fetchedAt,
+    ))) reasons.push("inconsistent-snapshot");
   if (config) {
     if (typeof record.configFingerprint !== "string"
       || !/^[a-f0-9]{64}$/.test(record.configFingerprint)
@@ -185,12 +190,17 @@ export function evaluateLiveReserveAdmission(
   if (record.adapterEvidenceClass !== "independent") reasons.push("non-independent");
   const freshness = coin ? assessReserveSnapshotFreshness(record, coin, now, freshnessSec) : null;
   if (freshness?.stale) reasons.push("stale");
+  // A clock outside the skew allowance at fetch cannot age into eligibility.
+  const newest = readNewestReserveTimestamp(record.metadata, config?.adapter);
   if (freshness?.staleReasons.includes("invalid-fetch-clock")
+    || newest === null || (newest !== undefined && newest > record.fetchedAt + MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC)
     || !hasScoringEligibleLiveReserveFreshness(record.metadata, now)) reasons.push("invalid-freshness");
   // An expired reviewed mix degrades the snapshot at read time too, before the
   // next attempt stamps its `stale-source-data` warning.
   if (hasFatalReserveWarnings(record.warnings)
     || selectScoringDegradedWarnings(record.warnings, config).length > 0
+    || (config?.adapter === "ethena" && (record.metadata.details?.backingTotalReconciliation !== "reconciled"
+      || !isEthenaStatusClockAdmissible(record.metadata.details.issuerStatusTimestamp, record.fetchedAt, now, config.scoring?.maxSourceAgeSec)))
     || getExpiredReviewedCompositionAgeSec(record.metadata.details, now) != null) reasons.push("degraded-snapshot");
   if (("sliceCount" in record ? record.sliceCount : record.slices.length) < minSlices) reasons.push("insufficient-slices");
   return { eligible: reasons.length === 0, reasons, freshness };

@@ -38,6 +38,7 @@ import {
 import { parseRequestJsonWithSchema } from "../lib/api-json-body";
 import { jsonResponse } from "../lib/api-response";
 import { logWorkerEvent } from "../lib/structured-log";
+import { isSafetyScoreV9SnapshotFresh } from "../lib/safety-score-v9/consumer-freshness";
 import { loadActiveSafetyScoreIndex } from "../lib/safety-score-index";
 
 const ROUTE = "donor-key-claims";
@@ -337,7 +338,7 @@ export async function handleDonorKeyClaim(
   }
 
   const activeScores = await loadActiveSafetyScoreIndex(db);
-  if (activeScores.kind !== "v9") {
+  if (activeScores.kind !== "v9" || !isSafetyScoreV9SnapshotFresh(activeScores.snapshot, nowSec)) {
     return claimError(503, UNAVAILABLE_MESSAGE, "safety_scores_unavailable");
   }
   const grades = new Map(activeScores.snapshot.cards.flatMap((card) =>

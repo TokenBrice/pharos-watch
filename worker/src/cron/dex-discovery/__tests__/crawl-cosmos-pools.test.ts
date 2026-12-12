@@ -91,19 +91,23 @@ describe("Osmosis sidecar pool discovery", () => {
     expect(result.providerChecks[0]).toMatchObject({ status: "degraded", observedPoolCount: 1 });
   });
 
-  it("stages only pools at or above the retained-pool floor and reports the observed count", async () => {
-    const retained = osmosisPool({ id: 1926, liquidityCap: "2572405", type: 2 });
-    const dust = osmosisPool({ id: 792, liquidityCap: "2" });
-    const fetchMock = mockFetch(
-      [{ match: OSMOSIS_POOLS_URL, body: { data: [retained, dust], meta: { total_items: 2 } } }],
-      { requireMatch: true, strictUrl: true },
-    );
+  async function crawlOsmosis(body: unknown, status?: number) {
+    const fetchMock = mockFetch([{ match: OSMOSIS_POOLS_URL, body, status }], {
+      requireMatch: true,
+      strictUrl: true,
+    });
     const stageContext = context();
-
     const result = await crawlCosmosPoolsStage({
       coinTargets: [osmosisTarget()],
       context: stageContext.value,
     });
+    return { fetchMock, stageContext, result };
+  }
+
+  it("stages only pools at or above the retained-pool floor and reports the observed count", async () => {
+    const retained = osmosisPool({ id: 1926, liquidityCap: "2572405", type: 2 });
+    const dust = osmosisPool({ id: 792, liquidityCap: "2" });
+    const { fetchMock, stageContext, result } = await crawlOsmosis({ data: [retained, dust], meta: { total_items: 2 } });
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(result).toEqual({
@@ -139,26 +143,12 @@ describe("Osmosis sidecar pool discovery", () => {
   });
 
   it("certifies a completed empty census when every pool sits below the floor", async () => {
-    mockFetch(
-      [
-        {
-          match: OSMOSIS_POOLS_URL,
-          body: {
-            data: [
-              osmosisPool({ id: 1390, liquidityCap: "274" }),
-              osmosisPool({ id: 792, liquidityCap: "2" }),
-            ],
-            meta: { total_items: 2 },
-          },
-        },
+    const { stageContext, result } = await crawlOsmosis({
+      data: [
+        osmosisPool({ id: 1390, liquidityCap: "274" }),
+        osmosisPool({ id: 792, liquidityCap: "2" }),
       ],
-      { requireMatch: true, strictUrl: true },
-    );
-    const stageContext = context();
-
-    const result = await crawlCosmosPoolsStage({
-      coinTargets: [osmosisTarget()],
-      context: stageContext.value,
+      meta: { total_items: 2 },
     });
 
     expect(result.providerChecks).toEqual([
@@ -174,30 +164,16 @@ describe("Osmosis sidecar pool discovery", () => {
   });
 
   it("keeps a partially priced pool when the sidecar could not price the counterpart leg", async () => {
-    mockFetch(
-      [
-        {
-          match: OSMOSIS_POOLS_URL,
-          body: {
-            data: [
-              osmosisPool({
-                id: 3573,
-                liquidityCap: "45000",
-                liquidityCapError: "zero cap for denom (ibc/DEADBEEF)",
-                type: 1,
-              }),
-            ],
-            meta: { total_items: 1 },
-          },
-        },
+    const { stageContext, result } = await crawlOsmosis({
+      data: [
+        osmosisPool({
+          id: 3573,
+          liquidityCap: "45000",
+          liquidityCapError: "zero cap for denom (ibc/DEADBEEF)",
+          type: 1,
+        }),
       ],
-      { requireMatch: true, strictUrl: true },
-    );
-    const stageContext = context();
-
-    const result = await crawlCosmosPoolsStage({
-      coinTargets: [osmosisTarget()],
-      context: stageContext.value,
+      meta: { total_items: 1 },
     });
 
     expect(result.providerChecks[0]).toMatchObject({ status: "success", observedPoolCount: 1 });
@@ -210,23 +186,9 @@ describe("Osmosis sidecar pool discovery", () => {
   });
 
   it("does not certify an empty census when a returned pool cannot corroborate the denom", async () => {
-    mockFetch(
-      [
-        {
-          match: OSMOSIS_POOLS_URL,
-          body: {
-            data: [osmosisPool({ id: 5, liquidityCap: "500000", denoms: ["uatom", OSMOSIS_OSMO_DENOM] })],
-            meta: { total_items: 1 },
-          },
-        },
-      ],
-      { requireMatch: true, strictUrl: true },
-    );
-    const stageContext = context();
-
-    const result = await crawlCosmosPoolsStage({
-      coinTargets: [osmosisTarget()],
-      context: stageContext.value,
+    const { stageContext, result } = await crawlOsmosis({
+      data: [osmosisPool({ id: 5, liquidityCap: "500000", denoms: ["uatom", OSMOSIS_OSMO_DENOM] })],
+      meta: { total_items: 1 },
     });
 
     expect(result.providerChecks).toEqual([
@@ -241,16 +203,7 @@ describe("Osmosis sidecar pool discovery", () => {
   });
 
   it("does not certify an empty census when the sidecar response is malformed", async () => {
-    mockFetch([{ match: OSMOSIS_POOLS_URL, body: { data: [{ chain_model: {} }] } }], {
-      requireMatch: true,
-      strictUrl: true,
-    });
-    const stageContext = context();
-
-    const result = await crawlCosmosPoolsStage({
-      coinTargets: [osmosisTarget()],
-      context: stageContext.value,
-    });
+    const { result } = await crawlOsmosis({ data: [{ chain_model: {} }] });
 
     expect(result.providerChecks).toEqual([
       {
@@ -263,16 +216,7 @@ describe("Osmosis sidecar pool discovery", () => {
   });
 
   it("marks a 5xx sidecar response as a retryable failure rather than a hard outage", async () => {
-    mockFetch([{ match: OSMOSIS_POOLS_URL, body: { error: "bad gateway" }, status: 502 }], {
-      requireMatch: true,
-      strictUrl: true,
-    });
-    const stageContext = context();
-
-    const result = await crawlCosmosPoolsStage({
-      coinTargets: [osmosisTarget()],
-      context: stageContext.value,
-    });
+    const { result } = await crawlOsmosis({ error: "bad gateway" }, 502);
 
     expect(result.providerChecks).toEqual([
       {

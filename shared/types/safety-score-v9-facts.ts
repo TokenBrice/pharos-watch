@@ -13,6 +13,7 @@ import { ReserveIntermediarySchema } from "./reserves";
 import {
   DependencyTypeSchema,
   defaultV9DependencyEconomicRole,
+  reserveWeightFromPercentages,
   V9DependencyEconomicRoleSchema,
 } from "./dependency-types";
 import { V9PathKindSchema, V9ReasonCodeSchema, V9ReasonOwnerDomainSchema } from "./safety-score-v9";
@@ -38,6 +39,7 @@ import {
   V9FactStatusV2Schema,
   V9ObservationStateSchema,
   canonicalArrayBy,
+  canonicalTextArray,
   canonicalV9ExecutionCostKey,
   type V9EvidenceResponsibility,
   type V9FactApplicability,
@@ -419,6 +421,7 @@ const V9ReserveExposureFactV2Schema = z
     factorStatuses: V9ReserveFactorStatusesSchema.optional(),
     name: CanonicalTextSchema,
     weight: PositiveFractionSchema,
+    sourcePercentages: z.array(z.number().nonnegative()).min(1).optional(),
     trackedAssetId: CanonicalTextSchema.nullable(),
     selfReferential: z.literal(true).optional(),
     assetClass: V9ReserveAssetClassSchema.nullable(),
@@ -430,6 +433,9 @@ const V9ReserveExposureFactV2Schema = z
   })
   .strict()
   .superRefine((exposure, ctx) => {
+    if (exposure.sourcePercentages && reserveWeightFromPercentages(exposure.sourcePercentages) !== exposure.weight) {
+      issue(ctx, ["sourcePercentages"], "Source percentages must reconcile to the admitted exposure weight");
+    }
     if (exposure.selfReferential && exposure.trackedAssetId !== null) {
       issue(ctx, ["trackedAssetId"], "Self-referential reserve exposure cannot link to backing");
     }
@@ -473,6 +479,8 @@ const V9RouteCapacityPointV2Schema = z
     executableUsd: NonNegativeUsdSchema,
     completionRatio: FractionSchema,
     executionCostBps: z.number().finite().nonnegative().nullable(),
+    /** Reviewed redemption cost including payout loss. Omitted for unquantified fees. */
+    allInCostBps: z.number().finite().nonnegative().optional(),
   })
   .strict()
   .superRefine((point, ctx) => {
@@ -1169,11 +1177,16 @@ const V9OracleBranchReviewV2Schema = z
   })
   .strict();
 
+export const V9LapsedOracleTierSchema = z.enum(ORACLE_RISK_TIER_VALUES)
+  .extract(["privileged-internal-pricing", "single-source-or-laggy"]);
+
 const V9OracleControlReviewV2Schema = z
   .object({
     status: V9FactStatusV2Schema,
     factorStatuses: V9ControlFactorStatusesSchema.optional(),
     tier: z.enum(ORACLE_RISK_TIER_VALUES).nullable(),
+    // Limits unknown pricing only. This is never a current tier or an incident.
+    lapsedAdverseTier: V9LapsedOracleTierSchema.optional(),
     // Savings share-rate setters are economic authorities, not oracle topology.
     pricingKind: z.literal("savings-rate").optional(),
     // Current verified topology of positively applicable paths, independent of
@@ -1201,6 +1214,17 @@ const V9OracleControlReviewV2Schema = z
   })
   .strict()
   .superRefine((review, ctx) => {
+    if (review.lapsedAdverseTier !== undefined) {
+      const expiredProfile = review.status.observationState === "stale" &&
+        review.status.applicability.state === "required" && review.tier === null &&
+        review.knownPathTier === undefined && review.branches.length === 0;
+      const expiredPath = review.status.applicability.state === "unresolved" &&
+        review.status.observationState === "bounded-unknown" &&
+        review.paths?.some((path) => path.observationState === "stale");
+      if (review.pricingKind || !(expiredProfile || expiredPath)) {
+        issue(ctx, ["lapsedAdverseTier"], "An oracle ceiling requires a lapsed review or unresolved expired path");
+      }
+    }
     if (review.pricingKind === "savings-rate" &&
         (review.tier !== "privileged-internal-pricing" ||
           review.liquidationBranchesApplicable !== false || review.branches.length > 0)) {
@@ -1877,6 +1901,13 @@ const V9AssetFactsV3ObjectSchema = z
     // inside its age budget. Present only on that fallback; it caps the
     // fallback's reserve component and is never a source of exposures or edges.
     expiredReviewedAdmittedReserveScore: z.number().finite().min(0).max(100).optional(),
+    // Historical witnesses retain their original freshness independently of
+    // authority status. A retired lane may no longer have a matching control.
+    controlIncidentHistory: canonicalArrayBy(z.object({
+      incidentId: CanonicalKeySchema,
+      controlKeys: CanonicalStringArraySchema,
+      evidenceRefIds: canonicalTextArray(1),
+    }).strict(), (event) => event.incidentId).optional(),
     exitRoutes: canonicalArrayBy(V9ExitRouteFactV2Schema.safeExtend({
       capacityEvidenceTier: ExitRouteCapacityEvidenceTierSchema,
       factorStatuses: V9ExitFactorStatusesSchema,
@@ -2208,6 +2239,11 @@ function validateAssetReferences(
     if (status.observationState === "stale" && !references.some((reference) => reference.freshness.state === "stale")) {
       issue(ctx, ["assets", assetIndex, label, "evidenceRefIds"], "Stale facts require stale last-known evidence");
     }
+    if (label === "economic-control:oracle" && asset.economicControlReview.oracle.lapsedAdverseTier !== undefined &&
+        !references.some((ref) => ref.freshness.state === "stale" && ref.disposition !== "rejected" &&
+          (ref.sourceId === "stablecoin-meta.oracle-risk" || ref.sourceId === "stablecoin-meta.oracle-risk-applicability"))) {
+      issue(ctx, ["assets", assetIndex, label, "lapsedAdverseTier"], "An oracle ceiling requires expired oracle evidence");
+    }
     if (
       status.observationState === "unsupported" &&
       references.length > 0 &&
@@ -2234,6 +2270,13 @@ function validateAssetReferences(
       applicability.evidenceRefIds ?? [],
       [],
     );
+  }
+  for (const event of asset.controlIncidentHistory ?? []) {
+    captureRefs(`control-incident:${event.incidentId}`, event.evidenceRefIds, []);
+    if (event.controlKeys.some((key) => !asset.controls.some((control) => control.controlKey === key)) ||
+        event.evidenceRefIds.some((id) => evidenceById.get(id)?.sourceId !== `safety-score-v9.incident-review.${event.incidentId}`)) {
+      issue(ctx, ["assets", assetIndex, "controlIncidentHistory"], "Incident history requires matching controls and event evidence");
+    }
   }
   for (const edge of asset.dependencies.edges) captureRefs(`dependency:${edge.edgeKey}`, edge.evidenceRefIds, []);
   if (asset.cdpStressCoverage !== undefined) {

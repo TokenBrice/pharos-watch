@@ -3,11 +3,12 @@
 import { spawnSync } from "node:child_process";
 import { appendFileSync, rmSync } from "node:fs";
 import { assertCliUsage, parseStrictCliArgs, runDirectCli } from "../lib/cli-args.mjs";
+import { collectChangedFiles } from "../lib/changed-files.mts";
 import { PR_TEST_PLAN_PATH, readPrTestPlan } from "../lib/pr-test-plan.mts";
 import {
   OG_RENDER_CHECK_OUT_DIR,
   PR_LANES,
-  PR_DOC_COMMANDS,
+  selectInlineDocCommands,
   buildPrLaneCommandArgs,
   getPrLane,
   isPrLaneSelected,
@@ -51,7 +52,9 @@ function bool(value: string | undefined): boolean {
 }
 
 function runLane(laneId: PrLaneId | "docs-inline", env: NodeJS.ProcessEnv): number {
-  const commands = laneId === "docs-inline" ? PR_DOC_COMMANDS : getPrLane(laneId).commands;
+  const commands = laneId === "docs-inline"
+    ? selectInlineDocCommands(collectChangedFiles({ base: env.PR_BASE_SHA, head: env.PR_HEAD_SHA }))
+    : getPrLane(laneId).commands;
   const shard = env.PR_LANE_SHARD ? Number(env.PR_LANE_SHARD) : undefined;
   const shardCount = env.PR_LANE_SHARD_COUNT ? Number(env.PR_LANE_SHARD_COUNT) : undefined;
   const cleanOgOutDir = laneId === "og-render-check";

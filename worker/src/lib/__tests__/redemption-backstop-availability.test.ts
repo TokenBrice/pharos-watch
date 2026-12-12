@@ -187,24 +187,19 @@ describe("buildRedemptionCurrentDepegObservationMap", () => {
 });
 
 describe("loadSevereActiveDepegAvailabilityMap", () => {
+  function incidentAvailability(
+    incidents: { stablecoin_id: string; peak_deviation_bps: number; direction?: "below" | "above"; started_at: number }[],
+    current: Array<[string, number]>,
+  ) {
+    const db = mockD1Strict([activeDepegQuery(incidents)]);
+    return loadSevereActiveDepegAvailabilityMap(db, REVIEW_DATE, observations(current));
+  }
+
   it("inherits parent severe depeg into tracked wrapper route status", async () => {
     const parentStartedAt = Math.floor(Date.UTC(2026, 3, 20) / 1000);
-    const db = mockD1Strict([
-      activeDepegQuery([
-        {
-          stablecoin_id: "usds-sky",
-          peak_deviation_bps: -3100,
-          direction: "below",
-          started_at: parentStartedAt,
-        },
-      ]),
-    ]);
-
-    const result = await loadSevereActiveDepegAvailabilityMap(
-      db,
-      REVIEW_DATE,
-      observations([["usds-sky", -3100]]),
-    );
+    const result = await incidentAvailability([
+      { stablecoin_id: "usds-sky", peak_deviation_bps: -3100, direction: "below", started_at: parentStartedAt },
+    ], [["usds-sky", -3100]]);
 
     const parent = result.get("usds-sky");
     expect(parent?.routeStatus).toBe("degraded");
@@ -240,52 +235,18 @@ describe("loadSevereActiveDepegAvailabilityMap", () => {
   });
 
   it("does not propagate a sub-severe parent depeg to wrappers", async () => {
-    const db = mockD1Strict([
-      activeDepegQuery([
-        {
-          stablecoin_id: "usds-sky",
-          peak_deviation_bps: -1200,
-          direction: "below",
-          started_at: Math.floor(Date.now() / 1000),
-        },
-      ]),
-    ]);
-
-    const result = await loadSevereActiveDepegAvailabilityMap(
-      db,
-      REVIEW_DATE,
-      observations([["usds-sky", -1200]]),
-    );
+    const result = await incidentAvailability([
+      { stablecoin_id: "usds-sky", peak_deviation_bps: -1200, direction: "below", started_at: Math.floor(Date.now() / 1000) },
+    ], [["usds-sky", -1200]]);
     expect(result.has("usds-sky")).toBe(false);
     expect(result.has("susds-sky")).toBe(false);
   });
 
   it("prefers the wrapper's own direct depeg over the inherited parent entry", async () => {
-    const db = mockD1Strict([
-      activeDepegQuery([
-        {
-          stablecoin_id: "usds-sky",
-          peak_deviation_bps: -3100,
-          direction: "below",
-          started_at: 1_000_000,
-        },
-        {
-          stablecoin_id: "susds-sky",
-          peak_deviation_bps: -4200,
-          direction: "below",
-          started_at: 2_000_000,
-        },
-      ]),
-    ]);
-
-    const result = await loadSevereActiveDepegAvailabilityMap(
-      db,
-      REVIEW_DATE,
-      observations([
-        ["usds-sky", -3100],
-        ["susds-sky", -4200],
-      ]),
-    );
+    const result = await incidentAvailability([
+      { stablecoin_id: "usds-sky", peak_deviation_bps: -3100, direction: "below", started_at: 1_000_000 },
+      { stablecoin_id: "susds-sky", peak_deviation_bps: -4200, direction: "below", started_at: 2_000_000 },
+    ], [["usds-sky", -3100], ["susds-sky", -4200]]);
     const variant = result.get("susds-sky");
     expect(variant?.activeDepegBps).toBe(4200);
     expect(variant?.activeDepegStartedAt).toBe(2_000_000);
@@ -293,93 +254,34 @@ describe("loadSevereActiveDepegAvailabilityMap", () => {
   });
 
   it("does not impair routes for severe upside depegs", async () => {
-    const db = mockD1Strict([
-      activeDepegQuery([
-        {
-          stablecoin_id: "usds-sky",
-          peak_deviation_bps: 3100,
-          direction: "above",
-          started_at: 1_000_000,
-        },
-      ]),
-    ]);
-
-    const result = await loadSevereActiveDepegAvailabilityMap(
-      db,
-      REVIEW_DATE,
-      observations([["usds-sky", -3100]]),
-    );
+    const result = await incidentAvailability([
+      { stablecoin_id: "usds-sky", peak_deviation_bps: 3100, direction: "above", started_at: 1_000_000 },
+    ], [["usds-sky", -3100]]);
 
     expect(result.has("usds-sky")).toBe(false);
     expect(result.has("susds-sky")).toBe(false);
   });
 
   it("requires an explicit below direction on the open incident", async () => {
-    const db = mockD1Strict([
-      activeDepegQuery([
-        {
-          stablecoin_id: "usds-sky",
-          peak_deviation_bps: -3100,
-          started_at: 1_000_000,
-        },
-      ]),
-    ]);
-
-    const result = await loadSevereActiveDepegAvailabilityMap(
-      db,
-      REVIEW_DATE,
-      observations([["usds-sky", -3100]]),
-    );
+    const result = await incidentAvailability([
+      { stablecoin_id: "usds-sky", peak_deviation_bps: -3100, started_at: 1_000_000 },
+    ], [["usds-sky", -3100]]);
 
     expect(result.has("usds-sky")).toBe(false);
   });
 
   it("does not treat a reserve-only asset as a reviewed payout dependency", async () => {
-    const db = mockD1Strict([
-      activeDepegQuery([
-        {
-          stablecoin_id: "ausd-agora",
-          peak_deviation_bps: -3600,
-          direction: "below",
-          started_at: 2_000_000,
-        },
-      ]),
-    ]);
-
-    const result = await loadSevereActiveDepegAvailabilityMap(
-      db,
-      REVIEW_DATE,
-      observations([["ausd-agora", -3600]]),
-    );
+    const result = await incidentAvailability([
+      { stablecoin_id: "ausd-agora", peak_deviation_bps: -3600, direction: "below", started_at: 2_000_000 },
+    ], [["ausd-agora", -3600]]);
     expect(result.has("cusd-celo")).toBe(false);
   });
 
   it("retains impaired basket identity without inventing reserve or equal payout shares", async () => {
-    const db = mockD1Strict([
-      activeDepegQuery([
-        {
-          stablecoin_id: "usdc-circle",
-          peak_deviation_bps: -3000,
-          direction: "below",
-          started_at: 3_000_000,
-        },
-        {
-          stablecoin_id: "usdt-tether",
-          peak_deviation_bps: -2600,
-          direction: "below",
-          started_at: 3_100_000,
-        },
-      ]),
-    ]);
-
-    const result = await loadSevereActiveDepegAvailabilityMap(
-      db,
-      REVIEW_DATE,
-      observations([
-        ["usdc-circle", -3000],
-        ["usdt-tether", -2600],
-      ]),
-    );
+    const result = await incidentAvailability([
+      { stablecoin_id: "usdc-circle", peak_deviation_bps: -3000, direction: "below", started_at: 3_000_000 },
+      { stablecoin_id: "usdt-tether", peak_deviation_bps: -2600, direction: "below", started_at: 3_100_000 },
+    ], [["usdc-circle", -3000], ["usdt-tether", -2600]]);
     const cusd = result.get("cusd-celo");
     expect(cusd?.routeStatus).toBe("degraded");
     // worst impaired dependency wins attribution (USDC's -3000 bps beats USDT's -2600 bps)
@@ -391,44 +293,18 @@ describe("loadSevereActiveDepegAvailabilityMap", () => {
   });
 
   it("ignores severe depegs of coins that are no configured route's output dependency", async () => {
-    const db = mockD1Strict([
-      activeDepegQuery([
-        {
-          stablecoin_id: "not-a-tracked-dependency",
-          peak_deviation_bps: -4000,
-          direction: "below",
-          started_at: 1_000_000,
-        },
-      ]),
-    ]);
-
-    const result = await loadSevereActiveDepegAvailabilityMap(
-      db,
-      REVIEW_DATE,
-      observations([["not-a-tracked-dependency", -4000]]),
-    );
+    const result = await incidentAvailability([
+      { stablecoin_id: "not-a-tracked-dependency", peak_deviation_bps: -4000, direction: "below", started_at: 1_000_000 },
+    ], [["not-a-tracked-dependency", -4000]]);
 
     expect(result.get("not-a-tracked-dependency")?.routeStatus).toBe("degraded");
     expect(result.size).toBe(1);
   });
 
   it("does not mistake a sole backing asset for the full reviewed basket payout", async () => {
-    const db = mockD1Strict([
-      activeDepegQuery([
-        {
-          stablecoin_id: "usde-ethena",
-          peak_deviation_bps: -2800,
-          direction: "below",
-          started_at: 3_000_000,
-        },
-      ]),
-    ]);
-
-    const result = await loadSevereActiveDepegAvailabilityMap(
-      db,
-      REVIEW_DATE,
-      observations([["usde-ethena", -2800]]),
-    );
+    const result = await incidentAvailability([
+      { stablecoin_id: "usde-ethena", peak_deviation_bps: -2800, direction: "below", started_at: 3_000_000 },
+    ], [["usde-ethena", -2800]]);
     const honey = result.get("honey-berachain");
     expect(honey?.routeStatus).toBe("degraded");
     expect(honey?.outputImpairedDependencyId).toBe("usde-ethena");

@@ -33,6 +33,8 @@ export function PegScoreDewsOverview() {
       </p>
       <p>
         Native and USD event peaks retain comparable quote identities through confirmation, updates and recovery.
+        When a promoted DEX price contributes to consensus, its original observation time governs ordering.
+        Polling the same quote again cannot establish recovery. Fresh contradictory evidence can still interrupt it.
         Rejected pool evidence cannot supply a promoted peak, and even the single-$5M-pool confirmation exception
         must satisfy the opposing-group vote. Historical supply floors use timestamp-valued USD supply; displayed
         at-peg status follows raw trigger precision rather than rounded deviations. Complete eligible archives

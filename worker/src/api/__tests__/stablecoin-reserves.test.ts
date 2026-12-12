@@ -1,7 +1,7 @@
 import { LIVE_RESERVE_FRESHNESS_SEC } from "../../lib/live-reserve-policy";
 import { readJsonResponse } from "../../test-helpers/__shared/auth";
 import { describe, expect, it, vi } from "vitest";
-import { mockD1 } from "@shared/test-utils/mock-d1";
+import { mockD1, type MockTableConfig } from "@shared/test-utils/mock-d1";
 import { registerStablecoinParameterContract } from "../../test-helpers/__shared/endpoint-contracts";
 import { handleStablecoinReserves, reserveCacheControlForMode } from "../stablecoin-reserves";
 import { StablecoinReservesResponseSchema } from "@shared/types/live-reserves";
@@ -16,6 +16,8 @@ import { YUZU_REVIEW as acknowledgedReview, installYuzuReview } from "../../lib/
 
 installYuzuReview();
 const reviewedFingerprint = computeLiveReserveConfigFingerprint(WORKER_TRACKED_META_BY_ID.get(acknowledgedReview.stablecoinId)!.liveReservesConfig!);
+
+const nowSec = () => Math.floor(Date.now() / 1000);
 
 function reviewedSyncRow(now: number, overrides: Parameters<typeof reserveSyncRow>[1] = {}) {
   return {
@@ -35,7 +37,11 @@ function reviewedCompositionRow(fetchedAt: number) {
   const definition = getLiveReserveAdapterDefinition(acknowledgedReview.adapterKey)!;
   return {
     ...reserveCompositionRow(fetchedAt, {
-      metadata: JSON.stringify({ freshnessMode: "verified", sourceTimestamp: fetchedAt }),
+      metadata: JSON.stringify({
+        freshnessMode: "verified", sourceTimestamp: fetchedAt, accountableBookBasis: "timeline-scalar",
+        dashboardTimestamp: fetchedAt, exposureSplitTimestamp: fetchedAt,
+        exposureSplitTimelineTimestamp: fetchedAt - 1, exposureSplitTimelineTotalReserves: 100,
+      }),
     }),
     stablecoin_id: acknowledgedReview.stablecoinId,
     source: acknowledgedReview.adapterKey,
@@ -45,7 +51,29 @@ function reviewedCompositionRow(fetchedAt: number) {
   };
 }
 
+function reserveDb({ composition, sync }: {
+  composition?: MockTableConfig["first"];
+  sync?: MockTableConfig["first"];
+} = {}) {
+  return mockD1([
+    { match: "FROM reserve_composition", rows: [], ...(composition === undefined ? {} : { first: composition }) },
+    { match: "FROM reserve_sync_state", rows: [], ...(sync === undefined ? {} : { first: sync }) },
+  ]);
+}
+
+function storedReserveDb(composition: MockTableConfig["first"], sync: MockTableConfig["first"]) {
+  return mockD1([
+    { match: "reserve_composition", rows: [], first: composition },
+    { match: "reserve_sync_state", rows: [], first: sync },
+  ]);
+}
+
 const parseReserves = async (res: Response) => StablecoinReservesResponseSchema.parse(await readJsonResponse(res, 200));
+
+async function reviewedReserves(db: D1Database) {
+  const res = await handleStablecoinReserves(db, acknowledgedReview.stablecoinId);
+  return { res, body: await parseReserves(res) };
+}
 
 describe("handleStablecoinReserves", () => {
   it.each(["quarantined", "frozen", "delisted"] as const)(
@@ -54,11 +82,8 @@ describe("handleStablecoinReserves", () => {
       const priorStatus = meta.status;
       meta.status = status;
       try {
-        const db = mockD1([
-          { match: "FROM reserve_composition", rows: [] },
-          { match: "FROM reserve_sync_state", rows: [] },
-        ]);
-        const body = StablecoinReservesResponseSchema.parse(await readJsonResponse(await handleStablecoinReserves(db, meta.id), 200));
+        const db = reserveDb();
+        const body = await parseReserves(await handleStablecoinReserves(db, meta.id));
         expect(body.sync).toMatchObject({
           enabled: true, status: "skipped", bootstrap: true,
           collectionEligibility: { scheduled: false, reason: status },
@@ -71,11 +96,8 @@ describe("handleStablecoinReserves", () => {
   );
 
   it("marks active first-attempt bootstrap as scheduled without creating an attempt clock", async () => {
-    const db = mockD1([
-      { match: "FROM reserve_composition", rows: [] },
-      { match: "FROM reserve_sync_state", rows: [] },
-    ]);
-    const body = StablecoinReservesResponseSchema.parse(await readJsonResponse(await handleStablecoinReserves(db, "iusd-infinifi"), 200));
+    const db = reserveDb();
+    const body = await parseReserves(await handleStablecoinReserves(db, "iusd-infinifi"));
     expect(body.sync).toMatchObject({
       status: "skipped", bootstrap: true, collectionEligibility: { scheduled: true, reason: "active" },
     });
@@ -84,15 +106,12 @@ describe("handleStablecoinReserves", () => {
 
   it.each(["circuit-open", "run-budget"] as const)(
     "preserves real %s skip diagnostics independently of current lifecycle eligibility", async (failureCategory) => {
-      const now = Math.floor(Date.now() / 1000);
-      const db = mockD1([
-        { match: "FROM reserve_composition", rows: [] },
-        { match: "FROM reserve_sync_state", rows: [], first: reserveSyncRow(now, {
-          last_status: "skipped", last_success_at: null,
-          metadata: JSON.stringify({ failureCategory }),
-        }) },
-      ]);
-      const body = StablecoinReservesResponseSchema.parse(await readJsonResponse(await handleStablecoinReserves(db, "iusd-infinifi"), 200));
+      const now = nowSec();
+      const db = reserveDb({ sync: reserveSyncRow(now, {
+        last_status: "skipped", last_success_at: null,
+        metadata: JSON.stringify({ failureCategory }),
+      }) });
+      const body = await parseReserves(await handleStablecoinReserves(db, "iusd-infinifi"));
       expect(body.sync).toMatchObject({
         status: "skipped", lastAttemptedAt: now, failureCategory,
         collectionEligibility: { scheduled: true, reason: "active" },
@@ -101,19 +120,19 @@ describe("handleStablecoinReserves", () => {
   );
 
   it("keeps a historical snapshot's clocks and failed-attempt status while collection is excluded", async () => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = nowSec();
     const meta = WORKER_TRACKED_META_BY_ID.get("iusd-infinifi")!;
     const priorStatus = meta.status;
     meta.status = "quarantined";
     const fetchedAt = now - LIVE_RESERVE_FRESHNESS_SEC - 1;
     try {
-      const db = mockD1([
-        { match: "FROM reserve_composition", rows: [], first: reserveCompositionRow(fetchedAt) },
-        { match: "FROM reserve_sync_state", rows: [], first: reserveSyncRow(now, {
+      const db = reserveDb({
+        composition: reserveCompositionRow(fetchedAt),
+        sync: reserveSyncRow(now, {
           last_status: "error", last_success_at: fetchedAt, last_error: "publisher failed",
-        }) },
-      ]);
-      const body = StablecoinReservesResponseSchema.parse(await readJsonResponse(await handleStablecoinReserves(db, meta.id), 200));
+        }),
+      });
+      const body = await parseReserves(await handleStablecoinReserves(db, meta.id));
       expect(body.mode).toBe("live-stale");
       expect(body.liveAt).toBe(fetchedAt);
       expect(body.provenance?.scoringEligible).toBe(false);
@@ -142,11 +161,8 @@ describe("handleStablecoinReserves", () => {
         }),
         stablecoin_id: review.stablecoinId, adapter_key: review.adapterKey,
       };
-      const db = mockD1([
-        { match: "FROM reserve_composition", rows: [] },
-        { match: "FROM reserve_sync_state", rows: [], first: state },
-      ]);
-      const body = StablecoinReservesResponseSchema.parse(await readJsonResponse(await handleStablecoinReserves(db, review.stablecoinId), 200));
+      const db = reserveDb({ sync: state });
+      const body = await parseReserves(await handleStablecoinReserves(db, review.stablecoinId));
       expect(body.sync?.acknowledgedFeed).toEqual(review);
       expect(body.sync?.status).toBe("error");
       expect(body.mode).not.toBe("live");
@@ -162,13 +178,7 @@ describe("handleStablecoinReserves", () => {
       const composition = mode === "curated-fallback" ? null : reviewedCompositionRow(fetchedAt);
       vi.useFakeTimers();
       vi.setSystemTime(now * 1000);
-      const db = mockD1([
-        { match: "FROM reserve_composition", rows: [], first: composition },
-        {
-          match: "FROM reserve_sync_state", rows: [],
-          first: reviewedSyncRow(now, { last_success_at: composition ? fetchedAt : null }),
-        },
-      ]);
+      const db = reserveDb({ composition, sync: reviewedSyncRow(now, { last_success_at: composition ? fetchedAt : null }) });
       const prepare = db.prepare.bind(db);
       const prepareSpy = vi.spyOn(db, "prepare").mockImplementation((sql) => {
         // The lookup crosses expiry after the resolver has captured its clock.
@@ -178,8 +188,7 @@ describe("handleStablecoinReserves", () => {
         return prepare(sql);
       });
       try {
-        const res = await handleStablecoinReserves(db, acknowledgedReview.stablecoinId);
-        const body = await parseReserves(res);
+        const { res, body } = await reviewedReserves(db);
         expect(body.mode).toBe(mode);
         expect(body.sync?.acknowledgedFeed).toEqual(acknowledgedReview);
         expect(body.sync?.status).toBe("error");
@@ -227,8 +236,7 @@ describe("handleStablecoinReserves", () => {
       vi.useFakeTimers();
       vi.setSystemTime(now * 1000);
       try {
-        const res = await handleStablecoinReserves(db, acknowledgedReview.stablecoinId);
-        const body = await parseReserves(res);
+        const { res, body } = await reviewedReserves(db);
         expect(body.sync?.lastError).toBe(initialError);
         expect(body.sync?.lastAttemptedAt).toBe(now);
         expect(body.sync?.acknowledgedFeed).toEqual(initialMatches ? acknowledgedReview : undefined);
@@ -254,15 +262,11 @@ describe("handleStablecoinReserves", () => {
           failureCategory: acknowledgedReview.failureCategory, uncertainWrite: true,
         }) } : {}),
       });
-      const db = mockD1([
-        { match: "FROM reserve_composition", rows: [] },
-        { match: "FROM reserve_sync_state", rows: [], first: state },
-      ]);
+      const db = reserveDb({ sync: state });
       vi.useFakeTimers();
       vi.setSystemTime(now * 1000);
       try {
-        const res = await handleStablecoinReserves(db, acknowledgedReview.stablecoinId);
-        const body = await parseReserves(res);
+        const { res, body } = await reviewedReserves(db);
         expect(body.sync?.acknowledgedFeed).toBeUndefined();
         expect(body.sync?.status).toBe(state ? "error" : "skipped");
         expect(body.mode).toBe("curated-fallback");
@@ -290,8 +294,7 @@ describe("handleStablecoinReserves", () => {
     vi.useFakeTimers();
     vi.setSystemTime(now * 1000);
     try {
-      const res = await handleStablecoinReserves(db, acknowledgedReview.stablecoinId);
-      const body = await parseReserves(res);
+      const { res, body } = await reviewedReserves(db);
       expect(body.sync?.acknowledgedFeed).toBeUndefined();
       expect(body.sync?.status).toBe("skipped");
       expect(body.sync?.failureCategory).toBe("circuit-open");
@@ -318,15 +321,11 @@ describe("handleStablecoinReserves", () => {
       warning_count: 1,
       warnings: JSON.stringify([{ code: "reserve-deficit", message: "Observed reserve deficit", severity: "warning", effect: "degraded" }]),
     };
-    const db = mockD1([
-      { match: "FROM reserve_composition", rows: [], first: composition },
-      { match: "FROM reserve_sync_state", rows: [], first: reviewedSyncRow(now) },
-    ]);
+    const db = reserveDb({ composition, sync: reviewedSyncRow(now) });
     vi.useFakeTimers();
     vi.setSystemTime(now * 1000);
     try {
-      const res = await handleStablecoinReserves(db, acknowledgedReview.stablecoinId);
-      const body = await parseReserves(res);
+      const { res, body } = await reviewedReserves(db);
       expect(body.sync?.acknowledgedFeed).toEqual(acknowledgedReview);
       expect(body.mode).toBe("live");
       expect(body.provenance?.scoringEligible).toBe(false);
@@ -347,10 +346,7 @@ describe("handleStablecoinReserves", () => {
   });
 
   it("keeps USDAI on the reserve endpoint with the curated stablecoin fallback until a validated snapshot is synced", async () => {
-    const db = mockD1([
-      { match: "FROM reserve_composition", rows: [] },
-      { match: "FROM reserve_sync_state", rows: [] },
-    ]);
+    const db = reserveDb();
     const res = await handleStablecoinReserves(db, "usdai-usd-ai");
 
     expect(res.headers.get("Cache-Control")).toBe("public, s-maxage=300, max-age=60");
@@ -374,10 +370,7 @@ describe("handleStablecoinReserves", () => {
   });
 
   it.each(["iusd-infinifi", "usd0-usual"])("returns a curated fallback for %s without live data", async (id) => {
-    const db = mockD1([
-      { match: "FROM reserve_composition", rows: [] },
-      { match: "FROM reserve_sync_state", rows: [] },
-    ]);
+    const db = reserveDb();
     const res = await handleStablecoinReserves(db, id);
     expect(res.headers.get("Cache-Control")).toBe("public, s-maxage=300, max-age=60");
     const body = await parseReserves(res);
@@ -394,24 +387,21 @@ describe("handleStablecoinReserves", () => {
   });
 
   it("serves stored positive fractional shares exactly with distinct identity and estimated:false", async () => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = nowSec();
     const slices = [
       { sourceKey: "src:parent", name: "Parent", pct: 99.96, risk: "low" as const, coinId: "usdc-circle", depType: "collateral" as const },
       { sourceKey: "src:credit", name: "Self-referential claim (U0R)", pct: 0.04, risk: "very-high" as const },
     ];
     const storedSlices = [slices[0], { ...slices[1], selfReferential: true }];
-    const db = mockD1([
-      { match: "reserve_composition", rows: [], first: reserveCompositionRow(now, { slices: JSON.stringify(storedSlices) }) },
-      { match: "reserve_sync_state", rows: [], first: reserveSyncRow(now) },
-    ]);
-    const body = StablecoinReservesResponseSchema.parse(await readJsonResponse(await handleStablecoinReserves(db, "iusd-infinifi"), 200));
+    const db = storedReserveDb(reserveCompositionRow(now, { slices: JSON.stringify(storedSlices) }), reserveSyncRow(now));
+    const body = await parseReserves(await handleStablecoinReserves(db, "iusd-infinifi"));
     expect(body.reserves).toEqual(slices);
     expect(body.estimated).toBe(false);
     expect(body.liveAt).toBe(now);
   });
 
   it("returns live slices and preserves stored metadata while deduplicating display evidence URLs", async () => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = nowSec();
     const slices = [{ name: "Test Farm", pct: 100, risk: "low" as const }];
     const storedMetadata = {
       freshnessMode: "not-applicable",
@@ -424,18 +414,10 @@ describe("handleStablecoinReserves", () => {
         ],
       },
     };
-    const db = mockD1([
-      {
-        match: "reserve_composition",
-        rows: [],
-        first: reserveCompositionRow(now, { slices: JSON.stringify(slices), metadata: JSON.stringify(storedMetadata) }),
-      },
-      {
-        match: "reserve_sync_state",
-        rows: [],
-        first: reserveSyncRow(now),
-      },
-    ]);
+    const db = storedReserveDb(
+      reserveCompositionRow(now, { slices: JSON.stringify(slices), metadata: JSON.stringify(storedMetadata) }),
+      reserveSyncRow(now),
+    );
     const res = await handleStablecoinReserves(db, "iusd-infinifi");
     expect(res.headers.get("Cache-Control")).toBe("public, s-maxage=3600, max-age=300");
     const body = await parseReserves(res);
@@ -459,19 +441,8 @@ describe("handleStablecoinReserves", () => {
   });
 
   it("falls back to curated reserves and fallback cache when stored live slices are corrupt", async () => {
-    const now = Math.floor(Date.now() / 1000);
-    const db = mockD1([
-      {
-        match: "reserve_composition",
-        rows: [],
-        first: reserveCompositionRow(now, { slices: "not json" }),
-      },
-      {
-        match: "reserve_sync_state",
-        rows: [],
-        first: reserveSyncRow(now),
-      },
-    ]);
+    const now = nowSec();
+    const db = storedReserveDb(reserveCompositionRow(now, { slices: "not json" }), reserveSyncRow(now));
 
     const res = await handleStablecoinReserves(db, "iusd-infinifi");
     expect(res.headers.get("Cache-Control")).toBe("public, s-maxage=300, max-age=60");
@@ -489,27 +460,14 @@ describe("handleStablecoinReserves", () => {
   });
 
   it("does not serialize internal malformed redemption telemetry markers", async () => {
-    const now = Math.floor(Date.now() / 1000);
-    const db = mockD1([
-      {
-        match: "reserve_composition",
-        rows: [],
-        first: reserveCompositionRow(now, { slices: JSON.stringify([{ name: "Test Farm", pct: 100, risk: "low" }]), metadata: JSON.stringify({
-          freshnessMode: "not-applicable",
-          immediateRedeemableUsd: 500_000,
-          redemptionFeeBps: 50,
-          redemption: {
-            capacityUsd: "500000",
-            feeBps: null,
-          },
-        }) }),
-      },
-      {
-        match: "reserve_sync_state",
-        rows: [],
-        first: reserveSyncRow(now),
-      },
-    ]);
+    const now = nowSec();
+    const metadata = JSON.stringify({
+      freshnessMode: "not-applicable",
+      immediateRedeemableUsd: 500_000,
+      redemptionFeeBps: 50,
+      redemption: { capacityUsd: "500000", feeBps: null },
+    });
+    const db = storedReserveDb(reserveCompositionRow(now, { metadata }), reserveSyncRow(now));
 
     const res = await handleStablecoinReserves(db, "iusd-infinifi");
     expect(res.status).toBe(200);
@@ -529,23 +487,15 @@ describe("handleStablecoinReserves", () => {
   });
 
   it("surfaces uncertain write metadata distinctly in the API response", async () => {
-    const now = Math.floor(Date.now() / 1000);
-    const db = mockD1([
-      {
-        match: "reserve_composition",
-        rows: [],
-        first: null,
-      },
-      {
-        match: "reserve_sync_state",
-        rows: [],
-        first: reserveSyncRow(now, { last_success_at: null, last_status: "error", last_error: "D1 write timeout for iusd-infinifi", metadata: JSON.stringify({
-          uncertainWrite: true,
-          failureCategory: "storage-write",
-          reason: "storage-write-timeout",
-        }) }),
-      },
-    ]);
+    const now = nowSec();
+    const db = storedReserveDb(null, reserveSyncRow(now, {
+      last_success_at: null, last_status: "error", last_error: "D1 write timeout for iusd-infinifi",
+      metadata: JSON.stringify({
+        uncertainWrite: true,
+        failureCategory: "storage-write",
+        reason: "storage-write-timeout",
+      }),
+    }));
 
     const res = await handleStablecoinReserves(db, "iusd-infinifi");
     const body = await parseReserves(res);
@@ -558,20 +508,9 @@ describe("handleStablecoinReserves", () => {
   });
 
   it("routes live-stale mode to the intermediate cache-control tier", async () => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = nowSec();
     const fetchedAt = now - 3 * 24 * 3600;
-    const db = mockD1([
-      {
-        match: "reserve_composition",
-        rows: [],
-        first: reserveCompositionRow(fetchedAt, { slices: JSON.stringify([{ name: "Test Farm", pct: 100, risk: "low" }]) }),
-      },
-      {
-        match: "reserve_sync_state",
-        rows: [],
-        first: reserveSyncRow(fetchedAt),
-      },
-    ]);
+    const db = storedReserveDb(reserveCompositionRow(fetchedAt), reserveSyncRow(fetchedAt));
 
     const res = await handleStablecoinReserves(db, "iusd-infinifi");
     const body = await parseReserves(res);

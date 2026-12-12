@@ -1,3 +1,4 @@
+import { DASHBOARD_SOURCE_MAX_AGE_SEC } from "@shared/types/live-reserve-adapter-policy";
 import { describe, expect, it } from "vitest";
 import {
   adaptEthenaCollateral,
@@ -11,7 +12,7 @@ import {
 import { getReserveAdapter } from "../index";
 import { validateAdapterOutput } from "../validate";
 import {
-  installAdapterNetwork,
+  evaluateAdapterSnapshotAdmission,
   runAdapter,
   expectValidAdapterOutput,
   expectWarnings,
@@ -26,6 +27,9 @@ import {
 import type { LiveReservesConfig } from "@shared/types/live-reserves";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { adaptJupUsdData } from "../jupusd";
+
+const statusTime = "2026-11-01T20:59:58.000000Z";
+const statusNow = Date.parse(statusTime) / 1000;
 
 describe("adaptEthenaCollateral", () => {
   it("keeps reviewed equity basis collateral separate from crypto and cash", () => {
@@ -43,62 +47,6 @@ describe("adaptEthenaCollateral", () => {
     });
     expect(result.metadata?.unknownExposurePct).toBe(5);
     expect(listUnexpectedEthenaAssets(payload)).toEqual(["UNKNOWN"]);
-  });
-
-  it("publishes the positions total only when the issuer status reconciliation is within tolerance", () => {
-    const payload: EthenaCollateralResponse = {
-      totalBackingAssetsInUsd: 100,
-      collateral: [{ asset: "Liquid Cash", exchange: "Binance", timestamp: 1, usdAmount: 100 }],
-    };
-    const reconciled = adaptEthenaCollateral(payload, undefined, {
-      timestamp: "2026-11-01T20:59:58.000000Z",
-      totalBackingAssetsInUsd: 105,
-    });
-    expect(reconciled.metadata).toMatchObject({
-      totalBackingAssetsInUsd: 100,
-      details: {
-        backingTotalReconciliation: "reconciled",
-        issuerStatusTotalBackingAssetsInUsd: 105,
-        issuerStatusTimestamp: "2026-11-01T20:59:58.000000Z",
-      },
-    });
-    expect(reconciled.warnings).toBeUndefined();
-  });
-
-  it("withholds the positions total and degrades when the issuer status disagrees", () => {
-    const payload: EthenaCollateralResponse = {
-      totalBackingAssetsInUsd: 4_794_038_442.46,
-      collateral: [{ asset: "Liquid Cash", exchange: "Binance", timestamp: 1, usdAmount: 4_794_038_442.46 }],
-    };
-    const result = adaptEthenaCollateral(payload, undefined, {
-      timestamp: "2026-10-30T05:59:03Z",
-      totalBackingAssetsInUsd: 5_275_300_000,
-    });
-    expect(result.metadata).not.toHaveProperty("totalBackingAssetsInUsd");
-    expect(result.metadata).toMatchObject({
-      computedTotalBackingAssetsInUsd: 4_794_038_442.46,
-      details: {
-        backingTotalReconciliation: "mismatch",
-        issuerStatusTotalBackingAssetsInUsd: 5_275_300_000,
-      },
-    });
-    expect(result.warnings).toEqual(expect.arrayContaining([
-      expect.objectContaining({ code: "source-total-reconciliation-mismatch", effect: "degraded" }),
-    ]));
-  });
-
-  it("withholds the positions total and degrades when the issuer status is unavailable", () => {
-    const result = adaptEthenaCollateral({
-      totalBackingAssetsInUsd: 100,
-      collateral: [{ asset: "Liquid Cash", exchange: "Binance", timestamp: 1, usdAmount: 100 }],
-    }, undefined, null);
-    expect(result.metadata).not.toHaveProperty("totalBackingAssetsInUsd");
-    expect(result.metadata).toMatchObject({
-      details: { backingTotalReconciliation: "unavailable" },
-    });
-    expect(result.warnings).toEqual(expect.arrayContaining([
-      expect.objectContaining({ code: "source-total-reconciliation-unavailable", effect: "degraded" }),
-    ]));
   });
 
   it("applies an inclusive relative tolerance boundary", () => {
@@ -129,11 +77,12 @@ describe("adaptEthenaCollateral", () => {
     ]);
     expect(result.metadata).toMatchObject({
       assetCount: 5,
-      totalBackingAssetsInUsd: 100,
+      computedTotalBackingAssetsInUsd: 100,
       lastUpdatedAt: 1,
       sourceTimestamp: 1,
       freshnessMode: "verified",
     });
+    expect(result.metadata).not.toHaveProperty("totalBackingAssetsInUsd");
     expect(result.metadata?.immediateRedeemableUsd).toBeUndefined();
     expect(result.metadata?.immediateRedeemableRatio).toBeUndefined();
     expect(result.metadata?.redemption).toBeUndefined();
@@ -155,71 +104,46 @@ describe("adaptEthenaCollateral", () => {
     expect(listUnexpectedEthenaAssets(payload)).toEqual([]);
   });
 
-  it("uses the oldest material collateral timestamp as source freshness", () => {
-    const payload: EthenaCollateralResponse = {
-      totalBackingAssetsInUsd: 100,
-      collateral: [
-        { asset: "Liquid Cash", exchange: "Binance", timestamp: 1_000, usdAmount: 60 },
-        { asset: "BTC", exchange: "Binance", timestamp: 4_700, usdAmount: 40 },
-        { asset: "ETH", exchange: "Binance", timestamp: 100, usdAmount: 0 },
-      ],
-    };
-
-    const result = adaptEthenaCollateral(payload);
-
-    expect(result.metadata).toMatchObject({
-      sourceTimestamp: 1_000,
-      lastUpdatedAt: 4_700,
-      latestRowUpdatedAt: 4_700,
-      sourceTimestampSpreadSec: 3_700,
-      sourceTimestampCount: 2,
-    });
-    expect(result.warnings?.some((warning) => warning.code === "source-timestamp-spread")).toBe(true);
-  });
-
-  it("withholds verified freshness when material rows lack timestamps", () => {
-    const payload: EthenaCollateralResponse = {
-      totalBackingAssetsInUsd: 100,
-      collateral: [
-        // 99 material rows with no timestamp, one with a valid one: the 1%
-        // must not stand in for the whole composition's freshness.
-        { asset: "Liquid Cash", exchange: "Binance", timestamp: 1_000, usdAmount: 1 },
-        { asset: "BTC", exchange: "Binance", timestamp: Number.NaN, usdAmount: 99 },
-        // Zero rows need no clock and must not count against coverage.
-        { asset: "ETH", exchange: "Binance", timestamp: Number.NaN, usdAmount: 0 },
-      ],
-    };
-
-    const result = adaptEthenaCollateral(payload);
-
-    expect(result.metadata).toMatchObject({
-      freshnessMode: "unverified",
-      lastUpdatedAt: 1_000,
-      details: {
-        freshnessSource: "issuer-api",
-        freshnessReason: expect.stringContaining("omitted source timestamps for 1 of 2 material rows"),
-      },
-    });
-    expect(result.warnings).toEqual(expect.arrayContaining([
-      expect.objectContaining({ code: "source-timestamp-coverage", effect: "degraded" }),
-    ]));
-  });
-
-  it("withholds freshness and reports coverage when all material clocks are invalid", () => {
+  it.each([
+    [600, true], [601, true], [1200, true], [3700, true], [600, false], [601, false],
+  ] as const)("checks 99 percent of collateral at +%ss with dated remainder: %s", (offset, dated) => {
+    const latest = statusNow + offset;
     const result = adaptEthenaCollateral({
       totalBackingAssetsInUsd: 100,
       collateral: [
-        { asset: "Liquid Cash", exchange: "Binance", timestamp: Number.NaN, usdAmount: 60 },
-        { asset: "BTC", exchange: "Binance", timestamp: 0, usdAmount: 40 },
-        { asset: "ETH", exchange: "Binance", timestamp: 1_000, usdAmount: 0 },
+        { asset: "ETH", timestamp: dated ? statusNow : null, usdAmount: 1 },
+        { asset: "BTC", timestamp: latest, usdAmount: 99 },
+        { asset: "Liquid Cash", timestamp: 100, usdAmount: 0 },
+      ],
+    }, undefined, { timestamp: statusTime, totalBackingAssetsInUsd: 100 }, statusNow);
+    expect(validateAdapterOutput(result, { now: statusNow, adapter: getReserveAdapter("ethena")! }).valid).toBe(offset === 600);
+    expect(result.metadata).toMatchObject({
+      newestSourceTimestamp: latest, latestRowUpdatedAt: latest, lastUpdatedAt: latest,
+      ...(dated ? { sourceTimestampSpreadSec: offset, sourceTimestampCount: 2 } : { freshnessMode: "unverified" }),
+    });
+    expect(result.metadata?.sourceTimestamp).toBe(dated ? statusNow : undefined);
+    expect(result.warnings?.some((w) => w.code === "source-timestamp-spread") ?? false).toBe(offset === 3700);
+  });
+
+  it.each([true, false])("withholds freshness for undated material rows (all missing: %s)", (all) => {
+    const result = adaptEthenaCollateral({
+      totalBackingAssetsInUsd: 100,
+      collateral: [
+        { asset: "ETH", timestamp: all ? 0 : 1_000, usdAmount: 1 },
+        { asset: "BTC", timestamp: NaN, usdAmount: 99 },
+        { asset: "Liquid Cash", timestamp: all ? 1_000 : NaN, usdAmount: 0 },
       ],
     });
-    expect(result.metadata?.freshnessMode).toBe("unverified");
+    expect(result.metadata).toMatchObject({
+      freshnessMode: "unverified",
+      details: {
+        freshnessSource: "issuer-api",
+        freshnessReason: expect.stringContaining(`omitted source timestamps for ${all ? 2 : 1} of 2 material rows`),
+      },
+    });
     expect(result.metadata?.sourceTimestamp).toBeUndefined();
-    expect(result.metadata).not.toHaveProperty("lastUpdatedAt");
-    expect(result.warnings).toEqual(expect.arrayContaining([
-      expect.objectContaining({ code: "source-timestamp-coverage", effect: "degraded" }),
-    ]));
+    expect(result.metadata?.lastUpdatedAt).toBe(all ? undefined : 1_000);
+    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "source-timestamp-coverage", effect: "degraded" }));
     expect(result.warnings?.some((warning) => warning.code === "source-timestamp-spread")).toBe(false);
   });
 
@@ -242,52 +166,61 @@ describe("fetchEthenaReserves backing total reconciliation", () => {
   const STATUS_URL = "https://app.ethena.fi/api/collateralization/status";
   const payload = {
     totalBackingAssetsInUsd: 100,
-    collateral: [{ asset: "Liquid Cash", exchange: "Binance", timestamp: 1_000, usdAmount: 100 }],
+    collateral: [{ asset: "Liquid Cash", timestamp: statusNow, usdAmount: 100 }],
   };
 
-  it("publishes a reconciled total after reading the second issuer surface", async () => {
-    const { result, network } = await runAdapter("ethena", "usde-ethena", {
-      network: installAdapterNetwork({
-        json: {
-          [POSITIONS_URL]: payload,
-          [STATUS_URL]: { timestamp: "2026-11-01T20:59:58.000000Z", totalBackingAssetsInUsd: 105 },
-        },
-      }),
-      nowSec: 1_100,
+  function runStatus(timestamp: unknown, totalBackingAssetsInUsd = 100, positions: unknown = payload) {
+    return runAdapter("ethena", "usde-ethena", {
+      network: { json: { [POSITIONS_URL]: positions, [STATUS_URL]: { timestamp, totalBackingAssetsInUsd } } },
+      nowSec: statusNow,
     });
+  }
+
+  it.each([0, 600, -DASHBOARD_SOURCE_MAX_AGE_SEC])("accepts a corroborating status at %ss", async (offset) => {
+    const timestamp = offset === 0 ? statusTime : new Date((statusNow + offset) * 1000).toISOString();
+    const run = await runStatus(timestamp, 105);
+    const { result, network } = run;
     expect(result.metadata).toMatchObject({
       totalBackingAssetsInUsd: 100,
-      details: { backingTotalReconciliation: "reconciled" },
+      details: { backingTotalReconciliation: "reconciled", issuerStatusTotalBackingAssetsInUsd: 105, issuerStatusTimestamp: timestamp },
     });
+    expect(result.warnings).toBeUndefined();
+    expect(evaluateAdapterSnapshotAdmission(run, statusNow).eligible).toBe(true);
     expect(network.requests.some((request) => request.url.includes("/api/collateralization/status"))).toBe(true);
   });
 
-  it("degrades and withholds the total when the second issuer surface disagrees", async () => {
-    const { result } = await runAdapter("ethena", "usde-ethena", {
-      network: installAdapterNetwork({
-        json: {
-          [POSITIONS_URL]: payload,
-          [STATUS_URL]: { timestamp: "2026-11-01T20:59:58.000000Z", totalBackingAssetsInUsd: 94 },
-        },
-      }),
-      nowSec: 1_100,
-    });
+  it.each([undefined, null, "", "bad", "2026-11-01T20:59:58",
+    new Date((statusNow + 601) * 1000).toISOString(),
+    new Date((statusNow - DASHBOARD_SOURCE_MAX_AGE_SEC - 1) * 1000).toISOString(),
+  ])("withholds a matching total without an admissible status clock (%s)", async (timestamp) => {
+    const run = await runStatus(timestamp);
+    const { result } = run;
+    expect(evaluateAdapterSnapshotAdmission(run, statusNow).eligible).toBe(false);
     expect(result.metadata).not.toHaveProperty("totalBackingAssetsInUsd");
-    expect(result.warnings).toEqual(expect.arrayContaining([
-      expect.objectContaining({ code: "source-total-reconciliation-mismatch", effect: "degraded" }),
-    ]));
+    expect(result.metadata?.details?.backingTotalReconciliation).toBe("unavailable");
+    expect(result.warnings).toContainEqual(expect.objectContaining({
+      code: "source-total-reconciliation-unavailable", effect: "degraded",
+    }));
+    if (timestamp == null) {
+      expect(result.warnings).toContainEqual(expect.objectContaining({ code: "source-total-reconciliation-fetch-failed" }));
+    }
   });
 
-  it("falls back on a malformed status payload", async () => {
-    const network = installAdapterNetwork({ json: { [POSITIONS_URL]: payload, [STATUS_URL]: {} } });
-    const { result } = await runAdapter("ethena", "usde-ethena", { network, nowSec: 1_100 });
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "source-total-reconciliation-fetch-failed" }));
+  it("degrades and withholds the total when the second issuer surface disagrees", async () => {
+    const { result } = await runStatus(statusTime, 5_275_300_000, {
+      totalBackingAssetsInUsd: 4_794_038_442.46,
+      collateral: [{ asset: "Liquid Cash", timestamp: statusNow, usdAmount: 4_794_038_442.46 }],
+    });
+    expect(result.metadata).not.toHaveProperty("totalBackingAssetsInUsd");
+    expect(result.metadata).toMatchObject({
+      computedTotalBackingAssetsInUsd: 4_794_038_442.46,
+      details: { backingTotalReconciliation: "mismatch", issuerStatusTotalBackingAssetsInUsd: 5_275_300_000 },
+    });
+    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "source-total-reconciliation-mismatch", effect: "degraded" }));
   });
 
   it("retains composition and emits source-timestamp-coverage when a row omits timestamp and exchange", async () => {
-    const partial = { totalBackingAssetsInUsd: 100, collateral: [{ asset: "Liquid Cash", usdAmount: 100 }] };
-    const network = installAdapterNetwork({ json: { [POSITIONS_URL]: partial, [STATUS_URL]: { timestamp: "2026-11-01T20:59:58.000000Z", totalBackingAssetsInUsd: 100 } } });
-    const { result } = await runAdapter("ethena", "usde-ethena", { network, nowSec: 1_100 });
+    const { result } = await runStatus(statusTime, 100, { ...payload, collateral: [{ asset: "Liquid Cash", usdAmount: 100 }] });
     expect(result.slices.length).toBeGreaterThan(0);
     expect(result.metadata?.freshnessMode).toBe("unverified");
     expect(result.warnings).toContainEqual(expect.objectContaining({ code: "source-timestamp-coverage", effect: "degraded" }));

@@ -685,7 +685,7 @@ export function evaluateCadenceFreshnessAuthority(options: {
     ? readExportedNumericConstFromSource(v9ConsumerSource, v9ConsumerFile, "SAFETY_SCORE_V9_CONSUMER_MAX_AGE_SEC", constEnv)
     : null;
 
-  const v9CaptureFile = "worker/src/cron/compute-safety-score-v9.ts";
+  const v9CaptureFile = "worker/src/lib/safety-score-v9/input-admission.ts";
   const v9CaptureSource = readSourceWithOverride(cwd, v9CaptureFile, overrides);
   const v9StablecoinsCaptureMaxAgeSec = v9CaptureSource
     ? readExportedNumericConstFromSource(v9CaptureSource, v9CaptureFile, "SAFETY_SCORE_V9_STABLECOINS_CAPTURE_MAX_AGE_SEC", constEnv)

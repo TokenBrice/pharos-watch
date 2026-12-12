@@ -19,6 +19,7 @@ import { rebuildFixed } from "./safety-score-v9-fact-set.test-support";
 import { buildSafetyScoreV9RetainedRedemptionRoutes as retRed, buildSafetyScoreV9RetainedRoutes as retRoutes, buildSafetyScoreV9RouteReviews as routeRevs } from "../safety-score-v9/extension-routes";
 import { buildRedemptionExitRouteObservation as buildRedObs } from "../redemption-exit-route-observations";
 import { buildRedemptionBackstopEntry as buildRedEntry } from "../redemption-backstop/sources";
+import { liveSnapshot } from "./redemption-backstop-sources.test-support";
 import { makeSupplyFullRedemption as mkFull } from "./redemption-backstops-store.test-support";
 import { dexRouteObservation as dexObs, withRedemptionBackstopConfig as withCfg } from "./safety-score-v9-extension-routes.test-support";
 import { makeExitRoute } from "@shared/lib/__tests__/safety-score-v9-exit.test-support";
@@ -579,12 +580,143 @@ describe("buildSafetyScoreV9RetainedRedemptionRoutes", () => {
     expect((rev.physicalResourceKeys ?? []).some((k) => k.startsWith("execution-endpoint:"))).toBe(false);
   });
 
-  it("admits dEURO's source-bound nine-member EUR output valuation without calling it fiat", () => {
-    const row = mkFull({ stablecoinId: "deuro-deuro", routeFamily: "collateral-redeem", accessModel: "permissionless-onchain", executionModel: "deterministic-basket", outputAssetType: "stable-basket", feeBps: 0 });
-    const base = obs0(row), assetKeys = ["asset:eura", "asset:eure-legacy-ethereum", "asset:eurt", "asset:veur", EURC, "euri-banking-circle", "europ-schuman", "eurr-stablr", "eurs-stasis"];
-    Object.assign(row, { capacityConfidence: "live-direct", capacityKind: "live-direct-bounded", modelConfidence: "high" });
-    row.capacityProfile = { ...row.capacityProfile!, scoringUsd: 5e5, scoringHorizon: "immediate", exitRouteObservations: [{ ...base, output: { kind: "unresolved-basket", assetKeys, basketWeights: assetKeys.map((assetId, i) => ({ assetId, weight: i === 4 ? 1 : 0 })) }, routeFamily: "protocol-redemption", evidenceKind: LIVE, confidence: "high", executionCostBps: 0, ...exitOutputValue(1.15, "collateral-positions-api:deuro-bridge-basket:test", NOW), outputExpectedUnitValueUsd: 1.15, allInCostBps: 0, scoreEligible: true, observedAt: NOW, freshnessSeconds: 0 }] };
-    expect(revR(row)?.output).toMatchObject({ kind: "basket", assetKeys, basketWeights: [{ assetKey: EURC, weight: 1 }], valuation: { basis: "price", unitValueUsd: 1.15, expectedUnitValueUsd: 1.15, sourceId: "collateral-positions-api:deuro-bridge-basket:test", confidence: "high" } });
+  it("binds multichain DAI to the observed LitePSM chain through the captured fact", async () => {
+    const row = await buildRedEntry({} as D1Database, DAI, getCfg(DAI)!, 20e6, null, NOW, {
+      reserveSnapshotMetadata: liveSnapshot(DAI, { freshnessMode: "not-applicable", redemption: {
+        capacityUsd: 5e6, capacityKind: "live-direct", freshnessKind: "same-run-onchain",
+        routeStatus: "open", routeStatusSource: "onchain", executionChain: "ethereum", sharedResourceKey: "sky-pocket",
+      } }, { fetchedAt: NOW }),
+    });
+    expect(row.capacityProfile!.exitRouteObservations![0]).toMatchObject({
+      scope: { kind: "protocol", chain: "ethereum" }, commonModeKeys: expect.arrayContaining(["chain:ethereum"]),
+    });
+    const { comp } = compileRed(DAI, row, NOW, "redemption:litepsm", f => {
+      const curve = f.dexLiqMap[DAI]!.exitRouteObservations![0]!;
+      curve.scope = { kind: "chain-contract", protocol: "curve", chain: "Ethereum", contractOrPoolId: "dai-usdc" };
+      curve.output = trk(USDC);
+      f.pegDataById[USDC] = { ...f.pegDataById[DAI]!, id: USDC, symbol: "USDC", currentDeviationBps: 0 };
+    });
+    const routes = comp.exitRoutes.map(projExit), psm = routes.find(r => r.lane === RED)!;
+    expect(psm.physicalResourceKeys).toContain("sky-pocket");
+    expect(psm.failureDomains).toContain("chain:ethereum");
+    const result = evalExit({ circulatingUsd: 20e6, routes }, POL);
+    expect(result.routes.every(r => r.included)).toBe(true);
+    expect(result.score).toBe(Math.max(...routes.map(route => evalExit({ circulatingUsd: 20e6, routes: [route] }, POL).score!)));
+    expect(result.diversificationRouteKey).toBeNull();
+    expect(result.diversificationBonus).toBe(0);
+  });
+
+  it.each([0, 1])("charges the reviewed lisUSD fee on legacy points with %s bp payout loss", loss => {
+    const id = "lisusd-lista", config = getCfg(id)!;
+    const row = mkFull({ stablecoinId: id, routeFamily: config.routeFamily, accessModel: config.accessModel,
+      executionModel: config.executionModel, outputAssetType: "stable-basket", feeBps: null, holderEligibility: "any-holder" });
+    const capacityProfile = row.capacityProfile = { ...row.capacityProfile!, scoringUsd: 5e5,
+      scoringHorizon: "daily" as const, modeledExitSizeUsd: 1e6 };
+    const obs = buildRedObs({ ...row, config, capacityProfile, scoringCapacityUsd: 5e5,
+      supplyUsd: 20e6, resolvedFeeBps: null, now: NOW })!;
+    delete obs.executionCostBps;
+    for (const p of obs.capacityCurve!) delete p.executionCostBps;
+    setObs(row, [obs]);
+    const { comp } = compileRed(id, row, NOW, "redemption:lista", f => {
+      for (const key of [USDC, USDT]) f.pegDataById[key] = { ...f.pegDataById[id]!, id: key,
+        currentDeviationBps: -loss, priceObservedAt: NOW, priceUpdatedAt: NOW };
+    });
+    const route = projExit(comp.exitRoutes.find(r => r.lane === RED)!);
+    const trace = evalExit({ circulatingUsd: 20e6, routes: [route], gaps: comp.gaps }, POL).routes[0]!;
+    expect(trace.included).toBe(loss === 0);
+    if (!loss) expect(trace).toMatchObject({ costEvidence: "measured", components: { cost: 0 } });
+    for (const p of route.capacityCurve) expect(p.allInCostBps).toBeCloseTo(200 + loss);
+  });
+
+  function deuro(lossBps: number, feeBps: number | null, delayed: boolean, basis: "gross-input" | "valued-output", inventory = 10_150) {
+    const id = "deuro-deuro", config = getCfg(id)!, retention = 1 - lossBps / 10_000;
+    const settlementModel = delayed ? "same-day" : "atomic";
+    const row = mkFull({ stablecoinId: id, routeFamily: config.routeFamily, accessModel: config.accessModel,
+      executionModel: config.executionModel, outputAssetType: "stable-basket", feeBps, settlementModel,
+      sourceMode: "dynamic", provider: "reserve-sync-metadata", capacityConfidence: "live-direct",
+      capacityKind: "live-direct-bounded", modelConfidence: "high", holderEligibility: "any-holder" });
+    const scoringUsd = inventory * (basis === "valued-output" ? retention : 1);
+    const capacityProfile = row.capacityProfile = { ...row.capacityProfile!, scoringUsd,
+      scoringHorizon: delayed ? "daily" as const : "immediate" as const, modeledExitSizeUsd: 1e6 };
+    const obs = buildRedObs({
+      ...row, config: { ...config, settlementModel, costModel: feeBps === null
+        ? { kind: "dynamic-or-unclear", confidence: "formula", feeModelKind: "formula" }
+        : fixedFee(feeBps, "fixture") },
+      capacityProfile, scoringCapacityUsd: scoringUsd, supplyUsd: 20e6, capacityValueBasis: basis,
+      resolvedFeeBps: feeBps, freshnessKind: "same-run-onchain", evidenceObservedAt: NOW, now: NOW,
+      outputValuation: { unitValueUsd: retention * 1.15, expectedUnitValueUsd: 1.15, observedAt: NOW,
+        sourceId: "collateral-positions-api:deuro-bridge-basket:test",
+        basketWeights: config.unresolvedOutputAssetKeys!.map(assetId => ({ assetId, weight: assetId === EURC ? 1 : 0 })) },
+    })!;
+    setObs(row, [obs]);
+    return { row, obs };
+  }
+
+  function scoreDeuro(row: RedEnt) {
+    const { comp } = compileRed(row.stablecoinId, row, NOW, "redemption:deuro");
+    const routes = comp.exitRoutes.map(projExit);
+    const result = evalExit({ circulatingUsd: 20e6, routes, gaps: comp.gaps }, POL);
+    const trace = result.routes.find(r => r.lane === RED)!;
+    return { result, trace, route: routes.find(r => r.lane === RED)! };
+  }
+
+  it.each([false, true])("applies the all-in budget to every dEURO point (delayed %s)", delayed => {
+    for (const total of [199, 200, 201, 500]) {
+      for (const fee of [0, 50, total]) {
+        const { row, obs } = deuro(total - fee, fee, delayed, "gross-input");
+        const passes = total <= 200;
+        expect(obs.scoreEligible).toBe(passes && !delayed);
+        expect(obs.capacityCurve!.every(p => p.executableUsd === (passes ? 10_150 : 0))).toBe(true);
+        if (!passes) for (const p of obs.capacityCurve!) expect(p.allInCostBps).toBeCloseTo(total);
+        const { result, trace, route } = scoreDeuro(row);
+        expect(trace.included).toBe(passes);
+        if (passes) {
+          expect(trace.rawSameNotionalCostBps).toBeCloseTo(total);
+          expect(trace.components!.cost).toBeCloseTo(100 - total / 2);
+        } else {
+          expect(result.primaryRouteKey).not.toBe(route.routeKey);
+          expect(result.diversificationRouteKey).toBeNull();
+          expect(result.routes.find(r => r.lane === "dex")!.included).toBe(true);
+        }
+      }
+    }
+  });
+
+  it("keeps unknown fees distinct from a known payout breach or missing price clock", () => {
+    const { row, obs } = deuro(100, null, true, "valued-output");
+    expect(scoreDeuro(row).trace).toMatchObject({ included: true, rawSameNotionalCostBps: null, components: { cost: 50 } });
+    delete obs.outputUnitValueObservedAt;
+    expect(scoreDeuro(row).trace.included).toBe(false);
+    expect(scoreDeuro(deuro(500, null, true, "valued-output").row).trace.included).toBe(false);
+  });
+
+  it("does not relax an explicit rejection in a frozen, positive fee-only curve", () => {
+    const { row, obs } = deuro(0, 0, true, "gross-input");
+    obs.allInCostBps = 500;
+    const { trace, route } = scoreDeuro(row);
+    expect(trace.included).toBe(false);
+    expect(route.capacityCurve.find(p => p.requestedNotionalUsd === 1e6)!.executableUsd).toBe(0);
+    expect(route.capacityCurve.find(p => p.requestedNotionalUsd === 1e5)!.executableUsd).toBe(10_150);
+  });
+
+  it.each([2e6, 995_000])("clips premium dEURO proceeds after recovering $%s of gross inventory", inventory => {
+    const { trace, route } = scoreDeuro(deuro(-100, 0, false, "valued-output", inventory).row);
+    const gross = scoreDeuro(deuro(-100, 0, false, "gross-input", inventory).row);
+    expect(trace.capacityPoint!.executableUsd).toBeCloseTo(Math.min(1e6, inventory));
+    expect(route.capacityCurve).toEqual(gross.route.capacityCurve);
+  });
+
+  it.each([0, 100])("values a pinned nine-member basket once at %s bps loss", loss => {
+    const { row, obs } = deuro(loss, 0, false, "valued-output");
+    expect(revR(row)?.output).toMatchObject({ kind: "basket", assetKeys: [...obs.output.assetKeys!].sort(),
+      basketWeights: [{ assetKey: EURC, weight: 1 }], valuation: { basis: "price", expectedUnitValueUsd: 1.15,
+        unitValueUsd: obs.outputUnitValueUsd, sourceId: obs.outputUnitValueSourceId, observedAtSec: NOW, confidence: "high" } });
+    const { trace, route, result } = scoreDeuro(row);
+    expect(trace.capacityPoint!.executableUsd).toBeCloseTo(10_150 * (1 - loss / 10_000));
+    expect(distCap([route], result.stressRequest!, POL).valuedExecutableUsd).toBeCloseTo(trace.capacityPoint!.executableUsd);
+    expect(trace.components).toEqual(scoreDeuro(deuro(loss, 0, false, "gross-input").row).trace.components);
+    delete obs.capacityValueBasis;
+    expect(scoreDeuro(row).trace.included).toBe(false);
   });
 
   it.each([

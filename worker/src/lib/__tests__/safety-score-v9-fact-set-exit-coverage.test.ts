@@ -802,6 +802,25 @@ describe("Safety Score v9 exact base fact-set adapter — exit and DEX coverage"
     expect(group?.members).toEqual([{ assetId: "alpha", owner: "exit", pathKey: alpha.exitRoutes[0]!.routeKey }, { assetId: "alpha", owner: "supply", pathKey: "supply" }]);
   });
 
+  it.each([
+    ["Ethereum", false, false], ["base", false, true], [undefined, false, false], ["base", true, false],
+  ] as const)("requires positive rail independence (chain %s, shared %s)", (chain, shared, independent) => {
+    const draft = queuedRedemption(300, true);
+    const obs = capturedRedemption(draft);
+    obs.routeFamily = "protocol-redemption";
+    obs.scope = { kind: "protocol", protocol: "sky-lite-psm", chain };
+    if (shared) obs.sharedResourceKey = capturedDex(draft).sharedResourceKey = "shared-inventory";
+    const fixed = rebuildFixed(draft);
+    const asset = compileFS(fixed, reviewedFor(fixed, { routeReviews: true })).assets[0]!, r = redemptionOf(asset.exitRoutes);
+    if (chain) expect(r.failureDomains).toContainEqual({ kind: "chain", key: chain.toLowerCase() });
+    const exit = evalExitFor(asset);
+    const dex = asset.exitRoutes.find(r => r.lane === "dex")!;
+    expect(exit.primaryRouteKey).toBe(dex.routeKey);
+    expect(exit.diversificationRouteKey).toBe(independent ? r.routeKey : null);
+    expect(exit.diversificationBonus > 0).toBe(independent);
+    if (!chain) expect(exit.reasons).not.toContain("correlated-exit-routes");
+  });
+
   it("attributes chain-contract redemption routes to a redemption rail, not a DEX protocol", () => {
     const fixed = queuedRedemption(), obs = capturedRedemption(fixed);
     obs.routeFamily = "protocol-redemption";

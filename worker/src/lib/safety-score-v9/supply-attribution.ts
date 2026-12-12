@@ -8,7 +8,7 @@ import { XAUT_ASSET_ID, XAUT_SUPPLY_ATTRIBUTION_CARRY_FORWARD_MAX_AGE_SEC, XAUT_
 import { getCirculatingRawOrNull } from "@shared/lib/supply";
 import type { SupplyAttributionJournalV1 } from "@shared/lib/safety-score-v9-supply-attribution-journal";
 import { SUPPLY_ATTRIBUTION_JOURNAL_FIXED_INPUT_MAX_ASSETS } from "@shared/lib/safety-score-v9-supply-attribution-journal";
-import { CENTRIFUGE_BURN_MINT_ASSET_IDS, REVIEWED_ECONOMIC_SUPPLY_PLANS, hasCompleteEligibleProviderSupply } from "./supply-attribution-contract";
+import { CENTRIFUGE_BURN_MINT_ASSET_IDS, REVIEWED_ECONOMIC_SUPPLY_PLANS, hasCompleteEligibleProviderSupply, unreconciledProviderDestination } from "./supply-attribution-contract";
 import type { SafetyScoreV9SupplyAttributionInput } from "./supply-attribution-source-contract";
 import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { WORKER_RUNTIME_ROUTE_ASSET_IDS } from "@shared/lib/stablecoins/worker-runtime-projection";
@@ -70,6 +70,27 @@ export function safetyScoreV9ChainRows(
   }
   if (assetId === XAUT_ASSET_ID) return {};
   return fixedInput.chainCirculatingById[assetId] ?? {};
+}
+
+/** Keep the captured rows intact for diagnostics even if allocation fails. */
+export function safetyScoreV9ChainAllocation(
+  fixedInput: Readonly<SafetyScoreV9CompilerInput>,
+  assetId: string,
+): { chainRows: V9CurrentChainRows; unreconciled: string | null } {
+  const chainRows = safetyScoreV9ChainRows(fixedInput, assetId);
+  const unreconciled = fixedInput.safetyScoreV9SupplyAttributionById?.[assetId]
+    ? null : unreconciledProviderDestination(assetId, chainRows);
+  if (unreconciled !== null) {
+    // A conflicting subtotal must never replace the aggregate or reweight siblings.
+    const aggregate = getCirculatingRawOrNull(fixedInput.aggregateCirculatingById?.[assetId]);
+    const policy = V9_CANDIDATE_POLICY_V1.policy.semantic.supplyAttribution;
+    const total = Object.values(chainRows).reduce((sum, row) => sum + row.current, 0);
+    if (aggregate === null || aggregate <= 0 || !Number.isFinite(total) || Math.abs(total - aggregate) >
+      Math.max(policy.conservationAbsoluteToleranceUsd, aggregate * policy.conservationRelativeTolerance)) {
+      return { chainRows: {}, unreconciled };
+    }
+  }
+  return { chainRows, unreconciled };
 }
 
 export function safetyScoreV9ChainSupplyObservedAtSec(
