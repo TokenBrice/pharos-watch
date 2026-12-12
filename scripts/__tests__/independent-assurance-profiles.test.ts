@@ -8,6 +8,7 @@ import { PROFILE as brla } from "../lib/independent-assurance-profiles/brla";
 import { PROFILE as fdusd } from "../lib/independent-assurance-profiles/fdusd";
 import { PROFILE as gusd } from "../lib/independent-assurance-profiles/gusd";
 import { PROFILE as myrc } from "../lib/independent-assurance-profiles/myrc";
+import { PROFILE as usdg } from "../lib/independent-assurance-profiles/usdg";
 import { PROFILE as rlusd } from "../lib/independent-assurance-profiles/rlusd";
 import { assertProfileText, prepareAssuranceExtractionText } from "../lib/independent-assurance-profiles/shared";
 
@@ -150,6 +151,22 @@ describe("MYRC examined schedule extraction", () => {
     expect(amount(myrc.assetRows[1].pattern, text.replace("Halogen Shariah MYR Liquid", "Unreviewed Asset"))).toBeUndefined();
     expect(myrc.requiredText.every((check) => check.pattern.test(""))).toBe(false);
   });
+});
+
+it("binds USDG visual evidence to the reviewed October PDF and reconciles the later column", () => {
+  const manifest = getIndependentAssuranceManifest("USDG");
+  const artifact = {
+    reportSha256: manifest.reportSha256, reportByteLength: manifest.reportByteLength,
+    normalizedTextSha256: manifest.extraction.normalizedTextSha256, pageCount: manifest.extraction.pageCount,
+    text: `Total Redemption Assets    $3,121,100,848    $3,010,206,586
+Total Redemption assets    $3,121,100,848    $3,010,206,586
+Less: Amount of USDG redeemable tokens outstandingi    3,117,690,283    3,005,563,294`,
+  };
+  const prepared = prepareAssuranceExtractionText(usdg, artifact);
+  expect(usdg.reportedTotals.map((row) => amount(row.pattern, prepared)))
+    .toEqual(["3005563294", "3010206586", "3010206586", "3005563294"]);
+  expect(() => prepareAssuranceExtractionText(usdg, { ...artifact, reportSha256: "0".repeat(64) }))
+    .toThrow(/re-review the report/);
 });
 
 describe("RLUSD reviewed offline compiler", () => {

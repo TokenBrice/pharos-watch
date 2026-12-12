@@ -58,18 +58,18 @@ const index = readGzipJsonFixture<MyrcIndexRow[]>(new URL("./fixtures/myrc-index
 
 const SITE = "https://framerusercontent.com/sites/3LisDBBNdK504GXe51PoGF";
 const MAIN_URL = `${SITE}/script_main.wa79stHA.mjs`;
-// Full page-module captures (2026-12-08T14:24Z) of the re-published product pages
-// named by script_main.wa79stHA; every listed PDF is archived and none is newer.
+// Full captures from script_main.wa79stHA (2026-12-08T14:24Z) except USDG,
+// republished under script_main.Q7iOimmU (2026-12-12T03:02:10Z).
 const PAGE_CAPTURES = {
   PAXG: { file: "./fixtures/paxos/paxg-2026-12-08.module.txt.gz", bytes: 30_448, sha256: "b27755075f94b284a2f962fce0ae7737c8887eb809a4a54c6fffacb4a3e2ecf0", reports: 86 },
   PYUSD: { file: "./fixtures/paxos/pyusd-2026-12-08.module.txt.gz", bytes: 27_018, sha256: "776c1d20248fb24486948e00a8dc77f98df4c16b698a47fcfc5eeb457513d34b", reports: 40 },
-  USDG: { file: "./fixtures/paxos/usdg-2026-12-08.module.txt.gz", bytes: 23_327, sha256: "d9be0777402bb1ffebb8834f0968f425cb132df401d43b3a55ca75594a770533", reports: 24 },
+  USDG: { file: "./fixtures/paxos/usdg-2026-12-12.module.txt.gz", bytes: 23_407, sha256: "3a4e06740601eeb2ddfa254fe695b02bbb413cdca477110b668eb5a9c422a89b", reports: 25 },
   USDP: { file: "./fixtures/paxos/usdp-2026-12-08.module.txt.gz", bytes: 31_489, sha256: "8ea9671a2834af54a7a0ee00ffc7156f9f4c31d7b814eac94a227aa93ff6b275", reports: 98 },
 } as const;
 const CASES = [
   { product: "PAXG", id: "paxg-paxos", module: "avuWnv-e4HFIELSNnQP7baCWD7zHbPbWAQvl15RQSvE.COc2L5Bz.mjs", now: "2026-12-08T00:00:00Z", assets: 446552, liabilities: 446552, asOf: "2026-10-30T17:00:00-04:00", classes: ["commodity-allocated"] },
   { product: "PYUSD", id: "pyusd-paypal", module: "SAVHUiEw0HPq6DH05ipqb0NsQ55rBrp9DKKYEGwJw58.BbQRZPiU.mjs", now: "2026-12-08T00:00:00Z", assets: 2841351208, liabilities: 2834081181, asOf: "2026-10-30T17:00:00-04:00", classes: ["bank-deposit", "repo", "treasury-bill"] },
-  { product: "USDG", id: "usdg-paxos", module: "pT8AlYCZoInyP9KV6PbItdUTMjmgkVkLRwzQ5IziDpw.B7vJkjpc.mjs", now: "2026-12-08T00:00:00Z", assets: 3168423407, liabilities: 3164996248, asOf: "2026-09-30T17:00:00-04:00", classes: ["bank-deposit", "money-market-fund", "treasury-bill"] },
+  { product: "USDG", id: "usdg-paxos", module: "VCnptFUDJ9zC1XGhKVLaHKgjVwd_uoajx8isWFtlaF0.lNs2fJje.mjs", now: "2026-12-12T03:03:00Z", assets: 3010206586, liabilities: 3005563294, asOf: "2026-10-30T17:00:00-04:00", classes: ["bank-deposit", "money-market-fund", "treasury-bill"] },
   { product: "USDP", id: "usdp-paxos", module: "Q_3-xrtnLJJNxvsH7wMSKf8GP9X7Npwm0qG9kcCmT8Y.BNfXNrLg.mjs", now: "2026-12-08T00:00:00Z", assets: 22536743, liabilities: 22498494, asOf: "2026-10-30T17:00:00-04:00", classes: ["bank-deposit", "repo"] },
 ] as const;
 const stripCaptureHeader = (text: string) => text.replace(/^<!--[^]*?-->\s*/, "");
@@ -106,12 +106,14 @@ describe("Paxos product assurance", () => {
     const newerPage = `${page}\nconst september={file:\`${NEWER_PDF}\`};`;
     expect(newerPage).not.toBe(page);
     expect(newerPage).toContain(manifest.reportUrl);
+    const mainUrl = row.product === "USDG" ? `${SITE}/script_main.Q7iOimmU.mjs` : MAIN_URL;
+    const main = row.product === "USDG" ? readText("main-2026-12-12.mjs.txt") : MIGRATED_MAIN;
     const network = installAdapterNetwork({
       html: {
-        [manifest.officialIndexUrl]: `<script src="${MAIN_URL}"></script>`,
-        [MAIN_URL]: () => MIGRATED_MAIN.replace(row.module, changed ? nextModule : row.module),
-        [new URL(row.module, MAIN_URL).href]: page,
-        [new URL(nextModule, MAIN_URL).href]: newerPage,
+        [manifest.officialIndexUrl]: `<script src="${mainUrl}"></script>`,
+        [mainUrl]: () => main.replace(row.module, changed ? nextModule : row.module),
+        [new URL(row.module, mainUrl).href]: page,
+        [new URL(nextModule, mainUrl).href]: newerPage,
         [manifest.reportUrl]: { body: PDF, headers: { "content-type": "application/pdf" } },
       },
     });
@@ -129,6 +131,18 @@ describe("Paxos product assurance", () => {
     expect(newer.slices).toEqual(result.slices);
     expect(newer.metadata?.sourceTimestamp).toBe(result.metadata?.sourceTimestamp);
     expect(newer.warnings).toContainEqual(expect.objectContaining({ code: "newer-unreviewed-report", effect: "degraded", message: expect.stringContaining(NEWER_PDF) }));
+  });
+
+  it("rejects the retired USDG page identity before requesting its archive", async () => {
+    const manifest = getIndependentAssuranceManifest("USDG");
+    const network = installAdapterNetwork({
+      html: {
+        [manifest.officialIndexUrl]: `<script src="${MAIN_URL}"></script>`,
+        [MAIN_URL]: MIGRATED_MAIN,
+      },
+    });
+    await expect(runAdapter("paxos-independent-assurance", "usdg-paxos", { network, validate: false }))
+      .rejects.toMatchObject({ code: "page-module-identity-drifted" });
   });
 
   it.each(["length", "SHA-256"] as const)("retains the manifest PDF %s gate after page verification", async (gate) => {
