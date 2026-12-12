@@ -1,5 +1,18 @@
 [
   {
+    "version": "7.62",
+    "title": "Recover undated list prices from recent contract quotes",
+    "date": "2026-12-12",
+    "effectiveAt": 1797033600,
+    "summary": "Pharos can replace an undated DefiLlama list price with a timestamped quote for a registered deployment. The replacement carries its own price, observation time and fallback confidence.",
+    "impact": [
+      "The contract quote must be at most 30 minutes old and within 50 basis points of the list price. Fiat and commodity quotes also require a fresh reference.",
+      "The list supplies no independent confirmation. If a quote fails validation, the original price stays undated."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "7.61",
     "title": "Confirm upward chain-dropout baselines on a second observation",
     "date": "2026-12-04",
