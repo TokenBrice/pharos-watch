@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useCallback, useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { usePegSummary, useStressSignals } from "@/hooks/api-hooks";
@@ -19,9 +20,7 @@ import {
   type DepegStatusFilter,
 } from "@/components/depeg/depeg-control-board";
 import { DEWSAlertFeed } from "@/components/dews/dews-alert-feed";
-import { DepegFeed } from "@/components/depeg/depeg-feed";
-import { DepegResolverModule } from "@/components/depeg/depeg-resolver-module";
-import { DepegResolverReviewerModule } from "@/components/depeg/depeg-resolver-reviewer-module";
+import { PageLoadingRowList } from "@/components/page-loading-skeleton";
 import { isResolverBookAvailable, rankOpenIncidents } from "@/components/depeg/depeg-resolver-book-summary";
 import { trackEvent, trackSearch } from "@/lib/analytics";
 import { extractPendingDepegIncidents, mapPendingIncidentsByCoin } from "@/lib/depeg-incident-utils";
@@ -43,6 +42,51 @@ import { DepegContentLoadingState } from "./loading-state";
 import { useStablecoins } from "@/hooks/use-stablecoins";
 import { useOpenIncidentHorizonClock } from "@/hooks/use-minute-clock-sec";
 import { DEFAULT_REQUEST_TIMEOUT_MS } from "@/lib/request-lifecycle";
+
+// A rejected lazy import stays rejected on remount. Offer a real page reload.
+function SectionUnavailable({ id, name }: { id?: string; name: string }) {
+  return (
+    <div id={id} role="alert" data-nosnippet className="pharos-empty-note scroll-mt-24">
+      {name} could not load.{" "}
+      <button type="button" className="pharos-focus-ring underline" onClick={() => window.location.reload()}>
+        Reload page
+      </button>
+    </div>
+  );
+}
+
+// Keep the live outlook and board eager. Each secondary section loads only
+// when its existing data or feature gate admits it, with a local placeholder.
+const DepegResolverModule = dynamic(
+  () => import("@/components/depeg/depeg-resolver-module").then((mod) => mod.DepegResolverModule),
+  {
+    ssr: false,
+    loading: () => (
+      <section id="recovery-forecast" aria-label="Depeg Duration Resolver" aria-busy="true" className="scroll-mt-24">
+        <div aria-hidden="true"><PageLoadingRowList rowCount={4} /></div>
+      </section>
+    ),
+  },
+);
+const DepegResolverReviewerModule = dynamic(
+  () => import("@/components/depeg/depeg-resolver-reviewer-module").then((mod) => mod.DepegResolverReviewerModule),
+  {
+    ssr: false,
+    loading: () => <div data-nosnippet role="status" className="pharos-empty-note">Loading forecast grading…</div>,
+  },
+);
+const DepegFeed = dynamic(
+  () => import("@/components/depeg/depeg-feed").then((mod) => mod.DepegFeed),
+  {
+    ssr: false,
+    loading: () => (
+      <div role="status" data-nosnippet>
+        <span className="sr-only">Loading recent history…</span>
+        <div aria-hidden="true"><PageLoadingRowList rowCount={3} /></div>
+      </div>
+    ),
+  },
+);
 
 function isProducerClock(value: number | undefined): value is number {
   return typeof value === "number" && Number.isFinite(value) && value > 0;
@@ -396,7 +440,7 @@ export function DepegClient() {
       {/* Recovery forecasts: the most urgent incidents, full book on demand,
           with DDR outlook and DDRR track-record summaries in the header. */}
       {resolverEnabled ? (
-        <SectionErrorBoundary name="depeg-resolver">
+        <SectionErrorBoundary name="depeg-resolver" fallback={<SectionUnavailable id="recovery-forecast" name="Recovery forecasts" />}>
           <DepegResolverModule
             data={resolverData}
             logos={logos}
@@ -437,15 +481,15 @@ export function DepegClient() {
       {/* Model accountability: audit evidence, collapsed behind a 1-row disclosure
           by default; the resolver header's track-record block links here. */}
       {resolverReviewerEnabled ? (
-        <SectionErrorBoundary name="depeg-resolver-reviewer">
-          <section id="forecast-grading" aria-label="Forecast grading" className="scroll-mt-24">
+        <section id="forecast-grading" aria-label="Forecast grading" className="scroll-mt-24">
+          <SectionErrorBoundary name="depeg-resolver-reviewer" fallback={<SectionUnavailable name="Forecast grading" />}>
             <DepegResolverReviewerModule
               data={resolverReviewData}
               error={resolverReview.error}
               logos={logos}
             />
-          </section>
-        </SectionErrorBoundary>
+          </SectionErrorBoundary>
+        </section>
       ) : null}
 
       {/* History handoff. The permanent archive preview and FAQ follow as server
@@ -453,7 +497,7 @@ export function DepegClient() {
           claiming a settled empty history. */}
       <div id="peg-history" className="scroll-mt-24">
         {eventsData != null ? (
-          <SectionErrorBoundary name="depeg-feed">
+          <SectionErrorBoundary name="depeg-feed" fallback={<SectionUnavailable name="Recent history" />}>
             <DepegFeed
               title="Recent resolved detections"
               events={recentClosedEvents}
