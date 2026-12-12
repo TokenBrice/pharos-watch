@@ -34,18 +34,18 @@ vi.mock("../safety-score-v9/xaut-supply-observer", async (importOriginal) => ({
 
 import { captureSafetyScoreV9SupplyAttribution as captureAttribution } from "../safety-score-v9/supply-attribution-capture";
 import {
-  safetyScoreV9SupplyAttributionExpectedAssetIds,
-  safetyScoreV9ChainRows,
+  safetyScoreV9SupplyAttributionExpectedAssetIds as expectedAssetIds,
+  safetyScoreV9ChainRows as chainRows,
   safetyScoreV9ChainSupplyMaxAgeSec,
-  safetyScoreV9ChainSupplyMaxAgeSecForSource,
-  safetyScoreV9ChainSupplyObservedAtSec,
+  safetyScoreV9ChainSupplyMaxAgeSecForSource as sourceMaxAge,
+  safetyScoreV9ChainSupplyObservedAtSec as observedAt,
   safetyScoreV9ChainSupplySourceId,
-  SAFETY_SCORE_V9_CHAIN_SUPPLY_LOCK_MINT_SOURCE_ID,
-  SAFETY_SCORE_V9_CHAIN_SUPPLY_REVIEWED_DEPLOYMENT_SOURCE_ID,
+  SAFETY_SCORE_V9_CHAIN_SUPPLY_LOCK_MINT_SOURCE_ID as LOCK_MINT_SOURCE,
+  SAFETY_SCORE_V9_CHAIN_SUPPLY_REVIEWED_DEPLOYMENT_SOURCE_ID as DEPLOYMENT_SOURCE,
 } from "../safety-score-v9/supply-attribution";
 import type { SafetyScoreV9CompilerInput } from "../safety-score-v9/native-input";
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
-import { V9_CHAIN_SUPPLY_PROVIDER_SOURCE_ID } from "@shared/types/safety-score-v9";
+import { V9_CHAIN_SUPPLY_PROVIDER_SOURCE_ID as PROVIDER_SOURCE } from "@shared/types/safety-score-v9";
 import { createSafetyScoreV9SupplyAttributionGeneration } from "../safety-score-v9/supply-attribution-generation";
 import { buildSafetyScoreV9SupplyReview } from "../safety-score-v9/extension-supply";
 import {
@@ -57,43 +57,42 @@ import { makeXautObservation } from "../../test-helpers/v9-fixed-input";
 import { createSupplyAttributionPerformance, emitSupplyAttributionDiagnostic } from "../safety-score-v9/supply-attribution-diagnostics";
 import { compactCronMetadataForPersistence } from "../cron-metadata-persistence";
 
-const XAUT_AGGREGATE_SUPPLY_USD = 2_480_000_000;
-const WM_AGGREGATE_USD = 87_020_618.58982982;
-const OBSERVED_AT_SEC = 1_774_000_000;
+const supplyPolicy = V9_CANDIDATE_POLICY_V1.policy.semantic.supplyAttribution;
+const XAUT_USD = 2_480_000_000;
+const WM_USD = 87_020_618.58982982;
+const CLOCK = 1_774_000_000;
+const rejected = <T extends string>(reason: T) => `supply-attribution.admission.rejected-${reason}` as const;
 const AGGREGATE_FALLBACK = "supply-attribution.fallback.aggregate-only";
-installSupplyObservationClock(OBSERVED_AT_SEC);
+installSupplyObservationClock(CLOCK);
 
-function attributionInput(
-  activeAssetIds: string[],
-  chainCirculatingById: Record<string, Record<string, { current: number }>>,
-  aggregateCirculatingById: ReportCardsFixedInput["aggregateCirculatingById"],
-) {
+type ChainRows = Record<string, { current: number }>;
+
+function attributionInput(assets: Record<string, { circulating: Record<string, number>; rows?: ChainRows }>) {
+  const activeAssetIds = Object.keys(assets);
   return {
-    activeAssetIds, clockSec: OBSERVED_AT_SEC, sourceGeneration: "report-cards:v8:fixture",
-    baseInputGenerationId: `report-cards-input:v1:${"a".repeat(64)}` as const, registryFingerprint: "a".repeat(64),
-    chainCirculatingById, aggregateCirculatingById,
+    activeAssetIds, clockSec: CLOCK, sourceGeneration: "report-cards:v8:fixture",
+    baseInputGenerationId: `report-cards-input:v1:${"a".repeat(64)}`, registryFingerprint: "a".repeat(64),
+    chainCirculatingById: Object.fromEntries(activeAssetIds.map(id => [id, assets[id]!.rows ?? {}])),
+    aggregateCirculatingById: Object.fromEntries(activeAssetIds.map(id => [id, {
+      circulating: assets[id]!.circulating, observedAtSec: CLOCK,
+    }])),
   } as unknown as ReportCardsFixedInput;
 }
 
-const xautFixedInput = (chainCirculating: Record<string, { current: number }> = {}) =>
-  attributionInput(["xaut-tether"], { "xaut-tether": chainCirculating }, {
-    "xaut-tether": { circulating: { peggedGOLD: XAUT_AGGREGATE_SUPPLY_USD }, observedAtSec: OBSERVED_AT_SEC },
-  });
+const xautAsset = (rows?: ChainRows) => ({ "xaut-tether": { circulating: { peggedGOLD: XAUT_USD }, rows } });
+const xautFixedInput = (rows?: ChainRows) => attributionInput(xautAsset(rows));
+const wmFixedInput = (includeXaut = false) => attributionInput({
+  "wm-m0": { circulating: { peggedUSD: WM_USD } },
+  ...(includeXaut ? xautAsset() : {}),
+});
 
-const wmFixedInput = (includeXaut = false) => attributionInput(
-  includeXaut ? ["wm-m0", "xaut-tether"] : ["wm-m0"],
-  includeXaut ? { "wm-m0": {}, "xaut-tether": {} } : { "wm-m0": {} },
-  {
-    "wm-m0": { circulating: { peggedUSD: WM_AGGREGATE_USD }, observedAtSec: OBSERVED_AT_SEC },
-    ...(includeXaut ? { "xaut-tether": { circulating: { peggedGOLD: XAUT_AGGREGATE_SUPPLY_USD }, observedAtSec: OBSERVED_AT_SEC } } : {}),
-  },
-);
+const unavailableAttempt = () => ({ status: "rejected", rejectionCode: "deployment-state-unavailable", failedRouteId: null });
 
 function makePartitionAttempt(
   assetId: string,
   observedAtSec: number,
   deployments: { chainId: string; currentSupplyUsd: number }[] = [],
-  captureStartedAtSec = OBSERVED_AT_SEC - 20,
+  captureStartedAtSec = CLOCK - 20,
 ) {
   return {
     status: "accepted" as const,
@@ -110,6 +109,17 @@ const capture = (
   options?: Parameters<typeof captureAttribution>[3],
   signal?: AbortSignal,
 ) => captureAttribution(input, chainRpcs(), signal, options);
+
+type Capture = Awaited<ReturnType<typeof capture>>;
+
+function withCapture(input: ReportCardsFixedInput, result: Capture) {
+  return { ...input, safetyScoreV9SupplyAttributionById: result.attributionById };
+}
+
+function expectSingleJournal(result: Capture, expected: Partial<Capture["journalRecords"][number]>) {
+  expect(result.journalRecords).toHaveLength(1);
+  expect(result.journalRecords[0]).toMatchObject(expected);
+}
 
 it("retains timings, EVM attempts, authenticated cursor and rejection diagnostics through compaction", () => {
   vi.useFakeTimers();
@@ -180,21 +190,26 @@ describe("Safety Score V9 lock/mint supply attribution", () => {
   });
 
   it("rejects a wall-clock capture floor before the exact source clock", async () => {
-    await expect(capture(xautFixedInput(), { notBeforeSec: OBSERVED_AT_SEC - 1 }))
+    await expect(capture(xautFixedInput(), { notBeforeSec: CLOCK - 1 }))
       .rejects.toThrow("Supply attribution capture floor must be a safe integer at or after its exact base-input clock");
     expect(rpcMocks.xaut).not.toHaveBeenCalled();
   });
 
+  async function captureWithUpstreamXaut() {
+    const input = xautFixedInput({ Ethereum: { current: XAUT_USD } });
+    const res = await capture(input);
+    expect(res.attributionById).toEqual({});
+    expect(chainRows(withCapture(input, res), "xaut-tether")).toEqual({});
+    return res;
+  }
+
   it("journals an unexpected observer failure without trusting the upstream XAUT chain map", async () => {
     rpcMocks.xaut.mockRejectedValue(new Error("RPC returned an undecodable deployment state"));
-    const fixedInput = xautFixedInput({ Ethereum: { current: XAUT_AGGREGATE_SUPPLY_USD } });
-    const res = await capture(fixedInput);
-    expect(res.attributionById).toEqual({});
+    const res = await captureWithUpstreamXaut();
     expect(res.journalRecords).toEqual([expect.objectContaining({
-      rejectionCode: "deployment-state-unavailable", admissionCode: "supply-attribution.admission.rejected-upstream",
+      rejectionCode: "deployment-state-unavailable", admissionCode: rejected("upstream"),
       fallbackCode: AGGREGATE_FALLBACK, failedRouteId: null, sourceObservedAtSec: null, contentSha256: null,
     })]);
-    expect(safetyScoreV9ChainRows({ ...fixedInput, safetyScoreV9SupplyAttributionById: res.attributionById }, "xaut-tether")).toEqual({});
   });
 
   it("propagates cancellation instead of recording an ordinary source rejection", async () => {
@@ -208,14 +223,12 @@ describe("Safety Score V9 lock/mint supply attribution", () => {
   it("drops a hard diagnostic once the bounded store is full of hard failures", async () => {
     rpcMocks.xaut.mockImplementation(async (input) => {
       for (let i = 0; i < 129; i++) {
-        input.onDiagnostic?.({
-          observer: "economic-deployment", sourceId: `xaut-hard-failure-${i}`, laneId: null, chainId: "ethereum",
-          providerOrigin: null, method: "unknown", phase: "observation", beforeCursor: null, afterCursor: null, targetCursor: null,
-          pinObservedAtSec: null, finalizedLagBlocks: null, persisted: false, authenticatedCursorAdvanced: false,
-          incompleteBootstrap: false, hardEvidenceFailure: true, failurePredicate: "packet-reconciliation-failed",
+        emitSupplyAttributionDiagnostic(input.onDiagnostic, {
+          observer: "economic-deployment", sourceId: `xaut-hard-failure-${i}`, chainId: "ethereum",
+          hardEvidenceFailure: true, failurePredicate: "packet-reconciliation-failed",
         });
       }
-      return { status: "rejected", rejectionCode: "deployment-state-unavailable", failedRouteId: null };
+      return unavailableAttempt();
     });
     const res = await capture(xautFixedInput());
     const diagnostics = res.diagnosticsById?.["xaut-tether"] ?? [];
@@ -228,128 +241,123 @@ describe("Safety Score V9 lock/mint supply attribution", () => {
   it("rejects a V2 group allocation that underflows aggregate USD supply", () => {
     expect(deriveXautRepresentationGroupSupplyAttribution({
       aggregateSupplyUsd: Number.MIN_VALUE, registryFingerprint: "a".repeat(64),
-      scoringClockSec: OBSERVED_AT_SEC, observation: makeXautObservation({ clockSec: OBSERVED_AT_SEC }),
+      scoringClockSec: CLOCK, observation: makeXautObservation({ clockSec: CLOCK }),
     })).toBeNull();
   });
 
   it("captures an identity-bound V9-only group partition and leaves the source row unchanged", async () => {
-    const groupUsd = XAUT_AGGREGATE_SUPPLY_USD * 0.04198469365;
+    const groupUsd = XAUT_USD * 0.04198469365;
     rpcMocks.xaut.mockResolvedValue({
       status: "accepted",
       attribution: {
-        model: "canonical-lock-mint-group-partition-v2", assetId: "xaut-tether", observedAtSec: OBSERVED_AT_SEC - 100,
+        model: "canonical-lock-mint-group-partition-v2", assetId: "xaut-tether", observedAtSec: CLOCK - 100,
         registryFingerprint: "a".repeat(64), routeInventoryDigest: "b".repeat(64),
-        canonical: { routeId: "ethereum:0x68749665ff8d2d112fa859aa293f07a622782f38", chainId: "ethereum", currentSupplyUsd: XAUT_AGGREGATE_SUPPLY_USD - groupUsd },
+        canonical: { routeId: "ethereum:0x68749665ff8d2d112fa859aa293f07a622782f38", chainId: "ethereum", currentSupplyUsd: XAUT_USD - groupUsd },
         representationGroup: {
           deploymentRouteKey: "representation-group:xaut-tether:xaut0-omnichain", representationId: "xaut0-omnichain",
           routeIds: ["arbitrum:xaut0"], riskTier: "external-lock-mint", failureDomainKeys: ["protocol:xaut0-omnichain"], currentSupplyUsd: groupUsd,
         },
-        observation: { blockTimeSec: OBSERVED_AT_SEC - 100 },
+        observation: { blockTimeSec: CLOCK - 100 },
       },
     });
     const fixedInput = xautFixedInput();
     const before = structuredClone(fixedInput);
-    const nowSpy = vi.spyOn(Date, "now").mockReturnValue((OBSERVED_AT_SEC + 60) * 1_000);
+    const nowSpy = vi.spyOn(Date, "now").mockReturnValue((CLOCK + 60) * 1_000);
     const res = await capture(fixedInput, {}).finally(() => nowSpy.mockRestore());
     const captured = res.attributionById;
 
     expect(fixedInput).toEqual(before);
-    expect(captured["xaut-tether"]).toMatchObject({ model: "canonical-lock-mint-group-partition-v2", observedAtSec: OBSERVED_AT_SEC - 100 });
+    expect(captured["xaut-tether"]).toMatchObject({ model: "canonical-lock-mint-group-partition-v2", observedAtSec: CLOCK - 100 });
     const attribution = captured["xaut-tether"]!;
     if (attribution.model !== "canonical-lock-mint-group-partition-v2") throw new Error("Expected canonical lock/mint group attribution");
-    expect(attribution.canonical.currentSupplyUsd + attribution.representationGroup.currentSupplyUsd).toBe(XAUT_AGGREGATE_SUPPLY_USD);
-    expect(safetyScoreV9ChainRows({ ...fixedInput, safetyScoreV9SupplyAttributionById: captured }, "xaut-tether")).toEqual({
-      ethereum: { current: XAUT_AGGREGATE_SUPPLY_USD - groupUsd },
+    expect(attribution.canonical.currentSupplyUsd + attribution.representationGroup.currentSupplyUsd).toBe(XAUT_USD);
+    expect(chainRows(withCapture(fixedInput, res), "xaut-tether")).toEqual({
+      ethereum: { current: XAUT_USD - groupUsd },
       "representation-group:xaut-tether:xaut0-omnichain": { current: groupUsd },
     });
     expect(rpcMocks.xaut).toHaveBeenCalledWith(expect.objectContaining({
-      aggregateSupplyUsd: XAUT_AGGREGATE_SUPPLY_USD, registryFingerprint: "a".repeat(64), scoringClockSec: OBSERVED_AT_SEC + 60,
+      aggregateSupplyUsd: XAUT_USD, registryFingerprint: "a".repeat(64), scoringClockSec: CLOCK + 60,
     }));
-    expect(res.captureClockSec).toBe(OBSERVED_AT_SEC + 60);
-    expect(res.journalRecords).toHaveLength(1);
-    expect(res.journalRecords[0]).toMatchObject({
+    expect(res.captureClockSec).toBe(CLOCK + 60);
+    expectSingleJournal(res, {
       assetId: "xaut-tether", sourceId: "xaut.canonical-lock-mint-group-partition.v2",
-      sourceOriginClass: "issuer-disclosure-plus-onchain", scoringClockSec: OBSERVED_AT_SEC + 60,
+      sourceOriginClass: "issuer-disclosure-plus-onchain", scoringClockSec: CLOCK + 60,
       admissionCode: "supply-attribution.admission.accepted", fallbackCode: "supply-attribution.fallback.not-used",
     });
   });
 
   it("ages an attributed USD partition from its older aggregate observation", () => {
     const fixedInput = xautFixedInput();
-    fixedInput.aggregateCirculatingById["xaut-tether"]!.observedAtSec = OBSERVED_AT_SEC - 900;
+    fixedInput.aggregateCirculatingById["xaut-tether"]!.observedAtSec = CLOCK - 900;
     fixedInput.safetyScoreV9SupplyAttributionById = {
       "xaut-tether": {
-        model: "canonical-lock-mint-partition-v1", observedAtSec: OBSERVED_AT_SEC - 100,
-        currentSupplyUsdByChain: { Ethereum: XAUT_AGGREGATE_SUPPLY_USD * 0.96, "XAUt0 lock-mint pool": XAUT_AGGREGATE_SUPPLY_USD * 0.04 },
+        model: "canonical-lock-mint-partition-v1", observedAtSec: CLOCK - 100,
+        currentSupplyUsdByChain: { Ethereum: XAUT_USD * 0.96, "XAUt0 lock-mint pool": XAUT_USD * 0.04 },
       },
     };
-    expect(safetyScoreV9ChainRows(fixedInput, "xaut-tether")).toEqual({
-      Ethereum: { current: XAUT_AGGREGATE_SUPPLY_USD * 0.96 },
-      "XAUt0 lock-mint pool": { current: XAUT_AGGREGATE_SUPPLY_USD * 0.04 },
+    expect(chainRows(fixedInput, "xaut-tether")).toEqual({
+      Ethereum: { current: XAUT_USD * 0.96 },
+      "XAUt0 lock-mint pool": { current: XAUT_USD * 0.04 },
     });
-    expect(safetyScoreV9ChainSupplyObservedAtSec(fixedInput, "xaut-tether", OBSERVED_AT_SEC)).toBe(OBSERVED_AT_SEC - 900);
+    expect(observedAt(fixedInput, "xaut-tether", CLOCK)).toBe(CLOCK - 900);
     fixedInput.aggregateCirculatingById["xaut-tether"]!.observedAtSec = null;
-    expect(safetyScoreV9ChainSupplyObservedAtSec(fixedInput, "xaut-tether", OBSERVED_AT_SEC - 600)).toBe(OBSERVED_AT_SEC - 600);
+    expect(observedAt(fixedInput, "xaut-tether", CLOCK - 600)).toBe(CLOCK - 600);
   });
 
   it("rechecks XAUT despite an upstream chain map and fails closed on unavailable evidence", async () => {
-    const fixedInput = xautFixedInput({ Ethereum: { current: XAUT_AGGREGATE_SUPPLY_USD } });
     rpcMocks.xaut.mockResolvedValue({
       status: "rejected", rejectionCode: "deployment-identity-mismatch", rejectedSourceObservedAtSec: null,
       failedRouteId: "ethereum:0x68749665ff8d2d112fa859aa293f07a622782f38",
     });
-    const res = await capture(fixedInput);
-    expect(res.attributionById).toEqual({});
-    expect(safetyScoreV9ChainRows({ ...fixedInput, safetyScoreV9SupplyAttributionById: res.attributionById }, "xaut-tether")).toEqual({});
+    const res = await captureWithUpstreamXaut();
     expect(rpcMocks.xaut).toHaveBeenCalledTimes(1);
     expect(res.journalRecords[0]).toMatchObject({
-      admissionCode: "supply-attribution.admission.rejected-identity-drift", fallbackCode: AGGREGATE_FALLBACK,
+      admissionCode: rejected("identity-drift"), fallbackCode: AGGREGATE_FALLBACK,
       rejectionCode: "deployment-identity-mismatch", sourceObservedAtSec: null,
     });
   });
 
-  it("journals a bounded post-clock wM Solana-finality packet", async () => {
+  function mockWmAt(observedAtSec: number) {
     rpcMocks.wm.mockImplementation(async () => {
-      vi.setSystemTime((OBSERVED_AT_SEC + 5) * 1_000);
-      return makePartitionAttempt("wm-m0", OBSERVED_AT_SEC + 5);
+      vi.setSystemTime(observedAtSec * 1_000);
+      return makePartitionAttempt("wm-m0", observedAtSec);
     });
+  }
+
+  it("journals a bounded post-clock wM Solana-finality packet", async () => {
+    mockWmAt(CLOCK + 5);
     const res = await capture(wmFixedInput());
-    expect(res.attributionById["wm-m0"]).toMatchObject({ observedAtSec: OBSERVED_AT_SEC + 5 });
-    expect(res.journalRecords).toHaveLength(1);
-    expect(res.journalRecords[0]).toMatchObject({
+    expect(res.attributionById["wm-m0"]).toMatchObject({ observedAtSec: CLOCK + 5 });
+    expectSingleJournal(res, {
       assetId: "wm-m0", sourceId: "wm.reviewed-deployment-unit-partition.v1",
-      admissionCode: "supply-attribution.admission.accepted", sourceObservedAtSec: OBSERVED_AT_SEC + 5,
+      admissionCode: "supply-attribution.admission.accepted", sourceObservedAtSec: CLOCK + 5,
     });
   });
 
   it("quarantines a +300s wM packet while the cohort still produces a generation", async () => {
-    rpcMocks.wm.mockImplementation(async () => {
-      vi.setSystemTime((OBSERVED_AT_SEC + 300) * 1_000);
-      return makePartitionAttempt("wm-m0", OBSERVED_AT_SEC + 300);
-    });
+    mockWmAt(CLOCK + 300);
     rpcMocks.xaut.mockResolvedValue({ status: "rejected", rejectionCode: "transparency-source-unavailable", rejectedSourceObservedAtSec: null, failedRouteId: null });
     const fixedInput = wmFixedInput(true);
     const res = await capture(fixedInput);
     expect(res.attributionById).not.toHaveProperty("wm-m0");
     expect(res.journalRecords).toHaveLength(2);
     expect(res.journalRecords.find((r) => r.assetId === "wm-m0")).toMatchObject({
-      admissionCode: "supply-attribution.admission.rejected-upstream", rejectionCode: "deployment-state-unavailable", sourceObservedAtSec: null,
+      admissionCode: rejected("upstream"), rejectionCode: "deployment-state-unavailable", sourceObservedAtSec: null,
     });
-    expect(createSafetyScoreV9SupplyAttributionGeneration({ fixedInput, capture: res, capturedAtSec: OBSERVED_AT_SEC + 300 })).toMatchObject({
+    expect(createSafetyScoreV9SupplyAttributionGeneration({ fixedInput, capture: res, capturedAtSec: CLOCK + 300 })).toMatchObject({
       observedAssetIds: ["wm-m0", "xaut-tether"], acceptedAssetIds: [], rejectedAssetIds: ["wm-m0", "xaut-tether"],
     });
   });
 
   it.each([
-    ["transparency-source-config-unavailable", "supply-attribution.admission.rejected-identity-drift"],
-    ["transparency-source-unavailable", "supply-attribution.admission.rejected-upstream"],
-    ["transparency-payload-invalid", "supply-attribution.admission.rejected-invalid-payload"],
-    ["transparency-stale", "supply-attribution.admission.rejected-stale"],
-    ["transparency-clock-skew", "supply-attribution.admission.rejected-skew"],
-    ["transparency-onchain-mismatch", "supply-attribution.admission.rejected-reconciliation"],
-    ["transparency-liability-state-invalid", "supply-attribution.admission.rejected-reconciliation"],
-  ] as const)("maps %s to %s without a generic deployment error", async (rejectionCode, admissionCode) => {
-    const rejectedSourceObservedAtSec = rejectionCode === "transparency-clock-skew" ? OBSERVED_AT_SEC + 1 : rejectionCode === "transparency-stale" ? OBSERVED_AT_SEC - 10 : null;
+    ["transparency-source-config-unavailable", rejected("identity-drift"), null],
+    ["transparency-source-unavailable", rejected("upstream"), null],
+    ["transparency-payload-invalid", rejected("invalid-payload"), null],
+    ["transparency-stale", rejected("stale"), CLOCK - 10],
+    ["transparency-clock-skew", rejected("skew"), CLOCK + 1],
+    ["transparency-onchain-mismatch", rejected("reconciliation"), null],
+    ["transparency-liability-state-invalid", rejected("reconciliation"), null],
+  ] as const)("maps %s to %s without a generic deployment error", async (rejectionCode, admissionCode, rejectedSourceObservedAtSec) => {
     rpcMocks.xaut.mockResolvedValue({ status: "rejected", rejectionCode, rejectedSourceObservedAtSec, failedRouteId: null });
     const res = await capture(xautFixedInput());
     expect(res.journalRecords[0]).toMatchObject({
@@ -359,21 +367,20 @@ describe("Safety Score V9 lock/mint supply attribution", () => {
   });
 
   it.each([
-    ["deployment-identity-mismatch", "supply-attribution.admission.rejected-identity-drift"],
-    ["deployment-observation-skew", "supply-attribution.admission.rejected-skew"],
-    ["deployment-observation-window-insufficient", "supply-attribution.admission.rejected-skew"],
+    ["deployment-identity-mismatch", rejected("identity-drift")],
+    ["deployment-observation-skew", rejected("skew")],
+    ["deployment-observation-window-insufficient", rejected("skew")],
   ] as const)("restores aggregate-only bridge materiality after %s", async (rejectionCode, admissionCode) => {
     const failedRouteId = "base:0x437cc33344a0b27a429f795ff6b469c72698b291";
     rpcMocks.wm.mockResolvedValue({ status: "rejected", rejectionCode, failedRouteId });
     const fixedInput = wmFixedInput();
     const res = await capture(fixedInput);
     expect(res.attributionById).not.toHaveProperty("wm-m0");
-    expect(res.journalRecords).toHaveLength(1);
-    expect(res.journalRecords[0]).toMatchObject({
+    expectSingleJournal(res, {
       assetId: "wm-m0", admissionCode, fallbackCode: AGGREGATE_FALLBACK, rejectionCode, failedRouteId, contentSha256: null,
     });
     expect(buildSafetyScoreV9SupplyReview(
-      { ...fixedInput, safetyScoreV9SupplyAttributionById: res.attributionById },
+      withCapture(fixedInput, res),
       "wm-m0",
       wmRiskReview.bridgeRouteRisk as BridgeRouteRiskProfile,
     )).toBeNull();
@@ -382,40 +389,37 @@ describe("Safety Score V9 lock/mint supply attribution", () => {
 
 describe("Safety Score V9 Centrifuge burn/mint supply attribution", () => {
   const assetId = "jtrsy-anemoy";
+  const sourceId = "centrifuge.reviewed-deployment-unit-partition.v1";
   const aggregateSupplyUsd = 51_033_069.79770032;
 
   beforeEach(() => { rpcMocks.centrifuge.mockReset(); });
 
-  const fixedInput = (chainCirculating: Record<string, { current: number }> = {}) =>
-    attributionInput([assetId], { [assetId]: chainCirculating }, {
-      [assetId]: { circulating: { peggedUSD: aggregateSupplyUsd }, observedAtSec: OBSERVED_AT_SEC },
-    });
+  const fixedInput = (rows?: ChainRows) => attributionInput({ [assetId]: { circulating: { peggedUSD: aggregateSupplyUsd }, rows } });
 
   it("admits one complete onchain packet and journals its provenance", async () => {
-    rpcMocks.centrifuge.mockResolvedValue(makePartitionAttempt(assetId, OBSERVED_AT_SEC - 10, [
+    rpcMocks.centrifuge.mockResolvedValue(makePartitionAttempt(assetId, CLOCK - 10, [
       { chainId: "ethereum", currentSupplyUsd: aggregateSupplyUsd * 0.6 },
       { chainId: "ethereum", currentSupplyUsd: aggregateSupplyUsd * 0.1 },
       { chainId: "plume", currentSupplyUsd: aggregateSupplyUsd * 0.3 },
-    ], OBSERVED_AT_SEC - 30));
+    ], CLOCK - 30));
     const res = await capture(fixedInput());
-    expect(res.attributionById[assetId]).toMatchObject({ model: "reviewed-deployment-unit-partition-v1", observedAtSec: OBSERVED_AT_SEC - 10 });
+    expect(res.attributionById[assetId]).toMatchObject({ model: "reviewed-deployment-unit-partition-v1", observedAtSec: CLOCK - 10 });
     expect(rpcMocks.centrifuge).toHaveBeenCalledWith(expect.objectContaining({
-      assetId, aggregateSupplyUsd, registryFingerprint: "a".repeat(64), scoringClockSec: OBSERVED_AT_SEC,
+      assetId, aggregateSupplyUsd, registryFingerprint: "a".repeat(64), scoringClockSec: CLOCK,
     }));
-    expect(res.journalRecords).toHaveLength(1);
-    expect(res.journalRecords[0]).toMatchObject({
-      assetId, sourceId: "centrifuge.reviewed-deployment-unit-partition.v1", sourceOriginClass: "onchain-observation",
+    expectSingleJournal(res, {
+      assetId, sourceId, sourceOriginClass: "onchain-observation",
       admissionCode: "supply-attribution.admission.accepted", fallbackCode: "supply-attribution.fallback.not-used",
-      sourceObservedAtSec: OBSERVED_AT_SEC - 10,
+      sourceObservedAtSec: CLOCK - 10,
     });
-    expect(safetyScoreV9ChainRows({ ...fixedInput(), safetyScoreV9SupplyAttributionById: res.attributionById }, assetId)).toEqual({
+    expect(chainRows(withCapture(fixedInput(), res), assetId)).toEqual({
       ethereum: { current: aggregateSupplyUsd * 0.6 + aggregateSupplyUsd * 0.1 },
       plume: { current: aggregateSupplyUsd * 0.3 },
     });
   });
 
   it("does not let a positive partial provider row suppress the deployment census", async () => {
-    rpcMocks.centrifuge.mockResolvedValue({ status: "rejected", rejectionCode: "deployment-state-unavailable", failedRouteId: null });
+    rpcMocks.centrifuge.mockResolvedValue(unavailableAttempt());
     const input = fixedInput({ Ethereum: { current: aggregateSupplyUsd } });
     const before = structuredClone(input);
     const res = await capture(input);
@@ -425,7 +429,7 @@ describe("Safety Score V9 Centrifuge burn/mint supply attribution", () => {
     expect(input).toEqual(before);
     expect(rpcMocks.centrifuge).toHaveBeenCalledOnce();
     expect(buildSafetyScoreV9SupplyReview(
-      { ...input, safetyScoreV9SupplyAttributionById: res.attributionById },
+      withCapture(input, res),
       assetId,
       ACTIVE_META_BY_ID.get(assetId)!.bridgeRouteRisk,
     )).toBeNull();
@@ -437,82 +441,90 @@ describe("Safety Score V9 Centrifuge burn/mint supply attribution", () => {
     const res = await capture(fixedInput());
     expect(res.attributionById).not.toHaveProperty(assetId);
     expect(res.journalRecords[0]).toMatchObject({
-      assetId, sourceId: "centrifuge.reviewed-deployment-unit-partition.v1",
-      admissionCode: "supply-attribution.admission.rejected-identity-drift", fallbackCode: AGGREGATE_FALLBACK,
+      assetId, sourceId,
+      admissionCode: rejected("identity-drift"), fallbackCode: AGGREGATE_FALLBACK,
       rejectionCode: "deployment-identity-mismatch", failedRouteId, contentSha256: null,
     });
   });
 });
 
 describe("Safety Score V9 chain-supply ceilings (v10.38)", () => {
-  const ceilings = V9_CANDIDATE_POLICY_V1.policy.semantic.supplyAttribution.chainSupplyMaxAgeBySource;
+  const ceilings = supplyPolicy.chainSupplyMaxAgeBySource;
   const defaultCeilingSec = ceilings.defaultMaxAgeSec + ceilings.carryForwardExtraSec;
-  const sourceIdOf = (attribution: unknown, assetId = "alpha"): string =>
-    safetyScoreV9ChainSupplySourceId({ safetyScoreV9SupplyAttributionById: attribution === undefined ? {} : { [assetId]: attribution } } as unknown as SafetyScoreV9CompilerInput, assetId);
-  const maxAgeOf = (attribution: unknown, assetId = "alpha", declaredMaxAgeSec: number | null = 1800): number | null =>
+  const sourceIdOf = (attribution: unknown): string =>
+    safetyScoreV9ChainSupplySourceId({ safetyScoreV9SupplyAttributionById: attribution === undefined ? {} : { alpha: attribution } } as unknown as SafetyScoreV9CompilerInput, "alpha");
+  const maxAgeOf = (attribution: unknown, assetId = "alpha") =>
     safetyScoreV9ChainSupplyMaxAgeSec({
-      clockSec: OBSERVED_AT_SEC, aggregateCirculatingById: {}, chainCirculatingById: {},
+      clockSec: CLOCK, aggregateCirculatingById: {}, chainCirculatingById: {},
       safetyScoreV9SupplyAttributionById: { [assetId]: attribution },
-    } as unknown as SafetyScoreV9CompilerInput, assetId, declaredMaxAgeSec);
+    } as unknown as SafetyScoreV9CompilerInput, assetId, 1800);
 
   it("keeps provider chain-circulating rows at the default-plus-carry ceiling", () => {
-    expect(ceilings.maxAgeSecBySource[V9_CHAIN_SUPPLY_PROVIDER_SOURCE_ID]).toBe(defaultCeilingSec);
+    expect(ceilings.maxAgeSecBySource[PROVIDER_SOURCE]).toBe(defaultCeilingSec);
     expect(defaultCeilingSec).toBe(5_400);
-    expect(safetyScoreV9ChainSupplyMaxAgeSecForSource(V9_CHAIN_SUPPLY_PROVIDER_SOURCE_ID)).toBe(defaultCeilingSec);
-    expect(safetyScoreV9ChainSupplyMaxAgeSecForSource(V9_CHAIN_SUPPLY_PROVIDER_SOURCE_ID, 900)).toBe(defaultCeilingSec);
-    expect(sourceIdOf(undefined)).toBe(V9_CHAIN_SUPPLY_PROVIDER_SOURCE_ID);
+    expect(sourceMaxAge(PROVIDER_SOURCE)).toBe(defaultCeilingSec);
+    expect(sourceMaxAge(PROVIDER_SOURCE, 900)).toBe(defaultCeilingSec);
+    expect(sourceIdOf(undefined)).toBe(PROVIDER_SOURCE);
     expect(maxAgeOf(undefined)).toBe(defaultCeilingSec);
   });
 
   it("fails an unlisted source closed to the policy default window", () => {
-    for (const sourceId of [SAFETY_SCORE_V9_CHAIN_SUPPLY_LOCK_MINT_SOURCE_ID, SAFETY_SCORE_V9_CHAIN_SUPPLY_REVIEWED_DEPLOYMENT_SOURCE_ID, "unlisted-future-lane"]) {
-      expect(safetyScoreV9ChainSupplyMaxAgeSecForSource(sourceId), sourceId).toBe(defaultCeilingSec);
+    for (const sourceId of [LOCK_MINT_SOURCE, DEPLOYMENT_SOURCE, "unlisted-future-lane"]) {
+      expect(sourceMaxAge(sourceId), sourceId).toBe(defaultCeilingSec);
     }
-    expect(safetyScoreV9ChainSupplyMaxAgeSecForSource("unlisted-future-lane", null)).toBe(defaultCeilingSec);
+    expect(sourceMaxAge("unlisted-future-lane", null)).toBe(defaultCeilingSec);
   });
 
   it("lets an unlisted source clock tighten the default window but never widen it", () => {
-    const sourceId = SAFETY_SCORE_V9_CHAIN_SUPPLY_LOCK_MINT_SOURCE_ID;
-    expect(safetyScoreV9ChainSupplyMaxAgeSecForSource(sourceId, 900)).toBe(900 + ceilings.carryForwardExtraSec);
-    expect(safetyScoreV9ChainSupplyMaxAgeSecForSource(sourceId, 30 * 86_400)).toBe(defaultCeilingSec);
+    expect(sourceMaxAge(LOCK_MINT_SOURCE, 900)).toBe(900 + ceilings.carryForwardExtraSec);
+    expect(sourceMaxAge(LOCK_MINT_SOURCE, 30 * 86_400)).toBe(defaultCeilingSec);
   });
 
   it("resolves every attribution model to the source id its ceiling is keyed by", () => {
-    expect(sourceIdOf({ model: "canonical-lock-mint-partition-v1" })).toBe(SAFETY_SCORE_V9_CHAIN_SUPPLY_LOCK_MINT_SOURCE_ID);
-    expect(sourceIdOf({ model: "canonical-lock-mint-group-partition-v2" })).toBe(SAFETY_SCORE_V9_CHAIN_SUPPLY_LOCK_MINT_SOURCE_ID);
-    expect(sourceIdOf({ model: "reviewed-deployment-unit-partition-v1" })).toBe(SAFETY_SCORE_V9_CHAIN_SUPPLY_REVIEWED_DEPLOYMENT_SOURCE_ID);
-    expect(sourceIdOf({ model: "reviewed-economic-deployment-partition-v1" })).toBe(V9_CANDIDATE_POLICY_V1.policy.semantic.supplyAttribution.journalSourceId);
+    expect(sourceIdOf({ model: "canonical-lock-mint-partition-v1" })).toBe(LOCK_MINT_SOURCE);
+    expect(sourceIdOf({ model: "canonical-lock-mint-group-partition-v2" })).toBe(LOCK_MINT_SOURCE);
+    expect(sourceIdOf({ model: "reviewed-deployment-unit-partition-v1" })).toBe(DEPLOYMENT_SOURCE);
+    expect(sourceIdOf({ model: "reviewed-economic-deployment-partition-v1" })).toBe(supplyPolicy.journalSourceId);
   });
 
   it("keeps per-asset lane admission windows ahead of the generic source ceiling", () => {
-    const supplyPolicy = V9_CANDIDATE_POLICY_V1.policy.semantic.supplyAttribution;
-    expect(maxAgeOf({ model: "reviewed-economic-deployment-partition-v1", deployments: [{ chainId: "ethereum" }] })).toBe(supplyPolicy.observationMaxAgeSec);
-    expect(maxAgeOf({ model: "reviewed-economic-deployment-partition-v1", deployments: [{ chainId: "ethereum" }, { chainId: "optimism" }] }))
+    const economic = (...chains: string[]) => maxAgeOf({
+      model: "reviewed-economic-deployment-partition-v1", deployments: chains.map(chainId => ({ chainId })),
+    });
+    expect(economic("ethereum")).toBe(supplyPolicy.observationMaxAgeSec);
+    expect(economic("ethereum", "optimism"))
       .toBe(supplyPolicy.observationMaxAgeSec + supplyPolicy.finalityMarginSecByChainId.optimism!);
-    expect(maxAgeOf({ model: "canonical-lock-mint-group-partition-v2" }, "xaut-tether")).toBe(XAUT_SUPPLY_ATTRIBUTION_MAX_AGE_SEC);
-    expect(maxAgeOf({ model: "canonical-lock-mint-group-partition-v2", carriedForwardFromGenerationId: "gen-prior" }, "xaut-tether"))
+    const group = { model: "canonical-lock-mint-group-partition-v2" };
+    expect(maxAgeOf(group, "xaut-tether")).toBe(XAUT_SUPPLY_ATTRIBUTION_MAX_AGE_SEC);
+    expect(maxAgeOf({ ...group, carriedForwardFromGenerationId: "gen-prior" }, "xaut-tether"))
       .toBe(XAUT_SUPPLY_ATTRIBUTION_CARRY_FORWARD_MAX_AGE_SEC);
     expect(XAUT_SUPPLY_ATTRIBUTION_MAX_AGE_SEC).toBeLessThan(defaultCeilingSec);
   });
 });
 
 describe("Supply attribution shadow census projection", () => {
+  beforeEach(() => { rpcMocks.xaut.mockResolvedValue(unavailableAttempt()); });
+
+  function expectAbsentCensus(result: Capture) {
+    expect("deploymentSupplyCensusById" in result).toBe(false);
+    expect("deploymentSupplyCensus" in result).toBe(false);
+  }
+
   const CENSUS_TOKEN = `0x${"d".repeat(40)}`;
 
   function censusPacket(): SafetyScoreV9DeploymentSupplyCensus {
-    const supply = V9_CANDIDATE_POLICY_V1.policy.semantic.supplyAttribution;
-    const shareUpper = 1 / XAUT_AGGREGATE_SUPPLY_USD;
+    const shareUpper = 1 / XAUT_USD;
     return {
-      model: "deployment-supply-census-v1", observedAtSec: OBSERVED_AT_SEC,
+      model: "deployment-supply-census-v1", observedAtSec: CLOCK,
       deployments: [{
         routeId: `ethereum:${CENSUS_TOKEN}`, chainId: "ethereum", tokenAddress: CENSUS_TOKEN, readKind: "evm-total-supply",
-        pin: { kind: "evm-header", blockNumber: 20_000_000, blockHash: `0x${"b".repeat(64)}`, blockTimeSec: OBSERVED_AT_SEC - 60, runtimeCodeSha256: "a".repeat(64) },
-        decimals: 6, totalSupplyRaw: "1000000", referencePriceUsd: 1, referencePriceObservedAtSec: OBSERVED_AT_SEC - 30,
+        pin: { kind: "evm-header", blockNumber: 20_000_000, blockHash: `0x${"b".repeat(64)}`, blockTimeSec: CLOCK - 60, runtimeCodeSha256: "a".repeat(64) },
+        decimals: 6, totalSupplyRaw: "1000000", referencePriceUsd: 1, referencePriceObservedAtSec: CLOCK - 30,
         supplyUsdUpper: 1, shareUpper, evidenceKind: "upper-bound",
       }],
       conservation: {
-        aggregateSupplyUsd: XAUT_AGGREGATE_SUPPLY_USD, measuredSupplyUsd: 1, measuredShareSum: shareUpper,
-        relativeTolerance: supply.conservationRelativeTolerance, absoluteToleranceUsd: supply.conservationAbsoluteToleranceUsd,
+        aggregateSupplyUsd: XAUT_USD, measuredSupplyUsd: 1, measuredShareSum: shareUpper,
+        relativeTolerance: supplyPolicy.conservationRelativeTolerance, absoluteToleranceUsd: supplyPolicy.conservationAbsoluteToleranceUsd,
         rosterComplete: true, conserved: true,
       },
       rejected: [],
@@ -521,31 +533,30 @@ describe("Supply attribution shadow census projection", () => {
 
   it("carries the admitted census map and its provenance, and adds no key when absent", async () => {
     vi.useFakeTimers();
-    vi.setSystemTime(OBSERVED_AT_SEC * 1_000);
+    vi.setSystemTime(CLOCK * 1_000);
     const uuid = vi.spyOn(crypto, "randomUUID").mockReturnValue("00000000-0000-4000-8000-000000000000");
-    rpcMocks.xaut.mockResolvedValue({ status: "rejected", rejectionCode: "deployment-state-unavailable", failedRouteId: null });
+    const { baseInputGenerationId: sourceBaseInputGenerationId, registryFingerprint } = xautFixedInput();
     const withCensus = createLatestSchemaSqlite();
     const withoutCensus = createLatestSchemaSqlite();
     try {
       const generation = createSafetyScoreV9DeploymentSupplyCensusGeneration({
         schemaVersion: 1, kind: "safety-score-v9-deployment-supply-census-generation",
-        sourceBaseInputGenerationId: xautFixedInput().baseInputGenerationId, registryFingerprint: xautFixedInput().registryFingerprint,
-        capturedAtSec: OBSERVED_AT_SEC, censusById: { "xaut-tether": censusPacket() },
+        sourceBaseInputGenerationId, registryFingerprint,
+        capturedAtSec: CLOCK, censusById: { "xaut-tether": censusPacket() },
       });
       await writeSafetyScoreV9DeploymentSupplyCensusGeneration(withCensus.db, generation);
 
       const carried = await capture(xautFixedInput(), { db: withCensus.db });
       expect(carried.deploymentSupplyCensusById).toEqual({ "xaut-tether": censusPacket() });
       expect(carried.deploymentSupplyCensus).toEqual({
-        state: "ok", generationId: generation.generationId, capturedAtSec: OBSERVED_AT_SEC,
-        registryFingerprint: xautFixedInput().registryFingerprint, sourceBaseInputGenerationId: xautFixedInput().baseInputGenerationId,
+        state: "ok", generationId: generation.generationId, capturedAtSec: CLOCK,
+        registryFingerprint, sourceBaseInputGenerationId,
         maxAgeSec: SAFETY_SCORE_V9_DEPLOYMENT_SUPPLY_CENSUS_MAX_AGE_SEC, excluded: [],
       });
 
       const absent = await capture(xautFixedInput(), { db: withoutCensus.db });
       const storeless = await capture(xautFixedInput(), {});
-      expect("deploymentSupplyCensusById" in absent).toBe(false);
-      expect("deploymentSupplyCensus" in absent).toBe(false);
+      expectAbsentCensus(absent);
       const structural = (c: typeof absent) => stableJsonStringifyV1({ ...c, journalRecords: [], performanceById: {} });
       expect(Object.keys(absent).sort()).toEqual(Object.keys(storeless).sort());
       expect(structural(absent)).toBe(structural(storeless));
@@ -555,11 +566,9 @@ describe("Supply attribution shadow census projection", () => {
   });
 
   it("keeps the attribution capture when the shadow census store read fails", async () => {
-    rpcMocks.xaut.mockResolvedValue({ status: "rejected", rejectionCode: "deployment-state-unavailable", failedRouteId: null });
     const failingDb = { prepare: () => { throw new Error("D1 census read unavailable"); } } as unknown as D1Database;
     const res = await capture(xautFixedInput(), { db: failingDb });
-    expect("deploymentSupplyCensusById" in res).toBe(false);
-    expect("deploymentSupplyCensus" in res).toBe(false);
+    expectAbsentCensus(res);
     expect(res.attributionById).toEqual({});
     expect(res.journalRecords).toEqual([expect.objectContaining({ assetId: "xaut-tether", rejectionCode: "deployment-state-unavailable" })]);
   });
@@ -574,20 +583,17 @@ describe("Supply attribution complete-provider precedence", () => {
       const current = i === 0 ? 100 : 0;
       return [chain, { current, circulatingPrevDay: current, circulatingPrevWeek: current, circulatingPrevMonth: current }];
     }));
-    const input: ReportCardsFixedInput = {
-      ...xautFixedInput(), activeAssetIds: [assetId], chainCirculatingById: { [assetId]: rows },
-      aggregateCirculatingById: { [assetId]: { circulating: { peggedUSD: 100 }, observedAtSec: OBSERVED_AT_SEC } },
-    };
-    expect(safetyScoreV9SupplyAttributionExpectedAssetIds(input)).toEqual([]);
+    const input = attributionInput({ [assetId]: { circulating: { peggedUSD: 100 }, rows } });
+    expect(expectedAssetIds(input)).toEqual([]);
 
     for (const mutate of [
       (draft: ReportCardsFixedInput) => { delete draft.chainCirculatingById[assetId]![chains[chains.length - 1]!]; },
       (draft: ReportCardsFixedInput) => { draft.chainCirculatingById[assetId]![chains[0]!]!.current = 99; },
-      (draft: ReportCardsFixedInput) => { draft.aggregateCirculatingById[assetId]!.observedAtSec = OBSERVED_AT_SEC - 7_200; },
+      (draft: ReportCardsFixedInput) => { draft.aggregateCirculatingById[assetId]!.observedAtSec = CLOCK - 7_200; },
     ]) {
       const copy = structuredClone(input);
       mutate(copy);
-      expect(safetyScoreV9SupplyAttributionExpectedAssetIds(copy)).toEqual([assetId]);
+      expect(expectedAssetIds(copy)).toEqual([assetId]);
     }
   });
 });
