@@ -8,9 +8,15 @@ import type { AdapterContext, AdapterResult } from "./types";
 export const JPMORGAN_JLTXX_PUBLISHER_URL = "https://am.jpmorgan.com/FundsMarketingHandler/slim/product.md?cusip=46655r119&country=us&role=adv&language=en";
 const JPMORGAN_JLTXX_SOURCE_KEY = "jpmorgan-nav:class:4397";
 
-function field(body: string, label: string): string {
-  const prefix = `- **${label}**: `;
-  const matches = body.split("\n").filter((line) => line.startsWith(prefix)).map((line) => line.slice(prefix.length).trim());
+function field(body: string, label: string, ...aliases: string[]): string {
+  const prefixes = [label, ...aliases].map((name) => `- **${name}**:`);
+  const matches: string[] = [];
+  for (const line of body.split("\n")) {
+    const prefix = prefixes.find((candidate) => line.startsWith(candidate));
+    if (!prefix) continue;
+    if (line[prefix.length] !== " ") throw new Error(`jpmorgan-nav invalid ${label} schema`);
+    matches.push(line.slice(prefix.length).trim());
+  }
   if (matches.length === 0 || matches.some((value) => value !== matches[0])) {
     throw new Error(`jpmorgan-nav missing or conflicting ${label}`);
   }
@@ -35,7 +41,8 @@ function datedField(body: string, label: string): { value: string; timestamp: nu
 
 export function parseJpmorganNav(body: string, nowSec: number): AdapterResult {
   if (field(body, "CUSIP") !== "46655R119" || field(body, "Ticker") !== "JLTXX" || field(body, "Share Class Number") !== "4397" ||
-      field(body, "Fund Name") !== "JPMorgan OnChain Liquidity-Token Money Market Fund" ||
+      (/^- \*\*Ticker Symbol\*\*:/m.test(body) && field(body, "Ticker Symbol") !== "JLTXX") ||
+      field(body, "Fund Name", "Product name") !== "JPMorgan OnChain Liquidity-Token Money Market Fund" ||
       field(body, "Share Class Name") !== "JPMorgan OnChain Liquidity-Token Money Market Fund-Token Class") {
     throw new Error("jpmorgan-nav class identity mismatch");
   }
