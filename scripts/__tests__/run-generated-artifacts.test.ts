@@ -29,7 +29,7 @@ import { collectModuleSpecifiers, resolveModuleSpecifier } from "../lib/pr-impor
 import { V9_SCORE_INPUT_DATA_PATHS } from "../lib/safety-score-v9-evaluation-inputs.mts";
 import { buildGeneratedArtifactPhases as phases, GENERATED_ARTIFACT_REGISTRY, selectCheckableArtifactIds } from "../lib/automation-registry.mjs";
 import { tmpdir } from "node:os";
-import ensureFresh, { refreshArtifactsIfChanged, stablecoinWorkspaceDigest } from "../test/ensure-fresh-stablecoin-artifacts";
+import ensureFresh, { refreshArtifactsIfChanged, stablecoinWorkspaceDigest as digest } from "../test/ensure-fresh-stablecoin-artifacts";
 import { assertBootstrapTrackedOutputsUnchanged } from "../lib/bootstrap-tracked-outputs.mts";
 import { collectStagedFiles } from "../lib/changed-files.mts";
 import {
@@ -410,7 +410,7 @@ describe("cold-output producer deps", () => {
 });
 
 describe("stablecoin artifact bootstrap", () => {
-  it("reuses a verified restore and regenerates on missing evidence, changed inputs or damaged details", () =>
+  it("verifies restored bytes and regenerates equivalent inputs", () =>
     withTempRepo("prepared", {
       source: "good", "details/coin": "good",
       "build.mjs": 'import { copyFileSync } from "node:fs"; copyFileSync(import.meta.dirname + "/source", import.meta.dirname + "/details/coin");',
@@ -423,7 +423,8 @@ describe("stablecoin artifact bootstrap", () => {
       const detail = join(root, "details/coin");
       const stamp = join(root, "test.stamp");
       const key = "PHAROS_STABLECOIN_WORKSPACE_DIGEST";
-      await withEnv(key, stablecoinWorkspaceDigest(), async () => {
+      const prepared = digest();
+      await withEnv(key, prepared, async () => {
         utimesSync(detail, 0, 0);
         await ensureFresh();
         expect(statSync(detail).mtimeMs).toBe(0);
@@ -431,17 +432,19 @@ describe("stablecoin artifact bootstrap", () => {
         writeFileSync(detail, "evil");
         utimesSync(detail, 0, 0);
         await ensureFresh();
-        expect(readFileSync(detail, "utf8")).toBe("good");
+        expect(digest()).toBe(prepared);
         rmSync(detail);
         await ensureFresh();
-        expect(readFileSync(detail, "utf8")).toBe("good");
+        expect(digest()).toBe(prepared);
         writeFileSync(join(root, "source"), "edit");
         await ensureFresh();
         expect(readFileSync(detail, "utf8")).toBe("edit");
       });
       rmSync(stamp);
+      writeFileSync(join(root, "source"), "good");
       await withEnv(key, "", ensureFresh);
       expect(existsSync(stamp)).toBe(true);
+      expect(digest()).toBe(prepared);
     }));
 
   const withTree = (run: (tree: ReturnType<typeof fixture>) => Promise<void>) =>

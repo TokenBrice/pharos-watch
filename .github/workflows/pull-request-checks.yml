@@ -265,6 +265,7 @@ jobs:
           fetch-depth: ${{ startsWith(matrix.lane, 'v9-resource') && 1 || 0 }}
           filter: ${{ !startsWith(matrix.lane, 'v9-resource') && 'blob:none' || '' }}
       - uses: ./.github/actions/setup-workspace # zizmor: ignore[self-repository] see the note above `jobs:`
+        id: restore-workspace
         with:
           browser-cache: ${{ matrix.lane == 'static-guards' && needs.prepare.outputs.playwright_firefox_required || 'false' }}
           cache-npm: "false"
@@ -275,6 +276,7 @@ jobs:
           workspace-artifact-name: ${{ needs.prepare.outputs.workspace_artifact_name }}
       - name: Run manifest lane
         env:
+          PHAROS_STABLECOIN_WORKSPACE_DIGEST: ${{ steps.restore-workspace.outputs.stablecoin-workspace-digest }}
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PR_LANE_ID: ${{ matrix.lane }}
