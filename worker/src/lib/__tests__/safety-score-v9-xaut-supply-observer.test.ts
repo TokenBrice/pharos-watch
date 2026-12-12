@@ -23,6 +23,8 @@ import {
   parseXautTransparencyDisclosure,
 } from "../safety-score-v9/xaut-supply-observer";
 
+import { readAttributionEvidence } from "../safety-score-v9/xaut-attribution-evidence";
+import * as observer from "../safety-score-v9/xaut-supply-observer";
 import { expectRecentPinRouting } from "../../test-helpers/recent-pin-routing";
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
@@ -88,6 +90,8 @@ function observerDependencies(onchain: OnchainSupplyOverrides = {}) {
       [`${token}:0x313ce567`]: uint256(6n),
       [`${token}:0x70a082310000000000000000000000005754284f345afc66a98fbb0a0afe71e0f007b949`]: uint256(onchain.treasuryBalanceRaw ?? TREASURY_BALANCE_RAW),
       [`${token}:0x70a08231000000000000000000000000b9c2321bb7d0db468f570d10a424d1cc8efd696c`]: uint256(LOCKED_SUPPLY_RAW),
+      [`${adapter}:0xbb0b6a53${uint256(30390n).slice(2)}`]: addressWord("0x21caef8a43163eea865baee23b9c2e327696a3bf"),
+      [`${adapter}:0xbb0b6a53${uint256(33002n).slice(2)}`]: addressWord("0x21caef8a43163eea865baee23b9c2e327696a3bf"),
       [`${adapter}:0xfc0c546a`]: addressWord(token),
       [`${adapter}:0x5e280f11`]: addressWord("0x1a44076050125825900e736c501f859c50fe728c"),
     };
@@ -497,6 +501,42 @@ describe("XAUT representation-group supply observer", () => {
       status: "rejected",
       rejectionCode: "deployment-identity-mismatch",
     });
+  });
+
+  it.each([false, true])("cross-checks dated issuer, lockbox and chain-qualified Tenet evidence (drift %s)", async drift => {
+    const token = "0x01bff41798a0bcf287b996046ca68b395dbc1071";
+    const destination = (chainId: number) => ({ name: chainId === 143 ? "Monad" : "Zero [EVM Zone]", chainId,
+      lzEid: chainId === 143 ? "30390" : "33002", contracts: [{ name: "Token", address: token },
+        { name: "OFT", address: chainId === 143 && drift ? token : "0x21caef8a43163eea865baee23b9c2e327696a3bf" }] });
+    const native = [{ name: "Ethereum", chainId: 1, isSource: true, lzEid: "30101", contracts: [
+      { name: "Source Token (XAUT)", address: XAUT_CANONICAL_TOKEN_ADDRESS }, { name: "OFT Adapter", address: drift ? token : XAUT0_ADAPTER_ADDRESS },
+    ] }, destination(143), destination(33002)];
+    const sourceTimestampSec = BLOCK_TIME_SEC - 172_800 - Number(!drift);
+    const transport = mockFetchStrict([
+      { match: "https://app.tether.to/transparency.json", body: { ...JSON.parse(transparencyBody({ sourceTimestampSec })),
+        data: { xaut: { id: sourceTimestampSec, currency_iso: "xaut", totaltokens_eth: "707747.089",
+          reserve_balance_eth: drift ? "94923.429469" : "94923.429468", quarantined_eth: 0 } } } },
+      { match: "https://gold.tether.to/api/stats", body: { success: true, data: { marketCap: 1, massKg: 2, barsCount: 3 } } },
+      { match: "https://docs.tenet.network/api/deployments", body: { xaut0: { native, legacyMesh: [] } } },
+    ]);
+    const read = observer.readXautLockMintState, mocks = observerDependencies({ treasuryBalanceRaw: TREASURY_BALANCE_RAW + BigInt(drift) });
+    vi.spyOn(observer, "readXautLockMintState").mockImplementation(input => read(input, mocks));
+    const row = { deploymentKey: `monad:${token}`, status: "accepted" as const, rawTokenUnits: "0", decimals: 6,
+      blockNumber: "777", blockHash: BLOCK_HASH, observedAtSec: BLOCK_TIME_SEC };
+    const result = await readAttributionEvidence({ clockSec: BLOCK_TIME_SEC, signal: new AbortController().signal,
+      observations: drift ? [row, row] : [row] });
+    expect(result.sources.transparency).toMatchObject({ observedAtSec: sourceTimestampSec, rejection: drift ? null : "transparency-stale",
+      rawMirror: { issue: drift ? "transparency-amount-mismatch" : null } });
+    expect(result.sources.goldStats.blockers).toContain("gold-stats-no-observation-clock");
+    expect(result.sources.lockbox).toMatchObject({ state: { adapterLockedSupplyRaw: String(LOCKED_SUPPLY_RAW) },
+      identityAndLiabilityComparison: drift ? "transparency-onchain-mismatch" : "matched" });
+    expect(result.deployments.find(d => d.deploymentKey === row.deploymentKey)).toMatchObject({
+      rawTokenUnits: drift ? null : "0", issues: drift ? ["lockbox-peer-mismatch", "quantity-duplicate"] : [] });
+    expect(result.deployments.find(d => d.tenet?.chainId === 33002)).toMatchObject({
+      ethereumPeer: "0x21caef8a43163eea865baee23b9c2e327696a3bf", rawTokenUnits: null, issues: ["unreviewed-deployment", "quantity-missing"] });
+    expect(result.blockers.includes("tenet-lockbox-identity-mismatch")).toBe(drift);
+    expect(JSON.parse(JSON.stringify(result))).toMatchObject({ status: "diagnostic-only", observedQuantityCount: drift ? 0 : 2 });
+    transport.assertAllRoutesUsed();
   });
 
   it("rejects stale finalized state and a changed confirmation hash", async () => {

@@ -1,0 +1,239 @@
+import { z } from "zod";
+import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
+import { sha256Hex } from "@shared/lib/sha256";
+import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
+import { CHAIN_META, resolveChainId } from "@shared/types/chain-identity";
+import { safetyScoreV9TransferDeploymentKey as deploymentKey } from "@shared/types/safety-score-v9-transfer-overlays";
+import { throwIfAborted } from "../abort";
+import { buildChainRpcs } from "../chain-registry";
+import { fetchTextWithRetry } from "../fetch-retry";
+import { tryParseJson } from "../json-parse";
+import type { SafetyScoreV9TransferMaterialityObservation } from "./transfer-materiality";
+import {
+  buildXautRepresentationGroupInventory, buildXautTransparencySource, XAUT0_ADAPTER_ADDRESS,
+  XAUT_ASSET_ID, XAUT_CANONICAL_ROUTE_ID, XAUT_DISCLOSURE_MAX_AGE_SEC, XAUT_SUPPLY_ATTRIBUTION_MAX_AGE_SEC,
+} from "./xaut-supply-attribution-contract";
+import {
+  parseXautEthereumDisclosure, parseXautTransparencyDisclosure, readXautLockMintState,
+  xautDisclosureRejection, xautReconciliationRejection,
+} from "./xaut-supply-observer";
+
+const GOLD_STATS_URL = "https://gold.tether.to/api/stats";
+const TENET_URL = "https://docs.tenet.network/api/deployments";
+const { observationMaxAgeSec, observationMaxSkewSec } = V9_CANDIDATE_POLICY_V1.policy.semantic.supplyAttribution;
+const RawTransparency = z.object({ data: z.object({ xaut: z.object({
+  currency_iso: z.literal("xaut"), id: z.unknown(), totaltokens_eth: z.unknown(),
+  reserve_balance_eth: z.unknown(), quarantined_eth: z.unknown(),
+}) }) });
+const GoldStats = z.strictObject({
+  success: z.literal(true),
+  data: z.object({
+    marketCap: z.number().positive(), barsCount: z.number().int().positive(), massKg: z.number().positive(),
+  }).strict(),
+});
+const TenetNetwork = z.object({
+  name: z.string().min(1),
+  chainId: z.number().int().positive().optional(),
+  lzEid: z.string().regex(/^[1-9]\d{0,9}$/).refine(value => Number(value) <= 0xffff_ffff).optional(),
+  isSource: z.boolean().optional(),
+  contracts: z.array(z.object({ name: z.string().min(1), address: z.string().min(1) })).min(1),
+});
+const TenetDeployments = z.object({
+  xaut0: z.strictObject({ native: z.array(TenetNetwork).min(2).max(64), legacyMesh: z.array(z.unknown()) }),
+});
+
+async function readSource(url: string, signal: AbortSignal) {
+  throwIfAborted(signal);
+  const result = await fetchTextWithRetry(url, { signal, redirect: "manual" }, 0, {
+    timeoutMs: 10_000, maxResponseBytes: 1_000_000, returnFinalResponse: true,
+  }).catch(() => null);
+  throwIfAborted(signal);
+  const text = result?.response.ok ? result.body : null;
+  return {
+    source: { url, httpStatus: result?.response.status ?? null, responseSha256: text === null ? null : sha256Hex(text) },
+    payload: tryParseJson(text),
+  };
+}
+
+function parseTenet(payload: unknown) {
+  const parsed = TenetDeployments.safeParse(payload);
+  if (!parsed.success) return null;
+  const { native, legacyMesh } = parsed.data.xaut0;
+  const rows = [];
+  const chains = new Set<string>();
+  const eids = new Set<string>();
+  for (const network of native) {
+    // Zero and Monad reuse BOTH EVM addresses. A token alone is never a deployment identity.
+    const { chainId, name, lzEid, contracts, isSource = false } = network;
+    const chain = chainId !== undefined ? resolveChainId(chainId) ?? `eip155:${chainId}`
+      : name === "HyperCore" ? "hyperliquid" : name === "TON" ? "ton" : name === "Solana" ? "solana" : null;
+    if (!chain || chains.has(chain) || (lzEid && eids.has(lzEid))) return null;
+    chains.add(chain);
+    if (lzEid) eids.add(lzEid);
+    const tokens = contracts.filter(row => row.name === (isSource ? "Source Token (XAUT)" : "Token"));
+    const adapters = contracts.filter(row => row.name === (isSource ? "OFT Adapter" : "OFT"));
+    if (tokens.length !== 1 || adapters.length !== (chain === "hyperliquid" ? 0 : 1)) return null;
+    const token = tokens[0]!.address;
+    const adapter = adapters[0]?.address ?? null;
+    if (chainId !== undefined && (!lzEid || !/^0x[\da-f]{40}$/i.test(token) ||
+      !adapter || !/^0x[\da-f]{40}$/i.test(adapter))) return null;
+    rows.push({ deploymentKey: deploymentKey(chain, token), name, chainId: chainId ?? null,
+      lzEid: lzEid ?? null, isSource, token, adapter });
+  }
+  return { rows, legacyMeshCount: legacyMesh.length };
+}
+
+function checkQuantity(rows: readonly SafetyScoreV9TransferMaterialityObservation[], decimals: number | null,
+  clockSec: number) {
+  if (rows.length !== 1) return rows.length ? "quantity-duplicate" : "quantity-missing";
+  const row = rows[0]!;
+  if (row.status !== "accepted") return "quantity-rejected";
+  if (typeof row.rawTokenUnits !== "string" || !/^(0|[1-9]\d*)$/.test(row.rawTokenUnits) ||
+      typeof row.blockNumber !== "string" || !/^(0|[1-9]\d*)$/.test(row.blockNumber) ||
+      row.observedAtSec === null || !Number.isSafeInteger(row.observedAtSec) || row.observedAtSec < 0) {
+    return "quantity-invalid";
+  }
+  if (decimals === null || row.decimals !== decimals) return "quantity-decimals-unverified";
+  const chain = row.deploymentKey.split(":")[0]!;
+  if (CHAIN_META[chain]?.type === "evm" && (!row.blockHash || !/^0x[0-9a-f]{64}$/.test(row.blockHash))) {
+    return "quantity-block-hash-invalid";
+  }
+  if (row.observedAtSec > clockSec) return "quantity-future";
+  if (clockSec - row.observedAtSec > observationMaxAgeSec) return "quantity-stale";
+  return null;
+}
+
+/** Diagnostic only. No fixed-input generation, aggregate or authority to create a partition. */
+export async function readAttributionEvidence(input: {
+  clockSec: number;
+  observations: readonly SafetyScoreV9TransferMaterialityObservation[];
+  signal: AbortSignal;
+}) {
+  const { clockSec, observations, signal } = input;
+  if (!Number.isSafeInteger(clockSec) || clockSec < 0) throw new Error("invalid-scoring-clock");
+  const blockers = new Set<string>();
+  const source = buildXautTransparencySource();
+  const tether = source && await readSource(source.url, signal);
+  const disclosure = parseXautTransparencyDisclosure(tether?.payload);
+  const disclosureIssue = !source ? "transparency-source-config-unavailable"
+    : !tether?.source.responseSha256 ? "transparency-source-unavailable"
+    : !disclosure ? "transparency-payload-invalid" : xautDisclosureRejection(disclosure, clockSec)?.rejectionCode ?? null;
+  if (disclosureIssue) blockers.add(disclosureIssue);
+  if (disclosure && disclosure.quarantinedRaw !== "0") blockers.add("transparency-liability-state-invalid");
+
+  // A second encoding in the same response can show inconsistency but cannot
+  // provide an independent clock or replace the configured disclosure.
+  const raw = RawTransparency.safeParse(tether?.payload).data?.data.xaut;
+  const mirror = raw ? parseXautEthereumDisclosure(raw.id, {
+    totalAuthorized: raw.totaltokens_eth, notIssued: raw.reserve_balance_eth, quarantined: raw.quarantined_eth,
+  }) : null;
+  const mirrorIssue = !mirror ? "raw-transparency-unavailable"
+    : !disclosure ? "formatted-transparency-unavailable"
+    : mirror.sourceTimestampSec !== disclosure.sourceTimestampSec ? "transparency-timestamp-mismatch"
+    : mirror.totalAuthorizedRaw !== disclosure.totalAuthorizedRaw || mirror.notIssuedRaw !== disclosure.notIssuedRaw ||
+      mirror.quarantinedRaw !== disclosure.quarantinedRaw ? "transparency-amount-mismatch" : null;
+  if (mirror && disclosure && mirrorIssue) blockers.add(mirrorIssue);
+
+  const gold = await readSource(GOLD_STATS_URL, signal);
+  const stats = GoldStats.safeParse(gold.payload);
+  const goldIssues = !gold.source.responseSha256 ? ["gold-stats-unavailable"]
+    : !stats.success ? ["gold-stats-payload-invalid"]
+    : ["gold-stats-no-observation-clock", "gold-stats-no-ethereum-liability-disclosure"];
+
+  const tenet = await readSource(TENET_URL, signal);
+  const registry = parseTenet(tenet.payload);
+  if (!registry) {
+    blockers.add(tenet.source.responseSha256 ? "tenet-payload-invalid" : "tenet-source-unavailable");
+  } else {
+    const origins = registry.rows.filter(row => row.isSource);
+    if (origins.length !== 1 || origins[0]!.deploymentKey !== XAUT_CANONICAL_ROUTE_ID ||
+        origins[0]!.adapter?.toLowerCase() !== XAUT0_ADAPTER_ADDRESS) blockers.add("tenet-lockbox-identity-mismatch");
+    if (registry.legacyMeshCount) blockers.add("tenet-legacy-mesh-unreviewed");
+  }
+
+  // Probe the existing hash-pinned reader independently, even on stale disclosures. Never
+  // feed that state back into the producer or use block time to renew issuer evidence.
+  const rpcOrigins = new Set<string>();
+  const pin = await readXautLockMintState({
+    scoringClockSec: clockSec, chainRpcs: buildChainRpcs(), signal,
+    peerEids: registry?.rows.flatMap(row => !row.isSource && row.chainId && row.lzEid ? [Number(row.lzEid)] : []),
+    beforeRequest(url) { rpcOrigins.add(new URL(url).origin); return true; },
+  }).catch(() => null);
+  throwIfAborted(signal);
+  const state = pin?.status === "observed" ? pin.state : null;
+  const lockboxIssue = !pin ? "chain-rpc-unavailable" : pin.status === "rejected" ? pin.rejectionCode : null;
+  if (lockboxIssue) blockers.add(lockboxIssue);
+  const comparison = state && source && disclosure && tether?.source.responseSha256 && disclosure.quarantinedRaw === "0"
+    ? xautReconciliationRejection({ ...state, disclosure: {
+        ...disclosure, sourceId: source.sourceId, sourceConfigDigest: source.configDigest,
+        responseSha256: tether.source.responseSha256,
+      } })?.rejectionCode ?? "matched" : null;
+  if (comparison && comparison !== "matched") blockers.add(comparison);
+
+  const inventory = buildXautRepresentationGroupInventory();
+  const contracts = WORKER_ACTIVE_META_BY_ID.get(XAUT_ASSET_ID)?.contracts ?? [];
+  if (!inventory) blockers.add("route-inventory-unavailable");
+  const routes = new Set([XAUT_CANONICAL_ROUTE_ID, ...(inventory?.routes.map(row => row.routeId) ?? [])]);
+  const catalog = new Map(contracts.map(row => [deploymentKey(row.chain, row.address), row.decimals]));
+  if (catalog.size !== contracts.length) blockers.add("duplicate-catalog-deployment");
+  const networks = new Map(registry?.rows.map(row => [row.deploymentKey, row]));
+  const keys = new Set([...routes, ...catalog.keys(), ...networks.keys(), ...observations.map(row => row.deploymentKey)]);
+  const deployments = [...keys].sort().map(key => {
+    const rows = observations.filter(row => row.deploymentKey === key);
+    const decimals = catalog.get(key) ?? null;
+    const issues = [];
+    if (!routes.has(key) || !catalog.has(key)) issues.push("unreviewed-deployment");
+    const network = networks.get(key);
+    if (registry && !network) issues.push("tenet-deployment-missing");
+    // Only the Ethereum side of an EVM pathway. Non-EVM bytes32 peers are not addresses.
+    let ethereumPeer = null;
+    if (network && !network.isSource && network.chainId && network.lzEid && pin?.status === "observed") {
+      ethereumPeer = pin.peers[Number(network.lzEid)] ?? null;
+      if (!ethereumPeer) issues.push("lockbox-peer-unavailable");
+      else if (ethereumPeer !== network.adapter?.toLowerCase()) issues.push("lockbox-peer-mismatch");
+    }
+    const directPin = key === XAUT_CANONICAL_ROUTE_ID && comparison === "matched" &&
+      decimals === state?.decimals && !rows.length ? state : null;
+    let quantityIssue: string | null = directPin ? null : checkQuantity(rows, decimals, clockSec);
+    const quantity = rows.length === 1 ? rows[0]! : null;
+    if (quantity && !quantityIssue && key === XAUT_CANONICAL_ROUTE_ID && state) {
+      if (quantity.blockNumber !== String(state.blockNumber) || quantity.blockHash !== state.blockHash ||
+          quantity.observedAtSec !== state.blockTimeSec) quantityIssue = "canonical-pin-mismatch";
+      else if (quantity.rawTokenUnits !== state.canonicalTotalSupplyRaw) quantityIssue = "canonical-quantity-mismatch";
+    }
+    if (quantityIssue) issues.push(quantityIssue);
+    for (const issue of issues) blockers.add(issue);
+    return { deploymentKey: key, decimals, tenet: network ?? null, ethereumPeer, issues,
+      quantitySource: directPin ? "lockbox-pin" : quantity ? "transfer-observation" : null,
+      maxAgeSec: directPin ? XAUT_SUPPLY_ATTRIBUTION_MAX_AGE_SEC : observationMaxAgeSec,
+      observedAtSec: directPin?.blockTimeSec ?? quantity?.observedAtSec ?? null,
+      blockNumber: directPin?.blockNumber.toString() ?? quantity?.blockNumber ?? null,
+      blockHash: directPin?.blockHash ?? quantity?.blockHash ?? null,
+      rawTokenUnits: quantityIssue ? null : directPin?.canonicalTotalSupplyRaw ?? quantity?.rawTokenUnits ?? null };
+  });
+  const clocks = deployments.flatMap(row => row.rawTokenUnits !== null && row.observedAtSec !== null ? [row.observedAtSec] : []);
+  const observedQuantityCount = clocks.length;
+  if (state) clocks.push(state.blockTimeSec);
+  if (clocks.length && Math.max(...clocks) - Math.min(...clocks) > observationMaxSkewSec) blockers.add("quantity-clock-skew");
+
+  // Receipt balances can overlap across HyperCore/HyperEVM. Never sum them into
+  // liabilities or classify a residual as in-flight without a message census.
+  blockers.add("destination-overlap-and-in-flight-unverified");
+  return {
+    assetId: XAUT_ASSET_ID, clockSec, status: "diagnostic-only", blockers: [...blockers],
+    sources: {
+      transparency: { ...tether?.source, observedAtSec: disclosure?.sourceTimestampSec ?? null,
+        maxAgeSec: XAUT_DISCLOSURE_MAX_AGE_SEC, rejection: disclosureIssue, disclosure,
+        rawMirror: { disclosure: mirror, issue: mirrorIssue },
+        disclosedLiabilityRaw: disclosure ? String(BigInt(disclosure.totalAuthorizedRaw) - BigInt(disclosure.notIssuedRaw)) : null },
+      goldStats: { ...gold.source, observedAtSec: null, data: stats.success ? stats.data.data : null, blockers: goldIssues },
+      tenet: { ...tenet.source, observedAtSec: null, networkCount: registry?.rows.length ?? null,
+        legacyMeshCount: registry?.legacyMeshCount ?? null },
+      lockbox: { rpcOrigins: [...rpcOrigins], rejection: lockboxIssue,
+        observedAtSec: pin?.status === "rejected" ? pin.rejectedSourceObservedAtSec : state?.blockTimeSec ?? null,
+        maxAgeSec: XAUT_SUPPLY_ATTRIBUTION_MAX_AGE_SEC, state, identityAndLiabilityComparison: comparison },
+    },
+    routeInventoryDigest: inventory?.digest ?? null, observationMaxAgeSec, observationMaxSkewSec,
+    observedQuantityCount, deployments,
+  };
+}
