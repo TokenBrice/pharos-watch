@@ -815,12 +815,14 @@ describe("JPMorgan exact-class NAV publisher", () => {
       .replace("**Fund Name**", "**Product name**")
       .replace("- **Ticker**", "- **Ticker Symbol**: JLTXX\n- **Ticker**");
     expect(parseJpmorganNav(snapshot, dealingAt)).toEqual(parseJpmorganNav(publisher, dealingAt));
-    expect(() => parseJpmorganNav(snapshot.replace("**Product name**: JPMorgan", "**Product name**: Other"), dealingAt)).toThrow(/identity/);
-    expect(() => parseJpmorganNav(snapshot.replace("**Product name**", "**Title**"), dealingAt)).toThrow(/missing/);
+    for (const [from, to, error] of [
+      ["Product name**: JPMorgan", "Product name**: Other", /identity/],
+      ["Product name", "Title", /missing/],
+      ["Symbol**: JLTXX", "Symbol**: MONY", /identity/],
+      ["- **Ticker**: JLTXX", "", /missing/],
+    ] as const) expect(() => parseJpmorganNav(snapshot.replace(from, to), dealingAt)).toThrow(error);
     expect(() => parseJpmorganNav(snapshot + "- **Fund Name**: Other\n", dealingAt)).toThrow(/conflicting/);
     expect(() => parseJpmorganNav(publisher + "- **Product name**:\n", dealingAt)).toThrow(/schema/);
-    expect(() => parseJpmorganNav(snapshot.replace("Symbol**: JLTXX", "Symbol**: MONY"), dealingAt)).toThrow(/identity/);
-    expect(() => parseJpmorganNav(snapshot.replace("- **Ticker**: JLTXX", ""), dealingAt)).toThrow(/missing/);
   });
 
   it("keeps issuer class assets diagnostic and uses the dealing date rather than the render clock", () => {

@@ -38,7 +38,7 @@ vi.mock("../yield-sync/state", async (importOriginal) => {
 import { YIELD_POOL_MAP } from "../../lib/yield-config/yield-config-pools";
 import { YIELD_VARIANT_MAP } from "../../lib/yield-config/yield-config-variants";
 import { resolveTrackedYieldSources } from "../yield-sync/resolve-observations";
-import { baseEvaluationInput, resolvedYield } from "./yield-evaluation.test-support";
+import { baseEvaluationInput, morphoVaultResponses, resolvedYield } from "./yield-evaluation.test-support";
 import { makeDlYieldPool } from "./yield-resolve.test-support";
 import type { DlPool } from "../yield-sync/types";
 import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
@@ -124,27 +124,10 @@ describe("tracked holder source contracts", () => {
     const { startSec } = baseEvaluationInput();
     const observedAt = startSec - 60;
     const usdc = "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48";
-    const baseUrl = `https://api.morpho.org/v0/vaults-v1/1:${vaultAddress}`;
-    const priceUrl = `https://api.morpho.org/v0/tokens/1:${usdc.toLowerCase()}/price`;
     const fetchSource = vi.spyOn(fetchRetry, "fetchJsonWithRetry");
-    const mockRest = (overrides: { vault?: unknown; state?: unknown; history?: unknown; price?: unknown } = {}) => {
-      const vault = overrides.vault ?? {
-        data: { chain_id: 1, address: vaultAddress.toUpperCase().replace("0X", "0x"), fee_wad: "50000000000000000", asset: { address: usdc, decimals: 6 } },
-      };
-      const state = overrides.state ?? { data: { chain_id: 1, address: vaultAddress, total_assets: "16733458593643" } };
-      const history = overrides.history ?? {
-        params: { chain_id: "1", vault_address: vaultAddress },
-        data: [{ timestamp: observedAt - 3600, apy: 0.025 }, { timestamp: observedAt, apy: 0.03 }],
-      };
-      const price = overrides.price ?? { data: { chain_id: 1, address: usdc, price: 0.99993280325, timestamp: String(observedAt) } };
-      fetchSource.mockImplementation(async (url) => {
-        if (url === baseUrl) return { response: new Response("{}"), body: vault };
-        if (url === `${baseUrl}/state`) return { response: new Response("{}"), body: state };
-        if (url === `${baseUrl}/apy/history?lookback=six_hours`) return { response: new Response("{}"), body: history };
-        if (url === priceUrl) return { response: new Response("{}"), body: price };
-        throw new Error(`Unexpected Morpho URL: ${url}`);
-      });
-    };
+    const mockRest = (overrides = {}) => fetchSource.mockImplementation(
+      morphoVaultResponses(vaultAddress, usdc, observedAt, overrides),
+    );
     const { db, sqlite } = createLatestSchemaSqlite();
     try {
       const onOutcome = vi.fn();

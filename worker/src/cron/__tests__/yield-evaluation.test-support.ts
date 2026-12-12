@@ -84,3 +84,28 @@ export function resolvedYield(overrides: Partial<ResolvedYield>): ResolvedYield 
     ...overrides,
   };
 }
+
+export function morphoVaultResponses(
+  address: string, usdc: string, timestamp: number,
+  overrides: { vault?: unknown; state?: unknown; history?: unknown; price?: unknown },
+) {
+  const base = "https://api.morpho.org/v0";
+  const vault = `${base}/vaults-v1/1:${address}`;
+  const bodies = new Map<string, unknown>([
+    [vault, overrides.vault ?? {
+      data: { chain_id: 1, address: address.toUpperCase().replace("0X", "0x"), fee_wad: "50000000000000000", asset: { address: usdc, decimals: 6 } },
+    }],
+    [`${vault}/state`, overrides.state ?? { data: { chain_id: 1, address, total_assets: "16733458593643" } }],
+    [`${vault}/apy/history?lookback=six_hours`, overrides.history ?? {
+      params: { chain_id: "1", vault_address: address },
+      data: [{ timestamp: timestamp - 3600, apy: 0.025 }, { timestamp, apy: 0.03 }],
+    }],
+    [`${base}/tokens/1:${usdc.toLowerCase()}/price`, overrides.price ?? {
+      data: { chain_id: 1, address: usdc, price: 0.99993280325, timestamp: String(timestamp) },
+    }],
+  ]);
+  return async (url: string) => {
+    if (!bodies.has(url)) throw new Error(`Unexpected Morpho URL: ${url}`);
+    return { response: new Response("{}"), body: bodies.get(url) };
+  };
+}

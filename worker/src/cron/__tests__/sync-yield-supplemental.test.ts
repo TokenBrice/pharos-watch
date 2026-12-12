@@ -343,39 +343,24 @@ describe("syncYieldSupplemental", () => {
       }));
     });
 
-    it("identifies a shared reserve cooldown without renewing stale Morpho evidence", async () => {
-      const key = getYieldSupplementalFamilyCacheKey("morpho");
-      const backoff = {
-        origin: "reserve-adapter", source: "retry-after", reason: MORPHO_RATE_LIMIT_BACKOFF_REASON,
-        recordedAtSec: START_SEC - 600, backoffUntilSec: activeBackoffUntilSec,
-      };
-      vi.mocked(getCaches).mockResolvedValue(new Map([
-        [key, familyRow(START_SEC - 9 * 3600)],
-        [getYieldSupplementalFamilyBackoffCacheKey("morpho"), {
-          value: JSON.stringify(backoff), updatedAt: backoff.recordedAtSec,
-        }],
-      ]));
-      const { result, meta } = await runSync();
-      expect(fetchMorphoVaultSources).not.toHaveBeenCalled();
-      expect(hasNewerWrite(key)).toBe(false);
-      expect(result.status).toBe("degraded");
-      expect(meta).toMatchObject({ morphoBackoff: backoff, degradedFamilies: ["morpho"] });
-    });
-
     it.each([
       ["pendle", 49 * 3600, "x-ratelimit-weekly-reset", PENDLE_RATE_LIMIT_BACKOFF_REASON],
       ["morpho", 9 * 3600, "retry-after", MORPHO_RATE_LIMIT_BACKOFF_REASON],
     ] as const)("degrades %s when stale row waits out backoff", async (family, ageSec, source, reason) => {
+      const key = getYieldSupplementalFamilyCacheKey(family);
+      const origin = family === "morpho" ? { origin: "reserve-adapter" } : {};
+      const backoff = { ...origin, reason, source, recordedAtSec: START_SEC, backoffUntilSec: activeBackoffUntilSec };
       vi.mocked(getCaches).mockResolvedValue(new Map([
-        [getYieldSupplementalFamilyCacheKey(family), familyRow(START_SEC - ageSec)],
-        [getYieldSupplementalFamilyBackoffCacheKey(family), backoffRow(activeBackoffUntilSec, source, START_SEC, family)],
+        [key, familyRow(START_SEC - ageSec)],
+        [getYieldSupplementalFamilyBackoffCacheKey(family), { value: JSON.stringify(backoff), updatedAt: START_SEC }],
       ]));
       mockHealthyBeefy();
       const { result, meta } = await runSync();
       expect(fetcher(family)).not.toHaveBeenCalled();
       expect(result.status).toBe("degraded");
+      expect(hasNewerWrite(key)).toBe(false);
       expect(meta).toMatchObject({
-        [`${family}Backoff`]: { source, recordedAtSec: START_SEC, backoffUntilSec: activeBackoffUntilSec },
+        [`${family}Backoff`]: backoff,
         familyCacheResults: { [family]: "retained-previous" },
         degradedFamilies: [family], degradedFamilyReasons: { [family]: reason },
       });

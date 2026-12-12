@@ -25,6 +25,8 @@ import { runShortLivedPriceRefresh } from "../sync-stablecoins/price-short-lived
 import { mockFetch } from "@shared/test-utils/mock-fetch";
 import { makePeggedAsset } from "../sync-stablecoins/__tests__/_fixtures";
 
+const usdtAddress = "0xdac17f958d2ee523a2206206994597c13d831ec7";
+const usdtKey = `ethereum:${usdtAddress}`;
 const fixtures = createLatestSchemaFixtureTracker();
 afterEach(() => { fixtures.closeAll(); vi.useRealTimers(); });
 describe("enrichMissingPrices", () => {
@@ -60,7 +62,7 @@ describe("enrichMissingPrices", () => {
   });
 
   it.each([
-    ["EVM bare address", makePeggedAsset({ price: 0, address: "0xdac17f958d2ee523a2206206994597c13d831ec7" }), "coins.llama.fi/prices", "ethereum:0xdac17f958d2ee523a2206206994597c13d831ec7", 1.0, "USDT", true],
+    ["EVM bare address", makePeggedAsset({ price: 0, address: usdtAddress }), "coins.llama.fi/prices", usdtKey, 1.0, "USDT", true],
     ["EVM tracked casing", makePeggedAsset({ id: "usg-tangent", name: "Tangent USD", symbol: "USG", price: 0 }), "coins.llama.fi/prices/current/ethereum:0xb1c2db5d6ca03fce73dbd304d320bf76c55ae1b1", "ethereum:0xb1c2db5d6ca03fce73dbd304d320bf76c55ae1b1", 0.9994, "USG", true],
     ["Sui Move metadata", makePeggedAsset({ id: "ausd-agora", name: "Agora Dollar", symbol: "AUSD", price: 0 }), "sui:0x2053d08c1e2bd02791056171aab0fd12bd7cd7efad2ab8f6b9c8902f14df2ff2::ausd::AUSD", "sui:0x2053d08c1e2bd02791056171aab0fd12bd7cd7efad2ab8f6b9c8902f14df2ff2::ausd::AUSD", 1.0002, "AUSD", false],
     ["Sui explicit Move ID", makePeggedAsset({ id: "sui-usdt-test", name: "Sui USDT", price: 0, address: "sui:0x375f70cf2ae4c00bf37117d0c85a2c71545e6ee05c4a5c7d282cd66a4504b068::usdt::USDT" }), "sui:0x375f70cf2ae4c00bf37117d0c85a2c71545e6ee05c4a5c7d282cd66a4504b068::usdt::USDT", "sui:0x375f70cf2ae4c00bf37117d0c85a2c71545e6ee05c4a5c7d282cd66a4504b068::usdt::USDT", 0.9998, "USDT", false],
@@ -239,7 +241,7 @@ describe("enrichMissingPrices", () => {
     const assets: PeggedAsset[] = [
       makePeggedAsset({
         price: 0,
-        address: "0xdac17f958d2ee523a2206206994597c13d831ec7",
+        address: usdtAddress,
         geckoId: "tether",
       }),
     ];
@@ -319,7 +321,7 @@ describe("enrichMissingPrices", () => {
               symbol: "CJPY",
             },
             quoteToken: {
-              address: "0xdac17f958d2ee523a2206206994597c13d831ec7",
+              address: usdtAddress,
               name: "Tether USD",
               symbol: "USDT",
             },
@@ -509,7 +511,7 @@ describe("bounded DefiLlama contract batches", () => {
   it("shares the eight-batch cap with alternate deployment lookups", async () => {
     const assets = cohort(1_100);
     assets.push(makePeggedAsset({ id: "usdt-tether", symbol: "USDT", price: null,
-      address: "ethereum:0xdac17f958d2ee523a2206206994597c13d831ec7" }));
+      address: usdtKey }));
     const urls: string[] = [];
     installFetch((url) => { urls.push(url); return quoteResponse(url); });
     const result = await runDlContractPasses(assets, undefined);
@@ -668,7 +670,7 @@ describe("enrichMissingPrices", () => {
     const assets: PeggedAsset[] = [
       makePeggedAsset({
         price: 0,
-        address: "0xdac17f958d2ee523a2206206994597c13d831ec7",
+        address: usdtAddress,
       }),
     ];
 
@@ -677,7 +679,7 @@ describe("enrichMissingPrices", () => {
         match: "coins.llama.fi/prices",
         body: {
           coins: {
-            "ethereum:0xdac17f958d2ee523a2206206994597c13d831ec7": quote,
+            [usdtKey]: quote,
           },
         },
       },
@@ -729,7 +731,7 @@ describe("enrichMissingPrices", () => {
     ];
     mockFetch([{ match: "coins.llama.fi/prices", body: { coins: {
       "ethereum:0x1111111111111111111111111111111111111111": dlQuote(placeholder, "NUSD", { timestamp: now - 60 }),
-      "ethereum:0xdac17f958d2ee523a2206206994597c13d831ec7": dlQuote(placeholder, "USDT", { timestamp: now - 60 }),
+      [usdtKey]: dlQuote(placeholder, "USDT", { timestamp: now - 60 }),
     } } }]);
     const result = await runDlContractPasses(assets, undefined);
     expect(assets.map((asset) => asset.price)).toEqual([null, null]);
@@ -749,7 +751,7 @@ describe("enrichMissingPrices", () => {
     const assets: PeggedAsset[] = [
       makePeggedAsset({
         price: 0,
-        address: "0xdac17f958d2ee523a2206206994597c13d831ec7",
+        address: usdtAddress,
       }),
     ];
 
@@ -758,7 +760,7 @@ describe("enrichMissingPrices", () => {
         match: "coins.llama.fi/prices",
         body: {
           coins: {
-            "ethereum:0xdac17f958d2ee523a2206206994597c13d831ec7": { price: "1.0" },
+            [usdtKey]: { price: "1.0" },
           },
         },
       },
@@ -790,7 +792,7 @@ describe("enrichMissingPrices", () => {
       },
     ]);
     const assets: PeggedAsset[] = [
-      makePeggedAsset({ price: 0, address: "0xdac17f958d2ee523a2206206994597c13d831ec7" }),
+      makePeggedAsset({ price: 0, address: usdtAddress }),
     ];
 
     mockFetch([
@@ -798,7 +800,7 @@ describe("enrichMissingPrices", () => {
         match: "coins.llama.fi/prices",
         body: {
           coins: {
-            "ethereum:0xdac17f958d2ee523a2206206994597c13d831ec7": dlQuote(1, "USDT"),
+            [usdtKey]: dlQuote(1, "USDT"),
             "ethereum:0xbad": { price: "1.0" },
           },
         },
@@ -843,7 +845,7 @@ describe("enrichMissingPrices", () => {
     const assets: PeggedAsset[] = [
       makePeggedAsset({
         price: 0,
-        address: "0xdac17f958d2ee523a2206206994597c13d831ec7",
+        address: usdtAddress,
       }),
     ];
 
@@ -868,7 +870,7 @@ describe("enrichMissingPrices", () => {
     const assets: PeggedAsset[] = [
       makePeggedAsset({
         price: 0,
-        address: "0xdac17f958d2ee523a2206206994597c13d831ec7",
+        address: usdtAddress,
       }),
     ];
 
