@@ -296,6 +296,13 @@ describe("Safety Score v9 authored incident-review identity", () => {
     return runtimeReview({ kind: "issuer-surface", coveredRoutes: [...routeIds] }, { reviewId: "issuer-review" });
   }
 
+  it("rejects ambiguous control identities before routing incident evidence", () => {
+    for (const fields of [{}, { controlId: "*" }, { controlIds: ["lane"] }, { routeId: ROUTE_A, controlIds: ["*"] },
+      { routeId: ROUTE_A, controlId: "lane", controlIds: ["lane"] }]) {
+      expect(() => runtimeReview({ kind: "control", ...fields })).toThrow(/authored|aggregate/i);
+    }
+  });
+
   it("matches authored identity across digest churn", () => {
     const review = runtimeReview({ kind: "control", routeId: ROUTE_A, controlIds: ["lane-route"] });
     const first = authored(bridgeRow(ROUTE_A, "bridge-meta:fixture:digest-one"), { id: "lane-route" });

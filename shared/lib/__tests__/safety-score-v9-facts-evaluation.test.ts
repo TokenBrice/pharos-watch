@@ -864,6 +864,28 @@ describe("Safety Score v9 fact evaluation", () => {
     }
   });
 
+  it("locates a shared local upgrade authority on its own measured deployment", () => {
+    const { input, assets } = commonDomainFixture();
+    for (const asset of assets) {
+      asset.assetIssuerKey = `issuer:${asset.assetId}`;
+      asset.dependencies.edges = asset.dependencies.edges.filter(edge => edge.pathKind !== "serial-dependency");
+      const root = asset.controls.find(c => c.controlKey === "control:admin")!;
+      asset.controls.push({
+        ...root, controlKey: "control:local", deploymentKey: "ethereum:local", scope: "deployment",
+        economicLossScope: "deployment", materialSupplyShare: 0.6, claimImpairment: "unbounded",
+        failureDomains: [{ kind: "upgrade-control", key: "local-platform" }],
+      });
+      asset.supply.chainDistribution!.chains = [{ chainId: "ethereum", supplyShare: 1, supplyUsd: 10_000_000 }];
+      Object.assign(asset.supply, {
+        selectedBridgeRoutes: [bridgeSupplyRow("ethereum:local", 0.6), bridgeSupplyRow("ethereum:other", 0.4)],
+        selectedRouteSupplyShare: 1, unreviewedRouteSupplyShare: 0, unknownRouteSupplyShare: 0,
+      });
+    }
+    expect(depSignal(evalInput(input), "alpha", "upgrade-control:local-platform")).toMatchObject({
+      economicLossScope: "deployment", materialSharePct: 60, holdingSlices: [{ key: "ethereum:local", share: 0.6 }],
+    });
+  });
+
   it("keeps a shared upgrade-control ceiling adverse when one member is bounded-unknown", () => {
     const run = (boundedUnknownAssetId: string | null) => {
       const input = coreFixture();

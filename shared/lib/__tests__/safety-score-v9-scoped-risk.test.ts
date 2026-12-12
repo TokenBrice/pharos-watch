@@ -375,6 +375,11 @@ describe("Safety Score v9 scoped risk", () => {
     expect(() => resolveV9ScopedRisk(80, [deployment({ failureDomainKeys: [] })])).toThrow(/failure domain/);
     const row = { key: "a", share: 0.1 };
     expect(() => resolveV9ScopedRisk(80, [deployment({ holdingSlices: [row, row] })])).toThrow(/holding slice/);
+    expect(() => resolveV9ScopedRisk(80, [deployment({ exposureShare: 0.09, holdingSlices: [row] })])).toThrow(/exceed exposure/);
+    const separate = ["a", "b"].map((key) => deployment({
+      signalKey: key, exposureKey: key, exposureShare: 0.6, holdingSlices: [{ key, share: 0.6 }],
+    }));
+    expect(() => resolveV9ScopedRisk(80, separate)).toThrow(/partition exceeds supply/);
   });
 
   it("does not penalize zero exposure or reward quality above the base", () => {

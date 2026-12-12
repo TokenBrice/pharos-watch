@@ -7,6 +7,7 @@ import {
   projectV9ExitEvaluationRoute,
   selectV9ExitCirculatingUsd,
   resolveV9DistinctExitCapacity,
+  resolveV9ExitCapacityAtRequest,
   selectV9ExitStressRequest,
   type V9ExitEvaluationRoute,
 } from "../safety-score-v9/exit";
@@ -324,6 +325,14 @@ describe("evaluateV9Exit", () => {
       expect(result.routes).toHaveLength(1);
     },
   );
+
+  it("distinguishes a cost rejection from contradictory depth on a larger request", () => {
+    const request = stressReq(20_000_000);
+    const small = pt(100_000, 100_000);
+    const larger = pt(25_000_000, 0);
+    expect(resolveV9ExitCapacityAtRequest([larger, small], request)).toBeNull();
+    expect(resolveV9ExitCapacityAtRequest([{ ...larger, executionCostBps: 201 }, small], request)?.executableUsd).toBe(100_000);
+  });
 
   it("lets a complete 1:1 redemption route support a strong exit score despite absent DEX depth", () => {
     const result = evalRoutes([route()]);
@@ -1113,6 +1122,9 @@ describe("bounded settlement subfactors", () => {
       },
     };
     const projectedPhysical = projectV9ExitEvaluationRoute(basePhysical);
+    expect(projectV9ExitEvaluationRoute({ ...basePhysical, holderAccess: "issuer-only" })).toMatchObject({
+      access: "manual", holderEligibility: "issuer-discretionary",
+    });
     expect(projectedPhysical).toMatchObject({ applicability: "not-applicable", outputResolved: false });
     const reqMissing = gap("U", "req-cap").status;
     expect(projectV9ExitEvaluationRoute({ ...basePhysical, status: reqMissing, output: { ...basePhysical.output, kind: "fiat", sameNotionalEligible: undefined } }).applicability).toBe("required");

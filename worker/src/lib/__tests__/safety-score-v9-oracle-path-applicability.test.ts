@@ -174,6 +174,10 @@ describe("lapsed oracle reviews", () => {
     expect(() => compile({ reviewedAt: "1972-01-01" })).toThrow(/later than the scoring clock/);
     meta.variantKind = "savings-passthrough";
     expect(compile({}).lapsedAdverseTier).toBeUndefined();
+    const paths = [path("rate", "top-level-only", morphoCore)];
+    expect(compile({ paths }).lapsedAdverseTier).toBeUndefined();
+    paths[0]!.pricingAuthority = "external-price";
+    expect(compile({ paths }).lapsedAdverseTier).toBe(profile.tier);
   });
 
   it("keeps a current fund NAV independent of a stale liquidation disposition", () => {
