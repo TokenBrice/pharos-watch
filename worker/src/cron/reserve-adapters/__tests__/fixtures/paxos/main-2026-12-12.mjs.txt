@@ -1,0 +1,3 @@
+<!-- captured-at: 2026-12-12T03:02:02Z -->
+// source: https://framerusercontent.com/sites/3LisDBBNdK504GXe51PoGF/script_main.Q7iOimmU.mjs; manually-trimmed: USDG route and adjacent PYUSD route
+const routes={BuO3LtZ2v:{elements:{g6Igd2wrG:`usdg-attestations-1`,RDv9YGVUf:`usdg-attestations`,rulGUbaCC:`reports`,vnjNTeZwI:`usdg-attestations-2`,VOcPt29Oc:`usdg-attestations-3`},page:O(()=>import(`./VCnptFUDJ9zC1XGhKVLaHKgjVwd_uoajx8isWFtlaF0.lNs2fJje.mjs`)),path:`/transparency/usdg`},ssmAcGGJV:{elements:{iinAgiJwN:`reports`,VxLqbNv3q:`usdg-attestations-1`,Wg4osRWY7:`usdg-attestations`,xVwPsS0Hf:`usdg-attestations-2`},page:O(()=>import(`./SAVHUiEw0HPq6DH05ipqb0NsQ55rBrp9DKKYEGwJw58.C6CF9N8S.mjs`)),path:`/transparency/pyusd`}};

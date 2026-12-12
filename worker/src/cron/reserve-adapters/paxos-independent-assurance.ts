@@ -118,15 +118,12 @@ const PAXOS_PRODUCTS: Partial<Record<PaxosProduct, { binding: PaxosProductBindin
     },
   },
   USDG: {
-    // Reviewed 2026-10-24: September 2026 y397A2bek / MyKpGtOFv / LghKhDIKj
-    // overrides all select SKxH..., examined September 17 and 30, signed October 23.
-    // Reviewed 2026-11-04: script_main.JHWnvNrQ -> DIAUvcXOB9nOYLw3a2fyfs-NJgh1Sht8DtgV4mAgIZY.adp0H3P0.mjs; same report asset.
-    // Reviewed 2026-12-08: script_main.wa79stHA -> pT8AlYCZoInyP9KV6PbItdUTMjmgkVkLRwzQ5IziDpw.B7vJkjpc.mjs;
-    // same 24 archived PDFs, none newer.
+    // Reviewed 2026-12-12: script_main.Q7iOimmU -> VCnptFUDJ9zC1XGhKVLaHKgjVwd_uoajx8isWFtlaF0.lNs2fJje.mjs
+    // adds only the October 30 KPMG report (4NMxaHYuJDy57R5ExgOA8MKNBTk.pdf).
     binding: {
       siteOrigin: PAXOS_FRAMER_SITE_ORIGIN,
       routePath: "/transparency/usdg",
-      pageModuleId: "pT8AlYCZoInyP9KV6PbItdUTMjmgkVkLRwzQ5IziDpw",
+      pageModuleId: "VCnptFUDJ9zC1XGhKVLaHKgjVwd_uoajx8isWFtlaF0",
       reviewedReportAssetIds: PAXOS_REVIEWED_REPORT_ARCHIVE.USDG,
     },
     profile: {

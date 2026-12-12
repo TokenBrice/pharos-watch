@@ -4,7 +4,7 @@ import type { LiveReserveAdapterParamsByKey } from "@shared/lib/live-reserve-ada
  * Framer asset IDs (`https://framerusercontent.com/assets/<id>.pdf`) of every
  * report the product page offered when its reviewed manifest was admitted,
  * captured 2026-10-24 (PAXG/PYUSD/USDP September 30 reports added 2026-10-27;
- * October 30 reports added 2026-12-01). A page entry outside this set is a
+ * October 30 reports added 2026-12-01 for those products and 2026-12-12 for USDG). A page entry outside this set is a
  * newer unreviewed report. When a manifest advances, add the newly reviewed
  * asset IDs here.
  */
@@ -66,7 +66,7 @@ export const PAXOS_REVIEWED_REPORT_ARCHIVE = {
   ],
   USDG: [
     "09o6oGvVPtVJce6B8CYd9GfwdIQ", "19usPDzwrjsVoGHCCIEqP2pWC60", "1a5XGyUwTIlbKBRTgM5wPvwIo8",
-    "1juvrsIQxQq8WHTEiM8uq0VGqA", "78hWcZJyexNRoFu8bSJuQWR6yo", "855IAHszmVZOTGBEqdUnsvoelq8",
+    "1juvrsIQxQq8WHTEiM8uq0VGqA", "4NMxaHYuJDy57R5ExgOA8MKNBTk", "78hWcZJyexNRoFu8bSJuQWR6yo", "855IAHszmVZOTGBEqdUnsvoelq8",
     "IJR7RhuqfckbBnl7fVubmqrnc", "SKxHUTNlo82s3Rrqw0ZL09z2vc", "SYphIxdrMrJDZbAUxvuXLHoW58",
     "SaanWmOkdIH11mh5SiSZwKQFwM8", "TGgzsF0oX4wwUEatNAlUkB18P2Q", "U6CdEPIqt3a6rt4lA2aNl149M",
     "Xn1UQwAte85FnsDveIMX0n1qtVM", "aGz5Rm6q7lLMp4npnB2X3oaVEgg", "bXg8txy2JhkmAnK77PqWdZlKs40",
