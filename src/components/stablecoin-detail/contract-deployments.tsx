@@ -41,6 +41,7 @@ type ContractRowVariant = "compact" | "detail" | "labeled";
  * grids, so a coin with more deployments never leaves an orphan tile.
  */
 const CONTRACT_PREVIEW_COUNT = 12;
+const RAIL_PREVIEW_COUNT = 4;
 
 /**
  * A last tile alone on its row spans it instead of leaving blank cells, per
@@ -74,33 +75,7 @@ export function ContractDeployments({
   compact?: boolean;
 }) {
   const [openContractKey, setOpenContractKey] = useState<string | null>(null);
-  // Rail searchable modal state (replaces inline expansion that blew out rail height on multi-chain coins).
-  const [modalOpen, setModalOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
-  // Keyed by chain+address: some coins deploy twice on one chain, and a
-  // chain-only key would flash the copied check on both rows.
-  const [copiedContract, setCopiedContract] = useState<string | null>(null);
-  const copyResetTimer = useRef<ReturnType<typeof setTimeout>>(null);
-
-  const normalizedSearch = searchQuery.trim().toLowerCase();
-  const filteredContracts = useMemo(() => {
-    if (!normalizedSearch) return contracts;
-    return contracts.filter((contract) => {
-      const chainName = (CHAIN_META[contract.chain]?.name ?? contract.chain).toLowerCase();
-      return (
-        chainName.includes(normalizedSearch)
-        || contract.chain.toLowerCase().includes(normalizedSearch)
-        || contract.address.toLowerCase().includes(normalizedSearch)
-      );
-    });
-  }, [contracts, normalizedSearch]);
-
-  useEffect(
-    () => () => {
-      if (copyResetTimer.current) clearTimeout(copyResetTimer.current);
-    },
-    [],
-  );
+  const { copiedContract, copyContractAddress, feedback, resetCopy } = useContractCopy(coinId);
 
   if (contracts.length === 0) return null;
 
@@ -113,28 +88,28 @@ export function ContractDeployments({
   // recognition fails past the top-10 chain logos, and two chains can share a
   // logo (HyperEVM, Hyperliquid L1). The in-flow card's closed fold carries
   // the complete recorded list.
-  const desktopContractsPreview = contracts.slice(0, compact ? 4 : CONTRACT_PREVIEW_COUNT);
+  const desktopContractsPreview = contracts.slice(0, compact ? RAIL_PREVIEW_COUNT : CONTRACT_PREVIEW_COUNT);
   const hiddenDesktopContractCount = Math.max(contracts.length - desktopContractsPreview.length, 0);
 
   const openContract = contracts.find((contract) => getContractKey(contract) === openContractKey) ?? null;
   const quickCopyContract = openContract ?? contracts[0] ?? null;
 
-  async function copyContractAddress(chain: string, address: string) {
-    const result = await copyText(address);
-    if (!result.ok) return;
-    trackEvent("contract_copied", { coin_id: coinId, chain });
-    setCopiedContract(`${chain}:${address}`);
-    if (copyResetTimer.current) clearTimeout(copyResetTimer.current);
-    copyResetTimer.current = setTimeout(() => setCopiedContract(null), 2000);
-  }
+  // Radix mounts the filter, full result rows and their feedback only while open.
+  const searchDialog = contracts.length > RAIL_PREVIEW_COUNT ? (
+    <DialogContent className="grid-cols-1 gap-3 p-4 sm:max-w-xl sm:p-6">
+      <DialogHeader className="pr-9 text-left">
+        <DialogTitle>
+          {coinSymbol ? `${coinSymbol} contract deployments` : "Contract deployments"} ({contracts.length})
+        </DialogTitle>
+        <DialogDescription>Filter by chain name or contract address.</DialogDescription>
+      </DialogHeader>
+      <ContractSearch coinId={coinId} contracts={contracts} />
+    </DialogContent>
+  ) : null;
 
   if (compact) {
-    const handleModalOpenChange = (nextOpen: boolean) => {
-      setModalOpen(nextOpen);
-      if (!nextOpen) setSearchQuery("");
-    };
     return (
-      <Dialog open={modalOpen} onOpenChange={handleModalOpenChange}>
+      <Dialog onOpenChange={resetCopy}>
         <section
           // The in-flow instance owns `#contracts` but is xl:hidden;
           // the passport strip's hash jump falls back to this visible twin.
@@ -179,6 +154,7 @@ export function ContractDeployments({
                 onCopy={copyContractAddress}
               />
             ))}
+            {feedback}
             {hiddenDesktopContractCount > 0 ? (
               <DialogTrigger asChild>
                 <button
@@ -192,48 +168,7 @@ export function ContractDeployments({
             ) : null}
           </div>
         </section>
-        {hiddenDesktopContractCount > 0 ? (
-          <DialogContent className="sm:max-w-xl">
-            <DialogHeader>
-              <DialogTitle>
-                {coinSymbol ? `${coinSymbol} contract deployments` : "Contract deployments"} ({contracts.length})
-              </DialogTitle>
-              <DialogDescription>
-                Filter by chain name or contract address. Copy an address or inspect it on its block explorer.
-              </DialogDescription>
-            </DialogHeader>
-            <div className="relative">
-              <Search
-                aria-hidden="true"
-                className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-              />
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(event) => setSearchQuery(event.target.value)}
-                placeholder="Search chains or addresses…"
-                aria-label="Filter contract deployments"
-                className="pharos-focus-ring h-10 w-full rounded-md border border-border bg-background pr-3 pl-9 text-sm text-foreground placeholder:text-muted-foreground"
-              />
-            </div>
-            <div className="max-h-[55vh] space-y-1.5 overflow-y-auto pr-1">
-              {filteredContracts.length > 0 ? (
-                filteredContracts.map((contract) => (
-                  <CompactContractRow
-                    key={`${contract.chain}-${contract.address}`}
-                    contract={contract}
-                    copied={copiedContract === `${contract.chain}:${contract.address}`}
-                    onCopy={copyContractAddress}
-                  />
-                ))
-              ) : (
-                <p className="py-6 text-center text-sm text-muted-foreground">
-                  No deployments matching &ldquo;{searchQuery.trim()}&rdquo;.
-                </p>
-              )}
-            </div>
-          </DialogContent>
-        ) : null}
+        {searchDialog}
       </Dialog>
     );
   }
@@ -259,6 +194,21 @@ export function ContractDeployments({
           </span>
           <span className="font-mono text-xs text-muted-foreground">{contracts.length}</span>
         </div>
+        {searchDialog ? (
+          <Dialog onOpenChange={resetCopy}>
+            <DialogTrigger asChild>
+              <button
+                type="button"
+                className="pharos-focus-ring inline-flex min-h-11 items-center gap-1.5 rounded-md border border-border/60 bg-muted/50 px-3 text-xs font-medium text-foreground hover:bg-muted md:min-h-9"
+                aria-label={`Search all ${contracts.length} contract deployments`}
+              >
+                <Search className="size-3.5" aria-hidden="true" />
+                Search all
+              </button>
+            </DialogTrigger>
+            {searchDialog}
+          </Dialog>
+        ) : null}
       </div>
       <div className={DETAIL_MODULE_BODY_CLASS}>
       {contractSummary && <p className="mb-3 text-sm leading-relaxed text-muted-foreground">{contractSummary}</p>}
@@ -270,6 +220,7 @@ export function ContractDeployments({
           onCopy={copyContractAddress}
         />
       ) : null}
+      {feedback}
       {/* Balanced wrap: chips are inline boxes, so the last row never holds a lone chip. */}
       <div className="-mt-1.5 text-balance sm:hidden" data-contract-chips="">
         {desktopContractsPreview.map((c) => {
@@ -282,7 +233,10 @@ export function ContractDeployments({
               // A chain deployed twice names each chip by its address too.
               repeatedChain={desktopContractsPreview.filter((other) => other.chain === c.chain).length > 1}
               isOpen={openContractKey === contractKey}
-              onToggle={() => setOpenContractKey(openContractKey === contractKey ? null : contractKey)}
+              onToggle={() => {
+                resetCopy();
+                setOpenContractKey(openContractKey === contractKey ? null : contractKey);
+              }}
             />
           );
         })}
@@ -315,6 +269,124 @@ export function ContractDeployments({
       </div>
     </section>
   );
+}
+
+function ContractSearch({ coinId, contracts }: { coinId: string; contracts: ContractDeployment[] }) {
+  const [searchQuery, setSearchQuery] = useState("");
+  const { copiedContract, copyContractAddress, feedback, resetCopy } = useContractCopy(coinId);
+  const normalizedSearch = searchQuery.trim().toLowerCase();
+  const filteredContracts = useMemo(() => {
+    if (!normalizedSearch) return contracts;
+    return contracts.filter((contract) => {
+      const chainName = (CHAIN_META[contract.chain]?.name ?? contract.chain).toLowerCase();
+      return (
+        chainName.includes(normalizedSearch)
+        || contract.chain.toLowerCase().includes(normalizedSearch)
+        || contract.address.toLowerCase().includes(normalizedSearch)
+      );
+    });
+  }, [contracts, normalizedSearch]);
+
+  return (
+    <>
+      <div className="relative">
+        <Search
+          aria-hidden="true"
+          className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+        />
+        <input
+          type="search"
+          value={searchQuery}
+          onChange={(event) => {
+            resetCopy();
+            setSearchQuery(event.target.value);
+          }}
+          placeholder="Search chains or addresses…"
+          aria-label="Filter contract deployments"
+          className="pharos-focus-ring h-11 w-full rounded-md border border-border bg-background pr-3 pl-9 text-base text-foreground placeholder:text-muted-foreground sm:h-10 sm:text-sm"
+        />
+      </div>
+      {feedback}
+      <div className="max-h-[55dvh] min-h-0 space-y-1.5 overflow-y-auto overscroll-contain pr-1">
+        {filteredContracts.length > 0 ? (
+          filteredContracts.map((contract) => (
+            <ContractLabeledRow
+              key={getContractKey(contract)}
+              contract={contract}
+              showAddress
+              copied={copiedContract === getContractKey(contract)}
+              onCopy={copyContractAddress}
+            />
+          ))
+        ) : (
+          <p role="status" className="break-all py-6 text-center text-sm text-muted-foreground">
+            No deployments matching &ldquo;{searchQuery.trim()}&rdquo;.
+          </p>
+        )}
+      </div>
+    </>
+  );
+}
+
+function useContractCopy(coinId: string) {
+  const [result, setResult] = useState<{ chain: string; address: string; ok: boolean } | null>(null);
+  const attempt = useRef(0);
+  const manualAddress = useRef<HTMLInputElement>(null);
+
+  function resetCopy() {
+    attempt.current++;
+    setResult(null);
+  }
+
+  async function copyContractAddress(chain: string, address: string) {
+    resetCopy();
+    const current = attempt.current;
+    const { ok } = await copyText(address);
+    if (ok) trackEvent("contract_copied", { coin_id: coinId, chain });
+    // A permission prompt can outlive a change of selection or filter.
+    if (current === attempt.current) setResult({ chain, address, ok });
+  }
+
+  useEffect(() => {
+    if (!result) return;
+    if (!result.ok) {
+      manualAddress.current?.focus();
+      manualAddress.current?.select();
+      return;
+    }
+    const timer = setTimeout(() => setResult(null), 2000);
+    return () => clearTimeout(timer);
+  }, [result]);
+
+  const chainName = result && (CHAIN_META[result.chain]?.name ?? result.chain);
+  const feedback = (
+    <div className={result && !result.ok ? "mb-3 space-y-1 text-sm" : "sr-only"}>
+      <p aria-live="polite" aria-atomic="true" role={result ? "status" : undefined}>
+        {result && (result.ok
+          ? `${chainName} contract address copied.`
+          : `Copy failed. Copy the ${chainName} address manually.`)}
+      </p>
+      {result && !result.ok ? (
+        <input
+          ref={manualAddress}
+          readOnly
+          aria-label={`${chainName} contract address`}
+          value={result.address}
+          onFocus={(event) => event.currentTarget.select()}
+          onClick={(event) => event.currentTarget.select()}
+          className="pharos-focus-ring h-11 w-full rounded-md border border-border bg-background px-2 font-mono text-base select-all sm:text-sm"
+        />
+      ) : null}
+    </div>
+  );
+
+  // One chain can have multiple deployments. Only mark the exact match.
+  return {
+    copiedContract: result?.ok ? `${result.chain}:${result.address}` : null,
+    copyContractAddress,
+    feedback,
+    resetCopy,
+  };
 }
 
 /**
@@ -404,19 +476,19 @@ function ContractDetailRow({
   );
 }
 
-/* Desktop contract tile: chain identity stays readable (logo + name) and the
+/* Desktop contract tile and dialog result: chain identity stays readable (logo + name) and the
  * two verification actions (copy, explorer) sit inline -- recognition over
  * recall for the long tail of chains the bare icon wall hid. A tile is too
- * narrow for a readable address, so it prints none (the copy action, the
- * explorer link and the fold carry it) and a long chain name truncates
- * before the actions do. */
+ * narrow for a readable address. The dialog has room for a full line. */
 function ContractLabeledRow({
   contract,
   copied,
   onCopy,
   className,
+  showAddress = false,
 }: {
   className?: string;
+  showAddress?: boolean;
   contract: ContractDeployment;
   copied: boolean;
   onCopy: (chain: string, address: string) => void;
@@ -427,6 +499,7 @@ function ContractLabeledRow({
     <div
       className={cn(
         "flex min-w-0 items-center gap-2 rounded-lg border border-border/40 bg-background/40 py-1 pl-2.5 pr-1",
+        showAddress && "flex-wrap gap-y-1 pb-2",
         className,
       )}
       title={contract.address}
@@ -434,6 +507,11 @@ function ContractLabeledRow({
       <ContractChainIdentity contract={contract} chain={chain} chainName={chainName} variant="labeled" />
       <ContractCopyAction contract={contract} chainName={chainName} copied={copied} onCopy={onCopy} variant="labeled" />
       <ContractExplorerAction chain={chain} chainName={chainName} explorerUrl={explorerUrl} variant="labeled" />
+      {showAddress ? (
+        <span className="basis-full pr-1.5 font-mono text-xs break-all text-muted-foreground select-all">
+          {contract.address}
+        </span>
+      ) : null}
     </div>
   );
 }
@@ -553,7 +631,7 @@ function ContractCopyAction({
       className={
         isCompact
           ? "pharos-focus-ring relative inline-flex size-6 shrink-0 items-center justify-center rounded-md bg-muted/60 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-          : "pharos-focus-ring relative inline-flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground"
+          : "pharos-focus-ring relative inline-flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground sm:size-9"
       }
       title="Copy address"
       aria-label={`Copy ${chainName} contract address`}
@@ -600,7 +678,7 @@ function ContractExplorerAction({
       className={
         isCompact
           ? "pharos-focus-ring inline-flex size-6 shrink-0 items-center justify-center rounded-md bg-muted/60 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-          : "pharos-focus-ring inline-flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground"
+          : "pharos-focus-ring inline-flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground sm:size-9"
       }
       title={`View on ${chainName} explorer`}
       aria-label={`View ${chainName} contract on explorer`}

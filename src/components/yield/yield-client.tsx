@@ -637,7 +637,7 @@ export function YieldClient() {
                 value={`${visibleRows.length} in view of ${viewModel.totalRows}`}
               />
             }
-            expand={{ href: "#data", label: "Jump to the full yield leaderboard" }}
+            jump={{ href: "#filters", label: "Find a coin" }}
             subKicker="This week's leaders"
             sub={
               exhibitTiles ? (
@@ -733,7 +733,7 @@ export function YieldClient() {
           </FeatureHeroSplit>
         </section>
 
-        <section aria-label="Yield filters">
+        <section id="filters" tabIndex={-1} aria-label="Yield filters" className="scroll-mt-3">
           <YieldLeaderboardControls
             viewModel={viewModel}
             hasExplicitFilterParams={hasExplicitFilterParams}

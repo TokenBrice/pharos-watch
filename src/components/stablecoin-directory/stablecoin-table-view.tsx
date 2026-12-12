@@ -39,6 +39,7 @@ const EAGER_LOGO_ROW_LIMIT = 20;
 interface StablecoinTableViewProps {
   isLoading: boolean;
   isVirtualized: boolean;
+  mobileSummary: boolean;
   needsHorizontalScroll: boolean;
   variant: StablecoinTableVisualVariant;
   density: TableDensity;
@@ -92,6 +93,7 @@ function StablecoinTableFrame({
   mode,
   variant,
   isVirtualized,
+  mobileSummary,
   needsHorizontalScroll,
   density,
   tableMinWidthPx,
@@ -104,6 +106,7 @@ function StablecoinTableFrame({
   mode: StablecoinTableFrameMode;
   variant: StablecoinTableVisualVariant;
   isVirtualized: boolean;
+  mobileSummary?: boolean;
   needsHorizontalScroll: boolean;
   density: TableDensity;
   tableMinWidthPx: number;
@@ -125,7 +128,7 @@ function StablecoinTableFrame({
       striped="indexed"
       stickyHeader
       stickyMode={isVirtualized ? "viewport" : "page"}
-      mobileScrollHint={isOverview ? false : STABLECOIN_FRAME_SHARED.mobileScrollHint}
+      mobileScrollHint={isOverview && !needsHorizontalScroll ? false : STABLECOIN_FRAME_SHARED.mobileScrollHint}
       viewportRef={viewportRef}
       viewportClassName={isVirtualized ? STABLECOIN_FRAME_SHARED.viewportClassName : undefined}
       viewportProps={
@@ -138,7 +141,8 @@ function StablecoinTableFrame({
               compactBottomPadding: false,
             }
       }
-      tableProps={{ style: { minWidth: tableMinWidthPx } }}
+      tableClassName={mobileSummary ? "block [&_thead]:block [&_tbody]:block" : STABLECOIN_FRAME_SHARED.tableClassName}
+      tableProps={mobileSummary ? { role: "table" } : { style: { minWidth: tableMinWidthPx } }}
       topSlot={topSlot}
       footerSlot={footerSlot}
     >
@@ -243,6 +247,7 @@ function StablecoinRows(props: StablecoinTableViewProps) {
         densityConfig={props.densityConfig}
         density={props.density}
         variant={props.variant}
+        mobileSummary={props.mobileSummary}
         isVisible={props.isVisible}
         logos={props.logos}
         pegScores={props.pegScores}
@@ -263,7 +268,7 @@ function StablecoinRows(props: StablecoinTableViewProps) {
   };
 
   return (
-    <TableBody>
+    <TableBody className={props.mobileSummary && !props.displayed.length ? "[&>tr]:block [&_td]:block [&_td]:whitespace-normal" : undefined}>
       {props.isVirtualized ? (
         <>
           {props.paddingTop > 0 ? (
@@ -324,6 +329,7 @@ export function StablecoinTableView(props: StablecoinTableViewProps) {
       mode="ready"
       variant={props.variant}
       isVirtualized={props.isVirtualized}
+      mobileSummary={props.mobileSummary}
       needsHorizontalScroll={props.needsHorizontalScroll}
       density={props.density}
       tableMinWidthPx={props.tableMinWidthPx}
@@ -344,6 +350,7 @@ export function StablecoinTableView(props: StablecoinTableViewProps) {
         isVisible={props.isVisible}
         sort={props.sort}
         rows={props.displayed}
+        mobileSummary={props.mobileSummary}
         sticky
         variant={props.variant}
       />

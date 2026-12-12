@@ -5,6 +5,7 @@ import { Droplet, HeartPulse } from "lucide-react";
 import { LazySection } from "@/components/lazy-section";
 import { SectionErrorBoundary } from "@/components/section-error-boundary";
 import { PriceTransparencyCard } from "@/components/stablecoin-detail/price-transparency-card";
+import { SECTION_SCROLL_MT } from "@/components/stablecoin-detail/section-title-class";
 import { SectionBanner } from "@/components/stablecoin-detail/section-banner";
 import type { StablecoinDetailViewModel } from "@/hooks/use-stablecoin-detail-view-model";
 import type { TimeRangeOption } from "@/hooks/use-time-range-filter";
@@ -92,7 +93,7 @@ export function DetailLiquidityActivitySections({
             supply chart, holder distribution and DEX liquidity it holds. */}
         <SectionBanner id="liquidity" label="Supply & Liquidity" icon={Droplet} active={activeBannerId === "liquidity"} />
         {showPegChart ? (
-          <section id="chart" aria-label="Market data charts">
+          <section id="chart" className={SECTION_SCROLL_MT} aria-label="Market data charts">
             <LazySection className="min-h-[780px] lg:min-h-[520px]">
               <MarketDataSection
                 stablecoinId={viewModel.id}
@@ -105,14 +106,14 @@ export function DetailLiquidityActivitySections({
             </LazySection>
           </section>
         ) : (
-          <section id="chart">
+          <section id="chart" className={SECTION_SCROLL_MT}>
             {frozenNote}
             <LazySection minHeight={420}>
               <ExpandableMcapChart stablecoinId={viewModel.id} supplyHistory={viewModel.supplyHistory} current={current} />
             </LazySection>
           </section>
         )}
-        <section id="distribution">
+        <section id="distribution" className={SECTION_SCROLL_MT}>
           {frozenNote}
           <SectionErrorBoundary name="distribution">
             <LazySection minHeight={320}>
@@ -122,7 +123,7 @@ export function DetailLiquidityActivitySections({
         </section>
         {/* Current DEX liquidity is never read for a frozen archive. */}
         {viewModel.coin.status !== "frozen" ? (
-          <section id="dex-liquidity">
+          <section id="dex-liquidity" className={SECTION_SCROLL_MT}>
             {frozenNote}
             <SectionErrorBoundary name="liquidity">
               <LazySection minHeight={480}>
@@ -135,7 +136,7 @@ export function DetailLiquidityActivitySections({
         {/* The xl rail owns Price Transparency; this in-flow copy keeps it
             reachable below xl. */}
         {hasPriceTransparency ? (
-          <section id="price" aria-label="Price transparency" className="xl:hidden">
+          <section id="price" aria-label="Price transparency" className={`${SECTION_SCROLL_MT} xl:hidden`}>
             <LazySection minHeight={200}>
               <PriceTransparencyCard
                 coinData={viewModel.coinData}
@@ -156,7 +157,7 @@ export function DetailLiquidityActivitySections({
           <SectionBanner id="activity" label={activityZoneLabel(viewModel)} icon={HeartPulse} active={activeBannerId === "activity"} />
         ) : null}
         {viewModel.hasYieldSection ? (
-          <section id="yield">
+          <section id="yield" className={SECTION_SCROLL_MT}>
             <LazySection minHeight={420}>
               <YieldDetailSection stablecoinId={viewModel.id} />
             </LazySection>

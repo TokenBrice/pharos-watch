@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useId, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { RefreshCw } from "lucide-react";
 import {
@@ -178,18 +178,10 @@ function RetryButton({ onRetry, isFetching }: { onRetry: () => Promise<unknown> 
   );
 }
 
-/**
- * The whole-basket figures the verdict does not already state, in reading
- * order: how fast the basket exits, then how much of it the review left
- * unresolved. The verdict is the reserve lede, whose first sentence always
- * states the one-day convertibility and whose full text adds any unresolved
- * exposure, so a fact never repeats it. Its largest position is the list's
- * first row and its date is the footer's, so neither is a fact; a figure the
- * issuer does not publish is left out, never "Not published".
- */
+/** Show a published liquidity figure only when the verdict does not already state it. */
 function buildFacts(
   summary: ReserveQualityClientSummary | null,
-  { verdictStatesLiquidity, verdictStatesExposure }: { verdictStatesLiquidity: boolean; verdictStatesExposure: boolean },
+  verdictStatesLiquidity: boolean,
 ): FactGridItem[] {
   const facts: FactGridItem[] = [];
 
@@ -209,16 +201,6 @@ function buildFacts(
         title: unknown > 0
           ? `${formatReserveQualityPct(unknown)} of the basket has no published exit timeline`
           : "Share of the basket convertible to cash within one day",
-      });
-    }
-
-    if (!verdictStatesExposure && summary.unidentifiedObligorsPct != null) {
-      facts.push({
-        key: "unresolved-exposure",
-        label: "Unresolved exposure",
-        value: formatReserveQualityPct(summary.unidentifiedObligorsPct),
-        ...(summary.unidentifiedObligorsPct > 0 ? { valueClassName: AMBER_VALUE_CLASS } : {}),
-        title: "Share of reserve dispositions the review left unresolved; it does not measure individually identified obligors",
       });
     }
   }
@@ -389,12 +371,17 @@ function SliceRow({
 function ReserveComposition({
   slices,
   subject,
+  dateLabel,
+  unresolvedPct,
   topConcentrated = false,
 }: {
   slices: readonly ReserveCompositionSlice[];
   subject: string;
+  dateLabel?: string | null;
+  unresolvedPct?: number | null;
   topConcentrated?: boolean;
 }) {
+  const captionId = useId();
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
   const { shown, rest, restPct, segments } = splitReserveCompositionRows(slices);
   if (shown.length === 0) return null;
@@ -404,9 +391,23 @@ function ReserveComposition({
     .map((slice) => `${slice.label} ${formatReserveSharePct(slice.pct)} (${formatReserveRiskTier(slice.risk).toLowerCase()})`)
     .join(", ")}${unreviewedPct > 0 ? `, Unreviewed remainder ${formatReserveSharePct(unreviewedPct)}` : ""}`;
   const steppedSegments = buildSteppedReserveSegments(segments);
+  const hasCaption = dateLabel != null || unresolvedPct != null;
+  // A whole-basket gap gets the same neutral hatch as an undisclosed custody split.
+  // A partial gap can't be attributed to individual segments. Rows retain each risk tier.
+  const fullyUnresolved = unresolvedPct === 100;
   return (
     <div className="min-w-0">
-      <div role="figure" aria-label={ariaLabel} className="flex h-3 w-full gap-0.5 overflow-hidden rounded-full">
+      {hasCaption ? (
+        <p id={captionId} className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs tabular-nums text-muted-foreground">
+          {dateLabel ? <span>{dateLabel}</span> : null}
+          {unresolvedPct != null ? (
+            <span className={cn("font-medium", unresolvedPct > 0 && AMBER_VALUE_CLASS)}>
+              {formatReserveQualityPct(unresolvedPct)} unresolved exposure
+            </span>
+          ) : null}
+        </p>
+      ) : null}
+      <div role="figure" aria-label={ariaLabel} aria-describedby={hasCaption ? captionId : undefined} className="flex h-3 w-full gap-0.5 overflow-hidden rounded-full">
         {steppedSegments.map(({ segment, baseOpacity, tierStep }) => {
           const isActive = hoveredKey === segment.key;
           const opacity = hoveredKey === null ? baseOpacity : isActive ? 1 : Number((baseOpacity * 0.45).toFixed(2));
@@ -419,11 +420,12 @@ function ReserveComposition({
               onMouseLeave={() => setHoveredKey((current) => (current === segment.key ? null : current))}
               className={cn(
                 "h-full min-w-0.5 transition-opacity motion-reduce:transition-none",
+                fullyUnresolved && "bg-muted-foreground/45 bg-[image:repeating-linear-gradient(135deg,var(--color-card)_0_1.5px,transparent_1.5px_4px)]",
                 isActive && "ring-1 ring-inset ring-foreground/30",
               )}
               style={{
                 flex: `${segment.pct} 1 0%`,
-                backgroundColor: RESERVE_RISK_PRESENTATION[segment.risk].accentColor,
+                backgroundColor: fullyUnresolved ? undefined : RESERVE_RISK_PRESENTATION[segment.risk].accentColor,
                 opacity,
               }}
             />
@@ -476,7 +478,7 @@ function LiveFeedDetail({
   slices: readonly ReserveCompositionSlice[];
   datedLabel: string | null;
   note: string | null;
-  relation: "differs" | "matches" | "unreviewed";
+  relation: "differs" | "matches" | "unreviewed" | "probe";
   reviewedDrivesScore: boolean | null;
 }) {
   const reviewedSuffix = reviewedDrivesScore == null
@@ -488,19 +490,21 @@ function LiveFeedDetail({
     differs: `This composition can differ from the reviewed slices above${reviewedSuffix}`,
     matches: `This composition matches the reviewed slices above${reviewedSuffix}`,
     unreviewed: "No reviewed reserve composition exists yet, so these figures do not drive the Safety Score basis.",
+    probe: "This feed does not measure the mix of reserve assets.",
   }[relation];
   return (
     <ModuleDisclosure label="Live reserve feed">
       <div className="mt-3 space-y-2">
         <p className={SLICE_LINE_CLASS}>
-          {datedLabel ?? "Live attestation or proof composition"}. {relationText}
+          {datedLabel ?? "Live reserve feed"}. {relationText}
         </p>
         {note ? <p className={SLICE_LINE_CLASS}>{note}</p> : null}
-        <ul aria-label="Live reserve feed composition" className="space-y-1">
+        <ul aria-label={relation === "probe" ? "Configured reserve categories" : "Live reserve feed composition"} className="space-y-1">
           {slices.map((slice) => (
             <li key={slice.key} className={SLICE_LINE_CLASS}>
+              {relation === "probe" ? "Configured category · " : null}
               <span className="font-medium text-foreground">{slice.label}</span>
-              {` · ${formatReserveQualityPct(slice.pct)}`}
+              {relation === "probe" ? null : ` · ${formatReserveQualityPct(slice.pct)}`}
             </li>
           ))}
         </ul>
@@ -569,13 +573,15 @@ function LookThroughCaption({
 }
 
 /**
- * The verdict is the generated lede when it fits the summary budget, else its
- * first sentence (slice count and convertibility); the trailing exposure
- * sentences restate figures the facts and slice detail already carry.
+ * Keep the first sentence when the bar already states unresolved exposure
+ * or the generated lede exceeds the verdict budget.
  */
 function buildVerdict(summary: ReserveQualityClientSummary | null): string | null {
   if (!summary?.lede) return null;
-  return findSummaryBudgetViolations(summary.lede).length === 0 ? summary.lede : deriveVerdictLine(summary.lede);
+  const hasUnresolved = summary.unidentifiedObligorsPct != null && summary.unidentifiedObligorsPct > 0;
+  return hasUnresolved || findSummaryBudgetViolations(summary.lede).length > 0
+    ? deriveVerdictLine(summary.lede)
+    : summary.lede;
 }
 
 /**
@@ -669,7 +675,9 @@ export function ReservesSection({
   const wholeBasketSummary = qualitySummary?.populationId === populationId ? qualitySummary : null;
   const feedStatus = buildReserveFeedStatus(reserves, reserveFetchError);
   const sourceChip = buildReserveSourceChip(reserves);
-  const liveMatchesReviewed = hasReviewedBasis && liveSlices.length > 0 && !liveCompositionDiffers(liveSlices, reviewedSlices);
+  const feedRelation = reserves?.metadata?.details?.compositionMeasured === false ? "probe"
+    : !hasReviewedBasis ? "unreviewed"
+    : liveCompositionDiffers(liveSlices, reviewedSlices) ? "differs" : "matches";
   // A live feed replaying the reviewed basket shares its composition date, so
   // the feed's stamp never says "date unavailable" beside a dated basket.
   const footnote = reserves
@@ -677,7 +685,7 @@ export function ReservesSection({
         reserves,
         !!coin.liveReservesConfig,
         coin.flags.backing.replace("-", " "),
-        liveMatchesReviewed ? (qualitySummary?.asOf ?? null) : null,
+        feedRelation === "matches" ? (qualitySummary?.asOf ?? null) : null,
       )
     : null;
   const isLiveFeed = reserves?.mode === "live" || reserves?.mode === "live-stale";
@@ -687,23 +695,12 @@ export function ReservesSection({
     ? buildLookThroughVerdict(lookThroughView.parent.parentSymbol, lookThroughSlices)
     : buildVerdict(qualitySummary);
   const ledeVerdict = lookThroughView == null && verdict != null;
-  const facts = buildFacts(wholeBasketSummary, {
-    verdictStatesLiquidity: ledeVerdict,
-    verdictStatesExposure: ledeVerdict && verdict === qualitySummary?.lede,
-  });
+  const facts = buildFacts(wholeBasketSummary, ledeVerdict);
   const reviewedAt = qualitySummary?.reviewedAt ?? undefined;
-  // A look-through stacks three more dates on one card (the parent's review,
-  // the wrapper basis's as-of, the live check), so it keeps one visible date,
-  // the footer's review stamp, and folds the rest into the provenance.
-  const keepsOneDate = lookThroughView != null && reviewedAt != null;
-  // One provenance line: the reviewed composition's date beside its review
-  // date, on the right. The live feed's dates open its "Live reserve feed"
-  // fold, so they reach the line (left) only when that fold is absent. A
-  // fallback note ("showing curated reserve baseline") takes the right slot
-  // only when there is no other stamp there, else it folds with the sources.
-  const compositionAsOf = lookThroughView == null ? (wholeBasketSummary?.asOf ?? null) : null;
-  const asOfStamp = compositionAsOf && compositionAsOf !== reviewedAt ? `Reserves as of ${compositionAsOf}` : null;
-  const liveStamp = isLiveFeed && !keepsOneDate && !showLiveFeed && footnote?.text ? compactReserveStamp(footnote.text) : null;
+  // Keep the wrapper's review date distinct from its parent's basket.
+  const foldWrapperDates = lookThroughView != null && reviewedAt != null;
+  // The composition date travels with the bar. The footer dates the review itself.
+  const liveStamp = isLiveFeed && !foldWrapperDates && !showLiveFeed && footnote?.text ? compactReserveStamp(footnote.text) : null;
   const baselineNote = isLiveFeed ? null : (footnote?.text ?? null);
 
   const sources: EvidenceFooterSource[] = [];
@@ -717,7 +714,7 @@ export function ReservesSection({
   const basisSource = qualitySummary?.sources[0];
   // The "Live reserve feed" fold already opens on the dated stamp; it is
   // repeated here only when that fold is absent.
-  const foldedLiveStamp = keepsOneDate && isLiveFeed && !showLiveFeed ? (footnote?.text ?? null) : null;
+  const foldedLiveStamp = foldWrapperDates && isLiveFeed && !showLiveFeed ? (footnote?.text ?? null) : null;
   const parent = lookThroughView?.parent ?? null;
   const parentBasisDate = parent?.parentCompositionAsOf && parent.parentCompositionAsOf !== parent.parentReviewedAt
     ? `as of ${parent.parentCompositionAsOf}${parent.parentReviewedAt ? `, reviewed ${parent.parentReviewedAt}` : ""}`
@@ -741,7 +738,7 @@ export function ReservesSection({
   // become review notes so the merged fold still carries them.
   const datesInFootnote = sources.length > 0 ? lookThroughDates : [];
   const provenanceSentence = sourceChip?.tooltip ?? null;
-  const foldedBaselineNote = reviewedAt || asOfStamp ? baselineNote : null;
+  const foldedBaselineNote = reviewedAt ? baselineNote : null;
   const sourcesFootnote = provenanceSentence || foldedBaselineNote || datesInFootnote.length > 0
     ? (
         <>
@@ -774,7 +771,7 @@ export function ReservesSection({
     <>
       {qualitySummary?.confidenceLabel ? (
         <Badge variant="outline" className={cn(CHIP_CLASS, SEVERITY_TONE_CLASS.neutral.pill)}>
-          {`Confidence: ${qualitySummary.confidenceLabel}`}
+          {`${lookThroughView ? `${coin.symbol} review` : "Review confidence"} · ${qualitySummary.confidenceLabel}`}
         </Badge>
       ) : null}
       {sourceChip ? (
@@ -803,6 +800,10 @@ export function ReservesSection({
       ) : hasReviewedBasis ? (
         <ReserveComposition
           slices={reviewedSlices}
+          dateLabel={wholeBasketSummary?.asOf
+            ? `${wholeBasketSummary.evidenceBasis === "contextual" ? "Evidence" : "Composition"} as of ${wholeBasketSummary.asOf}`
+            : null}
+          unresolvedPct={wholeBasketSummary?.unidentifiedObligorsPct}
           subject={qualitySummary?.evidenceBasis === "contextual" ? "Contextual reserve slices, not whole-token composition" : "Reviewed reserve slices"}
           topConcentrated={wholeBasketSummary?.topPositionName != null && reviewedSlices.length > 1}
         />
@@ -851,7 +852,7 @@ export function ReservesSection({
                 slices={liveSlices}
                 datedLabel={footnote?.text ?? null}
                 note={buildReserveCompositionNote(reserves)}
-                relation={!hasReviewedBasis ? "unreviewed" : liveMatchesReviewed ? "matches" : "differs"}
+                relation={feedRelation}
                 reviewedDrivesScore={reviewedDrivesScore !== undefined ? reviewedDrivesScore : scoreAdmissionNote == null}
               />
             ) : null}
@@ -865,9 +866,7 @@ export function ReservesSection({
             notes={reviewNotes.length > 0 ? reviewNotes.map((note) => <p key={note}>{note}</p>) : undefined}
             notesCount={reviewNotes.length}
             reviewed={reviewedAt}
-            trailing={asOfStamp ? (
-              <span className="whitespace-nowrap">{asOfStamp}</span>
-            ) : reviewedAt ? undefined : (baselineNote ?? undefined)}
+            trailing={reviewedAt ? undefined : (baselineNote ?? undefined)}
           >
             {liveStamp ? <FooterStamp text={liveStamp} /> : null}
           </EvidenceFooter>

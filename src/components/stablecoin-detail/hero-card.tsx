@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { MethodologyHint, MethodologyLabel } from "@/components/methodology-hint";
+import { CoinStateChip } from "@/components/coin-state-chip";
 import { ShareButton } from "@/components/share-button";
 import { StablecoinLogo } from "@/components/stablecoin-logo";
 import { StablecoinIdentityTransition } from "@/components/view-transitions";
@@ -480,7 +481,7 @@ function HeroUpdatedStamp({ updatedAtMs, dailySnapshot = false, className }: {
   // Keep the stamp's row while the relative age awaits the reader's clock.
   const text = dailySnapshot
     ? `Daily snapshot of ${formatShortDate(new Date(updatedAtMs), { utc: true })}`
-    : `Updated ${hydrated ? formatRelativeAgeSeconds((nowMs - updatedAtMs) / 1000, { nowLabel: "just now" }) : "—"}`;
+    : `Snapshot · Updated ${hydrated ? formatRelativeAgeSeconds((nowMs - updatedAtMs) / 1000, { nowLabel: "just now" }) : "—"}`;
   return (
     <p className={cn("text-xs text-muted-foreground", className)} title={formatDataHealthTimestamp(updatedAtMs)}>
       <span data-nosnippet={dailySnapshot ? undefined : true}>{text}</span>
@@ -488,15 +489,7 @@ function HeroUpdatedStamp({ updatedAtMs, dailySnapshot = false, className }: {
   );
 }
 
-/**
- * The dossier's one identity header, at every width: logo, ticker and name
- * (plus the variant chip), the one-line description and, below `xl`, the
- * captioned grade with its one-line reason; then the holder action bar
- * (Watch, Portfolio, Alerts, split Compare, optional Yield workbench, Share,
- * overflow menu). No external rating sits beside the Pharos grade. At `xl` the
- * summary rail owns the grade. Rendered by the detail page above the
- * content/rail grid (not inside HeroCard) so the rail top-aligns with the card.
- */
+/** Identity gets its own line when the complete action bar cannot fit beside it. */
 export function HeroIdentityHeader({
   heading,
   model,
@@ -504,7 +497,8 @@ export function HeroIdentityHeader({
   gradeRead = "settled",
   updatedAtMs = 0,
   dailySnapshot = false,
-  hasSummary = false,
+  liveAsOf,
+  sectionPicker,
   opsStatusSlot = null,
 }: {
   /** The page's h1 text: `{name} ({SYMBOL})`, or the name alone when they match. */
@@ -517,16 +511,14 @@ export function HeroIdentityHeader({
   updatedAtMs?: number;
   /** The generation is the designed daily-history fallback; the stamp names its day. */
   dailySnapshot?: boolean;
-  /**
-   * An editorial summary follows the hero and opens with the same sentence, so
-   * on a phone the one-liner yields its two lines to the metrics.
-   */
-  hasSummary?: boolean;
+  liveAsOf?: string | null;
+  sectionPicker?: ReactNode;
   /** Consolidated secondary refresh-status chip rendered beside the update stamp. */
   opsStatusSlot?: ReactNode;
 }) {
   const { coin, logoSrc, header, reportCard, verdict, variantParent, variantChipClass } = model;
   const hydrated = useHydrated();
+  const [expanded, setExpanded] = useState(false);
   const watchlist = useWatchlist();
   const watched = hydrated && watchlist.has(coin.id);
   const activeCoin = isActiveStablecoinMeta(coin);
@@ -549,29 +541,29 @@ export function HeroIdentityHeader({
   const labelledActionClass =
     "pharos-focus-ring inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-border/70 bg-card px-3 text-sm font-medium text-foreground/85 transition-colors hover:border-border hover:bg-muted/60 hover:text-foreground lg:min-h-9 lg:rounded-md";
   const splitCompareLeadClass =
-    "pharos-focus-ring inline-flex min-h-11 min-w-0 shrink items-center gap-1.5 rounded-l-full border border-border/70 bg-card pl-3 pr-2.5 text-sm font-medium text-foreground/85 transition-colors hover:border-border hover:bg-muted/60 hover:text-foreground lg:min-h-9 lg:rounded-l-md";
+    "pharos-focus-ring inline-flex min-h-11 min-w-0 shrink items-center gap-1.5 rounded-l-full border border-border/70 bg-card px-2 max-sm:flex-1 max-sm:justify-center sm:pl-3 sm:pr-2.5 text-sm font-medium text-foreground/85 transition-colors hover:border-border hover:bg-muted/60 hover:text-foreground lg:min-h-9 lg:rounded-l-md";
   const splitCompareCaretClass =
     "pharos-focus-ring inline-flex min-h-11 w-10 shrink-0 items-center justify-center rounded-r-full border border-l-0 border-border/70 bg-card text-muted-foreground transition-colors hover:border-border hover:bg-muted/60 hover:text-foreground lg:min-h-9 lg:w-8 lg:rounded-r-md";
   const iconActionClass =
     "pharos-focus-ring inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-border/70 bg-card text-muted-foreground transition-colors hover:border-border hover:bg-muted/60 hover:text-foreground lg:size-9 lg:rounded-md";
 
   return (
-    <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between lg:gap-6">
-      <div className="min-w-0 flex-1">
-        <div className="flex min-w-0 items-center gap-3">
+    <div className="flex flex-wrap items-start gap-x-6 gap-y-2">
+      <div className="grid min-w-0 flex-[1_1_25rem] grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3">
+        <div className="min-w-0">
           {/* Content-sized (no flex-grow) so the morph from a linking row
               lands on the identity itself, not on the full header width. */}
           <StablecoinIdentityTransition id={coin.id}>
             <div className="flex min-w-0 items-center gap-3">
               <StablecoinLogo src={logoSrc} name={coin.name} size={STABLECOIN_DETAIL_IDENTITY_LOGO_SIZE} />
-              <div className="flex min-w-0 flex-col gap-1 lg:flex-row lg:items-center lg:gap-3">
+              <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:flex-wrap sm:items-baseline sm:gap-x-3">
                 {coin.name.trim().toLowerCase() === coin.symbol.trim().toLowerCase() ? null : (
                   <span className="pharos-label shrink-0">
                     {coin.symbol}
                   </span>
                 )}
                 <h1
-                  className="pharos-page-title min-w-0 break-words text-xl leading-tight tracking-normal sm:text-2xl lg:truncate lg:leading-none"
+                  className="pharos-page-title min-w-0 break-words text-xl leading-tight tracking-normal sm:text-2xl"
                   {...(verdictId ? { "aria-describedby": verdictId } : {})}
                 >
                   {coin.name}
@@ -582,78 +574,56 @@ export function HeroIdentityHeader({
               </div>
             </div>
           </StablecoinIdentityTransition>
-          {/* From sm the variant chip shares the name's row; below it the chip
-              takes its own row, so the name never breaks letter by letter. */}
-          {variantParent && variantChipClass ? (
-            <div className="hidden min-w-0 sm:flex">
-              <HeroVariantChip variantParent={variantParent} variantChipClass={variantChipClass} />
+          {model.state ? (
+            <div id={verdictId ?? undefined} data-hero-verdict-lane className="mt-1.5">
+              <CoinStateChip state={model.state} showDetail className="text-xs" />
             </div>
           ) : null}
-          {/* Below xl the summary rail is absent, so the grade sits beside the name. */}
-          <div data-nosnippet className="ml-auto shrink-0 self-stretch xl:hidden">
-            <SafetyGradeHero reportCard={reportCard} savedGrade={model.savedGrade} read={gradeRead} mobile tokenizedFund={isTokenizedFund} />
-          </div>
+        </div>
+        {/* Below xl the summary rail is absent, so the grade sits beside the name. */}
+        <div data-nosnippet className="sm:row-span-3 xl:hidden">
+          <SafetyGradeHero liveAsOf={liveAsOf} reportCard={reportCard} savedGrade={model.savedGrade} read={gradeRead} mobile tokenizedFund={isTokenizedFund} />
         </div>
         {variantParent && variantChipClass ? (
-          <div className="sm:hidden">
-            <HeroVariantChip variantParent={variantParent} variantChipClass={variantChipClass} mobile />
+          <div className="col-start-1 mt-1.5 max-sm:col-span-2">
+            <HeroVariantChip variantParent={variantParent} variantChipClass={variantChipClass} />
           </div>
-        ) : null}
-        {coin.oneLiner ? (
-          <p
-            className={cn(
-              "mt-2 text-pretty text-sm leading-relaxed text-muted-foreground",
-              hasSummary && coin.id !== "usdt-tether" && coin.id !== "usdc-circle" && "hidden sm:block",
-            )}
-          >
-            {coin.oneLiner}
-          </p>
         ) : null}
         {verdictLine ? (
           // The grade's reason, beside it wherever the rail is absent. Inline
           // text with the separator bound by no-break spaces, so a wrap never
           // leaves it at a line's end or start.
-          <p className="mt-2 text-sm leading-snug xl:hidden" data-safety-verdict-line>
+          <p className="col-start-1 mt-1.5 text-sm leading-snug max-sm:col-span-2 xl:hidden" data-safety-verdict-line>
             <span className="font-medium text-foreground">{verdictLine.lead}</span>
             <span aria-hidden="true" className="text-muted-foreground/60">{"\u00a0·\u00a0"}</span>
             <span className="text-muted-foreground">{verdictLine.detail}</span>
           </p>
         ) : null}
       </div>
-      <div className="flex shrink-0 flex-col gap-2 lg:items-end">
-        <div data-nosnippet className="flex flex-wrap items-center gap-1.5 sm:gap-2 lg:justify-end">
+      <div className="flex w-full min-w-0 flex-col gap-1 lg:w-auto lg:max-w-full lg:gap-2">
+        <div data-nosnippet className="flex flex-wrap items-center gap-1.5 sm:gap-2">
           <button
             type="button"
             onClick={() => watchlist.toggle(coin.id)}
             aria-pressed={watched}
             aria-label={watched ? `Remove ${coin.symbol} from watchlist` : `Watch ${coin.symbol}`}
-            className={labelledActionClass}
+            className={cn(labelledActionClass, "justify-center max-sm:w-11 max-sm:px-0")}
           >
             <Star
               className={cn("size-4 shrink-0", watched && "fill-state-warn-solid text-state-warn-solid")}
               aria-hidden="true"
             />
-            <span>{watched ? "Watching" : "Watch"}</span>
+            <span className="sr-only sm:not-sr-only">{watched ? "Watching" : "Watch"}</span>
           </button>
-          {activeCoin ? (
-            <HeroPortfolioAction coinId={coin.id} coinSymbol={coin.symbol} triggerClassName={labelledActionClass} />
-          ) : null}
-          {alertRecommendation ? (
-            <HeroAlertsAction
-              coinId={coin.id}
-              coinSymbol={coin.symbol}
-              recommendation={alertRecommendation}
-              triggerClassName={labelledActionClass}
-            />
-          ) : null}
-          <div className="inline-flex min-w-0 shrink items-center">
+          <div className="inline-flex min-w-0 items-center max-sm:flex-1">
             <IntentLink
               href={header.compareHref}
               className={splitCompareLeadClass}
               aria-label={header.benchmarkSymbol ? `Compare ${coin.symbol} vs ${header.benchmarkSymbol}` : `Compare ${coin.symbol}`}
             >
-              <ArrowLeftRight className="size-4 shrink-0" aria-hidden="true" />
-              <span className="truncate">{header.benchmarkSymbol ? `vs ${header.benchmarkSymbol}` : "Compare"}</span>
+              <ArrowLeftRight className="hidden size-4 shrink-0 sm:block" aria-hidden="true" />
+              <span className="hidden truncate sm:inline">{header.benchmarkSymbol ? `vs ${header.benchmarkSymbol}` : "Compare"}</span>
+              <span className="sm:hidden">Compare</span>
             </IntentLink>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -681,35 +651,49 @@ export function HeroIdentityHeader({
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
-          {showYieldWorkbench ? (
-            <IntentLink
-              href={buildYieldWorkbenchUrl(coin.id)}
-              className={labelledActionClass}
-              aria-label={`Open ${coin.symbol} yield workbench`}
-            >
-              <span>Yield workbench</span>
-              <ArrowUpRight className="size-3.5 shrink-0" aria-hidden="true" />
-            </IntentLink>
-          ) : null}
-          <ShareButton stablecoinId={header.coinId} label="Share" datedScorecard={!isTokenizedFund && reportCard?.ratingStatus === "rated"} />
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button
-                type="button"
-                className={iconActionClass}
-                aria-label="More actions"
-                title="More actions"
+          {sectionPicker}
+          <button
+            type="button"
+            className={cn(iconActionClass, "lg:hidden")}
+            aria-expanded={expanded}
+            aria-label="More actions"
+            onClick={() => setExpanded(!expanded)}
+          >
+            <MoreHorizontal className="size-4" aria-hidden="true" />
+          </button>
+          <div className={cn("basis-full flex-wrap items-center gap-1.5 sm:gap-2 lg:contents", expanded ? "flex" : "hidden")}>
+            {activeCoin ? (
+              <HeroPortfolioAction coinId={coin.id} coinSymbol={coin.symbol} triggerClassName={labelledActionClass} />
+            ) : null}
+            {alertRecommendation ? (
+              <HeroAlertsAction
+                coinId={coin.id}
+                coinSymbol={coin.symbol}
+                recommendation={alertRecommendation}
+                triggerClassName={labelledActionClass}
+              />
+            ) : null}
+            {showYieldWorkbench ? (
+              <IntentLink
+                href={buildYieldWorkbenchUrl(coin.id)}
+                className={labelledActionClass}
+                aria-label={`Open ${coin.symbol} yield workbench`}
               >
-                <MoreHorizontal className="size-4" aria-hidden="true" />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={onOpenFeedback}>
-                <Flag className="size-4" aria-hidden="true" />
-                <span>Report a data issue</span>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+                <span>Yield workbench</span>
+                <ArrowUpRight className="size-3.5 shrink-0" aria-hidden="true" />
+              </IntentLink>
+            ) : null}
+            <ShareButton stablecoinId={header.coinId} label="Share" datedScorecard={!isTokenizedFund && reportCard?.ratingStatus === "rated"} />
+            <button
+              type="button"
+              className={iconActionClass}
+              aria-label="Report a data issue"
+              title="Report a data issue"
+              onClick={onOpenFeedback}
+            >
+              <Flag className="size-4" aria-hidden="true" />
+            </button>
+          </div>
         </div>
         {opsStatusSlot || updatedAtMs > 0 ? (
           <div className="flex flex-wrap items-center gap-2 lg:justify-end">
@@ -722,14 +706,14 @@ export function HeroIdentityHeader({
   );
 }
 
-function HeroCaseStudyCallout({ callout }: { callout: NonNullable<HeroCardViewModel["caseStudyCallout"]> }) {
+export function HeroCaseStudyCallout({ callout }: { callout: NonNullable<HeroCardViewModel["caseStudyCallout"]> }) {
   return (
     // One row at every width: on a phone the label stacks over a title of at
     // most two lines; from sm the title truncates to one.
     <IntentLink
       href={callout.href}
       aria-label={`Read the case study: ${callout.title} (outcome: ${callout.outcomeLabel})`}
-      className="pharos-focus-ring group flex items-center gap-3 rounded-b-xl border-t border-border/60 bg-muted/25 px-4 py-3 transition-colors hover:bg-muted/45 sm:px-5"
+      className="pharos-focus-ring group flex items-center gap-3 rounded-lg border border-border/60 bg-card px-4 py-3 transition-colors hover:bg-muted/45 sm:px-5"
     >
       <span className="flex min-w-0 flex-1 items-center gap-2.5">
         <BookOpen aria-hidden="true" className="h-4 w-4 shrink-0 text-muted-foreground" />
@@ -798,14 +782,13 @@ export function HeroCard({ model, keyMetric = null, initialRedeemability = null 
 
   return (
     <Card className="pharos-card-shell gap-0 py-0">
-      <HeroChipRail coin={coin} verdict={verdict} state={model.state} />
       <HeroCardMobileSection {...sectionBaseProps} tertiaryMetrics={tertiaryMetrics} />
       <HeroCardDesktopSection
         {...sectionBaseProps}
         fourthMetric={fourth}
       />
+      <HeroChipRail coin={coin} verdict={model.state ? null : verdict} />
       <HeroPassportStrip items={passportItems} pendingKeys={passportPendingKeys} compactDesktop />
-      {model.caseStudyCallout ? <HeroCaseStudyCallout callout={model.caseStudyCallout} /> : null}
     </Card>
   );
 }

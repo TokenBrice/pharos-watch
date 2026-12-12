@@ -202,6 +202,7 @@ export function StablecoinTable({
     <StablecoinTableView
       isLoading={isLoading}
       isVirtualized={rows.isVirtualized}
+      mobileSummary={columns.mobileSummary}
       needsHorizontalScroll={columns.needsHorizontalScroll}
       variant={toolbarVariant}
       density={columns.density}

@@ -54,15 +54,15 @@ const STATE_COPY: Record<
 
 /**
  * A row's verdict in reader words wherever it is named outside its card: the
- * tier for a current forecast, else the state (`compact` uses short forms).
+ * tier for a current forecast, else the state (`compactState` shortens state badges only).
  */
-export function describeDdrVerdict(row: DdrV2ResponseRow, compact = false): { label: string; accent: string } {
+export function describeDdrVerdict(row: DdrV2ResponseRow, compactState = false): { label: string; accent: string } {
   if (!isCurrentForecast(row)) {
     const copy = STATE_COPY[row.prediction.state];
-    return { label: compact ? (copy.compactBadge ?? copy.badge) : copy.title, accent: "text-muted-foreground" };
+    return { label: compactState ? (copy.compactBadge ?? copy.badge) : copy.title, accent: "text-muted-foreground" };
   }
   const meta = getTierMeta(getResolution(row).tier, getTierVocabulary(row));
-  return { label: compact ? meta.short : meta.label, accent: meta.accent };
+  return { label: meta.label, accent: meta.accent };
 }
 
 export function StateOnlyCard({

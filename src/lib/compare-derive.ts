@@ -320,13 +320,13 @@ export function deriveSupplySeries({
     .filter((series): series is NonNullable<typeof series> => series != null);
 }
 
-/** Normalize within the latest quantity represented in the displayed window. */
+/** Keep the plotted changes and their per-asset legend bases on the same observations. */
 export function normalizeSupplyComparisonData(
   data: Record<string, number>[],
   series: Pick<SupplySeriesEntry, "id" | "changeIncompleteTs">[],
 ) {
-  if (data.length === 0) return [];
-  const anchors: Record<string, { ts: number; value: number; changed: boolean }> = {};
+  const anchors: Partial<Record<string, { ts: number; value: number; changed: boolean }>> = {};
+  if (data.length === 0) return { rows: [], anchors };
   for (const { id, changeIncompleteTs } of series) {
     const changes = SUPPLY_PERIMETER_CHANGES.filter((change) => change.stablecoinId === id && change.changedAt > data[0].ts / 1000
       && Math.floor(change.changedAt / 86_400) * 86_400 <= data[data.length - 1].ts / 1000);
@@ -335,7 +335,7 @@ export function normalizeSupplyComparisonData(
       && (cutoff == null || row.ts >= cutoff) && !isAmbiguousSupplyPerimeterDay(id, row.ts / 1000));
     if (first) anchors[id] = { ts: first.ts, value: first[id], changed: cutoff != null };
   }
-  return data.map((row) => {
+  const rows = data.map((row) => {
     const norm: { ts: number; [id: string]: number | null } = { ts: row.ts };
     for (const { id, changeIncompleteTs } of series) {
       const anchor = anchors[id];
@@ -345,6 +345,7 @@ export function normalizeSupplyComparisonData(
     }
     return norm;
   });
+  return { rows, anchors };
 }
 
 /**

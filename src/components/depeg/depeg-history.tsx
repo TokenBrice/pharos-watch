@@ -46,7 +46,7 @@ const DEPEG_HISTORY_PAGE_SIZE = 25;
 const DEPEG_HISTORY_COLLAPSED_COUNT = 6;
 const EMPTY_EVENTS: DepegEvent[] = [];
 const DEPEG_HISTORY_DESCRIPTION =
-  "Recorded depeg incidents for this stablecoin, sorted newest first. One incident can contain multiple threshold crossings.";
+  "Recorded history can extend beyond the Peg Score window. One incident can include multiple threshold crossings.";
 const DEPEG_HISTORY_COLUMNS: readonly DataTableColumn[] = [
   { id: "date", label: "Date" },
   { id: "direction", label: "Direction" },
@@ -188,6 +188,13 @@ export function DepegHistory({
     );
   }
 
+  const scoreCoverage = historyCoverage ? (
+    <p className="text-xs text-muted-foreground">
+      Peg Score window {historyCoverage.status === "verified" ? "replay-verified" : "age-anchored"} since{" "}
+      <span className="font-mono">{formatUtcDayLabel(new Date(historyCoverage.startedAt * 1000))}</span>.
+    </p>
+  ) : null;
+
   if (!error && events.length === 0) {
     const noData = !hasPriceData;
     return (
@@ -207,12 +214,9 @@ export function DepegHistory({
             </p>
           </div>
         ) : (
-          <div className="rounded-lg border border-state-positive-solid/20 bg-state-positive-solid/5 px-4 py-3">
-            <p className="text-sm font-medium text-state-positive">
-              No depeg incidents are recorded in the observed coverage window.
-            </p>
-          </div>
+          <p className="text-sm font-medium">No depeg incidents in the recorded history.</p>
         )}
+        {scoreCoverage}
       </DepegHistoryShell>
     );
   }
@@ -226,8 +230,9 @@ export function DepegHistory({
       ) : null}
       <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
         <div>
-          <span className="text-muted-foreground">Incidents </span>
+          <span className="text-muted-foreground">{knownTotal != null ? "Full history" : "Partial history"} </span>
           <span className="font-mono font-semibold">{incidentCountLabel}</span>
+          {knownTotal === 1 ? " incident" : " incidents"}
         </div>
         {thresholdCrossings != null ? (
           <div>
@@ -276,6 +281,7 @@ export function DepegHistory({
           </div>
         ) : null}
       </div>
+      {scoreCoverage}
       {recent90d ? (
         <div
           role="group"
@@ -293,12 +299,6 @@ export function DepegHistory({
             Record-derived estimate, not proof of recovery or continuous observation. Tracking closure can leave unobserved time.
           </p>
         </div>
-      ) : null}
-      {historyCoverage ? (
-        <p className="text-xs text-muted-foreground">
-          Score coverage: {historyCoverage.status === "verified" ? "replay-verified" : "age-anchored"} since{" "}
-          <span className="font-mono">{formatUtcDayLabel(new Date(historyCoverage.startedAt * 1000))}</span>.
-        </p>
       ) : null}
       {isAutoLoadCapped ? (
         <p className="mb-3 text-xs text-state-warn">

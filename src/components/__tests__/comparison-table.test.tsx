@@ -31,7 +31,7 @@ function makeData(circulating: number): StablecoinData {
   });
 }
 
-function makeCoin(id: string, symbol: string): ComparisonCoinEntry {
+function makeCoin(id = "test", symbol = "TST"): ComparisonCoinEntry {
   return {
     id,
     symbol,
@@ -111,15 +111,31 @@ function makeCoin(id: string, symbol: string): ComparisonCoinEntry {
   } as unknown as ComparisonCoinEntry;
 }
 
-
-function metricRow(html: string, label: string): string | undefined {
-  const row = html.split("</tr>").find((chunk) => chunk.includes(label));
-  return row ? `${row}</tr>` : undefined;
+function renderCoins(...coins: ComparisonCoinEntry[]) {
+  return renderToStaticMarkup(<ComparisonTable coins={coins} logos={{}} />);
 }
 
-const renderSingleCoin = (coin: ComparisonCoinEntry) => renderToStaticMarkup(<ComparisonTable coins={[coin]} logos={{}} />);
+function metricRows(html: string, label: string) {
+  return (html.match(/<tr\b[^>]*>[\s\S]*?<\/tr>/g) ?? []).filter((row) => row.includes(label));
+}
+
+function metricRow(html: string, label: string): string | undefined {
+  return metricRows(html, label)[0];
+}
 
 describe("ComparisonTable", () => {
+  it.each([2, 3, 5])("keeps the last of %i assets in the matrix and hints when sideways scrolling is needed", (count) => {
+    const coins = Array.from({ length: count }, (_, i) => makeCoin(`coin-${i}`, `TST${i}`));
+    const last = coins[count - 1];
+    last.data.price = 0.9876;
+    const html = renderToStaticMarkup(<ComparisonTable coins={coins} />);
+    expect(html.includes("Swipe sideways")).toBe(count > 2);
+    expect(html.split("</thead>")[0]).toContain(`>${last.symbol}<`);
+    expect(metricRow(html, ">Price<")).toContain("$0.9876");
+    expect(html.match(/aria-label="Safety grade A-, score 84"/g)).toHaveLength(count);
+    expect(metricRow(html, ">Top driver<")).toContain(`href="/stablecoin/${last.id}/#report-card"`);
+  });
+
   it.each([
     ["usdu-usdu-finance", "Self-referential claim (Morpho USDU Core vault shares) 61% of scoped reserve report"],
     ["alusd-alchemix", "InfiniFi siUSD position (Ethereum MYT) 37% of scoped reserve report"],
@@ -133,7 +149,7 @@ describe("ComparisonTable", () => {
   ])("uses the reviewed reserve scope in the %s cell", async (id, label) => {
     const meta = (await loadClientStablecoinDetail(id))!;
     const coin = { ...makeCoin(meta.id, meta.symbol), meta };
-    const html = renderSingleCoin(coin);
+    const html = renderCoins(coin);
     expect(metricRow(html, "Largest reserve exposure")).toContain(label);
   });
 
@@ -141,9 +157,7 @@ describe("ComparisonTable", () => {
     const minting = makeCoin("usdt", "USDT");
     const burning = makeCoin("usdc", "USDC");
     burning.flow = { ...burning.flow!, netFlow24hUsd: -2_000_000, pressureShiftScore: -28 };
-    const html = renderToStaticMarkup(
-      <ComparisonTable coins={[minting, burning]} logos={{}} />,
-    );
+    const html = renderCoins(minting, burning);
     expect(html).toContain("+$1.00M");
     expect(html).toContain("-$2.00M");
     expect(html).not.toMatch(/\bbest\b/i);
@@ -156,10 +170,10 @@ describe("ComparisonTable", () => {
     const calm = makeCoin("usdc-circle", "USDC");
     calm.coinStates = [];
     const unknown = makeCoin("usdt-tether", "USDT");
-    const html = renderToStaticMarkup(<ComparisonTable coins={[halted, calm, unknown]} logos={{}} />);
-    const firstRow = html.split("</tr>").find((chunk) => chunk.includes('scope="row"'));
+    const html = renderCoins(halted, calm, unknown);
+    const firstRow = metricRow(html, 'scope="row"');
     for (const text of ["Current state", "Critical notice · Initia chain halted", ">None<", "No comparable data available"]) expect(firstRow).toContain(text);
-    const stateRow = (coin: ComparisonCoinEntry) => metricRow(renderSingleCoin(coin), 'scope="row"');
+    const stateRow = (coin: ComparisonCoinEntry) => metricRow(renderCoins(coin), 'scope="row"');
     for (const gap of [
       { stress: null }, { pegDetails: null }, { pegDetails: makePegSummaryCoin({ currentPriceUnavailable: true }) },
       { pegDetails: makePegSummaryCoin({ pegReferenceUnavailable: true }) }, { pegDetails: makePegSummaryCoin({ currentDeviationBps: null }) },
@@ -176,22 +190,22 @@ describe("ComparisonTable", () => {
   it("keeps a pipeline-gap card out of the withheld top-driver chip", () => {
     const coin = makeCoin("xmd", "XMD");
     coin.safetyCard = makeReportCardsV9PipelineGapCard();
-    const html = renderSingleCoin(coin);
+    const html = renderCoins(coin);
     expect(html).toContain("Pipeline gap");
     expect(html).toContain("No Safety Score published");
     expect(html).not.toContain("Score withheld");
-    const driverRow = html.match(/<tr\b[^>]*>(?:(?!<\/tr>)[\s\S])*Top driver(?:(?!<\/tr>)[\s\S])*<\/tr>/)?.[0];
+    const driverRow = metricRow(html, "Top driver");
     expect(driverRow).toContain("No comparable data available");
     expect(driverRow).not.toContain("Required evidence is withheld");
   });
 
   it("labels unwired evidence freshness honestly in both evidence and driver rows", () => {
-    const coin = makeCoin("test", "TST");
+    const coin = makeCoin();
     coin.safetyCard = {
       ...coin.safetyCard!,
       evidence: { level: "limited", freshness: "unknown", reasons: [] },
     };
-    const html = renderSingleCoin(coin);
+    const html = renderCoins(coin);
     expect(html).toContain("Limited · Freshness not assessed");
     expect(html).toContain("Evidence age not assessed");
     expect(html).not.toContain("Evidence age unknown");
@@ -203,7 +217,7 @@ describe("ComparisonTable", () => {
     coin.data.priceConfidence = "fallback";
     coin.data.currentPeg = { currentDeviationBps: -2000, pegReference: null, pegReferenceUnavailable: false,
       currentPriceUnavailable: false, primaryTrust: "unusable", dexPriceCheck: null };
-    const html = renderToStaticMarkup(<ComparisonTable coins={[coin]} />);
+    const html = renderCoins(coin);
     expect(html).toContain("-2000 bps");
     expect(html).toContain("Fallback");
   });
@@ -216,7 +230,7 @@ describe("ComparisonTable", () => {
       priceObservedAt: FX_REOPEN_QUOTE_AT,
       currentPeg: { ...rejected, referenceAdmission: undefined, admittedDeviationBps: undefined } };
     coin.pegDetails = { ...makePegSummaryCoin({ id: coin.id, price: 1.122, priceObservedAt: FX_REOPEN_QUOTE_AT }), ...rejected };
-    const html = renderToStaticMarkup(<ComparisonTable coins={[coin]} />);
+    const html = renderCoins(coin);
     expect(metricRow(html, "Price")).toContain("$1.1220");
     expect(html).toContain("Reference not yet updated");
   });
@@ -237,20 +251,18 @@ describe("ComparisonTable", () => {
       ...makeFxCurrentPeg(status, status === "admitted" ? 0 : null),
     };
     coin.navPriceReference = getQuoteMatchedNavPriceReference("EUR", quoteAt, [peer]);
-    expect(metricRow(renderToStaticMarkup(<ComparisonTable coins={[coin]} />), "Price")).toContain(expected);
+    expect(metricRow(renderCoins(coin), "Price")).toContain(expected);
   });
 
   it("uses the observed USD price without a published per-coin conversion", () => {
     const coin = makeCoin("idrx-idrx", "IDRX");
     coin.meta.flags.pegCurrency = "IDR";
     coin.data = { ...coin.data, pegType: "peggedIDR", priceSource: "coingecko", price: 0.0000551640254 };
-    const html = renderToStaticMarkup(<ComparisonTable coins={[coin]} />);
+    const html = renderCoins(coin);
     expect(metricRow(html, "Price")).toContain("$0.00005516");
   });
 
-  function occupancyRow(html: string): string | undefined {
-    return html.match(/<tr\b[^>]*>(?:(?!<\/tr>)[\s\S])*Time at peg · up to 90d(?:(?!<\/tr>)[\s\S])*<\/tr>/)?.[0];
-  }
+  const occupancyRow = (html: string) => metricRow(html, "Time at peg · up to 90d");
 
   it("qualifies a two-day 100% occupancy with its basis, partial coverage and caveat", () => {
     const nowSec = 1_800_000_000;
@@ -258,7 +270,7 @@ describe("ComparisonTable", () => {
     expect(recent).toMatchObject({ pegPct: 100, observedDays: 2, coverageLimited: true });
     const coin = makeCoin("usdt", "USDT");
     coin.pegDetails = { ...coin.pegDetails!, recent90d: recent };
-    const html = renderSingleCoin(coin);
+    const html = renderCoins(coin);
     const row = occupancyRow(html);
     expect(row).toContain("100.00%");
     expect(row).toContain('100.00%<span class="text-muted-foreground" title="Based on 2d · Partial 90-day coverage"> · 2d<span class="sr-only"> of partial 90-day coverage</span></span>');
@@ -270,25 +282,25 @@ describe("ComparisonTable", () => {
   });
 
   it.each([
-    { label: "full window", recent: { observedDays: 90, coverageLimited: false, pegPct: 99.8 }, value: "99.80%", basis: null },
-    { label: "fractional positive basis", recent: { observedDays: 0.4, coverageLimited: true, pegPct: 100 }, value: "100.00%", basis: 'title="Based on &lt;1d · Partial 90-day coverage"> · &lt;1d' },
-    { label: "blind window", recent: { observedDays: 0, coverageLimited: true, pegPct: null }, value: "—", basis: 'title="Based on 0d · Partial 90-day coverage"> · 0d' },
-    { label: "measured zero occupancy", recent: { observedDays: 30, coverageLimited: true, pegPct: 0 }, value: "0.00%", basis: 'title="Based on 30d · Partial 90-day coverage"> · 30d' },
-  ])("renders $label occupancy with a basis marker only for limited coverage", ({ recent, value, basis }) => {
+    ["full window", 90, 99.8, "99.80%", null],
+    ["fractional positive basis", 0.4, 100, "100.00%", "&lt;1d"],
+    ["blind window", 0, null, "—", "0d"],
+    ["measured zero occupancy", 30, 0, "0.00%", "30d"],
+  ] as const)("renders %s occupancy and limited coverage basis", (_, observedDays, pegPct, value, basis) => {
     const coin = makeCoin("usdt", "USDT");
-    coin.pegDetails = { ...coin.pegDetails!, recent90d: { ...coin.pegDetails!.recent90d!, ...recent } };
-    const row = occupancyRow(renderSingleCoin(coin));
+    const recent90d = { ...coin.pegDetails!.recent90d!, observedDays, pegPct, coverageLimited: basis !== null };
+    coin.pegDetails = { ...coin.pegDetails!, recent90d };
+    const row = occupancyRow(renderCoins(coin));
     expect(row).toContain(value);
-    if (basis) expect(row).toContain(basis);
+    if (basis) expect(row).toContain(`title="Based on ${basis} · Partial 90-day coverage"> · ${basis}`);
     else expect(row).not.toMatch(/Based on|Partial 90-day coverage/);
-    if (recent.pegPct == null) expect(row).not.toMatch(/100\.00%|>0\.00%/);
-    if (!recent.coverageLimited) expect(row).not.toContain("Partial 90-day coverage");
+    if (pegPct == null) expect(row).not.toMatch(/100\.00%|>0\.00%/);
   });
 
   it("keeps missing recent stats a dash without a basis", () => {
     const coin = makeCoin("usdt", "USDT");
     coin.pegDetails = { ...coin.pegDetails!, recent90d: null };
-    const row = occupancyRow(renderSingleCoin(coin));
+    const row = occupancyRow(renderCoins(coin));
     expect(row).toContain("—");
     expect(row).not.toContain("Based on");
   });
@@ -299,20 +311,18 @@ describe("ComparisonTable", () => {
     { label: "below event floor", deviation: 500, nav: false, limited: true },
     { label: "observed near peg", deviation: 2, nav: false, limited: false },
   ])("reports incident absence without a peg verdict for $label", ({ deviation, nav, limited }) => {
-    const coin = makeCoin("test", "TST");
+    const coin = makeCoin();
     coin.meta = { ...coin.meta, flags: { ...coin.meta.flags, navToken: nav } };
     coin.pegDetails = { ...coin.pegDetails!, currentDeviationBps: deviation, activeDepeg: false, depegEventCoverageLimited: limited };
-    const html = renderSingleCoin(coin);
-    const row = html.match(/<tr[^>]*>(?:(?!<\/tr>)[\s\S])*Open recorded incident[\s\S]*?<\/tr>/)?.[0];
+    const row = metricRow(renderCoins(coin), "Open recorded incident");
     expect(row).toContain(">No<");
     expect(row).not.toContain("At peg");
   });
 
   it.each([true, null])("distinguishes an open incident from missing event coverage (%s)", (active) => {
-    const coin = makeCoin("test", "TST");
+    const coin = makeCoin();
     coin.pegDetails = active === null ? null : { ...coin.pegDetails!, activeDepeg: active };
-    const html = renderSingleCoin(coin);
-    const row = html.match(/<tr[^>]*>(?:(?!<\/tr>)[\s\S])*Open recorded incident[\s\S]*?<\/tr>/)?.[0];
+    const row = metricRow(renderCoins(coin), "Open recorded incident");
     expect(row).toContain(active === null ? "—" : ">Yes<");
     expect(row).not.toContain(">No<");
   });
@@ -320,7 +330,7 @@ describe("ComparisonTable", () => {
   it("keeps missing current supply unavailable instead of $0 or a -100% change", () => {
     const missing = makeCoin("usdt", "USDT");
     missing.data = { ...missing.data, circulating: {}, circulatingPrevWeek: { peggedUSD: 98_000_000_000 } };
-    const missingHtml = renderToStaticMarkup(<ComparisonTable coins={[missing]} logos={{}} />);
+    const missingHtml = renderCoins(missing);
 
     expect(missingHtml).not.toContain("$0.00");
     expect(missingHtml).not.toMatch(/-100\.0+%|-100%/);
@@ -328,7 +338,7 @@ describe("ComparisonTable", () => {
     const explicitZero = makeCoin("usdt", "USDT");
     explicitZero.data = { ...explicitZero.data, supplyChangeBaselines: undefined,
       circulating: { peggedUSD: 0 }, circulatingPrevWeek: { peggedUSD: 98_000_000_000 } };
-    const zeroHtml = renderToStaticMarkup(<ComparisonTable coins={[explicitZero]} logos={{}} />);
+    const zeroHtml = renderCoins(explicitZero);
 
     expect(zeroHtml).toContain("$0.00");
     expect(zeroHtml).toMatch(/-100\.0+%|-100%/);
@@ -338,31 +348,30 @@ describe("ComparisonTable", () => {
     { currency: "EUR", pegType: "peggedEUR", price: 1.1 },
     { currency: "GOLD", pegType: "peggedGOLD", price: 3300 },
   ] as const)("names valuation-only $currency movement as USD market-cap change", ({ currency, pegType, price }) => {
-    const coin = makeCoin("test", "TST");
+    const coin = makeCoin();
     coin.meta.flags.pegCurrency = currency;
     // A fixed native balance revalues by 10% in USD; no token issuance.
     const baseline = { circulatingUsd: 1000, observedAt: 1_788_048_000, circulatingNative: null };
     coin.data = { ...coin.data, pegType, price, circulating: { [pegType]: 1100 },
       supplyChangeBaselines: { day: baseline, week: baseline, month: baseline } };
-    const html = renderToStaticMarkup(<ComparisonTable coins={[coin]} />);
+    const html = renderCoins(coin);
     for (const window of ["24h", "7d", "30d"]) {
-      const row = html.match(/<tr\b[^>]*>[\s\S]*?<\/tr>/g)?.find((row) => row.includes(`Market-cap change · ${window}`));
-      expect(row).toContain("+10.00%");
+      expect(metricRow(html, `Market-cap change · ${window}`)).toContain("+10.00%");
     }
     expect(html).toContain("USD-valued circulation, not token counts or price returns");
     expect(html).not.toContain("Supply change ·");
   });
 
   it("withholds market cap and its deltas when current supply is a partial-coverage remainder", () => {
-    const coin = makeCoin("test", "TST");
+    const coin = makeCoin();
     coin.data = { ...coin.data, supplyChainGuard: makeChainGapGuard(true) };
-    const html = renderToStaticMarkup(<ComparisonTable coins={[coin]} />);
+    const html = renderCoins(coin);
     const marketCap = metricRow(html, ">Market cap<");
     expect(marketCap).toContain("No comparable data available");
     expect(marketCap).not.toContain("$100");
-    const rows = html.match(/<tr\b[^>]*>[\s\S]*?<\/tr>/g)?.filter((row) => row.includes("Market-cap change ·"));
+    const rows = metricRows(html, "Market-cap change ·");
     expect(rows).toHaveLength(3);
-    for (const row of rows ?? []) {
+    for (const row of rows) {
       expect(row).toContain("No comparable data available");
       expect(row).not.toContain("%");
     }
@@ -371,14 +380,14 @@ describe("ComparisonTable", () => {
   it.each([
     [undefined, "+25.00%"], [{}, "No comparable data available"], [{ week: null }, "No comparable data available"],
   ] as const)("distinguishes omitted and withheld weekly market caps (%j)", (supplyChangeBaselines, expected) => {
-    const coin = makeCoin("test", "TST");
+    const coin = makeCoin();
     coin.data = { ...coin.data, supplyChangeBaselines, circulatingPrevDay: {}, circulatingPrevMonth: {},
       circulatingPrevWeek: { peggedUSD: 80_000_000_000 } };
-    const html = renderToStaticMarkup(<ComparisonTable coins={[coin]} />);
-    const rows = html.match(/<tr\b[^>]*>[\s\S]*?<\/tr>/g)?.filter((row) => row.includes("Market-cap change ·"));
+    const html = renderCoins(coin);
+    const rows = metricRows(html, "Market-cap change ·");
     expect(rows).toHaveLength(3);
-    expect(rows?.find((row) => row.includes("7d"))).toContain(expected);
-    for (const row of rows?.filter((row) => !row.includes("7d")) ?? []) expect(row).toContain("No comparable data available");
+    expect(rows.find((row) => row.includes("7d"))).toContain(expected);
+    for (const row of rows.filter((row) => !row.includes("7d"))) expect(row).toContain("No comparable data available");
   });
 
   it("does not report an unassessed binding cap as 'None' for non-rated cards", () => {
@@ -387,9 +396,7 @@ describe("ComparisonTable", () => {
     const pipelineGap = makeCoin("usdc", "USDC");
     pipelineGap.safetyCard = makeReportCardsV9PipelineGapCard("control", "A", { id: "usdc" });
 
-    const html = renderToStaticMarkup(
-      <ComparisonTable coins={[notRated, pipelineGap]} logos={{}} />,
-    );
+    const html = renderCoins(notRated, pipelineGap);
 
     const row = metricRow(html, "Binding cap");
     expect(row).not.toContain(">None<");
@@ -400,7 +407,7 @@ describe("ComparisonTable", () => {
 
   it("keeps 'None' for a rated card without a binding cap", () => {
     const coin = makeCoin("usdt", "USDT");
-    const row = metricRow(renderToStaticMarkup(<ComparisonTable coins={[coin]} />), "Binding cap");
+    const row = metricRow(renderCoins(coin), "Binding cap");
     expect(row).toContain(">None<");
   });
 
@@ -419,7 +426,7 @@ describe("ComparisonTable", () => {
       },
     };
 
-    const html = renderSingleCoin(coin);
+    const html = renderCoins(coin);
 
     const variantRow = metricRow(html, "Variant relationship");
     expect(variantRow).toContain("Savings variant of Tether (USDT)");
@@ -432,10 +439,7 @@ describe("ComparisonTable", () => {
   it("names an untracked variant parent without exposing its id", () => {
     const coin = makeCoin("savings-unknown", "SUNK");
     coin.meta = { ...coin.meta, variantOf: "unknown-parent", variantKind: "savings-passthrough" };
-    const row = metricRow(
-      renderSingleCoin(coin),
-      "Variant relationship",
-    );
+    const row = metricRow(renderCoins(coin), "Variant relationship");
     expect(row).toContain("Savings variant of an untracked asset");
     expect(row).not.toContain("unknown-parent");
   });
@@ -450,7 +454,7 @@ describe("ComparisonTable", () => {
       computedAt: 1_788_048_000,
       methodologyVersion: "2.0",
     };
-    const html = renderToStaticMarkup(<ComparisonTable coins={[a, b]} logos={{}} />);
+    const html = renderCoins(a, b);
     expect(html).toContain("Differences only");
     expect(html).toContain('aria-label="Jump to comparison section"');
     expect(html).toContain('href="#compare-section-overview"');

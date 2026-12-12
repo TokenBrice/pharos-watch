@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useCallback } from "react";
+import { useMemo, useCallback, useState } from "react";
 import { CartesianGrid, ScatterChart, Scatter, XAxis, YAxis, Tooltip, ReferenceArea, ReferenceLine } from "recharts";
 import {
   CHART_AMBER,
@@ -16,6 +16,7 @@ import { ChartSkeleton } from "@/components/chart-skeleton";
 import { useChartContainerReady } from "@/hooks/use-chart-container-ready";
 import { useSvgId } from "@/components/chart-primitives/axes";
 import { StablecoinLogo } from "@/components/stablecoin-logo";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import {
   computeApyAxis,
   computeSafetyDomain,
@@ -51,7 +52,7 @@ import type { YieldWorkbenchRanking } from "@/lib/yield-workbench-row";
 import { formatYieldApyDelta } from "@/lib/yield-presentation";
 import { isOpportunityDerivedSafety, YIELD_OPPORTUNITY_SAFETY_DESCRIPTION } from "@shared/lib/yield-opportunity-provenance";
 
-interface ScatterDataPoint {
+interface ScatterPoint {
   x: number; // safety score (original, for tooltip)
   y: number; // APY 30d (original, for tooltip)
   plotX: number; // rendered X: the true safety score
@@ -73,8 +74,12 @@ interface ScatterDataPoint {
   /** True when the row is pinned to the lower (losing-tail) rail. */
   clippedBelow: boolean;
   clipThreshold: number | null;
+}
+
+interface ScatterDataPoint extends ScatterPoint {
   /** "dot" when a larger market's logo already occupies this spot. */
   marker: ScatterMarkerKind;
+  cluster: readonly ScatterPoint[];
 }
 
 interface YieldScatterPlotProps {
@@ -111,6 +116,9 @@ interface YieldScatterPlotProps {
 }
 
 const SCATTER_Y_VISUAL_PADDING = 0.4;
+const COMPACT_MARGIN = { top: 4, right: 12, bottom: 4, left: 0 };
+const MOBILE_MARGIN = { top: 6, right: 6, bottom: 12, left: 0 };
+const DESKTOP_MARGIN = { top: 10, right: 14, bottom: 16, left: 2 };
 const QUADRANT_LABEL_STYLE = {
   fontSize: 12,
   opacity: 0.95,
@@ -206,12 +214,16 @@ interface LogoScatterShapeProps {
   payload?: ScatterDataPoint;
   emphasized?: boolean;
   compact?: boolean;
-  clickable?: boolean;
+  onActivate?: (id: string) => void;
   idPrefix?: string;
 }
 
 function sanitizeSvgId(value: string) {
   return value.replace(/[^a-zA-Z0-9_-]/g, "-");
+}
+
+function scatterButtonId(prefix: string, id: string) {
+  return `${prefix}-point-${sanitizeSvgId(id)}`;
 }
 
 function LogoScatterPoint({
@@ -220,7 +232,7 @@ function LogoScatterPoint({
   payload,
   emphasized = false,
   compact = false,
-  clickable = false,
+  onActivate,
   idPrefix = "yield-logo",
 }: LogoScatterShapeProps) {
   if (typeof cx !== "number" || typeof cy !== "number" || !payload) return null;
@@ -230,7 +242,9 @@ function LogoScatterPoint({
   const haloRadius = radius + (emphasized ? 3 : 2);
   const clipId = `${idPrefix}-${sanitizeSvgId(payload.id)}-${emphasized ? "active" : "idle"}`;
   const ringStroke = emphasized ? CHART_BLUE : safetyTierColor(payload.x);
-  const cursorStyle = clickable ? { cursor: "pointer" } : undefined;
+  const cursorStyle = onActivate ? { cursor: "pointer" } : undefined;
+  const interactive = onActivate && payload.marker === "logo";
+  const count = payload.cluster.length;
 
   // A crowded point keeps its exact position as a tier-colored dot; hover
   // or row-coupled highlight still shows its logo.
@@ -251,7 +265,30 @@ function LogoScatterPoint({
   }
 
   return (
-    <g transform={`translate(${cx}, ${cy})`} style={cursorStyle}>
+    <g
+      transform={`translate(${cx}, ${cy})`}
+      style={cursorStyle}
+      {...(interactive && {
+        id: scatterButtonId(idPrefix, payload.id),
+        role: "button",
+        tabIndex: 0,
+        "aria-haspopup": count > 1 ? "dialog" as const : undefined,
+        "aria-label": `${count > 1 ? `Choose from ${count} rows near` : "Jump to"} ${payload.symbol}, ${payload.y.toFixed(2)}% APY, safety ${payload.x}`,
+        className: "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+      })}
+      onFocus={interactive ? (event) => {
+        // Keep keyboard focus on this SVG node. Propagating focus to Recharts
+        // or switching the hovered table row can remount the marker.
+        event.stopPropagation();
+      } : undefined}
+      onKeyDown={interactive ? (event) => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        event.stopPropagation();
+        onActivate(payload.id);
+      } : undefined}
+    >
+      {interactive ? <circle r={12} fill="transparent" /> : null}
       <circle r={haloRadius} fill="var(--color-background)" opacity={0.9} />
       {payload.logoSrc ? (
         <>
@@ -296,7 +333,67 @@ function LogoScatterPoint({
       {emphasized ? (
         <circle r={haloRadius + 1.5} fill="none" stroke={CHART_BLUE} strokeOpacity={0.45} strokeWidth={1.75} />
       ) : null}
+      {interactive && count > 1 ? (
+        <g aria-hidden="true" transform={`translate(${radius}, ${-radius})`}>
+          <circle r={count < 10 ? 6 : 7.5} fill="var(--color-foreground)" stroke="var(--color-background)" />
+          <text textAnchor="middle" dominantBaseline="central" fill="var(--color-background)" fontSize={9} fontWeight={700}>
+            {count}
+          </text>
+        </g>
+      ) : null}
     </g>
+  );
+}
+
+function ScatterRowPicker({
+  cluster,
+  triggerId,
+  onClose,
+  onSelectRow,
+}: {
+  cluster: readonly ScatterPoint[];
+  triggerId: string;
+  onClose: () => void;
+  onSelectRow: (id: string) => void;
+}) {
+  return (
+    <Dialog open onOpenChange={onClose}>
+      <DialogContent
+        className="gap-2 p-4 sm:max-w-md"
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          document.getElementById(triggerId)?.focus({ preventScroll: true });
+        }}
+      >
+        <DialogTitle className="pr-10">{cluster.length} overlapping rows</DialogTitle>
+        <DialogDescription>Select a source to jump to its leaderboard row.</DialogDescription>
+        <ul className="divide-y divide-border/60">
+          {cluster.map((row) => (
+            <li key={row.id}>
+              <button
+                type="button"
+                className="pharos-focus-ring flex min-h-11 w-full items-center justify-between gap-3 rounded-md px-2 py-2 text-left text-sm hover:bg-muted/50"
+                onClick={() => {
+                  onClose();
+                  onSelectRow(row.id);
+                }}
+              >
+                <span className="min-w-0 break-words">
+                  <span className="font-semibold">{row.symbol}</span> {row.name}
+                  <span className="block text-xs text-muted-foreground">{row.yieldSource}</span>
+                </span>
+                <span className="max-w-[50%] shrink-0 break-words text-right font-mono tabular-nums">
+                  {row.y.toFixed(2)}% <span className="text-xs">30d APY</span>
+                  <span className="block text-xs text-muted-foreground">
+                    {row.opportunityDerivedSafety ? "Venue-adjusted safety" : "Safety"} {row.x}
+                  </span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -404,6 +501,10 @@ export function YieldScatterPlot({
   const compactMarker = compact || isMobile;
   const hideAxisLabels = isMobile;
   const hideQuadrantLabels = isMobile;
+  const margin = compact ? COMPACT_MARGIN : isMobile ? MOBILE_MARGIN : DESKTOP_MARGIN;
+  const xAxisHeight = hideAxisLabels ? 30 : 42;
+  const yAxisWidth = hideAxisLabels ? (isMobile ? 28 : 34) : isMobile ? 40 : 46;
+  const [openClusterId, setOpenClusterId] = useState<string | null>(null);
   const { ref: chartContainerRef, ready: isChartReady, width, height } = useChartContainerReady<HTMLDivElement>();
   const rawData = useMemo(() => {
     return rankings
@@ -467,11 +568,10 @@ export function YieldScatterPlot({
         clipThreshold: clippedBelow ? apyAxis.floorThreshold : apyAxis.clipThreshold,
       };
     });
-    // Approximate plot area: the container less the y-axis column and x-axis row.
-    const plotWidth = (width || 900) - (isMobile ? 40 : 60);
-    const plotHeight = (height || 300) - (isMobile ? 42 : 68);
+    const plotWidth = width - margin.left - margin.right - yAxisWidth;
+    const plotHeight = height - margin.top - margin.bottom - xAxisHeight;
     return declutterScatterMarkers(clipped, safetyDomain, plotYDomain, plotWidth, plotHeight, compactMarker);
-  }, [apyAxis, rawData, safetyDomain, plotYDomain, width, height, isMobile, compactMarker]);
+  }, [apyAxis, rawData, safetyDomain, plotYDomain, width, height, margin, yAxisWidth, xAxisHeight, compactMarker]);
 
   const safetyTicks = useMemo(
     () => niceTicks(safetyDomain[0], safetyDomain[1], { kind: "score", count: isMobile ? 5 : 6, extend: false }).ticks,
@@ -500,18 +600,30 @@ export function YieldScatterPlot({
   );
 
   const logoIdPrefix = useSvgId("yield-logo");
+  const openCluster = openClusterId === null ? null : data.find(
+    (point) => point.id === openClusterId && point.marker === "logo" && point.cluster.length > 1,
+  )?.cluster;
+  // A filter or resize can dissolve a cluster. Don't reopen it if it later returns.
+  if (openClusterId !== null && !openCluster) setOpenClusterId(null);
+
+  const activatePoint = useCallback((id: string) => {
+    const point = data.find((entry) => entry.id === id);
+    if (!point) return;
+    if (point.cluster.length > 1) setOpenClusterId(point.cluster[0].id);
+    else onSelectRow?.(id);
+  }, [data, onSelectRow]);
 
   const renderLogoMarker = useCallback(
     (props: LogoScatterShapeProps) => (
       <LogoScatterPoint
         {...props}
         compact={compactMarker}
-        clickable={!!onSelectRow}
+        onActivate={onSelectRow ? activatePoint : undefined}
         emphasized={highlightedRowId !== null && props.payload?.id === highlightedRowId}
         idPrefix={logoIdPrefix}
       />
     ),
-    [compactMarker, highlightedRowId, logoIdPrefix, onSelectRow],
+    [activatePoint, compactMarker, highlightedRowId, logoIdPrefix, onSelectRow],
   );
 
   const renderActiveLogoMarker = useCallback(
@@ -519,21 +631,20 @@ export function YieldScatterPlot({
       <LogoScatterPoint
         {...props}
         compact={compactMarker}
-        clickable={!!onSelectRow}
+        onActivate={onSelectRow ? activatePoint : undefined}
         emphasized
         idPrefix={logoIdPrefix}
       />
     ),
-    [compactMarker, logoIdPrefix, onSelectRow],
+    [activatePoint, compactMarker, logoIdPrefix, onSelectRow],
   );
 
   const handleScatterClick = useCallback(
     (entry: unknown) => {
-      if (!onSelectRow) return;
       const id = extractScatterPointId(entry);
-      if (id) onSelectRow(id);
+      if (id) activatePoint(id);
     },
-    [onSelectRow],
+    [activatePoint],
   );
 
   const handleScatterMouseEnter = useCallback(
@@ -626,20 +737,16 @@ export function YieldScatterPlot({
               : "pharos-chart-stage h-[600px] overflow-hidden p-2 sm:h-[850px] sm:p-4"
         }
         role="figure"
-        aria-label={`Yield vs venue-adjusted safety scatter plot with ${data.length} yield-source rows plotted, including ${apyAxis.clippedCount} on the upper rail and ${apyAxis.floorClippedCount} on the lower rail.${droppedUnscoredCount > 0 ? ` ${droppedUnscoredCount} row${droppedUnscoredCount === 1 ? "" : "s"} without a measured safety score not shown.` : ""}${usesDefaultBenchmarkFrame ? " The background benchmark frame uses the default USD benchmark for mixed views." : ""}${compact ? " Compressed mini-map." : ""} Use the leaderboard for accessible row actions.`}
+        aria-label={`Yield vs venue-adjusted safety scatter plot with ${data.length} yield-source rows plotted, including ${apyAxis.clippedCount} on the upper rail and ${apyAxis.floorClippedCount} on the lower rail.${droppedUnscoredCount > 0 ? ` ${droppedUnscoredCount} row${droppedUnscoredCount === 1 ? "" : "s"} without a measured safety score not shown.` : ""}${usesDefaultBenchmarkFrame ? " The background benchmark frame uses the default USD benchmark for mixed views." : ""}${compact ? " Compressed mini-map." : ""} ${onSelectRow ? "Press Enter or Space on a marker to choose a row." : "Use the leaderboard for accessible row actions."}`}
       >
         <div ref={chartContainerRef} className="h-full w-full">
           {isChartReady ? (
             <ScatterChart
+              role="group"
+              aria-label="30-day APY by safety score"
               width={width}
               height={height}
-              margin={
-                compact
-                  ? { top: 4, right: 12, bottom: 4, left: 0 }
-                  : isMobile
-                    ? { top: 6, right: 6, bottom: 12, left: 0 }
-                    : { top: 10, right: 14, bottom: 16, left: 2 }
-              }
+              margin={margin}
             >
               <CartesianGrid
                 stroke={CHART_GRID_STROKE}
@@ -703,7 +810,7 @@ export function YieldScatterPlot({
                 tick={CHART_AXIS_TICK}
                 ticks={safetyTicks}
                 interval={0}
-                height={hideAxisLabels ? 30 : 42}
+                height={xAxisHeight}
                 tickLine={false}
                 axisLine={CHART_AXIS_LINE}
               />
@@ -730,7 +837,7 @@ export function YieldScatterPlot({
                 tickFormatter={formatApyTick}
                 tickLine={false}
                 axisLine={CHART_AXIS_LINE}
-                width={hideAxisLabels ? (isMobile ? 28 : 34) : isMobile ? 40 : 46}
+                width={yAxisWidth}
               />
 
               <Tooltip
@@ -763,6 +870,15 @@ export function YieldScatterPlot({
         </div>
       </div>
 
+      {openCluster && onSelectRow ? (
+        <ScatterRowPicker
+          cluster={openCluster}
+          triggerId={scatterButtonId(logoIdPrefix, openCluster[0].id)}
+          onClose={() => setOpenClusterId(null)}
+          onSelectRow={onSelectRow}
+        />
+      ) : null}
+
       {/* Compact ring/dot legend + mixed-currency benchmark clarification */}
       <div className={cn("flex flex-wrap items-center gap-x-3 gap-y-1.5 text-2xs text-muted-foreground", frame === "bare" && "px-4 pb-3")}>
         <span className="pharos-chart-legend-chip">
@@ -786,6 +902,9 @@ export function YieldScatterPlot({
             className="inline-block h-2 w-2 rounded-full bg-muted-foreground/70"
           />
           <span>Dot = crowded spot</span>
+          {onSelectRow && data.some((point) => point.marker === "dot") ? (
+            <span>· Select a number to see overlapping rows</span>
+          ) : null}
         </span>
         {usesDefaultBenchmarkFrame ? (
           <span className="text-2xs text-muted-foreground">

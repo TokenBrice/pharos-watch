@@ -129,6 +129,9 @@ describe("LiquidityClient bidirectional route filtering and triage", () => {
 
     render(<QueryClientProvider client={new QueryClient()}><LiquidityClient /></QueryClientProvider>);
 
+    const jump = screen.getByRole("link", { name: "Find a coin" });
+    const search = screen.getByLabelText("Search stablecoins by name or symbol");
+    expect(search.closest(jump.getAttribute("href")!)?.getAttribute("tabindex")).toBe("-1");
     fireEvent.click(screen.getByTestId("protocol-door-curve"));
     const chip = screen.getByTestId("active-route-filter-chip");
     expect(chip.textContent).toContain("Curve");

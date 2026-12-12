@@ -13,6 +13,7 @@ import { expandEvidenceModuleFor } from "@/components/stablecoin-detail/evidence
  */
 /** Dispatched on a hidden `[data-tab-panel]` that holds a hash target; its tab group selects it synchronously. */
 export const TAB_PANEL_REVEAL_EVENT = "pharos:tab-panel-reveal";
+export const HISTORY_PANEL_ANCHORS = { grade: "grade-history", depeg: "depeg-history", ddr: "ddr-track-record" };
 
 /** Mount only the deferred islands preceding or inside the requested longform zone. */
 export function revealDeferredSectionsThroughAnchor(
@@ -36,8 +37,10 @@ export function revealDeferredSectionsThroughAnchor(
 interface AnchorAlignmentOptions {
   /** Mount the intended islands before each measurement, including newly loaded descendants. */
   beforeAlign?: () => void;
-  /** Scrollspy supplies its measured sticky offset; nested targets use CSS scroll margins. */
-  align?: () => void;
+  /** Scrollspy returns the visible target it aligned with its measured offset. */
+  align?: () => HTMLElement | null;
+  /** Explicit jumps transfer focus once, even if the destination mounts late. */
+  focus?: boolean;
 }
 
 function revealAnchorTarget(target: HTMLElement | null): void {
@@ -83,15 +86,34 @@ export function revealAnchorId(sectionId: string): HTMLElement | null {
   return twin;
 }
 
-/** Re-align an anchor while lazy sections settle; click jumps skip the initial frame. */
+function focusAnchor(target: HTMLElement) {
+  const headingId = target.getAttribute("aria-labelledby");
+  const heading = (headingId ? document.getElementById(headingId) : null)
+    ?? target.querySelector<HTMLElement>("h1, h2, h3, h4, h5, h6")
+    ?? target;
+  if (!heading.hasAttribute("tabindex") && heading.tabIndex < 0) heading.tabIndex = -1;
+  heading.focus({ preventScroll: true });
+  return document.activeElement === heading;
+}
+
+function scrollDestination(sectionId: string, target: HTMLElement | null) {
+  // A non-pilot profile gates the entire History shell. Bring it near,
+  // then target the chosen panel once mounted, including its switcher.
+  if (!target && Object.values(HISTORY_PANEL_ANCHORS).includes(sectionId)) return document.getElementById("history");
+  if (target?.hasAttribute("data-tab-panel")) return target.closest<HTMLElement>("[data-tab-group]") ?? target;
+  return target;
+}
+
+/** Initial hashes wait a frame. Clicks jump immediately, then both use instant corrections. */
 export function alignAnchorAfterHydration(
   sectionId: string,
   alignOnNextFrame = true,
-  { beforeAlign, align: alignTarget }: AnchorAlignmentOptions = {},
+  { beforeAlign, align: alignTarget, focus = false }: AnchorAlignmentOptions = {},
 ): () => void {
   const initialHash = window.location.hash;
   let cancelled = false;
-  const align = () => {
+  let focusPending = focus;
+  const align = (immediate = false) => {
     if (cancelled) return;
     if (window.location.hash !== initialHash) {
       stop();
@@ -100,12 +122,17 @@ export function alignAnchorAfterHydration(
     // An initial-position correction must not animate through every lazy
     // section: CSS smooth scrolling delays mounting and retargets mid-flight.
     beforeAlign?.();
-    if (alignTarget) alignTarget();
-    else revealAnchorId(sectionId)?.scrollIntoView({ block: "start", behavior: "instant" });
+    const target = alignTarget ? alignTarget() : revealAnchorId(sectionId);
+    if (!alignTarget) {
+      const destination = scrollDestination(sectionId, target);
+      destination?.scrollIntoView(immediate ? { block: "start" } : { block: "start", behavior: "instant" });
+    }
+    if (focusPending && target) focusPending = !focusAnchor(target);
   };
+  const correct = () => align();
   // Match the bounded passport-link cadence; instant also respects reduced motion.
-  const frame = alignOnNextFrame ? window.requestAnimationFrame(align) : 0;
-  const timers = [160, 480, 960, 1800].map((delay) => window.setTimeout(align, delay));
+  const frame = alignOnNextFrame ? window.requestAnimationFrame(correct) : 0;
+  const timers = [160, 480, 960, 1800].map((delay) => window.setTimeout(correct, delay));
   // Lazy sections above a deep anchor (reserves, charts) can keep growing past the
   // fixed cadence, so also re-align on every page-height change, for a bounded window.
   let pending = 0;
@@ -113,13 +140,13 @@ export function alignAnchorAfterHydration(
     ? null
     : new ResizeObserver(() => {
         window.cancelAnimationFrame(pending);
-        pending = window.requestAnimationFrame(align);
+        pending = window.requestAnimationFrame(correct);
       });
   observer?.observe(document.body);
   // Chunk completion can mount another deferred child without changing the reserve's height.
   const mutations = typeof MutationObserver === "undefined" ? null : new MutationObserver(() => {
     window.cancelAnimationFrame(pending);
-    pending = window.requestAnimationFrame(align);
+    pending = window.requestAnimationFrame(correct);
   });
   mutations?.observe(document.body, { childList: true, subtree: true });
   const deadline = window.setTimeout(() => stop(), 15000);
@@ -132,14 +159,17 @@ export function alignAnchorAfterHydration(
     observer?.disconnect();
     mutations?.disconnect();
     window.removeEventListener("hashchange", stop);
+    window.removeEventListener("popstate", stop);
     for (const event of ["wheel", "touchstart", "pointerdown", "keydown"]) {
-      window.removeEventListener(event, stop);
+      window.removeEventListener(event, stop, true);
     }
   };
   // Never pull readers back after they take over navigation themselves.
   for (const event of ["wheel", "touchstart", "pointerdown", "keydown"]) {
-    window.addEventListener(event, stop, { passive: true });
+    window.addEventListener(event, stop, { passive: true, capture: true });
   }
   window.addEventListener("hashchange", stop);
+  window.addEventListener("popstate", stop);
+  if (!alignOnNextFrame) align(true);
   return stop;
 }

@@ -109,7 +109,9 @@ function placeLabels(
   );
   for (const tick of ordered) {
     const pct = toPct(tick.score);
-    const tickTopPx = tickHeightPx(tick.weightUsd, maxWeightUsd, plotHeightPx);
+    // Snap only text to whole pixels. With fractional tops, adding one line
+    // then subtracting the blocker can round to less than one line forever.
+    const tickTopPx = Math.ceil(tickHeightPx(tick.weightUsd, maxWeightUsd, plotHeightPx));
     const nearRule = rulePct != null && Math.abs(pct - rulePct) < RULE_CLEARANCE_PCT;
     const anchor: PlacedLabel["anchor"] =
       pct < 4 ? "left" : pct > 96 ? "right" : !nearRule ? "center" : pct >= rulePct ? "left" : "right";

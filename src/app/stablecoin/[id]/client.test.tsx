@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { fireEvent, render as rtlRender, screen } from "@testing-library/react";
+import { fireEvent, render as rtlRender, screen, waitFor } from "@testing-library/react";
 import { useCallback, useRef, useState, type ComponentProps, type ReactElement, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -117,6 +117,7 @@ describe("StablecoinDetailClient", () => {
     mockReady();
     rerender(el());
     check(true);
+    expect(follows(tid("hero-card"), tid("first-fold"))).toBe(true);
   });
 
   it.each([[7_200, "current", "A"], [7_201, "current", null], [0, "held", null]] as const)(
@@ -240,12 +241,34 @@ describe("StablecoinDetailClient", () => {
   it("reserves distant reference islands and keeps one Explore alias set before and after mounting", () => {
     let near = false;
     useNearMock.mockImplementation((m?: string) => ({ ref: () => {}, near: m === "600px" || near }));
-    const el = () => detailEl(USDS, { exploreNextContent: EXPLORE }), { container: c, rerender } = render(el());
+    const glo = coinOf("usdglo-glo");
+    mockReady({ coin: glo, id: glo.id });
+    const el = () => detailEl(glo, { exploreNextContent: EXPLORE }), { container: c, rerender } = render(el());
     for (const id of ["liquidity", "chart", "distribution", "dex-liquidity", "history", "coin-timeline", "explore", "explore-next", "explore-next-heading"]) expect(qa(c, `#${id}`)).toHaveLength(1);
+    const dex = q(c, "#dex-liquidity")!;
+    expect(dex.className).toContain("--pharos-scrollspy-offset");
+    expect(q(dex, "[data-lazy-section]")).toBeTruthy();
     expect(screen.getAllByTestId("price-transparency-card")).toHaveLength(1);
     near = true;
     rerender(el());
+    expect(q(c, "#dex-liquidity")).toBe(dex);
     expect([Boolean(screen.getByText(L_EXP)), qa(c, "#explore-next").length, qa(c, "#explore-next-heading").length]).toEqual([true, 1, 1]);
+  });
+
+  it("keeps a cold #flows jump reachable while the membership query and card are gated", async () => {
+    const gho = coinOf("gho-aave"), original = HTMLElement.prototype.scrollIntoView;
+    useNearMock.mockImplementation(() => ({ ref: () => {}, near: false }));
+    mockReady({ coin: gho, id: gho.id });
+    history.replaceState(null, "", "#flows");
+    const scroll = HTMLElement.prototype.scrollIntoView = vi.fn();
+    try {
+      const c = mount(gho);
+      await waitFor(() => expect(scroll.mock.contexts).toContain(q(c, "#flows")));
+      noTid("flows-section");
+    } finally {
+      history.replaceState(null, "", location.pathname);
+      HTMLElement.prototype.scrollIntoView = original;
+    }
   });
 
   it("keeps flows and blacklist children behind their own lazy gates", () => {
@@ -259,9 +282,13 @@ describe("StablecoinDetailClient", () => {
       return { ref, near };
     });
     mockReady({ hasFlows: true, hasFlowHistory: true, hasBlacklist: true, blacklistSymbol: "USDT", supplyHistory: [{ date: "2026-01-01", mcap: 100, price: 1, supply: 100 }] });
-    renderDetail();
+    const c = mount();
     noTid("flows-section", "blacklist-section");
     hasTid("flow-history-section", "blacklist-history-section");
+    const flows = q(c, "#flows")!;
+    fireEvent(q(flows, "[data-lazy-section]")!, new Event("pharos:lazy-section-reveal"));
+    expect(qa(c, "#flows")).toHaveLength(1);
+    expect(tid("flows-section").closest("#flows")).toBe(flows);
   });
 
   it("keeps the collateralization and access rail footprints through pending and populated evidence", () => {
@@ -441,6 +468,8 @@ describe("StablecoinDetailClient lead slot", () => {
     mockReady({ coin, hero: { signalRailItems: [{ key: "grade", label: "Safety Score", primary: "B+", secondary: "79/100", href: "#report-card", colorClass: "text-foreground" }] }, summary: { title: "USDC summary", text: "Fiat-backed US dollar stablecoin issued by Circle.", updatedAt: "2026-11-20" } });
     const rail = railOf(mount(coin)), safety = Array.from(qa(rail, "h2")).find((h) => h.textContent === "Safety Score")!;
     const [contracts, keyLinks, price] = [q(rail, '[data-anchor-twin="contracts"]')!, q(rail, '[aria-label="Key links"]')!, q(rail, '[data-testid="price-transparency-card"]')!];
+    const picker = role("combobox", "Jump to dossier section") as HTMLSelectElement;
+    expect(Array.from(picker.options).slice(1).map((o) => o.value)).toEqual([...navSections().map((s) => s.id), "contracts"]);
     expect([follows(tid("scrollspy"), tid("ai-summary")), follows(safety, contracts), follows(contracts, keyLinks), follows(keyLinks, price), Boolean(role("button", "Report issue"))]).toEqual([true, true, true, true, true]);
   });
 });

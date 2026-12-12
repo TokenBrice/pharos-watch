@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Fragment, useMemo } from "react";
 import { ArrowRight } from "lucide-react";
 import { useHomepageSnapshot, usePegSummary } from "@/hooks/api-hooks";
+import { useHydrated } from "@/hooks/use-hydrated";
 import { useLatestEvents } from "@/hooks/use-events";
 import { useMinuteClockSec } from "@/hooks/use-minute-clock-sec";
 import { getLogoSrc, logosById } from "@/lib/logos";
@@ -115,7 +116,7 @@ const TAPE_SHELL_CLASS: Record<HomepageTapePlacement, string> = {
 
 // Apply edge fade only to the scrolling track so the static loading text never fades at the left edge.
 const TAPE_VIEWPORT_SCROLL_CLASS =
-  "relative min-w-0 flex-1 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_1.25rem,black_calc(100%-1.5rem),transparent)] motion-reduce:overflow-x-auto motion-reduce:[mask-image:none]";
+  "group/tape relative min-w-0 flex-1 overflow-clip scroll-px-1 [mask-image:linear-gradient(to_right,transparent,black_1.25rem,black_calc(100%-1.5rem),transparent)] has-focus-visible:overflow-x-auto has-focus-visible:[mask-image:none] motion-reduce:overflow-x-auto motion-reduce:[mask-image:none]";
 const TAPE_VIEWPORT_LOADING_CLASS = "relative min-w-0 flex-1 overflow-hidden";
 
 function resolveEventLogoId(event: TapeEvent, logos: Record<string, string>): string | null {
@@ -199,7 +200,7 @@ function TapeSequence({
       aria-hidden={isClone ? true : undefined}
       className={
         isClone
-          ? "inline-flex shrink-0 items-center gap-2 pr-2 motion-reduce:hidden"
+          ? "inline-flex shrink-0 items-center gap-2 pr-2 group-has-focus-visible/tape:hidden motion-reduce:hidden"
           : "inline-flex shrink-0 items-center gap-2 pr-2"
       }
     >
@@ -250,11 +251,15 @@ function PinnedAllEventsLink({ placement }: { placement: HomepageTapePlacement }
 }
 
 export function HomepageTape({ placement = "inline" }: { placement?: HomepageTapePlacement }) {
-  const { data, isLoading, error } = useLatestEvents({ limit: 100, severityFloor: "notice" });
+  // Shared queries can settle before this lazy boundary hydrates. Its first
+  // client render must still show the server's registry census and loading row.
+  const hydrated = useHydrated();
+  const { data, isLoading: loadingEvents, error } = useLatestEvents({ limit: 100, severityFloor: "notice" });
   const snapshotIncidents = useHomepageSnapshot().data?.incidents.data ?? null;
   // Passive cache fallback: if another mounted surface already fetched peg-summary, reuse its summary.
   const pegFallbackSummary = usePegSummary({ enabled: false }).data?.summary ?? null;
-  const incidentData = snapshotIncidents ?? pegFallbackSummary;
+  const isLoading = !hydrated || loadingEvents;
+  const incidentData = hydrated ? snapshotIncidents ?? pegFallbackSummary : null;
   const activeDepegCount = incidentData?.activeDepegCount ?? null;
   const hasIncidentSplit =
     incidentData != null
@@ -267,13 +272,13 @@ export function HomepageTape({ placement = "inline" }: { placement?: HomepageTap
   const nowSec = useMinuteClockSec();
   const nowMs = nowSec * 1000;
   const logos = logosById;
-  const events = data?.events ?? EMPTY_EVENTS;
+  const events = hydrated ? data?.events ?? EMPTY_EVENTS : EMPTY_EVENTS;
   const collapsed = useMemo(
     () => collapseForHomepageStrip(projectTapeEventsForReader(events).filter((event) => eventClassSlug(event.type) !== "score"), nowMs),
     [events, nowMs],
   );
 
-  if (error || (!isLoading && collapsed.length === 0)) {
+  if (hydrated && (error || (!isLoading && collapsed.length === 0))) {
     return null;
   }
 
@@ -330,7 +335,14 @@ export function HomepageTape({ placement = "inline" }: { placement?: HomepageTap
             Events
           </div>
         )}
-        <div className={isLoading ? TAPE_VIEWPORT_LOADING_CLASS : TAPE_VIEWPORT_SCROLL_CLASS}>
+        <div
+          className={isLoading ? TAPE_VIEWPORT_LOADING_CLASS : TAPE_VIEWPORT_SCROLL_CLASS}
+          onFocus={({ target }) => {
+            if (target.matches(":focus-visible")) {
+              target.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
+            }
+          }}
+        >
           {isLoading ? (
             <div className="flex items-center px-3 py-2 text-xs text-muted-foreground" aria-live="polite">
               Loading recent events…

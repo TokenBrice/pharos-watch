@@ -46,10 +46,10 @@ describe("RailSafetySummary", () => {
     const items = signals({ grade: "A-", dews: "" });
     items[0] = { ...items[0]!, note: "as of 2026-10-22" };
     items[3] = { ...items[3]!, pending: true };
-    const { container } = render(<RailSafetySummary items={items} gradeRead="pending" />);
+    const { container } = render(<RailSafetySummary items={items} gradeRead="pending" liveAsOf="as of 2026-11-14 22:03 UTC" />);
 
     expect(screen.getByText("A-")).toBeTruthy();
-    expect(container.querySelector('[data-safety-state="saved"]')?.textContent).toBe("as of 2026-10-22");
+    expect(container.querySelector('[data-safety-state="saved"]')?.textContent).toBe("Grade as of 2026-10-22");
     expect(dewsRow().textContent).not.toContain("—");
     expect(dewsRow().querySelector(".animate-pulse")).not.toBeNull();
   });
@@ -68,7 +68,7 @@ describe("RailSafetySummary", () => {
 
     expect(dewsRow().textContent).toContain("12");
     expect(dewsRow().textContent).not.toContain("N/A");
-    expect(screen.getByText("as of 2026-11-14 22:03 UTC")).toBeTruthy();
+    expect(screen.getByText("Grade as of 2026-11-14 22:03 UTC")).toBeTruthy();
   });
 
   it("leaves out an unavailable DEWS reading for an ordinary coin instead of a dash row", () => {
@@ -263,7 +263,7 @@ describe("SafetyGradeHero read states", () => {
     rerender(<SafetyGradeHero reportCard={null} read="pending" mobile savedGrade={{
       grade: "B+", score: 80, dewsScore: null, dewsBand: null, liquidityScore: null, asOfMs: Date.UTC(2026, 9, 24),
     }} />);
-    expect(track.textContent).toContain("as of 2026-10-24");
+    expect(track.textContent).toContain("Grade as of 2026-10-24");
     expect(track.className).toBe(trackClass);
     for (const read of ["failed", "settled"] as const) {
       rerender(<SafetyGradeHero reportCard={null} read={read} mobile />);
@@ -281,10 +281,25 @@ describe("SafetyGradeHero read states", () => {
 });
 
 describe("SafetyGradeHero score", () => {
-  it("keeps the score beside its grade, inside the grade's tap target", () => {
-    const { container } = render(<SafetyGradeHero reportCard={{ grade: "A", score: 84 } as V9ConsumerCard} mobile />);
-    // The trigger's 44px minimum width never opens a gap before "· 84/100".
-    expect(container.querySelector("[data-safety-grade-track] button")!.textContent).toBe("A· 84/100");
+  it("carries the published grade, qualifiers and clock together in the rail and phone headline", () => {
+    const liveAsOf = "as of 2026-11-14 22:03 UTC";
+    const view = (card: V9ConsumerCard) => <>
+      <RailSafetySummary items={[item("safety", "Safety", card.grade ?? "—", card.score == null ? null : `${card.score}/100`)]} card={card} liveAsOf={liveAsOf} />
+      <SafetyGradeHero reportCard={card} mobile liveAsOf={liveAsOf} />
+    </>;
+    const { container, rerender } = render(view(makeV9Card({ id: "qcad-stablecorp", grade: "C-", score: 53, provisional: true, unknownPricedWeightShare: 0.75 })));
+    expect(screen.getAllByRole("button", { name: "Explain Safety Score C- · 53/100" })[0]?.textContent).toBe("C-· 53/100");
+    expect(screen.getByRole("link", { name: "C-· 53/100" })).toBeTruthy();
+    for (const label of ["Provisional", "75% unknown weight", `Grade ${liveAsOf}`]) expect(screen.getAllByText(label)).toHaveLength(2);
+    rerender(view(makeV9Card({ score: 62, grade: "B", gradeHold: { rawGrade: "C+", heldFromGenerationId: "previous" } })));
+    expect(screen.getAllByText("Grade held")).toHaveLength(2);
+    expect(screen.getAllByText("Raw band C+")).toHaveLength(2);
+    expect(container.textContent).not.toContain("Provisional");
+    for (const ratingStatus of ["not-rated", "pipeline-gap"] as const) {
+      rerender(view(makeV9Card({ ratingStatus, score: null })));
+      expect(container.textContent).not.toMatch(/Grade as of|Provisional|Grade held/);
+      expect(container.textContent).toContain(ratingStatus === "not-rated" ? "Not rated" : "Pipeline gap");
+    }
   });
 });
 

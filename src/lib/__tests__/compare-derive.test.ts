@@ -10,13 +10,13 @@ import {
   type CompareRadarCardEntry,
 } from "@/lib/compare-derive";
 import { COMPARE_COLORS } from "@/lib/compare-config";
-import { makeChainGapGuard, makeStablecoin } from "@shared/test-utils/stablecoin";
+import { makeChainGapGuard, makeStablecoin, makeStablecoinMeta } from "@shared/test-utils/stablecoin";
 import { makeReportCardsV9Response, makeV9Card, makeV9Pillars } from "@/test/fixtures/safety-score-v9";
 import { makeReportCardsV9PipelineGapCard } from "@shared/test-utils/report-cards-v9";
 import { buildV9RadarDataset } from "@/components/compare/radar-chart-v9";
 import type { MintBurnCoinFlow, MintBurnPerCoinResponse } from "@shared/types/mint-burn";
-import type { StablecoinData, SupplyHistoryPoint } from "@shared/types/supply";
-import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
+import type { SupplyHistoryPoint } from "@shared/types/supply";
+import { makeInactiveMintBurnFlowCoin, makeMintBurnCoinValuation } from "@/test-utils/mint-burn-fixtures";
 import { makePegSummaryCoin } from "@/test-utils/peg-summary-fixtures";
 import { makeDexLiquidityData } from "@/test/fixtures/dex-liquidity";
 import { buildCompareSelectionInsights } from "@/lib/compare-selection-insights";
@@ -29,80 +29,28 @@ import {
 } from "../compare-links";
 import { buildCompareShareFooter } from "@/lib/compare-share-image";
 
-function makeAsset(id: string, symbol = id.toUpperCase()): StablecoinData {
-  return makeStablecoin({
-    id,
-    name: `${symbol} Name`,
-    symbol,
-    circulating: { peggedUSD: 1_000_000 },
-  });
-}
-
-function makeMeta(id: string, symbol = id.toUpperCase()): StablecoinMeta {
-  return {
-    id,
-    name: `${symbol} Name`,
-    symbol,
-    flags: {
-      pegCurrency: "USD",
-      governance: "centralized",
-      backing: "rwa-backed",
-    },
-  } as StablecoinMeta;
+function identity(id: string) {
+  const symbol = id.toUpperCase();
+  return { id, name: `${symbol} Name`, symbol };
 }
 
 function makeCard(id: string, grade: ReturnType<typeof makeV9Card>["grade"]) {
   return makeV9Card({ id, grade, score: 75 });
 }
 
-function makeFlowCoin(
-  stablecoinId: string,
-  overrides: Partial<MintBurnCoinFlow> = {},
-): MintBurnCoinFlow {
+function comparisonInput(
+  selectedIds: string[],
+  { assets = selectedIds, metadata = selectedIds } = {},
+): Parameters<typeof deriveComparisonCoins>[0] {
   return {
-    stablecoinId,
-    symbol: stablecoinId.toUpperCase(),
-    pressureShiftScore: null,
-    pressureShiftState: "stable",
-    netFlowDirection24h: "minting",
-    has24hActivity: false,
-    baselineDailyNetUsd: null,
-    baselineDailyAbsUsd: null,
-    baselineDataDays: null,
-    netFlow24hUsd: 1000,
-    mintVolume24hUsd: 0,
-    burnVolume24hUsd: 0,
-    mintCount24h: 0,
-    burnCount24h: 0,
-    netFlow7dUsd: 7000,
-    netFlow30dUsd: 30000,
-    netFlow90dUsd: 90000,
-    largestEvent24h: null,
-    ...overrides,
-  };
-}
-
-type ComparisonInput = Parameters<typeof deriveComparisonCoins>[0];
-
-function comparisonInput(overrides: Partial<ComparisonInput> = {}): ComparisonInput {
-  return {
-    selectedIds: [],
-    assetMap: new Map(),
-    metaMap: new Map(),
+    selectedIds: [...selectedIds],
+    assetMap: new Map(assets.map((id) => [id, makeStablecoin(identity(id))])),
+    metaMap: new Map(metadata.map((id) => [id, makeStablecoinMeta(identity(id))])),
     pegCoinMap: new Map(),
     dexData: undefined,
     cardMap: new Map(),
     flowCoinMap: new Map(),
-    ...overrides,
   };
-}
-
-function assetMapFor(...ids: string[]) {
-  return new Map(ids.map((id) => [id, makeAsset(id)]));
-}
-
-function metaMapFor(...ids: string[]) {
-  return new Map(ids.map((id) => [id, makeMeta(id)]));
 }
 
 function makeFlowDetail(overrides: Partial<MintBurnPerCoinResponse> = {}): MintBurnPerCoinResponse {
@@ -206,55 +154,33 @@ describe("buildCompareRadarCohortBaseline", () => {
 });
 
 describe("deriveComparisonCoins", () => {
-  it.each<{ name: string; input: Partial<ComparisonInput>; expectedIds: string[] }>([
-    {
-      name: "returns no coins when assetMap is empty",
-      input: { selectedIds: ["usdc"], metaMap: metaMapFor("usdc") },
-      expectedIds: [],
-    },
-    {
-      name: "returns no coins when selectedIds is empty",
-      input: { selectedIds: [], assetMap: assetMapFor("usdc"), metaMap: metaMapFor("usdc") },
-      expectedIds: [],
-    },
-    {
-      name: "skips coins missing from assetMap",
-      input: { selectedIds: ["usdc", "usdt"], assetMap: assetMapFor("usdc"), metaMap: metaMapFor("usdc", "usdt") },
-      expectedIds: ["usdc"],
-    },
-    {
-      name: "skips coins missing from metaMap",
-      input: { selectedIds: ["usdc", "usdt"], assetMap: assetMapFor("usdc", "usdt"), metaMap: metaMapFor("usdc") },
-      expectedIds: ["usdc"],
-    },
-    {
-      name: "preserves selectedIds order in output",
-      input: {
-        selectedIds: ["dai", "usdt", "usdc"],
-        assetMap: assetMapFor("usdc", "usdt", "dai"),
-        metaMap: metaMapFor("usdc", "usdt", "dai"),
-      },
-      expectedIds: ["dai", "usdt", "usdc"],
-    },
-  ])("$name", ({ input, expectedIds }) => {
-    expect(deriveComparisonCoins(comparisonInput(input)).map((coin) => coin.id)).toEqual(expectedIds);
+  const one = ["usdc"];
+  const both = ["usdc", "usdt"];
+  const selected = ["dai", "usdt", "usdc"];
+  const available = [...both, "dai"];
+
+  it.each([
+    ["empty asset map", comparisonInput(one, { assets: [] }), []],
+    ["empty selection", comparisonInput([], { assets: one, metadata: one }), []],
+    ["missing asset", comparisonInput(both, { assets: one }), one],
+    ["missing metadata", comparisonInput(both, { metadata: one }), one],
+    ["selection order", comparisonInput(selected, { assets: available, metadata: available }), selected],
+  ] as const)("filters and orders coins by selection (%s)", (_, input, expectedIds) => {
+    expect(deriveComparisonCoins(input).map((coin) => coin.id)).toEqual(expectedIds);
   });
 
   it("maps peg, liquidity and safety sources onto the comparison row", () => {
-    const result = deriveComparisonCoins(
-      comparisonInput({
-        selectedIds: ["usdc"],
-        assetMap: assetMapFor("usdc"),
-        metaMap: metaMapFor("usdc"),
-        pegCoinMap: new Map([["usdc", makePegSummaryCoin({ id: "usdc", pegScore: 92 })]]),
-        dexData: { usdc: makeDexLiquidityData({ liquidityScore: 85 }) },
-        cardMap: new Map([["usdc", makeCard("usdc", "A")]]),
-      }),
-    );
-
-    expect(result[0].pegDetails?.pegScore).toBe(92);
-    expect(result[0].liquidity?.liquidityScore).toBe(85);
-    expect(result[0].safetyCard?.grade).toBe("A");
+    const [coin] = deriveComparisonCoins({
+      ...comparisonInput(one),
+      pegCoinMap: new Map([["usdc", makePegSummaryCoin({ id: "usdc", pegScore: 92 })]]),
+      dexData: { usdc: makeDexLiquidityData({ liquidityScore: 85 }) },
+      cardMap: new Map([["usdc", makeCard("usdc", "A")]]),
+    });
+    expect(coin).toMatchObject({
+      pegDetails: { pegScore: 92 },
+      liquidity: { liquidityScore: 85 },
+      safetyCard: { grade: "A" },
+    });
   });
 });
 
@@ -335,12 +261,12 @@ describe("deriveSupplySeries", () => {
     });
     expect(series.data.map((point) => point.value)).toEqual([900_000, 1_000_000, 1_100_000, 1_200_000]);
     const rows = series.data.map((point) => ({ ts: point.ts, "frxusd-frax": point.value }));
-    const normalized = normalizeSupplyComparisonData(rows, [series]).map((row) => row["frxusd-frax"]);
+    const normalized = normalizeSupplyComparisonData(rows, [series]).rows.map((row) => row["frxusd-frax"]);
     expect(normalized.map((value) => value == null ? null : Math.round(value))).toEqual([null, 0, null, 20]);
   });
 
   it("reads Compare and share market caps only from complete current amounts", () => {
-    const asset = makeAsset("usdt-tether");
+    const asset = makeStablecoin(identity("usdt-tether"));
     expect(getComparisonSupplyAmount(asset)).toBe(1_000_000);
     expect(getComparisonSupplyAmount({ ...asset, supplyChainGuard: makeChainGapGuard() })).toBe(1_000_000);
     expect(getComparisonSupplyAmount({ ...asset, supplyChainGuard: makeChainGapGuard(true) })).toBeNull();
@@ -348,17 +274,20 @@ describe("deriveSupplySeries", () => {
   });
 });
 
+function flowSelection() {
+  return { selectedIds: ["usdc"], metaMap: new Map([["usdc", { symbol: "USDC" }]]) };
+}
+
 describe("deriveFlowSeries", () => {
-  it.each<{ name: string; flowDetails: (MintBurnPerCoinResponse | undefined)[] }>([
-    { name: "returns empty array when all flow details are undefined", flowDetails: [undefined] },
-    { name: "skips entries with empty hourly arrays", flowDetails: [makeFlowDetail()] },
-  ])("$name", ({ flowDetails }) => {
-    const result = deriveFlowSeries({
-      selectedIds: ["usdc"],
-      flowDetails,
-      metaMap: new Map([["usdc", { symbol: "USDC" }]]),
-    });
-    expect(result).toEqual([]);
+  function flowSeries(detail?: MintBurnPerCoinResponse) {
+    return deriveFlowSeries({ ...flowSelection(), flowDetails: [detail] });
+  }
+
+  it.each([
+    ["undefined detail", undefined],
+    ["empty hourly array", makeFlowDetail()],
+  ] as const)("returns no series for %s", (_, detail) => {
+    expect(flowSeries(detail)).toEqual([]);
   });
 
   it("builds flow series from hourly buckets with correct timestamp conversion", () => {
@@ -375,11 +304,7 @@ describe("deriveFlowSeries", () => {
       ],
       updatedAt: 1700010000,
     });
-    const result = deriveFlowSeries({
-      selectedIds: ["usdc"],
-      flowDetails: [detail],
-      metaMap: new Map([["usdc", { symbol: "USDC" }]]),
-    });
+    const result = flowSeries(detail);
     expect(result).toHaveLength(1);
     expect(result[0].label).toBe("USDC");
     expect(result[0].hourlyScopeLabel).toBe("Tron-only");
@@ -397,11 +322,7 @@ describe("deriveFlowSeries", () => {
         { hourTs: 1700010800, netFlowUsd: -3, mintVolumeUsd: 0, burnVolumeUsd: 3 },
       ],
     });
-    const [series] = deriveFlowSeries({
-      selectedIds: ["usdc"],
-      flowDetails: [detail],
-      metaMap: new Map([["usdc", { symbol: "USDC" }]]),
-    });
+    const [series] = flowSeries(detail);
     expect(series.data).toEqual([
       { ts: 1700000000 * 1000, netFlowUsd: 10 },
       { ts: 1700010800 * 1000, netFlowUsd: -3 },
@@ -420,11 +341,7 @@ describe("deriveFlowSeries", () => {
           scanCoverage: { complete: false, unavailableReason: "scan-coverage-incomplete" } },
       ],
     });
-    const [series] = deriveFlowSeries({
-      selectedIds: ["usdc"],
-      flowDetails: [detail],
-      metaMap: new Map([["usdc", { symbol: "USDC" }]]),
-    });
+    const [series] = flowSeries(detail);
     expect(series.data).toEqual([{ ts: 1700000000 * 1000, netFlowUsd: 10 }]);
     expect(series.unavailableHours).toBe(1);
     expect(series.unknownCoverageHours).toBe(0);
@@ -432,42 +349,44 @@ describe("deriveFlowSeries", () => {
 });
 
 describe("deriveFlowCardData", () => {
+  function flowCard(overrides: Partial<MintBurnCoinFlow>) {
+    const coin = makeInactiveMintBurnFlowCoin({
+      stablecoinId: "usdc",
+      pressureShiftState: "stable",
+      netFlowDirection24h: "minting",
+      netFlow7dUsd: 7000,
+      netFlow30dUsd: 30000,
+      netFlow90dUsd: 90000,
+      ...overrides,
+    });
+    return deriveFlowCardData({ ...flowSelection(), flowCoinMap: new Map([["usdc", coin]]) })[0];
+  }
+
   it("maps flow coin fields correctly", () => {
-    const coin = makeFlowCoin("usdc", {
+    const card = flowCard({
       netFlow24hUsd: 500_000,
       pressureShiftScore: 0.75,
       netFlowDirection24h: "minting",
       pressureShiftState: "worsening",
     });
-    const flowCoinMap = new Map([["usdc", coin]]);
-    const result = deriveFlowCardData({
-      selectedIds: ["usdc"],
-      flowCoinMap,
-      metaMap: new Map([["usdc", { symbol: "USDC" }]]),
-    });
-    expect(result[0].netFlow24h).toEqual({
+    expect(card.netFlow24h).toEqual({
       valueUsd: 500_000,
       completeness: "unknown",
       note: expect.stringMatching(/coverage unknown/i),
     });
-    expect(result[0].pressureShiftScore).toBe(0.75);
-    expect(result[0].netFlowDirection24h).toBe("minting");
-    expect(result[0].pressureShiftState).toBe("worsening");
+    expect(card.pressureShiftScore).toBe(0.75);
+    expect(card.netFlowDirection24h).toBe("minting");
+    expect(card.pressureShiftState).toBe("worsening");
   });
 
   it("keeps a null wire direction unavailable instead of defaulting it to inactive", () => {
-    const coin = makeFlowCoin("usdc", { netFlowDirection24h: null, netFlow24hUsd: null, has24hActivity: true });
-    const [card] = deriveFlowCardData({
-      selectedIds: ["usdc"],
-      flowCoinMap: new Map([["usdc", coin]]),
-      metaMap: new Map([["usdc", { symbol: "USDC" }]]),
-    });
+    const card = flowCard({ netFlowDirection24h: null, netFlow24hUsd: null, has24hActivity: true });
     expect(card.netFlowDirection24h).toBeNull();
     expect(card.netFlow24h.valueUsd).toBeNull();
   });
 
   it("keeps unknown scan activity unavailable in comparison cards", () => {
-    const coin = makeFlowCoin("usdc", {
+    const card = flowCard({
       has24hActivity: null,
       netFlowDirection24h: null,
       netFlow24hUsd: null,
@@ -477,11 +396,6 @@ describe("deriveFlowCardData", () => {
       pressureShiftScore: null,
       pressureShiftState: "nr",
     });
-    const [card] = deriveFlowCardData({
-      selectedIds: ["usdc"],
-      flowCoinMap: new Map([["usdc", coin]]),
-      metaMap: new Map([["usdc", { symbol: "USDC" }]]),
-    });
     expect(card.netFlowDirection24h).toBeNull();
     expect(card.pressureShiftScore).toBeNull();
     expect(card.pressureShiftState).toBe("nr");
@@ -489,30 +403,17 @@ describe("deriveFlowCardData", () => {
   });
 
   it("withholds net, pressure, and unproven direction for a partial 24h window", () => {
-    const coin = makeFlowCoin("usdc", {
+    const card = flowCard({
       has24hActivity: true,
       netFlow24hUsd: -2_000,
       netFlowDirection24h: "burning",
       pressureShiftScore: -40,
       pressureShiftState: "worsening",
-      valuation: {
-        window24h: {
-          completeness: "partial",
-          mintCompleteness: "partial",
-          burnCompleteness: "complete",
-          unpricedMintEventCount: 3,
-          unpricedBurnEventCount: 0,
-        },
-        baseline: "complete",
-        netFlow7d: "complete",
-        netFlow30d: "complete",
-        netFlow90d: "complete",
-      },
-    });
-    const [card] = deriveFlowCardData({
-      selectedIds: ["usdc"],
-      flowCoinMap: new Map([["usdc", coin]]),
-      metaMap: new Map([["usdc", { symbol: "USDC" }]]),
+      valuation: makeMintBurnCoinValuation({
+        completeness: "partial",
+        mintCompleteness: "partial",
+        unpricedMintEventCount: 3,
+      }),
     });
     // Unpriced mints could lift the net above zero, so "burning" is not proven.
     expect(card.netFlowDirection24h).toBeNull();
@@ -529,7 +430,8 @@ it("normalizes GHO only after its reviewed perimeter change, leaving USDT unchan
     ts: Date.UTC(2026, 10, 12 + i), "gho-aave": value, "usdt-tether": 100,
   }));
   const series = [{ id: "gho-aave" }, { id: "usdt-tether" }];
-  const values = (rows: typeof data) => normalizeSupplyComparisonData(rows, series)
+  expect(normalizeSupplyComparisonData(data, series).anchors["gho-aave"]).toMatchObject({ ts: data[2].ts, value: 268_200_000 });
+  const values = (rows: typeof data) => normalizeSupplyComparisonData(rows, series).rows
     .map((row) => [row["gho-aave"], row["usdt-tether"]]);
   expect(values(data)).toEqual([[null, 0], [null, 0], [0, 0], [100, 0]]);
   expect(values(data.slice(0, 1))).toEqual([[0, 0]]);

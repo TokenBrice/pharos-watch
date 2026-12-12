@@ -511,16 +511,13 @@ export function buildCommandPaletteResultDescriptors({
   }
 
   if (q) {
-    // Yield and dossier-section intent tokens ("yield", "apy", "reserves",
-    // "liquidity", "history", "freeze") are stripped when paired with a coin
-    // query so "usde yield" and "usdc reserves" still match the coin itself.
+    // Strip section and yield intents when looking up a coin.
     const queryTokens = q.toLowerCase().split(/\s+/).filter(Boolean);
     const hasYieldIntent = queryTokens.some((token) => token === "yield" || token === "apy");
     const contentTokens = queryTokens.filter(
       (token) => token !== "yield" && token !== "apy" && !DOSSIER_SECTION_INTENT_TOKENS.has(token),
     );
-    const hasIntentToken = contentTokens.length < queryTokens.length;
-    const searchQuery = hasIntentToken && contentTokens.length > 0 ? contentTokens.join(" ") : q;
+    const coinQuery = contentTokens.join(" ") || q;
 
     const matched: Array<{
       coin: (typeof COMMAND_PALETTE_STABLECOINS)[number];
@@ -531,16 +528,35 @@ export function buildCommandPaletteResultDescriptors({
 
     for (const [index, coin] of COMMAND_PALETTE_STABLECOINS.entries()) {
       const status = coin[3];
-      const base = scoreStablecoinSearchMatch(searchQuery, coin);
+      const base = scoreStablecoinSearchMatch(coinQuery, coin);
       if (base <= 0) continue;
       matched.push({
         coin,
         score: base + stablecoinProminenceBonus(coin[0], index, stablecoinLiveMetadata),
         status: status ?? "active",
-        exactSymbol: isExactStablecoinSymbolMatch(searchQuery, coin),
+        exactSymbol: isExactStablecoinSymbolMatch(coinQuery, coin),
       });
     }
 
+    // An unmatched qualifier ("usdc svb") must not hide an exact ticker or
+    // registry ID. Keep every issuer of a shared ticker, including archives.
+    if (matched.length === 0 && contentTokens.length > 1) {
+      const tokens = new Set(contentTokens);
+      for (const [index, coin] of COMMAND_PALETTE_STABLECOINS.entries()) {
+        const [id, , symbol, status] = coin;
+        const exactSymbol = tokens.has(symbol.toLowerCase());
+        if (!exactSymbol && !tokens.has(id.toLowerCase())) continue;
+        matched.push({
+          coin,
+          score: stablecoinProminenceBonus(id, index, stablecoinLiveMetadata),
+          status: status ?? "active",
+          exactSymbol,
+        });
+      }
+    }
+
+    // Keep the full phrase for ordinary page searches like "safety scores".
+    const searchQuery = matched.length > 0 ? coinQuery : q;
     const pageMatches: Array<{ page: NavItem; score: number; leadScore: number }> = [];
     for (const page of COMMAND_PALETTE_PAGES) {
       const score = scorePageSearchMatch(searchQuery, page);
@@ -556,7 +572,7 @@ export function buildCommandPaletteResultDescriptors({
       const matchedCoinIds = new Set(matched.map((entry) => entry.coin[0]));
       for (const [index, coin] of COMMAND_PALETTE_STABLECOINS.entries()) {
         if (matchedCoinIds.has(coin[0])) continue;
-        if (!isBoundedTypoMatch(searchQuery, coin[2])) continue;
+        if (!isBoundedTypoMatch(coinQuery, coin[2])) continue;
         matched.push({
           coin,
           score: TYPO_COIN_MATCH_SCORE + stablecoinProminenceBonus(coin[0], index, stablecoinLiveMetadata),
@@ -599,6 +615,7 @@ export function buildCommandPaletteResultDescriptors({
         sublabel: lifecycleLabel ? `${symbol} · ${lifecycleLabel}` : symbol,
         section: "Stablecoins",
         kind: "stablecoin",
+        stablecoinMatchCount: matched.length,
         logoId: id,
         ...projectStablecoinLiveMetadata(id, stablecoinLiveMetadata),
         href,
@@ -721,13 +738,10 @@ export function buildCommandPaletteResultDescriptors({
       }), "Comparison");
 
     appendMatches(CASE_STUDY_CLIENT_LIST,
-      (study) => {
-        const titleScore = scorePageSearchMatch(searchQuery, { label: study.title, keywords: study.keywords });
-        const symbolScore = study.coinSymbols.reduce(
-          (best, symbol) => Math.max(best, scoreKeywordTokenMatch(searchQuery, symbol)), 0,
-        );
-        return titleScore + symbolScore > 0;
-      },
+      (study) => queryTokens.every((token) =>
+        scorePageSearchMatch(token, { label: study.title, keywords: study.keywords }) > 0
+        || study.coinSymbols.some((symbol) => scoreKeywordTokenMatch(token, symbol) > 0),
+      ),
       (study) => ({
         id: `case-study-${study.slug}`,
         label: study.title,

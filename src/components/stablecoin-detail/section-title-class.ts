@@ -40,7 +40,5 @@ export const DETAIL_MODULE_BODY_CLASS = "px-4 py-5 sm:px-5";
 export const DETAIL_HEADER_ICON_BUTTON_CLASS =
   "pharos-focus-ring inline-flex size-11 shrink-0 items-center justify-center rounded-md border border-border/60 bg-muted/50 text-muted-foreground transition-colors after:hidden hover:border-border hover:bg-muted hover:text-foreground md:size-7";
 
-/** Shared scroll-margin for anchored detail-page sections; clears the mobile
- *  sticky summary bar on small viewports and, on lg+, the global header plus the
- *  sticky section nav (3.5rem + ~2.75rem). */
-export const SECTION_SCROLL_MT = "scroll-mt-[calc(10rem+var(--pharos-sticky-summary-h,0px))] lg:scroll-mt-28";
+/** One measured offset includes global chrome, identity and the section navigation. */
+export const SECTION_SCROLL_MT = "scroll-mt-[var(--pharos-scrollspy-offset,10rem)]";

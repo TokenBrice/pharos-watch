@@ -55,7 +55,7 @@ function MiniSparkline({ values }: { values: (number | null)[] }) {
 function PinnedCell({ row, model }: RowCellsProps) {
   if (!row.showPinnedControl) return null;
   return (
-    <TableCell className="overflow-visible px-1 text-center">
+    <TableCell className={row.mobileSummary ? "row-span-3 overflow-visible text-center" : "overflow-visible px-1 text-center"}>
       {row.onTogglePinned ? (
         <button
           type="button"
@@ -88,7 +88,8 @@ function MobileRiskSummary({ model }: { model: StablecoinTableRowModel }) {
   const partial = !isUngradedFund && model.reportCard ? describePartialEvidence(model.reportCard) : null;
   return (
     <span
-      className={`mt-1 min-w-0 items-center gap-1 ${model.isOverview ? "flex md:hidden" : "flex lg:hidden"}`}
+      className={`mt-1 min-w-0 flex-wrap items-center gap-1 ${model.isOverview ? "flex md:hidden" : "flex lg:hidden"}`}
+      role="group"
       aria-label="Mobile risk summary"
     >
       {isUngradedFund ? (
@@ -111,7 +112,7 @@ function MobileRiskSummary({ model }: { model: StablecoinTableRowModel }) {
         </span>
       )}
       {partial ? (
-        <span className="text-3xs text-muted-foreground" title={partial.summary}>
+        <span className="whitespace-normal text-3xs text-muted-foreground" title={partial.summary}>
           {partial.gaps.map(formatPartialEvidenceGap).join(" · ")}
         </span>
       ) : null}
@@ -148,7 +149,7 @@ function IdentityCells({ row, model }: RowCellsProps) {
         <TableCell className="text-right text-muted-foreground text-xs pharos-numeric">{row.rank}</TableCell>
       ) : null}
       {row.isVisible("name") ? (
-        <TableCell>
+        <TableCell className="min-w-0 whitespace-normal [overflow-wrap:anywhere]">
           <div className="flex items-center">
             <StablecoinIdentityTransition id={row.coin.id}>
               <Link
@@ -177,16 +178,16 @@ function IdentityCells({ row, model }: RowCellsProps) {
                         {model.variantDisplay.shortLabel}
                       </span>
                     ) : null}
-                    {row.coinState ? <CoinStateChip state={row.coinState} /> : null}
+                    {row.coinState ? <CoinStateChip state={row.coinState} className="whitespace-normal" /> : null}
                   </span>
                   <span className={`max-w-[140px] truncate text-xs text-muted-foreground ${model.isOverview ? "hidden md:block" : "hidden lg:block"}`}>
                     {row.coin.name}
                   </span>
-                  <MobileRiskSummary model={model} />
                 </span>
               </Link>
             </StablecoinIdentityTransition>
           </div>
+          {row.mobileSummary ? null : <MobileRiskSummary model={model} />}
         </TableCell>
       ) : null}
     </>
@@ -210,12 +211,12 @@ function MarketCells({ row, model }: RowCellsProps) {
   return (
     <>
       {row.isVisible("price") ? (
-        <TableCell className="text-right pharos-numeric">
+        <TableCell className="px-2 text-right pharos-numeric whitespace-normal [overflow-wrap:anywhere]">
           <span className={confidenceClass(isObservedPrice(row.coin) ? row.coin.priceConfidence : null)}>{model.priceCell}</span>
         </TableCell>
       ) : null}
       {row.isVisible("peg") ? (
-        <TableCell className="text-right pharos-numeric">
+        <TableCell className="px-2 text-right pharos-numeric whitespace-normal">
           {model.meta?.flags.navToken ? (
             <span
               className="text-muted-foreground"
@@ -227,7 +228,7 @@ function MarketCells({ row, model }: RowCellsProps) {
             <span className={`inline-flex max-w-full items-center gap-0.5 ${model.pegDeviationColorClass}`}>
               {model.absPegDeviationBps !== null ? <DeviationIcon absBps={model.absPegDeviationBps} /> : null}
               {model.referenceNote ? (
-                <span className="truncate" title={model.referenceNote}>
+                <span title={model.referenceNote}>
                   <span aria-hidden="true">{formatCompactReferenceNote(model.referenceNote)}</span>
                   <span className="sr-only">{model.referenceNote}</span>
                 </span>
@@ -237,12 +238,14 @@ function MarketCells({ row, model }: RowCellsProps) {
         </TableCell>
       ) : null}
       {row.isVisible("mcap") ? (
-        <TableCell className="text-right pharos-numeric">
+        <TableCell className="px-2 text-right pharos-numeric whitespace-normal">
+          {row.mobileSummary ? <span aria-hidden="true" className="mr-1 font-sans text-xs text-muted-foreground">Cap</span> : null}
           {model.circulating == null ? <span className="text-muted-foreground" title="Supply unavailable">—</span> : formatCurrency(model.circulating)}
         </TableCell>
       ) : null}
       {row.isVisible("change24h") ? (
-        <TableCell className="text-right pharos-numeric text-sm">
+        <TableCell className="px-2 text-right pharos-numeric text-sm whitespace-normal [overflow-wrap:anywhere]">
+          {row.mobileSummary ? <span aria-hidden="true" className="mr-1 font-sans text-xs text-muted-foreground">24h</span> : null}
           <span className={model.change24h == null ? "text-muted-foreground" : getNetColor(roundForDisplay(model.change24h, 2), {
             positiveClass: DIRECTION_TONE_CLASSES.up,
             negativeClass: DIRECTION_TONE_CLASSES.down,
@@ -254,7 +257,7 @@ function MarketCells({ row, model }: RowCellsProps) {
         </TableCell>
       ) : null}
       {row.isVisible("change7d") ? (
-        <TableCell className="text-right pharos-numeric text-sm">
+        <TableCell className="px-2 text-right pharos-numeric text-sm whitespace-normal [overflow-wrap:anywhere]">
           <span className={model.change7d == null ? "text-muted-foreground" : getNetColor(roundForDisplay(model.change7d, 2), {
             positiveClass: DIRECTION_TONE_CLASSES.up,
             negativeClass: DIRECTION_TONE_CLASSES.down,
@@ -380,6 +383,12 @@ export function StablecoinTableRowCells({ row, model }: RowCellsProps) {
       <IdentityCells row={row} model={model} />
       <MarketCells row={row} model={model} />
       <RiskCells row={row} model={model} />
+      {/* Span rank and identity below the ticker, leaving the stacked market cells at right. */}
+      {row.mobileSummary ? (
+        <TableCell className="-col-start-4 -col-end-2 row-start-2 row-end-4 min-w-0">
+          <MobileRiskSummary model={model} />
+        </TableCell>
+      ) : null}
     </>
   );
 }

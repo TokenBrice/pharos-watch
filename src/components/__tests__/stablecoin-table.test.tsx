@@ -49,7 +49,8 @@ const reportCardsResponse = makeReportCardsV9Response({
   ],
 });
 const reportCardsProjection = buildV9SafetyTableMap(reportCardsResponse, reportCardsResponse.safetyScoreIdentity);
-const reportCards = reportCardsProjection.status === "available" ? reportCardsProjection.value : {};
+if (reportCardsProjection.status !== "available") throw new Error(reportCardsProjection.reason);
+const reportCards = reportCardsProjection.value;
 const overviewRows = CLIENT_ACTIVE_STABLECOINS.slice(0, 45).map((m, i) => makeStablecoin({ id: m.id, name: m.name, symbol: m.symbol, circulating: { peggedUSD: 1_000_000 - i } }));
 const setCols = (cols: readonly string[], key = "pharos-table-columns") => localStorage.setItem(key, JSON.stringify(cols));
 
@@ -234,11 +235,19 @@ describe("StablecoinTable", () => {
 
   it("prioritizes mobile columns over initialVisibleColumns on Overview phones", async () => {
     installMatchMediaMock(true);
-    render(<StablecoinTable data={[coin]} isLoading={false} activeFilters={[]} reportCards={reportCards} toolbarVariant="figmaOverview" onTogglePinnedStablecoin={vi.fn()} initialVisibleColumns={[...ALL_DESKTOP_COLS]} />);
-    await waitFor(() => {
-      expect([screen.getByText("MC"), screen.queryByText("Blacklist"), screen.queryByText("Peg Score"), screen.queryByText("Backing"), screen.getByLabelText("Mobile risk summary"), screen.getByRole("button", { name: "Star USDT" }).className])
-        .toEqual([expect.anything(), null, null, null, expect.anything(), expect.stringContaining("size-11")]);
-    });
+    const cards = { [coin.id]: { ...reportCards[coin.id], mint: { score: 90, posture: "bounded-admin" } } };
+    render(<StablecoinTable data={[coin]} isLoading={false} activeFilters={[]} reportCards={cards} toolbarVariant="figmaOverview" onTogglePinnedStablecoin={vi.fn()} initialVisibleColumns={[...ALL_DESKTOP_COLS]} />);
+    const risk = await screen.findByLabelText("Mobile risk summary");
+    expect(risk.classList.contains("flex-wrap")).toBe(true);
+    expect(risk.textContent).toContain("Mint 90");
+    expect(risk.closest("a")).toBeNull();
+    expect(risk.closest("table")?.style.minWidth).toBe("");
+    for (const value of ["$1.0000", "$100.00M"]) expect(screen.getByText(value).closest("tr")).toBe(risk.closest("tr"));
+    expect(screen.getByRole("button", { name: "Star USDT" }).className).toContain("size-11");
+    expect(screen.queryByText(/^(Blacklist|Peg Score|Backing)$/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Sort by Price" }));
+    expect(screen.getByText("Price").closest("th")?.getAttribute("aria-sort")).toBe("descending");
+    expect(screen.getByRole("button", { name: "Sort by MC" })).toBeTruthy();
   });
 
   it("renders the unified StablecoinOverviewSkeleton when Overview is loading", () => {

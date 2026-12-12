@@ -248,6 +248,11 @@ describe("UNIVERSES", () => {
     expect(UNIVERSES.tokenizedFunds.count).toBe(CLIENT_ACTIVE_TOKENIZED_FUND_IDS.size);
     expect(UNIVERSES.active.count).toBe(ACTIVE_IDS.size - ACTIVE_TOKENIZED_FUND_IDS.size);
     expect(UNIVERSES.active.count).toBe(CLIENT_ACTIVE_ALL_STABLECOIN_IDS.size);
+    expect(UNIVERSES.active.definition).toContain("Tokenized funds are tracked separately and excluded");
+    const activeAssets = new Set([...CLIENT_ACTIVE_ALL_STABLECOIN_IDS, ...CLIENT_ACTIVE_TOKENIZED_FUND_IDS]);
+    expect(activeAssets).toEqual(ACTIVE_IDS);
+    expect(UNIVERSES.activeAssets.count).toBe(activeAssets.size);
+    expect(UNIVERSES.activeAssets.definition).toContain(`includes ${CLIENT_ACTIVE_ALL_STABLECOIN_IDS.size} stablecoins and ${CLIENT_ACTIVE_TOKENIZED_FUND_IDS.size} tokenized funds`);
   });
 });
 

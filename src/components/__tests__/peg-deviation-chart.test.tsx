@@ -58,6 +58,18 @@ it("charts a non-USD peg as its plain USD price, without par bands or a deviatio
   expect(container.querySelector(".recharts-reference-area")).toBeNull();
 });
 
+it("centres Stress in the visible band and omits both off-plot Depeg areas on a quiet peg", () => {
+  const { container } = render(<PegDeviationChart data={[history[0], history[2]]} pegCurrency="USD" controlledRange="90d" />);
+  expect(container.querySelectorAll(".recharts-reference-area")).toHaveLength(4);
+  expect(screen.queryByText("Depeg")).toBeNull();
+  const plot = container.querySelector("clipPath rect")!;
+  const top = Number(plot.getAttribute("y"));
+  const height = Number(plot.getAttribute("height"));
+  // The quiet domain is ±60 bps, with the visible lower Stress band at −60 to −50.
+  const stress = screen.getByText("Stress").closest("text")!;
+  expect(Number(stress.getAttribute("y"))).toBeCloseTo(top + height * 115 / 120);
+});
+
 it("labels only the observed price series 'Price' in the tooltip and draws right-gutter band labels", async () => {
   const { container } = render(<PegDeviationChart data={history} pegCurrency="USD" controlledRange="all" />);
   expect(container.textContent).toContain("Par");

@@ -398,33 +398,33 @@ export function formatSameTickerPeerLabel(other: StablecoinMeta, group: readonly
   return differentiator ? `${other.symbol} (${differentiator})` : label;
 }
 
-/**
- * Server-rendered first-fold slot; it crosses the client boundary once, as
- * rendered markup. A shared ticker opens with a one-line disambiguation
- * (SEO plan W3.4); the fuller same-ticker list stays in the folded profile.
- */
-export function StablecoinFirstFoldAnswer({ coin }: { coin: StablecoinMeta }) {
-  const summary = buildFirstFoldSafetySummary(coin);
+/** Keep same-ticker disambiguation by the identity, independently of the safety answer. */
+export function SameTickerNotice({ coin }: { coin: StablecoinMeta }) {
   const sameTicker = getSameTickerStablecoins(coin);
-  if (!summary && sameTicker.length === 0) return null;
+  if (sameTicker.length === 0) return null;
   const group = [coin, ...sameTicker];
   return (
+    <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+      Not to be confused with:{" "}
+      {sameTicker.map((other, index) => (
+        <Fragment key={other.id}>
+          {index > 0 ? ", " : null}
+          <Link href={buildStablecoinUrl(other.id)} className={INLINE_LINK_CLASS}>
+            {formatSameTickerPeerLabel(other, group)}
+          </Link>
+          {/* An inactive record is never a silent substitute for a live profile. */}
+          {isActiveStablecoinMeta(other) ? null : ` (${STABLECOIN_STATUS_LABELS[other.status ?? "active"].toLowerCase()})`}
+        </Fragment>
+      ))}
+    </p>
+  );
+}
+
+export function StablecoinFirstFoldAnswer({ coin, includePeers = true }: { coin: StablecoinMeta; includePeers?: boolean }) {
+  const summary = buildFirstFoldSafetySummary(coin);
+  return (
     <>
-      {sameTicker.length > 0 ? (
-        <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-          Not to be confused with:{" "}
-          {sameTicker.map((other, index) => (
-            <Fragment key={other.id}>
-              {index > 0 ? ", " : null}
-              <Link href={buildStablecoinUrl(other.id)} className={INLINE_LINK_CLASS}>
-                {formatSameTickerPeerLabel(other, group)}
-              </Link>
-              {/* An inactive record is never a silent substitute for a live profile. */}
-              {isActiveStablecoinMeta(other) ? null : ` (${STABLECOIN_STATUS_LABELS[other.status ?? "active"].toLowerCase()})`}
-            </Fragment>
-          ))}
-        </p>
-      ) : null}
+      {includePeers ? <SameTickerNotice coin={coin} /> : null}
       {summary ? (
         <section aria-labelledby="stablecoin-first-fold-safety-title" className="mt-3">
           <h2 id="stablecoin-first-fold-safety-title" className="text-sm font-semibold text-foreground">

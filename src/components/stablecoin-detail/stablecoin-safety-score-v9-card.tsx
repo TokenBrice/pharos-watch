@@ -1,14 +1,15 @@
 "use client";
 
 import { IntentLink } from "@/components/intent-link";
-import { History, Table2 } from "lucide-react";
+import { CircleHelp, History, Table2 } from "lucide-react";
 import type { SafetyScoreV9CurrentCard } from "@shared/types/safety-score-v9-public";
 import type { V9QualityPillar } from "@shared/types/safety-score-v9";
 import type { ReportCardsV9Response } from "@shared/types/report-cards-v9";
 import { API_FRESHNESS_MAX_AGE_SEC } from "@shared/lib/api-freshness";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { SafetyGradeQualifiers } from "./hero-card-identity";
 import { ModuleDisclosure } from "@/components/stablecoin-detail/module-disclosure";
 import { ScoreConstructionPanel } from "@/components/stablecoin-detail/score-construction-panel";
 import { StablecoinModuleTitle } from "@/components/stablecoin-detail/module-title";
@@ -74,30 +75,40 @@ function HeaderActions({ updatedAtMs }: { updatedAtMs: number | null }) {
  *  pillar (LUSD 78 under 79/84/90) reconciles at a glance. */
 function ScoreModifiers({ card }: { card: StablecoinSafetyScoreV9DisplayCard }) {
   const { stages } = card.scoreTrace;
-  const items: Array<{ key: string; label: string; title: string }> = [];
+  const items: Array<{ key: string; label: string; reason: string }> = [];
   if (stages.pegMultiplier !== null && Math.abs(stages.pegMultiplier - 1) >= 0.005) {
-    items.push({ key: "peg", label: `Peg history ×${stages.pegMultiplier.toFixed(2)}`, title: "Measured peg history multiplies the pillar score" });
+    items.push({ key: "peg", label: `Peg history ×${stages.pegMultiplier.toFixed(2)}`, reason: "Measured peg history multiplies the pillar score." });
   }
   if (stages.deploymentAdjustmentPoints !== null && stages.deploymentAdjustmentPoints >= 0.05) {
-    items.push({ key: "common-mode", label: `Shared exposure −${stages.deploymentAdjustmentPoints.toFixed(1)} pts`, title: "Deployments sharing a chain or bridge that can fail together" });
+    items.push({ key: "common-mode", label: `Shared exposure −${stages.deploymentAdjustmentPoints.toFixed(1)} pts`, reason: "Deployments that share a chain or bridge can fail together." });
   }
   if (card.bindingCap) {
-    items.push({ key: "cap", label: `Capped at ${card.bindingCap.limit.toFixed(0)}`, title: card.bindingCap.reason });
+    items.push({ key: "cap", label: `Capped at ${card.bindingCap.limit.toFixed(0)}`, reason: card.bindingCap.reason });
   }
   if (items.length === 0) return null;
   return (
-    // Words, not a formula: each adjustment is a quiet chip with its why on hover.
-    <span className="flex basis-full flex-wrap gap-1.5 pt-1 sm:basis-auto sm:pt-0" aria-label="Score adjustments">
-      {items.map((item) => (
-        <span
-          key={item.key}
-          title={item.title}
-          className="inline-flex items-center rounded-full border border-border/60 bg-muted/40 px-2 py-0.5 text-2xs font-medium text-muted-foreground"
-        >
-          {item.label}
-        </span>
-      ))}
-    </span>
+    <Dialog>
+      <DialogTrigger className="pharos-focus-ring inline-flex min-h-11 basis-full flex-wrap items-center gap-1.5 rounded-md text-muted-foreground transition-colors hover:text-foreground sm:basis-auto lg:min-h-9">
+        <span className="sr-only">Explain score adjustments</span>
+        {items.map((item) => (
+          <Badge key={item.key} variant="outline" className="border-border/60 bg-muted/40 text-2xs text-inherit">
+            {item.label}
+          </Badge>
+        ))}
+        <CircleHelp className="size-3.5" aria-hidden="true" />
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-sm" aria-describedby={undefined}>
+        <DialogTitle className="pr-8 text-base">Score adjustments</DialogTitle>
+        <dl className="space-y-3 text-sm">
+          {items.map((item) => (
+            <div key={item.key}>
+              <dt className="font-medium">{item.label}</dt>
+              <dd className="mt-1 text-muted-foreground">{item.reason}</dd>
+            </div>
+          ))}
+        </dl>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -155,38 +166,7 @@ export function StablecoinSafetyScoreV9Card({
               ) : (
                 <span className="text-sm font-medium text-muted-foreground">{card.ratingStatus === "pipeline-gap" ? "No Safety Score published" : "Not rated"}</span>
               )}
-              {card.provisional ? (
-                <TooltipProvider>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <button type="button" className="pharos-focus-ring rounded-full" aria-label="Provisional Safety Score">
-                        <Badge variant="outline" className="rounded-full border-border/60 bg-muted/40 text-2xs font-medium text-muted-foreground">
-                          Provisional
-                        </Badge>
-                      </button>
-                    </TooltipTrigger>
-                    <TooltipContent className="max-w-xs text-left">
-                      {((card.unknownPricedWeightShare ?? 0) * 100).toFixed(1)}% of scoring weight is priced as unknown. This label does not change the score.
-                    </TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
-              ) : null}
-              {card.gradeHold ? (
-                <TooltipProvider>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <button type="button" className="pharos-focus-ring rounded-full" aria-label="Grade held">
-                        <Badge variant="outline" className="rounded-full border-border/60 bg-muted/40 text-2xs font-medium text-muted-foreground">
-                          Grade held
-                        </Badge>
-                      </button>
-                    </TooltipTrigger>
-                    <TooltipContent className="max-w-xs text-left">
-                      Published letter retained; this score&apos;s raw band is {card.gradeHold.rawGrade}.
-                    </TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
-              ) : null}
+              <SafetyGradeQualifiers card={card} expanded />
               <ScoreModifiers card={card} />
             </div>
             <p className="text-xs text-muted-foreground">{presentation.evidenceSummary}</p>

@@ -113,7 +113,7 @@ describe("stablecoin detail hero view-model builder", () => {
     expect(tile(pegFor({ depegEventCoverageLimited: true }), "peg-score").sub).toBe("100.0% at peg");
     const observed = pegFor({});
     expect(tile(observed, "peg-score").sub).toBe("100.0% at peg");
-    expect(passport(observed, "record")?.value).toBe("0 recorded");
+    expect(passport(observed, "record")?.value).toBe("0 incidents in score window");
 
     expect(tile(pegFor({ trackingSpanDays: 10 }), "peg-score")).toMatchObject({ value: "100", sub: "Early score · 10d tracked", color: pegScoreColor(100) });
     expect(tile(pegFor({ trackingSpanDays: 29 }), "peg-score").sub).toBe("Early score · 29d tracked");
@@ -183,9 +183,9 @@ describe("stablecoin detail hero view-model builder", () => {
     { name: "pending MiCA visa", key: "mica", input: { coin: { mica: { status: "pending" } } }, expected: { category: "MiCA", value: "Pending", href: "#jurisdiction", valueClass: "text-amber-700 dark:text-amber-400", ariaLabel: "MiCA status: Pending — jump to jurisdiction details" } },
     { name: "frozen MiCA historical", key: "mica", input: { coin: { status: "frozen", mica: { status: "authorized" } } }, expected: { ariaLabel: "Historical MiCA status: Authorized — jump to jurisdiction details" } },
     { name: "GENIUS filing pathway", key: "genius", input: { coin: { genius: { authorizationStatus: "official-application-pending" } } }, expected: { category: "GENIUS", value: "Filing Pending", href: "/compliance/genius-act/", ariaLabel: `GENIUS Act pathway: Filing Pending (regime effective ${GENIUS_REGIME_STATE.effectiveDate}) — view the GENIUS Act tracker` } },
-    { name: "zero incidents unstyled", key: "record", input: { pegRecord: { eventCount: 0 } }, unstyled: true, expected: { category: "Record", value: "0 recorded", href: "#depeg-history", ariaLabel: "Peg record: no depeg incidents recorded in the score coverage window — jump to Depeg History" } },
-    { name: "one incident singular", key: "record", input: { pegRecord: { eventCount: 1 } }, expected: { value: "1 incident", ariaLabel: "Peg record: 1 depeg incident in the score coverage window — jump to Depeg History" } },
-    { name: "several incidents unstyled", key: "record", input: { pegRecord: { eventCount: 3 } }, unstyled: true, expected: { value: "3 incidents", ariaLabel: "Peg record: 3 depeg incidents in the score coverage window — jump to Depeg History" } },
+    { name: "zero incidents unstyled", key: "record", input: { pegRecord: { eventCount: 0 } }, unstyled: true, expected: { category: "Record", value: "0 incidents in score window", href: "#depeg-history", ariaLabel: "Peg record, 0 incidents in the Peg Score window — jump to Depeg History" } },
+    { name: "one incident singular", key: "record", input: { pegRecord: { eventCount: 1 } }, expected: { value: "1 incident in score window", ariaLabel: "Peg record, 1 incident in the Peg Score window — jump to Depeg History" } },
+    { name: "several incidents unstyled", key: "record", input: { pegRecord: { eventCount: 3 } }, unstyled: true, expected: { value: "3 incidents in score window", ariaLabel: "Peg record, 3 incidents in the Peg Score window — jump to Depeg History" } },
   ])("passport fact: $name", ({ input, key, expected, unstyled }) => {
     const item = passport(buildPassportHero(input), key);
     expect(item).toMatchObject(expected);

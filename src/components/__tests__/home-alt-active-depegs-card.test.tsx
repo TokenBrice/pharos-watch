@@ -49,7 +49,7 @@ describe("ActiveDepegsCard", () => {
     render(<ActiveDepegsCard />);
     expect(screen.getByText("Active depegs")).toBeTruthy(); expect(screen.getByText("USDC")).toBeTruthy(); expect(screen.getByText("EURS")).toBeTruthy();
     expect(screen.getByText(/120 bps/)).toBeTruthy(); expect(screen.queryByText(/9025/)).toBeNull(); expect(screen.queryByText("PMUSD")).toBeNull();
-    expect(screen.queryByText(/Unconfirmed|Near par/)).toBeNull();
+    expect(screen.queryByText(/Recovery unconfirmed|Near par/)).toBeNull();
     expect(screen.getByRole("link", { name: /USDC/ }).getAttribute("title")).toBeNull();
     expect(screen.queryByRole("link", { name: /USDC.*Recovery unconfirmed/ })).toBeNull();
   });
@@ -93,9 +93,9 @@ describe("ActiveDepegsCard", () => {
     setEvents([{ ...makeEvent(), priceCoverage: atPar }]);
     setPeg({ coins: [{ id: "usdc-circle", symbol: "USDC", pegCurrency: "USD", activeDepeg: true, currentDeviationBps: -3 }], openIncidents: { "usdc-circle": { eventId: 1, startedAt: 1_700_000_000, escalatedAt: null, coverage: atPar } } }, { dataUpdatedAt: 1 });
     render(<ActiveDepegsCard />);
-    expect(screen.getByText(", Recovery unconfirmed")).toBeTruthy(); expect(screen.getByText("Age unavailable")).toBeTruthy();
+    expect(screen.getByText("Near par · Recovery unconfirmed")).toBeTruthy(); expect(screen.getByText("Age unavailable")).toBeTruthy();
     act(() => { vi.advanceTimersByTime(0); });
-    expect(screen.getByText(", Inside recovery band, awaiting confirmation")).toBeTruthy();
+    expect(screen.getByText("Inside recovery band, awaiting confirmation")).toBeTruthy();
     expect(screen.getByRole("link", { name: /USDC.*Inside recovery band, awaiting confirmation/ }).getAttribute("title")).toBe("Inside recovery band, awaiting confirmation");
     expect(screen.getByText("1h")).toBeTruthy();
     act(() => { vi.advanceTimersByTime(60_000); });
@@ -116,7 +116,7 @@ describe("ActiveDepegsCard", () => {
     setPeg({ coins: [{ id: "usdc-circle", symbol: "USDC", pegCurrency: "USD", activeDepeg: true, currentDeviationBps: -120 }], openIncidents });
     render(<ActiveDepegsCard />);
     act(() => { vi.advanceTimersByTime(0); });
-    expect(screen.getByText(`, ${expected}`)).toBeTruthy();
+    expect(screen.getByText(expected)).toBeTruthy();
     expect(screen.getByRole("link", { name: linkName }).getAttribute("title")).toBe(expected);
   });
 
@@ -160,9 +160,9 @@ describe("ActiveDepegsCard", () => {
     expect(rows[0]!.textContent).toMatch(/Escalating.*50 bps/);
     expect(rows[0]!.textContent).not.toMatch(/Near par|Terminal/);
     expect(rows[1]!.textContent).toContain("Near par");
-    useResolverMock.mockReturnValue({ resolver: { data: { _meta: { degraded: false }, rows: [ddr(101, "recovery_unlikely"), ddr(102, "at_risk")] } } } as never);
+    useResolverMock.mockReturnValue({ resolver: { data: { _meta: { degraded: false }, rows: [ddr(101, "recovery_unlikely"), ddr(102, "recovery_likely")] } } } as never);
     v.rerender(<ActiveDepegsCard />);
-    within(screen.getAllByRole("listitem")[0]!).getByTitle("Stress signals");
+    expect(screen.getAllByRole("listitem")[0]!.textContent).toMatch(/Recovery unconfirmed.*Outlook · No break signals/);
     fireEvent.click(screen.getByRole("button", { name: ">30d (1)" }));
     expect(screen.getByText("OLD")).toBeTruthy();
     usePegSummaryMock.mockReturnValue({ isLoading: false, data: { coins: [c("eur-stasis", "OLD", -900, "EUR")], openIncidents: { "eur-stasis": s(104, 60) }, openIncidentsAsOfSec: now } });

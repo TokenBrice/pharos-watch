@@ -100,23 +100,31 @@ describe("LongformScrollspyNav", () => {
 
     expect(windowScrollToMock).toHaveBeenLastCalledWith({ top: 330, behavior: "instant" });
     const calls = windowScrollToMock.mock.calls.length;
-    expect(document.getElementById("pipeline")?.style.scrollMarginTop).toBe("calc(170px + var(--pharos-sticky-summary-h, 0px))");
+    expect(document.getElementById("pipeline")?.style.scrollMarginTop).toBe("170px");
 
     rerender(<Harness sections={[SECTIONS[1], SECTIONS[0], SECTIONS[2]]} stickyOffsetPx={106} />);
     act(() => { vi.runAllTimers(); });
     expect(windowScrollToMock).toHaveBeenCalledTimes(calls);
   });
 
-  it("corrects late deferred expansion with sticky clearance, then stops when the reader takes over", () => {
+  it("keeps the initial hash through optional-zone changes before and after the first frame", () => {
+    vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => window.setTimeout(() => cb(0), 16));
+    vi.stubGlobal("cancelAnimationFrame", (id: number) => window.clearTimeout(id));
     window.history.replaceState(null, "", "#pipeline");
-    render(<Harness stickyOffsetPx={106} />);
+    const { rerender } = render(<Harness stickyOffsetPx={106} />);
+    rerender(<Harness sections={SECTIONS.slice(1)} stickyOffsetPx={106} />);
+    act(() => { vi.advanceTimersByTime(16); });
+    expect(windowScrollToMock).toHaveBeenLastCalledWith({ top: 330, behavior: "instant" });
+    rerender(<Harness stickyOffsetPx={106} />);
     act(() => { vi.advanceTimersByTime(8_000); });
     SECTION_DOCUMENT_TOPS.pipeline = 2_394;
     triggerResize();
+    act(() => { vi.advanceTimersByTime(16); });
     expect(windowScrollToMock).toHaveBeenLastCalledWith({ top: 2_224, behavior: "instant" });
 
     const count = windowScrollToMock.mock.calls.length;
     fireEvent.wheel(window);
+    rerender(<Harness sections={SECTIONS.slice(1)} stickyOffsetPx={106} />);
     SECTION_DOCUMENT_TOPS.pipeline = 3_000;
     triggerResize(true);
     expect(windowScrollToMock).toHaveBeenCalledTimes(count);
@@ -133,10 +141,27 @@ describe("LongformScrollspyNav", () => {
     expect(() => render(<Harness stickyOffsetPx={106} />)).not.toThrow();
     expect(windowScrollToMock).not.toHaveBeenCalled();
 
+    const target = document.getElementById("pipeline")!;
+    const focus = vi.spyOn(target, "focus");
     fireEvent.click(screen.getByRole("link", { name: "Pipeline" }));
     act(() => { vi.runAllTimers(); });
+    expect(focus).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toBe(target);
     expect(screen.getByRole("link", { name: "Pipeline" }).getAttribute("aria-current")).toBe("true");
     expect(windowScrollToMock).toHaveBeenCalledWith({ top: 330, behavior: "instant" });
+  });
+
+  it("shares jumps with an earlier menu and focuses the visible rail heading", () => {
+    const jumpRef = { current: null as ((id: string) => void) | null };
+    render(<>
+      <LongformScrollspyNav sections={SECTIONS} navAriaLabel="Sections" jumpRef={jumpRef} />
+      <h2 id="overview">Overview</h2>
+      <section id="contracts" hidden />
+      <section data-anchor-twin="contracts"><h2>Contracts</h2></section>
+    </>);
+    act(() => jumpRef.current?.("contracts"));
+    expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Contracts" }));
+    expect(window.location.hash).toBe("#contracts");
   });
 
   it("renders flanking rules in pill-tabs emphasis mode", () => {

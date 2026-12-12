@@ -1,14 +1,14 @@
 // @vitest-environment jsdom
 
-import { render, within } from "@testing-library/react";
+import { fireEvent, render, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup as toHtml } from "react-dom/server";
-import { HeroCard, HeroIdentityHeader } from "@/components/stablecoin-detail/hero-card";
+import { HeroCard, HeroIdentityHeader, HeroCaseStudyCallout } from "@/components/stablecoin-detail/hero-card";
 import { HeroPriceMetric, HeroSupplyMetric } from "@/components/stablecoin-detail/hero-card-metrics";
 import { deviationColorClass, pegScoreColor } from "@/lib/severity-colors";
 import { buildStablecoinDetailHeroViewModel } from "@/lib/stablecoin-detail-view-model";
 import { buildSafetyVerdictLine } from "@/lib/stablecoin-detail-hero-metrics";
-import { NoticeStack, placeCoinNotices } from "@/components/coin-notice";
+import { NoticeStack, placeCoinNotices, ScopedDeadlineLink } from "@/components/coin-notice";
 import { CLIENT_TRACKED_META_BY_ID as CLIENT_META } from "@shared/lib/stablecoins/client-registry";
 import { makeV9Card } from "@/test/fixtures/safety-score-v9";
 import { makeDexLiquidityData } from "@/test/fixtures/dex-liquidity";
@@ -95,7 +95,7 @@ const buildHero = (ov: HeroOv = {}) => {
     mintAuthority: { status: "not-reviewed" } as HeroParams["mintAuthority"], redemptionBackstop: null, ...rest,
   });
 };
-const renderHero = (ov: HeroOv = {}) => { const m = buildHero(ov); return toHtml(<><HeroIdentityHeader model={m} onOpenFeedback={() => {}} /><HeroCard model={m} /></>); };
+const renderHero = (ov: HeroOv = {}) => { const m = buildHero(ov); return toHtml(<><HeroIdentityHeader model={m} onOpenFeedback={() => {}} /><HeroCard model={m} />{m.caseStudyCallout && <HeroCaseStudyCallout callout={m.caseStudyCallout} />}</>); };
 const renderPrice = (variant: "card" | "cell", opts: { coin?: StablecoinMeta; coinData?: Partial<StablecoinData>; price?: Partial<HeroPriceProps> } = {}) =>
   toHtml(<HeroPriceMetric coin={opts.coin ?? coin} coinData={{ ...coinData, ...opts.coinData }} price={priceState(opts.price)} variant={variant} />);
 const has = (html: string, ...parts: string[]) => { for (const p of parts) expect(html).toContain(p); };
@@ -242,10 +242,19 @@ describe("HeroIdentityHeader", () => {
     toHtml(<HeroIdentityHeader model={buildHero(ov)} onOpenFeedback={() => {}} gradeRead={gradeRead} />);
 
   it("renders verdict separator, holder action bar, yield workbench pill, variant chip, and grade read states", () => {
+    const paused = { kind: "paused", notice: { type: "warning", title: "Mint and redemption paused" } } as const;
+    const model = buildHero({ coinStates: [paused], verdict: { archetype: "distressed", label: "Distressed" } });
+    const view = render(<><HeroIdentityHeader model={model} onOpenFeedback={() => {}} /><HeroCard model={model} /></>);
+    const status = view.container.querySelector("[data-hero-verdict-lane]")!;
+    expect([status.id, status.textContent, view.queryByText("Distressed")]).toEqual(["hero-verdict-usdc-circle", expect.stringContaining("Mint and redemption paused"), null]);
+    const more = view.getByRole("button", { name: "More actions" });
+    fireEvent.click(more);
+    expect(more.getAttribute("aria-expanded")).toBe("true");
+    view.unmount();
     const hdr = renderHdr();
     has(hdr.match(/<p class="[^"]*" data-safety-verdict-line="[^"]*">(.*?)<\/p>/)![1]!, ">\u00a0·\u00a0<");
     has(hdr, ">Watch<", ">Portfolio<", ">Alerts<", 'aria-label="More compare options for', 'aria-label="More actions"');
-    expect(hdr).toMatch(/<span class="truncate">(vs [^<]+|Compare)<\/span>/);
+    expect(hdr).toMatch(/aria-label="Compare USDC[^"]*"/);
 
     has(renderHdr({ coin: CLIENT_META.get("susde-ethena")! }), ">Yield workbench<", 'href="/yield/coin/?id=susde-ethena"');
     lacks(renderHdr({ coin: CLIENT_META.get("usdc-circle")! }), ">Yield workbench<");
@@ -389,6 +398,10 @@ describe("HeroSupplyMetric, fourth figure, verdict, notices, and muted readings"
     clock.nowMs = Date.parse("2026-11-26T12:00:00Z");
     try {
       const placed = placeCoinNotices(notices, { nowSec: clock.nowMs / 1000 });
+      const jump = (nowMs: number | null) => toHtml(<ScopedDeadlineLink notices={placed.rest} nowMs={nowMs} />);
+      has(jump(clock.nowMs), 'href="#holder-notices"', "Abstract only", "Dec 15, 2026");
+      expect(jump(null)).toBe("");
+      expect(jump(Date.parse("2027-01-13"))).toBe("");
       expect([placed.critical, placed.paused, placed.rest].map((g) => g.map((x) => x.title))).toEqual([
         [], ["Deposits paused", "Withdrawals paused"], ["Early cutoff", "Late cutoff", "Standing caveat", "Info caveat", "Exploit repaid"],
       ]);

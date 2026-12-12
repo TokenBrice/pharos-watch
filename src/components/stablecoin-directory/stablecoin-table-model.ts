@@ -134,7 +134,9 @@ export function useStablecoinTableColumns({
     [isVisible, showPinnedControls],
   );
   const intentOverflows = viewportWidth > 0 && intentMinWidthPx > viewportWidth;
-  const needsHorizontalScroll = isMobileColumns || (!fitToWidth && intentOverflows);
+  // A custom column outside the phone summary still needs the full, scrollable table.
+  const mobileSummary = isOverview && isMobileColumns && renderedColumns.every((id) => MOBILE_DEFAULT_COLUMNS.includes(id));
+  const needsHorizontalScroll = !mobileSummary && (isMobileColumns || (!fitToWidth && intentOverflows));
 
   return {
     density,
@@ -151,6 +153,7 @@ export function useStablecoinTableColumns({
     visibleColumnCount: renderedColumns.length + (showPinnedControls ? 1 : 0),
     skeletonColumns,
     isMobileColumns,
+    mobileSummary,
     needsHorizontalScroll,
     scrollRef,
     viewportRef,

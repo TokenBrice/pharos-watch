@@ -445,15 +445,17 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
             {groupedResults.map((group) => {
               const sectionId = `cp-section-${group.section.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
               const hideInlineHeader = recentIsFirst && group.section === "Recent";
+              const total = group.items[0]?.stablecoinMatchCount;
+              const shown = total == null ? 0 : group.items.filter((item) => item.kind === "stablecoin").length;
               return (
                 <div key={group.section} role="group" aria-labelledby={sectionId}>
                   {!hideInlineHeader && (
                     <div role="presentation" className="flex items-center justify-between px-4 py-1.5">
                       <span id={sectionId} className="pharos-label">
                         {group.section}
-                        {group.section === "Stablecoins" && (
+                        {total != null && (
                           <span className="ml-2 pharos-numeric text-3xs font-normal text-muted-foreground/70">
-                            {group.items.length}
+                            {shown < total ? `${shown} of ${total}` : total}
                           </span>
                         )}
                       </span>

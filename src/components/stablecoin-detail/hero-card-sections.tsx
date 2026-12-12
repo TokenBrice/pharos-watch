@@ -3,7 +3,6 @@
 import type { ReactNode } from "react";
 import { IntentLink } from "@/components/intent-link";
 import { AlertTriangle, Archive, BadgeCheck, CircleDashed, Info, Rocket, ShieldAlert, type LucideIcon } from "lucide-react";
-import { CoinStateChip } from "@/components/coin-state-chip";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import type { DetailQuote } from "@/lib/stablecoin-detail-view-model-types";
@@ -11,7 +10,6 @@ import { CLIENT_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/client-regist
 import { isClientTokenizedFundId } from "@shared/lib/stablecoins/aggregate-client-registry";
 import { isActiveStablecoinMeta } from "@shared/lib/stablecoins/status";
 import { formatShortDate } from "@shared/lib/format";
-import type { CoinState } from "@shared/lib/coin-state";
 import type { StablecoinVerdict, StablecoinVerdictArchetype } from "@shared/lib/stablecoin-verdict";
 import type { HeroCardViewModel } from "@/lib/stablecoin-detail-view-model";
 import { buildPegLandingUrl } from "@/lib/peg-landing";
@@ -106,13 +104,9 @@ function TokenizedFundHeroBadge() {
   );
 }
 
-/**
- * The hero's lead chip: the coin's highest exceptional state when one exists
- * (the shared `CoinStateChip`), else its verdict in the verdict's own tone.
- */
-export function HeroChipRail({ coin, verdict, state = null }: { coin: StablecoinMeta; verdict: StablecoinVerdict; state?: CoinState | null }) {
-  const showVerdict = isHeroVerdictShown(verdict);
-  const VerdictIcon = VERDICT_ICONS[verdict.archetype];
+/** An exceptional state already leads the identity, displacing the ordinary verdict. */
+export function HeroChipRail({ coin, verdict }: { coin: StablecoinMeta; verdict: StablecoinVerdict | null }) {
+  const VerdictIcon = verdict && isHeroVerdictShown(verdict) ? VERDICT_ICONS[verdict.archetype] : null;
   const isTokenizedFund = isActiveStablecoinMeta(coin) && isClientTokenizedFundId(coin.id);
   const launchDate = formatChipLaunchDate(coin.launchDate);
   const pegLabel = coin.flags.navToken
@@ -125,14 +119,9 @@ export function HeroChipRail({ coin, verdict, state = null }: { coin: Stablecoin
   const governanceLabel = HERO_CHIP_GOVERNANCE_LABELS[coin.flags.governance];
 
   return (
-    <div className="border-b border-border/40 px-4 py-2 sm:px-5">
+    <div className="border-y border-border/40 px-4 py-2 sm:px-5">
       <div className="flex min-w-0 flex-wrap items-center gap-2">
-        {/* The state, else the verdict, leads the chip row instead of taking a line of its own. */}
-        {state ? (
-          <span id={`hero-verdict-${coin.id}`} data-hero-verdict-lane className="inline-flex max-w-full">
-            <CoinStateChip state={state} className="h-5 px-2.5 py-0 text-xs" />
-          </span>
-        ) : showVerdict ? (
+        {verdict && VerdictIcon ? (
           <span
             id={`hero-verdict-${coin.id}`}
             data-archetype={verdict.archetype}
@@ -180,7 +169,7 @@ export interface HeroSectionBaseProps {
 }
 
 // The identity, actions and mobile grade live in `HeroIdentityHeader` above
-// the card at every width; the card opens with the shared chip rail, then the
+// the card at every width; the card opens with the
 // metrics in their mobile (stacked cards + signal chips) or desktop (cell grid)
 // form.
 export function HeroCardMobileSection({

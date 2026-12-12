@@ -5,13 +5,13 @@ import Link from "next/link";
 import { DEWSRadarPanel } from "@/components/dews/dews-summary";
 import { MethodologyLabel } from "@/components/methodology-hint";
 import { describeDdrVerdict } from "@/components/depeg/depeg-resolver-row-card-state";
+import { OpenIncidentDetail } from "@/components/depeg/open-incident-detail";
 import { UniverseChip } from "@/components/universe-chip";
 import { RailHeroFigureTransition } from "@/components/view-transitions";
 import type { OpenIncidentRow } from "@/components/depeg/depeg-resolver-book-summary";
 import { cn } from "@/lib/utils";
 import { deviationBorderClass, deviationColorClass } from "@/lib/severity-colors";
 import {
-  isNearParUnconfirmedOpenIncident,
   partitionActiveDepegRows,
   type PartitionedActiveDepegRows,
 } from "@shared/lib/active-depegs";
@@ -175,15 +175,6 @@ function OpenIncidentList({
             const verdict = row.ddr ? describeDdrVerdict(row.ddr, true) : { label: "—", accent: "text-muted-foreground" };
             const cap = row.marketCapUsd == null ? "—" : formatCompactUsdShort(row.marketCapUsd);
             const age = row.ageSec != null ? formatElapsedSeconds(row.ageSec) : null;
-            // Without the sidecar or the legacy active-events read, "unconfirmed" is only a default:
-            // the qualifier, title and accessible name all omit it.
-            const qualifier = !row.evidenceRead
-              ? null
-              : isNearParUnconfirmedOpenIncident(row.evidence, row.bps, row.pegCurrency)
-                ? "Near par"
-                : row.evidence === "unconfirmed" && row.bps != null
-                  ? "Unconfirmed"
-                  : null;
             const evidenceLabel = row.evidenceRead ? OPEN_INCIDENT_EVIDENCE_LABELS[row.evidence] : null;
             return (
               <li key={row.id}>
@@ -191,7 +182,7 @@ function OpenIncidentList({
                   prefetch={false}
                   href={buildStablecoinUrl(row.id, "#depeg-resolver")}
                   title={evidenceLabel ?? undefined}
-                  aria-label={`${row.symbol}: ${row.referenceNote ?? (row.deviationBps == null ? "deviation unavailable" : deviation)}${evidenceLabel ? `, ${evidenceLabel}` : ""}${row.tier === "escalating" ? ", escalating" : ""}${age ? `, open ${age}` : ""}, DDR ${row.ddr ? verdict.label : "no forecast read"}, market cap ${row.marketCapUsd == null ? "unavailable" : cap}`}
+                  aria-label={`${row.symbol}: ${row.referenceNote ?? (row.deviationBps == null ? "deviation unavailable" : deviation)}${evidenceLabel ? `, ${evidenceLabel}` : ""}${row.tier === "escalating" ? ", escalating" : ""}${age ? `, open ${age}` : ""}, Outlook ${row.ddr ? verdict.label : "no forecast read"}, market cap ${row.marketCapUsd == null ? "unavailable" : cap}`}
                   className="pharos-focus-ring -mx-1 flex min-h-11 flex-col justify-center gap-0.5 rounded-sm px-1 py-1 text-xs hover:bg-muted/50 sm:min-h-8"
                 >
                   <span className="flex items-center justify-between gap-x-2">
@@ -214,21 +205,12 @@ function OpenIncidentList({
                     </span>
                   </span>
                   <span className="flex flex-wrap items-center gap-x-1.5 text-2xs text-muted-foreground">
-                    <span className={cn("max-w-36 truncate", verdict.accent)} title={verdict.label}>
-                      {verdict.label}
-                    </span>
-                    <span aria-hidden="true">·</span>
+                    <OpenIncidentDetail row={row} evidenceLabel={evidenceLabel} verdict={verdict} />
                     <span className="pharos-numeric">{cap}</span>
                     {age ? (
                       <>
                         <span aria-hidden="true">·</span>
                         <span className="pharos-numeric">{age}</span>
-                      </>
-                    ) : null}
-                    {qualifier ? (
-                      <>
-                        <span aria-hidden="true">·</span>
-                        <span>{qualifier}</span>
                       </>
                     ) : null}
                   </span>

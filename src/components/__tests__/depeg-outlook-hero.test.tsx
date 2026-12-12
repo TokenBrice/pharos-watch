@@ -90,15 +90,18 @@ describe("DepegOutlookHero open incidents", () => {
     const frozen = makeFrozenDdrV2Row(makeDdrSourceRow({ resolution: { tier: "recovery_unlikely", factors: [] } }));
     if (frozen.kind !== "prediction") throw new Error("Expected frozen fixture");
     const noCall = DdrV2ResponseRowSchema.parse({ ...frozen, kind: "no_call", prediction: { ...frozen.prediction, state: "no_call" }, frozen: null, noCall: { lockedAt: frozen.prediction.lockedAt, eventAgeAtLockSec: frozen.prediction.eventAgeAtLockSec, missingReasons: [], relatedContext: frozen.frozen.relatedContext } });
+    const noBreak = makeFrozenDdrV2Row(makeDdrSourceRow({ resolution: { tier: "recovery_likely", factors: [] } }));
     const rows: OpenIncidentRow[] = Array.from({ length: 7 }, (_, i) => ({
       id: `coin-${i}`, symbol: `C${i}`, pegCurrency: "USD", deviationBps: i === 0 ? -4_510 : null, bps: i === 0 ? -4_510 : null,
       referenceNote: i === 1 ? "Reference market closed" : i === 2 ? "Reference not yet updated" : null, marketCapUsd: i === 0 ? 49e6 : null,
-      exposureUsd: i === 0 ? (49e6 * 4_510) / 10_000 : null, evidence: "unconfirmed", evidenceRead: true, ageSec: null, tier: null, ddr: i === 0 ? frozen : i === 3 ? noCall : null,
+      exposureUsd: i === 0 ? (49e6 * 4_510) / 10_000 : null, evidence: "unconfirmed", evidenceRead: true, ageSec: null, tier: null, ddr: i === 0 ? frozen : i === 3 ? noCall : i === 4 ? noBreak : null,
     }));
     const html = markup({ openIncidents: rows, stats: { ...observedZero, activeDepegCount: 7 } });
     expect(html).toContain("Top 5 of 7 by materiality, then holder exposure"); expect(html).toContain('href="/stablecoin/coin-0#depeg-resolver"');
     for (const text of ["−4510 bps", "Terminal", "Insufficient signal", "$49.0M", "Reference market closed", "Reference not yet updated"]) expect(html).toContain(text);
     expect(html).not.toContain("No-call locked"); expect(html).not.toContain("C5<"); expect(html).toContain("Awaiting confirmation");
+    const parsed = new DOMParser().parseFromString(html, "text/html");
+    expect(parsed.querySelector('a[href="/stablecoin/coin-4#depeg-resolver"]')?.textContent).toMatch(/Recovery unconfirmed.*Outlook · No break signals/);
     expect(markup({ openIncidents: [] })).not.toContain("Open incidents");
   });
 
@@ -109,9 +112,10 @@ describe("DepegOutlookHero open incidents", () => {
     const rows = [inc("esc", -800, 45, "escalating"), inc("edge", -50.4, 2, "recent", "unconfirmed"), inc("unp", null, 2, "recent", "unconfirmed"), inc("near", -10, 2, "recent", "unconfirmed"), inc("old", -2500, 90, "long_running")];
     const v = render(<DepegOutlookHero {...baseProps} stats={{ ...observedZero, activeDepegCount: 5 }} openIncidents={rows} openIncidentMap={{ esc: snap(1, 45, 2), edge: snap(4, 2), unp: snap(5, 2), near: snap(2, 2), old: snap(3, 90) }} clockSec={now} />);
     expect(v.container.textContent).toContain("4 recent · 1 long-running (>30d)");
-    expect([screen.getByRole("link", { name: /^ESC:/ }).textContent, screen.getByRole("link", { name: /^NEAR:/ }).textContent, screen.getByRole("link", { name: /^EDGE:/ }).textContent]).toEqual([expect.stringContaining("Escalating"), expect.stringContaining("Near par"), expect.stringContaining("Unconfirmed")]);
+    expect([screen.getByRole("link", { name: /^ESC:/ }).textContent, screen.getByRole("link", { name: /^NEAR:/ }).textContent, screen.getByRole("link", { name: /^EDGE:/ }).textContent]).toEqual([expect.stringContaining("Escalating"), expect.stringContaining("Near par · Recovery unconfirmed"), expect.stringContaining("Recovery unconfirmed")]);
     expect(screen.getByRole("link", { name: /^EDGE:/ }).textContent).not.toContain("Near par");
-    expect(screen.getByRole("link", { name: /^UNP:/ }).textContent).not.toMatch(/Near par|Unconfirmed/);
+    expect(screen.getByRole("link", { name: /^UNP:/ }).textContent).toContain("Recovery unconfirmed");
+    expect(screen.getByRole("link", { name: /^UNP:/ }).textContent).not.toContain("Near par");
     expect(screen.getByRole("link", { name: /^NEAR: .+, Recovery unconfirmed,/ }).getAttribute("title")).toBe("Recovery unconfirmed");
     fireEvent.click(screen.getByRole("button", { name: ">30d (1)" }));
     expect(screen.getByRole("link", { name: /^OLD:/ }).textContent).toContain("90d");
@@ -121,7 +125,7 @@ describe("DepegOutlookHero open incidents", () => {
     expect(v.container.textContent).toContain("No open incidents started in the last 30d or re-escalated in the last 7d");
     v.rerender(<DepegOutlookHero {...baseProps} stats={{ ...observedZero, activeDepegCount: 1 }} openIncidents={[{ ...rows[3]!, evidenceRead: false }]} openIncidentMap={{ near: snap(2, 2) }} clockSec={now} />);
     const unread = screen.getByRole("link", { name: /^NEAR:/ });
-    expect([unread.textContent, unread.getAttribute("title"), unread.getAttribute("aria-label")]).toEqual([expect.not.stringMatching(/Near par|Unconfirmed/), null, expect.not.stringContaining("Recovery")]);
+    expect([unread.textContent, unread.getAttribute("title"), unread.getAttribute("aria-label")]).toEqual([expect.not.stringMatching(/Near par|Recovery unconfirmed/), null, expect.not.stringContaining("Recovery")]);
     v.unmount();
     // Age reads the live clock while the horizon clock fails closed (0).
     expect(rankOpenIncidents([makePegSummaryCoin({ id: "near", activeDepeg: true })], [], null, { near: snap(2, 2) }, now, undefined, 0)[0]).toMatchObject({ ageSec: 2 * D, tier: null, evidenceRead: true });

@@ -31,6 +31,7 @@ import { LazySection } from "@/components/lazy-section";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { StablecoinDetailViewModel } from "@/hooks/use-stablecoin-detail-view-model";
+import { useHydrated } from "@/hooks/use-hydrated";
 import { useUtcDayNowMs } from "@/hooks/use-utc-day-clock";
 import { describeReserveScoreAdmission, resolveReviewedReserveScoreAttribution } from "@/lib/reserve-score-admission";
 import type { MechanismBackingView } from "@/lib/mechanism-backing";
@@ -503,6 +504,9 @@ export function DetailRiskContextSections({
   );
   const pairScoreAndReserves = hasScoreCardSlot && hasReviewedSlices && reviewedSliceCount <= PAIRED_RESERVES_MAX_SLICES;
   const evidenceAnchors = resolvePillarEvidenceAnchors(sharedModules);
+  // A deep link can arrive before the Risk zone is near enough to check flow
+  // membership. Give it a scroll target then, without starting a card read.
+  const flowJump = useHydrated() && isActiveStablecoinMeta(viewModel.coin) && window.location.hash === "#flows";
 
   return (
     <>
@@ -584,7 +588,7 @@ export function DetailRiskContextSections({
             review), so the section keeps the id even when the coin has no peg
             mechanism to render. Mechanism sits below quantitative risk so
             return readers hit Safety Score, Reserves, and DEWS first. */}
-        <section id="info" className="scroll-mt-[calc(10rem+var(--pharos-sticky-summary-h,0px))] lg:scroll-mt-6">
+        <section id="info" className={SECTION_SCROLL_MT}>
           {viewModel.coin.pegMechanism ? (
             <PegStabilityCard
               meta={viewModel.coin}
@@ -620,13 +624,15 @@ export function DetailRiskContextSections({
         {/* A live coin's notices sit in its first fold (`placeCoinNotices`); a
             frozen archive keeps all but its current danger notices here as its record. */}
         {viewModel.coin.status === "frozen" ? <NoticeStack notices={overviewNotices} archive /> : null}
-        {viewModel.hasFlows ? (
-          <>
+        {viewModel.hasFlows || flowJump ? (
+          <div id="flows" className={SECTION_SCROLL_MT}>
             {frozenNote}
-            <LazySection minHeight={440}>
-              <FlowsSection stablecoinId={viewModel.id} hasFlows={viewModel.hasFlows} />
-            </LazySection>
-          </>
+            {viewModel.hasFlows ? (
+              <LazySection minHeight={440}>
+                <FlowsSection stablecoinId={viewModel.id} hasFlows={viewModel.hasFlows} />
+              </LazySection>
+            ) : null}
+          </div>
         ) : null}
       </section>
 

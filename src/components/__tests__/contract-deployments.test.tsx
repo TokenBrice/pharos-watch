@@ -26,20 +26,14 @@ const contracts = [
 
 const meta = {
   id: "test-usd",
-  name: "Test USD",
-  symbol: "TUSD",
-  flags: {
-    governance: "centralized",
-    backing: "rwa-backed",
-    pegCurrency: "USD",
-    yieldBearing: false,
-    rwa: false,
-  },
-  collateral: "Cash and short-duration Treasuries.",
-  pegMechanism: "Issuer redemption at par.",
-  links: [],
-  contracts: contracts.map(([chain, address]) => ({ chain, address })),
-} as unknown as StablecoinMeta;
+  contracts: contracts.map(([chain, address]) => ({ chain, address, decimals: 18 })),
+};
+
+function mockClipboard() {
+  const writeText = vi.fn();
+  Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+  return writeText;
+}
 
 afterEach(() => {
   vi.useRealTimers();
@@ -50,14 +44,10 @@ afterEach(() => {
 describe("ContractDeployments interactions", () => {
   it("selects a contract chain, opens the explorer, and copies the selected address", async () => {
     vi.useFakeTimers();
-    const writeText = vi.fn();
-    Object.defineProperty(navigator, "clipboard", {
-      configurable: true,
-      value: { writeText },
-    });
+    const writeText = mockClipboard();
     window.gtag = vi.fn();
 
-    const { container } = render(<ContractDeployments coinId={meta.id} contracts={meta.contracts ?? []} />);
+    const { container } = render(<ContractDeployments coinId={meta.id} contracts={meta.contracts} />);
     const mobileGrid = container.querySelector("[data-contract-chips]");
     expect(mobileGrid).not.toBeNull();
 
@@ -87,25 +77,15 @@ describe("ContractDeployments interactions", () => {
       chain: "base",
     });
     expect(container.querySelector(".pharos-copy-ring")).not.toBeNull();
+    expect(screen.getByRole("status").textContent).toBe("Base contract address copied.");
   });
 
   it("selects the exact deployment when one chain has multiple contracts", async () => {
     vi.useFakeTimers();
-    const writeText = vi.fn();
-    Object.defineProperty(navigator, "clipboard", {
-      configurable: true,
-      value: { writeText },
-    });
+    const writeText = mockClipboard();
 
-    const duplicateChainMeta = {
-      ...meta,
-      contracts: [
-        { chain: "base", address: "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" },
-        { chain: "base", address: "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" },
-      ],
-    } as StablecoinMeta;
-
-    const { container } = render(<ContractDeployments coinId={duplicateChainMeta.id} contracts={duplicateChainMeta.contracts ?? []} />);
+    const deployments = ["a", "b"].map((digit) => ({ chain: "base", address: `0x${digit.repeat(40)}`, decimals: 18 }));
+    const { container } = render(<ContractDeployments coinId={meta.id} contracts={deployments} />);
     const mobileGrid = container.querySelector("[data-contract-chips]");
     expect(mobileGrid).not.toBeNull();
 
@@ -128,8 +108,7 @@ describe("ContractDeployments interactions", () => {
   it.each(["unavailable", "failing"] as const)(
     "does not report copy success when writeText rejects and legacy copy is %s",
     async (legacyCopy) => {
-      const writeText = vi.fn().mockRejectedValue(new Error("Permission denied"));
-      Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+      const writeText = mockClipboard().mockRejectedValue(new Error("Permission denied"));
       const execCommand = vi.fn().mockReturnValue(false);
       const previousExecCommand = document.execCommand;
       Object.defineProperty(document, "execCommand", {
@@ -137,14 +116,23 @@ describe("ContractDeployments interactions", () => {
       });
       window.gtag = vi.fn();
       try {
-        const { container } = render(<ContractDeployments coinId={meta.id} contracts={meta.contracts ?? []} />);
+        const { container } = render(<ContractDeployments coinId={meta.id} contracts={meta.contracts} />);
+        if (legacyCopy === "failing") {
+          fireEvent.click(screen.getByRole("button", { name: "Search all 7 contract deployments" }));
+        }
+        const surface = within(screen.queryByRole("dialog") ?? container);
         await act(async () => {
-          fireEvent.click(screen.getAllByRole("button", { name: "Copy Ethereum contract address" })[0]);
+          fireEvent.click(surface.getAllByRole("button", { name: "Copy Ethereum contract address" })[0]);
         });
         expect(writeText).toHaveBeenCalledWith(contracts[0][1]);
         if (legacyCopy === "failing") expect(execCommand).toHaveBeenCalledWith("copy");
-        expect(container.querySelector(".pharos-copy-ring")).toBeNull();
-        expect(container.querySelector(".lucide-check.opacity-100")).toBeNull();
+        expect(document.querySelector(".pharos-copy-ring")).toBeNull();
+        expect(document.querySelector(".lucide-check.opacity-100")).toBeNull();
+        expect(surface.getByRole("status").textContent).toContain("Copy failed");
+        const fallback = surface.getByRole<HTMLInputElement>("textbox", { name: "Ethereum contract address" });
+        expect(document.activeElement).toBe(fallback);
+        expect(fallback.readOnly).toBe(true);
+        expect(fallback.value.slice(fallback.selectionStart!, fallback.selectionEnd!)).toBe(contracts[0][1]);
         expect(window.gtag).not.toHaveBeenCalledWith("event", "contract_copied", expect.anything());
       } finally {
         Object.defineProperty(document, "execCommand", { configurable: true, value: previousExecCommand });
@@ -153,7 +141,7 @@ describe("ContractDeployments interactions", () => {
   );
 
   it("renders desktop labeled contract tiles with copy and explorer actions, and no address stub", () => {
-    render(<ContractDeployments coinId={meta.id} contracts={meta.contracts ?? []} />);
+    render(<ContractDeployments coinId={meta.id} contracts={meta.contracts} />);
 
     // Each deployment gets a labeled tile: chain link + copy button + explorer
     // link. A tile is too narrow for a readable address, so it prints none
@@ -166,41 +154,51 @@ describe("ContractDeployments interactions", () => {
     expect(
       screen.getByRole("link", { name: "View Arbitrum contract on explorer" }).getAttribute("href"),
     ).toBe("https://arbiscan.io/address/0x2222222222222222222222222222222222222222");
-    // 7 contracts fit the 12-tile preview: the in-flow card has no show-all
-    // toggle, only the closed `Contract addresses` fold.
+    // Search opens separately, without expanding the preview inline.
     expect(screen.queryAllByRole("button", { name: "Show all 7 chains" })).toHaveLength(0);
     expect(screen.getByText("Contract addresses")).toBeTruthy();
   });
 
-  it("previews twelve tiles and names the rest in the fold", () => {
-    const thirteen = Array.from({ length: 13 }, (_, index) => ({
-      chain: "ethereum",
-      address: `0x${String(index + 1).padStart(40, "0")}`,
-    })) as NonNullable<StablecoinMeta["contracts"]>;
+  it("keeps the fold and searches, inspects and copies beyond the twelve-item preview", async () => {
+    const writeText = mockClipboard();
+    const { address } = meta.contracts[1];
+    const thirteen = [...manyContracts, meta.contracts[1]];
     render(<ContractDeployments coinId={meta.id} contracts={thirteen} />);
 
-    expect(screen.getAllByRole("link", { name: /View Ethereum contract on explorer/ })).toHaveLength(12);
-    // The fold keeps the "Contract addresses" summary the SEO archive check keys on.
+    expect(screen.getAllByRole("button", { name: /^Copy .* contract address$/ })).toHaveLength(13); // 12 tiles + quick row
+    expect(screen.getByText(`Arbitrum ${address}`)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Copy Arbitrum contract address" })).toBeNull();
     expect(screen.getByText("Contract addresses")).toBeTruthy();
     expect(screen.getByText("(13)")).toBeTruthy();
+    const trigger = screen.getByRole("button", { name: "Search all 13 contract deployments" });
+    fireEvent.click(trigger);
+    const dialog = within(screen.getByRole("dialog"));
+    const search = dialog.getByRole("searchbox");
+    fireEvent.change(search, { target: { value: "no match" } });
+    expect(dialog.getByText(/No deployments matching/)).toBeTruthy();
+    fireEvent.change(search, { target: { value: address } });
+    expect(dialog.getByText(address)).toBeTruthy();
+    expect(dialog.getByRole("link", { name: "View Arbitrum contract on explorer" }).getAttribute("href"))
+      .toBe(`https://arbiscan.io/address/${address}`);
+    await act(async () => { fireEvent.click(dialog.getByRole("button", { name: /^Copy / })); });
+    expect(writeText).toHaveBeenCalledWith(address);
+    expect(dialog.getByRole("status").textContent).toBe("Arbitrum contract address copied.");
+    fireEvent.click(dialog.getByRole("button", { name: "Close" }));
+    fireEvent.click(trigger);
+    expect(screen.getByRole<HTMLInputElement>("searchbox").value).toBe("");
   });
 
 });
 
-const manyContracts = [
-  { chain: "ethereum", address: "0xa000000000000000000000000000000000000001", decimals: 18 },
-  { chain: "ethereum", address: "0xa000000000000000000000000000000000000002", decimals: 18 },
-  { chain: "ethereum", address: "0xa000000000000000000000000000000000000003", decimals: 18 },
-  { chain: "ethereum", address: "0xa000000000000000000000000000000000000004", decimals: 18 },
-  { chain: "ethereum", address: "0xa000000000000000000000000000000000000005", decimals: 6 },
-  { chain: "ethereum", address: "0xa000000000000000000000000000000000000006", decimals: 18 },
-  { chain: "base", address: "0xb000000000000000000000000000000000000001", decimals: 18 },
-  { chain: "base", address: "0xb000000000000000000000000000000000000002", decimals: 18 },
-  { chain: "base", address: "0xb000000000000000000000000000000000000003", decimals: 18 },
-  { chain: "base", address: "0xb000000000000000000000000000000000000004", decimals: 18 },
+const manyContracts: NonNullable<StablecoinMeta["contracts"]> = [
+  ...Array.from({ length: 10 }, (_, index) => ({
+    chain: index < 6 ? "ethereum" : "base",
+    address: `0x${(index + 1).toString(16).padStart(40, "0")}`,
+    decimals: index === 4 ? 6 : 18,
+  })),
   { chain: "solana", address: "So11111111111111111111111111111111111111112", decimals: 9 },
   { chain: "injective", address: "factory/inj1aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/inj1bb", decimals: null, kind: "native-denom" },
-] as unknown as NonNullable<StablecoinMeta["contracts"]>;
+];
 
 function foldRows(container: ParentNode) {
   return [...container.querySelectorAll<HTMLElement>("details[data-module-fold] li")];

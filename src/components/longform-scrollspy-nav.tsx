@@ -1,8 +1,8 @@
 "use client";
 
-import type { MutableRefObject, ReactNode } from "react";
+import type { ReactNode, RefObject } from "react";
 import { ChevronDown, type LucideIcon } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useImperativeHandle, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { alignAnchorAfterHydration, revealAnchorId } from "@/lib/anchor-reveal";
 
@@ -23,6 +23,10 @@ interface LongformScrollspyNavProps {
   sections: readonly LongformSection[];
   navAriaLabel: string;
   rightSlot?: ReactNode;
+  /** Shares the sticky region and measurement with the section links. */
+  summarySlot?: ReactNode;
+  /** An earlier menu can use the same jump, including visible rail twins. */
+  jumpRef?: RefObject<((id: string) => void) | null>;
   className?: string;
   /** Called whenever the currently-in-view section changes. */
   onActiveChange?: (id: string) => void;
@@ -54,15 +58,8 @@ interface LongformScrollspyNavProps {
   showRightSlotOnMobile?: boolean;
 }
 
-const STICKY_SUMMARY_VAR = "--pharos-sticky-summary-h";
+const SCROLLSPY_OFFSET_VAR = "--pharos-scrollspy-offset";
 const JUMP_MENU_MIN_SECTIONS = 10;
-
-function readStickySummaryHeight(): number {
-  if (typeof document === "undefined") return 0;
-  const raw = document.documentElement.style.getPropertyValue(STICKY_SUMMARY_VAR);
-  const n = parseFloat(raw);
-  return Number.isFinite(n) ? n : 0;
-}
 
 function readStickyHeaderBottomPx(): number {
   if (typeof document === "undefined" || typeof window === "undefined") return 60;
@@ -78,24 +75,17 @@ function readStickyHeaderBottomPx(): number {
   return 60;
 }
 
-function getRailOffset(railNode: HTMLDivElement | null, stickyOffsetPx?: number) {
-  const railRect = railNode?.getBoundingClientRect();
-  if (!railRect) return 16;
+function getRailOffset(railNode: HTMLDivElement, height: number, stickyOffsetPx?: number) {
   // Use the rail's stuck top (`stickyOffsetPx` or computed CSS `top`), never its
   // pre-stick `railRect.top`, which inflates scrollMarginTop when the rail sits
   // beneath a hero or FactStrip.
-  const computedTop =
-    railNode && typeof window !== "undefined" ? parseFloat(window.getComputedStyle(railNode).top) : NaN;
+  const computedTop = parseFloat(window.getComputedStyle(railNode).top);
   const stickyTop =
     stickyOffsetPx ??
     (Number.isFinite(computedTop) && computedTop >= 0
       ? computedTop
       : readStickyHeaderBottomPx());
-  return Math.ceil(railRect.height + stickyTop + 16);
-}
-
-function getScrollOffset(railNode: HTMLDivElement | null, stickyOffsetPx?: number) {
-  return getRailOffset(railNode, stickyOffsetPx) + readStickySummaryHeight();
+  return Math.ceil(height + stickyTop + 16);
 }
 
 function getHashSectionId() {
@@ -106,37 +96,14 @@ function getHashSectionId() {
   }
 }
 
-function scrollToSection(sectionId: string, railNode: HTMLDivElement | null, stickyOffsetPx?: number) {
+function scrollToSection(sectionId: string, offset: number) {
+  if (!offset) return null;
   const sectionNode = revealAnchorId(sectionId);
-  if (!sectionNode) return;
+  if (!sectionNode) return null;
 
-  const nextTop = window.scrollY + sectionNode.getBoundingClientRect().top - getScrollOffset(railNode, stickyOffsetPx);
+  const nextTop = window.scrollY + sectionNode.getBoundingClientRect().top - offset;
   window.scrollTo({ top: Math.max(0, nextTop), behavior: "instant" });
-}
-
-function clearPendingScrollSync(pendingScrollSyncRef: MutableRefObject<(() => void) | null>) {
-  pendingScrollSyncRef.current?.();
-  pendingScrollSyncRef.current = null;
-}
-
-function scheduleSectionAlignment(
-  sectionId: string,
-  railNode: HTMLDivElement | null,
-  pendingScrollSyncRef: MutableRefObject<(() => void) | null>,
-  updateHash: boolean,
-  stickyOffsetPx?: number,
-  onBeforeAlign?: (sectionId: string) => void,
-) {
-  clearPendingScrollSync(pendingScrollSyncRef);
-  if (updateHash) {
-    window.history.pushState(null, "", `#${sectionId}`);
-  }
-  const align = () => {
-    onBeforeAlign?.(sectionId);
-    scrollToSection(sectionId, railNode, stickyOffsetPx);
-  };
-  align();
-  pendingScrollSyncRef.current = alignAnchorAfterHydration(sectionId, false, { align });
+  return sectionNode;
 }
 
 function centerActivePill(scroller: HTMLElement | null, anchor: HTMLAnchorElement | null) {
@@ -163,6 +130,8 @@ export function LongformScrollspyNav({
   sections,
   navAriaLabel,
   rightSlot,
+  summarySlot,
+  jumpRef,
   className,
   onActiveChange,
   stickyOffsetPx,
@@ -177,8 +146,9 @@ export function LongformScrollspyNav({
   const bannerScrollerRef = useRef<HTMLElement | null>(null);
   const activeAnchorRef = useRef<HTMLAnchorElement | null>(null);
   const pendingScrollSyncRef = useRef<(() => void) | null>(null);
-  const initialHashHandledRef = useRef(false);
+  const offsetRef = useRef(0);
   const activePillSyncedRef = useRef(false);
+  const hasSummary = summarySlot != null;
   const effectiveActiveId = sections.some((section) => section.id === activeId) ? activeId : (sections[0]?.id ?? "");
   // Each entry is `id` or `id>resume1,resume2`, so the detection effect
   // re-runs when either the sections or their resume markers change.
@@ -250,12 +220,18 @@ export function LongformScrollspyNav({
       // A hidden instance has a zero-size bounding box. Leave scroll
       // margins to the visible navigation.
       const railRect = railNode.getBoundingClientRect();
-      if (railRect.width === 0 && railRect.height === 0) return;
+      if (railRect.width === 0 && railRect.height === 0) {
+        offsetRef.current = 0;
+        return;
+      }
 
-      const railOffset = getRailOffset(railNode, stickyOffsetPx);
-      // `calc(...)` lets the mobile sticky summary's CSS var feed back into
-      // scroll-margin reactively without a separate observer wiring.
-      const scrollMarginTop = `calc(${railOffset}px + var(${STICKY_SUMMARY_VAR}, 0px))`;
+      const offset = getRailOffset(railNode, railRect.height, stickyOffsetPx);
+      offsetRef.current = offset;
+      // Native fragment jumps and scrollIntoView already include the page's
+      // scroll padding. window.scrollTo and scrollspy need the full offset.
+      const padding = parseFloat(window.getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+      const scrollMarginTop = `${Math.max(0, offset - padding)}px`;
+      if (hasSummary) document.documentElement.style.setProperty(SCROLLSPY_OFFSET_VAR, scrollMarginTop);
       for (const node of sectionNodes) {
         node.style.scrollMarginTop = scrollMarginTop;
       }
@@ -269,15 +245,14 @@ export function LongformScrollspyNav({
     // always resolves to the section currently under the reader.
     let scrollFrame = 0;
     const computeActiveSection = () => {
-      const railRect = railNode.getBoundingClientRect();
-      if (railRect.width === 0 && railRect.height === 0) return; // hidden instance
+      if (!offsetRef.current) return; // hidden instance
       let nextActive = anchors[0];
       if (window.scrollY <= 0) {
         nextActive = anchors[0];
       } else if (isDocumentBottom()) {
         nextActive = anchors[anchors.length - 1];
       } else {
-        const activationLine = getScrollOffset(railNode, stickyOffsetPx) + 8;
+        const activationLine = offsetRef.current + 8;
         for (const anchor of anchors) {
           if (anchor.node.getBoundingClientRect().top <= activationLine) {
             nextActive = anchor;
@@ -312,31 +287,47 @@ export function LongformScrollspyNav({
 
     window.addEventListener("scroll", handleScroll, { passive: true });
 
-    const activeHash = getHashSectionId();
-    let initialHashFrame = 0;
-    if (!initialHashHandledRef.current) {
-      initialHashHandledRef.current = true;
-      if (activeHash.length > 0 && sectionNodes.some((node) => node.id === activeHash)) {
-        initialHashFrame = window.requestAnimationFrame(() => {
-          applyScrollMargins();
-          setActiveId(activeHash);
-          scheduleSectionAlignment(activeHash, railNode, pendingScrollSyncRef, false, stickyOffsetPx, onBeforeAlign);
-        });
-      }
-    }
-
     return () => {
       window.removeEventListener("scroll", handleScroll);
       if (scrollFrame) window.cancelAnimationFrame(scrollFrame);
-      window.cancelAnimationFrame(initialHashFrame);
       resizeObserver.disconnect();
       window.removeEventListener("resize", applyScrollMargins);
-      clearPendingScrollSync(pendingScrollSyncRef);
+      if (hasSummary) document.documentElement.style.removeProperty(SCROLLSPY_OFFSET_VAR);
       for (const node of sectionNodes) {
         node.style.scrollMarginTop = "";
       }
     };
-  }, [sectionSignature, stickyOffsetPx, onBeforeAlign]);
+  }, [sectionSignature, stickyOffsetPx, hasSummary]);
+
+  // The initial jump lives for the navigation's lifetime, independently of
+  // the section observer. Optional zones may appear before the first frame
+  // or during settling. A cancelled jump must never restart on those changes.
+  const alignInitial = useEffectEvent((id: string) => {
+    const section = sections.find((item) => item.id === id || item.resumeAnchorIds?.includes(id));
+    if (!section || !railRef.current) return null;
+    onBeforeAlign?.(id);
+    return scrollToSection(id, offsetRef.current);
+  });
+
+  useEffect(() => {
+    const id = getHashSectionId();
+    if (id) {
+      pendingScrollSyncRef.current = alignAnchorAfterHydration(id, true, { align: () => alignInitial(id) });
+    }
+    return () => pendingScrollSyncRef.current?.();
+  }, []);
+
+  const jumpToSection = useCallback((id: string) => {
+    pendingScrollSyncRef.current?.();
+    window.history.pushState(null, "", `#${id}`);
+    pendingScrollSyncRef.current = alignAnchorAfterHydration(id, false, {
+      beforeAlign: () => onBeforeAlign?.(id),
+      align: () => scrollToSection(id, offsetRef.current),
+      focus: true,
+    });
+    if (sections.some((section) => section.id === id)) setActiveId(id);
+  }, [onBeforeAlign, sections]);
+  useImperativeHandle(jumpRef, () => jumpToSection, [jumpToSection]);
 
   if (sections.length === 0) return null;
 
@@ -350,12 +341,13 @@ export function LongformScrollspyNav({
         className={cn(
           "sticky top-[var(--sticky-header-bottom,3.75rem)] z-chrome md:mx-0",
           isPillTabs
-            ? "mx-0 bg-background px-0 py-1.5"
+            ? "@container/sections mx-0 bg-background px-0 py-1.5"
             : "-mx-4 rounded-xl border border-border/60 bg-background px-3 py-2 md:px-4 md:py-2.5",
           className,
         )}
         style={stickyOffsetPx == null ? undefined : { top: stickyOffsetPx }}
       >
+        {summarySlot}
         <div className={cn("relative flex items-center", isPillTabs ? "justify-center gap-2" : "gap-2 sm:gap-3")}>
           {/* Fade masks hint at off-screen pills on narrow viewports */}
           {!isPillTabs && !edgeFade && scrolledLeft ? (
@@ -373,7 +365,7 @@ export function LongformScrollspyNav({
           {isPillTabs ? (
             <span
               aria-hidden="true"
-              className="pharos-pill-tabs-rule pharos-pill-tabs-rule-left hidden h-px min-w-8 flex-1 lg:block"
+              className="pharos-pill-tabs-rule pharos-pill-tabs-rule-left hidden h-px min-w-8 flex-1 @[60rem]/sections:block"
             />
           ) : null}
           <div
@@ -418,20 +410,12 @@ export function LongformScrollspyNav({
                       aria-current={isActive ? "true" : undefined}
                       onClick={(event) => {
                         event.preventDefault();
-                        scheduleSectionAlignment(
-                          section.id,
-                          railRef.current,
-                          pendingScrollSyncRef,
-                          true,
-                          stickyOffsetPx,
-                          onBeforeAlign,
-                        );
-                        setActiveId(section.id);
+                        jumpToSection(section.id);
                       }}
                       className={cn(
                         "group pharos-focus-ring relative isolate inline-flex shrink-0 snap-start items-center overflow-hidden whitespace-nowrap font-medium transition-colors",
                         isPillTabs
-                          ? "min-h-10 gap-1.5 rounded-md px-3 py-1 text-sm leading-none md:h-7 md:min-h-0 md:px-3.5"
+                          ? "min-h-10 gap-1.5 rounded-md px-3 py-1 text-sm leading-none md:h-7 md:min-h-0 md:px-2 @[49rem]/sections:px-3.5"
                           : "min-h-11 gap-1.5 rounded-full px-3 py-1.5 text-xs md:min-h-8 md:text-sm",
                         isPillTabs ? "pharos-pill-tab" : "pharos-rail-tab",
                         isPillTabs && isActive && "pharos-pill-tab-active",
@@ -445,9 +429,8 @@ export function LongformScrollspyNav({
                           className={cn(
                             "shrink-0",
                             isPillTabs
-                              // Icons only where the bar has room; below lg the
-                              // labels alone keep every zone in view.
-                              ? "hidden h-4 w-4 text-current lg:block"
+                              // The dossier's desktop rail narrows the main column at xl.
+                              ? "hidden h-4 w-4 text-current @[55rem]/sections:block"
                               : cn(
                                   "h-3.5 w-3.5",
                                   isActive
@@ -476,7 +459,7 @@ export function LongformScrollspyNav({
           {isPillTabs ? (
             <span
               aria-hidden="true"
-              className="pharos-pill-tabs-rule pharos-pill-tabs-rule-right hidden h-px min-w-8 flex-1 lg:block"
+              className="pharos-pill-tabs-rule pharos-pill-tabs-rule-right hidden h-px min-w-8 flex-1 @[60rem]/sections:block"
             />
           ) : null}
           {showJumpSelect ? (
@@ -494,15 +477,7 @@ export function LongformScrollspyNav({
                 onChange={(event) => {
                   const nextId = event.target.value;
                   if (!nextId) return;
-                  scheduleSectionAlignment(
-                    nextId,
-                    railRef.current,
-                    pendingScrollSyncRef,
-                    true,
-                    stickyOffsetPx,
-                    onBeforeAlign,
-                  );
-                  setActiveId(nextId);
+                  jumpToSection(nextId);
                 }}
                 className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
               >

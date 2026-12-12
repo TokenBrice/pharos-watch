@@ -59,7 +59,7 @@ describe("LiquidityHero", () => {
       stats: makeStats({ agg7dChange: Number.NaN }),
       liquidityMap: { [DEX_GLOBAL_KEY]: TAIL_GLOBAL },
     }));
-    const label = screen.getByText("7d change, coins with 7d history");
+    const label = screen.getByText("7d change, assets with 7d history");
     expect(label.parentElement?.textContent).toContain("—");
     expect(label.parentElement?.textContent).not.toMatch(/NaN/);
   });
@@ -86,7 +86,7 @@ describe("LiquidityHero", () => {
 
     const hero = screen.getByRole("group", { name: "Secondary exit depth" });
     expect(within(hero).getByText(formatCurrency(10_000))).toBeTruthy();
-    expect(within(hero).getByText("4 of 6 observed on DEX")).toBeTruthy();
+    expect(within(hero).getByRole("button", { name: /Universe: Active assets, 4 of 6 observed on DEX/ })).toBeTruthy();
     expect(within(hero).getByText("3 rated · 1 NR")).toBeTruthy();
     const instrument = screen.getByTestId("exit-route-instrument");
     expect(instrument.getAttribute("role")).toBe("group");
@@ -132,27 +132,23 @@ describe("LiquidityHero", () => {
   it("updates the selected route readout from chain and throat interactions", () => {
     render(createElement(LiquidityHero, {
       stats: makeStats(),
-      liquidityMap: {
-        [DEX_GLOBAL_KEY]: makeDexLiquidityData({
-          totalTvlUsd: 10_000,
-          protocolTvl: { curve: 4_000, fluid: 2_000 },
-          chainTvl: { ethereum: 5_000, base: 2_000 },
-          poolCount: 42,
-          concentrationHhi: 0.31,
-        }),
-      },
+      liquidityMap: { [DEX_GLOBAL_KEY]: { ...TAIL_GLOBAL, chainTvl: { ethereum: 8_000, base: 2_000 } } },
     }));
 
+    const panel = screen.getByTestId("selected-exit-route-panel");
+    expect(screen.getByText(/visible minimum at 0% to full width at 75%/)).toBeTruthy();
+    fireEvent.focus(screen.getByTestId("chain-lane-ethereum"));
+    expect(panel.textContent).toContain("80.0% of depth");
     fireEvent.focus(screen.getByTestId("chain-lane-base"));
-    expect(screen.getByTestId("selected-exit-route-panel").textContent).toContain("Base");
+    expect(panel.textContent).toContain("Base");
     expect(screen.getByTestId("chain-lane-base").getAttribute("aria-pressed")).toBe("true");
 
     fireEvent.keyDown(screen.getByTestId("exit-throat"), { key: "Enter" });
-    expect(screen.getByTestId("selected-exit-route-panel").textContent).toContain("Exit throat");
+    expect(panel.textContent).toContain("Exit throat");
     expect(screen.getByTestId("exit-throat").getAttribute("aria-pressed")).toBe("true");
 
     fireEvent.keyDown(screen.getByTestId("protocol-door-curve"), { key: " " });
-    expect(screen.getByTestId("selected-exit-route-panel").textContent).toContain("Curve");
+    expect(panel.textContent).toContain("Curve");
   });
 
   it("shows a dash and no map when global depth is unavailable, a numeric zero otherwise", () => {
@@ -191,7 +187,7 @@ describe("LiquidityHero", () => {
 
   it("labels the 7d change with its basis and keeps the arrow neutral", () => {
     render(createElement(LiquidityHero, { stats: makeStats({ agg7dChange: -2.4 }), liquidityMap: {} }));
-    const row = screen.getByText("7d change, coins with 7d history").parentElement as HTMLElement;
+    const row = screen.getByText("7d change, assets with 7d history").parentElement as HTMLElement;
     expect(row.textContent).toContain("↓2.4%");
     expect(row.innerHTML).not.toMatch(/text-(red|green|emerald)/);
   });
@@ -210,8 +206,8 @@ describe("LiquidityHero", () => {
       onRouteFilterChange,
     }));
 
-    expect(screen.getByText("7d change, coins with 7d history").parentElement?.textContent).toContain("↑3.2%");
-    expect(screen.getByText("7d change, coins with 7d history").parentElement?.textContent).toContain("median across 42 coins");
+    expect(screen.getByText("7d change, assets with 7d history").parentElement?.textContent).toContain("↑3.2%");
+    expect(screen.getByText("7d change, assets with 7d history").parentElement?.textContent).toContain("median across 42 assets");
     expect(screen.getByText("Depth / MCap").parentElement?.textContent).toContain("8.4%");
     expect(screen.getByText("Depth / MCap").parentElement?.textContent).toContain("deduped DEX TVL / circulating supply");
     expect(screen.getByTestId("exit-route-dashed-key").textContent).toContain("< 70%");

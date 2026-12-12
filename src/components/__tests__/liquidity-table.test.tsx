@@ -25,15 +25,17 @@ const rowFor = (symbol: string) =>
 
 describe("LiquidityTable", () => {
   it("labels NR with the producer reason, never infers one, and does not rank NR rows", () => {
-    const [rated, labelled, legacy] = CLIENT_ACTIVE_STABLECOINS;
+    const rated = CLIENT_ACTIVE_STABLECOINS.find(({ id }) => id === "usdglo-glo")!;
+    const [labelled, legacy] = CLIENT_ACTIVE_STABLECOINS;
     renderTable([
       { meta: legacy, liq: makeDexLiquidityData({ liquidityScoreUnavailableReason: null }) },
       { meta: labelled, liq: makeDexLiquidityData({ liquidityScoreUnavailableReason: "activity-stale" }) },
-      { meta: rated, liq: makeDexLiquidityData({ liquidityScore: 64 }) },
+      { meta: rated, liq: makeDexLiquidityData({ liquidityScore: 64, poolCount: 5, chainCount: 2, protocolTvl: { curve: 500 } }) },
     ]);
 
-    const row = rowFor(rated.symbol), link = within(row).getByRole("link");
+    const row = rowFor(rated.symbol), link = within(row).getByRole("link", { name: "Open USDGLO profile" });
     expect(link.getAttribute("href")).toBe(`/stablecoin/${rated.id}/`);
+    expect(within(row).getByRole("link", { name: "Open USDGLO liquidity detail" }).getAttribute("href")).toBe("/stablecoin/usdglo-glo/#dex-liquidity");
     expect(row.getAttribute("tabindex")).toBeNull();
     expect(screen.getAllByRole("row")).toContain(row);
     expect(screen.getAllByRole("columnheader")).toHaveLength(15);
@@ -42,6 +44,10 @@ describe("LiquidityTable", () => {
     expect(prefetch.mock.calls).toEqual([[rated.id], [rated.id]]);
     const ratedCells = within(row).getAllByRole("cell");
     expect(ratedCells[0].textContent).toBe("1");
+    expect(ratedCells.slice(9, 12).map((cell) => cell.textContent)).toEqual(["5", "2", "Curve"]);
+    const sort = screen.getByRole("button", { name: "Sort by Pools" });
+    fireEvent.click(sort);
+    expect(sort.closest("th")?.getAttribute("aria-sort")).toBe("descending");
 
     const labelledRow = rowFor(labelled.symbol);
     expect(within(labelledRow).getAllByRole("cell")[0].textContent).toBe("—");

@@ -265,7 +265,7 @@ function V9Controls({
   );
 
   return (
-    <div className="space-y-3 border-t border-border/40 pt-5">
+    <div id="ratings" tabIndex={-1} className="space-y-3 border-t border-border/40 pt-5">
       <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center">
         <FilterSearchInput
           value={searchQuery}

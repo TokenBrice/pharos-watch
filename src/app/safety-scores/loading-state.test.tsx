@@ -58,6 +58,7 @@ describe("SafetyScoresContentLoadingState", () => {
     const html = renderToStaticMarkup(<SafetyScoresContentLoadingState />);
     expect(html).not.toContain('aria-label="Safety score cards"');
     expect(html).not.toContain("Grades as of");
+    expect(html).not.toContain('href="#ratings"');
     expect(html).toContain('data-chart-skeleton-variant="bars"');
     const { container } = render(<SafetyScoresContentLoadingState />);
     expect(container.querySelectorAll('img[src="/safety-scores/map.webp"]')).toHaveLength(1);
@@ -69,6 +70,8 @@ describe("SafetyScoresContentLoadingState", () => {
   it("renders one dated results region when a retained preview is passed and omits raw (A)/(B) cause codes", () => {
     const { container } = render(<SafetyScoresContentLoadingState preview={PREVIEW} />);
     expect(container.querySelectorAll('[aria-label="Safety score cards"]')).toHaveLength(1);
+    const jump = screen.getByRole("link", { name: "View grades" });
+    expect(container.querySelector(jump.getAttribute("href")!)?.querySelector("#data")).toBeTruthy();
     expect(container.textContent).toContain("Grades as of 2026-10-28");
     expect(container.querySelector('a[href="/stablecoin/asset-a/"]')).not.toBeNull();
     expect(container.textContent).not.toMatch(/\(A\)|\(B\)/);

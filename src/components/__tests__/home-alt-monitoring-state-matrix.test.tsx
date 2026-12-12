@@ -220,8 +220,10 @@ describe("RecentFreezesCard authoritative totals", () => {
       { amountUsdAtEvent: 0.4, eventType: "blacklist", id: "dust", stablecoin: "USDT", stablecoinId: "usdt-tether", timestamp: nowSec - 60 },
       { amountUsdAtEvent: 3_000_000, eventType: "blacklist", id: "big", stablecoin: "USDT", stablecoinId: "usdt-tether", timestamp: nowSec - 120 },
     ] }, { events: [] }));
+    m.stablecoins.mockReturnValue(queryFor("ready", stablecoinReady, { peggedAssets: [] }));
     m.blSummary.mockReturnValue(queryFor("ready", makeFreezeSummary(2, 3_000_000.4), freezeSummaryEmpty));
     render(<RecentFreezesCard />);
+    expect(screen.getByRole("button", { name: /Universe: Active assets, \d+ classified/ })).toBeTruthy();
     expect(screen.getByRole("list", { name: "Latest valued freezes, newest first" })).toBeTruthy();
     expect(screen.getByText("<$1")).toBeTruthy(); expect(screen.queryByText("$0")).toBeNull(); expect(screen.getByText("2 freezes")).toBeTruthy();
   });

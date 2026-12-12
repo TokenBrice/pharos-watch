@@ -286,6 +286,11 @@ export interface ScreenerRow {
    * for an explicit observed zero. An active supply range never matches `null`.
    */
   supplyUsd: number | null;
+  /** Percentage change against the comparable monthly USD baseline. */
+  supplyChange30d: number | null;
+  /** Signed readings. A missing event peak and a missing current quote are independent. */
+  worstDeviationBps: number | null;
+  currentDeviationBps: number | null;
   /** PegScore from peg-summary (0–100). null = unrated. */
   pegScore: number | null;
   /** DEWS stress score (0–100). null = unrated. */
@@ -319,10 +324,6 @@ export interface ScreenerRow {
   mintAuthorityScoreBandLabel: string | null;
   mintAuthorityScoreBadgeClassName: string | null;
   mintAuthorityScoreDetail: string | null;
-  /** Two-point [worst, current] peg deviations for the desktop peg-range sparkline; not a 30-day history. */
-  pegDeviationSeries?: ReadonlyArray<number | null>;
-  /** Compact supply samples for the desktop 30d supply sparkline. */
-  supplySeries?: ReadonlyArray<number | null>;
   /** Exceptional states, highest first (`useCoinStates`); absent or empty means none known, not calm. */
   states?: readonly CoinState[];
   /** Published DEWS band beside `dewsScore`; null when unread. */
@@ -537,59 +538,22 @@ export function projectBlacklistable(
   return null;
 }
 
-/** Detects whether any filter is non-default. Used for the "Reset" CTA. */
-export function hasActiveFilters(filters: ScreenerFilters): boolean {
-  return (
-    countActiveScreenerFilters(filters) > 0
-  );
+const FILTER_KEYS = Object.keys(SCREENER_URL_SCHEMA) as (keyof ScreenerFilters)[];
+
+/** A chip for each non-default bound and each selected value, including URL-only ceilings. */
+export function getScreenerFilterEntries(filters: ScreenerFilters) {
+  const entries: { key: keyof ScreenerFilters; value: string | number | boolean }[] = [];
+  for (const key of FILTER_KEYS) {
+    const selected = filters[key];
+    if (typeof selected === "number" || typeof selected === "boolean") {
+      if (selected !== SCREENER_FILTER_DEFAULTS[key]) entries.push({ key, value: selected });
+    } else {
+      for (const value of selected) entries.push({ key, value });
+    }
+  }
+  return entries;
 }
 
-/** Counts visible active constraints for summary UI. Ranges count once; selected pills count individually. */
-export function countActiveScreenerFilters(filters: ScreenerFilters): number {
-  let count = 0;
-  if (filters.coins.length > 0) {
-    count += 1;
-  }
-  if (filters.includeFunds) {
-    count += 1;
-  }
-  if (isScoreRangeActive(filters.dewsMin, filters.dewsMax)) {
-    count += 1;
-  }
-  if (isSupplyRangeActive(filters.supplyMin, filters.supplyMax)) {
-    count += 1;
-  }
-  count += filters.safetyGrades.length;
-  if (filters.safetyScoreMin > 0) {
-    count += 1;
-  }
-  if (filters.safetyBackingMin > 0) {
-    count += 1;
-  }
-  if (filters.safetyExitMin > 0) {
-    count += 1;
-  }
-  if (filters.safetyControlMin > 0) {
-    count += 1;
-  }
-  count += filters.safetyEvidence.length;
-  if (filters.pegScoreMin > 0) {
-    count += 1;
-  }
-  if (filters.liquidityScoreMin > 0) {
-    count += 1;
-  }
-  count += filters.custodyModels.length;
-  if (filters.mintAuthorityScoreMin > 0) {
-    count += 1;
-  }
-  count += filters.types.length;
-  count += filters.mechanisms.length;
-  count += filters.pegs.length;
-  count += filters.lifecycle.length;
-  count += filters.states.length;
-  count += filters.blacklistable.length;
-  count += filters.mintAuthority.length;
-  count += filters.mintAuthorityScores.length;
-  return count;
+export function hasActiveFilters(filters: ScreenerFilters): boolean {
+  return getScreenerFilterEntries(filters).length > 0;
 }

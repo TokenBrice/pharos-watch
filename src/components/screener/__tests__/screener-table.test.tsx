@@ -28,6 +28,7 @@ const row: ScreenerRow = {
   type: "centralized",
   peg: "USD",
   supplyUsd: 100_000_000,
+  supplyChange30d: -5, worstDeviationBps: -203, currentDeviationBps: 1,
   pegScore: 98,
   dewsScore: 12,
   liquidityScore: 86,
@@ -62,12 +63,6 @@ const secondRow: ScreenerRow = {
   safetyScore: null,
 };
 
-const rowWithSeries: ScreenerRow = {
-  ...row,
-  pegDeviationSeries: [0, 3, -2, 1],
-  supplySeries: [98_000_000, 99_000_000, 100_000_000],
-};
-
 function makeSort(
   overrides: Partial<DataTableSortControls<ScreenerSortKey>> = {},
 ): DataTableSortControls<ScreenerSortKey> {
@@ -80,15 +75,19 @@ function makeSort(
   };
 }
 
+function tableView(rows: ScreenerRow[], props: Partial<React.ComponentProps<typeof ScreenerTable>> = {}) {
+  return <ScreenerTable rows={rows} dataState="ready" hasActiveFilters={false} sort={makeSort()} {...props} />;
+}
+
+const desktopTable = () => within(screen.getByTestId("stablecoin-screener-table"));
+
 describe("ScreenerTable responsive @container layout", () => {
   afterEach(cleanupFrontendTest);
 
   it("server-renders both CSS @container responsive views without a JS hydration pending bounce", () => {
     const client = new QueryClient();
     const html = renderToStaticMarkup(
-      <QueryClientProvider client={client}>
-        <ScreenerTable rows={[rowWithSeries]} dataState="ready" hasActiveFilters={false} sort={makeSort()} />
-      </QueryClientProvider>,
+      <QueryClientProvider client={client}>{tableView([row])}</QueryClientProvider>,
     );
 
     expect(html).toContain("@container");
@@ -100,7 +99,7 @@ describe("ScreenerTable responsive @container layout", () => {
 
   it("renders the mobile card view with compact score facts and mobile sort controls", () => {
     const toggleSort = vi.fn();
-    render(<ScreenerTable rows={[row]} dataState="ready" hasActiveFilters={false} sort={makeSort({ toggleSort })} />);
+    render(tableView([row], { sort: makeSort({ toggleSort }) }));
 
     const mobile = within(screen.getByTestId("stablecoin-screener-mobile"));
     expect(mobile.getByText("Sort results")).toBeTruthy();
@@ -139,7 +138,7 @@ describe("ScreenerTable desktop table and batch selection tray", () => {
         control: { score: 42 },
       },
     };
-    render(<ScreenerTable rows={[partial]} dataState="ready" hasActiveFilters={false} sort={makeSort()} />);
+    render(tableView([partial]));
     const table = screen.getByTestId("stablecoin-screener-table");
     expect(table.textContent).toContain(`Exit ${reason} (assumed ${score})`);
     expect(table.textContent).not.toContain("pipeline gap");
@@ -147,23 +146,16 @@ describe("ScreenerTable desktop table and batch selection tray", () => {
 
   it("leads the row with its state and names the DEWS band", () => {
     const critical = { kind: "critical", notice: { type: "danger", title: "Chain halted" } } as const;
-    render(
-      <ScreenerTable
-        rows={[{ ...row, dewsScore: 44, dewsBand: "ALERT", states: [critical] }]}
-        dataState="ready"
-        hasActiveFilters={false}
-        sort={makeSort()}
-      />,
-    );
+    render(tableView([{ ...row, dewsScore: 44, dewsBand: "ALERT", states: [critical] }]));
     const table = screen.getByTestId("stablecoin-screener-table");
     expect(table.querySelector('[data-coin-state="critical"]')?.textContent).toContain("Critical notice");
     expect(within(table).getByText("Alert")).toBeTruthy();
   });
 
   it("strips V10 prefixes, labels Peg Score properly, and keeps NR badge nowrap", () => {
-    render(<ScreenerTable rows={[row, secondRow]} dataState="ready" hasActiveFilters={false} sort={makeSort()} />);
+    render(tableView([row, secondRow]));
 
-    const table = within(screen.getByTestId("stablecoin-screener-table"));
+    const table = desktopTable();
     expect(table.getByText("Safety Profile")).toBeTruthy();
     expect(table.queryByText(/V10/)).toBeNull();
     expect(table.getByLabelText("Safety grade B+, score 82")).toBeTruthy();
@@ -176,40 +168,33 @@ describe("ScreenerTable desktop table and batch selection tray", () => {
   });
 
   it("renders Insufficient evidence instead of downgrading it to Limited", () => {
-    render(
-      <ScreenerTable
-        rows={[{ ...row, safetyEvidence: "insufficient" }]}
-        dataState="ready"
-        hasActiveFilters={false}
-        sort={makeSort()}
-      />,
-    );
-    const table = within(screen.getByTestId("stablecoin-screener-table"));
+    render(tableView([{ ...row, safetyEvidence: "insufficient" }]));
+    const table = desktopTable();
     expect(table.getAllByText("Insufficient").length).toBeGreaterThan(0);
     expect(table.queryByText("Limited")).toBeNull();
   });
 
-  it("renders xl sparkline SVGs inside xl:table-cell columns with accurate Peg range labels", () => {
-    render(<ScreenerTable rows={[rowWithSeries]} dataState="ready" hasActiveFilters={false} sort={makeSort()} />);
-
-    const table = within(screen.getByTestId("stablecoin-screener-table"));
-    expect(table.getByRole("img", { name: /Peg range: worst \/ current for USDT/i })).toBeTruthy();
-    expect(table.getByRole("img", { name: /30-day supply trajectory for USDT/i })).toBeTruthy();
-    expect(table.queryByText("30d Peg")).toBeNull();
-    expect(table.getByText("Peg range").closest("th")?.getAttribute("title")).toBe(
-      "Peg range: worst / current deviation (±bps around the peg)",
-    );
+  it("names signed readings and separates unknown from zero in both layouts", () => {
+    const zero = { ...secondRow, worstDeviationBps: null, currentDeviationBps: 0, supplyChange30d: 0 };
+    const missing = { ...row, id: "missing", currentDeviationBps: null, supplyChange30d: null };
+    render(tableView([row, zero, missing]));
+    for (const id of ["stablecoin-screener-table", "stablecoin-screener-mobile"]) {
+      const view = within(screen.getByTestId(id));
+      expect(view.getAllByText("Worst").map(dt => dt.nextElementSibling?.textContent)).toEqual(["-203 bps", "—", "-203 bps"]);
+      expect(view.getAllByText("Current").map(dt => dt.nextElementSibling?.textContent)).toEqual(["+1 bps", "+0 bps", "—"]);
+      expect(view.getAllByText("30d").map(el => el.textContent)).toEqual(["30d -5.00%", "30d 0.00%", "30d —"]);
+    }
   });
 
   it("selects rows via checkboxes and exposes Compare, Model in Portfolio, and Copy link in the batch tray", () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
 
-    render(<ScreenerTable rows={[row, secondRow]} dataState="ready" hasActiveFilters={false} sort={makeSort()} />);
+    render(tableView([row, secondRow]));
 
     expect(screen.queryByTestId("screener-batch-tray")).toBeNull();
 
-    const table = within(screen.getByTestId("stablecoin-screener-table"));
+    const table = desktopTable();
     fireEvent.click(table.getByRole("checkbox", { name: "Select Tether (USDT)" }));
     fireEvent.click(table.getByRole("checkbox", { name: "Select USD Coin (USDC)" }));
 
@@ -240,17 +225,9 @@ describe("ScreenerTable desktop table and batch selection tray", () => {
       mechanism: index === 0 ? ("fiat-cash" as const) : null,
     }));
 
-    render(
-      <ScreenerTable
-        rows={tenRows}
-        selectedIds={tenRows.map((entry) => entry.id)}
-        dataState="ready"
-        hasActiveFilters={false}
-        sort={makeSort()}
-      />,
-    );
+    render(tableView(tenRows, { selectedIds: tenRows.map((entry) => entry.id) }));
 
-    const table = within(screen.getByTestId("stablecoin-screener-table"));
+    const table = desktopTable();
     const mechanismCell = table.getByText("Custodial Cash").closest("td");
     expect(mechanismCell?.getAttribute("title")).toBe("Custodial Cash and Cash-Equivalents");
 
@@ -277,11 +254,9 @@ describe("ScreenerTable pagination", () => {
   }));
 
   it("bounds each view to 50 rows per page and discloses the full matched count", () => {
-    const { rerender } = render(
-      <ScreenerTable rows={rows} dataState="ready" hasActiveFilters={false} sort={makeSort()} />,
-    );
+    const { rerender } = render(tableView(rows));
 
-    const desktop = within(screen.getByTestId("stablecoin-screener-table"));
+    const desktop = desktopTable();
     const mobile = within(screen.getByTestId("stablecoin-screener-mobile"));
 
     expect(desktop.getByText("Coin 0")).toBeTruthy();
@@ -298,33 +273,31 @@ describe("ScreenerTable pagination", () => {
     expect(desktop.getByText(/Showing/).textContent).toBe("Showing 51–55 of 55 stablecoins");
     expect(desktop.getByRole("button", { name: "Go to next page" }).hasAttribute("disabled")).toBe(true);
 
-    rerender(<ScreenerTable rows={rows.slice(0, 2)} dataState="ready" hasActiveFilters sort={makeSort()} />);
+    rerender(tableView(rows.slice(0, 2), { hasActiveFilters: true }));
     expect(desktop.getByText("Coin 0")).toBeTruthy();
     expect(desktop.getByText(/Showing/).textContent).toBe("Showing 1–2 of 2 stablecoins");
   });
 
   it("separates loading, settled failure and valid empty counts across both responsive views", () => {
-    const view = render(
-      <ScreenerTable rows={[]} dataState="loading" hasActiveFilters={false} sort={makeSort()} />,
-    );
-    const desktop = within(screen.getByTestId("stablecoin-screener-table"));
+    const view = render(tableView([], { dataState: "loading" }));
+    const desktop = desktopTable();
     expect(desktop.getByText("Loading results…")).toBeTruthy();
     expect(desktop.queryByText(/Showing/)).toBeNull();
 
-    view.rerender(<ScreenerTable rows={[]} dataState="unavailable" hasActiveFilters={false} sort={makeSort()} />);
+    view.rerender(tableView([], { dataState: "unavailable" }));
     expect(desktop.getByText("Result counts unavailable.")).toBeTruthy();
     expect(desktop.getByText(/Screener inputs unavailable/)).toBeTruthy();
     expect(desktop.queryByText(/Loading/)).toBeNull();
 
-    view.rerender(<ScreenerTable rows={[]} dataState="ready" hasActiveFilters sort={makeSort()} />);
+    view.rerender(tableView([], { hasActiveFilters: true }));
     expect(desktop.getByText(/Showing/).textContent).toBe("Showing 0–0 of 0 stablecoins");
     expect(desktop.getByText("No stablecoins match these filters.")).toBeTruthy();
   });
 
   it("leaves Enter activation to pager and sorting buttons instead of opening the cursor coin", () => {
     const toggleSort = vi.fn();
-    render(<ScreenerTable rows={rows} dataState="ready" hasActiveFilters={false} sort={makeSort({ toggleSort })} />);
-    const desktop = within(screen.getByTestId("stablecoin-screener-table"));
+    render(tableView(rows, { sort: makeSort({ toggleSort }) }));
+    const desktop = desktopTable();
     expect(desktop.getByText("Coin 0")).toBeTruthy();
     const opened = vi.fn((event: Event) => event.preventDefault());
     document.querySelectorAll("[data-screener-open]").forEach((link) => link.addEventListener("click", opened));
@@ -367,10 +340,8 @@ describe("ScreenerTable pagination", () => {
       safetyWeakestPillar: null,
       safetyWeakestScore: null,
     };
-    const { rerender } = render(
-      <ScreenerTable rows={[fundRow]} dataState="ready" hasActiveFilters={false} sort={makeSort()} />,
-    );
-    const desktop = within(screen.getByTestId("stablecoin-screener-table"));
+    const { rerender } = render(tableView([fundRow]));
+    const desktop = desktopTable();
     const mobile = within(screen.getByTestId("stablecoin-screener-mobile"));
     expect(desktop.getByText("Not graded")).toBeTruthy();
     expect(mobile.getByText("Not graded")).toBeTruthy();
@@ -379,41 +350,23 @@ describe("ScreenerTable pagination", () => {
     expect(desktop.queryByLabelText("Safety grade NR")).toBeNull();
 
     const onIncludeFunds = vi.fn();
-    rerender(
-      <ScreenerTable
-        rows={[]}
-        dataState="ready"
-        hasActiveFilters
-        hiddenFundMatchCount={2}
-        onIncludeFunds={onIncludeFunds}
-        sort={makeSort()}
-      />,
-    );
+    rerender(tableView([], { hasActiveFilters: true, hiddenFundMatchCount: 2, onIncludeFunds }));
     expect(desktop.getByText("2 tokenized funds match these filters and are currently hidden.")).toBeTruthy();
     fireEvent.click(desktop.getByRole("button", { name: "Include tokenized funds (2)" }));
     expect(onIncludeFunds).toHaveBeenCalledOnce();
   });
 });
 
-function renderToolbar(
-  filters: Partial<ScreenerFilters> = {},
-  overrides: {
-    activeFilterCount?: number;
-    searchQuery?: string;
-    onSearchChange?: (q: string) => void;
-  } = {},
-) {
+function renderToolbar(filters: Partial<ScreenerFilters> = {}) {
   const onChange = vi.fn();
-  const onSearchChange = overrides.onSearchChange ?? vi.fn();
+  const onSearchChange = vi.fn();
   rtlRender(
     <ScreenerToolbar
       filters={{ ...SCREENER_FILTER_DEFAULTS, ...filters }}
-      searchQuery={overrides.searchQuery ?? ""}
       onSearchChange={onSearchChange}
       matchingRows={1}
       totalRows={1}
       dataState="ready"
-      activeFilterCount={overrides.activeFilterCount ?? 0}
       onChange={onChange}
       onReset={vi.fn()}
     />,
@@ -456,18 +409,17 @@ describe("useJustEntered", () => {
 
 describe("ScreenerToolbar primary bar and collapsible All filters drawer", () => {
   it("defaults the All filters drawer to collapsed on both desktop and mobile and reveals controls on click", () => {
-    const { onChange, onSearchChange } = renderToolbar({ coins: ["usdc-circle"] }, { activeFilterCount: 2 });
+    const { onChange, onSearchChange } = renderToolbar({ coins: ["usdc-circle"], dewsMax: 0 });
 
-    const toggle = screen.getByRole("button", { name: /All filters \(2 active\)/i });
+    const toggle = screen.getByRole("button", { name: /All filters \(1 active\)/i });
     const panel = document.getElementById(toggle.getAttribute("aria-controls")!)!;
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     expect(panel.classList.contains("hidden")).toBe(true);
-    expect(
-      screen.getByText("Showing an exact 1-coin selection. Reset filters to restore the full universe."),
-    ).toBeTruthy();
-    expect(screen.queryByText(/Picker shortlist/i)).toBeNull();
+    expect(screen.getByText(/Removing the last coin applies the saved filters/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Remove Coin · usdc-circle" }));
+    expect(onChange).toHaveBeenCalledWith({ ...SCREENER_FILTER_DEFAULTS, dewsMax: 0 });
+    expect(screen.getByRole("link", { name: "View 1 result" }).getAttribute("href")).toBe("#data");
 
-    // Primary search + 1-click preset pills work while the drawer stays collapsed.
     const searchInput = screen.getByLabelText(/Search stablecoins by name or ticker/i);
     expect(searchInput.getAttribute("placeholder")).toBe("Search coin...");
     fireEvent.change(searchInput, {
@@ -481,7 +433,6 @@ describe("ScreenerToolbar primary bar and collapsible All filters drawer", () =>
     fireEvent.click(screen.getByRole("button", { name: /Include tokenized funds/i }));
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ includeFunds: true }));
 
-    // Expanding the drawer exposes the full 18-control panel.
     fireEvent.click(toggle);
     expect(panel.classList.contains("hidden")).toBe(false);
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
@@ -535,6 +486,8 @@ describe("ScreenerToolbar floor/ceiling guard", () => {
   it("keeps a non-default ceiling the floor does not cross", () => {
     const { onChange } = renderToolbar({ dewsMax: 40, supplyMax: 5_000_000 });
 
+    fireEvent.click(screen.getByRole("button", { name: "Remove Supply ≤ $5,000,000" }));
+    expect(onChange).toHaveBeenCalledWith({ ...SCREENER_FILTER_DEFAULTS, dewsMax: 40 });
     setFloor("DEWS Stress", "20");
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ dewsMax: 40 }));
 

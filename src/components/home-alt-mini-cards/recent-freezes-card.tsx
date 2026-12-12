@@ -175,7 +175,7 @@ export function RecentFreezesCard(): React.JSX.Element {
           </span>
         </RailHeroFigureTransition>
         {stablecoinsQuery.data ? (
-          <UniverseChip universe="active" value={`${freezable.registryCount} coins classified`} className="sm:ml-auto" />
+          <UniverseChip universe="activeAssets" value={`${freezable.registryCount} classified`} className="sm:ml-auto" />
         ) : null}
       </div>
       <p className="text-xs text-muted-foreground">

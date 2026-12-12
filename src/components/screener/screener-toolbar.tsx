@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useId, useState } from "react";
-import { ChevronDown, SlidersHorizontal, X } from "lucide-react";
+import { ArrowDown, ChevronDown, SlidersHorizontal, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FilterSearchInput } from "@/components/filter-search-input";
 import { useJustEntered } from "@/hooks/use-just-entered";
@@ -15,7 +15,7 @@ import {
   SCREENER_LIFECYCLE_VALUES,
   SCREENER_FILTER_DEFAULTS,
   SCREENER_STATE_VALUES,
-  hasActiveFilters,
+  getScreenerFilterEntries,
   type BlacklistableValue,
   type SafetyEvidenceValue,
   type ScreenerFilters,
@@ -102,6 +102,41 @@ const SAFETY_EVIDENCE_OPTIONS: readonly FilterPillOption<SafetyEvidenceValue>[] 
   SAFETY_EVIDENCE_VALUES.map((value) => ({ value, label: SAFETY_EVIDENCE_LABELS[value] }));
 const CUSTODY_MODEL_OPTIONS: readonly FilterPillOption<CustodyModel>[] =
   CUSTODY_MODEL_VALUES.map((value) => ({ value, label: CUSTODY_MODEL_LABELS[value] }));
+
+const FILTER_SUMMARY: Record<keyof ScreenerFilters, { label: string; options?: readonly FilterPillOption<string>[] }> = {
+  coins: { label: "Coin" },
+  includeFunds: { label: "Include tokenized funds" },
+  dewsMin: { label: "DEWS ≥" },
+  dewsMax: { label: "DEWS ≤" },
+  supplyMin: { label: "Supply ≥" },
+  supplyMax: { label: "Supply ≤" },
+  safetyGrades: { label: "Grade" },
+  safetyScoreMin: { label: "Safety Score ≥" },
+  safetyBackingMin: { label: "Backing ≥" },
+  safetyExitMin: { label: "Exit ≥" },
+  safetyControlMin: { label: `${ECONOMIC_CONTROL_LABEL} ≥` },
+  safetyEvidence: { label: "Evidence", options: SAFETY_EVIDENCE_OPTIONS },
+  pegScoreMin: { label: "Peg Score ≥" },
+  liquidityScoreMin: { label: "Liquidity ≥" },
+  custodyModels: { label: "Custody", options: CUSTODY_MODEL_OPTIONS },
+  types: { label: "Type", options: TYPE_OPTIONS },
+  mechanisms: { label: "Mechanism", options: MECHANISM_OPTIONS },
+  pegs: { label: "Peg", options: PEG_OPTIONS },
+  lifecycle: { label: "Lifecycle", options: LIFECYCLE_OPTIONS },
+  states: { label: "State", options: STATE_OPTIONS },
+  blacklistable: { label: "Blacklistable", options: BLACKLISTABLE_OPTIONS },
+  mintAuthority: { label: "Mint route", options: MINT_AUTHORITY_OPTIONS },
+  mintAuthorityScoreMin: { label: "Mint Control ≥" },
+  mintAuthorityScores: { label: "Mint posture", options: MINT_AUTHORITY_SCORE_OPTIONS },
+};
+
+function filterLabel(key: keyof ScreenerFilters, value: string | number | boolean) {
+  const { label, options } = FILTER_SUMMARY[key];
+  if (typeof value === "boolean") return label;
+  if (typeof value === "string") return `${label} · ${options?.find((option) => option.value === value)?.label ?? value}`;
+  const prefix = key === "supplyMin" || key === "supplyMax" ? "$" : "";
+  return `${label} ${prefix}${value.toLocaleString("en-US", { maximumSignificantDigits: 21 })}`;
+}
 
 const GRADE_TIER_PRESETS: ReadonlyArray<{ key: string; label: string; grades: readonly ReportCardGrade[] }> = [
   { key: "A", label: "Grade: A-tier", grades: ["A+", "A", "A-"] },
@@ -190,7 +225,6 @@ interface ScreenerToolbarProps {
   totalRows: number;
   fundCount?: number;
   dataState: NonNullable<TablePaginationProps["dataState"]>;
-  activeFilterCount: number;
   onChange: (next: ScreenerFilters) => void;
   onReset: () => void;
   rightSlot?: React.ReactNode;
@@ -207,7 +241,6 @@ export function ScreenerToolbar({
   totalRows,
   fundCount = 0,
   dataState,
-  activeFilterCount,
   onChange,
   onReset,
   rightSlot,
@@ -251,8 +284,26 @@ export function ScreenerToolbar({
   const justEnteredStates = useJustEntered(filters.states);
   const justEnteredPegs = useJustEntered(filters.pegs);
 
-  const hasSearch = searchQuery.trim().length > 0;
-  const active = hasActiveFilters(filters) || hasSearch;
+  const applied: FilterChip[] = [];
+  const saved: FilterChip[] = [];
+  if (searchQuery.trim()) {
+    applied.push({ id: "search", label: `Search · ${searchQuery.trim()}`, remove: () => onSearchChange?.("") });
+  }
+  for (const { key, value } of getScreenerFilterEntries(filters)) {
+    // Exact inspection bypasses the broader projection until the last coin is removed.
+    const group = pickerShortlist && key !== "coins" ? saved : applied;
+    group.push({
+      id: typeof value === "string" ? `${key}:${value}` : key,
+      label: filterLabel(key, value),
+      remove: () => {
+        const selected = filters[key];
+        const next = Array.isArray(selected) ? selected.filter((item) => item !== value) : SCREENER_FILTER_DEFAULTS[key];
+        onChange({ ...filters, [key]: next });
+      },
+    });
+  }
+  const activeFilterCount = applied.length;
+  const active = activeFilterCount > 0;
   const filterCountLabel = `${activeFilterCount.toLocaleString()} ${activeFilterCount === 1 ? "filter" : "filters"} applied`;
   const gradeSelectValue = resolveGradeSelectValue(filters.safetyGrades);
   const mechanismSelectValue =
@@ -301,9 +352,25 @@ export function ScreenerToolbar({
 
       {pickerShortlist ? (
         <p className="rounded-md border border-frost-blue/25 bg-frost-blue/5 px-3 py-2 text-sm text-foreground">
-          Showing an exact {filters.coins.length}-coin selection. Reset filters to restore the full universe.
+          Showing an exact {filters.coins.length}-coin selection.{" "}
+          {saved.length > 0 ? "Removing the last coin applies the saved filters." : "Reset filters to restore the full universe."}
         </p>
       ) : null}
+
+      <FilterSummary label="Active filters" chips={applied} />
+      <FilterSummary label="Saved filters" chips={saved} />
+
+      <a
+        href="#data"
+        className={`pharos-focus-ring flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-foreground px-3 text-sm font-medium text-background md:hidden${
+          showAllFilters ? " sticky top-[var(--sticky-header-bottom,3.75rem)] z-10" : ""
+        }`}
+      >
+        {dataState === "ready"
+          ? `View ${matchingRows.toLocaleString("en-US")} ${matchingRows === 1 ? "result" : "results"}`
+          : "View results"}
+        <ArrowDown className="size-4" aria-hidden="true" />
+      </a>
 
       {/* Row 1: Compact 1-row Primary Bar */}
       <div className="flex flex-wrap items-center gap-2">
@@ -460,20 +527,6 @@ export function ScreenerToolbar({
           />
         </button>
       </div>
-
-      {/* Active filter summary strip when drawer is collapsed */}
-      {!showAllFilters && hasSearch ? (
-        <div className="flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => onSearchChange?.("")}
-            className="pharos-focus-ring inline-flex min-h-8 items-center gap-1 rounded-full border border-border bg-muted/40 px-2.5 py-0.5 text-xs text-foreground hover:bg-muted"
-          >
-            <span>Search: {searchQuery.trim()}</span>
-            <X className="h-3 w-3 text-muted-foreground" aria-hidden="true" />
-          </button>
-        </div>
-      ) : null}
 
       {/* Expandable full 18-control filter drawer (collapsed by default on mobile & desktop) */}
       <div id={filtersId} className={showAllFilters ? "space-y-3 border-t border-border/50 pt-3" : "hidden"}>
@@ -669,6 +722,36 @@ export function ScreenerToolbar({
           onChange={(next) => update("pegs", next)}
         />
       </div>
+    </div>
+  );
+}
+
+interface FilterChip {
+  id: string;
+  label: string;
+  remove: () => void;
+}
+
+function FilterSummary({ label, chips }: { label: string; chips: readonly FilterChip[] }) {
+  const entered = useJustEntered(chips.map((chip) => chip.id));
+  if (!chips.length) return null;
+  return (
+    <div role="group" aria-label={label} className="flex flex-wrap items-center gap-1.5">
+      <span className="pharos-label mr-1">{label}</span>
+      {chips.map((chip) => (
+        <button
+          key={chip.id}
+          type="button"
+          aria-label={`Remove ${chip.label}`}
+          onClick={chip.remove}
+          className={`pharos-focus-ring inline-flex min-h-11 max-w-full items-center gap-1 rounded-full border border-border bg-muted/40 px-2.5 py-1 text-left text-xs text-foreground hover:bg-muted sm:min-h-8${
+            entered.has(chip.id) ? " pharos-chip-animate-in" : ""
+          }`}
+        >
+          <span className="[overflow-wrap:anywhere]">{chip.label}</span>
+          <X className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
+        </button>
+      ))}
     </div>
   );
 }

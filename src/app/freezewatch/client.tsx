@@ -146,7 +146,7 @@ export default function FreezeWatchClient({
   const freezableSummary = computeFreezableSummary(blacklistStatusBuckets);
   const { freezableMarketCap, freezableCount, freezableShare } = freezableSummary;
   const supplyAvailable = freezableSummary.coverage !== "unavailable";
-  // Every active coin with a freeze-control bucket: the hero's coin denominator.
+  // Every active asset with a freeze-control bucket, including tokenized funds.
   const classifiedCount = freezableSummary.registryCount;
 
   const ledgerRef = useRef<HTMLElement>(null);
@@ -264,6 +264,7 @@ export default function FreezeWatchClient({
             layout="stacked"
             ariaLabel="Freeze exposure overview"
             beamLabel="Freeze-exposed share of tracked supply"
+            jump={{ href: "#event-search", label: "View events" }}
             beamValueClassName="pharos-hero-kpi"
             beamValue={
               heroLoading && !heroUnavailable ? (
@@ -280,7 +281,7 @@ export default function FreezeWatchClient({
             }
             universe={
               heroUnavailable || heroLoading ? null : (
-                <UniverseChip universe="active" value={`${classifiedCount} coins classified`} />
+                <UniverseChip universe="activeAssets" value={`${classifiedCount} classified`} />
               )
             }
             sub={
@@ -291,7 +292,7 @@ export default function FreezeWatchClient({
                   loading={heroLoading && !heroUnavailable}
                 />
                 <HeroStat
-                  label="Freeze-exposed coins"
+                  label="Freeze-exposed assets"
                   value={heroUnavailable ? "—" : `${freezableCount} / ${classifiedCount}`}
                   loading={heroLoading && !heroUnavailable}
                 />
@@ -364,14 +365,16 @@ export default function FreezeWatchClient({
                 onEventTypeChange={handleEventTypeChange}
                 onResetFilters={handleResetFilters}
               />
-              <FilterSearchInput
-                value={searchInput}
-                onValueChange={handleSearchChange}
-                placeholder="Search address..."
-                className="relative w-full sm:w-56"
-                inputClassName="pl-8 h-11 sm:h-8 text-sm sm:text-xs"
-                ariaLabel="Search events by address"
-              />
+              <div id="event-search" tabIndex={-1} className="w-full scroll-mt-24 sm:w-56">
+                <FilterSearchInput
+                  value={searchInput}
+                  onValueChange={handleSearchChange}
+                  placeholder="Search address..."
+                  className="relative"
+                  inputClassName="pl-8 h-11 sm:h-8 text-sm sm:text-xs"
+                  ariaLabel="Search events by address"
+                />
+              </div>
             </div>
           </div>
         )}

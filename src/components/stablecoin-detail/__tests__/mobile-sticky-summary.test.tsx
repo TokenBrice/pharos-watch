@@ -1,129 +1,59 @@
 // @vitest-environment jsdom
 
-import { act, render } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { createRef, type ImgHTMLAttributes, type RefObject } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { makeStablecoin } from "@shared/test-utils/stablecoin";
+import { makeStablecoin, makeStablecoinMeta } from "@shared/test-utils/stablecoin";
 import { makeV9Card } from "@/test/fixtures/safety-score-v9";
-import type { StablecoinData } from "@shared/types/supply";
-import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { cleanupFrontendTest, installMatchMediaMock } from "@/test-utils/frontend";
 
 vi.mock("next/image", () => ({
   default: ({ alt, ...props }: ImgHTMLAttributes<HTMLImageElement>) => <img alt={alt} {...props} />,
 }));
 
+import { LongformScrollspyNav } from "@/components/longform-scrollspy-nav";
 import { MobileStickySummary } from "../mobile-sticky-summary";
 
-const COIN: StablecoinMeta = {
-  id: "usdc-circle",
-  symbol: "USDC",
-  name: "USD Coin",
-  flags: {
-    backing: "rwa-backed",
-    governance: "centralized",
-    pegCurrency: "USD",
-    yieldBearing: false,
-    rwa: true,
-    navToken: false,
-  },
-};
+const COIN = makeStablecoinMeta({ id: "usdc-circle", symbol: "USDC", name: "USD Coin" });
+const COIN_DATA = makeStablecoin({ priceSource: "coingecko" });
+const REPORT_CARD = makeV9Card({ id: COIN.id, grade: "B+", score: 79 });
 
-const COIN_DATA: StablecoinData = makeStablecoin({
-  id: "usdc-circle",
-  name: "USD Coin",
-  symbol: "USDC",
-  priceSource: "coingecko",
-  supplySource: "defillama",
-  circulating: { peggedUSD: 1_000_000_000 },
-  circulatingPrevDay: { peggedUSD: 995_000_000 },
-  circulatingPrevWeek: { peggedUSD: 980_000_000 },
-  circulatingPrevMonth: { peggedUSD: 970_000_000 },
-  chains: ["ethereum"],
-});
-
-const REPORT_CARD = makeV9Card({
-  id: "usdc-circle",
-  grade: "B+",
-  score: 79,
-});
-
-const HEIGHT_VAR = "--pharos-sticky-summary-h";
+const HEIGHT_VAR = "--pharos-scrollspy-offset";
 let viewportWidth = 390;
 
-type IOTrigger = (isIntersecting: boolean) => void;
-
-/**
- * Layout is supplied explicitly: jsdom measures every element as zero, so a
- * broken measurement (or a hard-coded constant) would otherwise satisfy any
- * published-height assertion.
- */
-function makeObserverHook(initialHeight: number) {
-  let ioTrigger: IOTrigger | null = null;
-  let roTrigger: (() => void) | null = null;
-  let height = initialHeight;
+// Supply real dimensions for the bar only. Measuring a child instead would
+// leave the shared offset at zero in jsdom.
+function makeObserverHook(height: number) {
+  let intersect: (entries: Partial<IntersectionObserverEntry>[]) => void;
+  const resize = new Set<() => void>();
   const ioObserve = vi.fn();
   const ioDisconnect = vi.fn();
   const roObserve = vi.fn();
-  const roDisconnect = vi.fn();
-
-  class FakeIntersectionObserver {
-    constructor(private callback: IntersectionObserverCallback) {
-      ioTrigger = (isIntersecting: boolean) => {
-        this.callback([{ isIntersecting } as IntersectionObserverEntry], this as unknown as IntersectionObserver);
-      };
-    }
-    observe(target: Element) {
-      ioObserve(target);
-    }
-    disconnect() {
-      ioDisconnect();
-    }
-    unobserve() {}
-    takeRecords() {
-      return [];
-    }
-    root = null;
-    rootMargin = "";
-    thresholds = [];
-  }
-
-  class FakeResizeObserver {
-    constructor(private callback: ResizeObserverCallback) {
-      roTrigger = () => {
-        this.callback([], this as unknown as ResizeObserver);
-      };
-    }
-    observe(target: Element) {
-      roObserve(target);
-    }
-    disconnect() {
-      roDisconnect();
-    }
-    unobserve() {}
-  }
-
-  vi.stubGlobal("IntersectionObserver", FakeIntersectionObserver);
-  vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-  vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
-    () => ({ height, width: 390, top: 0, left: 0, right: 390, bottom: height, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect,
-  );
+  vi.stubGlobal("IntersectionObserver", class {
+    constructor(callback: typeof intersect) { intersect = callback; }
+    observe = ioObserve;
+    disconnect = ioDisconnect;
+  });
+  vi.stubGlobal("ResizeObserver", class {
+    constructor(private callback: () => void) { resize.add(callback); }
+    observe = roObserve;
+    disconnect() { resize.delete(this.callback); }
+  });
+  vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+    return this.matches(".sticky") ? new DOMRect(0, 0, 390, height) : new DOMRect();
+  });
 
   return {
     ioObserve,
     ioDisconnect,
     roObserve,
-    roDisconnect,
+    resize,
     resizeTo(next: number) {
       height = next;
-      act(() => {
-        roTrigger?.();
-      });
+      act(() => resize.forEach((callback) => callback()));
     },
     fireIntersecting(isIntersecting: boolean) {
-      act(() => {
-        ioTrigger?.(isIntersecting);
-      });
+      act(() => intersect([{ isIntersecting }]));
     },
   };
 }
@@ -132,14 +62,22 @@ function Summary({ targetRef }: { targetRef: RefObject<HTMLElement | null> }) {
   return (
     <>
       <section ref={targetRef as RefObject<HTMLElement>} />
-      <MobileStickySummary
-        coin={COIN}
-        coinData={COIN_DATA}
-        pegRef={1}
-        logoSrc="/logos/usdc.svg"
-        reportCard={REPORT_CARD}
-        observeTarget={targetRef}
+      <LongformScrollspyNav
+        sections={[{ id: "history", label: "History" }]}
+        navAriaLabel="Sections"
+        stickyOffsetPx={59}
+        summarySlot={
+          <MobileStickySummary
+            coin={COIN}
+            coinData={COIN_DATA}
+            pegRef={1}
+            logoSrc="/logos/usdc.svg"
+            reportCard={REPORT_CARD}
+            observeTarget={targetRef}
+          />
+        }
       />
+      <h2 id="history">History</h2>
     </>
   );
 }
@@ -150,14 +88,15 @@ function renderSummary() {
   return {
     unmount: view.unmount,
     rerender: () => view.rerender(<Summary targetRef={targetRef} />),
-    sticky: () => view.container.querySelector("[class*='sticky']"),
-    publishedHeight: () => document.documentElement.style.getPropertyValue(HEIGHT_VAR),
+    summary: () => screen.queryByText("USDC"),
+    publishedMargin: () => document.documentElement.style.getPropertyValue(HEIGHT_VAR),
   };
 }
 
 describe("MobileStickySummary", () => {
   beforeEach(() => {
     viewportWidth = 390;
+    document.documentElement.style.scrollPaddingTop = "59px";
     installMatchMediaMock((query) => query === "(max-width: 1023px)" && viewportWidth < 1024);
   });
 
@@ -165,6 +104,8 @@ describe("MobileStickySummary", () => {
     cleanupFrontendTest();
     vi.restoreAllMocks();
     document.documentElement.style.removeProperty(HEIGHT_VAR);
+    document.documentElement.style.removeProperty("scroll-padding-top");
+    document.documentElement.classList.remove("dark");
   });
 
   it("stays inactive on desktop viewports without attaching observers", () => {
@@ -172,75 +113,62 @@ describe("MobileStickySummary", () => {
     const io = makeObserverHook(57.6);
     const view = renderSummary();
 
-    expect(view.sticky()).toBeNull();
+    expect(view.summary()).toBeNull();
     expect(io.ioObserve).not.toHaveBeenCalled();
   });
 
-  it("clears both observers, visibility and height when leaving mobile and rechecks the hero on return", () => {
-    const io = makeObserverHook(57.6);
+  it("disconnects the hero observer on desktop and rechecks the hero on return", () => {
+    const io = makeObserverHook(48);
     const view = renderSummary();
     io.fireIntersecting(false);
-    expect(view.publishedHeight()).toBe("58px");
+    expect(view.summary()).toBeTruthy();
 
     viewportWidth = 1024;
     act(() => view.rerender());
-    expect(view.sticky()).toBeNull();
-    expect(view.publishedHeight()).toBe("");
+    expect(view.summary()).toBeNull();
     expect(io.ioDisconnect).toHaveBeenCalledTimes(1);
-    expect(io.roDisconnect).toHaveBeenCalledTimes(1);
 
     viewportWidth = 1023;
     act(() => view.rerender());
     expect(io.ioObserve).toHaveBeenCalledTimes(2);
-    expect(view.sticky()).toBeNull();
-    expect(view.publishedHeight()).toBe("");
+    expect(view.summary()).toBeNull();
     io.fireIntersecting(false);
-    expect(view.publishedHeight()).toBe("58px");
+    expect(view.summary()).toBeTruthy();
   });
 
-  it("publishes its rounded measured height once the target leaves the viewport, and republishes it on resize", () => {
-    const io = makeObserverHook(57.6);
+  it("measures the combined region once and clears its shared scroll margin on unmount", () => {
+    const io = makeObserverHook(56);
     const view = renderSummary();
-
-    expect(io.ioObserve).toHaveBeenCalledTimes(1);
-    io.fireIntersecting(false);
-
-    const sticky = view.sticky();
-    expect(sticky).not.toBeNull();
-    expect(sticky?.textContent).toContain("USDC");
-    expect(view.publishedHeight()).toBe("58px");
+    const sticky = screen.getByRole("navigation").closest(".sticky");
     expect(io.roObserve).toHaveBeenCalledWith(sticky);
-
-    io.resizeTo(40.2);
-    expect(view.publishedHeight()).toBe("40px");
-  });
-
-  it("hides the summary and drops the published height when the target scrolls back into view", () => {
-    const io = makeObserverHook(57.6);
-    const view = renderSummary();
-
+    expect(view.publishedMargin()).toBe("72px");
     io.fireIntersecting(false);
-    expect(view.publishedHeight()).toBe("58px");
+    io.resizeTo(112.6);
+    expect(view.summary()?.closest(".sticky")).toBe(sticky);
+    expect(view.publishedMargin()).toBe("129px");
+    expect(document.getElementById("history")?.style.scrollMarginTop).toBe("129px");
 
     io.fireIntersecting(true);
-
-    expect(view.sticky()).toBeNull();
-    expect(view.publishedHeight()).toBe("");
-    expect(io.roDisconnect).toHaveBeenCalledTimes(1);
-  });
-
-  it("disconnects both observers and drops the published height on unmount while visible", () => {
-    const io = makeObserverHook(57.6);
-    const view = renderSummary();
-
-    io.fireIntersecting(false);
-    expect(view.publishedHeight()).toBe("58px");
-
+    io.resizeTo(56);
+    expect(view.summary()).toBeNull();
+    expect(view.publishedMargin()).toBe("72px");
     view.unmount();
-
     expect(io.ioDisconnect).toHaveBeenCalledTimes(1);
-    expect(io.roDisconnect).toHaveBeenCalledTimes(1);
-    expect(view.publishedHeight()).toBe("");
+    expect(io.resize.size).toBe(0);
+    expect(view.publishedMargin()).toBe("");
   });
 
+  it.each(["light", "dark"])("opens grade help and dismisses it with Escape past the hero (%s)", (theme) => {
+    document.documentElement.classList.toggle("dark", theme === "dark");
+    const io = makeObserverHook(113);
+    renderSummary();
+    io.fireIntersecting(false);
+    const [trigger] = screen.getAllByRole("button", { name: "Explain Safety Score" });
+    trigger.focus();
+    fireEvent.touchStart(trigger);
+    fireEvent.click(trigger);
+    expect(screen.getByRole("dialog", { name: "Safety Score" })).toBeTruthy();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
 });

@@ -12,7 +12,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { COIN_NOTICE_KIND_LABELS } from "@shared/lib/classification";
-import { daysUntilIsoDate, isSpentDeadline, noticeAppliesToScope } from "@shared/lib/coin-state";
+import { DEADLINE_HORIZON_DAYS, daysUntilIsoDate, isSpentDeadline, noticeAppliesToScope } from "@shared/lib/coin-state";
 import { formatDeviationBps, formatShortDate } from "@shared/lib/format";
 import { CHAIN_META } from "@shared/types/chain-identity";
 import type { CoinNotice, StablecoinLink } from "@shared/types/stablecoin-meta-primitives";
@@ -140,6 +140,26 @@ function ChainScopePills({ chains }: { chains: readonly string[] | undefined }) 
       ) : null}
     </span>
   );
+}
+
+/** A shortcut to scoped instructions, never an asset-wide alarm. The stack
+ * has already ordered upcoming deadlines and retains every full notice. */
+export function ScopedDeadlineLink({ notices, nowMs }: { notices: readonly DisplayNotice[]; nowMs: number | null }) {
+  if (nowMs === null) return null;
+  for (const notice of notices) {
+    if (notice.kind !== "deadline" || !notice.deadline || !notice.chains?.length) continue;
+    const days = daysUntilIsoDate(notice.deadline, nowMs / 1000);
+    if (days === null || days < 0 || days > DEADLINE_HORIZON_DAYS) continue;
+    return (
+      <a href="#holder-notices" className="pharos-focus-ring flex min-h-11 flex-wrap items-center gap-2 text-xs font-medium text-state-warn underline-offset-4 hover:underline xl:hidden">
+        <CalendarClock aria-hidden="true" className="size-4" />
+        <ChainScopePills chains={notice.chains} />
+        <span>Deadline · {formatNoticeDeadline(notice.deadline, days)}</span>
+        <ArrowDown aria-hidden="true" className="size-3.5" />
+      </a>
+    );
+  }
+  return null;
 }
 
 /** The one flat notice callout: hairline border, severity tint, leading icon, title, scope pills and kicker, then the body. */

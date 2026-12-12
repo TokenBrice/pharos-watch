@@ -361,19 +361,24 @@ export function buildReserveProvenanceNotice(
   }
 }
 
-/**
- * The source-type chip ("Attestation", "Live proof", "Proof", "Live"): the
- * adapter's own badge label, with the provenance sentence as its tooltip.
- * Absent for curated and template views, which carry no live badge.
- */
+/** Date the separate feed check, never the reviewed allocation, from the retained fetch clock. */
 export function buildReserveSourceChip(reserves: ReserveResult | null): ReserveSourceChipModel | null {
-  const badge = reserves?.displayBadge;
-  if (!reserves || !badge) return null;
-  const isLiveProof = badge.kind === "proof" && reserves.provenance?.evidenceClass === "weak-live-probe";
-  return {
-    label: isLiveProof ? "Live proof" : badge.label,
-    tooltip: buildReserveProvenanceNotice(reserves)?.message ?? null,
-  };
+  if (!reserves?.displayBadge || (reserves.mode !== "live" && reserves.mode !== "live-stale")) return null;
+  const { displayBadge, liveAt } = reserves;
+  const details = reserves.metadata?.details;
+  const weakProbe = displayBadge.kind === "proof" && reserves.provenance?.evidenceClass === "weak-live-probe";
+  let label = weakProbe ? "Limited feed" : displayBadge.label;
+  let tooltip = buildReserveProvenanceNotice(reserves)?.message ?? null;
+  if (details?.compositionMeasured === false) {
+    const issuerTotals = details.proofKind === "issuer-native-reserve-and-liability-diagnostics"
+      || details.proofKind === "reserve-and-supply-probe";
+    label = issuerTotals ? "Issuer totals" : details.proofKind === "erc20-total-supply-liveness" ? "Token supply" : "Limited feed";
+    tooltip = issuerTotals
+      ? "The feed checks issuer-reported reserve and supply totals. It does not measure the mix of reserve assets."
+      : "This check does not measure the mix of reserve assets.";
+  }
+  const checked = liveAt != null && liveAt > 0 && Number.isFinite(liveAt) ? ` · checked ${formatIsoDate(liveAt)}` : "";
+  return { label: `${label}${checked}`, tooltip };
 }
 
 function buildSyncFeedStatus(reserves: ReserveResult): ReserveFeedStatusModel | null {

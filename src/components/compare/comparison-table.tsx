@@ -204,7 +204,7 @@ function renderCoinStates(coin: ComparisonCoinEntry): ReactNode {
   return (
     <span className="flex flex-col items-center gap-1">
       {states.map((state, index) => (
-        <CoinStateChip key={state.kind} state={state} showDetail={index === 0} />
+        <CoinStateChip key={state.kind} state={state} showDetail={index === 0} className="rounded-md whitespace-normal" />
       ))}
     </span>
   );
@@ -376,7 +376,7 @@ function safetyGradeLabel(coin: ComparisonCoinEntry): ReactNode {
   if (card.ratingStatus === "pipeline-gap") {
     return (
       <span className="inline-flex flex-col items-center gap-0.5">
-        <SafetyGradeBadge grade={null} size="xs" />
+        <SafetyGradeBadge grade={null} size="xs" className="whitespace-normal" />
         <span className="text-3xs text-muted-foreground">No Safety Score published</span>
       </span>
     );
@@ -557,7 +557,9 @@ function buildSections(): ComparisonSection[] {
             if (coin.safetyCard.ratingStatus === "pipeline-gap") return NULL_VALUE;
             const driver = projectTopDriver(coin.safetyCard);
             return driver ? (
-              <SafetyScoreTopDriver driver={driver} coinId={coin.id} subjectLabel={coin.symbol} />
+              <span className="[&_a]:rounded-md [&_a]:leading-snug [&_a>span]:whitespace-normal">
+                <SafetyScoreTopDriver driver={driver} coinId={coin.id} subjectLabel={coin.symbol} />
+              </span>
             ) : NULL_VALUE;
           },
           compareValue: (coin) => {
@@ -682,6 +684,10 @@ export const ComparisonTable = memo(function ComparisonTable({ coins, logos, det
     return <div className="pharos-empty-note py-8 text-center">Select stablecoins above to compare them side-by-side.</div>;
   }
 
+  // A pair fits beside the metric at 320px of table space. Larger sets scroll
+  // in the viewport, with the sticky label reserved even for keyboard focus.
+  const assetWidthRem = coins.length <= 2 ? 6.5 : 10.5;
+
   return (
     <div className="space-y-3">
       <div className="pharos-subtle-band space-y-2.5">
@@ -743,9 +749,12 @@ export const ComparisonTable = memo(function ComparisonTable({ coins, logos, det
         <TableFrame
           tableId="live-comparison-matrix"
           testId="live-comparison-matrix-table"
-          role="region"
-          aria-label="Stablecoin comparison matrix"
-          tabIndex={0}
+          className="@container [--metric-width:7rem] sm:[--metric-width:11rem]"
+          viewportProps={{ role: "region", "aria-label": "Stablecoin comparison matrix", tabIndex: 0 }}
+          viewportClassName="scroll-ps-[var(--metric-width)] focus-visible:-outline-offset-2"
+          mobileScrollHint={coins.length > 2 ? undefined : false}
+          tableClassName="table-fixed wrap-anywhere"
+          tableProps={{ style: { minWidth: `calc(var(--metric-width) + ${coins.length * assetWidthRem}rem)` } }}
           tableAriaLabel="Stablecoin comparison matrix"
           chrome="default"
           density="compact"
@@ -754,19 +763,19 @@ export const ComparisonTable = memo(function ComparisonTable({ coins, logos, det
         >
           <TableHeader>
             <TableRow>
-              <TableHead scope="col" className="pharos-table-sticky-metric z-10 min-w-[10rem] bg-card">Metric</TableHead>
+              <TableHead scope="col" className="pharos-table-sticky-metric z-10 w-[var(--metric-width)] bg-card">Metric</TableHead>
               {coins.map((coin) => (
-                <TableHead scope="col" key={coin.id} className="min-w-[9.5rem] bg-card text-center align-top">
+                <TableHead scope="col" key={coin.id} className="bg-card text-center align-top whitespace-normal">
                   <Link
                     href={buildStablecoinUrl(coin.id)}
-                    className="pharos-focus-ring inline-flex w-full flex-col items-center gap-1 rounded-md px-2 py-2"
+                    className="pharos-focus-ring inline-flex w-full flex-col items-center gap-1 rounded-md py-2"
                   >
                     <StablecoinLogo src={logos?.[coin.id]} name={coin.name} size={28} />
-                    <span className="flex items-center gap-1 text-xs font-semibold text-foreground">
+                    <span className="flex max-w-full flex-wrap items-center justify-center gap-1 text-xs font-semibold text-foreground">
                       {coin.symbol}
                       {coin.meta.status === "frozen" ? <FrozenBadge frozenAt={coin.meta.frozenAt} /> : null}
                     </span>
-                    <span className="max-w-[8.5rem] truncate text-xs font-normal text-muted-foreground">{coin.name}</span>
+                    <span className="max-w-full truncate text-xs font-normal text-muted-foreground">{coin.name}</span>
                     {detailErrors?.[coin.id] ? <span className="text-3xs text-destructive">History unavailable</span> : null}
                   </Link>
                 </TableHead>
@@ -818,20 +827,22 @@ function SectionRows({ section, coins }: { section: ComparisonSection; coins: Co
   return (
     <>
       <TableRow id={`compare-section-${section.key}`} className="scroll-mt-36 hover:bg-muted/30">
-        <TableHead colSpan={coins.length + 1} className="bg-muted/35 px-3 py-3 text-left">
-          <span className="block text-sm font-semibold text-foreground">{section.title}</span>
-          <span id={descriptionId} className="mt-0.5 block text-xs font-normal text-muted-foreground">{section.description}</span>
+        <TableHead colSpan={coins.length + 1} className="bg-muted/35 px-0 py-3 text-left whitespace-normal">
+          <span className="sticky left-0 block max-w-[100cqi] px-3">
+            <span className="block text-sm font-semibold text-foreground">{section.title}</span>
+            <span id={descriptionId} className="mt-0.5 block text-xs font-normal text-muted-foreground">{section.description}</span>
+          </span>
         </TableHead>
       </TableRow>
       {section.metrics.map((metric) => (
         <TableRow key={metric.key}>
-          <TableHead scope="row" className="pharos-table-sticky-metric min-w-[10rem] bg-card font-medium text-foreground">
+          <TableHead scope="row" className="pharos-table-sticky-metric bg-card py-1 font-medium whitespace-normal text-foreground">
             {metric.label}
           </TableHead>
           {coins.map((coin) => (
             <TableCell
               key={coin.id}
-              className={`max-w-[14rem] whitespace-normal text-center text-xs ${metric.numeric ? "pharos-numeric" : ""}`}
+              className={cn("whitespace-normal text-center text-xs", metric.numeric && "pharos-numeric")}
               aria-describedby={metric.describedBySection ? descriptionId : undefined}
             >
               {metric.render(coin)}

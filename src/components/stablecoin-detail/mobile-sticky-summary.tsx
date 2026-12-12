@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useState, type RefObject } from "react";
 import { isObservedPrice } from "@shared/lib/pricing-source-policy";
 import { isClientTokenizedFundId } from "@shared/lib/stablecoins/aggregate-client-registry";
 import { StablecoinLogo } from "@/components/stablecoin-logo";
+import { SafetyGradeQualifiers } from "./hero-card-identity";
 import { SafetyGradeBadge } from "@/components/safety-scores/safety-grade-badge";
 import { formatHeroNativePrice } from "@/components/stablecoin-detail/hero-card-metrics";
 import { useIsMobile } from "@/hooks/use-is-mobile";
@@ -20,18 +21,7 @@ interface MobileStickySummaryProps {
   observeTarget: RefObject<HTMLElement | null>;
 }
 
-const STICKY_HEIGHT_VAR = "--pharos-sticky-summary-h";
-
-/**
- * Mobile-only compact summary that appears once the hero card scrolls out of
- * view below the lg breakpoint. Its measured height composes with global
- * chrome and scrollspy offsets; desktop installs no summary observers.
- *
- * Publishes its measured height as `--pharos-sticky-summary-h` on
- * `document.documentElement` so `LongformScrollspyNav` can include it in
- * `scrollMarginTop` (via a `calc()`) without prop-drilling between sibling
- * components. Variable is removed when the summary unmounts or hides.
- */
+/** Render above the tabs in the scrollspy's single measured sticky region. */
 export function MobileStickySummary({
   coin,
   coinData,
@@ -40,10 +30,8 @@ export function MobileStickySummary({
   reportCard,
   observeTarget,
 }: MobileStickySummaryProps) {
-  const isMobile = useIsMobile(1024);
-  const active = isMobile;
+  const active = useIsMobile(1024);
   const [visible, setVisible] = useState(false);
-  const summaryRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (!active) return;
@@ -61,48 +49,25 @@ export function MobileStickySummary({
     };
   }, [active, observeTarget]);
 
-  useEffect(() => {
-    if (!active || !visible) return;
-    const node = summaryRef.current;
-    if (!node) return;
-    if (typeof window === "undefined" || typeof window.ResizeObserver === "undefined") return;
-    const publish = () => {
-      const h = node.getBoundingClientRect().height;
-      document.documentElement.style.setProperty(
-        STICKY_HEIGHT_VAR,
-        `${Math.round(h)}px`,
-      );
-    };
-    publish();
-    const ro = new ResizeObserver(publish);
-    ro.observe(node);
-    return () => {
-      ro.disconnect();
-      document.documentElement.style.removeProperty(STICKY_HEIGHT_VAR);
-    };
-  }, [active, visible]);
-
   if (!active || !visible) return null;
   return (
-    <div
-      ref={summaryRef}
-      aria-hidden={false}
-      className="sticky top-[var(--sticky-header-bottom,3.75rem)] z-chrome -mx-4 flex items-center gap-2 border-b border-border/60 bg-background/95 px-4 py-1.5 lg:hidden"
-    >
+    <div className="-mx-4 -mt-1.5 mb-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 border-b border-border/60 px-4 py-1.5 sm:-mt-2 sm:mb-2 lg:hidden">
       <StablecoinLogo src={logoSrc} name={coin.name} size={20} />
       <span className="text-sm font-semibold">{coin.symbol}</span>
       <span className="ml-auto font-mono text-sm tabular-nums">
         {formatHeroNativePrice(isObservedPrice(coinData) ? coinData.price : null, coin.flags.pegCurrency ?? "USD", pegRef, 4)}
       </span>
       {reportCard && !isClientTokenizedFundId(coin.id) ? (
-        <SafetyGradeBadge
-          grade={reportCard.grade}
-          size="xs"
-          versionTopic="safetyScore"
-          versionVariant="tooltip-only"
-        />
+        <>
+          <SafetyGradeBadge
+            grade={reportCard.grade}
+            size="xs"
+            versionTopic="safetyScore"
+            versionVariant="tooltip-only"
+          />
+          <SafetyGradeQualifiers card={reportCard} className="basis-full justify-end" />
+        </>
       ) : null}
-
     </div>
   );
 }

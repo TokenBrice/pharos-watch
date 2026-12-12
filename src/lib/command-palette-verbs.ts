@@ -20,13 +20,14 @@ import { buildLiveCompareUrl, buildStaticComparisonSlug, STATIC_COMPARE_PAIRS } 
 import { mergeCoinsParam } from "@/lib/portfolio-codec";
 import { decodeState, encodeState } from "@/lib/url-state";
 import { buildStablecoinUrl } from "@shared/lib/urls";
+import { CLIENT_ACTIVE_ALL_STABLECOIN_IDS } from "@shared/lib/stablecoins/aggregate-client-registry";
 import { isBlacklistTrackedStablecoinId } from "@shared/lib/blacklist-contract-specs";
 import {
   SCREENER_URL_SCHEMA,
   type ScreenerFilters,
 } from "@/lib/screener-filters";
 
-export type CommandPaletteDossierSectionKey = "reserves" | "liquidity" | "history" | "freeze" | "overview";
+export type CommandPaletteDossierSectionKey = "reserves" | "liquidity" | "history" | "freeze" | "overview" | "safety" | "exit";
 
 export type ParsedVerb =
   | { kind: "compare"; coinSymbols: string[]; resolvedCoinIds: string[]; unresolved: string[]; href: string }
@@ -177,6 +178,8 @@ interface SectionIntentSpec {
 }
 
 const SECTION_INTENT_BY_TOKEN: Readonly<Record<string, SectionIntentSpec>> = {
+  safety: { sectionKey: "safety", sectionLabel: "Safety Score", hash: "#report-card" },
+  exit: { sectionKey: "exit", sectionLabel: "Exit evidence", hash: "#exit-evidence" },
   reserves: { sectionKey: "reserves", sectionLabel: "Reserves", hash: "#reserves" },
   reserve: { sectionKey: "reserves", sectionLabel: "Reserves", hash: "#reserves" },
   backing: { sectionKey: "reserves", sectionLabel: "Reserves", hash: "#reserves" },
@@ -211,10 +214,18 @@ export const DOSSIER_SECTION_INTENT_TOKENS: ReadonlySet<string> = new Set(Object
 function buildSectionVerb(
   spec: SectionIntentSpec,
   coinQuery: string,
-): Extract<ParsedVerb, { kind: "section" }> {
+): Extract<ParsedVerb, { kind: "section" }> | null {
   const trimmedCoin = coinQuery.trim();
   const resolvedCoinId = trimmedCoin ? resolveCoinIdFromToken(trimmedCoin) : null;
   const meta = resolvedCoinId ? STABLECOIN_META_BY_ID.get(resolvedCoinId) ?? null : null;
+  // These boards belong to active stablecoins. Leave ambiguous tickers and
+  // page queries such as "safety scores" to search instead of guessing.
+  if (trimmedCoin && (spec.sectionKey === "safety" || spec.sectionKey === "exit")) {
+    if (!resolvedCoinId || !CLIENT_ACTIVE_ALL_STABLECOIN_IDS.has(resolvedCoinId)
+      || ![resolvedCoinId, meta?.symbol, meta?.name].some((value) => value?.toLowerCase() === trimmedCoin.toLowerCase())) {
+      return null;
+    }
+  }
   const resolvedTarget = spec.resolveTarget ? spec.resolveTarget(resolvedCoinId) : spec;
   return {
     kind: "section",
@@ -259,7 +270,7 @@ function detectSectionIntent(input: string): Extract<ParsedVerb, { kind: "sectio
   if (!trailingSpec) return null;
   const coinQuery = tokens.slice(0, -1).join(" ");
   const verb = buildSectionVerb(trailingSpec, coinQuery);
-  return verb.resolvedCoinId ? verb : null;
+  return verb?.resolvedCoinId ? verb : null;
 }
 
 /**

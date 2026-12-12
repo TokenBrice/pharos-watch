@@ -19,11 +19,12 @@ function formatStopThreshold(stop: YieldRiskBudgetStop): string | null {
 }
 
 export function YieldRiskBudgetSlider({ stops, onSelect, className }: YieldRiskBudgetSliderProps) {
-  const activeStop = stops.find((stop) => stop.active) ?? null;
+  const activeIndex = stops.findIndex((stop) => stop.active);
+  const activeStop = stops[activeIndex];
   const activeStyle = activeStop ? RISK_BUDGET_STYLES[activeStop.key] : null;
-  const zeroStopIndex = stops.findIndex((stop) => stop.count === 0);
-  const zeroStop = zeroStopIndex >= 0 ? stops[zeroStopIndex] : null;
-  const nearestBroaderStop = zeroStop ? (stops.slice(zeroStopIndex + 1).find((stop) => stop.count > 0) ?? null) : null;
+  const nearestBroaderStop = activeStop?.count === 0
+    ? stops.slice(activeIndex + 1).find((stop) => stop.count > 0)
+    : null;
 
   return (
     <div
@@ -95,10 +96,10 @@ export function YieldRiskBudgetSlider({ stops, onSelect, className }: YieldRiskB
         </div>
       </div>
 
-      {zeroStop ? (
+      {activeStop?.count === 0 ? (
         <p className="text-xs text-muted-foreground" role="status">
-          <span className="font-medium text-foreground">{zeroStop.label} has no current matches.</span>{" "}
-          {zeroStop.description}.
+          <span className="font-medium text-foreground">{activeStop.label} has no current matches.</span>{" "}
+          {activeStop.description}.
           {nearestBroaderStop ? (
             <>
               {" "}

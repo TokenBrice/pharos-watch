@@ -29,6 +29,9 @@ import { getPegTaxonomyByCurrency } from "@shared/lib/peg-taxonomy";
 
 const TIME_RANGE_OPTIONS: TimeRangeOption[] = ["7d", "30d", "90d", "1y", "all"];
 
+// Fill the shared grid row and bottom-align the plots even if one header wraps.
+const PAIRED_CHART_CLASS = "lg:flex lg:h-full lg:flex-col lg:justify-between";
+
 const RANGE_MS: Record<string, number> = {
   "7d": 7 * 86400000,
   "30d": 30 * 86400000,
@@ -204,6 +207,7 @@ function MarketDataSectionBody({
           <div className="grid grid-cols-1 divide-y divide-border/50 lg:grid-cols-2 lg:divide-x lg:divide-y-0">
             <LazySection className="min-h-[340px] sm:min-h-[420px]">
               <McapChart
+                cardClassName={PAIRED_CHART_CLASS}
                 data={supplyHistory}
                 stablecoinId={stablecoinId}
                 controlledRange={range}
@@ -213,6 +217,7 @@ function MarketDataSectionBody({
             </LazySection>
             <LazySection className="min-h-[340px] sm:min-h-[420px]">
               <PegDeviationChart
+                cardClassName={PAIRED_CHART_CLASS}
                 data={supplyHistory}
                 pegCurrency={pegCurrency}
                 controlledRange={range}

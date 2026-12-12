@@ -82,9 +82,6 @@ export interface PassportPegRecordInput {
 const FREEZE_TONE_RESTRICTED = "text-state-warn";
 const FREEZE_TONE_CLEAR = "text-state-positive";
 
-// A clean peg record earns the same emerald as a reviewed clear freeze status;
-// a non-zero count stays default foreground — it is history, not an alarm.
-
 // Passport-short country forms (Figma coin template shows "USA" + tooltip).
 // Only unambiguous common abbreviations — everything else keeps the curated
 // country name; the authority stack lives in the tooltip and aria-label.
@@ -247,8 +244,7 @@ export function buildHeroPassportItems({
 
   items.push(buildFreezePassportItem(coin, blacklistStatus));
 
-  // Peg track record — the passport-stamp analogue. Counts are public incident
-  // projections; the history surface exposes their constituent crossings.
+  // The peg summary covers its score window. The linked ledger can reach further back.
   if (
     !isNavToken &&
     pegScoreResult &&
@@ -256,23 +252,14 @@ export function buildHeroPassportItems({
     typeof pegScoreResult.eventCount === "number"
   ) {
     const eventCount = pegScoreResult.eventCount;
-    items.push(
-      eventCount === 0
-        ? {
-            key: "record",
-            category: "Record",
-            value: "0 recorded",
-            href: "#depeg-history",
-            ariaLabel: "Peg record: no depeg incidents recorded in the score coverage window — jump to Depeg History",
-          }
-        : {
-            key: "record",
-            category: "Record",
-            value: `${eventCount} incident${eventCount === 1 ? "" : "s"}`,
-            href: "#depeg-history",
-            ariaLabel: `Peg record: ${eventCount} depeg incident${eventCount === 1 ? "" : "s"} in the score coverage window — jump to Depeg History`,
-          },
-    );
+    const incidents = `${eventCount} incident${eventCount === 1 ? "" : "s"}`;
+    items.push({
+      key: "record",
+      category: "Record",
+      value: `${incidents} in score window`,
+      href: "#depeg-history",
+      ariaLabel: `Peg record, ${incidents} in the Peg Score window — jump to Depeg History`,
+    });
   }
 
   // A chain count exists only when a curated contract record produced it:

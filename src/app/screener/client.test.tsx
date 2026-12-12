@@ -6,15 +6,19 @@ import { makeStablecoin } from "@shared/test-utils/stablecoin";
 import { makeReportCardsV9Response, makeV9Card, makeV9Pillars } from "@/test/fixtures/safety-score-v9";
 import { makeReportCardsV9PartialCard, makeReportCardsV9PipelineGapCard } from "@shared/test-utils/report-cards-v9";
 import type { ScreenerRow } from "@/lib/screener-filters";
-import type { CsvColumn } from "@/lib/exports/csv";
+import type { TableExportMenuProps } from "@/components/table-export-menu";
+import type { ScreenerTable } from "@/components/screener/screener-table";
 import { escapeCsvField } from "@shared/lib/csv";
 
 import { ScreenerClient } from "./client";
 import { ScreenerModeSwitch } from "@/components/screener/screener-mode-switch";
 
+type TableProps = React.ComponentProps<typeof ScreenerTable>;
+type ExportProps = TableExportMenuProps<ScreenerRow>;
+
 const mocks = vi.hoisted(() => ({
   QueryFreshnessNotices: vi.fn(),
-  ScreenerTable: vi.fn(),
+  ScreenerTable: vi.fn<(props: TableProps) => void>(),
   useDexLiquidityTable: vi.fn(),
   useHydrated: vi.fn(),
   usePegSummary: vi.fn(),
@@ -23,7 +27,7 @@ const mocks = vi.hoisted(() => ({
   useStablecoins: vi.fn(),
   useStressSignals: vi.fn(),
   useCoinStates: vi.fn(),
-  TableExportMenu: vi.fn(),
+  TableExportMenu: vi.fn<(props: ExportProps) => void>(),
   useUrlFilters: vi.fn(),
 }));
 
@@ -35,18 +39,14 @@ vi.mock("@/components/query-freshness-notices", () => ({
 }));
 
 vi.mock("@/components/screener/screener-table", () => ({
-  ScreenerTable: (props: { rows: ScreenerRow[] }) => {
+  ScreenerTable: (props: TableProps) => {
     mocks.ScreenerTable(props);
     return <div data-testid="screener-table" />;
   },
 }));
 
 vi.mock("@/components/table-export-menu", () => ({
-  TableExportMenu: (props: {
-    data: ScreenerRow[];
-    columns: CsvColumn<ScreenerRow>[];
-    asOfISO: string;
-  }) => {
+  TableExportMenu: (props: ExportProps) => {
     mocks.TableExportMenu(props);
     return <div data-testid="table-export-menu" />;
   },
@@ -121,8 +121,12 @@ function setDefaultMocks() {
   mocks.useDexLiquidityTable.mockReturnValue(queryResult({ "usdc-circle": { liquidityScore: 80 } }, 1_700_000_000, { omitLoading: true }));
 }
 
-const exportProps = () => mocks.TableExportMenu.mock.calls.at(-1)?.[0];
-const tableProps = () => mocks.ScreenerTable.mock.calls.at(-1)?.[0];
+const exportProps = () => mocks.TableExportMenu.mock.lastCall![0];
+const tableProps = () => mocks.ScreenerTable.mock.lastCall![0];
+
+function cell(header: string, row: ScreenerRow) {
+  return exportProps().columns.find((column) => column.header === header)!.accessor(row, 0);
+}
 
 function getFreshnessProps() {
   expect(mocks.QueryFreshnessNotices).toHaveBeenCalledTimes(1);
@@ -157,11 +161,7 @@ describe("ScreenerClient freshness notices", () => {
     fireEvent.change(view.getByLabelText(/Search stablecoins by name or ticker/i), {
       target: { value: "usdc-circle" },
     });
-    const table = tableProps() as {
-      rows: ScreenerRow[];
-      selectedIds: string[];
-      onToggleSelect: (id: string) => void;
-    };
+    const table = tableProps();
     expect(table.rows.map((entry) => entry.id)).toEqual(["usdc-circle"]);
     expect(table.selectedIds).toEqual([]);
     expect(typeof table.onToggleSelect).toBe("function");
@@ -198,17 +198,22 @@ describe("ScreenerClient freshness notices", () => {
     mocks.useStressSignals.mockReturnValue({ ...mocks.useStressSignals(), data: { signals: { "usdc-circle": { score: 44, band: "ALERT" } } } });
     const depeg = { kind: "depeg", deviationBps: -900, ddrTier: null, ddrMethodologyVersion: null } as const;
     mocks.useCoinStates.mockReturnValue({ byId: new Map([["usdc-circle", [depeg]]]), liveReady: true });
-    setUrlFilters("states=depeg");
-    render(<ScreenerClient />);
-    const table = tableProps() as { rows: ScreenerRow[] };
-    expect(table.rows).toMatchObject([{ id: "usdc-circle", states: [depeg], dewsBand: "ALERT", dewsScore: 44 }]);
+    setUrlFilters("states=depeg&ref=test");
+    const view = render(<ScreenerClient />);
+    expect(tableProps().rows).toMatchObject([{ id: "usdc-circle", states: [depeg], dewsBand: "ALERT", dewsScore: 44 }]);
+    const chip = view.getByRole("button", { name: "Remove State · Depeg" });
+    expect(chip.closest(".hidden")).toBeNull();
+    fireEvent.click(chip);
+    const { searchParams, replaceParams } = mocks.useUrlFilters();
+    replaceParams.mock.calls[0][0](searchParams);
+    expect(searchParams.toString()).toBe("ref=test");
   });
 
   it("exports every filtered sorted row, independently of the table's displayed page", () => {
     mockStablecoinList();
     render(<ScreenerClient />);
-    const table = tableProps() as { rows: ScreenerRow[] };
-    const exported = exportProps() as { data: ScreenerRow[] };
+    const table = tableProps();
+    const exported = exportProps();
     expect(exported.data.length).toBeGreaterThan(50);
     expect(exported.data).toBe(table.rows);
     expect(exported.data.map((row) => row.id)).toEqual(table.rows.map((row) => row.id));
@@ -219,7 +224,7 @@ describe("ScreenerClient freshness notices", () => {
     mockStablecoinList();
     setUrlFilters("mechanisms=rwa-credit-fund");
     render(<ScreenerClient />);
-    const rows = (tableProps() as { rows: ScreenerRow[] }).rows;
+    const rows = tableProps().rows;
     expect(rows.map((row) => row.id)).toEqual(expect.arrayContaining(["syrupusdc-maple", "syrupusdg-maple"]));
     expect(rows.every((row) => row.mechanism === "rwa-credit-fund")).toBe(true);
   });
@@ -227,17 +232,12 @@ describe("ScreenerClient freshness notices", () => {
   it("exports the reviewed blacklistable label, inherited upstream exposure included", () => {
     mockStablecoinList();
     render(<ScreenerClient />);
-    const exported = exportProps() as {
-      data: ScreenerRow[];
-      columns: CsvColumn<ScreenerRow>[];
-    };
-    const column = exported.columns.find((entry) => entry.header === "blacklistable")!;
-    const cell = (id: string) => column.accessor(exported.data.find((row) => row.id === id)!, 0);
+    const label = (id: string) => cell("blacklistable", exportProps().data.find((row) => row.id === id)!);
 
-    expect(cell("steakusdt-steakhouse")).toBe("Upstream");
-    expect(cell("usdc-circle")).toBe("Yes");
-    expect(cell("susdt-spark")).toBe("Possible");
-    expect(cell("usdu-unitas")).toBe("No");
+    expect(label("steakusdt-steakhouse")).toBe("Upstream");
+    expect(label("usdc-circle")).toBe("Yes");
+    expect(label("susdt-spark")).toBe("Possible");
+    expect(label("usdu-unitas")).toBe("No");
   });
 
 
@@ -254,6 +254,7 @@ describe("ScreenerClient freshness notices", () => {
   });
 
   it("keeps retained rows and their current deviation after refresh failure", () => {
+    mocks.usePegSummary.mockReturnValue(queryResult({ coins: [] }));
     mocks.useStablecoins.mockReturnValue({
       data: { peggedAssets: [makeStablecoin({ price: 0.8, currentPeg: {
         currentDeviationBps: -2000, pegReference: null, pegReferenceUnavailable: false,
@@ -264,9 +265,8 @@ describe("ScreenerClient freshness notices", () => {
     render(<ScreenerClient />);
     const table = tableProps();
     expect(table.dataState).toBe("ready");
-    const row = table.rows.find((row: ScreenerRow) => row.id === "usdc-circle");
-    expect(row.liquidityScore).toBe(80);
-    expect(row.pegDeviationSeries.at(-1)).toBe(-2000);
+    const row = table.rows.find((row) => row.id === "usdc-circle");
+    expect(row).toMatchObject({ liquidityScore: 80, currentDeviationBps: -2000, worstDeviationBps: null });
     expect(exportProps().disabled).toBe(false);
   });
 
@@ -321,7 +321,7 @@ describe("ScreenerClient freshness notices", () => {
     view.rerender(<ScreenerClient />);
     expect(exportProps().disabled).toBe(false);
     expect(exportProps().data.length).toBeGreaterThan(0);
-    expect(exportProps().data.every((row: ScreenerRow) => row.mintAuthorityScoreBand === "nr")).toBe(true);
+    expect(exportProps().data.every((row) => row.mintAuthorityScoreBand === "nr")).toBe(true);
   });
 
   it.each(["lifecycle=active", "coins=usdc-circle&safetyScoreMin=100&dewsMin=100&pegScoreMin=100&liquidityScoreMin=100"])(
@@ -334,7 +334,7 @@ describe("ScreenerClient freshness notices", () => {
       render(<ScreenerClient />);
       expect(tableProps().dataState).toBe("ready");
       expect(exportProps().disabled).toBe(false);
-      if (query.startsWith("coins=")) expect(exportProps().data.map((row: ScreenerRow) => row.id)).toEqual(["usdc-circle"]);
+      if (query.startsWith("coins=")) expect(exportProps().data.map((row) => row.id)).toEqual(["usdc-circle"]);
     },
   );
 
@@ -374,24 +374,20 @@ describe("ScreenerClient freshness notices", () => {
     mockStablecoinList(1);
     mocks.useReportCardsV9.mockReturnValue(offlineQuery());
     render(<ScreenerClient />);
-    const props = exportProps() as {
-      data: ScreenerRow[];
-      columns: CsvColumn<ScreenerRow>[];
-      disabled: boolean;
-    };
+    const props = exportProps();
 
     expect(props.disabled).toBe(false);
     expect(props.data.length).toBeGreaterThan(0);
     expect(props.data.every((row) => row.mintAuthorityScoreBand === null)).toBe(true);
-    const bandColumn = props.columns.find((column) => column.header === "mint_authority_score_band")!;
-    expect(bandColumn.accessor(props.data[0], 0)).toBeNull();
-    expect(escapeCsvField(bandColumn.accessor(props.data[0], 0))).toBe("");
+    const band = cell("mint_authority_score_band", props.data[0]);
+    expect(band).toBeNull();
+    expect(escapeCsvField(band)).toBe("");
   });
 
   it("stamps the export with the admitted publication's prefixed methodology label", () => {
     mockStablecoinList(1);
     render(<ScreenerClient />);
-    const props = exportProps() as { methodologyLabel: string };
+    const props = exportProps();
 
     expect(props.methodologyLabel).toContain("safety-score v9.0");
     expect(props.methodologyLabel).not.toContain("safety-score 9.0");
@@ -401,7 +397,7 @@ describe("ScreenerClient freshness notices", () => {
     mockStablecoinList(1);
     mocks.useReportCardsV9.mockReturnValue(offlineQuery());
     render(<ScreenerClient />);
-    const props = exportProps() as { methodologyLabel: string };
+    const props = exportProps();
 
     expect(props.methodologyLabel).toContain("safety-score columns unavailable this run");
     expect(props.methodologyLabel).not.toMatch(/safety-score v9\b/);
@@ -464,8 +460,8 @@ describe("ScreenerClient freshness notices", () => {
 
     render(<ScreenerClient />);
 
-    const props = mocks.ScreenerTable.mock.calls[0]?.[0] as { rows: ScreenerRow[] } | undefined;
-    const row = props?.rows.find((candidate) => candidate.id === "usdc-circle");
+    const props = mocks.ScreenerTable.mock.calls[0][0];
+    const row = props.rows.find((candidate) => candidate.id === "usdc-circle");
     expect(row).toEqual(expect.objectContaining({
       safetyGrade: "C+",
       safetyScore: 61,
@@ -477,13 +473,9 @@ describe("ScreenerClient freshness notices", () => {
       safetyWeakestScore: 86,
       safetyBindingCapReason: bindingCap.reason,
     }));
-    const exported = exportProps() as {
-      data: ScreenerRow[];
-      columns: CsvColumn<ScreenerRow>[];
-    };
+    const exported = exportProps();
     const exportedRow = exported.data.find((candidate) => candidate.id === "usdc-circle")!;
-    const evidenceCell = exported.columns.find((column) => column.header === "safety_evidence")!;
-    expect(evidenceCell.accessor(exportedRow, 0)).toBe("insufficient");
+    expect(cell("safety_evidence", exportedRow)).toBe("insufficient");
   });
   it("preserves technical null grades, excluded pillars and causes in rows and exports", () => {
     const response = makeReportCardsV9Response({ cards: [
@@ -493,12 +485,11 @@ describe("ScreenerClient freshness notices", () => {
     mocks.useReportCardsV9.mockReturnValue(queryResult(response));
     mockStablecoinList();
     render(<ScreenerClient />);
-    const props = exportProps() as { data: ScreenerRow[]; columns: CsvColumn<ScreenerRow>[] };
+    const props = exportProps();
     const gap = props.data.find(row => row.id === "usdc-circle")!;
     const partial = props.data.find(row => row.id === "usdt-tether")!;
     expect(gap).toMatchObject({ safetyGrade: null, safetyScore: null, ratingStatus: "pipeline-gap", safetyEvidence: "pipeline-gap" });
     expect(partial).toMatchObject({ safetyGrade: "B+", safetyScore: 75, safetyExitScore: null, ratingStatus: "rated" });
-    const cell = (header: string, row: ScreenerRow) => props.columns.find(column => column.header === header)!.accessor(row, 0);
     expect(cell("safety_grade", gap)).toBe("");
     expect(cell("safety_score", gap)).toBe("");
     expect(cell("safety_exit", partial)).toBe("");
@@ -512,26 +503,21 @@ describe("ScreenerClient freshness notices", () => {
     const sourceUpdatedAt = Date.parse("2026-05-16T06:00:00.000Z");
     mocks.useStablecoins.mockReturnValue(queryResult({
         peggedAssets: [
-          makeStablecoin({ id: "usdc-circle", circulating: { peggedUSD: 0 } }),
+          makeStablecoin({ circulating: { peggedUSD: 0 }, circulatingPrevMonth: { peggedUSD: 100 } }),
           makeStablecoin({ id: "usdt-tether", circulating: {} }),
           makeStablecoin({ id: "dai-makerdao", circulating: { peggedUSD: Number.NaN } }),
-          makeStablecoin({ id: "usds-sky", circulating: { peggedUSD: 500 } }),
+          makeStablecoin({ id: "usds-sky", circulating: { peggedUSD: 500 }, circulatingPrevMonth: { peggedUSD: 0 } }),
         ],
       }, sourceUpdatedAt));
     setUrlFilters("supplyMax=1000");
 
     render(<ScreenerClient />);
 
-    const props = exportProps() as {
-      data: ScreenerRow[];
-      columns: CsvColumn<ScreenerRow>[];
-      asOfISO: string;
-    };
-    const supplyColumn = props.columns.find((column) => column.header === "supply_usd");
-    const exported = Object.fromEntries(props.data.map((row) => [row.id, supplyColumn?.accessor(row, 0)]));
+    const props = exportProps();
+    const exported = Object.fromEntries(props.data.map((row) => [row.id, cell("supply_usd", row)]));
 
-    // Max-only supply filter: explicit zero and in-range supply pass; unknown supply (empty,
-    // invalid-only, or an asset absent from the list such as a pre-launch row) never matches.
+    expect(props.data.find(row => row.id === "usdc-circle")?.supplyChange30d).toBe(-100);
+    expect(props.data.find(row => row.id === "usds-sky")?.supplyChange30d).toBeNull();
     expect(exported).toEqual({ "usdc-circle": 0, "usds-sky": 500 });
     expect(props.asOfISO).toBe("unknown");
   });
@@ -541,12 +527,11 @@ describe("ScreenerClient freshness notices", () => {
 
     render(<ScreenerClient />);
 
-    const props = exportProps() as { data: ScreenerRow[]; columns: CsvColumn<ScreenerRow>[] };
+    const props = exportProps();
     const row = props.data.find((candidate) => candidate.id === "usdt-tether");
-    const supplyColumn = props.columns.find((column) => column.header === "supply_usd");
 
     expect(row?.supplyUsd).toBeNull();
-    expect(supplyColumn?.accessor(row!, 0)).toBe("");
+    expect(cell("supply_usd", row!)).toBe("");
   });
 
   it("excludes tokenized funds by default, hints when hidden funds match search, and suppresses fund grades when included", () => {
@@ -570,7 +555,7 @@ describe("ScreenerClient freshness notices", () => {
     });
 
     const view = render(<ScreenerClient />);
-    const defaultRows = (tableProps() as { rows: ScreenerRow[] }).rows;
+    const defaultRows = tableProps().rows;
     expect(defaultRows.some((row) => row.id === "usdc-circle")).toBe(true);
     expect(defaultRows.some((row) => row.id === "buidl-blackrock")).toBe(false);
 
@@ -578,11 +563,7 @@ describe("ScreenerClient freshness notices", () => {
     fireEvent.change(view.getByLabelText(/Search stablecoins by name or ticker/i), {
       target: { value: "buidl" },
     });
-    const emptyCall = tableProps() as {
-      rows: ScreenerRow[];
-      hiddenFundMatchCount?: number;
-      onIncludeFunds?: () => void;
-    };
+    const emptyCall = tableProps();
     expect(emptyCall.rows).toHaveLength(0);
     expect(emptyCall.hiddenFundMatchCount).toBe(1);
     expect(typeof emptyCall.onIncludeFunds).toBe("function");
@@ -591,7 +572,7 @@ describe("ScreenerClient freshness notices", () => {
 
     setUrlFilters("includeFunds=true");
     view.rerender(<ScreenerClient />);
-    const withFundsRows = (tableProps() as { rows: ScreenerRow[] }).rows;
+    const withFundsRows = tableProps().rows;
     const buidl = withFundsRows.find((row) => row.id === "buidl-blackrock");
     expect(buidl).toBeDefined();
     expect(buidl?.isTokenizedFund).toBe(true);

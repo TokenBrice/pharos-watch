@@ -17,12 +17,13 @@ interface UniverseChipProps {
 }
 
 /**
- * Denominator chip under a hero KPI: names the coin set the figure is computed
+ * Denominator chip under a hero KPI: names the asset set the figure is computed
  * over, with the vocabulary definition one tap away.
  */
 export function UniverseChip({ universe, value, className }: UniverseChipProps) {
   const entry = UNIVERSES[universe];
-  const shown = value ?? (entry.count != null ? `${entry.count.toLocaleString()} coins` : null);
+  const unit = universe === "activeAssets" ? "assets" : "coins";
+  const shown = value ?? (entry.count != null ? `${entry.count.toLocaleString("en-US")} ${unit}` : null);
 
   return (
     <Popover>
@@ -37,7 +38,7 @@ export function UniverseChip({ universe, value, className }: UniverseChipProps) 
         {shown != null ? (
           <>
             <span aria-hidden="true">&middot;</span>
-            <span className="truncate tabular-nums">{shown}</span>
+            <span className={cn("tabular-nums", universe !== "activeAssets" && "truncate")}>{shown}</span>
           </>
         ) : null}
         <Info className="h-3 w-3 shrink-0 opacity-70" aria-hidden="true" />

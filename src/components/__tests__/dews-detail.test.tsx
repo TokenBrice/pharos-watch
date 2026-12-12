@@ -136,6 +136,21 @@ describe("DEWSDetail retained evidence", () => {
 });
 
 describe("DEWSDetail", () => {
+  it.each([["CALM", 0, "Calm", true], ["WATCH", 20, "Watch", true], ["ALERT", 40, "Alert", false]] as const)(
+    "shows limited coverage beside %s and preserves alerts", (band, score, label, quiet) => {
+      const signals = Object.fromEntries(["supply", "pool", "liq", "price", "diverg", "black", "flow", "yield"]
+        .map((key, index) => [key, { value: score, available: index < 3 }]));
+      useDetailMock.mockReturnValue({ data: retainedDetail({ current: { score, band, signals, computedAt: COMPUTED_AT } }) });
+      render(<DEWSDetail stablecoinId="qcad-stablecorp" />);
+      for (const pill of screen.getAllByText(label)) {
+        expect(pill.className.includes("text-muted-foreground")).toBe(quiet);
+        expect(pill.closest("button")?.textContent).toContain("3 of 8 signals");
+      }
+      expect(screen.getByText(quiet ? "Limited signal coverage." : "Several stress signals are elevated.")).toBeTruthy();
+      expect(screen.queryByText(/No early signs|nothing points to a depeg/)).toBeNull();
+    },
+  );
+
   it("preserves stressed-to-unavailable history gaps and genuine measured zero", () => {
     useDetailMock.mockReturnValue({ isLoading: false, error: null, data: {
       current: { score: 20, band: "CALM", signals: { black: {
@@ -213,6 +228,7 @@ describe("DEWSDetail", () => {
     } });
     const { container } = render(<DEWSDetail stablecoinId="fixture" />);
     const rows = [...container.querySelectorAll<HTMLElement>("[data-dews-signal]")];
+    expect(screen.getByText("No early signs of depeg stress.")).toBeTruthy();
     // One row-major list at every width; the odd last signal spans the lg row.
     expect(rows.map((row) => row.dataset.dewsSignal)).toEqual(["diverg", "supply", "pool", "liq"]);
     expect(screen.getAllByLabelText(/out of 100$/).map((element) => element.textContent)).toEqual(["80", "55", "0", "0"]);

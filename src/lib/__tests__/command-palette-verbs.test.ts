@@ -138,6 +138,9 @@ describe("palette verb coin resolution", () => {
 
   it.each([
     ["usdc reserves", "/stablecoin/usdc-circle/#reserves", "Reserves"],
+    ["usdc safety", "/stablecoin/usdc-circle/#report-card", "Safety Score"],
+    ["usde exit", "/stablecoin/usde-ethena/#exit-evidence", "Exit evidence"],
+    ["exit usdh-hermetica", "/stablecoin/usdh-hermetica/#exit-evidence", "Exit evidence"],
     ["reserves usdc", "/stablecoin/usdc-circle/#reserves", "Reserves"],
     ["usdc liquidity", "/stablecoin/usdc-circle/#liquidity", "Liquidity"],
     ["usdc history", "/stablecoin/usdc-circle/#history", "History"],
@@ -156,6 +159,9 @@ describe("palette verb coin resolution", () => {
   });
 
   it("keeps bare section keywords as normal page searches while trailing space prompts for a ticker", () => {
+    for (const query of ["safety scores", "usdh exit", "safety usdh", "usr-resolv safety", "buidl safety"]) {
+      expect(parsePaletteInput(query), query).toEqual({ kind: "none" });
+    }
     expect(parsePaletteInput("depeg")).toEqual({ kind: "none" });
     expect(parsePaletteInput("reserves")).toEqual({ kind: "none" });
     expect(parsePaletteInput("liquidity")).toEqual({ kind: "none" });

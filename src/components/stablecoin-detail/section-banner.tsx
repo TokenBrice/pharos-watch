@@ -3,6 +3,7 @@
 import type { LucideIcon } from "lucide-react";
 import { copyText } from "@/lib/clipboard";
 import { cn } from "@/lib/utils";
+import { DETAIL_SECTION_TITLE_CLASS, SECTION_SCROLL_MT } from "./section-title-class";
 
 interface SectionBannerProps {
   id: string;
@@ -29,7 +30,7 @@ export function SectionBanner({
         // my-8: summary-first modules compressed the zones, so the old my-12
         // banners were carrying more vertical weight than the content they
         // announce.
-        "my-8 flex items-center justify-center gap-6 text-muted-foreground",
+        "my-8 flex items-center justify-center gap-3 text-muted-foreground sm:gap-6",
         className,
       )}
       role="presentation"
@@ -38,12 +39,12 @@ export function SectionBanner({
         aria-hidden
         className="h-px w-full max-w-[180px] flex-1 bg-[var(--section-rule)]"
       />
-      <h2 id={id} className="pharos-label scroll-mt-32 sm:text-xs">
+      <h2 id={id} className={cn(DETAIL_SECTION_TITLE_CLASS, SECTION_SCROLL_MT, "shrink-0")}>
         <a
           href={`#${id}`}
           onClick={handleCopy}
           aria-label={`Copy link to ${label} section`}
-          className="pharos-focus-ring group inline-flex min-h-11 items-center gap-2.5 rounded-sm px-2 py-2 sm:min-h-0 sm:px-0 sm:py-0"
+          className="pharos-focus-ring group inline-flex min-h-11 items-center gap-2.5 rounded-sm px-2 py-2 sm:min-h-8 sm:px-0 sm:py-0"
         >
           {Icon ? (
             <Icon aria-hidden className="h-4 w-4 text-muted-foreground" />
