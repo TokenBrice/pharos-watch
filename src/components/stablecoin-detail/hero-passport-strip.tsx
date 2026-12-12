@@ -41,7 +41,7 @@ const DESKTOP_CELL_BASIS: Record<number, string> = {
 function PassportItemValue({ item, valueClassName }: { item: HeroPassportItemViewModel; valueClassName: string }) {
   const toneClass = item.valueClass ?? "text-foreground";
   const valueNode = (
-    <span className={`${valueClassName} underline-offset-2 group-hover:underline ${toneClass}`}><FigureLeadText text={item.value} /></span>
+    <span className={`${valueClassName} underline decoration-dotted decoration-muted-foreground/60 underline-offset-2 group-hover:decoration-solid group-hover:decoration-current ${toneClass}`}><FigureLeadText text={item.value} /></span>
   );
   if (!item.tooltipLines) return valueNode;
   return (
@@ -74,8 +74,8 @@ function withPassportTooltip(item: HeroPassportItemViewModel, trigger: React.Rea
  * jurisdiction, redeemability, minting, freeze powers, chain count) rendered
  * as identity-document fields docked at the bottom of the hero card — the
  * field name in small letters above, the entry in mono all-caps below. Each
- * field links to the section that proves it (no jump affordance icon: on
- * desktop most targets are already on the visible page).
+ * field links to the section that proves it. Dotted underlines keep these
+ * links discoverable without hover.
  * Values come from a bounded authored vocabulary — never CSS-truncated.
  */
 export function HeroPassportStrip({
