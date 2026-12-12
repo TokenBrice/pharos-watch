@@ -196,7 +196,7 @@ export function resolveSupplementalCoinGeckoPrice(cgData: CoinGeckoMcapData, gec
 
 export function getSupplementalDefiLlamaContractPriceKey(
   meta: WorkerStablecoinMetaView,
-  reviewedChain = meta.id === "dusd-dialectic" ? "ethereum" : undefined,
+  reviewedChain = meta.id === "dusd-dialectic" ? "ethereum" : meta.id === "gldt-gold-dao" ? "icp" : undefined,
 ): string | null {
   if ((meta.geckoId && !reviewedChain) || !isSolomonPriceIdentityAllowed(meta.id, "defillama-contract")) return null;
 
@@ -350,7 +350,12 @@ export async function resolveCuratedAggregateSupplementalSupply(
   supplyObservedAtKind?: PeggedAsset["supplyObservedAtKind"];
   chainCirculating: PeggedAsset["chainCirculating"];
 } & SupplyQuantityFields | null> {
-  const priceResolution = admitCommodityValuation(meta, resolveSupplementalPrice(priceData, cgData, meta.geckoId), evidence);
+  // GLDT's ICP ledger is the canonical stock. Use its own timestamped quote
+  // only for valuation when neither CoinGecko lane can supply a usable price.
+  const priceResolution = admitCommodityValuation(meta, resolveSupplementalPrice(priceData, cgData, meta.geckoId), evidence)
+    ?? (meta.id === "gldt-gold-dao"
+      ? admitCommodityValuation(meta, resolveSupplementalContractPrice(priceData, meta, evidence?.validationReferences?.rates), evidence)
+      : null);
   if (!priceResolution) return null;
 
   const aggregate = await fetchCuratedAggregateOnChainMcap(meta, priceResolution.price, chainRpcs, signal, dwellirNative);
