@@ -130,6 +130,10 @@ Preserve ignored `agents/dex-acceptance/` archives externally as required before
 
 ## Safety Score Capture-Time Replay
 
+For a separate live investigation, run `npm run --silent safety-score-v9:attribution-evidence -- --asset sfrxusd-frax` from the repository root. The other supported IDs are `susde-ethena` and `xaut-tether`. The command uses public endpoints by default. For configured RPCs, run `node --env-file=.env.local --import tsx worker/scripts/check-safety-score-attribution-evidence.ts --asset <id>`. Keep the JSON under ignored `agents/` if retaining it.
+
+The [attribution probes](process/report-cards-appendix.md#supply-attribution-and-in-flight-accounting) take a fresh clock and report partial reads, source identities and blockers. An exit code of zero means the report was produced. Only the scheduled producer can submit a scoring packet. A probe never edits a capture, publishes evidence, or changes circulating supply.
+
 `npm run report-cards:capture-fixed-input -- --exact-cache-export <path> --output <path>`
 exports a registry-bound wrapper with normalized `fixedInput` and a verified `registrySnapshot`.
 

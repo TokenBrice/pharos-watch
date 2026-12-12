@@ -359,35 +359,72 @@ async function observeChainDeployments(
   }
 }
 
-export async function observeSafetyScoreV9TransferMaterialityGeneration(input: {
-  activeAssetIds: readonly string[];
-  baseInputGenerationId: string;
-  registryFingerprint: string;
+interface DeploymentReadInput {
   scoringClockSec: number;
   chainRpcs: Map<string, ChainRpcConfig>;
   dwellirNative?: DwellirNativeCapability;
+  signal?: AbortSignal;
+}
+
+interface TransferCaptureInput extends DeploymentReadInput {
+  activeAssetIds: readonly string[];
+  baseInputGenerationId: string;
+  registryFingerprint: string;
   /** The exact prepared supply input; complete provider partitions need no duplicate census. */
   providerSupplyInput?: Pick<SafetyScoreV9CompilerInput,
     "clockSec" | "baseInputGenerationId" | "registryFingerprint" | "aggregateCirculatingById" | "chainCirculatingById">;
-  signal?: AbortSignal;
   /** Absolute preparation/slot deadline; network work reserves time for the atomic capture write. */
   deadlineMs?: number;
-}, dependencyOverrides: Partial<ObserverDependencies> = {}): Promise<SafetyScoreV9TransferMaterialityGeneration> {
+}
+
+export async function observeSafetyScoreV9TransferMaterialityGeneration(
+  input: TransferCaptureInput,
+  dependencyOverrides: Partial<ObserverDependencies> = {},
+): Promise<SafetyScoreV9TransferMaterialityGeneration> {
+  const active = new Set(input.activeAssetIds);
+  const assets = SAFETY_SCORE_V9_TRANSFER_MATERIALITY_ASSET_IDS.filter(assetId => active.has(assetId));
+  const rows = await observeDeployments({ capture: input }, assets, dependencyOverrides);
+  return createSafetyScoreV9TransferMaterialityGeneration({
+    schemaVersion: 1,
+    kind: "safety-score-v9-transfer-materiality-generation",
+    sourceBaseInputGenerationId: input.baseInputGenerationId,
+    registryFingerprint: input.registryFingerprint,
+    capturedAtSec: input.scoringClockSec,
+    observationsByAssetId: Object.fromEntries(assets.map(assetId => [assetId, rows[assetId]!])),
+  });
+}
+
+/** Operator research only. Partial inventories never become a transfer generation. */
+export async function probeDeploymentSupply(
+  assetId: string,
+  input: DeploymentReadInput,
+  dependencyOverrides: Partial<ObserverDependencies> = {},
+): Promise<SafetyScoreV9TransferMaterialityObservation[]> {
+  if (!ACTIVE_META_BY_ID.has(assetId)) throw new Error("Unknown deployment inventory");
+  const rows = await observeDeployments({ probe: input }, [assetId], dependencyOverrides);
+  return rows[assetId]!;
+}
+
+async function observeDeployments(
+  mode: { capture: TransferCaptureInput } | { probe: DeploymentReadInput },
+  assets: readonly string[],
+  dependencyOverrides: Partial<ObserverDependencies>,
+): Promise<Record<string, SafetyScoreV9TransferMaterialityObservation[]>> {
+  const capture = "capture" in mode ? mode.capture : undefined;
+  const input = "probe" in mode ? mode.probe : mode.capture;
   const dependencies = { ...DEFAULT_DEPENDENCIES, ...dependencyOverrides };
   const budget = TRANSFER_MATERIALITY_CAPTURE_BUDGET;
   throwIfAborted(input.signal);
   const deadlineMs = Math.min(Date.now() + budget.wallTimeoutMs,
-    input.deadlineMs === undefined ? Infinity : input.deadlineMs - budget.publicationReserveMs);
-  const active = new Set(input.activeAssetIds);
-  const assets = SAFETY_SCORE_V9_TRANSFER_MATERIALITY_ASSET_IDS.filter(assetId => active.has(assetId));
+    capture?.deadlineMs === undefined ? Infinity : capture.deadlineMs - budget.publicationReserveMs);
   if (assets.length > budget.maxAssets) throw new Error("Transfer materiality capture exceeds the bounded cohort");
   const startIndex = assets.length === 0 ? 0 :
     Math.floor(input.scoringClockSec / SAFETY_SCORE_V9_PUBLICATION_REFRESH_INTERVAL_SEC) % assets.length;
-  const providerSupplyInput = input.providerSupplyInput;
-  const providerInputBound = providerSupplyInput !== undefined &&
+  const providerSupplyInput = capture?.providerSupplyInput;
+  const providerInputBound = capture !== undefined && providerSupplyInput !== undefined &&
     providerSupplyInput.clockSec === input.scoringClockSec &&
-    providerSupplyInput.baseInputGenerationId === input.baseInputGenerationId &&
-    providerSupplyInput.registryFingerprint === input.registryFingerprint;
+    providerSupplyInput.baseInputGenerationId === capture.baseInputGenerationId &&
+    providerSupplyInput.registryFingerprint === capture.registryFingerprint;
   const observationsByAssetId: Record<string, SafetyScoreV9TransferMaterialityObservation[]> = {};
   const targetsByChainId = new Map<string, DeploymentTarget[]>();
   const admittedByChainId = new Map<string, number>();
@@ -407,7 +444,7 @@ export async function observeSafetyScoreV9TransferMaterialityGeneration(input: {
     // Chain-local censuses must not trigger an 88-contract whole-asset probe
     // or be mistaken for complete transfer-materiality coverage.
     let chainScope: string[] | null = null;
-    if (!REVIEWED_ECONOMIC_SUPPLY_PLANS.has(assetId) &&
+    if (capture && !REVIEWED_ECONOMIC_SUPPLY_PLANS.has(assetId) &&
       !REVIEWED_SUPPLY_ATTRIBUTION_ENVELOPE.independentLiabilityAssetIds.includes(assetId)) {
       try {
         const reviews = REVIEWED_PROVIDER_CHAIN_PARTITIONS.getAll(assetId);
@@ -458,10 +495,9 @@ export async function observeSafetyScoreV9TransferMaterialityGeneration(input: {
         if (!available) observableInventory = false;
       }
     }
-    // A statically unreadable leg prevents whole-inventory admission. Do not
-    // spend shared deployment/request capacity on siblings that cannot make
-    // this packet usable; retain every rejected identity with null quantities.
-    if (!observableInventory) {
+    // A statically unreadable leg prevents whole-inventory admission. Only an
+    // isolated operator probe spends reads on the remaining siblings.
+    if (capture && !observableInventory) {
       observationsByAssetId[assetId] = deployments.map(deployment => {
         const chainId = resolveChainId(deployment.chain) ?? deployment.chain;
         return rejected(`${chainId}:${normalizeReviewedDeploymentAddress(chainId, deployment.address)}`);
@@ -540,12 +576,5 @@ export async function observeSafetyScoreV9TransferMaterialityGeneration(input: {
       }
     }
   }
-  return createSafetyScoreV9TransferMaterialityGeneration({
-    schemaVersion: 1,
-    kind: "safety-score-v9-transfer-materiality-generation",
-    sourceBaseInputGenerationId: input.baseInputGenerationId,
-    registryFingerprint: input.registryFingerprint,
-    capturedAtSec: input.scoringClockSec,
-    observationsByAssetId: Object.fromEntries(assets.map(assetId => [assetId, observationsByAssetId[assetId]!])),
-  });
+  return observationsByAssetId;
 }
