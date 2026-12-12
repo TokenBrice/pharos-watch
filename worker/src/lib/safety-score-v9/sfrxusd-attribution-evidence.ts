@@ -387,7 +387,7 @@ async function readSpoke(
 
 // Signed headroom is diagnostic. Frax's totalSupply(eid) can underflow on
 // retired paths with non-hub history. Preserve both counters on those paths.
-export function reconcileFraxHubLane(
+function reconcileFraxHubLane(
   ledger: ReadonlyMap<string, string>, chain: string, address: string | undefined,
   captured: bigint | null, reportedE18: string | undefined, blockers: Set<string>,
 ) {

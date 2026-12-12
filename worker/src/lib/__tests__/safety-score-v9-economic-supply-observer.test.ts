@@ -14,7 +14,7 @@ import * as evmRpc from "../evm-rpc";
 import type { ChainRpcConfig } from "../chain-registry";
 import { ECONOMIC_SUPPLY_BODY_CAPS, observeCurveLzPending, observeEconomicSolanaMint, observeReviewedEconomicDeploymentPartitionAttempt } from "../safety-score-v9/economic-supply-observer";
 import { readEconomicXrplHolding } from "../safety-score-v9/economic-supply-observer-readers";
-import { readAttributionEvidence as readSfrxUsd, reconcileFraxHubLane } from "../safety-score-v9/sfrxusd-attribution-evidence";
+import { readAttributionEvidence as readSfrxUsd } from "../safety-score-v9/sfrxusd-attribution-evidence";
 import { REVIEWED_ECONOMIC_SUPPLY_PLANS, reviewedEconomicDeploymentAttributionValidationError } from "../safety-score-v9/supply-attribution-contract";
 import { makeV9FixedInput } from "../../test-helpers/v9-fixed-input";
 import { admissionCodeForSupplyAttributionRejection, computeSupplyAttributionJournalIdV1, createSupplyAttributionJournalV1, SupplyAttributionJournalV1Schema, withSupplyAttributionJournalDiagnosticV1, type SupplyAttributionJournalV1Payload } from "@shared/lib/safety-score-v9-supply-attribution-journal";
@@ -144,7 +144,7 @@ describe("reviewed economic supply observation", () => {
     const capture = JSON.parse(brotliDecompressSync(readFileSync(fileURLToPath(file.href))).toString()) as {
       clockSec: number; source: string; sheet: unknown; rpc: Record<string, unknown>;
     };
-    const observations = [{
+    const observations: SafetyScoreV9TransferMaterialityObservation[] = [{
       deploymentKey: "somnia:0x00000000fd8c4b8a413a06821456801295921a71", status: "rejected" as const,
       rawTokenUnits: null, decimals: null, blockNumber: null, observedAtSec: null,
     }];
@@ -165,6 +165,32 @@ describe("reviewed economic supply observation", () => {
     expect(report.admissible).toBe(false);
     const somnia = (r: typeof report) => r.deployments.find(d => d.chain === "somnia");
     expect(somnia(report)).toMatchObject({ capturedE18: null, probe: { hashBound: false, eid: 30380, supplyE18: "0" } });
+    const celo = (r: typeof report) => r.deployments.find(d => d.chain === "celo")!;
+    expect(celo(report).hub?.headroomLessCushionMinusStockE18).toBeNull();
+    const stock = { deploymentKey: celo(report).deploymentKey!, status: "accepted" as const,
+      rawTokenUnits: "2067148242648000000000000", decimals: 18, blockNumber: "10", blockHash: HASH, observedAtSec: capture.clockSec };
+    observations.push(stock);
+    expect(celo(await run()).hub).toMatchObject({ sheetDeltaE18: String(10n ** 21n), headroomLessCushionMinusStockE18: "0" });
+    stock.rawTokenUnits = String(BigInt(stock.rawTokenUnits) + 1n);
+    expect(celo(await run()).hub?.headroomLessCushionMinusStockE18).toBe("-1");
+
+    const read = evmRpc.fetchEvmMulticall3Aggregate3AtBlock;
+    const counters = "totalTransfersAndInitialTotalSupply(uint32)30125";
+    for (const [label, reason] of [[counters, "invalid-hub-ledger"], [counters, "hub-baseline-drift"],
+      ["peers(uint32)30125", "hub-peer-drift"]] as const) {
+      const spy = vi.spyOn(evmRpc, "fetchEvmMulticall3Aggregate3AtBlock").mockImplementation(async (...args) => {
+        const rows = await read(...args);
+        const row = rows?.find(r => r.label === label);
+        if (row) row.returnData = reason === "hub-baseline-drift" ? `0x${"0".repeat(192)}` : word(0n);
+        return rows;
+      });
+      const changed = await run();
+      expect(changed.blockers).toContain(reason);
+      const hub = celo(changed).hub;
+      expect(reason === "invalid-hub-ledger" ? hub : hub?.headroomLessCushionMinusStockE18).toBeNull();
+      spy.mockRestore();
+    }
+
     const keys = Object.keys(capture.rpc);
     capture.rpc[keys.find(k => k.includes("0x416ecebf"))!] = word(30396n);
     capture.rpc[keys.find(k => k.includes("eth_getStorageAt"))!] = word(0n);
@@ -214,18 +240,7 @@ describe("reviewed economic supply observation", () => {
     expect(deployment("celo")).toMatchObject({ eid: 30125, deploymentKey: "celo:" + oft, deltaE18: "0" });
     expect(deployment("somnia")).toMatchObject({ eid: 30380, deploymentKey: "somnia:" + oft, reported: null,
       capturedE18: "0", deltaE18: null, reasons: ["missing-sheet-supply"] });
-    const seed = 10n ** 21n;
-    const blockers = new Set<string>();
-    expect(reconcileFraxHubLane(new Map(), "celo", oft, 7n, "7", blockers)).toBeNull();
-    expect(blockers.has("invalid-hub-ledger")).toBe(true);
     expect((await run([...rows, bridge], now)).blockers).toContain("duplicate-deduction");
-    const compare = (stock: bigint | null, initial = seed, peer = addressWord(oft)) => reconcileFraxHubLane(new Map([
-      ["peers(uint32)30125", peer],
-      ["totalTransfersAndInitialTotalSupply(uint32)30125", word(2n) + word(9n).slice(2) + word(initial).slice(2)],
-    ]), "celo", oft, stock, "7", new Set());
-    expect(compare(7n)).toMatchObject({ sheetDeltaE18: String(seed), headroomLessCushionMinusStockE18: "0" });
-    expect(compare(8n)?.headroomLessCushionMinusStockE18).toBe("-1");
-    for (const r of [compare(null), compare(7n, 0n), compare(7n, seed, word(0n))]) expect(r?.headroomLessCushionMinusStockE18).toBeNull();
     expect(report.deployments.filter(row => row.deploymentKey && row.eid === null).map(row => row.chain)).toEqual(["ethereum", "fraxtal"]);
     for (const [change, reason] of [
       [{ tokenQuantityE18: 123 }, "invalid-sheet"], [{ tokenQuantityE18: "-1" }, "unrecognized-liability"],
@@ -443,7 +458,7 @@ describe("reviewed economic supply observation", () => {
     rpc.blockNumber.mockResolvedValue(1);
     expect(await f.run()).toMatchObject(unavailable());
     f.fixedInput.aggregateCirculatingById.alpha!.observedAtSec = null;
-    expect(await f.run()).toEqual({ status: "rejected", rejectionCode: "packet-reconciliation-failed", failedRouteId: null });
+    expect(await f.run()).toEqual({ ...reconciliationFailed, failedRouteId: null });
     expect(await observeReviewedEconomicDeploymentPartitionAttempt({ ...f, assetId: "unreviewed" })).toEqual(inventoryUnavailable);
   });
 
@@ -921,7 +936,7 @@ describe("reviewed economic supply observation", () => {
     f.fixedInput.chainCirculatingById.alpha!.ethereum!.current = 80;
     expect(await f.run()).toMatchObject({ status: "accepted", attribution: { unattributedSupplyUsd: 20 } });
     f.fixedInput.chainCirculatingById.alpha!.base = { ...f.fixedInput.chainCirculatingById.alpha!.ethereum!, current: 1 };
-    expect(await f.run()).toEqual({ status: "rejected", rejectionCode: "packet-reconciliation-failed", failedRouteId: "provider:base" });
+    expect(await f.run()).toEqual({ ...reconciliationFailed, failedRouteId: "provider:base" });
   });
 
   it.each([["Ethereum", "ethereum"], ["Fraxtal", "fraxtal"]])("reconciles the provider label %s with canonical deployment identity", async (label, chainId) => {
@@ -935,7 +950,7 @@ describe("reviewed economic supply observation", () => {
       deployments: [expect.objectContaining({ chainId, currentSupplyUsd: 100 })],
     } });
     f.fixedInput.chainCirculatingById.alpha![label]!.current = 90;
-    expect(await f.run()).toEqual({ status: "rejected", rejectionCode: "packet-reconciliation-failed", failedRouteId: `provider:${label}` });
+    expect(await f.run()).toEqual({ ...reconciliationFailed, failedRouteId: `provider:${label}` });
   });
   it("sums provider aliases before comparing their conserved economic allocation", async () => {
     const f = fixture(), template = { current: 60, circulatingPrevDay: 0, circulatingPrevWeek: 0, circulatingPrevMonth: 0 };
