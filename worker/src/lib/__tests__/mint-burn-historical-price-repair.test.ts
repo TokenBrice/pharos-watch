@@ -4,6 +4,7 @@ import type { D1Database } from "@cloudflare/workers-types";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
+import * as exclusions from "../defillama-contract-quote-exclusions";
 import { drainMintBurnMaterializationDebt } from "../mint-burn-pipeline/materialization-debt";
 import {
   productionHistoricalMintPriceSourceLoader,
@@ -548,7 +549,11 @@ describe("historical mint/burn price repair", () => {
     expect(String(row?.price_repair_reason)).toContain("no-valid-event-day-price");
   });
 
-  it("never requests a contract chart for a DefiLlama contract-quote-excluded asset", async () => {
+  it("allows the alUSDb Base chart while skipping only the excluded asset's contract chart", async () => {
+    const isExcluded = exclusions.isDefiLlamaContractQuoteExcluded;
+    vi.spyOn(exclusions, "isDefiLlamaContractQuoteExcluded")
+      .mockImplementation(id => id === "usdt-tether" || isExcluded(id));
+    const alusdbKey = "base:0x877014e21c32fea108b6a1f45f367efc9a2d9b9f";
     const db = makeSqliteD1();
     const timestamp = 1_800_000_000;
     insertEvent(db, { id: "event-alusdb", stablecoinId: "alusdb-alchemix", chainId: "base", timestamp });
@@ -557,10 +562,12 @@ describe("historical mint/burn price repair", () => {
       async () => ({ source: "cg", status: "empty", points: [] }),
     );
     const loadDefiLlama = vi.fn<HistoricalMintPriceSourceLoader["loadDefiLlama"]>(
-      async ({ source }) => ({ source, status: "empty", points: [] }),
+      async ({ source, coinId }) => coinId === alusdbKey
+        ? { source, status: "available", points: [{ timestamp, price: 0.9917 }] }
+        : { source, status: "empty", points: [] },
     );
 
-    await repairHistoricalMintBurnPrices(db, {
+    const result = await repairHistoricalMintBurnPrices(db, {
       dryRun: true,
       sourceLoader: { loadCoinGecko, loadDefiLlama },
       nowSec: timestamp + DAY,
@@ -568,9 +575,8 @@ describe("historical mint/burn price repair", () => {
 
     expect(loadCoinGecko.mock.calls.map(([input]) => input.meta.id).sort()).toEqual(["alusdb-alchemix", "usdt-tether"]);
     const coinIds = loadDefiLlama.mock.calls.map(([input]) => input.coinId);
-    expect(coinIds).toContain("coingecko:alchemix-alusdb");
-    expect(coinIds.filter((id) => id.startsWith("base:"))).toEqual([]);
-    expect(coinIds.some((id) => id.startsWith("ethereum:0x"))).toBe(true);
+    expect(coinIds.sort()).toEqual([alusdbKey, "coingecko:alchemix-alusdb", "coingecko:tether"]);
+    expect(result).toMatchObject({ recovered: 1, classifiedIrreducible: 1 });
   });
 
   it("keeps dry-run read-only while reporting the bounded repair plan", async () => {

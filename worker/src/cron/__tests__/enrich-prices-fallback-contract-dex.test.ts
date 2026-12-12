@@ -7,6 +7,7 @@ import { mockFetchRetry } from "../../test-helpers/cron";
 vi.mock("../../lib/fetch-retry", () => mockFetchRetry({ notOkAsNull: true }));
 
 import * as circuitBreaker from "../../lib/circuit-breaker";
+import * as exclusions from "../../lib/defillama-contract-quote-exclusions";
 import { CIRCUIT_SOURCE } from "../../lib/constants";
 import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import {
@@ -157,20 +158,27 @@ describe("enrichMissingPrices", () => {
     expect(fetchSpy.getHistory()).toHaveLength(0);
   });
 
-  it("never queries or accepts a reviewed contract-quote exclusion while a control asset still prices", async () => {
-    const alusdbAddress = "0x877014e21c32fea108b6a1f45f367efc9a2d9b9f";
+  it("prices alUSDb on Base without querying or accepting an excluded contract", async ({ onTestFinished }) => {
+    const isExcluded = exclusions.isDefiLlamaContractQuoteExcluded;
+    const guard = vi.spyOn(exclusions, "isDefiLlamaContractQuoteExcluded")
+      .mockImplementation(id => id === "usg-tangent" || isExcluded(id));
+    onTestFinished(() => guard.mockRestore());
+    const alusdbKey = "base:0x877014e21c32fea108b6a1f45f367efc9a2d9b9f";
+    const excludedKey = "ethereum:0xb1c2db5d6ca03fce73dbd304d320bf76c55ae1b1";
     const fetchSpy = mockFetch([{ match: "coins.llama.fi/prices/current/", body: { coins: {
-      [`base:${alusdbAddress}`]: dlQuote(0.9709, "alUSDb"),
-      "ethereum:0xb1c2db5d6ca03fce73dbd304d320bf76c55ae1b1": dlQuote(0.9994, "USG"),
+      [alusdbKey]: dlQuote(0.9917, "alUSDb"),
+      [excludedKey]: dlQuote(0.9994, "USG"),
     } } }]);
     const assets = [
-      makePeggedAsset({ id: "alusdb-alchemix", name: "Alchemix alUSDb", symbol: "alUSDb", price: 0, address: alusdbAddress, chains: ["Base"] }),
+      makePeggedAsset({ id: "alusdb-alchemix", name: "Alchemix alUSDb", symbol: "alUSDb", price: null }),
       makePeggedAsset({ id: "usg-tangent", name: "Tangent USD", symbol: "USG", price: 0 }),
     ];
     expect(await runDlContractPasses(assets, undefined)).toMatchObject({ pass1: 1, pass1b: 0, failures: [] });
-    expect(assets.map((asset) => asset.price)).toEqual([0, 0.9994]);
+    expect(assets[0]).toMatchObject({ price: 0.9917, priceSource: "defillama-contract", priceObservedAtMode: "upstream" });
+    expect(assets[1].price).toBe(0);
     expect(fetchSpy.getHistory()).toHaveLength(1);
-    expect(fetchSpy.getHistory()[0].url).not.toContain(alusdbAddress);
+    expect(fetchSpy.getHistory()[0].url).toContain(alusdbKey);
+    expect(fetchSpy.getHistory()[0].url).not.toContain(excludedKey);
   });
 
   it("rejects unreasonable DefiLlama contract prices and allows later fallback passes to resolve", async () => {
