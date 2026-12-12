@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { brotliDecompressSync } from "node:zlib";
 import { afterEach, assert, beforeEach, describe, expect, it, vi } from "vitest";
 import { encodeAbiParameters, keccak256, parseAbiParameters, toFunctionSelector, toHex } from "viem/utils";
 import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
@@ -133,6 +135,49 @@ function addEscrow(
 }
 
 describe("reviewed economic supply observation", () => {
+  it("reconciles the pinned Frax proxies, LP claims and numbered Somnia read without publishing them", async () => {
+    vi.restoreAllMocks();
+    // Compact Dec 12 capture. Keep the actual runtime bytecode, hashed state
+    // selectors, signed liability rows and ABI results. Drop unrelated block data.
+    const file = new URL("./fixtures/sfrxusd-balances-20261212.json.br", import.meta.url);
+    const capture = JSON.parse(brotliDecompressSync(readFileSync(file)).toString()) as {
+      clockSec: number; source: string; sheet: unknown; rpc: Record<string, unknown>;
+    };
+    const observations = [{
+      deploymentKey: "somnia:0x00000000fd8c4b8a413a06821456801295921a71", status: "rejected" as const,
+      rawTokenUnits: null, decimals: null, blockNumber: null, observedAtSec: null,
+    }];
+    const run = () => readSfrxUsd({ clockSec: capture.clockSec, observations, signal: new AbortController().signal });
+    const missing = new Set<string>();
+    vi.mocked(fetch).mockImplementation(async (url, init) => {
+      if (String(url) === capture.source) return Response.json(capture.sheet);
+      const { method, params, id } = JSON.parse(String(init?.body));
+      const key = JSON.stringify([new URL(String(url)).hostname, method, params]);
+      if (!(key in capture.rpc)) missing.add(key.slice(0, 100));
+      return Response.json({ jsonrpc: "2.0", id, result: capture.rpc[key] });
+    });
+    const report = await run();
+    expect([...missing]).toEqual([]);
+    expect(report.nativePins.ethereum?.pools.map(p => p.deltaE18)).toEqual(["355964222147902473", "113114533555147809", "0"]);
+    expect(report.nativePins.fraxtal?.afterReportedDeductionsE18).toBe("4935646774863688274722345");
+    expect(report.blockers).toContain("pool-deduction-unreconciled");
+    expect(report.admissible).toBe(false);
+    const somnia = (r: typeof report) => r.deployments.find(d => d.chain === "somnia");
+    expect(somnia(report)).toMatchObject({ capturedE18: null, probe: { hashBound: false, eid: 30380, supplyE18: "0" } });
+    const keys = Object.keys(capture.rpc);
+    capture.rpc[keys.find(k => k.includes("0x416ecebf"))!] = word(30396n);
+    capture.rpc[keys.find(k => k.includes("eth_getStorageAt"))!] = word(0n);
+    const drift = await run();
+    expect(somnia(drift)?.probe).toBeNull();
+    expect(drift.blockers).toEqual(expect.arrayContaining(["ethereum-proxy-drift", "somnia-spoke-probe-failed"]));
+    for (const key of keys.filter(k => k.includes("eth_getBlockByNumber"))) {
+      Object.assign(capture.rpc[key]!, { timestamp: "0x1" });
+    }
+    const stale = await run();
+    expect(stale.nativePins).toEqual({ ethereum: null, fraxtal: null });
+    expect(stale.blockers).toContain("fraxtal-sheet-pin-clock");
+  });
+
   it("compares Frax signed E18 rows to exact deployment units without admitting a partial sheet", async () => {
     const contracts = ACTIVE_META_BY_ID.get("sfrxusd-frax")!.contracts!;
     const token = (chain: string) => contracts.find(row => row.chain === chain)!;
@@ -169,6 +214,10 @@ describe("reviewed economic supply observation", () => {
     expect(deployment("somnia")).toMatchObject({ eid: 30380, deploymentKey: "somnia:" + oft, reported: null,
       capturedE18: "0", deltaE18: null, reasons: ["missing-sheet-supply"] });
     const seed = 10n ** 21n;
+    const blockers = new Set<string>();
+    expect(reconcileFraxHubLane(new Map(), "celo", oft, 7n, "7", blockers)).toBeNull();
+    expect(blockers.has("invalid-hub-ledger")).toBe(true);
+    expect((await run([...rows, bridge], now)).blockers).toContain("duplicate-deduction");
     const compare = (stock: bigint | null, initial = seed, peer = addressWord(oft)) => reconcileFraxHubLane(new Map([
       ["peers(uint32)30125", peer],
       ["totalTransfersAndInitialTotalSupply(uint32)30125", word(2n) + word(9n).slice(2) + word(initial).slice(2)],
