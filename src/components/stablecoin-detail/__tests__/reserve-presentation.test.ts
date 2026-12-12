@@ -227,10 +227,10 @@ describe("buildReserveFeedStatus", () => {
 });
 
 describe("reserve source chip", () => {
-  it("uses the adapter badge label, upgrading a weak live probe to Live proof", () => {
+  it("distinguishes a weak feed check from independent proof", () => {
     const badge: ReserveDisplayBadgeView = { kind: "proof", label: "Proof" };
     expect(buildReserveSourceChip(makeReserves({ mode: "live", displayBadge: badge, provenance: makeProvenance({ evidenceClass: "independent" }) }))?.label).toBe("Proof");
-    expect(buildReserveSourceChip(makeReserves({ mode: "live", displayBadge: badge, provenance: makeProvenance({ evidenceClass: "weak-live-probe" }) }))?.label).toBe("Live proof");
+    expect(buildReserveSourceChip(makeReserves({ mode: "live", displayBadge: badge, provenance: makeProvenance({ evidenceClass: "weak-live-probe" }) }))?.label).toBe("Limited feed");
     expect(buildReserveSourceChip(makeReserves({ mode: "curated-fallback" }))).toBeNull();
   });
 });

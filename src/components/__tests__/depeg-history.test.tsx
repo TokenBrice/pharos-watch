@@ -116,7 +116,7 @@ describe("DepegHistory provenance badges", () => {
     ];
     mockEvents(events, { data: { events, total: events.length, totalExact } });
     render(<DepegHistory stablecoinId="usdc-circle" />);
-    expect(screen.getByText("Incidents").parentElement?.textContent).toContain("2");
+    expect(screen.getByText("Full history").parentElement?.textContent).toContain("2");
     expect(screen.getByText("Threshold crossings").parentElement?.textContent).toContain("9");
     expect(screen.getByTestId("stablecoin-depeg-history-table").querySelectorAll("tbody tr")).toHaveLength(4);
   });
@@ -128,7 +128,7 @@ describe("DepegHistory provenance badges", () => {
     ];
     mockEvents(events, { data: { events, total: 2, totalExact: false }, isFullyLoaded: false, isAutoLoadCapped: true });
     render(<DepegHistory stablecoinId="usdc-circle" />);
-    expect(screen.getByText("Incidents").parentElement?.textContent).toContain("1+");
+    expect(screen.getByText("Partial history").parentElement?.textContent).toContain("1+");
   });
 
   it("never presents the cursor API's inexact page total as the incident count", () => {
@@ -136,7 +136,7 @@ describe("DepegHistory provenance badges", () => {
     // includeTotal=false: `total` is a page lower bound (LUSD showed "newest 1,000 of 101").
     mockEvents(events, { data: { events, total: 3, totalExact: false }, isFullyLoaded: false, isAutoLoadCapped: true });
     render(<DepegHistory stablecoinId="usdc-circle" />);
-    expect(screen.getByText("Incidents").parentElement?.textContent).toContain("2+");
+    expect(screen.getByText("Partial history").parentElement?.textContent).toContain("2+");
     expect(screen.getByText(/Partial history: the newest 2 incidents are loaded/)).toBeTruthy();
     expect(screen.queryByText(/of 3 incidents/)).toBeNull();
   });
@@ -175,7 +175,7 @@ describe("DepegHistory provenance badges", () => {
     render(<DepegHistory stablecoinId="usdc-circle" />);
 
     expect(screen.queryByText(/Loading full history/)).toBeNull();
-    const incidents = screen.getByText("Incidents").parentElement!.textContent ?? "";
+    const incidents = screen.getByText("Full history").parentElement!.textContent ?? "";
     expect(incidents).toContain("30");
     expect(incidents).not.toContain("30+");
     // Pagination stays available, so rows beyond the first fold remain reachable.
@@ -312,7 +312,7 @@ describe("DepegHistory coverage anchor", () => {
       render(<DepegHistory stablecoinId="usdc-circle" historyCoverage={{
         startedAt: Date.UTC(2024, 2, 1) / 1000, source: "asset-age", status: "assumed",
       }} />);
-      const anchor = screen.getByText(/Score coverage:/).textContent ?? "";
+      const anchor = screen.getByText(/^Peg Score window/).textContent ?? "";
       expect(anchor).toContain("since Mar 1, 2024");
       expect(anchor).not.toContain("Feb 29, 2024");
     } finally {
@@ -326,7 +326,7 @@ describe("DepegHistory coverage anchor", () => {
     render(<DepegHistory stablecoinId="usdc-circle" historyCoverage={{
       startedAt: Date.UTC(2026, 1, 11) / 1000, source: "asset-age", status: "assumed",
     }} />);
-    const anchor = screen.getByText(/Score coverage:/).textContent ?? "";
+    const anchor = screen.getByText(/^Peg Score window/).textContent ?? "";
     expect(anchor).toContain("since Feb 11, 2026");
     expect(anchor).not.toMatch(/incident/i);
   });
@@ -374,7 +374,8 @@ describe("DepegHistory embedded preview handoff", () => {
       <DepegHistory stablecoinId="usdc-circle" embeddedPreview onDisplayStateChange={onDisplayStateChange} />,
     );
 
-    expect(screen.getByText("No depeg incidents are recorded in the observed coverage window.")).toBeTruthy();
+    expect(screen.getByText(/Recorded history can extend beyond the Peg Score window/)).toBeTruthy();
+    expect(screen.getByText("No depeg incidents in the recorded history.")).toBeTruthy();
     expect(screen.queryByText(/archived incidents/)).toBeNull();
     expect(screen.queryByText(/Recorded history; coverage may be incomplete/)).toBeNull();
     await waitFor(() => expect(onDisplayStateChange).toHaveBeenLastCalledWith(true));

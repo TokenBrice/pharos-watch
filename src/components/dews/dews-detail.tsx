@@ -6,7 +6,7 @@ import { Table2 } from "lucide-react";
 import { Card, CardHeader, CardContent } from "@/components/ui/card";
 import { useStressSignalDetail } from "@/hooks/api-hooks";
 import { useChartContainerReady } from "@/hooks/use-chart-container-ready";
-import { THREAT_BAND_LABELS, THREAT_BAND_STYLES } from "@shared/lib/classification";
+import { isDewsAlertBand, THREAT_BAND_LABELS, THREAT_BAND_STYLES } from "@shared/lib/classification";
 import { DEWS_THREAT_BANDS } from "@shared/lib/dews-config";
 import { THREAT_BAND_HEX, SIGNAL_CHART_COLORS } from "@/lib/chart-colors";
 import { CHART_TICK_FILL } from "@/lib/chart-theme";
@@ -19,6 +19,8 @@ import { formatChartDate } from "@shared/lib/format";
 import { MethodologyHint, MethodologyLabel } from "@/components/methodology-hint";
 import { ScoreBadgeWrapper } from "@/components/score-badge-wrapper";
 import { cn } from "@/lib/utils";
+import { SEVERITY_TONE_CLASS } from "@/lib/severity-tone";
+import { formatDewsCoverageGap } from "@/lib/stablecoin-detail-hero-metrics";
 import { describeLiquidityErosionInputs, getDewsAmplifiers, getDewsSignalLabel } from "@/lib/dews-signal-utils";
 import { ShowYourWorkPanel } from "@/components/show-your-work-panel";
 import { ShowYourWorkToggle } from "@/components/show-your-work-toggle";
@@ -206,8 +208,11 @@ export function DEWSDetail({ stablecoinId }: DEWSDetailProps) {
 
   const { score, band, signals } = data.current;
   const typedBand = band as ThreatBand;
-  const bandStyle = THREAT_BAND_STYLES[typedBand];
-  const availableCount = Object.values(signals).filter((s) => s.available).length;
+  const bandLabel = THREAT_BAND_LABELS[typedBand] ?? band;
+  const coverageGap = formatDewsCoverageGap(data.current);
+  const quiet = coverageGap != null && !isDewsAlertBand(typedBand);
+  const bandClass = quiet ? SEVERITY_TONE_CLASS.neutral.pill : THREAT_BAND_STYLES[typedBand]?.cls;
+  const verdict = quiet ? "Limited signal coverage." : BAND_VERDICT[typedBand];
   const amplifiers = getDewsAmplifiers(data.current);
   const sortedSignals = Object.entries(SIGNAL_META)
     .flatMap(([key, meta]) => {
@@ -235,20 +240,25 @@ export function DEWSDetail({ stablecoinId }: DEWSDetailProps) {
           <StablecoinModuleTitle className="text-sm font-semibold tracking-normal text-muted-foreground">
             Depeg Early Warning
           </StablecoinModuleTitle>
-          <ScoreBadgeWrapper topic="dews" variant="tooltip-only">
-            <span className="flex items-center gap-2.5">
+          <ScoreBadgeWrapper
+            topic="dews"
+            variant="tooltip-only"
+            triggerAriaLabel={`Explain DEWS, ${score} out of 100, ${bandLabel}${coverageGap ? `, ${coverageGap}` : ""}`}
+          >
+            <span className="flex flex-wrap items-center gap-2.5">
               <span className="flex items-baseline gap-0.5">
                 <span className="pharos-numeric text-3xl font-bold leading-none tabular-nums" data-dews-score="">{score}</span>
                 <span className="pharos-numeric text-xs text-muted-foreground">/100</span>
               </span>
-              <span className={cn("rounded-md border px-2 py-0.5 text-xs font-semibold", bandStyle?.cls)}>
-                {THREAT_BAND_LABELS[typedBand] ?? band}
+              <span className={cn("rounded-md border px-2 py-0.5 text-xs font-semibold", bandClass)}>
+                {bandLabel}
               </span>
+              {coverageGap ? <span className="text-xs tabular-nums text-muted-foreground">{coverageGap}</span> : null}
             </span>
           </ScoreBadgeWrapper>
-          {BAND_VERDICT[typedBand] ? (
+          {verdict ? (
             <p className="text-sm text-muted-foreground">
-              <span className="text-foreground">{BAND_VERDICT[typedBand]}</span>
+              <span className="text-foreground">{verdict}</span>
               {topSignal ? (
                 <>
                   {" "}Largest input: {sentenceCase(topSignal.meta.name).toLowerCase()}{" "}
@@ -305,12 +315,6 @@ export function DEWSDetail({ stablecoinId }: DEWSDetailProps) {
           }]}
           onRetry={() => void refetch()}
         />
-        {availableCount < 4 && (
-          <p className="text-xs text-muted-foreground">
-            Limited data: only {availableCount} of 8 signals available. Score may be less reliable.
-          </p>
-        )}
-
         {amplifiers.length > 0 && (
           <div className="flex flex-wrap gap-2">
             {amplifiers.map((amp) => (
