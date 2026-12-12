@@ -39,17 +39,17 @@ export interface ReviewedChartBucketRebaseline {
 export const REVIEWED_CHART_BUCKET_REBASELINES: readonly ReviewedChartBucketRebaseline[] = [
   {
     bucket: "peggedCAD",
-    previousUsd: 16_042_762.22,
-    baselineUsd: 7_791_627.45,
-    reviewedAt: Date.UTC(2026, 11, 5, 16, 1) / 1000,
-    expiresAt: Date.UTC(2026, 11, 19, 16, 1) / 1000,
+    previousUsd: 7_565_234,
+    baselineUsd: 22_023_779.99,
+    reviewedAt: Date.UTC(2026, 11, 12, 3, 2) / 1000,
+    expiresAt: Date.UTC(2026, 11, 19, 3, 2) / 1000,
     evidenceUrls: [
       "https://stablecoins.llama.fi/stablecoin/387",
       "https://stablecoins.llama.fi/stablecoincharts/all",
-      "https://basescan.org/token/0x16f93ebc5320c89efc8701577efe49d14a276a06",
-      "https://etherscan.io/token/0x16f93ebc5320c89efc8701577efe49d14a276a06",
+      "https://tetradg.com/supported-blockchains/",
+      "https://explore.tempo.xyz/address/0x20c000000000000000000000d65b4808c85dbb81?tab=token",
     ],
-    reason: "CAD Digital (CADD, DefiLlama 387) supply fell from 17.93M to 6.24M CADD: totalSupply() reads 5,301,105.03 at Base block 66480549 and 942,038.10 at Ethereum block 26565035, matching the list. peggedCAD fell from $16,042,762.22 (2026-12-04) to $7,791,627.45 (2026-12-05).",
+    reason: "DefiLlama added Tempo and Solana to CAD Digital (387) on Dec 9. Tempo totalSupply() at block 53418929 matched 23,659,873.48 CADD on Dec 12. The five CAD list rows sum to $22,023,779.99 vs the Dec 8 accepted $7,565,234.",
   },
 ];
 

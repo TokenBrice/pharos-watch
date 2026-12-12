@@ -177,9 +177,9 @@ describe("stablecoin chart continuity", () => {
       nextUniverse: CORE_STABLECOIN_AGGREGATE_UNIVERSE,
       nowSec: review.reviewedAt,
     };
-    const previous = points(60, NOW - 60 * DAY, { peggedUSD: 100, peggedCAD: 16_042_762.22 });
-    const next = points(61, NOW - 60 * DAY, { peggedUSD: 101, peggedCAD: 7_798_805.11 });
-    const drift = { code: "bucket-value-drift", bucket: "peggedCAD", previous: 16_042_762.22, next: 7_798_805.11 };
+    const previous = points(60, NOW - 60 * DAY, { peggedUSD: 100, peggedCAD: 7_565_234 });
+    const next = points(61, NOW - 60 * DAY, { peggedUSD: 101, peggedCAD: 22_023_780 });
+    const drift = { code: "bucket-value-drift", bucket: "peggedCAD", previous: 7_565_234, next: 22_023_780 };
     expect(assessStablecoinChartContinuityWithCutover(previous, next, options)).toEqual({
       blockingFindings: [],
       acceptedCutoverFindings: [],

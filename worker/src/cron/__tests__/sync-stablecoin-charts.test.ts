@@ -705,10 +705,10 @@ describe("syncStablecoinCharts", () => {
   });
 
   it("quarantines unreviewed CAD drift, preserves the cache for damaged candidates and releases it on re-baseline", async () => {
-    const nowSec = Date.UTC(2026, 11, 5, 17) / 1000;
-    const chartDate = Date.UTC(2026, 11, 5) / 1000;
-    const previousUsd = 16_042_762.22;
-    const baselineUsd = 7_791_627.45;
+    const nowSec = Date.UTC(2026, 11, 12, 4) / 1000;
+    const chartDate = Date.UTC(2026, 11, 12) / 1000;
+    const previousUsd = 7_565_234;
+    const baselineUsd = 22_023_779.99;
     const rebaselineDrift = ["bucket-value-drift", previousUsd, baselineUsd, "peggedCAD"];
     const previousPoints = makeRawChartPoints(120, chartDate).map((point) => ({
       date: point.date,
