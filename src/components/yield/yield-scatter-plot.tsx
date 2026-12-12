@@ -215,7 +215,6 @@ interface LogoScatterShapeProps {
   emphasized?: boolean;
   compact?: boolean;
   onActivate?: (id: string) => void;
-  onHoverRow?: (id: string | null) => void;
   idPrefix?: string;
 }
 
@@ -234,7 +233,6 @@ function LogoScatterPoint({
   emphasized = false,
   compact = false,
   onActivate,
-  onHoverRow,
   idPrefix = "yield-logo",
 }: LogoScatterShapeProps) {
   if (typeof cx !== "number" || typeof cy !== "number" || !payload) return null;
@@ -279,11 +277,10 @@ function LogoScatterPoint({
         className: "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
       })}
       onFocus={interactive ? (event) => {
-        // Recharts otherwise reactivates its own keyboard index on descendant focus.
+        // Keep keyboard focus on this SVG node. Propagating focus to Recharts
+        // or switching the hovered table row can remount the marker.
         event.stopPropagation();
-        onHoverRow?.(payload.id);
       } : undefined}
-      onBlur={interactive ? () => onHoverRow?.(null) : undefined}
       onKeyDown={interactive ? (event) => {
         if (event.key !== "Enter" && event.key !== " ") return;
         event.preventDefault();
@@ -622,12 +619,11 @@ export function YieldScatterPlot({
         {...props}
         compact={compactMarker}
         onActivate={onSelectRow ? activatePoint : undefined}
-        onHoverRow={onHoverRow}
         emphasized={highlightedRowId !== null && props.payload?.id === highlightedRowId}
         idPrefix={logoIdPrefix}
       />
     ),
-    [activatePoint, compactMarker, highlightedRowId, logoIdPrefix, onHoverRow, onSelectRow],
+    [activatePoint, compactMarker, highlightedRowId, logoIdPrefix, onSelectRow],
   );
 
   const renderActiveLogoMarker = useCallback(
@@ -636,12 +632,11 @@ export function YieldScatterPlot({
         {...props}
         compact={compactMarker}
         onActivate={onSelectRow ? activatePoint : undefined}
-        onHoverRow={onHoverRow}
         emphasized
         idPrefix={logoIdPrefix}
       />
     ),
-    [activatePoint, compactMarker, logoIdPrefix, onHoverRow, onSelectRow],
+    [activatePoint, compactMarker, logoIdPrefix, onSelectRow],
   );
 
   const handleScatterClick = useCallback(

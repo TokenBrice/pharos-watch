@@ -246,6 +246,7 @@ describe("StablecoinDetailClient", () => {
     const el = () => detailEl(glo, { exploreNextContent: EXPLORE }), { container: c, rerender } = render(el());
     for (const id of ["liquidity", "chart", "distribution", "dex-liquidity", "history", "coin-timeline", "explore", "explore-next", "explore-next-heading"]) expect(qa(c, `#${id}`)).toHaveLength(1);
     const dex = q(c, "#dex-liquidity")!;
+    expect(dex.className).toContain("--pharos-scrollspy-offset");
     expect(q(dex, "[data-lazy-section]")).toBeTruthy();
     expect(screen.getAllByTestId("price-transparency-card")).toHaveLength(1);
     near = true;
