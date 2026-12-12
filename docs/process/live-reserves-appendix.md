@@ -372,6 +372,8 @@ Ripple groups RLUSD reports by archive year. Discovery reads explicit month-day-
 
 ### Regional and issuer report manifests
 
+AUDM uses the signed monthly PDF for both Westpac cash and supply by chain. The transparency page locates the report, but its summary can disagree with the table. A replacement at the same URL requires a fresh byte check and review of both columns, even when the period is unchanged. The quarterly agreed-upon procedures cover a separate period. Date-only monthly reports retain the profile's end-of-day AEST convention.
+
 AUDD AUP, AUDM issuer/AUP and BRLV signer credentials provide no independent opinion; hash-pinned reconciliation stays static-validated/issuer-attested. USDGO examined scope beats issuer cross-checks; the issuer `assets[]` cross-check withholds itself on an unknown, duplicate, missing or negative row. Self-custodied BUIDL is not historical wallet replay. Visual examiner/financial rows are exact-artifact-bound; new bytes need new review. FIDD negative liabilities are not positive asset rows; BRLA corporate repos are not sovereign. FDUSD dates from the reporting filename, and AUSD mirror aliases must preserve exact identity. SBC examiner-data limitations/rounding remain manifest-owned.
 
 CADD uses the month-end date from the index label for discovery and pins the examined date to the exact reviewed PDF URL when those dates differ. Gemini keeps the Contentful index key separate from the examined instant used for freshness. The AUDX index can retry one HTTP 429 after the first body is handled, with a three-second Retry-After cap and the original attempt deadline.
