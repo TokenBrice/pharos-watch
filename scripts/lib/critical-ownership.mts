@@ -30,6 +30,9 @@ export const ISOLATED_NODE_TESTS = [
   // loads the map builder first; under isolate:false a sibling map suite that
   // already imported the builder leaves the real browser in place.
   "scripts/__tests__/build-safety-score-map-key.test.ts",
+  // The release rehearsal can cache pages-release-data before this suite
+  // mocks child_process, letting fixture calls reach the real gh and tar.
+  "scripts/__tests__/pages-artifact-lane.test.ts",
   "scripts/__tests__/remote-d1.test.ts",
   // Its vi.mock of collectChangedFiles only applies when this file loads the
   // runner first; under isolate:false a sibling suite that already imported
