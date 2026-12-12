@@ -54,6 +54,13 @@ export function LiquidityOverview() {
           zero capacity. Carried spots cannot manufacture current output value.
         </p>
         <p>
+          Liquidity v7.67 checks staged reports for blocked venues before combining them. A valid observation within
+          the 14-day retention window can exclude the same pool across sources. Balancer v3 requires an exact
+          pool address and matching chain. This also excludes Ethereum’s paused Balancer v3 Vault. Beets on Sonic and Balancer v2
+          remain eligible. TVL comparisons
+          start a new period so the correction does not look like a withdrawal.
+        </p>
+        <p>
           Liquidity v7.66 onboards Elysium (chain 99901) to direct Aero Slipstream and basic factory enumeration over
           a keyless state-only RPC alongside Circle&apos;s canonical Orbit-bridged USDC
           deployment, with CoinGecko Onchain, GeckoTerminal, and DexScreener network mappings for volume refresh and
@@ -84,9 +91,9 @@ export function LiquidityOverview() {
           Quotes are still judged at their own clocks, and the 30-minute mark budget is unchanged.
         </p>
         <p>
-          Liquidity v7.62 stops counting Balancer v3 pools on chains where the Balancer winddown paused the v3 Vault
+          Liquidity v7.62 added Balancer v3 venues to the blocklist on chains where the winddown paused the v3 Vault
           (Arbitrum, Avalanche, Base, Gnosis, HyperEVM, Monad, Optimism and Plasma), because swaps there revert even
-          though indexers still report reserves. Ethereum v3, Beets on Sonic and Balancer v2 pools stay admitted. The
+          though indexers still report reserves. The
           offline Balancer API is retired as a direct source. TVL trends start a new comparison epoch so the removal is not
           read as a market move.
         </p>

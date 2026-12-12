@@ -13,7 +13,7 @@ import {
   stagedPoolConfidence,
   stagedPoolMaturityDays,
 } from "../dex-discovery/types";
-import { DEX_PRICE_OBSERVATION_MIN_TVL_USD } from "../../lib/dex-cron-constants";
+import { DEX_PRICE_OBSERVATION_MIN_TVL_USD, isBlockedDexId } from "../../lib/dex-cron-constants";
 import { DIRECT_API_POOL_MIN_TVL_USD } from "../../lib/dex-api-pool-shaping";
 import { QUALITY_MULTIPLIERS, STAGED_POOL_PRICE_MAX_AGE_HOURS } from "../../lib/dex-cron-constants";
 import { coerceFiniteNumber, readRecord } from "@shared/lib/type-guards";
@@ -85,6 +85,7 @@ export interface StagedPoolRow {
 
 export type StagedPoolSkipReason =
   | "future_observation"
+  | "blocked_dex"
   | "malformed_identity"
   | "invalid_tvl"
   | "invalid_price"
@@ -405,6 +406,31 @@ function hasInvalidTvl(stagedPool: StagedPool): boolean {
   );
 }
 
+function hasInvalidPrice(pool: StagedPool, references?: PriceValidationReferences): boolean {
+  return pool.priceUsd != null && pool.priceUsd > 0 &&
+    !isPlausibleDexObservationPrice(pool.stablecoinId, pool.priceUsd, references);
+}
+
+// The label rejects its own observation. Require a physical identity before
+// letting it suppress a different provider's report of the same pool.
+function identifiesBlockedPool(pool: StagedPool, label: string | null): boolean {
+  if (!label || !isBlockedDexId(label)) return false;
+  const slug = label.trim().toLowerCase();
+  const chain = canonicalExitRouteChain(pool.chain);
+  const address = pool.poolId.slice(chain.length + 1);
+  if (slug === "near-intents") return chain === "near" && address === "intents.near";
+  if (slug.startsWith("balancer-v3-") && slug !== `balancer-v3-${chain}`) return false;
+  return CHAIN_META[chain]?.type === "evm" && canonicalEvmAddress(address, { allowZero: false }) !== null;
+}
+
+function removeBlockedRows<T>(rows: T[], blocked: (row: T) => boolean): void {
+  let kept = 0;
+  for (const row of rows) {
+    if (!blocked(row)) rows[kept++] = row;
+  }
+  rows.length = kept;
+}
+
 function buildStagedPoolEntry(stagedPool: StagedPool, nowSec: number): StagedPoolEntry {
   const profile = resolveStagedPoolProfile(stagedPool);
   // Orderbook ids retain their prefix so downstream exact-key detection can
@@ -592,10 +618,6 @@ export async function mergeStagedPools(
   deadPoolUnindexedChainSkips: DeadPoolUnindexedChainSkips;
   untrackedCounterpartyPoolKeys: Set<string>;
 }> {
-  // Backfilled registry rows must retain their original clocks and provenance.
-  const stagedWriteback = buildStagedPoolWriteback(metrics, syncStartSec);
-  const observedThisRun = captureObservedPoolPrices({ metrics, priceObservations: livePriceObservations }, syncStartSec);
-  const unreadLivePools = registerRetainedPoolExactStablecoins(knownPoolIndex, metrics);
   const result = await runWithOverloadRetry(
     () =>
       db
@@ -634,6 +656,7 @@ export async function mergeStagedPools(
   const supersededLegacyLowercaseRows = collectSupersededLegacyLowercaseRows(rows, registryEvaluatedAtSec);
   const stagedIdentityCountsByStablecoin = new Map<string, StagedPoolIdentityCounts>();
   const observations: StagedPool[] = [];
+  const blockedPoolIds = new Set<string>();
 
   for (let rowIndex = 0; rowIndex < rows.length; rowIndex++) {
     const row = rows[rowIndex];
@@ -650,14 +673,30 @@ export async function mergeStagedPools(
       continue;
     }
     const stagedPool = toStagedPool(row);
-    if (!stagedPool.poolId || !stagedPool.stablecoinId || hasUnreviewedPoolIdentity(stagedPool)) {
+    if (!stagedPool.poolId || !stagedPool.stablecoinId?.trim() || hasUnreviewedPoolIdentity(stagedPool)) {
       skippedCount++;
       incrementSkipDimension(skipDimensions, "malformed_identity", row);
       continue;
     }
+    const ticker = stagedPool.source === "cg_tickers";
+    if (!ticker && hasInvalidTvl(stagedPool)) {
+      skippedCount++;
+      incrementSkipDimension(skipDimensions, "invalid_tvl", stagedPool, { threshold: STAGED_POOL_MAX_TVL_USD });
+      continue;
+    }
+    if (isBlockedDexId(stagedPool.dexId) || isBlockedDexId(stagedPool.protocol)) {
+      const ageHours = (registryEvaluatedAtSec - stagedPool.refreshedAt) / 3600;
+      if (!ticker && stagedPoolConfidence(ageHours) > 0 && !hasInvalidPrice(stagedPool, references) &&
+        (identifiesBlockedPool(stagedPool, stagedPool.dexId) || identifiesBlockedPool(stagedPool, stagedPool.protocol))) {
+        blockedPoolIds.add(stagedPool.poolId);
+      }
+      skippedCount++;
+      incrementSkipDimension(skipDimensions, "blocked_dex", stagedPool);
+      continue;
+    }
     // Tickers are price-only, including pre-cutover rows with synthetic TVL.
     // Never enter the pool resolver, volume totals, caps, coverage or routes.
-    if (stagedPool.source === "cg_tickers") {
+    if (ticker) {
       if (registryEvaluatedAtSec - stagedPool.refreshedAt <= STAGED_POOL_PRICE_MAX_AGE_HOURS * 3600) {
         const priceEvidence = buildCgTickerPriceObservations(stagedPool.stablecoinId, [{
           exchangeId: stagedPool.dexId ?? stagedPool.protocol,
@@ -674,14 +713,35 @@ export async function mergeStagedPools(
       }
       continue;
     }
-    if (hasInvalidTvl(stagedPool)) {
-      skippedCount++;
-      incrementSkipDimension(skipDimensions, "invalid_tvl", stagedPool, { threshold: STAGED_POOL_MAX_TVL_USD });
-      continue;
-    }
     observations.push(stagedPool);
   }
   rows.length = 0;
+  // A higher-trust alias can hide the blocked slug. Match only the same chain-scoped ID, across assets and sources.
+  if (blockedPoolIds.size) {
+    removeBlockedRows(observations, (pool) => {
+      if (!blockedPoolIds.has(pool.poolId)) return false;
+      skippedCount++;
+      incrementSkipDimension(skipDimensions, "blocked_dex", pool);
+      return true;
+    });
+    for (const [id, graph] of metrics) {
+      const before = graph.pools.length;
+      if (!before) continue;
+      removeBlockedRows(graph.pools, (pool) => blockedPoolIds.has(canonicalExitRouteScopedKey(pool.chain, pool.poolId)));
+      if (fallbackCounters) fallbackCounters.retainedExclusionBlockedDex += before - graph.pools.length;
+      if (!graph.pools.length) metrics.delete(id);
+    }
+    for (const [id, prices] of livePriceObservations ?? []) {
+      if (!prices.length) continue;
+      removeBlockedRows(prices, (price) =>
+        !!price.poolKey && blockedPoolIds.has(canonicalExitRouteScopedKey(price.chain, price.poolKey)));
+      if (!prices.length) livePriceObservations?.delete(id);
+    }
+  }
+  // Backfilled registry rows must retain their original clocks and provenance.
+  const stagedWriteback = buildStagedPoolWriteback(metrics, syncStartSec);
+  const observedThisRun = captureObservedPoolPrices({ metrics, priceObservations: livePriceObservations }, syncStartSec);
+  const unreadLivePools = registerRetainedPoolExactStablecoins(knownPoolIndex, metrics);
   const tradeIndexedChains = collectTradeIndexedChains(observations, registryEvaluatedAtSec);
   const views: Array<RegistryPoolView | undefined> = resolveRegistryPools(observations, registryEvaluatedAtSec);
   observations.length = 0;
@@ -755,11 +815,7 @@ export async function mergeStagedPools(
     }
 
     const adjustedTvl = (stagedPool.tvlUsd ?? 0) * confidence;
-    if (
-      stagedPool.priceUsd != null &&
-      stagedPool.priceUsd > 0 &&
-      !isPlausibleDexObservationPrice(stagedPool.stablecoinId, stagedPool.priceUsd, references)
-    ) {
+    if (hasInvalidPrice(stagedPool, references)) {
       if (crossSourcePrice) {
         // Only the fallback provider's price failed peg-aware sanity. Drop that
         // price and keep the independently selected value row instead of letting
