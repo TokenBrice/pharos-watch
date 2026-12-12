@@ -101,6 +101,7 @@ describe("liquidity page model", () => {
     expect(model.leaderboardRows.map((row) => row.meta.id)).toEqual([usdScored.id]);
     expect(model.unobservedRows).toEqual([]);
     expect(model.summaryStats).toMatchObject({
+      totalTracked: ACTIVE_STABLECOINS.length,
       totalTvl: 999,
       totalTvlUnavailableReason: null,
       totalVol: 111,

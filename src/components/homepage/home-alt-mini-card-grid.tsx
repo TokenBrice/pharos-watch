@@ -43,6 +43,7 @@ import {
   type ConditionBand,
   DEPEG_DIRECTION_CLASSES,
   DIRECTION_TONE_CLASSES,
+  OPEN_INCIDENT_EVIDENCE_LABELS,
   PEG_DEVIATION_TONE_CLASSES,
   PSI_BAND_CLASSES,
 } from "@shared/lib/classification";
@@ -252,16 +253,12 @@ function MobilePulseKpiGrid(): React.JSX.Element {
                   <span className={activeDepegState.lead.bps < 0 ? DEPEG_DIRECTION_CLASSES.below.text : DEPEG_DIRECTION_CLASSES.above.text}>
                     {activeDepegState.lead.bps < 0 ? "↓" : "↑"}{Math.abs(Math.round(activeDepegState.lead.bps))} bps
                   </span>
-                  {openIncidents !== undefined ? (
-                    isNearParUnconfirmedOpenIncident(
-                      activeDepegState.lead.evidence,
-                      activeDepegState.lead.bps,
-                      activeDepegState.lead.pegCurrency,
-                    ) ? (
-                      <span className="text-muted-foreground"> · Near par</span>
-                    ) : activeDepegState.lead.evidence === "unconfirmed" ? (
-                      <span className="text-muted-foreground"> · Unconfirmed</span>
-                    ) : null
+                  {openIncidents !== undefined && isNearParUnconfirmedOpenIncident(
+                    activeDepegState.lead.evidence,
+                    activeDepegState.lead.bps,
+                    activeDepegState.lead.pegCurrency,
+                  ) ? (
+                    <span className="text-muted-foreground"> · Near par</span>
                   ) : null}
                 </>
               ) : (
@@ -276,6 +273,9 @@ function MobilePulseKpiGrid(): React.JSX.Element {
             "Confirmed incidents"
           )
         }
+        extra={activeCount !== null && activeCount > 0 && openIncidents !== undefined && activeDepegState.lead?.evidence === "unconfirmed" ? (
+          <span className="block text-2xs text-muted-foreground">{OPEN_INCIDENT_EVIDENCE_LABELS.unconfirmed}</span>
+        ) : null}
       />
 
       <MobilePulseTile

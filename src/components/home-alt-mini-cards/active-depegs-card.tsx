@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { CoinCell } from "@/components/home-alt-mini-cards/coin-cell";
 import { PulseCard } from "@/components/home-alt-mini-cards/pulse-card-header";
+import { OpenIncidentDetail } from "@/components/depeg/open-incident-detail";
 import { UniverseChip } from "@/components/universe-chip";
 import { RailHeroFigureTransition } from "@/components/view-transitions";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -23,7 +24,6 @@ import { ACTIVE_STABLECOIN_ID_SET } from "@/lib/stablecoin-static-data";
 import {
   classifyOpenIncidentCoverage,
   classifyOpenIncidentTier,
-  isNearParUnconfirmedOpenIncident,
   partitionActiveDepegRows,
   selectActiveDepegCoins,
 } from "@shared/lib/active-depegs";
@@ -65,7 +65,6 @@ interface ActiveRow {
 
 interface DdrCall {
   label: string;
-  title: string;
   accent: string;
 }
 
@@ -110,12 +109,12 @@ export function ActiveDepegsCard(): React.JSX.Element {
       const eventKey = `${row.stablecoinId}:${row.live.currentEventId}`;
       if (isCurrentForecast(row)) {
         const meta = getTierMeta(getResolution(row).tier, getTierVocabulary(row));
-        const call = { label: meta.short, title: meta.label, accent: meta.accent };
+        const call = { label: meta.label, accent: meta.accent };
         byCoinEvent.set(eventKey, call);
         byCoin.set(row.stablecoinId, call);
       } else if (row.prediction.state === "pending_lock") {
         const label = DEPEG_PENDING_STATE_LABELS.ddrLock;
-        const call = { label, title: label, accent: "" };
+        const call = { label, accent: "" };
         if (!byCoinEvent.has(eventKey)) byCoinEvent.set(eventKey, call);
         if (!byCoin.has(row.stablecoinId)) byCoin.set(row.stablecoinId, call);
       }
@@ -372,14 +371,6 @@ function DepegRow({
       ? DEPEG_DIRECTION_CLASSES.below.text : DEPEG_DIRECTION_CLASSES.above.text;
   const isNew = row.ageSec != null && row.ageSec <= WEEK_SECONDS;
   const evidenceLabel = hasSidecar ? OPEN_INCIDENT_EVIDENCE_LABELS[row.evidence] : undefined;
-  const isNearParUnconfirmed = hasSidecar && isNearParUnconfirmedOpenIncident(row.evidence, row.bps, row.pegCurrency);
-  const evidenceQualifier = !hasSidecar
-    ? null
-    : isNearParUnconfirmed
-      ? "Near par"
-      : row.evidence === "unconfirmed" && row.bps != null
-        ? "Unconfirmed"
-        : null;
   return (
     <li>
       <Link
@@ -407,7 +398,6 @@ function DepegRow({
               {OPEN_INCIDENT_TIER_BADGES.escalating.short}
             </span>
           ) : null}
-          {evidenceLabel ? <span className="sr-only">{`, ${evidenceLabel}`}</span> : null}
         </span>
         <span
           className={`shrink-0 font-semibold pharos-numeric ${colorClass}`}
@@ -417,26 +407,10 @@ function DepegRow({
             <><span aria-hidden="true" className="mr-0.5">{below ? "↓" : "↑"}</span>{Math.abs(Math.round(row.bps))} bps</>
           )}
         </span>
-        {/* Second line: DDR verdict, market cap, incident age, and unconfirmed qualifier; unavailable stays named. */}
-        <span className="col-span-2 col-start-2 truncate text-2xs text-muted-foreground">
-          {row.verdict ? (
-            <>
-              <span className={cn("font-sans font-semibold", row.verdict.accent)} title={row.verdict.title}>
-                <span className="sr-only">DDR: </span>
-                {row.verdict.label}
-              </span>
-              {" · "}
-            </>
-          ) : null}
-          <span>{row.marketCapUsd != null ? `${formatCompactUsdShort(row.marketCapUsd)} mkt cap` : "Market cap unavailable"}</span>
-          {" · "}
-          <span>{row.ageSec != null ? formatElapsedSeconds(row.ageSec) : "Age unavailable"}</span>
-          {evidenceQualifier ? (
-            <>
-              {" · "}
-              <span>{evidenceQualifier}</span>
-            </>
-          ) : null}
+        <span className="col-span-2 col-start-2 flex flex-wrap items-baseline gap-x-2 font-sans text-2xs text-muted-foreground">
+          <OpenIncidentDetail row={row} evidenceLabel={evidenceLabel} verdict={row.verdict} />
+          <span className="pharos-numeric">{row.marketCapUsd != null ? `${formatCompactUsdShort(row.marketCapUsd)} mkt cap` : "Market cap unavailable"}</span>
+          <span className="pharos-numeric">{row.ageSec != null ? formatElapsedSeconds(row.ageSec) : "Age unavailable"}</span>
         </span>
       </Link>
     </li>

@@ -19,7 +19,7 @@ const FREEZEWATCH_FAQ_ITEMS = [
   {
     question: "What does FreezeWatch track?",
     answer:
-      "FreezeWatch logs on-chain address freezes, releases, and token wipes emitted by supported stablecoin contracts, and classifies active tracked stablecoins by whether their contracts or backing carry freeze controls.",
+      "FreezeWatch logs on-chain address freezes, releases, and token wipes emitted by supported stablecoin contracts. It classifies active stablecoins and tokenized funds by whether their contracts or backing carry freeze controls.",
   },
   {
     question: "What is the difference between Direct freeze, Upstream exposure, Possible controls, and Unfreezable?",

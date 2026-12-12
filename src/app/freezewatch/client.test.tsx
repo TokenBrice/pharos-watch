@@ -297,7 +297,9 @@ describe("FreezeWatchClient", () => {
     expect(stat?.textContent).toContain("—");
     expect(stat?.textContent).not.toContain("$0");
     // Registry counts stay visible.
-    expect(screen.getByText(/coins classified/)).toBeTruthy();
+    const chip = screen.getByRole("button", { name: `Universe: Active assets, ${CLIENT_ACTIVE_STABLECOINS.length} classified. What this counts` });
+    fireEvent.click(chip);
+    expect(screen.getByText(/includes .* stablecoins and .* tokenized funds/)).toBeTruthy();
   });
 
   it("keeps the support widgets out of the unavailable state when the support query answers", () => {

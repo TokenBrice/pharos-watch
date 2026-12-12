@@ -146,7 +146,7 @@ export default function FreezeWatchClient({
   const freezableSummary = computeFreezableSummary(blacklistStatusBuckets);
   const { freezableMarketCap, freezableCount, freezableShare } = freezableSummary;
   const supplyAvailable = freezableSummary.coverage !== "unavailable";
-  // Every active coin with a freeze-control bucket: the hero's coin denominator.
+  // Every active asset with a freeze-control bucket, including tokenized funds.
   const classifiedCount = freezableSummary.registryCount;
 
   const ledgerRef = useRef<HTMLElement>(null);
@@ -281,7 +281,7 @@ export default function FreezeWatchClient({
             }
             universe={
               heroUnavailable || heroLoading ? null : (
-                <UniverseChip universe="active" value={`${classifiedCount} coins classified`} />
+                <UniverseChip universe="activeAssets" value={`${classifiedCount} classified`} />
               )
             }
             sub={
@@ -292,7 +292,7 @@ export default function FreezeWatchClient({
                   loading={heroLoading && !heroUnavailable}
                 />
                 <HeroStat
-                  label="Freeze-exposed coins"
+                  label="Freeze-exposed assets"
                   value={heroUnavailable ? "—" : `${freezableCount} / ${classifiedCount}`}
                   loading={heroLoading && !heroUnavailable}
                 />

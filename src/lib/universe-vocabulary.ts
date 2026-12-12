@@ -7,6 +7,8 @@ import {
 } from "@/lib/stablecoin-static-data";
 import { PSI_HISTORICAL_ASSETS } from "@shared/lib/psi-historical-assets";
 
+const ACTIVE_STABLECOINS_EXCLUDING_FUNDS = ACTIVE_STABLECOIN_COUNT - ACTIVE_TOKENIZED_FUND_COUNT;
+
 /**
  * One vocabulary for the asset sets ("universes") a headline figure is computed
  * over. Pages name the universe under each hero KPI with `UniverseChip` so a
@@ -26,7 +28,13 @@ export const UNIVERSES = {
     label: "Active",
     definition:
       "Every live stablecoin Pharos monitors: core stablecoins, tracked variants, and review-hold coins. Tokenized funds are tracked separately and excluded.",
-    count: ACTIVE_STABLECOIN_COUNT - ACTIVE_TOKENIZED_FUND_COUNT,
+    count: ACTIVE_STABLECOINS_EXCLUDING_FUNDS,
+  },
+  activeAssets: {
+    label: "Active assets",
+    definition:
+      `The active registry includes ${ACTIVE_STABLECOINS_EXCLUDING_FUNDS} stablecoins and ${ACTIVE_TOKENIZED_FUND_COUNT} tokenized funds. The stablecoin count includes variants and review-hold listings.`,
+    count: ACTIVE_STABLECOIN_COUNT,
   },
   core: {
     label: "Core",

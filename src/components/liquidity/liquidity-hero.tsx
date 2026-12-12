@@ -43,7 +43,7 @@ export function LiquidityHero({
       ? stats.median7dChange!
       : null;
   const changeDetail = useMedianFallback
-    ? `median across ${(stats.change7dCoinCount ?? 0).toLocaleString("en-US")} coins`
+    ? `median across ${(stats.change7dCoinCount ?? 0).toLocaleString("en-US")} assets`
     : change != null && Number.isFinite(change) && stats.agg7dChangeBasis === "global"
       ? "global deduped TVL"
       : change === null && (stats.change7dCoinCount ?? 0) === 0
@@ -61,8 +61,8 @@ export function LiquidityHero({
       ? stats.aggDepthToMcapObservedCount != null && stats.aggDepthToMcapObservedCount < stats.withLiquidity
         ? `${stats.aggDepthToMcapObservedCount.toLocaleString("en-US")} of ${stats.withLiquidity.toLocaleString("en-US")} with supply`
         : stats.aggDepthToMcapObservedCount != null
-          ? `across ${stats.aggDepthToMcapObservedCount.toLocaleString("en-US")} coins`
-          : "per-coin DEX TVL / circulating supply"
+          ? `across ${stats.aggDepthToMcapObservedCount.toLocaleString("en-US")} assets`
+          : "per-asset DEX TVL / circulating supply"
       : undefined;
 
   return (
@@ -75,14 +75,14 @@ export function LiquidityHero({
       status={status}
       universe={
         <UniverseChip
-          universe="active"
+          universe="activeAssets"
           value={`${stats.withLiquidity.toLocaleString("en-US")} of ${stats.totalTracked.toLocaleString("en-US")} observed on DEX`}
         />
       }
       sub={
         <div className="divide-y divide-border/50">
           <HeroMetricRow
-            label="7d change, coins with 7d history"
+            label="7d change, assets with 7d history"
             value={
               displayChange == null ? (
                 <span className="text-muted-foreground">—</span>

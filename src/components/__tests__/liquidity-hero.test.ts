@@ -59,7 +59,7 @@ describe("LiquidityHero", () => {
       stats: makeStats({ agg7dChange: Number.NaN }),
       liquidityMap: { [DEX_GLOBAL_KEY]: TAIL_GLOBAL },
     }));
-    const label = screen.getByText("7d change, coins with 7d history");
+    const label = screen.getByText("7d change, assets with 7d history");
     expect(label.parentElement?.textContent).toContain("—");
     expect(label.parentElement?.textContent).not.toMatch(/NaN/);
   });
@@ -86,7 +86,7 @@ describe("LiquidityHero", () => {
 
     const hero = screen.getByRole("group", { name: "Secondary exit depth" });
     expect(within(hero).getByText(formatCurrency(10_000))).toBeTruthy();
-    expect(within(hero).getByText("4 of 6 observed on DEX")).toBeTruthy();
+    expect(within(hero).getByRole("button", { name: /Universe: Active assets, 4 of 6 observed on DEX/ })).toBeTruthy();
     expect(within(hero).getByText("3 rated · 1 NR")).toBeTruthy();
     const instrument = screen.getByTestId("exit-route-instrument");
     expect(instrument.getAttribute("role")).toBe("group");
@@ -191,7 +191,7 @@ describe("LiquidityHero", () => {
 
   it("labels the 7d change with its basis and keeps the arrow neutral", () => {
     render(createElement(LiquidityHero, { stats: makeStats({ agg7dChange: -2.4 }), liquidityMap: {} }));
-    const row = screen.getByText("7d change, coins with 7d history").parentElement as HTMLElement;
+    const row = screen.getByText("7d change, assets with 7d history").parentElement as HTMLElement;
     expect(row.textContent).toContain("↓2.4%");
     expect(row.innerHTML).not.toMatch(/text-(red|green|emerald)/);
   });
@@ -210,8 +210,8 @@ describe("LiquidityHero", () => {
       onRouteFilterChange,
     }));
 
-    expect(screen.getByText("7d change, coins with 7d history").parentElement?.textContent).toContain("↑3.2%");
-    expect(screen.getByText("7d change, coins with 7d history").parentElement?.textContent).toContain("median across 42 coins");
+    expect(screen.getByText("7d change, assets with 7d history").parentElement?.textContent).toContain("↑3.2%");
+    expect(screen.getByText("7d change, assets with 7d history").parentElement?.textContent).toContain("median across 42 assets");
     expect(screen.getByText("Depth / MCap").parentElement?.textContent).toContain("8.4%");
     expect(screen.getByText("Depth / MCap").parentElement?.textContent).toContain("deduped DEX TVL / circulating supply");
     expect(screen.getByTestId("exit-route-dashed-key").textContent).toContain("< 70%");

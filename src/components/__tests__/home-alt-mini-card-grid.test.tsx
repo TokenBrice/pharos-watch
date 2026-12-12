@@ -149,10 +149,10 @@ describe("HomeAltMiniCardGrid locked layout (Q6/Q7)", () => {
     hookState.stablecoins = { data: { peggedAssets: [makeMovedCoin("usdc-circle", "USDC", 500e6, 500e6), makeMovedCoin("usdt-tether", "USDT", 10e6, 10e6), makeMovedCoin("dai-makerdao", "DAI", 900e6, 900e6)] }, isLoading: false, error: null, dataUpdatedAt: now * 1000, meta: { updatedAt: now } };
     set([c("usdc-circle", "USDC", -10), c("usdt-tether", "USDT", -50.4), c("dai-makerdao", "DAI", -2500)], { "usdc-circle": s(1, 2), "usdt-tether": s(2, 3), "dai-makerdao": s(3, 60) });
     const v = renderWithClient(<HomeAltMiniCardGrid />);
-    expect(tile()).toMatch(/3· 2 recent.*USDT ↓50 bps · Unconfirmed/);
+    expect(tile()).toMatch(/3· 2 recent.*USDT ↓50 bps.*Recovery unconfirmed/);
     set([c("dai-makerdao", "DAI", -2500)], { "dai-makerdao": s(3, 60) });
     v.rerender(<QueryClientProvider client={v.client}><HomeAltMiniCardGrid /></QueryClientProvider>);
-    expect(tile()).toMatch(/1· all >30d.*>30d · DAI ↓2500 bps · Unconfirmed/);
+    expect(tile()).toMatch(/1· all >30d.*>30d · DAI ↓2500 bps.*Recovery unconfirmed/);
     const tFx = FX_REOPEN_QUOTE_AT + 7_141;
     hookState.peg = { data: { coins: [{ id: "eurc-circle", symbol: "EURC", pegCurrency: "EUR", activeDepeg: true, priceObservedAt: FX_REOPEN_QUOTE_AT, ...makeFxCurrentPeg("admitted", 25, FX_REOPEN_QUOTE_AT) }], summary: { activeDepegCount: 1, coinsAtPeg: 0, totalTracked: 1, medianDeviationBps: 25 }, openIncidents: { "eurc-circle": { eventId: 9, startedAt: tFx - 2 * D, escalatedAt: null, coverage: null } }, openIncidentsAsOfSec: tFx }, isLoading: false, error: null };
     v.rerender(<QueryClientProvider client={v.client}><HomeAltMiniCardGrid /></QueryClientProvider>);
