@@ -323,7 +323,7 @@ describe("stablecoin detail view-model builder", () => {
 
   it("projects raw market/peg inputs into the ready hero and leaves Supply trends unavailable without native history", () => {
     const vm = ready({ asset: { price: 0.98, ...caps(USD, 200, 250, 100, 0) }, nativeSupply: ns(150, 160, 0), queries: { pegSummary: { data: { coins: [pegCoin({ pegScore: 45, eventCount: 2 })] } as PegSummaryResponse }, reportCards: { data: { cards: [v9({ id: USDT, grade: "B+", score: 79 })] } as never } } });
-    expect([vm.mcap, vm.hero.market.supply, vm.hero.market.prevDayTrendClass, vm.hero.passportItems.find((i) => i.key === "record")?.value]).toEqual([200, 200 / 0.98, DIRECTION_TONE_CLASSES.down, "2 incidents"]);
+    expect([vm.mcap, vm.hero.market.supply, vm.hero.market.prevDayTrendClass, vm.hero.passportItems.find((i) => i.key === "record")?.value]).toEqual([200, 200 / 0.98, DIRECTION_TONE_CLASSES.down, "2 incidents in score window"]);
     expect(vm.hero.market.supplyTrend).toMatchObject({ current: 150, safePrevWeek: 160, safePrevMonth: null, hasPrevMonth: false, prevWeekTrendClass: DIRECTION_TONE_CLASSES.down });
     const pegM = vm.hero.tertiaryMetrics.find((m) => m.key === "peg-score")?.display;
     expect(pegM?.value).toBe("45");
