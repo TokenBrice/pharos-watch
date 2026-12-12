@@ -2927,7 +2927,7 @@ CREATE INDEX IF NOT EXISTS idx_site_data_request_stats_delivery
 CREATE INDEX IF NOT EXISTS idx_site_data_request_stats_route
   ON site_data_request_stats(route_key, bucket_start);
 
-CREATE INDEX IF NOT EXISTS idx_stability_index_computed_at ON stability_index(computed_at);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_stability_index_computed_at ON stability_index(computed_at);
 
 CREATE INDEX IF NOT EXISTS idx_staging_coin ON dex_pool_staging(stablecoin_id);
 

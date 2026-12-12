@@ -9,6 +9,7 @@
 - **Intended only for fresh databases.** Existing databases must already record the exact filename `0000_baseline.sql` before using the squashed tree.
 - D1's migration runner selects unapplied migrations by exact filename membership in its ledger. Applied 0001–0227 filenames do not make it skip `0000_baseline.sql`. Before any apply to an existing target, verify that exact ledger row and no pending baseline with the [baseline preflight](../../docs/process/d1-baseline-squash-plan.md#preconditions); otherwise stop for a separately reviewed adoption plan.
 - Fresh databases apply the baseline then any individual migrations from 0228 onward.
+- Fresh replay restores migration 0025's unique index on `stability_index(computed_at)`. This correction leaves existing databases unchanged. Repeat the [parity rehearsal](../../docs/process/d1-baseline-squash-plan.md#procedure) with the corrected baseline before the next squash.
 
 **Squash date:** 2026-07-30 (S-03 / P4-01); previous squash 2026-03-25 (S-014) consolidated 0001–0071. On 2026-08-26, the accepted baseline cleanup removed DDL and seed rows for the objects already dropped from production on 2026-07-29 and 2026-08-10; the active 0228+ tail remains unsquashed.
 

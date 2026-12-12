@@ -453,6 +453,10 @@ describe("daily PSI stored provenance compatibility", () => {
 
   it.each([false, true])("weights each sample once in the corrected rolling average (duplicate day=%s)", async (duplicate) => {
     const { sqlite, db } = fixtures.open();
+    if (duplicate) {
+      // Simulate a database initialized by the older, non-unique baseline.
+      sqlite.exec("DROP INDEX idx_stability_index_computed_at; CREATE INDEX idx_stability_index_computed_at ON stability_index(computed_at)");
+    }
     const day = 1_799_971_200;
     const at = day + 23 * 3600;
     vi.useFakeTimers();
