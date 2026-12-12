@@ -21,6 +21,7 @@ import {
 import { enrichMissingPrices, type PeggedAsset } from "../sync-stablecoins/enrich-prices";
 import { DEXSCREENER_ROTATION_INTERVAL_MS, runDexScreenerPass } from "../sync-stablecoins/enrich-prices-dexscreener-pass";
 import { runDlContractPasses } from "../sync-stablecoins/enrich-prices-defillama-pass";
+import { runShortLivedPriceRefresh } from "../sync-stablecoins/price-short-lived-refresh";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
 import { makePeggedAsset } from "../sync-stablecoins/__tests__/_fixtures";
 
@@ -70,6 +71,20 @@ describe("enrichMissingPrices", () => {
     expect(result.pass1).toBe(1);
     expect(assets[0]).toMatchObject({ price, priceSource: "defillama-contract" });
     if ("finalMissing" in result) expect(result.finalMissing).toBe(0);
+  });
+
+  it("validates cached GLDT contract quotes against its registered gold weight and keeps the upstream clock", async () => {
+    const coinId = "icp:6c7su-kiaaa-aaaar-qaira-cai";
+    const observedAt = Math.floor(Date.now() / 1000) - 600;
+    const asset = makePeggedAsset({ id: "gldt-gold-dao", symbol: "GLDT", pegType: "peggedGOLD", price: null });
+    for (const price of [1.1997, 3704]) {
+      mockFetch([{ match: coinId, body: { coins: { [coinId]: dlQuote(price, "GLDT", { timestamp: observedAt, confidence: 0.9 }) } } }]);
+      const { observations } = await runShortLivedPriceRefresh({ assets: [asset], fxRates: { peggedGOLD: 3704 } });
+      expect(observations).toEqual(price === 3704 ? [] : [
+        { id: asset.id, source: "defillama-contract", price, observedAt, observedAtMode: "upstream" },
+      ]);
+    }
+    expect(asset.price).toBeNull();
   });
 
   it("escapes slash-bearing DefiLlama IDs without breaking the rest of the batch", async () => {
