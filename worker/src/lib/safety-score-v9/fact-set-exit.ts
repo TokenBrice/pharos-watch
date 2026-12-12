@@ -1675,14 +1675,25 @@ export function buildRoutes(context: AssetBuildContext, supply: V9AssetFactsV3["
     const executionPolicy = V9_CANDIDATE_POLICY_V1;
     for (const review of executionReviewsForPolicy(executionPolicy)) {
       if (review.identity.assetId !== context.asset.assetId || Date.parse(review.reviewedAt) > context.fixedInput.clockSec * 1000 ||
-          Date.parse(review.expiresAt) < context.fixedInput.clockSec * 1000 ||
-          routes.some((route) => route.routeId === `execution:${exitExecutionReviewDigest(review)}`)) continue;
+          Date.parse(review.expiresAt) < context.fixedInput.clockSec * 1000) continue;
+      const digest = exitExecutionReviewDigest(review);
+      // External shares reuse the primary rail ID. Only its admitted receipt
+      // identifies this review, since a modeled fallback can carry the same ID.
+      const primaryRail = review.producer.kind === "erc4626-instant" && review.producer.externalShareToken;
+      if (primaryRail) {
+        const index = routeKeys.indexOf(`redemption:${primaryRail.primaryRedemptionRouteId}`);
+        const scope = observations[index]?.observation.scope;
+        const route = routes[index];
+        if (scope?.kind === "chain-contract" && canonicalExitRouteScopedKey(scope.chain, scope.contractOrPoolId) === review.identity.endpoint &&
+            route?.routeFamily === "issuer-redemption" && route.executionModelId === review.modelId &&
+            route.executionCertificate?.reviewDigest === digest && route.status.observationState === "known") continue;
+      } else if (routes.some((route) => route.routeId === `execution:${digest}`)) continue;
       portfolioGapIds.push(addGap(context, createV9FactGapV3({
-        gapId: `${context.asset.assetId}:gap:exit-execution:${exitExecutionReviewDigest(review)}`,
+        gapId: `${context.asset.assetId}:gap:exit-execution:${digest}`,
         reasonCode: "missing-runtime-route-evidence", ownerDomain: "exit", policyRuleId: "v9.exit.same-notional-route",
         observationState: "missing",
         responsibility: executionPolicy.policy.semantic.exit.executionModels[review.modelId]!.admission === "enabled" ? "producer-failed" : "method-unsupported",
-        path: { kind: "local-component", componentKey: `exit-execution:${exitExecutionReviewDigest(review)}` },
+        path: { kind: "local-component", componentKey: `exit-execution:${digest}` },
         message: "A reviewed execution rail has no runtime certificate; capacity is unavailable, not observed zero.",
         evidenceRefIds: [],
       })));

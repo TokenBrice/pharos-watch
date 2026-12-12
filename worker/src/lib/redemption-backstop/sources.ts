@@ -406,7 +406,13 @@ export async function buildRedemptionBackstopEntry(
       })
     : buildRedemptionExitRouteObservation({
         stablecoinId,
-        config: { ...config, settlementModel },
+        config: {
+          ...config, settlementModel,
+          // The FX pool ceiling prices delayed inventory only. An open-market
+          // quote retains its own same-block fee and its own freshness gates.
+          ...(mentoFpmmIds.has(stablecoinId) && capacity.capacityKind !== "documented-bound"
+            ? { v9RouteCostTerms: undefined } : {}),
+        },
         capacityProfile: baseCapacityProfile,
         scoringCapacityUsd: capacity.scoringCapacityUsd,
         supplyUsd,

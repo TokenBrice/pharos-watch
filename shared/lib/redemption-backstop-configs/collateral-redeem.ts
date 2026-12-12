@@ -7,6 +7,7 @@ import {
   undisclosedReviewedFee,
   fixedFee,
   LIQUITY_STYLE_REDEMPTION_FEE,
+  MENTO_FPMM_MAX_FEE_BPS,
   sourceRef,
   sourceRefFull,
   sourceRefRouteCapacity,
@@ -77,17 +78,35 @@ const xgldRedemptionConfig = defineCollateralConfig({
     "Primary-access whitelisting does not imply restrictions on local XGLD holder transfers. The issuer's purchase guide separately identifies LI.FI/EIP-7702 and PancakeSwap secondary access; those interfaces establish neither an exact-capable DEX model nor same-notional exit capacity. The issuer guides still name only BNB and Base; independently reviewed Ethereum and Mantle representations are not asserted to have direct native redemption.",
   ],
 });
-// JPYm/CHFm: live telemetry now reads the coin's Mento V3 FPMM pool USDm
-// balance as direct redemption capacity; the underlying CDP fee mechanics
-// (and its costModel) are unchanged, per reviewed docs.
+const mentoFpmmImplementation = sourceRef(
+  "Mento V3 FPMM verified implementation",
+  "https://celo.blockscout.com/address/0x8cB0518a0510Ab62450F79f3cD9EE0cbdDB77F30?tab=contract",
+  ["fees"],
+);
+// https://forno.celo.org at 2026-12-12T11:28:53Z. Observed at 11:29:10Z
+// (eth_getStorageAt implementation slots), then 11:29:48Z (eth_getCode
+// matching Blockscout, token0/token1 and lpFee/protocolFee calls).
+const mentoFxFpmmFees = {
+  costModel: documentedVariableFee(
+    "Mento V3 FPMM charges lpFee plus protocolFee on the swap into USDm. Live quotes use the observed fee. During scheduled closures the combined fee can reach 200 bps before reopening.",
+    "formula",
+  ),
+  v9RouteCostTerms: {
+    feeBpsMax: MENTO_FPMM_MAX_FEE_BPS,
+    publishedFeeSchedule: {
+      reviewedAt: "2026-12-12",
+      reviewer: "Pharos Safety Score curation",
+      docs: [mentoFpmmImplementation],
+      rationale: "At Celo block 85174175 (0xd1934c0c35c4a9e5c3920bccd50f52fc648f0dbbf388c083c2e5814273055571), the EURm, CHFm and JPYm pools paired with USDm all resolved via EIP-1967 to this implementation. Both fee setters enforce a combined maximum of 200 bps. getAmountOut deducts their sum on a 10,000 denominator in both directions. The delayed route uses that ceiling independently of USDm valuation, pool inventory, breakers and settlement timing.",
+    },
+  },
+} satisfies Pick<RedemptionBackstopConfig, "costModel" | "v9RouteCostTerms">;
+
 const mentoFpmmPoolRedeemConfig: RedemptionBackstopConfig = defineLiveCollateralConfig({
   reviewedAt: REVIEWED_REDEMPTION_OUTPUTS_WAVE2_AT,
   outputAssetType: "stable-single",
   outputAssets: ["cusd-celo"],
-  costModel: documentedVariableFee(
-    "Mento V3 FPMM swap fee, set on-chain per pool as lpFee + protocolFee in basis points (currently 20 + 10 = 30 bps on both the JPYm and CHFm pools, contract-capped at 200 bps combined); live telemetry supplies the current bps",
-    "formula",
-  ),
+  ...mentoFxFpmmFees,
   docs: [
     sourceRefRouteCapacityAccess("Mento V3 reserve docs", "https://docs.mento.org/mento-v3/dive-deeper/the-reserve"),
     sourceRef("Getting Mento stables on Celo", "https://docs.mento.org/mento-v3/other/getting-mento-stables/on-celo", [
@@ -97,24 +116,18 @@ const mentoFpmmPoolRedeemConfig: RedemptionBackstopConfig = defineLiveCollateral
       "access",
     ]),
     sourceRef("Mento reserve dashboard", "https://reserve.mento.org/", ["capacity", "fees", "settlement"]),
-    sourceRef(
-      "Mento V3 FPMM verified implementation",
-      "https://celo.blockscout.com/address/0x8cB0518a0510Ab62450F79f3cD9EE0cbdDB77F30?tab=contract",
-      ["fees"],
-    ),
+    mentoFpmmImplementation,
     MENTO_V3_FPMM_DOC,
     MENTO_V3_DOC,
   ],
   notes: [
     "Mento CDP-backed FX stables are modeled as on-chain collateral redemptions into USDm collateral rather than issuer fiat redemption.",
     "Live reserve sync checks FPMM payout inventory, trading limits and a same-block quote. A scheduled FX closure can publish a delayed inventory bound after an independent breaker check. Immediate capacity requires a successful quote after reopening.",
-    "The pool's swap fee is also read live: the verified FPMM implementation behind both pool proxies stores lpFee() and protocolFee() in basis points on a 10,000 denominator and charges their sum symmetrically in getAmountOut(), with setLPFee/setProtocolFee reverting FeeTooHigh above 200 bps combined. Both pools read 20 + 10 = 30 bps on 2026-08-12.",
     "Output declared 2026-07-19: Mento V3 CDP docs name USDm as the collateral asset of the FX-stable CDP/FPMM path, so the redemption pays USDm (tracked cusd-celo), mirroring the jpym-mento precedent; declaration was previously blocked on cusd-celo being untracked.",
   ],
 });
 
-// cUSD (USDm), cEUR (EURm), and the 8 local-FX stables all redeem through a
-// Mento Broker/BiPoolManager pool against a stable or USDm counter asset.
+// The remaining Broker/BiPoolManager FX routes use a pool spread.
 const mentoBrokerPoolRedeemConfig: RedemptionBackstopConfig = defineLiveCollateralConfig({
   reviewedAt: REVIEWED_REDEMPTION_OUTPUTS_WAVE2_AT,
   outputAssetType: "stable-single",
@@ -179,20 +192,17 @@ const MENTO_ROUTE_CONFIGS = defineConfigFamily(
       outputAssets: ["cusd-celo"],
       reviewedAt: REVIEWED_REDEMPTION_OUTPUTS_AT,
       outputAssetType: "stable-single" as const,
-      costModel: documentedVariableFee(
-        "Mento broker pool spread, set on-chain per pool (PoolConfig.spread, currently 5 bps on USDm stable pools per MGP-13); live telemetry supplies the current bps",
-        "formula",
-      ),
+      ...mentoFxFpmmFees,
       docs: [
         sourceRefRouteCapacity("Mento V3 reserve docs", "https://docs.mento.org/mento-v3/dive-deeper/the-reserve"),
         sourceRef("Mento reserve dashboard", "https://reserve.mento.org/", ["capacity"]),
-        MENTO_BIPOOLMANAGER_DOC,
+        mentoFpmmImplementation,
         MENTO_V3_FPMM_DOC,
         MENTO_V3_DOC,
       ],
       notes: [
         "Mento V3 documents EURm as Reserve-backed, while the current Celo FPMM direct holder route swaps EURm into USDm (tracked as cusd-celo) at the oracle rate minus fees.",
-        "Live reserve sync now enumerates EURm's Mento Broker/BiPoolManager USDm/EURm pool (getExchangeIds/getPoolExchange) each run, reporting the USDm counter-asset bucket depth as direct redemption capacity and the current pool spread as fee.",
+        "The EURm/USDm FPMM requires a current quote for immediate capacity. Scheduled closures can retain a delayed inventory bound subject to trading limits and the independent breaker check.",
       ],
     },
     {
