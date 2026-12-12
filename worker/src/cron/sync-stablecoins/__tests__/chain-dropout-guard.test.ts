@@ -1189,6 +1189,29 @@ describe("chain dropout guard", () => {
     expect(result.flagged).toBe(0);
   });
 
+  it("rekeys a label pair once its chain is registered instead of shadowing the row (USDC Elysium)", async () => {
+    const usdc = () => ({ ...usdAsset(66e6, { Ethereum: leg(60e6), Elysium: leg(6e6, 6.2e6) }, "usdc-circle"), supplyObservedAt: NOW - 900 });
+    const labelPair = { assetId: "usdc-circle", chainLabel: "Elysium", baselineUsd: 6.4e6, baselineObservedAt: NOW - 2 * DAY,
+      baselineSource: "state" as const, quarantinedSince: NOW - DAY };
+    const saved = savedState("usdc-circle", baseline("elysium", 6.4e6, NOW - 2 * DAY, NOW - DAY));
+    saved.pairs[pairKey("usdc-circle", "label:Elysium")] = labelPair;
+    const previous = usdc();
+    previous.supplyChainGuard = { reason: "supply-chain-dropout", status: "chains-unavailable", chains: [
+      { chainId: "elysium", chainLabel: "Elysium", listCurrentUsd: null, baselineUsd: 6.4e6, baselineObservedAt: NOW - 2 * DAY, baselineSource: "state", resolution: "unavailable" },
+      { chainLabel: "Elysium", listCurrentUsd: null, baselineUsd: 6.4e6, baselineObservedAt: NOW - 2 * DAY, baselineSource: "state", resolution: "unavailable" },
+    ] };
+    for (const [state, options] of [[saved, {}], [{ version: 1, pairs: { [pairKey("usdc-circle", "label:Elysium")]: labelPair } }, {}],
+      [emptyState(), { ...fromPublication(previous), stateReadFailed: true }]] as const) {
+      const asset = usdc();
+      const result = await runGuard(asset, { state: structuredClone(state), ...options });
+      expect(result.flagged).toBe(0);
+      expect(asset.chainCirculating!.Elysium.current).toBe(6e6);
+      expect(asset.supplyChainGuard).toBeUndefined();
+      expect(Object.keys(result.state.pairs)).not.toContain(pairKey("usdc-circle", "label:Elysium"));
+      expect(result.state.pairs[pairKey("usdc-circle", "elysium")]).toMatchObject({ chainId: "elysium", quarantinedSince: null, baselineUsd: 6e6 });
+    }
+  });
+
   it("withholds provider anchors that predate GHO's reviewed perimeter change", async () => {
     const reviewedAt = Date.parse("2026-11-13T10:30:00Z") / 1000;
     for (const [age, kept] of [[-1, 0], [0, 0], [2 * DAY, 1], [8 * DAY, 2], [31 * DAY, 3]] as const) {
