@@ -544,7 +544,7 @@ Choose the checks by the reviewed release contract. A neutral release uses the p
 
 ### Neutral release: pre-cutover comparison
 
-1. Wait for the first complete producer pair after the cutover Worker version is live: `prepare-safety-score-v9-input` (hourly `:16`) followed by `compute-safety-score-v9` (`:22`).
+1. Wait for the first complete producer pair after the cutover Worker version is live: `prepare-safety-score-v9-input` normally runs at `:16`, followed by `compute-safety-score-v9` at `:22`. Check for conditional preparation at `:46` and recovery at `:52` when identifying the first accepted generation.
 2. Export the accepted post-cutover capture, including enrichment (step a, `--accepted-cache-export`), and fetch its publication:
 
    ```sh
@@ -589,7 +589,7 @@ Expect bit-identical numbers. An empty diff means the code now live republished 
 
 Require an empty diff between replay at the **exact deployed code** and its accepted live publication. For releases with intentional movers, step 5 evaluates the pre-cutover comparison against the reviewed mover declarations.
 
-1. Retain the first complete producer pair starting after actual Worker activation: `prepare-safety-score-v9-input` (hourly `:16`), then `compute-safety-score-v9` (`:22`). Record their Worker version, execution outcomes, and generation/publication metadata. Require the first accepted publication from that pair; a held, skipped, deferred, or failed cycle is not acceptance, and a later success does not erase it.
+1. Retain the first complete producer pair starting after actual Worker activation: `prepare-safety-score-v9-input` normally runs at `:16`, then `compute-safety-score-v9` at `:22`. Check conditional `:46` preparation and `:52` recovery against the generation IDs. Materializing an already accepted publication does not count as a new acceptance. Record their Worker version, execution outcomes, and generation/publication metadata. Require the first accepted publication from that pair; a held, skipped, deferred, or failed cycle is not acceptance, and a later success does not erase it.
 2. At the exact deployed tree, export the accepted publication and its retained **base plus compute-time enrichment delta**, not the mutable prepare-time capture from step (a):
 
    ```sh

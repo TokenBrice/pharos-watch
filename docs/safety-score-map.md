@@ -108,7 +108,7 @@ During its window the surface reports `current`, `dispatched`, `awaiting-render`
 
 The Worker kick reuses the Worker secret `GITHUB_PAT` that the feedback issue bridge already requires. It must be a fine-grained token limited to this repository with only *Issues: Read and write* (feedback issue creation) and *Actions: Read and write* (this workflow dispatch), plus the mandatory *Metadata: Read-only*. A classic `repo` token is not allowed: it grants write access to every repository of the owner. A token without Actions write access surfaces as `dispatch-failed` with `dispatch-http-403` on the kick surface.
 
-The workflow keeps one daily schedule, 07:20 UTC (about 45 minutes before the digest), as a no-cost fallback behind the Worker kick: `schedule` runs plan in `ensure` mode and exit early once today's map is live. It also supports `workflow_dispatch` with a `mode` input (`force` by default for operators, `ensure` for the Worker).
+The workflow keeps one daily schedule, 07:20 UTC (ahead of the scheduled digest), as a no-cost fallback behind the Worker kick: `schedule` runs plan in `ensure` mode and exit early once today's map is live. It also supports `workflow_dispatch` with a `mode` input (`force` by default for operators, `ensure` for the Worker).
 
 ## Serving
 

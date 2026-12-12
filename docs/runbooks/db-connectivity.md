@@ -28,7 +28,7 @@ For storage warnings use [Capacity signals](#capacity-signals); for write-pressu
 
 ## Prevention
 
-- A failed sentinel makes the raw availability verdict `stale`. When status persistence succeeds, the operator state escalates to `stale` after two consecutive stale readings from any state (`escalateToStale = 2`); one failed read is one sample. Recovery from `stale` to `healthy` requires three consecutive healthy readings (`recoverToHealthy = 3`) and the 180s minimum dwell, roughly 30–45 minutes after connectivity returns at the 15-minute cadence. Recovery to `degraded` instead requires two degraded readings and the same dwell.
+- A failed sentinel makes the raw availability verdict `stale`. The failed check freezes persisted operator status, streaks and the evaluation clock. Normal hysteresis resumes after a successful read. Recovery from `stale` to `healthy` requires three consecutive healthy readings (`recoverToHealthy = 3`) and the 180s minimum dwell, roughly 30–45 minutes after connectivity returns at the 15-minute cadence. Recovery to `degraded` instead requires two degraded readings and the same dwell.
 - Long-running migrations should be batched so each statement stays under D1's 30s per-statement limit.
 
 ## Capacity signals

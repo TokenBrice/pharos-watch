@@ -23,8 +23,8 @@ The flag source owns the active inventory; the table below describes its user-fa
 | `NEXT_PUBLIC_PHAROS_SITE_SESSION_CHECK`      | Turnstile browser-session widget, bounded live-data wait and single session retry; also requires `NEXT_PUBLIC_TURNSTILE_SITE_KEY` |
 | `NEXT_PUBLIC_PHAROS_QUIET_DEVIATIONS`        | Idea 19 (quiet calm deviations + magnitude-aware mcap delta)                        |
 | `NEXT_PUBLIC_PHAROS_HERO_VERDICT`            | Idea 1 (hero archetype verdict chip; the `oneLiner` and AI summary are not gated)   |
-| `NEXT_PUBLIC_PHAROS_DEPEG_RESOLVER`          | DDR module on `/depeg/` and its inputs to the depeg outlook hero; homepage DDR overview; detail DDR card and DDR track-record section; master-gates DDRR (rollback) |
-| `NEXT_PUBLIC_PHAROS_DEPEG_RESOLVER_REVIEWER` | DDRR module below DDR on `/depeg/` and the detail DDR track-record section (emergency rollback) |
+| `NEXT_PUBLIC_PHAROS_DEPEG_RESOLVER`          | DDR module on `/depeg/` and its inputs to the depeg outlook hero; live Now strip on open `/depeg/[event]/` pages, homepage DDR overview; detail DDR card and DDR track-record section; master-gates DDRR (rollback) |
+| `NEXT_PUBLIC_PHAROS_DEPEG_RESOLVER_REVIEWER` | DDRR module below DDR on `/depeg/`, homepage reviewer panel and detail DDR track-record section (emergency rollback) |
 
 Dated flags carry an `// expiresAt:` comment immediately above the flag key in `src/lib/feature-flags.ts`; undated flags have no expiry. By the deadline, either retire the flag after acceptance or extend its date with a documented retention rationale. Documentation alone does not waive expiry; flag lifecycle dates are reviewed manually.
 
@@ -58,7 +58,7 @@ Historical review: [immutable record](https://github.com/TokenBrice/pharos-watch
 
 ### `NEXT_PUBLIC_PHAROS_HERO_VERDICT`
 
-- [x] Hero verdict surface (the archetype verdict chip in `HeroChipRail`, `hero-card-sections.tsx`, at every width, plus the `HeroIdentityHeader` heading's `aria-describedby` in `hero-card.tsx`) lands behind the flag via `isHeroVerdictEnabled()`; the hoisted `<AiSummary>` renders unconditionally and is not gated by the flag.
+- [x] `isHeroVerdictEnabled()` gates the archetype verdict chip in `HeroChipRail`. The heading’s `aria-describedby` points to the exceptional state chip when present, even with the flag off, or to the visible verdict chip otherwise. The flag does not control `<AiSummary>`.
 - [x] Default-on W3 launch completed; emergency rollback is `NEXT_PUBLIC_PHAROS_HERO_VERDICT=false`.
 - [ ] Top-60 coins by mcap have both `oneLiner` AND a TL;DR-first AI summary. **`src/lib/__tests__/term-markup.test.ts` owns summary term wiring: known glossary slugs and no raw opening/closing markers. One-liner coverage and TL;DR-first top-60 editorial QA require editorial review; the retained curation-digest tests do not enforce authored-catalog coverage.**
 
@@ -70,7 +70,7 @@ The overlay, its flag/getter, chart legends and exclusive browser Tape reads hav
 
 | Temporary controls | Retention / acceptance contract |
 | --- | --- |
-| Quiet deviations + mobile sticky summary | Keep gated until tokenbrice or a named reviewer accepts the exact build by **2026-11-15**. Quiet review covers USDC, USDe and a real incident in light/dark and narrow/wide home, table, depeg and hero views, including severity/trend boundaries. Sticky review needs iOS Safari and Android Chrome device/browser/SHA receipts for cold hashes, anchors, lazy folds, toolbar collapse, rotation, long text, 200% zoom and genuinely missing price/grade; prove viewport-only observation and height cleanup. Source tests or older enabled builds do not certify device acceptance. |
+| Quiet deviations | Keep gated until tokenbrice or a named reviewer accepts the exact build by **2026-11-15**. Quiet review covers USDC, USDe and a real incident in light/dark and narrow/wide home, table, depeg and hero views, including severity/trend boundaries. |
 | DDR + DDRR rollback | Keep both until **30 consecutive deployed rollback-free days** on an accepted semantic baseline, a current DDR snapshot and at least one stored DDRR assessment are evidenced. The [approved historical gate](https://github.com/TokenBrice/pharos-watch/blob/e4e09b34e3b43baadd656471b973c686b34c1c27/docs/process/feature-flags.md#2026-10-08-approved-retirement-gates) sets October 28 as the earliest conditional closure only if September 28 deployment is proven; later deployment, semantic changes or rollback restart the window. Missing, empty, stale and failed reads remain distinct. |
 
 Lifecycle expiry dates are review deadlines, not automatic evidence or removal authority.
@@ -79,7 +79,7 @@ After acceptance, remove each flag, getter, alternate branch and matching Pages 
 
 ### `NEXT_PUBLIC_PHAROS_DEPEG_RESOLVER`
 
-- [x] Runtime DDR snapshot API and `/depeg/` module are wired behind the default-on flag.
+- [x] The default-on flag gates frontend DDR snapshot reads and the `/depeg/` module. The Worker API remains available when the flag is off.
 - [x] Emergency rollback path is `NEXT_PUBLIC_PHAROS_DEPEG_RESOLVER=false`.
 - [ ] Keep at least one current production snapshot available after launch; when absent or stale, the module should degrade to its documented empty/stale state rather than blocking the page.
 

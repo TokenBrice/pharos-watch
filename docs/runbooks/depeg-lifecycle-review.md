@@ -41,9 +41,9 @@ Queue `updatedAt` records assembly, while per-flag `evaluatedAt` dates the origi
   sorted by |deviation| × mcap. The cache key, the
   `lifecycle-review: SYMBOL:kind|…` metadata suffix and the degraded-evidence
   gate are owned by
-  [the digest pipeline](../digest-pipeline.md#failure-handling); a run with
-  degraded lifecycle evidence leaves `updatedAt` naming the last successful
-  read and the prior queue pending.
+  [the digest pipeline](../digest-pipeline.md#failure-handling). Whole-source failures
+  preserve the prior queue. Reconciled partial reads refresh `updatedAt`
+  and carry matching flags for unreadable incidents with their original `evaluatedAt`.
 
 ## Review procedure
 

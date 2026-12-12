@@ -17,7 +17,7 @@ Payload composition is owned by [Digest Telegram delivery](../digest-pipeline.md
 | State | Meaning | Automatic action |
 |---|---|---|
 | `pending` | The next photo or text effect is known not to have been accepted yet | Retried by the `*/5` digest-trigger slot after `next_attempt_at` |
-| `sending` | An owner/generation has crossed the external-effect boundary | Never taken over while its claim is live |
+| `sending` | An owner and generation hold the delivery claim. The claim alone proves neither a send attempt nor Telegram acceptance | Never taken over while its claim is live |
 | `sent` | Any photo, every text chunk, and the post-send appendix actions committed | None; rows are retained for 90 days |
 | `execution_unknown` | Telegram may have accepted a photo or text chunk, or acceptance could not be durably recorded | None; exact-effect operator proof is required |
 | `failed_permanent` | Telegram permanently rejected the effect, retry/edition-age budget ran out, or payload/target/Safety Score identity validation failed | None; correct the cause or generate a current edition |
@@ -124,7 +124,7 @@ After the final accepted text chunk, the next poll makes no Bot API call and com
 ## Reconcile Permanent Failure
 
 Use `last_status_code` and `last_error_class` to classify the failure.
-Daily Digest and Weekly Recap retry budgets are evaluated after a retryable transport response, not as pre-send gates. The first 12 claimed retryable attempts may return to `pending`; the 13th retryable result becomes `failed_permanent` with `retry_budget_exhausted:*`. A retryable result at least 24 hours after `digest_generated_at` becomes `failed_permanent` with `edition_age_exceeded:*`. These are not permanent Telegram rejections. Ambiguous attempted transports remain `execution_unknown` and are never made replayable by the budget. Confirmed permanent rejection does not advance the affected photo/text cursor. There is no supported operator reset for a `failed_permanent` edition.
+Daily Digest and Weekly Recap retry budgets are evaluated when a claimed edition would return to `pending` after a retryable transport failure or an unavailable Safety Score identity check or check exception. The first 12 claimed retryable attempts may return to `pending`; the 13th retryable result becomes `failed_permanent` with `retry_budget_exhausted:*`. A retryable result at least 24 hours after `digest_generated_at` becomes `failed_permanent` with `edition_age_exceeded:*`. These are not permanent Telegram rejections. Ambiguous attempted transports remain `execution_unknown` and are never made replayable by the budget. Confirmed permanent rejection does not advance the affected photo/text cursor. There is no supported operator reset for a `failed_permanent` edition.
 After an external/configuration cause such as channel permissions has been
 corrected, use a new reviewed edition key unless
 a reviewed recovery script is first added. Such a script must require the exact
