@@ -8,7 +8,7 @@ import {
 } from "@shared/lib/safety-score-v9/facts";
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import { compareText } from "@shared/lib/safety-score-v9/primitives";
-import { getCirculatingRawOrNull } from "@shared/lib/supply";
+import { getCirculatingRawOrNull, isOnchainSupplyPartitionExcluded } from "@shared/lib/supply";
 import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { CURATED_NATIVE_SINGLE_ROUTE_SUPPLY_ATTRIBUTION } from "./curated-single-route-supply";
 import type { SafetyScoreV9FactSetExtensionV2 } from "./fact-set-schema";
@@ -170,6 +170,7 @@ export function diagnoseSafetyScoreV9NullSupplyReviewOutcome(input: {
   const expectsRuntimeAttribution =
     safetyScoreV9SupplyAttributionExpectedAssetIds(input.fixedInput).includes(input.assetId) ||
     (INDEPENDENT_LIABILITY_SUPPLY_ASSET_ID_SET.has(input.assetId) &&
+      !isOnchainSupplyPartitionExcluded(input.assetId) &&
       !hasCompleteEligibleProviderSupply(input.fixedInput, input.assetId, ACTIVE_META_BY_ID.get(input.assetId)));
   if (attributionRejectionCode !== null) {
     return {
@@ -510,6 +511,9 @@ function buildIndependentLiabilitySupplyReview(
 ): SupplyReview | null {
   if (
     !INDEPENDENT_LIABILITY_SUPPLY_ASSET_ID_SET.has(assetId) ||
+    // A complete token census can establish transfer scope without covering
+    // the aggregate's other liabilities (notably USTB book-entry shares).
+    isOnchainSupplyPartitionExcluded(assetId) ||
     !profile ||
     !options.meta ||
     hasCompleteEligibleProviderSupply(fixedInput, assetId, { contracts: options.meta.contracts, bridgeRouteRisk: profile })

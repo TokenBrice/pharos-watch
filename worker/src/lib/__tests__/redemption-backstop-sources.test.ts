@@ -101,15 +101,25 @@ describe("buildRedemptionBackstopEntry", () => {
     expect(await runCfg(id, 2e7, { reserveSnapshotMetadata })).toMatchObject({ routeStatus, resolutionState, immediateCapacityUsd: execUsd, immediateCapacityRatio: execUsd / 2e7, capacityProfile: { immediateUsd: execUsd, scoringUsd: execUsd } });
   });
 
+  const mentoEntry = (id: string, at: number, delay: number, now = at, paused = false) =>
+    buildEnt(d1(), id, cfg(id), 1e5, null, now, { exitExecutionReviews: [], reserveSnapshotMetadata: snapNA(id, {
+      capacityUsd: paused ? 0 : 1e4, capacityKind: delay ? "documented-bound" : "live-direct-bounded",
+      freshnessKind: "same-run-onchain", sourceTimestamp: at, settlementDelaySec: delay, routeStatus: paused ? "paused" : "open",
+      routeStatusSource: "onchain", feeBps: 30,
+    }, { fetchedAt: at, source: "mento" }) });
+
   it.each([
-    ["closed", "2026-11-14T12:00:00Z", 126_000, "documented-bound", "days", 35, "eventual", null],
-    ["reopened", "2026-11-15T23:00:00Z", 0, "live-direct-bounded", "atomic", 100, "immediate", 1e4],
-  ] as const)("publishes CHFm's %s-generation settlement model and score", async (_s, date, delay, capacityKind, settlementModel, settlementScore, scoringHorizon, immediateCapacityUsd) => {
-    const id = "chfm-mento", clk = iso(date);
-    const reserveSnapshotMetadata = snapNA(id, { capacityUsd: 1e4, capacityKind, freshnessKind: "same-run-onchain", sourceTimestamp: clk, settlementDelaySec: delay, routeStatus: "open", routeStatusSource: "onchain" }, { fetchedAt: clk, source: "mento" });
-    expect(await buildEnt(d1(), id, cfg(id), 1e5, null, clk, { reserveSnapshotMetadata, exitExecutionReviews: [] })).toMatchObject({
-      settlementModel, settlementScore, settlementDelaySec: delay, immediateCapacityUsd, capacityProfile: { scoringHorizon, scoringUsd: 1e4 },
-    });
+    ["2026-11-14T12:00:00Z", 126_000, "days", 35, undefined],
+    ["2026-12-19T12:00:00Z", 126_000, "days", 35, 200],
+    ["2026-12-20T23:00:00Z", 0, "atomic", 100, 30],
+  ] as const)("separates live FX fees and delayed FPMM bounds at %s", async (date, delay, settlementModel, settlementScore, executionCostBps) => {
+    const clk = iso(date);
+    for (const id of ["ceur-celo", "chfm-mento", "jpym-mento"]) {
+      const entry = await mentoEntry(id, clk, delay);
+      expect(entry).toMatchObject({ settlementModel, settlementScore, settlementDelaySec: delay, feeBps: 30,
+        immediateCapacityUsd: delay ? null : 1e4, capacityProfile: { scoringHorizon: delay ? "eventual" : "immediate", scoringUsd: 1e4 } });
+      expect(entry.capacityProfile!.exitRouteObservations![0]!.executionCostBps).toBe(executionCostBps);
+    }
   });
 
   it.each([
@@ -119,9 +129,8 @@ describe("buildRedemptionBackstopEntry", () => {
     { n: "independent Friday pause after closure", obs: "2026-11-13T20:59:00Z", ass: "2026-11-13T21:10:00Z", od: 0, ed: 0, rs: "paused", imm: 0 },
     { n: "closure past the owner review deadline", obs: "2027-11-06T12:00:00Z", ass: "2027-11-06T12:10:00Z", od: 126_000, ed: undefined, rs: "unknown", imm: null },
   ] as const)("binds CHFm's retained $n to the assessment phase", async (r) => {
-    const id = "chfm-mento", sourceTimestamp = iso(r.obs);
-    const reserveSnapshotMetadata = snapNA(id, { capacityUsd: r.rs === "paused" ? 0 : 1e4, capacityKind: r.od > 0 ? "documented-bound" : "live-direct-bounded", freshnessKind: "same-run-onchain", sourceTimestamp, settlementDelaySec: r.od, routeStatus: r.rs === "paused" ? "paused" : "open", routeStatusSource: "onchain" }, { fetchedAt: sourceTimestamp, source: "mento" });
-    const e = await buildEnt(d1(), id, cfg(id), 1e5, null, iso(r.ass), { reserveSnapshotMetadata, exitExecutionReviews: [] });
+    const sourceTimestamp = iso(r.obs);
+    const e = await mentoEntry("chfm-mento", sourceTimestamp, r.od, iso(r.ass), r.rs === "paused");
     expect(e).toMatchObject({ routeStatus: r.rs, immediateCapacityUsd: r.imm });
     expect(e.settlementDelaySec).toBe(r.ed);
     if (r.rs === "unknown") expect(e).toMatchObject({ score: null, resolutionState: "missing-capacity", capacityRejectionReason: "redeemable-capacity-unobserved" });

@@ -43,22 +43,22 @@
   "governanceQuality": "single-entity",
   "proofOfReserves": {
     "type": "self-reported",
-    "url": "https://brl1.io/en/como_funciona",
-    "provider": "BRL1 CONSORTIUM S.A. internally prepared and board-approved proof-of-reserves report; explicitly not independently audited. The current how-it-works footer links the October 1, 2026 report; the body still links an older April 14, 2025 report.",
+    "url": "https://brl1.io/como_funciona",
+    "provider": "BRL1 CONSORTIUM S.A. prepares its proof of reserves internally with board approval. The issuer states that the December 2, 2026 report has not been independently audited.",
     "attestorTier": "self",
     "cadence": "ad-hoc",
     "attestorJurisdiction": "Brazil",
     "latestReport": {
-      "periodEnd": "2026-10-01",
+      "periodEnd": "2026-12-02",
       "assuranceMethod": "self-verification",
       "scope": "assets-and-liabilities",
       "liabilityReconciliation": "full",
-      "reviewer": "Sol final D/F review 2026-10-02 (DfReview07)",
+      "reviewer": "Pharos reserve research 2026-12-12",
       "confidence": "verified",
       "sources": [
         {
-          "label": "BRL1 issuer proof-of-reserves report - October 1, 2026 (publication date unestablished)",
-          "url": "https://drive.google.com/uc?export=download&id=1BuRUC6u3UTzf17kOChhKby_L9hE5IU73"
+          "label": "BRL1 Relatório de Prova de Reservas, December 2, 2026 (Portuguese, sections 2 to 5)",
+          "url": "https://drive.google.com/file/d/1jkpGyt7Gbu87rir5LTb7huJFqsWuu1IT/view"
         }
       ]
     }

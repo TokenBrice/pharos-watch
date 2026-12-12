@@ -2,33 +2,34 @@
   "id": "cngn-compliant-naira",
   "reserves": [
     {
-      "name": "CDS MMF and FAAM MMF (September 2026 reserve report)",
-      "pct": 48,
+      "name": "CDS MMF and FAAM MMF (November 2026 reserve report)",
+      "pct": 50,
       "risk": "medium",
       "assetClass": "money-market-fund",
       "riskFactors": ["credit", "custody", "liquidity"],
       "liquidityHorizon": "unknown"
     },
     {
-      "name": "Nigerian Treasury and OMO bills (September 2026 reserve report)",
-      "pct": 28,
+      "name": "Nigerian Treasury and OMO bills (November 2026 reserve report)",
+      "pct": 13,
       "risk": "medium",
       "assetClass": "treasury-bill",
       "issuerOrObligor": "Federal Government of Nigeria (Treasury bills); Central Bank of Nigeria (OMO bill)",
       "riskFactors": ["credit", "duration", "custody"],
-      "liquidityHorizon": "unknown"
+      "liquidityHorizon": "unknown",
+      "maturityDaysMax": 29
     },
     {
-      "name": "Bank deposits (September 2026 reserve report)",
-      "pct": 13,
+      "name": "Bank deposits (November 2026 reserve report)",
+      "pct": 22,
       "risk": "medium",
       "assetClass": "bank-deposit",
       "riskFactors": ["counterparty", "custody", "liquidity"],
       "liquidityHorizon": "unknown"
     },
     {
-      "name": "Fixed-term financial-institution investments (September 2026 reserve report)",
-      "pct": 11,
+      "name": "Fixed-term financial-institution investments (November 2026 reserve report)",
+      "pct": 15,
       "risk": "medium",
       "assetClass": "bank-deposit",
       "riskFactors": ["counterparty", "custody", "liquidity"],
@@ -36,34 +37,34 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-10-20",
-    "reviewer": "FD19 bottom-up refinement 2026-10-21",
+    "reviewedAt": "2026-12-12",
+    "reviewer": "Pharos reserve research 2026-12-12",
     "confidence": "verified",
     "sources": [
       {
-        "label": "Bala Isah Garba and Company September 2026 cNGN examination, Tables 1-7; retrieved 2026-10-20",
-        "url": "https://drive.google.com/file/d/1Qj8ZQco2BaT-6a0dOqx7FZOuyuPms_U9/view?usp=drive_link"
+        "label": "Bala Isah Garba and Company November 2026 cNGN examination, pages 3 to 8 (undated signatures on pages 4 and 6)",
+        "url": "https://drive.google.com/file/d/1wOBQegWRb97CaI7-fplbuhxY0x8B_yEZ/view"
       },
       {
-        "label": "Issuer transparency, rendered 2026 reserve-audit archive",
+        "label": "cNGN issuer attestation archive, November 2026",
         "url": "https://www.cngn.co/transparency#audit-report"
       },
       {
-        "label": "Issuer-rendered report archive, September 2026 report link; retrieved 2026-10-20",
-        "url": "https://www.cngn.co/_next/static/chunks/0rgj6324a8lwd.js"
+        "label": "cNGN mainnet contract addresses, reviewed December 12, 2026",
+        "url": "https://docs.cngn.co/guides/contract-addresses"
       }
     ],
-    "rationale": "New September 30, 2026 examination recovered from the issuer's current client-rendered report archive on 2026-10-20. Table 2 reports the whole NGN4,209,411,443.67 reserve book in rounded shares 48/28/13/11; Table 1 compares NGN3,953,275,819.97 circulating cNGN. Table 4 names CDS MMF and FAAM MMF. Table 5 includes three Nigerian Treasury bills and one OMO bill; Tables 6-7 retain unidentified fixed-term placements and bank deposits. Actual report dates replace August observations; no current holdings are extrapolated. Practitioner and management signature pages 5 and 7 are undated, and the report's public-release date remains unestablished. Table 3 omits the catalogued Lisk deployment, and note 10 excludes freeze/test tokens without quantifying whether any remain economically owed. The composition is retained as measured report context, not admitted whole-liability assurance or a current conserved bridge partition. No generic standing review may bypass the financial-report chronology gate. Bank identities, fund realization horizons and fixed-term maturity maxima remain unknown.",
-    "compositionBasis": "September 30, 2026 report reserve fair values: MMFs NGN2,034,720,389.88; Treasury/OMO bills NGN1,170,478,217.55; bank deposits NGN531,207,118.64; fixed-term investments NGN473,005,717.60. Source-reported rounded whole-book percentages 48/28/13/11 sum to 100.",
-    "compositionAsOf": "2026-09-30",
+    "rationale": "Bala Isah Garba and Company examined whether reserves covered circulating cNGN at 21:45 WAT on November 30, 2026. Table 1 reports NGN 4,702,355,923.77 against 4,393,055,016.30 cNGN. The 12 balances in Table 3 sum to that circulation and the addresses match the issuer's mainnet list. Neither list includes legacy Lisk. Notes 10 and 11 limit the comparison to those contracts and exclude frozen and test tokens. The report gives no excluded amounts or reconciliation of any remaining holder claims. The opinion covers this point-in-time comparison only. The practitioner and management signatures on pages 4 and 6 are undated. The archive identifies the reporting month only, leaving the publication date unknown.",
+    "compositionBasis": "Table 2 gives rounded shares of the November 30 reserve fair value. Tables 4 to 7 identify NGN 2,350,563,285.18 in CDS and FAAM money-market funds, NGN 628,892,469.68 in three Treasury bills and one OMO bill, NGN 693,215,482.15 in fixed-term placements and NGN 1,029,684,686.76 in bank deposits. Table 5 lists December 29 as the latest maturity, 29 days after the observation.",
+    "compositionAsOf": "2026-11-30",
     "scope": "full-composition",
-    "knownUnknownExposure": "All four report categories are measured; financial-report admission remains withheld pending publication/signing chronology. Lisk scope and excluded freeze/test-token owedness are unresolved. Depository counterparties, fund liquidity and fixed-term maximum terms are unspecified.",
+    "knownUnknownExposure": "All four reserve categories are measured. Note 4 describes segregated accounts. The report leaves individual banks, fund redemption timing and maximum fixed-term tenors unspecified. It does not establish whole-token liabilities or a current bridge reconciliation.",
     "knownUnknownExposurePct": 0,
     "nonLinkDispositions": [
-      {"reserveIndex": 0, "reserveName": "CDS MMF and FAAM MMF (September 2026 reserve report)", "pct": 48, "disposition": "untracked-exogenous-asset", "rationale": "Naira money-market-fund units are external reserve claims, not tracked stablecoin dependencies."},
-      {"reserveIndex": 1, "reserveName": "Nigerian Treasury and OMO bills (September 2026 reserve report)", "pct": 28, "disposition": "untracked-exogenous-asset", "rationale": "Nigerian sovereign and central-bank bills are external reserve backing."},
-      {"reserveIndex": 2, "reserveName": "Bank deposits (September 2026 reserve report)", "pct": 13, "disposition": "untracked-exogenous-asset", "rationale": "Naira bank deposits are external reserve claims."},
-      {"reserveIndex": 3, "reserveName": "Fixed-term financial-institution investments (September 2026 reserve report)", "pct": 11, "disposition": "untracked-exogenous-asset", "rationale": "Fixed-term naira placements with financial institutions are external reserve claims."}
+      {"reserveIndex": 0, "reserveName": "CDS MMF and FAAM MMF (November 2026 reserve report)", "pct": 50, "disposition": "untracked-exogenous-asset", "rationale": "Naira money-market-fund units are external reserve claims, not tracked stablecoin dependencies."},
+      {"reserveIndex": 1, "reserveName": "Nigerian Treasury and OMO bills (November 2026 reserve report)", "pct": 13, "disposition": "untracked-exogenous-asset", "rationale": "Nigerian sovereign and central-bank bills are external reserve backing."},
+      {"reserveIndex": 2, "reserveName": "Bank deposits (November 2026 reserve report)", "pct": 22, "disposition": "untracked-exogenous-asset", "rationale": "Naira bank deposits are external reserve claims."},
+      {"reserveIndex": 3, "reserveName": "Fixed-term financial-institution investments (November 2026 reserve report)", "pct": 15, "disposition": "untracked-exogenous-asset", "rationale": "Fixed-term naira placements with financial institutions are external reserve claims."}
     ]
   },
   "custodyProfile": {

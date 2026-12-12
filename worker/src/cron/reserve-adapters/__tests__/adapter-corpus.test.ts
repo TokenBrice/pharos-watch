@@ -18,7 +18,7 @@ import {
   createG6CleanBaselineLoader, runG6FaultTargets, THEO_ASSETS, THEO_BLOCK, theoSupportedAssetsRoute, THEO_MINTER, THEO_RPC, THEO_THUSD,
   type G6FaultVector,
 } from "./adapter-corpus.test-support";
-import { NUMERIC_CORPUS_FIXTURES, SUPERSTATE_LIQUIDITY_URL, type NumericCorpusFixture } from "./fixtures/numeric-corpus-fixtures";
+import { NUMERIC_CORPUS_FIXTURES, SATURN_SUSDAT_EXPECTED, SUPERSTATE_LIQUIDITY_URL, type NumericCorpusFixture } from "./fixtures/numeric-corpus-fixtures";
 import {
   BALANCE_SHEET_ENDPOINT, KAVA_LCD_FIXTURES, MEGAUSD_URL, MONOLITH_LENDER_PIN, TOTAL_COLLATERAL_URL, TROVE_MANAGER,
 } from "./fixtures/numeric-corpus-fixtures";
@@ -52,6 +52,7 @@ interface NumericAdapterCorpusCase extends NumericCorpusFixture {
 }
 
 const NUMERIC_CORPUS_CASES: Record<string, NumericAdapterCorpusCase> = {
+  "saturn-susdat": { ...NUMERIC_CORPUS_FIXTURES["saturn-susdat"], expected: SATURN_SUSDAT_EXPECTED },
   "monolith-lender": {
     ...NUMERIC_CORPUS_FIXTURES["monolith-lender"],
     expected: {

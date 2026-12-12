@@ -3,7 +3,7 @@
   "reserves": [
     {
       "name": "Brazilian federal LFT government bonds",
-      "pct": 32.31,
+      "pct": 31.95,
       "risk": "low",
       "assetClass": "government-security",
       "issuerOrObligor": "Federative Republic of Brazil",
@@ -17,7 +17,7 @@
     },
     {
       "name": "BRL bank-account balance at Banco XP S.A.",
-      "pct": 3.25,
+      "pct": 10.55,
       "risk": "medium",
       "assetClass": "bank-deposit",
       "issuerOrObligor": "Banco XP S.A.",
@@ -27,11 +27,11 @@
         "custody",
         "concentration"
       ],
-      "liquidityHorizon": "immediate"
+      "liquidityHorizon": "unknown"
     },
     {
       "name": "BRL repurchase agreements",
-      "pct": 64.44,
+      "pct": 57.5,
       "risk": "medium",
       "assetClass": "repo",
       "issuerOrObligor": "Undisclosed repo counterparty",
@@ -44,52 +44,48 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-10-01",
-    "reviewer": "Sol final D/F review 2026-10-02 (DfReview07)",
+    "reviewedAt": "2026-12-12",
+    "reviewer": "Pharos reserve research 2026-12-12",
     "confidence": "verified",
     "sources": [
       {
-        "label": "BRL1 issuer proof-of-reserves report, October 1, 2026 (current footer link; publication date unestablished)",
-        "url": "https://drive.google.com/uc?export=download&id=1BuRUC6u3UTzf17kOChhKby_L9hE5IU73"
+        "label": "BRL1 Relatório de Prova de Reservas, December 2, 2026 (Portuguese, sections 2 to 5)",
+        "url": "https://drive.google.com/file/d/1jkpGyt7Gbu87rir5LTb7huJFqsWuu1IT/view"
       },
       {
-        "label": "BRL1 issuer report index (English footer links current report)",
-        "url": "https://brl1.io/en/como_funciona"
+        "label": "BRL1 Portuguese issuer page, Último PoR footer link",
+        "url": "https://brl1.io/como_funciona"
       },
       {
-        "label": "Polygon block 94777137 (16:07:26 UTC, one second after the report timestamp)",
-        "url": "https://polygonscan.com/block/94777137"
-      },
-      {
-        "label": "Polygon archival RPC used to verify BRL1 totalSupply at report block 94777137",
-        "url": "https://polygon-mainnet.g.alchemy.com"
+        "label": "Polygon PublicNode block header 98340333, observed 2026-12-12T11:30:23.335Z",
+        "url": "https://polygon-bor-rpc.publicnode.com"
       }
     ],
-    "rationale": "The October 1, 2026 issuer report discloses R$6,253,635 of LFTs, R$628,835 of bank balance, and R$12,471,902 of repos, totaling R$19,354,372. Its published percentages are 32.31%, 3.25%, and 64.44%. All reserves are reported in a segregated account at Banco XP S.A. owned by BRL1 CONSORTIUM S.A. The issuer reconciles them internally to 17,381,384.54 BRL1 at Polygon block 94777137, stated timestamp October 1, 2026 16:07:25 UTC, and reports 111.35% collateralization. The report is internally prepared, board-approved and explicitly unaudited; verified confidence refers to the fully itemized primary disclosure, not independent assurance. The current issuer page footer links this report; its body still links an older report. Publication date is unestablished. A pinned archival eth_call at block 94777137 independently returns 17,381,384.54 BRL1 totalSupply, and the block header is timestamped 16:07:26 UTC, one second after the issuer-stated observation. This checks the reported liability quantity, not the off-chain bank balances.",
-    "compositionBasis": "BRL1 issuer proof-of-reserves report with reference date October 1, 2026; disclosed category percentages",
-    "compositionAsOf": "2026-10-01",
+    "rationale": "BRL1 CONSORTIUM S.A. reports R$6,338,476 in LFTs, R$2,092,732 in cash and R$11,407,036 in repos in its segregated Banco XP S.A. account. The displayed amounts sum to R$19,838,244, one real below the stated R$19,838,245 total. The published shares sum to 100% and agree with the stated total to two decimal places. The issuer reports 19,082,561.54 BRL1 in circulation at Polygon block 98340333 on December 2, 2026 at 12:53:05 UTC, implying 103.96% coverage. The block header (eth_getBlockByNumber, 0x5dc8ded, false) gives 12:53:04 UTC and hash 0xd6c48a5403ae47a6b3801ea351b8a03cb5435b6e4a578535a052a54276e46a52. PublicNode denied access to the historical totalSupply call (HTTP 403). Both the balances and the reconciliation remain issuer assertions. The board approved this internally prepared report without an independent audit. December 2 is the reference date. The report gives no publication date.",
+    "compositionBasis": "Section 3 of the December 2, 2026 issuer report gives the whole-book shares of LFTs (31.95%), bank balance (10.55%) and repos (57.50%).",
+    "compositionAsOf": "2026-12-02",
     "scope": "full-composition",
-    "knownUnknownExposure": "All reserve categories and the sole reported custodian are identified. Repo counterparty, individual LFT securities and maturities, account terms, and subsequent allocation changes are not disclosed; reserve amounts are issuer assertions without independent assurance.",
+    "knownUnknownExposure": "The report identifies all three asset classes. It omits the repo counterparty, individual LFTs, maturities, liquidation horizons and terms for withdrawing the bank balance.",
     "knownUnknownExposurePct": 0,
     "nonLinkDispositions": [
       {
         "reserveIndex": 0,
         "reserveName": "Brazilian federal LFT government bonds",
-        "pct": 32.31,
+        "pct": 31.95,
         "disposition": "untracked-exogenous-asset",
         "rationale": "Brazilian federal government securities are off-chain reserve assets rather than tracked stablecoins."
       },
       {
         "reserveIndex": 1,
         "reserveName": "BRL bank-account balance at Banco XP S.A.",
-        "pct": 3.25,
+        "pct": 10.55,
         "disposition": "untracked-exogenous-asset",
         "rationale": "The bank balance is off-chain BRL cash rather than a tracked stablecoin."
       },
       {
         "reserveIndex": 2,
         "reserveName": "BRL repurchase agreements",
-        "pct": 64.44,
+        "pct": 57.5,
         "disposition": "untracked-exogenous-asset",
         "rationale": "The repo position is an off-chain financial instrument rather than a tracked stablecoin."
       }
@@ -112,7 +108,7 @@
     "confidence": "probable",
     "sources": [
       {
-        "label": "BRL1 issuer proof-of-reserves report, October 1, 2026 (current footer link; publication date unestablished)",
+        "label": "BRL1 issuer proof-of-reserves report, October 1, 2026 (historical custody review)",
         "url": "https://drive.google.com/uc?export=download&id=1BuRUC6u3UTzf17kOChhKby_L9hE5IU73"
       }
     ],

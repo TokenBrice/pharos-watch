@@ -137,10 +137,7 @@ export function getOnchainSupplyHoldReason(assetId: string): SupplyUnavailableRe
     ? REVIEWED_ONCHAIN_SUPPLY_HOLDS[assetId] : null;
 }
 
-export function isOnchainSupplyPartitionExcluded(assetId: string): boolean {
-  // USTB includes off-chain book entries; gtUSDCp has independent vault NAVs.
-  return assetId === "ustb-superstate" || assetId === "gtusdcp-gauntlet";
-}
+export { isOnchainSupplyPartitionExcluded } from "./supply";
 
 export function prefersOnChainSupplyMcap(meta: Pick<StablecoinMeta, "id">): boolean {
   return REVIEWED_ONCHAIN_SUPPLY_PLANS[meta.id]?.preferMcap === true;

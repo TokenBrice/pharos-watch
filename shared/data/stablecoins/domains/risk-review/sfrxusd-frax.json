@@ -46,7 +46,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "external-lock-mint",
-    "summary": "The 2026-09-21 review covered native sfrxUSD on Ethereum and Fraxtal, 25 other EVM OFTs, and Solana, Aptos and Movement OFT representations. That historical review identified FraxZero mint-on-receipt/burn-on-send semantics and unresolved DVN configuration, enforced options, rate limits and lockbox redemption caps. On 2026-10-09, W3ReadmitFrax added three independently verified 18-decimal deployments and route reviews: Blast, Tempo and Robinhood (including deployed zero-supply Robinhood), bringing the registered inventory to 33. The new pins prove direct OFT token-self/no-approval mechanics and per-chain owner/implementation/admin identities. Tempo and Robinhood point to the Fraxtal sfrxUSD mintable-adapter hub; Blast's probed Ethereum/Fraxtal/Base/Metis/Arbitrum/Optimism peers are zero, so no active Fraxtal route is asserted for Blast. Current issuer documentation calls the Ethereum and Fraxtal sfrxUSD counterparts no-balance mintable adapters, not standard balance-holding adapters; historical canonical control observations below were not re-pinned or date-bumped. Supplemental review by Sol curation campaign 2026-10-11 (C40SfrxUSD), observed 2026-10-11T00:51:50Z: the issuer's October 6 configuration discloses a required Frax-operated DVN (2-of-3), contradicting the overview's statement that no DVN is Frax-operated. Its current mesh omits eight registered chains (Mode, Aurora, Berachain, Polygon zkEVM, Scroll, Aptos, Movement and Blast); omission does not prove zero supply, retirement or a complete historical liability census. Issuer-listed Somnia remains unregistered but is now pinnable: block 428575187 (2026-10-03T07:05:37Z) returned 18 decimals, zero totalSupply and owner 0x9527e19f55d1afce9f1e9edcea79552bf41983f9 for 0x00000000fd8c4b8a413a06821456801295921a71. Ethereum block 26165300 and Fraxtal block 42431958 (both 2026-10-10T23:23:47Z) returned zero native sfrxUSD balances at the current Ethereum and Fraxtal mintable adapters and legacy Ethereum lockbox. These exact-account observations are not whole-history no-escrow proof, current deployment supply shares, route controls or authenticated in-flight accounting. Whole-asset independent-liability re-admission remains withheld; the issuer still disclaims native liability for OFTs, and local burn/mint proof is not an exhaustive no-escrow/census-completeness claim. W2B-BRDG-CTRL-B refresh (2026-12-06): added canonical providerKeys [\"layerzero\"] across all 31 verified LayerZero OFT routes and re-pinned Ethereum (block 26574019) and Fraxtal (block 44891596) canonical lockboxes, confirming both upgraded to FraxOFTMintableAdapterUpgradeable v1.2.0 (Ethereum impl 0x7786c1d1... via 24h timelock tx 0xf53cc706...; Fraxtal impl 0xc6d5da38... with 3-of-6 Safe owner/delegate 0x5f25218e... and Fraxtal 3-of-5 Safe ProxyAdmin owner). Cross-chain redemption capacity stays fail-closed under owner decision #2480 D8, and the 25 peripheral routes retaining active lane-wide incident reviews or researched-terminal classifications keep their existing route-level control boundaries to avoid digest churn.",
+    "summary": "The 2026-09-21 review covered native sfrxUSD on Ethereum and Fraxtal, 25 other EVM OFTs, and Solana, Aptos and Movement OFT representations. That historical review identified FraxZero mint-on-receipt/burn-on-send semantics and unresolved DVN configuration, enforced options, rate limits and lockbox redemption caps. On 2026-10-09, W3ReadmitFrax added three independently verified 18-decimal deployments and route reviews: Blast, Tempo and Robinhood (including deployed zero-supply Robinhood), bringing the registered inventory to 33. The new pins prove direct OFT token-self/no-approval mechanics and per-chain owner/implementation/admin identities. Tempo and Robinhood point to the Fraxtal sfrxUSD mintable-adapter hub; Blast's probed Ethereum/Fraxtal/Base/Metis/Arbitrum/Optimism peers are zero, so no active Fraxtal route is asserted for Blast. Current issuer documentation calls the Ethereum and Fraxtal sfrxUSD counterparts no-balance mintable adapters, not standard balance-holding adapters; historical canonical control observations below were not re-pinned or date-bumped. Supplemental review by Sol curation campaign 2026-10-11 (C40SfrxUSD), observed 2026-10-11T00:51:50Z: the issuer's October 6 configuration discloses a required Frax-operated DVN (2-of-3), contradicting the overview's statement that no DVN is Frax-operated. Its current mesh omits eight registered chains (Mode, Aurora, Berachain, Polygon zkEVM, Scroll, Aptos, Movement and Blast); omission does not prove zero supply, retirement or a complete historical liability census. Issuer-listed Somnia remains unregistered but is now pinnable: block 428575187 (2026-10-03T07:05:37Z) returned 18 decimals, zero totalSupply and owner 0x9527e19f55d1afce9f1e9edcea79552bf41983f9 for 0x00000000fd8c4b8a413a06821456801295921a71. Ethereum block 26165300 and Fraxtal block 42431958 (both 2026-10-10T23:23:47Z) returned zero native sfrxUSD balances at the current Ethereum and Fraxtal mintable adapters and legacy Ethereum lockbox. These exact-account observations are not whole-history no-escrow proof, current deployment supply shares, route controls or authenticated in-flight accounting. Whole-asset independent-liability re-admission remains withheld; the issuer still disclaims native liability for OFTs, and local burn/mint proof is not an exhaustive no-escrow/census-completeness claim. W2B-BRDG-CTRL-B refresh (2026-12-06): added canonical providerKeys [\"layerzero\"] across all 31 verified LayerZero OFT routes and re-pinned Ethereum (block 26574019) and Fraxtal (block 44891596) canonical lockboxes, confirming both upgraded to FraxOFTMintableAdapterUpgradeable v1.2.0 (Ethereum impl 0x7786c1d1... via 24h timelock tx 0xf53cc706...; Fraxtal impl 0xc6d5da38... with 3-of-6 Safe owner/delegate 0x5f25218e... and Fraxtal 3-of-5 Safe ProxyAdmin owner). Cross-chain redemption capacity stays fail-closed under owner decision #2480 D8, and the 25 peripheral routes retaining active lane-wide incident reviews or researched-terminal classifications keep their existing route-level control boundaries to avoid digest churn. On 2026-12-12, pinned Celo and Somnia token and reciprocal Fraxtal peer reads brought the catalog to 35 deployments. Somnia had zero supply at its pin. The two new routes retain separate controls and leave the asset-wide accounting review open.",
     "reviewedAt": "2026-09-21",
     "reviewer": "Claude curation campaign 2026-09-21 (Ctrl6)",
     "confidence": "verified",
@@ -1779,6 +1779,116 @@
           {
             "label": "Pinned Robinhood metadata, direct-OFT interface, proxy slots and Fraxtal peer at block 84260119",
             "url": "https://api-robinhood-mainnet-archive.n.dwellir.com"
+          }
+        ],
+        "providerKeys": [
+          "layerzero"
+        ]
+      },
+      {
+        "id": "celo:0x00000000fd8c4b8a413a06821456801295921a71",
+        "sourceChain": "fraxtal",
+        "destinationChain": "celo",
+        "canonicalChain": "fraxtal",
+        "contractAddress": "0x00000000fd8c4b8a413a06821456801295921a71",
+        "protocol": "LayerZero OFT (FraxZero)",
+        "issuanceModel": "bridge-representation",
+        "routeClass": "third-party",
+        "riskTier": "external-lock-mint",
+        "semantics": "burn-mint",
+        "scope": "peripheral",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "At Celo block 85174019 (2026-12-12T11:26:17.000Z, 0xad8cf111df96376ed6e35085910a41232bd4b038b9c4163f4c75e90c7248bc7b, observed 2026-12-12T11:29:20.905Z), the issuer-listed proxy returned Staked Frax USD, sfrxUSD, 18 decimals, totalSupply()=2067148242648000000000000, token()=self, approvalRequired()=false, endpoint()=0x1a44076050125825900e736c501f859c50fe728c (EID 30125) and peers(30255)=0x88aa7854d3b2daa5e37e7ce73a1f39669623a361. At Fraxtal block 45131996 (2026-12-12T11:25:03Z, 0x7828f45b86e5b1befc380bdaaabd72cf5508860dc7a8c1733607887658e08050, observed 2026-12-12T11:30:06.057Z) that hub returned this proxy for peers(30125). The proxy runtime hash is 0xb5f2bc3fe9cbd5aa15f3ee1f89d8f15cb65d8baf511af36aef9999fb7a27d49b. EIP-1967 implementation 0xd2b51b417b184a1c0c197ec653fc9601b50f2fbb has runtime hash 0x17e767eafc74be7552f517b636d09a58a5f382aaf173843c63a18664d73619c0. Its runtime matches Sourcify SFrxUSDOFTUpgradeable. The debit burns and the credit mints. The OFT and EIP-1967 ProxyAdmin 0x000000dbfaa1fb91ca46867ce6d41ab6da4f7428 share the 3-of-6 Safe owner 0xffdbb6221390d05366df8f6733e586c8ce92103c (observed 2026-12-12T11:30:03.259Z). These pins do not establish complete authority, pending transfers or circulating shares. At Celo block 85173945 (0x02f55007824f2b16048854eeb914c31ea953595901aa3cd7036675ceac388161) and Fraxtal block 45131996, both at 2026-12-12T11:25:03Z, Celo supply and proxy identity matched the later pin. At EndpointV2 on each chain, outboundNonce matched both inboundNonce and lazyInboundNonce on the other side (5 to Celo, 2 to Fraxtal). All seven inboundPayloadHash slots were clear. Reads completed 11:45:09Z. Counters and cleared slots alone cannot prove delivery, execution or zero pending value.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-12T11:45:09Z",
+        "observedBlock": 85174019,
+        "controllerChain": "celo",
+        "controllerAddress": "0xffdbb6221390d05366df8f6733e586c8ce92103c",
+        "failureDomainKeys": [
+          "protocol:layerzero-v2",
+          "contract:celo:0x00000000fd8c4b8a413a06821456801295921a71",
+          "safe:celo:0xffdbb6221390d05366df8f6733e586c8ce92103c",
+          "contract:celo:0x000000dbfaa1fb91ca46867ce6d41ab6da4f7428"
+        ],
+        "sources": [
+          {
+            "label": "Frax deterministic OFTs and hub contracts",
+            "url": "https://docs.frax.com/protocol/crosschain/addresses"
+          },
+          {
+            "label": "Frax burn and mint pathways",
+            "url": "https://docs.frax.com/protocol/crosschain/overview"
+          },
+          {
+            "label": "Sourcify Celo SFrxUSDOFTUpgradeable runtime and source",
+            "url": "https://sourcify.dev/server/v2/contract/42220/0xd2b51b417b184a1c0c197ec653fc9601b50f2fbb?fields=all"
+          },
+          {
+            "label": "Celo token, proxy, peers and channel at blocks 85174019 and 85173945",
+            "url": "https://forno.celo.org"
+          },
+          {
+            "label": "Fraxtal reciprocal peer at block 45131996",
+            "url": "https://rpc.frax.com"
+          },
+          {
+            "label": "Frax sfrxUSD liabilities at 2026-12-12T11:23:47Z",
+            "url": "https://api.frax.finance/v2/sfrxusd/balance-sheet/latest"
+          }
+        ],
+        "providerKeys": [
+          "layerzero"
+        ]
+      },
+      {
+        "id": "somnia:0x00000000fd8c4b8a413a06821456801295921a71",
+        "sourceChain": "fraxtal",
+        "destinationChain": "somnia",
+        "canonicalChain": "fraxtal",
+        "contractAddress": "0x00000000fd8c4b8a413a06821456801295921a71",
+        "protocol": "LayerZero OFT (FraxZero)",
+        "issuanceModel": "bridge-representation",
+        "routeClass": "third-party",
+        "riskTier": "external-lock-mint",
+        "semantics": "burn-mint",
+        "scope": "peripheral",
+        "reviewDisposition": "reviewed",
+        "reviewNote": "At Somnia block 489182005 (2026-12-12T11:28:44.000Z, 0x705cad168ccf3a22ae3526d18c4866a73127175fb99885658cd9280ba0862cf5, observed 2026-12-12T11:29:22.529Z), the issuer-listed proxy returned Staked Frax USD, sfrxUSD, 18 decimals, totalSupply()=0, token()=self, approvalRequired()=false, endpoint()=0x6f475642a6e85809b1c36fa62763669b1b48dd5b (EID 30380) and peers(30255)=0x88aa7854d3b2daa5e37e7ce73a1f39669623a361. At Fraxtal block 45131996 (2026-12-12T11:25:03Z, 0x7828f45b86e5b1befc380bdaaabd72cf5508860dc7a8c1733607887658e08050, observed 2026-12-12T11:30:06.057Z) that hub returned this proxy for peers(30380). The proxy runtime hash is 0xb5f2bc3fe9cbd5aa15f3ee1f89d8f15cb65d8baf511af36aef9999fb7a27d49b. EIP-1967 implementation 0x1714fc5aa9736b05fd68bc658a7ec3996d1d3ccd has runtime hash 0xb5548e5198ba899ef43e1e9e9937e6892d9516bd6cec5e1f7ccf1599e8fd0fc1. Its runtime matches the Celo SFrxUSDOFTUpgradeable byte for byte after substituting the immutable endpoint. The observed zero is local to this block. Frax omits Somnia from the 11:23:47 UTC sheet. The OFT and EIP-1967 ProxyAdmin 0x000000dbfaa1fb91ca46867ce6d41ab6da4f7428 share the 3-of-6 Safe owner 0x9527e19f55d1afce9f1e9edcea79552bf41983f9 (observed 2026-12-12T11:30:04.365Z). These pins do not establish complete authority, pending transfers or circulating shares.",
+        "mappingVersion": "bridge-route-facts-v1",
+        "observedAt": "2026-12-12T11:30:06Z",
+        "observedBlock": 489182005,
+        "controllerChain": "somnia",
+        "controllerAddress": "0x9527e19f55d1afce9f1e9edcea79552bf41983f9",
+        "failureDomainKeys": [
+          "protocol:layerzero-v2",
+          "contract:somnia:0x00000000fd8c4b8a413a06821456801295921a71",
+          "safe:somnia:0x9527e19f55d1afce9f1e9edcea79552bf41983f9",
+          "contract:somnia:0x000000dbfaa1fb91ca46867ce6d41ab6da4f7428"
+        ],
+        "sources": [
+          {
+            "label": "Frax deterministic OFTs and hub contracts",
+            "url": "https://docs.frax.com/protocol/crosschain/addresses"
+          },
+          {
+            "label": "Frax burn and mint pathways",
+            "url": "https://docs.frax.com/protocol/crosschain/overview"
+          },
+          {
+            "label": "Sourcify Celo SFrxUSDOFTUpgradeable runtime and source",
+            "url": "https://sourcify.dev/server/v2/contract/42220/0xd2b51b417b184a1c0c197ec653fc9601b50f2fbb?fields=all"
+          },
+          {
+            "label": "Somnia token, peers, proxy slots and controller at block 489182005",
+            "url": "https://api.infra.mainnet.somnia.network"
+          },
+          {
+            "label": "Fraxtal reciprocal peer at block 45131996",
+            "url": "https://rpc.frax.com"
+          },
+          {
+            "label": "Frax sfrxUSD liabilities at 2026-12-12T11:23:47Z",
+            "url": "https://api.frax.finance/v2/sfrxusd/balance-sheet/latest"
           }
         ],
         "providerKeys": [
