@@ -182,6 +182,19 @@ describe("reserve bound compiler admission", () => {
     expect(future.reserveBoundFacts?.[0]?.rejectionReason).toBe("snapshot-future");
     expect(future.reserveExposures).toEqual([]);
   });
+  it("rejects an incomplete fund presentation or an unrelated predecessor", () => {
+    const presentations = rawReserveBounds.maturityPresentations;
+    const original = presentations["usdg-paxos"];
+    const select = () => buildSafetyScoreV9ReserveBoundFacts("usdg-paxos", [], { clockSec: clock });
+    try {
+      presentations["usdg-paxos"] = { ...original, positions: [...original.positions, "missing"] };
+      expect(select).toThrow("Invalid reserve maturity presentation");
+      presentations["usdg-paxos"] = { ...original, previousAggregate: original.positions[0]! };
+      expect(select).toThrow("Invalid prior aggregate maturity evidence");
+    } finally {
+      presentations["usdg-paxos"] = original;
+    }
+  });
   it("binds share and deposit maturities to their exact reserve rows without inventing finite terms", () => {
     const usdg = ACTIVE_META_BY_ID.get("usdg-paxos")!.reserves!;
     const combined: ReserveSlice = {
