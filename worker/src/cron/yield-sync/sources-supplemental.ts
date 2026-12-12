@@ -498,7 +498,7 @@ async function runRateLimitedSupplementalFamily(
     if (db) {
       try {
         if (family === "morpho") {
-          const retained = await persistMorphoRateLimitBackoff(
+          backoff = await persistMorphoRateLimitBackoff(
             db,
             {
               backoffSec: value.rateLimited.backoffSec,
@@ -507,12 +507,6 @@ async function runRateLimitedSupplementalFamily(
             recordedAtSec,
             "yield-supplemental",
           );
-          backoff = {
-            backoffUntilSec: retained.backoffUntilSec,
-            source: retained.source,
-            recordedAtSec: retained.recordedAtSec,
-            reason: retained.reason,
-          };
         } else {
           await setCache(db, backoffKey, buildYieldSupplementalFamilyBackoff(family, backoff), signal);
         }

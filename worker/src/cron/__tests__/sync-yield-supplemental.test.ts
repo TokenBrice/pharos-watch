@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { mockD1 } from "@shared/test-utils/mock-d1";
 import { logCronEvent, type CronProgressUpdate } from "../../lib/cron-logger";
 import { mockRegistry } from "../../test-helpers/cron";
 import { isProvenSatisfiedNeutralSkipReason } from "@shared/lib/cron-jobs";
@@ -241,7 +242,7 @@ describe("syncYieldSupplemental", () => {
     }
   });
 
-  describe("pendle free-quota lane", () => {
+  describe("rate-limited supplemental families", () => {
     const START_SEC = Math.floor(Date.parse("2026-03-26T12:00:00.000Z") / 1000);
     const pendleKey = getYieldSupplementalFamilyCacheKey("pendle");
     const backoffKey = getYieldSupplementalFamilyBackoffCacheKey("pendle");
@@ -327,6 +328,38 @@ describe("syncYieldSupplemental", () => {
       expect(setCacheIfNewer).not.toHaveBeenCalled();
       expect(result.status).toBe("degraded");
       expect(meta).toMatchObject({ reason: "retained-family-state-unavailable" });
+    });
+
+    it("reports the origin of a newly persisted Morpho 429 window", async () => {
+      const db = mockD1([{ match: "INSERT INTO cache", rows: [], runMeta: { changes: 1 } }]);
+      vi.mocked(fetchMorphoVaultSources).mockResolvedValue({
+        candidates: [], degraded: true, rateLimited: { backoffSec: 7200, source: "retry-after" },
+      });
+      const result = await syncYieldSupplemental(db, undefined, new Map());
+      const expected = { origin: "yield-supplemental", recordedAtSec: START_SEC, backoffUntilSec: activeBackoffUntilSec };
+      expect(JSON.parse(result.metadata ?? "{}").morphoBackoff).toMatchObject(expected);
+      expect(logCronEvent).toHaveBeenCalledWith(db, expect.objectContaining({
+        eventType: MORPHO_RATE_LIMIT_BACKOFF_REASON, metadata: expect.objectContaining(expected),
+      }));
+    });
+
+    it("identifies a shared reserve cooldown without renewing stale Morpho evidence", async () => {
+      const key = getYieldSupplementalFamilyCacheKey("morpho");
+      const backoff = {
+        origin: "reserve-adapter", source: "retry-after", reason: MORPHO_RATE_LIMIT_BACKOFF_REASON,
+        recordedAtSec: START_SEC - 600, backoffUntilSec: activeBackoffUntilSec,
+      };
+      vi.mocked(getCaches).mockResolvedValue(new Map([
+        [key, familyRow(START_SEC - 9 * 3600)],
+        [getYieldSupplementalFamilyBackoffCacheKey("morpho"), {
+          value: JSON.stringify(backoff), updatedAt: backoff.recordedAtSec,
+        }],
+      ]));
+      const { result, meta } = await runSync();
+      expect(fetchMorphoVaultSources).not.toHaveBeenCalled();
+      expect(hasNewerWrite(key)).toBe(false);
+      expect(result.status).toBe("degraded");
+      expect(meta).toMatchObject({ morphoBackoff: backoff, degradedFamilies: ["morpho"] });
     });
 
     it.each([
