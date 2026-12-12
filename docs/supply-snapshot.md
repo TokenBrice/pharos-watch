@@ -713,6 +713,9 @@ The guard evaluates the union of present chain identities and known material/qua
 recoverable identities in the last accepted publication. An omitted row (even an empty current chain map) is reintroduced
 with `current: null` and passes through the same repair, attribution-ambiguity and carry-ceiling rules. Provider omission
 alone never releases a quarantine or advances its first-detection clock; an explicit reviewed omitted-chain release follows the rule below.
+A pair keyed by an unregistered label (`label:<chainLabel>`) is rekeyed to the chain ID once that label resolves to a
+registered chain, keeping its baseline and clocks; if the chain already has its own pair, the label pair is dropped. Left
+under the label it would read as an omitted identity and null the registered row (USDC Elysium, December 2026).
 
 A fill-default incident also withholds same-provider low-chart releases: its rescaled daily history cannot establish a lower baseline for an unresolved chain.
 

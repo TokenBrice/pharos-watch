@@ -672,6 +672,11 @@ describe("chain dropout guard", () => {
     expect(currentSupply(next)).toBe(100e6);
     expect(next.chainCirculating!.Sonic.current).toBeNull();
     expect(next.supplyRestored).toBe(true);
+    // A label pair whose chain is since registered never shadows that chain's row (USDC Elysium).
+    const pair = { ...baseline("elysium", 7e6, NOW, NOW), assetId: next.id, baselineSource: "state" as const };
+    const pairs = { [pairKey(next.id, "elysium")]: pair, [pairKey(next.id, "label:Elysium")]: { ...pair, chainId: undefined } };
+    const elysium = usdc(6e6, { Elysium: leg(6e6) }), rekeyed = await runGuard(elysium, { state: { version: 1, pairs } });
+    expect([rekeyed.flagged, elysium.chainCirculating!.Elysium.current, Object.keys(rekeyed.state.pairs)]).toEqual([0, 6e6, [pairKey(next.id, "elysium")]]);
   });
 
   it("publishes a native-confirmed positive amount over the list zero", async () => {
