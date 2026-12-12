@@ -8,7 +8,7 @@ import { HeroPriceMetric, HeroSupplyMetric } from "@/components/stablecoin-detai
 import { deviationColorClass, pegScoreColor } from "@/lib/severity-colors";
 import { buildStablecoinDetailHeroViewModel } from "@/lib/stablecoin-detail-view-model";
 import { buildSafetyVerdictLine } from "@/lib/stablecoin-detail-hero-metrics";
-import { NoticeStack, placeCoinNotices } from "@/components/coin-notice";
+import { NoticeStack, placeCoinNotices, ScopedDeadlineLink } from "@/components/coin-notice";
 import { CLIENT_TRACKED_META_BY_ID as CLIENT_META } from "@shared/lib/stablecoins/client-registry";
 import { makeV9Card } from "@/test/fixtures/safety-score-v9";
 import { makeDexLiquidityData } from "@/test/fixtures/dex-liquidity";
@@ -398,6 +398,10 @@ describe("HeroSupplyMetric, fourth figure, verdict, notices, and muted readings"
     clock.nowMs = Date.parse("2026-11-26T12:00:00Z");
     try {
       const placed = placeCoinNotices(notices, { nowSec: clock.nowMs / 1000 });
+      const jump = (nowMs: number | null) => toHtml(<ScopedDeadlineLink notices={placed.rest} nowMs={nowMs} />);
+      has(jump(clock.nowMs), 'href="#holder-notices"', "Abstract only", "Dec 15, 2026");
+      expect(jump(null)).toBe("");
+      expect(jump(Date.parse("2027-01-13"))).toBe("");
       expect([placed.critical, placed.paused, placed.rest].map((g) => g.map((x) => x.title))).toEqual([
         [], ["Deposits paused", "Withdrawals paused"], ["Early cutoff", "Late cutoff", "Standing caveat", "Info caveat", "Exploit repaid"],
       ]);
