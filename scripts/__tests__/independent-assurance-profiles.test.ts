@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { getIndependentAssuranceManifest } from "@shared/lib/independent-assurance";
 import { PROFILE as audd } from "../lib/independent-assurance-profiles/audd";
+import { PROFILE as audm } from "../lib/independent-assurance-profiles/audm";
 import { PROFILE as ausd } from "../lib/independent-assurance-profiles/ausd";
 import { PROFILE as brla } from "../lib/independent-assurance-profiles/brla";
 import { PROFILE as fdusd } from "../lib/independent-assurance-profiles/fdusd";
@@ -71,6 +72,25 @@ const text = readFileSync(new URL("../../worker/src/cron/reserve-adapters/__test
 function amount(pattern: RegExp, source = text) {
   return source.match(pattern)?.[1]?.replaceAll(",", "");
 }
+
+it("keeps the revised November AUDM cash column separate from the four chain supplies", () => {
+  const revised = `
+Catena Digital   Stablecoin and Wrapped Token Relief) Instrument 2025/867
+30th November 2026   1:1 ratio
+Westpac Banking Corporation   Asset Class   Balance   Blockchain   Token supply
+Cash   $3,486,817.78   Ethereum   $3,178,842.25
+Cash          $80.00   Redbelly      $51,012.00
+Cash          $15.00   Solana       $174,815.02
+Cash              $-   Base          $81,128.52
+Total Reserve Accounts AUD   $3,486,912.78   Total AUDM   $3,485,797.79
+Drew Bradford   CEO`;
+  const manifest = getIndependentAssuranceManifest("AUDM");
+  assertProfileText(revised, audm);
+  expect(audm.assetRows.map((row) => amount(row.pattern, revised))).toEqual(manifest.assets.map((row) => row.amount));
+  expect(audm.liabilityRows.map((row) => amount(row.pattern, revised))).toEqual(manifest.liabilities.map((row) => row.amount));
+  const superseded = revised.replace("$3,486,912.78   Total AUDM   $3,485,797.79", "$3,485,797.79   Total AUDM   $3,486,912.78");
+  expect(() => assertProfileText(superseded, audm)).toThrow("AUDM reserve total");
+});
 
 it.each([
   { profile: fdusd, heading: "Fixed Deposit", text: `

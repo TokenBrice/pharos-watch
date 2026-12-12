@@ -1,8 +1,6 @@
 import { type CompilerProfile } from "./shared";
 
 const AUD_AMOUNT = "([0-9][0-9,]*(?:\\.[0-9]+)?)";
-// November 2026 prints the Base supply cell as "$-" (nil); amountFromMatch maps "-" to an explicit 0.
-const AUD_AMOUNT_OR_NIL = "(-|[0-9][0-9,]*(?:\\.[0-9]+)?)";
 
 export const PROFILE: CompilerProfile = {
   product: "AUDM",
@@ -11,7 +9,7 @@ export const PROFILE: CompilerProfile = {
   reportUrl: "https://docs.macropod.com/legal/reserve-verification-report-30th-november-2026.pdf",
   reportDate: "2026-11-30",
   reportAsOf: "2026-11-30T23:59:59+10:00",
-  reportTimeZone: "Australian Eastern Standard Time (AEST, UTC+10)",
+  reportTimeZone: "AEST (UTC+10) end-of-day convention for a date-only report",
   attestor: "Catena Digital Pty Ltd (trading as Macropod Global) — issuer CEO",
   engagement:
     "Issuer self-attestation under paragraph 12 of ASIC Corporations (Stablecoin and Wrapped Token Relief) Instrument 2025/867; not an independent examination",
@@ -30,24 +28,25 @@ export const PROFILE: CompilerProfile = {
     { code: "ethereum", label: "Ethereum AUDM on-chain supply", pattern: new RegExp(`Ethereum\\s+\\$${AUD_AMOUNT}`) },
     { code: "redbelly", label: "Redbelly AUDM on-chain supply", pattern: new RegExp(`Redbelly\\s+\\$${AUD_AMOUNT}`) },
     { code: "solana", label: "Solana AUDM on-chain supply", pattern: new RegExp(`Solana\\s+\\$${AUD_AMOUNT}`) },
-    { code: "base", label: "Base AUDM on-chain supply", pattern: new RegExp(`Base\\s+\\$${AUD_AMOUNT_OR_NIL}`) },
+    { code: "base", label: "Base AUDM on-chain supply", pattern: new RegExp(`Base\\s+\\$${AUD_AMOUNT}`) },
   ],
   requiredText: [
     { label: "Catena Digital", pattern: /Catena Digital/ },
     { label: "Westpac", pattern: /Westpac Banking Corporation/ },
-    { label: "ASIC 2025/867", pattern: /Stablecoin and\s+Wrapped Token Relief/ },
+    { label: "ASIC 2025/867", pattern: /Stablecoin and\s+Wrapped Token Relief\) Instrument 2025\/867/ },
     { label: "1:1 ratio", pattern: /1:1 ratio/ },
     { label: "AUDM report date", pattern: /30th November 2026/ },
-    { label: "CEO signature", pattern: /CEO/ },
+    { label: "reserve and supply columns", pattern: /Asset Class\s+Balance\s+Blockchain\s+Token supply/ },
+    { label: "CEO signature", pattern: /Drew Bradford\s+CEO/ },
   ],
   rejectedText: [
     { label: "qualified/adverse/disclaimed conclusion", pattern: /qualified opinion|adverse opinion|disclaimer of opinion|except for/i },
   ],
   reportedTotals: [
-    { label: "AUDM reserve total", expected: "3485797.79", pattern: new RegExp(`Total Reserve Accounts AUD\\s+\\$${AUD_AMOUNT}`) },
-    { label: "AUDM on-chain total", expected: "3486912.78", pattern: new RegExp(`Total AUDM\\s+\\$${AUD_AMOUNT}`) },
+    { label: "AUDM reserve total", expected: "3486912.78", pattern: new RegExp(`Total Reserve Accounts AUD\\s+\\$${AUD_AMOUNT}`) },
+    { label: "AUDM on-chain total", expected: "3485797.79", pattern: new RegExp(`Total AUDM\\s+\\$${AUD_AMOUNT}`) },
   ],
-  reportedAssetTotal: "3485797.79",
-  computedAssetTotal: "3485797.79",
-  reportedLiabilityTotal: "3486912.78",
+  reportedAssetTotal: "3486912.78",
+  computedAssetTotal: "3486912.78",
+  reportedLiabilityTotal: "3485797.79",
 };
