@@ -481,7 +481,8 @@ describe("Safety Score v9 publication pipeline", { timeout: V9_EVALUATION_TEST_T
     } };
     const publicationOnly = { ...namedReport, latestReport: { ...namedReport.latestReport, periodEnd: undefined } };
     const previousDayReport = { ...namedReport, latestReport: { ...namedReport.latestReport, periodEnd: previousDate, publishedAt: previousDate } };
-    for (const [review, diagnostic, proof] of [
+    for (const [review, diagnostic, proof, variantOf] of [
+      [undefined, { reasons: ["variant-standalone-ineligible"] }, undefined, "beta"],
       [undefined, { reasons: ["no-review"] }],
       [undefined, { reasons: ["no-review"] }, publicationOnly],
       [{ ...reserveReview!, compositionAsOf: undefined }, { reasons: ["undated"] }, publicationOnly],
@@ -500,7 +501,7 @@ describe("Safety Score v9 publication pipeline", { timeout: V9_EVALUATION_TEST_T
         { reasons: ["invalid-review-chronology"] }, previousDayReport],
       [{ ...reserveReview!, compositionAsOf: previousDate, reviewedAt: currentDate }, undefined, previousDayReport],
     ] as const) {
-      const registry = { metaById: new Map([["alpha", { id: "alpha", reserves, reserveReview: review, proofOfReserves: proof }]]) };
+      const registry = { metaById: new Map([["alpha", { id: "alpha", variantOf, reserves, reserveReview: review, proofOfReserves: proof }]]) };
       const input = { fixedInput, registry, publishedAtSec: PUBLISHED_AT_SEC };
       const baseline = buildSafetyScoreV9Candidate({ ...input, includeReserveCompositionAdmission: false });
       const result = buildSafetyScoreV9Candidate({ ...input, includeReserveCompositionAdmission: true });
@@ -517,25 +518,20 @@ describe("Safety Score v9 publication pipeline", { timeout: V9_EVALUATION_TEST_T
   });
 
   it.each([
-    ["susdat-saturn", "variant-standalone-ineligible"],
     ["stbt-matrixdock", "observation-obligations-unresolved"],
     ["zaru-blocktower", "selected-slices"],
     ["axcnh-anchorx", "unverified"],
     ["mxne-real-mxn", "report-confidence-unverified", Date.parse("2026-11-19T12:00:00Z") / 1000],
     ["mxnb-juno", "report-assurance-method-unsupported", Date.parse("2026-11-19T12:00:00Z") / 1000],
     ["cngn-compliant-naira", "report-publication-date-missing"],
-  ])("publishes the concrete reserve admission gate for %s", (assetId, reason, clockSec = AS_OF_SEC) => {
+    ["iusd-initia", undefined, Date.parse("2026-11-29T00:17:24Z") / 1000],
+    ["susdat-saturn", undefined, Date.parse("2026-12-12T11:35:00Z") / 1000],
+  ])("publishes the concrete reserve admission outcome for %s", (assetId, reason, clockSec = AS_OF_SEC) => {
     const fixedInput = makeV9FixedInput({ assetId, clockSec, reserves: [] });
     const { candidate } = buildSafetyScoreV9Candidate({ fixedInput, publishedAtSec: clockSec + 10, includeReserveCompositionAdmission: true });
-    expect(candidate.cards[0]?.reserveCompositionAdmission).toEqual({ reasons: [reason] });
-  });
-
-  it("admits iusd-initia reviewed USDC.inj fallback when live rows are absent", () => {
-    const clockSec = Date.parse("2026-11-29T00:17:24Z") / 1000;
-    const fixedInput = makeV9FixedInput({ assetId: "iusd-initia", clockSec, reserves: [] });
-    const { candidate } = buildSafetyScoreV9Candidate({ fixedInput, publishedAtSec: clockSec + 10, includeReserveCompositionAdmission: true });
-    expect(candidate.cards[0]?.reserveCompositionAdmission).toBeUndefined();
-    expect(candidate.cards[0]?.reasonCodes).not.toContain("missing-reserve-composition");
+    const card = candidate.cards[0]!;
+    expect(card.reserveCompositionAdmission).toEqual(reason ? { reasons: [reason] } : undefined);
+    if (!reason) expect(card.reasonCodes).not.toContain("missing-reserve-composition");
   });
 
   it.each([false, true])("diagnoses a rejected fallback only without live reserves (live=%s)", (live) => {

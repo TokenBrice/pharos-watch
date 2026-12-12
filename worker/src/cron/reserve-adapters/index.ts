@@ -98,6 +98,7 @@ export const LIVE_RESERVE_ADAPTER_FETCHERS: Record<LiveReserveAdapterKey, Adapte
   "re-metrics": lazyAdapter(() => import("./re-metrics").then((mod) => mod.fetchReMetricsReserves)),
   "resupply-pairs": lazyAdapter(() => import("./resupply-pairs").then((mod) => mod.fetchResupplyPairsReserves)),
   "saturn-pyusdx": lazyAdapter(() => import("./saturn-pyusdx").then((mod) => mod.fetchSaturnPyusdxReserves)),
+  "saturn-susdat": lazyAdapter(() => import("./saturn-susdat").then((mod) => mod.fetchSaturnSusdatReserves)),
   "sbc-independent-assurance": lazyAdapter(() => import("./independent-assurance").then((mod) => mod.fetchIndependentAssuranceAdapter)),
   "reserve-protocol-dtf": lazyAdapter(() => import("./reserve-protocol-dtf").then((mod) => mod.fetchReserveProtocolDtfReserves)),
   reservoir: lazyAdapter(() => import("./reservoir").then((mod) => mod.fetchReservoirReserves)),

@@ -3090,6 +3090,10 @@ const ADAPTER_DECLARATIONS = {
     // V2 binds the implementation slot and wrapper state to the same block.
     configValidation: CONFIG_SINGLE_ASSET_V2,
   }),
+  "saturn-susdat": declareAdapter(noParamsSchema, ONCHAIN_DYNAMIC_MIX_NO_TELEMETRY_V1, {
+    preferredFreshnessMode: "verified",
+    validation: VERIFIED_ONLY_VALIDATION,
+  }),
   "sbc-independent-assurance": declareAdapter(sbcAssuranceParamsSchema, HTTP_DISCLOSURE_ATTESTATION_V2),
   "solstice-attestation": declareAdapter(noParamsSchema, HTTP_PROTOCOL_V1, {
     // v2 requires the selected reserve point's own clock, never envelope time.
