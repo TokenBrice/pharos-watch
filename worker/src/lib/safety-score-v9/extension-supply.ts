@@ -170,6 +170,7 @@ export function diagnoseSafetyScoreV9NullSupplyReviewOutcome(input: {
   const expectsRuntimeAttribution =
     safetyScoreV9SupplyAttributionExpectedAssetIds(input.fixedInput).includes(input.assetId) ||
     (INDEPENDENT_LIABILITY_SUPPLY_ASSET_ID_SET.has(input.assetId) &&
+      !isOnchainSupplyPartitionExcluded(input.assetId) &&
       !hasCompleteEligibleProviderSupply(input.fixedInput, input.assetId, ACTIVE_META_BY_ID.get(input.assetId)));
   if (attributionRejectionCode !== null) {
     return {

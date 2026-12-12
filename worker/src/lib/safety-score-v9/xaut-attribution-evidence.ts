@@ -12,8 +12,8 @@ import { throwIfAborted } from "../abort";
 import { fetchTonJettonSupply, solanaPublicKey } from "../chain-observation";
 import { buildChainRpcs } from "../chain-registry";
 import { mapWithConcurrency } from "../concurrency";
-import { decodeStrictAddressWord } from "../evm-abi-codec";
-import { fetchEvmBlockHeader, fetchEvmMulticall3Aggregate3AtBlock, MULTICALL3_ADDRESS,
+import { decodeStrictAddressWord, decodeUint256Word } from "../evm-abi-codec";
+import { fetchEvmBlockHeader, fetchEvmCallHexAtBlock, fetchEvmMulticall3Aggregate3AtBlock, MULTICALL3_ADDRESS,
   resolveClosestBlockAtOrBeforeTimestamp } from "../evm-rpc";
 import { DECIMALS_SELECTOR, TOTAL_SUPPLY_SELECTOR, encodeBalanceOfCallData, encodeUint256 } from "../evm-selectors";
 import { fetchTextWithRetry } from "../fetch-retry";
@@ -140,13 +140,19 @@ async function readEvmReceipt(network: Network, url: string, clockSec: number, s
     [token, TOTAL_SUPPLY_SELECTOR], [token, DECIMALS_SELECTOR],
     [adapter, toFunctionSelector("token()")], [adapter, toFunctionSelector("sharedDecimals()")],
     [adapter, toFunctionSelector("peers(uint32)") + encodeUint256(30101)],
+    [adapter, toFunctionSelector("endpoint()")],
     ...(systemAddress ? [[token, encodeBalanceOfCallData(systemAddress)]] : []),
   ];
   const results = await fetchEvmMulticall3Aggregate3AtBlock(chain, calls.map(([target, callData]) => ({
     label: callData, target, callData, allowFailure: false,
   })), number, { ...options, stateBlockHash: pin.hash });
   if (!results || results.length !== calls.length || results.some(row => !row.success)) return null;
-  const [id, stock, decimals, underlying, shared, peer, escrow] = results;
+  const [id, stock, decimals, underlying, shared, peer, endpointWord, escrow] = results;
+  const endpoint = decodeStrictAddressWord(endpointWord?.returnData);
+  if (!endpoint || !network.lzEid) return null;
+  const eid = await fetchEvmCallHexAtBlock(chain, endpoint, toFunctionSelector("eid()"), number,
+    { ...options, stateBlockHash: pin.hash });
+  if (decodeUint256Word(eid) !== BigInt(network.lzEid)) return null;
   const total = decodeEvmUint256(stock);
   const held = decodeEvmUint256(escrow);
   if (decodeEvmUint256(id) !== BigInt(chainId) || total === null || decodeEvmUint256(decimals) !== 6n ||

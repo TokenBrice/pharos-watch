@@ -47,6 +47,7 @@ export const CENSUS_FIXTURE_META_BY_ID = new Map([
   censusMeta("sfrxusd-frax", ["ethereum", "base", "aptos", "movement", "polygon-zkevm", ...Array<string>(25).fill("ethereum")], 2),
   censusMeta("wsrusd-reservoir", ["ethereum", "solana", ...Array<string>(19).fill("ethereum")], 1),
   censusMeta("ussd-sonic-labs", ["sonic", "ethereum", "base", "arbitrum", "optimism", "polygon"], 1),
+  censusMeta("ustb-superstate", ["ethereum", "plume", "solana"], 3),
   censusMeta("usdai-usd-ai", ["arbitrum", "ethereum", "base", "berachain", "solana"], 1),
   censusMeta("usbd-bima", ["ethereum", "base", "arbitrum", "optimism", "polygon", "nibiru"], 1),
   censusMeta("yusd-aegis", ["ethereum", "base", "arbitrum", "optimism"], 1),
@@ -66,7 +67,7 @@ export async function censusSupplyAttributionMock(importOriginal: <T>() => Promi
     ...actual,
     REVIEWED_SUPPLY_ATTRIBUTION_ENVELOPE: {
       ...actual.REVIEWED_SUPPLY_ATTRIBUTION_ENVELOPE,
-      independentLiabilityAssetIds: [...CENSUS_FIXTURE_META_BY_ID.keys(), "ustb-superstate"],
+      independentLiabilityAssetIds: [...CENSUS_FIXTURE_META_BY_ID.keys()],
     },
   };
 }

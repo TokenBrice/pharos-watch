@@ -876,12 +876,16 @@ function review(
 }
 
 describe("Safety Score V9 transfer-materiality supply partition", () => {
-
-  it("replaces an incomplete provider partition atomically, rather than appending supplies to its denominator", () => {
+  function sonicSubtotal() {
     const assetId = "ussd-sonic-labs";
     const meta = ACTIVE_META_BY_ID.get(assetId)!;
     const fixed = fixedInput(assetId);
     fixed.chainCirculatingById[assetId] = { Sonic: { current: AGGREGATE_SUPPLY_USD } } as SafetyScoreV9CompilerInput["chainCirculatingById"][string];
+    return { assetId, meta, fixed };
+  }
+
+  it("replaces an incomplete provider partition atomically, rather than appending supplies to its denominator", () => {
+    const { assetId, meta, fixed } = sonicSubtotal();
     const result = buildSafetyScoreV9SupplyReview(fixed, assetId, meta.bridgeRouteRisk, {
       meta, transferMaterialityGeneration: generation(assetId),
     })!;
@@ -892,10 +896,7 @@ describe("Safety Score V9 transfer-materiality supply partition", () => {
   });
 
   it("keeps omitted-chain shares unknown when the exhaustive packet is missing or one leg rejects", () => {
-    const assetId = "ussd-sonic-labs";
-    const meta = ACTIVE_META_BY_ID.get(assetId)!;
-    const fixed = fixedInput(assetId);
-    fixed.chainCirculatingById[assetId] = { Sonic: { current: AGGREGATE_SUPPLY_USD } } as SafetyScoreV9CompilerInput["chainCirculatingById"][string];
+    const { assetId, meta, fixed } = sonicSubtotal();
     const rows = observationsFor(assetId, (row, index) => index === 1
       ? { ...row, rawTokenUnits: null, decimals: null, blockNumber: null, observedAtSec: null, status: "rejected" }
       : row);
@@ -920,11 +921,19 @@ describe("Safety Score V9 transfer-materiality supply partition", () => {
 
   it("keeps USTB book-entry value out of the complete token census", () => {
     const assetId = "ustb-superstate";
-    const packet = generation(assetId);
+    const fixed = makeV9FixedInput({ assetId, clockSec: CLOCK_SEC, chainSupplyByChain: {},
+      aggregateCirculating: { peggedUSD: AGGREGATE_SUPPLY_USD }, omitLiveReserve: true });
+    const packet = generation(assetId, undefined, CLOCK_SEC - 60, fixed);
+    const meta = ACTIVE_META_BY_ID.get(assetId)!;
     expect(exactInputBoundTransferMaterialityPacket({
-      ...fixedInput(assetId), assetId, meta: ACTIVE_META_BY_ID.get(assetId)!, generation: packet,
+      ...fixed, assetId, meta, generation: packet,
     })?.observations).toHaveLength(3);
-    expect(review(assetId, packet)).toBeNull();
+    const ext = buildSafetyScoreV9BaselineExtension(fixed, { metaById: new Map([[assetId, meta]]),
+      transferMaterialityGeneration: packet, reviewedTransferFacts: new Map() });
+    expect(ext.assets[0]!.supplyReview).toBeNull();
+    expect(compileSafetyScoreV9FactSetFromFixedInput(fixed, ext).assets[0]!.supply).toMatchObject({
+      circulatingUsd: AGGREGATE_SUPPLY_USD, status: { observationState: "known" },
+    });
   });
 
   it("normalizes mixed 6/18-decimal USDai supplies as BigInts beyond safe floating-point integers", () => {
@@ -947,11 +956,7 @@ describe("Safety Score V9 transfer-materiality supply partition", () => {
       },
       aggregateCirculating: { peggedUSD: AGGREGATE_SUPPLY_USD }, omitLiveReserve: true,
     });
-    const packet = createSafetyScoreV9TransferMaterialityGeneration({
-      schemaVersion: 1, kind: "safety-score-v9-transfer-materiality-generation",
-      sourceBaseInputGenerationId: fixed.baseInputGenerationId, registryFingerprint: fixed.registryFingerprint,
-      capturedAtSec: CLOCK_SEC - 60, observationsByAssetId: { [assetId]: observationsFor(assetId) },
-    });
+    const packet = generation(assetId, undefined, CLOCK_SEC - 60, fixed);
     const metaById = new Map([[assetId, meta]]);
     const before = compileSafetyScoreV9FactSetFromFixedInput(fixed, buildSafetyScoreV9BaselineExtension(fixed, { metaById, reviewedTransferFacts: new Map() })).assets[0]!;
     const after = compileSafetyScoreV9FactSetFromFixedInput(fixed, buildSafetyScoreV9BaselineExtension(fixed, {

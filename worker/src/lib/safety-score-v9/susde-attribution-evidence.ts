@@ -10,6 +10,7 @@ import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { createTimeoutSignal } from "@shared/lib/timeout-signal";
 import { safetyScoreV9TransferDeploymentKey as key } from "@shared/types/safety-score-v9-transfer-overlays";
 import { throwIfAborted } from "../abort";
+import { mapWithConcurrency } from "../concurrency";
 import { fetchMoveFungibleAssetSupply, fetchTonJettonSupply } from "../chain-observation";
 import { decodeStrictBoolWord, decodeUint256Word } from "../evm-abi-codec";
 import { fetchEvmBlockHeader, fetchEvmBlockNumber, fetchEvmMulticall3Aggregate3AtBlock } from "../evm-rpc";
@@ -291,15 +292,17 @@ export async function readAttributionEvidence(input: {
 
   // Inspect the actual token and OApp separately. The TIP-20 issuer role
   // proves mint capability only; it cannot establish historical exclusivity.
-  const supplemental = [];
   const supplyRpcs: Readonly<Record<string, { rpcUrl: string }>> = SUPPLY_RPC_DEFAULTS;
-  for (const [chain, endpoint] of REMOTE_ENDPOINTS) {
+  const supplemental = await mapWithConcurrency([...REMOTE_ENDPOINTS], 3, async ([chain, endpoint]) => {
     const token = chain === "tempo" ? TEMPO_TOKEN : ADAPTER;
     const oft = chain === "tempo" ? TEMPO_OFT : ADAPTER;
     const deployment = deployments.find(d => d.deploymentKey === key(chain, token));
     const census = deployment?.stock;
     const url = chain === "hyperevm" ? HYPEREVM_HISTORY_RPC_URL : PUBLIC_RPC_URLS[chain] ?? supplyRpcs[chain]?.rpcUrl;
-    if (!url) { blockers.add(`missing-rpc:${chain}`); continue; }
+    if (!url) {
+      blockers.add(`missing-rpc:${chain}`);
+      return { chain, token, oft, endpoint, eid: EIDS[chain], observation: null };
+    }
     const observation = await probe(chain, url, async child => {
       const state = await readWords(chain, url, clockSec, child, [
         [token, TOTAL_SUPPLY_SELECTOR], [token, DECIMALS_SELECTOR], [oft, tokenCall], [oft, peerCall(ETHEREUM_EID)],
@@ -322,8 +325,8 @@ export async function readAttributionEvidence(input: {
       if (chain === "tempo" && !oftHasIssuerRole) blockers.add("tempo-issuer-role-unverified");
       return { ...pin, rawSupply, matchesCensus, decimals: Number(BigInt(decimals!)), peer, reciprocal, oftHasIssuerRole };
     });
-    supplemental.push({ chain, token, oft, endpoint, eid: EIDS[chain], observation });
-  }
+    return { chain, token, oft, endpoint, eid: EIDS[chain], observation };
+  }, { signal });
   const evidenceClocks = [
     ethereum?.observedAtSec, aptos?.ledgerTimestampSec, ton?.blockTimestampSec,
     ...supplemental.map(d => d.observation?.observedAtSec), ...deployments.map(d => d.stock?.observedAtSec),

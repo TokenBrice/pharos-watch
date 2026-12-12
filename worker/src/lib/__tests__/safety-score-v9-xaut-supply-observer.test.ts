@@ -286,19 +286,21 @@ describe("XAUT representation-group supply observer", () => {
     });
   });
 
-  it.each(["ok", "drift", "skew", "wrong-chain", "stale"])("checks issuer and Tenet receipt stocks (%s)", async mode => {
+  it.each(["ok", "drift", "skew", "wrong-chain", "wrong-eid", "stale"])("checks issuer and Tenet receipt stocks (%s)", async mode => {
     const drift = mode === "drift";
     const contracts = ACTIVE_META_BY_ID.get("xaut-tether")!.contracts!;
     const token = contracts.find(c => c.chain === "monad")!.address;
     const names: Record<string, string> = { solana: "Solana", ton: "TON", hyperliquid: "HyperCore" };
-    const eids: Record<string, number> = { ethereum: 30101, solana: 30168, ton: 30343, monad: 30390, zero: 33002 };
-    const native = [...contracts, { chain: "zero", address: token }].map(({ chain, address }, i) => {
+    const eids: Record<string, number> = { ethereum: 30101, solana: 30168, ton: 30343, monad: 30390, zero: 33002,
+      arbitrum: 30110, avalanche: 30106, bsc: 30102, celo: 30125, conflux: 30212, hyperevm: 30367,
+      ink: 30339, plasma: 30383, polygon: 30109, stable: 30396 };
+    const native = [...contracts, { chain: "zero", address: token }].map(({ chain, address }) => {
       const chainId = chain === "zero" ? 33002 : CHAIN_META[chain].evmChainId ?? undefined;
       const isSource = chain === "ethereum";
       const oft = chain === "ton" ? "EQCQ2f8ceBRwX8x0-LdZhHbWXzuVNvwTJymwYG8L6C5hf_5V"
         : chain === "solana" ? "XWxJJE6Dq8EgdnhMWYU587f7St4HJuWbBHPstV2GtKR"
         : drift && (isSource || chain === "monad") ? token : isSource ? XAUT0_ADAPTER_ADDRESS : OFT;
-      return { name: names[chain] ?? chain, chainId, isSource, lzEid: chain === "hyperliquid" ? undefined : String(eids[chain] ?? i + 1),
+      return { name: names[chain] ?? chain, chainId, isSource, lzEid: chain === "hyperliquid" ? undefined : String(eids[chain]),
         contracts: [{ name: isSource ? "Source Token (XAUT)" : "Token", address },
           ...(chain === "hyperliquid" ? [] : [{ name: isSource ? "OFT Adapter" : "OFT", address: oft }])] };
     });
@@ -308,8 +310,13 @@ describe("XAUT representation-group supply observer", () => {
       requireStateHash(options);
       const id = CHAIN_META[chain!]?.evmChainId ?? (mode === "wrong-chain" ? 143 : 33002);
       const words = [uint256(BigInt(id)), uint256(chain === "monad" ? 0n : 10n), uint256(6n),
-        addressWord(calls[1].target), uint256(6n), addressWord(XAUT0_ADAPTER_ADDRESS), uint256(7n)];
+        addressWord(calls[1].target), uint256(6n), addressWord(XAUT0_ADAPTER_ADDRESS), addressWord(OFT), uint256(7n)];
       return calls.map(({ label }, i) => ({ label, success: true, returnData: words[i] }));
+    });
+    vi.spyOn(evm, "fetchEvmCallHexAtBlock").mockImplementation(async (chain, _, _data, _block, options) => {
+      requireStateHash(options);
+      const net = chain === "eip155:33002" ? "zero" : chain!;
+      return uint256(BigInt(eids[mode === "wrong-eid" && net === "celo" ? "monad" : net]!));
     });
     vi.spyOn(nativeSupply, "fetchTonJettonSupply").mockResolvedValue({ blockTimestampSec: BLOCK_TIME_SEC - (mode === "skew" ? 121 : 120),
       rawSupply: 5n, masterchainSeqno: 42, decimals: 6, blockHash: "ton", responseSha256: "a".repeat(64) });
