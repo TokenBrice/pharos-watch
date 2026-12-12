@@ -70,7 +70,7 @@ function providerProjectionGap(
   if (gap) return gap;
   const exposures = (rows: readonly V9StructuralSignal[]) => stableJsonStringifyV1(rows
     .filter(s => s.failureDomainKeys.some(key => key.startsWith("chain:") || key.startsWith("bridge-route:")))
-    .map(s => [s.failureDomainKeys, s.severity, s.materialSharePct ?? null, s.holdingSlices ?? null]));
+    .map(s => [s.failureDomainKeys, s.kind, s.economicLossScope ?? null, s.severity, s.materialSharePct ?? null, s.holdingSlices ?? null]));
   return exposures(signals) === exposures(expectedSignals) ? null : "signal-projection";
 }
 

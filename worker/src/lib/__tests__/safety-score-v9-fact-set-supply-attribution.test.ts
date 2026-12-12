@@ -898,6 +898,10 @@ describe("Safety Score v9 exact base fact-set adapter — supply attribution", {
     expect(gap()).toBe("signal-projection");
     Object.assign(target, original);
     const chain = signals.find(s => s.materialSharePct != null && s.failureDomainKeys.some(k => k.startsWith("chain:")))!;
+    const scope = chain.economicLossScope;
+    chain.economicLossScope = "global-claim";
+    expect(gap()).toBe("signal-projection");
+    chain.economicLossScope = scope;
     const pct = chain.materialSharePct!;
     delete chain.materialSharePct;
     expect(gap()).toBe("signal-projection");
