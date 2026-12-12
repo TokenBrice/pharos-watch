@@ -30,11 +30,11 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/data/safety-score-v9/incident-reviews-v1.json",
-      "sha256": "9edeb6c72c2ae42e592fcbe7273ddf6162963f8bfc87c1fb6a9e1291c1c6ddd1"
+      "sha256": "18dbfaad43416da4f21d4ba32089cf9429d0af99346706eaa52dc2f7013d2ed6"
     },
     {
       "path": "shared/data/safety-score-v9/incident-runtime-v1.generated.json",
-      "sha256": "d97918a3c6e6cf74c079f8fe0b76ff4ac95e62a7eda5e37898d206a87cbde48e"
+      "sha256": "50dfafb43b1d610fa2e938ed7ecf3401fe6fd3e966a535b953c046a0beebb54f"
     },
     {
       "path": "shared/data/safety-score-v9/lane-emitter-descriptors-v1.generated.json",
@@ -82,15 +82,15 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/data/stablecoins/coins.generated.json",
-      "sha256": "6bf11a05906f69010d2520412eafdb8878d411dbe5546e70296ceeaf91ca558c"
+      "sha256": "d4efd801f9c76c61d27c6fc254539c45d1b04f92c0b8fb2ec947bdd1234addb3"
     },
     {
       "path": "shared/data/stablecoins/coins.worker-full.generated.json",
-      "sha256": "3caba74b243e838f96e0f53103843e3f81f45973d3ce00abb8925525389d7bfa"
+      "sha256": "0f63eb6011aad3217fab17c36f9a2868b1ef0fe1e07e2e7ba295234d7f4bf2c3"
     },
     {
       "path": "shared/data/stablecoins/coins.worker-runtime.generated.json",
-      "sha256": "83756890a14b1da758ec6a25de954e819c7ae23abcbcee4afc16d0321cc90a2b"
+      "sha256": "3689f585eddd674986db231e81487cd3a74aaa5fa59ef999dcc4e5e379980b74"
     },
     {
       "path": "shared/data/stablecoins/listing-decisions.json",
@@ -314,7 +314,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/redemption-backstop-configs/collateral-redeem.ts",
-      "sha256": "922e632dd7a08c5e360f31e06daf19248f620d3ee2a445a7f023c95f96f98509"
+      "sha256": "5b6cd58d196043fdcaf6dc5dee5ef64230b8bdbfcec6db6967a1f06aa4611dbc"
     },
     {
       "path": "shared/lib/redemption-backstop-configs/factory.ts",
@@ -386,7 +386,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/redemption-backstop-configs/shared.ts",
-      "sha256": "0ec51a4fbfd02b432cc5fc85fa3a865ed30a36f3692e29463c5e0091f21d9604"
+      "sha256": "2bef2ae6b9b614de3fe2fe09ec70516aed3585711a5a8142b235ae98568639c1"
     },
     {
       "path": "shared/lib/redemption-backstop-configs/stablecoin-redeem/configs.ts",
@@ -882,7 +882,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/types/live-reserve-adapter-declarations.ts",
-      "sha256": "dde23238d339555d6a526fb8a1dbf0f83ba8356c68a6e170202e1964369052af"
+      "sha256": "4544be91fb426277d7f69f4649bf34e0a0fac4762d6a9c77fb012374c1764ed1"
     },
     {
       "path": "shared/types/live-reserve-adapter-policy.ts",
@@ -890,7 +890,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/types/live-reserve-core.ts",
-      "sha256": "2b837f3f2e9fc443d3e4b192f1c8b28d64ecd423c85991726cb1c5ad5024d7f4"
+      "sha256": "a95f5324f42aa8aa0981b553c49cfa359b928fca68f2c8a9852f2e2a9503e557"
     },
     {
       "path": "shared/types/measured-execution.ts",
@@ -1314,7 +1314,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "worker/src/lib/safety-score-v9/fact-set-exit.ts",
-      "sha256": "f53eb6948db224470d5d953d03b365580e1fe08765ffdd9bfb8db73fa8ecef4e"
+      "sha256": "e0e83edfcb6383138acd4167f6c29a94aa424e0ea60184feb7cc14e98c78190e"
     },
     {
       "path": "worker/src/lib/safety-score-v9/fact-set-lender-book.ts",
@@ -1411,7 +1411,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
       "r2Key": "captures/lusd-liquity/2026-12-11-block-26609164-shock-coverage.json.gz"
     }
   ],
-  "digest": "e319d82280bcceddddf90008e65a5a9d47726c88b1c35aa193c117b6766b19cb"
+  "digest": "e220f17e6cf8bbb377b095a7c81cf9a3c598036a788f716c58324983d9a660ad"
 } as const;
 
 export const SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST =
