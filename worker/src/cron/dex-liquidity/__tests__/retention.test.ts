@@ -19,7 +19,7 @@ describe("DEX liquidity generation retention", () => {
       `INSERT INTO dex_liquidity_publication_generations (
          generation_id, started_at, state, expected_row_count,
          written_row_count, created_at
-       ) VALUES (?, ?, ?, 1, 1, ?)`,
+       ) VALUES (?, ?, ?, 2, 2, ?)`,
     );
     const insertRunRow = harness.sqlite.prepare(
       `INSERT INTO dex_liquidity_run_rows (
@@ -29,6 +29,7 @@ describe("DEX liquidity generation retention", () => {
     const seed = (generationId: string, startedAt: number, state: "staged" | "published" | "failed") => {
       insertGeneration.run(generationId, startedAt, state, startedAt);
       insertRunRow.run(generationId, `coin-${generationId}`, startedAt);
+      insertRunRow.run(generationId, "__global__", startedAt);
     };
 
     for (let index = 0; index < 18; index++) {
@@ -54,15 +55,15 @@ describe("DEX liquidity generation retention", () => {
 
     expect(first).toMatchObject({
       cutoff,
-      deletedRunRows: 16,
+      deletedRunRows: 32,
       deletedGenerationRows: 15,
-      deletedRows: 31,
+      deletedRows: 47,
       error: null,
     });
     expect(second).toMatchObject({
-      deletedRunRows: 4,
+      deletedRunRows: 8,
       deletedGenerationRows: 4,
-      deletedRows: 8,
+      deletedRows: 12,
       error: null,
     });
     expect(
@@ -81,7 +82,7 @@ describe("DEX liquidity generation retention", () => {
       harness.sqlite.prepare(
         "SELECT COUNT(*) AS count FROM dex_liquidity_run_rows WHERE generation_id = 'current-published'",
       ).get(),
-    ).toEqual({ count: 1 });
+    ).toEqual({ count: 2 });
     expect(
       harness.sqlite.prepare(
         "SELECT COUNT(*) AS count FROM dex_liquidity_run_rows WHERE generation_id = 'inactive-public-row'",
