@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ImgHTMLAttributes } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import { CommandPalette } from "@/components/command-palette/command-palette-root";
+import { COMMAND_PALETTE_STABLECOINS } from "@/lib/command-palette-search-data";
 import type { CommandPaletteHistoryItem } from "@/components/command-palette/command-palette-model";
 import { CHROME_DISMISS_EVENT, OPEN_KEYBOARD_SHORTCUTS_EVENT } from "@/lib/chrome-popover";
 import { makeStablecoin } from "@shared/test-utils/stablecoin";
@@ -376,6 +377,16 @@ describe("CommandPalette", () => {
     search("usdc reserves");
     fireEvent.keyDown(screen.getByRole("combobox", { name: "Search" }), { key: "Enter" });
     expect(pushMock).toHaveBeenCalledWith("/stablecoin/usdc-circle/#reserves");
+  });
+
+  it("counts matching assets before capping and excludes yield shortcuts from the displayed count", () => {
+    renderPalette();
+    search("usde yield");
+    const total = COMMAND_PALETTE_STABLECOINS.filter(([id, name, symbol]) => /usde/i.test(`${id} ${name} ${symbol}`)).length;
+    const options = screen.getAllByRole("option");
+    const shown = options.filter((row) => row.id.startsWith("cp-item-coin-") && !row.id.startsWith("cp-item-coin-yield-")).length;
+    expect(screen.getAllByRole("option", { name: /· Yield/ }).length).toBeGreaterThan(0);
+    expect(screen.getByText(`${shown} of ${total}`)).toBeTruthy();
   });
 
   it("does not fetch stablecoins while closed", () => {

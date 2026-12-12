@@ -68,6 +68,8 @@ export interface CommandPaletteGroup<TItem> {
 
 export interface CommandPaletteSectionedItem {
   section: CommandPaletteSection;
+  /** Unique registry matches before the row cap and any yield shortcuts. */
+  stablecoinMatchCount?: number;
   /**
    * Set when this item's section earned the top-of-results position for the
    * current query (strong label/keyword page hit, or an exact peg-name hit).

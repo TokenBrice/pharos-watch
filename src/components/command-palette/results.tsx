@@ -281,6 +281,7 @@ function buildSearchResult(
     label: descriptor.label,
     sublabel: descriptor.sublabel,
     section: descriptor.section,
+    stablecoinMatchCount: descriptor.stablecoinMatchCount,
     lead: descriptor.lead,
     kind: descriptor.kind,
     logoUrl: descriptor.logoId ? logos?.[descriptor.logoId] : undefined,

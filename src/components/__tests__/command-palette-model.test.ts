@@ -12,6 +12,15 @@ import { isDisputedAuditVerdict } from "@shared/lib/depeg-audit";
 import depegEventSearchData from "@/generated/depeg-event-search-data.json";
 
 describe("command palette model", () => {
+  it("keeps exact identities with extra words and matches study terms across fields", () => {
+    const paths = (query: string) => buildCommandPaletteResultDescriptors({ query, history: [], isDark: false }).map((row) => row.href);
+    expect(paths("USDC svb").slice(0, 2)).toEqual(["/stablecoin/usdc-circle/", "/learn/case-studies/usdc-svb-2023/"]);
+    expect(paths("oracle usde")).toContain("/learn/case-studies/usde-oracle-2025/");
+    expect(paths("usdh unknown")).toEqual(expect.arrayContaining(["/stablecoin/usdh-native-markets/", "/stablecoin/usdh-hermetica/"]));
+    expect(paths("usdh-hermetica unknown")).toEqual(["/stablecoin/usdh-hermetica/"]);
+    expect(paths("usdc unknown")).toEqual(["/stablecoin/usdc-circle/"]);
+  });
+
   it.each([["usdc", "usdc-circle", false], ["susde", "susde-ethena", true]])("gates %s yield results", (symbol, id, covered) => {
     const rows = buildCommandPaletteResultDescriptors({ query: `${symbol} yield`, history: [], isDark: false });
     expect(rows.some((row) => row.href === `/yield/coin/?id=${id}`)).toBe(covered);

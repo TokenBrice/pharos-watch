@@ -87,6 +87,7 @@ describe("case-study publication metadata", () => {
     const usdcHtml = renderToStaticMarkup(<CaseStudyBody study={usdc} />);
     expect(usdcHtml).toContain('data-testid="case-study-chart"');
     expect(usdcHtml).toContain("-1,300 bps");
+    expect(usdcHtml.split("</dl>")[0]).toMatch(/href="\/stablecoin\/usdc-circle\/?"[^>]*>Current USDC profile/);
 
     const terra = CASE_STUDY_LIST.find((entry) => entry.slug === "terra-ust-2022")!;
     const terraHtml = renderToStaticMarkup(<CaseStudyBody study={terra} />);
@@ -94,6 +95,11 @@ describe("case-study publication metadata", () => {
     expect(terraHtml).toContain("-9,900 bps");
     expect(terraHtml).toContain("Par to low:");
     expect(terraHtml).toContain("$0.010");
+    expect(terraHtml.split("</dl>")[0]).toMatch(/href="\/cemetery\/?#ust-terrausd-2022-05"[^>]*>Cemetery record/);
+    const usr = CASE_STUDY_LIST.find((entry) => entry.slug === "usr-resolv-2026")!;
+    const facts = renderToStaticMarkup(<CaseStudyBody study={usr} />).split("</dl>")[0];
+    expect(facts).toMatch(/href="\/stablecoin\/usr-resolv\/?"[^>]*>Archived USR profile/);
+    expect(facts).toContain("#usr-resolv");
   });
 
   it("shows an unavailable archival metric as an em dash", () => {

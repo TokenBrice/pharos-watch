@@ -6,6 +6,7 @@ import {
 } from "@shared/lib/classification";
 import { slugifyId } from "@shared/lib/format";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import { isActiveStablecoinMeta, isFrozenStablecoinMeta } from "@shared/lib/stablecoins/status";
 import { buildStablecoinUrl } from "@shared/lib/urls";
 import { LongformScrollspyNav } from "@/components/longform-scrollspy-nav";
 import { PreferredSourcePrompt } from "@/components/preferred-source-prompt";
@@ -206,7 +207,21 @@ function RelatedStudies({ study }: { study: CaseStudy }) {
   );
 }
 
+function studyRecordLinks(study: CaseStudy) {
+  const links = [];
+  const coin = study.primaryCoinId ? TRACKED_META_BY_ID.get(study.primaryCoinId) : undefined;
+  if (coin) {
+    const prefix = isActiveStablecoinMeta(coin) ? "Current " : isFrozenStablecoinMeta(coin) ? "Archived " : "";
+    links.push({ href: buildStablecoinUrl(coin.id), label: `${prefix}${coin.symbol} profile` });
+  }
+  if (study.cemeteryId) {
+    links.push({ href: `/cemetery/#${study.cemeteryId}`, label: "Cemetery record" });
+  }
+  return links;
+}
+
 function FactStrip({ study }: { study: CaseStudy }) {
+  const records = studyRecordLinks(study);
   const peak = study.eventWindow.peakDeviationBps;
   const low = study.eventWindow.lowPrice;
   const metricScope = study.eventWindow.metricScope;
@@ -258,6 +273,23 @@ function FactStrip({ study }: { study: CaseStudy }) {
           ) : null}
         </dd>
       </div>
+      {records.length > 0 && (
+        <div className="col-span-full flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-border/50 pt-3">
+          <dt className="pharos-label">Pharos records</dt>
+          {records.map(({ href, label }) => (
+            <dd key={href}>
+              <Link
+                href={href}
+                prefetch={false}
+                className="pharos-focus-ring pharos-prose-link inline-flex min-h-11 items-center gap-1 text-sm font-medium hover:text-brand-accent-text sm:min-h-9"
+              >
+                {label}
+                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            </dd>
+          ))}
+        </div>
+      )}
     </dl>
   );
 }
@@ -285,10 +317,7 @@ function EvidenceSnapshot({ study }: { study: CaseStudy }) {
 
   const depegEvent = study.depegEventSlug ? resolveDepegEventHref(study.depegEventSlug) : null;
   const recordLinks = [
-    ...(study.primaryCoinId
-      ? [{ href: buildStablecoinUrl(study.primaryCoinId), label: "Stablecoin profile" }]
-      : []),
-    ...(study.cemeteryId ? [{ href: `/cemetery/#${study.cemeteryId}`, label: "Cemetery record" }] : []),
+    ...studyRecordLinks(study),
     ...(depegEvent ? [{ href: depegEvent.href, label: depegEvent.permanent ? "Depeg event record" : "Depeg tracker" }] : []),
   ];
 
