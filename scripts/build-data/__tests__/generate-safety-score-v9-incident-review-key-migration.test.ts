@@ -23,20 +23,20 @@ type RawReview = {
   retired?: { reviewedAt: string; reviewer: string; reason: string };
 };
 
+const readRegistry = () => readJson(INCIDENT_REVIEWS_PATH) as { negativeReviews: RawReview[] };
+
 describe("incident review key migration", () => {
   it("reproduces the committed mapping golden from the applied registry and metadata", () => {
     const generated = buildIncidentReviewKeyMigration(ROOT);
     expect(generated).toEqual(readJson(INCIDENT_REVIEW_KEY_MIGRATION_PATH));
-    // The golden above pins the mapping; these invariants keep it honest while
-    // provider/issuer fragments merge into the registry.
-    const registry = readJson(INCIDENT_REVIEWS_PATH) as { negativeReviews: readonly RawReview[] };
+    const registry = readRegistry();
     const subjects = registry.negativeReviews.filter((review) =>
       review.scope.kind !== "issuer-surface" && review.scope.kind !== "provider");
     expect(generated.counts.total).toBe(subjects.length);
     expect(generated.counts.skipped).toBe(registry.negativeReviews.length - subjects.length);
     expect(generated.counts.total + generated.counts.skipped).toBe(registry.negativeReviews.length);
     expect(generated.counts.orphans).toBe(23);
-    expect(generated.counts.authoredRetired).toBe(19);
+    expect(generated.counts.authoredRetired).toBe(35);
     expect(generated.counts.orphans + generated.counts.authoredRetired).toBe(generated.counts.retired);
     expect(generated.counts.mapped + generated.counts.retired).toBe(generated.counts.total);
   });
@@ -59,7 +59,7 @@ describe("incident review key migration", () => {
       new Set(Object.keys(INCIDENT_REVIEW_ORPHAN_ADJUDICATIONS)),
     );
     expect(adjudicated).toHaveLength(23);
-    expect(retired).toHaveLength(42);
+    expect(retired).toHaveLength(58);
     expect(retired.filter((row) => row.collidesWithCurrentCandidate)).toHaveLength(11);
     expect(retired.every((row) => row.authored === null && row.reason.length > 0 && row.applied === "retired")).toBe(true);
     expect(retired.find((row) => row.reviewId === "i203-cngn-compliant-naira-3ed94b7a7d58976299ac-20261011"))
@@ -69,7 +69,7 @@ describe("incident review key migration", () => {
   });
 
   it.each([false, true])("applies every authored scope and retires the adjudicated orphans with provenance (already retired: %s)", (alreadyRetired) => {
-    const neg = (readJson(INCIDENT_REVIEWS_PATH) as { negativeReviews: RawReview[] }).negativeReviews;
+    const neg = readRegistry().negativeReviews;
     const generated = buildIncidentReviewKeyMigration(ROOT);
     const authored = neg.filter((r) =>
       r.scope.kind === "control" && r.scope.controlKey === undefined && r.retired === undefined);
@@ -85,7 +85,9 @@ describe("incident review key migration", () => {
     expect(adjudicatedRetirements).toHaveLength(generated.counts.orphans);
     expect(adjudicatedRetirements.every((review) =>
       review.retired?.reviewedAt === REVIEW_KEY_MIGRATION_RETIRED_AT && review.retired.reason.length > 0)).toBe(true);
-    expect(authoredRetirements.map((r) => r.reviewId)).toEqual([
+    const beforeRotation = (id: string) => /-w(?:clp|mxn|pen)-ripio-[a-f0-9]{20}-20261011$/u.test(id);
+    expect(neg.filter((r) => beforeRotation(r.reviewId)).every((r) => r.retired)).toBe(true);
+    expect(authoredRetirements.map((r) => r.reviewId).filter((id) => !beforeRotation(id))).toEqual([
       "i04usatb-pyusd-paypal-60fb9286ab31a208f644-20261011",
       "j37cngn-cngn-compliant-naira-3f951830830ae9d95d3a-20261011",
       "j37cngn-cngn-compliant-naira-416147044d1f1f58f782-20261011",
@@ -105,6 +107,7 @@ describe("incident review key migration", () => {
       "inc6-sfrax-frax-avalanche-20261124",
       "inc7-audf-forte-arc-20261124",
       "inc7-cngn-compliant-naira-bsc-20261124",
+      "usdt-tether-gnosis-bridge-20261212",
     ]);
     // Only the adjudicated orphan rows keep the digest scope they were retired under.
     expect(legacyDigests).toHaveLength(adjudicatedRetirements.length);
@@ -123,9 +126,8 @@ describe("incident review key migration", () => {
   });
 
   it("skips issuer-surface and provider reviews, which are not key-migration subjects", () => {
-    const registry = readJson(INCIDENT_REVIEWS_PATH) as {
-      negativeReviews: readonly RawReview[];
-    } & Record<string, unknown>;
+    const registry = readRegistry();
+    const lane = { assetId: "usdc-circle", routeId: "ethereum:0x2222222222222222222222222222222222222222" };
     const reviews = {
       ...registry,
       negativeReviews: [
@@ -134,7 +136,7 @@ describe("incident review key migration", () => {
           reviewId: "fixture-provider",
           scope: {
             kind: "provider", providerKey: "layerzero", surface: "dvn-set",
-            coveredRoutes: [{ assetId: "usdc-circle", routeId: "ethereum:0x2222222222222222222222222222222222222222" }],
+            coveredRoutes: [lane],
           },
           reviewedAt: "2026-10-30",
           windowStartSec: 1,
@@ -142,8 +144,8 @@ describe("incident review key migration", () => {
         },
         {
           reviewId: "fixture-issuer",
-          assetId: "usdc-circle",
-          scope: { kind: "issuer-surface", coveredRoutes: ["ethereum:0x2222222222222222222222222222222222222222"] },
+          assetId: lane.assetId,
+          scope: { kind: "issuer-surface", coveredRoutes: [lane.routeId] },
           reviewedAt: "2026-10-30",
           windowStartSec: 1,
           windowEndSec: 2,
@@ -164,7 +166,7 @@ describe("incident review key migration", () => {
   });
 
   it.each(["control", "deployment"])("rejects a missing %s subject mapping", (kind) => {
-    const reviews = readJson(INCIDENT_REVIEWS_PATH) as { negativeReviews: RawReview[] };
+    const reviews = readRegistry();
     const generated = buildIncidentReviewKeyMigration(ROOT, reviews);
     const review = reviews.negativeReviews.find((review) => review.scope.kind === kind)!;
     expect(() => applyIncidentReviewMigration({ negativeReviews: [review] }, { ...generated, rows: [] }))
@@ -183,7 +185,7 @@ describe("incident review key migration", () => {
   });
 
   it("fails closed when an unadjudicated legacy digest cannot be recomputed", () => {
-    const reviews = readJson(INCIDENT_REVIEWS_PATH) as { negativeReviews: RawReview[] };
+    const reviews = readRegistry();
     const target = reviews.negativeReviews.find((review) => review.retired === undefined);
     if (target === undefined) throw new Error("fixture review missing");
     target.scope = { kind: "control", controlKey: `bridge-meta:unreviewed-asset:${"0".repeat(20)}` };

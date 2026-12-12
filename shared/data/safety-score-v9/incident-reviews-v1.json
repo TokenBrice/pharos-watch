@@ -746,6 +746,63 @@
       }
     },
     {
+      "incidentId": "eurs-stasis-gnosis-bridge-validator-compromise-2026-04",
+      "assetId": "eurs-stasis",
+      "domain": "control",
+      "kind": "mint-control-failure",
+      "occurredAt": "2026-04-10",
+      "resolvedAt": "2026-06-25",
+      "status": "resolved",
+      "scope": {
+        "kind": "control",
+        "controlKey": "bridge-meta:eurs-stasis:ae0fbe7b9c92ca7cad83"
+      },
+      "posture": {
+        "component": "mint",
+        "controlKinds": [
+          "bridge"
+        ],
+        "incidentState": "resolved"
+      },
+      "reviewedAt": "2026-12-12",
+      "reviewer": "Pharos Safety Score incident review (Codex, C-5)",
+      "primarySources": [
+        {
+          "label": "Gnosis bridge governance recorded a compromised developer laptop with access to CoW’s validator instance and replaced the AMB signer.",
+          "url": "https://docs.gnosis.io/bridges/management/decisions#replace-cow-brodge-validator-address",
+          "publishedAt": "2026-04-10"
+        },
+        {
+          "label": "Gnosis bridge governance confirmed access to Hopr’s validator private key through a compromised GitHub bot and replaced the AMB signer.",
+          "url": "https://docs.gnosis.io/bridges/management/decisions#rotating-hopr-bridge-validator-address",
+          "publishedAt": "2026-06-25"
+        },
+        {
+          "label": "Gnosis OmniBridge documentation identifies the home mediator, AMB proxy and shared validator set.",
+          "url": "https://github.com/gnosischain/documentation/blob/e743a29ce8ce704063ed0c1ac6bf7183b95ab2f0/docs/bridges/About%20Token%20Bridges/omnibridge.md",
+          "publishedAt": "2026-02-09"
+        }
+      ],
+      "finding": "The EURS representation gnosis:0x9ee40742182707467f78344f6b287be8704f27e2 depended on the affected AMB validators. At Gnosis blocks 45599019 (2026-04-10T07:50:35.000Z, 0x5e205175cdd2372bdfe6eca2106235ba18c9cb303fb27aaac41b95c1ea246c53, read 2026-12-12T11:53:26.524Z) and 46874446 (2026-06-25T07:30:15.000Z, 0x88a31d3aa2b67ac0b974524a23fc9a3e31b7b15f56af204003c9edf11f70b248, read 2026-12-12T11:53:28.948Z), eth_call at https://rpc.gnosischain.com returned the same path immediately before each rotation. Token owner() was OmniBridge mediator 0xf6a78083ca3e2a662d6dd1703c939c8ace2e268d, its bridgeContract() was home AMB 0x75df5af045d91108662d8080fd1fefad6aa0bb59 and validatorContract() was 0xa280fed8d7cad9a76c8b50ca5c33c2534ffa5008. The signer disclosures qualify as resolved control history under C-5. The first dated replacement anchors occurrence because compromise times were undisclosed. No quorum breach, governor Safe compromise, unauthorized mint, loss or exposure share is inferred.",
+      "remediation": {
+        "state": "verified",
+        "lastVerifiedAt": "2026-12-12",
+        "summary": "The Gnosis AMB validator contract removed and replaced CoW on April 10 and Hopr on June 25. Across each transaction block and its predecessor, isValidator(address) changed from true to false for the outgoing address and false to true for its replacement. The later rotation closes this history.",
+        "sources": [
+          {
+            "label": "Gnosis AMB Hopr validator replacement at block 46874447 (2026-06-25T07:30:25.000Z, 0xa560ab9cba71c916978808eeb99af47a473b8ab3806020e43dbeba154a933912). Receipt read 2026-12-12T11:54:30.308Z and eth_call read 2026-12-12T11:53:30.622Z at https://rpc.gnosischain.com.",
+            "url": "https://gnosisscan.io/tx/0x7b793821e7d2d993bfcf380ea7c800d5058bca2f2770101ffdb5a63e9e4e0547",
+            "publishedAt": "2026-06-25"
+          },
+          {
+            "label": "Gnosis AMB CoW validator replacement at block 45599020 (2026-04-10T07:50:40.000Z, 0x65279f7752ef65f90bc067e4b3f34e8090dcc7998ac0f4433fe1dac8af0270bf). Receipt read 2026-12-12T11:54:29.718Z and eth_call read 2026-12-12T11:53:27.755Z at https://rpc.gnosischain.com.",
+            "url": "https://gnosisscan.io/tx/0xe5d338621dc0ab759c954bb7b90eb5846b19a3bab50eb9c96f93ed0326cf52c1",
+            "publishedAt": "2026-04-10"
+          }
+        ]
+      }
+    },
+    {
       "incidentId": "eurs-stasis-multichain-2023-07-arbitrum",
       "assetId": "eurs-stasis",
       "domain": "control",
@@ -2475,6 +2532,63 @@
             "label": "BNB Chain: A Decentralized Response (2022-10-11)",
             "url": "https://www.bnbchain.org/en/blog/bnb-chain-a-decentralized-response",
             "publishedAt": "2022-10-11"
+          }
+        ]
+      }
+    },
+    {
+      "incidentId": "usdt-tether-gnosis-bridge-validator-compromise-2026-04",
+      "assetId": "usdt-tether",
+      "domain": "control",
+      "kind": "mint-control-failure",
+      "occurredAt": "2026-04-10",
+      "resolvedAt": "2026-06-25",
+      "status": "resolved",
+      "scope": {
+        "kind": "control",
+        "controlKey": "bridge-meta:usdt-tether:ff82f06ebb579b278587"
+      },
+      "posture": {
+        "component": "mint",
+        "controlKinds": [
+          "bridge"
+        ],
+        "incidentState": "resolved"
+      },
+      "reviewedAt": "2026-12-12",
+      "reviewer": "Pharos Safety Score incident review (Codex, C-5)",
+      "primarySources": [
+        {
+          "label": "Gnosis bridge governance recorded a compromised developer laptop with access to CoW’s validator instance and replaced the AMB signer.",
+          "url": "https://docs.gnosis.io/bridges/management/decisions#replace-cow-brodge-validator-address",
+          "publishedAt": "2026-04-10"
+        },
+        {
+          "label": "Gnosis bridge governance confirmed access to Hopr’s validator private key through a compromised GitHub bot and replaced the AMB signer.",
+          "url": "https://docs.gnosis.io/bridges/management/decisions#rotating-hopr-bridge-validator-address",
+          "publishedAt": "2026-06-25"
+        },
+        {
+          "label": "Gnosis OmniBridge documentation identifies the home mediator, AMB proxy and shared validator set.",
+          "url": "https://github.com/gnosischain/documentation/blob/e743a29ce8ce704063ed0c1ac6bf7183b95ab2f0/docs/bridges/About%20Token%20Bridges/omnibridge.md",
+          "publishedAt": "2026-02-09"
+        }
+      ],
+      "finding": "The USDT representation gnosis:0x4ecaba5870353805a9f068101a40e0f32ed605c6 depended on the affected AMB validators. At Gnosis blocks 45599019 (2026-04-10T07:50:35.000Z, 0x5e205175cdd2372bdfe6eca2106235ba18c9cb303fb27aaac41b95c1ea246c53, read 2026-12-12T11:53:26.524Z) and 46874446 (2026-06-25T07:30:15.000Z, 0x88a31d3aa2b67ac0b974524a23fc9a3e31b7b15f56af204003c9edf11f70b248, read 2026-12-12T11:53:28.948Z), eth_call at https://rpc.gnosischain.com returned the same path immediately before each rotation. Token owner() was OmniBridge mediator 0xf6a78083ca3e2a662d6dd1703c939c8ace2e268d, its bridgeContract() was home AMB 0x75df5af045d91108662d8080fd1fefad6aa0bb59 and validatorContract() was 0xa280fed8d7cad9a76c8b50ca5c33c2534ffa5008. The signer disclosures qualify as resolved control history under C-5. The first dated replacement anchors occurrence because compromise times were undisclosed. No quorum breach, governor Safe compromise, unauthorized mint, loss or exposure share is inferred.",
+      "remediation": {
+        "state": "verified",
+        "lastVerifiedAt": "2026-12-12",
+        "summary": "The Gnosis AMB validator contract removed and replaced CoW on April 10 and Hopr on June 25. Across each transaction block and its predecessor, isValidator(address) changed from true to false for the outgoing address and false to true for its replacement. The later rotation closes this history.",
+        "sources": [
+          {
+            "label": "Gnosis AMB Hopr validator replacement at block 46874447 (2026-06-25T07:30:25.000Z, 0xa560ab9cba71c916978808eeb99af47a473b8ab3806020e43dbeba154a933912). Receipt read 2026-12-12T11:54:30.308Z and eth_call read 2026-12-12T11:53:30.622Z at https://rpc.gnosischain.com.",
+            "url": "https://gnosisscan.io/tx/0x7b793821e7d2d993bfcf380ea7c800d5058bca2f2770101ffdb5a63e9e4e0547",
+            "publishedAt": "2026-06-25"
+          },
+          {
+            "label": "Gnosis AMB CoW validator replacement at block 45599020 (2026-04-10T07:50:40.000Z, 0x65279f7752ef65f90bc067e4b3f34e8090dcc7998ac0f4433fe1dac8af0270bf). Receipt read 2026-12-12T11:54:29.718Z and eth_call read 2026-12-12T11:53:27.755Z at https://rpc.gnosischain.com.",
+            "url": "https://gnosisscan.io/tx/0xe5d338621dc0ab759c954bb7b90eb5846b19a3bab50eb9c96f93ed0326cf52c1",
+            "publishedAt": "2026-04-10"
           }
         ]
       }
@@ -5171,7 +5285,12 @@
         "source:521478ec73c040721a9807f1",
         "source:4136d15ce77dc568be0f6fea",
         "source:99a2c1f8be7194a54ce93293"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-12",
+        "reviewer": "Pharos Safety Score curation",
+        "reason": "The October Base search predates the BridgeDeposit operator rotation. It did not cover the current contributor set including the 2-of-2 Safe at 0xb7747743042d3b14d4344f17cbec9db0da771f8d."
+      }
     },
     {
       "reviewId": "i38wbrlb-wmxn-ripio-7463392913fd73f29241-20261011",
@@ -5202,7 +5321,12 @@
         "source:521478ec73c040721a9807f1",
         "source:4136d15ce77dc568be0f6fea",
         "source:99a2c1f8be7194a54ce93293"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-12",
+        "reviewer": "Pharos Safety Score curation",
+        "reason": "The October Ethereum search predates the BridgeDeposit operator rotation. It did not cover the current contributor set including the 2-of-2 Safe at 0xb7747743042d3b14d4344f17cbec9db0da771f8d."
+      }
     },
     {
       "reviewId": "i38wbrlb-wmxn-ripio-9dcaf7c94836a54f252e-20261011",
@@ -5233,7 +5357,12 @@
         "source:521478ec73c040721a9807f1",
         "source:4136d15ce77dc568be0f6fea",
         "source:99a2c1f8be7194a54ce93293"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-12",
+        "reviewer": "Pharos Safety Score curation",
+        "reason": "The October Gnosis search predates the BridgeDeposit operator rotation. It did not cover the current contributor set including the 2-of-2 Safe at 0xb7747743042d3b14d4344f17cbec9db0da771f8d."
+      }
     },
     {
       "reviewId": "i38wbrlb-wmxn-ripio-dd0de417d3aed2fb9f4f-20261011",
@@ -5265,7 +5394,12 @@
         "source:521478ec73c040721a9807f1",
         "source:4136d15ce77dc568be0f6fea",
         "source:99a2c1f8be7194a54ce93293"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-12",
+        "reviewer": "Pharos Safety Score curation",
+        "reason": "The October Celo search predates the BridgeDeposit operator rotation. It did not cover the current contributor set including the 2-of-2 Safe at 0xb7747743042d3b14d4344f17cbec9db0da771f8d."
+      }
     },
     {
       "reviewId": "i38wbrlb-wcop-ripio-574bd2cc8f4567756cda-20261011",
@@ -5432,7 +5566,12 @@
         "source:521478ec73c040721a9807f1",
         "source:4136d15ce77dc568be0f6fea",
         "source:99a2c1f8be7194a54ce93293"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-12",
+        "reviewer": "Pharos Safety Score curation",
+        "reason": "The October Ethereum search predates the BridgeDeposit operator rotation. It did not cover the current contributor set including the 2-of-2 Safe at 0xb7747743042d3b14d4344f17cbec9db0da771f8d."
+      }
     },
     {
       "reviewId": "i38wbrlb-wclp-ripio-823ce9df4223cc97fb37-20261011",
@@ -5468,7 +5607,12 @@
         "source:521478ec73c040721a9807f1",
         "source:4136d15ce77dc568be0f6fea",
         "source:99a2c1f8be7194a54ce93293"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-12",
+        "reviewer": "Pharos Safety Score curation",
+        "reason": "The October Celo search predates the BridgeDeposit operator rotation. It did not cover the current contributor set including the 2-of-2 Safe at 0xb7747743042d3b14d4344f17cbec9db0da771f8d."
+      }
     },
     {
       "reviewId": "i38wbrlb-wclp-ripio-cd488bfdc41c98e87be8-20261011",
@@ -5496,7 +5640,12 @@
         "source:521478ec73c040721a9807f1",
         "source:4136d15ce77dc568be0f6fea",
         "source:99a2c1f8be7194a54ce93293"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-12",
+        "reviewer": "Pharos Safety Score curation",
+        "reason": "The October Gnosis search predates the BridgeDeposit operator rotation. It did not cover the current contributor set including the 2-of-2 Safe at 0xb7747743042d3b14d4344f17cbec9db0da771f8d."
+      }
     },
     {
       "reviewId": "i38wbrlb-wclp-ripio-f7355231bb95bdd63a5f-20261011",
@@ -5524,7 +5673,12 @@
         "source:521478ec73c040721a9807f1",
         "source:4136d15ce77dc568be0f6fea",
         "source:99a2c1f8be7194a54ce93293"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-12",
+        "reviewer": "Pharos Safety Score curation",
+        "reason": "The October Base search predates the BridgeDeposit operator rotation. It did not cover the current contributor set including the 2-of-2 Safe at 0xb7747743042d3b14d4344f17cbec9db0da771f8d."
+      }
     },
     {
       "reviewId": "i38wbrlb-wpen-ripio-370ded885336e7ebe451-20261011",
@@ -5559,7 +5713,12 @@
         "source:521478ec73c040721a9807f1",
         "source:4136d15ce77dc568be0f6fea",
         "source:99a2c1f8be7194a54ce93293"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-12",
+        "reviewer": "Pharos Safety Score curation",
+        "reason": "The October Base search predates the BridgeDeposit operator rotation. It did not cover the current contributor set including the 2-of-2 Safe at 0xb7747743042d3b14d4344f17cbec9db0da771f8d."
+      }
     },
     {
       "reviewId": "i38wbrlb-wpen-ripio-bfe6344c46847fb91d9a-20261011",
@@ -5594,7 +5753,12 @@
         "source:521478ec73c040721a9807f1",
         "source:4136d15ce77dc568be0f6fea",
         "source:99a2c1f8be7194a54ce93293"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-12",
+        "reviewer": "Pharos Safety Score curation",
+        "reason": "The October Gnosis search predates the BridgeDeposit operator rotation. It did not cover the current contributor set including the 2-of-2 Safe at 0xb7747743042d3b14d4344f17cbec9db0da771f8d."
+      }
     },
     {
       "reviewId": "i38wbrlb-wpen-ripio-d35d82ace4c5cadcc1df-20261011",
@@ -5629,7 +5793,12 @@
         "source:521478ec73c040721a9807f1",
         "source:4136d15ce77dc568be0f6fea",
         "source:99a2c1f8be7194a54ce93293"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-12",
+        "reviewer": "Pharos Safety Score curation",
+        "reason": "The October Ethereum search predates the BridgeDeposit operator rotation. It did not cover the current contributor set including the 2-of-2 Safe at 0xb7747743042d3b14d4344f17cbec9db0da771f8d."
+      }
     },
     {
       "reviewId": "i39aidb-aid-gaib-196047f21e67c368c35a-20261011",
@@ -15586,7 +15755,12 @@
         "source:f4fb0d25c1905202fee648f0",
         "source:80b9da138e4d8d7906088adb",
         "source:0a98ad7cfcbc86a93df1349c"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-12",
+        "reviewer": "Pharos Safety Score curation",
+        "reason": "The October World Chain search predates the BridgeDeposit operator rotation. It did not cover the current contributor set including the 2-of-2 Safe at 0xb7747743042d3b14d4344f17cbec9db0da771f8d."
+      }
     },
     {
       "reviewId": "j37cngn-wmxn-ripio-3b858ae861c76b87a610-20261011",
@@ -15620,7 +15794,12 @@
         "source:cf0c1ebc36fe3b1e7b1da0f9",
         "source:f73106a9ff43a030d534ac59",
         "source:0a98ad7cfcbc86a93df1349c"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-12",
+        "reviewer": "Pharos Safety Score curation",
+        "reason": "The October Polygon search predates the BridgeDeposit operator rotation. It did not cover the current contributor set including the 2-of-2 Safe at 0xb7747743042d3b14d4344f17cbec9db0da771f8d."
+      }
     },
     {
       "reviewId": "j37cngn-wcop-ripio-10a0b32bac681461b1ff-20261011",
@@ -15727,7 +15906,12 @@
         "source:b6a10145ee09fa7886ddacea",
         "source:fab8115c460905ff204685e5",
         "source:0a98ad7cfcbc86a93df1349c"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-12",
+        "reviewer": "Pharos Safety Score curation",
+        "reason": "The October World Chain search predates the BridgeDeposit operator rotation. It did not cover the current contributor set including the 2-of-2 Safe at 0xb7747743042d3b14d4344f17cbec9db0da771f8d."
+      }
     },
     {
       "reviewId": "j37cngn-wclp-ripio-840ab53453d948d6c4fa-20261011",
@@ -15758,7 +15942,12 @@
         "source:cf0c1ebc36fe3b1e7b1da0f9",
         "source:f73106a9ff43a030d534ac59",
         "source:0a98ad7cfcbc86a93df1349c"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-12",
+        "reviewer": "Pharos Safety Score curation",
+        "reason": "The October Polygon search predates the BridgeDeposit operator rotation. It did not cover the current contributor set including the 2-of-2 Safe at 0xb7747743042d3b14d4344f17cbec9db0da771f8d."
+      }
     },
     {
       "reviewId": "j28deuro-deuro-deuro-14a0fc1707f980d99fc6-20261011",
@@ -32752,7 +32941,7 @@
         "routeId": "ethereum:0xd166337499e176bbc38a1fbd113ab144e5bd2df7",
         "controlId": "susdat-ethereum-ccip-lockbox"
       },
-      "reviewedAt": "2026-12-12T11:41:21Z",
+      "reviewedAt": "2026-12-12T11:59:04Z",
       "reviewer": "Pharos Safety Score research (Codex)",
       "windowStartSec": 1773174575,
       "windowEndSec": 1797075167,
@@ -32762,7 +32951,8 @@
         "surface:d18acc6232f8cfeb13eee4b6",
         "surface:4f1e1d2477fed7d8daebcb64",
         "surface:aacd6c1b5a6df50151712804",
-        "surface:66b6e93108410f5fc6d64a85"
+        "surface:66b6e93108410f5fc6d64a85",
+        "surface:2278efd1cbe6e1d9836a2718"
       ],
       "sourcesRefs": [
         "source:1844bf84f56f2c043d1f5a6d",
@@ -32773,7 +32963,7 @@
         "source:9c2d4e8cb319f5b1998bc92b",
         "source:ab4d893a254ea6cf23da6a5d",
         "source:92e58121d5a8611fe0d6cef2",
-        "source:6ad89916d6253979eabfb920"
+        "source:39b088f399863eb5c1a4e7ba"
       ]
     },
     {
@@ -32787,7 +32977,7 @@
           "susdat-bsc-representation-admin"
         ]
       },
-      "reviewedAt": "2026-12-12T11:41:21Z",
+      "reviewedAt": "2026-12-12T11:59:04Z",
       "reviewer": "Pharos Safety Score research (Codex)",
       "windowStartSec": 1778545540,
       "windowEndSec": 1797075166,
@@ -32797,7 +32987,8 @@
         "surface:d18acc6232f8cfeb13eee4b6",
         "surface:4f1e1d2477fed7d8daebcb64",
         "surface:aacd6c1b5a6df50151712804",
-        "surface:58909ca4e3ec9c3b8142f5d4"
+        "surface:58909ca4e3ec9c3b8142f5d4",
+        "surface:8a5013b008e113f22aa6295c"
       ],
       "sourcesRefs": [
         "source:1844bf84f56f2c043d1f5a6d",
@@ -32808,8 +32999,8 @@
         "source:9c2d4e8cb319f5b1998bc92b",
         "source:ab4d893a254ea6cf23da6a5d",
         "source:92e58121d5a8611fe0d6cef2",
-        "source:9eb781494b76c09205aba046",
-        "source:6e08df3f05ad4c4a24d2669f"
+        "source:46770990825ce7ec3a7f89c9",
+        "source:fa66e30b467d854495267603"
       ]
     },
     {
@@ -32823,7 +33014,7 @@
           "susdat-monad-representation-admin"
         ]
       },
-      "reviewedAt": "2026-12-12T11:41:21Z",
+      "reviewedAt": "2026-12-12T11:59:04Z",
       "reviewer": "Pharos Safety Score research (Codex)",
       "windowStartSec": 1783449277,
       "windowEndSec": 1797075243,
@@ -32833,7 +33024,8 @@
         "surface:d18acc6232f8cfeb13eee4b6",
         "surface:4f1e1d2477fed7d8daebcb64",
         "surface:aacd6c1b5a6df50151712804",
-        "surface:1297883ef0b0c13678a22b9a"
+        "surface:1297883ef0b0c13678a22b9a",
+        "surface:c016acd21d0451141b9b23c0"
       ],
       "sourcesRefs": [
         "source:1844bf84f56f2c043d1f5a6d",
@@ -32845,7 +33037,7 @@
         "source:ab4d893a254ea6cf23da6a5d",
         "source:92e58121d5a8611fe0d6cef2",
         "source:902cd762b131e3b8d7e72368",
-        "source:2c70f19d0d38ddaec909544f"
+        "source:14bce2e17ce303848495fc7c"
       ]
     },
     {
@@ -32859,7 +33051,7 @@
           "susdat-xlayer-representation-admin"
         ]
       },
-      "reviewedAt": "2026-12-12T11:41:21Z",
+      "reviewedAt": "2026-12-12T11:59:04Z",
       "reviewer": "Pharos Safety Score research (Codex)",
       "windowStartSec": 1794599714,
       "windowEndSec": 1797075176,
@@ -32869,7 +33061,8 @@
         "surface:d18acc6232f8cfeb13eee4b6",
         "surface:4f1e1d2477fed7d8daebcb64",
         "surface:aacd6c1b5a6df50151712804",
-        "surface:45a5f0a9f1f261dd31127734"
+        "surface:45a5f0a9f1f261dd31127734",
+        "surface:3d4da54fc0d152aa9c593405"
       ],
       "sourcesRefs": [
         "source:1844bf84f56f2c043d1f5a6d",
@@ -32880,7 +33073,7 @@
         "source:9c2d4e8cb319f5b1998bc92b",
         "source:ab4d893a254ea6cf23da6a5d",
         "source:92e58121d5a8611fe0d6cef2",
-        "source:f034f44f723a163d9c2f8bca"
+        "source:be60f2dec7712d2045001412"
       ]
     },
     {
@@ -33013,7 +33206,14 @@
       "scope": {
         "kind": "control",
         "routeId": "bsc:0x61d450a098b6a7f69fc4b98ce68198fe59768651",
-        "controlId": "wclp-bsc-limited-minter-bridge"
+        "controlIds": [
+          "wclp-bridge-operator-b77477",
+          "wclp-bridge-operator-bc924f",
+          "wclp-bsc-bridge-deposit",
+          "wclp-bsc-limited-minter-bridge",
+          "wclp-limited-minter-bridge-admin-eoa",
+          "wclp-limited-minter-bridge-admin-safe"
+        ]
       },
       "reviewedAt": "2026-12-12T11:42:05Z",
       "reviewer": "Pharos Safety Score curation, December 12, 2026",
@@ -33048,8 +33248,12 @@
         "kind": "control",
         "routeId": "bsc:0x337e7456b420bd3481e7fa61fa9850343d610d34",
         "controlIds": [
+          "wmxn-bridge-operator-b77477",
+          "wmxn-bridge-operator-bc924f",
           "wmxn-bsc-bridge-deposit",
-          "wmxn-bsc-limited-minter-bridge"
+          "wmxn-bsc-limited-minter-bridge",
+          "wmxn-limited-minter-bridge-admin-eoa",
+          "wmxn-limited-minter-bridge-admin-safe"
         ]
       },
       "reviewedAt": "2026-12-12T11:42:05Z",
@@ -33086,7 +33290,7 @@
         "routeId": "bsc:0x4f34c8b3b5fb6d98da888f0fea543d4d9c9f2ebe",
         "controlIds": [
           "wpen-bridge-deposit",
-          "wpen-bridge-operator-5ca3f8",
+          "wpen-bridge-operator-b77477",
           "wpen-bridge-operator-bc924f",
           "wpen-limited-minter-bridge",
           "wpen-limited-minter-bridge-admin-eoa",
@@ -33127,7 +33331,7 @@
         "routeId": "polygon:0x4f34c8b3b5fb6d98da888f0fea543d4d9c9f2ebe",
         "controlIds": [
           "wpen-bridge-deposit",
-          "wpen-bridge-operator-5ca3f8",
+          "wpen-bridge-operator-b77477",
           "wpen-bridge-operator-bc924f",
           "wpen-limited-minter-bridge",
           "wpen-limited-minter-bridge-admin-eoa",
@@ -33166,7 +33370,7 @@
         "routeId": "worldchain:0x4f34c8b3b5fb6d98da888f0fea543d4d9c9f2ebe",
         "controlIds": [
           "wpen-bridge-deposit",
-          "wpen-bridge-operator-5ca3f8",
+          "wpen-bridge-operator-b77477",
           "wpen-bridge-operator-bc924f",
           "wpen-limited-minter-bridge",
           "wpen-limited-minter-bridge-admin-eoa",
@@ -33259,7 +33463,12 @@
         "source:7ae6c8bce285874f4b84eb48",
         "source:5073250a18805be714cbfd06",
         "source:dfef64a2161b8625e02bf436"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-12T11:55:35.897Z",
+        "reviewer": "Pharos Safety Score incident review (Codex, C-5)",
+        "reason": "Superseded by usdt-tether-gnosis-bridge-validator-compromise-2026-04. The bounded USDT search missed the disclosed CoW and Hopr compromises on the OmniBridge AMB verification path."
+      }
     },
     {
       "reviewId": "usdt-tether-katana-bridge-20261212",
@@ -33540,7 +33749,7 @@
         "routeId": "zksync:0xb4c1544cb4163f4c2eca1ae9ce999f63892d912a",
         "controlId": "frax-zksync-crosschain-route"
       },
-      "reviewedAt": "2026-12-12T11:44:28Z",
+      "reviewedAt": "2026-12-12T11:59:24Z",
       "reviewer": "Codex · Frax deployment incident review",
       "windowStartSec": 1682179985,
       "windowEndSec": 1797075868,
@@ -33549,10 +33758,13 @@
         "surface:b0a1f002a8c19c4a06d2da9a",
         "surface:3a794d7f2f84b9af5910339f",
         "surface:870e0cfa1fd1e72d9536efe9",
-        "surface:1f71745a23bce84ab530f4b5"
+        "surface:1f71745a23bce84ab530f4b5",
+        "surface:df5be799dd56a63194da25fe",
+        "surface:e02839ab4bf9ec7d596d9a14",
+        "surface:b11788f859d0d0f32b940fd5"
       ],
       "sourcesRefs": [
-        "source:e32cd397c2312a7add34a6e7",
+        "source:4d3746f83d83f32e9cba0532",
         "source:770364a3cb17706820a1a6d3",
         "source:025e8b4ffc525b58448a2577",
         "source:53aaaa9b6787ccf85349d4b6",
@@ -33562,11 +33774,14 @@
         "source:cc2956668ae00af39ed9298d",
         "source:1c229ffd6aaf8d269c9d0914",
         "source:219cfbc0d02df32dc7febf4d",
-        "source:fe6d06e183f2780cbeecf392",
+        "source:88e1a9c2b929a2c2ba406a46",
         "source:3d1a2aa849ea5fc626f066c7",
-        "source:7200da0d24214a4aba4fcc59",
+        "source:4bfa6a00494eb4301295e15c",
         "source:4492b59ce80e92ef6ff67577",
-        "source:705fa3b01affc5d558677bfc"
+        "source:705fa3b01affc5d558677bfc",
+        "source:f29732a4bec7b2fbcb46c00a",
+        "source:8b564ef06f8e49550aa13ddf",
+        "source:fa1d59d559626ebf2c8f3cb3"
       ]
     },
     {
@@ -33577,9 +33792,9 @@
         "routeId": "base:0xe5020a6d073a794b6e7f05678707de47986fb0b6",
         "controlId": "base-frxusd-oft-admin"
       },
-      "reviewedAt": "2026-12-12T11:44:28Z",
+      "reviewedAt": "2026-12-12T11:59:24Z",
       "reviewer": "Codex · Frax deployment incident review",
-      "windowStartSec": 1740013739,
+      "windowStartSec": 1710881475,
       "windowEndSec": 1797075868,
       "conclusion": "no-known-incident",
       "searchedSurfacesRefs": [
@@ -33587,12 +33802,15 @@
         "surface:2bd9ef528648945beed3d640",
         "surface:d38475728ae54905f389d85a",
         "surface:1f7cd24dc6b9609b74e630f9",
-        "surface:77a9257a8a0402dfb1ce7f45"
+        "surface:77a9257a8a0402dfb1ce7f45",
+        "surface:b269566141e785e51a9c6037",
+        "surface:3a9e3a79051ae7777e880f3a",
+        "surface:268d6084b8d4fdd177fb8d89"
       ],
       "sourcesRefs": [
-        "source:e32cd397c2312a7add34a6e7",
+        "source:4d3746f83d83f32e9cba0532",
         "source:5bb12f52d601c0c1cb13b326",
-        "source:caaca9e310143bf319c82ab3",
+        "source:ef20d3b6a63f69a23632504b",
         "source:0b20686971167cc84ec52349",
         "source:78b42205d30bf76a65f9d4ad",
         "source:5da30ceb0ff25836bb81b77f",
@@ -33600,15 +33818,21 @@
         "source:e0f107e932e2fe02818cd488",
         "source:3dd488ccbad58ef6c0837395",
         "source:8051b6d16c2c00d02d088575",
-        "source:19bd8638abb98a129ed88257",
+        "source:935923e269f78eac1a2af1d2",
         "source:2a8a0654e9e368e6772119fd",
         "source:4db8ae6ad3ba0969d68d6404",
-        "source:7200da0d24214a4aba4fcc59",
+        "source:4bfa6a00494eb4301295e15c",
         "source:ea97c2a80f925feed5bb7c03",
         "source:da773d2b34139717b72502ec",
         "source:215fb9124cc0633013a5e7c4",
         "source:45af4af2e08370f867ad7da6",
-        "source:9a3588e8e22e671121b29f4c"
+        "source:9a3588e8e22e671121b29f4c",
+        "source:2eb03766c046a52a138732a6",
+        "source:310c35b90c3bf1bd2fae3fad",
+        "source:9994508468bf50fd1a13e635",
+        "source:bd054f871b4e667220e9cd64",
+        "source:ea04c33c50d2e6de43d95d38",
+        "source:fa1d59d559626ebf2c8f3cb3"
       ]
     },
     {
@@ -33619,9 +33843,9 @@
         "routeId": "xlayer:0x80eede496655fb9047dd39d9f418d5483ed600df",
         "controlId": "xlayer-frxusd-oft-admin"
       },
-      "reviewedAt": "2026-12-12T11:44:28Z",
+      "reviewedAt": "2026-12-12T11:59:24Z",
       "reviewer": "Codex · Frax deployment incident review",
-      "windowStartSec": 1721150876,
+      "windowStartSec": 1721075588,
       "windowEndSec": 1797075868,
       "conclusion": "no-known-incident",
       "searchedSurfacesRefs": [
@@ -33629,11 +33853,14 @@
         "surface:2f2714abc6fbba9ee75b4131",
         "surface:d38475728ae54905f389d85a",
         "surface:9da9d66d26c4037119bcc7af",
-        "surface:327521d4d4af191f909322d8"
+        "surface:327521d4d4af191f909322d8",
+        "surface:269ef717a8efba853b6c1283",
+        "surface:dd4ce811a4d30071f96a25c6",
+        "surface:f6c4e788ff1708008bd1ab4c"
       ],
       "sourcesRefs": [
-        "source:e32cd397c2312a7add34a6e7",
-        "source:caaca9e310143bf319c82ab3",
+        "source:4d3746f83d83f32e9cba0532",
+        "source:ef20d3b6a63f69a23632504b",
         "source:0b20686971167cc84ec52349",
         "source:78b42205d30bf76a65f9d4ad",
         "source:5da30ceb0ff25836bb81b77f",
@@ -33644,13 +33871,17 @@
         "source:2a8a0654e9e368e6772119fd",
         "source:0738f787740390f6d92e4548",
         "source:4db8ae6ad3ba0969d68d6404",
-        "source:7200da0d24214a4aba4fcc59",
+        "source:4bfa6a00494eb4301295e15c",
         "source:ea97c2a80f925feed5bb7c03",
         "source:53133cd59731018a8f5bf2a1",
-        "source:0c35c62629cdbfd1e28c398d",
+        "source:7ed86bef5e12569ee6eeca6b",
         "source:e952816cd571687757664140",
         "source:34946db229d4e9f319428e3c",
-        "source:8b6b8b8aebed3a5ed5eb78d4"
+        "source:8b6b8b8aebed3a5ed5eb78d4",
+        "source:f277010ed311349d3893bc3b",
+        "source:90f0583578d216f1e28005eb",
+        "source:1b633b236b75064faf863c58",
+        "source:fa1d59d559626ebf2c8f3cb3"
       ]
     },
     {
@@ -33661,7 +33892,7 @@
         "routeId": "tempo:0x20c0000000000000000000003554d28269e0f3c2",
         "controlId": "tempo-frxusd-mintable-adapter"
       },
-      "reviewedAt": "2026-12-12T11:44:28Z",
+      "reviewedAt": "2026-12-12T11:59:24Z",
       "reviewer": "Codex · Frax deployment incident review",
       "windowStartSec": 1769549583,
       "windowEndSec": 1797075868,
@@ -33671,11 +33902,14 @@
         "surface:03da05754f49f777870a6389",
         "surface:d38475728ae54905f389d85a",
         "surface:5b6666086b6b1a6338501073",
-        "surface:adbd49cca21efec8746aedd4"
+        "surface:adbd49cca21efec8746aedd4",
+        "surface:2b797dd3946e5b8e22822222",
+        "surface:940a05219413848c6cebd8c3",
+        "surface:f6c4e788ff1708008bd1ab4c"
       ],
       "sourcesRefs": [
-        "source:e32cd397c2312a7add34a6e7",
-        "source:caaca9e310143bf319c82ab3",
+        "source:4d3746f83d83f32e9cba0532",
+        "source:ef20d3b6a63f69a23632504b",
         "source:0b20686971167cc84ec52349",
         "source:d8f9ad32a0213358f01b2b77",
         "source:db80dcbf78dd3b793b86883f",
@@ -33690,11 +33924,15 @@
         "source:6fad6377e22fdb9ae57408e5",
         "source:d0149f5e9acb931a55c9c064",
         "source:4db8ae6ad3ba0969d68d6404",
-        "source:7200da0d24214a4aba4fcc59",
+        "source:4bfa6a00494eb4301295e15c",
         "source:ea97c2a80f925feed5bb7c03",
         "source:da773d2b34139717b72502ec",
-        "source:f81e3cdba7861b9467062d05",
-        "source:08d38bafa7b91a02acf8aec1"
+        "source:27a2ec2bd53fb2638175e736",
+        "source:08d38bafa7b91a02acf8aec1",
+        "source:c9b3134b70e23ae997269fc2",
+        "source:bcdbc67957fca23184442664",
+        "source:1a3244195e502d2b6c3940c5",
+        "source:fa1d59d559626ebf2c8f3cb3"
       ]
     },
     {
@@ -33936,6 +34174,231 @@
         "source:0e2184571b5a4d3524476f4b",
         "source:02456da63af9cd399bc0b421",
         "source:bcd53e3930e187145216e988"
+      ]
+    },
+    {
+      "reviewId": "dai-near-bridge-incident-20261212",
+      "assetId": "dai-makerdao",
+      "scope": {
+        "kind": "control",
+        "routeId": "near:6b175474e89094c44da98b954eedeac495271d0f.factory.bridge.near",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-12-12T11:51:49Z",
+      "reviewer": "Pharos DAI deployment incident review (Codex, 2026-12-12)",
+      "windowStartSec": 1615828509,
+      "windowEndSec": 1797076309,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:0baf0c57122041717fb33639",
+        "surface:71d8cbb8e5f6aee7fd794fcb",
+        "surface:28bef02ac3f2b243bf9c275e",
+        "surface:a00f0ce98106aa69a41b06ec",
+        "surface:1819d72988a301cff3adb3ce",
+        "surface:680c3601efe6b0682e38a8fd",
+        "surface:9d5a4f24a2604b19b7b1b4f8",
+        "surface:7515dc851f427fd7a468c156",
+        "surface:3c146e64fab48280576ff0a7",
+        "surface:926962d93ad645071d06e719",
+        "surface:4fbaf301cb3e1aad49d86425",
+        "surface:113927bd12c81f9e8800b870",
+        "surface:d01f8f3c208d45d31dbc1d75",
+        "surface:3592873c7cf310007df667d0",
+        "surface:33144d19e06d64fba73c044d",
+        "surface:072a38b77a603ee34ca4ffbe"
+      ],
+      "sourcesRefs": [
+        "source:ecb29b7811c0ebeb3bcd2573",
+        "source:2a1ea1dee7cb1032044f59af",
+        "source:f36658ade9c4f67d13f1c853",
+        "source:11ea783db9db7475a70a183a",
+        "source:eec4694d29891d4a428ef3d8",
+        "source:1ecf1d75ecf9d981c4d886d3",
+        "source:1ec5f069ae91f1d81759ac87",
+        "source:b1ad8c14d1c116b13531f229",
+        "source:ccdb0e26f114ee824b83d421",
+        "source:36c4dd26b9deacdf99e65144",
+        "source:e0115dc3a04c12af3092c9f9",
+        "source:c69b8e3b5469a4f7e0dd4228",
+        "source:929763fcd1fd23fe63219f2a",
+        "source:77c8556b3b653776273bb4cc",
+        "source:56b9f8a5629ac9e2c5778dfc",
+        "source:b053181b758a411e9aefbaf7",
+        "source:2abb0af0a75cdcc2caca16b5",
+        "source:45231e21a9b63d497453c14e",
+        "source:0d1a08c9f12649a13edb6806",
+        "source:f60e3dc8969a10518b6bc613",
+        "source:6208eff96203f5e8567482ba",
+        "source:d0eaf77109ad14efec6a3b4f",
+        "source:97d77426e9236cf30b7c5b06"
+      ]
+    },
+    {
+      "reviewId": "dai-aurora-bridge-incident-20261212",
+      "assetId": "dai-makerdao",
+      "scope": {
+        "kind": "control",
+        "routeId": "aurora:0xe3520349f477a5f6eb06107066048508498a291b",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-12-12T11:51:49Z",
+      "reviewer": "Pharos DAI deployment incident review (Codex, 2026-12-12)",
+      "windowStartSec": 1625834328,
+      "windowEndSec": 1797076309,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:0baf0c57122041717fb33639",
+        "surface:71d8cbb8e5f6aee7fd794fcb",
+        "surface:28bef02ac3f2b243bf9c275e",
+        "surface:a00f0ce98106aa69a41b06ec",
+        "surface:1819d72988a301cff3adb3ce",
+        "surface:680c3601efe6b0682e38a8fd",
+        "surface:a1899d37af251851a0de6d53",
+        "surface:94bd8216385461d5dd02d1e2",
+        "surface:5c3110426679ca25ebb40ce5",
+        "surface:45fc56272ef06d166c319169",
+        "surface:072a38b77a603ee34ca4ffbe"
+      ],
+      "sourcesRefs": [
+        "source:ecb29b7811c0ebeb3bcd2573",
+        "source:2a1ea1dee7cb1032044f59af",
+        "source:f36658ade9c4f67d13f1c853",
+        "source:11ea783db9db7475a70a183a",
+        "source:eec4694d29891d4a428ef3d8",
+        "source:1ecf1d75ecf9d981c4d886d3",
+        "source:1ec5f069ae91f1d81759ac87",
+        "source:c77163717141e5e303d5aa33",
+        "source:09ec1f87fde63bf9e083492c",
+        "source:a37a8082219e74fdba6129e2",
+        "source:0c739cd3a9eef9e8c087cef2",
+        "source:db959441810131eec297882e",
+        "source:70fc993c58c6841a46473c80",
+        "source:d0eaf77109ad14efec6a3b4f",
+        "source:97d77426e9236cf30b7c5b06"
+      ]
+    },
+    {
+      "reviewId": "dai-pulsechain-bridge-incident-20261212",
+      "assetId": "dai-makerdao",
+      "scope": {
+        "kind": "control",
+        "routeId": "pulsechain:0xefd766ccb38eaf1dfd701853bfce31359239f305",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-12-12T11:51:49Z",
+      "reviewer": "Pharos DAI deployment incident review (Codex, 2026-12-12)",
+      "windowStartSec": 1684197545,
+      "windowEndSec": 1797076309,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:5253f69d4b2b96d568d6c9f8",
+        "surface:1b23427f055485afc81108cb",
+        "surface:45abf6c6f8471a6e8a39bb73",
+        "surface:d6adbc8949233f203ac00fa0",
+        "surface:1819d72988a301cff3adb3ce",
+        "surface:680c3601efe6b0682e38a8fd",
+        "surface:b45c907c9d7859e429d5fea3",
+        "surface:826758db999f0e35c22314ac",
+        "surface:9feacb505afbe973a37e4773"
+      ],
+      "sourcesRefs": [
+        "source:b6c47da4aec4fe72d899dd69",
+        "source:791205365e5959ce0b1e0850",
+        "source:749283bd91e63b7967316c62",
+        "source:3343c392af79f1d72387301a",
+        "source:1ecf1d75ecf9d981c4d886d3",
+        "source:1ec5f069ae91f1d81759ac87",
+        "source:033e56816cd73c3b440d050a",
+        "source:2a9e0a615da403477afb9e98",
+        "source:fe56978715f4486563d66460",
+        "source:2cbf2306825f7216b999bb2d",
+        "source:b8b4b4535b1e8ffafe808439",
+        "source:5198e72abf26af130f5974d7",
+        "source:f5ded9794061d78316f96b6e",
+        "source:dc134c0962e02acb969f485e",
+        "source:6a7cfd74ef1f2e2f78e3d630",
+        "source:0b8653498cb0cdc17cb64245"
+      ]
+    },
+    {
+      "reviewId": "dai-starknet-bridge-incident-20261212",
+      "assetId": "dai-makerdao",
+      "scope": {
+        "kind": "control",
+        "routeId": "starknet:0x05574eb6b8789a91466f902c380d978e472db68170ff82a5b650b95a58ddf4ad",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-12-12T11:51:49Z",
+      "reviewer": "Pharos DAI deployment incident review (Codex, 2026-12-12)",
+      "windowStartSec": 1705967879,
+      "windowEndSec": 1797076309,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:aa9fcf29aadb5098ce9ad7de",
+        "surface:d565d5b8c2742eb80a3a8c1d",
+        "surface:42ae77591a5cc9b4009a3e5a",
+        "surface:f5cc2e89065e4106d6724808",
+        "surface:7ab3ff9efde08d8f9d281592",
+        "surface:b2f2ce6f39702dda500bd3d4",
+        "surface:1819d72988a301cff3adb3ce",
+        "surface:680c3601efe6b0682e38a8fd",
+        "surface:1527c5e2f155ada9dab4d7b8",
+        "surface:a547714e2a526363aa45f218"
+      ],
+      "sourcesRefs": [
+        "source:b3d53d22a73dd8a4c9c3b2c4",
+        "source:1f7a37cdb461401ea81f94b1",
+        "source:bdf16a9cde7f1cb87677ada8",
+        "source:1b3ab2e8a04e45f06c47cf77",
+        "source:f83979b353a7b00c7cbb8417",
+        "source:3b3e7d14aa27944ab9ff8515",
+        "source:4c4b7bc1a7def1b4b7eda6ed",
+        "source:1ecf1d75ecf9d981c4d886d3",
+        "source:1ec5f069ae91f1d81759ac87",
+        "source:cf0a6e68eebe12096d3bdd5c",
+        "source:fc36356afc6d2074dd741305",
+        "source:22b341a60d6fb810b6bc32ae"
+      ]
+    },
+    {
+      "reviewId": "usdt-tether-scroll-standard-gateway-20261212",
+      "assetId": "usdt-tether",
+      "scope": {
+        "kind": "control",
+        "routeId": "scroll:0xf55bec9cafdbe8730f096aa55dad6d22d44099df",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-12-12T11:53:13Z",
+      "reviewer": "Pharos USDT Scroll bridge review",
+      "windowStartSec": 1696952284,
+      "windowEndSec": 1797076393,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:c31dccf2a91d66adc0f72e85",
+        "surface:d20c8a85efe8f09439ee5b48",
+        "surface:9c95cea3f2ba891dbc5ecf89",
+        "surface:fd19da96f1e59bb6bb06b3e4"
+      ],
+      "sourcesRefs": [
+        "source:76f924221439cea823783ec1",
+        "source:97e94b614269e6a72dcb1565",
+        "source:3000c56e92747b287fcc0eed",
+        "source:0e8c930f7a7454049d303a1b",
+        "source:b7b4015173cb31b6c09a6347",
+        "source:03f8103d6a0ac4b73d67b850",
+        "source:7afaa1e0e81dcbb0217db9dc",
+        "source:01b4baf8b15010fd61fdd7b1",
+        "source:6289641d90c3445aea0cf694",
+        "source:e58352f29782bef74f0f855c",
+        "source:8cfb2560330d737d06d903e3",
+        "source:8891a622ca41c90d27328b07",
+        "source:cfc2e3efc8085836269e2115",
+        "source:cfc8536c29110670bbf6dfa5",
+        "source:72f5da542fd8eb0ab521eea9",
+        "source:641437d32d124f9f2bacfc1b",
+        "source:845b2f37c99a9ced9412b559",
+        "source:a9347b0c2d7694dc09cb2abc",
+        "source:3abcaa3ced101f79452f8b91"
       ]
     }
   ],
@@ -78311,36 +78774,6 @@
       }
     },
     {
-      "id": "source:6ad89916d6253979eabfb920",
-      "value": {
-        "label": "Ethereum sUSDat bridge review",
-        "url": "https://api-ethereum-mainnet.n.dwellir.com",
-        "observedAt": "2026-12-12T11:39:48.779Z",
-        "location": "Deployment receipt, Token, CCIP, RMN and rate limits, Recent events",
-        "excerpt": "Receipt 0xc4615dbc25d1aea6442f64e08b3308972817a17bc092b3368e3589589106102b at block 24629457 (0xbee2553ae353ca3762c2405e6c65286fd28c13b8adc8bc5401c6f0b740482c94, 2026-03-10T20:29:35.000Z) succeeded with initialization logs from 0xd166337499e176bbc38a1fbd113ab144e5bd2df7. Block 26613876 (0x9d10eba793c98461ed9534600b0a9a5952154e169ba76cc103cbf559358f32bd, 2026-12-12T11:32:47.000Z). CCIP pool 0xdaf52417b70e4fc202e7a5d1bfd54325cc5d5a7b returned the reviewed token. The vault returned paused() false. The pool identified LockBox 0x5f0bc816e4e03c727781cf899b4c9bd069134fb0 holding 2229489677640668574638818 share units. This matched the sum of the three remote balances at the cited pins. The pins are asynchronous and do not certify in-flight settlement. RMN isCursed() and the three peer-specific checks were false. Standard inbound and outbound buckets were enabled and full for all three peers. Fast finality buckets were disabled. Blocks 26563877 to 26613876 inclusive. All 54 logs from the current pool, LockBox and legacy pool were four deposit and fourteen withdrawal sequences with corresponding CCIP and rate-limit events. No vault pause, upgrade, role or freeze event matched the separate topic scan."
-      }
-    },
-    {
-      "id": "source:9eb781494b76c09205aba046",
-      "value": {
-        "label": "BNB Chain sUSDat bridge review",
-        "url": "https://bnb-mainnet.g.alchemy.com/v2/",
-        "observedAt": "2026-12-12T11:35:41.092Z",
-        "location": "Deployment receipt, Token, CCIP, RMN and rate limits",
-        "excerpt": "Receipt 0xa3fcf169d6b2d35fc8e694003e2003afec75304c210d41ea7e44faeaf0a77268 at block 97758979 (0x7983068aea35b1c885864de0cdffa4f93365413fc810f34036076ff3b5964421, 2026-05-12T00:25:40.000Z) succeeded with initialization logs from 0x9cd57d3685e6868cacaa8bdcaaf52cbdebf4fa25. Block 138906700 (0x6d41c4eb62509ffb73b19ebbb7ba8b54e43904e3c2dbb59c09db4350be5255ae, 2026-12-12T11:32:46.000Z). CCIP pool 0x39fe5d1950ed19d07fb8ece88eb1de4c8f816853 returned the reviewed token. The token returned isPaused() false, allowlistMode() 1 and zero pending admin. The pool alone held both MINTER_ROLE and BURNER_ROLE. Supply was 101439218074232182219791 raw units. RMN isCursed() and the three peer-specific checks were false. Standard inbound and outbound buckets were enabled and full for all three peers. Fast finality buckets were disabled."
-      }
-    },
-    {
-      "id": "source:6e08df3f05ad4c4a24d2669f",
-      "value": {
-        "label": "BNB Chain sUSDat bridge review",
-        "url": "https://api-bsc-mainnet-full.n.dwellir.com",
-        "observedAt": "2026-12-12T11:35:06.134Z",
-        "location": "Recent events",
-        "excerpt": "Blocks 138856701 to 138906700 inclusive. The unfiltered token and pool log query returned no records across ten consecutive 5,000-block requests. This bounded sample alone cannot establish absence."
-      }
-    },
-    {
       "id": "source:902cd762b131e3b8d7e72368",
       "value": {
         "label": "Monad sUSDat bridge review",
@@ -78348,26 +78781,6 @@
         "observedAt": "2026-12-12T11:39:17.771Z",
         "location": "Deployment receipt",
         "excerpt": "Receipt 0x3b5d58fd6987d1181249d0ee75174a4e3c3fe4fad08cd61f6f8a8b5dbc87cc70 at block 86247156 (0x302a54943b0f5a79afc514b86e340a07023672f5e93947a8dc1edf7963a557b7, 2026-07-07T18:34:37.000Z) succeeded with initialization logs from 0x9cd57d3685e6868cacaa8bdcaaf52cbdebf4fa25."
-      }
-    },
-    {
-      "id": "source:2c70f19d0d38ddaec909544f",
-      "value": {
-        "label": "Monad sUSDat bridge review",
-        "url": "https://api-monad-mainnet-full.n.dwellir.com",
-        "observedAt": "2026-12-12T11:38:30.497Z",
-        "location": "Token, CCIP, RMN and rate limits, Recent events",
-        "excerpt": "Block 130142856 (0x406175243957bbed1a845237dad2170b97089c6907527b954aec3074740fcfea, 2026-12-12T11:34:03.000Z). CCIP pool 0x7e5eef063187afdad6954a90baec9451db4fd947 returned the reviewed token. The token returned isPaused() false, allowlistMode() 1 and zero pending admin. The pool alone held both MINTER_ROLE and BURNER_ROLE. Supply was 2036801023620833474412207 raw units. RMN isCursed() and the three peer-specific checks were false. Standard inbound and outbound buckets were enabled and full for all three peers. Fast finality buckets were disabled. Blocks 130092857 to 130142856 inclusive. The unfiltered token and pool log query returned no records. This bounded sample alone cannot establish absence."
-      }
-    },
-    {
-      "id": "source:f034f44f723a163d9c2f8bca",
-      "value": {
-        "label": "X Layer sUSDat bridge review",
-        "url": "https://rpc.xlayer.tech",
-        "observedAt": "2026-12-12T11:35:44.167Z",
-        "location": "Deployment receipt, Token, CCIP, RMN and rate limits, Recent events",
-        "excerpt": "Receipt 0xc7f617800b443f204dd63c425db56e476b99b2a556ef4274485995febf050923 at block 75830678 (0x9d46d612c364c78cd8129dd0e270daf77b79024377923741171ac775e01a4e62, 2026-11-13T19:55:14.000Z) succeeded with initialization logs from 0x9cd57d3685e6868cacaa8bdcaaf52cbdebf4fa25. Block 78306140 (0x41e4d80991eeeec23f63cb414730a848c1269b9960d4e489e6b0cf16f1ea3190, 2026-12-12T11:32:56.000Z). CCIP pool 0xa60c3e10bd91b7825d73c49ce21978c562d5f178 returned the reviewed token. The token returned isPaused() false, allowlistMode() 1 and zero pending admin. The pool alone held both MINTER_ROLE and BURNER_ROLE. Supply was 91249435945602918006820 raw units. RMN isCursed() and the three peer-specific checks were false. Standard inbound and outbound buckets were enabled and full for all three peers. Fast finality buckets were disabled. Blocks 78306041 to 78306140 inclusive. The unfiltered token and pool log query returned no records over the 100-block provider maximum. This bounded sample alone cannot establish absence."
       }
     },
     {
@@ -80758,6 +81171,986 @@
         "observedAt": "2026-12-12T11:39:57.913Z",
         "location": "Token 0x142cdc44890978b506e745bb3bd11607b7f7faef and OFT 0x3cd2b89c49d130c08f1d683225b2e5deb63ff876. eth_getStorageAt EIP-1967 token → 0x56d7bd2dfec4aab05616e63c06767cdc5f0cc168. eth_call at 248359106 (2026-12-12T11:30:54.000Z, 0x60287b31bb96528279a1cb172984bd8b73430f81bbd4d57dcf1632b7e16e5f27), observed 11:31:59.234Z. paused() false, isFrozen(wrapper) false, token() matches. peers(30110) = 0x3cd2b89c49d130c08f1d683225b2e5deb63ff876, outbound rateLimits reports 2^192−1 raw over 2592000 seconds, getAmountCanBeSent (0, 2^192−1). EID 30101 returned a zero peer and zero outbound bucket. It was excluded from the configured-peer sample.",
         "excerpt": "eth_getLogs 248309107–248359106 inclusive, both addresses, 100 completed 500-block requests, observed 11:35:06.172Z. No rows for ABI topics AdminChanged, BeaconUpgraded, DefaultAdminDelayChangeCanceled, DefaultAdminDelayChangeScheduled, DefaultAdminTransferCanceled, DefaultAdminTransferScheduled, FreezeAddress, FrozenAddressWiped, Initialized, Pause, RoleAdminChanged, RoleGranted, RoleRevoked, SanctionedAddressListUpdate, SupplyControlSet, UnfreezeAddress, Unpause, Upgraded, EnforcedOptionSet, MsgInspectorSet, OFTReceived, OFTSent, OwnershipTransferred, PeerSet, PreCrimeSet, RateLimitsChanged. Bounded search only. At the same pin, supplyControl() = 0xd4704b3f25b929a3d1f4b1721955e049719feb60, isFrozen(supplyControl) false. getAllSupplyControllerAddresses() includes the wrapper (1 total), getRemainingMintAmount(wrapper, 1797075054) = 2^256−1 raw at 11:39:57.913Z. Endpoint 0x1a44076050125825900e736c501f859c50fe728c getSendLibrary and getReceiveLibrary for wrapper/EID 30110 differ from blockedLibrary() at 11:38:30.964Z. Receive library 0xe1844c5d63a9543023008d332bd3d2e6f1fe1043 getUlnConfig at 11:38:31.328Z requires Canary, LayerZero Labs, Twinstake for this peer. Current sample only."
+      }
+    },
+    {
+      "id": "source:1ecf1d75ecf9d981c4d886d3",
+      "value": {
+        "label": "DefiLlama hacks search for bridged DAI",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-12-12T11:42:04Z",
+        "location": "1,403 records searched on 2026-12-12 across all fields",
+        "excerpt": "Searched DAI, MakerDAO, Sky, Rainbow Bridge, Aurora, NEAR, PulseChain, OmniBridge, StarkGate, Starknet and the four DAI deployment and controller addresses. No exact address matched. Aztec and Harmony losses concern different bridges. BetterBank concerns PulseChain pool manipulation, zkLend and Nostra are separate Starknet protocols, and the NEAR Intents withdrawal incident concerned BSC."
+      }
+    },
+    {
+      "id": "source:1ec5f069ae91f1d81759ac87",
+      "value": {
+        "label": "Rekt leaderboard for DAI bridge incidents",
+        "url": "https://rekt.news/leaderboard",
+        "observedAt": "2026-12-12T11:38:57Z",
+        "location": "Displayed leaderboard and indexed bridge search on 2026-12-12",
+        "excerpt": "Reviewed DAI, Maker, Rainbow Bridge, NEAR, Aurora, PulseChain, Starknet and StarkGate matches. The Aztec exploits involved different DAI custody. NEAR Intents is separately reported. No entry identified an exploit of these DAI contracts."
+      }
+    },
+    {
+      "id": "source:ecb29b7811c0ebeb3bcd2573",
+      "value": {
+        "label": "Sky governance search for Rainbow and DAI",
+        "url": "https://forum.skyeco.com/search.json?q=Rainbow%20DAI",
+        "observedAt": "2026-12-12T11:42:06Z",
+        "location": "24 returned post excerpts",
+        "excerpt": "Reviewed bridge references and incident, loss, pause and exploit terms. No disclosure of a DAI compromise or continuing Rainbow Bridge suspension on NEAR or Aurora surfaced."
+      }
+    },
+    {
+      "id": "source:2a1ea1dee7cb1032044f59af",
+      "value": {
+        "label": "Rainbow Bridge operational notices",
+        "url": "https://rainbowbridge.app/status",
+        "observedAt": "2026-12-12T11:42:03Z",
+        "location": "Status updates for Ethereum, NEAR and Aurora",
+        "excerpt": "The provider reported restoration on September 27, 2022 following the Merge. It reported no lost funds during the precautionary February 10, 2023 pause and normal operations on February 12. This historical feed ends in 2023."
+      }
+    },
+    {
+      "id": "source:f36658ade9c4f67d13f1c853",
+      "value": {
+        "label": "Aurora Labs security report of August 29, 2022",
+        "url": "https://auroradao.org/blog/aurora-mitigates-two-vulnerabilities",
+        "observedAt": "2026-12-12T11:42:03Z",
+        "location": "EthCustodian withdrawal and ft_on_transfer reports",
+        "excerpt": "Aurora describes mitigations for two reported vulnerabilities, including a check against forged withdrawal output. The report does not identify exploitation against bridged DAI."
+      }
+    },
+    {
+      "id": "source:11ea783db9db7475a70a183a",
+      "value": {
+        "label": "NEAR Intents incident analysis",
+        "url": "https://rekt.news/near-intents-rekt",
+        "observedAt": "2026-12-12T11:42:03Z",
+        "location": "October 8, 2026 report on the September 30 to October 1 withdrawals",
+        "excerpt": "The reported drain involved five USDT payments from a BNB Chain vault through NEAR Intents. The account of deposit resolution and temporary service restrictions does not identify a DAI loss or compromise of the Rainbow token or Aurora ERC-20."
+      }
+    },
+    {
+      "id": "source:eec4694d29891d4a428ef3d8",
+      "value": {
+        "label": "NEAR Intents verification changes",
+        "url": "https://api.github.com/repos/near/intents/pulls/362/files",
+        "observedAt": "2026-12-12T11:46:28Z",
+        "location": "Files from near/intents pull request 362",
+        "excerpt": "The reproduction concerns NEP-245 multi-token deposit resolution in Intents. It does not establish failure of the DAI NEP-141 or its Aurora representation."
+      }
+    },
+    {
+      "id": "source:d0eaf77109ad14efec6a3b4f",
+      "value": {
+        "label": "Pinned NEAR DAI and connector state",
+        "url": "https://free.rpc.fastnear.com",
+        "observedAt": "2026-12-12T11:45:43Z",
+        "location": "FastNEAR query at block 228699510 (EAvcUamianjFxSEdcfNaNzSdZsGR77qYZweoraQAx2Gz, 2026-12-12T11:38:56.204309483Z), headers checked before and after",
+        "excerpt": "NEAR DAI contract version 0.2.3 is_paused() returned false and ft_total_supply() returned 810822899590021150306122 raw. factory.bridge.near pa_is_paused was false for deposit, finish_withdraw and finish_withdraw_v2. omni.bridge.near linked the exact NEAR token to Ethereum DAI in both directions. Its init_transfer, fin_transfer, sign_transfer and ALL flags were false. Only update_transfer_fee was flagged in pa_all_paused. That method is absent from the pinned view_code WASM exports."
+      }
+    },
+    {
+      "id": "source:97d77426e9236cf30b7c5b06",
+      "value": {
+        "label": "NEAR Omni Bridge removal of update_transfer_fee",
+        "url": "https://api.github.com/repos/Near-One/omni-bridge/commits/60d510aa653b695c87a5bc958016f0bd8194c45d",
+        "observedAt": "2026-12-12T11:47:44Z",
+        "location": "Near-One/omni-bridge 60d510aa653b695c87a5bc958016f0bd8194c45d",
+        "excerpt": "The change removes update_transfer_fee and its tests, consistent with the pinned module exports. The retained pause key does not suspend DAI transfers."
+      }
+    },
+    {
+      "id": "source:b1ad8c14d1c116b13531f229",
+      "value": {
+        "label": "Sky forum search for NEAR and DAI",
+        "url": "https://forum.skyeco.com/search.json?q=NEAR%20DAI",
+        "observedAt": "2026-12-12T11:42:12Z",
+        "location": "First 50 matching posts",
+        "excerpt": "No NEAR factory DAI incident appeared in this sample. The broad term NEAR also returned unrelated governance discussions."
+      }
+    },
+    {
+      "id": "source:ccdb0e26f114ee824b83d421",
+      "value": {
+        "label": "NEAR DAI creation receipt",
+        "url": "https://api.nearblocks.io/v1/txns/8j2BD3P2Y6GFv6FuYfb3cqfBmrwCuyv9osnQWGngLC5e",
+        "observedAt": "2026-12-12T11:40:05Z",
+        "location": "Block 32214039 (3aJyVVxec7414UaoAu4QmZCoTaX6BUv3HAJ1RPdaCM5S, 2021-03-15T17:15:09Z)",
+        "excerpt": "Successful deploy_bridge_token on factory.bridge.near for Ethereum DAI 6b175474e89094c44da98b954eedeac495271d0f in transaction 8j2BD3P2Y6GFv6FuYfb3cqfBmrwCuyv9osnQWGngLC5e."
+      }
+    },
+    {
+      "id": "source:36c4dd26b9deacdf99e65144",
+      "value": {
+        "label": "NearBlocks DAI token events",
+        "url": "https://api.nearblocks.io/v3/fts/6b175474e89094c44da98b954eedeac495271d0f.factory.bridge.near/txns",
+        "observedAt": "2026-12-12T11:45:41Z",
+        "location": "First 25 events, blocks 228581235 to 228651720",
+        "excerpt": "All 25 events from the exact factory DAI token were TRANSFER records. This is a bounded explorer page."
+      }
+    },
+    {
+      "id": "source:e0115dc3a04c12af3092c9f9",
+      "value": {
+        "label": "NearBlocks DAI calls",
+        "url": "https://api.nearblocks.io/v1/account/6b175474e89094c44da98b954eedeac495271d0f.factory.bridge.near/txns",
+        "observedAt": "2026-12-12T11:38:59Z",
+        "location": "First 25 records, blocks 228590754 to 228686150",
+        "excerpt": "All returned receipt outcomes succeeded, including transfers and callbacks. Checked control changes and failures separately."
+      }
+    },
+    {
+      "id": "source:c69b8e3b5469a4f7e0dd4228",
+      "value": {
+        "label": "DAI controller changes",
+        "url": "https://api.nearblocks.io/v1/account/6b175474e89094c44da98b954eedeac495271d0f.factory.bridge.near/txns?method=set_controller",
+        "observedAt": "2026-12-12T11:47:15Z",
+        "location": "NearBlocks set_controller receipts",
+        "excerpt": "The factory call at 143751728 succeeded under Rainbow Bridge DAO transaction C8pcbxRW22UkssmtA9qWfaHCaY3bxN6E9TfzXUHf1gQS. A separate attempt at 202932511 failed."
+      }
+    },
+    {
+      "id": "source:929763fcd1fd23fe63219f2a",
+      "value": {
+        "label": "Rainbow Bridge DAO controller vote",
+        "url": "https://api.nearblocks.io/v1/txns/C8pcbxRW22UkssmtA9qWfaHCaY3bxN6E9TfzXUHf1gQS",
+        "observedAt": "2026-12-12T11:47:43Z",
+        "location": "Transaction enclosing the factory call",
+        "excerpt": "The successful act_proposal called VoteApprove for proposal 114 on rainbowbridge.sputnik-dao.near."
+      }
+    },
+    {
+      "id": "source:77c8556b3b653776273bb4cc",
+      "value": {
+        "label": "DAI upgrade history",
+        "url": "https://api.nearblocks.io/v1/account/6b175474e89094c44da98b954eedeac495271d0f.factory.bridge.near/txns?method=upgrade_and_migrate",
+        "observedAt": "2026-12-12T11:47:42Z",
+        "location": "NearBlocks upgrade_and_migrate filter",
+        "excerpt": "Both returned receipts came from the factory and succeeded at 103580304 and 143615106."
+      }
+    },
+    {
+      "id": "source:56b9f8a5629ac9e2c5778dfc",
+      "value": {
+        "label": "DAI pause history",
+        "url": "https://api.nearblocks.io/v1/account/6b175474e89094c44da98b954eedeac495271d0f.factory.bridge.near/txns?method=set_paused",
+        "observedAt": "2026-12-12T11:47:15Z",
+        "location": "NearBlocks set_paused filter",
+        "excerpt": "No receipt returned for this filter. Current withdrawal state was checked independently."
+      }
+    },
+    {
+      "id": "source:b053181b758a411e9aefbaf7",
+      "value": {
+        "label": "DAI access-key calls",
+        "url": "https://api.nearblocks.io/v1/account/6b175474e89094c44da98b954eedeac495271d0f.factory.bridge.near/txns?method=attach_full_access_key",
+        "observedAt": "2026-12-12T11:47:42Z",
+        "location": "NearBlocks attach_full_access_key filter",
+        "excerpt": "The method filter returned no rows. This does not establish key custody or a complete history."
+      }
+    },
+    {
+      "id": "source:2abb0af0a75cdcc2caca16b5",
+      "value": {
+        "label": "DAI mint activity",
+        "url": "https://api.nearblocks.io/v1/account/6b175474e89094c44da98b954eedeac495271d0f.factory.bridge.near/txns?method=mint",
+        "observedAt": "2026-12-12T11:47:43Z",
+        "location": "NearBlocks first 25 mint receipts",
+        "excerpt": "All 25 succeeded from omni.bridge.near, most recently at 226223335."
+      }
+    },
+    {
+      "id": "source:45231e21a9b63d497453c14e",
+      "value": {
+        "label": "DAI burn activity",
+        "url": "https://api.nearblocks.io/v1/account/6b175474e89094c44da98b954eedeac495271d0f.factory.bridge.near/txns?method=burn",
+        "observedAt": "2026-12-12T11:47:43Z",
+        "location": "NearBlocks first 25 burn receipts",
+        "excerpt": "24 burns succeeded from omni.bridge.near. The other caller’s burn failed."
+      }
+    },
+    {
+      "id": "source:0d1a08c9f12649a13edb6806",
+      "value": {
+        "label": "DAI withdrawal attempts",
+        "url": "https://api.nearblocks.io/v1/account/6b175474e89094c44da98b954eedeac495271d0f.factory.bridge.near/txns?method=withdraw",
+        "observedAt": "2026-12-12T11:47:43Z",
+        "location": "NearBlocks first 25 withdraw receipts",
+        "excerpt": "23 succeeded. The two failures at 142379466 and 133612973 were rejected calls, with no completed burn shown."
+      }
+    },
+    {
+      "id": "source:f60e3dc8969a10518b6bc613",
+      "value": {
+        "label": "Archived NEAR withdrawal outcomes",
+        "url": "https://archival-rpc.mainnet.fastnear.com",
+        "observedAt": "2026-12-12T11:49:09Z",
+        "location": "FastNEAR tx with matching transaction and receipt identities and block headers",
+        "excerpt": "7mx6vTbZcDuV1fHo2s2VC9hMakV2rtt5pkoEHb2h22nW failed the one-yocto deposit check at 142379466 (8JVwUqPk3CLKv8Gv7eQp4HfG97aKMGyrHTcspKuMawFd, 1742579185199640138 ns). AM4Ssyt6Zns3APVBKqTjLtnMcYTCBfSx1B1Z4s3CayEU failed registration at 133612973 (F49rHMdgyqXikEscQvRGpgUQEEbVhcyev4AHJxRhWrCK, 1732644676900241309 ns)."
+      }
+    },
+    {
+      "id": "source:6208eff96203f5e8567482ba",
+      "value": {
+        "label": "Rainbow token code",
+        "url": "https://raw.githubusercontent.com/Near-One/rainbow-token-connector/7d8ee3b086cee4d478e1e104c3d6ef5e5625aadd/bridge-token/src/lib.rs",
+        "observedAt": "2026-12-12T11:47:43Z",
+        "location": "bridge-token/src/lib.rs, withdraw and is_paused",
+        "excerpt": "Withdrawal checks is_paused before debiting the account. The controller authorizes mint and burn."
+      }
+    },
+    {
+      "id": "source:a37a8082219e74fdba6129e2",
+      "value": {
+        "label": "DAI creation on Aurora",
+        "url": "https://explorer.aurora.dev/api/v2/transactions/0xed99f25f915f471f8403a96f4a6717961eb8a08ebc500941f9f1cfb5bf366e95",
+        "observedAt": "2026-12-12T11:40:02Z",
+        "location": "Block 42144240 (0x52e829135e412df36e75ea6003f5bf004e0fa117d253412256d2561e926c1726, 2021-07-09T12:38:48.000Z)",
+        "excerpt": "Transaction 0xed99f25f915f471f8403a96f4a6717961eb8a08ebc500941f9f1cfb5bf366e95 succeeded. The receipt identifies the deployed EvmErc20 contract 0xe3520349f477a5f6eb06107066048508498a291b."
+      }
+    },
+    {
+      "id": "source:c77163717141e5e303d5aa33",
+      "value": {
+        "label": "Sky forum search for Aurora and DAI",
+        "url": "https://forum.skyeco.com/search.json?q=Aurora%20DAI",
+        "observedAt": "2026-12-12T11:42:09Z",
+        "location": "Six matching posts",
+        "excerpt": "The hacker reference concerns Nomad wallets. No Aurora DAI control-incident notice surfaced."
+      }
+    },
+    {
+      "id": "source:09ec1f87fde63bf9e083492c",
+      "value": {
+        "label": "Aurora inflation vulnerability disclosure",
+        "url": "https://auroradao.org/blog/aurora-mitigates-its-inflation-vulnerability",
+        "observedAt": "2026-12-12T11:45:43Z",
+        "location": "Aurora Engine 2.5.3 mitigation",
+        "excerpt": "The provider identifies an ETH inflation risk fixed after a white-hat disclosure and reports no user funds lost."
+      }
+    },
+    {
+      "id": "source:0c739cd3a9eef9e8c087cef2",
+      "value": {
+        "label": "Aurora verified EvmErc20",
+        "url": "https://explorer.aurora.dev/api/v2/smart-contracts/0xe3520349f477a5f6eb06107066048508498a291b",
+        "observedAt": "2026-12-12T11:38:55Z",
+        "location": "AdminControlled and ERC-20 ABI",
+        "excerpt": "The contract exposes adminPause and paused. Its ABI lists Transfer and Approval only, so an event scan alone cannot establish pause changes."
+      }
+    },
+    {
+      "id": "source:db959441810131eec297882e",
+      "value": {
+        "label": "Aurora DAI explorer events",
+        "url": "https://explorer.aurora.dev/api/v2/addresses/0xe3520349f477a5f6eb06107066048508498a291b/logs",
+        "observedAt": "2026-12-12T11:38:55Z",
+        "location": "50 events at blocks 228547737 to 228687532",
+        "excerpt": "43 Transfer and seven Approval logs appeared on the sampled page."
+      }
+    },
+    {
+      "id": "source:70fc993c58c6841a46473c80",
+      "value": {
+        "label": "Pinned Aurora DAI events and pause mask",
+        "url": "https://mainnet.aurora.dev",
+        "observedAt": "2026-12-12T11:41:04.727Z",
+        "location": "Block 228699492 (0x429a92987a77292a96ea57ac46939b895a6fe2900dc3a6b71cea88495611a097, 2026-12-12T11:38:46.000Z)",
+        "excerpt": "eth_getLogs filtered both ABI events at the exact token over 228649493–228699492 and returned seven Transfers. Pinned eth_call returned symbol DAI, admin 0x4444588443c3a91288c5002483449aba1054192b, paused() = 0 and totalSupply() = 51096564765636375305524 raw. This snapshot cannot recover prior silent admin calls."
+      }
+    },
+    {
+      "id": "source:033e56816cd73c3b440d050a",
+      "value": {
+        "label": "DAI creation on PulseChain",
+        "url": "https://api.scan.pulsechain.com/api/v2/transactions/0x069d8de11c4d080f836e43274ee2e1299a8494ddf565b7254e6ab1e3bd43c5e1",
+        "observedAt": "2026-12-12T11:40:03Z",
+        "location": "Block 17273947 (0xf4a3f42d7fcdd4859aac0e743ced351051478de6c1eb5ff95f2f559a28ddd68a, 2023-05-16T00:39:05.000Z)",
+        "excerpt": "Transaction 0x069d8de11c4d080f836e43274ee2e1299a8494ddf565b7254e6ab1e3bd43c5e1 succeeded. The mediator registered the token and the receipt includes Mint and Transfer logs from 0xefd766ccb38eaf1dfd701853bfce31359239f305."
+      }
+    },
+    {
+      "id": "source:b6c47da4aec4fe72d899dd69",
+      "value": {
+        "label": "Sky forum search for PulseChain and DAI",
+        "url": "https://forum.skyeco.com/search.json?q=PulseChain%20DAI",
+        "observedAt": "2026-12-12T11:40:04Z",
+        "location": "Eight returned posts",
+        "excerpt": "Topic 23870 concerns the copied DAI contract at the Ethereum address. The delayed transfer in 20925 concerns the bridge and was followed to its PulseChain receipt. No issuer disclosure of compromised bridged DAI surfaced."
+      }
+    },
+    {
+      "id": "source:791205365e5959ce0b1e0850",
+      "value": {
+        "label": "Delayed DAI report and response",
+        "url": "https://forum.skyeco.com/t/20925.json",
+        "observedAt": "2026-12-12T11:42:04Z",
+        "location": "Topic 20925, opening transaction and response 87879",
+        "excerpt": "The poster reported missing tokens. The reply points to receipt on PulseChain. Matched that specific deposit by message ID below. Other comments without transaction evidence do not establish a bridge loss."
+      }
+    },
+    {
+      "id": "source:749283bd91e63b7967316c62",
+      "value": {
+        "label": "PulseChain bridge server release notices",
+        "url": "https://gitlab.com/api/v4/projects/52137994/releases",
+        "observedAt": "2026-12-12T11:43:10Z",
+        "location": "14 published releases and indexed PulseChain incident search",
+        "excerpt": "No DAI loss, bridge compromise or suspension notice identified. Release notes are sparse and do not establish contract state."
+      }
+    },
+    {
+      "id": "source:3343c392af79f1d72387301a",
+      "value": {
+        "label": "PulseChain Bridge distribution page",
+        "url": "https://bridge.pulsechain.com/",
+        "observedAt": "2026-12-12T11:40:05Z",
+        "location": "Official bridge links",
+        "excerpt": "The site lists access methods. Searches of PulseChain and its bridge project for DAI, hack, exploit, pause and suspension uncovered no exact mediator incident notice."
+      }
+    },
+    {
+      "id": "source:2a9e0a615da403477afb9e98",
+      "value": {
+        "label": "PermittableToken verified ABI",
+        "url": "https://api.scan.pulsechain.com/api/v2/smart-contracts/0x539A69DE74e9Ed69fBE7f909Fa935d05b8CABa11",
+        "observedAt": "2026-12-12T11:40:03Z",
+        "location": "TokenProxy implementation 0x539a69de74e9ed69fbe7f909fa935d05b8caba11",
+        "excerpt": "The token exposes mintingFinished and bridgeContract. Its ABI lists MintFinished, OwnershipRenounced and OwnershipTransferred."
+      }
+    },
+    {
+      "id": "source:fe56978715f4486563d66460",
+      "value": {
+        "label": "HomeOmnibridge verified ABI",
+        "url": "https://api.scan.pulsechain.com/api/v2/smart-contracts/0xe64b29DEB76616FF5a39E48EA33352Dff62a72E4",
+        "observedAt": "2026-12-12T11:40:03Z",
+        "location": "Mediator implementation 0xe64b29deb76616ff5a39e48ea33352dff62a72e4",
+        "excerpt": "The mediator exposes per-token execution and outbound limits and emits both daily limit changes."
+      }
+    },
+    {
+      "id": "source:2cbf2306825f7216b999bb2d",
+      "value": {
+        "label": "PulseChain mediator proxy",
+        "url": "https://api.scan.pulsechain.com/api/v2/smart-contracts/0x4fD0aaa7506f3d9cB8274bdB946Ec42A1b8751Ef",
+        "observedAt": "2026-12-12T11:38:56Z",
+        "location": "EternalStorageProxy ABI",
+        "excerpt": "ProxyOwnershipTransferred and Upgraded are the proxy control events."
+      }
+    },
+    {
+      "id": "source:b8b4b4535b1e8ffafe808439",
+      "value": {
+        "label": "PulseChain HomeAMB implementation",
+        "url": "https://api.scan.pulsechain.com/api/v2/smart-contracts/0xd346c53c659d9d1dae7a915dd2e6bfeab5cb50b8",
+        "observedAt": "2026-12-12T11:46:29Z",
+        "location": "Verified HomeAMB 0xd346c53c659d9d1dae7a915dd2e6bfeab5cb50b8",
+        "excerpt": "The ABI exposes confirmation and ownership controls with no dedicated pause getter."
+      }
+    },
+    {
+      "id": "source:5198e72abf26af130f5974d7",
+      "value": {
+        "label": "PulseChain DAI explorer logs",
+        "url": "https://api.scan.pulsechain.com/api/v2/addresses/0xefd766ccb38eaf1dfd701853bfce31359239f305/logs",
+        "observedAt": "2026-12-12T11:38:56Z",
+        "location": "First 50 events at 28288289–28288345",
+        "excerpt": "46 Transfers and four Approvals on the explorer page. Control filters were checked over a longer range."
+      }
+    },
+    {
+      "id": "source:f5ded9794061d78316f96b6e",
+      "value": {
+        "label": "PulseChain DAI and mediator controls",
+        "url": "https://rpc.pulsechain.com",
+        "observedAt": "2026-12-12T11:47:25.273Z",
+        "location": "Block 28288335 (0x69ccc49046a3baa65988c61bba8d13fdfcbd7dde9121fcdfa500e1b3675e8da4, 2026-12-12T11:37:05.000Z)",
+        "excerpt": "eth_getLogs at 28238336–28288335 found no token ownership or MintFinished matches and no selected HomeAMB upgrade, owner or confirmation changes. Four mediator limit changes concerned two other tokens. No mediator proxy upgrade, owner change or FailedMessageFixed matched. eth_call linked token owner and bridgeContract to 0x4fd0aaa7506f3d9cb8274bdb946ec42a1b8751ef, foreignTokenAddress to Ethereum DAI and bridgeContract on the mediator to 0x6ef79fd6f9f840264332884240539ed7a2da8b2b. mintingFinished was false. Daily and execution daily limits were each 10^30 raw units. Both withinLimit and withinExecutionLimit returned true for 10^18 raw units."
+      }
+    },
+    {
+      "id": "source:dc134c0962e02acb969f485e",
+      "value": {
+        "label": "Ethereum ForeignOmnibridge implementation",
+        "url": "https://sourcify.dev/server/v2/contract/1/0xb7df1e00ae030e966e635ede273625240546b873?fields=abi,deployment",
+        "observedAt": "2026-12-12T11:47:15Z",
+        "location": "Sourcify ABI for 0xb7df1e00ae030e966e635ede273625240546b873",
+        "excerpt": "The Ethereum mediator also exposes separate execution and outbound checks per token."
+      }
+    },
+    {
+      "id": "source:6a7cfd74ef1f2e2f78e3d630",
+      "value": {
+        "label": "Ethereum PulseChain mediator state and deposit",
+        "url": "https://ethereum-rpc.publicnode.com",
+        "observedAt": "2026-12-12T11:47:16.063Z",
+        "location": "Block 26613896 (0xede0c6cba75d201f25f7ab4695b561e6939189142194446989cd5565c831fb7b, 2026-12-12T11:36:47.000Z)",
+        "excerpt": "eth_call on 0x1715a3e4a142d8b698131108995174f37aeba10d returned true for withinLimit and withinExecutionLimit on one DAI. eth_getTransactionReceipt for 0x7c4a656de59595c7b8c4d6a3c79f78acd99fcb694056c30d995bdfa92c950566 at 17269822 (0xa088cb1f53139863769e28c15c023239db9c31014e4de22720b4811ab3b59539, 2023-05-16T04:10:35Z) records 1238635680221672170312 raw DAI deposited under message 0x00050000809822368a3e57b54d6426d420b1294d3262f4f50000000000001389."
+      }
+    },
+    {
+      "id": "source:0b8653498cb0cdc17cb64245",
+      "value": {
+        "label": "PulseChain delayed transfer completion",
+        "url": "https://api.scan.pulsechain.com/api/v2/transactions/0x638fac69d86425c5b4d61e194ce61f3dfbcb846180256d7b092b97cf8445d523",
+        "observedAt": "2026-12-12T11:51:38Z",
+        "location": "Block 17291681 (0x744aa2da7e9e60abe12b98df957f5bc0c1bf3663b7e7a49d5eb923139bd8fa3d, 2023-05-18T02:05:15.000Z)",
+        "excerpt": "Explorer result cross-checked with eth_getTransactionReceipt at https://rpc.pulsechain.com (2026-12-12T11:44:18.083Z). Transaction 0x638fac69d86425c5b4d61e194ce61f3dfbcb846180256d7b092b97cf8445d523 shows successful affirmation for message 0x00050000809822368a3e57b54d6426d420b1294d3262f4f50000000000001389. TokensBridged credited the same recipient 1234919773181007153802 raw DAI. FeeDistributed accounts for 3715907040665016510 raw, reconciling the deposit."
+      }
+    },
+    {
+      "id": "source:b3d53d22a73dd8a4c9c3b2c4",
+      "value": {
+        "label": "Sky governance search for StarkGate DAI",
+        "url": "https://forum.skyeco.com/search.json?q=StarkGate%20DAI",
+        "observedAt": "2026-12-12T11:42:03Z",
+        "location": "14 returned posts",
+        "excerpt": "Topic 21028 describes paused Maker vault work. No incident or current suspension of the new StarkGate DAI token was identified."
+      }
+    },
+    {
+      "id": "source:1f7a37cdb461401ea81f94b1",
+      "value": {
+        "label": "Sky governance search for DAI Starknet",
+        "url": "https://forum.skyeco.com/search.json?q=DAI%20Starknet",
+        "observedAt": "2026-12-12T11:42:19Z",
+        "location": "50 returned posts",
+        "excerpt": "The older DAI bridge risk assessments and limit proposals precede this deployment. No notice identified an unbacked issue, loss or current pause on the replacement."
+      }
+    },
+    {
+      "id": "source:bdf16a9cde7f1cb87677ada8",
+      "value": {
+        "label": "StarkGate migration and withdrawal guidance",
+        "url": "https://docs.starknet.io/learn/protocol/starkgate",
+        "observedAt": "2026-12-12T11:42:04Z",
+        "location": "DAI and DAI v0, withdrawal limits",
+        "excerpt": "StarkWare distinguishes new DAI from DAI v0. The deposit restriction applies to v0. The current bridge can impose a withdrawal limit."
+      }
+    },
+    {
+      "id": "source:1b3ab2e8a04e45f06c47cf77",
+      "value": {
+        "label": "Starknet mainnet bridge registry",
+        "url": "https://raw.githubusercontent.com/starknet-io/starknet-addresses/master/bridged_tokens/mainnet.json",
+        "observedAt": "2026-12-12T11:40:06Z",
+        "location": "DAI entry distinct from DAI v0",
+        "excerpt": "Maps Ethereum DAI to this token, L2 bridge 0x07754236934aeaf4c29d287b94b5fde8687ba7d59466ea6b80f3f57d6467b7d6 and Ethereum bridge 0xca14057f85f2662257fd2637fdec558626bce554."
+      }
+    },
+    {
+      "id": "source:f83979b353a7b00c7cbb8417",
+      "value": {
+        "label": "Starknet January 5, 2026 incident report",
+        "url": "https://www.starknet.io/blog/starknet-incident-report-january-5-2026/",
+        "observedAt": "2026-12-12T11:43:56Z",
+        "location": "Reorganization and recovery",
+        "excerpt": "The erroneous execution did not reach L1 finality. The provider reports recovery at 14:17 UTC. No DAI integrity failure is identified."
+      }
+    },
+    {
+      "id": "source:3b3e7d14aa27944ab9ff8515",
+      "value": {
+        "label": "Starknet provider incident history",
+        "url": "https://status.starknet.io/api/v2/incidents.json",
+        "observedAt": "2026-12-12T11:43:56Z",
+        "location": "50 returned incident records",
+        "excerpt": "The January 5 and March 21 mainnet alerts are resolved. No current DAI-specific suspension was identified in this sample."
+      }
+    },
+    {
+      "id": "source:4c4b7bc1a7def1b4b7eda6ed",
+      "value": {
+        "label": "Starknet service status",
+        "url": "https://status.starknet.io/api/v2/summary.json",
+        "observedAt": "2026-12-12T11:43:56Z",
+        "location": "Mainnet component and active incidents",
+        "excerpt": "Mainnet operational and no open incidents listed. Token limits were checked separately."
+      }
+    },
+    {
+      "id": "source:cf0a6e68eebe12096d3bdd5c",
+      "value": {
+        "label": "StarkGate DAI deployment, events and emergency state",
+        "url": "https://starknet-rpc.publicnode.com",
+        "observedAt": "2026-12-12T11:43:56Z",
+        "location": "Starknet 515272 (0x1c32aa6d7d7b1d01df7745337b533c073962e8e28582bcc5fbbb5c6ef3d0662, 2024-01-22T23:57:59Z)",
+        "excerpt": "starknet_getClassHashAt located the creation boundary at 515271/515272. starknet_getTransactionReceipt 0x182d534b868b3d3950b3626b274dfb489c6b55783f8956b298eedf774094352 succeeded and was accepted on L1. The receipt contains the token’s initial events and DeployHandled from the registered bridge. Block 19387032 (0xdb3cfd644c791f3b7da8d0120a5fc7d75fe09cbe3b7efba1636b96c1faba60, 2026-12-12T11:39:25.000Z) was checked at 11:43 UTC. starknet_getClassAt ABIs for token class 0xb45dbc3714180381c5680e41931172d67194d77d504413465390e0bef194ec and bridge class 0x469e62e2db14948db2579f7e0271759c9944937ac56b0a3698f386b22e49363 supplied 28 and 29 event keys respectively. Separate exact-address starknet_getEvents filters over 19337033–19387032 included role, implementation, governor, security, token governance and withdrawal-limit events. Neither returned matches or a continuation token. starknet_call confirmed is_permitted_minter(bridge) = 1, reciprocal get_l1_token and get_l2_token mappings, and get_remaining_withdrawal_quota(Ethereum DAI) = uint256 maximum."
+      }
+    },
+    {
+      "id": "source:fc36356afc6d2074dd741305",
+      "value": {
+        "label": "StarkGate L1 implementation",
+        "url": "https://sourcify.dev/server/v2/contract/1/0x5cd6847acb72a7d61342e611fb31d4b59942379c?fields=abi,deployment",
+        "observedAt": "2026-12-12T11:46:28Z",
+        "location": "Sourcify ABI at 0x5cd6847acb72a7d61342e611fb31d4b59942379c",
+        "excerpt": "The implementation exposes a freeze check, token status, servicing and intraday limits."
+      }
+    },
+    {
+      "id": "source:22b341a60d6fb810b6bc32ae",
+      "value": {
+        "label": "Ethereum StarkGate DAI controls",
+        "url": "https://ethereum-rpc.publicnode.com",
+        "observedAt": "2026-12-12T11:47:45.103Z",
+        "location": "Block 26613896 (0xede0c6cba75d201f25f7ab4695b561e6939189142194446989cd5565c831fb7b, 2026-12-12T11:36:47.000Z)",
+        "excerpt": "eth_call to 0xca14057f85f2662257fd2637fdec558626bce554 confirmed implementation 0x5cd6847acb72a7d61342e611fb31d4b59942379c, isFrozen() false, isServicingToken(DAI) true and getRemainingIntradayAllowance and getMaxTotalBalance at uint256 maximum. Supplemental L1 eth_getLogs at 26611897–26613896 found no selected deactivation, role, implementation or withdrawal-limit changes. A longer L1 archive query was unavailable."
+      }
+    },
+    {
+      "id": "source:76f924221439cea823783ec1",
+      "value": {
+        "label": "Scroll USDT token list",
+        "url": "https://raw.githubusercontent.com/scroll-tech/token-list/18ee6c9107b63ccb8e3548110d182aec071faf5e/data/USDT/data.json",
+        "observedAt": "2026-12-12T11:49:29.436Z",
+        "location": "USDT, tokens.ethereum and tokens.scroll",
+        "excerpt": "Scroll pairs Ethereum 0xdac17f958d2ee523a2206206994597c13d831ec7 with 0xf55bec9cafdbe8730f096aa55dad6d22d44099df at six decimals."
+      }
+    },
+    {
+      "id": "source:97e94b614269e6a72dcb1565",
+      "value": {
+        "label": "Scroll mainnet bridge contracts",
+        "url": "https://docs.scroll.io/en/developers/scroll-contracts/",
+        "observedAt": "2026-12-12T11:46:38.193Z",
+        "location": "Advanced Bridge Contracts, ERC20 Bridge",
+        "excerpt": "Scroll lists 0xd8a791fe2be73eb6e6cf1eb0cb3f36adc9b3f8f9 and 0xe2b4795039517653c5ae8c2a9bfdd783b48f447a as its standard ERC20 gateways."
+      }
+    },
+    {
+      "id": "source:3000c56e92747b287fcc0eed",
+      "value": {
+        "label": "Scroll USDT deployment and first deposit",
+        "url": "https://scrollscan.com/api/v2/transactions/0x5ebf00250b37d00b3957d34a5477c8e1abe9a022cbe32f4bc7410f8a3717d410",
+        "observedAt": "2026-12-12T11:45:31.481Z",
+        "location": "Block 1104 (0x1b42042c333a6f95485dd0315e6a2d14f868cddf1c068e74c7ac070a687b0dc9, 2023-10-10T15:38:04.000Z)",
+        "excerpt": "Successful transaction 0x5ebf00250b37d00b3957d34a5477c8e1abe9a022cbe32f4bc7410f8a3717d410 created the representation. Dwellir eth_getTransactionReceipt at block 1104 (2026-12-12T11:46:15.777Z) confirms factory token-pair, token initialization and gateway deposit events for this USDT pair."
+      }
+    },
+    {
+      "id": "source:0e8c930f7a7454049d303a1b",
+      "value": {
+        "label": "Sourcify Ethereum standard gateway",
+        "url": "https://sourcify.dev/server/v2/contract/1/0xff8238be22cc583b3d69a76da9d84da7788c0ee9?fields=sources,abi",
+        "observedAt": "2026-12-12T11:49:09.530Z",
+        "location": "L1StandardERC20Gateway implementation and ABI",
+        "excerpt": "The gateway checks the L2 token address on withdrawal. Its ABI exposes no direct pause, freeze or rate-limit getter."
+      }
+    },
+    {
+      "id": "source:b7b4015173cb31b6c09a6347",
+      "value": {
+        "label": "Scroll standard gateway implementation",
+        "url": "https://scrollscan.com/api/v2/smart-contracts/0x3ffe801a43d25d0288683237a848e14f73a226f0",
+        "observedAt": "2026-12-12T11:46:37.712Z",
+        "location": "L2StandardERC20Gateway.finalizeDepositERC20 and ABI",
+        "excerpt": "Deposit finalization requires the counterpart path and calls the token mint function. The gateway ABI exposes no direct pause, freeze or rate-limit getter."
+      }
+    },
+    {
+      "id": "source:03f8103d6a0ac4b73d67b850",
+      "value": {
+        "label": "Scroll standard token implementation",
+        "url": "https://scrollscan.com/api/v2/smart-contracts/0xc7d86908ccf644db7c69437d5852cedbc1ad3f69",
+        "observedAt": "2026-12-12T11:46:37.870Z",
+        "location": "ScrollStandardERC20 mint and burn modifiers and ABI",
+        "excerpt": "Only the gateway can mint or burn. The ABI exposes no token pause, freeze or rate-limit getter."
+      }
+    },
+    {
+      "id": "source:7afaa1e0e81dcbb0217db9dc",
+      "value": {
+        "label": "Ethereum gateway, escrow and emergency state",
+        "url": "https://api-ethereum-mainnet.n.dwellir.com",
+        "observedAt": "2026-12-12T11:49:59.187Z",
+        "location": "Block 26613850 (0x7ae0e60fc75458956722b08cec107453d966e467df7cb7a14fc2eed943a02404, 2026-12-12T11:27:23.000Z). Pinned eth_call, eth_getStorageAt and eth_getLogs, observed 11:46:09–11:49:59 UTC.",
+        "excerpt": "Router 0xf8b1378579659d8f7ee5f3c929c2f3e332e41fd6 getERC20Gateway(USDT) returned 0xd8a791fe2be73eb6e6cf1eb0cb3f36adc9b3f8f9. getL2ERC20Address(USDT) returned 0xf55bec9cafdbe8730f096aa55dad6d22d44099df and counterpart() returned 0xe2b4795039517653c5ae8c2a9bfdd783b48f447a. The USDC lookup returned 0xf1af3b23de0a5ca3cab7261cb0061c0d779a5c7b, whose l1USDC() and l2USDC() identify USDC. EIP-1967 and ProxyAdmin getters agree on implementation 0xff8238be22cc583b3d69a76da9d84da7788c0ee9 and admin 0xeb803eb3f501998126bf37bb823646ed3d59d072. Gateway and ProxyAdmin owner() returned 0x798576400f7d662961ba15c6b3f3d813447a26a6. ScrollOwner callableRoles for ProxyAdmin upgrade and upgradeAndCall returned the same role. getRoleMemberCount and getRoleMember identified 0x0cd4c0f24a0a9f3e2fe80ed385d8ad5a2ffeca44 as its sole member and 0x3f9041350b661c74c6cbe440c8bd6bc4c168a9fd as the sole default admin. USDT paused(), deprecated() and getBlackListStatus(gateway) were false. Messenger 0x6774bcbd5cecef1336b5300fb5186a12ddd8b367, rollup and EnforcedTxGateway also returned paused() false. Blocks 26563851–26613850 yielded two DepositERC20 and five FinalizeWithdrawERC20 logs for this pair. None of 29 USDT blacklist or destruction logs named the escrow."
+      }
+    },
+    {
+      "id": "source:01b4baf8b15010fd61fdd7b1",
+      "value": {
+        "label": "Scroll USDT, gateway and emergency state",
+        "url": "https://api-scroll-mainnet.n.dwellir.com",
+        "observedAt": "2026-12-12T11:49:59.726Z",
+        "location": "Block 36624700 (0x6faa88f29bb1f050ae230b7437d931dccc62f64785a69ee46a638202ea69b118, 2026-12-12T11:40:57.000Z). Pinned eth_call, eth_getCode, eth_getStorageAt and eth_getLogs, observed 11:46:10–11:49:59 UTC.",
+        "excerpt": "USDT is an EIP-1167 clone of 0xc7d86908ccf644db7c69437d5852cedbc1ad3f69. Its gateway() and router 0x4c0926ff5252a435fd19e10ed15e5a249ba19d79 getERC20Gateway(USDT) returned 0xe2b4795039517653c5ae8c2a9bfdd783b48f447a. Token counterpart() and gateway getL1ERC20Address(USDT) match Ethereum USDT. Gateway counterpart() returned 0xd8a791fe2be73eb6e6cf1eb0cb3f36adc9b3f8f9. EIP-1967 and ProxyAdmin getters agree on implementation 0x3ffe801a43d25d0288683237a848e14f73a226f0 and admin 0xa76acf000c890b0dd7aeef57627d9899f955d026. Gateway and ProxyAdmin owner() returned 0x13d24a7ff6f5ec5ff0e9c40fc3b8c9c01c65437b. ScrollOwner callableRoles for ProxyAdmin upgrade and upgradeAndCall returned the same role. getRoleMemberCount and getRoleMember identified 0x1f807e2e8ab2e61230a0a9c271f90242831278b4 as its sole member and 0x79d83d1518e2eaa64cdc0631df01b06e2762cc14 as the sole default admin. Messenger 0x781e90f1c8fc4611c9b7497c3b47f99ef6969cbc returned paused() false. These snapshots do not reconcile escrow to outstanding supply or establish signer independence."
+      }
+    },
+    {
+      "id": "source:6289641d90c3445aea0cf694",
+      "value": {
+        "label": "Scrollscan USDT events",
+        "url": "https://scrollscan.com/api/v2/addresses/0xf55bec9cafdbe8730f096aa55dad6d22d44099df/logs",
+        "observedAt": "2026-12-12T11:45:18.365Z",
+        "location": "First 50 logs, blocks 36619001–36624712",
+        "excerpt": "The displayed page contained 42 Transfer and eight Approval events. This sample cannot establish historical absence."
+      }
+    },
+    {
+      "id": "source:e58352f29782bef74f0f855c",
+      "value": {
+        "label": "Scrollscan standard gateway events",
+        "url": "https://scrollscan.com/api/v2/addresses/0xe2b4795039517653c5ae8c2a9bfdd783b48f447a/logs",
+        "observedAt": "2026-12-12T11:46:38.064Z",
+        "location": "First 50 logs, blocks 35338862–36593713",
+        "excerpt": "The exact USDT pair appears in FinalizeDepositERC20 at block 36560201 and WithdrawERC20 at 36593713. The latter records initiation only."
+      }
+    },
+    {
+      "id": "source:8cfb2560330d737d06d903e3",
+      "value": {
+        "label": "Tether announcement index",
+        "url": "https://tether.io/post-sitemap.xml",
+        "observedAt": "2026-12-12T11:49:10.014Z",
+        "location": "462 indexed post URLs and targeted tether.io and tether.to searches",
+        "excerpt": "Searches for USDT, Scroll, bridge, pause, exploit and freeze found a Rhino.fi integration announcement and no disclosure of an incident on this canonical route. Indexed coverage is incomplete."
+      }
+    },
+    {
+      "id": "source:8891a622ca41c90d27328b07",
+      "value": {
+        "label": "DefiLlama hacks dataset",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-12-12T11:45:18.043Z",
+        "location": "1,403 entries, latest event dated 2026-12-08",
+        "excerpt": "Scroll Token on Ethereum and the Rho Markets oracle incident on Scroll concern other contracts. The 2017 Tether treasury theft predates this route. No entry identified a compromise of this gateway pair."
+      }
+    },
+    {
+      "id": "source:cfc2e3efc8085836269e2115",
+      "value": {
+        "label": "Rekt Rho Market incident",
+        "url": "https://rekt.news/rho-market-rekt",
+        "observedAt": "2026-12-12T11:47:25.623Z",
+        "location": "2024-07-19 report, leaderboard and site search",
+        "excerpt": "The Rho oracle incident involved an application on Scroll. Searches for Scroll, Tether, USDT and bridge exploits did not identify a standard gateway breach."
+      }
+    },
+    {
+      "id": "source:cfc8536c29110670bbf6dfa5",
+      "value": {
+        "label": "Scroll statement on Rho Markets",
+        "url": "https://threadreaderapp.com/thread/1814275555681771784.html",
+        "observedAt": "2026-12-12T11:49:09.436Z",
+        "location": "Archived Scroll_ZKP statement, 2024-07-19",
+        "excerpt": "Scroll attributed the exploit to the application and confirmed that its temporary finalization delay had ended."
+      }
+    },
+    {
+      "id": "source:72f5da542fd8eb0ab521eea9",
+      "value": {
+        "label": "Scroll emergency upgrade of 2025-04-25",
+        "url": "https://forum.scroll.io/t/report-scroll-mainnet-emergency-upgrade-on-2025-04-25/666",
+        "observedAt": "2026-12-12T11:45:18.761Z",
+        "location": "Security Council report and remediation",
+        "excerpt": "Scroll paused EnforcedTxGateway preventively on April 22, patched the message and proof issues and resumed on April 25. The council reported no exploitation."
+      }
+    },
+    {
+      "id": "source:641437d32d124f9f2bacfc1b",
+      "value": {
+        "label": "Scroll emergency upgrade of 2025-05-26",
+        "url": "https://forum.scroll.io/t/security-council-report-scroll-mainnet-emergency-upgrade-on-2025-05-26/810",
+        "observedAt": "2026-12-12T11:47:25.386Z",
+        "location": "Security Council report and remediation",
+        "excerpt": "The council patched the prover dependency and reported no practicable exploitation under its permissioned setup."
+      }
+    },
+    {
+      "id": "source:845b2f37c99a9ced9412b559",
+      "value": {
+        "label": "Scroll emergency upgrade of 2025-08-08",
+        "url": "https://forum.scroll.io/t/security-council-report-scroll-mainnet-emergency-upgrade-on-2025-08-08/1089",
+        "observedAt": "2026-12-12T11:47:25.394Z",
+        "location": "Security Council report and remediation",
+        "excerpt": "A prover failure delayed withdrawals. The council reported no risk to funds and finalization of pending proven bundles after the August 9 upgrade."
+      }
+    },
+    {
+      "id": "source:a9347b0c2d7694dc09cb2abc",
+      "value": {
+        "label": "Scroll emergency upgrade of 2026-02-23",
+        "url": "https://forum.scroll.io/t/report-scroll-mainnet-emergency-upgrade-on-2026-02-23/1412",
+        "observedAt": "2026-12-12T11:47:25.399Z",
+        "location": "Security Council report and remediation",
+        "excerpt": "The council patched a pairing check that could disrupt finalization. The report describes no USDT integrity failure."
+      }
+    },
+    {
+      "id": "source:3abcaa3ced101f79452f8b91",
+      "value": {
+        "label": "Scroll emergency upgrade of 2026-11-10",
+        "url": "https://forum.scroll.io/t/report-scroll-mainnet-emergency-upgrade-on-2026-11-10/1586",
+        "observedAt": "2026-12-12T11:47:25.401Z",
+        "location": "Security Council report and remediation",
+        "excerpt": "Scroll replaced the affected verifier and reported no exploitation after checking all 748 finalizations during exposure."
+      }
+    },
+    {
+      "id": "source:39b088f399863eb5c1a4e7ba",
+      "value": {
+        "label": "Ethereum sUSDat bridge review",
+        "url": "https://api-ethereum-mainnet.n.dwellir.com",
+        "observedAt": "2026-12-12T11:51:34.379Z",
+        "location": "Deployment receipt, Token, CCIP, RMN and rate limits, Recent events, Pool owner and rate-limit timelocks",
+        "excerpt": "Receipt 0xc4615dbc25d1aea6442f64e08b3308972817a17bc092b3368e3589589106102b at block 24629457 (0xbee2553ae353ca3762c2405e6c65286fd28c13b8adc8bc5401c6f0b740482c94, 2026-03-10T20:29:35.000Z) succeeded with initialization logs from 0xd166337499e176bbc38a1fbd113ab144e5bd2df7. Block 26613876 (0x9d10eba793c98461ed9534600b0a9a5952154e169ba76cc103cbf559358f32bd, 2026-12-12T11:32:47.000Z). CCIP pool 0xdaf52417b70e4fc202e7a5d1bfd54325cc5d5a7b returned the reviewed token. The vault returned paused() false. The pool identified LockBox 0x5f0bc816e4e03c727781cf899b4c9bd069134fb0 holding 2229489677640668574638818 share units. This matched the sum of the three remote balances at the cited pins. The pins are asynchronous and do not certify in-flight settlement. RMN isCursed() and the three peer-specific checks were false. Standard inbound and outbound buckets were enabled and full for all three peers. Fast finality buckets were disabled. Blocks 26563877 to 26613876 inclusive. All 54 logs from the current pool, LockBox and legacy pool were four deposit and fourteen withdrawal sequences with corresponding CCIP and rate-limit events. No vault pause, upgrade, role or freeze event matched the separate topic scan. At 26613876 (0x9d10eba793c98461ed9534600b0a9a5952154e169ba76cc103cbf559358f32bd, 2026-12-12T11:32:47.000Z), the CCIP pool owner 0x44835bbba9d40deda9b64858095ecfb2693c9449 had a 10800-second delay. Its rate-limit admin 0x6a79bfb5849fd54bcbda3613fc8c064a9c1ee27c had an 86400-second delay. Unfiltered controller logs at 26563877 through 26613876 for the pool owner and rate-limit admin returned 730 timelock logs. None contained the vault, pool or LockBox address in its data. The sample does not exclude indirect calls."
+      }
+    },
+    {
+      "id": "source:46770990825ce7ec3a7f89c9",
+      "value": {
+        "label": "BNB Chain sUSDat bridge review",
+        "url": "https://bnb-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-12-12T11:52:16.901Z",
+        "location": "Deployment receipt, Token, CCIP, RMN and rate limits, Proxy and timelock state",
+        "excerpt": "Receipt 0xa3fcf169d6b2d35fc8e694003e2003afec75304c210d41ea7e44faeaf0a77268 at block 97758979 (0x7983068aea35b1c885864de0cdffa4f93365413fc810f34036076ff3b5964421, 2026-05-12T00:25:40.000Z) succeeded with initialization logs from 0x9cd57d3685e6868cacaa8bdcaaf52cbdebf4fa25. Block 138906700 (0x6d41c4eb62509ffb73b19ebbb7ba8b54e43904e3c2dbb59c09db4350be5255ae, 2026-12-12T11:32:46.000Z). CCIP pool 0x39fe5d1950ed19d07fb8ece88eb1de4c8f816853 returned the reviewed token. The token returned isPaused() false, allowlistMode() 1 and zero pending admin. The pool alone held both MINTER_ROLE and BURNER_ROLE. Supply was 101439218074232182219791 raw units. RMN isCursed() and the three peer-specific checks were false. Standard inbound and outbound buckets were enabled and full for all three peers. Fast finality buckets were disabled. At 138906700 (0x6d41c4eb62509ffb73b19ebbb7ba8b54e43904e3c2dbb59c09db4350be5255ae, 2026-12-12T11:32:46.000Z), the CCIP pool owner 0x950350b073956bd1d22bb1c18c4d45263b5aa3a5 had a 10800-second delay. Its rate-limit admin 0x6a79bfb5849fd54bcbda3613fc8c064a9c1ee27c had an 86400-second delay. EIP-1967 ProxyAdmin 0x158828e0476f6e52bdcb35f7c141b19ce9455f8e reported owner 0xf0237a1cb794ea830129966049ef99243082ff0c. This timelock had a 172800-second delay and held both token admin and unpauser roles. Implementation 0x5885f15e70bd20bf2fba9382b03aedb2608b3ad2. Pauser 0x5f6a8e6a616a1b7da3fd178357a0517033a81edd. Blacklister and whitelister 0x39b340a2f4794241d08a0e9dd4d8a4c331599548. Pinned hasRole checks confirm self-administration, proposer and canceller 0x53aaffb49cccc0fcf43485dca956517773a8124d and open execution."
+      }
+    },
+    {
+      "id": "source:fa66e30b467d854495267603",
+      "value": {
+        "label": "BNB Chain sUSDat bridge review",
+        "url": "https://api-bsc-mainnet-full.n.dwellir.com",
+        "observedAt": "2026-12-12T11:52:16.901Z",
+        "location": "Recent events, Ten consecutive 5000-block queries",
+        "excerpt": "Blocks 138856701 to 138906700 inclusive. The unfiltered token and pool log query returned no records across ten consecutive 5,000-block requests. This bounded sample alone cannot establish absence. Unfiltered controller logs at 138856701 through 138906700 for the pool owner and rate-limit admin plus the representation timelock and ProxyAdmin returned no entries. The bounded scan and membership checks cannot rule out other role changes earlier in the window."
+      }
+    },
+    {
+      "id": "source:14bce2e17ce303848495fc7c",
+      "value": {
+        "label": "Monad sUSDat bridge review",
+        "url": "https://api-monad-mainnet-full.n.dwellir.com",
+        "observedAt": "2026-12-12T11:51:42.150Z",
+        "location": "Token, CCIP, RMN and rate limits, Recent events, Proxy and timelock state",
+        "excerpt": "Block 130142856 (0x406175243957bbed1a845237dad2170b97089c6907527b954aec3074740fcfea, 2026-12-12T11:34:03.000Z). CCIP pool 0x7e5eef063187afdad6954a90baec9451db4fd947 returned the reviewed token. The token returned isPaused() false, allowlistMode() 1 and zero pending admin. The pool alone held both MINTER_ROLE and BURNER_ROLE. Supply was 2036801023620833474412207 raw units. RMN isCursed() and the three peer-specific checks were false. Standard inbound and outbound buckets were enabled and full for all three peers. Fast finality buckets were disabled. Blocks 130092857 to 130142856 inclusive. The unfiltered token and pool log query returned no records. This bounded sample alone cannot establish absence. At 130142856 (0x406175243957bbed1a845237dad2170b97089c6907527b954aec3074740fcfea, 2026-12-12T11:34:03.000Z), the CCIP pool owner 0x0c43bb1a15a1ff1cbddff2b8f9518c1b0d3b17e2 had a 10800-second delay. Its rate-limit admin 0xd691b6da5b61b4106b3355295b94a4a4b66cbc8d had an 86400-second delay. EIP-1967 ProxyAdmin 0x158828e0476f6e52bdcb35f7c141b19ce9455f8e reported owner 0xf0237a1cb794ea830129966049ef99243082ff0c. This timelock had a 172800-second delay and held both token admin and unpauser roles. Implementation 0x6a79bfb5849fd54bcbda3613fc8c064a9c1ee27c. Pauser 0x5f6a8e6a616a1b7da3fd178357a0517033a81edd. Blacklister and whitelister 0x39b340a2f4794241d08a0e9dd4d8a4c331599548. Pinned hasRole checks confirm self-administration, proposer and canceller 0x53aaffb49cccc0fcf43485dca956517773a8124d and open execution. Unfiltered controller logs at 130092857 through 130142856 for the pool owner and rate-limit admin plus the representation timelock and ProxyAdmin returned no entries. The bounded scan and membership checks cannot rule out other role changes earlier in the window."
+      }
+    },
+    {
+      "id": "source:be60f2dec7712d2045001412",
+      "value": {
+        "label": "X Layer sUSDat bridge review",
+        "url": "https://rpc.xlayer.tech",
+        "observedAt": "2026-12-12T11:54:12.618Z",
+        "location": "Deployment receipt, Token, CCIP, RMN and rate limits, Recent events, Proxy and timelock state",
+        "excerpt": "Receipt 0xc7f617800b443f204dd63c425db56e476b99b2a556ef4274485995febf050923 at block 75830678 (0x9d46d612c364c78cd8129dd0e270daf77b79024377923741171ac775e01a4e62, 2026-11-13T19:55:14.000Z) succeeded with initialization logs from 0x9cd57d3685e6868cacaa8bdcaaf52cbdebf4fa25. Block 78306140 (0x41e4d80991eeeec23f63cb414730a848c1269b9960d4e489e6b0cf16f1ea3190, 2026-12-12T11:32:56.000Z). CCIP pool 0xa60c3e10bd91b7825d73c49ce21978c562d5f178 returned the reviewed token. The token returned isPaused() false, allowlistMode() 1 and zero pending admin. The pool alone held both MINTER_ROLE and BURNER_ROLE. Supply was 91249435945602918006820 raw units. RMN isCursed() and the three peer-specific checks were false. Standard inbound and outbound buckets were enabled and full for all three peers. Fast finality buckets were disabled. Blocks 78306041 to 78306140 inclusive. The unfiltered token and pool log query returned no records over the 100-block provider maximum. This bounded sample alone cannot establish absence. At 78306140 (0x41e4d80991eeeec23f63cb414730a848c1269b9960d4e489e6b0cf16f1ea3190, 2026-12-12T11:32:56.000Z), the CCIP pool owner 0x17826aeeadda9e5f15917fdfe7f05dcba931ae61 had a 10800-second delay. Its rate-limit admin 0xd691b6da5b61b4106b3355295b94a4a4b66cbc8d had an 86400-second delay. EIP-1967 ProxyAdmin 0x158828e0476f6e52bdcb35f7c141b19ce9455f8e reported owner 0xf0237a1cb794ea830129966049ef99243082ff0c. This timelock had a 432000-second delay and held both token admin and unpauser roles. Implementation 0xffc951d1e93b83e71184836cad37442cb712fc9e. Pauser 0xd72ffdb6db8373e26650673d116a443a94d8c072. Blacklister and whitelister 0x03b01dc1be2cb1f3836d4d7b5a25c32b5035f394. Current hasRole checks confirm self-administration, proposer and canceller 0x7ad1b17a468689be83a4c690fa9bf4ebe12ad78e, executor 0x59ebb7143dddd7b045de7b0bd0f99446143f1624 and no open executor. X Layer block 76800099 (0x126270fc7ab25f366b0bd4bad42af4e4cd68487f6b1395eea99dbcfe854684cf, 2026-11-25T01:12:15.000Z), transaction 0xf0548062c2c7ca1b7dfba3eee7be32d552f07817882f1f663046fe35a3def40c, receipt observed 2026-12-12T11:54:12.618Z. MinDelayChange and CallExecuted record the increase from 3600 to 432000 seconds. Unfiltered controller logs at 78306041 through 78306140 for the pool owner and rate-limit admin plus the representation timelock and ProxyAdmin returned no entries. The bounded scan and membership checks cannot rule out other role changes earlier in the window."
+      }
+    },
+    {
+      "id": "source:88e1a9c2b929a2c2ba406a46",
+      "value": {
+        "label": "Era FRAX deployment, ferry and owner Safe",
+        "url": "https://mainnet.era.zksync.io",
+        "observedAt": "2026-12-12T11:57:17.106Z",
+        "location": "eth_getTransactionReceipt 0x950b3eca1f664da646ae3d2e6cc302664a9ede54cdf0295c597975eb8a3dbb00 at 2034230 (2023-04-22T16:13:05Z, 0x5f08038b01105a7627558d163fbf17b8ea259580d4b76d057f968957f37eabfa) observed 11:32:08.146Z. Read at 73341093 (2026-12-12T11:23:34Z, 0x30a687f6e4a6f8f8b60e93db1642f45ca3aea1bdc5aa9a2a4fb25ef731240bab). Control reads on 2026-12-12 via eth_call and eth_getStorageAt at 73341093 observed 11:52:17.713Z (ownership, slots and Safe), 11:52:34.881Z (singleton slot 0), 11:53:59.319Z (isOwner). Comparison at 73291093 (2026-12-07T22:27:34Z, 0x5b6d4ffd4b5c958a74d90104609dc241c97d522b21627fa8222e51a7123059a0) observed 11:53:28.365Z. eth_getTransactionReceipt — SafeSetup 0x81eefc9e639ae433e35821641191f5e93b1bad4df53dc12e37259f08954cf8f5 at 44359767 (2024-09-16T18:39:06Z, 0x85e9c6f961303e3811e714d0903bd63d490e4f2fadf96c02f770eca8d00f10c0) observed 11:54:51.911Z. eth_getLogs 73291094 (2026-12-07T22:27:47Z, 0x3dbeb7038d998f26d49176e2d8d969eaba7976c810158189c6dbbac2e5243699) through 73341093 (2026-12-12T11:23:34Z, 0x30a687f6e4a6f8f8b60e93db1642f45ca3aea1bdc5aa9a2a4fb25ef731240bab), 100 chunks per scan. All topics for 0xd492df0ce7905d7d91ae48f5e893acaa38221486 observed 11:52:53.184Z. 17 control topics for 0xd492df0ce7905d7d91ae48f5e893acaa38221486 observed 11:57:17.106Z.",
+        "excerpt": "At 11:32:04.031Z owner() and timelock_address() were 0xd492df0ce7905d7d91ae48f5e893acaa38221486, an enabled minter. minters(0x6549daa31c76d5c19099b7bdad82d8813774c651) was false. At 11:35:06.878Z 0x31cda619b96c96bd7ed8463418e0f65c1ffc8d0a returned token()=0xb4c1544cb4163f4c2eca1ae9ce999f63892d912a, targetToken()=Ethereum FRAX and paused()=false. eth_getLogs 73291094–73341093 returned no matching logs for either emitter (token at 11:33:59.108Z, ferry at 11:39:03.090Z). At 73341093, token 0xb4c1544cb4163f4c2eca1ae9ce999f63892d912a returned Safe 0xd492df0ce7905d7d91ae48f5e893acaa38221486 for owner() and timelock_address(), with minters(Safe)=true. The EIP-1967 admin, implementation and beacon slots were zero. SafeSetup was 3 of 5. The current owner list matches setup. The two pins agreed on ownership, timelock and minter status. Both returned Safe nonce 6, masterCopy() 0x1727c2c531cf966f902e5927b98490fdfb3b2b70, zero guard and module-guard slots, fallback handler 0x2f870a80647bbc554f3a0ebd093f11b4d2a7492a and an empty getModulesPaginated(0x1,100) page with next=0x1. At both pins getThreshold()=3. getOwners() returned 0xcbc616d595d38483e6adc45c7e426f44bf230928, 0xc28339c70054bc22255a74e927a0b9e9a475f224, 0x6e74053a3798e0fc9a9775f7995316b27f21c4d2, 0x6933bcc3e96f1c4d2cb73cb391d854b18ab7a4f2, 0xc8de9f45601da8c76158b8caf3e56e8a037f2228. At 73341093 all 5 passed isOwner(), VERSION()=1.3.0 and slot 0 matched masterCopy(). Neither scan returned logs. The filters included all 17 Safe ABI events."
+      }
+    },
+    {
+      "id": "source:f29732a4bec7b2fbcb46c00a",
+      "value": {
+        "label": "Era FRAX Safe singleton ABI",
+        "url": "https://block-explorer-api.mainnet.zksync.io/api?module=contract&action=getsourcecode&address=0x1727c2c531cf966f902e5927b98490fdfb3b2b70",
+        "observedAt": "2026-12-12T11:54:26.722Z",
+        "location": "0x1727c2c531cf966f902e5927b98490fdfb3b2b70 · GnosisSafeL2",
+        "excerpt": "The 17 events include SafeSetup, AddedOwner, RemovedOwner, ChangedThreshold, EnabledModule, DisabledModule, ChangedGuard, ChangedFallbackHandler, multisig and module transactions, execution successes and failures."
+      }
+    },
+    {
+      "id": "source:8b564ef06f8e49550aa13ddf",
+      "value": {
+        "label": "Era FRAX Safe in Frax governance",
+        "url": "https://gov.frax.finance/search.json?q=0xd492df0ce7905d7d91ae48f5e893acaa38221486",
+        "observedAt": "2026-12-12T11:57:12.289Z",
+        "location": "Exact address search",
+        "excerpt": "The public forum returned no posts for 0xd492df0ce7905d7d91ae48f5e893acaa38221486."
+      }
+    },
+    {
+      "id": "source:fa1d59d559626ebf2c8f3cb3",
+      "value": {
+        "label": "Frax governance search for multisig hacks",
+        "url": "https://gov.frax.finance/search.json?q=multisig%20hack",
+        "observedAt": "2026-12-12T11:53:50.341Z",
+        "location": "Four posts in the public forum",
+        "excerpt": "These proposal excerpts discuss security risks and protocol integrations. None reports a compromise of a reviewed Frax controller."
+      }
+    },
+    {
+      "id": "source:4d3746f83d83f32e9cba0532",
+      "value": {
+        "label": "DefiLlama hacks, 12 December 2026",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-12-12T11:53:49.895Z",
+        "location": "All 1,403 records, all fields",
+        "excerpt": "FRAX references concern TempleDAO, UwU Lend and Convergence. No match for frxUSD, Fraxferry, CrossChainCanonical or the reviewed token and adapter addresses. Reviewed chain and bridge matches separately. A separate address search found no exact match for the four Frax Safes, their setup or current owners, or the three frxUSD ProxyAdmins. Bybit and Radiant concern different signer groups. FlashLoopAdapter concerned Ethereum. SquidRouterModule involved Ethereum and Base on May 4, 2026."
+      }
+    },
+    {
+      "id": "source:4bfa6a00494eb4301295e15c",
+      "value": {
+        "label": "Rekt incident leaderboard",
+        "url": "https://rekt.news/leaderboard",
+        "observedAt": "2026-12-12T11:53:49.628Z",
+        "location": "336 ranked entries",
+        "excerpt": "Frax, frxUSD, Fraxferry and the exact deployment addresses returned no title match. Entries include KelpDAO, Nomad and Multichain. Rankings have limited coverage. A separate address search found no exact match for the four Frax Safes, their setup or current owners, or the three frxUSD ProxyAdmins."
+      }
+    },
+    {
+      "id": "source:2eb03766c046a52a138732a6",
+      "value": {
+        "label": "Base Safe and ProxyAdmin events",
+        "url": "https://api-base-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-12-12T11:57:00.539Z",
+        "location": "eth_getTransactionReceipt — OwnershipTransferred 0x8f0a87cc10c9f371680fc826b24913d7fa5cebeb022554c2851d2d9f70c74b68 at 26612219 (2025-02-20T01:09:45Z, 0x3b3e43fcc48330848a0d54afabec728b2c86e25829dd3de169aaa79abadd97e1) observed 11:56:18.832Z. Upgraded 0xe329335158aeb271ddafc359089decdecfcfd14add6f6001b58a2f3747cabc2b at 59263463 (2026-11-18T23:04:28Z, 0x4c2a39fe7b442f5335e43c42da13710e400d351a481af3b70c63a5caa9a7d527) observed 11:56:32.095Z. eth_getLogs 69373207 (2026-12-12T08:43:37Z, 0x76e326e8a353b50c791a4c8c493b3d1204ecd4b561bc49c67718f275fa4a4ec3) through 69423206 (2026-12-12T11:30:16Z, 0xc6551ee8bb974ac316838d78d686ab2c66aa736d6b24b63f7be94905ed6531b7), 5 chunks per scan. All topics for 0xcbfd4ef00a8cf91fd1e1fe97dc05910772c15e53, 0xf59c41a57ab4565af7424f64981523dfd7a453c5 observed 11:53:12.662Z. 21 control topics for 0xcbfd4ef00a8cf91fd1e1fe97dc05910772c15e53, 0xf59c41a57ab4565af7424f64981523dfd7a453c5, 0xe5020a6d073a794b6e7f05678707de47986fb0b6 observed 11:57:00.539Z.",
+        "excerpt": "ProxyAdmin 0xf59c41a57ab4565af7424f64981523dfd7a453c5 transferred ownership from 0x0990be6db8c785fbbf9ded8baec612a10cae814b to Safe 0xcbfd4ef00a8cf91fd1e1fe97dc05910772c15e53. The November upgrade to 0x7d412dfc7eef6b04d0af258830b203f05598a5a8 on 0xe5020a6d073a794b6e7f05678707de47986fb0b6 shares its receipt with SafeMultiSigTransaction and ExecutionSuccess from that Safe. Neither scan returned logs. The filters included all 17 Safe ABI events, OwnershipTransferred, Upgraded, AdminChanged and BeaconUpgraded. All-topic eth_getLogs for the Safe at 45488527 (2026-05-03T00:00:01Z, 0x825d9a0c3b23cb45ea7e5e1c18bb3ab10fff71468ad035cd837261caab732dd8) through 45618126 (2026-05-05T23:59:59Z, 0xf6ebb74b6a91b6462a19e1f8e66549f43827bdcc62733c80564ede5906902376) returned no logs in 13 chunks, observed 11:56:27.226Z."
+      }
+    },
+    {
+      "id": "source:935923e269f78eac1a2af1d2",
+      "value": {
+        "label": "Base frxUSD deployment, verifiers, ProxyAdmin and owner Safe",
+        "url": "https://mainnet.base.org",
+        "observedAt": "2026-12-12T11:54:52.685Z",
+        "location": "eth_getTransactionReceipt 0x544919ac4ef33aa715d63a737220860847e524e4c546c6a57922486ab38a4bc7 at 26612196 (2025-02-20T01:08:59Z, 0x62d297e6c8af48a40e826e68bdb401de2f28fab5eecd38a8bca1cb612094b30b) observed 11:33:01.509Z. eth_call and EIP-1967 implementation at 69423206 (2026-12-12T11:30:16Z, 0xc6551ee8bb974ac316838d78d686ab2c66aa736d6b24b63f7be94905ed6531b7) observed 11:32:04.339Z. Control reads on 2026-12-12 via eth_call and eth_getStorageAt at 69423206 observed 11:52:17.539Z (ownership, slots and Safe), 11:52:34.857Z (singleton slot 0, ProxyAdmin owner and slots), 11:53:59.439Z (isOwner). Comparison at 69373206 (2026-12-12T08:43:36Z, 0x22cf785e3804edf00c401ac8fbbf415fc8bb1b255e10e2306c4c2d68520267e6) observed 11:53:28.250Z. ProxyAdmin getters at 69423206 observed 11:52:35.579Z. eth_getTransactionReceipt — SafeSetup 0x4172e06ffefef565a3fab5c33ea97ffa21a1fe851006f449fb15bd82f0c0cb8a at 12046064 (2024-03-19T20:51:15Z, 0xf991c8f2dbf6f9b182e630371b2dfce4b78c1a0108e34728f4aa9b63032a8820) observed 11:54:51.764Z. ProxyAdmin creation 0xbc3e8369fd52bb6b928715462024911c0e0908a8040189b371b1385b664c0aaa at 26612195 (2025-02-20T01:08:57Z, 0x2e28d13b22c432b19005bf9fe4b983690cf33b26238b95e7f047c252ade02926) observed 11:54:52.685Z. SquidRouterModule check at 45488526 (2026-05-02T23:59:59Z, 0x3ce9b828eb96cdaeccd1177699b06dbc63e9f8847c6d21c3e01dfe1a72524a49) observed 11:56:29.014Z and 45618126 (2026-05-05T23:59:59Z, 0xf6ebb74b6a91b6462a19e1f8e66549f43827bdcc62733c80564ede5906902376) observed 11:56:30.893Z.",
+        "excerpt": "0xe5020a6d073a794b6e7f05678707de47986fb0b6 peers(30255)=0x96a394058e2b84a89bac9667b19661ed003cf5d4. Matched endpoint getSendLibrary and getReceiveLibrary to the issuer configuration. At each sampled block, both message libraries’ getUlnConfig(0xe5020a6d073a794b6e7f05678707de47986fb0b6,30255) reads required 3, 3, 5 and 5 DVNs respectively at 43004441 (2026-03-06T11:57:09Z, 0xa5b9b2abdc3cb20a7c1d22af26b26f25148088e38204630c5ce3e4f5fb9e880a) observed 11:40:02.501Z. 44862477 (2026-04-18T12:11:41Z, 0x49253d3e6e7a5c1a0c417a2797b49d17fca6e0ae1124bca0bfb78f75db3668df) observed 11:40:08.223Z. 46244882 (2026-05-20T12:11:51Z, 0x926baa16d48c0541b23096be7990aa401f3fd2628737d7f80e4f1251709d31f1) observed 11:40:13.859Z. 69423206 (2026-12-12T11:30:16Z, 0xc6551ee8bb974ac316838d78d686ab2c66aa736d6b24b63f7be94905ed6531b7) observed 11:40:14.782Z. Implementation 0x7d412dfc7eef6b04d0af258830b203f05598a5a8. At 11:33:02.076Z isPaused() was false, frozen() was empty and freezers() listed one address. rateLimitConfig(30255) had neither directional limit enabled and inboundRateLimitAvailable and outboundRateLimitAvailable returned uint256 max. At 69423206, owner() of 0xe5020a6d073a794b6e7f05678707de47986fb0b6 and ProxyAdmin 0xf59c41a57ab4565af7424f64981523dfd7a453c5 returned Safe 0xcbfd4ef00a8cf91fd1e1fe97dc05910772c15e53. getProxyAdmin and getProxyImplementation matched the EIP-1967 slots (0xf59c41a57ab4565af7424f64981523dfd7a453c5, 0x7d412dfc7eef6b04d0af258830b203f05598a5a8). The proxy beacon slot and the ProxyAdmin’s own EIP-1967 implementation, admin and beacon slots were zero. freezers() returned 0x718dd1b29665d76a1cdabb335744d3ccf216a4d0. SafeSetup was 3 of 5. Compared with setup, 0x6933bcc3e96f1c4d2cb73cb391d854b18ab7a4f2, 0xc8de9f45601da8c76158b8caf3e56e8a037f2228 left the list and 0x8da4e997e051605878c9c0b793c496556eacc2c0, 0x8d8290d49e88d16d81c6adf6c8774ed88762274a, 0x381e2495e683868f693aa5b1414f712f21d34b40 joined. The two pins agreed on ownership, EIP-1967 admin and implementation slots and ProxyAdmin owner. Both returned Safe nonce 149, masterCopy() 0xfb1bffc9d739b8d520daf37df666da4c687191ea, zero guard and module-guard slots, fallback handler 0x017062a1de2fe6b99be3d9d37841fed19f573804 and an empty getModulesPaginated(0x1,100) page with next=0x1. At both pins getThreshold()=3. getOwners() returned 0x8da4e997e051605878c9c0b793c496556eacc2c0, 0x17e06ce6914e3969f7bd37d8b2a563890ca1c96e, 0x8d8290d49e88d16d81c6adf6c8774ed88762274a, 0xcbc616d595d38483e6adc45c7e426f44bf230928, 0x381e2495e683868f693aa5b1414f712f21d34b40, 0x6e74053a3798e0fc9a9775f7995316b27f21c4d2. At 69423206 all 6 passed isOwner(), VERSION()=1.3.0 and slot 0 matched masterCopy(). The Base Safe returned the same empty module page and nonce 56 at both May pins bracketing the May 4 SquidRouterModule report."
+      }
+    },
+    {
+      "id": "source:310c35b90c3bf1bd2fae3fad",
+      "value": {
+        "label": "Base frxUSD Safe singleton ABI",
+        "url": "https://sourcify.dev/server/v2/contract/8453/0xfb1bffc9d739b8d520daf37df666da4c687191ea?fields=deployment,abi,compilation",
+        "observedAt": "2026-12-12T11:53:50.406Z",
+        "location": "0xfb1bffc9d739b8d520daf37df666da4c687191ea · GnosisSafeL2",
+        "excerpt": "The 17 events include SafeSetup, AddedOwner, RemovedOwner, ChangedThreshold, EnabledModule, DisabledModule, ChangedGuard, ChangedFallbackHandler, multisig and module transactions, execution successes and failures."
+      }
+    },
+    {
+      "id": "source:9994508468bf50fd1a13e635",
+      "value": {
+        "label": "Base FraxProxyAdmin ABI",
+        "url": "https://sourcify.dev/server/v2/contract/8453/0xf59c41a57ab4565af7424f64981523dfd7a453c5?fields=deployment,abi,compilation",
+        "observedAt": "2026-12-12T11:53:50.521Z",
+        "location": "0xf59c41a57ab4565af7424f64981523dfd7a453c5 · FraxProxyAdmin",
+        "excerpt": "The contract exposes owner, proxy administrator and implementation reads, upgrade and upgradeAndCall. OwnershipTransferred is its sole event."
+      }
+    },
+    {
+      "id": "source:bd054f871b4e667220e9cd64",
+      "value": {
+        "label": "Base frxUSD Safe in Frax governance",
+        "url": "https://gov.frax.finance/search.json?q=0xcbfd4ef00a8cf91fd1e1fe97dc05910772c15e53",
+        "observedAt": "2026-12-12T11:57:07.300Z",
+        "location": "Exact address search",
+        "excerpt": "The public forum returned no posts for 0xcbfd4ef00a8cf91fd1e1fe97dc05910772c15e53."
+      }
+    },
+    {
+      "id": "source:ea04c33c50d2e6de43d95d38",
+      "value": {
+        "label": "Base frxUSD ProxyAdmin in Frax governance",
+        "url": "https://gov.frax.finance/search.json?q=0xf59c41a57ab4565af7424f64981523dfd7a453c5",
+        "observedAt": "2026-12-12T11:57:08.130Z",
+        "location": "Exact address search",
+        "excerpt": "The public forum returned no posts for 0xf59c41a57ab4565af7424f64981523dfd7a453c5."
+      }
+    },
+    {
+      "id": "source:ef20d3b6a63f69a23632504b",
+      "value": {
+        "label": "Frax cross-chain addresses",
+        "url": "https://docs.frax.com/protocol/crosschain/addresses",
+        "observedAt": "2026-12-12T11:53:50.032Z",
+        "location": "frxUSD deployments, lockboxes, legacy Hops, ProxyAdmins and multisigs",
+        "excerpt": "Frax lists the Base, X Layer and Tempo frxUSD contracts and Fraxtal hub 0x96a394058e2b84a89bac9667b19661ed003cf5d4. The pause notice concerns earlier Hop contracts. The Safe links for Base, X Layer and Tempo and their ProxyAdmin entries match the addresses read on each chain."
+      }
+    },
+    {
+      "id": "source:7ed86bef5e12569ee6eeca6b",
+      "value": {
+        "label": "X Layer frxUSD deployment, verifiers, ProxyAdmin and owner Safe",
+        "url": "https://rpc.xlayer.tech",
+        "observedAt": "2026-12-12T11:58:09.643Z",
+        "location": "eth_getTransactionReceipt 0xf547f98382a9746e7cbec4d0322e509afc5767e81118c88e22c5c23f6da65d97 at 3108970 (2024-07-16T17:27:56Z, 0x6a6cdd192a41c96545b2a0a2eff77e19686068f51f988e545ae09cb40c7b9902) observed 11:33:29.482Z. eth_call and EIP-1967 implementation at 78305957 (2026-12-12T11:29:53Z, 0x5b9d7c432174f6a5ad12dcbc5052329d135e8d037a23b26aaf0ebf2ae0ae14f5) observed 11:32:07.045Z. Control reads on 2026-12-12 via eth_call and eth_getStorageAt at 78305957 observed 11:52:19.582Z (ownership, slots and Safe), 11:52:37.159Z (singleton slot 0, ProxyAdmin owner and slots), 11:54:01.011Z (isOwner). Comparison at 78255957 (2026-12-11T21:36:33Z, 0x87f257dfb42e3871e2fc80dd73b1ffdae82724843a296342a458899cdcfcda5e) observed 11:53:30.778Z. ProxyAdmin getters at 78305957 observed 11:52:39.968Z. eth_getTransactionReceipt — SafeSetup 0x7fdc04699823566377736a49929637d9220e960974632a8ba4ad36521bb56687 at 3084036 (2024-07-15T20:33:08Z, 0x33b1db3d41bdf081b5bd4775bdc333e5d93873e60915c77de7ab9b145b85a4cd) observed 11:54:55.151Z. ProxyAdmin creation 0xc431ccbbe7121799f60d57fa39159d88fc627434d9e9ba9f5bb3f0841e502572 at 3108933 (2024-07-16T17:26:06Z, 0xbf01e4004e1719b615e2898c43c137b423aa4cc1e50650db37334af53beafd7d) observed 11:55:07.852Z. OwnershipTransferred 0xec0c03756c904b15b55a52fbbd695e33e48c8fffe8e95b6aa9d6cd5cc391617f at 3109164 (2024-07-16T17:37:43Z, 0xbfaac8f75125a841bdfe9cb85b52441e85e787b4659eb87f5cbc057b5bc20c14) observed 11:57:06.081Z. Upgraded 0x058777b230fcc7f677fdc80ab92fe872752a8c774db7417b9fc8158ce25e573b at 76275031 (2026-11-18T23:21:07Z, 0xa91edec47018aceec77b3a7abfbf6579a2dc9f65ce8f6e3655bcbfdf4ca4707c) observed 11:58:09.643Z. eth_getLogs 78305858 (2026-12-12T11:28:14Z, 0xed496b86bb9a86aca3ab5db67cf157d921d6e562617f87486d46ad1bc0ae8c12) through 78305957 (2026-12-12T11:29:53Z, 0x5b9d7c432174f6a5ad12dcbc5052329d135e8d037a23b26aaf0ebf2ae0ae14f5), 1 chunk per scan. All topics for 0xe7cc52f0c86f4fab6630f1e26167b487fbf66a61, 0x223a681fc5c5522c85c96157c0efa18cd6c5405c, 0x80eede496655fb9047dd39d9f418d5483ed600df observed 11:52:56.761Z. 21 control topics for 0xe7cc52f0c86f4fab6630f1e26167b487fbf66a61, 0x223a681fc5c5522c85c96157c0efa18cd6c5405c, 0x80eede496655fb9047dd39d9f418d5483ed600df observed 11:57:02.453Z.",
+        "excerpt": "0x80eede496655fb9047dd39d9f418d5483ed600df peers(30255)=0x96a394058e2b84a89bac9667b19661ed003cf5d4. Matched endpoint getSendLibrary and getReceiveLibrary to the issuer configuration. At each sampled block, both message libraries’ getUlnConfig(0x80eede496655fb9047dd39d9f418d5483ed600df,30255) reads required 3, 3, 5 and 5 DVNs respectively at 54029506 (2026-03-06T12:02:22Z, 0x2719182b7cb4150d599f9e8a930b04ca6e08e4741c0a8e0b5f193a479687e380) observed 11:40:17.341Z. 57744307 (2026-04-18T11:55:43Z, 0xb0c2aa0af18528de12f9779ecf2d1952ec62181f7602522d9b15706758f0f8e4) observed 11:40:31.204Z. 60509199 (2026-05-20T11:57:15Z, 0x46efcda8c395272698e50d17eababd32493128892b6b68529267e77cec1b39fa) observed 11:40:46.723Z. 78305957 (2026-12-12T11:29:53Z, 0x5b9d7c432174f6a5ad12dcbc5052329d135e8d037a23b26aaf0ebf2ae0ae14f5) observed 11:40:48.610Z. Implementation 0x7d412dfc7eef6b04d0af258830b203f05598a5a8. At 11:33:03.916Z isPaused() was false, frozen() was empty and freezers() listed one address. rateLimitConfig(30255) had neither directional limit enabled and inboundRateLimitAvailable and outboundRateLimitAvailable returned uint256 max. eth_getLogs 78305858–78305957 (11:33:47.868Z) returned no matches. Screened all 25 verified implementation and three proxy event signatures, including pause/unpause, freeze/thaw, freezer and owner changes, rate-limit events, peer and message configuration, Upgraded, BeaconUpgraded and AdminChanged. Outbound OFTSent in 0xf7e92140015eb8d47aad8530b06155ce943aa0d4daf1116f472546da62a550d8 at 77492290 (2026-12-03T01:28:46Z, 0xaa232b31f9e7f70c4b35ebfc46546300846cceae681d2637e984000a612228b2) observed 11:37:17.542Z. ProxyAdmin 0x223a681fc5c5522c85c96157c0efa18cd6c5405c transferred ownership from 0x0990be6db8c785fbbf9ded8baec612a10cae814b to Safe 0xe7cc52f0c86f4fab6630f1e26167b487fbf66a61. The November upgrade to 0x7d412dfc7eef6b04d0af258830b203f05598a5a8 on 0x80eede496655fb9047dd39d9f418d5483ed600df shares its receipt with SafeMultiSigTransaction and ExecutionSuccess from that Safe. At 78305957, owner() of 0x80eede496655fb9047dd39d9f418d5483ed600df and ProxyAdmin 0x223a681fc5c5522c85c96157c0efa18cd6c5405c returned Safe 0xe7cc52f0c86f4fab6630f1e26167b487fbf66a61. getProxyAdmin and getProxyImplementation matched the EIP-1967 slots (0x223a681fc5c5522c85c96157c0efa18cd6c5405c, 0x7d412dfc7eef6b04d0af258830b203f05598a5a8). The proxy beacon slot and the ProxyAdmin’s own EIP-1967 implementation, admin and beacon slots were zero. freezers() returned 0x718dd1b29665d76a1cdabb335744d3ccf216a4d0. SafeSetup was 3 of 6. Compared with setup, 0x13fe84d36d7a507bb4bdac6dcaf13a10961fc470, 0x6933bcc3e96f1c4d2cb73cb391d854b18ab7a4f2, 0xc8de9f45601da8c76158b8caf3e56e8a037f2228 left the list and 0x8da4e997e051605878c9c0b793c496556eacc2c0, 0x8d8290d49e88d16d81c6adf6c8774ed88762274a, 0x381e2495e683868f693aa5b1414f712f21d34b40 joined. The two pins agreed on ownership, EIP-1967 admin and implementation slots and ProxyAdmin owner. Both returned Safe nonce 94, masterCopy() 0xfb1bffc9d739b8d520daf37df666da4c687191ea, zero guard and module-guard slots, fallback handler 0x017062a1de2fe6b99be3d9d37841fed19f573804 and an empty getModulesPaginated(0x1,100) page with next=0x1. At both pins getThreshold()=3. getOwners() returned 0x8da4e997e051605878c9c0b793c496556eacc2c0, 0x17e06ce6914e3969f7bd37d8b2a563890ca1c96e, 0x8d8290d49e88d16d81c6adf6c8774ed88762274a, 0xcbc616d595d38483e6adc45c7e426f44bf230928, 0x381e2495e683868f693aa5b1414f712f21d34b40, 0x6e74053a3798e0fc9a9775f7995316b27f21c4d2. At 78305957 all 6 passed isOwner(), VERSION()=1.3.0 and slot 0 matched masterCopy(). Neither scan returned logs. The filters included all 17 Safe ABI events, OwnershipTransferred, Upgraded, AdminChanged and BeaconUpgraded."
+      }
+    },
+    {
+      "id": "source:f277010ed311349d3893bc3b",
+      "value": {
+        "label": "X Layer frxUSD Safe singleton ABI",
+        "url": "https://sourcify.dev/server/v2/contract/196/0xfb1bffc9d739b8d520daf37df666da4c687191ea?fields=deployment,abi,compilation",
+        "observedAt": "2026-12-12T11:53:51.045Z",
+        "location": "0xfb1bffc9d739b8d520daf37df666da4c687191ea · GnosisSafeL2",
+        "excerpt": "The 17 events include SafeSetup, AddedOwner, RemovedOwner, ChangedThreshold, EnabledModule, DisabledModule, ChangedGuard, ChangedFallbackHandler, multisig and module transactions, execution successes and failures."
+      }
+    },
+    {
+      "id": "source:90f0583578d216f1e28005eb",
+      "value": {
+        "label": "X Layer frxUSD Safe in Frax governance",
+        "url": "https://gov.frax.finance/search.json?q=0xe7cc52f0c86f4fab6630f1e26167b487fbf66a61",
+        "observedAt": "2026-12-12T11:57:08.961Z",
+        "location": "Exact address search",
+        "excerpt": "The public forum returned no posts for 0xe7cc52f0c86f4fab6630f1e26167b487fbf66a61."
+      }
+    },
+    {
+      "id": "source:1b633b236b75064faf863c58",
+      "value": {
+        "label": "X Layer frxUSD ProxyAdmin in Frax governance",
+        "url": "https://gov.frax.finance/search.json?q=0x223a681fc5c5522c85c96157c0efa18cd6c5405c",
+        "observedAt": "2026-12-12T11:57:09.794Z",
+        "location": "Exact address search",
+        "excerpt": "The public forum returned no posts for 0x223a681fc5c5522c85c96157c0efa18cd6c5405c."
+      }
+    },
+    {
+      "id": "source:27a2ec2bd53fb2638175e736",
+      "value": {
+        "label": "Tempo frxUSD deployment, verifiers, ProxyAdmin and owner Safe",
+        "url": "https://rpc.tempo.xyz",
+        "observedAt": "2026-12-12T11:57:14.169Z",
+        "location": "eth_getTransactionReceipt 0x5c71601f8e0c56dc6f06fec23d6a47883a138e17f07a66dadd5581ea3222940d at 1856441 (2026-01-27T21:33:03Z, 0x9ebcf0d757856d495d4456470b4a98cebb65b623932b5648a4572bcc1d4596b6) observed 11:33:08.651Z. eth_call and EIP-1967 implementation at 53475814 (2026-12-12T11:30:06Z, 0x14e5809fb33dab09d5f38d19289c2a1b5e82c39a719944cf0ad1cbec183def75) observed 11:32:05.684Z. Control reads on 2026-12-12 via eth_call and eth_getStorageAt at 53475814 observed 11:52:17.735Z (ownership, slots and Safe), 11:52:34.995Z (singleton slot 0, ProxyAdmin owner and slots), 11:53:59.485Z (isOwner). Comparison at 53425814 (2026-12-12T04:03:20Z, 0xcc181df751cf36e13b43ec409a0a627158482c9803dd15a423bb618545703502) observed 11:53:28.584Z. ProxyAdmin getters at 53475814 observed 11:52:35.939Z. eth_getTransactionReceipt — SafeSetup 0xbec0de0f5fe03359e132c2b049e98489822ff8cd01075fd6f6d850bcf4cc3419 at 5183007 (2026-02-16T22:51:41Z, 0xd83f92c96f357d53d75c415364db9443983e8618f9932463dff148b963b306e2) observed 11:55:37.703Z. ProxyAdmin creation 0xe0dd3edbbc8939821ab1af1ed8546eade045ed947f81a094d60ae124ba3bd1c3 at 7745886 (2026-03-04T22:51:57Z, 0x3f4f0002d94a2ca74ba00295fd33a54ab4fdf2eacff368d797ce0296b2588ed9) observed 11:55:38.394Z. OwnershipTransferred 0xeedf91aae27f531681e88b933a62655e42eea253c3198e7842ed3df248adb549 at 7797023 (2026-03-05T06:35:37Z, 0x63d1451a06c2bede1e6be75922fc0f8fe1e32330243593e94c9045b4a5a129d2) observed 11:56:06.764Z. Upgraded 0x106d2c46005f5421bc36bf8dc80e0a86f1cc7c390a2e652e492d2920cdcabda8 at 49699820 (2026-11-18T23:28:24Z, 0x8bc579f61d7a36c8d1947e199e25a14f5b4c9d93dd8801a5d5064c137dd505a3) observed 11:56:23.528Z. eth_getLogs 53425815 (2026-12-12T04:03:21Z, 0x25dd2c360aea2785fc2100f541cf25ca8031875cdd8c13ae78a4e467488eb85e) through 53475814 (2026-12-12T11:30:06Z, 0x14e5809fb33dab09d5f38d19289c2a1b5e82c39a719944cf0ad1cbec183def75), 100 chunks per scan. All topics for 0x1ba19a54a01ae967f5e3895764caaa6919fd2bee, 0x000000dbfaa1fb91ca46867ce6d41ab6da4f7428 observed 11:52:50.299Z. 21 control topics for 0x1ba19a54a01ae967f5e3895764caaa6919fd2bee, 0x000000dbfaa1fb91ca46867ce6d41ab6da4f7428, 0x00000000d61733e7a393a10a5b48c311abe8f1e5, 0x766c2bd9c6ddc5bee9acd7d4c8add5b969952969 observed 11:57:14.169Z.",
+        "excerpt": "0x00000000d61733e7a393a10a5b48c311abe8f1e5 peers(30255)=0x96a394058e2b84a89bac9667b19661ed003cf5d4. Matched endpoint getSendLibrary and getReceiveLibrary to the issuer configuration. At each sampled block, both message libraries’ getUlnConfig(0x00000000d61733e7a393a10a5b48c311abe8f1e5,30255) reads required 3, 3, 5 and 5 DVNs respectively at 7992484 (2026-03-06T12:00:34Z, 0x21ea18aaef04416db47c3a663a68e67f87f0ef0a300cc2068272394c1ace34f6) observed 11:40:02.160Z. 15406443 (2026-04-18T12:05:20Z, 0x95a45352c683f6f5fe96fcae5181b39ad4e0517c629865a5f01dd38100b1daae) observed 11:40:07.694Z. 20969770 (2026-05-20T12:02:06Z, 0x23f76be7f67defdbde0dd1ce60b4e408882c45e8e1d8a676fbc82395d538a40a) observed 11:40:13.137Z. 53475814 (2026-12-12T11:30:06Z, 0x14e5809fb33dab09d5f38d19289c2a1b5e82c39a719944cf0ad1cbec183def75) observed 11:40:14.064Z. Adapter creation 0x589317474478c46924c2f5bb348f6600873eb3652f5be1b6f7887f2bf05aaf46 at 7745942 (2026-03-04T22:52:27Z, 0xa649497308b581a782efbc455a8ceb216e60822bdb832126cc71a394507c1f8b) observed 11:33:08.915Z. token()=0x20c0000000000000000000003554d28269e0f3c2, paused()=false on the token, supplyCap()=2^128−1 and transferPolicyId()=5. Adapter has ISSUER_ROLE (11:37:14.987Z). At 11:35:08.216Z adapter rateLimitConfig(30255) had both limits off, inbound and outbound availability uint256 max. Policy admin 0x766c2bd9c6ddc5bee9acd7d4c8add5b969952969 returned policyId()=5 and isFrozen=false for adapter, token, zero address and adapter owner 0x1ba19a54a01ae967f5e3895764caaa6919fd2bee. No holder census. ProxyAdmin 0x000000dbfaa1fb91ca46867ce6d41ab6da4f7428 transferred ownership from 0x54f9b12743a7deec0ea48721683cbebedc6e17bc to Safe 0x1ba19a54a01ae967f5e3895764caaa6919fd2bee. The November upgrade to 0xc587603aefde5c5001ff2fee5b32ef6a5549782f on 0x00000000d61733e7a393a10a5b48c311abe8f1e5 shares its receipt with SafeMultiSigTransaction and ExecutionSuccess from that Safe. At 53475814, owner() of 0x00000000d61733e7a393a10a5b48c311abe8f1e5, policy admin 0x766c2bd9c6ddc5bee9acd7d4c8add5b969952969 and ProxyAdmin 0x000000dbfaa1fb91ca46867ce6d41ab6da4f7428 returned Safe 0x1ba19a54a01ae967f5e3895764caaa6919fd2bee. getProxyAdmin and getProxyImplementation matched the EIP-1967 slots (0x000000dbfaa1fb91ca46867ce6d41ab6da4f7428, 0xc587603aefde5c5001ff2fee5b32ef6a5549782f, policy implementation 0xb7e34f51ec7417e3e0afb91bd5e33657d911a8d7). The proxy beacon slot and the ProxyAdmin’s own EIP-1967 implementation, admin and beacon slots were zero. SafeSetup was 3 of 6. The current owner list matches setup. The two pins agreed on ownership, EIP-1967 admin and implementation slots and ProxyAdmin owner. Both returned Safe nonce 16, masterCopy() 0x29fcb43b46531bca003ddc8fcb67ffe91900c762, zero guard and module-guard slots, fallback handler 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99 and an empty getModulesPaginated(0x1,100) page with next=0x1. At both pins getThreshold()=3. getOwners() returned 0x8d8290d49e88d16d81c6adf6c8774ed88762274a, 0x17e06ce6914e3969f7bd37d8b2a563890ca1c96e, 0xcbc616d595d38483e6adc45c7e426f44bf230928, 0x381e2495e683868f693aa5b1414f712f21d34b40, 0x6e74053a3798e0fc9a9775f7995316b27f21c4d2, 0x8da4e997e051605878c9c0b793c496556eacc2c0. At 53475814 all 6 passed isOwner(), VERSION()=1.4.1 and slot 0 matched masterCopy(). Neither scan returned logs. The filters included all 17 Safe ABI events, OwnershipTransferred, Upgraded, AdminChanged and BeaconUpgraded."
+      }
+    },
+    {
+      "id": "source:c9b3134b70e23ae997269fc2",
+      "value": {
+        "label": "Tempo frxUSD Safe singleton ABI",
+        "url": "https://sourcify.dev/server/v2/contract/4217/0x29fcb43b46531bca003ddc8fcb67ffe91900c762?fields=deployment,abi,compilation",
+        "observedAt": "2026-12-12T11:53:51.440Z",
+        "location": "0x29fcb43b46531bca003ddc8fcb67ffe91900c762 · SafeL2",
+        "excerpt": "The 17 events include SafeSetup, AddedOwner, RemovedOwner, ChangedThreshold, EnabledModule, DisabledModule, ChangedGuard, ChangedFallbackHandler, multisig and module transactions, execution successes and failures."
+      }
+    },
+    {
+      "id": "source:bcdbc67957fca23184442664",
+      "value": {
+        "label": "Tempo frxUSD Safe in Frax governance",
+        "url": "https://gov.frax.finance/search.json?q=0x1ba19a54a01ae967f5e3895764caaa6919fd2bee",
+        "observedAt": "2026-12-12T11:57:10.624Z",
+        "location": "Exact address search",
+        "excerpt": "The public forum returned no posts for 0x1ba19a54a01ae967f5e3895764caaa6919fd2bee."
+      }
+    },
+    {
+      "id": "source:1a3244195e502d2b6c3940c5",
+      "value": {
+        "label": "Tempo frxUSD ProxyAdmin in Frax governance",
+        "url": "https://gov.frax.finance/search.json?q=0x000000dbfaa1fb91ca46867ce6d41ab6da4f7428",
+        "observedAt": "2026-12-12T11:57:11.458Z",
+        "location": "Exact address search",
+        "excerpt": "The public forum returned no posts for 0x000000dbfaa1fb91ca46867ce6d41ab6da4f7428."
       }
     }
   ],
@@ -100968,6 +102361,438 @@
         "kind": "explorer-events",
         "url": "https://evm-rpc.sei-apis.com",
         "finding": "Sei token and OFT only, starting at token creation 2025-10-31T05:07:47Z. SeiScan receipts show token initialization and role grants, then wrapper ownership and rate-limit setup. The RPC prunes those historical blocks. The recent numbered event and emergency reads succeeded independently. At block 248359106 the token was unpaused, the wrapper unfrozen and EID 30110 had positive outbound capacity. The 50,000-block event screen returned no matching rows. No known control incident identified within this scope. The search covers a bounded event window and one configured peer."
+      }
+    },
+    {
+      "id": "surface:1819d72988a301cff3adb3ce",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "No entry tied a control failure to the reviewed DAI deployments. Address, asset and rail searches included the unrelated BetterBank, NEAR Intents, Aztec and Starknet lending cases."
+      }
+    },
+    {
+      "id": "surface:680c3601efe6b0682e38a8fd",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/leaderboard",
+        "finding": "The leaderboard search found no incident attributable to these DAI routes. Coverage is limited to published entries."
+      }
+    },
+    {
+      "id": "surface:0baf0c57122041717fb33639",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://forum.skyeco.com/search.json?q=Rainbow%20DAI",
+        "finding": "Reviewed bridge references and incident, loss, pause and exploit terms. No disclosure of a DAI compromise or continuing Rainbow Bridge suspension on NEAR or Aurora surfaced."
+      }
+    },
+    {
+      "id": "surface:71d8cbb8e5f6aee7fd794fcb",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rainbowbridge.app/status",
+        "finding": "The provider reported restoration on September 27, 2022 following the Merge. It reported no lost funds during the precautionary February 10, 2023 pause and normal operations on February 12. This historical feed ends in 2023."
+      }
+    },
+    {
+      "id": "surface:28bef02ac3f2b243bf9c275e",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://auroradao.org/blog/aurora-mitigates-two-vulnerabilities",
+        "finding": "Aurora describes mitigations for two reported vulnerabilities, including a check against forged withdrawal output. The report does not identify exploitation against bridged DAI."
+      }
+    },
+    {
+      "id": "surface:a00f0ce98106aa69a41b06ec",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/near-intents-rekt",
+        "finding": "The reported drain involved five USDT payments from a BNB Chain vault through NEAR Intents. The account of deposit resolution and temporary service restrictions does not identify a DAI loss or compromise of the Rainbow token or Aurora ERC-20."
+      }
+    },
+    {
+      "id": "surface:072a38b77a603ee34ca4ffbe",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://free.rpc.fastnear.com",
+        "finding": "The DAI withdrawal flag was clear at 228699510. The factory and Omni transfer checks were clear. The sole Omni pause key describes a removed fee-update method."
+      }
+    },
+    {
+      "id": "surface:9d5a4f24a2604b19b7b1b4f8",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://forum.skyeco.com/search.json?q=NEAR%20DAI",
+        "finding": "No NEAR factory DAI incident appeared in this sample. The broad term NEAR also returned unrelated governance discussions."
+      }
+    },
+    {
+      "id": "surface:7515dc851f427fd7a468c156",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api.nearblocks.io/v3/fts/6b175474e89094c44da98b954eedeac495271d0f.factory.bridge.near/txns",
+        "finding": "All 25 events from the exact factory DAI token were TRANSFER records. This is a bounded explorer page."
+      }
+    },
+    {
+      "id": "surface:3c146e64fab48280576ff0a7",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api.nearblocks.io/v1/account/6b175474e89094c44da98b954eedeac495271d0f.factory.bridge.near/txns",
+        "finding": "All returned receipt outcomes succeeded, including transfers and callbacks. Checked control changes and failures separately."
+      }
+    },
+    {
+      "id": "surface:926962d93ad645071d06e719",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api.nearblocks.io/v1/account/6b175474e89094c44da98b954eedeac495271d0f.factory.bridge.near/txns?method=set_controller",
+        "finding": "The factory call at 143751728 succeeded under Rainbow Bridge DAO transaction C8pcbxRW22UkssmtA9qWfaHCaY3bxN6E9TfzXUHf1gQS. A separate attempt at 202932511 failed."
+      }
+    },
+    {
+      "id": "surface:4fbaf301cb3e1aad49d86425",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api.nearblocks.io/v1/account/6b175474e89094c44da98b954eedeac495271d0f.factory.bridge.near/txns?method=upgrade_and_migrate",
+        "finding": "Both returned receipts came from the factory and succeeded at 103580304 and 143615106."
+      }
+    },
+    {
+      "id": "surface:113927bd12c81f9e8800b870",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api.nearblocks.io/v1/account/6b175474e89094c44da98b954eedeac495271d0f.factory.bridge.near/txns?method=set_paused",
+        "finding": "No receipt returned for this filter. Current withdrawal state was checked independently."
+      }
+    },
+    {
+      "id": "surface:d01f8f3c208d45d31dbc1d75",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api.nearblocks.io/v1/account/6b175474e89094c44da98b954eedeac495271d0f.factory.bridge.near/txns?method=mint",
+        "finding": "All 25 succeeded from omni.bridge.near, most recently at 226223335."
+      }
+    },
+    {
+      "id": "surface:3592873c7cf310007df667d0",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api.nearblocks.io/v1/account/6b175474e89094c44da98b954eedeac495271d0f.factory.bridge.near/txns?method=burn",
+        "finding": "24 burns succeeded from omni.bridge.near. The other caller’s burn failed."
+      }
+    },
+    {
+      "id": "surface:33144d19e06d64fba73c044d",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api.nearblocks.io/v1/account/6b175474e89094c44da98b954eedeac495271d0f.factory.bridge.near/txns?method=withdraw",
+        "finding": "23 succeeded. The two failures at 142379466 and 133612973 were rejected calls, with no completed burn shown."
+      }
+    },
+    {
+      "id": "surface:a1899d37af251851a0de6d53",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://forum.skyeco.com/search.json?q=Aurora%20DAI",
+        "finding": "The hacker reference concerns Nomad wallets. No Aurora DAI control-incident notice surfaced."
+      }
+    },
+    {
+      "id": "surface:94bd8216385461d5dd02d1e2",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://auroradao.org/blog/aurora-mitigates-its-inflation-vulnerability",
+        "finding": "The provider identifies an ETH inflation risk fixed after a white-hat disclosure and reports no user funds lost."
+      }
+    },
+    {
+      "id": "surface:5c3110426679ca25ebb40ce5",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explorer.aurora.dev/api/v2/addresses/0xe3520349f477a5f6eb06107066048508498a291b/logs",
+        "finding": "43 Transfer and seven Approval logs appeared on the sampled page."
+      }
+    },
+    {
+      "id": "surface:45fc56272ef06d166c319169",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://mainnet.aurora.dev",
+        "finding": "The exact token pause mask was clear at 228699492. All seven events in the 50,000-block query were Transfers."
+      }
+    },
+    {
+      "id": "surface:5253f69d4b2b96d568d6c9f8",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://forum.skyeco.com/search.json?q=PulseChain%20DAI",
+        "finding": "Topic 23870 concerns the copied DAI contract at the Ethereum address. The delayed transfer in 20925 concerns the bridge and was followed to its PulseChain receipt. No issuer disclosure of compromised bridged DAI surfaced."
+      }
+    },
+    {
+      "id": "surface:1b23427f055485afc81108cb",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://forum.skyeco.com/t/20925.json",
+        "finding": "The poster reported missing tokens. The reply points to receipt on PulseChain. Matched that specific deposit by message ID below. Other comments without transaction evidence do not establish a bridge loss."
+      }
+    },
+    {
+      "id": "surface:45abf6c6f8471a6e8a39bb73",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://gitlab.com/api/v4/projects/52137994/releases",
+        "finding": "No DAI loss, bridge compromise or suspension notice identified. Release notes are sparse and do not establish contract state."
+      }
+    },
+    {
+      "id": "surface:d6adbc8949233f203ac00fa0",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://bridge.pulsechain.com/",
+        "finding": "The site lists access methods. Searches of PulseChain and its bridge project for DAI, hack, exploit, pause and suspension uncovered no exact mediator incident notice."
+      }
+    },
+    {
+      "id": "surface:b45c907c9d7859e429d5fea3",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api.scan.pulsechain.com/api/v2/addresses/0xefd766ccb38eaf1dfd701853bfce31359239f305/logs",
+        "finding": "46 Transfers and four Approvals on the explorer page. Control filters were checked over a longer range."
+      }
+    },
+    {
+      "id": "surface:826758db999f0e35c22314ac",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://rpc.pulsechain.com",
+        "finding": "The 50,000-block token, mediator and message bridge checks found no selected DAI control changes. Both directions passed the one-DAI limit checks at block 28288335."
+      }
+    },
+    {
+      "id": "surface:9feacb505afbe973a37e4773",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api.scan.pulsechain.com/api/v2/transactions/0x638fac69d86425c5b4d61e194ce61f3dfbcb846180256d7b092b97cf8445d523",
+        "finding": "The reported May 16 deposit matched a successful May 18 delivery and fee on the exact token. This resolves that example only."
+      }
+    },
+    {
+      "id": "surface:aa9fcf29aadb5098ce9ad7de",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://forum.skyeco.com/search.json?q=StarkGate%20DAI",
+        "finding": "Topic 21028 describes paused Maker vault work. No incident or current suspension of the new StarkGate DAI token was identified."
+      }
+    },
+    {
+      "id": "surface:d565d5b8c2742eb80a3a8c1d",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://forum.skyeco.com/search.json?q=DAI%20Starknet",
+        "finding": "The older DAI bridge risk assessments and limit proposals precede this deployment. No notice identified an unbacked issue, loss or current pause on the replacement."
+      }
+    },
+    {
+      "id": "surface:42ae77591a5cc9b4009a3e5a",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://docs.starknet.io/learn/protocol/starkgate",
+        "finding": "StarkWare distinguishes new DAI from DAI v0. The deposit restriction applies to v0. The current bridge can impose a withdrawal limit."
+      }
+    },
+    {
+      "id": "surface:f5cc2e89065e4106d6724808",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://www.starknet.io/blog/starknet-incident-report-january-5-2026/",
+        "finding": "The erroneous execution did not reach L1 finality. The provider reports recovery at 14:17 UTC. No DAI integrity failure is identified."
+      }
+    },
+    {
+      "id": "surface:7ab3ff9efde08d8f9d281592",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://status.starknet.io/api/v2/incidents.json",
+        "finding": "The January 5 and March 21 mainnet alerts are resolved. No current DAI-specific suspension was identified in this sample."
+      }
+    },
+    {
+      "id": "surface:b2f2ce6f39702dda500bd3d4",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://status.starknet.io/api/v2/summary.json",
+        "finding": "Mainnet operational and no open incidents listed. Token limits were checked separately."
+      }
+    },
+    {
+      "id": "surface:1527c5e2f155ada9dab4d7b8",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://starknet-rpc.publicnode.com",
+        "finding": "The 50,000-block token and bridge control queries returned no matching events. The pinned bridge permitted the full uint256 withdrawal quota."
+      }
+    },
+    {
+      "id": "surface:a547714e2a526363aa45f218",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://ethereum-rpc.publicnode.com",
+        "finding": "At Ethereum 26613896 the bridge was unfrozen and serviced DAI. The supplemental 2,000-block L1 check is separate from the full 50,000-block Starknet filters."
+      }
+    },
+    {
+      "id": "surface:8a5013b008e113f22aa6295c",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-bsc-mainnet-full.n.dwellir.com",
+        "finding": "Unfiltered controller logs at 138856701 through 138906700 for the pool owner and rate-limit admin plus the representation timelock and ProxyAdmin returned no entries. The bounded scan and membership checks cannot rule out other role changes earlier in the window."
+      }
+    },
+    {
+      "id": "surface:c016acd21d0451141b9b23c0",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-monad-mainnet-full.n.dwellir.com",
+        "finding": "Unfiltered controller logs at 130092857 through 130142856 for the pool owner and rate-limit admin plus the representation timelock and ProxyAdmin returned no entries. The bounded scan and membership checks cannot rule out other role changes earlier in the window."
+      }
+    },
+    {
+      "id": "surface:2278efd1cbe6e1d9836a2718",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-ethereum-mainnet.n.dwellir.com",
+        "finding": "Unfiltered controller logs at 26563877 through 26613876 for the pool owner and rate-limit admin returned 730 timelock logs. None contained the vault, pool or LockBox address in its data. The sample does not exclude indirect calls."
+      }
+    },
+    {
+      "id": "surface:3d4da54fc0d152aa9c593405",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://rpc.xlayer.tech",
+        "finding": "Unfiltered controller logs at 78306041 through 78306140 for the pool owner and rate-limit admin plus the representation timelock and ProxyAdmin returned no entries. The bounded scan and membership checks cannot rule out other role changes earlier in the window."
+      }
+    },
+    {
+      "id": "surface:c31dccf2a91d66adc0f72e85",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://tether.io/post-sitemap.xml",
+        "finding": "Tether news, indexed notices and targeted USDT and Scroll searches disclosed no canonical gateway compromise, unbacked mint, trapped supply or current suspension. The deleted Scroll status page supplied no evidence."
+      }
+    },
+    {
+      "id": "surface:d20c8a85efe8f09439ee5b48",
+      "value": {
+        "kind": "governance",
+        "url": "https://forum.scroll.io/t/report-scroll-mainnet-emergency-upgrade-on-2026-11-10/1586",
+        "finding": "Scroll reported a temporary finalization delay during the July 2024 Rho incident, a preventive April 2025 pause and an August 2025 withdrawal delay. Each ended. The reviewed security reports through the November 2026 verifier fix disclosed no integrity failure on this USDT route."
+      }
+    },
+    {
+      "id": "surface:9c95cea3f2ba891dbc5ecf89",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "DefiLlama hacks, the Rekt leaderboard and indexed reporting on Scroll and USDT identified the Rho Markets oracle incident, with no evidence of an unauthorized gateway action. Tracker and search coverage is bounded."
+      }
+    },
+    {
+      "id": "surface:fd19da96f1e59bb6bb06b3e4",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://scrollscan.com/api/v2/addresses/0xe2b4795039517653c5ae8c2a9bfdd783b48f447a/logs",
+        "finding": "Scrollscan token and gateway pages and the pinned creation receipt identify the exact pair. Pinned eth_getLogs on Ethereum 26563851–26613850 and Scroll 36574701–36624700 (five 10,000-block chunks each) returned no matching proxy upgrade, admin, ownership, role, router change, pause or failed relay events across the token, gateway, router, messenger, ProxyAdmin and ScrollOwner on each chain. The Ethereum checks also covered ScrollChain and EnforcedTxGateway. Both messengers were unpaused and Ethereum USDT did not blacklist the escrow. The samples do not establish lifetime absence, message completion or current end-to-end availability."
+      }
+    },
+    {
+      "id": "surface:df5be799dd56a63194da25fe",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://mainnet.era.zksync.io",
+        "finding": "Screened Era FRAX Safe 0xd492df0ce7905d7d91ae48f5e893acaa38221486 independently of the token. Checked SafeSetup. Two snapshots 50,000 blocks apart showed the same 3-of-5 membership and no enabled modules. No indication of unauthorized control changes within these bounds. Matching snapshots and empty event results cannot establish continuous history, signer custody or fallback-handler safety."
+      }
+    },
+    {
+      "id": "surface:e02839ab4bf9ec7d596d9a14",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://gov.frax.finance/search.json?q=0xd492df0ce7905d7d91ae48f5e893acaa38221486",
+        "finding": "Searched Frax governance for 0xd492df0ce7905d7d91ae48f5e893acaa38221486 separately and checked the multisig hack results. No incident involving these controls was identified."
+      }
+    },
+    {
+      "id": "surface:b11788f859d0d0f32b940fd5",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Checked DefiLlama and Rekt for the Safe, its original and current owners. No reported loss or compromised signer identified for this control. The trackers cannot establish a complete list of affected wallets."
+      }
+    },
+    {
+      "id": "surface:b269566141e785e51a9c6037",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-base-mainnet-archive.n.dwellir.com",
+        "finding": "Screened Base frxUSD Safe 0xcbfd4ef00a8cf91fd1e1fe97dc05910772c15e53 and ProxyAdmin 0xf59c41a57ab4565af7424f64981523dfd7a453c5 independently of the token. Checked SafeSetup before OFT activation, the ownership transfer and the upgrade receipt. The review starts at SafeSetup because this controller predates the OFT. Two snapshots 50,000 blocks apart showed the same 3-of-6 membership and no enabled modules. No indication of unauthorized control changes within these bounds. Matching snapshots and empty event results cannot establish continuous history, signer custody or fallback-handler safety."
+      }
+    },
+    {
+      "id": "surface:3a9e3a79051ae7777e880f3a",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://gov.frax.finance/search.json?q=0xcbfd4ef00a8cf91fd1e1fe97dc05910772c15e53",
+        "finding": "Searched Frax governance for 0xcbfd4ef00a8cf91fd1e1fe97dc05910772c15e53 and 0xf59c41a57ab4565af7424f64981523dfd7a453c5 separately and checked the multisig hack results. No incident involving these controls was identified."
+      }
+    },
+    {
+      "id": "surface:268d6084b8d4fdd177fb8d89",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Checked DefiLlama and Rekt for the Safe, its original and current owners and ProxyAdmin. SquidRouterModule affected Base. The Safe had no modules at the May 2 and 5 UTC closing pins, with no Safe logs returned between them. No reported loss or compromised signer identified for this control. The trackers cannot establish a complete list of affected wallets."
+      }
+    },
+    {
+      "id": "surface:269ef717a8efba853b6c1283",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://rpc.xlayer.tech",
+        "finding": "Screened X Layer frxUSD Safe 0xe7cc52f0c86f4fab6630f1e26167b487fbf66a61 and ProxyAdmin 0x223a681fc5c5522c85c96157c0efa18cd6c5405c independently of the token. Checked SafeSetup before OFT activation, the ownership transfer and the upgrade receipt. The review starts at SafeSetup because this controller predates the OFT. Two snapshots 50,000 blocks apart showed the same 3-of-6 membership and no enabled modules. The RPC capped logs at 100 blocks. The recent event scans cover 78305858–78305957. No indication of unauthorized control changes within these bounds. Matching snapshots and empty event results cannot establish continuous history, signer custody or fallback-handler safety."
+      }
+    },
+    {
+      "id": "surface:dd4ce811a4d30071f96a25c6",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://gov.frax.finance/search.json?q=0xe7cc52f0c86f4fab6630f1e26167b487fbf66a61",
+        "finding": "Searched Frax governance for 0xe7cc52f0c86f4fab6630f1e26167b487fbf66a61 and 0x223a681fc5c5522c85c96157c0efa18cd6c5405c separately and checked the multisig hack results. No incident involving these controls was identified."
+      }
+    },
+    {
+      "id": "surface:f6c4e788ff1708008bd1ab4c",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Checked DefiLlama and Rekt for the Safe, its original and current owners and ProxyAdmin. No reported loss or compromised signer identified for this control. The trackers cannot establish a complete list of affected wallets."
+      }
+    },
+    {
+      "id": "surface:2b797dd3946e5b8e22822222",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://rpc.tempo.xyz",
+        "finding": "Screened Tempo frxUSD Safe 0x1ba19a54a01ae967f5e3895764caaa6919fd2bee and ProxyAdmin 0x000000dbfaa1fb91ca46867ce6d41ab6da4f7428 independently of the token. Checked SafeSetup before OFT activation, the ownership transfer and the upgrade receipt. Two snapshots 50,000 blocks apart showed the same 3-of-6 membership and no enabled modules. No indication of unauthorized control changes within these bounds. Matching snapshots and empty event results cannot establish continuous history, signer custody or fallback-handler safety."
+      }
+    },
+    {
+      "id": "surface:940a05219413848c6cebd8c3",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://gov.frax.finance/search.json?q=0x1ba19a54a01ae967f5e3895764caaa6919fd2bee",
+        "finding": "Searched Frax governance for 0x1ba19a54a01ae967f5e3895764caaa6919fd2bee and 0x000000dbfaa1fb91ca46867ce6d41ab6da4f7428 separately and checked the multisig hack results. No incident involving these controls was identified."
       }
     }
   ]
