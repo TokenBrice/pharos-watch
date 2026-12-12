@@ -14,6 +14,7 @@ import {
   EXIT_ROUTE_INSTRUMENT_GEOMETRY,
   EXIT_ROUTE_SCENE,
   protocolRouteGeometry,
+  ROUTE_SCALE_DOMAIN_PCT,
   routeMagnitudeScale,
   selectionFromRoute,
   selectionKey,
@@ -512,7 +513,12 @@ export function LiquidityExitRouteMap({
     <div className="space-y-3 px-5 py-5 sm:px-6 lg:px-7" data-testid="exit-route-map">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h2 className="pharos-section-title">Exit route map</h2>
-        <p className="pharos-meta">Protocol doors and chain lanes, sized linearly by their share of DEX depth</p>
+        <p className="pharos-meta">
+          <span className="md:hidden">Share of DEX depth by protocol and chain</span>
+          <span className="hidden md:inline">
+            Door and lane widths grow from a visible minimum at 0% to full width at {ROUTE_SCALE_DOMAIN_PCT}% of DEX depth.
+          </span>
+        </p>
       </div>
       <ExitRouteInstrumentScene
         model={model}

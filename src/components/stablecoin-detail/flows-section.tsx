@@ -14,7 +14,7 @@ export function FlowsSection({ stablecoinId, hasFlows }: FlowsSectionProps) {
   if (!hasFlows) return null;
 
   return (
-    <section id="flows">
+    <section>
       <FlowSummaryCard stablecoinId={stablecoinId} />
     </section>
   );

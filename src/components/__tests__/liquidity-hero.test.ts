@@ -132,27 +132,23 @@ describe("LiquidityHero", () => {
   it("updates the selected route readout from chain and throat interactions", () => {
     render(createElement(LiquidityHero, {
       stats: makeStats(),
-      liquidityMap: {
-        [DEX_GLOBAL_KEY]: makeDexLiquidityData({
-          totalTvlUsd: 10_000,
-          protocolTvl: { curve: 4_000, fluid: 2_000 },
-          chainTvl: { ethereum: 5_000, base: 2_000 },
-          poolCount: 42,
-          concentrationHhi: 0.31,
-        }),
-      },
+      liquidityMap: { [DEX_GLOBAL_KEY]: { ...TAIL_GLOBAL, chainTvl: { ethereum: 8_000, base: 2_000 } } },
     }));
 
+    const panel = screen.getByTestId("selected-exit-route-panel");
+    expect(screen.getByText(/visible minimum at 0% to full width at 75%/)).toBeTruthy();
+    fireEvent.focus(screen.getByTestId("chain-lane-ethereum"));
+    expect(panel.textContent).toContain("80.0% of depth");
     fireEvent.focus(screen.getByTestId("chain-lane-base"));
-    expect(screen.getByTestId("selected-exit-route-panel").textContent).toContain("Base");
+    expect(panel.textContent).toContain("Base");
     expect(screen.getByTestId("chain-lane-base").getAttribute("aria-pressed")).toBe("true");
 
     fireEvent.keyDown(screen.getByTestId("exit-throat"), { key: "Enter" });
-    expect(screen.getByTestId("selected-exit-route-panel").textContent).toContain("Exit throat");
+    expect(panel.textContent).toContain("Exit throat");
     expect(screen.getByTestId("exit-throat").getAttribute("aria-pressed")).toBe("true");
 
     fireEvent.keyDown(screen.getByTestId("protocol-door-curve"), { key: " " });
-    expect(screen.getByTestId("selected-exit-route-panel").textContent).toContain("Curve");
+    expect(panel.textContent).toContain("Curve");
   });
 
   it("shows a dash and no map when global depth is unavailable, a numeric zero otherwise", () => {

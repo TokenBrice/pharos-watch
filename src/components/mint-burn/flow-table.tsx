@@ -111,22 +111,23 @@ function ConsolidatedUnknownCoverageChip({
   );
 }
 
+const FLOW_IDENTITY_CLASS = "pharos-table-sticky-metric min-w-[126px] max-w-[126px] sm:min-w-[150px] sm:max-w-[150px]";
 const FLOW_TABLE_COLUMNS: readonly DataTableColumn<FlowTableSortKey>[] = [
-  { id: "coin", label: "Coin", className: "w-[126px] max-w-[126px] sm:w-[150px] sm:max-w-[150px]" },
+  { id: "coin", label: "Coin", className: FLOW_IDENTITY_CLASS },
   {
     id: "pressure",
     label: "Pressure vs 30d",
     headerAdornment: <MethodologyHint topic="pressureShift" />,
     sortKey: "pressure",
-    className: "w-[124px] text-right sm:w-[156px]",
+    className: "isolate w-[156px] text-right",
   },
   { id: "net24h", label: "Net 24h", sortKey: "net24h", className: "w-[108px] text-right" },
-  { id: "mint24h", label: "Minted 24h", sortKey: "mint24h", className: "hidden w-[112px] text-right sm:table-cell" },
-  { id: "burn24h", label: "Burned 24h", sortKey: "burn24h", className: "hidden w-[112px] text-right sm:table-cell" },
-  { id: "net7d", label: "Net 7d", sortKey: "net7d", className: "hidden w-[112px] text-right md:table-cell" },
-  { id: "net30d", label: "Net 30d", sortKey: "net30d", className: "hidden w-[112px] text-right lg:table-cell" },
-  { id: "net90d", label: "Net 90d", sortKey: "net90d", className: "hidden w-[112px] text-right xl:table-cell" },
-  { id: "largest", label: "Largest valued event", sortKey: "largest", className: "hidden w-[124px] text-right xl:table-cell" },
+  { id: "mint24h", label: "Minted 24h", sortKey: "mint24h", className: "w-[112px] text-right" },
+  { id: "burn24h", label: "Burned 24h", sortKey: "burn24h", className: "w-[112px] text-right" },
+  { id: "net7d", label: "Net 7d", sortKey: "net7d", className: "w-[112px] text-right" },
+  { id: "net30d", label: "Net 30d", sortKey: "net30d", className: "w-[112px] text-right" },
+  { id: "net90d", label: "Net 90d", sortKey: "net90d", className: "w-[112px] text-right" },
+  { id: "largest", label: "Largest valued event", sortKey: "largest", className: "w-[176px] text-right" },
 ];
 
 function countUnknownNets(coins: readonly MintBurnCoinFlow[]): UnknownCounts {
@@ -331,7 +332,8 @@ export function FlowTable({
       striped
       stickyHeader
       stickyMode="page"
-      tableClassName="min-w-[358px] table-fixed"
+      viewportClassName="@container scroll-pl-[126px] sm:scroll-pl-[150px]"
+      mobileScrollHint="Swipe sideways for mint and burn volumes, longer windows and the largest valued event."
       topSlot={toolbar}
       sort={{
         sortKey,
@@ -366,11 +368,11 @@ export function FlowTable({
                   isHighlighted ? "border-l-2 border-l-brand-accent bg-muted/40" : "",
                 )}
               >
-                <TableCell className="w-[126px] max-w-[126px] overflow-hidden sm:w-[150px] sm:max-w-[150px]">
+                <TableCell className={FLOW_IDENTITY_CLASS}>
                   <Link
                     href={buildStablecoinUrl(coin.stablecoinId)}
                     prefetch={false}
-                    aria-label={`Open ${label} flow detail`}
+                    aria-label={`Open ${label} profile`}
                     className="pharos-focus-ring block min-w-0 rounded-md"
                   >
                     <StablecoinIdentity
@@ -395,6 +397,14 @@ export function FlowTable({
                         ) : null
                       }
                     />
+                  </Link>
+                  <Link
+                    href={buildStablecoinUrl(coin.stablecoinId, "#flows")}
+                    prefetch={false}
+                    aria-label={`Open ${label} flow detail`}
+                    className="pharos-focus-ring ml-8 inline-flex min-h-6 items-center rounded-sm text-xs text-brand-accent-text underline-offset-2 hover:underline"
+                  >
+                    Flow detail →
                   </Link>
                 </TableCell>
                 <TableCell className="text-right">
@@ -429,7 +439,7 @@ export function FlowTable({
                   cellClassName="text-right pharos-numeric text-sm font-semibold"
                   windowLabel="24h"
                 />
-                <TableCell className="hidden text-right pharos-numeric sm:table-cell">
+                <TableCell className="text-right pharos-numeric">
                   <FlowVolumeValue
                     valueUsd={coin.mintVolume24hUsd}
                     classificationCompleteness={coin.classification?.window24h.mintCompleteness}
@@ -440,7 +450,7 @@ export function FlowTable({
                     format={formatCurrency}
                   />
                 </TableCell>
-                <TableCell className="hidden text-right pharos-numeric sm:table-cell">
+                <TableCell className="text-right pharos-numeric">
                   <FlowVolumeValue
                     valueUsd={coin.burnVolume24hUsd}
                     classificationCompleteness={coin.classification?.window24h.burnCompleteness}
@@ -454,22 +464,22 @@ export function FlowTable({
                 <FlowNetCell
                   net={resolveCoinNetFlow(coin, "7d", true)}
                   hasWindow={coin.coverage?.has7dWindow}
-                  cellClassName="hidden text-right pharos-numeric md:table-cell"
+                  cellClassName="text-right pharos-numeric"
                   windowLabel="7-day"
                 />
                 <FlowNetCell
                   net={resolveCoinNetFlow(coin, "30d", true)}
                   hasWindow={coin.coverage?.has30dWindow}
-                  cellClassName="hidden text-right pharos-numeric lg:table-cell"
+                  cellClassName="text-right pharos-numeric"
                   windowLabel="30-day"
                 />
                 <FlowNetCell
                   net={resolveCoinNetFlow(coin, "90d", true)}
                   hasWindow={coin.coverage?.has90dWindow}
-                  cellClassName="hidden text-right pharos-numeric xl:table-cell"
+                  cellClassName="text-right pharos-numeric"
                   windowLabel="90-day"
                 />
-                <TableCell className="hidden text-right pharos-numeric xl:table-cell">
+                <TableCell className="text-right pharos-numeric">
                   {coin.largestEvent24h ? (
                     <span
                       title="Largest USD-valued counted event in the admitted tracked-chain scope over 24h"
@@ -491,36 +501,40 @@ export function FlowTable({
       })}
       {idleCount > 0 && (
         <TableRow rowIntent="static">
-          <TableCell colSpan={FLOW_TABLE_COLUMNS.length} className="py-3 text-center text-sm text-muted-foreground">
-            <button
-              type="button"
-              onClick={() => setShowIdle((value) => !value)}
-              aria-expanded={showIdle}
-              className="pharos-focus-ring inline-flex min-h-11 items-center rounded-full border border-border/60 bg-background/60 px-4 py-2 text-foreground hover:bg-muted/40 sm:min-h-9"
-            >
-              {showIdle
-                ? `Hide ${idleCount} coins with no 24h mint or burn`
-                : `Show ${idleCount} coins with no mint or burn in the last 24h`}
-            </button>
+          <TableCell colSpan={FLOW_TABLE_COLUMNS.length} className="overflow-visible py-3 text-center text-sm text-muted-foreground">
+            <div className="sticky left-2 w-[calc(100cqw-1rem)] whitespace-normal">
+              <button
+                type="button"
+                onClick={() => setShowIdle((value) => !value)}
+                aria-expanded={showIdle}
+                className="pharos-focus-ring inline-flex min-h-11 items-center rounded-full border border-border/60 bg-background/60 px-4 py-2 text-foreground hover:bg-muted/40 sm:min-h-9"
+              >
+                {showIdle
+                  ? `Hide ${idleCount} coins with no 24h mint or burn`
+                  : `Show ${idleCount} coins with no mint or burn in the last 24h`}
+              </button>
+            </div>
           </TableCell>
         </TableRow>
       )}
       {visibleRows.length === 0 && (
-        <DataTableEmptyRow colSpan={FLOW_TABLE_COLUMNS.length}>
-          {hasFilters ? (
-            <span className="flex flex-col items-center gap-3">
-              <span>No flow coins match the current search or filter.</span>
-              <button
-                type="button"
-                onClick={clearFilters}
-                className="pharos-focus-ring rounded-full border border-border/60 px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground"
-              >
-                Clear filters
-              </button>
-            </span>
-          ) : (
-            "No mint/burn events in this period."
-          )}
+        <DataTableEmptyRow colSpan={FLOW_TABLE_COLUMNS.length} className="overflow-visible">
+          <div className="sticky left-2 w-[calc(100cqw-1rem)] whitespace-normal">
+            {hasFilters ? (
+              <span className="flex flex-col items-center gap-3">
+                <span>No flow coins match the current search or filter.</span>
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  className="pharos-focus-ring rounded-full border border-border/60 px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground"
+                >
+                  Clear filters
+                </button>
+              </span>
+            ) : (
+              "No mint/burn events in this period."
+            )}
+          </div>
         </DataTableEmptyRow>
       )}
     </DataTableShell>

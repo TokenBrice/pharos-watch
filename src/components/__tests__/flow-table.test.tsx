@@ -93,17 +93,21 @@ describe("FlowTable", () => {
   });
 
   it("renders coverage badge and partial long-window indicators", () => {
-    const { container } = render(<FlowTable coins={[coin]} isLoading={false} />);
-    const link = screen.getByRole("link", { name: "Open USDT flow detail" }), row = link.closest("tr")!;
-    expect(link.getAttribute("href")).toBe("/stablecoin/usdt-tether/");
-    expect(within(row).getAllByRole("link")).toHaveLength(1);
+    const gho = { ...coin, stablecoinId: "gho-aave", symbol: "GHO" };
+    const { container } = render(<FlowTable coins={[gho]} isLoading={false} />);
+    const link = screen.getByRole("link", { name: "Open GHO profile" }), row = link.closest("tr")!;
+    expect(link.getAttribute("href")).toBe("/stablecoin/gho-aave/");
+    expect(within(row).getByRole("link", { name: "Open GHO flow detail" }).getAttribute("href")).toBe("/stablecoin/gho-aave/#flows");
     expect(screen.getAllByRole("row")).toContain(row);
     expect(screen.getAllByRole("columnheader")).toHaveLength(9);
     expect(within(row).getAllByRole("cell")).toHaveLength(9);
     expect(row.getAttribute("tabindex")).toBeNull();
     fireEvent.focus(link);
     fireEvent.mouseEnter(row);
-    expect(prefetch.mock.calls).toEqual([[coin.stablecoinId], [coin.stablecoinId]]);
+    expect(prefetch.mock.calls).toEqual([[gho.stablecoinId], [gho.stablecoinId]]);
+    const sort = screen.getByRole("button", { name: "Sort by Net 90d" });
+    fireEvent.click(sort);
+    expect(sort.closest("th")?.getAttribute("aria-sort")).toBe("descending");
     const html = container.innerHTML;
     expect(html).toContain("Partial history");
     expect((html.match(/partial/g) ?? []).length).toBeGreaterThanOrEqual(2);

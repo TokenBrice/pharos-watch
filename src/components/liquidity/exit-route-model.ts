@@ -12,7 +12,7 @@ import type { LiquidityStatsData } from "@/components/liquidity/liquidity-stats-
 import { getHhiBand } from "@shared/lib/classification";
 
 const MAX_EXIT_ROUTE_ITEMS = 5;
-const ROUTE_SCALE_DOMAIN_PCT = 75;
+export const ROUTE_SCALE_DOMAIN_PCT = 75;
 export const OTHER_ROUTE_COLOR = "oklch(0.68 0.02 248)";
 
 export const EXIT_ROUTE_SCENE = {

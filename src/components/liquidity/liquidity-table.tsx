@@ -43,37 +43,38 @@ interface LiquidityTableProps {
   onClearFilters?: () => void;
 }
 
-// Every column has a width so the fixed layout never ellipsizes a header; lower-value
-// columns appear only where their width fits (7d volume at 2xl, Vol/TVL at xl).
+// Let rank scroll away while the name stays beside every metric and its sort control.
+const LIQUIDITY_IDENTITY_CLASS =
+  "pharos-table-sticky-metric min-w-[122px] max-w-[122px] sm:min-w-[150px] sm:max-w-[150px] xl:min-w-[170px] xl:max-w-[170px]";
 const LIQUIDITY_COLUMNS: readonly DataTableColumn<LiquiditySortKey>[] = [
   { id: "rank", label: "#", className: "w-9 px-2 text-right sm:w-12 sm:px-3" },
-  { id: "name", label: "Name", className: "w-[122px] max-w-[122px] sm:w-[150px] sm:max-w-[150px] xl:w-[170px] xl:max-w-none" },
+  { id: "name", label: "Name", className: LIQUIDITY_IDENTITY_CLASS },
   {
     id: "score",
     label: "Score",
     // Hidden below sm so "Score" fits the narrow phone column; the hero row keeps the hint.
     headerAdornment: <span className="hidden sm:inline-flex"><MethodologyHint topic="liquidityScore" /></span>,
     sortKey: "score",
-    className: "w-[5.25rem] text-right sm:w-[7.25rem]",
+    className: "isolate w-[5.25rem] text-right sm:w-[7.25rem]",
   },
   { id: "tvl", label: "DEX TVL", sortKey: "tvl", className: "w-[6.5rem] text-right" },
   {
     id: "depthRatio",
     label: "Depth/MCap",
     sortKey: "depthRatio",
-    className: "hidden w-[6.25rem] md:table-cell text-right",
+    className: "w-[6.25rem] text-right",
     title: "DEX TVL divided by circulating supply",
   },
-  { id: "tvlTrend", label: "TVL 7d", sortKey: "tvlTrend", className: "hidden w-24 lg:table-cell text-right" },
+  { id: "tvlTrend", label: "TVL 7d", sortKey: "tvlTrend", className: "w-24 text-right" },
   { id: "volume", label: "24h vol", sortKey: "volume", className: "w-[6.5rem] text-right" },
-  { id: "volume7d", label: "7d vol", sortKey: "volume7d", className: "hidden w-[6.5rem] 2xl:table-cell text-right" },
-  { id: "vtRatio", label: "Vol/TVL", sortKey: "vtRatio", className: "hidden w-24 xl:table-cell text-right" },
-  { id: "pools", label: "Pools", sortKey: "pools", className: "hidden w-[4.75rem] sm:table-cell text-right" },
-  { id: "chains", label: "Chains", sortKey: "chains", className: "hidden w-[5.25rem] sm:table-cell text-right" },
-  { id: "topProtocol", label: "Top protocol", className: "hidden w-36 md:table-cell text-left" },
-  { id: "balance", label: "Balance", sortKey: "balance", className: "hidden w-28 xl:table-cell text-right" },
-  { id: "organic", label: "Organic", sortKey: "organic", className: "hidden w-[5.5rem] xl:table-cell text-right" },
-  { id: "durability", label: "Durability", sortKey: "durability", className: "hidden w-28 xl:table-cell text-right" },
+  { id: "volume7d", label: "7d vol", sortKey: "volume7d", className: "w-[6.5rem] text-right" },
+  { id: "vtRatio", label: "Vol/TVL", sortKey: "vtRatio", className: "w-24 text-right" },
+  { id: "pools", label: "Pools", sortKey: "pools", className: "w-[4.75rem] text-right" },
+  { id: "chains", label: "Chains", sortKey: "chains", className: "w-[5.25rem] text-right" },
+  { id: "topProtocol", label: "Top protocol", className: "w-36 text-left" },
+  { id: "balance", label: "Balance", sortKey: "balance", className: "w-28 text-right" },
+  { id: "organic", label: "Organic", sortKey: "organic", className: "w-[5.5rem] text-right" },
+  { id: "durability", label: "Durability", sortKey: "durability", className: "w-28 text-right" },
 ] as const;
 
 /** NR plus the producer's reason; a row without a recorded reason says only NR. */
@@ -87,8 +88,7 @@ function NotRatedScore({ reason }: { reason: LiquidityScoreUnavailableReason | n
       aria-label={label ? `NR: ${label}` : "NR"}
     >
       NR
-      {/* Below sm the label lives in the title so DEX TVL still fits on a phone. */}
-      {label ? <span className="hidden text-2xs font-sans leading-tight sm:block">{label}</span> : null}
+      {label ? <span className="block whitespace-normal text-2xs font-sans leading-tight">{label}</span> : null}
     </span>
   );
 }
@@ -137,9 +137,6 @@ export function LiquidityTable({
 
   return (
     <div className="space-y-2">
-      <p className="pharos-meta sm:hidden">
-        Swipe table for volume, pool, chain, and protocol fields.
-      </p>
       <DataTableShell
         tableId="liquidity-leaderboard"
         testId="liquidity-leaderboard-table"
@@ -154,10 +151,9 @@ export function LiquidityTable({
           toggleSort,
           getAriaSortValue,
         }}
-        mobileScrollHint={false}
-        viewportClassName="pb-[calc(var(--mobile-utility-safe-offset)-1rem)] sm:pb-0"
+        mobileScrollHint="Swipe sideways for volume, pools, chains, top protocol and pool quality."
+        viewportClassName="@container scroll-pl-[122px] pb-[calc(var(--mobile-utility-safe-offset)-1rem)] sm:scroll-pl-[150px] sm:pb-0 xl:scroll-pl-[170px]"
         viewportProps={{ compactBottomPadding: false }}
-        tableClassName="min-w-[360px] sm:min-w-[450px] table-fixed"
         pagination={{
           page: effectivePage,
           totalPages,
@@ -189,11 +185,11 @@ export function LiquidityTable({
                 {/* NR rows are not ranked: their order within the NR group is the active column's. */}
                 {liq.liquidityScore != null ? pageStartIndex + index + 1 : "—"}
               </TableCell>
-              <TableCell className="w-[122px] max-w-[122px] overflow-hidden sm:w-[150px] sm:max-w-[150px] xl:w-[170px] xl:max-w-none">
+              <TableCell className={LIQUIDITY_IDENTITY_CLASS}>
                 <Link
                   href={buildStablecoinUrl(row.meta.id)}
                   prefetch={false}
-                  aria-label={`Open ${row.meta.symbol} liquidity detail`}
+                  aria-label={`Open ${row.meta.symbol} profile`}
                   className="pharos-focus-ring block min-w-0 rounded-md"
                 >
                   <StablecoinIdentity
@@ -217,6 +213,14 @@ export function LiquidityTable({
                     nameClassName="truncate max-w-[140px] text-xs text-muted-foreground hidden xl:inline"
                   />
                 </Link>
+                <Link
+                  href={buildStablecoinUrl(row.meta.id, "#dex-liquidity")}
+                  prefetch={false}
+                  aria-label={`Open ${row.meta.symbol} liquidity detail`}
+                  className="pharos-focus-ring ml-8 inline-flex min-h-6 items-center rounded-sm text-xs text-brand-accent-text underline-offset-2 hover:underline"
+                >
+                  Liquidity →
+                </Link>
               </TableCell>
               <TableCell className="text-right pharos-numeric">
                 {liq.liquidityScore != null ? (
@@ -226,14 +230,14 @@ export function LiquidityTable({
                 )}
               </TableCell>
               <TableCell className="text-right pharos-numeric">{liq.totalTvlUsd == null ? "N/A" : formatCurrency(liq.totalTvlUsd)}</TableCell>
-              <TableCell className="hidden md:table-cell text-right pharos-numeric text-sm">
+              <TableCell className="text-right pharos-numeric text-sm">
                 {depthRatio != null ? (
                   depthRatio > 0 && depthRatio < 0.0005 ? "<0.1%" : formatPercent(depthRatio * 100, 1)
                 ) : (
                   <span className="text-muted-foreground">—</span>
                 )}
               </TableCell>
-              <TableCell className="hidden lg:table-cell text-right pharos-numeric text-sm">
+              <TableCell className="text-right pharos-numeric text-sm">
                 {liq.tvlChange7d != null ? (
                   <span className={getNetColor(liq.tvlChange7d, { positiveInclusiveZero: true })}>
                     {liq.tvlChange7d >= 0 ? "\u2191" : "\u2193"}
@@ -246,15 +250,15 @@ export function LiquidityTable({
               <TableCell className="text-right pharos-numeric" title={volume24h.title}>
                 <VolumeCell volume={volume24h} />
               </TableCell>
-              <TableCell className="hidden 2xl:table-cell text-right pharos-numeric" title={volume7d.title}>
+              <TableCell className="text-right pharos-numeric" title={volume7d.title}>
                 <VolumeCell volume={volume7d} />
               </TableCell>
-              <TableCell className="hidden xl:table-cell text-right pharos-numeric text-sm">
+              <TableCell className="text-right pharos-numeric text-sm">
                 {vtRatio != null ? formatPercent(vtRatio * 100, 1) : <span className="text-muted-foreground">—</span>}
               </TableCell>
-              <TableCell className="hidden sm:table-cell text-right pharos-numeric">{liq.poolCount}</TableCell>
-              <TableCell className="hidden sm:table-cell text-right pharos-numeric">{liq.chainCount}</TableCell>
-              <TableCell className="hidden md:table-cell text-left text-sm text-muted-foreground">
+              <TableCell className="text-right pharos-numeric">{liq.poolCount}</TableCell>
+              <TableCell className="text-right pharos-numeric">{liq.chainCount}</TableCell>
+              <TableCell className="text-left text-sm text-muted-foreground">
                 {topProtocol ? (
                   <span className="flex min-w-0 items-center gap-1.5">
                     {PROTOCOL_LOGOS[topProtocol[0]] && (
@@ -273,17 +277,17 @@ export function LiquidityTable({
                   "—"
                 )}
               </TableCell>
-              <TableCell className="hidden xl:table-cell text-right">
+              <TableCell className="text-right">
                 {liq.weightedBalanceRatio != null ? (
                   <BalanceBar ratio={liq.weightedBalanceRatio} />
                 ) : (
                   <span className="text-muted-foreground">—</span>
                 )}
               </TableCell>
-              <TableCell className="hidden xl:table-cell text-right pharos-numeric">
+              <TableCell className="text-right pharos-numeric">
                 {liq.organicFraction != null ? `${Math.round(liq.organicFraction * 100)}%` : "—"}
               </TableCell>
-              <TableCell className="hidden xl:table-cell text-right">
+              <TableCell className="text-right">
                 {liq.durabilityScore != null ? (
                   <span className={`pharos-numeric ${getDurabilityColor(liq.durabilityScore)}`}>
                     {liq.durabilityScore}
@@ -296,8 +300,8 @@ export function LiquidityTable({
           );
         })}
         {sorted.length === 0 && (
-          <DataTableEmptyRow colSpan={LIQUIDITY_COLUMNS.length}>
-            <span className="flex flex-col items-center gap-3">
+          <DataTableEmptyRow colSpan={LIQUIDITY_COLUMNS.length} className="overflow-visible">
+            <span className="sticky left-2 flex w-[calc(100cqw-1rem)] flex-col items-center gap-3 whitespace-normal">
               <span>
                 {searchQuery
                   ? `Nothing matched "${searchQuery}". Try a symbol like USDT.`
