@@ -62,7 +62,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/data/safety-score-v9/shock-coverage-measurements-v1.json",
-      "sha256": "def284a317818017f6632507f75289fdc8e5e3b9f560da1f79d280cbbe714d5f"
+      "sha256": "204827c8ed30b50fa992df672b9766a387889756f3b260a26048096bc277eced"
     },
     {
       "path": "shared/data/safety-score-v9/supply-attribution-reviews-v1.json",
@@ -1403,15 +1403,15 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
       "r2Key": "captures/bd-basedollar/2026-11-24-block-61690667-shock-coverage.json.gz"
     },
     {
-      "sha256": "dd6c27073e1a97eb7f85ca52ec0af29c4d97bb5b9d74b5aaf965e13bd24bf488",
-      "r2Key": "captures/bold-liquity/2026-12-11-block-26609164-shock-coverage.json.gz"
+      "sha256": "c76ac6b0f9e81770883f06a812a21cbad69127f77f4adfb2462b7809fdd6ffe4",
+      "r2Key": "captures/bold-liquity/2026-12-12-block-26615996-shock-coverage.json.gz"
     },
     {
-      "sha256": "112567f74d04286018837894ae5ff3bff9a2770f61824de62043ff07cf17cf9d",
-      "r2Key": "captures/lusd-liquity/2026-12-11-block-26609164-shock-coverage.json.gz"
+      "sha256": "249281aa5b86c77aba7712c809340de496a2b77d22b88ccc7ae0fcc2b4f21ffd",
+      "r2Key": "captures/lusd-liquity/2026-12-12-block-26615996-shock-coverage.json.gz"
     }
   ],
-  "digest": "14081e0996638ea1f775458651a7b71ca7ed4fcf3b134bf7c5211e42e8b71378"
+  "digest": "aca681b596db9a81268846309830547f2173103d3ce8ac3e23ef1ed2f64d744d"
 } as const;
 
 export const SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST =
