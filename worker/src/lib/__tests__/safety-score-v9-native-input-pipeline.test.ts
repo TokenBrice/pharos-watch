@@ -49,8 +49,11 @@ import {
   parseSafetyScoreV9PublicationReplayCapture,
 } from "../safety-score-v9/publication-replay-capture";
 import { parseSafetyScoreV9Publication, serializeSafetyScoreV9Publication } from "../safety-score-v9/publication-codec";
-import { loadFreshIndependentLiveReserveMap } from "../live-reserves/store-overview";
+import { loadFreshIndependentLiveReserveMap, loadReserveSnapshotMetadataMap } from "../live-reserves/store-overview";
 import { reserveCompositionRow, reserveSyncRow } from "./live-reserves-store.test-support";
+import * as dex from "../dex-liquidity";
+import * as redemption from "../redemption-backstops-store";
+import { readRedemptionBackstopLiveMetadata } from "../redemption-backstop/live-metadata";
 import * as snapshotInputs from "../report-cards-snapshot-inputs";
 import * as snapshot from "../report-cards-snapshot";
 import * as pegAnalytics from "../peg-analytics";
@@ -141,6 +144,27 @@ function unavailableBook(assetId: string, clockSec: number, reason: "rpc-unavail
     deployments: null, contentSha256: "0".repeat(64), sourceGenerationId: "fixture",
   };
   return LenderBookObservationSchema.parse({ ...payload, ...deriveLenderBookObservationIdentity(payload) });
+}
+
+function rateLimitedRows(id: string, clockSec: number, observation: LenderBookObservation, failure?: LenderBookObservation) {
+  const adapter = "erc4626-single-asset";
+  const fetchedAt = clockSec - 90;
+  const source = id === "bbqusdc-steakhouse" ? "morpho-vault-v1" : "morpho-vault-v2";
+  return {
+    composition: reserveCompositionRow({
+      stablecoin_id: id, source: adapter, fetched_at: fetchedAt, attempt_id: "retained",
+      warning_count: 1, warnings: JSON.stringify([{ code: `${source}-rate-limited`, effect: "degraded", message: "429" }]),
+      metadata: JSON.stringify({
+        freshnessMode: "not-applicable", lenderBookObservation: observation, lenderBookLatestAttemptFailure: failure,
+        boundedFactsGeneration: { sourceGenerationId: "not-admitted", observedAtSec: fetchedAt, maxAgeSec: 600 },
+        redemption: { capacityUsd: 100 },
+      }),
+    }),
+    sync: reserveSyncRow({
+      stablecoin_id: id, adapter_key: adapter, last_success_at: fetchedAt, last_success_attempt_id: "retained",
+      last_status: "degraded", last_attempted_at: fetchedAt,
+    }),
+  };
 }
 
 function acceptedBundle(input: NativeSafetyScoreV9Input): LenderCollateralBacking {
@@ -812,6 +836,84 @@ describe("native v4 input through the V9 candidate pipeline", { timeout: V9_EVAL
       }
     });
 
+    it("captures rate-limited Morpho books and prior collateral without admitting composition or redemption", async () => {
+      const clock = input.clockSec;
+      const budget = loadV9CandidateMethodologyPolicy().policy.semantic.backing.lenderCollateralBook.observationMaxAgeSec;
+      const v1 = "bbqusdc-steakhouse";
+      const retained = book(PRIME, clock - budget + 100);
+      const direct = book(v1, clock);
+      if (retained.status !== "ok" || direct.status !== "ok") throw new Error("Expected complete books");
+      direct.deployments[0]!.kind = "metamorpho-v1";
+      Object.assign(direct, deriveLenderBookObservationIdentity(direct));
+      const failed = unavailableBook(PRIME, clock, "rpc-unavailable");
+      const expired = "armusdcs-wintermute";
+      const future = "gtusdtp-gauntlet";
+      const corrupt = "pendleusdc-pendle";
+      const badAttempt = "steakusdc-steakhouse";
+      const retainedRows = rateLimitedRows(PRIME, clock, retained, failed);
+      Object.assign(retainedRows.sync, { last_status: "error", last_attempted_at: clock - 10, last_error: "later attempt failed" });
+      const rows = [
+        rateLimitedRows(v1, clock, direct),
+        retainedRows,
+        rateLimitedRows(expired, clock, book(expired, clock - budget + 99)),
+        rateLimitedRows(future, clock, book(future, clock + 61)),
+        rateLimitedRows(corrupt, clock, { ...book(corrupt, clock), contentSha256: "0".repeat(64) }),
+        rateLimitedRows(badAttempt, clock, book(badAttempt, clock), unavailableBook(badAttempt, clock - 1, "rpc-unavailable")),
+        rateLimitedRows(YIELD, clock, observations[YIELD]), // Ethereum only, missing the configured Base vault.
+      ];
+      const db = mockD1([
+        { match: "FROM reserve_composition", rows: rows.map(row => row.composition) },
+        { match: "FROM reserve_sync_state", rows: rows.map(row => row.sync) },
+        { match: "FROM dex_liquidity dl", rows: [] },
+      ]);
+      const snapshots = await loadReserveSnapshotMetadataMap(db, [v1, PRIME], clock);
+      for (const id of [v1, PRIME]) {
+        const stored = snapshots.get(id);
+        expect(stored?.admission).toMatchObject({ eligible: false, reasons: ["degraded-snapshot"] });
+        expect(readRedemptionBackstopLiveMetadata(id, stored, clock)).toMatchObject({
+          canUseCapacity: false, capacityRejectionReason: "degraded-snapshot",
+        });
+      }
+      // The older block expires between the store read and the fixed scoring clock.
+      vi.useFakeTimers().setSystemTime((clock - 1) * 1000);
+      vi.spyOn(dex, "loadDexLiquiditySnapshot").mockResolvedValue(createV9CaptureDexSnapshot(legacy, clock - 100));
+      vi.spyOn(redemption, "loadRedemptionBackstopSnapshot").mockResolvedValue({ map: {}, latestUpdatedAt: null });
+      vi.spyOn(pegAnalytics, "derivePegAnalyticsSnapshot").mockResolvedValue({
+        nowSec: clock, allEvents: [], eventsByCoin: new Map(), pegDataById: new Map(),
+        admittedPegById: new Map(), lastAffectedAtById: new Map(),
+      });
+      vi.spyOn(pegCache, "publishPegAnalyticsCache").mockResolvedValue(true);
+      vi.spyOn(snapshot, "loadExactDexPublicationGeneration").mockResolvedValue({
+        generationId: input.dexGenerationId, updatedAt: clock - 100,
+      });
+      vi.spyOn(evidenceJournalStore, "loadReportCardEvidenceJournalByIdV1").mockResolvedValue({});
+      const previous = pipeline.candidate;
+      vi.spyOn(acceptedProjectionReaders, "loadSafetyScoreV9LenderCollateralState").mockResolvedValue({
+        kind: "accepted", projection: buildSafetyScoreV9LenderCollateralProjection(previous), health: currentHealth(previous),
+      });
+      const { input: captured } = await buildNativeSafetyScoreV9Capture(db, {
+        preloadedStablecoinsCache: { kind: "ok", updatedAt: clock - 1, payload: { peggedAssets: [] } },
+      });
+      expect(captured.liveReserveMap).toEqual({});
+      expect(captured.v9PublicationInputHealth.liveReserves.coverageRatio).toBe(0);
+      expect(captured.redemptionBackstopMap).toEqual({});
+      expect(captured.liveReserveProvenanceMap[v1]).toEqual({
+        source: "morpho-lender-book", fetchedAt: 0, lenderBookObservation: direct,
+      });
+      expect(captured.liveReserveProvenanceMap[PRIME]).toEqual({
+        source: "morpho-lender-book", fetchedAt: 0, lenderBookObservation: retained, lenderBookLatestAttemptFailure: failed,
+      });
+      for (const id of [expired, future, corrupt, badAttempt, YIELD]) {
+        expect(captured.liveReserveProvenanceMap[id]?.lenderBookObservation).toMatchObject({
+          status: "unavailable", reason: "missing-observation",
+        });
+      }
+      expect(captured.lenderCollateralBacking?.publicationGenerationId).toBe(previous.publicationGenerationId);
+      expect(captured.lenderCollateralBacking?.tokenToAssetId[`ethereum:${SAVUSD}`]).toBe("savusd-avant");
+      expect(captured.lenderCollateralBacking?.byAssetId["savusd-avant"]?.backingScore)
+        .toBe(previous.cards.find(card => card.id === "savusd-avant")!.pillars.backing.score);
+    });
+
     it("prepares an explicit outcome for every admitted asset without adding network observation work", async () => {
       const observedAt = input.clockSec - 100;
       vi.spyOn(snapshotInputs, "loadReportCardsSnapshotInputs").mockResolvedValue({
@@ -860,6 +962,32 @@ describe("v10.19 lender-book wire and policy admission", () => {
   const clockSec = 1_792_022_400;
   const policy = loadV9CandidateMethodologyPolicy().policy.semantic.backing.lenderCollateralBook;
   const complete = book(YIELD, clockSec);
+
+  it("isolates only the matching rate-limited Morpho liquidity warning and requires every other reserve gate", async () => {
+    const { composition, sync } = rateLimitedRows(PRIME, clockSec, book(PRIME, clockSec));
+    const warning = { code: "morpho-vault-v2-rate-limited", message: "429", effect: "degraded" };
+    const read = (overrides = {}, minSlices = 1) => loadFreshIndependentLiveReserveMap(mockD1([
+      { match: "FROM reserve_composition", rows: [{ ...composition, ...overrides }] },
+      { match: "FROM reserve_sync_state", rows: [sync] },
+    ]), clockSec, undefined, minSlices);
+    const live = await read({ warning_count: 2, warnings: JSON.stringify([warning, { ...warning, code: "note", effect: "info" }]) });
+    expect(live.lenderBookCandidatesById.has(PRIME)).toBe(true);
+    expect(live.has(PRIME)).toBe(false);
+    expect(live.provenanceById.has(PRIME)).toBe(false);
+    const metadata = JSON.parse(String(composition.metadata));
+    for (const overrides of [
+      { config_fingerprint: "0".repeat(64) }, { attempt_id: "wrong" }, { adapter_evidence_class: "weak-live-probe" },
+      { warning_count: 2 }, { warnings: JSON.stringify([{ ...warning, effect: "fatal" }]) },
+      { warnings: JSON.stringify([{ ...warning, code: "morpho-vault-v1-rate-limited" }]) },
+      { warnings: JSON.stringify([{ ...warning, code: "morpho-vault-v2-liquidity-unavailable" }]) },
+      { warning_count: 2, warnings: JSON.stringify([warning, { ...warning, code: "another-degradation" }]) },
+      { warning_count: 2, warnings: JSON.stringify([warning, { ...warning, effect: "fatal" }]) },
+      { metadata: JSON.stringify({ ...metadata, freshnessMode: "unverified" }) },
+      { metadata: JSON.stringify({ ...metadata, details: { compositionSource: "reviewed-report-dollars" } }) },
+      { metadata: JSON.stringify({ ...metadata, lenderBookObservation: unavailableBook(PRIME, clockSec, "unreconciled") }) },
+    ]) expect((await read(overrides)).lenderBookCandidatesById.size).toBe(0);
+    expect((await read({}, 2)).lenderBookCandidatesById.size).toBe(0);
+  });
 
   it("selects direct lender capability rather than an asset identity", () => {
     const params = LIVE_RESERVE_ADAPTER_DESCRIPTOR_DECLARATIONS["erc4626-single-asset"].paramsSchema.parse(

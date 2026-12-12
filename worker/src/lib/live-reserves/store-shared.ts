@@ -158,8 +158,13 @@ export interface AuthoritativeReserveSnapshot {
 
 export type LiveReserveSnapshotProvenance = SharedSnapshotProvenance;
 
+export type LenderBookCandidate = Pick<LiveReserveSnapshotProvenance,
+  "fetchedAt" | "lenderBookObservation" | "lenderBookLatestAttemptFailure">;
+
 export interface LiveReserveScoringMap extends Map<string, ReserveSlice[]> {
   readonly provenanceById: ReadonlyMap<string, LiveReserveSnapshotProvenance>;
+  /** Excluded from composition and its coverage count. Capture checks the book at its fixed clock. */
+  readonly lenderBookCandidatesById: ReadonlyMap<string, LenderBookCandidate>;
 }
 
 export interface ReserveSnapshotMetadataRecord {

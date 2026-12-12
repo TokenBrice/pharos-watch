@@ -26,7 +26,7 @@ import type { DexDeploymentSupplyCoverage } from "./report-cards-fixed-input";
 import type { ReserveSlice } from "@shared/types/reserves";
 import type { StablecoinData } from "@shared/types/supply";
 import type { RedemptionBackstopEntry } from "@shared/types/redemption";
-import type { LiveReserveSnapshotProvenance } from "./live-reserves/store";
+import type { LenderBookCandidate, LiveReserveSnapshotProvenance } from "./live-reserves/store";
 import { parseJsonObject } from "./json-parse";
 import type { V9PublicationInputHealth } from "./safety-score-v9/publication-assessment";
 import {
@@ -56,6 +56,7 @@ export interface ReportCardsSnapshotInputs {
   };
   liveReserveMap: Map<string, ReserveSlice[]>;
   liveReserveProvenanceMap: ReadonlyMap<string, LiveReserveSnapshotProvenance>;
+  lenderBookCandidatesById?: ReadonlyMap<string, LenderBookCandidate>;
   liquidityStale: boolean;
   redemptionStale: boolean;
   inputFreshness: ReportCardsInputFreshness;
@@ -568,6 +569,7 @@ export async function loadReportCardsSnapshotInputs(
     },
     liveReserveMap,
     liveReserveProvenanceMap,
+    lenderBookCandidatesById: liveReserveMapResult.status === "fulfilled" ? liveReserveMapResult.value.lenderBookCandidatesById : undefined,
     liquidityStale,
     redemptionStale,
     inputFreshness: {
