@@ -2,7 +2,6 @@
 
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ReactNode } from "react";
 import { makePendingIncident } from "@/components/__tests__/depeg.test-support";
 import { DDR_TEST_META, makeDdrSourceRow, makeFrozenDdrV2Row } from "@/components/__tests__/depeg-resolver.test-support";
 import type { DdrResponse } from "@shared/types/depeg-resolver";
@@ -35,7 +34,6 @@ vi.mock("@/components/query-freshness-notices", () => ({
     return <div data-testid="freshness-notices">{props.queries.map((q) => q.label ?? (q.preset ? labels[q.preset] ?? q.preset : "")).join(",")}</div>;
   },
 }));
-vi.mock("@/components/section-error-boundary", () => ({ SectionErrorBoundary: ({ children }: { children: ReactNode }) => <>{children}</> }));
 vi.mock("@/components/depeg/depeg-outlook-hero", () => ({
   DepegOutlookHero: (p: Parameters<typeof import("@/components/depeg/depeg-outlook-hero").DepegOutlookHero>[0]) => (
     <div
@@ -75,7 +73,7 @@ vi.mock("@/components/depeg/depeg-resolver-module", async () => {
   return {
     DepegResolverModule: (p: Parameters<typeof import("@/components/depeg/depeg-resolver-module").DepegResolverModule>[0]) => (
       <div
-        data-testid="depeg-resolver"
+        id="recovery-forecast" data-testid="depeg-resolver"
         data-resolver-total={summary.isResolverBookAvailable(p.data) && p.data ? String(summary.summarizeResolverBook(p.data.rows).total) : "unavailable"}
         data-loading={[p.resolverPending ? "resolver" : null, p.reviewPending ? "review" : null].filter(Boolean).join(",")}
         data-map={p.openIncidents ? Object.keys(p.openIncidents).join(",") : ""}
@@ -99,7 +97,11 @@ const byId = (id: string) => screen.getByTestId(id);
 const qId = (id: string) => screen.queryByTestId(id);
 const heroEl = () => byId("depeg-hero");
 const boardEl = () => byId("depeg-control-board");
-const resolverEl = () => byId("depeg-resolver");
+// The timeout cases use fake clocks, including while the first chunk resolves.
+const resolverEl = () => vi.waitFor(async () => {
+  await act(async () => { await vi.dynamicImportSettled(); });
+  return byId("depeg-resolver");
+});
 const lastQueries = () => (mocks.QueryFreshnessNotices.mock.calls.at(-1)![0] as { queries: StaleQuery[] }).queries;
 const healthOf = (banner: () => Element | null) => banner()?.getAttribute("data-health-state");
 
@@ -117,7 +119,7 @@ function mountDepegRoute(opts: {
   surfaces?: Parameters<typeof makeResolverSurfaces>[0];
   resolverData?: DdrResponse;
   params?: Record<string, string>;
-} = {}) {
+} = {}, Client = DepegClient) {
   const peg = makePegSummaryResult({ coins: opts.coins ?? [makeCoin("coin-a", "A")], openIncidents: opts.openIncidents, openIncidentsAsOfSec: opts.openIncidentsAsOfSec });
   const dews = makeStressSignalsResult(opts.signals ?? {});
   const events = makeEventsResult(opts.events ?? {});
@@ -127,22 +129,66 @@ function mountDepegRoute(opts: {
   mocks.useInfiniteDepegEvents.mockReturnValue(events);
   mocks.useDepegResolverSurfaces.mockReturnValue(opts.resolverData ? { ...surfaces, resolver: { ...surfaces.resolver, data: opts.resolverData } } : surfaces);
   mocks.useUrlFilters.mockReturnValue(makeUrlFilters(opts.params));
-  return { ...render(<DepegClient />), peg, dews, events, surfaces };
+  return { ...render(<Client />), peg, dews, events, surfaces };
 }
 
 describe("DepegClient", () => {
+  it.each([0, 1, 2])("retains cold jump targets through a rejected section import (%i)", async (failed) => {
+    const gates = [0, 1, 2].map(() => Promise.withResolvers<void>());
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const scroll = vi.fn(), reload = vi.fn();
+    const oldScroll = HTMLElement.prototype.scrollIntoView;
+    const url = location.href;
+    try {
+      vi.resetModules();
+      vi.doMock("next/dynamic", async () => {
+        const { default: dynamic } = await vi.importActual<typeof import("next/dynamic")>("next/dist/shared/lib/app-dynamic");
+        let index = 0;
+        return { default: (load: () => Promise<React.ComponentType>, opts: object) => {
+          const gate = gates[index++];
+          return dynamic(() => gate.promise.then(load), opts);
+        } };
+      });
+      const { DepegClient: Cold } = await import("./client");
+      history.replaceState(null, "", "#forecast-grading");
+      HTMLElement.prototype.scrollIntoView = scroll;
+      mountDepegRoute({}, Cold);
+      const targets = () => ["recovery-forecast", "forecast-grading", "peg-history"].map(id => document.querySelectorAll("#" + id).length);
+      expect(targets()).toEqual([1, 1, 1]);
+      expect(document.querySelector("#recovery-forecast")?.getAttribute("aria-busy")).toBe("true");
+      expect(screen.getByText("Loading recent history…").closest('[role="status"]')).toBeTruthy();
+      expect(scroll.mock.contexts).toContain(document.getElementById("forecast-grading"));
+      for (const i of failed === 0 ? [2, 1, 0] : [0, 1, 2]) {
+        await act(async () => { if (i === failed) gates[i].reject(new Error("chunk")); else gates[i].resolve(); });
+        expect(targets()).toEqual([1, 1, 1]);
+      }
+      const button = await screen.findByRole("button", { name: "Reload page" });
+      expect(heroEl()).toBeTruthy();
+      expect(boardEl()).toBeTruthy();
+      vi.stubGlobal("window", { location: { reload } });
+      button.click();
+      expect(reload).toHaveBeenCalledOnce();
+    } finally {
+      vi.unstubAllGlobals();
+      vi.doUnmock("next/dynamic");
+      HTMLElement.prototype.scrollIntoView = oldScroll;
+      history.replaceState(null, "", url);
+      error.mockRestore();
+    }
+  });
+
   it.each([
     [false, null, "1"], [true, "stale-cache", "1"], [true, "secondary-overlay-unavailable", "unavailable"],
     [true, "manifest-fallback:missing-cache", "unavailable"], [true, "unknown-failure", "unavailable"],
-  ] as const)("gates resolver recovery totals with forecast availability (%s, %s)", (degraded, degradedReason, expected) => {
+  ] as const)("gates resolver recovery totals with forecast availability (%s, %s)", async (degraded, degradedReason, expected) => {
     mountDepegRoute({ resolverData: {
       _meta: { ...DDR_TEST_META, degraded, degradedReason }, rows: [makeFrozenDdrV2Row(makeDdrSourceRow())],
       methodology: { version: "4.6", versionLabel: "v4.6", currentVersion: "4.6", currentVersionLabel: "v4.6", changelogPath: "/methodology/depeg-resolver-changelog/", asOf: 1, isCurrent: true },
     } });
-    expect(resolverEl().dataset.resolverTotal).toBe(expected);
+    expect((await resolverEl()).dataset.resolverTotal).toBe(expected);
   });
 
-  it("renders the 4-stage pipeline jump strip anchored to route sections and syncs status URL filter", () => {
+  it("renders the 4-stage pipeline jump strip anchored to route sections and syncs status URL filter", async () => {
     mountDepegRoute({ params: { status: "active_pending" } });
     const nav = screen.getByRole("navigation", { name: "Depeg monitoring pipeline" });
     expect([...nav.querySelectorAll("a")].map((l) => [l.textContent, l.getAttribute("href")])).toEqual([
@@ -150,6 +196,9 @@ describe("DepegClient", () => {
       ["3. Recovery Forecast (DDR)", "#recovery-forecast"], ["4. Peg History", "#peg-history"],
     ]);
     expect(boardEl().dataset.statusFilter).toBe("active_pending");
+    for (const id of ["recovery-forecast", "forecast-grading", "peg-history"]) expect(document.getElementById(id)).toBeTruthy();
+    expect((await resolverEl()).id).toBe("recovery-forecast");
+    expect((await screen.findByTestId("depeg-resolver-reviewer")).closest("#forecast-grading")).toBeTruthy();
   });
 
   it.each(["events", "dews", "peg"] as const)("does not manufacture headline counts when %s query settles without data", (missing) => {
@@ -163,7 +212,7 @@ describe("DepegClient", () => {
     if (missing === "peg") { expect(qId("depeg-control-board")).toBeNull(); expect(hero.dataset.alerts).toBe("null"); }
   });
 
-  it.each(["peg", "dews", "events", "resolver", "resolverReview"] as const)("bounds the first %s read and never re-gates retained data", (source) => {
+  it.each(["peg", "dews", "events", "resolver", "resolverReview"] as const)("bounds the first %s read and never re-gates retained data", async (source) => {
     vi.useFakeTimers();
     const { unmount, peg, dews, events, surfaces } = mountDepegRoute();
     unmount();
@@ -179,7 +228,8 @@ describe("DepegClient", () => {
     advanceTime(DEFAULT_REQUEST_TIMEOUT_MS - 1);
     expect(qId("depeg-hero")).toBeNull();
     advanceTime(1);
-    const hero = heroEl(), res = resolverEl();
+    const hero = heroEl();
+    const res = await resolverEl();
     if (source === "resolver" || source === "resolverReview") expect(res.dataset.loading).toContain(source === "resolverReview" ? "review" : "resolver");
     else expect(hero.dataset.loading).toContain(source);
     if (source === "dews") expect(byId("dews-alert-feed")).not.toBeNull();
@@ -268,7 +318,7 @@ describe("DepegClient", () => {
     expect(heroEl().dataset.alerts).toBe("0");
   });
 
-  it("scopes board filters to the board while global figures stay route-wide", () => {
+  it("scopes board filters to the board while global figures stay route-wide", async () => {
     mountDepegRoute({
       coins: [makeCoin("coin-a", "A"), makeCoin("coin-b", "B", { activeDepeg: true }), makeCoin("coin-e", "E", { pegCurrency: "EUR" })],
       signals: { signals: { "coin-a": { band: "ALERT" } } },
@@ -283,7 +333,7 @@ describe("DepegClient", () => {
     expect(hero.dataset.activeIds).toBe("coin-b");
     expect(hero.dataset.pending).toBe("1");
     expect(hero.dataset.alerts).toBe("1");
-    expect(byId("feed-Recent resolved detections").textContent).toBe("1");
+    expect((await screen.findByTestId("feed-Recent resolved detections")).textContent).toBe("1");
     expect(qId("feed-Active Incidents")).toBeNull();
   });
 
@@ -383,6 +433,7 @@ describe("DepegClient", () => {
     const { peg, dews, events, surfaces } = mountDepegRoute({ surfaces: { resolverEnabled: false, resolverReviewerEnabled: false, withData: false, resolverError: err, reviewError: err } });
     expect(qId("depeg-resolver")).toBeNull();
     expect(qId("depeg-resolver-reviewer")).toBeNull();
+    expect(document.querySelector("#recovery-forecast, #forecast-grading, a[href='#recovery-forecast']")).toBeNull();
     expect(byId("freshness-notices").textContent).not.toContain("Depeg Resolver");
     expect(byId("freshness-notices").textContent).not.toContain("DDR Reviewer");
     await act(async () => { await mocks.QueryFreshnessNotices.mock.calls[0]![0].onRetry(); });
@@ -393,7 +444,7 @@ describe("DepegClient", () => {
     expect(surfaces.resolverReview.refetch).not.toHaveBeenCalled();
   });
 
-  it("uses the openIncidents sidecar without polling active events", () => {
+  it("uses the openIncidents sidecar without polling active events", async () => {
     vi.useFakeTimers(); vi.setSystemTime(NOW_SEC * 1000); const D = 86_400;
     const cov = (k: "trusted-off-peg" | "trusted-at-par") => ({ lastObservationKind: k, lastTrustedObservationAt: NOW_SEC - 120, gapStartedAt: k === "trusted-at-par" ? NOW_SEC - 300 : null });
     mountDepegRoute({
@@ -403,7 +454,7 @@ describe("DepegClient", () => {
     });
     expect(mocks.useActiveDepegEvents).toHaveBeenCalledWith({ enabled: false });
     const bd = boardEl().dataset;
-    expect([bd.evidence, bd.tiers, bd.startedAt, bd.statusFilter, heroEl().dataset.map, resolverEl().dataset.map])
+    expect([bd.evidence, bd.tiers, bd.startedAt, bd.statusFilter, heroEl().dataset.map, (await resolverEl()).dataset.map])
       .toEqual(["f:outside,e:inside,o:unconfirmed", "f:recent,e:escalating,o:long_running", `f:${NOW_SEC - 2 * D},e:${NOW_SEC - 45 * D},o:${NOW_SEC - 60 * D}`, "long_running", "f,e,o", "f,e,o"]);
   });
 

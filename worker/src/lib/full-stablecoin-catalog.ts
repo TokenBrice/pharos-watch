@@ -46,7 +46,7 @@ function unpackBytes(bytes: unknown, payload: unknown, maximum: number, id: stri
 function lazyEvidence(compressed: Uint8Array, bytes: number, decoder: TextDecoder): () => unknown {
   // A separate closure scope must not retain the catalog's interning table or
   // reusable inflate buffer after initialization.
-  return () => JSON.parse(decoder.decode(gunzipSync(compressed, new Uint8Array(bytes)))) as unknown;
+  return () => JSON.parse(decoder.decode(gunzipSync(compressed, { out: new Uint8Array(bytes) }))) as unknown;
 }
 
 /** Decode one complete source record at a time without keeping inflate buffers. */
@@ -79,7 +79,7 @@ export function decodeWorkerStablecoinCatalog(asset: PackedCatalog): readonly St
     const [id, bytes, payload, packedEvidence] = coin as unknown[];
     if (typeof id !== "string" || !id || ids.has(id)) throw new Error(`Invalid packed stablecoin record: ${id}`);
     const compressed = unpackBytes(bytes, payload, output.length, id);
-    const inflated = gunzipSync(compressed, output.subarray(0, bytes as number));
+    const inflated = gunzipSync(compressed, { out: output.subarray(0, bytes as number) });
     const record = JSON.parse(decoder.decode(inflated)) as StablecoinMeta;
     if (record.id !== id) throw new Error(`Packed stablecoin identity mismatch: ${id}`);
     internStrings(record);

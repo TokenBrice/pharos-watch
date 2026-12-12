@@ -26,7 +26,9 @@ softening rules for discovery surfaces do not apply here.
   header (`header: "instrument"` on `FeaturePageShell`), which owns the `h1`, the one-line deck, the
   meta row (methodology version link plus the compact `AlertsHeaderLink` Telegram action and Share),
   and the Depeg History Dataset JSON-LD. The Share menu also opens the [dated depeg briefing](./og-images.md#8-dynamic-worker-cards-apiog).
-- **Client:** `src/app/depeg/client.tsx` (`DepegClient`).
+- **Client:** `src/app/depeg/client.tsx` (`DepegClient`). The live outlook and control board load with
+  the client. Recovery forecasts, forecast grading and recent history load separately when their
+  feature and data gates allow them. Their jump targets remain available during loading and on failure. A failed section offers a page reload.
 - **After the client, as server content:** `DepegEventArchivePreview`, then `FaqSection`.
 - **Archive route:** `src/app/depeg/archive/page.tsx` renders the complete `DepegEventArchive`.
 - **Per-event pages:** `src/app/depeg/[event]/page.tsx`.
