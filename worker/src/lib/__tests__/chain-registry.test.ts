@@ -307,7 +307,9 @@ describe("buildChainRpcs", () => {
     const baseline = buildChainRpcs(ALCHEMY_KEY, DRPC_KEY).get("bsc");
     const admitted = buildChainRpcs(ALCHEMY_KEY, DRPC_KEY, { dwellirApiKey: DWELLIR_KEY }).get("bsc");
     expect(registryRpcUrls(admitted).slice(1)).toEqual(registryRpcUrls(baseline));
-    expect(logScanRpcEndpoints(admitted)[0]).toMatchObject({ operator: "dwellir", stateHistory: "recent", logsHistory: "full" });
+    expect(logScanRpcEndpoints(admitted)[0]).toMatchObject({
+      operator: "dwellir", stateHistory: "recent", logsHistory: "full", maxLogBlockSpan: 5_000, verifiedAt: "2026-12-12",
+    });
     expect(logScanRpcEndpoints(admitted).slice(1)).toEqual(logScanRpcEndpoints(baseline));
   });
 
