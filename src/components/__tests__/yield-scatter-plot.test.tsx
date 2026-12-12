@@ -2,7 +2,7 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cloneElement, createElement, isValidElement, type ReactElement } from "react";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type * as Recharts from "recharts";
 import { YieldScatterPlot } from "@/components/yield/yield-scatter-plot";
 import { LOGO_GAP } from "@/lib/yield-scatter";
@@ -124,29 +124,28 @@ describe("YieldScatterPlot", () => {
     expect(screen.queryByText(YIELD_OPPORTUNITY_SAFETY_DESCRIPTION)).toBeNull();
   });
 
-  it("wires Scatter onClick to onSelectRow and renders the ring legend and mobile quadrant key", () => {
+  it("jumps to single rows and lets the keyboard reach every row under a numbered logo", async () => {
     const onSelectRow = vi.fn();
-    render(
-      <YieldScatterPlot
-        rankings={[
-          makeYieldRanking({ id: "zchf-frankencoin", symbol: "ZCHF", apy30d: 3.5, safetyScore: 82 }),
-          makeYieldRanking({ id: "usdc-circle", symbol: "USDC", apy30d: 5.0, safetyScore: 88 }),
-        ]}
-        benchmarkRate={4.39}
-        usesDefaultBenchmarkFrame
-        onSelectRow={onSelectRow}
-      />,
-    );
-
-    const scatterProps = chart.scatter.mock.calls.at(-1)?.[0] as {
-      onClick?: (entry: unknown) => void;
-    };
-    expect(typeof scatterProps.onClick).toBe("function");
-    scatterProps.onClick?.({ payload: { id: "zchf-frankencoin" } });
-    expect(onSelectRow).toHaveBeenCalledWith("zchf-frankencoin");
+    const rankings = ["AAA", "BBB", "CCC", "DDD"].map((symbol, i) =>
+      makeYieldRanking({ id: symbol, symbol, apy30d: [5, 5, 5.02, 8][i] }));
+    render(<YieldScatterPlot rankings={rankings} benchmarkRate={4} usesDefaultBenchmarkFrame onSelectRow={onSelectRow} compact />);
+    fireEvent.click(await screen.findByRole("button", { name: /Jump to DDD/ }));
+    expect(onSelectRow).toHaveBeenCalledWith("DDD");
+    const trigger = screen.getByRole("button", { name: /3 rows near AAA/ });
+    expect(trigger.tabIndex).toBe(0);
+    fireEvent.click(trigger);
+    fireEvent.keyDown(await screen.findByRole("dialog"), { key: "Escape" });
+    await waitFor(() => expect(document.activeElement).toBe(trigger));
+    for (const row of rankings.slice(0, 3)) {
+      fireEvent.keyDown(trigger, { key: row.id === "AAA" ? " " : "Enter" });
+      const list = within(await screen.findByRole("dialog"));
+      expect(list.getAllByRole("button", { name: /30d APY/ }).map((button) => button.tabIndex)).toEqual([0, 0, 0]);
+      fireEvent.click(list.getByRole("button", { name: (name) => name.startsWith(row.symbol) }));
+      expect(onSelectRow).toHaveBeenLastCalledWith(row.id);
+    }
 
     expect(screen.getByText("Ring:")).toBeTruthy();
-    expect(screen.getByText("Dot = crowded spot")).toBeTruthy();
+    expect(screen.getByText(/Select a number/)).toBeTruthy();
     expect(screen.getByText(/Non-USD coins compare to local rates/)).toBeTruthy();
     const quadrantKey = screen.getByLabelText("Scatter quadrant key");
     expect(quadrantKey.textContent).toContain("Sweet Spot");

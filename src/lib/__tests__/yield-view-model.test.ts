@@ -562,8 +562,10 @@ describe("declutterScatterMarkers", () => {
   it("never moves a point", () => {
     const points = [{ id: "a", plotX: 66, plotY: 5.22, tvl: 10 }, { id: "b", plotX: 66, plotY: 5.22, tvl: 5 }, { id: "c", plotX: 66.1, plotY: 5.3, tvl: null }];
     const result = declutterScatterMarkers(points, [35, 90], [0, 12], 900, 300, false);
+    expect(result.map((row) => row.marker)).toEqual(["dot", "dot", "logo"]);
     for (const point of points) {
       const out = result.find((r) => r.id === point.id)!;
+      expect(out.cluster).toEqual(points);
       expect(out.plotX).toBe(point.plotX);
       expect(out.plotY).toBe(point.plotY);
     }

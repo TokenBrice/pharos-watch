@@ -13,7 +13,7 @@ import {
 } from "@/components/yield/pys-history-sparkline";
 import { CHART_GREEN } from "@/lib/chart-colors";
 import { YieldRiskBudgetSlider } from "@/components/yield/yield-risk-budget-slider";
-import type { YieldRiskBudgetStop } from "@/lib/yield-view-model";
+import { YIELD_RISK_BUDGET_SPECS, type YieldRiskBudgetKey } from "@/lib/yield-view-config";
 
 describe("YieldApiWarnings", () => {
   afterEach(cleanup);
@@ -191,56 +191,41 @@ describe("PysHistorySparkline", () => {
   });
 });
 
-const stops: YieldRiskBudgetStop[] = [
-  { key: "conservative", label: "Conservative", description: "A- safety", count: 3, active: false, overrides: { minSafety: 80 } },
-  { key: "balanced", label: "Balanced", description: "B safety", count: 19, active: true, overrides: { minSafety: 70 } },
-  { key: "opportunistic", label: "Opportunistic", description: "safety 50+", count: 70, active: false, overrides: { minSafety: 50 } },
-  { key: "all", label: "All", description: "Show all rows", count: 163, active: false, overrides: {} },
-];
-
-const unmatchedStops: YieldRiskBudgetStop[] = stops.map((stop) => ({ ...stop, active: false }));
-
 describe("YieldRiskBudgetSlider", () => {
-  it("renders a segmented Risk tolerance bar with inline safety thresholds and row counts", () => {
-    render(<YieldRiskBudgetSlider stops={stops} onSelect={vi.fn()} />);
+  const bands = (active: YieldRiskBudgetKey | null) =>
+    YIELD_RISK_BUDGET_SPECS.map((stop, i) => ({ ...stop, active: stop.key === active, count: [0, 0, 70, 163][i] }));
 
+  it("shows all counts and thresholds but offers recovery only for the active empty band", () => {
+    const onSelect = vi.fn();
+    const { rerender } = render(<YieldRiskBudgetSlider stops={bands("opportunistic")} onSelect={onSelect} />);
     const conservative = screen.getByRole("button", { name: /Conservative/ });
     const balanced = screen.getByRole("button", { name: /Balanced/ });
     const opportunistic = screen.getByRole("button", { name: /Opportunistic/ });
     const all = screen.getByRole("button", { name: /^All/ });
-
-    expect(conservative.textContent).toContain("≥80");
-    expect(conservative.textContent).toContain("(3)");
+    expect(conservative.textContent).toMatch(/≥80.*\(0\)/);
     expect(balanced.textContent).toContain("≥70");
-    expect(balanced.getAttribute("aria-pressed")).toBe("true");
-    expect(balanced.getAttribute("data-active")).toBe("true");
     expect(opportunistic.textContent).toContain("≥50");
     expect(all.textContent).not.toContain("≥");
-  });
+    expect(screen.queryByRole("status")).toBeNull();
 
-  it("calls onSelect with the clicked stop key", () => {
-    const onSelect = vi.fn();
-    render(<YieldRiskBudgetSlider stops={stops} onSelect={onSelect} />);
-
-    fireEvent.click(screen.getByRole("button", { name: /Opportunistic/ }));
-    expect(onSelect).toHaveBeenCalledWith("opportunistic");
-  });
-
-  it("treats clicking the already-active stop as a no-op", () => {
-    const onSelect = vi.fn();
-    render(<YieldRiskBudgetSlider stops={stops} onSelect={onSelect} />);
-
-    fireEvent.click(screen.getByRole("button", { name: /Balanced/ }));
+    rerender(<YieldRiskBudgetSlider stops={bands("balanced")} onSelect={onSelect} />);
+    expect(balanced.getAttribute("aria-pressed")).toBe("true");
+    expect(balanced.getAttribute("data-active")).toBe("true");
+    expect(screen.getByRole("status").textContent).toMatch(/Balanced has no current matches.*Opportunistic \(70\)/);
+    fireEvent.click(balanced);
     expect(onSelect).not.toHaveBeenCalled();
+    fireEvent.click(opportunistic);
+    expect(onSelect).toHaveBeenCalledWith("opportunistic");
   });
 
   it("renders Custom state when no stop is active and allows selecting All", () => {
     const onSelect = vi.fn();
-    render(<YieldRiskBudgetSlider stops={unmatchedStops} onSelect={onSelect} />);
+    render(<YieldRiskBudgetSlider stops={bands(null)} onSelect={onSelect} />);
 
     expect(screen.getByText("Custom")).toBeTruthy();
     expect(document.querySelector('[data-active="true"]')).toBeNull();
-    expect(document.querySelectorAll('[data-active="false"]').length).toBe(stops.length);
+    expect(document.querySelectorAll('[data-active="false"]').length).toBe(YIELD_RISK_BUDGET_SPECS.length);
+    expect(screen.queryByRole("status")).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: /^All/ }));
     expect(onSelect).toHaveBeenCalledWith("all");

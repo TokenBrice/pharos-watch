@@ -108,7 +108,8 @@ interface DeclutterablePoint {
  * Choose a marker per point without moving any point: larger markets claim a
  * logo first (TVL desc, unavailable TVL last, id as the tie-break); a point
  * whose logo would overlap an already placed logo draws as a small dot at its
- * true position instead. Output is ordered dots first so logos paint on top.
+ * true position instead. Each logo heads a list of the rows crowded around
+ * it, in priority order. Paint dots first so logos stay on top.
  */
 export function declutterScatterMarkers<T extends DeclutterablePoint>(
   points: T[],
@@ -117,11 +118,11 @@ export function declutterScatterMarkers<T extends DeclutterablePoint>(
   plotWidth: number,
   plotHeight: number,
   mobile: boolean,
-): Array<T & { marker: ScatterMarkerKind }> {
+): Array<T & { marker: ScatterMarkerKind; cluster: readonly T[] }> {
   const xSpan = xDomain[1] - xDomain[0];
   const ySpan = yDomain[1] - yDomain[0];
   if (xSpan <= 0 || ySpan <= 0 || plotWidth <= 0 || plotHeight <= 0) {
-    return points.map((point) => ({ ...point, marker: "logo" as const }));
+    return points.map((point) => ({ ...point, marker: "logo" as const, cluster: [point] }));
   }
 
   const minDistance = (mobile ? LOGO_DIAMETER_MOBILE : LOGO_DIAMETER_DESKTOP) + LOGO_GAP;
@@ -133,20 +134,30 @@ export function declutterScatterMarkers<T extends DeclutterablePoint>(
   const byPriority = [...points].sort(
     (a, b) => (b.tvl ?? -Infinity) - (a.tvl ?? -Infinity) || a.id.localeCompare(b.id),
   );
-  const placed: Array<{ x: number; y: number }> = [];
-  const markers = new Map<string, ScatterMarkerKind>();
+  const placed: Array<{ x: number; y: number; cluster: T[] }> = [];
+  const clusters = new Map<string, T[]>();
   for (const point of byPriority) {
     const px = toPx(point);
-    const collides = placed.some((other) => Math.hypot(other.x - px.x, other.y - px.y) < minDistance);
-    if (collides) {
-      markers.set(point.id, "dot");
-    } else {
-      placed.push(px);
-      markers.set(point.id, "logo");
+    let nearest: T[] | undefined;
+    let distance = minDistance;
+    for (const other of placed) {
+      const gap = Math.hypot(other.x - px.x, other.y - px.y);
+      if (gap < distance) {
+        distance = gap;
+        nearest = other.cluster;
+      }
     }
+    const cluster = nearest ?? [];
+    if (!nearest) placed.push({ ...px, cluster });
+    cluster.push(point);
+    clusters.set(point.id, cluster);
   }
 
-  const withMarkers = points.map((point) => ({ ...point, marker: markers.get(point.id) ?? ("logo" as const) }));
+  const withMarkers = points.map((point) => {
+    const cluster = clusters.get(point.id)!;
+    const marker: ScatterMarkerKind = cluster[0] === point ? "logo" : "dot";
+    return { ...point, marker, cluster };
+  });
   return [...withMarkers.filter((point) => point.marker === "dot"), ...withMarkers.filter((point) => point.marker === "logo")];
 }
 
