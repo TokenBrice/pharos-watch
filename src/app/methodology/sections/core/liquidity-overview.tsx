@@ -55,7 +55,7 @@ export function LiquidityOverview() {
         </p>
         <p>
           Liquidity v7.66 onboards Elysium (chain 99901) to direct Aero Slipstream and basic factory enumeration over
-          Kinetiq&apos;s official keyless state-only RPC alongside Circle&apos;s canonical Orbit-bridged USDC
+          a keyless state-only RPC alongside Circle&apos;s canonical Orbit-bridged USDC
           deployment, with CoinGecko Onchain, GeckoTerminal, and DexScreener network mappings for volume refresh and
           deduplication. Component weights are unchanged; this starts a new retained-TVL comparison epoch so newly
           onboarded Elysium Aero depth is not read as a market move.
