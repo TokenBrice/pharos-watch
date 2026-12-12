@@ -310,6 +310,12 @@ describe("StablecoinDetailSeoContent", () => {
       expect(items[1].answer).toContain("direct redemption is limited to customers the issuer has verified");
     });
 
+    it("withholds eligibility and settlement claims for a suspended redemption route", () => {
+      const { items, answer } = getRedeemAnswer({ ...reviewedRoute, routeStatus: "suspended", holderEligibility: "any-holder" });
+      expect(answer).toBe("Pharos records the reviewed redemption route for TSTD as suspended.");
+      expect(items[1].answer).toContain("its reviewed redemption route is suspended");
+    });
+
     it("withholds internal fee notes, unresolved non-fiat payouts, expired reviews, and frozen records", () => {
       expect(getRedeemAnswer({ ...reviewedRoute, outputAssetType: "stable-single", physicalCommodityDelivery: undefined, costModel: { kind: "dynamic-or-unclear", feeDescription: "Internal reviewer note: 0.10% with a $1,000 minimum", feeBpsMax: 10 }, v9RouteCostTerms: { minFeeUsd: 1_000 }, v9RouteReviewTerms: { minRedeemUsd: 100_000 } }).answer).not.toContain("Internal reviewer note");
 

@@ -20,7 +20,7 @@ interface HyloCensusCapture {
     usdcAmount: number;
     hyusdSupply: number;
     poolLiabilities: number;
-    rows: { pct: number }[];
+    rows: { pool: string }[];
   };
 }
 const capture = readGzipJsonFixture<HyloCensusCapture>(new URL("./fixtures/hylo-solana-account-census.json.gz", import.meta.url));
@@ -31,6 +31,8 @@ const p = parseLiveReserveAdapterParams("hylo-solana", config.params);
 const TOKEN = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
 const SOLANA_RPC_URL = "https://api.mainnet-beta.solana.com";
 const NOW_SEC = capture.block.response.result.blockTime;
+// The historical adapter fixture predates the latest classification review.
+const REVIEW_SEC = Date.parse(coin.reserveReview!.reviewedAt) / 1000;
 const recorded: Record<string, { owner: string; data: string }> = Object.fromEntries(
   capture.request.params[0].flatMap((address, index) => {
     const value = capture.response.result.value[index];
@@ -113,7 +115,7 @@ describe("hylo-solana", () => {
     expect(result.metadata?.details?.usdcDustExcludedUsd).toBe(0);
     expect(result.warnings).toEqual([]);
     expect(result.metadata?.details?.liabilityReconciliationDelta).toBeCloseTo(22.212266, 6);
-    expect(dependencyReserveSlices(result.slices, coin, NOW_SEC).slices).toContainEqual(expect.objectContaining({
+    expect(dependencyReserveSlices(result.slices, coin, REVIEW_SEC).slices).toContainEqual(expect.objectContaining({
       sourceKey: sourceKey("onyc"), name: "ONYC pool collateral", risk: "high", coinId: "onyc-onre", depType: "collateral",
     }));
   });
@@ -143,10 +145,10 @@ describe("hylo-solana", () => {
       expect(runResult.result.warnings).toEqual([]);
       expect(admission.eligible).toBe(true);
     }
-    const classification = buildReviewedReserveClassifications([zec], coin, NOW_SEC)[0];
+    const classification = buildReviewedReserveClassifications([zec], coin, REVIEW_SEC)[0];
     expect(classification.assetClass).toBe("cryptoasset");
     expect(classification.issuerOrObligorKey).toContain("Near One Omni Bridge");
-    expect(coin.reserves?.map((slice) => slice.pct)).toEqual(capture.verification.rows.map((row) => row.pct));
+    expect(coin.reserves?.map((slice) => slice.sourceKey)).toEqual(capture.verification.rows.map((row) => `hylo-solana:${row.pool}`));
   });
 
   it.each([

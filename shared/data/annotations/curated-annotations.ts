@@ -188,6 +188,7 @@ import source171 from "./coins/chfs-safirum.json";
 import source172 from "./coins/msusd-main-street.json";
 import source173 from "./coins/pmusd-precious-metals.json";
 import source174 from "./coins/usdxl-last.json";
+import source175 from "./coins/hyusd-hylo.json";
 
 type CuratedAnnotationSource = Readonly<Record<string, unknown>>;
 type CuratedAnnotationSourceAsset = readonly CuratedAnnotationSource[];
@@ -367,6 +368,7 @@ const CURATED_SOURCES: Readonly<Record<string, CuratedAnnotationSourceAsset>> = 
   "msusd-main-street": source172,
   "pmusd-precious-metals": source173,
   "usdxl-last": source174,
+  "hyusd-hylo": source175,
 };
 
 const KNOWN_STABLECOIN_IDS = new Set(canonicalOrderAsset as readonly string[]);

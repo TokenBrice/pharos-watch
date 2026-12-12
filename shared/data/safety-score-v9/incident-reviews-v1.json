@@ -986,6 +986,111 @@
       }
     },
     {
+      "incidentId": "hyusd-hylo-2026-12-11-emergency-pause",
+      "assetId": "hyusd-hylo",
+      "domain": "operational",
+      "kind": "material-operational-outage",
+      "occurredAt": "2026-12-11",
+      "resolvedAt": null,
+      "status": "active",
+      "scope": {
+        "kind": "holder-exit"
+      },
+      "posture": {
+        "category": "redemption",
+        "blocker": "active-material-incident"
+      },
+      "reviewedAt": "2026-12-12",
+      "reviewer": "Pharos Hylo incident review",
+      "primarySources": [
+        {
+          "label": "Finalized Solana exchange state and hyUSD mint, slot 480695318 at 17:50:17 UTC",
+          "url": "https://solscan.io/block/480695318",
+          "publishedAt": "2026-12-12"
+        },
+        {
+          "label": "Hylo preliminary incident report, exchange-rate discrepancy and emergency pause",
+          "url": "https://x.com/hylo_so/status/2131576253475946896",
+          "publishedAt": "2026-12-12"
+        }
+      ],
+      "finding": "Hylo paused the exchange on December 11 at 22:29 UTC, suspending protocol redemption. The exchange pause flag changed from clear at Solana slot 480365000 to set at 480380000. The pause affects protocol exits and leaves the SPL mint’s null freeze authority unchanged.",
+      "remediation": {
+        "state": "in-progress",
+        "lastVerifiedAt": "2026-12-12",
+        "summary": "At finalized slot 480695318 the exchange remained paused. Recovery requires renewed evidence of operational redemption.",
+        "sources": [
+          {
+            "label": "Finalized Solana exchange state and hyUSD mint, slot 480695318 at 17:50:17 UTC",
+            "url": "https://solscan.io/block/480695318",
+            "publishedAt": "2026-12-12"
+          },
+          {
+            "label": "Hylo preliminary incident report, exchange-rate discrepancy and emergency pause",
+            "url": "https://x.com/hylo_so/status/2131576253475946896",
+            "publishedAt": "2026-12-12"
+          }
+        ]
+      }
+    },
+    {
+      "incidentId": "hyusd-hylo-2026-12-11-hylosol-pricing",
+      "assetId": "hyusd-hylo",
+      "domain": "control",
+      "kind": "supply-integrity-failure",
+      "occurredAt": "2026-12-11",
+      "resolvedAt": null,
+      "status": "active",
+      "scope": {
+        "kind": "root-claim"
+      },
+      "posture": {
+        "component": "mint",
+        "controlKinds": [
+          "mint",
+          "oracle"
+        ],
+        "incidentState": "active"
+      },
+      "reviewedAt": "2026-12-12",
+      "reviewer": "Pharos Hylo incident review",
+      "primarySources": [
+        {
+          "label": "Finalized Solana exchange state and hyUSD mint, slot 480695318 at 17:50:17 UTC",
+          "url": "https://solscan.io/block/480695318",
+          "publishedAt": "2026-12-12"
+        },
+        {
+          "label": "Hylo preliminary incident report, exchange-rate discrepancy and emergency pause",
+          "url": "https://x.com/hylo_so/status/2131576253475946896",
+          "publishedAt": "2026-12-12"
+        },
+        {
+          "label": "Hylo financial impact and Earn Pool burn",
+          "url": "https://x.com/hylo_so/status/2131576257728991546",
+          "publishedAt": "2026-12-12"
+        }
+      ],
+      "finding": "Hylo reported that a discrepancy between live and stored hyloSOL exchange rates led to 9,863,670 hyUSD burned from the Earn Pool on December 11 at 22:16 UTC. Mint supply fell from 15,470,507.786601 to 6,411,720.728846 hyUSD between Solana slots 480366400 and 480366800. The net supply change differs from the gross burn. The evidence establishes neither a compromised mint key nor a uniform haircut for ordinary hyUSD holders.",
+      "remediation": {
+        "state": "in-progress",
+        "lastVerifiedAt": "2026-12-12",
+        "summary": "The protocol pause contained exchange activity. Corrected pricing, renewed loss absorption and depositor recovery remain unverified.",
+        "sources": [
+          {
+            "label": "Finalized Solana exchange state and hyUSD mint, slot 480695318 at 17:50:17 UTC",
+            "url": "https://solscan.io/block/480695318",
+            "publishedAt": "2026-12-12"
+          },
+          {
+            "label": "Hylo preliminary incident report, exchange-rate discrepancy and emergency pause",
+            "url": "https://x.com/hylo_so/status/2131576253475946896",
+            "publishedAt": "2026-12-12"
+          }
+        ]
+      }
+    },
+    {
       "incidentId": "i00usdcb-usdc-circle-158829a4407bd5254a9b-20261011",
       "assetId": "usdc-circle",
       "domain": "control",

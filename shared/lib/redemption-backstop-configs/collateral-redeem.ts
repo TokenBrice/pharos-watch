@@ -561,7 +561,19 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
     }),
     "hyusd-hylo": defineReviewedCollateralConfig(REVIEWED_STABLECOIN_AUDIT_AT, {
       capacityModel: { kind: "unquantified" },
-      routeStatus: "unknown",
+      routeStatus: "suspended",
+      routeSuspension: {
+        routeId: "redemption:hyusd-hylo:collateral-redeem",
+        channel: "Hylo exchange collateral redemption",
+        suspendedAt: "2026-12-11",
+        reviewedAt: "2026-12-12",
+        reviewer: "Pharos Hylo incident review",
+        reason: "Hylo activated its emergency pause after the hyloSOL pricing exploit. The protocol pause remained set at finalized Solana slot 480695318. Secondary trading is separate.",
+        sources: [{
+          url: "https://x.com/hylo_so/status/2131576253475946896",
+          quote: "At 22:29 UTC, Hylo’s emergency pause mechanism was activated.",
+        }],
+      },
       outputAssetType: "mixed-collateral",
       reviewedAt: "2026-10-09",
       costModel: documentedVariableFee(
@@ -584,7 +596,7 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
       notes: [
         "Terms observed 2026-10-09T10:33:04Z by Sol curation campaign 2026-10-09 (Lane37Reservoir): V2 docs describe SOL-LST, cbBTC, HYPE and USDC pools. hyUSD USDC redemptions convert one for one less the configured fee, while volatile-pool redemption fees rise with collateral ratio and a redemption that would leave CR above the curve upper bound is not quoted.",
         "USDC redemption availability requires enough USDC and the Pyth USDC/USD price within its configured par tolerance, at most $0.001. The documentation's current 0.2% fee is mutable, so no static fee ceiling, current capacity, guaranteed settlement horizon or whole-liability coverage is authored.",
-        "The official directory still labels the exchange V1 and xBTC TBD. Keep routeStatus unknown and outputAssets unset until a complete identity-bound production route/output census is admitted. Documentation establishes fee mechanics, not current executable capacity; CodeExitDexProducer owns exact same-notional runtime evidence.",
+        "The official directory still labels the exchange V1 and xBTC TBD. Keep outputAssets unset until a complete identity-bound production route/output census is admitted. Documentation establishes fee mechanics, not current executable capacity; CodeExitDexProducer owns exact same-notional runtime evidence.",
       ],
     }),
     "fusd-freedom-dollar": defineReviewedCollateralConfig(REVIEWED_STABLECOIN_AUDIT_AT, {

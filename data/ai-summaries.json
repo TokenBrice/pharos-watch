@@ -2680,20 +2680,12 @@
     ]
   },
   "hyusd-hylo": {
-    "title": "A stable tranche over SOL LSTs",
-    "text": "Hylo's HYUSD is the stable tranche of a dual-token design in which each pool's xASSET absorbs collateral-price swings before HYUSD holders take any. Leverage buyers carry that volatility by construction. Under Hylo V2 the collateral sits in isolated SOL-LST, cbBTC, HYPE, and USDC pools, and Pharos reads those pools directly from the deployed Solana accounts. At the August 2026 reading SOL liquid-staking tokens made up the bulk of the book and pool liabilities reconciled to HYUSD supply, which is why backing is the strongest pillar on the {{grade}} report card. Exit is weak because no comparable same-notional route out is documented.  The token itself has no freeze authority, but the deployed exchange program is not verified against published source, so Pharos cannot confirm which oracle and liquidation checks it actually enforces. A 3-of-4 Squads multisig behind a six-hour timelock can also replace the program and its mint logic. The peg record shows only a few shallow deviations. The durable constraint is that {{term:overcollateralization}}overcollateralization{{/term}} through a volatility-absorbing tranche is only as sturdy as the leverage demand funding it and the unverified code enforcing it.",
-    "updatedAt": "2026-10-27",
+    "title": "Hylo’s Earn Pool absorbed the pricing loss",
+    "text": "Hylo issues hyUSD against separate collateral pools on Solana. In each volatile pool, buyers of leveraged tokens take the first exposure to price swings. The pools also share a second line of protection. Depositors earn yield on hyUSD in the Earn Pool and risk losing part of their deposits when the protocol burns tokens to cover a shortfall. On December 11, 2026, an attacker exploited a mismatch between two exchange rates for hyloSOL. The Earn Pool burned 9.86 million hyUSD. Hylo paused the protocol, cutting off direct redemption, and hyUSD traded well below its dollar target. The value of the remaining collateral alone cannot establish how much depositors will recover or when holders can redeem.",
+    "updatedAt": "2026-12-12",
     "authoredBy": "ai",
-    "model": "claude-opus-5-5",
-    "factsAsOf": "2026-10-19",
-    "claimTokens": [
-      {
-        "token": "grade",
-        "placeholder": "{{grade}}",
-        "source": "report-card.grade",
-        "factsAsOf": "2026-10-19"
-      }
-    ]
+    "model": "gpt-6.3-astra",
+    "factsAsOf": "2026-12-12"
   },
   "meusd-mezo": {
     "title": "Liquity mechanics under a multisig owner",
