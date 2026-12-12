@@ -5,7 +5,7 @@ import { IntentLink } from "@/components/intent-link";
 import { Info } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import type { HeroPassportItemViewModel } from "@/lib/stablecoin-detail-passport";
-import { alignAnchorAfterHydration, revealAnchorId } from "@/lib/anchor-reveal";
+import { alignAnchorAfterHydration } from "@/lib/anchor-reveal";
 import { FigureLeadText } from "./figure-lead-text";
 
 const ORDERED_KEYS: HeroPassportItemViewModel["key"][] = [
@@ -37,14 +37,6 @@ const DESKTOP_CELL_BASIS: Record<number, string> = {
   8: "basis-1/4 @[68rem]:basis-0",
   9: "basis-1/5 @[76.5rem]:basis-0",
 };
-
-function alignSection(sectionId: string) {
-  // scrollIntoView honors the targets' CSS scroll-margin-top (sticky-chrome
-  // clearance) and the page's scroll-behavior, including its reduced-motion
-  // override. `revealAnchorId` lands on the visible rail twin when the in-flow
-  // owner of the id is display-hidden at xl.
-  revealAnchorId(sectionId)?.scrollIntoView({ block: "start" });
-}
 
 function PassportItemValue({ item, valueClassName }: { item: HeroPassportItemViewModel; valueClassName: string }) {
   const toneClass = item.valueClass ?? "text-foreground";
@@ -110,8 +102,7 @@ export function HeroPassportStrip({
   function jumpToSection(sectionId: string) {
     stopScrollSyncRef.current?.();
     window.history.pushState(null, "", `#${sectionId}`);
-    alignSection(sectionId);
-    stopScrollSyncRef.current = alignAnchorAfterHydration(sectionId, false);
+    stopScrollSyncRef.current = alignAnchorAfterHydration(sectionId, false, { focus: true });
   }
 
   // A fact still being read owns its slot before the read settles. An empty

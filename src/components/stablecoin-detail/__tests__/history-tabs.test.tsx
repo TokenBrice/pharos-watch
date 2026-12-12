@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HistoryTabs } from "../history-tabs";
 import { renderToString } from "react-dom/server";
 import { HistoryTabs as DetailHistoryTabs } from "@/app/stablecoin/[id]/detail-lazy-sections";
+import { alignAnchorAfterHydration } from "@/lib/anchor-reveal";
 
 const hooks = vi.hoisted(() => ({
   v2: vi.fn(),
@@ -48,6 +49,7 @@ describe("HistoryTabs", () => {
   });
   afterEach(() => {
     window.history.replaceState(null, "", "#");
+    vi.useRealTimers();
     vi.clearAllMocks();
   });
 
@@ -143,9 +145,15 @@ describe("HistoryTabs", () => {
     await waitFor(() => expect(screen.queryByTestId("grade-panel")).toBeNull());
   });
 
-  it("reveals the Depeg panel for a hash naming the panel", () => {
+  it("brings a deferred History shell near, then reveals Depeg with its switcher", () => {
+    vi.useFakeTimers();
     window.history.replaceState(null, "", "#depeg-history");
-    render(
+    const { rerender } = render(<h2 id="history">History</h2>);
+    const heading = screen.getByRole("heading");
+    heading.scrollIntoView = vi.fn();
+    const stop = alignAnchorAfterHydration("depeg-history", false, { focus: true });
+    expect(heading.scrollIntoView).toHaveBeenCalledWith({ block: "start" });
+    rerender(
       <HistoryTabs stablecoinId="usdc-circle" isNavToken={false} historyActive={false}
         depegHistoryPreview={preview} {...depegProps} />,
     );
@@ -154,6 +162,12 @@ describe("HistoryTabs", () => {
     expect(tab.getAttribute("aria-selected")).toBe("true");
     expect(document.getElementById("depeg-history")?.hasAttribute("hidden")).toBe(false);
     expect(tab.getAttribute("aria-controls")).toBe("depeg-history");
+    const group = tab.closest<HTMLElement>("[data-tab-group]")!;
+    group.scrollIntoView = vi.fn();
+    act(() => { vi.advanceTimersByTime(160); });
+    stop();
+    expect(group.scrollIntoView).toHaveBeenCalledWith({ block: "start", behavior: "instant" });
+    expect(document.activeElement).toBe(tab);
   });
 
   it("keeps one anchor per panel and exposes inactive panels as hidden, not active", () => {

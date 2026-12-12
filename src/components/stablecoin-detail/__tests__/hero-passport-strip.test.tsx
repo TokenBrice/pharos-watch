@@ -75,7 +75,7 @@ afterEach(() => {
 });
 
 describe("HeroPassportStrip", () => {
-  it.each(["wheel", "touchstart", "pointerdown", "keydown"])(
+  it.each(["wheel", "touchstart", "pointerdown", "keydown", "popstate"])(
     "stops passport alignment when the reader takes over with %s",
     (eventName) => {
       vi.useFakeTimers();
@@ -105,12 +105,19 @@ describe("HeroPassportStrip", () => {
       <>
         <HeroPassportStrip items={ITEMS} />
         <section id="mechanism" ref={(node) => { if (node) node.scrollIntoView = firstScroll; }} />
-        <section id="attestation" ref={(node) => { if (node) node.scrollIntoView = secondScroll; }} />
+        <section id="attestation" aria-labelledby="proof" ref={(node) => { if (node) node.scrollIntoView = secondScroll; }}>
+          <h3 id="proof">Proof</h3>
+        </section>
       </>,
     );
     fireEvent.click(getByRole("link", { name: ITEMS[0].ariaLabel }));
+    const heading = getByRole("heading");
+    const focus = vi.spyOn(heading, "focus");
     fireEvent.click(getByRole("link", { name: ITEMS[1].ariaLabel }));
     act(() => { vi.advanceTimersByTime(2000); });
+    expect(document.activeElement).toBe(heading);
+    expect(focus).toHaveBeenCalledTimes(1);
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
     expect(firstScroll).toHaveBeenCalledTimes(1);
     expect(secondScroll.mock.calls.length).toBeGreaterThan(1);
     unmount();

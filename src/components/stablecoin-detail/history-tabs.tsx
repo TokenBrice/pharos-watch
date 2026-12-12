@@ -17,7 +17,7 @@ import type { DepegHistory as DepegHistoryComponent } from "@/components/depeg/d
 import type { LiveGrade } from "@/components/stablecoin-detail/safety-score-history-section";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDepegResolverReview, useSafetyScoreHistoryV2 } from "@/hooks/api-hooks";
-import { TAB_PANEL_REVEAL_EVENT } from "@/lib/anchor-reveal";
+import { HISTORY_PANEL_ANCHORS, TAB_PANEL_REVEAL_EVENT } from "@/lib/anchor-reveal";
 import { isDepegResolverEnabled, isDepegResolverReviewerEnabled } from "@/lib/feature-flags";
 import { projectDdrTrackRecordSummary } from "@/lib/stablecoin-detail-ddr-track-record-client";
 import { cn } from "@/lib/utils";
@@ -42,13 +42,11 @@ type HistoryTabsProps = DepegHistoryProps & {
   liveGrade?: LiveGrade | null;
 };
 
-type HistoryTabKey = "grade" | "depeg" | "ddr";
+type HistoryTabKey = keyof typeof HISTORY_PANEL_ANCHORS;
 
 interface HistoryTab {
   key: HistoryTabKey;
   label: string;
-  /** Deep-link anchor owned by the panel, so a hash resolves even while the tab is inactive. */
-  anchorId: string;
   content: ReactNode;
 }
 
@@ -196,7 +194,6 @@ export function HistoryTabs({
     tabs.push({
       key: "grade",
       label: "Grade",
-      anchorId: "grade-history",
       content: (
         <LiveSafetyScoreHistorySection stablecoinId={stablecoinId} currentlyRated={currentlyRated} liveGrade={liveGrade} />
       ),
@@ -206,7 +203,6 @@ export function HistoryTabs({
     tabs.push({
       key: "depeg",
       label: "Depeg",
-      anchorId: "depeg-history",
       content: depegHistoryPreview ? (
         <PreviewedLiveDepegHistory
           stablecoinId={stablecoinId}
@@ -223,7 +219,6 @@ export function HistoryTabs({
     tabs.push({
       key: "ddr",
       label: "Forecast record",
-      anchorId: "ddr-track-record",
       content: <LiveDdrTrackRecordSection stablecoinId={stablecoinId} />,
     });
   }
@@ -271,7 +266,7 @@ export function HistoryTabs({
           role="tab"
           id={`history-tab-${tab.key}`}
           aria-selected={tab.key === active?.key}
-          aria-controls={tab.anchorId}
+          aria-controls={HISTORY_PANEL_ANCHORS[tab.key]}
           onClick={() => setSelected(tab.key)}
           className={cn(
             "pharos-focus-ring pharos-control-pill shrink-0 px-3 sm:px-2.5 sm:py-1",
@@ -288,8 +283,9 @@ export function HistoryTabs({
   return (
     <div
       ref={rootRef}
+      data-tab-group=""
       hidden={!active}
-      className="space-y-3"
+      className="space-y-3 scroll-mt-[var(--pharos-scrollspy-offset,10rem)]"
       // The removed LazySection reserved 390px until mount; keep that reserve
       // while the live portion is still gated so the page does not jump.
       style={historyActive ? undefined : { minHeight: 390 }}
@@ -307,13 +303,13 @@ export function HistoryTabs({
         return (
           <div
             key={tab.key}
-            id={tab.anchorId}
+            id={HISTORY_PANEL_ANCHORS[tab.key]}
             role={tabs.length > 1 ? "tabpanel" : undefined}
             aria-labelledby={tabs.length > 1 ? `history-tab-${tab.key}` : undefined}
             data-history-tab={tab.key}
             data-tab-panel=""
             hidden={tab.key !== active?.key}
-            className="scroll-mt-[calc(10rem+var(--pharos-sticky-summary-h,0px))] lg:scroll-mt-6"
+            className="scroll-mt-[var(--pharos-scrollspy-offset,10rem)]"
           >
             {tab.key === "depeg" && depegHistoryPreview ? (
               <div hidden={liveHistoryDisplayed}>{depegHistoryPreview}</div>
