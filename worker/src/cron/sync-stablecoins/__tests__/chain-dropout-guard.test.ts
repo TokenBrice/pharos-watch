@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, assert, beforeEach, describe, expect, it, vi } from "vitest";
 import { pegTypeFromCurrency } from "@shared/lib/peg-taxonomy";
 import { CHAIN_META, resolveChainId } from "@shared/types/chain-identity";
 import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
@@ -1075,13 +1075,15 @@ describe("chain dropout guard", () => {
     ["m-m0", "ethereum", 248_092_006.84381402, 113_885_228.02, "2026-12-04T10:45:00Z"],
     ["fusd-finchain", "ethereum", 3_680_000, 502_758.15, "2026-12-05T16:01:00Z"],
     ["pathusd-bridge", "tempo", 30_117_926.12, 2_114_434.24, "2026-12-05T16:01:00Z"],
+    ["usdm-mega", "ethereum", 2_091_897.5314519221, 1_429.465063489278, "2026-12-12T11:32:00Z"],
   ] as const)("accepts only dated reviewed %s / %s reductions, not omitted or later incidents", async (assetId, chainId, baselineUsd, current, reviewDate) => {
     const chainLabel = CHAIN_META[chainId].name;
     const pegKey = pegTypeFromCurrency(ACTIVE_META_BY_ID.get(assetId)!.flags.pegCurrency)!;
     const reviewedAt = Date.parse(reviewDate) / 1000;
-    expect(REVIEWED_CHAIN_SUPPLY_COLLAPSES).toContainEqual(expect.objectContaining({ assetId, chainId, reviewedAt }));
-    const entry = REVIEWED_CHAIN_SUPPLY_COLLAPSES.find((r) => r.assetId === assetId && r.chainId === chainId && r.policy !== "retire-baseline");
-    const range = entry?.policy === "accept-observed-collapse" ? entry.reviewedChainUsdRange : undefined;
+    const entry = REVIEWED_CHAIN_SUPPLY_COLLAPSES.find((r) => r.assetId === assetId && r.chainId === chainId && r.reviewedAt === reviewedAt);
+    assert(entry?.policy === "accept-observed-collapse");
+    const range = entry.reviewedChainUsdRange;
+    if (assetId === "usdm-mega") expect(range).toEqual([1_425, 1_435]);
     const key = pairKey(assetId, chainId);
     const makeState = (since = reviewedAt - DAY) => savedState(assetId, {
       ...baseline(chainId, baselineUsd, since - 900, since), ambiguousSince: since, heldTotalUsd: 20e6,
@@ -1102,14 +1104,15 @@ describe("chain dropout guard", () => {
     expect(accepted.quarantinedAssetIds).toEqual([]);
     expect(accepted.historyFetches).toBe(0);
     expect(asset).toEqual(original);
-    expect(accepted.state.pairs[key]).toMatchObject(released(current, reviewedAt));
-    expect([accepted.state.pairs[key].ambiguousSince, accepted.state.pairs[key].heldTotalUsd]).toEqual([undefined, undefined]);
+    const pair = accepted.state.pairs[key];
+    expect(pair).toMatchObject(released(current, reviewedAt));
+    expect([pair.ambiguousSince, pair.heldTotalUsd]).toEqual([undefined, undefined]);
 
     for (const scenario of [
       { now: reviewedAt - 1, state: makeState(), asset: makeAsset() },
       { now: reviewedAt + 900, state: makeState(reviewedAt + 1), asset: makeAsset() },
       { now: reviewedAt, state: makeState(), asset: makeAsset(false) },
-      // A reviewed USD range admits only the reviewed level, not a deeper collapse.
+      // Deeper collapses stay quarantined.
       ...(range ? [{ now: reviewedAt, state: makeState(), asset: makeAsset(true, range[0] - 1) }] : []),
     ]) {
       const held = await runGuard(scenario.asset, { now: scenario.now, state: scenario.state });
