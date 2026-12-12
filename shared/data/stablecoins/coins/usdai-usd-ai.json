@@ -106,6 +106,16 @@
       "chain": "arc",
       "address": "0x0a1a1a107e45b7ced86833863f482bc5f4ed82ef",
       "decimals": 18
+    },
+    {
+      "chain": "ink",
+      "address": "0x0a1a1a107e45b7ced86833863f482bc5f4ed82ef",
+      "decimals": 18
+    },
+    {
+      "chain": "xlayer",
+      "address": "0x0a1a1a107e45b7ced86833863f482bc5f4ed82ef",
+      "decimals": 18
     }
   ],
   "governanceQuality": "multisig",

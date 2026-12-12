@@ -4,6 +4,12 @@ import { bucketUnixSecondsToUtcDay } from "./time-buckets";
 
 export type SupplyChangeBaselines = NonNullable<StablecoinData["supplyChangeBaselines"]>;
 
+/** Token counts alone cannot allocate these aggregates across deployments. */
+export function isOnchainSupplyPartitionExcluded(assetId: string): boolean {
+  // USTB includes off-chain book entries. gtUSDCp has independent vault NAVs.
+  return assetId === "ustb-superstate" || assetId === "gtusdcp-gauntlet";
+}
+
 /** Maximum lead before UTC midnight / snapshot cache age accepted for a daily supply close (2 × sync-stablecoins interval). */
 export const SUPPLY_SNAPSHOT_MAX_AGE_SEC = 2 * CRON_INTERVALS["sync-stablecoins"];
 

@@ -849,12 +849,13 @@ function generation(
   assetId: string,
   rows = observationsFor(assetId),
   capturedAtSec = CLOCK_SEC - 60,
+  binding = fixedInput(assetId),
 ): SafetyScoreV9TransferMaterialityGeneration {
   return createSafetyScoreV9TransferMaterialityGeneration({
     schemaVersion: 1,
     kind: "safety-score-v9-transfer-materiality-generation",
-    sourceBaseInputGenerationId: BASE_INPUT_GENERATION_ID,
-    registryFingerprint: REGISTRY_FINGERPRINT,
+    sourceBaseInputGenerationId: binding.baseInputGenerationId,
+    registryFingerprint: binding.registryFingerprint,
     capturedAtSec,
     observationsByAssetId: { [assetId]: rows },
   });
@@ -915,6 +916,15 @@ describe("Safety Score V9 transfer-materiality supply partition", () => {
     })!;
     expect(result.selectedBridgeRoutes.find(row => row.deploymentRouteKey.startsWith("sonic:"))?.supplyShare).toBe(1);
     expect(result.selectedBridgeRoutes.filter(row => row.supplyShare === 0)).toHaveLength(5);
+  });
+
+  it("keeps USTB book-entry value out of the complete token census", () => {
+    const assetId = "ustb-superstate";
+    const packet = generation(assetId);
+    expect(exactInputBoundTransferMaterialityPacket({
+      ...fixedInput(assetId), assetId, meta: ACTIVE_META_BY_ID.get(assetId)!, generation: packet,
+    })?.observations).toHaveLength(3);
+    expect(review(assetId, packet)).toBeNull();
   });
 
   it("normalizes mixed 6/18-decimal USDai supplies as BigInts beyond safe floating-point integers", () => {
@@ -983,14 +993,7 @@ describe("Safety Score V9 transfer-materiality supply partition", () => {
       aggregateCirculating: { peggedUSD: AGGREGATE_SUPPLY_USD },
       omitLiveReserve: true,
     });
-    const exactGeneration = createSafetyScoreV9TransferMaterialityGeneration({
-      schemaVersion: 1,
-      kind: "safety-score-v9-transfer-materiality-generation",
-      sourceBaseInputGenerationId: replayInput.baseInputGenerationId,
-      registryFingerprint: replayInput.registryFingerprint,
-      capturedAtSec: replayInput.clockSec - 60,
-      observationsByAssetId: { [assetId]: observationsFor(assetId) },
-    });
+    const exactGeneration = generation(assetId, observationsFor(assetId), replayInput.clockSec - 60, replayInput);
     const metaById = new Map([[assetId, meta]]);
     const beforeExtension = buildSafetyScoreV9BaselineExtension(replayInput, { metaById, reviewedTransferFacts: new Map() });
     const afterExtension = buildSafetyScoreV9BaselineExtension(replayInput, {
@@ -1075,14 +1078,7 @@ describe("Safety Score V9 transfer-materiality supply partition", () => {
       aggregateCirculating: { peggedUSD: AGGREGATE_SUPPLY_USD },
       omitLiveReserve: true,
     });
-    const exactGeneration = createSafetyScoreV9TransferMaterialityGeneration({
-      schemaVersion: 1,
-      kind: "safety-score-v9-transfer-materiality-generation",
-      sourceBaseInputGenerationId: replayInput.baseInputGenerationId,
-      registryFingerprint: replayInput.registryFingerprint,
-      capturedAtSec: replayInput.clockSec - 60,
-      observationsByAssetId: { [assetId]: observationsFor(assetId) },
-    });
+    const exactGeneration = generation(assetId, observationsFor(assetId), replayInput.clockSec - 60, replayInput);
     const baseline = buildSafetyScoreV9BaselineExtension(replayInput, {
       metaById: new Map([[assetId, ACTIVE_META_BY_ID.get(assetId)!]]),
       reviewedTransferFacts: new Map(),
@@ -1193,14 +1189,7 @@ describe("Safety Score V9 transfer-materiality supply partition", () => {
         ? { ...row, rawTokenUnits: null, decimals: null, blockNumber: null, observedAtSec: null, status: "rejected" }
         : row,
     );
-    const exactGeneration = createSafetyScoreV9TransferMaterialityGeneration({
-      schemaVersion: 1,
-      kind: "safety-score-v9-transfer-materiality-generation",
-      sourceBaseInputGenerationId: replayInput.baseInputGenerationId,
-      registryFingerprint: replayInput.registryFingerprint,
-      capturedAtSec: replayInput.clockSec - 60,
-      observationsByAssetId: { [assetId]: rows },
-    });
+    const exactGeneration = generation(assetId, rows, replayInput.clockSec - 60, replayInput);
     const extension = buildSafetyScoreV9BaselineExtension(replayInput, {
       metaById: new Map([[assetId, meta]]),
       reviewedTransferFacts: new Map(),

@@ -6,10 +6,6 @@ import type * as SupplyAttributionContract from "../safety-score-v9/supply-attri
 // Synthetic inventories exercise complete census and route joins, not the
 // current eligibility or deployment inventory of the production asset IDs.
 export const CENSUS_FIXTURE_CLOCK_SEC = Date.UTC(2026, 9, 2) / 1_000;
-export const CENSUS_FIXTURE_INDEPENDENT_IDS = [
-  "sfrxusd-frax", "wsrusd-reservoir", "ussd-sonic-labs",
-  "usdai-usd-ai", "usbd-bima", "yusd-aegis",
-];
 const MINT_A = "USDai5XCUzNebYzUk6EuRiFCvnyoyEdj7VSyijYcz2A";
 const MINT_B = "So11111111111111111111111111111111111111112";
 
@@ -70,7 +66,7 @@ export async function censusSupplyAttributionMock(importOriginal: <T>() => Promi
     ...actual,
     REVIEWED_SUPPLY_ATTRIBUTION_ENVELOPE: {
       ...actual.REVIEWED_SUPPLY_ATTRIBUTION_ENVELOPE,
-      independentLiabilityAssetIds: [...CENSUS_FIXTURE_INDEPENDENT_IDS],
+      independentLiabilityAssetIds: [...CENSUS_FIXTURE_META_BY_ID.keys(), "ustb-superstate"],
     },
   };
 }
