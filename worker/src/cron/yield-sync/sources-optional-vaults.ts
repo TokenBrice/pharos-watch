@@ -9,7 +9,15 @@ import { FetchRequestNotStartedError, throwIfAborted } from "../../lib/abort";
 import { finiteDecimalNumberFromBigInt } from "../../lib/bigint";
 import { USER_AGENT } from "../../lib/constants";
 import { DEFAULT_FETCH_RETRY_MAX_RESPONSE_BYTES, fetchJsonWithRetry, fetchWithRetry } from "../../lib/fetch-retry";
-import { resolveMorphoRateLimitBackoff } from "../../lib/morpho-rate-limit";
+import { getCache } from "../../lib/db-cache";
+import {
+  MORPHO_RATE_LIMIT_CACHE_KEY,
+  MORPHO_RATE_LIMIT_BACKOFF_REASON,
+  parseMorphoRateLimitBackoff,
+  persistMorphoRateLimitBackoff,
+  resolveMorphoRateLimitBackoff,
+  type MorphoRateLimitBackoff,
+} from "../../lib/morpho-rate-limit";
 import { cancelResponseBodyQuietly, readResponseJsonWithinLimitWithSignal } from "../../lib/response-body";
 import { logWorkerEvent } from "../../lib/structured-log";
 import { PENDLE_SUPPLEMENTAL_FETCH_CADENCE_SEC, STALE_THRESHOLD_MS } from "../../lib/yield-ranking-helpers";
@@ -237,17 +245,29 @@ function parseMorphoRestTokenPrice(
 }
 
 async function fetchMorphoRestJson(
+  db: D1Database,
   path: string,
   signal: AbortSignal,
   errorMessage: string,
 ): Promise<Record<string, unknown>> {
   throwIfAborted(signal);
+  let backoff: MorphoRateLimitBackoff | undefined;
   const result = await fetchJsonWithRetry<unknown>(
     `${MORPHO_REST_V0_BASE_URL}${path}`,
     { headers: { Accept: "application/json", "User-Agent": USER_AGENT }, signal },
     0,
-    { timeoutMs: OPTIONAL_PROTOCOL_REQUEST_TIMEOUT_MS, maxResponseBytes: MORPHO_REST_MAX_RESPONSE_BYTES },
+    {
+      timeoutMs: OPTIONAL_PROTOCOL_REQUEST_TIMEOUT_MS,
+      maxResponseBytes: MORPHO_REST_MAX_RESPONSE_BYTES,
+      onResponse(response) {
+        if (response.status === 429) backoff = resolveMorphoRateLimitBackoff(response, Date.now());
+      },
+    },
   );
+  if (backoff) {
+    await persistMorphoRateLimitBackoff(db, backoff, Math.floor(Date.now() / 1000), "yield-direct");
+    throw new Error(MORPHO_RATE_LIMIT_BACKOFF_REASON);
+  }
   if (!result?.response.ok || !isRecord(result.body)) {
     throw new Error(errorMessage);
   }
@@ -258,10 +278,15 @@ export async function fetchMorphoNetVaultSource(
   config: typeof MORPHO_NET_YIELD_SOURCES[keyof typeof MORPHO_NET_YIELD_SOURCES],
   startSec: number,
   signal: AbortSignal,
+  db: D1Database,
 ): Promise<ResolvedYield | null> {
+  const row = await getCache(db, MORPHO_RATE_LIMIT_CACHE_KEY, signal);
+  if (parseMorphoRateLimitBackoff(row?.value, Math.floor(Date.now() / 1000))) {
+    throw new Error(MORPHO_RATE_LIMIT_BACKOFF_REASON);
+  }
   const vaultKey = `1:${config.vaultAddress}`;
 
-  const vaultBody = await fetchMorphoRestJson(`/vaults-v1/${vaultKey}`, signal, "Morpho V1 vault query failed");
+  const vaultBody = await fetchMorphoRestJson(db, `/vaults-v1/${vaultKey}`, signal, "Morpho V1 vault query failed");
   const vault = vaultBody.data;
   if (
     !isRecord(vault) ||
@@ -286,6 +311,7 @@ export async function fetchMorphoNetVaultSource(
   if (feeWad <= 0n || feeWad > MORPHO_FEE_WAD_MAX) return null;
 
   const stateBody = await fetchMorphoRestJson(
+    db,
     `/vaults-v1/${vaultKey}/state`,
     signal,
     "Morpho V1 vault state query failed",
@@ -294,6 +320,7 @@ export async function fetchMorphoNetVaultSource(
   if (totalAssetsRaw == null) return null;
 
   const historyBody = await fetchMorphoRestJson(
+    db,
     `/vaults-v1/${vaultKey}/apy/history?lookback=six_hours`,
     signal,
     "Morpho V1 vault APY history query failed",
@@ -306,6 +333,7 @@ export async function fetchMorphoNetVaultSource(
   if (currentApy < -100 || !isDeterministicApyWithinSanityBounds(currentApy)) return null;
 
   const priceBody = await fetchMorphoRestJson(
+    db,
     `/tokens/1:${ETHEREUM_USDC_ADDRESS}/price`,
     signal,
     "Morpho V1 token price query failed",

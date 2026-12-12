@@ -46,6 +46,7 @@ import { evaluateYieldSourcesCooperative } from "../yield-sync/evaluation";
 import { buildPreviewYieldRankingsArtifacts, publishYieldCoordinatorResults } from "../yield-sync/publication";
 import { FIXED_NOW, makeBenchmarkMeta, makeBenchmarkRegistry, makeSafetySnapshotMeta, makeYieldSourceMeta } from "./yield-publication.test-support";
 import { TRACKED_OPTIONAL_SOURCE_REGISTRY, TRACKED_OPTIONAL_SOURCE_REGISTRY_BY_ID } from "../yield-sync/sources-optional";
+import { MORPHO_RATE_LIMIT_CACHE_KEY, parseMorphoRateLimitBackoff } from "../../lib/morpho-rate-limit";
 import * as fetchRetry from "../../lib/fetch-retry";
 import type { YieldOptionalSourceOutcome } from "../yield-sync/sources-rpc";
 import { STALE_THRESHOLD_MS } from "../../lib/yield-ranking-helpers";
@@ -90,6 +91,33 @@ async function resolvePools(dlPools: DlPool[], onOptionalSourceOutcome?: (outcom
 }
 
 describe("tracked holder source contracts", () => {
+  it("shares a direct Morpho 429 across tracked vaults until Retry-After expires", async () => {
+    const { db, sqlite } = createLatestSchemaSqlite();
+    const startSec = Math.floor(Date.now() / 1000);
+    const clock = vi.spyOn(Date, "now").mockReturnValue(startSec * 1000);
+    const request = vi.spyOn(globalThis, "fetch").mockImplementation(async () =>
+      new Response("slow down", { status: 429, headers: { "Retry-After": "604800" } }));
+    try {
+      const onOutcome = vi.fn();
+      const readers = Object.values(MORPHO_NET_YIELD_SOURCES).map(({ sourceKey }) =>
+        TRACKED_OPTIONAL_SOURCE_REGISTRY.find((entry) => entry.sourceKey === sourceKey)!);
+      for (const reader of readers) await expect(reader.run({ db, startSec, onOutcome })).resolves.toBeNull();
+      expect(request).toHaveBeenCalledTimes(1);
+      expect(onOutcome).toHaveBeenCalledTimes(readers.length);
+      const row = await db.prepare("SELECT value FROM cache WHERE key = ?").bind(MORPHO_RATE_LIMIT_CACHE_KEY).first<{ value: string }>();
+      expect(parseMorphoRateLimitBackoff(row?.value, startSec)).toMatchObject({
+        origin: "yield-direct", source: "retry-after", backoffUntilSec: startSec + 604800,
+      });
+      clock.mockReturnValue((startSec + 604800) * 1000);
+      await readers[0]!.run({ db, startSec: startSec + 604800 });
+      expect(request).toHaveBeenCalledTimes(2);
+    } finally {
+      request.mockRestore();
+      clock.mockRestore();
+      sqlite.close();
+    }
+  });
+
   it.each(Object.values(MORPHO_NET_YIELD_SOURCES))("selects clocked Morpho net APY for $stablecoinId", async (config) => {
     const { stablecoinId: id, sourceKey, vaultAddress, corroboratingPoolId } = config;
     const reader = TRACKED_OPTIONAL_SOURCE_REGISTRY.find((entry) => entry.sourceKey === sourceKey)!;
