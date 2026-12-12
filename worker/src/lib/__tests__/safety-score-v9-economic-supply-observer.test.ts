@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { brotliDecompressSync } from "node:zlib";
 import { afterEach, assert, beforeEach, describe, expect, it, vi } from "vitest";
 import { encodeAbiParameters, keccak256, parseAbiParameters, toFunctionSelector, toHex } from "viem/utils";
@@ -140,7 +141,7 @@ describe("reviewed economic supply observation", () => {
     // Compact Dec 12 capture. Keep the actual runtime bytecode, hashed state
     // selectors, signed liability rows and ABI results. Drop unrelated block data.
     const file = new URL("./fixtures/sfrxusd-balances-20261212.json.br", import.meta.url);
-    const capture = JSON.parse(brotliDecompressSync(readFileSync(file)).toString()) as {
+    const capture = JSON.parse(brotliDecompressSync(readFileSync(fileURLToPath(file.href))).toString()) as {
       clockSec: number; source: string; sheet: unknown; rpc: Record<string, unknown>;
     };
     const observations = [{
