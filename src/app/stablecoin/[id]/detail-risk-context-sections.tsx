@@ -584,7 +584,7 @@ export function DetailRiskContextSections({
             review), so the section keeps the id even when the coin has no peg
             mechanism to render. Mechanism sits below quantitative risk so
             return readers hit Safety Score, Reserves, and DEWS first. */}
-        <section id="info" className="scroll-mt-[calc(10rem+var(--pharos-sticky-summary-h,0px))] lg:scroll-mt-6">
+        <section id="info" className={SECTION_SCROLL_MT}>
           {viewModel.coin.pegMechanism ? (
             <PegStabilityCard
               meta={viewModel.coin}

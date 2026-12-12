@@ -157,7 +157,8 @@ interface StablecoinDetailClientProps {
   exploreNextContent?: ReactNode;
   /** C1: server-rendered retained-ledger preview for the History panel (pilot profiles only). */
   depegHistoryPreview?: ReactNode;
-  /** Server-rendered, snippet-eligible copy shown under the identity header in every dossier state. */
+  sameTickerNotice?: ReactNode;
+  /** Server-rendered safety answer retained across loading, ready and unavailable states. */
   firstFoldContent?: ReactNode;
   snapshot?: StablecoinDetailSnapshot | null;
   /** Frozen coins only: archived list row used when the live detail row is unavailable. */
@@ -228,6 +229,7 @@ function StablecoinDetailClientContent({
   exploreNextContent = null,
   depegHistoryPreview = null,
   firstFoldContent = null,
+  sameTickerNotice = null,
   heading,
   snapshot = null,
   archivedLiveSummary = null,
@@ -277,7 +279,7 @@ function StablecoinDetailClientContent({
         mechanismArchetype={mechanismArchetype}
         exploreNextContent={exploreNextContent}
         depegHistoryPreview={depegHistoryPreview}
-        firstFoldContent={firstFoldContent}
+        firstFoldContent={<>{sameTickerNotice}{firstFoldContent}</>}
       />
     );
   }
@@ -289,6 +291,7 @@ function StablecoinDetailClientContent({
         </Button>
         <QueryErrorNotice error={viewModel.listError} hasData={false} onRetry={viewModel.handleRetryAll} />
         {/* Registry-backed SSR answer and shared-ticker bar; a failed API read never erases them. */}
+        {sameTickerNotice}
         {firstFoldContent}
         {/* The list read failed, but the recorded depeg ledger is static: keep
             its dated facts at the History module's lower-page position, with
@@ -317,6 +320,7 @@ function StablecoinDetailClientContent({
         exploreNextContent={exploreNextContent}
         feedbackOpen={feedbackOpen}
         firstFoldContent={firstFoldContent}
+        sameTickerNotice={sameTickerNotice}
         heading={heading}
         heroRef={heroRef}
         historyActive={historyActive}

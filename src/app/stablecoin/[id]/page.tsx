@@ -33,6 +33,7 @@ import {
   buildStablecoinFaqItems,
   renderStablecoinFaqAnswer,
   StablecoinDetailSeoContent,
+  SameTickerNotice,
   StablecoinFirstFoldAnswer,
 } from "@/components/stablecoin-detail/static-seo-content";
 import { FaqSection } from "@/components/faq-section";
@@ -311,7 +312,8 @@ export default async function StablecoinDetailPage({ params }: { params: Promise
         transferReview={buildTransferReviewView(id)}
         failureScenario={failureScenario}
         depegHistoryPreview={depegHistoryPreview}
-        firstFoldContent={<StablecoinFirstFoldAnswer coin={coin} />}
+        sameTickerNotice={<SameTickerNotice coin={coin} />}
+        firstFoldContent={<StablecoinFirstFoldAnswer coin={coin} includePeers={false} />}
         exploreNextContent={
           <ExploreNextSection
             coin={coin}

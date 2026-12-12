@@ -7,7 +7,7 @@ import type { ReactNode, Ref, RefObject } from "react";
 import { ChartPie, Droplet, Flag, HeartPulse, Hourglass, Scale, Sparkles, Unlink } from "lucide-react";
 import { AiSummary } from "@/components/ai-summary/ai-summary";
 import { BackToSource } from "@/components/back-to-source";
-import { NoticeStack, placeCoinNotices } from "@/components/coin-notice";
+import { NoticeStack, placeCoinNotices, ScopedDeadlineLink } from "@/components/coin-notice";
 import { LongformScrollspyNav } from "@/components/longform-scrollspy-nav";
 import { OpsStatusChip } from "@/components/ops-status-chip";
 import { SafetyPublicationNotice } from "@/components/safety-scores/publication-notice";
@@ -17,7 +17,7 @@ import { ContractDeployments } from "@/components/stablecoin-detail/contract-dep
 import { KeyLinksCard } from "@/components/stablecoin-detail/key-links-card";
 import { FrozenDataNote } from "@/components/stablecoin-detail/frozen-data-note";
 import { FrozenStateBanner } from "@/components/stablecoin-detail/frozen-state-banner";
-import { HeroCard, HeroIdentityHeader } from "@/components/stablecoin-detail/hero-card";
+import { HeroCard, HeroCaseStudyCallout, HeroIdentityHeader } from "@/components/stablecoin-detail/hero-card";
 import { MobileStickySummary } from "@/components/stablecoin-detail/mobile-sticky-summary";
 import { ListingStateBanner } from "@/components/stablecoin-detail/listing-state-banner";
 import { ParentVariantsCard } from "@/components/stablecoin-detail/parent-variants-card";
@@ -53,7 +53,7 @@ import { useHydrated } from "@/hooks/use-hydrated";
 import type { StablecoinDetailViewModel } from "@/hooks/use-stablecoin-detail-view-model";
 import { useUtcDayNowMs } from "@/hooks/use-utc-day-clock";
 import { formatLiveCardAsOf } from "@/lib/stablecoin-detail-hero-metrics";
-import { alignAnchorAfterHydration, revealAnchorId, revealDeferredSectionsThroughAnchor } from "@/lib/anchor-reveal";
+import { alignAnchorAfterHydration, revealDeferredSectionsThroughAnchor } from "@/lib/anchor-reveal";
 import { cn } from "@/lib/utils";
 import { formatElapsedSeconds } from "@shared/lib/format";
 import { scoreToGrade } from "@shared/lib/report-card-core";
@@ -95,7 +95,8 @@ interface DetailContentProps {
   depegHistoryPreview: ReactNode;
   exploreNextContent: ReactNode;
   feedbackOpen: boolean;
-  /** Server-rendered first-fold copy placed under the identity header. */
+  sameTickerNotice?: ReactNode;
+  /** Server-rendered safety answer, after the current evidence. */
   firstFoldContent?: ReactNode;
   /** The page heading; the visible identity title is the page's only h1. */
   heading?: string;
@@ -277,18 +278,16 @@ function DetailSecondaryOpsChip({
 
 function DetailIdentity({
   safetyEvidence,
-  firstFoldContent,
+  sectionPicker,
   heading,
   heroModel,
-  heroRef,
   onOpenFeedback,
   viewModel,
 }: {
   safetyEvidence: ReturnType<typeof useSafetyScoreFreshness>;
-  firstFoldContent: ReactNode;
+  sectionPicker: ReactNode;
   heading?: string;
   heroModel: ReadyDetailViewModel["hero"];
-  heroRef: RefObject<HTMLDivElement | null>;
   onOpenFeedback: () => void;
   viewModel: ReadyDetailViewModel;
 }) {
@@ -316,7 +315,8 @@ function DetailIdentity({
         gradeRead={viewModel.gradeRead}
         updatedAtMs={snapshot.updatedAtMs}
         dailySnapshot={snapshot.dailySnapshot}
-        hasSummary={Boolean(viewModel.summary)}
+        liveAsOf={formatLiveCardAsOf(viewModel.reportCardsResponse?.updatedAt)}
+        sectionPicker={sectionPicker}
         opsStatusSlot={
           <DetailSecondaryOpsChip
             queries={secondaryQueries}
@@ -325,15 +325,6 @@ function DetailIdentity({
             onRetry={viewModel.handleRetryAll}
           />
         }
-      />
-      {firstFoldContent}
-      <MobileStickySummary
-        coin={viewModel.coin}
-        coinData={viewModel.coinData}
-        pegRef={viewModel.pegRef}
-        logoSrc={viewModel.logoSrc}
-        reportCard={viewModel.reportCard ?? null}
-        observeTarget={heroRef}
       />
     </>
   );
@@ -361,26 +352,34 @@ function hasContextZoneContent(viewModel: ReadyDetailViewModel, hasVariantCard: 
 }
 
 function DetailNavigation({
-  contextHasContent,
-  hasFailureScenario,
+  sections,
+  heroRef,
+  jumpRef,
   onActiveChange,
   onBeforeAlign,
   viewModel,
 }: {
-  contextHasContent: boolean;
-  hasFailureScenario: boolean;
+  sections: readonly { id: string; label: string; icon: typeof Scale }[];
+  heroRef: RefObject<HTMLDivElement | null>;
+  jumpRef: RefObject<((id: string) => void) | null>;
   onActiveChange: (id: string) => void;
   onBeforeAlign: (sectionId: string) => void;
   viewModel: ReadyDetailViewModel;
 }) {
   return (
     <LongformScrollspyNav
-      sections={DETAIL_SECTIONS.filter((section) => {
-        if (section.id === "activity") return viewModel.hasYieldSection || viewModel.hasBlacklist;
-        if (section.id === "context") return contextHasContent;
-        if (section.id === "how-it-breaks") return hasFailureScenario;
-        return true;
-      }).map((section) => (section.id === "activity" ? { ...section, label: activityZoneLabel(viewModel) } : section))}
+      sections={sections}
+      jumpRef={jumpRef}
+      summarySlot={
+        <MobileStickySummary
+          coin={viewModel.coin}
+          coinData={viewModel.coinData}
+          pegRef={viewModel.pegRef}
+          logoSrc={viewModel.logoSrc}
+          reportCard={viewModel.reportCard ?? null}
+          observeTarget={heroRef}
+        />
+      }
       navAriaLabel="Stablecoin detail section navigation"
       emphasis="pill-tabs"
       onActiveChange={onActiveChange}
@@ -491,14 +490,7 @@ function RailEvidenceIndexRow({ row, active = false }: { row: EvidenceIndexRow; 
         onClick={(event) => {
           event.preventDefault();
           window.history.pushState(null, "", `#${row.anchorId}`);
-          alignAnchorAfterHydration(row.anchorId);
-          // Keyboard and screen-reader users continue from the module, not the rail.
-          const target = revealAnchorId(row.anchorId);
-          const headingId = target?.getAttribute("aria-labelledby");
-          const focusTarget = (headingId ? document.getElementById(headingId) : null) ?? target;
-          if (!focusTarget) return;
-          if (!focusTarget.hasAttribute("tabindex")) focusTarget.tabIndex = -1;
-          focusTarget.focus({ preventScroll: true });
+          alignAnchorAfterHydration(row.anchorId, true, { focus: true });
         }}
         className={cn(
           "pharos-focus-ring group -mx-2 flex min-h-9 flex-wrap items-center gap-x-3 gap-y-1 rounded-md px-2 py-1.5 text-sm transition-colors",
@@ -620,6 +612,7 @@ export function DetailContent({
   exploreNextContent,
   feedbackOpen,
   firstFoldContent = null,
+  sameTickerNotice = null,
   heading,
   heroRef,
   historyActive,
@@ -654,6 +647,7 @@ export function DetailContent({
       return alignAnchorAfterHydration(hash, true, { beforeAlign: () => prepareAnchor(hash) });
     }
   }, [prepareAnchor]);
+  const jumpRef = useRef<((id: string) => void) | null>(null);
   const heroModel = viewModel.hero;
   const safetyEvidence = useSafetyScoreFreshness(viewModel.reportCardsResponse);
   const frozenNote = viewModel.coin.status === "frozen" && viewModel.coin.frozenAt
@@ -708,6 +702,13 @@ export function DetailContent({
     () => hasContextZoneContent(viewModel, hasVariantCard),
     [viewModel, hasVariantCard],
   );
+  // Both entry points use the same mounted zones and the same alignment handler.
+  const sections = DETAIL_SECTIONS.filter((section) => {
+    if (section.id === "activity") return viewModel.hasYieldSection || viewModel.hasBlacklist;
+    if (section.id === "context") return contextHasContent;
+    if (section.id === "how-it-breaks") return failureScenario !== null;
+    return true;
+  }).map((section) => (section.id === "activity" ? { ...section, label: activityZoneLabel(viewModel) } : section));
   // Registered AI-summary claim tokens resolve against the same live values the
   // hero and report card render; pillar grades use the breakdown's scoreToGrade.
   // While the live card is pending (the prerender included), the grade reads the
@@ -736,19 +737,29 @@ export function DetailContent({
     <div ref={detailRootRef}>
       <DetailIdentity
         safetyEvidence={safetyEvidence}
-        firstFoldContent={firstFoldContent}
+        sectionPicker={
+          <select
+            aria-label="Jump to dossier section"
+            className="pharos-focus-ring min-h-11 w-24 rounded-full border border-border/70 bg-card px-2 text-sm font-medium lg:min-h-9 lg:rounded-md"
+            value=""
+            onChange={(event) => jumpRef.current?.(event.target.value)}
+          >
+            <option value="" disabled>Sections</option>
+            {sections.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+            {viewModel.coin.contracts?.length ? <option value="contracts">Contracts</option> : null}
+          </select>
+        }
         heading={heading}
         heroModel={heroModel}
-        heroRef={heroRef}
         onOpenFeedback={() => onFeedbackOpenChange(true)}
         viewModel={viewModel}
       />
-      <div className="mt-4 xl:grid xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start xl:gap-6">
+      {sameTickerNotice}
+      <div className="mt-2 sm:mt-4 xl:grid xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start xl:gap-6">
         <div className="min-w-0">
-          <div ref={heroRef} className="space-y-4">
-            {/* One lead slot above the figures, in the coin-state precedence
-                (`resolveCoinStates`): the lifecycle record, current danger
-                notices, the live depeg outlook, then paused operations. */}
+          <div ref={heroRef} className="space-y-2 sm:space-y-4">
+            {/* The identity names the leading state. Keep urgent instructions
+                expanded, then the quote, then the longer incident analysis. */}
             {frozen && viewModel.coin.obituary && viewModel.coin.frozenAt ? (
               <FrozenStateBanner
                 symbol={viewModel.coin.symbol}
@@ -759,25 +770,35 @@ export function DetailContent({
             <ListingStateBanner coin={viewModel.coin} />
             {/* A frozen coin's past danger notice follows its obituary as a muted record. */}
             <NoticeStack notices={notices.critical} archive={frozen} />
+            {frozen ? null : <NoticeStack notices={notices.paused} />}
+            {frozen ? null : <ScopedDeadlineLink notices={notices.rest} nowMs={dayNowMs} />}
+            <HeroCard model={heroModel} keyMetric={heroKeyMetric} initialRedeemability={initialRedeemability} />
             {activeDepeg ? (
               <ActiveDepegOutlook stablecoinId={viewModel.id} symbol={viewModel.coin.symbol} deviationBps={viewModel.deviationBps} />
             ) : null}
-            {frozen ? null : <NoticeStack notices={notices.paused} />}
-            <HeroCard model={heroModel} keyMetric={heroKeyMetric} initialRedeemability={initialRedeemability} />
             {/* Deadlines, standing caveats and info, then resolved history. A
                 frozen archive keeps its non-danger notices in its Risk-zone record. */}
-            {frozen ? null : <NoticeStack notices={notices.rest} />}
+            {!frozen && notices.rest.length > 0 ? (
+              <div id="holder-notices" tabIndex={-1} className={SECTION_SCROLL_MT}>
+                <NoticeStack notices={notices.rest} />
+              </div>
+            ) : null}
           </div>
-          {/* A direct child of the main column, hoisted above the editorial
-              summary so section tabs sit above the desktop fold and stay sticky
-              for the whole dossier. */}
           <DetailNavigation
-            contextHasContent={contextHasContent}
-            hasFailureScenario={failureScenario !== null}
+            sections={sections}
+            heroRef={heroRef}
+            jumpRef={jumpRef}
             onActiveChange={onActiveBannerChange}
             onBeforeAlign={prepareAnchor}
             viewModel={viewModel}
           />
+          <div className="max-w-prose text-sm leading-relaxed text-muted-foreground">
+            {viewModel.coin.oneLiner && (!viewModel.summary || viewModel.id === "usdc-circle" || viewModel.id === "usdt-tether") ? <p className="mt-3">{viewModel.coin.oneLiner}</p> : null}
+            {firstFoldContent}
+          </div>
+          {heroModel.caseStudyCallout ? (
+            <div className="mt-4"><HeroCaseStudyCallout callout={heroModel.caseStudyCallout} /></div>
+          ) : null}
           {viewModel.summary ? (
             <div className="mt-4">
               <AiSummary {...viewModel.summary} claimValues={claimValues} openNotice={openNotice} />

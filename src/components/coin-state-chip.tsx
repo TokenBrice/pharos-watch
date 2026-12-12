@@ -48,7 +48,7 @@ function describeStateSpecifics(state: CoinState): { label: string; detail: stri
         parts.push(`${formatDeviationBps(state.deviationBps)} ${state.deviationBps < 0 ? "below" : "above"} peg`);
       }
       if (state.ddrTier) {
-        parts.push(DDR_TIER_LABELS[getDdrTierVocabulary(state.ddrMethodologyVersion)][state.ddrTier].label);
+        parts.push(`Outlook · ${DDR_TIER_LABELS[getDdrTierVocabulary(state.ddrMethodologyVersion)][state.ddrTier].label}`);
       }
       return { label: COIN_STATE_LABELS.depeg, detail: parts.length > 0 ? parts.join(" · ") : null };
     }

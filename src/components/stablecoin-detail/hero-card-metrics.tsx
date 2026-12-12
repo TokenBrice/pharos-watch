@@ -320,7 +320,7 @@ export function HeroSupplyMetric({
 
   // Same inset cell as Price and Market cap: one figure, its deltas under it.
   return (
-    <div className={cn("col-span-2 min-w-0 pharos-inset px-3 py-2.5", !wide && "sm:col-span-1")}>
+    <div className={cn("col-span-2 flex min-w-0 flex-wrap items-baseline justify-between gap-x-2 pharos-inset px-3 py-2.5 sm:block", !wide && "sm:col-span-1")}>
       <p className={HERO_METRIC_LABEL_CLASS}>Supply</p>
       <p className="break-words text-lg font-bold pharos-numeric tracking-tight">
         {supply != null ? formatSupply(supply) : "—"}{" "}
@@ -446,11 +446,11 @@ function MetricChip({
   return (
     // Passive stat tile — deliberately NOT .pharos-control-pill, which is
     // reserved for interactive controls.
-    <div className="flex min-h-16 min-w-0 flex-col rounded-lg border border-border/60 bg-background/45 px-3 py-2">
+    <div className="flex min-h-16 min-w-0 flex-col rounded-lg border border-border/60 bg-background/45 px-2 py-2 sm:px-3">
       <span className="pharos-label flex h-6 min-w-0 items-center whitespace-nowrap">{label}</span>
       <span className={`text-lg font-bold leading-tight pharos-numeric ${colorClass}`}>{value}</span>
       {subValue ? (
-        <span className="mt-0.5 truncate whitespace-nowrap text-2xs text-muted-foreground" title={subValue}>
+        <span className="mt-0.5 break-words text-2xs leading-snug text-muted-foreground" title={subValue}>
           {subValue}
         </span>
       ) : null}

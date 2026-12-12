@@ -4,6 +4,7 @@ import { useEffect, useState, type RefObject } from "react";
 import { isObservedPrice } from "@shared/lib/pricing-source-policy";
 import { isClientTokenizedFundId } from "@shared/lib/stablecoins/aggregate-client-registry";
 import { StablecoinLogo } from "@/components/stablecoin-logo";
+import { SafetyGradeQualifiers } from "./hero-card-identity";
 import { SafetyGradeBadge } from "@/components/safety-scores/safety-grade-badge";
 import { formatHeroNativePrice } from "@/components/stablecoin-detail/hero-card-metrics";
 import { useIsMobile } from "@/hooks/use-is-mobile";
@@ -50,19 +51,22 @@ export function MobileStickySummary({
 
   if (!active || !visible) return null;
   return (
-    <div className="-mx-4 -mt-1.5 mb-1.5 flex items-center gap-2 border-b border-border/60 px-4 py-1.5 sm:-mt-2 sm:mb-2 lg:hidden">
+    <div className="-mx-4 -mt-1.5 mb-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 border-b border-border/60 px-4 py-1.5 sm:-mt-2 sm:mb-2 lg:hidden">
       <StablecoinLogo src={logoSrc} name={coin.name} size={20} />
       <span className="text-sm font-semibold">{coin.symbol}</span>
       <span className="ml-auto font-mono text-sm tabular-nums">
         {formatHeroNativePrice(isObservedPrice(coinData) ? coinData.price : null, coin.flags.pegCurrency ?? "USD", pegRef, 4)}
       </span>
       {reportCard && !isClientTokenizedFundId(coin.id) ? (
-        <SafetyGradeBadge
-          grade={reportCard.grade}
-          size="xs"
-          versionTopic="safetyScore"
-          versionVariant="tooltip-only"
-        />
+        <>
+          <SafetyGradeBadge
+            grade={reportCard.grade}
+            size="xs"
+            versionTopic="safetyScore"
+            versionVariant="tooltip-only"
+          />
+          <SafetyGradeQualifiers card={reportCard} className="basis-full justify-end" />
+        </>
       ) : null}
     </div>
   );

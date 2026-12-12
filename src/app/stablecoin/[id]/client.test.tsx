@@ -117,6 +117,7 @@ describe("StablecoinDetailClient", () => {
     mockReady();
     rerender(el());
     check(true);
+    expect(follows(tid("hero-card"), tid("first-fold"))).toBe(true);
   });
 
   it.each([[7_200, "current", "A"], [7_201, "current", null], [0, "held", null]] as const)(
@@ -441,6 +442,8 @@ describe("StablecoinDetailClient lead slot", () => {
     mockReady({ coin, hero: { signalRailItems: [{ key: "grade", label: "Safety Score", primary: "B+", secondary: "79/100", href: "#report-card", colorClass: "text-foreground" }] }, summary: { title: "USDC summary", text: "Fiat-backed US dollar stablecoin issued by Circle.", updatedAt: "2026-11-20" } });
     const rail = railOf(mount(coin)), safety = Array.from(qa(rail, "h2")).find((h) => h.textContent === "Safety Score")!;
     const [contracts, keyLinks, price] = [q(rail, '[data-anchor-twin="contracts"]')!, q(rail, '[aria-label="Key links"]')!, q(rail, '[data-testid="price-transparency-card"]')!];
+    const picker = role("combobox", "Jump to dossier section") as HTMLSelectElement;
+    expect(Array.from(picker.options).slice(1).map((o) => o.value)).toEqual([...navSections().map((s) => s.id), "contracts"]);
     expect([follows(tid("scrollspy"), tid("ai-summary")), follows(safety, contracts), follows(contracts, keyLinks), follows(keyLinks, price), Boolean(role("button", "Report issue"))]).toEqual([true, true, true, true, true]);
   });
 });

@@ -25,8 +25,8 @@ export const createNoopComponentMock = (name: string) => ({ [name]: () => null }
 
 export const createHeroCardMock = () => ({
   HeroCard: () => <div data-testid="hero-card" />,
-  HeroIdentityHeader: ({ opsStatusSlot }: { opsStatusSlot?: ReactNode }) => (
-    <div data-testid="hero-identity-toolbar">{opsStatusSlot}</div>
+  HeroIdentityHeader: ({ opsStatusSlot, sectionPicker }: { opsStatusSlot?: ReactNode; sectionPicker?: ReactNode }) => (
+    <div data-testid="hero-identity-toolbar">{sectionPicker}{opsStatusSlot}</div>
   ),
 });
 
