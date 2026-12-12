@@ -140,7 +140,7 @@
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-10-01",
         "observedBlock": 26095796,
-        "reviewNote": "Pinned ethereum block 26095796: symbol() = sUSDe; decimals() = 18; asset() = USDe 0x4c9edd5852cd905f086c759e8383e09bff1e68b3; owner() = 0xe8dc0fab349ea169283c48ccfd09d797e6db7c94. Canonical staking shares; the separate Ethereum OFT adapter token() returns this vault address. Supplementary escrow review by Sol curation campaign 2026-10-11 (C19SUSDe), observed 2026-10-11T00:54:51Z: Ethereum block 26160000, hash 0x2d90aeb4d9d143f85dde7c5f8f230072c6f3dcab7879cbdbf5ef9b9458470820, timestamp 2026-10-10T05:40:35Z, confirms adapter 0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2 token() = this vault, owner() = 0xe8dc0fab349ea169283c48ccfd09d797e6db7c94 and endpoint() = 0x1a44076050125825900e736c501f859c50fe728c. Vault balanceOf(adapter) = 300651242718604000000000000 raw 18-decimal shares; vault totalSupply() = 969312041424878458344856558 raw shares. Verified inherited OFTAdapter._debit locks these shares by safeTransferFrom and _credit unlocks them; independent-liability total-supply summation would double-count escrow-backed receipts. RateLimiter.amountInFlight decays with time and is not an authenticated undelivered-message balance. These point observations establish neither exhaustive escrow/receipt coverage nor any materialSupplyShare; prior route and whole-profile observation clocks remain unchanged. Supplementary 2026-11-22 adapter peer census at Ethereum block 26471602 (hash 0x721c4070de036bc8800296dd9f7bd5412f1476a968e69407bde6cc717de78c9e, 2026-11-22T15:37:59.000Z): vault totalSupply=909241392900628292095867149, adapter escrow balance=145395311047621000000000000; 16 active peered EIDs (bsc, avalanche, aptos [30108->0xa84fcc...], arbitrum, optimism, solana, mantle, base, fraxtal, xlayer, morph-l2, berachain, hyperevm, plasma, monad, tempo [30410->0x100c1237...]) and 10 unpeered EIDs (swellchain, metis, zksync, kava, scroll, manta, mode, linea, zircuit, blast). Supplementary 2026-12-06 adapter peer census at Ethereum finalized block 26573987 (hash 0x4f5ee8ad53f4c7a526df230bafbdd9d8d6690609c842f69c347e5826f52c9207, 2026-12-06T21:55:35.000Z): vault totalSupply=777960295544556873383700101, adapter escrow balance=110330669937492000000000000; confirms the same 16 active peered EIDs (including Aptos 30108->0xa84fcc40... and Solana 30168->0xb2953a74...aafe [D27Yp9iR2UAgD8BkBbWrHeK6MooSQu353NJm3SVmEvXw]), all 10 retired EVM EIDs remain unpeered (0x0), and TON EID 30343 returns 0x0. Prior route and whole-profile observation clocks remain unchanged; TON/Aptos/Tempo OFT escrow fail-closed guard remains strictly intact.",
+        "reviewNote": "Pinned ethereum block 26095796: symbol() = sUSDe; decimals() = 18; asset() = USDe 0x4c9edd5852cd905f086c759e8383e09bff1e68b3; owner() = 0xe8dc0fab349ea169283c48ccfd09d797e6db7c94. Canonical staking shares; the separate Ethereum OFT adapter token() returns this vault address. Supplementary escrow review by Sol curation campaign 2026-10-11 (C19SUSDe), observed 2026-10-11T00:54:51Z: Ethereum block 26160000, hash 0x2d90aeb4d9d143f85dde7c5f8f230072c6f3dcab7879cbdbf5ef9b9458470820, timestamp 2026-10-10T05:40:35Z, confirms adapter 0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2 token() = this vault, owner() = 0xe8dc0fab349ea169283c48ccfd09d797e6db7c94 and endpoint() = 0x1a44076050125825900e736c501f859c50fe728c. Vault balanceOf(adapter) = 300651242718604000000000000 raw 18-decimal shares; vault totalSupply() = 969312041424878458344856558 raw shares. Verified inherited OFTAdapter._debit locks these shares by safeTransferFrom and _credit unlocks them; independent-liability total-supply summation would double-count escrow-backed receipts. RateLimiter.amountInFlight decays with time and is not an authenticated undelivered-message balance. These point observations establish neither exhaustive escrow/receipt coverage nor any materialSupplyShare; prior route and whole-profile observation clocks remain unchanged. Supplementary 2026-11-22 adapter peer census at Ethereum block 26471602 (hash 0x721c4070de036bc8800296dd9f7bd5412f1476a968e69407bde6cc717de78c9e, 2026-11-22T15:37:59.000Z): vault totalSupply=909241392900628292095867149, adapter escrow balance=145395311047621000000000000; 16 active peered EIDs (bsc, avalanche, aptos [30108->0xa84fcc...], arbitrum, optimism, solana, mantle, base, fraxtal, xlayer, morph-l2, berachain, hyperevm, plasma, monad, tempo [30410->0x100c1237...]) and 10 unpeered EIDs (swellchain, metis, zksync, kava, scroll, manta, mode, linea, zircuit, blast). Supplementary 2026-12-06 adapter peer census at Ethereum finalized block 26573987 (hash 0x4f5ee8ad53f4c7a526df230bafbdd9d8d6690609c842f69c347e5826f52c9207, 2026-12-06T21:55:35.000Z): vault totalSupply=777960295544556873383700101, adapter escrow balance=110330669937492000000000000; confirms the same 16 active peered EIDs (including Aptos 30108->0xa84fcc40... and Solana 30168->0xb2953a74...aafe [D27Yp9iR2UAgD8BkBbWrHeK6MooSQu353NJm3SVmEvXw]), all 10 retired EVM EIDs remain unpeered (0x0), and TON EID 30343 returns 0x0. Prior route and whole-profile observation clocks remain unchanged; TON/Aptos/Tempo OFT escrow fail-closed guard remains strictly intact. On 2026-12-12, paired eth_getTransactionReceipt reads confirmed one Ethereum to Tempo transfer on 2026-10-22. At Ethereum block 26247614 (10:40:11Z, 0x429a014433295b1c02560780d3f3a82b934c48ebf21141b4305b28c26d459a25) the vault transferred 299940000000000000 raw shares into the adapter. PacketSent and OFTSent identify nonce 7, EIDs 30101 to 30410 and GUID 0xf03a16fbcc1b63c1f995e988ed5b1db701fd296b9f31dee0ab056c264df33c12. At Tempo block 45333454 (10:43:45Z, 0xc1a9b554ad4ee835686e71b3525239af14841b247b3b14ea81929e537366203a) the TIP-20 token minted 299940 raw units to the packet recipient. OFTReceived and PacketDelivered match the GUID and channel. The two amounts equal 0.299940 sUSDe. This proves one lock and mint, leaving historical issuer exclusivity and the remaining stock unresolved.",
         "sources": [
           {
             "label": "Ethena key addresses",
@@ -165,6 +165,22 @@
           {
             "label": "Pinned Ethereum adapter and vault reads at block 26160000, observed 2026-10-11T00:54:51Z",
             "url": "https://api-ethereum-mainnet-erigon.n.dwellir.com"
+          },
+          {
+            "label": "Ethereum sUSDe lock at block 26247614",
+            "url": "https://etherscan.io/tx/0x5d6aa8e935b7410e426b3c46afa6fe7d0ebb1c36e794694ec575155884ae5d1f"
+          },
+          {
+            "label": "Tempo sUSDe mint at block 45333454",
+            "url": "https://explore.tempo.xyz/tx/0x8b69303448b14c07479aae52f3e3141b4ff420d28b325dcf622bdb7c386e8a37"
+          },
+          {
+            "label": "Tempo mainnet receipt RPC, observed 2026-12-12T11:37:12Z",
+            "url": "https://rpc.tempo.xyz"
+          },
+          {
+            "label": "Ethereum mainnet lock receipt RPC, observed 2026-12-12T11:37:11Z",
+            "url": "https://ethereum-rpc.publicnode.com"
           }
         ]
       },
@@ -1410,7 +1426,7 @@
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-12-06",
         "observedBlock": 8394266200,
-        "reviewNote": "Aptos resources pinned to ledger version 8394266200 (2026-12-06T22:14:31.848Z) confirm Staked USDe (symbol=sUSDe, decimals=6, ConcurrentSupply=320,253.331192 sUSDe) owned by LayerZero V2 OFT object 0xa84fcc405fa7e5415f02f50167aac3d4ec2947187aabb9087f6b16d31c8715e5 (oft_fa::OftImpl with mint_ref/burn_ref, oft_store::OftStore shared_decimals=6, oapp_store::OAppStore, and LayerZero V2 endpoint 0xe1dc2a62b445403bea0dbd73df8cee03b3ead0a06b003e72e401c030a810a133::contract_identity::SignerCreated). Ethereum StakedUSDeOFTAdapter at block 26573987 confirms peers(30108)=0xa84fcc405fa7e5415f02f50167aac3d4ec2947187aabb9087f6b16d31c8715e5. OFT ObjectCore owner, OAppStore admin and delegate all resolve to 0x84c7ac376914733149586b28acf837f3ef20eee7fe8e28a19e1a135ffca676b9, a 4-of-9 Aptos native 0x1::multisig_account::MultisigAccount (authentication_key=0x0). observedBlock records the Aptos ledger version. Aptos ULN DVN archive history (KelpDAO exclusion), signer custody independence, non-EVM incident screening, and full OFT escrow reconciliation remain unresolved.",
+        "reviewNote": "Aptos resources pinned to ledger version 8394266200 (2026-12-06T22:14:31.848Z) confirm Staked USDe (symbol=sUSDe, decimals=6, ConcurrentSupply=320,253.331192 sUSDe) owned by LayerZero V2 OFT object 0xa84fcc405fa7e5415f02f50167aac3d4ec2947187aabb9087f6b16d31c8715e5 (oft_fa::OftImpl with mint_ref/burn_ref, oft_store::OftStore shared_decimals=6, oapp_store::OAppStore, and LayerZero V2 endpoint_v2_common marker 0xe1dc2a62b445403bea0dbd73df8cee03b3ead0a06b003e72e401c030a810a133::contract_identity::SignerCreated). Ethereum StakedUSDeOFTAdapter at block 26573987 confirms peers(30108)=0xa84fcc405fa7e5415f02f50167aac3d4ec2947187aabb9087f6b16d31c8715e5. OFT ObjectCore owner, OAppStore admin and delegate all resolve to 0x84c7ac376914733149586b28acf837f3ef20eee7fe8e28a19e1a135ffca676b9, a 4-of-9 Aptos native 0x1::multisig_account::MultisigAccount (authentication_key=0x0). observedBlock records the Aptos ledger version. Aptos ULN DVN archive history (KelpDAO exclusion), signer custody independence, non-EVM incident screening, and full OFT escrow reconciliation remain unresolved. On 2026-12-12 at Aptos version 8475694986 (11:33:51Z, 0x9cc688494d6bbf217bcbd6522a285a26a8d0ce0618201262978a281c908a6d85), the OFT package names endpoint_v2 at 0xe60045e20fc2c99e869c1c34a65b9291c020cd12a0d37a00a53ac1348af4f43c. Both the OAppStore table and oft::get_peer(30101) identify Ethereum adapter 0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2, which names this OFT at Ethereum block 26613881 (11:33:47Z, 0x1e7c62e8a8b087e9ac437afc7fb1f18dda791715278a46023a26f2d5a884de96). A 2026-12-10 burn reduced ConcurrentSupply from 319837079093 to 319538008259 raw units between versions 8449534632 and 8449534633 (14:22:27Z, 0x63c8e79a0bc6a5fefc002b4341d53e5f60ee8c1d9abf8b562fe346b1a6589fd1). The OFT and endpoint emitted OftSent and PacketSent for nonce 1590 to Ethereum, GUID 0xb2bc67535930a79271428a445802240acc1253b6f15b1f9f31849214183e2be9. Ethereum block 26600372 (14:23:23Z, 0x21a2bbd2f0d652764c93216b932cc4fa599923a0e3c7351cff8147e97bfd0c0e) records PacketDelivered, OFTReceived and a transfer of 299070834000000000000 raw shares from the adapter to the same recipient. This links one 299.070834 sUSDe burn to an escrow release. It establishes no total liability or pending amount.",
         "sources": [
           {
             "label": "Ethena key addresses",
@@ -1435,6 +1451,26 @@
           {
             "label": "Ethereum pinned StakedUSDeOFTAdapter Aptos peer(30108) read (block 26573987)",
             "url": "https://eth-mainnet.g.alchemy.com/v2/"
+          },
+          {
+            "label": "LayerZero V2 endpoint deployments",
+            "url": "https://metadata.layerzero-api.com/v1/metadata/deployments"
+          },
+          {
+            "label": "Aptos mainnet OFT resources and peer table at version 8475694986, reviewed 2026-12-12",
+            "url": "https://api.mainnet.aptoslabs.com/v1"
+          },
+          {
+            "label": "Aptos sUSDe burn and consecutive supply reads at versions 8449534632 and 8449534633, observed 2026-12-12T11:37:38Z to 11:37:50Z",
+            "url": "https://api.mainnet.aptoslabs.com/v1/transactions/by_hash/0x13dbd3d1957306772a8c65e595d6d0526e929bc679908c566b5f18ab32a5117d"
+          },
+          {
+            "label": "Ethereum adapter release at block 26600372",
+            "url": "https://etherscan.io/tx/0x66a8c3162106fb2c29320b414bda7e4501986e871728d39276308a4e04ba1e40"
+          },
+          {
+            "label": "Ethereum receipt and peer reads on 2026-12-12 at 11:37:37Z and 11:36:41Z",
+            "url": "https://ethereum-rpc.publicnode.com"
           }
         ],
         "controllerChain": "aptos",

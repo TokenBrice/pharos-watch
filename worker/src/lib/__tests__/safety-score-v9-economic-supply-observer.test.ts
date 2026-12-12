@@ -24,8 +24,6 @@ import { DWELLIR_NATIVE_ENDPOINTS } from "@shared/lib/dwellir-native-endpoints";
 
 import { uint256 as word, addressWord } from "./safety-score-v9-supply-observation.test-support";
 import { expectRecentPinRouting } from "../../test-helpers/recent-pin-routing";
-const unavailable = { status: "rejected", rejectionCode: "deployment-state-unavailable" };
-const unreconciled = { status: "rejected", rejectionCode: "packet-reconciliation-failed" };
 const CLOCK = 1790850000;
 const HASH: `0x${string}` = `0x${"a".repeat(64)}`;
 const BASE_FINALITY_MARGIN_SEC = V9_CANDIDATE_POLICY_V1.policy.semantic.supplyAttribution.finalityMarginSecByChainId.base!;
@@ -35,6 +33,11 @@ const MINT = "So11111111111111111111111111111111111111112";
 const apiSource = (sourceId: string) => ({ sourceId, url: `https://issuer.example/${sourceId}`, amountPath: ["data", "amount"], observedAtPath: ["data", "observedAt"], generationPath: ["data", "generation"] });
 const apiBody = (amount: unknown = "1", observedAt: unknown = CLOCK - 60) => ({ data: { amount, observedAt, generation: "issuer-snapshot" } });
 const account = (supply = "100000000") => ({ context: { slot: 100 }, value: { owner: OWNER, data: { parsed: { type: "mint", info: { supply, decimals: 6 } } } } });
+const unavailable = (failedRouteId?: string) => ({
+  status: "rejected", rejectionCode: "deployment-state-unavailable", ...(failedRouteId === undefined ? {} : { failedRouteId }),
+});
+const reconciliationFailed = { status: "rejected", rejectionCode: "packet-reconciliation-failed" };
+const inventoryUnavailable = { status: "rejected", rejectionCode: "route-inventory-unavailable", failedRouteId: null };
 const diagnosticFixture = (detail: Partial<SupplyAttributionAttemptDiagnostic>): SupplyAttributionAttemptDiagnostic => ({
   observer: "economic-deployment", sourceId: "alpha", laneId: null, chainId: null, providerOrigin: null,
   method: "partition-attempt", phase: "observation-rejected", beforeCursor: null, afterCursor: null,
@@ -347,9 +350,7 @@ describe("reviewed economic supply observation", () => {
       calls.map(call => ({ label: call.label, success: call.label !== second.deploymentKey,
         returnData: word(call.label.endsWith(":decimals") ? 6n : 100000000n) })),
     );
-    expect(await f.run()).toEqual({
-      ...unavailable, failedRouteId: second.deploymentKey,
-    });
+    expect(await f.run()).toEqual(unavailable(second.deploymentKey));
     expect(rpc.multicall).toHaveBeenCalledTimes(1);
   });
 
@@ -366,13 +367,13 @@ describe("reviewed economic supply observation", () => {
 
   it.each([CLOCK - 1, NaN, CLOCK + 0.5])("rejects an inadmissible capture clock %s", async scoringClockSec => {
     const f = fixture();
-    expect(await f.run(undefined, scoringClockSec)).toMatchObject(unreconciled);
+    expect(await f.run(undefined, scoringClockSec)).toMatchObject(reconciliationFailed);
   });
 
   it("fails closed when a reviewed deployment observer throws", async () => {
     const f = fixture();
     rpc.blockNumber.mockRejectedValue(new Error("RPC unavailable"));
-    expect(await f.run()).toEqual({ ...unavailable, failedRouteId: f.plan.deployments[0]!.deploymentKey });
+    expect(await f.run()).toEqual(unavailable(f.plan.deployments[0]!.deploymentKey));
   });
 
   it.each(["hash", "timestamp", "missing"])("rejects a changed %s on the pinned block recheck", async change => {
@@ -384,16 +385,16 @@ describe("reviewed economic supply observation", () => {
   it.each(["malformed", "oversized", "wrong decimals", "failed call"])("fails closed on %s EVM results", async failure => {
     const f = fixture();
     rpc.multicall.mockResolvedValue([{ label: "supply", success: failure !== "failed call", returnData: failure === "malformed" ? "0xzz" : failure === "oversized" ? `0x${"1".repeat(66)}` : word(100000000n) }, { label: "decimals", success: true, returnData: word(failure === "wrong decimals" ? 18n : 6n) }]);
-    expect(await f.run()).toEqual({ ...unavailable, failedRouteId: f.plan.deployments[0]!.deploymentKey });
+    expect(await f.run()).toEqual(unavailable(f.plan.deployments[0]!.deploymentKey));
   });
 
   it("rejects unavailable safe heads, missing aggregate clocks and unreviewed assets", async () => {
     const f = fixture();
     rpc.blockNumber.mockResolvedValue(1);
-    expect(await f.run()).toMatchObject(unavailable);
+    expect(await f.run()).toMatchObject(unavailable());
     f.fixedInput.aggregateCirculatingById.alpha!.observedAtSec = null;
-    expect(await f.run()).toEqual({ ...unreconciled, failedRouteId: null });
-    expect(await observeReviewedEconomicDeploymentPartitionAttempt({ ...f, assetId: "unreviewed" })).toEqual({ status: "rejected", rejectionCode: "route-inventory-unavailable", failedRouteId: null });
+    expect(await f.run()).toEqual({ status: "rejected", rejectionCode: "packet-reconciliation-failed", failedRouteId: null });
+    expect(await observeReviewedEconomicDeploymentPartitionAttempt({ ...f, assetId: "unreviewed" })).toEqual(inventoryUnavailable);
   });
 
   function apiFixture() {
@@ -463,7 +464,7 @@ describe("reviewed economic supply observation", () => {
   it.each(["1e3", "-1", "0", "9".repeat(400)])("rejects invalid reviewed API amount %s", async amount => {
     const f = apiFixture();
     vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify(apiBody(amount))));
-    expect(await f.run()).toMatchObject(unreconciled);
+    expect(await f.run()).toMatchObject(reconciliationFailed);
   });
 
   it.each([undefined, CLOCK - 86400, CLOCK + 1])("rejects missing, stale or future API observation time %s", async time => {
@@ -504,7 +505,7 @@ describe("reviewed economic supply observation", () => {
     const f = apiFixture();
     const cancel = vi.fn(), response = new Response(new ReadableStream({ cancel }), { status: 503 });
     const text = vi.spyOn(response, "text"); vi.mocked(fetch).mockResolvedValue(response);
-    expect(await f.run()).toMatchObject(unreconciled);
+    expect(await f.run()).toMatchObject(reconciliationFailed);
     expect(cancel).toHaveBeenCalledOnce(); expect(text).not.toHaveBeenCalled();
   });
 
@@ -567,8 +568,7 @@ describe("reviewed economic supply observation", () => {
       { chainRpcs: f.chainRpcs, signal: undefined, minTimestampSec: freshnessClock - maxAgeSec });
     expect(result.status).toBe(verdict);
     if (verdict === "accepted") return;
-    expect(result).toEqual({ ...unavailable,
-      failedRouteId: "anchor:ethereum:capture-freshness-window-insufficient" });
+    expect(result).toEqual(unavailable("anchor:ethereum:capture-freshness-window-insufficient"));
     expect(onDiagnostic.mock.calls).toEqual([[diagnosticFixture({ chainId: "ethereum",
       phase: "pinning", method: "capture-window", failurePredicate: "capture-freshness-window-insufficient",
       pinObservedAtSec: CLOCK - age, operands: { freshnessClock, maxAgeSec } })]]);
@@ -580,7 +580,7 @@ describe("reviewed economic supply observation", () => {
     f.plan.liabilityInFlightSource = f.plan.escrows[0]!.inFlightSource;
     f.plan.escrows = []; f.plan.accountingFamily = "independent-liability";
     expect(await observeReviewedEconomicDeploymentPartitionAttempt({ ...f, onDiagnostic }))
-      .toEqual({ status: "rejected", rejectionCode: "route-inventory-unavailable", failedRouteId: null });
+      .toEqual(inventoryUnavailable);
     expect(onDiagnostic.mock.calls).toEqual([[diagnosticFixture({ failurePredicate: "route-inventory-unavailable" })]]);
     expect(rpc.blockNumber).not.toHaveBeenCalled();
     expect(rpc.batch).not.toHaveBeenCalled();
@@ -607,7 +607,7 @@ describe("reviewed economic supply observation", () => {
       failure === "missing" ? null : calls[0]!.method === "eth_getCode" ?
         [failure === "code" ? "0x6001" : "0x6000", word(failure === "count" ? 2n : 1n)] :
         [word(0n), word(1000000n)]);
-    expect(await f.run()).toMatchObject({ ...unavailable, failedRouteId: failure === "finalized head unavailable" ? f.plan.deployments[0]!.deploymentKey : "bridge" });
+    expect(await f.run()).toMatchObject(unavailable(failure === "finalized head unavailable" ? f.plan.deployments[0]!.deploymentKey : "bridge"));
   });
 
   it("admits an empty pending queue only after a successful authenticated zero-count read", async () => {
@@ -621,12 +621,12 @@ describe("reviewed economic supply observation", () => {
     expect(result.attribution.unattributedSupplyUsd).toBe(0);
     expect(result.attribution.inFlight[0]!.amount).toBe("0");
     rpc.batch.mockResolvedValue(null);
-    expect(await f.run()).toMatchObject(unavailable);
+    expect(await f.run()).toMatchObject(unavailable());
   });
 
   it("does not turn escrow surplus into pending supply", async () => {
     const f = pendingFixture(0n), onDiagnostic = vi.fn();
-    expect(await observeReviewedEconomicDeploymentPartitionAttempt({ ...f, onDiagnostic })).toMatchObject(unreconciled);
+    expect(await observeReviewedEconomicDeploymentPartitionAttempt({ ...f, onDiagnostic })).toMatchObject(reconciliationFailed);
     expect(onDiagnostic).toHaveBeenCalledWith(expect.objectContaining({ failurePredicate: "escrow-represented-equals-backing", laneId: "bridge", hardEvidenceFailure: true, operands: { representedNumerator: "19000000", representedDenominator: "1000000", backingNumerator: "20000000", backingDenominator: "1000000", pendingNumerator: "0", pendingDenominator: "1000000" } }));
   });
 
@@ -658,10 +658,7 @@ describe("reviewed economic supply observation", () => {
     vi.mocked(fetch).mockImplementation(async url => String(url).endsWith(`/${failure}`)
       ? new Response("{}", { status: 503 })
       : new Response(JSON.stringify(apiBody("19000000"))));
-    expect(await f.run()).toEqual({
-      ...unavailable,
-      failedRouteId: failure === "receipt" ? escrow.receiptDeploymentKeys[0] : escrow.id,
-    });
+    expect(await f.run()).toEqual(unavailable(failure === "receipt" ? escrow.receiptDeploymentKeys[0] : escrow.id));
   });
 
   function oftFixture(liability = false) {
@@ -737,9 +734,7 @@ describe("reviewed economic supply observation", () => {
   it("rejects an unavailable finalized OFT head without reading a synthetic zero holding", async () => {
     const f = oftFixture();
     mockMissingFinalizedHead();
-    expect(await f.run()).toEqual({
-      ...unavailable, failedRouteId: f.plan.deployments[0]!.deploymentKey,
-    });
+    expect(await f.run()).toEqual(unavailable(f.plan.deployments[0]!.deploymentKey));
     expect(rpc.multicall).not.toHaveBeenCalled();
   });
 
@@ -766,9 +761,7 @@ describe("reviewed economic supply observation", () => {
         return results[index];
       });
     });
-    expect(await observeReviewedEconomicDeploymentPartitionAttempt({ ...f, onDiagnostic })).toEqual({
-      ...unavailable, failedRouteId: "in-flight:bridge:history-incomplete",
-    });
+    expect(await observeReviewedEconomicDeploymentPartitionAttempt({ ...f, onDiagnostic })).toEqual(unavailable("in-flight:bridge:history-incomplete"));
     expect(onDiagnostic.mock.calls.every(([diagnostic]) => !diagnostic.hardEvidenceFailure)).toBe(true);
     expect(rpc.multicall).toHaveBeenCalled();
     expect(fetch).toHaveBeenCalledTimes(8);
@@ -777,10 +770,8 @@ describe("reviewed economic supply observation", () => {
   it.each([false, true])("fails closed on unauthenticated OFT runtime for liability=%s", async liability => {
     const f = oftFixture(liability), onDiagnostic = vi.fn(), onPhase = vi.fn();
     rpc.batch.mockResolvedValue(["0x6001"]);
-    expect(await observeReviewedEconomicDeploymentPartitionAttempt({ ...f, onDiagnostic, onPhase })).toEqual({
-      ...unavailable,
-      failedRouteId: liability ? "in-flight:liability:runtime-mismatch" : "in-flight:bridge:runtime-mismatch",
-    });
+    expect(await observeReviewedEconomicDeploymentPartitionAttempt({ ...f, onDiagnostic, onPhase }))
+      .toEqual(unavailable(`in-flight:${liability ? "liability" : "bridge"}:runtime-mismatch`));
     const context = { observer: "layerzero-oft" as const, sourceId: "oft", chainId: "ethereum",
       pinObservedAtSec: CLOCK - 60, finalizedLagBlocks: 0,
       operands: { pinNumber: 100, finalizedNumber: 100, finalizedObservedAtSec: CLOCK - 60 } };
@@ -831,7 +822,7 @@ describe("reviewed economic supply observation", () => {
   it.each([false, true])("rejects an unavailable finalized CCIP head for liability=%s without assuming no pending messages", async liability => {
     const f = ccipFixture(liability);
     mockMissingFinalizedHead();
-    expect(await f.run()).toEqual({ ...unavailable, failedRouteId: f.plan.deployments[0]!.deploymentKey });
+    expect(await f.run()).toEqual(unavailable(f.plan.deployments[0]!.deploymentKey));
     expect(rpc.multicall).not.toHaveBeenCalled();
   });
 
@@ -880,7 +871,7 @@ describe("reviewed economic supply observation", () => {
     f.fixedInput.chainCirculatingById.alpha!.ethereum!.current = 80;
     expect(await f.run()).toMatchObject({ status: "accepted", attribution: { unattributedSupplyUsd: 20 } });
     f.fixedInput.chainCirculatingById.alpha!.base = { ...f.fixedInput.chainCirculatingById.alpha!.ethereum!, current: 1 };
-    expect(await f.run()).toEqual({ ...unreconciled, failedRouteId: "provider:base" });
+    expect(await f.run()).toEqual({ status: "rejected", rejectionCode: "packet-reconciliation-failed", failedRouteId: "provider:base" });
   });
 
   it.each([["Ethereum", "ethereum"], ["Fraxtal", "fraxtal"]])("reconciles the provider label %s with canonical deployment identity", async (label, chainId) => {
@@ -894,14 +885,14 @@ describe("reviewed economic supply observation", () => {
       deployments: [expect.objectContaining({ chainId, currentSupplyUsd: 100 })],
     } });
     f.fixedInput.chainCirculatingById.alpha![label]!.current = 90;
-    expect(await f.run()).toEqual({ ...unreconciled, failedRouteId: `provider:${label}` });
+    expect(await f.run()).toEqual({ status: "rejected", rejectionCode: "packet-reconciliation-failed", failedRouteId: `provider:${label}` });
   });
   it("sums provider aliases before comparing their conserved economic allocation", async () => {
     const f = fixture(), template = { current: 60, circulatingPrevDay: 0, circulatingPrevWeek: 0, circulatingPrevMonth: 0 };
     f.fixedInput.chainCirculatingById = { alpha: { Ethereum: template, ethereum: { ...template, current: 40 } } };
     expect(await f.run()).toMatchObject({ status: "accepted", attribution: { deployments: [expect.objectContaining({ currentSupplyUsd: 100 })] } });
     f.fixedInput.chainCirculatingById.alpha!.ethereum!.current = 30;
-    expect(await f.run()).toMatchObject(unreconciled);
+    expect(await f.run()).toMatchObject(reconciliationFailed);
   });
 
   it("propagates cancellation instead of manufacturing a rejection packet", async () => {
@@ -923,7 +914,7 @@ describe("finalized Solana mint observations", () => {
     expect(await observeEconomicSolanaMint({ address: MINT, decimals: 6, clockSec: CLOCK, requireExactContextSlot: true })).toBeNull();
     const f = fixture(), row = f.plan.deployments[0]!;
     Object.assign(row, { deploymentKey: `solana:${MINT}`, chainId: "solana", address: MINT, read: { kind: "solana-mint", programOwner: OWNER } });
-    expect(await f.run()).toMatchObject({ ...unavailable, failedRouteId: row.deploymentKey });
+    expect(await f.run()).toMatchObject(unavailable(row.deploymentKey));
   });
   it("includes the Solana read in the conserved reviewed partition", async () => {
     const f = fixture(); const row = f.plan.deployments[0]!;
@@ -1076,7 +1067,7 @@ describe("identity-bound non-EVM economic supply", () => {
   });
   it.each(["aptos", "ton"] as const)("rejects %s wrong metadata, missing chronology and decimals", async chainId => {
     for (const failure of ["identity", "pin", "timestamp", "decimals"]) {
-      expect(await nonEvmFixture(chainId, failure).run()).toMatchObject(unavailable);
+      expect(await nonEvmFixture(chainId, failure).run()).toMatchObject(unavailable());
     }
   });
   it("rejects Move plan metadata and ledger-chain mismatches before observation", () => {
@@ -1244,7 +1235,7 @@ describe("nonce-authenticated Curve LayerZero pending history", () => {
     addDeployment(f.plan, "base");
     f.plan.liabilityInFlightSource = history.input.source;
     expect(await observeReviewedEconomicDeploymentPartitionAttempt({ ...f, onDiagnostic }))
-      .toEqual({ status: "rejected", rejectionCode: "route-inventory-unavailable", failedRouteId: null });
+      .toEqual(inventoryUnavailable);
     expect(onDiagnostic.mock.calls).toEqual([[diagnosticFixture({ failurePredicate: "route-inventory-unavailable" })]]);
     expect(rpc.blockNumber).not.toHaveBeenCalled();
     expect(rpc.multicall).not.toHaveBeenCalled();
@@ -1253,112 +1244,118 @@ describe("nonce-authenticated Curve LayerZero pending history", () => {
 
 describe("sUSDe diagnostic escrow observation", () => {
   const adapter = "0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2";
-  const tempoOft = "0x100c123770be9015321a9fcfa4ae3e77dcb2cf1a";
-  const tempoToken = "0x20c000000000000000000000bd95bfb69fbe6ce3";
-  const aptosOft = "0xa84fcc405fa7e5415f02f50167aac3d4ec2947187aabb9087f6b16d31c8715e5";
-  const unit = 10n ** 18n;
+  const tempo = "0x100c123770be9015321a9fcfa4ae3e77dcb2cf1a";
+  const tip20 = "0x20c000000000000000000000bd95bfb69fbe6ce3";
+  const oft = "0xa84fcc405fa7e5415f02f50167aac3d4ec2947187aabb9087f6b16d31c8715e5";
+  const unit = 10n ** 18n, delta = String(2n * unit + 1n);
+  const peer = addressWord(adapter);
 
   function setup(escrow = 25n * unit + 1n) {
     const contracts = ACTIVE_META_BY_ID.get("susde-ethena")!.contracts!;
+    const address = (chain: string) => contracts.find(d => d.chain === chain)!.address;
     const observations: SafetyScoreV9TransferMaterialityObservation[] = contracts.map(({ chain, address, decimals }) => ({
       deploymentKey: `${chain}:${address}`, blockNumber: "100", observedAtSec: CLOCK - 60, status: "accepted", decimals,
-      ...(/^0x[0-9a-f]{40}$/.test(address) ? { blockHash: HASH } : {}),
-      rawTokenUnits: (chain === "ethereum" ? 100n * unit : chain === "xlayer" ? 0n : 10n ** BigInt(decimals!)).toString(),
+      blockHash: address.length === 42 ? HASH : undefined,
+      rawTokenUnits: String(chain === "ethereum" ? 100n * unit : chain === "xlayer" ? 0n : 10n ** BigInt(decimals!)),
     }));
-    const signals = { tempoRole: 1n, tempoHubPeer: tempoOft, aptosHubPeer: aptosOft };
+    const signals = { role: 1n, tempo, oft, table: peer, baseEid: 30184 };
     vi.spyOn(chainObservation, "fetchTonJettonSupply").mockResolvedValue({
       rawSupply: 800000000000n, decimals: 6, blockTimestampSec: CLOCK - 60, masterchainSeqno: 100,
-      blockHash: "masterchain-hash", responseSha256: "b".repeat(64),
+      blockHash: HASH, responseSha256: "b".repeat(64),
     });
     vi.spyOn(chainObservation, "fetchMoveFungibleAssetSupply").mockResolvedValue({
       rawSupply: 319538008259n, decimals: 6, ledgerVersion: "500", ledgerTimestampSec: CLOCK - 60,
-      metadataAddress: contracts.find(d => d.chain === "aptos")!.address, responseSha256: "a".repeat(64),
+      metadataAddress: address("aptos"), responseSha256: "a".repeat(64),
     });
-    rpc.multicall.mockImplementation(async (chain, calls) =>
-      calls.map(({ target, label, callData }) => {
-        let value: bigint;
-        switch (callData.slice(0, 10)) {
-          case "0x18160ddd": value = chain === "ethereum" ? 100n * unit : 5876462n; break;
-          case "0x313ce567": value = chain === "tempo" ? 6n : 18n; break;
-          case "0x70a08231":
-            expect(callData.slice(-40)).toBe(adapter.slice(2));
-            value = escrow;
-            break;
-          case "0xfc0c546a":
-            value = BigInt(chain === "ethereum" ? contracts.find(d => d.chain === "ethereum")!.address :
-              chain === "tempo" ? tempoToken : adapter);
-            break;
-          case "0x5e280f11": value = BigInt("0x1a44076050125825900e736c501f859c50fe728c"); break;
-          case "0x857749b0": value = 6n; break;
-          case "0xac4ab3fb":
-            expect(target).toBe(tempoToken);
-            expect(callData.slice(34, 74)).toBe(tempoOft.slice(2));
-            value = signals.tempoRole;
-            break;
-          case "0xbb0b6a53": {
-            const eid = Number(BigInt("0x" + callData.slice(10)));
-            value = eid === 30108 ? BigInt(signals.aptosHubPeer) : eid === 30410 ? BigInt(signals.tempoHubPeer)
-              : eid === 30343 || eid === 30151 ? 0n : BigInt(adapter);
-            break;
-          }
-          default: throw new Error("Unexpected sUSDe observation");
+    const deps = [
+      { package_name: "endpoint_v2", account: "0xe60045e20fc2c99e869c1c34a65b9291c020cd12a0d37a00a53ac1348af4f43c" },
+      { package_name: "endpoint_v2_common", account: "0xe1dc2a62b445403bea0dbd73df8cee03b3ead0a06b003e72e401c030a810a133" },
+    ];
+    vi.mocked(fetch).mockImplementation(async (url, init) => {
+      const path = String(url);
+      if (path.endsWith("/500?with_transactions=false")) return Response.json({
+        block_hash: HASH, last_version: "500", block_timestamp: String((CLOCK - 60) * 1e6),
+      });
+      expect(path).toMatch(/\?ledger_version=500$/);
+      if (path.includes("/resources")) return Response.json([
+        { type: "0x1::code::PackageRegistry", data: { packages: [{ name: "oft", deps }] } },
+        { type: oft + "::oft_store::OftStore", data: { shared_decimals: 6, decimal_conversion_rate: "1" } },
+        { type: oft + "::oapp_store::OAppStore", data: {
+          admin: HASH, delegate: HASH, contract_signer: { contract_address: oft }, peers: { handle: HASH },
+        } },
+      ]);
+      const body = JSON.parse(String(init?.body));
+      if (path.includes("/tables/" + HASH) && body.key === 30101) return Response.json({ bytes: signals.table });
+      return Response.json([body.function.endsWith("::eid") ? 30108 : body.arguments[0] === 30101 ? peer : "319538008259"]);
+    });
+    rpc.multicall.mockImplementation(async (chain, calls) => {
+      const hub = chain === "ethereum", isTempo = chain === "tempo";
+      const values: Record<string, string | number | bigint> = {
+        "0x18160ddd": hub ? 100n * unit : unit, "0x313ce567": isTempo ? 6 : 18,
+        "0xfc0c546a": hub ? address(chain) : isTempo ? tip20 : adapter, "0x857749b0": 6,
+        "0x5e280f11": isTempo ? "0x20bb7c2e2f4e5ca2b4c57060d1ae2615245dcc9c" : "0x1a44076050125825900e736c501f859c50fe728c",
+        "0x416ecebf": hub ? 30101 : isTempo ? 30410 : signals.baseEid, "0x963efcaa": isTempo ? 1 : 1e12,
+        ["0x70a08231" + peer.slice(2)]: escrow,
+      };
+      return calls.map(({ target, label, callData }) => {
+        let value = values[callData];
+        if (callData.startsWith("0xac4ab3fb") && target === tip20 && callData.slice(34, 74) === tempo.slice(2)) value = signals.role;
+        if (callData.startsWith("0xbb0b6a53")) {
+          const eid = Number(BigInt("0x" + callData.slice(10)));
+          value = eid === 30108 ? signals.oft : eid === 30410 ? signals.tempo : eid === 30343 || eid === 30151 ? 0 : adapter;
         }
-        return { label, success: true, returnData: word(value) };
-      }));
+        return { label, success: true, returnData: word(BigInt(value!)) };
+      });
+    });
     return { observations, signals, run: (signal = new AbortController().signal) => readSusdeEvidence({ clockSec: CLOCK, observations, signal }) };
   }
 
-  it("compares only the complete reviewed basket in raw shares and never infers pending, even on equality", async () => {
-    const f = setup();
-    const result = await f.run();
-    expect(result.deployments).toHaveLength(27);
-    expect(result.ethereum?.peers.map(p => p.chain)).toEqual(expect.arrayContaining(
-      result.deployments.filter(d => d.chain !== "ethereum").map(d => d.chain),
-    ));
-    expect(new Set(result.ethereum?.peers.map(p => p.eid)).size).toBe(result.ethereum?.peers.length);
-    expect(result.deployments.filter(d => d.inStockProbe)).toHaveLength(25);
-    expect(result.deployments.find(d => d.chain === "xlayer")?.stock?.rawTokenUnits).toBe("0");
-    expect(result.ethereum).toMatchObject({ blockHash: HASH, escrowRaw: String(25n * unit + 1n), outsideAdapterRaw: String(75n * unit - 1n) });
-    expect(result.probeReceiptStockRaw).toBe(String(23n * unit));
-    expect(result.probeStockDifferenceRaw).toBe(String(2n * unit + 1n));
-    expect(result.blockers).toEqual(expect.arrayContaining(["unpeered-catalog-deployment:metis", "uncatalogued-peer:stellar", "uncatalogued-peer:tron"]));
-    expect(result.aptos).toMatchObject({ hubNamesOft: true, rawSupply: "319538008259" });
-    expect(chainObservation.fetchMoveFungibleAssetSupply).toHaveBeenCalledWith(aptosOft, expect.anything(), expect.any(String), undefined,
-      expect.objectContaining({ identityKind: "oft-package", expectedMetadataAddress: result.aptos!.metadataAddress }));
-    expect(result.ton?.rawSupply).toBe("800000000000");
-    expect(result.supplemental.find(d => d.chain === "tempo")?.observation).toMatchObject({ reciprocal: true, oftHasIssuerRole: true });
+  it("compares the complete basket without inferring pending on equality", async () => {
+    const r = await setup().run(), peers = r.ethereum!.peers;
+    expect(r.deployments).toHaveLength(27);
+    expect(peers.map(p => p.chain)).toEqual(expect.arrayContaining(r.deployments.filter(d => d.chain !== "ethereum").map(d => d.chain)));
+    expect(new Set(peers.map(p => p.eid)).size).toBe(peers.length);
+    expect(r.deployments.filter(d => d.inStockProbe)).toHaveLength(25);
+    expect(r.deployments.find(d => d.chain === "xlayer")?.stock?.rawTokenUnits).toBe("0");
+    expect(r).toMatchObject({
+      ethereum: { blockHash: HASH, escrowRaw: String(25n * unit + 1n), outsideAdapterRaw: String(75n * unit - 1n) },
+      probeReceiptStockRaw: String(23n * unit), probeStockDifferenceRaw: delta, ton: { rawSupply: "800000000000" },
+      blockers: expect.arrayContaining(["unpeered-catalog-deployment:metis", "uncatalogued-peer:stellar", "uncatalogued-peer:tron"]),
+      aptos: { hubNamesOft: true, reciprocal: true, rawSupply: "319538008259", binding: { peer, blockHash: HASH } },
+    });
+    expect(chainObservation.fetchMoveFungibleAssetSupply).toHaveBeenCalledWith(oft, expect.anything(), expect.any(String), undefined,
+      expect.objectContaining({ identityKind: "oft-package", expectedMetadataAddress: r.aptos!.metadataAddress }));
+    expect(r.supplemental.find(d => d.chain === "tempo")?.observation).toMatchObject({ reciprocal: true, oftHasIssuerRole: true });
+    expect(r.supplemental.find(d => d.chain === "base")?.observation).toMatchObject({ reciprocal: true, matchesCensus: true });
     expect(rpc.multicall).toHaveBeenCalledWith("ethereum", expect.any(Array), 100, expect.objectContaining({ stateBlockHash: HASH }));
-    expect(JSON.parse(JSON.stringify(result))).toEqual(result);
+    expect(JSON.parse(JSON.stringify(r))).toEqual(r);
     expect(await setup(23n * unit).run()).toMatchObject({ probeStockDifferenceRaw: "0", pendingRaw: null, status: "blocked" });
-    const deficit = await setup(23n * unit - 1n).run();
-    expect(deficit.probeStockDifferenceRaw).toBe("-1");
-    expect(deficit.blockers).toContain("receipt-stock-exceeds-escrow");
+    expect(await setup(23n * unit - 1n).run()).toMatchObject({
+      probeStockDifferenceRaw: "-1", blockers: expect.arrayContaining(["receipt-stock-exceeds-escrow"]),
+    });
   });
 
-  it("retains independent non-EVM probes without backfilling missing census rows or proving liability", async () => {
+  it("retains independent stock on peer or census failure", async () => {
     const f = setup();
+    f.signals.table = HASH;
+    f.signals.baseEid = 30101;
     for (const row of f.observations.filter(d => /^(aptos|ton):/.test(d.deploymentKey))) {
       Object.assign(row, { rawTokenUnits: null, status: "rejected" });
     }
-    const evidence = await f.run();
-    expect(evidence.census).toEqual({ expected: 27, observed: 25, extraRows: 0 });
-    expect(evidence.blockers).toEqual(expect.arrayContaining([
-      "census-rejected:ton", "census-rejected:aptos", "tsusde-escrow-backing-split-unknown", "oft-pending-unobserved",
-    ]));
-    expect(evidence.probeStockDifferenceRaw).toBe(String(2n * unit + 1n));
-    expect(evidence.pendingRaw).toBeNull();
-    expect(evidence.ton?.masterchainSeqno).toBe(100);
-    expect(evidence.aptos?.ledgerVersion).toBe("500");
-    const impossible = await setup(101n * unit).run();
-    expect(impossible.ethereum?.outsideAdapterRaw).toBeNull();
-    expect(impossible.probeStockDifferenceRaw).toBeNull();
-    expect(impossible.blockers).toContain("escrow-exceeds-vault-supply");
+    expect(await f.run()).toMatchObject({
+      census: { expected: 27, observed: 25, extraRows: 0 }, probeStockDifferenceRaw: delta, pendingRaw: null,
+      ton: { masterchainSeqno: 100 }, aptos: { ledgerVersion: "500", reciprocal: null },
+      blockers: expect.arrayContaining(["census-rejected:ton", "census-rejected:aptos", "tsusde-escrow-backing-split-unknown",
+        "oft-pending-unobserved", "aptos-oft-binding-unverified", "base-pin-or-identity-unverified"]),
+    });
+    expect(await setup(101n * unit).run()).toMatchObject({ ethereum: { outsideAdapterRaw: null },
+      probeStockDifferenceRaw: null, blockers: expect.arrayContaining(["escrow-exceeds-vault-supply"]) });
   });
 
   it("withholds partial, duplicate, malformed, mismatched and skewed comparisons", async () => {
     const f = setup();
-    const ethereum = f.observations.find(d => d.deploymentKey.startsWith("ethereum:"))!;
-    const zero = f.observations.find(d => d.deploymentKey.startsWith("xlayer:"))!;
+    const row = (chain: string) => f.observations.find(d => d.deploymentKey.startsWith(chain + ":"))!;
+    const zero = row("xlayer");
     for (const change of [{ decimals: 6 }, { rawTokenUnits: "-1" }, { rawTokenUnits: "1".repeat(79) },
       { observedAtSec: CLOCK - 181 }, { observedAtSec: CLOCK + 1 }, { observedAtSec: CLOCK - 1801 }, { blockHash: undefined }]) {
       const saved = { ...zero };
@@ -1369,17 +1366,19 @@ describe("sUSDe diagnostic escrow observation", () => {
     f.observations.push(zero);
     expect((await f.run()).probeStockDifferenceRaw).toBeNull();
     f.observations.pop();
-    ethereum.rawTokenUnits = "0";
+    row("base").rawTokenUnits = "1";
+    expect((await f.run()).probeStockDifferenceRaw).toBeNull();
+    row("base").rawTokenUnits = String(unit);
+    row("ethereum").rawTokenUnits = "0";
     expect((await f.run()).blockers).toContain("ethereum-census-stock-mismatch");
+    row("ethereum").rawTokenUnits = String(100n * unit);
     f.observations.splice(f.observations.indexOf(zero), 1);
     expect((await f.run()).probeStockDifferenceRaw).toBeNull();
   });
 
-  it("rejects a changed pin, one-way peers and missing mint authority without leaking transport details", async () => {
+  it("blocks changed pins, one-way peers and missing mint powers privately", async () => {
     const f = setup();
-    f.signals.tempoHubPeer = adapter;
-    f.signals.aptosHubPeer = adapter;
-    f.signals.tempoRole = 0n;
+    Object.assign(f.signals, { tempo: adapter, oft: adapter, role: 0n });
     vi.mocked(chainObservation.fetchTonJettonSupply).mockRejectedValue(new Error("sensitive RPC URL"));
     const result = await f.run();
     expect(result.blockers).toEqual(expect.arrayContaining(["tempo-reciprocal-peer-unverified", "tempo-issuer-role-unverified", "aptos-oft-binding-unverified", "ton-read-failed"]));
@@ -1389,8 +1388,7 @@ describe("sUSDe diagnostic escrow observation", () => {
       number: n === "finalized" ? 100 : n, timestamp: CLOCK - 60, hash: chain === "ethereum" && ++reads === 3 ? word(9n) : HASH,
     }));
     const reorg = await f.run();
-    expect(reorg).toMatchObject({ ethereum: null, pendingRaw: null, probeStockDifferenceRaw: null });
-    expect(reorg.aptos?.hubNamesOft).toBeNull();
+    expect(reorg).toMatchObject({ ethereum: null, pendingRaw: null, probeStockDifferenceRaw: null, aptos: { hubNamesOft: null } });
     expect(reorg.supplemental.find(d => d.chain === "tempo")?.observation?.reciprocal).toBeNull();
     await expect(f.run(AbortSignal.abort(new Error("cancel")))).rejects.toThrow("cancel");
   });
