@@ -120,7 +120,7 @@ describe("StablecoinTableRowCells peg deviation", () => {
     expect(html).toContain(`title="${note}"`);
     expect(html).toContain(`<span aria-hidden="true">${compact}</span>`);
     expect(html).toContain(`<span class="sr-only">${note}</span>`);
-    expect(html).toContain("overflow-hidden text-ellipsis");
+    expect(html).not.toContain("truncate");
   });
 
   it("uses semantic sparkline tokens, eager logos when requested, and mobile risk/star targets on Overview", () => {
@@ -131,14 +131,13 @@ describe("StablecoinTableRowCells peg deviation", () => {
       showPinnedControl: true,
       onTogglePinned: () => undefined,
       eagerLogo: true,
-      logos: { "usdc-circle": "/logos/usdc.png" },
-      isVisible: (column) => ["name", "change7d"].includes(column),
+      logos: { "xaut-tether": "/logos/xaut.png" },
+      isVisible: (column) => ["name", "price", "change7d"].includes(column),
     };
     row.coin = makeStablecoin({
-      id: "usdc-circle",
-      symbol: "USDC",
-      circulating: { peggedUSD: 120 },
-      circulatingPrevWeek: { peggedUSD: 100 },
+      id: "xaut-tether", symbol: "XAUT", name: "Tether Gold", pegType: "peggedGOLD", price: 3703.5202,
+      circulating: { peggedGOLD: 118.69 },
+      circulatingPrevWeek: { peggedGOLD: 100 },
       supplyChangeBaselines: {
         day: { observedAt: 1_700_000_000, circulatingUsd: 110, circulatingNative: null },
         week: { observedAt: 1_699_481_600, circulatingUsd: 100, circulatingNative: null },
@@ -146,7 +145,7 @@ describe("StablecoinTableRowCells peg deviation", () => {
     });
     const model = buildStablecoinTableRowModel({
       coin: row.coin,
-      density: "compact",
+      density: "spacious",
       variant: "figmaOverview",
     });
     const html = renderToStaticMarkup(
@@ -154,6 +153,8 @@ describe("StablecoinTableRowCells peg deviation", () => {
     );
 
     expect(vi.mocked(RowSparkline).mock.calls[0]?.[0]?.positiveColor).toBe("var(--state-positive-solid)");
+    expect(html).toContain("$3703.5202");
+    expect(html).toContain("↑ +18.69%");
     expect(html).toContain('loading="eager"');
     expect(html).toContain("size-11");
     expect(html).toContain('aria-label="Mobile risk summary"');

@@ -19,6 +19,7 @@ export interface StablecoinVirtualRowProps {
   };
   density: TableDensity;
   variant?: StablecoinTableRowVariant;
+  mobileSummary?: boolean;
   isVisible: (id: ColumnId) => boolean;
   logos?: Record<string, string>;
   pegScores?: Map<string, PegSummaryCoin>;

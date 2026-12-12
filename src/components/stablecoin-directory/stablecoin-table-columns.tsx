@@ -43,9 +43,9 @@ const COLUMN_MIN_WIDTH_PX: Record<ColumnId, number> = {
   rank: 40,
   name: 168,
   price: 116,
-  peg: 92,
+  peg: 114,
   mcap: 144,
-  change24h: 92,
+  change24h: 106,
   change7d: 144,
   grade: 124,
   stability: 156,
@@ -59,10 +59,10 @@ const COLUMN_MIN_WIDTH_PX: Record<ColumnId, number> = {
 const OVERVIEW_COLUMN_MIN_WIDTH_PX: Record<ColumnId, number> = {
   rank: 48,
   name: 176,
-  price: 114,
-  peg: 94,
+  price: 122,
+  peg: 114,
   mcap: 114,
-  change24h: 98,
+  change24h: 106,
   change7d: 144,
   grade: 120,
   stability: 142,
@@ -125,16 +125,16 @@ export interface StablecoinHeaderDef {
 export const STABLECOIN_HEADER_DEFS: readonly StablecoinHeaderDef[] = [
   { id: "rank", label: "#", className: "w-[40px] text-right" },
   { id: "name", label: "Name", sortKey: "name", className: "w-[168px] max-w-[168px] lg:w-[150px] lg:max-w-[150px]" },
-  { id: "price", label: "Price", sortKey: "price", className: "w-[104px] text-right lg:w-[116px]" },
+  { id: "price", label: "Price", sortKey: "price", className: "w-[116px] text-right" },
   {
     id: "peg",
     label: "Peg",
     sortKey: "peg",
-    className: "w-[92px] text-right",
+    className: "w-[114px] text-right",
     title: "Sort by peg deviation: ascending shows tightest pegs first, descending shows worst depegs first",
   },
   { id: "mcap", label: "Market cap", sortKey: "mcap", className: "w-[144px] text-right" },
-  { id: "change24h", label: "MCap 24h", sortKey: "change24h", className: "w-[92px] text-right", title: "24-hour market cap change" },
+  { id: "change24h", label: "MCap 24h", sortKey: "change24h", className: "w-[106px] text-right", title: "24-hour market cap change" },
   { id: "change7d", label: "MCap 7d", sortKey: "change7d", className: "w-[144px] text-right", title: "7-day market cap change" },
   {
     id: "grade",
@@ -178,10 +178,10 @@ const OVERVIEW_HEADER_LABELS: Partial<Record<ColumnId, string>> = { mcap: "MC" }
 const OVERVIEW_HEADER_CLASS_NAMES: Partial<Record<ColumnId, string>> = {
   rank: "w-[48px] px-2 text-right",
   name: "w-[176px] max-w-[176px]",
-  price: "w-[114px] text-right",
-  peg: "w-[94px] text-right",
+  price: "w-[122px] text-right",
+  peg: "w-[114px] text-right",
   mcap: "w-[114px] text-right",
-  change24h: "w-[98px] text-right",
+  change24h: "w-[106px] text-right",
   change7d: "w-[144px] text-right",
   grade: "w-[120px] text-center",
   stability: "w-[142px] text-right",
@@ -211,6 +211,7 @@ export interface StablecoinTableSortProps {
 
 export function StablecoinTableHeader({
   showPinnedControls,
+  mobileSummary,
   isVisible,
   sort,
   sticky,
@@ -218,6 +219,7 @@ export function StablecoinTableHeader({
   variant = "default",
 }: {
   showPinnedControls: boolean;
+  mobileSummary?: boolean;
   isVisible: (id: ColumnId) => boolean;
   sort?: StablecoinTableSortProps;
   sticky?: boolean;
@@ -235,9 +237,9 @@ export function StablecoinTableHeader({
   }), [rows]);
   return (
     <TableHeader className={sticky ? "bg-card" : "bg-muted"}>
-      <TableRow rowIntent="static">
+      <TableRow rowIntent="static" className={mobileSummary ? "flex flex-wrap items-center justify-between px-2" : undefined}>
         {showPinnedControls ? (
-          <TableHead scope="col" className={variant === "figmaOverview" ? "w-[48px] px-1 text-center" : "w-[44px] px-1 text-center lg:w-[36px]"}>
+          <TableHead scope="col" className={mobileSummary ? "sr-only" : variant === "figmaOverview" ? "w-[48px] px-1 text-center" : "w-[44px] px-1 text-center lg:w-[36px]"}>
             <span className="sr-only">Starred</span>
           </TableHead>
         ) : null}
@@ -252,15 +254,16 @@ export function StablecoinTableHeader({
               toggleSort={sort.toggleSort}
               getAriaSortValue={sort.getAriaSortValue}
               adornment={sort.showHeaderMethodologyHints ? column.headerAdornment : undefined}
-              className={getHeaderClassName(column, variant)}
+              className={mobileSummary ? "h-auto px-0" : getHeaderClassName(column, variant)}
               title={column.title}
             />
           ) : (
-            <TableHead key={column.id} scope="col" className={getHeaderClassName(column, variant)} title={column.title}>
+            <TableHead key={column.id} scope="col" className={mobileSummary ? "sr-only" : getHeaderClassName(column, variant)} title={column.title}>
               {getHeaderLabel(column, variant)}
             </TableHead>
           ),
         )}
+        {mobileSummary ? <TableHead scope="col" className="sr-only">Risk summary</TableHead> : null}
       </TableRow>
     </TableHeader>
   );
