@@ -137,14 +137,24 @@ describe("M0 provider allocation", () => {
     const meta = ACTIVE_META_BY_ID.get(assetId)!;
     const legacy = "mzerokyEX9TNDoK4o2YZQBDmMzjokAeN6M2g2S3pLJo";
     const active = "mzerojk9tg56ebsrEAhfkyc9VgKjTW2zDqp6C5mhjzH";
+    expect(meta.contracts!.filter(c => c.chain === "solana")).toEqual(
+      [legacy, active].map(address => ({ chain: "solana", address, decimals: 6 })),
+    );
+    expect(meta.bridgeRouteRisk!.routes!.find(r => r.id === `solana:${active}`)).toMatchObject({
+      contractAddress: active, reviewDisposition: "unresolved", issuanceModel: "unknown",
+    });
+    expect(meta.bridgeRouteRisk!.controls!.flatMap(c => c.routeRefs)).not.toContain(`solana:${active}`);
     const fixed = m0FactSetFixedInput();
+    expect(hasCompleteEligibleProviderSupply(fixed, assetId, meta)).toBe(false);
     const baseline = buildSafetyScoreV9BaselineExtension(fixed);
     const { supply, controls, economicControlReview } = compileSafetyScoreV9FactSetFromFixedInput(fixed, baseline).assets[0]!;
     const ambiguous = { deploymentRouteKey: "ambiguous-chain:m-m0:solana", reviewState: "unmatched", supplyUsd: 60, supplyShare: 0.6 };
     expect(supply.selectedBridgeRoutes).toContainEqual(ambiguous);
     expect(supply).toMatchObject({ circulatingUsd: 100, selectedRouteSupplyShare: 0.4, unknownRouteSupplyShare: 0.6,
       chainDistribution: { chains: [{ chainId: "ethereum", supplyUsd: 40 }], unattributedSupplyUsd: 60 } });
-    expect(controls.find(c => c.deploymentKey === `solana:${legacy}`)?.materialSupplyShare).toBeNull();
+    for (const address of [legacy, active]) {
+      expect(controls.find(c => c.deploymentKey === `solana:${address}`)?.materialSupplyShare).toBeNull();
+    }
     expect(economicControlReview.bridge.diagnostics?.unmatchedRowIdentities).toEqual(["Solana"]);
     expect(fixed.chainCirculatingById[assetId]!.Solana!.current).toBe(60);
     expect(transferMaterialScope(fixed, assetId, meta, null, undefined, baseline.assets[0]!.supplyReview))
