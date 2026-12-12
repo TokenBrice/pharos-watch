@@ -96,10 +96,11 @@ describe("FlowRunLine", () => {
   });
 
   it("stacks coincident -100 edge labels in 2D without dropping them below their tick tops", () => {
+    // With this ratio, adding 13px then subtracting the fractional origin loses a fraction of a pixel.
     const edgeCoins = [
-      makeMintBurnFlowCoin({ stablecoinId: "usde-ethena", symbol: "USDe", pressureShiftScore: -100, gaugeWeightUsd: 40 }),
-      makeMintBurnFlowCoin({ stablecoinId: "reusd-resupply", symbol: "reUSD", pressureShiftScore: -100, gaugeWeightUsd: 18 }),
-      makeMintBurnFlowCoin({ stablecoinId: "usdc-circle", symbol: "USDC", pressureShiftScore: 10, gaugeWeightUsd: 200 }),
+      makeMintBurnFlowCoin({ stablecoinId: "usde-ethena", symbol: "USDe", pressureShiftScore: -100, gaugeWeightUsd: 229 }),
+      makeMintBurnFlowCoin({ stablecoinId: "reusd-resupply", symbol: "reUSD", pressureShiftScore: -100, gaugeWeightUsd: 201 }),
+      makeMintBurnFlowCoin({ stablecoinId: "usdc-circle", symbol: "USDC", pressureShiftScore: 10, gaugeWeightUsd: 20000 }),
     ];
     const { container } = render(<FlowRunLine model={buildRunLineModel(gauge({ score: -18, band: "CAUTIOUS" }), edgeCoins)} />);
     const labelNodes = [...container.querySelectorAll<HTMLElement>("span.pharos-numeric.absolute")];
@@ -111,8 +112,8 @@ describe("FlowRunLine", () => {
     const usdeBottom = Number.parseFloat(usde!.style.bottom);
     const reusdBottom = Number.parseFloat(reusd!.style.bottom);
     // Both edge-anchored labels sit above their ticks (no negative LABEL_LINE_PX shift) and stay >= 13px apart.
-    expect(usdeBottom).toBeGreaterThanOrEqual(6 + (190 - 6) * Math.sqrt(40 / 200) + 4 - 0.1);
-    expect(reusdBottom).toBeGreaterThanOrEqual(6 + (190 - 6) * Math.sqrt(18 / 200) + 4 - 0.1);
+    expect(usdeBottom).toBeGreaterThanOrEqual(6 + (190 - 6) * Math.sqrt(229 / 20000) + 4 - 0.1);
+    expect(reusdBottom).toBeGreaterThanOrEqual(6 + (190 - 6) * Math.sqrt(201 / 20000) + 4 - 0.1);
     expect(Math.abs(usdeBottom - reusdBottom)).toBeGreaterThanOrEqual(13);
   });
 
