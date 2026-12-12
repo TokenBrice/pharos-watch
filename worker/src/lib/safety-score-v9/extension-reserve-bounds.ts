@@ -21,6 +21,7 @@ const registry: {
 } = rawRegistry;
 const MaturityPresentationSchema = z.strictObject({
   aggregate: z.string().min(1),
+  previousAggregate: z.string().min(1).optional(),
   positions: z.array(z.string().min(1)).min(2),
 });
 if (registry.schemaVersion !== 1 || !registry.assets || Array.isArray(registry.assets)) throw new Error("Invalid bounded reserve registry envelope");
@@ -37,11 +38,11 @@ function findExposure(rows: readonly ReserveSlice[], key: string) {
 // A report can expose one total in the live adapter and its individual positions
 // in the reviewed fallback. Select only a declared presentation of that same
 // report. Never infer one claim from another or discard a missing position.
-function selectAuthoredBounds(assetId: string, rows: readonly ReserveSlice[]) {
+function selectAuthoredBounds(assetId: string, rows: readonly ReserveSlice[], context: ReserveBoundAdmissionContext) {
   const facts = (registry.assets[assetId] ?? []).map((row) => ReserveBoundedFactSchema.parse(row));
   const presentation = registry.maturityPresentations?.[assetId];
   if (presentation === undefined) return facts;
-  const { aggregate, positions } = MaturityPresentationSchema.parse(presentation);
+  const { aggregate, previousAggregate, positions } = MaturityPresentationSchema.parse(presentation);
   const keys = [aggregate, ...positions];
   const group = facts.filter((fact) => keys.includes(fact.factKey));
   const total = group.find((fact) => fact.factKey === aggregate);
@@ -52,11 +53,24 @@ function selectAuthoredBounds(assetId: string, rows: readonly ReserveSlice[]) {
         fact.asOfSec !== total.asOfSec)) {
     throw new Error(`Invalid reserve maturity presentation for ${assetId}`);
   }
-  if (!findExposure(rows, total.scope.exposureKey)) return facts.filter((fact) => fact !== total);
+  const previous = facts.find(fact => fact.factKey === previousAggregate);
+  if (previousAggregate && (!previous || previous.scope.kind !== "exposure" ||
+      previous.kind !== "maturity-applicability" || previous.conclusion !== "open-ended" ||
+      !previous.allInScope || previous.asOfSec >= total.asOfSec || previous.provenance.kind !== "reviewed-research")) {
+    throw new Error(`Invalid prior aggregate maturity evidence for ${assetId}`);
+  }
+  const exposure = findExposure(rows, total.scope.exposureKey);
+  if (!exposure) return facts.filter(fact => fact !== total && fact !== previous);
   if (group.some((fact) => fact !== total && fact.scope.kind === "exposure" && findExposure(rows, fact.scope.exposureKey))) {
     throw new Error(`Overlapping reserve maturity presentations for ${assetId}`);
   }
-  return facts.filter((fact) => !positions.includes(fact.factKey));
+  // A pending renewal cannot withdraw still-current evidence for this exact
+  // aggregate. Retain its original dates and never extend it to split positions.
+  const keepPrevious = previous?.scope.kind === "exposure" &&
+    findExposure(rows, previous.scope.exposureKey) === exposure &&
+    admitReserveBound(total, rows, context).rejectionReason === "review-day-not-elapsed" &&
+    admitReserveBound(previous, rows, context).rejectionReason === null;
+  return facts.filter(fact => !positions.includes(fact.factKey) && fact !== (keepPrevious ? total : previous));
 }
 
 /** Selection and compilation share the same generation, identity and freshness gates. */
@@ -101,7 +115,7 @@ function admitReserveBound(payload: ReserveBoundedFact, rows: readonly ReserveSl
 }
 
 export function buildSafetyScoreV9ReserveBoundFacts(assetId: string, rows: readonly ReserveSlice[], context: ReserveBoundAdmissionContext): ReserveBoundedFact[] {
-  const authored = selectAuthoredBounds(assetId, rows);
+  const authored = selectAuthoredBounds(assetId, rows, context);
   const live = rows.flatMap((row) => (row.boundedFacts ?? []).map((fact) => {
     const parsed = ReserveBoundedFactSchema.parse(fact);
     if (parsed.provenance.kind !== "producer-observation") throw new Error("Live bounds cannot impersonate reviewed research");

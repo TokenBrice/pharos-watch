@@ -2,6 +2,7 @@
   "schemaVersion": 1,
   "maturityPresentations": {
     "usdg-paxos": {
+      "previousAggregate": "usdg-paxos:government-mmf-shares:2026-08-31:open-ended-maturity",
       "aggregate": "usdg-paxos:government-mmf-shares:2026-10-30:open-ended-maturity",
       "positions": [
         "usdg-paxos:262006208:open-ended-maturity",
@@ -260,6 +261,30 @@
       }
     ],
     "usdg-paxos": [
+      {
+        "factKey": "usdg-paxos:government-mmf-shares:2026-08-31:open-ended-maturity",
+        "kind": "maturity-applicability",
+        "scope": { "kind": "exposure", "exposureKey": "reserve:2d2565e9f4348101e886b6e2" },
+        "asOfSec": 1788210000,
+        "publisher": "Paxos Digital Singapore / Paxos Issuance Europe; KPMG-examined USDG Redemption Assets Report",
+        "sourceUrls": [
+          "https://framerusercontent.com/assets/Xn1UQwAte85FnsDveIMX0n1qtVM.pdf",
+          "https://www.sec.gov/Archives/edgar/data/740766/000003014626000246/c485bpos.htm",
+          "https://www.blackrock.com/es/profesionales/literature/prospectus/institutional-cash-series-prospectus-en.pdf"
+        ],
+        "assertion": "KPMG USDG Redemption Assets Report signed September 25, 2026, Exhibit B page 10, reports Maturity Date N/A for every fund-share position at August 31, 2026 17:00 EDT: PDS CUSIP 262006208 USD 1,713,363,362; PIE IE00B14RXK43 USD 2,645,071; PIE IE0004WWOG99 USD 3,115,100. These amounts reconcile exactly to the whole captured government-money-market-fund exposure USD 1,719,123,533. Dreyfus June 1, 2026 SAI Part II p.39 states each fund is an open-end management investment company; BlackRock ICS prospectus September 18, 2026 p.36 states the Company is open-ended. This fact establishes no scheduled maturity for the held shares, retaining required open-ended duration and null finite maximum. It does not apply portfolio WAM, WAL or security maturities to the shares and asserts no liquidity deadline. The BNY Advantage current legal PDF could not be retrieved; its exact current no-maturity evidence here is the independently examined N/A share row, not a renewed old prospectus.",
+        "contentDigest": "4a5652875cce9ca8a593da15658b724e5d8bc60926b1d768fe28a074644d008e",
+        "provenance": {
+          "kind": "reviewed-research",
+          "reviewedAt": "2026-10-07",
+          "reviewer": "Sol unknown-resolver wave 2026-10-07 (RESERVE_3)",
+          "confidence": "high"
+        },
+        "claimId": "USDG government MMF shares: PDS CUSIP 262006208; PIE ISIN IE00B14RXK43; PIE ISIN IE0004WWOG99",
+        "conclusion": "open-ended",
+        "governingInstrument": "USDG Redemption Assets Report Exhibit B exact share Maturity Date column at August 31, 2026; Dreyfus June 1, 2026 SAI Part II p.39; Institutional Cash Series plc September 18, 2026 prospectus p.36",
+        "allInScope": true
+      },
       {
         "factKey": "usdg-paxos:262006208:open-ended-maturity",
         "kind": "maturity-applicability",

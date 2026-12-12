@@ -58,7 +58,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/data/safety-score-v9/reserve-bound-facts-v1.json",
-      "sha256": "8d6175508c14c49aafe2fbc7457de70a88e29808c74aaafb121a70d3e4114c43"
+      "sha256": "68ef6e759cbefc1a0c85b4c2ef0b0e7791e104270b951b4099f1fde8b5f2f659"
     },
     {
       "path": "shared/data/safety-score-v9/shock-coverage-measurements-v1.json",
@@ -1262,7 +1262,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "worker/src/lib/safety-score-v9/extension-reserve-bounds.ts",
-      "sha256": "0f7e7a2fb82234aa9e5402f6cab5aade9dac718a892b9963ebc2cea877cb09e5"
+      "sha256": "38c02d6bfe13934e5dc7ce49c0ffa4af4cab5f8bc81a791a9ec429401d89fd34"
     },
     {
       "path": "worker/src/lib/safety-score-v9/extension-reserves.ts",
@@ -1411,7 +1411,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
       "r2Key": "captures/lusd-liquity/2026-12-11-block-26609164-shock-coverage.json.gz"
     }
   ],
-  "digest": "2f88de0071a5d4bc8f82051df92ab70bbdf0cc31fb24d1a5ba3727fc0c485554"
+  "digest": "5f9185535bd4878447dc3cf5763808172bd23922375bdcc404aeee05171a795c"
 } as const;
 
 export const SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST =

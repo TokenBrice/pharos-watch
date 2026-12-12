@@ -229,8 +229,14 @@ describe("reserve bound compiler admission", () => {
     const renamed = usdg.map((row, index) => index === 0 ? { ...row, name: "Different fund" } : row);
     expect(compileRows("usdg-paxos", renamed, clockSec).reserveBoundFacts?.map(row => row.rejectionReason))
       .toContain("scope-unmatched");
-    expect(compileRows("usdg-paxos", live, clockSec - 1).reserveBoundFacts?.map(row => row.rejectionReason))
-      .toContain("review-day-not-elapsed");
+    const pending = compileRows("usdg-paxos", live, clockSec - 1).reserveBoundFacts!;
+    expect(pending.map(row => row.rejectionReason)).toContain("review-day-not-elapsed");
+    const presentation = rawReserveBounds.maturityPresentations["usdg-paxos"];
+    expect(pending.filter(row => !row.rejectionReason).map(row => row.fact.factKey)).toEqual([presentation.previousAggregate]);
+    expect(compileRows("usdg-paxos", live, clockSec).reserveBoundFacts?.map(row => row.fact.factKey))
+      .toContain(presentation.aggregate);
+    expect(compileRows("usdg-paxos", usdg, clockSec - 1).reserveBoundFacts?.map(row => row.fact.factKey))
+      .not.toContain(presentation.previousAggregate);
     expect(() => buildSafetyScoreV9ReserveBoundFacts("usdg-paxos", [...usdg, combined], { clockSec }))
       .toThrow("Overlapping reserve maturity presentations");
   });
