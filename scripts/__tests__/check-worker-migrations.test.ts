@@ -3,6 +3,7 @@ import type * as NodeFs from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
+import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
 
 import {
   REQUIRED_DATA_MIGRATION_MODE,
@@ -204,6 +205,22 @@ describe("parseDataMigrationManifestRows", () => {
       }
     },
   );
+});
+
+it("enforces one PSI row per computed_at on fresh migration replay", () => {
+  using sqlite = createLatestSchemaSqlite().sqlite;
+  expect(sqlite.prepare("PRAGMA index_list('stability_index')").all()).toContainEqual(
+    expect.objectContaining({ name: "idx_stability_index_computed_at", unique: 1, partial: 0 }),
+  );
+  const insert = `INSERT INTO stability_index (computed_at, score, band, components, input_snapshot)
+                  VALUES (?, ?, 'BEDROCK', '{}', '{}')`;
+  const write = sqlite.prepare(insert);
+  write.run(86_400, 95);
+  expect(() => write.run(86_400, 96)).toThrow("UNIQUE constraint failed: stability_index.computed_at");
+  const retry = sqlite.prepare(`${insert} ON CONFLICT(computed_at) DO NOTHING`);
+  expect(retry.run(86_400, 96).changes).toBe(0);
+  expect(retry.run(172_800, 96).changes).toBe(1);
+  expect(sqlite.prepare("SELECT score FROM stability_index WHERE computed_at = ?").get(86_400)?.score).toBe(95);
 });
 
 describe("schema object manifest", () => {
