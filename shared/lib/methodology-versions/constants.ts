@@ -2,7 +2,7 @@ function methodologyLabel(version: string): string {
   return `v${version}`;
 }
 
-export const BLACKLIST_TRACKER_METHODOLOGY_VERSION = "4.69";
+export const BLACKLIST_TRACKER_METHODOLOGY_VERSION = "4.7";
 export const BLACKLIST_TRACKER_METHODOLOGY_VERSION_LABEL = methodologyLabel(BLACKLIST_TRACKER_METHODOLOGY_VERSION);
 export const BLACKLIST_TRACKER_METHODOLOGY_CHANGELOG_PATH = "/methodology/blacklist-tracker-changelog/";
 
@@ -18,7 +18,7 @@ export const DDR_METHODOLOGY_VERSION = "5.3";
 export const DDR_METHODOLOGY_VERSION_LABEL = methodologyLabel(DDR_METHODOLOGY_VERSION);
 export const DDR_METHODOLOGY_CHANGELOG_PATH = "/methodology/depeg-resolver-changelog/";
 
-export const LIQUIDITY_METHODOLOGY_VERSION = "7.66";
+export const LIQUIDITY_METHODOLOGY_VERSION = "7.67";
 export const LIQUIDITY_METHODOLOGY_VERSION_LABEL = methodologyLabel(LIQUIDITY_METHODOLOGY_VERSION);
 export const LIQUIDITY_METHODOLOGY_CHANGELOG_PATH = "/methodology/liquidity-score-changelog/";
 

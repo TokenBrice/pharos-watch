@@ -33,12 +33,44 @@ const publication = makeWorkerSafetyScoreV9Publication({
   publicationGenerationId: "report-cards:v9:accepted",
 });
 
+const subject = "ethereum:0x1111111111111111111111111111111111111111";
+
 /** One screened OwnershipTransferred emitter with no material admin event. */
-const OWNERSHIP_SCREENING = {
+const LANE_CERTIFICATE = {
+  schemaVersion: 1,
+  certificateId: `lane-cert:${subject}`,
+  evidenceClass: "explorer-events",
+  subjectDeploymentKey: subject,
+  fromBlock: 1, toBlock: 2, toBlockHash: `0x${"1".repeat(64)}`,
+  windowStartSec: 10, windowEndSec: 20, observedAtSec: 30,
+  screeningPolicyDigest: "c".repeat(64), logDigest: "d".repeat(64),
   emitters: [{ address: `0x${"e".repeat(40)}`, expectedRuntimeCodeSha256: "a".repeat(64), runtimeCodeSha256: "a".repeat(64), families: ["OwnershipTransferred"] }],
   screenedTopics: [{ family: "OwnershipTransferred", topic0: `0x${"2".repeat(64)}`, signature: "OwnershipTransferred(address,address)" }],
   eventCounts: { OwnershipTransferred: 0 }, finding: "no-material-admin-event",
 } as const;
+
+function replayDelta(
+  schemaVersion: 1 | 2 | 3,
+  label: string,
+  extra: { baseInputGenerationId?: string; sourceAdmissionBaseline?: unknown } = {},
+) {
+  return buildFixedInputCacheEntry({
+    schemaVersion: 2, sourceGeneration: publication.publicationGenerationId, label,
+    payload: {
+      schemaVersion, publicationGenerationId: publication.publicationGenerationId,
+      baseInputGenerationId: base.baseInputGenerationId,
+      ...(schemaVersion === 1 ? {} : { pipelineGapDigest: null }),
+      enrichment: {
+        safetyScoreV9SupplyAttributionById: base.safetyScoreV9SupplyAttributionById,
+        evidenceJournalById: base.evidenceJournalById,
+        supplyAttributionJournalById: base.supplyAttributionJournalById,
+        pegProvenanceById: base.pegProvenanceById,
+      },
+      transferMaterialityGeneration: null,
+      ...extra,
+    },
+  });
+}
 
 describe("Safety Score V9 accepted-publication replay capture", () => {
   const retainedRows = () => [
@@ -80,13 +112,10 @@ describe("Safety Score V9 accepted-publication replay capture", () => {
   });
 
   it("captures the lane witnesses the publication read so replay reproduces closures", async () => {
-    const subject = "ethereum:0x1111111111111111111111111111111111111111";
     const certificate = V9LaneIncidentCertificateSchema.parse({
-      schemaVersion: 1, certificateId: `lane-cert:${subject}:100-200:abcdef`, evidenceClass: "explorer-events",
-      subjectDeploymentKey: subject, fromBlock: 100, toBlock: 200, toBlockHash: `0x${"1".repeat(64)}`,
+      ...LANE_CERTIFICATE, certificateId: `lane-cert:${subject}:100-200:abcdef`,
+      fromBlock: 100, toBlock: 200,
       windowStartSec: enriched.clockSec - 86_400, windowEndSec: enriched.clockSec - 3_600, observedAtSec: enriched.clockSec - 1_800,
-      screeningPolicyDigest: "c".repeat(64), logDigest: "d".repeat(64),
-      ...OWNERSHIP_SCREENING,
     });
     const descriptor = V9LaneEmitterDescriptorSchema.parse({
       schemaVersion: 1, subjectDeploymentKey: subject, assetId: "wm-m0", contributorControlIds: ["alpha"],
@@ -110,38 +139,19 @@ describe("Safety Score V9 accepted-publication replay capture", () => {
     const explicit = await parseSafetyScoreV9PublicationReplayCapture(
       (await buildSafetyScoreV9PublicationReplayCapture(publication, enriched, null, null)).value, base);
     expect(explicit.laneScreening).toBeNull();
-    const legacy = await buildFixedInputCacheEntry({
-      schemaVersion: 2, sourceGeneration: publication.publicationGenerationId,
-      payload: {
-        schemaVersion: 3, publicationGenerationId: publication.publicationGenerationId,
-        sourceAdmissionBaseline: null, pipelineGapDigest: null,
-        baseInputGenerationId: enriched.baseInputGenerationId,
-        enrichment: {
-          safetyScoreV9SupplyAttributionById: base.safetyScoreV9SupplyAttributionById,
-          evidenceJournalById: base.evidenceJournalById,
-          supplyAttributionJournalById: base.supplyAttributionJournalById,
-          pegProvenanceById: base.pegProvenanceById,
-        },
-        transferMaterialityGeneration: null,
-      },
-      label: "Accepted Safety Score V9 replay delta",
+    const legacy = await replayDelta(3, "Accepted Safety Score V9 replay delta", {
+      baseInputGenerationId: enriched.baseInputGenerationId,
+      sourceAdmissionBaseline: null,
     });
     const restored = await parseSafetyScoreV9PublicationReplayCapture(legacy.value, base);
     expect(restored).not.toHaveProperty("laneScreening");
   });
 
   it("rejects a tampered or inconsistent lane screening block", () => {
-    const subject = "ethereum:0x1111111111111111111111111111111111111111";
     const block = buildSafetyScoreV9ReplayLaneScreening({
       certificates: new Map([[subject, {
         screeningSetId: "set-1",
-        certificate: V9LaneIncidentCertificateSchema.parse({
-          schemaVersion: 1, certificateId: `lane-cert:${subject}`, evidenceClass: "explorer-events",
-          subjectDeploymentKey: subject, fromBlock: 1, toBlock: 2, toBlockHash: `0x${"1".repeat(64)}`,
-          windowStartSec: 10, windowEndSec: 20, observedAtSec: 30, screeningPolicyDigest: "c".repeat(64),
-          logDigest: "d".repeat(64),
-          ...OWNERSHIP_SCREENING,
-        }),
+        certificate: V9LaneIncidentCertificateSchema.parse(LANE_CERTIFICATE),
       }]]),
       descriptors: [],
     });
@@ -154,19 +164,16 @@ describe("Safety Score V9 accepted-publication replay capture", () => {
 
   it("keeps a full lane block inside the replay envelope budgets", async () => {
     const template = V9LaneIncidentCertificateSchema.parse({
-      schemaVersion: 1, certificateId: "lane-cert:template", evidenceClass: "explorer-events",
-      subjectDeploymentKey: "ethereum:0x1111111111111111111111111111111111111111", fromBlock: 1, toBlock: 2,
-      toBlockHash: `0x${"1".repeat(64)}`, windowStartSec: 10, windowEndSec: 20, observedAtSec: 30,
-      screeningPolicyDigest: "c".repeat(64), logDigest: "d".repeat(64),
+      ...LANE_CERTIFICATE, certificateId: "lane-cert:template",
       emitters: [
-        { address: `0x${"e".repeat(40)}`, expectedRuntimeCodeSha256: "a".repeat(64), runtimeCodeSha256: "a".repeat(64), families: ["OwnershipTransferred"] },
+        ...LANE_CERTIFICATE.emitters,
         { address: `0x${"f".repeat(40)}`, expectedRuntimeCodeSha256: "b".repeat(64), runtimeCodeSha256: "b".repeat(64), families: ["UlnConfigSet"] },
       ],
       screenedTopics: [
-        { family: "OwnershipTransferred", topic0: `0x${"2".repeat(64)}`, signature: "OwnershipTransferred(address,address)" },
+        ...LANE_CERTIFICATE.screenedTopics,
         { family: "UlnConfigSet", topic0: `0x${"3".repeat(64)}`, signature: "UlnConfigSet(address,address,uint32,bytes)" },
       ],
-      eventCounts: { OwnershipTransferred: 0, UlnConfigSet: 0 }, finding: "no-material-admin-event",
+      eventCounts: { ...LANE_CERTIFICATE.eventCounts, UlnConfigSet: 0 },
     });
     const certificates = new Map<string, { screeningSetId: string; certificate: typeof template }>();
     for (let index = 0; index < 1_000; index += 1) {
@@ -187,11 +194,7 @@ describe("Safety Score V9 accepted-publication replay capture", () => {
 
   it("bounds the lane screening block a capture may carry", () => {
     const template = V9LaneIncidentCertificateSchema.parse({
-      schemaVersion: 1, certificateId: "lane-cert:template", evidenceClass: "explorer-events",
-      subjectDeploymentKey: "ethereum:0x1111111111111111111111111111111111111111", fromBlock: 1, toBlock: 2,
-      toBlockHash: `0x${"1".repeat(64)}`, windowStartSec: 10, windowEndSec: 20, observedAtSec: 30,
-      screeningPolicyDigest: "c".repeat(64), logDigest: "d".repeat(64),
-      ...OWNERSHIP_SCREENING,
+      ...LANE_CERTIFICATE, certificateId: "lane-cert:template",
     });
     const certificates = new Map<string, { screeningSetId: string; certificate: typeof template }>();
     for (let index = 0; index <= SAFETY_SCORE_V9_REPLAY_LANE_CERTIFICATE_MAX; index += 1) {
@@ -203,13 +206,8 @@ describe("Safety Score V9 accepted-publication replay capture", () => {
   });
 
   it("rejects a captured certificate whose subject is not its map key", () => {
-    const subject = "ethereum:0x1111111111111111111111111111111111111111";
     const certificate = V9LaneIncidentCertificateSchema.parse({
-      schemaVersion: 1, certificateId: `lane-cert:${subject}`, evidenceClass: "explorer-events",
-      subjectDeploymentKey: "base:0x2222222222222222222222222222222222222222", fromBlock: 1, toBlock: 2,
-      toBlockHash: `0x${"1".repeat(64)}`, windowStartSec: 10, windowEndSec: 20, observedAtSec: 30,
-      screeningPolicyDigest: "c".repeat(64), logDigest: "d".repeat(64),
-      ...OWNERSHIP_SCREENING,
+      ...LANE_CERTIFICATE, subjectDeploymentKey: "base:0x2222222222222222222222222222222222222222",
     });
     expect(() => buildSafetyScoreV9ReplayLaneScreening({
       certificates: new Map([[subject, { screeningSetId: "set-1", certificate }]]),
@@ -218,13 +216,8 @@ describe("Safety Score V9 accepted-publication replay capture", () => {
   });
 
   it("refuses a canonical lane block over the byte budget on write and read", () => {
-    const subject = "ethereum:0x1111111111111111111111111111111111111111";
     const oversized = V9LaneIncidentCertificateSchema.parse({
-      schemaVersion: 1, certificateId: `a${"a".repeat(3_300_000)}`, evidenceClass: "explorer-events",
-      subjectDeploymentKey: subject, fromBlock: 1, toBlock: 2, toBlockHash: `0x${"1".repeat(64)}`,
-      windowStartSec: 10, windowEndSec: 20, observedAtSec: 30, screeningPolicyDigest: "c".repeat(64),
-      logDigest: "d".repeat(64),
-      ...OWNERSHIP_SCREENING,
+      ...LANE_CERTIFICATE, certificateId: `a${"a".repeat(3_300_000)}`,
     });
     expect(() => buildSafetyScoreV9ReplayLaneScreening({
       certificates: new Map([[subject, { screeningSetId: "set-1", certificate: oversized }]]),
@@ -255,15 +248,7 @@ describe("Safety Score V9 accepted-publication replay capture", () => {
   });
 
   it("reads a historical delta without inventing pipeline evidence for its retained base", async () => {
-    const entry = await buildFixedInputCacheEntry({
-      schemaVersion: 2, sourceGeneration: publication.publicationGenerationId,
-      payload: { schemaVersion: 1, publicationGenerationId: publication.publicationGenerationId,
-        baseInputGenerationId: base.baseInputGenerationId,
-        enrichment: { safetyScoreV9SupplyAttributionById: base.safetyScoreV9SupplyAttributionById,
-          evidenceJournalById: base.evidenceJournalById, supplyAttributionJournalById: base.supplyAttributionJournalById, pegProvenanceById: base.pegProvenanceById },
-        transferMaterialityGeneration: null },
-      label: "Historical enrichment-only delta",
-    });
+    const entry = await replayDelta(1, "Historical enrichment-only delta");
     const restored = await parseSafetyScoreV9PublicationReplayCapture(entry.value, base);
     expect(restored.fixedInput.pipelineGapByAssetId).toBeUndefined();
   });
@@ -295,15 +280,6 @@ describe("Safety Score V9 accepted-publication replay capture", () => {
       publicationGenerationId: "report-cards:v9:prior",
     }));
     const admission = (baseline = prior) => ({ sha256: sha256Hex(stableJsonStringifyV1(baseline)), baseline });
-    const v3Entry = (extra: Record<string, unknown>) => buildFixedInputCacheEntry({
-      schemaVersion: 2, sourceGeneration: publication.publicationGenerationId,
-      payload: { schemaVersion: 3, publicationGenerationId: publication.publicationGenerationId,
-        baseInputGenerationId: base.baseInputGenerationId, pipelineGapDigest: null,
-        enrichment: { safetyScoreV9SupplyAttributionById: base.safetyScoreV9SupplyAttributionById,
-          evidenceJournalById: base.evidenceJournalById, supplyAttributionJournalById: base.supplyAttributionJournalById, pegProvenanceById: base.pegProvenanceById },
-        transferMaterialityGeneration: null, ...extra },
-      label: "v3 delta fixture",
-    });
 
     it("writes v3 and round-trips the checksummed prior baseline, and null only as an explicit bootstrap", async () => {
       for (const [baseline, expected] of [[prior, admission()], [null, null]] as const) {
@@ -314,15 +290,7 @@ describe("Safety Score V9 accepted-publication replay capture", () => {
     });
 
     it("keeps legacy v2 deltas readable without inferring a bootstrap", async () => {
-      const entry = await buildFixedInputCacheEntry({
-        schemaVersion: 2, sourceGeneration: publication.publicationGenerationId,
-        payload: { schemaVersion: 2, publicationGenerationId: publication.publicationGenerationId,
-          baseInputGenerationId: base.baseInputGenerationId, pipelineGapDigest: null,
-          enrichment: { safetyScoreV9SupplyAttributionById: base.safetyScoreV9SupplyAttributionById,
-            evidenceJournalById: base.evidenceJournalById, supplyAttributionJournalById: base.supplyAttributionJournalById, pegProvenanceById: base.pegProvenanceById },
-          transferMaterialityGeneration: null },
-        label: "Legacy v2 delta",
-      });
+      const entry = await replayDelta(2, "Legacy v2 delta");
       const capture = await parseSafetyScoreV9PublicationReplayCapture(entry.value, base);
       expect(capture).not.toHaveProperty("sourceAdmissionBaseline");
     });
@@ -355,7 +323,8 @@ describe("Safety Score V9 accepted-publication replay capture", () => {
     ] as const)("rejects %s", async (_label, extra, reason) => {
       const value = extra();
       const payload = "sha256" in value ? { sourceAdmissionBaseline: value } : value;
-      await expect(parseSafetyScoreV9PublicationReplayCapture((await v3Entry(payload)).value, base)).rejects.toThrow(reason);
+      const entry = await replayDelta(3, "v3 delta fixture", payload);
+      await expect(parseSafetyScoreV9PublicationReplayCapture(entry.value, base)).rejects.toThrow(reason);
     });
   });
 });

@@ -362,7 +362,19 @@ describe("Safety Score v9 deterministic replay CLI", () => {
       expect(capture.transferMaterialityGeneration).toEqual(transfer);
       expect(capture.registrySnapshot.fingerprint).toBe(base.registryFingerprint);
       const args = ["--input", capturePath, "--output", replayPath, "--published-at", String(base.clockSec), "--allow-future-reviews"];
-      await runSafetyScoreV9ReplayCli(args);
+      const log = vi.spyOn(console, "log").mockImplementation(() => {});
+      try {
+        const audit = [...args, "--audit-economic-partitions"];
+        await runSafetyScoreV9ReplayCli(audit);
+        const receipt = JSON.parse(log.mock.calls.at(-1)![0]);
+        expect(receipt.publicationGenerationId).toBe(publication.publicationGenerationId);
+        expect(receipt.assets).toHaveLength(6);
+        writeFileSync(capturePath, JSON.stringify({ ...capture, publicationGenerationId: undefined }));
+        await expect(runSafetyScoreV9ReplayCli(audit)).rejects.toThrow("publication generation ID");
+        writeFileSync(capturePath, JSON.stringify(capture));
+      } finally {
+        log.mockRestore();
+      }
       const expected = buildSafetyScoreV9ReplayArtifact({
         fixedInput: base, registrySnapshot: capture.registrySnapshot, transferMaterialityGeneration: transfer,
         publishedAtSec: base.clockSec, sourceAdmissionBaseline: prior, laneScreening: null,

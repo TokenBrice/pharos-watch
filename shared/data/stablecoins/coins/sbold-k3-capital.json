@@ -91,10 +91,18 @@
     {
       "type": "danger",
       "title": "Exploited: vault paused, do not deposit",
-      "message": "K3 Capital's sBOLD vault stays paused, holding 4.58 BOLD against 43.72M shares after attackers drained about 3.43M BOLD on November 18, 2026 via an unused 1inch router approval. Liquity V2, BOLD, and 1inch were unaffected. Counterparties returned 190.66 ETH and 131,316 BOLD by November 23 under K3's bounty, with no depositor payout schedule announced; Pharos withholds supply and market cap.",
+      "message": "K3 Capital's sBOLD vault remained paused on December 12 and reported 4.71 BOLD in assets. Attackers drained about 3.43M BOLD on November 18, 2026 through an unused 1inch router approval. Liquity V2, BOLD, and 1inch were unaffected. Counterparties returned 190.66 ETH and 131,316 BOLD by November 23 under K3's bounty. Depositor payouts remain unverified. Pharos withholds supply and market cap.",
       "kind": "paused",
-      "asOf": "2026-11-26",
+      "asOf": "2026-12-12",
       "sources": [
+        {
+          "label": "Etherscan: block 26614557",
+          "url": "https://etherscan.io/block/26614557"
+        },
+        {
+          "label": "Etherscan: sBOLD vault",
+          "url": "https://etherscan.io/address/0x50bd66d59911f5e086ec87ae43c811e0d059dd11#readContract"
+        },
         {
           "label": "K3 Capital: post-mortem",
           "url": "https://x.com/k3_capital/status/2123395654214967426"

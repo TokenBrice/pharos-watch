@@ -124,9 +124,9 @@
     {
       "type": "danger",
       "title": "Minting and redemption paused pending Saga recovery",
-      "message": "YieldFi keeps yUSD and vyUSD minting and redemption paused while pursuing contractual recovery from Saga after SagaEVM's January 2026 exploit. SagaEVM shut down permanently on November 23, 2026. YieldFi's transparency page excludes Saga assets and has not disclosed the exact impaired share or any reopening date.",
+      "message": "YieldFi's portal still lists yUSD and vyUSD minting and redemption as paused pending contractual recovery from Saga after the January 2026 exploit. Saga announced a permanent SagaEVM shutdown for November 23, 2026. The impaired share, recovery amount and reopening date remain unverified.",
       "kind": "paused",
-      "asOf": "2026-11-26",
+      "asOf": "2026-12-12",
       "sources": [
         {
           "label": "YieldFi: vyUSD portal",

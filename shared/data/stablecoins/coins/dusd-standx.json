@@ -88,10 +88,10 @@
     {
       "type": "warning",
       "title": "StandX wind-down: minting closed, close vaults first",
-      "message": "StandX ended DUSD yield on October 15, 2026 and closed new minting on October 20. Holders must close vault positions by January 15, 2027 and submit redemptions by January 31, 2027, when StandX plans to remove PancakeSwap and Raydium liquidity. Seven-day redemption settlement finishes by February 7.",
+      "message": "StandX ended DUSD yield on October 15 and minting on October 20, 2026. Open positions close and vaults settle January 15, 2027. Submit redemptions and withdrawals by January 31, when StandX plans to remove PancakeSwap and Raydium liquidity. Seven-day redemptions should settle by February 7.",
       "kind": "paused",
       "deadline": "2027-01-31",
-      "asOf": "2026-11-26",
+      "asOf": "2026-12-12",
       "sources": [
         {
           "label": "StandX: wind-down schedule",

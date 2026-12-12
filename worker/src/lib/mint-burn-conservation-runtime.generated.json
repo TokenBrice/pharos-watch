@@ -822,6 +822,36 @@
     },
     {
       "chainId": "ethereum",
+      "stablecoinId": "stt-silvertimes",
+      "address": "0x9f13a262ac5be07a8e6eac09d01daf00be5e0fce",
+      "decimals": 18,
+      "disposition": "admitted",
+      "eventSet": "transfer",
+      "invariant": "transfer-supply",
+      "conservationOnlyEvents": [
+        {
+          "signature": "Upgraded(address)",
+          "topicHash": "0xbc7cd75a20ee27fd9adebab32041f755214dbc6bffa90cc0225b39da2e5c2d3b",
+          "role": "guard",
+          "topicArity": 2
+        }
+      ],
+      "invariantParams": {
+        "boundaryViews": [
+          {
+            "name": "implementation",
+            "address": "0x9f13a262ac5be07a8e6eac09d01daf00be5e0fce",
+            "call": {
+              "kind": "eth_getStorageAt",
+              "slot": "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc"
+            },
+            "expect": "0x67a9499cc6fe9f87a48371fae95c6f221177e0e8"
+          }
+        ]
+      }
+    },
+    {
+      "chainId": "ethereum",
       "stablecoinId": "stusds-sky",
       "address": "0x99cd4ec3f88a45940936f469e4bb72a2a701eeb9",
       "decimals": 18,

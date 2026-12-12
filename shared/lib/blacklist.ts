@@ -54,10 +54,18 @@ const BLACKLIST_ASSETS: Record<BlacklistStablecoin, { priceAssetId: string | nul
   USD0: { priceAssetId: null, commodity: null },
   // NAV-accruing vault shares (> $1); require coin-specific valuation rather than 1:1 USD par.
   SUSDE: { priceAssetId: "susde-ethena", commodity: null },
+  GDLR: { priceAssetId: "gdlr-doma", commodity: "gold" },
+  SDLR: { priceAssetId: "sdlr-doma", commodity: null },
+  STT: { priceAssetId: "stt-silvertimes", commodity: null },
 };
 
-export function isGoldBlacklistStablecoin(symbol: string): symbol is "PAXG" | "XAUT" | "XAUM" {
+export function isGoldBlacklistStablecoin(symbol: string): symbol is "PAXG" | "XAUT" | "XAUM" | "GDLR" {
   return isBlacklistStablecoin(symbol) && BLACKLIST_ASSETS[symbol].commodity === "gold";
+}
+
+// A commodity classification alone cannot establish that a freeze masks balanceOf.
+export function allowsBlacklistZeroBalanceSubstitution(symbol: BlacklistStablecoin): boolean {
+  return symbol === "PAXG" || symbol === "XAUT" || symbol === "XAUM";
 }
 
 export function getBlacklistNativeFractionDigits(stablecoin: BlacklistStablecoin): 2 | 4 {

@@ -1,5 +1,19 @@
 [
   {
+    "version": "4.7",
+    "title": "Track Ethereum blocklists for GDLR, SDLR and STT",
+    "date": "2026-12-12",
+    "effectiveAt": 1797033600,
+    "summary": "FreezeWatch tracks blocklist additions and releases for Doma GDLR and SDLR and SilverTimes STT on Ethereum.",
+    "impact": [
+      "Scans start at deployment blocks 25530163 for GDLR, 25530195 for SDLR and 25521339 for STT. The first window for each ends at finalized block 26614878, with no additions or releases observed through that block.",
+      "Both actions require the indexed account. FreezeWatch ignores the STT reason and excludes forced transfers from all event counts.",
+      "Current balances use each token's own USD quote. Historical USD amounts require an event-time quote. GDLR joins the gold count."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "4.69",
     "title": "Validate freeze events against the scanned range",
     "date": "2026-12-11",

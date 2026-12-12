@@ -11,16 +11,16 @@ describe("Dwellir Growth endpoint capabilities", () => {
   });
 
   it("defines inclusive measured spans only for admitted full or retained log capabilities", () => {
-    const nodeCaps: Readonly<Record<string, number>> = { astar: 1_024 };
+    const nodeCaps: Readonly<Record<string, number>> = { astar: 1_024, bsc: 5_000 };
+    const probeDates: Readonly<Record<string, string>> = {
+      arc: "2026-10-13", bsc: "2026-12-12", ethereum: "2026-10-13", viction: "2026-10-28",
+    };
     for (const entry of DWELLIR_CHAINS) {
       if (entry.logsHistory === "none") {
         expect(entry.maxLogBlockSpan).toBeUndefined();
       } else {
         expect(entry.maxLogBlockSpan).toBe(nodeCaps[entry.chainId] ?? 10_000);
-        expect(entry.verifiedAt).toBe(
-          entry.chainId === "viction" ? "2026-10-28"
-            : entry.chainId === "ethereum" || entry.chainId === "arc" ? "2026-10-13" : "2026-10-11",
-        );
+        expect(entry.verifiedAt).toBe(probeDates[entry.chainId] ?? "2026-10-11");
       }
     }
   });

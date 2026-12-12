@@ -25,7 +25,7 @@ import { computeLiquidityScore, initLiquidityFallbackCounters, initSourcePoolGra
 import { buildPoolFingerprint } from "../pool-normalization";
 import { buildStagedPoolWriteback } from "../staged-pool-writeback";
 import { DEX_VOLUME_OBSERVATION_MAX_AGE_SEC } from "@shared/lib/dex-volume-availability";
-import type { GtNewPool, LiquidityMetrics, PoolEntry, SourcePoolGraph } from "../types";
+import type { DexPriceObs, GtNewPool, LiquidityMetrics, PoolEntry, SourcePoolGraph } from "../types";
 import { makeGtPool, makePool, scorePoolGraph } from "./scoring-test-builders";
 import { mergeGtPools } from "../fetch-crawlers";
 import type { AuthoritativeStagedPoolConfirmationIndex } from "../orchestrator-phases/authoritative";
@@ -43,10 +43,8 @@ import { makeStagedPoolRow as staged } from "./staging-merge.test-support";
 import { makeNoopD1 } from "../../../test-helpers/noop-d1";
 import * as cronLogger from "../../../lib/cron-logger";
 
-function stagedUsdaiPool(pool_id: string, tvl_usd: number, volume_24h: number) {
-  return staged({ pool_id, stablecoin_id: "usdai-usd-ai", chain: "plasma", protocol: "balancer", dex_id: "balancer-v3-plasma",
-    symbol: "USDai/USDT0", tvl_usd, volume_24h, pool_type: "stable", fee_tier: null, quote_symbol: "USDT0",
-    base_token: "0x0a1a1a107e45b7ced86833863f482bc5f4ed82ef", quote_token: "0xb8ce59fc3717ada4c02eadf9682a9e934f625ebb" });
+function stagedBalancerPool(tvl_usd: number, volume_24h: number) {
+  return staged({ protocol: "balancer", dex_id: "balancer_ethereum", tvl_usd, volume_24h, pool_type: "stable", fee_tier: null });
 }
 
 const NOW = 1_710_000_000;
@@ -109,11 +107,11 @@ function makeOrderbookRow(overrides: Partial<StagedPoolRow> = {}): StagedPoolRow
 
 async function runMerge(
   rows: unknown[] | (() => Promise<{ results: unknown[] }>),
-  opts: { metrics?: Map<string, SourcePoolGraph>; known?: KnownPoolIdentityIndex; now?: number; tracked?: Map<string, string>; auth?: AuthoritativeStagedPoolConfirmationIndex; counters?: ReturnType<typeof initLiquidityFallbackCounters>; tiers?: ConcentratedFeeTierIndex } = {},
+  opts: { metrics?: Map<string, SourcePoolGraph>; prices?: Map<string, DexPriceObs[]>; known?: KnownPoolIdentityIndex; now?: number; tracked?: Map<string, string>; auth?: AuthoritativeStagedPoolConfirmationIndex; counters?: ReturnType<typeof initLiquidityFallbackCounters>; tiers?: ConcentratedFeeTierIndex } = {},
 ) {
   const metrics = opts.metrics ?? new Map<string, SourcePoolGraph>();
   const known = opts.known ?? makeKnownPoolIndex();
-  const result = await mergeStagedPools(createMockDb(rows), metrics, known, opts.now ?? NOW, opts.tracked ?? new Map(), undefined, opts.auth, opts.counters, undefined, undefined, opts.tiers);
+  const result = await mergeStagedPools(createMockDb(rows), metrics, known, opts.now ?? NOW, opts.tracked ?? new Map(), undefined, opts.auth, opts.counters, undefined, opts.prices, opts.tiers);
   return { result, metrics, known };
 }
 
@@ -635,19 +633,19 @@ describe("mergeStagedPools", () => {
 
   it("skips staged pools that claim an authoritative protocol without authoritative exact-id confirmation", async () => {
     const { result, metrics } = await runMerge([
-      stagedUsdaiPool("plasma:0x4ba45fb7de134bcb24a6053bbe21c3a4be9f85ea", 2_250_000, 0),
+      stagedBalancerPool(2_250_000, 0),
       staged({
         pool_id: "sonic:0x615a8330c9bd50d8ee73a8a9588915b135aba93c", stablecoin_id: "scusd-rings",
         source: "cg_onchain", chain: "sonic", protocol: "beets-v3-sonic", dex_id: "beets-v3-sonic", tvl_usd: 15_980.44, volume_24h: 0,
       }),
-    ], { auth: makeAuthIndex([{ protocol: "balancer", chains: ["plasma", "sonic"] }]) });
+    ], { auth: makeAuthIndex([{ protocol: "balancer", chains: ["ethereum", "sonic"] }]) });
 
     expect(result).toMatchObject({ mergedCount: 0, skippedCount: 2, skippedByAuthoritativeProtocolCount: 2 });
     expect(metrics.size).toBe(0);
-    expect(result.priceObservations.get("usdai-usd-ai")).toBeUndefined();
+    expect(result.priceObservations.get("usdt-tether")).toBeUndefined();
     expect(result.skipDimensions).toEqual([
       { reason: "authoritative_confirmation_missing", protocol: "beets-v3-sonic", chain: "sonic", count: 1 },
-      { reason: "authoritative_confirmation_missing", protocol: "balancer", chain: "plasma", count: 1 },
+      { reason: "authoritative_confirmation_missing", protocol: "balancer", chain: "ethereum", count: 1 },
     ]);
   });
 
@@ -682,11 +680,11 @@ describe("mergeStagedPools", () => {
   });
 
   it("fails open for staged pools when authoritative confirmation is unavailable", async () => {
-    const { result, metrics } = await runMerge([stagedUsdaiPool("plasma:0x01e2c7fcde2b8d5d1413732c4e274ba5b06b1e54", 547_760, 20_190)]);
+    const { result, metrics } = await runMerge([stagedBalancerPool(547_760, 20_190)]);
 
     expect(result.mergedCount).toBe(1);
     expect(result.skippedByAuthoritativeProtocolCount).toBe(0);
-    expect(scorePoolGraph(metrics.get("usdai-usd-ai")!).protocolTvl.balancer).toBe(547_760);
+    expect(scorePoolGraph(metrics.get("usdt-tether")!).protocolTvl.balancer).toBe(547_760);
   });
 
   it("retains staged pools that sit below the direct-API census TVL floor", async () => {
@@ -895,6 +893,53 @@ describe("mergeStagedPools dead-pool floor (v6.92)", () => {
     applyPoolVolumeEligibility(metric.pools, { asOfSec: DEAD_NOW, maxObservationAgeSec: DEX_VOLUME_OBSERVATION_MAX_AGE_SEC });
     return filterRetainedPools(metric.pools).map((pool) => pool.poolId);
   };
+
+  it("excludes blocked pools before resolving trades, prices and metadata", async () => {
+    const blocked = { dex_id: "balancer-v3-base", protocol: "balancer", volume_24h: 10 };
+    const id = "usdc-circle";
+    const graph = initSourcePoolGraph(id, "USDC");
+    graph.pools.push(makePool({ chain: "Base", poolId: EXACT_ADDR }));
+    const prices = new Map([[id, [{ chain: "base", protocol: "balancer", poolKey: `base:${EXACT_ADDR}`, price: 1, tvl: 1e6 }]]]);
+    const { result, metrics } = await runMerge([
+      cgZeroRow(0xabc, { source: "direct_api", dex_id: "balancer" }),
+      cgZeroRow(0xabc, { ...blocked, pool_id: EXACT_ADDR.toUpperCase(), refreshed_at: DEAD_NOW - 7 * 86400 }),
+      cgZeroRow(0xabc, { stablecoin_id: "usdt-tether", source: "dl" }),
+      cgZeroRow(2, blocked),
+      cgZeroRow(3, { protocol: "bunni-v2", volume_24h: 1 }),
+      cgZeroRow(4, { ...blocked, refreshed_at: DEAD_NOW + 1 }),
+      cgZeroRow(4, { ...blocked, source: "dl", tvl_usd: -1 }),
+      cgZeroRow(4, { ...blocked, source: "dexscreener", price_usd: 1e9 }),
+      cgZeroRow(4, { source: "gecko_terminal", dex_id: "balancer-v2" }),
+      cgZeroRow(5),
+      cgZeroRow(0xabc, { chain: "ethereum", pool_id: EXACT_ADDR, dex_id: "balancer_ethereum" }),
+      cgZeroRow(7, { chain: "ethereum", pool_id: address(7), dex_id: "balancer-v3-ethereum" }),
+      cgZeroRow(7, { chain: "ethereum", pool_id: address(7), source: "direct_api", dex_id: "balancer" }),
+      cgZeroRow(6, { chain: "sonic", pool_id: address(6), dex_id: "beets-v3-sonic" }),
+    ], { now: DEAD_NOW, tracked: makeTracked(), metrics: new Map([[id, graph]]), prices });
+    const kept = [`base:${address(4)}`, `base:${address(5)}`, `ethereum:${EXACT_ADDR}`, `sonic:${address(6)}`];
+    expect(result).toMatchObject({ mergedCount: 4, skippedCount: 10, registryMultiSourcePools: 0 });
+    expect(result.skipDimensions).toContainEqual(expect.objectContaining({ reason: "blocked_dex" }));
+    expect(result.stagedWriteback.pools).toEqual([]);
+    expect(prices.size).toBe(0);
+    expect(metrics.size).toBe(1);
+    expect(metrics.get(id)?.pools.map((p) => p.poolId).sort()).toEqual(kept);
+    expect(result.priceObservations.get(id)?.map((p) => p.poolKey).sort()).toEqual(kept);
+  });
+
+  it("isolates malformed venue evidence from eligible reports", async () => {
+    const pairs = [["sonic", EXACT_ADDR], ["ethereum", "opaque"], ["ethereum", `base:${EXACT_ADDR}`]];
+    const { metrics } = await runMerge([
+      cgZeroRow(9, { source: "cg_onchain", dex_id: "balancer-v3-base", stablecoin_id: " " }),
+      cgZeroRow(9, { source: "dl" }),
+      cgZeroRow(10, { pool_id: "provider-id", protocol: "bunni-v2" }),
+      cgZeroRow(10, { pool_id: "provider-id", source: "dl" }),
+      ...pairs.flatMap(([chain, pool_id]) => [
+        cgZeroRow(8, { chain, pool_id, dex_id: "balancer-v3-ethereum" }),
+        cgZeroRow(8, { chain, pool_id, source: "direct_api", dex_id: chain === "sonic" ? "beets-v3-sonic" : "balancer_ethereum" }),
+      ]),
+    ], { now: DEAD_NOW });
+    expect(metrics.get("usdc-circle")?.pools).toHaveLength(5);
+  });
 
   it("signs only trade-verified zeros against untracked counter-tokens and withholds their prices", async () => {
     const counters = initLiquidityFallbackCounters();

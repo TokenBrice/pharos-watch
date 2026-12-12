@@ -521,6 +521,20 @@ export const MINT_BURN_CONFIG_SPECS: MintBurnContractConfigSpec[] = [
     events: transferMintBurn(),
   },
 
+  // STT starts after the reviewed opening supply pin, covering 97+ days at review
+  // without replaying July issuance outside the valuation baseline.
+  {
+    chain: ETHEREUM,
+    stablecoinId: "stt-silvertimes",
+    contractSource: "primary",
+    dustThreshold: 10,
+    startBlock: 25_913_715,
+    tier: "extended",
+    startBlockSource: "alchemy-ethereum-coverage-floor-2026-09-05-reviewed-2026-12-12",
+    startBlockConfidence: "high",
+    events: transferMintBurn(),
+  },
+
   // alUSDb (Alchemix V3, Base only). Archive code reads are empty at block
   // 50,552,481 and nonempty at 50,552,482, where the deployer mints 10 alUSDb.
   {

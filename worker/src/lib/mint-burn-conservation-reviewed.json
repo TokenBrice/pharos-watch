@@ -7199,6 +7199,152 @@
     },
     {
       "chainId": "ethereum",
+      "stablecoinId": "stt-silvertimes",
+      "address": "0x9f13a262ac5be07a8e6eac09d01daf00be5e0fce",
+      "decimals": 18,
+      "disposition": "admitted",
+      "unsupportedReason": null,
+      "eventSet": "transfer",
+      "invariant": "transfer-supply",
+      "conservationOnlyEvents": [
+        {
+          "signature": "Upgraded(address)",
+          "topicHash": "0xbc7cd75a20ee27fd9adebab32041f755214dbc6bffa90cc0225b39da2e5c2d3b",
+          "role": "guard",
+          "topicArity": 2
+        }
+      ],
+      "invariantParams": {
+        "boundaryViews": [
+          {
+            "name": "implementation",
+            "address": "0x9f13a262ac5be07a8e6eac09d01daf00be5e0fce",
+            "call": {
+              "kind": "eth_getStorageAt",
+              "slot": "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc"
+            },
+            "expect": "0x67a9499cc6fe9f87a48371fae95c6f221177e0e8"
+          }
+        ]
+      },
+      "identity": {
+        "explorerSourceUrl": "https://etherscan.io/address/0x67a9499cc6fe9f87a48371fae95c6f221177e0e8#code",
+        "sourceVerified": true,
+        "contractName": "ComplianceToken",
+        "proxy": {
+          "isProxy": true,
+          "kind": "eip1967",
+          "implementation": "0x67a9499cc6fe9f87a48371fae95c6f221177e0e8",
+          "implementationSourceVerified": true,
+          "proxySourceUrl": "https://sourcify.dev/server/v2/contract/1/0x9f13a262ac5be07a8e6eac09d01daf00be5e0fce",
+          "note": "TransparentUpgradeableProxy. The sole Upgraded event from creation through block 26614941 activated the reviewed implementation at block 25521339, with zero supply and no Transfer. Re-review on any upgrade."
+        },
+        "externalMatches": [
+          {
+            "source": "https://pro-api.coingecko.com/api/v3/coins/silvertimes-token",
+            "value": "0x9f13a262ac5be07a8e6eac09d01daf00be5e0fce",
+            "matches": true,
+            "observedAt": "2026-12-12T13:45:05.535Z"
+          }
+        ],
+        "onChain": {
+          "rpcUrl": "https://eth-mainnet.g.alchemy.com/v2/",
+          "block": 26614941,
+          "blockHash": "0x974c371517ff664048ebaf4d570a87b650a2acd729ff10855eba46a36ea3603e",
+          "observedAt": "2026-12-12T15:20:52.495Z",
+          "decimals": 18,
+          "totalSupplyRaw": "32771957000000000000000",
+          "codeSHA256": "76f4677062cf2e2482e0311b9eddbbabbf45d7c901e5f018914395455e3ea031",
+          "implCodeSHA256": "8762d8d1814245b5f69b31fc6b9242d9abed11779a9c18d84b980247924f5d73",
+          "note": "SHA-256 over lowercase 0x-prefixed runtime hex. Proxy and implementation code, EIP-1967 slot, decimals and supply checked by canonical block hash at both ends of all four windows and at this finalized block."
+        }
+      },
+      "supplyPaths": [
+        {
+          "function": "mint(uint256,address)",
+          "internal": "MINTER_ROLE -> _mint(to, amount) -> _update",
+          "emitsZeroTransfer": true,
+          "sameAmount": true
+        },
+        {
+          "function": "burn(uint256)",
+          "internal": "BURNER_ROLE -> _burn(msg.sender, amount) -> _update",
+          "emitsZeroTransfer": true,
+          "sameAmount": true
+        }
+      ],
+      "unpairedPaths": [],
+      "totalSupplyView": {
+        "isStoredSum": true,
+        "note": "ERC20Upgradeable._update changes _totalSupply by exactly the zero-side Transfer amount. ComplianceToken delegates once for mint and burn."
+      },
+      "zeroRecipientTransferReverts": true,
+      "zeroRecipientTransferBurns": false,
+      "identityIssue": null,
+      "notes": "transfer, transferFrom and multiTransfer use _transfer, which rejects zero endpoints. forceTransfer checks both endpoints. Fee splits require a nonzero sender, recipient and collector. July windows exercise both supply paths before the September scan floor.",
+      "windows": [
+        {
+          "fromBlock": 26263714,
+          "fromBlockHash": "0xb6dbe7d1b3e349d1c73f526761f5b8be2fdd0085179c0b8d9ecfcce72a16b343",
+          "fromTimestamp": 1792859423,
+          "toBlock": 26613714,
+          "toBlockHash": "0xf4ab7d025872b986fd63a71e7cf69a67465daf5b754d8d6b25ad3e691a429f19",
+          "toTimestamp": 1797073199,
+          "mintRaw": "0",
+          "burnRaw": "0",
+          "supplyDeltaRaw": "0",
+          "residualRaw": "0",
+          "logCount": 0,
+          "journalSha256": "71c2bc7cb6205d1644c90a18244dbe8862d3b28251da8846eb52ec9087cee732"
+        },
+        {
+          "fromBlock": 25913714,
+          "fromBlockHash": "0xf8db7fdada82a9b4fbd311037be97a0fa0ae3d1c5d76950ad7bffee13413c747",
+          "fromTimestamp": 1788642419,
+          "toBlock": 26263714,
+          "toBlockHash": "0xb6dbe7d1b3e349d1c73f526761f5b8be2fdd0085179c0b8d9ecfcce72a16b343",
+          "toTimestamp": 1792859423,
+          "mintRaw": "0",
+          "burnRaw": "0",
+          "supplyDeltaRaw": "0",
+          "residualRaw": "0",
+          "logCount": 0,
+          "journalSha256": "71c2bc7cb6205d1644c90a18244dbe8862d3b28251da8846eb52ec9087cee732"
+        },
+        {
+          "fromBlock": 25546339,
+          "fromBlockHash": "0x9e34cd3f8e1d36bc50bf05d59fece2a43baca1b72c063fca44c4c4d5c48a1363",
+          "fromTimestamp": 1784218271,
+          "toBlock": 25571339,
+          "toBlockHash": "0x27821de185710e9867efd5d6ed9f7a9d0a530a43c465c0d3e8cf9895d093ba29",
+          "toTimestamp": 1784519315,
+          "mintRaw": "0",
+          "burnRaw": "0",
+          "supplyDeltaRaw": "0",
+          "residualRaw": "0",
+          "logCount": 0,
+          "journalSha256": "c93c43ee360b647b84ed70e2939b725792623d3395497bdee5e4409ee4af8768"
+        },
+        {
+          "fromBlock": 25521339,
+          "fromBlockHash": "0x391480c4d8032acd4df779a6389d793e6966e232f7bedf16aeec7e7189a02d39",
+          "fromTimestamp": 1783917071,
+          "toBlock": 25546339,
+          "toBlockHash": "0x9e34cd3f8e1d36bc50bf05d59fece2a43baca1b72c063fca44c4c4d5c48a1363",
+          "toTimestamp": 1784218271,
+          "mintRaw": "65444914000000000000000",
+          "burnRaw": "32672957000000000000000",
+          "supplyDeltaRaw": "32771957000000000000000",
+          "residualRaw": "0",
+          "logCount": 6,
+          "journalSha256": "c93c43ee360b647b84ed70e2939b725792623d3395497bdee5e4409ee4af8768"
+        }
+      ],
+      "reviewedAt": "2026-12-12",
+      "reviewer": "Codex STT Ethereum conservation review"
+    },
+    {
+      "chainId": "ethereum",
       "stablecoinId": "stusds-sky",
       "address": "0x99cd4ec3f88a45940936f469e4bb72a2a701eeb9",
       "decimals": 18,

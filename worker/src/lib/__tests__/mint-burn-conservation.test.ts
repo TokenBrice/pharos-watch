@@ -35,6 +35,7 @@ vi.mock("../alchemy-logs", async (importOriginal) => ({
 vi.mock("../evm-rpc", () => ({ fetchEvmRpcBatchDetailed: vi.fn() }));
 const rpcMock = vi.mocked(fetchEvmRpcBatchDetailed);
 const config = MINT_BURN_CONFIGS.find((item) => item.stablecoinId === "gusd-gemini")!;
+const implementationCall = { kind: "eth_getStorageAt", slot: "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc" } as const;
 const sidecarEntries = reviewedConservationSidecar.entries as unknown as ReviewedConservationEntry[];
 const word = (value: bigint) => `0x${value.toString(16).padStart(64, "0")}`;
 const headers = [{ number: "0x64", timestamp: "0x3e8", hash: word(10n) },
@@ -314,10 +315,10 @@ describe("raw token conservation", () => {
     const token = views.get("tokenImplementation");
     const vault = views.get("vaultImplementation");
     expect(token?.address).toBe(ousd.address);
-    expect(token?.call).toEqual({ kind: "eth_getStorageAt", slot: "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc" });
+    expect(token?.call).toEqual(implementationCall);
     expect(token?.expect).toBe(identity.proxy?.implementation);
     expect(vault?.address).toBe(identity.vault?.proxyAddress);
-    expect(vault?.call).toEqual({ kind: "eth_getStorageAt", slot: "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc" });
+    expect(vault?.call).toEqual(implementationCall);
     expect(vault?.expect).toBe(identity.vault?.implementation);
   });
   it("leaves no configured contract on the generic unreviewed fallback", () => {
@@ -515,6 +516,7 @@ describe("reviewed alternative conservation laws", () => {
   const HIGHRES_TOPIC = "0x41645eb819d3011b13f97696a8109d14bfcddfaca7d063ec0564d62a3e257235";
   const LEGACY_TOPIC = "0x99e56f783b536ffacf422d59183ea321dd80dcd6d23daa13023e8afea38c3df1";
   const UPGRADED_TOPIC = "0xbc7cd75a20ee27fd9adebab32041f755214dbc6bffa90cc0225b39da2e5c2d3b";
+  const upgradeGuard = { signature: "Upgraded(address)", topicHash: UPGRADED_TOPIC, role: "guard", topicArity: 2 } as const;
   const BONUS_TOPIC = "0x4b7ac0698dfdcfd64b5836a7035abedc13637e97b8be52f30736b0644c669ab0";
   const UINT128_MAX = (1n << 128n) - 1n;
 
@@ -550,8 +552,8 @@ describe("reviewed alternative conservation laws", () => {
         topicArity: 1, emitter: VAULT },
       { signature: "TotalSupplyUpdatedHighres(uint256,uint256,uint256)", topicHash: HIGHRES_TOPIC, role: "guard", topicArity: 1 },
       { signature: "TotalSupplyUpdated(uint256,uint256,uint256)", topicHash: LEGACY_TOPIC, role: "guard", topicArity: 1 },
-      { signature: "Upgraded(address)", topicHash: UPGRADED_TOPIC, role: "guard", topicArity: 2 },
-      { signature: "Upgraded(address)", topicHash: UPGRADED_TOPIC, role: "guard", topicArity:2, emitter: VAULT },
+      upgradeGuard,
+      { ...upgradeGuard, emitter: VAULT },
     ],
     invariantParams: { boundaryViews: [
       { name: "vaultAddress", address: ousdConfig.contractAddress, call: { kind: "eth_call", selector: "0x430bf08a" }, expect: VAULT },
@@ -561,15 +563,29 @@ describe("reviewed alternative conservation laws", () => {
     eventSet: "transfer", invariant: "usdo-bonus-multiplier-shares",
     conservationOnlyEvents: [
       { signature: "BonusMultiplier(uint256)", topicHash: BONUS_TOPIC, role: "guard", topicArity: 2 },
-      { signature: "Upgraded(address)", topicHash: UPGRADED_TOPIC, role: "guard", topicArity: 2 },
+      upgradeGuard,
     ],
     invariantParams: { supplySelector: "0x3a98ef39", boundaryViews: [
       { name: "bonusMultiplier", address: usdoConfig.contractAddress, call: { kind: "eth_call", selector: "0xa8b973a1" } },
       { name: "totalSupply", address: usdoConfig.contractAddress, call: { kind: "eth_call", selector: "0x18160ddd" } },
       { name: "implementation", address: usdoConfig.contractAddress,
-        call: { kind: "eth_getStorageAt", slot: "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc" },
+        call: implementationCall,
         expect: `0x${USDO_IMPL.toString(16)}` },
     ] } });
+
+  it("guards the reviewed STT implementation at both boundaries and between them", () => {
+    const stt = sidecarEntries.find((e) => e.stablecoinId === "stt-silvertimes")!;
+    const implementation = "0x67a9499cc6fe9f87a48371fae95c6f221177e0e8";
+    expect(stt.windows?.some((w) => BigInt(w.mintRaw) > 0n && BigInt(w.burnRaw) > 0n)).toBe(true);
+    expect(stt).toMatchObject({
+      chainId: "ethereum", decimals: 18, disposition: "admitted",
+      identity: { proxy: { implementation } },
+      address: "0x9f13a262ac5be07a8e6eac09d01daf00be5e0fce", conservationOnlyEvents: [upgradeGuard],
+      invariantParams: { boundaryViews: [{
+        address: stt.address, call: implementationCall, expect: implementation,
+      }] },
+    });
+  });
 
   it("admits config-events laws only for custom-events adapters with summed mint and burn defs", () => {
     expect(getMintBurnConservationEligibility(usdtConfig)).toEqual({ supported: true });

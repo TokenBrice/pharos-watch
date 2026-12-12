@@ -219,9 +219,9 @@
     {
       "type": "danger",
       "title": "BabelFish minting and redemption stopped",
-      "message": "BabelFish minting and redemption stay stopped after a November 4, 2026 ownership action revoked converter mint and burn authority following the Sovryn and BabelFish attacks. Sovryn delisted XUSD/WRBTC on November 2, no active primary market is confirmed, and no reopening date is set. Token transfers still work, and the disclosed 69,381 XUSD reward loss leaves remaining holder coverage unverified.",
+      "message": "Sovryn delisted XUSD/WRBTC on November 2, 2026. BabelFish revoked the converter's mint and burn authority on November 4. Both calls still failed on Rootstock on December 12. The restriction leaves ordinary transfers unaffected. No active primary market or reopening date is confirmed. Coverage for remaining holders remains unverified after the 69,381 XUSD reward loss.",
       "kind": "paused",
-      "asOf": "2026-11-26",
+      "asOf": "2026-12-12",
       "sources": [
         {
           "label": "Sovryn: recovery manifest",

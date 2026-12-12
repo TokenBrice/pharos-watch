@@ -88,9 +88,9 @@
     {
       "type": "danger",
       "title": "Mynt minting and redemption stopped",
-      "message": "Mynt conversions against DOC and ZUSD stay blocked under Sovryn's November 7, 2026 Zero emergency halt (SIP-0097). Rootstock calls on November 24 still reverted, and Sovryn has set no reopening date since its November 10 recovery manifest. Token transfers still work, while current reserve composition and recovery value are unavailable.",
+      "message": "Sovryn's November 7 Zero emergency halt (SIP-0097) still blocks Mynt conversions. On December 12, 2026, both DOC and ZUSD redemption simulations reverted on Rootstock. The halt leaves ordinary DLLR transfers unaffected. Sovryn gives no reopening date. Current reserve composition and recovery value remain unavailable.",
       "kind": "paused",
-      "asOf": "2026-11-26",
+      "asOf": "2026-12-12",
       "sources": [
         {
           "label": "Sovryn: recovery manifest",

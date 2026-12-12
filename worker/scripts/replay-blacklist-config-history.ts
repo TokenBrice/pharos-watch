@@ -3,7 +3,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { assertCliUsage, runCliEntrypoint, writeCliHelpIfRequested } from "../../scripts/lib/cli-args.mjs";
-import { computeBlacklistAmountUsdAtEvent, isGoldBlacklistStablecoin } from "@shared/lib/blacklist";
+import { computeBlacklistAmountUsdAtEvent, allowsBlacklistZeroBalanceSubstitution } from "@shared/lib/blacklist";
 import { blacklistCanonicalEventFilterSql, blacklistEventIdentity, blacklistEventIdentitySql } from "@shared/lib/blacklist-event-order";
 import { parseEvmLogsWithCoverage } from "../src/cron/blacklist/evm-source";
 import { buildBlacklistEventInsert } from "../src/cron/blacklist/persistence";
@@ -272,7 +272,7 @@ export async function runConfigHistoryReplay(options: ReplayOptions, dependencie
       if (row.event_type === "unblacklist" || (row.event_type === "destroy" && row.amount_native == null)) continue;
       let amount = row.event_type === "destroy" ? row.amount_native : await readBalance(row.address, currentHead);
       let source = row.event_type === "destroy" ? "destroy_event" : "current_balance";
-      if (row.event_type === "blacklist" && isGoldBlacklistStablecoin(config.stablecoin) && amount === 0 && row.amount_native != null && row.amount_native > 0) {
+      if (row.event_type === "blacklist" && allowsBlacklistZeroBalanceSubstitution(config.stablecoin) && amount === 0 && row.amount_native != null && row.amount_native > 0) {
         amount = row.amount_native;
         source = "gold_event_zero_balance";
       }

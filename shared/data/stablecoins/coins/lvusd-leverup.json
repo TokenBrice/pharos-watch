@@ -72,6 +72,30 @@
   },
   "notices": [
     {
+      "type": "warning",
+      "title": "USDC vault balance below total LVUSD issuance",
+      "message": "On December 12, LeverUp's only registered LVUSD vault held 931,924 USDC against 1,431,925 LVUSD issued, or 65.08% coverage at par. Pharos counts tokens held by LeverUp's trading contract because their redemption rights remain unclear. This ratio does not determine how much holders can redeem.",
+      "asOf": "2026-12-12",
+      "sources": [
+        {
+          "label": "MonadScan: block 130169733",
+          "url": "https://monadscan.com/block/130169733"
+        },
+        {
+          "label": "MonadScan: USDC vault",
+          "url": "https://monadscan.com/address/0xc69d584b3118e94b3443cc6c67076281242fa704"
+        },
+        {
+          "label": "MonadScan: LVUSD contract",
+          "url": "https://monadscan.com/address/0xfd44b35139ae53fff7d8f2a9869c503d987f00d1"
+        },
+        {
+          "label": "LeverUp: LVUSD settlement",
+          "url": "https://leverup.gitbook.io/docs/liquidity-layer/lvusd-stablecoin"
+        }
+      ]
+    },
+    {
       "type": "info",
       "title": "Perpetuals liquidity-layer stablecoin",
       "message": "lvUSD's collateral and redemption mechanics are tied directly to LeverUp's perpetuals liquidity layer, not a segregated fiat reserve.",

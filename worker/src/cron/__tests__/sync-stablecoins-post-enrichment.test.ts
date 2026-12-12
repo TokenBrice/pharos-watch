@@ -10,6 +10,7 @@ import {
 } from "../sync-stablecoins/price-corroboration-observations";
 import * as detection from "../detect-depegs";
 import * as confirmation from "../confirm-pending-depegs";
+import * as exclusions from "../../lib/defillama-contract-quote-exclusions";
 import type { PeggedAsset } from "../sync-stablecoins/enrich-prices";
 import { makePeggedAsset } from "../sync-stablecoins/__tests__/_fixtures";
 import { isAbortResult, runDepegPipeline, runPostEnrichmentPricePipeline } from "../sync-stablecoins/post-enrichment";
@@ -173,6 +174,9 @@ describe("runPostEnrichmentPricePipeline", () => {
 
   it("accounts for staged quotes and recovers only eligible undated list prices", async () => {
     const now = 1_800_000_000;
+    const isExcluded = exclusions.isDefiLlamaContractQuoteExcluded;
+    const guard = vi.spyOn(exclusions, "isDefiLlamaContractQuoteExcluded")
+      .mockImplementation(id => id === "iusd-indigo-protocol" || isExcluded(id));
     const clock = vi.spyOn(Date, "now").mockReturnValue(now * 1000);
     const { sqlite, db } = makeCacheDb();
     const missing = makeAsset({ id: "usdt-tether", pegType: "peggedUSD", price: null });
@@ -223,11 +227,11 @@ describe("runPostEnrichmentPricePipeline", () => {
       const list = (id: string, pegType = "peggedUSD", price = 0.999) => makeAsset({
         id, pegType, price, priceSource: "defillama", priceObservedAt: null, priceObservedAtMode: "unknown", priceSyncedAt: now,
       });
-      const recovered = list("iusd-indigo-protocol");
+      const recovered = list("alusdb-alchemix");
       const rejected: [PeggedAsset, number, number?][] = [
         [list("rcusd-r25"), 0.9987, 1801], [list("rusd-reservoir"), 0.98],
         [list("usdso-somnia"), 1], [list("usdr-rise"), 0.99987355779],
-        [list("itry-brix", "peggedTRY", 0.0195), 0.01951], [list("alusdb-alchemix"), 0.9995],
+        [list("itry-brix", "peggedTRY", 0.0195), 0.01951], [list("iusd-indigo-protocol"), 0.9995],
       ];
       const retained = rejected.map(([asset]) => asset);
       const before = structuredClone(retained);
@@ -250,6 +254,7 @@ describe("runPostEnrichmentPricePipeline", () => {
         alreadyPriced: 2, assetAbsent: 0, policyRejected: 7, selected: 3, notNeededAfterSelection: 0,
       } } });
     } finally {
+      guard.mockRestore();
       clock.mockRestore();
       sqlite.close();
     }

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as contracts from "../enrich-prices-defillama-pass";
 import * as jupiter from "../enrich-prices-jupiter-pass";
+import * as exclusions from "../../../lib/defillama-contract-quote-exclusions";
 import { runShortLivedPriceRefresh } from "../price-short-lived-refresh";
 import { resolveStablecoinPriceGapReviews } from "../../../lib/stablecoin-publication-coverage";
 import { makePeggedAsset } from "./_fixtures";
@@ -17,12 +18,15 @@ const priced = (id: string, source: string) => makePeggedAsset({
 
 describe("short-lived fallback refresh", () => {
   it("refreshes missing and source-owned rows, independently and serially, without changing published rows", async () => {
-    const undated = makePeggedAsset({ id: "iusd-indigo-protocol", price: 0.99, priceSource: "defillama",
+    const isExcluded = exclusions.isDefiLlamaContractQuoteExcluded;
+    vi.spyOn(exclusions, "isDefiLlamaContractQuoteExcluded")
+      .mockImplementation(id => id === "iusd-indigo-protocol" || isExcluded(id));
+    const undated = makePeggedAsset({ id: "alusdb-alchemix", price: 0.99, priceSource: "defillama",
       priceConfidence: "single-source", priceSyncedAt: 1_800_000_000, address: "ethereum:0xwrong" });
     const assets = [
       priced("m-m0", "defillama-contract"), priced("xo-exodus", "jupiter"),
       priced("usdc-circle", "coingecko"), makePeggedAsset({ id: "usdk-kast", price: null }),
-      undated, { ...undated, id: "alusdb-alchemix" }, makePeggedAsset({ id: "not-tracked", price: null }),
+      undated, { ...undated, id: "iusd-indigo-protocol" }, makePeggedAsset({ id: "not-tracked", price: null }),
     ];
     const order: string[] = [];
     vi.mocked(contracts.runDlContractPasses).mockImplementation(async (cohort) => {

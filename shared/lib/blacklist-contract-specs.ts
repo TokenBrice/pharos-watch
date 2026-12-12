@@ -48,7 +48,9 @@ export type BlacklistEventFamilyId =
   | "centre-blocklisted"
   | "falcon-restriction"
   | "usual-blacklist"
-  | "ethena-restricted-staker";
+  | "ethena-restricted-staker"
+  | "doma-blocklist"
+  | "silvertimes-blocklist";
 
 export interface BlacklistContractSpec {
   chainId: BlacklistTrackedChainId;
@@ -273,6 +275,20 @@ export const BLACKLIST_CONTRACT_SPECS: readonly BlacklistContractSpec[] = [
     bootstrapWindows: [
       [18_571_359, 25_000_000], [25_000_001, 26_575_296],
     ],
+  },
+
+  // Each deployment had zero blocklist and unblocklist logs through the finalized window end.
+  {
+    chainId: "ethereum", stablecoinId: "gdlr-doma", stablecoin: "GDLR", startBlock: 25_530_163, eventFamily: "doma-blocklist",
+    bootstrapWindows: [[25_530_163, 26_614_878]],
+  },
+  {
+    chainId: "ethereum", stablecoinId: "sdlr-doma", stablecoin: "SDLR", startBlock: 25_530_195, eventFamily: "doma-blocklist",
+    bootstrapWindows: [[25_530_195, 26_614_878]],
+  },
+  {
+    chainId: "ethereum", stablecoinId: "stt-silvertimes", stablecoin: "STT", startBlock: 25_521_339, eventFamily: "silvertimes-blocklist",
+    bootstrapWindows: [[25_521_339, 26_614_878]],
   },
 ];
 

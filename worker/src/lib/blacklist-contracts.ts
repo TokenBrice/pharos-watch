@@ -676,6 +676,14 @@ const ETHENA_RESTRICTED_STAKER_FAMILY: readonly BlacklistEventDef[] = [
   },
 ];
 
+const ADDRESS_UNBLOCKLISTED: BlacklistEventDef = {
+  signature: "AddressUnblocklisted(address)",
+  topicHash: "0x6aa12fece129abcce316cbd448229b1720b8441f5f3e228c9ce0b71a2f21b829",
+  eventType: "unblacklist",
+  addressTopicIndex: 1,
+  hasAmount: false,
+};
+
 const BLACKLIST_EVENT_FAMILIES: Record<BlacklistEventFamilyId, readonly BlacklistEventDef[]> = {
   usdc: USDC_EVENT_FAMILY,
   usdt: USDT_EVENT_FAMILY,
@@ -703,6 +711,26 @@ const BLACKLIST_EVENT_FAMILIES: Record<BlacklistEventFamilyId, readonly Blacklis
   "falcon-restriction": FALCON_RESTRICTION_FAMILY,
   "usual-blacklist": USUAL_BLACKLIST_FAMILY,
   "ethena-restricted-staker": ETHENA_RESTRICTED_STAKER_FAMILY,
+  "doma-blocklist": [
+    {
+      signature: "AddressBlocklisted(address)",
+      topicHash: "0xdb9ecf6896ed025e58391b82cd67e321fcb310ee63af415b58efe93c7dde8577",
+      eventType: "blacklist",
+      addressTopicIndex: 1,
+      hasAmount: false,
+    },
+    ADDRESS_UNBLOCKLISTED,
+  ],
+  "silvertimes-blocklist": [
+    {
+      signature: "AddressBlocklisted(address,string)",
+      topicHash: "0xe6903f62a072433b0468fae0bd56b14d092dfdd4f6ce667dd896061cc721b38b",
+      eventType: "blacklist",
+      addressTopicIndex: 1, // Data starts with the reason offset, never the account.
+      hasAmount: false,
+    },
+    ADDRESS_UNBLOCKLISTED,
+  ],
 };
 
 const BLACKLIST_STABLECOIN_SET = new Set<BlacklistStablecoin>(BLACKLIST_STABLECOINS);

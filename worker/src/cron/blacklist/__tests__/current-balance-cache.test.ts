@@ -433,12 +433,15 @@ describe("syncCurrentBalanceCacheForRows", () => {
     });
   });
 
-  it("uses explicit historical provenance only after an observed gold zero", async () => {
+  it.each([
+    ["PAXG", 2, "gold_event_zero_balance"],
+    ["GDLR", 0, "current_balance"],
+  ] as const)("respects %s balance semantics after an observed zero", async (stablecoin, amountNative, source) => {
     vi.mocked(fetchEvmTokenBalance).mockResolvedValue(0);
-    await syncCurrentBalanceCacheForRows(fixtures.open().db, { ...ethereumConfig, stablecoin: "PAXG" },
-      [makeCacheRow({ stablecoin: "PAXG", amount_native: 2 })], { ...makeContext(), assetPriceUsd: 3_000 });
+    await syncCurrentBalanceCacheForRows(fixtures.open().db, { ...ethereumConfig, stablecoin },
+      [makeCacheRow({ stablecoin, amount_native: 2 })], { ...makeContext(), assetPriceUsd: 3_000 });
     expect(upsertBlacklistCurrentBalance).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
-      amountNative: 2, amountUsd: 6_000, source: "gold_event_zero_balance", status: "resolved",
+      amountNative, amountUsd: amountNative * 3_000, source, status: "resolved",
     }));
   });
 });

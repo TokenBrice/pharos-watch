@@ -44,6 +44,27 @@
   "jurisdiction": {
     "country": "Switzerland"
   },
+  "notices": [
+    {
+      "type": "warning",
+      "title": "Solana supply may count the same M twice",
+      "message": "DefiLlama adds the legacy mint’s balance to the newer mint’s scaled balance. These gross balances may overlap after migration. Solana coverage remains incomplete until Pharos can reconcile both mints and bridge escrow with total M issuance.",
+      "chains": [
+        "solana"
+      ],
+      "asOf": "2026-12-12",
+      "sources": [
+        {
+          "label": "DefiLlama: Solana M supply",
+          "url": "https://github.com/DefiLlama/peggedassets-server/blob/3966fc41b8c1afc396c05b26575426ecdc0bd414/src/adapters/peggedAssets/m-by-m%5E0/index.ts#L56-L60"
+        },
+        {
+          "label": "M0: Solana mint migration",
+          "url": "https://github.com/m0-platform/solana-m/blob/45d2409c23b54ccdec833fc3483b6f1b9196ab3e/programs/earn/src/instructions/admin/initialize.rs#L200-L220"
+        }
+      ]
+    }
+  ],
   "contracts": [
     {
       "chain": "ethereum",
@@ -68,6 +89,11 @@
     {
       "chain": "solana",
       "address": "mzerokyEX9TNDoK4o2YZQBDmMzjokAeN6M2g2S3pLJo",
+      "decimals": 6
+    },
+    {
+      "chain": "solana",
+      "address": "mzerojk9tg56ebsrEAhfkyc9VgKjTW2zDqp6C5mhjzH",
       "decimals": 6
     },
     {

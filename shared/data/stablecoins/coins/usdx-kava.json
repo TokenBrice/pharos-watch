@@ -89,10 +89,14 @@
     {
       "type": "warning",
       "title": "Mint winding down with persistent peg discount",
-      "message": "Kava Proposal 222 halted new USDX issuance under the Mint, Lend, and Swap wind-down, setting the CDP debt ceiling to zero with repayment only. USDX trades at a persistent discount to $1, leaving holders dependent on secondary market prices to exit.",
+      "message": "Kava Proposal 222 stopped new USDX borrowing as Mint, Lend and Swap wind down. On December 12, 2026, the global and individual CDP debt ceilings remained at zero. Borrowers can repay existing debt. Holders selling on secondary markets still face a discount to $1.",
       "kind": "paused",
-      "asOf": "2026-11-26",
+      "asOf": "2026-12-12",
       "sources": [
+        {
+          "label": "Kava: CDP debt limits",
+          "url": "https://api.kava.io/kava/cdp/v1beta1/params"
+        },
         {
           "label": "Mintscan: Kava Proposal 222",
           "url": "https://www.mintscan.io/kava/proposals/222"

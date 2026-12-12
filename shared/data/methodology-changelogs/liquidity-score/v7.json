@@ -1,5 +1,19 @@
 [
   {
+    "version": "7.67",
+    "title": "Exclude blocked venues before merging staged pools",
+    "date": "2026-12-12",
+    "effectiveAt": 1797094800,
+    "summary": "Liquidity v7.67 closes a gap in the v7.62 Balancer v3 exclusion. Previously staged pools on paused venues could still count toward liquidity after their DEX IDs were reduced to the generic Balancer name.",
+    "impact": [
+      "The registry merge checks the original DEX ID and protocol before combining sources or extracting prices. A valid blocked observation within the 14-day retention window excludes the same pool across sources. Balancer v3 requires an exact address and matching chain, even when another source uses a generic label. Ethereum’s v3 Vault also reported a pause at finalized block 26,615,037. Beets on Sonic and Balancer v2 remain eligible.",
+      "A replay of the full v7.66 capture from 2026-12-12 at 15:10:33 UTC matched 30 observations across 17 assets to 26 distinct blocked pools. Excluding them reduced deduplicated Balancer TVL from $7.42M to $4.94M, a $2.48M difference (33.41% of Balancer and 0.037% of global TVL). Those observations supplied no price. Adding the newly verified Ethereum v3 pause brings the total to 50 pools across 31 assets and $2.96M of deduplicated liquidity. One Ethereum quote reached staging, with no confirmed impact on the published median. The replay measured TVL only. It did not recalculate scores or verify a live rollout.",
+      "Scoring requires payload v16 because older captures can already have lost the blocked identifiers. Component weights stay unchanged. A new retained-TVL comparison epoch separates the correction from market moves, and historical rows retain their original methodology versions."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "7.66",
     "title": "Onboard Elysium Aero Slipstream and basic direct sources",
     "date": "2026-12-07",

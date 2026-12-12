@@ -191,20 +191,6 @@ export const STABLECOIN_PRICE_GAP_REVIEWS: readonly StablecoinPriceGapReview[] =
     reviewedAt: Date.UTC(2026, 11, 6, 15, 0) / 1000,
     expiresAt: Date.UTC(2026, 11, 21, 15, 0) / 1000,
   },
-  {
-    stablecoinId: "idrt-rupiah-token",
-    owner: "ops",
-    reason: "Reviewed 2026-12-01 UTC. CoinGecko rupiah-token last updated at 2026-11-24 21:08:15 UTC, outside its 168-hour low-volume budget since 2026-12-01 21:08:15 UTC, with $46.7 of 24h volume and no tickers. DefiLlama had no quote. The deepest DEX venue, PancakeSwap Infinity IDRT/USDT on BSC, holds about $1.5K TVL, far below the $50K floor. A 2026-12-02 07:00 UTC re-check found the gap intermittent rather than resolved: CoinGecko refreshed at 06:50:56 UTC on $911.67 of 24h volume from a single PancakeSwap Infinity ticker, and Pharos published a fallback defillama-contract quote observed at 06:22:53 UTC. No market deep enough for a guarded route exists. Ops rechecks for a qualifying dated source by expiry.",
-    sources: [
-      "https://api.coingecko.com/api/v3/simple/price?ids=rupiah-token&vs_currencies=usd&include_24hr_vol=true&include_last_updated_at=true",
-      "https://api.coingecko.com/api/v3/coins/rupiah-token/tickers",
-      "https://coins.llama.fi/prices/current/coingecko:rupiah-token",
-      "https://api.geckoterminal.com/api/v2/networks/bsc/tokens/0x66207e39bb77e6b99aab56795c7c340c08520d83/pools",
-      "https://api.dexscreener.com/token-pairs/v1/bsc/0x66207e39bb77e6b99aab56795c7c340c08520d83",
-    ],
-    reviewedAt: Date.UTC(2026, 11, 2, 0, 0) / 1000,
-    expiresAt: Date.UTC(2026, 11, 16, 0, 0) / 1000,
-  },
 ];
 
 /** Standing source-calendar review, separate from temporary gap acknowledgements.

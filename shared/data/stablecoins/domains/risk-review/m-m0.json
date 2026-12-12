@@ -277,6 +277,31 @@
         ]
       },
       {
+        "id": "solana:mzerojk9tg56ebsrEAhfkyc9VgKjTW2zDqp6C5mhjzH",
+        "destinationChain": "solana",
+        "contractAddress": "mzerojk9tg56ebsrEAhfkyc9VgKjTW2zDqp6C5mhjzH",
+        "protocol": "M0 Solana scaled Token-2022 mint",
+        "issuanceModel": "unknown",
+        "routeClass": "unknown",
+        "riskTier": "opaque-or-unknown",
+        "semantics": "unknown",
+        "scope": "unknown",
+        "reviewDisposition": "unresolved",
+        "reviewNote": "M0's extension client identifies this mint as M. Finalized Solana metadata confirms M by M0, symbol M, six decimals and a scaled UI amount. The legacy mint's controls do not establish this mint's bridge path or authorities. Its share of issuance remains unresolved.",
+        "observedAt": "2026-12-12",
+        "observedBlock": 480625032,
+        "sources": [
+          {
+            "label": "M0 Solana extension client",
+            "url": "https://github.com/m0-platform/solana-m-extensions/blob/8074daa870939da66e5c14500bb710e7eec584ec/services/cli/main.ts#L92"
+          },
+          {
+            "label": "Scaled M mint on Solscan",
+            "url": "https://solscan.io/token/mzerojk9tg56ebsrEAhfkyc9VgKjTW2zDqp6C5mhjzH"
+          }
+        ]
+      },
+      {
         "id": "hyperevm:0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b",
         "destinationChain": "hyperevm",
         "contractAddress": "0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b",

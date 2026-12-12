@@ -113,7 +113,7 @@ describe("buildChainRpcs", () => {
     expect(logScanRpcEndpoints(celo)).toEqual(registryRpcEndpoints(celo));
   });
 
-  it.each(KEY_COMBINATIONS)("keeps Ink public state reads outside archive/log inventory ($label)", ({ alchemyApiKey, drpcApiKey }) => {
+  it.each(KEY_COMBINATIONS)("keeps Ink and Elysium public state reads outside archive/log inventory ($label)", ({ alchemyApiKey, drpcApiKey }) => {
     const ink = buildChainRpcs(alchemyApiKey, drpcApiKey).get("ink")!;
     expect(supplementalRpcEndpoints(ink)).toEqual([
       "https://rpc-gel.inkonchain.com", "https://rpc-qnd.inkonchain.com",
@@ -125,8 +125,8 @@ describe("buildChainRpcs", () => {
     expect(logScanRpcEndpoints(ink).map(endpoint => endpoint.operator)).toEqual(alchemyApiKey ? ["alchemy"] : []);
     const elysium = buildChainRpcs(alchemyApiKey, drpcApiKey).get("elysium")!;
     expect(supplementalRpcEndpoints(elysium)).toEqual([{
-      url: "https://rpc.elysium.kinetiq.xyz", operator: "public", keyed: false, position: "supplemental",
-      stateHistory: "unknown", logsHistory: "none", verifiedAt: "2026-12-07",
+      url: "https://elysium-rpc.publicnode.com", operator: "public", keyed: false, position: "supplemental",
+      stateHistory: "unknown", logsHistory: "none", verifiedAt: "2026-12-12",
     }]);
     expect(hasRegistryRpc(elysium)).toBe(false);
     expect(logScanRpcEndpoints(elysium)).toEqual([]);
@@ -307,7 +307,9 @@ describe("buildChainRpcs", () => {
     const baseline = buildChainRpcs(ALCHEMY_KEY, DRPC_KEY).get("bsc");
     const admitted = buildChainRpcs(ALCHEMY_KEY, DRPC_KEY, { dwellirApiKey: DWELLIR_KEY }).get("bsc");
     expect(registryRpcUrls(admitted).slice(1)).toEqual(registryRpcUrls(baseline));
-    expect(logScanRpcEndpoints(admitted)[0]).toMatchObject({ operator: "dwellir", stateHistory: "recent", logsHistory: "full" });
+    expect(logScanRpcEndpoints(admitted)[0]).toMatchObject({
+      operator: "dwellir", stateHistory: "recent", logsHistory: "full", maxLogBlockSpan: 5_000, verifiedAt: "2026-12-12",
+    });
     expect(logScanRpcEndpoints(admitted).slice(1)).toEqual(logScanRpcEndpoints(baseline));
   });
 
