@@ -387,12 +387,11 @@ describe("sortScreenerRows", () => {
 });
 
 describe("resolveScreenerFilterDataState", () => {
-  const loaded: ScreenerFilterSources = {
-    dews: { loading: false, hasData: true },
-    report: { loading: false, hasData: true },
-    peg: { loading: false, hasData: true },
-    liquidity: { loading: false, hasData: true },
-    clock: { loading: false, hasData: true },
+  const ready = { loading: false, hasData: true };
+  const offline = { loading: false, hasData: false, error: new Error("offline") };
+  const loaded: ScreenerFilterSources = { dews: ready, report: ready, peg: ready, liquidity: ready, clock: ready };
+  const unavailable: ScreenerFilterSources = {
+    dews: offline, report: offline, peg: offline, liquidity: offline, clock: offline,
   };
 
   it.each<{ filters: Partial<ScreenerFilters>; source: keyof ScreenerFilterSources }>([
@@ -411,52 +410,29 @@ describe("resolveScreenerFilterDataState", () => {
     { filters: { liquidityScoreMin: 65 }, source: "liquidity" },
     { filters: { states: ["depeg"] }, source: "peg" },
     { filters: { states: ["dews"] }, source: "dews" },
-  ])("qualifies active $source predicates by publication availability ($filters)", ({ filters, source }) => {
-    const active = { ...SCREENER_FILTER_DEFAULTS, ...filters };
-    // The active key requires its own publication, so an errored empty read is unavailable...
-    expect(resolveScreenerFilterDataState(active, {
-      ...loaded, [source]: { loading: false, hasData: false, error: new Error("offline") },
-    })).toBe("unavailable");
-    // ...while every other source failing cannot gate it.
-    const othersUnavailable = Object.fromEntries(
-      (Object.keys(loaded) as Array<keyof ScreenerFilterSources>).map((key) => [
-        key, key === source ? loaded[key] : { loading: false, hasData: false, error: new Error("irrelevant") },
-      ]),
-    ) as ScreenerFilterSources;
-    expect(resolveScreenerFilterDataState(active, othersUnavailable)).toBe("ready");
-  });
-
-  it.each([
-    { filters: { dewsMin: 80 }, source: "dews" },
-    { filters: { safetyGrades: ["A"] }, source: "report" },
-    { filters: { pegScoreMin: 80 }, source: "peg" },
-    { filters: { liquidityScoreMin: 65 }, source: "liquidity" },
-    // A deadline filter waits for the day clock, never reading as zero matches.
     { filters: { states: ["deadline"] }, source: "clock" },
-  ] as const)("resolves every publication state from the required $source", ({ filters, source }) => {
+  ])("resolves publication states for the required $source ($filters)", ({ filters, source }) => {
     const active = { ...SCREENER_FILTER_DEFAULTS, ...filters };
     const resolve = (state: ScreenerFilterSources[typeof source]) =>
       resolveScreenerFilterDataState(active, { ...loaded, [source]: state });
     expect(resolve({ loading: true, hasData: false })).toBe("loading");
-    expect(resolve({ loading: false, hasData: false, error: new Error("offline") })).toBe("unavailable");
+    expect(resolve(offline)).toBe("unavailable");
     expect(resolve({ loading: true, hasData: false, error: new Error("retrying") })).toBe("unavailable");
     expect(resolve({ loading: false, hasData: false })).toBe("unavailable");
     expect(resolve({ loading: true, hasData: true })).toBe("ready");
     expect(resolve({ loading: false, hasData: true, error: new Error("refresh failed") })).toBe("ready");
     // A valid empty publication is data, not pending or failed transport.
-    expect(resolve({ loading: false, hasData: true })).toBe("ready");
+    expect(resolve(ready)).toBe("ready");
+
+    // Unrelated failures cannot gate this predicate, individually or together.
+    expect(resolveScreenerFilterDataState(active, { ...unavailable, [source]: ready })).toBe("ready");
     for (const other of Object.keys(loaded) as Array<keyof ScreenerFilterSources>) {
       if (other === source) continue;
-      expect(resolveScreenerFilterDataState(active, {
-        ...loaded, [other]: { loading: false, hasData: false, error: new Error("irrelevant") },
-      })).toBe("ready");
+      expect(resolveScreenerFilterDataState(active, { ...loaded, [other]: offline })).toBe("ready");
     }
   });
 
   it("keeps curated mint routes and exact Picker inspection independent of score feeds", () => {
-    const unavailable = Object.fromEntries(Object.keys(loaded).map((source) => [
-      source, { loading: false, hasData: false, error: new Error("offline") },
-    ])) as ScreenerFilterSources;
     expect(resolveScreenerFilterDataState({
       ...SCREENER_FILTER_DEFAULTS, mintAuthority: ["no-privileged-mint"],
     }, unavailable)).toBe("ready");
@@ -490,32 +466,16 @@ describe("SCREENER_URL_SCHEMA codec", () => {
       liquidityScoreMin: 65,
     };
     const encoded = encodeState(filters, SCREENER_URL_SCHEMA);
-    expect(encoded).toContain("dewsMin=20");
-    expect(encoded).toContain("dewsMax=40");
-    expect(encoded).toContain("safetyGrades=A%2CB%2B");
-    expect(encoded).toContain("types=centralized%2Cdecentralized");
-    expect(encoded).toContain("mechanisms=cdp%2Cfiat-cash");
-    expect(encoded).toContain("mintAuthorityScoreMin=65");
-    expect(encoded).toContain("mintAuthorityScores=hardened%2Cgoverned");
-    expect(encoded).toContain("coins=usdc-circle");
-    expect(encoded).toContain("safetyEvidence=strong%2Cinsufficient%2Cnr");
-    expect(encoded).toContain("custodyModels=onchain");
-    expect(encoded).toContain("pegScoreMin=80");
-    expect(encoded).toContain("liquidityScoreMin=65");
-    const decoded = decodeState(encoded, SCREENER_URL_SCHEMA);
-    expect(decoded.dewsMin).toBe(20);
-    expect(decoded.dewsMax).toBe(40);
-    expect(decoded.safetyGrades).toEqual(["A", "B+"]);
-    expect(decoded.types).toEqual(["centralized", "decentralized"]);
-    expect(decoded.mechanisms).toEqual(["cdp", "fiat-cash"]);
-    expect(decoded.pegs).toEqual(["USD", "EUR"]);
-    expect(decoded.mintAuthorityScoreMin).toBe(65);
-    expect(decoded.mintAuthorityScores).toEqual(["hardened", "governed"]);
-    expect(decoded.coins).toEqual(["usdc-circle"]);
-    expect(decoded.safetyEvidence).toEqual(["strong", "insufficient", "nr"]);
-    expect(decoded.custodyModels).toEqual(["onchain"]);
-    expect(decoded.pegScoreMin).toBe(80);
-    expect(decoded.liquidityScoreMin).toBe(65);
+    const fields = encoded.split("&");
+    for (const field of [
+      "dewsMin=20", "dewsMax=40", "safetyGrades=A%2CB%2B", "types=centralized%2Cdecentralized",
+      "mechanisms=cdp%2Cfiat-cash", "mintAuthorityScoreMin=65", "mintAuthorityScores=hardened%2Cgoverned",
+      "coins=usdc-circle", "safetyEvidence=strong%2Cinsufficient%2Cnr", "custodyModels=onchain",
+      "pegScoreMin=80", "liquidityScoreMin=65",
+    ]) {
+      expect(fields).toContain(field);
+    }
+    expect(decodeState(encoded, SCREENER_URL_SCHEMA)).toEqual(filters);
   });
 
   it("clamps out-of-range numbers to defaults", () => {
