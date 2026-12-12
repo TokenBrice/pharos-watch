@@ -84,16 +84,27 @@ const CENSUS_ASSETS = ["sfrxusd-frax", "wsrusd-reservoir"];
 const BASE_ID = `report-cards-input:v1:${"a".repeat(64)}`;
 const FINGERPRINT = "b".repeat(64);
 
-function censusDependencies(moveOverride: Partial<MoveFungibleAssetSupplyObservation> = {}) {
+function moveSupply(overrides: Partial<MoveFungibleAssetSupplyObservation> = {}) {
+  return { rawSupply: 0n, decimals: 6, ledgerVersion: "123456789", ledgerTimestampSec: CLOCK - 10, ...overrides };
+}
+
+function supplyResult(label: string, decimals: bigint, supply = 100n) {
+  const value = label.endsWith(":decimals") ? decimals : supply;
+  return { label, success: true, returnData: `0x${value.toString(16).padStart(64, "0")}` as `0x${string}` };
+}
+
+async function censusMulticall(_chain: string | undefined, calls: readonly { label: string }[]) {
+  return calls.map(({ label }) => supplyResult(label, label.startsWith("tempo:") ? 6n : 18n));
+}
+
+type CensusArgs = Parameters<typeof observeSafetyScoreV9TransferMaterialityGeneration>;
+
+function censusDependencies(): Required<NonNullable<CensusArgs[1]>> {
   return {
     fetchEvmBlockNumber: async () => 100,
     resolveClosestBlockAtOrBeforeTimestamp: async () => 100,
     fetchEvmBlockHeader: async () => (blockHeader(CLOCK - 10)),
-    fetchEvmMulticall3Aggregate3AtBlock: async (_chain: string | undefined, calls: readonly { label: string }[]) =>
-      calls.map(call => ({
-        label: call.label, success: true,
-        returnData: `0x${(call.label.endsWith(":decimals") ? call.label.startsWith("tempo:") ? 6n : 18n : 100n).toString(16).padStart(64, "0")}` as `0x${string}`,
-      })),
+    fetchEvmMulticall3Aggregate3AtBlock: censusMulticall,
     observeEconomicSolanaMint: async () => ({
       amount: "100", slot: "100:99", blockHash: "1".repeat(32),
       observedAtSec: CLOCK - 10, responseSha256: "a".repeat(64),
@@ -101,11 +112,19 @@ function censusDependencies(moveOverride: Partial<MoveFungibleAssetSupplyObserva
     fetchSafetyScoreV9SolanaRpc: async <T>(_method: string, params: unknown[]): Promise<T | null> => ({
       context: { slot: 100 }, value: (params[0] as string[]).map(() => null),
     }) as T,
-    fetchMoveFungibleAssetSupply: async () => ({
-      rawSupply: 0n, decimals: 6, ledgerVersion: "123456789",
-      ledgerTimestampSec: CLOCK - 10, ...moveOverride,
-    }),
+    fetchMoveFungibleAssetSupply: async () => moveSupply(),
   };
+}
+
+function observeCensus(input: CensusArgs[0], overrides: CensusArgs[1] = {}) {
+  return observeSafetyScoreV9TransferMaterialityGeneration(input, { ...censusDependencies(), ...overrides });
+}
+
+function packet(assetId: string, generation: SafetyScoreV9TransferMaterialityGeneration, clockSec = CLOCK) {
+  return exactInputBoundTransferMaterialityPacket({
+    assetId, meta: ACTIVE_META_BY_ID.get(assetId)!, generation,
+    registryFingerprint: FINGERPRINT, baseInputGenerationId: BASE_ID, clockSec,
+  });
 }
 
 describe("complete independent-liability censuses", () => {
@@ -114,24 +133,15 @@ describe("complete independent-liability censuses", () => {
     registryFingerprint: FINGERPRINT, scoringClockSec: CLOCK,
     chainRpcs: buildChainRpcs("test-alchemy", undefined, { dwellirApiKey: "test-dwellir" }),
   });
-  const packet = (assetId: string, generation: SafetyScoreV9TransferMaterialityGeneration) =>
-    exactInputBoundTransferMaterialityPacket({
-      assetId, meta: ACTIVE_META_BY_ID.get(assetId)!, generation,
-      registryFingerprint: FINGERPRINT, baseInputGenerationId: BASE_ID, clockSec: CLOCK,
-    });
 
   it("passes only the admitted native capability into Move census reads", async () => {
     const dwellirNative = createDwellirNativeCapability("native-test-key-placeholder");
-    const move = vi.fn<typeof fetchMoveFungibleAssetSupply>().mockResolvedValue({
-      rawSupply: 0n, decimals: 6, ledgerVersion: "123456789", ledgerTimestampSec: CLOCK - 10,
-    });
-    await observeSafetyScoreV9TransferMaterialityGeneration({ ...input(), dwellirNative },
-      { ...censusDependencies(), fetchMoveFungibleAssetSupply: move });
+    const move = vi.fn<typeof fetchMoveFungibleAssetSupply>().mockResolvedValue(moveSupply());
+    await observeCensus({ ...input(), dwellirNative }, { fetchMoveFungibleAssetSupply: move });
     expect(move).toHaveBeenCalled();
     expect(move.mock.calls.every(call => call[3]?.dwellirNative === dwellirNative)).toBe(true);
     move.mockClear();
-    await observeSafetyScoreV9TransferMaterialityGeneration(input(),
-      { ...censusDependencies(), fetchMoveFungibleAssetSupply: move });
+    await observeCensus(input(), { fetchMoveFungibleAssetSupply: move });
     expect(move).toHaveBeenCalled();
     expect(move.mock.calls.every(call => call[3] === undefined)).toBe(true);
   });
@@ -168,17 +178,15 @@ describe("complete independent-liability censuses", () => {
   });
 
   it("keeps the reviewed public census fallback when promoted Dwellir is unadmitted", async () => {
-    const dependencies = censusDependencies();
     const worldchainUrls: string[] = [];
-    const generation = await observeSafetyScoreV9TransferMaterialityGeneration({
+    const generation = await observeCensus({
       ...input(), activeAssetIds: ["sdai-sky"], chainRpcs: buildChainRpcs(),
     }, {
-      ...dependencies,
       fetchEvmMulticall3Aggregate3AtBlock: async (chain, calls, _block, options) => {
         if (chain === "worldchain") {
           worldchainUrls.push(...(options?.chainRpcs?.get(chain)?.endpoints ?? []).map(endpoint => endpoint.url));
         }
-        return dependencies.fetchEvmMulticall3Aggregate3AtBlock(chain, calls);
+        return censusMulticall(chain, calls);
       },
     });
     expect(worldchainUrls).toContain("https://worldchain-mainnet.g.alchemy.com/public");
@@ -187,7 +195,7 @@ describe("complete independent-liability censuses", () => {
   });
 
   it("admits all 30 sfrxUSD and 21 wsrUSD exact rows, including authentic Move zero supply", async () => {
-    const generation = await observeSafetyScoreV9TransferMaterialityGeneration(input(), censusDependencies());
+    const generation = await observeCensus(input());
     expect(packet("sfrxusd-frax", generation)?.observations).toHaveLength(30);
     expect(packet("wsrusd-reservoir", generation)?.observations).toHaveLength(21);
     expect(generation.observationsByAssetId["sfrxusd-frax"]?.find(row => row.deploymentKey.startsWith("aptos:")))
@@ -212,9 +220,9 @@ describe("complete independent-liability censuses", () => {
         // No later getAccountInfo can silently substitute a newer snapshot.
         throw new Error(`Unexpected sequential Solana read: ${method}`);
       };
-    const generation = await observeSafetyScoreV9TransferMaterialityGeneration({
+    const generation = await observeCensus({
       ...input(), activeAssetIds: ["usdai-usd-ai", "wsrusd-reservoir"],
-    }, { ...censusDependencies(), observeEconomicSolanaMint, fetchSafetyScoreV9SolanaRpc: fetch });
+    }, { observeEconomicSolanaMint, fetchSafetyScoreV9SolanaRpc: fetch });
     expect(methods).toEqual(["getMultipleAccounts", "getBlocks", "getBlock"]);
     for (const assetId of ["usdai-usd-ai", "wsrusd-reservoir"]) {
       expect(generation.observationsByAssetId[assetId].find(row => row.deploymentKey.startsWith("solana:")))
@@ -243,9 +251,9 @@ describe("complete independent-liability censuses", () => {
           } as T;
           return null;
         };
-      const generation = await observeSafetyScoreV9TransferMaterialityGeneration({
+      const generation = await observeCensus({
         ...input(), activeAssetIds: ["wsrusd-reservoir"],
-      }, { ...censusDependencies(), observeEconomicSolanaMint, fetchSafetyScoreV9SolanaRpc: fetch });
+      }, { observeEconomicSolanaMint, fetchSafetyScoreV9SolanaRpc: fetch });
       expect(generation.observationsByAssetId["wsrusd-reservoir"].find(row => row.deploymentKey.startsWith("solana:"))?.status)
         .toBe("rejected");
       expect(packet("wsrusd-reservoir", generation)).toBeNull();
@@ -253,8 +261,7 @@ describe("complete independent-liability censuses", () => {
   );
 
   it("does not retain an oversized Solana quantity as accepted census evidence", async () => {
-    const generation = await observeSafetyScoreV9TransferMaterialityGeneration(input(), {
-      ...censusDependencies(),
+    const generation = await observeCensus(input(), {
       observeEconomicSolanaMint: async () => ({
         amount: "1".repeat(79), slot: "100:99", blockHash: "1".repeat(32),
         observedAtSec: CLOCK - 10, responseSha256: "a".repeat(64),
@@ -271,7 +278,9 @@ describe("complete independent-liability censuses", () => {
     { ledgerTimestampSec: CLOCK - 1801 }, { rawSupply: -1n },
     { rawSupply: 10n ** 78n }, { ledgerVersion: "1".repeat(21) },
   ])("rejects the whole sfrxUSD packet for invalid Move evidence %#", async override => {
-    const generation = await observeSafetyScoreV9TransferMaterialityGeneration(input(), censusDependencies(override));
+    const generation = await observeCensus(input(), {
+      fetchMoveFungibleAssetSupply: async () => moveSupply(override),
+    });
     expect(packet("sfrxusd-frax", generation)).toBeNull();
     expect(packet("wsrusd-reservoir", generation)).not.toBeNull();
     expect(generation.observationsByAssetId["sfrxusd-frax"]?.filter(row => row.deploymentKey.startsWith("aptos:") || row.deploymentKey.startsWith("movement:")))
@@ -279,9 +288,7 @@ describe("complete independent-liability censuses", () => {
   });
 
   it("keeps a stale EVM leg rejected instead of admitting a partial census", async () => {
-    const dependencies = censusDependencies();
-    const generation = await observeSafetyScoreV9TransferMaterialityGeneration(input(), {
-      ...dependencies,
+    const generation = await observeCensus(input(), {
       fetchEvmBlockHeader: async (chain) => (blockHeader(chain === "polygon-zkevm" ? CLOCK - 1801 : CLOCK - 10)),
     });
     expect(packet("sfrxusd-frax", generation)).toBeNull();
@@ -290,9 +297,7 @@ describe("complete independent-liability censuses", () => {
 
   const stallSec = V9_CANDIDATE_POLICY_V1.policy.semantic.materiality.haltedChainMinStallSec;
   async function stalledGeneration(options: { age?: number; secondUnavailable?: boolean; secondHash?: string; secondNumber?: number; secondLive?: boolean } = {}) {
-    const dependencies = censusDependencies();
-    return observeSafetyScoreV9TransferMaterialityGeneration(input(), {
-      ...dependencies,
+    return observeCensus(input(), {
       fetchEvmBlockNumber: async (_chain, rpcOptions) => {
         const url = rpcOptions?.chainRpcs?.get("polygon-zkevm")?.endpoints[0]?.url;
         return url?.includes("drpc.org") && options.secondUnavailable ? null : 100;
@@ -361,23 +366,18 @@ describe("complete independent-liability censuses", () => {
   });
 
   it("reads Nibiru's exact mainnet liability at the historical pin and retains authentic zero supply", async () => {
-    const dependencies = censusDependencies();
     let nibiruPin: number | "latest" | undefined;
-    const generation = await observeSafetyScoreV9TransferMaterialityGeneration({
+    const generation = await observeCensus({
       ...input(), activeAssetIds: ["usbd-bima", "yusd-aegis"],
     }, {
-      ...dependencies,
       fetchEvmMulticall3Aggregate3AtBlock: async (chain, calls, blockNumber, options) => {
         if (chain === "nibiru") {
           nibiruPin = blockNumber;
           expect(CHAIN_META.nibiru!.evmChainId).toBe(6900);
           expect(options?.chainRpcs?.get("nibiru")?.endpoints[0]?.url).toBe("https://evm-rpc.nibiru.fi");
-          return calls.map(call => ({
-            label: call.label, success: true,
-            returnData: `0x${(call.label.endsWith(":decimals") ? 18n : 0n).toString(16).padStart(64, "0")}` as `0x${string}`,
-          }));
+          return calls.map(({ label }) => supplyResult(label, 18n, 0n));
         }
-        return dependencies.fetchEvmMulticall3Aggregate3AtBlock(chain, calls);
+        return censusMulticall(chain, calls);
       },
     });
     expect(nibiruPin).toBe(100);
@@ -388,13 +388,11 @@ describe("complete independent-liability censuses", () => {
   });
 
   it("rejects the entire omitted-chain census when Nibiru cannot read while unrelated YUSD remains complete", async () => {
-    const dependencies = censusDependencies();
-    const generation = await observeSafetyScoreV9TransferMaterialityGeneration({
+    const generation = await observeCensus({
       ...input(), activeAssetIds: ["usbd-bima", "yusd-aegis"],
     }, {
-      ...dependencies,
       fetchEvmMulticall3Aggregate3AtBlock: async (chain, calls) =>
-        chain === "nibiru" ? null : dependencies.fetchEvmMulticall3Aggregate3AtBlock(chain, calls),
+        chain === "nibiru" ? null : censusMulticall(chain, calls),
     });
     expect(packet("usbd-bima", generation)).toBeNull();
     expect(packet("yusd-aegis", generation)?.observations).toHaveLength(4);
@@ -404,25 +402,22 @@ describe("complete independent-liability censuses", () => {
 });
 
 describe("bounded same-chain provider census", () => {
+  const clock = 1791184659;
+  const input = () => ({
+    activeAssetIds: ["usdc-circle"], baseInputGenerationId: BASE_ID,
+    registryFingerprint: FINGERPRINT, scoringClockSec: clock, chainRpcs: new Map(),
+  });
+
   it("reads both XLayer contracts at one pin without probing the other 86 USDC contracts", async () => {
-    const clock = 1791184659;
     const chains: string[] = [];
-    const dependencies = censusDependencies();
-    const generation = await observeSafetyScoreV9TransferMaterialityGeneration({
-      activeAssetIds: ["usdc-circle"], baseInputGenerationId: BASE_ID,
-      registryFingerprint: FINGERPRINT, scoringClockSec: clock, chainRpcs: new Map(),
-    }, {
-      ...dependencies,
+    const generation = await observeCensus(input(), {
       resolveClosestBlockAtOrBeforeTimestamp: async chain => { chains.push(chain!); return 100; },
       fetchEvmBlockHeader: async () => (blockHeader(clock - 10)),
       fetchEvmMulticall3Aggregate3AtBlock: async (_chain, calls, block, options) => {
         expect(block).toBe(100);
         expect(options?.stateBlockHash).toBe(`0x${"1".repeat(64)}`);
         expect(options?.multicallFallbackBlockHash).toBeUndefined();
-        return calls.map(call => ({
-          label: call.label, success: true,
-          returnData: `0x${(call.label.endsWith(":decimals") ? 6n : 100n).toString(16).padStart(64, "0")}` as `0x${string}`,
-        }));
+        return calls.map(({ label }) => supplyResult(label, 6n));
       },
     });
     expect(chains).toEqual(["xlayer"]);
@@ -433,23 +428,14 @@ describe("bounded same-chain provider census", () => {
         blockNumber: "100", blockHash: `0x${"1".repeat(64)}`, observedAtSec: clock - 10,
       });
     }
-    expect(exactInputBoundTransferMaterialityPacket({
-      assetId: "usdc-circle", meta: ACTIVE_META_BY_ID.get("usdc-circle")!, generation,
-      registryFingerprint: FINGERPRINT, baseInputGenerationId: BASE_ID, clockSec: clock,
-    })).toBeNull();
+    expect(packet("usdc-circle", generation, clock)).toBeNull();
   });
 
   it("retains a failed contract as rejected instead of shrinking the reviewed two-contract roster", async () => {
-    const clock = 1791184659;
-    const generation = await observeSafetyScoreV9TransferMaterialityGeneration({
-      activeAssetIds: ["usdc-circle"], baseInputGenerationId: BASE_ID,
-      registryFingerprint: FINGERPRINT, scoringClockSec: clock, chainRpcs: new Map(),
-    }, {
-      ...censusDependencies(),
+    const generation = await observeCensus(input(), {
       fetchEvmBlockHeader: async () => (blockHeader(clock - 10)),
-      fetchEvmMulticall3Aggregate3AtBlock: async (_chain, calls) => calls.map(call => ({
-        label: call.label, success: !call.label.includes("b6ceceab"),
-        returnData: `0x${(call.label.endsWith(":decimals") ? 6n : 100n).toString(16).padStart(64, "0")}` as `0x${string}`,
+      fetchEvmMulticall3Aggregate3AtBlock: async (_chain, calls) => calls.map(({ label }) => ({
+        ...supplyResult(label, 6n), success: !label.includes("b6ceceab"),
       })),
     });
     expect(generation.observationsByAssetId["usdc-circle"]).toHaveLength(2);
@@ -457,14 +443,9 @@ describe("bounded same-chain provider census", () => {
   });
 
   it.each([false, true])("keeps the canonical hash on fallback and rejects unavailable pinned state (unavailable=%s)", async unavailable => {
-    const clock = 1791184659;
     const hash = `0x${"1".repeat(64)}` as `0x${string}`;
     let attempts = 0;
-    const generation = await observeSafetyScoreV9TransferMaterialityGeneration({
-      activeAssetIds: ["usdc-circle"], baseInputGenerationId: BASE_ID,
-      registryFingerprint: FINGERPRINT, scoringClockSec: clock, chainRpcs: new Map(),
-    }, {
-      ...censusDependencies(),
+    const generation = await observeCensus(input(), {
       fetchEvmBlockHeader: async () => ({ number: 100, timestamp: clock - 10, hash }),
       fetchEvmMulticall3Aggregate3AtBlock: async (_chain, calls, block, options) => {
         attempts += 1;
@@ -472,10 +453,7 @@ describe("bounded same-chain provider census", () => {
         expect(options?.stateBlockHash).toBe(hash);
         expect(options?.multicallFallbackBlockHash).toBe(attempts === 1 ? undefined : hash);
         if (attempts === 1 || unavailable) return null;
-        return calls.map(call => ({
-          label: call.label, success: true,
-          returnData: `0x${(call.label.endsWith(":decimals") ? 6n : 100n).toString(16).padStart(64, "0")}` as `0x${string}`,
-        }));
+        return calls.map(({ label }) => supplyResult(label, 6n));
       },
     });
     expect(attempts).toBe(2);
@@ -489,10 +467,7 @@ describe("bounded same-chain provider census", () => {
     const lookup = vi.spyOn(ACTIVE_META_BY_ID, "get").mockReturnValue(meta);
     const resolve = vi.fn(async () => 100);
     try {
-      const generation = await observeSafetyScoreV9TransferMaterialityGeneration({
-        activeAssetIds: ["usdc-circle"], baseInputGenerationId: BASE_ID,
-        registryFingerprint: FINGERPRINT, scoringClockSec: 1791184659, chainRpcs: new Map(),
-      }, { ...censusDependencies(), resolveClosestBlockAtOrBeforeTimestamp: resolve });
+      const generation = await observeCensus(input(), { resolveClosestBlockAtOrBeforeTimestamp: resolve });
       expect(resolve).not.toHaveBeenCalled();
       expect(generation.observationsByAssetId["usdc-circle"]).toHaveLength(2);
       expect(generation.observationsByAssetId["usdc-circle"]?.every(row => row.status === "rejected")).toBe(true);
@@ -549,9 +524,9 @@ describe("transfer census admission and execution budgets", () => {
         chainCirculatingById: { [assetId]: chainRows },
       };
       const resolve = vi.fn(async () => 100);
-      const generation = await observeSafetyScoreV9TransferMaterialityGeneration({
+      const generation = await observeCensus({
         ...input([assetId]), providerSupplyInput,
-      }, { ...censusDependencies(), resolveClosestBlockAtOrBeforeTimestamp: resolve });
+      }, { resolveClosestBlockAtOrBeforeTimestamp: resolve });
       if (scenario === "complete") {
         expect(resolve).not.toHaveBeenCalled();
         expect(generation.observationsByAssetId[assetId]).toEqual([]);
@@ -591,26 +566,21 @@ describe("transfer census admission and execution budgets", () => {
         })) };
       });
       const observedChains: string[] = [];
-      const dependencies = censusDependencies();
-      const generation = await observeSafetyScoreV9TransferMaterialityGeneration(input(ids), {
-        ...dependencies,
+      const generation = await observeCensus(input(ids), {
         fetchEvmMulticall3Aggregate3AtBlock: async (chain, calls) => {
           observedChains.push(chain!);
-          return dependencies.fetchEvmMulticall3Aggregate3AtBlock(chain, calls);
+          return censusMulticall(chain, calls);
         },
       });
       expect(observedChains).not.toContain(chains[firstIndex]);
       expect(generation.observationsByAssetId[unsupportedAsset]).toHaveLength(64);
       expect(generation.observationsByAssetId[unsupportedAsset].every(row =>
         row.status === "rejected" && row.rawTokenUnits === null && row.decimals === null)).toBe(true);
-      const probe = await probeDeploymentSupply(unsupportedAsset, input(ids), dependencies);
+      const probe = await probeDeploymentSupply(unsupportedAsset, input(ids), censusDependencies());
       expect(probe[0]).toMatchObject({ status: "rejected", rawTokenUnits: null });
       expect(probe.filter(row => row.status === "accepted")).toHaveLength(63);
       for (const assetId of ids.filter(id => id !== unsupportedAsset)) {
-        expect(exactInputBoundTransferMaterialityPacket({
-          assetId, meta: ACTIVE_META_BY_ID.get(assetId)!, generation,
-          registryFingerprint: FINGERPRINT, baseInputGenerationId: BASE_ID, clockSec: CLOCK,
-        })?.observations).toHaveLength(64);
+        expect(packet(assetId, generation)?.observations).toHaveLength(64);
       }
     },
   );
@@ -622,14 +592,12 @@ describe("transfer census admission and execution budgets", () => {
     const deferred = new Set<string>();
     for (let step = 0; step < ids.length; step++) {
       const clock = (firstBucket + step) * SAFETY_SCORE_V9_PUBLICATION_REFRESH_INTERVAL_SEC;
-      const dependencies = censusDependencies();
-      const generation = await observeSafetyScoreV9TransferMaterialityGeneration(input(ids, clock), {
-        ...dependencies,
+      const generation = await observeCensus(input(ids, clock), {
         fetchEvmBlockHeader: async () => (blockHeader(clock - 10)),
         fetchEvmMulticall3Aggregate3AtBlock: async (chain, calls, _block, options) => {
           expect(calls).toHaveLength(128); // Four complete 64-deployment assets, each on its own chain.
           expect(options).toMatchObject({ multicallBatchSize: 64, maxResponseBytes: 131072, maxRetries: 0 });
-          return dependencies.fetchEvmMulticall3Aggregate3AtBlock(chain, calls);
+          return censusMulticall(chain, calls);
         },
       });
       expect(Object.keys(generation.observationsByAssetId)).toEqual(ids);
@@ -639,12 +607,8 @@ describe("transfer census admission and execution budgets", () => {
       expect(skipped[0]).toBe(ids[(firstBucket + step + 4) % ids.length]);
       expect(generation.observationsByAssetId[skipped[0]!]).toHaveLength(64);
       expect(generation.observationsByAssetId[skipped[0]!].every(row => row.rawTokenUnits === null && row.decimals === null)).toBe(true);
-      expect(exactInputBoundTransferMaterialityPacket({
-        assetId: skipped[0]!, meta: ACTIVE_META_BY_ID.get(skipped[0]!)!, generation,
-        registryFingerprint: FINGERPRINT, baseInputGenerationId: BASE_ID, clockSec: clock,
-      })).toBeNull();
-      const retry = await observeSafetyScoreV9TransferMaterialityGeneration(input(ids, clock), {
-        ...dependencies,
+      expect(packet(skipped[0]!, generation, clock)).toBeNull();
+      const retry = await observeCensus(input(ids, clock), {
         fetchEvmBlockHeader: async () => (blockHeader(clock - 10)),
       });
       expect(retry.generationId).toBe(generation.generationId);
@@ -659,13 +623,11 @@ describe("transfer census admission and execution budgets", () => {
     const firstBucket = Math.floor(CLOCK / SAFETY_SCORE_V9_PUBLICATION_REFRESH_INTERVAL_SEC);
     for (let step = 0; step < ids.length; step++) {
       const clock = (firstBucket + step) * SAFETY_SCORE_V9_PUBLICATION_REFRESH_INTERVAL_SEC;
-      const dependencies = censusDependencies();
-      const generation = await observeSafetyScoreV9TransferMaterialityGeneration(input(ids, clock), {
-        ...dependencies,
+      const generation = await observeCensus(input(ids, clock), {
         fetchEvmBlockHeader: async () => (blockHeader(clock - 10)),
         fetchEvmMulticall3Aggregate3AtBlock: async (chain, calls) => {
           expect(calls).toHaveLength(128);
-          return dependencies.fetchEvmMulticall3Aggregate3AtBlock(chain, calls);
+          return censusMulticall(chain, calls);
         },
       });
       const accepted = ids.filter(id => generation.observationsByAssetId[id].every(row => row.status === "accepted"));
@@ -681,8 +643,8 @@ describe("transfer census admission and execution budgets", () => {
   it("rejects an oversized whole inventory without any contract probes or a partial packet", async () => {
     inventory(65);
     const resolve = vi.fn(async () => 100);
-    const generation = await observeSafetyScoreV9TransferMaterialityGeneration(input([assets[0]!]), {
-      ...censusDependencies(), resolveClosestBlockAtOrBeforeTimestamp: resolve,
+    const generation = await observeCensus(input([assets[0]!]), {
+      resolveClosestBlockAtOrBeforeTimestamp: resolve,
     });
     expect(resolve).not.toHaveBeenCalled();
     expect(generation.observationsByAssetId[assets[0]!]).toEqual([]);
@@ -700,9 +662,9 @@ describe("transfer census admission and execution budgets", () => {
       try { await sleepWithSignal(1000, options!.signal); return 100; }
       finally { active--; }
     });
-    const operation = observeSafetyScoreV9TransferMaterialityGeneration({
+    const operation = observeCensus({
       ...input(), deadlineMs: Date.now() + budget.publicationReserveMs + 20,
-    }, { ...censusDependencies(), resolveClosestBlockAtOrBeforeTimestamp: resolve });
+    }, { resolveClosestBlockAtOrBeforeTimestamp: resolve });
     await vi.advanceTimersByTimeAsync(20);
     const generation = await operation;
     expect(resolve).toHaveBeenCalledTimes(3);
@@ -723,8 +685,8 @@ describe("transfer census admission and execution budgets", () => {
       try { await sleepWithSignal(chain === "ethereum" ? budget.chainTimeoutMs + 100 : 1, options!.signal); return 100; }
       finally { active--; }
     });
-    const operation = observeSafetyScoreV9TransferMaterialityGeneration(input(), {
-      ...censusDependencies(), resolveClosestBlockAtOrBeforeTimestamp: resolve,
+    const operation = observeCensus(input(), {
+      resolveClosestBlockAtOrBeforeTimestamp: resolve,
     });
     await vi.advanceTimersByTimeAsync(budget.chainTimeoutMs + 10);
     const generation = await operation;
@@ -738,10 +700,9 @@ describe("transfer census admission and execution budgets", () => {
   it("does not admit a late completion even when the dependency ignores cancellation", async () => {
     vi.useFakeTimers();
     inventory(1);
-    const generation = await observeSafetyScoreV9TransferMaterialityGeneration({
+    const generation = await observeCensus({
       ...input([assets[0]!]), deadlineMs: Date.now() + budget.publicationReserveMs + 20,
     }, {
-      ...censusDependencies(),
       resolveClosestBlockAtOrBeforeTimestamp: async () => { vi.setSystemTime(Date.now() + 21); return 100; },
     });
     expect(generation.observationsByAssetId[assets[0]!][0]).toMatchObject({ status: "rejected", rawTokenUnits: null });
@@ -750,8 +711,7 @@ describe("transfer census admission and execution budgets", () => {
   it("enforces a trigger-local request ceiling with no hidden retries", async () => {
     inventory(1);
     let admittedRequests = 0;
-    const generation = await observeSafetyScoreV9TransferMaterialityGeneration(input([assets[0]!]), {
-      ...censusDependencies(),
+    const generation = await observeCensus(input([assets[0]!]), {
       resolveClosestBlockAtOrBeforeTimestamp: async (_chain, _clock, _cache, options) => {
         expect(options?.maxRetries).toBe(0);
         while (options!.beforeRequest!("https://rpc.example")) admittedRequests++;
@@ -763,7 +723,7 @@ describe("transfer census admission and execution budgets", () => {
   });
 
   it("publishes every current candidate's outcome within the bounded census shape", async () => {
-    const generation = await observeSafetyScoreV9TransferMaterialityGeneration(input([...SAFETY_SCORE_V9_TRANSFER_MATERIALITY_ASSET_IDS]), censusDependencies());
+    const generation = await observeCensus(input([...SAFETY_SCORE_V9_TRANSFER_MATERIALITY_ASSET_IDS]));
     expect(Object.keys(generation.observationsByAssetId)).toEqual(SAFETY_SCORE_V9_TRANSFER_MATERIALITY_ASSET_IDS);
     expect(Object.values(generation.observationsByAssetId).every(rows => rows.length <= budget.maxDeploymentsPerAsset)).toBe(true);
     expect(Object.values(generation.observationsByAssetId).flat().filter(row => row.status === "accepted").length)
@@ -788,9 +748,9 @@ describe("transfer census admission and execution budgets", () => {
       await sleepWithSignal(budget.chainTimeoutMs + 100, options!.signal);
       return 100;
     });
-    const operation = observeSafetyScoreV9TransferMaterialityGeneration({
+    const operation = observeCensus({
       ...input([assets[0]!]), chainRpcs, deadlineMs: Date.now() + 600_000,
-    }, { ...censusDependencies(), resolveClosestBlockAtOrBeforeTimestamp: resolve });
+    }, { resolveClosestBlockAtOrBeforeTimestamp: resolve });
     await vi.advanceTimersByTimeAsync(budget.wallTimeoutMs);
     const generation = await operation;
     expect(resolve).toHaveBeenCalledTimes(36); // 12 settled batches of three at 15 seconds.
