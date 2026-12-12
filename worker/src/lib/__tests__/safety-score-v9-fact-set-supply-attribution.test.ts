@@ -1,6 +1,8 @@
 import { REVIEWED_DEPLOYMENT_CATALOG } from "../../test-helpers/reviewed-deployment-catalog.test-support";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { deriveReportCardsBaseInputGenerationId } from "@shared/lib/report-cards-base-input-identity";
+import { ECONOMIC_PARTITION_V1, economicProviderClockGap } from "@shared/lib/safety-score-v9/economic-partition";
+import { auditEconomicProviderPartitions } from "../safety-score-v9/economic-partition-audit";
 import { evaluateV9ExitAssetFacts } from "@shared/lib/safety-score-v9/exit";
 import { evaluateV9FactSet } from "@shared/lib/safety-score-v9/evaluate-set";
 import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
@@ -185,16 +187,14 @@ describe("M0 provider allocation", () => {
 
 describe("Safety Score v9 exact base fact-set adapter — supply attribution", { timeout: V9_EVALUATION_TEST_TIMEOUT_MS }, () => {
   it("aggregates chain aliases and conserves unresolved source supply without price multiplication", () => {
-    const original = exactFixedInput();
-    const template = original.chainCirculatingById.alpha!.ethereum!;
     const fixed = exactFixedInput({
       chainSupplyByChain: {
-        Ethereum: { ...template, current: 6_000_000 },
-        ethereum: { ...template, current: 4_000_000 },
-        "Hyperliquid L1": { ...template, current: 3_000_000 },
-        "hyperliquid-l1": { ...template, current: 2_000_000 },
-        "Future Network": { ...template, current: 1_000_000 },
-        "Zero Network": { ...template, current: 0 },
+        Ethereum: supplyPoint(6_000_000),
+        ethereum: supplyPoint(4_000_000),
+        "Hyperliquid L1": supplyPoint(3_000_000),
+        "hyperliquid-l1": supplyPoint(2_000_000),
+        "Future Network": supplyPoint(1_000_000),
+        "Zero Network": supplyPoint(0),
       },
     });
 
@@ -225,17 +225,11 @@ describe("Safety Score v9 exact base fact-set adapter — supply attribution", {
     });
 
     const supply = compileSafetyScoreV9FactSetFromFixedInput(fixed, extension()).assets[0]!.supply;
-    expect(supply.status.observationState).toBe("known");
-    expect(supply.sourceKind).toBe("aggregate-circulating");
-    expect(supply.circulatingUsd).toBe(5_000_000);
-    expect(supply.referencePriceUsd).toBeNull();
-    expect(supply.circulatingUnits).toBeNull();
-    expect(supply.chainDistribution).toBeNull();
-    expect(supply.failureDomains).toEqual([]);
-    expect(supply.selectedBridgeRoutes).toEqual([]);
-    expect(supply.selectedRouteSupplyShare).toBeNull();
-    expect(supply.unknownRouteSupplyShare).toBeNull();
-    expect(supply.unreviewedRouteSupplyShare).toBeNull();
+    expect(supply).toMatchObject({
+      status: { observationState: "known" }, sourceKind: "aggregate-circulating", circulatingUsd: 5_000_000,
+      referencePriceUsd: null, circulatingUnits: null, chainDistribution: null, failureDomains: [],
+      selectedBridgeRoutes: [], selectedRouteSupplyShare: null, unknownRouteSupplyShare: null, unreviewedRouteSupplyShare: null,
+    });
   });
 
   it.each(["fresh", "carried"])("compiles exact wM shares for a %s packet within its window", kind => {
@@ -844,12 +838,8 @@ describe("Safety Score v9 exact base fact-set adapter — supply attribution", {
   it.each<Record<string, number>>([{}, { peggedUSD: 20 }, { peggedUSD: 120 }])(
     "preserves captured chain quantities without a reviewed economic plan (%j)",
     aggregateCirculating => {
-      const template = exactFixedInput().chainCirculatingById.alpha!.ethereum!;
       const compiled = compileSafetyScoreV9FactSetFromFixedInput(
-        exactFixedInput({
-          aggregateCirculating,
-          chainSupplyByChain: { ethereum: { ...template, current: 100 } },
-        }),
+        exactFixedInput({ aggregateCirculating, chainSupplyByChain: { ethereum: supplyPoint(100) } }),
         nullSupplyReviewExtension({ bridge: "not-applicable" }),
       );
       expect(compiled.assets[0]!.supply.circulatingUsd).toBe(100);
@@ -861,39 +851,68 @@ describe("Safety Score v9 exact base fact-set adapter — supply attribution", {
     },
   );
 
-
-  it("retains the admitted aggregate rather than replacing it with a partial provider subtotal", () => {
-    vi.spyOn(REVIEWED_ECONOMIC_SUPPLY_PLANS, "has").mockImplementation(assetId => assetId === "alpha");
-    const template = exactFixedInput().chainCirculatingById.alpha!.ethereum!;
-    const compiled = compileSafetyScoreV9FactSetFromFixedInput(
-      exactFixedInput({
-        aggregateCirculating: { peggedUSD: 100 },
-        chainSupplyByChain: { ethereum: { ...template, current: 20 } },
-      }),
-      nullSupplyReviewExtension({ bridge: "required" }),
-    );
-    const supply = compiled.assets[0]!.supply;
+  it.each([20, 101])("preserves the aggregate for %s of 100", current => {
+    vi.spyOn(REVIEWED_ECONOMIC_SUPPLY_PLANS, "has").mockImplementation(id => id === "alpha");
+    const fixed = exactFixedInput({ aggregateCirculating: { peggedUSD: 100 }, chainSupplyByChain: { ethereum: supplyPoint(current) } });
+    const { supply } = compileSafetyScoreV9FactSetFromFixedInput(fixed, nullSupplyReviewExtension({ bridge: "required" })).assets[0]!;
     expect(supply.circulatingUsd).toBe(100);
-    expect(supply.chainDistribution).toEqual({
+    expect(supply.chainDistribution).toEqual(current > 100 ? null : {
       chains: [{ chainId: "ethereum", supplyUsd: 20, supplyShare: 0.2 }],
       unattributedSupplyUsd: 80, unattributedSupplyShare: 0.8,
     });
     expect(supply.selectedRouteSupplyShare).toBeNull();
   });
 
-  it("rejects an over-accounted provider partition without discarding the admitted aggregate", () => {
-    vi.spyOn(REVIEWED_ECONOMIC_SUPPLY_PLANS, "has").mockImplementation(assetId => assetId === "alpha");
-    const template = exactFixedInput().chainCirculatingById.alpha!.ethereum!;
-    const compiled = compileSafetyScoreV9FactSetFromFixedInput(
-      exactFixedInput({
-        aggregateCirculating: { peggedUSD: 100 },
-        chainSupplyByChain: { ethereum: { ...template, current: 101 } },
-      }),
-      nullSupplyReviewExtension({ bridge: "required" }),
-    );
-    expect(compiled.assets[0]!.supply.circulatingUsd).toBe(100);
-    expect(compiled.assets[0]!.supply.chainDistribution).toBeNull();
-    expect(compiled.assets[0]!.supply.selectedRouteSupplyShare).toBeNull();
+  it("ages provider clocks independently", () => {
+    const gap = (age: number, cap = 0) => economicProviderClockGap(6000, 6000 - cap, 6000 - age);
+    expect([gap(5399), gap(5400, 1800), gap(5401), gap(-1), gap(0, 1801)])
+      .toEqual([null, null, "split-clock", "split-clock", "aggregate-clock"]);
   });
 
+  it("requires local CCIP exposure", () => {
+    const ids = Object.keys(ECONOMIC_PARTITION_V1.inventoryByAsset);
+    const plans = REVIEWED_ECONOMIC_SUPPLY_PLANS;
+    expect(new Set(plans.keys())).toEqual(new Set(ids));
+    const inputs = [...plans].map(([assetId, plan]) => exactFixedInput({
+      assetId, clockSec: 1797077867, omitLiveReserve: true,
+      chainSupplyByChain: Object.fromEntries(plan.deployments.map((row, i) => [row.chainId, supplyPoint(i === 1 ? 0 : 1)])),
+    }));
+    const draft = inputs[0]!;
+    draft.activeAssetIds = [...ids].sort();
+    for (const key of ["dexLiqMap", "pegDataById", "chainCirculatingById", "aggregateCirculatingById", "resolvedBlacklistStatuses"] as const) {
+      Object.assign(draft[key], ...inputs.map(input => input[key]));
+    }
+    const fixedInput = rebuildFixed(draft);
+    const facts = compileSafetyScoreV9FactSetFromFixedInput(fixedInput, buildSafetyScoreV9BaselineExtension(fixedInput));
+    const compiledFacts = structuredClone(facts);
+    const evaluatedSet = structuredClone(evaluateV9FactSet(facts, V9_CANDIDATE_POLICY_V1));
+    const audit = () => auditEconomicProviderPartitions({ fixedInput, compiledFacts, evaluatedSet }).assets;
+    expect(audit()).toEqual(ids.map(assetId => ({ assetId, projectionGap: null, clockGap: "missing-split-clock" })));
+    const syrup = (a: { assetId: string }) => a.assetId === "syrupusdt-maple";
+    const signals = evaluatedSet.assets.find(syrup)!.scoreInput.dependencyStructuralSignals;
+    const domain = "protocol:chainlink-ccip";
+    const target = signals.find(s => s.failureDomainKeys.includes(`bridge-route:${domain}`))!;
+    const gap = () => audit().find(syrup)?.projectionGap;
+    const original = { ...target };
+    Object.assign(target, { severity: "low", holdingSlices: undefined });
+    expect(gap()).toBe("signal-projection");
+    Object.assign(target, original);
+    const chain = signals.find(s => s.materialSharePct != null && s.failureDomainKeys.some(k => k.startsWith("chain:")))!;
+    const pct = chain.materialSharePct!;
+    delete chain.materialSharePct;
+    expect(gap()).toBe("signal-projection");
+    chain.materialSharePct = pct;
+    delete target.materialSharePct;
+    expect(gap()).toBe("bridge-exposure:protocol:chainlink-ccip");
+    compiledFacts.assets.find(syrup)!.controls.find(c => c.controlKind === "bridge")!.materialSupplyShare = null;
+    expect(gap()).toMatch(/^bridge-control:/);
+    const groups = evaluatedSet.dependencyPlan.commonModeGroups;
+    Object.assign(evaluatedSet.assets.find(syrup)!.scoreInput, { dependencyStructuralSignals: signals.filter(s => s !== target) });
+    const incomplete = {
+      ...evaluatedSet,
+      dependencyPlan: { ...evaluatedSet.dependencyPlan, commonModeGroups: groups.filter(g => g.failureDomain.key !== domain) },
+    };
+    expect(() => auditEconomicProviderPartitions({ fixedInput, compiledFacts: facts, evaluatedSet: incomplete }))
+      .toThrow("bridge membership mismatch");
+  });
 });

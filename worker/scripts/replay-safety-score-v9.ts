@@ -31,6 +31,7 @@ import {
   type SafetyScoreV9CandidatePipelineResult,
 } from "../src/lib/safety-score-v9/candidate";
 import { resolveCapturedChainSupply } from "../src/lib/safety-score-v9/fact-set-peg-supply";
+import { auditEconomicProviderPartitions } from "../src/lib/safety-score-v9/economic-partition-audit";
 import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import {
   loadSafetyScoreV9RegistryRef,
@@ -125,6 +126,7 @@ Options:
                                   (envelope v1). Both recompile through the current schema-4
                                   cause resolver; absent exact proofs stay U, never inferred A/B.
   --output <path>                 Canonical V9 replay JSON (required)
+  --audit-economic-partitions     Also print the six-asset provider diagnostic to stdout (accepted captures only).
   --published-at <time>           Fixed ISO timestamp or Unix seconds (required)
   --extension <path>              Optional reviewed V9 fact-extension JSON
   --registry-ref <git-sha>         Verified capture-time registry from a trusted local Git commit.
@@ -468,6 +470,7 @@ export async function runSafetyScoreV9ReplayCli(argv: readonly string[]): Promis
       "release-candidate-id": { type: "string" },
       "allow-registry-mismatch": { type: "boolean" },
       "allow-future-reviews": { type: "boolean" },
+      "audit-economic-partitions": { type: "boolean" },
       "rederive-current-redemption": { type: "boolean" },
       "admit-asset": { type: "string", multiple: true },
       "supply-observations": { type: "string" },
@@ -489,8 +492,15 @@ export async function runSafetyScoreV9ReplayCli(argv: readonly string[]): Promis
   );
 
   const raw = await readReplayInput(values.input);
-  const capture = raw as { kind?: string; fixedInput?: unknown; registrySnapshot?: SafetyScoreV9RegistrySnapshot; transferMaterialityGeneration?: unknown; sourceAdmissionBaseline?: unknown; laneScreening?: unknown };
+  const capture = raw as { kind?: string; publicationGenerationId?: unknown; fixedInput?: unknown; registrySnapshot?: SafetyScoreV9RegistrySnapshot; transferMaterialityGeneration?: unknown; sourceAdmissionBaseline?: unknown; laneScreening?: unknown };
   const acceptedCapture = capture.kind === "safety-score-v9-accepted-publication-capture";
+  const auditPartitions = values["audit-economic-partitions"] === true;
+  const { publicationGenerationId } = capture;
+  assertCliUsage(!auditPartitions || (typeof publicationGenerationId === "string" && publicationGenerationId.trim().length > 0),
+    "--audit-economic-partitions requires a publication generation ID");
+  assertCliUsage(!auditPartitions || (acceptedCapture && capture.registrySnapshot !== undefined &&
+    !values["allow-registry-mismatch"] && !values.extension),
+    "--audit-economic-partitions requires an accepted capture with its verified registry and no extension override");
   const embedded = capture.kind === "safety-score-v9-registry-capture" || acceptedCapture ? capture.registrySnapshot : undefined;
   assertCliUsage(
     !(values["registry-ref"] !== undefined && values["allow-registry-mismatch"] === true),
@@ -553,7 +563,9 @@ export async function runSafetyScoreV9ReplayCli(argv: readonly string[]): Promis
       sourceBaseInputGenerationId: capturedInput.baseInputGenerationId,
     };
   }
+  const audit = auditPartitions ? auditEconomicProviderPartitions(artifact.pipeline, registrySnapshot) : null;
   writeFileSync(values.output, serializeSafetyScoreV9ReplayArtifact(artifact), "utf8");
+  if (audit) console.log(stableJsonStringifyV1({ publicationGenerationId, ...audit }));
 }
 
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
