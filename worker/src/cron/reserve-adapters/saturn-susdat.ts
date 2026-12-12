@@ -127,6 +127,7 @@ export const fetchSaturnSusdatReserves: AdapterFn = async (coin, config, signal,
     ].filter((row) => row.pct > 0),
     metadata: {
       ...verifiedFreshnessMetadata(Math.min(timestamp, v.price.updatedAt, v.crossCheck.updatedAt)),
+      newestSourceTimestamp: timestamp,
       observedBlock: pin.observedBlock,
       details: {
         proofKind: "saturn-susdat-v2-vault", vault: VAULT, implementation: IMPLEMENTATION,

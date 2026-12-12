@@ -27,7 +27,7 @@
         "custody",
         "concentration"
       ],
-      "liquidityHorizon": "immediate"
+      "liquidityHorizon": "unknown"
     },
     {
       "name": "BRL repurchase agreements",
@@ -65,7 +65,7 @@
     "compositionBasis": "Section 3 of the December 2, 2026 issuer report gives the whole-book shares of LFTs (31.95%), bank balance (10.55%) and repos (57.50%).",
     "compositionAsOf": "2026-12-02",
     "scope": "full-composition",
-    "knownUnknownExposure": "All three asset classes are identified. The report does not disclose the repo counterparty, individual LFTs, maturities, repo and LFT liquidation horizons or account terms.",
+    "knownUnknownExposure": "The report identifies all three asset classes. It omits the repo counterparty, individual LFTs, maturities, liquidation horizons and terms for withdrawing the bank balance.",
     "knownUnknownExposurePct": 0,
     "nonLinkDispositions": [
       {

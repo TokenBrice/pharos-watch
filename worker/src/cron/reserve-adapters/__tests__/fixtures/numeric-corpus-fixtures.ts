@@ -472,7 +472,7 @@ export const SATURN_SUSDAT_EXPECTED = {
     { sourceKey: "saturn-susdat:usdat", name: "USDat cash buffer held by the Saturn sUSDat vault",
       pct: 6.59226084718614, risk: "low", assetClass: "stablecoin", coinId: "usdat-saturn", depType: "collateral" },
   ] satisfies ReserveSlice[],
-  metadata: { sourceTimestamp: 1797022307, details: { convertedSupplyRaw: "31697107495343" } },
+  metadata: { sourceTimestamp: 1797022307, newestSourceTimestamp: 1797074855, details: { convertedSupplyRaw: "31697107495343" } },
   warnings: [], absentMetadata: ["supplyUsd", "redemption", "collateralizationRatio"],
 };
 
