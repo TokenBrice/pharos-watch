@@ -12,7 +12,7 @@
   "implementationLaunchDate": "2025-03-03",
   "name": "Spark USDC V1 (Legacy)",
   "symbol": "sUSDC",
-  "oneLiner": "Spark's legacy USDC savings vaults hold one local sUSDS share per sUSDC. On Optimism and Unichain, holders can withdraw only in sUSDS.",
+  "oneLiner": "sUSDC is Spark's legacy USDC savings share, backed by sUSDS and redeemable through Sky PSM liquidity or an sUSDS escape hatch.",
   "flags": {
     "backing": "crypto-backed",
     "governance": "centralized-dependent",
@@ -22,9 +22,6 @@
   "variantOf": "usdc-circle",
   "variantKind": "savings-passthrough",
   "pegReferenceId": "usdc-circle",
-  "dependencies": [
-    { "id": "susds-sky", "weight": 1, "type": "mechanism" }
-  ],
   "mechanismArchetype": "protocol-position",
   "archetypeOverride": true,
   "mechanismArchetypeReview": {
@@ -60,7 +57,7 @@
     ]
   },
   "collateral": "Locally held sUSDS shares on Ethereum, Arbitrum, Base, Optimism and Unichain, plus residual USDC and Ethereum USDS dust. L2 sUSDS is a canonical bridge representation of Sky savings shares; ultimate Sky backing and bridge risks remain upstream.",
-  "pegMechanism": "USDC deposits acquire sUSDS and mint an equal number of sUSDC shares. Ethereum uses the Sky PSM and sUSDS, subject to PSM liquidity and tin/tout fees. L2 vaults use PSM3 with a trusted cross-chain savings-rate provider. On all five networks, exit() burns sUSDC for matching local sUSDS shares without using PSM liquidity. Since November 23, 2026, deposits and direct USDC withdrawals have been disabled on Optimism and Unichain. Holders there can bridge the resulting sUSDS to Ethereum.",
+  "pegMechanism": "Deposit USDC to obtain sUSDS and mint an equal number of sUSDC shares. Ethereum uses the Sky PSM and sUSDS; L2 vaults use PSM3 with a trusted cross-chain savings-rate provider. Ordinary USDC exits depend on the respective PSM's liquidity and, on Ethereum, tin/tout fees. exit() burns sUSDC for the matching local sUSDS shares without using PSM liquidity.",
   "detailProvider": "coingecko",
   "contracts": [
     {
@@ -131,8 +128,8 @@
   },
   "geckoId": "spark-usdc",
   "dependencyReview": {
-    "reviewedAt": "2026-12-12",
-    "reviewer": "Pharos dependency review",
+    "reviewedAt": "2026-10-15",
+    "reviewer": "Rev_SusdcSparkV1",
     "confidence": "verified",
     "sources": [
       {
@@ -140,55 +137,29 @@
         "url": "https://docs.spark.finance/products/spark-savings"
       },
       {
-        "label": "Spark withdrawal terms for Optimism and Unichain",
-        "url": "https://docs.spark.finance/products/spark-savings/guides/op-unichain-withdrawal"
+        "label": "Official Spark Ethereum deployment registry",
+        "url": "https://raw.githubusercontent.com/sparkdotfi/spark-address-registry/master/src/Ethereum.sol"
       },
       {
-        "label": "Spark deployment registry, all five SUSDC proxies and implementations",
-        "url": "https://github.com/sparkdotfi/spark-address-registry/tree/494f592c4522ec6571164416a1f1828f345b1a58/src"
+        "label": "Verified exact vault deployment and source",
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xbc65ad17c5c0a2a4d159fa5a503f4992c7b545fe"
       },
       {
-        "label": "Spark V1 Ethereum UsdcVault conversions and exit",
-        "url": "https://github.com/sparkdotfi/spark-vaults/blob/78d37c8919f0d8c9943db02b9bca7077b6c38c10/src/UsdcVault.sol#L338-L496"
+        "label": "Verified Legacy UsdcVault implementation",
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xf943cb8d5f06f2bbf352878ebef3ec5c537a20ba"
       },
       {
-        "label": "Spark V1 UsdcVaultL2 conversions and exit",
-        "url": "https://github.com/sparkdotfi/spark-vaults/blob/78d37c8919f0d8c9943db02b9bca7077b6c38c10/src/UsdcVaultL2.sol#L278-L398"
-      },
-      {
-        "label": "Ethereum block 26611500 (2026-12-12T03:36:35.000Z, 0x00c9e6430c900c484c0de788b25657734f2f12c54495753ad52df06c563851ee), read 2026-12-12T03:56:46.369Z",
-        "url": "https://ethereum-rpc.publicnode.com"
-      },
-      {
-        "label": "Arbitrum block 532556000 (2026-12-12T03:35:42.000Z, 0x271fba7633b7a094926f4cac810cdd9bb078bf47382509897a4cfe3738903755), read 2026-12-12T03:56:47.312Z",
-        "url": "https://arb1.arbitrum.io/rpc"
-      },
-      {
-        "label": "Base block 69284500 (2026-12-12T03:47:55.000Z, 0x4a017eb249c7968437c0c8592758ccf2c6289a2e4ea8c00002536659a3954fad), read 2026-12-12T03:56:48.213Z",
-        "url": "https://mainnet.base.org"
-      },
-      {
-        "label": "Optimism block 160724300 (2026-12-12T03:49:37.000Z, 0x401159ea067dbe2d1fa406f573284ef0021fdb5aef8c6d30ce2d83793a8ea1cb), read 2026-12-12T03:56:49.069Z",
-        "url": "https://mainnet.optimism.io"
-      },
-      {
-        "label": "Unichain block 66299000 (2026-12-12T03:49:19.000Z, 0xcf0a0e66de6a19a5f0c4ec0b1d08a098635539f97d5f067134d36a797e0f6082), read 2026-12-12T03:56:50.253Z",
-        "url": "https://mainnet.unichain.org"
+        "label": "Credential-free RPC endpoint; pinned read in review notes",
+        "url": "https://eth-mainnet.g.alchemy.com/v2/"
       }
     ],
-    "rationale": "At the cited blocks, getImplementation(), asset() and susds() matched Spark's registry on Ethereum, Arbitrum, Base, Optimism and Unichain. Each vault issues its own shares. In every case totalSupply() matched local sUSDS.balanceOf(vault), including bridged sUSDS on L2. The USDC denomination and sUSDS redemption mechanism constrain the same shares. The weaker parent binds once. Reserve composition separately measures receipt balances and idle tokens, including USDC and USDS dust.",
+    "rationale": "Pinned asset() getters identify native USDC on all five independently issued legacy vaults. USDC is the serial denomination and tracked variant parent; held local sUSDS, including its L2 bridge representations, is separately linked through reserve composition. These independently deposit-backed sUSDC supplies sum; remote sUSDC is not minted against escrowed Ethereum sUSDC.",
     "relationships": [
-      {
-        "id": "susds-sky",
-        "weight": 1,
-        "type": "mechanism",
-        "reason": "USDC withdrawals redeem sUSDS on Ethereum or swap it through PSM3 on L2. Even when that route is unavailable, exit() transfers one local sUSDS share per sUSDC burned."
-      },
       {
         "id": "usdc-circle",
         "weight": 1,
         "type": "wrapper",
-        "reason": "All five ERC-4626 vaults denominate assets in native USDC. Optimism and Unichain retain that denomination despite the end of direct USDC withdrawals."
+        "reason": "Exact asset() is native USDC; this is the serial denomination and inherited parent issuer constraint."
       }
     ]
   }

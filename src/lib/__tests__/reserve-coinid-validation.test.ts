@@ -304,7 +304,6 @@ describe("reserve ticker boundaries", () => {
 describe("reserve coinId validation", () => {
   const serialVaultClaims = [
     { id: "bread-bread-coop", denomination: "xdai-gnosis", vault: "sdai-gnosis" },
-    { id: "susdc-spark-v1", denomination: "usdc-circle", vault: "susds-sky" },
   ];
 
   it.each(serialVaultClaims)("keeps $id's two serial claims separate from reserve weights", ({ id, denomination, vault }) => {
