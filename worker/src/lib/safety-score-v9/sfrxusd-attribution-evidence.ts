@@ -1,14 +1,13 @@
 import { z } from "zod";
 import { keccak256, toFunctionSelector } from "viem/utils";
 import { PUBLIC_RPC_URLS, SUPPLY_RPC_DEFAULTS } from "@shared/lib/chain-rpc-registry";
-import { CHAIN_META } from "@shared/types/chain-identity";
 import { HYPEREVM_HISTORY_RPC_URL } from "@shared/lib/evm-rpc-capabilities";
 import { createTimeoutSignal } from "@shared/lib/timeout-signal";
 import { throwIfAborted } from "../abort";
-import { decodeAbiWordAt, decodeUint256Word } from "../evm-abi-codec";
+import { decodeAbiWordAt, decodeStrictAddressWord, decodeUint256Word } from "../evm-abi-codec";
 import {
   fetchEvmBlockHeader, fetchEvmCodeAtBlock, fetchEvmMulticall3Aggregate3AtBlock,
-  fetchEvmCallHexAtBlock, fetchEvmStorageAtBlock, MULTICALL3_ADDRESS, resolveClosestBlockAtOrBeforeTimestamp,
+  fetchEvmCallHexAtBlock, fetchEvmStorageAtBlock, resolveClosestBlockAtOrBeforeTimestamp,
 } from "../evm-rpc";
 import { DECIMALS_SELECTOR, TOTAL_SUPPLY_SELECTOR, encodeAddress, encodeBalanceOfCallData, encodeUint256 } from "../evm-selectors";
 import { EIP1967_IMPLEMENTATION_SLOT } from "../reserve-observation/onchain-identity";
@@ -359,10 +358,15 @@ async function readSpoke(
       clockSec - pin.timestamp > V9_CANDIDATE_POLICY_V1.policy.semantic.supplyAttribution.observationMaxAgeSec) return null;
     const hashBound = chain !== "somnia";
     const state = hashBound ? { ...options, stateBlockHash: pin.hash } : options;
-    // Stable and HyperEVM share a token address and Fraxtal peer.
-    const chainId = CHAIN_META[chain]?.evmChainId;
-    const observed = await fetchEvmCallHexAtBlock(chain, MULTICALL3_ADDRESS, toFunctionSelector("getChainId()"), block, state);
-    if (!chainId || decodeUint256Word(observed) !== BigInt(chainId)) return null;
+    // Stable and HyperEVM share the token address and hub peer. The local
+    // endpoint distinguishes them without assuming Multicall3 on Somnia.
+    const eid = REMOTE_EIDS.get(chain);
+    const endpoint = decodeStrictAddressWord(
+      await fetchEvmCallHexAtBlock(chain, address, toFunctionSelector("endpoint()"), block, state),
+    );
+    if (!eid || !endpoint) return null;
+    const observed = await fetchEvmCallHexAtBlock(chain, endpoint, toFunctionSelector("eid()"), block, state);
+    if (decodeUint256Word(observed) !== BigInt(eid)) return null;
     const words = [];
     for (const data of [DECIMALS_SELECTOR, TOTAL_SUPPLY_SELECTOR, toFunctionSelector("token()"),
       toFunctionSelector("peers(uint32)") + encodeUint256(30255)]) {
@@ -374,7 +378,7 @@ async function readSpoke(
     const check = await fetchEvmBlockHeader(chain, block, options);
     if (!check || check.number !== block || pin.hash !== check.hash || pin.timestamp !== check.timestamp ||
       BigInt(decimals!) !== 18n || token !== "0x" + encodeAddress(address) || peer !== "0x" + encodeAddress(HUB)) return null;
-    return { ...pin, url, hashBound, address, peer, supplyE18: BigInt(supply!).toString() };
+    return { ...pin, url, hashBound, address, peer, endpoint, eid, supplyE18: BigInt(supply!).toString() };
   } catch {
     throwIfAborted(signal);
     return null;
