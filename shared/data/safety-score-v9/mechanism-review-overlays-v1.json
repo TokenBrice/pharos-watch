@@ -14751,6 +14751,10 @@
         {
           "label": "MYRC Whitepaper",
           "url": "https://cdn.blox.my/misc/MYRC-Whitepaper.pdf"
+        },
+        {
+          "label": "Tommy Ung & Partners PLT MYRC reserve examination as of 2026-10-31, signed 2026-11-25",
+          "url": "https://cdn.blox.my/attestations/2026/Blox%20Attestation%20Report-2026-10-October.pdf"
         }
       ],
       "notes": "The MYRC product page asserts each token is fully backed by MYR 'held in secure trustee accounts' under a 'Licensed Custodian' and audited by an independent third-party accounting firm, and the User Agreement references funds 'which may be held by a trustee' without naming the trustee or publishing a trust deed. The binding Product Term Sheet states MYRC is not legal tender, not a financial product, and not electronic money or a payment instrument absent Bank Negara Malaysia approvals, and that issuance and redemption are subject to the Company's sole discretion. Segregation is therefore self-reported and redemption discretionary, with no documented bankruptcy remoteness, so claim and segregation is limited. The May 31, 2026 reserve report carries an ISAE 3000 (Revised) reasonable-assurance opinion by Tommy Ung & Partners PLT (AF 002378) that MYRC in circulation (1,481,355.18) does not exceed MYR-denominated assets held (1,481,355.18), with a breakdown of 73% cash at unnamed banks and 27% Halogen Shariah MYR Liquid Fund held with an asset manager licensed by Securities Commission Malaysia; the report expressly states Blox is not a participant in any Malaysian regulatory sandbox and has no BNM Digital Asset Innovation Hub affiliation. The attestation API evidences a monthly report cadence back through 2025. Recurring monthly reasonable-assurance opinions with an itemized breakdown support adequate assurance and reconciliation; strong is withheld because the issuer is not regulator-supervised and the engagement covers only a point-in-time coverage assertion. Custody continuity is limited: an SC-licensed fund manager is identifiable and trustee accounts are claimed, but banks and the trustee are unnamed in the reviewed attestation and no rehypothecation or custodian-failure recovery terms are documented. The whitepaper's inconsistent 'monthly audits' vs 'audited quarterly' language was noted but not relied on. NOT established: trust deed or statutory bankruptcy remoteness, custodian and trustee identity in the current attestation, holder claim priority, and rehypothecation terms.",
@@ -14763,7 +14767,22 @@
           "quality": "limited"
         },
         "assuranceAndReconciliation": {
-          "quality": "adequate"
+          "quality": "adequate",
+          "review": {
+            "reviewedAt": "2026-12-12T11:30:55Z",
+            "reviewer": "Codex Safety Score assurance review",
+            "rationale": "Tommy Ung & Partners PLT issued an ISAE 3000 (Revised) reasonable-assurance opinion on 2026-11-25 covering the 2026-10-31 23:59 GMT+8 reserve assertion. Blox deducted 4,119,443.98 authorized but unissued tokens from 6,365,298.65 total supply to obtain 2,245,854.67 MYRC in circulation. MYR 1,595,854.67 cash, 600,000.00 in the Halogen Shariah MYR Liquid Fund and 50,000.00 in the Kenanga Islamic Money Market Fund total exactly MYR 2,245,854.67. The monthly archive lists this report on 2026-11-30. The independent point-in-time reconciliation supports adequate quality. It establishes neither deployment-level balances nor enforceable segregation of holder assets.",
+            "sources": [
+              {
+                "label": "Tommy Ung & Partners PLT MYRC reserve examination as of 2026-10-31, signed 2026-11-25",
+                "url": "https://cdn.blox.my/attestations/2026/Blox%20Attestation%20Report-2026-10-October.pdf"
+              },
+              {
+                "label": "Blox attestation index API (monthly attestation cadence)",
+                "url": "https://api.blox.my/blox-admin/attestations"
+              }
+            ]
+          }
         }
       }
     },
@@ -15720,6 +15739,10 @@
         {
           "label": "Andersen LLP independent accountants AUP report for tGBP reserves as of 2026-06-30 (published 2026-07-14; no assurance opinion)",
           "url": "https://hypzwtzgiiobtwtrskfq.supabase.co/storage/v1/object/public/Website%20Files/Independent%20Accounts%20Report%20-%20BCP%20Technologies%20Ltd%20-%20%2030%20June%202026.pdf"
+        },
+        {
+          "label": "Andersen Tax Limited tGBP agreed-upon procedures as of 2026-10-31, signed 2026-11-05",
+          "url": "https://www.tokenisedgbp.com/assets/reports/independent-accounts-report-2026-10-31.pdf"
         }
       ],
       "notes": "Re-reviewed 2026-08-29. Andersen LLP's dated independent agreed-upon-procedures report, published 2026-07-14 for the 2026-06-30 reporting point, observed that tGBP circulation did not exceed the cash and other eligible reserve assets identified by BCP and that those reserves were maintained through June. The report expressly provides no audit, review, or other assurance opinion; under the mechanism evidence standard this supports limited assuranceAndReconciliation, not adequate or strong. BCP's binding terms continue to support limited claimAndSegregation and custodyContinuity; they do not name reserve institutions, allocations, anti-rehypothecation, or provider-failure succession.",
@@ -15732,7 +15755,22 @@
           "quality": "limited"
         },
         "assuranceAndReconciliation": {
-          "quality": "limited"
+          "quality": "limited",
+          "review": {
+            "reviewedAt": "2026-12-12T11:30:55Z",
+            "reviewer": "Codex Safety Score assurance review",
+            "rationale": "Andersen Tax Limited signed its agreed-upon procedures report on 2026-11-05. The eight network balances on page 2 sum to 19,904,615.45 tGBP in circulation on 2026-10-31. GBP 3,413,501.02 in cash accounts, 16,735,294.93 in bonds and 0.00 in money market funds total GBP 20,148,795.95, exceeding reported circulation by GBP 244,180.50 (101.23% coverage). Andersen observed reserve maintenance through October from BCP's records and expressly disclaimed any assurance opinion. These factual findings support limited quality. The schedule omits Arc, so its balance remains unknown and the report cannot establish current coverage across all deployments.",
+            "sources": [
+              {
+                "label": "Andersen Tax Limited tGBP agreed-upon procedures as of 2026-10-31, signed 2026-11-05",
+                "url": "https://www.tokenisedgbp.com/assets/reports/independent-accounts-report-2026-10-31.pdf"
+              },
+              {
+                "label": "Tokenised GBP reserve transparency page and monthly report archive",
+                "url": "https://www.tokenisedgbp.com/transparency"
+              }
+            ]
+          }
         }
       }
     },
