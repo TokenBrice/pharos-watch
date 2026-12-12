@@ -53,17 +53,22 @@ const reviewedUsdn: StablecoinPriceGapReview = {
 };
 const observation = (observedAt: number, price = 0.99) => ({ ...target, source: "dexscreener-exact", price, observedAt, observedAtMode: "local_fetch" });
 const published = () => makePeggedAsset({ id, symbol: "USDaf", price: null });
-const allUnpriced = () =>
-  new Map([...ACTIVE_META_BY_ID.values()].map((meta) => [meta.id, makePeggedAsset({ id: meta.id, symbol: meta.symbol, price: null })]))
+const allUnpriced = () => [...ACTIVE_META_BY_ID.values()].map(({ id, symbol }) => makePeggedAsset({ id, symbol, price: null }));
+const dexQuote = (price: number) => ({
+  price, priceSource: "dexscreener-exact", priceConfidence: "fallback", priceObservedAt: now, priceObservedAtMode: "local_fetch",
+} as const);
+const dexDiagnostic = (status = 200, errorClass?: "rate-limited" | "timeout") => ({
+  source: "dexscreener-exact", stage: "fallback", endpoint: "test", status, ok: !errorClass, success: !errorClass,
+  ...(errorClass ? { errorClass } : {}),
+} as const);
 // Already-refreshed rows whose first deployment sorts before Solana, so a
 // missing Solana row falls behind the refresh batches without the missing-first tier.
 const ethereumDexPricedRows = (count: number) => [...ACTIVE_META_BY_ID.values()]
   .filter((meta) => dex.buildDexScreenerTargets({ id: meta.id, name: meta.name, symbol: meta.symbol })[0]?.chain === "ethereum")
   .slice(0, count)
-  .map((meta) => makePeggedAsset({
-    id: meta.id, symbol: meta.symbol, price: 1, priceSource: "dexscreener-exact",
-    priceObservedAt: now, priceObservedAtMode: "local_fetch", priceConfidence: "fallback",
-  }));
+  .map(({ id, symbol }) => makePeggedAsset({ id, symbol, ...dexQuote(1) }));
+const missingMoveUsd = () => makePeggedAsset({ id: "moveusd-cfx", symbol: "MOVEUSD", price: null });
+const overflowRows = () => [...ethereumDexPricedRows(7 * 30), missingMoveUsd()];
 const fixtures = createLatestSchemaFixtureTracker();
 let db: D1Database;
 function runRefresh(options: Partial<Omit<Parameters<typeof runPriceDexRefresh>[0], "db">> = {}) {
@@ -71,6 +76,16 @@ function runRefresh(options: Partial<Omit<Parameters<typeof runPriceDexRefresh>[
 }
 async function readRefreshState() {
   return JSON.parse((await getCache(db, DEX_REFRESH_CACHE_KEY))!.value);
+}
+async function seedObservation(at: number, price?: number) {
+  const value = JSON.stringify({ observations: [observation(at, price)], targets: [target], cursor: 0 });
+  await setCacheIfNewer(db, DEX_REFRESH_CACHE_KEY, value, at);
+  return value;
+}
+function publishPrice(asset: PeggedAsset, syncStartSec: number) {
+  return runPostEnrichmentPricePipeline({ assets: [asset], db, syncStartSec,
+    validationContexts: createValidationContextResolver(), authoritativeOverrides: new Map(),
+    authoritativeOverrideStats: createAuthoritativeLivePriceOverrideStats(), priceCache: new Map() }, "");
 }
 beforeEach(() => {
   ({ db } = fixtures.open());
@@ -148,11 +163,11 @@ describe("DEX refresh continuity", () => {
     await setCacheIfNewer(db, DEX_REFRESH_CACHE_KEY, JSON.stringify({ targets: hints, observations: [], cursor: 0 }), now - 900);
     fetch.mockImplementation(async (assets, _fx, _db, _signal, _history, _now, _missing, batch) => {
       const resolved = assets.find((row) => row.id === peer.id)!;
-      Object.assign(resolved, { price: 1, priceSource: "dexscreener-exact", priceConfidence: "fallback", priceObservedAt: now, priceObservedAtMode: "local_fetch" });
+      Object.assign(resolved, dexQuote(1));
       return { resolved: 1, failures: [], targetOutcomes: batch!.map(({ entry, target: attempted }) => ({
         assetId: entry.asset.id, chain: attempted.chain, target: attempted.address, candidateAt: now,
         ...(entry.asset.id === peer.id ? { result: "resolved" as const } : { result: "empty" as const, rejectionClass: "empty-response" }),
-      })), diagnostics: [{ source: "dexscreener-exact", stage: "fallback", endpoint: "test", status: 200, ok: true, success: true,
+      })), diagnostics: [{ ...dexDiagnostic(),
         assetAttempts: batch!.map(({ entry, target: attempted }) => ({
           assetId: entry.asset.id, adapter: "dexscreener-exact", source: "dexscreener-exact",
           chain: attempted.chain, target: attempted.address, state: "attempted",
@@ -182,7 +197,7 @@ describe("DEX refresh continuity", () => {
   });
 
   it("refreshes already DEX-priced active rows but excludes other priced and untracked rows", () => {
-    const rows = [published(), makePeggedAsset({ id: "usdc-circle", price: 1, priceSource: "dexscreener-exact", priceObservedAt: now, priceObservedAtMode: "local_fetch", priceConfidence: "fallback" }),
+    const rows = [published(), makePeggedAsset({ id: "usdc-circle", ...dexQuote(1) }),
       makePeggedAsset({ id: "usdt-tether", price: 1, priceSource: "coingecko", priceObservedAt: now, priceObservedAtMode: "upstream", priceConfidence: "single-source" }),
       makePeggedAsset({ id: "not-tracked", price: null })];
     expect(planDexRefresh(rows, [], 0).cohort.map((row) => row.id)).toEqual([id, "usdc-circle"]);
@@ -191,7 +206,7 @@ describe("DEX refresh continuity", () => {
   it("skips missing rows under a reviewed price gap but keeps reviewed rows that are DEX-priced", () => {
     const rows = [
       makePeggedAsset({ id: "aid-gaib", price: null }),
-      makePeggedAsset({ id: "deuro-deuro", price: 0.017, priceSource: "dexscreener-exact", priceObservedAt: now, priceObservedAtMode: "local_fetch", priceConfidence: "fallback" }),
+      makePeggedAsset({ id: "deuro-deuro", ...dexQuote(0.017) }),
       makePeggedAsset({ id: "usdt-tether", price: null }),
     ];
     const plan = planDexRefresh(rows, [], 0, new Set(["aid-gaib", "deuro-deuro"]));
@@ -204,8 +219,7 @@ describe("DEX refresh continuity", () => {
     // missing Solana row in payload order. A rejected primary quote must still
     // be scheduled: eligibility alone is not recovery if the batch budget is
     // consumed by cosmetic refreshes.
-    const rows = [...ethereumDexPricedRows(7 * 30), makePeggedAsset({ id: "moveusd-cfx", symbol: "MOVEUSD", price: null })];
-    const plan = planDexRefresh(rows, [], 0);
+    const plan = planDexRefresh(overflowRows(), [], 0);
     expect(plan.allBatchCount).toBeGreaterThan(7);
     expect(plan.batches).toHaveLength(7);
     expect(plan.missingBatchCount).toBe(1);
@@ -214,7 +228,7 @@ describe("DEX refresh continuity", () => {
   });
 
   it("rotates inside the missing tier while it overflows the slot budget", () => {
-    const assets = [...ACTIVE_META_BY_ID.values()].map((meta) => makePeggedAsset({ id: meta.id, symbol: meta.symbol, price: null }));
+    const assets = allUnpriced();
     const first = planDexRefresh(assets, [], 0);
     expect(first.rotationTier).toBe("missing");
     const next = planDexRefresh(assets, [], nextDexRefreshCursor(first, first.batches.length));
@@ -223,11 +237,7 @@ describe("DEX refresh continuity", () => {
   });
 
   it("advances the refresh cursor only past the missing batches it scheduled", () => {
-    const plan = planDexRefresh(
-      [...ethereumDexPricedRows(7 * 30), makePeggedAsset({ id: "moveusd-cfx", symbol: "MOVEUSD", price: null })],
-      [],
-      0,
-    );
+    const plan = planDexRefresh(overflowRows(), [], 0);
     // A 429 before the missing batch is reached must not skip it next slot.
     expect(nextDexRefreshCursor(plan, 0)).toBe(0);
     // Every missing batch plus three refreshes advances three refresh batches.
@@ -238,7 +248,7 @@ describe("DEX refresh continuity", () => {
     vi.setSystemTime(now * 1000);
     prepareRefresh().mockRestore();
     const priced = ethereumDexPricedRows(7 * 30);
-    const missing = makePeggedAsset({ id: "moveusd-cfx", symbol: "MOVEUSD", price: null });
+    const missing = missingMoveUsd();
     setPublished(...priced, missing);
     vi.spyOn(dexscreener, "fetchDsTokenPoolsWithStatus").mockImplementation(async (chain, addresses) => ({
       ok: true,
@@ -267,9 +277,7 @@ describe("DEX refresh continuity", () => {
       recentActivity: { evidence: "positive-volume-m5", collectedAt: now } }]);
     expect(state.cursor).toBe(6);
     vi.setSystemTime((now + 60) * 1000);
-    const publication = await runPostEnrichmentPricePipeline({ assets: [missing], db, syncStartSec: now + 60,
-      validationContexts: createValidationContextResolver(), authoritativeOverrides: new Map(),
-      authoritativeOverrideStats: createAuthoritativeLivePriceOverrideStats(), priceCache: new Map() }, "");
+    const publication = await publishPrice(missing, now + 60);
     expect(publication).toMatchObject({ cachedFallbackCount: 1 });
     expect(missing).toMatchObject({ price: 0.9993, priceObservedAt: null, priceUpdatedAt: null, priceSyncedAt: now,
       priceObservedAtMode: "unknown", priceConfidence: "fallback", priceSource: "dexscreener-exact" });
@@ -278,7 +286,7 @@ describe("DEX refresh continuity", () => {
   });
 
   it("bounds batches and advances fairly under overflow", () => {
-    const assets = [...ACTIVE_META_BY_ID.values()].map((meta) => makePeggedAsset({ id: meta.id, symbol: meta.symbol, price: null }));
+    const assets = allUnpriced();
     const first = planDexRefresh(assets, [], 0);
     expect(first.allBatchCount).toBeGreaterThan(7);
     expect(first.batches).toHaveLength(7);
@@ -290,7 +298,7 @@ describe("DEX refresh continuity", () => {
   });
 
   it("imports a successful hourly secondary hint instead of falling back to the first deployment", async () => {
-    const asset = makePeggedAsset({ id: "usdc-circle", symbol: "USDC", price: 1, priceSource: "dexscreener-exact", priceConfidence: "fallback", priceObservedAt: now, priceObservedAtMode: "local_fetch" });
+    const asset = makePeggedAsset({ id: "usdc-circle", symbol: "USDC", ...dexQuote(1) });
     const targets = dex.buildDexScreenerTargets(asset);
     const secondary = targets.find((row) => row.chain !== targets[0].chain)!;
     const fetch = prepareRefresh();
@@ -356,8 +364,8 @@ describe("DEX refresh continuity", () => {
   it("paces consecutive batches within the lane budget", async () => {
     const fetch = prepareRefresh();
     vi.spyOn(dexscreener, "dsRateLimit").mockResolvedValue(undefined);
-    setPublished(...allUnpriced().values());
-    fetch.mockResolvedValue({ resolved: 0, failures: [], diagnostics: [{ source: "dexscreener-exact", stage: "fallback", endpoint: "test", status: 200, ok: true, success: true }] });
+    setPublished(...allUnpriced());
+    fetch.mockResolvedValue({ resolved: 0, failures: [], diagnostics: [dexDiagnostic()] });
     await runRefresh();
     expect(fetch.mock.calls.length).toBeGreaterThan(1);
     expect(dexscreener.dsRateLimit).toHaveBeenCalledTimes(fetch.mock.calls.length - 1);
@@ -365,8 +373,8 @@ describe("DEX refresh continuity", () => {
 
   it("stops issuing batches after a rate-limited refusal and defers the rest", async () => {
     const fetch = prepareRefresh();
-    setPublished(...allUnpriced().values());
-    fetch.mockResolvedValue({ resolved: 0, failures: [], diagnostics: [{ source: "dexscreener-exact", stage: "fallback", endpoint: "test", status: 429, ok: false, success: false, errorClass: "rate-limited" }] });
+    setPublished(...allUnpriced());
+    fetch.mockResolvedValue({ resolved: 0, failures: [], diagnostics: [dexDiagnostic(429, "rate-limited")] });
     const summary = await runRefresh();
     expect(fetch).toHaveBeenCalledOnce();
     expect(summary).toMatchObject({ attemptedBatches: 1, timedOut: false, errorClasses: ["rate-limited"] });
@@ -403,15 +411,15 @@ describe("DEX refresh continuity", () => {
     const fetch = prepareRefresh();
     fetch.mockImplementation(async (assets, _fx, _db, _signal, _history, _now, _missing, batch) => {
       const asset = assets[batch![0].entry.index];
-      Object.assign(asset, { price: .9891, priceSource: "dexscreener-exact", priceConfidence: "fallback", priceObservedAt: now, priceObservedAtMode: "local_fetch" });
+      Object.assign(asset, dexQuote(.9891));
       return { resolved: 1, failures: [], targetOutcomes: [{ assetId: id, chain: target.chain, target: target.target,
-        result: "resolved", candidateAt: now, observedAt: now }], diagnostics: [{ source: "dexscreener-exact", stage: "fallback", endpoint: "test", status: 200, ok: true, success: true,
+        result: "resolved", candidateAt: now, observedAt: now }], diagnostics: [{ ...dexDiagnostic(),
         assetAttempts: [{ assetId: id, adapter: "dexscreener-exact", source: "dexscreener-exact", replaySafe: false, chain: target.chain, target: target.target, state: "attempted", result: "resolved", candidateAt: now }] }] };
     });
     expect(await runRefresh()).toMatchObject({ resolved: 1, cacheWritten: true, hintedAttempted: 0 });
     let state = await readRefreshState();
     expect(state.observations[0].observedAt).toBe(now);
-    fetch.mockResolvedValue({ resolved: 0, failures: [], diagnostics: [{ source: "dexscreener-exact", stage: "fallback", endpoint: "test", status: 200, ok: false, success: false, errorClass: "timeout" }] });
+    fetch.mockResolvedValue({ resolved: 0, failures: [], diagnostics: [dexDiagnostic(200, "timeout")] });
     expect(await runRefresh({ syncStartSec: now + 900 })).toMatchObject({ resolved: 0, missingQuotes: 1, errorClasses: ["timeout"],
       hintedAttempted: 1, hintedResolved: 0 });
     state = await readRefreshState();
@@ -430,8 +438,7 @@ describe("DEX refresh continuity", () => {
   it("stops at the actual 45-second deadline without renewing a failed quote", async () => {
     vi.useFakeTimers();
     const fetch = prepareRefresh();
-    const oldValue = JSON.stringify({ observations: [observation(now - 900)], targets: [target], cursor: 0 });
-    await setCacheIfNewer(db, DEX_REFRESH_CACHE_KEY, oldValue, now - 900);
+    const oldValue = await seedObservation(now - 900);
     let started!: () => void;
     const startedPromise = new Promise<void>((resolve) => { started = resolve; });
     let requestSignal: AbortSignal | undefined;
@@ -458,8 +465,7 @@ describe("DEX refresh continuity", () => {
 
   it("propagates parent cancellation and unexpected executor errors without overwriting existing evidence", async () => {
     const fetch = prepareRefresh();
-    const oldValue = JSON.stringify({ observations: [observation(now - 60)], targets: [target], cursor: 0 });
-    await setCacheIfNewer(db, DEX_REFRESH_CACHE_KEY, oldValue, now - 60);
+    const oldValue = await seedObservation(now - 60);
     let started!: () => void;
     const startedPromise = new Promise<void>((resolve) => { started = resolve; });
     fetch.mockImplementationOnce((_assets, _fx, _db, signal) => new Promise((_resolve, reject) => {
@@ -497,15 +503,14 @@ describe("DEX refresh continuity", () => {
   it("fences a late refresh behind the newer slot", async () => {
     const fetch = prepareRefresh();
     fetch.mockResolvedValue({ resolved: 0, failures: [] });
-    const value = JSON.stringify({ observations: [observation(now + 900)], targets: [target], cursor: 0 });
-    await setCacheIfNewer(db, DEX_REFRESH_CACHE_KEY, value, now + 900);
+    const value = await seedObservation(now + 900);
     expect(await runRefresh()).toMatchObject({ cacheWritten: false });
     expect((await getCache(db, DEX_REFRESH_CACHE_KEY))!.value).toBe(value);
   });
 
   it("does not attribute a valid DEX observation to a future hourly generation", async () => {
     await setCacheIfNewer(db, PRICE_CORROBORATION_OBSERVATIONS_KEY, JSON.stringify([observation(now + 900)]), now + 900);
-    await setCacheIfNewer(db, DEX_REFRESH_CACHE_KEY, JSON.stringify({ observations: [observation(now)], targets: [target], cursor: 0 }), now);
+    await seedObservation(now);
     const result = await loadPriceCorroborationObservations(db, now + 30);
     expect(result.summary).toMatchObject({ stagingStatus: "ok", hourlyStagingStatus: "future", dexStagingStatus: "ok",
       stagingSlotStartedAt: now, stagingAgeSec: 30, loadedObservationCount: 1, eligibleObservationCount: 1 });
@@ -516,7 +521,7 @@ describe("DEX refresh continuity", () => {
     await setCacheIfNewer(db, PRICE_CORROBORATION_OBSERVATIONS_KEY, JSON.stringify([
       observation(now - 300), { ...observation(now - 30), source: "coinmarketcap" },
     ]), now);
-    await setCacheIfNewer(db, DEX_REFRESH_CACHE_KEY, JSON.stringify({ observations: [observation(now, .9891)], targets: [target], cursor: 0 }), now);
+    await seedObservation(now, .9891);
     const early = await loadPriceCorroborationObservations(db, now + 30);
     expect(early.byId.get(id)).toHaveLength(2);
     expect(early.byId.get(id)?.[0].observedAt).toBe(now);
@@ -528,7 +533,7 @@ describe("DEX refresh continuity", () => {
     expect(result.byId.get(id)?.find((row) => row.source === "dexscreener-exact")?.price).toBe(.9891);
     result = await loadPriceCorroborationObservations(db, now + 900);
     expect(result.byId.get(id)?.some((row) => row.source === "dexscreener-exact")).toBe(false);
-    await setCacheIfNewer(db, DEX_REFRESH_CACHE_KEY, JSON.stringify({ observations: [observation(now + 900)], targets: [target], cursor: 0 }), now + 900);
+    await seedObservation(now + 900);
     expect((await loadPriceCorroborationObservations(db, now + 1260)).byId.get(id)?.some((row) => row.source === "dexscreener-exact")).toBe(true);
   });
 });
@@ -726,9 +731,7 @@ describe("exact-address coverage refresh", () => {
         .toMatchObject({ addressRefresh: { resolved: 1 }, contractRefresh: { resolved: 1 } });
       vi.setSystemTime((slotSec + 360) * 1_000);
       const next = makePeggedAsset({ id: "usdo-openeden", symbol: "USDO", price: null });
-      await runPostEnrichmentPricePipeline({ assets: [next], db, syncStartSec: slotSec + 360,
-        validationContexts: createValidationContextResolver(), authoritativeOverrides: new Map(),
-        authoritativeOverrideStats: createAuthoritativeLivePriceOverrideStats(), priceCache: new Map() }, "");
+      await publishPrice(next, slotSec + 360);
       return next;
     };
     const expected = { price: 0.408, priceSource: "coingecko-onchain-address", priceConfidence: "fallback",

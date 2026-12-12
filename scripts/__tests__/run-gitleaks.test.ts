@@ -401,24 +401,33 @@ describe("run-gitleaks", () => {
 });
 
 const strongPolicy = "[extend]\nuseDefault = true\n", weakPolicy = "[extend]\nuseDefault = false\n";
-let repo: { root: string; baseSha: string; strongHeadSha: string; weakHeadSha: string; legacySetupSha: string; mergeSha: string; git: (...args: string[]) => string };
+let repo: { root: string; baseSha: string; strongHeadSha: string; weakHeadSha: string; mergeSha: string; git: (...args: string[]) => string };
 
 beforeAll(() => {
-  const root = mkdtempSync(join(tmpdir(), "pharos-local-trusted-test-")), git = initGitRepo(root, ["--quiet"]);
+  const root = mkdtempSync(join(tmpdir(), "pharos-local-trusted-test-")), git = initGitRepo(root);
   const put = (p: string, b: string) => writeRepoFile(root, p, b);
-  const commit = (msg: string, add = ".") => { git("add", add); git("commit", "--quiet", "-m", msg); return git("rev-parse", "HEAD"); };
-  put(SCANNER, 'import "../lib/scanner-helper.mjs";\n'); put("scripts/lib/scanner-helper.mjs", "export const marker = 'trusted';\n");
+  const commit = (msg: string) => { git("add", "."); git("commit", "-qm", msg); return git("rev-parse", "HEAD"); };
+  put(SCANNER, `import "../lib/scanner-helper.mjs";
+    import { cpSync, realpathSync } from "node:fs";
+    if (realpathSync(process.argv[1]) === import.meta.filename) throw new Error("direct entry");
+    export async function runGitleaks({ argv }) {
+      const mode = argv.includes("--candidate-policy") ? "--candidate-policy" : argv[0].split("=")[0];
+      console.log(mode);
+      if (mode === "--snapshot-trusted") cpSync(new URL("../..", import.meta.url), argv[0].slice(mode.length + 1), { recursive: true });
+      if (mode !== "--range") return { status: 0 };
+      if (process.env.SCAN_RESULT === "throw") throw new Error("private scanner diagnostic");
+      return { status: Number(process.env.SCAN_RESULT) };
+    }`);
+  put("scripts/lib/scanner-helper.mjs", "export const marker = 'trusted';\n");
   put(".gitleaks.toml", strongPolicy); put(".gitleaksignore", "# reviewed fingerprints\n");
   const baseSha = commit("base");
   put("change.txt", "candidate content\n");
   const strongHeadSha = commit("head");
   git("checkout", "--quiet", "--detach", baseSha); put(".gitleaks.toml", weakPolicy); put("change.txt", "candidate content\n");
   const weakHeadSha = commit("weak-policy head");
-  git("checkout", "--quiet", "--detach", baseSha); put(SCANNER, 'export async function runGitleaks() { throw new Error("private scanner diagnostic"); }\n');
-  const legacySetupSha = commit("scanner setup failure", SCANNER);
   git("checkout", "--quiet", "--detach", baseSha); put(".gitleaks.toml", "# ambient policy must not be read\n");
   const mergeSha = git("commit-tree", git("rev-parse", `${baseSha}^{tree}`), "-p", baseSha, "-p", weakHeadSha, "-m", "synthetic merge");
-  repo = { root, baseSha, strongHeadSha, weakHeadSha, legacySetupSha, mergeSha, git };
+  repo = { root, baseSha, strongHeadSha, weakHeadSha, mergeSha, git };
 });
 afterAll(() => { if (repo) rmSync(repo.root, { recursive: true, force: true }); });
 
@@ -459,12 +468,13 @@ describe("local trusted Gitleaks", () => {
     expect(existsSync(scanRoot)).toBe(false);
   });
 
-  it.each([false, true])("sequences trusted passes before candidate policy (changed=%s) on the frozen head", async (weaken) => {
+  it.each([[false, false], [true, false], [true, true]])("sequences trusted passes before candidate policy (changed=%s, parity merge=%s)", async (weaken, parity) => {
     const { root, baseSha, headSha, git } = fixture(weaken), phases: string[] = [];
+    const mergeSha = parity ? repo.mergeSha : undefined;
     let scanRoot = "", candidateScanNeeded = false;
     const runScanner = stubScanner((args, opts) => {
       scanRoot = String(opts.cwd);
-      expect(execFileSync("git", ["rev-parse", "HEAD"], { cwd: scanRoot, encoding: "utf8" }).trim()).toBe(headSha);
+      expect(execFileSync("git", ["rev-parse", "HEAD"], { cwd: scanRoot, encoding: "utf8" }).trim()).toBe(mergeSha ?? headSha);
       expect(opts.env).toMatchObject({ GITLEAKS_BASE_REF: baseSha, GITLEAKS_HEAD_REF: headSha, GITLEAKS_FULL_HISTORY: "0" });
       if (args.includes("--candidate-policy")) {
         phases.push("candidate");
@@ -478,24 +488,10 @@ describe("local trusted Gitleaks", () => {
       }
       return 0;
     });
-    expect(await runLocalTrustedGitleaks({ repoRoot: root, baseSha, headSha }, { runScanner })).toMatchObject({ ok: true, exitCode: 0 });
-    expect([phases, candidateScanNeeded, git("rev-parse", "HEAD"), readFileSync(join(root, ".gitleaks.toml"), "utf8"), existsSync(dirname(scanRoot))])
-      .toEqual([["range", "tree", "candidate"], weaken, baseSha, "# ambient policy must not be read\n", false]);
-  });
-
-  it("adds a parity merge checkout without changing branch range or candidate policy", async () => {
-    const { root, baseSha, headSha, mergeSha, git } = fixture(true);
-    let scanRoot = "";
-    const runScanner = stubScanner((args, opts) => {
-      scanRoot = String(opts.cwd);
-      expect(execFileSync("git", ["rev-parse", "HEAD"], { cwd: scanRoot, encoding: "utf8" }).trim()).toBe(mergeSha);
-      expect(opts.env).toMatchObject({ GITLEAKS_BASE_REF: baseSha, GITLEAKS_HEAD_REF: headSha });
-      if (args.includes("--candidate-policy")) expect(readFileSync(join(scanRoot, ".gitleaks.toml"), "utf8")).toBe(weakPolicy);
-      return 0;
-    });
     expect(await runLocalTrustedGitleaks({ repoRoot: root, baseSha, headSha, mergeSha }, { runScanner })).toMatchObject({ ok: true, exitCode: 0 });
     expect(runScanner).toHaveBeenCalledTimes(4);
-    expect([git("rev-parse", "HEAD"), existsSync(dirname(scanRoot))]).toEqual([baseSha, false]);
+    expect([phases, candidateScanNeeded, git("rev-parse", "HEAD"), readFileSync(join(root, ".gitleaks.toml"), "utf8"), existsSync(dirname(scanRoot))])
+      .toEqual([["range", "tree", "candidate"], weaken, baseSha, "# ambient policy must not be read\n", false]);
   });
 
   it("rejects an invalid optional parity merge before scanning", async () => {
@@ -520,11 +516,13 @@ describe("local trusted Gitleaks", () => {
     expect(runScanner).not.toHaveBeenCalled();
   });
 
-  it("maps legacy scanner setup throws to exit 2 without printing private diagnostics", async () => {
-    const { root, legacySetupSha } = fixture();
-    const outcome = await runLocalTrustedGitleaks({ repoRoot: root, baseSha: legacySetupSha, headSha: legacySetupSha });
-    expect(outcome).toMatchObject({ ok: false, exitCode: 2 });
-    expect(outcome.summary).not.toContain("private scanner diagnostic");
+  it.each([["0", 0], ["1", 1], ["throw", 2]] as const)("launches each frozen mode once for range result %s", (range, status) => {
+    const { root, baseSha, headSha } = fixture();
+    const result = spawnSync(process.execPath, [resolve(SCANNER), "--local-trusted", `--base=${baseSha}`, `--head=${headSha}`],
+      { cwd: root, encoding: "utf8", env: { ...process.env, SCAN_RESULT: range } });
+    expect(result.status).toBe(status);
+    expect(result.stdout.match(/^--.+/gm)).toEqual(["--snapshot-trusted", "--range", "--tree", "--candidate-policy"].slice(0, status ? 2 : 4));
+    expect(result.stdout + result.stderr).not.toContain("private scanner diagnostic");
   });
 
   it("returns help and usage exit codes at the direct and symlinked CLI boundary", () => withTmp("gitleaks-cli-symlink-", (root) => {

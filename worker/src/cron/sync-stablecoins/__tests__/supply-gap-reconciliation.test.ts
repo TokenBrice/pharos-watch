@@ -108,8 +108,8 @@ function makeAsset(): SupplyGapAssetFixture {
   };
 }
 
-function mockCoinGeckoHistory(
-  points: [number, number][],
+function mockCoinGeckoResponse(
+  points: readonly unknown[],
   marketCap = 130,
   lastUpdatedAt = Math.floor(Date.now() / 1000),
 ): void {
@@ -121,19 +121,70 @@ function mockCoinGeckoHistory(
   }));
 }
 
-/** CoinGecko series whose current point equals `current` and whose history keeps CG/DL inside the band. */
-function mockCoinGeckoAt(current: number): void {
-  const nowMs = Date.now();
-  mockCoinGeckoHistory([
-    [nowMs - (30 * DAY_MS), 70],
-    [nowMs - (7 * DAY_MS), 80],
-    [nowMs - DAY_MS, 90],
-    [nowMs, current],
-  ], current);
+const mockCoinGeckoHistory = (points: [number, number][], marketCap?: number, updatedAt?: number) =>
+  mockCoinGeckoResponse(points, marketCap, updatedAt);
+
+function makeZeroAsset(
+  id: string, name: string, symbol: string, pegType: string, chains: string[], pegMechanism?: PeggedAsset["pegMechanism"],
+): PeggedAsset {
+  return {
+    id, name, symbol, pegType, ...(pegMechanism ? { pegMechanism } : {}), supplySource: "defillama",
+    circulating: { [pegType]: 0 }, circulatingPrevDay: { [pegType]: 0 },
+    circulatingPrevWeek: { [pegType]: 0 }, circulatingPrevMonth: { [pegType]: 0 },
+    chainCirculating: {}, chains,
+  };
 }
 
-function previousGapFilled(): Map<string, PeggedAsset> {
-  return new Map([["eurcv-societe-generale-forge", { ...makeAsset(), supplySource: "coingecko-gap-fill" }]]);
+function mockHistoryResponse(points: unknown[]) {
+  fetchTextWithRetryMock.mockResolvedValue({ response: { ok: true }, body: JSON.stringify(points) });
+}
+
+function historyPoints(nowMs: number, month: number, week: number, day: number, current = 130): [number, number][] {
+  return [[nowMs - 30 * DAY_MS, month], [nowMs - 7 * DAY_MS, week], [nowMs - DAY_MS, day], [nowMs, current]];
+}
+
+function mockCoinGeckoAt(current: number, failure?: "simple-price" | "market-chart"): void {
+  mockCoinGeckoHistory(historyPoints(Date.now(), 70, 80, 90, current), current);
+  if (!failure) return;
+  const healthyFetch = fetchTextWithRetryMock.getMockImplementation()!;
+  const path = failure === "simple-price" ? "/simple/price" : "/market_chart";
+  fetchTextWithRetryMock.mockImplementation((url: string) =>
+    url.includes(path) ? { response: { ok: false, status: 429 }, body: "" } : healthyFetch(url));
+}
+
+const cappedCandidates = () => Array.from({ length: 16 }, (_, index) => ({ ...makeAsset(), id: `gap-cap-fixture-${index}` }));
+
+const reconcileOne = (asset: PeggedAsset) => reconcileTrackedSupplyGaps([asset]);
+
+function reconcileAfter(assets: PeggedAsset[], previous?: PeggedAsset) {
+  return reconcileTrackedSupplyGaps(assets, undefined, null, undefined, undefined,
+    previous && new Map([[previous.id, previous]]));
+}
+
+async function gapFilledRow(current = 130) {
+  const asset = makeAsset();
+  mockCoinGeckoAt(current);
+  await reconcileOne(asset);
+  return asset;
+}
+
+function ordinaryAsset(supplySource: string) {
+  return {
+    ...makeAsset(), id: "ordinary", supplyObservedAt: Math.floor(Date.now() / 1000), circulatingNative: 100, valuationPriceUsd: 1, supplySource,
+    circulatingPrevDay: null, circulatingPrevWeek: null, circulatingPrevMonth: { peggedEUR: 0 },
+  };
+}
+
+function seedHistory(
+  sqlite: ReturnType<typeof fixtures.open>["sqlite"], now: Date, id: string, supplySource: string | undefined, history: number, daySkew = 0,
+) {
+  for (const days of [1, 7, 30]) {
+    const date = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - days) / 1000;
+    const supplyObservedAt = Math.floor(now.getTime() / 1000) - days * 86_400 - (days === 1 ? daySkew : 0);
+    sqlite.prepare(`INSERT INTO supply_history
+      (stablecoin_id, snapshot_date, circulating_usd, circulating_native, supply_provenance) VALUES (?, ?, ?, ?, ?)`)
+      .run(id, date, history * 1.1, history, JSON.stringify({ supplySource, supplyChainGuard: null, supplyObservedAt }));
+  }
 }
 
 beforeEach(() => {
@@ -186,13 +237,11 @@ describe("CoinGecko missing-chain remainder reconciliation", () => {
   });
 
   it("uses the existing bounded carry when simple-price returns a null root", async () => {
-    const previous = makeAsset();
-    mockCoinGeckoAt(130);
-    await reconcileTrackedSupplyGaps([previous]);
+    const previous = await gapFilledRow();
     const current = makeAsset();
     fetchTextWithRetryMock.mockResolvedValue({ response: { ok: true }, body: "null" });
 
-    const result = await reconcileTrackedSupplyGaps([current], undefined, null, undefined, undefined, new Map([[previous.id, previous]]));
+    const result = await reconcileAfter([current], previous);
 
     expect(result.totalReconciled).toBe(0);
     expect(current.circulating).toEqual(previous.circulating);
@@ -205,9 +254,7 @@ describe("CoinGecko missing-chain remainder reconciliation", () => {
   });
 
   it.each([undefined, null])("refuses an undated prior gap-fill (%s) instead of re-dating it to the run", async (observedAt) => {
-    const original = makeAsset();
-    mockCoinGeckoAt(130);
-    await reconcileTrackedSupplyGaps([original]);
+    const original = await gapFilledRow();
     original.supplyObservedAt = observedAt;
     const current = makeAsset();
     expect(carryForwardSupplyGapFill(current, original)).toBe(false);
@@ -217,13 +264,10 @@ describe("CoinGecko missing-chain remainder reconciliation", () => {
   });
 
   it("carries previously filled candidates deferred by the per-run request cap", async () => {
-    const first = makeAsset();
-    mockCoinGeckoAt(130);
-    await reconcileTrackedSupplyGaps([first]);
-    const assets = Array.from({ length: 16 }, (_, index) => ({ ...makeAsset(), id: `gap-cap-fixture-${index}` }));
+    const first = await gapFilledRow();
+    const assets = cappedCandidates();
     const deferred = assets[15]!;
-    const previous = new Map([[deferred.id, { ...first, id: deferred.id }]]);
-    const result = await reconcileTrackedSupplyGaps(assets, undefined, null, undefined, undefined, previous);
+    const result = await reconcileAfter(assets, { ...first, id: deferred.id });
     expect(result.totalReconciled).toBe(15);
     expect(deferred.circulating).toEqual({ peggedEUR: 130 });
     expect(deferred.supplyGapFill).toEqual({ ...first.supplyGapFill, carryForwardRuns: 1 });
@@ -231,21 +275,14 @@ describe("CoinGecko missing-chain remainder reconciliation", () => {
   });
 
   it.each(["simple-price", "market-chart"] as const)("carries a coherent gap-fill across %s failure, then expires", async (failure) => {
-    const original = makeAsset();
-    mockCoinGeckoAt(106);
-    await reconcileTrackedSupplyGaps([original]);
+    const original = await gapFilledRow(106);
     const provenance = original.supplyGapFill;
     expect(provenance?.admission).toBe("entered");
     let previous: PeggedAsset = original;
     for (let run = 1; run <= 3; run++) {
-      mockCoinGeckoAt(104);
-      const successfulFetch = fetchTextWithRetryMock.getMockImplementation()!;
-      fetchTextWithRetryMock.mockImplementation((url: string) =>
-        url.includes(failure === "simple-price" ? "/simple/price" : "/market_chart")
-          ? { response: { ok: false, status: 429 }, body: "" }
-          : successfulFetch(url));
+      mockCoinGeckoAt(104, failure);
       const current = makeAsset();
-      await reconcileTrackedSupplyGaps([current], undefined, null, undefined, undefined, new Map([[previous.id, previous]]));
+      await reconcileAfter([current], previous);
       if (run <= 2) {
         expect(current.circulating).toEqual(original.circulating);
         expect(current.chainCirculating).toEqual(original.chainCirculating);
@@ -262,25 +299,15 @@ describe("CoinGecko missing-chain remainder reconciliation", () => {
   it.each(["simple-price", "market-chart", "candidate-cap"] as const)(
     "keeps fresh DefiLlama supply when %s would carry expired or future evidence",
     async (failure) => {
-      const original = makeAsset();
-      mockCoinGeckoAt(130);
-      await reconcileTrackedSupplyGaps([original]);
+      const original = await gapFilledRow();
       for (const observedAt of [Math.floor(Date.now() / 1000) - 8 * 86400, Math.floor(Date.now() / 1000) + 3600]) {
-        const assets = failure === "candidate-cap"
-          ? Array.from({ length: 16 }, (_, index) => ({ ...makeAsset(), id: `gap-cap-fixture-${index}` }))
-          : [makeAsset()];
+        const assets = failure === "candidate-cap" ? cappedCandidates() : [makeAsset()];
         const current = assets[assets.length - 1]!;
         const before = structuredClone(current);
         const previous = { ...original, id: current.id, supplyObservedAt: observedAt,
           supplyGapFill: { ...original.supplyGapFill!, observedAt } };
-        mockCoinGeckoAt(130);
-        const successfulFetch = fetchTextWithRetryMock.getMockImplementation()!;
-        if (failure !== "candidate-cap") {
-          fetchTextWithRetryMock.mockImplementation((url: string) =>
-            url.includes(failure === "simple-price" ? "/simple/price" : "/market_chart")
-              ? { response: { ok: false, status: 429 }, body: "" } : successfulFetch(url));
-        }
-        await reconcileTrackedSupplyGaps(assets, undefined, null, undefined, undefined, new Map([[current.id, previous]]));
+        mockCoinGeckoAt(130, failure === "candidate-cap" ? undefined : failure);
+        await reconcileAfter(assets, previous);
         expect(current).toEqual(before);
       }
     },
@@ -301,7 +328,7 @@ describe("CoinGecko missing-chain remainder reconciliation", () => {
       response: { ok: true },
       body: JSON.stringify(points.map(([date, cap]) => ({ date, totalCirculatingUSD: { peggedTRY: cap * 100_000 } }))),
     });
-    const result = await reconcileTrackedSupplyGaps([asset]);
+    const result = await reconcileOne(asset);
     expect(result.totalReconciled).toBe(0);
     expect(result.assets).toEqual([]);
     expect(result.gapFillRejections).toEqual([{ id: asset.id, reason: "current-observation-future", ratio: null }]);
@@ -315,21 +342,19 @@ describe("CoinGecko missing-chain remainder reconciliation", () => {
     mockCoinGeckoHistory([
       [nowMs - 30 * DAY_MS, 70], [nowMs - 7 * DAY_MS, 80], [nowMs - DAY_MS, 90], [nowMs + skew * 1000, 130],
     ]);
-    const result = await reconcileTrackedSupplyGaps([asset]);
+    const result = await reconcileOne(asset);
     expect(result.totalReconciled).toBe(skew === 60 ? 1 : 0);
     if (skew === 60) expect(result.assets[0]?.observedAgeSec).toBe(-60);
   });
 
   it("retains the hysteresis band on recovery after a failed run", async () => {
-    const first = makeAsset();
-    mockCoinGeckoAt(106);
-    await reconcileTrackedSupplyGaps([first]);
+    const first = await gapFilledRow(106);
     fetchTextWithRetryMock.mockResolvedValue(null);
     const carried = makeAsset();
-    await reconcileTrackedSupplyGaps([carried], undefined, null, undefined, undefined, new Map([[first.id, first]]));
+    await reconcileAfter([carried], first);
     mockCoinGeckoAt(104);
     const recovered = makeAsset();
-    await reconcileTrackedSupplyGaps([recovered], undefined, null, undefined, undefined, new Map([[carried.id, carried]]));
+    await reconcileAfter([recovered], carried);
     expect(recovered.circulating).toEqual({ peggedEUR: 104 });
     expect(recovered.supplyGapFill?.admission).toBe("retained");
     expect(recovered.supplyGapFill?.carryForwardRuns).toBeUndefined();
@@ -339,14 +364,9 @@ describe("CoinGecko missing-chain remainder reconciliation", () => {
   it("publishes every aggregate bucket from the single CoinGecko series and attributes only the nonnegative remainder", async () => {
     const nowMs = Date.now();
     const asset = makeAsset();
-    mockCoinGeckoHistory([
-      [nowMs - (30 * DAY_MS), 75],
-      [nowMs - (7 * DAY_MS), 110],
-      [nowMs - DAY_MS, 95],
-      [nowMs, 130],
-    ]);
+    mockCoinGeckoHistory(historyPoints(nowMs, 75, 110, 95));
 
-    const result = await reconcileTrackedSupplyGaps([asset]);
+    const result = await reconcileOne(asset);
 
     expect(result.totalReconciled).toBe(1);
     expect(asset.supplySource).toBe("coingecko-gap-fill");
@@ -423,14 +443,9 @@ describe("CoinGecko missing-chain remainder reconciliation", () => {
     const asset = makeAsset();
     asset.chainCirculating.Ethereum.circulatingPrevDay = 44;
     const observedChains = structuredClone(asset.chainCirculating);
-    mockCoinGeckoHistory([
-      [nowMs - (30 * DAY_MS), 75],
-      [nowMs - (7 * DAY_MS), 110],
-      [nowMs - DAY_MS, 95],
-      [nowMs, 130],
-    ]);
+    mockCoinGeckoHistory(historyPoints(nowMs, 75, 110, 95));
 
-    const result = await reconcileTrackedSupplyGaps([asset]);
+    const result = await reconcileOne(asset);
 
     expect(result.totalReconciled).toBe(1);
     expect(result.gapFillRejections).toEqual([]);
@@ -459,7 +474,7 @@ describe("CoinGecko missing-chain remainder reconciliation", () => {
       const observedChains = structuredClone(asset.chainCirculating);
       mockCoinGeckoAt(130);
 
-      const result = await reconcileTrackedSupplyGaps([asset]);
+      const result = await reconcileOne(asset);
 
       expect(result.totalReconciled).toBe(1);
       expect(asset.circulating).toEqual({ peggedEUR: 130 });
@@ -481,7 +496,7 @@ describe("CoinGecko missing-chain remainder reconciliation", () => {
     asset.chainCirculating.Stellar.circulatingPrevMonth = null;
     mockCoinGeckoAt(130);
 
-    const result = await reconcileTrackedSupplyGaps([asset]);
+    const result = await reconcileOne(asset);
 
     expect(result.totalReconciled).toBe(1);
     expect(asset.chainCirculating["XRP Ledger"]).toEqual({
@@ -510,14 +525,9 @@ describe("CoinGecko missing-chain remainder reconciliation", () => {
       }
     }
     asset.chainCirculating.Ethereum.circulatingPrevDay = 54 * scale - discrepancy;
-    mockCoinGeckoHistory([
-      [nowMs - (30 * DAY_MS), 75 * scale],
-      [nowMs - (7 * DAY_MS), 110 * scale],
-      [nowMs - DAY_MS, 95 * scale],
-      [nowMs, 130 * scale],
-    ], 130 * scale);
+    mockCoinGeckoHistory(historyPoints(nowMs, 75 * scale, 110 * scale, 95 * scale, 130 * scale), 130 * scale);
 
-    const result = await reconcileTrackedSupplyGaps([asset]);
+    const result = await reconcileOne(asset);
 
     expect(result.totalReconciled).toBe(1);
     expect(asset.circulatingPrevDay).toEqual({ peggedEUR: 95 * scale });
@@ -544,7 +554,7 @@ describe("CoinGecko missing-chain remainder reconciliation", () => {
     const before = structuredClone(asset);
     mockCoinGeckoAt(current);
 
-    const result = await reconcileTrackedSupplyGaps([asset], undefined, null, undefined, undefined, previous ? previousGapFilled() : undefined);
+    const result = await reconcileAfter([asset], previous ? { ...makeAsset(), supplySource: "coingecko-gap-fill" } : undefined);
 
     expect(result.totalReconciled).toBe(filled ? 1 : 0);
     if (filled) {
@@ -558,14 +568,14 @@ describe("CoinGecko missing-chain remainder reconciliation", () => {
   });
 
   it("does not flap when the ratio oscillates around the entry threshold", async () => {
-    let previous: Map<string, PeggedAsset> | undefined;
+    let previous: PeggedAsset | undefined;
     const published: (number | null)[] = [];
     for (const current of [106, 104, 103, 104, 102, 104, 106]) {
       const asset = makeAsset();
       mockCoinGeckoAt(current);
-      await reconcileTrackedSupplyGaps([asset], undefined, null, undefined, undefined, previous);
+      await reconcileAfter([asset], previous);
       published.push(getCirculatingRawOrNull(asset));
-      previous = new Map([[asset.id, asset]]);
+      previous = asset;
     }
     // Enter at 1.06, hold through 1.03-1.04, release at 1.02, stay DL at 1.04, re-enter only above 1.05.
     expect(published).toEqual([106, 104, 103, 104, 100, 100, 106]);
@@ -576,15 +586,15 @@ describe("CoinGecko missing-chain remainder reconciliation", () => {
     const missingMonth = makeAsset();
     const beforeMissing = structuredClone(missingMonth);
     mockCoinGeckoHistory([[nowMs - (7 * DAY_MS), 80], [nowMs - DAY_MS, 90], [nowMs, 130]]);
-    const incomplete = await reconcileTrackedSupplyGaps([missingMonth]);
+    const incomplete = await reconcileOne(missingMonth);
     expect(incomplete.totalReconciled).toBe(0);
     expect(missingMonth).toEqual(beforeMissing);
     expect(incomplete.gapFillRejections).toEqual([{ id: missingMonth.id, reason: "history-incomplete", ratio: 1.3 }]);
 
     const spikedWeek = makeAsset();
     const beforeSpiked = structuredClone(spikedWeek);
-    mockCoinGeckoHistory([[nowMs - (30 * DAY_MS), 70], [nowMs - (7 * DAY_MS), 200], [nowMs - DAY_MS, 90], [nowMs, 130]]);
-    const spiked = await reconcileTrackedSupplyGaps([spikedWeek]);
+    mockCoinGeckoHistory(historyPoints(nowMs, 70, 200, 90));
+    const spiked = await reconcileOne(spikedWeek);
     expect(spiked.totalReconciled).toBe(0);
     expect(spikedWeek).toEqual(beforeSpiked);
     expect(spiked.gapFillRejections).toEqual([{ id: spikedWeek.id, reason: "history-ratio-above-bound", ratio: 1.3 }]);
@@ -595,14 +605,9 @@ describe("CoinGecko missing-chain remainder reconciliation", () => {
     const asset = makeAsset();
     if (bucket === "week") asset.circulatingPrevWeek = { peggedEUR: 200 };
     const before = structuredClone(asset);
-    mockCoinGeckoHistory([
-      [nowMs - (30 * DAY_MS), bucket === "month" ? 1 : 70],
-      [nowMs - (7 * DAY_MS), bucket === "week" ? 1 : 80],
-      [nowMs - DAY_MS, bucket === "day" ? 1 : 90],
-      [nowMs, 130],
-    ]);
+    mockCoinGeckoHistory(historyPoints(nowMs, bucket === "month" ? 1 : 70, bucket === "week" ? 1 : 80, bucket === "day" ? 1 : 90));
 
-    const result = await reconcileTrackedSupplyGaps([asset]);
+    const result = await reconcileOne(asset);
 
     expect(result.totalReconciled).toBe(0);
     expect(result.gapFillRejections).toEqual([{ id: asset.id, reason: "history-below-baseline", ratio: 1.3 }]);
@@ -614,7 +619,7 @@ describe("CoinGecko missing-chain remainder reconciliation", () => {
     asset.circulatingPrevDay = {};
     mockCoinGeckoAt(130);
 
-    const result = await reconcileTrackedSupplyGaps([asset]);
+    const result = await reconcileOne(asset);
 
     expect(result.totalReconciled).toBe(1);
     expect(asset.circulatingPrevDay).toBeNull();
@@ -629,7 +634,7 @@ describe("CoinGecko missing-chain remainder reconciliation", () => {
     const original = makeAsset();
     original.circulatingPrevDay = null;
     mockCoinGeckoAt(130);
-    await reconcileTrackedSupplyGaps([original]);
+    await reconcileOne(original);
     const owned = [
       "coingecko-gap-fill", "defillama-history-gap-fill", "onchain-total-supply", "onchain-circulating-supply",
     ].map((supplySource) => ({
@@ -640,22 +645,10 @@ describe("CoinGecko missing-chain remainder reconciliation", () => {
       ...makeAsset(), id: "provenance-only", supplySource: undefined, supplyGapFill: original.supplyGapFill,
       circulatingPrevDay: null, circulatingPrevWeek: null, circulatingPrevMonth: null,
     };
-    const ordinary = {
-      ...makeAsset(), id: "ordinary", supplyObservedAt: Math.floor(Date.now() / 1000), circulatingNative: 100, valuationPriceUsd: 1, supplySource: "coingecko",
-      circulatingPrevDay: null, circulatingPrevWeek: null, circulatingPrevMonth: { peggedEUR: 0 },
-    };
+    const ordinary = ordinaryAsset("coingecko");
     const assets = [...owned, provenanceOnly, ordinary];
     const now = new Date();
-    for (const asset of assets) {
-      for (const days of [1, 7, 30]) {
-        const date = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - days) / 1000;
-        sqlite.prepare(`INSERT INTO supply_history
-          (stablecoin_id, snapshot_date, circulating_usd, circulating_native, supply_provenance) VALUES (?, ?, ?, ?, ?)`)
-          .run(asset.id, date, 95 * 1.1, 95, JSON.stringify({
-            supplySource: "coingecko", supplyChainGuard: null, supplyObservedAt: Math.floor(now.getTime() / 1000) - days * 86_400,
-          }));
-      }
-    }
+    for (const asset of assets) seedHistory(sqlite, now, asset.id, "coingecko", 95);
 
     expect(await fillMissingSupplyHistory(db, assets)).toBe(2);
     for (const asset of [...owned, provenanceOnly]) {
@@ -818,24 +811,12 @@ describe("CoinGecko missing-chain remainder reconciliation", () => {
       circulatingPrevDay: null, circulatingPrevWeek: { peggedEUR: 2165 }, circulatingPrevMonth: null,
       supplyRestored: true, supplyObservedAt: 1_793_000_000,
     };
-    const ordinary = {
-      ...makeAsset(), id: "ordinary", supplyObservedAt: Math.floor(Date.now() / 1000), circulatingNative: 100, valuationPriceUsd: 1, supplySource: "defillama",
-      circulatingPrevDay: null, circulatingPrevWeek: null, circulatingPrevMonth: { peggedEUR: 0 },
-    };
+    const ordinary = ordinaryAsset("defillama");
     const now = new Date();
-    for (const asset of [carried, ordinary]) {
-      // The carried row's D1 value is within the 30% band, so only the restored
-      // provenance — not the reasonableness gate — can keep it out.
-      const history = asset.id === carried.id ? 2007 : 95;
-      for (const days of [1, 7, 30]) {
-        const date = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - days) / 1000;
-        sqlite.prepare(`INSERT INTO supply_history
-          (stablecoin_id, snapshot_date, circulating_usd, circulating_native, supply_provenance) VALUES (?, ?, ?, ?, ?)`)
-          .run(asset.id, date, history * 1.1, history, JSON.stringify({
-            supplySource: asset.supplySource, supplyChainGuard: null, supplyObservedAt: Math.floor(now.getTime() / 1000) - days * 86_400 - (days === 1 ? daySkew : 0),
-          }));
-      }
-    }
+    // The carried row's D1 value is within the 30% band, so only the restored
+    // provenance — not the reasonableness gate — can keep it out.
+    seedHistory(sqlite, now, carried.id, carried.supplySource, 2007, daySkew);
+    seedHistory(sqlite, now, ordinary.id, ordinary.supplySource, 95, daySkew);
 
     const paired = daySkew <= 2 * 3600;
     expect(await fillMissingSupplyHistory(db, [carried, ordinary])).toBe(paired ? 2 : 1);
@@ -855,7 +836,7 @@ describe("CoinGecko missing-chain remainder reconciliation", () => {
     unavailable.chainCirculating.Stellar = { current: null, circulatingPrevDay: 9 };
     const beforeUnavailable = structuredClone(unavailable);
     mockCoinGeckoAt(130);
-    const unavailableResult = await reconcileTrackedSupplyGaps([unavailable]);
+    const unavailableResult = await reconcileOne(unavailable);
     expect(unavailableResult.totalReconciled).toBe(0);
     expect(unavailable).toEqual(beforeUnavailable);
     expect(unavailableResult.gapFillRejections).toEqual([{ id: unavailable.id, reason: "baseline-mismatch", ratio: 1.3 }]);
@@ -865,7 +846,7 @@ describe("CoinGecko missing-chain remainder reconciliation", () => {
     twoMissing.circulating = { peggedEUR: 90 };
     const beforeTwoMissing = structuredClone(twoMissing);
     mockCoinGeckoAt(117);
-    const twoMissingResult = await reconcileTrackedSupplyGaps([twoMissing]);
+    const twoMissingResult = await reconcileOne(twoMissing);
     expect(twoMissingResult.totalReconciled).toBe(0);
     expect(twoMissing).toEqual(beforeTwoMissing);
     expect(twoMissingResult.gapFillRejections).toEqual([{ id: twoMissing.id, reason: "multiple-missing-chains", ratio: 1.3 }]);
@@ -878,18 +859,15 @@ describe("CoinGecko missing-chain remainder reconciliation", () => {
       circulating: { peggedTRY: 0 }, chainCirculating: {}, chains: [],
     };
     const before = structuredClone(asset);
-    fetchTextWithRetryMock.mockResolvedValue({
-      response: { ok: true },
-      body: JSON.stringify([
-        { date: nowMs - 30 * DAY_MS, totalCirculatingUSD: { peggedTRY: 14_800_000 } },
-        { date: nowMs, totalCirculatingUSD: latest == null ? {} : { peggedTRY: latest } },
-        { date: nowMs - 3600_000, totalCirculatingUSD: { peggedTRY: 15_260_000 } },
-        { date: nowMs - 7 * DAY_MS, totalCirculatingUSD: { peggedTRY: 15_100_000 } },
-        { date: nowMs - DAY_MS, totalCirculatingUSD: { peggedTRY: 15_220_000 } },
-      ]),
-    });
+    mockHistoryResponse([
+      { date: nowMs - 30 * DAY_MS, totalCirculatingUSD: { peggedTRY: 14_800_000 } },
+      { date: nowMs, totalCirculatingUSD: latest == null ? {} : { peggedTRY: latest } },
+      { date: nowMs - 3600_000, totalCirculatingUSD: { peggedTRY: 15_260_000 } },
+      { date: nowMs - 7 * DAY_MS, totalCirculatingUSD: { peggedTRY: 15_100_000 } },
+      { date: nowMs - DAY_MS, totalCirculatingUSD: { peggedTRY: 15_220_000 } },
+    ]);
 
-    const result = await reconcileTrackedSupplyGaps([asset]);
+    const result = await reconcileOne(asset);
 
     expect(result.totalReconciled).toBe(0);
     expect(result.byReason["defillama-history-gap-fill"]).toBe(0);
@@ -902,14 +880,11 @@ describe("CoinGecko missing-chain remainder reconciliation", () => {
       id: "cadd-cad-digital", name: "CAD Digital", symbol: "CADD", supplySource: "defillama",
       circulating: { peggedCAD: 0 }, chainCirculating: {}, chains: [],
     };
-    fetchTextWithRetryMock.mockResolvedValue({
-      response: { ok: true },
-      body: JSON.stringify([
-        { date: nowMs, totalCirculatingUSD: { peggedCAD: 0 } },
-        { date: nowMs - 3600_000, totalCirculatingUSD: { peggedCAD: 2_000_000 } },
-        ...[1, 7, 30].map((days) => ({ date: nowMs - days * DAY_MS, totalCirculatingUSD: { peggedCAD: 2_000_000 } })),
-      ]),
-    });
+    mockHistoryResponse([
+      { date: nowMs, totalCirculatingUSD: { peggedCAD: 0 } },
+      { date: nowMs - 3600_000, totalCirculatingUSD: { peggedCAD: 2_000_000 } },
+      ...[1, 7, 30].map((days) => ({ date: nowMs - days * DAY_MS, totalCirculatingUSD: { peggedCAD: 2_000_000 } })),
+    ]);
     vi.mocked(fetchCuratedAggregateOnChainMcap).mockResolvedValue({
       mcap: 387_447.5, supplySource: "onchain-total-supply", observedAt: Math.floor(nowMs / 1000),
     });
@@ -925,31 +900,15 @@ describe("CoinGecko missing-chain remainder reconciliation", () => {
 
   it("restores zero-supply DefiLlama rows from complete chart history", async () => {
     const nowMs = Date.now();
-    const asset: PeggedAsset = {
-      id: "tryb-bilira",
-      name: "BiLira",
-      symbol: "TRYB",
-      pegType: "peggedTRY",
-      pegMechanism: "fiat-backed",
-      supplySource: "defillama",
-      circulating: { peggedTRY: 0 },
-      circulatingPrevDay: { peggedTRY: 0 },
-      circulatingPrevWeek: { peggedTRY: 0 },
-      circulatingPrevMonth: { peggedTRY: 0 },
-      chainCirculating: {},
-      chains: ["BSC", "Ethereum"],
-    };
-    fetchTextWithRetryMock.mockResolvedValue({
-      response: { ok: true },
-      body: JSON.stringify([
-        { date: Math.floor((nowMs - (30 * DAY_MS)) / 1000), totalCirculatingUSD: { peggedTRY: 14_800_000 } },
-        { date: Math.floor((nowMs - (7 * DAY_MS)) / 1000), totalCirculatingUSD: { peggedTRY: 15_100_000 } },
-        { date: Math.floor((nowMs - DAY_MS) / 1000), totalCirculatingUSD: { peggedTRY: 15_220_000 } },
-        { date: Math.floor(nowMs / 1000), totalCirculatingUSD: { peggedTRY: 15_260_000 } },
-      ]),
-    });
+    const asset = makeZeroAsset("tryb-bilira", "BiLira", "TRYB", "peggedTRY", ["BSC", "Ethereum"], "fiat-backed");
+    mockHistoryResponse([
+      { date: Math.floor((nowMs - (30 * DAY_MS)) / 1000), totalCirculatingUSD: { peggedTRY: 14_800_000 } },
+      { date: Math.floor((nowMs - (7 * DAY_MS)) / 1000), totalCirculatingUSD: { peggedTRY: 15_100_000 } },
+      { date: Math.floor((nowMs - DAY_MS) / 1000), totalCirculatingUSD: { peggedTRY: 15_220_000 } },
+      { date: Math.floor(nowMs / 1000), totalCirculatingUSD: { peggedTRY: 15_260_000 } },
+    ]);
 
-    const result = await reconcileTrackedSupplyGaps([asset]);
+    const result = await reconcileOne(asset);
 
     expect(result.totalReconciled).toBe(1);
     expect(asset).toMatchObject({
@@ -973,32 +932,15 @@ describe("CoinGecko missing-chain remainder reconciliation", () => {
   });
 
   it("repairs curated zero-supply Mento rows from on-chain aggregate probes", async () => {
-    const makeZeroAsset = (
-      id: string,
-      name: string,
-      symbol: string,
-      pegType: string,
-      chains: string[],
-    ): PeggedAsset => ({
-      id,
-      name,
-      symbol,
-      pegType,
-      pegMechanism: "crypto-backed",
-      supplySource: "defillama",
-      circulating: { [pegType]: 0 },
-      circulatingPrevDay: { [pegType]: 0 },
-      circulatingPrevWeek: { [pegType]: 0 },
-      circulatingPrevMonth: { [pegType]: 0 },
-      chainCirculating: {},
-      chains,
-    });
     const assets = [
-      makeZeroAsset("cadd-cad-digital", "CAD Digital", "CADD", "peggedCAD", ["Ethereum", "Base"]),
-      makeZeroAsset("jpym-mento", "Mento Japanese Yen", "JPYm", "peggedCHF", ["Celo"]),
-      makeZeroAsset("zarm-mento", "Mento South African Rand", "ZARm", "peggedZAR", ["Celo"]),
-      makeZeroAsset("xofm-mento", "Mento West African CFA Franc", "XOFm", "peggedXOF", ["Celo"]),
+      makeZeroAsset("cadd-cad-digital", "CAD Digital", "CADD", "peggedCAD", ["Ethereum", "Base"], "crypto-backed"),
+      makeZeroAsset("jpym-mento", "Mento Japanese Yen", "JPYm", "peggedCHF", ["Celo"], "crypto-backed"),
+      makeZeroAsset("zarm-mento", "Mento South African Rand", "ZARm", "peggedZAR", ["Celo"], "crypto-backed"),
+      makeZeroAsset("xofm-mento", "Mento West African CFA Franc", "XOFm", "peggedXOF", ["Celo"], "crypto-backed"),
     ];
+    const undatedCelo = (mcap: number) => ({
+      mcap, supplySource: "onchain-total-supply" as const, chainCirculating: { Celo: { current: mcap, chainId: "celo" } },
+    });
     const onchainById: Record<string, {
       mcap: number;
       supplySource: "onchain-total-supply";
@@ -1014,21 +956,9 @@ describe("CoinGecko missing-chain remainder reconciliation", () => {
           Base: { current: 189_873, chainId: "base" },
         },
       },
-      "jpym-mento": {
-        mcap: 103_627.12712522845,
-        supplySource: "onchain-total-supply",
-        chainCirculating: { Celo: { current: 103_627.12712522845, chainId: "celo" } },
-      },
-      "zarm-mento": {
-        mcap: 8_598.7022994136,
-        supplySource: "onchain-total-supply",
-        chainCirculating: { Celo: { current: 8_598.7022994136, chainId: "celo" } },
-      },
-      "xofm-mento": {
-        mcap: 33_000.819008033395,
-        supplySource: "onchain-total-supply",
-        chainCirculating: { Celo: { current: 33_000.819008033395, chainId: "celo" } },
-      },
+      "jpym-mento": undatedCelo(103_627.12712522845),
+      "zarm-mento": undatedCelo(8_598.7022994136),
+      "xofm-mento": undatedCelo(33_000.819008033395),
     };
     vi.mocked(fetchCuratedAggregateOnChainMcap).mockImplementation(async (meta) =>
       onchainById[String(meta.id)] ?? null,
@@ -1042,10 +972,7 @@ describe("CoinGecko missing-chain remainder reconciliation", () => {
         supplementalCurrentUsd: 0, ratio: 1, maxRatio: 1.5, observedAt: 1_789_900_000,
       },
     });
-    fetchTextWithRetryMock.mockResolvedValue({
-      response: { ok: true },
-      body: JSON.stringify([]),
-    });
+    mockHistoryResponse([]);
 
     const result = await reconcileTrackedSupplyGaps(
       assets,
@@ -1111,26 +1038,11 @@ describe("CoinGecko missing-chain remainder reconciliation", () => {
   });
 
   it("does not par-value a NAV token when chart history is unavailable", async () => {
-    const asset: PeggedAsset = {
-      id: "fpi-frax",
-      name: "Frax Price Index",
-      symbol: "FPI",
-      pegType: "peggedVAR",
-      supplySource: "defillama",
-      circulating: { peggedVAR: 0 },
-      circulatingPrevDay: { peggedVAR: 0 },
-      circulatingPrevWeek: { peggedVAR: 0 },
-      circulatingPrevMonth: { peggedVAR: 0 },
-      chainCirculating: {},
-      chains: ["Ethereum"],
-    };
+    const asset = makeZeroAsset("fpi-frax", "Frax Price Index", "FPI", "peggedVAR", ["Ethereum"]);
     const before = structuredClone(asset);
-    fetchTextWithRetryMock.mockResolvedValue({
-      response: { ok: true },
-      body: JSON.stringify([]),
-    });
+    mockHistoryResponse([]);
 
-    const result = await reconcileTrackedSupplyGaps([asset]);
+    const result = await reconcileOne(asset);
 
     expect(result.totalReconciled).toBe(0);
     expect(fetchCuratedAggregateOnChainMcap).not.toHaveBeenCalled();
@@ -1141,18 +1053,9 @@ describe("CoinGecko missing-chain remainder reconciliation", () => {
     const nowMs = Date.now();
     const asset = makeAsset();
     const before = structuredClone(asset);
-    mockCoinGeckoHistory(
-      [
-        [nowMs - (30 * DAY_MS), 65],
-        [nowMs - (7 * DAY_MS), 110],
-        [nowMs - DAY_MS, 85],
-        [nowMs, 130],
-      ],
-      130,
-      Math.floor((nowMs - (3 * DAY_MS)) / 1000),
-    );
+    mockCoinGeckoHistory(historyPoints(nowMs, 65, 110, 85), 130, Math.floor((nowMs - 3 * DAY_MS) / 1000));
 
-    const result = await reconcileTrackedSupplyGaps([asset]);
+    const result = await reconcileOne(asset);
 
     expect(result.totalReconciled).toBe(0);
     expect(fetchTextWithRetryMock).toHaveBeenCalledTimes(1);
@@ -1170,7 +1073,7 @@ describe("CoinGecko missing-chain remainder reconciliation", () => {
       [pointMs, 130],
     ]);
 
-    const result = await reconcileTrackedSupplyGaps([asset]);
+    const result = await reconcileOne(asset);
 
     expect(result.totalReconciled).toBe(1);
     expect(result.assets[0].observedAt).toBe(Math.floor(pointMs / 1000));
@@ -1189,7 +1092,7 @@ describe("CoinGecko missing-chain remainder reconciliation", () => {
       [nowMs - (30 * DAY_MS), 80],
     ]);
 
-    const result = await reconcileTrackedSupplyGaps([asset]);
+    const result = await reconcileOne(asset);
 
     expect(result.totalReconciled).toBe(0);
     expect(asset).toEqual(before);
@@ -1199,25 +1102,11 @@ describe("CoinGecko missing-chain remainder reconciliation", () => {
     const nowMs = Date.now();
     const asset = makeAsset();
 
-    fetchTextWithRetryMock.mockImplementation((url: string) => ({
-      response: { ok: true },
-      body: JSON.stringify(url.includes("/simple/price")
-        ? { "societe-generale-forge-eurcv": { usd_market_cap: 130, last_updated_at: Math.floor(nowMs / 1000) } }
-        : {
-          market_caps: [
-            null,
-            {},
-            [nowMs - (30 * DAY_MS)],
-            [nowMs - (30 * DAY_MS), 75],
-            [nowMs - (7 * DAY_MS), 110],
-            [nowMs - DAY_MS, 95],
-            [nowMs, 130],
-            [nowMs, "not-a-number"],
-          ],
-        }),
-    }));
+    mockCoinGeckoResponse([
+      null, {}, [nowMs - 30 * DAY_MS], ...historyPoints(nowMs, 75, 110, 95), [nowMs, "not-a-number"],
+    ], 130, Math.floor(nowMs / 1000));
 
-    const result = await reconcileTrackedSupplyGaps([asset]);
+    const result = await reconcileOne(asset);
 
     expect(result.totalReconciled).toBe(1);
     expect(asset.supplySource).toBe("coingecko-gap-fill");
@@ -1227,21 +1116,11 @@ describe("CoinGecko missing-chain remainder reconciliation", () => {
   it("surfaces a gap-fill baseline mismatch with both totals instead of dropping it silently", async () => {
     const nowMs = Date.now();
     const asset = makeAsset();
-    asset.chainCirculating = {
-      Ethereum: makeChainLeg(60, 54, 48, 42),
-      Solana: makeChainLeg(30, 27, 24, 21),
-      Stellar: makeChainLeg(10, 9, 8, 7),
-      Notaland: makeChainLeg(1, 1, 1, 1),
-    };
+    asset.chainCirculating.Notaland = makeChainLeg(1, 1, 1, 1);
     const before = structuredClone(asset);
-    mockCoinGeckoHistory([
-      [nowMs - (30 * DAY_MS), 65],
-      [nowMs - (7 * DAY_MS), 110],
-      [nowMs - DAY_MS, 85],
-      [nowMs, 130],
-    ]);
+    mockCoinGeckoHistory(historyPoints(nowMs, 65, 110, 85));
 
-    const result = await reconcileTrackedSupplyGaps([asset]);
+    const result = await reconcileOne(asset);
 
     expect(result.totalReconciled).toBe(0);
     expect(result.baselineMismatches).toEqual([{
@@ -1259,9 +1138,7 @@ describe("CoinGecko missing-chain remainder reconciliation", () => {
 describe("carried gap-fill verdict", () => {
   /** A prior publication the reconciliation admitted as `coingecko-gap-fill` (CG 130 vs DL 100). */
   async function publishGapFilledRow(): Promise<PeggedAsset> {
-    const published = makeAsset();
-    mockCoinGeckoAt(130);
-    await reconcileTrackedSupplyGaps([published]);
+    const published = await gapFilledRow();
     expect(published.supplySource).toBe("coingecko-gap-fill");
     return published;
   }
@@ -1269,21 +1146,9 @@ describe("carried gap-fill verdict", () => {
   it("does not list a carried prior packet as a rejected contribution when the chart request fails", async () => {
     const published = await publishGapFilledRow();
     const current = makeAsset();
-    mockCoinGeckoAt(130);
-    const healthyFetch = fetchTextWithRetryMock.getMockImplementation()!;
-    fetchTextWithRetryMock.mockImplementation((url: string) =>
-      url.includes("/market_chart")
-        ? { response: { ok: false, status: 429 }, body: "" }
-        : healthyFetch(url));
+    mockCoinGeckoAt(130, "market-chart");
 
-    const result = await reconcileTrackedSupplyGaps(
-      [current],
-      undefined,
-      null,
-      undefined,
-      undefined,
-      new Map([[published.id, published]]),
-    );
+    const result = await reconcileAfter([current], published);
 
     // The published row is the previous CoinGecko packet (130), not the fresh DefiLlama 100.
     expect(current.supplySource).toBe("coingecko-gap-fill");
@@ -1306,14 +1171,7 @@ describe("carried gap-fill verdict", () => {
       [nowMs, 130],
     ]);
 
-    const result = await reconcileTrackedSupplyGaps(
-      [current],
-      undefined,
-      null,
-      undefined,
-      undefined,
-      new Map([[published.id, published]]),
-    );
+    const result = await reconcileAfter([current], published);
 
     expect(current.supplySource).toBe("coingecko-gap-fill");
     expect(getCirculatingRawOrNull(current)).toBe(130);

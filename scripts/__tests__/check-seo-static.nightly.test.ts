@@ -153,6 +153,35 @@ async function writeBaselinePages(
 }
 
 describe("check-seo-static", () => {
+  it("keys the first complete heading by its parsed text, decoding references once", async () => {
+    const root = await makeOutDir();
+    const file = pagePath(root, "/");
+    for (const [html, key] of [
+      ["<h2>Missing</h2>", ""],
+      ["<h1>Unclosed", ""],
+      ['<script>"<h1>Decoy</h1>"</script><!-- <h1>Hidden</h1> --><h1>Real</h1>', "real"],
+      ['<H1 title="a > b"> No<!-- -->.\n <em>1 &amp; &#x41;</em></H1><h1>Second</h1>', "no1a"],
+      ["<h1>R&amp;D&nbsp;&#50; &amp;#65;</h1>", "rd265"],
+      ['<h1>One <span title="a > b">two</h1>', "onetwo"],
+    ]) {
+      await writeFile(file, html);
+      expect(buildSeoPageRecord(file, root).h1Key, html).toBe(key);
+    }
+  });
+
+  it("rejects a doc heading matching the related product after parsing inline markup", async () => {
+    const root = await makeOutDir();
+    const route = "/docs/stability-index/";
+    await writeBaselinePages(root, [route], {}, ["/", "/stability-index/", route]);
+    await writePage(root, route, { extraMain: '<a data-doc-related-route="/stability-index/"></a>' });
+    const file = pagePath(root, route);
+    const html = await readFile(file, "utf8");
+    const duplicates = () => collectFixtureSeoResult(root).errors.filter((error) => error.includes("<h1> repeats"));
+    expect(duplicates()).toEqual([]);
+    await writeFile(file, html.replace("<h1>Test page</h1>", '<h1>Stability&nbsp;<em title="a > b">Ind&#101;x</em></h1>'));
+    expect(duplicates()).toEqual([expect.stringContaining(`${route}: <h1> repeats /stability-index/'s <h1>`)]);
+  });
+
   it("guards mobile snippets and Markdown claims", async () => {
     const root = await makeOutDir();
     const financial = "Independent safety grades, peg stress, freeze risk, and liquidity across 348 active stablecoins.";

@@ -1075,11 +1075,21 @@ function localOgImagePath(value, parsed) {
   return parsed.pathname;
 }
 
-export function buildSeoPageRecord(
-  filePath,
-  outDir,
-  structuredDataRouteMatrix = STRUCTURED_DATA_ROUTE_MATRIX,
-) {
+/**
+ * Parse only the heading fragment, keeping jsdom out of the page-record workers.
+ * @param {ReturnType<typeof readSeoPageRecord>} page
+ */
+function withHeadingKey({ h1Html, ...record }) {
+  const text = JSDOM.fragment(h1Html).querySelector("h1")?.textContent ?? "";
+  // textContent already decoded character references. Do not decode them a second time.
+  return { ...record, h1Key: text.toLowerCase().replace(/[^a-z0-9]+/g, "") };
+}
+
+export function buildSeoPageRecord(filePath, outDir, structuredDataRouteMatrix = STRUCTURED_DATA_ROUTE_MATRIX) {
+  return withHeadingKey(readSeoPageRecord(filePath, outDir, structuredDataRouteMatrix));
+}
+
+function readSeoPageRecord(filePath, outDir, structuredDataRouteMatrix) {
   const html = fs.readFileSync(filePath, "utf8");
   const robotsTags = [
     ...getMetaContents(html, "name", "robots"),
@@ -1119,6 +1129,7 @@ export function buildSeoPageRecord(
   const loadingWords = richnessCheck ? (visibleText.match(LOADING_SHELL_PATTERN)?.length ?? 0) : 0;
   const ogImageTag = [...html.matchAll(/<meta\b[^>]*>/gi)]
     .find((match) => parseAttributes(match[0]).get("property")?.toLowerCase() === "og:image");
+  const h1Html = /<h1(?=[\s>])[\s\S]*?<\/h1\s*>/i.exec(stripNonElementMarkup(html))?.[0] ?? "";
 
   return {
     filePath,
@@ -1141,8 +1152,8 @@ export function buildSeoPageRecord(
     indexable,
     googleBotTags: getMetaContents(html, "name", "googlebot"),
     h1Count: (html.match(/<h1\b/gi) ?? []).length,
-    h1Key: normalizeTextForSearch((/<h1\b[^>]*>([\s\S]*?)<\/h1>/i.exec(html)?.[1] ?? "").replace(/<[^>]*>/g, ""))
-      .replace(/[^a-z0-9]+/g, ""),
+    // A sliced string can retain the entire page until the worker posts its batch.
+    h1Html: Buffer.from(h1Html).toString(),
     docRelatedRoute: extractAttr(html, /data-doc-related-route="([^"]+)"/i) || null,
     visibleMainH1Count: VISIBLE_MAIN_H1_ROUTE_PATTERN.test(route) ? countVisibleMainTags(html, "h1") : null,
     hasFatalCsrBailout: hasFatalCsrBailoutMarker(html),
@@ -1717,6 +1728,7 @@ function validateContractDeploymentSurfaces(pageRecords, errors, warnings) {
 const SAFETY_SCORES_ROUTE = "/safety-scores/";
 const SAFETY_RESULTS_REGION_LABEL = "Safety score cards";
 const SAFETY_RESULTS_REGION_ID = "data";
+let JSDOM;
 let API_HOSTNAME;
 let dossierOgFallbackPath;
 let isEvergreenImageHash;
@@ -1725,6 +1737,7 @@ let admitSafetyScoresPreviewRows;
 let SAFETY_SCORES_PREVIEW_PROJECTION_VERSIONS;
 let SAFETY_SCORES_PREVIEW_MAX_ROWS;
 if (!IS_PAGE_RECORD_WORKER) {
+  ({ JSDOM } = await import("jsdom"));
   const [{ register: registerCommonJs }, { register: registerEsm }] = await Promise.all([
     import("tsx/cjs/api"),
     import("tsx/esm/api"),
@@ -2641,7 +2654,7 @@ export function collectSeoStaticCheckResult({
 }
 
 function parsePageRecordChunk(files, outDir, structuredDataRouteMatrix) {
-  return files.map((filePath) => buildSeoPageRecord(filePath, outDir, structuredDataRouteMatrix));
+  return files.map((filePath) => readSeoPageRecord(filePath, outDir, structuredDataRouteMatrix));
 }
 
 function runPageRecordWorker(files, outDir, structuredDataRouteMatrix) {
@@ -2693,7 +2706,7 @@ export async function collectSeoStaticCheckResultParallel(options = {}) {
         ),
       ),
     )
-  ).flat();
+  ).flat().map(withHeadingKey);
   return collectSeoStaticCheckResult({ ...options, outDir, pageRecords });
 }
 

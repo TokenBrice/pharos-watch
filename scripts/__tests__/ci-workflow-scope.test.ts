@@ -687,22 +687,25 @@ describe("CI workflow scope", () => {
 
   it("keeps validation history and wires the Pages critical-CSS scope", () => {
     const pr = prWorkflow() as Workflow;
-    const checkoutOf = (job: WorkflowJob) => actionStep(job.steps, "actions/checkout@");
-    const pages = pr.jobs["pages-artifact"].steps;
-    expect(pr.jobs.validation.strategy?.["max-parallel"]).toBe(15);
-    expect(checkoutOf(pr.jobs.validation)?.with).toMatchObject({
+    const { validation, prepare, "pages-artifact": { steps: pages } } = pr.jobs;
+    expect(validation.strategy?.["max-parallel"]).toBe(15);
+    expect(actionStep(validation.steps, "actions/checkout@")?.with).toMatchObject({
       "fetch-depth": "${{ startsWith(matrix.lane, 'v9-resource') && 1 || 0 }}",
       filter: "${{ !startsWith(matrix.lane, 'v9-resource') && 'blob:none' || '' }}",
     });
-    const v9Upload = namedStep(pr.jobs.validation.steps, "Upload V9 resource results");
+    const v9Upload = namedStep(validation.steps, "Upload V9 resource results");
     expect(v9Upload?.if).toBe("${{ always() && startsWith(matrix.lane, 'v9-resource') }}");
     expect(v9Upload?.with?.name).toBe("safety-score-${{ matrix.lane }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}");
-    expect(checkoutOf(pr.jobs["pages-artifact"])?.with?.["fetch-depth"]).toBe(1);
+    expect(actionStep(pages, "actions/checkout@")?.with?.["fetch-depth"]).toBe(1);
     expect(namedStep(pages, "Acquire release data with the trusted base helper")?.run)
       .toContain('git fetch --no-tags --depth=1 --filter=blob:none origin "${TRUSTED_PAGES_BASE_SHA}"');
-    expect(pages?.find((step) => step.uses === localWorkspaceAction)?.with)
-      .toMatchObject({ "setup-node": "false", "install-deps": "false", "workspace-artifact": "restore" });
-    expect([pr.jobs.prepare.outputs?.pages_critical_css_full_pass, pr.jobs.prepare.outputs?.pages_og_render_check])
+    const restore = { "install-deps": "false", "workspace-artifact": "restore", "workspace-artifact-name": "${{ needs.prepare.outputs.workspace_artifact_name }}" };
+    expect(actionStep(pages, localWorkspaceAction)?.with).toMatchObject({ ...restore, "setup-node": "false" });
+    expect(actionStep(validation.steps, localWorkspaceAction)).toMatchObject({ id: "restore-workspace", with: restore });
+    expect(namedStep(validation.steps, "Run manifest lane")?.env?.PHAROS_STABLECOIN_WORKSPACE_DIGEST)
+      .toBe("${{ steps.restore-workspace.outputs.stablecoin-workspace-digest }}");
+    expect(JSON.stringify(pr).match(/PHAROS_STABLECOIN_WORKSPACE_DIGEST/g)).toHaveLength(1);
+    expect([prepare.outputs?.pages_critical_css_full_pass, prepare.outputs?.pages_og_render_check])
       .toEqual(["${{ steps.classify.outputs.pages_critical_css_full_pass }}", undefined]);
     expect(pages?.find((step) => step.env?.PR_LANE_ID === "pages-artifact")?.env).toMatchObject({
       PHAROS_CRITICAL_CSS_FULL_PASS: "${{ needs.prepare.outputs.pages_critical_css_full_pass }}",
