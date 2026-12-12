@@ -33943,7 +33943,7 @@
         "routeId": "avalanche:0x142cdc44890978b506e745bb3bd11607b7f7faef",
         "controlId": "*"
       },
-      "reviewedAt": "2026-12-12T11:42:55Z",
+      "reviewedAt": "2026-12-12T12:00:51Z",
       "reviewer": "Pharos Safety Score incident research (Codex)",
       "windowStartSec": 1761888616,
       "windowEndSec": 1797075775,
@@ -33951,9 +33951,9 @@
       "searchedSurfacesRefs": [
         "surface:501ae6a51029838afaabd03b",
         "surface:07c459b95099e26adde2d05f",
-        "surface:873885d3263139fe87378d1c",
+        "surface:1aa0209d586b3536b189515c",
         "surface:241f6e36da1e0a01d3a3dce5",
-        "surface:abbfa143895e7bf7f81ba207"
+        "surface:17c851244e9833c40d7ca0ef"
       ],
       "sourcesRefs": [
         "source:6e5397b1c9b7c8a30bd31695",
@@ -33971,8 +33971,10 @@
         "source:870321fbd71884f538b6c988",
         "source:ef19c7f6f04375feb77d4f77",
         "source:bbf7b85b3ddb5732a897730c",
-        "source:6a89e6a14ed090c82d553e4e",
-        "source:952c1b46cb9aa0c4c70ed8d5"
+        "source:1df84c2fedac965cddc4c565",
+        "source:bc0164d06287b061b47891e1",
+        "source:2860ac6c63617086e81d8138",
+        "source:76d578cac3e98290af64bafb"
       ]
     },
     {
@@ -34023,7 +34025,7 @@
         "routeId": "optimism:0xa0c9b923f4551f1ec1a49665943160b18704ce06",
         "controlId": "*"
       },
-      "reviewedAt": "2026-12-12T11:42:55Z",
+      "reviewedAt": "2026-12-12T12:00:51Z",
       "reviewer": "Pharos Safety Score incident research (Codex)",
       "windowStartSec": 1778715023,
       "windowEndSec": 1797075775,
@@ -34031,9 +34033,9 @@
       "searchedSurfacesRefs": [
         "surface:bf1e9b7d42aa0d04cef4da17",
         "surface:07c459b95099e26adde2d05f",
-        "surface:873885d3263139fe87378d1c",
+        "surface:79db540b2b2aa5e53deec33b",
         "surface:66660140ed8a955c9ff7cb66",
-        "surface:38979fd1703c5f618be7f898"
+        "surface:a0a8011f5794b5c2696dc6a6"
       ],
       "sourcesRefs": [
         "source:6e5397b1c9b7c8a30bd31695",
@@ -34050,8 +34052,10 @@
         "source:24c140af10d707fbca95ba70",
         "source:ec8f3b321cbcaeb67b588a57",
         "source:8ef0ca5ff4d40eb971be2f11",
-        "source:5188e3e079bf6339c6ff51f1",
-        "source:2c9aaab9563de00b8ebbb9ba"
+        "source:7b63ca3e5834e200dcf4f6d2",
+        "source:b9bc0012668c3fca4cddbc1f",
+        "source:9a2b7c0e3c654cbd0f253321",
+        "source:fa00f01b88ad03ff484c2012"
       ]
     },
     {
@@ -34062,7 +34066,7 @@
         "routeId": "plume:0x142cdc44890978b506e745bb3bd11607b7f7faef",
         "controlId": "*"
       },
-      "reviewedAt": "2026-12-12T11:42:55Z",
+      "reviewedAt": "2026-12-12T12:00:51Z",
       "reviewer": "Pharos Safety Score incident research (Codex)",
       "windowStartSec": 1761889123,
       "windowEndSec": 1797075775,
@@ -34070,9 +34074,9 @@
       "searchedSurfacesRefs": [
         "surface:2ee8d6f31fa4b9fb64f2a589",
         "surface:07c459b95099e26adde2d05f",
-        "surface:873885d3263139fe87378d1c",
+        "surface:aa36ada0cbc3c2daf68e6f4d",
         "surface:933aff30c8dd7bef667e3328",
-        "surface:b733500d56fba7e81f74f5c1"
+        "surface:d5e5bcb3b64fb0ba74e4ad57"
       ],
       "sourcesRefs": [
         "source:6e5397b1c9b7c8a30bd31695",
@@ -34089,8 +34093,10 @@
         "source:ff0a57fc9ae683857af2a516",
         "source:64927623db8f116a390d3f4a",
         "source:32ce09f1e91561c2040ccc2d",
-        "source:3c506b46c8ae7226c7e2dcc0",
-        "source:d1a2ba5c37a274c83345e469"
+        "source:2f22505cec80d005da47549f",
+        "source:328bb87459ce9982f31995b7",
+        "source:bf160e995d910c560d6d488c",
+        "source:f7b88e9ef7b6959331c0a473"
       ]
     },
     {
@@ -34174,7 +34180,12 @@
         "source:0e2184571b5a4d3524476f4b",
         "source:02456da63af9cd399bc0b421",
         "source:bcd53e3930e187145216e988"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-12T12:00:51Z",
+        "reviewer": "Pharos Safety Score incident research (Codex)",
+        "reason": "Withhold this route pending historical peer, receive-library, timeout and effective DVN evidence for the March 6–May 20 Kelp exposure. The December 30110 sample cannot establish the earlier threshold. At 2026-12-12T11:55:31.309Z https://evm-rpc.sei-apis.com rejected the pinned read at 205000000 before eth_call (RPC -32000, pruned, earliest reported 236516441). https://seiscan.io/block/205000000 dates the requested block to 2026-04-30T04:01:37Z and https://seiscan.io/block/236516441 dates that floor to 2026-10-09T01:12:09Z (observed 11:58:15.613Z and 11:58:15.902Z UTC on December 12). No finding of compromise."
+      }
     },
     {
       "reviewId": "dai-near-bridge-incident-20261212",
@@ -82152,6 +82163,126 @@
         "location": "Exact address search",
         "excerpt": "The public forum returned no posts for 0x000000dbfaa1fb91ca46867ce6d41ab6da4f7428."
       }
+    },
+    {
+      "id": "source:1df84c2fedac965cddc4c565",
+      "value": {
+        "label": "Avalanche OFT logs on Routescan",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=logs&action=getLogs&fromBlock=71179617&toBlock=102921392&address=0x3cd2b89c49d130c08f1d683225b2e5deb63ff876&page=1&offset=1000",
+        "observedAt": "2026-12-12T11:52:27.025Z",
+        "location": "113 logs on page 1, limit 1000 back to wrapper creation, retrieved 11:52:27.025Z",
+        "excerpt": "The 11 peers set by December 19, 2025 remained the only configured peers in the returned logs during the March 6–May 20 exposure. The next PeerSet added 30111 and 30406 on May 22 at 86123922. 113 logs including 33 OFTReceived, 31 OFTSent, 20 PeerSet, 11 RateLimitsChanged and three ownership changes. Last displayed receipt at block 98040489 on October 20, 2026."
+      }
+    },
+    {
+      "id": "source:bc0164d06287b061b47891e1",
+      "value": {
+        "label": "Avalanche PYUSD0 SupplyControl events",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=logs&action=getLogs&fromBlock=71179617&toBlock=102921392&address=0xd4704b3f25b929a3d1f4b1721955e049719feb60&page=1&offset=1000",
+        "observedAt": "2026-12-12T11:55:57.948Z",
+        "location": "12 logs from 71179632 to 73424114",
+        "excerpt": "SupplyControllerAdded names 0x3cd2b89c49d130c08f1d683225b2e5deb63ff876. Manager and default admin grants moved to 0x96e25fb3734fbb4289d5935aca8c0cb586313d92 before March 2026. No removal in these results."
+      }
+    },
+    {
+      "id": "source:2860ac6c63617086e81d8138",
+      "value": {
+        "label": "Avalanche PYUSD0 controller events",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=logs&action=getLogs&fromBlock=71179617&toBlock=102921392&address=0x96e25fb3734fbb4289d5935aca8c0cb586313d92&page=1&offset=1000",
+        "observedAt": "2026-12-12T11:56:00.475Z",
+        "location": "48 returned logs for 0x96e25fb3734fbb4289d5935aca8c0cb586313d92",
+        "excerpt": "Five initial signers. Threshold changed from five to three at 73182676 before March 6, 2026. April 24 executions checked against both libraries. No subsequent threshold change in the displayed logs."
+      }
+    },
+    {
+      "id": "source:76d578cac3e98290af64bafb",
+      "value": {
+        "label": "Avalanche PYUSD0 controller and historical verifier checks",
+        "url": "https://api.avax.network/ext/bc/C/rpc",
+        "observedAt": "2026-12-12T11:57:35.721Z",
+        "location": "Token 0x142cdc44890978b506e745bb3bd11607b7f7faef and OFT 0x3cd2b89c49d130c08f1d683225b2e5deb63ff876. eth_getStorageAt EIP-1967 token → 0x56d7bd2dfec4aab05616e63c06767cdc5f0cc168. eth_call at 102921392 (2026-12-12T11:30:51.000Z, 0x304ec4231074ce3d6533cc02f483a8037affd2d9d1d2322c5ac8d7bff1878734), observed 11:31:59.190Z. paused() false, isFrozen(wrapper) false, token() matches. peers(30110) = 0x3cd2b89c49d130c08f1d683225b2e5deb63ff876, outbound rateLimits reports 2^192−1 raw over 2592000 seconds, getAmountCanBeSent (0, 2^192−1). EID 30101 returned a zero peer and zero outbound bucket. It was excluded from the configured-peer sample. Token creation receipt 0xd1a38578c02ee39a80c4da8397ffd0cdb40ef353153b0a830b39f1b7d9f13503 at 71179617 (2025-10-31T05:30:16.000Z, 0x0ee633ed5170ca0042aef549db502c108a2e472a06a6b07530f425327cb2506b), observed 11:33:30.680Z, status 1. Upgraded, three RoleGranted events and Initialized. Wrapper creation receipt 0x2bbd7df2f8abb0db68970e15864abdb6d64f0f0fee12885fc36fd8e9766f462c at 71179622 (2025-10-31T05:30:27.000Z, 0x1e47da07aac4f0decd7213897184d0fce962a4b719f57c0001bb115485c33dc3), observed 11:33:31.025Z, status 1. OwnershipTransferred and RateLimitsChanged. Historical eth_call via Multicall3 0xca11bde05977b3631167028862be2a173976ca11 aggregate (returned block numbers matched), observed December 12 UTC. Routing and controller reads respectively at blocks 79710000 (2026-03-06T13:09:32Z, 0x7091f73e36a0593e2e58c5e89264dad9b3030bb32cb90a93066c5dc1c71a20fc) at 11:56:43.989Z and 11:57:26.997Z, 83250000 (2026-04-18T10:29:47Z, 0xadd264930924bb9a24e0209f2fa0916b21755c1b33d08c2706fc6ed823634767) at 11:56:47.121Z and 11:57:32.368Z, 85900000 (2026-05-20T07:13:47Z, 0x21c333eaa7148ab7c450b75f35c282264c1dd626c080453c1e42e72448d9fc04) at 11:56:44.635Z and 11:57:35.721Z. peers(eid) returned 30110, 30280, 30324, 30339, 30370 → 0x3cd2b89c49d130c08f1d683225b2e5deb63ff876, 30109, 30255, 30323, 30336, 30396 → 0x26d27d5af2f6f1c14f40013c8619d97aaf015509 and 30420 → 0x014c40bf880acc63d42ca3f8ef0d6ed448305a27. For each peer at every historical pin, endpoint getReceiveLibrary and getSendLibrary for this wrapper returned 0xbf3521d309642fa9b1c91a08609505ba09752c61 and 0x197d1333dea5fe0d6600e9b396c7f1b1cfcc558a respectively. receiveLibraryTimeout returned zero. Both libraries’ getUlnConfig(wrapper,eid) agreed on required DVNs, with no optional DVNs and optional threshold zero. App-set receive library throughout these samples. March 6 and April 18 required LayerZero Labs 0x962f502a63f5fbeb44dc9ab932122648e8352959 and Twinstake 0xa59ba433ac34d2927232918ef5b2eaafcf130ba5. May 20 required both plus Canary 0xcc49e6fca014c77e1eb604351cc1e08c84511760. April 24 eth_getLogs for both libraries and controller, 83724295–83724394 (2026-04-24T01:06:49Z, 0x2b634cf3b883c81fb1561248be1805defc70a429b7ff21ed444eed0f23a02206) observed 11:57:00.357Z, 83724395–83724484 (2026-04-24T01:08:24Z, 0x308e1d3d6de47ebc7a2cfb427fe5556a7fde57c437196f3b2392a583bc1d9b37) observed 11:57:00.972Z. All 11 receive and 11 send UlnConfigSet events for this wrapper added Canary to the required set and matched TransactionExecuted on the controller in the same transactions.",
+        "excerpt": "eth_getLogs 102921293–102921392 inclusive, both addresses, 1 completed 100-block request (provider maximum 100 blocks), observed 11:35:17.889Z. No rows for ABI topics AdminChanged, BeaconUpgraded, DefaultAdminDelayChangeCanceled, DefaultAdminDelayChangeScheduled, DefaultAdminTransferCanceled, DefaultAdminTransferScheduled, FreezeAddress, FrozenAddressWiped, Initialized, Pause, RoleAdminChanged, RoleGranted, RoleRevoked, SanctionedAddressListUpdate, SupplyControlSet, UnfreezeAddress, Unpause, Upgraded, EnforcedOptionSet, MsgInspectorSet, OFTReceived, OFTSent, OwnershipTransferred, PeerSet, PreCrimeSet, RateLimitsChanged. Bounded search only. At the same pin, supplyControl() = 0xd4704b3f25b929a3d1f4b1721955e049719feb60, isFrozen(supplyControl) false. getAllSupplyControllerAddresses() includes the wrapper (1 total), getRemainingMintAmount(wrapper, 1797075051) = 2^256−1 raw at 11:39:57.852Z. Endpoint 0x1a44076050125825900e736c501f859c50fe728c getSendLibrary and getReceiveLibrary for wrapper/EID 30110 differ from blockedLibrary() at 11:38:30.931Z. Receive library 0xbf3521d309642fa9b1c91a08609505ba09752c61 getUlnConfig at 11:38:31.272Z requires LayerZero Labs, Twinstake, Canary for this peer. Current sample only. At each historical block token(), endpoint() and supplyControl() matched the addresses above. getAllSupplyControllerAddresses() listed only the wrapper. paused(), isFrozen(wrapper) and isFrozen(SupplyControl) returned false. The wrapper owner(), endpoint delegates(wrapper) and both defaultAdmin() values were 0x96e25fb3734fbb4289d5935aca8c0cb586313d92 at every pin. Historical and December eth_call checks on SupplyControl confirmed hasRole(SUPPLY_CONTROLLER_ROLE,wrapper) and hasRole(TOKEN_CONTRACT_ROLE,token), getSupplyControllerConfig(wrapper) allowed any mint and burn address and getRemainingMintAmount(wrapper,block timestamp) returned uint256 max. At 0x96e25fb3734fbb4289d5935aca8c0cb586313d92, the OneSig threshold() was 3 for five getSigners() entries with executorRequired() true and one getExecutors() entry. December checks at 102921392 observed 11:55:13.778Z (roles, admins and EIP-1967 SupplyControl implementation 0xcbb2ee2c5592959f6a3a4a60f3948ff100c65468) and 11:56:59.715Z (signing configuration, isFrozen(owner) false, msgInspector and preCrime zero). No signer independence or continuous-history claim."
+      }
+    },
+    {
+      "id": "source:7b63ca3e5834e200dcf4f6d2",
+      "value": {
+        "label": "Optimism OFT explorer logs",
+        "url": "https://optimism.blockscout.com/api/v2/addresses/0x4edc2460b0891955e2d11ee3103cd705a6d6288a/logs",
+        "observedAt": "2026-12-12T11:52:30.133Z",
+        "location": "58 logs across two pages back to wrapper creation, retrieved 11:52:29.190Z, 11:52:30.133Z",
+        "excerpt": "At block 151559980 on May 14 the wrapper first set EID 30110. The next PeerSet is at 151946686 on May 22, after the exposure ended. Peer and limit configuration, sends and receipts. OFTReceived from EID 30464 for 10000 raw units at 156375652."
+      }
+    },
+    {
+      "id": "source:b9bc0012668c3fca4cddbc1f",
+      "value": {
+        "label": "Optimism PYUSD0 SupplyControl events",
+        "url": "https://optimism.blockscout.com/api/v2/addresses/0xe132095138e63197c83fc3a3755c3dc7d48d8dcf/logs",
+        "observedAt": "2026-12-12T11:56:02.808Z",
+        "location": "Seven logs at 151558129",
+        "excerpt": "SupplyControllerAdded names 0x4edc2460b0891955e2d11ee3103cd705a6d6288a. The initial manager and default admin grants name 0xe1509b178c3fa9d0c4df3675edbb406a9304de46. No removal in these results."
+      }
+    },
+    {
+      "id": "source:9a2b7c0e3c654cbd0f253321",
+      "value": {
+        "label": "Optimism PYUSD0 controller events",
+        "url": "https://optimism.blockscout.com/api/v2/addresses/0xe1509b178c3fa9d0c4df3675edbb406a9304de46/logs",
+        "observedAt": "2026-12-12T11:56:03.107Z",
+        "location": "20 returned logs for 0xe1509b178c3fa9d0c4df3675edbb406a9304de46",
+        "excerpt": "Five signers and threshold three set at 150298916. No subsequent threshold change in the displayed logs."
+      }
+    },
+    {
+      "id": "source:fa00f01b88ad03ff484c2012",
+      "value": {
+        "label": "Optimism PYUSD0 controller and historical verifier checks",
+        "url": "https://mainnet.optimism.io",
+        "observedAt": "2026-12-12T11:57:29.555Z",
+        "location": "Token 0xa0c9b923f4551f1ec1a49665943160b18704ce06 and OFT 0x4edc2460b0891955e2d11ee3103cd705a6d6288a. eth_getStorageAt EIP-1967 token → 0xcce35596061e5af8ec268d0473e04a9b4b6dff14. eth_call at 160738139 (2026-12-12T11:30:55.000Z, 0x331e835b4cc4a9315a5fd84e9a249718308a7d967d63af2fee822d566a118dbf), observed 11:31:59.331Z. paused() false, isFrozen(wrapper) false, token() matches. peers(30110) = 0x3cd2b89c49d130c08f1d683225b2e5deb63ff876, outbound rateLimits reports 2^192−1 raw over 2592000 seconds, getAmountCanBeSent (0, 2^192−1). EID 30101 returned a zero peer and zero outbound bucket. It was excluded from the configured-peer sample. Token creation receipt 0x23e2f7b55e50d2f41cadeb228bf31297f9b879e1a8ed9f53e9728b989394761e at 151558123 (2026-05-13T23:30:23.000Z, 0x1fb3cfa8b70864ad67507caecb3728579bc0aa6e22920367a493ecab868f7d92), observed 11:33:30.616Z, status 1. Upgraded, three RoleGranted events and Initialized. Wrapper creation receipt 0x1257efee1cddb28351ef2f4d85b1749aa44f3ec60a4f187daa97acf3181609ce at 151558127 (2026-05-13T23:30:31.000Z, 0xe3e83e690941c3a37db38d2c820328c30018b180a5f095103ca6fee2850d9236), observed 11:33:31.053Z, status 1. OwnershipTransferred and RateLimitsChanged. Historical eth_call batches, observed December 12 UTC. Routing and controller reads respectively at blocks 151559980 (2026-05-14T00:32:17Z, 0x00f766462d28730a27f851fb8cc429028af6af232e93d5d3df845891cd1c3d0b) at 11:53:35.530Z and 11:57:25.509Z, 151560086 (2026-05-14T00:35:49Z, 0xd7f6fff8aaa4ae6c68a5d05b53f67360d4e20ddf32f5af32e4a32172072a4752) at 11:54:00.535Z and 11:57:26.864Z, 151700000 (2026-05-17T06:19:37Z, 0xae3fd1be92916fdb7aa2e1e9c5b6c21ec1a51cc6def4581b4cfde91f0ba5a429) at 11:53:37.466Z and 11:57:28.217Z, 151860000 (2026-05-20T23:12:57Z, 0x71c14ba39e92f5cea8f73070d6660fa7e1e4bd84543bd6440b24bbd4b8db27f4) at 11:53:39.402Z and 11:57:29.555Z. peers(eid) returned 30110 → 0x3cd2b89c49d130c08f1d683225b2e5deb63ff876. For each peer at every historical pin, endpoint getReceiveLibrary and getSendLibrary for this wrapper returned 0x3c4962ff6258dcfcafd23a814237b7d6eb712063 and 0x1322871e4ab09bc7f5717189434f97bbd9546e95 respectively. receiveLibraryTimeout returned zero. Both libraries’ getUlnConfig(wrapper,eid) agreed on required DVNs, with no optional DVNs and optional threshold zero. At the first PeerSet, the default receive library applied with LayerZero Labs 0x6a02d83e8d433304bba74ef1c427913958187142 and Google 0xd56e4eab23cb81f43168f9f45211eb027b9ac7cc required. defaultReceiveLibraryTimeout(30110) was zero (11:53:59.685Z). At all three later pins the app selected the same library and required LayerZero Labs and Twinstake 0xa7b5189bca84cd304d8553977c7c614329750d99. eth_getLogs 151559980–151560086 for wrapper, endpoint and both libraries (observed 11:53:59.246Z). Receive library set at 151559984. UlnConfigSet changed send at 151559985 and receive at 151559986 (0x34656c4edb3f4e943631ead28a66df15f818ebaa5353692170d3398f3a955f9d). Delegate changed at 151559991 and ownership at 151560086.",
+        "excerpt": "eth_getLogs 160688140–160738139 inclusive, both addresses, 100 completed 500-block requests, observed 11:34:40.646Z. No rows for ABI topics AdminChanged, BeaconUpgraded, DefaultAdminDelayChangeCanceled, DefaultAdminDelayChangeScheduled, DefaultAdminTransferCanceled, DefaultAdminTransferScheduled, FreezeAddress, FrozenAddressWiped, Initialized, Pause, RoleAdminChanged, RoleGranted, RoleRevoked, SanctionedAddressListUpdate, SupplyControlSet, UnfreezeAddress, Unpause, Upgraded, EnforcedOptionSet, MsgInspectorSet, OFTReceived, OFTSent, OwnershipTransferred, PeerSet, PreCrimeSet, RateLimitsChanged. Bounded search only. At the same pin, supplyControl() = 0xe132095138e63197c83fc3a3755c3dc7d48d8dcf, isFrozen(supplyControl) false. getAllSupplyControllerAddresses() includes the wrapper (1 total), getRemainingMintAmount(wrapper, 1797075055) = 2^256−1 raw at 11:39:57.964Z. Endpoint 0x1a44076050125825900e736c501f859c50fe728c getSendLibrary and getReceiveLibrary for wrapper/EID 30110 differ from blockedLibrary() at 11:38:31.091Z. Receive library 0x3c4962ff6258dcfcafd23a814237b7d6eb712063 getUlnConfig at 11:38:31.523Z requires Canary, LayerZero Labs, Twinstake for this peer. Current sample only. At each historical block token(), endpoint() and supplyControl() matched the addresses above. getAllSupplyControllerAddresses() listed only the wrapper. paused(), isFrozen(wrapper) and isFrozen(SupplyControl) returned false. The wrapper owner() and endpoint delegates(wrapper) moved from 0x8075f6bca81e9df46c0e42b91121ccc87df36507 to 0xe1509b178c3fa9d0c4df3675edbb406a9304de46 between the first two reads. Token defaultAdmin() pointed to the original owner at all May pins and to the successor in December. SupplyControl defaultAdmin() pointed to the successor at all pins. Historical and December eth_call checks on SupplyControl confirmed hasRole(SUPPLY_CONTROLLER_ROLE,wrapper) and hasRole(TOKEN_CONTRACT_ROLE,token), getSupplyControllerConfig(wrapper) allowed any mint and burn address and getRemainingMintAmount(wrapper,block timestamp) returned uint256 max. At 0xe1509b178c3fa9d0c4df3675edbb406a9304de46, the OneSig threshold() was 3 for five getSigners() entries with executorRequired() true and one getExecutors() entry. December checks at 160738139 observed 11:55:17.753Z (roles, admins and EIP-1967 SupplyControl implementation 0x193654aef2b39eee244b60c7cccc15165c976ce9) and 11:56:57.666Z (signing configuration, isFrozen(owner) false, msgInspector and preCrime zero). No signer independence or continuous-history claim."
+      }
+    },
+    {
+      "id": "source:2f22505cec80d005da47549f",
+      "value": {
+        "label": "Plume OFT explorer logs",
+        "url": "https://explorer.plume.org/api/v2/addresses/0x3cd2b89c49d130c08f1d683225b2e5deb63ff876/logs",
+        "observedAt": "2026-12-12T11:52:28.477Z",
+        "location": "113 logs across three pages back to wrapper creation, retrieved 11:52:27.484Z, 11:52:27.982Z, 11:52:28.477Z",
+        "excerpt": "The 11 peers set by December 19, 2025 remained the only configured peers in the returned logs during the March 6–May 20 exposure. The next PeerSet added 30111 and 30406 on May 22 at 69881078. Peer, enforced option and rate changes, sends and receipts. OFTReceived from EID 30110 for 1000000 raw units at 94877122."
+      }
+    },
+    {
+      "id": "source:328bb87459ce9982f31995b7",
+      "value": {
+        "label": "Plume PYUSD0 SupplyControl events",
+        "url": "https://explorer.plume.org/api/v2/addresses/0xd4704b3f25b929a3d1f4b1721955e049719feb60/logs",
+        "observedAt": "2026-12-12T11:56:01.665Z",
+        "location": "12 logs from 36217950 to 41873198",
+        "excerpt": "SupplyControllerAdded names 0x3cd2b89c49d130c08f1d683225b2e5deb63ff876. Manager and default admin grants moved to 0x69aa01b981123eab9feff3e0657e188214f20e82 before March 2026. No removal in these results."
+      }
+    },
+    {
+      "id": "source:bf160e995d910c560d6d488c",
+      "value": {
+        "label": "Plume PYUSD0 controller events",
+        "url": "https://explorer.plume.org/api/v2/addresses/0x69aa01b981123eab9feff3e0657e188214f20e82/logs",
+        "observedAt": "2026-12-12T11:56:01.920Z",
+        "location": "49 returned logs for 0x69aa01b981123eab9feff3e0657e188214f20e82",
+        "excerpt": "Five initial signers. Threshold changed from five to three at 41268807 before March 6, 2026. April 24 executions checked against both libraries. No subsequent threshold change in the displayed logs."
+      }
+    },
+    {
+      "id": "source:f7b88e9ef7b6959331c0a473",
+      "value": {
+        "label": "Plume PYUSD0 controller and historical verifier checks",
+        "url": "https://rpc.plume.org",
+        "observedAt": "2026-12-12T11:57:28.805Z",
+        "location": "Token 0x142cdc44890978b506e745bb3bd11607b7f7faef and OFT 0x3cd2b89c49d130c08f1d683225b2e5deb63ff876. eth_getStorageAt EIP-1967 token → 0x56d7bd2dfec4aab05616e63c06767cdc5f0cc168. eth_call at 111810545 (2026-12-12T11:30:54.000Z, 0x19be0e32723195775c24f44de0076ad614f4b2f037fe673ce63bc02abd1a734d), observed 11:31:59.559Z. paused() false, isFrozen(wrapper) false, token() matches. peers(30110) = 0x3cd2b89c49d130c08f1d683225b2e5deb63ff876, outbound rateLimits reports 2^192−1 raw over 2592000 seconds, getAmountCanBeSent (0, 2^192−1). EID 30101 returned a zero peer and zero outbound bucket. It was excluded from the configured-peer sample. Token creation receipt 0xe775c0531ec9845feef7b6be43b333c1d09f544e693ab510f6e09135cd4d875f at 36217941 (2025-10-31T05:38:43.000Z, 0xf3a77c7be633080ab4ec063fe7ca4edd6e1d8e43bc38b379c5d901aacb4b9717), observed 11:33:30.921Z, status 1. Upgraded, three RoleGranted events and Initialized. Wrapper creation receipt 0x04ebae25bde2f401c0c9770b66fc1f319602ed3e09988c99e7cae93e34864d9d at 36217944 (2025-10-31T05:38:44.000Z, 0xb0af091a6508a3abd32b549a003c839684958a15a9b76379326996d0f07f07ec), observed 11:33:31.660Z, status 1. OwnershipTransferred and RateLimitsChanged. Historical eth_call batches, observed December 12 UTC. Routing and controller reads respectively at blocks 52900000 (2026-03-06T03:10:54Z, 0x900db4f374a047fb21ce41b2c897a315df189929266ca8d41c0204c6f67c2532) at 11:54:06.746Z and 11:57:25.717Z, 62500000 (2026-04-18T03:04:47Z, 0x0014dba4ffd0f753bf472f80a00064e224d2b08722d2249e3a15351562b794e7) at 11:54:14.883Z and 11:57:27.268Z, 69350000 (2026-05-20T10:50:57Z, 0x56c3623f9710ea16c67077d1b1ddce60d871855f864c1edee84ba353356b521f) at 11:54:23.035Z and 11:57:28.805Z. peers(eid) returned 30106, 30110, 30280, 30324, 30339 → 0x3cd2b89c49d130c08f1d683225b2e5deb63ff876, 30109, 30255, 30323, 30336, 30396 → 0x26d27d5af2f6f1c14f40013c8619d97aaf015509 and 30420 → 0x014c40bf880acc63d42ca3f8ef0d6ed448305a27. For each peer at every historical pin, endpoint getReceiveLibrary and getSendLibrary for this wrapper returned 0x5b19bd330a84c049b62d5b0fc2ba120217a18c1c and 0xfe7c30860d01e28371d40434806f4a8fcdd3a098 respectively. receiveLibraryTimeout returned zero. Both libraries’ getUlnConfig(wrapper,eid) agreed on required DVNs, with no optional DVNs and optional threshold zero. App-set receive library throughout these samples. March 6 and April 18 required LayerZero Labs 0x4208d6e27538189bb48e603d6123a94b8abe0a0b and Twinstake 0x882a1ee8891c7d22310dedf032ef9653785532b8. May 20 required both plus Canary 0x395b14700812cccc38b8e64f0a06ce2045fe9ba3. April 24 eth_getLogs for both libraries and controller, 63822199–63822307 (2026-04-24T01:05:37Z, 0xe72e5eec2f11f862dea05fd9c8240044e2691343b29976b545ccd640e71db683) observed 11:56:56.562Z. All 11 receive and 11 send UlnConfigSet events for this wrapper added Canary to the required set and matched TransactionExecuted on the controller in the same transactions.",
+        "excerpt": "eth_getLogs 111760546–111810545 inclusive, both addresses, 100 completed 500-block requests, observed 11:34:49.473Z. No rows for ABI topics AdminChanged, BeaconUpgraded, DefaultAdminDelayChangeCanceled, DefaultAdminDelayChangeScheduled, DefaultAdminTransferCanceled, DefaultAdminTransferScheduled, FreezeAddress, FrozenAddressWiped, Initialized, Pause, RoleAdminChanged, RoleGranted, RoleRevoked, SanctionedAddressListUpdate, SupplyControlSet, UnfreezeAddress, Unpause, Upgraded, EnforcedOptionSet, MsgInspectorSet, OFTReceived, OFTSent, OwnershipTransferred, PeerSet, PreCrimeSet, RateLimitsChanged. Bounded search only. At the same pin, supplyControl() = 0xd4704b3f25b929a3d1f4b1721955e049719feb60, isFrozen(supplyControl) false. getAllSupplyControllerAddresses() includes the wrapper (1 total), getRemainingMintAmount(wrapper, 1797075054) = 2^256−1 raw at 11:39:58.189Z. Endpoint 0xc1b15d3b262beec0e3565c11c9e0f6134bdacb36 getSendLibrary and getReceiveLibrary for wrapper/EID 30110 differ from blockedLibrary() at 11:38:31.248Z. Receive library 0x5b19bd330a84c049b62d5b0fc2ba120217a18c1c getUlnConfig at 11:38:31.994Z requires Canary, LayerZero Labs, Twinstake for this peer. Current sample only. At each historical block token(), endpoint() and supplyControl() matched the addresses above. getAllSupplyControllerAddresses() listed only the wrapper. paused(), isFrozen(wrapper) and isFrozen(SupplyControl) returned false. The wrapper owner(), endpoint delegates(wrapper) and both defaultAdmin() values were 0x69aa01b981123eab9feff3e0657e188214f20e82 at every pin. Historical and December eth_call checks on SupplyControl confirmed hasRole(SUPPLY_CONTROLLER_ROLE,wrapper) and hasRole(TOKEN_CONTRACT_ROLE,token), getSupplyControllerConfig(wrapper) allowed any mint and burn address and getRemainingMintAmount(wrapper,block timestamp) returned uint256 max. At 0x69aa01b981123eab9feff3e0657e188214f20e82, the OneSig threshold() was 3 for five getSigners() entries with executorRequired() true and one getExecutors() entry. December checks at 111810545 observed 11:55:17.308Z (roles, admins and EIP-1967 SupplyControl implementation 0xcbb2ee2c5592959f6a3a4a60f3948ff100c65468) and 11:56:54.895Z (signing configuration, isFrozen(owner) false, msgInspector and preCrime zero). No signer independence or continuous-history claim."
+      }
     }
   ],
   "searchedSurfaceObservations": [
@@ -102793,6 +102924,54 @@
         "kind": "issuer-announcements",
         "url": "https://gov.frax.finance/search.json?q=0x1ba19a54a01ae967f5e3895764caaa6919fd2bee",
         "finding": "Searched Frax governance for 0x1ba19a54a01ae967f5e3895764caaa6919fd2bee and 0x000000dbfaa1fb91ca46867ce6d41ab6da4f7428 separately and checked the multisig hack results. No incident involving these controls was identified."
+      }
+    },
+    {
+      "id": "surface:17c851244e9833c40d7ca0ef",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api.avax.network/ext/bc/C/rpc",
+        "finding": "Avalanche token and OFT only, starting at token creation 2025-10-31T05:30:16.000Z. The July 8–9 Avalanche processing delay was resolved. Routescan shows role changes through block 73424114 and OFTReceived at 98040489. No pause, freeze or wipe appeared in the displayed logs. At block 102921392 the token was unpaused, the wrapper unfrozen and EID 30110 had positive outbound capacity. The 100-block event screen returned no matching rows. No known control incident identified within this scope. The December rate check covers one configured peer. The separate historical verifier review covers the peers identified in the wrapper logs during the exposure window."
+      }
+    },
+    {
+      "id": "surface:1aa0209d586b3536b189515c",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "finding": "LayerZero identified a single-verifier rsETH failure and Paxos reported no impact. For this Avalanche wrapper, three March 6–May 20 pins for all 11 peers identified in PeerSet history require Twinstake alongside LayerZero Labs. The April 24 changes added Canary. No sampled inbound path depended on LayerZero Labs alone. This finding covers only this route and these observations."
+      }
+    },
+    {
+      "id": "surface:a0a8011f5794b5c2696dc6a6",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://mainnet.optimism.io",
+        "finding": "Optimism token and OFT only, starting at token creation 2026-05-13T23:30:23.000Z. Token roles changed at 151907534 following the admin transfer schedule. The displayed wrapper history includes PeerSet and RateLimitsChanged at 156300985 and a later OFTReceived at 156375652. The Mode wind-down names a different asset. At block 160738139 the token was unpaused, the wrapper unfrozen and EID 30110 had positive outbound capacity. The 50,000-block event screen returned no matching rows. No known control incident identified within this scope. The December rate check covers one configured peer. The separate historical verifier review covers the peers identified in the wrapper logs during the exposure window."
+      }
+    },
+    {
+      "id": "surface:79db540b2b2aa5e53deec33b",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "finding": "LayerZero identified a single-verifier rsETH failure and Paxos reported no impact. For this Optimism wrapper, four May 14–20 pins covering its one observed peer show a second required verifier, initially Google and then Twinstake. No sampled inbound path depended on LayerZero Labs alone. This finding covers only this route and these observations."
+      }
+    },
+    {
+      "id": "surface:d5e5bcb3b64fb0ba74e4ad57",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://rpc.plume.org",
+        "finding": "Plume token and OFT only, starting at token creation 2025-10-31T05:38:43.000Z. The wrapper shows PeerSet, EnforcedOptionSet and RateLimitsChanged at 90665737. Its OFTReceived at 94877122 coincides with token SupplyIncreased and Transfer. No token freeze or pause appeared on the returned page. At block 111810545 the token was unpaused, the wrapper unfrozen and EID 30110 had positive outbound capacity. The 50,000-block event screen returned no matching rows. No known control incident identified within this scope. The December rate check covers one configured peer. The separate historical verifier review covers the peers identified in the wrapper logs during the exposure window."
+      }
+    },
+    {
+      "id": "surface:aa36ada0cbc3c2daf68e6f4d",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "finding": "LayerZero identified a single-verifier rsETH failure and Paxos reported no impact. For this Plume wrapper, three March 6–May 20 pins for all 11 peers identified in PeerSet history require Twinstake alongside LayerZero Labs. The April 24 changes added Canary. No sampled inbound path depended on LayerZero Labs alone. This finding covers only this route and these observations."
       }
     }
   ]

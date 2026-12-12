@@ -30,11 +30,11 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/data/safety-score-v9/incident-reviews-v1.json",
-      "sha256": "5119ec3cf267bb17864751c382263b4d712d2c9dcc3add0a170f02b8e2efd3ed"
+      "sha256": "91ff5503236d9ac179bd4c1d7805ee3c63b7bcf0e4c78b198bcc5cda4f6523fb"
     },
     {
       "path": "shared/data/safety-score-v9/incident-runtime-v1.generated.json",
-      "sha256": "a4850faafd14e86b4d04d1762e98e86214d84efe001e447e58a0df65e4def20e"
+      "sha256": "76fae57350d4ba7ed6df320e9fabdcb6ff96a1c5680040cc0a09736a3d22cdf4"
     },
     {
       "path": "shared/data/safety-score-v9/lane-emitter-descriptors-v1.generated.json",
@@ -1411,7 +1411,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
       "r2Key": "captures/lusd-liquity/2026-12-11-block-26609164-shock-coverage.json.gz"
     }
   ],
-  "digest": "f5c356786b4774a5b26f9ccbaba8f5c9701aabc5fbe52d9fb585e6071490e053"
+  "digest": "c946a3cf8bbdd3968dc012ce496e9a7b4ca829756025d9ad99e525cf21c07460"
 } as const;
 
 export const SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST =
