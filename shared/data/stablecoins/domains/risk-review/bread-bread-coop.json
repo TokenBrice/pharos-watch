@@ -24,6 +24,53 @@
     "reviewer": "Pharos Listing Policy v2 addition review (2026-11-27)",
     "reviewedAt": "2026-11-27"
   },
+  "oracleRisk": {
+    "tier": "oracleless",
+    "summary": "BREAD mints one unit per xDAI deposited and returns one xDAI per unit burned. The contract values its Savings xDAI shares in WXDAI units and subtracts outstanding BREAD. Only the owner or yield claimer can mint against any surplus. These calculations use no price feed. The proxy remains upgradeable and withdrawals still depend on Savings xDAI and the underlying xDAI.",
+    "role": "coin-price-feed",
+    "branchModel": "single-path",
+    "branchApplicability": {
+      "disposition": "top-level-only",
+      "reviewedAt": "2026-12-12",
+      "reviewer": "OpenAI Codex oracle risk review",
+      "rationale": "The Gnosis wrapper fixes the exchange rate in native xDAI units. For yield issuance, claimYield compares convertToAssets on BREAD's vault shares with totalSupply. Holders open no collateralized debt position and BREAD has no borrower liquidation branch.",
+      "sources": [
+        {
+          "label": "Verified Bread.sol mint, burn, claimYield and _yieldAccrued",
+          "url": "https://sourcify.dev/server/v2/contract/100/0x3146b62466b76642127b9f4fe34fa7cd9968bf96?fields=sources"
+        },
+        {
+          "label": "Verified SavingsXDai and ERC-4626 balance and share conversions",
+          "url": "https://sourcify.dev/server/v2/contract/100/0xaf204776c7245bf4147c2612bf6e5972ee483701?fields=sources"
+        }
+      ]
+    },
+    "reviewedAt": "2026-12-12",
+    "reviewer": "OpenAI Codex oracle risk review",
+    "confidence": "verified",
+    "sources": [
+      {
+        "label": "Verified BREAD proxy delegation and upgrade authority",
+        "url": "https://sourcify.dev/server/v2/contract/100/0xa555d5344f6fb6c65da19e403cb4c1ec4a1a5ee3?fields=sources"
+      },
+      {
+        "label": "Verified Bread.sol implementation and surplus mint limit",
+        "url": "https://sourcify.dev/server/v2/contract/100/0x3146b62466b76642127b9f4fe34fa7cd9968bf96?fields=sources"
+      },
+      {
+        "label": "Verified SavingsXDai vault and inherited ERC-4626 arithmetic",
+        "url": "https://sourcify.dev/server/v2/contract/100/0xaf204776c7245bf4147c2612bf6e5972ee483701?fields=sources"
+      },
+      {
+        "label": "Gnosis block 49744000 at 2026-12-12T03:08:20Z (0x457717aaa9d2c22a1cbd9abaf49035185c95c0fdde2bc5416d40cc644a8b64b6)",
+        "url": "https://gnosisscan.io/block/49744000"
+      },
+      {
+        "label": "Gnosis RPC at 49744000, observed 2026-12-12T03:54:11Z. Proxy eth_getStorageAt (EIP-1967 implementation) and eth_call symbol(), sexyDai(), wxDai() and vault asset().",
+        "url": "https://rpc.gnosischain.com"
+      }
+    ]
+  },
   "bridgeRouteRisk": {
     "tier": "single-chain-or-native",
     "summary": "BREAD is deployed exclusively on Gnosis Chain as a single-chain ERC-20 EIP-173 proxy wrapper over native xDAI deposited into the Gnosis Savings xDAI vault. No canonical cross-chain bridge representation or remote-chain minting adapter exists for BREAD itself. Cross-chain bridge risk for the underlying xDAI collateral is inherited separately via the xdai-gnosis serial-claim wrapper dependency.",

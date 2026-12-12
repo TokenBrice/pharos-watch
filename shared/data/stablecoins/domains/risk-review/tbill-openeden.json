@@ -7,6 +7,65 @@
     "reviewer": "Codex inferred-status backfill",
     "reviewedAt": "2026-05-12"
   },
+  "oracleRisk": {
+    "tier": "privileged-internal-pricing",
+    "summary": "OpenEden prices TBILL at fund NAV per token. Its fund administrator, Protege Fund Services, provides NAV reports. The Ethereum vault reads TBillPriceOracle, where admins and operators can post prices. An admin can change the deviation limit or set the closing NAV manually. Independent valuation, failover, publisher signers and controls on other networks remain unverified.",
+    "role": "coin-price-feed",
+    "branchModel": "single-path",
+    "branchApplicability": {
+      "disposition": "top-level-only",
+      "reviewedAt": "2026-12-12",
+      "reviewer": "OpenAI Codex oracle risk review",
+      "rationale": "TBILL represents a proportional interest in OpenEden's Treasury bill fund. The vault uses the TBILL/USDC rate to calculate tokens issued and proceeds when processing redemptions. These are fund share conversions with no borrower liquidation branch.",
+      "sources": [
+        {
+          "label": "OpenEden TBILL fund interest and holder rights",
+          "url": "https://docs.openeden.com/tbill/product-structuring.md"
+        },
+        {
+          "label": "OpenEden TBILL oracle-priced subscriptions",
+          "url": "https://docs.openeden.com/tbill/subscriptions.md"
+        },
+        {
+          "label": "OpenEden TBILL redemption processing and exchange rate",
+          "url": "https://docs.openeden.com/tbill/redemptions.md"
+        }
+      ]
+    },
+    "reviewedAt": "2026-12-12",
+    "reviewer": "OpenAI Codex oracle risk review",
+    "confidence": "verified",
+    "sources": [
+      {
+        "label": "OpenEden TBILL NAV per token, USDC assumption and on-chain price publication",
+        "url": "https://docs.openeden.com/tbill/token-price.md"
+      },
+      {
+        "label": "OpenEden TBILL FAQ, fund administrator and NAV reports",
+        "url": "https://docs.openeden.com/tbill/faq.md"
+      },
+      {
+        "label": "OpenEden TBILL vault and price oracle addresses by network",
+        "url": "https://docs.openeden.com/tbill/smart-contract-addresses.md"
+      },
+      {
+        "label": "Verified Ethereum OpenEdenVaultV5Impl share conversions and replaceable TBILL price feed",
+        "url": "https://sourcify.dev/server/v2/contract/1/0xc4545bf80f935894cbe138d86b506923dab7c048?fields=sources"
+      },
+      {
+        "label": "Verified Ethereum TBillPriceOracle update roles, deviation check and manual closing NAV override",
+        "url": "https://sourcify.dev/server/v2/contract/1/0xCe9a6626Eb99eaeA829D7fA613d5D0A2eaE45F40?fields=sources"
+      },
+      {
+        "label": "Ethereum block 26611505 at 2026-12-12T03:37:35Z (0x2ced6245a59ff90097c1ce5020cf784596b22889f3cbb32ab441554609e27a7c)",
+        "url": "https://etherscan.io/block/26611505"
+      },
+      {
+        "label": "Ethereum RPC at 26611505, observed 2026-12-12T03:55:39Z. Vault eth_getStorageAt (EIP-1967 implementation) and eth_call tbillUsdPriceFeed() matched the verified contracts.",
+        "url": "https://ethereum-rpc.publicnode.com"
+      }
+    ]
+  },
   "bridgeRouteRisk": {
     "tier": "single-chain-or-native",
     "summary": "All five authored TBILL deployments are reviewed as independent native-issuance routes: Ethereum, Arbitrum (zero supply), and BNB Chain (18 decimals) OpenEden UUPS vaults, the Solana Token-2022 mint (zero supply), and the XRPL TBL issuer. No public bridge contract, representation token, lockbox, adapter, relay, validator/DVN, rate limit, or burn-before-mint route was identified in the reviewed primary sources, so no bridge controls are authored. Whether OpenEden operates an off-chain issuer-native burn/mint service remains unresolved and is not asserted by this profile.",

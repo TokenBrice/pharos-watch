@@ -12,6 +12,49 @@
     "reviewer": "Codex RWA expansion review",
     "reviewedAt": "2026-05-12"
   },
+  "oracleRisk": {
+    "tier": "privileged-internal-pricing",
+    "summary": "WTGXX uses amortized cost to target a $1 NAV per share. The Bank of New York (BNY) administers the fund. The fund's Board of Trustees retains pricing responsibility and delegates daily valuation to WisdomTree Digital Management. Chainlink relays the fund's NAV on Ethereum. This publication establishes neither an independent price nor a guaranteed $1 redemption value.",
+    "role": "coin-price-feed",
+    "branchModel": "single-path",
+    "branchApplicability": {
+      "disposition": "top-level-only",
+      "reviewedAt": "2026-12-12",
+      "reviewer": "OpenAI Codex oracle risk review",
+      "rationale": "Primary subscriptions and redemptions of WisdomTree Treasury Money Market Digital Fund shares (WTGXX, CUSIP 97717K782) use daily NAV per share. Dealer trades use separate inventory. Fund shareholders have no borrower collateral or liquidation branch.",
+      "sources": [
+        {
+          "label": "WisdomTree WTGXX fact sheet, CUSIP and token addresses across all eight networks",
+          "url": "https://dataspanapi.wisdomtree.com/pdr/documents/WEBSITE_FUND_DETAILS/WDT/US/EN-US/WTGXX_2/"
+        },
+        {
+          "label": "WisdomTree WTGXX FAQ, primary NAV transactions and secondary dealer trading",
+          "url": "https://dataspanapi.wisdomtree.com/pdr/documents/WEBSITE_FUND_DETAILS/WDT/US/EN-US/WTGXX_3/"
+        }
+      ]
+    },
+    "reviewedAt": "2026-12-12",
+    "reviewer": "OpenAI Codex oracle risk review",
+    "confidence": "verified",
+    "sources": [
+      {
+        "label": "WisdomTree Digital Trust, November 1, 2026 prospectus p. 138 and SAI pp. 40 and 50 (BNY, Board oversight and money market NAV)",
+        "url": "https://www.sec.gov/Archives/edgar/data/1859001/000121465926013296/pea1061023261485bpos.htm"
+      },
+      {
+        "label": "Chainlink Ethereum directory, WisdomTree WTGXX NAVLink feed sourced from the asset manager",
+        "url": "https://reference-data-directory.vercel.app/feeds-mainnet.json"
+      },
+      {
+        "label": "Ethereum block 26611505 at 2026-12-12T03:37:35Z (0x2ced6245a59ff90097c1ce5020cf784596b22889f3cbb32ab441554609e27a7c)",
+        "url": "https://etherscan.io/block/26611505"
+      },
+      {
+        "label": "Ethereum RPC at block 26611505, observed 2026-12-12T03:55:39Z. eth_call description() on 0xD13cB763C43B5C058E7Ec40176962c5030F4EB49 returned WTGXX NAV.",
+        "url": "https://ethereum-rpc.publicnode.com"
+      }
+    ]
+  },
   "bridgeRouteRisk": {
     "tier": "single-chain-or-native",
     "summary": "WTGXX has eight verified native issuer deployments across Arbitrum, Avalanche, Base, Ethereum, Optimism, Plume, Stellar, and Solana. The six EVM contracts expose issuer REGISTRAR_ROLE mint/burn and DEFAULT_ADMIN_ROLE beacon-upgrade paths; Stellar WTGX (anchored to WTGXX per WisdomTree's stellar.toml) and Solana Token-2022 mint Em46fxxwgY2RRoUbBMSbEjJwY62x3ESMNdhnsGpEKewm are direct issuer-native deployments. No OFT/OToken adapter, lockbox, escrow, peer, validator, DVN, bridge pause, or route-specific rate-limit machinery was found; no representation route is verified.",
