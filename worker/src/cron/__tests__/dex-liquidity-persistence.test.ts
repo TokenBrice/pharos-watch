@@ -138,7 +138,8 @@ function makeDb(options: {
       },
       run: async () => {
         history.push({ sql, binds: [...boundValues] });
-        return { success: true, meta: { changes: 1 } };
+        const results = sql.endsWith(" RETURNING 1") ? [{ "1": 1 }] : [];
+        return { success: true, meta: { changes: 1 }, results };
       },
     } as unknown as PreparedStatementWithMeta;
   }
