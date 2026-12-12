@@ -732,6 +732,11 @@
       transform var(--motion-duration-fast) var(--motion-ease-standard);
   }
 
+  /* Keep repeated scenario citations compact in the static detail export. */
+  .pharos-scenario-citation {
+    @apply inline-flex h-6 min-w-6 items-center justify-center rounded-sm border border-border/70 px-1 text-2xs text-foreground/80 hover:border-foreground/40 hover:text-foreground;
+  }
+
   /* Reviewed-evidence source list (SourceLinkList): one external link per row
      behind the lucide external-link glyph. Detail pages render 50+ rows, so
      the glyph, link and note styling live here and each row stays a bare

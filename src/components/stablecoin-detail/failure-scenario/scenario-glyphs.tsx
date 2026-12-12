@@ -77,7 +77,7 @@ export function CitationLinks({ sources, bare = false }: { sources: readonly Num
           rel="noopener noreferrer"
           title={source.label}
           aria-label={`Source ${source.number}: ${source.label}`}
-          className="pharos-focus-ring pharos-numeric inline-flex h-6 min-w-6 items-center justify-center rounded-sm border border-border/70 px-1 text-2xs text-foreground/80 transition-colors hover:border-foreground/40 hover:text-foreground"
+          className="pharos-focus-ring pharos-numeric pharos-scenario-citation transition-colors"
         >
           {source.number}
         </a>
