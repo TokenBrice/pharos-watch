@@ -76,7 +76,7 @@ When auditing Cloudflare bindings before deploy, query `getRuntimeEnvKeys(runtim
 
 For same-origin `/_site-data/*` and server-recomputed selector snapshots, configure `SITE_API_SHARED_SECRET`; every Pages host requires the exact HTTPS `SITE_API_ORIGIN=https://site-api.pharos.watch`. Any other value (including `api.pharos.watch`) makes the site-data proxy fail closed with HTTP `500` before secrets are attached. The selector-snapshot Pages Function uses those same bindings to recompute share artifacts from schema-validated canonical API sources; missing or failing source access makes snapshot creation fail closed. Bind `DB` for attribution and selector quota writes, and configure the dedicated `SELECTOR_SNAPSHOT_IP_HASH_SECRET` HMAC pepper. The engineering contract lives in [Worker Infrastructure: Site-Data Auth](process/worker-infrastructure-appendix.md#site-data-auth).
 
-Build-time and release-time fetchers in `scripts/lib/sync-from-api.ts` attach `SITE_API_SHARED_SECRET` only to direct reads of `SITE_API_ORIGIN`; `SITE_API_SHARED_SECRET_TRUSTED_ORIGINS` is the comma-separated allowlist that extends that egress set, normally for preview Worker runs. An entry is honoured only when it parses as an HTTPS origin whose hostname ends in `.workers.dev`, so the variable cannot redirect the secret to an arbitrary host. It is a build-side egress control only: it does not grant any origin access to the Worker or Pages runtimes, which keep their own fail-closed checks. A read that carries the shared secret never also carries `X-API-Key`, and `/_site-data/*` reads carry neither, since those go out browser-shaped with `Origin` alone.
+Build-time and release-time fetchers in `scripts/lib/sync-from-api.ts` attach `SITE_API_SHARED_SECRET` only to direct reads of `SITE_API_ORIGIN`; `SITE_API_SHARED_SECRET_TRUSTED_ORIGINS` is the comma-separated allowlist that extends that egress set, normally for preview Worker runs. An entry is honoured only when it parses as an HTTPS origin whose hostname ends in `.workers.dev`, so the variable cannot redirect the secret to an arbitrary host. It is a build-side egress control only: it does not grant any origin access to the Worker or Pages runtimes, which keep their own fail-closed checks. A read that carries the shared secret never also carries `X-API-Key`, and `/_site-data/*` reads carry neither. They send `Origin` and, on trusted session origins with `SITE_SESSION_SIGNING_KEY` configured, a signed automation session in both the header and cookie. Direct requests include a session header only with a signing key and an independently trusted session origin. Allowlisting a `.workers.dev` origin for the shared secret does not authorize session forwarding. Enforcement requires a valid session.
 
 ---
 
@@ -336,9 +336,9 @@ Production `SOCIAL_PREVIEWS` must identify `pharos-social-previews`, whose lifec
 The manifest pins the operator-selected zone browser-cache settings, checked through the named
 zone-settings endpoints.
 The independent Production Canaries transport job also runs
-`node scripts/ci/check-live-api-cache-policy.mjs`, requiring no secrets. Its
+`node scripts/ci/check-live-api-cache-policy.mjs` with `SITE_SESSION_SIGNING_KEY` to sign the automation session required under enforcement for same-origin probes. Its
 bounded public GETs cover exempt direct API responses and same-origin
-`/_site-data` with `Origin`/`Referer`. It compares live `Cache-Control` with
+`/_site-data` with `Origin`/`Referer` and the automation session header and cookie when configured. It compares live `Cache-Control` with
 `shared/lib/api-cache-profiles.ts`: browser `max-age` equals the profile value
 (origin miss) or the greater of the profile value and manifest floor (edge hit); edge `s-maxage`, stale-while-revalidate and
 `no-store` remain unchanged. Missing headers, failed/redirected/non-JSON

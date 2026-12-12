@@ -83,7 +83,7 @@ no RSS feed.
   from the generated registry. The landing renders only recent full cards,
   month links and older week titles. Month archives include recent weeks too,
   so an archive URL never moves when a newer week arrives. Every month is linked
-  from the hub, indexed in the public route inventory/sitemap, and has its own
+  from the hub. Only the newest three archive months appear in the public route inventory and sitemap. Older months remain available with `noindex, follow`. Every month has its own
   canonical and generated Markdown twin. No closed month body ships on the hub.
 
 ## Publish a changelog week

@@ -16,7 +16,7 @@ Default database is `stablecoin-db`, default target is remote; `--database <name
 
 `--query` retains the documented parameter spelling, values, repeated keys and continuation cursors. `--body-json` retains optional body/query precedence where supported. `--method GET` is accepted only for audit previews; otherwise POST is the default. The CLI writes the unchanged job response body plus a final newline and exits nonzero on a non-2xx response. Save the output receipt and review embedded `errors`, `done`, `continuationCursor`, `hasMore` and any unavailable-input diagnostics before continuing: a successful process exit does not certify complete historical coverage.
 
-Live operation requires `--execute`. Without it only an explicit supported preview query is accepted: `dry-run=true` for depegs, PSI, depeg audit, mint/burn prices or TAPE; `dryRun=true` for blacklist balances. Supply history also accepts `dry-run=true`. CG prices, ingestion, yield history, roundtrip reclassification and staged reserve capture require execution. Never assume an ignored parameter makes a command read-only.
+Live operation requires `--execute`. Without it only an explicit supported preview query is accepted: `dry-run=true` for depegs, PSI, depeg audit, `repair-reference-market-artifacts`, mint/burn prices or TAPE; `dryRun=true` for blacklist balances. Supply history also accepts `dry-run=true`. CG prices, ingestion, yield history, roundtrip reclassification and staged reserve capture require execution. Never assume an ignored parameter makes a command read-only.
 
 Before writing, record the exact scope, schema/release identity, a fresh D1 Time Travel bookmark and the prior rows needed for reconciliation. Use bounded windows/batches and run one operator job at a time. Existing algorithm leases and guarded publication checks are retained, but there is no HTTP idempotency reservation or automatic replay. `--idempotency-key` is a run identity for live price repair and staged capture, not a generic retry guarantee. On interruption reconcile committed rows before explicitly resuming; do not blindly retry a destructive replay. No migration or deletion of product tables is part of this cutover.
 
@@ -241,7 +241,7 @@ For every selected blind class, the response `ignoredParams` map lists the ignor
 
 ## backfill-mint-burn-prices
 
-Repairs bounded historical mint/burn NULL-USD debt using exact event-day evidence. The job defaults to `dry-run=true`, accepts `limit=1..500` (default `100`) and optional `stablecoin=<id>`, and never uses current `price_cache` or an adjacent-day price. Source order is exact-day `supply_history`, CoinGecko historical market chart, DefiLlama CoinGecko-identity chart, then an exact configured contract chart. DefiLlama spans are loaded sequentially in up to eight 800-day windows per identity; points are merged before event-day resolution, and an over-budget range or unavailable window keeps unresolved rows retryable rather than falsely irreducible.
+Repairs bounded historical mint/burn NULL-USD debt using historical price evidence. The job defaults to `dry-run=true`, accepts `limit=1..500` (default `100`) and optional `stablecoin=<id>`, and never uses current `price_cache` for repair. It first checks `supply_history` for the nearest plausible quote within ±24 hours of the event, inclusive, even across UTC day boundaries. Use `supply_provenance.marketQuote.observedAt` for an independent market quote and `price_observed_at` otherwise. Fallback prices must fall on the UTC event day. Provider order is CoinGecko historical market chart, DefiLlama CoinGecko-identity chart, then an exact configured contract chart. DefiLlama spans are loaded sequentially in up to eight 800-day windows per identity; points are merged before event-day resolution, and an over-budget range or unavailable window keeps unresolved rows retryable rather than falsely irreducible.
 
 Mutation requires `dry-run=false&confirm=historical-mint-prices&bookmark=<fresh-d1-bookmark>` plus an `--idempotency-key` argument from 1 to 128 trimmed characters. The bookmark and idempotency key are persisted on every attempted row. Rows without a valid point after definitive source responses become explicitly `irreducible`; transient provider failures remain retryable. Recovered rows are finalized only after `mint_burn_hourly` is rebuilt and verified against source events. `retry-irreducible=true` is reserved for reopening classifications after source coverage improves.
 
@@ -417,7 +417,7 @@ npx tsx worker/scripts/one-shot-backfill.ts repair-reference-market-artifacts --
 
 | Parameter | Meaning |
 | --- | --- |
-| `dry-run` | Omission or `true` previews. Use `false` for the reviewed write. |
+| `dry-run` | Pass `true` to preview without `--execute`. The handler defaults to preview, but omission makes the CLI require both `--execute` and `--allow-atomic-import`. Use `false` for the reviewed write. |
 | `limit` | Closures per preview, default 5 and maximum 50. A write processes one closure. |
 | `after` | Exclusive reopening timestamp for continuation. |
 | `time-travel-bookmark` | Required for a write. Use the recorded pre-write bookmark. |

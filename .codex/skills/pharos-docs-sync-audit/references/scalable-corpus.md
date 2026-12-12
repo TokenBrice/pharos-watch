@@ -4,7 +4,9 @@ Use for a broad semantic audit of the verified corpus, with or without delegatio
 
 ## Inventory And Partition
 
-Enumerate the whole corpus with `getVerifiedDocFiles(repoRoot)` from `scripts/lib/doc-files.mts`. Attach ownership hints from `docs/doc-ownership.json` afterward: resolve object references through `path` and carry mapping labels, source globs, rules, and `alsoRead` context as metadata. Keep unmapped documents in scope; report every skipped document and reason. A targeted request still selects only its requested subset. Verify every selected path exists. Keep only the requested corpus (normally `docs/` and `README.md`); treat agent-guidance paths as a separate assigned family when they are explicitly in scope. Partition the rows into N disjoint sets so no document has two writers. Each row should include `path`, `category`, line count, source hints, and depth.
+Build the inventory from `getVerifiedDocFiles` in `scripts/lib/doc-files.mts`. Convert its absolute paths to repository-relative paths. For each mapping in `docs/doc-ownership.json`, join by `path` using `enumerateDocReferences` in `scripts/lib/doc-ownership-registry.mts`. This includes background, required and selector-only owners. Carry labels, source globs, rules and `alsoRead` as hints. Keep unmatched documents.
+
+For a targeted audit, select only the requested paths. Otherwise cover `docs/` and `README.md`. Assign agent guidance separately when requested. Verify paths exist, record `path`, `category`, line count, source hints and depth, then partition into disjoint assignments. Report every skip and reason.
 
 If an expected row count is supplied, fail when the loaded inventory is shorter. Do not invent a second filename roster or commit an inventory manifest.
 
@@ -31,4 +33,4 @@ Use these `claimType` values: `formula-threshold-constant`, `enumeration-list`, 
 
 For each document with candidates, an independent skeptic rereads the document and cited source. Default to `REJECTED`; use `CONFIRMED` only for a clear contradiction and `REVISED` for a real discrepancy whose description or fix needs correction. Return `doc`, `adjudicated[]`, and for each item the line, quote when useful, verdict, reject reason when rejected, final classification, code behavior/evidence, severity, confidence, and final doc fix. A code-wrong result is a flag, never a code edit.
 
-The parent deduplicates by document, line, and short quote. An item is auto-fixable only when classification is `doc-wrong`, confidence is at least 0.7, and the fix is concrete and non-investigative; everything else needs a decision. In explicit remediation mode, partition auto-fixable items by document and give each writer only that document. The writer reopens the evidence, skips stale candidates, edits docs only, and returns `{ doc, appliedCount, skippedCount, edits[] }`. No model performs the final serialization or broad write.
+The parent deduplicates by document, line and short quote. Only `doc-wrong` findings with confidence ≥0.7 and a concrete fix qualify for authorized remediation. Flag other findings for a decision. Assign each document to one writer. Reopen the evidence before editing, skip stale findings and return `{ doc, appliedCount, skippedCount, edits[] }`. Apply scoped edits directly. Never rewrite files from serialized reviewer output.

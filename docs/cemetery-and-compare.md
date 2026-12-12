@@ -169,7 +169,7 @@ Report facts require a verified, structured `proofOfReserves.latestReport` with 
 
 A cell without admitted evidence reads `Not recorded`; a row with no evidenced side is omitted, so no empty heading or fabricated zero ships. The evidence-scoped table note replaces the `StablecoinMeta` provenance note only when a row exists; structural-only pairs keep the original note. Dates are the source dates, never build or publication substitutes.
 
-Pair JSON-LD is WebPage/ItemList with coin Thing nodes and visible PropertyValue rows. Sitemap includes hub/pairs; pair lastModified is newest coin LAST_EDITED or substantive editorial updatedAt, never build/recheck time.
+Pair JSON-LD is WebPage/ItemList with coin Thing nodes and visible PropertyValue rows. Sitemap includes hub/pairs; pair `lastModified` is the later of the generated comparison date and any editorial `updatedAt`, never build/recheck time.
 
 The collapsed **Cite this page** disclosure includes a [comparison page URN](./pharos-urn.md) and dates the citation to the displayed Safety Score edition or the brief's update date.
 
@@ -220,7 +220,7 @@ Compare includes client-side share/export rendering:
 - The card footer appends the oldest loaded producer generation (`stablecoins`, `pegSummary`, `dexLiquidity`, `reportCards`) as `As of DD Mon YYYY, HH:MM UTC`; an unknown contributing clock omits it, and the browser fetch clock is never used
 - Supports clipboard image copy + Twitter intent flow
 - Supports PNG download from the generated canvas
-- The share card uses the table's market cap and 7-day market-cap change. An unavailable value renders `—`. Both read `getComparisonSupplyAmount()` (`src/lib/compare-derive.ts`), so a partial-chain remainder or unreadable amount coverage is unavailable, never a whole-asset market cap.
+- The share card uses the table's market cap and 7-day market-cap change. An unavailable value renders `—`. Both surfaces use `getSupplyChangePercent(coin.data, "week")` for the change and `getComparisonSupplyAmount()` (`src/lib/compare-derive.ts`) for market cap, so a partial-chain remainder or unreadable amount coverage is unavailable, never a whole-asset market cap.
 
 ### Compare table context
 

@@ -39,7 +39,7 @@ Nine seams: **Ingress**, **Command parsing**, **Callback routing**, **Action han
 
 "Outbound transport" has its own seam because both Ingress (replies to commands) and Dispatch (alert fan-out) send through it; collapsing it into either side would force the other to reach across. **Command parsing** is kept distinct from **Action handlers** because the parser is reused by callbacks (disambiguation reply path) and `/start` deep-link payloads.
 
-Settings adapters validate transport codes and describe the result; State / persistence owns their subscription statement assembly. `/set` executes that shared plan, while callbacks and Mini App patches compose its statements into their existing atomic mutation boundary.
+Settings adapters validate transport codes and describe the result; State / persistence owns their subscription statement assembly. Legacy `/set` directs users to the Mini App or group settings. Callbacks and Mini App patches compose the shared statements into their existing atomic mutation boundary.
 
 ---
 
@@ -102,7 +102,7 @@ Registration requests messages, callback queries and bot-membership updates only
 **Must NOT.**
 - Bypass `CALLBACK_ACTIONS`; add every prefix and its keyboard builder together.
 - Duplicate Store write logic; route new mutations through the topic modules in `worker/src/telegram/store/`.
-- Inline subscription upserts for settings; use `worker/src/telegram/store/subscriptions.ts` builders to preserve `/set` parity.
+- Inline subscription upserts for settings; use `worker/src/telegram/store/subscriptions.ts` builders to keep callback and Mini App settings consistent.
 - Depend on a concrete action handler; reuse its `build*Message` helper, not `handle*`.
 
 ---
@@ -133,9 +133,9 @@ Registration requests messages, callback queries and bot-membership updates only
 Every five minutes `dispatchTelegramAlerts` (`worker/src/cron/telegram/dispatch/dispatch-telegram-alerts.ts`) runs one path in the same lane, lease and connection budget:
 
 1. Load sources and the `alert:*-snapshot` baselines. A missing or stale baseline seeds silently. An eventless run rewrites the baselines.
-2. Detected events become a deterministic `alert:<sha256(events + baseline)>` job. The job, the advanced baselines and the roll-up change-log rows they consume commit in **one** D1 batch (eventless runs too), so a crash or failed write re-detects the same events and re-derives the same job id (`INSERT OR IGNORE`).
+2. Detected events become an `alert:` job in `telegram_jobs` or an `alert:ref-v1:` job in `telegram_reference_alert_plans` when depeg formatting requires it. The job, advanced baselines and roll-up change-log rows commit in **one** D1 batch. A failed batch leaves the prior baselines available for redetection. The job ID includes the detection time, so a later run can derive a different ID.
 3. Fresh Tape freeze events after `alert:freeze-tape-cursor` become one `freeze:<tapeEventId>` job each. Below-threshold events go to the roll-up change log. Job and change-log inserts are idempotent (`INSERT OR IGNORE`) and commit in chunks of at most 100 statements. The cursor advance rides in the last chunk, so a burst cannot wedge the cursor, and the cursor never passes an unwritten event.
-4. `planning` jobs, read one at a time in `(created_at, job_id)` order, fan out one page of ≤200 chats at a time through the kind's `buildPage` (12 pages per run at most). A page's rows are sorted by chat id and committed in batches of at most 420 rows ending on chat boundaries. Each batch advances `telegram_jobs.cursor` to its last chat; builders page by `chat_id > cursor`. The batch that readies the job also removes a broadcast payload's message HTML, since every row then carries its own chunk. A slice that still cannot fit, or any other throw, fails the job closed without stopping other jobs. A replayed page is ignored by `UNIQUE (job_id, chat_id, seq)`. A builder that throws (for example a preset resolution failure) leaves the job `planning`: it fails closed, is retried next run and is cancelled at its TTL. It is never treated as an empty audience.
+4. `planning` jobs, read one at a time in `(created_at, job_id)` order, fan out one page of ≤200 chats at a time through the kind's `buildPage` (12 pages per run at most). A page's rows are sorted by chat id and committed in batches of at most 420 rows ending on chat boundaries. Each batch updates `cursor` in the job's planning table, clearing it when fan-out finishes; builders page by `chat_id > cursor`. The batch that readies the job also removes a broadcast payload's message HTML, since every row then carries its own chunk. A slice that still cannot fit, or any other throw, fails the job closed without stopping other jobs. A replayed page is ignored by `UNIQUE (job_id, chat_id, seq)`. A builder that throws (for example a preset resolution failure) leaves the job `planning`: it fails closed, is retried next run and is cancelled at its TTL. It is never treated as an empty audience.
 5. The roll-up hook `runTelegramRollupStep` (hourly freeze batch and the 09:00-local daily roll-up) enqueues a planning `freeze_batch` job and direct-delivery `rollup` jobs. It is wrapped, so a failure is logged, degrades the run and never blocks alerts.
 6. Drain and the sweep run (see [Queue](#6-queue--rate-limit--retry)).
 
@@ -351,6 +351,7 @@ DDL authority is the active [Worker migration stream](../worker/migrations/MANIF
 | --- | --- |
 | `telegram_subscribers`, `telegram_subscriptions`, `telegram_preset_subscriptions` | Chat defaults, independent direct/local preferences and dynamic preset follows — State |
 | `telegram_jobs`, `telegram_deliveries` | One row per logical send and one row per (job, chat, chunk) with state, attempts, claim and body hash — Dispatch / Queue |
+| `telegram_reference_alert_plans` | Open reference-aware alert plans. A trigger moves each `ready` or `cancelled` receipt into `telegram_jobs` and deletes the plan — Dispatch |
 | `telegram_change_log`, `telegram_rollup_state` | Roll-up material (below-threshold changes, cap overflow) and each chat's last roll-up — Dispatch |
 | `telegram_processed_updates` | Update-id claim (`processing` → `processed`; released on error) — Ingress / State |
 | `telegram_usage_daily` | Identifier-free usage aggregates — State |
@@ -366,7 +367,7 @@ Indexes are part of that migration authority; this map does not duplicate index 
 
 **Inactive subscribers.** `telegram-inactive-cleanup` uses the `daily0300Utc` lane behind the seven-day `cron:telegram-inactive-cleanup:last-run` guard. At 180 inactive days a profile is eligible only with every global flag off, no preset follows, no open delivery rows, and only inert direct rows. Inert means all family flags **and override markers** off, no snooze and no tuning: explicit-off choices retain the profile. Live follows never expire for inactivity; no re-engagement warning is sent to ineligible profiles. Indexed scan caps at 100 atomic cascades/run; each child delete rechecks eligibility so returning/new intent survives. Latest seven-day item count supplies `inactiveSubscribersCleanedThisWeek`.
 
-**User deletion.** A fan-out cursor that names the forgotten chat is rewound to the previous subscriber id (resume replays nothing new), and a broadcast's `excludeChatId` is scrubbed. `/forget` immediately deletes subscriber-owned settings, diagnostics, `telegram_deliveries` rows, roll-up jobs (by delivery ownership, then by id), roll-up state and change-log overflow rows, plus exact/prefix cache residue from `prepareDeleteTelegramChatCacheStatements` (`worker/src/telegram/store/subscriber-lifecycle.ts`). `/unsubscribe all` stops follows without immediate erasure.
+**User deletion.** For planning rows in `telegram_jobs`, the purge rewinds a matching cursor to the preceding subscriber ID or the empty string. It also removes matching `excludeChatId` values from broadcast payloads. `/forget` immediately deletes subscriber-owned settings, diagnostics, `telegram_deliveries` rows, roll-up jobs (by delivery ownership, then by id), roll-up state and change-log overflow rows, plus exact/prefix cache residue from `prepareDeleteTelegramChatCacheStatements` (`worker/src/telegram/store/subscriber-lifecycle.ts`). `/unsubscribe all` stops follows without immediate erasure.
 
 **Retention** (`telegram-retention-cleanup`, windows owned by `TELEGRAM_RETENTION_WINDOWS` (`shared/lib/retention-policy.ts`), `TELEGRAM_PROCESSED_UPDATE_RETENTION_SEC` (`worker/src/telegram/common/constants.ts`) and `TELEGRAM_ALERT_POLICY.rollup.changeLogRetentionSec` (`shared/lib/telegram-delivery-policy.ts`)):
 

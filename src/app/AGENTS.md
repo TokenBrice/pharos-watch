@@ -21,7 +21,7 @@ Applies to `src/app/` route entrypoints, layouts, metadata, and route-local UI.
 
 ## Tests
 
-- Keep route-specific tests colocated under `src/app/`; shared sitemap, robots, and route contracts live in `src/app/__tests__/`.
+- Keep route-specific tests colocated under `src/app/`; shared sitemap and route contracts, including page-level robots metadata, live in `src/app/__tests__/`. `scripts/__tests__/smoke-ui-runners.test.ts` covers `robots.txt` crawl checks.
 
 ## Common checks
 

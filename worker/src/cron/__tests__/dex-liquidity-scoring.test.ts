@@ -900,6 +900,7 @@ describe("DEX scoring publication atomicity", () => {
     for (let index = 0; index < 10; index++) {
       insertStage.run(`failed-${index}`, `failed-coin-${index}`, NOW_SEC - 10 * 24 * 60 * 60 + index);
     }
+    insertStage.run("failed-0", "another-coin", NOW_SEC - 10 * 24 * 60 * 60);
     insertStage.run("recent-failed", "recent-coin", NOW_SEC - 60);
     insertStage.run("at-cutoff", "boundary-coin", NOW_SEC - 3 * 60 * 60);
     insertStage.run(GENERATION_ID, "live-coin", NOW_SEC - 30 * 24 * 60 * 60);
@@ -913,7 +914,7 @@ describe("DEX scoring publication atomicity", () => {
 
     const retention = await pruneExpiredDexPriceStages(db, explicitlyProtected, NOW_SEC);
 
-    expect(retention.deletedRows).toBe(DEX_PRICE_STAGE_RETENTION_GENERATIONS_PER_RUN);
+    expect(retention.deletedRows).toBe(DEX_PRICE_STAGE_RETENTION_GENERATIONS_PER_RUN + 1);
     expect(retention.cutoff).toBe(NOW_SEC - 3 * 60 * 60);
     expect(retention.error).toBeNull();
     expect(

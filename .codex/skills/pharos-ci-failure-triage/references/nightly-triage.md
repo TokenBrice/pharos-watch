@@ -7,9 +7,9 @@
 - Read every `full-static` leaf from its "Report mandatory static outcomes" step, then every job `nightly-red` needs. Leaves run independently, so one red leaf often has co-failures; fixing the first and re-running wastes a night.
 - A cancelled run neither opens nor closes the issue. Compare the run's head SHA with `main` before reproducing; a later merge may already carry the fix.
 
-## Reproduce Nightly-Only Leaves
+## Reproduce Nightly Leaves
 
-These never run in the PR gate, so a green PR proves nothing about them:
+A green PR does not establish full nightly coverage. Selected PRs run narrower V9 guard and queue checks. Nightly runs the full V9 resource lane with extended queue cohorts.
 
 | Leaf | Local reproduction |
 | --- | --- |
@@ -21,7 +21,7 @@ These never run in the PR gate, so a green PR proves nothing about them:
 | Shared-state leak | `npm test -- --project worker-shared --sequence.shuffle --sequence.seed=<run id>` then `npm test -- --project worker-shared --isolate`. Red shuffled and green isolated is leaked state, not a regression: fix the leak or enrol the file in `WORKER_SHARED_ISOLATED_OVERRIDES` (`scripts/lib/critical-ownership.mts`). The non-isolated `node` project leaks the same way (`npm test -- --project node --isolate` to confirm); `ISOLATED_NODE_TESTS` in that file is its exception list. |
 | Test-plan parity | `npm run check:test-plan-parity -- --commits=5` |
 | V9 resource | `npm run test:v9-resource` |
-| Lighthouse | Read the retained `lighthouse-*` artifact first; `npm run check:pages-artifact` replays it and needs release data. Ratcheted routes and floors are in [Performance guardrails](../../../../docs/testing.md#performance-guardrails). |
+| Lighthouse | Read the retained `lighthouse-*` artifact first. Run `PHAROS_LIGHTHOUSE_ENFORCE=1 npm run check:pages-artifact` and confirm `release-snapshot` provenance for a replay with trusted retained release data. Ratcheted routes and floors are in [Performance guardrails](../../../../docs/testing.md#performance-guardrails). |
 
 A red leaf is an incident to fix, never a reason to demote it to another tier or loosen its floor.
 

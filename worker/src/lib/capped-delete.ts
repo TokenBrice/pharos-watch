@@ -60,6 +60,39 @@ export interface CappedPruneStatement {
   windows?: readonly (Pick<CappedPruneStatement, "sql" | "bindsForLimit"> & { window: string })[];
 }
 
+type GenerationPruneStatement = Pick<CappedPruneStatement, "sql" | "bindsForLimit"> & {
+  generationLimit: number;
+};
+
+// The SQL LIMIT selects whole generations. Count distinct IDs against that
+// budget, but report every deleted child row to the caller.
+async function deleteGenerationBatch(
+  db: D1Database,
+  statement: GenerationPruneStatement,
+  signal?: AbortSignal,
+): Promise<CappedDeleteResult> {
+  let pruned = 0;
+  const pass = await runBoundedPrune({
+    batchLimit: statement.generationLimit,
+    runLimit: statement.generationLimit,
+    signal,
+    deleteBatch: async (limit) => {
+      const result = await db.prepare(`${statement.sql} RETURNING generation_id`)
+        .bind(...statement.bindsForLimit(limit)).run<{ generation_id: string }>();
+      const rows = directChanges(result);
+      if (rows == null) return undefined;
+      const generations = new Set<string>();
+      for (const row of result.results) {
+        if (typeof row?.generation_id !== "string" || !row.generation_id) return undefined;
+        generations.add(row.generation_id);
+      }
+      pruned = rows;
+      return generations.size;
+    },
+  });
+  return { pruned, cappedAtLimit: pass.truncated };
+}
+
 export class RetentionGroupError extends Error {
   constructor(
     readonly failedRetentionGroup: { key: string; window?: string }[],
@@ -286,7 +319,7 @@ export interface CappedPruneFamilyResult<StatementKey extends string, ProbeKey e
 export async function runCappedPruneFamily<StatementKey extends string, ProbeKey extends string = never>(input: {
   db: D1Database;
   signal?: AbortSignal;
-  statements: Record<StatementKey, CappedPruneStatement>;
+  statements: Record<StatementKey, CappedPruneStatement | GenerationPruneStatement>;
   probes?: Record<ProbeKey, CappedPruneProbe>;
 }): Promise<CappedPruneFamilyResult<StatementKey, ProbeKey>> {
   const startedAtMs = Date.now();
@@ -304,14 +337,11 @@ export async function runCappedPruneFamily<StatementKey extends string, ProbeKey
   try {
     for (const key of Object.keys(changed) as StatementKey[]) {
       const statement = input.statements[key];
-      const pass = await deleteCapped(
-        input.db,
-        statement.sql,
-        statement.bindsForLimit,
-        statement.batchLimit,
-        statement.runLimit,
-        input.signal,
-      );
+      const pass = "generationLimit" in statement
+        ? await deleteGenerationBatch(input.db, statement, input.signal)
+        : await deleteCapped(
+            input.db, statement.sql, statement.bindsForLimit, statement.batchLimit, statement.runLimit, input.signal,
+          );
       changed[key] = pass.pruned;
       retentionTruncated[key] = pass.cappedAtLimit;
       changedRows += pass.pruned;

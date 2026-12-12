@@ -297,10 +297,10 @@ Mapping cheatsheet:
 
 - `fiat-cash`: RWA-backed + centralized + cash/repo/short-T-Bill mix (USDC, USDT, PYUSD). Protocol-reserve-backed FX inventory (the Mento class: USDm, EURm, and the Mento FX stables) is `shared-reserve`, not `fiat-cash`; Mento CDP currencies remain `cdp`. See [Native mechanism families](../classification.md#native-mechanism-families).
 - `tbill`: RWA-backed + dominantly Treasury-backed or short-duration sovereign reserve (USTB, USDtb, USDO)
-- `cdp`: crypto-backed + decentralized + overcollateralized vaults (DAI, LUSD, crvUSD)
+- `cdp`: issuance against overcollateralized vaults (DAI, LUSD, crvUSD)
 - `synthetic-delta-neutral`: crypto + hedging in `pegMechanism` (USDe, USR)
 - `algorithmic`: mechanism archetype for reflexive/programmatic peg mechanisms; it is not tied to `flags.backing`. Current active entries with this archetype remain classified by actual collateral base.
-- `rwa-credit-fund`: tokenized share of a managed credit/fund book whose value comes from NAV rather than a redeemable cash float; non-variants receive an authored `tokenized-fund` decision under [listing-class precedence](../listing-policy.md#listing-classes), where unresolved mechanism reviews sit in `review-hold` until resolved.
+- `rwa-credit-fund`: managed credit or fund portfolio. Apply [listing-class precedence](../listing-policy.md#listing-classes) independently. A fixed-par monetary claim such as Reservoir rUSD can be `core-stablecoin`, while a retained fund share or NAV-priced investment claim is `tokenized-fund`.
 - `commodity-claim`: redeemable claim on allocated physical commodity (PAXG, XAUT).
 
 Wrappers (with `variantOf` set) generally inherit the parent's archetype; omit on the child if uncertain.
@@ -768,7 +768,7 @@ After the production deploy, backfill history for live assets:
 - Use `backfill-cg-prices` for price repair or CoinGecko market-cap insertion, not as a substitute for historical supply replay when CoinGecko market caps are absent.
 - Always target the new canonical ID with `--query 'stablecoin=<id>'`; an omitted target processes the default catalog batch, not the new coin. Read [One-Shot Backfills](../runbooks/one-shot-backfills.md) for credentials and write authorization before executing the examples below.
 
-For commodity tokens (`pegCurrency: "GOLD" | "SILVER"`), `backfill-supply-history` automatically uses CoinGecko `market_chart` market caps as the primary source rather than DefiLlama TVL, because protocol TVL can diverge from token market cap (e.g. a protocol's multi-chain reserves exceeding the on-chain token supply). You still call the same CLI job; no extra flag is required. If CoinGecko has prices but missing/zero market caps, the CLI can replay historical EVM `totalSupply()` at each UTC day close for assets with exactly one supported EVM deployment; it does not project the current supply backward across the window. Multi-deployment assets fail closed unless CoinGecko market caps or a validated TVL fallback can cover the requested days.
+For commodity tokens (`pegCurrency: "GOLD" | "SILVER"`), `backfill-supply-history` automatically uses CoinGecko `market_chart` market caps as the primary source rather than DefiLlama TVL, because protocol TVL can diverge from token market cap (e.g. a protocol's multi-chain reserves exceeding the on-chain token supply). You still call the same CLI job; no extra flag is required. If CoinGecko has prices but missing/zero market caps, the CLI can replay historical EVM `totalSupply()` at each UTC day close for a single supported EVM deployment or a reviewed, complete roster of additive EVM deployments. Kinesis wrappers use their Ethereum deployment after cutover. The CLI never projects current supply backward. Protocol TVL fallback requires a dedicated gold-token mapping and validated TVL/market-cap equivalence.
 
 Examples:
 
@@ -779,10 +779,6 @@ npx tsx worker/scripts/one-shot-backfill.ts backfill-supply-history --query 'sta
 ```bash
 npx tsx worker/scripts/one-shot-backfill.ts backfill-cg-prices --query 'stablecoin=ausd-acme' --execute
 ```
-
-Optional:
-
-- `backfill-supply-history` accepts `allow-constant-price-fallback=true` for specific sparse-history cases
 
 Do not create a branch or PR without release authorization. An authorized release uses protected `main` through a branch and PR, per [deployment-process.md](../deployment-process.md); apply Phase 7 readiness before every push.
 

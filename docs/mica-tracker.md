@@ -18,9 +18,9 @@ MiCA is static editorial metadata in the compliance sidecar, not a Worker pipeli
 
 Author a dedicated `mica?: MicaProfile`, separate from generic `jurisdiction` and sibling `genius`. The regime-specific research criteria below decide what may be asserted; schema validity alone does not establish authorization.
 
-### Types — `shared/types/core.ts`
+### Types — `shared/types/compliance-vocabulary.ts`
 
-`shared/types/core.ts` owns MiCA enum values and exports the Zod-derived `MicaProfile` type from `shared/types/stablecoin-meta-compliance-schemas.ts`. Read those sources for the current field shape rather than copying a type declaration.
+`shared/types/compliance-vocabulary.ts` owns MiCA enum values. `shared/types/stablecoin-meta-compliance-schemas.ts` exports the Zod-derived `MicaProfile` type. Read those sources for the current field shape rather than copying a type declaration.
 
 ### Zod — `shared/types/stablecoin-meta-compliance-schemas.ts`
 
@@ -95,7 +95,7 @@ This is the dominant cost, not the code.
 
 ## Maintenance
 
-MiCA labels, descriptions, and badge classes live in `shared/lib/mica.ts`; status values remain in `shared/types/core.ts`. Ongoing work is data refresh through the `compliance-research` skill (`mica` regime) plus normal route/build checks.
+MiCA labels, descriptions, and badge classes live in `shared/lib/mica.ts`; status values live in `shared/types/compliance-vocabulary.ts`. Ongoing work is data refresh through the `compliance-research` skill (`mica` regime) plus normal route/build checks.
 
 - Data refresh: update or create the compliance sidecar's `mica` block with sourced register references, then run `npm run bootstrap:generated`, `npm run check:stablecoin-data`, and `npm run check:generated-artifacts`.
 - A likely-status seed is not evidence; confirm each token/entity/authorization against the source order above at data-entry time.

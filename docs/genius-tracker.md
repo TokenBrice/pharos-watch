@@ -10,7 +10,7 @@ GENIUS = the **Guiding and Establishing National Innovation for U.S. Stablecoins
 
 GENIUS is static editorial metadata in the compliance sidecar. [Compliance data projection](./compliance-page.md#data-projection) owns generated summary/detail field boundaries, lazy row-fold loading, caching and reference de-duplication.
 
-**No Worker endpoint, no D1 migration, no cron job, no API hook, no `next.config.ts` change.** One field does leave the presentation surface: `genius.issuerEntity` seeds the Safety Score V9 issuer key (`worker/src/lib/safety-score-v9/extension.ts`, run by the `compute-safety-score-v9` cron), so edit it with that issuer join in mind; `authorizationStatus` and the rest stay presentation-only. Missing `genius` metadata means **"not assessed"** — not "out of scope" and not "non-compliant". This is deliberate: the page distinguishes an unassessed coin (no row) from an explicitly reviewed one.
+The tracker uses bundled editorial data. The Worker separately exposes normalized GENIUS profiles through `/api/compliance` and `/api/compliance/:id`. `/api/risk-check` projects authorization status, issuer pathway, regime effectiveness and review date. `genius.issuerEntity` also seeds the Safety Score V9 issuer key (`worker/src/lib/safety-score-v9/extension-mint.ts`), so edit it with that issuer join in mind. Missing `genius` metadata means **"not assessed"** — not "out of scope" and not "non-compliant". This is deliberate: the page distinguishes an unassessed coin (no row) from an explicitly reviewed one.
 
 GENIUS is modeled as a set of **separate public dimensions**, not one broad "compliant" label, because the statute creates distinct questions: is the asset even a payment stablecoin? who is the issuer and on what pathway? what is the federal/state regulator posture? is there a foreign-issuer exception? has there been enforcement? are reserve/redemption disclosures present?
 
@@ -18,7 +18,7 @@ GENIUS is modeled as a set of **separate public dimensions**, not one broad "com
 
 ## Schema
 
-A dedicated `genius?: GeniusProfile` object on `StablecoinMeta`, sibling to `mica?: MicaProfile` and `jurisdiction?`. Enums live in `shared/types/core.ts`, which re-exports the `GeniusProfile` type; the shape itself is inferred from `GeniusProfileSchema` in `shared/types/stablecoin-meta-compliance-schemas.ts` (`.strict()`, with cross-field `superRefine` rules) and is wired through `shared/lib/stablecoins/schema.ts`. Presentation labels/badges live in `shared/lib/genius.ts`. Regime effective-date state lives in `shared/lib/compliance-regime-state.ts`.
+A dedicated `genius?: GeniusProfile` object on `StablecoinMeta`, sibling to `mica?: MicaProfile` and `jurisdiction?`. Enums live in `shared/types/compliance-vocabulary.ts`. The `GeniusProfile` type is inferred from `GeniusProfileSchema` in `shared/types/stablecoin-meta-compliance-schemas.ts` (`.strict()`, with cross-field `superRefine` rules) and is wired through `shared/lib/stablecoins/schema.ts`. Presentation labels/badges live in `shared/lib/genius.ts`. Regime effective-date state lives in `shared/lib/compliance-regime-state.ts`.
 
 ### Fields (`GeniusProfile`)
 

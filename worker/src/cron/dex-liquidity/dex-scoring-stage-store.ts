@@ -131,8 +131,7 @@ export async function pruneExpiredDexPriceStages(
              LIMIT ?
            )`,
         bindsForLimit: (limit) => [protectedGenerationId, cutoff, limit],
-        batchLimit: DEX_PRICE_STAGE_RETENTION_GENERATIONS_PER_RUN,
-        runLimit: DEX_PRICE_STAGE_RETENTION_GENERATIONS_PER_RUN,
+        generationLimit: DEX_PRICE_STAGE_RETENTION_GENERATIONS_PER_RUN,
       },
     },
     probes: {
