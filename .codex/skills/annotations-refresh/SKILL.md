@@ -15,10 +15,10 @@ Read `docs/editorial-style.md`; its `technical-evidence` register governs prose,
 
 The curated corpus has two live readers; weigh every promotion against them:
 
-- **Depeg event pages** (`findCuratedAnnotation` in `src/app/depeg/[event]/page.tsx`): the best `kind: "depeg"` row within the match window of the event start becomes the public page title, breadcrumb and structured-data headline; `severity` breaks ties before proximity, and `href` renders the Primary source card. Date a depeg row to the event start and give it the primary-source `href`.
-- **Daily digest cause context** (`collectCauseContext` in `worker/src/cron/daily-digest/cause-context.ts`): rows of any kind dated in the lookback before a top depeg are the only causal context the digest may cite, with `label`, `date` and `href` passed through.
+- **Depeg event pages** (`findCuratedAnnotation` in `src/app/depeg/[event]/page.tsx`): the best `kind: "depeg"` row within the match window of the event start supplies the heading and structured-data headline for open events or a historical note for closed events. The structured-data breadcrumb uses the symbol and event timestamp. `severity` breaks ties before proximity, and `href` renders the Primary source card. Date a depeg row to the event start and give it the primary-source `href`.
+- **Daily digest cause context** (`collectCauseContext` in `worker/src/cron/daily-digest/cause-context.ts`): for each top depeg, rows of any kind from 90 days before onset through now can supply causal context. If onset is unknown, the window covers the last 90 days. The digest may cite only documented causes. The input retains optional `href` values, while the prompt shows the symbol, date, kind and label.
 
-Prioritize depegs, exploits, freeze or blacklist surges, and regulatory or other material incidents. A routine launch or milestone row reaches no reader unless the coin later depegs inside the lookback: drop it unless it is tied to a stress event. Both source files own their windows and caps.
+Prioritize depegs, exploits, freeze or blacklist surges, and regulatory or other material incidents. Drop routine launches and milestones unless they relate to a stress event, including developments after onset. Both source files own their windows and caps.
 
 For pinned RPC reads and provenance, follow [Pinned On-Chain Evidence](../../../docs/process/agent-artifacts.md#pinned-on-chain-evidence).
 

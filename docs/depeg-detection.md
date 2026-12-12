@@ -597,8 +597,8 @@ and a live "Now" hero pairing active incidents and signed worst deviation with t
 DDR recovery outlook and DDRR track-record summaries live in the resolver module header with
 inline fired kill signals on terminal cards; detailed ML calibration tables stay collapsed
 behind a one-row `Track Record` grading disclosure by default. The peg control board uses
-`DataTableShell` with sticky clickable sort headers, a `Status` filter (`All`, `Active/Pending`,
-`DEWS Alert+`, `At peg`), concise `at peg` occupancy sublines, and CSV/NDJSON/Markdown export.
+`DataTableShell` with sticky clickable sort headers, a `Status` filter (`All`, `Recent / Pending`, `Long-running (>30d)`,
+`DEWS Alert+`, `At peg`, plus `Active / Pending` only when the legacy `active_pending` filter is selected), concise `at peg` occupancy sublines, and CSV/NDJSON/Markdown export.
 The [permanent archive](https://pharos.watch/depeg/archive/) remains server-rendered for full
 link crawlability with client-side coin, direction, and severity filters; individual
 `/depeg/<event>/` pages include a visible breadcrumb back-link, a `Start -> Peak -> Recovery`

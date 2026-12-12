@@ -377,8 +377,8 @@ npm run safety-score-v9:expiry-queue -- --replay "${replay}" \
   --horizon 2027-01-19 --by-week --output agents/sweep/expiry-queue-calendar.md
 ```
 
-`--horizon D` means expiring **before** D's UTC midnight (`[clock, D)`); the named date
-is excluded. It must be a real UTC date after the capture clock, and it conflicts with
+`--horizon D` selects upcoming rows whose last admitted second falls in `[clock, D)` UTC.
+An exclusive expiry at D's UTC midnight qualifies. D must be a real UTC date after the capture clock, and it conflicts with
 `--days` (exit 2). `--by-week` groups upcoming rows by UTC Monday; these are calendar
 weeks, not design action weeks, so 01-01…01-03 land in the 2026-12-28 week. `Renew by`
 is the effective boundary date minus the documented 14-day lead time

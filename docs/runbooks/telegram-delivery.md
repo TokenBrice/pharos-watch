@@ -4,7 +4,7 @@
 
 Use this procedure for missing subscriber alerts, delayed operator notices, a growing or expiring delivery backlog, Telegram 429 storms, bot-wide send failures, preset resolution failures, or an admin broadcast. Commands and callbacks that disappear belong to [webhook incidents](./telegram-webhook.md). Unresolved digest photo/text effects belong to [digest outbox recovery](./telegram-digest-outbox.md).
 
-Subscriber and broadcast sends use `telegram_deliveries` rows (one per job, chat and chunk) under a `telegram_jobs` row (one per alert detection, freeze event, freeze batch, roll-up or broadcast). [Delivery persistence](../telegram-alerts.md#delivery-persistence) owns the semantics. Start with the [read-only incident entry](#read-only-incident-entry). Query access does not authorize mutation or replay.
+Subscriber and broadcast sends use `telegram_deliveries` rows (one per job, chat and chunk) under a logical job in `telegram_jobs` or, during reference-aware alert planning, `telegram_reference_alert_plans`. [Delivery persistence](../telegram-alerts.md#delivery-persistence) owns the semantics. Start with the [read-only incident entry](#read-only-incident-entry). Query access does not authorize mutation or replay.
 
 | Observation | Branch |
 | --- | --- |
@@ -22,10 +22,10 @@ Compare at least two five-minute runs. Per-run counters come from the Access-pro
 1. **Provider breaker?** `/api/health.circuits["telegram-api"]`. While it is open the run reports `drainStoppedReason: "circuit-open"`. Detection and fan-out continue; only sends are skipped. Do not clear the circuit to force delivery.
 2. **Job stuck in `planning`?** `deliveryV2.jobsFailedClosed > 0` or `presetFailure: true` means a fan-out page threw. See [preset resolution failure](#preset-resolution-failure).
 3. **Planning stage failed?** A `degraded` run with `deliveryV2.planningErrors` had source loading, freeze detection, alert detection, retraction or fan-out throw. `source-loading` preserves dependent baselines under the [dispatch failure contract](../telegram-architecture.md#5-dispatch--fan-out); [unread source diagnostics](../telegram-alerts.md#admin-visibility) stay null while independent delivery stages continue. If retraction failed, `heldKinds` lists `freeze`/`freeze_batch` rows held until a later run's check succeeds.
-4. **Suppressed, not lost?** `suppressedDuplicate` counts rows whose identical body reached the same chat within 24 h (the anti-flap). A flapping coin produces these by design.
+4. **Suppressed, not lost?** `suppressedDuplicate` counts rows whose body hash matched another job's `pending`, `retry`, `sending`, `sent` or `unknown` row for the same chat within 24 h (the anti-flap). A flapping coin produces these by design.
 5. **Unknown effects?** `unknown` rows (timeout, network error, or claim expiry after a crash) are never re-sent. Inspect them with [rows for one chat](#delivery-rows-for-one-chat). There is no operator resend.
 6. **Safety-only silence?** Read `cron.runs[0].metadata.safetySource` from `GET /api/status-cron-detail?job=telegram-degradation-watchdog`. `failureReason` distinguishes `v9-publication-held`, `v9-snapshot-read-failed`, `v9-snapshot-invalid`, `v9-snapshot-stale`, `v9-snapshot-future`, `v9-snapshot-unavailable` and `publication-schema-cutover-pending`.
-7. **Snapshot seed?** `snapshotSeeded: true` means the run reseeded instead of alerting ([snapshot behavior](../telegram-alerts.md#first-run--stale-snapshot-behavior)). If it persists across three runs, inspect the `alert:*-snapshot` cache keys.
+7. **Snapshot seed?** `snapshotSeeded: true` means the run reseeded its baselines and skipped new snapshot-based alerts. Freeze detection and queued sends can still proceed ([snapshot behavior](../telegram-alerts.md#first-run--stale-snapshot-behavior)). If it persists across three runs, inspect the `alert:*-snapshot` cache keys.
 8. **Single chat?** Use [subscriber controls](#subscriber-delivery-controls) and [rows for one chat](#delivery-rows-for-one-chat). The row `reason` tells the story: `subscriber_missing`, `chat_snoozed` (deferred to the snooze end; `4102444800` is the `/pause` sentinel), `coin_snoozed`, `duplicate_prior_delivery`, `predecessor_failed`, `ambiguous_send`, `claim_expired`, `max_attempts`, or a transport error class. `consecutive_block_count >= 2` means repeated 403s auto-disabled the chat's follows. A chat over the per-chat cap gets no row; its overflow appears in the next daily roll-up.
 9. **Webhook secret?** Failed validation returns `200 ok` without dispatch. [Secret rotation](./telegram-webhook.md#secret-rotation) owns recovery.
 10. **Delayed turnover notice?** Compare `pendingAlert.generationId` in `dex-exit-route-turnover-watchdog:snapshot:v1` with `operator-alert:receipt:turnover:v1` and the acknowledgement cache `dex-exit-route-turnover-watchdog:alert:v1`. New comparisons and route recovery retain the [historical notice](../telegram-alerts.md#digest-vs-subscriber-alerts). Verify that receipt `pendingSince` stays fixed through failed or unconfigured attempts and clears after accepted transport is durably acknowledged.
@@ -139,7 +139,11 @@ SELECT j.job_id, j.kind, j.state, j.cursor, j.planned_count, j.error,
        SUM(d.state = 'sent') AS sent,
        SUM(d.state = 'suppressed_duplicate') AS suppressed,
        SUM(d.state IN ('failed', 'blocked', 'expired', 'cancelled', 'unknown')) AS other_terminal
-  FROM telegram_jobs j
+  FROM (
+    SELECT job_id, kind, state, cursor, planned_count, error, created_at, expires_at FROM telegram_jobs
+    UNION ALL
+    SELECT job_id, kind, state, cursor, planned_count, error, created_at, expires_at FROM telegram_reference_alert_plans
+  ) j
   LEFT JOIN telegram_deliveries d ON d.job_id = j.job_id
  WHERE j.state IN ('planning', 'ready') OR j.created_at > ? - 86400
  GROUP BY j.job_id
@@ -174,7 +178,11 @@ Health checks (each should return 0): stale `sending` rows, stuck `planning` job
 
 ```sql
 SELECT COUNT(*) FROM telegram_deliveries WHERE state = 'sending' AND sending_at < ? - 600;
-SELECT COUNT(*) FROM telegram_jobs WHERE state = 'planning' AND created_at < ? - 900;
+SELECT COUNT(*) FROM (
+  SELECT created_at FROM telegram_jobs WHERE state = 'planning'
+  UNION ALL
+  SELECT created_at FROM telegram_reference_alert_plans WHERE state = 'planning'
+) WHERE created_at < ? - 900;
 SELECT COUNT(*) FROM (SELECT chat_id, body_hash FROM telegram_deliveries
   WHERE state = 'sent' AND kind = 'alert' AND done_at > ? - 86400
   GROUP BY 1, 2 HAVING COUNT(*) > 1);

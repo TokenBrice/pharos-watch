@@ -49,7 +49,7 @@ Pick the entry point, then give every entry exactly one decision: `retire`, `ren
 ## Checks Owned By The Verifier
 
 - The owning registry and status suites named under `Checks to consider` by `npm run agent:route -- --file <registry file>`, plus `npm run typecheck:worker`.
-- `npm run digest:curation`: every handled row has left the expired and lookahead groups and none reports `(invalid)`.
+- `npm run digest:curation`: verify retired rows are absent and renewed rows have valid, unexpired dates within their caps. Explain any renewals still inside the inclusive lookahead and report outstanding escalations.
 - `npm run check:calendar-horizon` when a calendar moved.
 - `git diff --check`.
 

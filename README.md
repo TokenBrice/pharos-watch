@@ -5,7 +5,7 @@
 [![CodeQL](https://github.com/TokenBrice/pharos-watch/actions/workflows/codeql.yml/badge.svg)](https://github.com/TokenBrice/pharos-watch/actions/workflows/codeql.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 
-Pharos is an open-source stablecoin intelligence dashboard covering active, pre-launch, frozen, retired, and methodology-only shadow assets. The current inventory is owned by the stablecoin registries and generated datasets rather than duplicated in prose. It is a pure information site: no wallet connectivity, no trading, no custody, and no user accounts.
+Pharos is an open-source stablecoin intelligence dashboard covering active, pre-launch, frozen, retired, and methodology-only shadow assets. The dashboard requires no account and offers no trading or custody. Supporters can optionally connect a wallet to check eligibility and sign an API key claim.
 
 Pharos is research infrastructure, not financial advice. Data can be delayed, incomplete, or degraded when upstream providers fail; public surfaces include freshness and status signals so users can judge whether a snapshot is current enough for their use case.
 
@@ -30,7 +30,7 @@ Pharos is research infrastructure, not financial advice. Data can be delayed, in
 
 ## Data And Methodology
 
-Pharos combines market, oracle, exchange, on-chain, DEX, reserve, issuer, and editorial sources behind a Cloudflare Worker. The frontend never calls third-party providers directly.
+Pharos combines market, oracle, exchange, on-chain, DEX, reserve, issuer, and editorial sources behind a Cloudflare Worker. The frontend reads market data through Pharos. It can load Turnstile and Google Analytics directly when enabled.
 
 The live source roster is rendered at [pharos.watch/about](https://pharos.watch/about/) from `DATA_SOURCE_GROUPS` in `src/lib/about-content.ts` rather than duplicated here. As anchor examples only, it spans market and aggregator data (DefiLlama, CoinGecko), exchange and oracle feeds (Kraken, Chainlink), on-chain, RPC, and DEX reads, FX and benchmark rate feeds, and protocol-specific reserve or redemption endpoints.
 
@@ -74,7 +74,11 @@ npm ci
 npm run dev
 ```
 
-`npm run dev` starts Next.js plus the local API proxy. The frontend shell runs without credentials, but authenticated live site-data requests need `SITE_API_SHARED_SECRET` in the environment or root `.env.local`; without it the proxy exits and Next.js uses an unauthenticated public-API rewrite. Full Worker work also needs Cloudflare bindings and provider credentials:
+`npm run dev` starts Next.js and a local API proxy. The frontend shell needs no credentials. Without `SITE_API_SHARED_SECRET`, the proxy exits and Next.js forwards requests to the public API without authentication.
+
+For live site data, set `SITE_API_SHARED_SECRET` in the environment or root `.env.local`. When the upstream Worker enforces site sessions (the default), the proxy also needs a matching `SITE_SESSION_SIGNING_KEY` to sign automation tokens.
+
+Local Worker development also needs Cloudflare bindings and provider credentials.
 
 ```bash
 cd worker

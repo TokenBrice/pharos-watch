@@ -4,11 +4,11 @@ Shared recovery procedure for two operator actions that several symptom runbooks
 
 ## Retired Endpoints
 
-`POST /api/reset-cron-lease` and `POST /api/reset-circuit-breaker` were retired on 2026-08-09 with the rest of the curl-only operator surface and now return `404`. The scoped deletes below are exactly what those endpoints ran. Kill, Telegram pending-clear, and resend have no direct-D1 equivalent; see [`docs/worker-infrastructure.md`](../worker-infrastructure.md).
+`POST /api/reset-cron-lease` and `POST /api/reset-circuit-breaker` were retired on 2026-08-09 with the rest of the curl-only operator surface and now return `404`. Use the scoped recovery statements below. Kill, Telegram pending-clear, and resend have no direct-D1 equivalent; see [`docs/worker-infrastructure.md`](../worker-infrastructure.md).
 
 ## Safety Precondition
 
-Never clear a lease while `/api/status` shows a fresh matching `crons[*].inFlight` progress row for the same job: the run is still live and the lease is doing its job. Confirm the lease is stale first — repeated `skipped_locked` runs with no fresh progress heartbeat. Never clear a breaker before the upstream has actually recovered; after the existing five-second isolate memo expires, the missing row reads as closed and permits another fetch. A still-failing source accumulates failures and re-opens at `CIRCUIT_OPEN_THRESHOLD` (`shared/lib/ops-limits.ts`).
+Never clear a lease while `/api/status` shows a fresh matching `crons[*].inFlight` progress row for the same job: the run is still live and the lease is doing its job. Some live jobs suppress progress. Repeated `skipped_locked` runs and missing heartbeats cannot establish expiry. Verify `cron_leases.lease_until < unixepoch()` directly and prefer automatic takeover. For manual cleanup, record `hex(lease_owner)` and `lease_until` from the same expired row. Stop if the guarded delete affects zero rows. Never clear a breaker before the upstream has actually recovered; after the existing five-second isolate memo expires, the missing row reads as closed and permits another fetch. A still-failing source accumulates failures and re-opens at `CIRCUIT_OPEN_THRESHOLD` (`shared/lib/ops-limits.ts`).
 
 For reserve-family locks, inspect `blockedBy` rather than treating the lease key as the holder job: config repair and checkpoint replay intentionally share `sync-live-reserves`. The requester `leaseOwner` is separate. Versioned holder envelopes name the actual path/invocation/slot; legacy owners are attributed only through exact-owner-matched progress, and unknown fields remain null. The natural producer waits only within its fixed admission budget (approximately 145 seconds for a fresh head); a renewed/long rollout lease can exceed that budget. Do not evict it to force admission. The once-per-slot `cron-sentinel` modes (daily, turnover, reserve-post-sync) likewise wait up to 25 seconds, polling every 2.5 seconds, for the quarter-hourly status sentinel holding the shared `cron-sentinel` lease; the status mode still records `skipped_locked` immediately. Because `cron-sentinel` is in `PROGRESS_TELEMETRY_SKIP_JOBS`, each `waiting-for-sentinel-lease` report only records the waiter's `lease_owner` on its `scheduled_child_attempts` row; no `crons[*].inFlight` progress row or stage is written.
 
@@ -32,7 +32,7 @@ Run the Wrangler examples from `worker/`, where `wrangler.toml` declares `stable
 
 ```bash
 npx --no-install wrangler d1 execute stablecoin-db --remote --command \
-  "DELETE FROM cron_leases WHERE job = '<job>';"
+  "DELETE FROM cron_leases WHERE job = '<job>' AND hex(lease_owner) = '<observed_owner_hex>' AND lease_until = <observed_expiry> AND lease_until < unixepoch();"
 ```
 
 Then verify the next scheduled run of that job completes and publishes.
@@ -52,7 +52,7 @@ Delete only the affected source row. Admin provider summaries enumerate active s
 
 To restore incumbent-only routing for selected chains, set the comma-separated chain IDs (trimmed and case-insensitive) on **both** `stablecoin-api` and `stablecoin-heavy`. From the repository root, run `npx --no-install wrangler secret put DWELLIR_ROUTING_DISABLED_CHAINS --config worker/wrangler.toml` and `npx --no-install wrangler secret put DWELLIR_ROUTING_DISABLED_CHAINS --config worker/wrangler.heavy.toml`, entering the same CSV at each prompt; no separate redeploy is needed. Unknown IDs produce one structured warning per parse. Listed EVM chains are excluded from Dwellir state/log/CCIP routing, not kept as a last-resort request fallback. Native IDs `aptos`, `movement`, `tron`, and `starknet` block their supported Dwellir operations before fetching or charging; incumbents remain available.
 
-A malformed `circuit:dwellir-evm` row denies admission until the two-hourly parity job writes a fresh measured outcome (success closes it; failure keeps it open). If that repair cannot run and the upstream has recovered, the last-resort manual reset is the scoped delete above with `DELETE FROM cache WHERE key = 'circuit:dwellir-evm';`; never clear the Dwellir credit ledger.
+A malformed `circuit:dwellir-evm` row denies the current attempt. Admission tries to replace it with an open record and retries failed repairs on subsequent invalid reads. Once persisted, the open record permits a half-open probe after 30 minutes. The two-hourly parity job can also record a measured outcome. Success closes the circuit and failure leaves it open. If that repair cannot run and the upstream has recovered, the last-resort manual reset is the scoped delete above with `DELETE FROM cache WHERE key = 'circuit:dwellir-evm';`; never clear the Dwellir credit ledger.
 
 ### Monthly Dwellir reconciliation
 

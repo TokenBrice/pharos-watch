@@ -51,17 +51,17 @@ Issues are public: write them as if published, with no row-level D1 data, chat I
 - `ops:campaign`: only owner-approved multi-PR work the owner asked to track (use a milestone only when a campaign spans several PRs).
 - `bug`: plain defects.
 
-The body must stand alone after the session ends and `agents/` is cleaned:
+The body must stand alone after scratch cleanup. For the three dated labels, put `Due: YYYY-MM-DD` on its own line. The [daily reminder](../../.github/workflows/ops-followups.yml) ignores dates followed by comments or other text.
 
 ```
-Due: YYYY-MM-DD          (required with ops:followup, ops:calendar, and ops:upstream-wait; read by .github/workflows/ops-followups.yml)
+Due: YYYY-MM-DD
 Origin: PR #N / commit / ADR-N
 Check: exact query, command or URL that answers it
 Done when: closing condition
 Evidence: agents/<path> (local, may be gone)
 ```
 
-The daily reminder (`.github/workflows/ops-followups.yml`) reads open `ops:followup`, `ops:calendar`, and `ops:upstream-wait` issues with a `Due:` line, so every issue carrying one of those labels includes one: an event-gated check takes the date of its next re-check, and an issue with stepped gates (e.g. 1d then 7d) carries the earliest remaining date and advances `Due:` as each gate passes. Before opening an issue, search (`gh issue list --state all --search "<terms>"`) and add evidence as a comment on the existing one instead of a duplicate; move its `Due:` when rescheduled. Close with the PR (`Closes #N`) or a comment naming the evidence; distill durable truth into its owning doc first. Do not duplicate CI-failure issues or user intake.
+Use the next check date for event-gated work. For stepped checks, advance the date to the earliest remaining gate. The reminder uses the first matching date and includes today (UTC). Search all issue states before filing, add evidence to an existing issue and update its date when rescheduling. Close with the PR (`Closes #N`) or an evidence comment after recording durable facts in the owning doc. Avoid duplicating CI failures or user intake.
 
 ## Pinned On-Chain Evidence
 
@@ -106,7 +106,7 @@ No repo-owned plugin/MCP server is needed absent a shareable bundle or live inte
 
 ## Local Hook Setup
 
-Claude's stateless hooks live in `.claude/settings.json`. Codex executable hooks are per-checkout opt-in: review commands, then `PHAROS_INSTALL_CODEX_HOOKS=1 npm run agent:setup`. It writes ignored `.codex/hooks.json`, never global config. Setup reports installed/current configuration and recorded enablement, not actual invocation/managed overrides; inspect `/hooks` and make a safe active-harness call. Disabled/unrecorded state does not change installation success. `scripts/maintenance/setup-agent-hooks.ts` and `scripts/ci/pharos-change-contract.ts` own matchers and bounded policy checks, not an exhaustive shell sandbox. Git/workspace automation belongs to [Scripts](../scripts.md#operational-notes).
+Claude's stateless hooks live in `.claude/settings.json`. Codex executable hooks are per-checkout opt-in: review commands, then `PHAROS_INSTALL_CODEX_HOOKS=1 npm run agent:setup`. It writes ignored `.codex/hooks.json`, never global config. Setup reports installed/current configuration and recorded enablement, not actual invocation/managed overrides; inspect `/hooks` and make a safe active-harness call. Disabled/unrecorded state does not change installation success. See `scripts/maintenance/setup-agent-hooks.ts` for matchers, `scripts/ci/pharos-change-contract.ts` for dispatch and `scripts/lib/change-contract-hooks.ts` for policy checks. These checks do not sandbox the shell. Git/workspace automation belongs to [Scripts](../scripts.md#operational-notes).
 
 Shell continuations are joined outside single quotes, including inside double quotes; literal single-quoted backslashes/newlines stay intact. Heredocs retain their body and expansion mode and are associated with the receiving command: quoted/unquoted and `<<-` bodies feeding a recognized shell's stdin-script mode use the bounded nested-policy checks. A separate shell script filename or `-c` keeps stdin as data; later input redirections determine which heredoc feeds stdin. Node/data examples stay inert unless an unquoted body performs guarded command expansion.
 

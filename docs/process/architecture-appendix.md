@@ -62,7 +62,7 @@ Checklist target 1 surfaces through `shared/lib/methodology-versions/registry.ts
 
 ## ADR-34 applications
 
-- Headlines use authoritative aggregates and disclose shown/total bounds: home depegs show "Top 3 of N by deviation"; status counts full populations while listing 25 details.
+- Headlines use authoritative aggregates and disclose shown/total bounds: home depegs show up to four rows from the visible cohort and label capped lists by materiality, then holder exposure or deviation; status counts full populations while listing 25 details.
 - Without reproducible denominators, reserves publish `reportedCollateralizationRatio`, not the bounded `collateralizationRatio` ([reserves](../live-reserves.md)).
 - V9 structural shares normalize only floating tails within 0.0001 percentage point, with a clamp marker; other out-of-range values pass unclamped to asset-quarantine validation. Invalid or NaN inputs are rejected before `clamp()`, preserving its lower-bound behavior.
 

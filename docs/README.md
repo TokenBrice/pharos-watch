@@ -17,7 +17,7 @@ Pharos keeps four kinds of documentation:
 
 | Audience | Content | Source of inventory |
 | --- | --- | --- |
-| Public readers and integrators | Public methodology at `/docs/` and API reference at `/api/reference/` (architecture, data-flow, worker-limit, and design docs stay internal) | `shared/lib/public-docs.ts` |
+| Public readers and integrators | Methodology at `/docs/` and API reference at `/api/reference/` | [Methodology manifest](../shared/lib/public-doc-manifest.json) and [metadata](../shared/lib/public-docs.ts). The [API reader](../src/lib/api-reference-doc.ts) loads [api-reference.md](./api-reference.md) separately. |
 | Maintainers | Engineering and route contracts in `docs/*.md` | [doc-ownership.json](./doc-ownership.json) and source entrypoints |
 | Operators | Repeatable policies in `docs/process/` | The owning process file |
 | Incident responders | Symptom-led procedures in `docs/runbooks/` and `docs/incident-response/` | The relevant status surface or feature doc |

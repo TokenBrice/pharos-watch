@@ -272,7 +272,7 @@ The resulting row is tagged with one `sourceMode`:
 
 - `dynamic` for admitted live reserve evidence or registry-driven executable-observer evidence
 - `estimated` for static supply models or configured reserve-sync fallback ratios
-- `static` for fixed-USD models as well as unresolved/error diagnostic rows; use `resolutionState`, not source mode, to establish availability
+- `static` for fixed-USD models, sync errors and some unresolved rows. Executable-observer rows remain `dynamic` even with `missing-capacity`. Use `resolutionState` to establish availability
 
 ### Docs / Notes
 

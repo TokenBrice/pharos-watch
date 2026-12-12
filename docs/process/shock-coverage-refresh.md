@@ -32,7 +32,7 @@ Each matrix job writes the journal and its committed `<journal>.summary.json` pr
 
 `shared/lib/safety-score-v9/archetypes/cdp.ts` rejects any measurement where `exactReplayPassed` is false or `replayVerification` is null, with reason `stress-measurement-exact-replay-not-passed`. A journal committed without a matching attestation therefore scores exactly as if it were missing.
 
-`generate-safety-score-v9-shock-coverage-attestations.ts` replays every journal whose sha256 does not already carry a passing attestation, and reuses cached entries otherwise. Any divergence throws without writing. Re-running it with `--check` verifies the attestations file is current.
+`generate-safety-score-v9-shock-coverage-attestations.ts` reuses passing attestations matching both journal path and SHA-256. It verifies the hash of any local raw journal and requires that journal for replay on a cache miss. A summary alone without a matching attestation aborts the run. Any divergence throws without writing. Re-running it with `--check` verifies the attestations file is current.
 
 Each attestation entry carries its own `attestedAt` — the date that journal was actually byte-replayed. Cached entries keep their original date on later runs, and the registry projects the per-entry date, so a refresh only adds rows for newly attested journals and never rewrites historical `replayVerification` metadata. The file-level `attestedAt` only records the latest replay run.
 

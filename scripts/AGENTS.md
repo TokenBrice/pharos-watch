@@ -23,7 +23,7 @@ Applies to scripts, excluding worker-bound tooling under worker/scripts.
 
 - `scripts/ci/` contains merge/release guardrails; `scripts/maintenance/` contains generators, audits, and operator tooling; `scripts/build-data/` holds the registry, catalog and Safety Score generators.
 - `scripts/lib/cli-args.mjs` owns strict parsing; `scripts/lib/automation-registry.mjs` owns generated-artifact routing.
-- Use `npm run bootstrap:generated` for compile/serve inputs; regenerate affected tracked artifacts explicitly and use `npm run check:generated-artifacts` for freshness.
+- Use `npm run bootstrap:generated` for bootstrap-safe compile/serve inputs or `npm run bootstrap:generated:all` with full Git history to include history-derived inputs; regenerate affected tracked artifacts explicitly and use `npm run check:generated-artifacts` for freshness.
 
 ## Tests
 
