@@ -24,6 +24,7 @@ import {
 import { setCacheIfNewer, getCache } from "../../lib/db-cache";
 import { parseJsonObject } from "../../lib/json-parse";
 import { getPriceCache, type PriceCacheEntry } from "../../lib/price-cache";
+import { isDefiLlamaContractQuoteExcluded } from "../../lib/defillama-contract-quote-exclusions";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import type { CronResult } from "../../lib/cron-logger";
 import { isCommodityPeg } from "@shared/lib/filter-tags";
@@ -186,6 +187,17 @@ export function assetPriceObservationClock(asset: PeggedAsset): number | null {
       asset.priceObservedAtMode !== "upstream") return null;
   // Older payloads may only contain priceUpdatedAt. A present null is explicit.
   return asset.priceObservedAt === undefined ? asset.priceUpdatedAt ?? null : asset.priceObservedAt;
+}
+
+/** Only a standalone, undated list mark can yield to a staged contract quote. */
+export function canRecoverUndatedListPrice(asset: PeggedAsset): boolean {
+  return (asset.priceSource === "defillama" || asset.priceSource === "defillama-list") &&
+    asset.supplySource !== "coingecko-fallback" &&
+    asset.priceConfidence === "single-source" &&
+    asset.priceObservedAtMode !== "nominal_reference" &&
+    assetPriceObservationClock(asset) == null &&
+    typeof asset.price === "number" && Number.isFinite(asset.price) && asset.price > 0 &&
+    WORKER_ACTIVE_META_BY_ID.has(asset.id) && !isDefiLlamaContractQuoteExcluded(asset.id);
 }
 
 export function chainlinkNavAgeForAsset(assetId: string): number | undefined {

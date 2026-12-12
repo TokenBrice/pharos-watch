@@ -17,15 +17,18 @@ const priced = (id: string, source: string) => makePeggedAsset({
 
 describe("short-lived fallback refresh", () => {
   it("refreshes missing and source-owned rows, independently and serially, without changing published rows", async () => {
+    const undated = makePeggedAsset({ id: "iusd-indigo-protocol", price: 0.99, priceSource: "defillama",
+      priceConfidence: "single-source", priceSyncedAt: 1_800_000_000, address: "ethereum:0xwrong" });
     const assets = [
       priced("m-m0", "defillama-contract"), priced("xo-exodus", "jupiter"),
       priced("usdc-circle", "coingecko"), makePeggedAsset({ id: "usdk-kast", price: null }),
-      makePeggedAsset({ id: "not-tracked", price: null }),
+      undated, { ...undated, id: "alusdb-alchemix" }, makePeggedAsset({ id: "not-tracked", price: null }),
     ];
     const order: string[] = [];
     vi.mocked(contracts.runDlContractPasses).mockImplementation(async (cohort) => {
       order.push("contract");
-      expect(cohort.map((asset) => asset.id)).toEqual(["m-m0", "usdk-kast"]);
+      expect(cohort.map((asset) => asset.id)).toEqual(["m-m0", "usdk-kast", undated.id]);
+      expect(cohort[2].address).toBeUndefined();
       expect(cohort.every((asset) => asset.price == null)).toBe(true);
       Object.assign(cohort[0], { price: 0.997, priceSource: "defillama-contract", priceConfidence: "single-source",
         priceObservedAt: 1_800_000_010, priceObservedAtMode: "upstream" });

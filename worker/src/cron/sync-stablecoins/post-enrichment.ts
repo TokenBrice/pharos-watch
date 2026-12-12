@@ -8,7 +8,9 @@ import { logWorkerEventArgs } from "../../lib/structured-log";
  * Extracted to eliminate code duplication (Q-002, Q-011, CC-001).
  */
 import { DIVERGENCE_THRESHOLD_BPS } from "@shared/lib/pricing-pipeline-constants";
+import { DEPEG_PRIMARY_PRICE_MAX_AGE_SEC } from "@shared/lib/depeg-config";
 import { pricesAgreeWithinBps } from "../../lib/price-divergence";
+import { resolveStablecoinPriceGapReviews } from "../../lib/stablecoin-publication-coverage";
 import { loadPriceCorroborationObservations, type PriceObservationEffectiveness } from "./price-corroboration-observations";
 import {
   COINGECKO_MICRO_VOLUME_OUTLIER_REASON,
@@ -39,6 +41,7 @@ import {
 } from "./enrich-prices";
 import type { PeggedAsset } from "./enrich-prices";
 import {
+  getFreshReferencePriceForContext,
   type PriceValidationContext,
   type PriceValidationReferences,
 } from "../../lib/price-validation";
@@ -52,6 +55,7 @@ import type { OpenConfirmedDepegReference } from "../../lib/open-confirmed-depeg
 import type { NativePegQuoteSession } from "../../lib/native-peg-quotes";
 import {
   assetPriceObservationClock,
+  canRecoverUndatedListPrice,
   chainlinkNavAgeForAsset,
   clearPriceMetadata,
   validateAssetPricingSourceFreshness,
@@ -235,20 +239,27 @@ export async function runPostEnrichmentPricePipeline(
   }));
 
   const now = Math.floor(Date.now() / 1000);
-  const stillMissing = assets.filter(
-    (asset) => hasMissingPrice(asset),
-  );
+  const stillMissing = assets.filter(hasMissingPrice);
   let cachedFallbackCount = 0;
   const priceCacheReadAbort = returnIfAborted(signal, `${abortStagePrefix}read-price-cache`);
   if (priceCacheReadAbort) return priceCacheReadAbort;
   const { byId: staged, summary: priceObservationEffectiveness } = await loadPriceCorroborationObservations(db, now, signal);
   const assetsById = new Map(assets.map((asset) => [asset.id, asset]));
+  const pending = stillMissing.map((asset) => ({ asset, candidates: staged.get(asset.id) ?? [] }));
+  const reviewedGaps = resolveStablecoinPriceGapReviews([...WORKER_ACTIVE_META_BY_ID.keys()], now).activeById;
   for (const [id, observations] of staged) {
     const asset = assetsById.get(id);
     if (!asset) priceObservationEffectiveness.publication.assetAbsent += observations.length;
-    else if (!hasMissingPrice(asset)) priceObservationEffectiveness.publication.alreadyPriced += observations.length;
+    else if (!hasMissingPrice(asset)) {
+      // Keep the incumbent unless the sole eligible replacement passes every fallback gate.
+      const contract = canRecoverUndatedListPrice(asset) && !reviewedGaps.has(id)
+        ? observations.find((row) => row.source === "defillama-contract")
+        : undefined;
+      if (contract) pending.push({ asset, candidates: [contract] });
+      priceObservationEffectiveness.publication.alreadyPriced += observations.length - (contract ? 1 : 0);
+    }
   }
-  if (stillMissing.length > 0) {
+  if (pending.length > 0) {
     const isWithheldByPrimaryQualityGate = (
       asset: PeggedAsset,
       source: string | null | undefined,
@@ -310,16 +321,27 @@ export async function runPostEnrichmentPricePipeline(
     }
     const stagedContractFillDefaults = detectDefiLlamaContractFillDefaultPrices(contractQuoteRows);
 
-    for (const asset of stillMissing) {
-      const primaryPriceResult = input.primaryPriceResults?.get(asset.id);
+    for (const { asset, candidates } of pending) {
+      const replacingList = !hasMissingPrice(asset);
+      // The list can veto a conflict, never corroborate its own provider family.
+      const primaryPriceResult = replacingList ? undefined : input.primaryPriceResults?.get(asset.id);
       const openConfirmedDepeg = input.openConfirmedDepegs?.get(asset.id) ?? null;
-      const candidates = staged.get(asset.id) ?? [];
       const datedCandidates = candidates.filter((candidate) => !candidate.recentActivity);
       const datedCandidatePrices = Object.fromEntries(datedCandidates.map((candidate) => [candidate.source, candidate.price]));
       const sharedCandidatePrices = primaryPriceResult?.allPrices
         ? { ...primaryPriceResult.allPrices, ...datedCandidatePrices }
         : datedCandidatePrices;
       for (const [candidateIndex, candidate] of candidates.entries()) {
+        const validationContext = validationContexts.get(asset);
+        if (replacingList && (
+          candidate.observedAt == null || now - candidate.observedAt > DEPEG_PRIMARY_PRICE_MAX_AGE_SEC ||
+          !pricesAgreeWithinBps(asset.price!, candidate.price, DIVERGENCE_THRESHOLD_BPS) ||
+          ((validationContext.pegClass === "fiat_fx" || validationContext.pegClass === "commodity") &&
+            getFreshReferencePriceForContext(validationContext, validationReferences, now) == null)
+        )) {
+          priceObservationEffectiveness.publication.policyRejected++;
+          continue;
+        }
         if (isWithheldByPrimaryQualityGate(asset, candidate.source, candidate.price)) {
           priceObservationEffectiveness.publication.policyRejected++;
           continue;
@@ -337,7 +359,7 @@ export async function runPostEnrichmentPricePipeline(
           agreeSources,
           candidatePrices,
           upstreamKeysBySource: primaryPriceResult?.upstreamKeysBySource,
-          validationContext: validationContexts.get(asset),
+          validationContext,
           validationReferences,
           previousTrustedPrice: previousTrustedPrices?.get(asset.id) ?? null,
           listFillDefault: asset.priceListFillDefault ?? null,
@@ -364,6 +386,7 @@ export async function runPostEnrichmentPricePipeline(
             ? [...new Set([...candidates.map((row) => row.source), ...Object.keys(primaryPriceResult.allPrices)])]
             : candidates.map((row) => row.source),
           agreeSources,
+          sourceConfidenceProfile: null,
           syncedAt: candidate.recentActivity?.collectedAt ?? input.syncStartSec,
           pricePublicationReason: decision.publicationReason,
         });
