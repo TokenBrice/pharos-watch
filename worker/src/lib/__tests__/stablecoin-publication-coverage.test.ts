@@ -5,7 +5,7 @@ import {
 } from "../stablecoin-publication-reviews";
 import { protocolParProvider } from "../authoritative-price-sources/protocol-par";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ACTIVE_IDS, ACTIVE_STABLECOINS as COINS, TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import { ACTIVE_IDS, ACTIVE_STABLECOINS as COINS } from "@shared/lib/stablecoins/registry";
 import {
   ACTIVE_PRICE_COVERAGE_ALERT_GENERATIONS,
   resolveStablecoinScheduledPriceClosures as resolveClosures,
@@ -722,16 +722,12 @@ describe("evaluateStablecoinActivePriceCoverage", () => {
     expect(expired.expiredCalendarIds).toEqual([calendar.calendarId]);
   });
 
-  it.each([
-    ["idrt-rupiah-token", 14],
-  ] as const)("acknowledges %s's missing price for %d days", (id, days) => {
-    const review = reviewFor(id);
-    const geckoId = TRACKED_META_BY_ID.get(id)!.geckoId!;
-    expect(review.sources.some((url) => url.includes(geckoId))).toBe(true);
-    expect(review.expiresAt - review.reviewedAt).toBe(days * 86400);
-    expect(priceCoverage([unpricedUsd(id)], [id], { nowSec: review.reviewedAt, priceGapReviews: [review] }))
-      .toMatchObject({ missingActiveIds: [id], acknowledgedGapIds: [id], alertEligibleIds: [] });
-    expect(resolveGapReviews([id], review.expiresAt, [review]).expiredGapReviewIds).toEqual([id]);
+  it("re-arms normal gap alerts if IDRT loses its recovered quote", () => {
+    const id = "idrt-rupiah-token";
+    const nowSec = Date.UTC(2026, 11, 12, 13, 54) / 1000;
+    const first = priceCoverage([unpricedUsd(id)], [id], { nowSec });
+    expect(priceCoverage([unpricedUsd(id)], [id], { nowSec: nowSec + 900, previousCoverage: first }))
+      .toMatchObject({ missingActiveIds: [id], acknowledgedGapIds: [], alertEligibleIds: [id] });
   });
 
   it("fails closed on malformed review ownership, evidence, identity, and dates", () => {

@@ -68,10 +68,10 @@
     {
       "type": "warning",
       "title": "Solayer sunsetting sUSD: deposits closed",
-      "message": "Solayer announced on July 22, 2026 that sUSD is being sunset: deposits closed August 1 and yield accrual ended September 30. Self-serve withdrawals close on December 31, 2026, after which remaining holders must rely on manual processing.",
+      "message": "Solayer closed sUSD deposits on August 1, 2026 and ended yield accrual on September 30. December 31, 2026 is the last day for self-serve withdrawals. Solayer says later requests will require slower manual processing.",
       "kind": "paused",
       "deadline": "2026-12-31",
-      "asOf": "2026-11-26",
+      "asOf": "2026-12-12",
       "sources": [
         {
           "label": "Solayer: sunset schedule",
