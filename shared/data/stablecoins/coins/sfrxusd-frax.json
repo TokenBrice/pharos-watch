@@ -237,6 +237,16 @@
       "chain": "robinhood",
       "address": "0x00000000fd8c4b8a413a06821456801295921a71",
       "decimals": 18
+    },
+    {
+      "chain": "celo",
+      "address": "0x00000000fd8c4b8a413a06821456801295921a71",
+      "decimals": 18
+    },
+    {
+      "chain": "somnia",
+      "address": "0x00000000fd8c4b8a413a06821456801295921a71",
+      "decimals": 18
     }
   ],
   "collateralQuality": "rwa",

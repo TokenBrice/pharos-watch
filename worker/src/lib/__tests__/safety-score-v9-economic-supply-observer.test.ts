@@ -11,7 +11,7 @@ import * as evmRpc from "../evm-rpc";
 import type { ChainRpcConfig } from "../chain-registry";
 import { ECONOMIC_SUPPLY_BODY_CAPS, observeCurveLzPending, observeEconomicSolanaMint, observeReviewedEconomicDeploymentPartitionAttempt } from "../safety-score-v9/economic-supply-observer";
 import { readEconomicXrplHolding } from "../safety-score-v9/economic-supply-observer-readers";
-import { readAttributionEvidence as readSfrxUsd } from "../safety-score-v9/sfrxusd-attribution-evidence";
+import { readAttributionEvidence as readSfrxUsd, reconcileFraxHubLane } from "../safety-score-v9/sfrxusd-attribution-evidence";
 import { REVIEWED_ECONOMIC_SUPPLY_PLANS, reviewedEconomicDeploymentAttributionValidationError } from "../safety-score-v9/supply-attribution-contract";
 import { makeV9FixedInput } from "../../test-helpers/v9-fixed-input";
 import { admissionCodeForSupplyAttributionRejection, computeSupplyAttributionJournalIdV1, createSupplyAttributionJournalV1, SupplyAttributionJournalV1Schema, withSupplyAttributionJournalDiagnosticV1, type SupplyAttributionJournalV1Payload } from "@shared/lib/safety-score-v9-supply-attribution-journal";
@@ -24,6 +24,8 @@ import { DWELLIR_NATIVE_ENDPOINTS } from "@shared/lib/dwellir-native-endpoints";
 
 import { uint256 as word, addressWord } from "./safety-score-v9-supply-observation.test-support";
 import { expectRecentPinRouting } from "../../test-helpers/recent-pin-routing";
+const unavailable = { status: "rejected", rejectionCode: "deployment-state-unavailable" };
+const unreconciled = { status: "rejected", rejectionCode: "packet-reconciliation-failed" };
 const CLOCK = 1790850000;
 const HASH: `0x${string}` = `0x${"a".repeat(64)}`;
 const BASE_FINALITY_MARGIN_SEC = V9_CANDIDATE_POLICY_V1.policy.semantic.supplyAttribution.finalityMarginSecByChainId.base!;
@@ -142,10 +144,10 @@ describe("reviewed economic supply observation", () => {
     const rows = [remote, bridge, supply("fraxtal", "celo (LayerZero EID 30125)", "7"), eth, supply("fraxtal", "fraxtal", "0")];
     const capture = (chain: string, rawTokenUnits: string) => ({
       deploymentKey: `${chain}:${token(chain).address}`, status: "accepted" as const, rawTokenUnits,
-      decimals: token(chain).decimals, blockNumber: "10", observedAtSec: CLOCK,
+      decimals: token(chain).decimals, blockNumber: "10", blockHash: HASH, observedAtSec: CLOCK,
     });
     const sol = capture("solana", "123");
-    const run = (liabilities: unknown[], asOfTimestamp: string | null, observations = [sol, capture("ethereum", "100000000000000000000")]) => {
+    const run = (liabilities: unknown[], asOfTimestamp: string | null, observations = [sol, capture("ethereum", "100000000000000000000"), capture("celo", "7"), capture("somnia", "0")]) => {
       vi.mocked(fetch).mockResolvedValueOnce(Response.json({ asOfBlock: { ethereum: 10, fraxtal: 20 }, asOfTimestamp, liabilities }));
       return readSfrxUsd({ clockSec: CLOCK, observations, signal: new AbortController().signal });
     };
@@ -153,14 +155,24 @@ describe("reviewed economic supply observation", () => {
     const now = iso();
     const report = await run(rows, now);
     expect(JSON.parse(JSON.stringify(report))).toMatchObject({
-      status: "blocked", comparable: 2, exact: 1, source: { sourceObservedAtSec: CLOCK, responseSha256: expect.stringMatching(/^[a-f0-9]{64}$/) },
+      status: "blocked", comparable: 3, exact: 2, source: { sourceObservedAtSec: CLOCK, responseSha256: expect.stringMatching(/^[a-f0-9]{64}$/) },
       reportedTotalsE18: { native: eth.tokenQuantityE18, remote: "123000000007", deductions: bridge.tokenQuantityE18, net: "123000000009" },
     });
     const deployment = (chain: string) => report.deployments.find(row => row.chain === chain);
     expect(deployment("ethereum")).toMatchObject({ deltaE18: "1", reasons: ["quantity-mismatch"] });
     expect(deployment("solana")).toMatchObject({ eid: 30168, deltaE18: "0", reasons: [] });
-    expect(deployment("celo")).toMatchObject({ eid: 30125, reported: { tokenQuantityE18: "7" }, deploymentKey: null });
-    expect(deployment("somnia")).toMatchObject({ eid: 30380, reported: null, deltaE18: null });
+    const oft = "0x00000000fd8c4b8a413a06821456801295921a71";
+    expect(deployment("celo")).toMatchObject({ eid: 30125, deploymentKey: "celo:" + oft, deltaE18: "0" });
+    expect(deployment("somnia")).toMatchObject({ eid: 30380, deploymentKey: "somnia:" + oft, reported: null,
+      capturedE18: "0", deltaE18: null, reasons: ["missing-sheet-supply"] });
+    const seed = 10n ** 21n;
+    const compare = (stock: bigint | null, initial = seed, peer = addressWord(oft)) => reconcileFraxHubLane(new Map([
+      ["peers(uint32)30125", peer],
+      ["totalTransfersAndInitialTotalSupply(uint32)30125", word(2n) + word(9n).slice(2) + word(initial).slice(2)],
+    ]), "celo", oft, stock, "7", new Set());
+    expect(compare(7n)).toMatchObject({ sheetDeltaE18: String(seed), headroomLessCushionMinusStockE18: "0" });
+    expect(compare(8n)?.headroomLessCushionMinusStockE18).toBe("-1");
+    for (const r of [compare(null), compare(7n, 0n), compare(7n, seed, word(0n))]) expect(r?.headroomLessCushionMinusStockE18).toBeNull();
     expect(report.deployments.filter(row => row.deploymentKey && row.eid === null).map(row => row.chain)).toEqual(["ethereum", "fraxtal"]);
     for (const [change, reason] of [
       [{ tokenQuantityE18: 123 }, "invalid-sheet"], [{ tokenQuantityE18: "-1" }, "unrecognized-liability"],
@@ -336,7 +348,7 @@ describe("reviewed economic supply observation", () => {
         returnData: word(call.label.endsWith(":decimals") ? 6n : 100000000n) })),
     );
     expect(await f.run()).toEqual({
-      status: "rejected", rejectionCode: "deployment-state-unavailable", failedRouteId: second.deploymentKey,
+      ...unavailable, failedRouteId: second.deploymentKey,
     });
     expect(rpc.multicall).toHaveBeenCalledTimes(1);
   });
@@ -354,13 +366,13 @@ describe("reviewed economic supply observation", () => {
 
   it.each([CLOCK - 1, NaN, CLOCK + 0.5])("rejects an inadmissible capture clock %s", async scoringClockSec => {
     const f = fixture();
-    expect(await f.run(undefined, scoringClockSec)).toMatchObject({ status: "rejected", rejectionCode: "packet-reconciliation-failed" });
+    expect(await f.run(undefined, scoringClockSec)).toMatchObject(unreconciled);
   });
 
   it("fails closed when a reviewed deployment observer throws", async () => {
     const f = fixture();
     rpc.blockNumber.mockRejectedValue(new Error("RPC unavailable"));
-    expect(await f.run()).toEqual({ status: "rejected", rejectionCode: "deployment-state-unavailable", failedRouteId: f.plan.deployments[0]!.deploymentKey });
+    expect(await f.run()).toEqual({ ...unavailable, failedRouteId: f.plan.deployments[0]!.deploymentKey });
   });
 
   it.each(["hash", "timestamp", "missing"])("rejects a changed %s on the pinned block recheck", async change => {
@@ -372,15 +384,15 @@ describe("reviewed economic supply observation", () => {
   it.each(["malformed", "oversized", "wrong decimals", "failed call"])("fails closed on %s EVM results", async failure => {
     const f = fixture();
     rpc.multicall.mockResolvedValue([{ label: "supply", success: failure !== "failed call", returnData: failure === "malformed" ? "0xzz" : failure === "oversized" ? `0x${"1".repeat(66)}` : word(100000000n) }, { label: "decimals", success: true, returnData: word(failure === "wrong decimals" ? 18n : 6n) }]);
-    expect(await f.run()).toEqual({ status: "rejected", rejectionCode: "deployment-state-unavailable", failedRouteId: f.plan.deployments[0]!.deploymentKey });
+    expect(await f.run()).toEqual({ ...unavailable, failedRouteId: f.plan.deployments[0]!.deploymentKey });
   });
 
   it("rejects unavailable safe heads, missing aggregate clocks and unreviewed assets", async () => {
     const f = fixture();
     rpc.blockNumber.mockResolvedValue(1);
-    expect(await f.run()).toMatchObject({ status: "rejected", rejectionCode: "deployment-state-unavailable" });
+    expect(await f.run()).toMatchObject(unavailable);
     f.fixedInput.aggregateCirculatingById.alpha!.observedAtSec = null;
-    expect(await f.run()).toEqual({ status: "rejected", rejectionCode: "packet-reconciliation-failed", failedRouteId: null });
+    expect(await f.run()).toEqual({ ...unreconciled, failedRouteId: null });
     expect(await observeReviewedEconomicDeploymentPartitionAttempt({ ...f, assetId: "unreviewed" })).toEqual({ status: "rejected", rejectionCode: "route-inventory-unavailable", failedRouteId: null });
   });
 
@@ -451,7 +463,7 @@ describe("reviewed economic supply observation", () => {
   it.each(["1e3", "-1", "0", "9".repeat(400)])("rejects invalid reviewed API amount %s", async amount => {
     const f = apiFixture();
     vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify(apiBody(amount))));
-    expect(await f.run()).toMatchObject({ status: "rejected", rejectionCode: "packet-reconciliation-failed" });
+    expect(await f.run()).toMatchObject(unreconciled);
   });
 
   it.each([undefined, CLOCK - 86400, CLOCK + 1])("rejects missing, stale or future API observation time %s", async time => {
@@ -492,7 +504,7 @@ describe("reviewed economic supply observation", () => {
     const f = apiFixture();
     const cancel = vi.fn(), response = new Response(new ReadableStream({ cancel }), { status: 503 });
     const text = vi.spyOn(response, "text"); vi.mocked(fetch).mockResolvedValue(response);
-    expect(await f.run()).toMatchObject({ status: "rejected", rejectionCode: "packet-reconciliation-failed" });
+    expect(await f.run()).toMatchObject(unreconciled);
     expect(cancel).toHaveBeenCalledOnce(); expect(text).not.toHaveBeenCalled();
   });
 
@@ -555,7 +567,7 @@ describe("reviewed economic supply observation", () => {
       { chainRpcs: f.chainRpcs, signal: undefined, minTimestampSec: freshnessClock - maxAgeSec });
     expect(result.status).toBe(verdict);
     if (verdict === "accepted") return;
-    expect(result).toEqual({ status: "rejected", rejectionCode: "deployment-state-unavailable",
+    expect(result).toEqual({ ...unavailable,
       failedRouteId: "anchor:ethereum:capture-freshness-window-insufficient" });
     expect(onDiagnostic.mock.calls).toEqual([[diagnosticFixture({ chainId: "ethereum",
       phase: "pinning", method: "capture-window", failurePredicate: "capture-freshness-window-insufficient",
@@ -595,7 +607,7 @@ describe("reviewed economic supply observation", () => {
       failure === "missing" ? null : calls[0]!.method === "eth_getCode" ?
         [failure === "code" ? "0x6001" : "0x6000", word(failure === "count" ? 2n : 1n)] :
         [word(0n), word(1000000n)]);
-    expect(await f.run()).toMatchObject({ status: "rejected", rejectionCode: "deployment-state-unavailable", failedRouteId: failure === "finalized head unavailable" ? f.plan.deployments[0]!.deploymentKey : "bridge" });
+    expect(await f.run()).toMatchObject({ ...unavailable, failedRouteId: failure === "finalized head unavailable" ? f.plan.deployments[0]!.deploymentKey : "bridge" });
   });
 
   it("admits an empty pending queue only after a successful authenticated zero-count read", async () => {
@@ -609,12 +621,12 @@ describe("reviewed economic supply observation", () => {
     expect(result.attribution.unattributedSupplyUsd).toBe(0);
     expect(result.attribution.inFlight[0]!.amount).toBe("0");
     rpc.batch.mockResolvedValue(null);
-    expect(await f.run()).toMatchObject({ status: "rejected", rejectionCode: "deployment-state-unavailable" });
+    expect(await f.run()).toMatchObject(unavailable);
   });
 
   it("does not turn escrow surplus into pending supply", async () => {
     const f = pendingFixture(0n), onDiagnostic = vi.fn();
-    expect(await observeReviewedEconomicDeploymentPartitionAttempt({ ...f, onDiagnostic })).toMatchObject({ status: "rejected", rejectionCode: "packet-reconciliation-failed" });
+    expect(await observeReviewedEconomicDeploymentPartitionAttempt({ ...f, onDiagnostic })).toMatchObject(unreconciled);
     expect(onDiagnostic).toHaveBeenCalledWith(expect.objectContaining({ failurePredicate: "escrow-represented-equals-backing", laneId: "bridge", hardEvidenceFailure: true, operands: { representedNumerator: "19000000", representedDenominator: "1000000", backingNumerator: "20000000", backingDenominator: "1000000", pendingNumerator: "0", pendingDenominator: "1000000" } }));
   });
 
@@ -647,7 +659,7 @@ describe("reviewed economic supply observation", () => {
       ? new Response("{}", { status: 503 })
       : new Response(JSON.stringify(apiBody("19000000"))));
     expect(await f.run()).toEqual({
-      status: "rejected", rejectionCode: "deployment-state-unavailable",
+      ...unavailable,
       failedRouteId: failure === "receipt" ? escrow.receiptDeploymentKeys[0] : escrow.id,
     });
   });
@@ -726,7 +738,7 @@ describe("reviewed economic supply observation", () => {
     const f = oftFixture();
     mockMissingFinalizedHead();
     expect(await f.run()).toEqual({
-      status: "rejected", rejectionCode: "deployment-state-unavailable", failedRouteId: f.plan.deployments[0]!.deploymentKey,
+      ...unavailable, failedRouteId: f.plan.deployments[0]!.deploymentKey,
     });
     expect(rpc.multicall).not.toHaveBeenCalled();
   });
@@ -755,7 +767,7 @@ describe("reviewed economic supply observation", () => {
       });
     });
     expect(await observeReviewedEconomicDeploymentPartitionAttempt({ ...f, onDiagnostic })).toEqual({
-      status: "rejected", rejectionCode: "deployment-state-unavailable", failedRouteId: "in-flight:bridge:history-incomplete",
+      ...unavailable, failedRouteId: "in-flight:bridge:history-incomplete",
     });
     expect(onDiagnostic.mock.calls.every(([diagnostic]) => !diagnostic.hardEvidenceFailure)).toBe(true);
     expect(rpc.multicall).toHaveBeenCalled();
@@ -766,7 +778,7 @@ describe("reviewed economic supply observation", () => {
     const f = oftFixture(liability), onDiagnostic = vi.fn(), onPhase = vi.fn();
     rpc.batch.mockResolvedValue(["0x6001"]);
     expect(await observeReviewedEconomicDeploymentPartitionAttempt({ ...f, onDiagnostic, onPhase })).toEqual({
-      status: "rejected", rejectionCode: "deployment-state-unavailable",
+      ...unavailable,
       failedRouteId: liability ? "in-flight:liability:runtime-mismatch" : "in-flight:bridge:runtime-mismatch",
     });
     const context = { observer: "layerzero-oft" as const, sourceId: "oft", chainId: "ethereum",
@@ -819,7 +831,7 @@ describe("reviewed economic supply observation", () => {
   it.each([false, true])("rejects an unavailable finalized CCIP head for liability=%s without assuming no pending messages", async liability => {
     const f = ccipFixture(liability);
     mockMissingFinalizedHead();
-    expect(await f.run()).toEqual({ status: "rejected", rejectionCode: "deployment-state-unavailable", failedRouteId: f.plan.deployments[0]!.deploymentKey });
+    expect(await f.run()).toEqual({ ...unavailable, failedRouteId: f.plan.deployments[0]!.deploymentKey });
     expect(rpc.multicall).not.toHaveBeenCalled();
   });
 
@@ -868,7 +880,7 @@ describe("reviewed economic supply observation", () => {
     f.fixedInput.chainCirculatingById.alpha!.ethereum!.current = 80;
     expect(await f.run()).toMatchObject({ status: "accepted", attribution: { unattributedSupplyUsd: 20 } });
     f.fixedInput.chainCirculatingById.alpha!.base = { ...f.fixedInput.chainCirculatingById.alpha!.ethereum!, current: 1 };
-    expect(await f.run()).toEqual({ status: "rejected", rejectionCode: "packet-reconciliation-failed", failedRouteId: "provider:base" });
+    expect(await f.run()).toEqual({ ...unreconciled, failedRouteId: "provider:base" });
   });
 
   it.each([["Ethereum", "ethereum"], ["Fraxtal", "fraxtal"]])("reconciles the provider label %s with canonical deployment identity", async (label, chainId) => {
@@ -882,14 +894,14 @@ describe("reviewed economic supply observation", () => {
       deployments: [expect.objectContaining({ chainId, currentSupplyUsd: 100 })],
     } });
     f.fixedInput.chainCirculatingById.alpha![label]!.current = 90;
-    expect(await f.run()).toEqual({ status: "rejected", rejectionCode: "packet-reconciliation-failed", failedRouteId: `provider:${label}` });
+    expect(await f.run()).toEqual({ ...unreconciled, failedRouteId: `provider:${label}` });
   });
   it("sums provider aliases before comparing their conserved economic allocation", async () => {
     const f = fixture(), template = { current: 60, circulatingPrevDay: 0, circulatingPrevWeek: 0, circulatingPrevMonth: 0 };
     f.fixedInput.chainCirculatingById = { alpha: { Ethereum: template, ethereum: { ...template, current: 40 } } };
     expect(await f.run()).toMatchObject({ status: "accepted", attribution: { deployments: [expect.objectContaining({ currentSupplyUsd: 100 })] } });
     f.fixedInput.chainCirculatingById.alpha!.ethereum!.current = 30;
-    expect(await f.run()).toMatchObject({ status: "rejected", rejectionCode: "packet-reconciliation-failed" });
+    expect(await f.run()).toMatchObject(unreconciled);
   });
 
   it("propagates cancellation instead of manufacturing a rejection packet", async () => {
@@ -911,7 +923,7 @@ describe("finalized Solana mint observations", () => {
     expect(await observeEconomicSolanaMint({ address: MINT, decimals: 6, clockSec: CLOCK, requireExactContextSlot: true })).toBeNull();
     const f = fixture(), row = f.plan.deployments[0]!;
     Object.assign(row, { deploymentKey: `solana:${MINT}`, chainId: "solana", address: MINT, read: { kind: "solana-mint", programOwner: OWNER } });
-    expect(await f.run()).toMatchObject({ status: "rejected", rejectionCode: "deployment-state-unavailable", failedRouteId: row.deploymentKey });
+    expect(await f.run()).toMatchObject({ ...unavailable, failedRouteId: row.deploymentKey });
   });
   it("includes the Solana read in the conserved reviewed partition", async () => {
     const f = fixture(); const row = f.plan.deployments[0]!;
@@ -1064,7 +1076,7 @@ describe("identity-bound non-EVM economic supply", () => {
   });
   it.each(["aptos", "ton"] as const)("rejects %s wrong metadata, missing chronology and decimals", async chainId => {
     for (const failure of ["identity", "pin", "timestamp", "decimals"]) {
-      expect(await nonEvmFixture(chainId, failure).run()).toMatchObject({ status: "rejected", rejectionCode: "deployment-state-unavailable" });
+      expect(await nonEvmFixture(chainId, failure).run()).toMatchObject(unavailable);
     }
   });
   it("rejects Move plan metadata and ledger-chain mismatches before observation", () => {
