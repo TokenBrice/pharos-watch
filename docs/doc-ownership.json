@@ -1585,6 +1585,17 @@
           "local": [{ "path": "docs/testing.md", "anchor": "test-corpus-budget" }]
         },
         {
+          "sources": ["scripts/ci/pharos-change-contract.ts"],
+          "local": [{ "path": "docs/process/agent-artifacts.md", "anchor": "local-hook-setup" }]
+        },
+        {
+          "sources": ["scripts/ci/check-doc-sync.ts", "scripts/ci/check-verified-doc-links.ts"],
+          "local": [
+            { "path": "docs/README.md", "anchor": "documentation-rules" },
+            { "path": "docs/testing.md", "anchor": "generated-artifact-failure-playbook" }
+          ]
+        },
+        {
           "sources": [".github/workflows/post-deploy-first-execution.yml", "scripts/ci/check-post-deploy-first-execution.ts"],
           "local": [{ "path": "docs/deployment-process.md", "anchor": "independent-production-monitors" }]
         },
@@ -1646,6 +1657,13 @@
         { "path": "docs/testing.md", "anchor": "smallest-adequate-check-per-area" }
       ],
       "reading": [
+        {
+          "sources": ["scripts/lib/doc-sync/**", "scripts/lib/doc-files.mts", "scripts/lib/doc-markdown.mts", "scripts/__tests__/doc-sync.test.ts", "scripts/__tests__/check-verified-doc-links.test.ts"],
+          "local": [
+            { "path": "docs/README.md", "anchor": "documentation-rules" },
+            { "path": "docs/testing.md", "anchor": "smallest-adequate-check-per-area" }
+          ]
+        },
         {
           "sources": ["assets/fonts/**", "scripts/maintenance/subset-fonts.mjs"],
           "local": ["docs/process/font-assets.md"]
@@ -1790,20 +1808,42 @@
         ".codex/**",
         ".omp/config.yml",
         "AGENTS.md",
+        "**/AGENTS.md",
+        ".github/workflows/AGENTS.md",
         "CLAUDE.md",
         "docs/process/agent-start-here.md",
         "docs/process/agent-artifacts.md",
+        "docs/process/architecture-appendix.md",
         "scripts/ci/pharos-change-contract.ts",
+        "scripts/lib/change-contract-*.ts",
         "scripts/lib/doc-ownership-registry.mts",
+        "scripts/maintenance/run-focused-checks.ts",
         "scripts/maintenance/setup-agent-hooks.ts",
         "scripts/maintenance/sync-agent-skills.mjs",
+        "scripts/__tests__/pharos-change-contract.test.ts",
+        "scripts/__tests__/doc-ownership-registry.test.ts",
+        "scripts/__tests__/sync-agent-skills.test.ts",
         "docs/doc-ownership.json"
       ],
       "docs": ["docs/process/agent-start-here.md", { "path": "docs/process/agent-artifacts.md", "anchor": "harness-configuration" }, { "path": "docs/process/agent-artifacts.md", "anchor": "agent-skills" }],
+      "reading": [
+        {
+          "sources": ["docs/process/architecture-appendix.md"],
+          "local": [{ "path": "docs/process/agent-artifacts.md", "anchor": "architectural-decisions" }]
+        },
+        {
+          "sources": ["*/**/AGENTS.md", ".github/workflows/AGENTS.md"],
+          "local": [{ "path": "docs/process/agent-start-here.md", "anchor": "1-before-touching-files" }]
+        },
+        {
+          "sources": ["scripts/lib/change-contract-hooks.ts", "scripts/maintenance/setup-agent-hooks.ts", ".claude/settings.json"],
+          "local": [{ "path": "docs/process/agent-artifacts.md", "anchor": "local-hook-setup" }, { "path": "docs/process/agent-artifacts.md", "anchor": "harness-configuration" }]
+        }
+      ],
       "checks": ["npm run check:agent-skills", "npx vitest run scripts/__tests__/pharos-change-contract.test.ts scripts/__tests__/doc-ownership-registry.test.ts scripts/__tests__/sync-agent-skills.test.ts"],
       "testOwnership": [
         {
-          "sources": ["docs/**", "AGENTS.md", "**/AGENTS.md", "CLAUDE.md"],
+          "sources": ["docs/**", "AGENTS.md", "**/AGENTS.md", ".github/workflows/AGENTS.md", "CLAUDE.md"],
           "tests": ["scripts/__tests__/pharos-change-contract.test.ts"]
         }
       ],
@@ -2154,9 +2194,9 @@
     }
   ],
   "skills": [
-    { "skill": "d1-migration-rollout", "sources": ["worker/migrations/**"] },
+    { "skill": "d1-migration-rollout", "sources": ["worker/migrations/**/!(AGENTS.md)"] },
     { "skill": "worker-cron-change", "sources": ["shared/lib/cron-jobs.ts", "shared/lib/scheduled-runner-registry.ts", "worker/wrangler.toml", "worker/wrangler.heavy.toml", "worker/src/handlers/scheduled.ts", "worker/src/lib/scheduled-slot-*.ts", "worker/src/lib/cron-lease-primitives.ts", "worker/src/handlers/scheduled/**", "worker/src/lib/cron-timeouts.ts"] },
-    { "skill": "safety-score-curation", "sources": ["shared/data/safety-score-v9/**"] },
+    { "skill": "safety-score-curation", "sources": ["shared/data/safety-score-v9/**/!(AGENTS.md)"] },
     { "skill": "stablecoin-addition-orchestrator", "sources": ["shared/data/stablecoins/canonical-order.json", "shared/data/stablecoins/listing-decisions.json"] },
     { "skill": "stablecoin-identity-contracts", "sources": ["shared/data/stablecoins/coins/**"] },
     { "skill": "pre-launch-update", "sources": ["shared/data/stablecoins/coins/**"] },
@@ -2172,9 +2212,18 @@
     { "skill": "yield-coverage-audit-drain", "sources": ["worker/src/lib/yield-config/**", "worker/src/cron/yield-coverage-audit/**", "shared/lib/yield-auto-lending.ts", "shared/lib/yield-source-risk-registry.ts", "shared/data/yield-source-risk-evidence.json"] },
     { "skill": "dependency-coverage-drain", "sources": ["docs/runbooks/artifacts/dependency-coverage-reviewed-ledger.json", "shared/data/coverage-dispositions/dependency-target-dispositions.ts", "scripts/maintenance/generate-dependency-coverage-audit.ts"] },
     { "skill": "review-registry-renewal", "sources": ["docs/runbooks/review-renewal.md", "scripts/maintenance/weekly-curation-digest.mjs", "worker/src/lib/reserve-feed-reviews.ts", "worker/src/lib/stablecoin-publication-reviews.ts", "worker/src/lib/supply-integrity.ts", "worker/src/lib/canary-checks-depeg.ts", "worker/src/cron/sync-stablecoins/chain-dropout-seed.ts", "worker/src/cron/dex-liquidity/orchestrator-drift.ts", "shared/lib/dex-deployment-coverage.ts"] },
-    { "skill": "pharos-ci-failure-triage", "sources": [".github/workflows/**"] },
+    { "skill": "pharos-ci-failure-triage", "sources": [".github/workflows/*.y*ml"] },
     { "skill": "ci-slim-pass", "sources": ["scripts/lib/pr-lanes.mts", ".ci/test-corpus-budget.json", "scripts/lib/nightly-test-tier.mts"] },
-    { "skill": "pharos-docs-sync-audit", "sources": ["docs/doc-ownership.json"] }
+    {
+      "skill": "pharos-docs-sync-audit",
+      "sources": [
+        "README.md", "docs/**/*.md", "docs/doc-ownership.json",
+        "**/AGENTS.md", ".github/workflows/AGENTS.md", "CLAUDE.md", ".codex/skills/**",
+        "scripts/ci/check-doc-sync.ts", "scripts/ci/check-verified-doc-links.ts", "scripts/lib/doc-sync/**",
+        "scripts/ci/pharos-change-contract.ts", "scripts/lib/change-contract-*.ts",
+        "scripts/lib/doc-ownership-registry.mts", "scripts/maintenance/sync-agent-skills.mjs"
+      ]
+    }
   ],
   "exclusions": [
     { "sources": ["shared/data/stablecoins/coins/.gitkeep"], "reason": "Directory sentinel only; read the stablecoin registry contract for real entries." },

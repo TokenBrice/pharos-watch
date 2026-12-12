@@ -14,7 +14,7 @@ Run after the monthly `yield-coverage-audit`, on a Yield Health coverage alert, 
 ## Mandatory Core
 
 1. Read routed yield docs and scoped instructions, then [Coverage Audit Queue](../../../docs/yield-intelligence-operations.md#coverage-audit-queue) for accounting, suppression, display caps and the accept/dismiss/intentional-gap/watch vocabulary.
-2. Take a read-only snapshot. Prefer the `yieldHealth.coverageAudit` projection from the status request in [Yield Health first checks](../../../docs/runbooks/yield-health.md#first-checks), or read the cache row from `worker/` with an already authenticated session:
+2. Take a read-only snapshot. Use `yieldHealth.coverageAudit` from [Yield Health first checks](../../../docs/runbooks/yield-health.md#first-checks) for initial triage only. For `reportedAt` and due adapter reviews, read the cached report from `worker/` with an already authenticated session:
 
    ```bash
    npx wrangler d1 execute stablecoin-db --remote --command "select key, value, updated_at from cache where key = 'yield-coverage-audit';"
@@ -22,7 +22,7 @@ Run after the monthly `yield-coverage-audit`, on a Yield Health coverage alert, 
 
    Keep production D1 inspection SELECT-only. If remote D1 is unavailable, use the latest fixture or prior run output and label it.
 3. Record the date, `reportedAt`, the full pre-cap `queueTotals` and their basis (never the bounded samples), `reviewDueAdapters` with its full count, and whether evidence is production, local or fixture-derived.
-4. If the queue and the due-review list are empty, report source, date and zero counts, then stop.
+4. Report a production zero and stop only when the current cached report shows both `queueTotals.totalItemCount` and `lifecycleReviewDueCount` equal to zero. Include the source and date. If either count is unavailable, report the gap.
 
 Hard stops:
 

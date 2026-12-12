@@ -143,9 +143,9 @@ function expectIntegrityObligations(contract: Pick<ChangeContract, "docs">, meth
 
 // Measured fixture ratchets are separate from advisory class ceilings.
 const ROUTE_FIXTURES = [
-  [DIRECTORY_TABLE, 25_292, 25_292], ["src/app/yield/page.tsx", 57_959, 57_959],
-  [DEX_ORCHESTRATOR, 40_699, 40_699], [YIELD_HISTORY, 83_167, 83_167], [SCORING_ENTRY, 66_803, 66_803], [CLASSIFICATION, 48_066, 48_066],
-  [SAFETY_MAP, 25_281, 31_627], [USDT_RECORD, 38_906, 38_906], [TELEGRAM_WEBHOOK, 45_512, 45_512], [TELEGRAM_MIGRATION, 29_495, 29_495],
+  [DIRECTORY_TABLE, 19_271, 19_271], ["src/app/yield/page.tsx", 53_014, 53_014],
+  [DEX_ORCHESTRATOR, 40_699, 40_699], [YIELD_HISTORY, 83_167, 83_167], [SCORING_ENTRY, 66_803, 66_803], [CLASSIFICATION, 46_638, 46_638],
+  [SAFETY_MAP, 23_092, 30_482], [USDT_RECORD, 35_104, 35_104], [TELEGRAM_WEBHOOK, 44_769, 44_769], [TELEGRAM_MIGRATION, 27_011, 27_011],
 ] as const;
 
 let readingSignatures: ReturnType<typeof enumerateReadingSignatures> | undefined;
@@ -897,6 +897,30 @@ describe("representative --file routing", () => {
     const contract = route("AGENTS.md");
     expect(contract.hardRules).toContain("Root AGENTS.md is the single authored instruction file; CLAUDE.md imports it.");
     expect(contract.warnings).toEqual([]);
+  });
+
+  it("routes guidance edits separately from the operations they describe", () => {
+    for (const file of [
+      "AGENTS.md", ".github/workflows/AGENTS.md", "worker/migrations/AGENTS.md", "shared/data/safety-score-v9/AGENTS.md",
+      "scripts/lib/change-contract-routing.ts", ".codex/skills/pharos-docs-sync-audit/SKILL.md",
+    ]) {
+      const guide = route(file);
+      expect(mappingIds(guide), file).toContain("agent-hooks-process");
+      expect(guide.skills, file).toEqual(["pharos-docs-sync-audit"]);
+    }
+    expectDocs(route("scripts/lib/change-contract-hooks.ts"), ["docs/process/agent-artifacts.md#local-hook-setup"]);
+    expect(classifyChangedFiles(["docs/process/d1-migrations.md", TELEGRAM_MIGRATION]).skills)
+      .toEqual(["d1-migration-rollout", "pharos-docs-sync-audit"]);
+  });
+
+  it("prioritizes documentation rules for doc checkers while retaining CI references", () => {
+    expectDocs(route("docs/process/architecture-appendix.md"), ["docs/process/agent-artifacts.md#architectural-decisions"]);
+    for (const file of ["scripts/ci/check-doc-sync.ts", "scripts/ci/check-verified-doc-links.ts"]) {
+      const check = route(file);
+      expectDocs(check, ["docs/README.md#documentation-rules", ...INTEGRITY_DOCS]);
+      expect(docKeys(check)).not.toContain(CI_PIPELINE_DOC);
+      expect(check.background).toContainEqual({ path: "docs/testing.md", anchor: "ci-pipeline" });
+    }
   });
 
   it.each([

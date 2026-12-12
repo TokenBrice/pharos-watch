@@ -25,7 +25,7 @@ npm run audit:dependency-reconcile -- --audit .tmp/dependency-coverage/audit.jso
 ```
 
 - The audit parser takes `--json --report <path>` only; `--format=json` and `--report=<path>` fail.
-- `--prod` signs a site-data session with `SITE_SESSION_SIGNING_KEY`; `--api-base <url>` instead sends `DEPENDENCY_COVERAGE_API_KEY`, falling back to `PHAROS_API_KEY`. Check names only, never values.
+- `--prod` signs a site-data session with `SITE_SESSION_SIGNING_KEY`; `--api-base <url>` instead sends `DEPENDENCY_COVERAGE_API_KEY`, falling back to `PHAROS_API_KEY` and then `SMOKE_API_KEY`. Check names only, never values.
 - Record access date, publication generation and timestamp, supply timestamp, report counts, and whether inputs are production, local or fixture-derived. Keep the runbook's three identities separate: a newer capture or checkout never renews a held publication, missing legacy provenance is unknown, and malformed provenance rejects the report.
 - If production is unavailable, label the local or fixture snapshot, leave production-only conclusions open, and never mutate production D1 or bypass admission guards.
 

@@ -29,7 +29,7 @@ Use the supported repository Node runtime (`>=24.16 <27`) with workspace depende
 node --import tsx .codex/skills/stablecoin-pulse-report/scripts/fetch-pulse-data.mjs --out agents/<YYYY-MM-DD>-pulse-report
 ```
 
-Read `<dir>/data/brief.md` end to end, then the data traps in editorial-rules.md. Before any research, list the candidate stories: the top gainers and losers by USD, material percentage movers, chain shifts, flagged single mints or burns (`large-mints.json`), unit-versus-price splits (`unit-moves.json`), and depegs. Resolve identity collisions (same ticker, different issuer) now.
+Read `<dir>/data/brief.md` and verify [headline and chart coverage](references/editorial-rules.md#data-authority) against the raw digest archive before using the figures. Before any research, list the candidate stories: the top gainers and losers by USD, material percentage movers, chain shifts, flagged single mints or burns (`large-mints.json`), unit-versus-price splits (`unit-moves.json`), and depegs. Resolve identity collisions and check each candidate against [Data Traps](references/editorial-rules.md#data-traps) before dispatching research.
 
 ### 2. Research in one parallel batch
 
