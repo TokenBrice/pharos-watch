@@ -30,7 +30,11 @@ import {
   SUPPLEMENTAL_SOURCE_FAMILY_KEYS,
 } from "./family-registry";
 import { getRankingStaleThresholdMs, readDefiLlamaBatchTimestamp } from "../../lib/yield-ranking-helpers";
-import { MORPHO_RATE_LIMIT_BACKOFF_REASON, MORPHO_RATE_LIMIT_CACHE_KEY } from "../../lib/morpho-rate-limit";
+import {
+  MORPHO_RATE_LIMIT_BACKOFF_REASON,
+  MORPHO_RATE_LIMIT_CACHE_KEY,
+  parseMorphoRateLimitBackoff,
+} from "../../lib/morpho-rate-limit";
 import {
   isNullableFiniteNumber,
   parseYieldSupplementalRunOutcomeDetailed,
@@ -587,6 +591,7 @@ export interface YieldSupplementalFamilyBackoff {
   reason: string;
   source: YieldSupplementalFamilyBackoffSource;
   recordedAtSec: number;
+  origin?: NonNullable<ReturnType<typeof parseMorphoRateLimitBackoff>>["origin"];
 }
 
 /**
@@ -631,6 +636,8 @@ export function parseYieldSupplementalFamilyBackoff(
   raw: string | null | undefined,
   nowSec: number,
 ): YieldSupplementalFamilyBackoff | null {
+  // Both producer and publisher must interpret the shared row exactly as reserves do.
+  if (family === "morpho") return parseMorphoRateLimitBackoff(raw, nowSec);
   if (!raw) return null;
   try {
     const parsed = JSON.parse(raw) as unknown;
