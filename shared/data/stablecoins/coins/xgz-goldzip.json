@@ -36,11 +36,11 @@
       },
       {
         "label": "GoldZip transparency and exact deployment",
-        "url": "https://goldzip.info/transparency/"
+        "url": "https://goldzip.io/transparency/"
       },
       {
         "label": "GoldZip legal terms, clauses 4.2-4.3",
-        "url": "https://goldzip.info/terms-conditions/"
+        "url": "https://goldzip.io/terms-conditions/"
       },
       {
         "label": "Ethereum block 26198051 (2026-10-15T12:55:59Z), 39,000 XGZ at 8 decimals",
@@ -48,17 +48,17 @@
       },
       {
         "label": "GoldZip holder-to-bar allocation snapshot, 5 October 2026",
-        "url": "https://goldzip.info/transparency/XGZ_Bar_Allocation_2026-10-05.csv"
+        "url": "https://goldzip.io/transparency/XGZ_Bar_Allocation_2026-10-05.csv"
       },
       {
         "label": "GoldZip issuer change and special exit, 15 October 2026",
-        "url": "https://goldzip.info/news/notice-change-of-issuer-special-redemption-option/"
+        "url": "https://goldzip.io/news/notice-change-of-issuer-special-redemption-option/"
       }
     ]
   },
   "proofOfReserves": {
     "type": "self-reported",
-    "url": "https://goldzip.info/transparency/",
+    "url": "https://goldzip.io/transparency/",
     "provider": "GoldZip issuer transparency publishes a 5 October 2026 holder-to-bar allocation CSV naming Horsemart Service Limited. Independent reserve reports remain coming soon; no named current attestor or independently signed reconciliation is available.",
     "attestorTier": "undisclosed",
     "cadence": "undisclosed"
@@ -69,11 +69,11 @@
   "links": [
     {
       "label": "Website",
-      "url": "https://goldzip.info/"
+      "url": "https://goldzip.io/"
     },
     {
       "label": "White paper",
-      "url": "https://goldzip.info/document/"
+      "url": "https://goldzip.io/document/"
     },
     {
       "label": "Ethereum deployment (block 23231220)",
@@ -81,7 +81,7 @@
     },
     {
       "label": "Transparency",
-      "url": "https://goldzip.info/transparency/"
+      "url": "https://goldzip.io/transparency/"
     },
     {
       "label": "Docs",
@@ -89,7 +89,7 @@
     },
     {
       "label": "Terms and Conditions",
-      "url": "https://goldzip.info/terms-conditions/"
+      "url": "https://goldzip.io/terms-conditions/"
     },
     {
       "label": "Smart contract and audit documentation",
@@ -113,11 +113,11 @@
       "sources": [
         {
           "label": "GoldZip: terms",
-          "url": "https://goldzip.info/terms-conditions/"
+          "url": "https://goldzip.io/terms-conditions/"
         },
         {
           "label": "GoldZip: issuer change",
-          "url": "https://goldzip.info/news/notice-change-of-issuer-special-redemption-option"
+          "url": "https://goldzip.io/news/notice-change-of-issuer-special-redemption-option"
         }
       ]
     },
@@ -129,7 +129,7 @@
       "sources": [
         {
           "label": "GoldZip: transparency",
-          "url": "https://goldzip.info/transparency/"
+          "url": "https://goldzip.io/transparency/"
         }
       ]
     },
@@ -142,7 +142,7 @@
       "sources": [
         {
           "label": "GoldZip: issuer change",
-          "url": "https://goldzip.info/news/notice-change-of-issuer-special-redemption-option"
+          "url": "https://goldzip.io/news/notice-change-of-issuer-special-redemption-option"
         }
       ]
     }

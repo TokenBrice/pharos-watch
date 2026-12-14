@@ -25,7 +25,7 @@
     "sources": [
       {
         "label": "GoldZip issuer-claimed HKGX group affiliation",
-        "url": "https://goldzip.info/"
+        "url": "https://goldzip.io/"
       },
       {
         "label": "GoldZip physical gold claim",
@@ -33,15 +33,15 @@
       },
       {
         "label": "GoldZip issuer allocation and independent-report gap",
-        "url": "https://goldzip.info/transparency/"
+        "url": "https://goldzip.io/transparency/"
       },
       {
         "label": "GoldZip terms clauses 4.2-4.3, 5 and 10",
-        "url": "https://goldzip.info/terms-conditions/"
+        "url": "https://goldzip.io/terms-conditions/"
       },
       {
         "label": "GoldZip primary legal terms component",
-        "url": "https://goldzip.info/_next/static/chunks/7dfbe8943ba12d7c.js"
+        "url": "https://goldzip.io/_next/static/chunks/7dfbe8943ba12d7c.js"
       },
       {
         "label": "HKGX identifies GoldZip Company Limited as its BVI issuing subsidiary, retrieved 2026-11-06",
@@ -49,11 +49,11 @@
       },
       {
         "label": "GoldZip 5 October 2026 holder-to-bar allocation snapshot",
-        "url": "https://goldzip.info/transparency/XGZ_Bar_Allocation_2026-10-05.csv"
+        "url": "https://goldzip.io/transparency/XGZ_Bar_Allocation_2026-10-05.csv"
       },
       {
         "label": "GoldZip issuer-change notice dated 15 October 2026, retrieved 20 October 2026",
-        "url": "https://goldzip.info/news/notice-change-of-issuer-special-redemption-option/"
+        "url": "https://goldzip.io/news/notice-change-of-issuer-special-redemption-option/"
       },
       {
         "label": "Ethereum block 26297907 (2026-10-29T10:49:59Z), XGZ holder balance and mint/burn Transfer census from block 23231220",
@@ -96,19 +96,19 @@
       },
       {
         "label": "GoldZip issuer allocation and independent-report gap",
-        "url": "https://goldzip.info/transparency/"
+        "url": "https://goldzip.io/transparency/"
       },
       {
         "label": "GoldZip primary terms clauses 4.2-4.3 deny proprietary bar interests before collection",
-        "url": "https://goldzip.info/_next/static/chunks/7dfbe8943ba12d7c.js"
+        "url": "https://goldzip.io/_next/static/chunks/7dfbe8943ba12d7c.js"
       },
       {
         "label": "GoldZip 5 October 2026 allocation CSV names Horsemart Service Limited",
-        "url": "https://goldzip.info/transparency/XGZ_Bar_Allocation_2026-10-05.csv"
+        "url": "https://goldzip.io/transparency/XGZ_Bar_Allocation_2026-10-05.csv"
       },
       {
         "label": "GoldZip current BVI terms, retrieved 20 October 2026; no proprietary bar interest before collection",
-        "url": "https://goldzip.info/terms-conditions/"
+        "url": "https://goldzip.io/terms-conditions/"
       }
     ],
     "uncertainty": "The issuer's 5 October 2026 allocation CSV names Horsemart Service Limited for all 39 bar serials and Heraeus as brand; provider shares beyond that snapshot are unverified. The mapping does not confer title: terms deny token-holder proprietary interest before collection. Independent physical inventory assurance, reserve-account segregation, insolvency protection, rehypothecation restrictions and independently signed reserve-liability reconciliation remain unavailable.",

@@ -25651,11 +25651,11 @@
         },
         {
           "label": "GoldZip current supply and issuer claim",
-          "url": "https://goldzip.info/"
+          "url": "https://goldzip.io/"
         },
         {
           "label": "GoldZip issuer allocation and independent-report gap",
-          "url": "https://goldzip.info/transparency/"
+          "url": "https://goldzip.io/transparency/"
         },
         {
           "label": "GoldZip Ethereum proxy",
@@ -25671,7 +25671,7 @@
         },
         {
           "label": "GoldZip legal terms deny holder proprietary interests in bars, clauses 4.2-4.3",
-          "url": "https://goldzip.info/_next/static/chunks/7dfbe8943ba12d7c.js"
+          "url": "https://goldzip.io/_next/static/chunks/7dfbe8943ba12d7c.js"
         },
         {
           "label": "HKGX exact Singapore token issuer",
@@ -25683,19 +25683,19 @@
         },
         {
           "label": "GoldZip 5 October 2026 holder-to-bar allocation",
-          "url": "https://goldzip.info/transparency/XGZ_Bar_Allocation_2026-10-05.csv"
+          "url": "https://goldzip.io/transparency/XGZ_Bar_Allocation_2026-10-05.csv"
         },
         {
           "label": "GoldZip current ordinary redemption Rules, retrieved 2026-10-20; source heading has unfilled 2026 date",
-          "url": "https://goldzip.info/goldzip-rules/"
+          "url": "https://goldzip.io/goldzip-rules/"
         },
         {
           "label": "GoldZip issuer change and special exit, 15 October 2026",
-          "url": "https://goldzip.info/news/notice-change-of-issuer-special-redemption-option/"
+          "url": "https://goldzip.io/news/notice-change-of-issuer-special-redemption-option/"
         },
         {
           "label": "GoldZip current BVI terms, retrieved 2026-10-20",
-          "url": "https://goldzip.info/terms-conditions/"
+          "url": "https://goldzip.io/terms-conditions/"
         }
       ],
       "metrics": {},
@@ -25706,12 +25706,12 @@
         "custodyContinuity": {
           "applicability": "unavailable",
           "rationale": "The 5 October 2026 issuer allocation CSV names Horsemart Service Limited for all 39 bar serials. Replacement safeguards, account segregation and insolvency protection remain undisclosed. Terms deny holders proprietary interests before collection; naming a vault does not establish custody continuity.",
-          "sourceUrl": "https://goldzip.info/transparency/"
+          "sourceUrl": "https://goldzip.io/transparency/"
         },
         "assuranceAndReconciliation": {
           "applicability": "unavailable",
           "rationale": "The issuer publishes a dated holder-to-bar allocation CSV, but independent report downloads remain coming soon. No current independently signed report with attestor, period, publication date and physical-reserve-to-token reconciliation is retrievable.",
-          "sourceUrl": "https://goldzip.info/transparency/"
+          "sourceUrl": "https://goldzip.io/transparency/"
         },
         "physicalRedemption": {
           "quality": "limited"

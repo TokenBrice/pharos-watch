@@ -20,7 +20,7 @@
         },
         {
           "label": "GoldZip terms: gold-bar redemption and no cash-value claim",
-          "url": "https://goldzip.info/terms-conditions/",
+          "url": "https://goldzip.io/terms-conditions/",
           "sourceKind": "issuer-disclosure",
           "accessedAt": "2026-10-15"
         }
@@ -54,19 +54,19 @@
       },
       {
         "label": "GoldZip product and Singapore operator disclosure",
-        "url": "https://goldzip.info/",
+        "url": "https://goldzip.io/",
         "sourceKind": "issuer-disclosure",
         "accessedAt": "2026-10-15"
       },
       {
         "label": "GoldZip terms: BVI issuer as default Operator and physical redemption",
-        "url": "https://goldzip.info/terms-conditions/",
+        "url": "https://goldzip.io/terms-conditions/",
         "sourceKind": "issuer-disclosure",
         "accessedAt": "2026-10-29"
       },
       {
         "label": "GoldZip terms document component: BVI issuer as default Operator and clauses 4.1-4.4 physical redemption",
-        "url": "https://goldzip.info/_next/static/chunks/7dfbe8943ba12d7c.js",
+        "url": "https://goldzip.io/_next/static/chunks/7dfbe8943ba12d7c.js",
         "sourceKind": "issuer-disclosure",
         "accessedAt": "2026-10-29"
       },
@@ -92,7 +92,7 @@
       },
       {
         "label": "GoldZip issuer change and additional special exit, 15 October 2026",
-        "url": "https://goldzip.info/news/notice-change-of-issuer-special-redemption-option/",
+        "url": "https://goldzip.io/news/notice-change-of-issuer-special-redemption-option/",
         "sourceKind": "issuer-disclosure",
         "accessedAt": "2026-10-15",
         "sourceDate": "2026-10-15"

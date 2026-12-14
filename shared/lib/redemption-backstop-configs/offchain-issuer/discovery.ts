@@ -119,16 +119,16 @@ export const DISCOVERY_OFFCHAIN_ISSUER_CONFIGS: Record<string, RedemptionBacksto
       rationale: "Current Rules establish the one-bar lot, appointment-only Horsemart collection in Hong Kong and a 0.25% redemption fee consistent with the special-exit notice. They do not establish measured delivery throughput, an unconditional completion deadline or executable physical-to-USD proceeds. All-in transport/assay/sale costs remain unresolved. The additional time-limited USDT exit has issuer-determined valuation and conditional settlement after the objection deadline; it does not establish current same-notional 72-hour capacity or replace the ordinary physical route.",
       reviewedAt: "2026-10-20",
       docs: [
-        sourceRef("GoldZip current ordinary redemption Rules, retrieved 2026-10-20", "https://goldzip.info/goldzip-rules/", ["route", "access", "fees", "settlement"]),
-        sourceRef("GoldZip issuer change and additional special exit, 15 October 2026", "https://goldzip.info/news/notice-change-of-issuer-special-redemption-option/", ["route", "access", "fees", "settlement"]),
+        sourceRef("GoldZip current ordinary redemption Rules, retrieved 2026-10-20", "https://goldzip.io/goldzip-rules/", ["route", "access", "fees", "settlement"]),
+        sourceRef("GoldZip issuer change and additional special exit, 15 October 2026", "https://goldzip.io/news/notice-change-of-issuer-special-redemption-option/", ["route", "access", "fees", "settlement"]),
       ],
     },
     docs: [
       sourceRef("GoldZip physical claim and redemption", "https://web.archive.org/web/20260306052812/https://goldzip.info/GZ_UPDATED_LITEPAPER_03.11.pdf", ["route", "access"]),
-      sourceRef("GoldZip bar lot and physical redemption", "https://goldzip.info/", ["route", "access"]),
-      sourceRef("GoldZip current terms, clauses 4-6: eligibility, no bar ownership and operator-set exchange rate", "https://goldzip.info/terms-conditions/", ["route", "access"]),
-      sourceRef("GoldZip current ordinary redemption Rules, retrieved 2026-10-20", "https://goldzip.info/goldzip-rules/", ["route", "access", "fees", "settlement"]),
-      sourceRef("GoldZip issuer change and additional special exit, 15 October 2026", "https://goldzip.info/news/notice-change-of-issuer-special-redemption-option/", ["route", "access", "fees", "settlement"]),
+      sourceRef("GoldZip bar lot and physical redemption", "https://goldzip.io/", ["route", "access"]),
+      sourceRef("GoldZip current terms, clauses 4-6: eligibility, no bar ownership and operator-set exchange rate", "https://goldzip.io/terms-conditions/", ["route", "access"]),
+      sourceRef("GoldZip current ordinary redemption Rules, retrieved 2026-10-20", "https://goldzip.io/goldzip-rules/", ["route", "access", "fees", "settlement"]),
+      sourceRef("GoldZip issuer change and additional special exit, 15 October 2026", "https://goldzip.io/news/notice-change-of-issuer-special-redemption-option/", ["route", "access", "fees", "settlement"]),
     ],
     notes: [
       "Ordinary eligibility: platform onboarding and ongoing AML/KYC compliance. Current BVI terms retrieved 2026-10-20 name GoldZip Company Limited (2056034) as issuer and default operator unless an operator is appointed; the former Singapore administrator and Hong Kong-resident exclusion are no longer present in those terms. No permissionless access or universal jurisdiction eligibility is inferred.",
