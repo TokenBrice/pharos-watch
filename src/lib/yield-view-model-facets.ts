@@ -8,6 +8,7 @@ import {
 import { formatTvlOption } from "@/lib/yield-view-model-helpers";
 import type {
   YieldCohortPercentile,
+  YieldConsolidatedVariant,
   YieldRowFacet,
   YieldViewModelOptions,
   YieldViewModelRow,
@@ -76,6 +77,154 @@ function getSourcePosture(row: YieldWorkbenchRanking, sourceDepthLens: YieldSour
 }
 
 const LINKED_VARIANT_SOURCE_PREFIX = "linked-variant:";
+const AGGREGATOR_DOMAINS = new Set(["defillama.com", "llama.fi"]);
+const SAVINGS_PASSTHROUGH_APY_TOLERANCE_PP = 0.5;
+const SAME_VENUE_VARIANT_APY_TOLERANCE_PP = 0.25;
+const MIN_SOURCE_LABEL_MATCH_LENGTH = 8;
+
+export interface ConsolidatedYieldRow {
+  row: YieldWorkbenchRanking;
+  consolidatedVariants: readonly YieldConsolidatedVariant[];
+}
+
+function extractLinkedVariantChildId(sourceKey: string | null | undefined): string | null {
+  if (!sourceKey?.startsWith(LINKED_VARIANT_SOURCE_PREFIX)) return null;
+  const childId = sourceKey.slice(LINKED_VARIANT_SOURCE_PREFIX.length).split(":", 1)[0];
+  return childId || null;
+}
+
+function extractRegistrableDomain(url: string | null | undefined): string | null {
+  if (!url) return null;
+  try {
+    const host = new URL(url).hostname.toLowerCase().replace(/^www\./, "");
+    const parts = host.split(".").filter(Boolean);
+    const domain = parts.length >= 2 ? parts.slice(-2).join(".") : host;
+    if (!domain || AGGREGATOR_DOMAINS.has(domain)) return null;
+    return domain;
+  } catch {
+    return null;
+  }
+}
+
+function sharesYieldVenue(parent: YieldWorkbenchRanking, child: YieldWorkbenchRanking): boolean {
+  const parentDomain = extractRegistrableDomain(parent.yieldSourceUrl);
+  const childDomain = extractRegistrableDomain(child.yieldSourceUrl);
+  if (parentDomain && childDomain) return parentDomain === childDomain;
+
+  const parentSource = parent.yieldSource.trim().toLowerCase();
+  const childSource = child.yieldSource.trim().toLowerCase();
+  return (
+    parentSource.length >= MIN_SOURCE_LABEL_MATCH_LENGTH &&
+    childSource.length >= MIN_SOURCE_LABEL_MATCH_LENGTH &&
+    (childSource.includes(parentSource) || parentSource.includes(childSource))
+  );
+}
+
+function hasMatchingApy30d(
+  parent: YieldWorkbenchRanking,
+  child: YieldWorkbenchRanking,
+  tolerancePp: number,
+): boolean {
+  return (
+    Number.isFinite(parent.apy30d) &&
+    Number.isFinite(child.apy30d) &&
+    Math.abs(parent.apy30d - child.apy30d) <= tolerancePp
+  );
+}
+
+/**
+ * Consolidates tracked `variantOf` child rows into their parent coin row on
+ * leaderboard surfaces when the parent row already represents the same yield
+ * source:
+ * 1. Direct `linked-variant:<childId>:…` projection on the parent.
+ * 2. Sibling `savings-passthrough` variant sharing the same issuer venue and
+ *    savings rate as a `savings-passthrough` linked-variant already selected by
+ *    the parent (e.g. srUSD alongside rUSD's wsrUSD selection).
+ * 3. Non-linked same-venue match where the parent already publishes the same
+ *    yield venue and 30d APY (e.g. ZCHF's Frankencoin Savings + svZCHF, USDO +
+ *    cUSDO, or an unambiguous 1:1 vault match like EURCV + steakEURCV).
+ */
+export function consolidateYieldVariantRows(
+  rows: readonly YieldWorkbenchRanking[],
+): ConsolidatedYieldRow[] {
+  const rowsById = new Map<string, YieldWorkbenchRanking>();
+  for (const row of rows) {
+    if (!rowsById.has(row.id)) rowsById.set(row.id, row);
+  }
+
+  // Count ranked variants per (parentId, domain) so non-savings strategy vaults
+  // only consolidate on a non-linked parent match when the venue is unambiguous.
+  const variantCountByParentDomain = new Map<string, number>();
+  for (const row of rows) {
+    const meta = TRACKED_META_BY_ID.get(row.id);
+    if (!meta?.variantOf) continue;
+    const domain = extractRegistrableDomain(row.yieldSourceUrl);
+    if (!domain) continue;
+    const key = `${meta.variantOf}::${domain}`;
+    variantCountByParentDomain.set(key, (variantCountByParentDomain.get(key) ?? 0) + 1);
+  }
+
+  const consolidatedChildIds = new Set<string>();
+  const variantsByParentId = new Map<string, YieldConsolidatedVariant[]>();
+
+  for (const child of rows) {
+    const childMeta = TRACKED_META_BY_ID.get(child.id);
+    if (!childMeta?.variantOf) continue;
+    const parent = rowsById.get(childMeta.variantOf);
+    if (!parent || parent.id === child.id) continue;
+
+    const parentLinkedChildId = extractLinkedVariantChildId(parent.provenance?.sourceKey);
+    let matchesParentSource = false;
+
+    if (parentLinkedChildId === child.id) {
+      matchesParentSource = true;
+    } else if (childMeta.variantKind === "savings-passthrough") {
+      if (parentLinkedChildId !== null) {
+        const linkedSiblingMeta = TRACKED_META_BY_ID.get(parentLinkedChildId);
+        if (
+          linkedSiblingMeta?.variantOf === parent.id &&
+          linkedSiblingMeta.variantKind === "savings-passthrough" &&
+          sharesYieldVenue(parent, child) &&
+          hasMatchingApy30d(parent, child, SAVINGS_PASSTHROUGH_APY_TOLERANCE_PP)
+        ) {
+          matchesParentSource = true;
+        }
+      } else if (
+        sharesYieldVenue(parent, child) &&
+        hasMatchingApy30d(parent, child, SAVINGS_PASSTHROUGH_APY_TOLERANCE_PP)
+      ) {
+        matchesParentSource = true;
+      }
+    } else if (parentLinkedChildId === null) {
+      const parentDomain = extractRegistrableDomain(parent.yieldSourceUrl);
+      const childDomain = extractRegistrableDomain(child.yieldSourceUrl);
+      const isSoleVariantOnDomain =
+        parentDomain !== null &&
+        parentDomain === childDomain &&
+        variantCountByParentDomain.get(`${parent.id}::${parentDomain}`) === 1;
+      if (
+        isSoleVariantOnDomain &&
+        hasMatchingApy30d(parent, child, SAME_VENUE_VARIANT_APY_TOLERANCE_PP)
+      ) {
+        matchesParentSource = true;
+      }
+    }
+
+    if (!matchesParentSource) continue;
+    consolidatedChildIds.add(child.id);
+    const list = variantsByParentId.get(parent.id);
+    const variant: YieldConsolidatedVariant = { id: child.id, symbol: child.symbol, name: child.name };
+    if (list) list.push(variant);
+    else variantsByParentId.set(parent.id, [variant]);
+  }
+
+  return rows
+    .filter((row) => !consolidatedChildIds.has(row.id))
+    .map((row) => ({
+      row,
+      consolidatedVariants: variantsByParentId.get(row.id) ?? [],
+    }));
+}
 
 /**
  * Every state but a DEWS band keeps a row out of "Best-paid risk in view" and
@@ -89,27 +238,37 @@ export function isYieldBlockingCoinState(state: CoinState): boolean {
 /**
  * A yield row's exceptional states (`resolveCoinStates` via `useCoinStates`):
  * its own coin's, plus every state but a DEWS band or pre-launch of the
- * tracked variant its selected source deposits into (`linked-variant:<venueId>:…`),
- * carrying that venue's symbol (`venue`). Highest precedence first, one state per kind.
+ * tracked variant its selected source deposits into (`linked-variant:<venueId>:…`)
+ * or any same-source variant consolidated under it, carrying that venue's
+ * symbol (`venue`). Highest precedence first, one state per kind.
  */
 function resolveYieldRowCoinStates(
   row: Pick<YieldWorkbenchRanking, "id" | "provenance">,
   statesById: ReadonlyMap<string, readonly CoinState[]> | null | undefined,
+  consolidatedVariants: readonly YieldConsolidatedVariant[] = [],
 ): readonly CoinState[] {
   if (!statesById) return [];
   const own = statesById.get(row.id) ?? [];
-  const sourceKey = row.provenance?.sourceKey;
-  const venueId = sourceKey?.startsWith(LINKED_VARIANT_SOURCE_PREFIX)
-    ? sourceKey.slice(LINKED_VARIANT_SOURCE_PREFIX.length).split(":", 1)[0]
-    : null;
-  if (!venueId || venueId === row.id) return own;
-  const venueSymbol = TRACKED_META_BY_ID.get(venueId)?.symbol ?? venueId;
-  const ownKinds = new Set(own.map((state) => state.kind));
-  const venue = (statesById.get(venueId) ?? [])
-    .filter((state) => state.kind !== "dews" && state.kind !== "pre-launch" && !ownKinds.has(state.kind))
-    .map((state): CoinState => ({ ...state, venue: venueSymbol }));
-  if (venue.length === 0) return own;
-  return [...own, ...venue].sort(
+  const venueIds = new Set<string>();
+  const linkedVenueId = extractLinkedVariantChildId(row.provenance?.sourceKey);
+  if (linkedVenueId && linkedVenueId !== row.id) venueIds.add(linkedVenueId);
+  for (const variant of consolidatedVariants) {
+    if (variant.id !== row.id) venueIds.add(variant.id);
+  }
+  if (venueIds.size === 0) return own;
+
+  const seenKinds = new Set(own.map((state) => state.kind));
+  const venueStates: CoinState[] = [];
+  for (const venueId of venueIds) {
+    const venueSymbol = TRACKED_META_BY_ID.get(venueId)?.symbol ?? venueId;
+    for (const state of statesById.get(venueId) ?? []) {
+      if (state.kind === "dews" || state.kind === "pre-launch" || seenKinds.has(state.kind)) continue;
+      seenKinds.add(state.kind);
+      venueStates.push({ ...state, venue: venueSymbol });
+    }
+  }
+  if (venueStates.length === 0) return own;
+  return [...own, ...venueStates].sort(
     (left, right) => COIN_STATE_KIND_VALUES.indexOf(left.kind) - COIN_STATE_KIND_VALUES.indexOf(right.kind),
   );
 }
@@ -118,11 +277,12 @@ function buildYieldRowFacet(
   row: YieldWorkbenchRanking,
   watchlistIds: ReadonlySet<string> | null,
   statesById: ReadonlyMap<string, readonly CoinState[]> | null,
+  consolidatedVariants: readonly YieldConsolidatedVariant[] = [],
 ): YieldRowFacet {
   const sourceDepthLens = getSourceDepthLens(row);
   const inWatchlist = watchlistIds?.has(row.id) ?? false;
   const sourceChanged = row.provenance?.sourceSwitch === true;
-  const coinStates = resolveYieldRowCoinStates(row, statesById);
+  const coinStates = resolveYieldRowCoinStates(row, statesById, consolidatedVariants);
   const meta = TRACKED_META_BY_ID.get(row.id);
   const isTokenizedFund = isTokenizedFundListingClass(meta?.listingClass);
   // A blocking coin or venue state is a warning too, so every warnings-hidden
@@ -145,15 +305,18 @@ function buildYieldRowFacet(
     inWatchlist,
     needsWatchlistAttention: inWatchlist && (hasWarning || sourceChanged),
     coinStates,
+    consolidatedVariants,
   };
 }
 
 export function buildYieldRowFacets(
-  rows: readonly YieldWorkbenchRanking[],
+  entries: readonly ConsolidatedYieldRow[],
   watchlistIds: ReadonlySet<string> | null,
   statesById: ReadonlyMap<string, readonly CoinState[]> | null = null,
 ): YieldRowFacet[] {
-  return rows.map((row) => buildYieldRowFacet(row, watchlistIds, statesById));
+  return entries.map(({ row, consolidatedVariants }) =>
+    buildYieldRowFacet(row, watchlistIds, statesById, consolidatedVariants),
+  );
 }
 
 function countPegs(facets: readonly YieldRowFacet[]): Map<PegCurrency, number> {
@@ -466,5 +629,6 @@ export function rankYieldRows(
       sourcePosture: facet.sourcePosture,
       cohortPercentile: computeRowCohortPercentile(facet.row, cohortIndex),
       coinStates: facet.coinStates,
+      ...(facet.consolidatedVariants.length > 0 ? { consolidatedVariants: facet.consolidatedVariants } : {}),
     }));
 }
