@@ -193,7 +193,7 @@ export const REVIEWED_LIVE_RESERVE_SOURCE_NOTES: Record<string, LiveReserveSourc
     note: "Require dated measured KGS reserves/bank evidence and complete matching circulating liabilities. BNB/Tron supply observes tokens only; it cannot independently verify custodial bank deposits.",
   },
   "xgz-goldzip": {
-    sourceUrl: "https://goldzip.info/transparency/",
+    sourceUrl: "https://goldzip.io/transparency/",
     sourceQuality: "weak-proof",
     expectedAdapterFamily: "reviewed bullion inventory assurance or proof-of-reserve reader",
     freshnessEvidence: "Reviewed 2026-10-15: issuer CSV dated 2026-10-05 maps 39,000 XGZ to 39 Heraeus 1 kg bars at Horsemart Service Limited; independent reserve report downloads remain coming soon.",

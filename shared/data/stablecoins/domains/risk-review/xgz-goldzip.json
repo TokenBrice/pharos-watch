@@ -43,11 +43,11 @@
       },
       {
         "label": "GoldZip primary legal terms: Exchange Rate definition and clause 6.1.2",
-        "url": "https://goldzip.info/_next/static/chunks/7dfbe8943ba12d7c.js"
+        "url": "https://goldzip.io/_next/static/chunks/7dfbe8943ba12d7c.js"
       },
       {
         "label": "GoldZip special exit valuation discretion and confidential pricing methodology",
-        "url": "https://goldzip.info/news/notice-change-of-issuer-special-redemption-option/"
+        "url": "https://goldzip.io/news/notice-change-of-issuer-special-redemption-option/"
       }
     ],
     "branchApplicability": {
@@ -57,7 +57,7 @@
       "rationale": "Operator discretion governs ordinary token-to-bar pricing and the issuer determines special-exit USDT valuation. These are top-level redemption-pricing powers without borrower, collateral-price or liquidation branches.",
       "sources": [{
         "label": "GoldZip primary legal terms: Operator-set Exchange Rate",
-        "url": "https://goldzip.info/_next/static/chunks/7dfbe8943ba12d7c.js"
+        "url": "https://goldzip.io/_next/static/chunks/7dfbe8943ba12d7c.js"
       }]
     },
     "paths": [{
@@ -73,7 +73,7 @@
         "rationale": "The canonical Ethereum token's physical exit uses an Operator-set token-to-bar Exchange Rate under clauses 1.1 and 6.1.2; quantity-only on-chain accounting does not remove that off-chain pricing authority.",
         "sources": [{
           "label": "GoldZip primary legal terms: Exchange Rate definition and clause 6.1.2",
-          "url": "https://goldzip.info/_next/static/chunks/7dfbe8943ba12d7c.js"
+          "url": "https://goldzip.io/_next/static/chunks/7dfbe8943ba12d7c.js"
         }]
       }
     }]
