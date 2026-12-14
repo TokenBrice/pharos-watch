@@ -15,12 +15,23 @@ export function formatTvlOption(value: number): string {
   return `$${value.toLocaleString()}+`;
 }
 
-export function matchesYieldSearch(row: { symbol: string; name: string }, query: string): boolean {
+export function matchesYieldSearch(
+  row: { symbol: string; name: string },
+  query: string,
+  consolidatedVariants?: readonly { symbol: string; name: string }[],
+): boolean {
   const normalized = query.trim().toLowerCase();
-  return (
-    normalized.length === 0 ||
+  if (normalized.length === 0) return true;
+  if (
     row.symbol.toLowerCase().includes(normalized) ||
     row.name.toLowerCase().includes(normalized)
+  ) {
+    return true;
+  }
+  return (consolidatedVariants ?? []).some(
+    (variant) =>
+      variant.symbol.toLowerCase().includes(normalized) ||
+      variant.name.toLowerCase().includes(normalized),
   );
 }
 

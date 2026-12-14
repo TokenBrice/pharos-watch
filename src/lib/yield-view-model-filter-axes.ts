@@ -184,7 +184,7 @@ export const YIELD_FILTER_AXIS_REGISTRY: readonly YieldFilterAxisDescriptor[] = 
   {
     key: "q",
     isActive: (filters) => filters.q !== DEFAULT_FILTERS.q,
-    matches: (facet, filters) => matchesYieldSearch(facet.row, filters.q),
+    matches: (facet, filters) => matchesYieldSearch(facet.row, filters.q, facet.consolidatedVariants),
     describeRelax: (filters) => `Clear search "${filters.q}"`,
     relaxTargetValue: null,
   },

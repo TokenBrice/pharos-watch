@@ -2,6 +2,7 @@ import {
   buildYieldCohortIndex,
   buildYieldOptions,
   buildYieldRowFacets,
+  consolidateYieldVariantRows,
   getYieldComparisonLabel,
   isYieldBlockingCoinState,
   rankYieldRows,
@@ -48,7 +49,8 @@ export function prepareYieldUniverse(
   watchlistIds: ReadonlySet<string> | null,
   coinStatesById: ReadonlyMap<string, readonly CoinState[]> | null = null,
 ): PreparedYieldUniverse {
-  const rowFacets = buildYieldRowFacets(rows, watchlistIds, coinStatesById);
+  const consolidated = consolidateYieldVariantRows(rows);
+  const rowFacets = buildYieldRowFacets(consolidated, watchlistIds, coinStatesById);
   const tokenizedFundCount = rowFacets.reduce((sum, facet) => sum + (facet.isTokenizedFund ? 1 : 0), 0);
   const nonFundFacets = tokenizedFundCount > 0 ? rowFacets.filter((facet) => !facet.isTokenizedFund) : rowFacets;
   const options = buildYieldOptions(rowFacets, tokenizedFundCount);
@@ -58,7 +60,7 @@ export function prepareYieldUniverse(
     options,
     nonFundOptions,
     nonFundRowCount: nonFundFacets.length,
-    cohortIndex: buildYieldCohortIndex(rows),
+    cohortIndex: buildYieldCohortIndex(consolidated.map((entry) => entry.row)),
   };
 }
 

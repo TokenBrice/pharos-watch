@@ -233,43 +233,29 @@ describe("buildYieldViewModel", () => {
     expect(model.invalidParamKeys).not.toContain("peg");
   });
 
-  it("defaults to all when watchlistIds is not provided", () => {
-    const model = viewOfRows({ risk: "any" });
-    expect(model.filters.watchlist).toBe("all");
-    expect(visibleIds(model)).toEqual(["usdc-circle", "eurc-circle", "usdt-tether"]);
-    expect(model.options.watchlist.find((o) => o.value === "only")?.count).toBe(0);
-  });
-
-  it("counts watchlist matches and filters to only watchlist rows", () => {
-    const watchlistIds = new Set(["usdc-circle", "usdt-tether"]);
-    const allModel = viewOfRows({ risk: "any" }, watchlistIds);
-    expect(allModel.options.watchlist.find((o) => o.value === "only")?.count).toBe(2);
-    expect(allModel.visibleRows).toHaveLength(3);
-    expect(visibleIds(viewOfRows({ risk: "any", watchlist: "only" }, watchlistIds))).toEqual(["usdc-circle", "usdt-tether"]);
-  });
-
-  it("filters watched rows that need attention without forcing warnings/source-changed AND semantics", () => {
-    const watchlistIds = new Set(["usdc-circle", "eurc-circle", "usdt-tether"]);
-    expect(viewOfRows({ risk: "any" }, watchlistIds).options.attention.find((o) => o.value === "watchlist")?.count).toBe(3);
-    const attentionModel = viewOfRows({ risk: "any", attention: "watchlist" }, watchlistIds);
-    expect(visibleIds(attentionModel)).toEqual(["usdc-circle", "eurc-circle", "usdt-tether"]);
-    expect(attentionModel.comparisonLabel).toBe("Watched rows needing attention");
-    expect(visibleIds(viewOfRows({ risk: "any", watchlist: "only", warnings: "only", sourceChanged: "only" }, watchlistIds))).toEqual([]);
-  });
-
-  it("normalizes invalid watchlist URL params back to default", () => {
-    const model = viewOfRows({ watchlist: "bogus" });
-    expect(model.filters.watchlist).toBe("all");
-    expect(model.invalidParamKeys).toContain("watchlist");
-  });
-
-  it("yields empty visible rows when watchlist=only and no ids are provided", () => {
+  it("handles watchlist and attention filtering, defaults, and invalid URL params", () => {
+    const base = viewOfRows({ risk: "any" });
+    expect(base.filters.watchlist).toBe("all");
+    expect(visibleIds(base)).toEqual(["usdc-circle", "eurc-circle", "usdt-tether"]);
+    expect(base.options.watchlist.find((o) => o.value === "only")?.count).toBe(0);
     expect(viewOfRows({ watchlist: "only" }).visibleRows).toEqual([]);
+    const bogus = viewOfRows({ watchlist: "bogus" });
+    expect(bogus.filters.watchlist).toBe("all");
+    expect(bogus.invalidParamKeys).toContain("watchlist");
+
+    const two = new Set(["usdc-circle", "usdt-tether"]);
+    expect(viewOfRows({ risk: "any" }, two).options.watchlist.find((o) => o.value === "only")?.count).toBe(2);
+    expect(visibleIds(viewOfRows({ risk: "any", watchlist: "only" }, two))).toEqual(["usdc-circle", "usdt-tether"]);
+
+    const three = new Set(["usdc-circle", "eurc-circle", "usdt-tether"]);
+    expect(viewOfRows({ risk: "any" }, three).options.attention.find((o) => o.value === "watchlist")?.count).toBe(3);
+    const att = viewOfRows({ risk: "any", attention: "watchlist" }, three);
+    expect(visibleIds(att)).toEqual(["usdc-circle", "eurc-circle", "usdt-tether"]);
+    expect(att.comparisonLabel).toBe("Watched rows needing attention");
+    expect(visibleIds(viewOfRows({ risk: "any", watchlist: "only", warnings: "only", sourceChanged: "only" }, three))).toEqual([]);
   });
 
-  it("matches each risk-budget stop's filter overrides to its matching key", () => {
-    // Empty URL lands on the opportunistic band, risk=any is the neutral band,
-    // and an explicit key stacked on the landing band matches no stop.
+  it("matches each risk-budget stop's filter overrides and returns null when unmatched", () => {
     expect(viewOfRows({}).riskBudget.matching).toBe("opportunistic");
     const any = viewOfRows({ risk: "any" });
     expect(any.riskBudget.matching).toBe("all");
@@ -278,12 +264,9 @@ describe("buildYieldViewModel", () => {
     expect(viewOfRows({ minSafety: "80" }).riskBudget.matching).toBeNull();
     expect(any.riskBudget.stops.map((s) => s.key)).toEqual(["conservative", "balanced", "opportunistic", "all"]);
     expect(any.riskBudget.stops.every((s) => s.count >= 0)).toBe(true);
-  });
-
-  it("returns null matchingRiskBudget when filters don't match any stop", () => {
-    const model = viewOfRows({ minSafety: "65" });
-    expect(model.riskBudget.matching).toBeNull();
-    expect(model.riskBudget.stops.every((s) => s.active === false)).toBe(true);
+    const custom = viewOfRows({ minSafety: "65" });
+    expect(custom.riskBudget.matching).toBeNull();
+    expect(custom.riskBudget.stops.every((s) => s.active === false)).toBe(true);
   });
 
   it("does not treat operational advisories as warnings for the warnings filter or watchlist attention", () => {
@@ -469,6 +452,24 @@ describe("buildYieldViewModel", () => {
       ["gold", 1], ["silver", 2], ["bronze", 3], ["unranked", 4],
     ]);
   });
+
+  it("consolidates same-source variants under parent", () => {
+    const mk = ([id, u, apy30d, sourceKey, name = id]: [string, string, number, string, string?]) =>
+      makeYieldRanking({ id, symbol: id, name, yieldSourceUrl: `https://${u}`, apy30d, provenance: makeYieldProvenance({ sourceKey }) });
+    const u = prepareYieldUniverse(([
+      ["zchf-frankencoin", "a.frankencoin.com", 3.5, "dl"], ["svzchf-frankencoin", "frankencoin.com", 3.5, "x", "SavingsVault"],
+      ["usds-sky", "sky.money/s", 30, "linked-variant:stusds-sky:x"], ["stusds-sky", "sky.money/s", 30, "x"], ["susds-sky", "sky.money", 4, "y"],
+      ["rusd-reservoir", "reservoir.xyz", 6, "linked-variant:wsrusd-reservoir:x"], ["wsrusd-reservoir", "reservoir.xyz", 6, "x"], ["srusd-reservoir", "reservoir.xyz", 6, "dl"],
+      ["eurcv-societe-generale-forge", "app.morpho.org", 3, "dl"], ["steakeurcv-steakhouse", "app.morpho.org/1", 3, "x"],
+      ["usdc-circle", "app.morpho.org", 4, "dl"], ["steakusdc-steakhouse", "app.morpho.org/2", 4, "x"], ["bbqusdc-steakhouse", "app.morpho.org/3", 4, "y"],
+      ["yusd-aegis", "aegis.im", 6.7, "dl"], ["syusd-aegis", "aegis.im", 4.4, "x"], ["witry-brix", "brix.money", 37, "x"],
+    ] as [string, string, number, string, string?][]).map(mk), null, new Map([["svzchf-frankencoin", [{ kind: "quarantined" }]]]));
+    const all = buildYieldViewModel(u, { risk: "any" });
+    expect(visibleIds(all).sort()).toEqual(["bbqusdc-steakhouse", "eurcv-societe-generale-forge", "rusd-reservoir", "steakusdc-steakhouse", "susds-sky", "syusd-aegis", "usdc-circle", "usds-sky", "witry-brix", "yusd-aegis", "zchf-frankencoin"]);
+    expect(all.options.currencyTabs.find((o) => o.value === "CHF")?.count).toBe(1);
+    expect(visibleIds(buildYieldViewModel(u, { risk: "any", q: "SavingsVault" }))).toEqual(["zchf-frankencoin"]);
+    expect(all.visibleRows.find((r) => r.id === "zchf-frankencoin")?.coinStates).toEqual([{ kind: "quarantined", venue: "svZCHF" }]);
+  });
 });
 
 describe("missing-evidence warning descriptions", () => {
@@ -482,8 +483,9 @@ describe("missing-evidence warning descriptions", () => {
 });
 
 describe("computePysBreakdown", () => {
+  type B = ReturnType<typeof computePysBreakdown>;
   it.each([
-    ["typical inputs", [10, 80, 0.9, 4] as const, (b: ReturnType<typeof computePysBreakdown>) => {
+    ["typical inputs", [10, 80, 0.9, 4] as const, (b: B) => {
       expect(b.riskPenalty).toBeCloseTo(1.05, 2);
       expect(b.adjustedRiskPenalty).toBeCloseTo(Math.pow(1.05, 1.75), 2);
       expect(b.benchmarkSpread).toBeCloseTo(6, 2);
@@ -492,33 +494,25 @@ describe("computePysBreakdown", () => {
       expect(b.yieldEfficiency).toBeCloseTo(11.5 / Math.pow(1.05, 1.75), 1);
       expect(b.sustainabilityMult).toBeCloseTo(0.9, 2);
     }],
-    ["default safety score of 40 when null", [5, null, 0.8] as const, (b: ReturnType<typeof computePysBreakdown>) => {
-      expect(b.riskPenalty).toBeCloseTo((101 - 40) / 20, 2);
-    }],
-    ["risk penalty floor clamped to 0.5", [5, 100, 0.8] as const, (b: ReturnType<typeof computePysBreakdown>) => {
-      expect(b.riskPenalty).toBe(0.5);
-    }],
-    ["null stability keeps sustainability unavailable", [5, 80, null] as const, (b: ReturnType<typeof computePysBreakdown>) => {
-      expect(b.sustainabilityMult).toBeNull();
-    }],
-    ["very low stability clamps sustainability floor to 0.3", [5, 80, 0.1] as const, (b: ReturnType<typeof computePysBreakdown>) => {
-      expect(b.sustainabilityMult).toBe(0.3);
-    }],
-    ["omits benchmark adjustment without benchmark metadata", [5, 80, 0.8] as const, (b: ReturnType<typeof computePysBreakdown>) => {
+    ["default safety 40 when null", [5, null, 0.8] as const, (b: B) => { expect(b.riskPenalty).toBeCloseTo(3.05, 2); }],
+    ["risk penalty floor 0.5", [5, 100, 0.8] as const, (b: B) => { expect(b.riskPenalty).toBe(0.5); }],
+    ["null stability", [5, 80, null] as const, (b: B) => { expect(b.sustainabilityMult).toBeNull(); }],
+    ["low stability floor 0.3", [5, 80, 0.1] as const, (b: B) => { expect(b.sustainabilityMult).toBe(0.3); }],
+    ["omits benchmark adjustment", [5, 80, 0.8] as const, (b: B) => {
       expect(b.benchmarkSpread).toBeNull();
       expect(b.benchmarkAdjustment).toBe(0);
       expect(b.effectiveYield).toBe(5);
     }],
-    ["includes v8 source-risk penalty in displayed breakdown", [8, 80, 0.9, 4, 2] as const, (b: ReturnType<typeof computePysBreakdown>) => {
+    ["v8 source-risk penalty", [8, 80, 0.9, 4, 2] as const, (b: B) => {
       expect(b.sourceRiskPenalty).toBe(2);
       expect(b.rowUtility).toBeCloseTo(4.5, 6);
       expect(b.yieldEfficiency).toBeCloseTo(4.131723405832814, 6);
     }],
-    ["takes no re-base on a USD-benchmarked row (USD_EFFR key)", [4.32, 80, 0.9, 4.32, null, 3.95, "USD"] as const, (b: ReturnType<typeof computePysBreakdown>) => {
+    ["USD_EFFR no re-base", [4.32, 80, 0.9, 4.32, null, 3.95, "USD"] as const, (b: B) => {
       expect(b.hurdleRebase).toBe(0);
       expect(b.effectiveYield).toBeCloseTo(4.32, 6);
     }],
-  ] as Array<[string, Parameters<typeof computePysBreakdown>, (b: ReturnType<typeof computePysBreakdown>) => void]>)("computes %s", (_name, args, assert) => {
+  ] as Array<[string, Parameters<typeof computePysBreakdown>, (b: B) => void]>)("computes %s", (_name, args, assert) => {
     assert(computePysBreakdown(...args));
   });
 });

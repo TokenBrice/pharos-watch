@@ -91,6 +91,12 @@ export interface YieldCohortPercentile {
   cohortKey: string;
 }
 
+export interface YieldConsolidatedVariant {
+  id: string;
+  symbol: string;
+  name: string;
+}
+
 export type YieldViewModelRow = YieldWorkbenchRanking & {
   isTokenizedFund?: boolean;
   peg: PegCurrency | null;
@@ -102,6 +108,8 @@ export type YieldViewModelRow = YieldWorkbenchRanking & {
   cohortPercentile: YieldCohortPercentile | null;
   /** The coin's and its linked venue's exceptional states, highest first (`resolveYieldRowCoinStates`); absent when none are known. */
   coinStates?: readonly CoinState[];
+  /** Tracked variant rows representing the same yield source, consolidated under this parent row. */
+  consolidatedVariants?: readonly YieldConsolidatedVariant[];
 };
 
 export interface YieldRowFacet {
@@ -119,6 +127,7 @@ export interface YieldRowFacet {
   inWatchlist: boolean;
   needsWatchlistAttention: boolean;
   coinStates: readonly CoinState[];
+  consolidatedVariants: readonly YieldConsolidatedVariant[];
 }
 
 /**
