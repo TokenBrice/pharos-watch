@@ -1,3 +1,4 @@
+import { invalidatePsiHistory } from "../../src/lib/psi-history";
 import { admittedDepegOnset, admittedDepegRecoveryAt } from "../../src/lib/tape-projectors/depeg";
 import { REFERENCE_MARKET_RETIRED_EVENTS } from "@shared/data/depegs/reference-market-retired-events";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
@@ -476,6 +477,7 @@ export async function handleRepairReferenceMarketArtifacts(
         statements.push(restorationWrite(db, restoration), ...reversal.result.flatMap((row) => psiReversalWrites(db, row, now)));
       }
     }
+    if (reversals.length) statements.push(invalidatePsiHistory(db));
     if (statements.length > D1_BATCH_SIZE) blockers.push(`exceeds-atomic-batch:${statements.length}`);
     if (!dryRun && blockers.length === 0) await executeAtomicBatch(db, statements);
     results.push({

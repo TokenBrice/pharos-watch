@@ -20,6 +20,7 @@ import { buildPsiChartData, getDisplayedPsi, getPsiBandStreak, upsertPsiHistoryP
 import { getPsiEventScores } from "@shared/lib/psi-events";
 import { round1 } from "@shared/lib/math";
 import { CoreStablecoinAggregateUniverseSchema } from "@shared/lib/stablecoins/aggregate-universe";
+import { loadPsiDetail, loadPsiSummary, mergePsiArchive } from "../lib/psi-history";
 import { loadPsiSampleAverage } from "../lib/psi-sample-projection";
 
 import { isRecord } from "@shared/lib/type-guards";
@@ -135,49 +136,20 @@ export const handleStabilityIndex = async (db: D1Database, url: URL): Promise<Re
   const now = Math.floor(Date.now() / 1000);
   const todayMidnight = bucketUnixSecondsToUtcDay(now);
 
-  // Only parse recent provenance: legacy replay blobs can be large.
-  // Bounded detail reads keep rich rows bounded; streaks use a separate thin projection.
-  const dailyProvenanceProjection = `CASE WHEN computed_at >= ? THEN
-    CASE WHEN json_valid(input_snapshot) THEN
-    CASE WHEN json_extract(input_snapshot, '$.source') = 'daily-avg' THEN
-      json_object(
-        'aggregation', 'all-day',
-        'sampleCount', json_extract(input_snapshot, '$.sampleCount'),
-        'componentSampleCounts', json_extract(input_snapshot, '$.componentSampleCounts'),
-        'methodologyBreakdown', json_extract(input_snapshot, '$.methodologyBreakdown')
-      )
-    END
-    END
-  END AS daily_provenance`;
-  const repairProjection = `CASE WHEN json_valid(input_snapshot)
-    THEN json_extract(input_snapshot, '$.referenceMarketRepair.method') END AS repair_method,
-    CASE WHEN json_valid(input_snapshot)
-    THEN json_extract(input_snapshot, '$.referenceMarketRepair.reason') END AS repair_reason`;
-  const historyQuery = `SELECT computed_at, score, band, components, methodology_version,
-    ${dailyProvenanceProjection}, ${repairProjection}
-    FROM stability_index ORDER BY computed_at DESC${detail ? (days === null ? "" : ` LIMIT ${days + 1}`) : " LIMIT 91"}`;
-
   // Latest valid sample (live score). If a compute cycle was skipped (insufficient inputs),
   // the previous sample remains the source of truth.
-  const [latestSample, avg24hRow, todayAvgRow, rows, aggregateRows] = await Promise.all([
-    db
-      .prepare("SELECT stored_at, score, band, components, input_snapshot, methodology_version FROM stability_index_samples ORDER BY stored_at DESC LIMIT 1")
-      .first<{ stored_at: number; score: number; band: string; components: string; input_snapshot: string | null; methodology_version: string | null }>(),
+  const sample = db
+    .prepare("SELECT stored_at, score, band, components, input_snapshot, methodology_version FROM stability_index_samples ORDER BY stored_at DESC LIMIT 1")
+    .first<{ stored_at: number; score: number; band: string; components: string; input_snapshot: string | null; methodology_version: string | null }>();
+  const [latestSample, avg24hRow, todayAvgRow, daily] = await Promise.all([
+    sample,
     loadPsiSampleAverage(db, now - DAY_SECONDS, now),
     loadPsiSampleAverage(db, todayMidnight, now, true),
-    db
-      .prepare(historyQuery)
-      .bind(now - 91 * DAY_SECONDS)
-      .all<{ computed_at: number; score: number; band: string; components: string; methodology_version: string | null; daily_provenance: string | null;
-        repair_method: string | null; repair_reason: string | null }>(),
-    days !== null
-      ? db.prepare(`SELECT computed_at, score, band FROM stability_index
-          WHERE CASE WHEN json_valid(components) THEN json_type(components) = 'object' ELSE 0 END
-          ORDER BY computed_at DESC`)
-        .all<{ computed_at: number; score: number; band: string }>()
-      : null,
+    detail
+      ? sample.then((live) => loadPsiDetail(db, now, days, live?.stored_at))
+      : loadPsiSummary(db, now),
   ]);
-  const results = rows.results ?? [];
+  const { results, aggregateRows, archive } = daily;
 
   if (!latestSample && results.length === 0) {
     return jsonResponse({
@@ -305,20 +277,25 @@ export const handleStabilityIndex = async (db: D1Database, url: URL): Promise<Re
       methodologyBreakdown: snapshot.value.methodologyBreakdown,
     })
     : undefined;
+  // With a verified archive, only today's synthetic point and the newest
+  // persisted day can contribute new observations to the cached aggregates.
+  const recent = archive ? history.slice(0, 2).filter((point) => point.date >= archive.day) : history;
   const aggregateHistory = aggregateRows
     ? [
       ...(todayAvgRow?.avg != null ? [{ date: todayMidnight, score: round1(todayAvgRow.avg), band: getConditionBand(round1(todayAvgRow.avg)) }] : []),
-      ...aggregateRows.results.map((row) => ({ date: row.computed_at, score: row.score, band: row.band })),
+      ...aggregateRows.map((row) => ({ date: row.computed_at, score: row.score, band: row.band })),
     ]
-    : history;
+    : recent;
   const aggregateCurrent = { score: currentSource.score, band: currentSource.band, avg24h, avg24hBand, computedAt };
   const headlineAggregates: StabilityIndexHeadlineAggregates | undefined = detail ? {
     computedAt,
     generatedAt: now,
-    daysInBand: aggregateHistory.length
-      ? getPsiBandStreak(aggregateHistory, computedAt, getDisplayedPsi(aggregateCurrent).band)
-      : 0,
-    eventScores: getPsiEventScores(buildPsiChartData(aggregateHistory, aggregateCurrent)),
+    ...mergePsiArchive(archive, aggregateCurrent, {
+      daysInBand: aggregateHistory.length
+        ? getPsiBandStreak(aggregateHistory, computedAt, getDisplayedPsi(aggregateCurrent).band)
+        : 0,
+      eventScores: getPsiEventScores(buildPsiChartData(aggregateHistory, aggregateCurrent)),
+    }),
   } : undefined;
 
 

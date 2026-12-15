@@ -81,6 +81,7 @@ function mockSplitRepairDb(rows: Record<string, unknown>[], supplyRows: Record<s
     { match: "DELETE FROM depeg_events WHERE id = ?", rows: [] },
     { match: "DELETE FROM stability_index WHERE computed_at", rows: [] },
     { match: "INSERT INTO stability_index", rows: [] },
+    { match: "INSERT OR REPLACE INTO cache", rows: [] },
   ]) as MockD1Database;
 }
 

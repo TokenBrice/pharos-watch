@@ -1,10 +1,11 @@
+import { snapshotPsiDaily } from "../../cron/snapshot-psi";
 import { readJsonResponse } from "../../test-helpers/__shared/auth";
 import { afterEach, describe, it, expect, vi } from "vitest";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import { handleStabilityIndex } from "../stability-index";
 import { loadPsiSampleAverage } from "../../lib/psi-sample-projection";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
-import { StabilityIndexResponseSchema } from "@shared/types/stability";
+import { StabilityIndexResponseSchema, type StabilityIndexResponse } from "@shared/types/stability";
 import { getDisplayedPsi, getPsiBandStreak } from "@shared/lib/psi-view-model";
 import { bucketUnixSecondsToUtcDay } from "@shared/lib/time-buckets";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
@@ -16,7 +17,8 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-const getStabilityIndex = (db: D1Database) => handleStabilityIndex(db, new URL("https://x/api/stability-index"));
+const getStabilityIndex = (db: D1Database, query = "") =>
+  handleStabilityIndex(db, new URL(`https://x/api/stability-index${query}`));
 
 describe("handleStabilityIndex contract tests", () => {
   const nowSec = Math.floor(Date.now() / 1000);
@@ -42,14 +44,17 @@ describe("handleStabilityIndex contract tests", () => {
 
   // Order matters: "stability_index_samples" must come before "stability_index"
   // so the more specific match wins for sample queries.
-  const db = mockD1([
-    { match: "stability_index_samples", rows: [sampleRow], first: sampleRow },
-    { match: "stability_index", rows: [historyRow] },
-  ]);
+  function sampleDb(sample: Record<string, unknown>, day: Record<string, unknown> = historyRow) {
+    return mockD1([
+      { match: "stability_index_samples", rows: [sample], first: sample },
+      { match: "stability_index", rows: [day] },
+      { match: "FROM cache", rows: [] },
+    ]);
+  }
+  const db = sampleDb(sampleRow);
 
   it("summary mode returns current + history without components in history", async () => {
-    const url = new URL("https://x/api/stability-index");
-    const res = await handleStabilityIndex(db, url);
+    const res = await getStabilityIndex(db);
 
     const body = await readJsonResponse(res, 200);
 
@@ -59,8 +64,7 @@ describe("handleStabilityIndex contract tests", () => {
   });
 
   it("detail mode includes components in history items", async () => {
-    const url = new URL("https://x/api/stability-index?detail=true");
-    const res = await handleStabilityIndex(db, url);
+    const res = await getStabilityIndex(db, "?detail=true");
 
     const body = await readJsonResponse(res, 200);
 
@@ -72,7 +76,7 @@ describe("handleStabilityIndex contract tests", () => {
   });
 
   it("rejects malformed detail booleans instead of silently treating them as false", async () => {
-    const res = await handleStabilityIndex(mockD1([]), new URL("https://x/api/stability-index?detail=yes"));
+    const res = await getStabilityIndex(mockD1([]), "?detail=yes");
     expect(res.status).toBe(400);
     await expect(res.json()).resolves.toEqual({ error: "Invalid detail: must be true or false" });
   });
@@ -95,16 +99,10 @@ describe("handleStabilityIndex contract tests", () => {
 
     const res = await getStabilityIndex(db);
 
-    const body = (await readJsonResponse(res, 200)) as {
-      current: {
-        computedAt: number;
-        totalMcapUsd: number;
-        contributors: Array<Record<string, unknown>>;
-      };
-    };
-    expect(body.current.computedAt).toBe(historyRow.computed_at);
-    expect(body.current.totalMcapUsd).toBe(fallbackSnapshot.totalMcapUsd);
-    expect(body.current.contributors).toEqual(fallbackSnapshot.contributors);
+    const body = await readJsonResponse<StabilityIndexResponse>(res, 200);
+    expect(body.current!.computedAt).toBe(historyRow.computed_at);
+    expect(body.current!.totalMcapUsd).toBe(fallbackSnapshot.totalMcapUsd);
+    expect(body.current!.contributors).toEqual(fallbackSnapshot.contributors);
     expect(
       db
         .getHistory()
@@ -146,28 +144,14 @@ describe("handleStabilityIndex contract tests", () => {
       methodology_version: null,
     };
 
-    const legacyHistory = {
-      computed_at: 1772068000,
-      score: 68.4,
-      band: "TREMOR",
-      components: JSON.stringify({ severity: 20, breadth: 8, trend: 1 }),
-      input_snapshot: null,
-      methodology_version: null,
-    };
+    const legacyHistory = { ...legacySample, computed_at: legacySample.stored_at, input_snapshot: null };
 
-    const db = mockD1([
-      { match: "stability_index_samples", rows: [legacySample], first: legacySample },
-      { match: "stability_index", rows: [legacyHistory] },
-    ]);
+    const db = sampleDb(legacySample, legacyHistory);
 
     const res = await getStabilityIndex(db);
-    const body = (await readJsonResponse(res, 200)) as {
-      current: { methodologyVersion: string };
-      history: Array<{ methodologyVersion: string }>;
-      methodology: { version: string };
-    };
+    const body = await readJsonResponse<StabilityIndexResponse>(res, 200);
 
-    expect(body.current.methodologyVersion).toBe("1.3");
+    expect(body.current!.methodologyVersion).toBe("1.3");
     expect(body.history[0]?.methodologyVersion).toBe("1.3");
     expect(body.methodology.version).toBe("1.3");
   });
@@ -208,9 +192,7 @@ describe("handleStabilityIndex contract tests", () => {
 
     const res = await getStabilityIndex(db);
 
-    const body = (await readJsonResponse(res, 200)) as {
-      history: Array<{ date: number; score: number; band: string }>;
-    };
+    const body = await readJsonResponse<StabilityIndexResponse>(res, 200);
 
     expect(body.history.filter((point) => point.date === todayMidnight)).toEqual([
       { date: todayMidnight, score: 80.6, band: "STEADY", methodologyVersion: "3.0" },
@@ -225,10 +207,7 @@ describe("handleStabilityIndex contract tests", () => {
       input_snapshot: "{bad-snapshot",
     };
 
-    const db = mockD1([
-      { match: "stability_index_samples", rows: [malformedSample], first: malformedSample },
-      { match: "stability_index", rows: [historyRow] },
-    ]);
+    const db = sampleDb(malformedSample);
 
     const res = await getStabilityIndex(db);
     expect(res.status).toBe(503);
@@ -243,10 +222,7 @@ describe("handleStabilityIndex contract tests", () => {
     ["components", "[]", "components"],
   ])("rejects independently malformed %s: %s", async (field, value, label) => {
     const invalidSample = { ...sampleRow, [field]: value };
-    const db = mockD1([
-      { match: "stability_index_samples", rows: [invalidSample], first: invalidSample },
-      { match: "stability_index", rows: [historyRow] },
-    ]);
+    const db = sampleDb(invalidSample);
     const response = await getStabilityIndex(db);
     expect(response.status).toBe(503);
     expect(await response.json()).toEqual({ error: `PSI current ${label} payload is malformed` });
@@ -267,17 +243,11 @@ describe("handleStabilityIndex contract tests", () => {
       ...historyRow,
       components: "{bad-history-components",
     };
-    const db = mockD1([
-      { match: "stability_index_samples", rows: [sampleRow], first: sampleRow },
-      { match: "stability_index", rows: [malformedHistory] },
-    ]);
+    const db = sampleDb(sampleRow, malformedHistory);
 
-    const res = await handleStabilityIndex(db, new URL("https://x/api/stability-index?detail=true"));
+    const res = await getStabilityIndex(db, "?detail=true");
 
-    const body = (await readJsonResponse(res, 200)) as {
-      history: Array<{ components?: Record<string, unknown> }>;
-      malformedRows: number;
-    };
+    const body = await readJsonResponse<StabilityIndexResponse>(res, 200);
 
     expect(body.history).toEqual([]);
     expect(body.malformedRows).toBe(1);
@@ -293,25 +263,13 @@ describe("handleStabilityIndex contract tests", () => {
         dewsFailureReason: "stress_signals unavailable",
       }),
     };
-    const db = mockD1([
-      { match: "stability_index_samples", rows: [degradedSample], first: degradedSample },
-      { match: "stability_index", rows: [historyRow] },
-    ]);
+    const db = sampleDb(degradedSample);
 
     const res = await getStabilityIndex(db);
 
-    const body = (await readJsonResponse(res, 200)) as {
-      current: {
-        inputDegradation?: {
-          dewsUnavailable: boolean;
-          dewsFailureReason: string | null;
-          depegEventsUnavailable: boolean;
-          depegEventsFailureReason: string | null;
-        };
-      };
-    };
+    const body = await readJsonResponse<StabilityIndexResponse>(res, 200);
 
-    expect(body.current.inputDegradation).toEqual({
+    expect(body.current!.inputDegradation).toEqual({
       dewsUnavailable: true,
       dewsFailureReason: "stress_signals unavailable",
       depegEventsUnavailable: false,
@@ -332,18 +290,13 @@ describe("handleStabilityIndex contract tests", () => {
         degradedComponents: ["open-depeg-no-price"],
       }),
     };
-    const db = mockD1([
-      { match: "stability_index_samples", rows: [unpricedSample], first: unpricedSample },
-      { match: "stability_index", rows: [historyRow] },
-    ]);
+    const db = sampleDb(unpricedSample);
 
     const res = await getStabilityIndex(db);
 
-    const body = (await readJsonResponse(res, 200)) as {
-      current: { inputDegradation?: Record<string, unknown> };
-    };
+    const body = await readJsonResponse<StabilityIndexResponse>(res, 200);
 
-    expect(body.current.inputDegradation).toMatchObject({
+    expect(body.current!.inputDegradation).toMatchObject({
       dewsUnavailable: false,
       depegEventsUnavailable: false,
       openDepegNoPrice: true,
@@ -361,11 +314,8 @@ describe("handleStabilityIndex contract tests", () => {
         trendUnavailableIds: ["usdt-tether"],
       }),
     };
-    const db = mockD1([
-      { match: "stability_index_samples", rows: [omittedSample], first: omittedSample },
-      { match: "stability_index", rows: [historyRow] },
-    ]);
-    const res = await handleStabilityIndex(db, new URL(`https://x/api/stability-index?detail=${detail}`));
+    const db = sampleDb(omittedSample);
+    const res = await getStabilityIndex(db, `?detail=${detail}`);
     const body = await readJsonResponse(res, 200);
     const parsed = StabilityIndexResponseSchema.parse(body);
     expect(parsed.current?.inputDegradation).toMatchObject({
@@ -407,7 +357,7 @@ describe("daily PSI stored provenance compatibility", () => {
     }), "3.0");
 
     for (const detail of [false, true]) {
-      const response = await handleStabilityIndex(db, new URL(`https://x/api/stability-index?detail=${detail}`));
+      const response = await getStabilityIndex(db, `?detail=${detail}`);
       expect(response.status).toBe(200);
       const body = StabilityIndexResponseSchema.parse(await response.json());
       expect(body.current?.components).toEqual(components);
@@ -440,7 +390,7 @@ describe("daily PSI stored provenance compatibility", () => {
     for (const day of [now - 86400, cutoff, cutoff - 1]) {
       insert.run(day, JSON.stringify({ severity: 0, breadth: 0, stressBreadth: 0, trend: 0 }), snapshot);
     }
-    const response = await handleStabilityIndex(db, new URL("https://x/api/stability-index?detail=true"));
+    const response = await getStabilityIndex(db, "?detail=true");
     const raw = await response.json() as { history: Array<{ referenceMarketRepair?: unknown }> };
     const body = StabilityIndexResponseSchema.parse(raw);
     expect(body.history.map((row) => row.date)).toEqual([now - 86400, cutoff, cutoff - 1]);
@@ -507,10 +457,32 @@ describe("daily PSI stored provenance compatibility", () => {
       // Headline follows the rolling average (80 / STEADY), not instant 70 / TREMOR.
       sample.run(now - 600, 90, "BEDROCK", components, snapshot);
       sample.run(now - 300, 70, "TREMOR", components, snapshot);
-      const fullResponse = await handleStabilityIndex(db, new URL("https://x/api/stability-index?detail=true"));
-      const initialResponse = await handleStabilityIndex(db, new URL("https://x/api/stability-index?detail=true&days=365"));
-      const full = StabilityIndexResponseSchema.parse(await fullResponse.json());
-      const initial = StabilityIndexResponseSchema.parse(await initialResponse.json());
+      sample.run(today - DAY_SECONDS + 60, 80, "STEADY", components, snapshot);
+      await snapshotPsiDaily(db);
+      const read = async (query: string) => {
+        const res = await getStabilityIndex(db, query);
+        return { body: await res.text(), headers: [...res.headers], status: res.status };
+      };
+      const responses = () => Promise.all(["?detail=true", "?detail=true&days=365", "", "?detail=true&days=30"].map(read));
+      const reads = vi.spyOn(db, "prepare");
+      const warm = await responses();
+      const scans = () => reads.mock.calls.filter(([sql]) => /FROM stability_index\b[^;]*ORDER BY computed_at DESC\s*$/.test(sql));
+      expect(scans()).toEqual([]);
+      const [full, initial] = warm.map(({ body }) => StabilityIndexResponseSchema.parse(JSON.parse(body)));
+      sqlite.exec("CREATE TEMP TABLE saved AS SELECT * FROM cache");
+      for (const [sql, count] of [
+        ["UPDATE cache SET updated_at = updated_at - 1", 3],
+        ["UPDATE cache SET value = json_set(value, '$.id', 0) WHERE key = 'psi:history:v1'", 3],
+        ["UPDATE cache SET value = '[]' WHERE key LIKE 'psi:history:v1:part:%'", 1],
+        ["UPDATE cache SET value = '{}' WHERE key = 'psi:history:v1'", 3],
+        ["DELETE FROM cache", 3],
+      ] as const) {
+        reads.mockClear();
+        sqlite.exec(sql);
+        expect(await responses()).toEqual(warm);
+        expect(scans()).toHaveLength(count);
+        sqlite.exec("INSERT OR REPLACE INTO cache SELECT * FROM saved");
+      }
       expect(initial.history).toHaveLength(365);
       expect(full.history.length).toBeGreaterThan(799);
       expect(initial.headlineAggregates).toEqual(full.headlineAggregates);
@@ -534,7 +506,7 @@ describe("daily PSI stored provenance compatibility", () => {
   it.each(["days=365", "detail=true&days=366", "detail=true&days=bad"])(
     "rejects invalid bounded history parameters: %s",
     async (params) => {
-      const response = await handleStabilityIndex(mockD1([]), new URL(`https://x/api/stability-index?${params}`));
+      const response = await getStabilityIndex(mockD1([]), `?${params}`);
       expect(response.status).toBe(400);
     },
   );

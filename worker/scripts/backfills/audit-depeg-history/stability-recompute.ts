@@ -1,3 +1,4 @@
+import { invalidatePsiHistory } from "../../../src/lib/psi-history";
 import { getMethodologyVersionAt } from "@shared/lib/methodology-versions/registry";
 import type { PsiDepegEventRow } from "../../../src/lib/psi-recompute";
 import type { PsiUniverseCache } from "../../../src/lib/psi-history-universe";
@@ -73,5 +74,6 @@ export async function buildRecomputeStabilityStatements(
     daysRecomputed++;
   }
 
+  if (daysRecomputed) statements.push(invalidatePsiHistory(db));
   return { statements, daysRecomputed, unavailableDays };
 }
