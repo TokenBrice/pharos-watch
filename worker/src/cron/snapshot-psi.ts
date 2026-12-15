@@ -1,3 +1,5 @@
+import { executeAtomicBatch } from "../lib/db";
+import { invalidatePsiHistory, preparePsiHistory } from "../lib/psi-history";
 import { logWorkerEventArgs } from "../lib/structured-log";
 import type { CronResult } from "../lib/cron-logger";
 import { createCronResult } from "../lib/cron-result";
@@ -106,13 +108,19 @@ export async function snapshotPsiDaily(
   );
 
   throwIfAborted(signal);
-  // stability_index is keyed by a surrogate `id`, so `computed_at` carries no
-  // UNIQUE constraint for INSERT OR REPLACE to resolve against; a plain upsert
-  // appends a second row for the day. Delete-then-insert in one batch keeps the
+  // Legacy schemas lack a unique computed_at index. Delete-then-insert keeps the
   // midnight-keyed row single-valued and is idempotent across re-runs. The
   // repair guard belongs in the write batch so a concurrent repair wins.
   const hasRepair = `EXISTS (SELECT 1 FROM stability_index WHERE computed_at = ?1 AND (${PSI_DAILY_HAS_REPAIR_SQL}))`;
-  const [, inserted] = await db.batch([
+  let historyWrites: D1PreparedStatement[];
+  try {
+    historyWrites = await preparePsiHistory(db, yesterdayMidnight, now, signal);
+  } catch (error) {
+    rethrowIfAborted(error, signal);
+    logWorkerEventArgs("handler", "warn", "[snapshot-psi] history cache unavailable", error);
+    historyWrites = [invalidatePsiHistory(db)];
+  }
+  const [, inserted] = await executeAtomicBatch(db, [
     // SAFETY: hasRepair is a fixed predicate and the day is bound once.
     db.prepare(`DELETE FROM stability_index WHERE computed_at = ?1 AND NOT ${hasRepair}`).bind(yesterdayMidnight),
     db
@@ -143,8 +151,8 @@ export async function snapshotPsiDaily(
         }),
         methodologyVersion,
       ),
-  ]);
-  throwIfAborted(signal);
+    ...historyWrites,
+  ], { signal, returnResults: true });
 
   if (inserted?.meta.changes === 0) {
     return createCronResult({ itemCount: 0, metadata: { reason: "reference-market-repair-preserved" } });

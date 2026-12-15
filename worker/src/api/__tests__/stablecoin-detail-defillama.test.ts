@@ -40,23 +40,11 @@ function normalizeBody(body: Record<string, unknown>, pegOrMeta: string | Parame
 
 describe("applyCuratedDetailAddress", () => {
   it.each([
-    {
-      name: "adds the curated address to token-built cached bodies",
-      body: { tokens: [{ totalCirculatingUSD: { peggedUSD: 100 } }] },
-      expected: { tokens: [{ totalCirculatingUSD: { peggedUSD: 100 } }], address: CURATED_ADDR },
-    },
-    {
-      name: "overrides stale cached addresses when the curated address is absent",
-      body: { address: STALE_ADDR, tokens: [{ totalCirculatingUSD: { peggedUSD: 100 } }] },
-      expected: { address: CURATED_ADDR, tokens: [{ totalCirculatingUSD: { peggedUSD: 100 } }] },
-    },
-    {
-      name: "overrides stale cached addresses when a nested address matches the curated address",
-      body: { address: STALE_ADDR, tokens: [{ address: CURATED_ADDR, totalCirculatingUSD: { peggedUSD: 100 } }] },
-      expected: { address: CURATED_ADDR, tokens: [{ address: CURATED_ADDR, totalCirculatingUSD: { peggedUSD: 100 } }] },
-    },
-  ])("$name", ({ body, expected }) => {
-    expect(JSON.parse(applyCuratedDetailAddress(JSON.stringify(body), { contracts: CURATED_CONTRACTS }))).toEqual(expected);
+    [undefined, undefined], [STALE_ADDR, undefined], [STALE_ADDR, CURATED_ADDR],
+  ])("corrects cached address %s even with nested address %s", (address, nested) => {
+    const tokens = [{ ...(nested && { address: nested }), totalCirculatingUSD: { peggedUSD: 100 } }];
+    const body = Object.freeze({ ...(address && { address }), tokens });
+    expect(applyCuratedDetailAddress(body, { contracts: CURATED_CONTRACTS })).toEqual({ tokens, address: CURATED_ADDR });
   });
 });
 

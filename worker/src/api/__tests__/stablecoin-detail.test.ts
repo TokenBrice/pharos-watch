@@ -10,7 +10,7 @@ import { buildFreshnessMeta } from "../../lib/api-freshness";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { claimDetailCacheGeneration, publishDetailCacheGeneration } from "../../lib/detail-cache-generation";
 import { CIRCUIT_SOURCE } from "../../lib/constants";
-import { createStaleCacheHitResponse } from "../stablecoin-detail/shared";
+import { createStaleCacheHitHeaders } from "../stablecoin-detail/shared";
 
 const nowSec = () => Math.floor(Date.now() / 1000);
 
@@ -163,7 +163,7 @@ describe("scheduled detail refresh freshness", () => {
     const clock = vi.spyOn(Date, "now").mockReturnValue(capture.capturedAtMs);
     try {
       const body = JSON.stringify({ ...detail.body, currentSupplyObservedAt: capture.currentSupplyObservedAt });
-      const served = createStaleCacheHitResponse(body, Number(capture.headers["x-data-age"]), Number(capture.headers["x-data-updated-at"]));
+      const served = new Response(body, { headers: createStaleCacheHitHeaders(Number(capture.headers["x-data-age"]), Number(capture.headers["x-data-updated-at"])) });
       expect(Object.fromEntries(served.headers)).toEqual(capture.revalidatedHeaders);
       expect(await served.text()).toBe(body);
     } finally {
@@ -180,7 +180,7 @@ describe("scheduled detail refresh freshness", () => {
     const updatedAt = Number(capture.headers["x-data-updated-at"]);
     const clock = vi.spyOn(Date, "now").mockReturnValue((updatedAt + ageSeconds) * 1000);
     try {
-      const served = createStaleCacheHitResponse("{}", ageSeconds, updatedAt);
+      const served = new Response("{}", { headers: createStaleCacheHitHeaders(ageSeconds, updatedAt) });
       expect(served.headers.get("X-Data-Freshness")).toBe(state);
       expect(served.headers.get("X-Data-Updated-At")).toBe(String(updatedAt));
       expect(served.headers.get("Cache-Control")).toBe("no-store");

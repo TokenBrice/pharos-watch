@@ -24,15 +24,18 @@ Cloudflare Access gates grant creation. A valid single-use code is required for 
 
 **Why:** Root-layout scripts ship to every static HTML page. Reading credential fragments, storing token-shaped window globals and rewriting history together resemble credential-harvesting code regardless of intent. The [immutable incident rationale](https://github.com/TokenBrice/pharos-watch/blob/e4e09b34e3b43baadd656471b973c686b34c1c27/docs/security-governance.md#inline-script-discipline-in-root-layouts) preserves the classifier incident; prevention belongs in runtime/layout boundaries, not a copied incident diary.
 
-**Apply:** Enforced by ESLint (`no-restricted-syntax` rule scoped to `src/app/**/layout.{ts,tsx}`) and at build time by `npm run check:phishing-signatures` (scans built HTML for inline-script signatures across `out/**`).
+**Apply:** Enforced by ESLint (`no-restricted-syntax` rule scoped to `src/app/**/layout.{ts,tsx}`) and at build time by `npm run check:phishing-signatures` (see [CI guardrails](#ci-guardrails)).
 
 ## CI guardrails
 
 | Check | When it runs | Catches |
 |---|---|---|
-| `check:phishing-signatures` | Pages validate after `npm run build` | inline scripts in built HTML matching `history.replaceState` near credentials, `URLSearchParams(location.hash)`, token-shaped window globals, or the full `try{location.hash…replaceState}` shape |
+| [CodeQL](../.github/workflows/codeql.yml) | JS/TS and related configuration PRs, Mondays and manual dispatch | JavaScript and TypeScript security findings under the [analysis config](../.github/codeql/codeql-config.yml) |
+| `check:phishing-signatures` | Pages artifact validation after build | inline scripts that combine history changes with credentials, parse fragments, use token-shaped window globals or match the `try{location.hash…replaceState}` pattern, plus the chunk checks below |
 | ESLint `no-restricted-syntax` (layout files) | every `npm run lint` | `<Script strategy="beforeInteractive">` and inline `<script>` JSX in any `src/app/**/layout.{ts,tsx}` |
-| `check:safe-browsing` | monthly GitHub scheduled workflow + manual dispatch | live Google Safe Browsing verdict for `pharos.watch` and high-traffic URLs |
+| `check:safe-browsing` | monthly GitHub scheduled workflow + manual dispatch | Google threat matches across public hubs, coin details, docs, the Mini App, PharosVille and the public API |
+
+The [artifact scanner](../scripts/ci/check-phishing-signatures.ts) also inspects emitted JavaScript across `out/` (root/public scripts and `out/_next/static/`). It flags token-shaped window globals, fragment parsing near credential lookups and wallet transaction requests near token approval signatures. Ordinary navigation, Telegram launch parameters and wallet sign-in can share a bundle. The broader inline heuristics would flag unrelated modules together.
 
 Safe Browsing response admission is fail-closed: only Google's documented `{}` clean response or a schema-validated `matches` envelope is accepted. Error envelopes and unknown top-level fields are API failures even with HTTP 200, never clean verdicts. Threat matches remain a non-clean result; HTTP and deadline failures remain API failures.
 
@@ -66,7 +69,7 @@ Verified property: `pharos.watch` (Domain property). Owner: `me@tokenbrice.com`.
 
 ### Safe Browsing direct lookup
 
-`npm run check:safe-browsing` queries Google's Safe Browsing v4 API for `pharos.watch` and key URLs. Requires `GOOGLE_SAFE_BROWSING_API_KEY` env var. The `Safe Browsing Monitor` GitHub workflow runs it monthly (the 1st, 07:17 UTC) and also supports manual dispatch. A workflow failure is treated as an incident trigger and should be triaged through `docs/incident-response/safe-browsing-flag.md`.
+`npm run check:safe-browsing` submits the [curated public URLs](../scripts/ci/check-safe-browsing.ts) in one [Safe Browsing v4 lookup](https://developers.google.com/safe-browsing/v4/lookup-api) (up to 500 URLs). Requires `GOOGLE_SAFE_BROWSING_API_KEY` env var. The `Safe Browsing Monitor` GitHub workflow runs it monthly (the 1st, 07:17 UTC) and also supports manual dispatch. A workflow failure is treated as an incident trigger and should be triaged through `docs/incident-response/safe-browsing-flag.md`.
 
 To get a key: https://console.cloud.google.com/apis/library/safebrowsing.googleapis.com
 

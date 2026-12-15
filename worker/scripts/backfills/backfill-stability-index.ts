@@ -1,3 +1,4 @@
+import { invalidatePsiHistory } from "../../src/lib/psi-history";
 import { errorResponse, jsonResponse } from "../../src/lib/api-response";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
 import { bucketUnixSecondsToUtcDay } from "@shared/lib/time-buckets";
@@ -306,6 +307,7 @@ export async function handleBackfillStabilityIndex({
       // Use a single batch so the final swap stays atomic for either the full table or the requested range.
       if (hasExplicitWindow) {
         await db.batch([
+          invalidatePsiHistory(db),
           db.prepare("DELETE FROM stability_index WHERE computed_at >= ? AND computed_at <= ?").bind(startDay, endDay),
           db
             .prepare(
@@ -319,6 +321,7 @@ export async function handleBackfillStabilityIndex({
         ]);
       } else {
         await db.batch([
+          invalidatePsiHistory(db),
           db.prepare("DELETE FROM stability_index"),
           db.prepare(
             `INSERT INTO stability_index (computed_at, score, band, components, input_snapshot, methodology_version)

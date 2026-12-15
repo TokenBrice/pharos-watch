@@ -302,6 +302,7 @@
     "worker/src/lib/pricing-source-freshness.ts": 100,
     "worker/src/lib/primary-price-collector.ts": 99.2,
     "worker/src/lib/psi-history-universe.ts": 100,
+    "worker/src/lib/psi-history.ts": 97,
     "worker/src/lib/psi-recompute.ts": 99.3,
     "worker/src/lib/psi-reference.ts": 100,
     "worker/src/lib/psi-replay-inputs.ts": 100,

@@ -47,6 +47,11 @@ describe("INSERT arity", () => {
 });
 
 describe("scanSqlInterpolationSafety", () => {
+  function queryViolations(source: string) {
+    return withTempRepo("pharos-sql-safety", { "worker/src/query.ts": source }, (cwd) =>
+      scanSqlInterpolationSafety(["worker/src"], cwd).violations);
+  }
+
   it.each([
     "if (!allowedKinds.has(kind)) throw new Error('bad kind');\nreturn `SELECT id FROM records WHERE id = '${requestValue}'`;",
     "const query = `SELECT id FROM records WHERE id = '${requestValue}'`;\nif (!allowedKinds.has(kind)) throw new Error('bad kind');\nreturn query;",
@@ -56,36 +61,28 @@ describe("scanSqlInterpolationSafety", () => {
     "if (!allowedValues.has(requestValue)) throw new Error('bad value');\nrequestValue = replacement;\nreturn `SELECT id FROM records WHERE id = '${requestValue}'`;",
     "if (!allowedValues.has(requestValue)) throw new Error('bad value');\nconst callback = (requestValue) => `SELECT id FROM records WHERE id = '${requestValue}'`;",
   ])("does not exempt SQL because of unrelated or non-guarding validation: %s", (body) => {
-    withTempRepo("pharos-sql-safety", {
-      "worker/src/query.ts": `function query(requestValue, kind) {\n${body}\n}`,
-    }, (cwd) => {
-      expect(scanSqlInterpolationSafety(["worker/src"], cwd).violations).toHaveLength(1);
-    });
+    expect(queryViolations(`function query(requestValue, kind) {\n${body}\n}`)).toHaveLength(1);
   });
 
   it("accepts a directly guarded value interpolation", () => {
-    withTempRepo("pharos-sql-safety", {
-      "worker/src/query.ts": [
-        "function query(requestValue) {",
-        "  if (!allowedValues.has(requestValue)) throw new Error('bad value');",
-        "  return `SELECT id FROM records WHERE id = '${requestValue}'`;",
-        "}",
-      ].join("\n"),
-    }, (cwd) => {
-      expect(scanSqlInterpolationSafety(["worker/src"], cwd).violations).toEqual([]);
-    });
+    expect(queryViolations([
+      "function query(requestValue) {",
+      "  if (!allowedValues.has(requestValue)) throw new Error('bad value');",
+      "  return `SELECT id FROM records WHERE id = '${requestValue}'`;",
+      "}",
+    ].join("\n"))).toEqual([]);
   });
 
   it.each([
+    "// SAFETY:   \nconst q = db.prepare(`UPDATE ${table} SET a=?`).first();",
+    "// SAFETY:\nconst q = db.prepare(`SELECT * FROM ${table}`).raw();",
     "// SAFETY: fixed table only.\nconst safe = `SELECT * FROM ${fixedTable}`;\nconst unsafe = `SELECT * FROM ${requestTable}`;",
     "const unsafe = `SELECT * FROM ${requestTable}`;\n// SAFETY: fixed table only.\nconst safe = `SELECT * FROM ${fixedTable}`;",
     "const note = '// SAFETY: not a review comment';\nconst unsafe = `SELECT * FROM ${requestTable}`;",
     "// SAFETY: reviews the outer statement, not a statement inside the callback.\nconst query = () => { return `SELECT * FROM ${requestTable}`; };",
     "const queries = {\n// SAFETY: fixed table only.\nsafe: `SELECT * FROM ${fixedTable}`,\nunsafe: `SELECT * FROM ${requestTable}`,\n};",
-  ])("does not let a SAFETY review exempt an unrelated SQL site: %s", (source) => {
-    withTempRepo("pharos-sql-safety", { "worker/src/query.ts": source }, (cwd) => {
-      expect(scanSqlInterpolationSafety(["worker/src"], cwd).violations).toHaveLength(1);
-    });
+  ])("rejects empty or unrelated SAFETY reviews: %s", (source) => {
+    expect(queryViolations(source)).toHaveLength(1);
   });
 
   it.each([
@@ -95,9 +92,7 @@ describe("scanSqlInterpolationSafety", () => {
     "// SAFETY: fixed table in this concise callback.\nconst query = () => `SELECT * FROM ${fixedTable}`;",
     "const query = db\n// SAFETY: fixed table only.\n.prepare(`SELECT * FROM ${fixedTable}`);",
   ])("accepts a review attached to the SQL template or its own statement: %s", (source) => {
-    withTempRepo("pharos-sql-safety", { "worker/src/query.ts": source }, (cwd) => {
-      expect(scanSqlInterpolationSafety(["worker/src"], cwd).violations).toEqual([]);
-    });
+    expect(queryViolations(source)).toEqual([]);
   });
 
   it("accepts safe fixtures and flags unsafe worker and root script interpolation", () => {
@@ -121,9 +116,17 @@ describe("scanSqlInterpolationSafety", () => {
   it.each([
     ["a", "worker/src/cron/mint-burn/f.ts", 'await db.prepare("SELECT 1").all(); await runWithOverloadRetry(() => db.prepare("SELECT 1").all());\n// pharos-allow-d1-overload: bounded ok\nawait db.prepare("SELECT 1").first();', ["d1-overload-unguarded"]],
     ["b/c/d", "worker/src/api/f.ts", 'const SQL="a=1 OR b=2",p=`SELECT id FROM t WHERE ${SQL} AND c=3`,ok=`SELECT id FROM t WHERE (${SQL}) AND c=3`,u="SELECT 1 UNION SELECT 2 UNION SELECT 3 UNION SELECT 4 UNION SELECT 5 UNION SELECT 6",a="DELETE FROM cron_runs WHERE started_at<?",b="SELECT * FROM depeg_events WHERE s=1",c="SELECT j FROM cron_runs WHERE COALESCE(slot_started_at,started_at)>=?",d="SELECT key FROM cache WHERE key LIKE \'p:%\'",ok1="SELECT j FROM cron_runs WHERE started_at>=? AND COALESCE(slot_started_at,started_at)>=?";\n// pharos-allow-d1-scan: narrow ok\nconst ok2="SELECT key FROM cache WHERE key LIKE \'p:%\'";', ["sql-unparenthesized-or", "sql-compound-select-limit", ...Array(4).fill("d1-heavy-table-scan")]],
+    ["raw", "worker/src/cron/mint-burn/f.ts", 'while(x) db.prepare("REPLACE INTO t VALUES (?)").bind(x).raw();', ["d1-overload-unguarded", "d1-unbatched-loop-write"]],
     ["e", "worker/src/lib/f.ts", 'for (const x of xs) await db.prepare("INSERT INTO t(a) VALUES (?)").bind(x).run(); while (true) await db.prepare("DELETE FROM t WHERE rowid IN (SELECT rowid FROM t LIMIT ?)").bind(10).run();', ["d1-unbatched-loop-write"]],
   ] as const)("G3 %s", (_n, file, src, expected) => {
     expect(scanSqlSafetySource(file, src, { orPredicateNames: new Set() }).map((v) => v.rule)).toEqual(expected);
+  });
+
+  it.each(["first", "all", "raw"])("checks loop writes via %s", (method) => {
+    const src = `const q=db.prepare("UPDATE t SET a=? RETURNING a");
+      for(const x of xs) { q.bind(x).${method}(); db.prepare("SELECT 'DELETE'").${method}(); }`;
+    expect(scanSqlSafetySource("worker/src/lib/f.ts", src, { orPredicateNames: new Set() }))
+      .toMatchObject([{ rule: "d1-unbatched-loop-write", text: expect.stringContaining(`.${method}()`) }]);
   });
 
   it("enforces baseline and stale check", () => {

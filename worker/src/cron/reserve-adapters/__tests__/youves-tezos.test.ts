@@ -111,13 +111,13 @@ function makeState(overrides: Partial<YouvesTezosState> = {}): YouvesTezosState 
     ...overrides,
   };
 }
-const DEFILLAMA_ASSETS = [
-  "tezos:tezos",
-  `tezos:${UUSD_TOKEN.toLowerCase()}`,
-  `tezos:${TZBTC_TOKEN.toLowerCase()}`,
-  `tezos:${USDT_TOKEN.toLowerCase()}`,
-].sort();
-const DEFILLAMA_ENDPOINT = `https://coins.llama.fi/prices/current/${DEFILLAMA_ASSETS.join(",")}`;
+const priceKeys = {
+  xtz: "tezos:tezos",
+  tzbtc: `tezos:${TZBTC_TOKEN.toLowerCase()}`,
+  usdt: `tezos:${USDT_TOKEN.toLowerCase()}`,
+  uusd: `tezos:${UUSD_TOKEN.toLowerCase()}`,
+};
+const DEFILLAMA_ENDPOINT = `https://coins.llama.fi/prices/current/${Object.values(priceKeys).sort().join(",")}`;
 
 function installYouvesNetwork(
   payloads = buildPayloadMap(),
@@ -125,12 +125,6 @@ function installYouvesNetwork(
   quoteOverrides: Partial<Record<keyof typeof PRICES, { timestamp?: number; confidence?: number }>> = {},
 ): AdapterNetwork {
   const json: Record<string, unknown> = Object.fromEntries(payloads);
-  const priceKeys: Record<keyof typeof PRICES, string> = {
-    xtz: "tezos:tezos",
-    tzbtc: `tezos:${TZBTC_TOKEN.toLowerCase()}`,
-    usdt: `tezos:${USDT_TOKEN.toLowerCase()}`,
-    uusd: `tezos:${UUSD_TOKEN.toLowerCase()}`,
-  };
   json[DEFILLAMA_ENDPOINT] = {
     coins: Object.fromEntries(
       (Object.keys(priceKeys) as (keyof typeof PRICES)[])
@@ -163,14 +157,16 @@ describe("adaptYouvesTezosState", () => {
 
     expect(result.slices).toHaveLength(4);
     const bySourceKey = new Map(result.slices.map((slice) => [slice.sourceKey, slice]));
-    expect(bySourceKey.get("youves-tezos:usdt")).toMatchObject({ name: "USDt (Tether on Tezos)", risk: "low" });
-    expect(bySourceKey.get("youves-tezos:sirs")).toMatchObject({ name: "SIRS (XTZ/tzBTC LP tokens)", risk: "high" });
-    expect(bySourceKey.get("youves-tezos:xtz")).toMatchObject({ name: "XTZ (Tezos)", risk: "high" });
-    expect(bySourceKey.get("youves-tezos:tzbtc")).toMatchObject({ name: "tzBTC (wrapped Bitcoin)", risk: "medium" });
-    expect(bySourceKey.get("youves-tezos:usdt")!.pct).toBeCloseTo((expected.usdtUsd / expected.total) * 100, 1);
-    expect(bySourceKey.get("youves-tezos:xtz")!.pct).toBeCloseTo((expected.xtzUsd / expected.total) * 100, 1);
-    expect(bySourceKey.get("youves-tezos:tzbtc")!.pct).toBeCloseTo((expected.tzbtcUsd / expected.total) * 100, 1);
-    expect(bySourceKey.get("youves-tezos:sirs")!.pct).toBeCloseTo((expected.sirsUsd / expected.total) * 100, 1);
+    for (const [key, name, risk, usd] of [
+      ["usdt", "USDt (Tether on Tezos)", "low", expected.usdtUsd],
+      ["sirs", "SIRS (XTZ/tzBTC LP tokens)", "high", expected.sirsUsd],
+      ["xtz", "XTZ (Tezos)", "high", expected.xtzUsd],
+      ["tzbtc", "tzBTC (wrapped Bitcoin)", "medium", expected.tzbtcUsd],
+    ] as const) {
+      const slice = bySourceKey.get(`youves-tezos:${key}`);
+      expect(slice).toMatchObject({ name, risk });
+      expect(slice!.pct).toBeCloseTo((usd / expected.total) * 100, 1);
+    }
     expect(result.slices.reduce((sum, slice) => sum + slice.pct, 0)).toBeCloseTo(100, 6);
 
     expect(result.metadata).toMatchObject({
@@ -207,13 +203,12 @@ describe("adaptYouvesTezosState", () => {
 });
 
 describe("fetchYouvesTezosReserves", () => {
+  const runYouves = (network: AdapterNetwork | AdapterNetworkSpec) =>
+    runAdapter("youves-tezos", "uusd-youves", { network, nowSec: HEAD_TIME_SEC });
+
   it("reads head, storages, bigmaps and the SIRS oracle through the shared network boundary", async () => {
-    const payloads = buildPayloadMap();
-    const network = installYouvesNetwork(payloads);
-    const run = await runAdapter("youves-tezos", "uusd-youves", {
-      network,
-      nowSec: HEAD_TIME_SEC,
-    });
+    const network = installYouvesNetwork();
+    const run = await runYouves(network);
     const { result } = run;
 
     expect(result.metadata).toMatchObject({ freshnessMode: "not-applicable" });
@@ -229,20 +224,14 @@ describe("fetchYouvesTezosReserves", () => {
     const firstEngineUrl = `${TZKT_ORIGIN}/v1/contracts/${ENGINES[0]!.address}/storage?level=${LEVEL}`;
     payloads.set(firstEngineUrl, { token_contract: "KT1other", total_supply: ENGINES[0]!.minted, vault_contexts: ENGINES[0]!.vaults });
 
-    await expect(runAdapter("youves-tezos", "uusd-youves", {
-      network: installYouvesNetwork(payloads),
-      nowSec: HEAD_TIME_SEC,
-    })).rejects.toThrow("token_contract is KT1other");
+    await expect(runYouves(installYouvesNetwork(payloads))).rejects.toThrow("token_contract is KT1other");
   });
 
   describe.each(["xtz", "tzbtc", "usdt", "uusd"] as const)("%s valuation quality", (asset) => {
     it("fails closed when the quote is missing", async () => {
       const prices: Partial<typeof PRICES> = { ...PRICES };
       delete prices[asset];
-      await expect(runAdapter("youves-tezos", "uusd-youves", {
-        network: installYouvesNetwork(buildPayloadMap(), prices),
-        nowSec: HEAD_TIME_SEC,
-      })).rejects.toThrow(`no qualified DefiLlama price for ${asset}`);
+      await expect(runYouves(installYouvesNetwork(buildPayloadMap(), prices))).rejects.toThrow(`no qualified DefiLlama price for ${asset}`);
     });
 
     it.each([
@@ -252,10 +241,7 @@ describe("fetchYouvesTezosReserves", () => {
       { label: "missing confidence", timestamp: HEAD_TIME_SEC, confidence: undefined },
       { label: "future clock", timestamp: HEAD_TIME_SEC + MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC + 1, confidence: 1 },
     ])("retains $label quote degradation and rejects independent admission", async ({ timestamp, confidence }) => {
-      const run = await runAdapter("youves-tezos", "uusd-youves", {
-        network: installYouvesNetwork(buildPayloadMap(), PRICES, { [asset]: { timestamp, confidence } }),
-        nowSec: HEAD_TIME_SEC,
-      });
+      const run = await runYouves(installYouvesNetwork(buildPayloadMap(), PRICES, { [asset]: { timestamp, confidence } }));
       expectWarningEffect(run.result, "defillama-quote-quality", "degraded");
       expectWarningEffect(run.result, "xtz-vault-contract-custody", "info");
       expect(run.result.metadata?.totalReserveUsd).toBeCloseTo(expectedValues().total, 2);
@@ -270,10 +256,7 @@ describe("fetchYouvesTezosReserves", () => {
     const payloads = buildPayloadMap();
     payloads.set(`${TZKT_ORIGIN}/v1/bigmaps/7709/keys?key=0&active=true&level=${LEVEL}`, [{ key: "0", value: "1" }]);
 
-    await expect(runAdapter("youves-tezos", "uusd-youves", {
-      network: installYouvesNetwork(payloads),
-      nowSec: HEAD_TIME_SEC,
-    })).rejects.toThrow("below the sum of engine total_supply");
+    await expect(runYouves(installYouvesNetwork(payloads))).rejects.toThrow("below the sum of engine total_supply");
   });
 
   it("fails closed when the SIRS LP oracle token pair does not match the reviewed pair", async () => {
@@ -285,27 +268,20 @@ describe("fetchYouvesTezosReserves", () => {
       lpt_total_supply: "1",
     });
 
-    await expect(runAdapter("youves-tezos", "uusd-youves", {
-      network: installYouvesNetwork(payloads),
-      nowSec: HEAD_TIME_SEC,
-    })).rejects.toThrow("SIRS LP oracle token addresses do not match");
+    await expect(runYouves(installYouvesNetwork(payloads))).rejects.toThrow("SIRS LP oracle token addresses do not match");
   });
 
   it("propagates a TzKT failure", async () => {
-    await expect(runAdapter("youves-tezos", "uusd-youves", {
-      network: {
-        json: {
-          [`${TZKT_ORIGIN}/v1/head`]: { status: 503, body: "upstream unavailable" },
-        },
-      },
-      nowSec: HEAD_TIME_SEC,
-    })).rejects.toThrow("503");
+    await expect(runAdapterWithFakeTimers(() => runYouves({
+      json: { [`${TZKT_ORIGIN}/v1/head`]: { status: 503, body: "upstream unavailable" } },
+    }))).rejects.toThrow("503");
   });
 });
 
 describe("TzKT complete bigmap census", () => {
   const valid = { key: "vault", value: { balance: "100" } };
-  const firstUrl = "https://api.tzkt.io/v1/bigmaps/42/keys?active=true&level=100&limit=10000&offset=0";
+  const readKeys = () => fetchTzktBigmapKeys(TZKT_ORIGIN, 42, 100, new AbortController().signal);
+  const firstUrl = `${TZKT_ORIGIN}/v1/bigmaps/42/keys?active=true&level=100&limit=10000&offset=0`;
   const nextUrl = firstUrl.replace("offset=0", "offset=10000");
 
   for (const size of [2, 10_000]) {
@@ -314,8 +290,7 @@ describe("TzKT complete bigmap census", () => {
         const page: unknown[] = Array.from({ length: size }, () => valid);
         page[1] = malformed;
         const network = installAdapterNetwork({ json: { [firstUrl]: page } });
-        await expect(fetchTzktBigmapKeys("https://api.tzkt.io", 42, 100, new AbortController().signal))
-          .rejects.toThrow(/bigmap 42 row 1/);
+        await expect(readKeys()).rejects.toThrow(/bigmap 42 row 1/);
         expect(network.requests).toHaveLength(1);
       },
     );
@@ -324,14 +299,13 @@ describe("TzKT complete bigmap census", () => {
     const network = installAdapterNetwork({ json: {
       [firstUrl]: Array.from({ length: 10_000 }, () => valid), [nextUrl]: [valid],
     } });
-    const result = await fetchTzktBigmapKeys("https://api.tzkt.io", 42, 100, new AbortController().signal);
+    const result = await readKeys();
     expect(result).toHaveLength(10_001);
     expect(network.requests.map((request) => request.url)).toEqual([firstUrl, nextUrl]);
   });
   it("reports absolute row indices on later pages", async () => {
     installAdapterNetwork({ json: { [firstUrl]: Array.from({ length: 10_000 }, () => valid), [nextUrl]: [null] } });
-    await expect(fetchTzktBigmapKeys("https://api.tzkt.io", 42, 100, new AbortController().signal))
-      .rejects.toThrow(/bigmap 42 row 10000/);
+    await expect(readKeys()).rejects.toThrow(/bigmap 42 row 10000/);
   });
 });
 
@@ -642,11 +616,10 @@ describe("hive-hbd-protocol adapter", () => {
   });
 
   it("rejects stale DGP head time", async () => {
-    const stalePrimary = baseDgp(PRIMARY_HEAD_ID, hiveTime(NOW_SEC - 1_801));
-    const staleFallback = baseDgp(PRIMARY_HEAD_ID, hiveTime(NOW_SEC - 1_801));
+    const stale = baseDgp(PRIMARY_HEAD_ID, hiveTime(NOW_SEC - 1_801));
     await expect(fetchFixture(hiveNetwork({
-      primary: { dgpBefore: stalePrimary, dgpAfter: stalePrimary },
-      fallback: { dgpBefore: staleFallback, dgpAfter: staleFallback },
+      primary: { dgpBefore: stale, dgpAfter: stale },
+      fallback: { dgpBefore: stale, dgpAfter: stale },
     }))).rejects.toThrow("head time is stale");
   });
 
@@ -670,19 +643,23 @@ describe("hive-hbd-protocol adapter", () => {
 });
 
 describe("adaptZephyrScanner", () => {
+  const snapshot = ZEPHYR_CAPTURE.results[0];
+  const captured_at = "2026-10-19T12:00:00Z";
+  const yieldReserve = { zsd_yield_reserve: 200, zys_circ: 100 };
+  const yieldPrice = 2_000_000_000_000;
+
   it("bounds reserve freshness by the used price, not a newer capture", () => {
-    const snapshot = ZEPHYR_CAPTURE.results[0];
     const result = adaptZephyrScanner({ results: [{
       ...snapshot,
-      captured_at: "2026-10-19T12:00:00Z",
+      captured_at,
     }] });
     expect(result.metadata?.sourceTimestamp).toBe(1710000000);
-    expect(result.metadata?.details).toMatchObject({ capturedAt: "2026-10-19T12:00:00Z" });
+    expect(result.metadata?.details).toMatchObject({ capturedAt: captured_at });
   });
 
   it("does not borrow an unused alternative price clock", () => {
     const result = adaptZephyrScanner({ results: [{
-      captured_at: "2026-10-19T12:00:00Z",
+      captured_at,
       on_chain: { zeph_reserve: 100, zsd_circ: 50 },
       pricing_record: { spot: 1_000_000_000_000 },
       raw: { pr: { spot: 2_000_000_000_000, timestamp: 1_792_411_200 } },
@@ -707,25 +684,23 @@ describe("adaptZephyrScanner", () => {
 
   it.each([undefined, 1710000000])("requires the used ZYS coverage price clock (%s)", (timestamp) => {
     const result = adaptZephyrScanner({ results: [{
-      captured_at: "2026-10-19T12:00:00Z",
-      on_chain: { zsd_yield_reserve: 200, zys_circ: 100, reserve_ratio: 2 },
-      pricing_record: { yield_price: 2_000_000_000_000, timestamp: 1_792_411_200 },
+      captured_at,
+      on_chain: { ...yieldReserve, reserve_ratio: 2 },
+      pricing_record: { yield_price: yieldPrice, timestamp: 1_792_411_200 },
       raw: { pr: { timestamp } },
     }] }, "zys-zephyr-protocol");
     expect(result.metadata?.freshnessMode).toBe(timestamp == null ? "unverified" : "verified");
     expect(result.metadata?.sourceTimestamp).toBe(timestamp);
-    expect(result.metadata?.details).toMatchObject({ capturedAt: "2026-10-19T12:00:00Z" });
+    expect(result.metadata?.details).toMatchObject({ capturedAt: captured_at });
   });
 
   it("requires a capture clock for amounts even when the price is dated", () => {
-    const snapshot = ZEPHYR_CAPTURE.results[0];
     const result = adaptZephyrScanner({ results: [{ ...snapshot, captured_at: undefined }] });
     expect(result.metadata?.freshnessMode).toBe("unverified");
     expect(result.metadata?.sourceTimestamp).toBeUndefined();
   });
 
   it("does not date raw USD assets with a different selected spot clock", () => {
-    const snapshot = ZEPHYR_CAPTURE.results[0];
     const result = adaptZephyrScanner({ results: [{
       ...snapshot,
       raw: { ...snapshot.raw, pr: { timestamp: 1700000000 } },
@@ -735,9 +710,9 @@ describe("adaptZephyrScanner", () => {
 
   it("requires the selected ZYS share-price clock independently of coverage", () => {
     const result = adaptZephyrScanner({ results: [{
-      captured_at: "2026-10-19T12:00:00Z",
-      on_chain: { zsd_yield_reserve: 200, zys_circ: 100 },
-      pricing_record: { yield_price: 2_000_000_000_000 },
+      captured_at,
+      on_chain: yieldReserve,
+      pricing_record: { yield_price: yieldPrice },
       raw: { pr: { reserve_ratio: 2_000_000_000_000, timestamp: 1_792_411_200 } },
     }] }, "zys-zephyr-protocol");
     expect(result.metadata?.freshnessMode).toBe("unverified");
@@ -767,22 +742,11 @@ describe("adaptZephyrScanner", () => {
   });
 
   it("degrades undercollateralized snapshots", () => {
-    const result = adaptZephyrScanner({
-      results: [
-        {
-          captured_at: "2024-03-09T16:00:00.000Z",
-          on_chain: {
-            zeph_reserve: 100,
-            zsd_circ: 200,
-            reserve_ratio: 0.5,
-          },
-          pricing_record: {
-            spot: 1000000000000,
-          },
-        },
-      ],
-    });
-
+    const result = adaptZephyrScanner({ results: [{
+      captured_at: "2024-03-09T16:00:00.000Z",
+      on_chain: { zeph_reserve: 100, zsd_circ: 200, reserve_ratio: 0.5 },
+      pricing_record: { spot: 1_000_000_000_000 },
+    }] });
     expect(result.metadata?.collateralizationRatio).toBe(0.5);
     expect(result.warnings?.[0]).toMatchObject({
       code: "reserve-undercollateralized",
@@ -791,30 +755,15 @@ describe("adaptZephyrScanner", () => {
   });
 
   it("maps the ZYS yield reserve to the exact tracked ZSD dependency", () => {
-    const result = adaptZephyrScanner(
-      {
-        results: [
-          {
-            captured_at: "2026-07-19T23:46:28.729Z",
-            reserve_height: 822991,
-            on_chain: {
-              zsd_yield_reserve_atoms: "355777179070495244",
-              zys_circ_atoms: "183232761929264165",
-              reserve_ratio: 4.38861,
-            },
-            pricing_record: {
-              timestamp: 1784504312,
-              yield_price: 1941667180000,
-            },
-            raw: {
-              num_zyield: "183232761929264165",
-              zyield_reserve: "355777179070495244",
-            },
-          },
-        ],
-      },
-      "zys-zephyr-protocol",
-    );
+    const reserve = "355777179070495244";
+    const shares = "183232761929264165";
+    const result = adaptZephyrScanner({ results: [{
+      captured_at: "2026-07-19T23:46:28.729Z",
+      reserve_height: 822991,
+      on_chain: { zsd_yield_reserve_atoms: reserve, zys_circ_atoms: shares, reserve_ratio: 4.38861 },
+      pricing_record: { timestamp: 1784504312, yield_price: 1941667180000 },
+      raw: { num_zyield: shares, zyield_reserve: reserve },
+    }] }, "zys-zephyr-protocol");
 
     expect(result.slices).toEqual([
       expect.objectContaining({
@@ -859,25 +808,11 @@ describe("adaptZephyrScanner", () => {
   });
 
   it("rejects a ZYS snapshot whose published share rate does not reconcile", () => {
-    expect(() =>
-      adaptZephyrScanner(
-        {
-          results: [
-            {
-              captured_at: "2026-07-19T23:46:28.729Z",
-              on_chain: {
-                zsd_yield_reserve: 200,
-                zys_circ: 100,
-              },
-              pricing_record: {
-                yield_price: 1_000_000_000_000,
-              },
-            },
-          ],
-        },
-        "zys-zephyr-protocol",
-      ),
-    ).toThrow(/share-rate divergence/);
+    expect(() => adaptZephyrScanner({ results: [{
+      captured_at: "2026-07-19T23:46:28.729Z",
+      on_chain: yieldReserve,
+      pricing_record: { yield_price: 1_000_000_000_000 },
+    }] }, "zys-zephyr-protocol")).toThrow(/share-rate divergence/);
   });
 });
 
@@ -1000,30 +935,24 @@ describe("fetchXprAccountBalancesReserves", () => {
   });
 
   it("fails over and rethrows the last error when all nodes fail", async () => {
-    const network = installAdapterNetwork({
-      json: {
+    // Finish the lazy import before advancing retry timers, even when shuffled first.
+    await import("../xpr-account-balances");
+    const failOver = (fallback: InstallOptions) => runAdapterWithFakeTimers(() => runAdapter(ADAPTER, COIN, {
+      network: { json: {
         ...xprNetwork(PRIMARY, { status: 503 }).json!,
-        ...xprNetwork(FALLBACK, {
-          headBlockNum: 402_559_846,
-          headBlockId: "17fe921dc85be25c",
-          balances: ["2966476.041224 XUSDC", "3635.920021 XPYUSD"],
-        }).json!,
-      },
-    });
-    const { result } = await runAdapter(ADAPTER, COIN, {
-      network,
+        ...xprNetwork(FALLBACK, fallback).json!,
+      } },
       config: { inputs: TWO_NODE_INPUTS },
+    }));
+    const { result } = await failOver({
+      headBlockNum: 402_559_846,
+      headBlockId: "17fe921dc85be25c",
+      balances: ["2966476.041224 XUSDC", "3635.920021 XPYUSD"],
     });
     expect(result.metadata?.details).toMatchObject({ headBlockNum: 402_559_846 });
     expect(result.slices).toHaveLength(3);
 
-    await expect(runAdapter(ADAPTER, COIN, {
-      network: { json: {
-        ...xprNetwork(PRIMARY, { status: 503 }).json!,
-        ...xprNetwork(FALLBACK, { status: 503 }).json!,
-      } },
-      config: { inputs: TWO_NODE_INPUTS },
-    })).rejects.toThrow("503");
+    await expect(failOver({ status: 503 })).rejects.toThrow("503");
   });
 
   it("cancels without probing fallbacks", async () => {

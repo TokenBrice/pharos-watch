@@ -31,12 +31,12 @@ function canonicalCoin(overrides: Record<string, unknown> = {}) {
   };
 }
 
-function makeDb(overrides: Record<string, unknown> = {}, updatedAt = NOW - 60, detailAge?: number) {
+function makeDb(overrides: Record<string, unknown> = {}, updatedAt = NOW - 60, detailAge?: number, value = detailBody) {
   return mockD1([
     { match: "cache", matchBinds: ["stablecoins"], rows: [], first: {
       value: JSON.stringify({ peggedAssets: [canonicalCoin(overrides)] }), updated_at: updatedAt,
     } },
-    { match: "cache", rows: [], first: detailAge == null ? null : { value: detailBody, updated_at: NOW - detailAge } },
+    { match: "cache", rows: [], first: detailAge == null ? null : { value, updated_at: NOW - detailAge } },
   ]);
 }
 
@@ -283,6 +283,11 @@ describe("missing detail price enrichment", () => {
     expect(result.status).toBe(200);
     expect(result.bodyUsed).toBe(false);
     expect(await result.text()).toBe(body);
+    const args = [makeDb({}, NOW, 60, body), "usdt-tether", makeCtx().ctx] as const;
+    expect(await (await handleStablecoinDetail(...args)).text()).toBe(body);
+    const live = await handleStablecoinLiveSummary(...args);
+    expect(live.status).toBe(502);
+    expect(await live.json()).toEqual({ error: `Invalid stablecoin detail ${body === "{invalid" ? "JSON" : "data"}` });
   });
 
   it("removes obsolete entity length without clearing an existing stale policy", async () => {
@@ -337,7 +342,7 @@ describe("missing detail price enrichment", () => {
         "usdt-tether", resOf({ tokens, currentSupplySource: "defillama" }))).toMatchObject({ currentSupplySource: "onchain-circulating-supply" });
     });
 
-    it("keeps withheld XAUT, JLTXX and reviewed native supply unavailable in detail and live summary despite provider history", async () => {
+    it("withholds reviewed native supply despite provider history", async () => {
       const expectUnavailable = (body: Record<string, unknown>, id: string) => {
         expect({ usd: body.currentCirculatingUSD, native: body.currentCirculatingNative }).toEqual({ usd: {}, native: null });
         const s = proj(body, id);
@@ -426,6 +431,26 @@ describe("missing detail price enrichment", () => {
 });
 
 describe("detail response paths", () => {
+  it.each([60, 5400])("projects withheld gold at publication age %i without recoding history", async (age) => {
+    const id = "xaut-tether", { ctx } = makeCtx();
+    const history = [{ date: NOW, totalCirculatingUSD: { peggedGOLD: 100 } }];
+    const raw = JSON.stringify({ tokens: history, commodityHistoryVersion: 3 });
+    const db = makeDb({ id, pegType: "peggedGOLD", supplySource: "onchain-supply-withheld" }, NOW - age, 60, raw);
+    const full = await handleStablecoinDetail(db, id, ctx);
+    const body = await full.json();
+    expect(body).toMatchObject({ tokens: history, currentCirculatingUSD: {} });
+    const parse = vi.spyOn(JSON, "parse"), stringify = vi.spyOn(JSON, "stringify");
+    const compact = await handleStablecoinLiveSummary(db, id, ctx);
+    expect(parse.mock.calls.filter(([s]) => s.includes('"tokens"'))).toHaveLength(1);
+    expect(stringify).not.toHaveBeenCalledWith(expect.objectContaining({ tokens: history }));
+    const { _meta, ...summary } = await compact.json() as Record<string, unknown>;
+    expect(summary).toEqual(JSON.parse(JSON.stringify(proj(body, id))));
+    expect(_meta).toMatchObject({ status: age === 60 ? "fresh" : "degraded" });
+    for (const h of ["Cache-Control", "Warning", "X-Data-Updated-At", "X-Data-Age"]) {
+      expect(compact.headers.get(h)).toBe(full.headers.get(h));
+    }
+  });
+
   it.each([
     { kind: "unattributed", priorDay: { unattributed: 100_000_000 } },
     { kind: "mixed-peg", priorDay: { peggedEUR: 60_000_000, peggedUSD: 40_000_000 } },
@@ -440,7 +465,7 @@ describe("detail response paths", () => {
     expect(await (await handleStablecoinLiveSummary(db, id, ctx)).json()).toHaveProperty("circulatingPrevDay", priorDay);
   });
 
-  it.each([false, true])("projects the actual canonical enrichment path with independent clocks and quarantine (%s)", async (quarantined) => {
+  it.each([false, true])("projects independent clocks and quarantine (%s)", async (quarantined) => {
     const db = makeDb({
       priceObservedAt: NOW - 120, supplyObservedAt: NOW - 600, circulating: quarantined ? {} : { peggedUSD: 200 }, supplyRestored: !quarantined,
       ...(quarantined ? { supplyChainGuard: {

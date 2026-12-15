@@ -12,7 +12,7 @@ import { createWorkerEnv } from "../../../test-helpers/__shared/worker-env";
 import { PUBLIC_STATIC_ROUTES } from "../../../routes/public-routes";
 import * as supplyHistoryRows from "../../../lib/supply-history-rows";
 import * as detailPrice from "../price";
-import { createFreshCacheHitHeaders, createFreshCacheHitResponse } from "../shared";
+import { createFreshCacheHitHeaders } from "../shared";
 
 const NOW = 1_800_000_000, DAY = 86_400, HCLK = NOW - DAY + 90, SITE = "https://site-api.pharos.watch";
 const FROZEN = "usr-resolv", D1_ID = "skymoneyusdtsavings-sky", SOL_V2 = "usdv-solomon-v2";
@@ -204,7 +204,7 @@ describe("cache-only detail snapshot inputs", () => {
 
   it("matches overlayCanonicalDetailObject output and headers to overlayCanonicalDetail", async () => {
     const db = makeDb({ canonical: { circulatingNative: 98 } }), raw = JSON.stringify(detail);
-    const resp = await detailPrice.overlayCanonicalDetail(db, "usdt-tether", createFreshCacheHitResponse(raw, 30, NOW - 30));
+    const resp = await detailPrice.overlayCanonicalDetail(db, "usdt-tether", new Response(raw, { headers: createFreshCacheHitHeaders(30, NOW - 30) }));
     const obj = await detailPrice.overlayCanonicalDetailObject(db, "usdt-tether", { detail: JSON.parse(raw), status: 200, headers: createFreshCacheHitHeaders(30, NOW - 30) });
     expect(JSON.parse(JSON.stringify(obj.detail))).toEqual(await resp.json());
     expect(obj.headers.get("X-Data-Updated-At")).toBe(resp.headers.get("X-Data-Updated-At"));

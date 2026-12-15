@@ -1,20 +1,5 @@
 #!/usr/bin/env node
-/**
- * Scans built static HTML for inline-script patterns that match
- * credential-harvesting phishing kits. Prevents shipping a sanitizer-style
- * inline script that gets pharos.watch flagged by Safe Browsing again.
- *
- * Any unallowlisted red-pattern match in an inline <script> is deploy-blocking:
- *
- *   - history.replaceState near credential-shaped identifiers
- *   - URLSearchParams over window.location.hash
- *   - window.__*_TOKEN__ / window.__*_KEY__ assignments
- *   - try{...location.hash...replaceState...} the textbook phishing shape
- *
- * Reads `out/` after `npm run build`. Allowlist per page is keyed by
- * relative HTML path; entries are deliberately rare — most pages should
- * have zero matches.
- */
+/** Scan inline scripts and emitted JavaScript assets in the static Pages artifact. */
 
 import fs from "node:fs";
 import path from "node:path";
@@ -34,7 +19,31 @@ interface Signature {
   test: (script: string) => boolean;
 }
 
-const SIGNATURES: Signature[] = [
+const TOKEN_GLOBAL: Signature = {
+  id: "token-shaped-window-global",
+  severity: "red",
+  test: (script) => /window\.__[A-Z][A-Z0-9_]*(TOKEN|KEY|SECRET|AUTH)__/.test(script),
+};
+
+// Chunks bundle unrelated modules. Match a credential read or wallet approval
+// locally, never unrelated mentions of routing, keys or wallet sign-in.
+const CHUNK_SIGNATURES: Signature[] = [
+  TOKEN_GLOBAL,
+  {
+    id: "hash-credential-read",
+    severity: "red",
+    test: (script) =>
+      /URLSearchParams\s*\(\s*(?:window\.)?location\.hash[\s\S]{0,180}\.get\s*\(\s*["'](?:(?:access_|refresh_|id_)?token|api_?key|secret|otp|auth)["']/i.test(script),
+  },
+  {
+    id: "wallet-approval-request",
+    severity: "red",
+    test: (script) =>
+      /["']eth_sendTransaction["'][\s\S]{0,512}(?:0x(?:095ea7b3|a22cb465)|setApprovalForAll)/i.test(script),
+  },
+];
+
+const INLINE_SIGNATURES: Signature[] = [
   {
     id: "history-replacestate-near-credential",
     severity: "red",
@@ -46,11 +55,7 @@ const SIGNATURES: Signature[] = [
     severity: "red",
     test: (script) => /URLSearchParams\s*\(/.test(script) && /(window\.)?location\.hash/.test(script),
   },
-  {
-    id: "token-shaped-window-global",
-    severity: "red",
-    test: (script) => /window\.__[A-Z][A-Z0-9_]*(TOKEN|KEY|SECRET|AUTH)__/.test(script),
-  },
+  TOKEN_GLOBAL,
   {
     id: "phishing-kit-shape",
     severity: "red",
@@ -141,12 +146,14 @@ interface PhishingFinding {
 }
 
 function scanFile(file: string): PhishingFinding[] {
-  const html = fs.readFileSync(file, "utf8");
-  const scripts = extractInlineScripts(html);
+  const content = fs.readFileSync(file, "utf8");
+  const chunk = file.endsWith(".js");
+  const scripts = chunk ? [content] : extractInlineScripts(content);
+  const signatures = chunk ? CHUNK_SIGNATURES : INLINE_SIGNATURES;
   const findings: PhishingFinding[] = [];
   const allowed = ALLOWLIST.get(relPath(file)) ?? new Set();
   for (const [scriptIndex, script] of scripts.entries()) {
-    for (const sig of SIGNATURES) {
+    for (const sig of signatures) {
       if (!sig.test(script)) continue;
       if (allowed.has(sig.id)) continue;
       findings.push({
@@ -166,36 +173,36 @@ function main(): void {
     process.exit(2);
   }
 
-  const files = [...walkOutFiles(OUT_DIR, (name) => name.endsWith(".html"))];
+  const pages = [...walkOutFiles(OUT_DIR, (name) => name.endsWith(".html"))];
+  // walkOutFiles skips _next during top-level traversal, so scan root/public scripts and _next/static separately.
+  const nextStaticDir = path.join(OUT_DIR, "_next/static");
+  const scripts = [
+    ...walkOutFiles(OUT_DIR, (name) => name.endsWith(".js")),
+    ...(fs.existsSync(nextStaticDir) ? walkOutFiles(nextStaticDir, (name) => name.endsWith(".js")) : []),
+  ];
   const violations: Array<{ file: string; findings: PhishingFinding[] }> = [];
-  for (const file of files) {
+  for (const file of [...pages, ...scripts]) {
     const findings = scanFile(file);
     if (findings.length === 0) continue;
     violations.push({ file: relPath(file), findings });
   }
 
   if (violations.length === 0) {
-    console.log(`OK: Scanned ${files.length} HTML pages — no phishing-kit signatures in inline scripts.`);
+    console.log(`OK: HTML pages scanned: ${pages.length}, JS files scanned: ${scripts.length}. No phishing-kit signatures.`);
     return;
   }
 
   console.error("");
-  console.error("✗ Inline-script phishing-kit signatures detected:");
-  console.error("");
   for (const { file, findings } of violations) {
-    console.error(`  ${file}`);
+    const kind = file.endsWith(".js") ? "JS asset" : "Inline-script";
+    console.error(`✗ ${kind} phishing-kit signatures detected: ${file}`);
     for (const finding of findings) {
       console.error(`    [${finding.severity}] ${finding.signature} (script #${finding.scriptIndex})`);
       console.error(`      → ${finding.preview}…`);
     }
   }
   console.error("");
-  console.error("These patterns are structurally identical to credential-harvesting");
-  console.error("phishing kits and will trip Google Safe Browsing's social-engineering");
-  console.error("classifier. Move the logic into a route-scoped client component, or");
-  console.error("if the pattern is genuinely required, add an explicit allowlist entry");
-  console.error("in scripts/ci/check-phishing-signatures.ts documenting why.");
-  console.error("");
+  console.error("Review the flagged scripts for credential harvesting or unauthorized wallet approvals.");
   console.error(`Total: ${violations.length} file(s) with violations.`);
   process.exit(1);
 }
