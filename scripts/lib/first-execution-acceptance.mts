@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { isRecord } from "@shared/lib/type-guards";
+import { isRecord } from "../../shared/lib/type-guards.ts";
 import { parseStrictCliArgs, runDirectCli } from "./cli-args.mjs";
 import type { PostDeployAcceptanceOutcome } from "./post-deploy-acceptance.mts";
 

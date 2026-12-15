@@ -62,11 +62,10 @@ jobs:
           persist-credentials: false
           fetch-depth: 1
 
-      - uses: $/.github/actions/setup-workspace
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          browser-cache: "false"
-          bootstrap-generated: "false"
-          install-playwright-firefox: "false"
+          node-version-file: .nvmrc
+          package-manager-cache: false
 
       # KV listing doubles as the namespace/token probe and lets scheduled
       # and ensure-mode runs skip once today's map is already published.
@@ -78,7 +77,7 @@ jobs:
           KV_NAMESPACE_ID: ${{ vars.SAFETY_MAP_KV_NAMESPACE_ID }}
           PLAN_MODE: ${{ github.event_name == 'schedule' && 'ensure' || inputs.mode }}
         run: >-
-          npx tsx scripts/maintenance/publish-safety-score-map.ts plan
+          node --experimental-strip-types scripts/maintenance/publish-safety-score-map.ts plan
           --event-name="${{ github.event_name }}"
           --mode="${PLAN_MODE}"
           --out-dir="${MAP_OUT_DIR}"
@@ -86,15 +85,9 @@ jobs:
       - uses: $/.github/actions/setup-workspace
         if: ${{ steps.plan.outputs.should_render == 'true' }}
         with:
-          install-deps: "false"
+          setup-node: "false"
           browser-cache: "true"
           install-playwright-firefox: "true"
-
-      - name: Bootstrap render inputs
-        if: ${{ steps.plan.outputs.should_render == 'true' }}
-        run: |
-          npm run bootstrap:generated
-          node --input-type=module -e 'import { assertBootstrapTrackedOutputsUnchanged } from "./scripts/lib/bootstrap-tracked-outputs.mts"; assertBootstrapTrackedOutputsUnchanged();'
 
       - name: Verify render credentials
         if: ${{ steps.plan.outputs.should_render == 'true' }}
@@ -151,6 +144,6 @@ jobs:
         env:
           JOB_STATUS: ${{ job.status }}
         run: >-
-          npx tsx scripts/maintenance/publish-safety-score-map.ts summary
+          node --experimental-strip-types scripts/maintenance/publish-safety-score-map.ts summary
           --job-status="${JOB_STATUS}"
           --out-dir="${MAP_OUT_DIR}"

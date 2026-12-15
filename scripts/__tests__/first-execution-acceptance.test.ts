@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { evaluatePostDeployFirstExecutions as monitor, renderPostDeployFirstExecutionSummary as render, runPostDeployFirstExecutionCheck as runMonitor } from "../ci/check-post-deploy-first-execution";
+import { evaluatePostDeployFirstExecutions as monitor, renderPostDeployFirstExecutionSummary as render } from "../ci/check-post-deploy-first-execution";
 import { evaluateFirstExecutionAcceptance as evaluate, runFirstExecutionAcceptanceCli as runCli } from "../lib/first-execution-acceptance.mts";
 
 const notBefore = 1_800_000_000;
@@ -267,10 +267,10 @@ describe("post-deploy first-execution monitor", () => {
   });
 
   it("reports a missing Cloudflare file at the CLI boundary", () => {
-    const log = vi.spyOn(console, "log").mockImplementation(() => {});
-    try {
-      runMonitor(join(tmpdir(), "nonexistent-pharos-evidence"));
-      expect(JSON.parse(log.mock.calls[0][0])).toMatchObject({ status: "unavailable", reason: "deployment-input-unavailable" });
-    } finally { log.mockRestore(); }
+    const cli = spawnSync(process.execPath, [
+      "--experimental-strip-types", "--import", "./scripts/lib/first-execution-imports.mjs", "scripts/ci/check-post-deploy-first-execution.ts",
+    ], { encoding: "utf8", env: { NODE_ENV: "test", POST_DEPLOY_EVIDENCE_DIR: join(tmpdir(), "nonexistent-pharos-evidence") } });
+    expect(cli.status, cli.stderr).toBe(0);
+    expect(JSON.parse(cli.stdout)).toMatchObject({ status: "unavailable", reason: "deployment-input-unavailable", canCloseIssue: false });
   });
 });

@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import sharp from "sharp";
 import {
   buildSafetyMapSummary,
+  createSafetyMapPlanReader,
   planSafetyMapPublication,
   publishSafetyMapPublication,
   renderSafetyMapPublication,
@@ -127,33 +128,36 @@ describe("Safety Map publication CLI", () => {
   it("lets ensure mode skip any live same-day manifest while force and older dates render", async () => {
     const directory = temporaryDirectory();
     const statePath = join(directory, "publish-state.json");
-    const adapter = new MockKvAdapter();
-    const nowSec = Date.UTC(2026, 6, 27, 8, 0, 0) / 1000;
-    const setLiveManifest = (date: string) => adapter.values.set("safety-map:latest.json", Buffer.from(JSON.stringify({
-      date,
-      // Held publications can leave a same-day map on old data; ensure must
-      // still never re-render the dated key the digest has already embedded.
-      asOfSec: nowSec - 20 * 3600,
-      renderedAtSec: nowSec - 100,
-    })));
-    adapter.listings.set("safety-map:latest.json", ["safety-map:latest.json"]);
-    setLiveManifest("2026-07-27");
+    const nowSec = Date.UTC(2026, 6, 27, 8) / 1000;
+    const id = "a".repeat(32);
+    const base = `https://api.cloudflare.com/client/v4/accounts/${id}/storage/kv/namespaces/${id}`;
+    const key = "safety-map:latest.json";
+    let date = "2026-07-27";
+    const read = vi.fn<typeof fetch>(async (url, init) => {
+      expect(init?.method ?? "GET").toBe("GET");
+      expect(init?.redirect).toBe("error");
+      if (url === base + "/keys?prefix=" + encodeURIComponent(key)) {
+        return Response.json({ success: true, result: [{ name: key }], result_info: { count: 1 } });
+      }
+      expect(url).toBe(base + "/values/" + encodeURIComponent(key));
+      return Response.json({ date, asOfSec: nowSec - 20 * 3600, renderedAtSec: nowSec - 100 });
+    });
+    const adapter = createSafetyMapPlanReader({ CLOUDFLARE_ACCOUNT_ID: id, KV_NAMESPACE_ID: id, CLOUDFLARE_API_TOKEN: "test" }, read);
     const io = createIo();
-
-    const ensured = await planSafetyMapPublication({ adapter, eventName: "workflow_dispatch", mode: "ensure", io, nowSec, statePath });
+    const dryPath = join(directory, "dry-run.json");
+    const plan = (mode: "ensure" | "force", dryRun = false, eventName = "workflow_dispatch") =>
+      planSafetyMapPublication({ adapter, eventName, mode, io, nowSec, statePath: dryRun ? dryPath : statePath, dryRun });
+    const ensured = await plan("ensure");
     expect(ensured.alreadyPublished).toBe(true);
     expect(buildSafetyMapSummary(ensured, "success")).toContain("### Skipped");
     expect(io.output).toContain("should_render=false");
-    expect(adapter.puts).toEqual([]);
 
-    const dryRunStatePath = join(directory, "dry-run-state.json");
-    const forced = await planSafetyMapPublication({ adapter, dryRun: true, eventName: "workflow_dispatch", mode: "force", io, nowSec, statePath: dryRunStatePath });
-    expect(forced.alreadyPublished).toBe(false);
-    expect(existsSync(dryRunStatePath)).toBe(false);
-
-    setLiveManifest("2026-07-26");
-    const carried = await planSafetyMapPublication({ adapter, dryRun: true, eventName: "schedule", mode: "ensure", io, nowSec, statePath: dryRunStatePath });
-    expect(carried.alreadyPublished).toBe(false);
+    expect((await plan("force", true)).alreadyPublished).toBe(false);
+    expect(existsSync(dryPath)).toBe(false);
+    date = "2026-07-26";
+    expect((await plan("ensure", true, "schedule")).alreadyPublished).toBe(false);
+    read.mockResolvedValueOnce(Response.json({ success: false, result: [], result_info: {} }));
+    await expect(plan("force")).rejects.toThrow(/listing/);
   });
 
   it("renders directly from canonical inputs and builds the KV manifest", async () => {

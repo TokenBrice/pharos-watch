@@ -18,7 +18,7 @@ import { ALL_STABLECOIN_TAXONOMY_PAGES } from "../../src/lib/stablecoin-taxonomy
 const generator = vi.hoisted(() => ({
   gitLog: "",
   gitLogArgs: [] as string[],
-  /** `<sha> <date>` lines and per-sha contents of the scenario file; none by default. */
+  fetches: [] as string[],
   scenarioLog: "",
   scenarioFiles: {} as Record<string, string>,
   lifecycleDate: "",
@@ -30,11 +30,27 @@ vi.mock("node:child_process", async (importOriginal) => {
   const actual = await importOriginal<typeof import("node:child_process")>();
   return {
     ...actual,
-    execFileSync: vi.fn((file: string, args: readonly string[], options?: object) => {
-      if (file === "git" && args[0] === "show") return generator.scenarioFiles[args[1]!.split(":")[0]!];
-      if (file === "git" && args[0] === "log" && args.includes("--format=%H %aI")) return generator.scenarioLog;
-      if (file === "git" && args[0] === "log" && args.some((arg) => arg.startsWith("-G"))) return generator.lifecycleDate;
-      if (file === "git" && args[0] === "log") {
+    execFileSync: vi.fn((file: string, args: readonly string[], options?: { input?: string }) => {
+      if (file !== "git") return actual.execFileSync(file, args, options as never);
+      if (args[0] === "config") return String(Boolean(generator.scenarioLog));
+      if (args.includes("--raw")) {
+        return args.includes("--format=") ? ":1 1 d e M\tcoin" :
+          ":1 1 0 a A\tnew\n:1 1 b 0 D\told\n:1 1 a c M\tdata/failure-scenarios.json";
+      }
+      if (args[0] === "--no-lazy-fetch") return options!.input!.replace(/\n/g, " missing\n");
+      if (args[0] === "fetch") {
+        generator.fetches.push(options!.input!);
+        return "";
+      }
+      if (args[0] === "cat-file") {
+        return options!.input!.split("\0").filter(Boolean).map((spec) => {
+          const body = generator.scenarioFiles[spec.split(":")[0]];
+          return body ? `blob\0${body}\0` : `${spec} missing\0`;
+        }).join("");
+      }
+      if (args[0] === "log" && args.includes("--format=%H %aI")) return generator.scenarioLog;
+      if (args[0] === "log" && args.some((arg) => arg.startsWith("-G"))) return generator.lifecycleDate;
+      if (args[0] === "log") {
         generator.gitLogArgs = [...args];
         return generator.gitLog;
       }
@@ -154,7 +170,7 @@ const LAYOUT_PATH = "src/app/layout.tsx";
 async function scannedHistoryFiles(): Promise<string[]> {
   const { execFileSync } = await vi.importActual<typeof import("node:child_process")>("node:child_process");
   // Every path with history, including deleted shared renderers the generator still dates.
-  const history = String(execFileSync("git", ["log", "--format=", "--name-only", "--", ...GIT_DATE_SCAN_PATHS], {
+  const history = String(execFileSync("git", ["log", "--format=", "--name-only", "--no-renames", "--", ...GIT_DATE_SCAN_PATHS], {
     cwd: REPO_ROOT,
     encoding: "utf-8",
     maxBuffer: 64 * 1024 * 1024,
@@ -169,11 +185,11 @@ function gitLogFor(files: readonly string[], edited: readonly string[] = []): st
   return commits.map(([date, paths]) => `${GIT_MARKER}${date}\n\n${paths.join("\n")}\n`).join("\n");
 }
 
-async function runGenerator({ gitLog, mtime }: { gitLog: string; mtime: string }): Promise<Record<string, string>> {
+function runGenerator(gitLog: string, mtime = "2026-10-27T09:00:00.000Z", catalog = entries): Record<string, string> {
   generator.gitLog = gitLog;
   generator.mtime = new Date(mtime);
   generator.written = null;
-  generateSitemapDates({ freshGitDateIndex: true, entries });
+  generateSitemapDates({ freshGitDateIndex: true, entries: catalog });
   expect(generator.written).not.toBeNull();
   return generator.written!;
 }
@@ -185,12 +201,11 @@ function changedRoutes(before: Record<string, string>, after: Record<string, str
 describe("generated sitemap dates are independent of checkout time", () => {
   let files: string[] = [];
   let baseline!: Record<string, string>;
+  const moved = (edited: string[]) => changedRoutes(baseline, runGenerator(gitLogFor(files, edited)));
 
   beforeAll(async () => {
     files = await scannedHistoryFiles();
-    // One baseline serves every scenario: the output must not depend on the
-    // checkout time, so scenarios only need the routes their edit moves.
-    baseline = await runGenerator({ gitLog: gitLogFor(files), mtime: "2026-03-01T00:00:00.000Z" });
+    baseline = runGenerator(gitLogFor(files), "2026-03-01T00:00:00.000Z");
   });
 
   it("ignores a commit marked `Sitemap-Date: unchanged` when Git dates are read", async () => {
@@ -232,6 +247,10 @@ describe("generated sitemap dates are independent of checkout time", () => {
       commit("rewritten", "feat: rewrite the page\n\nThe line Sitemap-Date: unchanged inside a sentence is not the marker.\n", "2026-10-01T00:00:00+00:00");
       expect(git(generator.gitLogArgs)).toContain(`${GIT_MARKER}2026-10-01T00:00:00`);
 
+      git(["mv", ROOT_PAGE_PATH, "src/app/moved.tsx"]);
+      git(["commit", "-q", "-m", "move page"], "2026-10-02T00:00:00+00:00");
+      expect(git(generator.gitLogArgs).split(GIT_MARKER)[1].trim().split("\n").filter(Boolean).slice(1)).toEqual(["src/app/moved.tsx"]);
+
       // The hub's lifecycle read sees a top-level `status` edit, not a nested one.
       const coinFile = "shared/data/stablecoins/coins/x.json";
       mkdirSync(join(repo, "shared/data/stablecoins/coins"), { recursive: true });
@@ -246,7 +265,7 @@ describe("generated sitemap dates are independent of checkout time", () => {
     }
   });
 
-  it("declares and scans the shared case-study schema", async () => {
+  it("declares and scans the shared case-study schema", () => {
     expect(SITEMAP_COMMIT_DERIVED_SOURCE_PATHS).toContain(SCHEMA_PATH);
     expect(files).toContain(SCHEMA_PATH);
     expect(generator.gitLogArgs).toContain(SCHEMA_PATH);
@@ -256,91 +275,68 @@ describe("generated sitemap dates are independent of checkout time", () => {
     }
   });
 
-  it("produces identical output for two different checkout times", async () => {
-    const second = await runGenerator({ gitLog: gitLogFor(files), mtime: "2026-10-27T09:00:00.000Z" });
+  it("produces identical output for two different checkout times", () => {
+    const second = runGenerator(gitLogFor(files));
     expect(second).toEqual(baseline);
     expect(baseline["/learn/case-studies/usdc-svb-2023/"]).toBe(BASE_COMMIT);
   });
 
-  it("fails closed when a tracked route source has no Git history", async () => {
+  it("fails closed when a tracked route source has no Git history", () => {
     const withoutHub = files.filter((file) => file !== "src/app/learn/case-studies/page.tsx");
-    await expect(runGenerator({ gitLog: gitLogFor(withoutHub), mtime: "2026-10-27T09:00:00.000Z" })).rejects.toThrow(
+    expect(() => runGenerator(gitLogFor(withoutHub))).toThrow(
       /No Git history for src\/app\/learn\/case-studies\/page\.tsx/,
     );
   });
 
-  it("advances only the edited study and the hub for a single case-study edit", async () => {
-    const edited = await runGenerator({ gitLog: gitLogFor(files, [STUDY_PATH]), mtime: "2026-10-27T09:00:00.000Z" });
+  it("advances only the edited study and the hub for a single case-study edit", () => {
+    const edited = runGenerator(gitLogFor(files, [STUDY_PATH]));
     expect(changedRoutes(baseline, edited)).toEqual(["/learn/case-studies/", "/learn/case-studies/usdc-svb-2023/"]);
     expect(edited["/learn/case-studies/usdc-svb-2023/"]).toBe(LATER_COMMIT);
   });
 
-  it("advances every case-study detail page for a shared schema edit", async () => {
-    const edited = await runGenerator({ gitLog: gitLogFor(files, [SCHEMA_PATH]), mtime: "2026-10-27T09:00:00.000Z" });
+  it("advances every case-study detail page for a shared schema edit", () => {
+    const edited = runGenerator(gitLogFor(files, [SCHEMA_PATH]));
     const changed = changedRoutes(baseline, edited);
     expect(changed.length).toBeGreaterThan(1);
     expect(changed.every((route) => /^\/learn\/case-studies\/[^/]+\/$/.test(route))).toBe(true);
     expect(changed).not.toContain("/learn/case-studies/");
   });
 
-  it("does not re-stamp blog posts for a registry or site-wide metadata edit", async () => {
-    const registryEdit = await runGenerator({
-      gitLog: gitLogFor(files, [BLOG_INDEX_PATH]),
-      mtime: "2026-10-27T09:00:00.000Z",
-    });
-    expect(changedRoutes(baseline, registryEdit).filter((route) => /^\/blog\/[^/]+\/$/.test(route))).toEqual([]);
-
-    const metadataPath = "src/lib/page-metadata.ts";
-    const metadataEdit = await runGenerator({
-      gitLog: gitLogFor([...files, metadataPath], [metadataPath]),
-      mtime: "2026-10-27T09:00:00.000Z",
-    });
-    expect(changedRoutes(baseline, metadataEdit).filter((route) => /^\/blog\/[^/]+\/$/.test(route))).toEqual([]);
+  it("does not re-stamp blog posts for a registry or site-wide metadata edit", () => {
+    for (const path of [BLOG_INDEX_PATH, "src/lib/page-metadata.ts"]) {
+      const edited = runGenerator(gitLogFor([...files, path], [path]));
+      expect(changedRoutes(baseline, edited).filter((route) => /^\/blog\/[^/]+\/$/.test(route))).toEqual([]);
+    }
   });
 
-  it("dates each post from its own markdown and the shared renderer only", async () => {
-    const editedPost = BLOG_POST_PATHS[0];
-    const postEdit = await runGenerator({
-      gitLog: gitLogFor(files, [editedPost]),
-      mtime: "2026-10-27T09:00:00.000Z",
-    });
-    expect(changedRoutes(baseline, postEdit)).toEqual([`/blog/${BLOG_POSTS[0].slug}/`]);
-
-    const rendererEdit = await runGenerator({
-      gitLog: gitLogFor(files, [BLOG_RENDERER_PATH]),
-      mtime: "2026-10-27T09:00:00.000Z",
-    });
-    expect(changedRoutes(baseline, rendererEdit).sort()).toEqual(
-      BLOG_POSTS.map((post) => `/blog/${post.slug}/`).sort(),
-    );
+  it("dates each post from its own markdown and the shared renderer only", () => {
+    expect(moved([BLOG_POST_PATHS[0]])).toEqual([`/blog/${BLOG_POSTS[0].slug}/`]);
+    expect(moved([BLOG_RENDERER_PATH])).toEqual(BLOG_POSTS.map((post) => `/blog/${post.slug}/`).sort());
   });
 
-  it("ignores test-only edits and moves comparisons only for the sources they display", async () => {
-    const moved = async (edited: string[]) => changedRoutes(baseline, await runGenerator({ gitLog: gitLogFor(files, edited), mtime: "2026-10-27T09:00:00.000Z" }));
-    expect(await moved(["src/app/compare/[slug]/page.test.tsx", "src/app/compliance/fixture.test-support.ts"])).toEqual([]);
+  it("ignores test-only edits and moves comparisons only for the sources they display", () => {
+    expect(moved(["src/app/compare/[slug]/page.test.tsx", "src/app/compliance/fixture.test-support.ts"])).toEqual([]);
     const compliance = ["/compliance/", "/compliance/genius-act/", "/compliance/mica/"];
-    expect(await moved(["shared/data/stablecoins/domains/compliance/eurq-quantoz.json"])).toEqual(expect.arrayContaining(compliance));
-    expect(await moved(["shared/lib/compliance-regime-state.ts"])).toEqual(compliance);
-    expect(await moved(["shared/lib/redemption-backstop-configs/index.ts"])).toEqual([...COMPARISON_EVIDENCE_PILOT_SLUGS].map((slug) => `/compare/${slug}/`).sort());
+    expect(moved(["shared/data/stablecoins/domains/compliance/eurq-quantoz.json"])).toEqual(expect.arrayContaining(compliance));
+    expect(moved(["shared/lib/compliance-regime-state.ts"])).toEqual(compliance);
+    expect(moved(["shared/lib/redemption-backstop-configs/index.ts"])).toEqual([...COMPARISON_EVIDENCE_PILOT_SLUGS].map((slug) => `/compare/${slug}/`).sort());
 
     const sidecar = (domain: string) => `shared/data/stablecoins/domains/${domain}/usdt-tether.json`;
-    const profileOnly = await runGenerator({ gitLog: gitLogFor(files, [sidecar("mint-authority")]), mtime: "2026-10-27T09:00:00.000Z" });
-    expect(changedRoutes(baseline, profileOnly).filter((route) => route.startsWith("/compare/"))).toEqual([]);
+    expect(moved([sidecar("mint-authority")]).filter((route) => route.startsWith("/compare/"))).toEqual([]);
 
-    const displayed = changedRoutes(baseline, await runGenerator({ gitLog: gitLogFor(files, [sidecar("reserves")]), mtime: "2026-10-27T09:00:00.000Z" }));
+    const displayed = moved([sidecar("reserves")]);
     expect(displayed).toContain("/compare/usdt-tether-vs-usdc-circle/");
     expect(displayed.every((route) => ["/stablecoin/usdt-tether/", "/freezewatch/usdt/"].includes(route) || /^\/compare\/[^/]*usdt-tether[^/]*\/$/.test(route))).toBe(true);
   });
 
-  it("moves FreezeWatch sub-hubs for their own coin records and freeze-free for any risk review", async () => {
-    const moved = async (edited: string[]) => changedRoutes(baseline, await runGenerator({ gitLog: gitLogFor(files, edited), mtime: "2026-10-27T09:00:00.000Z" }));
-    const usdc = await moved(["shared/data/stablecoins/coins/usdc-circle.json"]);
+  it("moves FreezeWatch sub-hubs for their own coin records and freeze-free for any risk review", () => {
+    const usdc = moved(["shared/data/stablecoins/coins/usdc-circle.json"]);
     expect(usdc).toContain("/freezewatch/usdc/");
     expect(usdc).not.toContain("/freezewatch/usdt/");
-    expect(await moved(["shared/data/stablecoins/domains/risk-review/buck-bucket-protocol.json"])).toContain("/stablecoins/freeze-free/");
+    expect(moved(["shared/data/stablecoins/domains/risk-review/buck-bucket-protocol.json"])).toContain("/stablecoins/freeze-free/");
   });
 
-  it("moves a dossier for its own scenario change and the hub for that coin's lifecycle edit", async () => {
+  it("moves a dossier for its own scenario change and the hub for that coin's lifecycle edit", () => {
     const [coin] = entries;
     const [newer, older] = ["a".repeat(40), "b".repeat(40)];
     const scenarioCommit = "2026-11-04T00:00:00+00:00";
@@ -350,29 +346,26 @@ describe("generated sitemap dates are independent of checkout time", () => {
       lifecycleDate: `${LATER_COMMIT}\n`,
     });
     try {
-      const edited = await runGenerator({ gitLog: gitLogFor(files), mtime: "2026-10-27T09:00:00.000Z" });
+      const edited = runGenerator(gitLogFor(files));
       expect(changedRoutes(baseline, edited)).toEqual(["/learn/scenarios/", `/learn/scenarios/${coin.id}/`, `/stablecoin/${coin.id}/`]);
       expect(edited[`/stablecoin/${coin.id}/`]).toBe(scenarioCommit);
       expect(edited["/learn/scenarios/"]).toBe(LATER_COMMIT);
+      expect(generator.fetches).toEqual(["c\na\nb\n", "d\ne\n"]);
+      delete generator.scenarioFiles[older];
+      expect(() => runGenerator(gitLogFor(files))).toThrow(/Incomplete scenario history/);
     } finally {
-      Object.assign(generator, { scenarioLog: "", scenarioFiles: {}, lifecycleDate: "" });
+      Object.assign(generator, { fetches: [], scenarioLog: "", scenarioFiles: {}, lifecycleDate: "" });
     }
   });
 
-  it("gives the root route its own Git date", async () => {
+  it("gives the root route its own Git date", () => {
     expect(baseline["/"]).toBe(BASE_COMMIT);
 
     // A sibling src/app edit must not move the root; only page.tsx owns it.
-    const layoutEdit = await runGenerator({
-      gitLog: gitLogFor(files, [LAYOUT_PATH]),
-      mtime: "2026-10-27T09:00:00.000Z",
-    });
+    const layoutEdit = runGenerator(gitLogFor(files, [LAYOUT_PATH]));
     expect(layoutEdit["/"]).toBe(BASE_COMMIT);
 
-    const rootEdit = await runGenerator({
-      gitLog: gitLogFor(files, [ROOT_PAGE_PATH]),
-      mtime: "2026-10-27T09:00:00.000Z",
-    });
+    const rootEdit = runGenerator(gitLogFor(files, [ROOT_PAGE_PATH]));
     expect(rootEdit["/"]).toBe(LATER_COMMIT);
     expect(changedRoutes(baseline, rootEdit)).toEqual(["/"]);
   });
@@ -381,8 +374,8 @@ describe("generated sitemap dates are independent of checkout time", () => {
     ["chain profile", CHAIN_CONTENT_PATH, () => getIndexableChainIds().map((chainId) => `/chains/${chainId}/`)],
     ["peg hub", PEG_TAXONOMY_PATH, () => PEG_HUB_PEGS.flatMap((peg) => (PEG_HUB_SLUGS[peg] ? [`/stablecoins/${PEG_HUB_SLUGS[peg]}/`] : []))],
     ["taxonomy cohort page", TAXONOMY_PAGE_PATH, () => ALL_STABLECOIN_TAXONOMY_PAGES.map((page) => page.href)],
-  ])("advances every %s for its shared-source edit", async (_family, source, expected) => {
-    const edited = await runGenerator({ gitLog: gitLogFor(files, [source]), mtime: "2026-10-27T09:00:00.000Z" });
+  ])("advances every %s for its shared-source edit", (_family, source, expected) => {
+    const edited = runGenerator(gitLogFor(files, [source]));
     const changed = changedRoutes(baseline, edited);
     expect(changed).toEqual(expected().sort());
     expect(changed.every((route) => edited[route] === LATER_COMMIT)).toBe(true);
@@ -393,7 +386,7 @@ describe("generated sitemap dates are independent of checkout time", () => {
     expect([...chains, ...pegHubs, ...taxonomies].filter((path) => !(path in baseline))).toEqual([]);
   });
 
-  it("derives chain, peg-hub and taxonomy routes from the supplied per-coin entries", async () => {
+  it("derives chain, peg-hub and taxonomy routes from the supplied per-coin entries", () => {
     const template = entries[0]!;
     const makeEntry = (
       id: string,
@@ -418,11 +411,7 @@ describe("generated sitemap dates are independent of checkout time", () => {
       makeEntry("d-other-2", { status: "pre-launch", contracts: [], flags: { pegCurrency: "OTHER" } }),
     ];
 
-    generator.gitLog = gitLogFor(files);
-    generator.mtime = new Date("2026-10-27T09:00:00.000Z");
-    generator.written = null;
-    generateSitemapDates({ freshGitDateIndex: true, entries: syntheticEntries });
-    const result = generator.written!;
+    const result = runGenerator(gitLogFor(files), undefined, syntheticEntries);
 
     expect(Object.keys(result).filter((route) => route.startsWith("/chains/"))).toEqual(["/chains/", "/chains/ethereum/"]);
     expect(result["/stablecoins/usd/"]).toBe(BASE_COMMIT);

@@ -29,10 +29,6 @@ jobs:
           node-version-file: .nvmrc
           package-manager-cache: false
 
-      - name: Install locked dependencies for the evaluator
-        shell: bash
-        run: npm ci --ignore-scripts
-
       - name: Read the open first-execution failure issue
         id: open-issue
         continue-on-error: true
@@ -62,7 +58,7 @@ jobs:
           umask 077
           export POST_DEPLOY_EVIDENCE_DIR="$RUNNER_TEMP/post-deploy-first-execution"
           mkdir -p "$POST_DEPLOY_EVIDENCE_DIR"
-          node --import tsx --input-type=module <<'JS'
+          node --experimental-strip-types --import ./scripts/lib/first-execution-imports.mjs --input-type=module <<'JS'
           import { collectPostDeployCloudflareEvidence } from "./scripts/ci/check-post-deploy-first-execution.ts";
           await collectPostDeployCloudflareEvidence(process.env.POST_DEPLOY_EVIDENCE_DIR);
           JS
@@ -91,7 +87,7 @@ jobs:
           export POST_DEPLOY_EVIDENCE_DIR="$RUNNER_TEMP/post-deploy-first-execution"
           mkdir -p "$POST_DEPLOY_EVIDENCE_DIR"
           verdict="$POST_DEPLOY_EVIDENCE_DIR/verdict.json"
-          node --import tsx scripts/ci/check-post-deploy-first-execution.ts > "$verdict"
+          node --experimental-strip-types --import ./scripts/lib/first-execution-imports.mjs scripts/ci/check-post-deploy-first-execution.ts > "$verdict"
           jq -r '.summary' "$verdict" >> "$GITHUB_STEP_SUMMARY"
           printf 'status=%s\n' "$(jq -r '.status' "$verdict")" >> "$GITHUB_OUTPUT"
           printf 'can_close_issue=%s\n' "$(jq -r '.canCloseIssue == true' "$verdict")" >> "$GITHUB_OUTPUT"
