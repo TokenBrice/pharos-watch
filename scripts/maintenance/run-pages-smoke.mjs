@@ -2,15 +2,16 @@
 
 import { spawn } from "node:child_process";
 import { existsSync, writeSync } from "node:fs";
-import { access, rm, writeFile, readFile } from "node:fs/promises";
+import { access, mkdtemp, rm, writeFile, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
 import { resolveStaticExportPort, sleep, waitForStaticExportServer } from "../lib/smoke-runtime.mjs";
 
 const OUT_DIR = new URL("../../out", import.meta.url).pathname;
-const SERVER_LOG = join(tmpdir(), `pages-smoke-server-${process.pid}.log`);
 const ENV_FILE = resolve(".env.local");
+let logDir = null;
+let serverLog = null;
 
 if (existsSync(ENV_FILE)) {
   process.loadEnvFile(ENV_FILE);
@@ -59,8 +60,10 @@ const serverEnv = {
 
 let logFd;
 try {
-  await writeFile(SERVER_LOG, "");
-  logFd = await (await import("node:fs")).promises.open(SERVER_LOG, "a");
+  logDir = await mkdtemp(join(tmpdir(), "pages-smoke-"));
+  serverLog = join(logDir, "server.log");
+  await writeFile(serverLog, "");
+  logFd = await (await import("node:fs")).promises.open(serverLog, "a");
 } catch {
   logFd = null;
 }
@@ -75,8 +78,9 @@ server.stdout.on("data", captureOutput);
 server.stderr.on("data", captureOutput);
 
 async function dumpLog() {
+  if (!serverLog) return;
   try {
-    const log = await readFile(SERVER_LOG, "utf8");
+    const log = await readFile(serverLog, "utf8");
     if (log.trim()) process.stderr.write(log);
   } catch {
   }
@@ -102,9 +106,13 @@ async function cleanup() {
     if (logFd) await logFd.close();
   } catch {
   }
-  try {
-    await rm(SERVER_LOG, { force: true });
-  } catch {
+  if (logDir) {
+    try {
+      await rm(logDir, { recursive: true, force: true });
+    } catch {
+    }
+    logDir = null;
+    serverLog = null;
   }
 }
 

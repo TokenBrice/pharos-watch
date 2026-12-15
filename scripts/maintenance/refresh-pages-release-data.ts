@@ -6,6 +6,7 @@ import {
   cpSync,
   existsSync,
   mkdirSync,
+  mkdtempSync,
   readFileSync,
   renameSync,
   rmSync,
@@ -207,14 +208,10 @@ export async function refreshPagesReleaseData({
   repoRoot = process.cwd(),
   resultPath,
 }: RefreshPagesReleaseDataOptions = {}): Promise<ReleaseRefreshResult> {
-  const resolvedRefreshDir = resolve(
-    refreshDir
-      ?? join(
-        env.RUNNER_TEMP || tmpdir(),
-        `pages-refresh-${env.GITHUB_RUN_ID || "local"}-${env.GITHUB_RUN_ATTEMPT || "1"}`,
-      ),
-  );
-  mkdirSync(resolvedRefreshDir, { recursive: true });
+  const resolvedRefreshDir = refreshDir
+    ? resolve(refreshDir)
+    : mkdtempSync(join(env.RUNNER_TEMP || tmpdir(), "pages-refresh-"));
+  if (refreshDir) mkdirSync(resolvedRefreshDir, { recursive: true });
   const datasetBackupDir = join(resolvedRefreshDir, "public-dataset-bundle");
   const explicitDatasetDate = env.PUBLIC_DATASETS_DATE?.trim() || undefined;
   // The current UTC date is still open for depeg onsets when Pages refreshes.

@@ -116,7 +116,11 @@ export function hasModuleScopeMutableState(source: string): boolean {
 }
 
 // Local helper/support modules own part of a test file's state.
-const SUPPORT_MODULE_PATH = /(?:^|\/)(?:test-helpers|test-utils|__mocks__)\/|\.test-support\.[cm]?[jt]sx?$/;
+const SUPPORT_MODULE_DIR_PATH = /(?:^|\/)(?:test-helpers|test-utils|__mocks__)\//;
+const SUPPORT_MODULE_FILE_PATH = /\.test-support\.[cm]?[jt]sx?$/;
+function isSupportModulePath(filePath: string): boolean {
+  return SUPPORT_MODULE_DIR_PATH.test(filePath) || SUPPORT_MODULE_FILE_PATH.test(filePath);
+}
 // A support module's state is safe only when it exports the reset hook the
 // shared-isolation setup runs after every test.
 const WORKER_SHARED_RESET_HOOKS: Readonly<Record<string, string>> = {
@@ -471,7 +475,7 @@ export function findUnresetMutableSupportImports(
       unreset.add(specifier);
       continue;
     }
-    if (!SUPPORT_MODULE_PATH.test(resolved)) continue;
+    if (!isSupportModulePath(resolved)) continue;
     let moduleSource: string;
     try {
       moduleSource = fsImpl.readFileSync(resolve(cwd, resolved), "utf8");
@@ -530,7 +534,7 @@ export function deriveCriticalOwnership({
       for (const specifier of specifiers) {
         if (!specifier.startsWith("./") && !specifier.startsWith("../")) continue;
         const supportFile = resolveImport(specifier);
-        if (!supportFile || !SUPPORT_MODULE_PATH.test(supportFile)) continue;
+        if (!supportFile || !isSupportModulePath(supportFile)) continue;
         let supportSource: string;
         try {
           supportSource = fsImpl.readFileSync(resolve(cwd, supportFile), "utf8");

@@ -2,12 +2,11 @@
 
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { dirname, extname, isAbsolute, relative, resolve } from "node:path";
 import { performance } from "node:perf_hooks";
 import { localBin } from "../lib/local-bin.mts";
 
-const DEFAULT_OUTPUT = resolve(tmpdir(), "pharos-vitest-profile.json");
+const DEFAULT_OUTPUT = resolve(".tmp", "pharos-vitest-profile.json");
 const DEFAULT_TOP_LIMIT = 20;
 const DEFAULT_FILE_THRESHOLD_MS = 10_000;
 const DEFAULT_TEST_THRESHOLD_MS = 1_000;
