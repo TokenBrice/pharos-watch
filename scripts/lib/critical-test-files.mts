@@ -5,7 +5,7 @@ import {
   type CriticalOwnership,
 } from "./critical-ownership.mts";
 import { CRITICAL_FILES, CRITICAL_OWNERSHIP, criticalCoverageFilesForChanges, selectChangedCriticalSources } from "./critical-coverage.mjs";
-import { partitionTestFiles } from "./pr-test-plan.mts";
+import { partitionTestFilesByDuration } from "./pr-test-plan.mts";
 
 export const GLOBAL_INVARIANT_TEST_FILES: string[] = [
   "src/lib/__tests__/reserve-coinid-validation.test.ts",
@@ -75,8 +75,41 @@ export const ALWAYS_RUN_TEST_FILES: string[] = [
 
 export const CRITICAL_TEST_FILES: string[] = collectOwningTests(CRITICAL_FILES, CRITICAL_OWNERSHIP);
 
+const CRITICAL_COVERAGE_SHARD_COUNT = 6;
+const CRITICAL_COVERAGE_FILE_OVERHEAD_MS = 3_000;
+// Deterministic weights (ms) from hosted weekly coverage run 49563192656 so the
+// slowest V9 suites spread one per shard; unlisted files weigh 0 + overhead.
+const CRITICAL_COVERAGE_HEAVY_SUITE_MS: Readonly<Record<string, number>> = {
+  "worker/scripts/__tests__/replay-safety-score-v9.test.ts": 118_100,
+  "worker/src/lib/__tests__/safety-score-v9-native-input-pipeline.test.ts": 114_200,
+  "worker/src/cron/__tests__/compute-safety-score-v9-queue.test.ts": 88_800,
+  "worker/src/lib/__tests__/safety-score-v9-candidate.test.ts": 79_900,
+  "worker/src/lib/__tests__/safety-score-v9-reviewed-registry.test.ts": 52_200,
+  "worker/src/lib/__tests__/safety-score-v9-operational-flow-contract.test.ts": 37_400,
+  "worker/src/lib/__tests__/safety-score-v9-extension-incidents.test.ts": 34_200,
+  "worker/src/lib/__tests__/safety-score-v9-publication-runner.test.ts": 33_200,
+  "worker/scripts/__tests__/dependency-scenarios-publish.test.ts": 31_800,
+  "worker/src/lib/__tests__/safety-score-v9-usdt-premium-integration.test.ts": 29_900,
+  "worker/scripts/__tests__/check-safety-score-v9-live-withheld.test.ts": 29_800,
+  "worker/scripts/lib/__tests__/safety-score-v9-replay-validation.test.ts": 29_300,
+  "worker/src/lib/__tests__/safety-score-v9-mint-bridge-scope.test.ts": 25_400,
+  "worker/src/lib/__tests__/safety-score-v9-publication-store.test.ts": 24_000,
+  "worker/src/lib/__tests__/safety-score-v9-supply-attribution-generation.test.ts": 19_800,
+  "worker/src/cron/__tests__/sync-live-reserves.test.ts": 18_500,
+  "worker/src/lib/__tests__/safety-score-v9-extension-reserves.test.ts": 18_000,
+  "worker/src/lib/__tests__/safety-score-v9-fact-set-backing.test.ts": 17_300,
+  "worker/src/lib/__tests__/full-stablecoin-catalog.test.ts": 16_600,
+  "worker/src/api/__tests__/report-cards-v9.test.ts": 16_000,
+};
+
 export function criticalCoverageShards(tests: readonly string[] = CRITICAL_TEST_FILES) {
-  return partitionTestFiles(tests, 4).map((files, index) => ({
+  const durations = new Map(tests.map((file) => [file, CRITICAL_COVERAGE_HEAVY_SUITE_MS[file] ?? 0]));
+  return partitionTestFilesByDuration(
+    tests,
+    CRITICAL_COVERAGE_SHARD_COUNT,
+    durations,
+    CRITICAL_COVERAGE_FILE_OVERHEAD_MS,
+  ).map((files, index) => ({
     id: String(index + 1),
     files,
     report: `.tmp/critical-coverage/shard-${index + 1}.json`,
