@@ -7,7 +7,7 @@ import { StablecoinDetailResponseSchema } from "@shared/types/supply";
 import { buildFreshnessMeta } from "../lib/api-freshness";
 import { assessFreshnessTimestamp } from "../lib/api-freshness-age";
 import { errorResponse, jsonResponse } from "../lib/api-response";
-import { handleStablecoinDetail } from "./stablecoin-detail";
+import { resolveStablecoinDetail } from "./stablecoin-detail";
 
 /** The detail display contract without provider history or research passthrough fields. */
 export async function handleStablecoinLiveSummary(
@@ -18,16 +18,12 @@ export async function handleStablecoinLiveSummary(
 ): Promise<Response> {
   // Share provider selection, single-flight refresh and canonical price/supply admission.
   // Do not replace this with the differently scoped stablecoin-summary list projection.
-  const response = await handleStablecoinDetail(db, id, ctx, coingeckoApiKey);
-  if (!response.ok) return response;
-
-  let payload: unknown;
-  try {
-    payload = await response.json();
-  } catch {
+  const response = await resolveStablecoinDetail(db, id, ctx, coingeckoApiKey);
+  if (response instanceof Response) return response;
+  if (response.detail === undefined) {
     return errorResponse(502, "Invalid stablecoin detail JSON", { noStore: true });
   }
-  const parsed = StablecoinDetailResponseSchema.safeParse(payload);
+  const parsed = StablecoinDetailResponseSchema.safeParse(response.detail);
   if (!parsed.success) return errorResponse(502, "Invalid stablecoin detail data", { noStore: true });
   const summary = projectStablecoinLiveSummary(parsed.data, id, Math.floor(Date.now() / 1000));
   const headers = new Headers(response.headers);

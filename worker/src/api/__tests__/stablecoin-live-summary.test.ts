@@ -1,14 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { API_PATHS, getPublicApiAccess, getSiteDataAccess } from "@shared/lib/api-endpoints";
-import { projectStablecoinLiveSummary } from "@shared/lib/stablecoin-live-summary";
+import { projectStablecoinLiveSummary as project } from "@shared/lib/stablecoin-live-summary";
 import { StablecoinDetailResponseSchema, type StablecoinDetailResponse } from "@shared/types/supply";
 import { StablecoinLiveSummarySchema } from "@shared/types/stablecoin-live-summary";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import { resolveRoute } from "../../router";
-import { handleStablecoinDetail } from "../stablecoin-detail";
+import { resolveStablecoinDetail } from "../stablecoin-detail";
 import { handleStablecoinLiveSummary } from "../stablecoin-live-summary";
 
-vi.mock("../stablecoin-detail", () => ({ handleStablecoinDetail: vi.fn() }));
+vi.mock("../stablecoin-detail", () => ({ resolveStablecoinDetail: vi.fn() }));
 
 const NOW = 1_794_565_800;
 const DAY = 86_400;
@@ -38,29 +38,32 @@ const fixtures: { name: string; detail: StablecoinDetailResponse }[] = [
     nominalPriceReference: { price: 1, source: "protocol-par", mode: "nominal_reference" }, tokens: history } },
 ];
 
+const resolveDetail = vi.mocked(resolveStablecoinDetail);
+const live = (id = "usdt-tether") => handleStablecoinLiveSummary(db, id, ctx);
+
 beforeEach(() => {
   vi.spyOn(Date, "now").mockReturnValue(NOW * 1000);
-  vi.mocked(handleStablecoinDetail).mockReset();
+  resolveDetail.mockReset();
 });
 afterEach(() => vi.restoreAllMocks());
 
-function detailResponse(detail: StablecoinDetailResponse, headers: Record<string, string> = {}) {
-  return Response.json(detail, { headers: {
+function resolved(detail: unknown, headers: Record<string, string> = {}) {
+  return { detail, status: 200, statusText: "", headers: new Headers({
     "Cache-Control": "public, max-age=10, s-maxage=240",
     "X-Data-Updated-At": String(NOW - 60), "X-Data-Age": "60", ...headers,
-  } });
+  }) };
 }
 
 describe("site-only stablecoin live summary", () => {
   it("distinguishes an explicit unavailable current overlay from provider-only history and observed zero", () => {
     const detail = { price: 2, priceSource: "coingecko", tokens: history };
-    expect(projectStablecoinLiveSummary(detail)).toMatchObject({
+    expect(project(detail)).toMatchObject({
       circulating: { peggedUSD: 200 }, circulatingPrevDay: { peggedUSD: 199 },
       circulatingPrevWeek: { peggedUSD: 193 }, circulatingPrevMonth: { peggedUSD: 170 },
       supplyObservedAt: NOW, nativeSupply: { current: 100, prevWeek: 93, prevMonth: 70 },
     });
-    expect(projectStablecoinLiveSummary(detail, "usdf-falcon")).toEqual(projectStablecoinLiveSummary(detail));
-    const unavailable = projectStablecoinLiveSummary({ ...detail, currentCirculatingUSD: {} });
+    expect(project(detail, "usdf-falcon")).toEqual(project(detail));
+    const unavailable = project({ ...detail, currentCirculatingUSD: {} });
     expect(unavailable.circulating).toEqual({});
     expect(unavailable.circulatingPrevDay).toEqual({});
     expect(unavailable.circulatingPrevWeek).toEqual({});
@@ -68,15 +71,15 @@ describe("site-only stablecoin live summary", () => {
     expect(unavailable).toMatchObject({
       supplyObservedAt: null, nativeSupply: { current: null, prevWeek: null, prevMonth: null },
     });
-    expect(projectStablecoinLiveSummary({ ...detail, currentCirculatingUSD: { peggedUSD: 0 }, currentCirculatingNative: 0, currentSupplyObservedAt: NOW }))
+    expect(project({ ...detail, currentCirculatingUSD: { peggedUSD: 0 }, currentCirculatingNative: 0, currentSupplyObservedAt: NOW }))
       .toMatchObject({ circulating: { peggedUSD: 0 }, supplyObservedAt: NOW, nativeSupply: { current: 0 } });
   });
 
   it("derives legacy native checkpoints from the observed current valuation and token history", () => {
     const detail = { currentCirculatingUSD: { peggedEUR: 300 }, currentSupplyObservedAt: NOW, price: 1.5,
       priceSource: "coingecko", tokens: history };
-    expect(projectStablecoinLiveSummary(detail).nativeSupply).toEqual({ current: 200, prevWeek: 93, prevMonth: 70 });
-    expect(projectStablecoinLiveSummary({ ...detail, currentCirculatingNative: null }).nativeSupply.current).toBeNull();
+    expect(project(detail).nativeSupply).toEqual({ current: 200, prevWeek: 93, prevMonth: 70 });
+    expect(project({ ...detail, currentCirculatingNative: null }).nativeSupply.current).toBeNull();
   });
 
   it.each([1_125_868.04, null])("uses the BRLm producer quantity %s with an independent display price", (native) => {
@@ -86,18 +89,18 @@ describe("site-only stablecoin live summary", () => {
       price: 0.17743848100793938,
       priceSource: "coingecko",
     };
-    expect(projectStablecoinLiveSummary(detail, "brlm-mento").nativeSupply.current).toBe(native);
+    expect(project(detail, "brlm-mento").nativeSupply.current).toBe(native);
   });
 
   it.each(fixtures)("matches the shared client projector for $name without history transport", async ({ name, detail }) => {
     const id = name === "restored supply" ? "gho-aave" : "usdt-tether";
-    const full = detailResponse(detail);
+    const full = resolved(detail);
     full.headers.set("Content-Length", "190575");
-    vi.mocked(handleStablecoinDetail).mockResolvedValue(full);
+    resolveDetail.mockResolvedValue(full);
     const response = await handleStablecoinLiveSummary(db, id, ctx, "provider-key");
     const text = await response.text();
     const { _meta, ...summary } = JSON.parse(text);
-    expect(summary).toEqual(JSON.parse(JSON.stringify(projectStablecoinLiveSummary(StablecoinDetailResponseSchema.parse(detail), id))));
+    expect(summary).toEqual(JSON.parse(JSON.stringify(project(StablecoinDetailResponseSchema.parse(detail), id))));
     expect(StablecoinLiveSummarySchema.safeParse(summary).success).toBe(true);
     expect(summary).not.toHaveProperty("tokens");
     expect(new TextEncoder().encode(text).length).toBeLessThan(2_048);
@@ -106,7 +109,7 @@ describe("site-only stablecoin live summary", () => {
     expect(response.headers.get("X-Data-Updated-At")).toBe(String(NOW - 60));
     expect(response.headers.get("Cache-Control")).toBe("public, max-age=10, s-maxage=240");
     expect(response.headers.get("Content-Length")).toBeNull();
-    expect(handleStablecoinDetail).toHaveBeenCalledExactlyOnceWith(db, id, ctx, "provider-key");
+    expect(resolveStablecoinDetail).toHaveBeenCalledExactlyOnceWith(db, id, ctx, "provider-key");
   });
 
   it.each([-1, NaN, Infinity, Number.MAX_VALUE, 50])("withholds malformed or earlier GHO checkpoints (%s), without older-row rescue", (value) => {
@@ -116,14 +119,14 @@ describe("site-only stablecoin live summary", () => {
       { date: NOW - days * DAY - 1, totalCirculatingUSD: { peggedUSD: 50 }, totalCirculating: { peggedUSD: 25 } },
       { date: NOW - days * DAY, totalCirculatingUSD: days === 0 && id ? { peggedUSD: -1 } : buckets, totalCirculating: days === 0 && id ? { peggedUSD: -1 } : buckets },
     ]);
-    const summary = projectStablecoinLiveSummary({ price: 2, priceSource: "coingecko", tokens }, id);
+    const summary = project({ price: 2, priceSource: "coingecko", tokens }, id);
     expect([summary.circulating, summary.circulatingPrevDay, summary.circulatingPrevWeek, summary.circulatingPrevMonth])
       .toEqual([{}, {}, {}, {}]);
     expect(summary).toMatchObject({
       circulating: {}, circulatingPrevDay: {}, circulatingPrevWeek: {}, circulatingPrevMonth: {},
       nativeSupply: { current: null, prevWeek: null, prevMonth: null },
     });
-    const canonical = projectStablecoinLiveSummary({
+    const canonical = project({
       price: 2, priceSource: "coingecko", tokens,
       currentCirculatingUSD: { peggedUSD: 100 }, currentCirculatingNative: 50, currentSupplyObservedAt: NOW,
       currentCirculatingPrevDayUSD: id ? {} : buckets,
@@ -135,24 +138,25 @@ describe("site-only stablecoin live summary", () => {
     });
   });
 
+  const zeroCheckpoints = {
+    circulating: { peggedUSD: 0 }, circulatingPrevDay: { peggedUSD: 0 },
+    circulatingPrevWeek: { peggedUSD: 0 }, circulatingPrevMonth: { peggedUSD: 0 },
+    nativeSupply: { current: 0, prevWeek: 0, prevMonth: 0 },
+  };
+
   it("preserves measured zero at every selected checkpoint, including legacy previous-day supply", () => {
     const tokens = [0, 1, 7, 30].map((days) => ({
       date: NOW - days * DAY, totalCirculatingUSD: { peggedUSD: 0 }, totalCirculating: { peggedUSD: 0 },
     }));
-    const expected = {
-      circulating: { peggedUSD: 0 }, circulatingPrevDay: { peggedUSD: 0 },
-      circulatingPrevWeek: { peggedUSD: 0 }, circulatingPrevMonth: { peggedUSD: 0 },
-      nativeSupply: { current: 0, prevWeek: 0, prevMonth: 0 },
-    };
-    expect(projectStablecoinLiveSummary({ tokens })).toMatchObject(expected);
-    expect(projectStablecoinLiveSummary({
+    expect(project({ tokens })).toMatchObject(zeroCheckpoints);
+    expect(project({
       tokens, price: 2, priceSource: "coingecko", currentCirculatingUSD: { peggedUSD: 0 }, currentCirculatingNative: 0,
       currentSupplyObservedAt: NOW, currentCirculatingPrevDayUSD: { peggedUSD: 0 },
-    })).toMatchObject(expected);
+    })).toMatchObject(zeroCheckpoints);
   });
 
   it("rejects negative and non-finite USD/native output checkpoints while admitting zero and unavailable values", () => {
-    const summary = projectStablecoinLiveSummary({});
+    const summary = project({});
     for (const value of [-1, NaN, Infinity, -Infinity]) {
       for (const field of ["circulating", "circulatingPrevDay", "circulatingPrevWeek", "circulatingPrevMonth"]) {
         expect(StablecoinLiveSummarySchema.safeParse({ ...summary, [field]: { peggedUSD: value } }).success).toBe(false);
@@ -164,20 +168,16 @@ describe("site-only stablecoin live summary", () => {
       }
     }
     expect(StablecoinLiveSummarySchema.safeParse(summary).success).toBe(true);
-    expect(StablecoinLiveSummarySchema.safeParse({
-      ...summary, circulating: { peggedUSD: 0 }, circulatingPrevDay: { peggedUSD: 0 },
-      circulatingPrevWeek: { peggedUSD: 0 }, circulatingPrevMonth: { peggedUSD: 0 },
-      nativeSupply: { current: 0, prevWeek: 0, prevMonth: 0 },
-    }).success).toBe(true);
+    expect(StablecoinLiveSummarySchema.safeParse({ ...summary, ...zeroCheckpoints }).success).toBe(true);
   });
 
   it("serves unavailable historical USD supply instead of negative live-summary values", async () => {
-    vi.mocked(handleStablecoinDetail).mockResolvedValue(detailResponse({
+    resolveDetail.mockResolvedValue(resolved({
       currentCirculatingUSD: { peggedUSD: 100 }, currentSupplyObservedAt: NOW,
       currentCirculatingPrevDayUSD: { peggedUSD: -1 },
       tokens: [{ date: NOW - 7 * DAY, totalCirculatingUSD: { peggedUSD: -1 } }],
     }));
-    const response = await handleStablecoinLiveSummary(db, "usdt-tether", ctx);
+    const response = await live();
     expect(response.status).toBe(200);
     const summary = await response.json() as Record<string, unknown>;
     expect(summary.circulating).toEqual({ peggedUSD: 100 });
@@ -194,15 +194,15 @@ describe("site-only stablecoin live summary", () => {
 
   it("withholds rejected weekly and monthly USD checkpoints even when detail history has values", async () => {
     const detail = { ...eurDetail(), currentCirculatingPrevDayUSD: { peggedEUR: 100_000_000 } };
-    expect(projectStablecoinLiveSummary(detail, "eurc-circle")).toMatchObject({
+    expect(project(detail, "eurc-circle")).toMatchObject({
       circulatingPrevWeek: { peggedEUR: 91_000_000 }, circulatingPrevMonth: { peggedEUR: 85_000_000 },
     });
     const supplyChangeBaselines = {
       day: { observedAt: NOW - DAY, circulatingUsd: 100_000_000, circulatingNative: null },
       week: null, month: null,
     };
-    vi.mocked(handleStablecoinDetail).mockResolvedValue(detailResponse({ ...detail, supplyChangeBaselines }));
-    const response = await handleStablecoinLiveSummary(db, "eurc-circle", ctx);
+    resolveDetail.mockResolvedValue(resolved({ ...detail, supplyChangeBaselines }));
+    const response = await live("eurc-circle");
     expect(response.status).toBe(200);
     const summary = StablecoinLiveSummarySchema.parse(await response.json());
     expect(summary).toMatchObject({
@@ -214,9 +214,9 @@ describe("site-only stablecoin live summary", () => {
 
   it("distinguishes a refused window from an omitted window or a failed assessment", () => {
     const detail = eurDetail();
-    expect(projectStablecoinLiveSummary({ ...detail, supplyChangeBaselines: { week: null } }, "eurc-circle"))
+    expect(project({ ...detail, supplyChangeBaselines: { week: null } }, "eurc-circle"))
       .toMatchObject({ circulatingPrevWeek: {}, circulatingPrevMonth: { peggedEUR: 85_000_000 } });
-    expect(projectStablecoinLiveSummary({ ...detail, supplyChangeBaselines: {} }, "eurc-circle"))
+    expect(project({ ...detail, supplyChangeBaselines: {} }, "eurc-circle"))
       .toMatchObject({ circulatingPrevWeek: {}, circulatingPrevMonth: {} });
   });
 
@@ -227,7 +227,7 @@ describe("site-only stablecoin live summary", () => {
       { date: postCutover - 7 * DAY, totalCirculatingUSD: { peggedEUR: 498_000_000 }, totalCirculating: { peggedEUR: 455_654_193 } },
       { date: postCutover - 30 * DAY, totalCirculatingUSD: { peggedEUR: 490_000_000 }, totalCirculating: { peggedEUR: 450_000_000 } },
     ];
-    const native = (currentSupplySource: string, supplyChangeBaselines?: StablecoinDetailResponse["supplyChangeBaselines"]) => projectStablecoinLiveSummary({
+    const native = (currentSupplySource: string, supplyChangeBaselines?: StablecoinDetailResponse["supplyChangeBaselines"]) => project({
       currentCirculatingUSD: { peggedEUR: 502_000_000 }, currentCirculatingNative: 459_466_721, currentSupplyObservedAt: postCutover,
       tokens: providerTokens, currentSupplySource, ...(supplyChangeBaselines && { supplyChangeBaselines }) }, "eurs-stasis").nativeSupply;
     const week = (circulatingUsd: number, circulatingNative: number | null) => ({ observedAt: postCutover - 7 * DAY, circulatingUsd, circulatingNative });
@@ -253,13 +253,13 @@ describe("site-only stablecoin live summary", () => {
   ) => {
     const warning = upstream !== "fresh" && '110 - "Detail refresh failed"';
     const updatedAt = NOW - age;
-    vi.mocked(handleStablecoinDetail).mockResolvedValue(detailResponse({}, {
+    resolveDetail.mockResolvedValue(resolved({}, {
       "X-Data-Updated-At": String(updatedAt), "X-Data-Age": String(Math.max(0, age)),
       "X-Data-Freshness": upstream,
       ...(hasUpstreamReason && { "X-Data-Freshness-Reason": warning ? "detail-refresh-failed" : "detail-cache-current" }),
       ...(warning && { "Cache-Control": "no-store", Warning: warning }),
     }));
-    const response = await handleStablecoinLiveSummary(db, "usdt-tether", ctx);
+    const response = await live();
     expect(response.headers.get("X-Data-Freshness")).toBe(status);
     expect(response.headers.get("X-Data-Freshness-Reason")).toBe(reason);
     if (warning) expect(response.headers.get("Cache-Control")).toBe("no-store");
@@ -268,11 +268,11 @@ describe("site-only stablecoin live summary", () => {
   });
 
   it.each([null, "bad-clock", "0"])("does not manufacture a producer timestamp from %s", async (clock) => {
-    const full = detailResponse({});
+    const full = resolved({});
     if (clock === null) full.headers.delete("X-Data-Updated-At");
     else full.headers.set("X-Data-Updated-At", clock);
-    vi.mocked(handleStablecoinDetail).mockResolvedValue(full);
-    const response = await handleStablecoinLiveSummary(db, "usdt-tether", ctx);
+    resolveDetail.mockResolvedValue(full);
+    const response = await live();
     expect(await response.json()).toMatchObject({ _meta: { updatedAt: null, ageSeconds: null, status: "unknown",
       reason: "producer-timestamp-unavailable" } });
     expect(response.headers.get("Cache-Control")).toBe("no-store");
@@ -281,29 +281,23 @@ describe("site-only stablecoin live summary", () => {
   it("retains body producer provenance ahead of newer HTTP clocks", async () => {
     const originalMeta = { updatedAt: NOW - 8_000, ageSeconds: 8_000, status: "stale",
       assessedAt: NOW, freshBudgetSec: 4_800, degradedBudgetSec: 7_200 };
-    vi.mocked(handleStablecoinDetail).mockResolvedValue(detailResponse({ _meta: originalMeta }, { "Cache-Control": "no-store" }));
-    const response = await handleStablecoinLiveSummary(db, "usdt-tether", ctx);
+    resolveDetail.mockResolvedValue(resolved({ _meta: originalMeta }, { "Cache-Control": "no-store" }));
+    const response = await live();
     expect(await response.json()).toMatchObject({ _meta: originalMeta });
   });
 
-  it("passes through inactive/missing/provider failures, never a successful empty summary", async () => {
-    const unavailable = Response.json({ error: "Detail unavailable" }, { status: 404 });
-    vi.mocked(handleStablecoinDetail).mockResolvedValue(unavailable);
-    expect(await handleStablecoinLiveSummary(db, "bfusd-binance", ctx)).toBe(unavailable);
+  it.each([404, 503])("passes through a %i detail refusal", async (status) => {
+    const unavailable = Response.json({ error: "Detail unavailable" }, { status });
+    resolveDetail.mockResolvedValue(unavailable);
+    expect(await live("bfusd-binance")).toBe(unavailable);
   });
 
-  it("fails closed on invalid detail data", async () => {
-    vi.mocked(handleStablecoinDetail).mockResolvedValue(Response.json({ price: "invalid" }));
-    const response = await handleStablecoinLiveSummary(db, "usdt-tether", ctx);
+  it.each([[{ price: "invalid" }, "data"], [undefined, "JSON"]] as const)("fails closed on %j", async (detail, kind) => {
+    resolveDetail.mockResolvedValue(resolved(detail));
+    const response = await live();
     expect(response.status).toBe(502);
     expect(response.headers.get("Cache-Control")).toBe("no-store");
-  });
-
-  it("fails closed on malformed detail JSON", async () => {
-    vi.mocked(handleStablecoinDetail).mockResolvedValue(new Response("{"));
-    const response = await handleStablecoinLiveSummary(db, "usdt-tether", ctx);
-    expect(response.status).toBe(502);
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expect(await response.json()).toEqual({ error: `Invalid stablecoin detail ${kind}` });
   });
 
   it("registers only the credentialed website read, with canonical path and GET gating", () => {

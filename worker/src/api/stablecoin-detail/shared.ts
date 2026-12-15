@@ -47,9 +47,11 @@ export function hasCurrentCommodityHistory(id: string, detail: Record<string, un
   return version === undefined || detail.commodityHistoryVersion === version;
 }
 
-export function admitCommodityDetailCache(id: string, cached: DetailCacheEntry): DetailCacheEntry {
+export function admitCommodityDetailCache(
+  id: string, cached: DetailCacheEntry, parsed?: Record<string, unknown> | null,
+): DetailCacheEntry {
   if (!cached || commodityHistoryVersion(id) === undefined) return cached;
-  const detail = parseJsonObject(cached.value);
+  const detail = parsed === undefined ? parseJsonObject(cached.value) : parsed;
   return detail && hasCurrentCommodityHistory(id, detail) ? cached : null;
 }
 
@@ -193,21 +195,23 @@ export function buildFallbackDetailFromTokens(
 }
 
 export function createStaleCacheHitResponse(cachedValue: string, ageSeconds: number, updatedAt: number): Response {
+  return new Response(cachedValue, { headers: createStaleCacheHitHeaders(ageSeconds, updatedAt) });
+}
+
+export function createStaleCacheHitHeaders(ageSeconds: number, updatedAt: number): Headers {
   // A cache entry due for background revalidation is not necessarily old data.
   // Keep the producer clock and no-store policy; classify its public health
   // using the same budget as the detail page's current market snapshot.
   const freshness = buildFreshnessMeta(updatedAt, API_FRESHNESS_MAX_AGE_SEC.stablecoins, "stablecoin-detail");
-  return new Response(cachedValue, {
-    headers: {
-      "Content-Type": "application/json",
-      "Cache-Control": CACHE_PROFILES.noStore,
-      "X-Data-Age": String(Math.max(0, ageSeconds)),
-      "X-Data-Updated-At": String(updatedAt),
-      ...(freshness.status !== "fresh" ? {
-        Warning: '110 - "Stablecoin detail cache is stale; refresh scheduled"',
-      } : {}),
-      "X-Data-Freshness": freshness.status,
-    },
+  return new Headers({
+    "Content-Type": "application/json",
+    "Cache-Control": CACHE_PROFILES.noStore,
+    "X-Data-Age": String(Math.max(0, ageSeconds)),
+    "X-Data-Updated-At": String(updatedAt),
+    ...(freshness.status !== "fresh" ? {
+      Warning: '110 - "Stablecoin detail cache is stale; refresh scheduled"',
+    } : {}),
+    "X-Data-Freshness": freshness.status,
   });
 }
 

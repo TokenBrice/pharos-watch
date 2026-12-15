@@ -1,4 +1,6 @@
 import { logWorkerEventArgs } from "../lib/structured-log";
+import { readRecord } from "@shared/lib/type-guards";
+import { parseJson } from "../lib/json-parse";
 import { getCache } from "../lib/db-cache";
 import { errorResponse } from "../lib/api-response";
 import { WORKER_TRACKED_META_BY_ID as TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
@@ -11,12 +13,12 @@ import {
   DETAIL_STALE_CACHE_MAX_AGE_SECONDS,
   admitCommodityDetailCache,
   createDetailResponseHelpers,
-  createFreshCacheHitResponse,
-  createStaleCacheHitResponse,
+  createFreshCacheHitHeaders,
+  createStaleCacheHitHeaders,
 } from "./stablecoin-detail/shared";
 import { applyCuratedDetailAddress, resetDefiLlamaDetailStateForTests } from "./stablecoin-detail/defillama";
 import { routeStablecoinDetail } from "./stablecoin-detail/router";
-import { overlayCanonicalDetail } from "./stablecoin-detail/price";
+import { detailResponse, resolveDetailOverlay, type ResolvedDetail } from "./stablecoin-detail/price";
 
 interface SharedDetailRefreshResponse {
   acquiredFreshData: boolean;
@@ -53,12 +55,21 @@ async function materializeSharedResponse(response: Response, acquiredFreshData: 
   };
 }
 
-function createResponseFromSharedResponse(response: SharedDetailRefreshResponse): Response {
-  return new Response(responseStatusForbidsBody(response.status) ? null : response.body.slice(0), {
-    status: response.status,
-    statusText: response.statusText,
-    headers: response.headers,
+// Undefined distinguishes malformed JSON from a valid but schema-invalid value (including null).
+function parseDetail(body: string): unknown {
+  const parsed = parseJson(body);
+  return parsed.ok ? parsed.value : undefined;
+}
+
+function readSharedDetail(response: SharedDetailRefreshResponse): ResolvedDetail | Response {
+  const { status, statusText, body } = response;
+  const headers = new Headers(response.headers);
+  const original = () => new Response(responseStatusForbidsBody(status) ? null : body.slice(0), {
+    status, statusText, headers,
   });
+  if (status < 200 || status >= 300) return original();
+  // Parse the shared bytes per reader. Never share a mutable overlay or a body stream.
+  return { detail: parseDetail(new TextDecoder().decode(body)), status, statusText, headers, original };
 }
 
 function startStablecoinDetailRefresh(config: {
@@ -204,77 +215,87 @@ function scheduleStablecoinDetailRefresh(config: {
   );
 }
 
-const resolveStablecoinDetail = async (db: D1Database, id: string, ctx: ExecutionContext, coingeckoApiKey?: string | null): Promise<Response> => {
-    const cacheKey = `detail:${id}`;
-    const cached = admitCommodityDetailCache(id, await getCache(db, cacheKey));
-    const meta = TRACKED_META_BY_ID.get(id);
-    // Preserve the legacy provider lookup for unknown IDs, but never schedule
-    // new collection for a known non-active catalog record.
-    const providerRefreshAllowed = meta == null || isActiveStablecoinMeta(meta);
-    const pegType = `pegged${meta?.flags.pegCurrency ?? "USD"}`;
-    const cacheTimestamp = assessFreshnessTimestamp(Math.floor(Date.now() / 1000), cached?.updatedAt);
-    const normalizedCached = cached && cacheTimestamp.reason == null
-      ? { ...cached, value: applyCuratedDetailAddress(cached.value, meta) }
-      : null;
-
-    if (normalizedCached && cacheTimestamp.ageSeconds != null) {
-      const age = cacheTimestamp.ageSeconds;
-      if (age < CACHE_TTL_SECONDS) {
-        return createFreshCacheHitResponse(normalizedCached.value, age, normalizedCached.updatedAt);
-      }
-      if (!providerRefreshAllowed) {
-        return createStaleCacheHitResponse(normalizedCached.value, age, normalizedCached.updatedAt);
-      }
-      const withinStaleWindow = age < DETAIL_STALE_CACHE_MAX_AGE_SECONDS;
-      const staleResponse = createStaleCacheHitResponse(normalizedCached.value, age, normalizedCached.updatedAt);
-      const freshness = buildFreshnessMeta(normalizedCached.updatedAt, API_FRESHNESS_MAX_AGE_SEC.stablecoins, "stablecoin-detail");
-      if (freshness.status !== "fresh") {
-        const leaseClaim = await claimDetailRefreshLease(db, id);
-        if (leaseClaim.state === "busy" && withinStaleWindow) return staleResponse;
-        logWorkerEventArgs("api", "warn",
-          `[detail] cache past freshness budget stablecoin=${id} age=${age}; refreshing synchronously`,
-        );
-        const refresh = startStablecoinDetailRefresh({
-          db,
-          id,
-          pegType,
-          cached: withinStaleWindow ? normalizedCached : null,
-          ctx,
-          coingeckoApiKey,
-        });
-        const response = leaseClaim.state === "claimed"
-          ? await releaseDetailRefreshLeaseAfterSuccess(refresh, db, leaseClaim.lease)
-          : await refresh;
-        return createResponseFromSharedResponse(response);
-      }
-      const leaseClaim = await claimDetailRefreshLease(db, id);
-      if (leaseClaim.state === "busy") return staleResponse;
-      scheduleStablecoinDetailRefresh(
-        { db, id, pegType, cached: normalizedCached, ctx, coingeckoApiKey },
-        leaseClaim.state === "claimed" ? leaseClaim.lease : undefined,
-      );
-      return staleResponse;
-    }
-
-    if (!providerRefreshAllowed) {
-      return errorResponse(404, "Live detail data is unavailable for this inactive catalog record");
-    }
-
-    const response = await startStablecoinDetailRefresh({
-      db,
-      id,
-      pegType,
-      cached: null,
-      ctx,
-      coingeckoApiKey,
-    });
-    return createResponseFromSharedResponse(response);
-  };
-
-export const handleStablecoinDetail = async (db: D1Database, id: string, ctx: ExecutionContext, coingeckoApiKey?: string | null): Promise<Response> => {
-  const response = await resolveStablecoinDetail(db, id, ctx, coingeckoApiKey);
+async function readStablecoinDetail(
+  db: D1Database, id: string, ctx: ExecutionContext, coingeckoApiKey?: string | null,
+): Promise<ResolvedDetail | Response> {
+  const cacheKey = `detail:${id}`;
+  const cached = await getCache(db, cacheKey);
   const meta = TRACKED_META_BY_ID.get(id);
-  return meta && isActiveStablecoinMeta(meta)
-    ? overlayCanonicalDetail(db, id, response)
-    : response;
-};
+  // Preserve the legacy provider lookup for unknown IDs, but never schedule
+  // new collection for a known non-active catalog record.
+  const providerRefreshAllowed = meta == null || isActiveStablecoinMeta(meta);
+  const pegType = `pegged${meta?.flags.pegCurrency ?? "USD"}`;
+  const cacheTimestamp = assessFreshnessTimestamp(Math.floor(Date.now() / 1000), cached?.updatedAt);
+  const parsed = cached && cacheTimestamp.reason == null ? parseDetail(cached.value) : undefined;
+  const record = readRecord(parsed);
+  if (cached && cacheTimestamp.ageSeconds != null && admitCommodityDetailCache(id, cached, record)) {
+    const age = cacheTimestamp.ageSeconds;
+    const detail = record ? applyCuratedDetailAddress(record, meta) : parsed;
+    const corrected = detail !== parsed;
+    const headers = age < CACHE_TTL_SECONDS
+      ? createFreshCacheHitHeaders(age, cached.updatedAt)
+      : createStaleCacheHitHeaders(age, cached.updatedAt);
+    const hit: ResolvedDetail = {
+      detail, headers, status: 200, statusText: "",
+      original: corrected ? undefined : () => new Response(cached.value, { headers }),
+    };
+    if (age < CACHE_TTL_SECONDS || !providerRefreshAllowed) return hit;
+    const withinStaleWindow = age < DETAIL_STALE_CACHE_MAX_AGE_SECONDS;
+    const refreshCache = () => corrected ? { ...cached, value: JSON.stringify(detail) } : cached;
+    const freshness = buildFreshnessMeta(cached.updatedAt, API_FRESHNESS_MAX_AGE_SEC.stablecoins, "stablecoin-detail");
+    if (freshness.status !== "fresh") {
+      const leaseClaim = await claimDetailRefreshLease(db, id);
+      if (leaseClaim.state === "busy" && withinStaleWindow) return hit;
+      logWorkerEventArgs("api", "warn",
+        `[detail] cache past freshness budget stablecoin=${id} age=${age}; refreshing synchronously`,
+      );
+      const refresh = startStablecoinDetailRefresh({
+        db,
+        id,
+        pegType,
+        cached: withinStaleWindow ? refreshCache() : null,
+        ctx,
+        coingeckoApiKey,
+      });
+      const response = leaseClaim.state === "claimed"
+        ? await releaseDetailRefreshLeaseAfterSuccess(refresh, db, leaseClaim.lease)
+        : await refresh;
+      return readSharedDetail(response);
+    }
+    const leaseClaim = await claimDetailRefreshLease(db, id);
+    if (leaseClaim.state === "busy") return hit;
+    scheduleStablecoinDetailRefresh(
+      { db, id, pegType, cached: refreshCache(), ctx, coingeckoApiKey },
+      leaseClaim.state === "claimed" ? leaseClaim.lease : undefined,
+    );
+    return hit;
+  }
+
+  if (!providerRefreshAllowed) {
+    return errorResponse(404, "Live detail data is unavailable for this inactive catalog record");
+  }
+
+  const response = await startStablecoinDetailRefresh({
+    db,
+    id,
+    pegType,
+    cached: null,
+    ctx,
+    coingeckoApiKey,
+  });
+  return readSharedDetail(response);
+}
+
+export async function resolveStablecoinDetail(
+  db: D1Database, id: string, ctx: ExecutionContext, coingeckoApiKey?: string | null,
+): Promise<ResolvedDetail | Response> {
+  const source = await readStablecoinDetail(db, id, ctx, coingeckoApiKey);
+  const meta = TRACKED_META_BY_ID.get(id);
+  return resolveDetailOverlay(db, id, source, meta != null && isActiveStablecoinMeta(meta));
+}
+
+export async function handleStablecoinDetail(
+  db: D1Database, id: string, ctx: ExecutionContext, coingeckoApiKey?: string | null,
+): Promise<Response> {
+  return detailResponse(await resolveStablecoinDetail(db, id, ctx, coingeckoApiKey));
+}

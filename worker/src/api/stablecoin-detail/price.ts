@@ -1,5 +1,6 @@
 import { LEGACY_SOLOMON_USDV_ID, isSolomonPriceIdentityAllowed } from "../../lib/solomon-usdv-identity";
 import { API_FRESHNESS_MAX_AGE_SEC } from "@shared/lib/api-freshness";
+import { isRecord } from "@shared/lib/type-guards";
 import { isObservedPrice } from "@shared/lib/pricing-source-policy";
 import { isKinesisWrapperSupplyCutoverActive } from "@shared/lib/supply-perimeter-changes";
 import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
@@ -29,7 +30,7 @@ interface OverlayCanonicalDetailResult {
   mutated: boolean;
 }
 
-async function applyCanonicalDetailOverlay(
+export async function overlayCanonicalDetailObject(
   db: D1Database,
   stablecoinId: string,
   input: OverlayCanonicalDetailInput,
@@ -37,7 +38,8 @@ async function applyCanonicalDetailOverlay(
   now = Math.floor(Date.now() / 1000),
 ): Promise<OverlayCanonicalDetailResult> {
   const wrapper = isKinesisWrapperSupplyCutoverActive(stablecoinId, now);
-  let detail = input.detail;
+  // Only top-level fields change. Keep provider history and the input object intact.
+  let detail = { ...input.detail };
   let status = input.status ?? 200;
   let statusText = input.statusText ?? "";
   let headers = new Headers(input.headers);
@@ -273,14 +275,41 @@ async function applyCanonicalDetailOverlay(
   }
 }
 
-/** Object-returning overlay for internal callers to avoid redundant JSON stringify/parse cycles. */
-export async function overlayCanonicalDetailObject(
+export interface ResolvedDetail {
+  detail: unknown;
+  status: number;
+  statusText: string;
+  headers: Headers;
+  original?: () => Response;
+}
+
+/** Keep the original wire body available for unchanged or unusable provider data. */
+export async function resolveDetailOverlay(
   db: D1Database,
   stablecoinId: string,
-  input: OverlayCanonicalDetailInput,
+  source: ResolvedDetail | Response,
+  active: boolean,
   publication?: StablecoinsCacheLoadResult,
-): Promise<OverlayCanonicalDetailResult> {
-  return applyCanonicalDetailOverlay(db, stablecoinId, input, publication);
+): Promise<ResolvedDetail | Response> {
+  const now = Math.floor(Date.now() / 1000);
+  let input = source;
+  if (input instanceof Response) {
+    if (!active || source.status !== 503 || !isKinesisWrapperSupplyCutoverActive(stablecoinId, now)) return source;
+    input = { detail: { tokens: [] }, status: source.status, statusText: source.statusText, headers: source.headers };
+  }
+  if (!active || !isRecord(input.detail)) return input;
+  const result = await overlayCanonicalDetailObject(db, stablecoinId, { ...input, detail: input.detail }, publication, now);
+  return result.unavailableResponse ?? (result.mutated ? result : input);
+}
+
+export function detailResponse(result: ResolvedDetail | Response): Response {
+  if (result instanceof Response) return result;
+  if (result.original) return result.original();
+  return new Response(JSON.stringify(result.detail), {
+    status: result.status,
+    statusText: result.statusText || undefined,
+    headers: result.headers,
+  });
 }
 
 /** Enrich the response only; historical detail cache generations stay provider-owned. */
@@ -290,27 +319,12 @@ export async function overlayCanonicalDetail(
   response: Response,
   publication?: StablecoinsCacheLoadResult,
 ): Promise<Response> {
-  const now = Math.floor(Date.now() / 1000);
-  const wrapper = isKinesisWrapperSupplyCutoverActive(stablecoinId, now);
-  if (!response.ok && !(wrapper && response.status === 503)) return response;
-
   try {
-    const parsed = response.ok ? await response.clone().json() as Record<string, unknown> | null : { tokens: [] };
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return response;
-    const result = await applyCanonicalDetailOverlay(
-      db,
-      stablecoinId,
-      { detail: parsed, status: response.status, statusText: response.statusText, headers: response.headers },
-      publication,
-      now,
-    );
-    if (result.unavailableResponse) return result.unavailableResponse;
-    if (!result.mutated) return response;
-    return new Response(JSON.stringify(result.detail), {
-      status: result.status,
-      statusText: result.statusText || undefined,
-      headers: result.headers,
-    });
+    const source = response.ok ? {
+      detail: await response.clone().json(), status: response.status, statusText: response.statusText,
+      headers: response.headers, original: () => response,
+    } : response;
+    return detailResponse(await resolveDetailOverlay(db, stablecoinId, source, true, publication));
   } catch (error) {
     logWorkerEventArgs("api", "warn", `[detail] canonical price unavailable stablecoin=${stablecoinId}`, error);
     return response;
