@@ -152,7 +152,9 @@ export function buildCriticalCoverageArgs(
   // Keep every source in scope for indirect hits across owner boundaries.
   return [
     ...args,
-    "--reporter=default", "--reporter=json", `--outputFile.json=${shard.report}`,
+    "--reporter=default", "--reporter=json",
+    ...(process.env.GITHUB_ACTIONS === "true" ? ["--reporter=github-actions"] : []),
+    `--outputFile.json=${shard.report}`,
     "--coverage.reporter=json-summary", `--coverage.reportsDirectory=.tmp/critical-summary-${shard.id}`,
     ...shard.files,
   ];
